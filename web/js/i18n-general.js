@@ -107,15 +107,15 @@ export const PT = {
   'View/Edit State Diagram (ASM)': 'Ver/Editar Diagrama de Estados (ASM)', 'No processes for the selected item': 'Sem processos para o item selecionado',
   // dialogs & wizards
   'Cancel': 'Cancelar', 'Yes': 'Sim', 'No': 'Não', 'Replace': 'Substituir', 'Next >': 'Seguinte >', '< Back': '< Anterior', 'Finish': 'Concluir', 'Import': 'Importar', 'Export': 'Exportar',
-  'New Project Wizard': 'Assistente de Novo Projeto', 'Create New Project': 'Criar Novo Projeto', 'Project Settings': 'Definições do Projeto',
+  'New Project Wizard': 'Assistente de Novo Projeto', 'Create New Project': 'Criar Novo Projeto',
   'Project Summary': 'Resumo do Projeto', 'Enter a name and location for the project.': 'Indique um nome e uma localização para o projeto.',
   'Name:': 'Nome:', 'Location:': 'Localização:', 'Start from:': 'Começar a partir de:',
   'Empty project': 'Projeto vazio', "Projects are kept in this browser's storage (File ▸ Open Workspace Folder… keeps them in a folder on the disk).": 'Os projetos ficam guardados neste browser (File ▸ Open Workspace Folder… guarda-os numa pasta do disco).', "Projects are kept in this browser's storage (a folder on the disk needs Chrome or Edge).": 'Os projetos ficam guardados neste browser (uma pasta do disco precisa do Chrome ou do Edge).', 'Projects are stored in the Silinx workspace folder (default ~/Silinx-projects).': 'Os projetos são guardados na pasta de trabalho do Silinx (por omissão ~/Silinx-projects).',
   'Select the device and design flow for the project.': 'Selecione o dispositivo e o fluxo de projeto.',
   'Evaluation Development Board:': 'Placa de Desenvolvimento:', 'Product Category:': 'Categoria de Produto:', 'Family:': 'Família:',
   'Device:': 'Dispositivo:', 'Package:': 'Encapsulamento:', 'Speed:': 'Velocidade:',
-  'Synthesis Tool:': 'Ferramenta de Síntese:', 'Silinx (VHDL/Verilog; no ISE needed)': 'Silinx (VHDL/Verilog; sem o ISE)', 'XST (VHDL/Verilog; Xilinx ISE)': 'XST (VHDL/Verilog; Xilinx ISE)', 'Vivado (VHDL/Verilog; AMD Vivado 2025.2)': 'Vivado (VHDL/Verilog; AMD Vivado 2025.2)', 'Quartus (VHDL/Verilog; Intel Quartus Prime Lite)': 'Quartus (VHDL/Verilog; Intel Quartus Prime Lite)', 'Silinx (VHDL/Verilog; no Quartus needed; on trial)': 'Silinx (VHDL/Verilog; sem o Quartus; em ensaio)', 'Silinx (VHDL/Verilog; no Vivado needed; on trial)': 'Silinx (VHDL/Verilog; sem o Vivado; em ensaio)', 'SSim (VHDL/Verilog; Silinx Simulator)': 'SSim (VHDL/Verilog; Simulador Silinx)', 'Simulator:': 'Simulador:', 'Preferred Language:': 'Linguagem Preferida:',
-  'VHDL Source Analysis Standard:': 'Norma de Análise VHDL:', 'None Specified': 'Nenhuma', 'All': 'Todas',
+  'Synthesis Tool:': 'Ferramenta de Síntese:', 'Silinx (VHDL/Verilog; no ISE needed)': 'Silinx (VHDL/Verilog; sem o ISE)', 'XST (VHDL/Verilog; Xilinx ISE)': 'XST (VHDL/Verilog; Xilinx ISE)', 'Vivado (VHDL/Verilog; AMD Vivado 2025.2)': 'Vivado (VHDL/Verilog; AMD Vivado 2025.2)', 'Quartus (VHDL/Verilog; Intel Quartus Prime Lite)': 'Quartus (VHDL/Verilog; Intel Quartus Prime Lite)', 'Silinx (VHDL/Verilog; no Quartus needed; on trial)': 'Silinx (VHDL/Verilog; sem o Quartus; em ensaio)', 'Silinx (VHDL/Verilog; no Vivado needed; on trial)': 'Silinx (VHDL/Verilog; sem o Vivado; em ensaio)', 'Preferred Language:': 'Linguagem Preferida:',
+  'None Specified': 'Nenhuma', 'All': 'Todas',
   'No projects found in the workspace.': 'Não foram encontrados projetos na pasta de trabalho.',
   // Import Project… and Export Project (.zip)…: the software chosen in the window (#3703)
   'Import Project': 'Importar Projeto', 'Export Project': 'Exportar Projeto', 'Project name:': 'Nome do projeto:',

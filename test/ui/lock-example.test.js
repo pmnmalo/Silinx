@@ -31,8 +31,6 @@ uiTest('#5111 New Project from the lock example: every kind of source in the Des
   await page.fill(SEL, 'lock', { index: 0 });
   await page.fill('.dlg-overlay .wiz-main input[type=text]', 'Lock');
   await page.dialogButton('Next >');
-  await page.waitFor(() => document.querySelector('.dlg-overlay .wiz-main h3')?.textContent === 'Project Settings');
-  await page.dialogButton('Next >');
   await page.waitFor(() => document.querySelector('.dlg-overlay .wiz-main h3')?.textContent === 'Project Summary');
   await page.dialogButton('Finish');
   await page.waitNoDialog();

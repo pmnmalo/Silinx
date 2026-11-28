@@ -57,7 +57,7 @@ uiTest('#920 SSim: the Processes pane, the simulation\'s tab, its console and pr
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en'));
 });
 
-uiTest('#920 SSim: the New Project wizard\'s simulator and summary, in English and Portuguese', E, async (page) => {
+uiTest('#920 SSim: the New Project wizard\'s simulator, its summary\'s, in English and Portuguese', E, async (page) => {
   for (const lang of ['en', 'pt']) {
     await page.eval(async (l) => (await import('/js/i18n.js')).setLanguage(l), lang);
     await page.menu(lang === 'en' ? 'File' : 'Ficheiro', lang === 'en' ? 'New Project…' : 'Novo Projeto…');
@@ -65,10 +65,10 @@ uiTest('#920 SSim: the New Project wizard\'s simulator and summary, in English a
     await page.dialogButton(lang === 'en' ? 'Next >' : 'Seguinte >');   // (its kind: With an FPGA, #5041)
     await page.waitFor(() => document.querySelector('.dlg-overlay .wiz-main input[type=text]'), [], { what: 'its name' });
     await page.fill('.dlg-overlay .wiz-main input[type=text]', `SSimWiz_${lang}`);
-    await page.dialogButton(lang === 'en' ? 'Next >' : 'Seguinte >');
-    await page.waitFor(() => document.querySelectorAll('.dlg-overlay .wiz-main select').length > 8, [], { what: 'Project Settings' });
-    const options = await page.eval(() => [...document.querySelectorAll('.dlg-overlay .wiz-main select option')].map((o) => o.textContent).filter((t) => /Sim/.test(t)));
-    assert.deepEqual(options, [lang === 'en' ? 'SSim (VHDL/Verilog; Silinx Simulator)' : 'SSim (VHDL/Verilog; Simulador Silinx)']);
+    // (its settings on the same page, #6143)
+    await page.waitFor((t) => document.querySelector('.dlg-overlay .wiz-main h3')?.textContent === t, [lang === 'en' ? 'Create New Project' : 'Criar Novo Projeto'], { what: 'Create New Project' });
+    // (no Simulator field since #6143: SSim, the summary's)
+    assert.ok(!await page.eval(() => [...document.querySelectorAll('.dlg-overlay .wiz-main label')].some((l) => ['Simulator:', 'Simulador:'].includes(l.textContent))));
     await page.dialogButton(lang === 'en' ? 'Next >' : 'Seguinte >');
     await page.waitFor(() => document.querySelector('.dlg-overlay .wiz-main pre'), [], { what: 'Project Summary' });
     assert.match(await page.eval(() => document.querySelector('.dlg-overlay .wiz-main pre').textContent), /Simulator: {10}SSim \(Silinx behavioural simulator\)\n/);

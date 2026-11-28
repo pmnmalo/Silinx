@@ -15,22 +15,24 @@ before(async () => { env = await setupUi(); });
 after(async () => { await env?.teardown?.(); });
 const E = () => env;
 
-// New Project wizard: page 1 name (+ template), page 2 board / device / language, page 3 summary
+// a field of the wizard's page by its label: its select's index among the page's
+const wizSelect = (page, label) => page.eval((l) => [...document.querySelectorAll('.dlg-overlay .wiz-main select')].indexOf([...document.querySelectorAll('.dlg-overlay .wiz-main label')].find((x) => x.textContent === l)?.nextElementSibling), label);
+const wizFill = async (page, label, value) => page.fill('.dlg-overlay .wiz-main select', value, { index: await wizSelect(page, label) });
+// New Project wizard: page 1 its kind, page 2 name (+ template) and board / device / language (#6143), page 3 summary
 async function newProject(page, { name, template = 'empty', board = '', family, part, lang }) {
   await page.menu('File', 'New Project…');
   await page.waitDialog('New Project Wizard');
   await page.dialogButton('Next >');   // (its kind: With an FPGA, #5041)
+  await page.waitFor(() => document.querySelector('.dlg-overlay .wiz-main h3')?.textContent === 'Create New Project');
   await page.fill('.dlg-overlay .wiz-main input[type=text]', name);
   if (template !== 'empty') await page.fill('.dlg-overlay .wiz-main select', template, { index: 0 });
-  await page.dialogButton('Next >');
-  await page.waitFor(() => document.querySelector('.dlg-overlay .wiz-main h3')?.textContent === 'Project Settings');
-  if (board) await page.fill('.dlg-overlay .wiz-main select', board, { index: 0 });
-  if (family) await page.fill('.dlg-overlay .wiz-main select', family, { index: 2 });
-  if (part) await page.fill('.dlg-overlay .wiz-main select', part, { index: 3 });
-  if (lang) await page.fill('.dlg-overlay .wiz-main select', lang, { index: 8 });   // (no Top-Level Source Type before it since #5786)
+  if (board) await wizFill(page, 'Evaluation Development Board:', board);
+  if (family) await wizFill(page, 'Family:', family);
+  if (part) await wizFill(page, 'Device:', part);
+  if (lang) await wizFill(page, 'Preferred Language:', lang);
   const settings = await page.eval(() => {
-    const s = [...document.querySelectorAll('.dlg-overlay .wiz-main select')];
-    return { board: s[0].value, family: s[2].value, part: s[3].value, pkg: s[4].value, speed: s[5].value, disabled: s[2].disabled, parts: [...s[3].options].map((o) => o.value) };
+    const f = (l) => [...document.querySelectorAll('.dlg-overlay .wiz-main label')].find((x) => x.textContent === l).nextElementSibling;
+    return { board: f('Evaluation Development Board:').value, family: f('Family:').value, part: f('Device:').value, pkg: f('Package:').value, speed: f('Speed:').value, disabled: f('Family:').disabled, parts: [...f('Device:').options].map((o) => o.value) };
   });
   await page.dialogButton('Next >');
   await page.waitFor(() => document.querySelector('.dlg-overlay .wiz-main h3')?.textContent === 'Project Summary');
@@ -85,21 +87,15 @@ uiTest('New Project wizard: every device family (no board), the device list foll
   assert.equal(await readWs(env, 'FromExample', 'src/counter.v').then((t) => /module prescaler/.test(t)), true);
 });
 
-uiTest('New Project wizard: the synthesis tool, Silinx by default (no ISE); Design Properties switches it to XST', E, async (page) => {
+uiTest('New Project wizard: the synthesis tool, Silinx by default (no ISE), its summary\'s; Design Properties offers XST and switches to it', E, async (page) => {
   const procs = () => page.eval(() => [...document.querySelectorAll('#procs .row .lbl')].map((e) => e.textContent));
   await page.menu('File', 'New Project…');
   await page.waitDialog('New Project Wizard');
   await page.dialogButton('Next >');   // (its kind: With an FPGA, #5041)
   await page.fill('.dlg-overlay .wiz-main input[type=text]', 'SynthTool');
   await page.fill('.dlg-overlay .wiz-main select', 'blinky', { index: 0 });
-  await page.dialogButton('Next >');
-  await page.waitFor(() => document.querySelector('.dlg-overlay .wiz-main h3')?.textContent === 'Project Settings');
-  const tool = await page.eval(() => {
-    const l = [...document.querySelectorAll('.dlg-overlay .wiz-main label')].find((x) => x.textContent === 'Synthesis Tool:');
-    const sel = l.nextElementSibling;
-    return { value: sel.value, options: [...sel.options].map((o) => o.textContent) };
-  });
-  assert.deepEqual(tool, { value: 'silinx', options: ['Silinx (VHDL/Verilog; no ISE needed)', 'XST (VHDL/Verilog; Xilinx ISE)'] });
+  // (not asked by the wizard, #6143: the device's first, said by the summary)
+  assert.ok(!await page.eval(() => [...document.querySelectorAll('.dlg-overlay .wiz-main label')].some((x) => x.textContent === 'Synthesis Tool:')));
   await page.dialogButton('Next >');
   await page.waitFor(() => document.querySelector('.dlg-overlay .wiz-main h3')?.textContent === 'Project Summary');
   assert.match(await page.eval(() => document.querySelector('.dlg-overlay .wiz-main pre').textContent), /Synthesis Tool: {5}Silinx \(VHDL\/Verilog; no ISE needed\)/);
@@ -111,9 +107,14 @@ uiTest('New Project wizard: the synthesis tool, Silinx by default (no ISE); Desi
   await page.treeRow('#hier', 'top');
   await page.waitFor(() => [...document.querySelectorAll('#procs .row .lbl')].some((e) => e.textContent === 'Synthesize - Yosys'), [], { what: 'Silinx processes' });
   assert.ok(!(await procs()).includes('Synthesize - XST'));
-  // Design Properties: XST
+  // Design Properties: its choices (the wizard's before #6143), XST
   await page.menu('Project', 'Design Properties…');
   await page.waitDialog('Design Properties');
+  const tool = await page.eval(() => {
+    const sel = [...document.querySelectorAll('.dlg-overlay label')].find((x) => x.textContent === 'Synthesis Tool:').nextElementSibling;
+    return { value: sel.value, options: [...sel.options].map((o) => o.textContent) };
+  });
+  assert.deepEqual(tool, { value: 'silinx', options: ['Silinx (VHDL/Verilog; no ISE needed)', 'XST (VHDL/Verilog; Xilinx ISE)'] });
   await page.eval(() => {
     const l = [...document.querySelectorAll('.dlg-overlay label')].find((x) => x.textContent === 'Synthesis Tool:');
     l.nextElementSibling.value = 'xst'; l.nextElementSibling.dispatchEvent(new Event('change'));
@@ -159,10 +160,8 @@ uiTest('Start page: no Open Example entries (#776); New Project… lists the sev
       ...['traffic-circuit', 'blinky-circuit', 'stopwatch-circuit', 'lock-circuit'].map((t) => [t, `Example: ${t}`, true]),
       ...['blinky-arduino', 'traffic-arduino', 'stopwatch-arduino', 'clock-arduino', 'lock-arduino', 'blinky-pic24', 'traffic-pic24', 'stopwatch-pic24', 'clock-pic24', 'lock-pic24', 'blinky-pico', 'traffic-pico', 'stopwatch-pico', 'clock-pico', 'lock-pico', 'uart-pico', 'blinky-esp32', 'traffic-esp32', 'stopwatch-esp32', 'clock-esp32', 'lock-esp32'].map((t) => [t, `Example: ${t}`, true]), ['uart-avr', 'Example: uart-avr', true], ['spi-avr', 'Example: spi-avr', true], ['i2c-avr', 'Example: i2c-avr', true], ['regs-avr', 'Example: regs-avr', true], ['uart-fpga-pic24', 'Example: uart-fpga-pic24', true], ['adc-pmod', 'Example: adc-pmod', true], ['uart-fpga-pico', 'Example: uart-fpga-pico', true], ['uart-fpga-esp32', 'Example: uart-fpga-esp32', true], ['uart-zynq', 'Example: uart-zynq', true], ['regs-zynq', 'Example: regs-zynq', true]]);
   await page.fill('.dlg-overlay .wiz-main input[type=text]', 'PongN2');
-  await page.dialogButton('Next >');
-  await page.waitFor(() => document.querySelector('.dlg-overlay .wiz-main h3')?.textContent === 'Project Settings');
-  await page.fill('.dlg-overlay .wiz-main select', 'nexys2', { index: 0 });
-  await page.fill('.dlg-overlay .wiz-main select', 'xc3s1200e', { index: 3 });
+  await wizFill(page, 'Evaluation Development Board:', 'nexys2');
+  await wizFill(page, 'Device:', 'xc3s1200e');
   await page.dialogButton('Next >');
   await page.waitFor(() => document.querySelector('.dlg-overlay .wiz-main h3')?.textContent === 'Project Summary');
   await page.dialogButton('Finish');
@@ -184,9 +183,7 @@ uiTest('Example gates (New Project…): the schematic of the gates, synchronized
   await page.waitForSelector('#start-page .start-box');
   await newFromExample(page, 'gates');
   await page.fill('.dlg-overlay .wiz-main input[type=text]', 'Gates');
-  await page.dialogButton('Next >');
-  await page.waitFor(() => document.querySelector('.dlg-overlay .wiz-main h3')?.textContent === 'Project Settings');
-  await page.fill('.dlg-overlay .wiz-main select', 'basys2', { index: 0 });
+  await wizFill(page, 'Evaluation Development Board:', 'basys2');
   await page.dialogButton('Next >');
   await page.waitFor(() => document.querySelector('.dlg-overlay .wiz-main h3')?.textContent === 'Project Summary');
   await page.dialogButton('Finish');
@@ -228,9 +225,7 @@ uiTest('Example traffic (New Project…), the third example: the state diagram a
   await page.waitForSelector('#start-page .start-box');
   await newFromExample(page, 'traffic');
   await page.fill('.dlg-overlay .wiz-main input[type=text]', 'Traffic');
-  await page.dialogButton('Next >');
-  await page.waitFor(() => document.querySelector('.dlg-overlay .wiz-main h3')?.textContent === 'Project Settings');
-  await page.fill('.dlg-overlay .wiz-main select', 'basys2', { index: 0 });
+  await wizFill(page, 'Evaluation Development Board:', 'basys2');
   await page.dialogButton('Next >');
   await page.waitFor(() => document.querySelector('.dlg-overlay .wiz-main h3')?.textContent === 'Project Summary');
   await page.dialogButton('Finish');
@@ -1063,15 +1058,15 @@ uiTest('#5786 New Project wizard: no Top-Level Source Type: its settings\' field
   const pj = JSON.parse(await readWs(env, 'NoTopType', 'silinx.json'));
   assert.deepEqual(['topSourceType' in pj, pj.top, pj.preferredLanguage, pj.files], [false, '', 'verilog', []]);
   assert.deepEqual(await fs.readdir(path.join(env.server.workspace, 'NoTopType', 'src')), []);
-  // (the settings page's fields: the FPGA's, the Top-Level Source Type's none)
+  // (the page's fields: the name's, then the FPGA's, the Top-Level Source Type's none; one page since #6143, no synthesis
+  // tool, simulator nor VHDL standard: Design Properties')
   await page.menu('File', 'New Project…');
   await page.waitDialog('New Project Wizard');
   await page.dialogButton('Next >');
   await page.fill('.dlg-overlay .wiz-main input[type=text]', 'Fields');
-  await page.dialogButton('Next >');
-  await page.waitFor(() => document.querySelector('.dlg-overlay .wiz-main h3')?.textContent === 'Project Settings');
+  await page.waitFor(() => document.querySelector('.dlg-overlay .wiz-main h3')?.textContent === 'Create New Project');
   assert.deepEqual(await page.eval(() => [...document.querySelectorAll('.dlg-overlay .form-grid > label')].filter((l) => l.style.display !== 'none').map((l) => l.textContent)),
-    ['Evaluation Development Board:', 'Product Category:', 'Family:', 'Device:', 'Package:', 'Speed:', 'Synthesis Tool:', 'Simulator:', 'Preferred Language:', 'VHDL Source Analysis Standard:']);
+    ['Name:', 'Location:', 'Start from:', 'Evaluation Development Board:', 'Product Category:', 'Family:', 'Device:', 'Package:', 'Speed:', 'Preferred Language:']);
   await page.dialogButton('Cancel');
   await page.waitNoDialog();
   assert.deepEqual((await page.consoleText()).split('\n').filter((l) => /^(WARNING|ERROR)/.test(l)), []);

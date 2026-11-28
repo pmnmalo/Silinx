@@ -189,7 +189,6 @@ uiTest('#3196 the browser edition in Portuguese: the Git commands; Store Project
   await page.fill('.dlg-overlay .wiz-main input[type=text]', 'Fresh');
   await page.fill('.dlg-overlay .wiz-main select', 'gates', { index: 0 });
   await page.dialogButton('Next >');
-  await page.dialogButton('Next >');
   await page.dialogButton('Finish');
   await page.waitNoDialog();
   await page.waitFor(() => window.Silinx.project?.name === 'Fresh' && document.querySelector('#hier .row'), [], { what: 'Fresh open' });
@@ -279,7 +278,6 @@ uiTest('#3534 #4619 #5878 the browser edition: Sign in with GitHub… in the Col
   await page.dialogButton('Next >');   // (its kind: With an FPGA, #5041)
   await page.fill('.dlg-overlay .wiz-main input[type=text]', 'SignTree');
   await page.fill('.dlg-overlay .wiz-main select', 'gates', { index: 0 });
-  await page.dialogButton('Next >');
   await page.dialogButton('Next >');
   await page.dialogButton('Finish');
   await page.waitNoDialog();

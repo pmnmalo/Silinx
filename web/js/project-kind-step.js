@@ -35,8 +35,12 @@ export function kindStep(value = 'fpga', onChange = () => {}) {
   // (the Board card's Board Type, shown while it is chosen; the processors' where Systems are on, #5202)
   const typeSel = h('select', { class: 'board-type' }, ...(systemsOn() ? BOARD_TYPES : BOARD_TYPES.slice(0, 1)).map(x => h('option', { value: x.id, ...(x.id === 'fpga' ? {} : { 'data-no-i18n': true }) }, x.label)));
   const typeRow = h('div', { class: 'board-type-row' }, h('span', {}, 'Board Type:'), typeSel);
-  // (a release: FPGA alone, no type to choose)
-  const showType = () => { typeRow.style.display = kind === 'fpga' && systemsOn() ? '' : 'none'; };
+  // (a release: FPGA alone, no type to choose; else its place kept while another card is chosen: the window keeps its
+  // size, #6143)
+  const showType = () => {
+    typeRow.style.display = systemsOn() ? '' : 'none';
+    typeRow.style.visibility = kind === 'fpga' ? '' : 'hidden';
+  };
   typeSel.addEventListener('change', () => onChange(kind));
   showType();
   const card = m => {

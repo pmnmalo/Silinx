@@ -21,7 +21,8 @@ const warnings = async page => (await page.consoleText()).split('\n').filter(l =
 const START = '.dlg-overlay .wiz-main select';
 // Start from's options offered: their values, or their texts
 const startFrom = (page, what = 'value') => page.eval((s, w) => [...document.querySelector(s).options].filter(o => !o.hidden).map(o => (w === 'value' ? o.value : o.textContent)), START, what);
-const shownLabels = page => page.eval(() => [...document.querySelectorAll('.dlg-overlay .form-grid > label')].filter(l => l.style.display !== 'none').map(l => l.textContent));
+// (the settings' labels shown: the page's grids but the first, the name's, #6143)
+const shownLabels = page => page.eval(() => [...document.querySelectorAll('.dlg-overlay .form-grid')].slice(1).flatMap(g => [...g.querySelectorAll(':scope > label')]).filter(l => l.style.display !== 'none').map(l => l.textContent));
 // New Project up to its name page, the Board card's Board Type `type`
 async function toName(page, type, l = L.en) {
   await page.menu(l.file, l.item).catch(() => page.menu(l.file, L.en.item));
@@ -37,10 +38,9 @@ async function make(page, { name, example, tab, l = L.en, type = 'pic24' }) {
   await toName(page, type, l);
   await page.fill('.dlg-overlay .wiz-main input[type=text]', name);
   await page.fill(START, example);
-  await page.dialogButton(l.next);
-  await page.waitFor(() => document.querySelectorAll('.dlg-overlay .wiz-main select').length > 6, [], { what: 'Project Settings' });
   const labels = await shownLabels(page);
   await page.dialogButton(l.next);
+  await page.waitFor(() => !!document.querySelector('.dlg-overlay pre'), [], { what: 'the summary' });   // (after the name's check, #6143)
   const summary = await page.eval(() => document.querySelector('.dlg-overlay pre').textContent);
   await page.dialogButton(l.finish);
   await page.waitNoDialog();

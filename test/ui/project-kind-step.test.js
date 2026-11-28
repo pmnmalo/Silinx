@@ -23,7 +23,8 @@ const L = {
 };
 const warnings = async page => (await page.consoleText()).split('\n').filter(l => /WARNING|ERROR/.test(l));
 const h3 = page => page.eval(() => document.querySelector('.dlg-overlay .wiz-main h3')?.textContent);
-const shownLabels = page => page.eval(() => [...document.querySelectorAll('.dlg-overlay .form-grid > label')].filter(l => l.style.display !== 'none').map(l => l.textContent));
+// (the name's fields shown: the page's first grid, the device's follow it, #6143)
+const shownLabels = page => page.eval(() => [...document.querySelector('.dlg-overlay .form-grid').querySelectorAll(':scope > label')].filter(l => l.style.display !== 'none').map(l => l.textContent));
 // the kind page: its heading, its hint, its cards (name, words, a reason it cannot be chosen: none since #4702; chosen, disabled), its steps
 const kindPage = page => page.eval(() => ({
   title: document.querySelector('.dlg-overlay .wiz-main h3').textContent,
@@ -33,8 +34,8 @@ const kindPage = page => page.eval(() => ({
   steps: [...document.querySelectorAll('.dlg-overlay .wiz-side .step')].map(s => s.textContent),
 }));
 // Digital Logic's card says nothing of FPGA or HDL (#5133: its students need not know what an FPGA is)
-// Start from's options offered (not hidden)
-const startFrom = page => page.eval(() => [...document.querySelectorAll('.dlg-overlay .wiz-main select option')].filter(o => !o.hidden && !o.disabled).map(o => o.value));
+// Start from's options offered (not hidden; the page's first select, the device's after it, #6143)
+const startFrom = page => page.eval(() => [...document.querySelector('.dlg-overlay .wiz-main select').options].filter(o => !o.hidden && !o.disabled).map(o => o.value));
 const designCardText = page => page.eval(() => document.querySelector('.dlg-overlay .kind-card[data-kind=design]').textContent);
 const openWizard = async (page, l) => {
   await page.menu(l.file, l.item).catch(() => page.menu(l.file, L.en.item));
@@ -81,9 +82,8 @@ async function makeNoFpga(page, name, l) {
   await page.dialogButton(l.next);
   await page.fill('.dlg-overlay .wiz-main input[type=text]', name);
   await page.dialogButton(l.next);
-  await page.waitFor((t) => document.querySelector('.dlg-overlay .wiz-main h3')?.textContent === t, [l === L.en ? 'Project Settings' : 'Definições do Projeto'], { what: 'Project Settings' });
-  await page.dialogButton(l.next);
   // (the summary says its mode, #5754)
+  await page.waitFor(() => !!document.querySelector('.dlg-overlay .wiz-main pre'), [], { what: 'the summary' });   // (after the name's check, #6143)
   assert.match(await page.eval(() => document.querySelector('.dlg-overlay .wiz-main pre').textContent), /\n {2}Mode: {9}Circuit\n/);
   await page.dialogButton(l.finish);
   await page.waitNoDialog();
@@ -107,7 +107,7 @@ async function showProcesses(page, top = 'top') {
 uiTest('#5041 #5133 #4702 #5754 #5757 New Project: the mode first, three cards with a drawing each (Circuit, Board, System); Circuit: its examples alone; Back keeps it', E, async (page) => {
   await openWizard(page, L.en);
   assert.deepEqual(await kindPage(page), { title: 'Project Mode', hint: 'Choose the mode of the project.', cards: EN_CARDS,
-    steps: ['Project Mode', 'Create New Project', 'Project Settings', 'Project Summary'] });
+    steps: ['Project Mode', 'Create New Project', 'Project Summary'] });   // (its settings the name's page's, #6143)
   assert.doesNotMatch(await designCardText(page), /FPGA|HDL/);
   // (System: chosen by its card, #4702; the FPGA chosen back)
   await page.click('.dlg-overlay .kind-card[data-kind=system]');
@@ -153,7 +153,7 @@ uiTest('#5041 #5133 #5754 in Portuguese: New Project\'s mode, its cards (Circuit
   try {
     await openWizard(page, L.pt);
     assert.deepEqual(await kindPage(page), { title: 'Modo do Projeto', hint: 'Escolha o modo do projeto.', cards: PT_CARDS,
-      steps: ['Modo do Projeto', 'Criar Novo Projeto', 'Definições do Projeto', 'Resumo do Projeto'] });
+      steps: ['Modo do Projeto', 'Criar Novo Projeto', 'Resumo do Projeto'] });
     assert.doesNotMatch(await designCardText(page), /FPGA|HDL/);
     await page.dialogButton(L.pt.cancel);
     await page.waitNoDialog();
@@ -173,7 +173,6 @@ uiTest('#5757 New Project: a Circuit project from the gates example, no board, n
   await page.fill('.dlg-overlay .wiz-main input[type=text]', 'GatesC');
   await page.fill('.dlg-overlay .wiz-main select', 'gates');
   await page.dialogButton('Next >');
-  await page.dialogButton('Next >');
   await page.dialogButton('Finish');
   await page.waitNoDialog();
   await page.waitFor(() => window.Silinx.project?.name === 'GatesC' && document.querySelector('#hier .row.top-mod'), [], { what: 'GatesC open' });
@@ -191,7 +190,6 @@ async function circuitExample(page, name, l, example) {
   await page.dialogButton(l.next);
   await page.fill('.dlg-overlay .wiz-main input[type=text]', name);
   await page.fill('.dlg-overlay .wiz-main select', example);
-  await page.dialogButton(l.next);
   await page.dialogButton(l.next);
   await page.dialogButton(l.finish);
   await page.waitNoDialog();

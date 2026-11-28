@@ -17,26 +17,28 @@ const L = {
   pt: { next: 'Seguinte >', finish: 'Concluir', cancel: 'Cancelar', file: 'Ficheiro', item: 'Novo Projeto…' },
 };
 const warnings = async page => (await page.consoleText()).split('\n').filter(l => /WARNING|ERROR/.test(l));
-const shownLabels = page => page.eval(() => [...document.querySelectorAll('.dlg-overlay .form-grid > label')].filter(l => l.style.display !== 'none').map(l => l.textContent));
-// the Board card's Board Type: shown, its options (its value, its text)
-const typeRow = page => page.eval(() => { const r = document.querySelector('.dlg-overlay .board-type-row'); return { shown: r.style.display !== 'none', label: r.firstChild.textContent, types: [...r.querySelectorAll('option')].map(o => [o.value, o.textContent]) }; });
+// (the settings' labels shown: the page's grids but the first, the name's, #6143)
+const shownLabels = page => page.eval(() => [...document.querySelectorAll('.dlg-overlay .form-grid')].slice(1).flatMap(g => [...g.querySelectorAll(':scope > label')]).filter(l => l.style.display !== 'none').map(l => l.textContent));
+// the Board card's Board Type: shown (hidden in its place for another card), its options (its value, its text)
+const typeRow = page => page.eval(() => { const r = document.querySelector('.dlg-overlay .board-type-row'); return { shown: r.style.display !== 'none' && getComputedStyle(r).visibility !== 'hidden', label: r.firstChild.textContent, types: [...r.querySelectorAll('option')].map(o => [o.value, o.textContent]) }; });
 const TYPES = [['fpga', 'FPGA'], ['avr', 'Arduino'], ['pic24', 'PIC24'], ['rp2040', 'Raspberry Pi Pico'], ['esp32', 'ESP32']];
-// the board list's options offered on the settings page
+// the board list's options offered on the Create New Project page (its settings too, #6143)
 const offered = async page => {
-  await page.waitFor(() => [...document.querySelectorAll('.dlg-overlay .form-grid > label')].some(l => ['Evaluation Development Board:', 'Placa de Desenvolvimento:'].includes(l.textContent)), [], { what: 'Project Settings' });
+  await page.waitFor(() => [...document.querySelectorAll('.dlg-overlay .form-grid > label')].some(l => ['Evaluation Development Board:', 'Placa de Desenvolvimento:'].includes(l.textContent)), [], { what: 'the board\'s field' });
   return page.eval(() => [...[...document.querySelectorAll('.dlg-overlay .form-grid > label')].find(l => ['Evaluation Development Board:', 'Placa de Desenvolvimento:'].includes(l.textContent)).nextElementSibling.options].filter(o => !o.hidden).map(o => o.value));
 };
-// New Project up to its settings page, the Board card's of the Board Type `type` (`l`: the language's buttons)
+// New Project up to its settings, the Create New Project page's (#6143), the Board card's of the Board Type `type` (`l`:
+// the language's buttons)
 async function toSettings(page, name, l, type = 'fpga') {
   await page.menu(l.file, l.item).catch(() => page.menu(l.file, L.en.item));
   await page.waitFor(() => !!document.querySelector('.dlg-overlay .kind-cards'), [], { what: 'New Project' });
   if (type !== 'fpga') await page.fill('.dlg-overlay .board-type', type);
   await page.dialogButton(l.next);
+  await page.waitFor(() => ['Create New Project', 'Criar Novo Projeto'].includes(document.querySelector('.dlg-overlay .wiz-main h3')?.textContent), [], { what: 'Create New Project' });
   await page.fill('.dlg-overlay .wiz-main input[type=text]', name);
-  await page.dialogButton(l.next);
-  await page.waitFor(() => document.querySelectorAll('.dlg-overlay .wiz-main select').length > 6, [], { what: 'Project Settings' });
 }
-const board = (page, id) => page.fill('.dlg-overlay .wiz-main select', id);
+// (the board's select, by its label: after Start from's on the same page)
+const board = async (page, id) => page.fill('.dlg-overlay .wiz-main select', id, { index: await page.eval(() => [...document.querySelectorAll('.dlg-overlay .wiz-main select')].indexOf([...document.querySelectorAll('.dlg-overlay .form-grid > label')].find(l => ['Evaluation Development Board:', 'Placa de Desenvolvimento:'].includes(l.textContent)).nextElementSibling)) });
 
 uiTest('#5756 New Project: the Board card\'s Board Type; a Raspberry Pi Pico alone, its fields, its summary; its Board project opened, its board the top row', E, async (page) => {
   // (the Board card's Board Type: shown while Board is chosen, FPGA first; hidden for Circuit)
@@ -50,20 +52,17 @@ uiTest('#5756 New Project: the Board card\'s Board Type; a Raspberry Pi Pico alo
   // (FPGA: the FPGA boards, no processor's)
   await page.dialogButton('Next >');
   await page.fill('.dlg-overlay .wiz-main input[type=text]', 'PicoB');
-  await page.dialogButton('Next >');
-  await page.waitFor(() => document.querySelectorAll('.dlg-overlay .wiz-main select').length > 6, [], { what: 'Project Settings' });
   assert.ok((await offered(page)).includes('basys2') && !(await offered(page)).some(v => ['pico', 'arduino-uno'].includes(v)));
   // (back to the Board Type, Raspberry Pi Pico: the Picos alone, the first chosen; the FPGA's fields hidden; its examples
   // offered, on its shield, #5874)
   await page.dialogButton('< Back');
-  await page.dialogButton('< Back');
   await page.fill('.dlg-overlay .board-type', 'rp2040');
   await page.dialogButton('Next >');
   assert.deepEqual(await page.eval(() => [...document.querySelector('.dlg-overlay .wiz-main select').options].filter(o => !o.hidden).map(o => o.value)), ['empty', 'blinky-pico', 'traffic-pico', 'stopwatch-pico', 'clock-pico', 'lock-pico', 'uart-pico']);
-  await page.dialogButton('Next >');
   assert.deepEqual(await offered(page), ['pico', 'pico-w']);
   assert.deepEqual(await shownLabels(page), ['Evaluation Development Board:', 'Python Firmware:']);
   await page.dialogButton('Next >');
+  await page.waitFor(() => !!document.querySelector('.dlg-overlay pre'), [], { what: 'the summary' });   // (after the name's check, #6143)
   assert.equal(await page.eval(() => document.querySelector('.dlg-overlay pre').textContent), 'Project Navigator will create a new project with the following specifications.\n\n'
     + 'Project:\n  Project Name: PicoB\n  Mode:         Board\n\nBoard:\n  Board:        Raspberry Pi Pico\n  Processor:    RP2040\n\nFirmware:\n  Starter:      pico/main.py\n  Python:       MicroPython');
   await page.dialogButton('Finish');
@@ -96,7 +95,6 @@ uiTest('#5756 New Project: an Arduino Uno alone (the Arduino type: its two board
   await page.fill('.dlg-overlay .board-type', 'esp32');
   await page.dialogButton('Next >');
   await page.fill('.dlg-overlay .wiz-main input[type=text]', 'EspB');
-  await page.dialogButton('Next >');
   assert.deepEqual(await offered(page), ['esp32-devkitc']);
   await page.dialogButton('Cancel');
   await page.waitNoDialog();

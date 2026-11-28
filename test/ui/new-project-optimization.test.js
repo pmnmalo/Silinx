@@ -24,14 +24,12 @@ const processProperties = async (page, title) => {
 uiTest('#4828 New Project: an empty project\'s Optimization Fast (Speed, Normal), as Process Properties shows; Portuguese; no warnings', E, async (page) => {
   await page.menu('File', 'New Project…');
   await page.waitDialog('New Project Wizard');
-  // its four pages, each waited for by its heading: Project Mode (#5041, #5754), Create New Project, Project Settings, Project Summary
+  // its three pages, each waited for by its heading: Project Mode (#5041, #5754), Create New Project (its settings too, #6143), Project Summary
   const heading = (t) => page.waitFor((x) => document.querySelector('.dlg-overlay .wiz-main h3')?.textContent === x, [t], { what: `the page ${t}` });
   await heading('Project Mode');
   await page.dialogButton('Next >');
   await heading('Create New Project');
   await page.fill('.dlg-overlay .wiz-main input[type=text]', 'NewFast');
-  await page.dialogButton('Next >');
-  await heading('Project Settings');
   await page.dialogButton('Next >');
   await heading('Project Summary');
   await page.dialogButton('Finish');

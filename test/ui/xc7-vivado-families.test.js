@@ -15,6 +15,7 @@ const TOP = 'module top(input clk, input [3:0] sw, output reg [7:0] led);\n  alw
 const VIVADO = 'Vivado (VHDL/Verilog; AMD Vivado 2025.2)';
 
 // the dialog's device fields by their labels (English or Portuguese); fam: a family to choose first, part: then a part
+// (the synthesis tool's: Design Properties', the New Project wizard has none since #6143)
 const pick = (page, { fam = null, part = null, labels }) => page.eval((fam, part, L) => {
   const sel = l => [...document.querySelectorAll('.dlg-overlay label')].find(x => x.textContent === l)?.nextElementSibling;
   const set = (s, v) => { s.value = v; s.dispatchEvent(new Event('change')); };
@@ -22,45 +23,36 @@ const pick = (page, { fam = null, part = null, labels }) => page.eval((fam, part
   if (part) set(sel(L.device), part);
   const opts = s => [...s.options].map(o => o.textContent);
   return { families: opts(sel(L.family)), family: sel(L.family).selectedOptions[0]?.textContent, parts: opts(sel(L.device)), part: sel(L.device).value,
-    packages: [...sel(L.pkg).options].map(o => o.value), speeds: opts(sel(L.speed)), synth: opts(sel(L.synth)), synthValue: sel(L.synth).value, synthOff: sel(L.synth).disabled };
+    packages: [...sel(L.pkg).options].map(o => o.value), speeds: opts(sel(L.speed)), ...(sel(L.synth) ? { synth: opts(sel(L.synth)), synthValue: sel(L.synth).value, synthOff: sel(L.synth).disabled } : {}) };
 }, fam, part, labels);
 const EN = { family: 'Family:', device: 'Device:', pkg: 'Package:', speed: 'Speed:', synth: 'Synthesis Tool:' };
 const PT = { family: 'Família:', device: 'Dispositivo:', pkg: 'Encapsulamento:', speed: 'Velocidade:', synth: 'Ferramenta de Síntese:' };
 const warnings = async page => (await page.consoleText()).split('\n').filter(l => /WARNING|ERROR/.test(l));
 
-uiTest('#3895 New Project: the Spartan-7, the Kintex-7 and the Zynq-7000, experimental; their parts; AMD Vivado alone, locked; the Artix-7\'s and the XC7Z010 / XC7Z020\'s two tools (#4680)', E, async (page) => {
+uiTest('#3895 New Project: the Spartan-7, the Kintex-7 and the Zynq-7000, experimental; their parts; AMD Vivado the Spartan-7\'s tool, the summary\'s', E, async (page) => {
   await page.menu('File', 'New Project…');
   await page.waitDialog('New Project Wizard');
   await page.dialogButton('Next >');   // (its kind: With an FPGA, #5041)
+  await page.waitFor(() => document.querySelector('.dlg-overlay .wiz-main h3')?.textContent === 'Create New Project');   // (its settings too, #6143)
   await page.fill('.dlg-overlay .wiz-main input[type=text]', 'S7New');
-  await page.dialogButton('Next >');
-  await page.waitFor(() => document.querySelector('.dlg-overlay .wiz-main h3')?.textContent === 'Project Settings');
   const s7 = await pick(page, { fam: 'spartan7', part: 'xc7s50', labels: EN });
   for (const f of ['Artix-7 (experimental)', 'Spartan-7 (experimental)', 'Kintex-7 (experimental)', 'Zynq-7000 (experimental)', 'Spartan-3E', 'Virtex-6']) assert.ok(s7.families.includes(f), `${f}: ${s7.families}`);
   assert.ok(!s7.families.some(f => /Virtex-7/.test(f)), 'no Virtex-7: no free edition of Vivado has it');
   assert.deepEqual(s7.parts, ['XC7S6', 'XC7S15', 'XC7S25', 'XC7S50', 'XC7S75', 'XC7S100']);
   assert.deepEqual([s7.part, s7.packages, s7.speeds], ['xc7s50', ['csga324', 'ftgb196', 'fgga484'], ['-1', '-2']]);
-  assert.deepEqual([s7.synth, s7.synthValue, s7.synthOff], [[VIVADO], 'vivado', true]);
+  assert.equal(s7.synth, undefined);   // (no synthesis tool asked, #6143: the device's, Design Properties' choices)
   const z7 = await pick(page, { fam: 'zynq', labels: EN });
   assert.deepEqual(z7.parts, ['XC7Z007S', 'XC7Z012S', 'XC7Z014S', 'XC7Z015', 'XC7Z010', 'XC7Z020', 'XC7Z030']);
-  assert.deepEqual([z7.part, z7.synth, z7.synthValue, z7.synthOff], ['xc7z007s', [VIVADO], 'vivado', true]);
-  // (#4680: the XC7Z010 and the XC7Z020, their programmable logic, the Artix-7's two tools; the XC7Z030 Vivado's alone)
-  for (const part of ['xc7z010', 'xc7z020']) {
-    const z = await pick(page, { part, labels: EN });
-    assert.deepEqual([z.part, z.synth, z.synthValue, z.synthOff], [part, [VIVADO, 'Silinx (VHDL/Verilog; no Vivado needed; on trial)'], 'vivado', false]);
-  }
-  const z30 = await pick(page, { part: 'xc7z030', labels: EN });
-  assert.deepEqual([z30.synth, z30.synthValue, z30.synthOff], [[VIVADO], 'vivado', true]);
+  assert.equal(z7.part, 'xc7z007s');
   const k7 = await pick(page, { fam: 'kintex7', labels: EN });
-  assert.deepEqual([k7.parts, k7.synth, k7.synthOff], [['XC7K70T', 'XC7K160T'], [VIVADO], true]);
-  // (the Artix-7: Vivado or the Silinx toolchain, #3146; the Spartan-3E: Silinx or XST)
-  const a7 = await pick(page, { fam: 'artix7', labels: EN });
-  assert.deepEqual([a7.synth, a7.synthValue, a7.synthOff], [[VIVADO, 'Silinx (VHDL/Verilog; no Vivado needed; on trial)'], 'vivado', false]);
-  const s3 = await pick(page, { fam: 'spartan3e', labels: EN });
-  assert.deepEqual([s3.synthValue, s3.synthOff], ['silinx', false]);
+  assert.deepEqual(k7.parts, ['XC7K70T', 'XC7K160T']);
+  await pick(page, { fam: 'artix7', labels: EN });
+  await pick(page, { fam: 'spartan3e', labels: EN });
   await pick(page, { fam: 'spartan7', part: 'xc7s50', labels: EN });
   await page.dialogButton('Next >');
   await page.waitFor(() => document.querySelector('.dlg-overlay .wiz-main h3')?.textContent === 'Project Summary');
+  // (the Spartan-7's tool: Vivado, the device's first)
+  assert.ok((await page.eval(() => document.querySelector('.dlg-overlay .wiz-main pre').textContent)).includes(`Synthesis Tool:     ${VIVADO}\n`));
   await page.dialogButton('Finish');
   await page.waitNoDialog();
   await page.waitFor(() => window.Silinx.project?.name === 'S7New', [], { what: 'project S7New open' });
@@ -69,7 +61,7 @@ uiTest('#3895 New Project: the Spartan-7, the Kintex-7 and the Zynq-7000, experi
   assert.deepEqual(await warnings(page), []);
 });
 
-uiTest('#3895 Design Properties: a Basys 3 project to the Zynq-7000\'s XC7Z007S: Vivado alone, locked; its processes Vivado\'s, no warning', E, async (page) => {
+uiTest('#3895 Design Properties: the Spartan-7, the Kintex-7 and the XC7Z030 Vivado alone, locked; the XC7Z010 / XC7Z020\'s two tools (#4680); a Basys 3 project to the Zynq-7000\'s XC7Z007S: Vivado alone, locked; its processes Vivado\'s, no warning', E, async (page) => {
   await makeProject(env, { name: 'Z7Props', board: 'basys3', files: { 'src/top.v': TOP }, top: 'top' });
   await page.openProject('Z7Props');
   await page.menu('Project', 'Design Properties…');
@@ -81,6 +73,13 @@ uiTest('#3895 Design Properties: a Basys 3 project to the Zynq-7000\'s XC7Z007S:
     const b = [...document.querySelectorAll('.dlg-overlay label')].find(x => x.textContent === 'Evaluation Development Board:').nextElementSibling;
     b.value = ''; b.dispatchEvent(new Event('change'));
   });
+  // (the families' tools, the New Project wizard's before #6143: Vivado alone, locked, on the Spartan-7, the Kintex-7 and
+  // the XC7Z030; #4680: the XC7Z010, its programmable logic, the Artix-7's two)
+  for (const [fam, part, synth, off] of [['spartan7', 'xc7s50', [VIVADO], true], ['kintex7', null, [VIVADO], true], ['zynq', 'xc7z030', [VIVADO], true],
+    ['zynq', 'xc7z010', [VIVADO, 'Silinx (VHDL/Verilog; no Vivado needed; on trial)'], false]]) {
+    const r = await pick(page, { fam, part, labels: EN });
+    assert.deepEqual([r.synth, r.synthValue, r.synthOff], [synth, 'vivado', off], `${fam} ${part}`);
+  }
   // (#4680: the XC7Z020, its programmable logic, Vivado or the Silinx toolchain)
   const z20 = await pick(page, { fam: 'zynq', part: 'xc7z020', labels: EN });
   assert.deepEqual([z20.packages, z20.synth.length, z20.synthValue, z20.synthOff], [['clg400', 'clg484'], 2, 'vivado', false]);
@@ -102,22 +101,23 @@ uiTest('#3895 Design Properties: a Basys 3 project to the Zynq-7000\'s XC7Z007S:
   assert.ok(!labels.some(l => l.startsWith('Synthesize - Yosys')), String(labels));
 });
 
-uiTest('#3895 in Portuguese: the Spartan-7 in the New Project wizard, marked experimental, its synthesis tool Vivado alone', E, async (page) => {
+uiTest('#3895 in Portuguese: the Spartan-7 in the New Project wizard, marked experimental, its synthesis tool Vivado, the summary\'s', E, async (page) => {
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
   try {
     await page.menu('Ficheiro', 'Novo Projeto…');
     await page.waitDialog('Assistente de Novo Projeto');
     await page.dialogButton('Seguinte >');   // (its kind: Com FPGA, #5041)
+    await page.waitFor(() => document.querySelector('.dlg-overlay .wiz-main h3')?.textContent === 'Criar Novo Projeto');   // (its settings too, #6143)
     await page.fill('.dlg-overlay .wiz-main input[type=text]', 'S7Pt');
-    await page.dialogButton('Seguinte >');
-    await page.waitFor(() => document.querySelector('.dlg-overlay .wiz-main h3')?.textContent === 'Definições do Projeto');
     const r = await pick(page, { fam: 'spartan7', labels: PT });
-    assert.deepEqual([r.family, r.parts[0], r.synth, r.synthOff], ['Spartan-7 (experimental)', 'XC7S6', [VIVADO], true]);
+    assert.deepEqual([r.family, r.parts[0], r.synth], ['Spartan-7 (experimental)', 'XC7S6', undefined]);
     // (the boards: the Arty S7 and the Zybo Z7 marked as the Basys 3)
     const boards = await page.eval(() => [...[...document.querySelectorAll('.dlg-overlay label')].find(x => x.textContent === 'Placa de Desenvolvimento:').nextElementSibling.options].map(o => o.textContent));
     for (const b of ['Digilent Arty S7 (experimental)', 'Digilent Zybo Z7 (experimental)', 'Digilent Arty Z7 (experimental)']) assert.ok(boards.includes(b), `${b}: ${boards}`);
     const labels = await page.eval(() => [...document.querySelectorAll('.dlg-overlay .form-grid > label')].map(l => l.textContent));
-    for (const l of Object.values(PT)) assert.ok(labels.includes(l), `${l}: ${labels}`);
+    for (const l of Object.values(PT)) assert.equal(labels.includes(l), l !== PT.synth, `${l}: ${labels}`);   // (no synthesis tool asked, #6143)
+    await page.dialogButton('Seguinte >');
+    await page.waitFor(() => /Vivado \(VHDL\/Verilog; AMD Vivado/.test(document.querySelector('.dlg-overlay .wiz-main pre')?.textContent || ''), [], { what: 'the summary\'s Vivado' });
     await page.dialogButton('Cancelar');
     await page.waitNoDialog();
   } finally {

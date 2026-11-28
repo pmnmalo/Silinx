@@ -50,7 +50,8 @@ const wizardHint = async (page, l = EN) => {
   await page.click('.dlg-overlay .dlg-buttons button', { index: 1 });   // (Next >: its kind, With an FPGA, #5041)
   await page.waitFor(() => !!document.querySelector('.dlg-overlay .wiz-main input[type=text]'), [], { what: 'its name' });
   await page.eval(RED);
-  const hint = await page.eval(() => window.__red(document.querySelector('.dlg-overlay .wiz-main .hint:last-child')));
+  // (the storage's line, under the name's fields: the device's follow it on the same page, #6143)
+  const hint = await page.eval(() => window.__red(document.querySelector('.dlg-overlay .wiz-main .form-grid + .hint')));
   await page.dialogButton(l.cancel);
   await page.waitNoDialog();
   return hint;

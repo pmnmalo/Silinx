@@ -124,7 +124,6 @@ uiTest('#4619 the Collaboration tab with no project open: the sign-in, Open from
   await page.dialogButton('Next >');   // (its kind: With an FPGA, #5041)
   await page.fill('.dlg-overlay .wiz-main input[type=text]', 'NoRepo');
   await page.dialogButton('Next >');
-  await page.dialogButton('Next >');
   await page.dialogButton('Finish');
   await page.waitNoDialog();
   // (the wizard done: its toast, after the project opened and its Design page shown)

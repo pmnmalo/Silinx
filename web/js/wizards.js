@@ -54,8 +54,9 @@ export function select(options, value) {
 // ({ label, value, shown(page), disabled?(), validate?() -> string|null }; New Source's Wizard, #958)
 // back: < Back on the first page closes the wizard and calls it (a wizard opened by New Source goes back to it,
 // #2082); start: the page shown first; finish: () -> string|null, Finish's last check (#4747: what the wizard makes,
-// made; its error in the wizard, beside its fields, never a second box after it closed)
-export function wizard(title, pages, { width = 720, finishLabel = 'Finish', extra = null, bind = null, back = null, start = 0, finish = null } = {}) {
+// made; its error in the wizard, beside its fields, never a second box after it closed); className: the dialog's
+// class (New Project's: one height for its pages, #6143)
+export function wizard(title, pages, { width = 720, finishLabel = 'Finish', extra = null, bind = null, back = null, start = 0, finish = null, className = '' } = {}) {
   const now = typeof pages === 'function' ? pages : () => pages;
   return new Promise(resolve => {
     let idx = start;
@@ -97,7 +98,7 @@ export function wizard(title, pages, { width = 720, finishLabel = 'Finish', extr
       return false;
     };
     dialog({
-      title, width, body,
+      title, width, body, className,
       buttons: [
         ...(extra ? [{ label: extra.label, value: extra.value, validate: async () => { const msg = await extra.validate?.(); err.textContent = msg || ''; return !msg; } }] : []),
         { label: '< Back', value: 'back', validate: () => { if (idx > 0) { idx--; render(); return false; } return !!back; } },
@@ -179,28 +180,6 @@ export async function newProjectWizard({ template = 'empty' } = {}) {
   // HDL), with an FPGA, or a System (not yet); an example's an FPGA project (Start from not shown with no FPGA)
   const kinds = kindStep('fpga', () => syncKind());
   const tplField = field('Start from:', tplSel);
-  const p1 = {
-    title: 'Create New Project',
-    render: () => h('div', {},
-      h('div', { class: 'hint' }, 'Enter a name and location for the project.'),
-      h('div', { class: 'form-grid' },
-        ...field('Name:', name),
-        ...field('Location:', h('input', { type: 'text', value: where.location + (st.name || '…'), disabled: true })),
-        ...tplField),
-      // (in the browser's storage, in red: clearing the browser's data loses them, #4957)
-      h('div', { class: where.browser ? 'hint storage-browser' : 'hint', style: { marginTop: '14px' } }, where.hint)),
-    validate: async () => {
-      const bad = projectNameError(name.value.trim());   // (the server's rule and message, core/project-name.js, #3538)
-      if (bad) return bad;
-      st.replace = false;
-      const other = sameProject(await api.projects(), name.value.trim())?.name;
-      if (other) {
-        if (!await askReplaceProject(other)) return `A project named '${other}' already exists: choose another name.`;
-        st.replace = true;
-      }
-      return null;
-    },
-  };
   const boardSel = select(boardOptions(db), '');
   // (the processor boards, a Board project's alone, #5756: web/js/processor-new.js)
   addProcessorBoards(boardSel);
@@ -213,39 +192,65 @@ export async function newProjectWizard({ template = 'empty' } = {}) {
     dp.set(st.device);
     dp.disable(!!b);
   });
-  // the synthesis tool: Silinx (its own flow, no ISE) or XST (Xilinx ISE, as set in Toolchain Settings)
+  // the synthesis tool: the device's first, not asked (#6143: Silinx, or on the Artix-7 AMD Vivado; Design Properties
+  // changes it), its simulator SSim
   const synthSel = select(SYNTH_TOOLS, 'silinx');
   dp.lockSynth(synthSel, null);   // (the device's first: Silinx, or on the Artix-7 AMD Vivado, #3146)
   const langSel = select([['vhdl', 'VHDL'], ['verilog', 'Verilog']], 'vhdl');
-  const catSel = select(['All'], 'All'), simSel = select(['SSim (VHDL/Verilog; Silinx Simulator)'], ''), stdSel = select(['VHDL-93', 'VHDL-2008'], 'VHDL-93');
+  const catSel = select(['All'], 'All');
   const isDesign = () => kinds.design();   // (from a Circuit example too, #5757)
-  const fpgaList = [boardSel, catSel, dp.famSel, dp.partSel, dp.pkgSel, dp.spdSel, synthSel, simSel, langSel, stdSel];
+  const fpgaList = [boardSel, catSel, dp.famSel, dp.partSel, dp.pkgSel, dp.spdSel, langSel];
   const fpgaFields = kindFields(() => isDesign() || kinds.system(), fpgaList);
   const syncKind = () => {
     // (each mode its examples, #4702, #5757: a Circuit project's the drawings-only ones; a Board project's its Board Type's, #5874)
     syncTemplates(tplSel, kinds.design() ? 'circuit' : kinds.system() ? 'system' : 'board', kinds.boardType());
     fpgaFields();
     systemNote.style.display = kinds.system() ? '' : 'none';
+    syncHint();
     proc.sync(fpgaList, kinds.boardType(), tplSel.value !== 'empty');
   };
   const systemNote = h('div', { class: 'hint system-note', style: { display: 'none' } }, SYSTEM_NOTE);
-  const p2 = {
-    title: 'Project Settings',
-    render: () => h('div', {},
-      h('div', { class: 'hint' }, 'Select the device and design flow for the project.'), systemNote,
+  // (the settings' lead: the Board mode's, a design and simulation project and a System have no device to choose)
+  const settingsHint = h('div', { class: 'hint wiz-section' }, 'Select the device and design flow for the project.');
+  const syncHint = () => { settingsHint.style.display = isDesign() || kinds.system() ? 'none' : ''; };
+  tplSel.addEventListener('change', () => syncKind());   // (an example's Python is its own, on the same page now)
+  // the project's name and location, then its device and design flow: one page (ISE's Create New Project and Project
+  // Settings, #6143)
+  const p1 = {
+    title: 'Create New Project',
+    render: () => h('div', { class: 'new-project-page' },
+      h('div', { class: 'hint' }, 'Enter a name and location for the project.'),
+      h('div', { class: 'form-grid' },
+        ...field('Name:', name),
+        ...field('Location:', h('input', { type: 'text', value: where.location + (st.name || '…'), disabled: true })),
+        ...tplField),
+      // (in the browser's storage, in red: clearing the browser's data loses them, #4957)
+      h('div', { class: where.browser ? 'hint storage-browser' : 'hint', style: { marginTop: '6px' } }, where.hint),
+      settingsHint, systemNote,
       h('div', { class: 'form-grid' },
         ...field('Evaluation Development Board:', boardSel),
-        ...field('Product Category:', catSel),
+        ...field('Product Category:', catSel)),
+      // (the device's short fields two by two: the page fits a laptop's screen; one by one on a narrow one)
+      h('div', { class: 'form-grid wiz-pairs' },
         ...field('Family:', dp.famSel),
         ...field('Device:', dp.partSel),
         ...field('Package:', dp.pkgSel),
-        ...field('Speed:', dp.spdSel),
-        ...field('Synthesis Tool:', synthSel),
-        ...field('Simulator:', simSel),
+        ...field('Speed:', dp.spdSel)),
+      h('div', { class: 'form-grid' },
         ...field('Preferred Language:', langSel),
-        ...field('VHDL Source Analysis Standard:', stdSel),
         ...proc.rows,   // (a Pico's Python firmware, #5756: last, the other fields' order kept)
       )),
+    validate: async () => {
+      const bad = projectNameError(name.value.trim());   // (the server's rule and message, core/project-name.js, #3538)
+      if (bad) return bad;
+      st.replace = false;
+      const other = sameProject(await api.projects(), name.value.trim())?.name;
+      if (other) {
+        if (!await askReplaceProject(other)) return `A project named '${other}' already exists: choose another name.`;
+        st.replace = true;
+      }
+      return null;
+    },
     onShow: () => syncKind(),
   };
   const summary = h('div');
@@ -276,7 +281,7 @@ export async function newProjectWizard({ template = 'empty' } = {}) {
     },
   };
   // (an example asked for: an FPGA project, its kind's page passed)
-  const ok = await wizard('New Project Wizard', [kinds.page, p1, p2, p3], { start: template !== 'empty' ? 1 : 0 });
+  const ok = await wizard('New Project Wizard', [kinds.page, p1, p3], { width: 800, className: 'new-project-wizard', start: template !== 'empty' ? 1 : 0 });
   if (!ok) return;
   try {
     if (st.replace) await removeExistingProject(name.value.trim());

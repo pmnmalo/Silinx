@@ -19,7 +19,8 @@ const openWizard = async (page) => {
   await page.menu('File', 'New Project…');
   await page.waitFor(() => !!document.querySelector('.dlg-overlay .kind-cards'), [], { what: 'New Project\'s kind' });
 };
-const startFrom = page => page.eval(() => [...document.querySelectorAll('.dlg-overlay .wiz-main select option')].filter(o => !o.hidden).map(o => o.value));
+// (Start from's options: the page's first select, the device's after it, #6143)
+const startFrom = page => page.eval(() => [...document.querySelector('.dlg-overlay .wiz-main select').options].filter(o => !o.hidden).map(o => o.value));
 // New Project ▸ System: its name, its Start from (`template`), Finish; the System open
 async function newSystemProject(page, name, template) {
   await openWizard(page);
@@ -28,10 +29,9 @@ async function newSystemProject(page, name, template) {
   await page.fill('.dlg-overlay .wiz-main input[type=text]', name);
   assert.deepEqual(await startFrom(page), ['empty', 'uart-avr', 'spi-avr', 'i2c-avr', 'regs-avr', 'uart-fpga-pic24', 'adc-pmod', 'uart-fpga-pico', 'uart-fpga-esp32', 'uart-zynq', 'regs-zynq']);
   await page.fill('.dlg-overlay .wiz-main select', template);
-  await page.dialogButton('Next >');
-  await page.waitFor(() => document.querySelector('.dlg-overlay .wiz-main h3')?.textContent === 'Project Settings', [], { what: 'Project Settings' });
+  // (its settings on the same page, after the name's grid, #6143)
   const settings = await page.eval(() => ({ note: document.querySelector('.dlg-overlay .system-note')?.textContent,
-    fields: [...document.querySelector('.dlg-overlay .system-note').parentElement.querySelectorAll('.form-grid > label')].filter(l => l.style.display !== 'none').map(l => l.textContent) }));
+    fields: [...document.querySelectorAll('.dlg-overlay .form-grid')].slice(1).flatMap(g => [...g.querySelectorAll(':scope > label')]).filter(l => l.style.display !== 'none').map(l => l.textContent) }));
   assert.deepEqual(settings, { note: NOTE, fields: [] });
   await page.dialogButton('Next >');
   await page.waitFor(() => /Mode: {9}System/.test(document.querySelector('.dlg-overlay pre.code-box')?.textContent || ''), [], { what: 'the summary' });
@@ -73,13 +73,12 @@ uiTest('#4702 New Project ▸ System, empty: its System document, no node; the F
   const fpga = await startFrom(page);
   assert.ok(fpga.includes('uart') && !fpga.includes('uart-avr'), fpga.join(', '));
   await page.dialogButton('< Back');
-  // in Portuguese: the System card and its settings page
+  // in Portuguese: the System card and its settings (its name's page, #6143)
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
   await page.click('.dlg-overlay .kind-card[data-kind=system] input');
   await page.dialogButton('Seguinte >');
   await page.waitFor(() => document.querySelector('.dlg-overlay .wiz-main input[type=text]'), [], { what: 'its first page' });
   await page.fill('.dlg-overlay .wiz-main input[type=text]', 'CoPt');
-  await page.dialogButton('Seguinte >');
   await page.waitFor(() => document.querySelector('.dlg-overlay .system-note')?.textContent === 'Um projeto de Sistema não tem placa própria: cada nó FPGA do seu Sistema indica a sua placa e os pinos, cada microcontrolador o seu firmware.', [], { what: 'Portuguese' });
   await page.dialogButton('Cancelar');
   await page.waitNoDialog();
