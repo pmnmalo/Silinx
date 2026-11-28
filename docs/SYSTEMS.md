@@ -100,9 +100,11 @@ Where it is in the code: the typed ports are `core/system-ports.js` (`port`: a d
 in volts, a width, a bus's protocol and role), the link kinds `core/system-links.js` (`LINK_TYPES`: each kind's protocols
 and the port kinds it joins, `lookahead`, `endsProblem`), the contract `core/system-contract.js` (`contractProblems`;
 `ContractNode`, an engine behind it, its state its inputs, restored by replaying them on a new engine; `StimulusNode`, a
-node's test bench; the fidelity notes, `[{ kind, text }]`, the hook of #5499). Each engine meets it through its factory,
-with its notes: `compiledContract`, `eventContract`, `avrContract`, `circuitContract`, `terminalContract` (the PIC24's
-`Pic24Node` has the contract's `run` of its own); the scheduler puts a node of the contract only behind an adapter
+node's test bench; the fidelity notes, `[{ kind, text }]`, the hook of #5499). Each engine has a factory that puts it
+behind the contract, with its notes: `compiledContract`, `eventContract`, `avrContract`, `circuitContract`,
+`terminalContract`, the PIC24's `pic24Contract` and the RP2040's `rp2040Contract`; a System's run builds its PIC24 and
+RP2040 nodes through theirs and its other nodes as the scheduler's adapters (`core/system-build.js`; every node through
+the contract: the audit #5902's roadmap, wave 4); the scheduler puts a node of the contract only behind an adapter
 (`NodeEngine`), and a node's lookahead bounds its windows as a link's latency does. One conformance test runs every
 engine against it (`test/system-contract-engines.test.js`). The System's check (`core/system-check.js`) makes each node's
 resolved pins its typed ports, each with its level (a board's I/O voltage, an FPGA bank's standard), and checks each
@@ -552,7 +554,7 @@ an input: TX and RX crossed), with no pin or a pin not on its board; the baud an
 driven twice or by nothing (a warning); a pin used by two links; a 5 V output on a 3.3 V FPGA input (a warning); a node
 that joins nothing (a warning).
 
-The format (version 1):
+The format (version 2):
 
 ```json
 { "format": "silinx-system", "version": 2, "name": "uart_avr",
@@ -681,7 +683,8 @@ its tab says which (`Simulate (uart_avr: fpga)`), its status line its time. The 
   time (unless `time_ns`) and the stimulus file. `set_process_properties` takes `simulation: { nodes, ms, stimulus }`.
 
 **One co-simulation scheduler**, a new core module (system-sim, #4696). It is isomorphic and runs in one Web Worker; it needs no
-`SharedArrayBuffer`, so no cross-origin isolation, which GitHub Pages cannot set.
+`SharedArrayBuffer`, so no cross-origin isolation, which GitHub Pages cannot set (but an ESP32 node's Worker + Atomics
+back end, above).
 
 - **The global time is in ps.**
 - **Each engine runs in batches** behind one contract: `run(t1, inputEvents)` runs it to `t1`, with its inputs set
@@ -692,10 +695,11 @@ its tab says which (`Simulate (uart_avr: fpga)`), its status line its time. The 
   - Lockstep cycle by cycle is not needed, and it would be slow: a `cycle(1)` call costs about 75 ns, so it caps a
     50 MHz node at about 0.27× real time.
 - **The synchronisation is a window bounded by the links' lookahead.**
-  - In each window, the microcontrollers run first and produce their events at their exact times. The FPGA then
-    runs with those inputs at their exact cycles. Its outputs reach the microcontrollers at the window's end, so
+  - In each window, the nodes run one after the other, in the System document's order, each with its inputs at
+    their exact times (an FPGA's at their exact cycles). Their outputs reach the other nodes at the window's end, so
     they arrive at most one window late.
-  - The window follows the fastest link: a tenth of a UART bit, half an SPI clock period, a GPIO's set value. The
+  - The window follows the fastest link: a sixteenth of a UART bit (`UART_DIV`), a sixteenth of an SPI or I²C
+    clock period, 1 µs for a GPIO (`FINE`; `core/system-links.js` `lookahead`). The
     user does not see it.
   - The measured limit: a UART at 9600 baud gives the right result up to a 10 µs window and goes wrong at 100 µs.
 - **The links are pin by pin on the FPGA's side and in the logic analyzer.**

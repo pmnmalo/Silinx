@@ -9,6 +9,7 @@ import fs from 'node:fs';
 import { NEW_IMPL } from '../core/project-defaults.js';
 import { SYSTEM_VERSION } from '../core/system-doc.js';
 import { CIRCUIT_FIDELITY } from '../core/system-sim-circuit.js';
+import { UART_DIV, FINE } from '../core/system-sim.js';
 
 const read = f => fs.readFileSync(new URL(`../${f}`, import.meta.url), 'utf8');
 
@@ -39,4 +40,18 @@ test('#5913 the circuit node\'s fidelity notes: its analog parts solved, a digit
   assert.deepEqual(CIRCUIT_FIDELITY.map(n => n.kind), ['models', 'models', 'approximates', 'omits']);
   assert.ok(!CIRCUIT_FIDELITY.some(n => n.kind === 'omits' && /^analog/.test(n.text)), 'not "omits analog"');
   assert.match(CIRCUIT_FIDELITY[1].text, /analog part/);
+});
+
+test('#5913 docs/SYSTEMS.md: the format\'s version, the windows\' sizes and the nodes\' order, the engines\' contract as the code has them', () => {
+  const doc = read('docs/SYSTEMS.md').replace(/\s+/g, ' ');
+  assert.match(doc, new RegExp(`The format \\(version ${SYSTEM_VERSION}\\):`));
+  assert.deepEqual([UART_DIV, FINE], [16, 1e6]);
+  assert.match(doc, /a sixteenth of a UART bit \(`UART_DIV`\)/);
+  assert.doesNotMatch(doc, /a tenth of a UART bit|the microcontrollers run first/);
+  // (the System's run: the PIC24's and the RP2040's nodes through their contract, the others as adapters)
+  const build = read('core/system-build.js');
+  assert.match(build, /pic24Contract\(/);
+  assert.match(build, /rp2040Contract\(/);
+  assert.doesNotMatch(build, /\b(compiledContract|avrContract|circuitContract|terminalContract)\(/);
+  assert.doesNotMatch(doc, /Each engine meets it through its factory/);
 });
