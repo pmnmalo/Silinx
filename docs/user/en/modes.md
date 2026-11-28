@@ -35,7 +35,9 @@ first, with three cards, and a project can move to another mode later with **Pro
   **stopwatch-pico**, **clock-pico**, **lock-pico** and **uart-pico** (its console the terminal), in MicroPython, on a
   shield with the FPGA boards' parts: LEDs LD0..LD7, buttons BTN0..BTN3, switches SW0..SW3 and a 16x2 LCD for their
   display, the same names and the same behaviour. The ESP32 DevKitC has the same five (blinky-esp32 … lock-esp32) on its
-  shield; its uart waits for its MicroPython to read its console. The Arduino's come next.
+  shield; its uart waits for its MicroPython to read its console. The Arduino Uno has the same five (blinky-arduino …
+  lock-arduino) as Arduino sketches on its shield, its LEDs on a 74HC595 shift register; each sketch's `.hex` comes with
+  it, and **Compile Firmware** makes it again when arduino-cli is installed. Its uart waits for its serial terminal.
 
   Select the board's row in the Design pane for its **Emulate Node**,
   **Simulate Node** and **Program Node**. An Arduino, a Pico or an ESP32 has no buttons, switches or display of its own:

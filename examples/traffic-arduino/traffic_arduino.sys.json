@@ -1,0 +1,33 @@
+{
+  "format": "silinx-system",
+  "version": 2,
+  "name": "traffic_arduino",
+  "nodes": [
+    {
+      "id": "uno",
+      "kind": "mcu",
+      "board": "arduino-uno",
+      "firmware": "uno/traffic.hex",
+      "lang": "c",
+      "interfaces": [
+        {
+          "name": "Serial",
+          "kind": "uart",
+          "baud": 9600,
+          "frame": "8N1"
+        }
+      ],
+      "x": 0,
+      "y": 0
+    },
+    {
+      "id": "shield",
+      "kind": "circuit",
+      "circuit": "shield/shield.circ.json",
+      "interfaces": [],
+      "x": 320,
+      "y": 0
+    }
+  ],
+  "links": []
+}

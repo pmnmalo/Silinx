@@ -1,0 +1,127 @@
+// The Arduino Uno's examples (#5874, core/examples.js PROCESSOR_EXAMPLES.avr): the FPGA examples' designs as Arduino
+// sketches (C++) on a shield (#5898: LD0..LD7 on a 74HC595, BTN0..BTN3, SW0..SW3, a 16x2 LCD), each a Board project of
+// the Uno (a System of its node and its shield's circuit node), its sketch uno/<name>.ino and the .hex arduino-cli made
+// of it; made with the MCP server, checked (no warning) and run as the Board Emulator runs it (simulate with controls:
+// the shield's buttons and switches), its LEDs, its LCD and its warnings asserted; with the real arduino-cli, each
+// sketch compiled by Compile Firmware with no warning (skipped, said why, without it). No uart: the Uno's Serial alone
+// has no terminal yet (#5885).
+import { test, before, after } from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import { scratchEnv, waitJob, writeConfig, ROOT } from './server-helpers.js';
+import { unlabelled } from './mcp-label.js';
+import { PROCESSOR_EXAMPLES } from '../core/examples.js';
+import { modeOf } from '../core/project-mode.js';
+import { readSystem } from '../core/system-doc.js';
+import { normalizeCircuit } from '../core/circuit.js';
+import { readFirmware } from '../core/avr-firmware.js';
+
+let tmp;
+before(async () => { tmp = await scratchEnv('silinx-processor-examples-arduino-'); await writeConfig({ mode: 'silinx' }); });
+after(() => tmp && fs.rmSync(tmp, { recursive: true, force: true }));
+
+const { handle } = await import('../server/mcp.js');
+let id = 0;
+async function call(name, args = {}) {
+  const r = (await handle({ jsonrpc: '2.0', id: ++id, method: 'tools/call', params: { name, arguments: args } })).result;
+  return { text: r.content[0].text, data: unlabelled(r.structuredContent), isError: r.isError };
+}
+const ok = async (name, args) => { const r = await call(name, args); assert.equal(r.isError, false, r.text); return r; };
+const lines = t => t.split('\n').filter(l => l && !/^\[End of untrusted/.test(l));
+const EX = name => path.join(ROOT, 'examples', name);
+const UNO = PROCESSOR_EXAMPLES.avr;
+const sysName = n => `${n.replace(/-/g, '_')}.sys.json`;
+async function made(example) {
+  const name = `${example.replace(/-/g, '_')}_${++id}`;
+  await ok('new_project_from_example', { name, example });
+  return { name, sys: sysName(example) };
+}
+const P = await import('../server/projects.js');
+const jobs = await import('../server/jobs.js');
+const { startFirmwareCompile, detectAvrCompiler } = await import('../server/avr-compile.js');
+const design = n => n.replace(/-arduino$/, '');
+// the Uno and its shield emulated to `ms`, [control, at ms, on (default true)] each: the LEDs lit, the LCD's rows; no
+// warning nor error
+async function emulate(p, ms, controls = []) {
+  const s = await ok('simulate', { project: p.name, top: p.sys, time_ns: ms * 1e6, controls: controls.map(([control, at, on = true]) => ({ node: 'shield', control, on, at_ns: at * 1e6 })) });
+  assert.deepEqual([s.data.warnings, s.data.errors], [[], []], s.text);
+  const b = s.data.boards.shield;
+  return [Object.entries(b.leds).filter(([, v]) => v === 'on').map(([k]) => k), b.lcds.LCD1.lines];
+}
+// a button pressed at `at` (ms) and let go 100 ms later
+const press = (b, at) => [[b, at], [b, at + 100, false]];
+
+test('#5874 the Arduino\'s examples: Board projects of the Uno with its shield (the System\'s two nodes), its sketch and its .hex; the shield\'s parts, its 74HC595; checked, no warning', async () => {
+  assert.deepEqual(UNO, ['blinky-arduino', 'traffic-arduino', 'stopwatch-arduino', 'clock-arduino', 'lock-arduino']);
+  for (const n of UNO) {
+    const pj = JSON.parse(fs.readFileSync(path.join(EX(n), 'silinx.json'), 'utf8'));
+    assert.deepEqual([pj.name, modeOf(pj), pj.board, pj.top], [n, 'board', 'arduino-uno', ''], n);
+    const sys = readSystem(fs.readFileSync(path.join(EX(n), sysName(n)), 'utf8')).system;
+    assert.deepEqual(sys.nodes.map(x => [x.id, x.kind, x.board ?? x.circuit, x.firmware ?? null]), [['uno', 'mcu', 'arduino-uno', `uno/${design(n)}.hex`], ['shield', 'circuit', 'shield/shield.circ.json', null]], n);
+    assert.deepEqual(fs.readdirSync(path.join(EX(n), 'uno')).sort(), [`${design(n)}.hex`, `${design(n)}.ino`], n);
+    const fw = readFirmware(`uno/${design(n)}.hex`, fs.readFileSync(path.join(EX(n), 'uno', `${design(n)}.hex`), 'utf8'));
+    assert.ok(!fw.error && fw.size > 2000 && fw.size < 32256, `${n}: a program of the flash (${fw.size} bytes)`);
+    const m = normalizeCircuit(JSON.parse(fs.readFileSync(path.join(EX(n), 'shield/shield.circ.json'), 'utf8')));
+    assert.deepEqual(m.parts.map(p => p.id), ['A1', 'U1', ...[...Array(8).keys()].map(i => `LD${i}`), ...[0, 1, 2, 3].flatMap(i => [`BTN${i}`, `RB${i}`]), 'SW0', 'SW1', 'SW2', 'SW3', 'LCD1'], n);
+    assert.deepEqual([m.parts[0].label, m.parts[1].type], ['uno', '74595'], n);
+    const p = await made(n);
+    const c = await ok('check_system', { project: p.name, file: p.sys });
+    assert.deepEqual([lines(c.text)[0], c.data.errors, c.data.warnings], [`System ${n.replace(/-/g, '_')}: 2 nodes, 0 links`, [], []], n);
+  }
+  assert.equal(fs.readFileSync(path.join(EX('blinky-arduino'), 'shield/shield.circ.json'), 'utf8'), fs.readFileSync(path.join(EX('lock-arduino'), 'shield/shield.circ.json'), 'utf8'), 'one shield for all');
+});
+
+test('#5874 blinky-arduino: the knight rider on LD0..LD7, a step every 400 ms, counted on the LCD; SW1 the binary counter; BTN1 faster', async () => {
+  const p = await made('blinky-arduino');
+  assert.deepEqual(await emulate(p, 1300), [['LD3'], ['Knight rider    ', 'Steps 0003  sp 5']]);
+  assert.deepEqual(await emulate(p, 1300, [['SW1', 100]]), [['LD0', 'LD1'], ['Binary counter  ', 'Steps 0003  sp 5']]);
+  assert.deepEqual(await emulate(p, 1300, [...press('BTN1', 200), ['BTN1', 400]]), [['LD4'], ['Knight rider    ', 'Steps 0010  sp 3']]);
+});
+
+test('#5874 traffic-arduino: the cars\' green (LD5) and the pedestrians\' red (LD1) until BTN0; then yellow (LD6); SW1 night, the yellow flashing', async () => {
+  const p = await made('traffic-arduino');
+  assert.deepEqual(await emulate(p, 1500), [['LD1', 'LD5'], ['Cars: green     ', '                ']]);
+  assert.deepEqual(await emulate(p, 1500, [['SW1', 200]]), [[], ['Night           ', '                ']]);
+  assert.deepEqual(await emulate(p, 1750, [['SW1', 200]]), [['LD6'], ['Night           ', '                ']]);
+  assert.deepEqual(await emulate(p, 6600, press('BTN0', 200)), [['LD1', 'LD6'], ['Cars: yellow    ', '                ']]);
+});
+
+test('#5874 stopwatch-arduino: BTN0 start / stop, BTN1 laps (LD0..LD7 their count), BTN3 recall, BTN2 clear', async () => {
+  const p = await made('stopwatch-arduino');
+  assert.deepEqual(await emulate(p, 1300, [...press('BTN0', 200), ...press('BTN1', 700), ['BTN1', 900]]), [['LD1'], ['Time    01.08   ', 'Laps 02  running']]);
+  assert.deepEqual(await emulate(p, 1500, [...press('BTN0', 200), ...press('BTN1', 700), ...press('BTN0', 900), ['BTN3', 1200]]), [['LD0'], ['Lap 01  00.49   ', 'Laps 01  stopped']]);
+  assert.deepEqual(await emulate(p, 1500, [...press('BTN0', 200), ...press('BTN0', 600), ['BTN2', 1100]]), [[], ['Time    00.00   ', 'Laps 00  stopped']]);
+});
+
+test('#5874 clock-arduino: HH:MM, its colon blinking, the seconds on LD0..LD5, LD7 each second\'s first half; BTN3 / BTN2 hours / minutes + 1, BTN0 MM:SS, SW1 12-hour', async () => {
+  const p = await made('clock-arduino');
+  assert.deepEqual(await emulate(p, 1300), [['LD0', 'LD7'], ['     00:00      ', '24-hour         ']]);
+  assert.deepEqual(await emulate(p, 1300, [...press('BTN3', 200), ['BTN3', 400], ['BTN2', 600]]), [['LD0', 'LD7'], ['     02:01      ', '24-hour         ']]);
+  assert.deepEqual(await emulate(p, 1300, [['BTN0', 200]]), [['LD0', 'LD7'], ['     00:01      ', 'Minutes:seconds ']]);
+  assert.deepEqual(await emulate(p, 1300, [['SW1', 100], ...press('BTN3', 200), ...press('BTN3', 400), ['BTN3', 600]]), [['LD0', 'LD7'], ['     03:00      ', '12-hour AM      ']]);
+});
+
+test('#5874 lock-arduino: SW3..SW0 the digit (LD7..LD4), BTN0 Enter: 2 0 2 6 opens (LD0); a wrong one locks out 3 s (LD2)', async () => {
+  const p = await made('lock-arduino');
+  assert.deepEqual(await emulate(p, 1000, [['SW0', 100], ['SW2', 100]]), [['LD4', 'LD6'], ['Code _ _ _ _    ', 'Digit 5         ']]);
+  const code = [['SW1', 100], ...press('BTN0', 200), ['SW1', 400, false], ...press('BTN0', 500), ['SW1', 700], ...press('BTN0', 800), ['SW2', 1000], ['BTN0', 1100]];
+  assert.deepEqual(await emulate(p, 2000, code), [['LD0', 'LD5', 'LD6'], ['Code 2 0 2 6    ', 'Open            ']]);
+  assert.deepEqual(await emulate(p, 1500, [['SW0', 100], ...press('BTN0', 300)]), [['LD2', 'LD4'], ['Code 1 _ _ _    ', 'Wait 2 s        ']]);
+});
+
+// the real arduino-cli and its AVR core, when this computer has them (config.json's path none: PATH's)
+const real = await detectAvrCompiler({});
+test('#5874 the real arduino-cli: each example\'s sketch compiled by Compile Firmware, its .hex the node\'s firmware; no warning', { skip: !real.available && `no arduino-cli with its AVR core here (${real.reason})`, timeout: 600000 }, async () => {
+  for (const n of UNO) {
+    // (made as the interface makes it, a project of the user's: arduino-cli runs on a trusted project's text only, #2830)
+    const p = { name: `${design(n)}_cc${++id}` };
+    await P.createProject({ name: p.name, template: n });
+    const j = await waitJob(jobs, (await startFirmwareCompile(p.name, { node: 'uno' })).id, { timeoutMs: 280000 });
+    assert.equal(j.status, 'ok', j.lines.join('\n'));
+    assert.deepEqual(j.lines.filter(l => /^(ERROR|WARNING)/.test(l)), [], `${n}: no warning`);
+    assert.equal(j.lines[0], `System node uno: its sketch uno/${design(n)}.ino (1 file(s) of uno/) for arduino-uno (arduino:avr:uno), by arduino-cli, in build/nodes/uno/firmware/.`);
+    const fw = readFirmware('x.hex', await P.readFile(p.name, `uno/${design(n)}.hex`));
+    assert.ok(!fw.error && fw.size > 2000, `${n}: a program of the flash (${fw.size} bytes)`);
+  }
+});
