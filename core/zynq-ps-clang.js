@@ -3,7 +3,7 @@
 // only (@silinx/clang-arm, pmnmalo/clang-arm: LLVM 22.1, its sysroot compiler-rt's builtins and picolibc), as the local
 // server's arm-none-eabi-gcc compiles it (core/zynq-ps-compile.js): the same sources in src/, Silinx's startup code and
 // linker script in silinx/ (when the user has none), the same options for the Cortex-A9 (the ARM state, no floating-point
-// unit, freestanding C, -O2), one command that compiles and links to out/<id>.elf, the ELF checked by psElf. The
+// unit, freestanding C, -O2), clang compiling each file and ld.lld linking them to out/<id>.elf, the ELF checked by psElf. The
 // compiler's and the linker's messages are the console's lines, by the project's file and line, as gcc's. Isomorphic ES
 // module, no DOM: the command, its file tree, its messages; the browser's worker runs it (web/js/zynq-ps-browser.js).
 import { PS_CFLAGS, PS_LINKER_SCRIPT, PS_STARTUP, psMessages } from './zynq-ps-compile.js';
@@ -26,22 +26,34 @@ export const CLANG_TARGET = 'armv7a-none-eabi';
  *  builtins (newlib's nosys stubs and libgcc in gcc's link). */
 export const CLANG_LIBDIR = '/usr/arm-none-eabi/lib';
 
+/** An object file's path in the build folder: out/obj/, its unit's path flattened and its suffix kept (src/lib/uart.c:
+ *  out/obj/src_lib_uart.c.o), so that main.c's and main.S's are two. */
+const objOf = (unit) => `out/obj/${unit.replace(/\//g, '_')}.o`;
+
 /**
- * clang's arguments that make the program's ELF in its build folder (as psCommand's for gcc): its units (src/…), Silinx's
- * startup.S and ps.ld (silinx/…) when the user has none, compiled and linked by ld.lld, its map beside the ELF.
+ * The steps that make the program's ELF in its build folder (as psCommand's one gcc command does): clang compiles each
+ * unit (src/…, and Silinx's silinx/startup.S when the user has none) to its object, then ld.lld links them with Silinx's
+ * ps.ld or the user's, picolibc and compiler-rt's builtins, its map beside the ELF: [{ tool: 'clang' | 'ld.lld', args }].
+ * (Two tools, not clang's driver linking: under WASI the driver finds no ld.lld program to run, @silinx/clang-arm's
+ * runClang runs its subcommands, and they write their objects in /tmp.)
  */
-export function psClangArgs({ prog, units }) {
+export function psClangSteps({ prog, units }) {
   const script = prog.script ? `src/${prog.script.slice(prog.dir.length + 1)}` : 'silinx/ps.ld';
-  return [`--target=${CLANG_TARGET}`, ...PS_CFLAGS, '-fuse-ld=lld', '-nostdlib', '-T', script, ...(prog.startup ? [] : ['silinx/startup.S']), ...units,
-    `-L${CLANG_LIBDIR}`, '-Wl,--start-group', '-lc', '-lclang_rt.builtins', '-Wl,--end-group', '-o', prog.elf, `-Wl,-Map=${prog.elf.replace(/\.elf$/, '.map')}`];
+  const all = [...(prog.startup ? [] : ['silinx/startup.S']), ...units];
+  return [
+    ...all.map((u) => ({ tool: 'clang', args: [`--target=${CLANG_TARGET}`, ...PS_CFLAGS, '-c', u, '-o', objOf(u)] })),
+    { tool: 'ld.lld', args: ['-T', script, ...all.map(objOf), `-L${CLANG_LIBDIR}`, '--start-group', '-lc', '-lclang_rt.builtins', '--end-group',
+      '-o', prog.elf, `-Map=${prog.elf.replace(/\.elf$/, '.map')}`] },
+  ];
 }
 
 /**
  * The build folder's file tree for clang (@yowasp/runtime's: { name: text | bytes | { … } }): the program's sources
- * (`texts`: their project paths to their text) in src/, Silinx's startup code and linker script in silinx/, out/ empty.
+ * (`texts`: their project paths to their text) in src/, Silinx's startup code and linker script in silinx/, out/ with its
+ * objects' folder, obj/, empty.
  */
 export function psClangTree(prog, texts) {
-  const tree = { src: {}, silinx: { 'startup.S': PS_STARTUP, 'ps.ld': PS_LINKER_SCRIPT }, out: {} };
+  const tree = { src: {}, silinx: { 'startup.S': PS_STARTUP, 'ps.ld': PS_LINKER_SCRIPT }, out: { obj: {} } };
   for (const f of prog.sources) {
     const parts = f.slice(prog.dir.length + 1).split('/');
     let d = tree.src;

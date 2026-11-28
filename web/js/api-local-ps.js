@@ -6,7 +6,7 @@
 // <id>.elf, a Board project's build/ps/out/ps.elf; in a workspace folder, written there too).
 import { isSystemFile } from '../../core/system-doc.js';
 import { psBuildDir, psDoneLine, psElf, psFileOf, psNodeOfProject, psProgram, psStartLine } from '../../core/zynq-ps-compile.js';
-import { CLANG_LLVM, psClangArgs, psClangMessages, psClangTree } from '../../core/zynq-ps-clang.js';
+import { CLANG_LLVM, psClangMessages, psClangSteps, psClangTree } from '../../core/zynq-ps-clang.js';
 
 const TOOL = 'clang';
 const BY = `clang and lld (LLVM ${CLANG_LLVM.replace(/^llvmorg-/, '')}, in WebAssembly) in this browser`;
@@ -16,7 +16,7 @@ const runBrowserClang = (o) => import('./open-flow-browser.js').then((m) => m.ru
 /**
  * psProgram(name, node) for the browser edition: { job } once its checks pass, else throws their message, as the
  * server's route answers. `store()` the project storage in use, `addJob(job)` and `jobId()` api-local's, `buildOf(name)`
- * this session's build, `run` the clang runner (runBrowserClang; a test's).
+ * this session's build, `run` the tools' runner (runBrowserClang, clang's or ld.lld's step; a test's).
  */
 export function localPsProgram({ store, addJob, jobId, buildOf, run = runBrowserClang }) {
   return async (name, node = null) => {
@@ -43,16 +43,23 @@ export function localPsProgram({ store, addJob, jobId, buildOf, run = runBrowser
 async function compile({ st, name, node, prog, files, push, signal, buildOf, run }) {
   const units = prog.units.map((f) => `src/${f.slice(prog.dir.length + 1)}`);
   push(psStartLine(node, prog, BY));
-  const res = await run({ args: psClangArgs({ prog, units }), tree: psClangTree(prog, files), onLine: push, signal });
-  if (!res.ok) throw new Error(`clang did not run: ${res.error}`);
-  const { errors, warnings } = psClangMessages(res.text, (f) => psFileOf(f, '', prog));
+  // (each file compiled, then linked: the messages of all, by file and line; the first step that fails ends it)
+  let tree = psClangTree(prog, files), text = '', failed = null;
+  for (const { tool, args } of psClangSteps({ prog, units })) {
+    const res = await run({ tool, args, tree, onLine: push, signal });
+    if (!res.ok) throw new Error(`${tool} did not run: ${res.error}`);
+    text += res.text;
+    tree = res.files;
+    if (res.code !== 0) { failed = { tool, code: res.code, text: res.text }; break; }
+  }
+  const { errors, warnings } = psClangMessages(text, (f) => psFileOf(f, '', prog));
   for (const l of [...errors, ...warnings]) push(l);
-  if (res.code !== 0) {
-    if (!errors.length) push(`ERROR: clang failed (exit code ${res.code}): ${res.text.split('\n').filter((l) => l.trim()).slice(-3).join(' ').slice(0, 300) || 'no message'}`);
+  if (failed) {
+    if (!errors.length) push(`ERROR: ${failed.tool} failed (exit code ${failed.code}): ${failed.text.split('\n').filter((l) => l.trim()).slice(-3).join(' ').slice(0, 300) || 'no message'}`);
     throw new Error(`its PS program did not compile (${errors.length || 1} error(s), ${warnings.length} warning(s))`);
   }
-  const bytes = prog.elf.split('/').reduce((d, k) => d?.[k], res.files);
-  if (!(bytes instanceof Uint8Array)) throw new Error(`clang made no ${prog.elf}`);
+  const bytes = prog.elf.split('/').reduce((d, k) => d?.[k], tree);
+  if (!(bytes instanceof Uint8Array)) throw new Error(`ld.lld made no ${prog.elf}`);
   const elf = psElf(bytes);
   if (elf.error) throw new Error(elf.error);
   const at = `${psBuildDir(node)}/${prog.elf}`;

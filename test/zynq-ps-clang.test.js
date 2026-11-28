@@ -9,29 +9,34 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { PS_CFLAGS, PS_LINKER_SCRIPT, PS_STARTUP, psProgram, psFileOf } from '../core/zynq-ps-compile.js';
-import { CLANG_LIBDIR, CLANG_TARGET, psClangArgs, psClangMessages, psClangTree } from '../core/zynq-ps-clang.js';
+import { CLANG_LIBDIR, CLANG_TARGET, psClangMessages, psClangSteps, psClangTree } from '../core/zynq-ps-clang.js';
 import { localPsProgram } from '../web/js/api-local-ps.js';
 import { writeElf32 } from './fixtures/arm-gcc-stub/elf.mjs';
 
 const zybo = { id: 'zybo', kind: 'fpga', board: 'zybo-z7', variant: '20' };
 const B = new Uint8Array([0xfe, 0xff, 0xff, 0xea]);
 
-test('#5904 clang\'s arguments: gcc\'s options for the Cortex-A9, ld.lld with picolibc and compiler-rt\'s builtins; Silinx\'s startup and linker script or the user\'s', () => {
+test('#5904 clang\'s and ld.lld\'s steps: each file compiled with gcc\'s options for the Cortex-A9 to its object, then linked by ld.lld with picolibc and compiler-rt\'s builtins; Silinx\'s startup and linker script or the user\'s', () => {
   assert.deepEqual([CLANG_TARGET, CLANG_LIBDIR], ['armv7a-none-eabi', '/usr/arm-none-eabi/lib']);
   assert.deepEqual(PS_CFLAGS, ['-mcpu=cortex-a9', '-marm', '-mfloat-abi=soft', '-O2', '-g', '-Wall', '-ffreestanding']);
-  const link = ['-L/usr/arm-none-eabi/lib', '-Wl,--start-group', '-lc', '-lclang_rt.builtins', '-Wl,--end-group'];
-  const prog = psProgram(zybo, ['zybo/ps/main.c', 'zybo/ps/util.c']);
-  assert.deepEqual(psClangArgs({ prog, units: ['src/main.c', 'src/util.c'] }), ['--target=armv7a-none-eabi', ...PS_CFLAGS, '-fuse-ld=lld', '-nostdlib',
-    '-T', 'silinx/ps.ld', 'silinx/startup.S', 'src/main.c', 'src/util.c', ...link, '-o', 'out/zybo.elf', '-Wl,-Map=out/zybo.map']);
-  const own = psProgram(zybo, ['zybo/ps/main.c', 'zybo/ps/startup.S', 'zybo/ps/my.ld']);
-  assert.deepEqual(psClangArgs({ prog: own, units: ['src/main.c', 'src/startup.S'] }), ['--target=armv7a-none-eabi', ...PS_CFLAGS, '-fuse-ld=lld', '-nostdlib',
-    '-T', 'src/my.ld', 'src/main.c', 'src/startup.S', ...link, '-o', 'out/zybo.elf', '-Wl,-Map=out/zybo.map']);
+  const cc = (u, o) => ({ tool: 'clang', args: ['--target=armv7a-none-eabi', ...PS_CFLAGS, '-c', u, '-o', o] });
+  const link = ['-L/usr/arm-none-eabi/lib', '--start-group', '-lc', '-lclang_rt.builtins', '--end-group', '-o', 'out/zybo.elf', '-Map=out/zybo.map'];
+  const prog = psProgram(zybo, ['zybo/ps/main.c', 'zybo/ps/lib/util.c']);
+  assert.deepEqual(psClangSteps({ prog, units: ['src/lib/util.c', 'src/main.c'] }), [
+    cc('silinx/startup.S', 'out/obj/silinx_startup.S.o'), cc('src/lib/util.c', 'out/obj/src_lib_util.c.o'), cc('src/main.c', 'out/obj/src_main.c.o'),
+    { tool: 'ld.lld', args: ['-T', 'silinx/ps.ld', 'out/obj/silinx_startup.S.o', 'out/obj/src_lib_util.c.o', 'out/obj/src_main.c.o', ...link] }]);
+  // the user's startup and linker script; main.c's and main.S's objects two
+  const own = psProgram(zybo, ['zybo/ps/main.c', 'zybo/ps/main.S', 'zybo/ps/startup.S', 'zybo/ps/my.ld']);
+  assert.equal(own.startup, 'zybo/ps/startup.S');
+  assert.deepEqual(psClangSteps({ prog: own, units: ['src/main.S', 'src/main.c', 'src/startup.S'] }), [
+    cc('src/main.S', 'out/obj/src_main.S.o'), cc('src/main.c', 'out/obj/src_main.c.o'), cc('src/startup.S', 'out/obj/src_startup.S.o'),
+    { tool: 'ld.lld', args: ['-T', 'src/my.ld', 'out/obj/src_main.S.o', 'out/obj/src_main.c.o', 'out/obj/src_startup.S.o', ...link] }]);
 });
 
-test('#5904 the file tree: the sources in src/ (their folders kept), Silinx\'s startup and linker script in silinx/, out/ empty', () => {
+test('#5904 the file tree: the sources in src/ (their folders kept), Silinx\'s startup and linker script in silinx/, out/ and its obj/ empty', () => {
   const prog = psProgram(zybo, ['zybo/ps/main.c', 'zybo/ps/lib/uart.c', 'zybo/ps/lib/uart.h', 'zybo/ps/notes.txt']);
   assert.deepEqual(psClangTree(prog, { 'zybo/ps/main.c': 'M', 'zybo/ps/lib/uart.c': 'U', 'zybo/ps/lib/uart.h': 'H' }),
-    { src: { 'main.c': 'M', lib: { 'uart.c': 'U', 'uart.h': 'H' } }, silinx: { 'startup.S': PS_STARTUP, 'ps.ld': PS_LINKER_SCRIPT }, out: {} });
+    { src: { 'main.c': 'M', lib: { 'uart.c': 'U', 'uart.h': 'H' } }, silinx: { 'startup.S': PS_STARTUP, 'ps.ld': PS_LINKER_SCRIPT }, out: { obj: {} } });
 });
 
 test('#5904 the messages: clang\'s by the project\'s file and line; ld.lld\'s undefined symbol by its reference; the OCM overflowed once, as gcc\'s; the driver\'s error; once each', () => {
@@ -74,9 +79,11 @@ const BOARD = { name: 'p', version: 1, board: 'zybo-z7', boardVariant: '20', dev
 
 test('#5904 the browser edition\'s job: the server\'s first and last lines, the ELF kept in the build, clang\'s warning by file and line', async () => {
   const seen = [];
-  const run = async ({ args, tree }) => {
-    seen.push({ args, tree });
-    return { ok: true, code: 0, text: "src/main.c:3:5: warning: unused variable 'n' [-Wunused-variable]\n", files: { ...tree, out: { 'ps.elf': writeElf32([{ addr: 0, bytes: B, memsz: 0x4100 }]) } } };
+  const run = async ({ tool, args, tree }) => {
+    seen.push({ tool, args, tree });
+    if (tool === 'ld.lld') return { ok: true, code: 0, text: '', files: { ...tree, out: { ...tree.out, 'ps.elf': writeElf32([{ addr: 0, bytes: B, memsz: 0x4100 }]) } } };
+    const warn = args.includes('src/main.c') ? "src/main.c:3:5: warning: unused variable 'n' [-Wunused-variable]\n" : '';
+    return { ok: true, code: 0, text: warn, files: { ...tree, out: { ...tree.out, obj: { ...tree.out.obj, [args.at(-1).split('/').pop()]: new Uint8Array(1) } } } };
   };
   const { job, build } = await localJob(BOARD, { 'silinx.json': '{}', 'ps/main.c': 'int main(void) { int n; return 0; }\n' }, null, run);
   assert.equal(job.status, 'ok', job.error);
@@ -85,8 +92,10 @@ test('#5904 the browser edition\'s job: the server\'s first and last lines, the 
     "WARNING: ps/main.c:3:5: unused variable 'n' [-Wunused-variable]",
     'The project: its PS program build/ps/out/ps.elf, 4 bytes loaded in the on-chip memory (16640 of its 192 KB used, its .bss and stack included), its entry 0x00000000.']);
   assert.deepEqual(Object.keys(build), ['build/ps/out/ps.elf']);
-  assert.equal(seen[0].args.at(-2), 'out/ps.elf');
+  // startup.S and main.c compiled, then linked: each step on the tree the one before left
+  assert.deepEqual(seen.map((s) => [s.tool, s.args.at(-1)]), [['clang', 'out/obj/silinx_startup.S.o'], ['clang', 'out/obj/src_main.c.o'], ['ld.lld', '-Map=out/ps.map']]);
   assert.equal(seen[0].tree.src['main.c'], 'int main(void) { int n; return 0; }\n');
+  assert.deepEqual(Object.keys(seen[2].tree.out.obj), ['silinx_startup.S.o', 'src_main.c.o']);
 });
 
 test('#5904 the browser edition\'s job: an error by file and line, the job failed; an ELF outside the OCM refused; clang that did not run', async () => {
@@ -96,6 +105,12 @@ test('#5904 the browser edition\'s job: an error by file and line, the job faile
   assert.equal(bad.job.error, 'its PS program did not compile (1 error(s), 0 warning(s))');
   assert.equal(bad.job.lines[1], "ERROR: ps/main.c:1:25: use of undeclared identifier 'x'");
   assert.deepEqual(bad.build, {});
+  // the link failing: ld.lld's undefined symbol by its reference, no ELF
+  const unlinked = await localJob(BOARD, files, null, async ({ tool, tree }) => (tool === 'clang' ? { ok: true, code: 0, text: '', files: tree }
+    : { ok: true, code: 1, text: 'ld.lld: error: undefined symbol: uart_put\n>>> referenced by main.c:1 (src/main.c:1)\n>>>               out/obj/src_main.c.o:(main)\n', files: tree }));
+  assert.equal(unlinked.job.error, 'its PS program did not compile (1 error(s), 0 warning(s))');
+  assert.deepEqual(unlinked.job.lines.slice(1), ['ERROR: ps/main.c:1: undefined reference to `uart_put\'']);
+  assert.deepEqual(unlinked.build, {});
   const out = await localJob(BOARD, files, null, async ({ tree }) => ({ ok: true, code: 0, text: '', files: { ...tree, out: { 'ps.elf': writeElf32([{ addr: 0x100000, bytes: B }], { entry: 0x100000 }) } } }));
   assert.equal(out.job.error, "its ELF: a segment at 0x00100000–0x00100003, outside the on-chip memory's 0x00000000–0x0002FFFF (its linker script)");
   const none = await localJob(BOARD, files, null, async () => ({ ok: false, error: 'clang-arm could not be downloaded' }));
