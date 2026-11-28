@@ -7,7 +7,8 @@
 // during a sleep at its time), its own lines not timed (the trace's callback runs it); a bus step (an SPI transfer, an
 // I²C byte) waits for its end, its result read by the node from the other end's levels.
 //
-// Isomorphic ES module, no DOM, no imports.
+// Isomorphic ES module, no DOM; its one import the node's files' writing (core/micropython-files.js, no imports).
+import { nodeFilesSetup } from './micropython-files.js';
 
 /** The time a line of Python takes on the node (ps): 1 µs, a behavioural ESP32's (said in its fidelity notes). */
 export const LINE_PS = 1e6;
@@ -414,10 +415,10 @@ export function timeWhileLoops(program) {
 // Worker's blocking call, or JSPI's suspending one (#5658)
 const WAITS = { worker: '_wait = _silinx.pause\n', jspi: 'import silinx_jspi\n_wait = silinx_jspi.wait\n' };
 
-/** The Python run before the program: the modules, and the program itself run traced (`exec`'s frame: a line, a time;
- *  a `while` loop's check a line too: timeWhileLoops);
- *  `backend` how it waits ('worker', 'jspi'). */
-export const esp32Prelude = (program, backend = 'worker') => `${MODULES}${WAITS[backend]}sys.settrace(_trace)
+/** The Python run before the program: the modules, the node's other files written on its file system (`files`, untimed,
+ *  #6098: core/micropython-files.js), and the program itself run traced (`exec`'s frame: a line, a time; a `while` loop's
+ *  check a line too: timeWhileLoops); `backend` how it waits ('worker', 'jspi'). */
+export const esp32Prelude = (program, backend = 'worker', files = []) => `${MODULES}${WAITS[backend]}${nodeFilesSetup(files ?? [])}sys.settrace(_trace)
 try:
     exec(${JSON.stringify(timeWhileLoops(program))}, {"__name__": "__main__"})
 finally:

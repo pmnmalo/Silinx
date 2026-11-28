@@ -147,7 +147,7 @@ export async function runEsp32Engine({ sab, load, ready = () => {} }) {
   mp.registerJsModule('_silinx', p.bridge(() => { while (p.vt >= p.target) pause(); p.take(); }));
   ready();
   const first = pause();   // (the first command: the program)
-  try { mp.runPython(esp32Prelude(first.program ?? '', 'worker')); p.ended(); } catch (e) { p.ended(e); }
+  try { mp.runPython(esp32Prelude(first.program ?? '', 'worker', first.files)); p.ended(); } catch (e) { p.ended(e); }
   for (;;) { p.idle(line => mp.runPython(line)); pause(); }
 }
 
@@ -178,7 +178,7 @@ export async function esp32JspiEngine({ load }) {
         if (state === 'new') {
           state = 'running';
           use();
-          lib.runPythonSuspending(mp, esp32Prelude(cmd.program ?? '', 'jspi'), wait).then(() => p.ended(), e => p.ended(e)).then(() => { state = 'ended'; idle(); });
+          lib.runPythonSuspending(mp, esp32Prelude(cmd.program ?? '', 'jspi', cmd.files), wait).then(() => p.ended(), e => p.ended(e)).then(() => { state = 'ended'; idle(); });
         } else if (state === 'running') { const r = toEngine; toEngine = null; r(); } else idle();
       });
     },

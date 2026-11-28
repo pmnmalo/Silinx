@@ -23,6 +23,7 @@ import { UartLinkDecoder } from './system-decode.js';
 import { runtimeFiles } from './rp2040-firmware.js';
 import { FRAME_END, FRAME_START, NETWORK_SETUP, frameText } from './micropython-net.js';
 import { driveImage, DRIVE_OFFSET, ConsoleFilter, OUTPUT_START, DONE, tracebackOf } from './circuitpython-drive.js';
+import { nodeFilesSetup } from './micropython-files.js';
 
 /** The RP2040's clock under MicroPython (Hz), and a cycle's time (ns). */
 const RP2040_HZ = 125e6;
@@ -73,7 +74,8 @@ const BANNER_END = 'Type "help()" for more information.\r\n';
 
 class Rp2040Node {
   /** board: the Pico; program: { name, data } (a .py's text); runtime: its firmware, 'micropython' or 'circuitpython'
-   *  (#5697); files: CircuitPython's drive's other files ([{ name (in the node's folder), data }]); network: its network
+   *  (#5697); files: its folder's other files ([{ name (in the node's folder), data }]): CircuitPython's drive's, else
+   *  on a file system in its RAM before the program (#6098: core/micropython-files.js); network: its network
    *  link's pins too (net_tx, net_rx: Silinx's network and umqtt.simple written into its file system first, #5500). A
    *  program in error: the node finished at once, its message logged. */
   constructor({ board = 'pico', program, runtime = 'micropython', files = [], network = false } = {}) {
@@ -107,6 +109,9 @@ class Rp2040Node {
     mcu.adc.channelValues[4] = 876;
     this.pins = b.pins;
     this.network = !!network;
+    // (MicroPython's other files and its network's modules, written in an exec of their own before the program: its setup)
+    this.setup = runtime === 'circuitpython' ? '' : `${network ? NETWORK_SETUP : ''}${nodeFilesSetup(files ?? [], { ram: true })}`;
+    this.setupWhat = [network && 'its network\'s modules', files?.length && 'its files'].filter(Boolean).join(' and ');
     this.inputs = [...this.pins, ...(network ? ['net_rx'] : [])];
     this.outputs = [...this.pins, ...(network ? ['net_tx'] : [])];
     this.netOut = null;
@@ -277,15 +282,15 @@ class Rp2040Node {
     if (this.stage === 'boot' && this.said.includes('raw REPL; CTRL-B to exit\r\n>')) {
       this.said = '';
       this.received.length = 0;   // (the console from the program on: the banner and the raw REPL's prompt not shown)
-      // (its network's modules written first, in an exec of their own, #5500)
-      if (this.network) { this.stage = 'setup'; this.type(`${NETWORK_SETUP}\x04`); return; }
+      // (its network's modules and its files written first, in an exec of their own, #5500, #6098)
+      if (this.setup) { this.stage = 'setup'; this.type(`${this.setup}\x04`); return; }
       this.startProgram();
       return;
     }
     if (this.stage === 'setup') {
       const m = /^OK([\s\S]*?)\x04([\s\S]*?)\x04>/.exec(this.said);
       if (!m) return;
-      if (m[2].trim()) this.log.push({ kind: 'error', time: t, text: `its network's modules not written: ${m[2].trim().split(/\r?\n/).filter(Boolean).join(' | ')}` });
+      if (m[2].trim()) this.log.push({ kind: 'error', time: t, text: `${this.setupWhat} not written: ${m[2].trim().split(/\r?\n/).filter(Boolean).join(' | ')}` });
       this.said = '';
       this.received.length = 0;
       this.startProgram();
@@ -412,7 +417,7 @@ function uartIndex(gp) { return [0, 1, 1, 0, 0, 1, 1, 0][Math.floor(gp / 4)]; }
 /** What rp2040js and MicroPython model and what they do not (the node contract's fidelity notes, #5499). */
 export const RP2040_FIDELITY = [
   { kind: 'models', text: 'the RP2040\'s core 0 at 125 MHz, instruction by instruction, running MicroPython\'s own firmware (v1.24.1) and its bootrom: GPIO, PWM, PIO, timers, UARTs, the USB serial port of its REPL' },
-  { kind: 'approximates', text: 'a UART\'s pins as its frames\' bits at the program\'s baud; its TX FIFO as one that never fills; an ADC input as its pin\'s level, 0 V or 3.3 V' },
+  { kind: 'approximates', text: 'a UART\'s pins as its frames\' bits at the program\'s baud; its TX FIFO as one that never fills; an ADC input as its pin\'s level, 0 V or 3.3 V; its file system, with its folder\'s other files (its modules, its data), as a LittleFS in its RAM' },
   { kind: 'omits', text: 'the second core (_thread), SPI\'s and I²C\'s links (rp2040js: master only), the flash\'s file system kept between runs' },
 ];
 
