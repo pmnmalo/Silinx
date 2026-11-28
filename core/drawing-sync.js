@@ -16,6 +16,7 @@ import { modelRunners } from './circuit-live-model.js';
 import { syncNodeMain } from './node-main-sync.js';
 import { codeName, cpuDrawingRefusal, drawingC, drawingNode, isCodeFile, isCpuLang, nodeCodeOpts } from './drawing-code.js';
 import { cacheState, drawingHash, readStamp, stampHdl } from './hdl-cache.js';
+import { deviceKind, deviceViews } from './source-types.js';
 import { checkSymbols } from './symbol-sync.js';
 
 const kindOf = path => VIEW_RE.exec(path)?.[1].toLowerCase();
@@ -69,6 +70,10 @@ async function linkOf(P, name, path) {
   return { m, target, tree };
 }
 
+// a drawing's node (nodeOfDrawing's) that has no hardware view of it, not a microcontroller's (its program made from it
+// instead): a node that is no device (a circuit, a processor board's shield), #6160
+const noHdlNode = at => !!at && !isCpuLang(at.lang) && !deviceViews(deviceKind(at.node)).gates;
+
 /** A drawing's node in its project's System (core/drawing-code.js drawingNode: { node, lang }), or null. */
 export async function nodeOfDrawing(P, name, path) {
   const tree = await P.fileTree(name);
@@ -90,6 +95,7 @@ export async function syncDrawing(P, name, path, modules = null, { fast = false,
   if (!link) return null;
   const at = await nodeOfDrawing(P, name, path);
   if (isCpuLang(at?.lang)) return syncCode(P, name, path, link, at);
+  if (noHdlNode(at)) return null;   // (a node that is no device: its drawing alone, #6160)
   const { m, target, tree } = link;
   const modsOf = async () => modules || (kindOf(path) === 'sch' ? await projectModules(P, name) : {});
   // in another language than its file's: its HDL file in that language, the other one removed
@@ -255,6 +261,7 @@ export async function adoptDrawing(P, name, path) {
   if (!m || typeof m !== 'object' || m.base === 'hdl') return null;
   const tree = await P.fileTree(name);
   const at = await nodeOfDrawing(P, name, path);
+  if (noHdlNode(at)) return null;   // (a node that is no device, a processor board's shield: no HDL file, #6160)
   if (m.generatedFile) {
     // (its HDL file gone, never made or removed from the project, is one without it, as the interface's, #231, #5764)
     const pj = await P.readProject(name);

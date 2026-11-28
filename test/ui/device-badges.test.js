@@ -1,11 +1,14 @@
 // UI (#6157, #6158): a module row's badges by the device its source belongs to: an FPGA its drawing, its gate-level
 // schematic and its HDL; a design and simulation project its drawing and its schematic; a microcontroller's drawing its
 // drawing and its program (C); a node that is no device (a processor board's shield) its drawing alone, its tip Open, its
-// row's menu its drawing's (no Set as Top Module, no View RTL Schematic), its drawing one row (not again as a file).
+// row's menu its drawing's (no Set as Top Module, no View RTL Schematic), its drawing one row (not again as a file), no
+// HDL file of it written (#6160).
 // The Uno's, the Pico's, a System's FPGA node, a Circuit project, an FPGA Board project; no console warning; both
 // interfaces (SILINX_UI_INTERFACE=ise).
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
 import { setupUi, uiTest, makeProject } from './harness.js';
 
 let env;
@@ -41,6 +44,11 @@ uiTest('#6157 #6158 an Arduino\'s Board project: its shield [Circuit] alone (Ope
   assert.deepEqual(await badges(page, ['shield (shield.circ.json)', 'ctl (ctl.fsm.json)']), {
     'shield (shield.circ.json)': [['Circuit', 'Open']], 'ctl (ctl.fsm.json)': [['FSM', 'Open'], ['C', 'Generated from the state diagram']] });
   assert.ok(!(await labels(page)).includes('shield.circ.json'), 'its drawing one row');
+  // (no HDL file of the shield written when the project opens, nor said, #6160)
+  await page.waitFor(() => document.querySelectorAll('#console-log .ln').length > 0, [], { what: 'the console' });
+  assert.ok(!(await page.eval(() => window.SilinxApp.S.fileTree)).includes('shield/shield.vhd'));
+  assert.ok(!fs.existsSync(path.join(env.server.workspace, 'BadgesUno', 'shield', 'shield.vhd')));
+  assert.deepEqual(await page.eval(() => [...document.querySelectorAll('#console-log .ln')].map((l) => l.textContent).filter((l) => /shield.* generated from/.test(l))), []);
   const items = await menu(page, 'shield');
   assert.ok(items.includes('Open') && !items.some((i) => /Top Module|RTL|Test Bench|Verify|Convert/.test(i)), items.join(' | '));
   assert.ok(!(await menu(page, 'ctl')).some((i) => /Top Module/.test(i)));
@@ -57,7 +65,7 @@ uiTest('#6157 #6158 a Pico\'s Board project: its shield [Circuit] alone, one row
 uiTest('#6157 an FPGA Board project (as before): a state diagram [FSM] [Schematic] [VHDL], its tip the base\'s; its menu Set as Top Module', E, async (page) => {
   await open(page, { name: 'BadgesFpga', template: 'traffic' }, 'u_fsm - traffic (traffic.fsm.json)');
   assert.deepEqual(await badges(page, ['u_fsm - traffic (traffic.fsm.json)']), { 'u_fsm - traffic (traffic.fsm.json)': [['FSM', 'Base: its HDL is generated from it'],
-    ['Schematic', 'Its gate-level implementation: the state flip-flops and the logic in gates'], ['VHDL', 'Generated from the state diagram']] });
+    ['Schematic', 'Its gate-level implementation: the state flip-flops and the logic in gates'], ['VHDL-93', 'Generated from the state diagram']] });
   assert.ok((await menu(page, 'u_fsm - traffic')).includes('Set as Top Module'));
   assert.deepEqual(await problems(page), []);
 });
@@ -70,6 +78,6 @@ uiTest('#6157 a Circuit project (as before): a state diagram [FSM] [Schematic], 
 
 uiTest('#6157 a System\'s FPGA node (as before): its modules [VHDL]', E, async (page) => {
   await open(page, { name: 'BadgesSys', template: 'uart-avr' }, 'uart (uart.vhd)');
-  assert.deepEqual(await badges(page, ['uart (uart.vhd)', 'button - debounce (debounce.vhd)']), { 'uart (uart.vhd)': [['VHDL', 'Open']], 'button - debounce (debounce.vhd)': [['VHDL', 'Open']] });
+  assert.deepEqual(await badges(page, ['uart (uart.vhd)', 'button - debounce (debounce.vhd)']), { 'uart (uart.vhd)': [['VHDL-93', 'Open']], 'button - debounce (debounce.vhd)': [['VHDL-93', 'Open']] });
   assert.deepEqual(await problems(page), []);
 });
