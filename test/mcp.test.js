@@ -58,14 +58,19 @@ test('the handshake: the protocol version, the server, its tools with their sche
   const init = await srv.send('initialize', { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 'test', version: '1' } });
   assert.equal(init.result.protocolVersion, '2025-06-18');
   assert.deepEqual(init.result.serverInfo, { name: 'silinx', title: 'Silinx', version: VERSION });
-  assert.deepEqual(init.result.capabilities, { tools: { listChanged: false } });
+  assert.deepEqual(init.result.capabilities, { tools: { listChanged: true } });   // (the tool sets, #5520)
   assert.match(init.result.instructions, /The Silinx toolchain needs no Xilinx ISE\./);
   // an older client's version is answered with it; an unknown one with the newest
   assert.equal((await srv.send('initialize', { protocolVersion: '2024-11-05' })).result.protocolVersion, '2024-11-05');
   assert.equal((await srv.send('initialize', { protocolVersion: '1999-01-01' })).result.protocolVersion, '2025-11-25');
   srv.p.stdin.write('{"jsonrpc":"2.0","method":"notifications/initialized"}\n');   // (a notification: no answer)
+  // (the core set first, #5520; every set once tool_sets enables them, the client told)
+  assert.deepEqual((await srv.send('tools/list')).result.tools.map(t => t.name), ['tool_sets', 'list_examples', 'list_projects', 'new_project_from_example', 'new_project', 'set_top', 'project_info', 'read_file', 'write_file',
+    'list_devices', 'set_design_properties', 'new_source', 'check_drawing', 'check_syntax', 'simulate', 'run_process', 'get_report']);
+  assert.match((await srv.call('tool_sets', { enable: ['all'] })).content[0].text, /^Tool sets enabled: core, files, wizards, drawings, schematic, circuits, system, verify, board, git, sharing, versions, teaching \(the client told: tools\/list changed\)\.\n/);
+  assert.ok(srv.lines.includes('{"jsonrpc":"2.0","method":"notifications/tools/list_changed"}'));
   const { tools } = (await srv.send('tools/list')).result;
-  assert.deepEqual(tools.map(t => t.name), ['list_examples', 'list_projects', 'new_project_from_example', 'new_project', 'set_top', 'project_info', 'read_file', 'write_file', 'list_devices', 'set_design_properties', 'set_process_properties', 'set_source_properties', 'new_source', 'clock_manager',
+  assert.deepEqual(tools.map(t => t.name), ['tool_sets', 'list_examples', 'list_projects', 'new_project_from_example', 'new_project', 'set_top', 'project_info', 'read_file', 'write_file', 'list_devices', 'set_design_properties', 'set_process_properties', 'set_source_properties', 'new_source', 'clock_manager',
     'xadc_wizard', 'block_memory', 'constraints_wizard', 'check_constraints', 'test_bench_wizard', 'convert_module', 'convert_drawing', 'related_view', 'set_output_logic', 'set_notation', 'set_schematic_symbols', 'check_drawing', 'edit_system', 'check_system',
     'set_fsm', 'edit_fsm', 'circuit_parts', 'edit_circuit', 'part_libraries', 'import_part', 'export_part', 'rearrange_wires', 'rearrange_schematic', 'move_junction', 'add_markers', 'set_wire_style', 'read_symbol', 'edit_symbol',
     'update_symbols', 'place_instance', 'set_instance_width', 'symbol_info', 'symbol_composition', 'simulate_drawing', 'unset_top', 'remove_from_project', 'add_to_project', 'rename_file', 'rename_module', 'delete_file', 'delete_project', 'rename_project',

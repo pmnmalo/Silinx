@@ -1,0 +1,74 @@
+// Silinx - Copyright 2026 Pedro Maló - AGPL-3.0-only
+// The MCP server's tool sets (#5520): tools/list holds the core set (the projects, their files, Check, simulate,
+// run_process, the reports) and tool_sets; another set is listed once a session enables it (tool_sets enable, the
+// server then sending notifications/tools/list_changed, as the MCP specification's tools section says), or from the
+// start with SILINX_MCP_TOOLS (a client that does not follow list_changed: "all", or the sets' names). A call of a tool
+// whose set is not enabled names the set. Every tool of the server is in one set (test/mcp-sets.test.js).
+
+/** The sets, in order: name, what is in it (said by tool_sets), its tools. */
+export const SETS = [
+  { name: 'core', about: 'projects, files, Check Syntax, simulate, run_process, reports', tools: ['tool_sets', 'list_examples', 'list_projects', 'new_project_from_example', 'new_project', 'set_top', 'project_info', 'read_file', 'write_file', 'list_devices', 'set_design_properties', 'new_source', 'check_syntax', 'check_drawing', 'simulate', 'run_process', 'get_report'] },
+  { name: 'files', about: 'the project\'s files and modules: removed, added, renamed, deleted, found, imported, exported; the project renamed, deleted', tools: ['unset_top', 'remove_from_project', 'add_to_project', 'rename_file', 'rename_module', 'delete_file', 'delete_project', 'rename_project', 'find_in_project', 'open_in_editor', 'export_project', 'import_project', 'import_source', 'set_source_properties'] },
+  { name: 'wizards', about: 'the wizards (clocks, memories, XADC, constraints, test benches), Check Constraints, Process Properties', tools: ['clock_manager', 'xadc_wizard', 'block_memory', 'constraints_wizard', 'check_constraints', 'test_bench_wizard', 'set_process_properties'] },
+  { name: 'drawings', about: 'the drawings: converted, their related views, a truth table\'s logic, the notation, a state diagram\'s settings and edits, a drawing stepped', tools: ['convert_module', 'convert_drawing', 'related_view', 'set_output_logic', 'set_notation', 'set_schematic_symbols', 'set_fsm', 'edit_fsm', 'simulate_drawing'] },
+  { name: 'schematic', about: 'a schematic\'s wires, junctions, markers and instances; the modules\' symbols, their datasheets and compositions', tools: ['rearrange_wires', 'rearrange_schematic', 'move_junction', 'add_markers', 'set_wire_style', 'read_symbol', 'edit_symbol', 'update_symbols', 'place_instance', 'set_instance_width', 'symbol_info', 'symbol_composition'] },
+  { name: 'circuits', about: 'the digital circuits on a breadboard: their parts and edits, KiCad parts', tools: ['circuit_parts', 'edit_circuit', 'part_libraries', 'import_part', 'export_part'] },
+  { name: 'system', about: 'a System project\'s System document: edited, checked', tools: ['edit_system', 'check_system'] },
+  { name: 'verify', about: 'Verify, the wave configurations, Silinx HLS\'s C / C++', tools: ['verify', 'save_wave_config', 'load_wave_config', 'hls'] },
+  { name: 'board', about: 'the board and its PROM programmed, the JTAG chain, the toolchain\'s state, a serial terminal, the logic analyzer, the timing paths', tools: ['program_board', 'program_prom', 'jtag_scan', 'bitstream_info', 'toolchain_info', 'serial_terminal', 'capture_settings', 'capture', 'timing_paths'] },
+  { name: 'git', about: 'a project in a GitHub repository', tools: ['git'] },
+  { name: 'sharing', about: 'a project shared live, followed; its link for slides', tools: ['share_project', 'follow_project', 'live_relay', 'link'] },
+  { name: 'versions', about: 'the project\'s versions; another person\'s copy merged in', tools: ['versions', 'contribution'] },
+  { name: 'teaching', about: 'the guided labs, an exercise\'s grading', tools: ['lab', 'grade'] },
+];
+/** The set listed by default. */
+export const CORE = 'core';
+const NAMES = SETS.map(s => s.name);
+const SET_OF = new Map(SETS.flatMap(s => s.tools.map(t => [t, s.name])));
+
+/** The set of a tool (by its name), or undefined. */
+export const setOf = name => SET_OF.get(name);
+
+/** The sets a session starts with: the core set, and those SILINX_MCP_TOOLS names ("all", or names by commas); an
+ *  unknown name is said in the warnings (stderr). */
+export function initialSets(env = process.env, warn = m => process.stderr.write(`silinx mcp: ${m}\n`)) {
+  const out = new Set([CORE]);
+  for (const n of String(env.SILINX_MCP_TOOLS || '').split(',').map(s => s.trim().toLowerCase()).filter(Boolean)) {
+    if (n === 'all') NAMES.forEach(x => out.add(x));
+    else if (NAMES.includes(n)) out.add(n);
+    else warn(`SILINX_MCP_TOOLS: no tool set '${n}' (${NAMES.join(', ')}, all)`);
+  }
+  return out;
+}
+
+/** Every set (a call with no session, #5520). */
+export const allSets = () => new Set(NAMES);
+
+/** Why a call of `name` is not run (#5520): the set of its tool (`tool`: a family's for an old name) is not enabled (the
+ *  message), or null. */
+export function notEnabled(name, tool, sets) {
+  const set = setOf(tool);
+  return set && !sets.has(set) ? `unknown tool '${name}': it is in the tool set '${set}', not enabled: tool_sets with enable ["${set}"] lists it` : null;
+}
+
+export const SET_TOOLS = [
+  {
+    name: 'tool_sets', title: 'The MCP tool sets: listed, enabled',
+    description: `The tools come in sets; tools/list holds the enabled ones (core at first). No argument: each set, what is in it, its tools, enabled or not. enable: sets listed from now on (the client is told, notifications/tools/list_changed; a client that does not follow it is started with SILINX_MCP_TOOLS=all). disable: sets left out again (not core). Sets: ${NAMES.join(', ')}.`,
+    inputSchema: { type: 'object', properties: {
+      enable: { type: 'array', items: { type: 'string', enum: [...NAMES, 'all'] }, description: 'The sets to list (all: every one).' },
+      disable: { type: 'array', items: { type: 'string', enum: NAMES.filter(n => n !== CORE) }, description: 'The sets to leave out again.' },
+    }, additionalProperties: false },
+    annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true },
+    async run({ enable = [], disable = [] }, { sets } = {}) {
+      if (!sets) return { text: 'tool_sets: no session (server/mcp.js handle)', isError: true };
+      const before = new Set(sets);
+      for (const n of enable) for (const x of n === 'all' ? NAMES : [n]) sets.add(x);
+      for (const n of disable) sets.delete(n);
+      const changed = before.size !== sets.size || [...before].some(n => !sets.has(n));
+      const lines = SETS.map(s => `${sets.has(s.name) ? '[x]' : '[ ]'} ${s.name}: ${s.about}: ${s.tools.join(', ')}`);
+      const head = changed ? `Tool sets enabled: ${NAMES.filter(n => sets.has(n)).join(', ')} (the client told: tools/list changed).` : `Tool sets enabled: ${NAMES.filter(n => sets.has(n)).join(', ')}.`;
+      return { text: [head, ...lines].join('\n'), data: { sets: SETS.map(s => ({ name: s.name, about: s.about, tools: s.tools, enabled: sets.has(s.name) })), changed }, untrusted: false, listChanged: changed };
+    },
+  },
+];

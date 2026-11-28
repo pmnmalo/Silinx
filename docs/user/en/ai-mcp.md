@@ -106,6 +106,16 @@ assistant's projects apart, give it a workspace of its own: `"env": { "SILINX_WO
 in Claude Desktop's entry, or `claude mcp add silinx -e SILINX_WORKSPACE=/path/to/folder -- node …` (the
 server's name before `-e`, which takes several values).
 
+**Tool sets (#5520).** The tools come in sets, so that a client's model does not carry every tool's description at
+every session: `tools/list` holds the **core** set (`tool_sets`, the projects and their files, `new_source`,
+`check_syntax`, `check_drawing`, `simulate`, `run_process`, `get_report`). The others are `files`, `wizards`,
+`drawings`, `schematic`, `circuits`, `system`, `verify`, `board`, `git`, `sharing`, `versions` and `teaching`.
+`tool_sets` lists them, with their tools, and `tool_sets` with `enable: ["git"]` (or `["all"]`) lists a set from
+then on: the server tells the client (`notifications/tools/list_changed`), which asks for the list again. A call of a
+tool whose set is not enabled names the set to enable. A client that does not follow `list_changed` is started with
+the sets it needs: `"env": { "SILINX_MCP_TOOLS": "all" }` (or `"git,sharing"`), or `claude mcp add silinx -e
+SILINX_MCP_TOOLS=all -- node …`.
+
 With the same workspace, the interface of `silinx serve` follows what the assistant does in the project it has
 open: a source written or made, a run (the Design pane, an open editor, the processes' marks and the Design Summary
 update at once); a file changed in its editor and by the assistant asks which version to keep.
