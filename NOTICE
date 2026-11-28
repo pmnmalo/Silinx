@@ -47,6 +47,10 @@ cards it bundles Apache-2.0, PTM's with no licence given, not used): Silinx does
 it from npm's registry on its first use.
 The Cyclone V's place and route runs on nextpnr-mistral, with the Mistral project's Cyclone V database (ISC,
 BSD-3-Clause): Silinx does not ship it, the local server downloads it from npm's registry on its first use.
+A Zynq's PS program is compiled in the browser editions by clang and lld in WebAssembly, @silinx/clang-arm (Silinx's
+build, https://github.com/pmnmalo/clang-arm: LLVM's clang, lld and compiler-rt, Apache-2.0 with the LLVM exception;
+YoWASP's runtime and recipe, ISC and Apache-2.0; picolibc, BSD-3-Clause and the other licences of its COPYING.picolibc):
+Silinx does not ship it, the browser downloads it from npm's registry on its first use.
 Their licence texts are in THIRD-PARTY-NOTICES.md.
 
 Your designs, and the HDL Silinx generates for them, are not covered by this licence.

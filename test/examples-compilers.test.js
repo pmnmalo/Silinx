@@ -1,5 +1,6 @@
 // The examples' processors' programs built by the real compilers (#6019): every Zynq node's PS program (its ps/: uart-zynq,
-// regs-zynq) linked by arm-none-eabi-gcc with Compile PS Program, every PIC24 node's program (uart-fpga-pic24's
+// regs-zynq) linked by arm-none-eabi-gcc with Compile PS Program, and by the browser editions' clang and lld
+// (@silinx/clang-arm in WebAssembly, run in Node here, #5904): no warning, gcc's sections and entry, every PIC24 node's program (uart-fpga-pic24's
 // lcd_uart.asm, in xc16-as's syntax, #5931) by XC16 with Compile Firmware, each with its exact warnings (none, but an
 // assembly program's config directive's: assembly has no #pragma config); XC16's .hex run on silinx-pic24 on the
 // Explorer 16/32 beside the example's own .hex (Silinx's PIC24 assembler's build of the same source, its model): the
@@ -16,6 +17,7 @@ import { readSystem } from '../core/system-doc.js';
 import { psOfBoard } from '../core/zynq-ps.js';
 import { isPic24 } from '../core/xc16-compile.js';
 import { Explorer1632, Pic24Node } from '../packages/silinx-pic24/src/index.js';
+import { localPsProgram } from '../web/js/api-local-ps.js';
 
 const tmp = await scratchEnv('silinx-examples-compilers-');
 await writeConfig({ mode: 'silinx', ...compilersConfig() });
@@ -62,6 +64,74 @@ test('#6019 every Zynq example\'s PS program linked by arm-none-eabi-gcc with no
     assert.equal(j.status, 'ok', `${ex}: ${j.lines.join('\n')}`);
     assert.deepEqual(errorsAndWarnings(j), [], `${ex}: no warning`);
     assert.match(j.lines.at(-1), new RegExp(`^System node ${n.id}: its PS program build/nodes/${n.id}/ps/out/${n.id}\\.elf, \\d+ bytes loaded in the on-chip memory`), ex);
+  }
+});
+
+// an ELF32's sections loaded in memory (SHF_ALLOC), in its order: [name, address, size]; its entry
+function allocSections(bytes) {
+  const v = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  const [shoff, shentsize, shnum, shstrndx] = [v.getUint32(32, true), v.getUint16(46, true), v.getUint16(48, true), v.getUint16(50, true)];
+  const sh = (i) => { const o = shoff + i * shentsize; return { name: v.getUint32(o, true), flags: v.getUint32(o + 8, true), addr: v.getUint32(o + 12, true), off: v.getUint32(o + 16, true), size: v.getUint32(o + 20, true) }; };
+  const str = sh(shstrndx);
+  const nameAt = (n) => { let e = str.off + n; while (bytes[e]) e++; return new TextDecoder().decode(bytes.subarray(str.off + n, e)); };
+  const sections = Array.from({ length: shnum }, (_, i) => sh(i)).filter((x) => x.flags & 2).map((x) => [nameAt(x.name), x.addr, x.size]);
+  return { entry: v.getUint32(24, true), sections };
+}
+
+// @silinx/clang-arm run in Node as the flow's worker runs it (web/js/clang-browser.js's runClangIn): clang or ld.lld on a file tree
+const clangArm = await import('@silinx/clang-arm');
+async function runClangArm({ tool, args, tree }) {
+  let text = '';
+  const dec = new TextDecoder(), out = (b) => { if (b) text += dec.decode(b, { stream: true }); };
+  const opts = { stdout: out, stderr: out, decodeASCII: false };
+  try {
+    return { ok: true, code: 0, text, files: await (tool === 'clang' ? clangArm.runClang(['clang', ...args], tree, opts) : clangArm.commands['ld.lld'](args, tree, opts)) };
+  } catch (e) {
+    if (typeof e?.code === 'number' && e.files) return { ok: true, code: e.code, text, files: e.files };
+    throw e;
+  }
+}
+// an example's PS program compiled by the browser editions' job (web/js/api-local-ps.js) on the example's files
+async function clangJob(ex, node) {
+  const dir = path.join(EX, ex), files = {};
+  (function walk(d) { for (const e of fs.readdirSync(d, { withFileTypes: true })) { const f = path.join(d, e.name); if (e.isDirectory()) walk(f); else files[path.relative(dir, f).split(path.sep).join('/')] = fs.readFileSync(f, 'utf8'); } })(dir);
+  const json = { ...JSON.parse(files['silinx.json']), trusted: true };
+  const all = new Map(), builds = new Map();
+  const ps = localPsProgram({ store: () => ({ kind: 'browser', load: async () => ({ json, files }) }), addJob: (j) => { all.set(j.id, j); return j; }, jobId: () => `clang-${all.size + 1}`,
+    buildOf: (n) => { if (!builds.has(n)) builds.set(n, { files: {} }); return builds.get(n); }, run: runClangArm });
+  const j = all.get((await ps(ex, node)).job);
+  while (j.status === 'running') await new Promise((r) => setTimeout(r, 10));
+  return { job: j, elf: builds.get(ex)?.files[`build/nodes/${node}/ps/out/${node}.elf`] };
+}
+// Silinx's linker script's sections, in its order: no .ARM.exidx (discarded, #5904), no .data in the examples
+const PS_SECTIONS = ['.text', '.rodata', '.bss', '.stack'];
+
+test('#5904 every Zynq example\'s PS program compiled by clang and lld in WebAssembly (the browser editions\') with no warning, its ELF in the on-chip memory with Silinx\'s sections', { timeout: 120000 }, async () => {
+  for (const [ex, n] of ZYNQ) {
+    const { job, elf } = await clangJob(ex, n.id);
+    assert.equal(job.status, 'ok', `${ex}: ${job.error} ${job.lines.join('\n')}`);
+    assert.deepEqual(errorsAndWarnings(job), [], `${ex}: no warning`);
+    assert.match(job.lines[0], /by clang and lld \(LLVM 22\.1\.0, in WebAssembly\) in this browser/, ex);
+    assert.match(job.lines.at(-1), new RegExp(`^System node ${n.id}: its PS program build/nodes/${n.id}/ps/out/${n.id}\\.elf, \\d+ bytes loaded in the on-chip memory`), ex);
+    const { entry, sections } = allocSections(elf);
+    assert.equal(entry, 0, ex);
+    assert.deepEqual(sections.map(([name]) => name), PS_SECTIONS, ex);
+    assert.ok(sections.every(([, a, size]) => a + size <= 0x30000), `${ex}: in the OCM`);
+  }
+});
+
+test('#5904 clang\'s and arm-none-eabi-gcc\'s ELF of every Zynq example: the same sections, in the same order, the same entry', { skip: skipWithout(gcc, 'arm-none-eabi-gcc'), timeout: 600000 }, async () => {
+  assertThere(gcc, 'arm-none-eabi-gcc');
+  for (const [ex, n] of ZYNQ) {
+    const name = `${ex}-ps-gcc`;
+    await P.createProject({ name, template: ex });
+    const j = await waitJob(jobs, (await startPsCompile(name, { node: n.id })).id, { timeoutMs: 280000 });
+    assert.equal(j.status, 'ok', `${ex}: ${j.lines.join('\n')}`);
+    const g = allocSections(new Uint8Array(fs.readFileSync(path.join(P.projectDir(name), `build/nodes/${n.id}/ps/out/${n.id}.elf`))));
+    const c = allocSections((await clangJob(ex, n.id)).elf);
+    assert.deepEqual(c.sections.map(([s]) => s), g.sections.map(([s]) => s), ex);
+    assert.deepEqual(g.sections.map(([s]) => s), PS_SECTIONS, ex);
+    assert.equal(c.entry, g.entry, ex);
   }
 });
 

@@ -87,7 +87,7 @@ export const PS_LINKER_SCRIPT = [
   'SECTIONS',
   '{',
   '  .text : { KEEP(*(.vectors)) *(.text .text.*) } > OCM',
-  '  .ARM.exidx : { *(.ARM.exidx*) } > OCM',
+  '  /DISCARD/ : { *(.ARM.exidx*) *(.ARM.extab*) }',   // (no unwinding in C on bare metal: gcc makes none, clang one per function, #5904)
   '  .rodata : { *(.rodata .rodata.*) } > OCM',
   '  .data : { *(.data .data.*) } > OCM',
   '  .bss (NOLOAD) : { . = ALIGN(4); __bss_start = .; *(.bss .bss.*) *(COMMON) . = ALIGN(4); __bss_end = .; } > OCM',
