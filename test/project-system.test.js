@@ -93,8 +93,12 @@ test('#5416 phase 3: every project of the corpus its System; one node as silinx.
       assert.deepEqual(checkSystem(r.model).map(said), expectedFpga(pj), rel);
     } else {
       systems++;
-      // (a processor board's example, #5874: its System of one microcontroller node, its board silinx.json's)
-      if (processorBoardOf(pj)) { processors++; assert.deepEqual(r.model.nodes.map(n => [n.kind, n.board]), [['mcu', pj.board]], rel); }
+      // (a processor board's example, #5874: its System its microcontroller node, its board silinx.json's, and its shield's
+      // circuit node if it has one, #5898)
+      if (processorBoardOf(pj)) {
+        processors++;
+        assert.deepEqual(r.model.nodes.map(n => [n.kind, n.board ?? n.circuit]), [['mcu', pj.board], ...(r.model.nodes.length > 1 ? [['circuit', 'shield/shield.circ.json']] : [])], rel);
+      }
       // (a System project: its System document as it reads; its check's warnings the 5 V outputs on 3.3 V inputs, no error)
       assert.deepEqual(r.model, readSystem(texts[r.system]).system, rel);
       // (its FPGA nodes' pins their constraints files', #5581)
@@ -107,9 +111,9 @@ test('#5416 phase 3: every project of the corpus its System; one node as silinx.
       assert.ok(d.every(x => /a 5 V output, drives .* a 3\.3 V input of the FPGA \(LVCMOS33\): a level shifter or a divider on the real boards$/.test(x.message)), rel);
     }
   }
-  assert.equal(systems, 15);   // (the System examples: uart-avr, spi-avr, i2c-avr, regs-avr, uart-fpga-pic24, adc-pmod, uart-fpga-pico, uart-fpga-esp32, uart-zynq, regs-zynq; the processor boards' five, #5874)
-  assert.equal(processors, 5);   // (blinky-, traffic-, stopwatch-, clock-, lock-pic24)
-  assert.equal(implicit, DESCRIPTIONS.length - 15);
+  assert.equal(systems, 21);   // (the System examples: uart-avr, spi-avr, i2c-avr, regs-avr, uart-fpga-pic24, adc-pmod, uart-fpga-pico, uart-fpga-esp32, uart-zynq, regs-zynq; the processor boards' eleven, #5874)
+  assert.equal(processors, 11);   // (blinky-, traffic-, stopwatch-, clock-, lock-pic24; the same and uart-pico)
+  assert.equal(implicit, DESCRIPTIONS.length - 21);
   assert.equal(designs, 4);   // (the Circuit examples: traffic-circuit, blinky-circuit, stopwatch-circuit, lock-circuit, #5779)
   assert.deepEqual(snapshot(dirs), before);
 });

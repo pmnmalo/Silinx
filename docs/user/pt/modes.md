@@ -32,7 +32,10 @@ Modo…** (Project ▸ Change Mode…).
   Explorer 16/32 (PIC24) tem **blinky-pic24** (o knight rider, os seus passos no LCD), **traffic-pic24** (a passadeira),
   **stopwatch-pic24** (com as suas voltas), **clock-pic24** e **lock-pic24** (o código escolhido com o potenciómetro R6),
   em assembly, cada um com o seu `.hex`; os botões S3..S6 fazem as vezes dos botões e interruptores das placas FPGA, as
-  primeiras linhas de cada programa dizem quais. Os do Arduino, do Pico e do ESP32 vêm a seguir, nos seus shields.
+  primeiras linhas de cada programa dizem quais. O Raspberry Pi Pico tem **blinky-pico**, **traffic-pico**,
+  **stopwatch-pico**, **clock-pico**, **lock-pico** e **uart-pico** (a sua consola o terminal), em MicroPython, num shield
+  com as peças das placas FPGA: LEDs LD0..LD7, botões BTN0..BTN3, interruptores SW0..SW3 e um LCD 16x2 como mostrador,
+  os mesmos nomes e o mesmo comportamento. Os do Arduino e do ESP32 vêm a seguir.
 
   Selecione a linha
   da placa no painel Design para o seu **Emular Nó** (Emulate Node), **Simular Nó** (Simulate Node) e **Programar Nó**
