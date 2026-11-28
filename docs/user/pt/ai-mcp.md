@@ -27,4 +27,9 @@ Depois peça, por exemplo: *"Faz um projeto a partir do exemplo traffic para uma
 Os ficheiros só entram e saem dos projetos por uma pasta de troca: as suas Transferências, ou a pasta que
 `SILINX_MCP_FOLDER` indicar.
 
+As ferramentas vêm em conjuntos (#5520): a lista tem de início o conjunto **core** (os projetos e os seus ficheiros,
+Check Syntax, a simulação, os processos e os relatórios); `tool_sets` mostra os outros e acrescenta-os à lista
+(`enable: ["git"]`, ou `["all"]`). Um cliente que não volte a pedir a lista quando ela muda arranca com os conjuntos
+de que precisa: `SILINX_MCP_TOOLS=all` (ou `git,sharing`) no ambiente do `silinx mcp`.
+
 A lista das ferramentas, e o que cada uma faz: [a página em inglês](../en/ai-mcp.md#its-tools).

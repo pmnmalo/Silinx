@@ -17,6 +17,7 @@ import { inPartsScope } from './parts-scope.js';
 import { checkArgs } from './mcp-args.js';
 import { withAliases } from './mcp-aliases.js';
 import { resolveAction, oldNames } from './mcp-actions.js';
+import { SET_TOOLS, setOf, initialSets, allSets, notEnabled } from './mcp-sets.js';
 import { PROTOCOL_VERSIONS, negotiate, sessionRefusal, readLines } from './mcp-protocol.js';
 import { checkDesignOnly } from './mcp-design-only.js';
 import { PROJECT_TOOLS } from './mcp-projects.js';
@@ -66,7 +67,7 @@ export { OPEN_REPORTS } from './mcp-processes.js';
 
 export { PROTOCOL_VERSIONS };
 const SERVER_INFO = { name: 'silinx', title: 'Silinx', version: VERSION };
-const INSTRUCTIONS = 'Silinx: FPGA design for teaching (the Spartan-3E\'s Basys2 and Nexys2 first; the other boards and devices: list_devices), three modes (new_project mode): circuit (drawings and circuits simulated, no FPGA), board (one board), system (devices linked), digital circuits on a breadboard. Projects live in the Silinx workspace: '
+const INSTRUCTIONS = 'Silinx: FPGA design for teaching (the Spartan-3E\'s Basys2 and Nexys2 first; the other boards and devices: list_devices), three modes (new_project mode): circuit (drawings and circuits simulated, no FPGA), board (one board), system (devices linked), digital circuits on a breadboard. The tools come in sets (#5520): tools/list holds the core set; tool_sets lists the others and enables one (enable: ["git"], or ["all"]), the tools below in another set callable once it is. Projects live in the Silinx workspace: '
   + 'list_projects, new_project_from_example, or new_project (empty, of its mode) then new_source (clock_manager, block_memory, test_bench_wizard, constraints_wizard) / write_file and set_top; then read_file / write_file, find_in_project, open_in_editor (the file in the user\'s VS Code), import_source (a file of the exchange folder copied in), check_syntax, check_constraints, simulate (the project\'s test bench; its wave configurations: save_wave_config / load_wave_config), hls (a C / C++ source of Silinx HLS: simulated, co-simulated, its report, its HDL), verify (a module\'s equivalence with a reference module, or its own assertions proved; the counterexample as a test bench), '
   + 'the drawings: check_drawing, check_system / edit_system (a System project\'s System document: described and checked, edited, a processor board\'s shield added; simulate runs it), simulate_drawing (a state machine, a schematic, a circuit stepped), related_view (a truth table\'s Karnaugh map, a drawing\'s state diagram…) and set_output_logic, set_notation (Boolean Notation), convert_module / convert_drawing, set_fsm (a state diagram\'s outputs, look, conditions, encoding) / edit_fsm (a transition\'s next state, a transition or a state added, removed, renamed, as its transition table), a schematic\'s rearrange_wires / rearrange_schematic / move_junction / add_markers / set_wire_style, place_instance / set_instance_width, read_symbol / edit_symbol / update_symbols, symbol_info (a symbol\'s datasheet) and symbol_composition (its levels drawn: ADD8 of ADD4, FA1 of gates), circuit_parts / edit_circuit (a digital circuit), '
   + 'set_design_properties (board, device: list_devices; mode: circuit, board, system) and set_process_properties, remove_from_project / add_to_project, rename_file (copy: Duplicate) / rename_module, delete_file, rename_project, import_project / export_project, contribution (another person\'s copy of the project merged into it, Merge Contribution…), versions (the project\'s versions: kept by hand and on their own, one against now, one restored, the whole project or a file), link (a design\'s link, for slides; the short links), git (a project in a GitHub repository: the user\'s repositories, clone, status, commit, push, pull, log, diff, checks, branches; a drawing\'s changes and conflicts by its objects; what GitHub\'s workflows said of the last push; a branch per person, another branch merged in), share_project / follow_project (a project shared live through a running Silinx server: read only, or edited with an editor\'s link), '
@@ -75,7 +76,7 @@ const INSTRUCTIONS = 'Silinx: FPGA design for teaching (the Spartan-3E\'s Basys2
 
 // the tools, by area: the projects and their files (mcp-projects.js), their settings (mcp-settings.js), their
 // new sources (mcp-new-source.js) the wizards (mcp-wizards.js, mcp-test-bench.js), Check Constraints (mcp-constraints.js), the conversions (mcp-convert.js), the read-only views related to a source (mcp-views.js), a drawing's Check (mcp-check.js), a schematic's Rearrange Wires / Schematic (mcp-schematic.js), a module's symbol and Update Symbol (mcp-symbol.js), a symbol's datasheet (mcp-symbol-info.js), a truth table's output logic (mcp-tables.js), the Boolean Notation (mcp-notation.js), a state diagram's outputs, look and conditions (mcp-fsm.js), the digital circuits (mcp-circuit.js), a state machine's drawing stepped as its Simulate panel does (mcp-simulate-drawing.js), their sources (mcp-sources.js), Find in Project (mcp-find.js), Open in VS Code (mcp-editor.js), their import and export (mcp-transfer.js), their links (mcp-link.js), git (mcp-git.js), their sharing live (mcp-collab.js), the HDL (mcp-hdl.js), Verify (mcp-verify.js), the wave configurations (mcp-wcfg.js), the C / C++ of Silinx HLS (mcp-hls.js), the processes (mcp-processes.js), the board's programming (mcp-board.js), the logic analyzer's capture (mcp-capture.js), the timing paths (mcp-timing.js), the guided labs (mcp-labs.js), the exercises' grading (mcp-grade.js)
-export const TOOLS = [...PROJECT_TOOLS, ...SETTINGS_TOOLS, ...NEW_SOURCE_TOOLS, ...WIZARD_TOOLS, ...CONSTRAINTS_TOOLS, ...TEST_BENCH_TOOLS, ...CONVERT_TOOLS, ...VIEW_TOOLS, ...TABLE_TOOLS, ...NOTATION_TOOLS, ...CHECK_TOOLS, ...SYSTEM_TOOLS, ...FSM_TOOLS, ...CIRCUIT_TOOLS, ...KICAD_TOOLS, ...SCHEMATIC_TOOLS, ...SYMBOL_TOOLS, ...SYMBOL_INFO_TOOLS, ...SIMULATE_DRAWING_TOOLS, ...SOURCE_TOOLS, ...FIND_TOOLS, ...EDITOR_TOOLS, ...TRANSFER_TOOLS, ...MERGE_TOOLS, ...VERSION_TOOLS, ...LINK_TOOLS, ...GIT_TOOLS, ...COLLAB_TOOLS, ...RELAY_TOOLS, ...HDL_TOOLS, ...VERIFY_TOOLS, ...WCFG_TOOLS, ...HLS_TOOLS, ...PROCESS_TOOLS, ...BOARD_TOOLS, ...CAPTURE_TOOLS, ...TIMING_TOOLS, ...LAB_TOOLS, ...GRADE_TOOLS];
+export const TOOLS = [...SET_TOOLS, ...PROJECT_TOOLS, ...SETTINGS_TOOLS, ...NEW_SOURCE_TOOLS, ...WIZARD_TOOLS, ...CONSTRAINTS_TOOLS, ...TEST_BENCH_TOOLS, ...CONVERT_TOOLS, ...VIEW_TOOLS, ...TABLE_TOOLS, ...NOTATION_TOOLS, ...CHECK_TOOLS, ...SYSTEM_TOOLS, ...FSM_TOOLS, ...CIRCUIT_TOOLS, ...KICAD_TOOLS, ...SCHEMATIC_TOOLS, ...SYMBOL_TOOLS, ...SYMBOL_INFO_TOOLS, ...SIMULATE_DRAWING_TOOLS, ...SOURCE_TOOLS, ...FIND_TOOLS, ...EDITOR_TOOLS, ...TRANSFER_TOOLS, ...MERGE_TOOLS, ...VERSION_TOOLS, ...LINK_TOOLS, ...GIT_TOOLS, ...COLLAB_TOOLS, ...RELAY_TOOLS, ...HDL_TOOLS, ...VERIFY_TOOLS, ...WCFG_TOOLS, ...HLS_TOOLS, ...PROCESS_TOOLS, ...BOARD_TOOLS, ...CAPTURE_TOOLS, ...TIMING_TOOLS, ...LAB_TOOLS, ...GRADE_TOOLS];
 
 // what a tool's error may hold (#3528): the names of a project's files and modules, a remote's
 const ERROR_UNTRUSTED = 'the error, which may name a project\'s files and modules';
@@ -83,26 +84,32 @@ const ERROR_UNTRUSTED = 'the error, which may name a project\'s files and module
 // ------------------------------------------------------------------ the protocol
 /** One request (or notification) of a client: its answer, or null for a notification. signal: aborted when the client
  *  cancels the request (notifications/cancelled), for the tools that run long (simulate, run_process, #3408); notify: sends
- *  a notification to the client (a tool's progress, when the request asks for it: _meta.progressToken, #4734). */
-export async function handle(msg, state = {}, { signal, notify } = {}) {
+ *  a notification to the client (a tool's progress, when the request asks for it: _meta.progressToken, #4734; the list
+ *  changed, #5520). A call with no session's state has every tool set (#5520); a session's starts with initialSets. */
+export async function handle(msg, state = { sets: allSets() }, { signal, notify } = {}) {
   const reply = result => ({ jsonrpc: '2.0', id: msg.id, result });
   const fail = (code, message) => ({ jsonrpc: '2.0', id: msg.id ?? null, error: { code, message } });
   if (!msg || msg.jsonrpc !== '2.0' || typeof msg.method !== 'string') return fail(-32600, 'invalid request');
   const isNotification = msg.id === undefined;
   if (isNotification) return null;   // notifications/initialized, notifications/cancelled…: nothing to answer
+  // (the tool sets the session lists, #5520: core, and SILINX_MCP_TOOLS's; tool_sets enables others)
+  state.sets ??= initialSets();
   switch (msg.method) {
     case 'initialize': {
       const version = negotiate(msg.params?.protocolVersion);
       state.initialized = true;
       state.protocolVersion = version;
-      return reply({ protocolVersion: version, capabilities: { tools: { listChanged: false } }, serverInfo: SERVER_INFO, instructions: INSTRUCTIONS });
+      return reply({ protocolVersion: version, capabilities: { tools: { listChanged: true } }, serverInfo: SERVER_INFO, instructions: INSTRUCTIONS });
     }
     case 'ping': return reply({});
-    case 'tools/list': return reply({ tools: TOOLS.map(({ run, ...t }) => t) });
+    case 'tools/list': return reply({ tools: TOOLS.filter(t => state.sets.has(setOf(t.name))).map(({ run, ...t }) => t) });
     case 'tools/call': {
       // (a family's tool runs its action's, its old name too, #5520)
       const called = resolveTool(msg.params?.name, msg.params?.arguments || {});
       if (!called) return fail(-32602, `unknown tool '${msg.params?.name}'`);
+      // (a tool of a set the session has not enabled: the set named, #5520)
+      const off = notEnabled(msg.params?.name, called.label, state.sets);
+      if (off) return fail(-32602, off);
       if (called.error) return reply({ content: [{ type: 'text', text: called.error }], isError: true });
       const { tool, label } = called;
       // (a renamed argument's old name, deprecated: the new one's value, said in the result, #4752)
@@ -122,7 +129,9 @@ export async function handle(msg, state = {}, { signal, notify } = {}) {
         const kept = await versionBeforeTool(tool.name, args);
         // (a flow's: the drawings' HDL files checked against their drawings first, the drawing winning, #5872)
         const checked = await checkBeforeTool(tool.name, args);
-        const r = await inPartsScope(() => tool.run(args, { signal, progress: progressOf(msg, notify, name) }));
+        const r = await inPartsScope(() => tool.run(args, { signal, progress: progressOf(msg, notify, name), sets: state.sets }));
+        // (tool_sets changed the list: the client told, #5520)
+        if (r.listChanged) notify?.({ jsonrpc: '2.0', method: 'notifications/tools/list_changed' });
         r.text = name([...called.warnings, ...aliased.warnings, ...(kept ? [kept] : []), ...checked, r.text].join('\n'));
         r.data = name(r.data);
         // (text from outside, #3363: labelled, in the text and in the structured content; every tool that takes a
@@ -146,14 +155,14 @@ const OLD_NAMES = oldNames(TOOLS);
 
 /** The tool a call of `name` runs (#5520): { tool, label (the name its messages give), args, warnings }; a family's
  *  tool (server/mcp-actions.js): its action's tool, the arguments without action; an old name of an action's tool: the
- *  same, deprecated, said; { error }: a family's call with no action it has; null: no such tool. */
+ *  same, deprecated, said; { error, label }: a family's call with no action it has; null: no such tool. */
 export function resolveTool(name, args) {
   const old = OLD_NAMES.get(name);
   const tool = old?.family || TOOLS.find(t => t.name === name);
   if (!tool) return null;
   if (!tool.actions) return { tool, label: tool.name, args, warnings: [] };
   const r = resolveAction(tool, old && args && typeof args === 'object' ? { ...args, action: old.action } : args);
-  if (r.error) return r;
+  if (r.error) return { ...r, label: tool.name };
   return { tool: r.tool, label: tool.name, args: r.args, warnings: old ? [`WARNING: ${name} is deprecated: ${tool.name} with action ${old.action} (#5520).`] : [] };
 }
 

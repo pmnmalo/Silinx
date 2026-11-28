@@ -3,16 +3,29 @@
 // what the tool does and what it needs, not the interface's history (that is the documentation's and the issues').
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+// The tools come in sets (#5520): the budget is the default list's (the core set's, what every session carries), and each
+// set's own, what enabling it adds.
 import { TOOLS } from '../server/mcp.js';
+import { handle } from '../server/mcp.js';   // (the default list as a session gets it, #5520)
+import { SETS, initialSets } from '../server/mcp-sets.js';
 
 /** The budget of tools/list's JSON, in characters, and of one tool's description and one argument's (136 KB since #5449:
- *  the co-design's real boards, serial_terminal, when main was at 128 KB to a few characters). */
-export const LIST_MAX = 136 * 1024, TOOL_MAX = 700, ARG_MAX = 250;
+ *  the co-design's real boards, serial_terminal, when main was at 128 KB to a few characters; the default list's since
+ *  #5520), and of one tool set's. */
+export const LIST_MAX = 136 * 1024, TOOL_MAX = 700, ARG_MAX = 250, SET_MAX = 24 * 1024;
 const list = TOOLS.map(({ run, ...t }) => t);
 
-test('#4752 tools/list under its budget', () => {
-  const size = JSON.stringify({ tools: list }).length;
+test('#4752 tools/list under its budget: a session\'s default list (#5520: the core set)', async () => {
+  const sets = initialSets({}, () => assert.fail('no warning'));
+  const r = await handle({ jsonrpc: '2.0', id: 1, method: 'tools/list' }, { initialized: true, sets });
+  const size = JSON.stringify(r.result).length;
   assert.ok(size <= LIST_MAX, `tools/list: ${size} characters, over ${LIST_MAX}`);
+  assert.deepEqual(r.result.tools.map(t => t.name), list.filter(t => SETS[0].tools.includes(t.name)).map(t => t.name));
+});
+
+test('#5520 each tool set under its budget', () => {
+  const over = SETS.map(s => [s.name, JSON.stringify({ tools: list.filter(t => s.tools.includes(t.name)) }).length]).filter(([, n]) => n > SET_MAX);
+  assert.deepEqual(over, [], `over ${SET_MAX} characters`);
 });
 
 test('#4752 each tool\'s description and each argument\'s short', () => {

@@ -29,7 +29,9 @@ const USAGE = `usage:
   silinx mcp                                        an MCP server on stdin / stdout: the workspace's
                                                         projects for an AI assistant (Claude Desktop…); the projects
                                                         in SILINX_WORKSPACE, the files it imports and exports in
-                                                        SILINX_MCP_FOLDER (default: the Downloads folder)
+                                                        SILINX_MCP_FOLDER (default: the Downloads folder); its
+                                                        tools/list the core set, tool_sets enabling the others
+                                                        (SILINX_MCP_TOOLS=all lists every set from the start)
   silinx help                                       this text`;
 
 // A path silinx.json names: inside the project, as the server confines it (it may come from someone else's project)

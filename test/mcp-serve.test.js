@@ -173,7 +173,7 @@ test('#4752 on the streams: nothing but ping before initialize; a batch refused 
   s.send({ id: 4, method: 'initialize', params: { protocolVersion: '2025-06-18' } });
   s.send({ id: 5, method: 'tools/list' });
   assert.ok(await s.until(() => s.got.some(a => a.id === 5)));
-  assert.ok(s.got.find(a => a.id === 5).result.tools.length > 50);
+  assert.ok(s.got.find(a => a.id === 5).result.tools.some(t => t.name === 'simulate'));   // (the core set, #5520)
   s.send([{ jsonrpc: '2.0', id: 6, method: 'ping' }, { jsonrpc: '2.0', id: 7, method: 'ping' }]);
   assert.ok(await s.until(() => s.got.some(a => a.id === null && a.error)));
   assert.match(s.got.find(a => a.id === null).error.message, /^batches are not part of protocol version 2025-06-18/);
