@@ -75,10 +75,11 @@ uiTest('#3891 a design project\'s wizards: no Language, no HDL in their hints an
   await page.click('.dlg-overlay .kind-card[data-kind=design] input');   // (its kind first: Digital Logic, #5041, #5133)
   await page.dialogButton('Next >');
   await page.fill('.dlg-overlay .wiz-main input[type=text]', 'Drawn2');
-  await page.dialogButton('Next >');
-  await page.waitFor(() => document.querySelector('.dlg-overlay .wiz-main h3')?.textContent === 'Project Settings');
-  // (no note of the project's top: a new project starts empty, its top added as any module, #5786)
-  assert.deepEqual(await page.eval(() => [...document.querySelectorAll('.dlg-overlay .wiz-main .hint')].filter((h) => h.offsetParent !== null).map((h) => h.textContent)), ['Select the device and design flow for the project.']);
+  await page.waitFor(() => document.querySelector('.dlg-overlay .wiz-main h3')?.textContent === 'Create New Project');
+  // (no note of the project's top: a new project starts empty, its top added as any module, #5786; its settings on the
+  // name's page, #6143: no device to choose, no lead of theirs)
+  assert.deepEqual(await page.eval(() => [...document.querySelectorAll('.dlg-overlay .wiz-main .hint')].filter((h) => h.offsetParent !== null).map((h) => h.textContent)),
+    ['Enter a name and location for the project.', 'Projects are stored in the Silinx workspace folder (default ~/Silinx-projects).']);
   await cancel(page);
   assert.deepEqual(await warnings(page), []);
 });

@@ -1,0 +1,209 @@
+// UI: New Project's Create New Project page holds the project's name, location and Start from and, below, its device and
+// design flow (#6143: ISE's Create New Project and Project Settings pages merged into one, web/js/wizards.js): three
+// pages, Project Mode, Create New Project, Project Summary. Each mode's fields: a Board project's FPGA all of them, a
+// processor board's its board (a Pico's Python firmware), a Circuit project's and a System's the name's alone (a System
+// its note); no synthesis tool, simulator nor VHDL standard asked (the device's tool, SSim). The name's check on that page's Next; Back keeps what was chosen; the page fits a laptop's screen with no
+// scrolling and puts the device's fields one by one on a narrow one. In English and in Portuguese, the warnings asserted.
+// Both interfaces.
+import { before, after } from 'node:test';
+import assert from 'node:assert/strict';
+import { setupUi, uiTest } from './harness.js';
+
+let env;
+before(async () => { env = await setupUi(); });
+after(async () => { await env?.teardown?.(); });
+const E = () => env;
+
+const L = {
+  en: { next: 'Next >', back: '< Back', finish: 'Finish', cancel: 'Cancel', file: 'File', item: 'New Project…' },
+  pt: { next: 'Seguinte >', back: '< Anterior', finish: 'Concluir', cancel: 'Cancelar', file: 'Ficheiro', item: 'Novo Projeto…' },
+};
+const warnings = async page => (await page.consoleText()).split('\n').filter(l => /WARNING|ERROR/.test(l));
+// the page now: its heading, the wizard's steps (the current one), its hints and its fields' labels shown
+const pageNow = page => page.eval(() => {
+  const shown = el => el.getClientRects().length > 0;
+  const m = document.querySelector('.dlg-overlay .wiz-main');
+  return {
+    title: m.querySelector('h3').textContent,
+    steps: [...document.querySelectorAll('.dlg-overlay .wiz-side .step')].map(s => (s.classList.contains('cur') ? `[${s.textContent}]` : s.textContent)),
+    hints: [...m.querySelectorAll('.hint')].filter(shown).map(x => x.textContent),
+    labels: [...m.querySelectorAll('.form-grid > label')].filter(shown).map(l => l.textContent),
+  };
+});
+const error = page => page.eval(() => document.querySelector('.dlg-overlay .wiz-main + div').textContent);
+const summary = page => page.eval(() => document.querySelector('.dlg-overlay .wiz-main pre')?.textContent ?? null);
+const nameIs = page => page.eval(() => document.querySelector('.dlg-overlay .wiz-main input[type=text]').value);
+// New Project up to its Create New Project page, of the mode `mode` (circuit, board, system; a board's Board Type `type`)
+async function toPage(page, l, mode, type = 'fpga') {
+  await page.menu(l.file, l.item).catch(() => page.menu(l.file, L.en.item));
+  await page.waitFor(() => !!document.querySelector('.dlg-overlay .kind-cards'), [], { what: 'New Project' });
+  await page.click(`.dlg-overlay .kind-card[data-mode=${mode}] input`);
+  if (type !== 'fpga') await page.fill('.dlg-overlay .board-type', type);
+  await page.dialogButton(l.next);
+  await page.waitFor(() => !!document.querySelector('.dlg-overlay .new-project-page'), [], { what: 'Create New Project' });
+}
+
+const STEPS = ['Project Mode', '[Create New Project]', 'Project Summary'];
+const NAME = ['Name:', 'Location:', 'Start from:'];
+const NAME_HINTS = ['Enter a name and location for the project.', 'Projects are stored in the Silinx workspace folder (default ~/Silinx-projects).'];
+// (no Synthesis Tool, Simulator nor VHDL standard: the device's tool and SSim, Design Properties' to change)
+const FPGA = ['Evaluation Development Board:', 'Product Category:', 'Family:', 'Device:', 'Package:', 'Speed:', 'Preferred Language:'];
+const SYSTEM_NOTE = 'A System project has no board of its own: each FPGA node of its System names its board and pins, each microcontroller its firmware.';
+
+uiTest('#6143 New Project: a Board project\'s name and its device on one page; the name checked there; Back keeps it; three pages', E, async (page) => {
+  await toPage(page, L.en, 'board');
+  assert.deepEqual(await pageNow(page), { title: 'Create New Project', steps: STEPS,
+    hints: [...NAME_HINTS, 'Select the device and design flow for the project.'], labels: [...NAME, ...FPGA] });
+  // (the name's check, on this page's Next: no summary)
+  await page.dialogButton('Next >');
+  assert.equal(await error(page), 'invalid project name \'\': a letter, then up to 63 letters, digits, - and _');
+  assert.equal((await pageNow(page)).title, 'Create New Project');
+  // (a board chosen on the same page: its device, the device's fields locked)
+  await page.fill('.dlg-overlay .wiz-main input[type=text]', 'OnePage');
+  await page.eval(() => { const s = [...document.querySelectorAll('.dlg-overlay .form-grid > label')].find(l => l.textContent === 'Evaluation Development Board:').nextElementSibling; s.value = 'basys2'; s.dispatchEvent(new Event('change', { bubbles: true })); });
+  assert.deepEqual(await page.eval(() => [...document.querySelectorAll('.dlg-overlay .wiz-pairs select')].map(s => s.disabled)), [true, true, true, true]);
+  await page.dialogButton('Next >');
+  await page.waitFor(() => !!document.querySelector('.dlg-overlay .wiz-main pre'), [], { what: 'Project Summary' });
+  assert.deepEqual((await pageNow(page)).steps, ['Project Mode', 'Create New Project', '[Project Summary]']);
+  assert.match(await summary(page), /Project Name: OnePage\n {2}Template: {5}empty\n {2}Mode: {9}Board\n\nDevice:\n {2}Board: {8}Digilent Basys2\n/);
+  // (the tool not asked: the device's, Silinx)
+  assert.match(await summary(page), /Synthesis Tool: {5}Silinx \(VHDL\/Verilog; no ISE needed\)\n {2}Simulator: {10}SSim/);
+  // (Back: the same page, its name and board kept)
+  await page.dialogButton('< Back');
+  assert.equal((await pageNow(page)).title, 'Create New Project');
+  assert.equal(await nameIs(page), 'OnePage');
+  assert.equal(await page.eval(() => [...document.querySelectorAll('.dlg-overlay .form-grid > label')].find(l => l.textContent === 'Evaluation Development Board:').nextElementSibling.value), 'basys2');
+  await page.dialogButton('Next >');
+  await page.dialogButton('Finish');
+  await page.waitNoDialog();
+  await page.waitFor(() => window.Silinx.project?.name === 'OnePage', [], { what: 'the project' });
+  assert.deepEqual(await page.eval(() => [window.Silinx.project.board, window.Silinx.project.synthTool]), ['basys2', 'silinx']);
+  assert.deepEqual(await warnings(page), []);
+});
+
+uiTest('#6143 New Project: a Circuit project\'s page and a System\'s, their name alone (the System\'s note); made with no warning', E, async (page) => {
+  await toPage(page, L.en, 'circuit');
+  assert.deepEqual(await pageNow(page), { title: 'Create New Project', steps: STEPS, hints: NAME_HINTS, labels: NAME });
+  await page.fill('.dlg-overlay .wiz-main input[type=text]', 'OneCircuit');
+  await page.dialogButton('Next >');
+  await page.waitFor(() => !!document.querySelector('.dlg-overlay .wiz-main pre'), [], { what: 'Project Summary' });
+  assert.match(await summary(page), /Mode: {9}Circuit/);
+  await page.dialogButton('Finish');
+  await page.waitNoDialog();
+  await page.waitFor(() => window.Silinx.project?.name === 'OneCircuit', [], { what: 'the Circuit project' });
+  await toPage(page, L.en, 'system');
+  assert.deepEqual(await pageNow(page), { title: 'Create New Project', steps: STEPS, hints: [...NAME_HINTS, SYSTEM_NOTE], labels: NAME });
+  await page.fill('.dlg-overlay .wiz-main input[type=text]', 'OneSystem');
+  await page.dialogButton('Next >');
+  await page.waitFor(() => !!document.querySelector('.dlg-overlay .wiz-main pre'), [], { what: 'Project Summary' });
+  assert.match(await summary(page), /Mode: {9}System/);
+  await page.dialogButton('Finish');
+  await page.waitNoDialog();
+  await page.waitFor(() => window.Silinx.project?.name === 'OneSystem', [], { what: 'the System project' });
+  assert.deepEqual(await warnings(page), []);
+});
+
+uiTest('#6143 New Project: a processor board\'s page, its board alone (a Pico\'s Python firmware); an Arduino made with no warning', E, async (page) => {
+  await toPage(page, L.en, 'board', 'rp2040');
+  assert.deepEqual(await pageNow(page), { title: 'Create New Project', steps: STEPS,
+    hints: [...NAME_HINTS, 'Select the device and design flow for the project.'], labels: [...NAME, 'Evaluation Development Board:', 'Python Firmware:'] });
+  await page.dialogButton('Cancel');
+  await page.waitNoDialog();
+  await toPage(page, L.en, 'board', 'avr');
+  assert.deepEqual((await pageNow(page)).labels, [...NAME, 'Evaluation Development Board:']);
+  await page.fill('.dlg-overlay .wiz-main input[type=text]', 'OneUno');
+  await page.dialogButton('Next >');
+  await page.waitFor(() => !!document.querySelector('.dlg-overlay .wiz-main pre'), [], { what: 'Project Summary' });
+  await page.dialogButton('Finish');
+  await page.waitNoDialog();
+  await page.waitFor(() => window.Silinx.project?.name === 'OneUno', [], { what: 'the Arduino project' });
+  assert.deepEqual(await warnings(page), []);
+});
+
+uiTest('#6143 in Portuguese: Criar Novo Projeto for each mode, its fields and hints translated; made with no warning', E, async (page) => {
+  await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
+  try {
+    const steps = ['Modo do Projeto', '[Criar Novo Projeto]', 'Resumo do Projeto'];
+    const name = ['Nome:', 'Localização:', 'Começar a partir de:'];
+    const hints = ['Indique um nome e uma localização para o projeto.', 'Os projetos são guardados na pasta de trabalho do Silinx (por omissão ~/Silinx-projects).'];
+    const fpga = ['Placa de Desenvolvimento:', 'Categoria de Produto:', 'Família:', 'Dispositivo:', 'Encapsulamento:', 'Velocidade:', 'Linguagem Preferida:'];
+    await toPage(page, L.pt, 'board');
+    assert.deepEqual(await pageNow(page), { title: 'Criar Novo Projeto', steps, hints: [...hints, 'Selecione o dispositivo e o fluxo de projeto.'], labels: [...name, ...fpga] });
+    await page.dialogButton(L.pt.cancel);
+    await page.waitNoDialog();
+    await toPage(page, L.pt, 'board', 'rp2040');
+    assert.deepEqual((await pageNow(page)).labels, [...name, 'Placa de Desenvolvimento:', 'Firmware Python:']);
+    await page.dialogButton(L.pt.cancel);
+    await page.waitNoDialog();
+    await toPage(page, L.pt, 'system');
+    assert.equal((await pageNow(page)).hints.length, 3);
+    assert.deepEqual((await pageNow(page)).labels, name);
+    await page.dialogButton(L.pt.cancel);
+    await page.waitNoDialog();
+    await toPage(page, L.pt, 'circuit');
+    assert.deepEqual(await pageNow(page), { title: 'Criar Novo Projeto', steps, hints, labels: name });
+    await page.fill('.dlg-overlay .wiz-main input[type=text]', 'UmaPagina');
+    await page.dialogButton(L.pt.next);
+    await page.waitFor(() => !!document.querySelector('.dlg-overlay .wiz-main pre'), [], { what: 'Resumo do Projeto' });
+    await page.dialogButton(L.pt.finish);
+    await page.waitNoDialog();
+    await page.waitFor(() => window.Silinx.project?.name === 'UmaPagina', [], { what: 'the project' });
+    assert.deepEqual(await warnings(page), []);
+  } finally {
+    await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en'));
+  }
+});
+
+uiTest('#6143 New Project\'s page fits a laptop\'s screen (1280 x 800) with no scrolling; on a narrow one its device\'s fields one by one', E, async (page) => {
+  await page.setViewport(1280, 800);
+  try {
+    await toPage(page, L.en, 'board');
+    assert.deepEqual(await page.eval(() => { const b = document.querySelector('.dlg-overlay .dlg-body'); return b.scrollHeight <= b.clientHeight; }), true);
+    // (Family and Device side by side)
+    assert.equal(await page.eval(() => { const [f, d] = [...document.querySelectorAll('.dlg-overlay .wiz-pairs select')]; return f.getBoundingClientRect().top === d.getBoundingClientRect().top; }), true);
+    await page.dialogButton('Cancel');
+    await page.waitNoDialog();
+    await page.setViewport(375, 812);
+    await toPage(page, L.en, 'board');
+    assert.equal(await page.eval(() => { const [f, d] = [...document.querySelectorAll('.dlg-overlay .wiz-pairs select')]; return d.getBoundingClientRect().top > f.getBoundingClientRect().bottom; }), true);
+    // (nothing wider than the page)
+    assert.equal(await page.eval(() => document.querySelector('.dlg-overlay .wiz-main').scrollWidth <= document.querySelector('.dlg-overlay .wiz-main').clientWidth), true);
+    await page.dialogButton('Cancel');
+    await page.waitNoDialog();
+    assert.deepEqual(await warnings(page), []);
+  } finally {
+    await page.setViewport(1400, 900);
+  }
+});
+
+uiTest('#6143 New Project\'s window keeps one size: each card chosen (the Board card\'s Board Type\'s place kept), each mode\'s page, a Pico\'s, the summary', E, async (page) => {
+  const size = () => page.eval(() => { const r = document.querySelector('.dlg-overlay .dlg').getBoundingClientRect(); return `${Math.round(r.width)}x${Math.round(r.height)}`; });
+  const typeShown = () => page.eval(() => getComputedStyle(document.querySelector('.dlg-overlay .board-type-row')).visibility);
+  await page.menu('File', 'New Project…');
+  await page.waitFor(() => !!document.querySelector('.dlg-overlay .kind-cards'), [], { what: 'New Project' });
+  const first = await size();
+  const sizes = [];
+  for (const mode of ['circuit', 'system', 'board']) {
+    await page.click(`.dlg-overlay .kind-card[data-mode=${mode}] input`);
+    sizes.push(await size());
+    assert.equal(await typeShown(), mode === 'board' ? 'visible' : 'hidden');
+  }
+  // (each mode's page, and the summary)
+  for (const [mode, type] of [['circuit'], ['system'], ['board', 'rp2040'], ['board', 'fpga']]) {
+    await page.click(`.dlg-overlay .kind-card[data-mode=${mode}] input`);
+    if (type) await page.fill('.dlg-overlay .board-type', type);
+    await page.dialogButton('Next >');
+    await page.waitFor(() => !!document.querySelector('.dlg-overlay .new-project-page'), [], { what: 'Create New Project' });
+    sizes.push(await size());
+    await page.dialogButton('< Back');
+  }
+  await page.dialogButton('Next >');
+  await page.fill('.dlg-overlay .wiz-main input[type=text]', 'SameSize');
+  await page.dialogButton('Next >');
+  await page.waitFor(() => !!document.querySelector('.dlg-overlay .wiz-main pre'), [], { what: 'Project Summary' });
+  sizes.push(await size());
+  assert.deepEqual(sizes, sizes.map(() => first));
+  await page.dialogButton('Cancel');
+  await page.waitNoDialog();
+  assert.deepEqual(await warnings(page), []);
+});

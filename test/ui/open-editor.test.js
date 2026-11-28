@@ -187,7 +187,6 @@ uiTest('#4017 the browser edition: no Open in VS Code', S, async (page) => {
   await page.fill('.dlg-overlay .wiz-main input[type=text]', 'EdWeb');
   await page.fill('.dlg-overlay .wiz-main select', 'gates', { index: 0 });
   await page.dialogButton('Next >');
-  await page.dialogButton('Next >');
   await page.dialogButton('Finish');
   await page.waitNoDialog();
   await page.waitFor(() => window.Silinx.project?.name === 'EdWeb' && window.Silinx.project.top && document.querySelector('#hier .row'), [], { what: 'the project' });

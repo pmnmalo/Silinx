@@ -82,6 +82,7 @@
   /* (a wizard: its steps a line above its page, the current one only) */
   .dlg .wiz { flex-direction: column; gap: 10px; min-height: 0; }
   .dlg .wiz-side { width: auto; padding: 6px 10px; }
+  .dlg .new-project-page .form-grid, .dlg .new-project-page .form-grid.wiz-pairs { grid-template-columns: 140px 1fr; }   /* (New Project's device one by one, #6143) */
   .dlg .wiz-side :is(.logo, .step:not(.cur)) { display: none; }
   .dlg .wiz > :not(.wiz-side) { min-width: 0; }
 

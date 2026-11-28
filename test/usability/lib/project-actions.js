@@ -51,15 +51,16 @@ export function projectActions(page, env) {
   const a = {
     /** File ▸ New Project…: With an FPGA, its name, the board, the preferred language, Finish. */
     async newProject({ name, board, lang = 'vhdl' }) {
-      const [fileL, itemL, wizL, nextL, finishL, settingsL, summaryL] = await L(['File', 'New Project…', 'New Project Wizard', 'Next >', 'Finish', 'Project Settings', 'Project Summary']);
+      const [fileL, itemL, wizL, nextL, finishL, createL, summaryL, boardL, langL] = await L(['File', 'New Project…', 'New Project Wizard', 'Next >', 'Finish', 'Create New Project', 'Project Summary', 'Evaluation Development Board:', 'Preferred Language:']);
       await page.menu(fileL, itemL);
       await page.waitDialog(wizL);
       await page.dialogButton(nextL);   // (its kind: With an FPGA, #5041)
+      await page.waitFor((t) => document.querySelector('.dlg-overlay .wiz-main h3')?.textContent === t, [createL], { what: createL });
       await page.fill('.dlg-overlay .wiz-main input[type=text]', name);
-      await page.dialogButton(nextL);
-      await page.waitFor((t) => document.querySelector('.dlg-overlay .wiz-main h3')?.textContent === t, [settingsL], { what: settingsL });
-      await page.fill('.dlg-overlay .wiz-main select', board, { index: 0 });
-      await page.fill('.dlg-overlay .wiz-main select', lang, { index: 9 });
+      // (its settings on the same page, #6143: a select by its label)
+      const field = (l) => page.eval((x) => [...document.querySelectorAll('.dlg-overlay .wiz-main select')].indexOf([...document.querySelectorAll('.dlg-overlay .wiz-main label')].find((e) => e.textContent === x)?.nextElementSibling), l);
+      await page.fill('.dlg-overlay .wiz-main select', board, { index: await field(boardL) });
+      await page.fill('.dlg-overlay .wiz-main select', lang, { index: await field(langL) });
       await page.dialogButton(nextL);
       await page.waitFor((t) => document.querySelector('.dlg-overlay .wiz-main h3')?.textContent === t, [summaryL], { what: summaryL });
       const summary = await page.eval(() => document.querySelector('.dlg-overlay .wiz-main pre').textContent);

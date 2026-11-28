@@ -69,9 +69,8 @@ const newProject = async (page, name, pt = false) => {
   await page.waitFor(() => !!document.querySelector('.dlg-overlay .wiz-main input[type=text]'), [], { what: 'its name' });
   await page.fill('.dlg-overlay .wiz-main input[type=text]', name);
   await page.fill('.dlg-overlay .wiz-main select', 'blinky', { index: 0 });
+  await page.fill('.dlg-overlay .wiz-main select', 'basys2', { index: 1 });   // (its board: after Start from, the same page, #6143)
   await page.click('.dlg-overlay .dlg-buttons button', { index: 1 });   // (Next >)
-  await page.fill('.dlg-overlay .wiz-main select', 'basys2', { index: 0 });
-  await page.click('.dlg-overlay .dlg-buttons button', { index: 1 });
   await page.click('.dlg-overlay .dlg-buttons button.primary');          // (Finish)
   await page.waitNoDialog();
   await page.waitFor((n) => window.Silinx.project?.name === n && window.Silinx.project.top, [name]);

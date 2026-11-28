@@ -143,14 +143,13 @@ uiTest('standalone edition (dist build): loads from file://, creates a project f
   await page.waitDialog('New Project Wizard');
   await page.dialogButton('Next >');   // (its kind: With an FPGA, #5041)
   // where the project goes: this browser's storage, not the full application's workspace folder (#125)
-  assert.match(await page.eval(() => document.querySelector('.dlg-overlay .wiz-main .hint:last-child').textContent), /^Projects are kept in this browser's storage \(/);
+  assert.match(await page.eval(() => document.querySelector('.dlg-overlay .wiz-main .form-grid + .hint').textContent), /^Projects are kept in this browser's storage \(/);
   // the templates: the examples, embedded too, and nothing else (not the test designs, #5108); the System one last
   // (#4702)
   assert.deepEqual(await page.eval(() => [...document.querySelector('.dlg-overlay .wiz-main select').options].map((o) => o.value)), ['empty', ...EXAMPLE_ORDER, ...CIRCUIT_ORDER, ...PROCESSOR_ORDER, ...SYSTEM_EXAMPLES]);
   await page.fill('.dlg-overlay .wiz-main input[type=text]', 'Solo');
   await page.fill('.dlg-overlay .wiz-main select', 'blinky', { index: 0 });
-  await page.dialogButton('Next >');
-  await page.fill('.dlg-overlay .wiz-main select', 'basys2', { index: 0 });
+  await page.fill('.dlg-overlay .wiz-main select', 'basys2', { index: 1 });   // (its board: after Start from, the same page, #6143)
   await page.dialogButton('Next >');
   await page.dialogButton('Finish');
   await page.waitNoDialog();
@@ -285,8 +284,7 @@ uiTest('browser edition (the site over HTTP): Generate Programming File runs the
   await page.dialogButton('Next >');   // (its kind: With an FPGA, #5041)
   await page.fill('.dlg-overlay .wiz-main input[type=text]', 'Web');
   await page.fill('.dlg-overlay .wiz-main select', 'blinky', { index: 0 });
-  await page.dialogButton('Next >');
-  await page.fill('.dlg-overlay .wiz-main select', 'basys2', { index: 0 });
+  await page.fill('.dlg-overlay .wiz-main select', 'basys2', { index: 1 });   // (its board: after Start from, the same page, #6143)
   await page.dialogButton('Next >');
   await page.dialogButton('Finish');
   await page.waitNoDialog();
@@ -462,8 +460,7 @@ const newProject = async (page, name, template) => {
   await page.dialogButton('Next >');   // (its kind: With an FPGA, #5041)
   await page.fill('.dlg-overlay .wiz-main input[type=text]', name);
   await page.fill('.dlg-overlay .wiz-main select', template, { index: 0 });
-  await page.dialogButton('Next >');
-  await page.fill('.dlg-overlay .wiz-main select', 'basys2', { index: 0 });
+  await page.fill('.dlg-overlay .wiz-main select', 'basys2', { index: 1 });   // (its board: after Start from, the same page, #6143)
   await page.dialogButton('Next >');
   await page.dialogButton('Finish');
   await page.waitNoDialog();
@@ -481,8 +478,7 @@ uiTest('browser edition: Stop during Generate Programming File stops the flow, a
   await page.dialogButton('Next >');   // (its kind: With an FPGA, #5041)
   await page.fill('.dlg-overlay .wiz-main input[type=text]', 'Stop');
   await page.fill('.dlg-overlay .wiz-main select', 'blinky', { index: 0 });
-  await page.dialogButton('Next >');
-  await page.fill('.dlg-overlay .wiz-main select', 'basys2', { index: 0 });
+  await page.fill('.dlg-overlay .wiz-main select', 'basys2', { index: 1 });   // (its board: after Start from, the same page, #6143)
   await page.dialogButton('Next >');
   await page.dialogButton('Finish');
   await page.waitNoDialog();
@@ -515,8 +511,7 @@ uiTest('browser edition: a simulation model stays generated after another run of
   await page.dialogButton('Next >');   // (its kind: With an FPGA, #5041)
   await page.fill('.dlg-overlay .wiz-main input[type=text]', 'Models');
   await page.fill('.dlg-overlay .wiz-main select', 'blinky', { index: 0 });
-  await page.dialogButton('Next >');
-  await page.fill('.dlg-overlay .wiz-main select', 'basys2', { index: 0 });
+  await page.fill('.dlg-overlay .wiz-main select', 'basys2', { index: 1 });   // (its board: after Start from, the same page, #6143)
   await page.dialogButton('Next >');
   await page.dialogButton('Finish');
   await page.waitNoDialog();
@@ -553,8 +548,7 @@ uiTest('standalone edition (file://): the Board Emulator runs blinky on the comp
   await page.dialogButton('Next >');   // (its kind: With an FPGA, #5041)
   await page.fill('.dlg-overlay .wiz-main input[type=text]', 'SoloEmu');
   await page.fill('.dlg-overlay .wiz-main select', 'blinky', { index: 0 });
-  await page.dialogButton('Next >');
-  await page.fill('.dlg-overlay .wiz-main select', 'basys2', { index: 0 });
+  await page.fill('.dlg-overlay .wiz-main select', 'basys2', { index: 1 });   // (its board: after Start from, the same page, #6143)
   await page.dialogButton('Next >');
   await page.dialogButton('Finish');
   await page.waitNoDialog();
@@ -594,7 +588,6 @@ uiTest('#3530 regression, standalone edition (file://): Sign in with GitHub… k
   await page.dialogButton('Next >');   // (its kind: With an FPGA, #5041)
   await page.fill('.dlg-overlay .wiz-main input[type=text]', 'SoloGit');
   await page.fill('.dlg-overlay .wiz-main select', 'gates', { index: 0 });
-  await page.dialogButton('Next >');
   await page.dialogButton('Next >');
   await page.dialogButton('Finish');
   await page.waitNoDialog();
@@ -650,8 +643,7 @@ uiTest('standalone edition (file://) in a user\'s browser (Chrome without --allo
   await page.dialogButton('Next >');   // (its kind: With an FPGA, #5041)
   await page.fill('.dlg-overlay .wiz-main input[type=text]', 'SoloPlain');
   await page.fill('.dlg-overlay .wiz-main select', 'blinky', { index: 0 });
-  await page.dialogButton('Next >');
-  await page.fill('.dlg-overlay .wiz-main select', 'basys2', { index: 0 });
+  await page.fill('.dlg-overlay .wiz-main select', 'basys2', { index: 1 });   // (its board: after Start from, the same page, #6143)
   await page.dialogButton('Next >');
   await page.dialogButton('Finish');
   await page.waitNoDialog();
@@ -684,8 +676,7 @@ uiTest('#3227 browser edition: Share Project… hosts the room in the page (its 
   await page.dialogButton('Next >');   // (its kind: With an FPGA, #5041)
   await page.fill('.dlg-overlay .wiz-main input[type=text]', 'WebShare');
   await page.fill('.dlg-overlay .wiz-main select', 'gates', { index: 0 });
-  await page.dialogButton('Next >');
-  await page.fill('.dlg-overlay .wiz-main select', 'basys2', { index: 0 });
+  await page.fill('.dlg-overlay .wiz-main select', 'basys2', { index: 1 });   // (its board: after Start from, the same page, #6143)
   await page.dialogButton('Next >');
   await page.dialogButton('Finish');
   await page.waitNoDialog();
@@ -741,8 +732,7 @@ uiTest('browser edition: the Board Emulator runs blinky on the compiled engine, 
   await page.dialogButton('Next >');   // (its kind: With an FPGA, #5041)
   await page.fill('.dlg-overlay .wiz-main input[type=text]', 'WebEmu');
   await page.fill('.dlg-overlay .wiz-main select', 'blinky', { index: 0 });
-  await page.dialogButton('Next >');
-  await page.fill('.dlg-overlay .wiz-main select', 'basys2', { index: 0 });
+  await page.fill('.dlg-overlay .wiz-main select', 'basys2', { index: 1 });   // (its board: after Start from, the same page, #6143)
   await page.dialogButton('Next >');
   await page.dialogButton('Finish');
   await page.waitNoDialog();
@@ -765,8 +755,7 @@ uiTest('#280 browser edition: Generate Programming File again, the design unchan
   await page.dialogButton('Next >');   // (its kind: With an FPGA, #5041)
   await page.fill('.dlg-overlay .wiz-main input[type=text]', 'Again');
   await page.fill('.dlg-overlay .wiz-main select', 'blinky', { index: 0 });
-  await page.dialogButton('Next >');
-  await page.fill('.dlg-overlay .wiz-main select', 'basys2', { index: 0 });
+  await page.fill('.dlg-overlay .wiz-main select', 'basys2', { index: 1 });   // (its board: after Start from, the same page, #6143)
   await page.dialogButton('Next >');
   await page.dialogButton('Finish');
   await page.waitNoDialog();
@@ -831,8 +820,7 @@ uiTest('#967 #4628 browser edition: what Implement needs is downloaded once the 
   await page.dialogButton('Next >');   // (its kind: With an FPGA, #5041)
   await page.fill('.dlg-overlay .wiz-main input[type=text]', 'Kept');
   await page.fill('.dlg-overlay .wiz-main select', 'blinky', { index: 0 });
-  await page.dialogButton('Next >');
-  await page.fill('.dlg-overlay .wiz-main select', 'basys2', { index: 0 });
+  await page.fill('.dlg-overlay .wiz-main select', 'basys2', { index: 1 });   // (its board: after Start from, the same page, #6143)
   await page.dialogButton('Next >');
   await page.dialogButton('Finish');
   await page.waitNoDialog();
@@ -953,8 +941,7 @@ uiTest('#1051 the site installable as an app: its manifest, icons and service wo
   await page.dialogButton('Next >');   // (its kind: With an FPGA, #5041)
   await page.fill('.dlg-overlay .wiz-main input[type=text]', 'Away');
   await page.fill('.dlg-overlay .wiz-main select', 'blinky', { index: 0 });
-  await page.dialogButton('Next >');
-  await page.fill('.dlg-overlay .wiz-main select', 'basys2', { index: 0 });
+  await page.fill('.dlg-overlay .wiz-main select', 'basys2', { index: 1 });   // (its board: after Start from, the same page, #6143)
   await page.dialogButton('Next >');
   await page.dialogButton('Finish');
   await page.waitNoDialog();
@@ -996,8 +983,7 @@ uiTest('#4694 browser edition: a reload reopens the project where it was at once
   await page.dialogButton('Next >');   // (its kind: With an FPGA, #5041)
   await page.fill('.dlg-overlay .wiz-main input[type=text]', 'Back');
   await page.fill('.dlg-overlay .wiz-main select', 'blinky', { index: 0 });
-  await page.dialogButton('Next >');
-  await page.fill('.dlg-overlay .wiz-main select', 'basys2', { index: 0 });
+  await page.fill('.dlg-overlay .wiz-main select', 'basys2', { index: 1 });   // (its board: after Start from, the same page, #6143)
   await page.dialogButton('Next >');
   await page.dialogButton('Finish');
   await page.waitNoDialog();
@@ -1050,7 +1036,7 @@ uiTest('browser edition: File ▸ Open Workspace Folder… keeps the projects in
   await page.menu('File', 'New Project…');
   await page.waitDialog('New Project Wizard');
   await page.dialogButton('Next >');   // (its kind: With an FPGA, #5041)
-  assert.deepEqual(await page.eval(() => [document.querySelector('.dlg-overlay .wiz-main .form-grid input[disabled]').value, document.querySelector('.dlg-overlay .wiz-main .hint:last-child').textContent]),
+  assert.deepEqual(await page.eval(() => [document.querySelector('.dlg-overlay .wiz-main .form-grid input[disabled]').value, document.querySelector('.dlg-overlay .wiz-main .form-grid + .hint').textContent]),
     ['Silinx-projects/…', 'Projects are kept in the folder Silinx-projects on the disk (File ▸ Open Workspace Folder… to change it).']);
   await page.dialogButton('Cancel');
   await page.waitNoDialog();
@@ -1278,8 +1264,7 @@ async function newSiteProject(page, name, example) {
   await page.dialogButton('Next >');   // (its kind: With an FPGA, #5041)
   await page.fill('.dlg-overlay .wiz-main input[type=text]', name);
   await page.fill('.dlg-overlay .wiz-main select', example, { index: 0 });
-  await page.dialogButton('Next >');
-  await page.fill('.dlg-overlay .wiz-main select', 'basys2', { index: 0 });
+  await page.fill('.dlg-overlay .wiz-main select', 'basys2', { index: 1 });   // (its board: after Start from, the same page, #6143)
   await page.dialogButton('Next >');
   await page.dialogButton('Finish');
   await page.waitNoDialog();
@@ -1381,7 +1366,6 @@ uiTest('the site\'s development edition (dev/): says so, and keeps its projects 
   await page.dialogButton('Next >');   // (its kind: With an FPGA, #5041)
   await page.fill('.dlg-overlay .wiz-main input[type=text]', 'DevOnly');
   await page.fill('.dlg-overlay .wiz-main select', 'blinky', { index: 0 });
-  await page.dialogButton('Next >');
   await page.dialogButton('Next >');
   await page.dialogButton('Finish');
   await page.waitNoDialog();
@@ -2022,8 +2006,7 @@ uiTest('#2136 browser edition: the nextpnr engine places and routes in the brows
   await page.dialogButton('Next >');   // (its kind: With an FPGA, #5041)
   await page.fill('.dlg-overlay .wiz-main input[type=text]', 'WebNextpnr');
   await page.fill('.dlg-overlay .wiz-main select', 'blinky', { index: 0 });
-  await page.dialogButton('Next >');
-  await page.fill('.dlg-overlay .wiz-main select', 'basys2', { index: 0 });
+  await page.fill('.dlg-overlay .wiz-main select', 'basys2', { index: 1 });   // (its board: after Start from, the same page, #6143)
   await page.dialogButton('Next >');
   await page.dialogButton('Finish');
   await page.waitNoDialog();
@@ -2052,8 +2035,7 @@ uiTest('#2288 browser edition: the nextpnr engine places and routes a design of 
   await page.dialogButton('Next >');   // (its kind: With an FPGA, #5041)
   await page.fill('.dlg-overlay .wiz-main input[type=text]', 'WebNextpnrS6');
   await page.fill('.dlg-overlay .wiz-main select', 'traffic', { index: 0 });
-  await page.dialogButton('Next >');
-  await page.fill('.dlg-overlay .wiz-main select', 'nexys3', { index: 0 });
+  await page.fill('.dlg-overlay .wiz-main select', 'nexys3', { index: 1 });   // (its board: after Start from, the same page, #6143)
   await page.dialogButton('Next >');
   await page.dialogButton('Finish');
   await page.waitNoDialog();

@@ -31,8 +31,7 @@ uiTest('#5740 browser edition: Save Version…, a change, Versions… and Restor
   await page.dialogButton('Next >');
   await page.fill('.dlg-overlay .wiz-main input[type=text]', 'Kept');
   await page.fill('.dlg-overlay .wiz-main select', 'blinky', { index: 0 });
-  await page.dialogButton('Next >');
-  await page.fill('.dlg-overlay .wiz-main select', 'basys2', { index: 0 });
+  await page.fill('.dlg-overlay .wiz-main select', 'basys2', { index: 1 });   // (its board: after Start from, the same page, #6143)
   await page.dialogButton('Next >');
   await page.dialogButton('Finish');
   await page.waitNoDialog();

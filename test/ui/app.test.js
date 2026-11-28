@@ -234,7 +234,7 @@ uiTest('dialogs close with Escape and only the topmost dialog handles Enter / Es
   await page.dialogButton('Next >');
   await page.waitDialog('Replace Project');
   await page.key('Enter');
-  await page.waitFor(() => document.querySelectorAll('.dlg-overlay').length === 1 && document.querySelector('.dlg-overlay .wiz-main h3')?.textContent === 'Project Settings');
+  await page.waitFor(() => document.querySelectorAll('.dlg-overlay').length === 1 && document.querySelector('.dlg-overlay .wiz-main h3')?.textContent === 'Project Summary');
   // Escape closes the wizard: nothing created or replaced
   await page.key('Escape');
   await page.waitNoDialog();

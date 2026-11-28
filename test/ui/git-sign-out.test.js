@@ -37,7 +37,6 @@ const newProject = async (page, name, lang = 'en') => {
   await page.dialogButton(next);   // (its kind: With an FPGA, #5041)
   await page.fill('.dlg-overlay .wiz-main input[type=text]', name);
   await page.dialogButton(next);
-  await page.dialogButton(next);
   await page.dialogButton(finish);
   await page.waitNoDialog();
   // (the wizard done: its toast, its last step, after the project opened and its Design page shown; a tab chosen before
@@ -136,7 +135,6 @@ uiTest('#4256 Sign out of GitHub after the device flow (File ▸ Git): its dialo
   await page.dialogButton('Next >');   // (its kind: With an FPGA, #5041)
   await page.fill('.dlg-overlay .wiz-main input[type=text]', 'SignOutDev');
   await page.fill('.dlg-overlay .wiz-main select', 'gates', { index: 0 });
-  await page.dialogButton('Next >');
   await page.dialogButton('Next >');
   await page.dialogButton('Finish');
   await page.waitNoDialog();

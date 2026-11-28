@@ -26,7 +26,7 @@ async function firstPage(page, name) {
 uiTest('#3538 New Project wizard: the server\'s name rule and message, in Portuguese too; a name in another case is the existing project', E, async (page) => {
   // lab-1: refused by the wizard before, valid everywhere else
   await firstPage(page, 'lab-1');
-  await page.waitFor(() => document.querySelector('.dlg-overlay .wiz-main h3')?.textContent === 'Project Settings', [], { what: 'lab-1 accepted' });
+  await page.waitFor(() => document.querySelector('.dlg-overlay .wiz-main h3')?.textContent === 'Project Summary', [], { what: 'lab-1 accepted' });   // (the next page: its settings on the name's, #6143)
   await page.dialogButton('Cancel');
   await page.waitNoDialog();
   // 65 letters: refused by the wizard as by the server, with its message

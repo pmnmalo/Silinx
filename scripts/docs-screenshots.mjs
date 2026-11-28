@@ -93,10 +93,13 @@ export const SHOTS = [
   },
   {
     name: 'new-project',
-    about: 'New Project: its examples to start from',
+    about: 'New Project: its name, its example to start from and its device, on one page',
     async run(page) {
-      await page.eval(() => [...document.querySelectorAll('button')].find((b) => /^(New Project|Novo Projeto)…$/.test(b.textContent.trim()) && b.getClientRects().length).click());
+      await page.menu('File', 'New Project…');
       await page.waitDialog(null);
+      // past the mode (Board) to Create New Project, its name and its device on one page (#6143)
+      await page.eval(() => [...document.querySelectorAll('.dlg-overlay button')].find((b) => /^(Next|Seguinte) >$/.test(b.textContent)).click());
+      await page.waitFor(() => !!document.querySelector('.dlg-overlay .new-project-page'), [], { what: 'Create New Project' });
       // a name, and an example to start from
       await page.eval(() => {
         const d = [...document.querySelectorAll('.dlg-overlay')].pop();

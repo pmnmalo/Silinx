@@ -301,8 +301,8 @@ test('#5254 the project\'s lines: opened, New Source, the HDL made, Remove, Undo
 });
 
 test('SSim (#920): the simulator\'s labels translated with its name, SSim; no label of it says ISim', () => {
-  assert.deepEqual(['SSim Simulator', 'Type an SSim command (help)', 'SSim (VHDL/Verilog; Silinx Simulator)'].map(t),
-    ['Simulador SSim', 'Escreva um comando do SSim (help)', 'SSim (VHDL/Verilog; Simulador Silinx)']);
+  // (New Project's Simulator row gone, #6143: SSim not asked)
+  assert.deepEqual(['SSim Simulator', 'Type an SSim command (help)'].map(t), ['Simulador SSim', 'Escreva um comando do SSim (help)']);
   // (ISim, Xilinx's simulator, only in the trademark notice)
   const isim = [...sourceLabels()].map(([s]) => s).filter((s) => /\bISim\b/.test(s) && !/trademarks of AMD/.test(s));
   assert.deepEqual(isim, []);
