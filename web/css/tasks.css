@@ -255,9 +255,6 @@ html[data-layout="tasks"]:is([data-task="impl"], [data-task="emu"]) .left-page:n
    tooltip); folded, neither; on a narrow screen, the drawer's top row. Implement's Processes under such a tab, named Implement (#1207), its only
    one (#1160); no panel's heading under the tabs (#1159, #1160) */
 html[data-layout="tasks"] #left-pages .ise-panel > .caption { display: none; }
-/* the Start page in the side panel: its buttons a bar as the other pages' (above), its sections inset as a tree's rows (#1409) */
-html[data-layout="tasks"] #start-page > .page { padding: 0 0 12px; }
-html[data-layout="tasks"] #start-page .start-box { margin: 0 12px; }
 html[data-layout="tasks"]:not([data-task="impl"]) #task-procs-tab { display: none; }
 html[data-layout="tasks"][data-task="impl"] #left-tabs .tab:not(#task-procs-tab, #task-flow-files-tab) { display: none; }
 html[data-layout="tasks"][data-task="impl"] #left-tabs #task-procs-tab { flex: 1 1 auto; justify-content: flex-start; background: var(--m-accent-soft); color: var(--m-accent); font-weight: 600; }
