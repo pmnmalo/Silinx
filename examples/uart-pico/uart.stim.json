@@ -1,0 +1,25 @@
+{
+  "format": "silinx-stimulus",
+  "version": 1,
+  "controls": [
+    {
+      "node": "shield",
+      "control": "BTN0",
+      "on": true,
+      "at_ns": 800000000
+    },
+    {
+      "node": "shield",
+      "control": "BTN0",
+      "on": false,
+      "at_ns": 900000000
+    }
+  ],
+  "type": [
+    {
+      "terminal": "pico.repl",
+      "text": "Hi",
+      "at_ns": 600000000
+    }
+  ]
+}

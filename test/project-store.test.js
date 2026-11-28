@@ -99,10 +99,10 @@ test('folder: a project from each example is the server\'s, file for file', asyn
     await P.createProject({ name, template: t });
     assert.deepEqual(under(await dump(root), name), sorted(diskTree(P.projectDir(name))), t);
   }
-  assert.deepEqual(Object.keys(EXAMPLES).sort(), ['blinky', 'breadboard', 'clock', 'gates', 'i2c-avr', 'isqrt', 'lock', 'micro80', 'pong', 'regs-avr', 'spi-avr', 'stopwatch', 'traffic', 'uart', 'uart-avr', 'uart-fpga-pic24', 'vga', 'adc-pmod', 'uart-fpga-pico', 'uart-fpga-esp32', 'uart-zynq', 'regs-zynq', 'traffic-circuit', 'blinky-circuit', 'stopwatch-circuit', 'lock-circuit', 'blinky-pic24', 'traffic-pic24', 'stopwatch-pic24', 'clock-pic24', 'lock-pic24'].sort());   // (the Circuit versions, #5779)
+  assert.deepEqual(Object.keys(EXAMPLES).sort(), ['blinky', 'breadboard', 'clock', 'gates', 'i2c-avr', 'isqrt', 'lock', 'micro80', 'pong', 'regs-avr', 'spi-avr', 'stopwatch', 'traffic', 'uart', 'uart-avr', 'uart-fpga-pic24', 'vga', 'adc-pmod', 'uart-fpga-pico', 'uart-fpga-esp32', 'uart-zynq', 'regs-zynq', 'traffic-circuit', 'blinky-circuit', 'stopwatch-circuit', 'lock-circuit', 'blinky-pic24', 'traffic-pic24', 'stopwatch-pic24', 'clock-pic24', 'lock-pic24', 'blinky-pico', 'traffic-pico', 'stopwatch-pico', 'clock-pico', 'lock-pico', 'uart-pico'].sort());   // (the Circuit versions, #5779)
   // (an example's old name, #5894: the browser edition's store makes the renamed one)
-  await ops.create({ name: 'Ex_old', template: 'uart-pico' });
-  assert.ok(Object.keys(under(await dump(root), 'Ex_old')).includes('uart_fpga_pico.sys.json'));
+  await ops.create({ name: 'Ex_old', template: 'uart-esp32' });
+  assert.ok(Object.keys(under(await dump(root), 'Ex_old')).includes('uart_fpga_esp32.sys.json'));
 });
 
 // (#3710) an example made for another board (the Mimas V2: 100 MHz, its buttons and switches active low): its top's
@@ -905,4 +905,11 @@ test('#5883 normalizeProjectJson: a processor board\'s Board project keeps its b
   const { normalizeProjectJson } = await import('../web/js/project-store.js');
   for (const board of ['arduino-uno', 'explorer-1632', 'pico', 'esp32-devkitc']) assert.equal(normalizeProjectJson({ name: 'p', profile: 'embedded', top: '', board }, 'p').json.board, board);
   assert.equal(normalizeProjectJson({ name: 's', profile: 'system', top: '', board: 'basys2' }, 's').json.board, null);
+});
+
+test('#6077 normalizeProjectJson: a System\'s Simulation and Emulation Properties (silinx.json\'s system) kept', async () => {
+  const { normalizeProjectJson } = await import('../web/js/project-store.js');
+  const system = { simulate: { stimulus: 's.stim.json', ms: 600, nodes: ['pico'] }, emulate: { nodes: ['pico'] } };
+  assert.deepEqual(normalizeProjectJson({ name: 'p', profile: 'embedded', top: '', board: 'pico', system }, 'p').json.system, system);
+  assert.equal(normalizeProjectJson({ name: 'p', profile: 'embedded', top: '', board: 'pico', system: 'x' }, 'p').json.system, undefined);
 });

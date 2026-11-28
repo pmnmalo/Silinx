@@ -356,12 +356,16 @@ test('#5697 uart-fpga-pico: uart-avr\'s System with a Pico on CircuitPython; mad
 test('#5894 the System examples renamed uart-fpga-<board>: their old names still make them (the MCP, a link, the server); an old name no alias of, refused as before', async () => {
   const { exampleName, EXAMPLE_ALIASES } = await import('../core/examples.js');
   assert.deepEqual(EXAMPLE_ALIASES, { 'uart-pic24': 'uart-fpga-pic24', 'uart-pico': 'uart-fpga-pico', 'uart-esp32': 'uart-fpga-esp32' });
-  assert.deepEqual(['uart-pic24', 'uart-pico', 'uart-esp32', 'uart-fpga-pico', 'uart', 'nothere'].map(exampleName), ['uart-fpga-pic24', 'uart-fpga-pico', 'uart-fpga-esp32', 'uart-fpga-pico', 'uart', 'nothere']);
-  for (const old of Object.keys(EXAMPLE_ALIASES)) assert.ok(!fs.existsSync(path.join(ROOT, 'examples', old)), `${old}: no folder of its own now`);
+  // (uart-pico the Raspberry Pi Pico's own uart example now, #5874: an example of the name opens, not the alias)
+  assert.deepEqual(['uart-pic24', 'uart-pico', 'uart-esp32', 'uart-fpga-pico', 'uart', 'nothere'].map(exampleName), ['uart-fpga-pic24', 'uart-pico', 'uart-fpga-esp32', 'uart-fpga-pico', 'uart', 'nothere']);
+  for (const old of ['uart-pic24', 'uart-esp32']) assert.ok(!fs.existsSync(path.join(ROOT, 'examples', old)), `${old}: no folder of its own now`);
   const P = await import('../server/projects.js');
   // (the MCP's new_project_from_example, by an old name: its System the new one's)
-  await ok('new_project_from_example', { name: 'old_pico', example: 'uart-pico' });
-  assert.ok(fs.existsSync(path.join(P.projectDir('old_pico'), 'uart_fpga_pico.sys.json')));
+  await ok('new_project_from_example', { name: 'old_esp32', example: 'uart-esp32' });
+  assert.ok(fs.existsSync(path.join(P.projectDir('old_esp32'), 'uart_fpga_esp32.sys.json')));
+  // (uart-pico: the Pico's Board example)
+  await ok('new_project_from_example', { name: 'board_pico', example: 'uart-pico' });
+  assert.ok(fs.existsSync(path.join(P.projectDir('board_pico'), 'uart_pico.sys.json')));
   // (a link to an old name)
   const o = await ok('open_link', { link: '#open=example:uart-esp32', name: 'old_esp' });
   assert.ok(fs.existsSync(path.join(P.projectDir('old_esp'), 'uart_fpga_esp32.sys.json')), o.text);

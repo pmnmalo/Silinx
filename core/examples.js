@@ -13,11 +13,12 @@ export const SYSTEM_ORDER = ['uart-avr', 'spi-avr', 'i2c-avr', 'regs-avr', 'uart
  *  one microcontroller node, its board named), by Board Type (core/processor-board.js BOARD_TYPES' ids): the FPGA
  *  examples' designs (blinky, traffic, stopwatch, clock, lock), the same behaviour on the board's own LEDs, buttons
  *  and display, named with the board's suffix, so that the hardware and the software solutions of a problem compare.
- *  The Explorer 16/32's in PIC24 assembly; the Arduino's, the Pico's and the ESP32's come with their shields (#5898). */
+ *  The Explorer 16/32's in PIC24 assembly; the Pico's in MicroPython on its shield (#5898: LEDs, buttons, switches,
+ *  an LCD), uart on its console; the Arduino's and the ESP32's come with their shields. */
 export const PROCESSOR_EXAMPLES = {
   avr: [],
   pic24: ['blinky-pic24', 'traffic-pic24', 'stopwatch-pic24', 'clock-pic24', 'lock-pic24'],
-  rp2040: [],
+  rp2040: ['blinky-pico', 'traffic-pico', 'stopwatch-pico', 'clock-pico', 'lock-pico', 'uart-pico'],
   esp32: [],
 };
 /** The processor boards' examples in their order: after the Circuit versions, before the System examples. */

@@ -50,6 +50,7 @@ async function emulate(p, ms, controls = []) {
   const b = s.data.boards.pic;
   return { leds: Object.entries(b.leds).filter(([, v]) => v > 0.5).map(([d]) => d), lcd: b.lcd };
 }
+const PIC = PROCESSOR_EXAMPLES.pic24;   // (the Explorer 16/32's; the Pico's: test/processor-examples-pico.test.js)
 const LEDS = ['D3', 'D4', 'D5', 'D6', 'D7', 'D8', 'D9', 'D10'];
 const bits = (n, from = 0) => LEDS.filter((_, i) => i >= from && ((n >> (i - from)) & 1));
 // the example's firmware on the PIC24 node and its board themselves, for a run of any length: at(ms) runs it to ms,
@@ -69,11 +70,13 @@ function onBoard(name) {
 }
 
 test('#5874 the examples by Board Type: the FPGA examples\' designs on the Explorer 16/32; Board mode; after the Circuit versions, before the System examples; a System or a Circuit project refused', () => {
-  assert.deepEqual(PROCESSOR_EXAMPLES, { avr: [], pic24: ['blinky-pic24', 'traffic-pic24', 'stopwatch-pic24', 'clock-pic24', 'lock-pic24'], rp2040: [], esp32: [] });
+  assert.deepEqual(PROCESSOR_EXAMPLES, { avr: [], pic24: ['blinky-pic24', 'traffic-pic24', 'stopwatch-pic24', 'clock-pic24', 'lock-pic24'],
+    rp2040: ['blinky-pico', 'traffic-pico', 'stopwatch-pico', 'clock-pico', 'lock-pico', 'uart-pico'], esp32: [] });
   assert.deepEqual(Object.keys(PROCESSOR_EXAMPLES), BOARD_TYPES.slice(1).map(t => t.id), 'every processor Board Type has its list');
-  for (const n of PROCESSOR_ORDER) {
-    assert.deepEqual([exampleBoardType(n), exampleModes(n)], ['pic24', ['board']], n);
-    assert.ok(fs.existsSync(EX(n.replace(/-pic24$/, ''))), `${n}: the FPGA example ${n.replace(/-pic24$/, '')}'s design`);
+  for (const [type, names] of Object.entries(PROCESSOR_EXAMPLES)) for (const n of names) {
+    assert.deepEqual([exampleBoardType(n), exampleModes(n)], [type, ['board']], n);
+    const design = n.replace(/-(pic24|pico|esp32|arduino)$/, '');
+    assert.ok(fs.existsSync(EX(design)), `${n}: the FPGA example ${design}'s design`);
   }
   assert.deepEqual(['gates', 'blinky', 'traffic-circuit', 'uart-avr', 'nothere'].map(exampleBoardType), ['fpga', 'fpga', null, null, 'fpga']);
   assert.deepEqual(orderExamples(['uart-avr', 'lock-pic24', 'blinky-pic24', 'lock-circuit', 'gates']), ['gates', 'lock-circuit', 'blinky-pic24', 'lock-pic24', 'uart-avr']);
@@ -83,7 +86,7 @@ test('#5874 the examples by Board Type: the FPGA examples\' designs on the Explo
 });
 
 test('#5874 each example: a Board project of its board alone (its System of one node, its firmware in the node\'s folder, as New Project\'s starter); its .hex Silinx\'s PIC24 assembler\'s build of its xc16-as source, no error nor warning', () => {
-  for (const n of PROCESSOR_ORDER) {
+  for (const n of PIC) {
     const pj = JSON.parse(fs.readFileSync(path.join(EX(n), 'silinx.json'), 'utf8'));
     assert.deepEqual([pj.name, modeOf(pj), processorBoardOf(pj), boardType(pj.board), pj.top, pj.constraints], [n, 'board', 'explorer-1632', 'pic24', '', null], n);
     const r = readSystem(fs.readFileSync(path.join(EX(n), sysOf(n)), 'utf8'));
@@ -112,7 +115,7 @@ test('#5874 list_examples: each one\'s Board Type; filtered by mode and Board Ty
   assert.deepEqual(all.data.examples.find(e => e.name === 'clock-pic24'), { name: 'clock-pic24', modes: ['board'], boardType: 'pic24', top: null, simTop: null, board: 'explorer-1632', device: null, files: 3 });
   assert.equal(all.data.examples.find(e => e.name === 'gates').boardType, 'fpga');
   const pic = await ok('list_examples', { mode: 'board', board_type: 'pic24' });
-  assert.deepEqual(lines(pic.text), PROCESSOR_ORDER.map(n => `${n}: a PIC24 example (Board Type pic24) for the Explorer 16/32, 3 file(s)`));
+  assert.deepEqual(lines(pic.text), PIC.map(n => `${n}: a PIC24 example (Board Type pic24) for the Explorer 16/32, 3 file(s)`));
   const by = async args => (await ok('list_examples', args)).data.examples.map(e => e.name);
   assert.deepEqual(await by({ board_type: 'fpga' }), ['gates', 'breadboard', 'traffic', 'blinky', 'pong', 'stopwatch', 'clock', 'vga', 'isqrt', 'uart', 'micro80', 'lock']);
   assert.deepEqual(await by({ mode: 'circuit' }), ['gates', 'breadboard', 'traffic-circuit', 'blinky-circuit', 'stopwatch-circuit', 'lock-circuit']);
@@ -134,7 +137,7 @@ test('#5874 new_project_from_example: a processor board\'s example made; the ref
 });
 
 test('#5874 every example checked: its one node, no warning', async () => {
-  for (const n of PROCESSOR_ORDER) {
+  for (const n of PIC) {
     const p = await made(n);
     const c = await ok('check_system', { project: p.name, file: p.sys });
     assert.deepEqual([lines(c.text)[0], c.data.errors, c.data.warnings], [`System ${n.replace(/-/g, '_')}: 1 node, 0 links`, [], []], n);
