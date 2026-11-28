@@ -37,7 +37,8 @@ Modo…** (Project ▸ Change Mode…).
   primeiras linhas de cada programa dizem quais. O Raspberry Pi Pico tem **blinky-pico**, **traffic-pico**,
   **stopwatch-pico**, **clock-pico**, **lock-pico** e **uart-pico** (a sua consola o terminal), em MicroPython, num shield
   com as peças das placas FPGA: LEDs LD0..LD7, botões BTN0..BTN3, interruptores SW0..SW3 e um LCD 16x2 como mostrador,
-  os mesmos nomes e o mesmo comportamento. Os do Arduino e do ESP32 vêm a seguir.
+  os mesmos nomes e o mesmo comportamento. O ESP32 DevKitC tem os mesmos cinco (blinky-esp32 … lock-esp32) no seu shield;
+  o seu uart espera que o seu MicroPython leia a sua consola. Os do Arduino vêm a seguir.
 
   Selecione a linha
   da placa no painel Design para o seu **Emular Nó** (Emulate Node), **Simular Nó** (Simulate Node) e **Programar Nó**

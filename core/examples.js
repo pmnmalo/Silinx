@@ -14,12 +14,13 @@ export const SYSTEM_ORDER = ['uart-avr', 'spi-avr', 'i2c-avr', 'regs-avr', 'uart
  *  examples' designs (blinky, traffic, stopwatch, clock, lock), the same behaviour on the board's own LEDs, buttons
  *  and display, named with the board's suffix, so that the hardware and the software solutions of a problem compare.
  *  The Explorer 16/32's in PIC24 assembly; the Pico's in MicroPython on its shield (#5898: LEDs, buttons, switches,
- *  an LCD), uart on its console; the Arduino's and the ESP32's come with their shields. */
+ *  an LCD), uart on its console; the ESP32's the same (no uart: its MicroPython reads no console, #5884); the Arduino's
+ *  come with its shield. */
 export const PROCESSOR_EXAMPLES = {
   avr: [],
   pic24: ['blinky-pic24', 'traffic-pic24', 'stopwatch-pic24', 'clock-pic24', 'lock-pic24'],
   rp2040: ['blinky-pico', 'traffic-pico', 'stopwatch-pico', 'clock-pico', 'lock-pico', 'uart-pico'],
-  esp32: [],
+  esp32: ['blinky-esp32', 'traffic-esp32', 'stopwatch-esp32', 'clock-esp32', 'lock-esp32'],
 };
 /** The processor boards' examples in their order: after the Circuit versions, before the System examples. */
 export const PROCESSOR_ORDER = Object.values(PROCESSOR_EXAMPLES).flat();
