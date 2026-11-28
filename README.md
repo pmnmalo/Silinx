@@ -46,8 +46,8 @@ and **GateMate evaluation** boards (and the 7-series' Basys 3, Nexys A7, Zybo Z7
 boards' programmable logic) with nothing else installed; Xilinx ISE 14.7 and AMD Vivado, which you install yourself, add the other
 boards (Vivado: the Arty S7 too). Terasic's Intel
 boards (DE10-Lite, DE0-CV, DE1-SoC, DE10-Nano, DE0-Nano, DE2-115) are there too, each an experimental family: their pins and constraints (QSF),
-built by Intel Quartus Prime Lite, which you install yourself, and programmed with openFPGALoader. A project is a **Circuit** (no board at all), a **Board** (one FPGA board, or a processor board alone: an
-Arduino, a Pico, an ESP32) or a **System** of linked devices: [Project modes](docs/user/en/modes.md). [Boards and toolchains](docs/user/en/boards.md)
+built by Intel Quartus Prime Lite, which you install yourself (the Cyclone V's DE0-CV, DE1-SoC and DE10-Nano by the Silinx toolchain too,
+through nextpnr-mistral), and programmed with openFPGALoader. A project is a **Circuit** (no board at all) or a **Board** (one FPGA board): [Project modes](docs/user/en/modes.md). [Boards and toolchains](docs/user/en/boards.md)
 
 | Basys2 (Spartan-3E) | Nexys3 (Spartan-6) |
 |---|---|
@@ -61,7 +61,8 @@ Arduino, a Pico, an ESP32) or a **System** of linked devices: [Project modes](do
   Your projects stay in your browser. Nothing to install, and it works on a tablet too (on a phone: to read,
   simulate and emulate).
 - **Synthesis and bitstreams need no Xilinx tool** for the **Basys2-100 / 250, Nexys2-500 / 1200, Nexys3, Atlys,
-  iCEBreaker, ULX3S, Tang Nano 9K and GateMate evaluation board** (and the Basys 3 and Nexys A7, an experimental family): the
+  iCEBreaker, ULX3S, Tang Nano 9K and GateMate evaluation board** (and, each an experimental family, the 7-series' Basys 3, Nexys A7,
+  Zybo Z7 and Arty Z7, and the Cyclone V's DE0-CV, DE1-SoC and DE10-Nano): the
   *Silinx toolchain (no ISE)*, the default mode, synthesizes (Yosys), places and routes (nextpnr) and writes the bitstream, in the
   browser or locally.
 - **On your computer:** download `silinx-<version>.zip` from the

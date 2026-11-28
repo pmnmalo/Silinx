@@ -3,14 +3,25 @@
 [User's guide](README.md)
 
 A **System project** is a system of FPGA and microcontroller nodes linked together, designed and simulated as one:
-an FPGA module of the project on its board, an Arduino Uno or Nano running its firmware, a serial terminal, joined by
-UART and GPIO links. Its design is in [SYSTEMS.md](../../SYSTEMS.md); its roadmap is #4695.
+an FPGA module of the project on its board, a microcontroller running its firmware (an Arduino Uno or Nano, an
+Explorer 16/32 with its PIC24, a Raspberry Pi Pico or Pico W, an ESP32 DevKitC), a Zynq board's processor and
+programmable logic, a circuit between the boards, a serial terminal, an MQTT broker, joined by UART, GPIO, SPI, I²C and
+MQTT links. Its design is in [SYSTEMS.md](../../SYSTEMS.md); its roadmap is #4695.
 
 ## A System project
 
 - **New Project ▸ System.** It has no board of its own: each FPGA node of its System names its board and pins, each
-  microcontroller its firmware. Start from **Empty** (its System, `<name>.sys.json`, with no node yet) or from the
-  example **uart-avr** (an Arduino and the `uart` example's FPGA linked by UART).
+  microcontroller its firmware. Start from **Empty** (its System, `<name>.sys.json`, with no node yet) or from one of
+  its examples: **uart-avr** (an Arduino and the `uart` example's FPGA linked by UART), **spi-avr**, **i2c-avr** and
+  **regs-avr** (an Arduino and an FPGA over SPI and I²C, the last through a register map), **uart-fpga-pic24** (the
+  Explorer 16/32 and an FPGA), **adc-pmod** (a Basys2 reading a Pmod AD1 and a potentiometer, a circuit node),
+  **uart-fpga-pico** (a Pico in CircuitPython), **uart-fpga-esp32** (an ESP32 in MicroPython), **uart-zynq** and
+  **regs-zynq** (a Zybo Z7 alone: its Cortex-A9's C program and its programmable logic, the second through a register
+  map on AXI4-Lite).
+- **A Zynq board** (the Zybo Z7, the Arty Z7) is one FPGA node with its two sides: its programmable logic, the node's
+  module, and its processing system, a bare-metal C program in the node's `ps/` folder. **Compile PS Program** builds it
+  with the Arm GNU Toolchain's `arm-none-eabi-gcc` (installed by you, with the local server), **Run PS Program** loads it
+  over JTAG, and Try it simulates both sides together, the PS's UART on a serial terminal.
 - **A System as the top of an FPGA project**: **Set as Top Module** on a System (`.sys.json`, in the Files view) makes
   the project a System project, that System its top; its board is kept. **Set as Top Module** on one of its modules makes it an FPGA project
   again, on the board of the FPGA node that runs that module (else the board it had).
