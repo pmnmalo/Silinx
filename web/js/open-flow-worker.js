@@ -152,8 +152,8 @@ self.onmessage = async ({ data }) => {
   if (data.prepare) { post({ done: await prepare(data, post).catch(e => ({ fetched: 0, bytes: 0, pruned: 0, error: e.message })) }); return; }
   // (clang and lld, a Zynq's PS program's, #5904: web/js/clang-browser.js)
   if (data.clang) {
-    const { where, args, tree } = data.clang;
-    post({ done: await runClangIn(where, args, tree, line => post({ line })).then(r => ({ ok: true, ...r }), e => ({ ok: false, error: e.message })) });
+    const { where, tool, args, tree } = data.clang;
+    post({ done: await runClangIn(where, args, tree, line => post({ line }), tool).then(r => ({ ok: true, ...r }), e => ({ ok: false, error: e.message })) });
     return;
   }
   try {

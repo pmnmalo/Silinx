@@ -19,17 +19,19 @@ const load = (where, log) => {
 };
 
 /**
- * clang (`args`, after its name) on the file tree `tree` (@yowasp/runtime's): { code (its exit code, 0 when it ended
- * well), text (its messages), files (the tree after it) }. `where`: its bundle's URL or its package's { url, integrity };
- * log(line) says its download.
+ * clang or ld.lld (`tool`, its `args` after its name) on the file tree `tree` (@yowasp/runtime's): { code (its exit
+ * code, 0 when it ended well), text (its messages), files (the tree after it) }. `where`: its bundle's URL or its
+ * package's { url, integrity }; log(line) says its download.
  */
-export async function runClangIn(where, args, tree, log = () => {}) {
-  const { runClang } = await load(where, log);
+export async function runClangIn(where, args, tree, log = () => {}, tool = 'clang') {
+  const { runClang, commands } = await load(where, log);
+  if (tool !== 'clang' && tool !== 'ld.lld') throw new Error(`no tool ${tool} in @silinx/clang-arm`);
   let text = '';
   const dec = new TextDecoder();
   const out = (b) => { if (b) text += dec.decode(b, { stream: true }); };
   try {
-    const files = await runClang(['clang', ...args], tree, { stdout: out, stderr: out, decodeASCII: false });
+    const opts = { stdout: out, stderr: out, decodeASCII: false };
+    const files = await (tool === 'clang' ? runClang(['clang', ...args], tree, opts) : commands['ld.lld'](args, tree, opts));
     return { code: 0, text, files };
   } catch (e) {
     if (typeof e?.code === 'number' && e.files) return { code: e.code, text, files: e.files };

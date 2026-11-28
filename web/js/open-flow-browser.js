@@ -257,13 +257,13 @@ export function runBrowserSpec({ spec, sources, onLine, signal = null }) {
 }
 
 /**
- * clang (its `args`) on the file tree `tree` in the flow's worker (#5904, web/js/clang-browser.js): @silinx/clang-arm's
+ * clang or ld.lld (`tool`, its `args`) on the file tree `tree` in the flow's worker (#5904, web/js/clang-browser.js): @silinx/clang-arm's
  * bundle (the local server's) or package (the published editions'); onLine(line) says its download; signal stops it.
  * Resolves { ok, code, text, files } or { ok: false, error }.
  */
-export function runBrowserClang({ args, tree, onLine = () => {}, signal = null }) {
+export function runBrowserClang({ tool = 'clang', args, tree, onLine = () => {}, signal = null }) {
   if (signal?.aborted) return Promise.reject(cancelled());
-  return workerRun({ clang: { where: ownBundle({ layout: 'clangArm' }), args, tree } }, { onLine, signal });
+  return workerRun({ clang: { where: ownBundle({ layout: 'clangArm' }), tool, args, tree } }, { onLine, signal });
 }
 
 /**
