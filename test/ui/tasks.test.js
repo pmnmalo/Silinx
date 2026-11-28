@@ -919,7 +919,7 @@ uiTest('#803 #1172 Tasks ▸ Implement ▸ iMPACT: the chain and Program; settin
   await page.click('.doc:not([hidden]) .task-prog-settings');
   assert.equal((await P()).settings, true);
   // the PROM selected in the chain: Program PROM and its other operations, all shown (#1025)
-  await page.click('.doc:not([hidden]) .impact-chain .impact-dev', { index: 0 });
+  await page.click('.doc:not([hidden]) .impact-chain .impact-dev', { text: 'XCF02S' });   // (the Basys2's PROM, position 2: #5080)
   await page.waitFor(() => !document.querySelector('.doc:not([hidden]) .prom-box').hidden, [], { what: 'the PROM selected' });
   assert.deepEqual((await P()).prom, ['Program PROM', 'Verify', 'Erase', 'Back up PROM', 'Reload FPGA from PROM']);
   // in Portuguese
