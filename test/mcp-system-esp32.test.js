@@ -91,3 +91,15 @@ test('#5881 #5884 regression: simulate an ESP32 whose program asks input() and r
   assert.deepEqual([s.data.warnings, s.data.errors], [[], []]);
   assert.equal(s.data.terminals['esp.repl'], 'name? pedro\nhi pedro 1\n');
 });
+
+test('#6098 regression: an ESP32\'s program imports its folder\'s other modules (lib/ too) and reads its data file, all on its file system', async () => {
+  await ok('new_project', { name: 'mods', board: 'esp32-devkitc' });
+  await ok('new_source', { project: 'mods', type: 'python', name: 'helper' });
+  await ok('write_file', { project: 'mods', path: 'esp32/helper.py', text: 'import tools\ndef hi():\n    print("hi from helper", tools.N)\n' });
+  await ok('write_file', { project: 'mods', path: 'esp32/lib/tools.py', text: 'N = 3\n' });
+  await ok('write_file', { project: 'mods', path: 'esp32/data.txt', text: 'línea 1\n' });
+  await ok('write_file', { project: 'mods', path: 'esp32/main.py', text: 'import helper\nhelper.hi()\nprint(open("data.txt").read().strip() == "l\\u00ednea 1")\n' });
+  const s = await ok('simulate', { project: 'mods', time_ns: 600e6 });
+  assert.deepEqual([s.data.warnings, s.data.errors], [[], []]);
+  assert.deepEqual(s.data.terminals, { 'esp32.repl': 'hi from helper 3\nTrue\n' });
+});

@@ -16,6 +16,7 @@ import { psNodeId } from './system-build.js';
 import { mcuBoard } from './system-doc.js';
 import { RUNTIME_NAMES } from './rp2040-firmware.js';
 import { relInNode } from './system-layout.js';
+import { isNodeFile } from './micropython-files.js';
 import { linkTraffic, usText, decodeSpi, spiWarnings, decodeI2c, i2cWarnings, wiredAnd } from './system-decode.js';
 import { regAccesses, accessText } from './regmap-decode.js';
 import { normalizeCircuit } from './circuit.js';
@@ -58,9 +59,11 @@ export async function systemInputs(sys, { ports = {}, netlist, firmware, regmap 
   }
   for (const n of sys.nodes.filter(x => x.kind === 'mcu')) {
     try { fw[n.id] = { name: n.firmware, data: await firmware(n.firmware) }; } catch (e) { return { error: `${n.id}: its firmware ${n.firmware} cannot be read: ${e.message}` }; }
-    if (n.runtime === 'circuitpython' && nodeFiles) {
+    // (a Python node's other files: CircuitPython's drive's, #5697; MicroPython's file system's, #6098)
+    const mine = n.runtime === 'circuitpython' ? p => /\.(py|toml|txt|json|csv)$/i.test(p) && !/^build\//i.test(p) : mcuBoard(n.board)?.langs?.includes('micropython') ? isNodeFile : null;
+    if (mine && nodeFiles) {
       const files = fw[n.id].files = [];
-      for (const p of (await nodeFiles(n.id)).filter(p => p !== n.firmware && /\.(py|toml|txt|json|csv)$/i.test(p) && relInNode(p, n.id) != null && !/^build\//i.test(relInNode(p, n.id)))) {
+      for (const p of (await nodeFiles(n.id)).filter(p => p !== n.firmware && relInNode(p, n.id) != null && mine(relInNode(p, n.id)))) {
         try { files.push({ name: relInNode(p, n.id), data: await firmware(p) }); } catch (e) { return { error: `${n.id}: its file ${p} cannot be read: ${e.message}` }; }
       }
     }

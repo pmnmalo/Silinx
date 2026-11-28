@@ -278,6 +278,10 @@ A Raspberry Pi Pico (`board: 'pico'`, #5494, `core/system-sim-rp2040.js`) is a m
 - **Its program** is a `.py` of its folder (its `firmware`), typed into MicroPython's raw REPL once its USB serial port is up;
   what it prints is its REPL's console, a terminal of its own (`<id>.repl`, in Try it and Emulate). A traceback is its
   error. When the program ends, the friendly REPL (`>>>`) takes what is typed.
+- **Its folder's other files** (#6098, `core/micropython-files.js`: its `.py` modules, `lib/` too, and its `.txt`, `.json`,
+  `.csv`, `.toml` data, not its drawings) are written on a file system before the program, at their places, as on the
+  board once copied there (mpremote, Thonny): a LittleFS on a block device in its RAM (MicroPython's `vfs.VfsLfs2`), mounted
+  at `/`, since its flash has none in the simulation; `import helper` and `open("data.txt")` find them.
 - **Its pins** are GP0..GP22, GP25 (the LED) and GP26..GP28, at 3.3 V; a pin MicroPython gives a UART is that UART's frames
   (UART0 on GP0/GP1, UART1 on GP4/GP5 by default, the node's interfaces). rp2040js raises a UART's TX interrupt again as soon
   as it is cleared, which hangs MicroPython's interrupt-driven write: the adapter raises it when a byte leaves, as the PL011 does.
@@ -324,7 +328,8 @@ An ESP32 DevKitC (`board: 'esp32-devkitc'`, #5495, `core/system-sim-esp32.js`) i
 - **Its engine** is MicroPython's WebAssembly port (MIT, npm's `@micropython/micropython-webassembly-pyscript`, its
   `settrace` build), with a `machine` (Pin, UART) and a `time` of Silinx's (`core/esp32-python.js`) put into its
   `sys.modules`. Each line of the program takes 1 µs, charged at its start (`sys.settrace`, the program's own frames
-  only), and a sleep takes its time: the node's time is the program's, never the wall clock.
+  only), and a sleep takes its time: the node's time is the program's, never the wall clock. Its folder's other files
+  (its modules, `lib/` too, its data) are written on its MicroPython's file system before the program, untimed (#6098).
 - **One contract, two back ends** (Pedro's decision): the node is in lockstep with the scheduler, `advanceTo(t)` running
   the program until its time reaches t. The **Worker + Atomics** back end is built: the engine (`core/esp32-engine.js`)
   runs in a Worker of its own and blocks on a SharedArrayBuffer (`core/esp32-link.js`) between windows; the node blocks

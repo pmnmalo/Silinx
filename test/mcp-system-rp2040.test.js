@@ -89,3 +89,15 @@ test('#5909 regression: a Pico emulated (simulate with controls, as Emulate Syst
   assert.ok(e.text.split('\n').includes('pico\'s board: LED (GP25) on; pins high GP2 GP5 GP25.'), e.text);
   assert.deepEqual([e.data.warnings, e.data.errors], [[], []]);
 });
+
+test('#6098 regression: a MicroPython Pico\'s program imports its folder\'s other modules (lib/ too) and reads its data file, all on its file system', async () => {
+  await ok('new_project', { name: 'mods', board: 'pico' });
+  await ok('new_source', { project: 'mods', type: 'python', name: 'helper' });
+  await ok('write_file', { project: 'mods', path: 'pico/helper.py', text: 'import tools\ndef hi():\n    print("hi from helper", tools.N)\n' });
+  await ok('write_file', { project: 'mods', path: 'pico/lib/tools.py', text: 'N = 3\n' });
+  await ok('write_file', { project: 'mods', path: 'pico/data.txt', text: 'línea 1\n' });
+  await ok('write_file', { project: 'mods', path: 'pico/main.py', text: 'import helper\nhelper.hi()\nprint(open("data.txt").read().strip() == "l\\u00ednea 1")\n' });
+  const s = await ok('simulate', { project: 'mods', time_ns: 600e6 });
+  assert.deepEqual([s.data.warnings, s.data.errors], [[], []]);
+  assert.deepEqual(s.data.terminals, { 'pico.repl': 'hi from helper 3\r\nTrue\r\n>>> ' });
+});

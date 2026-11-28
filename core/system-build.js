@@ -204,7 +204,7 @@ export function buildSystem(sys, plan, { fpga = {}, firmware = {} } = {}) {
       // (an ESP32's MicroPython in a Worker of its own, #5495: its console a terminal too)
       const a = sim.addNode(n.id, arch === 'pic24' ? pic24Contract({ board: n.board, firmware: firmware[n.id] })
         : arch === 'rp2040' ? rp2040Contract({ board: n.board, program: firmware[n.id], runtime: n.runtime, files: firmware[n.id]?.files, network })
-          : arch === 'esp32' ? new Esp32Node({ id: n.id, board: n.board, program: firmware[n.id] }) : new AvrNode({ board: n.board, firmware: firmware[n.id] }));
+          : arch === 'esp32' ? new Esp32Node({ id: n.id, board: n.board, program: firmware[n.id], files: firmware[n.id]?.files }) : new AvrNode({ board: n.board, firmware: firmware[n.id] }));
       if (arch === 'rp2040') terminals.set(`${n.id}.repl`, replOf(a));
       if (arch === 'esp32') terminals.set(`${n.id}.repl`, a);
     }

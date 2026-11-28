@@ -93,8 +93,9 @@ const ESP32_FIDELITY = [
 ];
 
 export class Esp32Node {
-  /** id: the node's (its Worker, made by prepareEsp32); board: the ESP32 DevKitC; program: { name, data } (a .py). */
-  constructor({ id, board = 'esp32-devkitc', program }) {
+  /** id: the node's (its Worker, made by prepareEsp32); board: the ESP32 DevKitC; program: { name, data } (a .py);
+   *  files: its folder's other files ([{ name (in the folder), data }]), on its file system before the program (#6098). */
+  constructor({ id, board = 'esp32-devkitc', program, files = [] }) {
     const b = mcuBoard(board);
     if (b?.arch !== 'esp32') throw new Error(`no ESP32 board '${board}'`);
     const w = workers.get(id);
@@ -124,6 +125,7 @@ export class Esp32Node {
     this.received = [];          // (its REPL's console)
     this.program = String(program?.data ?? '');
     this.name = String(program?.name ?? 'main.py').split('/').pop();
+    this.files = (files ?? []).map(f => ({ name: f.name, data: typeof f.data === 'string' ? f.data : new TextDecoder().decode(f.data) }));
     this.started = false;
     this.engineAt = 0;           // (its engine's time at its last answer)
     this.ended = false;          // (its program ended: its REPL's)
@@ -222,7 +224,7 @@ export class Esp32Node {
     this.pending.push(...this.buses.due(t));
     const inputs = this.pending.splice(0);
     for (const u of this.uarts.values()) { u.decoder.flush(t); for (const r of u.decoder.take()) { if (r.error) this.log.push({ kind: 'warning', time: r.t, text: `UART(${u.id}) RX: a ${r.error} error at ${u.baud} baud` }); else inputs.push({ uart: u.id, t: r.t + (1 + Number(u.frame[0]) + (u.frame[1] === 'N' ? 0 : 1)) * 1e12 / u.baud, byte: r.byte }); } }
-    const cmd = { inputs, from: this.now, ...(this.started ? {} : { program: this.program, name: this.name }) };
+    const cmd = { inputs, from: this.now, ...(this.started ? {} : { program: this.program, name: this.name, files: this.files }) };
     this.started = true;
     return cmd;
   }
