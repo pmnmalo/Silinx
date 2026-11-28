@@ -52,8 +52,9 @@ uiTest('#4206 Merge Contribution…: the files that differ and what is done with
   await page.dialogButton('Compare');
   await page.waitFor(() => document.querySelector('.dlg-overlay .merge-files'), [], { what: 'the comparison' });
   const rows = await page.eval(() => [...document.querySelectorAll('.dlg-overlay .merge-file')].map((r) => [r.dataset.path, r.querySelector('.merge-state').textContent]));
-  assert.deepEqual(rows, [['src/sevenseg.v', 'Changed there: taken'], ['src/timer.vhd', 'Changed here: kept'], [FSM, 'Changed on both sides: choose']]);
-  assert.equal(await page.eval(() => document.querySelector('.dlg-overlay .merge-summary').textContent), 'Through their common ancestor: 3 file(s) differ, 1 conflict(s) to choose.');
+  // (its HDL file made again on each side from its state diagram as the project opened, #5872: made again from the merged one, #6083)
+  assert.deepEqual(rows, [['src/sevenseg.v', 'Changed there: taken'], ['src/timer.vhd', 'Changed here: kept'], [FSM, 'Changed on both sides: choose'], ['src/traffic.vhd', 'Made again from its drawing']]);
+  assert.equal(await page.eval(() => document.querySelector('.dlg-overlay .merge-summary').textContent), 'Through their common ancestor: 4 file(s) differ, 1 conflict(s) to choose.');
   // Merge refused until the conflict is chosen
   await page.dialogButton('Merge');
   assert.equal(await page.eval(() => document.querySelector('.dlg-overlay .merge-error').textContent), 'Choose Mine or Theirs for 1 conflict(s) more.');
@@ -91,7 +92,7 @@ uiTest('#4206 Merge Contribution…: the files that differ and what is done with
     await page.setFiles(FILE, [back]);
     await page.dialogButton('Comparar');
     await page.waitFor(() => document.querySelector('.dlg-overlay .merge-files'), [], { what: 'a comparação' });
-    assert.equal(await page.eval(() => document.querySelector('.dlg-overlay .merge-summary').textContent), 'Através do antepassado comum: 3 ficheiro(s) diferem, 1 conflito(s) a escolher.');
+    assert.equal(await page.eval(() => document.querySelector('.dlg-overlay .merge-summary').textContent), 'Através do antepassado comum: 4 ficheiro(s) diferem, 1 conflito(s) a escolher.');
     assert.equal(await page.eval(() => document.querySelector('.dlg-overlay .merge-file[data-path="src/sevenseg.v"] .merge-state').textContent), 'Alterado lá: aceite');
     await page.dialogButton('Cancelar');
     await page.waitNoDialog();

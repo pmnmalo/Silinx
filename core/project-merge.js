@@ -25,6 +25,7 @@ import { ANCESTOR_FILE, designOf } from './project-rev.js';
 import { DRAWING_RE, mergeDrawings } from './drawing-merge.js';
 import { drawingConflicts, checkResolved } from './git-resolve.js';
 import { mergeText, resolveText, checkTextChoice, findRenames } from './text-merge.js';
+import { readStamp } from './hdl-cache.js';
 
 const VOLATILE = new Set(['id', 'origin', 'trusted', 'madeBy', 'name']);
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
@@ -130,7 +131,10 @@ export function compareProjects({ ancestor = null, mine, theirs }) {
     const a = A ? A[path] : undefined, m = M[path], t = T[path];
     if (m === undefined && t === undefined) continue;   // (removed on both sides)
     const rn = renames.get(path);
-    const row = { path, state: rn?.old ? 'renamed' : stateOf(A, a, m, t) };
+    // (a drawing's generated HDL compared by its body: its silinx-sync line, which a check adds to a file made before it,
+    // #5872, no change of its own, #6083)
+    const body = x => (gen.has(path) && typeof x === 'string' ? readStamp(x).body : x);
+    const row = { path, state: rn?.old ? 'renamed' : stateOf(A, body(a), body(m), body(t)) };
     if (rn && !rn.old) row.rename = { from: rn.from, side: rn.side };
     if (rn?.old) row.renamedTo = rn.to;
     if (gen.has(path)) row.generatedBy = gen.get(path);
