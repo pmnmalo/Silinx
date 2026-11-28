@@ -89,3 +89,20 @@ test('#6110 regression: project_info on a processor board\'s Board project says 
   await ok('new_project', { name: 'i6110_basys2', board: 'basys2' });
   assert.match(lines((await ok('project_info', { project: 'i6110_basys2' })).text)[0], /^i6110_basys2: top \(none\), test bench \(none\), basys2 \(xc3s250ecp132-4\), constraints /);
 });
+
+test('#6111 regression: a processor board\'s Board project, and a new System project, have no src/, sim/ nor constraints/ (each node\'s sources in its folder); an FPGA\'s and a Circuit\'s theirs', async () => {
+  const dirs = name => fs.readdirSync(P.projectDir(name), { withFileTypes: true }).filter(d => d.isDirectory()).map(d => d.name).sort();
+  await ok('new_project', { name: 'd6111_uno', board: 'arduino-uno' });
+  assert.deepEqual(dirs('d6111_uno'), ['uno']);
+  await ok('new_project', { name: 'd6111_pico', board: 'pico' });
+  assert.deepEqual(dirs('d6111_pico'), ['pico']);
+  await ok('new_project', { name: 'd6111_sys', mode: 'system' });
+  assert.deepEqual(dirs('d6111_sys'), []);
+  await ok('new_project', { name: 'd6111_fpga', board: 'basys2' });
+  assert.deepEqual(dirs('d6111_fpga'), ['constraints', 'sim', 'src']);
+  await ok('new_project', { name: 'd6111_circ', mode: 'circuit' });
+  assert.deepEqual(dirs('d6111_circ'), ['sim', 'src']);
+  // (the Uno's project still made, compiled and simulated: its files in its node's folder)
+  const s = await ok('simulate', { project: 'd6111_uno', top: 'd6111_uno.sys.json', time_ns: 1e6 });
+  assert.deepEqual([s.data.errors, s.data.warnings], [[], []]);
+});

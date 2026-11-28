@@ -91,6 +91,20 @@ test('folder: a new empty project is the server\'s (silinx.json text, src/ sim/ 
   assert.deepEqual([listed], [{ name: 'Empty', device: { family: 'spartan3e', part: 'xc3s250e', package: 'cp132', speed: '-4' }, top: '', board: 'basys2', modified: listed.modified }]);
 });
 
+test('#6111 a new System (Embedded / SoC, a processor board\'s Board project\'s first step) project: the server\'s, no src/ sim/ constraints/', async () => {
+  const { newProjectDirs } = await import('../core/project-defaults.js');
+  assert.deepEqual([newProjectDirs('system'), newProjectDirs('embedded'), newProjectDirs('design'), newProjectDirs(), newProjectDirs('fpga')], [[], [], ['src', 'sim'], ['src', 'sim', 'constraints'], ['src', 'sim', 'constraints']]);
+  for (const kind of ['system', 'embedded']) {
+    const { root, ops } = folder();
+    const name = `Sys6111_${kind}`;
+    await ops.create({ name, kind });
+    await P.createProject({ name, kind });
+    const server = diskTree(P.projectDir(name));
+    assert.deepEqual(under(await dump(root), name), sorted(server));
+    assert.deepEqual(Object.keys(server).sort(), [`${name}.sys.json`, 'silinx.json'], kind);
+  }
+});
+
 test('folder: a project from each example is the server\'s, file for file', async () => {
   const { root, ops } = folder();
   for (const t of Object.keys(EXAMPLES)) {
