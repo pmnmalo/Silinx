@@ -7,7 +7,6 @@
 // Program Node (#5489's part 3, #5447: on its board, matched by its USB id). Emulate System runs the nodes its Emulation
 // Properties tick, a node's Emulate Node that node alone (#5581), a processor board's with its shield (#5898).
 import { findDoc } from './app.js';
-import { openSystem } from './system-open.js';
 import { systemTop, shownSystem } from './design-system.js';
 import { openView } from './drawings.js';
 import { firmwareRefusal } from '/core/avr-compile.js';
@@ -32,6 +31,8 @@ const FLOW = [['node-synth', 'Synthesize', ['synth']], ['node-impl', 'Implement 
 // a node's (or every node's, '*') Program on its board, #5489: web/js/system-program-ui.js
 const program = node => async () => (await import('./system-program-ui.js')).runProgramNodes(node);
 
+// (the System's editor loaded when first opened, #5093: web/js/system-open.js)
+const openSystem = async f => (await import('./system-open.js')).openSystem(f);
 const editSystem = file => ({ id: 'sys-open', label: 'View/Edit System', ico: 'system', run: () => openSystem(file) });
 
 /** The processes of the selection `sel` if it is a System's row or a node's ({ type: 'file', system } or { type:

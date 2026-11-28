@@ -15,7 +15,7 @@ import { api } from './api.js';
 import { mcuBoard } from '/core/system-doc.js';
 import { relInNode } from '/core/system-layout.js';
 import { runnableNodes, simulateSettingsOf, withSimulateSettings } from '/core/system-alone.js';
-import { isStimulusFile, newStimulus } from '/core/system-stimulus.js';
+import { isStimulusFile, newStimulus } from '/core/system-stimulus-file.js';
 
 // a node as its row says it: its id and its board's name
 const boardName = n => (n.kind === 'mcu' ? mcuBoard(n.board)?.name : S.devices?.boards?.find(b => b.id === n.board)?.name) || n.board;
