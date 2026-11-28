@@ -2,7 +2,8 @@
 // stand-in, test/fixtures/openocd-stub). A Board project on the Zybo Z7: its PS row's
 // process and its ps/ file's, Compile PS Program, run by the local server's arm-none-eabi-gcc (its stand-in,
 // test/fixtures/arm-gcc-stub, config.json's path): its lines in the console, its warning by file and line; in
-// Portuguese; the browser edition says a server is needed. A System project: a Zynq node's row has it (a Basys 2's has
+// Portuguese; the browser edition compiles it with clang and lld in WebAssembly (#5904), and says a server is needed to run
+// it. A System project: a Zynq node's row has it (a Basys 2's has
 // not), its run says the node. Both interfaces.
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
@@ -62,13 +63,37 @@ uiTest('#4687 a Board project on the Zybo Z7: Compile PS Program from its PS row
   await page.waitFor(() => [...document.querySelectorAll('#procs .row .lbl')].some((l) => l.textContent.trim() === 'Compilar o Programa do PS'), [], { what: 'Portuguese' });
   assert.deepEqual(await procs(page), ['Compilar o Programa do PS', 'Correr o Programa do PS']);
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en'));
-  // the browser edition: a server needed, said
-  await page.eval(async () => { (await import('/js/api.js')).api.standalone = true; });
+  // the browser edition (#5904): Compile PS Program by clang and lld in WebAssembly in the flow's worker (web/js/api-local-ps.js,
+  // its package served here as the published editions download it), its lines as the server's, clang's warning by file
+  // and line, its ELF kept with the browser's build; Run PS Program says a server is needed
+  await page.eval(async () => {
+    const { api } = await import('/js/api.js');
+    const { localPsProgram } = await import('/js/api-local-ps.js');
+    const jobs = new Map(), job = api.job;
+    let seq = 0;
+    window.__psBuild = { files: {} };
+    const store = { kind: 'browser', load: async (name) => {
+      const json = await api.project(name);
+      const paths = (json.fileTree || []).filter((f) => !f.startsWith('build/'));
+      const files = Object.fromEntries(await Promise.all(paths.map(async (f) => [f, await api.readFile(name, f)])));
+      delete json.fileTree;
+      return { json, files };
+    } };
+    window.__serverPs = [api.psProgram, api.job];
+    api.psProgram = localPsProgram({ store: () => store, addJob: (j) => { jobs.set(j.id, j); return j; }, jobId: () => `browser-${++seq}`, buildOf: () => window.__psBuild });
+    api.job = async (id, since = 0) => { const j = jobs.get(id); return j ? { ...j, lines: j.lines.slice(+since), next: j.lines.length } : job(id, since); };
+    api.standalone = true;
+  });
   await page.treeRow('#procs', 'Compile PS Program', { exact: true, dbl: true });
-  await page.waitConsole(/^ERROR: Compile PS Program: a Zynq's PS program is compiled by arm-none-eabi-gcc on the local server or its ISE machine \(the browser edition has no compiler\): run Silinx's server$/m);
+  await page.waitConsole(/^Process "Compile PS Program" completed successfully$/m, { timeout: 240000 });
+  const browserRun = (await lines(page)).filter((l) => /PS program|^WARNING|^ERROR/.test(l)).slice(-3);
+  assert.equal(browserRun[0], 'The project: its PS program (1 C and assembly file(s) of ps/) for the Cortex-A9, by clang and lld (LLVM 22.1.0, in WebAssembly) in this browser, with Silinx\'s startup code and Silinx\'s linker script (the on-chip memory), in build/ps/.');
+  assert.equal(browserRun[1], 'WARNING: ps/main.c:1:2: check the clock [-W#warnings]');
+  assert.match(browserRun[2], /^The project: its PS program build\/ps\/out\/ps\.elf, \d+ bytes loaded in the on-chip memory \(\d+ of its 192 KB used, its \.bss and stack included\), its entry 0x00000000\.$/);
+  assert.deepEqual(await page.eval(() => Object.keys(window.__psBuild.files)), ['build/ps/out/ps.elf']);
   await page.treeRow('#procs', 'Run PS Program', { exact: true, dbl: true });
-  await page.waitConsole(/^ERROR: Run PS Program: a Zynq's PS program is loaded and started by the local server's OpenOCD for now \(the browser edition has no compiler\): run Silinx's server$/m);
-  await page.eval(async () => { delete (await import('/js/api.js')).api.standalone; });
+  await page.waitConsole(/^ERROR: Run PS Program: a Zynq's PS program is loaded and started by the local server's OpenOCD for now \(the browser edition compiles it, it does not load it\): run Silinx's server$/m);
+  await page.eval(async () => { const { api } = await import('/js/api.js'); delete api.standalone; [api.psProgram, api.job] = window.__serverPs; });
   assert.deepEqual(page.console.filter((c) => c.type === 'error' || c.type === 'warning' || c.type === 'warn').map((c) => c.text), []);
 }, { timeout: 300000 });
 

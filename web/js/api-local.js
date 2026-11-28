@@ -23,6 +23,7 @@ import { isTrusted, markUntrusted, untrustedMessage } from '../../core/trust.js'
 import { ANCESTOR_FILE, giveCopy, originOf, receivedCopy, snapshotText } from '../../core/project-rev.js';
 import { localSnapshots } from './snapshots-local.js';
 import { runBrowserFlow, browserOpenStatus } from './open-flow-browser.js';
+import { localPsProgram } from './api-local-ps.js';
 import { ADEPT_FILTERS, ADEPT_VENDOR, bitHeader } from '../../core/adept.js';
 import { programUsb, scanUsb, usbTarget } from '../../core/usb-program.js';
 import { adeptLink, runCapture, captureRecord, captureLinkError } from '../../core/ila-link.js';
@@ -481,6 +482,8 @@ export const api = {
     }).catch(e => { if (!e.cancelled) push(`ERROR:Silinx - ${e.message}`); job.status = 'error'; job.error = e.message; });
     return { job: id };
   },
+  // (a Zynq's PS program, clang and lld in this browser, #5904)
+  psProgram: localPsProgram({ store: () => store, addJob, jobId: () => `local-${++jobSeq}`, buildOf }),
   reports: async (name, node) => (node ? { available: false } : (await savedBuild(name))?.report || { available: false }),   // (a node's: the local server's, #5632)
   fpgaView: async name => ((await savedBuild(name))?.view || { available: false, reason: 'no-ncd' }),
   buildFile: (name, path) => buildFileOf(name, path),

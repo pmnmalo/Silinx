@@ -31,7 +31,7 @@ export const BROWSER_DEVICES = {
 // versions with the same Yosys: ../vendor/yowasp-yosys/<its version>/gen/bundle.js), and the site the
 // page opened from a file fetches them from (the site keeps the older releases' folders, so that a
 // downloaded Silinx.html keeps the assets it was tested with). Unbuilt (tests): the folder itself.
-const LAYOUT = globalThis.SILINX_ASSET_LAYOUT || { dir: '', yosys: 'vendor/yowasp-yosys/gen/bundle.js', nextpnr: 'vendor/nextpnr-spartan/gen/bundle.js', nextpnrS6: 'vendor/nextpnr-spartan6/gen/bundle.js', nextpnrXc7: 'vendor/nextpnr-xc7/gen/bundle.js', nextpnrIce40: 'vendor/nextpnr-ice40/gen/bundle.js', nextpnrEcp5: 'vendor/nextpnr-ecp5/gen/bundle.js', nextpnrGowin: 'vendor/nextpnr-himbaechel-gowin/gen/bundle.js', nextpnrGatemate: 'vendor/nextpnr-himbaechel-gatemate/gen/bundle.js', nextpnrMistral: 'vendor/nextpnr-mistral/gen/bundle.js', site: 'https://pmnmalo.github.io/Silinx/' };
+const LAYOUT = globalThis.SILINX_ASSET_LAYOUT || { dir: '', yosys: 'vendor/yowasp-yosys/gen/bundle.js', nextpnr: 'vendor/nextpnr-spartan/gen/bundle.js', nextpnrS6: 'vendor/nextpnr-spartan6/gen/bundle.js', nextpnrXc7: 'vendor/nextpnr-xc7/gen/bundle.js', nextpnrIce40: 'vendor/nextpnr-ice40/gen/bundle.js', nextpnrEcp5: 'vendor/nextpnr-ecp5/gen/bundle.js', nextpnrGowin: 'vendor/nextpnr-himbaechel-gowin/gen/bundle.js', nextpnrGatemate: 'vendor/nextpnr-himbaechel-gatemate/gen/bundle.js', nextpnrMistral: 'vendor/nextpnr-mistral/gen/bundle.js', clangArm: 'vendor/clang-arm/gen/bundle.js', site: 'https://pmnmalo.github.io/Silinx/' };
 // (and each asset's SHA-256, checked by the cache, web/js/asset-cache.js #1237: here, in the flow worker's messages
 // and in the Yosys workers' code)
 if (LAYOUT.integrity) globalThis.SILINX_ASSET_INTEGRITY ||= LAYOUT.integrity;
@@ -254,6 +254,16 @@ function workerRun(message, { onLine, onWrite = () => {}, onReport = () => {}, s
 export function runBrowserSpec({ spec, sources, onLine, signal = null }) {
   if (signal?.aborted) return Promise.reject(cancelled());
   return workerRun({ spec, sources, simSources: [], ucf: null, ucfName: null, files: {}, assets: assetsBase(), yosys: yosysBundleUrl(), nextpnr: nextpnrBundleUrl(), nextpnrS6: nextpnrS6BundleUrl(), nextpnrXc7: nextpnrXc7BundleUrl(), nextpnrOwn: null, integrity: LAYOUT.integrity || null }, { onLine, signal });
+}
+
+/**
+ * clang (its `args`) on the file tree `tree` in the flow's worker (#5904, web/js/clang-browser.js): @silinx/clang-arm's
+ * bundle (the local server's) or package (the published editions'); onLine(line) says its download; signal stops it.
+ * Resolves { ok, code, text, files } or { ok: false, error }.
+ */
+export function runBrowserClang({ args, tree, onLine = () => {}, signal = null }) {
+  if (signal?.aborted) return Promise.reject(cancelled());
+  return workerRun({ clang: { where: ownBundle({ layout: 'clangArm' }), args, tree } }, { onLine, signal });
 }
 
 /**

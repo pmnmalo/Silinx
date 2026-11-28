@@ -3,7 +3,8 @@
 // (server/zynq-ps-compile.js, arm-none-eabi-gcc: POST /projects/:p/ps with { node }, none in a Board project), its errors
 // and warnings in the console as a run of its own, by file and line; its ELF in the build folder, which #4687's next part
 // loads over JTAG: Run PS Program, the local server's OpenOCD (server/zynq-ps-run.js, POST /projects/:p/ps-run), loaded
-// and started on CPU 0. The browser edition has no compiler (#5904): it says a server is needed.
+// and started on CPU 0. The browser edition compiles it with clang and lld in WebAssembly (#5904, web/js/api-local-ps.js);
+// it does not load it: Run PS Program says a server is needed.
 import { S } from './app.js';
 import { api, followJob } from './api.js';
 import { logError, startRun } from './console.js';
@@ -13,10 +14,10 @@ import { saveAll } from './processes.js';
 import { isPsPath, psOfBoard } from '/core/zynq-ps.js';
 
 const RUNS = {
-  compile: { name: 'Compile PS Program', call: (p, n) => api.psProgram(p, n),
-    browser: 'a Zynq\'s PS program is compiled by arm-none-eabi-gcc on the local server or its ISE machine (the browser edition has no compiler): run Silinx\'s server' },
+  // (the browser edition's: clang and lld in this browser, web/js/api-local-ps.js, #5904)
+  compile: { name: 'Compile PS Program', call: (p, n) => api.psProgram(p, n), browser: null },
   run: { name: 'Run PS Program', call: (p, n) => api.psRun(p, n),
-    browser: 'a Zynq\'s PS program is loaded and started by the local server\'s OpenOCD for now (the browser edition has no compiler): run Silinx\'s server' },
+    browser: 'a Zynq\'s PS program is loaded and started by the local server\'s OpenOCD for now (the browser edition compiles it, it does not load it): run Silinx\'s server' },
 };
 const cls = line => (/^ERROR/.test(line) ? 'err' : /^WARNING/.test(line) ? 'warn' : '');
 
@@ -41,7 +42,7 @@ export const psProcesses = sel => {
 async function runPs(node = null, kind = 'compile') {
   const { name: NAME, call, browser } = RUNS[kind];
   if (procState.busy) { logError('A process is already running (use Stop to cancel it)'); return false; }
-  if (api.standalone) {
+  if (api.standalone && browser) {
     logError(`${NAME}: ${browser}`);
     return false;
   }

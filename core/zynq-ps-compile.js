@@ -13,6 +13,8 @@
 // Isomorphic ES module, no DOM.
 import { psOfBoard, isPsPath } from './zynq-ps.js';
 import { relInNode } from './system-layout.js';
+import { projectSystem } from './project-system.js';
+import { isTrusted, untrustedMessage } from './trust.js';
 import { readElf32 } from './elf32.js';
 import { xc16Messages } from './xc16-compile.js';
 
@@ -29,7 +31,7 @@ export const OCM = { start: 0x00000000, end: 0x00030000 };
 export const STACK = 0x4000;
 /** The compiler's options: the Cortex-A9 in the ARM state, no floating-point unit used (the startup does not turn the
  *  VFP on), freestanding C (no operating system: newlib's nosys stubs), -O2. */
-const PS_CFLAGS = ['-mcpu=cortex-a9', '-marm', '-mfloat-abi=soft', '-O2', '-g', '-Wall', '-ffreestanding'];
+export const PS_CFLAGS = ['-mcpu=cortex-a9', '-marm', '-mfloat-abi=soft', '-O2', '-g', '-Wall', '-ffreestanding'];
 const PS_LDFLAGS = ['-nostartfiles', '--specs=nosys.specs'];
 // a program's sources: C, headers, assembly (.s, and .S preprocessed), a linker script
 const SOURCE = /\.(c|h|s|S|ld)$/;
@@ -114,6 +116,32 @@ export function psProgram(node, files = []) {
   return { dir, sources, units, startup, script: scripts[0] || null, elf: `out/${id || 'ps'}.elf` };
 }
 
+/**
+ * The project's node whose PS program is compiled or run (the local server's and the browser edition's): a System's FPGA
+ * node on a Zynq board (`node`, its id), a Board project's implicit node (no `node`), of the project `name` (`pj` its
+ * silinx.json, `files` its paths, `texts` its System document's text): { node } or { status (403, 400), error }. `tool`:
+ * the program the refusal of an untrusted project names.
+ */
+export function psNodeOfProject(name, pj, files, texts, node, tool) {
+  // (a compiler run on the project's own text, its includes read from this computer: a trusted project's only, as ISE's, #2830)
+  if (!isTrusted(pj)) return { status: 403, error: untrustedMessage(name, tool, pj) };
+  const no = (error) => ({ status: 400, error });
+  const r = projectSystem(pj, { files, texts });
+  if (r.error) return no(`${r.system}: ${r.error}`);
+  if (!r.model) return no(`the project '${name}' has no System nor board: a PS program is a Zynq board's`);
+  const zynq = r.model.nodes.filter((n) => n.kind === 'fpga' && psOfBoard(n.board, n.variant));
+  if (r.implicit) {
+    if (node != null && node !== '') return no(`node: the project '${name}' is a Board project (no System): its PS program is compiled with no node`);
+    if (!zynq.length) return no(`the project '${name}' is not on a Zynq board (the Zybo Z7, the Arty Z7): its board ${pj.board || '(none)'} has no processing system`);
+    return { node: zynq[0] };
+  }
+  if (node == null || node === '') return no(`node: the System node whose PS program is compiled (its Zynq nodes: ${zynq.map((n) => n.id).join(', ') || 'none'})`);
+  const n = r.model.nodes.find((x) => x.id === node);
+  if (!n) return no(`no node '${node}' in the System of '${name}' (its Zynq nodes: ${zynq.map((x) => x.id).join(', ') || 'none'})`);
+  if (!zynq.includes(n)) return no(`${n.id}: not an FPGA node on a Zynq board (the Zybo Z7, the Arty Z7): no processing system`);
+  return { node: n };
+}
+
 /** The build folder of a node's PS program (the project's path): build/nodes/<id>/ps/, a Board project's build/ps/. */
 export const psBuildDir = (node) => (node?.implicit ? 'build/ps' : `build/nodes/${node.id}/ps`);
 
@@ -127,6 +155,16 @@ export function psCommand({ gcc, prog, units }) {
   return [gcc, [...PS_CFLAGS, ...PS_LDFLAGS, '-T', script, ...(prog.startup ? [] : ['silinx/startup.S']), ...units,
     '-o', prog.elf, `-Wl,-Map=${prog.elf.replace(/\.elf$/, '.map')}`]];
 }
+
+const whoOf = (node) => (node.implicit ? 'The project' : `System node ${node.id}`);
+
+/** The job's first line: the program, its compiler (`by`), its startup code and linker script, its build folder. */
+export const psStartLine = (node, prog, by) => `${whoOf(node)}: its PS program (${prog.units.length} C and assembly file(s) of ${prog.dir}/) for the Cortex-A9, by ${by}, `
+  + `with ${prog.startup ? `its ${prog.startup}` : 'Silinx\'s startup code'} and ${prog.script ? `its ${prog.script}` : 'Silinx\'s linker script (the on-chip memory)'}, in ${psBuildDir(node)}/.`;
+
+/** The job's last line: its ELF (`at`, its path in the project; `elf` psElf's), its size and entry. */
+export const psDoneLine = (node, at, elf) => `${whoOf(node)}: its PS program ${at}, ${elf.size} bytes loaded in the on-chip memory (${elf.memsz} of its `
+  + `${(OCM.end - OCM.start) / 1024} KB used, its .bss and stack included), its entry 0x${elf.entry.toString(16).padStart(8, '0')}.`;
 
 const sh = (s) => (/^[\w./=,:+-]+$/.test(s) ? s : `'${String(s).replace(/'/g, `'\\''`)}'`);
 
