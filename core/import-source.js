@@ -5,6 +5,7 @@
 // MCP tool's.
 import { gateFile, GateError } from './import-gate.js';
 import { reservedError } from './reserved.js';
+import { withBoardPs } from './zynq-ps.js';
 
 /** The associations of a copy: All, Implementation only, Simulation only (Import Test Bench's). */
 export const IMPORT_SOURCE_ROLES = [['design', 'All (Implementation + Simulation)'], ['impl', 'Implementation only'], ['sim', 'Simulation only']];
@@ -16,18 +17,20 @@ export const isConstraintsFile = name => CONSTRAINTS.includes(extOf(name));
 
 /** The path in the project of the copy of a file named `name`: constraints/, sim/ (association sim), else src/; in a
  *  System's node `node`, its folder (#5873, core/system-layout.js sourcePlace: its sources at its root, constraints/ and
- *  sim/ inside it). */
-export function importSourcePath(name, role, node = null) {
+ *  sim/ inside it); `ps`: a Zynq's PS program's file, in ps/ (a Board project's, the node's, #6100). */
+export function importSourcePath(name, role, node = null, { ps = false } = {}) {
+  if (ps) return `${node ? `${node}/` : ''}ps/${name}`;
   const dir = isConstraintsFile(name) ? 'constraints' : role === 'sim' ? 'sim' : 'src';
   if (node) return dir === 'src' ? `${node}/${name}` : `${node}/${dir}/${name}`;
   return `${dir}/${name}`;
 }
 
-/** One file's copy (`name` its name, `data` its bytes; `node` a System's node, its folder's): { path, text, warning } to
+/** One file's copy (`name` its name, `data` its bytes; `node` a System's node, its folder's; `ps`: into its PS's ps/,
+ *  #6100): { path, text, warning } to
  *  write (`warning`: the gate's, or null), or { path, refused: 'gate' | 'reserved', message } (the console's warning, or
  *  the alert's text). */
-export function importSourceFile(name, data, role, node = null) {
-  const path = importSourcePath(name, role, node);
+export function importSourceFile(name, data, role, node = null, { ps = false } = {}) {
+  const path = importSourcePath(name, role, node, { ps });
   let text, warning = null;
   try {
     const g = gateFile(path, data);
@@ -49,12 +52,15 @@ export function importSourceFile(name, data, role, node = null) {
 
 /** The project's description (`pj`, changed) after the copies (`written`: their paths, in order; `tree`: the project's
  *  files before them): their association, and a constraints file copied the project's constraints when the project's
- *  own is not among its files (not a System node's: `node`, its own, #5873). */
-export function assignImported(pj, written, role, tree, node = null) {
+ *  own is not among its files (not a System node's: `node`, its own, #5873); `ps` (a PS's files, #6100): a Board
+ *  project's first .c its PS program when it has none. */
+export function assignImported(pj, written, role, tree, node = null, { ps = false } = {}) {
   for (const path of written) {
-    if (!node && isConstraintsFile(path) && !tree.includes(pj.constraints)) pj.constraints = path;
+    if (!node && !ps && isConstraintsFile(path) && !tree.includes(pj.constraints)) pj.constraints = path;
     const e = (pj.files || []).find(x => x.path === path);
     if (e) e.role = role;
   }
-  return pj;
+  // (a Board project's PS: its first .c its program when it has none, as New Source's PS Program, #6100)
+  const c = ps && !node ? written.find(p => /\.c$/i.test(p)) : null;
+  return c ? Object.assign(pj, withBoardPs(pj, c)) : pj;
 }

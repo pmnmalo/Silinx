@@ -80,6 +80,16 @@ export async function folderEntries(dir, skip = () => false) {
   return out;
 }
 
+// why a project (`pj`) has no PS's ps/ to copy into (#6100): a Board project not on a Zynq board, a System's node `at` on a
+// board with no PS; else null
+async function psRefusal(name, pj, at, Z) {
+  if (!at) return Z.boardPsRefusal(pj);
+  const [{ projectNodes }, { isSystemFile }] = await Promise.all([import('../core/project-nodes.js'), import('../core/system-doc.js')]);
+  const tree = await P.fileTree(name), doc = tree.find(isSystemFile);
+  const n = projectNodes(pj, { files: tree, texts: doc ? { [doc]: await P.readFile(name, doc).catch(() => '') } : {} }).nodes.find(x => x.id === at);
+  return Z.psOfBoard(n?.board, n?.variant) ? null : `${at} has no PS: a Zynq board's (the Zybo Z7, the Arty Z7)`;
+}
+
 export const TRANSFER_TOOLS = [
   {
     name: 'export_project', title: 'Export a project (.zip)',
@@ -175,9 +185,10 @@ export const TRANSFER_TOOLS = [
       association: { type: 'string', enum: ['design', 'impl', 'sim'], description: 'design (All: Implementation + Simulation, default), impl (Implementation only) or sim (Simulation only: Import Test Bench).' },
       replace: { type: 'boolean', description: 'Replace a file the project has already (default: left as it is, a warning).' },
       node: STR('A System\'s node, the files in its folder (default: the first FPGA node).'),
+      ps: { type: 'boolean', description: 'Into the Zynq PS\'s ps/ (its .c, .h, .s, .S, .ld): a Zynq board\'s, or node\'s.' },
     }, required: ['project', 'files'], additionalProperties: false },
     annotations: { readOnlyHint: false, destructiveHint: true },
-    async run({ project: name, files, association: role = 'design', replace = false, node = null }) {
+    async run({ project: name, files, association: role = 'design', replace = false, node = null, ps = false }) {
       const before = await readProject(name);
       if (!files.length) throw toolError('files: the files to copy, in the exchange folder');
       const { importSourceFile, assignImported } = await import('../core/import-source.js');
@@ -185,12 +196,15 @@ export const TRANSFER_TOOLS = [
       const [{ sourceDevice }, { importRefusal }] = await Promise.all([import('./mcp-new-source.js'), import('../core/source-types.js')]);
       const { place, kind } = await sourceDevice(name, before, { node });
       const at = place?.node ?? null;
+      // (a Zynq's PS program's files, into its ps/, #6100: core/zynq-ps.js)
+      const Z = ps ? await import('../core/zynq-ps.js') : null;
+      if (ps) { const why = await psRefusal(name, before, at, Z); if (why) throw toolError(`ps: ${why}`); }
       // the files first, all of them: one that is not there, or not a source, copies none
       const srcs = [];
       for (const f of files) {
         const full = await exchangePath(f, 'files');
         if (!(await fsp.stat(full).catch(() => null))?.isFile()) throw toolError(`files: no file '${full}'`);
-        const why = importRefusal(kind, path.basename(full));
+        const why = ps ? Z.psImportRefusal(path.basename(full)) : importRefusal(kind, path.basename(full));
         if (why) throw toolError(`files: ${why}`);
         srcs.push(full);
       }
@@ -199,7 +213,7 @@ export const TRANSFER_TOOLS = [
       for (const full of srcs) {
         const base = path.basename(full);
         // (through the import gate, #2830; a drawing named with a reserved word refused, #679: core/import-source.js)
-        const c = importSourceFile(base, new Uint8Array(await fsp.readFile(full)), role, at);
+        const c = importSourceFile(base, new Uint8Array(await fsp.readFile(full)), role, at, { ps });
         if (c.refused) { lines.push(`${c.refused === 'gate' ? 'WARNING' : 'ERROR'}: ${c.message}`); refused.push({ path: c.path, message: c.message }); continue; }
         if (c.warning) lines.push(`WARNING: ${c.warning}`);
         if (tree.includes(c.path) && !replace) {
@@ -213,7 +227,7 @@ export const TRANSFER_TOOLS = [
       }
       if (!written.length) return { text: [...lines, 'No source file added.'].join('\n'), data: { project: name, added: [], refused, constraints: null }, isError: true, untrusted: 'the names of the files copied' };
       // the association (role) of exactly the files written, and the constraints file
-      await P.updateProject(name, p => assignImported(p, written, role, tree, at));
+      await P.updateProject(name, p => assignImported(p, written, role, tree, at, { ps }));
       // a drawing: its HDL file made (#3184), as the interface does when it reads the project again
       const { adoptDrawing, syncDrawing } = await import('./drawing-sync.js');
       for (const f of written.filter(f => /\.(sch|asm|tt|bool|fsm|pn|circ|regs)\.json$/i.test(f))) {

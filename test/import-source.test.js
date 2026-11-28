@@ -55,3 +55,13 @@ test('assignImported: the association of the files written only; a constraints f
   // (a System node's constraints are its own: the project's not set, #5873)
   assert.equal(assignImported({ files: [] }, ['f1/constraints/x.ucf'], 'design', [], 'f1').constraints, undefined);
 });
+
+test('#6100 a Zynq PS program\'s files: into ps/ (a Board project\'s, a System node\'s), the Board project\'s first .c its program when it has none, no constraints', () => {
+  assert.equal(importSourcePath('main.c', 'design', null, { ps: true }), 'ps/main.c');
+  assert.equal(importSourcePath('ocm.ld', 'sim', 'zybo', { ps: true }), 'zybo/ps/ocm.ld');
+  assert.equal(importSourceFile('led.h', new TextEncoder().encode('void led(int);\n'), 'design', null, { ps: true }).path, 'ps/led.h');
+  const pj = assignImported({ constraints: 'constraints/top.xdc', files: [] }, ['ps/led.h', 'ps/main.c', 'ps/b.c'], 'design', [], null, { ps: true });
+  assert.deepEqual([pj.ps, pj.constraints], ['ps/main.c', 'constraints/top.xdc']);
+  assert.equal(assignImported({ ps: 'ps/old.c', files: [] }, ['ps/main.c'], 'design', [], null, { ps: true }).ps, 'ps/old.c');
+  assert.equal(assignImported({ files: [] }, ['zybo/ps/main.c'], 'design', [], 'zybo', { ps: true }).ps, undefined);   // (a node's: its Properties')
+});

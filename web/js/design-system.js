@@ -98,7 +98,12 @@ export function psBranch(treeItem, fileRow, node = null, select = null) {
   const files = tree.filter(p => isPsPath(node ? relInNode(p, node.id) : p)).sort();
   if (!node && !files.length && !S.project?.ps) return null;
   // (its row's process: Compile PS Program, #4687: web/js/zynq-ps-ui.js)
-  const it = treeItem({ label: 'PS', meta: '(Cortex-A9)', ico: 'mBoard', open: true, key: `ps:${node?.id ?? ''}`, onSelect: select ? () => select({ type: 'ps', node: node?.id ?? null }) : undefined });
+  // (its [Import]: Import Source into its ps/, #6100; a Board project's [New] too: New Source's PS Program, a System's
+  // FPGA node's PS program its Properties')
+  const wizard = (f, o) => () => import('./wizards.js').then(w => w[f](o));
+  const tags = [...(node ? [] : [{ id: 'new', text: 'New', title: 'New Source…', run: wizard('newSourceWizard', { type: 'ps' }) }]),
+    { id: 'import', text: 'Import', title: document.documentElement.dataset.layout === 'tasks' ? 'Import Source…' : 'Add Copy of Source…', run: wizard('addSourceDialog', { node: node?.id ?? null, ps: true }) }];
+  const it = treeItem({ label: 'PS', meta: '(Cortex-A9)', ico: 'mBoard', open: true, key: `ps:${node?.id ?? ''}`, tags, onSelect: select ? () => select({ type: 'ps', node: node?.id ?? null }) : undefined });
   for (const p of files) it.ul.append(fileRow(p).li);
   if (!files.length) it.setLeaf();
   return it;

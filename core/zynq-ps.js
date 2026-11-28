@@ -17,6 +17,15 @@ export const psProgramPath = (id) => `${id ? `${id}/` : ''}${PS_DIR}/main.c`;
 /** Whether a path of a node's folder (`rel`, its path there) is its PS's: in `ps/`. */
 export const isPsPath = (rel) => new RegExp(`^${PS_DIR}/`, 'i').test(String(rel ?? ''));
 
+/** The files Import Source copies into a PS's ps/ (#6100): what Compile PS Program builds (core/zynq-ps-compile.js: C,
+ *  headers, assembly, .s and .S preprocessed, a linker script). */
+export const PS_IMPORTS = ['.c', '.h', '.s', '.S', '.ld'];
+/** Why Import Source copies no file named `name` into a PS's ps/, or null (an end with a capital letter, its case too). */
+export function psImportRefusal(name) {
+  const s = String(name ?? '');
+  return PS_IMPORTS.some(e => (e === e.toLowerCase() ? s.toLowerCase() : s).endsWith(e)) ? null : `${s}: not a file of a Zynq's PS program (${PS_IMPORTS.join(', ')})`;
+}
+
 /** A board's processing system (its `ps`), or null: a board with none, or no board. */
 export function psOfBoard(board, variant) {
   if (!board) return null;

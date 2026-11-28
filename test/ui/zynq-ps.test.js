@@ -225,3 +225,55 @@ uiTest('#4688 a System\'s Zynq node: its PS–PL register map in its Properties 
   assert.deepEqual((await problems(page)).filter((l) => /register map/.test(l)), []);
   assert.deepEqual(page.console.filter((c) => c.type === 'warning' || c.type === 'warn' || c.type === 'error').map((c) => c.text), []);
 });
+
+// a row's tags: { its label: [its tags' texts] } (the rows that have some)
+const rowTags = (page) => page.eval(() => Object.fromEntries([...document.querySelectorAll('#hier .row')].filter((r) => r.querySelector('.row-tags'))
+  .map((r) => [r.querySelector('.lbl').textContent.trim(), [...r.querySelectorAll('.row-tag')].map((b) => b.textContent)])));
+const clickTag = (page, label, tag) => page.eval((l, t) => [...document.querySelectorAll('#hier .row')].find((r) => r.querySelector('.lbl')?.textContent.trim() === l).querySelector(`.row-tag[data-tag=${t}]`).click(), label, tag);
+// the PS row's [Import]: Import Source's title and the files it takes; cancelled
+async function psImport(page) {
+  await clickTag(page, 'PS', 'import');
+  const title = await page.waitFor(() => document.querySelector('.dlg-overlay .dlg-title span')?.textContent, [], { what: 'the dialog' });
+  const accept = await page.eval(() => document.querySelector('.dlg-overlay input[type=file]').accept);
+  await page.dialogButton('Cancel');
+  await page.waitNoDialog();
+  return { title, accept };
+}
+
+uiTest('#6100 the PS row\'s [Import] (its program\'s files into ps/) and a Board project\'s [New] (its PS Program); a System\'s Zynq node\'s [Import] only; Portuguese', E, async (page) => {
+  const importTitle = await page.eval(() => (document.documentElement.dataset.layout === 'tasks' ? 'Import Source' : 'Add Copy of Source'));
+  await makeProject(env, { name: 'ZyboImport', template: 'empty', board: 'zybo-z7', files: { 'ps/main.c': 'int main(void) { return 0; }\n' } });
+  const pj = await env.server.api('GET', '/api/projects/ZyboImport');
+  delete pj.fileTree;
+  await env.server.api('PUT', '/api/projects/ZyboImport', { ...pj, ps: 'ps/main.c' });
+  await page.openProject('ZyboImport');
+  await page.leftTab('design');
+  await page.waitFor(() => [...document.querySelectorAll('#hier .row .lbl')].some((l) => l.textContent.trim() === 'PS'), [], { what: 'the PS\'s row' });
+  assert.deepEqual((await rowTags(page)).PS, ['New', 'Import']);
+  assert.deepEqual(await psImport(page), { title: importTitle, accept: '.c,.h,.s,.S,.ld' });
+  // its [New]: New Source with its PS Program chosen
+  await clickTag(page, 'PS', 'new');
+  await page.waitDialog('New Source');
+  assert.equal(await page.eval(() => document.querySelector('.dlg-overlay .src-types .st.sel, .dlg-overlay .src-types .st[aria-selected=true]')?.lastChild.textContent.trim()), 'PS Program (Zynq)');
+  await page.dialogButton('Cancel');
+  await page.waitNoDialog();
+  // a System's Zynq node: its PS row's [Import] only (its PS program its Properties')
+  await makeProject(env, { name: 'ZynqImport', template: 'uart', files: { 'zynq.sys.json': SYS, 'zybo/ps/main.c': 'int main(void) { return 0; }\n' } });
+  const sp = await env.server.api('GET', '/api/projects/ZynqImport');
+  delete sp.fileTree;
+  await env.server.api('PUT', '/api/projects/ZynqImport', { ...sp, profile: 'system', board: null, constraints: null, top: null });
+  await page.openProject('ZynqImport');
+  await page.leftTab('design');
+  await page.waitFor(() => [...document.querySelectorAll('#hier .row .lbl')].some((l) => l.textContent.trim() === 'PS'), [], { what: 'the node\'s PS row' });
+  assert.deepEqual((await rowTags(page)).PS, ['Import']);
+  assert.equal((await psImport(page)).accept, '.c,.h,.s,.S,.ld');
+  // in Portuguese
+  await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
+  try {
+    await page.waitFor(() => [...document.querySelectorAll('#hier .row-tag')].some((b) => b.textContent === 'Importar'), [], { what: 'Portuguese' });
+    assert.deepEqual((await rowTags(page)).PS, ['Importar']);
+  } finally {
+    await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en'));
+  }
+  assert.deepEqual(await problems(page), []);
+});
