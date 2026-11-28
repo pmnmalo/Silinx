@@ -2,7 +2,6 @@
 // (core/view-hdl.js); its Design row has the C as its base and its HDL, generated from it, shown read-only here.
 import { h } from './dom.js';
 import { S, findDoc, closeDoc, openDoc, openFile } from './app.js';
-import { createEditor } from './editor.js';
 import { icons } from './icons.js';
 import { log, showConsolePage, startRun } from './console.js';
 import { showCommandLines } from './messages.js';
@@ -23,6 +22,7 @@ export async function openCHdl(path) {
   const old = findDoc(id);
   if (old) await closeDoc(old);
   const lang = src?.lang === 'verilog' ? 'verilog' : 'vhdl';
+  const { createEditor } = await import('./editor.js');   // (the editor loaded when first used, #5093)
   const name = `${src?.module || path.split('/').pop().replace(/\.(c|cpp|cc|cxx)$/i, '')}.${lang === 'verilog' ? 'v' : 'vhd'}`;
   return openDoc({
     id, title: name, tooltip: `${name}, generated from ${path}`, icon: lang,

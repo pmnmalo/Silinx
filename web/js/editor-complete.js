@@ -2,7 +2,7 @@
 // symbols, the project's modules with their instantiation templates, the language's keywords, types, functions and
 // system tasks, its templates), ranked; their kind letters; a template inserted with its placeholders.
 import { syntaxTree } from '@codemirror/language';
-import { SNIPPETS, instTemplate } from './editor.js';
+import { SNIPPETS, instTemplate } from './editor-templates.js';
 
 // ------------------------------------------------------------------ vocabulary
 const VHDL_KW = `abs access after alias all and architecture array assert attribute begin block body buffer bus case component
