@@ -192,7 +192,7 @@ export async function convertToAsm(mod) {
 export function asmContextMenu(e, file) {
   popupMenu([
     { label: 'Open', action: () => openAsm(file) },
-    designState.view === 'sim' ? null : topMenuItem(drawnTop(file), () => setViewAsTop(file)),
+    topMenuItem(drawnTop(file), () => setViewAsTop(file)),
     { label: 'Rename…', action: () => renameDialog(file) },
     { label: 'Duplicate…', action: () => import('./design-duplicate.js').then(m => m.duplicateDialog(file)) },   // (#5862)
     { label: 'Remove…', command: 'Remove from Project', action: () => removeModule(file) },   // (after Duplicate, #5897)
@@ -388,7 +388,7 @@ export function petriContextMenu(e, file) {
   popupMenu([
     { label: 'Open', action: () => openPetri(file) },
     { label: 'View State Machine (FSM)', action: () => openPetriFsm(file) },   // (its state space, #2696)
-    designState.view === 'sim' ? null : topMenuItem(drawnTop(file), () => setViewAsTop(file)),
+    topMenuItem(drawnTop(file), () => setViewAsTop(file)),
     { label: 'Rename…', action: () => renameDialog(file) },
     { label: 'Duplicate…', action: () => import('./design-duplicate.js').then(m => m.duplicateDialog(file)) },   // (#5862)
     { label: 'Remove…', command: 'Remove from Project', action: () => removeModule(file) },   // (after Duplicate, #5897)
@@ -453,7 +453,7 @@ export async function openCircuit(path) {
 export function circuitContextMenu(e, file) {
   popupMenu([
     { label: 'Open', action: () => openCircuit(file) },
-    designState.view === 'sim' ? null : topMenuItem(drawnTop(file), () => setViewAsTop(file)),
+    topMenuItem(drawnTop(file), () => setViewAsTop(file)),
     { label: 'Rename…', action: () => renameDialog(file) },
     { label: 'Duplicate…', action: () => import('./design-duplicate.js').then(m => m.duplicateDialog(file)) },   // (#5862)
     { label: 'Remove…', command: 'Remove from Project', action: () => removeModule(file) },   // (after Duplicate, #5897)
@@ -464,7 +464,7 @@ export function circuitContextMenu(e, file) {
 export function fsmContextMenu(e, file) {
   popupMenu([
     { label: 'Open', action: () => openFsm(file) },
-    designState.view === 'sim' ? null : topMenuItem(drawnTop(file), () => setViewAsTop(file)),
+    topMenuItem(drawnTop(file), () => setViewAsTop(file)),
     { label: 'Rename…', action: () => renameDialog(file) },
     { label: 'Duplicate…', action: () => import('./design-duplicate.js').then(m => m.duplicateDialog(file)) },   // (#5862)
     { label: 'Remove…', command: 'Remove from Project', action: () => removeModule(file) },   // (after Duplicate, #5897)
@@ -857,7 +857,7 @@ export const topOfView = path => { const gen = designState.schOwners?.[path] || 
 export function schContextMenu(e, file) {
   popupMenu([
     { label: 'Open', action: () => openSch(file) },
-    designState.view === 'sim' ? null : topMenuItem(drawnTop(file), () => setViewAsTop(file)),
+    topMenuItem(drawnTop(file), () => setViewAsTop(file)),
     { label: 'Rename…', action: () => renameDialog(file) },
     { label: 'Duplicate…', action: () => import('./design-duplicate.js').then(m => m.duplicateDialog(file)) },   // (#5862)
     { label: 'Remove…', command: 'Remove from Project', action: () => removeModule(file) },   // (after Duplicate, #5897)
