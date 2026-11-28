@@ -11,6 +11,7 @@ import { icon, icons } from './icons.js';
 import { designKind } from './project-kind-flag.js';
 import { flowFiles } from '../../core/flow-files.js';
 import { filesState } from './state-files.js';
+import { fileKind } from './file-kind-icons.js';
 import { designState } from './state-design.js';
 
 let page = 'procs';   // ('procs': the task's processes; 'files')
@@ -54,7 +55,8 @@ export function renderFlowFiles() {
     if (ul.dataset.key === key && ul.childElementCount === (top ? 1 : files.length)) continue;
     ul.dataset.key = key;
     const rows = files.map(({ path, kind }) => {
-      const row = h('div', { class: 'row', 'data-file': path, 'data-kind': kind }, h('span', { class: 'twisty' }), icon(kind === 'constraints' ? 'ucf' : 'file'),
+      const k = fileKind(path, { memory: true });   // (its kind's icon and tip, as the Design pane's rows, #6126)
+      const row = h('div', { class: 'row', 'data-file': path, 'data-kind': kind, title: k.tip }, h('span', { class: 'twisty' }), icon(k.icon),
         h('span', { class: 'lbl', 'data-no-i18n': '' }, path.split('/').pop()), h('span', { class: 'meta', 'data-no-i18n': '' }, `(${path})`));
       pick(ul, row, () => open(path), e => menu(e, path));
       return h('li', {}, row);

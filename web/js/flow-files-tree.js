@@ -10,15 +10,16 @@ import { fileContextMenu, select, treeItem } from './design.js';
 import { gitMark } from './git.js';
 import { flowFiles } from '/core/flow-files.js';
 import { filesState } from './state-files.js';
+import { fileKind } from './file-kind-icons.js';
 
 /** The flow's files' rows ({ li }: treeItem's) of the Design pane's Implementation view. */
 export function flowFileRows({ skip = [] } = {}) {
   if (!S.project) return [];
   // (`skip`: the files a System's node shows under it, its firmware, #5414)
   return flowFiles(S.project, filesState.fileTree || []).filter(({ path }) => !skip.includes(path)).map(({ path, kind }) => {
-    const cons = kind === 'constraints';
+    const cons = kind === 'constraints', k = fileKind(path, { memory: true });   // (its kind's icon and tip, #6126)
     const it = treeItem({
-      label: path.split('/').pop(), ico: cons ? 'ucf' : 'file', key: cons ? 'ucf' : `mem:${path}`, mark: gitMark([path]), source: { file: path, pair: false },
+      label: path.split('/').pop(), ico: k.icon, title: k.tip, key: cons ? 'ucf' : `mem:${path}`, mark: gitMark([path]), source: { file: path, pair: false },
       onSelect: () => select(cons ? { type: 'ucf', file: path } : { type: 'file', file: path }),
       onOpen: () => openFile(path), onContext: e => fileContextMenu(e, path),
     });
