@@ -9,9 +9,12 @@ import path from 'node:path';
 // the flow: a design of 64 outputs and one input, the clock LOC'd and, since #3349, three ports on pads that had no
 // path before (the input d on F9, a TIOB_SINGLE pad; q<0> on A2, a TIOI_INNER slave; q<1> on C4, a TIOI_OUTER slave),
 // the others without a LOC, routed by nextpnr on every seed and its bitstream written, in Verilog and in VHDL, on the
-// Nexys3's and the Atlys's parts (no board: a board's ports need their LOC). The placer's seed: the first whose
-// placement, without the paths, put outputs on the former pads (on the XC6SLX45 seed 1's kept them off: q<52> on C6,
-// q<53> on A3 … with seed 2).
+// Nexys3's and the Atlys's parts (no board: a board's ports need their LOC). The placer's seeds: on the XC6SLX16 1 to 3,
+// whose placements put ports without a LOC on the former pads too (seed 1's q<2> on C12, q<3> on A13; seed 3's q<2> on
+// A16). On the XC6SLX45 7 to 9 (#6040): seeds 2 to 4 took 250 s here and past their 600 s on a loaded runner, seed 4's
+// route alone 60 to 100 s (router2 stuck at 11 overused wires for 40 iterations, #6061: seed 4 again once it is fixed,
+// its placement the only one of seeds 1 to 9 with a port without a LOC on a former pad, q<3> on C11); 7 to 9 about
+// 125 s, the former pads A2, C4 and F9 by their LOCs.
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'silinx-s6-pads-'));
 process.env.SILINX_CONFIG_DIR = path.join(tmp, 'config');
 const SOURCES = {
@@ -22,7 +25,7 @@ const SOURCES = {
     'architecture rtl of top is', '  signal r : std_logic_vector(63 downto 0) := (others => \'0\');', 'begin',
     '  process (clk) begin', '    if rising_edge(clk) then r <= r(62 downto 0) & d; end if;', '  end process;', '  q <= r;', 'end rtl;', ''].join('\n')],
 };
-export const PARTS = [{ board: 'nexys3', part: 'xc6slx16', clk: 'V10', seed: 1 }, { board: 'atlys', part: 'xc6slx45', clk: 'L15', seed: 2 }];
+export const PARTS = [{ board: 'nexys3', part: 'xc6slx16', clk: 'V10', seed: 1 }, { board: 'atlys', part: 'xc6slx45', clk: 'L15', seed: 7 }];
 
 /** The Silinx toolchain's flow on a project folder from placement seed `seed`, as the application runs it: the job. */
 async function flow(dir, project, seed) {
