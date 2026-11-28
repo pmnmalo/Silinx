@@ -6,6 +6,8 @@
 // I/O Pin Planning (#5642), and Import Source takes an existing one. Isomorphic module (browser + Node).
 import { mcuBoard } from './system-doc.js';
 import { sourcePlace } from './system-layout.js';
+import { nodeBoard } from './system-node.js';
+import { constraintsExtOf } from '../packages/silinx-fpga/src/parts.js';
 
 // the drawings a microcontroller's program is generated from (#5486: core/reactive-from.js REACTIVE_KINDS)
 const CPU_DRAWINGS = ['fsm', 'asm', 'petri', 'boolean'];
@@ -19,14 +21,20 @@ export const DEVICE_SOURCES = {
   // (XC16's C and headers, xc16-as's assembly: Compile Firmware builds them, #5482; its drawings' C, #5552; #6093)
   pic24: ['c_source', 'assembly', 'c_header', ...CPU_DRAWINGS],
 };
-// the files Import Source copies for each kind of device (by their names' ends: a drawing's .json)
-const HDL = ['.v', '.vhd', '.vhdl'], DRAWING = ['.json'];
+// the files Import Source copies for each kind of device (by their names' ends: a drawing's .json; one with a capital
+// letter, its case too: a sketch's .S is gcc's preprocessed assembly, a .s not compiled)
+const HDL = ['.v', '.sv', '.vh', '.vhd', '.vhdl'], DRAWING = ['.json'];
+// each FPGA family's constraints file: a device's own only (constraintsExtOf, #6096)
+const CONSTRAINTS = ['.ucf', '.pcf', '.lpf', '.cst', '.ccf', '.xdc', '.qsf'];
 /** The files Import Source takes for each kind of device. */
 export const DEVICE_IMPORTS = {
-  fpga: [...HDL, '.ucf', '.pcf', '.lpf', '.cst', '.ccf', '.xdc', '.qsf', '.mem', '.hex', ...DRAWING],
+  // (Silinx HLS's C and C++ and their headers, #6097)
+  fpga: [...HDL, ...CONSTRAINTS, '.mem', '.hex', '.c', '.cpp', '.h', '.hpp', ...DRAWING],
   design: DRAWING,
-  avr: ['.ino', '.c', '.cpp', '.h', '.hpp', '.asm', '.hex', ...DRAWING],
-  rp2040: ['.py', ...DRAWING],
+  // (what arduino-cli compiles of a sketch's folder, core/avr-compile.js firmwareSources, #6094)
+  avr: ['.ino', '.c', '.cc', '.cpp', '.cxx', '.h', '.hh', '.hpp', '.S', '.asm', '.hex', ...DRAWING],
+  // (CircuitPython's drive's files too, core/system-run.js: its settings.toml, #6095)
+  rp2040: ['.py', '.toml', '.txt', '.csv', ...DRAWING],
   esp32: ['.py', ...DRAWING],
   pic24: ['.c', '.h', '.s', '.asm', '.hex', ...DRAWING],
 };
@@ -49,10 +57,19 @@ export function deviceKind(node) {
 
 /** The source types of the kind of device `kind` ([] for none). */
 export const sourceTypesOf = kind => (Object.hasOwn(DEVICE_SOURCES, kind ?? '') ? DEVICE_SOURCES[kind] : []);
-/** The files Import Source takes for the kind of device `kind`: their names' ends ([] for none). */
-export const importsOf = kind => (Object.hasOwn(DEVICE_IMPORTS, kind ?? '') ? DEVICE_IMPORTS[kind] : []);
-/** Import Source's `accept` for the kind of device `kind`. */
-export const importAcceptOf = kind => importsOf(kind).join(',');
+/** The files Import Source takes for the kind of device `kind`: their names' ends ([] for none); an FPGA's `device`
+ *  given (silinx.json's, a System node's board's: deviceOf), its family's constraints file only (#6096). */
+export function importsOf(kind, device = null) {
+  const ends = Object.hasOwn(DEVICE_IMPORTS, kind ?? '') ? DEVICE_IMPORTS[kind] : [];
+  if (!device) return ends;
+  const own = constraintsExtOf(device);   // (a kind with no constraints file: its own ends)
+  return ends.filter(e => !CONSTRAINTS.includes(e) || e === own);
+}
+/** Import Source's `accept` for the kind of device `kind` (an FPGA's `device`: importsOf's). */
+export const importAcceptOf = (kind, device = null) => importsOf(kind, device).join(',');
+/** The device of a node (a project's implicit one: silinx.json's; a System's FPGA node: its board's, a processor board
+ *  none), or null. */
+export const deviceOf = node => node?.device ?? nodeBoard(node)?.device ?? null;
 
 const what = kind => DEVICE_TEXT[kind] ?? 'this device';
 
@@ -62,10 +79,10 @@ export function sourceTypeRefusal(kind, type, label = type) {
   return `${label}: not a source of ${what(kind)}`;
 }
 
-/** Why Import Source copies no file named `name` for the kind of device `kind`, or null. */
-export function importRefusal(kind, name) {
-  const n = String(name ?? '').toLowerCase(), ends = importsOf(kind);
-  if (ends.some(e => n.endsWith(e))) return null;
+/** Why Import Source copies no file named `name` for the kind of device `kind` (an FPGA's `device`: importsOf's), or null. */
+export function importRefusal(kind, name, device = null) {
+  const s = String(name ?? ''), n = s.toLowerCase(), ends = importsOf(kind, device);
+  if (ends.some(e => (e === e.toLowerCase() ? n : s).endsWith(e))) return null;
   return ends.length ? `${name}: not a file of ${what(kind)} (${ends.join(', ')})` : `${name}: ${what(kind)} takes no source`;
 }
 
@@ -74,10 +91,11 @@ export const noSourcesText = kind => `${what(kind)[0].toUpperCase()}${what(kind)
 
 /** The device a new or imported source of a System `sys` goes to (#5873): the node `id` when it has sources of its own,
  *  else its first FPGA or design node, else its first node that has (a processor board's Board project's one): its place
- *  (core/system-layout.js sourcePlace: { node, location, lang }) and its kind of device; null when no node has sources. */
+ *  (core/system-layout.js sourcePlace: { node, location, lang }), its kind of device and its device (deviceOf's: an FPGA
+ *  node's, #6096); null when no node has sources. */
 export function devicePlace(sys, { id = null, dir = 'src', preferred = null } = {}) {
   const nodes = sys?.nodes ?? [];
   const n = nodes.find(x => x.id === id && deviceKind(x)) ?? nodes.find(x => x.kind === 'fpga' || x.kind === 'design') ?? nodes.find(x => deviceKind(x));
   const place = n ? sourcePlace(sys, { id: n.id, dir, preferred }) : null;
-  return place && { ...place, kind: deviceKind(n) };
+  return place && { ...place, kind: deviceKind(n), device: deviceOf(n) };
 }

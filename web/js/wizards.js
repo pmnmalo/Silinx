@@ -418,10 +418,10 @@ export const addSourceTitle = () => (document.documentElement.dataset.layout ===
  *  node's folder. */
 export async function addSourceDialog({ role: first = 'design', title = addSourceTitle(), node = null, ps = false } = {}) {
   const at = (await import('./design-system.js')).newSourcePlace('src', node);
-  const device = at?.kind ?? (designOnly() ? 'design' : 'fpga');
+  const device = at?.kind ?? (designOnly() ? 'design' : 'fpga'), part = at ? at.device : S.project?.device;   // (an FPGA's family's constraints only, #6096)
   // (a Zynq's PS row's [Import]: its program's files into its ps/, #6100)
   const Z = ps ? await import('/core/zynq-ps.js') : null;
-  const inp = h('input', { type: 'file', multiple: true, accept: ps ? Z.PS_IMPORTS.join(',') : importAcceptOf(device) });
+  const inp = h('input', { type: 'file', multiple: true, accept: ps ? Z.PS_IMPORTS.join(',') : importAcceptOf(device, part) });
   const role = select(IMPORT_SOURCE_ROLES, typeof first === 'string' ? first : 'design');
   // (the Silinx interface asks no association: Import Source's All, Import Test Bench's Simulation only, #1501)
   const ask = document.documentElement.dataset.layout !== 'tasks';
@@ -436,7 +436,7 @@ export async function addSourceDialog({ role: first = 'design', title = addSourc
   for (const f of inp.files) {
     // through the import gate (#2830): a file it refuses is not added, said in the console; a drawing named with a
     // reserved word refused (#679) (core/import-source.js)
-    const why = ps ? Z.psImportRefusal(f.name) : !refusedHere(importSourcePath(f.name, role.value, at?.node)) && importRefusal(device, f.name);   // (an HDL file in a design project: refusedHere's, below)
+    const why = ps ? Z.psImportRefusal(f.name) : !refusedHere(importSourcePath(f.name, role.value, at?.node)) && importRefusal(device, f.name, part);   // (an HDL file in a design project: refusedHere's, below)
     if (why) { commandError(title, why); continue; }
     const c = importSourceFile(f.name, new Uint8Array(await f.arrayBuffer()), role.value, at?.node, { ps });
     if (c.refused === 'gate') { appLog(`WARNING: ${c.message}`, 'warn'); continue; }

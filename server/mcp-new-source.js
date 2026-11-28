@@ -21,14 +21,15 @@ import { isDesignOnly } from '../core/project-kind.js';
 /** The device a new or imported source goes to (#5873, core/source-types.js devicePlace): a System project's node `node`,
  *  else the node whose folder `location` is in, else its first FPGA node (else its first with sources); a project with
  *  one device its own. { place (core/system-layout.js sourcePlace's; null: not a System project, or a location in no
- *  node's folder), kind (its kind of device) }. New Source's and Import Source's. */
+ *  node's folder), kind (its kind of device), device (an FPGA's: silinx.json's, a System node's board's, #6096) }. New
+ *  Source's and Import Source's. */
 export async function sourceDevice(name, pj, { node = null, dir = 'src', location = null } = {}) {
   const files = await P.fileTree(name), doc = files.find(isSystemFile);
   const texts = doc ? { [doc]: await P.readFile(name, doc).catch(() => '') } : {};
   const { model, implicit } = projectSystem(pj, { files, texts });
   if (!model || implicit) {
     if (node != null) throw toolError('node: a System project\'s node');
-    return { place: null, kind: isDesignOnly(pj) ? 'design' : 'fpga' };
+    return { place: null, kind: isDesignOnly(pj) ? 'design' : 'fpga', device: isDesignOnly(pj) ? null : pj.device ?? null };
   }
   const ids = model.nodes.map(n => n.id), at = location != null ? nodeOfPath(`${String(location).replace(/\/+$/, '')}/x`, ids) : null;
   if (node != null) {
@@ -38,7 +39,7 @@ export async function sourceDevice(name, pj, { node = null, dir = 'src', locatio
     if (location != null && at !== n.id) throw toolError(`location: not in the node ${n.id}'s folder`);
   }
   const place = devicePlace(model, { id: node ?? at, dir, preferred: pj.preferredLanguage });
-  return { place: location != null && !at ? null : place, kind: place?.kind ?? 'fpga' };
+  return { place: location != null && !at ? null : place, kind: place?.kind ?? 'fpga', device: place ? place.device : pj.device ?? null };
 }
 
 const TYPES = {

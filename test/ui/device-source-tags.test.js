@@ -60,7 +60,7 @@ uiTest('#5873 an FPGA project: [New] and [Import] on its device row, none above 
   assert.deepEqual([texts, tips, others], [['New', 'Import'], ['New Source…', tip], []]);
   assert.equal(await page.eval(() => document.querySelector('#hier .row-tags').closest('.row').dataset.key), 'device');
   assert.deepEqual(await newSourceOf(page, device), { list: FPGA, at: ['src', true] });
-  assert.deepEqual(await importOf(page, device), { title: await importTitle(page), accept: '.v,.vhd,.vhdl,.ucf,.pcf,.lpf,.cst,.ccf,.xdc,.qsf,.mem,.hex,.json' });
+  assert.deepEqual(await importOf(page, device), { title: await importTitle(page), accept: '.v,.sv,.vh,.vhd,.vhdl,.ucf,.mem,.hex,.c,.cpp,.h,.hpp,.json' });
   // the menu's New Source: the same types
   await page.menu('Project', 'New Source…');
   await page.waitDialog('New Source');
@@ -105,8 +105,8 @@ uiTest('#5873 a System: its FPGA node\'s and its Arduino\'s [New] and [Import], 
   assert.deepEqual(await tags(page), [['uno', ['New', 'Import'], ['New Source…', tip]], ['fpga', ['New', 'Import'], ['New Source…', tip]]]);   // (the System's row none)
   assert.deepEqual(await newSourceOf(page, 'uno'), { list: AVR, at: ['uno', false] });
   assert.deepEqual(await newSourceOf(page, 'fpga'), { list: FPGA, at: ['fpga', true] });
-  assert.deepEqual((await importOf(page, 'uno')).accept, '.ino,.c,.cpp,.h,.hpp,.asm,.hex,.json');
-  assert.deepEqual((await importOf(page, 'fpga')).accept, '.v,.vhd,.vhdl,.ucf,.pcf,.lpf,.cst,.ccf,.xdc,.qsf,.mem,.hex,.json');
+  assert.deepEqual((await importOf(page, 'uno')).accept, '.ino,.c,.cc,.cpp,.cxx,.h,.hh,.hpp,.S,.asm,.hex,.json');
+  assert.deepEqual((await importOf(page, 'fpga')).accept, '.v,.sv,.vh,.vhd,.vhdl,.ucf,.mem,.hex,.c,.cpp,.h,.hpp,.json');
   // an Arduino Sketch in the Arduino's folder: Next, its name, Next (the summary), Finish
   await clickTag(page, 'uno', 'new');
   await page.waitDialog('New Source');
@@ -179,4 +179,20 @@ uiTest('#6093 a Board project on the Explorer 16/32: its row\'s [New] its PIC24\
   const main = await env.server.api('GET', `/api/projects/TagsBoard/file?path=${encodeURIComponent('pic/main.c')}`, undefined, { text: true });
   assert.match(main, /^\/\/ main\.c: the PIC24's program \(XC16\)\.\n#include <xc\.h>\n\n#pragma config JTAGEN = OFF /);
   assert.deepEqual(await lines(page), ['Created C Source \'pic/main.c\'.']);
+});
+
+uiTest('#6096 #6095 Import Source takes the device\'s files: a Zybo Z7\'s XDC only of the constraints files, a Pico\'s CircuitPython files', E, async (page) => {
+  await makeProject(env, { name: 'TagsZybo', board: 'zybo-z7' });
+  await page.openProject('TagsZybo');
+  await page.leftTab('design');
+  await page.waitFor(() => !!document.querySelector('#hier .row-tags'), [], { what: 'the tags' });
+  const [[device]] = await tags(page);
+  assert.equal((await importOf(page, device)).accept, '.v,.sv,.vh,.vhd,.vhdl,.xdc,.mem,.hex,.c,.cpp,.h,.hpp,.json');
+  await makeProject(env, { name: 'TagsPico', template: 'blinky-pico' });
+  await page.openProject('TagsPico');
+  await page.leftTab('design');
+  await page.waitFor(() => !!document.querySelector('#hier .row-tags'), [], { what: 'the tags' });
+  const [[pico]] = await tags(page);
+  assert.equal((await importOf(page, pico)).accept, '.py,.toml,.txt,.csv,.json');
+  assert.deepEqual(await lines(page), []);
 });
