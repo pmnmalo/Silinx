@@ -78,6 +78,6 @@ uiTest('#2951 the HDL logic of each output: a tick box on each result, least gat
   assert.deepEqual([await ticked(page), await kmapKind()], [['tt-kmap-res'], ['POS']]);
   await page.click(`${T} .tt-tab[data-out=z]`);
   assert.deepEqual([await ticked(page), await kmapKind()], [['tt-kmap-res'], ['POS']]);
-  assert.equal(await readWs(env, 'TtHdl', 'src/old.vhd'), oldVhd);
+  assert.equal(readStamp(await readWs(env, 'TtHdl', 'src/old.vhd')).body, oldVhd);   // (its silinx-sync line aside, #5872)
   assert.doesNotMatch(await page.consoleText(), /WARNING|ERROR/);
 });

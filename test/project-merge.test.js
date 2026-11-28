@@ -128,6 +128,21 @@ test('#4214 a file renamed on one side and changed on the other: merged as a ren
   assert.deepEqual([m3.write, m3.remove], [{ 'rtl/timer.vhd': c.mine.files[V] }, [V]]);
 });
 
+test('#6083 a drawing\'s generated HDL file that only gained its silinx-sync line (#5872) is no change: the same, not made again', async () => {
+  const H = 'src/traffic.vhd';
+  const { stampHdl } = await import('../core/hdl-cache.js');
+  const text = example('traffic').files[H];
+  const stamped = await stampHdl(text, '0123456789abcdef', 'vhdl'), changed = await stampHdl(`${text}-- mine\n`, '0123456789abcdef', 'vhdl');
+  // mine: the project opened since, its HDL file stamped by the drawings' check; theirs: a contribution of before, as it was
+  const s = await sides('traffic', (p) => { p.files[H] = stamped; });
+  assert.notEqual(s.mine.files[H], s.theirs.files[H]);
+  assert.deepEqual(states(compareProjects(s)), {});
+  // the other way round: theirs stamped, mine not
+  assert.deepEqual(states(compareProjects(await sides('traffic', () => {}, (p) => { p.files[H] = stamped; }))), {});
+  // a change of its body on both sides is still one: made again from the drawing
+  assert.deepEqual(states(compareProjects(await sides('traffic', (p) => { p.files[H] = changed; }, (p) => { p.files[H] = `${text}-- theirs\n`; }))), { [H]: 'generated' });
+});
+
 test('one state diagram on both sides: different objects merged (both sides\' new states kept), its HDL file made again; the same object a conflict of its own', async () => {
   const F = 'src/traffic.fsm.json';
   const edit = (side, x) => (p) => {
