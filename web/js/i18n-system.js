@@ -220,11 +220,9 @@ export const SYSTEM_PT_PATTERNS = [
   [/^PS UART (\S+)$/, 'UART do PS $1'],
   [/^System node (\S+) Status$/, 'Estado do nó $1 do Sistema'], [/^Design Summary \((\S+)\)$/, 'Resumo do Projeto ($1)'],   // (a node's Design Summary, #5632)
   [/^(.+): no report yet for System node (\S+): run its Implement Design first$/, '$1: ainda não há relatório do nó $2 do Sistema: corra primeiro o seu Implementar Projeto'],   // (a Zynq's PS UART's properties, #4687)
-  // (a Zynq's PS program in the browser edition, #4687)
-  [/^(.+): a Zynq's PS program is loaded and started by the local server's OpenOCD for now \(the browser edition has no compiler\): run Silinx's server$/,
-    '$1: o programa do PS de um Zynq é carregado e arrancado pelo OpenOCD do servidor local, por agora (a edição do browser não tem compilador): use o servidor do Silinx'],
-  [/^(.+): a Zynq's PS program is compiled by arm-none-eabi-gcc on the local server or its ISE machine \(the browser edition has no compiler\): run Silinx's server$/,
-    '$1: o programa do PS de um Zynq é compilado pelo arm-none-eabi-gcc no servidor local ou na sua máquina do ISE (a edição do browser não tem compilador): use o servidor do Silinx'],
+  // (a Zynq's PS program in the browser edition, #4687: compiled there since #5904, loaded and started by the local server)
+  [/^(.+): a Zynq's PS program is loaded and started by the local server's OpenOCD for now \(the browser edition compiles it, it does not load it\): run Silinx's server$/,
+    '$1: o programa do PS de um Zynq é carregado e arrancado pelo OpenOCD do servidor local, por agora (a edição do browser compila-o, não o carrega): use o servidor do Silinx'],
   // (the register map's Header, its map in error: web/js/drawings-regs.js)
   [/^([^:]+): (.+): no header written$/, '$1: $2: cabeçalho não escrito'],
   [/^(\d+) registers? · (\d+) bytes?$/, (m, n, b) => `${n} ${n === '1' ? 'registo' : 'registos'} · ${b} byte${b === '1' ? '' : 's'}`],

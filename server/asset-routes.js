@@ -77,6 +77,7 @@ export function mountAssets(app, root) {
   app.use('/vendor/nextpnr-xc7', keptAsset('@silinx/nextpnr-himbaechel-xc7', asset, vendorError));   // (the 7-series', #3143)
   // (the iCE40's nextpnr and icepack, when installed: not in the release zip, #2295)
   app.use('/vendor/nextpnr-ice40', asset(path.join(root, 'node_modules/@yowasp/nextpnr-ice40')));
+  app.use('/vendor/clang-arm', asset(path.join(root, 'node_modules/@silinx/clang-arm')));   // (a Zynq's PS programs in the browser edition, #5904)
   app.use('/vendor/nextpnr-ecp5', asset(path.join(root, 'node_modules/@yowasp/nextpnr-ecp5')));   // (the ECP5's, #2302)
   app.use('/vendor/nextpnr-himbaechel-gowin', asset(path.join(root, 'node_modules/@yowasp/nextpnr-himbaechel-gowin')));   // (the Gowin's, #2303)
   app.use('/vendor/nextpnr-himbaechel-gatemate', asset(path.join(root, 'node_modules/@yowasp/nextpnr-himbaechel-gatemate')));   // (the GateMate's, #2431)

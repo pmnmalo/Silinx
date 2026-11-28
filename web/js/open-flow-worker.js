@@ -19,6 +19,7 @@ import { workerIo } from './open-flow-worker-io.js';
 import { parseXdl, fpgaModel, deviceGrid, MODEL_VERSION } from '/packages/silinx-fpga/src/parts.js';
 import { ice40FromTarball } from './nextpnr-ice40-browser.js';
 import { routerFallback } from './nextpnr-router-fallback.js';
+import { runClangIn } from './clang-browser.js';
 import { assetFetch, assetFetchSource, assetCached, meteredConnection, prefetchAssets, pruneAssetCache, YOSYS_FILES, nextpnrFiles, nextpnrChipdb } from './asset-cache.js';
 
 // (Yosys in this worker's own thread, where it cannot start workers of its own: its Blobs readable, #556)
@@ -149,6 +150,12 @@ self.onmessage = async ({ data }) => {
   const post = m => self.postMessage({ ...m, id: data.id });
   if (data.integrity) self.SILINX_ASSET_INTEGRITY = data.integrity;   // (the assets' SHA-256, #1237: this worker's fetches and its Yosys workers')
   if (data.prepare) { post({ done: await prepare(data, post).catch(e => ({ fetched: 0, bytes: 0, pruned: 0, error: e.message })) }); return; }
+  // (clang and lld, a Zynq's PS program's, #5904: web/js/clang-browser.js)
+  if (data.clang) {
+    const { where, args, tree } = data.clang;
+    post({ done: await runClangIn(where, args, tree, line => post({ line })).then(r => ({ ok: true, ...r }), e => ({ ok: false, error: e.message })) });
+    return;
+  }
   try {
     const base = new URL(assets);
     // what the flow needs, fetched before it starts (it reads them synchronously)

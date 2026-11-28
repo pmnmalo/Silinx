@@ -13,11 +13,8 @@ import path from 'node:path';
 import * as P from './projects.js';
 import { createJob, getJob, capture, runCommand } from './jobs.js';
 import { loadConfig, which } from './toolchain.js';
-import { projectSystem } from '../core/project-system.js';
 import { isSystemFile } from '../core/system-doc.js';
-import { isTrusted, untrustedMessage } from '../core/trust.js';
-import { psOfBoard } from '../core/zynq-ps.js';
-import { ARM_GCC_IMAGE, PS_LINKER_SCRIPT, PS_STARTUP, OCM, psBuildDir, psCommand, psElf, psFileOf, psMessages, psProgram, psScript } from '../core/zynq-ps-compile.js';
+import { ARM_GCC_IMAGE, PS_LINKER_SCRIPT, PS_STARTUP, psBuildDir, psCommand, psDoneLine, psElf, psFileOf, psMessages, psNodeOfProject, psProgram, psScript, psStartLine } from '../core/zynq-ps-compile.js';
 import { localImage, runInImage, runInLocalImage } from './image-remote.js';
 
 const GCC = 'arm-none-eabi-gcc';
@@ -78,25 +75,12 @@ export async function detectArmGcc(cfg = null, opts = {}) {
  *  names. */
 export async function psNodeOf(name, node, tool = GCC) {
   const pj = await P.readProject(name);
-  // (a compiler run on the project's own text, its includes read from this computer: a trusted project's only, as ISE's, #2830)
-  if (!isTrusted(pj)) throw new P.HttpError(403, untrustedMessage(name, tool, pj));
   const files = await P.fileTree(name);
   const file = files.find(isSystemFile);
   const text = file ? await P.readFile(name, file).catch(() => '') : '';
-  const r = projectSystem(pj, { files, texts: file ? { [file]: text } : {} });
-  if (r.error) throw new P.HttpError(400, `${r.system}: ${r.error}`);
-  if (!r.model) throw new P.HttpError(400, `the project '${name}' has no System nor board: a PS program is a Zynq board's`);
-  const zynq = r.model.nodes.filter((n) => n.kind === 'fpga' && psOfBoard(n.board, n.variant));
-  if (r.implicit) {
-    if (node != null && node !== '') throw new P.HttpError(400, `node: the project '${name}' is a Board project (no System): its PS program is compiled with no node`);
-    if (!zynq.length) throw new P.HttpError(400, `the project '${name}' is not on a Zynq board (the Zybo Z7, the Arty Z7): its board ${pj.board || '(none)'} has no processing system`);
-    return { files, node: zynq[0] };
-  }
-  if (node == null || node === '') throw new P.HttpError(400, `node: the System node whose PS program is compiled (its Zynq nodes: ${zynq.map((n) => n.id).join(', ') || 'none'})`);
-  const n = r.model.nodes.find((x) => x.id === node);
-  if (!n) throw new P.HttpError(400, `no node '${node}' in the System of '${name}' (its Zynq nodes: ${zynq.map((x) => x.id).join(', ') || 'none'})`);
-  if (!zynq.includes(n)) throw new P.HttpError(400, `${n.id}: not an FPGA node on a Zynq board (the Zybo Z7, the Arty Z7): no processing system`);
-  return { files, node: n };
+  const r = psNodeOfProject(name, pj, files, file ? { [file]: text } : {}, node, tool);
+  if (r.error) throw new P.HttpError(r.status, r.error);
+  return { files, node: r.node };
 }
 
 // the program's sources copied into its build folder's src/, Silinx's startup and linker script into silinx/
@@ -122,8 +106,7 @@ async function compilePs(job, name, files, node, tool) {
   if (prog.error) throw new Error(prog.error);
   const root = await buildDir(name, node, prog);
   const units = prog.units.map((f) => `src/${f.slice(prog.dir.length + 1)}`);
-  const who = node.implicit ? 'The project' : `System node ${node.id}`;
-  job.log(`${who}: its PS program (${prog.units.length} C and assembly file(s) of ${prog.dir}/) for the Cortex-A9, by ${tool.via === 'local' ? GCC : `${GCC} in the image ${tool.image} ${tool.via === 'docker' ? 'in this computer\'s Docker' : 'on the ISE machine'}`}, with ${prog.startup ? `its ${prog.startup}` : 'Silinx\'s startup code'} and ${prog.script ? `its ${prog.script}` : 'Silinx\'s linker script (the on-chip memory)'}, in ${psBuildDir(node)}/.`);
+  job.log(psStartLine(node, prog, tool.via === 'local' ? GCC : `${GCC} in the image ${tool.image} ${tool.via === 'docker' ? 'in this computer\'s Docker' : 'on the ISE machine'}`));
   const text = [];
   // (its lines the console's once parsed: the job's own log not the compiler's raw output, which names the build folder)
   const quiet = { get cancelled() { return job.cancelled; }, procs: job.procs, log: (l) => text.push(String(l)) };
@@ -151,7 +134,7 @@ async function compilePs(job, name, files, node, tool) {
   const elf = psElf(new Uint8Array(bytes));
   if (elf.error) throw new Error(elf.error);
   const at = `${psBuildDir(node)}/${prog.elf}`;
-  job.log(`${who}: its PS program ${at}, ${elf.size} bytes loaded in the on-chip memory (${elf.memsz} of its ${(OCM.end - OCM.start) / 1024} KB used, its .bss and stack included), its entry 0x${elf.entry.toString(16).padStart(8, '0')}.`);
+  job.log(psDoneLine(node, at, elf));
   return { node: node.implicit ? null : node.id, elf: at, entry: elf.entry, size: elf.size, memsz: elf.memsz, warnings: warnings.length };
 }
 
