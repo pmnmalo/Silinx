@@ -7,14 +7,13 @@
 //   warning  a name that is no port of the top; a pin on no resource of the board; an I/O standard Silinx does not know
 //            of the family; the ports with no pin (when the top is known), as checkUcf's
 // The names are the interface's model's (x<1>), nextpnr's in the messages (x[1]).
-import { PCF, LPF, CST, CCF, XDC, QSF, constraintsFormatOf, deviceFamily, familyName } from '../packages/silinx-fpga/src/parts.js';
+import { PCF, LPF, CST, CCF, XDC, QSF, CONSTRAINTS_FORMATS, constraintsFormatOf, deviceFamily, familyName } from '../packages/silinx-fpga/src/parts.js';
 
 const FORMATS = { pcf: PCF, lpf: LPF, cst: CST, ccf: CCF, xdc: XDC, qsf: QSF };
-// a format's command that places a port: the messages'
-const PIN_COMMAND = { pcf: 'set_io', lpf: 'LOCATE COMP', cst: 'IO_LOC', ccf: 'NET', xdc: 'get_ports', qsf: 'set_location_assignment' };
-// the keyword of an I/O standard, a drive and a slew in the messages
-const KEYS = { lpf: { iostandard: 'IO_TYPE', drive: 'DRIVE', slew: 'SLEWRATE' }, cst: { iostandard: 'IO_TYPE', drive: 'DRIVE' }, ccf: { drive: 'DRIVE', slew: 'SLEW' },
-  qsf: { iostandard: 'IO_STANDARD' } };
+// a format's command that places a port, and the keyword of an I/O standard, a drive and a slew: the messages' (the
+// formats' registry's, #6070)
+const PIN_COMMAND = Object.fromEntries(CONSTRAINTS_FORMATS.filter(f => f.pinCommand).map(f => [f.id, f.pinCommand]));
+const KEYS = Object.fromEntries(CONSTRAINTS_FORMATS.filter(f => f.keys).map(f => [f.id, f.keys]));
 
 // the I/O standards nextpnr-ecp5 (ecp5/iotypes.inc) and Apicula (the Gowin's IO_TYPE) take: an unknown one warned
 const ECP5_IO = ['LVCMOS33', 'LVCMOS25', 'LVCMOS18', 'LVCMOS15', 'LVCMOS12', 'LVCMOS10', 'LVTTL33', 'LVCMOS33D', 'LVCMOS25D', 'LVDS', 'BLVDS25', 'MLVDS25',

@@ -13,6 +13,7 @@ export { boardConstraintsText } from './board-constraints.js';
 export { UCF, readConstraints } from './constraints.js';
 export { parseUcf, generateUcf, checkUcf, bitName, boardAutoAssign, periodNs, ucfPlacesPins, backAnnotateUcf, locsNotOnBoard } from './ucf.js';
 
+export { CONSTRAINTS_FORMATS, constraintsFormat } from './constraints-formats.js';
 export { PCF } from './pcf.js';
 export { LPF } from './lpf.js';
 export { CST } from './cst.js';
