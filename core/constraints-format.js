@@ -2,12 +2,12 @@
 // the System's FPGA nodes and the MCP server, #5581): UCF, the iCE40's PCF (#2296), the ECP5's LPF (#2302), the Gowin's
 // CST (#2303), the GateMate's CCF (#2431), the 7-series' XDC (#3142) or the Intel families' QSF (#5376). The interface's model is parseUcf's: a bus's bit
 // written x<1>, as PCF, LPF and XDC write x[1]; PCF's and LPF's own text stays nextpnr's. Isomorphic module.
-import { PCF, LPF, CST, CCF, XDC, QSF, constraintsFormatOf, generateUcf, parseUcf } from '../packages/silinx-fpga/src/parts.js';
+import { PCF, LPF, CST, CCF, XDC, QSF, constraintsFormat, constraintsFormatOf, generateUcf, parseUcf } from '../packages/silinx-fpga/src/parts.js';
 
 const toModel = net => net.replace(/\[(\d+)\]$/, '<$1>');
 const toPcf = net => net.replace(/<(\d+)>$/, '[$1]');
-// the formats nextpnr reads, its names (x[1])
-const NEXTPNR = { pcf: PCF, lpf: LPF, cst: CST, ccf: CCF };
+// the formats nextpnr reads, its names (x[1]): the formats' registry's (#6070)
+const NEXTPNR = Object.fromEntries(Object.entries({ pcf: PCF, lpf: LPF, cst: CST, ccf: CCF }).filter(([id]) => constraintsFormat(id).names === 'nextpnr'));
 const renamed = (o, f) => Object.fromEntries(Object.entries(o).map(([k, v]) => [f(k), v]));
 
 /** The pins of a constraints text: { assignments, clocks, other }. */
