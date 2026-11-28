@@ -3,7 +3,7 @@
 // sources and firmware, a Zynq PS's program's files, an FPGA's constraints and memory images) and its document's tab, as
 // an HDL file's VHD / V and a constraints file's UCF: a C source's C, a header's H, an assembly's ASM, a Python program's PY,
 // a firmware's HEX… Its tip the kind's name, New Source's where it has one (web/js/i18n.js translates them).
-import { isConstraintsFile, hdlLangOf } from '/core/file-kinds.js';
+import { isConstraintsFile, hdlLangOf } from '../../core/file-kinds.js';
 
 // [the file's name's end, its icon, its tip] (the first that matches)
 const KINDS = [
