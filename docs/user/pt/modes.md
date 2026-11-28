@@ -38,7 +38,10 @@ Modo…** (Project ▸ Change Mode…).
   **stopwatch-pico**, **clock-pico**, **lock-pico** e **uart-pico** (a sua consola o terminal), em MicroPython, num shield
   com as peças das placas FPGA: LEDs LD0..LD7, botões BTN0..BTN3, interruptores SW0..SW3 e um LCD 16x2 como mostrador,
   os mesmos nomes e o mesmo comportamento. O ESP32 DevKitC tem os mesmos cinco (blinky-esp32 … lock-esp32) no seu shield;
-  o seu uart espera que o seu MicroPython leia a sua consola. Os do Arduino vêm a seguir.
+  o seu uart espera que o seu MicroPython leia a sua consola. O Arduino Uno tem os mesmos cinco (blinky-arduino …
+  lock-arduino) como sketches Arduino no seu shield, os seus LEDs num registo de deslocamento 74HC595; o `.hex` de cada
+  sketch vem com ele, e **Compilar Firmware** (Compile Firmware) volta a fazê-lo quando o arduino-cli está instalado. O
+  seu uart espera pelo seu terminal série.
 
   Selecione a linha
   da placa no painel Design para o seu **Emular Nó** (Emulate Node), **Simular Nó** (Simulate Node) e **Programar Nó**
