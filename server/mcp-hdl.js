@@ -175,11 +175,12 @@ const FAILED = 'the compiler\'s messages, which quote the design\'s names and fi
 export const HDL_TOOLS = [
   {
     name: 'check_syntax', title: 'Check Syntax',
-    description: 'Parse and elaborate the design (or, with simulation, the test bench) as the application\'s Check Syntax does: the errors and warnings with their file and line, the design checks (latches, sensitivity lists, unused signals…) included, a C source or a drawing whose module cannot be made by its own errors; in a design and simulation project, as its Check Design does (its drawings named). With lint false, as with Edit ▸ Design Checks (Lint Warnings) off, their lint warnings left out (their errors kept).',
-    inputSchema: { type: 'object', properties: { project: PROJECT, top: STR('The module to elaborate (default: the project\'s top, or its test bench with simulation).'), simulation: { type: 'boolean', description: 'Check the simulation view (the test bench and the design).' },
+    description: 'Parse and elaborate the design (or, with simulation, the test bench) as the application\'s Check Syntax does: the errors and warnings with their file and line, the design checks (latches, sensitivity lists, unused signals…) included, a C source or a drawing whose module cannot be made by its own errors; in a design and simulation project, as its Check Design does (its drawings named). With file, one C or C++ source as its editor\'s Check Syntax: an FPGA\'s by Silinx HLS, a processor\'s (a PIC24\'s, an Arduino\'s, a Zynq PS program\'s) as its own C. With lint false, as with Edit ▸ Design Checks (Lint Warnings) off, their lint warnings left out (their errors kept).',
+    inputSchema: { type: 'object', properties: { project: PROJECT, top: STR('The module to elaborate (default: the project\'s top, or its test bench with simulation).'), file: STR('One C or C++ source to check (a path of the project), as its editor\'s Check Syntax.'), simulation: { type: 'boolean', description: 'Check the simulation view (the test bench and the design).' },
       lint: { type: 'boolean', description: 'The design checks\' lint warnings, as Edit ▸ Design Checks (Lint Warnings) (default true, the interface\'s default).' } }, required: ['project'], additionalProperties: false },
     annotations: { readOnlyHint: true },
-    async run({ project: name, top, simulation = false, lint = true }) {
+    async run({ project: name, top, file, simulation = false, lint = true }) {
+      if (file != null) return (await import('./mcp-check-file.js')).checkFile(name, file);   // (#6130)
       const view = await elaborateView(name, { top, sim: simulation, lint });
       const { design, top: mod } = view;
       // (a design project's: its drawings named, Check Design, as the interface's, #3891)

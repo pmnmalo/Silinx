@@ -10,8 +10,16 @@ import { blackboxModels, undeclaredBlackboxes } from '/core/c-blackbox.js';
 import { cState } from './state-c.js';
 import { filesState } from './state-files.js';
 import { designState } from './state-design.js';
+import { checkCpuC, cpuC, cpuOfSources, isCpuSource } from '/core/cpu-c.js';
 
 export const isC = (p) => /\.(c|cpp|cc|cxx)$/i.test(p || '');
+/** The processor a source of the open project is for (core/cpu-c.js: pic24, avr, ps…), or null: an FPGA's, Silinx HLS's
+ *  (#6127, #6128, #6129). */
+export const cpuOf = (p) => (S.project && isCpuSource(p) ? cpuOfSources(S.project, { files: filesState.fileTree || [], texts: designState.viewTexts || {} })(p) : null);
+/** A processor's source's checks, the editor's (its text) and Check Syntax's: its diagnostics. */
+export const cpuDiagnostics = (path, text, cpu) => checkCpuC(text, path, cpu, { files: filesState.fileTree || [] }).diagnostics;
+/** A processor's C's name (Check Syntax's "Analyzing XC16 C file"). */
+export const cpuName = (cpu) => cpuC(cpu).name;
 // (its badge: C or C++, #1590)
 export const cBadge = (p) => (/\.c$/i.test(p || '') ? 'C' : 'C++');
 

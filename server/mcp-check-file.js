@@ -1,0 +1,45 @@
+// Silinx - check_syntax of one C or C++ source (#6130), as the interface's Check Syntax of that file (its editor's
+// button, web/js/processes.js checkFileSyntax): a processor's C, C++ or sketch (a PIC24's, an Arduino's, a Zynq PS
+// program's) by its own checks (core/cpu-c.js, #6127), an FPGA's by Silinx HLS's (core/c-check.js, with the RTL
+// blackboxes it calls). Its lines and messages as the Console's.
+import * as P from './projects.js';
+import { toolError, readProject, projectText, diagLine, diagJson, diagMessage } from './mcp-util.js';
+import { makeMessage, messageData } from '../core/message.js';
+
+const IS_C = /\.(c|cpp|cc|cxx)$/i;
+// a failed check's lines quote the source's names (#3681)
+const FAILED = 'the C checker\'s messages, which quote the source\'s names';
+
+/** check_syntax's result for the file `rel` of the project `name`. */
+export async function checkFile(name, rel) {
+  const pj = await readProject(name);
+  const { cpuOfSources, cpuC, checkCpuC, isCpuSource } = await import('../core/cpu-c.js');
+  const tree = await P.fileTree(name);
+  const texts = {};
+  for (const f of tree.filter(f => /\.sys\.json$/i.test(f))) { try { texts[f] = await P.readFile(name, f); } catch { /* unreadable */ } }
+  const cpu = isCpuSource(rel) ? cpuOfSources(pj, { files: tree, texts })(rel) : null;
+  if (!cpu && !IS_C.test(String(rel))) throw toolError(`file: a C or C++ source (an FPGA's: Silinx HLS's; a processor's: its C, C++ or sketch), not '${rel}'; the HDL is checked with its design (check_syntax with no file)`);
+  const text = await projectText(name, rel, `no file '${rel}' in the project '${name}'`);
+  const lines = [], info = [];
+  let diags;
+  if (cpu) {
+    lines.push(`Analyzing ${cpuC(cpu).name} file "${rel}"`);
+    diags = checkCpuC(text, rel, cpu, { files: tree }).diagnostics;
+  } else {
+    lines.push(`Analyzing Silinx HLS file "${rel}"`);
+    const { checkC } = await import('../core/c-check.js');
+    const { blackboxesIn, blackboxChecks } = await import('../core/c-blackbox.js');
+    const r = checkC(text, rel);
+    if (r.top) info.push(`Top function: ${r.top}`);
+    const hls = r.ok ? await blackboxesIn(tree, f => P.readFile(name, f)).catch(() => null) : null;
+    diags = [...r.diagnostics.map(d => ({ ...d, file: rel })), ...(hls ? blackboxChecks(r, hls) : [])];
+  }
+  diags = diags.map(d => ({ ...d, tool: 'SilinxC' }));
+  const errors = diags.filter(d => d.severity === 'error'), warnings = diags.filter(d => d.severity !== 'error');
+  const ok = !errors.length;
+  const end = ok ? `Process "Check Syntax" of ${rel} completed successfully${warnings.length ? ` with ${warnings.length} warning(s)` : ''}`
+    : `Process "Check Syntax" of ${rel} failed (${errors.length} error(s), ${warnings.length} warning(s))`;
+  lines.push(...info, ...diags.map(diagLine), end);
+  const messages = [...diags.map(d => diagMessage(d, { process: 'Check Syntax' })), messageData(makeMessage({ text: end, severity: ok ? 'ok' : 'error', source: 'check', process: 'Check Syntax' }))];
+  return { untrusted: diags.length ? FAILED : undefined, text: lines.join('\n'), data: { project: name, file: rel, checker: cpu ? cpuC(cpu).name : 'Silinx HLS', ok, errors: errors.map(diagJson), warnings: warnings.map(diagJson), messages }, isError: false };
+}

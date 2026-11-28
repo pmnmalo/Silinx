@@ -98,7 +98,7 @@ export function scan(text, line, bad) {
 /** The lines of the source with the comments removed and the continued lines joined: [{ text, line, pos }], pos[i]
  *  the { line, col } in the source of text[i] (a comment is one space, at the comment's place; the tokens after a
  *  comment of several lines keep their own lines). An unterminated block comment is reported. */
-function logicalLines(source, bad) {
+export function logicalLines(source, bad) {
   const src = String(source).replace(/\r\n?/g, '\n');
   let text = '', pos = [], i = 0, line = 1, col = 1, inStr = null;
   const lines = [];
