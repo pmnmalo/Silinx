@@ -51,7 +51,7 @@ test('#5756 each processor board\'s project: a System of its one node, its board
   assert.deepEqual(processorProject(fresh('p'), 'basys2'), { error: 'no processor board \'basys2\' (the processor boards: arduino-uno, arduino-nano, explorer-1632, pico, pico-w, esp32-devkitc)' });
   assert.deepEqual(processorProject(fresh('p'), 'arduino-uno', { runtime: 'circuitpython' }), { error: 'the Arduino Uno has no Python firmware to choose' });
   assert.equal(processorProjectText('p', 'pico', 'pico/main.py'), 'Board project \'p\' made for the Raspberry Pi Pico: its firmware pico/main.py, which blinks its LED.');
-  assert.equal(processorProjectText('p', 'explorer-1632', null), 'Board project \'p\' made for the Explorer 16/32: no firmware yet: put its .hex (MPLAB X\'s) in its folder pic/ and make it the node\'s firmware (its row ▸ Open, or the MCP\'s edit_system).');
+  assert.equal(processorProjectText('p', 'explorer-1632', null), 'Board project \'p\' made for the Explorer 16/32: no firmware yet: its row\'s New Source makes its program in pic/ (its main.c, XC16\'s starter), and Compile Firmware its .hex (the MCP\'s new_source and run_process firmware).');
 });
 
 test('#5756 the AVR starter: its .hex its .asm assembled; run, its LED L (D13) toggled every 21 x 256 x 256 x 3 cycles or so', async () => {

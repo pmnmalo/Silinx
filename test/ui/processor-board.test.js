@@ -126,3 +126,23 @@ uiTest('#5756 in Portuguese: the Board Type, the Python firmware\'s label, the c
   }
   assert.deepEqual(await warnings(page), []);
 });
+
+uiTest('#6104 New Project: an Explorer 16/32 alone, no firmware yet: the console\'s line says its row\'s New Source and Compile Firmware make it; Portuguese', E, async (page) => {
+  for (const [l, name, line] of [
+    [L.en, 'PicB', 'Board project \'PicB\' made for the Explorer 16/32: no firmware yet: its row\'s New Source makes its program in pic/ (its main.c, XC16\'s starter), and Compile Firmware its .hex (the MCP\'s new_source and run_process firmware).'],
+    [L.pt, 'PicPt', 'Projeto Placa \'PicPt\' criado para a Explorer 16/32: ainda sem firmware: a Nova Fonte da sua linha faz o seu programa em pic/ (o seu main.c, o modelo do XC16), e o Compilar Firmware o seu .hex (o new_source e o run_process firmware do MCP).'],
+  ]) {
+    if (l === L.pt) await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
+    try {
+      await toSettings(page, name, l, 'pic24');
+      await page.dialogButton(l.next);
+      await page.dialogButton(l.finish);
+      await page.waitNoDialog();
+      await page.waitFor((n) => window.Silinx.project?.name === n, [name], { what: `${name} open` });
+      await page.waitFor((t) => window.__console().includes(t), [line], { what: 'its line' });
+    } finally {
+      await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en'));
+    }
+  }
+  assert.deepEqual(await warnings(page), []);
+});
