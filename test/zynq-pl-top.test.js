@@ -11,6 +11,9 @@ import { zynqPlTop, plTopWiring, GP0 } from '../core/zynq-pl-top.js';
 import { normalizeRegmap } from '../core/regmap.js';
 import { generateRegmap } from '../core/regmap-hdl.js';
 import { compile, elaborate, simulate } from '../core/compile.js';
+import { PS7_PORTS } from '../packages/silinx-hdl/src/unisim-ps7-ports.js';
+import { ps7Ports, installedCellsXtra } from '../scripts/ps7-ports.mjs';
+import { otherPs7Ports } from './ps7-standin.mjs';
 
 const MAP = normalizeRegmap({ name: 'cnt_regs', bus: 'axi', registers: [{ name: 'enable', addr: 0, width: 1, access: 'rw', reset: 0 },
   { name: 'count', addr: 4, width: 16, access: 'ro' }, { name: 'clear', addr: 8, width: 1, access: 'wo', strobe: true }] });
@@ -83,12 +86,16 @@ test('#4688 the PL top\'s wiring: the registers to the module\'s ports, its clk 
 // the stand-ins: the PS7 (FCLK_CLK0 at 100 MHz, its reset released; the A9's word accesses on M_AXI_GP0), BIBUF, BUFG
 // (the VHDL top's `use UNISIM.VCOMPONENTS.ALL`: the package, empty as Silinx's own; its components the stand-ins below)
 const VCOMP = { path: 'vcomponents.vhd', text: 'package VCOMPONENTS is\nend VCOMPONENTS;\n' };
-const STANDINS = ['`timescale 1ns/1ps',
+// (every other port of the PS7's for the Verilog top, which connects them all, #6044: test/ps7-standin.mjs)
+const STANDIN_OWN = new Set(['MIO', 'PSCLK', 'PSPORB', 'PSSRSTB', 'DDRA', 'DDRBA', 'DDRCASB', 'DDRCKE', 'DDRCKN', 'DDRCKP', 'DDRCSB', 'DDRDM', 'DDRDQ', 'DDRDQSN', 'DDRDQSP',
+  'DDRDRSTB', 'DDRODT', 'DDRRASB', 'DDRVRN', 'DDRVRP', 'DDRWEB', 'FCLKCLK', 'FCLKRESETN', ...GP0.map(([s]) => `MAXIGP0${s}`)]);
+const standins = (lang) => ['`timescale 1ns/1ps',
   'module BIBUF (inout IO, inout PAD); endmodule', 'module BUFG (input I, output O); assign O = I; endmodule',
   `module PS7 (inout [53:0] MIO, inout PSCLK, inout PSPORB, inout PSSRSTB, inout [14:0] DDRA, inout [2:0] DDRBA, inout DDRCASB, inout DDRCKE, inout DDRCKN, inout DDRCKP, inout DDRCSB,
   inout [3:0] DDRDM, inout [31:0] DDRDQ, inout [3:0] DDRDQSN, inout [3:0] DDRDQSP, inout DDRDRSTB, inout DDRODT, inout DDRRASB, inout DDRVRN, inout DDRVRP, inout DDRWEB,
   output reg [3:0] FCLKCLK = 0, output reg [3:0] FCLKRESETN = 0,
-  ${GP0.map(([s, d, wd]) => `${d === 'out' ? 'output reg' : 'input'} ${wd === 1 ? '' : `[${wd - 1}:0] `}MAXIGP0${s}${d === 'out' ? ' = 0' : ''}`).join(', ')});`,
+  ${[...GP0.map(([s, d, wd]) => `${d === 'out' ? 'output reg' : 'input'} ${wd === 1 ? '' : `[${wd - 1}:0] `}MAXIGP0${s}${d === 'out' ? ' = 0' : ''}`),
+    ...otherPs7Ports(STANDIN_OWN, lang)].join(', ')});`,
   '  always #5 FCLKCLK[0] = ~FCLKCLK[0];',
   '  task wr(input [31:0] a, input [31:0] d, input [11:0] id); begin',
   '    @(negedge FCLKCLK[0]); MAXIGP0AWADDR = a; MAXIGP0AWID = id; MAXIGP0AWVALID = 1; MAXIGP0WDATA = d; MAXIGP0WSTRB = 4\'hf; MAXIGP0WVALID = 1;',
@@ -108,18 +115,19 @@ const STANDINS = ['`timescale 1ns/1ps',
   '    wr(32\'h43c00000, 0, 12\'h0a3);', '    rd(32\'h43c00004, 12\'h0b4, v2);', '    wr(32\'h43c00008, 1, 12\'h0a5);',   // (stopped, read, cleared)
   '    rd(32\'h43c00004, 12\'h0b6, v1);',
   '    $display("count %0d then %0d (counting: %b); after clear %0d", v2 - 0, v2, v2 > 20, v1);', '    $finish;', '  end', 'endmodule', ''].join('\n');
+const STANDINS = { vhdl: standins('vhdl'), verilog: standins('verilog') };
 
 test('#4688 the PL top in VHDL and in Verilog: compiled and elaborated, no error nor warning; simulated against the PS7\'s stand-in: written, the count read back, each ID given back', () => {
   for (const lang of ['vhdl', 'verilog']) {
     const t = zynqPlTop({ module: MODULE, map: MAP, lang });
     const slave = generateRegmap(MAP, { lang });
     const files = [{ path: slave.file, text: slave.code }, { path: `counter.${lang === 'vhdl' ? 'vhd' : 'v'}`, text: COUNTER[lang] }, { path: t.file, text: t.code }];
-    const lib = compile([VCOMP, ...files, { path: 'standins.v', text: STANDINS }]);
+    const lib = compile([VCOMP, ...files, { path: 'standins.v', text: STANDINS[lang] }]);
     const d = elaborate(lib, 'counter_zynq');
     // (no error and no warning, the compiler's and the elaboration's; the lint left out: the PS7's stand-in drives nothing it
     // knows of, so its nets would look sourceless; Vivado's build with the real PS7 is the board check's)
     assert.deepEqual([...lib.errors, ...d.diags].map((e) => `${e.severity}: ${e.message}`), [], lang);
-    const r = simulate([VCOMP, ...files, { path: 'standins.v', text: STANDINS }, { path: 'tb.v', text: '`timescale 1ns/1ps\nmodule tb; wire [53:0] mio; wire [3:0] led; counter_zynq dut (.FIXED_IO_mio(mio), .led(led)); endmodule\n' }],
+    const r = simulate([VCOMP, ...files, { path: 'standins.v', text: STANDINS[lang] }, { path: 'tb.v', text: '`timescale 1ns/1ps\nmodule tb; wire [53:0] mio; wire [3:0] led; counter_zynq dut (.FIXED_IO_mio(mio), .led(led)); endmodule\n' }],
       'tb', { until: 1e7 });
     assert.deepEqual(r.errors, [], lang);
     const log = r.sim.log.map((l) => l.text);
@@ -135,12 +143,49 @@ test('#4688 the PL top in VHDL and in Verilog: compiled and elaborated, no error
 test('#4688 the PL top for the Silinx toolchain (fixedIo false): no fixed IO, no BIBUF, the PS7\'s MIO and DDR left unconnected; still simulated the same', () => {
   for (const lang of ['vhdl', 'verilog']) {
     const t = zynqPlTop({ module: MODULE, map: MAP, lang, fixedIo: false });
-    assert.doesNotMatch(t.code, /FIXED_IO_|DDR_|BIBUF|\bMIO\b/, lang);
+    assert.doesNotMatch(t.code, /FIXED_IO_|DDR_|BIBUF/, lang);
+    // (the PS7's MIO: left out of the VHDL top's component; on a wire of its own in the Verilog top, which connects every port, #6044)
+    if (lang === 'vhdl') assert.doesNotMatch(t.code, /\bMIO\b/);
+    else assert.match(t.code, /^        \.MIO\(ps7_nc_mio\),$/m);
     assert.match(t.code, lang === 'vhdl' ? /MAXIGP0AWADDR => gp0_awaddr/ : /\.MAXIGP0AWADDR\(gp0_awaddr\)/);
     const slave = generateRegmap(MAP, { lang });
     const r = simulate([VCOMP, { path: slave.file, text: slave.code }, { path: `counter.${lang === 'vhdl' ? 'vhd' : 'v'}`, text: COUNTER[lang] }, { path: t.file, text: t.code },
-      { path: 'standins.v', text: STANDINS }, { path: 'tb.v', text: '`timescale 1ns/1ps\nmodule tb; wire [3:0] led; counter_zynq dut (.led(led)); endmodule\n' }], 'tb', { until: 1e7 });
+      { path: 'standins.v', text: STANDINS[lang] }, { path: 'tb.v', text: '`timescale 1ns/1ps\nmodule tb; wire [3:0] led; counter_zynq dut (.led(led)); endmodule\n' }], 'tb', { until: 1e7 });
     assert.deepEqual(r.errors, [], lang);
     assert.deepEqual(r.sim.log.map((l) => l.text).filter((l) => /^(write|read) /.test(l)).map((l) => l.split(':')[1].trim().split(' ')[1]), ['0a1', '0b2', '0a3', '0b4', '0a5', '0b6'], lang);
   }
 });
+
+// the PS7's ports as the Verilog top connects them: { name: its net or constant }
+const ps7Connections = (code) => Object.fromEntries([...code.slice(code.indexOf('    PS7 ps7_i (')).split('\n    );')[0].matchAll(/^        \.(\w+)\((.*?)\),?$/gm)].map((m) => [m[1], m[2]]));
+
+test('#6044 the PS7\'s ports: its 620 of Yosys\'s cells_xtra.v (325 inputs, 274 outputs, 21 inouts), the table the installed Yosys\'s', () => {
+  const count = (d) => PS7_PORTS.filter(([, x]) => x === d).length;
+  assert.deepEqual([PS7_PORTS.length, count('in'), count('out'), count('inout')], [620, 325, 274, 21]);
+  assert.deepEqual(new Set(PS7_PORTS.map(([n]) => n)).size, 620);
+  for (const [n, d, w] of [['MIO', 'inout', 54], ['FCLKCLK', 'out', 4], ['FCLKRESETN', 'out', 4], ['MAXIGP0RDATA', 'in', 32], ['MAXIGP0ARADDR', 'out', 32], ['IRQF2P', 'in', 20], ['EMIOGPIOO', 'out', 64]])
+    assert.deepEqual(PS7_PORTS.find(([x]) => x === n), [n, d, w]);
+  assert.deepEqual(ps7Ports(installedCellsXtra()), PS7_PORTS);
+});
+
+for (const fixedIo of [true, false]) {
+  test(`#6044 the Verilog top${fixedIo ? '' : ' for the Silinx toolchain (no fixed IO)'}: every PS7 port connected once; those it does not use, the inputs tied low, the outputs and inouts on wires of their own; the VHDL top's component only those it uses`, () => {
+    const t = zynqPlTop({ module: MODULE, map: MAP, lang: 'verilog', fixedIo });
+    const c = ps7Connections(t.code);
+    assert.deepEqual(Object.keys(c).sort(), PS7_PORTS.map(([n]) => n).sort());
+    const used = new Set(['FCLKCLK', 'FCLKRESETN', ...GP0.map(([s]) => `MAXIGP0${s}`), ...(fixedIo ? ['MIO', 'PSCLK', 'PSPORB', 'PSSRSTB', 'DDRA', 'DDRBA', 'DDRCASB', 'DDRCKE',
+      'DDRCKN', 'DDRCKP', 'DDRCSB', 'DDRDM', 'DDRDQ', 'DDRDQSN', 'DDRDQSP', 'DDRDRSTB', 'DDRODT', 'DDRRASB', 'DDRVRN', 'DDRVRP', 'DDRWEB'] : [])]);
+    for (const [n, d, w] of PS7_PORTS) {
+      if (used.has(n)) { assert.doesNotMatch(c[n], /^ps7_nc_|1'b0/, n); continue; }
+      if (d === 'in') assert.equal(c[n], w === 1 ? '1\'b0' : `{${w}{1'b0}}`, n);
+      else {
+        assert.equal(c[n], `ps7_nc_${n.toLowerCase()}`, n);
+        assert.match(t.code, new RegExp(`^    wire ${w === 1 ? '' : `\\[${w - 1}:0\\]`}\\s*ps7_nc_${n.toLowerCase()};$`, 'm'), n);
+      }
+    }
+    assert.equal(Object.values(c).filter((v) => /1'b0/.test(v)).length, PS7_PORTS.filter(([n, d]) => d === 'in' && !used.has(n)).length);
+    // (the VHDL top: its component and its port map the ports it uses alone, as before)
+    const v = zynqPlTop({ module: MODULE, map: MAP, lang: 'vhdl', fixedIo }).code;
+    assert.equal([...v.slice(v.indexOf('ps7_i : PS7')).split(');')[0].matchAll(/^\s+(\w+) =>/gm)].length, used.size);
+  });
+}
