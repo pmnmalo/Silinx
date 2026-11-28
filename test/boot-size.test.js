@@ -6,8 +6,9 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { bootSize, why } from '../scripts/boot-size.mjs';
 
-// on 2026-11-28, after the toolchain's step lists left its index (#5093): 823 modules, 4,431 KiB minified
-const BUDGET = { modules: 830, eagerKiB: 4470 };
+// on 2026-11-28, after the toolchain's step lists left its index (#6056) and the System's code (#6059): 714 modules,
+// 4,183 KiB minified (main had 940 and 4,933)
+const BUDGET = { modules: 720, eagerKiB: 4220 };
 
 const size = bootSize();
 
@@ -28,6 +29,13 @@ test('#5093 the toolchain\'s flows load on first use, not at start-up', async ()
   }
   // (its light entry does, for the page's family profiles: the step lists' data)
   assert.deepEqual(why(r.graph, 'packages/silinx-fpga/src/open-flow-steps.js')?.slice(-2), ['packages/silinx-fpga/src/parts.js', 'packages/silinx-fpga/src/open-flow-steps.js']);
+});
+
+test('#5093 the System\'s editor, its simulators and the PIC24 emulator load on first use (#6059)', async () => {
+  const r = await size;
+  for (const heavy of ['web/js/system-open.js', 'core/system-run.js', 'core/system-emu.js', 'packages/silinx-pic24/src/index.js']) {
+    assert.equal(why(r.graph, heavy), null, `${heavy} loads at start-up: ${why(r.graph, heavy)?.join(' → ')}`);
+  }
 });
 
 test('#5093 why: the static chain from app.js to a module', () => {

@@ -340,8 +340,8 @@ test('#3461 related tests: the repository\'s checks, for every change — each o
     assert.match(f, /^test\/[^/]+\.test\.js$/, f);
     assert.ok(fs.existsSync(path.join(ROOT, f)), `${f} is there`);
     // it reads the tracked files or a folder of the repository, not one module; or every MCP tool (#5096); every pin the
-    // tracked files declare, every workflow (#5951)
-    assert.match(fs.readFileSync(path.join(ROOT, f), 'utf8'), /\breaddirSync\(|'ls-files'|\bscanRepo\(|import \{ TOOLS \} from '\.\.\/server\/mcp\.js'|\bcollectPins\(ROOT\)|\bworkflowFiles\(DIR\)/, f);
+    // tracked files declare, every workflow (#5951); the page's whole static closure, bundled (#6056)
+    assert.match(fs.readFileSync(path.join(ROOT, f), 'utf8'), /\breaddirSync\(|'ls-files'|\bscanRepo\(|import \{ TOOLS \} from '\.\.\/server\/mcp\.js'|\bcollectPins\(ROOT\)|\bworkflowFiles\(DIR\)|\bbootSize\(\)/, f);
   }
   // added to the tests of a change, each once; those not in the repository left out
   const files = { 'test/a.test.js': '', 'test/old-name.test.js': '', 'test/docs.test.js': '' };
