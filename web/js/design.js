@@ -408,9 +408,11 @@ export function inView(role, sim) {
   return true;
 }
 
-// Set as Top Module, or on the top module Unset as Top Module (#1220): the project has no top then
-export const topMenuItem = (mod, set) => (mod && S.project?.top && mod.toLowerCase() === S.project.top.toLowerCase()
-  ? { label: 'Unset as Top Module', action: () => unsetTop() } : { label: 'Set as Top Module', action: set });
+// Set as Top Module, or on the top module Unset as Top Module (#1220): the project has no top then; none in the
+// Simulation view, but in the Tasks layout's one design tree, whatever the view a test bench made left (#6161)
+export const topMenuItem = (mod, set) => (designState.view === 'sim' && !oneTree() ? null
+  : mod && S.project?.top && mod.toLowerCase() === S.project.top.toLowerCase()
+    ? { label: 'Unset as Top Module', action: () => unsetTop() } : { label: 'Set as Top Module', action: set });
 export async function unsetTop() {
   const old = S.project?.top;
   if (!old) return;
@@ -430,7 +432,7 @@ function ownDrawingCommands(mod, file) {
 function moduleContextMenu(e, mod, file) {
   const isSimView = designState.view === 'sim';
   popupMenu([
-    isSimView ? null : topMenuItem(mod, () => setTop(mod, false)),
+    topMenuItem(mod, () => setTop(mod, false)),
     // (what a double-click opens: its drawing, else its HDL, #2872)
     { label: 'Open', action: () => openModuleSource(mod) },
     // (its HDL or C in the user's editor, #4017: not a drawing's, which the drawing makes)

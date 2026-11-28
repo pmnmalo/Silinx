@@ -1,7 +1,7 @@
 // Usability (#5206, phase 2): a project's lifecycle as a person goes through it: File ▸ New Project… (its wizard, the
 // Basys2 chosen, VHDL), Project ▸ New Source… of each kind it offers (a VHDL module and a Verilog one with their ports,
 // a schematic, a state diagram, an ASM chart, a Boolean algebra, a Petri net, a circuit, a test bench of the VHDL
-// module, a constraints file, a memory file, a C and a C++ function, a guided lab; the Clocking Wizard and the Block
+// module, a memory file (no constraints file since #5873: I/O Pin Planning makes it), a C and a C++ function, a guided lab; the Clocking Wizard and the Block
 // Memory through their wizards), the top set from a module's row, one removed (Undo, Redo), one opened and renamed (its
 // file and the test bench that uses it), the top changed, File ▸ Export Project (.zip)…, Import Project… of that zip as
 // a new project, closed and opened again. After every step the page and the disk agree with the project's model
@@ -44,7 +44,6 @@ const SOURCES = [
   { type: 'Digital Electronic Circuit', kind: 'circ', name: 'board', lines: [made('src/board.vhd', 'src/board.circ.json'), "Created Digital Electronic Circuit 'src/board.circ.json'."] },
   // (the Silinx interface's: the bench simulated, the ISE style's: selected in its Simulation view)
   { type: 'Test Bench', kind: 'tb', name: 'tb_alu', lang: 'vhdl', uut: 'alu', lines: ["Created Test Bench (VHDL) 'sim/tb_alu.vhd'.", "Top-level simulation module set to 'tb_alu'."], ise: ["Created Test Bench (VHDL) 'sim/tb_alu.vhd'."] },
-  { type: 'Implementation Constraints File', kind: 'ucf', name: 'pins', lines: ["Created Implementation Constraints File 'constraints/pins.ucf'."] },
   { type: 'Memory Initialization File (.mem)', kind: 'mem', name: 'rom', lines: ["Created Memory Initialization File (.mem) 'src/rom.mem'."] },
   { type: 'C Function (HLS)', kind: 'c', name: 'add', lines: ["Created C Function (HLS) 'src/add.c'."] },
   { type: 'C++ Function (HLS)', kind: 'cpp', name: 'mul', lines: ["Created C++ Function (HLS) 'src/mul.cpp'."] },
@@ -86,7 +85,7 @@ async function lifecycle(page, title) {
   // the Petri net removed (its drawing and its HDL out of the project, left in the folder), Undo, Redo
   await s.act('Remove from Project', { row: 'net' }, async () => {
     const q = await s.a.remove('net');
-    const [want] = await s.trs(["Remove 'src/net.pn.json' and its HDL file 'src/net.vhd' from the project?\n(The files stay in the project folder: Undo or Add to Project in the Files view brings them back.)"]);
+    const [want] = await s.trs(["Remove 'src/net.pn.json' and its HDL file 'src/net.vhd' from the project?\n(The files stay in the project folder: Undo or Add to Project in the Files view brings them back.)\n\nRemove and Delete Files moves them to the workspace's .trash folder."]);   // (its second button, #5720)
     assert.equal(q, want);
   }, { update: (m) => m.remove('net'), lines: ['Removed src/net.pn.json and its HDL file src/net.vhd from the project (the files are kept in the project folder).'] });
   await s.act('Edit ▸ Undo', {}, () => s.a.editMenu('Undo'), { update: (m) => m.restore('net'), lines: ['Undo: Remove from Project.'] });

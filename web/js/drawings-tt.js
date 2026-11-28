@@ -157,7 +157,7 @@ export function refreshTtSchematic(ttPath, model) {
 export function ttContextMenu(e, file) {
   popupMenu([
     { label: 'Open', action: () => openTt(file) },
-    designState.view === 'sim' ? null : topMenuItem(drawnTop(file), () => setViewAsTop(file)),
+    topMenuItem(drawnTop(file), () => setViewAsTop(file)),
     { label: 'Rename…', action: () => renameDialog(file) },
     { label: 'Duplicate…', action: () => import('./design-duplicate.js').then(m => m.duplicateDialog(file)) },   // (#5862)
     { label: 'Remove…', command: 'Remove from Project', action: () => removeModule(file) },   // (after Duplicate, #5897)

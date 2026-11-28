@@ -58,7 +58,7 @@ const BLINKY = [
   '      verilog u_pre - prescaler [Verilog*] [VHDL] (counter.v)',
   '      asm u_speed - speed_ctrl [ASM*] [VHDL] (speed_ctrl.asm.json)',
   '      ucf top.ucf',
-  '      file rom.mem',
+  '      srcMem rom.mem',   // (its own icon, MEM, #6126)
 ];
 
 uiTest('#4591 ISE style ▸ Implementation view: the constraints and the memory images under the top module, their processes, opened, the file\'s menu; none in the Simulation view; in Portuguese', E, async (page) => {
@@ -115,9 +115,9 @@ const filesRows = (page, sel) => page.eval((s) => [...document.querySelectorAll(
 const shownTabs = (page) => page.eval(() => [...document.querySelectorAll('#left-tabs .tab')].filter((t) => t.getClientRects().length)
   .map((t) => `${t.querySelector('.tab-lbl').textContent}${t.querySelector('.tab-lbl').getClientRects().length && getComputedStyle(t.querySelector('.tab-lbl')).position !== 'absolute' ? '' : ' (icon)'}`));
 // (the files of the flow only, not the design's sources: the Design page's, #4622; under the top module, #4651)
-const FILES = ['moduleTop top (top.vhd)', '  ucf top.ucf (constraints/top.ucf)', '  file rom.mem (src/rom.mem)'];
+const FILES = ['moduleTop top (top.vhd)', '  ucf top.ucf (constraints/top.ucf)', '  srcMem rom.mem (src/rom.mem)'];
 // (with no top module: on their own, #4651)
-const NO_TOP = ['ucf top.ucf (constraints/top.ucf)', 'file rom.mem (src/rom.mem)'];
+const NO_TOP = ['ucf top.ucf (constraints/top.ucf)', 'srcMem rom.mem (src/rom.mem)'];
 
 uiTest('#4609 Silinx ▸ Implement and Emulate: a Files tab after theirs, the constraints and the memory images (not the sources, #4622), under the top module or on their own with no top (#4651), opened from there, the file\'s menu; the processes back under the task\'s tab; the Design page without the constraints; in Portuguese', E, async (page) => {
   await makeProject(env, { name: 'FF_tasks', template: 'blinky', files: { 'src/rom.mem': '00\n01\n' } });
