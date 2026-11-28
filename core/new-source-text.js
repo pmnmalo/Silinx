@@ -7,7 +7,7 @@ import { constraintsFormatOf } from '../packages/silinx-fpga/src/parts.js';
 
 /** The kinds of source (the MCP's new_source's types). */
 export const SOURCE_KINDS = ['module', 'package', 'test_bench', 'constraints', 'mem', 'c', 'cpp', 'ps', 'schematic', 'asm', 'fsm', 'petri', 'circuit', 'boolean', 'regmap', 'lab',
-  'sketch', 'c_source', 'cpp_source', 'assembly', 'python'];
+  'sketch', 'c_source', 'cpp_source', 'assembly', 'c_header', 'python'];
 const CONSTRAINTS = { ucf: T.ucfTemplate, pcf: T.pcfTemplate, lpf: T.lpfTemplate, cst: T.cstTemplate, ccf: T.ccfTemplate, xdc: T.xdcTemplate, qsf: T.qsfTemplate };
 // a drawing's or a C function's name from the file's
 const ident = n => String(n).replace(/[^A-Za-z0-9_]/g, '_');
@@ -17,9 +17,10 @@ const ident = n => String(n).replace(/[^A-Za-z0-9_]/g, '_');
  * 'verilog'; a module's entity, arch (VHDL) and ports; a test bench's uut (core/uut-info.js uutInfo); a constraints file's
  * format (ucf, pcf, lpf, cst, ccf, xdc, qsf; the device's when not given); a circuit's template ({ id, params }: the Digital
  * Electronic Circuit Wizard's assembly; none, a half breadboard and its supply), a state diagram's (the FSM Wizard's;
- * none, an empty diagram); a microcontroller's sketch, C, C++, assembly or Python file, empty. Throws for an unknown kind.
+ * none, an empty diagram); a microcontroller's sketch, C, C++, assembly, header or Python file, empty (`device`, its kind
+ * of device, core/source-types.js: a PIC24's main.c XC16's starter, its assembly xc16-as's, #6093). Throws for an unknown kind.
  */
-export async function sourceText(kind, { file, lang = 'vhdl', pj = {}, entity, arch, ports = [], uut, format, template } = {}) {
+export async function sourceText(kind, { file, lang = 'vhdl', pj = {}, entity, arch, ports = [], uut, format, template, device = null } = {}) {
   const n = ident(file);
   switch (kind) {
     case 'module': return lang === 'vhdl' ? T.vhdlModule(entity, arch, ports, pj) : T.vlogModule(entity, ports, pj);
@@ -45,10 +46,20 @@ export async function sourceText(kind, { file, lang = 'vhdl', pj = {}, entity, a
     case 'lab': return `${JSON.stringify((await import('./labs.js')).newLab(file, { top: pj.top, simTop: pj.simTop }), null, 2)}\n`;
     // a microcontroller's (#5873: core/source-types.js): its program's files, empty
     case 'sketch': return `// ${file}.ino: an Arduino sketch.\n\nvoid setup() {\n}\n\nvoid loop() {\n}\n`;
-    case 'c_source': return `// ${file}.c: a C source of the program.\n`;
+    case 'c_source': return device === 'pic24' ? pic24C(file) : `// ${file}.c: a C source of the program.\n`;
     case 'cpp_source': return `// ${file}.cpp: a C++ source of the program.\n`;
-    case 'assembly': return `; ${file}.asm: an AVR assembly program (avra).\nloop:\n    rjmp loop\n`;
+    case 'assembly': return device === 'pic24' ? pic24Asm(file) : `; ${file}.asm: an AVR assembly program (avra).\nloop:\n    rjmp loop\n`;
+    case 'c_header': { const g = `${n.toUpperCase()}_H`; return `// ${file}.h: a C header of the program.\n#ifndef ${g}\n#define ${g}\n\n#endif\n`; }
     case 'python': return `# ${file}.py: a Python program (MicroPython or CircuitPython).\n`;
     default: throw new Error(`no source of kind '${kind}'`);
   }
 }
+
+// a PIC24's C (#6093): its main.c XC16's starter (its device's header, the JTAG port off: RA0, RA1, RA4 and RA5 the
+// Explorer 16/32's LEDs D3, D4, D7, D8, #6027; the watchdog off; the LEDs on), another file a unit of the program
+const pic24C = file => (file === 'main'
+  ? `// main.c: the PIC24's program (XC16).\n#include <xc.h>\n\n#pragma config JTAGEN = OFF   // the JTAG port off: RA0, RA1, RA4, RA5 free for the LEDs D3, D4, D7, D8\n#pragma config FWDTEN = OFF   // the watchdog off\n\nint main(void) {\n    ANSA = 0;                  // port A digital\n    TRISA = 0xff00;            // RA0-RA7 outputs: the LEDs D3-D10\n    LATA = 0x00ff;\n    while (1) {\n    }\n}\n`
+  : `// ${file}.c: a C source of the PIC24's program (XC16).\n#include <xc.h>\n`);
+// a PIC24's assembly program in xc16-as's syntax (#6093, #5931): its device's names, its entry __reset, the stack (no
+// configuration word: xc16-as's config directive is deprecated, a warning; `config __FWDT, FWDTEN_OFF` turns the watchdog off)
+const pic24Asm = file => `; ${file}.s: a PIC24 assembly program (xc16-as).\n    .include "p24FJ1024GB610.inc"\n    .global __reset\n    .text\n__reset:\n    mov #__SP_init, w15     ; the stack\n    mov #__SPLIM_init, w0\n    mov w0, SPLIM\nloop:\n    bra loop\n`;

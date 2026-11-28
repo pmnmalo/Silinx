@@ -125,3 +125,21 @@ test('#5488 new_source in a System project: the first FPGA node\'s folder, its b
   await refused({ name: 'x', node: 'nope' }, 'node: no node \'nope\' in the System (uno, fpga)');
   await refused({ name: 'x', node: 'uno', location: 'fpga' }, 'location: not in the node uno\'s folder');
 });
+
+test('#6093 new_source on a PIC24 node: its C (main.c XC16\'s starter), its assembly (a .s, xc16-as\'s), a header, in its folder; an Arduino Sketch refused', async () => {
+  await P.createProject({ name: 'pns', template: 'uart-fpga-pic24' });
+  const at = (p) => fs.readFileSync(path.join(P.projectDir('pns'), p), 'utf8');
+  const main = await ok('new_source', { project: 'pns', type: 'c_source', name: 'main', node: 'pic' });
+  assert.deepEqual([main.text, main.data.path], ['Created C Source \'pic/main.c\'.', 'pic/main.c']);
+  assert.match(at('pic/main.c'), /^\/\/ main\.c: the PIC24's program \(XC16\)\.\n#include <xc\.h>\n\n#pragma config JTAGEN = OFF /);
+  const s = await ok('new_source', { project: 'pns', type: 'assembly', name: 'blink', node: 'pic' });
+  assert.deepEqual([s.text, s.data.path], ['Created Assembly \'pic/blink.s\'.', 'pic/blink.s']);
+  assert.match(at('pic/blink.s'), /^; blink\.s: a PIC24 assembly program \(xc16-as\)\.\n    \.include "p24FJ1024GB610\.inc"\n/);
+  const h = await ok('new_source', { project: 'pns', type: 'c_header', name: 'io', node: 'pic' });
+  assert.deepEqual([h.text, at('pic/io.h')], ['Created C Header \'pic/io.h\'.', '// io.h: a C header of the program.\n#ifndef IO_H\n#define IO_H\n\n#endif\n']);
+  const no = await call('new_source', { project: 'pns', type: 'sketch', name: 'x', node: 'pic' });
+  assert.deepEqual([no.isError, no.text], [true, 'new_source: Arduino Sketch: not a source of a PIC24']);
+  // (a header on an FPGA: not one of its sources)
+  const fh = await call('new_source', { project: 'pns', type: 'c_header', name: 'x', node: 'fpga' });
+  assert.deepEqual([fh.isError, fh.text], [true, 'new_source: C Header: not a source of an FPGA']);
+});

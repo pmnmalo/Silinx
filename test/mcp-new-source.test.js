@@ -29,7 +29,7 @@ before(async () => {
 });
 
 // new_source's types (#5873: no constraints file; a microcontroller's program's)
-const TYPES = 'module, test_bench, package, mem, c, cpp, ps, schematic, fsm, asm, petri, boolean, circuit, regmap, lab, sketch, c_source, cpp_source, assembly, python';
+const TYPES = 'module, test_bench, package, mem, c, cpp, ps, schematic, fsm, asm, petri, boolean, circuit, regmap, lab, sketch, c_source, cpp_source, assembly, c_header, python';
 
 test('new_source: a module with its ports and its test bench, in VHDL and in Verilog: compiled, elaborated, simulated', async () => {
   const ports = [{ name: 'clk', dir: 'in' }, { name: 'rst', dir: 'in' }, { name: 'q', dir: 'out', msb: 7, lsb: 0 }];

@@ -150,3 +150,12 @@ test('#5873 import_source in a System: each node its device\'s files, in its fol
   await fails('import_source', { project: 'p', files: ['inv.vhd'], node: 'fpga' }, 'node: a System project\'s node');
   assert.deepEqual((await P.fileTree('sys')).filter(f => /main\.py$|uno\/inv/.test(f)), []);
 });
+
+test('#6093 import_source on a PIC24 node: its C, headers, assembly (.s, .asm), .hex and drawings, in its folder; an Arduino sketch refused, nothing copied', async () => {
+  await P.createProject({ name: 'psys', template: 'uart-fpga-pic24' });
+  put('util.c', '#include <xc.h>\n'); put('io.h', '#define X 1\n'); put('lcd.s', '    .text\n'); put('old.asm', '    .text\n'); put('blink.ino', 'void setup() {}\nvoid loop() {}\n');
+  const r = await ok('import_source', { project: 'psys', files: ['util.c', 'io.h', 'lcd.s', 'old.asm'], node: 'pic' });
+  assert.deepEqual(r.data.added.map(a => a.path), ['pic/util.c', 'pic/io.h', 'pic/lcd.s', 'pic/old.asm']);
+  await fails('import_source', { project: 'psys', files: ['blink.ino'], node: 'pic' }, 'files: blink.ino: not a file of a PIC24 (.c, .h, .s, .asm, .hex, .json)');
+  assert.deepEqual((await P.fileTree('psys')).filter(f => /blink\.ino$/.test(f)), []);
+});

@@ -15,7 +15,7 @@ import { FSM_TEMPLATES } from '../core/chart-templates.js';
 import { projectSystem } from '../core/project-system.js';
 import { isSystemFile } from '../core/system-doc.js';
 import { nodeOfPath } from '../core/system-layout.js';
-import { deviceKind, devicePlace, sourceTypeRefusal } from '../core/source-types.js';
+import { deviceKind, devicePlace, sourceTypeRefusal, sourceExtOf } from '../core/source-types.js';
 import { isDesignOnly } from '../core/project-kind.js';
 
 /** The device a new or imported source goes to (#5873, core/source-types.js devicePlace): a System project's node `node`,
@@ -61,7 +61,8 @@ const TYPES = {
   sketch: { label: 'Arduino Sketch', ext: '.ino', dir: 'src' },
   c_source: { label: 'C Source', ext: '.c', dir: 'src' },
   cpp_source: { label: 'C++ Source', ext: '.cpp', dir: 'src' },
-  assembly: { label: 'Assembly', ext: '.asm', dir: 'src' },
+  assembly: { label: 'Assembly', ext: '.asm', dir: 'src' },   // (a PIC24's a .s: sourceExtOf, #6093)
+  c_header: { label: 'C Header', ext: '.h', dir: 'src' },
   python: { label: 'Python Program', ext: '.py', dir: 'src' },
 };
 const ident = n => n.replace(/[^A-Za-z0-9_]/g, '_');
@@ -90,7 +91,7 @@ function portsOf(list) {
 export const NEW_SOURCE_TOOLS = [
   {
     name: 'new_source', title: 'New Source',
-    description: 'Add a new source, as New Source does: module (with its ports), test_bench (of a module), package (VHDL), mem, c or cpp (Silinx HLS), ps (a Zynq board\'s PS program), an empty drawing (schematic, fsm or an FSM Wizard template, asm, petri, boolean: a truth table, circuit: a breadboard or a template\'s assembly, regmap), lab (labs/<name>.lab.json); a microcontroller\'s sketch, c_source, cpp_source, assembly (AVR) or python (Pico, ESP32). The device\'s types only (a System\'s: node). In VHDL or Verilog (default: the Preferred Language), from the wizard\'s templates; edit it with write_file. An existing file is kept.',
+    description: 'Add a new source, as New Source does: module (with its ports), test_bench (of a module), package (VHDL), mem, c or cpp (Silinx HLS), ps (a Zynq board\'s PS program), an empty drawing (schematic, fsm or an FSM Wizard template, asm, petri, boolean: a truth table, circuit: a breadboard or a template\'s assembly, regmap), lab (labs/<name>.lab.json); a microcontroller\'s sketch, c_source, cpp_source, assembly (AVR; a PIC24\'s: c_source, assembly a .s, c_header) or python (Pico, ESP32). The device\'s types only (a System\'s: node). In VHDL or Verilog (default: the Preferred Language), from the wizard\'s templates; edit it with write_file. An existing file is kept.',
     inputSchema: { type: 'object', properties: {
       project: PROJECT, type: { type: 'string', enum: Object.keys(TYPES), description: 'The source\'s type.' },
       name: STR('Its file name, without the extension (letters, digits, _ and -; a letter first).'),
@@ -123,7 +124,7 @@ export const NEW_SOURCE_TOOLS = [
       if (type === 'ps') { const why = (await import('../core/zynq-ps.js')).boardPsRefusal(pj, `${loc}/${file}${t.ext}`); if (why) throw toolError(why); }
       if (type === 'package' && language === 'verilog') throw toolError('a package is VHDL\'s');
       const lang = type === 'package' ? 'vhdl' : language || (['vhdl', 'verilog'].includes(place?.lang) ? place.lang : null) || (pj.preferredLanguage === 'verilog' ? 'verilog' : 'vhdl');
-      const ext = t.ext ?? (lang === 'verilog' ? '.v' : '.vhd');
+      const ext = sourceExtOf(kind, type, t.ext) ?? (lang === 'verilog' ? '.v' : '.vhd');
       const rel = `${loc}/${file}${ext}`;
       const tree = await P.fileTree(name);
       if (fs.existsSync(path.join(P.projectDir(name), rel))) throw toolError(`${rel} already exists: choose another name.`);
@@ -138,7 +139,7 @@ export const NEW_SOURCE_TOOLS = [
       const mods = lib ? [...lib.modules.values()] : [];
       const taken = m => mods.find(x => x.name.toLowerCase() === m.toLowerCase());
       // the module named as the file (a drawing, a test bench, a package, a C function): not a reserved word
-      if (!['module', 'mem', 'lab', 'ps', 'sketch', 'c_source', 'cpp_source', 'assembly', 'python'].includes(type)) {
+      if (!['module', 'mem', 'lab', 'ps', 'sketch', 'c_source', 'cpp_source', 'assembly', 'c_header', 'python'].includes(type)) {
         const r = reservedError(ident(file));
         if (r) throw toolError(`${r}: choose another name.`);
       }
@@ -149,7 +150,7 @@ export const NEW_SOURCE_TOOLS = [
         const hdl = drawnHdlPath(rel, ident(file), lang);
         if (tree.includes(hdl)) throw toolError(`${hdl} already exists: the HDL generated from the new source would be written there. Choose another name.`);
       }
-      const opts = { file, lang, pj };
+      const opts = { file, lang, pj, device: kind };
       if (type === 'module') {
         opts.entity = String(module ?? file).trim();
         if (!NAME_RE.test(opts.entity)) throw toolError('Invalid module name.');
