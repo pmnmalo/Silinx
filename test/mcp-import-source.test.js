@@ -115,12 +115,12 @@ test('import_source: its errors (outside the exchange folder, no such file, a fi
   fs.writeFileSync(path.join(tmp, 'outside.vhd'), INV);
   await fails('import_source', { project: 'p', files: ['../outside.vhd'] }, 'files: \'../outside.vhd\' is outside the exchange folder (SILINX_MCP_FOLDER sets another)');
   await fails('import_source', { project: 'p', files: ['nothere.vhd'] }, 'files: no file \'<exchange folder>/nothere.vhd\'');
-  await fails('import_source', { project: 'p', files: ['x.exe'] }, 'files: x.exe: not a file of an FPGA (.v, .vhd, .vhdl, .ucf, .pcf, .lpf, .cst, .ccf, .xdc, .qsf, .mem, .hex, .json)');
+  await fails('import_source', { project: 'p', files: ['x.exe'] }, 'files: x.exe: not a file of an FPGA (.v, .sv, .vh, .vhd, .vhdl, .ucf, .mem, .hex, .c, .cpp, .h, .hpp, .json)');
   await fails('import_source', { project: 'p', files: [] }, 'files: the files to copy, in the exchange folder');
   await fails('import_source', { project: 'p', files: ['inv.vhd'], association: 'all' }, 'association: one of design, impl, sim');   // (the arguments' central check, #3535)
   await fails('import_source', { project: 'nothere', files: ['inv.vhd'] }, 'no project \'nothere\' in the workspace');
   // (one file refused: none copied)
-  await fails('import_source', { project: 'p', files: ['tb_inv.vhd', 'x.exe'] }, 'files: x.exe: not a file of an FPGA (.v, .vhd, .vhdl, .ucf, .pcf, .lpf, .cst, .ccf, .xdc, .qsf, .mem, .hex, .json)');
+  await fails('import_source', { project: 'p', files: ['tb_inv.vhd', 'x.exe'] }, 'files: x.exe: not a file of an FPGA (.v, .sv, .vh, .vhd, .vhdl, .ucf, .mem, .hex, .c, .cpp, .h, .hpp, .json)');   // (a Basys2's: its UCF, #6096)
 });
 
 test('import_source and import_project: no hidden file or folder of the exchange folder, by its name or through a link', async () => {
@@ -144,8 +144,8 @@ test('#5873 import_source in a System: each node its device\'s files, in its fol
   const fpga = await ok('import_source', { project: 'sys', files: ['inv.vhd', 'pins.ucf'] });
   assert.deepEqual(fpga.data.added.map(a => a.path), ['fpga/inv.vhd', 'fpga/constraints/pins.ucf']);
   assert.equal((await P.readProject('sys')).constraints ?? null, null);   // (a node's constraints its own)
-  await fails('import_source', { project: 'sys', files: ['inv.vhd'], node: 'uno' }, 'files: inv.vhd: not a file of an AVR (Arduino) (.ino, .c, .cpp, .h, .hpp, .asm, .hex, .json)');
-  await fails('import_source', { project: 'sys', files: ['main.py'], node: 'fpga' }, 'files: main.py: not a file of an FPGA (.v, .vhd, .vhdl, .ucf, .pcf, .lpf, .cst, .ccf, .xdc, .qsf, .mem, .hex, .json)');
+  await fails('import_source', { project: 'sys', files: ['inv.vhd'], node: 'uno' }, 'files: inv.vhd: not a file of an AVR (Arduino) (.ino, .c, .cc, .cpp, .cxx, .h, .hh, .hpp, .S, .asm, .hex, .json)');
+  await fails('import_source', { project: 'sys', files: ['main.py'], node: 'fpga' }, 'files: main.py: not a file of an FPGA (.v, .sv, .vh, .vhd, .vhdl, .ucf, .mem, .hex, .c, .cpp, .h, .hpp, .json)');
   await fails('import_source', { project: 'sys', files: ['main.py'], node: 'nope' }, 'node: no node \'nope\' in the System (uno, fpga)');
   await fails('import_source', { project: 'p', files: ['inv.vhd'], node: 'fpga' }, 'node: a System project\'s node');
   assert.deepEqual((await P.fileTree('sys')).filter(f => /main\.py$|uno\/inv/.test(f)), []);
@@ -158,4 +158,48 @@ test('#6093 import_source on a PIC24 node: its C, headers, assembly (.s, .asm), 
   assert.deepEqual(r.data.added.map(a => a.path), ['pic/util.c', 'pic/io.h', 'pic/lcd.s', 'pic/old.asm']);
   await fails('import_source', { project: 'psys', files: ['blink.ino'], node: 'pic' }, 'files: blink.ino: not a file of a PIC24 (.c, .h, .s, .asm, .hex, .json)');
   assert.deepEqual((await P.fileTree('psys')).filter(f => /blink\.ino$/.test(f)), []);
+});
+
+test('#6096 import_source on an FPGA: its family\'s constraints file only (a Zybo Z7\'s XDC, the project\'s), another refused with the interface\'s words; a System\'s FPGA node its board\'s', async () => {
+  await ok('new_project', { name: 'zy', board: 'zybo-z7' });
+  put('pins.ucf', 'NET "a" LOC = "P11" ;\n'); put('pins.xdc', 'set_property PACKAGE_PIN G15 [get_ports a]\nset_property IOSTANDARD LVCMOS33 [get_ports a]\n'); put('pins.pcf', 'set_io a 1\n');
+  await fails('import_source', { project: 'zy', files: ['pins.ucf'] }, 'files: pins.ucf: not a file of an FPGA (.v, .sv, .vh, .vhd, .vhdl, .xdc, .mem, .hex, .c, .cpp, .h, .hpp, .json)');
+  const r = await ok('import_source', { project: 'zy', files: ['pins.xdc'] });
+  assert.deepEqual([r.data.added, r.data.constraints], [[{ path: 'constraints/pins.xdc', role: null }], 'constraints/pins.xdc']);
+  assert.deepEqual((await P.fileTree('zy')).filter(f => /pins\.ucf/.test(f)), []);
+  // (a System's FPGA node on a Basys2: its UCF; its iCE40's PCF refused)
+  await P.createProject({ name: 'sys6096', template: 'uart-avr' });
+  await fails('import_source', { project: 'sys6096', files: ['pins.pcf'], node: 'fpga' }, 'files: pins.pcf: not a file of an FPGA (.v, .sv, .vh, .vhd, .vhdl, .ucf, .mem, .hex, .c, .cpp, .h, .hpp, .json)');
+  assert.deepEqual((await ok('import_source', { project: 'sys6096', files: ['pins.ucf'], node: 'fpga' })).data.added.map(a => a.path), ['fpga/constraints/pins.ucf']);
+});
+
+test('#6097 import_source on an FPGA: SystemVerilog with its Verilog header, an HLS function in C; Check Syntax with no warnings', async () => {
+  await ok('new_project', { name: 'sv6097', board: 'basys2', language: 'verilog' });
+  put('defs.vh', '`define W 4\n');
+  put('top.sv', '`include "defs.vh"\nmodule top(input logic clk, input logic [`W-1:0] sw, output logic [`W-1:0] led);\n  always_ff @(posedge clk) led <= sw;\nendmodule\n');
+  put('add.c', 'int add(int a, int b) { return a + b; }\n'); put('add.h', 'int add(int a, int b);\n');
+  const r = await ok('import_source', { project: 'sv6097', files: ['defs.vh', 'top.sv', 'add.c', 'add.h'] });
+  assert.deepEqual(r.data.added.map(a => a.path), ['src/defs.vh', 'src/top.sv', 'src/add.c', 'src/add.h']);
+  await ok('set_top', { project: 'sv6097', top: 'top' });
+  assert.equal((await ok('check_syntax', { project: 'sv6097' })).text, 'Process "Check Syntax" of <top> completed successfully (3 signals, 1 process).');   // (no warning)
+});
+
+test('#6094 import_source on an Arduino: a sketch\'s .S, .cc, .cxx and .hh in its folder (what Compile Firmware compiles); a lower-case .s refused', async () => {
+  await ok('new_project', { name: 'uno6094', board: 'arduino-uno' });
+  put('fast.S', '#include <avr/io.h>\n.global fast_toggle\nfast_toggle:\n  sbi _SFR_IO_ADDR(PINB), 5\n  ret\n');
+  put('m.cc', 'int m_cc() { return 1; }\n'); put('n.cxx', 'int n_cxx() { return 2; }\n'); put('n.hh', 'int n_cxx();\n'); put('slow.s', 'nop\n');
+  const r = await ok('import_source', { project: 'uno6094', files: ['fast.S', 'm.cc', 'n.cxx', 'n.hh'] });
+  assert.deepEqual(r.data.added.map(a => a.path), ['uno/fast.S', 'uno/m.cc', 'uno/n.cxx', 'uno/n.hh']);
+  const { firmwareSources } = await import('../core/avr-compile.js');
+  assert.deepEqual(firmwareSources(await P.fileTree('uno6094'), 'uno').filter(f => /fast|m\.cc|n\./.test(f)), ['uno/fast.S', 'uno/m.cc', 'uno/n.cxx', 'uno/n.hh']);
+  await fails('import_source', { project: 'uno6094', files: ['slow.s'] }, 'files: slow.s: not a file of an AVR (Arduino) (.ino, .c, .cc, .cpp, .cxx, .h, .hh, .hpp, .S, .asm, .hex, .json)');
+});
+
+test('#6095 import_source on a Pico: CircuitPython\'s settings.toml and data files in its folder, its drive\'s', async () => {
+  await ok('new_project', { name: 'pico6095', board: 'pico' });
+  put('settings.toml', 'WIFI = "x"\n'); put('notes.txt', 'n\n'); put('table.csv', 'a,b\n');
+  const r = await ok('import_source', { project: 'pico6095', files: ['settings.toml', 'notes.txt', 'table.csv'] });
+  assert.deepEqual(r.data.added.map(a => a.path), ['pico/settings.toml', 'pico/notes.txt', 'pico/table.csv']);
+  await ok('new_project', { name: 'esp6095', board: 'esp32-devkitc' });
+  await fails('import_source', { project: 'esp6095', files: ['settings.toml'] }, 'files: settings.toml: not a file of an ESP32 (.py, .json)');
 });

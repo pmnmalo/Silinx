@@ -178,7 +178,7 @@ export const TRANSFER_TOOLS = [
   },
   {
     name: 'import_source', title: 'Import Source (Add Copy of Source)',
-    description: 'Copy files of the exchange folder (the user\'s Downloads, or SILINX_MCP_FOLDER) into a project, as Import Source / Add Copy of Source does (Import Test Bench: association sim): HDL, memory files (.mem, .hex) and drawings (.json, HDL made) to src/ (sim/ with sim), a constraints file to constraints/ (the project\'s when it has none). The device\'s files only. Each through the import gate (one refused is not copied: a warning); a drawing named with a VHDL or Verilog reserved word is refused; an existing file is replaced only with replace.',
+    description: 'Copy files of the exchange folder (the user\'s Downloads, or SILINX_MCP_FOLDER) into a project, as Import Source / Add Copy of Source does (Import Test Bench: association sim): HDL, HLS C, memory files (.mem, .hex) and drawings (.json, HDL made) to src/ (sim/ with sim), a constraints file of the device\'s family to constraints/ (the project\'s when it has none). The device\'s files only. Each through the import gate (one refused is not copied: a warning); a drawing named with a VHDL or Verilog reserved word is refused; an existing file is replaced only with replace.',
     inputSchema: { type: 'object', properties: {
       project: PROJECT,
       files: { type: 'array', items: { type: 'string' }, description: 'The files to copy, in the exchange folder: names, paths in it, or absolute paths inside it.' },
@@ -194,7 +194,7 @@ export const TRANSFER_TOOLS = [
       const { importSourceFile, assignImported } = await import('../core/import-source.js');
       // (the device's files only, in its node's folder, #5873: core/source-types.js)
       const [{ sourceDevice }, { importRefusal }] = await Promise.all([import('./mcp-new-source.js'), import('../core/source-types.js')]);
-      const { place, kind } = await sourceDevice(name, before, { node });
+      const { place, kind, device } = await sourceDevice(name, before, { node });
       const at = place?.node ?? null;
       // (a Zynq's PS program's files, into its ps/, #6100: core/zynq-ps.js)
       const Z = ps ? await import('../core/zynq-ps.js') : null;
@@ -204,7 +204,7 @@ export const TRANSFER_TOOLS = [
       for (const f of files) {
         const full = await exchangePath(f, 'files');
         if (!(await fsp.stat(full).catch(() => null))?.isFile()) throw toolError(`files: no file '${full}'`);
-        const why = ps ? Z.psImportRefusal(path.basename(full)) : importRefusal(kind, path.basename(full));
+        const why = ps ? Z.psImportRefusal(path.basename(full)) : importRefusal(kind, path.basename(full), device);
         if (why) throw toolError(`files: ${why}`);
         srcs.push(full);
       }

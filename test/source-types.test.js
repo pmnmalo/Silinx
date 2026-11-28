@@ -3,7 +3,9 @@
 // source goes.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { DEVICE_SOURCES, DEVICE_IMPORTS, deviceKind, sourceTypesOf, importsOf, importAcceptOf, sourceTypeRefusal, importRefusal, noSourcesText, devicePlace, sourceExtOf } from '../core/source-types.js';
+import { DEVICE_SOURCES, DEVICE_IMPORTS, deviceKind, deviceOf, sourceTypesOf, importsOf, importAcceptOf, sourceTypeRefusal, importRefusal, noSourcesText, devicePlace, sourceExtOf } from '../core/source-types.js';
+import { firmwareSources } from '../core/avr-compile.js';
+import { findBoard } from '../core/devices.js';
 import { SOURCE_KINDS, sourceText } from '../core/new-source-text.js';
 import { MCU_BOARDS } from '../core/system-doc.js';
 
@@ -40,16 +42,17 @@ test('deviceKind: an FPGA, a design node, each microcontroller board by its arch
 });
 
 test('Import Source: the files of each kind of device, its accept; a constraints file still an FPGA\'s', () => {
-  assert.equal(importAcceptOf('fpga'), '.v,.vhd,.vhdl,.ucf,.pcf,.lpf,.cst,.ccf,.xdc,.qsf,.mem,.hex,.json');
+  assert.equal(importAcceptOf('fpga'), '.v,.sv,.vh,.vhd,.vhdl,.ucf,.pcf,.lpf,.cst,.ccf,.xdc,.qsf,.mem,.hex,.c,.cpp,.h,.hpp,.json');
   assert.equal(importAcceptOf('design'), '.json');
-  assert.equal(importAcceptOf('avr'), '.ino,.c,.cpp,.h,.hpp,.asm,.hex,.json');
-  assert.equal(importAcceptOf('rp2040'), '.py,.json');
+  assert.equal(importAcceptOf('avr'), '.ino,.c,.cc,.cpp,.cxx,.h,.hh,.hpp,.S,.asm,.hex,.json');
+  assert.equal(importAcceptOf('rp2040'), '.py,.toml,.txt,.csv,.json');
+  assert.equal(importAcceptOf('esp32'), '.py,.json');
   assert.equal(importAcceptOf('pic24'), '.c,.h,.s,.asm,.hex,.json');
   assert.deepEqual(importsOf('terminal'), []);
   for (const f of ['a.v', 'A.VHD', 'a.vhdl', 'pins.ucf', 'pins.XDC', 'rom.mem', 'a.fsm.json']) assert.equal(importRefusal('fpga', f), null, f);
   for (const f of ['blink.ino', 'x.c', 'x.H', 'b.asm', 'fw.hex', 'a.fsm.json']) assert.equal(importRefusal('avr', f), null, f);
-  assert.equal(importRefusal('fpga', 'main.py'), 'main.py: not a file of an FPGA (.v, .vhd, .vhdl, .ucf, .pcf, .lpf, .cst, .ccf, .xdc, .qsf, .mem, .hex, .json)');
-  assert.equal(importRefusal('rp2040', 'top.vhd'), 'top.vhd: not a file of an RP2040 (Pico) (.py, .json)');
+  assert.equal(importRefusal('fpga', 'main.py'), 'main.py: not a file of an FPGA (.v, .sv, .vh, .vhd, .vhdl, .ucf, .pcf, .lpf, .cst, .ccf, .xdc, .qsf, .mem, .hex, .c, .cpp, .h, .hpp, .json)');
+  assert.equal(importRefusal('rp2040', 'top.vhd'), 'top.vhd: not a file of an RP2040 (Pico) (.py, .toml, .txt, .csv, .json)');
   assert.equal(importRefusal('design', 'top.vhd'), 'top.vhd: not a file of a design and simulation project (.json)');
   for (const f of ['main.c', 'io.h', 'lcd.s', 'lcd_uart.asm', 'fw.hex', 'a.fsm.json']) assert.equal(importRefusal('pic24', f), null, f);
   assert.equal(importRefusal('pic24', 'blink.ino'), 'blink.ino: not a file of a PIC24 (.c, .h, .s, .asm, .hex, .json)');
@@ -68,13 +71,15 @@ test('New Source\'s refusals; a PIC24\'s sources (#6093)', () => {
 
 test('devicePlace: the node asked, else the first FPGA node, else the first with sources; a terminal never; its kind of device', () => {
   const sys = { nodes: [{ id: 'term', kind: 'terminal' }, { id: 'uno', kind: 'mcu', board: 'arduino-uno', lang: 'cpp' }, { id: 'f1', kind: 'fpga', lang: 'verilog' }, { id: 'pic', kind: 'mcu', board: 'explorer-1632' }] };
-  assert.deepEqual(devicePlace(sys), { node: 'f1', location: 'f1', lang: 'verilog', kind: 'fpga' });
-  assert.deepEqual(devicePlace(sys, { id: 'uno' }), { node: 'uno', location: 'uno', lang: 'cpp', kind: 'avr' });
-  assert.deepEqual(devicePlace(sys, { id: 'f1', dir: 'sim' }), { node: 'f1', location: 'f1/sim', lang: 'verilog', kind: 'fpga' });
+  assert.deepEqual(devicePlace(sys), { node: 'f1', location: 'f1', lang: 'verilog', kind: 'fpga', device: null });
+  assert.deepEqual(devicePlace(sys, { id: 'uno' }), { node: 'uno', location: 'uno', lang: 'cpp', kind: 'avr', device: null });
+  assert.deepEqual(devicePlace(sys, { id: 'f1', dir: 'sim' }), { node: 'f1', location: 'f1/sim', lang: 'verilog', kind: 'fpga', device: null });
   assert.equal(devicePlace(sys, { id: 'pic' }).kind, 'pic24');
   assert.equal(devicePlace(sys, { id: 'term' }).node, 'f1');
   // (a processor board's Board project: its one node)
-  assert.deepEqual(devicePlace({ nodes: [{ id: 'pico', kind: 'mcu', board: 'pico', lang: 'micropython' }] }), { node: 'pico', location: 'pico', lang: 'micropython', kind: 'rp2040' });
+  assert.deepEqual(devicePlace({ nodes: [{ id: 'pico', kind: 'mcu', board: 'pico', lang: 'micropython' }] }), { node: 'pico', location: 'pico', lang: 'micropython', kind: 'rp2040', device: null });
+  // (an FPGA node on a board: its board's device, #6096)
+  assert.deepEqual(devicePlace({ nodes: [{ id: 'z', kind: 'fpga', board: 'zybo-z7', lang: 'vhdl' }] }).device, findBoard('zybo-z7').device);
   assert.equal(devicePlace({ nodes: [{ id: 't', kind: 'terminal' }] }), null);
   assert.equal(devicePlace(null), null);
 });
@@ -91,4 +96,37 @@ test('#6093 a PIC24\'s new sources: its assembly a .s (xc16-as\'s), its main.c X
   assert.match(s, /^; blink\.s: a PIC24 assembly program \(xc16-as\)\.\n    \.include "p24FJ1024GB610\.inc"\n    \.global __reset\n    \.text\n__reset:\n/);
   assert.match(await sourceText('assembly', { file: 'blink' }), /avra/);
   assert.equal(await sourceText('c_header', { file: 'lcd-io', device: 'pic24' }), '// lcd-io.h: a C header of the program.\n#ifndef LCD_IO_H\n#define LCD_IO_H\n\n#endif\n');
+});
+
+test('#6096 an FPGA\'s constraints file: its device\'s family\'s format only, each family\'s; another one refused, the accept the same', () => {
+  const want = { basys2: '.ucf', nexys3: '.ucf', icebreaker: '.pcf', ulx3s: '.lpf', tangnano9k: '.cst', 'gatemate-evb': '.ccf', basys3: '.xdc', 'zybo-z7': '.xdc', 'de10-lite': '.qsf', 'de0-cv': '.qsf' };
+  const all = ['.ucf', '.pcf', '.lpf', '.cst', '.ccf', '.xdc', '.qsf'];
+  for (const [board, ext] of Object.entries(want)) {
+    const { device } = findBoard(board);
+    assert.deepEqual(importsOf('fpga', device).filter(e => all.includes(e)), [ext], board);
+    assert.equal(importAcceptOf('fpga', device), `.v,.sv,.vh,.vhd,.vhdl,${ext},.mem,.hex,.c,.cpp,.h,.hpp,.json`, board);
+    assert.equal(importRefusal('fpga', `pins${ext}`, device), null, board);
+    for (const other of all.filter(e => e !== ext)) assert.equal(importRefusal('fpga', `pins${other}`, device), `pins${other}: not a file of an FPGA (.v, .sv, .vh, .vhd, .vhdl, ${ext}, .mem, .hex, .c, .cpp, .h, .hpp, .json)`, `${board}: ${other}`);
+  }
+  // (a design project's, a microcontroller's: no constraints, the device not asked)
+  assert.deepEqual(importsOf('avr', findBoard('basys2').device), importsOf('avr'));
+  // a node's device: a project's implicit one's own, a System's FPGA node's board's (its variant's), none for the others
+  assert.equal(deviceOf({ kind: 'fpga', implicit: true, device: findBoard('basys2').device }), findBoard('basys2').device);
+  assert.deepEqual(deviceOf({ kind: 'fpga', board: 'icebreaker' }), findBoard('icebreaker').device);
+  for (const n of [{ kind: 'fpga' }, { kind: 'fpga', board: 'nope' }, { kind: 'mcu', board: 'arduino-uno' }, null]) assert.equal(deviceOf(n), null);
+});
+
+test('#6094 #6095 #6097 Import Source takes what the device builds: a sketch\'s every source, CircuitPython\'s drive\'s files, HLS\'s C, SystemVerilog', () => {
+  // an Arduino: every file arduino-cli compiles of a sketch's folder (firmwareSources), the .S in its case
+  const sketch = ['a.ino', 'b.c', 'c.cc', 'd.cpp', 'e.cxx', 'f.h', 'g.hh', 'h.hpp', 'i.S'].map(f => `uno/${f}`);
+  assert.deepEqual(firmwareSources(sketch, 'uno'), [...sketch].sort());
+  for (const f of sketch) assert.equal(importRefusal('avr', f.split('/')[1]), null, f);
+  assert.deepEqual(firmwareSources(['uno/x.s'], 'uno'), []);   // (gcc's .s not compiled: not imported)
+  assert.equal(importRefusal('avr', 'x.s'), 'x.s: not a file of an AVR (Arduino) (.ino, .c, .cc, .cpp, .cxx, .h, .hh, .hpp, .S, .asm, .hex, .json)');
+  // a Pico: CircuitPython's settings.toml and data files (MicroPython's too), not an ESP32's
+  for (const f of ['settings.toml', 'notes.txt', 'table.csv', 'conf.json', 'lib.py']) assert.equal(importRefusal('rp2040', f), null, f);
+  assert.equal(importRefusal('esp32', 'settings.toml'), 'settings.toml: not a file of an ESP32 (.py, .json)');
+  // an FPGA: Silinx HLS's C and C++ and their headers, SystemVerilog and a Verilog header
+  for (const f of ['f.c', 'f.cpp', 'f.h', 'f.hpp', 'top.sv', 'defs.vh']) assert.equal(importRefusal('fpga', f, findBoard('basys2').device), null, f);
+  assert.equal(importRefusal('design', 'f.c'), 'f.c: not a file of a design and simulation project (.json)');
 });
