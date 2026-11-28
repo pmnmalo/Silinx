@@ -25,7 +25,7 @@ the first gates to a microprocessor:
 | **micro80** | a microprocessor running a program from a block RAM |
 | **lock** | a combination lock made of every kind of source at once: VHDL, Verilog, a schematic, a state diagram, a truth table, a Petri net, an ASM chart, a digital circuit, C and C++ |
 
-*New Project…* starts from any of them.
+*New Project…* starts from any of them; [the examples](examples.md) says what each holds and teaches.
 
 ![New Project: starting from the traffic example](../../images/new-project.webp)
 

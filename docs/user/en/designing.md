@@ -49,7 +49,7 @@ forms, and the circuit each gives (its gates and delay). An expression can even 
 - **Digital circuits on a breadboard**: real 74xx and 4000 chips, see [Circuits on a breadboard](circuits.md).
 - **Petri nets**: places, transitions and tokens, simulated, and their hardware generated.
 - **C and C++**: a function made into a VHDL or Verilog module, as AMD's Vitis HLS does: see
-  [Silinx HLS](c-to-hdl.md).
+  [Silinx HLS](hls.md).
 
 ## The Design pane
 

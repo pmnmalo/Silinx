@@ -88,15 +88,16 @@ Step by step: [Getting started](docs/user/en/getting-started.md)
 - **[The user's guide](docs/user/en/README.md)** (also [on the site](https://pmnmalo.github.io/Silinx/docs/)), along a
   course's path:
   - start: [what Silinx is](docs/user/en/what-is-silinx.md), [getting started](docs/user/en/getting-started.md),
-    [project modes](docs/user/en/modes.md);
-  - design and simulate: [designing](docs/user/en/designing.md), [C and C++ to hardware](docs/user/en/c-to-hdl.md),
-    [simulating](docs/user/en/simulating.md);
+    [project modes](docs/user/en/modes.md), [the examples](docs/user/en/examples.md);
+  - design and simulate: [designing](docs/user/en/designing.md), [C and C++ to hardware](docs/user/en/hls.md),
+    [simulating](docs/user/en/simulating.md), [verifying](docs/user/en/verifying.md);
   - circuits: [circuits on a breadboard, digital and analog](docs/user/en/circuits.md);
   - boards: [the Board Emulator](docs/user/en/emulator.md), [boards and toolchains](docs/user/en/boards.md);
   - teaching: [teaching with Silinx](docs/user/en/teaching.md), [automatic grading](docs/user/en/grading.md),
-    [GitHub Classroom](docs/user/en/classroom.md);
+    [GitHub Classroom](docs/user/en/classroom.md), [projects, versions and git](docs/user/en/projects.md);
   - [AI assistants](docs/user/en/ai-mcp.md), [questions](docs/user/en/faq.md).
 - **Reference**: [every feature](docs/user/en/features.md), [the toolchains](docs/user/en/toolchains.md),
+  [circuits](docs/user/en/circuits-reference.md), [C and C++ to HDL](docs/user/en/c-to-hdl.md),
   [the changes of each version](CHANGELOG.md).
 - **Changing Silinx**: [CONTRIBUTING.md](CONTRIBUTING.md), [developing Silinx](docs/DEVELOPMENT.md),
   [the architecture](docs/ARCHITECTURE.md), [the toolchain](docs/TOOLCHAIN.md), [the history](docs/HISTORY.md),
