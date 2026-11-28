@@ -1,24 +1,44 @@
 # Silinx: the user's guide
 
-Silinx is an FPGA design environment for teaching digital systems. These pages show what it does, one subject each.
+Silinx is a digital systems lab for teaching, in the browser. These pages follow a course's path: from the first
+gates on a breadboard to a design on a real board, and the teacher's tools around it.
 
-1. [What Silinx is](what-is-silinx.md): for whom, the two interfaces, where it runs.
-2. [Getting started](getting-started.md): open it in the browser or install it, step by step.
-3. [Project modes](modes.md): Circuit, Board and System, what each shows, moving between them.
-4. [Designing](designing.md): VHDL and Verilog, schematics, state machines, ASM charts, Boolean algebra, C
-   ([C and C++ to HDL](c-to-hdl.md)).
-5. [Circuits on a breadboard](circuits.md): 74xx and 4000 chips wired as on the bench, simulated live.
-6. [Systems](systems.md): FPGAs, microcontrollers (Arduino, PIC24, Raspberry Pi Pico, ESP32) and the Zynq's processor,
-   linked by UART, GPIO, SPI, I²C or MQTT, drawn, simulated, emulated and programmed together.
-7. [Simulating](simulating.md): test benches, the waveforms, Try it.
-8. [The Board Emulator](emulator.md): the design running on a picture of the board.
-9. [Boards and toolchains](boards.md): building for a real board and programming it.
-10. [Teaching with Silinx](teaching.md): guided labs, exercises graded automatically ([grading](grading.md),
-    [GitHub Classroom](classroom.md)), sharing ([a relay of your own](live-relay.md)), GitHub.
-11. [Silinx for an AI assistant](ai-mcp.md): the MCP server.
-12. [Questions and answers](faq.md).
+**Start**
 
-For reference: [every feature](features.md), in detail, and [the toolchains](toolchains.md) (the Silinx toolchain,
-Xilinx ISE 14.7, AMD Vivado, programming the board).
+- [What Silinx is](what-is-silinx.md): what is in it, for whom, the two interfaces, where it runs.
+- [Getting started](getting-started.md): open it in the browser or install it, step by step.
+- [Project modes](modes.md): Circuit, Board and System, what each shows, moving between them.
+
+**Design and simulate**
+
+- [Designing](designing.md): VHDL and Verilog, schematics, state machines, ASM charts, Boolean algebra, Petri nets.
+- [C and C++ to hardware](c-to-hdl.md): Silinx HLS, a C function made into a module.
+- [Simulating](simulating.md): test benches, the waveforms, Try it.
+
+**Circuits**
+
+- [Circuits on a breadboard](circuits.md): 74xx and 4000 chips, resistors, capacitors and potentiometers wired as on
+  the bench, simulated live, the oscilloscope.
+
+**Boards**
+
+- [The Board Emulator](emulator.md): the design running on a picture of the board.
+- [Boards and toolchains](boards.md): building for a real board and programming it.
+- [Systems](systems.md): several devices linked, drawn, simulated, emulated and programmed together.
+
+**Teaching**
+
+- [Teaching with Silinx](teaching.md): the examples, guided labs, sharing, GitHub.
+- [Automatic grading](grading.md) and [GitHub Classroom](classroom.md): exercises graded by their tests.
+- [A relay of your own](live-relay.md): live sharing for a class whose network blocks a direct path.
+
+**AI and automation**
+
+- [Silinx for an AI assistant](ai-mcp.md): the MCP server, its tool sets, the command line.
+
+**Reference**
+
+- [Every feature](features.md), in detail; [the toolchains](toolchains.md) (the Silinx toolchain, Xilinx ISE 14.7,
+  AMD Vivado, programming the board); [questions and answers](faq.md).
 
 Changing Silinx itself? See [CONTRIBUTING.md](../../../CONTRIBUTING.md).
