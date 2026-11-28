@@ -40,6 +40,20 @@ uiTest('#5484 Emulate: the Explorer 16/32 drawn, its LCD\'s rows, S3 held lights
   assert.deepEqual(parts.leds, [['D3', 'LED D3 (RA0)'], ['D4', 'LED D4 (RA1)'], ['D5', 'LED D5 (RA2)'], ['D6', 'LED D6 (RA3)'], ['D7', 'LED D7 (RA4)'], ['D8', 'LED D8 (RA5)'], ['D9', 'LED D9 (RA6)'], ['D10', 'LED D10 (RA7)']]);
   assert.deepEqual(parts.buttons, [['S3', 'Button S3 (RD6)'], ['S6', 'Button S6 (RD7)'], ['S5', 'Button S5 (RA7)'], ['S4', 'Button S4 (RD13)']]);
   assert.deepEqual([parts.pot, parts.temp, parts.rows, parts.note], [['50', 'Potentiometer R6 (AN5): 0 to 3.3 V'], ['25', 'Temperature sensor TC1047A (AN4), °C'], 2, 'Explorer 16/32 — pic · PIC24FJ1024GB610, its 8 MHz crystal']);
+  // (as the User's Guide's figure shows it, #5636: the I/O pin access headers J46 and J48 2x25, their footprints J47 and
+  // J49, the Pmod footprints JA and JB (J16, J17: 2x6, not fitted), the JTAG footprint J13 (2x7), the PICkit header's
+  // J14 (6), the mikroBUS sockets' 8-pin rows (J20, J21), the 25LC256 U5 and the MCP2221A U10; its silkscreen's names)
+  const art = await page.eval((e) => {
+    const s = document.querySelector(`${e} [data-node=pic] .emu-pcb-art`), g = (n) => s.querySelector(`g[data-part=${n}]`);
+    const count = (n) => [g(n).querySelectorAll('rect[fill="var(--exp-gold)"]').length, g(n).querySelectorAll('circle[fill="var(--exp-gold)"]').length];
+    return { parts: Object.fromEntries(['J46', 'J48', 'J47', 'J49', 'J16', 'J17', 'J13', 'J14', 'J20', 'J21'].map((n) => [n, count(n)])),
+      chips: ['U5', 'U10'].map((n) => !!g(n)?.querySelector('rect')), silk: [...s.querySelectorAll('text')].map((t) => t.textContent) };
+  }, EMU);
+  assert.deepEqual(art.parts, { J46: [50, 0], J48: [50, 0], J47: [0, 50], J49: [0, 50], J16: [0, 12], J17: [0, 12], J13: [0, 14], J14: [0, 6], J20: [16, 0], J21: [16, 0] });
+  assert.deepEqual(art.chips, [true, true]);
+  assert.deepEqual(art.silk, ['PICkit', 'J14', 'J15', 'LCD1', 'R6', 'J18', 'PICkit', 'on board', 'J24', 'USB', 'J32', 'Serial', 'U10', 'J12', 'PIC24FJ', '1024GB610', 'U1A',
+    'U5', 'P79_EECS', 'Y2', 'Y3', 'A', 'mikroBUS', 'J20', 'Pmod', 'JA', 'J16', 'B', 'mikroBUS', 'J21', 'Pmod', 'JB', 'J17', 'EXPLORER 16/32', 'J47', 'J49', 'JTAG', 'J13', 'GND',
+    'PIM Current', 'PICtail Plus', 'D3', 'D4', 'D5', 'D6', 'D7', 'D8', 'D9', 'D10', 'JP2', 'S3', 'S6', 'S5', 'S4', 'U4', 'Temp Sensor', 'TC1047A', 'MCLR', 'S7', 'Power']);
   // (its colours the stylesheet's, #5575: the board's own, the same in the light and the dark theme; the real board's
   // green solder mask, its LCD's grey glass in a blue frame, its white silkscreen, #5579)
   const colours = () => page.eval((e) => { const s = document.querySelector(`${e} [data-node=pic] .emu-pcb-art`), r = (v) => s.querySelector(`rect[fill="var(--exp-${v})"]`), t = [...s.querySelectorAll('text')].find((x) => x.textContent === 'EXPLORER 16/32');
