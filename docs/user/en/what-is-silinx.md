@@ -2,9 +2,11 @@
 
 [User's guide](README.md)
 
-Silinx is an FPGA design environment made for teaching digital systems. A student writes VHDL or Verilog, or draws
-the design (a schematic, a state diagram, an ASM chart, a truth table, a circuit of real chips on a breadboard),
-simulates it, tries it on an emulated board, and builds it for a real board, all in one place, in the browser.
+Silinx is a digital systems lab for teaching, in the browser. A student wires a circuit of real chips on a
+breadboard, draws a schematic, a state diagram, an ASM chart or a truth table, or writes VHDL, Verilog or C; simulates
+it, tries it live, runs it on an emulated board, and builds it for a real FPGA board, all in one place. The teacher's
+tools come with it: guided labs, exercises graded automatically, a design in a link for the slides, a project shared
+live with the class.
 
 It was made because the tool many courses were built on, Xilinx ISE, was discontinued long ago. Silinx works like
 ISE's Project Navigator, so the course materials still fit, and it brings its own open toolchain, so the students
@@ -12,13 +14,33 @@ need nothing else installed. Who started it and why: [the history of Silinx](../
 
 ![Silinx: the traffic example's state diagram](../../images/hero.webp)
 
+## What is in it
+
+- **Circuits** ([circuits](circuits.md)): 74xx and 4000 chips, switches, LEDs and displays wired on a breadboard as on
+  the bench; resistors, capacitors, potentiometers, light and temperature sensors and diodes, solved with the logic;
+  a voltmeter, an oscilloscope and a function generator; ngspice for a second opinion; KiCad's parts.
+- **Drawings that make the hardware** ([designing](designing.md)): schematics, state diagrams, ASM charts, Boolean
+  algebra and Karnaugh maps, truth tables and Petri nets, each making its VHDL or Verilog; VHDL and Verilog written
+  with their errors explained; C and C++ made into a module by Silinx HLS ([C and C++ to hardware](c-to-hdl.md)).
+- **Simulating and checking** ([simulating](simulating.md)): Silinx's own simulator in the browser, test benches made
+  by a wizard or drawn on the waveforms, Try it on the drawings themselves, a module proved equal to another, its
+  assertions or a state machine's properties proved, the timing's slowest paths back to the source lines.
+- **FPGA boards** ([the Board Emulator](emulator.md), [boards and toolchains](boards.md)): the design on a picture of
+  the board, its buttons pressed and its LEDs, displays and VGA screen live; Silinx's own open toolchain for the
+  Spartan-3E, Spartan-6, iCE40, ECP5, Gowin and GateMate boards (and Xilinx ISE, AMD Vivado and Intel Quartus for the
+  others); the board programmed from the browser; a logic analyzer on the Spartan-3E boards.
+- **Teaching** ([teaching with Silinx](teaching.md)): examples from the first gates to a microprocessor, guided labs,
+  exercises graded automatically, GitHub Classroom, a project shared live, GitHub, the project's versions.
+- **An AI assistant's tools** ([Silinx for an AI assistant](ai-mcp.md)): everything the interface does, as the tools
+  of an MCP server.
+
 ## For whom
 
 - **Students**: open the site, start from an example, and get to a working board without installing anything.
   Errors come with an explanation and how to fix them, in English and Portuguese.
 - **Teachers**: guided labs, exercises graded automatically, a design in a link for the slides, a project shared live
   with the class. See [Teaching with Silinx](teaching.md).
-- **Anyone** who wants to learn digital design on an FPGA board.
+- **Anyone** who wants to learn digital design, from the first gates to an FPGA board.
 
 ## Two interfaces
 

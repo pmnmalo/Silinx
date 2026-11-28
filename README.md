@@ -1,8 +1,10 @@
 # Silinx
 
-**An FPGA design environment for teaching digital systems, in the browser.** Write VHDL or Verilog, or draw
-schematics, state machines, ASM charts, truth tables and breadboard circuits; simulate them; try them on an emulated
-board; and build them for a real one, with Silinx's own open toolchain. Nothing to install.
+**A digital systems lab for teaching, in the browser.** Silinx takes a student from logic gates on a breadboard to a
+design running on a real FPGA board. Draw a circuit (digital or analog), a schematic, a state machine or an ASM chart,
+or write VHDL, Verilog or C; simulate it, try it live and run it on an emulated board; then build it for a real board
+with Silinx's own open toolchain, or with Xilinx ISE and AMD Vivado. Guided labs, automatic grading and live sharing
+come with it. Nothing to install.
 
 **[▶ Try it in the browser](https://pmnmalo.github.io/Silinx/)** · [Install it](docs/user/en/getting-started.md) ·
 [User's guide](docs/user/en/README.md)
@@ -36,6 +38,16 @@ ISE and AMD Vivado, if installed), and the board programmed over USB, from the b
 <b>Collaboration.</b> Share a project live: others follow it read only, or edit it with you, peer to peer or through
 <a href="docs/user/en/live-relay.md">a free relay of your own</a>. A design in a link for your slides, a project on
 GitHub.</td>
+</tr>
+<tr>
+<td><a href="docs/user/en/circuits.md"><img src="docs/images/analog.webp" alt="An analog circuit tried: an RC oscillator on the oscilloscope, a potentiometer, an LED and a voltmeter"></a>
+<b>Circuits, digital and analog.</b> Wire 74xx and 4000 chips, resistors, capacitors and potentiometers on a
+breadboard as on the bench, and watch them run: LEDs, displays, a voltmeter, an oscilloscope, ngspice for a second
+opinion.</td>
+<td><a href="docs/user/en/teaching.md#guided-labs"><img src="docs/images/lab.webp" alt="A guided lab beside the project, its steps checked"></a>
+<b>Teach with it.</b> Guided labs that check each step, exercises graded automatically (in the interface, on the
+command line or as a GitHub Classroom assignment), errors explained for beginners, the examples from the first gates
+to a microprocessor.</td>
 </tr>
 </table>
 
@@ -73,11 +85,17 @@ Step by step: [Getting started](docs/user/en/getting-started.md)
 
 ## Documentation
 
-- **[The user's guide](docs/user/en/README.md)** (also [on the site](https://pmnmalo.github.io/Silinx/docs/)): [what Silinx is](docs/user/en/what-is-silinx.md),
-  [getting started](docs/user/en/getting-started.md), [designing](docs/user/en/designing.md),
-  [circuits](docs/user/en/circuits.md), [simulating](docs/user/en/simulating.md),
-  [the Board Emulator](docs/user/en/emulator.md), [boards and toolchains](docs/user/en/boards.md),
-  [teaching](docs/user/en/teaching.md), [AI assistants](docs/user/en/ai-mcp.md), [questions](docs/user/en/faq.md).
+- **[The user's guide](docs/user/en/README.md)** (also [on the site](https://pmnmalo.github.io/Silinx/docs/)), along a
+  course's path:
+  - start: [what Silinx is](docs/user/en/what-is-silinx.md), [getting started](docs/user/en/getting-started.md),
+    [project modes](docs/user/en/modes.md);
+  - design and simulate: [designing](docs/user/en/designing.md), [C and C++ to hardware](docs/user/en/c-to-hdl.md),
+    [simulating](docs/user/en/simulating.md);
+  - circuits: [circuits on a breadboard, digital and analog](docs/user/en/circuits.md);
+  - boards: [the Board Emulator](docs/user/en/emulator.md), [boards and toolchains](docs/user/en/boards.md);
+  - teaching: [teaching with Silinx](docs/user/en/teaching.md), [automatic grading](docs/user/en/grading.md),
+    [GitHub Classroom](docs/user/en/classroom.md);
+  - [AI assistants](docs/user/en/ai-mcp.md), [questions](docs/user/en/faq.md).
 - **Reference**: [every feature](docs/user/en/features.md), [the toolchains](docs/user/en/toolchains.md),
   [the changes of each version](CHANGELOG.md).
 - **Changing Silinx**: [CONTRIBUTING.md](CONTRIBUTING.md), [developing Silinx](docs/DEVELOPMENT.md),
