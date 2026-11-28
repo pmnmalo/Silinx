@@ -379,3 +379,27 @@ test('#5931 a program linked as XC16 links it: the reset vector, the vector tabl
   // an older source (no __reset): from 0, as it is
   assert.deepEqual([...assembleProgram(['goto main', '.org 0x4', 'main: bra main']).words], [0x040004, 0x000000, 0x37ffff]);
 });
+
+test('#6031 #6030 regression: a long line\'s operand ([ then spaces, no ]) and .globl then spaces parsed in linear time, as before', async () => {
+  const { assemble, asmMessage, assembleProgram } = await import('../packages/silinx-pic24/src/index.js');
+  // (main's regular expressions took about 10 s on each of these lines: cubic time on the first, quadratic on the second)
+  let t = Date.now();
+  const r = assemble([`mov [${' '.repeat(3000)}w1, w0`], { file: 'a.s' });
+  assert.deepEqual(r.errors.map((e) => asmMessage(e).replace(/ {2,}/g, ' ')), ["a.s:1: mov [ w1, w0: cannot read '[ w1, w0'"]);
+  t = Date.now() - t;
+  assert.ok(t < 1000, `${t} ms`);
+  t = Date.now();
+  const p = assembleProgram([`.globl ${' '.repeat(200000)}x`, 'nop'], { file: 'b.s' });
+  t = Date.now() - t;
+  assert.ok(t < 1000, `${t} ms`);
+  assert.deepEqual([p.errors, p.warnings, [...p.words]], [[], [], [0x000000]]);
+  // the probe as it was: .global / .globl naming __reset before a comment, or the label __reset:
+  const linked = (src) => assembleProgram(src).words.length > 2;
+  assert.equal(linked(['  .global  __reset ; the entry', '__reset: bra __reset']), true);
+  assert.equal(linked(['.globl x, __reset', '__reset: nop']), true);
+  assert.equal(linked(['  __reset : nop']), true);
+  assert.equal(linked(['.global x ; __reset', 'nop']), false);
+  assert.equal(linked(['.global x__reset', 'nop']), false);
+  // a bracketed operand as before
+  assert.deepEqual([...assemble(['mov [ w1 ], w0', 'mov [w1 + w2], w0', 'mov [ ++w3 ], w0']).words], [...assemble(['mov [w1], w0', 'mov [w1+w2], w0', 'mov [++w3], w0']).words]);
+});

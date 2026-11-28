@@ -29,7 +29,7 @@ test('list_devices: the six DE boards and the MAX 10, Cyclone IV E and Cyclone V
   // (the Cyclone V boards' parts nextpnr-mistral's too, #5377)
   for (const line of ['de10-lite: Terasic DE10-Lite (10m50daf484c7g)', 'de0-cv: Terasic DE0-CV (5ceba4f23c7)*', 'de1-soc: Terasic DE1-SoC (5csema5f31c6)*',
     'de10-nano: Terasic DE10-Nano (5cseba6u23i7)*', 'de0-nano: Terasic DE0-Nano (ep4ce22f17c6)', 'de2-115: Terasic DE2-115 (ep4ce115f29c7)']) {
-    assert.ok(all.text.includes(`\n  ${line.replace('*', '')}${line.endsWith('*') ? both : mark}\n`), line);
+    assert.ok(all.text.includes(`\n  ${line.endsWith('*') ? `${line.slice(0, -1)}${both}` : `${line}${mark}`}\n`), line);
   }
   assert.match(all.text, /\n {2}MAX 10 \(max10\) \[experimental: Intel Quartus Prime's flow\]:\n {4}10m50da: f484 c7g\n/);
   assert.match(all.text, /\n {2}Cyclone IV E \(cyclone4e\) \[experimental: Intel Quartus Prime's flow\]:\n {4}ep4ce22: f17 c6\n {4}ep4ce115: f29 c7\n/);

@@ -30,8 +30,8 @@ function operand(text) {
   if (/^WREG$/i.test(t)) return { kind: 'w', n: 0, wreg: true };
   if ((m = /^W(\d+)$/i.exec(t)) && +m[1] < 16) return { kind: 'w', n: +m[1] };
   if (t.startsWith('#')) return { kind: 'lit', expr: t.slice(1).trim() };
-  if ((m = /^\[\s*(.*?)\s*\]$/.exec(t))) {
-    const s = m[1].replace(/\s+/g, '');
+  if (t.startsWith('[') && t.endsWith(']') && t.length > 1) {   // (no regular expression: [ and spaces with no ] took cubic time, #6031)
+    const s = t.slice(1, -1).replace(/\s+/g, '');
     const reg = (x) => { const r = /^W(\d+)$/i.exec(x); if (!r || +r[1] > 15) fail(`not a register: ${x}`); return +r[1]; };
     if ((m = /^(W\d+)\+\+$/i.exec(s))) return { kind: 'mem', mode: MODES.postinc, n: reg(m[1]) };
     if ((m = /^(W\d+)--$/i.exec(s))) return { kind: 'mem', mode: MODES.postdec, n: reg(m[1]) };
@@ -425,7 +425,11 @@ export function assemble(lines, { org = 0, symbols = {}, file = '' } = {}) {
  */
 export function assembleProgram(lines, { file = '', symbols = {} } = {}) {
   const src = Array.isArray(lines) ? lines : String(lines).split('\n');
-  const probe = /^\s*(\.global|\.globl)\s+[^;]*\b__reset\b|^\s*__reset\s*:/m.test(src.join('\n'));
+  // line by line, the comment cut first (one regular expression on the whole source took quadratic time, #6030)
+  const probe = src.some((line) => {
+    const l = String(line).split(';')[0].trim();
+    return (/^\.globa?l\s/.test(l) && /\b__reset\b/.test(l.slice(7))) || /^__reset\s*:/.test(l);
+  });
   const r = assemble(src, { file, symbols, org: probe ? LINK.CODE_BASE : 0 });
   const warnings = [...r.warnings], errors = [...r.errors];
   let words = [...r.words];
