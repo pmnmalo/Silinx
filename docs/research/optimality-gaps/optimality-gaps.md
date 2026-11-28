@@ -237,7 +237,7 @@ Legend: *Gap / QoR* is as reported by the authors; "opt." = proven optimal; [abs
 | Dai et al. [@dai2018qor] | 2018 | QoR estimation | ML on HLS reports | [unverified] | HLS reports | [unverified] | — |
 | Ye et al., ScaleHLS [@ye2022scalehls] | 2022 | Directive DSE / IR | MLIR multi-level + DSE | kernels and DNNs | Vivado HLS baseline | "up to 768.1×" (kernels), "up to 3825.0×" (DNNs) better performance than unoptimised baseline (p. 1) | open |
 | Guo et al., AutoBridge [@guo2021autobridge] | 2021 | HLS + floorplanning + pipelining | ILP bipartitioning, latency balancing | 43 design configurations (p. 1) | Vitis HLS + Vivado default | avg. 147 → 297 MHz (+102 %), no throughput loss; 16 unroutable designs reach 274 MHz avg. (p. 1) | open (TAPA) |
-| Chi/Guo et al., TAPA [@chi2021tapa; @guo2023tapa] | 2021/23 | Task-parallel HLS + floorplanning | framework + AutoBridge | [unverified] | Vitis | [unverified] | open |
+| Chi/Guo et al., TAPA [@chi2021tapa; @guo2023tapa] | 2021/23 | Task-parallel HLS + floorplanning | framework + AutoBridge | 43 designs [@guo2023tapa, p. 1] | Vitis | avg. frequency 147 → 297 MHz (+102 %), no throughput loss; 16 unroutable designs reach 274 MHz avg. [@guo2023tapa, p. 1] | open |
 | Ye et al., ISDC [@ye2024isdc] | 2024 | Scheduling with logic-synthesis feedback | Iterative SDC with subgraph extraction | XLS benchmarks incl. sha256 (p. 4) | XLS SDC | −28.5 % registers avg., at 40.8× scheduling time; sha256 54.7 min vs 4.7 min; uses 39.1 % extra slack (p. 4) | open (google/xls) |
 | Lahti et al. [@lahti2019there] | 2019 | HLS vs hand RTL | Literature study + case study | 46 papers, 118 applications [abstract] | hand RTL | RTL QoR still better on average; HLS ≈ ⅓ development time, > 4× productivity [abstract] | — |
 | Nane et al. [@nane2016survey] | 2016 | Tool comparison | Survey + evaluation of 4 tools | CHStone [unverified] | — | [unverified] | — |
@@ -473,7 +473,7 @@ Choosing which transforms to apply, and in what order, is itself an optimisation
 | Ray et al. [@ray2012mapping] | 2012 | LUT structures | structure mapping | – | ABC | −7.4% area, −11.3% delay (p.1, p.4) | ABC |
 | Amarù et al. [@amaru2017enabling] | 2017 | exact delay | databases ≤5 vars | all 65,536 4-var functions | heuristics | heuristics miss min. delay in >40% of cases, up to 3 units (p.1) | – |
 | Schmitt et al. [@schmitt2018sat] | 2018 | area recovery | SAT | EPFL/industrial | best mapping | −3.5% avg area (p.4) | ABC `&satlut` |
-| Haaswijk et al. [@haaswijk2018sat; @haaswijk2020sat] | 2018/20 | exact synthesis | SAT + topology families | NPN classes | prior encodings | −63.43% runtime (abstract); up to 68× parallel speed-up (p.12) | percy |
+| Haaswijk et al. [@haaswijk2018sat; @haaswijk2020sat] | 2018/20 | exact synthesis | SAT + topology families | NPN classes | prior encodings | −63.43% runtime (Fence vs SSV, PDSD8, TCAD'20 p.11); up to 68× parallel speed-up (p.12) | percy |
 | Riener et al. [@riener2020exact] | 2020 | exact DAG rewriting | DSD + SAT + caching | EPFL | – | −5.19% nodes (p.5) | mockturtle |
 | Lee et al. [@lee2020simulation] | 2020 | resubstitution | simulation-guided | EPFL | SOTA resub | up to 74%, avg 40.96% (p.1, p.7) | ABC |
 | DRiLLS [@hosny2020drills] | 2020 | recipe search | A2C RL | EPFL | expert, greedy | +13% avg QoR (p.1) | open |
@@ -601,7 +601,7 @@ No work has placed a complete realistic FPGA design to proven optimality.
 | PEKO [@chang2003optimality] | 2003 | ASIC std-cell place (WL) | constructed instances with known optimum | 10K–2M modules | optimum | Dragon/Capo/mPL/commercial 1.46–2.38x optimal on average, 1.66–2.53x worst; +4–25% per 10x size (p.1, abstract; Tables 3–6) | benchmarks published |
 | PEKO TCAD [@chang2004optimality] | 2004 | same, + QPlace | same | same | optimum | +9–17% per 10x size [search snippet; unverified] | - |
 | T-PEKO [@cong2003timing] | 2003 | FPGA timing-driven place | constructed instances with known optimal delay | - | optimum | 10–18% above optimal delay (single longest path), 23–35% (>5 longest paths) (IEEE abstract via search) [unverified] | - |
-| HeAP [@gort2012heap] | 2012 | Heterogeneous place | quadratic + spreading | Cyclone II designs | VPR 5 SA, Quartus II | 7.4x faster, 6% better than SA; close to Quartus (as quoted in [@liang2024amfplacer2] p.1) | in nextpnr |
+| HeAP [@gort2012heap] | 2012 | Heterogeneous place | quadratic + spreading | Cyclone II designs | VPR 5 SA, Quartus II | 7.4x faster, 6% better than SA (as quoted in [@liang2024amfplacer2] p.1); close to Quartus [unverified] | in nextpnr |
 | Titan [@murray2013titan; @murray2015titan] | 2013/15 | Benchmarks | VPR vs Quartus II | Titan23 | Quartus II | VPR ≥2.8x slower, 6.2x memory, 2.2x wire, 1.5x critical path (TRETS abstract via search; host unreachable) [unverified] | open |
 | ISPD 2016 contest [@yang2016ispd] | 2016 | UltraScale place | contest | [unverified sizes] | Vivado routed WL | winners within a few % of each other [unverified] | benchmarks |
 | ISPD 2017 contest [@yang2017ispd] | 2017 | + clock regions | contest | similar | Vivado | [unverified] | benchmarks |
@@ -615,7 +615,7 @@ No work has placed a complete realistic FPGA design to proven optimality.
 | OpenPARF [@wang2023openparf] | 2023 | Place + route | GPU nonlinear | ISPD 2016/17 + industrial | elfPlace-like | -12.7%/-0.4% routed WL, ≤2.77x (ISPD16); -12.8%, 2.25x vs RippleFPGA (ISPD17) (Tables I–II) | open |
 | nextpnr [@shah2019nextpnr] | 2019– | Place (iCE40/ECP5/Nexus/Himbächel) | `sa`, `heap` (default), `static` | - | - | no published gap (source read, Sec. 5) | open |
 | AMF-Placer [@liang2021amfplacer] | 2021 | Mixed-size place | analytical + SA init | VU095, 7 designs | own baseline | HPWL -20.4–89.3%, time -8.0–84.2% (Table II) | open |
-| AMF-Placer 2.0 [@liang2024amfplacer2] | 2024 | Timing-driven mixed-size | quadratic, regression timing model | UltraScale designs | Vivado 2020.2/2021.2 | CPD +2.3% / +0.69% vs Vivado (abstract) | open |
+| AMF-Placer 2.0 [@liang2024amfplacer2] | 2024 | Timing-driven mixed-size | quadratic, regression timing model | UltraScale designs | Vivado 2020.2/2021.2 | CPD +2.3% / +0.69% vs Vivado (p.1) | open |
 | MLCAD 2023 [@bustany2023mlcad] | 2023 | FPGA macro place | contest | 140 public designs | Vivado routing | contest scores | benchmarks |
 | VTR 8 [@murray2020vtr8] | 2020 | Full flow | SA + improved packer, router | VTR, Titan | VTR 7 | -15% min channel width, -41% WL, -12% critical path, 5.3x faster, 3.3x less memory (abstract) | open |
 | RLPlace [@elgammal2022rlplace] | 2021 | SA move selection | RL agent | VTR, Titan | VTR 8 | 2.5x less CPU at equal QoR; 8–26% WL at equal CPU, Titan23 (abstract) | open |
@@ -809,7 +809,7 @@ Before ML, performance and resource models were built from the IR: Aladdin [@sha
 
 ### 6.5 Machine-learned HLS QoR estimators
 
-**Report-feature models.** Dai et al. [@dai2018fast] extract 87 features from the HLS report (target and achieved clock, operator bit-width statistics, resource estimates, etc.) and train Lasso, ANN and XGBoost, single- and multi-task; XGBoost is best (RAE 0.1–10.0 % across resources and devices) **[T, Table III]**. Pyramid [@makrani2019pyramid] stacks LR, ANN, SVM and RF models (individually 14–23 % average error per the authors' slides **[unverified]**) into an ensemble trained on Minerva-optimised targets, reporting 3.5–6.3 % average error across the three families for resource and timing (Pyramid-TP 6.3 %/3.8 % on Artix-7; Pyramid-TPA 4.7–4.9 %) **[T, arXiv:1907.12952, table "Average error of Pyramid estimations"]**. Both need the HLS step to run first; they remove only the logic-synthesis-to-route part of the flow.
+**Report-feature models.** Dai et al. [@dai2018fast] extract 87 features from the HLS report (target and achieved clock, operator bit-width statistics, resource estimates, etc.) and train Lasso, ANN and XGBoost, single- and multi-task; XGBoost is best (RAE 0.1–10.0 % across resources and devices) **[T, Table III]**. Pyramid [@makrani2019pyramid] stacks LR, ANN, SVM and RF models (individually 14–23 % average error: LR 23 %, ANN 14 %, SVM 19 %, RF 15 % **[T, arXiv:1907.12952, p. 5, Table III]**) into an ensemble trained on Minerva-optimised targets, reporting 3.5–6.3 % average error across the three families for resource and timing (Pyramid-TP 6.3 %/3.8 % on Artix-7; Pyramid-TPA 4.7–4.9 %) **[T, arXiv:1907.12952, table "Average error of Pyramid estimations"]**. Both need the HLS step to run first; they remove only the logic-synthesis-to-route part of the flow.
 
 **Graph models on the CDFG/IR.** Wu et al. [@wu2022gnnhls] benchmark GNN architectures for post-implementation prediction directly from the program graph, without running HLS; their best knowledge-rich PNA-R reaches MAPE 7.06 % DSP, 4.02 % LUT, 5.78 % FF, 5.39 % CP on DFGs and 8.95 / 10.27 / 11.22 / 5.81 % on CDFGs **[T, arXiv:2201.06848, main results table]** — the CDFG (control-flow) case is clearly harder. IronMan [@wu2021ironman] embeds a GNN predictor (GPP) in an RL-driven DSE and reports LUT MAPE of 7.4 % (synthetic DFGs) and 9.2 % (real-case DFGs) against Vivado HLS's 122.4 % and 92.2 %, and an average reduction of the HLS error by **10.9× (resources) and 5.7× (timing)** **[T, arXiv:2102.08138 §6.5, Fig. 5 text]**; IronMan-Pro [@wu2023ironmanpro] extends it to multi-objective DSE. Gao et al. [@gao2024hierarchical] build a hierarchical source-to-post-route GNN (loop-level then function-level) and report post-route errors below 10 %: lowest 8.54 % latency, 6.94 % DSP, 9.99 % FF, 9.65 % LUT, on applications from CHStone/PolyBench, and a DSE ADRS of 6.91 % **[T, arXiv:2401.08696 Table III and §V]**. Ustun et al. [@ustun2020delay] apply a GNN at the operator level to correct delay estimates fed back into scheduling — one of the few works where the prediction is *used inside* the optimiser and measured by its downstream effect.
 
@@ -831,7 +831,7 @@ From HLS: Zhao et al. [@zhao2019congestion] trace post-route congestion back to 
 
 ### 6.9 A-priori wirelength: Rent's rule
 
-The theory predates ML by decades. Rent's rule (T = t·g^p) [@landman1971rent] relates terminal count to gate count of partitions; Donath [@donath1979wire] derived the average interconnect length of a hierarchical placement from it; Davis, De and Meindl [@davis1998stochastic] gave a complete stochastic wire-length distribution; Stroobandt [@stroobandt2001apriori] surveys the a-priori estimates. For FPGAs, Fang and Rose [@fang2008rent] model routing demand early from Rent parameters, Lam et al. [@lam2008analytical] relate logic architecture to density analytically, and Kannan et al. [@kannan2004metrics] propose metrics for comparing interconnect estimators. These models give *distributions*, not per-net values, and their parameter p must itself be measured from a partitioned netlist; they remain the only estimators with a principled lower-bound flavour (a design with Rent exponent p needs routing capacity that grows as a function of p), which ML models lack.
+The theory predates ML by decades. Rent's rule (T = t·g^p) [@landman1971rent] relates terminal count to gate count of partitions; Donath [@donath1979wire] derived the average interconnect length of a hierarchical placement from it; Davis, De and Meindl [@davis1998stochastic] gave a complete stochastic wire-length distribution; Stroobandt [@stroobandt2001apriori] surveys the a-priori estimates. For FPGAs, Fang (a Master's thesis supervised by Rose) [@fang2008rent] models routing demand early from logic-block and routing-architecture parameters, Lam et al. [@lam2008analytical] relate logic architecture to density analytically, and Kannan et al. [@kannan2004metrics] propose metrics for comparing interconnect estimators. These models give *distributions*, not per-net values, and their parameter p must itself be measured from a partitioned netlist; they remain the only estimators with a principled lower-bound flavour (a design with Rent exponent p needs routing capacity that grows as a function of p), which ML models lack.
 
 ### 6.10 Comparison table
 
@@ -847,11 +847,11 @@ The theory predates ML by decades. Rent's rule (T = t·g^p) [@landman1971rent] r
 | HARP [@sohrabizadeh2023harp] | 2023 | latency, util. | pragma'd C → post-HLS | hierarchical GNN | HLSyn | [unverified] | code |
 | Gao et al. [@gao2024hierarchical] | 2024 | post-route QoR | source → post-route | hierarchical GNN | [unverified] | 6.9–10 % per metric; ADRS 6.91 % **[T, Tab. III]** | [unverified] |
 | HL-Pow [@lin2020hlpow] | 2020 | power | HLS → on-board power | CNN, GBDT… | PolyBench kernels | 4.67 % MAE (24.03 mW) **[T]** | none found |
-| PowerGear [@lin2022powergear] | 2022 | power | HLS graph + activity → on-board power | edge-centric GNN | PolyBench kernels | 3.60 % total, 8.81 % dynamic; Vivado 21.82 % **[T]** | code [unverified] |
+| PowerGear [@lin2022powergear] | 2022 | power | HLS graph + activity → on-board power | edge-centric GNN | PolyBench kernels | 3.60 % total, 8.81 % dynamic; Vivado 21.82 % **[T]** | code **[T, p. 1]** |
 | Maarouf et al. [@maarouf2018congestion] | 2018 | routing util. | placement → route | ML regression | UltraScale (ISPD 2016 set) [unverified] | [unverified] | none found |
 | Alawieh et al. [@alawieh2020gan] | 2020 | congestion map | placement → route | cGAN | large Xilinx FPGAs | [unverified] | none found |
 | Yu & Zhang [@yu2019painting] | 2019 | congestion map | placement → route | cGAN | 8 designs, 200 placements each, Vivado | per-pixel acc. 43.3–74.9 % (unseen design) **[T, Tab. 2]** | none found |
-| Fang & Rose [@fang2008rent] | 2008 | routing demand | netlist → route | Rent-based analytic | VPR benchmarks | [unverified] | — |
+| Fang [@fang2008rent] | 2008 | routing demand | architecture parameters → channel width | empirical analytic model | VPR/MCNC benchmarks | MAPE 6.2 % training, 5.8 % validation (fully flexible routing) **[T, p. 50, Tables 4.2–4.3]** | — |
 | LAMDA [@ustun2019lamda] | 2019 | timing | early stages → post-route | ML | Vivado | [unverified] | — |
 | DB4HLS [@ferretti2021db4hls] | 2021 | dataset | — | exhaustive DSE | >100,000 points, 39 MachSuite functions **[T, p. 1]**; Vivado HLS 2018.2, xczu9eg @10 ns **[A]** | — | MySQL DB |
 | HLSyn [@bai2023hlsyn] | 2023 | dataset | — | pragma DSE | 42 kernels, >42,000 designs **[A]** | — | GitHub |
@@ -943,7 +943,7 @@ Stated neutrally: (a) the original claims rest on proprietary TPU blocks and an 
 - **MaskPlace** (NeurIPS 2022) [@lai2022maskplace]: on its illustrative example it reports HPWL 0.83 × 10^7 with 0% overlap, against 3.45 × 10^7 for the Nature method's "Graph Placement" and 1.04 × 10^7 (8.06% overlap) for DREAMPlace (arXiv:2211.13382, Fig. 1 caption, l. 65-67, fetched).
 - **ChiPFormer** (ICML 2023, offline decision transformer) [@lai2023chipformer]: "significantly better placement quality while reducing the runtime by 10×" on 32 circuits, quality normalised HPWL on ISPD05 (arXiv:2306.14744, abstract and Fig. 1, l. 40-48, fetched).
 - **WireMask-BBO** (NeurIPS 2023) [@shi2023wiremask]: three "simple" black-box optimisers (random search, BO, a (1+1)-EA) over a wire-mask-guided greedy decoder were "sufficient for the superior performance over previous methods" (arXiv:2306.16844 v3, Sec. 4, l. 402-409, fetched). The decoder, not the learning, carries much of the gain.
-- **EfficientPlace** (ICML 2024, MCTS + local policy) [@geng2024efficientplace] **[unverified: full text not fetched]**.
+- **EfficientPlace** (ICML 2024, MCTS + local policy) [@geng2024efficientplace, p. 1].
 - **ChiPBench** [@wang2024chipbench]: 20 circuits (CPU, GPU, microcontrollers), six AI-based placers run through the full physical flow; intermediate surrogate metrics "frequently reveal a substantial misalignment" with final PPA (arXiv:2407.15026 v2, abstract, p. 1, fetched).
 
 Most of these works report HPWL proxies on ISPD 2005-style benchmarks rather than post-route PPA against a tuned commercial flow; ChiPBench and Cheng et al. are the exceptions, and both find that proxy wins do not carry over.
@@ -969,8 +969,8 @@ ABC optimises an And-Inverter Graph (AIG) through a sequence of transformations 
 | DRiLLS [@hosny2020drills] | ASP-DAC 2020 | A2C agent over ABC transforms; area under a delay constraint | EPFL | exploration methods incl. expert scripts | QoR improved "by an average of 13%" (arXiv:1911.04021, abstract, l. 25-29) | code |
 | OpenABC-D [@chowdhury2021openabcd] | dataset 2021 | 870,000 AIGs from 1500 synthesis runs of 29 open designs | — | — | arXiv:2110.11292, abstract l. 29-30, Sec. 1 l. 72 | data, code |
 | BOiLS [@grosnit2022boils] | DATE 2022 | Bayesian optimisation over sequences | EPFL | RL (DRiLLS), GA | **[numbers not transcribed; arXiv:2111.06178 fetched]** | code |
-| FlowTune [@neto2022flowtune] | TCAD 2022 | multi-armed bandit over flows | EPFL | `resyn2` and others | **[unverified: Crossref did not match; paper not fetched]** | code |
-| Bulls-Eye [@chowdhury2023bullseye] | TCAD 2023 | few-shot predictor + active search | OpenABC-D | SA, DRiLLS | **[unverified: no preprint found]** | code |
+| FlowTune [@neto2022flowtune] | TCAD 2022 | multi-armed bandit over flows | EPFL | `resyn2` and others | outperforms hand-crafted and ML-explored flows in QoR, orders of magnitude faster than ML approaches (arXiv:2202.07721 v2, abstract; no headline figure) | code |
+| Bulls-Eye [@chowdhury2023bullseye] | TCAD 2023 | few-shot predictor + active search | OpenABC-D | SA, DRiLLS | 2x–10x run-time improvement and better QoR than state-of-the-art ML (arXiv:2204.02368 v1, abstract) | code |
 | ABC-RL [@chowdhury2024abcrl] | ICLR 2024 | MCTS + pre-trained policy, weighted by the netlist's novelty | MCNC, EPFL, ISCAS | MCTS, MCTS + learning, Mirhoseini-style agent | up to 24.8% geometric-mean ADP improvement over SOTA and up to 9× less runtime at iso-QoR (arXiv:2401.12205, Sec. 1, l. 196-199) | code |
 
 Two lessons recur. First, the honest baseline for recipe search is not `resyn2` but a tuned black-box search (SA, GA, BO) with the same number of ABC calls. Second, ABC-RL states that "for netlists that differ significantly from those in the training dataset, pre-trained agents hurt by diverting search towards suboptimal recipes", and down-weights the learned policy on novel designs (arXiv:2401.12205, Sec. 3, l. 177-186). This is the field's own evidence of weak out-of-distribution generalisation. All gains are measured on AIG nodes or ABC-mapped area-delay, not on post-implementation FPGA QoR.
@@ -981,7 +981,7 @@ Two lessons recur. First, the honest baseline for recipe search is not `resyn2` 
 |---|---|---|---|---|---|---|
 | AutoDSE [@sohrabizadeh2021autodse] | FPGA 2021 (DOI 10.1145/3431920.3439464) | bottleneck-guided search, no ML | Merlin kernels | expert, BO, GA | **[unverified: not fetched]** | code |
 | GNN-DSE [@sohrabizadeh2022gnndse] | DAC 2022 (DOI 10.1145/3489517.3530409) | GNN + MLP surrogate on a program graph, then search; database seeded by AutoDSE | MachSuite / Polybench | AutoDSE | DSE speedups of 18×/26×/350× on gesummv/bicg/2mm, kernels not in the training set (arXiv:2111.08848, Sec. 5, l. 663 and Fig. 11) | code |
-| Ferretti et al. [@ferretti2022gnnhls] | TODAES 2022 | GNN for HLS DSE | — | — | **[unverified: not fetched]** | — |
+| Ferretti et al. [@ferretti2022gnnhls] | TODAES 2022 | GNN for HLS DSE | MachSuite (23 functions, db4hls) | DeepSets | MAPE 2.7 % vs 15.4 % (arXiv:2111.14767 v1, p. 8); fine-tuned ADRS 0.20 vs 0.45 (p. 9) | — |
 | HLSyn [@bai2023hlsyn] | NeurIPS Datasets & Benchmarks 2023 | benchmark | — | — | **[unverified: not fetched]** | data |
 | HARP [@sohrabizadeh2023harp] | ICCAD 2023 (DOI 10.1109/ICCAD57390.2023.10323853) | hierarchical graph + transfer | HLSyn | GNN-DSE | **[unverified: no preprint found]** | code |
 | ProgSG [@qin2024progsg] | 2024 | code-LLM + GNN surrogate | HLSyn | HARP | **[numbers not transcribed; arXiv:2406.09606 fetched]** | — |
@@ -1007,7 +1007,7 @@ RTLCoder [@liu2024rtlcoder] (LAD 2024, synthetic instruction data) and CodeV [@z
 
 #### 7.7.3 QoR-aware generation
 
-RTLLM [@lu2024rtllm] includes PPA as a goal; RTLRewriter [@yao2024rtlrewriter] (ICCAD 2024) uses LLMs to optimise existing RTL; HLSPilot [@xiong2024hlspilot] (ICCAD 2024) generates HLS C with tool feedback **[their QoR figures not transcribed; full texts fetched]**. The honest QoR baseline for any of them is the reference implementation through the same synthesis flow and, for HLS, the same C with expert pragmas or AutoDSE.
+RTLLM [@lu2024rtllm] includes PPA as a goal: it reports post-synthesis area, power and WNS (Design Compiler) of each generated design, and GPT-4, then GPT-3.5 with self-planning (best in 5, 7 and 5 designs for area, power and timing), do better than the designer-written references (arXiv:2308.05345 v3, Table IV, p. 5); RTLRewriter [@yao2024rtlrewriter] (ICCAD 2024) uses LLMs to optimise existing RTL; HLSPilot [@xiong2024hlspilot] (ICCAD 2024) generates HLS C with tool feedback **[the last two's QoR figures not transcribed; full texts fetched]**. The honest QoR baseline for any of them is the reference implementation through the same synthesis flow and, for HLS, the same C with expert pragmas or AutoDSE.
 
 #### 7.7.4 Verifying generated output
 
@@ -1409,11 +1409,12 @@ Snowballing: references of [oppermann2019exact] §3 (related work), [dai2018sds]
 - Included and cited: 42 (all with DOI checked on Crossref; one arXiv).
 - Full texts read (PDF, pdftotext): 10 — Dai et al. 2018 (SDS), Dai & Zhang 2019 (SDS+), Oppermann et al. 2016
   (CASES) and 2019 (TRETS), Guo et al. 2021 (AutoBridge), Ye et al. 2024 (ISDC), Ye et al. 2022 (ScaleHLS, arXiv),
-  Cheng et al. 2020, Josipović et al. 2021 (CSM), Xu et al. 2026 (arXiv). Copies in `fetched-hls/`.
+  Cheng et al. 2020, Josipović et al. 2021 (CSM), Xu et al. 2026 (arXiv). Copies in `fetched-hls/`. Second pass: TAPA 2023
+  (arXiv:2209.02663 v1).
 - Metadata only (paywalled or not retrieved): the remaining 32, including Paulin & Knight 1989, Hwang et al. 1991,
   Cong & Zhang 2006, Canis et al. 2014, Huang et al. 1990, Kurdahi & Parker 1987, Rau 1996, Eichenberger & Davidson
   1997, Altman & Gao 1998, Kuchcinski 2003, Tan et al. 2015, Zheng et al. 2014, Li et al. 2015, Sittel et al. 2018,
-  Chen & Shen 2019, Ustun et al. 2020, Dai et al. 2018 (QoR), LegUp 2011, Bambu 2021, Nane et al. 2016, TAPA 2021/2023,
+  Chen & Shen 2019, Ustun et al. 2020, Dai et al. 2018 (QoR), LegUp 2011, Bambu 2021, Nane et al. 2016, TAPA 2021,
   de Souza Rosa et al. 2021, Josipović et al. 2018, Calyx 2021.
 - Could not read: Lahti et al. 2019 (TCAD; author repository behind bot protection — its numbers come from a search
   summary of the abstract and are marked [abstract]); Canis et al. 2014 (IEEE, no author copy found); dblp and
@@ -1451,7 +1452,7 @@ cong2007 (eScholarship), dac06_rwr, tcad06_map, iccad05_map, iccad07_map, trets0
   - Metadata checked through the Semantic Scholar API or the paper's own first page: 46.
   - Software and repository citations (Yosys, the EPFL best-results page): 2.
 - **Numbers verified against a page of the full text:** every figure in logic.md except the following.
-  - **Abstract only:** Ling 2005 (67%; the full text was not reachable: the Toronto host refused the connection, and ACM is closed); Haaswijk DAC'18 (63.43%, 61%; EPFL record abstract).
+  - **Abstract only:** Ling 2005 (67%; the full text was not reachable: the Toronto host refused the connection, and ACM is closed); Haaswijk DAC'18 (61%; EPFL record abstract). The 63.43% is confirmed in the TCAD'20 full text (p.11).
   - **As cited in another paper:** FlowMap is polynomial, and area mapping is NP-hard (Farrahi), both via Calvino 2025 p.1 and Mishchenko 2006 p.7; DAOmap's 29% fewer LUTs, via Cong 2007 p.8.
 - **Cited for the technique only, no number taken (full text not read):** cong1995cutmap, cong1999cutenum, chen2004daomap, manohararajah2006heuristics, safarpour2006efficient, lin2022novelrewrite, possani2018unlocking, riener2019onthefly, haaswijk2018deep, zhu2020exploring, neto2019lsoracle, kabanets2000circuit, brayton1984logic, brayton2010abc, farrahi1994complexity, cong1992flowmap.
 
@@ -1478,11 +1479,11 @@ Date: 2026-11-28. Two passes. 50 references.
 
 ##### Second pass
 - nextpnr source read via GitHub API/raw: common/place/{placer1,placer_heap,placer_static}.cc headers and code, common/kernel/command.cc options, each architecture's arch.cc (defaultPlacer/availablePlacers).
-- Full text (pdftotext): OpenPARF (arXiv 2306.16665), DREAMPlaceFPGA-MP (arXiv 2311.08582), AMF-Placer (ICCAD 2021, author PDF), AMF-Placer 2.0 (arXiv 2210.08682), Pan-Halpin-Ren timing-driven placement chapter (UT Austin PDF).
+- Full text (pdftotext): OpenPARF (arXiv 2306.16665), DREAMPlaceFPGA-MP (arXiv 2311.08582), AMF-Placer (ICCAD 2021, author PDF), AMF-Placer 2.0 (arXiv 2210.08682; read in full again from the local PDF, second pass), Pan-Halpin-Ren timing-driven placement chapter (UT Austin PDF).
 - Crossref metadata for 30 more titles (SimPL, ePlace, RePlAce, DREAMPlace, NTUplace3, Kraftwerk2, RPack, MLCAD 2023, ISPD 2006, Learn to Place, logic duplication, placement-driven mapping, retiming placement, Brenner legalisation, Caldwell end-case placers, SAT routing).
 
 ##### Not readable / not read
-- PEKO TCAD 2004, Cong 2003 timing PEKO (IEEE paywall); HeAP, Titan, T-VPlace full texts; ISPD 2016/2017 contest papers; UTPlaceF, RippleFPGA, GPlace full texts; Vivado UG904; nextpnr docs (docs/heap.md returned 404; placer list unverified). cadlab.cs.ucla.edu and every eecg.utoronto.ca / janders host refused connection (HeAP, Titan FPL/TRETS, VPR, T-VPlace, T-VPack, VTR 8, RLPlace author PDFs); scispace/typeset copies of T-PEKO and HeAP returned HTML only; core.ac.uk 403. T-PEKO, HeAP and Titan TRETS numbers are therefore from search-engine abstracts and tagged [unverified]. UTPlaceF, RippleFPGA, GPlace and ISPD 2016/17 contest full texts not obtained (ACM/IEEE paywall; RippleFPGA CUHK archive copy failed).
+- PEKO TCAD 2004, Cong 2003 timing PEKO (IEEE paywall); HeAP, Titan, T-VPlace full texts; ISPD 2016/2017 contest papers; UTPlaceF, RippleFPGA, GPlace full texts; Vivado UG904 (the PDF supplied in the second pass was another document); nextpnr docs (docs/heap.md returned 404; placer list unverified). cadlab.cs.ucla.edu and every eecg.utoronto.ca / janders host refused connection (HeAP, Titan FPL/TRETS, VPR, T-VPlace, T-VPack, VTR 8, RLPlace author PDFs); scispace/typeset copies of T-PEKO and HeAP returned HTML only; core.ac.uk 403. T-PEKO, HeAP and Titan TRETS numbers are therefore from search-engine abstracts and tagged [unverified]. UTPlaceF, RippleFPGA, GPlace and ISPD 2016/17 contest full texts not obtained (ACM/IEEE paywall; RippleFPGA CUHK archive copy failed).
 
 ##### Inclusion criteria
 FPGA packing/placement works with quantitative QoR against a stated baseline; ASIC works only as the reference for a technique or for optimality measurement (PEKO); peer-reviewed or arXiv; open-source tool documentation for nextpnr.
@@ -1552,6 +1553,8 @@ Inclusion: FPGA routing algorithms, exact formulations, convergence/quality stud
 
 **No independent reproduction** of any headline number was found.
 
+**Third pass (local PDFs):** read in full: makrani2019pyramid, lin2022powergear, fang2008rent (a University of Toronto MASc thesis by Wei Mark Fang, not an FPGA 2008 paper: bib corrected). The PDF supplied for amd2024vitis was another paper (HLSPilot), so its wording stays [unverified].
+
 ### A.6 Machine learning applied to EDA optimisation: claims, baselines and optimality gaps (§7)
 
 
@@ -1561,9 +1564,10 @@ Inclusion: FPGA routing algorithms, exact formulations, convergence/quality stud
 - Search: seeded from the AlphaChip debate (Mirhoseini 2020/2021; Cheng-Kahng ISPD 2023 and TCAD; Markov; Goldie et al.'s reply), then backward snowballing from their reference lists and from VerilogEval v2 / RTLLM / ABC-RL / GNN-DSE, and forward from them to 2025 (CVDP, CodeV-R1). Title queries ran against the arXiv API (`search_query=ti:...`) and Crossref (`query.bibliographic`). dblp returned no JSON, and Semantic Scholar was rate-limited (429).
 - Metadata: arXiv IDs checked with the arXiv export API (fetched-ml/arxiv.xml); DOIs found and checked with Crossref. Corrections made: titles of RTLCoder, CodeV, CodeV-R1 and AssertLLM; ChatEDA's first author (Wu); the title and venue of Chen 2024; ABC-RL's arXiv ID (2401.12205); Bulls-Eye's DOI (10.1109/TCAD.2022.3226668, TCAD 2023; it has no arXiv preprint); HARP's DOI (10.1109/ICCAD57390.2023.10323853); AutoDSE's DOI (FPGA 2021); the ISPD 2023 and CACM DOIs. Not checked: FlowTune (Crossref did not match), the MLCAD contest repository, AMD UG904's ML section, the NYT URL, the Circuit Training repository's title.
 - Full texts: 28 arXiv PDFs in fetched-ml/, converted with `pdftotext -layout` and read with grep and sed. Each number in ml.md cites the arXiv ID and its section, table or line in that text.
-- Unreachable (left [unverified] with the reason): the Nature 2021 article and the 2024 addendum (paywall; the arXiv preprint was used instead); RLPlace, Yu 2018, LSOracle, Bulls-Eye, HARP, FlowTune (paywalled, no preprint found); EfficientPlace, AutoDSE, Ferretti 2022, HLSyn (not fetched); the MLCAD contest and Vivado's ML strategies (not fetched); the press coverage.
+- Unreachable (left [unverified] with the reason): the Nature 2021 article and the 2024 addendum (paywall; the arXiv preprint was used instead); RLPlace, Yu 2018, LSOracle, HARP (paywalled, no preprint found); AutoDSE, HLSyn (not fetched); the MLCAD contest and Vivado's ML strategies (not fetched); the press coverage.
 - Fetched but not transcribed: the per-design tables of Cheng et al., BOiLS, ProgSG, RTLCoder, CodeV, CodeV-R1, RTLRewriter and HLSPilot.
 - Counts: 49 references; 20 marked [unverified] or [not transcribed]; about 30 quantitative or quoted claims anchored to a fetched location.
+- Read in full (second pass, local PDFs): chowdhury2023bullseye (arXiv:2204.02368 v1), neto2022flowtune (arXiv:2202.07721 v2), ferretti2022gnnhls (arXiv:2111.14767 v1), geng2024efficientplace (ICML 2024), lu2024rtllm (arXiv:2308.05345 v3). The PDFs supplied for amd2023ug904 and nyt2022google were other documents (a thesis; Markov's arXiv paper), so those stay [unverified]; markov2024cacm's PDF is the arXiv version, so the CACM metadata is not checked.
 
 ### A.7 Equivalence and correctness of optimisations: the cost of proving aggressive transformations correct (§8)
 

@@ -34,7 +34,7 @@ The review organises the literature of each stage around these three kinds of ev
 
 \textbf{Contributions.} (i) A per-stage account of the known optimality gaps, with every number traced to the page or table of a source that was read; (ii) comparison tables per front (method, instance sizes, baseline, reported gap, artifacts); (iii) a cross-cutting synthesis of the open problems (\S{}9); (iv) the position of an open educational toolchain, Silinx, with respect to them (\S{}10).
 
-\section{Method}
+\subsection{Method}
 
 The review was conducted per front, by systematic search and snowballing, between 2026-11-28 and its date of publication. Each front's queries, sources, inclusion and exclusion criteria and counts are in Appendix A.
 
@@ -64,23 +64,23 @@ The merged bibliography has 336 distinct works cited (some fronts cite the same 
 
 \emph{Section of the review "Optimality gaps in automatic synthesis and optimisation for FPGAs". Method, queries and counts: Appendix A. Bibliography: the bibliography. Convention: a number is given only when it was read in a fetched full text, with its page or table (PDF page "p." unless the article's own pagination is named); a statement taken from an abstract or a search-engine summary only is marked [abstract]; one not checked at all is marked [unverified].}
 
-\section{Problem definition and complexity}
+\subsection{Problem definition and complexity}
 
 High-level synthesis (HLS) compiles an untimed program (C/C++, or an MLIR dialect) into a register-transfer-level microarchitecture. After front-end transformations (inlining, loop unrolling, array partitioning, polyhedral restructuring) the core of an HLS tool solves four coupled combinatorial problems on a control/data-flow graph (CDFG) \autocites{cong2011hls}{nane2016survey}{cong2022hlstoday}:
 
 \begin{enumerate}
 \item \textbf{Scheduling}: assign each operation \emph{i} a control step \emph{s\_i} (an integer clock cycle) such that the dependences (\emph{s\_j − s\_i ≥ d\_i}), the clock period (chains of combinational operators within one cycle), the latency bounds and the resource limits (at most \emph{a\_k} operations of type \emph{k} in any step) hold, minimising latency, or resources at a given latency.
-\item \textbf{Modulo scheduling (loop pipelining)}: for a loop body, find the smallest initiation interval (II) λ and a schedule in which the resource constraint holds modulo λ (the modulo reservation table), with loop-carried dependences \emph{s\_j − s\_i ≥ d\_i − λ·dist\_ij}. The objective is bi-criteria: II first, schedule length second \autocite[§2]{oppermann2019exact}.
+\item \textbf{Modulo scheduling (loop pipelining)}: for a loop body, find the smallest initiation interval (II) λ and a schedule in which the resource constraint holds modulo λ (the modulo reservation table), with loop-carried dependences \emph{s\_j − s\_i ≥ d\_i − λ·dist\_ij}. The objective is bi-criteria: II first, schedule length second \autocite[\S{}2]{oppermann2019exact}.
 \item \textbf{Allocation}: how many instances of each functional-unit type, register and memory port to provide.
 \item \textbf{Binding}: which instance executes each operation (functional-unit binding) and which register holds each value (register binding), which fixes the multiplexers and the wiring.
 \end{enumerate}
-\emph{Complexity.} Resource-constrained scheduling is the resource-constrained project scheduling problem and is NP-hard even with unit latencies and one resource type; modulo scheduling with resource constraints is likewise NP-hard \autocite[§5.5 "the NP-hard nature of the underlying problem"]{oppermann2019exact}. Two special cases are polynomial and matter in practice: (a) scheduling with only difference constraints (dependences, latency, relative timing) is a linear program whose constraint matrix is totally unimodular, so its LP optimum is integral — the basis of SDC scheduling \autocites{cong2006sdc}[§2, p. 2]{dai2018sds}; (b) the resource-free cyclic problem (recurrence-constrained minimum II) is polynomial \autocite[footnote 5 citing de Dinechin]{oppermann2019exact}. Register binding on an interval graph (straight-line code, no loops) is solved optimally by the left-edge algorithm \autocite{kurdahi1987real}; with loops (circular-arc graphs) and with multiplexer cost it becomes NP-hard, which motivated weighted bipartite matching heuristics \autocite{huang1990bipartite}. Joint scheduling+binding with interconnect cost is NP-hard in every formulation reviewed here.
+\emph{Complexity.} Resource-constrained scheduling is the resource-constrained project scheduling problem and is NP-hard even with unit latencies and one resource type; modulo scheduling with resource constraints is likewise NP-hard \autocite[\S{}5.5 "the NP-hard nature of the underlying problem"]{oppermann2019exact}. Two special cases are polynomial and matter in practice: (a) scheduling with only difference constraints (dependences, latency, relative timing) is a linear program whose constraint matrix is totally unimodular, so its LP optimum is integral — the basis of SDC scheduling \autocites{cong2006sdc}[\S{}2, p. 2]{dai2018sds}; (b) the resource-free cyclic problem (recurrence-constrained minimum II) is polynomial \autocite[footnote 5 citing de Dinechin]{oppermann2019exact}. Register binding on an interval graph (straight-line code, no loops) is solved optimally by the left-edge algorithm \autocite{kurdahi1987real}; with loops (circular-arc graphs) and with multiplexer cost it becomes NP-hard, which motivated weighted bipartite matching heuristics \autocite{huang1990bipartite}. Joint scheduling+binding with interconnect cost is NP-hard in every formulation reviewed here.
 
 The \emph{optimality gap} of interest is therefore of three kinds: (i) the gap of a heuristic to the optimum of the \textbf{model} (e.g. Modulo SDC's II against the proven-minimum II), measurable only where exact methods scale; (ii) the gap between the model and the \textbf{post-implementation} reality (delay estimates, LUT mapping, routing), which can make a model-optimal schedule worse on the board; and (iii) the end-to-end gap between HLS output and hand-written RTL, which bundles both with front-end and microarchitecture choices.
 
-\section{Taxonomy}
+\subsection{Taxonomy}
 
-\subsection{Heuristic schedulers}
+\subsubsection{Heuristic schedulers}
 
 \emph{List scheduling} (priority-ordered, cycle-by-cycle) is the default resource-constrained heuristic in most tools and the baseline of nearly every exact-method paper. \emph{Force-directed scheduling} \autocite{paulin1989fds} balances the expected resource usage ("distribution graphs") over the time frames of each operation, for time-constrained scheduling of ASIC datapaths. \emph{Iterative modulo scheduling} \autocite{rau1996ims} introduced the II search with a modulo reservation table and bounded backtracking that all later pipelining heuristics follow.
 
@@ -88,7 +88,7 @@ The \emph{SDC} formulation \autocite{cong2006sdc} encodes dependences, chaining,
 
 Binding heuristics: left-edge for registers \autocite{kurdahi1987real}, weighted bipartite matching for functional units and registers with interconnect cost \autocite{huang1990bipartite}, and register-minimising modulo binding \autocite{sittel2018regmin}.
 
-\subsection{Exact methods}
+\subsubsection{Exact methods}
 
 \emph{ILP.} FAST/ILP formulations of time- and resource-constrained scheduling with time-indexed binary variables \autocite{hwang1991formal} are the classical exact reference; integrated scheduling+binding ILPs appeared at the same time \autocite{balakrishnan1989integrated}. For modulo scheduling: Eichenberger and Davidson's structured formulation \autocite{eichenberger1997efficient} (from VLIW compilation), Altman and Gao's enumeration \autocite{altman1998enumeration}, and Moovac \autocites{oppermann2016moovac}{oppermann2019exact}, which models resource conflicts with overlap variables and integrates the II search into one ILP (Moovac-I). Register-minimising modulo scheduling with binding as an ILP: \autocite{sittel2018regmin}.
 
@@ -96,19 +96,19 @@ Binding heuristics: left-edge for registers \autocite{kurdahi1987real}, weighted
 
 \emph{SAT/SMT hybrids.} The joint SDC+SAT scheduler (SDS) of Dai, Liu and Zhang \autocite{dai2018sds} keeps the difference constraints in an SDC theory solver and encodes the resource-sharing decisions as Boolean variables, with conflict-driven learning between the two. SDS+ \autocite{dai2019sdsp} extends it to modulo scheduling with graph reduction (strongly-connected components scheduled separately).
 
-\subsection{Dynamic scheduling}
+\subsubsection{Dynamic scheduling}
 
 Dynamatic \autocites{josipovic2018dss}{josipovic2021csm}{xu2026mlir} avoids the static schedule altogether: operations fire on handshake tokens (elastic/dataflow circuits), which wins when control flow or memory dependences are unpredictable, at the cost of area. Hybrid static/dynamic scheduling \autocite{cheng2020dss} keeps static islands inside a dynamic circuit. Here "optimality" moves from the schedule to buffer placement and sizing, typically an MILP \autocite{josipovic2021csm}.
 
-\subsection{Learned and data-driven methods}
+\subsubsection{Learned and data-driven methods}
 
 Learning enters HLS in two places: (a) as a scheduler policy — a deep-reinforcement-learning list scheduler \autocite{chen2019drl} — and (b) as a cost model that replaces the delay/area estimates the exact and heuristic schedulers both rely on: QoR estimation from HLS reports \autocite{dai2018qor} and GNN-predicted operator delays after mapping \autocite{ustun2020delay}. Design-space exploration of pragmas (unroll, pipeline, partition) over a front-end IR is the domain of ScaleHLS \autocites{ye2022scalehls}{ye2022scalehlsdac}, HeteroCL \autocite{lai2019heterocl} and polyhedral approaches \autocite{pouchet2013polyhedral}; it is outside the scheduling core but dominates end-to-end QoR (\S{}2.4.4).
 
-\subsection{HLS–physical co-optimisation}
+\subsubsection{HLS–physical co-optimisation}
 
 The schedule fixes the pipeline depth that the physical design must then close. Coarse-grained co-optimisation couples HLS with floorplanning: AutoBridge \autocite{guo2021autobridge} assigns each dataflow task to a device slot (2×N grid of a multi-die FPGA) by iterative bipartitioning (an ILP per split) and pipelines every slot-crossing FIFO, balancing latency so throughput is unchanged; TAPA \autocites{chi2021tapa}{guo2023tapa} generalises it into a task-parallel framework. Fine-grained co-optimisation feeds placement/routing or logic-synthesis results back into scheduling \autocites{zheng2014prhls}{tan2015mappingaware}{ye2024isdc}. Calyx \autocite{nigam2021calyx} and CIRCT expose an IR in which these passes can be composed.
 
-\section{Comparison table}
+\subsection{Comparison table}
 
 Legend: \emph{Gap / QoR} is as reported by the authors; "opt." = proven optimal; [abstract] / [unverified] as above. \emph{Artifacts}: open source code or public benchmark set as stated in the paper or project page.
 
@@ -145,21 +145,21 @@ Ustun et al. \autocite{ustun2020delay} & 2020 & Delay estimation & GNN & [unveri
 Dai et al. \autocite{dai2018qor} & 2018 & QoR estimation & ML on HLS reports & [unverified] & HLS reports & [unverified] & — \\ \hline
 Ye et al., ScaleHLS \autocite{ye2022scalehls} & 2022 & Directive DSE / IR & MLIR multi-level + DSE & kernels and DNNs & Vivado HLS baseline & "up to 768.1×" (kernels), "up to 3825.0×" (DNNs) better performance than unoptimised baseline (p. 1) & open \\ \hline
 Guo et al., AutoBridge \autocite{guo2021autobridge} & 2021 & HLS + floorplanning + pipelining & ILP bipartitioning, latency balancing & 43 design configurations (p. 1) & Vitis HLS + Vivado default & avg. 147 → 297 MHz (+102 \%), no throughput loss; 16 unroutable designs reach 274 MHz avg. (p. 1) & open (TAPA) \\ \hline
-Chi/Guo et al., TAPA \autocites{chi2021tapa}{guo2023tapa} & 2021/23 & Task-parallel HLS + floorplanning & framework + AutoBridge & [unverified] & Vitis & [unverified] & open \\ \hline
+Chi/Guo et al., TAPA \autocites{chi2021tapa}{guo2023tapa} & 2021/23 & Task-parallel HLS + floorplanning & framework + AutoBridge & 43 designs \autocite[p. 1]{guo2023tapa} & Vitis & avg. frequency 147 → 297 MHz (+102 \%), no throughput loss; 16 unroutable designs reach 274 MHz avg. \autocite[p. 1]{guo2023tapa} & open \\ \hline
 Ye et al., ISDC \autocite{ye2024isdc} & 2024 & Scheduling with logic-synthesis feedback & Iterative SDC with subgraph extraction & XLS benchmarks incl. sha256 (p. 4) & XLS SDC & −28.5 \% registers avg., at 40.8× scheduling time; sha256 54.7 min vs 4.7 min; uses 39.1 \% extra slack (p. 4) & open (google/xls) \\ \hline
 Lahti et al. \autocite{lahti2019there} & 2019 & HLS vs hand RTL & Literature study + case study & 46 papers, 118 applications [abstract] & hand RTL & RTL QoR still better on average; HLS ≈ ⅓ development time, > 4× productivity [abstract] & — \\ \hline
 Nane et al. \autocite{nane2016survey} & 2016 & Tool comparison & Survey + evaluation of 4 tools & CHStone [unverified] & — & [unverified] & — \\ \hline
 \end{longtable}}
 
-\section{What is known about the optimality gaps}
+\subsection{What is known about the optimality gaps}
 
-\subsection{Non-pipelined resource-constrained scheduling: the gap exists, it is small on average, and it is visible only when resources bind}
+\subsubsection{Non-pipelined resource-constrained scheduling: the gap exists, it is small on average, and it is visible only when resources bind}
 
 The cleanest measurement is SDS \autocite{dai2018sds}. On nine DSP/control DFGs of 44 to 857 operations under tight resource constraints, the exact optimum is 1 to 6 cycles shorter than LegUp's SDC heuristic (Table 1, p. 8): ARAI 8 vs 9, PR 12 vs 14, WANG 12 vs 14, LEE 12 vs 14, MCM 15 vs 16, DIR 14 vs 15, HONDA 27 vs 33, CHEM 85 vs 89, U5ML 261 vs 264 — that is a heuristic excess of 1 \% (U5ML) to 22 \% (HONDA) in latency. On CHStone in LegUp with its default constraints, however, the exact scheduler reduces the number of states only in ADPCM (58 → 54 in one function), AES (46 → 42) and BLOWFISH (74 → 70) and leaves the rest unchanged (Table 3, p. 9); the clock period moves by a few percent either way, attributed by the authors to inaccurate delay estimation (p. 9). Under tightened constraints (one memory port, one multiplier) the gap widens (Table 4: ADPCM 64 → 60, BLOWFISH 118 → 108, DFMUL 7 → 6). The lesson is that the scheduling gap is \emph{instance-dependent}: real programs are rarely dominated by resource constraints at default settings, so the average gap is small, but the gap reappears exactly in the area-constrained regime that matters for small FPGAs.
 
 Equally important, exactness has stopped being prohibitively expensive: SDS solved the same instances 11× to 2080× faster than CPLEX, and CHEM (349 ops) in 1.42 s where CPLEX and CBC timed out at 300 s (Table 1).
 
-\subsection{Modulo scheduling: the heuristic is optimal for most loops, with a heavy tail}
+\subsubsection{Modulo scheduling: the heuristic is optimal for most loops, with a heavy tail}
 
 Moovac's two studies give the best-documented answer for loop pipelining. On CHStone and MachSuite, 85 \% of loops are scheduled at the lower-bound II and "the state-of-the-art Modulo SDC heuristic is actually finding optimal schedules for the majority of loops" \autocite[p. 8]{oppermann2016moovac}. The journal study \autocite{oppermann2019exact} scaled this to 188 distinct loops (from 354, after removing 166 isomorphic ones; 19–2654 operations, Table 4, 8:18) with four time limits and three schedule-length bounds: the exact Moovac-I proves the optimal II for 179 loops (abstract) and schedules all 188 in 15.7 min in its fastest configuration (8:19), while Modulo SDC "lacks the capability to prove optimality of its solutions, and misses the best-known IIs by at least 77, spread over 20 instances" (8:20) — i.e. ≈ 11 \% of loops are scheduled at a worse II by the heuristic, and since throughput is inversely proportional to II, the throughput loss on those loops can be large even when the average gap is small. Conversely, on a few large loops (CHStone adpcm, MachSuite aes) the ILP times out and the heuristic is better within the budget \autocite[p. 8]{oppermann2016moovac}: neither method dominates, and a portfolio (first feasible of Moovac or Modulo SDC) scheduled all loops in 429 min vs 489 (Moovac) and 753 (Modulo SDC) \autocite[p. 8]{oppermann2016moovac}.
 
@@ -167,7 +167,7 @@ SDS+ \autocite{dai2019sdsp} attacks the tail: on 350 loops it shows that most ar
 
 Note the benchmark bias: all of these studies use CHStone and MachSuite loops scheduled by an academic front end (LegUp or Nymble), with simple resource models (one load/store port per memory, small FP unit counts: Table 3 of \autocite{oppermann2019exact}). No study measures the II gap of a commercial tool (Vitis HLS, Catapult, Stratus) against a proven optimum on the same loops.
 
-\subsection{The model–reality gap dominates the model-optimality gap}
+\subsubsection{The model–reality gap dominates the model-optimality gap}
 
 Several results show that the delay and area model, not the search, is the binding limitation:
 
@@ -179,15 +179,15 @@ Several results show that the delay and area model, not the search, is the bindi
 \end{itemize}
 Hence the most consequential "gap" in HLS today is between what the scheduler optimises and what the implementation delivers. An exact scheduler on an inexact model is exact only in name.
 
-\subsection{The end-to-end gap to hand RTL}
+\subsubsection{The end-to-end gap to hand RTL}
 
 Lahti et al. \autocite{lahti2019there} surveyed 46 papers and 118 applications and conclude that hand RTL still has better QoR on average while HLS takes about a third of the development time [abstract]; the per-metric figures were not read in the full text (paywalled; author copy blocked) and remain [unverified]. ScaleHLS's speedups of up to 768.1× and 3825.0× (p. 1) are relative to an \emph{unoptimised} HLS baseline and measure the value of directive/loop transformation, not a gap to an optimum. Cheng et al. \autocite[p. 1]{cheng2020dss} quantify the static–dynamic trade-off (74 \% of the area savings and 135 \% of the performance benefit), showing that the scheduling \emph{paradigm} moves QoR far more than scheduler optimality within one paradigm.
 
-\subsection{Binding and joint formulations}
+\subsubsection{Binding and joint formulations}
 
 There is no modern, open, large-scale measurement of the gap of binding heuristics (left-edge, bipartite matching \autocite{huang1990bipartite}) against exact joint scheduling+binding with multiplexer and wiring cost on FPGA. The ILP for modulo scheduling with register binding \autocite{sittel2018regmin} and CP formulations \autocite{kuchcinski2003constraints} exist, but their reported instance sizes and gaps were not verifiable here [unverified]. On FPGAs, where a 2:1 multiplexer costs a LUT per bit, sharing a cheap adder is usually a loss, so the relevant objective (LUTs after mapping) differs from the classical ASIC objective (functional-unit count), and classical binding optimality results do not transfer.
 
-\section{Open problems, justified by the table}
+\subsection{Open problems, justified by the table}
 
 \begin{enumerate}
 \item \textbf{Exact scheduling on a post-mapping cost model.} The table's exact methods (Moovac, SDS, SDS+) optimise cycle counts on pre-characterised delays; the largest QoR wins (ISDC −28.5 \% registers, AutoBridge +102 \% Fmax) come from better models or physical coupling, not search. An exact or bounded-gap scheduler whose objective is the post-LUT-mapping delay and area (a joint scheduling/technology-mapping formulation in the spirit of \autocite{tan2015mappingaware}) is open.
@@ -198,7 +198,7 @@ There is no modern, open, large-scale measurement of the gap of binding heuristi
 \item \textbf{Learned components with guarantees.} Learned schedulers and cost models \autocites{chen2019drl}{ustun2020delay}{dai2018qor} report accuracy or average QoR, never a gap to a proven optimum; a learned model inside an exact solver (e.g. learned bounds or branching) is unexplored in HLS.
 \item \textbf{Floorplan-aware scheduling below the task level.} AutoBridge works at dataflow-task granularity on multi-die devices; for small single-die devices (the teaching boards of this project) the analogous question — whether pipelining decisions should be taken with placement knowledge inside one function — is open.
 \end{enumerate}
-\section{Relevance to Silinx}
+\subsection{Relevance to Silinx}
 
 Silinx's own HLS (C/C++ to HDL) sits in the small-device, area-constrained regime where \S{}2.4.1 shows the exact–heuristic gap re-appears (resource-bound schedules), and where \S{}2.4.3 shows the delay model of the target (Spartan-3E LUT4, iCE40, ECP5) matters more than search. For a teaching tool, an exact scheduler of the SDS/Moovac kind is feasible at the sizes of course designs (tens to hundreds of operations: SDS solves 857 operations in 0.01 s \autocite[Table 1]{dai2018sds}) and would let the tool \emph{show} the proven optimum and the heuristic's gap, a pedagogical use no production tool offers.
 
@@ -215,7 +215,7 @@ Silinx's own HLS (C/C++ to HDL) sits in the small-device, area-constrained regim
 Page numbers are PDF pages of the fetched copy. For journal papers read from an author copy, that copy's pages are given.
 
 \end{quote}
-\section{Problem and complexity}
+\subsection{Problem and complexity}
 
 FPGA logic synthesis turns an elaborated Boolean network into a network of K-input look-up tables (K-LUTs) plus hard primitives. It has two coupled stages:
 
@@ -241,9 +241,9 @@ The gap of an end-to-end flow on real designs therefore cannot be computed direc
 \item \textbf{(c) Exhaustive enumeration over small function spaces.} All 4-input functions, for delay \autocite{amaru2017enabling}.
 \item \textbf{(d) Best-known results that keep improving.} The EPFL suite's records \autocites{amaru2015epfl}{lsils2026best}.
 \end{itemize}
-\section{Taxonomy}
+\subsection{Taxonomy}
 
-\subsection{Exact methods}
+\subsubsection{Exact methods}
 
 \begin{itemize}
 \item \textbf{SAT-based exact synthesis.} Exact synthesis fixes a gate count \emph{r}, encodes "is there an \emph{r}-gate chain computing \emph{f}?" as SAT, and increases \emph{r} until the instance is satisfiable.
@@ -269,7 +269,7 @@ The gap of an end-to-end flow on real designs therefore cannot be computed direc
 \end{itemize}
 \item \textbf{Exact two-level minimisation.} Quine–McCluskey and Espresso-exact remain the exact core reused inside multilevel tools \autocite{brayton1984logic}.
 \end{itemize}
-\subsection{Heuristic methods}
+\subsubsection{Heuristic methods}
 
 \begin{itemize}
 \item \textbf{AIG rewriting and balancing.} DAG-aware rewriting alternates rewriting, which reduces area, with algebraic balancing, which reduces delay. It is "several orders of magnitude faster than SIS and MVSIS while offering comparable or better quality" (p. 1) \autocite{mishchenko2006dag}.
@@ -305,7 +305,7 @@ The gap of an end-to-end flow on real designs therefore cannot be computed direc
 \item Boolean-decomposition-aware mapping improves delay by 12.39\% with a 2.20\% area reduction. A second configuration reduces delay, area and edges by 6.22\%, 3.82\% and 3.09\% (p. 1–2) \autocite{calvino2025enhancing}.
 \end{itemize}
 \end{itemize}
-\subsection{Recipe and sequence selection}
+\subsubsection{Recipe and sequence selection}
 
 Choosing which transforms to apply, and in what order, is itself an optimisation problem. Fixed expert scripts (\texttt{resyn2}, \texttt{dch; if; mfs}) are the baseline \autocite{brayton2010abc}.
 
@@ -323,7 +323,7 @@ Choosing which transforms to apply, and in what order, is itself an optimisation
 \end{itemize}
 \item \textbf{Open-source integration.} Yosys hands combinational logic to ABC for LUT mapping \autocite{yosyshq2026yosys}. The quality of an open FPGA flow is therefore that of the ABC script it runs.
 \end{itemize}
-\section{Comparison table}
+\subsection{Comparison table}
 
 \emph{Gap} is the distance to a proven optimum, a known upper bound or a best-known result. \emph{QoR} is an improvement over a baseline and is not an optimality gap. Locations are pages of the fetched copy.
 
@@ -347,7 +347,7 @@ Fišer \& Schmidt \autocite{fiser2009leku} & 2009 & LEKU revisited & collapse, r
 Ray et al. \autocite{ray2012mapping} & 2012 & LUT structures & structure mapping & – & ABC & −7.4\% area, −11.3\% delay (p.1, p.4) & ABC \\ \hline
 Amarù et al. \autocite{amaru2017enabling} & 2017 & exact delay & databases ≤5 vars & all 65,536 4-var functions & heuristics & heuristics miss min. delay in >40\% of cases, up to 3 units (p.1) & – \\ \hline
 Schmitt et al. \autocite{schmitt2018sat} & 2018 & area recovery & SAT & EPFL/industrial & best mapping & −3.5\% avg area (p.4) & ABC \texttt{\&satlut} \\ \hline
-Haaswijk et al. \autocites{haaswijk2018sat}{haaswijk2020sat} & 2018/20 & exact synthesis & SAT + topology families & NPN classes & prior encodings & −63.43\% runtime (abstract); up to 68× parallel speed-up (p.12) & percy \\ \hline
+Haaswijk et al. \autocites{haaswijk2018sat}{haaswijk2020sat} & 2018/20 & exact synthesis & SAT + topology families & NPN classes & prior encodings & −63.43\% runtime (Fence vs SSV, PDSD8, TCAD'20 p.11); up to 68× parallel speed-up (p.12) & percy \\ \hline
 Riener et al. \autocite{riener2020exact} & 2020 & exact DAG rewriting & DSD + SAT + caching & EPFL & – & −5.19\% nodes (p.5) & mockturtle \\ \hline
 Lee et al. \autocite{lee2020simulation} & 2020 & resubstitution & simulation-guided & EPFL & SOTA resub & up to 74\%, avg 40.96\% (p.1, p.7) & ABC \\ \hline
 DRiLLS \autocite{hosny2020drills} & 2020 & recipe search & A2C RL & EPFL & expert, greedy & +13\% avg QoR (p.1) & open \\ \hline
@@ -360,7 +360,7 @@ Costamagna et al. \autocite{costamagna2025area} & 2025 & LUT resub & area-orient
 EPFL records \autocite{lsils2026best} & 2015–26 & best-known LUT-6 & community & 23 circuits & \texttt{if -K 6} on originals & e.g. multiplier 5913→4282 LUTs; memory ctrl 12096→1669 & public \\ \hline
 \end{longtable}}
 
-\section{What is known about optimality gaps}
+\subsection{What is known about optimality gaps}
 
 \textbf{On a given structure, the mapper is near optimal.} On LEKO, where logic optimisation is not needed, tools land 3\% (Quartus) to 22\% (DAOmap) above optimum, 15\% on average (Table III, p. 8–9) \autocite{cong2007optimality}. Two later results bound the remaining local slack:
 
@@ -395,7 +395,7 @@ These deltas are not optimality gaps, since the originals are unoptimised. Recor
 
 \textbf{Recipe choice is a gap of its own.} Different recipes change QoR by double-digit percentages: 13\% average for DRiLLS (p. 1) \autocite{hosny2020drills} and \textasciitilde{}30\% area on some designs for FlowTune (p. 10) \autocite{neto2023flowtune}. A fixed default script, such as the one an open flow runs, therefore sits at a design-dependent distance from the best reachable recipe. That distance is itself only bounded empirically.
 
-\section{Open problems}
+\subsection{Open problems}
 
 \begin{enumerate}
 \item \textbf{No lower bounds on realistic designs.} All proven bounds in the table are local: depth on a fixed structure, small windows, 4–5-input databases, or constructed suites. A scalable lower bound on LUT count (LP or SAT relaxations over choice networks) would turn "best known" into "gap ≤ x\%".
@@ -405,7 +405,7 @@ These deltas are not optimality gaps, since the originals are unoptimised. Recor
 \item \textbf{No common reference for recipe search.} Learned and bandit methods report against different baselines (\texttt{resyn2}, expert scripts, default flows) on different suites \autocites{hosny2020drills}{grosnit2022boils}{neto2023flowtune}. There is no "optimal recipe" reference for any benchmark.
 \item \textbf{FPGA primitives are missing from optimality studies.} LEKO and LEKU target plain 4-LUTs (p. 8) \autocite{cong2007optimality}. Carry chains, fracturable LUTs and DSPs are absent from every optimality study found.
 \end{enumerate}
-\section{Where Silinx fits}
+\subsection{Where Silinx fits}
 
 Silinx's open flow (Yosys WASM, ABC LUT mapping, then pack, place and route) uses exactly the heuristic stack above: ABC rewriting, priority-cut mapping with area recovery, and a fixed script \autocites{yosyshq2026yosys}{mishchenko2007priority}. Its target, the Spartan-3E LUT4, matches the K=4 of LEKO/LEKU (p. 8) \autocite{cong2007optimality}. That makes two cheap, rigorous measurements possible:
 
@@ -421,7 +421,7 @@ The existing comparison with XST measures a gap against a commercial flow, not a
 Verification convention. A number followed by a page or table reference was read in a fetched copy of the source during this review. Numbers marked \textbf{[unverified]} come from secondary sources or abstracts only and must be checked before publication. The list of sources not read in full is in Appendix A.
 
 \end{quote}
-\section{Problem and complexity}
+\subsection{Problem and complexity}
 
 FPGA physical synthesis after technology mapping has three stages that are usually solved one after the other:
 
@@ -434,7 +434,7 @@ FPGA physical synthesis after technology mapping has three stages that are usual
 
 \textbf{The circular dependency.} The timing cost of placement needs delays, which are only known after routing; routing needs a placement; and the criticality of each connection depends on the delays of all the others. Every production flow breaks the circle with estimates: a delay table indexed by distance (VPR's \texttt{delta} lookup \autocites{betz1997vpr}{marquardt2000timing}), net criticalities recomputed every few iterations, and, after placement, physical synthesis that re-places or replicates cells on the routed critical path. None of these iterations is known to converge to a fixed point in general; convergence is empirical.
 
-\section{Taxonomy}
+\subsection{Taxonomy}
 
 {\footnotesize\setlength{\tabcolsep}{2pt}
 \begin{longtable}{>{\raggedright\arraybackslash}p{0.327\linewidth}|>{\raggedright\arraybackslash}p{0.327\linewidth}|>{\raggedright\arraybackslash}p{0.327\linewidth}}
@@ -453,11 +453,11 @@ Learning-based & RL for macro placement, congestion predictors, learned move sel
 Commercial & Analytical global placement + SA/ILP-like refinement; physical synthesis loops & Vivado \autocite{xilinx2023ug904}, Quartus [unverified; no published algorithm read] \\ \hline
 \end{longtable}}
 
-\subsection{Simulated annealing}
+\subsubsection{Simulated annealing}
 
 VPR's placer \autocite{betz1997vpr} is the reference academic engine since 1997. Its cost is a bounding-box wirelength with a fanout correction \texttt{q(n)} and, in T-VPlace \autocite{marquardt2000timing}, a timing term weighted by a tradeoff parameter and by connection criticality raised to an exponent. The annealing schedule adapts the temperature to the acceptance rate and shrinks the move range so that about 44\% of moves are accepted [unverified exact value]. Annealing has a theoretical guarantee of convergence to a global optimum only with a logarithmic schedule, which no practical placer uses; in practice it is a robust local search whose quality is limited by run time. RLPlace \autocite{elgammal2022rlplace} added directed moves and RL-based move selection to VPR's annealer: on Titan23 it reduces CPU time 2.5x at quality comparable to VTR 8, or improves wirelength by 8\% (high CPU budget) to 26\% (low budget) at equal CPU time (abstract).
 
-\subsection{Analytical placement}
+\subsubsection{Analytical placement}
 
 HeAP \autocite{gort2012heap} adapted SimPL-style quadratic placement to heterogeneous FPGAs: the solver alternates a quadratic wirelength minimisation (lower-bound placement) with a legaliser that spreads each resource type separately (upper-bound placement), and anchors link the two; the gap between the two closes as iterations proceed. HeAP's abstract, as quoted by AMF-Placer 2.0 \autocite[p.1, Sec. I]{liang2024amfplacer2}, reports a 7.4x run-time advantage and 6\% better placement quality than VPR 5.0's annealer, and post-routed quality close to Quartus II on Cyclone II (search summary of the original; full text unreachable). nextpnr implements HeAP as its \texttt{heap} placer, followed by an annealing refinement in the same framework \autocite{shah2019nextpnr}.
 
@@ -465,11 +465,11 @@ The ISPD 2016 and 2017 FPGA placement contests \autocites{yang2016ispd}{yang2017
 
 elfPlace reports routed-wirelength reductions on ISPD 2016 of 13.6\% vs UTPlaceF, 11.3\% vs RippleFPGA, 8.9\% vs GPlace3.0 and 7.1\% vs UTPlaceF-DL, with competitive run time (abstract). DREAMPlaceFPGA \autocite{rajarathnam2022dreamplacefpga} re-implemented elfPlace in a deep-learning toolkit for GPU execution; its ASP-DAC 2022 presentation (ISPD 2016 suite) gives its routed wirelength as 0.997 of elfPlace-CPU and elfPlace-GPU and a 34x global-placement speedup (presentation slides, "Results: routed wirelength"). DREAMPlaceFPGA-MP \autocite{rajarathnam2023dreamplacefpgamp} extended it to macros with cascade shapes and region constraints for the MLCAD 2023 contest, reporting overall contest scores 5.3\%, 42.6\% and 42.8\% lower than the top three contestants on the 140 public benchmarks, and 6.32\% lower HPWL and 11.1\% (CPU) / 19.6\% (GPU) lower placement run time than Vivado (p.2, contributions list). OpenPARF \autocite{wang2023openparf} reports on ISPD 2016 routed-wirelength reductions of 12.7\% and 0.4\% against its two baselines with up to 2.77x placement speedup, and on ISPD 2017 a 12.8\% reduction and 2.251x speedup against RippleFPGA (Sec. IV-A, Tables I–II). AMF-Placer \autocite{liang2021amfplacer} targets mixed-size designs (macros, IP black boxes) on a VU095 and reports 20.4–89.3\% HPWL improvement and 8.0–84.2\% run-time reduction against its own baseline configuration (Sec. IV, Table II); AMF-Placer 2.0 \autocite{liang2024amfplacer2} adds timing and reaches critical-path delays only 2.3\% and 0.69\% above Vivado 2020.2 and 2021.2 on average, with 7.0\% and 11.5\% shorter placement run time (abstract, p.1).
 
-\subsection{Timing-driven placement}
+\subsubsection{Timing-driven placement}
 
 Timing enters placement in three ways: net or connection weighting (criticality-based, as in T-VPlace and elfPlace's timing version), path-based or Lagrangian formulations, and post-placement critical-path optimisation. Lagrangian and path-based formulations are surveyed in \autocite{pan2008timing}; for FPGAs, AMF-Placer 2.0 \autocite{liang2024amfplacer2} uses a TNS/WNS-aware quadratic placement driven by a regression timing model whose predicted critical-path delay has 8.59\% mean error against Vivado's post-route value (Sec. IV), and nextpnr's \texttt{heap} multiplies net weights by \texttt{(1+10·crit²)}, and the MLCAD 2023 contest and recent GPU placers integrate a static timing engine into the gradient loop \autocite{rajarathnam2023dreamplacefpgamp}. Physical synthesis (logic duplication \autocite{schabas2003duplication}, placement-driven re-mapping \autocite{lin2003placement}, retiming during placement \autocite{cong2003multilevel}) is the complement; Vivado's \texttt{phys\_opt\_design} is its commercial form \autocite{xilinx2023ug904}.
 
-\subsection{Exact and windowed methods}
+\subsubsection{Exact and windowed methods}
 
 Exact methods appear only where the instance is small:
 
@@ -482,7 +482,7 @@ Exact methods appear only where the instance is small:
 \end{itemize}
 No work has placed a complete realistic FPGA design to proven optimality.
 
-\section{Comparison table}
+\subsection{Comparison table}
 
 {\footnotesize\setlength{\tabcolsep}{2pt}
 \begin{longtable}{>{\raggedright\arraybackslash}p{0.122\linewidth}|>{\raggedright\arraybackslash}p{0.122\linewidth}|>{\raggedright\arraybackslash}p{0.122\linewidth}|>{\raggedright\arraybackslash}p{0.122\linewidth}|>{\raggedright\arraybackslash}p{0.122\linewidth}|>{\raggedright\arraybackslash}p{0.122\linewidth}|>{\raggedright\arraybackslash}p{0.122\linewidth}|>{\raggedright\arraybackslash}p{0.122\linewidth}}
@@ -494,7 +494,7 @@ T-VPlace \autocite{marquardt2000timing} & 2000 & Timing-driven place & SA + crit
 PEKO \autocite{chang2003optimality} & 2003 & ASIC std-cell place (WL) & constructed instances with known optimum & 10K–2M modules & optimum & Dragon/Capo/mPL/commercial 1.46–2.38x optimal on average, 1.66–2.53x worst; +4–25\% per 10x size (p.1, abstract; Tables 3–6) & benchmarks published \\ \hline
 PEKO TCAD \autocite{chang2004optimality} & 2004 & same, + QPlace & same & same & optimum & +9–17\% per 10x size [search snippet; unverified] & - \\ \hline
 T-PEKO \autocite{cong2003timing} & 2003 & FPGA timing-driven place & constructed instances with known optimal delay & - & optimum & 10–18\% above optimal delay (single longest path), 23–35\% (>5 longest paths) (IEEE abstract via search) [unverified] & - \\ \hline
-HeAP \autocite{gort2012heap} & 2012 & Heterogeneous place & quadratic + spreading & Cyclone II designs & VPR 5 SA, Quartus II & 7.4x faster, 6\% better than SA; close to Quartus (as quoted in \autocite{liang2024amfplacer2} p.1) & in nextpnr \\ \hline
+HeAP \autocite{gort2012heap} & 2012 & Heterogeneous place & quadratic + spreading & Cyclone II designs & VPR 5 SA, Quartus II & 7.4x faster, 6\% better than SA (as quoted in \autocite{liang2024amfplacer2} p.1); close to Quartus [unverified] & in nextpnr \\ \hline
 Titan \autocites{murray2013titan}{murray2015titan} & 2013/15 & Benchmarks & VPR vs Quartus II & Titan23 & Quartus II & VPR ≥2.8x slower, 6.2x memory, 2.2x wire, 1.5x critical path (TRETS abstract via search; host unreachable) [unverified] & open \\ \hline
 ISPD 2016 contest \autocite{yang2016ispd} & 2016 & UltraScale place & contest & [unverified sizes] & Vivado routed WL & winners within a few \% of each other [unverified] & benchmarks \\ \hline
 ISPD 2017 contest \autocite{yang2017ispd} & 2017 & + clock regions & contest & similar & Vivado & [unverified] & benchmarks \\ \hline
@@ -508,7 +508,7 @@ DREAMPlaceFPGA-MP \autocite{rajarathnam2023dreamplacefpgamp} & 2023 & Macro plac
 OpenPARF \autocite{wang2023openparf} & 2023 & Place + route & GPU nonlinear & ISPD 2016/17 + industrial & elfPlace-like & -12.7\%/-0.4\% routed WL, ≤2.77x (ISPD16); -12.8\%, 2.25x vs RippleFPGA (ISPD17) (Tables I–II) & open \\ \hline
 nextpnr \autocite{shah2019nextpnr} & 2019– & Place (iCE40/ECP5/Nexus/Himbächel) & \texttt{sa}, \texttt{heap} (default), \texttt{static} & - & - & no published gap (source read, Sec. 5) & open \\ \hline
 AMF-Placer \autocite{liang2021amfplacer} & 2021 & Mixed-size place & analytical + SA init & VU095, 7 designs & own baseline & HPWL -20.4–89.3\%, time -8.0–84.2\% (Table II) & open \\ \hline
-AMF-Placer 2.0 \autocite{liang2024amfplacer2} & 2024 & Timing-driven mixed-size & quadratic, regression timing model & UltraScale designs & Vivado 2020.2/2021.2 & CPD +2.3\% / +0.69\% vs Vivado (abstract) & open \\ \hline
+AMF-Placer 2.0 \autocite{liang2024amfplacer2} & 2024 & Timing-driven mixed-size & quadratic, regression timing model & UltraScale designs & Vivado 2020.2/2021.2 & CPD +2.3\% / +0.69\% vs Vivado (p.1) & open \\ \hline
 MLCAD 2023 \autocite{bustany2023mlcad} & 2023 & FPGA macro place & contest & 140 public designs & Vivado routing & contest scores & benchmarks \\ \hline
 VTR 8 \autocite{murray2020vtr8} & 2020 & Full flow & SA + improved packer, router & VTR, Titan & VTR 7 & -15\% min channel width, -41\% WL, -12\% critical path, 5.3x faster, 3.3x less memory (abstract) & open \\ \hline
 RLPlace \autocite{elgammal2022rlplace} & 2021 & SA move selection & RL agent & VTR, Titan & VTR 8 & 2.5x less CPU at equal QoR; 8–26\% WL at equal CPU, Titan23 (abstract) & open \\ \hline
@@ -516,7 +516,7 @@ Circuit Training \autocite{mirhoseini2021graph} & 2021 & ASIC macro place & RL &
 AI placement assessment \autocite{cheng2023assessment} & 2023 & ASIC macro & re-evaluation & public designs & SA, RePlAce, commercial & open re-assessment; outcome [unverified] & open \\ \hline
 \end{longtable}}
 
-\section{What is known about optimality gaps}
+\subsection{What is known about optimality gaps}
 
 \textbf{ASIC, with known optima.} The only rigorous measurement of placement suboptimality on realistic sizes is the PEKO family. Chang, Cong and Xie \autocite{chang2003optimality} constructed netlists with a prescribed net-degree distribution matched to real circuits and a provably optimal HPWL; three academic placers and one commercial placer gave wirelengths 1.46–2.38 times the optimum on average and 1.66–2.53 times in the worst cases, with quality deteriorating by a further 4–25\% when the size grew tenfold (abstract, Tables 3–6). PEKU relaxed the construction so that some nets are non-local and only an upper bound on the optimum is known. The survey of Cong et al. \autocite{cong2005large} discusses these results and later placers; whether modern placers (NTUplace3, RePlAce) close the PEKO gap was not checked in a read source [unverified], but PEKO instances are known to be unrepresentative (all optimal nets are local), so a small PEKO gap does not imply a small gap on real circuits. The timing analogue, T-PEKO \autocite{cong2003timing}, is FPGA-specific: on constructed instances with known optimal delay, existing timing-driven placers were 10–18\% above the optimum with one longest path and 23–35\% above it with more than five [unverified: IEEE abstract seen through a search engine; full text not obtained]. It is the only FPGA measurement against a known optimum that this review found.
 
@@ -537,7 +537,7 @@ The spread between the best tools is a lower bound on how suboptimal the worse o
 
 \textbf{Variance.} SA results depend on the seed; VPR's critical path varies by a few percent between seeds [unverified], which is the same order as the claimed improvements of many papers, so single-seed comparisons are weak evidence.
 
-\section{nextpnr's placers (read from the source, \texttt{master}, 2026-11-28)}
+\subsection{nextpnr's placers (read from the source, \texttt{master}, 2026-11-28)}
 
 nextpnr \autocite{shah2019nextpnr} selects a placer with \texttt{--placer}; the choice is declared per architecture (\texttt{defaultPlacer}, \texttt{availablePlacers} in each \texttt{arch.cc}). iCE40, ECP5, Nexus and Himbächel (the generic "viaduct-like" back end used for Gowin and newer families) offer \texttt{sa}, \texttt{heap} and \texttt{static}, with \texttt{heap} as the default; MachXO2 and the generic architecture offer \texttt{sa} and \texttt{heap} (\texttt{ice40/arch.cc} l.1349–1351, \texttt{ecp5/arch.cc} l.1347–1349, \texttt{himbaechel/arch.cc} l.412–414, \texttt{nexus/arch.cc} l.1254–1256, \texttt{machxo2/arch.cc} l.871–873, \texttt{generic/arch.cc} l.752–754).
 
@@ -548,7 +548,7 @@ nextpnr \autocite{shah2019nextpnr} selects a placer with \texttt{--placer}; the 
 \end{itemize}
 No published evaluation of the three against each other, against vendor placement on the same device, or against an optimum was found. For Silinx, whose placement runs through a nextpnr fork on Spartan-3E/6 and whose bitstreams are checked byte-for-byte against ISE, ISE's placement is the practical baseline, not an optimum.
 
-\section{Open problems justified by the table}
+\subsection{Open problems justified by the table}
 
 \begin{enumerate}
 \item \textbf{An FPGA PEKO.} Every FPGA row reports a relative gap. A generator of heterogeneous, packed-architecture instances with a provable optimum (or a tight bound) for HPWL and for routed wirelength on a real architecture graph would allow an absolute gap to be measured.
@@ -563,7 +563,7 @@ No published evaluation of the three against each other, against vendor placemen
 
 Status of evidence. Every number below was read in a fetched source (full text, abstract, or the authors' own page) on 2026-11-28; the locator is given in brackets. Statements marked \textbf{[unverified]} come from secondary snippets or from recall and must be checked before publication. Fetch logs are in Appendix A.
 
-\section{The problem and its complexity}
+\subsection{The problem and its complexity}
 
 An FPGA's interconnect is a fixed directed graph, the routing-resource graph (RRG): nodes are wires and pins, edges are programmable switches (PIPs). Routing assigns to every net a tree in the RRG from its source to all sinks such that no node is used by two nets (the \emph{exclusivity} constraint), and, in the timing-driven variant, such that the slack of the critical paths, computed with delays that depend on the trees chosen, is maximised. Unlike ASIC routing, capacity is not soft: a solution with one overused node is not a bitstream. This makes FPGA routing a decision problem first (is this placement routable on this device, or with W tracks per channel?) and an optimisation problem second (wirelength, critical-path delay, hold slack, power).
 
@@ -576,7 +576,7 @@ What an "optimality gap" means here. Three gaps are distinct and are rarely sepa
 \item the \textbf{wirelength/delay gap} of a legal routing against the optimum for that placement (almost never measured: no lower bound is computed at scale);
 \item the \textbf{flow gap}: routing quality limited by placement, itself driven by delay and congestion estimates of a routing not yet done (the circular dependency of Section 6).
 \end{enumerate}
-\section{Taxonomy}
+\subsection{Taxonomy}
 
 {\footnotesize\setlength{\tabcolsep}{2pt}
 \begin{longtable}{>{\raggedright\arraybackslash}p{0.327\linewidth}|>{\raggedright\arraybackslash}p{0.327\linewidth}|>{\raggedright\arraybackslash}p{0.327\linewidth}}
@@ -595,7 +595,7 @@ Routability prediction & estimate congestion/routability before routing (analyti
 Contests / benchmarks & shared designs, scoring, open baselines & ISPD 2016/2017 \autocites{yang2016routability}{yang2017clock}, FPGA'24 routing contest \autocite{xilinx2024contest}, ASIC reference ISPD 2018 \autocite{mantik2018ispd} \\ \hline
 \end{longtable}}
 
-\section{Negotiated congestion: what it is and what is known about its convergence}
+\subsection{Negotiated congestion: what it is and what is known about its convergence}
 
 PathFinder \autocite{mcmurchie1995pathfinder} routes every net with a shortest-path search on a cost c(n) = (b(n) + h(n)) · p(n), where p grows with present overuse and h accumulates overuse history across iterations. Nets are allowed to share resources early; the rising prices make the least-needy net move. The timing-driven form multiplies delay by criticality and congestion cost by (1 − criticality). VPR \autocites{betz1997vpr}{betz1999architecture} made this the academic standard and added directed (A*) search \autocite{swartz1998fast}.
 
@@ -605,13 +605,13 @@ Quantified non-optimality and instability. Rubin and DeHon \autocite[abstract; T
 
 Lower bounds on routed delay. PathFinder's own paper is, remarkably, still the clearest gap measurement in FPGA routing: its "Optimal Delay" is the critical path obtained in the first iteration, when only the delay term is in the cost, "a lower bound to the delay that can be obtained given a placement" \autocite[Sec. 4.1]{mcmurchie1995pathfinder}. Against it, the converged routed delay is on average 2.1\% and at worst 4.7\% above the bound on the PREP benchmarks on Triptych (Table 1), and on average 4.6\%, at worst 12.6\%, on ISCAS'93 circuits filling 25–50\% of an 8×64 array (Table 2); the only earlier figure it cites is an average 16\% degradation on XC4000 (Frankle 1992) \autocite[Sec. 4.1]{mcmurchie1995pathfinder}. On the Xilinx 3000 family the routed critical path was on average 3.5\% shorter than Xilinx's own APR (Table 3, Sec. 4.2). The abstract's claim that PathFinder "converges to a solution in which all signals are routed while achieving close to the optimal performance allowed by the placement" is thus empirical, on devices of a few hundred blocks, and with a bound that ignores congestion. Beyond this, the only bound computed routinely is the per-connection unloaded shortest-path delay (the A* lookahead / "delay without congestion"). VPR-family routers precompute it as a lookahead table, and nextpnr requires that its \texttt{estimateDelay()} "slightly overestimates" the routed delay (nextpnr FAQ, fetched) — i.e. used for search speed, not as a bound. A critical-path lower bound computed from per-connection minimum delays is valid but weak (it ignores congestion); after the 1995 PathFinder tables, no paper in our corpus reports a routed critical path against it on standard (MCNC/VTR/Titan) or commercial benchmarks. This is open problem P2.
 
-\section{Exact routing: SAT, ILP, unroutability proofs, minimum channel width}
+\subsection{Exact routing: SAT, ILP, unroutability proofs, minimum channel width}
 
 Nam, Sakallah and Rutenbar \autocite{nam1999satisfiability} encode detailed routing (after VPR global routing, decomposed into 2-pin connections) as CNF connectivity and exclusivity constraints solved by GRASP. Their Table 1 (Sec. 6) reports, for each benchmark, the largest W proved unroutable and the smallest W routed: on MCNC circuits from 22×22 CLBs/79 nets (9symml) to 48×48 CLBs/404 nets (k2), SDR needs on average \textbf{3.6 fewer tracks per channel than SEGA} (same global routing, different detailed router), matches \textbf{VPR's W in all but two circuits} (apex7, k2), and solves satisfiable instances in \textbf{under 3 minutes}; proofs of unroutability usually take longer, and two (k2, vda) were aborted after 24 hours \autocite[Sec. 6, Table 1]{nam1999satisfiability}. The authors' key observation: "if SDR fails at T tracks/channel, VPR succeeds at T or T−1 tracks" \autocite[Sec. 6]{nam1999satisfiability} — the SAT bound is conditional on the \emph{fixed global routing}, so it is not a proof that the placement is unroutable at W, and VPR, with its free global routing, can do better. This is the central subtlety of every "exact" FPGA routing result: exactness holds for a restricted problem (fixed global routes, fixed placement, simplified switch boxes). The journal version \autocite{nam2002new} extends the method; BDD predecessors \autocite{wood1997fpga} did not scale; sub-SAT \autocite{xu2002subsat} relaxes satisfiability so that a conventional router and a SAT formulation can be coupled at larger scale.
 
 Gort and Anderson's combined architecture/algorithm approach \autocite{gort2013combined} routes a coarsened RRG with PathFinder and completes it with a second embedding stage \textbf{[method from search snippet of the FPL'11 version; full text not retrieved, the author host refused connections; no numbers taken]}. No published work in our corpus has produced an exact W\_min with a full proof (unrestricted global routing) for a modern (≥10k LUT) benchmark, and none on a commercial device graph.
 
-\section{Production-grade routers: VTR, nextpnr, RWRoute, parallel and GPU}
+\subsection{Production-grade routers: VTR, nextpnr, RWRoute, parallel and GPU}
 
 VTR 8 \autocite{murray2020vtr} reports, against VTR 7 on the VTR benchmarks, reductions of 15\% in minimum routable channel width, 41\% in wirelength and 12\% in critical-path delay, 5.3× faster run time and 3.3× lower memory \autocite[abstract and contributions, via authors' PDF snippet]{murray2020vtr} \textbf{[secondary snippet]}. The router component, AIR \autocite[abstract]{murray2020air}, is 7.1× faster than the VPR 7 router with 15\% less wirelength and 18\% lower critical-path delay. The fact that a mature, 20-year-old router could be improved by 15\% W\_min and 18\% delay is itself a measure of the previous gap.
 
@@ -627,11 +627,11 @@ Commercial routers. Vivado's and Quartus's routers are documented only by user g
 
 Contests. The FPGA'24 Runtime-First Interchange Routing Contest scored each benchmark as 0.9 × wall-clock runtime + 0.1 × critical-path wirelength, ranked by mean rank \autocite{xilinx2024contestscore}; final ranking: 1 GRoute (Guelph), 2 CUFR (CUHK), 3 AceRoute (PKU/DeePoly), 4 Team Cuckoo (PKU), 5 Hao³ (USTC) \autocite{xilinx2024contest}. The metric is telling: runtime dominates, and wirelength — not delay, and certainly not distance to an optimum — is the quality term. The ISPD 2016/2017 contests \autocites{yang2016routability}{yang2017clock} scored \emph{placement} by Vivado-routed wirelength and routability, making Vivado's router the de-facto oracle. ASIC detailed-routing contests \autocite{mantik2018ispd} likewise score DRC-clean wirelength, never against a bound.
 
-\section{Routability prediction and the timing–routing–placement circle}
+\subsection{Routability prediction and the timing–routing–placement circle}
 
 Placement needs routed delays and congestion to decide; routing needs a placement. Every flow cuts the circle with estimates: Chan et al. \autocite{chan1993routability} predicted routability from placement statistics; ML congestion estimators \autocites{maarouf2018machine}{pui2017clock}{alawieh2020high} predict Vivado's congestion maps (Alawieh et al. treat it as image translation, "high-definition" maps) \textbf{[numbers not fetched]}. Pui et al. used ML routability prediction to win the ISPD 2017 clock-aware placement contest \textbf{[unverified]}. Timing-driven routers re-run static timing between iterations (criticalities lag one iteration), so the circle also exists inside routing; Rubin–DeHon's noise \autocite{rubin2011timing} is one symptom. No work quantifies the optimality loss of the decomposition itself (e.g. joint place-and-route optimum versus sequential) except on toy instances.
 
-\section{Comparison table}
+\subsection{Comparison table}
 
 {\footnotesize\setlength{\tabcolsep}{2pt}
 \begin{longtable}{>{\raggedright\arraybackslash}p{0.122\linewidth}|>{\raggedright\arraybackslash}p{0.122\linewidth}|>{\raggedright\arraybackslash}p{0.122\linewidth}|>{\raggedright\arraybackslash}p{0.122\linewidth}|>{\raggedright\arraybackslash}p{0.122\linewidth}|>{\raggedright\arraybackslash}p{0.122\linewidth}|>{\raggedright\arraybackslash}p{0.122\linewidth}|>{\raggedright\arraybackslash}p{0.122\linewidth}}
@@ -658,14 +658,14 @@ DiffRouter \autocite{gao2026diffrouter} & 2026 & global+detailed routing & diffe
 ML congestion \autocites{maarouf2018machine}{pui2017clock}{alawieh2020high} & 2017–20 & routability prediction & regression / CNN & ISPD'16/'17 & Vivado maps & not fetched & — \\ \hline
 \end{longtable}}
 
-\section{What is known about optimality}
+\subsection{What is known about optimality}
 
 \begin{enumerate}
 \item \emph{Proven}: FPGA detailed routing (global-to-detailed mapping) is NP-complete for any fixed switch box of the same flexibility, with or without doglegs \autocites{wu1994computational}{wu1993graph}; SAT can prove unroutability of a fixed global routing at a given W on small MCNC instances \autocite{nam1999satisfiability}.
 \item \emph{Measured gaps}: PathFinder's 2.1–4.6\% average excess over a congestion-free delay bound on 1995-size devices \autocite[Tabs. 1–2]{mcmurchie1995pathfinder}; and lower bounds on the heuristic gap: the 17–110\% delay noise and ">33\% slower than necessary" of VPR's PathFinder \autocite{rubin2011timing}; the 15\% W\_min / 18\% delay improvements of VTR 8/AIR over VPR 7 \autocites{murray2020vtr}{murray2020air}, which show how far the previous state of the art was from its successor (and so at least as far from the optimum).
 \item \emph{Not known}: the gap of any modern router to an optimum on any realistic benchmark; PathFinder's convergence conditions; whether the runtime gains of parallel/GPU/differentiable routers trade quality in a way that a bound could expose (every such paper reports QoR \emph{relative to} RWRoute or Vivado, both heuristics).
 \end{enumerate}
-\section{Open problems (justified by the table)}
+\subsection{Open problems (justified by the table)}
 
 \begin{itemize}
 \item \textbf{P1 — certified W\_min at scale.} Since 1999 \autocite{nam1999satisfiability} no row of the table reports an unroutability proof; all W\_min values are heuristic. Needed: SAT/ILP with free global routing, symmetry breaking on tracks, and incremental proofs, on VTR/Titan-size designs.
@@ -674,7 +674,7 @@ ML congestion \autocites{maarouf2018machine}{pui2017clock}{alawieh2020high} & 20
 \item \textbf{P4 — commercial-device evaluation with a common oracle.} The FPGA'24 contest measures runtime and wirelength against RWRoute; delay and hold are not scored; nextpnr's routers have no published QoR. A public benchmark with best-known solutions (as in the ISPD ASIC contests) is missing for FPGA routing.
 \item \textbf{P5 — the placement–routing decomposition gap.} ML predictors reproduce Vivado's congestion but nobody measures the loss of sequential place-then-route versus a joint optimum, even on small devices where exact joint SAT is feasible.
 \end{itemize}
-\section{Where Silinx fits}
+\subsection{Where Silinx fits}
 
 Silinx's open flow on Spartan-3E routes with nextpnr (router2, CRoute-derived) through its own chip database, with ISE as the oracle: byte-identical bitstreams and clean DRC on the examples. Small Spartan-3E designs (Basys2 / Nexys2, hundreds to a few thousand LUTs) are exactly the regime where the exact methods of Section 4 are feasible: a SAT encoding of the fixed-placement routing on the measured RRG could give certified routability and per-path delay lower bounds, measuring router2's and PAR's gap (P1, P2) on real silicon descriptions, which no published work has done for a commercial device.
 
@@ -682,7 +682,7 @@ Silinx's open flow on Spartan-3E routes with nextpnr (router2, CRoute-derived) t
 
 \emph{Section of the review "Optimality gaps in automatic synthesis and optimisation for FPGAs". Verification marks: \textbf{[T]} number read in the fetched full text at the table/page given; \textbf{[A]} number read in the fetched abstract or the authors' own summary only; \textbf{[unverified]} not checked against a fetched source in this review. Every number below is self-reported by the authors unless said otherwise; none has been independently reproduced to our knowledge.}
 
-\section{The problem}
+\subsection{The problem}
 
 Every optimisation in an FPGA flow decides on a \emph{prediction} of what a later stage will produce. HLS schedules operations against delay estimates of operators that do not yet exist as LUTs; HLS design-space exploration (DSE) ranks pragma configurations by a resource and latency report produced minutes into a flow that takes hours; a placer trades wirelength for timing before routing tells it what the delays are; a floorplanner commits to a region before knowing its congestion. The \emph{optimality gap} of the whole flow is therefore bounded below by the \emph{prediction gap}: a DSE that finds the true Pareto front of a wrong model returns a non-Pareto design, and a scheduler that over-estimates delay inserts registers it did not need.
 
@@ -695,7 +695,7 @@ Three quantities define the problem:
 \end{enumerate}
 The literature has concentrated almost entirely on (1), reported (2) occasionally through ADRS (average distance to reference set) in DSE papers, and barely touched (3).
 
-\section{How large the gap is: tool estimates vs post-route}
+\subsection{How large the gap is: tool estimates vs post-route}
 
 The best-documented measurement is still Dai et al. \autocite{dai2018fast}. On 1,300 samples from 65 designs (CHStone, MachSuite, S2CBench plus video kernels), each run through Vivado HLS and the full implementation flow at clock targets of 1, 2, 3, 5 and 10 ns on four 7-series devices, the HLS tool's own resource report had a \emph{relative absolute error} (RAE, defined as |ŷ−y| / |y−ȳ|, i.e. normalised by the spread of the ground truth, not by y itself) of \textbf{141.2 \% (LUT), 84.3 \% (FF), 22.1 \% (DSP), 14.9 \% (BRAM) on the XC7Z020}, and 99.6–112.5 \% (LUT) on the Artix-7, Kintex-7 and Virtex-7 parts \textbf{[T, Table III, p. 3]}. The paper notes HLS-estimated LUT counts that were "on average 4.5x and up to 40x" the actual ones even for designs without BRAM, attributing the gap to the additive estimation model's blindness to logic synthesis and LUT mapping \textbf{[T, p. 3]}. The abstract states the headline as 125 \% (LUT) and 98 \% (FF) \textbf{[A]}. Pyramid \autocite{makrani2019pyramid} reports a comparable picture on 90 benchmarks with Vivado HLS 2017.2: average HLS estimation error (relative RMSE) of 91.7 \% / 23.6 \% (resource / timing) on Artix-7, 112.5 \% / 28.1 \% on Kintex-7 and 88.4 \% / 17.2 \% on Virtex-7 \textbf{[T, arXiv:1907.12952 Table I]}.
 
@@ -703,7 +703,7 @@ Two observations follow. First, DSP and BRAM are almost "free" to predict (they 
 
 The same gap exists for timing at the operator level: Vivado HLS's characterised operator delays ignore the mapping of operator chains onto DSP cascades and carry chains; Ustun et al. \autocite{ustun2020delay} report a \textbf{72 \% reduction in RMSE} of operation-delay prediction over Vivado HLS with a GNN \textbf{[A]} (slides: 3.97 → 1.12 RMSE \textbf{[unverified]}). LegUp \autocite{canis2013legup} and Vitis HLS \autocite{amd2024vitis} both document that their reported "estimated clock" is pre-synthesis and that the post-route figure must be obtained from implementation \textbf{[unverified wording]}.
 
-\section{Taxonomy}
+\subsection{Taxonomy}
 
 {\footnotesize\setlength{\tabcolsep}{2pt}
 \begin{longtable}{>{\raggedright\arraybackslash}p{0.490\linewidth}|>{\raggedright\arraybackslash}p{0.490\linewidth}}
@@ -718,13 +718,13 @@ The same gap exists for timing at the operator level: Vivado HLS's characterised
 \textbf{Uncertainty} & none (point estimate) · ensemble variance · Bayesian/GP posterior · conformal intervals \\ \hline
 \end{longtable}}
 
-\section{Analytical estimators}
+\subsection{Analytical estimators}
 
 Before ML, performance and resource models were built from the IR: Aladdin \autocite{shao2014aladdin} simulates a dynamic data-dependence graph to estimate power-performance of accelerators pre-RTL; Lin-Analyzer \autocite{zhong2016lin} estimates latency from instrumented traces; COMBA \autocite{zhao2017comba} and FlexCL \autocite{wang2017flexcl} give closed-form latency/resource models for pragma configurations and OpenCL kernels; HLScope+ \autocite{choi2017hlscope} adds memory-system effects; Koeplinger et al. \autocite{koeplinger2016automatic} combine analytical area models with small learned corrections. Prost-Boucle et al. \autocite{prostboucle2014fast} perform DSE under resource constraints with a fast internal estimator. These models are reported at single-digit to \textasciitilde{}20 \% latency error on their chosen kernels \textbf{[unverified]}, are fast (milliseconds), and are interpretable, but they all \emph{inherit the HLS tool's own resource model} and therefore its LUT/FF blindness. Their latency predictions are generally much better than their resource predictions because cycle counts are determined by the schedule, which the model replicates, whereas LUT counts are determined by logic synthesis, which it does not.
 
-\section{Machine-learned HLS QoR estimators}
+\subsection{Machine-learned HLS QoR estimators}
 
-\textbf{Report-feature models.} Dai et al. \autocite{dai2018fast} extract 87 features from the HLS report (target and achieved clock, operator bit-width statistics, resource estimates, etc.) and train Lasso, ANN and XGBoost, single- and multi-task; XGBoost is best (RAE 0.1–10.0 \% across resources and devices) \textbf{[T, Table III]}. Pyramid \autocite{makrani2019pyramid} stacks LR, ANN, SVM and RF models (individually 14–23 \% average error per the authors' slides \textbf{[unverified]}) into an ensemble trained on Minerva-optimised targets, reporting 3.5–6.3 \% average error across the three families for resource and timing (Pyramid-TP 6.3 \%/3.8 \% on Artix-7; Pyramid-TPA 4.7–4.9 \%) \textbf{[T, arXiv:1907.12952, table "Average error of Pyramid estimations"]}. Both need the HLS step to run first; they remove only the logic-synthesis-to-route part of the flow.
+\textbf{Report-feature models.} Dai et al. \autocite{dai2018fast} extract 87 features from the HLS report (target and achieved clock, operator bit-width statistics, resource estimates, etc.) and train Lasso, ANN and XGBoost, single- and multi-task; XGBoost is best (RAE 0.1–10.0 \% across resources and devices) \textbf{[T, Table III]}. Pyramid \autocite{makrani2019pyramid} stacks LR, ANN, SVM and RF models (individually 14–23 \% average error: LR 23 \%, ANN 14 \%, SVM 19 \%, RF 15 \% \textbf{[T, arXiv:1907.12952, p. 5, Table III]}) into an ensemble trained on Minerva-optimised targets, reporting 3.5–6.3 \% average error across the three families for resource and timing (Pyramid-TP 6.3 \%/3.8 \% on Artix-7; Pyramid-TPA 4.7–4.9 \%) \textbf{[T, arXiv:1907.12952, table "Average error of Pyramid estimations"]}. Both need the HLS step to run first; they remove only the logic-synthesis-to-route part of the flow.
 
 \textbf{Graph models on the CDFG/IR.} Wu et al. \autocite{wu2022gnnhls} benchmark GNN architectures for post-implementation prediction directly from the program graph, without running HLS; their best knowledge-rich PNA-R reaches MAPE 7.06 \% DSP, 4.02 \% LUT, 5.78 \% FF, 5.39 \% CP on DFGs and 8.95 / 10.27 / 11.22 / 5.81 \% on CDFGs \textbf{[T, arXiv:2201.06848, main results table]} — the CDFG (control-flow) case is clearly harder. IronMan \autocite{wu2021ironman} embeds a GNN predictor (GPP) in an RL-driven DSE and reports LUT MAPE of 7.4 \% (synthetic DFGs) and 9.2 \% (real-case DFGs) against Vivado HLS's 122.4 \% and 92.2 \%, and an average reduction of the HLS error by \textbf{10.9× (resources) and 5.7× (timing)} \textbf{[T, arXiv:2102.08138 \S{}6.5, Fig. 5 text]}; IronMan-Pro \autocite{wu2023ironmanpro} extends it to multi-objective DSE. Gao et al. \autocite{gao2024hierarchical} build a hierarchical source-to-post-route GNN (loop-level then function-level) and report post-route errors below 10 \%: lowest 8.54 \% latency, 6.94 \% DSP, 9.99 \% FF, 9.65 \% LUT, on applications from CHStone/PolyBench, and a DSE ADRS of 6.91 \% \textbf{[T, arXiv:2401.08696 Table III and \S{}V]}. Ustun et al. \autocite{ustun2020delay} apply a GNN at the operator level to correct delay estimates fed back into scheduling — one of the few works where the prediction is \emph{used inside} the optimiser and measured by its downstream effect.
 
@@ -732,23 +732,23 @@ Before ML, performance and resource models were built from the IR: Aladdin \auto
 
 \textbf{Transfer and meta-learning.} Kwon and Carloni \autocite{kwon2020transfer} transfer DSE models across applications with a shared feature space; Bai et al. \autocite{bai2022crossplatform} use meta-learning to adapt GNN predictors to new kernels with few samples. A later work reports, on HLSyn when moving to a new toolchain version, a 2.38× performance improvement over AutoDSE and 5.75× sample efficiency \textbf{[unverified: second-hand via search summary]}. Transfer across \emph{tool versions} and \emph{devices} — not only across kernels — is the practical requirement and is rarely evaluated.
 
-\section{Power estimation}
+\subsection{Power estimation}
 
 HL-Pow \autocite{lin2020hlpow} learns power from HLS-level features with activity from simulation; its best model (a CNN) reaches 4.67 \% (24.03 mW) mean absolute error, measured against on-board power \textbf{[T, arXiv:2009.00871 \S{}V]}. PowerGear \autocite{lin2022powergear} uses a heterogeneous edge-centric GNN on the HLS graph and estimates total and dynamic power of unseen designs with 3.60 \% and 8.81 \% error against on-board measurement, where Vivado's own estimate averages 21.82 \% \textbf{[T, arXiv:2201.10114 abstract and \S{}V]}. PRIMAL \autocite{zhou2019primal} (ASIC reference) learns cycle-level power from RTL register traces. These two works are the exception in this section: their ground truth is board measurement, and they show the vendor estimator itself is \textasciitilde{}20 \% off. Their scale is small (tens of PolyBench-type kernels on one board \textbf{[T, same sources]}), so whether the error holds across devices is open.
 
-\section{Timing prediction after synthesis and placement}
+\subsection{Timing prediction after synthesis and placement}
 
 At the RTL/netlist level, the ASIC literature leads: Barboza et al. \autocite{barboza2019timing} predict post-route slack before routing with reduced pessimism; Guo et al. \autocite{guo2022timing} use a timing-engine-shaped GNN for pre-routing slack. On FPGAs, the pre-route delay model inside VPR/Tatum \autocites{murray2018tatum}{murray2020vtr8} uses a lookahead delay map rather than learning. LAMDA \autocite{ustun2019lamda} and InTime \autocite{kapre2015intime} predict final timing from early stages in order to tune tool parameters for closure; they show that post-placement timing correlates well with post-route timing but synthesis-stage timing much less so \textbf{[unverified]}. Zheng et al. \autocite{zheng2014highlevel} show that HLS can recover period by recognising multicycle paths at behavioural level — the inverse problem: making the timing model \emph{coarser and correct} rather than finer.
 
-\section{Congestion and routability prediction}
+\subsection{Congestion and routability prediction}
 
 From HLS: Zhao et al. \autocite{zhao2019congestion} trace post-route congestion back to IR operations and predict vertical and horizontal congestion with \textbf{6.71 \% and 10.05 \% error} (abstract) using GBRT; the body reports MAE of 9.59 \% / 14.54 \% / 9.70 \% (vertical / horizontal / average) after filtering, on a different evaluation set \textbf{[T, arXiv:1905.03852 Table IV]} — the two pairs of numbers are not explained as the same metric in the text we read, enabling source-level hotspot feedback. From placement: Maarouf et al. \autocite{maarouf2018congestion} and Martin et al. \autocite{martin2021effective} predict FPGA routing utilisation during placement with classical ML; Yu and Zhang \autocite{yu2019painting} and Alawieh et al. \autocite{alawieh2020gan} treat placement as an image and forecast congestion maps with conditional GANs; Yu and Zhang report per-pixel accuracy of 43.3–74.9 \% on unseen designs (VTR-type designs of 419–9,503 LUTs, Vivado) \textbf{[T, arXiv:1904.07077 Table 2]} — far from the \textasciitilde{}10 \% errors of scalar predictors, because a map is a much harder target; Alawieh et al.'s numbers are \textbf{[unverified]}; Goswami and Bhatia \autocite{goswami2021congestion} use regression. Pistorius and Hutton \autocite{pistorius2003placement} measure Rent exponents of placed FPGA designs to evaluate architectures. The MLCAD 2023 FPGA macro-placement contest made routability prediction the scoring loop of a placer \textbf{[unverified]}.
 
-\section{A-priori wirelength: Rent's rule}
+\subsection{A-priori wirelength: Rent's rule}
 
-The theory predates ML by decades. Rent's rule (T = t·g\textasciicircum{}p) \autocite{landman1971rent} relates terminal count to gate count of partitions; Donath \autocite{donath1979wire} derived the average interconnect length of a hierarchical placement from it; Davis, De and Meindl \autocite{davis1998stochastic} gave a complete stochastic wire-length distribution; Stroobandt \autocite{stroobandt2001apriori} surveys the a-priori estimates. For FPGAs, Fang and Rose \autocite{fang2008rent} model routing demand early from Rent parameters, Lam et al. \autocite{lam2008analytical} relate logic architecture to density analytically, and Kannan et al. \autocite{kannan2004metrics} propose metrics for comparing interconnect estimators. These models give \emph{distributions}, not per-net values, and their parameter p must itself be measured from a partitioned netlist; they remain the only estimators with a principled lower-bound flavour (a design with Rent exponent p needs routing capacity that grows as a function of p), which ML models lack.
+The theory predates ML by decades. Rent's rule (T = t·g\textasciicircum{}p) \autocite{landman1971rent} relates terminal count to gate count of partitions; Donath \autocite{donath1979wire} derived the average interconnect length of a hierarchical placement from it; Davis, De and Meindl \autocite{davis1998stochastic} gave a complete stochastic wire-length distribution; Stroobandt \autocite{stroobandt2001apriori} surveys the a-priori estimates. For FPGAs, Fang (a Master's thesis supervised by Rose) \autocite{fang2008rent} models routing demand early from logic-block and routing-architecture parameters, Lam et al. \autocite{lam2008analytical} relate logic architecture to density analytically, and Kannan et al. \autocite{kannan2004metrics} propose metrics for comparing interconnect estimators. These models give \emph{distributions}, not per-net values, and their parameter p must itself be measured from a partitioned netlist; they remain the only estimators with a principled lower-bound flavour (a design with Rent exponent p needs routing capacity that grows as a function of p), which ML models lack.
 
-\section{Comparison table}
+\subsection{Comparison table}
 
 {\footnotesize\setlength{\tabcolsep}{2pt}
 \begin{longtable}{>{\raggedright\arraybackslash}p{0.122\linewidth}|>{\raggedright\arraybackslash}p{0.122\linewidth}|>{\raggedright\arraybackslash}p{0.122\linewidth}|>{\raggedright\arraybackslash}p{0.122\linewidth}|>{\raggedright\arraybackslash}p{0.122\linewidth}|>{\raggedright\arraybackslash}p{0.122\linewidth}|>{\raggedright\arraybackslash}p{0.122\linewidth}|>{\raggedright\arraybackslash}p{0.122\linewidth}}
@@ -765,26 +765,26 @@ GNN-DSE \autocite{sohrabizadeh2022gnndse} & 2022 & latency, util. & pragma'd C �
 HARP \autocite{sohrabizadeh2023harp} & 2023 & latency, util. & pragma'd C → post-HLS & hierarchical GNN & HLSyn & [unverified] & code \\ \hline
 Gao et al. \autocite{gao2024hierarchical} & 2024 & post-route QoR & source → post-route & hierarchical GNN & [unverified] & 6.9–10 \% per metric; ADRS 6.91 \% \textbf{[T, Tab. III]} & [unverified] \\ \hline
 HL-Pow \autocite{lin2020hlpow} & 2020 & power & HLS → on-board power & CNN, GBDT… & PolyBench kernels & 4.67 \% MAE (24.03 mW) \textbf{[T]} & none found \\ \hline
-PowerGear \autocite{lin2022powergear} & 2022 & power & HLS graph + activity → on-board power & edge-centric GNN & PolyBench kernels & 3.60 \% total, 8.81 \% dynamic; Vivado 21.82 \% \textbf{[T]} & code [unverified] \\ \hline
+PowerGear \autocite{lin2022powergear} & 2022 & power & HLS graph + activity → on-board power & edge-centric GNN & PolyBench kernels & 3.60 \% total, 8.81 \% dynamic; Vivado 21.82 \% \textbf{[T]} & code \textbf{[T, p. 1]} \\ \hline
 Maarouf et al. \autocite{maarouf2018congestion} & 2018 & routing util. & placement → route & ML regression & UltraScale (ISPD 2016 set) [unverified] & [unverified] & none found \\ \hline
 Alawieh et al. \autocite{alawieh2020gan} & 2020 & congestion map & placement → route & cGAN & large Xilinx FPGAs & [unverified] & none found \\ \hline
 Yu \& Zhang \autocite{yu2019painting} & 2019 & congestion map & placement → route & cGAN & 8 designs, 200 placements each, Vivado & per-pixel acc. 43.3–74.9 \% (unseen design) \textbf{[T, Tab. 2]} & none found \\ \hline
-Fang \& Rose \autocite{fang2008rent} & 2008 & routing demand & netlist → route & Rent-based analytic & VPR benchmarks & [unverified] & — \\ \hline
+Fang \autocite{fang2008rent} & 2008 & routing demand & architecture parameters → channel width & empirical analytic model & VPR/MCNC benchmarks & MAPE 6.2 \% training, 5.8 \% validation (fully flexible routing) \textbf{[T, p. 50, Tables 4.2–4.3]} & — \\ \hline
 LAMDA \autocite{ustun2019lamda} & 2019 & timing & early stages → post-route & ML & Vivado & [unverified] & — \\ \hline
 DB4HLS \autocite{ferretti2021db4hls} & 2021 & dataset & — & exhaustive DSE & >100,000 points, 39 MachSuite functions \textbf{[T, p. 1]}; Vivado HLS 2018.2, xczu9eg @10 ns \textbf{[A]} & — & MySQL DB \\ \hline
 HLSyn \autocite{bai2023hlsyn} & 2023 & dataset & — & pragma DSE & 42 kernels, >42,000 designs \textbf{[A]} & — & GitHub \\ \hline
 ForgeHLS \autocite{peng2025forgehls} & 2025 & dataset & — & BO-driven pragma insertion & >400k designs, 846 kernels, >200k CPU-h \textbf{[A]} & — & GitHub \\ \hline
 \end{longtable}}
 
-\section{Benchmarks and datasets}
+\subsection{Benchmarks and datasets}
 
 Kernel suites — CHStone \autocite{hara2008chstone}, MachSuite \autocite{reagen2014machsuite}, PolyBench, S2CBench — are the raw material. Datasets with labels: Dai et al.'s release (post-implementation, four devices) is small but has the right ground truth. DB4HLS \autocite{ferretti2021db4hls} is large (>100,000 points from exhaustive explorations of 39 MachSuite designs) but its labels are Vivado HLS 2018.2 synthesis outcomes at a single device and clock \textbf{[A]}. HLSyn \autocite{bai2023hlsyn} (42 kernels, >42,000 designs) labels Merlin-compiler designs generated with AutoDSE's heuristics, run through the SDx (v1) and Vitis (v2) HLS flows, i.e. post-HLS reports \textbf{[T, NeurIPS paper \S{}6.3]}. ForgeHLS \autocite{peng2025forgehls} scales to >400k designs over 846 kernels \textbf{[A]} and extracts latency and resources from Vitis HLS's \texttt{csynth.xml} \textbf{[T, arXiv:2507.03255 App. H]}. For RTL-level and placement-level work, CircuitNet \autocite{chai2023circuitnet} (ASIC), Koios \autocite{arora2021koios} and the VTR benchmarks \autocite{murray2020vtr8} provide designs but few labelled post-route timing/congestion datasets for FPGAs. \textbf{The largest datasets carry the least trustworthy labels}: none of DB4HLS, HLSyn or ForgeHLS (confirmed in the full texts of HLSyn and ForgeHLS) labels every point with post-route timing and utilisation, so models trained on them learn to reproduce the HLS tool's estimate, including the 100 \% LUT error.
 
-\section{Uncertainty and confidence}
+\subsection{Uncertainty and confidence}
 
 Almost every work reports a point estimate and a mean error. Ensembles (Pyramid) give variance implicitly but do not report it. Bayesian-optimisation DSE uses a Gaussian-process posterior for acquisition: Prospector \autocite{mehrabi2020prospector} does so for HLS accelerators, HGBO-DSE \autocite{kuang2023hgbo} with a GNN front end, ForgeHLS's data generator with scikit-optimize \textbf{[T, arXiv:2507.03255 App. H]} — but none reports the calibration of that posterior (coverage of its intervals) against post-route results. Conformal prediction \autocite{angelopoulos2023conformal} offers distribution-free intervals with guaranteed coverage under exchangeability and would be directly applicable; a dedicated search (method file, queries U1–U4) found no FPGA/HLS QoR paper using it, nor one reporting interval coverage. Out-of-distribution behaviour — a kernel unlike the training set, a new device, a new tool version — is where the models fail, and the transfer-learning works \autocites{kwon2020transfer}{bai2022crossplatform} are the only ones that measure it.
 
-\section{What is known}
+\subsection{What is known}
 
 \begin{enumerate}
 \item HLS tools' resource reports are wrong by \textasciitilde{}100 \% RAE for LUT and FF and \textasciitilde{}10–20 \% for DSP and BRAM on 7-series parts \autocite{dai2018fast} \textbf{[T]}; their timing estimates are wrong by 17–28 \% \autocite{makrani2019pyramid} \textbf{[T]}.
@@ -794,7 +794,7 @@ Almost every work reports a point estimate and a mean error. Ensembles (Pyramid)
 \item Rent's-rule models give principled a-priori wirelength distributions but not per-design accurate values.
 \item Errors are self-reported on the authors' own splits; we found no independent reproduction of any headline number above.
 \end{enumerate}
-\section{Open problems (justified)}
+\subsection{Open problems (justified)}
 
 \begin{enumerate}
 \item \textbf{Post-route labels at scale.} The big datasets label with HLS output; the post-route datasets are \textasciitilde{}10³ samples. Justification: \S{}6.2 shows the label itself is off by \textasciitilde{}100 \% for LUTs, so a surrogate's ADRS on HLS labels says nothing about post-route optimality.
@@ -806,7 +806,7 @@ Almost every work reports a point estimate and a mean error. Ensembles (Pyramid)
 \item \textbf{Lower bounds.} No predictor gives a bound (e.g. "this kernel cannot fit below N LUTs on this fabric"). Rent-type theory is the only route to one; combining it with learned models is unexplored.
 \item \textbf{Power ground truth.} Predictors are validated against vendor power models, not board measurements (\S{}6.6).
 \end{enumerate}
-\section{Where an open educational toolchain fits}
+\subsection{Where an open educational toolchain fits}
 
 A flow such as Silinx's (Yosys synthesis, its own pack/place/route and bitgen checked byte-identical against ISE on Spartan-3E) can label every point with real post-route utilisation and timing, deterministically and without licences, which is exactly what problems 1, 4 and 6 lack. Its scale (small devices, teaching designs) limits it to methodology rather than to state-of-the-art accelerator benchmarks, but it can measure the \emph{estimate-vs-post-route gap of its own early reports} — the quantity \autocite{dai2018fast} measured for Vivado HLS — and publish it with the dataset.
 
@@ -816,7 +816,7 @@ A flow such as Silinx's (Yosys synthesis, its own pack/place/route and bitgen ch
 Verification convention. Every quantitative claim cites its fetched source and location (arXiv identifier, version where it matters, and line-located section, table or page of the \texttt{pdftotext} text kept in Appendix A). Claims that could not be checked against a fetched full text are marked \textbf{[unverified: reason]} and should not be relied on. Bibliographic metadata were checked against the arXiv API and Crossref (see Appendix A).
 
 \end{quote}
-\section{Problem framing}
+\subsection{Problem framing}
 
 The other sections of this review measure optimality gaps of classic algorithms: the distance between what a synthesis, placement or routing tool returns and a lower bound or the best known solution. Machine learning (ML) enters this picture in three roles, each with its own notion of a gap:
 
@@ -829,7 +829,7 @@ QoR \emph{prediction} (surrogates of timing, congestion, area) is the subject of
 
 Three questions organise the section: \textbf{generalisation} (does a model trained on some designs help on unseen ones?), \textbf{honest baselines} (tuned annealer, modern analytical placer, current commercial tool, equal runtime), and \textbf{reproducibility and verification} (code, data and weights released; independent reproduction; generated output formally checked).
 
-\section{Taxonomy}
+\subsection{Taxonomy}
 
 {\footnotesize\setlength{\tabcolsep}{2pt}
 \begin{longtable}{>{\raggedright\arraybackslash}p{0.490\linewidth}|>{\raggedright\arraybackslash}p{0.490\linewidth}}
@@ -843,13 +843,13 @@ Baseline class & random / greedy; default script (\texttt{resyn2}); untuned SA; 
 Evaluation & proxy (HPWL, density, congestion); post-route PPA; AIG node count / mapped area-delay; HLS-report latency and resources; functional pass@k; formal equivalence \\ \hline
 \end{longtable}}
 
-\section{RL for macro placement: the AlphaChip case}
+\subsection{RL for macro placement: the AlphaChip case}
 
-\subsection{The claim}
+\subsubsection{The claim}
 
 Mirhoseini, Goldie et al. posted the method in 2020 \autocite{mirhoseini2020chip} and published it in \emph{Nature} in 2021 \autocite{mirhoseini2021graph}. An agent places macros one by one on a gridded canvas; standard cells are placed by a force-directed method; the reward is a weighted proxy of wirelength, density and congestion; a graph-neural-network encoder pre-trained on many blocks is reused, which the authors present as the source of transfer. The preprint claims placements "in under 6 hours" that are superhuman or comparable to human experts on accelerator netlists (arXiv:2004.10746, abstract l. 38 and Sec. 1 l. 93, fetched). The Nature version and its 2024 addendum \autocite{goldie2024addendum} were not readable (paywall) \textbf{[unverified: Nature full text not accessible]}. In their 2024 reply, Goldie, Mirhoseini and Dean state that AlphaChip was used for "three additional generations of TPU" (arXiv:2411.10053, Fig. 1 caption, l. 58, fetched) \autocite{goldie2024thatchip}. The code was released as \emph{Circuit Training} \autocite{circuittraining2021}.
 
-\subsection{The independent assessment}
+\subsubsection{The independent assessment}
 
 Cheng, Kahng, Kundu, Wang and Wang (ISPD 2023, DOI 10.1145/3569052.3578926; updated version in \emph{IEEE TCAD}, arXiv:2302.11014 v3) \autocites{cheng2023assessment}{cheng2023updated} re-implemented the missing pieces openly \autocite{macroplacement2023}, built a stronger SA baseline using go-with-the-winners and multithreading, released sub-10 nm testcases (TSMC 7 nm Ariane, ASAP7), and used a commercial place-and-route tool's post-route PPA as the "true reward" (abstract, fetched). They compared CT-Scratch (Circuit Training from scratch), CT-AC (fine-tuning the released AlphaChip checkpoint), CT-Ours (fine-tuning their own pre-trained checkpoint), SA, RePlAce and a commercial macro placer (Sec. IV, fetched). Findings in the fetched text:
 
@@ -861,24 +861,24 @@ Cheng, Kahng, Kundu, Wang and Wang (ISPD 2023, DOI 10.1145/3569052.3578926; upda
 \end{itemize}
 The per-testcase numbers are in Tables III to XII of arXiv:2302.11014 v3 \textbf{[not transcribed here]}.
 
-\subsection{The "False Dawn" critique and the reply}
+\subsubsection{The "False Dawn" critique and the reply}
 
 Markov's "The False Dawn" (arXiv:2306.09633 v10; a shorter version in \emph{Communications of the ACM}, DOI 10.1145/3676845) \autocites{markov2023falsedawn}{markov2024cacm} argues that the Nature paper "withheld critical methodology steps along with most inputs" (abstract, l. 17), that two separate evaluations found the RL method behind human designers, SA and commercial software and slower, and that in a 2023 open research contest "RL methods weren't in top 5" (abstract, l. 24). Goldie, Mirhoseini and Dean reply (arXiv:2411.10053, Sec. 1, l. 26-34) that the ISPD 2023 study "did not pre-train the RL method", used "20x fewer RL experience collectors and half as many GPUs", "did not train to convergence" and "evaluated on test cases that are not representative of modern chips". The TCAD update of Cheng et al. responds by evaluating fine-tuning from the released AlphaChip checkpoint and from their own pre-trained one (Sec. IV of v3, fetched), and still finds the benefit of pre-training unconfirmed (abstract). Press coverage of the dispute, including an employment dispute at Google, exists \autocite{nyt2022google} \textbf{[unverified: newspaper paywalled; cited only as the existence of coverage]}.
 
 Stated neutrally: (a) the original claims rest on proprietary TPU blocks and an unreleased pre-training corpus; (b) open replications on public designs with post-route PPA have not shown the RL method beating strong SA, analytical or commercial baselines; (c) the original authors dispute that those replications ran the method as intended; (d) no third party has evaluated it on the original TPU blocks. The gap this method closes relative to strong classic baselines is therefore \textbf{not established on public evidence}.
 
-\subsection{Later learning-based macro placers}
+\subsubsection{Later learning-based macro placers}
 
 \begin{itemize}
 \item \textbf{MaskPlace} (NeurIPS 2022) \autocite{lai2022maskplace}: on its illustrative example it reports HPWL 0.83 × 10\textasciicircum{}7 with 0\% overlap, against 3.45 × 10\textasciicircum{}7 for the Nature method's "Graph Placement" and 1.04 × 10\textasciicircum{}7 (8.06\% overlap) for DREAMPlace (arXiv:2211.13382, Fig. 1 caption, l. 65-67, fetched).
 \item \textbf{ChiPFormer} (ICML 2023, offline decision transformer) \autocite{lai2023chipformer}: "significantly better placement quality while reducing the runtime by 10×" on 32 circuits, quality normalised HPWL on ISPD05 (arXiv:2306.14744, abstract and Fig. 1, l. 40-48, fetched).
 \item \textbf{WireMask-BBO} (NeurIPS 2023) \autocite{shi2023wiremask}: three "simple" black-box optimisers (random search, BO, a (1+1)-EA) over a wire-mask-guided greedy decoder were "sufficient for the superior performance over previous methods" (arXiv:2306.16844 v3, Sec. 4, l. 402-409, fetched). The decoder, not the learning, carries much of the gain.
-\item \textbf{EfficientPlace} (ICML 2024, MCTS + local policy) \autocite{geng2024efficientplace} \textbf{[unverified: full text not fetched]}.
+\item \textbf{EfficientPlace} (ICML 2024, MCTS + local policy) \autocite[p. 1]{geng2024efficientplace}.
 \item \textbf{ChiPBench} \autocite{wang2024chipbench}: 20 circuits (CPU, GPU, microcontrollers), six AI-based placers run through the full physical flow; intermediate surrogate metrics "frequently reveal a substantial misalignment" with final PPA (arXiv:2407.15026 v2, abstract, p. 1, fetched).
 \end{itemize}
 Most of these works report HPWL proxies on ISPD 2005-style benchmarks rather than post-route PPA against a tuned commercial flow; ChiPBench and Cheng et al. are the exceptions, and both find that proxy wins do not carry over.
 
-\section{ML in FPGA placement}
+\subsection{ML in FPGA placement}
 
 FPGA placement uses a discrete, heterogeneous grid, and its classic baselines are strong and open: VPR's annealer, and analytical placers.
 
@@ -889,7 +889,7 @@ FPGA placement uses a discrete, heterogeneous grid, and its classic baselines ar
 \end{itemize}
 There is no FPGA counterpart to the AlphaChip claim, and no fetched evidence of learning closing an optimality gap in FPGA placement.
 
-\section{ML for logic-synthesis recipes}
+\subsection{ML for logic-synthesis recipes}
 
 ABC optimises an And-Inverter Graph (AIG) through a sequence of transformations (balance, rewrite, refactor, resub…), which makes recipe search a black-box sequencing problem.
 
@@ -903,14 +903,14 @@ LSOracle \autocite{neto2019lsoracle} & ICCAD 2019 & classifier chooses AIG/MIG p
 DRiLLS \autocite{hosny2020drills} & ASP-DAC 2020 & A2C agent over ABC transforms; area under a delay constraint & EPFL & exploration methods incl. expert scripts & QoR improved "by an average of 13\%" (arXiv:1911.04021, abstract, l. 25-29) & code \\ \hline
 OpenABC-D \autocite{chowdhury2021openabcd} & dataset 2021 & 870,000 AIGs from 1500 synthesis runs of 29 open designs & — & — & arXiv:2110.11292, abstract l. 29-30, Sec. 1 l. 72 & data, code \\ \hline
 BOiLS \autocite{grosnit2022boils} & DATE 2022 & Bayesian optimisation over sequences & EPFL & RL (DRiLLS), GA & \textbf{[numbers not transcribed; arXiv:2111.06178 fetched]} & code \\ \hline
-FlowTune \autocite{neto2022flowtune} & TCAD 2022 & multi-armed bandit over flows & EPFL & \texttt{resyn2} and others & \textbf{[unverified: Crossref did not match; paper not fetched]} & code \\ \hline
-Bulls-Eye \autocite{chowdhury2023bullseye} & TCAD 2023 & few-shot predictor + active search & OpenABC-D & SA, DRiLLS & \textbf{[unverified: no preprint found]} & code \\ \hline
+FlowTune \autocite{neto2022flowtune} & TCAD 2022 & multi-armed bandit over flows & EPFL & \texttt{resyn2} and others & outperforms hand-crafted and ML-explored flows in QoR, orders of magnitude faster than ML approaches (arXiv:2202.07721 v2, abstract; no headline figure) & code \\ \hline
+Bulls-Eye \autocite{chowdhury2023bullseye} & TCAD 2023 & few-shot predictor + active search & OpenABC-D & SA, DRiLLS & 2x–10x run-time improvement and better QoR than state-of-the-art ML (arXiv:2204.02368 v1, abstract) & code \\ \hline
 ABC-RL \autocite{chowdhury2024abcrl} & ICLR 2024 & MCTS + pre-trained policy, weighted by the netlist's novelty & MCNC, EPFL, ISCAS & MCTS, MCTS + learning, Mirhoseini-style agent & up to 24.8\% geometric-mean ADP improvement over SOTA and up to 9× less runtime at iso-QoR (arXiv:2401.12205, Sec. 1, l. 196-199) & code \\ \hline
 \end{longtable}}
 
 Two lessons recur. First, the honest baseline for recipe search is not \texttt{resyn2} but a tuned black-box search (SA, GA, BO) with the same number of ABC calls. Second, ABC-RL states that "for netlists that differ significantly from those in the training dataset, pre-trained agents hurt by diverting search towards suboptimal recipes", and down-weights the learned policy on novel designs (arXiv:2401.12205, Sec. 3, l. 177-186). This is the field's own evidence of weak out-of-distribution generalisation. All gains are measured on AIG nodes or ABC-mapped area-delay, not on post-implementation FPGA QoR.
 
-\section{ML for HLS pragma DSE}
+\subsection{ML for HLS pragma DSE}
 
 {\footnotesize\setlength{\tabcolsep}{2pt}
 \begin{longtable}{>{\raggedright\arraybackslash}p{0.140\linewidth}|>{\raggedright\arraybackslash}p{0.140\linewidth}|>{\raggedright\arraybackslash}p{0.140\linewidth}|>{\raggedright\arraybackslash}p{0.140\linewidth}|>{\raggedright\arraybackslash}p{0.140\linewidth}|>{\raggedright\arraybackslash}p{0.140\linewidth}|>{\raggedright\arraybackslash}p{0.140\linewidth}}
@@ -919,7 +919,7 @@ Two lessons recur. First, the honest baseline for recipe search is not \texttt{r
 \endhead
 AutoDSE \autocite{sohrabizadeh2021autodse} & FPGA 2021 (DOI 10.1145/3431920.3439464) & bottleneck-guided search, no ML & Merlin kernels & expert, BO, GA & \textbf{[unverified: not fetched]} & code \\ \hline
 GNN-DSE \autocite{sohrabizadeh2022gnndse} & DAC 2022 (DOI 10.1145/3489517.3530409) & GNN + MLP surrogate on a program graph, then search; database seeded by AutoDSE & MachSuite / Polybench & AutoDSE & DSE speedups of 18×/26×/350× on gesummv/bicg/2mm, kernels not in the training set (arXiv:2111.08848, Sec. 5, l. 663 and Fig. 11) & code \\ \hline
-Ferretti et al. \autocite{ferretti2022gnnhls} & TODAES 2022 & GNN for HLS DSE & — & — & \textbf{[unverified: not fetched]} & — \\ \hline
+Ferretti et al. \autocite{ferretti2022gnnhls} & TODAES 2022 & GNN for HLS DSE & MachSuite (23 functions, db4hls) & DeepSets & MAPE 2.7 \% vs 15.4 \% (arXiv:2111.14767 v1, p. 8); fine-tuned ADRS 0.20 vs 0.45 (p. 9) & — \\ \hline
 HLSyn \autocite{bai2023hlsyn} & NeurIPS Datasets \& Benchmarks 2023 & benchmark & — & — & \textbf{[unverified: not fetched]} & data \\ \hline
 HARP \autocite{sohrabizadeh2023harp} & ICCAD 2023 (DOI 10.1109/ICCAD57390.2023.10323853) & hierarchical graph + transfer & HLSyn & GNN-DSE & \textbf{[unverified: no preprint found]} & code \\ \hline
 ProgSG \autocite{qin2024progsg} & 2024 & code-LLM + GNN surrogate & HLSyn & HARP & \textbf{[numbers not transcribed; arXiv:2406.09606 fetched]} & — \\ \hline
@@ -927,9 +927,9 @@ ProgSG \autocite{qin2024progsg} & 2024 & code-LLM + GNN surrogate & HLSyn & HARP
 
 Generalisation is measured explicitly here (held-out kernels), and it is the field's weak point: surrogates are only as good as the HLS-tool runs that confirm them. The honest baseline is non-ML search (AutoDSE, BO) at the same number of HLS-tool calls; time to reach a fixed QoR against it is rarely reported. All results are HLS-report estimates (Merlin/Vitis HLS), not post-implementation QoR.
 
-\section{LLM-based RTL and HLS generation}
+\subsection{LLM-based RTL and HLS generation}
 
-\subsection{Benchmarks}
+\subsubsection{Benchmarks}
 
 {\footnotesize\setlength{\tabcolsep}{2pt}
 \begin{longtable}{>{\raggedright\arraybackslash}p{0.196\linewidth}|>{\raggedright\arraybackslash}p{0.196\linewidth}|>{\raggedright\arraybackslash}p{0.196\linewidth}|>{\raggedright\arraybackslash}p{0.196\linewidth}|>{\raggedright\arraybackslash}p{0.196\linewidth}}
@@ -944,23 +944,23 @@ RTL-Repo \autocite{allam2024rtlrepo} & 2024 & 4098 samples from 1361 repositorie
 CVDP \autocite{pinckney2025cvdp} & 2025 & 783 problems in 13 task categories, agentic and non-agentic & simulation & state-of-the-art models "no more than 34\% pass@1" on code generation (arXiv:2506.14074, abstract l. 29-34) \\ \hline
 \end{longtable}}
 
-\subsection{Models and training}
+\subsubsection{Models and training}
 
 RTLCoder \autocite{liu2024rtlcoder} (LAD 2024, synthetic instruction data) and CodeV \autocite{zhao2024codev} (multi-level summarisation to build instruction data) report VerilogEval and RTLLM gains over open base models; QiMeng-CodeV-R1 \autocite{zhu2025codevr1} trains with rewards checked by execution \textbf{[per-model pass@1 figures not transcribed; full texts fetched]}. Because VerilogEval's problems come from the public HDLBits site, training-data contamination is a standing threat; neither VerilogEval text discusses it under that name (grep of both fetched texts for "contamination"/"leak" found nothing).
 
-\subsection{QoR-aware generation}
+\subsubsection{QoR-aware generation}
 
-RTLLM \autocite{lu2024rtllm} includes PPA as a goal; RTLRewriter \autocite{yao2024rtlrewriter} (ICCAD 2024) uses LLMs to optimise existing RTL; HLSPilot \autocite{xiong2024hlspilot} (ICCAD 2024) generates HLS C with tool feedback \textbf{[their QoR figures not transcribed; full texts fetched]}. The honest QoR baseline for any of them is the reference implementation through the same synthesis flow and, for HLS, the same C with expert pragmas or AutoDSE.
+RTLLM \autocite{lu2024rtllm} includes PPA as a goal: it reports post-synthesis area, power and WNS (Design Compiler) of each generated design, and GPT-4, then GPT-3.5 with self-planning (best in 5, 7 and 5 designs for area, power and timing), do better than the designer-written references (arXiv:2308.05345 v3, Table IV, p. 5); RTLRewriter \autocite{yao2024rtlrewriter} (ICCAD 2024) uses LLMs to optimise existing RTL; HLSPilot \autocite{xiong2024hlspilot} (ICCAD 2024) generates HLS C with tool feedback \textbf{[the last two's QoR figures not transcribed; full texts fetched]}. The honest QoR baseline for any of them is the reference implementation through the same synthesis flow and, for HLS, the same C with expert pragmas or AutoDSE.
 
-\subsection{Verifying generated output}
+\subsubsection{Verifying generated output}
 
 Pass@k on a small test bench overstates correctness: HDLBits-style test benches cover few input sequences. Stronger checks are (a) formal equivalence against a reference (Yosys \texttt{equiv}, SymbiYosys, commercial equivalence checkers); (b) assertions generated by an LLM and model-checked, e.g. AssertLLM \autocite{fang2024assertllm}, whose assertions themselves need checking; (c) test-bench quality measured by mutation. For a design specified only in prose there is no ground truth, so an LLM verifying its own output is circular unless an independent property set or model is used.
 
-\section{LLM agents for EDA flows}
+\subsection{LLM agents for EDA flows}
 
 ChipNeMo \autocite{liu2023chipnemo} adapts LLMs to the chip-design domain and reports that ChipNeMo-70B outperforms a strong general model on its in-house tasks, among them EDA script generation (arXiv:2311.00176, abstract, l. 31-37). ChatEDA \autocite{wu2024chateda} (\emph{IEEE TCAD}) drives an EDA flow from natural language through generated scripts. Large circuit models are surveyed in \autocite{chen2024lcm}. None of these compares end-to-end QoR against a tuned flow script at equal compute on a public benchmark; CVDP's agentic tasks \autocite{pinckney2025cvdp} are a first public step.
 
-\section{Cross-cutting comparison}
+\subsection{Cross-cutting comparison}
 
 {\footnotesize\setlength{\tabcolsep}{2pt}
 \begin{longtable}{>{\raggedright\arraybackslash}p{0.163\linewidth}|>{\raggedright\arraybackslash}p{0.163\linewidth}|>{\raggedright\arraybackslash}p{0.163\linewidth}|>{\raggedright\arraybackslash}p{0.163\linewidth}|>{\raggedright\arraybackslash}p{0.163\linewidth}|>{\raggedright\arraybackslash}p{0.163\linewidth}}
@@ -975,7 +975,7 @@ LLM RTL/HLS & reference RTL through the same flow & other LLMs & benchmarks yes 
 LLM agents & tuned flow scripts & none / ablations & rare & none & unmeasured \\ \hline
 \end{longtable}}
 
-\section{Open problems}
+\subsection{Open problems}
 
 \begin{enumerate}
 \item \textbf{Post-route ground truth for learned placers.} Proxies correlate weakly with final PPA (Cheng et al., Table IX; ChiPBench, abstract). Learned placers should be judged post-route against tuned SA, analytical and commercial baselines, at equal wall-clock time, on public designs.
@@ -986,7 +986,7 @@ LLM agents & tuned flow scripts & none / ablations & rare & none & unmeasured \\
 \item \textbf{QoR of generated hardware.} Few benchmarks (RTLLM's PPA goals among them) measure the area and timing of LLM-generated designs against the reference through the same flow.
 \item \textbf{FPGA-specific evidence.} Most of this work is ASIC- or AIG-level. Post-implementation FPGA QoR (LUTs, Fmax on a real device) is rarely the metric.
 \end{enumerate}
-\section{Where an open teaching toolchain fits}
+\subsection{Where an open teaching toolchain fits}
 
 An open flow with a byte-exact vendor oracle, deterministic stages and Yosys's equivalence checking provides what this literature most lacks: public designs, post-implementation QoR, equal-budget classic baselines, and formal checks of any generated or optimised netlist. Any ML component added to such a flow should arrive with those comparisons already in place.
 
@@ -996,7 +996,7 @@ An open flow with a byte-exact vendor oracle, deterministic stages and Yosys's e
 Evidence convention. Numbers followed by "(p. N)" or "(Table N, p. N)" were read in the fetched full text (copies listed in Appendix A). Statements cited without a page are taken from the paper's title/abstract or bibliographic record (metadata checked against Crossref). The few numbers that could not be read in a primary source are marked \textbf{[unverified]}; they are listed at the end of Appendix A.
 
 \end{quote}
-\section{Problem and complexity}
+\subsection{Problem and complexity}
 
 Every optimisation in the other sections of this review (resynthesis, technology mapping, retiming, HLS scheduling and binding, packing, placement, routing) is useful only if it keeps the design's behaviour. So synthesis has a second optimality gap beside the gap in quality of results. It is the gap between the transformations a tool \emph{could} apply and those it can \emph{afford to prove} correct. A transformation that cannot be checked is either left out or applied with some risk. Fuzzing studies show that this risk is real in commercial FPGA synthesis, HLS and place and route \autocites{herklotz2020finding}{herklotz2021empirical}{cosgrove2026finding}. They show the same for the equivalence checkers that are meant to remove it \autocite{pardalos2024who}.
 
@@ -1008,7 +1008,7 @@ Retiming also changes initial states. A register moved forward needs a new initi
 
 \textbf{HLS equivalence.} Between an untimed C/C++ program and a cycle-accurate RTL design, equivalence is not even a single well-posed problem. It needs a refinement relation, memory models and abstractions of loops and pipelines. For general programs it is undecidable. Research therefore validates individual passes, either per run (translation validation \autocites{pnueli1998translation}{kundu2008validating}{kundu2010translation}{karfa2008equivalence}) or once and for all, with a compiler proved correct in a proof assistant \autocite{herklotz2021formal}.
 
-\section{Taxonomy}
+\subsection{Taxonomy}
 
 The works are classified on two axes. The first is what is compared: combinational, sequential, HLS source against RTL, or netlist against layout or bitstream. The second is \emph{when} correctness is established: once for the tool (a verified tool), per run (equivalence checking or translation validation), or never (testing and fuzzing).
 
@@ -1036,7 +1036,7 @@ The works are classified on two axes. The first is what is compared: combination
 \item \textbf{Open formal tooling.} Yosys \autocite{wolf2013yosys}, SymbiYosys \autocite{yosyshq2016sby}, EQY \autocite{yosyshq2020eqy}, with ABC as the back end \autocite{brayton2010abc}.
 \item \textbf{Bitstream level.} Netlist reconstruction from bitstreams \autocite{benz2012bil}; open bitstream documentation \autocite{f4pga2019prjxray}; bitstream equivalence checking \autocite{sohanghpurwala2025pvbit}.
 \end{enumerate}
-\section{Comparison table}
+\subsection{Comparison table}
 
 {\footnotesize\setlength{\tabcolsep}{2pt}
 \begin{longtable}{>{\raggedright\arraybackslash}p{0.140\linewidth}|>{\raggedright\arraybackslash}p{0.140\linewidth}|>{\raggedright\arraybackslash}p{0.140\linewidth}|>{\raggedright\arraybackslash}p{0.140\linewidth}|>{\raggedright\arraybackslash}p{0.140\linewidth}|>{\raggedright\arraybackslash}p{0.140\linewidth}|>{\raggedright\arraybackslash}p{0.140\linewidth}}
@@ -1062,7 +1062,7 @@ Lööw, Lutsig \autocite{loow2021lutsig} & 2021 & Verified synthesis & HOL4 Veri
 YosysHQ, EQY \autocite{yosyshq2020eqy} & 2020– & RTL vs netlist EC & Partitioned EC driving Yosys/SBY & open designs & open-source driver (README) & EQY (ISC) \\ \hline
 \end{longtable}}
 
-\section{What is known}
+\subsection{What is known}
 
 \textbf{4.1 CEC of synthesis output is cheap; size is the only limit.} Simulation plus SAT sweeping checks structurally similar netlists far faster than the transformations that produced them. Mishchenko et al.'s improved engine is 4.62× faster on average than the earlier CSAT checker on their benchmarks, which go up to 113K AND nodes \autocite[p. 6, Table 6]{mishchenko2006cec}. Its authors also report it as orders of magnitude faster than SIS's traditional flow \autocite[p. 4]{mishchenko2006cec}. Size still matters at industrial scale. Proving a 14M-node design equivalent to its 9M-node synthesised version took ABC more than 24 hours. Parallel CEC reaches up to 63× speedup and brings a 19-hour check down to 18 minutes \autocite[p. 1]{possani2020parallel}. Arithmetic is the structural weak spot: multipliers rebuilt with a different architecture defeat sweeping, and computer-algebra methods were developed for them \autocites{yu2016formal}{ritirc2017column}{kaufmann2019verifying}{kaufmann2020incremental}. FPGA designs are far smaller than this. For them, a CEC of the LUT netlist against the AIG before mapping is a minor cost.
 
@@ -1088,7 +1088,7 @@ A per-run check is therefore only as trustworthy as the checker. Proof-producing
 
 \textbf{4.7 Below the netlist, verification is thin.} Packing and P\&R-time optimisation change logic, as the Vivado bugs show, and bitstream generation is trusted without checks. Netlist reconstruction from bitstreams \autocite{benz2012bil} and open bitstream databases \autocite{f4pga2019prjxray} make a check after bitstream generation possible. Bitstream equivalence checking is now emerging \autocite{sohanghpurwala2025pvbit}. We found no verified P\&R or bitgen for a commercial FPGA. The closest correct-by-construction work stops at the netlist \autocite{loow2021lutsig}.
 
-\section{Open problems (justified)}
+\subsection{Open problems (justified)}
 
 \begin{enumerate}
 \item \textbf{Certificates for sequential optimisation.} Retiming interleaved with resynthesis is PSPACE-complete to check in general \autocite{jiang2006retiming}. Restricting synthesis buys verifiability at about 2× the synthesis time \autocite[p. 1]{mishchenko2008scalable}. The open question is which hints a retimer should emit (lags, register correspondence, partial invariants) to keep checking polynomial without that restriction. We found no FPGA retimer that emits them.
@@ -1098,7 +1098,7 @@ A per-run check is therefore only as trustworthy as the checker. Proof-producing
 \item \textbf{Arithmetic after FPGA mapping.} Algebraic methods handle gate-level multipliers, but not LUT, carry-chain and DSP mappings, where the polynomial structure is hidden.
 \item \textbf{The bug rate that remains.} Fuzzing gives lower bounds only: bugs found, not bugs remaining.
 \end{enumerate}
-\section{Where Silinx fits}
+\subsection{Where Silinx fits}
 
 Silinx's open toolchain (Yosys, place and route based on nextpnr, its own bitgen) already compares its bitstreams byte for byte against ISE, which serves as a differential oracle. Its \texttt{verify} action proves a module equivalent to a reference module. Within this review's framework, three additions would be cheap:
 
@@ -1111,7 +1111,7 @@ Silinx's open toolchain (Yosys, place and route based on nextpnr, its own bitgen
 
 Read side by side, the seven fronts show the same pattern. This section states it and lists the open problems that recur across stages. The references are those of \S{}\S{}2–8.
 
-\section{What is known}
+\subsection{What is known}
 
 {\footnotesize\setlength{\tabcolsep}{2pt}
 \begin{longtable}{>{\raggedright\arraybackslash}p{0.196\linewidth}|>{\raggedright\arraybackslash}p{0.196\linewidth}|>{\raggedright\arraybackslash}p{0.196\linewidth}|>{\raggedright\arraybackslash}p{0.196\linewidth}|>{\raggedright\arraybackslash}p{0.196\linewidth}}
@@ -1127,7 +1127,7 @@ ML for EDA & — & — & no learned optimiser shown better than tuned annealing 
 Equivalence & CEC routine; SEC under retiming + resynthesis PSPACE-complete \autocite{jiang2006retiming} & — & bugs found by fuzzing in commercial P\&R and checkers & — \\ \hline
 \end{longtable}}
 
-\section{Recurring open problems}
+\subsection{Recurring open problems}
 
 \begin{enumerate}
 \item \textbf{Benchmarks with known optima on real devices.} Every absolute gap in the table comes from an instance set built with a known optimum (PEKO, LEKO/LEKU) or solved exactly (Moovac's loops). All use academic architectures or academic flows, the newest dates from 2019, and none was rerun on current tools. No set exists for a commercial FPGA with a verifiable bitstream, and none covers FPGA primitives (carry chains, fracturable LUTs, DSPs, block RAM).
@@ -1163,7 +1163,7 @@ After four decades, the FPGA flow still optimises without knowing how far it is 
 
 The following subsections reproduce each front's search log: queries, sources, inclusion and exclusion criteria, counts, and the papers that could not be read.
 
-\section{High-level synthesis: scheduling, pipelining, allocation, binding and their physical co-optimisation (\S{}2)}
+\subsection{High-level synthesis: scheduling, pipelining, allocation, binding and their physical co-optimisation (\S{}2)}
 
 Date: 2026-11-28. One reviewer (agent), one session; no paywalled access, no sign-ins.
 
@@ -1199,15 +1199,15 @@ Snowballing: references of [oppermann2019exact] \S{}3 (related work), [dai2018sd
 \item Candidates identified: \textasciitilde{}70 (search results + snowballing).
 \item Excluded after screening titles/metadata: \textasciitilde{}27 (off-topic hits, CGRA/GPU, wrong matches from Crossref).
 \item Included and cited: 42 (all with DOI checked on Crossref; one arXiv).
-\item Full texts read (PDF, pdftotext): 10 — Dai et al. 2018 (SDS), Dai \& Zhang 2019 (SDS+), Oppermann et al. 2016 (CASES) and 2019 (TRETS), Guo et al. 2021 (AutoBridge), Ye et al. 2024 (ISDC), Ye et al. 2022 (ScaleHLS, arXiv), Cheng et al. 2020, Josipović et al. 2021 (CSM), Xu et al. 2026 (arXiv). Copies in \texttt{fetched-hls/}.
-\item Metadata only (paywalled or not retrieved): the remaining 32, including Paulin \& Knight 1989, Hwang et al. 1991, Cong \& Zhang 2006, Canis et al. 2014, Huang et al. 1990, Kurdahi \& Parker 1987, Rau 1996, Eichenberger \& Davidson 1997, Altman \& Gao 1998, Kuchcinski 2003, Tan et al. 2015, Zheng et al. 2014, Li et al. 2015, Sittel et al. 2018, Chen \& Shen 2019, Ustun et al. 2020, Dai et al. 2018 (QoR), LegUp 2011, Bambu 2021, Nane et al. 2016, TAPA 2021/2023, de Souza Rosa et al. 2021, Josipović et al. 2018, Calyx 2021.
+\item Full texts read (PDF, pdftotext): 10 — Dai et al. 2018 (SDS), Dai \& Zhang 2019 (SDS+), Oppermann et al. 2016 (CASES) and 2019 (TRETS), Guo et al. 2021 (AutoBridge), Ye et al. 2024 (ISDC), Ye et al. 2022 (ScaleHLS, arXiv), Cheng et al. 2020, Josipović et al. 2021 (CSM), Xu et al. 2026 (arXiv). Copies in \texttt{fetched-hls/}. Second pass: TAPA 2023 (arXiv:2209.02663 v1).
+\item Metadata only (paywalled or not retrieved): the remaining 32, including Paulin \& Knight 1989, Hwang et al. 1991, Cong \& Zhang 2006, Canis et al. 2014, Huang et al. 1990, Kurdahi \& Parker 1987, Rau 1996, Eichenberger \& Davidson 1997, Altman \& Gao 1998, Kuchcinski 2003, Tan et al. 2015, Zheng et al. 2014, Li et al. 2015, Sittel et al. 2018, Chen \& Shen 2019, Ustun et al. 2020, Dai et al. 2018 (QoR), LegUp 2011, Bambu 2021, Nane et al. 2016, TAPA 2021, de Souza Rosa et al. 2021, Josipović et al. 2018, Calyx 2021.
 \item Could not read: Lahti et al. 2019 (TCAD; author repository behind bot protection — its numbers come from a search summary of the abstract and are marked [abstract]); Canis et al. 2014 (IEEE, no author copy found); dblp and Semantic Scholar APIs refused automated access (bot wall, rate limit), so Crossref was the only metadata source.
 \end{itemize}
 \paragraph{Threats to validity}
 
 Single reviewer; English only; search-engine coverage; the gap numbers rest on a few groups' benchmark suites (CHStone, MachSuite) and academic flows (LegUp, Nymble, XLS); no commercial-tool gap measurement exists to compare.
 
-\section{Logic synthesis and technology mapping: how far from optimal? (\S{}3)}
+\subsection{Logic synthesis and technology mapping: how far from optimal? (\S{}3)}
 
 \paragraph{Search}
 
@@ -1246,7 +1246,7 @@ cong2007 (eScholarship), dac06\_rwr, tcad06\_map, iccad05\_map, iccad07\_map, tr
 \end{itemize}
 \item \textbf{Numbers verified against a page of the full text:} every figure in logic.md except the following.
 \begin{itemize}
-\item \textbf{Abstract only:} Ling 2005 (67\%; the full text was not reachable: the Toronto host refused the connection, and ACM is closed); Haaswijk DAC'18 (63.43\%, 61\%; EPFL record abstract).
+\item \textbf{Abstract only:} Ling 2005 (67\%; the full text was not reachable: the Toronto host refused the connection, and ACM is closed); Haaswijk DAC'18 (61\%; EPFL record abstract). The 63.43\% is confirmed in the TCAD'20 full text (p.11).
 \item \textbf{As cited in another paper:} FlowMap is polynomial, and area mapping is NP-hard (Farrahi), both via Calvino 2025 p.1 and Mishchenko 2006 p.7; DAOmap's 29\% fewer LUTs, via Cong 2007 p.8.
 \end{itemize}
 \item \textbf{Cited for the technique only, no number taken (full text not read):} cong1995cutmap, cong1999cutenum, chen2004daomap, manohararajah2006heuristics, safarpour2006efficient, lin2022novelrewrite, possani2018unlocking, riener2019onthefly, haaswijk2018deep, zhu2020exploring, neto2019lsoracle, kabanets2000circuit, brayton1984logic, brayton2010abc, farrahi1994complexity, cong1992flowmap.
@@ -1258,7 +1258,7 @@ cong2007 (eScholarship), dac06\_rwr, tcad06\_map, iccad05\_map, iccad07\_map, tr
 \item FlowMap and Farrahi (IEEE, paywalled).
 \item Kojevnikov et al., SAT 2009: the author PDF did not download. The paper was dropped from the bib.
 \end{itemize}
-\section{Packing, clustering and placement: how far from optimal? (\S{}4)}
+\subsection{Packing, clustering and placement: how far from optimal? (\S{}4)}
 
 Date: 2026-11-28. Two passes. 50 references.
 
@@ -1281,13 +1281,13 @@ Date: 2026-11-28. Two passes. 50 references.
 
 \begin{itemize}
 \item nextpnr source read via GitHub API/raw: common/place/\{placer1,placer\_heap,placer\_static\}.cc headers and code, common/kernel/command.cc options, each architecture's arch.cc (defaultPlacer/availablePlacers).
-\item Full text (pdftotext): OpenPARF (arXiv 2306.16665), DREAMPlaceFPGA-MP (arXiv 2311.08582), AMF-Placer (ICCAD 2021, author PDF), AMF-Placer 2.0 (arXiv 2210.08682), Pan-Halpin-Ren timing-driven placement chapter (UT Austin PDF).
+\item Full text (pdftotext): OpenPARF (arXiv 2306.16665), DREAMPlaceFPGA-MP (arXiv 2311.08582), AMF-Placer (ICCAD 2021, author PDF), AMF-Placer 2.0 (arXiv 2210.08682; read in full again from the local PDF, second pass), Pan-Halpin-Ren timing-driven placement chapter (UT Austin PDF).
 \item Crossref metadata for 30 more titles (SimPL, ePlace, RePlAce, DREAMPlace, NTUplace3, Kraftwerk2, RPack, MLCAD 2023, ISPD 2006, Learn to Place, logic duplication, placement-driven mapping, retiming placement, Brenner legalisation, Caldwell end-case placers, SAT routing).
 \end{itemize}
 \paragraph{Not readable / not read}
 
 \begin{itemize}
-\item PEKO TCAD 2004, Cong 2003 timing PEKO (IEEE paywall); HeAP, Titan, T-VPlace full texts; ISPD 2016/2017 contest papers; UTPlaceF, RippleFPGA, GPlace full texts; Vivado UG904; nextpnr docs (docs/heap.md returned 404; placer list unverified). cadlab.cs.ucla.edu and every eecg.utoronto.ca / janders host refused connection (HeAP, Titan FPL/TRETS, VPR, T-VPlace, T-VPack, VTR 8, RLPlace author PDFs); scispace/typeset copies of T-PEKO and HeAP returned HTML only; core.ac.uk 403. T-PEKO, HeAP and Titan TRETS numbers are therefore from search-engine abstracts and tagged [unverified]. UTPlaceF, RippleFPGA, GPlace and ISPD 2016/17 contest full texts not obtained (ACM/IEEE paywall; RippleFPGA CUHK archive copy failed).
+\item PEKO TCAD 2004, Cong 2003 timing PEKO (IEEE paywall); HeAP, Titan, T-VPlace full texts; ISPD 2016/2017 contest papers; UTPlaceF, RippleFPGA, GPlace full texts; Vivado UG904 (the PDF supplied in the second pass was another document); nextpnr docs (docs/heap.md returned 404; placer list unverified). cadlab.cs.ucla.edu and every eecg.utoronto.ca / janders host refused connection (HeAP, Titan FPL/TRETS, VPR, T-VPlace, T-VPack, VTR 8, RLPlace author PDFs); scispace/typeset copies of T-PEKO and HeAP returned HTML only; core.ac.uk 403. T-PEKO, HeAP and Titan TRETS numbers are therefore from search-engine abstracts and tagged [unverified]. UTPlaceF, RippleFPGA, GPlace and ISPD 2016/17 contest full texts not obtained (ACM/IEEE paywall; RippleFPGA CUHK archive copy failed).
 \end{itemize}
 \paragraph{Inclusion criteria}
 
@@ -1297,7 +1297,7 @@ FPGA packing/placement works with quantitative QoR against a stated baseline; AS
 
 Bib entries: 50 (46 with DOI checked via Crossref or the fetched source; 4 flagged in \texttt{note}). Full text read: 7 papers + nextpnr source; abstracts: 6. Numbers in placement.md not traced to a read source are tagged [unverified].
 
-\section{FPGA routing: negotiated congestion, exact methods and the optimality gap (\S{}5)}
+\subsection{FPGA routing: negotiated congestion, exact methods and the optimality gap (\S{}5)}
 
 Date: 2026-11-28. Reviewer: one agent session; time-boxed, so the search is targeted, not fully exhaustive.
 
@@ -1336,7 +1336,7 @@ Inclusion: FPGA routing algorithms, exact formulations, convergence/quality stud
 \item Records identified: \textasciitilde{}80; screened: 52; included: 42 bib entries.
 \item Numbers from full text with section/table: 6 papers; from fetched abstracts: 7; from secondary snippets (flagged): VTR 8, RWRoute, Zhou 2020.
 \end{itemize}
-\section{Predictability and early QoR estimation (\S{}6)}
+\subsection{Predictability and early QoR estimation (\S{}6)}
 
 \textbf{Date:} 2026-11-28. \textbf{Scope:} FPGA early estimation (HLS resource/timing/power, congestion, timing, wirelength, uncertainty, datasets); ASIC only as reference (PRIMAL, Barboza, Guo, CircuitNet). RL placement and LLM RTL generation excluded (other section), ML used for prediction included.
 
@@ -1367,7 +1367,9 @@ Inclusion: FPGA routing algorithms, exact formulations, convergence/quality stud
 
 \textbf{No independent reproduction} of any headline number was found.
 
-\section{Machine learning applied to EDA optimisation: claims, baselines and optimality gaps (\S{}7)}
+\textbf{Third pass (local PDFs):} read in full: makrani2019pyramid, lin2022powergear, fang2008rent (a University of Toronto MASc thesis by Wei Mark Fang, not an FPGA 2008 paper: bib corrected). The PDF supplied for amd2024vitis was another paper (HLSPilot), so its wording stays [unverified].
+
+\subsection{Machine learning applied to EDA optimisation: claims, baselines and optimality gaps (\S{}7)}
 
 \begin{itemize}
 \item Date: 2026-11-28.
@@ -1376,11 +1378,12 @@ Inclusion: FPGA routing algorithms, exact formulations, convergence/quality stud
 \item Search: seeded from the AlphaChip debate (Mirhoseini 2020/2021; Cheng-Kahng ISPD 2023 and TCAD; Markov; Goldie et al.'s reply), then backward snowballing from their reference lists and from VerilogEval v2 / RTLLM / ABC-RL / GNN-DSE, and forward from them to 2025 (CVDP, CodeV-R1). Title queries ran against the arXiv API (\texttt{search\_query=ti:...}) and Crossref (\texttt{query.bibliographic}). dblp returned no JSON, and Semantic Scholar was rate-limited (429).
 \item Metadata: arXiv IDs checked with the arXiv export API (fetched-ml/arxiv.xml); DOIs found and checked with Crossref. Corrections made: titles of RTLCoder, CodeV, CodeV-R1 and AssertLLM; ChatEDA's first author (Wu); the title and venue of Chen 2024; ABC-RL's arXiv ID (2401.12205); Bulls-Eye's DOI (10.1109/TCAD.2022.3226668, TCAD 2023; it has no arXiv preprint); HARP's DOI (10.1109/ICCAD57390.2023.10323853); AutoDSE's DOI (FPGA 2021); the ISPD 2023 and CACM DOIs. Not checked: FlowTune (Crossref did not match), the MLCAD contest repository, AMD UG904's ML section, the NYT URL, the Circuit Training repository's title.
 \item Full texts: 28 arXiv PDFs in fetched-ml/, converted with \texttt{pdftotext -layout} and read with grep and sed. Each number in ml.md cites the arXiv ID and its section, table or line in that text.
-\item Unreachable (left [unverified] with the reason): the Nature 2021 article and the 2024 addendum (paywall; the arXiv preprint was used instead); RLPlace, Yu 2018, LSOracle, Bulls-Eye, HARP, FlowTune (paywalled, no preprint found); EfficientPlace, AutoDSE, Ferretti 2022, HLSyn (not fetched); the MLCAD contest and Vivado's ML strategies (not fetched); the press coverage.
+\item Unreachable (left [unverified] with the reason): the Nature 2021 article and the 2024 addendum (paywall; the arXiv preprint was used instead); RLPlace, Yu 2018, LSOracle, HARP (paywalled, no preprint found); AutoDSE, HLSyn (not fetched); the MLCAD contest and Vivado's ML strategies (not fetched); the press coverage.
 \item Fetched but not transcribed: the per-design tables of Cheng et al., BOiLS, ProgSG, RTLCoder, CodeV, CodeV-R1, RTLRewriter and HLSPilot.
 \item Counts: 49 references; 20 marked [unverified] or [not transcribed]; about 30 quantitative or quoted claims anchored to a fetched location.
+\item Read in full (second pass, local PDFs): chowdhury2023bullseye (arXiv:2204.02368 v1), neto2022flowtune (arXiv:2202.07721 v2), ferretti2022gnnhls (arXiv:2111.14767 v1), geng2024efficientplace (ICML 2024), lu2024rtllm (arXiv:2308.05345 v3). The PDFs supplied for amd2023ug904 and nyt2022google were other documents (a thesis; Markov's arXiv paper), so those stay [unverified]; markov2024cacm's PDF is the arXiv version, so the CACM metadata is not checked.
 \end{itemize}
-\section{Equivalence and correctness of optimisations: the cost of proving aggressive transformations correct (\S{}8)}
+\subsection{Equivalence and correctness of optimisations: the cost of proving aggressive transformations correct (\S{}8)}
 
 \paragraph{Scope}
 
