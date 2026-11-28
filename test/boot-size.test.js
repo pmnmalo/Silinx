@@ -6,9 +6,9 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { bootSize, why } from '../scripts/boot-size.mjs';
 
-// on 2026-11-28, after the toolchain's step lists left its index (#6056) and the System's code (#6059): 714 modules,
-// 4,183 KiB minified (main had 940 and 4,933)
-const BUDGET = { modules: 720, eagerKiB: 4220 };
+// on 2026-11-28, after the toolchain's step lists left its index (#6056), the System's code (#6059), the HDL editor (#6063)
+// and the Explorer 16/32's pins their own data module (#6117): 706 modules, 3,752 KiB minified (main had 940 and 4,933)
+const BUDGET = { modules: 712, eagerKiB: 3800 };
 
 const size = bootSize();
 
@@ -36,6 +36,21 @@ test('#5093 the System\'s editor, its simulators and the PIC24 emulator load on 
   for (const heavy of ['web/js/system-open.js', 'core/system-run.js', 'core/system-emu.js', 'packages/silinx-pic24/src/index.js']) {
     assert.equal(why(r.graph, heavy), null, `${heavy} loads at start-up: ${why(r.graph, heavy)?.join(' → ')}`);
   }
+});
+
+test('#5093 the HDL editor, CodeMirror, loads when a text file is first opened (#6063)', async () => {
+  const r = await size;
+  for (const heavy of ['web/js/editor.js', 'node_modules/@codemirror/view/dist/index.js', 'node_modules/@codemirror/state/dist/index.js']) {
+    assert.equal(why(r.graph, heavy), null, `${heavy} loads at start-up: ${why(r.graph, heavy)?.join(' → ')}`);
+  }
+  // (its Language Templates do, for the menus)
+  assert.ok(why(r.graph, 'web/js/editor-templates.js'));
+});
+
+test('#6117 the Explorer 16/32 drawn from its pins\' data, not the PIC24 emulator', async () => {
+  const r = await size;
+  assert.deepEqual(why(r.graph, 'packages/silinx-pic24/src/explorer1632-pins.js')?.slice(-2), ['core/circuit-boards.js', 'packages/silinx-pic24/src/explorer1632-pins.js']);
+  for (const heavy of ['packages/silinx-pic24/src/explorer1632.js', 'packages/silinx-pic24/src/cpu.js']) assert.equal(why(r.graph, heavy), null, heavy);
 });
 
 test('#5093 why: the static chain from app.js to a module', () => {

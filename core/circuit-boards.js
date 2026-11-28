@@ -9,7 +9,7 @@
 // it are ART's, its body on the grid the drawing's. Isomorphic module.
 import { mcuBoard } from './system-doc.js';
 import { BOARDS } from './boards.js';
-import { PIM_PINS } from '../packages/silinx-pic24/src/index.js';
+import { PIM_PINS } from '../packages/silinx-pic24/src/explorer1632-pins.js';
 
 const pin = (n, name, dir, dx, dy, more = {}) => ({ n, name, dir, dx, dy, ...more });
 // the power pins: a supply's terminals (supply: true), the pins of one name (every GND, every 3V3) joined inside the board
