@@ -110,7 +110,7 @@ export function processorProject(pj, board, { runtime = null } = {}) {
 }
 
 /** What a new processor board's project is, said (New Project's console line, the MCP's new_project's text). */
-export const processorProjectText = (name, board, firmware) => `Board project '${name}' made for the ${mcuBoard(board).name}: ${firmware ? `its firmware ${firmware}, which blinks its LED` : `no firmware yet: put its .hex (MPLAB X's) in its folder ${processorNodeId(board)}/ and make it the node's firmware (its row ▸ Open, or the MCP's edit_system)`}.`;
+export const processorProjectText = (name, board, firmware) => `Board project '${name}' made for the ${mcuBoard(board).name}: ${firmware ? `its firmware ${firmware}, which blinks its LED` : `no firmware yet: its row's New Source makes its program in ${processorNodeId(board)}/ (its main.c, XC16's starter), and Compile Firmware its .hex (the MCP's new_source and run_process firmware)`}.`;
 
 /**
  * A processor board's example (#5874: core/examples.js PROCESSOR_EXAMPLES), its project `pj` (its silinx.json) and its
