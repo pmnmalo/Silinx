@@ -13,7 +13,7 @@ import { DEV_SITE } from './prefs.js';
 import { constraintsExtOf } from '../../packages/silinx-fpga/src/parts.js';
 import { topForBoard } from '../../core/board-generics.js';
 import { resolveBoard } from '../../core/devices.js';
-import { DEFAULT_DEVICE, newProjectJson, projectJsonText } from '../../core/project-defaults.js';
+import { DEFAULT_DEVICE, newProjectJson, newProjectDirs, projectJsonText } from '../../core/project-defaults.js';
 import { clone } from '../../core/util.js';   // (a relative path: Node imports this module too, as api-local.js)
 import { PROJECT_NAME_RE, projectNameError, sameProject } from '../../core/project-name.js';
 import { renameProblem, renamedFile } from '../../core/project-rename.js';
@@ -660,7 +660,7 @@ export function projectOps(getStore, examples = {}, { beforeMigrate = null } = {
       const json = newProjectJson(name, { device, board, kind });   // (core/project-defaults.js, as the server's, #4766)
       await recordOwn(name);
       const sysFile = newSystemKind(kind) ? newSystemFile(name) : null;
-      await S().create(name, json, sysFile ? { [sysFile.path]: sysFile.text } : {}, { dirs: kind ? ['src', 'sim'] : ['src', 'sim', 'constraints'] });
+      await S().create(name, json, sysFile ? { [sysFile.path]: sysFile.text } : {}, { dirs: newProjectDirs(kind) });   // (none for a System project, #6111)
       return clone(json);
     },
     /** A whole project at once (imports, bundles, copies): its description normalised (what it drops

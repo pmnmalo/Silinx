@@ -23,7 +23,7 @@ import { PROJECT_NAME_RE, projectNameError, sameProject } from '../core/project-
 import { DESIGN_KIND, boardRefusal, circuitExample, createRefusal, newSystemKind } from '../core/project-kind.js';
 import { exampleName } from '../core/examples.js';
 import { newSystemFile } from '../core/system-doc.js';
-import { newProjectJson, projectJsonText } from '../core/project-defaults.js';
+import { newProjectJson, newProjectDirs, projectJsonText } from '../core/project-defaults.js';
 import { renameProblem, renamedFile } from '../core/project-rename.js';
 import { withFileLock } from './project-lock.js';
 import { langOfPath } from '../core/file-kinds.js';
@@ -458,9 +458,9 @@ export async function createProject({ name, template: given = 'empty', device, b
     if (pj.board && `${pj.board}|${pj.device?.part}|${pj.device?.package}` !== was) await boardConstraints(dir, pj);
     return out;
   }
-  await fs.mkdir(path.join(dir, 'src'), { recursive: true });
-  await fs.mkdir(path.join(dir, 'sim'), { recursive: true });
-  if (!kind || kind === 'fpga') await fs.mkdir(path.join(dir, 'constraints'), { recursive: true });
+  // (its folders, as the browser edition's: none but its own for a System project, #6111)
+  await fs.mkdir(dir, { recursive: true });
+  for (const d of newProjectDirs(kind)) await fs.mkdir(path.join(dir, d), { recursive: true });
   // (core/project-defaults.js, as the browser edition's, #4766; Optimization Fast, #4828)
   const json = { ...newProjectJson(name, { device, board, kind }), ...(fromOutside ? { trusted: false } : {}), ...(madeBy === 'mcp' ? { trusted: false, madeBy } : {}) };
   await recordMade(dir, { fromOutside, madeBy });

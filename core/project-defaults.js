@@ -31,6 +31,11 @@ export function newProjectJson(name, { device, board, kind = null } = {}) {
   return kind && kind !== 'fpga' ? asDesignProject({ ...json, device: { ...DEFAULT_DEVICE } }) : json;
 }
 
+/** A new empty project's folders (one list for the server and the browser): an FPGA project's src/, sim/ and
+ *  constraints/ (a project with a constraints file), a design and simulation project's src/ and sim/; a System
+ *  project's none (#6111: a processor board's Board project too, each node's sources in its own folder, #5488). */
+export const newProjectDirs = (kind = null) => (newSystemKind(kind) ? [] : ['src', 'sim', ...(newProjectJson('', { kind }).constraints ? ['constraints'] : [])]);
+
 /** silinx.json's text (#4766, as both stores write it): 2-space JSON and a final newline, its name the project's, no
  *  fileTree (the interface's, never stored), no Top-Level Source Type (a project's of before #5786: dropped); in this
  *  Silinx's version (#5907: core/project-json.js migrateProject, an older description's next save). */
