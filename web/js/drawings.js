@@ -6,6 +6,8 @@ import { h, confirmDlg, popupMenu } from './ui.js';
 import { elaborate } from '/core/compile.js';
 import { viewHdl, drawnHdlPath, drawnHdlClash } from '/core/view-hdl.js';
 import { inCpuNode } from '/core/drawing-code.js';
+import { deviceViews } from '/core/source-types.js';
+import { fileDevices } from './design-system.js';
 import { modulesFromLibrary } from '/core/schdoc.js';
 import { modelRunners } from '/core/circuit-live-model.js';
 import { S, activateDoc, closeDocByPath, compileProject, findDoc, flushDoc, hdlInProject, moduleInfo, openDoc,
@@ -570,8 +572,11 @@ export function drawingCommands(sch) {
 // Returns how many were linked.
 export async function adoptDrawnHdl() {
   let n = 0;
+  // (a drawing of a node that is no device, a processor board's shield: no HDL file, #6160)
+  const deviceOf = fileDevices();
   for (const v of designState.viewSources || []) {
     if (v.errors || !v.module || !S.project) continue;
+    if (!deviceViews(deviceOf(v.path)).gates) continue;
     const target = drawnHdlPath(v.path, v.module, v.lang);
     if ((filesState.diskTree || filesState.fileTree || []).includes(target)) continue;
     if (!await writeDrawnHdl(v.path, target, v.text)) continue;
