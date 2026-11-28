@@ -108,9 +108,9 @@ export const BOARDS = [
     ],
     deviceNotes: 'Speed grade: both -4 and -5 appear in Basys2 tutorials; check the marking on your chip. The bitstream itself is the same for either grade (only timing analysis differs).',
     speedVerified: false,
-    // Adept USB (Cypress FX2, Digilent firmware). JTAG chain in scan order as reported over USB
-    // (adepttool, verified on a Basys2-250): XCF02S PROM first, then the FPGA.
-    jtagChain: [{ name: 'xcf02s', role: 'prom' }, { name: 'xc3s100e/xc3s250e', role: 'fpga' }],
+    // Adept USB (Cypress FX2, Digilent firmware). JTAG chain in TDI->TDO order, as iMPACT numbers it (#5080: a
+    // Basys2-250 scanned through core/adept.js: position 1 the XC3S250E, position 2 the XCF02S, the PROM nearest TDO).
+    jtagChain: [{ name: 'xc3s100e/xc3s250e', role: 'fpga' }, { name: 'xcf02s', role: 'prom' }],
     flash: { type: 'xcf', part: 'xcf02s', xcf: true, verified: true },
     programmer: {
       preferred: 'djtgcfg',

@@ -168,6 +168,18 @@ test('boards: devices exist with that package and speed, pins are unique, progra
   }
 });
 
+// #5080: each chain in TDI->TDO order (iMPACT's numbering); the Basys2's from a real scan (core/adept.js: position 1 the
+// XC3S250E, position 2 the XCF02S), the FPGA nearest TDI and its Platform Flash after it, as every board with one
+test('#5080 the JTAG chains in TDI->TDO order: the Basys2\'s FPGA first, then its XCF02S; the FPGA before its PROM on every board', () => {
+  const chain = (id) => dev.BOARDS.find((b) => b.id === id).jtagChain.map((c) => `${c.role}:${c.name}`);
+  assert.deepEqual(chain('basys2'), ['fpga:xc3s100e/xc3s250e', 'prom:xcf02s']);
+  assert.deepEqual(chain('nexys2'), ['fpga:xc3s500e/xc3s1200e', 'prom:xcf04s']);
+  for (const b of dev.BOARDS.filter((b) => b.jtagChain?.some((c) => c.role === 'prom'))) {
+    const roles = b.jtagChain.map((c) => c.role);
+    assert.ok(roles.indexOf('fpga') < roles.indexOf('prom'), `${b.id}: ${roles.join(', ')}`);
+  }
+});
+
 test('boards: key pins from the vendor files', () => {
   const pins = (id, name, opts) => dev.resolveBoard(id, opts).resources.find(r => r.name === name).pins;
   assert.deepEqual(pins('nexys3', 'clk'), ['V10']);
