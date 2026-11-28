@@ -1,0 +1,84 @@
+// The family, board and microcontroller registries agree with each other (#6053, the architecture audit #5902): a
+// family is described in core/devices.js (FAMILIES, PARTS), packages/silinx-fpga/src/family.js (FAMILY_INFO),
+// core/family-profile.js (its open flow's parts) and its open back end's own part list; a board in BOARDS and the Board
+// Emulator's drawings; a microcontroller's board in MCU_BOARDS, its engine, its System Emulator board and drawing, its
+// build plan's programmer. Each fact kept in two places is checked here to be the same, until one registry holds it
+// (the audit's roadmap, wave 3); a new family, board or microcontroller missing a place fails here.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { FAMILIES, PARTS, BOARDS } from '../core/devices.js';
+import { FAMILY_INFO } from '../packages/silinx-fpga/src/family.js';
+import { FAMILY_PROFILES } from '../core/family-profile.js';
+import { ICE40_PARTS } from '../packages/silinx-fpga/src/open-flow-ice40.js';
+import { ECP5_PARTS } from '../packages/silinx-fpga/src/open-flow-ecp5.js';
+import { GOWIN_PARTS } from '../packages/silinx-fpga/src/open-flow-gowin.js';
+import { GATEMATE_PARTS } from '../packages/silinx-fpga/src/open-flow-gatemate.js';
+import { MISTRAL_PARTS } from '../packages/silinx-fpga/src/open-flow-mistral.js';
+import { MCU_BOARDS, newSystem } from '../core/system-doc.js';
+import { addNode } from '../core/system-edit.js';
+import { systemBuildPlan } from '../core/system-plan.js';
+import { emulationBoards } from '../core/system-emu.js';
+
+const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
+const read = f => fs.readFileSync(path.join(ROOT, f), 'utf8');
+
+test('#6053 FAMILIES and FAMILY_INFO: the same families, names, ISE families and experimental marks', () => {
+  // (the Virtex-7: a family the toolchain's package knows by its parts' names, none of Silinx's devices)
+  assert.deepEqual(Object.keys(FAMILY_INFO).filter(id => !FAMILIES.some(f => f.id === id)), ['virtex7']);
+  for (const f of FAMILIES) {
+    const i = FAMILY_INFO[f.id];
+    assert.ok(i, `${f.id}: not in FAMILY_INFO`);
+    assert.deepEqual([f.displayName ?? f.name, f.xiseFamily ?? null, !!f.experimental], [i.name, i.xise ?? null, !!i.experimental], f.id);
+  }
+});
+
+test('#6053 each open back end takes the parts its family\'s profile says, all of them Silinx\'s devices', () => {
+  // the back end's own list (the iCE40's without its prefix), a list, an object's keys or a regular expression
+  const BACK_ENDS = { ice40: ICE40_PARTS.map(p => `ice40${p}`), ecp5: Object.keys(ECP5_PARTS), gowin: GOWIN_PARTS, gatemate: Object.keys(GATEMATE_PARTS), cyclone5: MISTRAL_PARTS };
+  for (const [family, taken] of Object.entries(BACK_ENDS)) {
+    const devices = PARTS.filter(p => p.family === family).map(p => p.part);
+    const takes = p => (taken instanceof RegExp ? taken.test(p) : taken.includes(p));
+    const profile = FAMILY_PROFILES[family]?.openFlow?.parts;
+    assert.ok(profile instanceof RegExp, `${family}: its profile's open flow parts`);
+    assert.deepEqual(devices.filter(takes), devices.filter(p => profile.test(p)), `${family}: the back end's parts and the profile's`);
+    if (Array.isArray(taken)) assert.deepEqual(taken.filter(p => !devices.includes(p)), [], `${family}: a part of the back end that is not a device of Silinx's`);
+    if (FAMILY_INFO[family].openParts) assert.equal(String(FAMILY_INFO[family].openParts), String(profile), `${family}: FAMILY_INFO's openParts and the profile's`);
+  }
+});
+
+// the Board Emulator's drawings (web/js/emulator-layouts.js BOARD_LAYOUTS: the page's, read as text)
+const LAYOUTS = [...read('web/js/emulator-layouts.js').match(/BOARD_LAYOUTS = \{([\s\S]*?)\};/)[1].matchAll(/(?:'([\w-]+)'|\b(\w+)\b)\s*:/g)].map(m => m[1] || m[2]);
+// the boards drawn as rows of their parts, no drawing of their own yet (#5636: a board as faithful as it can be); the
+// list only shrinks
+const ROWS = ['edge-spartan6', 'arty-s7', 'gatemate-evb', 'gatemate-evb-vga', 'de10-lite', 'de0-cv', 'de1-soc', 'de10-nano', 'de0-nano', 'de2-115'];
+
+test('#6053 every FPGA board has its Board Emulator drawing, but those drawn as rows (listed); no drawing of no board', () => {
+  const ids = BOARDS.map(b => b.id);
+  assert.deepEqual(ids.filter(id => !LAYOUTS.includes(id) && !ROWS.includes(id)), [], 'a board with no drawing: draw it (web/js/emulator-<board>.js) or list it in ROWS');
+  assert.deepEqual(ROWS.filter(id => LAYOUTS.includes(id) || !ids.includes(id)), [], 'a board in ROWS that has a drawing now, or is gone: remove it');
+  assert.deepEqual(LAYOUTS.filter(k => !ids.includes(k)), [], 'a drawing of no board');
+});
+
+// each microcontroller architecture's System Emulator drawing (web/js/emulator-<x>.js's layout, web/js/system-emu-view.js's)
+const DRAWINGS = { avr: ['emulator-arduino.js', 'arduinoLayout'], pic24: ['emulator-explorer.js', 'explorerLayout'], rp2040: ['emulator-pico.js', 'picoLayout'], esp32: ['emulator-esp32.js', 'esp32Layout'] };
+const PROGRAMMERS = Object.keys(Object.fromEntries([...read('core/system-plan.js').match(/const PROGRAMMERS = \{([^}]*)\}/)[1].matchAll(/(\w+):/g)].map(m => [m[1], 1])));
+
+test('#6053 every microcontroller board has its engine, its System Emulator board and drawing, and its build plan\'s programmer', () => {
+  assert.deepEqual([...new Set(MCU_BOARDS.map(b => b.arch))].sort(), Object.keys(DRAWINGS).sort(), 'an architecture with no drawing listed here: draw it and list it');
+  const view = read('web/js/system-emu-view.js');
+  for (const [arch, [file, layout]] of Object.entries(DRAWINGS)) {
+    assert.match(read(`web/js/${file}`), new RegExp(`export function ${layout}\\b`), `${arch}: ${file}'s ${layout}`);
+    assert.match(view, new RegExp(`\\b${layout}\\(`), `${arch}: the System Emulator draws it`);
+    assert.ok(fs.existsSync(path.join(ROOT, `core/system-sim-${arch}.js`)), `${arch}: its engine's adapter, core/system-sim-${arch}.js`);
+  }
+  for (const b of MCU_BOARDS) {
+    const sys = addNode(newSystem('s'), { kind: 'mcu', id: 'm', board: b.id }).system;
+    const emu = emulationBoards(sys, { plan: { wires: [] }, netlists: {} });
+    assert.deepEqual(emu.map(e => [e.id, e.kind]), [['m', 'mcu']], `${b.id}: its board in the System Emulator`);
+    const plan = systemBuildPlan(sys, { files: ['m/main.py', 'm/m.ino', 'm/main.c'], exists: new Set() }).nodes[0];
+    assert.ok(PROGRAMMERS.includes(plan.programmer), `${b.id}: its programmer (${plan.programmer}) one of ${PROGRAMMERS.join(', ')}`);
+  }
+});
