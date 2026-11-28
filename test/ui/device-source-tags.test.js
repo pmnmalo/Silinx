@@ -203,3 +203,40 @@ uiTest('#6096 #6095 #6112 Import Source takes the device\'s files: a Zybo Z7\'s 
   assert.equal((await importOf(page, esp)).accept, '.py,.toml,.txt,.csv,.json');
   assert.deepEqual(await lines(page), []);
 });
+
+// a device row's tags' look: [their texts as shown (in capitals), their labels, background, text colour, weight]
+const tagLook = (page) => page.eval(() => [...document.querySelectorAll('#hier .row-tag')].map((b) => {
+  const c = getComputedStyle(b);
+  return [b.innerText, b.textContent, c.backgroundColor, c.color, c.fontWeight];
+}));
+
+uiTest('#6155 a device\'s [New] and [Import] set apart from the badges: in capitals, the theme\'s text colour their background, its panel\'s their text (light and dark themes); Portuguese', E, async (page) => {
+  await makeProject(env, { name: 'TagsLook', template: 'gates' });
+  await page.openProject('TagsLook');
+  await page.leftTab('design');
+  await page.waitFor(() => !!document.querySelector('#hier .row-tags'), [], { what: 'the tags' });
+  const setTheme = (t) => page.eval(async (x) => (await import('/js/silinx.js')).setTheme(x), t);
+  // (the theme's --fg and --panel as computed colours, rgb(…))
+  const theme = () => page.eval(() => ['--fg', '--panel'].map((v) => { const e = document.createElement('i'); e.style.color = `var(${v})`; document.body.append(e); const c = getComputedStyle(e).color; e.remove(); return c; }));
+  try {
+    for (const t of ['light', 'dark']) {
+      await setTheme(t);
+      const [fg, panel] = await theme();
+      assert.notEqual(fg, panel, t);
+      assert.deepEqual(await tagLook(page), [['NEW', 'New', fg, panel, '700'], ['IMPORT', 'Import', fg, panel, '700']], t);
+      // (a module's badge stays as it was: not filled)
+      assert.notEqual(await page.eval(() => getComputedStyle(document.querySelector('#hier .badge')).backgroundColor), fg, t);
+    }
+  } finally {
+    await setTheme('light');
+  }
+  // in Portuguese: its labels in capitals
+  await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
+  try {
+    await page.waitFor(() => document.querySelector('#hier .row-tag')?.textContent === 'Novo', [], { what: 'Portuguese' });
+    assert.deepEqual((await tagLook(page)).map(([shown, label]) => [shown, label]), [['NOVO', 'Novo'], ['IMPORTAR', 'Importar']]);
+  } finally {
+    await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en'));
+  }
+  assert.deepEqual(await lines(page), []);
+});
