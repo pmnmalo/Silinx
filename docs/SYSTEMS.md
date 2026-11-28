@@ -1260,8 +1260,10 @@ Type and the MCP's `list_examples` `board_type`, and made on any board of their 
 the lock's switches. The Raspberry Pi Pico's (`blinky-pico` … `lock-pico`, and `uart-pico` on its console) are
 MicroPython on a shield (#5898) that gives it the FPGA boards' parts: LD0..LD7 on GP6..GP13, BTN0..BTN3 on GP14..GP17
 (each to 3V3, a pull-down on its pin), SW0..SW3 on GP18..GP21 (logic switches) and an HD44780 16x2 LCD in 4-bit mode for
-their display; the RP2040's own pulls are not used (#6072). The Arduino's and the ESP32's come next, each board's uart
-with its serial terminal (#5885). `test/processor-examples.test.js` runs each one,
+their display; the RP2040's own pulls are not used (#6072). The ESP32 DevKitC's (`blinky-esp32` … `lock-esp32`) are the
+same programs on its shield (LD0..LD7 on GPIO13, 12, 14, 27, 26, 25, 33, 32, BTN0..BTN3 on GPIO34, 35, 36, 39, SW0..SW3
+on GPIO4, 5, 18, 19, the LCD on GPIO21, 22, 23, 15, 2, 0); no uart-esp32 while its MicroPython reads no console
+(#5884). The Arduino's come next, its uart with its serial terminal (#5885). `test/processor-examples.test.js` runs each one,
 `test/ui/processor-examples.test.js` makes them in New Project.
 
 A scenario test fits `grade` and the labs: press the Arduino's button, expect "OK" on the FPGA's UART.
