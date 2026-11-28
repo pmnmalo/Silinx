@@ -2,10 +2,10 @@
 // conditions against the conditions' definitions over every N, OV, Z, C, with its cycles (1, 2 taken); BRA, CALL,
 // RCALL, GOTO by address and by Wn; RETURN and RETLW (the stack frame, 3 cycles); CPSEQ, CPSNE, CPSGT, CPSLT (signed);
 // REPEAT #lit14 and Wn (RCOUNT, RA, the count + 1 executions, #0 a NOP); DISI; PWRSAV; RESET; PUSH.S and POP.S;
-// BOOTSWP; NOPR; an undefined condition illegal.
+// BOOTSWP; NOPR; BREAK with no debugger attached (a reset, #6041); an undefined condition illegal.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { exec, cpuWith, set, get, runThrough } from './pic24-lib.mjs';
+import { exec, cpuWith, set, get, runThrough, deviceWith } from './pic24-lib.mjs';
 
 const C = 1, Z = 2, OV = 4, N = 8;
 
@@ -119,6 +119,16 @@ test('#5480 PWRSAV, RESET, CLRWDT, BOOTSWP, NOPR, PUSH.S and POP.S', () => {
   set(s.cpu, 'SR', 0);
   s.cpu.step();
   assert.deepEqual([s.cpu.W(0), s.cpu.W(1), s.cpu.W(2), s.cpu.W(3), s.cpu.sr], [0xa, 0xb, 0xc, 0xd, 0x10f]);
+});
+
+test('#6041 BREAK (0xDA4000) with no debugger attached: the device resets, said as BREAK, not as an illegal instruction; 1 cycle, RCON\'s IOPUWR; the top byte\'s other words illegal', async () => {
+  const { cpu, cycles } = exec('.pword 0xda4000', { W3: 0x1234 });
+  assert.deepEqual([cpu.pc, cycles, cpu.W(3), cpu.resetCause], [0, 1, 0, 'BREAK with no debugger attached']);
+  assert.deepEqual(cpu.log.map((e) => `${e.kind}: ${e.text}`), ['warning: PC 0x000200: BREAK with no debugger attached: the device resets']);
+  assert.deepEqual(exec('.pword 0xda4001').cpu.log.map((e) => e.text), ['PC 0x000200: illegal instruction 0xDA4001: the device resets']);
+  const { mcu, cpu: c } = await deviceWith(['.pword 0xda4000'], { config: { FWDT: 0xffff9f } });
+  c.step(); c.step();
+  assert.deepEqual([c.pc, mcu.get(0x0110)], [0, 0x4003], 'RCON: IOPUWR, with power-on\'s POR and BOR');
 });
 
 test('#5480 a loop counting down: its cycles by hand (DS70000157\'s counts)', () => {

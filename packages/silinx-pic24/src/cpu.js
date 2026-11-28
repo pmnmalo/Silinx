@@ -87,7 +87,7 @@ export class CPU {
     this.log.push({ kind, cycle: this.cycles, pc: this.pc, text });
   }
 
-  // a reset caused by the program (an illegal opcode, an uninitialized W register as a pointer: RCON.IOPUWR)
+  // a reset caused by the program (an illegal opcode, BREAK with no debugger, an uninitialized W register as a pointer: RCON.IOPUWR)
   deviceReset(cause) {
     this.say('warning', `PC 0x${hex(this.pc, 6)}: ${cause}: the device resets`);
     this.reset(cause);
