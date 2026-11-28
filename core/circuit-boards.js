@@ -1,5 +1,5 @@
 // The boards as a circuit's parts (#5215, the Systems' phase 2, docs/SYSTEMS.md): the Arduino Uno and Nano and the FPGA
-// boards (and the ESP32 DevKitC, #5495) with their real pins, drawn where their headers are on the 0.1 inch grid, so that a circuit can show what lies
+// boards (and the ESP32 DevKitC, #5495; the Explorer 16/32, #5484) with their real pins, drawn where their headers are on the 0.1 inch grid, so that a circuit can show what lies
 // between the boards of a System (a level shifter, LEDs, buttons). Their pins are the System's: a microcontroller's its
 // board's (core/system-doc.js MCU_BOARDS: D0…D13, A0…), an FPGA board's its Pmod connectors' (core/boards.js: JA1…,
 // each with its package pin). A board powers the breadboard: its 5V (3V3) and GND pins drive a 1 and a 0, as the supply's
@@ -9,6 +9,7 @@
 // it are ART's, its body on the grid the drawing's. Isomorphic module.
 import { mcuBoard } from './system-doc.js';
 import { BOARDS } from './boards.js';
+import { PIM_PINS } from '../packages/silinx-pic24/src/index.js';
 
 const pin = (n, name, dir, dx, dy, more = {}) => ({ n, name, dir, dx, dy, ...more });
 // the power pins: a supply's terminals (supply: true), the pins of one name (every GND, every 3V3) joined inside the board
@@ -25,6 +26,8 @@ export const BOARD_ART = {
   // (51 x 21 mm, #5898: its 20 pins a side 0.1 inch apart, 1.37 mm from its ends, its rows 0.7 inch apart)
   pico: { w: 482, h: 198, pitch: 24, pin1: [13, 183] },
   'pico-w': { w: 482, h: 198, pitch: 24, pin1: [13, 183] },
+  // (6.0 x 4.4 inch, web/js/emulator-explorer.js: its pin 1 J46's 1, the bottom of its right row)
+  'explorer-1632': { w: 708, h: 510, pitch: 11.4, pin1: [501.1, 458.3] },
   basys2: { w: 840, h: 556, pitch: 19.4, pin1: [113, 48] },
   nexys2: { w: 860, h: 720, pitch: 15.5, pin1: [299.5, 49.5] },
 };
@@ -83,6 +86,36 @@ function pico(id) {
     : pin(i + 1, s, ...mcuPin(b, s), i < 20 ? i : 39 - i, i < 20 ? 0 : -7, mcuMore(b, s, V))));
   return { type: id, title: b.name, kind: 'board', board: b.id, vio: b.vio, prefix: 'RP', dip: 40, size: artSize(id), pins, bridges: power(pins) };
 }
+// the Explorer 16/32 (#5484), seen from above: its I/O pin access headers J46 and J48 (2x25, female, the board's
+// schematic, revision 6.3, sheet 2, I/O Pin Access Headers), each hole a PIM's pin (P25 the PIM's pin 25, its silkscreen's
+// name) and so a device's (silinx-pic24's PIM_PINS: P25 is RB10), its pins 1 and 2 at the bottom, its odd pins the right
+// row, J48 0.8 inch to the right of J46 (on the board about 0.75); its +3.3V, +5V and GND pins power the breadboard. Not
+// connected: what the PIM leaves (MCLR P13, VDDCORE P85, ENVREG P86, X2OSC), the holes whose net reaches the PIM through a
+// resistor not fitted (P26 and P27, PGC and PGD; P73 and P74, SOSCI and SOSCO; sheet 1), +9V and VDD_PIM
+const J46 = [['P77', 'P76'], ['P79', 'P78'], ['P81', 'P80'], ['P83', 'P82'], ['P85', 'P84'], ['P87', 'P86'], ['P89', 'P88'], ['P91', 'P90'],
+  ['P93', 'P92'], ['P95', 'P94'], ['P97', 'P96'], ['P99', 'P98'], ['P1', 'P100'], ['P3', '3V3'], ['P5', 'P4'], ['P7', 'P6'], ['P9', 'P8'],
+  ['P11', 'P10'], ['P13', 'P12'], ['GND', 'P14'], ['P17', '3V3'], ['P19', 'P18'], ['P21', 'P20'], ['P23', 'P22'], ['P25', 'P24']];
+const J48 = [['P26', 'P27'], ['P28', 'P29'], ['VDD_PIM', 'GND'], ['P32', 'P33'], ['P34', 'P35'], ['GND', '9V'], ['P38', 'P39'], ['P40', 'P41'],
+  ['P42', 'P43'], ['P44', 'GND'], ['9V', 'P47'], ['P48', 'P49'], ['P50', 'P51'], ['P52', 'P53'], ['P54', 'P55'], ['P56', 'P57'], ['P58', 'P59'],
+  ['P60', 'P61'], ['3V3', 'X2OSC'], ['5V', 'GND'], ['P66', 'P67'], ['P68', 'P69'], ['P70', 'P71'], ['P72', 'P73'], ['P74', 'GND']];
+const EXPLORER_NC = new Set(['P26', 'P27', 'P73', 'P74']);
+function explorer() {
+  const b = mcuBoard('explorer-1632'), pins = [];
+  const add = (name, dx, dy) => {
+    const m = /^P(\d+)$/.exec(name), dev = m && !EXPLORER_NC.has(name) ? PIM_PINS[m[1]] : null;
+    if (name === '3V3' || name === '5V' || name === 'GND') pins.push(pin(pins.length + 1, name, ...mcuPin(b, name), dx, dy, mcuMore(b, name)));
+    else pins.push(pin(pins.length + 1, name, dev ? 'board' : 'nc', dx, dy, dev ? { volts: b.vio, as: dev } : {}));
+  };
+  // (each header's pins in its order: 1 its right row's bottom, 2 its left row's)
+  for (const [hdr, x] of [[J46, 0], [J48, 8]]) hdr.forEach(([odd, even], r) => { add(odd, x, 0 - r); add(even, x - 1, 0 - r); });
+  // (two holes of one device pin, RB10: the PIM's 25 and 34, joined on the PIM)
+  const by = new Map();
+  for (const p of pins.filter((x) => x.as)) by.set(p.as, [...(by.get(p.as) ?? []), p.n]);
+  const same = [...by.values()].filter((ns) => ns.length > 1);
+  // (no shield: its buttons and display are its own, core/processor-shield.js)
+  return { type: 'explorer-1632', title: 'Explorer 16/32', kind: 'board', board: b.id, vio: b.vio, prefix: 'X', size: artSize('explorer-1632'),
+    shield: false, pins, bridges: [...power(pins), ...same] };
+}
 // a microcontroller's pin: its direction (a board's pin; a supply's terminal; one not simulated) and what it is
 function mcuPin(b, name) {
   if (name === '5V' || name === '3V3') return ['vcc'];
@@ -122,5 +155,5 @@ function fpgaBoard(f) {
     pins, bridges: power(pins) };
 }
 
-/** The boards as parts: the Arduinos, the ESP32, the Picos (#5898), then the FPGA boards. */
-export const BOARD_PARTS = [uno(), nano(), esp32(), pico('pico'), pico('pico-w'), ...FPGA_BOARDS.map(fpgaBoard)];
+/** The boards as parts: the Arduinos, the ESP32, the Picos (#5898), the Explorer 16/32 (#5484), then the FPGA boards. */
+export const BOARD_PARTS = [uno(), nano(), esp32(), pico('pico'), pico('pico-w'), explorer(), ...FPGA_BOARDS.map(fpgaBoard)];

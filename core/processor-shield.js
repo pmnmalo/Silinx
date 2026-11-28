@@ -4,8 +4,8 @@
 // the way a System wires a board into a circuit (core/system-circuit.js, #5215): a circuit node of the project's System,
 // `shield`, its circuit `shield/shield.circ.json`, whose board part is the project's board, labelled with its node's id.
 // The project stays a Board project (core/project-mode.js modeOf: its board named in silinx.json); its Emulate Node and
-// Simulate Node run the board with its shield. The Explorer 16/32 has its own buttons and display, and no part of its
-// own in a circuit: no shield. Isomorphic module.
+// Simulate Node run the board with its shield. The Explorer 16/32 has its own buttons and display: no shield (its part
+// is a System's circuit's, #5484). Isomorphic module.
 import { mcuBoard, readSystem, writeSystem } from './system-doc.js';
 import { addNode } from './system-edit.js';
 import { processorBoardOf } from './processor-board.js';
@@ -20,8 +20,9 @@ export const SHIELD_PATH = 'shield/shield.circ.json';
 const boardNodeOf = sys => sys?.nodes?.find(n => n.kind === 'mcu') ?? null;
 /** The shield of a Board project's System `sys`: its circuit node, or null. */
 export const shieldOf = sys => sys?.nodes?.find(n => n.kind === 'circuit') ?? null;
-/** Whether a processor board can have a shield: its part for a circuit (an Arduino, a Pico, an ESP32; not the Explorer). */
-export const shieldable = board => !!mcuBoard(board) && partDef(board)?.kind === 'board';
+/** Whether a processor board can have a shield: its part for a circuit (an Arduino, a Pico, an ESP32), unless the part says
+ *  none (the Explorer's, #5484: a System's circuit's, its buttons and display its own). */
+export const shieldable = board => !!mcuBoard(board) && partDef(board)?.kind === 'board' && partDef(board).shield !== false;
 
 /** Why the Board project `pj` (its silinx.json) cannot have a shield added, its System `sys` read, or null. */
 export function shieldRefusal(pj, sys) {

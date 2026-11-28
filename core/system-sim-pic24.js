@@ -10,11 +10,13 @@
 //   const node = pic24Contract({ firmware: { name: 'pic/blink.hex', data: text } });   // a contract node
 //
 // Isomorphic ES module, no DOM: silinx-pic24 has no dependency (node_modules nor an import map needed).
-import { Pic24Node, Explorer1632 } from '../packages/silinx-pic24/src/index.js';
+import { Pic24Node, Explorer1632, EXPLORER_1632, Ports } from '../packages/silinx-pic24/src/index.js';
 import { ContractNode } from './system-contract.js';
 import { mcuBoard } from './system-doc.js';
 
 const BOARD = 'explorer-1632';
+// the pins the board pulls up: its buttons' (20 kΩ, S3-S6) and its EEPROM's CS (5.1 kΩ), its schematic's
+const BOARD_PULLED = new Set([...Object.values(EXPLORER_1632.buttons), EXPLORER_1632.eeprom.cs]);
 
 /** What silinx-pic24 models and what it does not (the node contract's fidelity notes, #5499). */
 export const PIC24_FIDELITY = [
@@ -53,6 +55,14 @@ export class Pic24Board {
 
   /** A pin's value now: the device's drive, else its level (from outside, a pull-up), null floating. */
   value(pin) { return this.pic.device.ports.level(pin); }
+
+  /** Whether a pin is pulled now, not driven: the device leaves it (an input) and the board's pull-up or its own weak one
+   *  (IOCPU, IOCPD) sets its level (a weak level: a circuit's switch on it wins, #5484; an AVR's pulled(), #5215). */
+  pulled(pin) {
+    const ports = this.pic.device.ports, p = Ports.parse(pin);
+    if (!p || ports.driven(pin) != null) return false;
+    return BOARD_PULLED.has(pin) || !!(((ports.reg(p.port, 'IOCPU') | ports.reg(p.port, 'IOCPD')) >> p.bit) & 1);
+  }
 
   run(t1, inputEvents = []) {
     if (this.finished) return { outputs: [], t: Math.max(t1, this.pic.time) };

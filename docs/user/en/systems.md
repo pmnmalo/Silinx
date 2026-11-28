@@ -57,7 +57,8 @@ UART and GPIO links. Its design is in [SYSTEMS.md](../../SYSTEMS.md); its roadma
   warning its tip, as are an FPGA pin's place on its board (`UART RX on a PmodUSBUART in JA…`). The view is read
   only: the links are edited in the System view; a click on a wire selects its link. Wiring again goes back.
 - **The boards in a circuit**: the Circuit editor's Parts panel has **Boards**, the Arduino Uno and Nano, the ESP32 DevKitC
-  (its two headers 1 inch apart: one on each breadboard), the Basys2 and
+  (its two headers 1 inch apart: one on each breadboard), the Explorer 16/32 (its I/O pin access headers J46 and J48,
+  each hole a PIC24 pin: P17 is RA0), the Basys2 and
   the Nexys2, with their real pins (D0…D13, A0…; an FPGA board's Pmod pins JA1…, each with its package pin in its tip),
   each drawn as the emulators draw it, at the circuit's scale, its pins where its headers' and Pmods' are. A Nano sits across a breadboard's channel. A board's 5V, 3V3 and GND power the breadboard; its other pins are its
   program's or its design's, driven once the circuit is a node of the System (alone, in Try it, they drive nothing).

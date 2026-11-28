@@ -220,10 +220,11 @@ export function buildSystem(sys, plan, { fpga = {}, firmware = {} } = {}) {
       terminals.set(n.id, sim.addNode(n.id, new TerminalNode({ baud: u?.baud ?? 9600, frame: u?.frame ?? '8N1' })));
     }
   }
-  // (a circuit's pin an Arduino's: weak while the AVR's is an input with its pull-up, #5215)
+  // (a circuit's pin an Arduino's: weak while the AVR's is an input with its pull-up, #5215; a PIC24's while its board or
+  // its port pulls it, #5484: its engine's, behind the node contract)
   for (const c of plan.circuits ?? []) for (const q of c.pins.filter(x => x.node)) {
-    const avr = sim.nodes.get(q.node);
-    sim.nodes.get(c.id).weakWhile(q.name, () => !!avr?.pulled?.(q.nodePin));
+    const node = sim.nodes.get(q.node), pulled = node?.pulled ? p => node.pulled(p) : p => !!node?.node?.engine?.pulled?.(p);
+    sim.nodes.get(c.id).weakWhile(q.name, () => !!pulled(q.nodePin));
   }
   for (const w of plan.wires) {
     // (an SPI or I²C wire: a sixteenth of its clock's period, the peripheral's answer in time for the master's next edge;

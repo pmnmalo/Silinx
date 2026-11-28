@@ -36,8 +36,8 @@ const MIKRO = [{ x: 395, w: 120, rows: [401, 502], name: 'A', ref: 'J20', pmod: 
   { x: 526, w: 123, rows: [532, 637], name: 'B', ref: 'J21', pmod: 546, pmodName: ['JB', 634], pmodRef: ['J17', 613] }];
 // (each part put by its centre's x and its top's y: emulator-pcb.js boardFrame's put)
 
-/** The board's drawing: its SVG's body. */
-function explorerArt() {
+/** The board's drawing: its SVG's body (the circuit editor's too, #5484: web/js/circuit-draw-board.js). */
+export function explorerArt() {
   // a rectangle: its colours by their names (C's), its corners' radius a number (#1443: nothing but numbers and C's)
   const rect = (x, y, w, hh, fill, rx = 0, edge = null) => `<rect x="${+x}" y="${+y}" width="${+w}" height="${+hh}" rx="${+rx}" fill="${C[fill]}"${edge ? ` stroke="${C[edge]}"` : ''}/>`;
   const silk = (x, y, t, size = 7, anchor = 'middle', rotate = false) => svgText(x, y, t, { size, fill: C.silk, anchor, rotate });
@@ -87,7 +87,8 @@ function explorerArt() {
     + silk(551, 164, 'EXPLORER 16/32', 18) + footprint(656, 8, 15, 5)
     // the I/O pin access headers J46 and J48 (2x25), their footprints J47 and J49 (DNP) beside them
     + part('J46', header(484, 179, 25)) + part('J47', footprint(518, 185, 25, 2)) + silk(520, 470, 'J47', 5)
-    + part('J48', header(571, 179, 25)) + part('J49', footprint(606, 185, 25, 2)) + silk(600, 470, 'J49', 5)
+    // (J48 0.8 inch to the right of J46, on the circuit's grid: core/circuit-boards.js; the figure's about 0.75)
+    + part('J48', header(484 + 8 * PITCH, 179, 25)) + part('J49', footprint(610.2, 185, 25, 2)) + silk(604, 470, 'J49', 5)
     // the JTAG footprint J13 (2x7, DNP), the GND test point, the PIM current jumper J50, the white label
     + part('J13', footprint(490, 484, 2, 7)) + silk(495, 504, 'JTAG', 7) + silk(522, 504, 'J13', 5)
     + hole(574, 488) + silk(574, 502, 'GND', 7)

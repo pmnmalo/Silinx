@@ -1,7 +1,7 @@
 // The circuit editor's drawing of a board (#5215, core/circuit-boards.js), as the emulators draw it (#5366): the Board
 // Emulator's Basys2 and Nexys2 (web/js/emulator-basys2.js, emulator-nexys2.js: their drawing, their LEDs, switches,
 // buttons, digits and power switch where they put them), the System Emulator's Arduino Uno and Nano
-// (emulator-arduino.js) and ESP32 DevKitC (emulator-esp32.js, #5495), at the circuit's scale (a pitch of the drawing a pitch of the grid), its pin 1 at the part's
+// (emulator-arduino.js), ESP32 DevKitC (emulator-esp32.js, #5495) and Explorer 16/32 (emulator-explorer.js, #5484), at the circuit's scale (a pitch of the drawing a pitch of the grid), its pin 1 at the part's
 // place: its headers' and Pmods' pins where the circuit's are. Its id under it. Drawn under the wires, with the
 // breadboards (web/js/circuit-draw.js); all SVG, so that Print and the image export have it. Its parts' look:
 // web/css/circuit-editor.css.
@@ -13,6 +13,7 @@ import { svgEl } from './emulator-pcb.js';
 import { arduinoArt } from './emulator-arduino.js';
 import { esp32Art } from './emulator-esp32.js';
 import { picoArt } from './emulator-pico.js';
+import { explorerArt } from './emulator-explorer.js';
 import { basys2Art, basys2Places } from './emulator-basys2.js';
 import { nexys2Art, nexys2Places } from './emulator-nexys2.js';
 import { makeDigit } from './emulator.js';
@@ -32,6 +33,9 @@ export function drawBoard(g, p, d) {
     const board = BOARDS.find((b) => b.id === d.board);
     art.append(svgEl(a.w, a.h, fpga[0](board)));
     for (const q of fpga[1](board)) placed(art, q);
+  } else if (d.board === 'explorer-1632') {
+    // (the Explorer 16/32's: the System Emulator's drawing, #5484; its LEDs, buttons and LCD the emulator's alone)
+    art.append(svgEl(a.w, a.h, explorerArt()));
   } else {
     // (an Arduino's LED L and power LED; an ESP32's power LED, #5495; a Pico's LED, no power LED, #5898)
     const { art: body, l, on } = d.board === 'esp32-devkitc' ? esp32Art() : mcuBoard(d.board)?.arch === 'rp2040' ? picoArt(d.board) : arduinoArt(mcuBoard(d.board));

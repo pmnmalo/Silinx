@@ -1,5 +1,6 @@
 // UI (#5366): the circuit's boards drawn as the emulators draw them: the Basys2 and Nexys2 the Board Emulator's (its
-// PCB, its Pmods, its LEDs, switches, buttons and digits where it puts them), the Uno, Nano and ESP32 DevKitC (#5495) the System Emulator's;
+// PCB, its Pmods, its LEDs, switches, buttons and digits where it puts them), the Uno, Nano, ESP32 DevKitC (#5495) and
+// Explorer 16/32 (#5484: its Part info in both languages) the System Emulator's;
 // each pin of the part (where the wires join it) on a pin of the drawing (a Pmod's, a header's), the board turned too;
 // a board selected by a click on its drawing, its outline lit; Fit shows them all; the print's snapshot has the
 // drawings (all SVG); Portuguese (the boards' silkscreen is data, not translated). No warnings. Both interfaces.
@@ -14,7 +15,7 @@ after(async () => { await env?.teardown?.(); });
 const E = () => env;
 const ED = '.doc:not([hidden]) .circuit-editor';
 const CIRC = { ...newCircuit('boards'), parts: [{ id: 'A1', type: 'arduino-uno', x: 0, y: 0 }, { id: 'A2', type: 'arduino-nano', x: 0, y: 32 }, { id: 'E1', type: 'esp32-devkitc', x: 2, y: 52 },
-  { id: 'F1', type: 'fpga-basys2', x: 32, y: 0 }, { id: 'F2', type: 'fpga-nexys2', x: 98, y: 0 }], wires: [] };
+  { id: 'F1', type: 'fpga-basys2', x: 32, y: 0 }, { id: 'F2', type: 'fpga-nexys2', x: 98, y: 0 }, { id: 'X1', type: 'explorer-1632', x: 46, y: 110 }], wires: [] };
 // each pin of a board's part: the drawing's pin under it (a circle or a square smaller than a pitch, its middle within a
 // pixel of the pin's); the pins with none
 const warnings = (page) => page.eval(() => [...document.querySelectorAll('#console-log .ln')].map((l) => l.textContent).filter((l) => /^(WARNING|ERROR)/.test(l)));
@@ -31,23 +32,23 @@ uiTest('#5366 Circuit editor: the boards drawn as the emulators draw them, their
   await page.setViewport(1440, 900);
   await page.openProject('CircBoards');
   await page.eval(() => window.SilinxApp.openFile('src/boards.circ.json'));
-  await page.waitFor((ed) => document.querySelectorAll(`${ed} .circ-canvas .circ-board-art`).length === 5, [ED], { what: 'the boards drawn' });
+  await page.waitFor((ed) => document.querySelectorAll(`${ed} .circ-canvas .circ-board-art`).length === 6, [ED], { what: 'the boards drawn' });
   await page.click(`${ED} [data-act=fit]`).catch(() => page.eval(() => window.Silinx.active.circuitEditor.fit()));
   await page.screenshot(`${env.shotDir}/circuit-board-look.png`);
   // (its Check: each board joins nothing)
-  const said = ['A1 (Arduino Uno)', 'A2 (Arduino Nano)', 'E1 (ESP32 DevKitC)', 'F1 (Digilent Basys2)', 'F2 (Digilent Nexys2)'].map((b) => `WARNING: ${b} joins nothing`);
+  const said = ['A1 (Arduino Uno)', 'A2 (Arduino Nano)', 'E1 (ESP32 DevKitC)', 'F1 (Digilent Basys2)', 'F2 (Digilent Nexys2)', 'X1 (Explorer 16/32)'].map((b) => `WARNING: ${b} joins nothing`);
   await page.click(`${ED} .circ-check`);
-  await page.waitFor(() => [...document.querySelectorAll('#console-log .ln')].some((l) => /F2 \(Digilent Nexys2\) joins nothing/.test(l.textContent)), [], { what: 'the Check' });
+  await page.waitFor(() => [...document.querySelectorAll('#console-log .ln')].some((l) => /X1 \(Explorer 16\/32\) joins nothing/.test(l.textContent)), [], { what: 'the Check' });
   assert.deepEqual(await warnings(page), said);
   // the emulators' drawings: their names, an FPGA board's 8 LEDs, 8 switches (and its power switch), 4 buttons, 4 digits
   const look = (id) => page.eval((ed, pid) => {
     const a = document.querySelector(`${ed} [data-id=${pid}] .circ-board-art`);
     const n = (s) => a.querySelectorAll(s).length;
-    return [[...a.querySelectorAll('text')].map((t) => t.textContent).find((t) => /^(UNO|NANO|ESP32-DevKitC V4|BASYS 2|NEXYS 2)$/.test(t)), n('rect.circ-bd-led'), n('.circ-bd-sw'), n('.circ-bd-btn'), n(':scope > svg:not(.emu-pcb-art)')];
+    return [[...a.querySelectorAll('text')].map((t) => t.textContent).find((t) => /^(UNO|NANO|ESP32-DevKitC V4|BASYS 2|NEXYS 2|EXPLORER 16\/32)$/.test(t)), n('rect.circ-bd-led'), n('.circ-bd-sw'), n('.circ-bd-btn'), n(':scope > svg:not(.emu-pcb-art)')];
   }, ED, id);
-  assert.deepEqual([await look('A1'), await look('A2'), await look('E1'), await look('F1'), await look('F2')], [['UNO', 0, 0, 0, 0], ['NANO', 0, 0, 0, 0], ['ESP32-DevKitC V4', 0, 0, 0, 0], ['BASYS 2', 8, 9, 4, 4], ['NEXYS 2', 8, 9, 4, 4]]);
-  // every pin of each where the drawing has it
-  for (const id of ['A1', 'A2', 'E1', 'F1', 'F2']) assert.deepEqual(await unmatched(page, id), [], `${id}: its pins on its drawing's`);
+  assert.deepEqual([await look('A1'), await look('A2'), await look('E1'), await look('F1'), await look('F2'), await look('X1')], [['UNO', 0, 0, 0, 0], ['NANO', 0, 0, 0, 0], ['ESP32-DevKitC V4', 0, 0, 0, 0], ['BASYS 2', 8, 9, 4, 4], ['NEXYS 2', 8, 9, 4, 4], ['EXPLORER 16/32', 0, 0, 0, 0]]);
+  // every pin of each where the drawing has it (the Explorer's: J46's and J48's 100 holes)
+  for (const id of ['A1', 'A2', 'E1', 'F1', 'F2', 'X1']) assert.deepEqual(await unmatched(page, id), [], `${id}: its pins on its drawing's`);
   // a click on its drawing selects it, its outline lit
   const on = await page.eval((ed) => { const r = document.querySelector(`${ed} [data-id=F1] .circ-board-art`).getBoundingClientRect(); return { x: r.left + r.width * 0.5, y: r.top + r.height * 0.45 }; }, ED);
   await page.click(on);
@@ -73,8 +74,17 @@ uiTest('#5366 Circuit editor: the boards drawn as the emulators draw them, their
   }, ED);
   assert.deepEqual(['BASYS 2', 'NEXYS 2', 'UNO', 'NANO', 'ATmega328P'].filter((t) => !snap.includes(`>${t}<`)), []);
   assert.equal(/foreignObject/i.test(snap), false);
-  // in Portuguese: the boards' silkscreen as it is
+  // the Explorer's Part info: its headers' holes, the PIC24's pins
+  const xAt = await page.eval((ed) => { const r = document.querySelector(`${ed} [data-id=X1] .circ-board-body`).getBoundingClientRect(); return { x: r.left + r.width * 0.2, y: r.top + r.height * 0.8 }; }, ED);
+  await page.click(xAt);
+  await page.waitFor((ed) => document.querySelector(`${ed} [data-id=X1]`).classList.contains('circ-sel') && document.querySelector(`${ed} .circ-selection .circ-info`), [ED], { what: 'X1 selected' });
+  const xInfo = () => page.eval((ed) => [document.querySelector(`${ed} .circ-selection .circ-info .circ-note`).textContent,
+    ...[...document.querySelectorAll(`${ed} .circ-selection .circ-info-pins tr`)].slice(0, 2).map((r) => [...r.cells].map((c) => c.textContent).join(' '))], ED);
+  assert.deepEqual(await xInfo(), ["Its I/O pin access headers J46 and J48 (2x25), each hole a pin of the PIM's (P1…P100, as its silkscreen names them) and so of the PIC24FJ1024GB610's (P25 is RB10, P17 RA0…); a few not connected (MCLR, VDDCORE, ENVREG, PGC, PGD, SOSCI, SOSCO, X2OSC, +9V, VDD_PIM): its 5V, 3V3 and GND power the breadboard, its I/O at 3.3 V; its other pins are its program's, in a System (alone, they drive nothing).", "1 P77 the board's pin", "2 P76 the board's pin"]);
+  // in Portuguese: the boards' silkscreen as it is; the Explorer's Part info translated
   await page.eval(async () => { (await import('/js/i18n.js')).setLanguage('pt'); });
+  await page.waitFor((ed) => /^Os seus conectores/.test(document.querySelector(`${ed} .circ-selection .circ-info .circ-note`)?.textContent), [ED], { what: 'Portuguese' });
+  assert.deepEqual(await xInfo(), ['Os seus conectores de acesso aos pinos J46 e J48 (2x25), cada furo um pino do PIM (P1…P100, como a serigrafia os chama) e assim do PIC24FJ1024GB610 (P25 é RB10, P17 RA0…); alguns sem ligação (MCLR, VDDCORE, ENVREG, PGC, PGD, SOSCI, SOSCO, X2OSC, +9V, VDD_PIM): os seus 5V, 3V3 e GND alimentam a placa de ensaio, a sua E/S a 3,3 V; os outros pinos são do seu programa, num Sistema (sozinha, não conduzem nada).', '1 P77 pino da placa', '2 P76 pino da placa']);
   await page.waitFor(() => document.documentElement.lang === 'pt' || true, [], { what: 'Portuguese' });
   assert.deepEqual(await look('F1'), ['BASYS 2', 8, 9, 4, 4]);
   assert.equal(await page.eval((ed) => [...document.querySelectorAll(`${ed} [data-id=F1] .circ-bd-silk`)].map((t) => t.textContent).slice(0, 2).join(' '), ED), 'LD7 (G1)');

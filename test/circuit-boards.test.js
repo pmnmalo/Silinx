@@ -19,6 +19,7 @@ import { compile, elaborate, simulate } from '../core/compile.js';
 import { addPart } from '../core/circuit-edit.js';
 import { setBuildChannel, SYSTEMS_OFF } from '../core/build-channel.js';
 import { designChecks } from '../core/lint.js';
+import { PIM_PINS } from '../packages/silinx-pic24/src/index.js';
 
 // (the development build's channel: the boards are the Systems', #5202; a release's set where it is tested)
 setBuildChannel('dev');
@@ -27,7 +28,6 @@ const pinOf = (type, name) => PARTS[type].pins.find((p) => p.name === name);
 const lines = (ds) => ds.map((d) => `${d.severity}: ${d.message}`);
 
 test('#5215 the Arduinos\' pins are their boards\' (the System\'s): every digital and analog pin, its level, SDA and SCL', () => {
-  // (the Arduinos': the Explorer 16/32's part is #5484's next part)
   for (const b of MCU_BOARDS.filter((x) => x.arch === 'avr')) {
     const d = PARTS[b.id];
     assert.equal(d.kind, 'board');
@@ -113,7 +113,7 @@ test('#5495 the ESP32 DevKitC\'s pins: its board\'s GPIOs (the System\'s), each 
 });
 
 test('#5215 the boards in the library: after the parts, before the ICs; their details, their ids; not exported to KiCad', () => {
-  assert.deepEqual(PART_ORDER.filter((t) => PARTS[t].kind === 'board'), ['arduino-uno', 'arduino-nano', 'esp32-devkitc', 'pico', 'pico-w', 'fpga-basys2', 'fpga-nexys2']);   // (the Picos, #5898)
+  assert.deepEqual(PART_ORDER.filter((t) => PARTS[t].kind === 'board'), ['arduino-uno', 'arduino-nano', 'esp32-devkitc', 'pico', 'pico-w', 'explorer-1632', 'fpga-basys2', 'fpga-nexys2']);   // (the Picos, #5898; the Explorer 16/32, #5484)
   assert.ok(PART_ORDER.indexOf('arduino-uno') > PART_ORDER.indexOf('probe') && PART_ORDER.indexOf('fpga-nexys2') < PART_ORDER.indexOf('7400'));
   const listed = partsList().find((x) => x.type === 'fpga-basys2');
   assert.deepEqual([listed.title, listed.kind, listed.board, listed.pins[0]], ['Digilent Basys2', 'board', 'basys2', { n: 1, name: 'JA1', dir: 'board', dx: 0, dy: 0, loc: 'B2', volts: 3.3 }]);
@@ -192,7 +192,43 @@ test('#5215 #5202 the boards are the Systems\': in a release not listed nor adde
     assert.equal(partsList().some((x) => x.kind === 'board'), false);
     assert.deepEqual(addPart(m, { type: 'arduino-uno', at: [0, 30] }), { error: `arduino-uno: ${SYSTEMS_OFF}` });
   } finally { setBuildChannel('dev'); }
-  assert.equal(partsList().filter((x) => x.kind === 'board').length, 7);   // (the Picos, #5898)
+  assert.equal(partsList().filter((x) => x.kind === 'board').length, 8);   // (the Picos, #5898; the Explorer 16/32, #5484)
   const r = addPart(m, { type: 'arduino-uno', at: [0, 30] });
   assert.deepEqual([r.id, r.model.parts.at(-1)], ['A1', { id: 'A1', type: 'arduino-uno', x: 0, y: 30 }]);
+});
+
+// the Explorer 16/32's I/O pin access headers as its schematic draws them (revision 6.3, sheet 2): J46's and J48's pins
+// 1 to 50, each its net (P<the PIM's pin>, a supply, or one the PIM leaves); the device's pin of each PIM pin from the
+// PIM's information sheet (silinx-pic24's PIM_PINS)
+const SCH_J46 = ['P77', 'P76', 'P79', 'P78', 'P81', 'P80', 'P83', 'P82', 'P85', 'P84', 'P87', 'P86', 'P89', 'P88', 'P91', 'P90', 'P93', 'P92', 'P95', 'P94',
+  'P97', 'P96', 'P99', 'P98', 'P1', 'P100', 'P3', '+3.3V', 'P5', 'P4', 'P7', 'P6', 'P9', 'P8', 'P11', 'P10', 'P13', 'P12', 'GND', 'P14',
+  'P17', '+3.3V', 'P19', 'P18', 'P21', 'P20', 'P23', 'P22', 'P25', 'P24'];
+const SCH_J48 = ['P26', 'P27', 'P28', 'P29', 'VDD_PIM', 'GND', 'P32', 'P33', 'P34', 'P35', 'GND', '+9V', 'P38', 'P39', 'P40', 'P41', 'P42', 'P43', 'P44', 'GND',
+  '+9V', 'P47', 'P48', 'P49', 'P50', 'P51', 'P52', 'P53', 'P54', 'P55', 'P56', 'P57', 'P58', 'P59', 'P60', 'P61', '+3.3V', 'X2OSC', '+5V', 'GND',
+  'P66', 'P67', 'P68', 'P69', 'P70', 'P71', 'P72', 'P73', 'P74', 'GND'];
+
+test('#5484 the Explorer 16/32\'s pins: J46 and J48 as its schematic has them, each P<n> the PIM\'s pin n\'s device pin; supplies, unconnected holes, RB10\'s two holes joined; on the grid as drawn', () => {
+  const d = PARTS['explorer-1632'], b = MCU_BOARDS.find((x) => x.id === 'explorer-1632');
+  assert.deepEqual([d.kind, d.board, d.title, d.vio, d.pins.length], ['board', 'explorer-1632', 'Explorer 16/32', 3.3, 100]);
+  // (its names: the schematic's, its supplies as the parts name them)
+  const SUPPLY = { '+3.3V': '3V3', '+5V': '5V', '+9V': '9V' };
+  assert.deepEqual(d.pins.map((p) => p.name), [...SCH_J46, ...SCH_J48].map((s) => SUPPLY[s] ?? s));
+  // (each P<n> a board pin, the device's PIM_PINS[n], but the PIM's unmapped ones and the four the board's DNP resistors cut)
+  const cut = ['P26', 'P27', 'P73', 'P74'];
+  for (const p of d.pins.filter((x) => /^P\d+$/.test(x.name))) {
+    const dev = cut.includes(p.name) ? undefined : PIM_PINS[p.name.slice(1)];
+    assert.deepEqual([p.dir, p.as], dev ? ['board', dev] : ['nc', undefined], p.name);
+    if (dev) assert.ok(b.pins.includes(dev) && p.volts === 3.3, p.name);
+  }
+  assert.deepEqual(d.pins.filter((p) => p.dir === 'nc').map((p) => p.name), ['P85', 'P86', 'P13', 'P26', 'P27', 'VDD_PIM', '9V', '9V', 'X2OSC', 'P73', 'P74']);
+  assert.deepEqual(d.pins.filter((p) => p.supply).map((p) => `${p.name}:${p.dir}:${p.volts ?? ''}`), ['3V3:vcc:3.3', 'GND:gnd:', '3V3:vcc:3.3', 'GND:gnd:', 'GND:gnd:', 'GND:gnd:', '3V3:vcc:3.3', '5V:vcc:5', 'GND:gnd:', 'GND:gnd:']);
+  const n = (s) => d.pins.find((p) => p.name === s).n;
+  assert.ok(d.bridges.some(([a, c]) => a === n('P25') && c === n('P34')), 'P25 and P34, RB10');
+  assert.equal(PIM_PINS[25], PIM_PINS[34]);
+  // (on the 0.1 inch grid: J46's pin 1 the part's place, its odd pins the right row, J48 8 to the right; 25 rows up)
+  const at = (s) => { const p = d.pins.find((x) => x.name === s); return [p.dx, p.dy]; };
+  assert.deepEqual([at('P77'), at('P76'), at('P25'), at('P24'), at('P26'), at('P27'), at('P74')], [[0, 0], [-1, 0], [0, -24], [-1, -24], [8, 0], [7, 0], [8, -24]]);
+  // (its drawing's pin 1 where J46's pin 1 is drawn: web/js/emulator-explorer.js, J46 at x 484, y 179, 11.4 a pin)
+  const a = BOARD_ART['explorer-1632'];
+  assert.deepEqual([a.w, a.h, a.pitch, a.pin1], [708, 510, 11.4, [484 + 1.5 * 11.4, Math.round((179 + 24.5 * 11.4) * 10) / 10]]);
 });

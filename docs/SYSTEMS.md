@@ -429,8 +429,10 @@ it needs the emulation.
   LEDs D3 to D10 (RA0 to RA7), its buttons S3 to S6 held down while pressed (their pins the node's inputs; a button
   whose pin a link drives is not one), its potentiometer R6 and its temperature sensor set on the board's model; the
   MCP's `simulate` with `controls` sets them (`S3` on, `R6` a value from 0 to 1, `TC1047A` in °C) and says what the
-  board shows. The static editions bundle silinx-pic24 in the System's worker. Its parts still to come (the plan in
-  #5484): the board as a circuit's part, SPI and I²C as links. The **uart-fpga-pic24** example is its System for the course
+  board shows. The static editions bundle silinx-pic24 in the System's worker. The board is a circuit's part
+  too (#5484, `core/circuit-boards.js`): its I/O pin access headers J46 and J48, each hole a PIM's pin and so a device's
+  (P17 RA0), drawn as the emulator draws it; a pin its board or its port pulls up a weak level in the circuit (its
+  engine's `pulled()`). Still to come (the plan in #5484): SPI and I²C as links (#6074). The **uart-fpga-pic24** example is its System for the course
   (below, Example systems for a course).
 - **XC16 in the browser, an experiment** (#5491). XC16 is GCC 4.5.1 with Microchip's pic30 back end and binutils,
   whose GPL source Microchip publishes ("MPLAB XC16 C-Compiler Source"); the native build from it already needs
