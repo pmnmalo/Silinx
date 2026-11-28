@@ -90,7 +90,7 @@ test('#4974 the course\'s up/down counter made by edit_fsm and set_fsm_outputs: 
   for (let i = 0; i < 8; i++) {
     await edit({ action: 'add_transition', state: `S${i}`, to: `S${(i + 1) % 8}`, condition: 'up' });
     await edit({ action: 'next_state', state: `S${i}`, to: `S${(i + 7) % 8}` });   // (its otherwise: down)
-    await ok('set_fsm_outputs', { project: 'cnt', path: C, state: `S${i}`, values: { q: String(i) } });
+    await ok('set_fsm', { action: 'outputs', project: 'cnt', path: C, state: `S${i}`, values: { q: String(i) } });
   }
   assert.equal((await ok('check_drawing', { project: 'cnt', file: C })).text, 'Process "Check State Diagram" of updown.fsm.json completed successfully.');
   const ups = [1, 1, 1, 0, 0, 0, 0, 1, 0, 1];

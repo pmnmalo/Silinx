@@ -65,7 +65,7 @@ test('#5755 set_design_properties mode: blinky Board → System → Board, its b
   assert.equal(chk.isError, false, chk.text);
   assert.deepEqual(lines(chk.text), ['Process "Check Syntax" of <top> completed successfully (53 signals, 26 processes).']);   // (no warning)
   // (a version kept before each change, #5740)
-  const v = await ok('list_versions', { project: 'b1' });
+  const v = await ok('versions', { action: 'list', project: 'b1' });
   assert.deepEqual(v.data.versions.map(x => x.reason).filter(x => x === 'before-mode').length, 2);
 });
 

@@ -157,17 +157,17 @@ test('the local server: each version a record v/<id>.json; a damaged index set a
   fs.writeFileSync(path.join(dir, 'index.json'), '{"version":1,');
   const { handle } = await import('../server/mcp.js');
   const call = async (name, args) => { const r = (await handle({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name, arguments: args } })).result; return { text: r.content[0].text, data: r.structuredContent }; };
-  const l = await call('list_versions', { project: 'Ix' });
+  const l = await call('versions', { action: 'list', project: 'Ix' });
   assert.equal(l.data.warning, "the versions' index of 'Ix' was damaged (not JSON): rebuilt, 2 version(s) taken from their own records; no version that could be read is lost");
   assert.match(l.text, /^(\[[^\n]*\]\n)?WARNING: the versions' index of 'Ix' was damaged \(not JSON\): rebuilt, 2 version\(s\) taken from their own records; no version that could be read is lost\n2 version\(s\) of 'Ix', newest first:/);
-  const s = await call('save_version', { project: 'Ix', name: 'three' });
+  const s = await call('versions', { action: 'save', project: 'Ix', name: 'three' });
   assert.match(s.data.warning, /^the versions' index of 'Ix' was damaged \(not JSON\): set aside as \.silinx\/versions\/index\.json\.damaged-[\dTZ-]+ and rebuilt, 2 version\(s\) taken from their own records; no version that could be read is lost$/);
   assert.match(s.text, /^(\[[^\n]*\]\n)?WARNING: the versions' index of 'Ix' was damaged[^\n]*\nVersion 3 of 'Ix' saved: /);
   const aside = fs.readdirSync(dir).filter(f => f.startsWith('index.json.damaged-'));
   assert.equal(aside.length, 1);
   assert.equal(fs.readFileSync(path.join(dir, aside[0]), 'utf8'), '{"version":1,', 'kept as it was');
   assert.deepEqual((await SV.serverVersions(P).list('Ix')).map(v => `${v.id} ${v.label}`), ['3 three', '2 two', '1 one']);
-  assert.equal((await call('list_versions', { project: 'Ix' })).data.warning, undefined, 'repaired');
+  assert.equal((await call('versions', { action: 'list', project: 'Ix' })).data.warning, undefined, 'repaired');
   // (the records go with the project: not among its files)
   assert.ok(!(await P.fileTree('Ix')).some(f => f.includes('.silinx')));
 });

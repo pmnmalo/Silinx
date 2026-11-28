@@ -8,7 +8,8 @@ import fs from 'node:fs';
 import { MENU_PARITY, EXCEPTIONS, VIEW, EDITOR, toolsOf } from '../core/mcp-parity.js';
 import { TOOLS } from '../server/mcp.js';
 
-const NAMES = new Set(TOOLS.map(t => t.name));
+// (a family's tool named with its action, 'git status', #5520: the action one of the tool's)
+const known = n => { const [name, action] = n.split(' '); const t = TOOLS.find(x => x.name === name); return !!t && (action === undefined ? !t.actions : !!t.actions && Object.hasOwn(t.actions, action)); };
 
 test('#4751 every tool the table names is one of the server\'s; every entry tools or a reason', () => {
   for (const [path, e] of Object.entries(MENU_PARITY)) {
@@ -19,7 +20,7 @@ test('#4751 every tool the table names is one of the server\'s; every entry tool
       assert.equal(reasons.length, 1, `${path}: one reason`);
       assert.deepEqual(Object.keys(e).filter(k => !['view', 'editor', 'exception', 'tools'].includes(k)), [], path);
     }
-    for (const t of toolsOf(path)) assert.ok(NAMES.has(t), `${path}: no tool ${t}`);
+    for (const t of toolsOf(path)) assert.ok(known(t), `${path}: no tool ${t}`);
   }
   assert.ok(Object.values(MENU_PARITY).some(e => e.view === VIEW) && Object.values(MENU_PARITY).some(e => e.editor === EDITOR));
   assert.deepEqual(toolsOf('No > Such'), []);

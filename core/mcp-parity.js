@@ -22,7 +22,7 @@ export const EXCEPTIONS = {
 
 /**
  * The menu bar's actions, by their path ('Menu > Item', a submenu's 'Menu > Submenu > Item'), and what does each in the MCP
- * server: its tools ([names]), or { view }, { editor } or { exception } (a reason), with the tools that read its state
+ * server: its tools ([names]; a family's tool with its action, 'git status', #5520), or { view }, { editor } or { exception } (a reason), with the tools that read its state
  * (`tools`) when there are some. The paths in English, the interface's own labels.
  */
 export const MENU_PARITY = {
@@ -30,25 +30,25 @@ export const MENU_PARITY = {
   'File > Open Project…': ['list_projects', 'project_info'],
   'File > Import Project…': ['import_project'],
   'File > Export Project (.zip)…': ['export_project'],
-  'File > Share Project…': ['share_project', 'follow_project', 'project_link'],
-  'File > Open from GitHub Repository…': ['git_repositories', 'git_clone'],
-  'File > Short Links…': ['short_links', 'delete_short_link'],
-  'File > Store Project in a GitHub Repository…': ['git_init'],
-  'File > Changes…': ['git_status', 'git_diff'],
-  'File > Commit…': ['git_commit'],
-  'File > Commit and Push…': ['git_commit', 'git_push'],
-  'File > Sign in with GitHub…': { exception: EXCEPTIONS.github, tools: ['git_repositories'] },
+  'File > Share Project…': ['share_project', 'follow_project', 'link make'],
+  'File > Open from GitHub Repository…': ['git repositories', 'git clone'],
+  'File > Short Links…': ['link list', 'link delete'],
+  'File > Store Project in a GitHub Repository…': ['git init'],
+  'File > Changes…': ['git status', 'git diff'],
+  'File > Commit…': ['git commit'],
+  'File > Commit and Push…': ['git commit', 'git push'],
+  'File > Sign in with GitHub…': { exception: EXCEPTIONS.github, tools: ['git repositories'] },
   'File > Sign out of GitHub': { exception: EXCEPTIONS.github },
   'File > Open Workspace Folder…': { exception: EXCEPTIONS.storage, tools: ['list_projects'] },
   'File > Copy Browser Projects to the Folder': { exception: EXCEPTIONS.storage },
   'File > Use Browser Storage': { exception: EXCEPTIONS.storage },
-  'File > Push to GitHub': ['git_push'],
-  'File > Pull from GitHub': ['git_pull'],
-  'File > History…': ['git_log'],
-  'File > GitHub Checks': ['git_checks'],
-  'File > New Branch…': ['git_branch'],
-  'File > Switch Branch…': ['git_switch'],
-  'File > Merge Branch…': ['git_merge'],
+  'File > Push to GitHub': ['git push'],
+  'File > Pull from GitHub': ['git pull'],
+  'File > History…': ['git log'],
+  'File > GitHub Checks': ['git checks'],
+  'File > New Branch…': ['git branch'],
+  'File > Switch Branch…': ['git switch'],
+  'File > Merge Branch…': ['git merge'],
   'File > Rename Project…': ['rename_project'],
   'File > Close Project': { view: VIEW },
   'File > Print…': { view: VIEW },
@@ -93,10 +93,10 @@ export const MENU_PARITY = {
   'Project > Design Properties…': ['set_design_properties'],
   // (a project's mode, #5755: set_design_properties's mode; its versions, #5740)
   'Project > Change Mode…': ['set_design_properties'],
-  'Project > Save Version…': ['save_version'],
-  'Project > Versions…': ['list_versions', 'version_diff', 'restore_version'],
-  'Project > Merge Contribution…': ['merge_preview', 'merge_contribution'],
-  'Project > Undo Merge': ['undo_merge'],
+  'Project > Save Version…': ['versions save'],
+  'Project > Versions…': ['versions list', 'versions diff', 'versions restore'],
+  'Project > Merge Contribution…': ['contribution preview', 'contribution merge'],
+  'Project > Undo Merge': ['contribution undo'],
   'Project > Guided Labs…': ['lab'],
   'Project > Exercise…': ['grade'],
   'Process > Check Syntax': ['check_syntax'],
@@ -106,7 +106,7 @@ export const MENU_PARITY = {
   // (a call cancelled by its client: notifications/cancelled, #4734)
   'Process > Stop': { view: 'a run stopped: the MCP client cancels its call (notifications/cancelled)' },
   'Tools > ASM State Machine Editor…': ['new_source', 'write_file', 'check_drawing', 'simulate_drawing'],
-  'Tools > FSM State Diagram Editor…': ['new_source', 'write_file', 'set_fsm_outputs', 'set_fsm_look', 'set_fsm_condition'],
+  'Tools > FSM State Diagram Editor…': ['new_source', 'write_file', 'set_fsm outputs', 'set_fsm look', 'set_fsm condition'],
   'Tools > Boolean Algebra / Karnaugh Map…': ['new_source', 'write_file', 'related_view', 'set_output_logic'],
   'Tools > Petri Net Editor…': ['new_source', 'write_file', 'simulate_drawing'],
   'Tools > RTL Schematic': { view: VIEW },

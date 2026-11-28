@@ -114,26 +114,26 @@ test('the MCP: merge_preview lists the conflicts, merge_contribution refuses wit
   fsm('bea', (m) => { m.transitions[0].cond = 'night and req'; });
   fsm('base2', (m) => { m.transitions[0].cond = 'night or req'; });
   assert.equal((await call('export_project', { project: 'bea', kind: 'silinx', path: 'bea.zip' })).isError, false);
-  const p = await call('merge_preview', { project: 'base2', from: 'bea.zip' });
+  const p = await call('contribution', { action: 'preview', project: 'base2', from: 'bea.zip' });
   assert.equal(p.isError, false, p.text);
   // (export_project made bea's HDL again from its state diagram changed on disk first, #5872: its traffic.vhd taken)
   assert.match(p.text, /^Merge of bea\.zip into 'base2': three-way, 2 file\(s\) differ, 1 conflict\(s\) to choose\.\n {2}src\/traffic\.fsm\.json: changed on both sides: choose \(transitions\/t1: mine changed \(cond\), theirs changed \(cond\)\)\n {2}src\/traffic\.vhd: changed there: taken$/);
   assert.ok(p.data.untrusted.note);
   assert.deepEqual(p.data.left, [{ path: FSM, id: 'transitions/t1' }]);
-  const refused = await call('merge_contribution', { project: 'base2', from: 'bea.zip' });
-  assert.deepEqual([refused.isError, refused.text], [true, 'merge_contribution: not every conflict is resolved: src/traffic.fsm.json transitions/t1']);
+  const refused = await call('contribution', { action: 'merge', project: 'base2', from: 'bea.zip' });
+  assert.deepEqual([refused.isError, refused.text], [true, 'contribution: not every conflict is resolved: src/traffic.fsm.json transitions/t1']);
   const before = await tree('base2');
-  const r = await call('merge_contribution', { project: 'base2', from: 'bea.zip', resolve: { [FSM]: { 'transitions/t1': 'theirs' } } });
+  const r = await call('contribution', { action: 'merge', project: 'base2', from: 'bea.zip', resolve: { [FSM]: { 'transitions/t1': 'theirs' } } });
   assert.equal(r.isError, false, r.text);
   assert.deepEqual([r.data.madeUntrusted, !!r.data.untrusted.note], [true, true]);
   assert.equal(JSON.parse(file('base2', FSM)).transitions[0].cond, 'night and req');
-  const u = await call('undo_merge', { project: 'base2' });
+  const u = await call('contribution', { action: 'undo', project: 'base2' });
   assert.equal(u.text, "Undid the last merge of 'base2': 2 file(s) put back, 0 removed.");
   assert.deepEqual(await tree('base2'), before);
   // (no contribution outside the exchange folder; an ISE project's zip refused)
-  assert.match((await call('merge_preview', { project: 'base2', from: '/etc' })).text, /^merge_preview: from: '\/etc' is outside the exchange folder/);
+  assert.match((await call('contribution', { action: 'preview', project: 'base2', from: '/etc' })).text, /^contribution: from: '\/etc' is outside the exchange folder/);
   fs.writeFileSync(path.join(tmp, 'exchange', 'ise.zip'), (await exportProjectZip(P, 'base2', 'xilinx')).zip);
-  assert.equal((await call('merge_preview', { project: 'base2', from: 'ise.zip' })).text, 'merge_preview: the contribution is a Xilinx ISE project: only a Silinx project (its .zip or its folder) is merged');
+  assert.equal((await call('contribution', { action: 'preview', project: 'base2', from: 'ise.zip' })).text, 'contribution: the contribution is a Xilinx ISE project: only a Silinx project (its .zip or its folder) is merged');
 });
 
 test('#4214 the MCP: a text file\'s conflict per hunk in merge_preview, resolved per hunk by merge_contribution; a renamed file merged into its new path', async () => {
@@ -149,7 +149,7 @@ test('#4214 the MCP: a text file\'s conflict per hunk in merge_preview, resolved
   fs.rmSync(path.join(P.projectDir('cris'), 'src/lamps.vhd'));
   put('base3', 'src/lamps.vhd', `-- base3\n${L}`);
   assert.equal((await call('export_project', { project: 'cris', kind: 'silinx', path: 'cris.zip' })).isError, false);
-  const p = await call('merge_preview', { project: 'base3', from: 'cris.zip' });
+  const p = await call('contribution', { action: 'preview', project: 'base3', from: 'cris.zip' });
   assert.equal(p.isError, false, p.text);
   const lines = p.text.split('\n');
   assert.equal(lines[0], "Merge of cris.zip into 'base3': three-way, 3 file(s) differ, 1 conflict(s) to choose.");
@@ -159,9 +159,9 @@ test('#4214 the MCP: a text file\'s conflict per hunk in merge_preview, resolved
     '  src/timer.vhd: changed on both sides: choose',
     '    src/timer.vhd: h1 (line 36): mine "    constant CARS_S   : integer := 8;                -- cars green: at least 5 s", theirs "    constant CARS_S   : integer := 6;                -- cars green: at least 5 s"']);
   assert.deepEqual(p.data.files.find((f) => f.path === 'src/timer.vhd').hunks.map((h) => h.id), ['h1']);
-  const refused = await call('merge_contribution', { project: 'base3', from: 'cris.zip', resolve: { 'src/timer.vhd': {} } });
-  assert.deepEqual([refused.isError, refused.text], [true, 'merge_contribution: not every conflict is resolved: src/timer.vhd h1']);
-  const r = await call('merge_contribution', { project: 'base3', from: 'cris.zip', resolve: { 'src/timer.vhd': { h1: { text: '    constant CARS_S   : integer := 7;\n' } } } });
+  const refused = await call('contribution', { action: 'merge', project: 'base3', from: 'cris.zip', resolve: { 'src/timer.vhd': {} } });
+  assert.deepEqual([refused.isError, refused.text], [true, 'contribution: not every conflict is resolved: src/timer.vhd h1']);
+  const r = await call('contribution', { action: 'merge', project: 'base3', from: 'cris.zip', resolve: { 'src/timer.vhd': { h1: { text: '    constant CARS_S   : integer := 7;\n' } } } });
   assert.equal(r.isError, false, r.text);
   assert.deepEqual([r.data.written.sort(), r.data.removed], [['rtl/lamps.vhd', 'src/timer.vhd'], ['src/lamps.vhd']]);
   assert.equal(file('base3', 'src/timer.vhd'), T.replace(/^ {4}constant CARS_S {3}: integer := 5;.*$/m, '    constant CARS_S   : integer := 7;'));

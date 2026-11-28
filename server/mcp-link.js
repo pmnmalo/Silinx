@@ -11,6 +11,7 @@ import fsp from 'node:fs/promises';
 import path from 'node:path';
 import { exampleName } from '../core/examples.js';
 import * as P from './projects.js';
+import { actionTool } from './mcp-actions.js';
 import { toolError, readProject, STR, PROJECT } from './mcp-util.js';
 import { projectNameError } from '../core/project-name.js';
 import { QR_MAX_BYTES, qrSvg } from '../core/qr.js';
@@ -38,7 +39,8 @@ async function labIds(name) {
 // where a short link is made (#3995), the words of Share Project…'s line (web/js/link-copy.js)
 const accountLine = a => `Signed in to GitHub as ${a.login || '?'}; ${!a.repository ? 'the project is in no GitHub repository' : `the project is in the repository ${a.repository} (${a.private === true ? 'private' : a.private === false ? 'public' : 'not seen with this sign-in'})`}.`;
 
-export const LINK_TOOLS = [
+// the links', one tool's actions (#5520: LINK_TOOLS)
+const LINK_ACTIONS = [
   {
     name: 'project_link', title: 'A project\'s link (Share Project…, a copy)',
     description: `The link that opens a project in Silinx, as Share Project… with A copy (Share Module… with top), for slides: the whole project compressed in the link, opening in view try (live simulation), simulate or emulate. Over ${LINK_LIMITS.slides} characters some slide tools cut it; over ${LINK_LIMITS.maxEncoded} it cannot be made (export_project kind silinx, hosted, opened by #open=<its https address>). Anyone with the link has the whole project, comments included.`,
@@ -110,7 +112,7 @@ export const LINK_TOOLS = [
       // (a short link: its gist read from GitHub, then the design as a design link's)
       if (source.kind === 'gist') {
         try { opts.source = { kind: 'design', design: await (await import('./git-github.js')).readGist(source) }; } catch (e) { throw linkFail(e); }
-        return LINK_TOOLS[1].run({ link: makeLink(SITE_URL, { design: opts.source.design, view: view || null, top: top || null, board: board || null, lab }), name });
+        return LINK_ACTIONS[1].run({ link: makeLink(SITE_URL, { design: opts.source.design, view: view || null, top: top || null, board: board || null, lab }), name });
       }
       if (name !== undefined && projectNameError(String(name))) throw toolError(projectNameError(String(name)));
       const warnings = [];
@@ -181,16 +183,16 @@ export const LINK_TOOLS = [
   },
   {
     name: 'delete_short_link', title: 'Short Links (delete)',
-    description: 'Delete short links of the server\'s GH_TOKEN account, as Short Links…\'s Delete Selected and Delete Expired do: gists (ids from short_links), the expired ones, or all; only Silinx\'s gists, any other id refused before anything is deleted. A deleted link no longer opens.',
+    description: 'Delete short links of the server\'s GH_TOKEN account, as Short Links…\'s Delete Selected and Delete Expired do: gists (ids from link list), the expired ones, or all; only Silinx\'s gists, any other id refused before anything is deleted. A deleted link no longer opens.',
     inputSchema: { type: 'object', properties: {
-      gists: { type: 'array', items: { type: 'string' }, description: 'The gists\' ids (short_links).' },
+      gists: { type: 'array', items: { type: 'string' }, description: 'The gists\' ids (link list).' },
       expired: { type: 'boolean', description: 'Delete every expired short link instead.' },
       all: { type: 'boolean', description: 'Delete every short link of the account instead.' },
     }, additionalProperties: false },
     annotations: { readOnlyHint: false, destructiveHint: true, openWorldHint: true },
     async run({ gists = [], expired = false, all = false }) {
       if ([gists.length > 0, expired, all].filter(Boolean).length > 1) throw toolError('give one of gists, expired: true or all: true');
-      if (!expired && !all && !gists.length) throw toolError('give gists (their ids: short_links), expired: true or all: true');
+      if (!expired && !all && !gists.length) throw toolError('give gists (their ids: link list), expired: true or all: true');
       const GH = await import('./git-github.js');
       let deleted;
       try {
@@ -202,3 +204,10 @@ export const LINK_TOOLS = [
     },
   },
 ];
+
+const ACTION = Object.fromEntries(LINK_ACTIONS.map(t => [t.name, t]));
+export const LINK_TOOLS = [actionTool({
+  name: 'link', title: 'A design\'s link (Share Project…, a copy; Short Links…)',
+  description: 'A Silinx link, for slides. action: make (the project\'s link, as Share Project… with A copy: the whole project compressed in it, opening in view try, simulate or emulate; top, lab, base; qr: its QR code; short: a #gist= link, the project encrypted in a secret gist of the server\'s GH_TOKEN account, expires_days; over 2000 characters some slide tools cut it, over 64000 none is made), open (a project made from a link: #design=, #gist=, #open=example:<name>; name; one of that name with other files never replaced), list (the account\'s short links), delete (short links: gists, expired or all; only Silinx\'s). Anyone with a link has the whole project.',
+  actions: { make: ACTION.project_link, open: ACTION.open_link, list: ACTION.short_links, delete: ACTION.delete_short_link },
+})];

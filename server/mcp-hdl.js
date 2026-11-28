@@ -207,8 +207,8 @@ export const HDL_TOOLS = [
       time_ns: { type: 'number', description: 'How long to simulate, in ns (default 1000; at most 1e9).' },
       signals: { type: 'array', items: { type: 'string' }, description: 'The signals to return (names of the top, or paths through instances: uut/count).' },
       max_changes: { type: 'integer', description: `The changes of each signal returned at most (default 20, the last ones; from 1 to ${SIM_LIMITS.maxChanges}, and ${nth(SIM_LIMITS.changes)} in all).` },
-      timeout_s: { type: 'integer', description: `The simulation's time limit, in seconds of the clock on the wall (default ${SIM_LIMITS.timeoutS}; at most ${SIM_LIMITS.maxTimeoutS}). It also stops after ${nth(SIM_LIMITS.steps)} time steps.` },
-      model: { type: 'string', enum: ['behavioral', ...Object.keys(SIM_MODELS)], description: 'What the test bench runs against: behavioral (the sources, default), or a simulation model of the flow of the project\'s top: postsynth, posttrans, postmap, postpar (with its timing).' },
+      timeout_s: { type: 'integer', description: `The time limit, in wall-clock seconds (default ${SIM_LIMITS.timeoutS}; at most ${SIM_LIMITS.maxTimeoutS}; and ${nth(SIM_LIMITS.steps)} time steps).` },
+      model: { type: 'string', enum: ['behavioral', ...Object.keys(SIM_MODELS)], description: 'What the test bench runs against: behavioral (the sources, default) or the flow\'s model of the top (postpar with its timing).' },
       generate: { type: 'boolean', description: 'A model not made yet: make it first (its run_process), as "Generate and Simulate" does.' },
       vcd: STR('Write the waves as a VCD file into the exchange folder (its name, e.g. tb.vcd; a new file).'),
       forces: { type: 'array', items: { type: 'object', properties: {

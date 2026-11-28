@@ -160,11 +160,11 @@ test('a CPU node\'s C and drawings are its board\'s: not Silinx HLS\'s (its tool
   const C = 'int add(int a, int b) { return a + b; }\n';
   await ok('write_file', { project: 'r', path: 'uno/add.c', text: C });
   await ok('write_file', { project: 'r', path: 'fpga/add2.c', text: C.replace('add(', 'add2(') });
-  const g = await call('c_generated', { project: 'r', path: 'uno/add.c', what: 'hdl' });
-  assert.deepEqual([g.isError, g.text], [true, "c_generated: uno/add.c is a microcontroller node's C: it is built for its board, not by Silinx HLS"]);
-  const s = await call('c_synthesis_report', { project: 'r', path: 'uno/add.c' });
-  assert.deepEqual([s.isError, s.text], [true, "c_synthesis_report: uno/add.c is a microcontroller node's C: it is built for its board, not by Silinx HLS"]);
-  assert.equal((await call('c_generated', { project: 'r', path: 'fpga/add2.c', what: 'hdl' })).isError, false);
+  const g = await call('hls', { action: 'generated', project: 'r', path: 'uno/add.c', what: 'hdl' });
+  assert.deepEqual([g.isError, g.text], [true, "hls: uno/add.c is a microcontroller node's C: it is built for its board, not by Silinx HLS"]);
+  const s = await call('hls', { action: 'synthesis_report', project: 'r', path: 'uno/add.c' });
+  assert.deepEqual([s.isError, s.text], [true, "hls: uno/add.c is a microcontroller node's C: it is built for its board, not by Silinx HLS"]);
+  assert.equal((await call('hls', { action: 'generated', project: 'r', path: 'fpga/add2.c', what: 'hdl' })).isError, false);
   // (the FPGA's design: the C of its folder, not the CPU node's C nor its drawings)
   const P = await import('../server/projects.js');
   const { viewSources } = await import('../server/ise.js');

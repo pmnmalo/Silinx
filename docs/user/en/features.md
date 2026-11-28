@@ -446,7 +446,7 @@ on the gates example, "A state machine" on traffic, "The clock and the board" on
 (in English and Portuguese); a teacher writes a lab as a `labs/<name>.lab.json` file of a project (*New Source ▸
 Guided Lab* starts one from a template; its format: `core/labs.js`), checked as it is edited (each save, and its Check
 Syntax, say its problems), and shares it with the project. A link opens a lab beside the project (`lab=<its id>`, e.g.
-`…/Silinx/#open=example:stopwatch&lab=stopwatch-emulator`; the MCP's `project_link` adds it to a project's link). The progress is the project's
+`…/Silinx/#open=example:stopwatch&lab=stopwatch-emulator`; the MCP's `link` `make` adds it to a project's link). The progress is the project's
 (`labs/progress.json`): a lab resumes where it was left.
 
 ## A design in a link (for lecture slides)

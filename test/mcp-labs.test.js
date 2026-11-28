@@ -111,20 +111,20 @@ test('lab: a process\'s step on the last run: not run, run (run_process), the so
 
 test('#3179 a link that opens a lab: project_link\'s lab, open_link\'s; a lab the project has not', async () => {
   await ok('new_project_from_example', { name: 'stopwatch', example: 'stopwatch' });
-  const l = await ok('project_link', { project: 'stopwatch', view: 'emulate', lab: 'stopwatch-emulator' });
+  const l = await ok('link', { action: 'make', project: 'stopwatch', view: 'emulate', lab: 'stopwatch-emulator' });
   assert.match(l.data.link, /&view=emulate&lab=stopwatch-emulator$/);
   assert.equal(l.data.lab, 'stopwatch-emulator');
   assert.match(l.text, /\nThe link of 'stopwatch', opening the board emulator, with the lab 'stopwatch-emulator' \(\d+ characters\):\n/);
-  const bad = await call('project_link', { project: 'stopwatch', lab: 'nope' });
+  const bad = await call('link', { action: 'make', project: 'stopwatch', lab: 'nope' });
   assert.equal(bad.isError, true);
   assert.match(bad.text, /lab: no lab 'nope' in the project 'stopwatch' \(stopwatch-emulator, gates-first-steps, traffic-state-machine, blinky-clock-board\)$/);
   // opened: the same project already, the link's lab said
-  const o = await ok('open_link', { link: l.data.link });
+  const o = await ok('link', { action: 'open', link: l.data.link });
   assert.deepEqual([o.data.project, o.data.created, o.data.lab, o.data.warnings], ['stopwatch', false, 'stopwatch-emulator', []]);
   assert.match(o.text, /; the link opens the lab 'stopwatch-emulator' \(lab action show\)\.$/);
-  const none = await ok('open_link', { link: '#open=example:gates&lab=nope', name: 'g2' });
+  const none = await ok('link', { action: 'open', link: '#open=example:gates&lab=nope', name: 'g2' });
   assert.deepEqual([none.data.lab, none.data.warnings], ['nope', ['WARNING: the project has no lab \'nope\' (lab action list)']]);
-  assert.equal((await ok('open_link', { link: '#open=example:gates', name: 'g3' })).data.lab, undefined, 'none in a link without one');
+  assert.equal((await ok('link', { action: 'open', link: '#open=example:gates', name: 'g3' })).data.lab, undefined, 'none in a link without one');
 });
 
 test('lab: a teacher\'s lab in the project (a step with no checks marked done), a file that is not a lab, wrong arguments', async () => {

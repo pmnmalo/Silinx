@@ -224,7 +224,7 @@ test('a hidden file or folder of a project (.git, .env, .vscode) refused by ever
   await fails('simulate_drawing', { project: 'h', file: '.vscode/x.fsm.json', cycles: [{}] }, '\'.vscode/x.fsm.json\': a hidden file or folder cannot be read');
   await fails('related_view', { project: 'h', path: '.vscode/x.fsm.json', view: 'translation' }, '\'.vscode/x.fsm.json\': a hidden file or folder cannot be read');
   await fails('convert_drawing', { project: 'h', path: '.vscode/x.fsm.json', to: 'asm' }, '\'.vscode/x.fsm.json\': a hidden file or folder cannot be read');
-  await fails('c_simulation', { project: 'h', path: '.git/x.c' }, '\'.git/x.c\': a hidden file or folder cannot be read');
+  await fails('hls', { action: 'simulation', project: 'h', path: '.git/x.c' }, '\'.git/x.c\': a hidden file or folder cannot be read');
   // nothing renamed, deleted or written; the git folder as it was
   assert.deepEqual(fs.readdirSync(path.join(dir, '.git')).sort(), ['config', 'hooks', 'x.c']);
   assert.deepEqual(fs.readdirSync(path.join(dir, '.git/hooks')), []);

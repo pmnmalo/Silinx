@@ -112,7 +112,7 @@ test('#4417 the Engineering notation: the conversions write its text form (no ov
   assert.ok(barred.transitions.some((t) => t.cond.includes(B)));
   await ok('write_file', { project: 'tc4417', path: r.data.drawing, text: JSON.stringify(barred, null, 2) });
   const out = fsm.outputs[0].name;
-  await ok('set_fsm_outputs', { project: 'tc4417', path: r.data.drawing, transition: fsm.transitions[0].id, values: { [out]: '1' } });
+  await ok('set_fsm', { action: 'outputs', project: 'tc4417', path: r.data.drawing, transition: fsm.transitions[0].id, values: { [out]: '1' } });
   assert.deepEqual((await read(r.data.drawing)).transitions.map((t) => t.cond), conds);
   await ok('delete_file', { project: 'tc4417', path: r.data.drawing });
   // the ASM chart's decisions too

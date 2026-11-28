@@ -5,13 +5,14 @@
 // whole project, or one file, as a version had it: the project kept as a version first, so that a restore can be
 // undone by restoring that one). The versions are kept in the project's hidden folder, never shared nor exported.
 import * as P from './projects.js';
+import { actionTool } from './mcp-actions.js';
 import { toolError, readProject, STR, PROJECT } from './mcp-util.js';
 import { serverVersions, saveVersion, restoreServerVersion, versionBefore, diffServerVersion } from './versions.js';
 import { mergeStorage } from './merge-projects.js';
 import { fileDiff } from './mcp-file-diff.js';
 import { versionLine } from '../core/versions.js';
 
-const VERSION = { type: 'string', minLength: 1, maxLength: 20, description: 'The version\'s number (list_versions).' };
+const VERSION = { type: 'string', minLength: 1, maxLength: 20, description: 'The version\'s number (versions list).' };
 const AUTHOR = 'MCP';
 const UNTRUSTED = 'the versions\' names and authors and the files\' paths (the project\'s hidden folder, which anyone may change)';
 
@@ -31,10 +32,11 @@ export async function versionBeforeTool(tool, args) {
   return v?.error ? `WARNING: ${tool}: no version of '${args.project}' kept before it: ${v.error}.` : null;
 }
 
-export const VERSION_TOOLS = [
+// the versions', one tool's actions (#5520: VERSION_TOOLS)
+const VERSION_ACTIONS = [
   {
     name: 'save_version', title: 'Save Version',
-    description: 'Keep a version of the whole project as it is now (its text files and silinx.json), with a name, as the Project menu\'s Save Version… does: restore_version puts it back later. Versions are also made on their own: as the project is saved (at most one every 10 minutes) and before risky commands (a merge, a removal, a conversion, an import, a git pull or merge, a restore). Kept in the project\'s hidden folder: never shared, exported or committed; the older unnamed ones thinned out.',
+    description: 'Keep a version of the whole project as it is now (its text files and silinx.json), with a name, as the Project menu\'s Save Version… does: versions restore puts it back later. Versions are also made on their own: as the project is saved (at most one every 10 minutes) and before risky commands (a merge, a removal, a conversion, an import, a git pull or merge, a restore). Kept in the project\'s hidden folder: never shared, exported or committed; the older unnamed ones thinned out.',
     inputSchema: { type: 'object', properties: { project: PROJECT, name: { ...STR('The version\'s name (80 characters at most), e.g. "before the lab".'), maxLength: 200 } }, required: ['project'], additionalProperties: false },
     annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false },
     async run({ project: name, name: label = '' }) {
@@ -55,13 +57,13 @@ export const VERSION_TOOLS = [
       const list = await serverVersions(P).list(name);
       // (a damaged index's repair said first, as the History's console says it, #5908)
       const warning = await serverVersions(P).warning(name);
-      const text = [...(warning ? [`WARNING: ${warning}`] : []), list.length ? [`${list.length} version(s) of '${name}', newest first:`, ...list.map(v => `  ${versionLine(v)}`)].join('\n') : `No versions of '${name}' yet (save_version keeps one).`].join('\n');
+      const text = [...(warning ? [`WARNING: ${warning}`] : []), list.length ? [`${list.length} version(s) of '${name}', newest first:`, ...list.map(v => `  ${versionLine(v)}`)].join('\n') : `No versions of '${name}' yet (versions save keeps one).`].join('\n');
       return { text, data: { project: name, versions: list, ...(warning ? { warning } : {}) }, untrusted: list.length ? UNTRUSTED : undefined };
     },
   },
   {
     name: 'version_diff', title: 'A version against now',
-    description: 'What differs between a version (list_versions) and the project now, as the Versions… dialog shows it: the files changed since, added since and removed since (and silinx.json); with path, that file\'s change from the version to now: a drawing by its objects (added, removed, moved, changed: each by its id), any other file as a unified diff. Changes nothing.',
+    description: 'What differs between a version (versions list) and the project now, as the Versions… dialog shows it: the files changed since, added since and removed since (and silinx.json); with path, that file\'s change from the version to now: a drawing by its objects (added, removed, moved, changed: each by its id), any other file as a unified diff. Changes nothing.',
     inputSchema: { type: 'object', properties: { project: PROJECT, version: VERSION, path: STR('One file (its path): its change from the version to now.') }, required: ['project', 'version'], additionalProperties: false },
     annotations: { readOnlyHint: true },
     async run({ project: name, version: id, path = null }) {
@@ -84,7 +86,7 @@ export const VERSION_TOOLS = [
   },
   {
     name: 'restore_version', title: 'Restore Version',
-    description: 'Put the project back as a version had it (list_versions), as the Versions… dialog\'s Restore does: its text files written, those the version has not removed, its silinx.json (the project\'s own id, name and trust kept: a restore never trusts a project); with path, that file only. The project as it was is kept as a version first ("before a restore"): restore that one to undo it. The drawings\' HDL is made again.',
+    description: 'Put the project back as a version had it (versions list), as the Versions… dialog\'s Restore does: its text files written, those the version has not removed, its silinx.json (the project\'s own id, name and trust kept: a restore never trusts a project); with path, that file only. The project as it was is kept as a version first ("before a restore"): restore that one to undo it. The drawings\' HDL is made again.',
     inputSchema: { type: 'object', properties: { project: PROJECT, version: VERSION, path: STR('One file of the project to restore (its path), else the whole project.') }, required: ['project', 'version'], additionalProperties: false },
     annotations: { readOnlyHint: false, destructiveHint: true },
     async run({ project: name, version: id, path = null }) {
@@ -99,3 +101,11 @@ export const VERSION_TOOLS = [
     },
   },
 ];
+
+const ACTION = Object.fromEntries(VERSION_ACTIONS.map(t => [t.name, t]));
+export const VERSION_TOOLS = [actionTool({
+  name: 'versions', title: 'The project\'s versions (Save Version…, Versions…)',
+  description: 'The project\'s versions, kept in its hidden folder (never shared, exported or committed), made by hand, as it is saved (one every 10 minutes at most) and before risky commands (a merge, a removal, a conversion, an import, a git pull, merge or switch, a restore). action: save (the whole project now, with a name), list (newest first: number, time, author, name, why, files added +, changed ~, removed -), diff (a version against now; path: that file\'s change, a drawing by its objects), restore (a version put back, its silinx.json\'s id, name and trust kept; path: that file only; the project as it was kept first, to undo it).',
+  actions: { save: ACTION.save_version, list: ACTION.list_versions, diff: ACTION.version_diff, restore: ACTION.restore_version },
+  properties: { path: STR('One file of the project (its path): diff\'s change of it, restore\'s file (default: the whole project).') },
+})];

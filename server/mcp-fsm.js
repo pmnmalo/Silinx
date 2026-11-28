@@ -8,9 +8,11 @@
 // edit_fsm (#4974): a transition's next state, a transition added or removed, a state added or renamed, as the editor's
 // transition table does them (core/fsm-edit.js).
 import * as P from './projects.js';
+import { actionTool } from './mcp-actions.js';
 import { toolError, readProject, STR, PROJECT, projectText } from './mcp-util.js';
 
-export const FSM_TOOLS = [
+// a state diagram's settings, one tool's actions (#5520: FSM_TOOLS), and its edits
+const FSM_ACTIONS = [
   {
     name: 'set_fsm_outputs', title: 'Set a state\'s or a transition\'s outputs (state diagram)',
     description: 'Set the outputs of a state (Moore) or a transition (Mealy) of a state diagram (.fsm.json), as its editor\'s Properties do: a constant per output (1, 5, 4\'b1010) that fits its width, or a don\'t care (X or - the whole output, "1X0" or 3\'b1x0 some bits); empty clears it (to the output\'s default, or the state\'s value). A value refused is not written, with the reason. The diagram is written, its HDL made again.',
@@ -166,7 +168,7 @@ export const FSM_TOOLS = [
   },
   {
     name: 'edit_fsm', title: 'Edit a state diagram as its transition table does (state diagram)',
-    description: 'Edit a state diagram (.fsm.json) as its transition table (the Tables panel) and its diagram do (core/fsm-edit.js): next_state (transition, to; or a state\'s otherwise row: state, to), add_transition (from state to to, default itself, with condition, empty: always; before the else or right after transition after), remove_transition, add_state (name, empty: S<n>), rename_state (state, name). A name used twice, a state or transition not there: refused, nothing written. Conditions: set_fsm_condition; outputs: set_fsm_outputs. The diagram written, its HDL made again; its Check\'s errors and warnings returned.',
+    description: 'Edit a state diagram (.fsm.json) as its transition table (the Tables panel) and its diagram do (core/fsm-edit.js): next_state (transition, to; or a state\'s otherwise row: state, to), add_transition (from state to to, default itself, with condition, empty: always; before the else or right after transition after), remove_transition, add_state (name, empty: S<n>), rename_state (state, name). A name used twice, a state or transition not there: refused, nothing written. Conditions, outputs: set_fsm. The diagram written, its HDL made again; its Check\'s errors and warnings returned.',
     inputSchema: { type: 'object', properties: {
       project: PROJECT, path: STR('The state diagram: a .fsm.json file of the project.'),
       action: { type: 'string', enum: ['next_state', 'add_transition', 'remove_transition', 'add_state', 'rename_state'], description: 'What to do.' },
@@ -219,3 +221,14 @@ export const FSM_TOOLS = [
     },
   },
 ];
+
+const ACTION = Object.fromEntries(FSM_ACTIONS.map(t => [t.name.replace(/^set_fsm_/, ''), t]));
+export const FSM_TOOLS = [actionTool({
+  name: 'set_fsm', title: 'Set a state diagram\'s outputs, look, conditions or encoding',
+  description: 'Set a state diagram (.fsm.json) as its editor\'s Properties do; a value refused is not written, with the reason; the diagram written, its HDL made again. action: outputs (a state\'s, Moore, or a transition\'s, Mealy: values, a constant per output that fits its width or a don\'t care, X, - or bits as "1X0"; empty: the default), look (a state\'s or transition\'s look: fill, stroke, strokeWidth 0.5-10, color, fontSize 6-48, textStyle, font; a transition\'s dash; colours #rrggbb), condition (a transition\'s: condition over the inputs, x && !y, a == 2\'b01, empty: always; or otherwise), encoding (binary, gray, onehot, enum or user; codes: states\' binary codes, all as wide). Check\'s problems returned.',
+  actions: { outputs: ACTION.outputs, look: ACTION.look, condition: ACTION.condition, encoding: ACTION.encoding },
+  properties: {
+    state: STR('outputs, look: the state, by its name (or give transition).'),
+    transition: STR('The transition, by its id (as read_file shows it): condition\'s; outputs\', look\'s (or give state).'),
+  },
+}), ...FSM_ACTIONS.filter(t => t.name === 'edit_fsm')];

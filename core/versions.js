@@ -189,7 +189,7 @@ export function versionStore(backend, { limits = VERSION_LIMITS, lock = null } =
     /** A version's project: { version (its row), json, files }; an Error (404) for one not kept. */
     async read(name, id) {
       const v = (await index(name)).versions.find(x => x.id === String(id));
-      if (!v) throw fail(`no version ${id} of '${name}' (list_versions: the versions kept)`, 404);
+      if (!v) throw fail(`no version ${id} of '${name}' (versions list: the versions kept)`, 404);
       const text = async h => { const t = await backend.getText(name, h); if (typeof t !== 'string') throw fail(`version ${id} of '${name}': its texts are missing`, 500); return t; };
       const files = {};
       for (const [p, h] of Object.entries(v.files)) files[p] = await text(h);

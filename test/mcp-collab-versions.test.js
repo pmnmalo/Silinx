@@ -51,7 +51,7 @@ const T = 'src/timer.vhd';
 
 test('#5742 follow_project version: the owner\'s versions listed; an editor\'s save and restore done by the owner, its name the author; a viewer refused', async () => {
   await ok('new_project_from_example', { name: 'vlive', example: 'traffic' });
-  await ok('save_version', { project: 'vlive', name: 'as made' });
+  await ok('versions', { action: 'save', project: 'vlive', name: 'as made' });
   const orig = await P.readFile('vlive', T);
   const { data: { link, editLink } } = await ok('share_project', { project: 'vlive', name: 'Ana', server: base, editors: true });
   const l = parseFollowLink(link);
@@ -79,7 +79,7 @@ test('#5742 follow_project version: the owner\'s versions listed; an editor\'s s
   assert.match((await ok('share_project', { project: 'vlive', action: 'status' })).text, /Rui restored src\/timer\.vhd as version 1 had it/);
   // a version that is not there: its error, the answer's line
   const no = await call('follow_project', { link: editLink, version: { action: 'restore', id: '99' } });
-  assert.deepEqual([no.isError, no.text], [true, "follow_project: version: Rui: Restore Version: no version 99 of 'vlive' (list_versions: the versions kept)"]);
+  assert.deepEqual([no.isError, no.text], [true, "follow_project: version: Rui: Restore Version: no version 99 of 'vlive' (versions list: the versions kept)"]);
   // a viewer: listed, never saved nor restored
   assert.equal(plain((await ok('follow_project', { link, name: 'Eva2', version: { action: 'list' } })).text).split('\n')[0], "3 version(s) of the owner's, newest first:");
   const v = await call('follow_project', { link, version: { action: 'restore', id: '1' } });

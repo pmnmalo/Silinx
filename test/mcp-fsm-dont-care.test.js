@@ -32,10 +32,10 @@ test('#4891 set_fsm_outputs: a don\'t care as written (X, "1X0", 3\'b0x1), its H
     const pj = `dc${lang}`, F = 'src/dc.fsm.json', H = `src/dc.${lang === 'vhdl' ? 'vhd' : 'v'}`;
     await ok('new_project', { name: pj });
     await ok('write_file', { project: pj, path: F, text: JSON.stringify(machine(lang), null, 2) });
-    const r = await ok('set_fsm_outputs', { project: pj, path: F, state: 'A', values: { z: '"1X0"', y: 'X' } });
+    const r = await ok('set_fsm', { action: 'outputs', project: pj, path: F, state: 'A', values: { z: '"1X0"', y: 'X' } });
     assert.deepEqual(r, { isError: false, text: `State A: outputs set: z = "1X0", y = X\n${H} updated from ${F}`,
       data: { project: pj, path: F, state: 'A', outputs: { z: '"1X0"', y: 'X' }, kind: 'moore', hdl: { file: H, written: true } } });
-    const t = await ok('set_fsm_outputs', { project: pj, path: F, transition: 't1', values: { z: "3'b0x1" } });
+    const t = await ok('set_fsm', { action: 'outputs', project: pj, path: F, transition: 't1', values: { z: "3'b0x1" } });
     assert.deepEqual([t.text.split('\n')[0], t.data.outputs, t.data.kind], ["Transition A → B: outputs set: z = 3'b0x1, y = (the state's)", { z: "3'b0x1" }, 'mealy']);
     const saved = JSON.parse((await ok('read_file', { project: pj, path: F })).text);
     assert.deepEqual([saved.states[0].outputs, saved.transitions[0].outputs], [{ z: '"1X0"', y: 'X' }, { z: "3'b0x1" }]);
@@ -44,8 +44,8 @@ test('#4891 set_fsm_outputs: a don\'t care as written (X, "1X0", 3\'b0x1), its H
       : ["z = 3'b000;", "y = 1'b0;", "z = 3'b1x0;", "y = 1'bx;", "z = 3'b0x1;", "y = 1'b1;"], lang);
     // refused: too wide, a name (lower case x)
     for (const [values, why] of [[{ z: '"1X0X"' }, 'the value "1X0X" of z does not fit in 3 bit(s)'], [{ y: 'x' }, "the value 'x' of y must be a constant (e.g. 0, 1, 4'b1010, 5)"]]) {
-      const e = await call('set_fsm_outputs', { project: pj, path: F, state: 'B', values });
-      assert.deepEqual([e.isError, e.text], [true, `set_fsm_outputs: State B: ${why} (not applied)`]);
+      const e = await call('set_fsm', { action: 'outputs', project: pj, path: F, state: 'B', values });
+      assert.deepEqual([e.isError, e.text], [true, `set_fsm: State B: ${why} (not applied)`]);
     }
     // Check: no error, no warning
     assert.equal((await ok('check_drawing', { project: pj, file: F })).text, 'Process "Check State Diagram" of dc.fsm.json completed successfully.');
