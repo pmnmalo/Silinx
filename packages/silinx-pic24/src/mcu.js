@@ -14,7 +14,7 @@ const CAUSE_FLAG = (cause) => {
   if (cause === 'RESET instruction') return RCON_BITS.SWR;
   if (cause === 'watchdog') return RCON_BITS.WDTO;
   if (cause === 'MCLR') return RCON_BITS.EXTR;
-  if (/^illegal instruction|address pointer before it was written/.test(cause)) return RCON_BITS.IOPUWR;
+  if (/^illegal instruction|^BREAK |address pointer before it was written/.test(cause)) return RCON_BITS.IOPUWR;
   return 0;
 };
 

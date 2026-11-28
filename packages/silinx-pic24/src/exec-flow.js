@@ -1,7 +1,7 @@
 // silinx-pic24 - the program flow (#5480, DS70000157 section 5): NOP and NOPR; BRA (always, on a condition, Wn), CALL,
 // RCALL, GOTO (an address, Wn); RETURN, RETLW, RETFIE; REPEAT; CPSEQ, CPSNE, CPSGT, CPSLT; DISI; and the control
-// instructions RESET, PWRSAV, CLRWDT, BOOTSWP, PUSH.S, POP.S. A change of the PC takes 2 cycles (the second a NOP),
-// a return 3 (2 when an exception is pending).
+// instructions RESET, PWRSAV, CLRWDT, BOOTSWP, PUSH.S, POP.S; BREAK, which with no debugger attached resets the device
+// (#6041). A change of the PC takes 2 cycles (the second a NOP), a return 3 (2 when an exception is pending).
 
 import { skipNext } from './exec-bit.js';
 import { pushPopShadow } from './exec-move.js';
@@ -135,6 +135,14 @@ function control(cpu, op) {
 
 function nop() {}
 
+// BREAK, a software breakpoint (XC16's __builtin_software_breakpoint, its default trap handler's): a debugger stops
+// there; with none attached, as here, the device resets (XC16's manual; the Programmer's Reference Manual has no entry
+// for it), RCON's IOPUWR set (#6041). The top byte's other words are illegal.
+function brk(cpu, op) {
+  if (op === 0xda4000) { cpu.deviceReset('BREAK with no debugger attached'); cpu.npc = 0; return; }
+  cpu.illegal(op);
+}
+
 /** The handlers by the instruction word's top byte. */
 export function flowOps(ops) {
   ops[0x00] = nop;
@@ -149,4 +157,5 @@ export function flowOps(ops) {
   ops[0xe6] = ops[0xe7] = cps;
   ops[0xfc] = disi;
   ops[0xfe] = control;
+  ops[0xda] = brk;
 }
