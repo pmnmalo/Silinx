@@ -8,7 +8,8 @@
 //   node scripts/docs-screenshots.mjs hero gates      the shots named (their names: --list)
 //
 // SHOTS is the list: a shot's `ui` gives the interfaces it is made in (silinx, ise: the ISE style one's file ends in
-// -ise), `lang` its languages (en, pt: the Portuguese one's ends in -pt).
+// -ise), `lang` its languages (en, pt: the Portuguese one's ends in -pt); `keepConsole` keeps the console's lines of its run (the
+// shot empties it itself before), which the others' pictures never show.
 import fs from 'node:fs';
 import fsp from 'node:fs/promises';
 import path from 'node:path';
@@ -277,7 +278,318 @@ export const SHOTS = [
       await sleep(1500);
     },
   },
+  {
+    name: 'mode-cards',
+    about: 'New Project: its three modes, Circuit, Board and System',
+    async run(page) {
+      await page.menu('File', 'New Project…');
+      await page.waitFor(() => !!document.querySelector('.dlg-overlay .kind-cards'), [], { what: 'New Project\'s modes' });
+      await sleep(600);
+    },
+  },
+  {
+    name: 'system-editor',
+    about: 'The System editor: the uart-fpga-pico example, a Basys2 and a Raspberry Pi Pico linked by a UART',
+    async run(page, env) {
+      await system(page, env, 'uart-fpga-pico', 'uart_fpga_pico.sys.json');
+    },
+  },
+  {
+    name: 'system-wiring',
+    about: 'The System editor\'s Wiring: the i2c-avr example pin by pin, its 5 V wire on a 3.3 V input marked',
+    async run(page, env) {
+      await system(page, env, 'i2c-avr', 'i2c_avr.sys.json');
+      await page.click(`${SYS_ED} .sys-wiring-btn`);
+      await page.waitFor((ed) => document.querySelector(`${ed} .sys-wire-row`), [SYS_ED], { what: 'the wiring' });
+      await sleep(800);
+    },
+  },
+  {
+    name: 'system-try',
+    about: 'Try it of a System: the uart-avr example run 100 ms, the link inspector\'s bytes',
+    async run(page, env) {
+      await system(page, env, 'uart-avr', 'uart_avr.sys.json');
+      await page.click(`${SYS_ED} .sys-sim-btn`);
+      await page.waitFor((ed) => document.querySelector(`${ed} .sys-sim-panel:not([hidden]) .sys-run-for`), [SYS_ED], { what: 'Try it' });
+      await page.click(`${SYS_ED} .sys-run-for`);
+      await page.waitFor(() => { const s = window.Silinx.active.systemEditor.sim?.state(); return s && !s.running && s.now >= 100e9; }, [], { what: '100 ms run', timeout: 120000 });
+      await sleep(800);
+    },
+  },
+  {
+    name: 'system-emulator',
+    about: 'The System Emulator: the uart-avr example, the Basys2 and the Arduino Uno side by side, running',
+    async run(page, env) {
+      await system(page, env, 'uart-avr', 'uart_avr.sys.json');
+      await emulateSystem(page);
+      await zoomOut(page, 0.7);
+      await sleep(3000);
+    },
+  },
+  {
+    name: 'zynq',
+    about: 'A Zynq-7000: the uart-zynq example on a Zybo Z7, its PS\'s program and its PL, run, the PS\'s hello on the terminal',
+    async run(page, env) {
+      await system(page, env, 'uart-zynq', 'uart_zynq.sys.json');
+      await page.click(`${SYS_ED} .sys-sim-btn`);
+      await page.waitFor((ed) => document.querySelector(`${ed} .sys-sim-panel:not([hidden]) .sys-run-for`), [SYS_ED], { what: 'Try it' });
+      await page.click(`${SYS_ED} .sys-run-for`);
+      await page.waitFor((ed) => /Hello from the Cortex-A9/.test(document.querySelector(`${ed} .sys-term-out[data-term="term"]`)?.textContent || '') && !window.Silinx.active.systemEditor.sim.state()?.running,
+        [SYS_ED], { what: 'the hello', timeout: 300000 });
+      await sleep(800);
+    },
+  },
+  {
+    name: 'pic24-board',
+    about: 'A processor board emulated: the traffic-pic24 example on the Explorer 16/32, its LCD',
+    async run(page, env) {
+      await system(page, env, 'traffic-pic24', 'traffic_pic24.sys.json');
+      await emulateSystem(page);
+      await page.waitFor((e) => [...document.querySelectorAll(`${e} .sys-exp-lcd-row`)].some((r) => r.textContent.trim()), [SYS_EMU], { what: 'the LCD written', timeout: 60000 });
+      await sleep(2500);
+    },
+  },
+  {
+    name: 'pico-shield',
+    about: 'A Raspberry Pi Pico with its shield emulated: the blinky-pico example',
+    async run(page, env) {
+      await system(page, env, 'blinky-pico', 'blinky_pico.sys.json');
+      await emulateSystem(page);
+      await page.waitFor(() => !!document.querySelector('.sys-emu-circuit[data-node="shield"]'), [], { what: 'the shield emulated', timeout: 60000 });
+      await zoomOut(page, 0.7);
+      await sleep(3000);
+    },
+  },
+  {
+    name: 'analog',
+    about: 'Analog parts in a circuit: an RC oscillator on a 74LS14 on the oscilloscope, a potentiometer, an LED and a voltmeter, tried',
+    async run(page, env) {
+      await project(env, 'analog', { kind: 'design', top: '', files: { 'src/analog.circ.json': JSON.stringify(ANALOG, null, 2) } });
+      await page.openProject('analog');
+      await open(page, 'src/analog.circ.json');
+      await panels(page, { side: false, console: false });
+      await foldProps(page, { all: true });
+      const ed = '.doc:not([hidden]) .circuit-editor';
+      await page.click(`${ed} .circ-sim-btn`);
+      await page.waitFor((e) => document.querySelectorAll(`${e} .circ-canvas [data-id=OSC1] .circ-scope-trace`).length === 2 && document.querySelector(`${e} .circ-canvas [data-id=D1] .circ-led.lit`),
+        [ed], { what: 'the traces, the LED lit', timeout: 30000 });
+      await sleep(2000);
+    },
+  },
+  {
+    name: 'petri',
+    about: 'A Petri net tried: the lock example\'s alarm, its tokens moved by the clock steps',
+    async run(page, env) {
+      await example(page, env, 'lock', 'lock');
+      await open(page, 'src/alarm.pn.json');
+      const ed = '.doc:not([hidden]) .petri-editor';
+      await page.click(`${ed} .pn-tab-btn`, { text: 'Try it' });
+      await page.waitFor((e) => document.querySelector(`${e} .pn-sim-ins input[type=checkbox]`), [ed], { what: 'Try it' });
+      // fail held: two clock steps, the token from none to two, fail3 ready
+      await page.click(`${ed} .pn-sim-ins input[type=checkbox]`);
+      for (let k = 0; k < 2; k++) { await page.click(`${ed} .asm-codebar .asm-btn`, { text: '⏭ Clock step' }); await sleep(400); }
+      await page.waitFor((e) => /two=1/.test(document.querySelector(`${e} .pn-marking`)?.textContent || ''), [ed], { what: 'the token in two' });
+      await sleep(800);
+    },
+  },
+  {
+    name: 'hls-report',
+    about: 'C synthesis (HLS): the isqrt example\'s C source and its synthesis report beside it',
+    async run(page, env) {
+      await example(page, env, 'isqrt', 'isqrt');
+      await page.waitFor(() => window.SilinxApp.S.sources.some((s) => s.view && s.path === 'src/isqrt.c'), [], { what: 'the C module' });
+      await open(page, 'src/isqrt.c');
+      await page.rightClick(await page.eval(() => {
+        const r = [...document.querySelectorAll('#doc-tabs .tab')].find((x) => x.querySelector('.tlabel')?.textContent === 'isqrt.c' && x.getClientRects().length).getBoundingClientRect();
+        return { x: r.left + r.width / 3, y: r.top + r.height / 2 };
+      }));
+      await page.click('body > .menu-popup .mi', { text: 'Show C Synthesis Report Beside' });
+      await page.waitFor(() => window.Silinx.docs.find((d) => d.id === 'crep:src/isqrt.c')?.el.getClientRects().length, [], { what: 'the report beside', timeout: 60000 });
+      await panels(page, { side: false, console: false });
+      await sleep(1000);
+    },
+  },
+  {
+    name: 'verify', keepConsole: true,
+    about: 'Verify Equivalence: a counter against its reference, the counterexample\'s test bench simulated, the difference in the console',
+    async run(page, env) {
+      await project(env, 'verify', { top: 'cnt', files: { 'src/cnt.vhd': CNT, 'sim/cnt_ref.v': CNT_REF } });
+      await page.openProject('verify');
+      await task(page, 'sim');
+      await clearConsole(page);
+      await page.treeRow('#hier', 'cnt', { right: true });
+      await page.click('body > .menu-popup .mi', { text: 'Verify Equivalence…' });
+      await page.waitDialog('Verify Equivalence');
+      await page.click('.dlg-buttons .btn.primary');
+      await page.waitFor(() => window.Silinx.active?.id === 'isim:verify_cnt' && window.Silinx.active.view && !window.Silinx.active.view.state.running
+        && /VERIFY FAILED/.test(window.__console()), [], { what: 'the counterexample simulated', timeout: 120000 });
+      await panels(page, { console: true });
+      await page.eval(() => document.querySelector('.doc:not([hidden]) canvas')?.focus());
+      await page.key('f');
+      await sleep(1000);
+    },
+  },
+  {
+    name: 'logic-analyzer',
+    about: 'The logic analyzer\'s settings: blinky\'s signals to watch on the board, the samples, the trigger',
+    async run(page, env) {
+      await example(page, env, 'blinky', 'blinky');
+      await task(page, 'impl');
+      await page.eval(async () => { window.SilinxApp.S.toolchain = await (await import('/js/api.js')).api.toolchain(); window.SilinxApp.renderProcesses(); });
+      await page.treeRow('#procs', 'Logic Analyzer Settings', { dbl: true });
+      const d = '.dlg.capture-dialog';
+      await page.waitFor((x) => document.querySelector(x), [d], { what: 'the settings' });
+      await page.eval((x) => {
+        const dlg = document.querySelector(x), list = dlg.querySelector('.capture-probes');
+        for (const o of list.options) o.selected = ['u_knight.count', 'u_knight.dir'].includes(o.value);
+        list.dispatchEvent(new Event('change'));
+        const depth = dlg.querySelector('.capture-depth'); depth.value = '1024'; depth.dispatchEvent(new Event('input'));
+        const pre = dlg.querySelector('.capture-pre'); pre.value = '256'; pre.dispatchEvent(new Event('input'));
+        [...dlg.querySelectorAll('button')].find((b) => /condition/.test(b.textContent) && !b.title).click();
+        const [sig, op] = [...dlg.querySelectorAll('.capture-cond')].pop().querySelectorAll('select');
+        sig.value = 'u_knight.dir'; op.value = 'rise'; op.dispatchEvent(new Event('input'));
+      }, d);
+      await sleep(800);
+    },
+  },
+  {
+    name: 'lab', keepConsole: true,
+    about: 'A guided lab beside the project: the gates example\'s First steps, its first steps checked',
+    async run(page, env) {
+      await example(page, env, 'gates', 'gates');
+      await clearConsole(page);
+      await page.menu('Project', 'Guided Labs…');
+      await page.waitDialog('Guided Labs');
+      await page.click('.dlg-overlay .lab-pick[data-lab="gates-first-steps"]');
+      await page.waitNoDialog();
+      const d = '.doc:not([hidden]) .lab';
+      await page.waitFor((x) => window.Silinx.active?.id === 'lab:gates-first-steps' && document.querySelector(x)?.dataset.ready === '1', [d], { what: 'the lab' });
+      for (const k of [1, 2]) {
+        await page.click(`${d} .lab-bar .asm-btn`, { text: 'Check Step' });
+        await page.waitFor((x, n) => document.querySelector(`${x} .lab-num`)?.textContent === `Step ${n + 1} of 5` && !document.querySelector(`${x} .lab-bar [data-cmd="check-step"]`).disabled,
+          [d, k], { what: `step ${k} done`, timeout: 60000 });
+      }
+      await panels(page, { console: true });
+      await sleep(800);
+    },
+  },
+  {
+    name: 'grading',
+    about: 'An exercise graded: the counter4 exercise\'s tests run on a design that forgets its enable, their verdicts and points',
+    async run(page, env) {
+      const ex = (f) => fs.readFileSync(path.join(ROOT, 'exercises/counter4', f), 'utf8');
+      const right = ex('ref/counter4.vhd');
+      await project(env, 'counter4', { board: 'basys2', top: 'counter4', files: { 'src/counter4.vhd': right.replace("elsif en = '1' then", 'else'),
+        'counter4.exercise.json': ex('counter4.exercise.json'), 'tests/count.vec': ex('tests/count.vec'), 'ref/counter4.vhd': right, 'tb/tb_counter4.vhd': ex('tb/tb_counter4.vhd') } });
+      // (the teacher's reference and test bench beside the exercise: files of the folder, not sources of the project)
+      const pj = await env.server.api('GET', '/api/projects/counter4');
+      delete pj.fileTree;
+      pj.files = pj.files.filter((f) => f.path === 'src/counter4.vhd');
+      await env.server.api('PUT', '/api/projects/counter4', pj);
+      await page.openProject('counter4');
+      await page.menu('Project', 'Exercise…');
+      const d = '.doc:not([hidden]) .ex';
+      await page.waitFor((x) => window.Silinx.active?.id === 'exercise:counter4.exercise.json' && document.querySelector(x)?.dataset.ready === '1', [d], { what: 'the exercise' });
+      const before = await page.eval(() => window.__console().length);
+      await page.click(`${d} .ex-bar .tb-more-btn`);
+      await page.click(`${d} .ex-bar .tb-more-menu .asm-btn`, { text: 'Run All Tests' });
+      await page.waitFor((n) => /Process "Run All Tests" (completed|failed)/.test(window.__console().slice(n)), [before], { what: 'the tests run', timeout: 120000 });
+      await panels(page, { console: false });
+      await sleep(800);
+    },
+  },
+  {
+    name: 'versions',
+    about: 'Project ▸ Versions…: the stopwatch example\'s versions, each kept with a name',
+    async run(page, env) {
+      await example(page, env, 'stopwatch', 'stopwatch');
+      await page.eval(() => localStorage.setItem(Object.keys(localStorage).find((k) => k.endsWith('silinx.collab.name')) || 'silinx.collab.name', 'Ana'));
+      await open(page, 'src/stopwatch.vhd');
+      for (const [k, name] of [[0, 'the example as it is'], [1, 'the lap time'], [2, 'faster tenths']]) {
+        if (k) {
+          await page.eval((n) => { const e = window.Silinx.active.editor; e.setValue(`${e.getValue()}-- change ${n}\n`); }, k);
+          await page.eval(() => window.SilinxApp.saveAll());
+          await sleep(500);
+        }
+        await page.menu('Project', 'Save Version…');
+        await page.waitDialog('Save Version');
+        await page.fill('.dlg-overlay input[type=text]', name);
+        await page.dialogButton('OK');
+        await page.waitConsole(new RegExp(`saved: ${name}\\.$`, 'm'));
+      }
+      await page.menu('Project', 'Versions…');
+      await page.waitDialog();
+      await page.waitFor(() => document.querySelectorAll('.dlg-overlay table.versions tbody tr').length >= 3 && !document.querySelector('.dlg-overlay [data-loading]'), [], { what: 'the versions' });
+      await sleep(800);
+    },
+  },
 ];
+
+/** A project made from its files (the one before removed), not opened. */
+async function project(env, name, opts) {
+  await env.server.api('DELETE', `/api/projects/${encodeURIComponent(name)}`).catch(() => {});
+  await makeProject(env, { name, ...opts });
+}
+/** The analog shot's circuit: test/ui/circuit-scope.test.js's RC oscillator on its oscilloscope, and
+ *  test/ui/circuit-analog.test.js's potentiometer driving an LED through a resistor, a voltmeter on its wiper. */
+const ANALOG = { format: 'silinx-circuit', version: 1, name: 'analog', lang: 'vhdl',
+  parts: [{ id: 'P1', type: 'supply', x: -10, y: 0 }, { id: 'U1', type: '7414', x: 0, y: 3 }, { id: 'R1', type: 'resistor', x: 0, y: 7, ohms: 1000 },
+    { id: 'C1', type: 'capacitor', x: -1, y: 9, farads: 1e-6 }, { id: 'OSC1', type: 'oscilloscope', x: 12, y: 24, tdiv: 0.0005, level: 1.2 },
+    { id: 'P2', type: 'supply', x: 24, y: 2 }, { id: 'RV1', type: 'potentiometer', x: 28, y: 0, ohms: 10000, pos: 25 }, { id: 'R2', type: 'resistor', x: 29, y: 4, ohms: 330 },
+    { id: 'D1', type: 'led', x: 35, y: 4 }, { id: 'VM1', type: 'voltmeter', x: 29, y: 10 }],
+  wires: [{ id: 'w1', points: [[-10, 0], [0, 0]], color: 'red' }, { id: 'w2', points: [[6, 3], [6, 5], [-9, 5], [-9, 1], [-10, 1]], color: 'black' },
+    { id: 'w3', points: [[0, 3], [0, 7]], color: 'blue' }, { id: 'w4', points: [[1, 3], [1, 4], [4, 4], [4, 7]], color: 'blue' },
+    { id: 'w5', points: [[0, 7], [0, 9]], color: 'blue' }, { id: 'w6', points: [[-1, 9], [-10, 9], [-10, 1]], color: 'black' },
+    { id: 'w7', points: [[4, 7], [4, 22], [12, 22], [12, 24]], color: 'yellow' }, { id: 'w8', points: [[0, 9], [0, 26], [13, 26], [13, 24]], color: 'blue' },
+    { id: 'w9', points: [[24, 2], [28, 2], [28, 0]], color: 'red' }, { id: 'w10', points: [[29, 0], [29, 4]], color: 'green' },
+    { id: 'w11', points: [[33, 4], [35, 4]], color: 'green' }, { id: 'w12', points: [[30, 0], [30, -2], [36, -2], [36, 4]], color: 'black' },
+    { id: 'w13', points: [[29, 4], [29, 10]], color: 'green' }, { id: 'w14', points: [[36, 4], [36, 10], [30, 10]], color: 'black' },
+    { id: 'w15', points: [[24, 3], [24, 12], [30, 12], [30, 10]], color: 'black' }] };
+/** The verify shot's counter and its reference (test/ui/verify.test.js's): the reference counts in decimal, the counter
+ *  in binary. */
+const CNT = `library ieee; use ieee.std_logic_1164.all; use ieee.numeric_std.all;
+entity cnt is port (clk, rst, en : in std_logic; q : out std_logic_vector(3 downto 0)); end cnt;
+architecture rtl of cnt is
+  signal c : unsigned(3 downto 0) := (others => '0');
+begin
+  process (clk) begin
+    if rising_edge(clk) then
+      if rst = '1' then c <= (others => '0'); elsif en = '1' then c <= c + 1; end if;
+    end if;
+  end process;
+  q <= std_logic_vector(c);
+end rtl;
+`;
+const CNT_REF = `module cnt_ref (input clk, rst, en, output [3:0] q);
+  reg [3:0] c = 0;
+  assign q = c;
+  always @(posedge clk) if (rst) c <= 0; else if (en) c <= (c == 9) ? 0 : c + 1;
+endmodule
+`;
+/** The System editor and the System Emulator of the active document. */
+const SYS_ED = '.doc:not([hidden]) .system-editor', SYS_EMU = '.doc:not([hidden]) .sys-emu';
+/** A System example's project made, opened, its System document open in the System editor. */
+async function system(page, env, name, file) {
+  await example(page, env, name, name);
+  await task(page, 'edit');
+  await page.eval((f) => window.SilinxApp.openFile(f), file);
+  await page.waitFor((ed) => document.querySelector(ed), [SYS_ED], { what: 'the System editor', timeout: 30000 });
+  await panels(page, { console: false });
+  await sleep(800);
+}
+/** The page seen as the browser's zoom `z` shows it (0.7: 70 %), the picture still SIZE: what a System's boards need. */
+async function zoomOut(page, z) {
+  await page.send('Emulation.setDeviceMetricsOverride', { width: Math.round(SIZE.width / z), height: Math.round(SIZE.height / z), deviceScaleFactor: z, mobile: false });
+  await page.eval(() => dispatchEvent(new Event('resize')));
+  await sleep(1000);
+}
+/** The active System's Emulate: its boards in the System Emulator, running. */
+async function emulateSystem(page) {
+  await page.click(`${SYS_ED} .sys-emu-btn`);
+  await page.waitFor((e) => document.querySelector(`${e} .sysemu-run`)?.textContent === '⏸ Pause', [SYS_EMU], { what: 'the System Emulator running', timeout: 120000 });
+  await panels(page, { side: false, console: false });
+  await sleep(1500);
+}
 
 /** A shot's file in docs/images/ for an interface and a language. */
 export const shotFile = (shot, ui, lang) => `${shot.name}${ui === 'ise' ? '-ise' : ''}${lang === 'pt' ? '-pt' : ''}.webp`;
@@ -295,7 +607,8 @@ async function shoot(env, shot, ui, lang) {
     await page.goto(env.server.url);
     await page.waitFor(() => window.SilinxApp && document.querySelector('#menubar .item') && window.Silinx?.startupChecked, [], { what: 'app boot', timeout: 30000 });
     await shot.run(page, env, { ui, lang });
-    await clearConsole(page);
+    // (a shot whose console shows its run's lines empties it itself before its run)
+    if (!shot.keepConsole) await clearConsole(page);
     await sleep(400);
     // the temporary workspace shown as the default one, ~/Silinx-projects (the Start page's Where Projects Are Kept)
     await page.eval((ws) => {
