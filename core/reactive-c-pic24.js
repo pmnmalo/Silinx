@@ -12,15 +12,15 @@ import { mcuBoard } from './system-doc.js';
 
 // the board's buttons and LEDs (packages/silinx-pic24/src/explorer1632.js), and the pins it leaves free: not its
 // programming pins (RB0, RB1), its analog inputs (RB4, RB5), its USB-UART (RF4, RF5), its LCD (RE0-RE7, RB15, RD4, RD5),
-// its EEPROM (RG6-RG8, RD12), its crystals (RC12-RC15)
+// its EEPROM (RG6-RG8, RG0: the PIM's jumpers as they come, #5484), its crystals (RC12-RC15)
 const BUTTONS = ['RD6', 'RD13', 'RD7', 'RA7'];
 const LEDS = ['RA0', 'RA1', 'RA2', 'RA3', 'RA4', 'RA5', 'RA6', 'RA7'];
 const FREE = ['RB2', 'RB3', ...[6, 7, 8, 9, 10, 11, 12, 13, 14].map((b) => `RB${b}`), 'RD0', 'RD1', 'RD2', 'RD3', 'RD8', 'RD9', 'RD10', 'RD11',
-  'RD14', 'RD15', 'RF0', 'RF1', 'RF2', 'RF3', 'RF7', 'RF8', 'RF12', 'RF13', 'RG0', 'RG1', 'RG2', 'RG3', 'RG9', 'RG12', 'RG13', 'RG14', 'RG15',
+  'RD14', 'RD15', 'RF0', 'RF1', 'RF2', 'RF3', 'RF7', 'RF8', 'RF12', 'RF13', 'RD12', 'RG1', 'RG2', 'RG3', 'RG9', 'RG12', 'RG13', 'RG14', 'RG15',
   'RA9', 'RA10', 'RA14', 'RA15', 'RE8', 'RE9', 'RC1', 'RC2', 'RC3', 'RC4'];
 // what the board puts on a pin a port is given (a warning)
 const USED = { RF4: 'the USB-UART\'s RX', RF5: 'the USB-UART\'s TX', RB0: 'the PICkit\'s PGED', RB1: 'the PICkit\'s PGEC', RB4: 'the temperature sensor\'s',
-  RB5: 'the potentiometer\'s', RB15: 'the LCD\'s RS', RD4: 'the LCD\'s E', RD5: 'the LCD\'s R/W', RD12: 'the EEPROM\'s CS', RG6: 'the EEPROM\'s SCK', RG7: 'the EEPROM\'s SO',
+  RB5: 'the potentiometer\'s', RB15: 'the LCD\'s RS', RD4: 'the LCD\'s E', RD5: 'the LCD\'s R/W', RG0: 'the EEPROM\'s CS', RG6: 'the EEPROM\'s SCK', RG7: 'the EEPROM\'s SO',
   RG8: 'the EEPROM\'s SI', RC12: 'the 8 MHz crystal\'s', RC15: 'the 8 MHz crystal\'s', RC13: 'the 32 kHz crystal\'s', RC14: 'the 32 kHz crystal\'s',
   ...Object.fromEntries(['RE0', 'RE1', 'RE2', 'RE3', 'RE4', 'RE5', 'RE6', 'RE7'].map((p, i) => [p, `the LCD's D${i}`])) };
 // XC16's names a unit uses or that its header declares and a port could take

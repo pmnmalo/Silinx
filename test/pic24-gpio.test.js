@@ -6,7 +6,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { deviceWith, withConfig, runUntil } from './pic24-lib.mjs';
-import { Explorer1632, EXPLORER_1632, Pic24Node } from '../packages/silinx-pic24/src/index.js';
+import { Explorer1632, EXPLORER_1632, PIM_PINS, Pic24Node } from '../packages/silinx-pic24/src/index.js';
 import { pic24Assemble } from './pic24-asm.mjs';
 
 const WDT_OFF = 0xffff9f;
@@ -77,6 +77,35 @@ test('#5481 the Explorer 16/32: its buttons\' pins pulled up, a press pulls them
   mcu.cpu.wr(A.LAT, 0x0081, 0);
   assert.deepEqual(Object.entries(board.leds()).filter(([, on]) => on).map(([d]) => d), ['D3', 'D10']);
   assert.equal(EXPLORER_1632.buttons.S5, EXPLORER_1632.leds.D10, 'S5 and D10 share RA7');
+});
+
+// the Explorer 16/32's nets as its schematic names them (revision 6.3: P<the PIM's pin>_<name>, sheet 1's LEDs, Buttons,
+// Potentiometer, Temperature Sensor, USB to UART, LCD and Serial EEPROM; sheet 2's mikroBUS Interface)
+const NETS = {
+  leds: { D3: 17, D4: 38, D5: 58, D6: 59, D7: 60, D8: 61, D9: 91, D10: 92 },
+  buttons: { S3: 83, S4: 80, S5: 92, S6: 84 },
+  analog: { R6: 20, TC1047A: 21 },
+  uart: { rx: 49, tx: 50 },
+  lcd: { data: [93, 94, 98, 99, 100, 3, 4, 5], rs: 44, e: 81, rw: 82 },
+  eeprom: { sck: 10, so: 11, si: 12, cs: 79 },
+  mikrobus: {
+    A: { AN: 25, RST: 95, CS: 14, SCK: 10, MISO: 11, MOSI: 12, PWM: 72, INT: 67, RX: 52, TX: 51, SCL: 57, SDA: 56 },
+    B: { AN: 24, RST: 19, CS: 23, SCK: 55, MISO: 54, MOSI: 53, PWM: 78, INT: 18, RX: 49, TX: 50, SCL: 57, SDA: 56 },
+  },
+};
+const pimToDevice = (v) => (typeof v === 'number' ? PIM_PINS[v] : Array.isArray(v) ? v.map(pimToDevice) : Object.fromEntries(Object.entries(v).map(([k, x]) => [k, pimToDevice(x)])));
+
+test('#5484 the Explorer 16/32\'s pins: its schematic\'s nets through the PIM\'s pins are the board\'s; the EEPROM\'s CS RG0 (the PIM\'s jumpers as they come, not RD12); every port pin on the PIM\'s header but SOSCI / SOSCO', async () => {
+  const { analog, ...nets } = NETS;
+  const { analog: an, primaryHz, ...board } = EXPLORER_1632;
+  assert.deepEqual(pimToDevice(nets), board);
+  // (the analog parts by their pins' channels: AN5 RB5, AN4 RB4)
+  assert.deepEqual([pimToDevice(analog), an, primaryHz], [{ R6: 'RB5', TC1047A: 'RB4' }, { R6: 'AN5', TC1047A: 'AN4' }, 8e6]);
+  assert.equal(EXPLORER_1632.eeprom.cs, 'RG0');
+  const { dev } = await dev0();
+  const onHeader = new Set(Object.values(PIM_PINS));
+  assert.deepEqual(dev.ports.names.filter((p) => !onHeader.has(p)), ['RC13', 'RC14']);
+  assert.ok([...onHeader].every((p) => dev.ports.names.includes(p)));
 });
 
 test('#6027 the JTAG port, on in an erased FICD, takes RA0, RA1, RA4 and RA5 (TMS, TCK, TDI, TDO): the LEDs D3, D4, D7, D8 dark, a warning once a pin; JTAGEN off gives them back', async () => {

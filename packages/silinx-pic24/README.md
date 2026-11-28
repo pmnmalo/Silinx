@@ -31,7 +31,10 @@ The device and its peripherals (since 0.2.0, [#5481](https://github.com/pmnmalo/
   dedicated timers, IC1–6 and OC1–6 (compare, edge-aligned PWM, synchronised to a timer).
 
 The Explorer 16/32 board around it (`Explorer1632`): the LEDs D3–D10, the buttons S3–S6, the potentiometer R6 and
-the TC1047A temperature sensor, the USB-UART, the 16x2 character LCD on the PMP, the 25LC256 EEPROM on SPI.
+the TC1047A temperature sensor, the USB-UART, the 16x2 character LCD on the PMP, the 25LC256 EEPROM on SPI (its CS on
+RG0, with the PIM's jumpers as they come). Its pins are read from the board's schematic (revision 6.3) and the PIM's
+information sheet (DS50002423A): `EXPLORER_1632` (its parts', its mikroBUS sockets'), `PIM_PINS` (the device's pin on
+each of the PIM's 100).
 
 Left out: center-aligned PWM, dead time, auto-shutdown, the Faults and the cascaded 32-bit IC / OC; the pins' waveforms of SPI, I²C and the PMP (a word, an
 event, a transaction); their slave modes; USB, the RTCC, the CRC, the comparators, the CTMU, DMA and the
