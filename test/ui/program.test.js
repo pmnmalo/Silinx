@@ -191,6 +191,23 @@ uiTest('#4683 Program: the Zybo Z7\'s chain, the ARM DAP in bypass and the FPGA 
   await noWarnings(page);
 }, { build: DEV, timeout: 120000 });
 
+// #5080: the Basys2's chain as a real one scans (TDI, the XC3S250E, the XCF02S, TDO): the FPGA position 1, selected, its
+// .bit; the PROM position 2; in the Silinx and ISE style interfaces
+uiTest('#5080 Program: the Basys2\'s chain, the FPGA at position 1 (selected, its .bit) and the XCF02S PROM at position 2', E, async (page) => {
+  await makeProject(env, { name: 'ProgChain', template: 'gates' });
+  const chain = () => page.eval(() => [...document.querySelectorAll('#workspace > .doc:not([hidden]) .impact-chain .impact-dev')]
+    .map((d) => [d.querySelector('.chipbox').textContent, d.children[2].textContent, d.classList.contains('sel')]));
+  for (const ui of ['silinx', 'ise']) {
+    await useInterface(page, ui);
+    await page.openProject('ProgChain');
+    await page.eval(() => window.SilinxApp.openImpact());
+    await page.waitFor(() => !!document.querySelector('#workspace > .doc:not([hidden]) .impact-chain .impact-dev'), [], { what: 'iMPACT' });
+    const c = await chain();
+    assert.deepEqual(c.map(([name, pos, sel]) => [name, pos.replace(/^.*· /, ''), sel]), [['XC3S100E/XC3S250E', 'position 1', true], ['XCF02S', 'position 2', false]], `${ui}: ${JSON.stringify(c)}`);
+  }
+  await noWarnings(page);
+}, { build: DEV, timeout: 120000 });
+
 // #3711: on a board whose maker's tool writes its flash over its USB (the Mimas V2), the panel's note says that first:
 // the tool, build/<top>_prom.bin and its command; a Basys2's note has no such line; in the Silinx and ISE style interfaces
 uiTest('#3711 Program: on the Mimas V2, the note says how to program its flash with MimasV2Config and the .bin', E, async (page) => {
