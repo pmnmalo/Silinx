@@ -1,0 +1,43 @@
+// The MCP server (#6157, #6159), as the Design pane's badges and menus: a drawing's hardware views on its device only.
+// related_view's gate-level schematic and convert_module refused on a node that is no device (a processor board's
+// shield) and on a microcontroller's drawing, with their words; an FPGA's as before. convert_module refuses a circuit's
+// generated HDL module as the other drawings' (its drawing its base, #6159).
+import { test, before, after } from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import { scratchEnv } from './server-helpers.js';
+import { unlabelled } from './mcp-label.js';
+
+let tmp;
+before(async () => { tmp = await scratchEnv('silinx-mcp-device-views-'); });
+after(() => fs.rmSync(tmp, { recursive: true, force: true }));
+
+const { handle } = await import('../server/mcp.js');
+let id = 0;
+async function call(name, args = {}) {
+  const r = (await handle({ jsonrpc: '2.0', id: ++id, method: 'tools/call', params: { name, arguments: args } })).result;
+  return { text: r.content[0].text, data: unlabelled(r.structuredContent), isError: r.isError };
+}
+const ok = async (name, args) => { const r = await call(name, args); assert.equal(r.isError, false, r.text); return r; };
+const fails = async (name, args, message) => { const r = await call(name, args); assert.deepEqual([r.isError, r.text.split('\n')[0]], [true, `${name}: ${message}`]); };
+const FSM = JSON.stringify({ name: 'ctl', lang: 'vhdl', states: [{ id: 's0', name: 'S0', x: 100, y: 100 }, { id: 's1', name: 'S1', x: 300, y: 100 }], initial: 's0', inputs: [{ name: 'go', width: 1 }], outputs: [{ name: 'led', width: 1 }],
+  transitions: [{ from: 's0', to: 's1', cond: 'go' }, { from: 's1', to: 's0', cond: '' }], moore: { s1: { led: '1' } } });
+
+test('#6157 related_view schematic: refused on a shield (a node that is no device) and on a microcontroller\'s drawing; an FPGA\'s as before', async () => {
+  await ok('new_project_from_example', { name: 'uno', example: 'blinky-arduino' });
+  await fails('related_view', { project: 'uno', path: 'shield/shield.circ.json', view: 'schematic' }, 'shield/shield.circ.json: no hardware view on a node that is no device (a circuit, a shield: its drawing alone)');
+  await ok('write_file', { project: 'uno', path: 'uno/ctl.fsm.json', text: FSM });
+  await fails('related_view', { project: 'uno', path: 'uno/ctl.fsm.json', view: 'schematic' }, 'uno/ctl.fsm.json: no hardware view on a microcontroller (its program is made from it)');
+  await ok('new_project_from_example', { name: 'fpga', example: 'traffic' });
+  assert.equal(JSON.parse((await ok('related_view', { project: 'fpga', path: 'src/traffic.fsm.json', view: 'schematic' })).text.replace(/\n\[End of untrusted[\s\S]*$/, '')).name, 'traffic');
+});
+
+test('#6157 #6159 convert_module: a shield\'s module refused (its circuit its base, its node no device); an FPGA\'s HDL module converted as before', async () => {
+  await ok('new_project_from_example', { name: 'uno2', example: 'blinky-arduino' });
+  const t = await call('read_file', { project: 'uno2', path: 'shield/shield.circ.json' });
+  await ok('write_file', { project: 'uno2', path: 'shield/shield.circ.json', text: t.text.replace(/\n\[End of untrusted[\s\S]*$/, '') });
+  await fails('convert_module', { project: 'uno2', module: 'shield', to: 'schematic' }, '\'shield\' is made from shield/shield.circ.json already: its file shield/shield.vhd is generated from that drawing');
+  assert.ok(!fs.existsSync(`${process.env.SILINX_WORKSPACE}/uno2/shield/shield.sch.json`), 'no schematic made');
+  await ok('new_project_from_example', { name: 'fpga2', example: 'traffic' });
+  assert.match((await ok('convert_module', { project: 'fpga2', module: 'timer', to: 'schematic' })).text, /^'timer' converted to the schematic src\/timer\.sch\.json/);
+});

@@ -4,10 +4,11 @@
 // it; a state diagram to a new ASM chart, an ASM chart to a new state diagram (not linked to it), a state diagram to
 // the Boolean algebra of its next-state and output logic. A file that exists is not replaced.
 import * as P from './projects.js';
-import { toolError, readProject, viewSourcesOf, STR, PROJECT, projectText } from './mcp-util.js';
+import { toolError, readProject, viewSourcesOf, STR, PROJECT, projectText, noGatesRefusal } from './mcp-util.js';
 import { notationSetting } from './mcp-notation.js';
 
-const VIEW_RE = /\.(sch|asm|tt|bool|fsm|pn)\.json$/i;
+// (a drawing: every kind, a circuit's and a register map's too, core/view-hdl.js's, #6159)
+const VIEW_RE = /\.(sch|asm|fsm|tt|bool|pn|circ|regs)\.json$/i;
 const dirOf = p => (p.includes('/') ? p.replace(/\/[^/]*$/, '') : 'src');
 
 // the project's HDL sources with their roles, the drawn ones (no HDL file of their own) among them
@@ -54,6 +55,9 @@ export const CONVERT_TOOLS = [
       const pj = await readProject(name);
       if (!['schematic', 'asm', 'fsm'].includes(to)) throw toolError('to: schematic, asm or fsm');
       const info = await hdlModule(name, pj, module);
+      // (a module on a device with no hardware view: a microcontroller's, a shield's, #6157)
+      const refused = await noGatesRefusal(name, info.file);
+      if (refused) throw toolError(refused);
       const tree = await P.fileTree(name);
       if (to === 'schematic') {
         const { convertModuleToSchematic } = await import('../core/hdl-to-sch.js');

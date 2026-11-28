@@ -7,7 +7,7 @@
 // #5288), what its editor's Header button writes, written by write_file. The others are read_file's (a drawing's HDL), c_generated's and
 // c_synthesis_report's (a C source's).
 import * as P from './projects.js';
-import { toolError, readProject, STR, PROJECT, projectText } from './mcp-util.js';
+import { toolError, readProject, STR, PROJECT, projectText, noGatesRefusal } from './mcp-util.js';
 import { isDesignOnly } from '../core/project-kind.js';
 import { hdlLangOf } from '../core/file-kinds.js';
 import { notationSetting } from './mcp-notation.js';
@@ -66,6 +66,10 @@ async function relatedView({ project: name, path: rel, view, notation }) {
     return tableResults(name, rel, json(text, rel), notation, isDesignOnly(await P.readProject(name)));
   }
   if (view === 'schematic') {
+    // (a drawing's gate-level schematic: its device's view, an FPGA's or a design project's; not a microcontroller's nor a
+    // node's that is no device, as the Design pane's badges, #6157)
+    const refused = await noGatesRefusal(name, rel);
+    if (refused) throw toolError(refused);
     // (a circuit's, #4069: its HDL in its logic form drawn)
     if (/\.circ\.json$/i.test(rel)) {
       await (await import('../core/circuit-kicad.js')).useProjectParts(P, name);   // (the project's KiCad parts, #4280)

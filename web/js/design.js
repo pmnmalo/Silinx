@@ -41,7 +41,8 @@ import { openFocused } from './doc-focus.js';
 import { inSelection, multiClick, paint, selectionKeys, selectionMenu, selectOne } from './design-select.js';
 import { removal, removeSources } from './design-remove.js';
 
-import { systemProject, systemTop, shownSystem, topRow, psBranch } from './design-system.js';
+import { systemProject, systemTop, shownSystem, topRow, psBranch, fileDevices } from './design-system.js';
+import { deviceViews } from '/core/source-types.js';
 import { checkItem, deviceMenu } from './device-menu.js';
 import { cpuBadges, cpuModule } from './design-cpu.js';
 import { isSystemFile } from '/core/system-doc.js';
@@ -81,6 +82,8 @@ export function renderHierarchy() {
   const isTopName = n => (!!topName && String(n).toLowerCase() === String(topName).toLowerCase()) || !!sysRow?.tops?.has(String(n).toLowerCase());
   // (the top first, then in natural order: x_2 before x_10, #3819)
   const roots = sysRow ? [] : hierarchyOrder(viewRoots(sim), topName);
+  // (a source's kind of device, its node's: the views its drawing shows beside it, #6157)
+  const deviceOf = fileDevices();
   // (cpu: a CPU node's base language's name, #5488: its drawing's last badge that language's, not its HDL's, and no
   // hardware view of it, a schematic; its code is generated from it by #5486)
   const addModule = (parentUl, modName, instName, depth, path, cpu = null) => {
@@ -99,6 +102,9 @@ export function renderHierarchy() {
     // a drawn source without an HDL file (#177): the module is the drawing itself
     const drawn = info && /\.(sch|asm|tt|bool|fsm|pn|circ|regs)\.json$/.test(file) ? file : null;
     const sch = drawn || (info && viewOfModule(info.name, file));
+    // (what its device shows beside a drawing, #6157: an FPGA its gate-level schematic and its HDL, a design project its
+    // schematic, a microcontroller its program, a node that is no device (a shield) its drawing alone)
+    const views = deviceViews(deviceOf(sch || file));
     // an HDL module a wizard wrote from its settings (#793): the wizard is its base, the HDL generated from it
     const wz = !sch && info ? wizardLabelOf(file) : null;
     // one row per module: its base's icon (the drawing's when it has one: its HDL is generated from it),
@@ -109,18 +115,19 @@ export function renderHierarchy() {
     const cSrc = info && isC(file) ? file : null;
     // the row's menu, the same on its name and on every badge (#2872): the module's, or a drawing's own (one with no
     // HDL file)
-    const rowMenu = e => (drawn ? viewContextMenu(e, drawn) : moduleContextMenu(e, modName, file));
+    // (a drawing on a device with no HDL: its drawing's menu, #6157)
+    const rowMenu = e => (drawn || (sch && !views.hdl && !designOnly()) ? viewContextMenu(e, drawn || sch) : moduleContextMenu(e, modName, file));
     const badges = !info ? [] : cSrc ? cBadges(cSrc, info.lang, rowMenu) : [
-      sch ? { text: viewBadge(sch), base: true, title: drawn || designOnly() || cpu ? 'Open' : 'Base: its HDL is generated from it', open: () => openView(sch), context: rowMenu } : null,
-      !cpu && isTt(sch) ? { text: 'Schematic', title: designOnly() ? 'Generated from the Boolean algebra' : 'Generated from the Boolean algebra, in its HDL logic form', open: () => openTtSchematic(sch), context: rowMenu } : null,
+      sch ? { text: viewBadge(sch), base: true, title: drawn || !views.hdl || cpu ? 'Open' : 'Base: its HDL is generated from it', open: () => openView(sch), context: rowMenu } : null,
+      !cpu && views.gates && isTt(sch) ? { text: 'Schematic', title: designOnly() ? 'Generated from the Boolean algebra' : 'Generated from the Boolean algebra, in its HDL logic form', open: () => openTtSchematic(sch), context: rowMenu } : null,
       // (a circuit's, #4069: drawings-circ-sch.js)
-      !cpu && isCirc(sch) ? { text: 'Schematic', title: designOnly() ? 'Generated from the circuit' : 'Generated from the circuit, in its HDL logic form', open: () => openCircuitSchematic(sch), context: rowMenu } : null,
+      !cpu && views.gates && isCirc(sch) ? { text: 'Schematic', title: designOnly() ? 'Generated from the circuit' : 'Generated from the circuit, in its HDL logic form', open: () => openCircuitSchematic(sch), context: rowMenu } : null,
       // (a state diagram's: its gate-level implementation, #4910: drawings-fsm-sch.js)
-      !cpu && isFsm(sch) ? { text: 'Schematic', title: 'Its gate-level implementation: the state flip-flops and the logic in gates', open: () => openFsmSchematic(sch), context: rowMenu } : null,
+      !cpu && views.gates && isFsm(sch) ? { text: 'Schematic', title: 'Its gate-level implementation: the state flip-flops and the logic in gates', open: () => openFsmSchematic(sch), context: rowMenu } : null,
       isPn(sch) ? { text: 'FSM', title: 'The state machine of the Petri net: its state space (read-only)', open: () => openPetriFsm(sch), context: rowMenu } : null,   // (#2696)
       wz ? { text: wz, base: true, title: 'Base: its HDL is generated by the wizard', open: () => openWizardModule(file), context: rowMenu } : null,
       cpu && sch ? { text: cpu, title: `The node's base language: ${cpu}`, open: () => openView(sch), context: rowMenu }
-        : drawn ? null : { text: hdlBadge(info.lang), base: !sch && !wz, title: sch ? `Generated from the ${viewNoun(sch)}` : wz ? `Generated by the ${wz}` : 'Open', open: () => openFile(file, info.line), context: rowMenu },
+        : drawn || (sch && !views.hdl) ? null : { text: hdlBadge(info.lang), base: !sch && !wz, title: sch ? `Generated from the ${viewNoun(sch)}` : wz ? `Generated by the ${wz}` : 'Open', open: () => openFile(file, info.line), context: rowMenu },
       drawn || sch || wz ? null : translationBadge(file, rowMenu),
       drawn ? clashBadge(drawn) : null,
     ].filter(Boolean);
@@ -265,8 +272,9 @@ export function moduleBadges(name) {
   const sch = drawn || viewOfModule(info.name, info.file);
   const wz = !sch ? wizardLabelOf(info.file) : null;
   if (isC(info.file)) return [{ text: cBadge(info.file), base: true }, ...(cSequential(info.file) ? [{ text: 'ASM' }] : []), { text: hdlBadge(info.lang) }];   // (#1531, #1575)
-  return withoutHdlBadges([sch ? { text: viewBadge(sch), base: true } : null, isTt(sch) || isCirc(sch) ? { text: 'Schematic' } : null, isPn(sch) ? { text: 'FSM' } : null, wz ? { text: wz, base: true } : null,
-    drawn ? null : { text: hdlBadge(info.lang), base: !sch && !wz }].filter(Boolean));
+  const views = deviceViews(fileDevices()(sch || info.file));   // (its device's, #6157)
+  return withoutHdlBadges([sch ? { text: viewBadge(sch), base: true } : null, views.gates && (isTt(sch) || isCirc(sch)) ? { text: 'Schematic' } : null, isPn(sch) ? { text: 'FSM' } : null, wz ? { text: wz, base: true } : null,
+    drawn || (sch && !views.hdl) ? null : { text: hdlBadge(info.lang), base: !sch && !wz }].filter(Boolean));
 }
 /** A module's source opened as its Design row's double-click opens it: its drawing, its wizard, else its HDL (SSim's Go
  *  To Source in the Tasks interface, #1385). */
@@ -409,8 +417,10 @@ export function inView(role, sim) {
 }
 
 // Set as Top Module, or on the top module Unset as Top Module (#1220): the project has no top then; none in the
-// Simulation view, but in the Tasks layout's one design tree, whatever the view a test bench made left (#6161)
-export const topMenuItem = (mod, set) => (designState.view === 'sim' && !oneTree() ? null
+// Simulation view, but in the Tasks layout's one design tree, whatever the view a test bench made left (#6161); none for
+// a drawing (`file`) on a device with no top: a microcontroller's, a node that is no device (#6157)
+export const topMenuItem = (mod, set, file = null) => (designState.view === 'sim' && !oneTree() ? null
+  : file && !deviceViews(fileDevices()(file)).gates ? null
   : mod && S.project?.top && mod.toLowerCase() === S.project.top.toLowerCase()
     ? { label: 'Unset as Top Module', action: () => unsetTop() } : { label: 'Set as Top Module', action: set });
 export async function unsetTop() {

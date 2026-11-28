@@ -126,6 +126,28 @@ export async function readProject(name) {
 
 /** Why the drawing `rel` cannot be written in its node (a schematic, a circuit, a register map in a CPU node, #5486), or
  *  null (core/drawing-code.js cpuDrawingRefusal). */
+/** The kind of device of the file `rel` of the project `name` (#6157, core/source-types.js deviceKind): its System node's
+ *  (null: a node that is no device, a circuit, a processor board's shield), a file in no node's folder an FPGA's; a
+ *  project of one device its own ('design', else 'fpga'). */
+async function fileDeviceKind(name, rel) {
+  const [{ projectSystem }, { isSystemFile }, { nodeOfPath }, { deviceKind }, { isDesignOnly }] = await Promise.all([import('../core/project-system.js'),
+    import('../core/system-doc.js'), import('../core/system-layout.js'), import('../core/source-types.js'), import('../core/project-kind.js')]);
+  const pj = await P.readProject(name), files = await P.fileTree(name), doc = files.find(isSystemFile);
+  const { model, implicit } = projectSystem(pj, { files, texts: doc ? { [doc]: await P.readFile(name, doc).catch(() => '') } : {} });
+  if (!model || implicit) return isDesignOnly(pj) ? 'design' : 'fpga';
+  const id = nodeOfPath(rel, model.nodes.map(n => n.id));
+  return id == null ? 'fpga' : deviceKind(model.nodes.find(n => n.id === id));
+}
+
+/** Why the source `rel` of the project `name` has no hardware view (#6157: a gate-level schematic, a conversion to a
+ *  drawing, its HDL), or null: its device is a microcontroller (its program is made from it) or a node that is no device
+ *  (a circuit, a processor board's shield: its drawing alone). */
+export async function noGatesRefusal(name, rel) {
+  const kind = await fileDeviceKind(name, rel);
+  if ((await import('../core/source-types.js')).deviceViews(kind).gates) return null;
+  return `${rel}: no hardware view on ${kind ? 'a microcontroller (its program is made from it)' : 'a node that is no device (a circuit, a shield: its drawing alone)'}`;
+}
+
 export async function cpuRefusal(name, rel) {
   const [{ nodeOfDrawing }, { cpuDrawingRefusal }] = await Promise.all([import('./drawing-sync.js'), import('../core/drawing-code.js')]);
   const at = await nodeOfDrawing(P, name, rel);

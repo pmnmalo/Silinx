@@ -15,6 +15,7 @@ import { projectNodes } from '/core/project-nodes.js';
 import { nodeOfPath, nodeFilesOf, LANG_NAMES, relInNode } from '/core/system-layout.js';
 import { devicePlace, deviceKind, sourceTypesOf, importsOf } from '/core/source-types.js';
 import { panes } from './state-panes.js';
+import { designOnly } from './design-only.js';
 import { cpuCode, isCpuDrawing } from './design-cpu.js';
 import { processorBoardOf } from '/core/processor-board.js';
 import { psOfBoard, isPsPath } from '/core/zynq-ps.js';
@@ -33,6 +34,15 @@ const shownNodes = () => projectNodes(S.project, { files: filesState.fileTree ||
 const NODE_ICON = { fpga: 'chip', mcu: 'board', circuit: 'circuit', terminal: 'system' };
 // a node's board, as the user knows it (its name, else its id)
 const boardName = n => (n.kind === 'mcu' ? mcuBoard(n.board)?.name : S.devices?.boards?.find(b => b.id === n.board)?.name) || n.board;
+
+/** The kind of device of the files of the open project (#6157, core/source-types.js deviceKind): a function of a path,
+ *  its node's in a System project (a file in no node's folder an FPGA's: the System's own modules), else the project's
+ *  ('design' for a design and simulation project, else 'fpga'). Its nodes read once. */
+export function fileDevices() {
+  if (!systemProject()) { const k = designOnly() ? 'design' : 'fpga'; return () => k; }
+  const { nodes } = shownNodes(), ids = nodes.map(n => n.id);
+  return path => { const id = nodeOfPath(path, ids); return id == null ? 'fpga' : deviceKind(nodes.find(n => n.id === id)); };
+}
 
 /** The folder of the open System project's first microcontroller node (#5488: its id), or null. */
 export const mcuFolder = () => (systemProject() ? shownNodes().nodes.find(n => n.kind === 'mcu')?.id ?? null : null);
@@ -157,7 +167,8 @@ function systemRow(treeItem, select) {
       for (const p of [...files.filter(drawn), ...files.filter(p => !drawn(p))]) {
         // (a drawing in a CPU node: its board's program, its C generated from it, its row: #5486, design-cpu.js)
         if (drawn(p)) { it.ul.append(drawingRow(p, cpu, sys?.nodes?.find(x => x.id === n.id) ?? n).li); continue; }
-        const m = moduleOf(p) ?? (cpu ? designState.viewModule?.[p] : null);   // (a CPU node's drawing: its module's row)
+        // (a drawing: its module's row, its module's file its generated HDL: a CPU node's, a circuit node's, #6158)
+        const m = moduleOf(p) ?? designState.viewModule?.[p] ?? null;
         if (!m) it.ul.append(fileRow(p).li);
         else if (!mine.includes(m) && m !== n.module) addModule(it.ul, m, null, 0, m, cpu);
       }

@@ -43,6 +43,15 @@ export const DEVICE_IMPORTS = {
 const DEVICE_EXT = { pic24: { assembly: '.s' } };
 /** The end of a source of type `type` (new_source's name) for the kind of device `kind`: its own, else `ext`. */
 export const sourceExtOf = (kind, type, ext) => DEVICE_EXT[kind]?.[type] ?? ext;
+// the views a drawing of each kind of device shows beside it (#6157): its gate-level schematic (a truth table's, a
+// circuit's, a state diagram's) and its HDL an FPGA's, a design and simulation project's its schematic (no HDL, #3780);
+// a microcontroller's its program generated from it (its node's language, core/drawing-code.js), no hardware view
+const DEVICE_VIEWS = { fpga: { gates: true, hdl: true }, design: { gates: true, hdl: false } };
+/** The views a drawing of the kind of device `kind` shows beside it: { gates (its gate-level schematic), hdl (its HDL) };
+ *  none for a microcontroller (its program its own) nor for a node that is no device (a circuit, a processor board's
+ *  shield, a terminal: its drawing only). */
+export const deviceViews = kind => (Object.hasOwn(DEVICE_VIEWS, kind ?? '') ? DEVICE_VIEWS[kind] : { gates: false, hdl: false });
+
 // a kind of device in a sentence
 const DEVICE_TEXT = { fpga: 'an FPGA', design: 'a design and simulation project', avr: 'an AVR (Arduino)', rp2040: 'an RP2040 (Pico)', esp32: 'an ESP32', pic24: 'a PIC24' };
 
