@@ -280,8 +280,9 @@ table.grid tr.sel td { background: #dbe8fb; }
 .page a:hover { text-decoration: underline; }
 .start-box { min-width: 260px; }
 .start-box h3 { font-size: 13px; color: #1e395b; border-bottom: 1px solid #c9d7ed; padding-bottom: 3px; }
-/* the first heading right under the pane's caption, as the Design pane's content (#1101) */
-#start-page .start-box:first-child h3 { margin-top: 0; }
+/* the side panel's pages of boxes, Start, Collaboration and Teaching, alike (#6144): the page's padding (.page), the
+   boxes' headings and rows; the first heading right under the pane's caption, as the Design pane's content (#1101) */
+:is(#start-page, #collab-page, #teach-page) .start-box:first-child h3 { margin-top: 0; }
 .start-box .entry { display: flex; align-items: center; gap: 6px; padding: 3px 0; }
 .start-box .entry .ico, .start-box .entry .ico svg { width: 16px; height: 16px; flex: none; }   /* (their icons, as the File menu's: none shown before, #1409) */
 .start-box .start-folder { display: block; font-family: var(--mono, monospace); font-size: 12px; overflow-wrap: anywhere; }   /* (the application's workspace folder, #1297) */
@@ -291,7 +292,6 @@ table.grid tr.sel td { background: #dbe8fb; }
 /* an export with no project open: disabled (#1222: by the page's host, the page itself the same either way) */
 #start-page:not([data-project]) .start-export, #teach-page:not([data-project]) .start-export { color: #888; }
 :is(#start-page, #teach-page):not([data-project]) .start-export a { color: inherit; cursor: default; pointer-events: none; text-decoration: none; }
-#teach-page .start-box:first-child h3, #collab-page .start-box:first-child h3 { margin-top: 0; }   /* (the Teaching page's, as the Start page's, #3533; the Collaboration page's, #4215) */
 #collab-page .entry a { cursor: pointer; overflow-wrap: anywhere; }
 #collab-page .collab-count { margin-left: 4px; color: var(--muted, #667); }   /* (Changes…'s count, #4581) */
 #collab-page .collab-conflicts { color: var(--error-fg); font-weight: bold; }
