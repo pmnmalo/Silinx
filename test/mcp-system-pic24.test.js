@@ -93,3 +93,20 @@ test('#5880 regression: simulate with S5 held on an Explorer 16/32 whose program
   const free = await ok('simulate', { project: 'p', top: SYS, time_ns: 40e6, controls: [] });
   assert.deepEqual([lit(free), free.data.boards.pic.leds.D10], [['D10'], 1]);
 });
+
+test('#6074 edit_system gives the PIC24 its buses, its board\'s next one (mikroBUS_A, mikroBUS_B, I2C1) as the System editor\'s + SPI and + I²C; check_system describes them; a third SPI refused', async () => {
+  const file = 'pic_buses.sys.json';
+  await ok('write_file', { project: 'p', path: file, text: JSON.stringify({ format: 'silinx-system', version: 2, name: 'pic_buses', nodes: [], links: [] }, null, 2) });
+  const e = await ok('edit_system', { project: 'p', file, edits: [
+    { action: 'add_node', fields: { kind: 'mcu', id: 'pic', board: 'explorer-1632' } },
+    { action: 'add_interface', node: 'pic', fields: { kind: 'spi' } }, { action: 'add_interface', node: 'pic', fields: { kind: 'spi', hz: 1e6 } },
+    { action: 'add_interface', node: 'pic', fields: { kind: 'i2c' } }] });
+  assert.deepEqual(e.text.split('\n').slice(0, 4), ['add_node pic', 'add_interface pic.mikroBUS_A', 'add_interface pic.mikroBUS_B', 'add_interface pic.I2C1']);
+  const c = await call('check_system', { project: 'p', file });
+  assert.deepEqual(c.text.split('\n').slice(1, 6), ['node pic: Explorer 16/32, firmware (none), in C', '  UART: UART 9600 baud 8N1, TX RF5, RX RF4',
+    '  mikroBUS_A: SPI 125000 Hz mode 0, SCK RG6, MOSI RG8, MISO RG7, SS RG9', '  mikroBUS_B: SPI 1000000 Hz mode 0, SCK RB0, MOSI RF8, MISO RD2, SS RB2', '  I2C1: I²C 100000 Hz, SCL RA14, SDA RA15']);
+  const no = await call('edit_system', { project: 'p', file, edits: [{ action: 'add_interface', node: 'pic', fields: { kind: 'spi' } }] });
+  assert.deepEqual([no.isError, no.text], [true, 'edit_system: edit 0 (add_interface): pic: an interface named \'mikroBUS_A\' is there already (nothing written)']);
+  const bad = await call('edit_system', { project: 'p', file, edits: [{ action: 'add_interface', node: 'pic', fields: { kind: 'i2c', name: 'I2C2' } }] });
+  assert.deepEqual([bad.isError, bad.text], [true, 'edit_system: edit 0 (add_interface): pic: a microcontroller\'s I²C bus is its board\'s (I2C1) (nothing written)']);
+});

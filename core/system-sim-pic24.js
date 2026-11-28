@@ -5,7 +5,8 @@
 // middle, the room at 25 °C, the LCD on the PMP, the EEPROM on SPI. Its pins are the device's port pins (RA0..RG15),
 // each an input and an output of the node at 3.3 V: a pin's value 0 or 1 when the device (its port, or a peripheral
 // through PPS: a UART's TX) drives it, else its level from outside (a link's, the board's pull-up), null floating. Its
-// UART is pins: the System's UART link takes the USB-UART's place (TX RF5, RX RF4).
+// UART is pins: the System's UART link takes the USB-UART's place (TX RF5, RX RF4); so are its SPI and I²C masters
+// (#6074): an SPI link on a mikroBUS socket's pins, an I²C link on I2C1's.
 //
 //   const node = pic24Contract({ firmware: { name: 'pic/blink.hex', data: text } });   // a contract node
 //
@@ -23,7 +24,8 @@ export const PIC24_FIDELITY = [
   { kind: 'models', text: 'the PIC24FJ1024GB610 instruction by instruction at Fcy (its configuration words\' oscillator): its ports, PPS, timers, input capture and output compare, UARTs, A/D converter, PMP, interrupts and watchdog' },
   { kind: 'models', text: 'the Explorer 16/32 around it: its buttons\' pull-ups, the potentiometer (AN5), the temperature sensor (AN4), the 16x2 LCD on the PMP, the 25LC256 EEPROM on SPI' },
   { kind: 'approximates', text: 'a UART\'s pins as its frames\' bits at the program\'s baud' },
-  { kind: 'omits', text: 'SPI\'s, I²C\'s and the PMP\'s pin waveforms (their links: #5484\'s next part)' },
+  { kind: 'approximates', text: 'an SPI master\'s SCK and SDO as its words\' bits at its rate and mode, SDI read at its sampling edges; an I²C master\'s SCL and SDA, open drain, as its events\' bits at its rate, no clock stretching' },
+  { kind: 'omits', text: 'the PMP\'s pin waveforms; SPI\'s and I²C\'s slave modes' },
 ];
 
 /** The PIC24 on its board as an engine with the contract's run of its own (wrapped by pic24Contract). firmware:

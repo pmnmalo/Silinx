@@ -61,7 +61,8 @@ export class Pic24Node {
     const v = value == null ? null : Number(value) ? 1 : 0;
     if (this.levels.get(pin) === v) return;
     this.levels.set(pin, v);
-    this.out.push({ pin, t: this.time, value: v });
+    // (at its event's own time: a waveform's edge where its clock event put it, not at the instruction that reached it)
+    this.out.push({ pin, t: this.mcu.eventTime, value: v });
   }
 
   /** The program run to t1 (ps; its last instruction may end past it), each input event applied at its time: the
