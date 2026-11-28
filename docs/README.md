@@ -2,7 +2,7 @@
 
 ## For those who use Silinx
 
-The user's guide, in [English](user/en/README.md) and in [Português](user/pt/README.md): what Silinx is, getting
+[The user's guide](user/en/README.md), in English (the interface is in English and Portuguese): what Silinx is, getting
 started, designing, simulating, the Board Emulator, boards and toolchains, teaching, AI assistants, questions. Its
 pictures are in [images/](images/README.md), made by a script.
 
@@ -25,5 +25,5 @@ AI agents alike, and [ONBOARDING.md](../ONBOARDING.md) is the maintainer's sessi
 | [SYSTEMS.md](SYSTEMS.md) | Systems (roadmap #4695): FPGA and microcontroller nodes in a System document, simulated together |
 | [HISTORY.md](HISTORY.md) | who started Silinx, why, and how it grew |
 
-The files at the top of `docs/` whose names are in capitals and that hold one line (GETTING-STARTED, COMECAR,
+The files at the top of `docs/` whose names are in capitals and that hold one line (GETTING-STARTED,
 CIRCUITS, GRADING, CLASSROOM, c-to-hdl) only point to their pages in the user's guide, for the links made before it.

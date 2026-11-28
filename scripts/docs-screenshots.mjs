@@ -83,7 +83,7 @@ async function runProcess(page, id, lang = 'en') {
 
 export const SHOTS = [
   {
-    name: 'hero', ui: ['silinx', 'ise'], lang: ['en', 'pt'],
+    name: 'hero', ui: ['silinx', 'ise'],
     about: 'The IDE: the traffic example\'s state diagram, its Design pane',
     async run(page, env) {
       await example(page, env, 'traffic', 'traffic');
@@ -91,7 +91,7 @@ export const SHOTS = [
     },
   },
   {
-    name: 'new-project', lang: ['en', 'pt'],
+    name: 'new-project',
     about: 'New Project: its examples to start from',
     async run(page) {
       await page.eval(() => [...document.querySelectorAll('button')].find((b) => /^(New Project|Novo Projeto)…$/.test(b.textContent.trim()) && b.getClientRects().length).click());
@@ -132,7 +132,7 @@ export const SHOTS = [
     },
   },
   {
-    name: 'algebra', lang: ['en', 'pt'],
+    name: 'algebra',
     about: 'Boolean algebra, a truth table: the traffic example\'s lamps',
     async run(page, env) {
       await example(page, env, 'traffic', 'traffic');
@@ -151,7 +151,7 @@ export const SHOTS = [
     },
   },
   {
-    name: 'try-it', lang: ['en', 'pt'],
+    name: 'try-it',
     about: 'Try it: the breadboard example\'s circuit running, its LEDs lit',
     async run(page, env) {
       await example(page, env, 'breadboard', 'breadboard');
@@ -175,7 +175,7 @@ export const SHOTS = [
     },
   },
   {
-    name: 'simulation', lang: ['en', 'pt'],
+    name: 'simulation',
     about: 'The waveforms of a simulation: the traffic example\'s test bench',
     async run(page, env) {
       await example(page, env, 'traffic', 'traffic');
@@ -189,7 +189,7 @@ export const SHOTS = [
     },
   },
   {
-    name: 'emulator-basys2', lang: ['en', 'pt'],
+    name: 'emulator-basys2',
     about: 'The Board Emulator: the stopwatch example on a Basys2',
     async run(page, env, { lang }) {
       await example(page, env, 'stopwatch', 'stopwatch');
@@ -225,7 +225,7 @@ export const SHOTS = [
     },
   },
   {
-    name: 'share', lang: ['en', 'pt'],
+    name: 'share',
     about: 'Share Project…, live: the traffic example shared with the class, its links made',
     async run(page, env, { lang }) {
       const pt = lang === 'pt';
@@ -244,7 +244,7 @@ export const SHOTS = [
     },
   },
   {
-    name: 'implement-nexys2', lang: ['en', 'pt'],
+    name: 'implement-nexys2',
     about: 'Implementation with the Silinx toolchain: blinky on a Nexys2, its Design Summary',
     async run(page, env, { lang }) {
       await example(page, env, 'blinky', 'blinky', { board: 'nexys2' });

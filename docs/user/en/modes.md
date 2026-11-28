@@ -1,6 +1,6 @@
 # Project modes: Circuit, Board, System
 
-[User's guide](README.md) · English · [Português](../pt/modes.md)
+[User's guide](README.md)
 
 Every Silinx project is in one of three **modes**, each a step on from the one before. **New Project…** asks the mode
 first, with three cards, and a project can move to another mode later with **Project ▸ Change Mode…**.

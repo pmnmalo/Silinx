@@ -1,6 +1,6 @@
 # A relay of your own for live sharing
 
-[User's guide](README.md) · English · [Português](../pt/live-relay.md)
+[User's guide](README.md)
 
 When you share a project live from the Silinx site, your page hosts it. Your followers connect to your page
 **directly** (peer to peer, WebRTC) when their network lets them. Before that, they have to find your page. They can do

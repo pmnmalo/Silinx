@@ -37,11 +37,9 @@ test('#4751 Toolchain Settings: an exception, its reason the user\'s settings (#
   assert.deepEqual(toolsOf('Tools > iMPACT (Configure Target Device)'), ['program_board', 'program_prom', 'jtag_scan', 'bitstream_info']);
 });
 
-test('#4751 the MCP documentation lists the new tools and the exceptions, in English and Portuguese', () => {
-  for (const lang of ['en', 'pt']) {
-    const doc = fs.readFileSync(new URL(`../docs/user/${lang}/ai-mcp.md`, import.meta.url), 'utf8');
-    for (const t of ['program_prom', 'jtag_scan', 'bitstream_info', 'toolchain_info']) assert.ok(doc.includes(`\`${t}\``), `${lang}: ${t}`);
-    assert.match(doc, /#2830/, lang);
-    assert.match(doc, lang === 'en' ? /Toolchain Settings/ : /Definições da Toolchain/, lang);
-  }
+test('#4751 the MCP documentation lists the new tools and the exceptions (in English, the guide\'s one language since #6132)', () => {
+  const doc = fs.readFileSync(new URL('../docs/user/en/ai-mcp.md', import.meta.url), 'utf8');
+  for (const t of ['program_prom', 'jtag_scan', 'bitstream_info', 'toolchain_info']) assert.ok(doc.includes(`\`${t}\``), t);
+  assert.match(doc, /#2830/);
+  assert.match(doc, /Toolchain Settings/);
 });

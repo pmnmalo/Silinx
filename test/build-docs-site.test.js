@@ -11,9 +11,7 @@ import { siteUrl, inline, markdown, page, build, slug, REPO } from '../scripts/b
 test('docs site: a link to a page of the guide, a picture, another file, an address', () => {
   assert.equal(siteUrl('boards.md', 'en/README.md'), 'boards.html');
   assert.equal(siteUrl('features.md#guided-labs', 'en/teaching.md'), 'features.html#guided-labs');
-  assert.equal(siteUrl('../pt/boards.md', 'en/boards.md'), '../pt/boards.html');
-  assert.equal(siteUrl('../en/README.md', 'pt/README.md'), '../en/index.html');
-  assert.equal(siteUrl('README.md', 'pt/faq.md'), 'index.html');
+  assert.equal(siteUrl('README.md', 'en/faq.md'), 'index.html');
   assert.equal(siteUrl('../../images/hero.webp', 'en/what-is-silinx.md'), '../images/hero.webp');
   assert.equal(siteUrl('../../HISTORY.md', 'en/what-is-silinx.md'), `${REPO}docs/HISTORY.md`);
   assert.equal(siteUrl('../../../CONTRIBUTING.md#x', 'en/README.md'), `${REPO}CONTRIBUTING.md#x`);
@@ -42,22 +40,24 @@ test('docs site: the blocks: headings with GitHub\'s anchors, lists, tables, cod
 });
 
 test('docs site: a page whole: its language, title, the way back to the guide and to the app', () => {
-  const html = page('# Perguntas e respostas\n\nTexto.\n', 'pt/faq.md', 'pt');
-  assert.match(html, /^<!doctype html>\n<html lang="pt-PT">/);
-  assert.match(html, /<title>Perguntas e respostas · Silinx<\/title>/);
-  assert.match(html, /<a href="index.html">Silinx · Guia do utilizador<\/a><a class="try" href="..\/..\/">Experimentar o Silinx<\/a>/);
-  assert.match(page('# FAQ\n', 'en/faq.md', 'en'), /<html lang="en">[\s\S]*User's guide/);
+  const html = page('# Questions and answers\n\nText.\n', 'en/faq.md', 'en');
+  assert.match(html, /^<!doctype html>\n<html lang="en">/);
+  assert.match(html, /<title>Questions and answers · Silinx<\/title>/);
+  assert.match(html, /<a href="index.html">Silinx · User's guide<\/a><a class="try" href="..\/..\/">Try Silinx<\/a>/);
 });
 
 test('docs site: the guide built, each language\'s pages and the pictures; every local link and picture found', () => {
   const site = fs.mkdtempSync(path.join(os.tmpdir(), 'silinx-docs-site-'));
   try {
     const files = build(site);
-    for (const lang of ['en', 'pt']) {
-      const md = fs.readdirSync(`docs/user/${lang}`).filter((f) => f.endsWith('.md'));
-      assert.equal(files.filter((f) => f.startsWith(`docs/${lang}/`)).length, md.length, lang);
-      assert.ok(files.includes(`docs/${lang}/index.html`), `${lang}: its index`);
-    }
+    // English only (#6132); the Portuguese guide's old addresses send to the English pages
+    assert.equal(fs.existsSync('docs/user/pt'), false);
+    const md = fs.readdirSync('docs/user/en').filter((f) => f.endsWith('.md'));
+    assert.equal(files.filter((f) => f.startsWith('docs/en/')).length, md.length);
+    assert.ok(files.includes('docs/en/index.html'), 'its index');
+    assert.deepEqual(files.filter((f) => f.startsWith('docs/pt/')).map((f) => f.slice(8)), files.filter((f) => f.startsWith('docs/en/')).map((f) => f.slice(8)));
+    assert.match(fs.readFileSync(path.join(site, 'docs/pt/boards.html'), 'utf8'), /url=\.\.\/en\/boards\.html/);
+    assert.match(fs.readFileSync(path.join(site, 'docs/index.html'), 'utf8'), /url=en\/index\.html/);
     assert.ok(files.includes('docs/images/hero.webp') && files.includes('docs/index.html'));
     const bad = [];
     for (const f of files.filter((x) => x.endsWith('.html'))) {

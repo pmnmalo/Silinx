@@ -169,7 +169,7 @@ test('docs: the Silinx toolchain\'s name and default mode are the code\'s', () =
   assert.ok(readme.includes(`*${MODE_LABEL}*`), 'README names the mode by its label');
   // "the default mode" exactly when it is
   const isDefault = DEFAULT_CONFIG.mode === 'silinx';
-  for (const [f, says] of [['README.md', /\bthe default mode\b/], ['docs/user/en/getting-started.md', /\bthe default mode\b/], ['docs/user/pt/getting-started.md', /\bo modo por omissão\b/]])
+  for (const [f, says] of [['README.md', /\bthe default mode\b/], ['docs/user/en/getting-started.md', /\bthe default mode\b/]])
     assert.equal(says.test(read(f)), isDefault, `${f}: the Silinx toolchain is ${isDefault ? '' : 'not '}the default`);
 });
 
@@ -199,16 +199,14 @@ test('docs: the boards the Silinx toolchain supports are the ones the code suppo
       : b.name.includes('-') && !/^Terasic /.test(b.name) ? named(section).includes(b.name) : new RegExp(`\\b${b.name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`).test(section);   // (a name with a +, #2517)
     assert.ok(ok, `the toolchains' Silinx toolchain section does not name the ${b.name}`);
   }
-  // "Basys2 and Nexys2 boards" (Getting Started, both languages): every variant of them
+  // "Basys2 and Nexys2 boards" (Getting Started): every variant of them
   for (const id of ['basys2', 'nexys2']) {
     const all = BOARDS.find(b => b.id === id).variants.length;
     assert.equal(SUPPORTED.filter(b => b.board === id).length, all, `every ${id} variant is supported`);
   }
   assert.match(read('docs/user/en/getting-started.md'), /For the Basys2 and Nexys2 boards, nothing/);
-  assert.match(read('docs/user/pt/getting-started.md'), /Para as placas Basys2 e Nexys2, nada/);
-  // the Spartan-6 boards (#732), both languages
+  // the Spartan-6 boards (#732)
   assert.match(read('docs/user/en/getting-started.md'), /\*\*The Spartan-6 boards, the Nexys3 and the\s+Atlys, too\*\*, in the browser and with Silinx running locally;/);
-  assert.match(read('docs/user/pt/getting-started.md'), /\*\*As placas Spartan-6, a Nexys3 e a Atlys,\s+também\*\*, no browser e com o Silinx a correr localmente;/);
   // the Spartan-6 boards (#732: no developer flag), in the browser edition too (#2103, nextpnr the one engine since #2824), which is said so
   assert.deepEqual(SUPPORTED.filter(b => ['nexys3', 'atlys'].includes(b.board)).map(b => b.name), ['Nexys3', 'Atlys']);
   assert.match(section, /the \*\*Nexys3 and the Atlys\*\* [^.]*and in the browser edition \(#2103\)/);
@@ -225,31 +223,25 @@ test('docs test: the interface\'s labels are read past comments with quotes in t
   assert.deepEqual(literalsOf("const a = [\n  // the editor's undo\n  'Undo', `x ${f(`y`)} z`, /'/g, 'Interface'];"), ['Undo', 'x ', 'y', ' z', 'Interface']);
 });
 
-// ---- the user's guide in two languages (#4502)
-// (the reference pages, long and changed with every feature, are in English only; the Portuguese pages link them)
-const EN_ONLY = ['features.md', 'toolchains.md', 'circuits.md', 'grading.md', 'classroom.md', 'c-to-hdl.md'];
-test('docs: every page of the user\'s guide has its twin in the other language, each linking the other (#4502)', () => {
-  const en = fs.readdirSync(path.join(ROOT, 'docs/user/en')).filter(f => f.endsWith('.md'));
-  const pt = fs.readdirSync(path.join(ROOT, 'docs/user/pt')).filter(f => f.endsWith('.md'));
-  assert.deepEqual(en.filter(f => !EN_ONLY.includes(f)).sort(), [...pt].sort(), 'the English pages (but the reference ones) and the Portuguese ones');
-  for (const f of pt) {
-    assert.ok(read(`docs/user/pt/${f}`).split('\n').slice(0, 4).join('\n').includes(`](../en/${f})`), `pt/${f}: its English twin linked at the top`);
-    assert.ok(read(`docs/user/en/${f}`).split('\n').slice(0, 4).join('\n').includes(`](../pt/${f})`), `en/${f}: its Portuguese twin linked at the top`);
-  }
-  assert.match(read('README.md').split('\n').slice(0, 10).join('\n'), /\]\(README\.pt\.md\)/);
-  assert.match(read('README.pt.md').split('\n').slice(0, 10).join('\n'), /\]\(README\.md\)/);
+// ---- the user's guide in English only (#6132: the documentation on GitHub is English; the interface is in English
+// and Portuguese)
+test('docs: the user\'s guide and the README are in English only, no page links a Portuguese twin (#6132)', () => {
+  assert.equal(fs.existsSync(path.join(ROOT, 'docs/user/pt')), false, 'docs/user/pt');
+  assert.equal(fs.existsSync(path.join(ROOT, 'README.pt.md')), false, 'README.pt.md');
+  for (const f of ['README.md', 'docs/README.md', ...fs.readdirSync(path.join(ROOT, 'docs/user/en')).filter(f => f.endsWith('.md')).map(f => `docs/user/en/${f}`)])
+    assert.doesNotMatch(read(f), /\]\((\.\.\/)*(pt\/|user\/pt\/|docs\/user\/pt\/|README\.pt\.md)/, f);
 });
 
 test('docs: docs/README.md lists every developers\' document, and the old guides only point to the user\'s guide (#4503)', () => {
   const index = read('docs/README.md');
   const top = fs.readdirSync(path.join(ROOT, 'docs')).filter(f => f.endsWith('.md') && f !== 'README.md');
-  const pointers = top.filter(f => /^# .+\n\n(Moved to the user's guide|Mudou-se para o guia do utilizador): \[[^\]]+\]\(user\/(en|pt)\/[a-z-]+\.md\)\.\n$/.test(read(`docs/${f}`)));
-  assert.deepEqual(pointers.sort(), ['CIRCUITS.md', 'CLASSROOM.md', 'COMECAR.md', 'GETTING-STARTED.md', 'GRADING.md', 'c-to-hdl.md']);
+  const pointers = top.filter(f => /^# .+\n\nMoved to the user's guide: \[[^\]]+\]\(user\/en\/[a-z-]+\.md\)\.\n$/.test(read(`docs/${f}`)));
+  assert.deepEqual(pointers.sort(), ['CIRCUITS.md', 'CLASSROOM.md', 'GETTING-STARTED.md', 'GRADING.md', 'c-to-hdl.md']);
   assert.deepEqual(top.filter(f => !pointers.includes(f) && !index.includes(`](${f})`)), [], 'not listed in docs/README.md');
 });
 
 test('docs: the READMEs\' HTML (their features\' table) is well formed: each tag closed where it opens (#4606)', () => {
-  for (const f of ['README.md', 'README.pt.md']) {
+  for (const f of ['README.md']) {
     const stack = [];
     for (const [, close, tag, rest] of noCode(read(f)).matchAll(/<(\/?)(table|tr|td|th|a|b)\b([^<>]*)>/g)) {
       assert.doesNotMatch(rest, /</, `${f}: a tag inside <${tag}…>`);

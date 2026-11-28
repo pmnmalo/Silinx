@@ -1,6 +1,6 @@
 # Designing
 
-[User's guide](README.md) · English · [Português](../pt/designing.md)
+[User's guide](README.md)
 
 A Silinx project is made of modules, and each module is written or drawn the way that suits it best. A drawing is
 the module's source: Silinx generates its VHDL or Verilog from it, always up to date. *[New]* on the device's row
