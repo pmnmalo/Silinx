@@ -1,8 +1,15 @@
 // Small 16x16 SVG icons in the spirit of the ISE toolbar / tree icons.
+import { esc } from './dom.js';
 const S = (body, vb = '0 0 16 16') => `<svg viewBox="${vb}" xmlns="http://www.w3.org/2000/svg">${body}</svg>`;
 // line icon (24x24, stroked in the current text colour)
 const L = body => `<svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${body}</svg>`;
 
+// a sheet's paper and its edge (#6126: once, its icons' colours); a file's sheet, its corner turned down; a kind's
+// letters on it, in its ink
+const PAPER = 'fill="#fff" stroke="#556"', EDGE = 'stroke="#556"';
+const SHEET = `<path d="M3 1.5h7l3 3v10H3z" ${PAPER}/><path d="M10 1.5v3h3" fill="none" ${EDGE}/>`;
+const INK = { c: '#0050a0', h: '#306030', ino: '#00808a', asm: '#806000', ld: '#606', py: '#3a6ea5', hex: '#a03000', data: '#506070' };
+const KIND = (text, ink, size) => S(`${SHEET}<text x="8" y="12" font-size="${+size}" text-anchor="middle" fill="${esc(ink)}" font-family="Arial" font-weight="bold">${esc(text)}</text>`);
 export const icons = {
   newProject: S('<path d="M2 4h5l1 1.5h6v8.5H2z" fill="#f4d27a" stroke="#b48a2c"/><path d="M11 1v6M8 4h6" stroke="#2a8a2a" stroke-width="2"/>'),
   closeProject: S('<path d="M2 4h5l1 1.5h6v8.5H2z" fill="#f4d27a" stroke="#b48a2c"/><path d="M9.5 1.5l4 4M13.5 1.5l-4 4" stroke="#c0392b" stroke-width="2"/>'),
@@ -25,12 +32,12 @@ export const icons = {
   sim: S('<rect x="0.5" y="1.5" width="15" height="13" rx="1" fill="#1b2a44"/><path d="M2 10h2.5V5H7v5h2.5V5H12" fill="none" stroke="#0f0"/><path d="M10 9l5 3-5 3z" fill="#2ecc40"/>'),
   // (a plain chip: no "X" inside, which read as an error's mark, #5777)
   chip: S('<rect x="3" y="3" width="10" height="10" fill="#444" stroke="#111"/><path d="M5 1v2M8 1v2M11 1v2M5 13v2M8 13v2M11 13v2M1 5h2M1 8h2M1 11h2M13 5h2M13 8h2M13 11h2" stroke="#888"/>'),
-  project: S('<rect x="2" y="1.5" width="12" height="13" fill="#fff" stroke="#556"/><path d="M4 5h8M4 8h8M4 11h5" stroke="#6a8fc8"/><rect x="2" y="1.5" width="12" height="2.5" fill="#6a8fc8"/>'),
+  project: S(`<rect x="2" y="1.5" width="12" height="13" ${PAPER}/><path d="M4 5h8M4 8h8M4 11h5" stroke="#6a8fc8"/><rect x="2" y="1.5" width="12" height="2.5" fill="#6a8fc8"/>`),
   module: S('<rect x="3" y="3" width="10" height="10" fill="#e8f0ff" stroke="#000080"/><path d="M1 6h2M1 10h2M13 8h2" stroke="#000080"/>'),
   moduleTop: S('<rect x="3" y="3" width="10" height="10" fill="#cfe8cf" stroke="#006000"/><path d="M1 6h2M1 10h2M13 8h2" stroke="#006000"/><rect x="5.5" y="5.5" width="5" height="5" fill="#2a2"/>'),
-  vhdl: S('<rect x="2" y="1.5" width="12" height="13" fill="#fff" stroke="#556"/><text x="8" y="11" font-size="6.5" text-anchor="middle" fill="#a03000" font-family="Arial" font-weight="bold">VHD</text>'),
-  verilog: S('<rect x="2" y="1.5" width="12" height="13" fill="#fff" stroke="#556"/><text x="8" y="11" font-size="7.5" text-anchor="middle" fill="#0050a0" font-family="Arial" font-weight="bold">V</text>'),
-  ucf: S('<rect x="2" y="1.5" width="12" height="13" fill="#fff" stroke="#556"/><text x="8" y="11" font-size="6" text-anchor="middle" fill="#606" font-family="Arial" font-weight="bold">UCF</text>'),
+  vhdl: S(`<rect x="2" y="1.5" width="12" height="13" ${PAPER}/><text x="8" y="11" font-size="6.5" text-anchor="middle" fill="#a03000" font-family="Arial" font-weight="bold">VHD</text>`),
+  verilog: S(`<rect x="2" y="1.5" width="12" height="13" ${PAPER}/><text x="8" y="11" font-size="7.5" text-anchor="middle" fill="#0050a0" font-family="Arial" font-weight="bold">V</text>`),
+  ucf: S(`<rect x="2" y="1.5" width="12" height="13" ${PAPER}/><text x="8" y="11" font-size="6" text-anchor="middle" fill="#606" font-family="Arial" font-weight="bold">UCF</text>`),
   asm: S('<rect x="4" y="1" width="8" height="4" fill="#fff8d0" stroke="#806000"/><path d="M8 5v2" stroke="#806000"/><path d="M8 7l4 2.5-4 2.5-4-2.5z" fill="#e0f0ff" stroke="#004080"/><path d="M8 12v3" stroke="#806000"/>'),
   petri: S('<circle cx="3.5" cy="8" r="2.6" fill="#e8f0ff" stroke="#004080"/><circle cx="3.5" cy="8" r=".9" fill="#004080"/><rect x="7.4" y="3" width="1.6" height="10" fill="#004080"/><circle cx="12.5" cy="8" r="2.6" fill="#e8f0ff" stroke="#004080"/><path d="M6.2 8h1.1M9.1 8h.9" stroke="#806000"/>'),
   // a System project's System (#4700): two nodes linked
@@ -41,8 +48,12 @@ export const icons = {
   circuit: S('<rect x="1" y="2" width="14" height="12" rx="1.5" fill="#f2efe6" stroke="#8a836f"/><rect x="3.5" y="5" width="9" height="6" rx=".8" fill="#222"/><circle cx="4.6" cy="8" r=".8" fill="#777"/><path d="M5 5V3.6M7 5V3.6M9 5V3.6M11 5V3.6M5 11v1.4M7 11v1.4M9 11v1.4M11 11v1.4" stroke="#999"/>'),
   fsm: S('<circle cx="4" cy="11" r="3" fill="#e8f0ff" stroke="#004080"/><circle cx="12" cy="5" r="3" fill="#e8f0ff" stroke="#004080"/><circle cx="12" cy="5" r="1.7" fill="none" stroke="#004080" stroke-width=".7"/><path d="M5.5 8.6Q6.5 5.5 9 5" fill="none" stroke="#806000"/><path d="M8.2 4.2l1 .8-1.1.7" fill="none" stroke="#806000"/>'),
   // the Boolean Algebra source (#2105): an expression with a bar, Ā·B, on paper (drawn, not <text>: a row's textContent stays its label)
-  algebra: S('<rect x="1.5" y="1.5" width="13" height="13" fill="#fff" stroke="#556"/><path d="M3.2 4.3h3.6" stroke="#d62728" stroke-width="1.2"/><path d="M3 12.2L5 5.8l2 6.4M3.7 10h2.6M9.6 5.8v6.4h2.1a1.6 1.6 0 000-3.2H9.6h1.8a1.6 1.6 0 000-3.2z" fill="none" stroke="#000080" stroke-width="1.2" stroke-linejoin="round"/><circle cx="8.3" cy="9.2" r=".7" fill="#000080"/>'),
-  file: S('<path d="M3 1.5h7l3 3v10H3z" fill="#fff" stroke="#556"/><path d="M10 1.5v3h3" fill="none" stroke="#556"/>'),
+  algebra: S(`<rect x="1.5" y="1.5" width="13" height="13" ${PAPER}/><path d="M3.2 4.3h3.6" stroke="#d62728" stroke-width="1.2"/><path d="M3 12.2L5 5.8l2 6.4M3.7 10h2.6M9.6 5.8v6.4h2.1a1.6 1.6 0 000-3.2H9.6h1.8a1.6 1.6 0 000-3.2z" fill="none" stroke="#000080" stroke-width="1.2" stroke-linejoin="round"/><circle cx="8.3" cy="9.2" r=".7" fill="#000080"/>`),
+  file: S(SHEET),
+  // a source's kind on its sheet, as VHD / V / UCF (#6126: web/js/file-kind-icons.js)
+  srcC: KIND('C', INK.c, 7.5), srcCpp: KIND('C++', INK.c, 5.5), srcH: KIND('H', INK.h, 7.5), srcIno: KIND('INO', INK.ino, 5),
+  srcAsm: KIND('ASM', INK.asm, 5), srcLd: KIND('LD', INK.ld, 6), srcPy: KIND('PY', INK.py, 6), srcHex: KIND('HEX', INK.hex, 5),
+  srcMem: KIND('MEM', INK.data, 5), srcData: KIND('DAT', INK.data, 5),
   folder: S('<path d="M1.5 3.5h5l1 1.5h7v9h-13z" fill="#f4d27a" stroke="#b48a2c"/>'),
   ok: S('<circle cx="8" cy="8" r="6.5" fill="#2da12d" stroke="#176b17"/><path d="M4.8 8.2l2.2 2.2 4.3-4.6" fill="none" stroke="#fff" stroke-width="1.8"/>'),
   warn: S('<path d="M8 1.5l7 12.5H1z" fill="#f5c400" stroke="#9c7a00"/><path d="M8 5.5v4.2" stroke="#000" stroke-width="1.6"/><circle cx="8" cy="11.8" r=".9"/>'),
@@ -55,7 +66,7 @@ export const icons = {
   expand: S('<rect x="3.5" y="3.5" width="9" height="9" fill="#fff" stroke="#8a8a8a"/><path d="M5.5 8h5M8 5.5v5" stroke="#333"/>'),
   collapse: S('<rect x="3.5" y="3.5" width="9" height="9" fill="#fff" stroke="#8a8a8a"/><path d="M5.5 8h5" stroke="#333"/>'),
   procGroup: S('<path d="M2 4h12v9H2z" fill="#eef3fb" stroke="#6b85b6"/><path d="M2 4l2-2h8l2 2" fill="#dbe5f5" stroke="#6b85b6"/>'),
-  report: S('<rect x="2.5" y="1.5" width="11" height="13" fill="#fff" stroke="#556"/><path d="M4.5 10l2-3 2 2 3-4" fill="none" stroke="#2a7" stroke-width="1.3"/>'),
+  report: S(`<rect x="2.5" y="1.5" width="11" height="13" ${PAPER}/><path d="M4.5 10l2-3 2 2 3-4" fill="none" stroke="#2a7" stroke-width="1.3"/>`),
   pins: S('<rect x="4" y="4" width="8" height="8" fill="#333"/><path d="M6 1v3M10 1v3M6 12v3M10 12v3M1 6h3M1 10h3M12 6h3M12 10h3" stroke="#b08000" stroke-width="1.5"/>'),
   board: S('<rect x="1" y="3" width="14" height="10" rx="1.5" fill="#2a6b45" stroke="#174a2d"/><rect x="3" y="5" width="6" height="3" fill="#111"/><path d="M4 6.5h1M6 6.5h1" stroke="#f33"/><circle cx="11.5" cy="6.5" r="1" fill="#6f6"/><rect x="3" y="10" width="2" height="2" fill="#ddd"/><rect x="6" y="10" width="2" height="2" fill="#ddd"/><circle cx="12" cy="11" r="1.2" fill="#222" stroke="#aaa" stroke-width=".5"/>'),
   // (a System's emulation, Emulate System and Emulate Node, #5597: not an Arduino node's board)
@@ -64,9 +75,9 @@ export const icons = {
   gear: S('<circle cx="8" cy="8" r="2.5" fill="none" stroke="#555" stroke-width="1.5"/><path d="M8 1v3M8 12v3M1 8h3M12 8h3M3 3l2 2M11 11l2 2M13 3l-2 2M5 11l-2 2" stroke="#555" stroke-width="1.8"/>'),
   help: S('<circle cx="8" cy="8" r="6.5" fill="#2b6fd1" stroke="#15458e"/><text x="8" y="12" font-size="10" text-anchor="middle" fill="#fff" font-family="Georgia" font-weight="bold">?</text>'),
   close: S('<path d="M4 4l8 8M12 4l-8 8" stroke="#555" stroke-width="1.6"/>'),
-  template: S('<rect x="2" y="1.5" width="12" height="13" fill="#fff" stroke="#556"/><path d="M4 5h3M4 8h7M4 11h5" stroke="#a03000"/>'),
-  summary: S('<rect x="1.5" y="1.5" width="13" height="13" fill="#fff" stroke="#556"/><rect x="1.5" y="1.5" width="13" height="3" fill="#8fb0e0"/><path d="M3.5 7h9M3.5 9.5h9M3.5 12h6" stroke="#999"/>'),
-  console: S('<rect x="1" y="2" width="14" height="12" fill="#fff" stroke="#556"/><path d="M3 6l2 2-2 2M7 10h4" stroke="#333" fill="none"/>'),
+  template: S(`<rect x="2" y="1.5" width="12" height="13" ${PAPER}/><path d="M4 5h3M4 8h7M4 11h5" stroke="#a03000"/>`),
+  summary: S(`<rect x="1.5" y="1.5" width="13" height="13" ${PAPER}/><rect x="1.5" y="1.5" width="13" height="3" fill="#8fb0e0"/><path d="M3.5 7h9M3.5 9.5h9M3.5 12h6" stroke="#999"/>`),
+  console: S(`<rect x="1" y="2" width="14" height="12" ${PAPER}/><path d="M3 6l2 2-2 2M7 10h4" stroke="#333" fill="none"/>`),
   up: S('<path d="M8 2l5 6h-3v6H6V8H3z" fill="#4a7bd0" stroke="#24467e"/>'),
   refresh: S('<path d="M13 8a5 5 0 11-1.6-3.7" fill="none" stroke="#2b7a2b" stroke-width="1.8"/><path d="M13.5 1.5v4h-4" fill="none" stroke="#2b7a2b" stroke-width="1.8"/>'),
   add: S('<path d="M8 2v12M2 8h12" stroke="#2a8a2a" stroke-width="2.4"/>'),

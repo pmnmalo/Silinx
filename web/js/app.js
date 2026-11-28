@@ -554,7 +554,7 @@ export async function openFile(path, line, col, { task } = {}) {
     if (S.project?.name !== pj) return;   // another project opened during the read (or the editor's load): not its file (#1231)
     const lang = /\.(vhd|vhdl)$/i.test(path) ? 'vhdl' : /\.(v|vh|sv)$/i.test(path) ? 'verilog' : /\.ucf$/i.test(path) ? 'ucf' : isC(path) ? 'c' : 'text';   // (c: Silinx HLS, #1524; C++ too, #1590)
     doc = openDoc({
-      id, path, task, title: path.split('/').pop(), tooltip: path, icon: lang === 'vhdl' ? 'vhdl' : lang === 'verilog' ? 'verilog' : lang === 'ucf' ? 'ucf' : 'file',
+      id, path, task, title: path.split('/').pop(), tooltip: path, icon: lang === 'ucf' ? 'ucf' : (await import('./file-kind-icons.js')).fileKind(path).icon,   // (its kind's, #6126)
       create(el, d) {
         // the HDL generated from a drawing is read-only: the drawing is the base, edited instead (#1176)
         // (on a phone, #5121: read only, the phone's notice; a generated or followed file's own notice instead)

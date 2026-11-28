@@ -27,6 +27,7 @@ import { checkLabel, designOnly, shownFiles, withoutHdlBadges } from './design-o
 import { editorItem, projectEditorItem } from './open-editor.js';
 import { hdlSideFile } from '/core/project-kind.js';
 import { topRefusal } from '/core/project-entries.js';
+import { fileKind } from './file-kind-icons.js';
 import { flowFileRows } from './flow-files-tree.js';
 import { renderFlowFiles } from './tasks-flow-files.js';
 import { compositionOf, compositionRows } from './design-comp.js';
@@ -234,7 +235,7 @@ export function renderHierarchy() {
 function fileRow(f) {
   const it = isCirc(f)
     ? treeItem({ label: f.split('/').pop(), ico: 'circuit', key: `circ:${f}`, source: { file: f, pair: true }, badges: [clashBadge(f)].filter(Boolean), mark: gitMark([f]), onSelect: () => select({ type: 'circ', file: f }), onOpen: () => openCircuit(f), onContext: e => circuitContextMenu(e, f) })
-    : treeItem({ label: f.split('/').pop(), ico: 'file', key: `nf:${f}`, source: { file: f, pair: false }, mark: gitMark([f]), onSelect: () => select({ type: 'file', file: f }), onContext: e => fileContextMenu(e, f) });
+    : treeItem({ label: f.split('/').pop(), ico: fileKind(f).icon, title: fileKind(f).tip, key: `nf:${f}`, source: { file: f, pair: false }, mark: gitMark([f]), onSelect: () => select({ type: 'file', file: f }), onOpen: () => openFile(f), onContext: e => fileContextMenu(e, f) });   // (opened by a double-click, its kind's icon and tip: #6125, #6126)
   it.setLeaf();
   return it;
 }
@@ -289,7 +290,7 @@ function viewOfModule(name, file) {
 // mark: git's (#3195, web/js/git.js gitMark): M changed, N new, C in conflict since the last commit, at the row's end
 // source: the file a row stands for ({ file, pair }: Remove from Project's, a module's drawing with its HDL file when pair),
 // in a selection of several rows (#5720, design-select.js)
-export function treeItem({ label, meta, ico, open = false, onSelect, onOpen, onContext, cls = '', key, badges = [], tags = [], module = null, mark = null, source = null }) {
+export function treeItem({ label, meta, ico, title = null, open = false, onSelect, onOpen, onContext, cls = '', key, badges = [], tags = [], module = null, mark = null, source = null }) {
   // (a tree's item, #4761: its row the selection, said by the tree's aria-activedescendant; expanded or not, when it has
   // items under it)
   const li = h('li', { role: 'treeitem', id: `tree-item-${++treeIds}`, 'aria-selected': 'false' });
@@ -312,7 +313,8 @@ export function treeItem({ label, meta, ico, open = false, onSelect, onOpen, onC
   });
   // (the badges next to the name, the file in brackets last: in a narrow pane it gives way first)
   // (a module's row: its module's name, which a link's top= selects, #2871)
-  const row = h('div', { class: `row ${cls}`, 'data-key': key, ...(module ? { 'data-module': module } : {}) }, tw, icon(ico), h('span', { class: 'lbl' }, label),
+  // (title: the row's tip, a file's kind, #6126)
+  const row = h('div', { class: `row ${cls}`, 'data-key': key, ...(module ? { 'data-module': module } : {}), ...(title ? { title } : {}) }, tw, icon(ico), h('span', { class: 'lbl' }, label),
     views.length ? h('span', { class: 'badges' }, views) : null, meta ? h('span', { class: 'meta' }, meta) : null,
     acts.length ? h('span', { class: 'row-tags' }, acts) : null,
     mark ? h('span', { class: `git-mark git-${mark.state}`, title: mark.title }, mark.text) : null);
