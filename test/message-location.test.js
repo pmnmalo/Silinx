@@ -69,3 +69,9 @@ test('#5933 an assembly program\'s messages: an AVR .asm\'s, a PIC24\'s .s and .
   assert.deepEqual(messageLocation('ERROR: core/wiring_pulse.S:7:3: oops'), { file: 'core/wiring_pulse.S', line: 7, col: 3 });
   assert.equal(messageLocation('it took 12:30 s'), null);
 });
+
+test('#6057 a constraints file of every family\'s format at its line: a GateMate\'s CCF and an Intel family\'s QSF too', () => {
+  for (const ext of ['ucf', 'xdc', 'pcf', 'lpf', 'cst', 'ccf', 'qsf']) {
+    assert.deepEqual(messageLocation(`ERROR: constraints/top.${ext}:12: no pin for led`), { file: `constraints/top.${ext}`, line: 12 }, ext);
+  }
+});
