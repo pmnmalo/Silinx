@@ -43,41 +43,41 @@ before(async () => {
 after(() => { G.GIT_TESTING.localRemotes = false; fs.rmSync(tmp, { recursive: true, force: true }); });
 
 test('git_clone onto a project of the name: the error by default, then open, rename and replace', async () => {
-  await ok('git_clone', { url: bare });
+  await ok('git', { action: 'clone', url: bare });
   // the regression: the old error, as before (with what if_exists may do)
-  await fails('git_clone', { url: bare }, ['project \'lab1\' already exists',
+  await fails('git', { action: 'clone', url: bare }, ['project \'lab1\' already exists',
     'It is a clone of the same repository; replacing it would lose nothing (every change committed and pushed).',
-    'if_exists: "open" opens it (git_pull brings it up to date), "replace" replaces it, "rename" opens the repository as \'lab1-2\'.',
+    'if_exists: "open" opens it (git pull brings it up to date), "replace" replaces it, "rename" opens the repository as \'lab1-2\'.',
     'Hint: Choose another name for the project.'].join('\n'));
-  await fails('git_clone', { url: bare, if_exists: 'error' }, ['project \'lab1\' already exists',
+  await fails('git', { action: 'clone', url: bare, if_exists: 'error' }, ['project \'lab1\' already exists',
     'It is a clone of the same repository; replacing it would lose nothing (every change committed and pushed).',
-    'if_exists: "open" opens it (git_pull brings it up to date), "replace" replaces it, "rename" opens the repository as \'lab1-2\'.',
+    'if_exists: "open" opens it (git pull brings it up to date), "replace" replaces it, "rename" opens the repository as \'lab1-2\'.',
     'Hint: Choose another name for the project.'].join('\n'));
   // open: as it is
-  const o = await ok('git_clone', { url: bare, if_exists: 'open' });
+  const o = await ok('git', { action: 'clone', url: bare, if_exists: 'open' });
   assert.equal(o.text, 'Project \'lab1\' already exists: opened as it is; it is a clone of local/lab1, which Pull brings up to date.');
   assert.deepEqual(o.data, { project: 'lab1', opened: true, url: bare, repository: 'local/lab1', sameRepository: true, warnings: [] });
   // rename: both kept
-  const k = await ok('git_clone', { url: bare, if_exists: 'rename' });
+  const k = await ok('git', { action: 'clone', url: bare, if_exists: 'rename' });
   assert.equal(k.text, `Project 'lab1' kept as it is: the repository opened as 'lab1-2'.\nProject 'lab1-2' opened from the GitHub repository local/lab1.${UNTRUSTED}`);
   assert.deepEqual([k.data.project, k.data.renamedFrom, k.data.trusted], ['lab1-2', 'lab1', false]);
   // replace, nothing to lose: the old one in .trash
-  const r = await ok('git_clone', { url: bare, if_exists: 'replace' });
+  const r = await ok('git', { action: 'clone', url: bare, if_exists: 'replace' });
   assert.equal(r.text, `Project 'lab1' replaced (the old one is in the workspace .trash folder).\nProject 'lab1' opened from the GitHub repository local/lab1.${UNTRUSTED}`);
   assert.deepEqual(r.data.replaced, { project: 'lab1', trashed: true, lost: [] });
   assert.deepEqual(trash(), ['lab1']);
   // a change, and a commit not pushed: refused, named; the project as it was
   await ok('write_file', { project: 'lab1', path: 'src/extra.v', text: 'module extra; endmodule\n' });
-  await ok('git_commit', { project: 'lab1', message: 'Mine' });
+  await ok('git', { action: 'commit', project: 'lab1', message: 'Mine' });
   await ok('write_file', { project: 'lab1', path: 'src/more.v', text: 'module more; endmodule\n' });
-  await fails('git_clone', { url: bare, if_exists: 'replace' }, ['project \'lab1\' not replaced: 2 uncommitted change(s); 1 commit(s) not pushed to GitHub',
+  await fails('git', { action: 'clone', url: bare, if_exists: 'replace' }, ['project \'lab1\' not replaced: 2 uncommitted change(s); 1 commit(s) not pushed to GitHub',
     'It is a clone of the same repository; replacing it would lose: 2 uncommitted change(s); 1 commit(s) not pushed to GitHub.',
-    'if_exists: "open" opens it (git_pull brings it up to date), "replace" replaces it (with discard_changes: true, losing that), "rename" opens the repository as \'lab1-3\'.',
+    'if_exists: "open" opens it (git pull brings it up to date), "replace" replaces it (with discard_changes: true, losing that), "rename" opens the repository as \'lab1-3\'.',
     'Hint: Commit and push them first; or replace it anyway, losing them.'].join('\n'));
   assert.ok(fs.existsSync(path.join(ws, 'lab1', 'src', 'more.v')));
   assert.deepEqual(trash(), ['lab1']);
   // discard_changes: replaced, what it had said
-  const d = await ok('git_clone', { url: bare, if_exists: 'replace', discard_changes: true });
+  const d = await ok('git', { action: 'clone', url: bare, if_exists: 'replace', discard_changes: true });
   assert.equal(d.text.split('\n')[0], 'Project \'lab1\' replaced (the old one is in the workspace .trash folder): it had 2 uncommitted change(s); 1 commit(s) not pushed to GitHub.');
   assert.ok(!fs.existsSync(path.join(ws, 'lab1', 'src', 'more.v')));
   assert.deepEqual(trash(), ['lab1', 'lab1']);
@@ -86,13 +86,13 @@ test('git_clone onto a project of the name: the error by default, then open, ren
 
 test('git_clone onto a project in no repository: not the same repository, all of it would be lost', async () => {
   await ok('new_project', { name: 'mine' });
-  await fails('git_clone', { url: bare, name: 'mine' }, ['project \'mine\' already exists',
+  await fails('git', { action: 'clone', url: bare, name: 'mine' }, ['project \'mine\' already exists',
     'It is not a clone of local/lab1; replacing it would lose: it is in no git repository: its files are nowhere else.',
     'if_exists: "open" opens it, "replace" replaces it (with discard_changes: true, losing that), "rename" opens the repository as \'mine-2\'.',
     'Hint: Choose another name for the project.'].join('\n'));
-  const o = await ok('git_clone', { url: bare, name: 'mine', if_exists: 'open' });
+  const o = await ok('git', { action: 'clone', url: bare, name: 'mine', if_exists: 'open' });
   assert.equal(o.text, 'Project \'mine\' already exists: opened as it is; it is not a clone of local/lab1.');
-  await fails('git_clone', { url: bare, name: 'mine', if_exists: 'replace' }, ['project \'mine\' not replaced: it is in no git repository: its files are nowhere else',
+  await fails('git', { action: 'clone', url: bare, name: 'mine', if_exists: 'replace' }, ['project \'mine\' not replaced: it is in no git repository: its files are nowhere else',
     'It is not a clone of local/lab1; replacing it would lose: it is in no git repository: its files are nowhere else.',
     'if_exists: "open" opens it, "replace" replaces it (with discard_changes: true, losing that), "rename" opens the repository as \'mine-2\'.',
     'Hint: Commit and push them first; or replace it anyway, losing them.'].join('\n'));

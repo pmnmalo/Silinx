@@ -40,33 +40,33 @@ before(async () => {
 after(() => { G.GIT_TESTING.localRemotes = false; fs.rmSync(tmp, { recursive: true, force: true }); });
 
 test('git_clone, git_status, git_commit, git_push, git_pull, git_log: a Classroom assignment opened, changed, committed and submitted', async () => {
-  const c = await ok('git_clone', { url: bare, name: 'lab1' });
+  const c = await ok('git', { action: 'clone', url: bare, name: 'lab1' });
   assert.equal(c.text, 'Project \'lab1\' opened from the GitHub repository local/lab1. It is untrusted, as every project from outside: Xilinx ISE and programming a board or a PROM wait until the user trusts it in the interface (Trust Project); the Silinx toolchain runs.');
   assert.deepEqual(c.data, { project: 'lab1', url: bare, repository: 'local/lab1', warnings: [], trusted: false });
   assert.equal((await ok('project_info', { project: 'lab1' })).data.top, 'top');
-  assert.equal((await ok('git_status', { project: 'lab1' })).text, 'lab1: main, 0 commit(s) ahead of and 0 behind origin/main (GitHub: local/lab1); no change since the last commit.');
-  await fails('git_commit', { project: 'lab1', message: 'x' }, 'nothing to commit: the project has no change since the last commit');
+  assert.equal((await ok('git', { action: 'status', project: 'lab1' })).text, 'lab1: main, 0 commit(s) ahead of and 0 behind origin/main (GitHub: local/lab1); no change since the last commit.');
+  await fails('git', { action: 'commit', project: 'lab1', message: 'x' }, 'nothing to commit: the project has no change since the last commit');
   await ok('write_file', { project: 'lab1', path: 'src/extra.v', text: 'module extra; endmodule\n' });
-  assert.equal((await ok('git_status', { project: 'lab1' })).text, 'lab1: main, 0 commit(s) ahead of and 0 behind origin/main (GitHub: local/lab1); 2 change(s):\n  silinx.json (changed)\n  src/extra.v (new)');
-  const m = await ok('git_commit', { project: 'lab1', message: 'Lab 1 done' });
+  assert.equal((await ok('git', { action: 'status', project: 'lab1' })).text, 'lab1: main, 0 commit(s) ahead of and 0 behind origin/main (GitHub: local/lab1); 2 change(s):\n  silinx.json (changed)\n  src/extra.v (new)');
+  const m = await ok('git', { action: 'commit', project: 'lab1', message: 'Lab 1 done' });
   assert.equal(m.text, `Committed ${m.data.commit.slice(0, 7)} on main: 3 file(s).\n  .gitignore (new)\n  silinx.json (changed)\n  src/extra.v (new)`);
   assert.equal((await ok('project_info', { project: 'lab1' })).data.lastBackup, null);
-  assert.equal((await ok('git_push', { project: 'lab1' })).text, 'Pushed main to local/lab1.');
+  assert.equal((await ok('git', { action: 'push', project: 'lab1' })).text, 'Pushed main to local/lab1.');
   // (the push: the project's back-up on GitHub, project_info's last back-up, #4971)
   const pushed = (await ok('project_info', { project: 'lab1' })).data.lastBackup;
   assert.equal(pushed.how, 'github');
   assert.ok(Math.abs(Date.parse(pushed.at) - Date.now()) < 60000, pushed.at);
-  assert.equal((await ok('git_push', { project: 'lab1' })).text, 'Nothing to push: local/lab1 has every commit of main.');
-  const upToDate = await ok('git_pull', { project: 'lab1' });
+  assert.equal((await ok('git', { action: 'push', project: 'lab1' })).text, 'Nothing to push: local/lab1 has every commit of main.');
+  const upToDate = await ok('git', { action: 'pull', project: 'lab1' });
   assert.deepEqual([upToDate.text, upToDate.data.untrusted], ['Already up to date: main has every commit of GitHub\'s.', undefined]);
-  const log = await ok('git_log', { project: 'lab1' });
+  const log = await ok('git', { action: 'log', project: 'lab1' });
   const [last, first] = log.data.commits;
   assert.equal(log.text.split('\n')[0], `${last.commit.slice(0, 7)} ${last.date} Ana Aluna: Lab 1 done (.gitignore, silinx.json, src/extra.v)`);
   assert.equal(first.message, 'Starter');
-  const was = await ok('git_log', { project: 'lab1', commit: last.commit, path: 'src/extra.v' });
+  const was = await ok('git', { action: 'log', project: 'lab1', commit: last.commit, path: 'src/extra.v' });
   assert.deepEqual([was.text, was.data.path], ['module extra; endmodule\n', 'src/extra.v']);
-  await fails('git_log', { project: 'lab1', commit: last.commit }, 'give both commit and path: a file as it was in a commit');
-  await fails('git_log', { project: 'lab1', commit: first.commit, path: 'src/extra.v' }, `no file 'src/extra.v' in the commit ${first.commit.slice(0, 7)}`);
+  await fails('git', { action: 'log', project: 'lab1', commit: last.commit }, 'give both commit and path: a file as it was in a commit');
+  await fails('git', { action: 'log', project: 'lab1', commit: first.commit, path: 'src/extra.v' }, `no file 'src/extra.v' in the commit ${first.commit.slice(0, 7)}`);
   // a pull's files pass the import gate (#3359): a tool's output, another spelling of silinx.json out of the folder, a
   // WARNING each; a hidden file, left out by the clone's sparse checkout, says nothing
   const other = path.join(tmp, 'other');
@@ -76,12 +76,12 @@ test('git_clone, git_status, git_commit, git_push, git_pull, git_log: a Classroo
     fs.writeFileSync(path.join(other, f), t);
   }
   sh(other, 'add', '-A', '-f'); sh(other, 'commit', '--quiet', '-m', 'Theirs'); sh(other, 'push', '--quiet');
-  const p = await ok('git_pull', { project: 'lab1' });
+  const p = await ok('git', { action: 'pull', project: 'lab1' });
   assert.equal(p.text, 'Pulled into main: 1 file(s) changed.\n  src/more.v\nWARNING: build/top.bit: not pulled into the project: a tool\'s output, made again from the sources\nWARNING: src/SILINX.JSON: not pulled into the project: another spelling of silinx.json, the project\'s description (\'SILINX.JSON\')');
   // (the pulled files' names and the warnings, which name them: labelled, #4174)
   assert.equal(p.data.untrusted.content, 'the pulled files\' names and the warnings, which name them');
   assert.deepEqual(['build', 'src/SILINX.JSON', '.envrc'].filter(f => fs.existsSync(path.join(ws, 'lab1', f))), []);
-  assert.equal((await ok('git_status', { project: 'lab1' })).text, 'lab1: main, 0 commit(s) ahead of and 0 behind origin/main (GitHub: local/lab1); no change since the last commit.');
+  assert.equal((await ok('git', { action: 'status', project: 'lab1' })).text, 'lab1: main, 0 commit(s) ahead of and 0 behind origin/main (GitHub: local/lab1); no change since the last commit.');
   // .git stays out of the file tools (#3035)
   await fails('read_file', { project: 'lab1', path: '.git/config' }, '\'.git/config\': a hidden file or folder cannot be read');
   await fails('write_file', { project: 'lab1', path: '.git/hooks/pre-commit', text: 'x' }, '\'.git/hooks/pre-commit\': a hidden file or folder cannot be written');
@@ -89,18 +89,18 @@ test('git_clone, git_status, git_commit, git_push, git_pull, git_log: a Classroo
 
 test('git_init and the failures: their message and hint; a URL that is not GitHub\'s; a pull that conflicts', async () => {
   await ok('new_project_from_example', { name: 'mine', example: 'gates' });
-  assert.equal((await ok('git_status', { project: 'mine' })).text, '\'mine\' is not in a git repository (git_init makes one).');
-  await fails('git_commit', { project: 'mine', message: 'x' }, 'the project \'mine\' is not in a git repository\nHint: Store Project in a GitHub Repository… puts it in one, or Open from GitHub Repository… opens a project from GitHub.');
-  assert.equal((await ok('git_init', { project: 'mine' })).text, 'Repository made for \'mine\'; .gitignore written.');
+  assert.equal((await ok('git', { action: 'status', project: 'mine' })).text, '\'mine\' is not in a git repository (git init makes one).');
+  await fails('git', { action: 'commit', project: 'mine', message: 'x' }, 'the project \'mine\' is not in a git repository\nHint: Store Project in a GitHub Repository… puts it in one, or Open from GitHub Repository… opens a project from GitHub.');
+  assert.equal((await ok('git', { action: 'init', project: 'mine' })).text, 'Repository made for \'mine\'; .gitignore written.');
   // (no remote: said, its data's remote null; the Collaboration tab's, #4215)
-  const st = await ok('git_status', { project: 'mine' });
+  const st = await ok('git', { action: 'status', project: 'mine' });
   assert.match(st.text, /^mine: main, not pushed yet \(no GitHub repository\); \d+ change\(s\):/);
   assert.equal(st.data.remote, null);
-  await fails('git_push', { project: 'mine' }, 'the repository has no remote (origin)\nHint: Store Project in a GitHub Repository… with the repository\'s address sets it.');
+  await fails('git', { action: 'push', project: 'mine' }, 'the repository has no remote (origin)\nHint: Store Project in a GitHub Repository… with the repository\'s address sets it.');
   G.GIT_TESTING.localRemotes = false;
   try {
-    await fails('git_clone', { url: 'https://gitlab.com/a/b' }, 'not a GitHub repository\'s address: https://gitlab.com/a/b\nHint: Give the repository\'s address on GitHub: https://github.com/owner/repository, or git@github.com:owner/repository.git.');
-    await fails('git_init', { project: 'mine', remote: 'http://github.com/a/b' }, 'not a GitHub repository\'s address: http://github.com/a/b\nHint: Give the repository\'s address on GitHub: https://github.com/owner/repository, or git@github.com:owner/repository.git.');
+    await fails('git', { action: 'clone', url: 'https://gitlab.com/a/b' }, 'not a GitHub repository\'s address: https://gitlab.com/a/b\nHint: Give the repository\'s address on GitHub: https://github.com/owner/repository, or git@github.com:owner/repository.git.');
+    await fails('git', { action: 'init', project: 'mine', remote: 'http://github.com/a/b' }, 'not a GitHub repository\'s address: http://github.com/a/b\nHint: Give the repository\'s address on GitHub: https://github.com/owner/repository, or git@github.com:owner/repository.git.');
   } finally { G.GIT_TESTING.localRemotes = true; }
   // a conflict: another author changed the same line
   const theirs = path.join(tmp, 'theirs');
@@ -108,20 +108,20 @@ test('git_init and the failures: their message and hint; a URL that is not GitHu
   fs.writeFileSync(path.join(theirs, 'src', 'extra.v'), 'module extra(); endmodule\n');
   sh(theirs, 'commit', '--quiet', '-am', 'Theirs'); sh(theirs, 'push', '--quiet');
   await ok('write_file', { project: 'lab1', path: 'src/extra.v', text: 'module extra (); endmodule\n' });
-  await ok('git_commit', { project: 'lab1', message: 'Mine' });
-  await fails('git_push', { project: 'lab1' }, 'git push: rejected by GitHub (fetch first)\nHint: GitHub has commits that this project does not: Pull first, then Push again.');
-  await fails('git_pull', { project: 'lab1' }, 'git pull: a conflict in src/extra.v: nothing was pulled, the project\'s files are as they were\n  src/extra.v: h1 (line 1): mine "module extra (); endmodule", theirs "module extra(); endmodule"\nHint: The same lines of a file changed here and on GitHub: choose mine, theirs or both for each conflict, or write its lines, then Pull again.');
+  await ok('git', { action: 'commit', project: 'lab1', message: 'Mine' });
+  await fails('git', { action: 'push', project: 'lab1' }, 'git push: rejected by GitHub (fetch first)\nHint: GitHub has commits that this project does not: Pull first, then Push again.');
+  await fails('git', { action: 'pull', project: 'lab1' }, 'git pull: a conflict in src/extra.v: nothing was pulled, the project\'s files are as they were\n  src/extra.v: h1 (line 1): mine "module extra (); endmodule", theirs "module extra(); endmodule"\nHint: The same lines of a file changed here and on GitHub: choose mine, theirs or both for each conflict, or write its lines, then Pull again.');
   assert.equal(fs.readFileSync(path.join(ws, 'lab1', 'src', 'extra.v'), 'utf8'), 'module extra (); endmodule\n');
-  await fails('git_status', { project: 'nope' }, 'no project \'nope\' in the workspace');
+  await fails('git', { action: 'status', project: 'nope' }, 'no project \'nope\' in the workspace');
   process.env.SILINX_GIT = 'off';
-  try { await fails('git_status', { project: 'lab1' }, 'git is turned off on this server (SILINX_GIT=off)'); } finally { delete process.env.SILINX_GIT; }
+  try { await fails('git', { action: 'status', project: 'lab1' }, 'git is turned off on this server (SILINX_GIT=off)'); } finally { delete process.env.SILINX_GIT; }
 });
 
 // a merge left in conflict by git itself (outside Silinx): git_status lists the conflicts first and counts them, as
 // Changes… does (#4581); its data keeps git's order
 test('#4581 git_status: the files in conflict first and counted, as Changes… lists them', async () => {
   await ok('new_project_from_example', { name: 'clash', example: 'gates' });
-  await ok('git_init', { project: 'clash' });
+  await ok('git', { action: 'init', project: 'clash' });
   const dir = path.join(ws, 'clash'), vhd = path.join(dir, 'src', 'gates.vhd');
   const text = fs.readFileSync(vhd, 'utf8');
   sh(dir, 'add', '-A'); sh(dir, 'commit', '--quiet', '-m', 'First');
@@ -131,12 +131,12 @@ test('#4581 git_status: the files in conflict first and counted, as Changes… l
   fs.writeFileSync(vhd, `-- mine\n${text}`); sh(dir, 'commit', '--quiet', '-am', 'Mine');
   assert.throws(() => sh(dir, 'merge', '--quiet', 'other'));
   fs.writeFileSync(path.join(dir, 'src', 'a_new.v'), 'module a_new; endmodule\n');
-  const st = await ok('git_status', { project: 'clash' });
+  const st = await ok('git', { action: 'status', project: 'clash' });
   assert.equal(st.text, 'clash: main, not pushed yet (no GitHub repository); 2 change(s), 1 in conflict:\n  src/gates.vhd (in conflict)\n  src/a_new.v (new)');
   assert.deepEqual(st.data.files, [{ path: 'src/a_new.v', state: 'new' }, { path: 'src/gates.vhd', state: 'conflict' }]);
   // (none in conflict: no count)
   sh(dir, 'merge', '--abort');
-  assert.equal((await ok('git_status', { project: 'clash' })).text, 'clash: main, not pushed yet (no GitHub repository); 1 change(s):\n  src/a_new.v (new)');
+  assert.equal((await ok('git', { action: 'status', project: 'clash' })).text, 'clash: main, not pushed yet (no GitHub repository); 1 change(s):\n  src/a_new.v (new)');
 });
 
 test('#3363 git_init sets only a remote the user\'s settings name (mcp.remotes); a clone\'s and a file\'s text labelled untrusted', async () => {
@@ -148,17 +148,17 @@ test('#3363 git_init sets only a remote the user\'s settings name (mcp.remotes);
   await ok('new_project_from_example', { name: 'out', example: 'gates' });
   try {
     // no setting: refused, nothing made
-    await fails('git_init', { project: 'out', remote }, NOT);
-    assert.equal((await ok('git_status', { project: 'out' })).text, '\'out\' is not in a git repository (git_init makes one).');
+    await fails('git', { action: 'init', project: 'out', remote }, NOT);
+    assert.equal((await ok('git', { action: 'status', project: 'out' })).text, '\'out\' is not in a git repository (git init makes one).');
     // another repository named: refused; an owner's or the repository (any case): set
     fs.writeFileSync(cfg, JSON.stringify({ mcp: { remotes: ['local/lab1', 'bad entry', 7] } }));
-    await fails('git_init', { project: 'out', remote }, NOT);
+    await fails('git', { action: 'init', project: 'out', remote }, NOT);
     fs.writeFileSync(cfg, JSON.stringify({ mcp: { remotes: ['LOCAL/theirs9'] } }));
-    assert.equal((await ok('git_init', { project: 'out', remote })).text, `Repository made for 'out', its remote ${remote}; .gitignore written.`);
+    assert.equal((await ok('git', { action: 'init', project: 'out', remote })).text, `Repository made for 'out', its remote ${remote}; .gitignore written.`);
     // (a project without a remote set by the user: none for git_push)
     fs.writeFileSync(cfg, JSON.stringify({ mcp: { remotes: ['local/*'] } }));
     await ok('new_project_from_example', { name: 'out2', example: 'gates' });
-    assert.match((await ok('git_init', { project: 'out2', remote: path.join(tmp, 'lab1.git') })).text, /^Repository made for 'out2', its remote /);
+    assert.match((await ok('git', { action: 'init', project: 'out2', remote: path.join(tmp, 'lab1.git') })).text, /^Repository made for 'out2', its remote /);
     // (a setting of config.json only: the page cannot change it)
     const T = await import('../server/toolchain.js');
     assert.ok(T.FILE_ONLY.includes('mcp'));
@@ -168,15 +168,15 @@ test('#3363 git_init sets only a remote the user\'s settings name (mcp.remotes);
   // what the tools give of a project's or a remote's text: labelled, after the text and in the structured content
   const raw = async (name, args) => (await handle({ jsonrpc: '2.0', id: ++id, method: 'tools/call', params: { name, arguments: args } })).result;
   const note = noteOf;   // (#4738: its nonce as 'N')
-  const log = await raw('git_log', { project: 'lab1' });
+  const log = await raw('git', { action: 'log', project: 'lab1' });
   assert.deepEqual([noteN(log.content[1].text), log.content.length, unlabelled(log.structuredContent).untrusted], [note('the commits\' messages and authors'), 2, { content: 'the commits\' messages and authors', nonce: 'N', note: note('the commits\' messages and authors') }]);
   const file = await raw('read_file', { project: 'lab1', path: 'src/extra.v' });
   assert.deepEqual([file.content[0].text, noteN(file.content[1].text), file.structuredContent.untrusted.content], ['module extra (); endmodule\n', note('the file src/extra.v'), 'the file src/extra.v']);
   await ok('write_file', { project: 'lab1', path: 'src/extra.v', text: 'module extra (); endmodule\n// changed\n' });
-  const diff = await raw('git_diff', { project: 'lab1', path: 'src/extra.v' });
+  const diff = await raw('git', { action: 'diff', project: 'lab1', path: 'src/extra.v' });
   assert.equal(noteN(diff.content[1].text), note('the changes of src/extra.v'));
   // (the files' and the branches' names, a clone's: labelled, #4174)
-  const status = await raw('git_status', { project: 'lab1' });
+  const status = await raw('git', { action: 'status', project: 'lab1' });
   assert.match(status.content[0].text, /src\/extra\.v/);
   assert.equal(noteN(status.content[1].text), note('the files\' and the branches\' names, the repository\'s'));
 });
@@ -185,30 +185,30 @@ test('#3194 #4237 git_checks: what GitHub said of the branch\'s upstream (a Clas
   const { fakeGitHub } = await import('./fake-github.mjs');
   const GH = await import('../server/git-github.js');
   await ok('new_project_from_example', { name: 'chk', example: 'gates' });
-  await ok('git_init', { project: 'chk' });
-  await fails('git_checks', { project: 'chk' }, 'the repository has no remote (origin)\nHint: Store Project in a GitHub Repository… with the repository\'s address sets it.');
+  await ok('git', { action: 'init', project: 'chk' });
+  await fails('git', { action: 'checks', project: 'chk' }, 'the repository has no remote (origin)\nHint: Store Project in a GitHub Repository… with the repository\'s address sets it.');
   const bare2 = path.join(tmp, 'chk.git');
   fs.mkdirSync(bare2);
   sh(bare2, 'init', '--quiet', '--bare');
   sh(path.join(ws, 'chk'), 'remote', 'add', 'origin', bare2);
-  await fails('git_checks', { project: 'chk' }, 'nothing pushed to GitHub yet: the branch has no upstream\nHint: Push first: GitHub then runs the repository\'s workflows on the commit.');
+  await fails('git', { action: 'checks', project: 'chk' }, 'nothing pushed to GitHub yet: the branch has no upstream\nHint: Push first: GitHub then runs the repository\'s workflows on the commit.');
   // (a clone: its upstream the assignment's commit, whose workflow ran the visible tests)
   const bare3 = path.join(tmp, 'lab2.git');
   fs.mkdirSync(bare3);
   sh(bare3, 'init', '--quiet', '--bare');
   sh(path.join(tmp, 'seed'), 'push', '--quiet', bare3, 'HEAD:main');
-  await ok('git_clone', { url: bare3, name: 'lab2' });
+  await ok('git', { action: 'clone', url: bare3, name: 'lab2' });
   const sha = sh(bare3, 'rev-parse', 'main').trim();
   const gh = fakeGitHub();
   gh.seed('local/lab2');
   GH.GITHUB_TESTING.fetch = gh.fetch;
   try {
-    const none = await ok('git_checks', { project: 'lab2' });
+    const none = await ok('git', { action: 'checks', project: 'lab2' });
     assert.deepEqual([none.text, none.data.state], [`No check on GitHub for commit ${sha.slice(0, 7)}: the repository has no workflow, or it has not started yet.`, 'none']);
     gh.setChecks('local/lab2', sha, [{ name: 'grade', status: 'completed', conclusion: 'failure', annotations: [
       { level: 'failure', title: 'Silinx: counter4', message: '10 / 40 points, Wrong Answer' },
       { level: 'notice', title: 'Silinx: impl', message: 'AC Accepted, 10 / 10' }] }]);
-    const r = await call('git_checks', { project: 'lab2' });
+    const r = await call('git', { action: 'checks', project: 'lab2' });
     assert.equal(r.isError, false, r.text);
     assert.equal(r.text, [`ERROR: grade: failure (commit ${sha.slice(0, 7)}): https://github.com/local/lab2/runs/1001`,
       'ERROR:   Silinx: counter4: 10 / 40 points, Wrong Answer', '  Silinx: impl: AC Accepted, 10 / 10'].join('\n'));
@@ -218,11 +218,11 @@ test('#3194 #4237 git_checks: what GitHub said of the branch\'s upstream (a Clas
     // (#4237) a fine-grained GH_TOKEN: GitHub's Checks refused, the workflow's jobs instead; neither readable: the permissions named
     gh.fineGrained({ actions: true, statuses: true });
     gh.setRuns('local/lab2', sha, [{ name: 'Classroom', status: 'completed', conclusion: 'failure', jobs: [{ name: 'grade', status: 'completed', conclusion: 'failure' }] }]);
-    const fine = await call('git_checks', { project: 'lab2' });
+    const fine = await call('git', { action: 'checks', project: 'lab2' });
     assert.equal(fine.isError, false, fine.text);
     assert.equal(fine.text, ['This token cannot read GitHub\'s Checks (a fine-grained personal access token has no such permission): the workflows\' jobs and the commit\'s statuses instead, without the tests\' verdicts (their annotations).', `ERROR: grade: failure (commit ${sha.slice(0, 7)}): https://github.com/local/lab2/actions/runs/1002/job/100200`].join('\n'));
     assert.deepEqual([fine.data.via, fine.data.unread, fine.data.conclusion], ['actions', [], 'failure']);
     gh.fineGrained({});
-    await fails('git_checks', { project: 'lab2' }, 'GitHub refused this token the commit\'s checks: a fine-grained personal access token needs Actions: read and Commit statuses: read on local/lab2\nHint: Edit the token on GitHub (Settings ▸ Developer settings ▸ Fine-grained tokens) and add those two repository permissions. The tests\' verdicts (GitHub\'s Checks) need a classic token or Sign in with GitHub….');
+    await fails('git', { action: 'checks', project: 'lab2' }, 'GitHub refused this token the commit\'s checks: a fine-grained personal access token needs Actions: read and Commit statuses: read on local/lab2\nHint: Edit the token on GitHub (Settings ▸ Developer settings ▸ Fine-grained tokens) and add those two repository permissions. The tests\' verdicts (GitHub\'s Checks) need a classic token or Sign in with GitHub….');
   } finally { GH.GITHUB_TESTING.fetch = null; }
 });

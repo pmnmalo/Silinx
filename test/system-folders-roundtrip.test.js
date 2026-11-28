@@ -74,7 +74,7 @@ test('#5488 a System project cloned from git: its node folders; a state diagram 
   sh(seed, 'add', '-A');
   sh(seed, 'commit', '--quiet', '-m', 'Starter');
   sh(seed, 'push', '--quiet', bare, 'HEAD:main');
-  await ok('git_clone', { url: bare, name: 'uc' });
+  await ok('git', { action: 'clone', url: bare, name: 'uc' });
   assert.deepEqual(await tree('uc'), UA);
   assert.deepEqual(await nodes('uc'), NODES);
   assert.deepEqual(await checked('uc'), [WARN]);
@@ -83,14 +83,14 @@ test('#5488 a System project cloned from git: its node folders; a state diagram 
   const lock = JSON.parse(fs.readFileSync(path.join(ROOT, 'examples', 'lock', 'src', 'lock.fsm.json'), 'utf8'));
   delete lock.generatedFile;
   await ok('write_file', { project: 'uc', path: FSM, text: `${JSON.stringify(lock, null, 2)}\n` });
-  const c = await ok('git_commit', { project: 'uc', message: 'A lock' });
+  const c = await ok('git', { action: 'commit', project: 'uc', message: 'A lock' });
   assert.ok(c.text.split('\n').includes(`  ${FSM} (new)`), c.text);
   // (as committed: write_file linked it to the HDL it made)
   const kept = JSON.parse(await P.readFile('uc', FSM)), s0 = kept.states[0];
   await ok('write_file', { project: 'uc', path: FSM, text: `${JSON.stringify({ ...kept, states: [{ ...s0, x: s0.x + 20 }, ...kept.states.slice(1)] }, null, 2)}\n` });
-  const d = await ok('git_diff', { project: 'uc', path: FSM });
+  const d = await ok('git', { action: 'diff', project: 'uc', path: FSM });
   assert.deepEqual(d.text.split('\n'), [`${FSM}, the last commit to now: 1 change(s).`, `  moved states/${s0.id} (${s0.name})`]);
-  assert.equal((await ok('git_status', { project: 'uc' })).text.split('\n').slice(1).join('\n'), `  ${FSM} (changed)`);
+  assert.equal((await ok('git', { action: 'status', project: 'uc' })).text.split('\n').slice(1).join('\n'), `  ${FSM} (changed)`);
 });
 
 test('#5488 a System project shared and followed: the follower sees each node\'s files in its folder and reads them', async () => {

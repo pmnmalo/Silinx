@@ -41,19 +41,19 @@ after(() => { G.GIT_TESTING.localRemotes = false; fs.rmSync(tmp, { recursive: tr
 test('a pulled silinx.json without the mark: the MCP\'s project stays untrusted, Xilinx ISE refused (run_process and the route)', async () => {
   const bare = bareRepo('mine');
   await ok('new_project_from_example', { name: 'mine', example: 'gates' });
-  assert.equal((await ok('git_init', { project: 'mine', remote: bare })).text, `Repository made for 'mine', its remote ${bare}; .gitignore written.`);
+  assert.equal((await ok('git', { action: 'init', project: 'mine', remote: bare })).text, `Repository made for 'mine', its remote ${bare}; .gitignore written.`);
   // the mark in .git, not in what git tracks
   assert.deepEqual(JSON.parse(fs.readFileSync(path.join(ws, 'mine', P.CLONE_TRUST), 'utf8')), { trusted: false, madeBy: 'mcp' });
-  await ok('git_commit', { project: 'mine', message: 'Gates' });
-  await ok('git_push', { project: 'mine' });
+  await ok('git', { action: 'commit', project: 'mine', message: 'Gates' });
+  await ok('git', { action: 'push', project: 'mine' });
   // a clone of it, its description changed (written without the mark, the clone's being in its .git), pushed
-  await ok('git_clone', { url: bare, name: 'copy' });
+  await ok('git', { action: 'clone', url: bare, name: 'copy' });
   await P.updateProject('copy', pj => ({ ...pj, description: 'changed' }));
   assert.deepEqual(['trusted' in JSON.parse(fs.readFileSync(path.join(ws, 'copy', 'silinx.json'), 'utf8')), (await P.readProject('copy')).trusted], [false, false]);
-  await ok('git_commit', { project: 'copy', message: 'Description' });
-  await ok('git_push', { project: 'copy' });
+  await ok('git', { action: 'commit', project: 'copy', message: 'Description' });
+  await ok('git', { action: 'push', project: 'copy' });
   // pulled into the first: its tracked silinx.json has no mark, and the project is untrusted still
-  assert.equal((await ok('git_pull', { project: 'mine' })).text.split('\n')[0], 'Pulled into main: 1 file(s) changed.');
+  assert.equal((await ok('git', { action: 'pull', project: 'mine' })).text.split('\n')[0], 'Pulled into main: 1 file(s) changed.');
   const head = tracked(path.join(ws, 'mine'));
   assert.deepEqual([head.description, 'trusted' in head], ['changed', false]);
   const pj = await P.readProject('mine');
@@ -61,8 +61,8 @@ test('a pulled silinx.json without the mark: the MCP\'s project stays untrusted,
   await fails('run_process', { project: 'mine', process: 'synthesize', toolchain: 'ise' }, ISE_BY_MCP('mine'));
   // the interface's Pull and Implement: the same
   await P.updateProject('copy', p => ({ ...p, description: 'again' }));
-  await ok('git_commit', { project: 'copy', message: 'Again' });
-  await ok('git_push', { project: 'copy' });
+  await ok('git', { action: 'commit', project: 'copy', message: 'Again' });
+  await ok('git', { action: 'push', project: 'copy' });
   const app = await startApp();
   try {
     const r = await app.call('POST', '/projects/mine/git/pull');

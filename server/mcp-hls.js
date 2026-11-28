@@ -4,6 +4,7 @@
 // state machine (an ASM chart) made from it; scheduled for the board's clock, the device's delays and multiplier
 // blocks, the project's RTL blackboxes, as in the interface. Their messages as the Console's.
 import * as P from './projects.js';
+import { actionTool } from './mcp-actions.js';
 import { toolError, readProject, STR, PROJECT, projectText } from './mcp-util.js';
 
 const IS_C = /\.(c|cpp|cc|cxx)$/i;
@@ -40,7 +41,8 @@ const QUOTES = 'the C compiler\'s messages, which quote the source\'s names';
 
 const PATH = STR('The C or C++ source (e.g. src/fir.c).');
 
-export const HLS_TOOLS = [
+// Silinx HLS's, one tool's actions (#5520: HLS_TOOLS)
+const HLS_ACTIONS = [
   {
     name: 'c_simulation', title: 'C Simulation',
     description: 'Run a C or C++ source\'s main() (its test bench) as C Simulation does: its output, what main() returned, its calls of the top function; the files it writes stay in memory, the project\'s untouched.',
@@ -123,3 +125,10 @@ export const HLS_TOOLS = [
     },
   },
 ];
+
+const ACTION = Object.fromEntries(HLS_ACTIONS.map(t => [t.name.slice(2), t]));
+export const HLS_TOOLS = [actionTool({
+  name: 'hls', title: 'Silinx HLS: a C or C++ source simulated, reported, its HDL',
+  description: 'A C or C++ source of Silinx HLS (path), read only. action: simulation (its main(), the test bench, run as C Simulation does: its output, what it returned, its calls of the top function; the files it writes stay in memory), cosimulation (those calls replayed on the HDL made from it and compared, as C/RTL Co-simulation: PASS or FAIL with each mismatch, the latency in cycles; language), synthesis_report (what it is made into, as View C Synthesis Report: the module, its states, ports, loops, II, memories, multipliers, warnings), generated (what: hdl, default, or asm, a sequential module\'s ASM chart).',
+  actions: { simulation: ACTION.simulation, cosimulation: ACTION.cosimulation, synthesis_report: ACTION.synthesis_report, generated: ACTION.generated },
+})];

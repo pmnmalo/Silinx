@@ -40,34 +40,34 @@ before(async () => {
   sh(seed, 'add', '-A');
   sh(seed, 'commit', '--quiet', '-m', 'Starter');
   sh(seed, 'push', '--quiet', bare, 'HEAD:main');
-  await ok('git_clone', { url: bare, name: 'traffic' });
+  await ok('git', { action: 'clone', url: bare, name: 'traffic' });
 });
 after(() => { G.GIT_TESTING.localRemotes = false; fs.rmSync(tmp, { recursive: true, force: true }); });
 
-test('git_diff: a state diagram by its objects (the last commit to now, a commit to a commit), an HDL file by its lines', async () => {
+test('git: a state diagram by its objects (the last commit to now, a commit to a commit), an HDL file by its lines', async () => {
   const dir = path.join(ws, 'traffic');
-  assert.equal((await ok('git_diff', { project: 'traffic', path: FSM })).text, `${FSM}, the last commit to now: no change.`);
+  assert.equal((await ok('git', { action: 'diff', project: 'traffic', path: FSM })).text, `${FSM}, the last commit to now: no change.`);
   edit(dir, (m) => { m.states[0].x += 20; m.transitions.find((x) => x.id === 't2').cond = 'night and req'; m.transitions = m.transitions.filter((x) => x.id !== 't8'); });
-  const d = await ok('git_diff', { project: 'traffic', path: FSM });
+  const d = await ok('git', { action: 'diff', project: 'traffic', path: FSM });
   const lines = d.text.split('\n');
   assert.deepEqual(lines, [`${FSM}, the last commit to now: 3 change(s).`, '  removed transitions/t8', '  moved states/s1 (CARS)', '  changed transitions/t2: cond']);
   assert.deepEqual(d.data.diff.moved, [{ coll: 'states', key: 's1', fields: ['x'] }]);
-  await ok('git_commit', { project: 'traffic', message: 'Night' });
-  const log = (await ok('git_log', { project: 'traffic' })).data.commits;
+  await ok('git', { action: 'commit', project: 'traffic', message: 'Night' });
+  const log = (await ok('git', { action: 'log', project: 'traffic' })).data.commits;
   const [now, first] = [log[0].commit, log.at(-1).commit];
-  assert.equal((await ok('git_diff', { project: 'traffic', path: FSM, from: first, to: now })).text.split('\n').slice(1).join('\n'), lines.slice(1).join('\n'));
+  assert.equal((await ok('git', { action: 'diff', project: 'traffic', path: FSM, from: first, to: now })).text.split('\n').slice(1).join('\n'), lines.slice(1).join('\n'));
   // an HDL file: a unified diff
   fs.appendFileSync(path.join(dir, 'src', 'lamps.vhd'), '-- a note\n');
-  const u = await ok('git_diff', { project: 'traffic', path: 'src/lamps.vhd' });
+  const u = await ok('git', { action: 'diff', project: 'traffic', path: 'src/lamps.vhd' });
   assert.match(u.text, /^--- src\/lamps\.vhd \(the last commit\)\n\+\+\+ src\/lamps\.vhd \(now\)\n@@ -\d+,\d+ \+\d+,\d+ @@\n/);
   assert.ok(u.text.endsWith('+-- a note\n'));
   fs.writeFileSync(path.join(dir, 'src', 'lamps.vhd'), sh(dir, 'show', 'HEAD:src/lamps.vhd'));
-  const none = await call('git_diff', { project: 'traffic', path: 'src/none.vhd' });
-  assert.equal(none.text, 'git_diff: no file \'src/none.vhd\' in the last commit nor now');
-  await ok('git_push', { project: 'traffic' });
+  const none = await call('git', { action: 'diff', project: 'traffic', path: 'src/none.vhd' });
+  assert.equal(none.text, 'git: no file \'src/none.vhd\' in the last commit nor now');
+  await ok('git', { action: 'push', project: 'traffic' });
 });
 
-test('git_pull: a drawing\'s conflict named with each object\'s id; resolved with resolve; a choice neither mine nor theirs refused', async () => {
+test('git: a drawing\'s conflict named with each object\'s id; resolved with resolve; a choice neither mine nor theirs refused', async () => {
   const dir = path.join(ws, 'traffic');
   const other = path.join(tmp, 'other');
   sh(tmp, 'clone', '--quiet', bare, other);
@@ -75,18 +75,18 @@ test('git_pull: a drawing\'s conflict named with each object\'s id; resolved wit
   sh(other, 'commit', '--quiet', '-am', 'Theirs');
   sh(other, 'push', '--quiet');
   edit(dir, (m) => { t1(m).cond = 'not night'; });
-  await ok('git_commit', { project: 'traffic', message: 'Mine' });
-  const r = await call('git_pull', { project: 'traffic' });
+  await ok('git', { action: 'commit', project: 'traffic', message: 'Mine' });
+  const r = await call('git', { action: 'pull', project: 'traffic' });
   assert.equal(r.isError, true);
-  assert.equal(r.text, [`git_pull: git pull: a conflict in ${FSM}: nothing was pulled, the project's files are as they were`,
+  assert.equal(r.text, [`git: git pull: a conflict in ${FSM}: nothing was pulled, the project's files are as they were`,
     `  ${FSM}: transitions/t1 (transitions t1): mine changed (cond), theirs changed (cond)`,
     'Hint: The same objects of a drawing changed here and on GitHub: choose mine or theirs for each, then Pull again.'].join('\n'));
-  const bad = await call('git_pull', { project: 'traffic', resolve: { [FSM]: { 'transitions/t1': 'both' } } });
+  const bad = await call('git', { action: 'pull', project: 'traffic', resolve: { [FSM]: { 'transitions/t1': 'both' } } });
   assert.equal(bad.isError, true);
-  const p = await ok('git_pull', { project: 'traffic', resolve: { [FSM]: { 'transitions/t1': 'theirs' } } });
+  const p = await ok('git', { action: 'pull', project: 'traffic', resolve: { [FSM]: { 'transitions/t1': 'theirs' } } });
   assert.match(p.text, new RegExp(`\\n${FSM.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}: merged by its objects, its HDL made again\\.$`));
   assert.equal(t1(JSON.parse(fs.readFileSync(path.join(dir, FSM), 'utf8'))).cond, 'night or req');
-  assert.equal((await ok('git_status', { project: 'traffic' })).text, 'traffic: main, 2 commit(s) ahead of and 0 behind origin/main (GitHub: local/traffic); no change since the last commit.');
+  assert.equal((await ok('git', { action: 'status', project: 'traffic' })).text, 'traffic: main, 2 commit(s) ahead of and 0 behind origin/main (GitHub: local/traffic); no change since the last commit.');
 });
 
 test('#4214 git_pull: a text file\'s conflict named per hunk; resolved with resolve (both, a text); a bad choice refused', async () => {
@@ -95,29 +95,29 @@ test('#4214 git_pull: a text file\'s conflict named per hunk; resolved with reso
   const LAMPS = 'src/lamps.vhd';
   sh(other, 'pull', '--quiet', '--no-rebase');
   // (the clone and the bare repository in step first)
-  await ok('git_pull', { project: 'traffic' });
-  await ok('git_push', { project: 'traffic' });
+  await ok('git', { action: 'pull', project: 'traffic' });
+  await ok('git', { action: 'push', project: 'traffic' });
   sh(other, 'pull', '--quiet', '--no-rebase');
   const base = fs.readFileSync(path.join(other, LAMPS), 'utf8');
   fs.writeFileSync(path.join(other, LAMPS), `-- theirs\n${base}`);
   sh(other, 'commit', '--quiet', '-am', 'Theirs');
   sh(other, 'push', '--quiet');
   fs.writeFileSync(path.join(dir, LAMPS), `-- mine\n${base}`);
-  await ok('git_commit', { project: 'traffic', message: 'Mine' });
-  const r = await call('git_pull', { project: 'traffic' });
+  await ok('git', { action: 'commit', project: 'traffic', message: 'Mine' });
+  const r = await call('git', { action: 'pull', project: 'traffic' });
   assert.equal(r.isError, true);
-  assert.equal(r.text, [`git_pull: git pull: a conflict in ${LAMPS}: nothing was pulled, the project's files are as they were`,
+  assert.equal(r.text, [`git: git pull: a conflict in ${LAMPS}: nothing was pulled, the project's files are as they were`,
     `  ${LAMPS}: h1 (line 1): mine "-- mine", theirs "-- theirs"`,
     'Hint: The same lines of a file changed here and on GitHub: choose mine, theirs or both for each conflict, or write its lines, then Pull again.'].join('\n'));
   for (const bad of [{ h1: 'base' }, { h1: { text: 1 } }, { h1: { text: 'x', more: 1 } }]) {
-    const b = await call('git_pull', { project: 'traffic', resolve: { [LAMPS]: bad } });
+    const b = await call('git', { action: 'pull', project: 'traffic', resolve: { [LAMPS]: bad } });
     assert.equal(b.isError, true, JSON.stringify(bad));
   }
-  const p = await ok('git_pull', { project: 'traffic', resolve: { [LAMPS]: { h1: 'both' } } });
+  const p = await ok('git', { action: 'pull', project: 'traffic', resolve: { [LAMPS]: { h1: 'both' } } });
   assert.match(p.text, /\nsrc\/lamps\.vhd: merged by its lines\.$/);
   assert.deepEqual(p.data.merged, [LAMPS]);
   assert.equal(fs.readFileSync(path.join(dir, LAMPS), 'utf8'), `-- mine\n-- theirs\n${base}`);
-  await ok('git_push', { project: 'traffic' });
+  await ok('git', { action: 'push', project: 'traffic' });
   // a text of the user's
   sh(other, 'pull', '--quiet', '--no-rebase');
   const now = fs.readFileSync(path.join(other, LAMPS), 'utf8');
@@ -125,7 +125,7 @@ test('#4214 git_pull: a text file\'s conflict named per hunk; resolved with reso
   sh(other, 'commit', '--quiet', '-am', 'Theirs 2');
   sh(other, 'push', '--quiet');
   fs.writeFileSync(path.join(dir, LAMPS), now.replace('-- theirs\n', '-- mine, again\n'));
-  await ok('git_commit', { project: 'traffic', message: 'Mine 2' });
-  await ok('git_pull', { project: 'traffic', resolve: { [LAMPS]: { h1: { text: '-- ours\n' } } } });
+  await ok('git', { action: 'commit', project: 'traffic', message: 'Mine 2' });
+  await ok('git', { action: 'pull', project: 'traffic', resolve: { [LAMPS]: { h1: { text: '-- ours\n' } } } });
   assert.equal(fs.readFileSync(path.join(dir, LAMPS), 'utf8'), now.replace('-- theirs\n', '-- ours\n'));
 });

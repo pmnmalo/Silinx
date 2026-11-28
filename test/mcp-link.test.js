@@ -31,39 +31,39 @@ const files = async name => Object.fromEntries(await Promise.all((await P.fileTr
 
 test('project_link / open_link: gates (a schematic) round trip into Try it, the same files, Check Syntax with no warnings', async () => {
   await ok('new_project_from_example', { name: 'gates', example: 'gates' });
-  const r = await ok('project_link', { project: 'gates', view: 'try', base: 'http://localhost:3000/' });
+  const r = await ok('link', { action: 'make', project: 'gates', view: 'try', base: 'http://localhost:3000/' });
   const link = r.data.link;
   assert.match(link, /^http:\/\/localhost:3000\/#design=[A-Za-z0-9_-]+&view=try$/);
   assert.equal(r.text, `WARNING: the link is ${link.length} characters long: some slide tools cut a link longer than 2000 (a zip hosted elsewhere makes a short one)\nThe link of 'gates', opening Try it (${link.length} characters; src/gates.vhd made again from its drawing):\n${link}`);
   assert.deepEqual(r.data.left, ['src/gates.vhd']);
   // into a new project: every file as it was
-  const o = await ok('open_link', { link, name: 'gates_link' });
+  const o = await ok('link', { action: 'open', link, name: 'gates_link' });
   assert.equal(o.text, 'Opened the link as the new project \'gates_link\': top gates, basys2; the link opens Try it (Try it is the interface\'s: a schematic\'s or a circuit\'s live simulation, a state diagram\'s, a Petri net\'s or an ASM chart\'s simulation).');
   assert.deepEqual(o.data, { project: 'gates_link', created: true, view: 'try', top: null, board: 'basys2', warnings: [] });
   assert.deepEqual(await files('gates_link'), await files('gates'));
   const c = await ok('check_syntax', { project: 'gates_link' });
   assert.doesNotMatch(c.text, /WARNING|ERROR/);
   // opened again: the same project, kept
-  const again = await ok('open_link', { link, name: 'gates_link' });
+  const again = await ok('link', { action: 'open', link, name: 'gates_link' });
   assert.equal(again.text, 'The link\'s design is the project \'gates_link\' already (unchanged): top gates, basys2; the link opens Try it (Try it is the interface\'s: a schematic\'s or a circuit\'s live simulation, a state diagram\'s, a Petri net\'s or an ASM chart\'s simulation).');
   assert.equal(again.data.created, false);
   // changed: never replaced (#2829)
   await P.writeFile('gates_link', 'sim/tb_gates.vhd', '-- the student\'s work\n');
-  await fails('open_link', { link, name: 'gates_link' }, 'project \'gates_link\' exists and differs from the link\'s design: it is not replaced (give another name, or delete_project first)');
+  await fails('link', { action: 'open', link, name: 'gates_link' }, 'project \'gates_link\' exists and differs from the link\'s design: it is not replaced (give another name, or delete_project first)');
   assert.equal(await P.readFile('gates_link', 'sim/tb_gates.vhd'), '-- the student\'s work\n');
   // named after the design: 'gates', the same as the example's project
-  assert.equal((await ok('open_link', { link: new URL(link).hash })).data.created, false);
+  assert.equal((await ok('link', { action: 'open', link: new URL(link).hash })).data.created, false);
 });
 
 test('#4119 regression: project_link with view try on a circuit (the breadboard example): its link, opened back into a project of the same files', async () => {
   await ok('new_project_from_example', { name: 'breadboard', example: 'breadboard' });
-  const r = await ok('project_link', { project: 'breadboard', view: 'try', base: 'http://localhost:3000/' });
+  const r = await ok('link', { action: 'make', project: 'breadboard', view: 'try', base: 'http://localhost:3000/' });
   const link = r.data.link;
   assert.match(link, /^http:\/\/localhost:3000\/#design=[A-Za-z0-9_-]+&view=try$/);
   assert.equal(r.text, `WARNING: the link is ${link.length} characters long: some slide tools cut a link longer than 2000 (a zip hosted elsewhere makes a short one)\nThe link of 'breadboard', opening Try it (${link.length} characters; src/breadboard.vhd made again from its drawing):\n${link}`);
   assert.deepEqual(r.data.left, ['src/breadboard.vhd']);
-  assert.match((await ok('project_link', { project: 'breadboard', view: 'try', top: 'breadboard' })).data.link, /&top=breadboard&view=try$/);
-  const o = await ok('open_link', { link, name: 'breadboard_link' });
+  assert.match((await ok('link', { action: 'make', project: 'breadboard', view: 'try', top: 'breadboard' })).data.link, /&top=breadboard&view=try$/);
+  const o = await ok('link', { action: 'open', link, name: 'breadboard_link' });
   assert.equal(o.text, 'Opened the link as the new project \'breadboard_link\': top breadboard, basys2; the link opens Try it (Try it is the interface\'s: a schematic\'s or a circuit\'s live simulation, a state diagram\'s, a Petri net\'s or an ASM chart\'s simulation).');
   assert.deepEqual(o.data, { project: 'breadboard_link', created: true, view: 'try', top: null, board: 'basys2', warnings: [] });
   assert.deepEqual(await files('breadboard_link'), await files('breadboard'));
@@ -73,86 +73,86 @@ test('#4573 regression: project_link of a project whose imported KiCad libraries
   await ok('new_project_from_example', { name: 'kparts', example: 'breadboard' });
   const { files: parts, kept, left } = kicadPartsProject();
   for (const [p, t] of Object.entries(parts)) await P.writeFile('kparts', p, t);
-  const r = await ok('project_link', { project: 'kparts', base: 'http://localhost:3000/' });
+  const r = await ok('link', { action: 'make', project: 'kparts', base: 'http://localhost:3000/' });
   const link = r.data.link;
   assert.equal(r.text, `WARNING: the link is ${link.length} characters long: some slide tools cut a link longer than 2000 (a zip hosted elsewhere makes a short one)\nThe link of 'kparts' (${link.length} characters; src/breadboard.vhd made again from its drawing; 61 files of its KiCad parts that no drawing uses left out (parts/)):\n${link}`);
   assert.deepEqual(r.data.parts, left);
   assert.deepEqual(r.data.warnings, [`WARNING: the link is ${link.length} characters long: some slide tools cut a link longer than 2000 (a zip hosted elsewhere makes a short one)`]);
-  const o = await ok('open_link', { link, name: 'kparts_link' });
+  const o = await ok('link', { action: 'open', link, name: 'kparts_link' });
   assert.deepEqual(o.data.warnings, []);
   const mine = await files('kparts'), back = await files('kparts_link');
   for (const p of [...kept, 'parts/README.md', 'src/kicad-parts.json', 'src/breadboard.circ.json']) assert.equal(back[p], mine[p], p);
   for (const p of left) assert.equal(back[p], undefined, p);
   // (an example with no KiCad parts: none left out, nothing said)
-  assert.deepEqual((await ok('project_link', { project: 'kparts_link' })).data.parts, []);
+  assert.deepEqual((await ok('link', { action: 'make', project: 'kparts_link' })).data.parts, []);
 });
 
-test('project_link: the views a design has, the default base, the errors', async () => {
+test('link: the views a design has, the default base, the errors', async () => {
   await ok('new_project_from_example', { name: 'traffic', example: 'traffic' });
-  const s = await ok('project_link', { project: 'traffic', view: 'simulate', top: 'tb_traffic' });
+  const s = await ok('link', { action: 'make', project: 'traffic', view: 'simulate', top: 'tb_traffic' });
   assert.match(s.data.link, /^https:\/\/pmnmalo\.github\.io\/Silinx\/#design=[A-Za-z0-9_-]+&top=tb_traffic&view=simulate$/);
   assert.deepEqual(s.data.left.sort(), ['src/lamps.vhd', 'src/traffic.vhd']);
-  const e = await ok('project_link', { project: 'traffic' });
+  const e = await ok('link', { action: 'make', project: 'traffic' });
   assert.doesNotMatch(e.data.link, /view=|top=/);
   // a state diagram's module (traffic's FSM, #2869): its Simulate
-  assert.match((await ok('project_link', { project: 'traffic', view: 'try', top: 'traffic' })).data.link, /#design=[A-Za-z0-9_-]+&top=traffic&view=try$/);
-  await fails('project_link', { project: 'traffic', view: 'try' }, 'Try it: \'top\' is not a schematic, a state diagram, a Petri net, an ASM chart or a circuit');
-  await fails('project_link', { project: 'traffic', top: 'nothere' }, 'the design has no module \'nothere\'');
+  assert.match((await ok('link', { action: 'make', project: 'traffic', view: 'try', top: 'traffic' })).data.link, /#design=[A-Za-z0-9_-]+&top=traffic&view=try$/);
+  await fails('link', { action: 'make', project: 'traffic', view: 'try' }, 'Try it: \'top\' is not a schematic, a state diagram, a Petri net, an ASM chart or a circuit');
+  await fails('link', { action: 'make', project: 'traffic', top: 'nothere' }, 'the design has no module \'nothere\'');
   // the simulation's top= a test bench; the other views', a design module (#2878)
-  assert.match((await ok('project_link', { project: 'traffic', view: 'simulate', top: 'tb_traffic' })).data.link, /&top=tb_traffic&view=simulate$/);
-  await fails('project_link', { project: 'traffic', view: 'simulate', top: 'timer' }, '\'timer\' is not a test bench of the design');
-  await fails('project_link', { project: 'traffic', top: 'tb_traffic' }, '\'tb_traffic\' is a test bench: a link opens it in the simulation');
-  await fails('project_link', { project: 'traffic', view: 'run' }, 'view: one of try, simulate, emulate');
-  await fails('project_link', { project: 'traffic', base: 'javascript:alert(1)' }, 'base: \'javascript:alert(1)\' is not an http(s) address');
-  await fails('project_link', { project: 'traffic', base: 'nope' }, 'base: \'nope\' is not an address');
-  await fails('project_link', { project: 'nothere' }, 'no project \'nothere\' in the workspace');
+  assert.match((await ok('link', { action: 'make', project: 'traffic', view: 'simulate', top: 'tb_traffic' })).data.link, /&top=tb_traffic&view=simulate$/);
+  await fails('link', { action: 'make', project: 'traffic', view: 'simulate', top: 'timer' }, '\'timer\' is not a test bench of the design');
+  await fails('link', { action: 'make', project: 'traffic', top: 'tb_traffic' }, '\'tb_traffic\' is a test bench: a link opens it in the simulation');
+  await fails('link', { action: 'make', project: 'traffic', view: 'run' }, 'view: one of try, simulate, emulate');
+  await fails('link', { action: 'make', project: 'traffic', base: 'javascript:alert(1)' }, 'base: \'javascript:alert(1)\' is not an http(s) address');
+  await fails('link', { action: 'make', project: 'traffic', base: 'nope' }, 'base: \'nope\' is not an address');
+  await fails('link', { action: 'make', project: 'nothere' }, 'no project \'nothere\' in the workspace');
   await ok('new_project', { name: 'empty' });
-  await fails('project_link', { project: 'empty', view: 'emulate' }, 'the design has no board to emulate it on');
+  await fails('link', { action: 'make', project: 'empty', view: 'emulate' }, 'the design has no board to emulate it on');
   // (the top module only, #2884)
-  await fails('project_link', { project: 'traffic', view: 'emulate', top: 'timer' }, 'the board emulator emulates the top module, \'top\', not \'timer\'');
-  await fails('project_link', { project: 'empty', view: 'simulate' }, 'the design has no test bench to simulate');
+  await fails('link', { action: 'make', project: 'traffic', view: 'emulate', top: 'timer' }, 'the board emulator emulates the top module, \'top\', not \'timer\'');
+  await fails('link', { action: 'make', project: 'empty', view: 'simulate' }, 'the design has no test bench to simulate');
 });
 
-test('project_link: a project too large for a link', async () => {
+test('link: a project too large for a link', async () => {
   await ok('new_project', { name: 'big' });
   const noise = Array.from({ length: 60000 }, (_, i) => ((i * 2654435761) >>> 0).toString(36)).join(' ');
   await P.writeFile('big', 'src/noise.txt', noise);
-  const r = await call('project_link', { project: 'big' });
+  const r = await call('link', { action: 'make', project: 'big' });
   assert.equal(r.isError, true);
-  assert.match(r.text, /^project_link: the design is too large for a link \(\d+ characters, at most 64000\): export it as a \.zip \(Export Project \(\.zip\)…, Silinx\) and link to that$/);
+  assert.match(r.text, /^link: the design is too large for a link \(\d+ characters, at most 64000\): export it as a \.zip \(Export Project \(\.zip\)…, Silinx\) and link to that$/);
 });
 
-test('open_link: an example, on its board and on another (its pins the board\'s), in the emulator', async () => {
-  const r = await ok('open_link', { link: 'https://pmnmalo.github.io/Silinx/#open=example:pong&view=emulate' });
+test('link: an example, on its board and on another (its pins the board\'s), in the emulator', async () => {
+  const r = await ok('link', { action: 'open', link: 'https://pmnmalo.github.io/Silinx/#open=example:pong&view=emulate' });
   assert.equal(r.text, 'Opened the link as the new project \'pong\': top pong, basys2; the link opens the board emulator (run_process bitstream builds it for the board).');
-  const n = await ok('open_link', { link: '#open=example:blinky&board=nexys2', name: 'blinky_n2' });
+  const n = await ok('link', { action: 'open', link: '#open=example:blinky&board=nexys2', name: 'blinky_n2' });
   assert.equal(n.data.board, 'nexys2');
   assert.equal((await P.readProject('blinky_n2')).device.part, 'xc3s500e');
   // a project the MCP server made, as new_project_from_example's: untrusted (#2981)
   for (const pj of ['pong', 'blinky_n2']) assert.deepEqual([(await P.readProject(pj)).trusted, (await P.readProject(pj)).madeBy], [false, 'mcp'], pj);
   // opened again: the example's project as it is
-  assert.equal((await ok('open_link', { link: '#open=example:pong' })).data.created, false);
+  assert.equal((await ok('link', { action: 'open', link: '#open=example:pong' })).data.created, false);
   await P.writeFile('pong', 'src/extra.vhd', '-- mine\n');
-  await fails('open_link', { link: '#open=example:pong' }, 'project \'pong\' exists and differs from the link\'s design: it is not replaced (give another name, or delete_project first)');
-  await fails('open_link', { link: '#open=example:nothere' }, 'the link names no example \'nothere\' (list_examples)');
-  await fails('open_link', { link: '#open=example:pong&board=zx81', name: 'p2' }, 'the link\'s board \'zx81\' is not a board (list_devices)');
-  await fails('open_link', { link: '#open=example:gates&view=simulate&top=nothere', name: 'g2' }, 'the design has no module \'nothere\'');
+  await fails('link', { action: 'open', link: '#open=example:pong' }, 'project \'pong\' exists and differs from the link\'s design: it is not replaced (give another name, or delete_project first)');
+  await fails('link', { action: 'open', link: '#open=example:nothere' }, 'the link names no example \'nothere\' (list_examples)');
+  await fails('link', { action: 'open', link: '#open=example:pong&board=zx81', name: 'p2' }, 'the link\'s board \'zx81\' is not a board (list_devices)');
+  await fails('link', { action: 'open', link: '#open=example:gates&view=simulate&top=nothere', name: 'g2' }, 'the design has no module \'nothere\'');
   assert.equal(fs.existsSync(P.projectDir('g2')), false);
 });
 
-test('open_link: a broken or hostile link is refused, nothing made (#2829)', async () => {
+test('link: a broken or hostile link is refused, nothing made (#2829)', async () => {
   const before = (await P.listProjects()).length;
-  await fails('open_link', { link: 'https://pmnmalo.github.io/Silinx/' }, 'the link has no design (#design=… or #open=…)');
-  await fails('open_link', { link: '#token=abc' }, 'the link has no design (#design=… or #open=…)');
-  await fails('open_link', { link: '#open=https://example.org/lecture3.zip' }, 'the link opens a zip at https://example.org/lecture3.zip: the MCP server fetches nothing from the network (download it into the exchange folder, then import_project)');
-  await fails('open_link', { link: '#open=http://192.168.1.1/a.zip' }, 'the link\'s open= is not an https address (\'http://192.168.1.1/a.zip\')');
-  await fails('open_link', { link: '#open=https://127.0.0.1/a.zip' }, 'the link\'s open= is an address of this computer or of a local network (\'127.0.0.1\')');
-  await fails('open_link', { link: '#design=abc$' }, 'the design in the link is not base64url');
+  await fails('link', { action: 'open', link: 'https://pmnmalo.github.io/Silinx/' }, 'the link has no design (#design=… or #open=…)');
+  await fails('link', { action: 'open', link: '#token=abc' }, 'the link has no design (#design=… or #open=…)');
+  await fails('link', { action: 'open', link: '#open=https://example.org/lecture3.zip' }, 'the link opens a zip at https://example.org/lecture3.zip: the MCP server fetches nothing from the network (download it into the exchange folder, then import_project)');
+  await fails('link', { action: 'open', link: '#open=http://192.168.1.1/a.zip' }, 'the link\'s open= is not an https address (\'http://192.168.1.1/a.zip\')');
+  await fails('link', { action: 'open', link: '#open=https://127.0.0.1/a.zip' }, 'the link\'s open= is an address of this computer or of a local network (\'127.0.0.1\')');
+  await fails('link', { action: 'open', link: '#design=abc$' }, 'the design in the link is not base64url');
   const hostile = Buffer.from(zlib.deflateRawSync(JSON.stringify({ v: 1, project: { name: 'evil' }, files: { '../../escape.vhd': 'x' } }))).toString('base64url');
-  await fails('open_link', { link: `#design=${hostile}` }, 'the link\'s design has a file outside the project (\'../../escape.vhd\')');
+  await fails('link', { action: 'open', link: `#design=${hostile}` }, 'the link\'s design has a file outside the project (\'../../escape.vhd\')');
   const named = Buffer.from(zlib.deflateRawSync(JSON.stringify({ v: 1, project: { name: '<svg onload=alert(1)>' }, files: {} }))).toString('base64url');
-  await fails('open_link', { link: `#design=${named}` }, 'the link\'s design has no valid project name (\'<svg onload=alert(1)>\')');
-  await fails('open_link', { link: '#open=example:gates', name: '../x' }, 'invalid project name \'../x\': a letter, then up to 63 letters, digits, - and _');
+  await fails('link', { action: 'open', link: `#design=${named}` }, 'the link\'s design has no valid project name (\'<svg onload=alert(1)>\')');
+  await fails('link', { action: 'open', link: '#open=example:gates', name: '../x' }, 'invalid project name \'../x\': a letter, then up to 63 letters, digits, - and _');
   assert.equal((await P.listProjects()).length, before);
   assert.equal(fs.existsSync(path.join(tmp, 'escape.vhd')), false);
 });
@@ -166,7 +166,7 @@ test('#2894 project_link / open_link of every example with constraints: the same
     const mod = (await Promise.all(src.files.filter(f => f.role !== 'sim').map(f => P.readFile(o, f.path)))).join('\n')
       .match(/^\s*(?:entity|module)\s+(\w+)/gim).map(m => m.trim().split(/\s+/)[1]).find(m => m.toLowerCase() !== src.top.toLowerCase());
     for (const [args, as] of [[{}, l], [{ top: mod }, `${l}m`], [{ view: 'emulate' }, `${l}e`]]) {
-      const r = await ok('open_link', { link: (await ok('project_link', { project: o, ...args })).data.link, name: as });
+      const r = await ok('link', { action: 'open', link: (await ok('link', { action: 'make', project: o, ...args })).data.link, name: as });
       assert.deepEqual(r.data.warnings, [], `${as}`);
       const got = await P.readProject(as);
       for (const k of ['constraints', 'board', 'device', 'top', 'simTop', 'files']) assert.deepEqual(got[k], src[k], `${as}: ${k}`);
@@ -191,16 +191,16 @@ test('#2894 project_link / open_link of every example with constraints: the same
 test('#3637 project_link qr: the link\'s QR code; a link too long for one, the warning', async () => {
   // (an example's full link is longer: gates' about 5000 characters)
   await ok('new_project', { name: 'qr1' });
-  const r = await ok('project_link', { project: 'qr1', qr: true });
+  const r = await ok('link', { action: 'make', project: 'qr1', qr: true });
   assert.ok(r.data.link.length <= QR_MAX_BYTES, `${r.data.link.length}`);
   assert.equal(decodeSvg(r.data.qr), r.data.link);
   assert.deepEqual(r.data.warnings, []);
   assert.equal(r.text, `The link of 'qr1' (${r.data.link.length} characters; its QR code: qr, an SVG):\n${r.data.link}`);
   // (no qr asked: none)
-  assert.equal((await ok('project_link', { project: 'qr1' })).data.qr, undefined);
+  assert.equal((await ok('link', { action: 'make', project: 'qr1' })).data.qr, undefined);
   // too long
   await ok('new_project_from_example', { name: 'qr2', example: 'gates' });
-  const t = await ok('project_link', { project: 'qr2', qr: true });
+  const t = await ok('link', { action: 'make', project: 'qr2', qr: true });
   const n = t.data.link.length;
   assert.ok(n > QR_MAX_BYTES && n < 64000, `${n}`);
   assert.equal(t.data.qr, undefined);

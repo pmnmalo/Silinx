@@ -52,7 +52,7 @@ test('versions saved, listed newest first with what they changed, read back whol
   const r = await V.read('P', '1');
   assert.deepEqual([r.files, r.json], [p.files, p.json]);
   assert.deepEqual((await V.read('P', 2)).files, q.files);
-  await assert.rejects(V.read('P', '9'), { status: 404, message: "no version 9 of 'P' (list_versions: the versions kept)" });
+  await assert.rejects(V.read('P', '9'), { status: 404, message: "no version 9 of 'P' (versions list: the versions kept)" });
   assert.equal(versionLine(v2.version), '2  2026-11-26 10:01  before Merge Contribution  (+1 ~1 -1)');
   assert.equal(versionLine(a.version), `1  2026-11-26 10:00  Ana  saved by hand: before the lab  (+${Object.keys(p.files).length})`);
 });

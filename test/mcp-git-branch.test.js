@@ -43,7 +43,7 @@ before(async () => {
   sh(seed, 'add', '-A');
   sh(seed, 'commit', '--quiet', '-m', 'Starter');
   sh(seed, 'push', '--quiet', bare, 'HEAD:main');
-  await ok('git_clone', { url: bare, name: 'traffic' });
+  await ok('git', { action: 'clone', url: bare, name: 'traffic' });
   dir = path.join(ws, 'traffic');
   rui = path.join(tmp, 'rui');
   sh(tmp, 'clone', '--quiet', bare, rui);
@@ -51,55 +51,55 @@ before(async () => {
 });
 after(() => { G.GIT_TESTING.localRemotes = false; fs.rmSync(tmp, { recursive: true, force: true }); });
 
-test('git_branch: the branches listed; a new one made, its name checked; pushed', async () => {
-  const l = await ok('git_branch', { project: 'traffic' });
+test('git: the branches listed; a new one made, its name checked; pushed', async () => {
+  const l = await ok('git', { action: 'branch', project: 'traffic' });
   assert.equal(l.text, 'traffic: on main; 1 branch(es):\n  * main');
   assert.deepEqual(l.data.branches, [{ name: 'main', current: true, local: true, remote: true }]);
-  const bad = await call('git_branch', { project: 'traffic', branch: 'ana lima' });
+  const bad = await call('git', { action: 'branch', project: 'traffic', branch: 'ana lima' });
   assert.equal(bad.isError, true);
-  assert.equal(bad.text, 'git_branch: \'ana lima\' is not a valid branch name\nHint: A branch\'s name has letters, digits, -, _, . and /, no spaces (e.g. ana, or ana/traffic-lights).');
-  const n = await ok('git_branch', { project: 'traffic', branch: 'ana' });
+  assert.equal(bad.text, 'git: \'ana lima\' is not a valid branch name\nHint: A branch\'s name has letters, digits, -, _, . and /, no spaces (e.g. ana, or ana/traffic-lights).');
+  const n = await ok('git', { action: 'branch', project: 'traffic', branch: 'ana' });
   assert.equal(n.text, 'Branch ana made from main: the project is on it now; Push sends it to GitHub.');
   assert.equal(n.data.branch, 'ana');
-  assert.equal((await ok('git_push', { project: 'traffic' })).text, 'Pushed ana to local/traffic.');
+  assert.equal((await ok('git', { action: 'push', project: 'traffic' })).text, 'Pushed ana to local/traffic.');
   ruis(m => { tr(m, 't2').cond = 'not req'; }, 'Rui: t2');
-  const all = await ok('git_branch', { project: 'traffic' });
+  const all = await ok('git', { action: 'branch', project: 'traffic' });
   assert.equal(all.text, 'traffic: on ana; 3 branch(es):\n  * ana\n  main\n  rui (on GitHub)');
 });
 
-test('git_switch: a change not committed refused; another person\'s branch, and back', async () => {
+test('git: a change not committed refused; another person\'s branch, and back', async () => {
   fs.appendFileSync(path.join(dir, 'src', 'lamps.vhd'), '-- a note\n');
-  const no = await call('git_switch', { project: 'traffic', branch: 'rui' });
+  const no = await call('git', { action: 'switch', project: 'traffic', branch: 'rui' });
   assert.equal(no.isError, true);
-  assert.equal(no.text, 'git_switch: the project has 1 change(s) not committed\nHint: Commit your changes first, then Switch Branch….');
+  assert.equal(no.text, 'git: the project has 1 change(s) not committed\nHint: Commit your changes first, then Switch Branch….');
   sh(dir, 'checkout', '--', 'src/lamps.vhd');
-  const s = await ok('git_switch', { project: 'traffic', branch: 'rui' });
+  const s = await ok('git', { action: 'switch', project: 'traffic', branch: 'rui' });
   assert.equal(s.text, `Switched to rui: 1 file(s) changed.\n  ${FSM}`);
   assert.equal(tr(fsmNow(), 't2').cond, 'not req');
-  assert.equal((await ok('git_switch', { project: 'traffic', branch: 'rui' })).text, 'Already on rui.');
-  assert.equal((await ok('git_switch', { project: 'traffic', branch: 'ana' })).text, `Switched to ana: 1 file(s) changed.\n  ${FSM}`);
+  assert.equal((await ok('git', { action: 'switch', project: 'traffic', branch: 'rui' })).text, 'Already on rui.');
+  assert.equal((await ok('git', { action: 'switch', project: 'traffic', branch: 'ana' })).text, `Switched to ana: 1 file(s) changed.\n  ${FSM}`);
 });
 
-test('git_merge: different objects at once; the same object a conflict named, then resolved; a bad choice refused', async () => {
+test('git: different objects at once; the same object a conflict named, then resolved; a bad choice refused', async () => {
   edit(dir, m => { tr(m, 't3').cond = 'req and not night'; });
-  await ok('git_commit', { project: 'traffic', message: 'Ana: t3' });
-  const m1 = await ok('git_merge', { project: 'traffic', branch: 'rui' });
+  await ok('git', { action: 'commit', project: 'traffic', message: 'Ana: t3' });
+  const m1 = await ok('git', { action: 'merge', project: 'traffic', branch: 'rui' });
   assert.equal(m1.text, `Merged rui into ana: 2 file(s) changed.\n  ${FSM}\n  src/traffic.vhd\n${FSM}: merged by its objects, its HDL made again.`);
   assert.deepEqual([tr(fsmNow(), 't2').cond, tr(fsmNow(), 't3').cond], ['not req', 'req and not night']);
-  assert.equal((await ok('git_merge', { project: 'traffic', branch: 'rui' })).text, 'Already up to date: ana has every commit of rui.');
+  assert.equal((await ok('git', { action: 'merge', project: 'traffic', branch: 'rui' })).text, 'Already up to date: ana has every commit of rui.');
   ruis(m => { tr(m, 't1').cond = 'night or req'; }, 'Rui: t1');
   edit(dir, m => { tr(m, 't1').cond = 'night and not req'; });
-  await ok('git_commit', { project: 'traffic', message: 'Ana: t1' });
-  await ok('git_branch', { project: 'traffic' });
-  const c = await call('git_merge', { project: 'traffic', branch: 'rui' });
+  await ok('git', { action: 'commit', project: 'traffic', message: 'Ana: t1' });
+  await ok('git', { action: 'branch', project: 'traffic' });
+  const c = await call('git', { action: 'merge', project: 'traffic', branch: 'rui' });
   assert.equal(c.isError, true);
-  assert.equal(c.text, [`git_merge: git merge: a conflict in ${FSM}: nothing was merged, the project's files are as they were`,
+  assert.equal(c.text, [`git: git merge: a conflict in ${FSM}: nothing was merged, the project's files are as they were`,
     `  ${FSM}: transitions/t1 (transitions t1): mine changed (cond), theirs changed (cond)`,
     'Hint: The same objects of a drawing changed on both branches: choose mine or theirs for each, then Merge Branch… again.'].join('\n'));
-  const bad = await call('git_merge', { project: 'traffic', branch: 'rui', resolve: { [FSM]: { 'transitions/t1': 'both' } } });
+  const bad = await call('git', { action: 'merge', project: 'traffic', branch: 'rui', resolve: { [FSM]: { 'transitions/t1': 'both' } } });
   assert.equal(bad.isError, true);
-  assert.match(bad.text, /^git_merge: resolve: give \{ "<drawing>": \{ "<object>": "mine" \| "theirs" \} \}/);
-  const r = await ok('git_merge', { project: 'traffic', branch: 'rui', resolve: { [FSM]: { 'transitions/t1': 'theirs' } } });
+  assert.match(bad.text, /^git: resolve: give \{ "<drawing>": \{ "<object>": "mine" \| "theirs" \} \}/);
+  const r = await ok('git', { action: 'merge', project: 'traffic', branch: 'rui', resolve: { [FSM]: { 'transitions/t1': 'theirs' } } });
   assert.equal(r.text, `Merged rui into ana: 2 file(s) changed.\n  ${FSM}\n  src/traffic.vhd\n${FSM}: merged by its objects, its HDL made again.`);
   assert.equal(tr(fsmNow(), 't1').cond, 'night or req');
   assert.deepEqual(r.data.resolved, [FSM]);

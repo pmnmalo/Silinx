@@ -207,18 +207,18 @@ async function renewLink(name, cur) {
 export const COLLAB_TOOLS = [
   {
     name: 'share_project', title: 'Share a project live',
-    description: 'Share a project live, as Share Project… with Live (a module\'s: top). start: the follow link, read only (Silinx or follow_project), its files and drawings as they change on disk; editors: true, an editor\'s link too (default none, promote then refused). status: who follows (viewer or editor, p2p or relay), what they look at, the mode. promote / demote (user), renew: as the Sharing menu; a demotion renews the editors\' link. stop ends it. Through a Silinx server\'s relay (another computer\'s only when config.json\'s relay.relays names it), end-to-end encrypted. build/ is not shared. A lost connection resumes on its own.',
+    description: 'Share a project live, as Share Project… with Live (a module\'s: top). start: the follow link, read only (Silinx or follow_project), its files and drawings as they change on disk; editors: true, an editor\'s link too. status: who follows (viewer or editor, p2p or relay), what they look at, the mode. promote / demote (user), renew: as the Sharing menu; a demotion renews the editors\' link. stop ends it. Through a Silinx server\'s relay (another computer\'s only when config.json\'s relay.relays names it), end-to-end encrypted. build/ is not shared.',
     inputSchema: { type: 'object', properties: {
       project: PROJECT,
-      action: { type: 'string', enum: ['start', 'status', 'promote', 'demote', 'renew', 'stop'], description: 'start (default), status, promote, demote, renew or stop. renew: a new editors\' link, as Renew Editor Link; the editors not in the share edit no more, those in it keep editing.' },
+      action: { type: 'string', enum: ['start', 'status', 'promote', 'demote', 'renew', 'stop'], description: 'start (default), status, promote, demote, renew or stop. renew: a new editors\' link; the editors in the share keep editing.' },
       user: STR('promote, demote: the participant, by the name status lists (a share with editors only).'),
       name: STR('The name the followers see (default: "MCP agent").'),
       server: STR(`The address of the Silinx server whose relay shares it (default ${DEFAULT_SERVER}).`),
       editors: { type: 'boolean', description: 'start: editors may change its text files and drawings too (an editor\'s link besides the follower\'s); written through the import gate, the project untrusted from their first change.' },
       qr: { type: 'boolean', description: 'start, status: the follow link\'s QR code too (qr, an SVG); with editors, the editors\' link\'s too (editQr).' },
       key: STR('start: the key of a relay on another computer (its config.json\'s relay.key), instead of the token of a Silinx server on this one.'),
-      via: { type: 'string', enum: ['cloudflare', 'server'], description: 'start: as Share Project… ▸ Live\'s choice: cloudflare, through the Cloudflare relay set with live_relay, the links opening on the Silinx site; server (default), a Silinx server\'s relay (server, key). Peer to peer is a browser page\'s only.' },
-      relay: { type: 'boolean', description: 'start: the same as via: cloudflare (its older name).' },
+      via: { type: 'string', enum: ['cloudflare', 'server'], description: 'start: cloudflare (live_relay\'s relay, the links opening on the Silinx site) or server (default: a Silinx server\'s relay; server, key).' },
+      relay: { type: 'boolean', description: 'start: via cloudflare\'s older name.' },
       top: STR('start: a module the links open on, as Share Module… (…&top=<module>); the whole project shared.'),
     }, required: ['project'], additionalProperties: false },
     annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: true },
@@ -308,7 +308,7 @@ export const COLLAB_TOOLS = [
   },
   {
     name: 'follow_project', title: 'Follow a shared project (read only)',
-    description: 'Follow a project someone shares (Share Project…\'s or share_project\'s …/#view=… link; …&relay=… through that relay; an older …/#follow=…), read only, as the interface opened at that link; an editor\'s link (…/#edit=…) writes, source and settings. Gives its files, who is in it, the owner\'s open file, cursor and selection (ownerView) and activity (ownerActivity: documents, processes, logs, simulations, Board Emulators, Try it). path: that file\'s text now (a drawing as merged, with its Check). version: the owner\'s versions; an editor saves, restores. stop: leave; keep: an untrusted copy in the workspace (Keep a Copy). Reconnects on its own (connected; ownerAway, ownerResumed).',
+    description: 'Follow a project someone shares (a …/#view=… link; …&relay=… through that relay; an older …/#follow=…), read only, as the interface opened at that link; an editor\'s link (…/#edit=…) writes, source and settings. Gives its files, who is in it, the owner\'s open file, cursor and selection (ownerView) and activity (ownerActivity: documents, processes, logs, simulations, Board Emulators, Try it). path: that file\'s text now (a drawing as merged, with its Check). version: the owner\'s versions; an editor saves, restores. stop: leave; keep: an untrusted copy in the workspace (Keep a Copy). Reconnects on its own (connected; ownerAway, ownerResumed).',
     inputSchema: { type: 'object', properties: {
       link: STR('The link to follow (the whole address).'),
       path: STR('A file of the project: its text as it is now.'),
@@ -316,9 +316,9 @@ export const COLLAB_TOOLS = [
       write: { type: 'object', description: 'Editor\'s link only: a file\'s new text, merged as this participant\'s edit: a text file (HDL, constraints, C / C++, notes) or a .fsm, .bool, .asm, .pn or .sch .json drawing, merged per object and field (with its Check, but a table\'s and a schematic\'s).', properties: { path: STR('The file.'), text: STR('Its new text.') }, required: ['path', 'text'], additionalProperties: false },
       source: { type: 'object', description: 'Editor\'s link only: as New Source…, Remove from Project, Delete File…, Rename…: add (path, text; no text: a file of the folder), remove (file kept), delete (into the owner\'s .trash), rename (to). Through the import gate, the project untrusted.', properties: { action: { type: 'string', enum: ['add', 'remove', 'delete', 'rename'] }, path: STR('The file\'s path in the project.'), to: STR('rename: its new path.'), text: STR('add: the new file\'s text.') }, required: ['action', 'path'], additionalProperties: false },
       settings: { type: 'object', description: 'Editor\'s link only: fields of silinx.json set, as Set as Top Module, Design Properties…, Process Properties… (top, simTop, device, board, impl, …); its id, name, origin and trust stay the owner\'s.' },
-      version: { type: 'object', description: 'The owner\'s versions (list), as Versions… shows them on a follower\'s page; an editor\'s link asks the owner to keep one (save, its name) or to restore one (restore: id, and path for one file), with this participant\'s name as its author.', properties: { action: { type: 'string', enum: ['list', 'save', 'restore'] }, id: STR('restore: the version\'s number.'), path: STR('restore: one file only.'), name: STR('save: the version\'s name.') }, required: ['action'], additionalProperties: false },
+      version: { type: 'object', description: 'The owner\'s versions (list); an editor\'s link asks the owner to keep one (save, name) or restore one (restore: id, path for one file), this participant its author.', properties: { action: { type: 'string', enum: ['list', 'save', 'restore'] }, id: STR('restore: the version\'s number.'), path: STR('restore: one file only.'), name: STR('save: the version\'s name.') }, required: ['action'], additionalProperties: false },
       stop: { type: 'boolean', description: 'Stop following it.' },
-      keep: { type: 'boolean', description: 'With stop, or once following ended: keep a copy of the project as the room has it, under a free name in the workspace, imported and untrusted, as Keep a Copy; then leave.' },
+      keep: { type: 'boolean', description: 'With stop, or once following ended: the project as the room has it copied into the workspace, untrusted (Keep a Copy); then leave.' },
     }, required: ['link'], additionalProperties: false },
     annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: true },
     async run({ link, path, name: who, write, source, settings, version, stop = false, keep = false }) {

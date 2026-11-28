@@ -58,9 +58,9 @@ test('an HDL file edited by hand: simulate keeps it in a version, makes it again
   const r = await call('simulate', { project: 'ed' });
   assert.equal(r.text.split('\n')[0], EDITED(1), r.text);
   assert.equal(read('ed', 'src/lamps.vhd'), was);
-  const v = await call('list_versions', { project: 'ed' });
+  const v = await call('versions', { action: 'list', project: 'ed' });
   assert.deepEqual(v.data.versions.map(x => [x.id, x.reason, x.label]), [['1', 'before-regenerate', 'src/lamps.vhd changed outside Silinx']]);
-  assert.equal((await call('version_diff', { project: 'ed', version: '1', path: 'src/lamps.vhd' })).isError, false);
+  assert.equal((await call('versions', { action: 'diff', project: 'ed', version: '1', path: 'src/lamps.vhd' })).isError, false);
 });
 
 test('a drawing replaced with one with errors: check_syntax fails on its errors, its stale HDL never used; nothing said made', async () => {

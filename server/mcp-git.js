@@ -7,6 +7,7 @@ import * as Git from './git.js';
 import * as GH from './git-github.js';
 import * as P from './projects.js';
 import * as backupStore from './backup-store.js';
+import { actionTool } from './mcp-actions.js';
 import { toolError, clip, readProject, STR, PROJECT, projectText } from './mcp-util.js';
 import { mcpRemotes } from './toolchain.js';
 import { fileDiff } from './mcp-file-diff.js';
@@ -48,11 +49,12 @@ const choicesOf = resolve => { try { return checkChoices(resolve); } catch (e) {
 // a project of the name already there (#4618): what the interface's question shows, for if_exists
 const existingLines = e => (e.existing ? [
   `It is ${e.existing.sameRepository ? 'a clone of the same repository' : `not a clone of ${e.existing.repository}`}; ${e.existing.loss.length ? `replacing it would lose: ${e.existing.loss.join('; ')}` : 'replacing it would lose nothing (every change committed and pushed)'}.`,
-  `if_exists: "open" opens it${e.existing.sameRepository ? ' (git_pull brings it up to date)' : ''}, "replace" replaces it${e.existing.loss.length ? ' (with discard_changes: true, losing that)' : ''}, "rename" opens the repository as '${e.existing.suggested}'.`,
+  `if_exists: "open" opens it${e.existing.sameRepository ? ' (git pull brings it up to date)' : ''}, "replace" replaces it${e.existing.loss.length ? ' (with discard_changes: true, losing that)' : ''}, "rename" opens the repository as '${e.existing.suggested}'.`,
 ] : []);
 const UNTRUSTED = ' It is untrusted, as every project from outside: Xilinx ISE and programming a board or a PROM wait until the user trusts it in the interface (Trust Project); the Silinx toolchain runs.';
 
-export const GIT_TOOLS = [
+// the tools of git, one tool's actions (#5520: GIT_TOOLS)
+const GIT_ACTIONS = [
   {
     name: 'git_clone', title: 'Open a project from a GitHub repository',
     description: 'Clone a GitHub repository (an https or git@ address; a GitHub Classroom assignment\'s) into the workspace as a project, as File ▸ Open from GitHub Repository… does. Its root must hold silinx.json; its files pass the import gate; git\'s own credentials. A project of the name already there: if_exists, as the interface asks: "error" (default: nothing done), "open" (as it is), "replace" (the clone checked first, the old project moved to the workspace\'s .trash; refused with uncommitted changes, unpushed commits or no repository, unless discard_changes), "rename" (the clone as name-2…).',
@@ -69,7 +71,7 @@ export const GIT_TOOLS = [
   },
   {
     name: 'git_repositories', title: 'The user\'s GitHub repositories',
-    description: 'The user\'s GitHub repositories (owned, a collaborator\'s, an organization\'s), most recently pushed first, as File ▸ Open from GitHub Repository… lists them, for git_clone. Listed with the server\'s GH_TOKEN, or else gh; with neither, the error says how.',
+    description: 'The user\'s GitHub repositories (owned, a collaborator\'s, an organization\'s), most recently pushed first, as File ▸ Open from GitHub Repository… lists them, for git clone. Listed with the server\'s GH_TOKEN, or else gh; with neither, the error says how.',
     inputSchema: { type: 'object', properties: { query: STR('Only the repositories whose owner/name or description has this (any case).') }, additionalProperties: false },
     annotations: { readOnlyHint: true, openWorldHint: true },
     async run({ query }) {
@@ -99,7 +101,7 @@ export const GIT_TOOLS = [
     async run({ project }) {
       await readProject(project);
       const s = await run(() => B().gitStatus(project));
-      if (!s.repository) return { text: `'${project}' is not in a git repository (git_init makes one).`, data: s };
+      if (!s.repository) return { text: `'${project}' is not in a git repository (git init makes one).`, data: s };
       const where = `${s.branch || '(no branch)'}${s.upstream ? `, ${s.ahead} commit(s) ahead of and ${s.behind} behind ${s.upstream}` : ', not pushed yet'}${s.remote ? ` (GitHub: ${s.remote})` : ' (no GitHub repository)'}`;
       // (the files' names and the branches', a clone's own: labelled, #4174)
       // (the conflicts first and counted, as Changes… lists them, #4581)
@@ -187,7 +189,7 @@ export const GIT_TOOLS = [
   },
   {
     name: 'git_branch', title: 'A project\'s branches, or a new one',
-    description: 'Without branch: the project\'s branches, its own marked, and GitHub\'s (fetched first), as Switch Branch… lists them. With branch: a new branch from the last commit, the project on it (uncommitted changes kept), as File ▸ Git ▸ New Branch… does; git_push sends it. A name: letters, digits, -, _, . and /.',
+    description: 'Without branch: the project\'s branches, its own marked, and GitHub\'s (fetched first), as Switch Branch… lists them. With branch: a new branch from the last commit, the project on it (uncommitted changes kept), as File ▸ Git ▸ New Branch… does; git push sends it. A name: letters, digits, -, _, . and /.',
     inputSchema: { type: 'object', properties: { project: PROJECT, branch: STR('The new branch\'s name (e.g. ana): made, the project on it. None: the branches listed.') }, required: ['project'], additionalProperties: false },
     annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: true },
     async run({ project, branch }) {
@@ -203,7 +205,7 @@ export const GIT_TOOLS = [
   {
     name: 'git_switch', title: 'Switch a project to another branch',
     description: 'The project on another branch, its files the branch\'s last commit\'s, as File ▸ Git ▸ Switch Branch… does; a branch only GitHub has is made here, following GitHub\'s. The project\'s changes must be committed first. The files it brings pass the import gate.',
-    inputSchema: { type: 'object', properties: { project: PROJECT, branch: STR('The branch\'s name, as git_branch lists it.') }, required: ['project', 'branch'], additionalProperties: false },
+    inputSchema: { type: 'object', properties: { project: PROJECT, branch: STR('The branch\'s name, as git branch lists it.') }, required: ['project', 'branch'], additionalProperties: false },
     annotations: { readOnlyHint: false, destructiveHint: true, openWorldHint: true },
     async run({ project, branch }) {
       await readProject(project);
@@ -213,7 +215,7 @@ export const GIT_TOOLS = [
   },
   {
     name: 'git_merge', title: 'Merge another branch into a project\'s',
-    description: 'Another branch merged into the project\'s (GitHub\'s when newer), as File ▸ Git ▸ Merge Branch… does, the way git_pull merges; a conflict merges nothing: merge again with resolve. A merge commit records it. The project\'s changes must be committed first.',
+    description: 'Another branch merged into the project\'s (GitHub\'s when newer), as File ▸ Git ▸ Merge Branch… does, the way git pull merges; a conflict merges nothing: merge again with resolve. A merge commit records it. The project\'s changes must be committed first.',
     inputSchema: { type: 'object', properties: { project: PROJECT, branch: STR('The branch to merge in.'), resolve: RESOLVE('merge') }, required: ['project', 'branch'], additionalProperties: false },
     annotations: { readOnlyHint: false, destructiveHint: true, openWorldHint: true },
     async run({ project, branch, resolve }) {
@@ -225,3 +227,16 @@ export const GIT_TOOLS = [
   },
 ];
 const toolErrorOf = m => { throw toolError(m); };
+
+const ACTION = Object.fromEntries(GIT_ACTIONS.map(t => [t.name.slice(4), t]));
+export const GIT_TOOLS = [actionTool({
+  name: 'git', title: 'A project in a GitHub repository (File ▸ Git)',
+  description: 'A project in a GitHub repository, as File ▸ Git does; git\'s own credentials. action: repositories (the user\'s, to clone; query), clone (url as a project of the workspace, untrusted; if_exists), init (remote: one of mcp.remotes), status (the changes since the last commit, the branch, commits ahead or behind), commit (message), push, pull (a merge: drawings by their objects, text by lines; a conflict named: pull again with resolve), log (commits; commit and path: a file as it was), diff (path between commits from and to), checks (GitHub\'s on the last push), branch (none: listed; branch: made), switch (branch), merge (branch merged in; resolve). Files brought in pass the import gate.',
+  actions: { repositories: ACTION.repositories, clone: ACTION.clone, init: ACTION.init, status: ACTION.status, commit: ACTION.commit, push: ACTION.push, pull: ACTION.pull,
+    log: ACTION.log, diff: ACTION.diff, checks: ACTION.checks, branch: ACTION.branch, switch: ACTION.switch, merge: ACTION.merge },
+  properties: {
+    path: STR('A file of the project, e.g. src/top.vhd: log\'s text in commit, diff\'s file.'),
+    branch: STR('branch: the new branch (none: listed); switch: the branch to switch to; merge: the branch to merge in.'),
+    resolve: RESOLVE('pull\'s or merge'),
+  },
+})];

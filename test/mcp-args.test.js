@@ -100,7 +100,7 @@ test('#3535 a wrong value refused before the tool runs, nothing written: an enum
   await refused('lab', { project: 'g', action: 'show', step: 1.5 }, 'lab: step: a string or an integer');
   await refused('write_file', { project: 'g', path: 'src/x.vhd', text: { a: 1 } }, 'write_file: text: a string');
   // (a maximum, #3641: a short link's expiry)
-  await refused('project_link', { project: 'g', short: true, expires_days: 4000 }, 'project_link: expires_days: at most 3650');
+  await refused('link', { action: 'make', project: 'g', short: true, expires_days: 4000 }, 'link: expires_days: at most 3650');
   // (several wrong values: all said)
   await refused('new_source', { project: 7, type: 'module', name: 'm1', language: 'c' }, 'new_source: project: a string; language: one of vhdl, verilog');
   // (the arguments not an object)

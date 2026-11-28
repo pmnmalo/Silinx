@@ -34,19 +34,19 @@ after(() => {
   for (const [k, v] of Object.entries(saved)) if (v !== undefined) process.env[k] = v;
 });
 
-test('git_repositories: all, filtered, none; gh not installed: the error and its hint', async () => {
-  const all = await call('git_repositories');
+test('git: all, filtered, none; gh not installed: the error and its hint', async () => {
+  const all = await call('git', { action: 'repositories' });
   assert.equal(all.isError, false, all.text);
   assert.equal(all.text, '2 repositories of 2, the most recently pushed first (through GitHub\'s command line).\n  ana/lab2 (private): Traffic lights\n  ana/lab1');
   assert.deepEqual(all.data.repositories.map(r => r.url), ['https://github.com/ana/lab2', 'https://github.com/ana/lab1']);
   assert.equal(all.data.source, 'gh');
-  const one = await call('git_repositories', { query: 'traffic' });
+  const one = await call('git', { action: 'repositories', query: 'traffic' });
   assert.equal(one.text, '1 repository with \'traffic\' of 2, the most recently pushed first (through GitHub\'s command line).\n  ana/lab2 (private): Traffic lights');
-  assert.equal((await call('git_repositories', { query: 'https://github.com/ana/lab1' })).data.repositories[0].repository, 'ana/lab1');
-  const none = await call('git_repositories', { query: 'pong' });
+  assert.equal((await call('git', { action: 'repositories', query: 'https://github.com/ana/lab1' })).data.repositories[0].repository, 'ana/lab1');
+  const none = await call('git', { action: 'repositories', query: 'pong' });
   assert.deepEqual([none.text, none.data.repositories, none.data.untrusted], ['0 repositories with \'pong\' of 2, the most recently pushed first (through GitHub\'s command line).', [], undefined]);
   REPOS_TESTING.gh = 'silinx-test-no-gh';
-  const off = await call('git_repositories');
+  const off = await call('git', { action: 'repositories' });
   assert.equal(off.isError, true);
-  assert.equal(off.text, 'git_repositories: your repositories are not listed: GitHub\'s command line (gh) is not installed\nHint: Install GitHub\'s command line (cli.github.com) and sign in with gh auth login, or set GH_TOKEN before starting Silinx; or type the repository\'s address.');
+  assert.equal(off.text, 'git: your repositories are not listed: GitHub\'s command line (gh) is not installed\nHint: Install GitHub\'s command line (cli.github.com) and sign in with gh auth login, or set GH_TOKEN before starting Silinx; or type the repository\'s address.');
 });

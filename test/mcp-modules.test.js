@@ -52,7 +52,7 @@ const U = await import('../server/mcp-util.js');
 const names = tools => tools.map(t => t.name);
 
 test('server/mcp.js exports what it did before the split, and its requests\' order (#4734: laneOf, lanes)', () => {
-  assert.deepEqual(Object.keys(mcp).sort(), ['OPEN_REPORTS', 'PROTOCOL_VERSIONS', 'TOOLS', 'handle', 'laneOf', 'lanes', 'serveMcp']);
+  assert.deepEqual(Object.keys(mcp).sort(), ['OPEN_REPORTS', 'PROTOCOL_VERSIONS', 'TOOLS', 'handle', 'laneOf', 'lanes', 'resolveTool', 'serveMcp']);   // (resolveTool: a family's action, #5520)
   assert.equal(mcp.OPEN_REPORTS, OPEN_REPORTS);
   assert.deepEqual(mcp.PROTOCOL_VERSIONS, ['2025-11-25', '2025-06-18', '2025-03-26', '2024-11-05']);
 });
@@ -70,7 +70,8 @@ test('the tools: those of the areas, the ones of before the split in their order
   assert.deepEqual(names(NOTATION_TOOLS), ['set_notation', 'set_schematic_symbols']);   // (the Boolean notation, #3915; the gates' standard, #4113)
   assert.deepEqual(names(CHECK_TOOLS), ['check_drawing']);
   assert.deepEqual(names(SYSTEM_TOOLS), ['edit_system', 'check_system']);
-  assert.deepEqual(names(FSM_TOOLS), ['set_fsm_outputs', 'set_fsm_look', 'set_fsm_condition', 'set_fsm_encoding', 'edit_fsm']);   // (a state's or a transition's outputs, #3814; its look, #3883; a transition's condition, #4489; the encoding, #4908)
+  assert.deepEqual(names(FSM_TOOLS), ['set_fsm', 'edit_fsm']);
+  assert.deepEqual(Object.keys(FSM_TOOLS[0].actions), ['outputs', 'look', 'condition', 'encoding']);   // (a state's or a transition's outputs, #3814; its look, #3883; a transition's condition, #4489; the encoding, #4908)
   assert.deepEqual(names(CIRCUIT_TOOLS), ['circuit_parts', 'edit_circuit']);   // (a digital circuit's parts and edits, #3897)
   assert.deepEqual(names(KICAD_TOOLS), ['part_libraries', 'import_part', 'export_part']);   // (a project's KiCad parts, #4280)
   assert.deepEqual(names(SCHEMATIC_TOOLS), ['rearrange_wires', 'rearrange_schematic', 'move_junction', 'add_markers', 'set_wire_style']);
@@ -81,16 +82,21 @@ test('the tools: those of the areas, the ones of before the split in their order
   assert.deepEqual(names(FIND_TOOLS), ['find_in_project']);   // (Find in Project, #3546)
   assert.deepEqual(names(EDITOR_TOOLS), ['open_in_editor']);   // (Open in VS Code, #4017)
   assert.deepEqual(names(TRANSFER_TOOLS), ['export_project', 'import_project', 'import_source']);
-  assert.deepEqual(names(MERGE_TOOLS), ['merge_preview', 'merge_contribution', 'undo_merge']);   // (Merge Contribution…, #4206)
-  assert.deepEqual(names(VERSION_TOOLS), ['save_version', 'list_versions', 'version_diff', 'restore_version']);   // (the project's versions, #5740)
-  assert.deepEqual(names(LINK_TOOLS), ['project_link', 'open_link', 'short_links', 'delete_short_link']);
+  assert.deepEqual(names(MERGE_TOOLS), ['contribution']);
+  assert.deepEqual(names(Object.values(MERGE_TOOLS[0].actions)), ['merge_preview', 'merge_contribution', 'undo_merge']);   // (Merge Contribution…, #4206)
+  assert.deepEqual(names(VERSION_TOOLS), ['versions']);
+  assert.deepEqual(names(Object.values(VERSION_TOOLS[0].actions)), ['save_version', 'list_versions', 'version_diff', 'restore_version']);   // (the project's versions, #5740)
+  assert.deepEqual(names(LINK_TOOLS), ['link']);
+  assert.deepEqual(names(Object.values(LINK_TOOLS[0].actions)), ['project_link', 'open_link', 'short_links', 'delete_short_link']);
   assert.deepEqual(names(COLLAB_TOOLS), ['share_project', 'follow_project']);
   assert.deepEqual(names(RELAY_TOOLS), ['live_relay']);   // (the Cloudflare relay of one's own, #4574)
-  assert.deepEqual(names(GIT_TOOLS), ['git_clone', 'git_repositories', 'git_init', 'git_status', 'git_commit', 'git_push', 'git_pull', 'git_log', 'git_checks', 'git_diff', 'git_branch', 'git_switch', 'git_merge']);
+  assert.deepEqual(names(GIT_TOOLS), ['git']);
+  assert.deepEqual(Object.keys(GIT_TOOLS[0].actions), ['repositories', 'clone', 'init', 'status', 'commit', 'push', 'pull', 'log', 'diff', 'checks', 'branch', 'switch', 'merge']);
   assert.deepEqual(names(HDL_TOOLS), ['check_syntax', 'simulate']);
   assert.deepEqual(names(VERIFY_TOOLS), ['verify']);
   assert.deepEqual(names(WCFG_TOOLS), ['save_wave_config', 'load_wave_config']);
-  assert.deepEqual(names(HLS_TOOLS), ['c_simulation', 'c_cosimulation', 'c_synthesis_report', 'c_generated']);
+  assert.deepEqual(names(HLS_TOOLS), ['hls']);
+  assert.deepEqual(names(Object.values(HLS_TOOLS[0].actions)), ['c_simulation', 'c_cosimulation', 'c_synthesis_report', 'c_generated']);
   assert.deepEqual(names(PROCESS_TOOLS), ['run_process', 'get_report']);
   assert.deepEqual(names(BOARD_TOOLS), ['program_board', 'program_prom', 'jtag_scan', 'bitstream_info', 'toolchain_info', 'serial_terminal']);   // (Configure Target Device, #2674, #2298; its PROM, scan and file, Toolchain Settings read, #4751; a real board's serial terminal, #5449)
   assert.deepEqual(names(CAPTURE_TOOLS), ['capture_settings', 'capture']);   // (the logic analyzer, #3176)

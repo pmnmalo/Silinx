@@ -32,7 +32,7 @@ test('#4908 set_fsm_encoding: an encoding chosen, the user\'s codes kept, a code
   const pj = 'enc', F = 'src/me.fsm.json', H = 'src/me.v';
   await ok('new_project', { name: pj });
   await ok('write_file', { project: pj, path: F, text: JSON.stringify(machine, null, 2) });
-  const set = (args) => call('set_fsm_encoding', { project: pj, path: F, ...args });
+  const set = (args) => call('set_fsm', { action: 'encoding', project: pj, path: F, ...args });
   const saved = async () => JSON.parse((await ok('read_file', { project: pj, path: F })).text);
   const consts = async () => (await ok('read_file', { project: pj, path: H })).text.split('\n').filter((l) => /^\s*localparam\b.*S_/.test(l)).map((l) => l.trim());
 
@@ -50,7 +50,7 @@ test('#4908 set_fsm_encoding: an encoding chosen, the user\'s codes kept, a code
   // the same again: nothing written
   assert.equal((await set({ codes: { B: '10' } })).text, 'The encoding is already this: user: A = 00, B = 10, C = 11');
   // one-hot codes typed for every state, in the binary encoding: the user's
-  await ok('set_fsm_encoding', { project: pj, path: F, encoding: 'binary' });
+  await ok('set_fsm', { action: 'encoding', project: pj, path: F, encoding: 'binary' });
   const oh = await set({ codes: { A: '001', B: '010', C: '100' } });
   assert.deepEqual([oh.data.encoding, oh.data.codes, oh.data.problems], ['user', { A: '001', B: '010', C: '100' }, []]);
   // Check's errors: returned, written as the interface writes them
@@ -72,7 +72,7 @@ test('#4908 set_fsm_encoding: an encoding chosen, the user\'s codes kept, a code
   // refused
   for (const [args, why] of [[{}, 'give encoding, codes or both'], [{ encoding: 'own' }, 'encoding: one of binary, gray, onehot, enum, user'],
     [{ codes: { D: '1' } }, `no state 'D' in ${F}`], [{ codes: ['1'] }, 'codes: an object'], [{ path: H, encoding: 'gray' }, `${H}: not a state diagram (.fsm.json)`]]) {
-    const r = await call('set_fsm_encoding', { project: pj, path: F, ...args });
-    assert.deepEqual([r.isError, r.text], [true, `set_fsm_encoding: ${why}`]);
+    const r = await call('set_fsm', { action: 'encoding', project: pj, path: F, ...args });
+    assert.deepEqual([r.isError, r.text], [true, `set_fsm: ${why}`]);
   }
 });
