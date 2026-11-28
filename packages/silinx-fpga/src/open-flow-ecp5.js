@@ -8,22 +8,8 @@ import { portBits, nextpnrNames } from './nextpnr-ports.js';
 import { mountNextpnrTiming } from './nextpnr-timing.js';
 import { otherNetlist } from './nextpnr-netlist.js';
 import { askedClocks } from './open-flow-ice40.js';
-
-/** The ECP5's parts as nextpnr-ecp5 names them (its --<part> option), by Lattice's names: lfe5u-85f -> 85k, lfe5um5g-45f -> um5g-45k. */
-export const ECP5_PARTS = { 'lfe5u-12f': '12k', 'lfe5u-25f': '25k', 'lfe5u-45f': '45k', 'lfe5u-85f': '85k',
-  'lfe5um-25f': 'um-25k', 'lfe5um-45f': 'um-45k', 'lfe5um-85f': 'um-85k', 'lfe5um5g-25f': 'um5g-25k', 'lfe5um5g-45f': 'um5g-45k', 'lfe5um5g-85f': 'um5g-85k' };
-
-/** The ECP5's steps, as runFlow runs them (open-steps.js XILINX_STEPS' shape). */
-export const ECP5_STEPS = [
-  { id: 'synth', label: 'Synthesize - Yosys', needs: [] },
-  // (the simulation models, #2299: Yosys's netlist and nextpnr's routed design, core/flow-models-nextpnr.js)
-  { id: 'postsynth', label: 'Generate Post-Synthesis Simulation Model', needs: [] },
-  { id: 'translate', label: 'Translate', needs: ['synth'] },
-  { id: 'par', label: 'Place & Route - nextpnr', needs: ['translate'] },
-  { id: 'trce', label: 'Generate Post-Place & Route Static Timing', needs: ['par'] },
-  { id: 'postpar', label: 'Generate Post-Place & Route Simulation Model', needs: ['par'] },
-  { id: 'bitgen', label: 'Generate Programming File - ecppack', needs: ['par'] },
-];
+import { ECP5_PARTS, ECP5_STEPS } from './open-flow-steps.js';
+export { ECP5_PARTS, ECP5_STEPS };
 
 // the synthesis's resources, from synth_ecp5's cells (it leaves the I/O buffers to nextpnr: none counted)
 const sum = (counts, re) => Object.entries(counts).reduce((n, [t, k]) => n + (re.test(t) ? k : 0), 0);

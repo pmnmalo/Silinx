@@ -13,25 +13,8 @@ import { mountNextpnrTiming } from './nextpnr-timing.js';
 import { gowinClocks } from './gowin-clocks.js';
 import { gowinChecks } from './gowin-checks.js';
 import { otherNetlist } from './nextpnr-netlist.js';
-
-/** The Gowin's parts, packages and speeds nextpnr-himbaechel-gowin takes: `${part}/${package}${speed}` -> its --device and family. */
-export const GOWIN_DEVICES = {
-  'gw1nr-9c/qn88-6': { device: 'GW1NR-LV9QN88PC6/I5', family: 'GW1N-9C' },
-};
-/** The Gowin's parts of nextpnr's chip databases here. */
-export const GOWIN_PARTS = [...new Set(Object.keys(GOWIN_DEVICES).map(k => k.split('/')[0]))];
-
-/** The Gowin's steps, as runFlow runs them. */
-export const GOWIN_STEPS = [
-  { id: 'synth', label: 'Synthesize - Yosys', needs: [] },
-  // (the simulation models, #2299, #4362: Yosys's netlist and nextpnr's routed design, core/flow-models-nextpnr.js)
-  { id: 'postsynth', label: 'Generate Post-Synthesis Simulation Model', needs: [] },
-  { id: 'translate', label: 'Translate', needs: ['synth'] },
-  { id: 'par', label: 'Place & Route - nextpnr', needs: ['translate'] },
-  { id: 'trce', label: 'Generate Post-Place & Route Static Timing', needs: ['par'] },
-  { id: 'postpar', label: 'Generate Post-Place & Route Simulation Model', needs: ['par'] },
-  { id: 'bitgen', label: 'Generate Programming File - gowin_pack', needs: ['par'] },
-];
+import { GOWIN_DEVICES, GOWIN_PARTS, GOWIN_STEPS } from './open-flow-steps.js';
+export { GOWIN_DEVICES, GOWIN_PARTS, GOWIN_STEPS };
 
 // the synthesis's resources, from synth_gowin's cells
 const sum = (counts, re) => Object.entries(counts).reduce((n, [t, k]) => n + (re.test(t) ? k : 0), 0);

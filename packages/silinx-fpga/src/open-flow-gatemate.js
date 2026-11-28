@@ -12,25 +12,11 @@ import { scriptSynthesis } from './synth-script.js';
 import { CCF } from './ccf.js';
 import { portBits, nextpnrNames } from './nextpnr-ports.js';
 import { mountNextpnrTiming } from './nextpnr-timing.js';
-
-/** The GateMate's parts nextpnr-himbaechel-gatemate has a chip database for (YoWASP's package: the CCGM1A1 and CCGM1A2), by
- *  Silinx's names: its --device, the router it is routed by (null: nextpnr's, router2) and its options (--vopt). */
-export const GATEMATE_PARTS = { ccgm1a1: { device: 'CCGM1A1', router: null, vopts: [] }, ccgm1a2: { device: 'CCGM1A2', router: 'router1', vopts: ['no-cpe-cp'] } };
+import { GATEMATE_PARTS, GATEMATE_STEPS } from './open-flow-steps.js';
+export { GATEMATE_PARTS, GATEMATE_STEPS };
 
 /** How many times a crash of nextpnr's is placed and routed again, each with the next seed. */
 export const RETRIES = 3;
-
-/** The GateMate's steps, as runFlow runs them. */
-export const GATEMATE_STEPS = [
-  { id: 'synth', label: 'Synthesize - Yosys', needs: [] },
-  // (the post-synthesis simulation model, #2299: Yosys's netlist of the CC_ cells, core/flow-models-nextpnr.js; no post-place &
-  // route one: nextpnr's routed design's CPEs are not modelled)
-  { id: 'postsynth', label: 'Generate Post-Synthesis Simulation Model', needs: [] },
-  { id: 'translate', label: 'Translate', needs: ['synth'] },
-  { id: 'par', label: 'Place & Route - nextpnr', needs: ['translate'] },
-  { id: 'trce', label: 'Generate Post-Place & Route Static Timing', needs: ['par'] },
-  { id: 'bitgen', label: 'Generate Programming File - gmpack', needs: ['par'] },
-];
 
 // the synthesis's resources, from synth_gatemate's cells
 const sum = (counts, re) => Object.entries(counts).reduce((n, [t, k]) => n + (re.test(t) ? k : 0), 0);

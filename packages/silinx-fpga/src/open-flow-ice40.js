@@ -7,21 +7,8 @@ import { PCF } from './pcf.js';
 import { portBits, nextpnrNames } from './nextpnr-ports.js';
 import { mountNextpnrTiming } from './nextpnr-timing.js';
 import { otherNetlist } from './nextpnr-netlist.js';
-
-/** The iCE40's parts, as nextpnr-ice40 names them (its --<part> option): ice40up5k, ice40hx8k… */
-export const ICE40_PARTS = ['lp384', 'lp1k', 'lp4k', 'lp8k', 'hx1k', 'hx4k', 'hx8k', 'up3k', 'up5k', 'u1k', 'u2k', 'u4k'];
-
-/** The iCE40's steps, as runFlow runs them (open-steps.js XILINX_STEPS' shape). */
-export const ICE40_STEPS = [
-  { id: 'synth', label: 'Synthesize - Yosys', needs: [] },
-  // (the simulation models, #2299: Yosys's netlist and nextpnr's routed design, core/flow-models-nextpnr.js)
-  { id: 'postsynth', label: 'Generate Post-Synthesis Simulation Model', needs: [] },
-  { id: 'translate', label: 'Translate', needs: ['synth'] },
-  { id: 'par', label: 'Place & Route - nextpnr', needs: ['translate'] },
-  { id: 'trce', label: 'Generate Post-Place & Route Static Timing', needs: ['par'] },
-  { id: 'postpar', label: 'Generate Post-Place & Route Simulation Model', needs: ['par'] },
-  { id: 'bitgen', label: 'Generate Programming File - icepack', needs: ['par'] },
-];
+import { ICE40_PARTS, ICE40_STEPS } from './open-flow-steps.js';
+export { ICE40_PARTS, ICE40_STEPS };
 
 // the synthesis's resources, from synth_ice40's cells
 const sum = (counts, re) => Object.entries(counts).reduce((n, [t, k]) => n + (re.test(t) ? k : 0), 0);

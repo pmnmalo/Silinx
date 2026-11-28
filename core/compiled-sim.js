@@ -33,7 +33,7 @@
 //
 // Isomorphic ES module (browser + Node), no DOM.
 import { toVerilog } from './synth-verilog.js';
-import { scriptTopError } from '../packages/silinx-fpga/src/index.js';
+import { scriptTopError } from '../packages/silinx-fpga/src/parts.js';
 import { PRIMITIVE_MODELS, bramInit, simprimCell } from './compiled-prims.js';
 import { gateModel } from './compiled-tables.js';
 import { CompileError, CHUNK, CUT_GAIN, FF, GUARD, HELPERS, PIECE, PMAX, PROFILE, SPLIT, WORTH } from './compiled-helpers.js';

@@ -1,0 +1,39 @@
+// What the page loads at start-up (#5093, the architecture audit's 9.1): the static import closure of web/js/app.js and
+// the eager part of its bundle (scripts/boot-size.mjs) held under a budget, so start-up does not grow back; the heavy
+// modules the page loads on first use (the toolchain's flows) out of it. A change that takes start-up past the budget
+// loads what it adds through a dynamic import() where it is first used; one that cuts it lowers the budget.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { bootSize, why } from '../scripts/boot-size.mjs';
+
+// on 2026-11-28, after the toolchain's step lists left its index (#5093): 823 modules, 4,431 KiB minified
+const BUDGET = { modules: 830, eagerKiB: 4470 };
+
+const size = bootSize();
+
+test('#5093 start-up within its budget: the static closure of app.js and the eager bundle', async () => {
+  const r = await size;
+  const kib = Math.round(r.eagerBytes / 1024);
+  assert.ok(r.modules <= BUDGET.modules, `app.js's static closure: ${r.modules} modules, over the budget of ${BUDGET.modules} (node scripts/boot-size.mjs --top 30)`);
+  assert.ok(kib <= BUDGET.eagerKiB, `the eager bundle: ${kib} KiB, over the budget of ${BUDGET.eagerKiB} KiB (node scripts/boot-size.mjs --top 30)`);
+  // (the measure itself: the eager part a share of the whole, gzipped smaller, the chunks counted)
+  assert.ok(r.modules > 100 && r.eagerBytes < r.totalBytes && r.eagerGzip < r.eagerBytes / 2);
+  assert.ok(r.eagerChunks >= 1 && r.eagerChunks < r.chunks);
+});
+
+test('#5093 the toolchain\'s flows load on first use, not at start-up', async () => {
+  const r = await size;
+  for (const heavy of ['packages/silinx-fpga/src/index.js', 'packages/silinx-fpga/src/synth-open.js', 'packages/silinx-fpga/src/open-flow-ice40.js']) {
+    assert.equal(why(r.graph, heavy), null, `${heavy} loads at start-up: ${why(r.graph, heavy)?.join(' → ')}`);
+  }
+  // (its light entry does, for the page's family profiles: the step lists' data)
+  assert.deepEqual(why(r.graph, 'packages/silinx-fpga/src/open-flow-steps.js')?.slice(-2), ['packages/silinx-fpga/src/parts.js', 'packages/silinx-fpga/src/open-flow-steps.js']);
+});
+
+test('#5093 why: the static chain from app.js to a module', () => {
+  const graph = new Map([['core/b.js', 'web/js/app.js'], ['core/c.js', 'core/b.js'], ['core/x.js', 'core/y.js']]);
+  assert.deepEqual(why(graph, 'core/c.js'), ['web/js/app.js', 'core/b.js', 'core/c.js']);
+  assert.deepEqual(why(graph, 'web/js/app.js'), ['web/js/app.js']);
+  assert.equal(why(graph, 'core/x.js'), null);   // (reached from no chain of the entry's)
+  assert.equal(why(graph, 'core/none.js'), null);
+});
