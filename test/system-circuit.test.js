@@ -18,6 +18,7 @@ import { CircuitNode } from '../core/system-sim-circuit.js';
 import { loadAvr8js } from '../core/system-sim-avr.js';
 import { intelHex, avrAssemble } from './avr-asm.mjs';
 import { uartNetlist } from './system-sim-lib.mjs';
+import { buttonLedHex } from './pic24-node-lib.mjs';
 
 await loadAvr8js();
 
@@ -212,4 +213,28 @@ test('#5322 a circuit\'s clock ticks at its frequency in the node; a DIP switch\
   const { emulationBoards } = await import('../core/system-emu.js');
   const b = emulationBoards(system([{ ...BENCH }]), { plan: { wires: [], circuits: [{ id: 'bench', model: m, pins: [] }] }, netlists: {} });
   assert.deepEqual(b[0].inputs.map((x) => x.pin), ['DIP1:1', 'DIP1:2', 'DIP1:3', 'DIP1:4']);
+});
+
+// an Explorer 16/32 on a circuit node (#5484): its program (buttonLedHex: RA1 follows RD13) its node's; on the bench, a
+// switch on J46's P80 (RD13) and an LED on J48's P38 (RA1), its cathode on J46's GND (P39's hole)
+const PIC = { id: 'pic', kind: 'mcu', board: 'explorer-1632', firmware: 'pic/fw.hex', interfaces: [] };
+const picBench = (on) => normalizeCircuit({ name: 'bench', parts: [{ id: 'X1', type: 'explorer-1632', x: 0, y: 0, label: 'pic' },
+  { id: 'S1', type: 'logic-switch', x: 22, y: -2, ...(on ? { on: true } : {}) }, { id: 'D1', type: 'led', x: 22, y: -6 }],
+wires: [{ id: 'w1', points: [[22, -2], [-1, -2]] }, { id: 'w2', points: [[8, -6], [22, -6]] }, { id: 'w3', points: [[23, -6], [0, -19]] }] });
+
+test('#5484 an Explorer 16/32 in a circuit node: its pins the PIC24\'s (P80 RD13, P38 RA1); the bench\'s switch read by its program, which lights the bench\'s LED', async () => {
+  const sys = system([PIC, BENCH], []);
+  const r0 = circuitNodePins(sys, BENCH, picBench(false));
+  assert.deepEqual([r0.boards, r0.pins.map((p) => [p.name, p.nodePin, p.to, p.volts]), r0.problems],
+    [[{ part: 'X1', title: 'Explorer 16/32', node: 'pic' }], [['X1:P80', 'RD13', 'both', 3.3], ['X1:P38', 'RA1', 'both', 3.3]], []]);
+  for (const on of [false, true]) {
+    const inputs = await systemInputs(sys, { firmware: async () => buttonLedHex(), circuit: async () => JSON.stringify(picBench(on)) });
+    assert.equal(inputs.error, undefined);
+    const r = systemFromInputs(sys, inputs);
+    assert.equal(r.error, undefined);
+    r.sim.run(20e9);
+    const rep = systemReport(r);
+    assert.deepEqual(rep.circuits.bench.D1.on, on, `the switch ${on ? 'on' : 'off'}`);
+    assert.deepEqual([rep.warnings, rep.errors], [[], []]);
+  }
 });

@@ -61,7 +61,8 @@ ligados por UART e GPIO.
   in JA…`). A vista é só de leitura: as ligações editam-se na vista do Sistema; um clique num fio seleciona a sua
   ligação. Fios outra vez volta atrás.
 - **As placas num circuito**: o painel das peças do editor de circuitos tem **Placas**, o Arduino Uno e o Nano, a ESP32
-  DevKitC (os seus conectores a 1 polegada um do outro: um em cada placa de ensaio), a
+  DevKitC (os seus conectores a 1 polegada um do outro: um em cada placa de ensaio), a Explorer 16/32 (os seus
+  conectores de acesso aos pinos J46 e J48, cada furo um pino do PIC24: P17 é RA0), a
   Basys2 e a Nexys2, com os seus pinos reais (D0…D13, A0…; os pinos Pmod de uma placa FPGA, JA1…, cada um com o seu
   pino do encapsulamento na dica), cada uma desenhada como os emuladores a desenham, à escala do circuito, os seus pinos
   onde estão os dos seus conectores e Pmods. Um Nano fica sobre o canal de uma placa de ensaio. Os 5V, 3V3 e GND de uma placa
