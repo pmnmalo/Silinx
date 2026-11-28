@@ -18,6 +18,7 @@ import { nodeConstraints } from '../core/system-node.js';
 import { generateRegmap } from '../core/regmap-hdl.js';
 import { zynqPlTop, GP0 } from '../core/zynq-pl-top.js';
 import { compile, elaborate, simulate } from '../core/compile.js';
+import { otherPs7Ports } from './ps7-standin.mjs';
 
 const EX = path.join(ROOT, 'examples/regs-zynq');
 const GCC = path.join(ROOT, 'test/fixtures/arm-gcc-stub/arm-none-eabi-gcc');
@@ -74,9 +75,11 @@ const MODULE = { name: 'counter', ports: [['clk', 'in', 1], ['enable', 'in', 1],
   .map(([name, dir, width]) => ({ name, dir, width })) };
 // the stand-ins: BUFG; the PS7 (FCLK_CLK0 at 100 MHz, its reset released) running main.c's accesses on M_AXI_GP0, at its base
 const VCOMP = { path: 'vcomponents.vhd', text: 'package VCOMPONENTS is\nend VCOMPONENTS;\n' };
-const STANDINS = ['`timescale 1ns/1ps', 'module BUFG (input I, output O); assign O = I; endmodule',
+// (every other port of the PS7's for the Verilog top, which connects them all, #6044: test/ps7-standin.mjs)
+const OWN = new Set(['FCLKCLK', 'FCLKRESETN', ...GP0.map(([s]) => `MAXIGP0${s}`)]);
+const standins = (lang) => ['`timescale 1ns/1ps', 'module BUFG (input I, output O); assign O = I; endmodule',
   `module PS7 (output reg [3:0] FCLKCLK = 0, output reg [3:0] FCLKRESETN = 0,
-  ${GP0.map(([s, d, wd]) => `${d === 'out' ? 'output reg' : 'input'} ${wd === 1 ? '' : `[${wd - 1}:0] `}MAXIGP0${s}${d === 'out' ? ' = 0' : ''}`).join(', ')});`,
+  ${[...GP0.map(([s, d, wd]) => `${d === 'out' ? 'output reg' : 'input'} ${wd === 1 ? '' : `[${wd - 1}:0] `}MAXIGP0${s}${d === 'out' ? ' = 0' : ''}`), ...otherPs7Ports(OWN, lang)].join(', ')});`,
   '  always #5 FCLKCLK[0] = ~FCLKCLK[0];',
   '  task wr(input [31:0] a, input [31:0] d); begin',
   '    @(negedge FCLKCLK[0]); MAXIGP0AWADDR = 32\'h40000000 + a; MAXIGP0AWVALID = 1; MAXIGP0WDATA = d; MAXIGP0WSTRB = 4\'hf; MAXIGP0WVALID = 1;',
@@ -95,6 +98,7 @@ const STANDINS = ['`timescale 1ns/1ps', 'module BUFG (input I, output O); assign
   '    wr(0, 0); rd(8); rd(4); rd(0);',                 // (stopped: its count, its period and enable read back)
   '    wr(12, 1); rd(8);',                              // (cleared)
   '    $finish;', '  end', 'endmodule', ''].join('\n');
+const STANDINS = { vhdl: standins('vhdl'), verilog: standins('verilog') };
 
 test('#4688 regs-zynq\'s counter with Silinx\'s top, in VHDL and Verilog: compiled and elaborated, no error nor warning; simulated against the PS7\'s stand-in: main.c\'s accesses', () => {
   for (const lang of ['vhdl', 'verilog']) {
@@ -102,10 +106,10 @@ test('#4688 regs-zynq\'s counter with Silinx\'s top, in VHDL and Verilog: compil
     assert.deepEqual(t.errors, [], lang);
     const slave = generateRegmap(MAP, { lang });
     const files = [{ path: slave.file, text: slave.code }, { path: `counter.${lang === 'vhdl' ? 'vhd' : 'v'}`, text: COUNTER[lang] }, { path: t.file, text: t.code }];
-    const lib = compile([VCOMP, ...files, { path: 'standins.v', text: STANDINS }]);
+    const lib = compile([VCOMP, ...files, { path: 'standins.v', text: STANDINS[lang] }]);
     const d = elaborate(lib, 'counter_zynq');
     assert.deepEqual([...lib.errors, ...d.diags].map((e) => `${e.severity}: ${e.message}`), [], lang);
-    const r = simulate([VCOMP, ...files, { path: 'standins.v', text: STANDINS }, { path: 'tb.v', text: '`timescale 1ns/1ps\nmodule tb; wire [3:0] led; counter_zynq dut (.led(led)); endmodule\n' }],
+    const r = simulate([VCOMP, ...files, { path: 'standins.v', text: STANDINS[lang] }, { path: 'tb.v', text: '`timescale 1ns/1ps\nmodule tb; wire [3:0] led; counter_zynq dut (.led(led)); endmodule\n' }],
       'tb', { until: 1e7 });
     assert.deepEqual(r.errors, [], lang);
     const log = r.sim.log.map((l) => l.text);

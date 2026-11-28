@@ -15,6 +15,8 @@
 //
 //   const { code, file, top, errors } = zynqPlTop({ module: { name, ports: [{ name, dir, width }] }, map, pins, lang });
 
+import { PS7_PORTS } from './unisim-ps7-ports.js';
+
 // the PS7's fixed IO: [the top's port, the PS7's port, width]
 const FIXED = [['FIXED_IO_mio', 'MIO', 54], ['FIXED_IO_ps_clk', 'PSCLK', 1], ['FIXED_IO_ps_porb', 'PSPORB', 1], ['FIXED_IO_ps_srstb', 'PSSRSTB', 1],
   ['DDR_addr', 'DDRA', 15], ['DDR_ba', 'DDRBA', 3], ['DDR_cas_n', 'DDRCASB', 1], ['DDR_cke', 'DDRCKE', 1], ['DDR_ck_n', 'DDRCKN', 1], ['DDR_ck_p', 'DDRCKP', 1],
@@ -26,6 +28,16 @@ export const GP0 = [['ARADDR', 'out', 32], ['ARID', 'out', 12], ['ARVALID', 'out
   ['ACLK', 'in', 1], ['ARREADY', 'in', 1], ['AWREADY', 'in', 1], ['BID', 'in', 12], ['BRESP', 'in', 2], ['BVALID', 'in', 1],
   ['RDATA', 'in', 32], ['RID', 'in', 12], ['RLAST', 'in', 1], ['RRESP', 'in', 2], ['RVALID', 'in', 1], ['WREADY', 'in', 1]];
 const gp = (s) => `gp0_${s.toLowerCase()}`;
+
+// the PS7's ports the Verilog top does not use (#6044): every one connected all the same, as Vivado's processing_system7
+// wrapper does (Vivado warns of a UNISIM instance's port left out, Synth 8-7071 and 8-7023; the VHDL top's component
+// declares only those it uses): an input tied low, an output or an inout on a wire of its own that goes nowhere
+function unusedPs7(fixedIo) {
+  const used = new Set(['FCLKCLK', 'FCLKRESETN', ...GP0.map(([s]) => `MAXIGP0${s}`), ...(fixedIo ? FIXED.map(([, ps]) => ps) : [])]);
+  return PS7_PORTS.filter(([n]) => !used.has(n));
+}
+const tieLow = (wd) => (wd === 1 ? '1\'b0' : `{${wd}{1'b0}}`);
+const nc = (n) => `ps7_nc_${n.toLowerCase()}`;
 
 /**
  * How the module's ports meet the map's registers: { slave: [[the slave's port, the module's port]], fclk (the module's
@@ -52,7 +64,7 @@ export function plTopWiring(module, map, pins = {}) {
 const vRange = (w) => (w === 1 ? '' : `[${w - 1}:0]`);
 
 function verilog(top, module, map, w, fixedIo) {
-  const FX = fixedIo ? FIXED : [];
+  const FX = fixedIo ? FIXED : [], rest = unusedPs7(fixedIo);
   const L = [`// ${top}: the Zynq PL's top of ${module.name}, written by Silinx (#4688): the PS7, its M_AXI_GP0 bridged to the register`,
     `// map ${map.name}'s AXI4-Lite slave, and the module. Generated (edit the map and the module, not this file).`, `module ${top} (`];
   const ports = [...FX.map(([n, , wd]) => `    inout  wire ${vRange(wd).padEnd(7)}${n}`), ...w.board.map((p) => `    ${p.dir === 'in' ? 'input ' : p.dir === 'out' ? 'output' : 'inout '} wire ${vRange(p.width ?? 1).padEnd(7)}${p.name}`)];
@@ -61,8 +73,10 @@ function verilog(top, module, map, w, fixedIo) {
     '    wire [3:0]  fclk_clk, fclk_resetn;', '    wire        fclk;', ...GP0.map(([s, , wd]) => `    wire ${vRange(wd).padEnd(7)}${gp(s)};`),
     '    reg  [11:0] gp0_awid_q = 12\'d0, gp0_arid_q = 12\'d0;', '',
     `    // the PS7: ${fixedIo ? 'its fixed IO through BIBUFs, ' : 'its fixed IO the PS\'s own pins (none in this flow), '}FCLK_CLK0 through a BUFG`,
+    `    // (its ${rest.length} ports this top does not use: the inputs tied low, the outputs and inouts on wires of their own)`,
+    ...rest.filter(([, d]) => d !== 'in').map(([n, , wd]) => `    wire ${vRange(wd).padEnd(7)}${nc(n)};`),
     '    PS7 ps7_i (', [...FX.map(([, ps]) => `        .${ps}(ps_${ps.toLowerCase()})`), '        .FCLKCLK(fclk_clk)', '        .FCLKRESETN(fclk_resetn)',
-      ...GP0.map(([s]) => `        .MAXIGP0${s}(${gp(s)})`)].join(',\n'), '    );');
+      ...GP0.map(([s]) => `        .MAXIGP0${s}(${gp(s)})`), ...rest.map(([n, d, wd]) => `        .${n}(${d === 'in' ? tieLow(wd) : nc(n)})`)].join(',\n'), '    );');
   for (const [n, ps, wd] of FX) {
     if (wd === 1) L.push(`    BIBUF bibuf_${ps.toLowerCase()} (.IO(ps_${ps.toLowerCase()}), .PAD(${n}));`);
     else L.push(`    genvar g_${ps.toLowerCase()};`, `    generate for (g_${ps.toLowerCase()} = 0; g_${ps.toLowerCase()} < ${wd}; g_${ps.toLowerCase()} = g_${ps.toLowerCase()} + 1) begin : bibuf_${ps.toLowerCase()}`,
