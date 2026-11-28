@@ -1,6 +1,6 @@
 ; lock.asm: the lock example (the FPGA's: a combination lock) on the Explorer 16/32, in PIC24 assembly (its
-; PIC24FJ1024GB610 at Fcy 2 MHz: its FRC divided, its configuration words erased but the watchdog's, off). Its .hex is
-; made from it (Silinx's PIC24 assembler: #5893).
+; PIC24FJ1024GB610 at Fcy 2 MHz: its FRC divided, its configuration words erased but the watchdog's, off). In xc16-as's syntax (#5931):
+; its .hex built by Silinx's PIC24 assembler, as XC16 builds it.
 ; The code is 2 0 2 6: set a digit with the potentiometer R6, press Enter (S3), the next digit, Enter... The four
 ; digits right open the lock; a wrong one locks it for a penalty (3 s, then 6 s: the seconds left on the LCD), and the
 ; third wrong one sounds the alarm until reset.
@@ -11,18 +11,21 @@
 ;   D3 / D4 / D5 : open / alarm / locked out  (LD0 / LD1 / LD2)
 ;   D7..D10      : the digit, in binary  (LD4..LD7)
 ;   LCD          : the digits typed on its first row; the digit, Open, the seconds of a lock-out or ALARM on its second
-    goto main
-    .org 0x200
-main:
+    .include "p24FJ1024GB610.inc"
+    config __FWDT, FWDTEN_OFF   ; the watchdog off (the other configuration words erased)
+    config __FICD, JTAGEN_OFF   ; the JTAG port off: RA0, RA1, RA4 and RA5 the LEDs D3, D4, D7, D8 (#6027)
+    .global __reset
+    .text
+__reset:
     mov #0x0900, w15         ; the stack
     mov #0xff00, w0          ; RA0..RA7 outputs: the LEDs
     rcall init
     mov #5, w0
-    mov w0, 0x074c           ; AD1CHS: AN5 (R6)
+    mov w0, AD1CHS           ; AD1CHS: AN5 (R6)
     mov #0x0001, w0
-    mov w0, 0x074a           ; AD1CON3: TAD 2 Tcy
+    mov w0, AD1CON3           ; AD1CON3: TAD 2 Tcy
     mov #0x8000, w0
-    mov w0, 0x0746           ; AD1CON1: the converter on, 10 bits
+    mov w0, AD1CON1           ; AD1CON1: the converter on, 10 bits
     clr w4                   ; the digits right so far
     clr w5                   ; the digits typed, a nibble each, the first the lowest
     clr w6                   ; how many typed
@@ -88,14 +91,14 @@ again:
     return
 ; knob: W12 the digit R6 sets, 0 to 9: its 10-bit code x 10 / 1024
 knob:
-    bset 0x0746, #1          ; SAMP: sampling
+    bset AD1CON1, #1          ; SAMP: sampling
     repeat #20
     nop
-    bclr 0x0746, #1          ; the conversion
+    bclr AD1CON1, #1          ; the conversion
 adc:
-    btss 0x0746, #0          ; DONE
+    btss AD1CON1, #0          ; DONE
     bra adc
-    mov 0x0712, w0           ; ADC1BUF0: 0 to 1023
+    mov ADC1BUF0, w0           ; ADC1BUF0: 0 to 1023
     sl w0, #3, w2
     sl w0, #1, w0
     add w0, w2, w0           ; x 10
@@ -278,24 +281,24 @@ l3:
     bra ltu, out
     bset w0, #2              ; D5: locked out (and in the alarm)
 out:
-    mov w0, 0x0666           ; LATA
+    mov w0, LATA           ; LATA
     return
 ; ---- the board: its LEDs and buttons' pins, Timer1's 10 ms tick, the LCD through the EPMP (W13 its address)
 init:
-    clr 0x066a               ; ANSA: RA0..RA7 digital
-    clr 0x06a6               ; ANSD: RD6, RD7, RD13 (S3, S6, S4) digital
-    mov w0, 0x0662           ; TRISA: as W0 says (the LEDs outputs, RA7 an input where S5 is read)
+    clr ANSA               ; ANSA: RA0..RA7 digital
+    clr ANSD               ; ANSD: RD6, RD7, RD13 (S3, S6, S4) digital
+    mov w0, TRISA           ; TRISA: as W0 says (the LEDs outputs, RA7 an input where S5 is read)
     mov #19999, w0
-    mov w0, 0x0192           ; PR1: 20000 cycles of Fcy 2 MHz, 10 ms
+    mov w0, PR1           ; PR1: 20000 cycles of Fcy 2 MHz, 10 ms
     mov #0x8000, w0
-    mov w0, 0x0194           ; T1CON: Timer1 on
+    mov w0, T1CON           ; T1CON: Timer1 on
     mov #0x0200, w0
-    mov w0, 0x0132           ; PMCS1BS: the LCD at EDS 0x020000
+    mov w0, PMCS1BS           ; PMCS1BS: the LCD at EDS 0x020000
     mov #0x8300, w0
-    mov w0, 0x0128           ; PMCON1: the EPMP on, master mode
+    mov w0, PMCON1           ; PMCON1: the EPMP on, master mode
     mov #4, w0
-    mov w0, 0x0032           ; DSRPAG
-    mov w0, 0x0034           ; DSWPAG
+    mov w0, _DSRPAG           ; DSRPAG
+    mov w0, _DSWPAG           ; DSWPAG
     mov #0x8000, w13         ; the LCD: RS 0 at [W13], RS 1 at [W13+1]
     mov #0x38, w0            ; function set: 8 bits, 2 rows
     rcall cmd
@@ -307,21 +310,21 @@ init:
     bra cmd
 ; tick: until Timer1's next period ends (every 10 ms)
 tick:
-    btss 0x0088, #3          ; IFS0: T1IF
+    btss IFS0, #3          ; IFS0: T1IF
     bra tick
-    bclr 0x0088, #3
+    bclr IFS0, #3
     return
 ; buttons: W10 the buttons pressed since the last tick, W9 the ones held (a 1 a pressed button): bit 6 S3, bit 7 S6,
 ; bit 13 S4 (PORTD's), bit 0 S5 (RA7, read where it is an input)
 buttons:
-    mov 0x06a0, w0           ; PORTD
-    btsc 0x0662, #7          ; RA7 an input: S5 read
+    mov PORTD, w0           ; PORTD
+    btsc TRISA, #7          ; RA7 an input: S5 read
     bra pressed5
     bset w0, #0              ; (S5 not read: released)
     bra held
 pressed5:
     bclr w0, #0
-    btsc 0x0664, #7          ; PORTA: RA7
+    btsc PORTA, #7          ; PORTA: RA7
     bset w0, #0
 held:
     com w0, w0               ; a pressed button's pin at 0

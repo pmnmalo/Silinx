@@ -37,13 +37,17 @@ const [gcc, xc16] = [await detectArmGcc(), await detectXc16()];
 
 test('#6019 the examples\' processors\' nodes: the Zynq\'s with a PS program, the PIC24\'s', () => {
   assert.deepEqual(ZYNQ.map(([ex, n]) => `${ex}.${n.id}`), ['regs-zynq.zybo', 'uart-zynq.zybo']);
-  assert.deepEqual(PIC24.map(([ex, n]) => `${ex}.${n.id}`), ['uart-fpga-pic24.pic']);
+  assert.deepEqual(PIC24.map(([ex, n]) => `${ex}.${n.id}`), ['blinky-pic24.pic', 'clock-pic24.pic', 'lock-pic24.pic', 'stopwatch-pic24.pic', 'traffic-pic24.pic', 'uart-fpga-pic24.pic']);   // (the Explorer 16/32's own, #5874)
 });
 
 const errorsAndWarnings = (j) => j.lines.filter((l) => /^(ERROR|WARNING)/.test(l));
 // XC16's warnings on the PIC24 examples' programs: xc16-as deprecates the config directive, which an assembly program has
 // no other way to say (#pragma config is C's): one a word, FWDT's (line 9) and FICD's (line 10, the JTAG port off, #6027)
-const XC16_WARNINGS = { 'uart-fpga-pic24': [9, 10].map((n) => `WARNING: pic/lcd_uart.s:${n}: DEPRECATED. Please use #pragma config in a C file`) };
+const deprecated = (file, lines) => lines.map((n) => `WARNING: pic/${file}.s:${n}: DEPRECATED. Please use #pragma config in a C file`);
+const XC16_WARNINGS = { 'uart-fpga-pic24': deprecated('lcd_uart', [9, 10]),
+  // (the Explorer 16/32's examples, #5874: their config lines)
+  'blinky-pic24': deprecated('blinky', [12, 13]), 'traffic-pic24': deprecated('traffic', [15, 16]), 'stopwatch-pic24': deprecated('stopwatch', [14, 15]),
+  'clock-pic24': deprecated('clock', [15, 16]), 'lock-pic24': deprecated('lock', [15, 16]) };
 
 test('#6019 every Zynq example\'s PS program linked by arm-none-eabi-gcc with no warning, its ELF in the on-chip memory', { skip: skipWithout(gcc, 'arm-none-eabi-gcc'), timeout: 600000 }, async () => {
   assertThere(gcc, 'arm-none-eabi-gcc');

@@ -1,15 +1,19 @@
 ; blinky.asm: the blinky example (the FPGA's: a knight rider and its steps counted in decimal) on the Explorer 16/32,
 ; in PIC24 assembly (its PIC24FJ1024GB610 at Fcy 2 MHz: its FRC divided, its configuration words erased but the
-; watchdog's, off). Its .hex is made from it (Silinx's PIC24 assembler: #5893).
+; watchdog's, off). In xc16-as's syntax (#5931): its .hex built by
+; Silinx's PIC24 assembler, as XC16 builds it.
 ;   LEDs D3..D10 : a knight rider (one LED going to and fro), or the steps in binary
 ;   LCD          : the mode on its first row; the steps counted in decimal, 0000 to 9999, and the speed on its second
 ;   S3           : the mode: knight rider or binary counter
 ;   S4 / S6      : faster / slower (8 speeds: a step every 2^speed x 10 ms, from 10 ms to 1.28 s; 5 at the start)
 ;   MCLR         : reset
 ; The FPGA's switches (reset, pause, invert) are the Explorer's MCLR button, or not here: it has no switches.
-    goto main
-    .org 0x200
-main:
+    .include "p24FJ1024GB610.inc"
+    config __FWDT, FWDTEN_OFF   ; the watchdog off (the other configuration words erased)
+    config __FICD, JTAGEN_OFF   ; the JTAG port off: RA0, RA1, RA4 and RA5 the LEDs D3, D4, D7, D8 (#6027)
+    .global __reset
+    .text
+__reset:
     mov #0x0900, w15         ; the stack
     mov #0xff00, w0          ; RA0..RA7 outputs: the LEDs
     rcall init
@@ -21,7 +25,7 @@ main:
     clr w9                   ; the buttons held
     clr w12                  ; the steps, 0 to 9999
     mov #1, w0
-    mov w0, 0x0666           ; LATA: D3, the knight's first place
+    mov w0, LATA           ; LATA: D3, the knight's first place
     rcall title
     rcall show
 loop:
@@ -78,7 +82,7 @@ leds:
     sl w0, w4, w0            ; the knight's LED
     btsc w6, #0
     mov w12, w0              ; or the steps in binary
-    mov w0, 0x0666           ; LATA
+    mov w0, LATA           ; LATA
     bra show
 ; title: the mode on the first row
 title:
@@ -192,20 +196,20 @@ show:
     bra spaces
 ; ---- the board: its LEDs and buttons' pins, Timer1's 10 ms tick, the LCD through the EPMP (W13 its address)
 init:
-    clr 0x066a               ; ANSA: RA0..RA7 digital
-    clr 0x06a6               ; ANSD: RD6, RD7, RD13 (S3, S6, S4) digital
-    mov w0, 0x0662           ; TRISA: as W0 says (the LEDs outputs, RA7 an input where S5 is read)
+    clr ANSA               ; ANSA: RA0..RA7 digital
+    clr ANSD               ; ANSD: RD6, RD7, RD13 (S3, S6, S4) digital
+    mov w0, TRISA           ; TRISA: as W0 says (the LEDs outputs, RA7 an input where S5 is read)
     mov #19999, w0
-    mov w0, 0x0192           ; PR1: 20000 cycles of Fcy 2 MHz, 10 ms
+    mov w0, PR1           ; PR1: 20000 cycles of Fcy 2 MHz, 10 ms
     mov #0x8000, w0
-    mov w0, 0x0194           ; T1CON: Timer1 on
+    mov w0, T1CON           ; T1CON: Timer1 on
     mov #0x0200, w0
-    mov w0, 0x0132           ; PMCS1BS: the LCD at EDS 0x020000
+    mov w0, PMCS1BS           ; PMCS1BS: the LCD at EDS 0x020000
     mov #0x8300, w0
-    mov w0, 0x0128           ; PMCON1: the EPMP on, master mode
+    mov w0, PMCON1           ; PMCON1: the EPMP on, master mode
     mov #4, w0
-    mov w0, 0x0032           ; DSRPAG
-    mov w0, 0x0034           ; DSWPAG
+    mov w0, _DSRPAG           ; DSRPAG
+    mov w0, _DSWPAG           ; DSWPAG
     mov #0x8000, w13         ; the LCD: RS 0 at [W13], RS 1 at [W13+1]
     mov #0x38, w0            ; function set: 8 bits, 2 rows
     rcall cmd
@@ -217,21 +221,21 @@ init:
     bra cmd
 ; tick: until Timer1's next period ends (every 10 ms)
 tick:
-    btss 0x0088, #3          ; IFS0: T1IF
+    btss IFS0, #3          ; IFS0: T1IF
     bra tick
-    bclr 0x0088, #3
+    bclr IFS0, #3
     return
 ; buttons: W10 the buttons pressed since the last tick, W9 the ones held (a 1 a pressed button): bit 6 S3, bit 7 S6,
 ; bit 13 S4 (PORTD's), bit 0 S5 (RA7, read where it is an input)
 buttons:
-    mov 0x06a0, w0           ; PORTD
-    btsc 0x0662, #7          ; RA7 an input: S5 read
+    mov PORTD, w0           ; PORTD
+    btsc TRISA, #7          ; RA7 an input: S5 read
     bra pressed5
     bset w0, #0              ; (S5 not read: released)
     bra held
 pressed5:
     bclr w0, #0
-    btsc 0x0664, #7          ; PORTA: RA7
+    btsc PORTA, #7          ; PORTA: RA7
     bset w0, #0
 held:
     com w0, w0               ; a pressed button's pin at 0
