@@ -181,7 +181,7 @@ uiTest('State diagram (FSM): New Source, states and transitions drawn and edited
   await page.waitFor(() => window.Silinx.active?.id === 'file:src/det.vhd' && /^Read-only, generated from det\.fsm\.json$/.test(document.querySelector('.doc:not([hidden]) [data-sync-banner]')?.textContent || ''), [], { what: 'HDL editor banner' });
   assert.equal(await page.eval(() => window.Silinx.active.editor.readOnly()), true);
   // the hierarchy shows the module with its diagram the base, its views as badges (#207)
-  await page.waitFor(() => [...document.querySelectorAll('#hier .row')].some((x) => x.querySelector('.lbl').textContent === 'det' && x.querySelector('.meta')?.textContent === '(det.fsm.json)' && [...x.querySelectorAll('.badge')].map((b) => b.textContent).join(' ') === 'FSM Schematic VHDL'), [], { what: 'det [FSM] [Schematic] [VHDL] (det.fsm.json)' });   // (its schematic's badge, #4910)
+  await page.waitFor(() => [...document.querySelectorAll('#hier .row')].some((x) => x.querySelector('.lbl').textContent === 'det' && x.querySelector('.meta')?.textContent === '(det.fsm.json)' && [...x.querySelectorAll('.badge')].map((b) => b.textContent).join(' ') === 'FSM Schematic VHDL-93'), [], { what: 'det [FSM] [Schematic] [VHDL-93] (det.fsm.json)' });   // (its schematic's badge, #4910)
 
   // ---- diagram -> HDL: an edited condition rewrites the module
   await page.eval(() => window.SilinxApp.openFsm('src/det.fsm.json'));

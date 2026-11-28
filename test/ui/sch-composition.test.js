@@ -245,18 +245,18 @@ uiTest('#4984 #5033 the Design pane: an ADD8 as its composition, [Schematic] and
   await page.waitFor(() => [...document.querySelectorAll('#hier .row .lbl')].some((l) => l.textContent === 'u1 - ADD8'), [], { what: 'its composition\'s row' });
   const all = await hierRows(page);
   const at = all.findIndex((r) => r.trim().startsWith('u1 - ADD8'));
-  const fa = (i) => `    U${i} - FA1 [Schematic*] [VHDL] (composition)`;
+  const fa = (i) => `    U${i} - FA1 [Schematic*] [VHDL-93] (composition)`;
   assert.deepEqual(all.slice(at).map((r) => r.slice(all[at].indexOf('u1'))), [
-    'u1 - ADD8 [Schematic*] [VHDL] (composition)',
-    '  U0 - ADD4 [Schematic*] [VHDL] (composition)', fa(0), fa(1), fa(2), fa(3),
-    '  U1 - ADD4 [Schematic*] [VHDL] (composition)', fa(0), fa(1), fa(2), fa(3)], 'the FDCE\'s block no row');
+    'u1 - ADD8 [Schematic*] [VHDL-93] (composition)',
+    '  U0 - ADD4 [Schematic*] [VHDL-93] (composition)', fa(0), fa(1), fa(2), fa(3),
+    '  U1 - ADD4 [Schematic*] [VHDL-93] (composition)', fa(0), fa(1), fa(2), fa(3)], 'the FDCE\'s block no row');
   assert.ok(!all.some((r) => /top_add|top_fdce/i.test(r)), 'not the HDL generated for them');
   // its schematic badge: the composition at U1 › U2
   await faBadge(page, 'Schematic');
   await page.waitFor(() => window.Silinx.active?.id === 'comp:ADD8' && window.Silinx.active.composition?.path.join('/') === 'ADD8/ADD4/FA1', [], { what: 'opened at U1 › U2' });
   assert.equal((await comp(page)).banner, 'Read-only, how ADD8 is built: ADD8 › U1 (ADD4) › U2 (FA1)');
   // its HDL badge: FA1's VHDL, read-only, as generated from its drawing
-  await faBadge(page, 'VHDL');
+  await faBadge(page, 'VHDL-93');
   await page.waitFor(() => window.Silinx.active?.id === 'comphdl:ADD8:FA1:vhdl', [], { what: 'FA1.vhd' });
   assert.match(await page.eval(() => window.Silinx.active.editor.getValue()), /entity FA1 is[\s\S]*S <= /);
   assert.equal(await page.eval(() => document.querySelector('.doc:not([hidden]) .gen-banner').textContent), 'Read-only, generated from FA1 (composition)');

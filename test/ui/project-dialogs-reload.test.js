@@ -45,10 +45,10 @@ uiTest('#2281 Design Properties: the Preferred Language kept when a reload ends 
   await reload(page);
   await page.menu('Project', 'Design Properties…');
   await page.waitDialog('Design Properties');
-  await pick(page, 'Preferred Language:', 'vhdl');
+  await pick(page, 'Preferred Language:', 'vhdl-93');
   await page.dialogButton('OK');
   await page.waitNoDialog();
-  await page.waitConsole(/Preferred Language: VHDL\./);
+  await page.waitConsole(/Preferred Language: VHDL-93\./);
   await settled(page);
   await restore(page);
   assert.equal(await page.eval(() => window.Silinx.project.preferredLanguage), 'vhdl');

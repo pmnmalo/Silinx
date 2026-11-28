@@ -19,6 +19,10 @@ import { MODEL_NAMES, emulateModelsOf, withEmulateModels } from '../core/system-
 import { makeDesignProject } from './mcp-design-only.js';
 import { setMode } from './mcp-mode.js';
 import { MODES } from '../core/project-mode.js';
+import { LANGUAGE_IDS, languageName, languageOf, parseLanguage, withLanguage } from '../core/preferred-language.js';
+
+// a project with its Preferred Language, if one is given (#6147)
+const withLanguageIf = (pj, language) => (language ? withLanguage(pj, language) : pj);
 
 // the project `name` (`pj`) given the profile `to` (#5440): its System's nodes read, the change refused with the
 // interface's message, or written; nothing else changes
@@ -143,7 +147,7 @@ export const SETTINGS_TOOLS = [
       project: PROJECT, board: STR('The board (list_devices), or none for no board.'), variant: STR('The board\'s variant (default: the board\'s default).'),
       part: STR('The device, e.g. xc3s500e; with no board.'), package: STR('The package, e.g. fg320.'), speed: STR('The speed grade, e.g. -4.'),
       synth_tool: { type: 'string', enum: SYNTH_TOOLS, description: 'The synthesis tool.' },
-      preferred_language: { type: 'string', enum: ['vhdl', 'verilog'], description: 'The drawings\' HDL made again in it (those with no language of their own).' },
+      preferred_language: { type: 'string', enum: [...LANGUAGE_IDS, 'vhdl'], description: 'vhdl-93 (or vhdl), vhdl-2008 or verilog: the drawings\' HDL made again in its HDL (those with no language of their own); the VHDL standard the project\'s (its badges, Vivado, ISE).' },
       update_constraints: { type: 'boolean', description: 'With a new board: write its pins into the constraints file (default false).' },
       profile: { type: 'string', enum: PROFILES.map(p => p.id), description: 'Its profile (Design Properties\' Project Kind): logic (Digital Logic: no board, HDL hidden; refused with HDL or C of its own), fpga (with a board or a device), embedded, system (narrower refused while a node is not allowed).' },
       mode: { type: 'string', enum: MODES.map(m => m.id), description: 'Change Mode; down: confirm.' },
@@ -154,7 +158,8 @@ export const SETTINGS_TOOLS = [
       // (its mode, #5755: Project ▸ Change Mode…, server/mcp-mode.js)
       if (args.mode !== undefined) return setMode(args);
       if (args.keep !== undefined || args.confirm !== undefined) throw toolError('keep, confirm: given with mode only');
-      const { project: name, board, variant, part, package: pkg, speed, synth_tool: synthTool, preferred_language: language, update_constraints: constraints = false } = args;
+      const { project: name, board, variant, part, package: pkg, speed, synth_tool: synthTool, update_constraints: constraints = false } = args;
+      const language = args.preferred_language === undefined ? undefined : parseLanguage(args.preferred_language) ?? args.preferred_language;
       let pj = await readProject(name);
       // (the project's kind, #3780, #4103: kind (design_only, its deprecated name: server/mcp-aliases.js); a design and
       // simulation project made one; or made an FPGA project by kind fpga, a board or a device)
@@ -176,7 +181,7 @@ export const SETTINGS_TOOLS = [
       }
       const D = await devices(), R = await parts();
       if (kind === undefined && board === undefined && variant === undefined && part === undefined && pkg === undefined && speed === undefined && synthTool === undefined && language === undefined) throw toolError('give board, part, package, speed, synth_tool or preferred_language');
-      if (language !== undefined && !['vhdl', 'verilog'].includes(language)) throw toolError('preferred_language: vhdl or verilog');
+      if (language !== undefined && !LANGUAGE_IDS.includes(language)) throw toolError('preferred_language: vhdl-93, vhdl-2008 or verilog');
       if (board && board !== 'none' && (part || pkg || speed)) throw toolError('give a board or a device (part, package, speed), not both: a board\'s device is its own');
       let nextBoard = pj.board || null, next = { ...pj.device };
       if (board === 'none' || board === '') nextBoard = null;
@@ -241,14 +246,16 @@ export const SETTINGS_TOOLS = [
         constraintsFile = old.replace(/\.[^./]*$/, '') + ext;
         if (fs.existsSync(path.join(P.projectDir(name), old))) warnings.push(`WARNING: this device's constraints are ${ext.slice(1).toUpperCase()}: ${constraintsFile} is the project's now, ${old} was not converted.`);
       }
-      const oldLang = pj.preferredLanguage === 'verilog' ? 'verilog' : 'vhdl';
-      await P.updateProject(name, p => withoutKind({ ...p, board: nextBoard, device: next, constraints: constraintsFile, ...synthOf(), ...(language ? { preferredLanguage: language } : {}) }, fromDesign));
+      const oldLang = pj.preferredLanguage === 'verilog' ? 'verilog' : 'vhdl', oldChoice = languageOf(pj);
+      await P.updateProject(name, p => withoutKind(withLanguageIf({ ...p, board: nextBoard, device: next, constraints: constraintsFile, ...synthOf() }, language), fromDesign));
       // every drawing in the new language, its HDL file made again in it (#1477)
       const languageLines = [];
-      if (language && language !== oldLang) {
+      // (VHDL-93 to VHDL-2008 or back: the same HDL, its badges' standard alone, #6147)
+      const hdl = language === 'verilog' ? 'verilog' : 'vhdl';
+      if (language && language !== oldChoice) {
         const { drawingsInLanguage } = await import('./drawing-sync.js');
-        const r = await drawingsInLanguage(P, name, language);
-        languageLines.push(`Preferred Language: ${language === 'verilog' ? 'Verilog' : 'VHDL'}${r.changed.length ? ` (${r.changed.length} drawing(s) now in it, their HDL made again in it)` : ''}.`, ...r.messages);
+        const r = hdl !== oldLang ? await drawingsInLanguage(P, name, hdl) : { changed: [], messages: [] };
+        languageLines.push(`Preferred Language: ${languageName(language)}${r.changed.length ? ` (${r.changed.length} drawing(s) now in it, their HDL made again in it)` : ''}.`, ...r.messages);
         warnings.push(...r.messages.filter(m => /^WARNING/.test(m)));
       }
       const after = await P.readProject(name);
@@ -263,7 +270,7 @@ export const SETTINGS_TOOLS = [
       const noFlow = experimental && !vivado && !quartus ? [`WARNING: ${R.noFlowMessage(next)}.`] : [];
       warnings.push(...noFlow);
       const text = [...warnings.filter(w => !pins.includes(w) && !languageLines.includes(w) && !noFlow.includes(w)), ...languageLines, ...(fromDesign ? [`${name}: an FPGA project now: its HDL and its implementation shown.`] : []), `Device set to ${R.deviceLabel(next)}${nextBoard ? ` (board ${nextBoard})` : ''}; synthesis tool ${after.synthTool || 'of Toolchain Settings'}${constraints ? `; ${after.constraints} written from the ${nextBoard}'s pins` : ''}.`, ...pins, ...noFlow];
-      return { text: text.join('\n'), data: { project: name, board: nextBoard, device: next, synthTool: after.synthTool || null, preferredLanguage: after.preferredLanguage || 'vhdl', constraints: after.constraints || null, constraintsUpdated: constraints, generics: generics ? { file: generics.path, ...generics.values } : null, warnings } };
+      return { text: text.join('\n'), data: { project: name, board: nextBoard, device: next, synthTool: after.synthTool || null, preferredLanguage: after.preferredLanguage || 'vhdl', language: languageOf(after), constraints: after.constraints || null, constraintsUpdated: constraints, generics: generics ? { file: generics.path, ...generics.values } : null, warnings } };
     },
   },
   {

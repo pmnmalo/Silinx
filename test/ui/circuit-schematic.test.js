@@ -22,7 +22,7 @@ uiTest('#4069 a circuit\'s schematic: its Design row\'s badge, read-only, genera
   await page.eval(() => window.SilinxApp.openFile('src/half_adder.circ.json'));
   await page.waitFor((r) => { const li = [...document.querySelectorAll('#hier .lbl')].find((e) => e.textContent === 'half_adder'); return li && li.closest('.row').querySelectorAll('.badge').length === 3; }, [], { what: 'its badges' });
   assert.deepEqual(await page.eval(`(${row})().map((b) => [b.textContent, b.title])`),
-    [['Circuit', 'Base: its HDL is generated from it'], ['Schematic', 'Generated from the circuit, in its HDL logic form'], ['VHDL', 'Generated from the circuit']]);
+    [['Circuit', 'Base: its HDL is generated from it'], ['Schematic', 'Generated from the circuit, in its HDL logic form'], ['VHDL-93', 'Generated from the circuit']]);
   await page.eval(`(${row})()[1].dispatchEvent(new MouseEvent('click', { bubbles: true }))`);
   await page.waitFor(() => window.Silinx.active?.id === 'circsch:src/half_adder.circ.json', [], { what: 'the schematic opened' });
   await page.waitFor((s) => document.querySelector(`${s} .se-banner`), [SCH], { what: 'its banner' });

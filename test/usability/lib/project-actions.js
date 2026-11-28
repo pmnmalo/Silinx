@@ -50,7 +50,7 @@ export function projectActions(page, env) {
   const L = (list) => tr(page, list);
   const a = {
     /** File ▸ New Project…: With an FPGA, its name, the board, the preferred language, Finish. */
-    async newProject({ name, board, lang = 'vhdl' }) {
+    async newProject({ name, board, lang = 'vhdl-93' }) {
       const [fileL, itemL, wizL, nextL, finishL, createL, summaryL, boardL, langL] = await L(['File', 'New Project…', 'New Project Wizard', 'Next >', 'Finish', 'Create New Project', 'Project Summary', 'Evaluation Development Board:', 'Preferred Language:']);
       await page.menu(fileL, itemL);
       await page.waitDialog(wizL);

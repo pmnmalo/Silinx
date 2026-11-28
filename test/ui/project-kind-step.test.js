@@ -142,10 +142,10 @@ uiTest('#5041 a project with no FPGA made by New Project shows nothing of HDL or
   await makeProject(env, { name: 'WithFpga', board: 'basys2', files: { 'src/traffic.fsm.json': fs.readFileSync(path.join(ROOT, 'examples/traffic/src/traffic.fsm.json'), 'utf8') }, top: 'traffic' });
   await page.openProject('WithFpga');
   await page.waitFor(() => window.Silinx.hdlToSch?.['src/traffic.vhd'] === 'src/traffic.fsm.json', [], { what: 'its HDL' });
-  await page.waitFor(() => [...document.querySelectorAll('#hier .badge')].some(b => b.textContent === 'VHDL'), [], { what: 'its VHDL badge' });
+  await page.waitFor(() => [...document.querySelectorAll('#hier .badge')].some(b => b.textContent === 'VHDL-93'), [], { what: 'its VHDL badge' });
   if (!(await page.eval(() => document.documentElement.dataset.layout === 'tasks'))) { await page.setView('impl'); await page.treeRow('#hier', 'traffic'); }
   const fpga = await fpgaShown(page);
-  assert.ok(fpga.badges.includes('VHDL') && fpga.files.includes('src/traffic.vhd') && fpga.menus.length && (fpga.procs.length || fpga.tasks.length) && fpga.device, JSON.stringify(fpga));
+  assert.ok(fpga.badges.includes('VHDL-93') && fpga.files.includes('src/traffic.vhd') && fpga.menus.length && (fpga.procs.length || fpga.tasks.length) && fpga.device, JSON.stringify(fpga));
 });
 
 uiTest('#5041 #5133 #5754 in Portuguese: New Project\'s mode, its cards (Circuito, Placa, Sistema); a project with no FPGA shows nothing of HDL or FPGA', E, async (page) => {

@@ -159,7 +159,7 @@ for (const theme of ['dark', 'light']) {
     await page.openProject(`Gates_${theme}`);
     await check('Design pane');
     // the views' badges of the modules (#207, #220): [Schematic] [VHDL], also on the selected row
-    assert.deepEqual(await page.eval(() => [...document.querySelectorAll('#hier .badge')].map((b) => b.textContent)), ['Schematic', 'VHDL', 'VHDL']);
+    assert.deepEqual(await page.eval(() => [...document.querySelectorAll('#hier .badge')].map((b) => b.textContent)), ['Schematic', 'VHDL-93', 'VHDL-93']);
     await page.treeRow('#hier', 'gates', { exact: true });
     await check('Design pane, the badges of the selected row');
     for (const p of ['files', 'libs']) { await page.eval((x) => window.SilinxApp.showLeftPage(x), p); await check(`${p} pane`); }

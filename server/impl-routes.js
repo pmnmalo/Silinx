@@ -466,6 +466,7 @@ export async function importXiseProject(P, name, xiseText, provided) {
     device: parsed.device.part ? parsed.device : pj.device,
     top: parsed.top || '', simTop: parsed.simTop || '', files, constraints,
     impl: { ...pj.impl, ...parsed.impl },
+    ...(parsed.vhdlStandard ? { vhdlStandard: parsed.vhdlStandard } : {}),   // (ISE's VHDL-200X, #6147)
     trusted: false,   // (a project from outside: trusted only once the user says so, #2830)
   }));
   return { project: saved, missing, warnings };

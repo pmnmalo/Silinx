@@ -82,13 +82,13 @@ const tclPath = p => { if (/[{}\\\r\n]/.test(p)) throw Object.assign(new Error(`
 /**
  * run.tcl: the flow of the steps given on its command line (-tclargs; none: the default flow).
  * o: { top, part, sources: [{ lang, buildPath }], includeDirs, xdc (the file's name, or null), xdcText, goal ('fast' |
- * 'area' | 'speed'), board (its config) }.
+ * 'area' | 'speed'), board (its config), vhdl2008 (the project's VHDL standard VHDL-2008: read_vhdl -vhdl2008, #6147) }.
  */
-export function vivadoTcl({ top, part, sources, includeDirs = [], xdc = null, xdcText = '', goal = 'speed', board = null }) {
+export function vivadoTcl({ top, part, sources, includeDirs = [], xdc = null, xdcText = '', goal = 'speed', board = null, vhdl2008 = false }) {
   if (!IDENT.test(top)) throw Object.assign(new Error(`invalid top module name '${top}'`), { status: 400 });
   const synthDirective = { fast: 'RuntimeOptimized', area: 'AreaOptimized_high' }[goal] || 'Default';
   const implDirective = goal === 'fast' ? 'RuntimeOptimized' : 'Default';
-  const read = sources.map(s => (s.lang === 'vhdl' ? `read_vhdl -library work ${tclPath(s.buildPath)}`
+  const read = sources.map(s => (s.lang === 'vhdl' ? `read_vhdl ${vhdl2008 ? '-vhdl2008 ' : ''}-library work ${tclPath(s.buildPath)}`
     : `read_verilog ${/\.sv$/i.test(s.buildPath) ? '-sv ' : ''}${tclPath(s.buildPath)}`));
   const inc = includeDirs.length ? ` -include_dirs [list ${includeDirs.map(tclPath).join(' ')}]` : '';
   // (a Zynq-7000's PL, #3895: configured by its processing system or over JTAG, none of an FPGA's configuration properties)
@@ -196,7 +196,7 @@ export async function generateVivadoBuild(project, projectDir, { board = null } 
   const includeDirs = [...new Set(gen.sources.filter(s => s.lang === 'verilog').map(s => path.posix.dirname(s.buildPath)))].sort();
   const { synthGoal } = await import('../packages/silinx-fpga/src/index.js');
   const files = {
-    'run.tcl': vivadoTcl({ top, part, sources: gen.sources, includeDirs, xdc: xdcText ? `${top}.xdc` : null, xdcText, goal: synthGoal(project.impl || {}), board }),
+    'run.tcl': vivadoTcl({ top, part, sources: gen.sources, includeDirs, xdc: xdcText ? `${top}.xdc` : null, xdcText, goal: synthGoal(project.impl || {}), board, vhdl2008: project.vhdlStandard === '2008' }),
     'run.sh': vivadoRunSh({ top, part }),
   };
   for (const [name, text] of Object.entries(files)) await fs.writeFile(path.join(buildDir, name), text);

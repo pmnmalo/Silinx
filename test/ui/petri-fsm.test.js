@@ -24,7 +24,7 @@ uiTest('#2696 a Petri net\'s state machine, read-only: its [FSM] badge and comma
   await page.leftTab('design');
   await page.waitFor(() => window.SilinxApp.S.modules.some((m) => m.name === 'ctl'), [], { what: 'the module' });
   await page.waitFor(() => [...document.querySelectorAll('#hier .row')].some((r) => r.querySelector('.lbl')?.textContent.trim() === 'ctl' && r.querySelector('.badge')), [], { what: 'its row' });
-  assert.deepEqual(await row(page, 'ctl'), ['Petri*', 'FSM', 'VHDL']);
+  assert.deepEqual(await row(page, 'ctl'), ['Petri*', 'FSM', 'VHDL-93']);
   await page.click('#hier .row .badge', { text: 'FSM' });
   await page.waitFor((ed) => window.Silinx.active?.id === 'pnfsm:src/ctl.pn.json' && document.querySelector(ed), [ED], { what: 'the state machine' });
   const view = await page.eval((ed) => {

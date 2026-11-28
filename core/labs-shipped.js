@@ -16,8 +16,8 @@ const GATES_FIRST_STEPS = {
       id: 'project',
       title: { en: 'The project', pt: 'O projeto' },
       text: {
-        en: 'The Design pane lists the module `gates` (its schematic, `[Schematic]`, and the VHDL made from it, `[VHDL]`) and its test bench `tb_gates` in the Simulation view. Open the schematic: the NOT, AND and OR gates on the left make LD0, the NAND gates on the right LD1.',
-        pt: 'O painel Design mostra o módulo `gates` (o seu esquema, `[Schematic]`, e o VHDL gerado a partir dele, `[VHDL]`) e a sua bancada de teste `tb_gates` na vista de simulação. Abra o esquema: as portas NOT, AND e OR à esquerda fazem o LD0, as portas NAND à direita o LD1.',
+        en: 'The Design pane lists the module `gates` (its schematic, `[Schematic]`, and the VHDL made from it, `[VHDL-93]`) and its test bench `tb_gates` in the Simulation view. Open the schematic: the NOT, AND and OR gates on the left make LD0, the NAND gates on the right LD1.',
+        pt: 'O painel Design mostra o módulo `gates` (o seu esquema, `[Schematic]`, e o VHDL gerado a partir dele, `[VHDL-93]`) e a sua bancada de teste `tb_gates` na vista de simulação. Abra o esquema: as portas NOT, AND e OR à esquerda fazem o LD0, as portas NAND à direita o LD1.',
       },
       hint: { en: 'Open the gates example (File ▸ New Project, the gates example), with gates as its top module.', pt: 'Abra o exemplo gates (File ▸ New Project, o exemplo gates), com gates como módulo de topo.' },
       checks: [{ check: 'project', top: 'gates', simTop: 'tb_gates' }, { check: 'file', path: 'src/gates.sch.json' }],

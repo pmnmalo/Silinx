@@ -51,12 +51,12 @@ async function noWarnings(page) {
 const BLINKY = [
   'project FF_blinky',
   '  chip xc3s250e-4-cp132',
-  '    moduleTop top [VHDL*] (top.vhd)',
-  '      vhdl u_count - bcd_counter [VHDL*] (bcd_counter.vhd)',
-  '      verilog u_display - sevenseg [Verilog*] [VHDL] (sevenseg.v)',
-  '      vhdl u_knight - knight [VHDL*] (knight.vhd)',
-  '      verilog u_pre - prescaler [Verilog*] [VHDL] (counter.v)',
-  '      asm u_speed - speed_ctrl [ASM*] [VHDL] (speed_ctrl.asm.json)',
+  '    moduleTop top [VHDL-93*] (top.vhd)',
+  '      vhdl u_count - bcd_counter [VHDL-93*] (bcd_counter.vhd)',
+  '      verilog u_display - sevenseg [Verilog*] [VHDL-93] (sevenseg.v)',
+  '      vhdl u_knight - knight [VHDL-93*] (knight.vhd)',
+  '      verilog u_pre - prescaler [Verilog*] [VHDL-93] (counter.v)',
+  '      asm u_speed - speed_ctrl [ASM*] [VHDL-93] (speed_ctrl.asm.json)',
   '      ucf top.ucf',
   '      srcMem rom.mem',   // (its own icon, MEM, #6126)
 ];

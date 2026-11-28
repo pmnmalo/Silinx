@@ -3,6 +3,7 @@
 // the interface hides there goes through these helpers: the menus' items of the flow, the HDL's badges and files, the
 // HDL languages, Check Syntax's name; and an HDL file brought in is refused, the MCP server's message in the console.
 import { DESIGN_ONLY_MESSAGES, addRefusal, hdlSideFile, isDesignOnly } from '/core/project-kind.js';
+import { vhdlBadge } from '/core/preferred-language.js';
 import { S, status } from './app.js';
 import { logError, logInfo } from './console.js';
 import { designState } from './state-design.js';
@@ -11,10 +12,14 @@ import { designState } from './state-design.js';
 export const designOnly = () => isDesignOnly(S.project);
 /** The items, unless the open project is a design project (the flow's menu items, toolbar buttons…). */
 export const flowOnly = (...items) => (designOnly() ? [] : items);
-// the badges of the HDL (a module's language, its translation)
-const HDL_BADGES = new Set(['VHDL', 'Verilog']);
+// the badges of the HDL (a module's language, its translation; a VHDL one its project's standard, #6147)
+const HDL_BADGES = new Set(['VHDL-93', 'VHDL-2008', 'Verilog']);
+/** An HDL language's badge in the open project: VHDL-93 or VHDL-2008 (the project's VHDL standard, #6147), Verilog. */
+export const hdlBadge = lang => (lang === 'verilog' ? 'Verilog' : vhdlBadge(S.project));
 /** A Design row's badges, its HDL's left out in a design project. */
-export const withoutHdlBadges = badges => (designOnly() ? badges.filter(b => !HDL_BADGES.has(b.text)) : badges);
+export const withoutHdlBadges = badges => (designOnly() ? badges.filter(b => !isHdlBadge(b.text)) : badges);
+/** Whether a badge's text is an HDL language's (VHDL-93, VHDL-2008, Verilog). */
+export const isHdlBadge = text => HDL_BADGES.has(text);
 /** The files a list shows (the Files tab), the HDL side's (HDL, C, constraints, memory) left out in a design project. */
 export const shownFiles = files => (designOnly() ? files.filter(f => !hdlSideFile(f)) : files);
 /** A module's language after its name (" (VHDL)"), none in a design project (#3891). */

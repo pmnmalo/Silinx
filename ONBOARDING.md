@@ -163,7 +163,7 @@ docs/          the user's guide (user/en, English only since #6132; its images/)
 ## 5. Rules of the product worth knowing
 
 - **Drawings are the base, the HDL is generated:** every schematic, ASM chart, state diagram, truth
-  table, Petri net and circuit has its HDL file (`[Schematic] [VHDL]` badges in the Design pane); a design and
+  table, Petri net and circuit has its HDL file (`[Schematic] [VHDL-93]` badges in the Design pane); a design and
   simulation project shows no HDL at all (#3891). A drawing's
   HDL is regenerated from it, and edits to the HDL flow back where supported. Convert to Schematic
   works for any HDL module.

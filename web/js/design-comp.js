@@ -6,7 +6,7 @@
 import { blockMarkOf } from '/core/schdoc.js';
 import { composition } from '/core/symlib.js';
 import { S } from './app.js';
-import { withoutHdlBadges } from './design-only.js';
+import { hdlBadge, withoutHdlBadges } from './design-only.js';
 import { designState } from './state-design.js';
 
 /** The palette symbol module `info` (moduleInfo's) is the block of: { type, params, comp (null: an atomic symbol), lang },
@@ -35,7 +35,7 @@ export function compositionRows(parentUl, { blk, instName, path, depth, treeItem
       label, meta: '(composition)', ico: 'schematic', key, open: d < 2, module,
       // (its schematic, the base; its HDL generated from it, dashed, but in a design project, #3780)
       badges: withoutHdlBadges([{ text: 'Schematic', base: true, title: 'How it is built, down to the gates (read-only)', open: () => open(at) },
-        { text: blk.lang === 'vhdl' ? 'VHDL' : 'Verilog', title: 'Generated from its schematic (read-only)', open: () => hdl(module) }]),
+        { text: hdlBadge(blk.lang === 'vhdl' ? 'vhdl' : 'verilog'), title: 'Generated from its schematic (read-only)', open: () => hdl(module) }]),
       onSelect: select, onOpen: () => open(at),
     });
     ul.append(it.li);

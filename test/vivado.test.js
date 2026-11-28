@@ -80,6 +80,13 @@ test('the board\'s configuration: CFGBVS and CONFIG_VOLTAGE (VCCO, 3.3 V by defa
   assert.deepEqual(V.configProperties({ config: { cfgbvs: 'VCCO]; exit', configVoltage: '5', spiBuswidth: 3, configRate: '33 [exit]' } }), [['CFGBVS', 'VCCO'], ['CONFIG_VOLTAGE', '3.3']]);
 });
 
+test('#6147 run.tcl: a VHDL-2008 project\'s VHDL read as VHDL-2008, its Verilog as before; a VHDL-93 one\'s as before', () => {
+  const sources = [{ lang: 'vhdl', buildPath: 'src/top.vhd' }, { lang: 'verilog', buildPath: 'src/c.v' }];
+  const t = V.vivadoTcl({ top: 'top', part: 'xc7a35tcpg236-1', sources, vhdl2008: true });
+  assert.ok(t.includes('    read_vhdl -vhdl2008 -library work {src/top.vhd}\n    read_verilog {src/c.v}\n'), t);
+  assert.ok(V.vivadoTcl({ top: 'top', part: 'xc7a35tcpg236-1', sources }).includes('    read_vhdl -library work {src/top.vhd}\n'));
+});
+
 test('run.tcl: the sources, the XDC, synth_design to write_bitstream with their checkpoints and reports; CFGBVS set unless the XDC sets it; Optimization\'s directives', () => {
   const sources = [{ lang: 'vhdl', buildPath: 'src/src/top.vhd' }, { lang: 'verilog', buildPath: 'src/src/counter.v' }, { lang: 'verilog', buildPath: 'src/x.sv' }];
   const t = V.vivadoTcl({ top: 'top', part: 'xc7a35tcpg236-1', sources, includeDirs: ['src', 'src/src'], xdc: 'top.xdc', xdcText: '', goal: 'speed' });

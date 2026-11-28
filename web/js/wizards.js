@@ -28,6 +28,7 @@ import { prefKey } from './prefs.js';
 import { safeReleaseUrl } from './release-url.js';
 import { NAME_RE } from '/core/ident.js';
 import { projectNameError, projectNameFrom, sameProject } from '/core/project-name.js';
+import { LANGUAGES, languageName, languageOf, setLanguage } from '/core/preferred-language.js';
 import { silinxFolderError, silinxFolderSkips } from '/core/project-folder.js';
 import { filesState } from './state-files.js';
 import { designState } from './state-design.js';
@@ -196,7 +197,7 @@ export async function newProjectWizard({ template = 'empty' } = {}) {
   // changes it), its simulator SSim
   const synthSel = select(SYNTH_TOOLS, 'silinx');
   dp.lockSynth(synthSel, null);   // (the device's first: Silinx, or on the Artix-7 AMD Vivado, #3146)
-  const langSel = select([['vhdl', 'VHDL'], ['verilog', 'Verilog']], 'vhdl');
+  const langSel = select(LANGUAGES, 'vhdl-93');   // (VHDL-93, VHDL-2008 or Verilog: the VHDL standard the project's, #6147)
   const catSel = select(['All'], 'All');
   const isDesign = () => kinds.design();   // (from a Circuit example too, #5757)
   const fpgaList = [boardSel, catSel, dp.famSel, dp.partSel, dp.pkgSel, dp.spdSel, langSel];
@@ -277,7 +278,7 @@ export async function newProjectWizard({ template = 'empty' } = {}) {
         `Project Navigator will create a new project with the following specifications.\n\n` +
         `Project:\n  Project Name: ${name.value.trim()}\n  Template:     ${tplSel.value}\n  Mode:         Board\n\n` +
         `Device:\n  Board:        ${b ? b.name : 'None Specified'}\n  Family:       ${dp.familyName()}\n  Device:       ${dp.value().part.toUpperCase()}\n  Package:      ${dp.value().package.toUpperCase()}\n  Speed:        ${dp.value().speed}\n\n` +
-        `Flow:\n  Synthesis Tool:     ${synthSel.selectedOptions[0]?.textContent || synthSel.value}\n  Simulator:          SSim (Silinx behavioural simulator)\n  Preferred Language: ${langSel.value.toUpperCase()}`));
+        `Flow:\n  Synthesis Tool:     ${synthSel.selectedOptions[0]?.textContent || synthSel.value}\n  Simulator:          SSim (Silinx behavioural simulator)\n  Preferred Language: ${languageName(langSel.value)}`));
     },
   };
   // (an example asked for: an FPGA project, its kind's page passed)
@@ -294,7 +295,7 @@ export async function newProjectWizard({ template = 'empty' } = {}) {
       board: boardSel.value || (tplSel.value !== 'empty' ? undefined : null),
     });
     countEvent('new-project');
-    pj.preferredLanguage = design ? 'vhdl' : langSel.value;
+    setLanguage(pj, design ? 'vhdl-93' : langSel.value);
     if (!design && !asSystem) pj.synthTool = synthSel.value;
     await api.saveProject(pj.name, pj);
     await app.openProject(pj.name);
@@ -491,7 +492,7 @@ export async function projectProperties() {
   const boardSel = select(boardOptions(db), pj.board || '');
   const dp = devicePicker(db, pj.device);
   dp.disable(!!pj.board);
-  const lang = select([['vhdl', 'VHDL'], ['verilog', 'Verilog']], pj.preferredLanguage || 'vhdl');
+  const lang = select(LANGUAGES, languageOf(pj));   // (#6147)
   // a project from before the setting follows Toolchain Settings
   const synth = select(SYNTH_TOOLS, pj.synthTool || (S.toolchain?.config?.mode === 'silinx' ? 'silinx' : 'xst'));
   dp.lockSynth(synth, pj.synthTool);
@@ -537,7 +538,7 @@ export async function projectProperties() {
   // a new device: the design checked against it first, the user told (#796)
   const next = dp.value();
   if ((next.part !== pj.device.part || next.package !== pj.device.package) && !await confirmDeviceChange(pj, next, db)) return;
-  const oldBoard = pj.board, oldDev = `${pj.device.part}-${pj.device.package}`, oldLang = pj.preferredLanguage || 'vhdl';
+  const oldBoard = pj.board, oldDev = `${pj.device.part}-${pj.device.package}`, oldLang = languageOf(pj), oldHdl = pj.preferredLanguage || 'vhdl';
   if (fromDesign) {   // (its kind dropped, its constraints file named: the device's format below)
     pj.constraints = asFpgaProject(pj, { device: dp.value() }).constraints;
     delete pj.kind;
@@ -546,14 +547,15 @@ export async function projectProperties() {
   }
   pj.board = boardSel.value || null;
   pj.device = dp.value();
-  pj.preferredLanguage = lang.value;
+  setLanguage(pj, lang.value);
   pj.synthTool = synth.value;
   constraintsForDevice(pj, filesState.fileTree, app.log);
   await app.saveProjectJson();
   // every drawing in the new language, its HDL file made again in it (#1477)
+  // (VHDL-93 to VHDL-2008 or back: the same HDL, the badges' standard alone, #6147)
   if (lang.value !== oldLang) {
-    const n = (await (await import('./drawings-lang.js')).drawingsInLanguage(lang.value)).length;
-    appLog(`Preferred Language: ${lang.value === 'verilog' ? 'Verilog' : 'VHDL'}${n ? ` (${n} drawing(s) now in it, their HDL made again in it)` : ''}.`, 'info');
+    const n = pj.preferredLanguage !== oldHdl ? (await (await import('./drawings-lang.js')).drawingsInLanguage(pj.preferredLanguage)).length : 0;
+    appLog(`Preferred Language: ${languageName(lang.value)}${n ? ` (${n} drawing(s) now in it, their HDL made again in it)` : ''}.`, 'info');
   }
   await app.reloadProject();
   appLog(`Device set to ${deviceLabel(pj.device)}${pj.board ? ` (board ${pj.board})` : ''}.`, 'info');

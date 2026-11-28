@@ -125,7 +125,7 @@ test('set_source_properties: a drawing in Verilog (its HDL file with it), back t
   // its own kept when the Preferred Language changes
   await ok('set_design_properties', { project: 's', preferred_language: 'verilog' });
   const p = await ok('set_design_properties', { project: 's', preferred_language: 'vhdl' });
-  assert.equal(p.text, 'Preferred Language: VHDL (1 drawing(s) now in it, their HDL made again in it).\nsrc/lamps.bool.json: its HDL is now in VHDL, src/lamps.vhd (src/lamps.v removed)\nDevice set to xc3s250e-4-cp132 (board basys2); synthesis tool of Toolchain Settings.');
+  assert.equal(p.text, 'Preferred Language: VHDL-93 (1 drawing(s) now in it, their HDL made again in it).\nsrc/lamps.bool.json: its HDL is now in VHDL, src/lamps.vhd (src/lamps.v removed)\nDevice set to xc3s250e-4-cp132 (board basys2); synthesis tool of Toolchain Settings.');
   assert.ok(fs.existsSync(path.join(P.projectDir('s'), 'src/traffic.v')));
   const back = await ok('set_source_properties', { project: 's', path: 'src/traffic.fsm.json', language: 'project' });
   assert.equal(back.text, 'src/traffic.fsm.json: its HDL is now in VHDL, src/traffic.vhd (src/traffic.v removed)\nsrc/traffic.fsm.json: VHDL (the project\'s Preferred Language).');
@@ -154,5 +154,5 @@ test('set_design_properties preferred_language: the drawings\' HDL in Verilog, t
     await passes(name, messages);
   }
   const r = await call('set_design_properties', { project: 'l_gates', preferred_language: 'c' });
-  assert.equal(r.text, 'set_design_properties: preferred_language: one of vhdl, verilog');
+  assert.equal(r.text, 'set_design_properties: preferred_language: one of vhdl-93, vhdl-2008, verilog, vhdl');
 });

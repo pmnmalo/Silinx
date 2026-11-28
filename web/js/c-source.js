@@ -6,6 +6,7 @@ import { icons } from './icons.js';
 import { log, showConsolePage, startRun } from './console.js';
 import { showCommandLines } from './messages.js';
 import { cReportLines, hlsClockOf, hlsFamilyOf, hlsMultsOf } from '/core/c-report.js';
+import { hdlBadge } from './design-only.js';
 import { blackboxModels, undeclaredBlackboxes } from '/core/c-blackbox.js';
 import { cState } from './state-c.js';
 import { filesState } from './state-files.js';
@@ -82,7 +83,7 @@ export function cBadges(file, lang, context) {
   return [
     { text: cBadge(file), base: true, title: 'Open', open: () => openFile(file), context },
     ...(cSequential(file) ? [{ text: 'ASM', base: false, title: 'The state machine made from the C (read-only)', open: () => openCAsm(file), context }] : []),
-    { text: lang === 'verilog' ? 'Verilog' : 'VHDL', base: false, title: 'Generated from the C', open: () => openCHdl(file), context },
+    { text: hdlBadge(lang), base: false, title: 'Generated from the C', open: () => openCHdl(file), context },
   ];
 }
 

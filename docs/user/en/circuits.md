@@ -29,7 +29,7 @@ The umbrella issue is #3897; each phase has an issue of its own (#3898 to #3902)
   its row as every drawing's: `[Circuit]` first (it opens the drawing), then `[Schematic]` (#4069, as a Boolean
   algebra's: a read-only schematic generated from the circuit, its HDL in its logic form, the gate ICs' gates as gates,
   the other ICs as blocks, following the circuit; `core/circuit-sch.js`, the MCP's `related_view` schematic),
-  `[VHDL]` / `[Verilog]` last (hidden in a design project).
+  `[VHDL-93]` (or `[VHDL-2008]`) / `[Verilog]` last (hidden in a design project).
 - **The canvas** is a grid of 0.1 inch steps (the breadboard's pitch): every pin, hole and wire end is on a grid point.
   A part is placed on a breadboard or anywhere beside it; nothing needs a breadboard.
 - **Connectivity is geometric**, as on the bench: a pin that lands on a breadboard's hole is in that hole; a wire's end
@@ -81,7 +81,7 @@ The umbrella issue is #3897; each phase has an issue of its own (#3898 to #3902)
   click on a part, then on the drawing; foldable, over the canvas behind ☰ Parts on a narrow screen), the Properties side
   panel on the right, foldable, over the canvas behind ☰ Properties on a narrow screen: the selected part's label,
   colour, pinout and Part info, a switch's position as saved (a DIP switch's levers), a clock's frequency; the circuit's name (its HDL
-  language in its Source Properties, as every drawing's, #4240: Project Preferred Language, VHDL or Verilog); the status line (its counts: "2 IC(s) · 2 switch(es) · 2 LED(s)
+  language in its Source Properties, as every drawing's, #4240: Project Preferred Language, VHDL-93, VHDL-2008 or Verilog); the status line (its counts: "2 IC(s) · 2 switch(es) · 2 LED(s)
   · 15 wire(s)"; while simulating, "t = 24 ns"); every message in the console.
 
 ## The parts library

@@ -1054,7 +1054,7 @@ uiTest('#2981 a project the MCP server made waits for the user\'s trust too: the
 uiTest('#5786 New Project wizard: no Top-Level Source Type: its settings\' fields, its summary; an empty project of its mode, no top document made', E, async (page) => {
   const r = await newProject(page, { name: 'NoTopType', lang: 'verilog' });
   assert.doesNotMatch(r.summary, /Top-Level Source/);
-  assert.match(r.summary, /\n {2}Preferred Language: VERILOG$/);
+  assert.match(r.summary, /\n {2}Preferred Language: Verilog$/);
   const pj = JSON.parse(await readWs(env, 'NoTopType', 'silinx.json'));
   assert.deepEqual(['topSourceType' in pj, pj.top, pj.preferredLanguage, pj.files], [false, '', 'verilog', []]);
   assert.deepEqual(await fs.readdir(path.join(env.server.workspace, 'NoTopType', 'src')), []);

@@ -37,8 +37,8 @@ uiTest('#1575 a sequential C module\'s ASM chart, read-only: its [ASM] badge and
   await page.openProject('CAsm');
   await page.leftTab('design');
   await page.waitFor(() => ['gcd', 'add'].every((n) => window.SilinxApp.S.modules.some((m) => m.name === n)), [], { what: 'the modules' });
-  assert.deepEqual(await row(page, 'gcd'), ['C*', 'ASM', 'VHDL']);
-  assert.deepEqual(await row(page, 'add'), ['C*', 'VHDL']);
+  assert.deepEqual(await row(page, 'gcd'), ['C*', 'ASM', 'VHDL-93']);
+  assert.deepEqual(await row(page, 'add'), ['C*', 'VHDL-93']);
   await page.click('#hier .row .badge', { text: 'ASM' });
   await page.waitFor(() => window.Silinx.active?.id === 'casm:src/gcd.c' && window.Silinx.active.asmEditor, [], { what: 'the ASM chart' });
   const view = await page.eval(() => {
@@ -98,7 +98,7 @@ uiTest('#1927 the ASM chart of a free-running C module (ap_ctrl_none): no ap_sta
   await page.openProject('CAsmFree');
   await page.leftTab('design');
   await page.waitFor(() => window.SilinxApp.S.modules.some((m) => m.name === 'sums'), [], { what: 'the module' });
-  assert.deepEqual(await row(page, 'sums'), ['C++*', 'ASM', 'VHDL']);
+  assert.deepEqual(await row(page, 'sums'), ['C++*', 'ASM', 'VHDL-93']);
   await page.click('#hier .row .badge', { text: 'ASM' });
   await page.waitFor(() => window.Silinx.active?.id === 'casm:src/sums.cpp' && window.Silinx.active.asmEditor, [], { what: 'the ASM chart' });
   const view = await page.eval(() => {
@@ -134,7 +134,7 @@ uiTest('#1941 a stream\'s read and write in the ASM chart in the C\'s terms, the
   await page.openProject('CAsmStreams');
   await page.leftTab('design');
   await page.waitFor(() => window.SilinxApp.S.modules.some((m) => m.name === 'sums'), [], { what: 'the module' });
-  assert.deepEqual(await row(page, 'sums'), ['C++*', 'ASM', 'VHDL']);
+  assert.deepEqual(await row(page, 'sums'), ['C++*', 'ASM', 'VHDL-93']);
   await page.click('#hier .row .badge', { text: 'ASM' });
   await page.waitFor(() => window.Silinx.active?.id === 'casm:src/sums.cpp' && window.Silinx.active.asmEditor, [], { what: 'the ASM chart' });
   const view = await page.eval(() => {

@@ -167,7 +167,7 @@ async function importInto(P, name, gated, entries, bad) {
       if (Array.isArray(saved.files)) saved.files = saved.files.filter(f => keep(f?.path, 'file'));
       if (typeof saved.constraints === 'string' && saved.constraints && !keep(saved.constraints, 'constraints')) delete saved.constraints;
       const exists = p => { try { return fss.existsSync(P.safeJoin(P.projectDir(name), p)); } catch { return false; } };
-      project = await P.updateProject(name, cur => ({ ...cur, ...(xiseEntry ? { board: saved.board ?? cur.board, stimuli: saved.stimuli || {}, preferredLanguage: saved.preferredLanguage, impl: { ...cur.impl, ...saved.impl } } : { ...saved, name, trusted: false }) }));
+      project = await P.updateProject(name, cur => ({ ...cur, ...(xiseEntry ? { board: saved.board ?? cur.board, stimuli: saved.stimuli || {}, preferredLanguage: saved.preferredLanguage, ...(saved.vhdlStandard === '2008' ? { vhdlStandard: '2008' } : {}), impl: { ...cur.impl, ...saved.impl } } : { ...saved, name, trusted: false }) }));
       if (!xiseEntry) {
         for (const f of Array.isArray(saved.files) ? saved.files : []) if (f?.path && !exists(f.path)) result.missing.push(f.path);
         // (a constraints file not in the zip is missing, but the device's default, a new project's not written yet, #4288, #4356)
