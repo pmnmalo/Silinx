@@ -28,8 +28,10 @@ test('#5484 an Explorer 16/32 to emulate: its buttons, R6 and the TC1047A; its L
   const { boards } = emulate(one());
   const b = boards[0];
   assert.deepEqual([b.id, b.kind, b.arch, b.board.id], ['pic', 'mcu', 'pic24', 'explorer-1632']);
-  assert.deepEqual(b.inputs, [{ pin: 'S3', kind: 'button', nodePin: 'RD6' }, { pin: 'S4', kind: 'button', nodePin: 'RD13' }, { pin: 'S5', kind: 'button', nodePin: 'RA7' },
+  assert.deepEqual(b.inputs.filter(i => i.kind !== 'pin'), [{ pin: 'S3', kind: 'button', nodePin: 'RD6' }, { pin: 'S4', kind: 'button', nodePin: 'RD13' }, { pin: 'S5', kind: 'button', nodePin: 'RA7' },
     { pin: 'S6', kind: 'button', nodePin: 'RD7' }, { pin: 'R6', kind: 'pot', min: 0, max: 1 }, { pin: 'TC1047A', kind: 'temp', min: -40, max: 125 }]);
+  // (its free port pins too, #5885: not its buttons' nor its USB-UART's)
+  assert.deepEqual([b.inputs.find(i => i.kind === 'pin'), ['RD6', 'RF4', 'RF5'].some(p => b.inputs.some(i => i.pin === p))], [{ pin: 'RA0', kind: 'pin' }, false]);
   assert.deepEqual(b.outputs, ['RA0', 'RA1', 'RA2', 'RA3', 'RA4', 'RA5', 'RA6', 'RA7']);
   assert.deepEqual([b.held, b.analog], [{}, { R6: 0.5, TC1047A: 25 }]);
   assert.deepEqual(EXPLORER_ANALOG.R6, { kind: 'pot', min: 0, max: 1, rest: 0.5 });

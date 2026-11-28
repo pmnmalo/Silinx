@@ -9,15 +9,18 @@
 // Isomorphic ES module, no DOM.
 import { EXPLORER_1632 } from '../packages/silinx-pic24/src/index.js';
 import { explorerOf } from './system-sim-pic24.js';
+import { headerInputs } from './system-emu-pins.js';
 
 /** The potentiometer's and the temperature sensor's ranges: R6 a share of its travel, the TC1047A in °C. */
 export const EXPLORER_ANALOG = { R6: { kind: 'pot', min: 0, max: 1, rest: 0.5 }, TC1047A: { kind: 'temp', min: -40, max: 125, rest: 25 } };
 
 /** The Explorer 16/32 of a PIC24 node to emulate: its buttons whose pins no link drives, its analog parts; its outputs
  *  its LEDs' pins (watched). */
-export function explorerBoard(n, b, driven) {
+export function explorerBoard(n, b, driven, used = driven) {
   const inputs = Object.entries(EXPLORER_1632.buttons).filter(([, pin]) => !driven.has(`${n.id}.${pin}`)).map(([name, pin]) => ({ pin: name, kind: 'button', nodePin: pin }))
-    .concat(Object.entries(EXPLORER_ANALOG).map(([name, a]) => ({ pin: name, kind: a.kind, min: a.min, max: a.max })));
+    .concat(Object.entries(EXPLORER_ANALOG).map(([name, a]) => ({ pin: name, kind: a.kind, min: a.min, max: a.max })))
+    // (its port pins no wire uses, its buttons' not: inputs from its PICtail Plus headers, #5885)
+    .concat(headerInputs(n, b, used, Object.values(EXPLORER_1632.buttons)));
   return { id: n.id, kind: 'mcu', arch: 'pic24', board: b, leds: { ...EXPLORER_1632.leds }, inputs, outputs: [...new Set(Object.values(EXPLORER_1632.leds))],
     held: {}, analog: Object.fromEntries(Object.entries(EXPLORER_ANALOG).map(([k, a]) => [k, a.rest])) };
 }
@@ -30,13 +33,13 @@ export function explorerState(sim, b, lit) {
   const x = explorerOf(sim.nodes.get(b.id));
   const led = (pin) => (x && x.ports.driven(pin) == null ? (x.ports.level(pin) === 1 ? 1 : 0) : lit(pin));
   return { leds: Object.fromEntries(Object.entries(b.leds).map(([d, pin]) => [d, led(pin)])), held: { ...b.held }, analog: { ...b.analog },
-    lcd: x ? x.lcd.lines() : ['', ''] };
+    lcd: x ? x.lcd.lines() : ['', ''], ...(b.pinsIn && Object.keys(b.pinsIn).length ? { pinsIn: { ...b.pinsIn } } : {}) };
 }
 
 /** A button pressed (value 1) or let go (0), its pin pulled to 0 while pressed; R6 (0 to 1) or the TC1047A (°C) set. */
 export function setExplorerInput(sim, b, pin, value) {
   const i = b.inputs.find((x) => x.pin === pin);
-  if (!i) throw new Error(`'${pin}' is not a button, the potentiometer nor the temperature sensor of ${b.id}'s Explorer 16/32 (${b.inputs.map((x) => x.pin).join(', ')})`);
+  if (!i) throw new Error(`'${pin}' is not a button, the potentiometer nor the temperature sensor of ${b.id}'s Explorer 16/32 (${b.inputs.filter((x) => x.kind !== 'pin').map((x) => x.pin).join(', ')})`);
   if (i.kind === 'button') {
     b.held[pin] = !!value;
     sim.nodes.get(b.id).setPin(i.nodePin, value ? 0 : 1);

@@ -48,7 +48,9 @@ Modo…** (Project ▸ Change Mode…).
   (Program Node). Um Arduino, um Pico ou um ESP32 não tem botões, interruptores nem mostrador seus: o **Adicionar Shield**
   (Add Shield) da sua linha põe um circuito à sua volta (`shield/shield.circ.json`: uma placa de ensaio, a sua
   alimentação e a placa), onde os seus botões, interruptores, mostradores de 7 segmentos, LCD e LEDs se ligam aos seus
-  pinos; o Emular Nó e o Simular Nó da sua linha correm então a placa com o seu shield.
+  pinos; o Emular Nó e o Simular Nó da sua linha correm então a placa com o seu shield. No emulador, o `Serial` de um
+  Arduino e a USB-UART do Explorer são um terminal próprio (a consola de um Pico e de um ESP32 é a do seu REPL), e um
+  clique num pino de um conector que nenhum shield use fixa-o a 0 ou a 1 ou faz dele um botão de pressão.
 - **Sistema**: um Sistema vazio, ou um exemplo de Sistema (uart-avr, spi-avr, i2c-avr, regs-avr, uart-fpga-pic24, adc-pmod,
   uart-fpga-pico, uart-fpga-esp32, uart-zynq, regs-zynq; os três primeiros antes chamados uart-pic24, uart-pico e
   uart-esp32, nomes que ainda os abrem, também num link).

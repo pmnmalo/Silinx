@@ -1130,6 +1130,20 @@ and shown as the Board Emulator shows them (`boardOutputs`). An Arduino's board 
 (D13); an Explorer 16/32's its LEDs, buttons, R6, temperature and LCD (`core/system-emu-explorer.js`, #5484). The System's worker (`core/system-host.js`) gets `init { emulate }`, `set`, and each `state` with what the
 boards show since the last.
 
+**A processor board's own serial port and header pins** (#5885). An Arduino Uno's or Nano's `Serial` (D1, D0) and the
+Explorer 16/32's USB-UART (the MCP2221A on RF5 and RF4, the UART the program maps there through PPS) are a terminal of
+their own, `<id>.usb` ("uno · Serial (USB) · 9600 8N1"), when the board is alone (its Board project), no link takes the UART and no other wire (a shield's, a
+GPIO link's) uses its pins (`core/system-usb-serial.js`: the plan's two wires and its terminal node `<id>_usb`); its baud
+and frame are the node's UART interface's when it declares one unlinked, else 9600 8N1, and a wrong baud gives garbage as
+on a real terminal. Its Real Board… joins the board's own USB serial port. A Pico's and an ESP32's USB console is their
+REPL's (`<id>.repl`). A header pin of an Arduino, a Pico or an ESP32 that no wire uses is an input
+(`core/system-emu-pins.js`, `web/js/system-emu-pins.js`): a click on it (or its right click, a long press) opens its menu,
+Not driven, Held at 0, Held at 1, Push button to 0 (GND) or Push button to 1 (its I/O voltage); a click on a held pin turns
+it over, a push button's pin is pressed while held down and floats when let go (its pull-up's or pull-down's level); each
+change is said in the console. The Explorer's are its buttons, and its port pins are inputs for the MCP. The MCP's
+`simulate` types into `<id>.usb` with `type` and holds a pin with a control `{ node, control: 'D2', value: 0 | 1 | 'z' }`
+(`on` for 1 or 0); the board's line says `D2 held at 0`.
+
 **The nodes it runs** (#5581, `core/system-alone.js`). There is one System Emulator, and it runs the nodes chosen:
 
 - **Emulate System** runs the nodes the project's **Emulation Properties** tick (`silinx.json`'s `system.emulate.nodes`; every

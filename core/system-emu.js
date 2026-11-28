@@ -19,6 +19,7 @@ import { mcuBoard } from './system-doc.js';
 import { partInputs } from './circuit-io.js';
 import { partDef, sensePin } from './circuit-parts.js';
 import { explorerBoard, explorerState, setExplorerInput } from './system-emu-explorer.js';
+import { headerInputs, setHeaderPin } from './system-emu-pins.js';
 
 // a netlist's top's ports: [{ name, dir, width }]
 function portsOf(netlist) {
@@ -41,6 +42,8 @@ export function emulationBoards(sys, inputs) {
   const out = [];
   // (driven by a link, or held at 0, its link cut, #5581: not a switch of its board)
   const driven = new Set([...inputs.plan.wires.map(w => w.to), ...(inputs.plan.idle ?? []).filter(i => i.held).map(i => `${i.node}.${i.pin}`)]);
+  // (a wire's either end: not a header pin to drive, #5885)
+  const used = new Set([...driven, ...inputs.plan.wires.map(w => w.from)]);
   for (const n of sys.nodes) {
     if (n.kind === 'circuit') {
       const c = inputs.plan.circuits?.find(x => x.id === n.id);
@@ -55,13 +58,15 @@ export function emulationBoards(sys, inputs) {
     }
     if (n.kind === 'mcu') {
       const b = mcuBoard(n.board);
+      // (its header pins no wire uses: inputs, held or floating, #5885; `header`: its pins its only inputs, the Explorer's its buttons too)
+      const ins = b ? headerInputs(n, b, used) : [];
       // (an Arduino's; an Explorer 16/32's, its LEDs, buttons, potentiometer and LCD: core/system-emu-explorer.js, #5484)
-      if (b?.arch === 'avr') out.push({ id: n.id, kind: 'mcu', board: b, outputs: b.pins.filter(p => !/^A[67]$/.test(p)), led: 'D13' });
-      else if (b?.arch === 'pic24') out.push(explorerBoard(n, b, driven));
+      if (b?.arch === 'avr') out.push({ id: n.id, kind: 'mcu', board: b, header: true, inputs: ins, outputs: b.pins.filter(p => !/^A[67]$/.test(p)), led: 'D13' });
+      else if (b?.arch === 'pic24') out.push(explorerBoard(n, b, driven, used));
       // (an ESP32 DevKitC's pins, #5495: no LED of its program's)
-      else if (b?.arch === 'esp32') out.push({ id: n.id, kind: 'mcu', board: b, outputs: [...b.pins], led: null });
+      else if (b?.arch === 'esp32') out.push({ id: n.id, kind: 'mcu', board: b, header: true, inputs: ins, outputs: [...b.pins], led: null });
       // (a Pico's pins and its LED on GP25; a Pico W's LED is its wireless chip's, not one of its pins, #5909)
-      else if (b?.arch === 'rp2040') out.push({ id: n.id, kind: 'mcu', board: b, outputs: [...b.pins], led: b.id === 'pico' ? 'GP25' : null });
+      else if (b?.arch === 'rp2040') out.push({ id: n.id, kind: 'mcu', board: b, header: true, inputs: ins, outputs: [...b.pins], led: b.id === 'pico' ? 'GP25' : null });
       continue;
     }
     if (n.kind !== 'fpga' || !n.board || !inputs.netlists[n.id]) continue;
@@ -110,7 +115,7 @@ function onTime(trace, t0, t1) {
 
 /**
  * What each board shows over the window [t0, t1] (ps): { id: { leds, digits } (an FPGA board's, boardOutputs') |
- * { pins: { pin: 0|1|null }, led } (a microcontroller's: its LED's brightness) }; `prev`, the last window's (a digit's
+ * { pins: { pin: 0|1|null }, led, pinsIn } (a microcontroller's: its LED's brightness, its header pins held from outside, #5885) }; `prev`, the last window's (a digit's
  * persistence). The watched traces are then cut to their value at t1.
  */
 export function boardStates(sim, boards, t0, t1, prev = {}) {
@@ -132,7 +137,8 @@ export function boardStates(sim, boards, t0, t1, prev = {}) {
       out[b.id] = explorerState(sim, b, pin => (span > 0 ? onTime(trace(pin), t0, t1) / span : trace(pin).at(-1) ?? 0));
     } else {
       const span = t1 - t0;
-      out[b.id] = { pins: Object.fromEntries(b.outputs.map(p => [p, trace(p).at(-1)])), ...(b.led ? { led: span > 0 ? onTime(trace(b.led), t0, t1) / span : trace(b.led).at(-1) ?? 0 } : {}) };
+      // (a header pin held from outside at its level, #5885: not the node's view of it, its pull-up's)
+      out[b.id] = { pins: { ...Object.fromEntries(b.outputs.map(p => [p, trace(p).at(-1)])), ...b.pinsIn }, ...(b.pinsIn && Object.keys(b.pinsIn).length ? { pinsIn: { ...b.pinsIn } } : {}), ...(b.led ? { led: span > 0 ? onTime(trace(b.led), t0, t1) / span : trace(b.led).at(-1) ?? 0 } : {}) };
     }
     for (const p of b.outputs) { const tr = trace(p), v = tr.at(-1); tr.length = 0; tr.push(t1, v); }
   }
@@ -150,6 +156,8 @@ export function setBoardInput(sim, board, pin, value) {
     else sim.nodes.get(board.id).setInput(c.part, value, c.index);
     return;
   }
+  // (a processor board's header pin: 0, 1 or null, floating, #5885)
+  if (board.inputs?.some(x => x.pin === pin && x.kind === 'pin')) { setHeaderPin(sim, board, pin, value); return; }
   if (board.arch === 'pic24') { setExplorerInput(sim, board, pin, value); return; }
   const i = board.inputs.find(x => x.pin === pin);
   if (!i) throw new Error(`'${pin}' is not a switch or a button of ${board.id}'s board`);

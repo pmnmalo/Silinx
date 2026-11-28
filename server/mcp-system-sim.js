@@ -179,11 +179,13 @@ const ledText = (b, s) => (b?.led && s.led != null ? `${LED_NAMES[b.led] ?? `LED
 // what the boards show, a line each (boards: emulationBoards')
 const boardLines = (shown, boards = []) => Object.entries(shown).map(([id, s]) => (s.lcd ? explorerLine(id, s) : s.inputs && s.lit ? `${id}'s circuit: lit ${s.lit.join(' ') || 'none'}${Object.entries(s.sensors || {}).map(([k, x]) => `; ${k} ${x.temp.toFixed(1)} °C`).join('')}${Object.entries(s.servos || {}).map(([k, x]) => `; ${k} at ${Math.round(x.angle)}°`).join('')}${Object.entries(s.buzzers || {}).map(([k, x]) => `; ${k} ${x.sounding ? `${x.hz} Hz` : 'silent'}`).join('')}${Object.entries(s.steppers || {}).map(([k, x]) => `; ${k} at ${x.angle}°`).join('')}${Object.entries(s.sds || {}).map(([k, x]) => `; ${k} ${x.stage}, ${x.written.length} block(s) written`).join('')}${Object.entries(s.sonars || {}).map(([k, x]) => `; ${k} ${x.cm} cm`).join('')}${Object.entries(s.pirs || {}).map(([k, x]) => `; ${k} OUT ${x.out ? 1 : 0}`).join('')}${Object.entries(s.dhts || {}).map(([k, x]) => `; ${k} ${x.temp} °C ${x.hum} %`).join('')}.` : s.leds
   ? `${id}'s board: LEDs ${s.leds.map((v, k) => [v, k]).filter(([v]) => v > 0.5).map(([, k]) => `LD${k}`).join(' ') || 'off'}${s.digits?.some(Boolean) ? `; display ${s.digits.map(d => (d ? digitText(d) : ' ')).reverse().join('')}` : ''}.`
-  : `${id}'s board: ${ledText(boards.find(b => b.id === id), s)}pins high ${Object.entries(s.pins).filter(([, v]) => v === 1).map(([p]) => p).join(' ') || 'none'}.`));
+  : `${id}'s board: ${ledText(boards.find(b => b.id === id), s)}pins high ${Object.entries(s.pins).filter(([, v]) => v === 1).map(([p]) => p).join(' ') || 'none'}${pinsInText(s)}.`));
+// a processor board's header pins held from outside (#5885): `; D2 held at 0`
+const pinsInText = s => (s.pinsIn ? `; ${Object.entries(s.pinsIn).map(([p, v]) => `${p} held at ${v}`).join(', ')}` : '');
 // an Explorer 16/32's (#5484): its LEDs lit, its buttons held, R6, the temperature, the LCD's rows
 const explorerLine = (id, s) => `${id}'s Explorer 16/32: LEDs ${Object.entries(s.leds).filter(([, v]) => v > 0.5).map(([d]) => d).join(' ') || 'off'}`
   + `; held ${Object.entries(s.held).filter(([, v]) => v).map(([b]) => b).join(' ') || 'none'}; R6 at ${Math.round(s.analog.R6 * 100)} %, ${s.analog.TC1047A} °C`
-  + `; LCD "${s.lcd[0].trimEnd()}" / "${s.lcd[1].trimEnd()}".`;
+  + `; LCD "${s.lcd[0].trimEnd()}" / "${s.lcd[1].trimEnd()}"${pinsInText(s)}.`;
 // a digit's segments as the hexadecimal digit they draw, or ? (other patterns)
 const HEX = ['1111110', '0110000', '1101101', '1111001', '0110011', '1011011', '1011111', '1110000', '1111111', '1111011', '1110111', '0011111', '1001110', '0111101', '1001111', '1000111'];
 const digitText = d => { const i = HEX.indexOf(d.seg.map(x => (x > 0.5 ? 1 : 0)).join('')); return i < 0 ? '?' : i.toString(16).toUpperCase(); };

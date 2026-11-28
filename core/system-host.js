@@ -5,7 +5,7 @@
 // the run as it is then (systemReport).
 //
 // The messages, page -> host: init { system, inputs, emulate, stimulus, esp32 } (esp32: an ESP32's back end forced, #5658) (its stimulus file's, #5581: core/system-stimulus.js), run { id, until } (ps), send { node, bytes } (a
-// terminal's line), set { node, pin, value } (a board's switch or button, a circuit's, #5322: the System Emulator's), waves { id }; host ->
+// terminal's line), set { node, pin, value } (a board's switch or button, a circuit's, #5322, a processor board's header pin, #5885: the System Emulator's), waves { id }; host ->
 // page: ready { nodes, wires, terminals, boards, engines } (engines: an ESP32's back end, { id: 'jspi' | 'worker' }, #5658) or failed { error }, state { id, report, finished, boards }, waves
 // { id, design } (core/system-waves.js), error { id, message }. emulate: the boards emulated too (core/system-emu.js,
 // #5212): `ready`'s boards, each state's what they show since the last.
@@ -45,7 +45,8 @@ export function hostSystemRun(port) {
     },
     set({ node, pin, value }) {
       const b = boards?.find(x => x.id === node);
-      if (!b || (b.kind === 'mcu' && b.arch !== 'pic24')) throw new Error(`no board of an FPGA node, a circuit or an Explorer 16/32 '${node}'`);
+      // (a processor board's header pin too, #5885)
+      if (!b) throw new Error(`no board of an FPGA node, a circuit or a processor board '${node}'`);
       setBoardInput(run.sim, b, pin, value);
     },
     send({ node, bytes }) {

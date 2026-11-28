@@ -75,7 +75,7 @@ test('#5484 simulate with controls on an Explorer 16/32: S3 pressed, R6 and the 
   assert.deepEqual([s.data.warnings, s.data.errors], [[], []]);
   assert.ok(s.text.split('\n').includes('pic\'s Explorer 16/32: LEDs D3 D4 D5; held S3; R6 at 25 %, 30 °C; LCD "Silinx PIC24" / "Explorer 16/32".'), s.text);
   const bad = async (controls, message) => { const x = await call('simulate', { project: 'p', top: SYS, time_ns: 1e6, controls }); assert.deepEqual([x.isError, x.text], [true, `simulate: ${message}`]); };
-  await bad([{ node: 'pic', control: 'S9', on: true }], 'controls[0]: no button, potentiometer nor temperature sensor \'S9\' on pic\'s Explorer 16/32 (S3, S4, S5, S6, R6, TC1047A)');
+  await bad([{ node: 'pic', control: 'S9', on: true }], 'controls[0]: no button, potentiometer nor temperature sensor \'S9\' nor a free port pin on pic\'s Explorer 16/32 (S3, S4, S5, S6, R6, TC1047A, RA0…)');
   await bad([{ node: 'pic', control: 'R6', value: 2 }], 'controls[0]: R6\'s value: its travel from 0 to 1');
   await bad([{ node: 'pic', control: 'TC1047A', value: 200 }], 'controls[0]: TC1047A\'s value: a temperature (°C) from -40 to 125');
   await bad([{ node: 'nope', control: 'S3', on: true }], 'controls[0]: no FPGA node \'nope\' with a board, a circuit nor an Explorer 16/32, in the System');
