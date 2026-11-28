@@ -349,7 +349,7 @@ async function storageBox() {
     st.supported ? entry('Open Workspace Folder…', 'open', () => openWorkspaceFolder())
       : entry('Open Workspace Folder…', 'open', null, { title: st.unsupportedReason }),
     st.supported ? null : h('div', { class: 'entry hint' }, 'A folder on the disk needs Chrome or Edge.'),
-    st.kind === 'folder' && inBrowser ? entry('Copy Browser Projects to the Folder', 'project', () => copyBrowserProjects()) : null,
+    st.kind === 'folder' && inBrowser ? entry('Copy Browser Projects to the Folder', 'project', () => askCopyBrowserProjects()) : null,
     st.kind === 'folder' ? entry('Use Browser Storage', 'project', () => useBrowserStorage()) : null);
 }
 
@@ -360,7 +360,7 @@ export function storageMenuItems() {
   return [
     { label: 'Open Workspace Folder…', icon: icon('open'), action: () => openWorkspaceFolder(), disabled: !st.supported, title: st.supported ? null : st.unsupportedReason },
     st.kind !== 'folder' && st.remembered && st.supported ? { label: `Reopen ${st.remembered}`, action: () => reopenWorkspaceFolder() } : null,
-    st.kind === 'folder' ? { label: 'Copy Browser Projects to the Folder', action: () => copyBrowserProjects() } : null,
+    st.kind === 'folder' ? { label: 'Copy Browser Projects to the Folder', action: () => askCopyBrowserProjects() } : null,
     st.kind === 'folder' ? { label: 'Use Browser Storage', action: () => useBrowserStorage() } : null,
     '-',
   ].filter(Boolean);
@@ -397,6 +397,14 @@ async function reopenWorkspaceFolder() {
   if (await switchStorage('Open Workspace Folder', () => api.reopenWorkspaceFolder())) await reopenWaiting();
 }
 const useBrowserStorage = () => switchStorage('Use Browser Storage', () => api.useBrowserStorage());
+// the command's: asked first, how many into which folder (#6148; the first run's offer asks its own question)
+async function askCopyBrowserProjects() {
+  const n = (await api.browserProjects().catch(() => [])).length;
+  const folder = api.storage().folder;
+  if (!await confirmDlg('Copy Browser Projects to the Folder', `Copy the ${n} project(s) of this browser's storage into the folder '${folder}'? A project the folder already has is not replaced.`,
+    { yes: 'Copy', no: 'Cancel' })) return null;
+  return copyBrowserProjects();
+}
 // ({ copied, skipped }, null when it failed: the first run's offer moves the copied ones, #4962)
 export async function copyBrowserProjects() {
   const what = 'Copy Browser Projects to the Folder';
