@@ -81,9 +81,12 @@ function mergeBib(texts) {
       entries.set(key, { front, body });
     }
   }
-  // "A. Name, B. Name and C. Name": BibTeX needs "and" between the names
+  // "A. Name, B. Name and C. Name": BibTeX needs "and" between the names; a text field's bare URLs in \url{}, its
+  // LaTeX specials escaped (url, doi and eprint are verbatim already)
   for (const [key, e] of entries) {
-    e.body = e.body.replace(/(author\s*=\s*\{)([^{}]*)\}/g, (all, head, a) => {
+    e.body = e.body.replace(/(\b(?!url\b|doi\b|eprint\b)[a-z]+\s*=\s*\{)((?:[^{}]|\{[^{}]*\})*)\}/g, (all, head, v) =>
+      head + outsideUrls(v, t => t.replace(/(?<!\\)([&%#_])/g, '\\$1')) + '}');
+    e.body = e.body.replace(/(author\s*=\s*\{)((?:[^{}]|\{[^{}]*\})*)\}/g, (all, head, a) => {
       const names = a.split(/,\s*|\s+and\s+/).map(x => x.trim());
       return names.length > 1 && names.every(x => x === 'others' || /^(?:[A-Z][a-z]?\.[\s-]*)+\S/.test(x))
         ? head + names.join(' and ') + '}' : all;
@@ -91,6 +94,15 @@ function mergeBib(texts) {
     entries.set(key, e);
   }
   return { entries, conflicts };
+}
+
+/** `fn` applied to the text around the bare URLs of a BibTeX field, the URLs put in \url{}. */
+function outsideUrls(v, fn) {
+  let out = '', last = 0;
+  for (const m of v.matchAll(/(?<!\\url\{)https?:\/\/[^\s{}]+/g)) {
+    out += fn(v.slice(last, m.index)) + `\\url{${m[0]}}`; last = m.index + m[0].length;
+  }
+  return out + fn(v.slice(last));
 }
 
 // --- LaTeX
@@ -132,8 +144,13 @@ function inline(s) {
 function tableTex(rows) {
   const cells = rows.filter(r => !/^\s*\|?\s*:?-+/.test(r)).map(r => r.trim().replace(/^\|/, '').replace(/\|$/, '').split('|').map(c => c.trim()));
   const ncol = Math.max(...cells.map(r => r.length));
-  const width = (0.98 / ncol).toFixed(3);
-  const spec = Array(ncol).fill(`>{\\raggedright\\arraybackslash}p{${width}\\linewidth}`).join('|');
+  // each column as wide as its average cell (its longest word at least, up to 11 characters), the table at the line's width
+  const longest = j => Math.max(...cells.map(r => Math.max(...(r[j] ?? '').split(/\s+/).map(w => w.length))));
+  const weight = [...Array(ncol).keys()].map(j => Math.max(
+    Math.min(longest(j), 11) + 1,
+    Math.sqrt(cells.slice(1).reduce((a, r) => a + (r[j] ?? '').length, 0) / Math.max(1, cells.length - 1)) * 3));
+  const total = weight.reduce((a, b) => a + b, 0);
+  const spec = weight.map(w => `>{\\raggedright\\arraybackslash}p{${(0.98 * w / total - 0.008).toFixed(3)}\\linewidth}`).join('|');
   const out = ['{\\footnotesize\\setlength{\\tabcolsep}{2pt}', `\\begin{longtable}{${spec}}`, '\\hline',
     cells[0].map(c => '\\textbf{' + inline(c) + '}').join(' & ') + ' \\\\ \\hline', '\\endhead'];
   for (let r of cells.slice(1)) {
@@ -236,14 +253,26 @@ export function assemble(dir = DIR) {
   const abstract = /# Abstract\n\n(.*?)\n\n# /s.exec(md)[1];
   const rest = md.split('\n# 1. Introduction')[1];
   let tex = `% Optimality gaps in automatic synthesis and optimisation for FPGAs: a state-of-the-art review.
-% The LaTeX version of optimality-gaps.md. Compile with: latexmk -lualatex optimality-gaps.tex
+% The LaTeX version of optimality-gaps.md. Compile with: tectonic optimality-gaps.tex (or latexmk -xelatex)
 \\documentclass[11pt,a4paper]{article}
 \\usepackage{fontspec}
 \\usepackage[a4paper,margin=2.2cm]{geometry}
 \\usepackage{longtable,array}
 \\usepackage[hidelinks]{hyperref}
 \\usepackage{url}
-\\usepackage[style=numeric-comp,sorting=none,backend=biber,maxbibnames=6]{biblatex}
+\\usepackage{newunicodechar}
+% symbols Latin Modern's text fonts lack
+\\newunicodechar{≤}{\\ensuremath{\\leq}}
+\\newunicodechar{≥}{\\ensuremath{\\geq}}
+\\newunicodechar{≈}{\\ensuremath{\\approx}}
+\\newunicodechar{∼}{\\ensuremath{\\sim}}
+\\newunicodechar{λ}{\\ensuremath{\\lambda}}
+\\newunicodechar{τ}{\\ensuremath{\\tau}}
+\\newunicodechar{⅓}{\\ensuremath{\\frac{1}{3}}}
+\\newunicodechar{₂}{\\textsubscript{2}}
+\\newunicodechar{ᵖ}{\\textsuperscript{p}}
+\\newunicodechar{ȳ}{\\=y}
+\\usepackage[style=numeric-comp,sorting=none,backend=bibtex,maxbibnames=6]{biblatex}
 \\addbibresource{optimality-gaps.bib}
 \\setcounter{secnumdepth}{3}
 \\title{${esc(title)}}

@@ -1,12 +1,24 @@
 % Optimality gaps in automatic synthesis and optimisation for FPGAs: a state-of-the-art review.
-% The LaTeX version of optimality-gaps.md. Compile with: latexmk -lualatex optimality-gaps.tex
+% The LaTeX version of optimality-gaps.md. Compile with: tectonic optimality-gaps.tex (or latexmk -xelatex)
 \documentclass[11pt,a4paper]{article}
 \usepackage{fontspec}
 \usepackage[a4paper,margin=2.2cm]{geometry}
 \usepackage{longtable,array}
 \usepackage[hidelinks]{hyperref}
 \usepackage{url}
-\usepackage[style=numeric-comp,sorting=none,backend=biber,maxbibnames=6]{biblatex}
+\usepackage{newunicodechar}
+% symbols Latin Modern's text fonts lack
+\newunicodechar{≤}{\ensuremath{\leq}}
+\newunicodechar{≥}{\ensuremath{\geq}}
+\newunicodechar{≈}{\ensuremath{\approx}}
+\newunicodechar{∼}{\ensuremath{\sim}}
+\newunicodechar{λ}{\ensuremath{\lambda}}
+\newunicodechar{τ}{\ensuremath{\tau}}
+\newunicodechar{⅓}{\ensuremath{\frac{1}{3}}}
+\newunicodechar{₂}{\textsubscript{2}}
+\newunicodechar{ᵖ}{\textsuperscript{p}}
+\newunicodechar{ȳ}{\=y}
+\usepackage[style=numeric-comp,sorting=none,backend=bibtex,maxbibnames=6]{biblatex}
 \addbibresource{optimality-gaps.bib}
 \setcounter{secnumdepth}{3}
 \title{Optimality gaps in automatic synthesis and optimisation for FPGAs: a state-of-the-art review}
@@ -45,7 +57,7 @@ The review was conducted per front, by systematic search and snowballing, betwee
 \item \textbf{Limits.} Papers behind publisher paywalls with no author copy or preprint could not be read; their claims are marked. Some authors' institutional hosts refused automated access. The marks are listed in Appendix A so that a reader with access can close them.
 \end{itemize}
 {\footnotesize\setlength{\tabcolsep}{2pt}
-\begin{longtable}{>{\raggedright\arraybackslash}p{0.196\linewidth}|>{\raggedright\arraybackslash}p{0.196\linewidth}|>{\raggedright\arraybackslash}p{0.196\linewidth}|>{\raggedright\arraybackslash}p{0.196\linewidth}|>{\raggedright\arraybackslash}p{0.196\linewidth}}
+\begin{longtable}{>{\raggedright\arraybackslash}p{0.271\linewidth}|>{\raggedright\arraybackslash}p{0.158\linewidth}|>{\raggedright\arraybackslash}p{0.132\linewidth}|>{\raggedright\arraybackslash}p{0.221\linewidth}|>{\raggedright\arraybackslash}p{0.158\linewidth}}
 \hline
 \textbf{Front} & \textbf{Section} & \textbf{Words} & \textbf{References} & \textbf{Full texts read} \\ \hline
 \endhead
@@ -113,7 +125,7 @@ The schedule fixes the pipeline depth that the physical design must then close. 
 Legend: \emph{Gap / QoR} is as reported by the authors; "opt." = proven optimal; [abstract] / [unverified] as above. \emph{Artifacts}: open source code or public benchmark set as stated in the paper or project page.
 
 {\footnotesize\setlength{\tabcolsep}{2pt}
-\begin{longtable}{>{\raggedright\arraybackslash}p{0.122\linewidth}|>{\raggedright\arraybackslash}p{0.122\linewidth}|>{\raggedright\arraybackslash}p{0.122\linewidth}|>{\raggedright\arraybackslash}p{0.122\linewidth}|>{\raggedright\arraybackslash}p{0.122\linewidth}|>{\raggedright\arraybackslash}p{0.122\linewidth}|>{\raggedright\arraybackslash}p{0.122\linewidth}|>{\raggedright\arraybackslash}p{0.122\linewidth}}
+\begin{longtable}{>{\raggedright\arraybackslash}p{0.144\linewidth}|>{\raggedright\arraybackslash}p{0.060\linewidth}|>{\raggedright\arraybackslash}p{0.112\linewidth}|>{\raggedright\arraybackslash}p{0.114\linewidth}|>{\raggedright\arraybackslash}p{0.120\linewidth}|>{\raggedright\arraybackslash}p{0.093\linewidth}|>{\raggedright\arraybackslash}p{0.181\linewidth}|>{\raggedright\arraybackslash}p{0.093\linewidth}}
 \hline
 \textbf{Work} & \textbf{Year} & \textbf{Problem} & \textbf{Method} & \textbf{Instance sizes} & \textbf{Baseline} & \textbf{Reported optimality gap or QoR} & \textbf{Artifacts} \\ \hline
 \endhead
@@ -328,7 +340,7 @@ Choosing which transforms to apply, and in what order, is itself an optimisation
 \emph{Gap} is the distance to a proven optimum, a known upper bound or a best-known result. \emph{QoR} is an improvement over a baseline and is not an optimality gap. Locations are pages of the fetched copy.
 
 {\footnotesize\setlength{\tabcolsep}{2pt}
-\begin{longtable}{>{\raggedright\arraybackslash}p{0.122\linewidth}|>{\raggedright\arraybackslash}p{0.122\linewidth}|>{\raggedright\arraybackslash}p{0.122\linewidth}|>{\raggedright\arraybackslash}p{0.122\linewidth}|>{\raggedright\arraybackslash}p{0.122\linewidth}|>{\raggedright\arraybackslash}p{0.122\linewidth}|>{\raggedright\arraybackslash}p{0.122\linewidth}|>{\raggedright\arraybackslash}p{0.122\linewidth}}
+\begin{longtable}{>{\raggedright\arraybackslash}p{0.155\linewidth}|>{\raggedright\arraybackslash}p{0.065\linewidth}|>{\raggedright\arraybackslash}p{0.102\linewidth}|>{\raggedright\arraybackslash}p{0.109\linewidth}|>{\raggedright\arraybackslash}p{0.102\linewidth}|>{\raggedright\arraybackslash}p{0.102\linewidth}|>{\raggedright\arraybackslash}p{0.188\linewidth}|>{\raggedright\arraybackslash}p{0.093\linewidth}}
 \hline
 \textbf{Work} & \textbf{Year} & \textbf{Problem} & \textbf{Method} & \textbf{Instances} & \textbf{Baseline} & \textbf{Reported gap / QoR (location)} & \textbf{Artifacts} \\ \hline
 \endhead
@@ -379,7 +391,7 @@ Choices and lossless synthesis are the industrial answer. They are worth 12–19
 \textbf{Best-known results keep dropping.} The EPFL suite publishes its original, deliberately unoptimised netlists alongside the best-known LUT-6 results \autocites{amaru2015epfl}{lsils2026best}. Comparing the two (original \texttt{if -K 6} mapping → best-known):
 
 {\footnotesize\setlength{\tabcolsep}{2pt}
-\begin{longtable}{>{\raggedright\arraybackslash}p{0.245\linewidth}|>{\raggedright\arraybackslash}p{0.245\linewidth}|>{\raggedright\arraybackslash}p{0.245\linewidth}|>{\raggedright\arraybackslash}p{0.245\linewidth}}
+\begin{longtable}{>{\raggedright\arraybackslash}p{0.255\linewidth}|>{\raggedright\arraybackslash}p{0.207\linewidth}|>{\raggedright\arraybackslash}p{0.255\linewidth}|>{\raggedright\arraybackslash}p{0.231\linewidth}}
 \hline
 \textbf{Circuit} & \textbf{Original LUTs} & \textbf{Best-known LUTs} & \textbf{Reduction} \\ \hline
 \endhead
@@ -437,7 +449,7 @@ FPGA physical synthesis after technology mapping has three stages that are usual
 \subsection{Taxonomy}
 
 {\footnotesize\setlength{\tabcolsep}{2pt}
-\begin{longtable}{>{\raggedright\arraybackslash}p{0.327\linewidth}|>{\raggedright\arraybackslash}p{0.327\linewidth}|>{\raggedright\arraybackslash}p{0.327\linewidth}}
+\begin{longtable}{>{\raggedright\arraybackslash}p{0.199\linewidth}|>{\raggedright\arraybackslash}p{0.305\linewidth}|>{\raggedright\arraybackslash}p{0.452\linewidth}}
 \hline
 \textbf{Family} & \textbf{Principle} & \textbf{Representative works} \\ \hline
 \endhead
@@ -485,7 +497,7 @@ No work has placed a complete realistic FPGA design to proven optimality.
 \subsection{Comparison table}
 
 {\footnotesize\setlength{\tabcolsep}{2pt}
-\begin{longtable}{>{\raggedright\arraybackslash}p{0.122\linewidth}|>{\raggedright\arraybackslash}p{0.122\linewidth}|>{\raggedright\arraybackslash}p{0.122\linewidth}|>{\raggedright\arraybackslash}p{0.122\linewidth}|>{\raggedright\arraybackslash}p{0.122\linewidth}|>{\raggedright\arraybackslash}p{0.122\linewidth}|>{\raggedright\arraybackslash}p{0.122\linewidth}|>{\raggedright\arraybackslash}p{0.122\linewidth}}
+\begin{longtable}{>{\raggedright\arraybackslash}p{0.145\linewidth}|>{\raggedright\arraybackslash}p{0.065\linewidth}|>{\raggedright\arraybackslash}p{0.104\linewidth}|>{\raggedright\arraybackslash}p{0.115\linewidth}|>{\raggedright\arraybackslash}p{0.101\linewidth}|>{\raggedright\arraybackslash}p{0.101\linewidth}|>{\raggedright\arraybackslash}p{0.193\linewidth}|>{\raggedright\arraybackslash}p{0.092\linewidth}}
 \hline
 \textbf{Work} & \textbf{Year} & \textbf{Problem} & \textbf{Method} & \textbf{Instance sizes} & \textbf{Baseline} & \textbf{Reported gap / QoR} & \textbf{Artifacts} \\ \hline
 \endhead
@@ -579,7 +591,7 @@ What an "optimality gap" means here. Three gaps are distinct and are rarely sepa
 \subsection{Taxonomy}
 
 {\footnotesize\setlength{\tabcolsep}{2pt}
-\begin{longtable}{>{\raggedright\arraybackslash}p{0.327\linewidth}|>{\raggedright\arraybackslash}p{0.327\linewidth}|>{\raggedright\arraybackslash}p{0.327\linewidth}}
+\begin{longtable}{>{\raggedright\arraybackslash}p{0.197\linewidth}|>{\raggedright\arraybackslash}p{0.353\linewidth}|>{\raggedright\arraybackslash}p{0.407\linewidth}}
 \hline
 \textbf{Family} & \textbf{Principle} & \textbf{Representatives} \\ \hline
 \endhead
@@ -634,7 +646,7 @@ Placement needs routed delays and congestion to decide; routing needs a placemen
 \subsection{Comparison table}
 
 {\footnotesize\setlength{\tabcolsep}{2pt}
-\begin{longtable}{>{\raggedright\arraybackslash}p{0.122\linewidth}|>{\raggedright\arraybackslash}p{0.122\linewidth}|>{\raggedright\arraybackslash}p{0.122\linewidth}|>{\raggedright\arraybackslash}p{0.122\linewidth}|>{\raggedright\arraybackslash}p{0.122\linewidth}|>{\raggedright\arraybackslash}p{0.122\linewidth}|>{\raggedright\arraybackslash}p{0.122\linewidth}|>{\raggedright\arraybackslash}p{0.122\linewidth}}
+\begin{longtable}{>{\raggedright\arraybackslash}p{0.152\linewidth}|>{\raggedright\arraybackslash}p{0.061\linewidth}|>{\raggedright\arraybackslash}p{0.110\linewidth}|>{\raggedright\arraybackslash}p{0.127\linewidth}|>{\raggedright\arraybackslash}p{0.100\linewidth}|>{\raggedright\arraybackslash}p{0.095\linewidth}|>{\raggedright\arraybackslash}p{0.177\linewidth}|>{\raggedright\arraybackslash}p{0.095\linewidth}}
 \hline
 \textbf{Work} & \textbf{Year} & \textbf{Problem} & \textbf{Method} & \textbf{Instances} & \textbf{Baseline} & \textbf{Reported gap / QoR (source locator)} & \textbf{Artifacts} \\ \hline
 \endhead
@@ -706,7 +718,7 @@ The same gap exists for timing at the operator level: Vivado HLS's characterised
 \subsection{Taxonomy}
 
 {\footnotesize\setlength{\tabcolsep}{2pt}
-\begin{longtable}{>{\raggedright\arraybackslash}p{0.490\linewidth}|>{\raggedright\arraybackslash}p{0.490\linewidth}}
+\begin{longtable}{>{\raggedright\arraybackslash}p{0.252\linewidth}|>{\raggedright\arraybackslash}p{0.712\linewidth}}
 \hline
 \textbf{Axis} & \textbf{Classes} \\ \hline
 \endhead
@@ -751,7 +763,7 @@ The theory predates ML by decades. Rent's rule (T = t·g\textasciicircum{}p) \au
 \subsection{Comparison table}
 
 {\footnotesize\setlength{\tabcolsep}{2pt}
-\begin{longtable}{>{\raggedright\arraybackslash}p{0.122\linewidth}|>{\raggedright\arraybackslash}p{0.122\linewidth}|>{\raggedright\arraybackslash}p{0.122\linewidth}|>{\raggedright\arraybackslash}p{0.122\linewidth}|>{\raggedright\arraybackslash}p{0.122\linewidth}|>{\raggedright\arraybackslash}p{0.122\linewidth}|>{\raggedright\arraybackslash}p{0.122\linewidth}|>{\raggedright\arraybackslash}p{0.122\linewidth}}
+\begin{longtable}{>{\raggedright\arraybackslash}p{0.140\linewidth}|>{\raggedright\arraybackslash}p{0.048\linewidth}|>{\raggedright\arraybackslash}p{0.104\linewidth}|>{\raggedright\arraybackslash}p{0.112\linewidth}|>{\raggedright\arraybackslash}p{0.104\linewidth}|>{\raggedright\arraybackslash}p{0.145\linewidth}|>{\raggedright\arraybackslash}p{0.158\linewidth}|>{\raggedright\arraybackslash}p{0.104\linewidth}}
 \hline
 \textbf{Work} & \textbf{Year} & \textbf{Target metric} & \textbf{From → to} & \textbf{Method} & \textbf{Dataset / devices} & \textbf{Error reported} & \textbf{Artifacts} \\ \hline
 \endhead
@@ -832,7 +844,7 @@ Three questions organise the section: \textbf{generalisation} (does a model trai
 \subsection{Taxonomy}
 
 {\footnotesize\setlength{\tabcolsep}{2pt}
-\begin{longtable}{>{\raggedright\arraybackslash}p{0.490\linewidth}|>{\raggedright\arraybackslash}p{0.490\linewidth}}
+\begin{longtable}{>{\raggedright\arraybackslash}p{0.225\linewidth}|>{\raggedright\arraybackslash}p{0.739\linewidth}}
 \hline
 \textbf{Axis} & \textbf{Classes} \\ \hline
 \endhead
@@ -894,7 +906,7 @@ There is no FPGA counterpart to the AlphaChip claim, and no fetched evidence of 
 ABC optimises an And-Inverter Graph (AIG) through a sequence of transformations (balance, rewrite, refactor, resub…), which makes recipe search a black-box sequencing problem.
 
 {\footnotesize\setlength{\tabcolsep}{2pt}
-\begin{longtable}{>{\raggedright\arraybackslash}p{0.140\linewidth}|>{\raggedright\arraybackslash}p{0.140\linewidth}|>{\raggedright\arraybackslash}p{0.140\linewidth}|>{\raggedright\arraybackslash}p{0.140\linewidth}|>{\raggedright\arraybackslash}p{0.140\linewidth}|>{\raggedright\arraybackslash}p{0.140\linewidth}|>{\raggedright\arraybackslash}p{0.140\linewidth}}
+\begin{longtable}{>{\raggedright\arraybackslash}p{0.144\linewidth}|>{\raggedright\arraybackslash}p{0.080\linewidth}|>{\raggedright\arraybackslash}p{0.178\linewidth}|>{\raggedright\arraybackslash}p{0.086\linewidth}|>{\raggedright\arraybackslash}p{0.112\linewidth}|>{\raggedright\arraybackslash}p{0.238\linewidth}|>{\raggedright\arraybackslash}p{0.086\linewidth}}
 \hline
 \textbf{Work} & \textbf{Venue} & \textbf{Method} & \textbf{Benchmark} & \textbf{Baseline} & \textbf{Reported result (fetched location)} & \textbf{Artifacts} \\ \hline
 \endhead
@@ -913,7 +925,7 @@ Two lessons recur. First, the honest baseline for recipe search is not \texttt{r
 \subsection{ML for HLS pragma DSE}
 
 {\footnotesize\setlength{\tabcolsep}{2pt}
-\begin{longtable}{>{\raggedright\arraybackslash}p{0.140\linewidth}|>{\raggedright\arraybackslash}p{0.140\linewidth}|>{\raggedright\arraybackslash}p{0.140\linewidth}|>{\raggedright\arraybackslash}p{0.140\linewidth}|>{\raggedright\arraybackslash}p{0.140\linewidth}|>{\raggedright\arraybackslash}p{0.140\linewidth}|>{\raggedright\arraybackslash}p{0.140\linewidth}}
+\begin{longtable}{>{\raggedright\arraybackslash}p{0.147\linewidth}|>{\raggedright\arraybackslash}p{0.147\linewidth}|>{\raggedright\arraybackslash}p{0.152\linewidth}|>{\raggedright\arraybackslash}p{0.097\linewidth}|>{\raggedright\arraybackslash}p{0.078\linewidth}|>{\raggedright\arraybackslash}p{0.215\linewidth}|>{\raggedright\arraybackslash}p{0.088\linewidth}}
 \hline
 \textbf{Work} & \textbf{Venue} & \textbf{Method} & \textbf{Benchmark} & \textbf{Baseline} & \textbf{Result (fetched location)} & \textbf{Artifacts} \\ \hline
 \endhead
@@ -932,7 +944,7 @@ Generalisation is measured explicitly here (held-out kernels), and it is the fie
 \subsubsection{Benchmarks}
 
 {\footnotesize\setlength{\tabcolsep}{2pt}
-\begin{longtable}{>{\raggedright\arraybackslash}p{0.196\linewidth}|>{\raggedright\arraybackslash}p{0.196\linewidth}|>{\raggedright\arraybackslash}p{0.196\linewidth}|>{\raggedright\arraybackslash}p{0.196\linewidth}|>{\raggedright\arraybackslash}p{0.196\linewidth}}
+\begin{longtable}{>{\raggedright\arraybackslash}p{0.169\linewidth}|>{\raggedright\arraybackslash}p{0.145\linewidth}|>{\raggedright\arraybackslash}p{0.236\linewidth}|>{\raggedright\arraybackslash}p{0.118\linewidth}|>{\raggedright\arraybackslash}p{0.272\linewidth}}
 \hline
 \textbf{Benchmark} & \textbf{Venue} & \textbf{Size (fetched location)} & \textbf{Check} & \textbf{Reported results} \\ \hline
 \endhead
@@ -963,7 +975,7 @@ ChipNeMo \autocite{liu2023chipnemo} adapts LLMs to the chip-design domain and re
 \subsection{Cross-cutting comparison}
 
 {\footnotesize\setlength{\tabcolsep}{2pt}
-\begin{longtable}{>{\raggedright\arraybackslash}p{0.163\linewidth}|>{\raggedright\arraybackslash}p{0.163\linewidth}|>{\raggedright\arraybackslash}p{0.163\linewidth}|>{\raggedright\arraybackslash}p{0.163\linewidth}|>{\raggedright\arraybackslash}p{0.163\linewidth}|>{\raggedright\arraybackslash}p{0.163\linewidth}}
+\begin{longtable}{>{\raggedright\arraybackslash}p{0.128\linewidth}|>{\raggedright\arraybackslash}p{0.184\linewidth}|>{\raggedright\arraybackslash}p{0.123\linewidth}|>{\raggedright\arraybackslash}p{0.137\linewidth}|>{\raggedright\arraybackslash}p{0.137\linewidth}|>{\raggedright\arraybackslash}p{0.223\linewidth}}
 \hline
 \textbf{Area} & \textbf{Strongest honest baseline} & \textbf{Baseline usually reported} & \textbf{Public artifacts} & \textbf{Independent reproduction} & \textbf{Evidence that the gap closes} \\ \hline
 \endhead
@@ -1039,7 +1051,7 @@ The works are classified on two axes. The first is what is compared: combination
 \subsection{Comparison table}
 
 {\footnotesize\setlength{\tabcolsep}{2pt}
-\begin{longtable}{>{\raggedright\arraybackslash}p{0.140\linewidth}|>{\raggedright\arraybackslash}p{0.140\linewidth}|>{\raggedright\arraybackslash}p{0.140\linewidth}|>{\raggedright\arraybackslash}p{0.140\linewidth}|>{\raggedright\arraybackslash}p{0.140\linewidth}|>{\raggedright\arraybackslash}p{0.140\linewidth}|>{\raggedright\arraybackslash}p{0.140\linewidth}}
+\begin{longtable}{>{\raggedright\arraybackslash}p{0.165\linewidth}|>{\raggedright\arraybackslash}p{0.047\linewidth}|>{\raggedright\arraybackslash}p{0.101\linewidth}|>{\raggedright\arraybackslash}p{0.153\linewidth}|>{\raggedright\arraybackslash}p{0.128\linewidth}|>{\raggedright\arraybackslash}p{0.230\linewidth}|>{\raggedright\arraybackslash}p{0.101\linewidth}}
 \hline
 \textbf{Work} & \textbf{Year} & \textbf{Problem} & \textbf{Method} & \textbf{Scale reported} & \textbf{Result (source location)} & \textbf{Artifacts} \\ \hline
 \endhead
@@ -1114,7 +1126,7 @@ Read side by side, the seven fronts show the same pattern. This section states i
 \subsection{What is known}
 
 {\footnotesize\setlength{\tabcolsep}{2pt}
-\begin{longtable}{>{\raggedright\arraybackslash}p{0.196\linewidth}|>{\raggedright\arraybackslash}p{0.196\linewidth}|>{\raggedright\arraybackslash}p{0.196\linewidth}|>{\raggedright\arraybackslash}p{0.196\linewidth}|>{\raggedright\arraybackslash}p{0.196\linewidth}}
+\begin{longtable}{>{\raggedright\arraybackslash}p{0.129\linewidth}|>{\raggedright\arraybackslash}p{0.260\linewidth}|>{\raggedright\arraybackslash}p{0.129\linewidth}|>{\raggedright\arraybackslash}p{0.290\linewidth}|>{\raggedright\arraybackslash}p{0.131\linewidth}}
 \hline
 \textbf{Stage} & \textbf{Exact methods: largest instances solved} & \textbf{Benchmark with known optimum} & \textbf{Measured gap of heuristics} & \textbf{Lower bounds at realistic scale} \\ \hline
 \endhead
@@ -1184,7 +1196,7 @@ What is known, with numbers, about the gap between heuristic and optimal (or bes
 \item arXiv API: ti:Dynamatic; ti:TAPA; ti:modulo AND ti:scheduling AND ti:HLS; reinforcement learning HLS scheduling
 \item Crossref bibliographic lookups for 70 candidate titles (force-directed, FAST/ILP, SDC, iterative modulo scheduling, Eichenberger–Davidson, Altman–Gao, bipartite binding, REAL/left-edge, LegUp, Bambu, Dynamatic, ScaleHLS, HeteroCL, Calyx, CIRCT scheduling, TAPA, mapping-aware scheduling, P\&R-directed HLS, RL/GNN scheduling and delay prediction, CP scheduling, register-minimising modulo scheduling, HLS surveys).
 \end{itemize}
-Snowballing: references of [oppermann2019exact] \S{}3 (related work), [dai2018sds] \S{}6, [dai2019sdsp], [cheng2020dss].
+Snowballing: references of \autocite{oppermann2019exact} \S{}3 (related work), \autocite{dai2018sds} \S{}6, \autocite{dai2019sdsp}, \autocite{cheng2020dss}.
 
 \paragraph{Inclusion / exclusion}
 

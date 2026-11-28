@@ -20,7 +20,7 @@ hand RTL, on FPGAs (ASIC work only where it is the technique's reference)?
   Eichenberger–Davidson, Altman–Gao, bipartite binding, REAL/left-edge, LegUp, Bambu, Dynamatic, ScaleHLS, HeteroCL,
   Calyx, CIRCT scheduling, TAPA, mapping-aware scheduling, P&R-directed HLS, RL/GNN scheduling and delay
   prediction, CP scheduling, register-minimising modulo scheduling, HLS surveys).
-Snowballing: references of [oppermann2019exact] §3 (related work), [dai2018sds] §6, [dai2019sdsp], [cheng2020dss].
+Snowballing: references of [@oppermann2019exact] §3 (related work), [@dai2018sds] §6, [@dai2019sdsp], [@cheng2020dss].
 
 ## Inclusion / exclusion
 - Include: algorithms for HLS scheduling, modulo scheduling, allocation/binding or their joint/physical
