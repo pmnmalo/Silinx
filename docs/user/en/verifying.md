@@ -1,0 +1,82 @@
+# Verifying: proofs, the logic analyzer, timing and power
+
+[User's guide](README.md)
+
+A test bench checks the cases it tries. Silinx can also prove a design right for every input, measure how fast it
+can run and what it draws, and watch it run on the board.
+
+## Proofs
+
+Three checks prove a design with Yosys's solvers, in the browser as on a local server. Each one ends in one of three
+ways: **proved** (for every input sequence), **bounded** (no failure in the clock cycles checked, the depth, 20 by
+default) or a **counterexample**: the inputs of each clock cycle up to the first failure. The counterexample is
+written into the project as a test bench (`sim/verify_<module>`) and replayed in the simulator at once, the waveforms
+showing where it fails. A time limit (60 seconds by default) stops a long check and says how many cycles it reached.
+
+![Verify Equivalence: a counter differs from its reference at clock cycle 11](../../images/verify.webp)
+
+- **Verify Equivalence…**: a module against a reference module, the same inputs to both and their outputs compared,
+  cycle by cycle. The reference proposed is the one named after the module (`cnt_ref`, `ref_cnt`, `cnt_golden`…).
+  For a student's design and the teacher's, or a module before and after it was rewritten: the two may be in
+  different languages, or one a drawing's HDL.
+- **Verify Assertions…**: the module's own assertions proved. VHDL's `assert` (of severity warning, error or
+  failure) and Verilog's, immediate (`assert (…)`) and concurrent (`assert property (@(posedge clk) …)`); `assume`
+  says what the inputs may do. A failure names the assertion, at its clock cycle, with its own message.
+- **Verify Property…**: a state diagram's or an ASM chart's property, from the drawing's ⋮ menu: a state that is
+  **never reached**, a state that **is reached** (its way there shown), or 1-bit outputs **never 1 together**.
+
+Verify Equivalence and Verify Assertions are in a module's right-click menu in the Design pane, and in the ISE style
+among the Simulation view's processes. The model is a course's design: one clock, every register taking its next
+value once per cycle, a register with no initial value starting at 0, as the FPGA's do. The same proof grades
+exercises: see [Automatic grading](grading.md).
+
+## Design checks
+
+Check Syntax and the HDL editor, as you type, also look for what usually goes wrong: a latch inferred, an incomplete
+sensitivity list, a combinational loop, an output never assigned, a signal never used, a clock used as data, a `case`
+without `others`. Each common message has an **Explanation** and a **How to fix**, in English or Portuguese, for
+beginners. *Edit ▸ Design Checks* turns the warnings off; a comment `-- silinx: ignore latch` silences one line.
+
+## Timing
+
+After *Implement Design*, the **Static Timing Report** (the Silinx toolchain's, Xilinx ISE's or AMD Vivado's) gives
+the slowest paths against the clock's PERIOD constraint. Its **Paths** panel draws each path's stages as bars (the
+clock-to-out, the nets, the logic, the setup), or the worst path between two registers chosen (From, To). **Show
+Path** marks the source lines the path's logic comes from, in their editors; the elements of the drawings those lines
+are generated from; and its sites and nets in the FPGA view when it is open. A slow path leads back to the line, or
+the state, that makes it slow.
+
+## Power
+
+*Generate Text Power Report* writes an estimate of the design's power (`build/<top>.pwr`, laid out as XPower's): the
+device's static power and the dynamic power of the routed design's clocks, logic, signals and I/Os, at the switching
+rates XPower assumes with no simulation. It is an estimate, and says so: fitted to XPower 14.7 on the examples, its
+total within 10 % of XPower's. In detail: [Toolchains](toolchains.md).
+
+## The logic analyzer
+
+![Logic Analyzer Settings: blinky's signals, the clock, the samples and the trigger](../../images/logic-analyzer.webp)
+
+A simulation shows the model; the logic analyzer shows the real chip, as ChipScope does. Under *Configure Target
+Device* (the Silinx toolchain):
+
+1. **Logic Analyzer Settings**: the signals of the design to watch (any signal below the top), the clock, the number
+   of samples (16 to 16384), how many of them come before the trigger, and the trigger: conditions on the signals
+   watched (equals, differs, rises, falls, changes), all of them or any. The dialog says how many block RAMs it takes,
+   of the device's, and each problem beside its field.
+2. *Implement Design* inserts the capture core into the design; then program the board.
+3. **Analyze Design Using the Logic Analyzer** arms the capture over the board's JTAG cable, waits for the trigger and
+   reads the samples back. They open in the waveform viewer, a wave for each signal watched, the cursor on the
+   trigger. **View the Last Capture** opens it again (`build/capture.json`).
+
+Implement inserts the core on the Spartan-3E, the Spartan-6 and the 7-series; reading a capture on the board works on
+the Spartan-3E's boards only for now, the **Basys2** and the **Nexys2** (their Digilent Adept USB: over WebUSB in the
+browser, through adepttool on a local server).
+
+## For an AI assistant
+
+The MCP server's tools (the `verify` and `board` sets): `verify` (an equivalence, the assertions or a property, the
+counterexample as a test bench), `run_process` (`timing`, `power`), `timing_paths`, `capture_settings` and `capture`.
+See [Silinx for an AI assistant](ai-mcp.md).
+
+Next: [Boards and toolchains](boards.md). In detail: [the features](features.md).

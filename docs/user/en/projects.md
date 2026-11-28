@@ -1,0 +1,99 @@
+# Projects: versions, git and sharing a project's files
+
+[User's guide](README.md)
+
+A Silinx project is a folder: its `silinx.json` (the project's settings), its sources in `src/`, its test benches in
+`sim/`, its constraints in `constraints/`, and `build/` with what the tools made, the bitstream among them. This page
+says where projects are kept, how they go from one computer to another, and how their history is kept: by Silinx's own
+versions, or by git and GitHub.
+
+## Where projects live
+
+- **In the browser**, at first: the projects are kept in this browser, on this computer. Clearing the browser's data
+  deletes them, so keep a copy: a project kept only in the browser and not backed up for 7 days is said once in the
+  console when it opens, with **Export Project (.zip)** and **Store Project in a GitHub Repository…** beside it.
+- **In a folder of your disk** (Chrome and Edge): *File ▸ Open Workspace Folder…* (also on the Start page) and a
+  folder chosen, for instance a new `Silinx-projects` in your Documents. Each project is then an ordinary folder in
+  it, which can be zipped and handed in. *File ▸ Copy Browser Projects to the Folder* copies the projects you had in
+  the browser; *File ▸ Use Browser Storage* goes back to the browser. Firefox and Safari cannot open a folder: there
+  the projects stay in the browser.
+- **With Silinx running on your computer** (the local server), in `Silinx-projects` in your user folder, as ordinary
+  folders: copied, backed up or zipped as any other.
+
+The status bar shows where the projects are kept. *File ▸ Rename Project…* renames a project and its folder (a git
+repository's too, its GitHub repository kept).
+
+## Export and import
+
+*File ▸ Export Project (.zip)…* first asks the software the zip goes to: **Silinx** saves the whole project (its
+drawings included), **Xilinx ISE** a zip that opens in Xilinx ISE 14.7. *File ▸ Import Project…* takes either back:
+a Silinx project's zip or its folder (the one with its `silinx.json`), or an ISE project, its `.xise` or a zip, its
+schematics too. An imported project came from outside: it runs Xilinx ISE and programs a board only once you press
+**Trust Project** in the console.
+
+## The project's versions
+
+Silinx keeps versions of the project as you work, to go back to when something went wrong: each one the whole project,
+its text files and its settings, at a time.
+
+- **By hand**: *Project ▸ Save Version…* keeps one now, with a name if you give it one ("before the lab", "handed
+  in"). A version with a name is never dropped.
+- **On their own**: one as the project is saved, once it is quiet (at most one every ten minutes, and none when
+  nothing changed), and one just before each command that replaces or removes files: Remove from Project, Delete, a
+  conversion, an import, Merge Contribution, a git pull or merge, Change Mode. These are kept all for an hour, then
+  one an hour for a day, one a day for a month.
+
+*Project ▸ Versions…* lists them, the newest first: when each was made, its author, what made it, its name and how
+many files it added, changed and removed. The one selected shows its files that differ from now: **Open** opens a file
+as the version had it, read only; **Compare** shows it beside the project now (a drawing by its objects, any other file
+by its lines); **Restore** puts that one file back. **Restore Project** puts the whole version back; the project as it
+was is first kept as a version, so a restore can be undone too.
+
+![The versions of a project, kept by hand](../../images/versions.webp)
+
+The versions stay on this computer: in the browser's storage, or in a hidden folder of the project with the local
+server. They are not in an exported zip, and they are not commits: for a history kept elsewhere and shared, use git.
+
+## Merging a copy back (Merge Contribution…)
+
+A teacher hands out a project; each student or group works on a copy, at home. *Project ▸ Merge Contribution…* brings
+a copy back into the project, from its folder or from its zip. A copy remembers where it came from, so the merge is
+three-way: what only one side changed is taken, a drawing both changed is merged by its objects (a state each side
+added: both kept), and a text file by its lines, the same lines chosen in the **merge view** (Mine, Theirs, Both, or
+written by hand), never with conflict markers. *Project ▸ Undo Merge* puts the project back as it was. Detail:
+[merging a group's work](features.md#merging-a-groups-work-merge-contribution).
+
+## A project on GitHub
+
+The side panel's **Collaboration** tab gathers git's commands (the same are in the menus, and in the project's
+right-click menu in the Design pane, under Git):
+
+- **Open from GitHub Repository…** opens a project from a repository, a GitHub Classroom assignment's too;
+  **Store Project in a GitHub Repository…** makes a repository of a project.
+- **Commit…**, **Push to GitHub** and **Pull from GitHub** send the project and bring the others' changes in. A
+  drawing changed on both sides is merged by its objects, a text file by its lines; the conflicts are chosen in the
+  merge view.
+- **New Branch…**, **Switch Branch…** and **Merge Branch…**: a branch per person of a group, another one's branch
+  merged into yours.
+- **Changes…** lists the files changed since the last commit (the Design pane marks them too), **History…** the
+  commits, a file opened as it was in one; **Compare** shows a drawing's two versions side by side.
+- The last push's **GitHub Checks**: what GitHub's workflows said of it, a Classroom test's verdict among them.
+
+With Silinx on your computer, git signs in with its own credentials (`gh auth login`, Git Credential Manager or an SSH
+key): Silinx never asks for a password. In the browser edition there is no git, so the same commands go through
+GitHub's API: *Sign in with GitHub…* first (a public repository opens without it), and **Commit and Push…** in one
+step. Detail: [a project on GitHub](features.md#a-project-on-github-git-a-github-classroom-assignment), and
+[GitHub Classroom](classroom.md).
+
+## Editing in VS Code
+
+With Silinx running on your computer, a project's text files open in VS Code (or VSCodium, Cursor): **Open in VS
+Code** in a source's right-click menu in the Design pane, or in its tab's menu, at the cursor's line; **Open Folder in
+VS Code** in the project's menu. What is saved there shows in Silinx at once. A drawing's HDL is not offered: the
+drawing makes it. It is not in the browser edition. Detail: [editing in VS Code](features.md#editing-in-vs-code).
+
+## For an AI assistant
+
+The MCP server does the same ([Silinx for an AI assistant](ai-mcp.md)): `export_project` and `import_project`,
+`versions` (`save`, `list`, `diff`, `restore`), `contribution` (`preview`, `merge`, `undo`) and `git` (clone, commit,
+push, pull, branches, checks…).

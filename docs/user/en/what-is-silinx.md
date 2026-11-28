@@ -21,8 +21,8 @@ need nothing else installed. Who started it and why: [the history of Silinx](../
   a voltmeter, an oscilloscope and a function generator; ngspice for a second opinion; KiCad's parts.
 - **Drawings that make the hardware** ([designing](designing.md)): schematics, state diagrams, ASM charts, Boolean
   algebra and Karnaugh maps, truth tables and Petri nets, each making its VHDL or Verilog; VHDL and Verilog written
-  with their errors explained; C and C++ made into a module by Silinx HLS ([C and C++ to hardware](c-to-hdl.md)).
-- **Simulating and checking** ([simulating](simulating.md)): Silinx's own simulator in the browser, test benches made
+  with their errors explained; C and C++ made into a module by Silinx HLS ([C and C++ to hardware](hls.md)).
+- **Simulating and checking** ([simulating](simulating.md), [verifying](verifying.md)): Silinx's own simulator in the browser, test benches made
   by a wizard or drawn on the waveforms, Try it on the drawings themselves, a module proved equal to another, its
   assertions or a state machine's properties proved, the timing's slowest paths back to the source lines.
 - **FPGA boards** ([the Board Emulator](emulator.md), [boards and toolchains](boards.md)): the design on a picture of
