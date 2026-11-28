@@ -3,7 +3,8 @@
 // listed by its Board Type; made with the MCP server (new_project_from_example), checked (check_system: no warning) and
 // run as the Board Emulator runs it (simulate with controls: its buttons pressed, R6 turned), its behaviour and its
 // warnings asserted; a run longer than simulate's 10 s on the PIC24 node and its Explorer 16/32 themselves. The
-// Explorer 16/32's: blinky, traffic, stopwatch, clock and lock in PIC24 assembly, each .hex its .asm assembled. The
+// Explorer 16/32's: blinky, traffic, stopwatch, clock and lock in PIC24 assembly, xc16-as's syntax (#5931), each .hex
+// Silinx's PIC24 assembler's build of its .asm (XC16's: test/examples-compilers.test.js). The
 // refusals, each said.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
@@ -11,8 +12,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { scratchEnv, ROOT } from './server-helpers.js';
 import { unlabelled } from './mcp-label.js';
-import { asmHex } from './pic24-node-lib.mjs';
-import { Pic24Node, Explorer1632 } from '../packages/silinx-pic24/src/index.js';
+import { Pic24Node, Explorer1632, assembleProgram } from '../packages/silinx-pic24/src/index.js';
 import { PROCESSOR_EXAMPLES, PROCESSOR_ORDER, exampleBoardType, exampleModes, orderExamples } from '../core/examples.js';
 import { createRefusal } from '../core/project-kind.js';
 import { modeOf } from '../core/project-mode.js';
@@ -82,17 +82,15 @@ test('#5874 the examples by Board Type: the FPGA examples\' designs on the Explo
       'a design and simulation project starts empty or from a Circuit example (gates, breadboard, traffic-circuit, blinky-circuit, stopwatch-circuit, lock-circuit)']);
 });
 
-test('#5874 each example: a Board project of its board alone (its System of one node, its firmware in the node\'s folder, as New Project\'s starter); its .hex its .asm assembled, no label twice', () => {
+test('#5874 each example: a Board project of its board alone (its System of one node, its firmware in the node\'s folder, as New Project\'s starter); its .hex Silinx\'s PIC24 assembler\'s build of its xc16-as source, no error nor warning', () => {
   for (const n of PROCESSOR_ORDER) {
     const pj = JSON.parse(fs.readFileSync(path.join(EX(n), 'silinx.json'), 'utf8'));
     assert.deepEqual([pj.name, modeOf(pj), processorBoardOf(pj), boardType(pj.board), pj.top, pj.constraints], [n, 'board', 'explorer-1632', 'pic24', '', null], n);
     const r = readSystem(fs.readFileSync(path.join(EX(n), sysOf(n)), 'utf8'));
     assert.deepEqual([sysOf(n), r.system.name, r.system.links, r.system.nodes.map(x => [x.id, x.kind, x.board, x.firmware])], [`${n.replace(/-/g, '_')}.sys.json`, n.replace(/-/g, '_'), [], [['pic', 'mcu', 'explorer-1632', `pic/${n.replace(/-pic24$/, '')}.hex`]]], n);
-    const asm = fs.readFileSync(path.join(EX(n), firmwareOf(n).replace(/\.hex$/, '.asm')), 'utf8').split('\n');
-    assert.equal(fs.readFileSync(path.join(EX(n), firmwareOf(n)), 'utf8'), asmHex(asm), n);
-    // (the tests' assembler keeps a label's last place: none twice, #5893)
-    const labels = asm.map(l => /^([A-Za-z_]\w*):/.exec(l)?.[1]).filter(Boolean);
-    assert.deepEqual(labels.filter((l, i) => labels.indexOf(l) !== i), [], `${n}: no label defined twice`);
+    const src = firmwareOf(n).replace(/\.hex$/, '.asm'), built = assembleProgram(fs.readFileSync(path.join(EX(n), src), 'utf8'), { file: src.split('/').pop() });
+    assert.deepEqual([built.errors, built.warnings, built.linked], [[], [], true], n);
+    assert.equal(fs.readFileSync(path.join(EX(n), firmwareOf(n)), 'utf8'), built.hex, n);
   }
 });
 

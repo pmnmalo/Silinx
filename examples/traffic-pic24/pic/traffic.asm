@@ -1,6 +1,6 @@
 ; traffic.asm: the traffic example (the FPGA's: a pedestrian crossing) on the Explorer 16/32, in PIC24 assembly (its
-; PIC24FJ1024GB610 at Fcy 2 MHz: its FRC divided, its configuration words erased but the watchdog's, off). Its .hex is
-; made from it (Silinx's PIC24 assembler: #5893).
+; PIC24FJ1024GB610 at Fcy 2 MHz: its FRC divided, its configuration words erased but the watchdog's, off). In xc16-as's syntax (#5931):
+; its .hex built by Silinx's PIC24 assembler, as XC16 builds it.
 ; The cars have green until a pedestrian presses S3; then (after at least 5 s of green) yellow 2 s, all red 1 s, the
 ; pedestrians' green 5 s, their green blinking 3 s (the seconds left to cross on the LCD, 8 to 1), all red 1 s, and the
 ; cars' green again.
@@ -11,9 +11,12 @@
 ;   S6            : night mode on and off (SW1): the cars' yellow flashes, the pedestrians' lamps are off
 ;   MCLR          : reset (SW0)
 ; The phases, as the FPGA's state diagram's: 0 CARS, 1 CARS_YELLOW, 2 ALL_RED, 3 WALK, 4 WALK_END, 5 ALL_RED_2, 6 NIGHT.
-    goto main
-    .org 0x200
-main:
+    .include "p24FJ1024GB610.inc"
+    config __FWDT, FWDTEN_OFF   ; the watchdog off (the other configuration words erased)
+    config __FICD, JTAGEN_OFF   ; the JTAG port off: RA0, RA1, RA4 and RA5 the LEDs D3, D4, D7, D8 (#6027)
+    .global __reset
+    .text
+__reset:
     mov #0x0900, w15         ; the stack
     mov #0xff00, w0          ; RA0..RA7 outputs: the LEDs
     rcall init
@@ -93,7 +96,7 @@ p6:
     btsc w3, #0
     clr w0
 lit:
-    mov w0, 0x0666           ; LATA
+    mov w0, LATA           ; LATA
     rcall left
     bra loop
 ; enter: the phase W0 started (its count 0), its name on the first row
@@ -401,20 +404,20 @@ blank:
     bra spaces
 ; ---- the board: its LEDs and buttons' pins, Timer1's 10 ms tick, the LCD through the EPMP (W13 its address)
 init:
-    clr 0x066a               ; ANSA: RA0..RA7 digital
-    clr 0x06a6               ; ANSD: RD6, RD7, RD13 (S3, S6, S4) digital
-    mov w0, 0x0662           ; TRISA: as W0 says (the LEDs outputs, RA7 an input where S5 is read)
+    clr ANSA               ; ANSA: RA0..RA7 digital
+    clr ANSD               ; ANSD: RD6, RD7, RD13 (S3, S6, S4) digital
+    mov w0, TRISA           ; TRISA: as W0 says (the LEDs outputs, RA7 an input where S5 is read)
     mov #19999, w0
-    mov w0, 0x0192           ; PR1: 20000 cycles of Fcy 2 MHz, 10 ms
+    mov w0, PR1           ; PR1: 20000 cycles of Fcy 2 MHz, 10 ms
     mov #0x8000, w0
-    mov w0, 0x0194           ; T1CON: Timer1 on
+    mov w0, T1CON           ; T1CON: Timer1 on
     mov #0x0200, w0
-    mov w0, 0x0132           ; PMCS1BS: the LCD at EDS 0x020000
+    mov w0, PMCS1BS           ; PMCS1BS: the LCD at EDS 0x020000
     mov #0x8300, w0
-    mov w0, 0x0128           ; PMCON1: the EPMP on, master mode
+    mov w0, PMCON1           ; PMCON1: the EPMP on, master mode
     mov #4, w0
-    mov w0, 0x0032           ; DSRPAG
-    mov w0, 0x0034           ; DSWPAG
+    mov w0, _DSRPAG           ; DSRPAG
+    mov w0, _DSWPAG           ; DSWPAG
     mov #0x8000, w13         ; the LCD: RS 0 at [W13], RS 1 at [W13+1]
     mov #0x38, w0            ; function set: 8 bits, 2 rows
     rcall cmd
@@ -426,21 +429,21 @@ init:
     bra cmd
 ; tick: until Timer1's next period ends (every 10 ms)
 tick:
-    btss 0x0088, #3          ; IFS0: T1IF
+    btss IFS0, #3          ; IFS0: T1IF
     bra tick
-    bclr 0x0088, #3
+    bclr IFS0, #3
     return
 ; buttons: W10 the buttons pressed since the last tick, W9 the ones held (a 1 a pressed button): bit 6 S3, bit 7 S6,
 ; bit 13 S4 (PORTD's), bit 0 S5 (RA7, read where it is an input)
 buttons:
-    mov 0x06a0, w0           ; PORTD
-    btsc 0x0662, #7          ; RA7 an input: S5 read
+    mov PORTD, w0           ; PORTD
+    btsc TRISA, #7          ; RA7 an input: S5 read
     bra pressed5
     bset w0, #0              ; (S5 not read: released)
     bra held
 pressed5:
     bclr w0, #0
-    btsc 0x0664, #7          ; PORTA: RA7
+    btsc PORTA, #7          ; PORTA: RA7
     bset w0, #0
 held:
     com w0, w0               ; a pressed button's pin at 0
