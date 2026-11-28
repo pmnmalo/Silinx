@@ -5,7 +5,6 @@
 // other language whichever the preferred one (#2834).
 import { h } from './dom.js';
 import { S, findDoc, closeDoc, openDoc, openFile, activateDoc } from './app.js';
-import { createEditor } from './editor.js';
 import { translateSource, translatedPath, translationLang } from '/core/translate.js';
 import { designState } from './state-design.js';
 
@@ -39,6 +38,7 @@ export async function openTranslation(path, to = null) {
   if (old?.translation?.lang === lang) { await old.refresh(); activateDoc(old); return old; }
   if (old) await closeDoc(old);
   const r = translate(path, await sourceText(path), lang);
+  const { createEditor } = await import('./editor.js');   // (the editor loaded when first used, #5093)
   const name = translatedPath(path.split('/').pop(), lang);
   return openDoc({
     id, title: name, tooltip: `${name}, translated from ${path}`, icon: lang,

@@ -3,7 +3,6 @@
 // sequential one's _step, to use as a model of the design in C (a test bench of its own, teaching).
 import { h } from './dom.js';
 import { S, closeDoc, findDoc, openDoc, withPrimitives } from './app.js';
-import { createEditor } from './editor.js';
 import { log, showConsolePage } from './console.js';
 import { compile, elaborate } from '/core/compile.js';
 import { designState } from './state-design.js';
@@ -24,6 +23,7 @@ export async function openCModel(mod) {
   const id = `cmodel:${mod}`;
   const old = findDoc(id);
   if (old) await closeDoc(old);
+  const { createEditor } = await import('./editor.js');   // (the editor loaded when first used, #5093)
   const name = `${r.top}_model.c`;
   return openDoc({
     id, title: name, tooltip: `${name}, the C model of ${mod}`, icon: 'file',

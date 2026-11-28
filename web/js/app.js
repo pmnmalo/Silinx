@@ -2,7 +2,8 @@
 import { api, followJob } from './api.js';
 import { icons, icon } from './icons.js';
 import { h, dialog, confirmDlg, promptDlg, popupMenu, splitter, setMessageSink, LEFT_SPLIT } from './ui.js';
-import { createEditor, instTemplate, snippetsFor, typeText } from './editor.js';
+import { instTemplate, snippetsFor } from './editor-templates.js';
+import { typeText } from '/core/type-text.js';
 import { cRunButtons, hlsClock, hlsFamily, hlsMults, isC, noteFailedC } from './c-source.js';
 import { compile, implRoots, topCandidates } from '/core/compile.js';
 import { genChain } from '/core/util.js';
@@ -548,7 +549,9 @@ export async function openFile(path, line, col, { task } = {}) {
     let text;
     try { text = await api.readFile(pj, path); }
     catch (e) { logError(`cannot open ${path}: ${e.message}`); return; }
-    if (S.project?.name !== pj) return;   // another project opened during the read: not its file (#1231)
+    // (the editor, CodeMirror, loaded when a text file is first opened, not at the page's start: #5093)
+    const { createEditor } = await import('./editor.js');
+    if (S.project?.name !== pj) return;   // another project opened during the read (or the editor's load): not its file (#1231)
     const lang = /\.(vhd|vhdl)$/i.test(path) ? 'vhdl' : /\.(v|vh|sv)$/i.test(path) ? 'verilog' : /\.ucf$/i.test(path) ? 'ucf' : isC(path) ? 'c' : 'text';   // (c: Silinx HLS, #1524; C++ too, #1590)
     doc = openDoc({
       id, path, task, title: path.split('/').pop(), tooltip: path, icon: lang === 'vhdl' ? 'vhdl' : lang === 'verilog' ? 'verilog' : lang === 'ucf' ? 'ucf' : 'file',
