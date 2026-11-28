@@ -2,7 +2,7 @@
 // stand-in for it: test/fixtures/arduino-cli-stub, config.json's path): the uart-avr example's uno node's row has
 // Compile Firmware; run, its lines in the console, its .hex in the node's folder, no warning; a sketch with a warning
 // and an error: their exact lines in the console, by file and line, in the Errors and Warnings tabs' rows; in
-// Portuguese; the browser edition says the local server compiles it. Both interfaces.
+// Portuguese (Silinx's own avr-gcc, the browser edition's too: test/ui/system-firmware-sketch, #5934). Both interfaces.
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -22,7 +22,7 @@ const procs = (page) => page.eval(() => [...document.querySelectorAll('#procs .r
 const lines = (page) => page.eval(() => [...document.querySelectorAll('#console-log .ln')].map((l) => l.textContent));
 const said = async (page) => (await lines(page)).filter((l) => /^(WARNING|ERROR)/.test(l));
 
-uiTest('#5503 an Arduino node\'s Compile Firmware from its row: its .hex in its folder, its errors and warnings in the console; Portuguese; the browser edition', E, async (page) => {
+uiTest('#5503 an Arduino node\'s Compile Firmware from its row: its .hex in its folder, its errors and warnings in the console; Portuguese', E, async (page) => {
   if (process.platform === 'win32') return;   // (the stand-in for arduino-cli is a script run by its #! line)
   await makeProject(env, { name: 'NodeFw', template: 'uart-avr' });
   const dir = path.join(env.server.workspace, 'NodeFw');
@@ -59,10 +59,5 @@ uiTest('#5503 an Arduino node\'s Compile Firmware from its row: its .hex in its 
   await page.eval(async () => { (await import('/js/i18n.js')).setLanguage('pt'); });
   await page.waitFor(() => [...document.querySelectorAll('#procs .row .lbl')].some((l) => l.textContent.trim() === 'Compilar Firmware'), [], { what: 'Portuguese' });
   await page.eval(async () => { (await import('/js/i18n.js')).setLanguage('en'); });
-  // the browser edition: no compiler, said
-  await page.eval(async () => { (await import('/js/api.js')).api.standalone = true; });
-  await page.treeRow('#procs', 'Compile Firmware', { exact: true, dbl: true });
-  await page.waitConsole(/^ERROR: Compile Firmware: a node's sketch is compiled by the local server's arduino-cli \(the browser edition assembles an \.asm only\): give the node a \.hex made elsewhere, the Arduino IDE's Export Compiled Binary$/m);
-  await page.eval(async () => { delete (await import('/js/api.js')).api.standalone; });
   assert.deepEqual(page.console.filter((c) => c.type === 'error' || c.type === 'warning' || c.type === 'warn').map((c) => c.text), []);
 }, { timeout: 180000 });

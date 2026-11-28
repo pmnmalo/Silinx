@@ -6,6 +6,7 @@
 //                                         packages/silinx-fpga/THIRD-PARTY-NOTICES.md
 //   node scripts/third-party.mjs --check  fails when they are out of date (used by the tests)
 import fs from 'node:fs';
+import { AVR_GCC } from '../core/avr-gcc-pin.js';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
@@ -100,6 +101,9 @@ const PORTED = [
   // ngspice (#5386): not shipped, downloaded once by the local server (server/ngspice.js)
   { name: 'eecircuit-engine', version: NGSPICE.version, ported: true, license: 'MIT AND BSD-3-Clause AND LGPL-2.0-only AND LGPL-2.0-or-later AND MPL-2.0 AND Apache-2.0', url: 'https://github.com/eelab-dev/EEcircuit-engine',
     note: 'Not in silinx-<version>.zip: the local server downloads it (ngspice compiled to WebAssembly, its JavaScript wrapper) from npm\'s registry on its first use, checks its SHA-256 and keeps it in ~/.silinx/ngspice/; it runs a circuit\'s analog side when ngspice is chosen (#5386). ngspice is under the Modified BSD licence, but for its parts its COPYING lists: the KLU solver (LGPL-2.0) and numparam (LGPL-2.0 or later), compiled into the package, OSDI (MPL-2.0), XSPICE (public domain). The model cards the package bundles (Apache-2.0, PTM\'s with no licence given) are not used by Silinx.' },
+  // an Arduino sketch's compiler (#5934): not shipped, downloaded once by the local server (server/avr-gcc.js) or the page
+  { name: '@silinx/avr-gcc', version: AVR_GCC.version, ported: true, license: 'GPL-3.0-or-later AND LGPL-2.1-or-later AND BSD-3-Clause AND AGPL-3.0-only', url: 'https://gh.ali360.cloudns.ch/pmnmalo/Silinx/tree/main/packages/silinx-avr-gcc',
+    note: 'Not in silinx-<version>.zip: the local server, or the browser edition\'s page, downloads it from npm\'s registry on the first build of an Arduino sketch, checks its SHA-512 and keeps it (~/.silinx/avr-gcc/, or the browser\'s Cache Storage). It is Arduino\'s AVR toolchain (arduino/toolchain-avr 7.3.0-atmel3.6.1-arduino7) compiled to WebAssembly by Silinx\'s packages/silinx-avr-gcc/build/build.sh: GCC 7.3.0 with Atmel\'s patches and GNU binutils 2.26 (GPL-3.0-or-later; their sources at the URLs that script pins, and on request: its dist/LICENSES/SOURCES.md), libgcc (GPL-3.0 with the GCC Runtime Library Exception 3.1), avr-libc 2.0.0 (BSD-3-Clause), the Arduino AVR core 1.8.8 with its Wire and SPI libraries (LGPL-2.1-or-later, their sources in the package beside their archives); its driver, the package\'s JavaScript, is Silinx\'s (AGPL-3.0-only).' },
   // a Pico's firmware (#5494): not shipped, downloaded once by the local server (server/rp2040-firmware.js)
   { name: 'micropython', version: 'v1.24.1', ported: true, license: 'MIT', url: 'https://github.com/micropython/micropython',
     note: 'Not in silinx-<version>.zip: the local server downloads its firmware for the Raspberry Pi Pico (RPI_PICO-20241129-v1.24.1.uf2) from micropython.org on its first use, checks its SHA-256 and keeps it in ~/.silinx/rp2040/; a System\'s Pico node runs it on rp2040js (core/system-sim-rp2040.js). The firmware also holds the Pico SDK (BSD-3-Clause) and TinyUSB (MIT), as its LICENSE says. Also not in the zip: Silinx\'s own build of its v1.29.0 webassembly port for an ESP32 node\'s JSPI back end (#5658: scripts/micropython-wasm/, with Silinx\'s module silinx_jspi, AGPL-3.0-only), built by .github/workflows/micropython-wasm.yml and published as the release micropython-wasm-v1.29.0-1 of Silinx\'s repository, which the local server downloads on its first use, checks by its SHA-256 and keeps in ~/.silinx/micropython-jspi/ (server/micropython-jspi.js).' },
@@ -114,7 +118,7 @@ const PORTED = [
 export const PINNED = PORTED.filter(c => c.pin).map(c => ({ kind: c.pin, name: `ported: ${c.name}`, repo: c.url.replace('https://github.com/', ''), [c.pin]: c.version,
   update: `its port (${c.fpga ? 'packages/silinx-fpga, ' : ''}the files its note names) compared with the new upstream and brought up to date, its version here, \`node scripts/third-party.mjs\``
     + (c.name === 'apicula' ? '; the chip databases are YoWASP\'s apycula package\'s (test/fixtures/gowin-pack/apicula-*.json made again)' : '') }));
-const portedText = c => ({ ...c, source: null, text: fs.readFileSync(path.join(root, 'scripts', 'licences', `${c.name}.txt`), 'utf8').replace(/\r\n/g, '\n').trim() });
+const portedText = c => ({ ...c, source: null, text: fs.readFileSync(path.join(root, 'scripts', 'licences', `${c.name.replace('/', '__')}.txt`), 'utf8').replace(/\r\n/g, '\n').trim() });
 
 function build() {
   const ported = PORTED.map(portedText);

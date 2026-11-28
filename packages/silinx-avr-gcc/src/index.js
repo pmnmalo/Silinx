@@ -32,7 +32,9 @@ function factoryOf(text, require) {
  */
 export async function createAvrGcc({ read, require }) {
   // (in Node, the tools' module requires fs and path: Node's require given to it)
-  if (!require && globalThis.process?.versions?.node) require = (await import('node:module')).createRequire(import.meta.url);
+  // (a module name of a variable: a page's bundler leaves Node's module out)
+  const nodeModule = 'node:module';
+  if (!require && globalThis.process?.versions?.node) require = (await import(nodeModule)).createRequire(import.meta.url);
   const bytes = async (p) => { const b = await read(p); if (!b) throw new Error(`@silinx/avr-gcc: no ${p} in the package`); return b instanceof Uint8Array ? b : new Uint8Array(b); };
   const manifest = JSON.parse(new TextDecoder().decode(await bytes('manifest.json')));
   const tools = {};
