@@ -9,21 +9,8 @@ import { scriptSynthesis } from './synth-script.js';
 import { QSF } from './qsf.js';
 import { portBits, nextpnrNames } from './nextpnr-ports.js';
 import { mountNextpnrTiming } from './nextpnr-timing.js';
-import { FAMILY_INFO } from './family.js';
-
-/** The Cyclone V's parts whose routing data @silinx/nextpnr-mistral has (Mistral's e50f: the E A2 / A4; its sx120f: the SE /
- *  SX / ST A5 / A6), by Silinx's part names: the family's openParts (family.js). */
-export const MISTRAL_PARTS = FAMILY_INFO.cyclone5.openParts;
-
-/** The Cyclone V's steps, as runFlow runs them: nextpnr-mistral's place and route writes the .rbf, Generate Programming File
- *  makes it the project's. */
-export const MISTRAL_STEPS = [
-  { id: 'synth', label: 'Synthesize - Yosys', needs: [] },
-  { id: 'translate', label: 'Translate', needs: ['synth'] },
-  { id: 'par', label: 'Place & Route - nextpnr', needs: ['translate'] },
-  { id: 'trce', label: 'Generate Post-Place & Route Static Timing', needs: ['par'] },
-  { id: 'bitgen', label: 'Generate Programming File - nextpnr-mistral', needs: ['par'] },
-];
+import { MISTRAL_PARTS, MISTRAL_STEPS } from './open-flow-steps.js';
+export { MISTRAL_PARTS, MISTRAL_STEPS };
 
 // the synthesis's resources, from synth_intel_alm's cells (as scripts/cyclonev-measure.mjs counts them)
 const sum = (counts, re) => Object.entries(counts).reduce((n, [t, k]) => n + (re.test(t) ? k : 0), 0);

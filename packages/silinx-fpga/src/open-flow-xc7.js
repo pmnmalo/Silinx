@@ -17,19 +17,8 @@ import { portBits, nextpnrNames } from './nextpnr-ports.js';
 import { fasmToFrames } from './fpga/xc7/frames.js';
 import { bitstreamXc7 } from './fpga/xc7/bitstream.js';
 import { otherNetlist } from './nextpnr-netlist.js';
-
-/** The 7-series' steps, as runFlow runs them (open-steps.js XILINX_STEPS' shape): nextpnr packs in its Place & Route. */
-export const XC7_STEPS = [
-  { id: 'synth', label: 'Synthesize - Yosys', needs: [] },
-  // (the simulation models, #4362, core/flow-models-nextpnr.js: the post-synthesis one Yosys's netlist of UNISIM's cells, the
-  // post-place & route one nextpnr's routed design, its --write JSON, its sites' cells made UNISIM's again)
-  { id: 'postsynth', label: 'Generate Post-Synthesis Simulation Model', needs: [] },
-  { id: 'translate', label: 'Translate', needs: ['synth'] },
-  { id: 'par', label: 'Place & Route - nextpnr', needs: ['translate'] },
-  { id: 'trce', label: 'Generate Post-Place & Route Static Timing', needs: ['par'] },
-  { id: 'postpar', label: 'Generate Post-Place & Route Simulation Model', needs: ['par'] },
-  { id: 'bitgen', label: 'Generate Programming File', needs: ['par'] },
-];
+import { XC7_STEPS } from './open-flow-steps.js';
+export { XC7_STEPS };
 
 /** What the timing of this back end is: nextpnr's estimate, not Vivado's (#3146). */
 export const XC7_TIMING_MODEL = 'nextpnr\'s estimate (conservative against Vivado, #3875)';

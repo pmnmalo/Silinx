@@ -35,7 +35,9 @@ const NODE = ['DB_DIR', 'S6_DB_DIR', 'SHIPPED_DEVICES_DIR', 'XC7_DB_DIR', 'loadB
 const PARTS = ['CCF', 'UCF', 'readConstraints', 'CST', 'FAMILY_INFO', 'LPF', 'MODEL_VERSION', 'OPEN_CHAIN', 'OPEN_STEPS', 'PCF', 'XDC', 'QSF', 'readQsf', 'writeQsf', 'writeSdc', 'deviceLabel', 'quartusDevice', 'XILINX_STEPS', 'backAnnotateUcf', 'bitName', 'bitstreamExtOf', 'boardAutoAssign', 'boardConstraintsText', 'checkUcf',
   'constraintsExtOf', 'constraintsFormatOf', 'deviceChangeIssues', 'deviceFamily', 'deviceGrid', 'engineOf', 'experimentalDevice', 'familyFromXise', 'familyName', 'familyOfPart', 'fpgaModel', 'generateUcf',
   'isIseFamily', 'locsNotOnBoard', 'lutTable', 'noFlowMessage', 'noOpenFlowMessage', 'openFamilyOf', 'openFlowDevice', 'openOnlyDevice', 'orderOpenSteps', 'orderSteps', 'parseUcf', 'parseXdl', 'parseXdlrc', 'periodNs', 'primitiveInstances',
-  'readXdc', 'resourceCount', 'resourceOfPrimitive', 'resourcesOf', 's6MapOf', 'splitBitPart', 'ucfPlacesPins', 'usedOfReport', 'vivadoDevice', 'writeXdc', 'writeXdl', 'xc7SeedsOf'];
+  'readXdc', 'resourceCount', 'resourceOfPrimitive', 'resourcesOf', 's6MapOf', 'splitBitPart', 'ucfPlacesPins', 'usedOfReport', 'vivadoDevice', 'writeXdc', 'writeXdl', 'xc7SeedsOf',
+  // (the open back ends' parts and steps, their data alone, and the top's name checked: the page's family profiles, #6056)
+  'ICE40_PARTS', 'ICE40_STEPS', 'ECP5_PARTS', 'ECP5_STEPS', 'GOWIN_DEVICES', 'GOWIN_PARTS', 'GOWIN_STEPS', 'GATEMATE_PARTS', 'GATEMATE_STEPS', 'MISTRAL_PARTS', 'MISTRAL_STEPS', 'XC7_STEPS', 'scriptTopError'];
 
 test('#1678 the API\'s names, each defined; ./parts: some of them; ./node: all and the loaders', () => {
   assert.deepEqual(Object.keys(parts).sort(), [...PARTS].sort());
@@ -73,7 +75,7 @@ test('#1678 ./parts: light, nothing of Node and none of the synthesis, pack, pla
   const { seen, nodeOnly } = modulesOf('parts.js');
   assert.deepEqual(nodeOnly, []);
   const rel = [...seen].map(f => path.relative(path.join(DIR, 'src'), f).split(path.sep).join('/')).sort();
-  assert.deepEqual(rel, ['board-constraints.js', 'ccf.js', 'constraints.js', 'cst.js', 'family.js', 'lpf.js', 'open-steps.js', 'parts.js', 'pcf.js', 'qsf.js', 'resource-check.js', 'resources.js', 'ucf.js', 'xdc.js', 'xdl.js']);   // (qsf.js: the Intel families', #5376; xdc.js: the 7-series' constraints, #3142; lpf.js the ECP5's, #2302; cst.js the Gowin's, #2303; ccf.js the GateMate's, #2431); constraints.js the reader of them all, #4771
+  assert.deepEqual(rel, ['board-constraints.js', 'ccf.js', 'constraints.js', 'cst.js', 'family.js', 'lpf.js', 'open-flow-steps.js', 'open-steps.js', 'parts.js', 'pcf.js', 'qsf.js', 'resource-check.js', 'resources.js', 'top-name.js', 'ucf.js', 'xdc.js', 'xdl.js']);   // (qsf.js: the Intel families', #5376; xdc.js: the 7-series' constraints, #3142; lpf.js the ECP5's, #2302; cst.js the Gowin's, #2303; ccf.js the GateMate's, #2431); constraints.js the reader of them all, #4771; open-flow-steps.js the open back ends' parts and steps, top-name.js, #6056
 });
 
 const COUNTER = 'module cnt(input clk, input rst, output reg [3:0] q);\n  always @(posedge clk) if (rst) q <= 0; else q <= q + 1;\nendmodule\n';

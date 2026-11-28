@@ -246,6 +246,7 @@ export function relatedTests(files, changed, { hubs = HUBS } = {}) {
  *  selects it); test/docs-drift.test.js, which imports the modules and names the files it checks (selected by them).
  *  The time of each, then what it scans: */
 export const REPO_WIDE = [
+  'test/boot-size.test.js',             // 1 s: the page's start-up, the static closure of web/js/app.js under its budget (#5093)
   'test/build-docs-site.test.js',       // 0.2 s: the user's guide, every page of docs/user (#4504)
   'test/changelog-fragments.test.js',   // 1.3 s: changes/, the fragments' format
   'test/changelog.test.js',             // 1.1 s: CHANGELOG.md and the tags; the fragments of changes/ as a build's changes
