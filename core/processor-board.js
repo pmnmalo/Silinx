@@ -23,6 +23,9 @@ export const boardType = id => mcuBoard(id)?.arch ?? 'fpga';
 export const boardsOfType = type => MCU_BOARDS.filter(b => b.arch === type);
 /** Whether `id` is a processor board's. */
 export const isProcessorBoard = id => !!mcuBoard(id);
+/** A Board project's System's processor node: its node on a processor board (its board's capability, not its kind's
+ *  name, #6051, #6086), or undefined. */
+export const processorNodeOf = sys => sys?.nodes?.find(n => isProcessorBoard(n.board));
 /** The processor board of a Board project for one (its silinx.json), or null. */
 export const processorBoardOf = pj => (isSystemProject(pj) && mcuBoard(pj?.board) ? pj.board : null);
 
@@ -124,7 +127,7 @@ export function exampleOnBoard(pj, { path, text }, board) {
   if (board === pj.board) return { project: pj, writes: [] };
   const r = readSystem(text);
   if (r.error) return { error: `${path}: ${r.error}` };
-  const system = { ...r.system, nodes: r.system.nodes.map(n => (n.kind === 'mcu' && n.board === pj.board ? { ...n, board } : n)) };
+  const system = { ...r.system, nodes: r.system.nodes.map(n => (isProcessorBoard(n.board) && n.board === pj.board ? { ...n, board } : n)) };
   return { project: { ...pj, board }, writes: [{ path, text: writeSystem(system) }] };
 }
 

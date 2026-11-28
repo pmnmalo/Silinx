@@ -7,7 +7,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import * as P from './projects.js';
 import { toolError, readProject } from './mcp-util.js';
-import { processorProject, processorProjectText, processorBoardOf, exampleOnBoard, processorExampleText } from '../core/processor-board.js';
+import { processorProject, processorProjectText, processorBoardOf, processorNodeOf, exampleOnBoard, processorExampleText } from '../core/processor-board.js';
 import { addShield, shieldText } from '../core/processor-shield.js';
 import { isSystemFile, readSystem } from '../core/system-doc.js';
 import { systemsOn, SYSTEMS_OFF } from '../core/build-channel.js';
@@ -52,6 +52,6 @@ export async function newProcessorExampleProject(name, example, { board, variant
   try { await P.createProject({ name, template: example, madeBy: 'mcp' }); } catch (e) { throw toolError(e.message); }
   for (const w of on.writes) await P.writeFile(name, w.path, w.text);
   if (on.writes.length) await P.updateProject(name, pj => ({ ...pj, board: on.project.board }));
-  const node = readSystem(await P.readFile(name, sys)).system.nodes.find(n => n.kind === 'mcu');
+  const node = processorNodeOf(readSystem(await P.readFile(name, sys)).system);
   return { text: processorExampleText(name, example, on.project.board, node.firmware), data: { project: name, mode: 'board', board: on.project.board, node: node.id, firmware: node.firmware, system: sys, trusted: false } };
 }
