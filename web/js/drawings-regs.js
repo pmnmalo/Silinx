@@ -84,7 +84,7 @@ async function writeHeader(path, m) {
 export function regsContextMenu(e, file) {
   popupMenu([
     { label: 'Open', action: () => openRegs(file) },
-    topMenuItem(drawnTop(file), () => setViewAsTop(file)),
+    topMenuItem(drawnTop(file), () => setViewAsTop(file), file),
     { label: 'Rename…', action: () => renameDialog(file) },
     { label: 'Duplicate…', action: () => import('./design-duplicate.js').then(m => m.duplicateDialog(file)) },   // (#5862)
     { label: 'Remove…', command: 'Remove from Project', action: () => removeModule(file) },   // (after Duplicate, #5897)

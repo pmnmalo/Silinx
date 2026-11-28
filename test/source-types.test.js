@@ -8,6 +8,7 @@ import { firmwareSources } from '../core/avr-compile.js';
 import { findBoard } from '../core/devices.js';
 import { SOURCE_KINDS, sourceText } from '../core/new-source-text.js';
 import { MCU_BOARDS } from '../core/system-doc.js';
+import * as DEVICE_VIEWS_MODULE from '../core/source-types.js';
 
 const WIZARDS = ['clock_manager', 'block_memory', 'xadc'];   // (their own tools in the MCP server: New Source's Wizard >)
 
@@ -129,4 +130,11 @@ test('#6094 #6095 #6097 Import Source takes what the device builds: a sketch\'s 
   // an FPGA: Silinx HLS's C and C++ and their headers, SystemVerilog and a Verilog header
   for (const f of ['f.c', 'f.cpp', 'f.h', 'f.hpp', 'top.sv', 'defs.vh']) assert.equal(importRefusal('fpga', f, findBoard('basys2').device), null, f);
   assert.equal(importRefusal('design', 'f.c'), 'f.c: not a file of a design and simulation project (.json)');
+});
+
+test('#6157 deviceViews: an FPGA a drawing\'s gate-level schematic and its HDL, a design project its schematic, a microcontroller and a node that is no device none', () => {
+  const { deviceViews } = DEVICE_VIEWS_MODULE;
+  assert.deepEqual(deviceViews('fpga'), { gates: true, hdl: true });
+  assert.deepEqual(deviceViews('design'), { gates: true, hdl: false });
+  for (const k of ['avr', 'rp2040', 'esp32', 'pic24', null, undefined, 'nope', '__proto__']) assert.deepEqual(deviceViews(k), { gates: false, hdl: false }, String(k));
 });
