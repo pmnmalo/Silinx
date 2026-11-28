@@ -15,10 +15,14 @@ import { projectNodes } from '/core/project-nodes.js';
 import { nodeOfPath, nodeFilesOf, LANG_NAMES, relInNode } from '/core/system-layout.js';
 import { devicePlace, deviceKind, sourceTypesOf, importsOf } from '/core/source-types.js';
 import { panes } from './state-panes.js';
-import { openSystem, systemContextMenu } from './system-open.js';
 import { cpuCode, isCpuDrawing } from './design-cpu.js';
 import { processorBoardOf } from '/core/processor-board.js';
 import { psOfBoard, isPsPath } from '/core/zynq-ps.js';
+
+// the System's editor, its simulation and its run (web/js/system-open.js) loaded when one is first opened, not at the page's
+// start (#5093)
+const openSystem = async f => (await import('./system-open.js')).openSystem(f);
+const systemContextMenu = async (...a) => (await import('./system-open.js')).systemContextMenu(...a);
 
 /** Whether the project open is a System project (and Systems are on in this build, #5202). */
 export const systemProject = () => isSystemProject(S.project) && systemsOn();
