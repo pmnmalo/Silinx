@@ -33,9 +33,10 @@ export const DEVICE_IMPORTS = {
   design: DRAWING,
   // (what arduino-cli compiles of a sketch's folder, core/avr-compile.js firmwareSources, #6094)
   avr: ['.ino', '.c', '.cc', '.cpp', '.cxx', '.h', '.hh', '.hpp', '.S', '.asm', '.hex', ...DRAWING],
-  // (CircuitPython's drive's files too, core/system-run.js: its settings.toml, #6095)
+  // (CircuitPython's drive's files too, core/system-run.js: its settings.toml, #6095; MicroPython's file system's, #6098)
   rp2040: ['.py', '.toml', '.txt', '.csv', ...DRAWING],
-  esp32: ['.py', ...DRAWING],
+  // (its MicroPython's file system's: its modules and data files, core/micropython-files.js, #6098, #6112)
+  esp32: ['.py', '.toml', '.txt', '.csv', ...DRAWING],
   pic24: ['.c', '.h', '.s', '.asm', '.hex', ...DRAWING],
 };
 // a source type's file's end of its own on a kind of device (a PIC24's assembly xc16-as's .s, #6093)

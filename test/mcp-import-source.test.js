@@ -200,6 +200,15 @@ test('#6095 import_source on a Pico: CircuitPython\'s settings.toml and data fil
   put('settings.toml', 'WIFI = "x"\n'); put('notes.txt', 'n\n'); put('table.csv', 'a,b\n');
   const r = await ok('import_source', { project: 'pico6095', files: ['settings.toml', 'notes.txt', 'table.csv'] });
   assert.deepEqual(r.data.added.map(a => a.path), ['pico/settings.toml', 'pico/notes.txt', 'pico/table.csv']);
-  await ok('new_project', { name: 'esp6095', board: 'esp32-devkitc' });
-  await fails('import_source', { project: 'esp6095', files: ['settings.toml'] }, 'files: settings.toml: not a file of an ESP32 (.py, .json)');
+});
+
+test('#6112 import_source on an ESP32: its data files (.txt, .csv, .toml) in its folder, which its program reads on its file system; an HDL file refused', async () => {
+  await ok('new_project', { name: 'esp6112', board: 'esp32-devkitc' });
+  put('table.csv', 'a,b\n1,2\n'); put('notes.txt', 'n\n'); put('settings.toml', 'X = 1\n'); put('inv.vhd', INV);
+  const r = await ok('import_source', { project: 'esp6112', files: ['table.csv', 'notes.txt', 'settings.toml'] });
+  assert.deepEqual(r.data.added.map(a => a.path), ['esp32/table.csv', 'esp32/notes.txt', 'esp32/settings.toml']);
+  await fails('import_source', { project: 'esp6112', files: ['inv.vhd'] }, 'files: inv.vhd: not a file of an ESP32 (.py, .toml, .txt, .csv, .json)');
+  await ok('write_file', { project: 'esp6112', path: 'esp32/main.py', text: 'print(open("table.csv").read().splitlines()[1])\n' });
+  const s = await ok('simulate', { project: 'esp6112', time_ns: 300e6 });
+  assert.deepEqual([s.data.terminals, s.data.warnings, s.data.errors], [{ 'esp32.repl': '1,2\n' }, [], []]);
 });
