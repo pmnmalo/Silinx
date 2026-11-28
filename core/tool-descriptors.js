@@ -10,7 +10,7 @@
 // - tasks: the tasks of the Tasks interface, each with its main action and its state dot's processes.
 // What a tool does not have is not in its descriptor, and so not in the interface. No DOM here: unit tested
 // (test/tool-descriptors.test.js).
-import { bitstreamExtOf, constraintsFormatOf, deviceFamily, experimentalDevice, openFlowDevice, quartusDevice, vivadoDevice } from '../packages/silinx-fpga/src/parts.js';
+import { bitstreamExtOf, constraintsFormat, constraintsFormatOf, deviceFamily, experimentalDevice, openFlowDevice, quartusDevice, vivadoDevice } from '../packages/silinx-fpga/src/parts.js';
 
 export const OPEN_SYNTH = 'Synthesize - Yosys';
 export const SYNTH_OPEN = 'Synthesize - Yosys (open)';   // (ISE's tree: the open synthesis beside XST's)
@@ -169,13 +169,9 @@ const MISTRAL_STEPS = [
 ];
 const withProducts = (steps, products) => steps.map(s => ({ ...s, produces: products[s.id] || [] }));
 
-const UCF = { format: 'ucf', ext: '.ucf', label: 'UCF' };
-const PCF = { format: 'pcf', ext: '.pcf', label: 'PCF' };
-const LPF = { format: 'lpf', ext: '.lpf', label: 'LPF' };
-const CST = { format: 'cst', ext: '.cst', label: 'CST' };
-const CCF = { format: 'ccf', ext: '.ccf', label: 'CCF' };
-const XDC = { format: 'xdc', ext: '.xdc', label: 'XDC' };
-const QSF = { format: 'qsf', ext: '.qsf', label: 'QSF' };
+// a tool's constraints format: { format, ext, label } (the formats' registry's, #6070)
+const formatOf = id => { const f = constraintsFormat(id); return { format: f.id, ext: f.ext, label: f.label }; };
+const [UCF, PCF, LPF, CST, CCF, XDC, QSF] = ['ucf', 'pcf', 'lpf', 'cst', 'ccf', 'xdc', 'qsf'].map(formatOf);
 
 /** Xilinx ISE 14.7. */
 export const ISE = {
