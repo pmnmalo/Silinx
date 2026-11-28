@@ -17,3 +17,6 @@ dist/
 .npmrc
 *.bit
 *.ncd
+
+# the research review compiled (#6091): only its .tex is kept
+docs/research/optimality-gaps/*.pdf
