@@ -137,7 +137,7 @@ uiTest('#3780 #4103 Design Properties: its Project Kind makes a design project a
   await page.waitFor(() => window.Silinx.project.profile === 'fpga' && window.Silinx.project.board === 'basys2' && !document.documentElement.dataset.projectKind, [], { what: 'an FPGA project' });
   await page.waitConsole(/DrawnBoth: an FPGA project now: its HDL and its implementation shown\./);
   let s = await shown(page);
-  assert.deepEqual(s.rows.find(r => r[0] === 'traffic'), ['traffic', ['FSM', 'Schematic', 'VHDL']]);
+  assert.deepEqual(s.rows.find(r => r[0] === 'traffic'), ['traffic', ['FSM', 'Schematic', 'VHDL-93']]);
   assert.ok(s.process.includes('Implement Top Module') && s.steps.includes('implement') && s.kind === null, JSON.stringify(s));
   assert.equal((await page.eval(() => window.Silinx.project.constraints)), 'constraints/top.ucf');
   // and back: its sources all drawings

@@ -7,15 +7,16 @@ import { h } from './dom.js';
 import { S, findDoc, closeDoc, openDoc, openFile, activateDoc } from './app.js';
 import { translateSource, translatedPath, translationLang } from '/core/translate.js';
 import { designState } from './state-design.js';
+import { hdlBadge } from './design-only.js';
 
 const preferred = () => (S.project?.preferredLanguage === 'verilog' ? 'verilog' : 'vhdl');
 const label = lang => (lang === 'vhdl' ? 'VHDL' : 'Verilog');
 
 /** The badge a module of an HDL file in the other language has after its own (null when the file is in the preferred
- *  one): { text, title, open, context }. */
+ *  one): { text, title, open, context }; a VHDL one's text the project's standard (VHDL-93, VHDL-2008, #6147). */
 export function translationBadge(file, context) {
   const lang = translationLang(file, preferred());
-  return lang ? { text: label(lang), base: false, title: `Translated to ${label(lang)} (read-only)`, open: () => openTranslation(file), context } : null;
+  return lang ? { text: hdlBadge(lang), base: false, title: `Translated to ${label(lang)} (read-only)`, open: () => openTranslation(file), context } : null;
 }
 
 // the source's text: its open editor's (saved or not), else the project's

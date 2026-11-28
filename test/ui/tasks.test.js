@@ -385,7 +385,7 @@ uiTest('#799 Tasks ▸ Edit: one design tree (the design, no constraints: #1250)
   const at = (label) => rows.findIndex((r) => r === label || r.startsWith(`${label} `));
   // the design first (its top, its modules with their drawings' badges), then the groups
   assert.ok(at('TasksTree') === 0 && at('xc3s250e-4-cp132') === 1 && at('top') === 2, rows.join(' | '));
-  assert.ok(rows.includes('u_speed - speed_ctrl ASM VHDL'), 'a drawing\'s badge first, its HDL last');
+  assert.ok(rows.includes('u_speed - speed_ctrl ASM VHDL-93'), 'a drawing\'s badge first, its HDL last');
   assert.ok(at('Test Benches') === -1 && at('tb_top') === -1, rows.join(' | '));   // (Simulate's, #1161)
   assert.ok(at('Constraints') === -1 && !rows.some((r) => /\.ucf\b/.test(r)), rows.join(' | '));   // (#1250)
   // Check of the selected module, no error

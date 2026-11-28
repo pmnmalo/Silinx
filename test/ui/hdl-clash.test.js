@@ -55,7 +55,7 @@ uiTest('#230 regression, a Petri net whose HDL file exists and defines its modul
   assert.deepEqual(await rows(page), [
     'project C_pn',
     '  chip xc3s250e-4-cp132',
-    '    moduleTop ctl [VHDL*] (ctl.vhd)',
+    '    moduleTop ctl [VHDL-93*] (ctl.vhd)',
     '    petri ctl.pn.json [No HDL!]',
   ]);
   assert.equal(await warnTip(page), TIP_PN);
@@ -88,7 +88,7 @@ uiTest('#230 regression, a Petri net whose HDL file exists and defines its modul
   assert.deepEqual(await rows(page), [
     'project C_pn',
     '  chip xc3s250e-4-cp132',
-    '    moduleTop ctl [Petri*] [FSM] [VHDL] (ctl.pn.json)',
+    '    moduleTop ctl [Petri*] [FSM] [VHDL-93] (ctl.pn.json)',
   ]);
   assert.deepEqual(await warnings(page), [W_PN]);
   // opened again: nothing to say
@@ -106,7 +106,7 @@ uiTest('#230 regression, a truth table whose HDL file name holds another module:
     'project C_tt',
     '  chip xc3s250e-4-cp132',
     '    algebra maj [Algebra*] [Schematic] [No HDL!] (maj.tt.json)',
-    '    vhdl parity [VHDL*] (maj.vhd)',
+    '    vhdl parity [VHDL-93*] (maj.vhd)',
   ]);
   assert.equal(await warnTip(page), TIP_TT);
   await page.treeRow('#hier', 'maj', { right: true, exact: true });
@@ -123,8 +123,8 @@ uiTest('#230 regression, a truth table whose HDL file name holds another module:
   assert.deepEqual(await rows(page), [
     'project C_tt',
     '  chip xc3s250e-4-cp132',
-    '    algebra maj [Algebra*] [Schematic] [VHDL] (maj.tt.json)',
-    '    vhdl parity [VHDL*] (maj.vhd)',
+    '    algebra maj [Algebra*] [Schematic] [VHDL-93] (maj.tt.json)',
+    '    vhdl parity [VHDL-93*] (maj.vhd)',
   ]);
   assert.deepEqual(await warnings(page), [W_TT]);
 });
@@ -139,7 +139,7 @@ uiTest('#230 two drawings of the same module: the second has no HDL file, warned
   assert.deepEqual(await rows(page), [
     'project C_two',
     '  chip xc3s250e-4-cp132',
-    '    moduleTop ctl [Petri*] [FSM] [VHDL] (ctl.pn.json)',
+    '    moduleTop ctl [Petri*] [FSM] [VHDL-93] (ctl.pn.json)',
     '    algebra other.tt.json [No HDL!]',
   ]);
   assert.equal(await warnTip(page), 'No HDL file: its module ctl is the module of src/ctl.pn.json. Rename one of them.');
@@ -240,7 +240,7 @@ uiTest('#230 in Portuguese: the [Sem HDL] badge and its tip, Gerar Ficheiro HDL�
 // ---- #231: a drawing whose HDL file (generatedFile) is gone: deleted from the folder, or removed from the project
 const LINKED_PN = JSON.stringify({ ...JSON.parse(PN), generatedFile: 'src/ctl.vhd' }, null, 2);
 const CTL_HDL = viewHdl('src/ctl.pn.json', PN).text;
-const LINKED_ROWS = (pj) => [`project ${pj}`, '  chip xc3s250e-4-cp132', '    moduleTop ctl [Petri*] [FSM] [VHDL] (ctl.pn.json)'];
+const LINKED_ROWS = (pj) => [`project ${pj}`, '  chip xc3s250e-4-cp132', '    moduleTop ctl [Petri*] [FSM] [VHDL-93] (ctl.pn.json)'];
 const W_RM = 'WARNING: src/ctl.pn.json has no HDL file: its HDL file src/ctl.vhd was removed from the project (it is still in the project folder). Generate HDL File… (its right-click menu in the Design pane) makes it again from src/ctl.pn.json; Add to Project (Files) brings it back as it is.';
 const TIP_RM = 'No HDL file: its HDL file src/ctl.vhd was removed from the project. Generate HDL File… (right-click) makes it again from the drawing.';
 const pjFiles = async (name) => (await env.server.api('GET', `/api/projects/${encodeURIComponent(name)}`)).files.map((f) => f.path);
@@ -282,7 +282,7 @@ uiTest('#231 a truth table whose HDL file is gone when the project is opened: ma
   await page.waitConsole(/src\/maj\.vhd generated from src\/maj\.tt\.json \(its HDL file src\/maj\.vhd is no longer in the project folder\)/);
   await page.waitFor(() => window.Silinx.hdlToSch?.['src/maj.vhd'] === 'src/maj.tt.json', [], { what: 'linked' });
   assert.equal(readStamp(await readWs(env, 'L_open', 'src/maj.vhd')).body, viewHdl('src/maj.tt.json', TT).text);
-  assert.deepEqual(await rows(page), ['project L_open', '  chip xc3s250e-4-cp132', '    algebra maj [Algebra*] [Schematic] [VHDL] (maj.tt.json)']);
+  assert.deepEqual(await rows(page), ['project L_open', '  chip xc3s250e-4-cp132', '    algebra maj [Algebra*] [Schematic] [VHDL-93] (maj.tt.json)']);
   assert.deepEqual(await warnings(page), []);
   // gone (it was src/maj_tt.vhd), src/maj.vhd holding another module: as #230
   await makeProject(env, { name: 'L_taken', top: '', files: { 'src/maj.tt.json': linked('src/maj_tt.vhd'), 'src/maj.vhd': OTHER } });
@@ -293,7 +293,7 @@ uiTest('#231 a truth table whose HDL file is gone when the project is opened: ma
     'project L_taken',
     '  chip xc3s250e-4-cp132',
     '    algebra maj [Algebra*] [Schematic] [No HDL!] (maj.tt.json)',
-    '    vhdl parity [VHDL*] (maj.vhd)',
+    '    vhdl parity [VHDL-93*] (maj.vhd)',
   ]);
   assert.equal(await warnTip(page), TIP_TT);
   await page.click('#hier .badge.warn');

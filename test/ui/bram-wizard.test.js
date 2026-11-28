@@ -90,7 +90,7 @@ uiTest('Block Memory on the Basys2: the block RAMs it takes, a memory too large 
   await page.waitConsole(/Block Memory: created src\/bram\.vhd, the module bram: 4096 x 9, 2 RAMB16_S9_S9\./);
   // the Design pane and the process
   await page.waitFor(() => [...document.querySelectorAll('#hier .row .badge')].some((b) => b.textContent === 'Block Memory'), [], { what: 'the wizard badge' });
-  assert.deepEqual(await hierRows(page), ['bram [Block Memory*] [VHDL]']);
+  assert.deepEqual(await hierRows(page), ['bram [Block Memory*] [VHDL-93]']);
   await page.treeRow('#hier', 'bram');
   await page.treeRow('#procs', 'View/Edit Block Memory', { dbl: true });
   await page.waitDialog('Block Memory');
@@ -187,7 +187,7 @@ uiTest('Portuguese: the Block Memory wizard\'s pages, its messages, the Design p
   await both('Processes', '#procs');
   await setLang('pt');
   assert.deepEqual(await page.eval(() => [...document.querySelectorAll('#hier .row .badge')].map((b) => `${b.textContent} (${b.title})`)),
-    ['Memória de Bloco (Base: o HDL é gerado pelo assistente)', 'VHDL (Gerado pela Memória de Bloco)']);
+    ['Memória de Bloco (Base: o HDL é gerado pelo assistente)', 'VHDL-93 (Gerado pela Memória de Bloco)']);
   await setLang('en');
   assert.deepEqual(missing, []);
 });

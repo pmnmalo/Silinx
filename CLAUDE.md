@@ -77,7 +77,8 @@ the code and the lessons learnt.
   a file the user picks in the interface is one of the MCP's exchange folder (`SILINX_MCP_FOLDER`).
 - The Design pane shows one row per module: its drawing (schematic, ASM, FSM, truth table, Petri
   net, circuit) is the base and its HDL file is always generated from it; the badges show the drawing first,
-  `[VHDL]` / `[Verilog]` last (none in a design and simulation project, #3891).
+  `[VHDL-93]` / `[VHDL-2008]` (the project's VHDL standard, #6147) / `[Verilog]` last (none in a design and simulation
+  project, #3891).
 - Never commit Xilinx files: ISE itself, its Docker image, or ISE's raw outputs (`.bit`, `.ncd`,
   `.xdl`, `.xdlrc`, logs). The routing graphs in `packages/silinx-fpga/devices/` are shipped for the supported
   boards only.

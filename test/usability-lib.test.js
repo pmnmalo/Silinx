@@ -258,10 +258,10 @@ test('usability: the project\'s model: a source of each kind: the Design pane\'s
   assert.deepEqual(KIND_NAMES.length, 16);
   // (one row per module by name, the drawing's badge first, [VHDL] last; the wizards' instances under theirs; the empty
   // ASM chart and state diagram rows of their files)
-  assert.deepEqual(m.rows(), ['add [C*] [VHDL] (add.c)', 'alu [VHDL*] (alu.vhd)', 'board [Circuit*] [Schematic] [VHDL] (board.circ.json)',
-    'clkgen [Clocking Wizard*] [VHDL] (clkgen.vhd)', '  u_bufg_clk0 - BUFG (primitive)', '  u_dcm - DCM_SP (primitive)', '  u_ibufg - IBUFG (primitive)',
-    'cnt [Verilog*] [VHDL] (cnt.v)', 'dec [Algebra*] [Schematic] [VHDL] (dec.bool.json)', 'mul [C++*] [VHDL] (mul.cpp)', 'net [Petri*] [FSM] [VHDL] (net.pn.json)',
-    'ram [Block Memory*] [VHDL] (ram.vhd)', '  u_ram_0_0 - RAMB16_S9 (primitive)', 'sheet [Schematic*] [VHDL] (sheet.sch.json)', 'seq.asm.json', 'ctl.fsm.json']);
+  assert.deepEqual(m.rows(), ['add [C*] [VHDL-93] (add.c)', 'alu [VHDL-93*] (alu.vhd)', 'board [Circuit*] [Schematic] [VHDL-93] (board.circ.json)',
+    'clkgen [Clocking Wizard*] [VHDL-93] (clkgen.vhd)', '  u_bufg_clk0 - BUFG (primitive)', '  u_dcm - DCM_SP (primitive)', '  u_ibufg - IBUFG (primitive)',
+    'cnt [Verilog*] [VHDL-93] (cnt.v)', 'dec [Algebra*] [Schematic] [VHDL-93] (dec.bool.json)', 'mul [C++*] [VHDL-93] (mul.cpp)', 'net [Petri*] [FSM] [VHDL-93] (net.pn.json)',
+    'ram [Block Memory*] [VHDL-93] (ram.vhd)', '  u_ram_0_0 - RAMB16_S9 (primitive)', 'sheet [Schematic*] [VHDL-93] (sheet.sch.json)', 'seq.asm.json', 'ctl.fsm.json']);
   assert.deepEqual(m.tree(), ['constraints/pins.ucf', 'labs/lab1.lab.json', 'sim/tb_alu.vhd', 'src/add.c', 'src/alu.vhd', 'src/board.circ.json', 'src/board.vhd', 'src/clkgen.vhd',
     'src/cnt.v', 'src/ctl.fsm.json', 'src/dec.bool.json', 'src/dec.vhd', 'src/mul.cpp', 'src/net.pn.json', 'src/net.vhd', 'src/ram.vhd', 'src/rom.mem', 'src/seq.asm.json',
     'src/sheet.sch.json', 'src/sheet.vhd']);
@@ -280,7 +280,7 @@ test('usability: the project\'s model: a source of each kind: the Design pane\'s
 test('usability: the project\'s model: the top first, a source removed and back, a module renamed (its file, its editor, the bench\'s unit under test), a clone', () => {
   const m = everyKind();
   m.setTop('cnt');
-  assert.equal(m.rows()[0], '▲cnt [Verilog*] [VHDL] (cnt.v)');
+  assert.equal(m.rows()[0], '▲cnt [Verilog*] [VHDL-93] (cnt.v)');
   m.closeDoc('file:labs/lab1.lab.json');
   assert.equal(m.active, 'file:src/mul.cpp', 'the tab before it in front');
   m.remove('net');
@@ -306,17 +306,17 @@ test('usability: the project\'s model: the ISE style\'s Design pane: the Simulat
   m.add('vhdl', 'alu'); m.add('verilog', 'cnt'); m.add('tb', 'tb_alu', { uut: 'alu', simTop: false }); m.add('ucf', 'pins'); m.add('mem', 'rom');
   assert.equal(m.simTop, '', 'the bench selected in the view, not set');
   m.view = 'sim';
-  assert.deepEqual(m.rows(), ['cnt [Verilog*] [VHDL] (cnt.v)', 'tb_alu [VHDL*] (tb_alu.vhd)', '  uut - alu [VHDL*] (alu.vhd)']);
+  assert.deepEqual(m.rows(), ['cnt [Verilog*] [VHDL-93] (cnt.v)', 'tb_alu [VHDL-93*] (tb_alu.vhd)', '  uut - alu [VHDL-93*] (alu.vhd)']);
   m.view = 'impl';
   // (no top: the constraints and the memory files after the modules; under the top once there is one)
-  assert.deepEqual(m.rows(), ['alu [VHDL*] (alu.vhd)', 'cnt [Verilog*] [VHDL] (cnt.v)', 'pins.ucf', 'rom.mem']);
+  assert.deepEqual(m.rows(), ['alu [VHDL-93*] (alu.vhd)', 'cnt [Verilog*] [VHDL-93] (cnt.v)', 'pins.ucf', 'rom.mem']);
   m.setTop('cnt');
-  assert.deepEqual(m.rows(), ['▲cnt [Verilog*] [VHDL] (cnt.v)', '  pins.ucf', '  rom.mem', 'alu [VHDL*] (alu.vhd)']);
+  assert.deepEqual(m.rows(), ['▲cnt [Verilog*] [VHDL-93] (cnt.v)', '  pins.ucf', '  rom.mem', 'alu [VHDL-93*] (alu.vhd)']);
   // (the project's own constraints file, not written: none listed)
   const n = new ProjectModel('N');
   n.flowFiles = true;
   n.add('vhdl', 'top');
-  assert.deepEqual([n.constraints, n.rows()], ['constraints/top.ucf', ['top [VHDL*] (top.vhd)']]);
+  assert.deepEqual([n.constraints, n.rows()], ['constraints/top.ucf', ['top [VHDL-93*] (top.vhd)']]);
 });
 
 test('usability: the drawings\' models: the first difference said where, ANY matching anything; the editors\' new names; a point\'s distance to a segment', () => {

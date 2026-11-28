@@ -72,76 +72,76 @@ const EXAMPLES = {
     impl: [
       'project H_gates',
       '  chip xc3s250e-4-cp132',
-      '    moduleTop gates [Schematic*] [VHDL] (gates.sch.json)',
+      '    moduleTop gates [Schematic*] [VHDL-93] (gates.sch.json)',
       '      ucf gates.ucf',
     ],
     sim: [
       'project H_gates',
       '  sim Behavioral',
-      '    vhdl tb_gates [VHDL*] (tb_gates.vhd)',
-      '      schematic uut - gates [Schematic*] [VHDL] (gates.sch.json)',
+      '    vhdl tb_gates [VHDL-93*] (tb_gates.vhd)',
+      '      schematic uut - gates [Schematic*] [VHDL-93] (gates.sch.json)',
     ],
-    tips: ['gates: Schematic (Base: its HDL is generated from it) VHDL (Generated from the schematic)'],
+    tips: ['gates: Schematic (Base: its HDL is generated from it) VHDL-93 (Generated from the schematic)'],
   },
   traffic: {
     impl: [
       'project H_traffic',
       '  chip xc3s250e-4-cp132',
-      '    moduleTop top [VHDL*] (top.vhd)',
-      '      verilog u_display - sevenseg [Verilog*] [VHDL] (sevenseg.v)',
-      '      fsm u_fsm - traffic [FSM*] [Schematic] [VHDL] (traffic.fsm.json)',
-      '      algebra u_lamps - lamps [Algebra*] [Schematic] [VHDL] (lamps.bool.json)',
-      '      vhdl u_timer - timer [VHDL*] (timer.vhd)',
+      '    moduleTop top [VHDL-93*] (top.vhd)',
+      '      verilog u_display - sevenseg [Verilog*] [VHDL-93] (sevenseg.v)',
+      '      fsm u_fsm - traffic [FSM*] [Schematic] [VHDL-93] (traffic.fsm.json)',
+      '      algebra u_lamps - lamps [Algebra*] [Schematic] [VHDL-93] (lamps.bool.json)',
+      '      vhdl u_timer - timer [VHDL-93*] (timer.vhd)',
       '      ucf traffic.ucf',
     ],
     sim: [
       'project H_traffic',
       '  sim Behavioral',
-      '    vhdl tb_traffic [VHDL*] (tb_traffic.vhd)',
-      '      vhdl uut - top [VHDL*] (top.vhd)',
-      '        verilog u_display - sevenseg [Verilog*] [VHDL] (sevenseg.v)',
-      '        fsm u_fsm - traffic [FSM*] [Schematic] [VHDL] (traffic.fsm.json)',
-      '        algebra u_lamps - lamps [Algebra*] [Schematic] [VHDL] (lamps.bool.json)',
-      '        vhdl u_timer - timer [VHDL*] (timer.vhd)',
+      '    vhdl tb_traffic [VHDL-93*] (tb_traffic.vhd)',
+      '      vhdl uut - top [VHDL-93*] (top.vhd)',
+      '        verilog u_display - sevenseg [Verilog*] [VHDL-93] (sevenseg.v)',
+      '        fsm u_fsm - traffic [FSM*] [Schematic] [VHDL-93] (traffic.fsm.json)',
+      '        algebra u_lamps - lamps [Algebra*] [Schematic] [VHDL-93] (lamps.bool.json)',
+      '        vhdl u_timer - timer [VHDL-93*] (timer.vhd)',
     ],
     tips: [
-      'top: VHDL (Open)',
-      'u_display - sevenseg: Verilog (Open) VHDL (Translated to VHDL (read-only))',
-      'u_fsm - traffic: FSM (Base: its HDL is generated from it) Schematic (Its gate-level implementation: the state flip-flops and the logic in gates) VHDL (Generated from the state diagram)',
-      'u_lamps - lamps: Algebra (Base: its HDL is generated from it) Schematic (Generated from the Boolean algebra, in its HDL logic form) VHDL (Generated from the Boolean algebra)',
-      'u_timer - timer: VHDL (Open)',
+      'top: VHDL-93 (Open)',
+      'u_display - sevenseg: Verilog (Open) VHDL-93 (Translated to VHDL (read-only))',
+      'u_fsm - traffic: FSM (Base: its HDL is generated from it) Schematic (Its gate-level implementation: the state flip-flops and the logic in gates) VHDL-93 (Generated from the state diagram)',
+      'u_lamps - lamps: Algebra (Base: its HDL is generated from it) Schematic (Generated from the Boolean algebra, in its HDL logic form) VHDL-93 (Generated from the Boolean algebra)',
+      'u_timer - timer: VHDL-93 (Open)',
     ],
   },
   blinky: {
     impl: [
       'project H_blinky',
       '  chip xc3s250e-4-cp132',
-      '    moduleTop top [VHDL*] (top.vhd)',
-      '      vhdl u_count - bcd_counter [VHDL*] (bcd_counter.vhd)',
-      '      verilog u_display - sevenseg [Verilog*] [VHDL] (sevenseg.v)',
-      '      vhdl u_knight - knight [VHDL*] (knight.vhd)',
-      '      verilog u_pre - prescaler [Verilog*] [VHDL] (counter.v)',
-      '      asm u_speed - speed_ctrl [ASM*] [VHDL] (speed_ctrl.asm.json)',
+      '    moduleTop top [VHDL-93*] (top.vhd)',
+      '      vhdl u_count - bcd_counter [VHDL-93*] (bcd_counter.vhd)',
+      '      verilog u_display - sevenseg [Verilog*] [VHDL-93] (sevenseg.v)',
+      '      vhdl u_knight - knight [VHDL-93*] (knight.vhd)',
+      '      verilog u_pre - prescaler [Verilog*] [VHDL-93] (counter.v)',
+      '      asm u_speed - speed_ctrl [ASM*] [VHDL-93] (speed_ctrl.asm.json)',
       '      ucf top.ucf',
     ],
     sim: [
       'project H_blinky',
       '  sim Behavioral',
-      '    vhdl tb_top [VHDL*] (tb_top.vhd)',
-      '      vhdl uut - top [VHDL*] (top.vhd)',
-      '        vhdl u_count - bcd_counter [VHDL*] (bcd_counter.vhd)',
-      '        verilog u_display - sevenseg [Verilog*] [VHDL] (sevenseg.v)',
-      '        vhdl u_knight - knight [VHDL*] (knight.vhd)',
-      '        verilog u_pre - prescaler [Verilog*] [VHDL] (counter.v)',
-      '        asm u_speed - speed_ctrl [ASM*] [VHDL] (speed_ctrl.asm.json)',
+      '    vhdl tb_top [VHDL-93*] (tb_top.vhd)',
+      '      vhdl uut - top [VHDL-93*] (top.vhd)',
+      '        vhdl u_count - bcd_counter [VHDL-93*] (bcd_counter.vhd)',
+      '        verilog u_display - sevenseg [Verilog*] [VHDL-93] (sevenseg.v)',
+      '        vhdl u_knight - knight [VHDL-93*] (knight.vhd)',
+      '        verilog u_pre - prescaler [Verilog*] [VHDL-93] (counter.v)',
+      '        asm u_speed - speed_ctrl [ASM*] [VHDL-93] (speed_ctrl.asm.json)',
     ],
     tips: [
-      'top: VHDL (Open)',
-      'u_count - bcd_counter: VHDL (Open)',
-      'u_display - sevenseg: Verilog (Open) VHDL (Translated to VHDL (read-only))',
-      'u_knight - knight: VHDL (Open)',
-      'u_pre - prescaler: Verilog (Open) VHDL (Translated to VHDL (read-only))',
-      'u_speed - speed_ctrl: ASM (Base: its HDL is generated from it) VHDL (Generated from the state machine)',
+      'top: VHDL-93 (Open)',
+      'u_count - bcd_counter: VHDL-93 (Open)',
+      'u_display - sevenseg: Verilog (Open) VHDL-93 (Translated to VHDL (read-only))',
+      'u_knight - knight: VHDL-93 (Open)',
+      'u_pre - prescaler: Verilog (Open) VHDL-93 (Translated to VHDL (read-only))',
+      'u_speed - speed_ctrl: ASM (Base: its HDL is generated from it) VHDL-93 (Generated from the state machine)',
     ],
   },
 };
@@ -175,7 +175,7 @@ uiTest('Design pane (#1303): a module defined again in another file keeps the fi
   await page.waitFor(() => [...document.querySelectorAll('#hier .row')].some((r) => r.querySelector('.ico')?.dataset.ico === 'warn'), [], { what: 'the redefined row' });
   const r = (await rows(page)).filter((x) => /xxx/.test(x));
   assert.equal(r.length, 2, r.join(' | '));
-  assert.ok(r.some((x) => /^\s*vhdl xxx \[VHDL\*\] \(second\.vhd\)$/.test(x)), r.join(' | '));
+  assert.ok(r.some((x) => /^\s*vhdl xxx \[VHDL-93\*\] \(second\.vhd\)$/.test(x)), r.join(' | '));
   assert.ok(r.some((x) => /^\s*warn xxx \(first\.vhd, redefined in second\.vhd\)$/.test(x)), r.join(' | '));
   // (the library's warning, as before)
   assert.deepEqual(await page.eval(() => window.SilinxApp.S.lib.errors.map((e) => `${e.severity} ${e.file}: ${e.message}`)), ["warning src/second.vhd: module 'xxx' redefined (previous in src/first.vhd)"]);
@@ -196,7 +196,7 @@ uiTest('Design pane (#1303): a module defined again in another file keeps the fi
 uiTest('Design pane (#220, #2872): a badge opens its view; a right-click shows the row\'s menu on its name and on every badge, the drawing\'s commands in it; its Open opens the drawing; no Convert to HDL, HDL as base, Remove Synchronized, truth table of a module', E, async (page) => {
   await makeProject(env, { name: 'H_badges', template: 'gates' });
   await page.openProject('H_badges');
-  await badge(page, 'gates', 'VHDL');
+  await badge(page, 'gates', 'VHDL-93');
   await page.waitFor(() => window.Silinx.active?.id === 'file:src/gates.vhd', [], { what: 'the HDL opened by its badge' });
   // its banner: read-only, generated from the schematic (#1176)
   await page.waitFor(() => document.querySelector('.doc:not([hidden]) [data-sync-banner]')?.textContent === 'Read-only, generated from gates.sch.json', [], { what: 'the HDL editor\'s banner' });
@@ -214,10 +214,10 @@ uiTest('Design pane (#220, #2872): a badge opens its view; a right-click shows t
   const GATES = ['Unset as Top Module', ...MODULE.slice(1)];
   assert.deepEqual(await rowMenu(page, 'gates'), GATES);
   assert.deepEqual(await badgeMenu(page, 'gates', 'Schematic'), GATES);
-  assert.deepEqual(await badgeMenu(page, 'gates', 'VHDL'), GATES);
+  assert.deepEqual(await badgeMenu(page, 'gates', 'VHDL-93'), GATES);
   // its Open: the drawing, as a double-click (not the HDL generated from it)
   await page.eval(() => window.SilinxApp.closeDoc(window.SilinxApp.findDoc('sch:src/gates.sch.json')));
-  await badge(page, 'gates', 'VHDL', { button: 'right' });
+  await badge(page, 'gates', 'VHDL-93', { button: 'right' });
   await page.click('body > .menu-popup .mi', { text: 'Open' });
   await page.waitFor(() => window.Silinx.active?.id === 'sch:src/gates.sch.json', [], { what: 'the schematic opened by the menu\'s Open' });
   // the HDL editor's menu opens the schematic
@@ -234,17 +234,17 @@ uiTest('Design pane (#220, #2872): a badge opens its view; a right-click shows t
   await makeProject(env, { name: 'H_badges2', template: 'traffic' });
   await page.openProject('H_badges2');
   const TRAFFIC = withDrawing(MODULE, 'Convert to ASM chart');
-  for (const b of [null, 'FSM', 'Schematic', 'VHDL']) assert.deepEqual(await (b ? badgeMenu(page, 'u_fsm - traffic', b) : rowMenu(page, 'u_fsm - traffic')), TRAFFIC, b);
-  for (const b of [null, 'Algebra', 'Schematic', 'VHDL']) assert.deepEqual(await (b ? badgeMenu(page, 'u_lamps - lamps', b) : rowMenu(page, 'u_lamps - lamps')), MODULE, b);
+  for (const b of [null, 'FSM', 'Schematic', 'VHDL-93']) assert.deepEqual(await (b ? badgeMenu(page, 'u_fsm - traffic', b) : rowMenu(page, 'u_fsm - traffic')), TRAFFIC, b);
+  for (const b of [null, 'Algebra', 'Schematic', 'VHDL-93']) assert.deepEqual(await (b ? badgeMenu(page, 'u_lamps - lamps', b) : rowMenu(page, 'u_lamps - lamps')), MODULE, b);
   const PLAIN = ['Set as Top Module', 'Open', 'Rename…', 'Duplicate…', 'Remove…', 'Check Syntax', 'View RTL Schematic', 'Edit Symbol', 'Verify Equivalence…', 'Verify Assertions…', ...TB,
     'Convert to Schematic (editable)…', 'Convert to State Machine (ASM)…', 'Convert to State Diagram (FSM)…', 'New Source…', `${IMPORT}…`, 'Source Properties…'];
-  assert.deepEqual(await badgeMenu(page, 'u_timer - timer', 'VHDL'), PLAIN);
+  assert.deepEqual(await badgeMenu(page, 'u_timer - timer', 'VHDL-93'), PLAIN);
   assert.deepEqual(await badgeMenu(page, 'u_display - sevenseg', 'Verilog'), PLAIN);
-  assert.deepEqual(await badgeMenu(page, 'u_lamps - lamps', 'VHDL'), MODULE);
+  assert.deepEqual(await badgeMenu(page, 'u_lamps - lamps', 'VHDL-93'), MODULE);
   await makeProject(env, { name: 'H_badges3', template: 'blinky' });
   await page.openProject('H_badges3');
   const SPEED = withDrawing(MODULE, 'Convert to State Diagram (FSM)…');
-  for (const b of [null, 'ASM', 'VHDL']) assert.deepEqual(await (b ? badgeMenu(page, 'u_speed - speed_ctrl', b) : rowMenu(page, 'u_speed - speed_ctrl')), SPEED, b);
+  for (const b of [null, 'ASM', 'VHDL-93']) assert.deepEqual(await (b ? badgeMenu(page, 'u_speed - speed_ctrl', b) : rowMenu(page, 'u_speed - speed_ctrl')), SPEED, b);
   // a Petri net (its HDL file made when the project opens, #207): the module's menu, the net's View State Machine in it,
   // on its name and on its badges alike
   await makeProject(env, { name: 'H_badges4', top: 'ctl', files: { 'src/ctl.pn.json': JSON.stringify(newPetri('ctl', 'vhdl'), null, 2) } });
@@ -288,12 +288,12 @@ uiTest('every source has its HDL (#207): a schematic without an HDL file gets it
   assert.deepEqual(await rows(page), [
     'project teste',
     '  chip xc3s250e-4-cp132',
-    '    moduleTop esq [Schematic*] [VHDL] (esq.sch.json)',
+    '    moduleTop esq [Schematic*] [VHDL-93] (esq.sch.json)',
     // (the decoder's block: its composition, not the HDL entity generated for it, esq_d2_4e, #4984)
-    '      schematic xlxi_1 - D2_4E [Schematic*] [VHDL] (composition)',
-    '        schematic U0 - D1_2E [Schematic*] [VHDL] (composition)',
-    '        schematic U1 - D1_2E [Schematic*] [VHDL] (composition)',
-    '        schematic U2 - D1_2E [Schematic*] [VHDL] (composition)',
+    '      schematic xlxi_1 - D2_4E [Schematic*] [VHDL-93] (composition)',
+    '        schematic U0 - D1_2E [Schematic*] [VHDL-93] (composition)',
+    '        schematic U1 - D1_2E [Schematic*] [VHDL-93] (composition)',
+    '        schematic U2 - D1_2E [Schematic*] [VHDL-93] (composition)',
   ]);
   // opened again: nothing more to generate, the same rows
   await page.openProject('teste');
@@ -328,7 +328,7 @@ async function newOrOpen(page, k) {
   }
   await page.waitFor((id) => window.Silinx.active?.id === id, [k.id], { what: `the editor of ${k.file}` });
 }
-for (const [lang, L, ext] of [['vhdl', 'VHDL', 'vhd'], ['verilog', 'Verilog', 'v']]) {
+for (const [lang, L, ext] of [['vhdl', 'VHDL-93', 'vhd'], ['verilog', 'Verilog', 'v']]) {
   uiTest(`every source has its HDL (#207): New Source of a schematic, truth table and Petri net creates its HDL file at once, an ASM chart and state diagram with states have it; its row: [drawing*] [${L}] (preferred language ${L}, #220)`, E, async (page) => {
     const pj = `H_new_${lang}`;
     await makeProject(env, { name: pj, top: '', preferredLanguage: lang, files: charts(lang) });
@@ -404,25 +404,25 @@ uiTest('Design pane (#207) from the keyboard: ↑ / ↓ select, ← / → collap
   await page.key('Tab');
   assert.equal(await at(), 'u_fsm - traffic Schematic');
   await page.key('Tab');
-  assert.equal(await at(), 'u_fsm - traffic VHDL');
+  assert.equal(await at(), 'u_fsm - traffic VHDL-93');
   await page.key('Enter');
   await page.waitFor(() => window.Silinx.active?.id === 'file:src/traffic.vhd', [], { what: 'the HDL opened from its badge' });
   // only the selected row's badges are on the Tab path
-  assert.deepEqual(await page.eval(() => [...document.querySelectorAll('#hier .badge[tabindex="0"]')].map((b) => b.closest('.row').querySelector('.lbl').textContent + ':' + b.textContent)), ['u_fsm - traffic:FSM', 'u_fsm - traffic:Schematic', 'u_fsm - traffic:VHDL']);
+  assert.deepEqual(await page.eval(() => [...document.querySelectorAll('#hier .badge[tabindex="0"]')].map((b) => b.closest('.row').querySelector('.lbl').textContent + ':' + b.textContent)), ['u_fsm - traffic:FSM', 'u_fsm - traffic:Schematic', 'u_fsm - traffic:VHDL-93']);
 });
 
-uiTest('Design pane (#207, #220) in Portuguese: the badges [FSM] [Álgebra] [VHDL] [Verilog] and their tips; a badge\'s menu', E, async (page) => {
+uiTest('Design pane (#207, #220) in Portuguese: the badges [FSM] [Álgebra] [VHDL-93] [Verilog] and their tips; a badge\'s menu', E, async (page) => {
   await makeProject(env, { name: 'H_pt', template: 'traffic' });
   await page.openProject('H_pt');
   await page.eval(async () => { (await import('/js/i18n.js')).setLanguage('pt'); });
   try {
     await page.waitFor(() => [...document.querySelectorAll('#hier .badge')].some((b) => b.textContent === 'Álgebra'), [], { what: 'the badges in Portuguese' });
     assert.deepEqual(await tips(page), [
-      'top: VHDL (Abrir)',
-      'u_display - sevenseg: Verilog (Abrir) VHDL (Traduzido para VHDL (só de leitura))',
-      'u_fsm - traffic: FSM (Base: o seu HDL é gerado a partir daqui) Esquemático (A sua implementação em portas lógicas: os flip-flops do estado e a lógica em portas) VHDL (Gerado a partir do diagrama de estados)',
-      'u_lamps - lamps: Álgebra (Base: o seu HDL é gerado a partir daqui) Esquemático (Gerado a partir da álgebra booleana, na sua forma da lógica do HDL) VHDL (Gerado a partir da álgebra booleana)',
-      'u_timer - timer: VHDL (Abrir)',
+      'top: VHDL-93 (Abrir)',
+      'u_display - sevenseg: Verilog (Abrir) VHDL-93 (Traduzido para VHDL (só de leitura))',
+      'u_fsm - traffic: FSM (Base: o seu HDL é gerado a partir daqui) Esquemático (A sua implementação em portas lógicas: os flip-flops do estado e a lógica em portas) VHDL-93 (Gerado a partir do diagrama de estados)',
+      'u_lamps - lamps: Álgebra (Base: o seu HDL é gerado a partir daqui) Esquemático (Gerado a partir da álgebra booleana, na sua forma da lógica do HDL) VHDL-93 (Gerado a partir da álgebra booleana)',
+      'u_timer - timer: VHDL-93 (Abrir)',
     ]);
     // the row's menu on every badge (#2872), the drawing's commands in it
     const fsm = await rowMenu(page, 'u_fsm - traffic');
@@ -430,7 +430,7 @@ uiTest('Design pane (#207, #220) in Portuguese: the badges [FSM] [Álgebra] [VHD
     assert.deepEqual(await badgeMenu(page, 'u_fsm - traffic', 'FSM'), fsm);
     assert.deepEqual(await badgeMenu(page, 'u_lamps - lamps', 'Álgebra'), await rowMenu(page, 'u_lamps - lamps'));
     // the HDL editor's banner
-    await badge(page, 'u_lamps - lamps', 'VHDL');
+    await badge(page, 'u_lamps - lamps', 'VHDL-93');
     await page.waitFor(() => document.querySelector('.doc:not([hidden]) [data-sync-banner]')?.textContent === 'Só de leitura, gerado a partir de lamps.bool.json', [], { what: 'the banner in Portuguese' });
   } finally {
     await page.eval(async () => { (await import('/js/i18n.js')).setLanguage('en'); });
@@ -519,7 +519,7 @@ uiTest('drawings whose base was their HDL (before #220) that cannot be made agai
   assert.deepEqual(await rows(page), [
     'project H_mig_sch',
     '  chip xc3s250e-4-cp132',
-    '    moduleTop gates [VHDL*] (gates.vhd)',
+    '    moduleTop gates [VHDL-93*] (gates.vhd)',
     '      ucf gates.ucf',
   ]);
   await page.openProject('H_mig_sch');
@@ -547,11 +547,11 @@ end architecture rtl;
   assert.deepEqual(await rows(page), [
     'project H_mig_plain',
     '  chip xc3s250e-4-cp132',
-    '    moduleTop top [VHDL*] (top.vhd)',
-    '      verilog u_display - sevenseg [Verilog*] [VHDL] (sevenseg.v)',
-    '      vhdl u_fsm - traffic [VHDL*] (traffic.vhd)',
-    '      algebra u_lamps - lamps [Algebra*] [Schematic] [VHDL] (lamps.bool.json)',
-    '      vhdl u_timer - timer [VHDL*] (timer.vhd)',
+    '    moduleTop top [VHDL-93*] (top.vhd)',
+    '      verilog u_display - sevenseg [Verilog*] [VHDL-93] (sevenseg.v)',
+    '      vhdl u_fsm - traffic [VHDL-93*] (traffic.vhd)',
+    '      algebra u_lamps - lamps [Algebra*] [Schematic] [VHDL-93] (lamps.bool.json)',
+    '      vhdl u_timer - timer [VHDL-93*] (timer.vhd)',
     '      ucf traffic.ucf',
   ]);
 }, { ui: 'ise' });
@@ -564,7 +564,7 @@ uiTest('a drawing\'s HDL language changed (a schematic\'s Language; a Petri net\
   for (const k of KINDS) {
     await newOrOpen(page, k);
     await page.waitFor((f, h) => window.Silinx.hdlToSch?.[h] === f, [k.file, `src/${k.name}.vhd`], { what: `${k.file} linked to its VHDL` });
-    for (const [lang, ext, other, L] of [['verilog', 'v', 'vhd', 'Verilog'], ['vhdl', 'vhd', 'v', 'VHDL']]) {
+    for (const [lang, ext, other, L, B] of [['verilog', 'v', 'vhd', 'Verilog', 'Verilog'], ['vhdl', 'vhd', 'v', 'VHDL', 'VHDL-93']]) {
       // (a Petri net: in Source Properties, its editor has no language of its own, #2254)
       if (k.file.endsWith('.pn.json')) {
         await page.eval((f) => { import('/js/wizards.js').then((w) => w.sourceProperties(f)); }, k.file);
@@ -585,9 +585,9 @@ uiTest('a drawing\'s HDL language changed (a schematic\'s Language; a Petri net\
       assert.equal(readStamp(await readWs(env, 'H_lang', `src/${k.name}.${ext}`)).body, viewHdl(k.file, JSON.stringify({ ...d, generatedFile: undefined })).text);
       // the links and the file tree are set while the project is read again, the Design pane drawn after it
       await page.waitFor((n, l) => [...document.querySelectorAll('#hier .row')].some((r) => r.querySelector('.lbl').textContent === n
-        && [...r.querySelectorAll('.badge')].some((b) => b.textContent === l)), [k.name, L], { what: `the row of ${k.name} with [${L}]` });
+        && [...r.querySelectorAll('.badge')].some((b) => b.textContent === l)), [k.name, B], { what: `the row of ${k.name} with [${B}]` });
       const row = (await rows(page)).find((r) => r.trim().startsWith(`${k.ico} ${k.name} `));
-      assert.equal(row?.trim(), `${k.ico} ${k.name} [${k.badge}*]${k.views || ''} [${L}] (${k.file.split('/').pop()})`);
+      assert.equal(row?.trim(), `${k.ico} ${k.name} [${k.badge}*]${k.views || ''} [${B}] (${k.file.split('/').pop()})`);
     }
   }
   assert.doesNotMatch(await page.consoleText(), /WARNING|ERROR/);
@@ -621,7 +621,7 @@ uiTest('#2877 Set as Top Module on an instantiated module: it is the first root,
   await page.openProject('H_nested_top');
   await page.leftTab('design');
   const head = ['project H_nested_top', '  chip xc3s250e-4-cp132'];
-  const before = [...head, '    moduleTop a [VHDL*] (a.vhd)', '      verilog u_b - b [Verilog*] [VHDL] (b.v)'];
+  const before = [...head, '    moduleTop a [VHDL-93*] (a.vhd)', '      verilog u_b - b [Verilog*] [VHDL-93] (b.v)'];
   const tops = () => page.eval(() => [...document.querySelectorAll('#hier .row.top-mod')].map((r) => r.querySelector('.lbl').textContent));
   const setTop = async (label) => {
     await page.treeRow('#hier', label, { right: true, exact: true });
@@ -634,7 +634,7 @@ uiTest('#2877 Set as Top Module on an instantiated module: it is the first root,
   // b, under a, the top: the first root, its icon and its style; a a root after it, b a plain instance under it
   await setTop('u_b - b');
   await page.waitFor(() => window.Silinx.project.top === 'b', [], { what: 'b the top' });
-  const after = [...head, '    moduleTop b [Verilog*] [VHDL] (b.v)', '    vhdl a [VHDL*] (a.vhd)', '      verilog u_b - b [Verilog*] [VHDL] (b.v)'];
+  const after = [...head, '    moduleTop b [Verilog*] [VHDL-93] (b.v)', '    vhdl a [VHDL-93*] (a.vhd)', '      verilog u_b - b [Verilog*] [VHDL-93] (b.v)'];
   await page.waitFor((n) => document.querySelectorAll('#hier .row').length === n, [after.length], { what: 'b a root' });
   assert.deepEqual(await rows(page), after);
   assert.deepEqual(await tops(page), ['b']);
@@ -666,9 +666,9 @@ uiTest('#3500 a generate chain of 20 000 branches: its instances in the Design p
   await makeProject(env, { name: 'H_gen_chain', top: 'top', files: { 'src/top.v': TOP, 'src/chain.v': V, 'src/vchain.vhd': H, 'src/leaf.v': LEAF } });
   await page.openProject('H_gen_chain');
   await page.leftTab('design');
-  const want = ['project H_gen_chain', '  chip xc3s250e-4-cp132', '    moduleTop top [Verilog*] [VHDL] (top.v)',
-    '      verilog u_c - chain [Verilog*] [VHDL] (chain.v)', '        verilog last.u_leaf - leaf [Verilog*] [VHDL] (leaf.v)', '        verilog u_other - leaf [Verilog*] [VHDL] (leaf.v)',
-    '      vhdl u_v - vchain [VHDL*] (vchain.vhd)', '        verilog g.u_leaf - leaf [Verilog*] [VHDL] (leaf.v)', '        verilog u_other - leaf [Verilog*] [VHDL] (leaf.v)'];
+  const want = ['project H_gen_chain', '  chip xc3s250e-4-cp132', '    moduleTop top [Verilog*] [VHDL-93] (top.v)',
+    '      verilog u_c - chain [Verilog*] [VHDL-93] (chain.v)', '        verilog last.u_leaf - leaf [Verilog*] [VHDL-93] (leaf.v)', '        verilog u_other - leaf [Verilog*] [VHDL-93] (leaf.v)',
+    '      vhdl u_v - vchain [VHDL-93*] (vchain.vhd)', '        verilog g.u_leaf - leaf [Verilog*] [VHDL-93] (leaf.v)', '        verilog u_other - leaf [Verilog*] [VHDL-93] (leaf.v)'];
   await page.waitFor((n) => document.querySelectorAll('#hier .row').length === n, [want.length], { what: 'the hierarchy', timeout: 30000 });
   assert.deepEqual(await rows(page), want);
   await page.treeRow('#hier', 'top', { exact: true });

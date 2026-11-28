@@ -111,6 +111,7 @@ export function normalizeProjectJson(saved, name) {
   // (a project read, made before the Optimization or saying none: Fast, Speed at Normal, #2470; a new one Fast too, #4828)
   json.impl = { ...base.impl, optMode: 'Speed', optLevel: 1, ...(plain(saved.impl) ? saved.impl : {}) };
   if (saved.preferredLanguage === 'vhdl' || saved.preferredLanguage === 'verilog') json.preferredLanguage = saved.preferredLanguage;
+  if (saved.vhdlStandard === '2008') json.vhdlStandard = '2008';   // (its VHDL standard, #6147: none, VHDL-93)
   if (plain(saved.sourceLanguage)) json.sourceLanguage = saved.sourceLanguage;
   if (plain(saved.system)) json.system = saved.system;   // (a System's Simulation and Emulation Properties, #5581, #5612, #6077)
   if (typeof saved.synthTool === 'string') json.synthTool = saved.synthTool;
@@ -167,7 +168,7 @@ export function projectFromZip(name, gated, { xiseProject, textOf }) {
       const n = normalizeProjectJson(saved, name);
       warnings.push(...n.warnings);
       // an ISE project exported by Silinx: the settings ISE does not know about come from silinx.json
-      p.json = xe ? { ...p.json, board: n.json.board ?? p.json.board, stimuli: n.json.stimuli, preferredLanguage: n.json.preferredLanguage, impl: { ...p.json.impl, ...n.json.impl } } : n.json;
+      p.json = xe ? { ...p.json, board: n.json.board ?? p.json.board, stimuli: n.json.stimuli, preferredLanguage: n.json.preferredLanguage, ...(n.json.vhdlStandard ? { vhdlStandard: n.json.vhdlStandard } : {}), impl: { ...p.json.impl, ...n.json.impl } } : n.json;
       if (!xe) {
         for (const f of n.json.files) if (p.files[f.path] === undefined) missing.push(f.path);
         // (a constraints file not in the zip is missing, but the device's default, a new project's not written yet, #4288, #4356)

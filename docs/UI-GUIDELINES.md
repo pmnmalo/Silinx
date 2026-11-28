@@ -136,9 +136,9 @@ viewer of its own:
 ## The Design pane
 
 - One row per module: its drawing's badge first (the base, which opens it), the views made from it next (`[FSM]` of a
-  Petri net, `[ASM]` of a C source), its HDL last (`[VHDL]` / `[Verilog]`). A badge's right-click opens the module's
-  commands, which also hold every view its badges open.
-- A design and simulation project shows no HDL (#3891, `web/js/design-only.js`): no `[VHDL]` / `[Verilog]` badges, no
+  Petri net, `[ASM]` of a C source), its HDL last (`[VHDL-93]` or `[VHDL-2008]`, the project's VHDL standard, #6147;
+  `[Verilog]`). A badge's right-click opens the module's commands, which also hold every view its badges open.
+- A design and simulation project shows no HDL (#3891, `web/js/design-only.js`): no HDL badges, no
   Show VHDL / Verilog Beside.
 
 ## Messages

@@ -9,6 +9,7 @@ import { orderExamples, exampleModes, exampleName, exampleBoardType } from '../c
 import { nameUnnamed } from '../core/schname.js';
 import { SYSTEM_KIND, DESIGN_KIND, isSystemProject, isDesignOnly, newSystemKind, offeredExamples } from '../core/project-kind.js';
 import { PROFILES, profileOf } from '../core/project-profile.js';
+import { LANGUAGE_IDS, languageOf, parseLanguage, withLanguage } from '../core/preferred-language.js';
 import { MODES, modeOf, newProjectProfile } from '../core/project-mode.js';
 import { systemsOn, SYSTEMS_OFF } from '../core/build-channel.js';
 import { placeText } from '../core/project-place.js';
@@ -152,7 +153,7 @@ export const PROJECT_TOOLS = [
     description: 'Make a new empty project in the workspace for a board (list_devices; default: the Basys2-250\'s device, no board); then write_file its sources (a test bench in sim/) and set_top. mode circuit (profile logic, Digital Logic): no board, device or constraints; drawings (new_source) simulated with test_bench_wizard and simulate; no implementation, emulation or programming (set_design_properties with a board makes it a board project); mode system: devices linked in a System.',
     inputSchema: { type: 'object', properties: { name: STR('The new project\'s name: a letter, then up to 63 letters, digits, - and _.'), board: STR('The board (list_devices).'), variant: STR('The board\'s variant (default: the board\'s), e.g. 100 or 250 for the Basys2.'), mode: { type: 'string', enum: MODES.map(m => m.id), description: `Its mode: ${MODES.map(m => `${m.id} (${m.short})`).join(', ')}.` },
       profile: { type: 'string', enum: PROFILES.map(p => p.id), description: `Its profile, finer than its mode: ${PROFILES.map(p => `${p.id} (${p.label}: ${PROFILE_SHORT[p.id]})`).join(', ')}.` },
-      language: { type: 'string', enum: ['vhdl', 'verilog'], description: 'Its Preferred Language, as New Project\'s (default vhdl).' },
+      language: { type: 'string', enum: [...LANGUAGE_IDS, 'vhdl'], description: 'Its Preferred Language, as New Project\'s: vhdl-93 (the default; vhdl, as before), vhdl-2008 (its VHDL standard, its VHDL sources\' badge) or verilog.' },
       runtime: { type: 'string', enum: ['micropython', 'circuitpython'], description: 'A Pico\'s Python.' } }, required: ['name'], additionalProperties: false },
     annotations: { readOnlyHint: false, destructiveHint: false },
     async run({ name, board, variant, mode, profile: given0, language, runtime }) {
@@ -179,9 +180,9 @@ export const PROJECT_TOOLS = [
       if (board || variant) ({ board, device } = await boardDevice(board, variant));
       try { await P.createProject({ name, device, board, kind: designOnly ? DESIGN_KIND : null, madeBy: 'mcp' }); } catch (e) { throw toolError(e.message); }
       // (its Preferred Language, New Project's; its top added as any module, new_source or write_file, #5786)
-      if (language !== undefined) await P.updateProject(name, pj => ({ ...pj, preferredLanguage: language }));
+      if (language !== undefined) await P.updateProject(name, pj => withLanguage(pj, parseLanguage(language)));
       const pj = await P.readProject(name);
-      const more = language !== undefined ? { preferredLanguage: pj.preferredLanguage } : {};
+      const more = language !== undefined ? { preferredLanguage: pj.preferredLanguage, language: languageOf(pj) } : {};
       if (designOnly) return { text: `Empty Digital Logic project '${name}' made (a design and simulation project). Add its drawings with new_source, then set_top.`, data: { project: name, kind: DESIGN_KIND, mode: 'circuit', board: null, device: null, trusted: false } };
       return { text: `Empty project '${name}' made: ${pj.board || 'no board'} (${deviceName(pj.device)}). Write its sources with write_file, then set_top.${UNTRUSTED}`, data: { project: name, mode: 'board', board: pj.board || null, device: pj.device, ...more, trusted: false } };
     },

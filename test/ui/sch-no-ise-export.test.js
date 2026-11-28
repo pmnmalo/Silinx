@@ -34,13 +34,13 @@ const NO_EXPORT = (m) => !m.some((x) => /ISE Schematic|Esquemático ISE/.test(x)
 const OTHER = 'library ieee;\nuse ieee.std_logic_1164.all;\n\nentity parity is\n  port (a, b : in std_logic; p : out std_logic);\nend parity;\n\narchitecture rtl of parity is\nbegin\n  p <= a xor b;\nend rtl;\n';
 const W_GATE = 'WARNING: src/gate.sch.json has no HDL file: src/gate.vhd exists already and holds something else. Generate HDL File… (its right-click menu in the Design pane) writes its HDL to src/gate_sch.vhd.';
 
-uiTest('#3313 the gates example\'s schematic: no Export as ISE Schematic (.sch)… in its module\'s menu (row, [Schematic], [VHDL]), in English and in Portuguese; no warnings', E, async (page) => {
+uiTest('#3313 the gates example\'s schematic: no Export as ISE Schematic (.sch)… in its module\'s menu (row, [Schematic], [VHDL-93]), in English and in Portuguese; no warnings', E, async (page) => {
   await makeProject(env, { name: 'X_gates', template: 'gates' });
   await page.openProject('X_gates');
   for (const lang of ['en', 'pt']) {
     await language(page, lang);
     try {
-      for (const m of [await rowMenu(page, 'gates'), await badgeMenu(page, 'gates', lang === 'pt' ? 'Esquemático' : 'Schematic'), await badgeMenu(page, 'gates', 'VHDL')]) {
+      for (const m of [await rowMenu(page, 'gates'), await badgeMenu(page, 'gates', lang === 'pt' ? 'Esquemático' : 'Schematic'), await badgeMenu(page, 'gates', 'VHDL-93')]) {
         assert.ok(NO_EXPORT(m), m.join(' | '));
         assert.ok(m.includes(lang === 'pt' ? 'Remover…' : 'Remove…'), m.join(' | '));
       }

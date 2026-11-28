@@ -74,17 +74,17 @@ uiTest('Design Properties, Preferred Language Verilog: the state diagram and the
   // the Design pane: the drawings' HDL badge [Verilog], last; the HDL modules as they were, but their translation badge
   // (#2693): [Verilog] on a VHDL module's row, none on the Verilog one's
   await page.waitFor(() => [...document.querySelectorAll('#hier .row')].some((r) => r.querySelector('.lbl').textContent.endsWith('traffic') && [...r.querySelectorAll('.badge')].some((b) => b.textContent === 'Verilog')), [], { what: 'the row of traffic with [Verilog]' });
-  assert.ok(before.includes('verilog u_display - sevenseg [Verilog*] [VHDL] (sevenseg.v)'), before.join('\n'));
-  assert.deepEqual(await rows(page), before.map((r) => (/^(fsm|algebra) /.test(r) ? r.replace('[VHDL]', '[Verilog]')
-    : r.replace('[VHDL*] (', '[VHDL*] [Verilog] (').replace('[Verilog*] [VHDL] (', '[Verilog*] ('))));
+  assert.ok(before.includes('verilog u_display - sevenseg [Verilog*] [VHDL-93] (sevenseg.v)'), before.join('\n'));
+  assert.deepEqual(await rows(page), before.map((r) => (/^(fsm|algebra) /.test(r) ? r.replace('[VHDL-93]', '[Verilog]')
+    : r.replace('[VHDL-93*] (', '[VHDL-93*] [Verilog] (').replace('[Verilog*] [VHDL-93] (', '[Verilog*] ('))));
   // (a state diagram's row: its Schematic badge between, #4910, #4977)
-  assert.ok(before.some((r) => /^fsm .*\[FSM\*\] (\[Schematic\] )?\[VHDL\]/.test(r)) && before.some((r) => /^algebra .*\[VHDL\]/.test(r)), before.join('\n'));
+  assert.ok(before.some((r) => /^fsm .*\[FSM\*\] (\[Schematic\] )?\[VHDL-93\]/.test(r)) && before.some((r) => /^algebra .*\[VHDL-93\]/.test(r)), before.join('\n'));
   // the open editor follows: its model in Verilog, linked to the Verilog file (its next edit keeps them)
   assert.deepEqual(await page.eval(() => { const m = window.Silinx.docs.find((d) => d.fsmEditor).fsmEditor.getModel(); return [m.lang, m.generatedFile]; }), ['verilog', 'src/traffic.v']);
 
   // back to VHDL: the files shipped with the example
-  await preferLanguage(page, 'vhdl');
-  await page.waitConsole(/^Preferred Language: VHDL \(2 drawing\(s\) now in it, their HDL made again in it\)\.$/m);
+  await preferLanguage(page, 'vhdl-93');
+  await page.waitConsole(/^Preferred Language: VHDL-93 \(2 drawing\(s\) now in it, their HDL made again in it\)\.$/m);
   await page.waitFor(() => window.Silinx.hdlToSch?.['src/traffic.vhd'] && window.Silinx.hdlToSch?.['src/lamps.vhd'], [], { what: 'the drawings linked to their VHDL' });
   assert.deepEqual(await state(page), was);
   assert.deepEqual(['src/traffic.v', 'src/lamps.v'].map((f) => exists('PrefLang', f)), [false, false], 'the Verilog files removed');

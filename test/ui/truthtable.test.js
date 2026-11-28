@@ -137,7 +137,7 @@ uiTest('Truth Table: new table, cells, K-map and SOP, linked VHDL module followi
   // the hierarchy shows the module with its table, its views as badges: the table the base, its
   // schematic (#694), the HDL (#207)
   await page.waitFor(() => [...document.querySelectorAll('#hier .row')].some((r) => /maj3/.test(r.textContent) && /maj3\.bool\.json/.test(r.textContent)), [], { what: 'maj3 (maj3.bool.json) in the hierarchy' });
-  assert.deepEqual(await page.eval(() => [...document.querySelectorAll('#hier .row')].filter((r) => r.querySelector('.lbl').textContent === 'maj3').map((r) => [...r.querySelectorAll('.badge')].map((b) => `${b.textContent}${b.classList.contains('base') ? '*' : ''}`))), [['Algebra*', 'Schematic', 'VHDL']]);
+  assert.deepEqual(await page.eval(() => [...document.querySelectorAll('#hier .row')].filter((r) => r.querySelector('.lbl').textContent === 'maj3').map((r) => [...r.querySelectorAll('.badge')].map((b) => `${b.textContent}${b.classList.contains('base') ? '*' : ''}`))), [['Algebra*', 'Schematic', 'VHDL-93']]);
   // the HDL editor (opened) is read-only, its banner says so and links to the table (#1176)
   await page.waitFor(() => window.Silinx.active?.id === 'file:src/maj3.vhd' && /^Read-only, generated from maj3\.bool\.json$/.test(document.querySelector('.doc:not([hidden]) [data-sync-banner]')?.textContent || ''), [], { what: 'HDL editor banner' });
   assert.equal(await page.eval(() => window.Silinx.active.editor.readOnly()), true);
@@ -283,7 +283,7 @@ uiTest('Truth Table with many outputs (#176): 4 -> 16 outputs, cells of output 6
   assert.deepEqual(await consoleAfterOpen(page), ['ERROR: At least 1 output']);   // (the refused shape's, above: the console's, #4747)
   // the old schematic: a module of its own, beside the table's (Table, Schematic, VHDL)
   const rows = await page.eval(() => Object.fromEntries([...document.querySelectorAll('#hier .row')].filter((r) => /^many/.test(r.querySelector('.lbl').textContent)).map((r) => [r.querySelector('.lbl').textContent, [...r.querySelectorAll('.badge')].map((b) => `${b.textContent}${b.classList.contains('base') ? '*' : ''}`)])));
-  assert.deepEqual(rows, { many: ['Algebra*', 'Schematic', 'VHDL'], many_sch: ['Schematic*', 'VHDL'] });
+  assert.deepEqual(rows, { many: ['Algebra*', 'Schematic', 'VHDL-93'], many_sch: ['Schematic*', 'VHDL-93'] });
   await page.eval(() => window.SilinxApp.openFile('src/many.vhd'));
   assert.deepEqual(await problemRows(page), ['ERROR:Silinx - At least 1 output']);   // (the refused shape's only, #4747)
   assert.match(vhd, /y0, y1, y2, y3, y4, y5, y6, y7, y8, y9, y10, y11, y12, y13, y14, y15 : out std_logic/);
@@ -577,7 +577,7 @@ end rtl;
   // ---- its HDL language (#696; the project's Preferred Language, no choice in its toolbar, #2257): Verilog, then VHDL again; the file made again in it, the other removed, the
   // badge follows, the instance in top and the schematic keep working
   const row = (n) => page.eval((m) => { const r = [...document.querySelectorAll('#hier .row')].find((e) => e.querySelector('.lbl').textContent === m); return r && [...r.querySelectorAll('.badge')].map((b) => b.textContent); }, n);
-  for (const [lang, L, ext, other] of [['verilog', 'Verilog', 'v', 'vhd'], ['vhdl', 'VHDL', 'vhd', 'v']]) {
+  for (const [lang, L, ext, other, B] of [['verilog', 'Verilog', 'v', 'vhd', 'Verilog'], ['vhdl', 'VHDL', 'vhd', 'v', 'VHDL-93']]) {
     await page.eval(() => window.SilinxApp.openTt('src/fa.bool.json'));
     await page.waitFor(() => window.Silinx.active?.id === 'tt:src/fa.bool.json');
     await page.eval(async (l) => { await (await import('/js/drawings-lang.js')).drawingsInLanguage(l); }, lang);
@@ -589,9 +589,9 @@ end rtl;
     assert.match(code, lang === 'verilog' ? /^module fa \(/m : /^entity fa is/m);
     assert.match(code, /\(NOR gates only, from the minimal POS/);
     assert.deepEqual(simTable(code, `fa.${ext}`, 'fa'), fa.table);
-    // the Design pane: top instances it, its row [Algebra*] [Schematic] [L]
-    await page.waitFor((l) => [...document.querySelectorAll('#hier .row')].some((r) => /fa$/.test(r.querySelector('.lbl').textContent) && [...r.querySelectorAll('.badge')].some((b) => b.textContent === l)), [L], { what: `the row of fa with [${L}]` });
-    assert.deepEqual(await row('u_fa - fa'), ['Algebra', 'Schematic', L]);
+    // the Design pane: top instances it, its row [Algebra*] [Schematic] [B]
+    await page.waitFor((l) => [...document.querySelectorAll('#hier .row')].some((r) => /fa$/.test(r.querySelector('.lbl').textContent) && [...r.querySelectorAll('.badge')].some((b) => b.textContent === l)), [B], { what: `the row of fa with [${B}]` });
+    assert.deepEqual(await row('u_fa - fa'), ['Algebra', 'Schematic', B]);
     await page.eval(() => window.SilinxApp.openFile('src/top.vhd'));
     await page.waitFor(() => window.Silinx.active?.id === 'file:src/top.vhd');
     assert.deepEqual(await problemRows(page), []);
@@ -620,7 +620,7 @@ end rtl;
     '✓Como nas Definições', 'Eletrónica / Engenharia: a\u0305.b + c', 'Só texto: /a.b + c', 'Lógica / Teoria de conjuntos: ¬a ∧ b ∨ c', 'VHDL: (not a and b) or c', 'Verilog: (~a & b) | c']);   // (its notation, #3939)
   assert.deepEqual(await page.eval((t) => [...document.querySelectorAll(`${t} .tt-nand b, ${t} .tt-nor b, ${t} .tt-nand .tt-cost`)].map((b) => b.textContent), T), ['Forma NAND', '4 termo(s), 12 literal(is); portas: 3 NAND2, 4 NAND3, 1 NAND4', 'Forma NOR']);
   // the Design pane's badges and the schematic's bar
-  assert.deepEqual(await page.eval(() => [...[...document.querySelectorAll('#hier .row')].find((r) => r.querySelector('.lbl').textContent === 'u_fa - fa').querySelectorAll('.badge')].map((b) => b.textContent)), ['Álgebra', 'Esquemático', 'VHDL']);
+  assert.deepEqual(await page.eval(() => [...[...document.querySelectorAll('#hier .row')].find((r) => r.querySelector('.lbl').textContent === 'u_fa - fa').querySelectorAll('.badge')].map((b) => b.textContent)), ['Álgebra', 'Esquemático', 'VHDL-93']);
   assert.equal(await page.eval(() => window.Silinx.docs.find((d) => d.id === 'ttsch:src/fa.bool.json').el.querySelector('.se-banner').textContent), 'Só de leitura, gerado a partir de fa.bool.json');
   assert.equal(await page.eval((t) => document.querySelector(`${t} .tt-expr-in`).title, T), "Operadores: / ' ~ (NOT), . · * (AND), ⊕ ^ ou xor (XOR), xnor, + (OR)");
   await setLang('en');

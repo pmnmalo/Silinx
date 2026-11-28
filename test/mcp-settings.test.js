@@ -170,3 +170,30 @@ test('#3710 set_design_properties: another board, its clock and inputs\' levels 
   assert.equal(same.data.generics, null);
   assert.ok(!/the defaults of its generics/.test(same.text), same.text);
 });
+
+test('#6147 the Preferred Language VHDL-93, VHDL-2008 or Verilog: new_project\'s, set_design_properties\'; the old vhdl read as VHDL-93; ISE\'s VHDL Source Analysis Standard', async () => {
+  const n = await ok('new_project', { name: 'v8', board: 'basys2', language: 'vhdl-2008' });
+  assert.deepEqual([n.data.preferredLanguage, n.data.language], ['vhdl', 'vhdl-2008']);
+  assert.deepEqual([(await P.readProject('v8')).preferredLanguage, (await P.readProject('v8')).vhdlStandard], ['vhdl', '2008']);
+  const { exportXise, importXise } = await import('../core/xise.js');
+  const xise = exportXise(await P.readProject('v8'), { sources: {} });
+  assert.match(xise, /xil_pn:name="VHDL Source Analysis Standard" xil_pn:value="VHDL-200X"/);
+  assert.equal(importXise(xise).vhdlStandard, '2008');
+  // (VHDL-2008 to VHDL-93: the same HDL, no drawing made again; the standard gone, ISE's default written for none)
+  const r = await ok('set_design_properties', { project: 'v8', preferred_language: 'vhdl-93' });
+  assert.match(r.text, /^Preferred Language: VHDL-93\.\nDevice set to /m);
+  assert.deepEqual([r.data.preferredLanguage, r.data.language], ['vhdl', 'vhdl-93']);
+  assert.equal('vhdlStandard' in await P.readProject('v8'), false);
+  const x93 = exportXise(await P.readProject('v8'), { sources: {} });
+  assert.doesNotMatch(x93, /VHDL Source Analysis Standard/);
+  assert.equal(importXise(x93).vhdlStandard, undefined);
+  // (the old value: VHDL-93, nothing changed then; Verilog; back to VHDL-2008)
+  assert.doesNotMatch((await ok('set_design_properties', { project: 'v8', preferred_language: 'vhdl' })).text, /Preferred Language/);
+  assert.match((await ok('set_design_properties', { project: 'v8', preferred_language: 'verilog' })).text, /^Preferred Language: Verilog\.$/m);
+  assert.equal((await ok('set_design_properties', { project: 'v8', preferred_language: 'vhdl-2008' })).data.language, 'vhdl-2008');
+  assert.deepEqual([(await P.readProject('v8')).preferredLanguage, (await P.readProject('v8')).vhdlStandard], ['vhdl', '2008']);
+  // (new_project's old vhdl: VHDL-93)
+  assert.equal((await ok('new_project', { name: 'v3', board: 'basys2', language: 'vhdl' })).data.language, 'vhdl-93');
+  assert.equal('vhdlStandard' in await P.readProject('v3'), false);
+  await fails('set_design_properties', { project: 'v8', preferred_language: 'vhdl-2019' }, 'preferred_language: one of vhdl-93, vhdl-2008, verilog, vhdl');
+});

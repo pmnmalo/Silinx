@@ -124,6 +124,8 @@ export function exportXise(project, { sources, schematics = [], extraFiles = [],
     ['Synthesis Tool', 'XST (VHDL/Verilog)'],
     ['Simulator', 'ISim (VHDL/Verilog)'],
     ['Preferred Language', prefLang],
+    // (ISE's VHDL standard, the project's, #6147: written for VHDL-2008 alone, ISE's default VHDL-93 the projects' before)
+    ...(project.vhdlStandard === '2008' ? [['VHDL Source Analysis Standard', 'VHDL-200X']] : []),
     ['Optimization Goal', /^area$/i.test(impl.optMode || '') ? 'Area' : 'Speed'],
     ['Optimization Effort', String(impl.optLevel) === '2' ? 'High' : 'Normal'],
     ['FPGA Start-Up Clock', STARTUP[impl.startupClk] || 'JTAG Clock'],
@@ -269,6 +271,7 @@ export function importXise(xml) {
   const lang = /verilog/i.test(props['Preferred Language'] || '') ? 'verilog' : 'vhdl';
   // (its Top-Level Source Type not kept, #5786: ISE's export computes it from the top's file)
   const out = { device, top, simTop, files, schematics, lang, constraints, impl, warnings };
+  if (/200x|2008/i.test(props['VHDL Source Analysis Standard'] || '')) out.vhdlStandard = '2008';   // (#6147)
   if (props['PROP_DesignName']) out.name = props['PROP_DesignName'];
   return out;
 }

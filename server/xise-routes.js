@@ -114,6 +114,7 @@ export function mountXiseRoutes(ctx) {
       files,
       constraints: parsed.constraints && inProject(parsed.constraints) ? parsed.constraints : cur.constraints,
       impl: { ...cur.impl, ...parsed.impl },
+      ...(parsed.vhdlStandard ? { vhdlStandard: parsed.vhdlStandard } : {}),   // (ISE's VHDL-200X, #6147)
     }));
     return { direction, file: xfile, project: saved, skipped, warnings: parsed.warnings };
   }));

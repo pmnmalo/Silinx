@@ -27,7 +27,7 @@ import { wcfgFiles } from './sim-wcfg.js';
 import { prefKey } from './prefs.js';
 import { pinsReady } from './pins-check.js';
 import { isName } from '/core/ident.js';
-import { designOnly, shownDiag } from './design-only.js';
+import { designOnly, isHdlBadge, shownDiag } from './design-only.js';
 import { filesState } from './state-files.js';
 import { docsState } from './state-docs.js';
 import { designState } from './state-design.js';
@@ -299,7 +299,7 @@ async function runSimulationInner(mod, model, stale) {
         // module's HDL, opened here in Simulation; a drawing's badge Design's, not here: #1316, #1332)
         badges: name => [{ text: 'Waveform', base: true, title: 'Show the waveform', open: () => openDoc({ id }) },
           // (the HDL drawn solid, as [Waveform]: the module's own source, #1357)
-          ...moduleBadges(name).filter(b => /^(VHDL|Verilog)$/.test(b.text)).map(b => ({ ...b, base: true, title: 'Open the HDL here, in Simulation',
+          ...moduleBadges(name).filter(b => isHdlBadge(b.text)).map(b => ({ ...b, base: true, title: 'Open the HDL here, in Simulation',
             open: () => { const i = moduleInfo(name); if (i) openFile(i.file, i.line, undefined, { task: 'sim' }); } }))],
         // (the Tasks interface: a test bench's menu, the tree's empty space's, and the commands above the tree, as
         // Design's: #1385; web/css/tasks.css shows the bar there only)

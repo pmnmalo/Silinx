@@ -223,7 +223,7 @@ for Xilinx FPGAs supported by ISE 14.7.
   divide, CLKFX's multiply / divide, the PLL's VCO and dividers, within DS312's / DS162's ranges)
   and the ones near it it can make (a click asks for one). It writes the module (VHDL or Verilog)
   with the primitive and a BUFG per output, its parameters computed and commented, and its settings
-  in a header line: the Design pane shows it as *[Clocking Wizard] [VHDL]*, and a double-click, the
+  in a header line: the Design pane shows it as *[Clocking Wizard] [VHDL-93]*, and a double-click, the
   badge or *View/Edit Clocking Wizard* reopen the wizard with them. Generator: `core/clocking.js`.
 - **Block Memory** (*New Source ▸ Block Memory ▸ Wizard >*): a RAM or a ROM of the target device's block RAMs, width ×
   depth, one port or two (each with its own clock), read-first or write-first, its initial contents from a
@@ -233,7 +233,7 @@ for Xilinx FPGAs supported by ISE 14.7.
   RAMB16BWER on the Spartan-6: the shape with the fewest blocks, side by side for a wider memory, in rows for
   a deeper one, the high address bits choosing the row), their INIT_xx from the file, or the inferable HDL (an
   array that synthesis maps to the same block RAMs). Like the Clocking Wizard's, the module shows as
-  *[Block Memory] [VHDL]* and reopens the wizard (which reads the file again). Generator: `core/blockram.js`.
+  *[Block Memory] [VHDL-93]* and reopens the wizard (which reads the file again). Generator: `core/blockram.js`.
 - **Schematic Wizard** (*New Source ▸ Schematic ▸ Wizard >*): a template first (Empty, or a register, a shift
   register, a counter, a modulo-N counter, a clock divider, a PWM, an edge detector, a synchroniser and debouncer, an
   adder-subtractor, an accumulator, a multiplexed 7-segment display, a full adder of gates: their symbols placed and
