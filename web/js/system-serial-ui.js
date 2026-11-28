@@ -7,6 +7,7 @@
 //
 //   const rb = realBoardControl({ id, system, out, say });   // rb.el: its button; rb.connected(); rb.send(bytes); rb.close()
 import { h } from './ui.js';
+import { usbSerialOf } from '/core/system-usb-serial.js';
 import { SerialLine, portFilters, serialPortText, terminalPeer, webSerialMissing } from '/core/serial-line.js';
 
 const LABEL = 'Real Board…', TITLE = 'Join this terminal to a real board\'s USB serial port (Web Serial), at its link\'s baud and frame';
@@ -24,7 +25,7 @@ export function realBoardControl({ id, system, out, say, nav = globalThis.naviga
     const missing = webSerialMissing(nav);
     if (missing) { say(`ERROR: Serial terminal ${id}: ${missing}.`, 'error'); return; }
     const sys = system(), { node, link } = terminalPeer(sys, id);
-    const u = (sys.nodes || []).find(n => n.id === id)?.interfaces?.[0] || {};
+    const u = (sys.nodes || []).find(n => n.id === id)?.interfaces?.[0] || (node && usbSerialOf(sys, node)) || {};
     const at = { baud: u.baud ?? 9600, frame: u.frame ?? '8N1' };
     busy = true;
     let port;
@@ -42,7 +43,7 @@ export function realBoardControl({ id, system, out, say, nav = globalThis.naviga
     line = l;
     out.textContent = '';
     settle();
-    say(`Serial terminal ${id}: joined to the real board${node ? ` of ${node.id}` : ''} (${serialPortText(port.getInfo?.())}, link ${link?.id ?? '?'}) at ${at.baud} baud, ${at.frame}, through Web Serial.`);
+    say(`Serial terminal ${id}: joined to the real board${node ? ` of ${node.id}` : ''} (${serialPortText(port.getInfo?.())}, ${link ? `link ${link.id}` : 'its USB serial port'}) at ${at.baud} baud, ${at.frame}, through Web Serial.`);
   }
 
   async function close() {

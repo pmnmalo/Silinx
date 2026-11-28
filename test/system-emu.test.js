@@ -85,14 +85,15 @@ test('#5212 the host: init emulate (its boards), set (BTN0), run (what each boar
   const ready = await next();
   if (ready.type !== 'ready') port1.close();
   assert.equal(ready.type, 'ready', JSON.stringify(ready));
-  assert.deepEqual(ready.boards.map((b) => [b.id, b.kind, b.board, b.variant, b.inputs.length]), [['fpga', 'fpga', 'basys2', '250', 1], ['uno', 'mcu', 'arduino-uno', null, 0]]);
+  // (the Uno's inputs its header pins no wire uses, #5885)
+  assert.deepEqual(ready.boards.map((b) => [b.id, b.kind, b.board, b.variant, b.inputs.filter((i) => i.kind !== 'pin').length]), [['fpga', 'fpga', 'basys2', '250', 1], ['uno', 'mcu', 'arduino-uno', null, 0]]);
   port1.postMessage({ type: 'run', id: 1, until: 2e9 });
   try {
     const s = await next();
     // (the LED L on from the program's third instruction: almost the whole window)
     assert.deepEqual([s.type, s.id, s.boards.uno.led > 0.999, s.boards.fpga.leds], ['state', 1, true, [0, 0, 0, 0, 0, 0, 0, 0]]);
     port1.postMessage({ type: 'set', node: 'term', pin: 'btn', value: 1 });
-    assert.deepEqual(await next(), { type: 'error', id: undefined, message: 'no board of an FPGA node, a circuit or an Explorer 16/32 \'term\'' });   // (a circuit's too, #5322)
+    assert.deepEqual(await next(), { type: 'error', id: undefined, message: 'no board of an FPGA node, a circuit or a processor board \'term\'' });   // (a circuit's too, #5322; a processor board's, #5885)
   } finally { port1.close(); }
 });
 

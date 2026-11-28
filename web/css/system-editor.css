@@ -59,6 +59,11 @@
 .sys-emu .sys-pin { width: 12px; height: 12px; border-radius: 50%; box-sizing: border-box; border: 2px solid var(--asm-muted); background: transparent; }
 .sys-emu .sys-pin.low { background: var(--asm-muted); }
 .sys-emu .sys-pin.high { background: var(--sys-hot); border-color: var(--sys-hot); }
+/* a header pin driven from outside (#5885): pointable when free, its ring the accent while held, square as a push button */
+.sys-emu .sys-pin.sys-pin-free { cursor: pointer; touch-action: none; }
+.sys-emu .sys-pin.sys-pin-in { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent); }
+.sys-emu .sys-pin.sys-pin-btn { border-radius: 2px; }
+.sys-emu .sys-pin.sys-pin-btn.pressed { transform: scale(0.85); }
 .sys-emu .asm-side { width: 300px; }
 /* an Explorer 16/32 (#5484): its board's colours (its own, the same in every theme, #5575: web/js/emulator-explorer.js reads
    them), its LCD's rows, its buttons, its potentiometer and temperature sensor */

@@ -41,7 +41,9 @@ first, with three cards, and a project can move to another mode later with **Pro
   **Simulate Node** and **Program Node**. An Arduino, a Pico or an ESP32 has no buttons, switches or display of its own:
   its row's **Add Shield** puts a circuit around it (`shield/shield.circ.json`: a breadboard, its supply and the board),
   where its buttons, switches, 7-segment displays, LCD and LEDs are wired to its pins; its row's Emulate Node and
-  Simulate Node then run the board with its shield.
+  Simulate Node then run the board with its shield. In the emulator, an Arduino's `Serial` and the Explorer's USB-UART
+  are a terminal of their own (a Pico's and an ESP32's console is their REPL's), and a click on a header pin no shield
+  uses holds it at 0 or 1 or makes it a push button.
 - **System**: an empty System, or a System example (uart-avr, spi-avr, i2c-avr, regs-avr, uart-fpga-pic24, adc-pmod,
   uart-fpga-pico, uart-fpga-esp32, uart-zynq, regs-zynq; the first three named uart-pic24, uart-pico and uart-esp32
   before, names that still open them, in a link too).

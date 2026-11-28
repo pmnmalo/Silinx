@@ -1,9 +1,10 @@
 // Silinx - a System's controls (#5602, moved from server/mcp-system-sim.js for #5581's stimulus file): the MCP simulate's
 // `controls` ([{ node, control, on | value, at_ns }]) resolved against the System's emulated boards (core/system-emu.js
 // emulationBoards): an FPGA board's switch or button, a circuit's switch, button or sensor (#5322, #5342, #5456), an
-// Explorer 16/32's button, R6 or TC1047A (#5484). Isomorphic module (browser + Node).
+// Explorer 16/32's button, R6 or TC1047A (#5484), a processor board's header pin (#5885). Isomorphic module (browser + Node).
 import { pinOf } from './system-emu.js';
 import { partDef } from './circuit-parts.js';
+import { pinLevel } from './system-emu-pins.js';
 
 /** The controls' steps, by time: [{ t (ps), b (the board), pin, on (its level or value) }], each set at t as its click does
  *  (core/system-emu.js setBoardInput); `end` the run's time (ps). Throws an Error naming the control that cannot be. */
@@ -29,11 +30,19 @@ export function controlSteps(boards, controls, end) {
       }
       return { t, b: cb, pin: String(c.control), on: !!c.on };
     }
+    // (a processor board's header pin, #5885: 0, 1 or 'z', floating)
+    const hb = boards.find(x => x.id === c?.node && x.inputs?.some(y => y.kind === 'pin' && y.pin === String(c.control ?? '').toUpperCase()));
+    if (hb) {
+      if (!(t >= 0) || t > end) throw new Error(`controls[${i}]: at_ns from 0 to the run's time`);
+      try { return { t, b: hb, pin: String(c.control).toUpperCase(), on: pinLevel(c) }; } catch (e) { throw new Error(`controls[${i}]: ${c.control}'s ${e.message.replace(/^its /, '')}`); }
+    }
+    const mb = boards.find(x => x.id === c?.node && x.header);
+    if (mb) throw new Error(`controls[${i}]: no header pin '${c.control}' of ${mb.id}'s ${mb.board.name} free to drive (${mb.inputs.map(x => x.pin).join(', ') || 'none'}: a link's, a shield's or its USB serial port's are not)`);
     // (an Explorer 16/32's button, on; R6, a share of its travel, or the TC1047A, °C: a value, #5484)
     const eb = boards.find(x => x.id === c?.node && x.arch === 'pic24');
     if (eb) {
       const ei = eb.inputs.find(x => x.pin === String(c.control ?? ''));
-      if (!ei) throw new Error(`controls[${i}]: no button, potentiometer nor temperature sensor '${c.control}' on ${eb.id}'s Explorer 16/32 (${eb.inputs.map(x => x.pin).join(', ')})`);
+      if (!ei) throw new Error(`controls[${i}]: no button, potentiometer nor temperature sensor '${c.control}' nor a free port pin on ${eb.id}'s Explorer 16/32 (${eb.inputs.filter(x => x.kind !== 'pin').map(x => x.pin).join(', ')}, RA0…)`);
       if (!(t >= 0) || t > end) throw new Error(`controls[${i}]: at_ns from 0 to the run's time`);
       if (ei.kind === 'button') return { t, b: eb, pin: ei.pin, on: c.on ? 1 : 0 };
       const v = Number(c.value);

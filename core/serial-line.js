@@ -9,6 +9,7 @@
 //   await line.open(); await line.write(bytes); line.text(); await line.close();
 //
 // Isomorphic ES module, no DOM.
+import { isUsbTerminal } from './system-usb-serial.js';
 import { parseFrame } from './system-decode.js';
 import { bytesText } from './system-run.js';
 import { nodeUsbIds } from './system-usb.js';
@@ -53,6 +54,8 @@ export function serialPortText(info) {
 /** The node at the other end of the terminal `id`'s link in the System `sys` (the board it talks to), and the link; or
  *  { node: null, link: null }. */
 export function terminalPeer(sys, id) {
+  // (a board's own USB serial port, `<id>.usb`, #5885: its node's board)
+  if (isUsbTerminal(id)) return { node: (sys?.nodes || []).find(n => n.id === String(id).slice(0, -4)) || null, link: null };
   const link = (sys?.links || []).find(l => l.kind === 'uart' && [l.a, l.b].some(e => String(e).split('.')[0] === id));
   if (!link) return { node: null, link: null };
   const other = String(String(link.a).split('.')[0] === id ? link.b : link.a).split('.')[0];

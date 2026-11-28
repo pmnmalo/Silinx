@@ -78,6 +78,8 @@ export const SYSTEM_PT = {
   'Wiring': 'Fios', "Show each link pin by pin, from one board's pin to the other's, with its levels": 'Mostrar cada ligação pino a pino, de um pino de uma placa ao da outra, com os seus níveis',
   'No wires: no link joins two resolved interfaces': 'Sem fios: nenhuma ligação junta duas interfaces resolvidas',
   // the System Emulator (#5212)
+  // (a processor board's header pins as inputs, #5885: web/js/system-emu-pins.js)
+  'Not driven': 'Não ligado', 'Held at 0': 'Fixo a 0', 'Held at 1': 'Fixo a 1', 'Push button to 0 (GND)': 'Botão de pressão para 0 (GND)',
   'Emulate': 'Emular', 'Emulate the System: its boards side by side, interactive, in real time': 'Emular o Sistema: as suas placas lado a lado, interativas, em tempo real',
   // (an FPGA node's constraints file, #5581: web/js/system-constraints-ui.js, web/js/system-side.js)
   'Its module\'s ports on its board\'s pins, written to its constraints file': 'As portas do seu módulo nos pinos da sua placa, escritas no seu ficheiro de restrições',
@@ -136,6 +138,9 @@ export const SYSTEM_PT = {
 export const SYSTEM_PT_PATTERNS = [
   // (Program All / Program Node's board picked by hand, #5489: web/js/system-program-ui.js)
   [/^The board to program the node (\w+) on:$/, 'A placa onde programar o nó $1:'],
+  [/^Push button to 1 \(([\d.]+) V\)$/, 'Botão de pressão para 1 ($1 V)'],
+  [/^(\w+): click to drive it \(Held at 0 or 1, a push button\); right-click for its menu$/, '$1: clique para o ligar (fixo a 0 ou a 1, um botão de pressão); clique direito para o seu menu'],
+  [/^(\w+): a link's, a shield's or the USB serial port's$/, '$1: de uma ligação, de um shield ou da porta série USB'],
   [/^Button (S\d) \((R[A-G]\d+)\)$/, 'Botão $1 ($2)'], [/^Button (S\d): its pin is a link's$/, 'Botão $1: o seu pino é de uma ligação'],
   [/^LED (D\d+) \((R[A-G]\d+)\)$/, 'LED $1 ($2)'], [/^(PIC24\w+), its 8 MHz crystal$/, '$1, o seu cristal de 8 MHz'],
   // (Find Boards in the browser edition, #5586: web/js/system-build-ui.js)

@@ -7,6 +7,7 @@
 import { systemPlan, buildSystem, wireFrames } from './system-build.js';
 import { compiledNodeModel } from './system-sim-compiled.js';
 import { loadAvr8js } from './system-sim-avr.js';
+import { isUsbTerminal, usbSerialOf, usbCaption } from './system-usb-serial.js';
 import { loadRp2040 } from './system-sim-rp2040.js';
 import { BrokerNode, messageText } from './system-mqtt.js';
 import { prepareEsp32, esp32Engines, esp32EngineText } from './system-sim-esp32.js';
@@ -114,8 +115,10 @@ export async function prepareSystem(sys, opts) {
 }
 
 /** A terminal's caption: its id and its UART's baud and frame (`u`: its interface); an MQTT broker's; a Pico's REPL
- *  (`<id>.repl`) its USB's, its firmware's (`sys`: the System, #5697). */
+ *  (`<id>.repl`) its USB's, its firmware's (`sys`: the System, #5697); a board's USB serial port (`<id>.usb`) its UART's, #5885. */
 export function termCaption(id, u, sys = null) {
+  // (a board's USB serial port, #5885)
+  if (isUsbTerminal(id)) { const n = sys?.nodes?.find(x => x.id === id.slice(0, -4)), p = n && usbSerialOf(sys, n); if (p) return usbCaption(p); }
   if (u?.kind === 'mqtt' && !/\.repl$/.test(id)) return `${id} · MQTT broker`;
   if (!/\.repl$/.test(id)) return `${id} · ${u?.baud ?? 9600} ${u?.frame ?? '8N1'}`;
   const node = id.slice(0, -5), runtime = sys?.nodes?.find(n => n.id === node)?.runtime;

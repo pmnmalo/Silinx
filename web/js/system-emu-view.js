@@ -9,7 +9,7 @@
 // nodes' and the decoders' messages in the console (`onMessage`), never in the view (docs/UI-GUIDELINES.md).
 //
 //   const v = mountSystemEmulator(host, { system, prepare(system) -> { run, inputs } | { error }, onMessage(text, level), models() });
-//   v.run(); v.pause(); v.step(); v.restart(); v.rate(f); v.press(node, res, idx, on); v.state(); v.held(); v.destroy();
+//   v.run(); v.pause(); v.step(); v.restart(); v.rate(f); v.press(node, res, idx, on); v.pin(node, pin, mode); v.state(); v.held(); v.destroy();
 // While it is not seen (another browser tab, another document tab) it is held, as the Board Emulator (#5276:
 // web/js/when-hidden.js, its When hidden setting), and on in real time when seen again, the time held not caught up.
 import { h } from './ui.js';
@@ -33,6 +33,7 @@ import { drawCircuit } from './circuit-draw.js';
 import { encoderTurn } from '/core/circuit-encoder.js';
 import { partDef, nudged, sensePin } from '/core/circuit-parts.js';
 import { realBoardControl } from './system-serial-ui.js';
+import { headerPins } from './system-emu-pins.js';
 
 const MAX_STEP = 50e9;     // the most one run goes ahead (ps): 50 ms
 const STEP_PS = 100e6;     // Step in a System of several FPGA nodes or none: one step of its scheduler (ps), 100 µs
@@ -44,6 +45,7 @@ export function mountSystemEmulator(host, opts) {
   injectStyle();
   let ready = null, boards = [], views = new Map(), shown = {}, report = null, running = false, busy = false, destroyed = false;
   const reals = new Map();   // (each terminal's Real Board, #5449)
+  const pinsOf = new Map();  // (each processor board's header pins as inputs, #5885)
   let wall0 = 0, sim0 = 0, rate = null, rateAt = { wall: 0, sim: 0 }, saidLog = 0, factor = 1;   // (factor: the run's rate against real time, #5613)
   const say = (text, level = 'info') => opts.onMessage?.(text, level);
   // (a button let go held down until the design saw a real press, as the Board Emulator's, #3109; the boards' time)
@@ -144,6 +146,7 @@ export function mountSystemEmulator(host, opts) {
     } };
   }
   function layout() {
+    pinsOf.clear();
     views = new Map(boards.map(b => {
       if (b.kind === 'fpga') return [b.id, fpgaView(b)];
       if (b.kind === 'circuit') return [b.id, circuitView(b)];
@@ -151,6 +154,10 @@ export function mountSystemEmulator(host, opts) {
       const a = b.arch === 'pic24' ? explorerLayout({ h, emu: b, title: b.id, set: (part, v) => ready?.set(b.id, part, v), holds, clock })
         : b.board.arch === 'esp32' ? esp32Layout({ h, board: b.board, title: b.id })
           : b.board.arch === 'rp2040' ? picoLayout({ h, board: b.board, title: b.id }) : arduinoLayout({ h, board: b.board, title: b.id });
+      // (its header pins no wire uses driven from outside, #5885; the Explorer's are its buttons')
+      if (!b.header) return [b.id, { el: h('div', { class: 'sys-emu-board', 'data-node': b.id }, a.wrap), paint: a.paint }];
+      const pins = headerPins({ wrap: a.wrap, board: b, set: (pin, v) => ready?.set(b.id, pin, v), say });
+      pinsOf.set(b.id, pins);
       return [b.id, { el: h('div', { class: 'sys-emu-board', 'data-node': b.id }, a.wrap), paint: a.paint }];
     }));
     boardsEl.replaceChildren(...[...views.values()].map(v => v.el));
@@ -267,6 +274,8 @@ export function mountSystemEmulator(host, opts) {
       if (!x) throw new Error(`no ${res}${idx} on ${node}'s board`);
       ready.set(node, pinOf(x), on ? 1 : 0);
     },
+    /** A processor board's header pin driven as its menu does (#5885: float, low, high, press-low, press-high). */
+    pin(node, pin, mode) { const p = pinsOf.get(node); if (!p) throw new Error(`no header pins to drive on ${node}`); p.mode(pin, mode); },
     state: () => (report ? { now: report.now, running, boards: shown, terminals: report.terminals, warnings: report.warnings, errors: report.errors } : null),
     /** Held while not seen (#5276). */
     held: () => running && seen.held(),

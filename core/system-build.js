@@ -27,6 +27,7 @@ import { ZynqPsNode } from './system-sim-zynq.js';
 import { nodePs } from './zynq-ps-clocks.js';
 import { psPlPlan } from './system-ps-pl.js';
 import { TerminalNode } from './system-sim-terminal.js';
+import { usbSerialPlan, usbSimNode } from './system-usb-serial.js';
 import { CircuitNode } from './system-sim-circuit.js';
 import { circuitNodePins, circuitLatency } from './system-circuit.js';
 
@@ -81,7 +82,7 @@ const FIRMWARE_OF = { pic24: 'firmware: a .hex of the project (XC16\'s)', rp2040
  * the output pins its links read), circuits: [{ id, model, latency, pins }] (each circuit node: its circuit, its wires'
  * latency (circuitLatency's, #5384), its pins of the nodes, #5215), wires: [{ name, link, kind, from, to, baud, frame,
  * latency }], idle: [{ node, pin, value, held }] (held: a GPIO
- * input held at 0, its link cut, #5581), ps: [{ id, node, program, pl }] (a Zynq FPGA node's PS and its program, #4689;
+ * input held at 0, its link cut, #5581), usb: [usbSerialOf's] (a board's USB serial port, core/system-usb-serial.js, #5885), ps: [{ id, node, program, pl }] (a Zynq FPGA node's PS and its program, #4689;
  * pl: its PS–PL registers, { regs, fclkHz }, when its map is read, `psMaps`: { id: its psMap's register map }, its
  * registers' wires the plan's, core/system-ps-pl.js), errors: [text] }
  * (`ports`: { module: [{ name, dir, width }] }; `circuits`: { id: its circuit, read }). An error: the System cannot be
@@ -166,6 +167,10 @@ export function systemPlan(sys, { ports = {}, circuits = {}, psMaps = {} } = {})
     }
     circ.push({ id: n.id, model: circuits[n.id], latency: lat, pins: r.pins.map(q => ({ name: q.name, part: q.part, n: q.n, ...(q.to === 'both' ? { node: q.node, nodePin: q.nodePin } : {}) })) });
   }
+  // (a processor board's USB serial port its UART's no link takes: a terminal of its own, `<id>.usb`, #5885)
+  const heldPins = (sys.held ?? []).flatMap(end => (endOf(sys, end)?.pins ?? []).map(pin => `${linkEnd(end).node}.${pin}`));
+  const usb = usbSerialPlan(sys, wires, heldPins);
+  for (const u of usb) driven.add(`${u.node}.${u.rx}`);
   // (a UART's RX no link drives: idle at 1)
   for (const n of sys.nodes) for (const f of n.interfaces) {
     const e = f.kind === 'uart' ? endOf(sys, `${n.id}.${f.name}`) : null;
@@ -174,7 +179,7 @@ export function systemPlan(sys, { ports = {}, circuits = {}, psMaps = {} } = {})
   // (a GPIO input whose link's other node does not run: held at 0, #5581: core/system-alone.js's `held`)
   for (const end of sys.held ?? []) for (const pin of endOf(sys, end)?.pins ?? []) idle.push({ node: linkEnd(end).node, pin, value: 0, held: true });
   for (const f of fpga) f.pins = [...outs.get(f.id)];
-  return { fpga, circuits: circ, wires, idle, ps, errors };
+  return { fpga, circuits: circ, wires, idle, ps, usb, errors };
 }
 
 /** The frames of the plan's UART wires ({ name: '8N1' }), for linkTraffic. */
@@ -220,6 +225,8 @@ export function buildSystem(sys, plan, { fpga = {}, firmware = {} } = {}) {
       terminals.set(n.id, sim.addNode(n.id, new TerminalNode({ baud: u?.baud ?? 9600, frame: u?.frame ?? '8N1' })));
     }
   }
+  // (a board's USB serial port, its terminal, #5885)
+  for (const u of plan.usb ?? []) terminals.set(u.id, sim.addNode(usbSimNode(u.node), new TerminalNode({ baud: u.baud, frame: u.frame })));
   // (a circuit's pin an Arduino's: weak while the AVR's is an input with its pull-up, #5215; a PIC24's while its board or
   // its port pulls it, #5484: its engine's, behind the node contract)
   for (const c of plan.circuits ?? []) for (const q of c.pins.filter(x => x.node)) {

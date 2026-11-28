@@ -21,7 +21,7 @@ const ARCH_ALLOWED = new Map([
   ['web/js/system-implement-tree.js', 1], ['web/js/system-side.js', 3], ['core/avr-compile.js', 1],
   ['core/drawing-code.js', 2], ['core/node-main-sync.js', 1], ['core/processor-board.js', 4],
   ['core/system-build.js', 5], ['core/system-check.js', 1], ['core/system-controls.js', 1], ['core/system-emu.js', 6],
-  ['core/system-host.js', 1], ['core/system-plan.js', 2], ['core/system-run.js', 2], ['core/system-sim-esp32.js', 1],
+  ['core/system-plan.js', 2], ['core/system-run.js', 2], ['core/system-sim-esp32.js', 1],
   ['core/system-sim-pic24.js', 1], ['core/system-sim-rp2040.js', 1], ['core/xc16-compile.js', 1],
 ]);
 // the conditions on a node's kind of today
@@ -40,7 +40,7 @@ const KIND_ALLOWED = new Map([
   ['core/system-alone.js', 1], ['core/system-build.js', 18], ['core/system-check-circuit.js', 1],
   ['core/system-check.js', 12], ['core/system-circuit.js', 3], ['core/system-constraints.js', 1],
   ['core/system-controls.js', 2], ['core/system-doc.js', 5], ['core/system-edit.js', 29], ['core/system-emu.js', 8],
-  ['core/system-host.js', 3], ['core/system-layout.js', 1], ['core/system-models.js', 2], ['core/system-node.js', 1],
+  ['core/system-host.js', 2], ['core/system-layout.js', 1], ['core/system-models.js', 2], ['core/system-node.js', 1],
   ['core/system-plan.js', 2], ['core/system-program.js', 1], ['core/system-run.js', 6], ['core/system-top.js', 1],
   ['core/system-usb.js', 5], ['core/xcf.js', 1], ['core/zynq-ps.js', 1], ['server/avr-compile.js', 1],
   ['server/mcp-constraints.js', 1], ['server/mcp-link.js', 2], ['server/mcp-new-source.js', 1],

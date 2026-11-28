@@ -30,6 +30,25 @@ test('#5602 a control that cannot be: refused, its message the MCP\'s', () => {
   no({ node: 'fpga', control: 'btn0', at_ns: 2e7 }, 'controls[0]: at_ns from 0 to the run\'s time');
   no({ node: 'bench', control: 'S9' }, 'controls[0]: no switch or button \'S9\' in the circuit bench (S1, U1)');
   no({ node: 'bench', control: 'U1', value: 'hot' }, 'controls[0]: U1\'s value: a temperature (°C)');
-  no({ node: 'pic', control: 'S9' }, 'controls[0]: no button, potentiometer nor temperature sensor \'S9\' on pic\'s Explorer 16/32 (S3, R6)');
+  no({ node: 'pic', control: 'S9' }, 'controls[0]: no button, potentiometer nor temperature sensor \'S9\' nor a free port pin on pic\'s Explorer 16/32 (S3, R6, RA0…)');
   no({ node: 'pic', control: 'R6', value: 2 }, 'controls[0]: R6\'s value: its travel from 0 to 1');
+});
+
+// (#5885) a processor board's header pins: an Arduino's D2 and D3 free, its D0 its USB serial port's; the Explorer's RD8
+const UNO = { id: 'uno', kind: 'mcu', board: { name: 'Arduino Uno' }, header: true, inputs: [{ pin: 'D2', kind: 'pin' }, { pin: 'D3', kind: 'pin' }] };
+const PICP = { ...PIC, inputs: [...PIC.inputs, { pin: 'RD8', kind: 'pin' }] };
+
+test('#5885 a processor board\'s header pin: held at 0 or 1 (on, value 0 or 1), floating (\'z\'), its name in any case; the Explorer\'s port pin', () => {
+  const s = controlSteps([UNO, PICP], [{ node: 'uno', control: 'D2', on: true, at_ns: 2e6 }, { node: 'uno', control: 'd3', value: 0, at_ns: 1e6 },
+    { node: 'uno', control: 'D2', value: 'z', at_ns: 3e6 }, { node: 'uno', control: 'D3', value: '1', at_ns: 4e6 }, { node: 'pic', control: 'RD8', value: 1 }, { node: 'pic', control: 'S3', on: true }], END);
+  assert.deepEqual(s.map(x => [x.t, x.b.id, x.pin, x.on]), [[0, 'pic', 'RD8', 1], [0, 'pic', 'S3', 1], [1e9, 'uno', 'D3', 0], [2e9, 'uno', 'D2', 1], [3e9, 'uno', 'D2', null], [4e9, 'uno', 'D3', 1]]);
+});
+
+test('#5885 a header pin that cannot be: refused, its message the MCP\'s', () => {
+  const no = (c, message) => assert.throws(() => controlSteps([UNO, PICP], [c], END), { message });
+  no({ node: 'uno', control: 'D0', on: true }, 'controls[0]: no header pin \'D0\' of uno\'s Arduino Uno free to drive (D2, D3: a link\'s, a shield\'s or its USB serial port\'s are not)');
+  no({ node: 'uno', control: 'D2', value: 2 }, 'controls[0]: D2\'s value: 0, 1 or \'z\' (floating)');
+  no({ node: 'uno', control: 'D2', value: null }, 'controls[0]: D2\'s value: 0, 1 or \'z\' (floating)');
+  no({ node: 'uno', control: 'D2', on: true, at_ns: 2e7 }, 'controls[0]: at_ns from 0 to the run\'s time');
+  no({ node: 'pic', control: 'RF4', on: true }, 'controls[0]: no button, potentiometer nor temperature sensor \'RF4\' nor a free port pin on pic\'s Explorer 16/32 (S3, R6, RA0…)');
 });
