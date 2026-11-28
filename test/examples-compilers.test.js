@@ -40,6 +40,10 @@ test('#6019 the examples\' processors\' nodes: the Zynq\'s with a PS program, th
   assert.deepEqual(PIC24.map(([ex, n]) => `${ex}.${n.id}`), ['blinky-pic24.pic', 'clock-pic24.pic', 'lock-pic24.pic', 'stopwatch-pic24.pic', 'traffic-pic24.pic', 'uart-fpga-pic24.pic']);   // (the Explorer 16/32's own, #5874)
 });
 
+// what a run shows at its end (board()'s): the USB-UART's text, the LCD's, a LED lit; the uart-fpga-pic24 example all
+// three, the Explorer 16/32's own (#5874) the LCD and the LEDs, no text (#6102: the check asked for text and the LCD)
+const shows = (r) => r.seen[1].text.length > 0 || !!r.seen[1].lcd.join('').trim() || r.seen[1].leds.length > 0;
+
 const errorsAndWarnings = (j) => j.lines.filter((l) => /^(ERROR|WARNING)/.test(l));
 // XC16's warnings on the PIC24 examples' programs: xc16-as deprecates the config directive, which an assembly program has
 // no other way to say (#pragma config is C's): one a word, FWDT's (line 9) and FICD's (line 10, the JTAG port off, #6027)
@@ -62,7 +66,7 @@ test('#6019 every Zynq example\'s PS program linked by arm-none-eabi-gcc with no
 });
 
 // what the Explorer 16/32 shows of a .hex run: the USB-UART's text, the LCD, the LEDs at 40 ms, then at 120 ms with
-// characters typed on the terminal at 50 ms; the emulator's warnings
+// characters typed on the terminal at 50 ms; the emulator's warnings (no XC16 needed: the examples' own .hex too, #6102)
 function board(hex) {
   const node = new Pic24Node({ hex });
   const b = new Explorer1632(node.device);
@@ -77,6 +81,17 @@ function board(hex) {
   seen.push({ text: term.text, lcd: b.lcd.lines(), leds: lit() });
   return { seen, said: node.messages().filter((m) => m.kind !== 'info').map((m) => m.text) };
 }
+
+test('#6102 every PIC24 example\'s own .hex runs on silinx-pic24 with no warning and shows something (with no XC16): the uart-fpga-pic24 example text, its LCD, its LEDs; the Explorer\'s own its LCD and LEDs, no text', () => {
+  const seen = PIC24.map(([ex, n]) => {
+    const r = board(fs.readFileSync(path.join(EX, ex, n.firmware), 'utf8'));
+    assert.deepEqual(r.said, [], `${ex}: no warning`);
+    assert.ok(shows(r), `${ex}: it shows something`);
+    return [ex, r.seen[1].text.length > 0, !!r.seen[1].lcd.join('').trim(), r.seen[1].leds.length > 0];
+  });
+  assert.deepEqual(seen, [['blinky-pic24', false, true, true], ['clock-pic24', false, true, true], ['lock-pic24', false, true, true], ['stopwatch-pic24', false, true, false],
+    ['traffic-pic24', false, true, true], ['uart-fpga-pic24', true, true, true]]);
+});
 
 test('#6019 every PIC24 example\'s program built by XC16 with its exact warnings, its .hex run on silinx-pic24 as the example\'s own .hex is', { skip: skipWithout(xc16, 'XC16'), timeout: 600000 }, async () => {
   assertThere(xc16, 'XC16');
@@ -96,7 +111,7 @@ test('#6019 every PIC24 example\'s program built by XC16 with its exact warnings
     const built = fs.readFileSync(path.join(P.projectDir(name), n.firmware), 'utf8');
     const [got, want] = [board(built), board(model)];
     assert.deepEqual(want.said, [], `${ex}: the example's own .hex runs with no warning`);
-    assert.ok(want.seen[1].text.length > 0 && want.seen[1].lcd.join('').trim(), `${ex}: its model shows something`);
+    assert.ok(shows(want), `${ex}: its model shows something`);
     assert.deepEqual(got, want, `${ex}: XC16's .hex runs as the example's`);
   }
 });
