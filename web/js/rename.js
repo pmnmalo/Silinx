@@ -108,12 +108,18 @@ async function closeTouched(paths, moved) {
       if (docsState.active === d) keep.active = d;
     }
   }
+  // a document brought to the front meanwhile, by the user or another command (#6006: the reload after the rename has
+  // the project's new files a while before it ends, and the document opened then was put behind the one in front before)
+  keep.seen = ({ detail: { doc, background } }) => { if (!keep.reopening && !background) keep.other = doc; };
+  addEventListener('silinx:doc-activated', keep.seen);
   return keep;
 }
+const unwatch = (keep) => keep && removeEventListener('silinx:doc-activated', keep.seen);
 
 // the closed editors opened again where their tabs were, the one in front before in front again
 async function reopenTouched(keep) {
-  for (const p of keep.reopen) await openFile(p);
+  keep.reopening = true;
+  try { for (const p of keep.reopen) await openFile(p); } finally { unwatch(keep); }
   const docs = keep.order.map(o => {
     const d = o.doc || docsState.docs.find(x => x.path === o.path);
     if (d && !o.doc) Object.assign(d, { task: o.task }, splitState().on && { side: o.side });   // (its side: while split still)
@@ -121,7 +127,8 @@ async function reopenTouched(keep) {
   }).filter(d => d && docsState.docs.includes(d));
   docsState.docs = [...docs, ...docsState.docs.filter(d => !docs.includes(d))];
   orderTabs();
-  const front = typeof keep.active === 'string' ? docsState.docs.find(d => d.path === keep.active) : keep.active;
+  const front = keep.other && docsState.docs.includes(keep.other) ? keep.other
+    : typeof keep.active === 'string' ? docsState.docs.find(d => d.path === keep.active) : keep.active;
   if (front && docsState.docs.includes(front) && front !== docsState.active) activateDoc(front); else saveViewState();
 }
 
@@ -142,6 +149,7 @@ async function renameModuleNow(from, to, oldMod, newMod) {
     for (const m of r.hdl) appLog(m, /^ERROR/.test(m) ? 'err' : /^WARNING/.test(m) ? 'warn' : 'info');
     if (reopen) await reopenTouched(reopen);
   } catch (e) {
+    unwatch(reopen);
     commandError('Rename', e.message);
     await reloadProject(false);
   }
@@ -153,6 +161,7 @@ async function renameSource(from, to, oldMod, newMod) {
   const pj = S.project;
   const changed = new Map();                      // path -> new text
   const moved = new Map();                        // old path -> new path
+  let reopen = null;
   try {
     if (to && to !== from) {
       moved.set(from, to);
@@ -162,7 +171,7 @@ async function renameSource(from, to, oldMod, newMod) {
         if (d.generatedFile === from) { d.generatedFile = to; changed.set(f, JSON.stringify(d, null, /\.(asm|tt|bool|fsm|regs)\.json$/i.test(f) ? 2 : 1)); }
       }
     }
-    const reopen = await closeTouched(new Set(changed.keys()), moved);
+    reopen = await closeTouched(new Set(changed.keys()), moved);
     await serialDrawings(async () => {
       for (const [a, b] of moved) await api.renameFile(pj.name, a, b);
       for (const [p, text] of changed) await api.writeFile(pj.name, p, text);
@@ -174,6 +183,7 @@ async function renameSource(from, to, oldMod, newMod) {
     appLog(`Rename: ${parts.join('; ')}.`, 'ok');
     await reopenTouched(reopen);
   } catch (e) {
+    unwatch(reopen);
     commandError('Rename', e.message);
     await reloadProject(false);
   }
