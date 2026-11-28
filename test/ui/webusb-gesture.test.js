@@ -146,7 +146,7 @@ uiTest('#4593 browser edition: the WebUSB chooser asked for in the click itself 
   assert.deepEqual(await opened(), [['https://pmnmalo.github.io/Silinx/docs/en/getting-started.html#programming-the-board-from-the-browser-on-windows', '_blank']]);
   await language(page, 'Português');
   assert.deepEqual(await helpButtons(), [['Ajuda: A Placa no Windows'], ['Ajuda: A Placa no Windows']]);
-  assert.deepEqual(await opened(), [['https://pmnmalo.github.io/Silinx/docs/pt/getting-started.html#programar-a-placa-a-partir-do-browser-no-windows', '_blank']]);
+  assert.deepEqual(await opened(), [['https://pmnmalo.github.io/Silinx/docs/en/getting-started.html#programming-the-board-from-the-browser-on-windows', '_blank']]);   // (the guide in English only, #6132)
   await language(page, 'English');
   // a board granted before: no chooser, the job takes it
   await mockUsb(page, { granted: true });

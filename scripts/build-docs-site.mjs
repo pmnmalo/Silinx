@@ -13,7 +13,7 @@ import { escXml as esc } from '../core/escape.js';   // (the shared escape, #354
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 export const REPO = 'https://github.com/pmnmalo/Silinx/blob/main/';
-const LANGS = { en: 'en', pt: 'pt-PT' };
+const LANGS = { en: 'en' };   // (English only since #6132: the Portuguese is the interface's)
 
 /** GitHub's anchor of a heading (as test/docs.test.js computes it). */
 export const slug = (s) => s.trim().toLowerCase().replace(/[^\p{L}\p{N} _-]/gu, '').replace(/ /g, '-');
@@ -120,11 +120,10 @@ blockquote{margin:0;padding:0 12px;border-left:4px solid var(--line);color:var(-
 /** A page of the guide, whole. */
 export function page(md, from, lang) {
   const title = (/^# (.+)$/m.exec(md)?.[1] || 'Silinx').replace(/[*`]/g, '');
-  const guide = lang === 'pt' ? 'Guia do utilizador' : "User's guide", tryIt = lang === 'pt' ? 'Experimentar o Silinx' : 'Try Silinx';
   return `<!doctype html>
-<html lang="${LANGS[lang]}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<html lang="${LANGS[lang] || 'en'}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${esc(title)} · Silinx</title><style>${CSS}</style></head>
-<body><header><a href="index.html">Silinx · ${guide}</a><a class="try" href="../../">${tryIt}</a></header>
+<body><header><a href="index.html">Silinx · User's guide</a><a class="try" href="../../">Try Silinx</a></header>
 <main>
 ${markdown(md, from)}
 </main>
@@ -132,6 +131,12 @@ ${markdown(md, from)}
 </body></html>
 `;
 }
+
+/** A page that sends to another one of the site. */
+const redirect = (to) => `<!doctype html><html><head><meta charset="utf-8"><title>Silinx</title>
+<meta http-equiv="refresh" content="0; url=${to}"></head>
+<body><a href="${to}">User's guide</a></body></html>
+`;
 
 /** The guide written into <site>/docs/: each language's pages, the pictures. Returns the files written (relative to
  *  <site>, with /). */
@@ -152,11 +157,14 @@ export function build(site) {
     fs.copyFileSync(path.join(ROOT, 'docs/images', f), path.join(out, 'images', f));
     written.push(`docs/images/${f}`);
   }
-  // docs/ itself: the guide in the browser's language
-  fs.writeFileSync(path.join(out, 'index.html'), `<!doctype html><html><head><meta charset="utf-8"><title>Silinx</title>
-<meta http-equiv="refresh" content="0; url=en/index.html"><script>if(/^pt/i.test(navigator.language))location.replace('pt/index.html')</script></head>
-<body><a href="en/index.html">User's guide</a> · <a href="pt/index.html">Guia do utilizador</a></body></html>
-`);
+  // the Portuguese guide's old addresses (#6132): each page sends to its English one
+  fs.mkdirSync(path.join(out, 'pt'), { recursive: true });
+  for (const f of written.filter((x) => x.startsWith('docs/en/')).map((x) => x.slice('docs/en/'.length))) {
+    fs.writeFileSync(path.join(out, 'pt', f), redirect(`../en/${f}`));
+    written.push(`docs/pt/${f}`);
+  }
+  // docs/ itself: the guide
+  fs.writeFileSync(path.join(out, 'index.html'), redirect('en/index.html'));
   written.push('docs/index.html');
   return written;
 }

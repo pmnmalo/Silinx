@@ -121,7 +121,7 @@ test('release zip: the launchers are executable (Linux, macOS) and the Windows o
 test('release zip: the device measurements left out, the bit database the app reads kept (#1541)', { skip: SKIP }, () => {
   assert.equal(exists('packages/silinx-fpga/research/s3e-device/data'), false, 'packages/silinx-fpga/research/s3e-device/data (#3) not packaged');
   // (the guide in it, its pages and their pictures: #4556)
-  for (const f of ['docs/user/en/README.md', 'docs/user/pt/README.md', 'docs/images/hero.webp']) assert.ok(exists(f), f);
+  for (const f of ['docs/user/en/README.md', 'docs/images/hero.webp']) assert.ok(exists(f), f);
   for (const f of ['packages/silinx-fpga/bitdb/s3e-tiles.json', 'packages/silinx-fpga/research/s3e-device/build-measured.mjs']) assert.ok(exists(f), f);
 });
 

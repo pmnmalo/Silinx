@@ -1,6 +1,6 @@
 # Systems: an FPGA and a microcontroller together
 
-[User's guide](README.md) · English · [Português](../pt/systems.md)
+[User's guide](README.md)
 
 A **System project** is a system of FPGA and microcontroller nodes linked together, designed and simulated as one:
 an FPGA module of the project on its board, an Arduino Uno or Nano running its firmware, a serial terminal, joined by

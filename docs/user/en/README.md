@@ -1,7 +1,5 @@
 # Silinx: the user's guide
 
-English · [Português](../pt/README.md)
-
 Silinx is an FPGA design environment for teaching digital systems. These pages show what it does, one subject each.
 
 1. [What Silinx is](what-is-silinx.md): for whom, the two interfaces, where it runs.

@@ -71,8 +71,8 @@ test('#5459 the WinUSB lines: which errors send the user to the guide, and the g
   assert.equal(needsWinUsb(usbError(ex('NetworkError', 'Unable to open device.'))), false);
   assert.equal(needsWinUsb(NO_WEBUSB), false);
   assert.equal(needsWinUsb(undefined), false);
-  // each anchor is a heading of that language's guide, as the site's pages make it
-  assert.deepEqual(Object.keys(WINUSB_GUIDE), ['en', 'pt']);
+  // each anchor is a heading of that language's guide, as the site's pages make it (English only, #6132)
+  assert.deepEqual(Object.keys(WINUSB_GUIDE), ['en']);
   for (const [lang, url] of Object.entries(WINUSB_GUIDE)) {
     const m = url.match(/^https:\/\/pmnmalo\.github\.io\/Silinx\/docs\/(\w+)\/getting-started\.html#(.+)$/);
     assert.ok(m && m[1] === lang, url);
