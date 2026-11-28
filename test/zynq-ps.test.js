@@ -5,7 +5,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { psOfBoard, psProgramPath, psProgramError, psProblems, psSummary, psStarter, psWrites, isPsPath, boardPsStarter, boardPsRefusal, withBoardPs } from '../core/zynq-ps.js';
+import { psOfBoard, psProgramPath, psProgramError, psProblems, psSummary, psStarter, psWrites, isPsPath, boardPsStarter, boardPsRefusal, withBoardPs, PS_IMPORTS, psImportRefusal } from '../core/zynq-ps.js';
 import { inCpuNode, hlsRefusal } from '../core/drawing-code.js';
 import { sourceText } from '../core/new-source-text.js';
 import { normalizeSystem } from '../core/system-doc.js';
@@ -124,4 +124,10 @@ test('#4686 a PS\'s C is not an HLS source: a Board project\'s ps/, a System\'s 
   const sp = { name: 'p', kind: 'system', top: '', files: [] };
   const inSys = inCpuNode(sp, { files: ['s.sys.json', 'zybo/ps/main.c', 'b3/ps/main.c', 'zybo/hls.c'], texts: { 's.sys.json': JSON.stringify(s) } });
   assert.deepEqual(['zybo/ps/main.c', 'b3/ps/main.c', 'zybo/hls.c'].map(inSys), ['ps', false, false]);
+});
+
+test('#6100 psImportRefusal: what Compile PS Program builds (its C, headers, .s and .S assembly, linker script), a .S in its case; another file refused', () => {
+  assert.deepEqual(PS_IMPORTS, ['.c', '.h', '.s', '.S', '.ld']);
+  for (const f of ['main.c', 'MAIN.C', 'led.h', 'startup.S', 'led.s', 'ocm.ld']) assert.equal(psImportRefusal(f), null, f);
+  for (const f of ['top.vhd', 'x.cpp', 'main.py', 'fw.hex']) assert.equal(psImportRefusal(f), `${f}: not a file of a Zynq's PS program (.c, .h, .s, .S, .ld)`, f);
 });

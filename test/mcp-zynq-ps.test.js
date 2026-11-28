@@ -82,3 +82,32 @@ test('#5896 edit_system: a Zynq node\'s PS clocks (fields.psClocks, Hz), check_s
   const doc = JSON.parse((await ok('read_file', { project: 'c', path: 'zynq.sys.json' })).text);
   assert.deepEqual(doc.nodes[0].psClocks, { cpu: 444444444, fclk0: 100e6 });
 });
+
+test('#6100 import_source with ps: a Zynq PS program\'s C, header, assembly and linker script into ps/ (the Board project\'s first .c its program), as Compile PS Program builds them; refused on a board with no PS, another file refused', async () => {
+  const path = await import('node:path');
+  const ex = path.join(tmp, 'exchange');
+  fs.mkdirSync(ex, { recursive: true });
+  process.env.SILINX_MCP_FOLDER = ex;
+  const put = (f, text) => fs.writeFileSync(path.join(ex, f), text);
+  put('main.c', '#include "led.h"\nint main(void) { led(1); for (;;) ; }\n'); put('led.h', 'void led(int on);\n');
+  put('startup.S', '.global _start\n_start:\n  b main\n'); put('led.s', '.global led\nled:\n  bx lr\n'); put('ocm.ld', 'SECTIONS { . = 0; .text : { *(.text*) } }\n'); put('top.vhd', '-- x\n');
+  await ok('new_project', { name: 'zps', board: 'zybo-z7' });
+  const r = await ok('import_source', { project: 'zps', files: ['main.c', 'led.h', 'startup.S', 'led.s', 'ocm.ld'], ps: true });
+  assert.deepEqual(r.data.added.map(a => a.path), ['ps/main.c', 'ps/led.h', 'ps/startup.S', 'ps/led.s', 'ps/ocm.ld']);
+  const P = await import('../server/projects.js');
+  const pj = await P.readProject('zps');
+  assert.deepEqual([pj.ps, pj.constraints], ['ps/main.c', 'constraints/top.xdc']);   // (its constraints its board's, as they were)
+  const { psProgram } = await import('../core/zynq-ps-compile.js');
+  const prog = psProgram({ implicit: true, board: 'zybo-z7' }, await P.fileTree('zps'));
+  assert.deepEqual([prog.units, prog.startup, prog.script], [['ps/led.s', 'ps/main.c', 'ps/startup.S'], 'ps/startup.S', 'ps/ocm.ld']);
+  const fails = async (args, message) => { const f = await call('import_source', args); assert.deepEqual([f.isError, f.text], [true, `import_source: ${message}`]); };
+  await fails({ project: 'zps', files: ['top.vhd'], ps: true }, 'files: top.vhd: not a file of a Zynq\'s PS program (.c, .h, .s, .S, .ld)');
+  await ok('new_project', { name: 'nops', board: 'basys2' });
+  await fails({ project: 'nops', files: ['main.c'], ps: true }, 'ps: a PS program is a Zynq board\'s (the Zybo Z7, the Arty Z7): this project\'s board is basys2');
+  // a System: its Zynq node's ps/ (its PS program its Properties'), a Basys 2's node refused
+  await ok('new_project_from_example', { name: 'zsys', example: 'uart-zynq' });
+  const s = await ok('import_source', { project: 'zsys', files: ['led.h'], ps: true, node: 'zybo' });
+  assert.deepEqual(s.data.added.map(a => a.path), ['zybo/ps/led.h']);
+  await ok('new_project_from_example', { name: 'avrsys', example: 'uart-avr' });
+  await fails({ project: 'avrsys', files: ['main.c'], ps: true, node: 'fpga' }, 'ps: fpga has no PS: a Zynq board\'s (the Zybo Z7, the Arty Z7)');
+});
