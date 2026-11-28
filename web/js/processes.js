@@ -23,7 +23,7 @@ import { isAsm, isFsm, isPn, isTt, openAsm, openFsm, openPetri, openSch, openTt 
 import { inView, setTop, testBench } from './design.js';
 import { openWizardModule, wizardProcessOf } from './wizard-modules.js';
 import { openEmulator, openSchematic, openTechSchematic, runSimulation } from './viewers.js';
-import { cProcesses, failedCDiags, isC } from './c-source.js';
+import { cProcesses, cpuDiagnostics, cpuName, cpuOf, failedCDiags, isC } from './c-source.js';
 import { openCModel } from './c-model.js';
 import { EXTRA_STEPS, FLOW_PROCS, IMPL_IDS, buildProcesses, simModelsOf, toolOf } from './tool-descriptors.js';
 import { checkLabel, designOnly, shownDiag } from './design-only.js';
@@ -433,10 +433,12 @@ const plainSource = ({ path, lang, role, text }) => ({ path, lang, role, text })
 export async function checkFileSyntax(path) {
   if (!await saveAll()) return false;
   const R = startRun({ process: 'Check Syntax', source: 'check', of: ` of ${path}` });   // (its lines its own, #4749)
-  const cFile = isC(path);
-  R.log(cFile ? `Analyzing Silinx HLS file "${path}"` : `${/\.vhdl?$/i.test(path) ? 'Parsing VHDL' : 'Analyzing Verilog'} file "${path}" into library work`);
+  // (a processor's C: its own checks, not Silinx HLS's, core/cpu-c.js, #6127)
+  const cpu = cpuOf(path), cFile = isC(path) || !!cpu;
+  R.log(cpu ? `Analyzing ${cpuName(cpu)} file "${path}"` : cFile ? `Analyzing Silinx HLS file "${path}"` : `${/\.vhdl?$/i.test(path) ? 'Parsing VHDL' : 'Analyzing Verilog'} file "${path}" into library work`);
   const info = [];
-  const diags = cFile ? await cDiagnostics(path, info) : hdlDiagnostics(path, null, info);
+  const diags = cpu ? cpuDiagnostics(path, await api.readFile(S.project.name, path), cpu).map(d => ({ ...d, tool: 'SilinxC' }))
+    : cFile ? await cDiagnostics(path, info) : hdlDiagnostics(path, null, info);
   if (cFile) for (const l of info) R.log(l);   // (a C source's top function, its analysis's; an HDL file's modules elaborated: with no error only, #5332)
   const { ne, nw } = checkedLines(R, diags, 'Check Syntax', () => (cFile ? [] : info));
   status(ne ? `Check Syntax: ${ne} error(s)` : `Check Syntax: ${path.split('/').pop()} OK${nw ? ` (${nw} warning(s))` : ''}`);

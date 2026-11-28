@@ -4,7 +4,7 @@ import { icons, icon } from './icons.js';
 import { h, dialog, confirmDlg, promptDlg, popupMenu, splitter, setMessageSink, LEFT_SPLIT } from './ui.js';
 import { instTemplate, snippetsFor } from './editor-templates.js';
 import { typeText } from '/core/type-text.js';
-import { cRunButtons, hlsClock, hlsFamily, hlsMults, isC, noteFailedC } from './c-source.js';
+import { cRunButtons, cpuDiagnostics, cpuOf, hlsClock, hlsFamily, hlsMults, isC, noteFailedC } from './c-source.js';
 import { compile, implRoots, topCandidates } from '/core/compile.js';
 import { genChain } from '/core/util.js';
 import { addToProject as addEntry, declares, missingTops } from '/core/project-entries.js';
@@ -552,7 +552,7 @@ export async function openFile(path, line, col, { task } = {}) {
     // (the editor, CodeMirror, loaded when a text file is first opened, not at the page's start: #5093)
     const { createEditor } = await import('./editor.js');
     if (S.project?.name !== pj) return;   // another project opened during the read (or the editor's load): not its file (#1231)
-    const lang = /\.(vhd|vhdl)$/i.test(path) ? 'vhdl' : /\.(v|vh|sv)$/i.test(path) ? 'verilog' : /\.ucf$/i.test(path) ? 'ucf' : isC(path) ? 'c' : 'text';   // (c: Silinx HLS, #1524; C++ too, #1590)
+    const cpu = cpuOf(path), lang = /\.(vhd|vhdl)$/i.test(path) ? 'vhdl' : /\.(v|vh|sv)$/i.test(path) ? 'verilog' : /\.ucf$/i.test(path) ? 'ucf' : isC(path) || cpu ? 'c' : 'text';   // (c: Silinx HLS, #1524; C++ too, #1590; a processor's C, its own checks, #6127)
     doc = openDoc({
       id, path, task, title: path.split('/').pop(), tooltip: path, icon: lang === 'vhdl' ? 'vhdl' : lang === 'verilog' ? 'verilog' : lang === 'ucf' ? 'ucf' : 'file',
       create(el, d) {
@@ -565,8 +565,8 @@ export async function openFile(path, line, col, { task } = {}) {
         const editing = [];
         const bar = h('div', { class: 'editor-bar' },
           h('button', { class: 'tb-btn', title: 'Find (Ctrl+F)', html: icons.find, onclick: () => d.editor.exec('findToggle') }),   // (again: closed, #1328)
-          snippetsFor(lang, path) && lang !== 'ucf' ? tplBtn : null,   // (C / C++ too, #1855)
-          ...(lang === 'c' ? cRunButtons(path) : []),   // (C Simulation, C/RTL Co-simulation: #1528)
+          snippetsFor(lang, path) && lang !== 'ucf' && !cpu ? tplBtn : null,   // (C / C++ too, #1855; HLS's: not a processor's)
+          ...(lang === 'c' && !cpu ? cRunButtons(path) : []),   // (C Simulation, C/RTL Co-simulation: #1528; HLS's)
           (lang === 'vhdl' || lang === 'verilog' || lang === 'ucf' || lang === 'c' || isLabFile(path)) ? h('button', { class: 'btn', style: { minWidth: '0' }, title: 'Check Syntax of this file',   // (a guided lab's: #3179)
             onclick: () => (lang === 'ucf' ? checkUcfFile(path) : isLabFile(path) ? import('./lab-view.js').then(m => m.checkLabFile(path)) : checkFileSyntax(path)) }, h('span', { class: 'ico-inline', html: icons.ok }), ' Check Syntax') : null,
           syncBanner(path), followNotice(path), phone);
@@ -583,7 +583,7 @@ export async function openFile(path, line, col, { task } = {}) {
         const host = h('div', { class: 'editor-host' });
         el.append(bar, host);
         d.editor = createEditor(host, {
-          text, lang, path, readOnly: generated(),
+          text, lang, path, readOnly: generated(), check: cpu ? (t) => cpuDiagnostics(path, t, cpu) : null,
           project: () => ({ modules: designState.modules }),
           onChange: (info) => { setDirty(d, !d.editor.isClean(), info); if (lang === 'ucf') liveUcf(); else if (lang === 'vhdl' || lang === 'verilog') liveHdl(); },
           onSave: () => flushDoc(d),

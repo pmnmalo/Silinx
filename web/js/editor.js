@@ -199,8 +199,9 @@ export const marksStale = ({ view }) => view.state.field(pathField).stale;
 const phrases = () => (getLanguage() === 'pt' ? EDITOR_PHRASES_PT : {});
 
 /** The parse of a source for the lint and the symbols: VHDL, Verilog, or Silinx HLS (its checks' messages as the parse
- *  errors, #1524). */
-function parseSource(lang, text, path) {
+ *  errors, #1524); `check` given, its diagnostics (a processor's C, core/cpu-c.js, #6127). */
+function parseSource(lang, text, path, check = null) {
+  if (check) return { units: [], errors: check(text) };
   if (lang === 'c') return { units: [], errors: checkC(text, path).diagnostics };
   try { return (lang === 'vhdl' ? parseVhdl : parseVerilog)(text, path); }
   catch (e) { return { units: [], errors: [{ line: 1, col: 1, message: 'parser crashed: ' + e.message, severity: 'error' }] }; }
@@ -215,7 +216,7 @@ function cursorStatus(lang, path) {
   return { el: st.el, show: (p) => st.set([{ text: `Ln ${p.line + 1}, Col ${p.ch + 1}`, cls: 'pos' }, name]) };
 }
 
-export function createEditor(container, { text = '', lang = 'verilog', path = '', readOnly = false, project = () => null, onChange, onSave, onGotoDefinition, onCursor, onRename, onFix } = {}) {
+export function createEditor(container, { text = '', lang = 'verilog', path = '', readOnly = false, check = null, project = () => null, onChange, onSave, onGotoDefinition, onCursor, onRename, onFix } = {}) {
   // (onChange({ user }): user says whether the change was the user's own in the editor, #534)
   let parsed = { units: [], errors: [] }, syms = new Map(), parsedDoc = null;   // (parsedDoc: the text parsed)
   let externalDiags = [];
@@ -238,7 +239,7 @@ export function createEditor(container, { text = '', lang = 'verilog', path = ''
   const reparse = () => {
     if (lang !== 'vhdl' && lang !== 'verilog' && lang !== 'c') return;
     parsedDoc = view.state.doc;
-    parsed = parseSource(lang, parsedDoc.toString(), path);
+    parsed = parseSource(lang, parsedDoc.toString(), path, check);
     syms = symbolsOf(parsed, lang);
   };
 

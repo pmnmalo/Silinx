@@ -1,0 +1,69 @@
+// check_syntax of one C or C++ source (#6130, server/mcp-check-file.js), as the interface's Check Syntax of that file: a
+// PIC24's XC16 program with <xc.h> (#6127), an Arduino's sketch (#6128) and a Zynq PS program (#6129) checked as their
+// processor's C, with no error and no warning, never by Silinx HLS; a processor's C's error and warning said; an FPGA's C
+// by Silinx HLS as before (its top function; <xc.h> refused); an HDL file or a missing one refused.
+import { test, before, after } from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import { scratchEnv } from './server-helpers.js';
+import { unlabelled } from './mcp-label.js';
+
+let tmp;
+before(async () => { tmp = await scratchEnv('silinx-mcp-check-file-'); });
+after(() => fs.rmSync(tmp, { recursive: true, force: true }));
+
+const { handle } = await import('../server/mcp.js');
+let id = 0;
+async function call(name, args = {}) {
+  const r = (await handle({ jsonrpc: '2.0', id: ++id, method: 'tools/call', params: { name, arguments: args } })).result;
+  return { text: r.content[0].text, data: unlabelled(r.structuredContent), isError: r.isError };
+}
+const ok = async (name, args) => { const r = await call(name, args); assert.equal(r.isError, false, r.text); return r; };
+const PIC = '#include <xc.h>\n#include <libpic30.h>\n#include "lcd.h"\n'
+  + 'void __attribute__((interrupt, no_auto_psv)) _T1Interrupt(void) { IFS0bits.T1IF = 0; LATAbits.LATA0 ^= 1; }\n'
+  + 'int main(void) { TRISA = 0; T1CON = 0x8030; IEC0bits.T1IE = 1; while (1) { } }\n';
+
+test('#6127 check_syntax of a PIC24\'s C with <xc.h>: XC16\'s C, no error, no warning; its errors and warnings said', async () => {
+  await ok('new_project_from_example', { name: 'pic', example: 'blinky-pic24' });
+  await ok('write_file', { project: 'pic', path: 'pic/main.c', text: PIC });
+  await ok('write_file', { project: 'pic', path: 'pic/lcd.h', text: '#ifndef LCD_H\n#define LCD_H\nvoid lcd_init(void);\n#endif\n' });
+  const r = await ok('check_syntax', { project: 'pic', file: 'pic/main.c' });
+  assert.deepEqual(r.text.split('\n'), ['Analyzing XC16 C file "pic/main.c"', 'Process "Check Syntax" of pic/main.c completed successfully']);
+  assert.deepEqual([r.data.checker, r.data.ok, r.data.errors, r.data.warnings], ['XC16 C', true, [], []]);
+  assert.deepEqual(r.data.messages.map(m => m.text), ['Process "Check Syntax" of pic/main.c completed successfully']);
+  const h = await ok('check_syntax', { project: 'pic', file: 'pic/lcd.h' });
+  assert.deepEqual(h.text.split('\n'), ['Analyzing XC16 C file "pic/lcd.h"', 'Process "Check Syntax" of pic/lcd.h completed successfully']);
+  await ok('write_file', { project: 'pic', path: 'pic/bad.c', text: '#include <dsp.h>\nint main(void) { while (1) { }\n' });
+  const b = await ok('check_syntax', { project: 'pic', file: 'pic/bad.c' });
+  assert.deepEqual(b.text.split('\n'), ['Analyzing XC16 C file "pic/bad.c"',
+    'WARNING:SilinxC - "pic/bad.c" Line 1: the header \'dsp.h\' is not one of XC16\'s that Silinx knows: Compile Firmware says whether XC16 has it',
+    'ERROR:SilinxC - "pic/bad.c" Line 2: the \'{\' is not closed',
+    'Process "Check Syntax" of pic/bad.c failed (1 error(s), 1 warning(s))']);
+  assert.deepEqual([b.data.ok, b.data.errors.map(d => [d.line, d.col]), b.data.warnings.map(d => [d.line, d.col])], [false, [[2, 16]], [[1, 1]]]);
+});
+
+test('#6128 an Arduino\'s sketch, #6129 a Zynq PS program: their processor\'s C, no error, no warning', async () => {
+  await ok('new_project_from_example', { name: 'avr', example: 'uart-avr' });
+  await ok('write_file', { project: 'avr', path: 'uno/blink.ino', text: '#include <Arduino.h>\n#include <avr/io.h>\nvoid setup() { pinMode(13, OUTPUT); }\nvoid loop() { digitalWrite(13, !digitalRead(13)); delay(500); }\n' });
+  const a = await ok('check_syntax', { project: 'avr', file: 'uno/blink.ino' });
+  assert.deepEqual(a.text.split('\n'), ['Analyzing Arduino C/C++ file "uno/blink.ino"', 'Process "Check Syntax" of uno/blink.ino completed successfully']);
+  await ok('new_project_from_example', { name: 'zynq', example: 'uart-zynq' });
+  const z = await ok('check_syntax', { project: 'zynq', file: 'zybo/ps/main.c' });
+  assert.deepEqual(z.text.split('\n'), ['Analyzing Zynq PS C file "zybo/ps/main.c"', 'Process "Check Syntax" of zybo/ps/main.c completed successfully']);
+  assert.deepEqual([z.data.errors, z.data.warnings], [[], []]);
+});
+
+test('#6130 an FPGA\'s C by Silinx HLS as before: its top function, <xc.h> refused; an HDL file and a missing one refused', async () => {
+  await ok('new_project_from_example', { name: 'hls', example: 'isqrt' });
+  const r = await ok('check_syntax', { project: 'hls', file: 'src/isqrt.c' });
+  assert.deepEqual(r.text.split('\n'), ['Analyzing Silinx HLS file "src/isqrt.c"', 'Top function: isqrt', 'Process "Check Syntax" of src/isqrt.c completed successfully']);
+  assert.equal(r.data.checker, 'Silinx HLS');
+  await ok('write_file', { project: 'hls', path: 'src/pic.c', text: '#include <xc.h>\nint f(int a) { return a; }\n' });
+  const x = await ok('check_syntax', { project: 'hls', file: 'src/pic.c' });
+  assert.deepEqual([x.data.ok, x.data.errors.map(d => d.message), x.data.warnings], [false, ["the header 'xc.h' is not one of Silinx HLS's (ap_int.h, ap_fixed.h, stdint.h, stdbool.h, stdio.h, stdlib.h, string.h, math.h, stddef.h, limits.h, assert.h)"], []]);
+  const v = await call('check_syntax', { project: 'hls', file: 'src/isqrt_top.vhd' });
+  assert.equal(v.isError, true);
+  assert.match(v.text, /file: a C or C\+\+ source .*not 'src\/isqrt_top\.vhd'; the HDL is checked with its design/);
+  const m = await call('check_syntax', { project: 'hls', file: 'src/none.c' });
+  assert.deepEqual([m.isError, /no file 'src\/none\.c' in the project 'hls'/.test(m.text)], [true, true]);
+});
