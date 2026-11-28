@@ -1059,13 +1059,30 @@ uiTest('browser edition: File ▸ Open Workspace Folder… keeps the projects in
     { name: 'Disk', board: 'basys2', top: example.top, files: example.files, constraints: example.constraints });
   for (const f of await fs.readdir(path.join(ROOT, 'examples/stopwatch/src'))) assert.ok(`Disk/src/${f}` in tree, f);
   assert.equal(Object.keys(tree).some((k) => k.startsWith('InBrowser/')), false);
-  // the browser storage's projects copied into the folder (once: then they are there)
+  // the browser storage's projects copied into the folder (once: then they are there), asked first (#6148): Cancel copies none
+  const ask = "Copy the 1 project(s) of this browser's storage into the folder 'Silinx-projects'? A project the folder already has is not replaced.";
   await page.menu('File', 'Copy Browser Projects to the Folder');
+  await page.waitDialog('Copy Browser Projects to the Folder');
+  assert.deepEqual(await page.eval(() => [document.querySelector('.dlg-overlay .msg-text').textContent, ...[...document.querySelectorAll('.dlg-overlay .dlg-buttons .btn')].map((b) => b.textContent.trim())]),
+    [ask, 'Copy', 'Cancel']);
+  // (in Portuguese: the question and its answers, by the app's translations: the standalone build serves no /js/i18n.js)
+  const PT = (await import('../../web/js/i18n.js')).LOCALES.pt;
+  const inPt = (q) => { if (q in PT.strings) return PT.strings[q]; const p = PT.patterns.find(([re]) => re.test(q)); return p ? q.replace(p[0], p[1]) : q; };
+  assert.deepEqual([ask, 'Copy', 'Cancel', 'Copy Browser Projects to the Folder'].map(inPt),
+    ["Copiar o(s) 1 projeto(s) do armazenamento deste navegador para a pasta 'Silinx-projects'? Um projeto que a pasta já tenha não é substituído.", 'Copiar', 'Cancelar', 'Copiar os Projetos do Navegador para a Pasta']);
+  await page.dialogButton('Cancel');
+  await page.waitNoDialog();
+  assert.equal(Object.keys(await files()).some((k) => k.startsWith('InBrowser/')), false, 'nothing copied on Cancel');
+  await page.menu('File', 'Copy Browser Projects to the Folder');
+  await page.waitDialog('Copy Browser Projects to the Folder');
+  await page.dialogButton('Copy');
   await page.waitConsole(/Copied 1 project\(s\) from the browser's storage into the folder 'Silinx-projects': InBrowser\./);
   tree = await files();
   assert.equal(JSON.parse(tree['InBrowser/silinx.json']).name, 'InBrowser');
   assert.ok(tree['InBrowser/src/top.vhd']);
   await page.menu('File', 'Copy Browser Projects to the Folder');
+  await page.waitDialog('Copy Browser Projects to the Folder');
+  await page.dialogButton('Copy');
   await page.waitConsole(/No project copied into the folder 'Silinx-projects'\.\s+WARNING: project 'InBrowser' was not copied: the folder 'Silinx-projects' already has a project of that name\./);
   // reloaded: the folder again (the browser still gives the permission), the project open, the edit kept
   await boot();
