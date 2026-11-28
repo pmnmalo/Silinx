@@ -72,7 +72,9 @@ export function renderHierarchy() {
   const sysRow = top.fill ? top : null, devItem = top.item;
   root.ul.append(devItem.li);
 
-  const lib = designState.lib;
+  // (not compiled yet: an empty library, #6082: a follower's page draws the owner's tree while its project, opened, is not
+  // compiled yet; the compile draws it again)
+  const lib = designState.lib ?? { packages: new Map(), parsed: [], modules: new Map() };
   const topName = !sim ? pj.top : null;   // the Simulation view has no top: Simulate runs the selected module
   // (a System project's: each FPGA node's top module, #5583)
   const isTopName = n => (!!topName && String(n).toLowerCase() === String(topName).toLowerCase()) || !!sysRow?.tops?.has(String(n).toLowerCase());
