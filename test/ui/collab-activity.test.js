@@ -29,6 +29,9 @@ async function join(link, name, { pt = false } = {}) {
   await p.fill('.dlg-overlay input[data-field=name]', name);
   await p.dialogButton(pt ? 'Seguir' : 'Follow');
   await p.waitFor(() => window.Silinx?.project?.name && window.Silinx.startupChecked, [], { what: 'the project open', timeout: 30000 });
+  // (#6141: its project shown, the Start page gone: its name is set as its opening starts, before the page leaves the Start
+  // page, which on a slow machine came after the owner's first activity)
+  await p.waitFor(() => !document.getElementById('start-page')?.getClientRects().length && document.querySelector('#hier .row[data-key="project"]'), [], { what: 'the project shown', timeout: 30000 });
   return p;
 }
 const shareNow = (page) => page.eval(async () => { const m = await import('/js/collab-share.js'); await m.startSharing('Ana'); return m.sharedLink(); });

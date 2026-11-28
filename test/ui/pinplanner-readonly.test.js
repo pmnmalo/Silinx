@@ -90,6 +90,9 @@ uiTest('#5247 I/O Pin Planning in a followed project: read only, the follower\'s
     await fp.fill('.dlg-overlay input[data-field=name]', 'Rui');
     await fp.dialogButton('Follow');
     await fp.waitFor(() => window.Silinx?.project?.name === 'PinsFollow' && window.Silinx.startupChecked, [], { what: 'the project followed', timeout: 30000 });
+    // (#6141: its project shown, the Start page gone: its name is set as its opening starts, before the page leaves the Start
+    // page, which on a slow machine came after the owner's first activity)
+    await fp.waitFor(() => !document.getElementById('start-page')?.getClientRects().length && document.querySelector('#hier .row[data-key="project"]'), [], { what: 'the project shown', timeout: 30000 });
     await openPins(fp);
     const s = await state(fp);
     assert.deepEqual([s.notices, s.editing, s.fields, s.dirty], [[["Read-only, following Ana's project", true]], [], 0, false]);
