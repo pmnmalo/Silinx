@@ -674,7 +674,7 @@
 
 @inproceedings{dai2018fast, author={Dai, Steve and Zhou, Yuan and Zhang, Hang and Ustun, Ecenur and Young, Evangeline F. Y. and Zhang, Zhiru}, title={Fast and Accurate Estimation of Quality of Results in High-Level Synthesis with Machine Learning}, booktitle={IEEE FCCM}, year={2018}, pages={129--132}, doi={10.1109/FCCM.2018.00029}, url={https://www.csl.cornell.edu/~zhiruz/pdfs/hls-qor-fccm2018.pdf}}
 
-@inproceedings{makrani2019pyramid, author={Mohammadi Makrani, Hosein and Farahmand, Farnoud and Sayadi, Hossein and Bondi, Sara and Pudukotai Dinakarrao, Sai Manoj and Homayoun, Houman and Rafatirad, Setareh}, title={Pyramid: Machine Learning Framework to Estimate the Optimal Timing and Resource Usage of a High-Level Synthesis Design}, booktitle={FPL}, year={2019}, doi={10.1109/FPL.2019.00069}, url={https://arxiv.org/abs/1907.12952}}
+@inproceedings{makrani2019pyramid, author={Mohammadi Makrani, Hosein and Farahmand, Farnoud and Sayadi, Hossein and Bondi, Sara and Pudukotai Dinakarrao, Sai Manoj and Zhao, Liang and Sasan, Avesta and Homayoun, Houman and Rafatirad, Setareh}, title={Pyramid: Machine Learning Framework to Estimate the Optimal Timing and Resource Usage of a High-Level Synthesis Design}, booktitle={FPL}, year={2019}, doi={10.1109/FPL.2019.00069}, url={https://arxiv.org/abs/1907.12952}}
 
 @inproceedings{wu2021ironman, author={Wu, Nan and Xie, Yuan and Hao, Cong}, title={IronMan: GNN-assisted Design Space Exploration in High-Level Synthesis via Reinforcement Learning}, booktitle={GLSVLSI}, year={2021}, url={https://arxiv.org/abs/2102.08138}}
 
@@ -726,7 +726,7 @@
 
 @inproceedings{lin2020hlpow, author={Lin, Zhe and Zhao, Jieru and Sinha, Sharad and Zhang, Wei}, title={HL-Pow: A Learning-Based Power Modeling Framework for High-Level Synthesis}, booktitle={ASP-DAC}, year={2020}, doi={10.1109/ASP-DAC47756.2020.9045442}}
 
-@inproceedings{lin2022powergear, author={Lin, Zhe and Yuan, Zike and Zhao, Jieru and others}, title={PowerGear: Early-Stage Power Estimation in FPGA HLS via Heterogeneous Edge-Centric GNNs}, booktitle={DATE}, year={2022}, doi={10.23919/DATE54114.2022.9774682}}
+@inproceedings{lin2022powergear, author={Lin, Zhe and Yuan, Zike and Zhao, Jieru and Zhang, Wei and Wang, Hui and Tian, Yonghong}, title={PowerGear: Early-Stage Power Estimation in FPGA HLS via Heterogeneous Edge-Centric GNNs}, booktitle={DATE}, year={2022}, doi={10.23919/DATE54114.2022.9774682}}
 
 @inproceedings{zhou2019primal, author={Zhou, Yuan and Ren, Haoxing and Zhang, Yanqing and Keller, Ben and Khailany, Brucek and Zhang, Zhiru}, title={PRIMAL: Power Inference using Machine Learning}, booktitle={DAC}, year={2019}, doi={10.1145/3316781.3317884}}
 
@@ -738,7 +738,7 @@
 
 @article{stroobandt2001apriori, author={Stroobandt, Dirk}, title={A Priori Wire Length Estimates for Digital Design}, publisher={Kluwer}, year={2001}, doi={10.1007/978-1-4419-8499-9}, journal={book}}
 
-@inproceedings{fang2008rent, author={Fang, Wenyi and Rose, Jonathan}, title={Modeling Routing Demand for Early-Stage FPGA Architecture Development}, booktitle={FPGA}, year={2008}, note={DOI not resolved by Crossref; metadata unverified}}
+@mastersthesis{fang2008rent, author={Fang, Wei Mark}, title={Modeling Routing Demand for Early-Stage FPGA Architecture Development}, school={University of Toronto, Graduate Department of Electrical and Computer Engineering}, year={2008}, note={MASc thesis, supervisor Jonathan Rose; metadata from the thesis's title page}}
 
 @inproceedings{pistorius2003placement, author={Pistorius, Joachim and Hutton, Mike}, title={Placement Rent Exponent Calculation Methods, Temporal Behaviour and FPGA Architecture Evaluation}, booktitle={SLIP}, year={2003}, doi={10.1145/639929.639936}}
 
@@ -900,7 +900,7 @@
 
 @inproceedings{geng2024efficientplace,
   title = {Reinforcement Learning within Tree Search for Fast Macro Placement},
-  author = {Geng, Zijie and others},
+  author = {Geng, Zijie and Wang, Jie and Liu, Ziyan and Xu, Siyuan and Tang, Zhentao and Yuan, Mingxuan and Hao, Jianye and Zhang, Yongdong and Wu, Feng},
   year = {2024},
   booktitle = {International Conference on Machine Learning (ICML)},
   url = {https://proceedings.mlr.press/v235/geng24a.html},
@@ -948,14 +948,17 @@
 
 @article{neto2022flowtune,
   title = {FlowTune: End-to-end Automatic Logic Optimization Exploration via Domain-specific Multi-armed Bandit},
-  author = {Neto, Walter Lau and others},
+  author = {Neto, Walter Lau and Li, Yingjie and Gaillardon, Pierre-Emmanuel and Yu, Cunxi},
   year = {2022},
-  journal = {IEEE TCAD (metadata unverified)},
+  journal = {IEEE Transactions on Computer-Aided Design of Integrated Circuits and Systems},
+  url = {https://arxiv.org/abs/2202.07721},
+  note = {read: arXiv v2, TCAD template; DOI not confirmed},
 }
 
 @article{chowdhury2023bullseye,
   title = {Bulls-Eye: Active Few-Shot Learning Guided Logic Synthesis},
-  author = {Basak Chowdhury, Animesh and others},
+  author = {Basak Chowdhury, Animesh and Tan, Benjamin and Carey, Ryan and Jain, Tushit and Karri, Ramesh and Garg, Siddharth},
+  note = {read: arXiv:2204.02368 v1, titled "Too Big to Fail? Active Few-shot Learning Guided Logic Synthesis"},
   year = {2023},
   journal = {IEEE Transactions on Computer-Aided Design of Integrated Circuits and Systems},
   doi = {10.1109/TCAD.2022.3226668},
@@ -971,7 +974,8 @@
 
 @article{ferretti2022gnnhls,
   title = {Graph Neural Networks for High-Level Synthesis Design Space Exploration},
-  author = {Ferretti, Lorenzo and others},
+  author = {Ferretti, Lorenzo and Cini, Andrea and Zacharopoulos, Georgios and Alippi, Cesare and Pozzi, Laura},
+  note = {read: arXiv:2111.14767 v1, titled "A Graph Deep Learning Framework for High-Level Synthesis Design Space Exploration"},
   year = {2022},
   journal = {ACM Transactions on Design Automation of Electronic Systems},
   doi = {10.1145/3570925},
