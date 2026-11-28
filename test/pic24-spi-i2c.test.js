@@ -58,17 +58,17 @@ test('#5481 the 25LC256: WREN, a page WRITE begun at CS\'s rise (5 ms WIP), WEL 
   assert.deepEqual(op(0x03, 0, 0x3e, 0, 0, 0).slice(3), [1, 2, 0xff]);
 });
 
-test('#5481 a program on the Explorer 16/32: SPI2 mapped to the 25LC256 (SCK RG6, SDO RG8, SDI RG7), CS RD12; a byte written, read back', async () => {
+test('#5481 a program on the Explorer 16/32: SPI2 mapped to the 25LC256 (SCK RG6, SDO RG8, SDI RG7), CS RG0 (#5484: the PIM\'s jumpers as they come); a byte written, read back', async () => {
   // PPS: SDI2 (RPINR22 low) on RP26 (RG7), SDO2 (10) on RP19 (RG8, RPOR9 high), SCK2OUT (11) on RP21 (RG6, RPOR10 high)
   const XFER = (b) => [`mov #${b}, w0`, 'call xfer'];
   const { dev, cpu, labels } = await dev16([
     'mov #0x0900, w15', 'mov #0x3f1a, w0', 'mov w0, 0x07bc', 'mov #0x0a00, w0', 'mov w0, 0x07e6', 'mov #0x0b00, w0', 'mov w0, 0x07e8',
-    'bclr 0x06a2, #12', 'bset 0x06a2, #12', 'bclr 0x069e, #12',          // RD12 an output, high (CS released)
+    'bclr 0x06de, #0', 'bset 0x06de, #0', 'bclr 0x06da, #0',             // RG0 an output, high (CS released)
     'mov #3, w0', 'mov w0, 0x0420', 'mov #0x8020, w0', 'mov w0, 0x0410',  // SPI2: 2 MHz, master
-    'bclr 0x06a2, #12', ...XFER(0x06), 'bset 0x06a2, #12',                // WREN
-    'bclr 0x06a2, #12', ...XFER(0x02), ...XFER(0x01), ...XFER(0x23), ...XFER(0x5a), 'bset 0x06a2, #12',   // WRITE 0x0123
-    'wip: bclr 0x06a2, #12', ...XFER(0x05), ...XFER(0), 'bset 0x06a2, #12', 'btsc w0, #0', 'bra wip',
-    'bclr 0x06a2, #12', ...XFER(0x03), ...XFER(0x01), ...XFER(0x23), ...XFER(0), 'bset 0x06a2, #12', 'mov w0, w8',
+    'bclr 0x06de, #0', ...XFER(0x06), 'bset 0x06de, #0',                // WREN
+    'bclr 0x06de, #0', ...XFER(0x02), ...XFER(0x01), ...XFER(0x23), ...XFER(0x5a), 'bset 0x06de, #0',   // WRITE 0x0123
+    'wip: bclr 0x06de, #0', ...XFER(0x05), ...XFER(0), 'bset 0x06de, #0', 'btsc w0, #0', 'bra wip',
+    'bclr 0x06de, #0', ...XFER(0x03), ...XFER(0x01), ...XFER(0x23), ...XFER(0), 'bset 0x06de, #0', 'mov w0, w8',
     'done: bra done',
     'xfer: mov w0, 0x041c', 'wait: btss 0x0418, #0', 'bra wait', 'mov 0x041c, w0', 'return',
   ]);
