@@ -17,7 +17,7 @@ import { designState } from './state-design.js';
 import { systemsOn } from '/core/build-channel.js';
 import { newSourcePlace } from './design-system.js';
 import { psOfBoard, boardPsRefusal, withBoardPs } from '/core/zynq-ps.js';
-import { sourceTypesOf, noSourcesText } from '/core/source-types.js';
+import { sourceTypesOf, noSourcesText, sourceExtOf } from '/core/source-types.js';
 export { cTemplate, cppTemplate } from './c-templates.js';
 
 const SOURCE_TYPES = [
@@ -50,20 +50,21 @@ const SOURCE_TYPES = [
   { id: 'sketch', label: 'Arduino Sketch', ico: 'file', ext: '.ino', dir: 'src' },
   { id: 'c_source', label: 'C Source', ico: 'file', ext: '.c', dir: 'src' },
   { id: 'cpp_source', label: 'C++ Source', ico: 'file', ext: '.cpp', dir: 'src' },
-  { id: 'assembly', label: 'Assembly', ico: 'file', ext: '.asm', dir: 'src' },
+  { id: 'assembly', label: 'Assembly', ico: 'file', ext: '.asm', dir: 'src' },   // (a PIC24's a .s: sourceExtOf, #6093)
+  { id: 'c_header', label: 'C Header', ico: 'file', ext: '.h', dir: 'src' },
   { id: 'python', label: 'Python Program', ico: 'file', ext: '.py', dir: 'src' },
   // not in the list any more; newSourceWizard({ type: 'vhdl-pkg' }) still creates one
   { id: 'vhdl-pkg', label: 'VHDL Package', ico: 'vhdl', ext: '.vhd', dir: 'src', hidden: true },
 ];
 // a microcontroller's program's files: no HDL, no language asked
-const FIRMWARE = ['sketch', 'c_source', 'cpp_source', 'assembly', 'python'];
+const FIRMWARE = ['sketch', 'c_source', 'cpp_source', 'assembly', 'c_header', 'python'];
 
 // name, location, lang, atFile: a wizard's < Back (#2082): New Source again at the File Name and Location page, as left
 // New Source's types as core/new-source-text.js (the MCP's new_source) names them
 // (and core/source-types.js's, which says what each device takes: the wizards' too)
 const KIND_OF = { hdl: 'module', 'vhdl-pkg': 'package', tb: 'test_bench', mem: 'mem', lab: 'lab', c: 'c', cpp: 'cpp', ps: 'ps', sch: 'schematic', asm: 'asm',
   fsm: 'fsm', petri: 'petri', circuit: 'circuit', tt: 'boolean', regmap: 'regmap', clkwiz: 'clock_manager', bramwiz: 'block_memory', xadcwiz: 'xadc',
-  sketch: 'sketch', c_source: 'c_source', cpp_source: 'cpp_source', assembly: 'assembly', python: 'python' };
+  sketch: 'sketch', c_source: 'c_source', cpp_source: 'cpp_source', assembly: 'assembly', c_header: 'c_header', python: 'python' };
 
 /** New Source (`node`: a System's node, a [New] tag's, #5873: else the selected one, else the project's first). */
 export async function newSourceWizard({ type, name = '', location = null, lang = null, atFile = false, node = null } = {}) {
@@ -86,7 +87,7 @@ export async function newSourceWizard({ type, name = '', location = null, lang =
   const placeOf = t => newSourcePlace(t.dir, at?.node ?? null);
   const hdl = l => (l === 'vhdl' || l === 'verilog' ? l : null);
   const langSel = select([['vhdl', 'VHDL'], ['verilog', 'Verilog']], lang || LEGACY[type]?.[1] || hdl(placeOf(st)?.lang) || (S.project.preferredLanguage === 'verilog' ? 'verilog' : 'vhdl'));
-  const extOf = t => t.ext ?? (langSel.value === 'verilog' ? '.v' : '.vhd');
+  const extOf = t => sourceExtOf(device, KIND_OF[t.id], t.ext) ?? (langSel.value === 'verilog' ? '.v' : '.vhd');
   const guard = replaceGuard('New Source');
   const fname = h('input', { type: 'text', placeholder: 'file name', value: name });
   const dirOf = t => placeOf(t)?.location ?? t.dir;
@@ -268,7 +269,7 @@ export async function newSourceWizard({ type, name = '', location = null, lang =
   const kind = KIND_OF[st.id];
   const { sourceText } = await import('/core/new-source-text.js');
   const text = await sourceText(kind, {
-    file: n, lang: langSel.value, pj,
+    file: n, lang: langSel.value, pj, device,
     ...(kind === 'module' ? { entity: entName.value.trim(), arch: archName.value.trim(), ports } : {}),
     ...(kind === 'test_bench' ? { uut: uutInfo(designState.modules.find(x => x.name === uutName)) } : {}),
   });

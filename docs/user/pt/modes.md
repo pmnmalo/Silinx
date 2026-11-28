@@ -26,7 +26,9 @@ Modo…** (Project ▸ Change Mode…).
   e a página das definições lista as placas desse tipo. Uma placa FPGA faz o projeto FPGA de todas as versões anteriores
   (vazio ou a partir de qualquer exemplo FPGA, blinky, pong, uart…). Uma placa de processador não precisa de nenhum
   campo da FPGA, e o projeto começa com um firmware que faz piscar o LED da placa (um programa em assembly para um Arduino, um em MicroPython ou CircuitPython
-  para um Pico, em MicroPython para um ESP32; o PIC24 começa sem nenhum: o seu `.hex` é do MPLAB X), ou a partir de um
+  para um Pico, em MicroPython para um ESP32; o PIC24 começa sem nenhum: o **Novo** da sua linha faz o
+  seu `main.c`, o modelo do XC16, um `.s` em assembly ou um cabeçalho, e o **Importar** copia os seus `.c`, `.h`, `.s`,
+  `.asm` ou `.hex`), ou a partir de um
   dos exemplos do seu Tipo de Placa: os desenhos dos exemplos FPGA, o mesmo comportamento nos LEDs, botões e ecrã da
   própria placa, com o sufixo da placa no nome, para comparar a solução em hardware e em software do mesmo problema. A
   Explorer 16/32 (PIC24) tem **blinky-pic24** (o knight rider, os seus passos no LCD), **traffic-pic24** (a passadeira),

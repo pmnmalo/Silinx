@@ -16,7 +16,8 @@ export const DEVICE_SOURCES = {
   avr: ['sketch', 'c_source', 'cpp_source', 'assembly', ...CPU_DRAWINGS],
   rp2040: ['python', ...CPU_DRAWINGS],
   esp32: ['python', ...CPU_DRAWINGS],
-  pic24: [],   // (its .hex is MPLAB X's: no compiler here)
+  // (XC16's C and headers, xc16-as's assembly: Compile Firmware builds them, #5482; its drawings' C, #5552; #6093)
+  pic24: ['c_source', 'assembly', 'c_header', ...CPU_DRAWINGS],
 };
 // the files Import Source copies for each kind of device (by their names' ends: a drawing's .json)
 const HDL = ['.v', '.vhd', '.vhdl'], DRAWING = ['.json'];
@@ -27,8 +28,12 @@ export const DEVICE_IMPORTS = {
   avr: ['.ino', '.c', '.cpp', '.h', '.hpp', '.asm', '.hex', ...DRAWING],
   rp2040: ['.py', ...DRAWING],
   esp32: ['.py', ...DRAWING],
-  pic24: ['.hex'],
+  pic24: ['.c', '.h', '.s', '.asm', '.hex', ...DRAWING],
 };
+// a source type's file's end of its own on a kind of device (a PIC24's assembly xc16-as's .s, #6093)
+const DEVICE_EXT = { pic24: { assembly: '.s' } };
+/** The end of a source of type `type` (new_source's name) for the kind of device `kind`: its own, else `ext`. */
+export const sourceExtOf = (kind, type, ext) => DEVICE_EXT[kind]?.[type] ?? ext;
 // a kind of device in a sentence
 const DEVICE_TEXT = { fpga: 'an FPGA', design: 'a design and simulation project', avr: 'an AVR (Arduino)', rp2040: 'an RP2040 (Pico)', esp32: 'an ESP32', pic24: 'a PIC24' };
 

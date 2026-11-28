@@ -1,8 +1,8 @@
 // UI (#5873): the Design pane's [New] and [Import] on each device's row (web/js/design-system.js sourceTags), the buttons
 // above the tree gone: New Source and Import Source for that device, its own types and files only (core/source-types.js),
 // in its node's folder; no Implementation Constraints File in New Source. An FPGA project's device row, a Circuit
-// project's Design row, a System's FPGA node and Arduino node, a PIC24's node (Import only: New Source says why). In
-// Portuguese. The console's lines exact. Both interfaces (SILINX_UI_INTERFACE=ise).
+// project's Design row, a System's FPGA node and Arduino node, a PIC24's node and a Board project on the Explorer 16/32
+// (#6093: its C, assembly, headers and drawings). In Portuguese. The console's lines exact. Both interfaces (SILINX_UI_INTERFACE=ise).
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { setupUi, uiTest, makeProject } from './harness.js';
@@ -121,18 +121,62 @@ uiTest('#5873 a System: its FPGA node\'s and its Arduino\'s [New] and [Import], 
   assert.deepEqual(await lines(page), ['Created Arduino Sketch \'uno/morse.ino\'.']);
 });
 
-uiTest('#5873 a PIC24 node: [Import] only (its .hex); New Source on it says why it makes none', E, async (page) => {
+const PIC24 = ['C Source', 'Assembly', 'C Header', 'Finite State Machine (FSM)', 'Algorithmic State Machine (ASM)', 'Petri Net', 'Boolean Algebra'];
+const PIC24_PT = ['Fonte C', 'Código Assembly', 'Cabeçalho C', 'Máquina de Estados Finitos (FSM)', 'Máquina de Estados Algorítmica (ASM)', 'Rede de Petri', 'Álgebra Booleana'];
+
+// a source made by a row's [New]: its type picked by its label, its name, Next (the summary), Finish; the summary's lines
+async function makeSource(page, label, type, name) {
+  await clickTag(page, label, 'new');
+  await page.waitDialog('New Source');
+  await page.eval((t) => [...document.querySelectorAll('.dlg-overlay .src-types .st')].find((r) => [...r.childNodes].filter((n) => n.nodeType === 3).map((n) => n.textContent).join('') === t).click(), type);
+  await page.dialogButton('Next >');
+  await page.fill('.dlg-overlay .form-grid input[type=text]', name);
+  await page.dialogButton('Next >');
+  const summary = await page.waitFor(() => document.querySelector('.dlg-overlay pre.code-box')?.textContent, [], { what: 'the summary' });
+  await page.dialogButton('Finish');
+  await page.waitNoDialog();
+  return summary;
+}
+
+uiTest('#6093 a PIC24 node: [New] and [Import], its C, assembly, headers and drawings, in its folder; an Assembly a .s in xc16-as\'s syntax, a C Header; Portuguese', E, async (page) => {
   await makeProject(env, { name: 'TagsPic', template: 'uart-fpga-pic24' });
   await page.openProject('TagsPic');
   await page.leftTab('design');
   await page.waitFor(() => document.querySelectorAll('#hier .row-tags').length === 2, [], { what: 'the nodes\' tags' });
   const tip = await importTip(page);
-  assert.deepEqual(await tags(page), [['pic', ['Import'], [tip]], ['fpga', ['New', 'Import'], ['New Source…', tip]]]);
-  assert.deepEqual((await importOf(page, 'pic')).accept, '.hex');
-  // the menu's New Source, the PIC24's row selected
-  await page.treeRow('#hier', 'pic', { exact: true });
-  await page.menu('Project', 'New Source…');
-  await page.waitConsole(/takes no new source/);
-  assert.equal(await page.eval(() => !!document.querySelector('.dlg-overlay')), false);
-  assert.deepEqual(await lines(page), ['ERROR: New Source: A PIC24 takes no new source: Import Source copies its files.']);
+  assert.deepEqual(await tags(page), [['pic', ['New', 'Import'], ['New Source…', tip]], ['fpga', ['New', 'Import'], ['New Source…', tip]]]);
+  assert.deepEqual(await newSourceOf(page, 'pic'), { list: PIC24, at: ['pic', false] });
+  assert.deepEqual((await importOf(page, 'pic')).accept, '.c,.h,.s,.asm,.hex,.json');
+  // an Assembly: pic/blink.s, xc16-as's; a C Header: pic/io.h
+  assert.match(await makeSource(page, 'pic', 'Assembly', 'blink'), /Source Type: Assembly\nSource Name: blink\.s/);
+  await page.waitConsole(/Created Assembly/);
+  const file = (p) => env.server.api('GET', `/api/projects/TagsPic/file?path=${encodeURIComponent(p)}`, undefined, { text: true });
+  assert.match(await file('pic/blink.s'), /^; blink\.s: a PIC24 assembly program \(xc16-as\)\.\n    \.include "p24FJ1024GB610\.inc"\n    \.global __reset\n/);
+  assert.match(await makeSource(page, 'pic', 'C Header', 'io'), /Source Type: C Header\nSource Name: io\.h/);
+  await page.waitConsole(/Created C Header/);
+  assert.equal(await file('pic/io.h'), '// io.h: a C header of the program.\n#ifndef IO_H\n#define IO_H\n\n#endif\n');
+  assert.deepEqual(await lines(page), ['Created Assembly \'pic/blink.s\'.', 'Created C Header \'pic/io.h\'.']);
+  // in Portuguese: New Source's list
+  await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
+  await clickTag(page, 'pic', 'new');
+  await page.waitDialog('Nova Fonte');
+  assert.deepEqual(await types(page), PIC24_PT);
+  await page.dialogButton('Cancelar');
+  await page.waitNoDialog();
+  await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en'));
+});
+
+uiTest('#6093 a Board project on the Explorer 16/32: its row\'s [New] its PIC24\'s list, a C Source its main.c XC16\'s starter in pic/', E, async (page) => {
+  await makeProject(env, { name: 'TagsBoard', template: 'clock-pic24' });
+  await page.openProject('TagsBoard');
+  await page.leftTab('design');
+  await page.waitFor(() => document.querySelectorAll('#hier .row-tags').length === 1, [], { what: 'its row\'s tags' });
+  const tip = await importTip(page);
+  assert.deepEqual(await tags(page), [['pic', ['New', 'Import'], ['New Source…', tip]]]);
+  assert.deepEqual(await newSourceOf(page, 'pic'), { list: PIC24, at: ['pic', false] });
+  assert.match(await makeSource(page, 'pic', 'C Source', 'main'), /Source Type: C Source\nSource Name: main\.c/);
+  await page.waitConsole(/Created C Source/);
+  const main = await env.server.api('GET', `/api/projects/TagsBoard/file?path=${encodeURIComponent('pic/main.c')}`, undefined, { text: true });
+  assert.match(main, /^\/\/ main\.c: the PIC24's program \(XC16\)\.\n#include <xc\.h>\n\n#pragma config JTAGEN = OFF /);
+  assert.deepEqual(await lines(page), ['Created C Source \'pic/main.c\'.']);
 });
