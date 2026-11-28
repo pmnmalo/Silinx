@@ -74,3 +74,18 @@ test('#5875 the ESP32\'s starter: no Pin.toggle (the ESP32\'s MicroPython has no
   const at = async ms => { const s = await ok('simulate', { project: 'e2', top: 'e2.sys.json', time_ns: ms * 1e6, controls: [] }); assert.deepEqual([s.data.warnings, s.data.errors], [[], []], s.text); return s.data.boards.esp32.pins.GPIO2; };
   assert.deepEqual([await at(300), await at(800)], [1, 0]);
 });
+
+test('#6110 regression: project_info on a processor board\'s Board project says its board and its microcontroller, no FPGA device, top nor constraints', async () => {
+  const want = { 'arduino-uno': 'Arduino Uno (ATmega328P)', 'arduino-nano': 'Arduino Nano (ATmega328P)', pico: 'Raspberry Pi Pico (RP2040)', 'esp32-devkitc': 'ESP32 DevKitC (ESP32-WROOM-32)', 'explorer-1632': 'Explorer 16/32 (PIC24FJ1024GB610)' };
+  for (const [board, said] of Object.entries(want)) {
+    const name = `i6110_${board.replace(/-/g, '_')}`;
+    await ok('new_project', { name, board });
+    const r = await ok('project_info', { project: name });
+    assert.equal(lines(r.text)[0], `${name}: a Board project on the ${said}`);
+    assert.ok(!/xc3s|top \(none\)|constraints \(none\)/.test(r.text), r.text);
+    assert.deepEqual([r.data.mode, r.data.board, r.data.device, r.data.constraints], ['board', board, null, null]);
+  }
+  // (an FPGA's Board project as before)
+  await ok('new_project', { name: 'i6110_basys2', board: 'basys2' });
+  assert.match(lines((await ok('project_info', { project: 'i6110_basys2' })).text)[0], /^i6110_basys2: top \(none\), test bench \(none\), basys2 \(xc3s250ecp132-4\), constraints /);
+});
