@@ -165,8 +165,9 @@ export const BOARD_TOOLS = [
         reason: st?.mode === 'ssh' && st.available ? 'a remote host over ssh' : pathless(redact(st?.reason || '')) });
       const ise = clean(t.ise), vivado = clean(t.vivado);
       // (an Arduino node's compiler, #5503: its version and its AVR core's)
-      const a = await (await import('./avr-compile.js')).detectAvrCompiler();
-      const arduino = { available: a.available, version: a.version, core: a.core, reason: pathless(redact(a.reason)) };
+      // (#5934: Silinx's avr-gcc, or the arduino-cli config.json names)
+      const a = await (await import('./avr-compile.js')).sketchCompiler();
+      const arduino = { compiler: a.kind, available: a.available, version: a.version ?? null, core: a.core ?? null, reason: pathless(redact(a.reason)) };
       // (an Arduino node's assembly program's, #5933: Silinx's own assembler, always there)
       const avrAsm = { available: true, builtin: true };
       // (a PIC24 node's, #5482: this computer's XC16 or the ISE machine's image, which one and why not the other)

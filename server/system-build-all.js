@@ -69,7 +69,7 @@ async function compileFirmware(j, name, sys, n) {
   const { isPic24 } = await import('../core/xc16-compile.js');
   const pic = isPic24(n);
   if (!isTrusted(sys.pj)) throw new Error(untrustedMessage(name, pic ? 'XC16' : 'arduino-cli', sys.pj));
-  const { detectAvrCompiler, compileOne, setMadeFirmwares } = await import('./avr-compile.js');
+  const { sketchCompiler, compileOne, setMadeFirmwares } = await import('./avr-compile.js');
   let made;
   if (pic) {
     const { detectXc16, compilePic24 } = await import('./xc16-compile.js');
@@ -79,9 +79,9 @@ async function compileFirmware(j, name, sys, n) {
   } else {
     // (an assembly program needs no arduino-cli: Silinx's AVR assembler, #5933)
     const { nodeAssembly } = await import('../core/avr-compile.js');
-    const tool = nodeAssembly(n, sys.files) ? null : await detectAvrCompiler();
+    const tool = nodeAssembly(n, sys.files) ? null : await sketchCompiler();
     if (tool && !tool.available) throw new Error(`its firmware needs arduino-cli on the local server: ${tool.reason}`);
-    made = await compileOne(j, name, sys, n, tool?.path);
+    made = await compileOne(j, name, sys, n, tool?.kind === 'arduino-cli' ? tool.path : null);
   }
   await setMadeFirmwares(j, name, sys, [made]);
 }

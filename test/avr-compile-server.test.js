@@ -7,7 +7,9 @@
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
+import { AVR_GCC } from '../core/avr-gcc-pin.js';
 import { scratchEnv, waitJob, writeConfig, ROOT } from './server-helpers.js';
 import { readSystem, writeSystem } from '../core/system-doc.js';
 import { readFirmware } from '../core/avr-firmware.js';
@@ -163,12 +165,12 @@ test('#5503 MCP: run_process firmware, its errors, warnings and locations as the
   // (an assembly program's, #5933: Silinx's own, always there)
   assert.equal(t.text.split('\n')[3], 'Arduino assembly (Compile Firmware of an .asm): available: Silinx\'s AVR assembler, built in.');
   assert.deepEqual(t.data.avrAsm, { available: true, builtin: true });
-  assert.deepEqual(t.data.arduino, { available: true, version: '1.6.0', core: '1.8.6', reason: 'arduino-cli 1.6.0 with the Arduino AVR core 1.8.6' });
+  assert.deepEqual(t.data.arduino, { compiler: 'arduino-cli', available: true, version: '1.6.0', core: '1.8.6', reason: 'arduino-cli 1.6.0 with the Arduino AVR core 1.8.6' });
 });
 
-// the real arduino-cli and its AVR core, when this computer has them (config.json's path none: PATH's)
-const real = await detectAvrCompiler({});
-test('#5503 the real arduino-cli: a sketch compiled, its .hex read as the Board Emulator reads it', { skip: !real.available && `no arduino-cli with its AVR core here (${real.reason})`, timeout: 300000 }, async () => {
+// Silinx's avr-gcc (#5934: config.json naming no arduino-cli), the real package downloaded once into the tests' shared folder
+process.env.SILINX_AVR_GCC_DIR ??= path.join(os.tmpdir(), 'silinx-avr-gcc-tests', AVR_GCC.version);
+test('#5934 no arduino-cli: Silinx\'s avr-gcc compiles a sketch, its .hex read as the Board Emulator reads it; its errors by line; a drawing\'s C', { timeout: 300000 }, async () => {
   await writeConfig({ mode: 'silinx' });
   try {
     const name = await project();
@@ -190,12 +192,12 @@ test('#5503 the real arduino-cli: a sketch compiled, its .hex read as the Board 
     const g = await waitJob(jobs, (await startFirmwareCompile(d, { node: 'uno' })).id, { timeoutMs: 280000 });
     assert.equal(g.status, 'ok', g.lines.join('\n'));
     assert.deepEqual(g.lines.filter(l => /^(ERROR|WARNING)/.test(l)), [], 'no warning');
-    assert.equal(g.lines[0], 'System node uno: its sketch uno/uno.ino (2 file(s) of uno/) for arduino-uno (arduino:avr:uno), by arduino-cli, in build/nodes/uno/firmware/.');
+    assert.equal(g.lines.find(l => /its sketch/.test(l)), 'System node uno: its sketch uno/uno.ino (2 file(s) of uno/) for arduino-uno, by Silinx\'s avr-gcc 7.3.0 (Arduino\'s toolchain in WebAssembly, @silinx/avr-gcc 0.1.0).');
     assert.ok(!readFirmware('uno/hello.hex', hexOf(d, 'uno/hello.hex')).error);
   } finally { await writeConfig({ mode: 'silinx', paths: { 'arduino-cli': STUB } }); }
 });
 
-test('#5561 the real arduino-cli: uart-avr\'s hello.ino compiled, its Serial read by the FPGA and echoed byte for byte; no warning', { skip: !real.available && `no arduino-cli with its AVR core here (${real.reason})`, timeout: 300000 }, async () => {
+test('#5561 #5934 Silinx\'s avr-gcc: uart-avr\'s hello.ino compiled, its Serial read by the FPGA and echoed byte for byte; no warning', { timeout: 300000 }, async () => {
   await writeConfig({ mode: 'silinx' });
   try {
     // (the Arduino core's start-up before Serial.begin: D1 an input for about 100 µs, the line at rest high)

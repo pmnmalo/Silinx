@@ -836,11 +836,15 @@ Each action says its nodes' results in the console, one line a node; the MCP ser
 ### Compiling an Arduino node's firmware
 
 An Arduino node's row in the Design pane has **Compile Firmware** (#5503, `server/avr-compile.js`,
-`core/avr-compile.js`). The local server's [arduino-cli](https://arduino.github.io/arduino-cli/) compiles the node's
-sketch for its board (the Uno's `arduino:avr:uno`, the Nano's `arduino:avr:nano:cpu=atmega328`). Silinx installs
-nothing: the user installs arduino-cli and its Arduino AVR core (`arduino-cli core install arduino:avr`). The server
-finds arduino-cli on the PATH, in `/opt/homebrew/bin` or `/usr/local/bin`, or at config.json's
-`paths["arduino-cli"]`. The MCP's `toolchain_info` gives its version and its core's.
+`core/avr-compile.js`). Its sketch is built by **Silinx's avr-gcc** (#5934): Arduino's own toolchain (avr-gcc 7.3.0 with
+Atmel's patches, binutils 2.26, the Arduino AVR core 1.8.8 with Wire and SPI) compiled to WebAssembly, the package
+`@silinx/avr-gcc` (`packages/silinx-avr-gcc`). Nothing to install: the local server, or the browser edition's page, downloads it
+from npm's registry on the first build (about 10 MB), checks its SHA-512 and keeps it (`~/.silinx/avr-gcc/`, the browser's
+Cache Storage). It builds a sketch as arduino-cli does with the same flags (the package's release checks every test sketch
+against Arduino's native toolchain and arduino-cli, byte for byte) but for LTO, which WebAssembly has no linker plugin for
+(about 4% more code). A sketch that needs another library than Wire and SPI, or another core, is built by arduino-cli: the
+server uses it when config.json names it (`paths["arduino-cli"]`), its Arduino AVR core installed by the user
+(`arduino-cli core install arduino:avr`). The MCP's `toolchain_info` says which.
 
 - The sketch is the node's folder's `.ino`, C and C++ files, hand-written or generated from its drawings (#5486: their
   units and the node's sketch, made again first). Its main `.ino` is the one named as the node's firmware, else the first. It is compiled in `build/nodes/<id>/firmware/`.
@@ -857,8 +861,8 @@ finds arduino-cli on the PATH, in `/opt/homebrew/bin` or `/usr/local/bin`, or at
   .dw .byte`, and expressions with `low()`, `high()` and C's operators. Its errors and warnings are by file and line
   (`ERROR: uno/hello.asm:2: no instruction frob`); a label defined twice is refused, naming both lines; the manual's
   undefined combinations (`ld r26, X+`) are warnings. Macros and conditional assembly are not supported yet.
-- The browser edition assembles an `.asm`; for a sketch it has no compiler: it says so, and the node takes a `.hex` made
-  elsewhere (the Arduino IDE's Export Compiled Binary).
+- The browser edition builds both in the page: an `.asm` by the assembler, a sketch by Silinx's avr-gcc in a Web Worker of
+  its own (`web/js/avr-gcc-worker.js`). A sketch made from the node's drawings is made again by the local server only.
 - Not compiled: a MicroPython node's program.
 
 ### Compiling a PIC24 node's firmware

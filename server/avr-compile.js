@@ -15,6 +15,8 @@ import { loadConfig, which } from './toolchain.js';
 import { projectSystem } from '../core/project-system.js';
 import { isSystemFile, readSystem, writeSystem } from '../core/system-doc.js';
 import { changeNode } from '../core/system-edit.js';
+import { buildNodeSketch } from '../core/avr-sketch-build.js';
+import { AVR_GCC_NAME } from '../core/avr-gcc-pin.js';
 import { AVR_CORE, AVR_FQBN, assembleNode, compilerMessages, firmwareRefusal, nodeAssembly, nodeSketch, sketchFileOf } from '../core/avr-compile.js';
 import { readFirmware } from '../core/avr-firmware.js';
 import { syncNodeMain } from '../core/node-main-sync.js';
@@ -56,6 +58,26 @@ export async function detectAvrCompiler(cfg = null) {
   return { available: true, path: bin, version, core, reason: `arduino-cli ${version || ''} with the Arduino AVR core ${core}`.replace('  ', ' ') };
 }
 
+/**
+ * What builds a sketch here (#5934): arduino-cli when config.json names it (paths["arduino-cli"]: its libraries, a board
+ * core of its own), else Silinx's avr-gcc, Arduino's toolchain in WebAssembly (server/avr-gcc.js: no install, downloaded
+ * once). { kind ('avr-gcc' | 'arduino-cli'), available, path, reason }.
+ */
+export async function sketchCompiler(cfg = null) {
+  cfg ??= await loadConfig();
+  if (cfg?.paths?.['arduino-cli']) return { kind: 'arduino-cli', ...await detectAvrCompiler(cfg) };
+  const { avrGccPresent } = await import('./avr-gcc.js');
+  return { kind: 'avr-gcc', available: true, path: null, reason: `${AVR_GCC_NAME}, ${avrGccPresent() ? 'kept on this computer' : 'downloaded from npm\'s registry on its first use'}` };
+}
+
+// the node's sketch built by Silinx's avr-gcc (core/avr-sketch-build.js, as the browser edition does): its lines logged
+async function buildWithAvrGcc(job, name, node, sketch) {
+  const { serverAvrGcc } = await import('./avr-gcc.js');
+  const gcc = await serverAvrGcc({ log: l => job.log(l) });
+  job.checkCancelled();
+  return buildNodeSketch(gcc, node, sketch, f => P.readFile(name, f));
+}
+
 // the project's System, its document's path and text
 async function systemOf(name) {
   const pj = await P.readProject(name);
@@ -84,8 +106,8 @@ async function sketchDir(name, node, sketch) {
   return { root, dir };
 }
 
-/** One node's firmware compiled (the System `sys`: systemOf's; arduino-cli `bin`): its lines logged, its .hex written; its
- *  result (Build All's too, server/system-build-all.js). */
+/** One node's firmware compiled (the System `sys`: systemOf's; arduino-cli `bin`, or none: Silinx's avr-gcc, #5934): its
+ *  lines logged, its .hex written; its result (Build All's too, server/system-build-all.js). */
 export async function compileOne(job, name, sys, node, bin) {
   // (the node's sketch made from its drawings made again first: a drawing deleted since no longer called, #5486)
   const main = await syncNodeMain(P, name, node, baseLang(node));
@@ -98,6 +120,18 @@ export async function compileOne(job, name, sys, node, bin) {
   if (sketch.error) throw new Error(sketch.error);
   // (what its .hex is built from, for the System's build plan, #5489: its sources as they are now)
   const record = await takeBuildRecord(name, { ...node, firmware: node.firmware || sketch.hex }, sketchSources(files, node.id));
+  if (!bin) {
+    // (no arduino-cli named: Silinx's avr-gcc, #5934)
+    const r = await buildWithAvrGcc(job, name, node, sketch);
+    for (const l of r.lines) job.log(l);
+    if (!r.ok) throw new Error(r.error);
+    await P.writeFile(name, sketch.hex, r.hex);
+    const dir = P.safeJoin(P.projectDir(name), path.join('build', 'nodes', node.id, 'firmware'));
+    await fs.rm(dir, { recursive: true, force: true });
+    await fs.mkdir(dir, { recursive: true });
+    await writeBuildRecord(name, node, record);
+    return { node: node.id, hex: sketch.hex, size: r.size, warnings: r.warnings, set: !node.firmware };
+  }
   const { root, dir } = await sketchDir(name, node, sketch);
   const out = path.join(root, 'out');
   const fqbn = AVR_FQBN[node.board];
@@ -168,8 +202,8 @@ export async function startFirmwareCompile(name, { node } = {}) {
   if (why) throw new P.HttpError(400, why);
   const { isPic24 } = await import('../core/xc16-compile.js');
   const pics = chosen.filter(isPic24), avrs = chosen.filter(n => !isPic24(n));
-  // (arduino-cli for the sketches only: an assembly program is Silinx's own, #5933)
-  const tool = avrs.some(n => !nodeAssembly(n, sys.files)) ? await detectAvrCompiler() : null;
+  // (a sketch's compiler: Silinx's avr-gcc, or the arduino-cli config.json names, #5934; an assembly program Silinx's assembler, #5933)
+  const tool = avrs.some(n => !nodeAssembly(n, sys.files)) ? await sketchCompiler() : null;
   if (tool && !tool.available) throw new P.HttpError(400, `Compile Firmware needs arduino-cli on the local server: ${tool.reason}`);
   const X = pics.length ? await import('./xc16-compile.js') : null;
   const xc16 = X ? await X.detectXc16() : null;
@@ -180,13 +214,13 @@ export async function startFirmwareCompile(name, { node } = {}) {
   const job = createJob('firmware', async j => {
     const failed = [], made = [];
     for (const n of chosen) {
-      try { made.push(isPic24(n) ? await X.compilePic24(j, name, sys, n, xc16) : await compileOne(j, name, sys, n, tool?.path)); }
+      try { made.push(isPic24(n) ? await X.compilePic24(j, name, sys, n, xc16) : await compileOne(j, name, sys, n, tool?.kind === 'arduino-cli' ? tool.path : null)); }
       catch (e) { if (e?.name === 'JobCancelled') throw e; failed.push(n.id); j.log(`ERROR: System node ${n.id}: ${e.message}`); }
     }
     await setMadeFirmwares(j, name, sys, made);
     if (failed.length) throw new Error(`the System node(s) ${failed.join(', ')} failed`);
     return { nodes: made };
-  }, { meta: { project: name, node, toolchain: !pics.length ? (tool ? 'arduino' : 'avr-asm') : !avrs.length ? 'xc16' : 'arduino+xc16' } });
+  }, { meta: { project: name, node, toolchain: !pics.length ? (!tool ? 'avr-asm' : tool.kind === 'avr-gcc' ? 'avr-gcc' : 'arduino') : !avrs.length ? 'xc16' : 'arduino+xc16' } });
   running.set(key, job.id);
   return job;
 }

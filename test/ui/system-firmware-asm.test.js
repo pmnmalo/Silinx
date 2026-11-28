@@ -2,7 +2,7 @@
 // assembler, no arduino-cli (config.json's path to it a missing file): the uart-avr example's uno node assembled from its
 // row, its lines in the console, its .hex the example's, byte for byte, no warning; an error and a warning: their exact
 // lines, by file and line, the Errors and Warnings tabs' rows; the browser edition assembles it in the page (its .hex
-// written, the node's firmware set when it had none); a sketch there still said to need the server, in Portuguese too.
+// written, the node's firmware set when it had none); a node with neither a sketch nor an .asm said, in Portuguese too.
 // Both interfaces.
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
@@ -61,16 +61,16 @@ uiTest('#5933 an Arduino node\'s .asm assembled by Compile Firmware, no arduino-
     await nth(page, DONE, 2);
     assert.ok((await lines(page)).includes('System node uno: its firmware uno/hello.hex, 2 bytes of the flash.'));
     assert.equal(fs.readFileSync(path.join(dir, 'uno/hello.hex'), 'utf8'), ':02000000FFCF30\n:00000001FF\n');
-    // a sketch beside it: the server's, said; in Portuguese too
-    fs.writeFileSync(path.join(dir, 'uno/hello.ino'), 'void setup() {}\nvoid loop() {}\n');
+    // neither a sketch nor an .asm: said; in Portuguese too (a sketch is built here too: test/ui/system-firmware-sketch, #5934)
+    fs.rmSync(path.join(dir, 'uno/hello.asm'));
     await page.eval(async () => { await (await import('/js/project.js')).reloadProject(); });
     await compile(page);
-    await page.waitConsole(/^ERROR: Compile Firmware: a node's sketch is compiled by the local server's arduino-cli \(the browser edition assembles an \.asm only\): give the node a \.hex made elsewhere, the Arduino IDE's Export Compiled Binary$/m);
+    await page.waitConsole(/^ERROR: Compile Firmware: the node has no sketch \(an \.ino\) nor assembly program \(an \.asm\) in its folder uno\/: write one, or give the node a \.hex made elsewhere$/m);
     // (the language changed with the server's api: the page redrawn as it is)
     await page.eval(async () => { const { api } = await import('/js/api.js'); delete api.standalone; (await import('/js/i18n.js')).setLanguage('pt'); api.standalone = true; });
     await page.waitFor(() => [...document.querySelectorAll('#procs .row .lbl')].some((l) => l.textContent.trim() === 'Compilar Firmware'), [], { what: 'Portuguese' });
     await page.treeRow('#procs', 'Compilar Firmware', { exact: true, dbl: true });
-    await page.waitConsole(/^ERROR: .+: o sketch de um nó é compilado pelo arduino-cli do servidor local \(a edição do browser só assembla um \.asm\): dê ao nó um \.hex feito noutro lado, o Export Compiled Binary do Arduino IDE$/m);
+    await page.waitConsole(/^ERROR: .+: o nó não tem sketch \(um \.ino\) nem programa em assembly \(um \.asm\) na sua pasta uno\/: escreva um, ou dê ao nó um \.hex feito noutro lado$/m);
   } finally {
     await page.eval(async () => { delete (await import('/js/api.js')).api.standalone; (await import('/js/i18n.js')).setLanguage('en'); });
   }
