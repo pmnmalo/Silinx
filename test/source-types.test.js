@@ -46,7 +46,7 @@ test('Import Source: the files of each kind of device, its accept; a constraints
   assert.equal(importAcceptOf('design'), '.json');
   assert.equal(importAcceptOf('avr'), '.ino,.c,.cc,.cpp,.cxx,.h,.hh,.hpp,.S,.asm,.hex,.json');
   assert.equal(importAcceptOf('rp2040'), '.py,.toml,.txt,.csv,.json');
-  assert.equal(importAcceptOf('esp32'), '.py,.json');
+  assert.equal(importAcceptOf('esp32'), '.py,.toml,.txt,.csv,.json');   // (#6112)
   assert.equal(importAcceptOf('pic24'), '.c,.h,.s,.asm,.hex,.json');
   assert.deepEqual(importsOf('terminal'), []);
   for (const f of ['a.v', 'A.VHD', 'a.vhdl', 'pins.ucf', 'pins.XDC', 'rom.mem', 'a.fsm.json']) assert.equal(importRefusal('fpga', f), null, f);
@@ -123,9 +123,9 @@ test('#6094 #6095 #6097 Import Source takes what the device builds: a sketch\'s 
   for (const f of sketch) assert.equal(importRefusal('avr', f.split('/')[1]), null, f);
   assert.deepEqual(firmwareSources(['uno/x.s'], 'uno'), []);   // (gcc's .s not compiled: not imported)
   assert.equal(importRefusal('avr', 'x.s'), 'x.s: not a file of an AVR (Arduino) (.ino, .c, .cc, .cpp, .cxx, .h, .hh, .hpp, .S, .asm, .hex, .json)');
-  // a Pico: CircuitPython's settings.toml and data files (MicroPython's too), not an ESP32's
-  for (const f of ['settings.toml', 'notes.txt', 'table.csv', 'conf.json', 'lib.py']) assert.equal(importRefusal('rp2040', f), null, f);
-  assert.equal(importRefusal('esp32', 'settings.toml'), 'settings.toml: not a file of an ESP32 (.py, .json)');
+  // a Pico: CircuitPython's settings.toml and data files (MicroPython's too); an ESP32 its MicroPython's (#6112)
+  for (const k of ['rp2040', 'esp32']) for (const f of ['settings.toml', 'notes.txt', 'table.csv', 'conf.json', 'lib.py']) assert.equal(importRefusal(k, f), null, `${k}: ${f}`);
+  assert.equal(importRefusal('esp32', 'top.vhd'), 'top.vhd: not a file of an ESP32 (.py, .toml, .txt, .csv, .json)');
   // an FPGA: Silinx HLS's C and C++ and their headers, SystemVerilog and a Verilog header
   for (const f of ['f.c', 'f.cpp', 'f.h', 'f.hpp', 'top.sv', 'defs.vh']) assert.equal(importRefusal('fpga', f, findBoard('basys2').device), null, f);
   assert.equal(importRefusal('design', 'f.c'), 'f.c: not a file of a design and simulation project (.json)');
