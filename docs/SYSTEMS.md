@@ -1322,10 +1322,10 @@ Every action is a tool (#2674), through the same functions as the interface:
 | `check_system` | describes the system and runs the check (#4700) |
 | `simulate` (a System) | the existing tool: `top` a System document (a System project's by default) runs it for a time and returns each wire's bytes, the terminals' text and the warnings; the VCD in `build/<name>.vcd` (#4701); `#a,b` its nodes a and b alone, and with `controls` the Emulation Properties' nodes (#5581) |
 | `set_process_properties` `emulate_nodes` | the nodes Emulate System runs, the Emulation Properties (#5581) |
-| `node_firmware` | sets a node's firmware |
 | `run_process` `firmware` | compiles an Arduino node's sketch to its `.hex` with arduino-cli (#5503) |
 | `run_process` `build`, `check_system`'s `plan` | the System's build plan, its nodes not up to date built (#5489) |
 | `check_system` with `boards` | the connected boards matched to the nodes by USB id, as Connected Boards (#5489) |
+| `program_board` with `node` | programs a node's board, `*` every one (#5489, #5447: in place of a `program_node`, #5520) |
 
 Later:
 
@@ -1333,7 +1333,6 @@ Later:
 |---|---|
 | `emulate_system` | presses, sets and reads each node |
 | `node_mode` | sets a node simulated or real |
-| `program_board` with `node` | programs a node's board, `*` every one (#5489, #5447: in place of a `program_node`, #5520) |
 
 The existing `program_board` and `capture` serve the FPGA nodes.
 
@@ -1423,8 +1422,8 @@ The general model's phases (roadmap #5479, which generalises this one, #4695):
 ## In a release
 
 Systems are off in a release until it is stable (#5202): the site's root, the release's zip and its local server (a
-release's checkout, its tag's commit) hide New Project's System (its card disabled, the reason said), the `uart-avr`
-example, the Design pane's System row and the System editor (a `.sys.json` opened says so in the console), and the MCP
+release's checkout, its tag's commit) hide New Project's System (its card disabled, the reason said), the System examples,
+the processor boards' Board Types, the Design pane's System row and the System editor (a `.sys.json` opened says so in the console), and the MCP
 server refuses `new_project` kind system, `edit_system`, `check_system` and `simulate` of a System with the same
 message. The development build (the site's `dev/`) and a checkout's local server (`npm start` at any other commit) have
 it, and so do the tests (`node --test`: core/build-channel.js `channelFromEnv`; `SILINX_CHANNEL=release` tests a

@@ -47,8 +47,8 @@ first, with three cards, and a project can move to another mode later with **Pro
   are a terminal of their own (a Pico's and an ESP32's console is their REPL's), and a click on a header pin no shield
   uses holds it at 0 or 1 or makes it a push button.
 - **System**: an empty System, or a System example (uart-avr, spi-avr, i2c-avr, regs-avr, uart-fpga-pic24, adc-pmod,
-  uart-fpga-pico, uart-fpga-esp32, uart-zynq, regs-zynq; the first three named uart-pic24, uart-pico and uart-esp32
-  before, names that still open them, in a link too).
+  uart-fpga-pico, uart-fpga-esp32, uart-zynq, regs-zynq; uart-fpga-pic24 and uart-fpga-esp32 were named uart-pic24 and
+  uart-esp32 before, names that still open them, in a link too, and uart-pico is now the Pico's own Board example).
 
 Systems, and with them the processor boards, are in the development build until they are stable.
 
