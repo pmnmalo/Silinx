@@ -36,8 +36,12 @@ export function createGb610(opts = {}) {
   new ExternalInterrupts(mcu, ports, pps);
   const adc = new Adc(mcu, ports);
   const pmp = new Pmp(mcu);
-  const spis = createSpis(mcu);
-  const i2cs = createI2cs(mcu);
+  // SPI1-3's SCK and SDO through PPS (SCKxOUT, SDOx), SDI an input function (SDIx): their waveforms (#6074)
+  const spis = createSpis(mcu, (n) => ({
+    out: (sig, level, t) => (level === undefined ? pps.output(sig === 'SCK' ? `SCK${n}OUT` : `SDO${n}`, undefined) : pps.outputAt(sig === 'SCK' ? `SCK${n}OUT` : `SDO${n}`, level, t)),
+    sdi: () => { const pin = pps.inputPin(`SDI${n}`); return pin ? ports.level(pin) : undefined; },
+  }));
+  const i2cs = createI2cs(mcu, ports);
   // MCCP1-3's outputs and every module's ICMx input on fixed pins, SCCP4-7's output through PPS (OCM4-7)
   const ccps = createCcps(mcu, (n, letter, level) => {
     if (n > 3) pps.output(`OCM${n}`, level);

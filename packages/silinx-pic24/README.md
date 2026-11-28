@@ -36,8 +36,12 @@ RG0, with the PIM's jumpers as they come). Its pins are read from the board's sc
 information sheet (DS50002423A): `EXPLORER_1632` (its parts', its mikroBUS sockets'), `PIM_PINS` (the device's pin on
 each of the PIM's 100).
 
-Left out: center-aligned PWM, dead time, auto-shutdown, the Faults and the cascaded 32-bit IC / OC; the pins' waveforms of SPI, I²C and the PMP (a word, an
-event, a transaction); their slave modes; USB, the RTCC, the CRC, the comparators, the CTMU, DMA and the
+The SPI and I²C masters' words and events are waveforms on their pins (#6074): SPI's SCK and SDO on the pins PPS
+maps them to, at its rate and mode, SDI read at its sampling edges; I²C's SCL and SDA on the module's own pins, open
+drain, its acknowledges and a read's bits read on SDA when no device of the board answers (a System link's peripheral).
+
+Left out: center-aligned PWM, dead time, auto-shutdown, the Faults and the cascaded 32-bit IC / OC; the PMP's pins'
+waveforms (a transaction); SPI's and I²C's slave modes, I²C's clock stretching; USB, the RTCC, the CRC, the comparators, the CTMU, DMA and the
 cryptographic engine; the timers' external clocks and gated mode.
 
 Three things that surprise a first program, as on the real device:

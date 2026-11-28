@@ -423,6 +423,10 @@ it needs the emulation.
   temperature sensor, the LCD, the EEPROM), behind the node contract (`pic24Contract`, its fidelity notes); its firmware
   is a `.hex` (no `.elf`). The System editor's **Explorer 16/32** places one; the check warns of a 5 V output on its 3.3 V
   inputs as on an FPGA's; a System's UART link takes the USB-UART's place (a terminal node is the computer on its USB).
+  Its SPI and I²C links (#6074) are the PIC24 the master, as the Arduino's: an SPI interface is one of its mikroBUS
+  sockets' (`mikroBUS_A`: SCK RG6, MOSI RG8, MISO RG7, SS RG9; `mikroBUS_B`: SCK RB0, MOSI RF8, MISO RD2, SS RB2),
+  where the program maps an SPI module through PPS (SS its own pin); its I²C interface `I2C1` is I2C1's pins (SCL
+  RA14, SDA RA15, both sockets'). silinx-pic24 puts the modules' words and events on the pins as waveforms.
   A drawing in its folder is a unit of its C program on the device's registers (#5552: compiling a PIC24 node's
   firmware, below). The System Emulator draws the
   board (Silinx's own drawing, `web/js/emulator-explorer.js`; `core/system-emu-explorer.js`): its LCD's two rows, its
@@ -432,7 +436,7 @@ it needs the emulation.
   board shows. The static editions bundle silinx-pic24 in the System's worker. The board is a circuit's part
   too (#5484, `core/circuit-boards.js`): its I/O pin access headers J46 and J48, each hole a PIM's pin and so a device's
   (P17 RA0), drawn as the emulator draws it; a pin its board or its port pulls up a weak level in the circuit (its
-  engine's `pulled()`). Still to come (the plan in #5484): SPI and I²C as links (#6074). The **uart-fpga-pic24** example is its System for the course
+  engine's `pulled()`). The **uart-fpga-pic24** example is its System for the course
   (below, Example systems for a course).
 - **XC16 in the browser, an experiment** (#5491). XC16 is GCC 4.5.1 with Microchip's pic30 back end and binutils,
   whose GPL source Microchip publishes ("MPLAB XC16 C-Compiler Source"); the native build from it already needs

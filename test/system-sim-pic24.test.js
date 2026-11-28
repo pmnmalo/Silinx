@@ -13,15 +13,19 @@ import { systemPlan, buildSystem } from '../core/system-build.js';
 import { checkSystem } from '../core/system-check.js';
 import { addNode, changeNode, addLink } from '../core/system-edit.js';
 import { drawingCode } from '../core/drawing-code.js';
-import { Ports } from '../packages/silinx-pic24/src/index.js';
+import { Ports, EXPLORER_1632 } from '../packages/silinx-pic24/src/index.js';
 import { buttonLedHex, echoHex } from './pic24-node-lib.mjs';
 
 const MS = 1e9;
 const fw = (data, name = 'pic/fw.hex') => ({ name, data });
 
-test('#5484 the Explorer 16/32 among the microcontrollers\' boards: its PIC24, its pins the device\'s, 3.3 V, its UART the USB-UART\'s', () => {
+test('#5484 the Explorer 16/32 among the microcontrollers\' boards: its PIC24, its pins the device\'s, 3.3 V, its UART the USB-UART\'s, its SPI and I²C the mikroBUS sockets\' (#6074)', () => {
   const b = mcuBoard('explorer-1632');
-  assert.deepEqual([b.name, b.arch, b.mcu, b.vio, b.firmwares, b.uarts, b.spis, b.i2cs], ['Explorer 16/32', 'pic24', 'PIC24FJ1024GB610', 3.3, ['hex'], { UART: { tx: 'RF5', rx: 'RF4' } }, {}, {}]);
+  assert.deepEqual([b.name, b.arch, b.mcu, b.vio, b.firmwares, b.uarts], ['Explorer 16/32', 'pic24', 'PIC24FJ1024GB610', 3.3, ['hex'], { UART: { tx: 'RF5', rx: 'RF4' } }]);
+  // (the sockets' pins as silinx-pic24's board has them, from its schematic, #6043: SS a socket's CS)
+  const { A, B } = EXPLORER_1632.mikrobus, bus = (m) => ({ sck: m.SCK, mosi: m.MOSI, miso: m.MISO, ss: m.CS });
+  assert.deepEqual([b.spis, b.i2cs], [{ mikroBUS_A: bus(A), mikroBUS_B: bus(B) }, { I2C1: { scl: A.SCL, sda: A.SDA } }]);
+  assert.deepEqual([A.SCL, A.SDA, B.SCL, B.SDA], ['RA14', 'RA15', 'RA14', 'RA15'], 'one I²C bus, I2C1\'s pins');
   // (the device's port pins, as silinx-pic24 has them: 84 of the 100-pin package)
   const pic = new Pic24Board({ firmware: fw(buttonLedHex()) });
   assert.deepEqual(b.pins, pic.pic.device.ports.names);
@@ -52,7 +56,7 @@ test('#5484 the PIC24 behind the node contract: 84 ports at 3.3 V, its fidelity 
   assert.equal(node.ports.length, 84);
   assert.ok(node.ports.every(p => p.dir === 'inout' && p.volts === 3.3 && p.kind === 'pin'));
   assert.deepEqual(node.fidelity, PIC24_FIDELITY);
-  assert.deepEqual(PIC24_FIDELITY.map(f => f.kind), ['models', 'models', 'approximates', 'omits']);
+  assert.deepEqual(PIC24_FIDELITY.map(f => f.kind), ['models', 'models', 'approximates', 'approximates', 'omits']);
   const ev = (t, value) => ({ pin: 'RD8', t, value });
   node.run(MS, [ev(0.2 * MS, 1)]);
   const s = node.save();
@@ -107,7 +111,7 @@ test('#5484 two PIC24s by GPIO: S3 on one lights its D3 (RA0), which drives the 
   assert.deepEqual(sim.log, []);
 });
 
-test('#5484 the check: a PIC24\'s firmware a .hex, its UART the board\'s, a 5 V output on its 3.3 V input warned, no SPI', () => {
+test('#5484 the check: a PIC24\'s firmware a .hex, its UART the board\'s, a 5 V output on its 3.3 V input warned, its SPI buses the board\'s', () => {
   const sys = uartSystem();
   const msgs = s => checkSystem(normalizeSystem(s), { files: ['pic/echo.hex', 'pic/echo.elf'] }).map(d => [d.severity, d.message]);
   const pic = (over) => ({ ...sys, nodes: [{ ...sys.nodes[0], ...over }, sys.nodes[1]] });
@@ -115,7 +119,7 @@ test('#5484 the check: a PIC24\'s firmware a .hex, its UART the board\'s, a 5 V 
   assert.deepEqual(msgs(pic({ board: 'pic24' })), [['error', 'pic: no microcontroller board \'pic24\' (the boards: arduino-uno, arduino-nano, explorer-1632, pico, pico-w, esp32-devkitc)']]);
   assert.deepEqual(msgs({ ...pic({ interfaces: [{ name: 'Serial', kind: 'uart', baud: 9600, frame: '8N1' }] }), links: [{ id: 'usb', kind: 'uart', a: 'pic.Serial', b: 'term.serial' }] }),
     [['error', 'pic: the Explorer 16/32 has no UART Serial (its UART: UART)']]);
-  assert.deepEqual(msgs(pic({ interfaces: [...sys.nodes[0].interfaces, { name: 'SPI', kind: 'spi' }] })), [['error', 'pic: the Explorer 16/32 has no SPI bus SPI (its SPI: none)']]);
+  assert.deepEqual(msgs(pic({ interfaces: [...sys.nodes[0].interfaces, { name: 'SPI', kind: 'spi' }] })), [['error', 'pic: the Explorer 16/32 has no SPI bus SPI (its SPI: mikroBUS_A, mikroBUS_B)']]);
   assert.deepEqual(msgs(pic({ interfaces: [...sys.nodes[0].interfaces, { name: 'x', kind: 'gpio', pins: ['D2'], dir: 'in' }] })), [['error', 'pic.x: D2 is not a pin of the Explorer 16/32']]);
   // an Arduino's 5 V D2 on the PIC24's RD13: warned, as on an FPGA's input; the other way, 3.3 V on the Arduino's, not
   const uno = { id: 'uno', kind: 'mcu', board: 'arduino-uno', firmware: 'pic/echo.hex', interfaces: [{ name: 'Serial', kind: 'uart', baud: 9600, frame: '8N1' }, { name: 'o', kind: 'gpio', pins: ['D2'], dir: 'out' }, { name: 'i', kind: 'gpio', pins: ['D3'], dir: 'in' }] };

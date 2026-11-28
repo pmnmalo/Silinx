@@ -120,10 +120,11 @@ export class Ports {
     this.update(Ports.parse(name).port);
   }
 
-  /** A peripheral drives a pin (value 0 or 1), or leaves it (value undefined): its owner's name, for the messages. */
+  /** A peripheral drives a pin (value 0 or 1), releases it (null: an open drain's, #6074), or leaves it (value
+   *  undefined): its owner's name, for the messages. */
   override(name, owner, value) {
     this.pin(name);
-    if (value === undefined) this.overrides.delete(name); else this.overrides.set(name, { owner, value: value ? 1 : 0 });
+    if (value === undefined) this.overrides.delete(name); else this.overrides.set(name, { owner, value: value == null ? null : value ? 1 : 0 });
     this.update(Ports.parse(name).port);
   }
 

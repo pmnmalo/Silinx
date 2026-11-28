@@ -97,13 +97,15 @@ export function mountSystemSide(ctx) {
         // (a Pico's Python firmware, #5697: MicroPython or CircuitPython)
         ...(b?.runtimes ? [field('Firmware', choose(n.runtime || b.runtimes[0], b.runtimes.map(r => [r, RUNTIME_NAMES[r]]), v => take(changeNode(M(), n.id, { runtime: v }), 'node'), 'sys-runtime'), 'the Python firmware the Pico runs')] : []),
         field(py ? 'Program (.py)' : 'Firmware', choose(n.firmware || '', [['', '(none)'], ...[...new Set([...fw, ...(n.firmware ? [n.firmware] : [])])].map(f => [f, f])], v => take(changeNode(M(), n.id, { firmware: v }), 'node'), 'sys-firmware'), py ? (cp ? 'a .py of the project, run by CircuitPython as its code.py' : 'a .py of the project, run by MicroPython') : pic ? 'a .hex of the project (XC16\'s)' : 'a .hex or an .elf of the project'),
-        // (the Explorer 16/32's SPI and I²C links: #5484's next part)
         h('div', { class: 'asm-row' }, btn('+ GPIO', 'Add GPIO wires: the board\'s pins and their direction', () => take(addInterface(M(), n.id, { kind: 'gpio' }), 'iface'), 'asm-small sys-add-gpio'),
           // (a Pico W's network: its MQTT interface, #5500)
           ...(mcuBoard(n.board)?.network && !n.interfaces.some(i => i.kind === 'mqtt') ? [btn('+ MQTT', 'Add its MQTT interface: its link to a broker', () => take(addInterface(M(), n.id, { kind: 'mqtt', name: 'mqtt' }), 'iface'), 'asm-small sys-add-mqtt')] : []),
           // (an ESP32's: its next bus of the two, SPI1 then SPI2, I2C0 then I2C1, #5495)
           ...(arch === 'esp32' ? [btn('+ SPI', 'Add one of the board\'s SPI buses, the master: SPI1 (SCK GPIO14, MOSI GPIO13, MISO GPIO12, SS GPIO15) or SPI2 (GPIO18, GPIO23, GPIO19, GPIO5)', () => take(addInterface(M(), n.id, { kind: 'spi' }), 'iface'), 'asm-small sys-add-spi'),
             btn('+ I²C', 'Add one of the board\'s I²C buses, the master: I2C0 (SCL GPIO18, SDA GPIO19) or I2C1 (GPIO25, GPIO26)', () => take(addInterface(M(), n.id, { kind: 'i2c' }), 'iface'), 'asm-small sys-add-i2c')] : []),
+          // (the Explorer 16/32's: its mikroBUS sockets' SPI, mikroBUS_A then mikroBUS_B; I2C1, #6074)
+          ...(pic ? [btn('+ SPI', 'Add one of the board\'s SPI buses, the master: mikroBUS_A (SCK RG6, MOSI RG8, MISO RG7, SS RG9) or mikroBUS_B (RB0, RF8, RD2, RB2), where the program maps an SPI module', () => take(addInterface(M(), n.id, { kind: 'spi' }), 'iface'), 'asm-small sys-add-spi'),
+            btn('+ I²C', 'Add the board\'s I²C bus (I2C1), the master: SCL RA14, SDA RA15', () => take(addInterface(M(), n.id, { kind: 'i2c' }), 'iface'), 'asm-small sys-add-i2c')] : []),
           ...(pic || py ? [] : [btn('+ SPI', 'Add the board\'s SPI bus, the master: SCK D13, MOSI D11, MISO D12, SS D10', () => take(addInterface(M(), n.id, { kind: 'spi' }), 'iface'), 'asm-small sys-add-spi'),
             btn('+ I²C', 'Add the board\'s I²C bus (Wire), the master: SCL A5, SDA A4', () => take(addInterface(M(), n.id, { kind: 'i2c' }), 'iface'), 'asm-small sys-add-i2c')])));
     } else if (n.kind === 'circuit') {
