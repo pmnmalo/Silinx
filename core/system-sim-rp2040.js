@@ -363,7 +363,7 @@ class Rp2040Node {
   }
 
   // bytes to the REPL over USB, as its 512 bytes' FIFO takes them (rp2040js drops what overflows it)
-  type(text) { for (const c of text) this.typing.push(c.charCodeAt(0) & 0xff); this.pump(); }
+  type(text) { for (const b of new TextEncoder().encode(text)) this.typing.push(b); this.pump(); }   // (UTF-8, #6259)
   pump() {
     const fifo = this.cdc.txFIFO;
     while (this.typing.length && !fifo.full) this.cdc.sendSerialByte(this.typing.shift());
