@@ -2,7 +2,8 @@
 // the Board card's Board Type chooses Start from's examples (FPGA's the FPGA boards', each processor's its own: the
 // Explorer 16/32's the FPGA examples' designs, the others none yet); an example chosen, its summary; Finish: the project
 // made and opened, its board, its program opened, the console's line; each of the Explorer's examples made; in
-// Portuguese. Both interfaces, no warnings.
+// Portuguese; uart-arduino emulated, its USB serial terminal there with its shield (#6171, #6172). Both interfaces, no
+// warnings.
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { setupUi, uiTest } from './harness.js';
@@ -109,5 +110,25 @@ uiTest('#5874 New Project from uart-pico: the Pico with its shield (its Assembly
   const rows = await page.eval(() => [...document.querySelectorAll('#hier .row')].map(r => `${r.querySelector('.lbl')?.textContent.trim()} ${r.querySelector('.meta')?.textContent.trim() || ''}`.trim()));
   assert.deepEqual(rows, ['UartPico', 'Assembly (shield.circ.json)', 'pico (Raspberry Pi Pico)', 'main.py']);
   assert.ok((await page.consoleText()).includes('Board project \'UartPico\' made from the example uart-pico for the Raspberry Pi Pico: its firmware pico/main.py.'));
+  assert.deepEqual(await warnings(page), []);
+});
+
+uiTest('#6171 #6172 New Project from uart-arduino: the Uno with its shield, its sketch opened; Emulate Node: its USB serial terminal there with the shield, a line typed echoed, LD0..LD7 its last character', E, async (page) => {
+  const r = await make(page, { name: 'UartUno', example: 'uart-arduino', tab: 'uart.ino', type: 'avr' });
+  assert.deepEqual([r.project.board, r.project.system], ['arduino-uno', { simulate: { stimulus: 'uart.stim.json', ms: 600 } }]);
+  await page.treeRow('#hier', 'uno', { exact: true });
+  await page.waitFor(() => [...document.querySelectorAll('#procs .row .lbl')].some(l => l.textContent.trim() === 'Emulate Node'), [], { what: 'its processes' });
+  await page.eval(() => [...document.querySelectorAll('#procs .row')].find(x => x.querySelector('.lbl')?.textContent.trim() === 'Emulate Node').dispatchEvent(new MouseEvent('dblclick', { bubbles: true })));
+  const EMU = '.doc:not([hidden]) .sys-emu', term = `${EMU} .sys-term-out[data-term="uno.usb"]`;
+  await page.waitFor((e, t) => document.querySelector(`${e} .sysemu-run`)?.textContent.includes('⏸') && document.querySelector(t), [EMU, term], { what: 'running, its terminal', timeout: 60000 });
+  assert.equal(await page.eval(t => document.querySelector(t).closest('.sys-term').querySelector('.sys-term-cap span').textContent, term), 'uno · Serial (USB) · 9600 8N1');
+  // (once its setup() is done, Serial begun: the LCD's first row; what comes before is lost, as on the board)
+  await page.waitFor(() => window.SilinxApp.findDoc('sysemu:uart_arduino.sys.json')?.emulator?.state()?.boards?.shield?.lcds?.LCD1?.lines[0] === 'Received 00     ', [], { what: 'its LCD', timeout: 30000 });
+  await page.eval(t => { const i = document.querySelector(t).closest('.sys-term').querySelector('.sys-term-in'); i.value = 'ab'; i.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })); }, term);
+  await page.waitFor(t => document.querySelector(t)?.textContent.startsWith('ab'), [term], { what: 'the echo', timeout: 30000 });
+  // ('\n' the last character, 0x0A: LD1, LD3)
+  await page.waitFor(() => { const s = window.SilinxApp.findDoc('sysemu:uart_arduino.sys.json')?.emulator?.state(); const l = s?.boards?.shield?.leds; return l && Object.keys(l).filter(k => l[k] === 'on').join() === 'LD1,LD3'; }, [], { what: 'LD1, LD3', timeout: 30000 });
+  const s = await page.eval(() => window.SilinxApp.findDoc('sysemu:uart_arduino.sys.json').emulator.state());
+  assert.deepEqual([s.warnings, s.errors], [[], []]);
   assert.deepEqual(await warnings(page), []);
 });

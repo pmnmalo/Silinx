@@ -34,10 +34,10 @@ first, with three cards, and a project can move to another mode later with **Pro
   switches, each program's first lines say which. The Raspberry Pi Pico has **blinky-pico**, **traffic-pico**,
   **stopwatch-pico**, **clock-pico**, **lock-pico** and **uart-pico** (its console the terminal), in MicroPython, on a
   shield with the FPGA boards' parts: LEDs LD0..LD7, buttons BTN0..BTN3, switches SW0..SW3 and a 16x2 LCD for their
-  display, the same names and the same behaviour. The ESP32 DevKitC has the same five (blinky-esp32 … lock-esp32) on its
-  shield; its uart waits for its MicroPython to read its console. The Arduino Uno has the same five (blinky-arduino …
-  lock-arduino) as Arduino sketches on its shield, its LEDs on a 74HC595 shift register; each sketch's `.hex` comes with
-  it, and **Compile Firmware** makes it again when arduino-cli is installed. Its uart waits for its serial terminal.
+  display, the same names and the same behaviour. The ESP32 DevKitC has the same six (blinky-esp32 … uart-esp32) on its
+  shield; its uart echoes a line at a time, as its MicroPython reads its console. The Arduino Uno has the same six (blinky-arduino …
+  uart-arduino) as Arduino sketches on its shield, its LEDs on a 74HC595 shift register; each sketch's `.hex` comes with
+  it, and **Compile Firmware** makes it again when arduino-cli is installed. Its uart runs on its USB serial port's terminal.
 
   Select the board's row in the Design pane for its **Emulate Node**,
   **Simulate Node** and **Program Node**. An Arduino, a Pico or an ESP32 has no buttons, switches or display of its own:
@@ -48,8 +48,8 @@ first, with three cards, and a project can move to another mode later with **Pro
   are a terminal of their own (a Pico's and an ESP32's console is their REPL's), and a click on a header pin no shield
   uses holds it at 0 or 1 or makes it a push button.
 - **System**: an empty System, or a System example (uart-avr, spi-avr, i2c-avr, regs-avr, uart-fpga-pic24, adc-pmod,
-  uart-fpga-pico, uart-fpga-esp32, uart-zynq, regs-zynq; uart-fpga-pic24 and uart-fpga-esp32 were named uart-pic24 and
-  uart-esp32 before, names that still open them, in a link too, and uart-pico is now the Pico's own Board example).
+  uart-fpga-pico, uart-fpga-esp32, uart-zynq, regs-zynq; uart-fpga-pic24 was named uart-pic24 before, a name that still
+  opens it, in a link too; uart-pico and uart-esp32 are now the Pico's and the ESP32's own Board examples).
 
 Systems, and with them the processor boards, are in the development build until they are stable.
 

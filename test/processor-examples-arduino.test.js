@@ -4,8 +4,8 @@
 // of it; made with the MCP server, checked (no warning) and run as the Board Emulator runs it (simulate with controls:
 // the shield's buttons and switches), its LEDs, its LCD and its warnings asserted; with the real arduino-cli, each
 // sketch compiled by Compile Firmware with no warning (skipped, said why, without it), and by Silinx's avr-gcc (its
-// download said on a first run only, #6165) and a stand-in for arduino-cli (no network). No uart: the Uno's Serial alone
-// has no terminal yet (#5885).
+// download said on a first run only, #6165) and a stand-in for arduino-cli (no network); uart-arduino's echo on its
+// USB serial port's terminal (#5885), its shield with it (#6172), by its stimulus file (#6171).
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -57,7 +57,7 @@ async function emulate(p, ms, controls = []) {
 const press = (b, at) => [[b, at], [b, at + 100, false]];
 
 test('#5874 the Arduino\'s examples: Board projects of the Uno with its shield (the System\'s two nodes), its sketch and its .hex; the shield\'s parts, its 74HC595; checked, no warning', async () => {
-  assert.deepEqual(UNO, ['blinky-arduino', 'traffic-arduino', 'stopwatch-arduino', 'clock-arduino', 'lock-arduino']);
+  assert.deepEqual(UNO, ['blinky-arduino', 'traffic-arduino', 'stopwatch-arduino', 'clock-arduino', 'lock-arduino', 'uart-arduino']);
   for (const n of UNO) {
     const pj = JSON.parse(fs.readFileSync(path.join(EX(n), 'silinx.json'), 'utf8'));
     assert.deepEqual([pj.name, modeOf(pj), pj.board, pj.top], [n, 'board', 'arduino-uno', ''], n);
@@ -112,6 +112,15 @@ test('#5874 lock-arduino: SW3..SW0 the digit (LD7..LD4), BTN0 Enter: 2 0 2 6 ope
   const code = [['SW1', 100], ...press('BTN0', 200), ['SW1', 400, false], ...press('BTN0', 500), ['SW1', 700], ...press('BTN0', 800), ['SW2', 1000], ['BTN0', 1100]];
   assert.deepEqual(await emulate(p, 2000, code), [['LD0', 'LD5', 'LD6'], ['Code 2 0 2 6    ', 'Open            ']]);
   assert.deepEqual(await emulate(p, 1500, [['SW0', 100], ...press('BTN0', 300)]), [['LD2', 'LD4'], ['Code 1 _ _ _    ', 'Wait 2 s        ']]);
+});
+
+test('#6171 uart-arduino: its Simulation Properties\' stimulus types "Hi" on its USB serial port\'s terminal, echoed, LD0..LD7 its last character; BTN0 sends the message; no warning', async () => {
+  const p = await made('uart-arduino');
+  const s = await ok('simulate', { project: p.name, top: p.sys });
+  assert.deepEqual([s.data.time, s.data.stimulus, s.data.terminals], ['600 ms', 'uart.stim.json', { 'uno.usb': 'HiHello from Silinx!\r\n' }]);
+  // ('i', 0x69: LD0, LD3, LD5, LD6)
+  assert.deepEqual(Object.entries(s.data.circuits.shield).filter(([, v]) => v.on).map(([k]) => k), ['LD0', 'LD3', 'LD5', 'LD6']);
+  assert.deepEqual([s.data.warnings, s.data.errors], [[], []]);
 });
 
 // Compile Firmware's two compilers (#5934): arduino-cli when config.json names it, else Silinx's avr-gcc, downloaded by
