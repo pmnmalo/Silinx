@@ -5,7 +5,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
-import { RUN_KINDS, runnableNodes, runRefusal, runningSystem, emulateNodesOf, withEmulateNodes, runName, simulateSettingsOf, withSimulateSettings, SIMULATE_MS } from '../core/system-alone.js';
+import { RUN_KINDS, runnableNodes, runRefusal, runningSystem, emulateNodesOf, withEmulateNodes, runName, simulateSettingsOf, withSimulateSettings, runTimeRefusal, SIMULATE_MS, SIMULATE_MS_MAX } from '../core/system-alone.js';
 import { readSystem } from '../core/system-doc.js';
 import { checkSystem } from '../core/system-check.js';
 import { ROOT } from './examples-lib.mjs';
@@ -169,10 +169,17 @@ test('#5581 the Simulation Properties in silinx.json: the nodes, the run\'s time
   const no = (s, error, files = ['ua.stim.json']) => assert.deepEqual(withSimulateSettings(pj, sys, s, files), { error });
   no({ nodes: ['x'] }, 'x: no such node to run in uart_avr (its nodes: uno, fpga)');
   no({ nodes: [] }, 'no node of uart_avr is chosen to run');
-  no({ ms: 0 }, 'its run\'s time: from 0 to 10000 ms (10 s)');
-  no({ ms: 20000 }, 'its run\'s time: from 0 to 10000 ms (10 s)');
+  no({ ms: 0 }, 'its run\'s time: more than 0 and at most 10000 ms (10 s)');
+  no({ ms: 20000 }, 'its run\'s time: more than 0 and at most 10000 ms (10 s)');
   no({ stimulus: 'a.json' }, 'a.json: a stimulus file is a .stim.json');
   no({ stimulus: 'b.stim.json' }, 'b.stim.json: no such file in the project');
   // (a node removed since: not run; a time not a number: the default's)
   assert.deepEqual(simulateSettingsOf({ system: { simulate: { nodes: ['old', 'fpga'], ms: 'x' } } }, sys), { nodes: ['fpga'], ms: 100, stimulus: null });
+});
+
+test('#6257 a System\'s run time: one check (Simulation Properties\', its dialog\'s, the MCP simulate\'s): more than 0, at most 10 s', () => {
+  const why = 'its run\'s time: more than 0 and at most 10000 ms (10 s)';
+  assert.equal(SIMULATE_MS_MAX, 10000);
+  assert.deepEqual([0.001, 1, 100, 10000, '30'].map(runTimeRefusal), [null, null, null, null, null]);
+  assert.deepEqual([0, -1, 10000.5, 20000, 'x', '', null, undefined, NaN].map(runTimeRefusal), Array(9).fill(why));
 });

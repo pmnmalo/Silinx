@@ -299,7 +299,7 @@ test('#5581 Simulate System with the MCP server: the Simulation Properties (the 
   await ok('write_file', { project: 'us', path: 'us.stim.json', text: '{}' });
   assert.deepEqual((await call('simulate', { project: 'us' })).text, 'simulate: us.stim.json: not a stimulus file (its format is not \'silinx-stimulus\')');
   const no = async (simulation, text) => { const x = await call('set_process_properties', { project: 'us', simulation }); assert.deepEqual([x.isError, x.text], [true, `set_process_properties: ${text}`]); };
-  await no({ ms: 0 }, 'simulation: its run\'s time: from 0 to 10000 ms (10 s)');
+  await no({ ms: 0 }, 'simulation: its run\'s time: more than 0 and at most 10000 ms (10 s)');
   await no({ stimulus: 'none.stim.json' }, 'simulation: none.stim.json: no such file in the project');
   await no({ time: 5 }, 'simulation: { nodes, ms, stimulus }');
   // (every node, its default time, no stimulus: the setting left out)

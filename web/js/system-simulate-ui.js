@@ -14,7 +14,7 @@ import { filesState } from './state-files.js';
 import { api } from './api.js';
 import { mcuBoard } from '/core/system-doc.js';
 import { relInNode } from '/core/system-layout.js';
-import { runnableNodes, simulateSettingsOf, withSimulateSettings } from '/core/system-alone.js';
+import { runnableNodes, simulateSettingsOf, withSimulateSettings, runRefusal, runTimeRefusal } from '/core/system-alone.js';
 import { isStimulusFile, newStimulus } from '/core/system-stimulus-file.js';
 import { withShield } from '/core/processor-shield.js';
 
@@ -90,7 +90,8 @@ export async function simulationProperties() {
     ...boxes.map(b => h('label', { class: 'check' }, b, h('span', { 'data-no-i18n': '' }, b.value))),
     h('label', {}, 'Run time (ms):'), time, h('label', {}, 'Stimulus file:'), stim, why);
   const check = () => {
-    why.textContent = !boxes.some(b => b.checked) ? 'Tick at least one node' : !(Number(time.value) > 0 && Number(time.value) <= 10000) ? 'The run time: from 1 to 10000 ms' : '';
+    // (core's refusals, the MCP's too, #6257)
+    why.textContent = runRefusal(sys, boxes.filter(b => b.checked).map(b => b.value)) ?? runTimeRefusal(time.value) ?? '';
     why.hidden = !why.textContent;
     return why.hidden;
   };

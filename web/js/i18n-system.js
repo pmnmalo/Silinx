@@ -93,10 +93,10 @@ export const SYSTEM_PT = {
   'Simulate the System: Simulate System runs its nodes together, a node\'s Simulate Node that node alone; the run opens here.': 'Simular o Sistema: Simular o Sistema corre os seus nós juntos, Simular o Nó de um nó corre esse nó sozinho; a execução abre aqui.',
   'Simulate System': 'Simular o Sistema', 'Simulate Node': 'Simular o Nó', 'Simulation Properties…': 'Propriedades da Simulação…',
   'Simulation Properties': 'Propriedades da Simulação', 'The nodes Simulate System runs:': 'Os nós que Simular o Sistema corre:',
-  'Run time (ms):': 'Tempo de execução (ms):', 'Stimulus file:': 'Ficheiro de estímulos:', 'The run time: from 1 to 10000 ms': 'O tempo de execução: de 1 a 10000 ms',
+  'Run time (ms):': 'Tempo de execução (ms):', 'Stimulus file:': 'Ficheiro de estímulos:',
   // (the Emulate task's tree of a System, #5581: web/js/system-emulate-ui.js)
   'Create Assembly': 'Criar Montagem', 'View/Edit Assembly': 'Ver/Editar Montagem', 'Emulate Node': 'Emular o Nó', 'Emulation Properties…': 'Propriedades da Emulação…', 'Emulation Properties': 'Propriedades da Emulação',
-  'The nodes Emulate System runs:': 'Os nós que Emular o Sistema corre:', 'Tick at least one node': 'Marque pelo menos um nó',
+  'The nodes Emulate System runs:': 'Os nós que Emular o Sistema corre:',
   'Emulate System': 'Emular o Sistema',
   'Terminals': 'Terminais', '☰ Terminals': '☰ Terminais', 'Show / hide the terminals panel': 'Mostrar / ocultar o painel dos terminais',
   'Collapse the terminals panel': 'Recolher o painel dos terminais', 'Expand the terminals panel': 'Expandir o painel dos terminais',
@@ -127,7 +127,7 @@ export const SYSTEM_PT = {
   // (a removed node's folder, #5488: web/js/system-folders-ui.js)
   'Remove Node': 'Remover Nó',
   'Not made: its file is not in the project folder': 'Não gerado: o seu ficheiro não está na pasta do projeto',
-  "its run's time: from 0 to 10000 ms (10 s)": 'o tempo da sua corrida: de 0 a 10000 ms (10 s)',   // (a Simulation Properties' refusal, #5652)
+  "its run's time: more than 0 and at most 10000 ms (10 s)": 'o tempo da sua corrida: mais de 0 e no máximo 10000 ms (10 s)',   // (a Simulation Properties' refusal, #5652, #6257)
   // (a Zynq board's processing system, #4686: its program in Properties, New Source, the Design pane)
   'PS program': 'Programa do PS', 'New PS Program': 'Novo Programa do PS', 'PS Program (Zynq)': 'Programa do PS (Zynq)', '(Cortex-A9)': '(Cortex-A9)',
   "a .c of its ps/: the Cortex-A9's program, its starter written when the System is saved": 'um .c da sua pasta ps/: o programa do Cortex-A9, o inicial escrito quando o Sistema é guardado',
@@ -136,6 +136,7 @@ export const SYSTEM_PT = {
   "Its processing system's program, ps/main.c: its starter (the UART says hello, an LED blinks), written when the System is saved": 'O programa do seu sistema de processamento, ps/main.c: o inicial (a UART diz olá, um LED pisca), escrito quando o Sistema é guardado',
 };
 export const SYSTEM_PT_PATTERNS = [
+  [/^no node of (\S+) is chosen to run$/, 'nenhum nó de $1 está escolhido para correr'],   // (Simulation and Emulation Properties' refusal, #6257)
   // (a bench's communication cables, #6328: core/circuit-cables.js, web/js/circuit-cables-ui.js)
   [/^(\S+): its cable (\S+): (.+)$/, (m, n, c, why) => `${n}: o seu cabo ${c}: ${t(why)}`],
   [/^(\S+) is on (\S+) already: an interface joins one cable or link$/, '$1 já está em $2: uma interface liga um só cabo ou ligação'],

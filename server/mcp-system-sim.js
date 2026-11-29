@@ -14,7 +14,7 @@ import { emulationBoards, withBoards, watchBoards, boardStates, setBoardInput } 
 import { systemVcd } from '../core/system-waves.js';
 import { ucfPort } from '../core/board-constraints.js';
 import { normalizeCircuit } from '../core/circuit.js';
-import { runningSystem, emulateNodesOf, runName, simulateSettingsOf, SIMULATE_MS } from '../core/system-alone.js';
+import { runningSystem, emulateNodesOf, runName, simulateSettingsOf, runTimeRefusal, SIMULATE_MS } from '../core/system-alone.js';
 import { readStimulus, setsControls, stimulusSteps, runSteps } from '../core/system-stimulus.js';
 import { MODEL_NAMES, emulateModelsOf, nodeModelFile, nodeReportsPath } from '../core/system-models.js';
 import { compile, elaborate } from '../core/compile.js';
@@ -105,7 +105,7 @@ export async function systemRun(name, top, { ms, controls = null } = {}) {
   if (r.error) throw toolError(`${file}: ${r.error}`);
   const pj = await P.readProject(name), set = controls ? null : simulateSettingsOf(pj, r.system);
   ms ??= set?.ms ?? SIMULATE_MS;
-  if (!(ms > 0) || ms > 10000) throw toolError('time_ns: a System runs from 0 to 1e10 ns (10 s)');
+  if (runTimeRefusal(ms)) throw toolError(`time_ns: ${runTimeRefusal(ms)}`);   // (Simulation Properties' check, #6257)
   const ids = only != null ? only.split(',').map(x => x.trim()).filter(Boolean) : controls ? emulateNodesOf(pj, r.system) : set.nodes;
   const stimulus = set?.stimulus ? await stimulusOf(name, set.stimulus) : null;
   // (each FPGA node's pins its constraints file's, #5581; its problems the run's warnings)

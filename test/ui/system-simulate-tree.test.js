@@ -65,7 +65,14 @@ uiTest('#5581 a System\'s Simulate: its tree, a node simulated alone in a docume
     [...document.querySelector('.dlg .sys-sim-stimulus').options].map((o) => o.textContent)]), [[['uno', true], ['fpga', true]], '100', ['(none)', 'New: uart_avr.stim.json']]);
   // (a time out of range: refused beside its fields)
   await page.eval(() => { document.querySelector('.dlg .sys-sim-ms').value = '0'; [...document.querySelectorAll('.dlg .btn')].find((b) => b.textContent === 'OK').click(); });
-  assert.equal(await page.eval(() => document.querySelector('.dlg .sys-sim-props .dlg-err').textContent), 'The run time: from 1 to 10000 ms');
+  assert.equal(await page.eval(() => document.querySelector('.dlg .sys-sim-props .dlg-err').textContent), 'its run\'s time: more than 0 and at most 10000 ms (10 s)');
+  // (no node ticked: core's refusal, the MCP's, #6257)
+  await page.eval(() => { document.querySelector('.dlg .sys-sim-ms').value = '30'; for (const b of document.querySelectorAll('.dlg .sys-sim-props input[type=checkbox]')) b.checked = false; [...document.querySelectorAll('.dlg .btn')].find((b) => b.textContent === 'OK').click(); });
+  assert.equal(await page.eval(() => document.querySelector('.dlg .sys-sim-props .dlg-err').textContent), 'no node of uart_avr is chosen to run');
+  await page.eval(() => { for (const b of document.querySelectorAll('.dlg .sys-sim-props input[type=checkbox]')) b.checked = true; });
+  // (both in Portuguese)
+  assert.deepEqual(await page.eval(async () => { const i = await import('/js/i18n.js'); i.setLanguage('pt'); try { return ['no node of uart_avr is chosen to run', 'its run\'s time: more than 0 and at most 10000 ms (10 s)'].map(i.t); } finally { i.setLanguage('en'); } }),
+    ['nenhum nó de uart_avr está escolhido para correr', 'o tempo da sua corrida: mais de 0 e no máximo 10000 ms (10 s)']);
   await page.eval(() => {
     document.querySelector('.dlg input[value=uno]').checked = false;
     document.querySelector('.dlg .sys-sim-ms').value = '30';
