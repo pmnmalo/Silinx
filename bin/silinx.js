@@ -17,7 +17,7 @@ const USAGE = `usage:
   silinx check <projectDir> [--top name]            parse + elaborate the design
   silinx sim   <projectDir> [--top tb] [--time ns] [--vcd out.vcd]   run a behavioural simulation
   silinx ucf   <projectDir> --board <board> [--part xc3s100e]   pins from the board (basys2, nexys2, s3e-starter…)
-  silinx grade <exercise.json> <submission…> [--visible] [--json out.json] [--csv out.csv] [--quiet]
+  silinx grade <exercise.json> <submission…> [--visible] [--json out.json] [--csv out.csv] [--annotations out.txt] [--quiet]
                                                     grade submissions (project folders, zips, or a folder of
                                                         them) on an exercise's tests: a report per submission
   silinx grade <exercise.json> --student-copy <out.exercise.json>   the exercise without its hidden tests

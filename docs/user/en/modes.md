@@ -37,7 +37,8 @@ first, with three cards, and a project can move to another mode later with **Pro
   display, the same names and the same behaviour. The ESP32 DevKitC has the same six (blinky-esp32 … uart-esp32) on its
   shield; its uart echoes a line at a time, as its MicroPython reads its console. The Arduino Uno has the same six (blinky-arduino …
   uart-arduino) as Arduino sketches on its shield, its LEDs on a 74HC595 shift register; each sketch's `.hex` comes with
-  it, and **Compile Firmware** makes it again when arduino-cli is installed. Its uart runs on its USB serial port's terminal.
+  it, and **Compile Firmware** makes it again with Silinx's avr-gcc (downloaded on first use; arduino-cli when Toolchain
+  Settings name it). Its uart runs on its USB serial port's terminal.
 
   Select the board's row in the Design pane for its **Emulate Node**,
   **Simulate Node** and **Program Node**. An Arduino, a Pico or an ESP32 has no buttons, switches or display of its own:

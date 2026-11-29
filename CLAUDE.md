@@ -177,6 +177,10 @@ the code and the lessons learnt.
   npm once that run has passed. The PIC24 emulator's package, `silinx-pic24`, the same way (#5509): `node
   scripts/changelog-release.mjs X --package silinx-pic24`, `npm version X -w silinx-pic24 --no-git-tag-version`, `node
   scripts/sync-version.mjs --package silinx-pic24`, a commit, then the tag `silinx-pic24-vX`: it starts CI, and
-  `silinx-pic24-release.yml` publishes it on npm once that run has passed.
+  `silinx-pic24-release.yml` publishes it on npm once that run has passed. Arduino's toolchain in WebAssembly,
+  `@silinx/avr-gcc`, the same way (#5934): `node scripts/changelog-release.mjs X --package silinx-avr-gcc`, `npm version X
+  -w @silinx/avr-gcc --no-git-tag-version`, `node scripts/sync-version.mjs --package silinx-avr-gcc`, a commit, then the
+  tag `silinx-avr-gcc-vX`: `silinx-avr-gcc.yml` builds it, checks it against Arduino's native toolchain and publishes it;
+  then `core/avr-gcc-pin.js`'s version, URL, integrity and SHA-256 follow it.
 
   The Pages site serves the latest release at the root and `main` under `dev/`.
