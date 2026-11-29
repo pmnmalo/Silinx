@@ -793,8 +793,9 @@ data (`wires`).
 
 **The boards as the circuit's parts** (#5215, `core/circuit-boards.js`): the Circuit editor's Parts panel has a Boards
 group, the Arduino Uno and Nano, the ESP32 DevKitC (#5495), the Raspberry Pi Pico and Pico W (#5898: a DIP-40 across a
-breadboard's channel, its pins 1–20 and 40–21 0.7 inch apart; `web/js/emulator-pico.js` draws it), the Basys2 and the Nexys2, each as large as the board and with its real pins, drawn as
-the emulators draw it (#5366: the Board Emulator's Basys2 and Nexys2, their LEDs, switches, buttons and digits where it
+breadboard's channel, its pins 1–20 and 40–21 0.7 inch apart; `web/js/emulator-pico.js` draws it), the Basys2, the Nexys2 and the Zybo Z7 (#6433: its Pmods JE, JD and JC along its
+bottom edge, the XADC's JA on its right edge, `ZYBO_PMODS`), each as large as the board and with its real pins, drawn as
+the emulators draw it (#5366: the Board Emulator's Basys2, Nexys2 and Zybo Z7, their LEDs, switches, buttons and digits where it
 puts them; the System Emulator's Uno, Nano and DevKitC; `BOARD_ART` gives each drawing's size, pitch and pin 1, the part's body
 on the grid; the Pmods 0.9 inch apart, the Uno's headers where the real ones are). An
 Arduino's pins are its board's (`MCU_BOARDS`: D0…D13, A0…; the Uno's SDA and SCL joined to A4 and A5 inside it; the

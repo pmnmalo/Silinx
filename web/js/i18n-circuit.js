@@ -106,6 +106,9 @@ export const CIRCUIT_PT = {
     'Um DIP-40 que atravessa o canal de uma placa de ensaio, os seus pinos os da placa (GP0…GP22, GP26…GP28; RUN, ADC_VREF, 3V3_EN e VSYS não simulados): os seus VBUS (5 V), 3V3 e GND alimentam a placa de ensaio, as suas E/S a 3,3 V; os seus outros pinos são os do seu programa MicroPython ou CircuitPython, num Sistema ou como shield de um projeto Placa (sozinha, não comandam nada).',
   "Its Pmod connectors' pins (JA1…, each its FPGA's package pin): its 3V3 and GND power the breadboard; its other pins are its design's, in a System (alone, they drive nothing).":
     'Os pinos dos seus conectores Pmod (JA1…, cada um com o pino do encapsulamento da FPGA): os seus 3V3 e GND alimentam a placa de ensaio; os outros pinos são do seu projeto, num Sistema (sozinha, não conduzem nada).',
+  // (the Zybo Z7's, #6433)
+  "Its Pmod connectors' pins (JE1…, JD1…, JC1…, the XADC's JA1…, each its FPGA's package pin): its 3V3 and GND power the breadboard; its other pins are its design's, in a System (alone, they drive nothing).":
+    'Os pinos dos seus conectores Pmod (JE1…, JD1…, JC1…, o JA1… do XADC, cada um com o pino do encapsulamento da FPGA): os seus 3V3 e GND alimentam a placa de ensaio; os outros pinos são do seu projeto, num Sistema (sozinha, não conduzem nada).',
   'Plug the parts into its holes: the five holes a–e of a column are joined, and f–j; each rail along its edges is joined along the board, for +5 V and GND.':
     'Encaixe as peças nos seus furos: os cinco furos a–e de uma coluna estão ligados, e f–j; cada linha ao longo das suas margens está ligada ao longo da placa, para +5 V e GND.',
   'Plug the parts into its holes: the five holes a–e of a column are joined, and f–j; each rail along its edges is joined along half the board, cut in the middle.':
@@ -195,7 +198,7 @@ export const CIRCUIT_PT = {
   'a wire joins two different places': 'um fio liga dois sítios diferentes',   // (#5164)
 };
 // the parts' titles (core/circuit-parts.js, core/circuit-ics.js)
-const TITLE = { 'Multi-function Shield': 'Shield multifunções', 'Arduino Uno': 'Arduino Uno', 'Arduino Nano': 'Arduino Nano', 'ESP32 DevKitC': 'ESP32 DevKitC', 'Digilent Basys2': 'Digilent Basys2', 'Digilent Nexys2': 'Digilent Nexys2',
+const TITLE = { 'Multi-function Shield': 'Shield multifunções', 'Arduino Uno': 'Arduino Uno', 'Arduino Nano': 'Arduino Nano', 'ESP32 DevKitC': 'ESP32 DevKitC', 'Digilent Basys2': 'Digilent Basys2', 'Digilent Nexys2': 'Digilent Nexys2', 'Digilent Zybo Z7': 'Digilent Zybo Z7',
   'Half breadboard': 'Meia placa de ensaio', 'Full breadboard (its rails split in the middle)': 'Placa de ensaio inteira (as linhas de alimentação cortadas ao meio)',
   'Power supply (+5 V, GND)': 'Fonte de alimentação (+5 V, GND)', 'Logic switch': 'Interruptor lógico',
   'Push button (momentary, normally open)': 'Botão de pressão (momentâneo, normalmente aberto)', 'Slide switch (SPDT)': 'Comutador deslizante (SPDT)',

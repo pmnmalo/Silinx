@@ -1,5 +1,5 @@
 // The circuit editor's drawing of a board (#5215, core/circuit-boards.js), as the emulators draw it (#5366): the Board
-// Emulator's Basys2 and Nexys2 (web/js/emulator-basys2.js, emulator-nexys2.js: their drawing, their LEDs, switches,
+// Emulator's Basys2, Nexys2 and Zybo Z7 (web/js/emulator-basys2.js, emulator-nexys2.js, emulator-zybo-z7.js, #6433: their drawing, their LEDs, switches,
 // buttons, digits and power switch where they put them), the System Emulator's Arduino Uno and Nano
 // (emulator-arduino.js), ESP32 DevKitC (emulator-esp32.js, #5495) and Explorer 16/32 (emulator-explorer.js, #5484), at the circuit's scale (a pitch of the drawing a pitch of the grid), its pin 1 at the part's
 // place: its headers' and Pmods' pins where the circuit's are. Its id under it. Drawn under the wires, with the
@@ -20,6 +20,16 @@ import { makeDigit } from './emulator.js';
 
 const P = 20;
 const FPGA = { basys2: [basys2Art, basys2Places], nexys2: [nexys2Art, nexys2Places] };
+// (the boards whose drawing is loaded when first drawn, #6433: out of the page's start-up, #5093; till then its outline)
+const LAZY = { 'zybo-z7': () => import('./emulator-zybo-z7.js').then((m) => [m.zyboZ7Art, m.zyboZ7Places]) };
+const loading = new Set(), waiting = new Set();
+/** Called (`fn()`) each time a board's drawing has loaded, to draw again what showed its outline; returns its removal. */
+export function onBoardArt(fn) { waiting.add(fn); return () => waiting.delete(fn); }
+function loadArt(id) {
+  if (loading.has(id)) return;
+  loading.add(id);
+  LAZY[id]().then((art) => { FPGA[id] = art; for (const fn of [...waiting]) fn(); });
+}
 
 /** The body of a board part, appended to g (its pins are circuit-draw.js's). */
 export function drawBoard(g, p, d) {
@@ -27,6 +37,11 @@ export function drawBoard(g, p, d) {
   const ox = p.x * P - a.pin1[0] * k, oy = p.y * P - a.pin1[1] * k, w = a.w * k, ht = a.h * k;
   // (its body: what selects it; its outline over the drawing, lit when selected)
   g.append(sv('rect', { x: ox, y: oy, width: w, height: ht, rx: 4, class: 'circ-board-body' }));
+  if (LAZY[d.board] && !FPGA[d.board]) {
+    loadArt(d.board);
+    g.append(sv('rect', { x: ox, y: oy, width: w, height: ht, rx: 4, class: 'circ-board-outline' }), sv('text', { x: ox, y: oy + ht + 14, class: 'circ-label', 'data-no-i18n': 'true' }, p.label || p.id));
+    return;
+  }
   const art = sv('g', { class: 'circ-board-art', transform: `translate(${ox} ${oy}) scale(${k})`, 'data-no-i18n': 'true' });
   const fpga = FPGA[d.board];
   if (fpga) {

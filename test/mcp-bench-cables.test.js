@@ -91,3 +91,15 @@ test('#6328 new_project of a System starts on a bench; edit_circuit places two U
   assert.doesNotMatch(again.text, /a node of the System/);
   assert.equal(sys().nodes.length, 3);
 });
+
+test('#6433 edit_circuit places a Zybo Z7 on a System\'s bench: an FPGA node of its board, its Pmods\' pins the part\'s', async () => {
+  await ok('new_project', { name: 'zybench', mode: 'system' });
+  const dir = P.projectDir('zybench');
+  const sysFile = fs.readdirSync(dir).find((f) => f.endsWith('.sys.json'));
+  const r = await ok('edit_circuit', { project: 'zybench', path: BENCH, operations: [{ op: 'add', type: 'fpga-zybo-z7', at: [10, 30] }] });
+  assert.deepEqual(r.text.split('\n').slice(0, 2), ['F1 (fpga-zybo-z7) added', 'fpga: a node of the System, its Digilent Zybo Z7 (F1, labelled fpga)']);
+  const sys = JSON.parse(fs.readFileSync(path.join(dir, sysFile), 'utf8'));
+  assert.deepEqual(sys.nodes.map((n) => [n.id, n.kind, n.board ?? null]), [['bench', 'circuit', null], ['fpga', 'fpga', 'zybo-z7']]);
+  const parts = await ok('circuit_parts', { type: 'fpga-zybo-z7' });
+  assert.match(parts.text, /Digilent Zybo Z7/);
+});
