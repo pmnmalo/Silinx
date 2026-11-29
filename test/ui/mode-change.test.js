@@ -98,3 +98,22 @@ uiTest('#5755 Change Mode in Portuguese: its title, its words, its cards, its no
   }
   assert.deepEqual(await warnings(page), []);
 });
+
+uiTest('#6266 regression: Change Mode System → Board keeps the FPGA node\'s language: a Verilog node a Verilog project, said in the console', E, async (page) => {
+  const sys = JSON.parse(fs.readFileSync(path.join(ROOT, 'examples/uart-avr/uart_avr.sys.json'), 'utf8'));
+  sys.nodes = sys.nodes.map(n => (n.id === 'fpga' ? { ...n, lang: 'verilog' } : n));
+  await makeProject(env, { name: 'ModeV', template: 'uart-avr', files: { 'uart_avr.sys.json': JSON.stringify(sys, null, 2) } });
+  await page.openProject('ModeV');
+  await open(page);
+  await pick(page, 'board');
+  await page.fill('.dlg-overlay .mode-keep select', 'fpga');
+  await settled(page);
+  assert.equal((await dlg(page)).down, true);
+  await page.dialogButton('Change Mode');
+  await page.waitNoDialog();
+  await page.waitFor(() => window.Silinx.project?.profile === 'fpga', [], { what: 'a Board project' });
+  assert.equal(await page.eval(() => window.Silinx.project.preferredLanguage), 'verilog');
+  await page.waitFor(() => /its Preferred Language Verilog, the node's \(Verilog\)/.test(window.__console()), [], { what: 'its line' });
+  assert.deepEqual((await warnings(page)).map(l => l.replace(/^.*?(lost:)/, '$1')), ['lost: the node uno (mcu, arduino-uno) leaves the project: its folder uno/ stays on the disk',
+    'lost: its 1 link (serial)', 'lost: its System document uart_avr.sys.json (it stays in the folder, out of the flow)']);
+});

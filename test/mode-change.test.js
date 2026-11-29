@@ -176,3 +176,26 @@ test('#6265 regression: a Zynq board\'s PS program follows Change Mode: System â
   assert.deepEqual([circuit.error, circuit.project.ps, circuit.project.psClocks], [undefined, undefined, undefined]);
   assert.ok(circuit.lost.includes('its PS program ps/main.c (its ps/ stays on the disk)'), circuit.lost.join(' | '));
 });
+
+test('#6266 System â†’ Board or Circuit: the kept node\'s language the project\'s Preferred Language, said', () => {
+  const { pj, files, texts } = example('uart-avr');
+  const [sys] = Object.keys(texts);
+  const verilog = { [sys]: JSON.stringify({ ...JSON.parse(texts[sys]), nodes: JSON.parse(texts[sys]).nodes.map(n => (n.id === 'fpga' ? { ...n, lang: 'verilog' } : n)) }) };
+  const r = modeChange(pj, 'board', { files, texts: verilog });
+  assert.equal(r.error, undefined);
+  assert.equal(r.project.preferredLanguage, 'verilog');
+  assert.equal(modeChangeText('uart-avr', 'board', r).split('\n').slice(0, 3).join('\n'), 'uart-avr: Board now (nothing deleted: what left the project stays on the disk).\n  the node fpga the project\'s (basys2)\n  its Preferred Language Verilog, the node\'s (Verilog)');
+  assert.deepEqual(r.lost, ['the node uno (mcu, arduino-uno) leaves the project: its folder uno/ stays on the disk', 'its 1 link (serial)', 'its System document uart_avr.sys.json (it stays in the folder, out of the flow)']);
+  // (down to Circuit: said too)
+  const c = modeChange(pj, 'circuit', { files, texts: verilog });
+  assert.deepEqual([c.project.preferredLanguage, c.done], ['verilog', ['the node fpga the project\'s', 'its Preferred Language Verilog, the node\'s (Verilog)']]);
+  // (a VHDL node in a Verilog project: VHDL, the project's VHDL standard kept; the same language: nothing said)
+  const v = modeChange({ ...pj, preferredLanguage: 'verilog', vhdlStandard: '2008' }, 'board', { files, texts });
+  assert.deepEqual([v.project.preferredLanguage, v.project.vhdlStandard, v.done], ['vhdl', '2008', ['the node fpga the project\'s (basys2)', 'its Preferred Language VHDL-2008, the node\'s (VHDL)']]);
+  assert.deepEqual([modeChange(pj, 'board', { files, texts }).project.preferredLanguage, modeChange(pj, 'board', { files, texts }).done], ['vhdl', ['the node fpga the project\'s (basys2)']]);
+  // (a design node kept: its language too)
+  const d = modeChange(CIRCUIT, 'system', { files: ['silinx.json', 'src/adder.sch.json', 'src/adder.vhd'] });
+  const dv = JSON.stringify({ ...JSON.parse(d.write.text), nodes: JSON.parse(d.write.text).nodes.map(n => ({ ...n, lang: 'verilog' })) });
+  const back = modeChange(d.project, 'circuit', { files: ['silinx.json', 'design/src/adder.sch.json', 'design/src/adder.vhd', d.write.path], texts: { [d.write.path]: dv } });
+  assert.deepEqual([back.error, modeOf(back.project), back.project.preferredLanguage, back.done], [undefined, 'circuit', 'verilog', ['the node design the project\'s', 'its Preferred Language Verilog, the node\'s (Verilog)']]);
+});

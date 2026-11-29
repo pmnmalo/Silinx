@@ -152,6 +152,7 @@ const MODE_LINES = [
   [/^its files moved into the node's folder, (\S+) \((.+)\)$/, 'os seus ficheiros movidos para a pasta do nó, $1 ($2)'],
   [/^its System document (\S+) written$/, 'o seu documento de Sistema $1 escrito'],
   [/^the node (\S+) the project's( \(\S+\))?$/, (_, n, b) => `o nó ${n} o do projeto${b || ''}`],
+  [/^its Preferred Language (\S+), the node's \((\S+)\)$/, 'a sua Linguagem Preferida $1, a do nó ($2)'],   // (#6266)
   [/^the node (\S+) \((.+)\) leaves the project: its folder (\S+) stays on the disk$/, 'o nó $1 ($2) sai do projeto: a sua pasta $3 fica no disco'],
   [/^the node (\S+) \((.+)\) leaves the project$/, 'o nó $1 ($2) sai do projeto'],
   [/^its (\d+) links? \((.+)\)$/, (_, k, l) => `${k === '1' ? 'a sua ligação' : `as suas ${k} ligações`} (${l})`],
