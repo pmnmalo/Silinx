@@ -229,7 +229,9 @@ test('new_source: a name typed with its drawing\'s extension, .circ.json as .sch
 test('new_source: the wizard\'s refusals; an existing file not replaced', async () => {
   await fails({ type: 'module', name: '9bad' }, 'Enter a valid file name (letters, digits, _ and -).');
   await fails({ type: 'module', name: 'ok', location: '../out' }, 'Invalid location.');
-  await fails({ type: 'module', name: 'ok', location: 'build' }, 'build/ is written by Silinx itself');
+  await fails({ type: 'module', name: 'ok', location: 'build' }, 'build/ is written by Silinx itself.');
+  await fails({ type: 'module', name: 'ok', location: 'Build/rtl/' }, 'build/ is written by Silinx itself.');
+  await fails({ type: 'lab', name: 'l1', location: 'src' }, 'A guided lab is in the labs folder: Location labs.');
   await fails({ type: 'module', name: 'cnt_vhd' }, 'src/cnt_vhd.vhd already exists: choose another name.');
   await fails({ type: 'module', name: 'other', module: 'cnt_v' }, 'A module named \'cnt_v\' already exists.');
   await fails({ type: 'module', name: 'm1', module: 'signal' }, '\'signal\' is a reserved word of VHDL: choose another name.');
