@@ -48,9 +48,6 @@ function diagramPrint(d) {
   return null;
 }
 
-/** Something to print: a document in front. */
-export const printable = () => !!docsState.active;
-
 /** Print the document in front. */
 export async function printActive() {
   const d = docsState.active;

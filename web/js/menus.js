@@ -26,7 +26,6 @@ import { hasTask } from './tool-descriptors.js';
 import { checkLabel, designOnly, flowOnly, shownFiles } from './design-only.js';
 import { addFromFolderDialog, setTop, unsetTop } from './design.js';
 import { openEmulator, openSchematic, runSimulation } from './viewers.js';
-import { printActive, printable } from './print-doc.js';
 import { hasGit, hookGitStatus, openFromRepositoryDialog, gitMenuItems } from './git.js';
 import { besideItems, splitState, toggleSplit } from './split-view.js';
 import { openFocused } from './doc-focus.js';   // (a file opened from the palette takes the keyboard, #5300)
@@ -36,8 +35,12 @@ import { panes } from './state-panes.js';
 import { docsState } from './state-docs.js';
 import { designState } from './state-design.js';
 import { procState } from './state-proc.js';
-// (Print: the document in front, whichever it is, #1509)
-export { printActive, printable };
+// (Print: the document in front, whichever it is, #1509; its modules, print-doc.js and print-view.js, loaded on the first
+// print, not at start-up, #6389)
+/** Something to print: a document in front. */
+export const printable = () => !!docsState.active;
+/** Print the document in front. */
+export const printActive = () => import('./print-doc.js').then(m => m.printActive());
 
 const $ = id => document.getElementById(id);
 
