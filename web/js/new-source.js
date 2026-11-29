@@ -9,8 +9,9 @@ import { S, app } from './app.js';
 import { appLog, commandError } from './console.js';
 import { isView } from '/core/view-hdl.js';
 import { reservedError } from '/core/reserved.js';
+import { newSourceRefusal } from '/core/new-source-check.js';
 import { wizard, field, select, replaceGuard, closeBeforeReplace, moduleElsewhere, drawnHdlTaken } from './wizards.js';
-import { NAME_RE, FILE_RE, sourceBase } from '/core/ident.js';
+import { NAME_RE, sourceBase } from '/core/ident.js';
 import { designOnly } from './design-only.js';
 import { panes } from './state-panes.js';
 import { designState } from './state-design.js';
@@ -112,11 +113,8 @@ export async function newSourceWizard({ type, name = '', location = null, lang =
   };
   // the file name and the location; Wizard (#958) opens the type's wizard with them (it asks the rest on its pages)
   const nameOf = () => sourceBase(fname.value);
-  const fileError = () => {
-    if (!FILE_RE.test(nameOf())) return 'Enter a valid file name (letters, digits, _ and -).';
-    if (!/^[A-Za-z0-9_/-]+$/.test(loc.value.trim())) return 'Invalid location.';
-    return null;
-  };
+  // (the MCP's new_source's check, #6271: a guided lab in the project's labs folder, the file's name its id, core/labs.js isLabFile)
+  const fileError = () => newSourceRefusal(nameOf(), loc.value, { lab: st.id === 'lab' });
   const typeShown = h('span');   // (the page is drawn once: the type set on show)
   // the same page for every type (#2140): its type, the file name, the location and the language (an HDL file's, the
   // extension follows it, or a drawing's HDL; the project's preferred language by default); the rest on the next
@@ -135,8 +133,6 @@ export async function newSourceWizard({ type, name = '', location = null, lang =
       const p = `${loc.value.trim().replace(/\/+$/, '')}/${n}${extOf(st)}`;
       // the module named as the file (a drawing, a test bench, a package): not a reserved word of VHDL or
       // Verilog, in any letter case (#679; a module's own name is asked on the next page)
-      // a guided lab: in the project's labs folder, the file's name its id (core/labs.js isLabFile)
-      if (st.id === 'lab' && loc.value.trim().replace(/\/+$/, '') !== 'labs') return 'A guided lab is in the labs folder: Location labs.';
       if (st.id === 'ps') { const why = boardPsRefusal(S.project, p); if (why) return why; }   // (in ps/, #4686)
       if (!['hdl', 'mem', 'lab', 'ps', ...FIRMWARE].includes(st.id)) {
         const r = reservedError(n.split('/').pop().replace(/[^A-Za-z0-9_]/g, '_'));

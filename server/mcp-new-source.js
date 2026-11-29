@@ -9,7 +9,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import * as P from './projects.js';
 import { toolError, readProject, STR, PROJECT, cpuRefusal } from './mcp-util.js';
-import { NAME_RE, FILE_RE, sourceBase } from '../core/ident.js';
+import { NAME_RE, sourceBase } from '../core/ident.js';
+import { fileNameRefusal, newSourceRefusal, sourceLocation } from '../core/new-source-check.js';
 import { CIRCUIT_TEMPLATES } from '../core/circuit-templates.js';
 import { FSM_TEMPLATES } from '../core/chart-templates.js';
 import { projectSystem } from '../core/project-system.js';
@@ -112,15 +113,15 @@ export const NEW_SOURCE_TOOLS = [
       if (!t) throw toolError(`type: one of ${Object.keys(TYPES).join(', ')}`);
       const { reservedError } = await import('../core/reserved.js');
       file = sourceBase(file);
-      if (!FILE_RE.test(file)) throw toolError('Enter a valid file name (letters, digits, _ and -).');
+      const bad = fileNameRefusal(file);
+      if (bad) throw toolError(bad);
       const { place, kind } = await sourceDevice(name, pj, { node, dir: t.dir, location });
       // (a schematic, a circuit, a register map in a microcontroller's folder: cpuRefusal's words below, #5486)
       const refused = sourceTypeRefusal(kind, type, t.label);
       if (refused && !(DRAWN.includes(type) && !['fpga', 'design'].includes(kind))) throw toolError(refused);
-      const loc = String(location ?? place?.location ?? t.dir).trim().replace(/\/+$/, '');
-      if (!/^[A-Za-z0-9_/-]+$/.test(loc) || loc.split('/').some(s => !s || s.startsWith('.'))) throw toolError('Invalid location.');
-      if (/^build(\/|$)/i.test(loc)) throw toolError('build/ is written by Silinx itself');
-      if (type === 'lab' && loc !== 'labs') throw toolError('A guided lab is in the labs folder: Location labs.');
+      const loc = sourceLocation(location ?? place?.location ?? t.dir);
+      const why = newSourceRefusal(file, loc, { lab: type === 'lab' });   // (the interface's check, #6271)
+      if (why) throw toolError(why);
       // (a Zynq board's PS's program, #4686: a Board project's, in ps/)
       if (type === 'ps') { const why = (await import('../core/zynq-ps.js')).boardPsRefusal(pj, `${loc}/${file}${t.ext}`); if (why) throw toolError(why); }
       if (type === 'package' && language === 'verilog') throw toolError('a package is VHDL\'s');
