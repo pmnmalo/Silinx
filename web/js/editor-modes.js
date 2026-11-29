@@ -12,7 +12,7 @@ import { EDITOR_LANGS } from '/core/editor-langs.js';
 // a stream mode's comments, as Toggle Comment takes them
 const commentsOf = (lang) => {
   const { line, block } = EDITOR_LANGS[lang];
-  return { commentTokens: { ...(line ? { line } : {}), ...(block ? { block: { open: block[0], close: block[1] } } : {}) } };
+  return line || block ? { commentTokens: { ...(line ? { line } : {}), ...(block ? { block: { open: block[0], close: block[1] } } : {}) } } : {};
 };
 const stream = (lang, mode) => StreamLanguage.define({ ...mode, name: lang, languageData: { ...mode.languageData, ...commentsOf(lang) } });
 

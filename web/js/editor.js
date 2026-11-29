@@ -4,8 +4,8 @@
 // marker, Ctrl+.), hover info, go-to-definition, rename symbol (F2, web/js/refactor.js), folding,
 // comment toggling, search.
 import { EditorState, StateEffect, StateField, Compartment, Transaction, Prec } from '@codemirror/state';
-import { EditorView, Decoration, keymap, lineNumbers, highlightActiveLine, highlightActiveLineGutter, drawSelection } from '@codemirror/view';
-import { StreamLanguage, syntaxHighlighting, bracketMatching, foldGutter, foldService, foldCode, indentUnit, indentService, indentOnInput } from '@codemirror/language';
+import { EditorView, ViewPlugin, Decoration, keymap, lineNumbers, highlightActiveLine, highlightActiveLineGutter, drawSelection } from '@codemirror/view';
+import { StreamLanguage, getIndentUnit, syntaxHighlighting, bracketMatching, foldGutter, foldService, foldCode, indentUnit, indentService, indentOnInput } from '@codemirror/language';
 import { history, historyKeymap, defaultKeymap, undo, redo, undoDepth, redoDepth, toggleComment, indentMore, indentLess, selectAll, insertNewlineAndIndent } from '@codemirror/commands';
 import { search, searchKeymap, openSearchPanel, closeSearchPanel, searchPanelOpen, findNext, gotoLine as gotoLinePanel, highlightSelectionMatches } from '@codemirror/search';
 import { autocompletion, completionKeymap, closeBrackets, closeBracketsKeymap, completionStatus, selectedCompletion, closeCompletion } from '@codemirror/autocomplete';
@@ -213,20 +213,34 @@ function parseSource(lang, text, path, check = null) {
 }
 
 // ------------------------------------------------------------------ editor factory
-// a text editor's status line (#2763): { el, show(pos) }, the cursor's line and column (0-based pos) and the language
-// (its name, core/editor-langs.js's, #6407)
-function cursorStatus(syntax) {
-  const name = editorLangName(syntax);
-  const st = statusLine();
-  return { el: st.el, show: (p) => st.set([{ text: `Ln ${p.line + 1}, Col ${p.ch + 1}`, cls: 'pos' }, name]) };
-}
-
 // The editor's language of a file (core/editor-langs.js, #6407): its name's, else its checks' (`lang`: a C model's, an
 // HDL view's without a name of its own); `cpu`, its processor's (a processor's assembly).
 const syntaxFor = (path, lang, cpu) => { const s = editorLangOf(path, { cpu }); return s !== 'text' || lang === 'text' ? s : lang; };
 
+// a language's highlighting (#6407): its own once loaded with its first file (web/js/editor-modes.js), the legacy one (or
+// none) until then
+function highlightingOf(syntax, lang) {
+  const now = syntaxNow(syntax);
+  if (now || !hasSyntax(syntax)) return now ?? languageOf(lang);
+  const c = new Compartment();
+  return [c.of(languageOf(lang)), ViewPlugin.define(view => {
+    let gone = false;
+    syntaxOf(syntax).then(ext => { if (!gone) view.dispatch({ effects: c.reconfigure(ext) }); }).catch(() => {});
+    return { destroy() { gone = true; } };
+  })];
+}
+// a language's indentation (Python's 4 spaces, the others' 2)
+const indentationOf = syntax => { const n = (EDITOR_LANGS[syntax] ?? EDITOR_LANGS.text).indent; return [indentUnit.of(' '.repeat(n)), EditorState.tabSize.of(n)]; };
+
+// a text editor's status line (#2763): { el, show(pos) }, the cursor's line and column (0-based pos) and the language
+// (its name, core/editor-langs.js's; syntax: the file's language, #6407)
+function cursorStatus(path, lang, cpu) {
+  const syntax = syntaxFor(path, lang, cpu), name = editorLangName(syntax);
+  const st = statusLine();
+  return { el: st.el, syntax, show: (p) => st.set([{ text: `Ln ${p.line + 1}, Col ${p.ch + 1}`, cls: 'pos' }, name]) };
+}
+
 export function createEditor(container, { text = '', lang = 'verilog', path = '', cpu = null, readOnly = false, check = null, project = () => null, onChange, onSave, onGotoDefinition, onCursor, onRename, onFix } = {}) {
-  const syntax = syntaxFor(path, lang, cpu), spaces = (EDITOR_LANGS[syntax] ?? EDITOR_LANGS.text).indent;
   // (onChange({ user }): user says whether the change was the user's own in the editor, #534)
   let parsed = { units: [], errors: [] }, syms = new Map(), parsedDoc = null;   // (parsedDoc: the text parsed)
   let externalDiags = [];
@@ -241,7 +255,7 @@ export function createEditor(container, { text = '', lang = 'verilog', path = ''
   };
   const lineText = line => (line >= 0 && line < view.state.doc.lines ? view.state.doc.line(line + 1).text : '');
   const getCursor = () => posOf(view.state.selection.main.head);
-  const status = cursorStatus(syntax), showPos = () => status.show(getCursor());   // (the caller puts it under the editor)
+  const status = cursorStatus(path, lang, cpu), showPos = () => status.show(getCursor());   // (the caller puts it under the editor)
   const setCursor = pos => view.dispatch({ selection: { anchor: offsetOf(pos) }, scrollIntoView: true });
   const posAt = (x, y) => { const off = view.posAtCoords({ x, y }, false); return posOf(off); };
   const lineAtY = y => view.state.doc.lineAt(view.lineBlockAtHeight(y - view.documentTop).from).number - 1;
@@ -360,8 +374,8 @@ export function createEditor(container, { text = '', lang = 'verilog', path = ''
   function insertSoftTab(v) {
     if (ro()) return true;
     const sel = v.state.selection.main;
-    const col = sel.head - v.state.doc.lineAt(sel.head).from;
-    v.dispatch(v.state.replaceSelection(' '.repeat(spaces - (col % spaces))), { userEvent: 'input' });
+    const col = sel.head - v.state.doc.lineAt(sel.head).from, n = getIndentUnit(v.state);   // (its language's, #6407)
+    v.dispatch(v.state.replaceSelection(' '.repeat(n - (col % n))), { userEvent: 'input' });
     return true;
   }
   const keys = [
@@ -377,7 +391,7 @@ export function createEditor(container, { text = '', lang = 'verilog', path = ''
   ];
 
   const lints = lang === 'vhdl' || lang === 'verilog' || lang === 'ucf' || lang === 'c';
-  const phrasing = new Compartment(), readOnliness = new Compartment(), highlighting = new Compartment();
+  const phrasing = new Compartment(), readOnliness = new Compartment();
   view = new EditorView({
     parent: container,
     state: EditorState.create({
@@ -388,8 +402,8 @@ export function createEditor(container, { text = '', lang = 'verilog', path = ''
         lineNumbers(), foldGutter(), indentFold, highlightActiveLineGutter(),
         history(), drawSelection(), highlightActiveLine(), bracketMatching(), closeBrackets(),
         highlightSelectionMatches({ wholeWords: true }), search({ top: true }), flashField, pathField, peersField, peerSelField,
-        highlighting.of(syntaxNow(syntax) ?? languageOf(lang)), typingOf(lang), syntaxHighlighting(highlighter), EditorView.editorAttributes.of({ class: 'xl-editor' }),
-        indentUnit.of(' '.repeat(spaces)), EditorState.tabSize.of(spaces), readOnliness.of(EditorState.readOnly.of(readOnly)), phrasing.of(EditorState.phrases.of(phrases())),
+        highlightingOf(status.syntax, lang), typingOf(lang), syntaxHighlighting(highlighter), EditorView.editorAttributes.of({ class: 'xl-editor' }),
+        indentationOf(status.syntax), readOnliness.of(EditorState.readOnly.of(readOnly)), phrasing.of(EditorState.phrases.of(phrases())),
         lang === 'vhdl' || lang === 'verilog' ? autocompletion({ override: [ctx => (ro() ? null : completions(ctx))], icons: false, maxRenderedOptions: 200, addToOptions: [{ render: renderKind, position: 20 }] }) : [],
         keymap.of([...keys, ...closeBracketsKeymap, ...completionKeymap, ...searchKeymap, ...historyKeymap, ...defaultKeymap]),
         EditorView.updateListener.of(u => {
@@ -406,11 +420,9 @@ export function createEditor(container, { text = '', lang = 'verilog', path = ''
       ],
     }),
   });
-  let changeTimer = null, gone = false;
+  let changeTimer = null;
   let cleanDoc = view.state.doc;
   reparse(); showPos();
-  // (its language's highlighting loaded on its first file: the legacy one, or none, until then, #6407)
-  if (hasSyntax(syntax) && !syntaxNow(syntax)) syntaxOf(syntax).then(ext => { if (!gone) view.dispatch({ effects: highlighting.reconfigure(ext) }); }).catch(() => {});
   // another language: the editor's own texts, and the help of the lint messages
   const offLang = onLanguageChange(() => { view.dispatch({ effects: phrasing.reconfigure(EditorState.phrases.of(phrases())) }); lintNow(); });
 
@@ -494,8 +506,6 @@ export function createEditor(container, { text = '', lang = 'verilog', path = ''
   return {
     view,
     status: status.el,   // (its status line's element, #2763)
-    syntax,   // (its language, core/editor-langs.js's, #6407)
-    commented: !!(EDITOR_LANGS[syntax]?.line || EDITOR_LANGS[syntax]?.block),   // (whether its language has comments: Toggle Comment)
     getValue: () => view.state.doc.toString(),
     setValue: v => view.dispatch({ changes: { from: 0, to: view.state.doc.length, insert: v } }),
     focus: () => view.focus(),
@@ -515,7 +525,7 @@ export function createEditor(container, { text = '', lang = 'verilog', path = ''
     readOnly: ro,
     markClean: () => { cleanDoc = view.state.doc; },
     isClean: () => view.state.doc.eq(cleanDoc),
-    destroy() { gone = true; offLang(); tip.remove(); hideLintTip(); view.destroy(); },
+    destroy() { offLang(); tip.remove(); hideLintTip(); view.destroy(); },
     /** The quick fixes of a diagnostic of this file (on the editor's text), and applying one. */
     quickFixes: d => fixesOf(d),
     applyFix, fixesOnLine, showFixMenu,

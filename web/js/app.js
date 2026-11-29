@@ -583,7 +583,7 @@ export async function openFile(path, line, col, { task } = {}) {
         const host = h('div', { class: 'editor-host' });
         el.append(bar, host);
         d.editor = createEditor(host, {
-          text, lang, path, cpu: cpuOfFile(path), readOnly: generated(),   // (cpu: its processor's, its assembly's language, #6407) check: cpu ? (t) => cpuDiagnostics(path, t, cpu) : null,
+          text, lang, path, cpu: cpuOfFile(path), readOnly: generated(), check: cpu ? (t) => cpuDiagnostics(path, t, cpu) : null,   // (cpu: its processor's, its assembly's language, #6407)
           project: () => ({ modules: designState.modules }),
           onChange: (info) => { setDirty(d, !d.editor.isClean(), info); if (lang === 'ucf') liveUcf(); else if (lang === 'vhdl' || lang === 'verilog') liveHdl(); },
           onSave: () => flushDoc(d),
@@ -635,7 +635,7 @@ export async function openFile(path, line, col, { task } = {}) {
             sch ? null : { label: 'Paste', action: () => clip.paste(), disabled: !clip.canPaste() },
             { label: 'Select All', action: () => ed.exec('selectAll') },
             '-',
-            edit || (!sch && ed.commented) ? { label: 'Toggle Comment', action: () => ed.exec('toggleComment') } : null,   // (every language with comments, #6407)
+            edit || (!sch && ed.view.state.languageDataAt('commentTokens', 0).length) ? { label: 'Toggle Comment', action: () => ed.exec('toggleComment') } : null,   // (every language with comments, #6407)
             { label: 'Find…', action: () => ed.exec('findPersistent') },
             edit ? { label: 'Rename Symbol…', shortcut: 'F2', action: () => { if (!hasSel) ed.setCursor(at); renameSymbolIn(d, lang, path); } } : null,
             edit ? { label: 'Quick Fix…', shortcut: 'Ctrl+.', action: () => { ed.setCursor(at); d.editor.showFixMenu(at.line); }, disabled: !d.editor.fixesOnLine(at.line).length } : null,
