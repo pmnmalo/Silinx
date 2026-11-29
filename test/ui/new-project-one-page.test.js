@@ -32,6 +32,9 @@ const pageNow = page => page.eval(() => {
 });
 const error = page => page.eval(() => document.querySelector('.dlg-overlay .wiz-main + div').textContent);
 const summary = page => page.eval(() => document.querySelector('.dlg-overlay .wiz-main pre')?.textContent ?? null);
+// every label of the page, shown or hidden, and whether a select offers only All (ISE's Product Category, #6173)
+const allLabels = page => page.eval(() => [...document.querySelectorAll('.dlg-overlay .new-project-page label')].map(l => l.textContent));
+const allOnly = page => page.eval(() => [...document.querySelectorAll('.dlg-overlay .new-project-page select')].some(s => [...s.options].map(o => o.textContent).join() === 'All'));
 const nameIs = page => page.eval(() => document.querySelector('.dlg-overlay .wiz-main input[type=text]').value);
 // New Project up to its Create New Project page, of the mode `mode` (circuit, board, system; a board's Board Type `type`)
 async function toPage(page, l, mode, type = 'fpga') {
@@ -46,14 +49,17 @@ async function toPage(page, l, mode, type = 'fpga') {
 const STEPS = ['Project Mode', '[Create New Project]', 'Project Summary'];
 const NAME = ['Name:', 'Location:', 'Start from:'];
 const NAME_HINTS = ['Enter a name and location for the project.', 'Projects are stored in the Silinx workspace folder (default ~/Silinx-projects).'];
-// (no Synthesis Tool, Simulator nor VHDL standard: the device's tool and SSim, Design Properties' to change)
-const FPGA = ['Evaluation Development Board:', 'Product Category:', 'Family:', 'Device:', 'Package:', 'Speed:', 'Preferred Language:'];
+// (no Synthesis Tool, Simulator nor VHDL standard: the device's tool and SSim, Design Properties' to change; no Product
+// Category, ISE's one option All, #6173)
+const FPGA = ['Evaluation Development Board:', 'Family:', 'Device:', 'Package:', 'Speed:', 'Preferred Language:'];
 const SYSTEM_NOTE = 'A System project has no board of its own: each FPGA node of its System names its board and pins, each microcontroller its firmware.';
 
 uiTest('#6143 New Project: a Board project\'s name and its device on one page; the name checked there; Back keeps it; three pages', E, async (page) => {
   await toPage(page, L.en, 'board');
   assert.deepEqual(await pageNow(page), { title: 'Create New Project', steps: STEPS,
     hints: [...NAME_HINTS, 'Select the device and design flow for the project.'], labels: [...NAME, ...FPGA] });
+  assert.ok(!(await allLabels(page)).includes('Product Category:'));
+  assert.equal(await allOnly(page), false);
   // (the name's check, on this page's Next: no summary)
   await page.dialogButton('Next >');
   assert.equal(await error(page), 'invalid project name \'\': a letter, then up to 63 letters, digits, - and _');
@@ -126,9 +132,11 @@ uiTest('#6143 in Portuguese: Criar Novo Projeto for each mode, its fields and hi
     const steps = ['Modo do Projeto', '[Criar Novo Projeto]', 'Resumo do Projeto'];
     const name = ['Nome:', 'Localização:', 'Começar a partir de:'];
     const hints = ['Indique um nome e uma localização para o projeto.', 'Os projetos são guardados na pasta de trabalho do Silinx (por omissão ~/Silinx-projects).'];
-    const fpga = ['Placa de Desenvolvimento:', 'Categoria de Produto:', 'Família:', 'Dispositivo:', 'Encapsulamento:', 'Velocidade:', 'Linguagem Preferida:'];
+    const fpga = ['Placa de Desenvolvimento:', 'Família:', 'Dispositivo:', 'Encapsulamento:', 'Velocidade:', 'Linguagem Preferida:'];
     await toPage(page, L.pt, 'board');
     assert.deepEqual(await pageNow(page), { title: 'Criar Novo Projeto', steps, hints: [...hints, 'Selecione o dispositivo e o fluxo de projeto.'], labels: [...name, ...fpga] });
+    assert.ok(!(await allLabels(page)).some(l => /Categoria de Produto|Product Category/.test(l)));
+    assert.equal(await page.eval(() => [...document.querySelectorAll('.dlg-overlay .new-project-page select')].some(s => [...s.options].map(o => o.textContent).join() === 'Todas')), false);
     await page.dialogButton(L.pt.cancel);
     await page.waitNoDialog();
     await toPage(page, L.pt, 'board', 'rp2040');

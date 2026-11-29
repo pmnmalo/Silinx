@@ -198,9 +198,8 @@ export async function newProjectWizard({ template = 'empty' } = {}) {
   const synthSel = select(SYNTH_TOOLS, 'silinx');
   dp.lockSynth(synthSel, null);   // (the device's first: Silinx, or on the Artix-7 AMD Vivado, #3146)
   const langSel = select(LANGUAGES, 'vhdl-93');   // (VHDL-93, VHDL-2008 or Verilog: the VHDL standard the project's, #6147)
-  const catSel = select(['All'], 'All');
   const isDesign = () => kinds.design();   // (from a Circuit example too, #5757)
-  const fpgaList = [boardSel, catSel, dp.famSel, dp.partSel, dp.pkgSel, dp.spdSel, langSel];
+  const fpgaList = [boardSel, dp.famSel, dp.partSel, dp.pkgSel, dp.spdSel, langSel];
   const fpgaFields = kindFields(() => isDesign() || kinds.system(), fpgaList);
   const syncKind = () => {
     // (each mode its examples, #4702, #5757: a Circuit project's the drawings-only ones; a Board project's its Board Type's, #5874)
@@ -229,8 +228,8 @@ export async function newProjectWizard({ template = 'empty' } = {}) {
       h('div', { class: where.browser ? 'hint storage-browser' : 'hint', style: { marginTop: '6px' } }, where.hint),
       settingsHint, systemNote,
       h('div', { class: 'form-grid' },
-        ...field('Evaluation Development Board:', boardSel),
-        ...field('Product Category:', catSel)),
+        // (no Product Category: ISE's, one option, All, filtering nothing, #6173)
+        ...field('Evaluation Development Board:', boardSel)),
       // (the device's short fields two by two: the page fits a laptop's screen; one by one on a narrow one)
       h('div', { class: 'form-grid wiz-pairs' },
         ...field('Family:', dp.famSel),
