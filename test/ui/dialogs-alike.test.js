@@ -1,8 +1,7 @@
 // UI (#1409): the dialogs alike in the Silinx interface (the Tasks layout), light and dark: the app's (Open Project,
 // Toolchain Settings, whose title bar no longer shrinks under a tall body), SSim's (Force Selected Signal) and the
 // schematic editor's Symbol Info, one title bar, the same corners, padding, fields and buttons (the primary one filled);
-// a list in a dialog with rows as a tree's; the Design Summary's cards with their tops in line; the ISE style interface's
-// dialogs and summary as before. No warnings.
+// a list in a dialog with rows as a tree's; the Design Summary's cards with their tops in line. No warnings.
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { setupUi, uiTest, makeProject } from './harness.js';
@@ -12,8 +11,8 @@ before(async () => { env = await setupUi(); });
 after(async () => { await env?.teardown?.(); });
 const E = () => env;
 
-async function boot(page, { ui = 'tasks', theme = 'light' } = {}) {
-  await page.eval((u, t) => { localStorage.setItem('silinx.ui', u); localStorage.setItem('silinx.theme', t); }, ui, theme);
+async function boot(page, { theme = 'light' } = {}) {
+  await page.eval((t) => { localStorage.setItem('silinx.ui', 'tasks'); localStorage.setItem('silinx.theme', t); }, theme);
   await page.reload();
   await page.waitFor(() => window.SilinxApp && document.querySelector('#menubar .item') && window.Silinx?.startupChecked, [], { what: 'app boot' });
 }
@@ -96,19 +95,3 @@ for (const theme of ['light', 'dark']) {
     await noWarnings(page);
   }, { timeout: 180000 });
 }
-
-// the ISE style interface: a dialog's title bar ISE's, not shrunk under a tall body either; SSim's as before; the summary
-// without the cards' caption
-uiTest('#1409 ISE style: the dialogs\' title bars as before (not shrunk), the summary without the cards\' caption', E, async (page) => {
-  await makeProject(env, { name: 'DlgIse', template: 'blinky' });
-  await boot(page, { ui: 'ise' });
-  await page.openProject('DlgIse');
-  await page.eval(() => import('/js/wizards.js').then((w) => { w.toolchainDialog(); }));
-  await page.waitDialog('Toolchain Settings');
-  assert.equal(await page.eval(() => Math.round(document.querySelector('.dlg-title').getBoundingClientRect().height)), 28);
-  await page.key('Escape'); await page.waitNoDialog();
-  await page.eval(() => window.SilinxApp.openSummary());
-  await page.waitFor(() => document.querySelectorAll('.doc:not([hidden]) .summary-table').length > 1, [], { what: 'the Design Summary' });
-  assert.equal(await page.eval(() => getComputedStyle(document.querySelector('.doc:not([hidden]) .summary-table caption.summary-status')).display), 'none');
-  await noWarnings(page);
-});

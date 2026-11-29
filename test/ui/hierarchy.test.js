@@ -2,7 +2,7 @@
 // left and a badge for each of its views after its name: the drawing's first ([Schematic] [ASM] [FSM]
 // [Algebra] [Petri], the base, marked; a Petri net's [FSM] after it, #2696), its HDL's last, named by its
 // language ([VHDL] / [Verilog]: first only when the module is only HDL); no child rows for the views. The
-// examples in both views (Implementation / Simulation); a badge opens its view, its right-click shows that view's commands
+// examples; a badge opens its view, its right-click shows that view's commands
 // (no Convert to HDL / HDL as base / Remove Synchronized …, #220); the module's menu (no truth table
 // of the module, no Export as ISE Schematic); a schematic's block (#175) is a plain HDL module; every
 // source has its HDL: a new drawing of every kind gets its HDL file at once (in the project's
@@ -39,7 +39,6 @@ const rows = (page) => page.eval(() => [...document.querySelectorAll('#hier .row
 // the badges' tips of the rows that have badges: "label: badge (tip) badge (tip)"
 const tips = (page) => page.eval(() => [...document.querySelectorAll('#hier .row')].filter((r) => r.querySelector('.badge'))
   .map((r) => `${r.querySelector('.lbl').textContent}: ${[...r.querySelectorAll('.badge')].map((b) => `${b.textContent} (${b.title})`).join(' ')}`));
-const view = async (page, v) => { await page.click(`input[name=view][value=${v}]`); await page.waitFor((x) => window.Silinx.view === x, [v]); };
 // the badge `text` of the row `label` (a click, a right-click)
 const badge = async (page, label, text, opts = {}) => {
   const at = await page.waitFor((l, t) => {
@@ -69,22 +68,15 @@ const consoleAfterOpen = async (page) => {
 
 const EXAMPLES = {
   gates: {
-    impl: [
+    rows: [
       'project H_gates',
       '  chip xc3s250e-4-cp132',
       '    moduleTop gates [Schematic*] [VHDL-93] (gates.sch.json)',
-      '      ucf gates.ucf',
-    ],
-    sim: [
-      'project H_gates',
-      '  sim Behavioral',
-      '    vhdl tb_gates [VHDL-93*] (tb_gates.vhd)',
-      '      schematic uut - gates [Schematic*] [VHDL-93] (gates.sch.json)',
     ],
     tips: ['gates: Schematic (Base: its HDL is generated from it) VHDL-93 (Generated from the schematic)'],
   },
   traffic: {
-    impl: [
+    rows: [
       'project H_traffic',
       '  chip xc3s250e-4-cp132',
       '    moduleTop top [VHDL-93*] (top.vhd)',
@@ -92,17 +84,6 @@ const EXAMPLES = {
       '      fsm u_fsm - traffic [FSM*] [Schematic] [VHDL-93] (traffic.fsm.json)',
       '      algebra u_lamps - lamps [Algebra*] [Schematic] [VHDL-93] (lamps.bool.json)',
       '      vhdl u_timer - timer [VHDL-93*] (timer.vhd)',
-      '      ucf traffic.ucf',
-    ],
-    sim: [
-      'project H_traffic',
-      '  sim Behavioral',
-      '    vhdl tb_traffic [VHDL-93*] (tb_traffic.vhd)',
-      '      vhdl uut - top [VHDL-93*] (top.vhd)',
-      '        verilog u_display - sevenseg [Verilog*] [VHDL-93] (sevenseg.v)',
-      '        fsm u_fsm - traffic [FSM*] [Schematic] [VHDL-93] (traffic.fsm.json)',
-      '        algebra u_lamps - lamps [Algebra*] [Schematic] [VHDL-93] (lamps.bool.json)',
-      '        vhdl u_timer - timer [VHDL-93*] (timer.vhd)',
     ],
     tips: [
       'top: VHDL-93 (Open)',
@@ -113,7 +94,7 @@ const EXAMPLES = {
     ],
   },
   blinky: {
-    impl: [
+    rows: [
       'project H_blinky',
       '  chip xc3s250e-4-cp132',
       '    moduleTop top [VHDL-93*] (top.vhd)',
@@ -122,18 +103,6 @@ const EXAMPLES = {
       '      vhdl u_knight - knight [VHDL-93*] (knight.vhd)',
       '      verilog u_pre - prescaler [Verilog*] [VHDL-93] (counter.v)',
       '      asm u_speed - speed_ctrl [ASM*] [VHDL-93] (speed_ctrl.asm.json)',
-      '      ucf top.ucf',
-    ],
-    sim: [
-      'project H_blinky',
-      '  sim Behavioral',
-      '    vhdl tb_top [VHDL-93*] (tb_top.vhd)',
-      '      vhdl uut - top [VHDL-93*] (top.vhd)',
-      '        vhdl u_count - bcd_counter [VHDL-93*] (bcd_counter.vhd)',
-      '        verilog u_display - sevenseg [Verilog*] [VHDL-93] (sevenseg.v)',
-      '        vhdl u_knight - knight [VHDL-93*] (knight.vhd)',
-      '        verilog u_pre - prescaler [Verilog*] [VHDL-93] (counter.v)',
-      '        asm u_speed - speed_ctrl [ASM*] [VHDL-93] (speed_ctrl.asm.json)',
     ],
     tips: [
       'top: VHDL-93 (Open)',
@@ -147,24 +116,20 @@ const EXAMPLES = {
 };
 
 for (const [ex, want] of Object.entries(EXAMPLES)) {
-  // (the ISE style interface's Design pane: its views, its tree without the Silinx one's groups, #1149)
-  uiTest(`Design pane (#207, #220), the example ${ex}: one row per module, its views as badges after its name (the drawing's first, its HDL's last), in the Implementation and Simulation views`, E, async (page) => {
+  // (the Design task's tree; the Simulate task's, the test bench at its root: test/ui/task-hierarchy.test.js)
+  uiTest(`Design pane (#207, #220), the example ${ex}: one row per module, its views as badges after its name (the drawing's first, its HDL's last)`, E, async (page) => {
     await makeProject(env, { name: `H_${ex}`, template: ex });
     await page.openProject(`H_${ex}`);
-    await page.waitFor((n) => document.querySelectorAll('#hier .row').length === n, [want.impl.length], { what: 'the Implementation hierarchy' });
-    assert.deepEqual(await rows(page), want.impl);
-    // the constraints under the top module, as ISE's Implementation view (#4591; none in the Simulation view), and on the Files page
+    await page.waitFor((n) => document.querySelectorAll('#hier .row').length === n, [want.rows.length], { what: 'the hierarchy' });
+    assert.deepEqual(await rows(page), want.rows);
+    // the constraints not in the design's tree (#1250): on the Files page
     await page.leftTab('files');
     await page.waitFor(() => [...document.querySelectorAll('#files-page tr')].some((tr) => /^constraints\/\w+\.ucf$/.test(tr.dataset.file || '')), [], { what: 'the UCF on the Files page' });
     await page.leftTab('design');
     // the badges tell what they are: the drawing the base, its HDL generated from it
     assert.deepEqual(await tips(page), want.tips);
-    await view(page, 'sim');
-    await page.waitFor((n) => document.querySelectorAll('#hier .row').length === n, [want.sim.length], { what: 'the Simulation hierarchy' });
-    assert.deepEqual(await rows(page), want.sim);
-    await view(page, 'impl');
     assert.doesNotMatch(await page.consoleText(), /WARNING|ERROR|generated from|made again|base/);
-  }, { ui: 'ise' });
+  });
 }
 
 // #1303: a module defined again in another file: the library uses the last one, the first file's row stays, marked
@@ -190,7 +155,7 @@ uiTest('Design pane (#1303): a module defined again in another file keeps the fi
   assert.ok(g.some((x) => /^\s*warn gates \(gates\.sch\.json, redefined in zz_other\.vhd\)$/.test(x)), g.join(' | '));
   await page.eval(() => { const row = [...document.querySelectorAll('#hier .row')].find((x) => x.querySelector('.ico')?.dataset.ico === 'warn'); row.dispatchEvent(new MouseEvent('dblclick', { bubbles: true })); });
   await page.waitFor(() => window.Silinx.active?.id === 'sch:src/gates.sch.json', [], { what: 'the schematic' });
-}, { ui: 'ise' });
+});
 
 // the menus of every module's row and badge in the examples: none of the commands removed by #220
 uiTest('Design pane (#220, #2872): a badge opens its view; a right-click shows the row\'s menu on its name and on every badge, the drawing\'s commands in it; its Open opens the drawing; no Convert to HDL, HDL as base, Remove Synchronized, truth table of a module', E, async (page) => {
@@ -444,7 +409,6 @@ const example = (ex, file) => fs.readFileSync(new URL(`../../examples/${ex}/${fi
 const withBase = (ex, file) => ({ ...JSON.parse(example(ex, file)), base: 'hdl' });
 const NOTE = '-- my own note, written by hand\n';
 
-// (the ISE style interface's Design pane: its views, its tree without the Silinx one's groups, #1149)
 uiTest('a drawing whose base was its HDL (before #220), its HDL what the drawing makes: the drawing made the base, nothing else changed', E, async (page) => {
   const vhd = example('gates', 'src/gates.vhd');
   const sch = withBase('gates', 'src/gates.sch.json');
@@ -457,13 +421,12 @@ uiTest('a drawing whose base was its HDL (before #220), its HDL what the drawing
   const saved = JSON.parse(await readWs(env, 'H_mig_same', 'src/gates.sch.json'));
   assert.deepEqual(saved, JSON.parse(JSON.stringify({ ...sch, base: undefined })));   // linked, no base
   assert.equal(await readWs(env, 'H_mig_same', 'src/gates.vhd'), vhd);
-  assert.deepEqual(await rows(page), EXAMPLES.gates.impl.map((r) => r.replace('H_gates', 'H_mig_same')));
+  assert.deepEqual(await rows(page), EXAMPLES.gates.rows.map((r) => r.replace('H_gates', 'H_mig_same')));
   // opened again: nothing more to do
   await page.openProject('H_mig_same');
   assert.deepEqual(await consoleAfterOpen(page), []);
-}, { ui: 'ise' });
+});
 
-// (the ISE style interface's Design pane: its views, its tree without the Silinx one's groups, #1149)
 uiTest('drawings whose base was their HDL (before #220), the HDL edited by hand: the state diagram, the truth table and the ASM chart made again from it and made the base, the HDL kept as it is (said)', E, async (page) => {
   const files = {};
   for (const [ex, f, hdl] of [['traffic', 'src/traffic.fsm.json', 'src/traffic.vhd'], ['traffic', 'src/lamps.bool.json', 'src/lamps.vhd'], ['blinky', 'src/speed_ctrl.asm.json', 'src/speed_ctrl.vhd']]) {
@@ -484,7 +447,7 @@ uiTest('drawings whose base was their HDL (before #220), the HDL edited by hand:
     assert.deepEqual([d.generatedFile, d.base], [hdl, undefined], f);
     assert.equal(readStamp(await readWs(env, 'H_mig_fsm', hdl)).body, readStamp(files.traffic[hdl]).body, hdl);   // the user's HDL, as it was (its silinx-sync line the drawing's now, #5872)
   }
-  assert.deepEqual(await rows(page), EXAMPLES.traffic.impl.map((r) => r.replace('H_traffic', 'H_mig_fsm')));
+  assert.deepEqual(await rows(page), EXAMPLES.traffic.rows.map((r) => r.replace('H_traffic', 'H_mig_fsm')));
   await page.openProject('H_mig_fsm');
   assert.deepEqual(await consoleAfterOpen(page), []);
 
@@ -498,10 +461,9 @@ uiTest('drawings whose base was their HDL (before #220), the HDL edited by hand:
   const a = JSON.parse(await readWs(env, 'H_mig_asm', 'src/speed_ctrl.asm.json'));
   assert.deepEqual([a.generatedFile, a.base], ['src/speed_ctrl.vhd', undefined]);
   assert.equal(readStamp(await readWs(env, 'H_mig_asm', 'src/speed_ctrl.vhd')).body, readStamp(files.blinky['src/speed_ctrl.vhd']).body);   // (its silinx-sync line the drawing's now, #5872)
-  assert.deepEqual(await rows(page), EXAMPLES.blinky.impl.map((r) => r.replace('H_blinky', 'H_mig_asm')));
-}, { ui: 'ise' });
+  assert.deepEqual(await rows(page), EXAMPLES.blinky.rows.map((r) => r.replace('H_blinky', 'H_mig_asm')));
+});
 
-// (the ISE style interface's Design pane: its views, its tree without the Silinx one's groups, #1149)
 uiTest('drawings whose base was their HDL (before #220) that cannot be made again from it (a schematic, HDL the diagram cannot show): the HDL kept as a plain module, the drawing out of the project (its file kept)', E, async (page) => {
   // a schematic whose VHDL was edited by hand
   const vhd = NOTE + example('gates', 'src/gates.vhd');
@@ -520,7 +482,6 @@ uiTest('drawings whose base was their HDL (before #220) that cannot be made agai
     'project H_mig_sch',
     '  chip xc3s250e-4-cp132',
     '    moduleTop gates [VHDL-93*] (gates.vhd)',
-    '      ucf gates.ucf',
   ]);
   await page.openProject('H_mig_sch');
   assert.deepEqual(await consoleAfterOpen(page), []);
@@ -552,9 +513,8 @@ end architecture rtl;
     '      vhdl u_fsm - traffic [VHDL-93*] (traffic.vhd)',
     '      algebra u_lamps - lamps [Algebra*] [Schematic] [VHDL-93] (lamps.bool.json)',
     '      vhdl u_timer - timer [VHDL-93*] (timer.vhd)',
-    '      ucf traffic.ucf',
   ]);
-}, { ui: 'ise' });
+});
 
 // a drawing's HDL language (its editor's HDL language, a schematic's Language, a Petri net's Source Properties): its HDL file made again in it, the other one
 // removed (no Generate HDL any more, #220); a truth table's too (#696)
@@ -592,24 +552,6 @@ uiTest('a drawing\'s HDL language changed (a schematic\'s Language; a Petri net\
   }
   assert.doesNotMatch(await page.consoleText(), /WARNING|ERROR/);
 });
-
-// (the ISE style interface's Design pane: its views, its tree without the Silinx one's groups, #1149)
-uiTest('#1100 the Design pane: the design tree right under the View selector, no "Hierarchy" heading; in Portuguese too', E, async (page) => {
-  await makeProject(env, { name: 'NoHierCaption', template: 'gates' });
-  await page.openProject('NoHierCaption');
-  await page.waitFor(() => document.querySelector('#hier .row'), [], { what: 'the design tree' });
-  const pane = () => page.eval(() => {
-    const p = document.getElementById('design-panel');
-    const sel = p.querySelector('.view-select').getBoundingClientRect(), tree = document.getElementById('hier').getBoundingClientRect();
-    return { heading: [...p.querySelectorAll(':scope > *')].map((e) => e.className || e.id), words: /Hierarchy|Hierarquia/i.test(p.innerText), gap: Math.round(tree.top - sel.bottom) };
-  });
-  const en = await pane();
-  assert.deepEqual([en.heading, en.words], [['caption', 'view-select', 'body'], false]);
-  assert.ok(en.gap >= 0 && en.gap <= 8, `the tree right under the View selector (the pane's own padding): ${en.gap} px`);
-  await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
-  assert.equal((await pane()).words, false);
-  await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en'));
-}, { ui: 'ise' });
 
 // #2877: Set as Top Module on a module another module instantiates (b, under a): b a root, first, with the top's icon and
 // style, its sub-tree under it; a a root after it, b under it a plain instance row; the processes on b; Set as Top Module

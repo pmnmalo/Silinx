@@ -45,7 +45,6 @@ async function routedProject(name) {
 const V = '.doc:not([hidden]) .fv';
 const idxOf = (page, inst) => page.eval(async (n) => (await (await fetch(`/api/projects/${window.Silinx.project.name}/fpga-view`)).json()).insts.findIndex((i) => i.name === n), inst);
 
-// (the ISE style interface's Design pane beside the FPGA view: the Silinx one shows it in Implement, without the tree, #1149)
 uiTest('FPGA view: chip, modules, a site\'s logic and connections, nets, clock network, zoom; hierarchy and chip select each other', E, async (page) => {
   await routedProject('FpgaPj');
   await page.openProject('FpgaPj');
@@ -146,10 +145,14 @@ uiTest('FPGA view: chip, modules, a site\'s logic and connections, nets, clock n
   await page.type('obuf');
   await page.waitFor((v) => [...document.querySelectorAll(`${v} .fv-netrow a`)].map((a) => a.textContent).join() === 'y_OBUF', [V], { what: 'search y_OBUF' });
 
-  // hierarchy -> chip: u1 lights up its 2 sites; the top module shows everything again
+  // hierarchy -> chip: u1 lights up its 2 sites; the top module shows everything again (selected in Design, the chip
+  // Implement's)
+  const impl = () => page.click('#task-switch .task-btn[data-task="impl"]');
   await page.treeRow('#hier', 'top', { exact: false });
+  await impl();
   await page.waitFor((v) => !document.querySelector(`${v} .fv-svg`).classList.contains('fv-dim'), [V]);
   await page.treeRow('#hier', 'u1 - sub');
+  await impl();
   await page.waitFor((v) => document.querySelectorAll(`${v} .fv-site.hl`).length === 2 && document.querySelector(`${v} .fv-svg`).classList.contains('fv-dim'), [V], { what: 'u1 highlighted' });
   assert.match(await page.eval((v) => document.querySelector(`${v} .fv-mod.sel .fv-mod-name`).textContent, V), /^u1 — sub$/);
   // chip -> hierarchy: the legend's top level selects the top module
@@ -173,7 +176,7 @@ uiTest('FPGA view: chip, modules, a site\'s logic and connections, nets, clock n
   assert.match(io, /Direction\s+output/);
   assert.match(io, /I\/O standard\s+LVCMOS33/);
   assert.match(io, /Drive\s+12 mA/);
-}, { ui: 'ise' });
+});
 
 uiTest('FPGA view: not placed and routed yet asks to run Implement Design (No: nothing opens); Portuguese', E, async (page) => {
   await makeProject(env, { name: 'NoRoute', files: { 'src/top.vhd': TOP, 'src/sub.vhd': SUB }, top: 'top' });

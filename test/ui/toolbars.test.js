@@ -1,8 +1,8 @@
 // UI (#1409): the documents' toolbars alike in the Silinx interface (the Tasks layout): the HDL editor's, the schematic's,
 // the truth table's, the ASM and FSM editors', SSim's, the board emulator's, the pin planner's, one height, the same
 // padding, every button, icon button and field in them as high (--m-tool-h), light and dark; a page's fields as high as
-// its buttons (Find in Project); on a touch screen every button 40 px, a tree's rows 32 px, the tools 36 px; the ISE style
-// interface's toolbars as before; a toolbar with a menu at the right of its first line keeps the menu's place free (#2331).
+// its buttons (Find in Project); on a touch screen every button 40 px, a tree's rows 32 px, the tools 36 px; a toolbar
+// with a menu at the right of its first line keeps the menu's place free (#2331).
 // No warnings.
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
@@ -13,8 +13,8 @@ before(async () => { env = await setupUi(); });
 after(async () => { await env?.teardown?.(); });
 const E = () => env;
 
-async function boot(page, { ui = 'tasks', theme = 'light' } = {}) {
-  await page.eval((u, t) => { localStorage.setItem('silinx.ui', u); localStorage.setItem('silinx.theme', t); }, ui, theme);
+async function boot(page, { theme = 'light' } = {}) {
+  await page.eval((t) => { localStorage.setItem('silinx.ui', 'tasks'); localStorage.setItem('silinx.theme', t); }, theme);
   await page.reload();
   await page.waitFor(() => window.SilinxApp && document.querySelector('#menubar .item') && window.Silinx?.startupChecked, [], { what: 'app boot' });
 }
@@ -128,19 +128,3 @@ uiTest('#1409 a touch screen: every button 40 px, the rows 32 px, a document\'s 
   }), { header: [40], tasks: [40], bar: [], rows: [32], tools: [36] });   // (no button in Design's page, #5939)
   await noWarnings(page);
 }, { tablet: 'landscape' });
-
-// the ISE style interface: its toolbars as before (ISE's sizes)
-uiTest('#1409 ISE style: the toolbars as before', E, async (page) => {
-  await makeProject(env, { name: 'IseStyle', template: 'gates' });
-  await boot(page, { ui: 'ise' });
-  await page.openProject('IseStyle');
-  await page.eval(() => window.SilinxApp.openFile('src/gates.sch.json'));
-  await page.waitFor(() => document.querySelector('.doc:not([hidden]) .se-toolbar')?.getClientRects().length > 0, [], { what: 'the schematic' });
-  await page.eval(() => window.SilinxApp.openFile('src/gates.vhd'));
-  await page.waitFor(() => document.querySelector('.doc:not([hidden]) .editor-bar')?.getClientRects().length > 0, [], { what: 'the HDL' });
-  assert.deepEqual(await page.eval(() => {
-    const hs = (s) => [...new Set([...document.querySelectorAll(s)].filter((e) => e.getClientRects().length).map((e) => Math.round(e.getBoundingClientRect().height)))];
-    return { header: hs('#toolbar .tb-btn'), hdl: hs('.doc:not([hidden]) .editor-bar .tb-btn'), pad: getComputedStyle(document.querySelector('.doc:not([hidden]) .editor-bar')).padding };
-  }), { header: [22], hdl: [22], pad: '2px 4px' });
-  await noWarnings(page);
-});

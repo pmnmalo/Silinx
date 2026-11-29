@@ -1,6 +1,5 @@
 // UI: the Tasks interface's Simulate (web/js/tasks-sim.js, web/css/tasks.css; #800, #782): the simulator as the task
-// shows it, the waves with the most room (#1017: no status line; #1026: its icons in the wave window's line), the
-// Silinx and ISE style interfaces as they were.
+// shows it, the waves with the most room (#1017: no status line; #1026: its icons in the wave window's line).
 // The rest of the Tasks interface: test/ui/tasks.test.js.
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
@@ -25,7 +24,6 @@ async function tasksInterface(page) {
 // what is shown: displayed, with a size
 const shown = (page, sel) => page.eval((s) => { const e = document.querySelector(s); return !!e && e.getClientRects().length > 0 && e.getBoundingClientRect().width > 0; }, sel);
 // the interface switched (View ▸ Interface)
-const setInterface = (page, ui) => page.eval(async (u) => (await import('/js/silinx.js')).setInterface(u), ui);
 // no warnings: the page's console, the Warnings tab
 async function noWarnings(page) {
   assert.deepEqual(page.console.filter((c) => c.type === 'warning' || c.type === 'warn').map((c) => c.text), []);
@@ -43,22 +41,15 @@ async function simulateBench(page, name) {
     && !window.Silinx.active.view.state.running, [], { what: 'ISim ran', timeout: 30000 });
 }
 
-uiTest('#1017 Tasks ▸ Simulate: no "Ready … Sim Time" status line; the Silinx and ISE style interfaces keep it', E, async (page) => {
+uiTest('#1017 Tasks ▸ Simulate: no "Ready … Sim Time" status line', E, async (page) => {
   await simulateBench(page, 'TasksSimStatus');
   assert.ok(!(await shown(page, '.doc:not([hidden]) .isim-status')), 'no status line');
   // the waves go down to the bottom of the simulator (where the status line was)
   const gap = await page.eval(() => Math.round(document.querySelector('.doc:not([hidden]) .isim').getBoundingClientRect().bottom - document.querySelector('.doc:not([hidden]) .isim-wavewin').getBoundingClientRect().bottom));
   assert.ok(gap <= 2, `the waves to the bottom: ${gap}`);
-  // the simulator's state still kept (the other interfaces show it), and its console in the message centre
+  // the simulator's state still kept, and its console in the message centre
   assert.equal(await page.eval(() => document.querySelector('.doc:not([hidden]) .isim-st-msg').textContent), 'Ready');
   await page.waitFor(() => [...document.querySelectorAll('#console-log .ln[data-src="sim"]')].some((l) => /circuit initialization/.test(l.textContent)), [], { what: 'ISim\'s lines in the message centre' });
-  // the ISE style interface (#1149: the Silinx one is the Tasks one): the status line as it was
-  for (const ui of ['ise']) {
-    await setInterface(page, ui);
-    await page.waitFor(() => !document.documentElement.dataset.layout, [], { what: ui });
-    assert.ok(await shown(page, '.doc:not([hidden]) .isim-status'), `${ui}: the status line`);
-    assert.match(await page.eval(() => document.querySelector('.doc:not([hidden]) .isim-st-time').textContent), /^Sim Time: 1,000,000 ps$/);
-  }
   await noWarnings(page);
 }, { build: DEV });
 
@@ -67,7 +58,7 @@ const toolbarAt = (page) => page.eval(() => {
   const root = document.querySelector('.doc:not([hidden]) .isim'), tb = root.querySelector('.isim-toolbar');
   return tb.parentElement.matches('.isim-wavewin > .caption') ? 'caption' : tb.previousElementSibling?.matches('.isim-title') ? 'top' : 'elsewhere';
 });
-uiTest('#1026 Tasks ▸ Simulate: the simulator\'s icons in the wave window\'s line, no "Default.wcfg" nor cursor text; in Portuguese; Silinx and ISE style unchanged', E, async (page) => {
+uiTest('#1026 Tasks ▸ Simulate: the simulator\'s icons in the wave window\'s line, no "Default.wcfg" nor cursor text; in Portuguese', E, async (page) => {
   await simulateBench(page, 'TasksSimToolbar');
   assert.equal(await toolbarAt(page), 'caption');
   assert.ok(!(await shown(page, '.doc:not([hidden]) .isim-wcfg')) && !(await shown(page, '.doc:not([hidden]) .isim-cursor-info')), 'no name, no cursor text');
@@ -98,17 +89,6 @@ uiTest('#1026 Tasks ▸ Simulate: the simulator\'s icons in the wave window\'s l
   assert.deepEqual(await page.eval(() => [...document.querySelectorAll('.doc:not([hidden]) .isim-wavewin > .caption .tb-btn')].slice(0, 4).map((b) => b.title)),
     ['Reiniciar', 'Executar Tudo', 'Executar durante o tempo indicado', 'Passo (avançar para o próximo evento)']);
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en'));
-  // the ISE style interface (#1149: the Silinx one is the Tasks one): the toolbar on its own line again, the name and the cursor's text shown
-  for (const ui of ['ise']) {
-    await setInterface(page, ui);
-    await page.waitFor(() => !document.documentElement.dataset.layout, [], { what: ui });
-    assert.equal(await toolbarAt(page), 'top', ui);
-    assert.ok(await shown(page, '.doc:not([hidden]) .isim-wcfg') && await shown(page, '.doc:not([hidden]) .isim-cursor-info'), `${ui}: the name and the cursor`);
-  }
-  // and back to Tasks: in the line again
-  await setInterface(page, 'silinx');
-  await page.waitFor(() => document.documentElement.dataset.layout === 'tasks', [], { what: 'tasks' });
-  assert.equal(await toolbarAt(page), 'caption');
   await noWarnings(page);
 }, { build: DEV });
 
@@ -169,7 +149,7 @@ uiTest('#1018 Tasks ▸ Simulate: choosing the test bench or the model simulates
 
 // #1161: Simulate keeps a tab per simulation (each test bench and model its own); its side panel, Simulation and
 // Instances, a tab as Design's pages, lists every test bench of the project, the one simulated opened as its instances,
-// another one simulated (in its own tab) when clicked; the ISE style interface's ISim as before; Design has no Test page
+// another one simulated (in its own tab) when clicked; Design has no Test page
 uiTest('#1161 Tasks ▸ Simulate: a tab per simulation; Simulation lists the test benches, another one simulated by a click', E, async (page) => {
   const tb = fs.readFileSync(path.join(ROOT, 'examples/blinky/sim/tb_top.vhd'), 'utf8');
   await makeProject(env, { name: 'TasksSimTabs', template: 'blinky', files: { 'sim/tb_two.vhd': tb.replaceAll('tb_top', 'tb_two') }, roles: { 'sim/tb_two.vhd': 'sim' } });
@@ -203,10 +183,6 @@ uiTest('#1161 Tasks ▸ Simulate: a tab per simulation; Simulation lists the tes
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
   await page.waitFor(() => document.querySelector('.doc:not([hidden]) .task-sim-tabs .tab')?.textContent === 'Simulação', [], { what: 'Portuguese' });
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en'));
-  // the ISE style interface: Instances and Processes as before, the simulated bench only
-  await setInterface(page, 'ise');
-  await page.waitFor(() => !document.documentElement.dataset.layout, [], { what: 'ise' });
-  assert.deepEqual(await panel(), { tab: null, caption: true, rows: ['tb_top'], open: ['tb_top'] });
 });
 
 // #1343: a module's HDL opened from the Simulation tree: the simulation's side panel stays at its left, the source beside it
@@ -340,10 +316,6 @@ uiTest('#1353 #1391 Tasks ▸ Simulate: the model chosen in the wave window\'s t
   await page.waitFor(() => document.querySelector('.doc:not([hidden]) .isim-toolbar .isim-model option')?.textContent === 'Comportamental', [], { what: 'Portuguese' });
   assert.equal((await g()).label, 'Modelo:');   // (its label, #1391)
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en'));
-  // the ISE style interface: none
-  await page.eval(async () => (await import('/js/silinx.js')).setInterface('ise'));
-  await page.waitFor(() => !document.documentElement.dataset.layout);
-  assert.equal(await page.eval(() => document.querySelectorAll('.isim-toolbar :is(.isim-model, .isim-model-field)').length), 0);
 }, { build: DEV, timeout: 300000 });
 
 // #1316, #1332: the Simulation tree's test bench shows its types: [Waveform] marked, the simulation's view, then its HDL's
@@ -459,17 +431,13 @@ uiTest('#1259 Tasks ▸ Simulate: the side panel from the top, the simulations\'
   b = await box();
   assert.equal(b.side, null);
   assert.deepEqual([b.waves.x, b.waves.y], [b.center.x, b.tabs.b], JSON.stringify(b));
-  // the ISE style interface: the tabs under the waves' document as before (not moved)
-  await setInterface(page, 'ise');
-  await page.waitFor(() => !document.documentElement.dataset.layout);
-  assert.equal(await page.eval(() => getComputedStyle(document.getElementById('doc-tabs')).position), 'static');
   assert.doesNotMatch(await logText(page), /WARNING|ERROR/);
 }, { build: DEV });
 
 // #1385: the Simulation hierarchy's commands, as Design's: New Test Bench and Import Test Bench (#1501) above it (nothing
 // under it), in Simulate's side panel and in SSim's tree; a test bench's right-click menu, the empty space's; SSim's Go To
-// Source, the module's source in Design; Portuguese; ISE style none
-uiTest('#1385 #5939 Tasks ▸ Simulate: the Simulation hierarchy\'s right-click menus, no bar; Portuguese; ISE style none', E, async (page) => {
+// Source, the module's source in Design; Portuguese
+uiTest('#1385 #5939 Tasks ▸ Simulate: the Simulation hierarchy\'s right-click menus, no bar; Portuguese', E, async (page) => {
   await makeProject(env, { name: 'TasksSimCmds', template: 'blinky' });
   await page.setViewport(1366, 768);
   await tasksInterface(page);
@@ -528,18 +496,12 @@ uiTest('#1385 #5939 Tasks ▸ Simulate: the Simulation hierarchy\'s right-click 
   await page.click('#task-switch .task-btn[data-task="sim"]');
   await page.eval(() => window.SilinxApp.closeDoc(window.SilinxApp.S.docs.find((d) => d.id === 'isim:tb_top')));
   await page.waitFor(() => !window.SilinxApp.S.docs.some((d) => /^isim:/.test(d.id)) && !document.getElementById('task-sim-panel').hidden, [], { what: 'closed, the panel again' });
-  // the ISE style interface: none
-  await page.click('#task-sim-panel .task-sim-bench .row');
-  await page.waitFor(() => window.Silinx.active?.id === 'isim:tb_top', [], { what: 'SSim', timeout: 60000 });
-  await setInterface(page, 'ise');
-  await page.waitFor(() => !document.documentElement.dataset.layout);
-  assert.deepEqual(await bars('.doc:not([hidden]) .isim-inst-panel'), []);
   assert.doesNotMatch(await logText(page), /WARNING|ERROR/);
 }, { build: DEV });
 
 // #1395: Simulate's Files page, a tab beside Simulation (its side panel's and SSim's tree's, the same page in both): the
-// test benches' files; a double-click opens one in Simulate, a right-click its menu; Portuguese; ISE style none
-uiTest('#1395 Tasks ▸ Simulate: the Files page beside Simulation, the test benches\' files and their menu; Portuguese; ISE style none', E, async (page) => {
+// test benches' files; a double-click opens one in Simulate, a right-click its menu; Portuguese
+uiTest('#1395 Tasks ▸ Simulate: the Files page beside Simulation, the test benches\' files and their menu; Portuguese', E, async (page) => {
   await makeProject(env, { name: 'TasksSimFiles', template: 'blinky' });
   await page.setViewport(1366, 768);
   await tasksInterface(page);
@@ -581,11 +543,6 @@ uiTest('#1395 Tasks ▸ Simulate: the Files page beside Simulation, the test ben
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en'));
   await page.click(`${doc} .task-sim-tabs .tab[data-page=tree]`);
   assert.deepEqual(await state(doc), { tabs: ['Simulation*', 'Files'], files: [], tree: true });
-  // the ISE style interface: none, its tree shown whatever page was in front
-  await page.click(`${doc} .task-sim-tabs .tab[data-page=files]`);
-  await setInterface(page, 'ise');
-  await page.waitFor(() => !document.documentElement.dataset.layout);
-  assert.deepEqual(await page.eval(() => [[...document.querySelectorAll('.task-sim-files, .task-sim-tabs')].some((e) => e.getClientRects().length), !!document.querySelector('.doc:not([hidden]) .isim-tree')?.getClientRects().length]), [false, true]);
   assert.doesNotMatch(await logText(page), /WARNING|ERROR/);
 }, { build: DEV });
 

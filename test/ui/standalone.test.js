@@ -447,13 +447,13 @@ const NO_FOLDER_API = 'Object.defineProperty(window, "showDirectoryPicker", { va
 const startEntries = (page) => page.eval(() => [...document.querySelectorAll('#start-page .start-storage .entry')]
   .map((e) => ({ text: e.textContent.trim(), link: !!e.querySelector('a'), title: e.title || '' })));
 const statusStorage = (page) => page.eval(() => document.getElementById('status-storage').textContent);
-const fileMenu = async (page) => {
-  await page.openMenu('File');
-  const items = await page.eval(() => [...document.querySelectorAll('body > .menu-popup > .mi')]
-    .map((r) => ({ label: r.querySelector('.lbl').textContent, disabled: r.classList.contains('disabled'), title: r.title || '' })));
-  await page.closeMenus();
-  return items.filter((i) => /Workspace Folder|Reopen|Browser Storage|Browser Projects/.test(i.label));
-};
+// the File menu's storage items, as its definition has them (the Silinx interface shows no menu bar, #1321: the
+// commands its header and the harness's page.menu run)
+const fileMenu = (page) => page.eval(() => {
+  const m = window.SilinxApp.S.menus.find((x) => x.label === 'File');
+  return (typeof m.items === 'function' ? m.items() : m.items).filter((x) => x && x !== '-' && /Workspace Folder|Reopen|Browser Storage|Browser Projects/.test(x.label))
+    .map((x) => ({ label: x.label, disabled: !!(typeof x.disabled === 'function' ? x.disabled() : x.disabled), title: x.title || '' }));
+});
 const newProject = async (page, name, template) => {
   await page.menu('File', 'New Project…');
   await page.waitDialog('New Project Wizard');
@@ -1006,7 +1006,6 @@ uiTest('#4694 browser edition: a reload reopens the project where it was at once
   } finally { unreachable = false; }
 }, { url: () => 'about:blank', timeout: 300000 });
 
-// (the File and Edit menus: the ISE style interface's, the Silinx one has none, #1307)
 uiTest('browser edition: File ▸ Open Workspace Folder… keeps the projects in a folder on the disk, in the full application\'s format', E, async (page) => {
   const fakeUrl = `${siteUrl}__test/fs-access-fake.js`;
   await page.send('Page.addScriptToEvaluateOnNewDocument', { source: FAKE_FOLDER(fakeUrl) });
@@ -1234,27 +1233,20 @@ uiTest('browser edition: File ▸ Open Workspace Folder… keeps the projects in
   await page.waitConsole(/Browser edition: projects are stored in this browser/);
   assert.doesNotMatch(await page.consoleText(), /needs the browser's permission again/);
   assert.deepEqual((await startEntries(page)).map((e) => e.text), ['In this browser\'s storage.', 'Reopen Silinx-projects', 'Open Workspace Folder…']);
-  // in Portuguese: the Start page, the status bar and the File menu (texts and tooltips) translated
+  // in Portuguese: the Start page (texts and tooltips) translated (the Silinx interface: no status bar, #1039, no menu bar, #1321)
   const texts = async () => {
     await page.leftTab('start');
     await page.eval(TEXTS);
-    await page.openMenu(0); // File (Ficheiro);
-    const t = await page.eval(() => [...window.__uiTexts(document.getElementById('start-page')), ...window.__uiTexts(document.getElementById('statusbar')),
-      ...window.__uiTexts(document.querySelector('body > .menu-popup'))]);
-    await page.closeMenus();
-    return t;
+    return page.eval(() => window.__uiTexts(document.getElementById('start-page')));
   };
   const en = await texts();
   await page.eval(() => localStorage.setItem('silinx.lang', 'pt'));
   await boot();
   const pt = await texts();
-  // (the status bar's storage: the ISE style interface's; the Silinx one has no status bar, #1039, #1149)
-  const bar = !await page.eval(() => document.documentElement.dataset.layout);
-  assert.ok(pt.includes('Reabrir Silinx-projects') && pt.includes('Onde Ficam os Projetos') && (!bar || pt.includes('Armazenamento: este navegador')), pt.join(' | '));
+  assert.ok(pt.includes('Reabrir Silinx-projects') && pt.includes('Onde Ficam os Projetos'), pt.join(' | '));
   assert.deepEqual(untranslated(en, pt, [/^(InBrowser|Disk|Silinx-projects)$/]), []);
-}, { url: () => 'about:blank', skip: chromeOnly, timeout: 120000, ui: 'ise' });
+}, { url: () => 'about:blank', skip: chromeOnly, timeout: 120000 });
 
-// (the File and Edit menus: the ISE style interface's, the Silinx one has none, #1307)
 uiTest('browser edition without the File System Access API (Firefox, Safari): Open Workspace Folder… disabled, and why', E, async (page) => {
   await page.send('Page.addScriptToEvaluateOnNewDocument', { source: NO_FOLDER_API });
   await page.goto(siteUrl);
@@ -1270,7 +1262,7 @@ uiTest('browser edition without the File System Access API (Firefox, Safari): Op
   // the browser's storage works as before
   await newProject(page, 'NoFolder', 'blinky');
   assert.ok(await page.eval(() => JSON.parse(localStorage.getItem('silinx.standalone.project:NoFolder')).json.name === 'NoFolder'));
-}, { url: () => 'about:blank', skip: chromeOnly, ui: 'ise' });
+}, { url: () => 'about:blank', skip: chromeOnly });
 
 // a new project from an example in the browser edition (the site): the New Project wizard
 async function newSiteProject(page, name, example) {
@@ -1499,30 +1491,7 @@ uiTest('the site\'s Check for Updates (#198): the page open against the one the 
   }
 }, { url: () => 'about:blank', skip: chromeOnly });   // (Page.addScriptToEvaluateOnNewDocument)
 
-uiTest('browser edition: Generate Post-Synthesis Simulation Model in the browser, then Simulate Post-Synthesis Model: the test bench passes on the netlist (#120)', E, async (page) => {
-  await newSiteProject(page, 'WebPostSyn', 'blinky');
-  await page.treeRow('#procs', 'Generate Post-Synthesis Simulation Model', { dbl: true, exact: true });
-  await page.waitConsole(/Process "Generate Post-Synthesis Simulation Model" (completed successfully|failed)/, { timeout: 180000 });
-  const log = await page.consoleText();
-  assert.match(log, /Process "Generate Post-Synthesis Simulation Model" completed successfully/, log.slice(-3000));
-  assert.match(log, /=== SILINX STEP postsynth ===/);
-  assert.match(log, /Synthesizing 'top' with the generics the test bench 'tb_top' gives: div = 2, debounce = 2/);
-  assert.match(log, /Post-Synthesis simulation model: build\/netgen\/synthesis\/top_synthesis\.vhd/);
-  await page.setView('sim');
-  await page.treeRow('#hier', 'tb_top');
-  await page.treeRow('#procs', 'Simulate Post-Synthesis Model', { dbl: true, exact: true });
-  await page.waitFor(() => /^isim:/.test(window.Silinx.active?.id || '') && window.Silinx.active.view && !window.Silinx.active.view.state.running, [], { timeout: 60000, what: 'ISim ready' });
-  for (let k = 0; ; k++) {
-    await page.fill('.doc:not([hidden]) .isim-cmdline input', 'run all');
-    await page.key('Enter');
-    try { await page.waitFor(() => window.Silinx.active.view.state.running || /Simulation finished OK/.test(Array.from(document.querySelector('.doc:not([hidden]) .isim-console')?.children || [], (e) => e.textContent).join('\n')), [], { what: 'run all started', timeout: 5000 }); break; } catch (e) { if (k >= 3) throw e; }
-  }
-  const out = await page.waitFor(() => { const t = Array.from(document.querySelector('.doc:not([hidden]) .isim-console')?.children || [], (e) => e.textContent).join('\n'); return /Simulation finished OK|ERROR/.test(t) ? t : null; }, [], { timeout: 120000, what: 'the simulation of the model' });
-  assert.match(out, /Simulation finished OK/);
-  assert.doesNotMatch(out, /ERROR/);
-}, { url: () => 'about:blank', ui: 'ise', timeout: 300000 });   // (the ISE style Processes' Generate … Simulation Model: the Silinx Implement has none, #1265)
-
-uiTest('browser edition: Simulate Post-Synthesis Model with no model: "Generate and Simulate" generates it in the browser and the simulation starts (#490)', E, async (page) => {
+uiTest('browser edition: Simulate Post-Synthesis Model with no model: "Generate and Simulate" generates it in the browser and the simulation starts (#490); the test bench passes on the netlist (#120)', E, async (page) => {
   await newSiteProject(page, 'WebGenSim', 'blinky');
   await page.setView('sim');
   await page.treeRow('#hier', 'tb_top');
@@ -1538,8 +1507,19 @@ uiTest('browser edition: Simulate Post-Synthesis Model with no model: "Generate 
   assert.ok(lines.includes('=== SILINX STEP postsynth ==='), lines.join('\n'));
   assert.ok(lines.includes(done), lines.join('\n'));
   assert.ok(lines.indexOf(done) < lines.indexOf('Started : "Simulate Post-Synthesis Model".'), lines.join('\n'));
+  assert.ok(lines.some((l) => /^Synthesizing 'top' with the generics the test bench 'tb_top' gives: div = 2, debounce = 2\b/.test(l)), lines.join('\n'));
+  assert.ok(lines.some((l) => /^Post-Synthesis simulation model: build\/netgen\/synthesis\/top_synthesis\.vhd/.test(l)), lines.join('\n'));
   assert.deepEqual(lines.filter((l) => /^(WARNING|ERROR)/i.test(l)), []);
   assert.equal(await page.eval(() => window.Silinx.active.title), 'SSim (tb_top, Post-Synthesis)');
+  // the test bench passes on the netlist (#120)
+  for (let k = 0; ; k++) {
+    await page.fill('.doc:not([hidden]) .isim-cmdline input', 'run all');
+    await page.key('Enter');
+    try { await page.waitFor(() => window.Silinx.active.view.state.running || /Simulation finished OK/.test(Array.from(document.querySelector('.doc:not([hidden]) .isim-console')?.children || [], (e) => e.textContent).join('\n')), [], { what: 'run all started', timeout: 5000 }); break; } catch (e) { if (k >= 3) throw e; }
+  }
+  const out = await page.waitFor(() => { const t = Array.from(document.querySelector('.doc:not([hidden]) .isim-console')?.children || [], (e) => e.textContent).join('\n'); return /Simulation finished OK|ERROR/.test(t) ? t : null; }, [], { timeout: 120000, what: 'the simulation of the model' });
+  assert.match(out, /Simulation finished OK/);
+  assert.doesNotMatch(out, /ERROR/);
 }, { url: () => 'about:blank', timeout: 300000 });
 
 // #483: the browser edition keeps every path inside the project by itself (project-store.js safePath),

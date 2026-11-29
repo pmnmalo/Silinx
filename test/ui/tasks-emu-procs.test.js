@@ -3,8 +3,7 @@
 // Edit Constraints (Text) and Check Constraints; opened in Emulate) and Emulate (Emulate on Board before #5789) with
 // its models, the same as Implement's (web/js/processes.js emulateProcesses), each run by a double-click, its state
 // the Processes panel's; under the design's hierarchy (#5789): the project, its device, its top module, no source's
-// badge, their names not translated; in Portuguese; folded with the side panel; none in the ISE style interface. No
-// warnings.
+// badge, their names not translated; in Portuguese; folded with the side panel. No warnings.
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { rowItems, runRowItem } from './row-menu.js';
@@ -47,7 +46,7 @@ const EN = [...HIER, '      I/O Pin Planning', '      Emulate',
   '        Emulate Behavioral Model (RTL)', '        Emulate Post-Synthesis Model', '        Emulate Post-Translate Model', '        Emulate Post-Map Model',
   '        Emulate Post-Place & Route Model'];
 
-uiTest('#1204 #5642 #5789 Tasks ▸ Emulate: the project, its device, its top (no badge), then its I/O Pin Planning and Emulate, run from there; in Portuguese; ISE style none', E, async (page) => {
+uiTest('#1204 #5642 #5789 Tasks ▸ Emulate: the project, its device, its top (no badge), then its I/O Pin Planning and Emulate, run from there; in Portuguese', E, async (page) => {
   await makeProject(env, { name: 'EmuProcs', template: 'blinky' });
   await page.setViewport(1680, 1050);   // (the side panel, the board and the Watch side by side, #1399)
   await tasksInterface(page);
@@ -103,9 +102,5 @@ uiTest('#1204 #5642 #5789 Tasks ▸ Emulate: the project, its device, its top (n
   assert.ok(await page.eval(() => document.querySelector('.doc:not([hidden]) .emu-side')?.getClientRects().length > 0), 'the Watch kept');
   await page.click('#task-view [data-act="side"]');
   assert.equal((await procs(page)).shown, true);
-  // the ISE style interface: none
-  await page.eval(async () => (await import('/js/silinx.js')).setInterface('ise'));
-  await page.waitFor(() => !document.documentElement.dataset.layout);
-  assert.equal((await procs(page))?.shown ?? false, false, 'ISE style: none');
   await noWarnings(page);
 }, { build: DEV });

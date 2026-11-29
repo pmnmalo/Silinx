@@ -105,8 +105,7 @@ uiTest('Toolchain Settings: the open mode, the status of the project\'s device, 
   await env.server.api('PUT', '/api/toolchain', { mode: 'local' });
 });
 
-// (the Design Summary's tables and the Processes panel: the ISE style interface's; the Silinx one's cards, its Implement: tasks.test.js #802, #1149)
-uiTest('open mode: Generate Programming File of blinky without ISE; the Processes icons, the Design Summary, the FPGA view', E, async (page) => {
+uiTest('open mode: Generate Programming File of blinky without ISE; the Design Summary, the FPGA view', E, async (page) => {
   await env.server.api('PUT', '/api/toolchain', { mode: 'silinx' });
   await makeProject(env, { name: 'OpenImpl', template: 'blinky' });
   await page.openProject('OpenImpl');
@@ -120,15 +119,15 @@ uiTest('open mode: Generate Programming File of blinky without ISE; the Processe
   assert.match(text, /Bitstream: build\/top\.bit \(\d+ bytes, every feature in the bit database\)/);
   const st = await page.eval(() => window.SilinxApp.S.status);
   for (const id of ['synth', 'translate', 'map', 'par', 'impl', 'bitgen']) assert.ok(['ok', 'warn'].includes(st[id]), `${id}: ${st[id]}`);
-  // the Design Summary
+  // the Design Summary (its cards' titles in capitals: matched in any case)
   await page.eval(() => window.SilinxApp.openSummary());
   await page.waitFor(() => [...document.querySelectorAll('.page')].some((p) => /Silinx toolchain, no ISE/.test(p.innerText)), [], { what: 'summary of the open run' });
   const sum = await page.eval(() => [...document.querySelectorAll('.page')].find((p) => /Silinx toolchain, no ISE/.test(p.innerText)).innerText);
   assert.match(sum, /Implementation State:\s*Programming File Generated/);
-  assert.match(sum, /Device Utilization Summary \(Silinx toolchain\)/);
+  assert.match(sum, /Device Utilization Summary \(Silinx toolchain\)/i);
   assert.match(sum, /Number of occupied Slices\s+\d+\s+2448\s+\d+%/);
   assert.match(sum, /Number of bonded IOBs\s+27\s+92\s+29%/);
-  assert.match(sum, /Timing \(post Place & Route, Silinx toolchain estimate\)/);
+  assert.match(sum, /Timing \(post Place & Route, Silinx toolchain estimate\)/i);
   assert.match(sum, /All constraints met/);
   assert.match(sum, /PERIOD 20 ns on clk/);
   assert.match(sum, /Bitstream\s+build\/top\.bit/);
@@ -140,7 +139,7 @@ uiTest('open mode: Generate Programming File of blinky without ISE; the Processe
   await page.treeRow('#procs', 'View Implemented Design (FPGA)', { dbl: true, exact: true });
   await page.waitFor(() => window.SilinxApp.findDoc('fpgaview'), [], { what: 'FPGA view', timeout: 60000 });
   assert.equal(await page.eval(() => window.SilinxApp.S.active.title), 'FPGA (top)');
-}, { ui: 'ise' });
+});
 
 uiTest('open mode: a device without a bit database or without a shipped description fails clearly (no offer to build it, #8)', E, async (page) => {
   await env.server.api('PUT', '/api/toolchain', { mode: 'silinx' });
@@ -477,44 +476,19 @@ uiTest('RTL and Technology Schematic in Portuguese: the palette, its tooltips, t
   await env.server.api('PUT', '/api/toolchain', { mode: 'local' });
 }, { timeout: 300000 });
 
-// (the ISE style interface: its Processes panel's Generate … Simulation Model, the Silinx one's Implement has none, #1265)
-uiTest('open mode: Generate Post-Synthesis Simulation Model of blinky, then Simulate Post-Synthesis Model: the test bench passes on the netlist (#120)', E, async (page) => {
-  await env.server.api('PUT', '/api/toolchain', { mode: 'silinx' });
-  await makeProject(env, { name: 'OpenPostSyn', template: 'blinky' });
-  await page.openProject('OpenPostSyn');
-  await reloadToolchain(page);
-  await page.treeRow('#procs', 'Generate Post-Synthesis Simulation Model', { dbl: true, exact: true });
-  await page.waitConsole(DONE('Generate Post-Synthesis Simulation Model'), { timeout: 180000 });
-  // (the model's line comes after the process's end: once the reports are read)
-  await page.waitConsole(/Post-Synthesis simulation model: /, { timeout: 30000 });
-  const text = await page.consoleText();
-  assert.match(text, /Process "Generate Post-Synthesis Simulation Model" completed successfully/, text.slice(-3000));
-  assert.match(text, /Synthesizing 'top' with the generics the test bench 'tb_top' gives: div = 2, debounce = 2/);
-  assert.match(text, /Post-Synthesis simulation model: build\/netgen\/synthesis\/top_synthesis\.vhd \(simulate it in the Simulation view, or emulate it on the board\)\./);
-  // the Simulation view: Simulate Post-Synthesis Model of the test bench
-  await page.setView('sim');
-  await page.treeRow('#hier', 'tb_top');
-  await page.treeRow('#procs', 'Simulate Post-Synthesis Model', { dbl: true, exact: true });
-  await page.waitFor(() => /^isim:/.test(window.Silinx.active?.id || '') && window.Silinx.active.view && !window.Silinx.active.view.state.running, [], { timeout: 60000, what: 'ISim ready' });
-  // (longer than ISim's first run: run all; typed again if no run started, as in the traffic example's test)
-  for (let k = 0; ; k++) {
-    await page.fill('.doc:not([hidden]) .isim-cmdline input', 'run all');
-    await page.key('Enter');
-    try { await page.waitFor(() => window.Silinx.active.view.state.running || /Simulation finished OK/.test(Array.from(document.querySelector('.doc:not([hidden]) .isim-console')?.children || [], (e) => e.textContent).join('\n')), [], { what: 'run all started', timeout: 5000 }); break; } catch (e) { if (k >= 3) throw e; }
-  }
-  const out = await page.waitFor(() => { const t = Array.from(document.querySelector('.doc:not([hidden]) .isim-console')?.children || [], (e) => e.textContent).join('\n'); return /^isim:/.test(window.Silinx.active?.id || '') && /Simulation finished OK|ERROR/.test(t) ? t : null; }, [], { timeout: 120000, what: 'the simulation of the model' })
-    .catch(async (e) => { throw new Error(`${e.message}\n--- ISim: ${JSON.stringify(await page.eval(() => ({ running: window.Silinx.active?.view?.state?.running, time: document.querySelector('.isim-st-time')?.textContent, console: (Array.from(document.querySelector('.doc:not([hidden]) .isim-console')?.children || [], (e) => e.textContent).join('\n')).split('\n').slice(-12) })))}`); });
-  assert.match(out, /Simulation finished OK/);
-  assert.doesNotMatch(out, /ERROR/);
-  assert.match(await page.consoleText(), /with the post-synthesis netlist of 'top'/);
-  await env.server.api('PUT', '/api/toolchain', { mode: 'local' });
-}, { ui: 'ise', timeout: 300000 });
-
-// #121: the Post-Translate and Post-Map Simulation Models in the Silinx toolchain: the processes enabled (in
-// Portuguese too), each generates its model (the console's lines, no warning), and the test bench passes on the
-// post-map netlist (Simulate Post-Map Model); Simulate Post-Translate Model offers to generate its model
-// (the ISE style interface: its Processes panel's Generate … Simulation Model, the Silinx one's Implement has none, #1265)
-uiTest('#121 open mode: Generate Post-Translate / Post-Map Simulation Model of blinky, then Simulate Post-Map Model: the test bench passes on the packed design', E, async (page) => {
+// a Simulate Post-… Model of the test bench with no model yet: its offer accepted ("Generate and Simulate", #490), the
+// model generated, then ISim ready on it
+const simulateNewModel = async (page, proc, title) => {
+  await page.treeRow('#procs', proc, { dbl: true, exact: true });
+  await page.waitDialog(proc);
+  await page.dialogButton('Generate and Simulate');
+  await page.waitNoDialog();
+  await page.waitFor((t) => window.Silinx.active?.title === t && window.Silinx.active.view && !window.Silinx.active.view.state.running, [title], { timeout: 300000, what: `ISim ready on ${title}` });
+};
+// #121: the Post-Translate and Post-Map Simulation Models in the Silinx toolchain: the Simulate processes enabled (in
+// Portuguese too), each offers to generate its model (#490; Implement has no Generate … Simulation Model, #1265), which
+// it does (the console's lines, no warning), and the test bench passes on the post-map netlist
+uiTest('#121 open mode: Simulate Post-Translate / Post-Map Model of blinky generate their models: the test bench passes on the packed design', E, async (page) => {
   await env.server.api('PUT', '/api/toolchain', { mode: 'silinx' });
   await makeProject(env, { name: 'OpenPostMap', template: 'blinky' });
   await page.openProject('OpenPostMap');
@@ -522,16 +496,16 @@ uiTest('#121 open mode: Generate Post-Translate / Post-Map Simulation Model of b
   const setLang = (l) => page.eval(async (x) => { (await import('/js/i18n.js')).setLanguage(x); }, l);
   // the processes, enabled, in both languages
   const enabled = async (labels) => { const procs = await procLabels(page); for (const l of labels) { const p = procs.find((x) => x.label === l); assert.ok(p && !p.disabled && !p.title, `${l}: ${JSON.stringify(p)}`); } };
-  await enabled(['Generate Post-Translate Simulation Model', 'Generate Post-Map Simulation Model']);
+  await page.setView('sim');
+  await page.treeRow('#hier', 'tb_top');
+  await enabled(['Simulate Post-Translate Model', 'Simulate Post-Map Model']);
   await setLang('pt');
-  await enabled(['Gerar Modelo de Simulação Pós-Translate', 'Gerar Modelo de Simulação Pós-Map']);
+  await enabled(['Simular Modelo Pós-Translate', 'Simular Modelo Pós-Map']);
   await setLang('en');
   const before = (await page.consoleText()).length;
-  await page.treeRow('#procs', 'Generate Post-Translate Simulation Model', { dbl: true, exact: true });
-  await page.waitConsole(DONE('Generate Post-Translate Simulation Model'), { timeout: 180000 });
+  await simulateNewModel(page, 'Simulate Post-Translate Model', 'SSim (tb_top, Post-Translate)');
   await page.waitConsole(/Post-Translate simulation model: /, { timeout: 30000 });
-  await page.treeRow('#procs', 'Generate Post-Map Simulation Model', { dbl: true, exact: true });
-  await page.waitConsole(/Process "Generate Post-Map Simulation Model" (completed successfully|failed)/, { timeout: 180000 });
+  await simulateNewModel(page, 'Simulate Post-Map Model', 'SSim (tb_top, Post-Map)');
   await page.waitConsole(/Post-Map simulation model: /, { timeout: 30000 });
   const text = (await page.consoleText()).slice(before);
   assert.match(text, /Process "Generate Post-Translate Simulation Model" completed successfully/, text.slice(-3000));
@@ -543,11 +517,7 @@ uiTest('#121 open mode: Generate Post-Translate / Post-Map Simulation Model of b
   assert.deepEqual(text.split('\n').filter((l) => /^Placing and routing/.test(l)), ['Placing and routing the design synthesized with the test bench\'s generics (nextpnr packs at Place & Route), for its Post-Map model.',
     'Placing and routing the design with its own generics (nextpnr packs at Place & Route), for its Post-Map model.']);
   assert.deepEqual(text.split('\n').filter((l) => /WARNING|ERROR/.test(l)), []);
-  // the Simulation view: Simulate Post-Map Model of the test bench
-  await page.setView('sim');
-  await page.treeRow('#hier', 'tb_top');
-  await page.treeRow('#procs', 'Simulate Post-Map Model', { dbl: true, exact: true });
-  await page.waitFor(() => /^isim:/.test(window.Silinx.active?.id || '') && window.Silinx.active.view && !window.Silinx.active.view.state.running, [], { timeout: 60000, what: 'ISim ready' });
+  // the test bench on the Post-Map model
   for (let k = 0; ; k++) {
     await page.fill('.doc:not([hidden]) .isim-cmdline input', 'run all');
     await page.key('Enter');
@@ -559,37 +529,34 @@ uiTest('#121 open mode: Generate Post-Translate / Post-Map Simulation Model of b
   assert.equal(await page.eval(() => window.Silinx.active.title), 'SSim (tb_top, Post-Map)');
   assert.match(await page.consoleText(), /with the post-map netlist of 'top'/);
   await env.server.api('PUT', '/api/toolchain', { mode: 'local' });
-}, { ui: 'ise', timeout: 420000 });
+}, { timeout: 420000 });
 
-// #122: the Post-Place & Route Simulation Model in the Silinx toolchain: the process enabled (in Portuguese too);
-// it writes the model and its SDF; Simulate Post-Place & Route Model runs it with the SDF's delays (the console
-// says so) and the test bench passes, with no timing violation
-// (the ISE style interface: its Processes panel's Generate … Simulation Model, the Silinx one's Implement has none, #1265)
-uiTest('#122 open mode: Generate Post-Place & Route Simulation Model of blinky, then Simulate Post-Place & Route Model with its SDF', E, async (page) => {
+// #122: the Post-Place & Route Simulation Model in the Silinx toolchain: Simulate Post-Place & Route Model enabled (in
+// Portuguese too) offers to generate it (#490; Implement has no Generate … Simulation Model, #1265), which writes the
+// model and its SDF; it runs with the SDF's delays (the console says so) and the test bench passes, with no timing
+// violation
+uiTest('#122 open mode: Simulate Post-Place & Route Model of blinky generates its model, then runs it with its SDF', E, async (page) => {
   await env.server.api('PUT', '/api/toolchain', { mode: 'silinx' });
   await makeProject(env, { name: 'OpenPostPar', template: 'blinky' });
   await page.openProject('OpenPostPar');
   await reloadToolchain(page);
   const setLang = (l) => page.eval(async (x) => { (await import('/js/i18n.js')).setLanguage(x); }, l);
   const enabled = async (label) => { const p = (await procLabels(page)).find((x) => x.label === label); assert.ok(p && !p.disabled && !p.title, `${label}: ${JSON.stringify(p)}`); };
-  await enabled('Generate Post-Place & Route Simulation Model');
+  await page.setView('sim');
+  await page.treeRow('#hier', 'tb_top');
+  await enabled('Simulate Post-Place & Route Model');
   await setLang('pt');
-  await enabled('Gerar Modelo de Simulação Pós-Place & Route');
+  await enabled('Simular Modelo Pós-Place & Route');
   await setLang('en');
   const before = (await page.consoleText()).length;
-  await page.treeRow('#procs', 'Generate Post-Place & Route Simulation Model', { dbl: true, exact: true });
-  await page.waitConsole(DONE('Generate Post-Place & Route Simulation Model'), { timeout: 240000 });
+  await simulateNewModel(page, 'Simulate Post-Place & Route Model', 'SSim (tb_top, Post-Place & Route)');
   await page.waitConsole(/Post-Place & Route simulation model: /, { timeout: 30000 });
   const text = (await page.consoleText()).slice(before);
   assert.match(text, /Process "Generate Post-Place & Route Simulation Model" completed successfully/, text.slice(-3000));
   assert.match(text, /^Post-Place & Route Simulation Model: build\/netgen\/par\/top_timesim\.vhd \(VHDL, SIMPRIM primitives\), build\/netgen\/par\/top_timesim\.v \(Verilog\) and build\/netgen\/par\/top_timesim\.sdf \(SDF, the static timing's delays\), \d+ primitives, minimum period [\d.]+ ns$/m);
   assert.deepEqual(text.split('\n').filter((l) => /WARNING|ERROR/.test(l)), []);
   assert.match(await readWs(env, 'OpenPostPar', 'build/netgen/par/top_timesim.sdf'), /^\(DELAYFILE\n\(SDFVERSION "3\.0"\)\n\(DESIGN "top"\)/);
-  // the Simulation view: Simulate Post-Place & Route Model of the test bench, with the SDF
-  await page.setView('sim');
-  await page.treeRow('#hier', 'tb_top');
-  await page.treeRow('#procs', 'Simulate Post-Place & Route Model', { dbl: true, exact: true });
-  await page.waitFor(() => /^isim:/.test(window.Silinx.active?.id || '') && window.Silinx.active.view && !window.Silinx.active.view.state.running, [], { timeout: 60000, what: 'ISim ready' });
+  // the test bench on the model, with the SDF
   assert.match(await page.consoleText(), /^Timing: build\/netgen\/par\/top_timesim\.sdf \(\d+ instances with their delays\)\.$/m);
   for (let k = 0; ; k++) {
     await page.fill('.doc:not([hidden]) .isim-cmdline input', 'run all');
@@ -601,7 +568,7 @@ uiTest('#122 open mode: Generate Post-Place & Route Simulation Model of blinky, 
   assert.doesNotMatch(out, /ERROR|Error|Timing violation/);
   assert.equal(await page.eval(() => window.Silinx.active.title), 'SSim (tb_top, Post-Place & Route)');
   await env.server.api('PUT', '/api/toolchain', { mode: 'local' });
-}, { ui: 'ise', timeout: 480000 });
+}, { timeout: 480000 });
 
 // #490: Simulate Post-Synthesis Model with no model yet: a dialog offers to generate it ("Generate and
 // Simulate"); Cancel (or Escape) runs nothing; in Portuguese; Enter generates it and the simulation starts
@@ -661,6 +628,8 @@ uiTest('#490 open mode: Simulate Post-Synthesis Model with no model offers "Gene
     /^Started : "Simulate Post-Synthesis Model"\.$/, /^Building simulation model for top 'tb_top' with the post-synthesis netlist of 'top'\.\.\.$/].map(at);
   assert.deepEqual([...order].sort((a, b) => a - b), order, log);
   assert.equal(lines.filter((l) => /^Started : "Generate Post-Synthesis Simulation Model"/.test(l)).length, 1);
+  // (#120: synthesized with the test bench's generics)
+  assert.match(log, /Synthesizing 'top' with the generics the test bench 'tb_top' gives: div = 2, debounce = 2/);
   // no warning (the netlist's library cells are not the model's: #493)
   assert.deepEqual(lines.filter((l) => /^(WARNING|ERROR)/i.test(l)), []);
   assert.equal(await page.eval(() => window.Silinx.active.title), 'SSim (tb_top, Post-Synthesis)');
@@ -947,8 +916,7 @@ uiTest('#280 open mode: Generate Programming File after a change of the pins onl
 }, { timeout: 300000 });
 
 // #282, #2470: the Optimization with the Silinx toolchain: Fast (every project before it: Speed, Normal) synthesizes once,
-// Speed (Speed, High) tries the mappings for speed; Process Properties says so, in English and in Portuguese
-// (the Design Summary's tables and the Processes panel: the ISE style interface's; the Silinx one's cards, its Implement: tasks.test.js #802, #1149)
+// Speed (Speed, High) tries the mappings for speed; Process Properties (Implement's) says so, in English and in Portuguese
 uiTest('#282 #2470 open mode: Optimization Fast (an example\'s) synthesizes once, Speed tries the mappings for speed; Process Properties says so; Portuguese', E, async (page) => {
   await env.server.api('PUT', '/api/toolchain', { mode: 'silinx' });
   // (vga: over 100 slices, eight placements at High, about blinky's size before its debouncers counted ticks in 2 bits
@@ -971,6 +939,7 @@ uiTest('#282 #2470 open mode: Optimization Fast (an example\'s) synthesizes once
   assert.doesNotMatch(log, /a small design \(\d+ LUTs\)/);
   // Process Properties: what each Optimization does
   const props = async (proc = 'Synthesize - Yosys', item = 'Process Properties…') => {
+    await page.click('#task-switch .task-btn[data-task="impl"]');
     await page.treeRow('#procs', proc, { right: true, exact: true });
     await page.click('body > .menu-popup .mi', { text: item });
     await page.waitForSelector('.dlg-overlay .effort-hint');
@@ -1009,7 +978,7 @@ uiTest('#282 #2470 open mode: Optimization Fast (an example\'s) synthesizes once
   await page.waitFor(async () => (await (await fetch('/api/projects/OpenEffort')).json()).impl.optLevel === 1, [], { what: 'Fast saved' });
   log = await run('Implement Design');
   assert.ok(!/is up to date/.test(log) && log.includes(FAST), log.slice(0, 2000));
-}, { timeout: 300000, ui: 'ise' });
+}, { timeout: 300000 });
 
 // #2137: nextpnr, the one place and route engine of the Silinx toolchain: Process Properties has no choice of it (in
 // Portuguese neither); a project saved with the Silinx engine (#2136's choice) implements with nextpnr, its choice dropped on OK

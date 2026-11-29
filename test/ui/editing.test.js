@@ -230,21 +230,14 @@ uiTest('#302 the console Clear button empties the Console, the Warnings and the 
   await page.waitFor(() => document.getElementById('err-count').textContent !== '', [], { what: 'the error again' });
 });
 
-// (the ISE style interface's views and Processes panel: the Silinx one has none, #1149)
-uiTest('Design hierarchy: modules, instances, files, views; set top by right-click; collapsed nodes stay collapsed', E, async (page) => {
+uiTest('Design hierarchy: modules, instances, files; set top by right-click; collapsed nodes stay collapsed', E, async (page) => {
   await project('HierPj', { 'constraints/top.ucf': 'NET "clk" LOC = "B8" ;\n' });
   await page.openProject('HierPj');
   const rows = () => page.eval(() => [...document.querySelectorAll('#hier .row')].filter((r) => r.getClientRects().length).map((r) => `${r.querySelector('.lbl').textContent}${r.querySelector('.meta') ? ` ${r.querySelector('.meta').textContent}` : ''}`));
   await page.waitFor(() => [...document.querySelectorAll('#hier .lbl')].some((e) => e.textContent === 'u_sub - sub'));
-  // (the constraints under the top, after its instances, as ISE's Implementation view: #4591; none in the Simulation view)
-  assert.deepEqual(await rows(), ['HierPj', 'xc3s250e-4-cp132', 'top (top.vhd)', 'u_sub - sub (sub.v)', 'top.ucf']);
+  // (the design alone, no constraints: #1250; the Simulate task's tree, the test bench at its root: test/ui/task-hierarchy.test.js)
+  assert.deepEqual(await rows(), ['HierPj', 'xc3s250e-4-cp132', 'top (top.vhd)', 'u_sub - sub (sub.v)']);
   assert.ok(await page.eval(() => document.querySelector('#hier .row.top-mod .lbl').textContent === 'top'));
-  // Simulation view: the test bench is the root, the design under it
-  await page.setView('sim');
-  await page.waitFor(() => [...document.querySelectorAll('#hier .lbl')].some((e) => e.textContent === 'tb_top'));
-  assert.deepEqual(await rows(), ['HierPj', 'Behavioral', 'tb_top (tb_top.vhd)', 'uut - top (top.vhd)', 'u_sub - sub (sub.v)']);
-  assert.match(await page.eval(() => document.getElementById('proc-caption').textContent), /Processes: tb_top/);
-  await page.setView('impl');
   // collapse 'top' (twisty): stays collapsed when the tree is redrawn (e.g. after a save)
   await page.click('#hier .row[data-key="m:top"] .twisty');
   await page.waitFor(() => !document.querySelector('#hier .row[data-key="m:top/u_sub"]')?.getClientRects().length);
@@ -262,9 +255,8 @@ uiTest('Design hierarchy: modules, instances, files, views; set top by right-cli
   // the Libraries view lists the compiled units
   await page.leftTab('libraries');
   assert.deepEqual(await page.eval(() => [...document.querySelectorAll('#libs-page .lbl')].map((e) => e.textContent)), ['work', 'top', 'sub', 'tb_top']);
-}, { ui: 'ise' });
+});
 
-// (the ISE style interface's views and Processes panel: the Silinx one has none, #1149)
 uiTest('processes that need no ISE: RTL schematic, constraints, pin planning, summary, emulator, iMPACT, properties', E, async (page) => {
   await project('ProcPj', { 'constraints/top.ucf': 'NET "clk" LOC = "B8" | IOSTANDARD = LVCMOS33 ;\nNET "sw<0>" LOC = "P11" ;\n' });
   await page.openProject('ProcPj');
@@ -286,11 +278,11 @@ uiTest('processes that need no ISE: RTL schematic, constraints, pin planning, su
   await run('Design Summary/Reports', () => window.Silinx.active?.id === 'summary' && /ProcPj Project Status/.test(document.querySelector('.doc:not([hidden])').innerText));
   await run('Manage Configuration Project (iMPACT)', () => window.Silinx.active?.id === 'impact');
   await run('Emulate Behavioral Model (RTL)', () => window.Silinx.active?.id === 'emulator' && document.querySelector('.doc:not([hidden]) .emu-pcb'));
-  // groups collapse with their twisty and stay collapsed when the panel is redrawn (Emulate's: no User Constraints
-  // folder since #5642)
-  const kids = () => page.eval(() => [...document.querySelectorAll('#procs .row')].find((r) => r.querySelector('.lbl').textContent === 'Emulate Behavioral Model (RTL)').getClientRects().length);
-  assert.ok(await kids());
-  await page.eval(() => [...document.querySelectorAll('#procs .row')].find((r) => r.querySelector('.lbl').textContent === 'Emulate').querySelector('.twisty').click());
+  // groups collapse with their twisty and stay collapsed when the panel is redrawn (Implement's Processes)
+  await page.click('#task-switch .task-btn[data-task="impl"]');
+  const kids = () => page.eval(() => [...document.querySelectorAll('#procs .row')].find((r) => r.querySelector('.lbl').textContent === 'Translate').getClientRects().length);
+  await page.waitFor(() => [...document.querySelectorAll('#procs .row')].find((r) => r.querySelector('.lbl').textContent === 'Translate')?.getClientRects().length, [], { what: 'Implement\'s Processes' });
+  await page.eval(() => [...document.querySelectorAll('#procs .row')].find((r) => r.querySelector('.lbl').textContent === 'Implement Design').querySelector('.twisty').click());
   assert.equal(await kids(), 0);
   await page.eval(() => window.SilinxApp.renderProcesses());
   assert.equal(await kids(), 0);
@@ -310,7 +302,7 @@ uiTest('processes that need no ISE: RTL schematic, constraints, pin planning, su
   await page.treeRow('#hier', 'tb_top');
   await run('Behavioral Check Syntax', () => /Process "Check Syntax" completed successfully/.test(window.__console().split('Behavioral Check Syntax').pop()), 'behavioral check');
   await run('View RTL Schematic', () => window.Silinx.active?.id === 'rtl:tb_top');
-}, { ui: 'ise' });
+});
 
 // VHDL names in mixed case, used in other cases than declared (#131)
 const MIXED = `library IEEE; use IEEE.STD_LOGIC_1164.ALL;
