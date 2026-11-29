@@ -101,3 +101,18 @@ test('#6265 regression: a Zybo Z7 Board project\'s PS program follows set_design
   assert.ok(lines(down.text).includes('  its PS program moved to ps/ (ps/main.c)'), down.text);
   assert.deepEqual([there('zps', 'ps/main.c'), there('zps', 'fpga/ps/main.c'), (await P.readProject('zps')).ps], [true, false, 'ps/main.c']);
 });
+
+test('#6264 regression: blinky Board → Circuit: its top, a module that left with its HDL, becomes the view\'s one root (the ASM chart\'s speed_ctrl), said; Check Syntax then finds it; its test bench said kept', async () => {
+  await ok('new_project_from_example', { example: 'blinky', name: 'b6264' });
+  const r = await ok('set_design_properties', { project: 'b6264', mode: 'circuit', confirm: true });
+  assert.deepEqual(lines(r.text).filter(l => /^(INFO|WARNING: lost: the unit)/.test(l)), [
+    'WARNING: lost: the unit under test of its HDL test bench sim/tb_top.vhd, when it is one of these sources (the test bench stays: give it another, Test Bench Wizard)',
+    'INFO: The top-level module \'top\' is no longer in the project: the top is now \'speed_ctrl\' (another one: set_top).']);
+  const pj = await P.readProject('b6264');
+  assert.deepEqual([pj.top, pj.simTop], ['speed_ctrl', 'tb_top']);
+  const chk = await ok('check_syntax', { project: 'b6264' });
+  assert.deepEqual(lines(chk.text).filter(l => /^(ERROR|WARNING)/.test(l)), []);
+  // (going up, nothing left the project: no top looked for)
+  const up = await ok('set_design_properties', { project: 'b6264', mode: 'board', board: 'basys2' });
+  assert.deepEqual(lines(up.text).filter(l => /^INFO/.test(l)), []);
+});

@@ -139,6 +139,7 @@ function fromSystem(pj, files, texts, keep) {
 // down to Circuit from Board: the board, the constraints file, the HDL and C sources of its own out of the project
 function toCircuit(pj, generated) {
   const own = new Set(ownSources(pj, generated));
+  const tbs = (pj.files || []).filter(f => f.role === 'sim' && /\.(vhdl?|s?v)$/i.test(f.path) && !generated.includes(f.path)).map(f => f.path);
   const project = asDesignProject({ ...pj, files: (pj.files || []).filter(f => !own.has(f.path)) });
   delete project.ps; delete project.psClocks;   // (#6265)
   const lost = [
@@ -146,6 +147,8 @@ function toCircuit(pj, generated) {
     ...(pj.constraints ? [`its constraints file ${pj.constraints} (it stays on the disk)`] : []),
     ...(own.size ? [`its HDL and C sources no drawing makes leave the project (they stay on the disk): ${[...own].join(', ')}`] : []),
     ...(pj.ps ? [`its PS program ${pj.ps} (its ps/ stays on the disk)`] : []),
+    // (its HDL test benches stay, #6264: one whose unit under test left with the sources simulates no more until it has another)
+    ...(own.size && tbs.length ? [`the unit under test of ${tbs.length > 1 ? 'its HDL test benches' : 'its HDL test bench'} ${tbs.join(', ')}, when it is one of these sources (the test bench stays: give it another, Test Bench Wizard)`] : []),
     'its implementation, emulation and programming',
   ];
   return { project, lost };

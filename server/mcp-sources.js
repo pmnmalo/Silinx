@@ -14,8 +14,8 @@ const VIEW_RE = /\.(sch|asm|tt|bool|fsm|pn|circ|regs)\.json$/i;
 
 // the tops of a project no longer declared by its sources: the view's one root, else none; the messages of the
 // interface's console (core/project-entries.js missingTops, the interface's, #4733: a C source's or a drawing's module
-// not made for now is still the top, #2995)
-async function fixMissingTops(name) {
+// not made for now is still the top, #2995; a mode change down, #6264: server/mcp-mode.js)
+export async function fixMissingTops(name) {
   const { compile } = await import('../core/compile.js');
   const { topCandidates } = await import('../core/elaborate.js');
   const pj = await P.readProject(name);
