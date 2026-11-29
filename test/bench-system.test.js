@@ -87,8 +87,6 @@ test('every example\'s System document, migrated onto its bench then derived fro
     const sys = readSystem(fs.readFileSync(path.join(dir, f), 'utf8')).system;
     const circuits = Object.fromEntries(sys.nodes.filter((x) => x.circuit).map((x) => [x.id, normalizeCircuit(JSON.parse(fs.readFileSync(path.join(dir, x.circuit), 'utf8')))]));
     const r = benchFromSystem(sys, circuits, opts);
-    // (the Zybo Z7 has no bench part yet: #6431's next step)
-    if (/zynq/.test(ex)) { assert.deepEqual(r, { error: 'zybo: its board zybo-z7 has no part to place on the bench' }, ex); continue; }
     assert.ok(!r.error, `${ex}: ${r.error}`);
     assert.deepEqual(r.warnings, [], ex);
     const had = sys.nodes.find((x) => x.kind === 'circuit');
@@ -105,7 +103,8 @@ test('every example\'s System document, migrated onto its bench then derived fro
     assert.deepEqual(normalizeCircuit(again.model), m, ex);
     n++;
   }
-  assert.ok(n >= 30, `${n} examples`);
+  // (the Zynq examples' too: the Zybo Z7 a bench part, its Terminal one, #6433)
+  assert.ok(n >= 33, `${n} examples`);
 });
 
 test('a migration: a board on the bench given its settings, the others placed beside it, the instruments\' parts, the links as cables', () => {

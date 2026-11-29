@@ -1,4 +1,4 @@
-// UI (#5366): the circuit's boards drawn as the emulators draw them: the Basys2 and Nexys2 the Board Emulator's (its
+// UI (#5366): the circuit's boards drawn as the emulators draw them: the Basys2, Nexys2 and Zybo Z7 (#6433) the Board Emulator's (its
 // PCB, its Pmods, its LEDs, switches, buttons and digits where it puts them), the Uno, Nano, ESP32 DevKitC (#5495) and
 // Explorer 16/32 (#5484: its Part info in both languages) the System Emulator's;
 // each pin of the part (where the wires join it) on a pin of the drawing (a Pmod's, a header's), the board turned too;
@@ -15,7 +15,8 @@ after(async () => { await env?.teardown?.(); });
 const E = () => env;
 const ED = '.doc:not([hidden]) .circuit-editor';
 const CIRC = { ...newCircuit('boards'), parts: [{ id: 'A1', type: 'arduino-uno', x: 0, y: 0 }, { id: 'A2', type: 'arduino-nano', x: 0, y: 32 }, { id: 'E1', type: 'esp32-devkitc', x: 2, y: 52 },
-  { id: 'F1', type: 'fpga-basys2', x: 32, y: 0 }, { id: 'F2', type: 'fpga-nexys2', x: 98, y: 0 }, { id: 'X1', type: 'explorer-1632', x: 46, y: 110 }], wires: [] };
+  { id: 'F1', type: 'fpga-basys2', x: 32, y: 0 }, { id: 'F2', type: 'fpga-nexys2', x: 98, y: 0 }, { id: 'X1', type: 'explorer-1632', x: 46, y: 110 },
+  { id: 'F3', type: 'fpga-zybo-z7', x: 78, y: 110 }], wires: [] };
 // each pin of a board's part: the drawing's pin under it (a circle or a square smaller than a pitch, its middle within a
 // pixel of the pin's); the pins with none
 const warnings = (page) => page.eval(() => [...document.querySelectorAll('#console-log .ln')].map((l) => l.textContent).filter((l) => /^(WARNING|ERROR)/.test(l)));
@@ -32,23 +33,24 @@ uiTest('#5366 Circuit editor: the boards drawn as the emulators draw them, their
   await page.setViewport(1440, 900);
   await page.openProject('CircBoards');
   await page.eval(() => window.SilinxApp.openFile('src/boards.circ.json'));
-  await page.waitFor((ed) => document.querySelectorAll(`${ed} .circ-canvas .circ-board-art`).length === 6, [ED], { what: 'the boards drawn' });
+  await page.waitFor((ed) => document.querySelectorAll(`${ed} .circ-canvas .circ-board-art`).length === 7, [ED], { what: 'the boards drawn' });
   await page.click(`${ED} [data-act=fit]`).catch(() => page.eval(() => window.Silinx.active.circuitEditor.fit()));
   await page.screenshot(`${env.shotDir}/circuit-board-look.png`);
   // (its Check: each board joins nothing)
-  const said = ['A1 (Arduino Uno)', 'A2 (Arduino Nano)', 'E1 (ESP32 DevKitC)', 'F1 (Digilent Basys2)', 'F2 (Digilent Nexys2)', 'X1 (Explorer 16/32)'].map((b) => `WARNING: ${b} joins nothing`);
+  const said = ['A1 (Arduino Uno)', 'A2 (Arduino Nano)', 'E1 (ESP32 DevKitC)', 'F1 (Digilent Basys2)', 'F2 (Digilent Nexys2)', 'X1 (Explorer 16/32)', 'F3 (Digilent Zybo Z7)'].map((b) => `WARNING: ${b} joins nothing`);
   await page.click(`${ED} .circ-check`);
-  await page.waitFor(() => [...document.querySelectorAll('#console-log .ln')].some((l) => /X1 \(Explorer 16\/32\) joins nothing/.test(l.textContent)), [], { what: 'the Check' });
+  await page.waitFor(() => [...document.querySelectorAll('#console-log .ln')].some((l) => /F3 \(Digilent Zybo Z7\) joins nothing/.test(l.textContent)), [], { what: 'the Check' });
   assert.deepEqual(await warnings(page), said);
   // the emulators' drawings: their names, an FPGA board's 8 LEDs, 8 switches (and its power switch), 4 buttons, 4 digits
   const look = (id) => page.eval((ed, pid) => {
     const a = document.querySelector(`${ed} [data-id=${pid}] .circ-board-art`);
     const n = (s) => a.querySelectorAll(s).length;
-    return [[...a.querySelectorAll('text')].map((t) => t.textContent).find((t) => /^(UNO|NANO|ESP32-DevKitC V4|BASYS 2|NEXYS 2|EXPLORER 16\/32)$/.test(t)), n('rect.circ-bd-led'), n('.circ-bd-sw'), n('.circ-bd-btn'), n(':scope > svg:not(.emu-pcb-art)')];
+    return [[...a.querySelectorAll('text')].map((t) => t.textContent).find((t) => /^(UNO|NANO|ESP32-DevKitC V4|BASYS 2|NEXYS 2|EXPLORER 16\/32|ZYBO Z7)$/.test(t)), n('rect.circ-bd-led'), n('.circ-bd-sw'), n('.circ-bd-btn'), n(':scope > svg:not(.emu-pcb-art)')];
   }, ED, id);
-  assert.deepEqual([await look('A1'), await look('A2'), await look('E1'), await look('F1'), await look('F2'), await look('X1')], [['UNO', 0, 0, 0, 0], ['NANO', 0, 0, 0, 0], ['ESP32-DevKitC V4', 0, 0, 0, 0], ['BASYS 2', 8, 9, 4, 4], ['NEXYS 2', 8, 9, 4, 4], ['EXPLORER 16/32', 0, 0, 0, 0]]);
-  // every pin of each where the drawing has it (the Explorer's: J46's and J48's 100 holes)
-  for (const id of ['A1', 'A2', 'E1', 'F1', 'F2', 'X1']) assert.deepEqual(await unmatched(page, id), [], `${id}: its pins on its drawing's`);
+  assert.deepEqual([await look('A1'), await look('A2'), await look('E1'), await look('F1'), await look('F2'), await look('X1'), await look('F3')], [['UNO', 0, 0, 0, 0], ['NANO', 0, 0, 0, 0], ['ESP32-DevKitC V4', 0, 0, 0, 0], ['BASYS 2', 8, 9, 4, 4], ['NEXYS 2', 8, 9, 4, 4], ['EXPLORER 16/32', 0, 0, 0, 0], ['ZYBO Z7', 4, 5, 4, 0]]);
+  // every pin of each where the drawing has it (the Explorer's: J46's and J48's 100 holes; the Zybo Z7's Pmods along its
+  // bottom edge and its right edge's JA, #6433)
+  for (const id of ['A1', 'A2', 'E1', 'F1', 'F2', 'X1', 'F3']) assert.deepEqual(await unmatched(page, id), [], `${id}: its pins on its drawing's`);
   // a click on its drawing selects it, its outline lit
   const on = await page.eval((ed) => { const r = document.querySelector(`${ed} [data-id=F1] .circ-board-art`).getBoundingClientRect(); return { x: r.left + r.width * 0.5, y: r.top + r.height * 0.45 }; }, ED);
   await page.click(on);
@@ -72,7 +74,7 @@ uiTest('#5366 Circuit editor: the boards drawn as the emulators draw them, their
     const svg = document.querySelector(`${ed} .circ-canvas`), world = svg.querySelector('.circ-world');
     return svgSnapshot(svg, world, { l: -400, t: -200, r: 3000, b: 1000 }).svg;
   }, ED);
-  assert.deepEqual(['BASYS 2', 'NEXYS 2', 'UNO', 'NANO', 'ATmega328P'].filter((t) => !snap.includes(`>${t}<`)), []);
+  assert.deepEqual(['BASYS 2', 'NEXYS 2', 'ZYBO Z7', 'UNO', 'NANO', 'ATmega328P'].filter((t) => !snap.includes(`>${t}<`)), []);
   assert.equal(/foreignObject/i.test(snap), false);
   // the Explorer's Part info: its headers' holes, the PIC24's pins
   const xAt = await page.eval((ed) => { const r = document.querySelector(`${ed} [data-id=X1] .circ-board-body`).getBoundingClientRect(); return { x: r.left + r.width * 0.2, y: r.top + r.height * 0.8 }; }, ED);

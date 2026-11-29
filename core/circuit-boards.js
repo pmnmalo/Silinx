@@ -30,6 +30,8 @@ export const BOARD_ART = {
   'explorer-1632': { w: 708, h: 510, pitch: 11.4, pin1: [501.1, 458.3] },
   basys2: { w: 840, h: 556, pitch: 19.4, pin1: [113, 48] },
   nexys2: { w: 860, h: 720, pitch: 15.5, pin1: [299.5, 49.5] },
+  // (122 x 83 mm, #6433: 48 pitches across; its pin 1 JE's 1, the outer row of the bottom edge's first Pmod)
+  'zybo-z7': { w: 900, h: 614, pitch: 18.75, pin1: [132, 542] },
 };
 // a board's body on the grid: its drawing's, from its pin 1
 const r2 = (v) => Math.round(v * 100) / 100;
@@ -133,22 +135,35 @@ function mcuMore(b, name, V) {
 // a board's Pmod connectors along its top edge, seen from above, each its pins 1–4, GND, VCC (a 12-pin one's second row,
 // 7–10, GND, VCC, below the first), one connector after another, 0.9 inch apart; each signal pin with its package pin (loc), from the
 // board's description (core/boards.js), its I/O at 3.3 V
+/** Where a board's Pmods are when they are not in a row along its top edge (the Zybo Z7's, #6433), on the grid from its
+ *  pin 1: { connector: { dx, dy, dir } }, dir 'h' a header along the bottom edge (pins 1–6 left to right in its outer row,
+ *  at dy, 7–12 in the row over it), 'v' one upright on the right edge (pins 1–6 top to bottom in its outer column, at dx,
+ *  7–12 in the column left of it). Its JB (the Z7-20's alone, not in its description) and its JF (the processing
+ *  system's MIO) are drawn, not pins of the part. */
+export const ZYBO_PMODS = { je: { dx: 0, dy: 0, dir: 'h' }, jd: { dx: 9, dy: 0, dir: 'h' }, jc: { dx: 18, dy: 0, dir: 'h' }, jb: { dx: 27, dy: 0, dir: 'h' },
+  ja: { dx: 38, dy: -7, dir: 'v' }, jf: { dx: -4, dy: -13, dir: 'v', left: true } };
 const FPGA_BOARDS = [
   // (the Basys2's JA2 and JA3 are its UART's pins in its description: a PmodUSBUART's, #2537)
   { id: 'basys2', title: 'Digilent Basys2', pmods: ['ja', 'jb', 'jc', 'jd'], rows: 1, own: { ja: ['B2', 'A3', 'J3', 'B5'] } },
   { id: 'nexys2', title: 'Digilent Nexys2', pmods: ['ja', 'jb', 'jc'], rows: 2 },   // (its JD's pins are its LEDs' and others': not in its description)
+  // (its Pmods along its bottom edge and the XADC's JA on its right edge, #6433: the Zynq examples' board)
+  { id: 'zybo-z7', title: 'Digilent Zybo Z7', pmods: ['je', 'jd', 'jc', 'jb', 'ja'], rows: 2, at: ZYBO_PMODS },
 ];
 export const PMOD_W = 9;   // (a connector's six pins and its gap: the drawings' JA1, JB1… 0.9 inch apart)
 function fpgaBoard(f) {
   const b = BOARDS.find((x) => x.id === f.id), pins = [];
   for (const [k, id] of f.pmods.entries()) {
     const res = b.resources.find((r) => r.name === id);
+    // (a connector its description lacks: drawn, no pins)
+    if (!res && !f.own?.[id]) continue;
     const locs = f.own?.[id] ?? res?.pins ?? [];
-    const J = id.toUpperCase();
+    const J = id.toUpperCase(), at = f.at?.[id];
+    // (pin i of a row: along the top edge's row, or where the board's own place puts it)
+    const xy = (row, i) => (!at ? [k * PMOD_W + i, row] : at.dir === 'h' ? [at.dx + i, at.dy - row] : [at.dx - row, at.dy + i]);
     for (let row = 0; row < f.rows; row++) {
-      const x0 = k * PMOD_W, first = row * 6 + 1;
-      for (let i = 0; i < 4; i++) pins.push(pin(pins.length + 1, `${J}${first + i}`, 'board', x0 + i, row, { loc: locs[row * 4 + i], volts: 3.3 }));
-      pins.push(pin(pins.length + 1, 'GND', 'gnd', x0 + 4, row, { supply: true }), pin(pins.length + 2, '3V3', 'vcc', x0 + 5, row, { supply: true, volts: 3.3 }));
+      const first = row * 6 + 1;
+      for (let i = 0; i < 4; i++) pins.push(pin(pins.length + 1, `${J}${first + i}`, 'board', ...xy(row, i), { loc: locs[row * 4 + i], volts: 3.3 }));
+      pins.push(pin(pins.length + 1, 'GND', 'gnd', ...xy(row, 4), { supply: true }), pin(pins.length + 2, '3V3', 'vcc', ...xy(row, 5), { supply: true, volts: 3.3 }));
     }
   }
   return { type: `fpga-${f.id}`, title: f.title, kind: 'board', board: f.id, vio: 3.3, prefix: 'F', size: artSize(f.id),

@@ -40,6 +40,7 @@ import { printDiagram, svgSnapshot } from './print.js';
 import { onLayoutToggled } from './layout-fit.js';
 import { onSymbolStandard } from './symbol-standard.js';
 import { onLanguageChange } from './i18n.js';
+import { onBoardArt } from './circuit-draw-board.js';
 
 export function mountCircuitEditor(container, opts = {}) {
   let M = normalizeCircuit(opts.model || newCircuit('circuit'));
@@ -296,6 +297,8 @@ export function mountCircuitEditor(container, opts = {}) {
   requestAnimationFrame(initialFit);
   // (its drawing's words in the interface's language again: an SD card's state, #5477)
   const offLang = onLanguageChange(() => { if (!root.isConnected) offLang(); else render(); });
+  // (a board's drawing loaded when first drawn, #6433: drawn again)
+  const offArt = onBoardArt(() => { if (!root.isConnected) offArt(); else render(); });
   return {
     getModel: () => clone(M), wireStyle, setWireStyle, ownWireStyle, tryState, setTryState,   // (a shared project's participant's own wires' style, #4239; its Try it shared live, #4244)
     // (its selection, as live sharing's view sends it, #4192: core/collab-select.js)

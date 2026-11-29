@@ -72,6 +72,8 @@ const ABOUT = {
   'pico-w': "A DIP-40 that straddles a breadboard's channel, its pins the board's (GP0…GP22, GP26…GP28; RUN, ADC_VREF, 3V3_EN and VSYS not simulated): its VBUS (5 V), 3V3 and GND power the breadboard, its I/O at 3.3 V; its other pins are its MicroPython or CircuitPython program's, in a System or as a Board project's shield (alone, they drive nothing).",
   'fpga-basys2': "Its Pmod connectors' pins (JA1…, each its FPGA's package pin): its 3V3 and GND power the breadboard; its other pins are its design's, in a System (alone, they drive nothing).",
   'fpga-nexys2': "Its Pmod connectors' pins (JA1…, each its FPGA's package pin): its 3V3 and GND power the breadboard; its other pins are its design's, in a System (alone, they drive nothing).",
+  // (#6433: its Pmods along its bottom edge and its right edge's JA; the processing system's JF drawn, not a pin)
+  'fpga-zybo-z7': "Its Pmod connectors' pins (JE1…, JD1…, JC1…, the XADC's JA1…, each its FPGA's package pin): its 3V3 and GND power the breadboard; its other pins are its design's, in a System (alone, they drive nothing).",
 };
 /** A pin's role by its direction. */
 export const PIN_ROLES = { in: 'input', out: 'output', oc: 'open-collector output', vcc: 'supply +5 V', gnd: 'supply GND', nc: 'not connected',
