@@ -46,9 +46,9 @@ begin
       secs => secs,
       opened => opened,
       locked => locked,
-      alarm => alarm,
+      siren => alarm,
       fails => fails,
       left => left
     );
 end architecture schematic;
--- silinx-sync drawing:95b85d6ef885df66 hdl:754c9b0e56e27891 (generated from the drawing: edit it, not this file)
+-- silinx-sync drawing:cd2d99d9c4c235b8 hdl:e921902d82ae51e5 (generated from the drawing: edit it, not this file)

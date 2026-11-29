@@ -125,3 +125,22 @@ test('#5180 lock: top.vhd declares none of its generics\' or ports\' names again
   assert.ok(declared.includes('sec_tick'), 'its signals read');
   assert.deepEqual(declared.filter((n) => own.has(n)), []);
 });
+
+// #6296: ISE's project flow builds control from its schematic, whose HDL (sch2hdl's) declares a component for each module
+// the schematic instantiates; in VHDL an entity and its architecture are one declarative region, so a port, a net or an
+// instance named after such a module is a redeclaration ISE refuses (control's port alarm and the module alarm: the
+// exported project never built). Silinx's own HDL instantiates the entities directly and never sees it.
+test('#6296 the examples\' schematics: no port, net or instance named after a module they instantiate, in any case', () => {
+  const root = path.dirname(ex.dir);
+  const schematics = fs.readdirSync(root).flatMap((e) => (fs.existsSync(path.join(root, e, 'src')) ? fs.readdirSync(path.join(root, e, 'src'))
+    .filter((f) => f.endsWith('.sch.json')).map((f) => `${e}/src/${f}`) : []));
+  assert.ok(schematics.includes('lock/src/control.sch.json'), schematics.join(' '));
+  const clashes = schematics.flatMap((f) => {
+    const sch = JSON.parse(fs.readFileSync(path.join(root, f), 'utf8'));
+    const modules = new Set(sch.symbols.filter((s) => s.type === 'module').map((s) => s.params.module.toLowerCase()));
+    const names = [...(sch.ports || []).map((p) => p.name), ...(sch.labels || []).map((l) => l.net), ...sch.symbols.map((s) => s.name)];
+    return names.filter((n) => n && modules.has(n.toLowerCase())).map((n) => `${f}: ${n}`);
+  });
+  assert.deepEqual(clashes, []);
+  assert.match(read('src/control.vhd'), /^\s+siren : out STD_LOGIC;$/m);
+});
