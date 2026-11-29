@@ -212,7 +212,6 @@ test('#5495 uart-fpga-esp32: its FPGA module uart-avr\'s; made with the MCP serv
   const ex = await ok('list_examples', {});
   assert.equal(ex.text.split('\n').at(-3), 'uart-fpga-esp32: a System example (FPGA and microcontroller nodes in a System), 5 file(s)');
   await ok('new_project_from_example', { name: 'ue', example: 'uart-fpga-esp32' });
-  await (await import('../server/projects.js')).trustProject('ue');   // (its ESP32's MicroPython runs on this computer: a trusted project's only, #6245)
   const c = await ok('check_system', { project: 'ue', file: 'uart_fpga_esp32.sys.json' });
   assert.deepEqual(c.text.split('\n'), ['System uart_fpga_esp32: 2 nodes, 1 link', 'node esp: ESP32 DevKitC, program esp/main.py, in MicroPython', '  UART2: UART 9600 baud 8N1, TX GPIO17, RX GPIO16',
     'node fpga: FPGA, module uart on basys2-250, in VHDL', '  uart: UART 9600 baud 8N1, TX tx (A3), RX rx (J3)', 'link serial: UART esp.UART2 ↔ fpga.uart',

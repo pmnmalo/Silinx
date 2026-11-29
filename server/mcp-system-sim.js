@@ -4,8 +4,7 @@
 // terminals' text, the warnings, and the System's waves written as a VCD (build/<name>.vcd).
 import * as P from './projects.js';
 import { toolError, projectText, elaborateView } from './mcp-util.js';
-import { readSystem, isSystemFile, mcuBoard } from '../core/system-doc.js';
-import { isTrusted, untrustedMessage } from '../core/trust.js';
+import { readSystem, isSystemFile } from '../core/system-doc.js';
 import { systemsOn, SYSTEMS_OFF } from '../core/build-channel.js';
 import { prepareSystem, systemReport, runTimeText, systemInputs, systemFromInputs, loadEngines, disposeSystem } from '../core/system-run.js';
 import './rp2040-firmware.js';   // (a Pico's firmware read from the local server's copy, #5494)
@@ -115,10 +114,6 @@ export async function systemRun(name, top, { ms, controls = null } = {}) {
   if (cut.error) throw toolError(`top: ${cut.error}`);
   const said = [...pinned.problems.map(p => p.message), ...cut.warnings].map(w => `WARNING: ${runName(controls ? 'Emulate' : 'Simulate', ids)}: ${w}`);
   const sys = cut.system;
-  // (an ESP32's MicroPython runs on this computer, in Node: its WebAssembly port's JavaScript bridge reaches it, so a
-  // project from outside runs it only once trusted, as its firmware's compilers do, #2830)
-  const esp = sys.nodes.filter(n => mcuBoard(n.board)?.onHost).map(n => n.id);
-  if (esp.length && !isTrusted(pj)) throw toolError(untrustedMessage(name, `the MicroPython of its ESP32 node${esp.length > 1 ? 's' : ''} ${esp.join(', ')} (simulated on this computer)`, pj));
   const { ports, designs } = await modulesOf(name, sys);
   // (Emulate System's: each FPGA node's model, its Emulation Properties', #5612; read from its node's build)
   const models = controls ? await modelNetlists(name, sys, emulateModelsOf(pj, sys)) : {};

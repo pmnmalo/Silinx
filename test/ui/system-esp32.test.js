@@ -268,3 +268,39 @@ uiTest('#5495 Emulate: the ESP32 DevKitC drawn, its headers\' pins each its leve
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en'));
   assert.deepEqual(page.console.filter((c) => c.type === 'warning' || c.type === 'warn' || c.type === 'error').map((c) => c.text), []);
 }, { timeout: 300000 });
+
+// #6323: a program that tries to reach the page's JavaScript (the page's thread on JSPI, its Worker's): the js module
+// gives it nothing, its bridge's constructor called refused, nothing set in the page
+const REACH = ['import js, _silinx', 'def probe(name):', '    try:', '        getattr(js, name)', '        print(name, "reached")', '    except AttributeError:', '        print(name, "nothing")',
+  'for n in ("globalThis", "document", "window", "self", "caches", "indexedDB", "fetch", "postMessage", "localStorage", "Silinx"):', '    probe(n)', 'print("done")',
+  '_silinx.line.constructor("globalThis.silinxReached = 1")()', ''].join('\n');
+uiTest('#6323 regression: an ESP32\'s program reaches none of the page\'s JavaScript (js, its bridge\'s constructor), on JSPI and in a Worker: refused, nothing set', E, async (page) => {
+  const sys = JSON.stringify({ format: 'silinx-system', version: 2, name: 'esp', nodes: [{ id: 'mcu', kind: 'mcu', board: 'esp32-devkitc', lang: 'micropython', firmware: 'mcu/main.py', interfaces: [], x: 0, y: 0 }], links: [] }, null, 2);
+  await makeProject(env, { name: 'EspReach', template: 'uart', files: { [FILE]: sys, 'mcu/main.py': REACH } });
+  const pj = await env.server.api('GET', '/api/projects/EspReach');
+  delete pj.fileTree;
+  await env.server.api('PUT', '/api/projects/EspReach', { ...pj, profile: 'system', board: null, constraints: null, top: null });
+  await page.openProject('EspReach');
+  await page.eval((f) => window.SilinxApp.openFile(f), FILE);
+  await page.waitFor((ed) => document.querySelector(ed), [ED], { what: 'the System editor' });
+  await systemFitted(page, ED);
+  const refused = "an ESP32 node's program reaches no JavaScript but its node's (machine, time): js and jsffi give it nothing to call";
+  const names = ['globalThis', 'document', 'window', 'self', 'caches', 'indexedDB', 'fetch', 'postMessage', 'localStorage', 'Silinx'];
+  for (const backend of [null, 'worker']) {
+    await page.eval((b) => history.replaceState(null, '', `${location.pathname}${b ? `?esp32=${b}` : ''}${location.hash}`), backend);
+    const before = await page.eval(() => document.querySelectorAll('#console-log .ln').length);
+    if (await page.eval((ed) => !!document.querySelector(`${ed} .sys-sim-panel:not([hidden]) .sys-restart`), ED)) await page.click(`${ED} .sys-restart`);
+    else await page.click(`${ED} .sys-sim-btn`);
+    await page.waitFor((ed) => document.querySelector(`${ed} .sys-sim-panel:not([hidden]) .sys-run-for`), [ED], { what: 'the simulation view' });
+    await page.click(`${ED} .sys-run-for`);
+    await page.waitFor(() => { const s = window.Silinx.active.systemEditor.sim.state(); return s && !s.running && s.terminals['mcu.repl']?.includes('done\n'); }, [], { what: `the run on ${backend ?? 'JSPI'}`, timeout: 120000 });
+    assert.ok((await page.eval((n) => [...document.querySelectorAll('#console-log .ln')].slice(n).map((l) => l.textContent.trim()), before))
+      .includes(`Simulate System: ESP32 mcu: MicroPython ${backend ? 'in a Worker (Atomics)' : 'on this thread (JSPI)'}.`), backend ?? 'JSPI');
+    const s = await page.eval(() => window.Silinx.active.systemEditor.sim.state());
+    assert.equal(s.terminals['mcu.repl'], `${names.map((n) => `${n} nothing\n`).join('')}done\n${refused}\n`, backend ?? 'JSPI');
+    assert.deepEqual([s.warnings, s.errors], [[], [`mcu: its program: ${refused}`]], backend ?? 'JSPI');
+    assert.equal(await page.eval(() => typeof globalThis.silinxReached), 'undefined');
+  }
+  await page.eval(() => history.replaceState(null, '', `${location.pathname}${location.hash}`));
+  assert.deepEqual(page.console.filter((c) => c.type === 'warning' || c.type === 'warn' || c.type === 'error').map((c) => c.text), []);
+}, { timeout: 300000 });

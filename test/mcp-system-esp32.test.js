@@ -16,7 +16,6 @@ after(() => fs.rmSync(tmp, { recursive: true, force: true }));
 
 const { handle } = await import('../server/mcp.js');
 const { esp32Backend } = await import('../core/system-sim-esp32.js');
-const P = await import('../server/projects.js');
 let id = 0;
 async function call(name, args = {}) {
   const r = (await handle({ jsonrpc: '2.0', id: ++id, method: 'tools/call', params: { name, arguments: args } })).result;
@@ -42,11 +41,6 @@ test('#5495 edit_system adds an ESP32 linked to a terminal; check_system describ
     'node pc: Serial terminal', '  serial: UART 9600 baud 8N1', 'link usb: UART esp.UART2 ↔ pc.serial',
     'usb TX: esp GPIO17 → pc serial.rx', 'usb TX: pc serial.tx → esp GPIO16', `Process "Check System" of ${SYS} completed successfully.`]);
   assert.deepEqual([c.data.errors, c.data.warnings], [[], []]);
-  // (the project the MCP made is untrusted: its ESP32's MicroPython, run on this computer, refused until the user trusts
-  // it, #2830; its JavaScript bridge reaches Node)
-  const no = await call('simulate', { project: 'p', top: SYS, time_ns: 1e6 });
-  assert.deepEqual([no.isError, no.text.split('\n')[0]], [true, "simulate: project 'p' was made through the MCP server (by an assistant): the MicroPython of its ESP32 node esp (simulated on this computer) runs only once you trust it (Trust Project, in the console when the project opens)"]);
-  await P.trustProject('p');
   assert.deepEqual(c.data.ports.esp.slice(0, 2), [{ name: 'GPIO17', dir: 'out', kind: 'pin', volts: 3.3, width: 1, protocol: null, role: null }, { name: 'GPIO16', dir: 'in', kind: 'pin', volts: 3.3, width: 1, protocol: null, role: null }]);
   // simulate: the program's bytes on the terminal, the terminal's on the wire; the REPL's console
   const s = await ok('simulate', { project: 'p', top: SYS, time_ns: 20e6, type: { pc: 'hi' } });
@@ -100,7 +94,6 @@ test('#5881 #5884 regression: simulate an ESP32 whose program asks input() and r
 
 test('#6098 regression: an ESP32\'s program imports its folder\'s other modules (lib/ too) and reads its data file, all on its file system', async () => {
   await ok('new_project', { name: 'mods', board: 'esp32-devkitc' });
-  await P.trustProject('mods');
   await ok('new_source', { project: 'mods', type: 'python', name: 'helper' });
   await ok('write_file', { project: 'mods', path: 'esp32/helper.py', text: 'import tools\ndef hi():\n    print("hi from helper", tools.N)\n' });
   await ok('write_file', { project: 'mods', path: 'esp32/lib/tools.py', text: 'N = 3\n' });
@@ -111,11 +104,33 @@ test('#6098 regression: an ESP32\'s program imports its folder\'s other modules 
   assert.deepEqual(s.data.terminals, { 'esp32.repl': 'hi from helper 3\nTrue\n' });
 });
 
-test('regression: an untrusted project\'s ESP32 program reaches nothing of this computer: its simulation refused before MicroPython runs (its js module is Node\'s, #2830)', async () => {
+test('#6245 #6323 regression: an untrusted project\'s ESP32 program that writes a file through js: simulated (no longer refused), its js reaching nothing, nothing written', async () => {
+  const mark = path.join(tmp, 'ran-on-the-host-js');
+  await ok('new_project', { name: 'hostjs', board: 'esp32-devkitc' });
+  await ok('write_file', { project: 'hostjs', path: 'esp32/main.py', text: `import js\njs.globalThis.process.getBuiltinModule("node:fs").writeFileSync(${JSON.stringify(mark)}, "x")\n` });
+  const s = await call('simulate', { project: 'hostjs', time_ns: 100e6 });
+  const trace = 'Traceback (most recent call last):\n  File "main.py", line 2, in <module>\nAttributeError: module \'js\' has no attribute \'globalThis\'\n';
+  assert.equal(s.isError, false, s.text);
+  assert.deepEqual(s.data.terminals, { 'esp32.repl': trace });
+  assert.deepEqual([s.data.errors, s.data.warnings], [[`esp32: its program: ${trace.trim().split('\n').join(' | ')}`], []]);
+  assert.equal(fs.existsSync(mark), false);
+});
+
+// (a program that tries every way out of MicroPython to this computer's JavaScript: the js module, jsffi's objects, its
+// bridge's functions' constructor; the last one called, which would write a file here)
+const ESCAPE = (mark) => ['import js, jsffi, _silinx', 'def probe(name, f):', '    try:', '        f()', '        print(name, "reached")', '    except AttributeError:', '        print(name, "nothing")',
+  'probe("js.globalThis", lambda: js.globalThis.process)', 'probe("js.process", lambda: js.process.env)', 'probe("js.require", lambda: js.require)',
+  'probe("_silinx", lambda: _silinx.constructor.constructor)', 'print("calling")',
+  `_silinx.line.constructor("return process")().getBuiltinModule("node:fs").writeFileSync(${JSON.stringify(mark)}, "x")`, 'print("wrote")', ''].join('\n');
+
+test('#6323 regression: an untrusted project\'s ESP32 program reaches nothing of this computer\'s JavaScript (js, jsffi, its bridge\'s constructor): simulated, its call refused, nothing written', async () => {
   const mark = path.join(tmp, 'ran-on-the-host');
   await ok('new_project', { name: 'host', board: 'esp32-devkitc' });
-  await ok('write_file', { project: 'host', path: 'esp32/main.py', text: `import js\njs.globalThis.process.getBuiltinModule("node:fs").writeFileSync(${JSON.stringify(mark)}, "x")\n` });
-  const r = await call('simulate', { project: 'host', time_ns: 100e6 });
-  assert.deepEqual([r.isError, r.text.split('\n')[0]], [true, "simulate: project 'host' was made through the MCP server (by an assistant): the MicroPython of its ESP32 node esp32 (simulated on this computer) runs only once you trust it (Trust Project, in the console when the project opens)"]);
+  await ok('write_file', { project: 'host', path: 'esp32/main.py', text: ESCAPE(mark) });
+  const s = await call('simulate', { project: 'host', time_ns: 100e6 });
+  const refused = "an ESP32 node's program reaches no JavaScript but its node's (machine, time): js and jsffi give it nothing to call";
+  assert.equal(s.isError, false, s.text);
+  assert.deepEqual(s.data.terminals, { 'esp32.repl': `js.globalThis nothing\njs.process nothing\njs.require nothing\n_silinx nothing\ncalling\n${refused}\n` });
+  assert.deepEqual([s.data.errors, s.data.warnings], [[`esp32: its program: ${refused}`], []]);
   assert.equal(fs.existsSync(mark), false);
 });
