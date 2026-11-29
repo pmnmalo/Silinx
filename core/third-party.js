@@ -16,6 +16,27 @@ export const THIRD_PARTY = [
     "standalone": true
   },
   {
+    "name": "@codemirror/lang-cpp",
+    "version": "6.0.3",
+    "license": "MIT",
+    "url": "https://github.com/codemirror/lang-cpp",
+    "standalone": true
+  },
+  {
+    "name": "@codemirror/lang-json",
+    "version": "6.0.2",
+    "license": "MIT",
+    "url": "https://github.com/codemirror/lang-json",
+    "standalone": true
+  },
+  {
+    "name": "@codemirror/lang-python",
+    "version": "6.2.1",
+    "license": "MIT",
+    "url": "https://github.com/codemirror/lang-python",
+    "standalone": true
+  },
+  {
     "name": "@codemirror/language",
     "version": "6.13.1",
     "license": "MIT",
@@ -72,6 +93,13 @@ export const THIRD_PARTY = [
     "standalone": true
   },
   {
+    "name": "@lezer/cpp",
+    "version": "1.1.6",
+    "license": "MIT",
+    "url": "https://code.haverbeke.berlin/lezer/cpp",
+    "standalone": true
+  },
+  {
     "name": "@lezer/highlight",
     "version": "1.2.5",
     "license": "MIT",
@@ -79,11 +107,25 @@ export const THIRD_PARTY = [
     "standalone": true
   },
   {
+    "name": "@lezer/json",
+    "version": "1.0.3",
+    "license": "MIT",
+    "url": "https://github.com/lezer-parser/json",
+    "standalone": true
+  },
+  {
     "name": "@lezer/lr",
     "version": "1.4.11",
     "license": "MIT",
     "url": "https://code.haverbeke.berlin/lezer/lr",
-    "standalone": false
+    "standalone": true
+  },
+  {
+    "name": "@lezer/python",
+    "version": "1.1.19",
+    "license": "MIT",
+    "url": "https://code.haverbeke.berlin/lezer/python",
+    "standalone": true
   },
   {
     "name": "@marijn/find-cluster-break",

@@ -4,7 +4,7 @@ import { icons, icon } from './icons.js';
 import { h, dialog, confirmDlg, popupMenu, splitter, setMessageSink, LEFT_SPLIT } from './ui.js';
 import { instTemplate, snippetsFor } from './editor-templates.js';
 import { typeText } from '/core/type-text.js';
-import { cRunButtons, cpuDiagnostics, cpuOf, hlsClock, hlsFamily, hlsMults, isC, noteFailedC } from './c-source.js';
+import { cRunButtons, cpuDiagnostics, cpuOf, cpuOfFile, hlsClock, hlsFamily, hlsMults, isC, noteFailedC } from './c-source.js';
 import { compile, implRoots, topCandidates } from '/core/compile.js';
 import { genChain } from '/core/util.js';
 import { addToProject as addEntry, declares, missingTops } from '/core/project-entries.js';
@@ -583,7 +583,7 @@ export async function openFile(path, line, col, { task } = {}) {
         const host = h('div', { class: 'editor-host' });
         el.append(bar, host);
         d.editor = createEditor(host, {
-          text, lang, path, readOnly: generated(), check: cpu ? (t) => cpuDiagnostics(path, t, cpu) : null,
+          text, lang, path, cpu: cpuOfFile(path), readOnly: generated(),   // (cpu: its processor's, its assembly's language, #6407) check: cpu ? (t) => cpuDiagnostics(path, t, cpu) : null,
           project: () => ({ modules: designState.modules }),
           onChange: (info) => { setDirty(d, !d.editor.isClean(), info); if (lang === 'ucf') liveUcf(); else if (lang === 'vhdl' || lang === 'verilog') liveHdl(); },
           onSave: () => flushDoc(d),
@@ -635,7 +635,7 @@ export async function openFile(path, line, col, { task } = {}) {
             sch ? null : { label: 'Paste', action: () => clip.paste(), disabled: !clip.canPaste() },
             { label: 'Select All', action: () => ed.exec('selectAll') },
             '-',
-            edit ? { label: 'Toggle Comment', action: () => ed.exec('toggleComment') } : null,
+            edit || (!sch && ed.commented) ? { label: 'Toggle Comment', action: () => ed.exec('toggleComment') } : null,   // (every language with comments, #6407)
             { label: 'Find…', action: () => ed.exec('findPersistent') },
             edit ? { label: 'Rename Symbol…', shortcut: 'F2', action: () => { if (!hasSel) ed.setCursor(at); renameSymbolIn(d, lang, path); } } : null,
             edit ? { label: 'Quick Fix…', shortcut: 'Ctrl+.', action: () => { ed.setCursor(at); d.editor.showFixMenu(at.line); }, disabled: !d.editor.fixesOnLine(at.line).length } : null,

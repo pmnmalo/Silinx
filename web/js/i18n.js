@@ -346,6 +346,8 @@ PT_PATTERNS.push(
 // New Source types, Module Wizard and Schematic Wizard (web/js/modwizard.js, core/modgen.js)
 Object.assign(PT, {
   'Module (HDL)': 'Módulo (HDL)', 'C Function (HLS)': 'Função C (HLS)', 'Arduino Sketch': 'Sketch Arduino', 'C Source': 'Fonte C', 'C++ Source': 'Fonte C++', 'Assembly': 'Código Assembly', 'C Header': 'Cabeçalho C', 'Python Program': 'Programa Python', 'Linker Script': 'Script do Linker', 'Firmware (Intel HEX)': 'Firmware (Intel HEX)', 'Memory Image': 'Imagem de Memória', 'Settings File': 'Ficheiro de Definições', 'Data File': 'Ficheiro de Dados',   // (a file's row's tip, #6126)
+  // (the text editor's languages, its status line's: core/editor-langs.js, #6407)
+  'AVR Assembly': 'Assembly AVR', 'AVR Assembly (GNU)': 'Assembly AVR (GNU)', 'PIC24 Assembly': 'Assembly PIC24', 'ARM Assembly': 'Assembly ARM',
   'C++ Function (HLS)': 'Função C++ (HLS)', 'Generated from the C': 'Gerado a partir do C',
   'View State Machine (ASM)': 'Ver Máquina de Estados (ASM)', 'Read-only, the state machine made from': 'Só de leitura, a máquina de estados feita de', 'The state machine made from the C (read-only)': 'A máquina de estados feita do C (só de leitura)',
   'View C Model': 'Ver Modelo C',
