@@ -10,6 +10,7 @@ import { PIR_HOLD } from './circuit-pir.js';
 import { parseSi, formatSi, sig3 } from './circuit-analog-parts.js';
 import { SCOPE_PROPS, scopeSettingError } from './circuit-scope.js';
 import { systemsOn, SYSTEMS_OFF } from './build-channel.js';
+import { shieldFits, SNAP } from './circuit-shields.js';
 import { WIRE_STYLES, isWireStyle, setWireStyle as setStyleOf } from './wire-style.js';
 
 /** A place's grid point: [x, y], or { error }. */
@@ -31,16 +32,26 @@ export function pointOf(m, at) {
 
 const edit = (m, f) => { const c = clone(normalizeCircuit(m)); const e = f(c); return e ? { error: e } : { model: normalizeCircuit(c) }; };
 const partIn = (c, id) => c.parts.find((p) => p.id.toLowerCase() === String(id ?? '').toLowerCase());
+// a shield's place (#6321): on the board it fits within SNAP steps of `pt`, turned as it is (its pins on the board's
+// header's), else `pt`
+function snapped(c, type, pt, rot = 0) {
+  const d = partDef(type);
+  if (d?.kind !== 'shield') return pt;
+  const b = c.parts.find((x) => shieldFits(d, partDef(x.type)) && (x.rot || 0) === (rot || 0) && Math.abs(x.x - pt[0]) <= SNAP && Math.abs(x.y - pt[1]) <= SNAP);
+  return b ? [b.x, b.y] : pt;
+}
 
-/** A part added: its type, its pin 1 at `at` (a breadboard's: its hole a1), turned `rot` quarter turns; { model, id }. */
+/** A part added: its type, its pin 1 at `at` (a breadboard's: its hole a1), turned `rot` quarter turns; { model, id }. A
+ *  shield near a board it fits goes onto it (#6321). */
 export function addPart(m, { type, at, rot = 0, label, id } = {}) {
   const d = partDef(type);
   if (!d) return { error: `no part '${type}' in the library` };
   if (d.kind === 'board' && !systemsOn()) return { error: `${type}: ${SYSTEMS_OFF}` };   // (a board, #5215: the Systems', #5202)
   let pid = null;
   const r = edit(m, (c) => {
-    const pt = pointOf(c, at ?? [0, 0]);
-    if (pt.error) return pt.error;
+    const at0 = pointOf(c, at ?? [0, 0]);
+    if (at0.error) return at0.error;
+    const pt = snapped(c, type, at0, rot);
     pid = id || newId(c, type);
     if (partIn(c, pid) || c.wires.some((w) => w.id.toLowerCase() === pid.toLowerCase())) return `${pid}: the circuit has a part or a wire named so`;
     const p = { id: pid, type, x: pt[0], y: pt[1], ...(rot ? { rot } : {}), ...(label ? { label } : {}) };
@@ -51,8 +62,9 @@ export function addPart(m, { type, at, rot = 0, label, id } = {}) {
 }
 
 // ------------------------------------------------------------------ moves that keep the connections (#4059, #4065)
-// a part and what it carries: a breadboard's, the parts with a pin in one of its holes
+// a part and what it carries: a breadboard's, the parts with a pin in one of its holes; a board's, the shields on it (#6321)
 function carried(c, p) {
+  if (partDef(p.type)?.kind === 'board') return [p, ...c.parts.filter((x) => shieldFits(partDef(x.type), partDef(p.type)) && x.x === p.x && x.y === p.y && (x.rot || 0) === (p.rot || 0))];
   if (partDef(p.type)?.kind !== 'breadboard') return [p];
   const holes = new Set(partHoles(p).map((q) => `${q.x},${q.y}`));
   return [p, ...c.parts.filter((x) => x !== p && partDef(x.type)?.kind !== 'breadboard' && partPins(x).some((q) => holes.has(`${q.x},${q.y}`)))];
@@ -72,11 +84,14 @@ function carry(c, ps, f, rot, keep) {
 
 // the parts not moved whose leads the parts `ps` moved by f land on (#5162): a moved lead on another part's lead, or a
 // moved breadboard's hole under it, a contact the move would make (a lead in a breadboard's hole not moved is how a part
-// goes on it); none when a lead stays where it was
+// goes on it); none when a lead stays where it was; a shield's pin on its board's header pin of the same name is how it
+// goes on the board (#6321)
 function landsOn(c, ps, f) {
   const lead = (p) => partDef(p.type)?.kind === 'breadboard' ? partHoles(p) : partPins(p);
-  const at = new Set(ps.flatMap(lead).map((q) => [q.x, q.y]).filter((o) => { const n = f(o); return n[0] !== o[0] || n[1] !== o[1]; }).map((o) => f(o).join(',')));
-  return c.parts.filter((x) => !ps.includes(x) && partDef(x.type)?.kind !== 'breadboard' && partPins(x).some((q) => at.has(`${q.x},${q.y}`))).map((x) => x.id);
+  const at = new Map();   // a moved lead's new point -> { part, pin }
+  for (const p of ps) for (const q of lead(p)) { const n = f([q.x, q.y]); if (n[0] !== q.x || n[1] !== q.y) at.set(n.join(','), { p, q }); }
+  const header = (a, qa, b, qb) => qa.name === qb.name && (shieldFits(partDef(a.type), partDef(b.type)) || shieldFits(partDef(b.type), partDef(a.type)));
+  return c.parts.filter((x) => !ps.includes(x) && partDef(x.type)?.kind !== 'breadboard' && partPins(x).some((q) => { const o = at.get(`${q.x},${q.y}`); return o && !header(o.p, o.q, x, q); })).map((x) => x.id);
 }
 // the parts `ps` carried by f, refused when they land on other parts' leads: the message, or null
 function carryOff(c, p, f, rot, keep, what) {
@@ -86,13 +101,15 @@ function carryOff(c, p, f, rot, keep, what) {
   return null;
 }
 
-/** A part moved: its pin 1 to `at`; a breadboard with the parts on it; `keep` (default): its wires' ends with it. Refused
- *  when it would land on the leads of other parts (#5162). */
+/** A part moved: its pin 1 to `at`; a breadboard with the parts on it, a board with its shield (#6321); `keep` (default):
+ *  its wires' ends with it. Refused when it would land on the leads of other parts (#5162); a shield near a board it fits
+ *  goes onto it. */
 export const movePart = (m, id, at, { keep = true } = {}) => edit(m, (c) => {
   const p = partIn(c, id);
   if (!p) return `no part ${id} in the circuit`;
-  const pt = pointOf(c, at);
-  if (pt.error) return pt.error;
+  const at0 = pointOf(c, at);
+  if (at0.error) return at0.error;
+  const pt = snapped(c, p.type, at0, p.rot);   // (a shield onto a board, #6321)
   const dx = pt[0] - p.x, dy = pt[1] - p.y;
   return carryOff(c, p, ([x, y]) => [x + dx, y + dy], 0, keep, 'moved there');
 });

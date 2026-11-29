@@ -22,6 +22,7 @@ import { normalizeCircuit } from './circuit.js';
 import { readRegmap } from './regmap.js';
 
 import { sdText } from './circuit-sd.js';
+import { displayText } from './circuit-shields.js';
 
 export { esp32EngineText };   // (the views' console lines, #5658)
 
@@ -155,6 +156,8 @@ export function systemReport({ sim, wires, terminals, regmaps = {} }) {
   // (its graphic OLEDs', #5336)
   // (its buzzers, #5454: sounding, and at what)
   for (const [id, a] of parts.filter(([, x]) => x.buzzers)) for (const [k, s] of Object.entries(a.buzzers())) lines.push(`circuit ${id}: ${k} ${s.sounding ? `sounds at ${s.hz} Hz` : 'is silent'}`);
+  // (its shields, #6321: the Multi-function Shield's display as one reads it)
+  for (const [id, a] of parts.filter(([, x]) => x.shields)) for (const [k, s] of Object.entries(a.shields())) lines.push(`circuit ${id}: ${k} shows |${displayText(s.digits)}|`);
   // (its stepper motors, #5476: where their shafts are)
   for (const [id, a] of parts.filter(([, x]) => x.steppers)) for (const [k, s] of Object.entries(a.steppers())) lines.push(`circuit ${id}: ${k} at ${s.steps} half steps (${s.angle}°)`);
   // (its SD cards, #5477: their state, each block written and its first bytes' text)

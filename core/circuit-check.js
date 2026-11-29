@@ -8,6 +8,7 @@ import { reservedError } from './reserved.js';
 import { checkModels } from './circuit-kicad-hdl.js';
 import { keypadKey } from './circuit-keypad.js';
 import { resistiveLinks } from './circuit-analog-parts.js';
+import { headerPins, shieldOffBoard } from './circuit-shields.js';
 
 // a name of the HDL: an identifier (core/ident.js), not a reserved word of VHDL or Verilog (core/reserved.js), nor a
 // name the generated VHDL uses itself
@@ -24,9 +25,11 @@ export function checkCircuit(m, nets = circuitNets(m), { modules = null, runner 
   const say = { err: (message, ref) => out.push({ severity: 'error', message, ref }), warn: (message, ref) => out.push({ severity: 'warning', message, ref }) };
   const ids = checkNames(m, say);
   for (const w of m.wires) if (ids.has(w.id.toLowerCase())) say.err(`A wire and a part are both named ${w.id}`, { kind: 'wire', id: w.id });
-  // two pins on one point (a hole holds one lead)
+  // two pins on one point (a hole holds one lead; a shield's pin on its board's header pin one, #6321)
+  const defOf = (id) => partDef(m.parts.find((x) => x.id === id)?.type);
   for (const [k, s] of nets.at) {
-    if (s.pins.length > 1) say.err(`${s.pins.map(pinText).join(' and ')} are on the same ${s.holes.length ? `hole (${s.holes[0].name})` : 'point'} (${k})`, part(s.pins[1].part));
+    const pins = headerPins(s.pins, defOf);
+    if (pins.length > 1) say.err(`${pins.map(pinText).join(' and ')} are on the same ${s.holes.length ? `hole (${s.holes[0].name})` : 'point'} (${k})`, part(pins[1].part));
   }
   checkNets(nets, say);
   const driven = drivenNets(nets, m, say);
@@ -36,6 +39,7 @@ export function checkCircuit(m, nets = circuitNets(m), { modules = null, runner 
     // (a project's KiCad part with no logic, #4280: drawn only)
     else if (d?.kind === 'model') continue;   // (checkModels, below)
     else if (d?.kind === 'drawn') say.warn(`${p.id} (${d.kicad.value}) is drawn only: it is not simulated and its pins drive nothing`, part(p.id));
+    else if (d?.kind === 'shield') { const off = shieldOffBoard(p, d, nets, defOf); if (off) say.warn(off, part(p.id)); }   // (#6321)
     else if (d?.kind === 'lcd') checkLcd(p, d, nets, say);
     else if (d?.kind === 'servo') checkServo(p, d, nets, driven, say);
     else if (d?.kind === 'buzzer') checkBuzzer(p, d, nets, driven, say);

@@ -10,6 +10,7 @@ import { createSsd1306 } from './circuit-oled.js';
 import { createLm75 } from './circuit-lm75.js';
 import { createServo } from './circuit-servo.js';
 import { createBuzzer } from './circuit-buzzer.js';
+import { createMfs } from './circuit-shields.js';
 import { createStepper } from './circuit-stepper.js';
 import { createSdSpi } from './circuit-sd.js';
 import { createSonar } from './circuit-sonar.js';
@@ -66,6 +67,11 @@ export function setupDevice(p, d, { at, addDriver, level }) {
   if (d.kind === 'stepper') {   // (a stepper motor, #5476: its coils' inputs read while it is powered)
     const ic = { part: p, def: d, stepper: createStepper(), vcc: at('VCC'), gnd: at('GND'), ins: ['IN1', 'IN2', 'IN3', 'IN4'].map(at), was: false };
     return { ic, reads: [ic.vcc, ic.gnd, ...ic.ins] };
+  }
+  // (the Multi-function Shield, #6321: its 74HC595s clocked on D7, D8 read, latched on D4; its buzzer on D3, active low)
+  if (d.type === 'mfs') {
+    const ic = { part: p, def: d, mfs: createMfs(), vcc: at('5V'), gnd: at('GND'), data: at('D8'), clk: at('D7'), lat: at('D4'), bz: at('D3'), was: { on: false, clk: '0', lat: '0' } };
+    return { ic, reads: [ic.vcc, ic.gnd, ic.clk, ic.lat, ic.bz] };
   }
   if (d.kind === 'buzzer') {
     const ic = { part: p, def: d, buzzer: createBuzzer(), sig: at('+'), ref: at('−'), was: false };
@@ -155,6 +161,16 @@ export function evaluateDevice(ic, { powered, level, now, drive, wake, input, an
     ic.stepper.coils(on ? ic.ins.reduce((b, net, k) => b | (level(net) === '1' ? 1 << k : 0), 0) : 0, now());
     return true;
   }
+  if (ic.mfs) {   // (a rise of D7 shifts D8 in, a rise of D4 latches; the buzzer sounds while D3 is 0; unpowered: all off)
+    const on = powered(ic), t = now(), clk = level(ic.clk), lat = level(ic.lat);
+    if (!on) { if (ic.was.on) ic.mfs.reset(t); } else {
+      if (ic.was.clk !== '1' && clk === '1') ic.mfs.clock(level(ic.data) === '1');
+      if (ic.was.lat !== '1' && lat === '1') ic.mfs.latch(t);
+      ic.mfs.buzzer.edge(level(ic.bz) === '0' ? '1' : '0', t);
+    }
+    ic.was = { on, clk, lat };
+    return true;
+  }
   if (ic.buzzer) {   // (its + read while its − is at 0; else silent)
     const on = level(ic.ref) === '0';
     if (!on) { if (ic.was) ic.buzzer.stop(now()); } else ic.buzzer.edge(level(ic.sig) === '1' ? '1' : '0', now());
@@ -213,7 +229,7 @@ export function deviceViews(ics, { now, evaluate, update }) {
     servos: () => Object.fromEntries(ics.filter((x) => x.servo).map((x) => [x.part.id, x.servo.state(now())])),
     /** each Pmod DA2's DACs and Pmod AD1's ADCs (#5384): { code, pd, writes } and { code, samples } */
     pmods: () => Object.fromEntries(ics.filter((x) => x.da2 || x.ad1).map((x) => [x.part.id, (x.da2 ?? x.ad1).map((c) => c.state())])),
-    servoWarnings: () => ics.filter((x) => x.servo || x.buzzer || x.sonar || x.dht || x.stepper || x.sd?.card).flatMap((x) => (x.servo || x.buzzer || x.sonar || x.dht || x.stepper || x.sd.card).warnings.map((w) => `${x.part.id}: ${w.text}`)),
+    servoWarnings: () => ics.filter((x) => x.servo || x.buzzer || x.mfs || x.sonar || x.dht || x.stepper || x.sd?.card).flatMap((x) => (x.servo || x.buzzer || x.mfs?.buzzer || x.sonar || x.dht || x.stepper || x.sd.card).warnings.map((w) => `${x.part.id}: ${w.text}`)),
     /** each buzzer's state now: { sounding, hz, how } (#5454) */
     /** each stepper motor's state: { steps, angle, coils } (#5476) */
     /** each SD card's state: { stage, written, last } (#5477) */
@@ -223,7 +239,10 @@ export function deviceViews(ics, { now, evaluate, update }) {
     /** an SD card's block's bytes (#5477) */
     sdBlock: (id, n) => ics.find((x) => x.sd && x.part.id === id)?.sd.card.block(n) ?? null,
     steppers: () => Object.fromEntries(ics.filter((x) => x.stepper).map((x) => [x.part.id, x.stepper.state()])),
-    buzzers: () => Object.fromEntries(ics.filter((x) => x.buzzer).map((x) => [x.part.id, x.buzzer.state(now())])),
+    buzzers: () => Object.fromEntries(ics.filter((x) => x.buzzer || x.mfs).map((x) => [x.part.id, (x.buzzer ?? x.mfs.buzzer).state(now())])),
+    /** each shield's state (#6321): the Multi-function Shield's { digits (each [a…g, dp] on/off, seen with the eye's
+     *  persistence), raw: { segments, select }, buzzer } */
+    shields: () => Object.fromEntries(ics.filter((x) => x.mfs).map((x) => [x.part.id, x.mfs.state(now())])),
     /** each ultrasonic range sensor's state: { cm, measuring, echo (its last, µs) } (#5456) */
     /** each motion sensor's state: { moving, out, blind } (#5463) */
     pirs: () => Object.fromEntries(ics.filter((x) => x.pir).map((x) => [x.part.id, x.pir.state()])),

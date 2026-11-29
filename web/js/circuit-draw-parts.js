@@ -7,8 +7,8 @@ import { sv } from './dom.js';
 import { portName } from '/core/circuit.js';
 
 const P = 20;
-// a display's segment from a to b, t thick: a long hexagon, its ends pointed
-function segment([ax, ay], [bx, by], t) {
+// a display's segment from a to b, t thick: a long hexagon, its ends pointed (a shield's display's too, circuit-draw-shield.js)
+export function segment([ax, ay], [bx, by], t) {
   const l = Math.hypot(bx - ax, by - ay), ux = (bx - ax) / l, uy = (by - ay) / l, nx = -uy * t, ny = ux * t;
   const g = t * 0.9, A = [ax + ux * g, ay + uy * g], B = [bx - ux * g, by - uy * g];
   const pts = [[A[0] - ux * t, A[1] - uy * t], [A[0] + nx, A[1] + ny], [B[0] + nx, B[1] + ny], [B[0] + ux * t, B[1] + uy * t], [B[0] - nx, B[1] - ny], [A[0] - nx, A[1] - ny]];

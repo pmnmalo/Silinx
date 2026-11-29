@@ -821,7 +821,9 @@ Shield, the MCP's `edit_system` `add_shield`: a half breadboard, its supply and 
 Board project; the Design pane's top row is the board, the shield's row under it; the board's Emulate Node and Simulate
 Node run the board with its shield (`withShield`); the mode changes keep it (up, a circuit node of the System; down to
 the board, its shield with it). The Explorer 16/32 has its own buttons and display, and no part for a circuit: no
-shield.
+shield. A real shield that plugs onto the board's headers (the Multi-function Shield, #6321) is a part of
+that circuit, placed on the board: its pins are the board's header's, joined with no wire
+([circuits-reference.md](user/en/circuits-reference.md)).
 
 A System drawn only as a circuit would lose the protocol level: the decoders, the speed and the links' checks.
 
