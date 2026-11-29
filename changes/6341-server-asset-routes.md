@@ -1,0 +1,2 @@
+In detail:
+- createApp's routes for the folders outside web/ (core/, the packages' sources, the vendor packages, the downloaded firmware) and their helpers (`ASSET_CSP`, the document filter, `keptAsset`) moved as they were to `server/asset-routes.js` (`mountAssets(app, root)`, called where they were), so createApp is under 300 lines again; `server/server.js` still exports `ASSET_CSP`; no behaviour changed (#6341).
