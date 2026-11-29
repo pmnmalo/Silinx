@@ -92,6 +92,10 @@ export const MENU_PARITY = {
   'View > Skin > Easter': { view: VIEW },
   'View > Skin > Summer': { view: VIEW },
   'View > Skin > Autumn': { view: VIEW },
+  // (the user's own skins: kept in that browser's preferences, a view setting of the browser the MCP server never sees)
+  'View > Skin > Import Skin…': { view: VIEW },
+  'View > Skin > Export Skin…': { view: VIEW },
+  'View > Skin > Remove Skin…': { view: VIEW },
   'Project > New Source…': ['new_source', 'clock_manager', 'block_memory', 'test_bench_wizard', 'constraints_wizard'],
   'Project > Add to Project…': ['add_to_project'],
   'Project > Import Source…': ['import_source'],

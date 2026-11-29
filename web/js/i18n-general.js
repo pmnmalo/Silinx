@@ -387,6 +387,11 @@ export const PT = {
   // (View ▸ Skin: the window's seasonal look, web/js/skin-pref.js, core/skins.js, #6347)
   'Skin': 'Aspeto', 'Automatic (by Date)': 'Automático (pela data)', 'No Skin': 'Sem aspeto', 'Winter Holidays': 'Festas de inverno', 'New Year': 'Ano Novo',
   'Carnival': 'Carnaval', 'Easter': 'Páscoa', 'Summer': 'Verão', 'Autumn': 'Outono',
+  // (the user's own skins: web/js/skins-user.js; the console's lines: i18n.js PT_PATTERNS)
+  'Import Skin…': 'Importar Aspeto…', 'Export Skin…': 'Exportar Aspeto…', 'Remove Skin…': 'Remover Aspeto…', 'Import Skin': 'Importar Aspeto',
+  'Export Skin': 'Exportar Aspeto', 'Remove Skin': 'Remover Aspeto', 'Skin file:': 'Ficheiro do aspeto:', 'Skin:': 'Aspeto:', 'Choose a skin\'s file.': 'Escolha o ficheiro de um aspeto.',
+  'A skin\'s file (.json): colours and small drawings for the window\'s frame, checked before it is kept in this browser.': 'O ficheiro de um aspeto (.json): cores e pequenos desenhos para a moldura da janela, verificados antes de ficarem guardados neste navegador.',
+  'You have no skins of your own: Import Skin… adds one': 'Não tem aspetos seus: Importar Aspeto… acrescenta um',
   // (the notation of the Boolean expressions shown, #3915)
   'Boolean Notation': 'Notação Booleana', 'Electronics / Engineering': 'Eletrónica / Engenharia', 'Text only': 'Só texto', 'Logic / Set theory': 'Lógica / Teoria de conjuntos',
   // (the standard of the schematics' gates, #4113)

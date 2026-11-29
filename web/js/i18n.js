@@ -50,6 +50,13 @@ const PT_FF = [['synchronous set and reset (S over R)', 'set e reset síncronos 
   ['clock enable', 'habilitação do relógio'], ['asynchronous clear', 'clear assíncrono'], ['asynchronous preset', 'preset assíncrono'],
   ['synchronous reset', 'reset síncrono'], ['synchronous set', 'set síncrono']];
 const PT_PATTERNS = [
+  // the user's own skins (web/js/skins.js, skins-user.js, #6347): the names as they are, the reasons as core/skin-check.js says them
+  [/^The skin file '(.+)' was not imported: (.+)\.$/s, "O ficheiro de aspeto '$1' não foi importado: $2."],
+  [/^Skin "(.+)" (imported|replaced) from '(.+)' and shown \(View ▸ Skin\)\.$/s, (m, n, how, f) => `Aspeto "${n}" ${how === 'imported' ? 'importado' : 'substituído'} de '${f}' e mostrado (Ver ▸ Aspeto).`],
+  [/^Skin "(.+)" exported as (.+)\.$/s, 'Aspeto "$1" exportado como $2.'],
+  [/^Skin "(.+)" removed from this browser\.$/s, 'Aspeto "$1" removido deste navegador.'],
+  [/^A skin kept in this browser was left out: (.+)\.$/s, 'Um aspeto guardado neste navegador foi deixado de fora: $1.'],
+  [/^The skin was not removed: this browser did not keep the change \((.+)\)\.$/s, 'O aspeto não foi removido: este navegador não guardou a alteração ($1).'],
   [/^CH(\d): none$/, 'CH$1: nenhum'],   // (the emulator's oscilloscope, #5383)
   [/^(\d+) states?(?: · (\d+) every-cycle blocks?)?$/, (m, n, b) => `${n} estado${n === '1' ? '' : 's'}${b ? ` · ${b} bloco${b === '1' ? '' : 's'} de cada ciclo` : ''}`],   // (the ASM editor's toolbar, #2730)
   // the serial terminal's rates (#2536)

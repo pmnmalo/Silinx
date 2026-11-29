@@ -26,7 +26,10 @@ tablet and a phone, and the teacher's tools (guided labs, links, VS Code, mergin
   December to 2 January, Carnival (Saturday to Ash Wednesday), Easter (Maundy Thursday to Easter Monday), Summer (21
   June to 22 September) and Autumn (24 October to 2 November). *Automatic (by Date)* is the default, *No Skin* turns
   it off, and `?skin=off` in the address turns it off for that page. A skin never changes a document, the console, a
-  menu, a label or what anything does, and has no motion when the system asks for reduced motion.
+  menu, a label or what anything does, and has no motion when the system asks for reduced motion. *Import Skin…* adds
+  a skin of your own from its file (a JSON manifest of colours and small drawings, checked before it is kept in this
+  browser: see [SECURITY.md](../../../SECURITY.md#a-skin-from-outside-6347)); *Export Skin…* saves one as its file,
+  *Remove Skin…* removes it.
 - **Internationalised interface**: English and Portuguese (*Settings ▸ Language*; the browser language
   is used by default). Translations live in `web/js/i18n.js`: adding a language is adding a
   dictionary. Code, tool output and design names are never translated.
