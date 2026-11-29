@@ -116,6 +116,7 @@ test('#5898 a Pico on its shield (MicroPython on its own firmware): the switch o
 
 test('#5898 an ESP32 on its shield: the switch on GPIO4 read, GPIO2 lighting the LED; edit_system\'s add_shield alone, a second refused', async () => {
   await wired('ek', 'esp32-devkitc', 'GPIO4', 'GPIO2', 'from machine import Pin\nimport time\nb = Pin(4, Pin.IN)\nled = Pin(2, Pin.OUT)\nwhile True:\n    led.value(b.value())\n    time.sleep_ms(1)\n');
+  await P.trustProject('ek');   // (its ESP32's MicroPython runs on this computer: a trusted project's only, #6245)
   assert.deepEqual(await run('ek', false), [{ S1: false }, { D1: 'off' }]);
   assert.deepEqual(await run('ek', true), [{ S1: true }, { D1: 'on' }]);
   const again = await call('edit_system', { project: 'ek', file: 'ek.sys.json', edits: [{ action: 'add_shield' }] });
