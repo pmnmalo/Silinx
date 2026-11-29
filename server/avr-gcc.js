@@ -61,9 +61,14 @@ export async function avrGccFolder({ log = () => {}, fetchFn = fetch, pin = AVR_
       fs.mkdirSync(path.join(tmp, path.dirname(f)), { recursive: true });
       fs.writeFileSync(path.join(tmp, f), b);
     }
-    fs.rmSync(dir, { recursive: true, force: true });
-    fs.mkdirSync(path.dirname(dir), { recursive: true });
-    fs.renameSync(tmp, dir);
+    // (another process may have kept it meanwhile, the tests' shared folder on a cold cache, #6287: its folder used,
+    // never deleted under a process compiling from it; a rename refused for a folder kept whole, the same)
+    if (whole(dir)) fs.rmSync(tmp, { recursive: true, force: true });
+    else {
+      fs.rmSync(dir, { recursive: true, force: true });
+      fs.mkdirSync(path.dirname(dir), { recursive: true });
+      try { fs.renameSync(tmp, dir); } catch (e) { fs.rmSync(tmp, { recursive: true, force: true }); if (!whole(dir)) throw e; }
+    }
     if (!whole(dir)) { fs.rmSync(dir, { recursive: true, force: true }); throw new Error(`${pin.package} downloaded from ${pin.url}: its files are not its SHA256SUMS'`); }
     log(`avr-gcc: ${pin.package} ${pin.version} kept in ${dir}.`);
   }
