@@ -8,7 +8,7 @@ import path from 'node:path';
 import { execFileSync, spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { readTimings } from '../scripts/test-shard.mjs';
-import { imports, dataPaths, relatedTests, reexportsOnly, reexported, pageImports, shardOf, planShards, PART_MINUTES, MAX_PARTS, sources, REPO_WIDE, withRepoWide, mcpTools, UNTESTED_DEPTH, HUBS, HUB_IMPORTERS } from '../scripts/related-tests.mjs';
+import { imports, dataPaths, entryFiles, relatedTests, reexportsOnly, reexported, pageImports, shardOf, planShards, PART_MINUTES, MAX_PARTS, sources, REPO_WIDE, withRepoWide, mcpTools, UNTESTED_DEPTH, HUBS, HUB_IMPORTERS } from '../scripts/related-tests.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -98,6 +98,36 @@ test('related tests: the data a source reads, named from its own place (#772)', 
   assert.deepEqual(dataPaths('core/a.js', `const d = path.join(${here}, 'db', \`\${device}-lut.json\`);`), ['core/db']);
   assert.deepEqual(dataPaths('core/a.js', "const s = parts.join(', '); const t = names.join(sep);"), []);
   assert.deepEqual(dataPaths('core/a.js', ''), []);
+});
+
+test('#6292 related tests: a worker\'s or a child process\'s entry file, an edge as an import is', () => {
+  const here = 'path.dirname(fileURLToPath(import.meta.url))';
+  assert.deepEqual(entryFiles('server/ngspice.js', "const w = new Worker(new URL('./ngspice-worker.js', import.meta.url), { workerData });"), ['server/ngspice-worker.js']);
+  assert.deepEqual(entryFiles('core/system-sim-zynq.js', "const w = new Worker('/js/zynq-ps-worker.js', { type: 'module' });"), ['web/js/zynq-ps-worker.js']);
+  assert.deepEqual(entryFiles('core/a.js', "new Worker('/core/b-worker.js'); new SharedWorker(\"/packages/p/src/w.mjs\");").sort(), ['core/b-worker.js', 'packages/p/src/w.mjs']);
+  assert.deepEqual(entryFiles('server/grade.js', `const HERE = ${here};\nspawn(process.execPath, [path.join(HERE, 'grade-run.js')]);`), ['server/grade-run.js']);
+  // data, a package's name, a worker of a variable: no entry file
+  assert.deepEqual(entryFiles('server/a.js', `const d = path.join(${here}, 'db'); new Worker(file); new Worker('x.js'); new URL('./w.json', import.meta.url);`), []);
+  const files = {
+    'server/ngspice.js': "export function run() { return new Worker(new URL('./ngspice-worker.js', import.meta.url)); }",
+    'server/ngspice-worker.js': "import { parse } from '../core/spice.js';",
+    'core/spice.js': '',
+    'server/grade.js': `const HERE = ${here};\nexport const go = () => spawn(process.execPath, [path.join(HERE, 'grade-run.js')]);`,
+    'server/grade-run.js': '',
+    'test/ngspice.test.js': "import { run } from '../server/ngspice.js';",
+    'test/grade-server.test.js': "import { go } from '../server/grade.js';",
+    'test/other.test.js': '',
+  };
+  assert.deepEqual(relatedTests(files, ['server/ngspice-worker.js']), { unit: ['test/ngspice.test.js'], ui: [] });
+  assert.deepEqual(relatedTests(files, ['core/spice.js']), { unit: ['test/ngspice.test.js'], ui: [] }, 'what the worker imports, through it');
+  assert.deepEqual(relatedTests(files, ['server/grade-run.js']), { unit: ['test/grade-server.test.js'], ui: [] });
+  // the repository's: each entry file the audit found selects its tests
+  const repo = sources();
+  for (const [f, t] of [['server/esp32-worker.js', 'test/system-sim-esp32.test.js'], ['server/ngspice-worker.js', 'test/ngspice.test.js'],
+    ['server/zynq-ps-worker.js', 'test/system-sim-zynq.test.js'], ['core/zynq-ps-engine.js', 'test/system-sim-zynq.test.js'],
+    ['server/grade-run.js', 'test/grade-server.test.js'], ['packages/silinx-fpga/src/nextpnr-xc7-node-worker.js', 'test/xc7-routed.test.js'],
+    ['packages/silinx-fpga/src/synth-open-node-worker.js', 'test/synth-open.test.js']])
+    assert.ok(relatedTests(repo, [f]).unit.includes(t), `${f}: ${t}`);
 });
 
 test('related tests: a changed data file, the tests of the sources that read it and of their importers (#772)', () => {
