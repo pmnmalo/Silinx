@@ -55,9 +55,12 @@ export async function projectSystemOf(name) {
   return { pj, files, file, text, model };
 }
 
-/** The plan of the System `model` of the project `name` (its files `files`): core/system-plan.js systemBuildPlan's. */
+/** The plan of the System `model` of the project `name` (its files `files`): core/system-plan.js systemBuildPlan's, its
+ *  sketches' compiler server/avr-compile.js sketchCompiler's, as the build's. */
 export async function planOf(name, model, files) {
-  const first = systemBuildPlan(model, { files, exists: new Set(files) });
+  // (an Arduino's sketch: the compiler that builds it here, Silinx's avr-gcc or arduino-cli, #6123)
+  const sketch = (await (await import('./avr-compile.js')).sketchCompiler()).kind;
+  const first = systemBuildPlan(model, { files, exists: new Set(files), sketch });
   const sources = [...new Set(first.nodes.flatMap(e => e.sources))];
   const hashes = await fileHashes(name, sources);
   const records = {}, exists = new Set(files);
@@ -66,7 +69,7 @@ export async function planOf(name, model, files) {
     const img = first.nodes.find(e => e.id === n.id).image;
     if (img && /^build\//.test(img) && await fs.stat(P.safeJoin(P.projectDir(name), img)).then(s => s.isFile(), () => false)) exists.add(img);
   }
-  return systemBuildPlan(model, { files, hashes, records, exists });
+  return systemBuildPlan(model, { files, hashes, records, exists, sketch });
 }
 
 /** The project `name`'s System's build plan. */

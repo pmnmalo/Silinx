@@ -1,11 +1,12 @@
 // Silinx - a System's build and programming plan (#5489, roadmap #5479's phase 2, docs/SYSTEMS.md): each node's steps,
 // the FPGA nodes first, then the microcontrollers (which leave reset once the FPGAs are configured): its build (the
-// Silinx toolchain to its bitstream, arduino-cli to its sketch's .hex, XC16 to a PIC24's C's, #5482), its image, its programmer, and its state: up to
+// Silinx toolchain to its bitstream, Silinx's avr-gcc or arduino-cli to its sketch's .hex (the one that builds it here,
+// #6123), XC16 to a PIC24's C's, #5482), its image, its programmer, and its state: up to
 // date, out of date (a source changed, added or removed, or its description), not built, given (a .hex with no sketch:
 // nothing to build), or not buildable, said why. A node's build records what it was built from (`buildRecord`: its
 // description and its sources' hashes), written next to its output (server/system-plan.js) whichever process built it.
 //
-//   const plan = systemBuildPlan(sys, { files, hashes, records, exists });
+//   const plan = systemBuildPlan(sys, { files, hashes, records, exists, sketch });
 //   plan.nodes.map(planLine);   // the console's lines, one a node
 //
 // Isomorphic ES module, no DOM.
@@ -90,7 +91,7 @@ function withState(e, n, { hashes, records, exists }) {
 }
 
 // a microcontroller node's entry
-function mcuEntry(n, { files, hashes, records, exists }) {
+function mcuEntry(n, { files, hashes, records, exists, sketch: compiler }) {
   const b = mcuBoard(n.board);
   const e = { id: n.id, kind: 'mcu', board: n.board || null, build: null, image: null, programmer: null, sources: [] };
   if (!b) return { ...e, state: 'not buildable', reason: `no microcontroller board '${n.board ?? ''}'` };
@@ -118,7 +119,7 @@ function mcuEntry(n, { files, hashes, records, exists }) {
   if (asm) return withState({ ...e, build: 'avr-asm', image: asm.hex, programmer: 'avrdude', sources: asmSources(files, n.id) }, n, { hashes, records, exists });
   const sketch = refused ? null : nodeSketch(n, files);
   if (sketch && !sketch.error) {
-    return withState({ ...e, build: 'arduino-cli', image: sketch.hex, programmer: 'avrdude', sources: sketchSources(files, n.id) }, n, { hashes, records, exists });
+    return withState({ ...e, build: compiler, image: sketch.hex, programmer: 'avrdude', sources: sketchSources(files, n.id) }, n, { hashes, records, exists });
   }
   const fw = n.firmware || null;
   if (fw && exists.has(fw)) return { ...e, image: fw, programmer: 'avrdude', state: 'given', reason: `its firmware ${fw}, no sketch to compile` };
@@ -127,14 +128,16 @@ function mcuEntry(n, { files, hashes, records, exists }) {
 
 /**
  * The System `sys`'s plan: { nodes: [entry] } in the order they are built and programmed, the FPGA nodes first (in the
- * document's order), then the microcontrollers. An entry: { id, kind, board, build ('silinx' | 'arduino-cli' | 'avr-asm' | 'xc16' | 'pic24-asm' | null),
+ * document's order), then the microcontrollers. An entry: { id, kind, board, build ('silinx' | 'avr-gcc' | 'arduino-cli' | 'avr-asm' | 'xc16' | 'pic24-asm' | null),
  * image (the bitstream or the firmware it programs, or null), programmer ('jtag' | 'avrdude' | 'pickit' | 'repl', or null), sources (the
  * files it is built from), state ('up to date' | 'out of date' | 'not built' | 'given' | 'nothing to build' | 'not
  * buildable'), reason (text, or null) }. `files`: the project's; `hashes`: their hashes; `records`: each node's
- * buildRecord of its last build (or none); `exists`: the files that are there (the images among them).
+ * buildRecord of its last build (or none); `exists`: the files that are there (the images among them); `sketch`: what
+ * compiles an Arduino's sketch here (#6123: server/avr-compile.js sketchCompiler's kind, 'avr-gcc' or 'arduino-cli';
+ * the browser's avr-gcc).
  */
-export function systemBuildPlan(sys, { files = [], hashes = {}, records = {}, exists = null } = {}) {
-  const ctx = { files, hashes, records, exists: exists instanceof Set ? exists : new Set(exists || files) };
+export function systemBuildPlan(sys, { files = [], hashes = {}, records = {}, exists = null, sketch = 'avr-gcc' } = {}) {
+  const ctx = { files, hashes, records, exists: exists instanceof Set ? exists : new Set(exists || files), sketch };
   const nodes = sys?.nodes || [];
   return { nodes: [
     ...nodes.filter(n => n.kind === 'fpga').map(n => fpgaEntry(n, ctx)),
@@ -145,7 +148,7 @@ export function systemBuildPlan(sys, { files = [], hashes = {}, records = {}, ex
 /** Whether Build builds the entry: it has a build and is not up to date (`force`: up to date too, a node's own Build). */
 export const needsBuild = (e, force = false) => !!e.build && (force || e.state !== 'up to date');
 
-const BUILDS = { silinx: 'built by the Silinx toolchain', 'arduino-cli': 'compiled by arduino-cli', 'avr-asm': 'assembled by Silinx\'s AVR assembler', xc16: 'compiled by XC16', 'pic24-asm': 'assembled by silinx-pic24\'s assembler' };
+const BUILDS = { silinx: 'built by the Silinx toolchain', 'avr-gcc': 'compiled by Silinx\'s avr-gcc', 'arduino-cli': 'compiled by arduino-cli', 'avr-asm': 'assembled by Silinx\'s AVR assembler', xc16: 'compiled by XC16', 'pic24-asm': 'assembled by silinx-pic24\'s assembler' };
 
 /** The console's line of a plan's entry: `<id>: <state> (<reason>): <built…> to <image>, programmed <how>`. */
 export function planLine(e) {
