@@ -59,7 +59,7 @@ uiTest('#6144 the Start, Collaboration and Teaching pages alike: padding, boxes,
   alike(light, 'light');
   // the pages' padding, the shared .page's: no padding of the Start page's own
   assert.ok(light.start.inset[0] >= 14, `the Start page's boxes inset as the others' (${light.start.inset[0]}px)`);
-  // dark (each interface's: web/css/silinx.css, web/css/ise-dark.css), as light
+  // dark (web/css/silinx.css), as light
   await page.eval(async () => (await import('/js/silinx.js')).setTheme('dark'));
   try {
     await page.waitFor(() => document.documentElement.dataset.theme === 'dark', [], { what: 'dark' });
