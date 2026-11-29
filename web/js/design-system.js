@@ -142,7 +142,8 @@ function systemRow(treeItem, select) {
   const sys = readSystem(designState.viewTexts?.[f] || '').system;
   const menu = e => systemContextMenu(e, f);
   // (a node's row: its device's items first, #5878: New Source…, Import Source…, an FPGA node's I/O Pin Planning)
-  const nodeMenu = (e, n) => import('./device-menu.js').then(m => systemContextMenu(e, f, m.deviceItems({ node: n })));
+  // (a Board project's board: its device's items alone, no System's, #6322)
+  const nodeMenu = (e, n) => import('./device-menu.js').then(async m => (single ? (await import('./ui.js')).popupMenu(m.deviceItems({ node: n }), e.clientX, e.clientY) : systemContextMenu(e, f, m.deviceItems({ node: n }))));
   // (a processor board's Board project, #5756: its one node the top row, its board's; no System row; its shield's row under
   // it, #5898: core/processor-shield.js)
   const mcus = nodes.filter(n => n.kind === 'mcu');
