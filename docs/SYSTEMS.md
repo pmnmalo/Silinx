@@ -1143,7 +1143,7 @@ boards show since the last.
 
 **A processor board's own serial port and header pins** (#5885). An Arduino Uno's or Nano's `Serial` (D1, D0) and the
 Explorer 16/32's USB-UART (the MCP2221A on RF5 and RF4, the UART the program maps there through PPS) are a terminal of
-their own, `<id>.usb` ("uno · Serial (USB) · 9600 8N1"), when the board is alone (its Board project), no link takes the UART and no other wire (a shield's, a
+their own, `<id>.usb` ("uno · Serial (USB) · 9600 8N1"), when the board is alone (its Board project) or with its shield (#6172), no link takes the UART and no other wire (a shield's, a
 GPIO link's) uses its pins (`core/system-usb-serial.js`: the plan's two wires and its terminal node `<id>_usb`); its baud
 and frame are the node's UART interface's when it declares one unlinked, else 9600 8N1, and a wrong baud gives garbage as
 on a real terminal. Its Real Board… joins the board's own USB serial port. A Pico's and an ESP32's USB console is their

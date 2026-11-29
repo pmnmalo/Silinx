@@ -3,7 +3,8 @@
 // program (each byte echoed plus one by the tests' echo firmware); its header pins inputs: D0 and D1 the USB serial port's,
 // not driven; D2 made a push button to 0 from its menu (a click on a pin not driven), held down: the firmware copies it
 // on D7, let go: D2's pull-up again; Held at 1 and a click turning it over to 0; each change said in the console; a
-// Pico's pins too. Portuguese: the pins' menu and titles. Both interfaces, no warnings.
+// Pico's pins too. Portuguese: the pins' menu and titles. An Uno with its shield (#6172): its USB terminal still. Both
+// interfaces, no warnings.
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { setupUi, uiTest } from './harness.js';
@@ -70,6 +71,32 @@ uiTest('#5885 an Arduino Uno alone: its Serial a USB terminal, a line typed echo
   await page.eval(dot, B, 'D0', 'pointerdown');
   assert.equal(await page.eval(() => document.querySelectorAll('.menu-popup').length), 0);
   const s = await emu(page, 'UnoUsb');
+  assert.deepEqual([s.warnings, s.errors, s.terminals], [[], [], { 'uno.usb': 'Hibc\\x0b' }]);
+  assert.deepEqual(await warnings(page), []);
+  assert.deepEqual(page.console.filter(c => c.type === 'warning' || c.type === 'warn' || c.type === 'error').map(c => c.text), []);
+});
+
+uiTest('#6172 an Arduino Uno with its shield (Add Shield): its Serial a USB terminal still, a line typed echoed', E, async (page) => {
+  await page.eval(async (n, b) => (await import('/js/processor-new.js')).createProcessorProject(n, b, 'micropython'), 'UnoShield', 'arduino-uno');
+  await page.leftTab('design');
+  await page.waitFor(n => window.Silinx.project?.name === n && document.querySelector('#hier .row'), ['UnoShield'], { what: 'UnoShield open' });
+  await env.server.api('PUT', `/api/projects/UnoShield/file?path=${encodeURIComponent('uno/blink.hex')}`, intelHex(echoProgram()));
+  await page.treeRow('#hier', 'uno', { exact: true });
+  await page.waitFor(() => [...document.querySelectorAll('#procs .row .lbl')].some(l => ['Add Shield', 'Adicionar Shield'].includes(l.textContent.trim())), [], { what: 'Add Shield' });
+  await page.eval(() => [...document.querySelectorAll('#procs .row')].find(r => ['Add Shield', 'Adicionar Shield'].includes(r.querySelector('.lbl')?.textContent.trim())).dispatchEvent(new MouseEvent('dblclick', { bubbles: true })));
+  await page.waitConsole(/UnoShield: a shield for its Arduino Uno, shield\/shield\.circ\.json/);
+  await page.waitFor(() => [...document.querySelectorAll('#hier .row .lbl')].some(e => e.textContent === 'shield'), [], { what: 'the shield\'s row' });
+  await page.treeRow('#hier', 'uno', { exact: true });
+  await page.waitFor(() => [...document.querySelectorAll('#procs .row .lbl')].some(l => ['Emulate Node', 'Emular Nó'].includes(l.textContent.trim())), [], { what: 'its processes' });
+  await page.eval(() => [...document.querySelectorAll('#procs .row')].find(r => ['Emulate Node', 'Emular Nó'].includes(r.querySelector('.lbl')?.textContent.trim())).dispatchEvent(new MouseEvent('dblclick', { bubbles: true })));
+  await page.waitFor(e => document.querySelector(`${e} .sysemu-run`)?.textContent.includes('⏸') && document.querySelector(`${e} .sys-emu-circuit[data-node="shield"]`), [EMU], { what: 'the board and its shield running', timeout: 60000 });
+  const term = `${EMU} .sys-term-out[data-term="uno.usb"]`;
+  assert.deepEqual(await page.eval(e => [...document.querySelectorAll(`${e} .sys-term-out`)].map(t => t.dataset.term), EMU), ['uno.usb']);
+  assert.equal(await page.eval(t => document.querySelector(t).closest('.sys-term').querySelector('.sys-term-cap span').textContent, term), 'uno · Serial (USB) · 9600 8N1');
+  await page.waitFor(t => document.querySelector(t)?.textContent === 'Hi', [term], { what: 'the hello', timeout: 30000 });
+  await page.eval(e => { const i = document.querySelector(e).closest('.sys-term').querySelector('.sys-term-in'); i.value = 'ab'; i.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })); }, term);
+  await page.waitFor(t => document.querySelector(t)?.textContent === 'Hibc\\x0b', [term], { what: 'the echo', timeout: 30000 });
+  const s = await emu(page, 'UnoShield');
   assert.deepEqual([s.warnings, s.errors, s.terminals], [[], [], { 'uno.usb': 'Hibc\\x0b' }]);
   assert.deepEqual(await warnings(page), []);
   assert.deepEqual(page.console.filter(c => c.type === 'warning' || c.type === 'warn' || c.type === 'error').map(c => c.text), []);

@@ -1,6 +1,6 @@
 // A processor board's USB serial port as a terminal (#5885, core/system-usb-serial.js) and its header pins as inputs
 // (core/system-emu-pins.js): which boards have one (an Arduino's Serial, the Explorer's USB-UART; a Pico's and an ESP32's
-// console their REPL's), none while a link takes the UART or another wire its pins, nor in a System of several nodes, its baud and frame the node's UART's
+// console their REPL's), none while a link takes the UART or another wire its pins, nor in a System of several nodes (but a Board project's board with its shield, #6172), its baud and frame the node's UART's
 // when declared; its terminal in the plan and the built System, an echo firmware's bytes through it; its caption, its
 // real board's peer; the header pins no wire uses, held at 0 or 1 or floating, read by the firmware (D2 copied on D7)
 // and shown as held.
@@ -50,6 +50,22 @@ test('#5885 the plan: its terminal\'s two wires; none when a wire or a held pin 
   // (a board with other nodes, a System's: none, its outputs as before)
   const two = sysOf([mcu('uno', 'arduino-uno'), mcu('nano', 'arduino-nano')]);
   assert.deepEqual([systemPlan(two).usb, systemPlan(two).wires], [[], []]);
+});
+
+test('#6172 a board with its shield (a Board project\'s, #5898): its terminal, unless the shield\'s wires take D0 or D1; none with a third node', () => {
+  const shield = { id: 'shield', kind: 'circuit', circuit: 'shield/shield.circ.json', interfaces: [], x: 320, y: 0 };
+  for (const [board, id, tx, rx] of [['arduino-uno', 'uno', 'D1', 'D0'], ['arduino-nano', 'nano', 'D1', 'D0']]) {
+    const s = sysOf([mcu(id, board), shield]);
+    assert.deepEqual(usbSerialPlan(s, []).map(u => [u.id, u.tx, u.rx]), [[`${id}.usb`, tx, rx]], board);
+    assert.deepEqual(usbSerialPlan(s, [{ from: `${id}.D5`, to: 'shield.p1' }]).map(u => u.id), [`${id}.usb`], board);
+    for (const w of [{ from: 'shield.p1', to: `${id}.${rx}` }, { from: `${id}.${tx}`, to: 'shield.p2' }]) assert.deepEqual(usbSerialPlan(s, [w]), [], board);
+  }
+  // (the plan of the Uno and its shield, its circuit not read: the circuit's error, the terminal's wires)
+  const plan = systemPlan(sysOf([mcu('uno', 'arduino-uno'), shield]));
+  assert.deepEqual([plan.errors, plan.usb.map(u => u.id), plan.wires.map(w => w.name)], [['shield: its circuit shield/shield.circ.json not read'], ['uno.usb'], ['uno_usb_rx', 'uno_usb_tx']]);
+  // (a third node, a System's; two boards and a circuit: none)
+  assert.deepEqual(usbSerialPlan(sysOf([mcu('uno', 'arduino-uno'), shield, { id: 'f', kind: 'fpga', interfaces: [] }]), []), []);
+  assert.deepEqual(usbSerialPlan(sysOf([mcu('uno', 'arduino-uno'), mcu('nano', 'arduino-nano'), shield]), []), []);
 });
 
 test('#5885 an Arduino\'s echo firmware through its USB serial terminal: its hello, a line typed echoed plus one; its caption, its real board\'s peer', async () => {
