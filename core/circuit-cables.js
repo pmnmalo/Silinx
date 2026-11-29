@@ -106,3 +106,21 @@ export function cableLabel(sys, c) {
   if (f.kind === 'gpio') { const w = Array.isArray(f.pins) ? f.pins.length : f.width ?? null; return `GPIO${w ? ` · ${w} wire${w === 1 ? '' : 's'}` : ''}`; }
   return f.kind.toUpperCase();
 }
+
+/**
+ * The System `sys` with its benches' cables among its links (#6328): each circuit node's circuit (`circuits`: { node id:
+ * its circuit, normalized }) gives its cables, each a link of its interfaces' kind, as the run takes them (the System's
+ * check says the ones refused, core/system-check-circuit.js withBenchCables; here they are left out). `isBoard(type)`:
+ * whether a part is a board. The System itself when no bench has a cable.
+ */
+export function withCableLinks(sys, circuits, { isBoard }) {
+  const links = [...(sys?.links ?? [])];
+  for (const n of (sys?.nodes ?? []).filter((x) => circuits?.[x.id]?.cables?.length)) {
+    const m = circuits[n.id];
+    for (const c of m.cables) {
+      if (links.some((l) => lc(l.id) === lc(c.id)) || cableRefusal({ ...sys, links: sys.links ?? [] }, m, c, { isBoard, except: c.id })) continue;
+      links.push(...benchLinks(sys, { cables: [c] }));
+    }
+  }
+  return links.length === (sys?.links ?? []).length ? sys : { ...sys, links };
+}
