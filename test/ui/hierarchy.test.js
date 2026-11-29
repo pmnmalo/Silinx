@@ -19,10 +19,7 @@ import { viewHdl } from '../../core/view-hdl.js';
 import { newModel } from '../../core/asm.js';
 import { newFsm } from '../../core/fsm.js';
 import { newPetri } from '../../core/petri.js';
-const IMPORT = process.env.SILINX_UI_INTERFACE === 'ise' ? 'Add Copy of Source' : 'Import Source';   // (#1501)
-
-// a module's Create Test Bench (Wizard): the ISE style interface's only (the Tasks interface's test benches on its Test page, #1330)
-const TB = process.env.SILINX_UI_INTERFACE === 'ise' ? ['Create Test Bench (Wizard)…'] : [];
+const IMPORT = 'Import Source';   // (#1501)
 
 let env;
 before(async () => { env = await setupUi(); });
@@ -173,7 +170,7 @@ uiTest('Design pane (#220, #2872): a badge opens its view; a right-click shows t
   assert.deepEqual(procs.slice(0, 2), ['View/Edit Schematic', 'Design Summary/Reports']);
   assert.ok(!procs.some((p) => /Convert to HDL|as base|Generate HDL/.test(p)), procs.join(' | '));
   // one menu on the name and on every badge (#2872): the module's, the schematic's commands in it
-  const MODULE = ['Set as Top Module', 'Open', 'Rename…', 'Duplicate…', 'Remove…', 'Check Syntax', 'View RTL Schematic', 'Edit Symbol', 'Verify Equivalence…', 'Verify Assertions…', ...TB, 'New Source…', `${IMPORT}…`, 'Source Properties…'];   // (Remove… after Duplicate…, #5897)
+  const MODULE = ['Set as Top Module', 'Open', 'Rename…', 'Duplicate…', 'Remove…', 'Check Syntax', 'View RTL Schematic', 'Edit Symbol', 'Verify Equivalence…', 'Verify Assertions…', 'New Source…', `${IMPORT}…`, 'Source Properties…'];   // (Remove… after Duplicate…, #5897)
   // (gates the top: Unset as Top Module, #1220)
   // (no Export as ISE Schematic (.sch)…, #3313: no drawing commands for a schematic)
   const GATES = ['Unset as Top Module', ...MODULE.slice(1)];
@@ -201,7 +198,7 @@ uiTest('Design pane (#220, #2872): a badge opens its view; a right-click shows t
   const TRAFFIC = withDrawing(MODULE, 'Convert to ASM chart');
   for (const b of [null, 'FSM', 'Schematic', 'VHDL-93']) assert.deepEqual(await (b ? badgeMenu(page, 'u_fsm - traffic', b) : rowMenu(page, 'u_fsm - traffic')), TRAFFIC, b);
   for (const b of [null, 'Algebra', 'Schematic', 'VHDL-93']) assert.deepEqual(await (b ? badgeMenu(page, 'u_lamps - lamps', b) : rowMenu(page, 'u_lamps - lamps')), MODULE, b);
-  const PLAIN = ['Set as Top Module', 'Open', 'Rename…', 'Duplicate…', 'Remove…', 'Check Syntax', 'View RTL Schematic', 'Edit Symbol', 'Verify Equivalence…', 'Verify Assertions…', ...TB,
+  const PLAIN = ['Set as Top Module', 'Open', 'Rename…', 'Duplicate…', 'Remove…', 'Check Syntax', 'View RTL Schematic', 'Edit Symbol', 'Verify Equivalence…', 'Verify Assertions…',
     'Convert to Schematic (editable)…', 'Convert to State Machine (ASM)…', 'Convert to State Diagram (FSM)…', 'New Source…', `${IMPORT}…`, 'Source Properties…'];
   assert.deepEqual(await badgeMenu(page, 'u_timer - timer', 'VHDL-93'), PLAIN);
   assert.deepEqual(await badgeMenu(page, 'u_display - sevenseg', 'Verilog'), PLAIN);
@@ -555,7 +552,7 @@ uiTest('a drawing\'s HDL language changed (a schematic\'s Language; a Petri net\
 
 // #2877: Set as Top Module on a module another module instantiates (b, under a): b a root, first, with the top's icon and
 // style, its sub-tree under it; a a root after it, b under it a plain instance row; the processes on b; Set as Top Module
-// on a again: the tree as before. Both interfaces; no warnings.
+// on a again: the tree as before. No warnings.
 uiTest('#2877 Set as Top Module on an instantiated module: it is the first root, the top\'s icon and style; its former parent a root after it; back on the parent, the tree as before', E, async (page) => {
   const A = 'library ieee; use ieee.std_logic_1164.all;\nentity a is port (x : in std_logic; y : out std_logic); end a;\narchitecture r of a is begin u_b : entity work.b port map (x => x, y => y); end r;\n';
   const B = 'module b(input x, output y); assign y = ~x; endmodule\n';
@@ -598,7 +595,7 @@ uiTest('#2877 Set as Top Module on an instantiated module: it is the first root,
 
 // #3500: a generate chain of 20 000 branches (Verilog's if … else if, VHDL's if … elsif), an instance in its last branch
 // and in its else: the Design pane shows both under the module (its hierarchy read in a loop, as the editor's symbols),
-// Check Syntax completes, the source opens in the editor. Both interfaces; no warnings.
+// Check Syntax completes, the source opens in the editor. No warnings.
 uiTest('#3500 a generate chain of 20 000 branches: its instances in the Design pane, Check Syntax, its source in the editor', E, async (page) => {
   const N = 20000;
   const V = `module chain #(parameter P = ${N - 1}) (input x, output y);\nif (P == 0) begin : b0 assign y = x; end\n${Array.from({ length: N - 2 }, (_, k) => `else if (P == ${k + 1}) begin : b${k + 1} assign y = x; end`).join('\n')}\nelse if (P == ${N - 1}) begin : last leaf u_leaf(.x(x), .y(y)); end\nelse begin : other leaf u_other(.x(x), .y(y)); end\nendmodule\n`;

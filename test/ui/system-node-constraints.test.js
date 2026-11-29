@@ -1,10 +1,10 @@
 // UI (#5581's part 2): a System's FPGA node's constraints file. A System document of before (its FPGA node's pins in it)
 // has them moved into the node's constraints file when its project opens, said in the console (the file the uart-avr
-// example's, line for line); the node's I/O Pin Planning (the Silinx interface's Emulate tree, opened in Emulate; the ISE
-// style's node row; alone since #5642, no User Constraints folder): its board, its module's ports, a pin changed written
+// example's, line for line); the node's I/O Pin Planning (the Silinx interface's Emulate tree, opened in Emulate;
+// alone since #5642, no User Constraints folder): its board, its module's ports, a pin changed written
 // to its file; its Check, Check Constraints (its module, its board); its Text view (the file; a node with none: the
 // table's text, the file made by its Check, the node told it; Edit Constraints (Text) of before); the System editor's
-// side panel names the file; in Portuguese. The warnings asserted. Both interfaces.
+// side panel names the file; in Portuguese. The warnings asserted.
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -18,7 +18,6 @@ before(async () => { env = await setupUi(); });
 after(async () => { await env?.teardown?.(); });
 const E = () => env;
 const DEV = { commit: 'abc1234', date: '2026-10-24 12:00' };
-const ISE = process.env.SILINX_UI_INTERFACE === 'ise';
 const EX = path.join(ROOT, 'examples/uart-avr');
 const UCF = fs.readFileSync(path.join(EX, 'fpga/uart.ucf'), 'utf8');
 const DOC = JSON.parse(fs.readFileSync(path.join(EX, 'uart_avr.sys.json'), 'utf8'));
@@ -33,19 +32,13 @@ const oldDoc = () => {
   return JSON.stringify(d, null, 2);
 };
 const BOX = '#task-emu-panel';
-// the node's I/O Pin Planning run: the Emulate tree's (the Silinx interface), the node's row's (ISE style)
+// the node's I/O Pin Planning run: the Emulate tree's
 async function run(page, label) {
-  if (ISE) {
-    await page.treeRow('#hier', 'fpga', { exact: true });
-    await page.treeRow('#procs', label, { exact: true, dbl: true });
-    return;
-  }
   await page.click('#task-switch .task-btn[data-task="emu"]');
   await page.waitFor((b, l) => [...document.querySelectorAll(`${b} .task-emu-tree .row .lbl`)].some((x) => x.textContent === l), [BOX, label], { what: label });
   await page.eval((b, l) => [...document.querySelectorAll(`${b} .task-emu-tree .row`)].find((x) => x.querySelector('.lbl').textContent === l).dispatchEvent(new MouseEvent('dblclick', { bubbles: true })), BOX, label);
 }
 const tasks = async (page) => {
-  if (ISE) return;
   await page.eval(() => localStorage.setItem('silinx.ui', 'tasks'));
   await page.reload();
   await page.waitFor(() => window.SilinxApp && window.Silinx?.startupChecked, [], { what: 'app boot' });
@@ -62,19 +55,17 @@ uiTest('#5581 #5642 an FPGA node\'s constraints file: a document of before moved
   assert.equal(fs.readFileSync(file('SysPins', 'fpga/uart.ucf'), 'utf8'), UCF);
   assert.deepEqual(JSON.parse(fs.readFileSync(file('SysPins', 'uart_avr.sys.json'), 'utf8')), DOC);
   // its I/O Pin Planning: in the Emulate tree (the Silinx interface)
-  if (!ISE) {
-    await page.click('#task-switch .task-btn[data-task="emu"]');
-    await page.waitFor((b) => document.querySelectorAll(`${b} .task-emu-tree li`).length > 5, [BOX], { what: 'the tree' });
-    const rows = await page.eval((b) => { const depth = (li) => { let d = 0; for (let p = li.parentElement.closest('li'); p; p = p.parentElement.closest('li')) d++; return d; };
-      return [...document.querySelectorAll(`${b} .task-emu-tree li`)].map((li) => `${'  '.repeat(depth(li))}${li.querySelector(':scope > .row .lbl').textContent}`); }, BOX);
-    const at = rows.indexOf('  fpga (Digilent Basys2)');   // (the node's rows: its Emulate Node's models may be drawn after it)
-    assert.deepEqual(rows.slice(at, at + 3), ['  fpga (Digilent Basys2)', '    I/O Pin Planning', '    Emulate Node']);
-  }
+  await page.click('#task-switch .task-btn[data-task="emu"]');
+  await page.waitFor((b) => document.querySelectorAll(`${b} .task-emu-tree li`).length > 5, [BOX], { what: 'the tree' });
+  const rows = await page.eval((b) => { const depth = (li) => { let d = 0; for (let p = li.parentElement.closest('li'); p; p = p.parentElement.closest('li')) d++; return d; };
+    return [...document.querySelectorAll(`${b} .task-emu-tree li`)].map((li) => `${'  '.repeat(depth(li))}${li.querySelector(':scope > .row .lbl').textContent}`); }, BOX);
+  const at = rows.indexOf('  fpga (Digilent Basys2)');   // (the node's rows: its Emulate Node's models may be drawn after it)
+  assert.deepEqual(rows.slice(at, at + 3), ['  fpga (Digilent Basys2)', '    I/O Pin Planning', '    Emulate Node']);
   // I/O Pin Planning: its board, its module, its file (in Emulate, the Silinx interface's, #5642)
   await run(page, 'I/O Pin Planning');
   await page.waitFor(() => window.SilinxApp.S.active?.id === 'pins:fpga' && document.querySelector('.doc:not([hidden]) .pin-planner .pp-table'), [], { what: 'the node\'s pin planner' });
   assert.equal(await page.eval(() => window.SilinxApp.S.active.title), 'I/O Pin Planning (fpga)');
-  if (!ISE) assert.equal(await page.eval(() => document.documentElement.dataset.task), 'emu');
+  assert.equal(await page.eval(() => document.documentElement.dataset.task), 'emu');
   // its Check: its module's ports, its board's pins
   await page.click('.doc:not([hidden]) .pp-check');
   await page.waitConsole(/^Process "Check Constraints" completed successfully$/m);
@@ -98,13 +89,8 @@ uiTest('#5581 #5642 an FPGA node\'s constraints file: a document of before moved
   assert.deepEqual(await page.eval(() => [...document.querySelectorAll('.doc:not([hidden]) .sys-pins, .doc:not([hidden]) .sys-edit-constraints')].map((b) => b.textContent)), ['I/O Pin Planning']);
   // in Portuguese
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
-  if (ISE) {
-    await page.treeRow('#hier', 'fpga', { exact: true });
-    await page.waitFor(() => [...document.querySelectorAll('#procs .row .lbl')].some((l) => l.textContent.trim() === 'Planeamento de Pinos de E/S'), [], { what: 'Portuguese' });
-  } else {
-    await page.click('#task-switch .task-btn[data-task="emu"]');
-    await page.waitFor((b) => [...document.querySelectorAll(`${b} .task-emu-tree .lbl`)].some((l) => l.textContent === 'Planeamento de Pinos de E/S'), [BOX], { what: 'Portuguese' });
-  }
+  await page.click('#task-switch .task-btn[data-task="emu"]');
+  await page.waitFor((b) => [...document.querySelectorAll(`${b} .task-emu-tree .lbl`)].some((l) => l.textContent === 'Planeamento de Pinos de E/S'), [BOX], { what: 'Portuguese' });
   assert.ok(await page.eval(() => [...document.querySelectorAll('#console-log .ln')].some((l) => /^uart_avr\.sys\.json: fpga: os seus pinos escritos no seu ficheiro de restrições fpga\/uart\.ucf/.test(l.textContent))), 'the console\'s line in Portuguese');
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en'));
   assert.deepEqual(await problems(page), []);

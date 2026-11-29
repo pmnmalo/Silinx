@@ -2,7 +2,7 @@
 // Summary/Reports and its steps' reports under them (View Synthesis Report under Synthesize, View Static Timing Report
 // under Implement Design); before a build, a report said not made yet; after its Implement Design (the Silinx
 // toolchain), each opens its file of the node's build folder, and its Design Summary its own document (the node's
-// module, device and board, its reports' links in its build folder). Portuguese; both interfaces. No warnings.
+// module, device and board, its reports' links in its build folder). Portuguese. No warnings.
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { setupUi, uiTest, makeProject } from './harness.js';
@@ -20,9 +20,8 @@ uiTest('#5632 a System\'s FPGA node\'s Design Summary and its steps\' reports in
   await page.openProject('NodeReports');
   await page.leftTab('design');
   await page.waitFor(() => [...document.querySelectorAll('#hier .row .lbl')].some((l) => l.textContent.trim() === 'zybo'), [], { what: 'the node' });
-  // (its Implement: the Silinx interface's Implement task, the ISE style's Implementation view)
-  if (process.env.SILINX_UI_INTERFACE === 'ise') await page.treeRow('#hier', 'zybo', { exact: true });
-  else await page.click('#task-switch .task-btn[data-task="impl"]');
+  // (its Implement: the Silinx interface's Implement task)
+  await page.click('#task-switch .task-btn[data-task="impl"]');
   for (const l of ['Design Summary/Reports', 'View Synthesis Report', 'View Static Timing Report']) await has(page, l);
   // (before a build: said)
   await run(page, 'View Synthesis Report');

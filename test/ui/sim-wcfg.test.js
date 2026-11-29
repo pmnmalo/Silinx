@@ -2,7 +2,7 @@
 // Save Wave Configuration and Load Wave Configuration in the ⋮ menu at the right end of the simulator's toolbar (#2839,
 // web/js/toolbar-menu.js), not on the toolbar, no Save VCD; the menu from the keyboard (Enter / Space, the arrows, Esc);
 // saved next to the test bench's source (a .wcfg, ISim's), the window changed, loaded back the same; the status line
-// (#2785) unchanged; in the Silinx, ISE style and Tasks interfaces, and in Portuguese.
+// (#2785) unchanged; in the Silinx interface (and a stored tasks, the Tasks interface of before), and in Portuguese.
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { setupUi, uiTest, makeProject, readWs } from './harness.js';
@@ -42,7 +42,7 @@ const dialogText = (page) => page.eval(() => {
     options: [...d.querySelectorAll('option')].map((o) => o.textContent), buttons: [...d.querySelectorAll('.dlg-buttons .btn')].map((b) => b.textContent) };
 });
 
-for (const ui of ['silinx', 'tasks']) {   // (the ISE style interface retired, #6331)
+for (const ui of ['silinx', 'tasks']) {
   uiTest(`#1019 ${ui}: Save and Load Wave Configuration in the toolbar's ⋮ menu (#2839; no Save VCD), the keyboard, a file of the project, the status line, in Portuguese`, E, async (page) => {
     const name = `Wcfg${ui}`;
     await makeProject(env, { name, template: 'blinky' });

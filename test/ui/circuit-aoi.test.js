@@ -3,7 +3,7 @@
 // inside its gates as its datasheet's connection diagram (each term's AND turned toward the body's middle, the NOR facing
 // its output pin), IEEE's shapes or IEC's boxes. The whole library: every IC's row has its tip and a symbol (the
 // latches' the Parts panel's own, #4505), in English and in Portuguese. Each circuit (the IC's bench: powered, its
-// inputs on switches, its outputs on LEDs) checked with no errors and no warnings; no warnings on the page. Both interfaces.
+// inputs on switches, its outputs on LEDs) checked with no errors and no warnings; no warnings on the page.
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { setupUi, uiTest, makeProject } from './harness.js';
@@ -18,20 +18,15 @@ const AOI = { 7451: { terms: 4, nors: 2 }, 7454: { terms: 4, nors: 1 }, 7455: { 
 // (the latches: a latch's symbol of the Parts panel's own, #4505)
 const LATCHES = ['7475', '7477', '74375', '74279', '74373', '74573', '74259', '74256'];   // (#4397's addressable latches too)
 
-/** Settings ▸ Schematic Symbols (View ▸ in the ISE style interface), `pick` clicked. */
+/** Settings ▸ Schematic Symbols, `pick` clicked. */
 async function chooseSymbols(page, pick) {
   await page.closeMenus();
-  const ise = await page.eval(() => document.documentElement.dataset.ui === 'ise');
-  let items;
-  if (ise) items = await page.openMenu('View');
-  else {
-    await page.click('#settings-btn');
-    await page.waitForSelector('body > .menu-popup .mi');
-    items = await page.eval(() => [...document.querySelectorAll('body > .menu-popup:not(.sub) > .mi .lbl')].map((l) => ({ label: l.textContent })));
-  }
+  await page.click('#settings-btn');
+  await page.waitForSelector('body > .menu-popup .mi');
+  const items = await page.eval(() => [...document.querySelectorAll('body > .menu-popup:not(.sub) > .mi .lbl')].map((l) => ({ label: l.textContent })));
   const idx = items.findIndex((x) => x.label === 'Schematic Symbols');
   assert.ok(idx >= 0, items.map((x) => x.label).join(' | '));
-  await page.hover(await page.point(ise ? 'body > .menu-popup > .mi' : 'body > .menu-popup:not(.sub) > .mi', { index: idx }));
+  await page.hover(await page.point('body > .menu-popup:not(.sub) > .mi', { index: idx }));
   await page.waitForSelector('.menu-popup.sub .mi');
   const subs = await page.eval(() => [...document.querySelectorAll('.menu-popup.sub .mi .lbl')].map((l) => l.textContent));
   await page.click('.menu-popup.sub .mi', { index: subs.indexOf(pick) });

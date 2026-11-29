@@ -2,7 +2,7 @@
 // board, no device, no language; a drawing its top); the Design pane and the Files tab without HDL, the menus, the
 // toolbars, the process tree and the tasks without the flow; an HDL file opened (its drawing instead) or added (refused,
 // the MCP server's message); New Source's drawings only; Design Properties both ways (a board makes it an FPGA project, its
-// HDL and flow back; the reverse refused with HDL sources of the user's own); in Portuguese. Both interfaces.
+// HDL and flow back; the reverse refused with HDL sources of the user's own); in Portuguese.
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -30,10 +30,9 @@ const shown = page => page.eval(() => {
     steps: [...document.querySelectorAll('#toolbar .m-step')].filter(b => !b.hidden).map(b => b.dataset.step),
     buttons: [...document.querySelectorAll('#toolbar .tb-btn:is([data-cmd=run], [data-cmd=impact])')].filter(b => !b.hidden).map(b => b.dataset.cmd),
     tasks: [...new Set([...document.querySelectorAll('.task-btn')].filter(visible).map(b => b.dataset.task))],
-    tasksLayout: document.documentElement.dataset.layout === 'tasks', kind: document.documentElement.dataset.projectKind || null,
+    kind: document.documentElement.dataset.projectKind || null,
   };
 });
-const procs = page => page.eval(() => [...document.querySelectorAll('#procs .row .lbl')].map(e => e.textContent));
 const warnings = async page => (await page.consoleText()).split('\n').filter(l => /WARNING|ERROR/.test(l));
 
 uiTest('#3780 New Project: Design and simulation only, no board, no device, no HDL; the flow left out', E, async (page) => {
@@ -68,13 +67,7 @@ uiTest('#3780 New Project: Design and simulation only, no board, no device, no H
   for (const absent of ['I/O Pin Planning', 'iMPACT (Configure Target Device)', 'Board Emulator', 'Implemented Design (FPGA View)']) assert.ok(!s.tools.includes(absent), absent);
   assert.ok(!s.view.includes('Design Summary'), String(s.view));
   assert.deepEqual([s.steps, s.buttons, s.kind], [['check', 'simulate'], [], 'design']);
-  if (s.tasksLayout) assert.deepEqual(s.tasks, ['edit', 'sim']);
-  else {
-    // (the ISE style interface's process tree: the drawing's and Check Design, no Design Summary)
-    await page.setView('impl');
-    await page.treeRow('#hier', 'top');
-    assert.deepEqual(await procs(page), ['View/Edit Schematic', 'Check Design']);
-  }
+  assert.deepEqual(s.tasks, ['edit', 'sim']);
   assert.deepEqual(await warnings(page), []);
 });
 

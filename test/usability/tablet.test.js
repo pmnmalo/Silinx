@@ -1,13 +1,11 @@
 // Usability (#5206, phase 6): a tablet's screen in portrait (820 × 1180, touch: narrower than 1024 px, web/js/narrow.js),
 // the sessions of phases 3 and 5 by a finger: the traffic example's state diagram opened by a double tap on its Design
-// row (the ISE style's drawer, behind the header's ☰, giving way to it; the Silinx interface's side panel folded and
-// shown again by its Layout button), its states dragged by one finger (their transitions follow), the view panned by
+// row (the Silinx interface's side panel folded and shown again by its Layout button), its states dragged by one finger (their transitions follow), the view panned by
 // two fingers and zoomed by a pinch (the diagram as it was), a state tapped and renamed in Properties (behind the
 // toolbar's ☰ Properties, over the canvas), Check tapped (its warnings exactly), the main toolbar's Undo tapped back to
 // the start and Redo to the end; the stopwatch on the Board Emulator by taps (Engine ▸ Compiled, its ☰ Properties, the
 // board's buttons: started, stopped, cleared; the display read). After every step the diagram's Check and its HDL in
-// VHDL and Verilog (lib/draw-kit.js), the console's lines exactly. In both interfaces (SILINX_UI_INTERFACE=ise) and in
-// Portuguese (SILINX_USABILITY_LANG=pt).
+// VHDL and Verilog (lib/draw-kit.js), the console's lines exactly. In Portuguese too (SILINX_USABILITY_LANG=pt).
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { setupUi, uiTest, makeProject } from '../ui/harness.js';
@@ -28,7 +26,6 @@ const E = () => env;
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const frame = (page) => page.eval(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => r(true)))));
 const near = (a, b, tol, what) => assert.ok(Math.abs(a - b) <= tol, `${what}: ${a} is not ${b} ± ${tol}`);
-const tasks = (page) => page.eval(() => document.documentElement.dataset.layout === 'tasks');
 
 /** A project made from `example` opened on the tablet in the run's language; the console's lines checked from the
  *  end of its opening on (`lines(want)`: those said since the last check, exactly). */
@@ -60,28 +57,16 @@ const KIT = drawKit('fsm', (page, b) => {
 });
 const state = (d, name) => d.states.find((x) => x.name === name);
 
-uiTest('usability: tablet: the traffic\'s state diagram by touch: opened from the drawer, states dragged by a finger, panned and pinched, a state renamed in Properties behind its ☰, Check, Undo and Redo tapped', E, async (page) => {
+uiTest('usability: tablet: the traffic\'s state diagram by touch: opened from its Design row, states dragged by a finger, panned and pinched, a state renamed in Properties behind its ☰, Check, Undo and Redo tapped', E, async (page) => {
   const { T, lines } = await tabletProject(page, 'traffic', 'UsabTabletFsm');
-  const silinx = await tasks(page);
-  // the left side: the ISE style's drawer, open as the project opened (its ☰ in the header), the Silinx interface's
-  // panel docked beside the document, folded and shown by its Layout button
-  const left = () => page.eval(() => [document.documentElement.dataset.drawer, document.documentElement.dataset.side ?? null]);
-  if (silinx) {
-    await T.tap('#task-view [data-act=side]');
-    await page.waitFor(() => document.documentElement.dataset.side === 'folded', [], { what: 'the side panel folded' });
-    await T.tap('#task-view [data-act=side]');
-    await page.waitFor(() => document.documentElement.dataset.side !== 'folded', [], { what: 'the side panel shown' });
-  } else {
-    assert.equal((await left())[0], 'open', 'the drawer open on the project');
-    await T.tap('#drawer-btn');
-    await page.waitFor(() => document.documentElement.dataset.drawer === 'closed', [], { what: 'the drawer closed' });
-    await T.tap('#drawer-btn');
-    await page.waitFor(() => document.documentElement.dataset.drawer === 'open', [], { what: 'the drawer open' });
-  }
-  // the diagram opened by a double tap on its row: the drawer gives way to it
+  // the left side: the Silinx interface's panel docked beside the document, folded and shown by its Layout button
+  await T.tap('#task-view [data-act=side]');
+  await page.waitFor(() => document.documentElement.dataset.side === 'folded', [], { what: 'the side panel folded' });
+  await T.tap('#task-view [data-act=side]');
+  await page.waitFor(() => document.documentElement.dataset.side !== 'folded', [], { what: 'the side panel shown' });
+  // the diagram opened by a double tap on its row
   await T.doubleTap('#hier .row .lbl', { text: 'u_fsm' });
   await page.waitFor(() => window.Silinx.active?.fsmEditor, [], { what: 'the state diagram' });
-  if (!silinx) assert.equal((await left())[0], 'closed', 'the drawer gave way to the diagram');
   await sleep(300);
   const s = new Session(page, env, { file: FILE, title: 'tablet: traffic: the state diagram', kit: KIT });
   s.docs.push(await s.settled());
@@ -147,13 +132,10 @@ const hundredths = (t) => Number(t.replace(/[^\d]/g, '') || 0);
 
 uiTest('usability: tablet: the stopwatch on the Board Emulator by taps: Engine ▸ Compiled, its ☰ Properties, started, stopped (the time kept), cleared', E, async (page) => {
   const { T, lines } = await tabletProject(page, 'stopwatch', 'UsabTabletSw');
-  // Emulate: the Silinx interface's task, its side panel (shown with no board open, #5299) and Emulate in it;
-  // the ISE style's toolbar button
-  if (await tasks(page)) {
-    await T.tap(`${await page.eval(() => (document.getElementById('task-tabs')?.getClientRects().length ? '#task-tabs' : '#task-switch'))} .task-btn[data-task="emu"]`);
-    await page.waitFor(() => document.documentElement.dataset.task === 'emu', [], { what: 'Emulate' });
-    await T.doubleTap('#task-emu-panel li[data-proc="emulate"] > .row');   // (its tree's Emulate: a bar's button above it before #5939)
-  } else await T.tap('#toolbar .tb-btn[data-cmd=board]');
+  // Emulate: the Silinx interface's task, its side panel (shown with no board open, #5299) and Emulate in it
+  await T.tap(`${await page.eval(() => (document.getElementById('task-tabs')?.getClientRects().length ? '#task-tabs' : '#task-switch'))} .task-btn[data-task="emu"]`);
+  await page.waitFor(() => document.documentElement.dataset.task === 'emu', [], { what: 'Emulate' });
+  await T.doubleTap('#task-emu-panel li[data-proc="emulate"] > .row');   // (its tree's Emulate: a bar's button above it before #5939)
   await page.waitFor(() => window.Silinx.active?.id === 'emulator' && window.Silinx.active.view?.outputs, [], { what: 'the emulator', timeout: 120000 });
   await sleep(1500);
   await lines(SW_EVENT);
@@ -217,4 +199,4 @@ uiTest('usability: tablet: Emulate tapped: a way to start the emulator shown (#5
   await page.waitFor(() => document.documentElement.dataset.side === 'folded', [], { what: 'the side panel folded for the board' });
   await sleep(1500);
   await lines(SW_EVENT);
-}, { tablet: 'portrait', timeout: 120000, skip: RUN.ui === 'ise' && 'the tasks are the Silinx interface\'s' });
+}, { tablet: 'portrait', timeout: 120000 });

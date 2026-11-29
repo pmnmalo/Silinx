@@ -1,6 +1,6 @@
 // UI (#1528): the C editor's C Simulation (main() run: its output in the Console) and C/RTL Co-simulation (main()'s
 // calls of the top function replayed on its HDL: PASS, the latency of a sequential one; a failing C simulation said);
-// the buttons in Portuguese; both interfaces. No warnings.
+// the buttons in Portuguese. No warnings.
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -375,7 +375,6 @@ for (const [mod, file, output, latency] of [['gcd', 'src/gcd.c', 'gcd(48, 18) = 
     await page.openProject(name);
     await page.eval((f) => window.SilinxApp.openFile(f), file);
     await page.waitFor((f) => window.Silinx.active?.id === `file:${f}` && window.Silinx.active.editor, [file]);
-    const tasks = await page.eval(() => document.documentElement.dataset.layout === 'tasks');
     const btn = (t) => page.click('.doc:not([hidden]) .editor-bar .btn', { text: t });
     await btn('C Simulation');
     await page.waitConsole(/Process "C Simulation" completed successfully/);
@@ -383,7 +382,7 @@ for (const [mod, file, output, latency] of [['gcd', 'src/gcd.c', 'gcd(48, 18) = 
     let shown = await shownLines(page);
     assert.ok(shown.includes(output), 'the program\'s output shown');
     assert.ok(shown.includes('Process "C Simulation" completed successfully'));
-    assert.deepEqual(await pressedFilter(page), [tasks ? 'sim' : 'all']);
+    assert.deepEqual(await pressedFilter(page), ['sim']);
     NO_WARNINGS(shown);
     await btn('C/RTL Co-simulation');
     await page.waitConsole(/Process "C\/RTL Co-simulation" completed successfully/, { timeout: 60000 });
@@ -400,7 +399,7 @@ for (const [mod, file, output, latency] of [['gcd', 'src/gcd.c', 'gcd(48, 18) = 
     await page.waitFor(() => [...document.querySelectorAll('#console-log .ln')].some((l) => /Process "View C Synthesis Report" completed/.test(l.textContent) && l.dataset.src), [], { what: 'the lines tagged' });
     shown = await shownLines(page);
     assert.ok(shown.includes('Process "View C Synthesis Report" completed successfully'));
-    assert.deepEqual(await pressedFilter(page), [tasks ? 'impl' : 'all']);
+    assert.deepEqual(await pressedFilter(page), ['impl']);
     NO_WARNINGS(shown);
     assert.deepEqual(page.console.filter((c) => c.type === 'warning' || c.type === 'warn').map((c) => c.text), []);
   });

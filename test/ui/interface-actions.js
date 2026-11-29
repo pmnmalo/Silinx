@@ -59,7 +59,7 @@ export function scanPage(where, { menus = true, panes = true, editor = true } = 
       add(placeOf(e), label(e));
     }
   } finally { for (const m of mores) m.hidden = true; }
-  // the menu bar's menus (shown: the ISE style interface's), and the header's Settings
+  // the menu bar's menus (those shown), and the header's Settings
   if (menus) {
     for (const t of document.querySelectorAll('#menubar .item')) {
       if (!shown(t)) continue;
@@ -93,27 +93,22 @@ export function scanPage(where, { menus = true, panes = true, editor = true } = 
   return out;
 }
 
-// the states an interface shows its parts in: the ISE style interface's views, the Silinx interface's tasks
+// the states the interface shows its parts in: the Silinx interface's tasks
 async function states(page) {
-  return page.eval(() => (document.documentElement.dataset.layout === 'tasks'
-    ? [...document.querySelectorAll('#task-switch .task-btn')].filter((b) => !b.hidden).map((b) => ({ task: b.dataset.task }))
-    : [...document.querySelectorAll('input[name=view]')].map((r) => ({ view: r.value }))));
+  return page.eval(() => [...document.querySelectorAll('#task-switch .task-btn')].filter((b) => !b.hidden).map((b) => ({ task: b.dataset.task })));
 }
 async function enter(page, s) {
-  if (s.task) {
-    await page.eval((t) => document.querySelector(`#task-switch .task-btn[data-task="${t}"]`).click(), s.task);
-    await page.waitFor((t) => document.documentElement.dataset.task === t, [s.task], { what: `task ${s.task}` });
-  } else await page.eval((v) => { const r = document.querySelector(`input[name=view][value=${v}]`); r.click(); }, s.view);
+  await page.eval((t) => document.querySelector(`#task-switch .task-btn[data-task="${t}"]`).click(), s.task);
+  await page.waitFor((t) => document.documentElement.dataset.task === t, [s.task], { what: `task ${s.task}` });
   // (the side panel and the messages shown)
   await page.eval(() => {
     const h = document.documentElement;
-    if (h.dataset.layout !== 'tasks') return;
     if (h.dataset.max === 'on') document.querySelector('#task-view [data-act=max]')?.click();
     if (h.dataset.side === 'folded') document.querySelector('#task-view [data-act=side]')?.click();
     if (h.dataset.console === 'folded') document.querySelector('#task-view [data-act=console]')?.click();
   });
 }
-// (the top module selected: the Processes the same in both, the Silinx interface's Implement shows the top's)
+// (the top module selected: the Silinx interface's Implement shows the top's)
 const selectTop = (page) => page.eval(() => {
   const A = window.SilinxApp, m = A.S.modules.find((x) => x.name === A.S.project?.top);
   if (m && A.S.view !== 'sim') A.select({ type: 'module', module: m.name, file: m.file });
@@ -121,7 +116,7 @@ const selectTop = (page) => page.eval(() => {
 const settle = (page) => page.eval(() => new Promise((r) => requestAnimationFrame(() => setTimeout(r, 50))));
 
 /** Every action the page's interface lets the user reach, with the documents `files` of the project open one by one
- *  (a path, or { open: 'openImpact' } one of the app's own documents) after one look at every state (a task or a view,
+ *  (a path, or { open: 'openImpact' } one of the app's own documents) after one look at every state (a task,
  *  and each page of the side panel) with none: [{ label, where }]. */
 export async function collectActions(page, files) {
   const all = [];

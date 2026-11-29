@@ -7,7 +7,7 @@
 // History… and a file as it was; Sign out of GitHub; the token never in a URL nor in the console, kept in the browser's
 // storage (Remember me, the default), or in this tab's when unticked (#3356; the device flow's scope: the private
 // repositories when asked). In Portuguese; with no relay nor OAuth App set up, the sign-in with a pasted token (its steps, a refusal).
-// GitHub Checks (#3194): none yet, the hint after a push, queued, the verdicts. Both interfaces; no warnings.
+// GitHub Checks (#3194): none yet, the hint after a push, queued, the verdicts. No warnings.
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -46,9 +46,9 @@ const edit = async (page, rel, text) => {
   await page.waitFor((f) => !!window.SilinxApp.S.docs.find((d) => d.path === f)?.editor, [rel], { what: `${rel} open` });
   await page.eval(async (f, t) => { window.SilinxApp.S.docs.find((d) => d.path === f).editor.setValue(t); await window.SilinxApp.saveAll(); }, rel, text);
 };
-// a menu's item in Portuguese: by its label where the menu is shown (the ISE style interface), by its English one where
-// the harness runs it from the menus' definitions (the Silinx interface hides File; the single file has no i18n module)
-const ptMenu = (page, pt, en) => page.menu('Ficheiro', pt).catch((e) => { if (/^no item/.test(e.message)) return page.menu('Ficheiro', en); throw e; });
+// a menu's item in Portuguese: by its English label, the harness running it from the menus' definitions (the Silinx
+// interface hides File; the single file has no i18n module)
+const ptMenu = (page, en) => page.menu('Ficheiro', en);
 const openRepo = async (page, url) => {
   await page.menu('File', 'Open from GitHub Repository…');
   await page.waitDialog('Open from GitHub Repository');
@@ -199,8 +199,8 @@ uiTest('#3196 the browser edition in Portuguese: the Git commands; Store Project
   // (signed in already: this browser keeps the sign-in)
   await page.eval((t) => localStorage.setItem('silinx.github-token', t), gh.token);
   // not a repository yet: Registar e Enviar disabled
-  await assert.rejects(ptMenu(page, 'Registar e Enviar (Commit e Push)…', 'Commit and Push…'), /menu item 'Ficheiro ▸ (Registar e Enviar \(Commit e Push\)|Commit and Push)…' is disabled$/);
-  await ptMenu(page, 'Guardar o Projeto num Repositório GitHub…', 'Store Project in a GitHub Repository…');
+  await assert.rejects(ptMenu(page, 'Commit and Push…'), /menu item 'Ficheiro ▸ Commit and Push…' is disabled$/);
+  await ptMenu(page, 'Store Project in a GitHub Repository…');
   await page.waitDialog('Guardar o Projeto num Repositório GitHub');
   assert.equal(await page.eval(() => document.querySelector('.dlg-overlay .form-grid label').textContent), 'Repositório do GitHub (um vazio: para onde vão os commits):');
   // (the browser edition's repository is GitHub's: its address required)
@@ -213,7 +213,7 @@ uiTest('#3196 the browser edition in Portuguese: the Git commands; Store Project
   await page.waitFor(() => !!document.querySelector('#hier .git-mark'), [], { what: 'the marks' });
   assert.ok((await marks(page)).every((m) => / N$/.test(m)), (await marks(page)).join(' | '));
   // the first commit: the project's files and Silinx's .gitignore, on the empty repository
-  await ptMenu(page, 'Registar e Enviar (Commit e Push)…', 'Commit and Push…');
+  await ptMenu(page, 'Commit and Push…');
   await page.waitDialog('Registar e Enviar (Commit e Push)');
   await page.fill('.dlg-overlay .git-message', 'Primeiro');
   await page.dialogButton('Registar e Enviar (Commit e Push)');
@@ -221,12 +221,12 @@ uiTest('#3196 the browser edition in Portuguese: the Git commands; Store Project
   await page.waitConsole(/Committed [0-9a-f]{7} on main: \d+ file\(s\)\.[\s\S]*\nPushed main to pmalo\/fresh\./);
   await page.waitFor(() => !document.querySelector('#hier .git-mark'), [], { what: 'the marks gone' });
   assert.deepEqual(Object.keys(gh.filesAt('pmalo/fresh', 'main')).sort(), ['.gitignore', 'constraints/gates.ucf', 'silinx.json', 'sim/tb_gates.vhd', 'src/gates.sch.json', 'src/gates.vhd']);
-  await ptMenu(page, 'Terminar sessão no GitHub', 'Sign out of GitHub');
+  await ptMenu(page, 'Sign out of GitHub');
   await page.waitDialog('Terminar sessão no GitHub');
   await page.dialogButton('Terminar Sessão');
   await page.waitConsole(/Signed out of GitHub/);
   // no OAuth App nor relay set up (the placeholders): the sign-in is a pasted token, its steps and permissions said
-  await ptMenu(page, 'Iniciar sessão no GitHub…', 'Sign in with GitHub…');
+  await ptMenu(page, 'Sign in with GitHub…');
   await page.waitDialog('Iniciar sessão no GitHub');
   assert.deepEqual(await page.eval(() => [...document.querySelectorAll('.dlg-overlay .git-token-steps li')].map((l) => l.textContent)), [
     'Abra a página do GitHub para um novo token: https://github.com/settings/personal-access-tokens/new',
@@ -261,7 +261,7 @@ uiTest('#3196 the browser edition in Portuguese: the Git commands; Store Project
 // (#3534) Sign in with GitHub… in the Collaboration tab (no project needed; the Start page's until #4619) and in the Design
 // tree's project and device menus, with Store Project in a GitHub Repository… for a project with no repository: shown when not
 // signed in, the File menu's dialog run from either (a cancel keeps them); gone from the menus once signed in (Sign out of
-// GitHub: the Git submenu's and the tab's), back once signed out; in Portuguese. Both interfaces; no warnings.
+// GitHub: the Git submenu's and the tab's), back once signed out; in Portuguese. No warnings.
 const collabLinks = (page) => page.eval(() => [...document.querySelectorAll('#collab-page .entry a')].filter((a) => a.getClientRects().length).map((a) => a.textContent));
 const treeItems = async (page, row, item) => {
   await page.rightClick('#hier .row .lbl', { index: row });
@@ -369,7 +369,7 @@ uiTest('#3194 GitHub Checks: no check yet, the hint after a push, a check queued
   await boot(page);
   await page.waitFor(() => document.documentElement.lang === 'pt' && window.Silinx.project?.name === 'counter4-ana' && document.querySelector('#hier .row'), [], { what: 'Portuguese, counter4-ana' });
   await page.waitFor(() => !!window.SilinxApp.S.git, [], { what: 'the project\'s git status' });
-  await ptMenu(page, 'Verificações do GitHub (Checks)', 'GitHub Checks');
+  await ptMenu(page, 'GitHub Checks');
   await page.waitConsole(verdicts);
   await page.eval(() => localStorage.removeItem('silinx.lang'));
   // the token only in the Authorization header: never in a URL nor in the console

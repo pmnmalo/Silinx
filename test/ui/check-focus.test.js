@@ -2,7 +2,7 @@
 // Validate), its lines in the Console, its errors and warnings in their tabs; the end of every check brings its Errors
 // tab to the front if it found errors, else its Warnings tab, also when it is run again with the same messages (the
 // drawing's Check, Check Syntax, Check Constraints, the Schematic's Check), errors winning when both, and when they come in separate batches; hidden in a
-// read-only diagram; in Portuguese. Both interfaces; the warnings asserted.
+// read-only diagram; in Portuguese. The warnings asserted.
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { newPetri } from '../../core/petri.js';
@@ -183,8 +183,7 @@ uiTest('#2803 the Schematic\'s Check (the Silinx interface) and Check Constraint
     await waitShown(page, 'warnings');
     assert.deepEqual(await rows(page, 'warnings'), [WARN], `run ${k}`);
   }
-  // the Schematic's Check: in the Silinx interface the console's (the ISE style: the editor's panel)
-  if (await page.eval(() => document.documentElement.dataset.layout !== 'tasks')) { noWarnings(page); return; }
+  // the Schematic's Check: in the Silinx interface the console's
   await page.eval(() => window.SilinxApp.openSch('src/bad.sch.json'));
   await page.waitFor((d) => document.querySelector(`${d} .se-btn[data-act=check]`), [D], { what: 'the schematic' });
   for (const k of [1, 2]) {

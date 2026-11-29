@@ -1,9 +1,8 @@
 // UI: a phone's main toolbar, menus and dialogs (#5121, web/js/phone-toolbar.js, web/css/phone.css): under 600 px
 // (375 × 812 and 430 × 932, with touch) the toolbar keeps Open Project, Undo, Redo and Find in Project and gathers the
-// others in the menu of More tools (⋯), the ISE style's processes too; the header never wider than the screen; a menu
-// (More tools', the menu bar's, Settings') the whole width, its items 40 px tall; a dialog (a wizard) the whole screen,
-// its steps a line above its page. At 768 px the toolbar as before. In both interfaces (SILINX_UI_INTERFACE) and in
-// Portuguese.
+// others in the menu of More tools (⋯); the header never wider than the screen; a menu
+// (More tools', Settings') the whole width, its items 40 px tall; a dialog (a wizard) the whole screen,
+// its steps a line above its page. At 768 px the toolbar as before. In Portuguese.
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { setupUi, uiTest, makeProject } from './harness.js';
@@ -29,7 +28,6 @@ const menu = (page) => page.waitFor(() => {
     left: Math.round(r.left), width: Math.round(r.width), bottom: Math.round(r.bottom), least: Math.min(...mis.map((x) => Math.round(x.getBoundingClientRect().height))),
   };
 }, [], { what: 'a menu open' });
-const ISE_MORE = ['-', 'Implement Top Module', 'Stop the running process', 'Simulate Behavioral Model', 'Emulate Behavioral Model', 'Configure Target Device (iMPACT)', '-', 'Toolchain Settings', 'About'];
 async function noWarnings(page) {
   assert.deepEqual(page.console.filter((c) => c.type === 'warning' || c.type === 'warn').map((c) => c.text), []);
   assert.deepEqual(await page.eval(() => [document.getElementById('warn-count').textContent, ...[...document.querySelectorAll('#console-warnings .diag')].map((d) => d.textContent)]), ['']);
@@ -38,14 +36,13 @@ async function noWarnings(page) {
 for (const [w, h] of [[375, 812], [430, 932]]) {
   uiTest(`#5121 phone ${w}×${h}: the toolbar's tools and More tools; menus the whole width; a wizard the whole screen`, E, async (page) => {
     await page.setViewport(w, h);
-    const silinx = await page.eval(() => document.documentElement.dataset.ui === 'silinx');
     await makeProject(env, { name: `PhoneTb_${w}`, template: 'gates' });
     await page.openProject(`PhoneTb_${w}`);
     assert.deepEqual(await toolbar(page), { shown: ['open', 'undo', 'redo', 'find', 'more'], over: [], page: false });
     // More tools: the others, in their order, as enabled as their buttons (nothing selected: no Cut, Copy, Paste)
     await page.tap('#phone-more');
     const more = await menu(page);
-    assert.deepEqual(more.items, ['New Project', 'Close Project', 'Share Project', 'Print', '-', '(Cut)', '(Copy)', '(Paste)', ...(silinx ? [] : ISE_MORE)]);
+    assert.deepEqual(more.items, ['New Project', 'Close Project', 'Share Project', 'Print', '-', '(Cut)', '(Copy)', '(Paste)']);
     assert.ok(more.left === 0 && more.width === w && more.least >= 40 && more.bottom <= h, JSON.stringify(more));
     // New Project from it: the wizard the whole screen, its current step only above its page, nothing wider than it
     await page.tap('body > .menu-popup .mi .lbl', { text: 'New Project' });
@@ -56,9 +53,8 @@ for (const [w, h] of [[375, 812], [430, 932]]) {
     }), [0, 0, w, h, true, ['Project Mode']]);
     await page.tap('.dlg-overlay .dlg-buttons .btn', { text: 'Cancel' });
     await page.waitNoDialog();
-    // a menu of the header: the menu bar's File (ISE style), Settings (Silinx): the whole width too
-    if (silinx) await page.tap('#settings-btn');
-    else await page.tap('#menubar .item', { text: 'File' });
+    // a menu of the header, Settings: the whole width too
+    await page.tap('#settings-btn');
     const head = await menu(page);
     assert.ok(head.left === 0 && head.width === w && head.least >= 40 && head.bottom <= h, JSON.stringify(head));
     await page.closeMenus();

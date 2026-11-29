@@ -1,11 +1,9 @@
 // UI: narrow screens (#266, web/js/narrow.js): at 1024 px wide or less (an iPad in portrait, 820 × 1180
-// or 768 × 1024) the left side is a drawer over the workspace (the header's button, the activity bar
-// of the Silinx interface, the scrim beside it; it gives way to a document opened; remembered), the
-// diagram editors' side panels go over the canvas (their toolbar's Symbols / Properties buttons), the
+// or 768 × 1024) the side panel is docked beside the document (no drawer: the Tasks layout), folded by the task's side
+// button (#1463), the diagram editors' side panels go over the canvas (their toolbar's Symbols / Properties buttons), the
 // canvas keeps most of the width, the link banner is one line with its whole text in its tip, the
 // page never scrolls sideways; at 1180 × 820 (an iPad in landscape) and 1400 × 900 the layout is the
-// desktop's, whatever was left open or closed on a narrow screen. In both interfaces (SILINX_UI_INTERFACE); the Silinx
-// one (the Tasks layout) has no drawer: its side panel docked beside the document, folded by the task's side button (#1463).
+// desktop's, whatever was left open or closed on a narrow screen.
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { setupUi, uiTest, makeProject, chromeOnly } from './harness.js';
@@ -35,40 +33,26 @@ async function noWarnings(page) {
 }
 
 for (const [w, h] of [[820, 1180], [768, 1024]]) {
-  uiTest(`narrow screen ${w}×${h}: the drawer, the schematic's panels over its canvas, no sideways scroll`, E, async (page) => {
+  uiTest(`narrow screen ${w}×${h}: the side panel, the schematic's panels over its canvas, no sideways scroll`, E, async (page) => {
     const pj = `Narrow_${w}`;
     await makeProject(env, { name: pj, template: 'gates' });
     await page.setViewport(w, h);
     await page.openProject(pj);
-    const silinx = await page.eval(() => document.documentElement.dataset.ui === 'silinx');
-    if (silinx) {
-      // the Tasks layout: the side panel docked beside the document (at most 45 % of the width), no drawer (#1463)
-      assert.ok(await shown(page, '#hier') && !(await shown(page, '#drawer-btn')));
-      assert.ok(await width(page, '#left') <= 0.45 * w + 1);
-      await page.treeRow('#hier', 'gates', { dbl: true, exact: true });
-      await page.waitFor((d) => document.querySelector(`${d} .sch-editor .se-canvas`), [DOC], { what: 'the schematic editor' });
-      // the hierarchy stays, the schematic beside it; folded, the schematic gets the width
-      assert.ok(await shown(page, '#hier'));
-      assert.ok(await page.eval((d) => document.querySelector(`${d} .se-canvas`).getBoundingClientRect().left >= document.getElementById('left').getBoundingClientRect().right - 1, DOC));
-      await sideButton(page);
-      await page.waitFor(() => document.documentElement.dataset.side === 'folded', [], { what: 'the side panel folded' });
-    } else {
-      // the first time the drawer is open (nothing kept yet), over the workspace: the Design pane
-      assert.deepEqual(await drawer(page), ['open', null, 'true']);
-      assert.ok(await shown(page, '#drawer-btn'));
-      assert.ok(await shown(page, '#hier'));
-      assert.ok(!(await shown(page, '#v-split')));
-      // the gates schematic opened from it (double-click): the drawer gives way, remembered
-      await page.treeRow('#hier', 'gates', { dbl: true, exact: true });
-      await page.waitFor((d) => document.querySelector(`${d} .sch-editor .se-canvas`), [DOC], { what: 'the schematic editor' });
-      await page.waitFor(() => document.documentElement.dataset.drawer === 'closed', [], { what: 'the drawer closed' });
-      assert.deepEqual(await drawer(page), ['closed', 'closed', 'false']);
-    }
+    // the Tasks layout: the side panel docked beside the document (at most 45 % of the width), no drawer (#1463)
+    assert.ok(await shown(page, '#hier') && !(await shown(page, '#drawer-btn')));
+    assert.ok(await width(page, '#left') <= 0.45 * w + 1);
+    await page.treeRow('#hier', 'gates', { dbl: true, exact: true });
+    await page.waitFor((d) => document.querySelector(`${d} .sch-editor .se-canvas`), [DOC], { what: 'the schematic editor' });
+    // the hierarchy stays, the schematic beside it; folded, the schematic gets the width
+    assert.ok(await shown(page, '#hier'));
+    assert.ok(await page.eval((d) => document.querySelector(`${d} .se-canvas`).getBoundingClientRect().left >= document.getElementById('left').getBoundingClientRect().right - 1, DOC));
+    await sideButton(page);
+    await page.waitFor(() => document.documentElement.dataset.side === 'folded', [], { what: 'the side panel folded' });
     assert.ok(!(await shown(page, '#hier')));
     // the canvas has most of the width; the symbols and the properties are not beside it
     const canvas = await width(page, `${DOC} .se-canvas`);
     assert.ok(canvas >= 0.6 * w, `canvas ${canvas} px of ${w}`);
-    assert.ok(canvas >= w - (silinx ? 70 : 12), `canvas ${canvas} px of ${w}`);   // the activity bar (Silinx), the borders
+    assert.ok(canvas >= w - (70), `canvas ${canvas} px of ${w}`);   // the activity bar, the borders
     assert.ok(!(await shown(page, `${DOC} .se-left`)) && !(await shown(page, `${DOC} .se-right`)));
     assert.deepEqual(await noSideScroll(page), { page: true, over: [] });
     // Properties: the panel over the canvas (the canvas keeps its width), at its right; again: hidden
@@ -90,47 +74,17 @@ for (const [w, h] of [[820, 1180], [768, 1024]]) {
     await page.click(`${DOC} [data-panel=props]`);
     assert.ok(!(await shown(page, `${DOC} .se-left`)) && !(await shown(page, `${DOC} .se-right`)));
     assert.deepEqual(await page.eval(() => [localStorage.getItem('silinx.narrow.symbols'), localStorage.getItem('silinx.narrow.props')]), ['closed', 'closed']);
-    if (silinx) {
-      // the side panel opened again: the hierarchy beside the schematic; kept over a reload
-      await sideButton(page);
-      await page.waitFor(() => document.documentElement.dataset.side === 'open', [], { what: 'the side panel open' });
-      assert.ok(await shown(page, '#hier'));
-      await page.reload();
-      await page.waitFor(() => document.querySelector('#hier .row'), [], { what: 'the project reopened' });
-      await page.waitFor((d) => document.querySelector(`${d} .sch-editor [data-panel=props]`), [DOC], { what: 'the schematic reopened' });
-      assert.ok(await shown(page, '#hier') && !(await shown(page, '#drawer-btn')) && !(await shown(page, '#drawer-scrim')));
-      assert.deepEqual(await noSideScroll(page), { page: true, over: [] });
-      await page.eval(async () => { (await import('/js/i18n.js')).setLanguage('pt'); });
-      assert.deepEqual(await page.eval((d) => [...document.querySelectorAll(`${d} [data-panel]`)].map((b) => `${b.textContent} | ${b.title}`), DOC), [
-        '☰ Símbolos | Mostrar / esconder o painel dos símbolos', '☰ Propriedades | Mostrar / esconder o painel das propriedades']);
-      await page.eval(async () => { (await import('/js/i18n.js')).setLanguage('en'); });
-      await noWarnings(page);
-      return;
-    }
-    // the header's button opens the drawer (over the canvas: its width is kept), a tap beside it closes it
-    await page.click('#drawer-btn');
-    assert.deepEqual(await drawer(page), ['open', 'open', 'true']);
-    assert.ok(await shown(page, '#hier') && await shown(page, '#drawer-scrim'));
-    assert.equal(await width(page, `${DOC} .se-canvas`), canvas);
-    const scrim = await rect(page, '#drawer-scrim');
-    const pane = await rect(page, '#left');
-    await page.click({ x: Math.round((pane.right + w) / 2), y: scrim.top + 200 });
-    assert.deepEqual(await drawer(page), ['closed', 'closed', 'false']);
-    assert.ok(!(await shown(page, '#hier')) && !(await shown(page, '#drawer-scrim')));
-    // the button again; the state is kept over a reload
-    await page.click('#drawer-btn');
+    // the side panel opened again: the hierarchy beside the schematic; kept over a reload
+    await sideButton(page);
+    await page.waitFor(() => document.documentElement.dataset.side === 'open', [], { what: 'the side panel open' });
+    assert.ok(await shown(page, '#hier'));
     await page.reload();
     await page.waitFor(() => document.querySelector('#hier .row'), [], { what: 'the project reopened' });
     await page.waitFor((d) => document.querySelector(`${d} .sch-editor [data-panel=props]`), [DOC], { what: 'the schematic reopened' });
-    assert.equal(await page.eval(() => document.documentElement.dataset.drawer), 'open');
-    assert.ok(await shown(page, '#hier'));
-    await page.click('#drawer-btn');
-    assert.equal((await drawer(page))[0], 'closed');
+    assert.ok(await shown(page, '#hier') && !(await shown(page, '#drawer-btn')) && !(await shown(page, '#drawer-scrim')));
     assert.deepEqual(await noSideScroll(page), { page: true, over: [] });
-    // in Portuguese
     await page.eval(async () => { (await import('/js/i18n.js')).setLanguage('pt'); });
-    assert.deepEqual(await page.eval((d) => [document.getElementById('drawer-btn').title, ...[...document.querySelectorAll(`${d} [data-panel]`)].map((b) => `${b.textContent} | ${b.title}`)], DOC), [
-      'Mostrar / esconder o painel lateral (Projeto, Ficheiros, Processos)',
+    assert.deepEqual(await page.eval((d) => [...document.querySelectorAll(`${d} [data-panel]`)].map((b) => `${b.textContent} | ${b.title}`), DOC), [
       '☰ Símbolos | Mostrar / esconder o painel dos símbolos', '☰ Propriedades | Mostrar / esconder o painel das propriedades']);
     await page.eval(async () => { (await import('/js/i18n.js')).setLanguage('en'); });
     await noWarnings(page);
@@ -143,11 +97,9 @@ uiTest('narrow screen 820×1180: the FSM and Petri net editors, their properties
   await page.openProject('Narrow_fsm');
   await page.eval(() => window.SilinxApp.openFsm('src/traffic.fsm.json'));
   await page.waitFor((d) => document.querySelector(`${d} .fsm-editor .asm-side`), [DOC], { what: 'the FSM editor' });
-  // (the Silinx interface: its side panel docked, #1463, folded for the canvas's width; the ISE style one: the drawer closed)
-  if (await page.eval(() => document.documentElement.dataset.ui === 'silinx')) {
-    await sideButton(page);
-    await page.waitFor(() => document.documentElement.dataset.side === 'folded', [], { what: 'the side panel folded' });
-  } else assert.equal((await drawer(page))[0], 'closed');
+  // (the Silinx interface: its side panel docked, #1463, folded for the canvas's width)
+  await sideButton(page);
+  await page.waitFor(() => document.documentElement.dataset.side === 'folded', [], { what: 'the side panel folded' });
   const check = async (ed) => {
     const canvas = await width(page, `${DOC} ${ed} .asm-canvas-wrap`);
     assert.ok(canvas >= 0.6 * 820, `${ed}: canvas ${canvas} px`);
@@ -192,11 +144,10 @@ for (const [w, h] of [[1180, 820], [1400, 900]]) {
     await page.reload();
     await page.setViewport(w, h);
     await page.openProject(pj);
-    const silinx = await page.eval(() => document.documentElement.dataset.ui === 'silinx');
     assert.equal(await page.eval(() => document.documentElement.dataset.drawer), 'closed');
     assert.ok(!(await shown(page, '#drawer-btn')) && !(await shown(page, '#drawer-scrim')));
     assert.ok(await shown(page, '#hier') && await shown(page, '#v-split'));
-    assert.equal(await width(page, '#left'), silinx ? 344 : 330);   // (the ISE style's 330 since its sixth tab, Collaboration, #4215)
+    assert.equal(await width(page, '#left'), 344);
     await page.treeRow('#hier', 'gates', { dbl: true, exact: true });
     await page.waitFor((d) => document.querySelector(`${d} .sch-editor .se-canvas`), [DOC], { what: 'the schematic editor' });
     // the drawer is not involved: the Design pane stays
@@ -221,9 +172,8 @@ for (const [w, h] of [[1180, 820], [1400, 900]]) {
   });
 }
 
-// a project opened (#1557): the side panel and the messages shown, whatever was left folded or maximized; on a narrow screen
-// in the ISE style interface the drawer open, in the Silinx one (the Tasks layout) every task's side panel and messages open,
-// no document maximized (Emulate's side panel there back to its default: folded once a board is open, the board its room,
+// a project opened (#1557): the side panel and the messages shown, whatever was left folded or maximized: every task's
+// side panel and messages open, no document maximized (Emulate's side panel there back to its default: folded once a board is open, the board its room,
 // #1463; with none open, shown, #5299)
 for (const [w, h] of [[1400, 900], [820, 1180]]) {
   uiTest(`${w}×${h}: a project opened shows the side panel and the messages, whatever was left folded (#1557)`, E, async (page) => {
@@ -232,7 +182,6 @@ for (const [w, h] of [[1400, 900], [820, 1180]]) {
     await makeProject(env, { name: `${pj}_b`, template: 'blinky' });
     await page.setViewport(w, h);
     await page.openProject(pj);
-    const silinx = await page.eval(() => document.documentElement.dataset.ui === 'silinx');
     const narrow = w < 1024;
     const task = (t) => page.eval((t) => [...document.querySelectorAll(`.task-btn[data-task="${t}"]`)].find((b) => b.getClientRects().length).click(), t);
     const arranged = () => page.eval(() => {
@@ -240,90 +189,69 @@ for (const [w, h] of [[1400, 900], [820, 1180]]) {
       return { task: d.task, side: d.side, console: d.console, max: d.max };
     });
     const TASKS = ['edit', 'sim', 'emu', 'impl'];
-    if (silinx) {
-      // every task: its side panel and messages folded, Design's and Implement's document maximized
-      for (const t of TASKS) {
-        await task(t);
-        await page.waitFor((t) => document.documentElement.dataset.task === t, [t], { what: t });
-        if ((await arranged()).side === 'open') await page.click('#task-view [data-act="side"]');
-        if ((await arranged()).console === 'open') await page.click('#task-view [data-act="console"]');
-        if (t === 'edit' || t === 'impl') await page.click('#task-view [data-act="max"]');
-        assert.deepEqual(await arranged(), { task: t, side: 'folded', console: 'folded', max: t === 'edit' || t === 'impl' ? 'on' : 'off' }, t);
-      }
-      // (Emulate's on a narrow screen opened by the viewer: back to its default once a project opens)
-      if (narrow) { await task('emu'); await page.click('#task-view [data-act="side"]'); assert.equal((await arranged()).side, 'open'); }
-    } else if (narrow) {
-      // the drawer closed
-      await page.click('#drawer-btn');
-      assert.deepEqual(await drawer(page), ['closed', 'closed', 'false']);
+    // every task: its side panel and messages folded, Design's and Implement's document maximized
+    for (const t of TASKS) {
+      await task(t);
+      await page.waitFor((t) => document.documentElement.dataset.task === t, [t], { what: t });
+      if ((await arranged()).side === 'open') await page.click('#task-view [data-act="side"]');
+      if ((await arranged()).console === 'open') await page.click('#task-view [data-act="console"]');
+      if (t === 'edit' || t === 'impl') await page.click('#task-view [data-act="max"]');
+      assert.deepEqual(await arranged(), { task: t, side: 'folded', console: 'folded', max: t === 'edit' || t === 'impl' ? 'on' : 'off' }, t);
     }
+    // (Emulate's on a narrow screen opened by the viewer: back to its default once a project opens)
+    if (narrow) { await task('emu'); await page.click('#task-view [data-act="side"]'); assert.equal((await arranged()).side, 'open'); }
     await page.openProject(`${pj}_b`);
-    if (silinx) {
-      await page.waitFor(() => document.documentElement.dataset.task === 'edit', [], { what: 'Design in front' });
-      for (const t of TASKS) {
-        await task(t);
-        await page.waitFor((t) => document.documentElement.dataset.task === t, [t], { what: t });
-        assert.deepEqual(await arranged(), { task: t, side: 'open', console: 'open', max: 'off' }, t);
-        if (t !== 'sim') assert.ok(await shown(page, '#left'), t);   // (Simulate's side panel its own, SSim's, #800)
-        assert.ok(await shown(page, '#console-body'), t);
-      }
-      // kept
-      const kept = await page.eval(() => JSON.parse(localStorage.getItem('silinx.tasks')).tasks);
-      assert.deepEqual(TASKS.map((t) => [kept[t].side, kept[t].console, kept[t].max, kept[t].narrowSide]), TASKS.map(() => [true, true, false, undefined]));
-      // still folded by the viewer afterwards
-      await task('edit');
-      await page.click('#task-view [data-act="side"]');
-      assert.equal((await arranged()).side, 'folded');
-    } else {
-      if (narrow) assert.deepEqual(await drawer(page), ['open', 'open', 'true']);
-      else assert.equal(await page.eval(() => document.documentElement.dataset.drawer), 'open');
-      assert.ok(await shown(page, '#hier') && await shown(page, '#console-wrap'));
+    await page.waitFor(() => document.documentElement.dataset.task === 'edit', [], { what: 'Design in front' });
+    for (const t of TASKS) {
+      await task(t);
+      await page.waitFor((t) => document.documentElement.dataset.task === t, [t], { what: t });
+      assert.deepEqual(await arranged(), { task: t, side: 'open', console: 'open', max: 'off' }, t);
+      if (t !== 'sim') assert.ok(await shown(page, '#left'), t);   // (Simulate's side panel its own, SSim's, #800)
+      assert.ok(await shown(page, '#console-body'), t);
     }
+    // kept
+    const kept = await page.eval(() => JSON.parse(localStorage.getItem('silinx.tasks')).tasks);
+    assert.deepEqual(TASKS.map((t) => [kept[t].side, kept[t].console, kept[t].max, kept[t].narrowSide]), TASKS.map(() => [true, true, false, undefined]));
+    // still folded by the viewer afterwards
+    await task('edit');
+    await page.click('#task-view [data-act="side"]');
+    assert.equal((await arranged()).side, 'folded');
     await noWarnings(page);
   });
 }
 
 // #2169: the project closed shows the side panel again (the Start page in it), whatever was left folded: in the Silinx
 // interface (the Tasks layout) Design's side panel open, no document maximized, kept so that the saved choice does not
-// fold it again (a reload); on a narrow screen in the ISE style interface the drawer open, kept too
+// fold it again (a reload)
 for (const [w, h] of [[1400, 900], [820, 1180]]) {
   uiTest(`${w}×${h}: Close Project shows the side panel again, whatever was left folded (#2169)`, E, async (page) => {
     const pj = `Closed_${w}`;
     await makeProject(env, { name: pj, template: 'gates' });
     await page.setViewport(w, h);
     await page.openProject(pj);
-    const silinx = await page.eval(() => document.documentElement.dataset.ui === 'silinx');
     const narrow = w < 1024;
     const arranged = () => page.eval(() => {
       const d = document.documentElement.dataset;
       return { task: d.task, side: d.side, max: d.max };
     });
     const startShown = () => page.eval(() => !document.querySelector('.left-page[data-page=start]').hidden);
-    if (silinx) {
-      // Design's side panel folded, its document maximized
-      await page.waitFor(() => document.documentElement.dataset.task === 'edit', [], { what: 'Design in front' });
-      if ((await arranged()).side === 'open') await sideButton(page);
-      await page.click('#task-view [data-act="max"]');
-      assert.deepEqual(await arranged(), { task: 'edit', side: 'folded', max: 'on' });
-      assert.equal(await shown(page, '#left'), false);
-      assert.equal(JSON.parse(await page.eval(() => localStorage.getItem('silinx.tasks'))).tasks.edit.side, false);
-    } else if (narrow) {
-      // the drawer closed
-      await page.click('#drawer-btn');
-      assert.deepEqual(await drawer(page), ['closed', 'closed', 'false']);
-      assert.equal(await shown(page, '#left'), false);
-    }
+    // Design's side panel folded, its document maximized
+    await page.waitFor(() => document.documentElement.dataset.task === 'edit', [], { what: 'Design in front' });
+    if ((await arranged()).side === 'open') await sideButton(page);
+    await page.click('#task-view [data-act="max"]');
+    assert.deepEqual(await arranged(), { task: 'edit', side: 'folded', max: 'on' });
+    assert.equal(await shown(page, '#left'), false);
+    assert.equal(JSON.parse(await page.eval(() => localStorage.getItem('silinx.tasks'))).tasks.edit.side, false);
     await page.eval(async () => { await window.SilinxApp.closeProject(); });
     await page.waitFor(() => !window.SilinxApp.S.project, [], { what: 'the project closed' });
     const visible = async (what) => {
       assert.ok(await shown(page, '#left'), what);
       assert.ok(await startShown(), what);
-      if (silinx) assert.deepEqual(await arranged(), { task: 'edit', side: 'open', max: 'off' }, what);
-      else if (narrow) assert.deepEqual(await drawer(page), ['open', 'open', 'true'], what);
+      assert.deepEqual(await arranged(), { task: 'edit', side: 'open', max: 'off' }, what);
     };
     await visible('closed');
     // kept: the saved "folded" does not fold it again
-    if (silinx) assert.deepEqual(JSON.parse(await page.eval(() => localStorage.getItem('silinx.tasks'))).tasks.edit.side, true);
+    assert.deepEqual(JSON.parse(await page.eval(() => localStorage.getItem('silinx.tasks'))).tasks.edit.side, true);
     await noWarnings(page);
     // (the reloaded page's Warnings tab has the start-up checks' lines of the machine: its console only, below)
     // (#2528: the reload's wait ends with the start-up checks' answer; the Start page comes with the projects' list, which
@@ -338,15 +266,14 @@ for (const [w, h] of [[1400, 900], [820, 1180]]) {
     await page.waitFor(() => !document.querySelector('.left-page[data-page=start]').hidden, [], { what: 'the start-up done: the Start page, the projects listed' });
     await visible('reloaded');
     // still folded by the viewer afterwards
-    if (silinx) { await sideButton(page); assert.equal((await arranged()).side, 'folded'); await sideButton(page); }
-    else if (narrow) { await page.click('#drawer-btn'); assert.deepEqual(await drawer(page), ['closed', 'closed', 'false']); await page.click('#drawer-btn'); }
+    await sideButton(page); assert.equal((await arranged()).side, 'folded'); await sideButton(page);
     assert.deepEqual(page.console.filter((c) => c.type === 'warning' || c.type === 'warn').map((c) => c.text), []);
   });
 }
 
 // #5299: on a tablet in portrait Emulate's page with no board open shows its side panel, Emulate in it (the Silinx
 // interface: it was folded, the page with nothing to start the emulator); the board opened folds it (its room, #1463), the
-// board closed shows it again; the ISE style interface: the toolbar's Emulate
+// board closed shows it again
 uiTest('narrow screen 820×1180: Emulate with no board shows Emulate; the board folds the side panel, closed shows it (#5299)', E, async (page) => {
   await makeProject(env, { name: 'Narrow_emu', template: 'blinky' });
   await page.setViewport(820, 1180);
@@ -354,25 +281,17 @@ uiTest('narrow screen 820×1180: Emulate with no board shows Emulate; the board 
   const from = await page.eval(() => document.querySelectorAll('#console-log .ln').length);
   // (its tree's Emulate: a bar's button above it before #5939)
   const start = '#task-emu-panel li[data-proc="emulate"] > .row';
-  const silinx = await page.eval(() => document.documentElement.dataset.ui === 'silinx');
-  if (silinx) {
-    await page.eval(() => [...document.querySelectorAll('.task-btn[data-task="emu"]')].find((b) => b.getClientRects().length).click());
-    await page.waitFor(() => document.documentElement.dataset.task === 'emu', [], { what: 'Emulate' });
-    assert.equal(await page.eval(() => document.documentElement.dataset.side), 'open');
-    assert.ok(await shown(page, start), 'Emulate shown');
-    await page.dblclick(start);
-  } else {
-    assert.ok(await shown(page, '#toolbar .tb-btn[data-cmd=board]'), 'the toolbar\'s Emulate');
-    await page.click('#toolbar .tb-btn[data-cmd=board]');
-  }
+  await page.eval(() => [...document.querySelectorAll('.task-btn[data-task="emu"]')].find((b) => b.getClientRects().length).click());
+  await page.waitFor(() => document.documentElement.dataset.task === 'emu', [], { what: 'Emulate' });
+  assert.equal(await page.eval(() => document.documentElement.dataset.side), 'open');
+  assert.ok(await shown(page, start), 'Emulate shown');
+  await page.dblclick(start);
   await page.waitFor(() => window.SilinxApp.findDoc('emulator')?.view?.outputs, [], { what: 'the emulator', timeout: 60000 });
-  if (silinx) {
-    await page.waitFor(() => document.documentElement.dataset.side === 'folded', [], { what: 'the side panel folded for the board' });
-    await page.click('#doc-tabs > .tab.active .tclose');
-    await page.waitFor(() => !window.SilinxApp.findDoc('emulator'), [], { what: 'the emulator closed' });
-    await page.waitFor(() => document.documentElement.dataset.side === 'open', [], { what: 'the side panel shown again' });
-    assert.ok(await shown(page, start), 'Emulate shown again');
-  }
+  await page.waitFor(() => document.documentElement.dataset.side === 'folded', [], { what: 'the side panel folded for the board' });
+  await page.click('#doc-tabs > .tab.active .tclose');
+  await page.waitFor(() => !window.SilinxApp.findDoc('emulator'), [], { what: 'the emulator closed' });
+  await page.waitFor(() => document.documentElement.dataset.side === 'open', [], { what: 'the side panel shown again' });
+  assert.ok(await shown(page, start), 'Emulate shown again');
   const log = await page.eval((k) => [...document.querySelectorAll('#console-log .ln')].slice(k).map((l) => l.textContent).filter((t) => t.trim()), from);
   // the console: the Check Syntax and the emulator's lines, nothing else
   assert.deepEqual(log, ['Started : "Check Syntax".', ...['v:counter', 'vhd:knight', 'vhd:speed_ctrl', 'vhd:bcd_counter', 'v:sevenseg', 'vhd:top'].map((f) => {

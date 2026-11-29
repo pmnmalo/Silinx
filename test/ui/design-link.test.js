@@ -1,5 +1,5 @@
-// UI: a design opened from a link (#2826, web/js/link-open.js) and Copy Link… (web/js/link-copy.js), in both
-// interfaces: an example's link into Try it (the schematic's live simulation running), a project's link made with
+// UI: a design opened from a link (#2826, web/js/link-open.js) and Copy Link… (web/js/link-copy.js):
+// an example's link into Try it (the schematic's live simulation running), a project's link made with
 // Copy Link… (the Design tree's project and module menus, the File menu, the Start page) and opened again into the
 // simulation (the same project, kept); the board emulator; a changed project replaced only when the user says so; a
 // zip at an outside address asked first (Cancel: nothing fetched); a broken or hostile link said in the console (#2829),
@@ -259,20 +259,13 @@ uiTest('#2883 a test bench\'s Share Module (no longer in the Simulation hierarch
     files: { 'src/inv.vhd': INV, 'sim/tb_a.vhd': tbOf('tb_a'), 'sim/tb_b.vhd': tbOf('tb_b') },
     roles: { 'sim/tb_a.vhd': 'sim', 'sim/tb_b.vhd': 'sim' } });
   await page.openProject('TbLink');
-  // the Simulation hierarchy: Tasks ▸ Simulate's panel (the Silinx interface), the Design pane's Simulation view (ISE style)
-  const tasks = await page.eval(() => document.documentElement.dataset.layout === 'tasks');
+  // the Simulation hierarchy: Tasks ▸ Simulate's panel (the Silinx interface)
   const benchMenu = async (item) => {
-    if (tasks) {
-      // (Simulate's task, unless shown: its button again would fold it)
-      const shown = () => page.eval(() => [...document.querySelectorAll('#task-sim-panel .task-sim-bench .row')].some((r) => r.getClientRects().length));
-      if (!await shown()) await page.click('#task-switch .task-btn[data-task="sim"]');
-      await page.waitFor(() => [...document.querySelectorAll('#task-sim-panel .task-sim-bench .row')].some((r) => r.getClientRects().length && /tb_b/.test(r.textContent)), [], { what: 'the test benches' });
-      await page.rightClick('#task-sim-panel .task-sim-bench .row .lbl', { text: 'tb_b' });
-    } else {
-      await page.click('input[name=view][value=sim]');
-      await page.waitFor(() => [...document.querySelectorAll('#hier .row .lbl')].some((l) => l.textContent === 'tb_b'), [], { what: 'the Simulation view' });
-      await page.rightClick('#hier .row .lbl', { text: 'tb_b' });
-    }
+    // (Simulate's task, unless shown: its button again would fold it)
+    const shown = () => page.eval(() => [...document.querySelectorAll('#task-sim-panel .task-sim-bench .row')].some((r) => r.getClientRects().length));
+    if (!await shown()) await page.click('#task-switch .task-btn[data-task="sim"]');
+    await page.waitFor(() => [...document.querySelectorAll('#task-sim-panel .task-sim-bench .row')].some((r) => r.getClientRects().length && /tb_b/.test(r.textContent)), [], { what: 'the test benches' });
+    await page.rightClick('#task-sim-panel .task-sim-bench .row .lbl', { text: 'tb_b' });
     await page.waitForSelector('body > .menu-popup');
     const items = await page.eval(() => [...document.querySelectorAll('body > .menu-popup .mi')].map((m) => m.querySelector('.lbl')?.textContent.trim() ?? m.textContent.trim()));
     await page.closeMenus();
@@ -379,7 +372,6 @@ uiTest('#2882 regression, a C module (Silinx HLS): Share Module… makes its lin
 uiTest('#2886 the link carries Silinx\'s view: tabs, the one in front, the split and (the Silinx interface) the panels; opened elsewhere as it was, not kept as the viewer\'s layout', E, async (page, env) => {
   await openLink(page, 'open=example:traffic');
   await linkOpened(page);
-  const tasks = await page.eval(() => document.documentElement.dataset.layout === 'tasks');
   // the teacher's Silinx: three tabs, timer's HDL on the right side, the state diagram in front; folded side panel, maximized
   await page.eval(async () => {
     const A = window.SilinxApp;
@@ -388,16 +380,14 @@ uiTest('#2886 the link carries Silinx\'s view: tabs, the one in front, the split
     moveToSide(A.findDoc('file:src/timer.vhd'), 'b');
     A.activateDoc(A.findDoc('fsm:src/traffic.fsm.json'));
   });
-  if (tasks) {
-    await page.click('#task-view [data-act=side]');
-    await page.click('#task-view [data-act=max]');
-    await page.waitFor(() => document.documentElement.dataset.side === 'folded' && document.documentElement.dataset.max === 'on', [], { what: 'folded and maximized' });
-  }
+  await page.click('#task-view [data-act=side]');
+  await page.click('#task-view [data-act=max]');
+  await page.waitFor(() => document.documentElement.dataset.side === 'folded' && document.documentElement.dataset.max === 'on', [], { what: 'folded and maximized' });
   const shown = (p) => p.eval(() => ({
     docs: window.Silinx.docs.map((d) => d.reopen || d.id).filter((k) => /^(file|fsm|summary)/.test(k)).sort(),
     active: window.Silinx.active?.reopen || window.Silinx.active?.id,
     right: window.Silinx.docs.filter((d) => d.side === 'b').map((d) => d.reopen || d.id),
-    layout: document.documentElement.dataset.layout === 'tasks' ? { task: document.documentElement.dataset.task, side: document.documentElement.dataset.side, max: document.documentElement.dataset.max } : null,
+    layout: { task: document.documentElement.dataset.task, side: document.documentElement.dataset.side, max: document.documentElement.dataset.max },
   }));
   const before = await shown(page);
   assert.deepEqual(before.docs, ['file:src/timer.vhd', 'fsm:src/traffic.fsm.json', 'summary']);
@@ -419,14 +409,12 @@ uiTest('#2886 the link carries Silinx\'s view: tabs, the one in front, the split
     await p2.waitFor(() => window.Silinx.active?.id === 'fsm:src/traffic.fsm.json', [], { what: 'the state diagram in front' });
     const after = await shown(p2);
     assert.deepEqual({ ...after, layout: null }, { ...before, layout: null });
-    if (tasks) assert.deepEqual(after.layout, before.layout);
+    assert.deepEqual(after.layout, before.layout);
     assert.doesNotMatch(await p2.eval(() => window.__console()), /WARNING|ERROR/);
     // not kept as that viewer's layout: a reload of the page (no link) shows the defaults
-    if (tasks) {
-      assert.doesNotMatch(await p2.eval(() => localStorage.getItem('silinx.tasks') || ''), /"max":true/);
-      await p2.reload();
-      assert.equal(await p2.eval(() => document.documentElement.dataset.max), 'off');
-    }
+    assert.doesNotMatch(await p2.eval(() => localStorage.getItem('silinx.tasks') || ''), /"max":true/);
+    await p2.reload();
+    assert.equal(await p2.eval(() => document.documentElement.dataset.max), 'off');
   } finally { await p2.close(); }
   // a hostile view (a path that leaves the project, an unknown field): left out, said; the project opens (#2829)
   const evil = Buffer.from(JSON.stringify({ o: ['file:../../etc/passwd', 'file:src/timer.vhd'], a: 'file:src/timer.vhd', zz: 1 })).toString('base64url');

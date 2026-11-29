@@ -4,7 +4,7 @@
 // test/ui/system-new-project.test.js); with no FPGA, no example to start from. A project with no
 // FPGA made there shows nothing of HDL or FPGA: no VHDL / Verilog badges, no synthesis, implementation or bitstream
 // process, task, menu item or toolbar button, no board, device or constraints. In English and in Portuguese, no
-// warnings. Both interfaces.
+// warnings.
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -96,13 +96,6 @@ async function makeNoFpga(page, name, l) {
   const pj = await page.eval(() => window.Silinx.project);
   assert.deepEqual([pj.profile, pj.board, pj.constraints, pj.top], ['logic', null, null, 'top']);   // (its profile, #5907)
 }
-// the process tree of its top shown (the ISE style interface's: its Implementation view)
-async function showProcesses(page, top = 'top') {
-  if (await page.eval(() => document.documentElement.dataset.layout === 'tasks')) return;
-  await page.setView('impl');
-  await page.treeRow('#hier', top);
-  await page.waitFor(() => document.querySelectorAll('#procs .row .lbl').length > 0, [], { what: 'the processes' });
-}
 
 uiTest('#5041 #5133 #4702 #5754 #5757 New Project: the mode first, three cards with a drawing each (Circuit, Board, System); Circuit: its examples alone; Back keeps it', E, async (page) => {
   await openWizard(page, L.en);
@@ -133,7 +126,6 @@ uiTest('#5041 #5133 #4702 #5754 #5757 New Project: the mode first, three cards w
 
 uiTest('#5041 a project with no FPGA made by New Project shows nothing of HDL or FPGA: no badges, no flow, no board, no constraints', E, async (page) => {
   await makeNoFpga(page, 'NoFpga', L.en);
-  await showProcesses(page);
   assert.deepEqual(await fpgaShown(page), NOTHING);
   // (its drawing's rows: its kinds alone)
   assert.deepEqual(await page.eval(() => [...[...document.querySelectorAll('#hier .row')].find(r => r.querySelector('.lbl')?.textContent === 'top').querySelectorAll('.badge')].map(b => b.textContent)), ['FSM', 'Schematic']);
@@ -143,7 +135,6 @@ uiTest('#5041 a project with no FPGA made by New Project shows nothing of HDL or
   await page.openProject('WithFpga');
   await page.waitFor(() => window.Silinx.hdlToSch?.['src/traffic.vhd'] === 'src/traffic.fsm.json', [], { what: 'its HDL' });
   await page.waitFor(() => [...document.querySelectorAll('#hier .badge')].some(b => b.textContent === 'VHDL-93'), [], { what: 'its VHDL badge' });
-  if (!(await page.eval(() => document.documentElement.dataset.layout === 'tasks'))) { await page.setView('impl'); await page.treeRow('#hier', 'traffic'); }
   const fpga = await fpgaShown(page);
   assert.ok(fpga.badges.includes('VHDL-93') && fpga.files.includes('src/traffic.vhd') && fpga.menus.length && (fpga.procs.length || fpga.tasks.length) && fpga.device, JSON.stringify(fpga));
 });
@@ -158,7 +149,6 @@ uiTest('#5041 #5133 #5754 in Portuguese: New Project\'s mode, its cards (Circuit
     await page.dialogButton(L.pt.cancel);
     await page.waitNoDialog();
     await makeNoFpga(page, 'SemFpga', L.pt);
-    await showProcesses(page);
     assert.deepEqual(await fpgaShown(page), NOTHING);
     assert.deepEqual(await warnings(page), []);
   } finally {
@@ -178,7 +168,6 @@ uiTest('#5757 New Project: a Circuit project from the gates example, no board, n
   await page.waitFor(() => window.Silinx.project?.name === 'GatesC' && document.querySelector('#hier .row.top-mod'), [], { what: 'GatesC open' });
   const pj = await page.eval(() => window.Silinx.project);
   assert.deepEqual([pj.profile, pj.board, pj.constraints, pj.top, pj.topSourceType], ['logic', null, null, 'gates', undefined]);   // (its top type the example's own: none)
-  await showProcesses(page, 'gates');
   assert.deepEqual(await fpgaShown(page), NOTHING);
   assert.deepEqual(await warnings(page), []);
 });
@@ -202,7 +191,6 @@ uiTest('#5779 New Project ▸ Circuit ▸ traffic-circuit: a Circuit project, it
   assert.deepEqual([pj.profile, pj.board, pj.constraints, pj.top, pj.simTop], ['logic', null, null, 'crossing', 'tb_crossing']);
   // (its top a schematic, its controller a state diagram, its lamps a truth table, its timer the palette's counter)
   await page.waitFor(() => ['crossing', 'fsm - traffic', 'lights - lamps'].every(t => [...document.querySelectorAll('#hier .row .lbl')].some(e => e.textContent === t)), [], { what: 'its rows' });
-  await showProcesses(page, 'crossing');
   assert.deepEqual(await fpgaShown(page), NOTHING);
   assert.deepEqual(await warnings(page), []);
 });

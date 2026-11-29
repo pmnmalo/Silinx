@@ -1,4 +1,4 @@
-// UI (#4113): Settings ▸ Schematic Symbols (View ▸ in the ISE style interface): IEEE Std 91-1984's distinctive shapes
+// UI (#4113): Settings ▸ Schematic Symbols: IEEE Std 91-1984's distinctive shapes
 // by default, or IEC 60617-12's rectangles, kept in the browser. Chosen with a schematic open: its gates, inverters
 // and buffers drawn again as boxes with their qualifiers (&, ≥1, =1, 1), the type under them, the palette's previews
 // too; every pin where it was (the wires drawn the same, their ends on the pins), the document unchanged and not
@@ -26,22 +26,17 @@ function design() {
   return doc;
 }
 
-/** Settings ▸ Schematic Symbols (View ▸ in the ISE style interface): its items [label, checked]; `pick` clicked. */
+/** Settings ▸ Schematic Symbols: its items [label, checked]; `pick` clicked. */
 async function symbolsMenu(page, pick) {
   await page.closeMenus();
-  const ise = await page.eval(() => document.documentElement.dataset.ui === 'ise');
-  let items;
-  if (ise) items = await page.openMenu((await page.eval(async () => (await import('/js/i18n.js')).getLanguage())) === 'pt' ? 'Ver' : 'View');
-  else {
-    await page.click('#settings-btn');
-    await page.waitForSelector('body > .menu-popup .mi');
-    items = await page.eval(() => [...document.querySelectorAll('body > .menu-popup:not(.sub) > .mi .lbl')].map((l) => ({ label: l.textContent })));
-  }
+  await page.click('#settings-btn');
+  await page.waitForSelector('body > .menu-popup .mi');
+  const items = await page.eval(() => [...document.querySelectorAll('body > .menu-popup:not(.sub) > .mi .lbl')].map((l) => ({ label: l.textContent })));
   const idx = items.findIndex((x) => /^(Schematic Symbols|Símbolos Esquemáticos)$/.test(x.label));
   assert.ok(idx >= 0, items.map((x) => x.label).join(' | '));
   // (after Boolean Notation)
   assert.match(items[idx - 1].label, /^(Boolean Notation|Notação Booleana)$/);
-  await page.hover(await page.point(ise ? 'body > .menu-popup > .mi' : 'body > .menu-popup:not(.sub) > .mi', { index: idx }));
+  await page.hover(await page.point('body > .menu-popup:not(.sub) > .mi', { index: idx }));
   await page.waitForSelector('.menu-popup.sub .mi');
   const subs = await page.eval(() => [...document.querySelectorAll('.menu-popup.sub .mi')].map((r) => [r.querySelector('.lbl').textContent, r.querySelector('.chk')?.textContent === '✓']));
   if (pick) await page.click('.menu-popup.sub .mi', { index: subs.findIndex(([l]) => l === pick) });

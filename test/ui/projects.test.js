@@ -290,7 +290,6 @@ uiTest('#1297 the Start page of the application: Where Projects Are Kept, the wo
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en'));
 });
 
-// (the File and Edit menus: the ISE style interface's, the Silinx one has none, #1307)
 uiTest('open, switch and close projects (Open Project dialog, Recent Projects, Start page)', E, async (page) => {
   for (const n of ['Alpha', 'Beta']) {
     await makeProject(env, { name: n, files: { [`src/${n.toLowerCase()}.vhd`]: `library ieee; use ieee.std_logic_1164.all;\nentity ${n.toLowerCase()} is port (a : in std_logic; y : out std_logic); end;\narchitecture r of ${n.toLowerCase()} is begin y <= not a; end r;\n` }, top: n.toLowerCase() });
@@ -443,18 +442,15 @@ uiTest('Import Source (Add Copy of Source): new files, association, overwrite co
   await fs.writeFile(path.join(dir, 'inv.vhd'), changed);
   await fs.writeFile(path.join(dir, 'buf2.v'), 'module buf2(input a, output y); assign y = a; endmodule\n');
   await fs.writeFile(path.join(dir, 'tb_buf2.v'), 'module tb_buf2; reg a = 0; wire y; buf2 u(.a(a), .y(y)); initial begin #10 a = 1; #10 $finish; end endmodule\n');
-  // (its name as the interface shown: Import Source in the Tasks layout, ISE's elsewhere, #1501)
-  const IMPORT = await page.eval(() => (document.documentElement.dataset.layout === 'tasks' ? 'Import Source' : 'Add Copy of Source'));
+  const IMPORT = 'Import Source';   // (#1501)
   // (the Silinx interface asks no association, #1501: Import Source is All, Import Test Bench Simulation only; the
   // association asked here is the one its command would give)
-  const silinx = IMPORT === 'Import Source';
   const add = async (files, role, answer) => {
-    if (silinx && role !== 'design') await page.eval((r) => { import('/js/wizards.js').then((w) => w.addSourceDialog({ role: r })); }, role);
+    if (role !== 'design') await page.eval((r) => { import('/js/wizards.js').then((w) => w.addSourceDialog({ role: r })); }, role);
     else await page.menu('Project', `${IMPORT}…`);
     await page.waitDialog(IMPORT);
     await page.setFiles('.dlg-overlay input[type=file]', files.map((f) => path.join(dir, f)));
-    if (silinx) assert.equal(await page.eval(() => document.querySelectorAll('.dlg-overlay select').length), 0, 'no association asked');
-    else await page.fill('.dlg-overlay select', role);
+    assert.equal(await page.eval(() => document.querySelectorAll('.dlg-overlay select').length), 0, 'no association asked');
     await page.dialogButton('OK');
     if (answer) {
       await page.waitDialog(IMPORT);
@@ -963,7 +959,7 @@ uiTest('#2830 Import Project…, Silinx: the import gate leaves out what it refu
 // #2830: Import Source / Add Copy of Source through the import gate: a file it refuses (binary, a script in its name, an
 // XXE drawing) is not added and said in the console; the sound one is added
 uiTest('#2830 Import Source / Add Copy of Source: the import gate leaves out what it refuses and says why in the console', E, async (page) => {
-  const IMPORT = process.env.SILINX_UI_INTERFACE === 'ise' ? 'Add Copy of Source' : 'Import Source';   // (#1501)
+  const IMPORT = 'Import Source';   // (#1501)
   await makeProject(env, { name: 'GateAdd', template: 'empty' });
   await page.openProject('GateAdd');
   const dir = path.join(env.tmp, 'gate-add');

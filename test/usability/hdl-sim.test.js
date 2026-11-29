@@ -5,7 +5,7 @@
 // from the Objects panel, a radix changed, zoomed out to the full view, the wave configuration saved; the simulation
 // run again, the configuration loaded and the window as it was saved. After every step the values the window shows at
 // its cursor are the reference simulator's (core's, on the same files: lib/wave-kit.js); the consoles' lines exactly,
-// no warnings. In both interfaces (SILINX_UI_INTERFACE=ise) and in Portuguese (SILINX_USABILITY_LANG=pt).
+// no warnings. In Portuguese too (SILINX_USABILITY_LANG=pt).
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { setupUi, uiTest, makeProject, readWs } from '../ui/harness.js';
@@ -157,7 +157,7 @@ uiTest('usability: hdl sim: the Test Bench Wizard\'s and the wave configuration\
     .catch(async (e) => { throw new Error(`${e.message}\n${(await a.isimLines()).slice(-4).join('\n')}`); });
   assert.deepEqual((await a.isimLines()).slice(-2), [SAVED, LOADED]);
   const text = await page.eval(() => window.__console());
-  if (await page.eval(() => document.documentElement.dataset.ui) !== 'ise') for (const l of [SAVED, LOADED]) assert.ok(text.split('\n').includes(l), `the Console's copy: ${l}`);
+  for (const l of [SAVED, LOADED]) assert.ok(text.split('\n').includes(l), `the Console's copy: ${l}`);
   assert.ok(!/Test Bench Wizard: created|Wave configuration (saved|sim\/)/.test(text), 'no English line of theirs');
   assert.deepEqual(warningsOf(text), []);
   // the language changed: drawn again in English, then in Portuguese

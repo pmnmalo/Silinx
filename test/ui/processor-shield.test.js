@@ -2,8 +2,8 @@
 // board row offers Create Assembly (#6322: Add Shield before); run, its circuit written and opened in the Circuit editor, the Pico drawn on it, the line in
 // the console; the Design pane's top row the shield's Assembly, the board and its program under it (#6314); Create Assembly gone;
 // no View/Edit System in a Board project (#6322), the Assembly's row its bench and the board's Simulate Node and Emulate Node; Emulate Node runs
-// the board with its shield (its circuit in the System Emulator). The Explorer 16/32 none. In Portuguese. Both
-// interfaces, no warnings.
+// the board with its shield (its circuit in the System Emulator). The Explorer 16/32 none. In Portuguese.
+// No warnings.
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { setupUi, uiTest } from './harness.js';
@@ -79,7 +79,6 @@ uiTest('#5898 #6322 in Portuguese: Create Assembly, the console\'s line, the Ass
 });
 
 uiTest('#6322 the Emulate page\'s Emulate Node of a board with its assembly: the board and its assembly run (the Silinx interface\'s)', E, async (page) => {
-  if (!(await page.eval(() => document.documentElement.dataset.layout === 'tasks'))) return;   // (the ISE style has no Emulate page)
   await made(page, 'PicoE', 'pico');
   await boardRow(page, 'pico', 'Create Assembly');
   await page.treeRow('#procs', 'Create Assembly', { exact: true, dbl: true });

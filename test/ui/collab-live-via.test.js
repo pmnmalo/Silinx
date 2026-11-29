@@ -1,5 +1,5 @@
-// UI: Share Project…'s three ways on the Silinx site (#4640, #4634: web/js/share-how.js, web/js/share-via.js), in
-// both interfaces: the Share: row's A copy, Live peer to peer (no relay), Live via your Cloudflare relay (#4670: that
+// UI: Share Project…'s three ways on the Silinx site (#4640, #4634: web/js/share-how.js, web/js/share-via.js):
+// the Share: row's A copy, Live peer to peer (no relay), Live via your Cloudflare relay (#4670: that
 // order, the arrow key's too), each with its note, no other row of choices; File ▸ Share Project… opening A copy, and
 // Live's window while shared (#4669); Live's window opened peer to peer with no Cloudflare relay set up; the
 // Cloudflare one chosen from A copy's window: none set up said below the row (where to set one up, Set Up a Cloudflare
@@ -48,9 +48,8 @@ const boot = async (page, pt = false) => {
   if (pt) await loaded(page);   // (the language read when the page loads)
 };
 const newProject = async (page, name, pt = false) => {
-  // (a menu shown, the ISE style's: its item as shown; one hidden, the Silinx style's: by its English label)
-  if (pt) await page.menu('Ficheiro', 'New Project…').catch(() => page.menu('Ficheiro', 'Novo Projeto…'));
-  else await page.menu('File', 'New Project…');
+  // (the menu hidden in the Silinx interface: its item by its English label)
+  await page.menu(pt ? 'Ficheiro' : 'File', 'New Project…');
   await page.waitFor(() => !!document.querySelector('.dlg-overlay .wiz-main .kind-cards'), [], { what: 'the New Project Wizard' });
   await page.click('.dlg-overlay .dlg-buttons button', { index: 1 });   // (Next >: its kind, With an FPGA, #5041)
   await page.waitFor(() => !!document.querySelector('.dlg-overlay .wiz-main input[type=text]'), [], { what: 'its name' });

@@ -29,8 +29,8 @@ async function noWarnings(page) {
 }
 
 // #1023: the programming panel as wide as its document, the chain and Program FPGA too, at a desktop's and a
-// laptop's width; in the Tasks interface (it was 920 px at most) as in the Silinx and ISE style ones
-uiTest('#1023 Program: the panel uses the whole width available, in the Tasks, Silinx and ISE style interfaces', E, async (page) => {
+// laptop's width; in every interface (the Tasks one's was 920 px at most)
+uiTest('#1023 Program: the panel uses the whole width available, in every interface', E, async (page) => {
   await makeProject(env, { name: 'ProgWide', template: 'gates' });
   const W = () => page.eval(() => {
     const doc = document.querySelector('#workspace > .doc:not([hidden])'), p = doc.querySelector(':scope > .page');
@@ -149,8 +149,8 @@ uiTest('#1024 Program FPGA with no programming file, or an old one: implement fi
   await env.server.api('PUT', '/api/toolchain', { mode: 'local' });
 }, { build: DEV, timeout: 240000 });
 
-// #1025: the PROM selected in the chain: Program PROM and every other operation shown at once, no More…, in the Tasks,
-// Silinx and ISE style interfaces; in Portuguese
+// #1025: the PROM selected in the chain: Program PROM and every other operation shown at once, no More…, in every
+// interface; in Portuguese
 uiTest('#1025 Program PROM: every operation shown, no More…; in Portuguese', E, async (page) => {
   await makeProject(env, { name: 'ProgProm', template: 'gates' });
   const prom = () => page.eval(() => {
@@ -178,8 +178,8 @@ uiTest('#1025 Program PROM: every operation shown, no More…; in Portuguese', E
   await noWarnings(page);
 }, { build: DEV, timeout: 120000 });
 
-// #4683: a Zynq-7000 board's chain (the Zybo Z7's): TDI, the ARM DAP (bypass), the PL's FPGA, selected, its .bit; in the Silinx
-// and ISE style interfaces
+// #4683: a Zynq-7000 board's chain (the Zybo Z7's): TDI, the ARM DAP (bypass), the PL's FPGA, selected, its .bit; in every
+// interface
 uiTest('#4683 Program: the Zybo Z7\'s chain, the ARM DAP in bypass and the FPGA (its PL) selected with its .bit', E, async (page) => {
   await makeProject(env, { name: 'ProgZybo', template: 'gates', board: 'zybo-z7', device: { family: 'zynq', part: 'xc7z020', package: 'clg400', speed: '-1' } });
   const chain = () => page.eval(() => [...document.querySelectorAll('#workspace > .doc:not([hidden]) .impact-chain .impact-dev')]
@@ -195,7 +195,7 @@ uiTest('#4683 Program: the Zybo Z7\'s chain, the ARM DAP in bypass and the FPGA 
 }, { build: DEV, timeout: 120000 });
 
 // #5080: the Basys2's chain as a real one scans (TDI, the XC3S250E, the XCF02S, TDO): the FPGA position 1, selected, its
-// .bit; the PROM position 2; in the Silinx and ISE style interfaces
+// .bit; the PROM position 2; in every interface
 uiTest('#5080 Program: the Basys2\'s chain, the FPGA at position 1 (selected, its .bit) and the XCF02S PROM at position 2', E, async (page) => {
   await makeProject(env, { name: 'ProgChain', template: 'gates' });
   const chain = () => page.eval(() => [...document.querySelectorAll('#workspace > .doc:not([hidden]) .impact-chain .impact-dev')]
@@ -212,7 +212,7 @@ uiTest('#5080 Program: the Basys2\'s chain, the FPGA at position 1 (selected, it
 }, { build: DEV, timeout: 120000 });
 
 // #3711: on a board whose maker's tool writes its flash over its USB (the Mimas V2), the panel's note says that first:
-// the tool, build/<top>_prom.bin and its command; a Basys2's note has no such line; in the Silinx and ISE style interfaces
+// the tool, build/<top>_prom.bin and its command; a Basys2's note has no such line; in every interface
 uiTest('#3711 Program: on the Mimas V2, the note says how to program its flash with MimasV2Config and the .bin', E, async (page) => {
   await makeProject(env, { name: 'ProgMimas', template: 'gates', board: 'mimas-v2', device: { family: 'spartan6', part: 'xc6slx9', package: 'csg324', speed: '-2' } });
   await makeProject(env, { name: 'ProgBasys', template: 'gates' });

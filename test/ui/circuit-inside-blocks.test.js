@@ -2,7 +2,7 @@
 // a box each beside its pins, their clocks' ▷ and their bubbles; the 74161's one box. IEEE (the datasheet's names) and
 // IEC 60617-12 (1D, C1, S, R; a counter's CTR), drawn again at once when Settings ▸ Schematic Symbols changes; the
 // same in Portuguese (the pins' names are the datasheet's). The circuit (both ICs powered) checked with no errors and no
-// warnings; no warnings on the page. Both interfaces.
+// warnings; no warnings on the page.
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { setupUi, uiTest, makeProject } from './harness.js';
@@ -27,20 +27,15 @@ function circuit() {
   return normalizeCircuit(m);
 }
 
-/** Settings ▸ Schematic Symbols (View ▸ in the ISE style interface), `pick` clicked. */
+/** Settings ▸ Schematic Symbols, `pick` clicked. */
 async function chooseSymbols(page, pick) {
   await page.closeMenus();
-  const ise = await page.eval(() => document.documentElement.dataset.ui === 'ise');
-  let items;
-  if (ise) items = await page.openMenu('View');
-  else {
-    await page.click('#settings-btn');
-    await page.waitForSelector('body > .menu-popup .mi');
-    items = await page.eval(() => [...document.querySelectorAll('body > .menu-popup:not(.sub) > .mi .lbl')].map((l) => ({ label: l.textContent })));
-  }
+  await page.click('#settings-btn');
+  await page.waitForSelector('body > .menu-popup .mi');
+  const items = await page.eval(() => [...document.querySelectorAll('body > .menu-popup:not(.sub) > .mi .lbl')].map((l) => ({ label: l.textContent })));
   const idx = items.findIndex((x) => x.label === 'Schematic Symbols');
   assert.ok(idx >= 0, items.map((x) => x.label).join(' | '));
-  await page.hover(await page.point(ise ? 'body > .menu-popup > .mi' : 'body > .menu-popup:not(.sub) > .mi', { index: idx }));
+  await page.hover(await page.point('body > .menu-popup:not(.sub) > .mi', { index: idx }));
   await page.waitForSelector('.menu-popup.sub .mi');
   const subs = await page.eval(() => [...document.querySelectorAll('.menu-popup.sub .mi .lbl')].map((l) => l.textContent));
   await page.click('.menu-popup.sub .mi', { index: subs.indexOf(pick) });

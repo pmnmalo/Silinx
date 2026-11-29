@@ -92,15 +92,13 @@ uiTest('Toolchain Settings: the open mode, the status of the project\'s device, 
   assert.ok(procs.some((p) => p.label === 'Synthesize - Yosys' && !p.disabled));
   assert.ok(!procs.some((p) => p.label === 'Synthesize - Yosys (open)' || p.label === 'Synthesize - XST'));
   assert.deepEqual(procs.filter((p) => p.disabled || /Needs Xilinx ISE/.test(p.title)).map((p) => p.label), []);
-  // (the simulation models' processes: the ISE style interface's; the Silinx one's Implement has none, Simulate generates them, #1265)
-  const models = await page.eval(() => document.documentElement.dataset.layout !== 'tasks');
-  for (const l of ['Implement Design', 'Generate Programming File', 'View Implemented Design (FPGA)', 'Back-annotate Pin Locations', 'View Technology Schematic', 'Configure Target Device', 'Generate Text Power Report',
-    ...(models ? ['Generate Post-Synthesis Simulation Model', 'Generate Post-Translate Simulation Model', 'Generate Post-Map Simulation Model', 'Generate Post-Place & Route Simulation Model'] : [])]) assert.ok(procs.find((x) => x.label === l), l);
-  if (!models) assert.ok(!procs.some((x) => /^Generate Post-.+ Simulation Model$/.test(x.label)), 'no simulation models in the Silinx interface\'s Implement');
+  // (no simulation models' processes: the Silinx interface's Implement has none, Simulate generates them, #1265)
+  for (const l of ['Implement Design', 'Generate Programming File', 'View Implemented Design (FPGA)', 'Back-annotate Pin Locations', 'View Technology Schematic', 'Configure Target Device', 'Generate Text Power Report']) assert.ok(procs.find((x) => x.label === l), l);
+  assert.ok(!procs.some((x) => /^Generate Post-.+ Simulation Model$/.test(x.label)), 'no simulation models in the Silinx interface\'s Implement');
   await setLang('pt');
   const ptProcs = await procLabels(page);
   assert.ok(ptProcs.some((p) => p.label === 'Sintetizar - Yosys'));
-  assert.ok(ptProcs.some((p) => p.label === (models ? 'Gerar Modelo de Simulação Pós-Place & Route' : 'Gerar Relatório de Consumo (Texto)') && !p.disabled));
+  assert.ok(ptProcs.some((p) => p.label === 'Gerar Relatório de Consumo (Texto)' && !p.disabled));
   await setLang('en');
   await env.server.api('PUT', '/api/toolchain', { mode: 'local' });
 });

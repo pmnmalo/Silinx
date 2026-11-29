@@ -3,7 +3,7 @@
 // else a warning the Warnings tab; a mix the Errors tab; info changes nothing; a later warning leaves the Errors tab in
 // front while it lists errors; the keyboard's focus stays in the editor; a tab brought forward goes back to the Console
 // once emptied (cleared, a project opened after the start-up checks' warnings); the Silinx interface's folded messages open.
-// Both interfaces; the warnings asserted.
+// The warnings asserted.
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { setupUi, uiTest, makeProject, tick } from './harness.js';
@@ -91,8 +91,7 @@ uiTest('#2733 an error or a warning written to the console: its Errors or Warnin
   assert.deepEqual(page.console.filter((c) => c.type === 'warning' || c.type === 'warn').map((c) => c.text), []);
 });
 
-uiTest('#2733 the Silinx interface: its messages folded open for a new warning, the Warnings tab in front', E, async (page, _env, t) => {
-  if (!await page.eval(() => document.documentElement.dataset.layout === 'tasks')) { t.skip('the ISE style: its console always shown'); return; }
+uiTest('#2733 the Silinx interface: its messages folded open for a new warning, the Warnings tab in front', E, async (page) => {
   await makeProject(env, { name: 'ConFold', top: 'top', files: { 'src/top.v': CLEAN } });
   await page.openProject('ConFold');
   await page.showMessages();

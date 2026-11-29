@@ -1,7 +1,6 @@
 // UI (#2595): a task the project's tool does not have is not there (#2311: its button hidden, web/js/tasks.js): the
 // switcher's button with `hidden` is not shown (display none, no box), the others are. Its rule in web/css/tasks.css
-// was nested inside .task-btn's, where it did not apply. The switcher is the Silinx interface's: from the ISE style
-// one (none shown there), the page is switched to it first.
+// was nested inside .task-btn's, where it did not apply. The switcher is the Silinx interface's.
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { setupUi, uiTest } from './harness.js';
@@ -14,13 +13,6 @@ const booted = (page) => page.waitFor(() => window.SilinxApp && window.Silinx?.s
 
 uiTest('#2595 a hidden task button is not shown; the others are', E, async (page) => {
   await booted(page);
-  if (await page.eval(() => document.documentElement.dataset.layout !== 'tasks')) {
-    // the ISE style interface: no task switcher shown; then the Silinx one, as View ▸ Interface keeps it
-    assert.equal(await page.eval(() => [...document.querySelectorAll('.task-btn')].filter((b) => b.getClientRects().length).length), 0);
-    await page.eval(() => localStorage.setItem('silinx.ui', 'tasks'));
-    await page.reload();
-    await booted(page);
-  }
   await page.waitFor(() => document.querySelectorAll('#task-switch .task-btn').length > 1, [], { what: 'the task switcher' });
   // (hidden and read in one go: the tasks' refresh puts back the buttons of the tool's tasks)
   const r = await page.eval(() => {
