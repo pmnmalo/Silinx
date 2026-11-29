@@ -14,6 +14,7 @@ import { sharedPath, editablePath, docFile, putFile, dropFile, putProject, gateE
 import { liveDrawing } from './collab-kinds.js';
 import { addToProject, removeFromProject } from './project-entries.js';
 import { drawingModel } from './collab-model.js';
+import { foldName } from './fold-name.js';
 
 const fail = m => new Error(m);
 
@@ -125,23 +126,32 @@ export async function applyEdits(doc, { changes = [], project = false, descripti
   const out = { written: [], removed: [], project: false, undone: [], refused: false };
   let disk = await store.read();
   const onDisk = new Set(disk.fileTree || []);
+  const deleted = new Set(changes.filter(x => x.kind === 'deleted').map(x => x.path)), kept = new Set();
   // (a new file and a changed one first, the deleted ones after: a rename the gate refuses keeps its old file)
   for (const c of changes.filter(x => x.kind !== 'deleted')) {
     const text = docFile(doc, c.path);
     if (typeof text !== 'string') continue;   // (deleted since: its own change)
-    const ok = c.kind === 'created' ? !onDisk.has(c.path) : onDisk.has(c.path) && textEditable(doc, c.path, generated);
+    // (#6240: a new file another spelling of one on the disk, src/COUNTER.vhd of src/counter.vhd, is that file to a
+    // case-insensitive file system and to the owner's writes: a change of it, refused where that one's would be or when
+    // it is not shared; a case-only rename keeps it, its deletion not made)
+    const same = c.kind === 'created' && !onDisk.has(c.path) ? [...onDisk].find(f => foldName(f) === foldName(c.path)) : undefined;
+    const path = same ?? c.path;
+    const ok = c.kind === 'created'
+      ? !onDisk.has(c.path) && (!same || (textEditable(doc, same, generated) && (docFile(doc, same) !== null || deleted.has(same))))
+      : onDisk.has(c.path) && textEditable(doc, c.path, generated);
     if (!ok) { out.undone.push(c.path); continue; }
     let gated;
-    try { gated = gateEdit(c.path, text); } catch (e) { warn(`${c.path}: an editor's change not written: ${e.reason || e.message}`); out.refused = true; continue; }
+    try { gated = gateEdit(path, text); } catch (e) { warn(`${c.path}: an editor's change not written: ${e.reason || e.message}`); out.refused = true; continue; }
     try {
       await store.untrust();
-      await store.write(c.path, gated);
-      out.written.push(c.path);
+      await store.write(path, gated);
+      out.written.push(path);
+      if (same) kept.add(same);
     } catch (e) { warn(`${c.path}: an editor's change not written: ${e.message}`); out.refused = true; }
   }
   // (a write refused: the deletions of the same change undone, a rename's old file kept)
   for (const c of changes.filter(x => x.kind === 'deleted')) {
-    if (!onDisk.has(c.path) || docFile(doc, c.path) !== null) continue;
+    if (!onDisk.has(c.path) || docFile(doc, c.path) !== null || kept.has(c.path)) continue;
     if (out.refused) { out.undone.push(c.path); continue; }
     try { await store.remove(c.path); out.removed.push(c.path); } catch (e) { warn(`${c.path}: an editor's deletion not made: ${e.message}`); out.refused = true; }
   }

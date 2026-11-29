@@ -89,3 +89,23 @@ test('#5742 follow_project version: the owner\'s versions listed; an editor\'s s
   await ok('follow_project', { link: editLink, stop: true });
   await ok('share_project', { project: 'vlive', action: 'stop' });
 });
+
+test('#6238 an editor\'s restore of a version into a trusted shared project: the project untrusted (changed by an editor) before the restore writes', async () => {
+  // (a project the user made: trusted; a version of it, then the owner's own change)
+  await P.createProject({ name: 'vtrust', template: 'traffic' });
+  await ok('versions', { action: 'save', project: 'vtrust', name: 'as made' });
+  const orig = await P.readFile('vtrust', T);
+  await P.writeFile('vtrust', T, `-- the owner's\n${orig}`);
+  assert.equal((await P.readProject('vtrust')).trusted, undefined);
+  const { data: { editLink } } = await ok('share_project', { project: 'vtrust', name: 'Ana', server: base, editors: true });
+  const line = 'Rui restored src/timer.vhd as version 1 had it: 1 file(s) written, 0 removed; the project before it kept as version 2.';
+  const r = await ok('follow_project', { link: editLink, name: 'Rui', version: { action: 'restore', id: '1', path: T } });
+  assert.equal(plain(r.text), line);
+  assert.equal(await P.readFile('vtrust', T), orig);
+  const pj = await P.readProject('vtrust');
+  assert.deepEqual([pj.trusted, pj.madeBy], [false, 'editor']);
+  // (the share's warnings: the answer's line only)
+  assert.deepEqual((await ok('share_project', { project: 'vtrust', action: 'status' })).data.warnings, [line]);
+  await ok('follow_project', { link: editLink, stop: true });
+  await ok('share_project', { project: 'vtrust', action: 'stop' });
+});

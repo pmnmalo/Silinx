@@ -204,7 +204,7 @@ export async function startSharing(name, { via = api.collab ? 'relay' : 'host', 
   share.unevents = trackOnEvents(document, share.soon.poke);
   share.soon.poke();
   addEventListener('silinx:disk-changes', onDisk);
-  share.unversions = shareVersions(share);   // (its versions, an editor's requests of one: #5742)
+  share.unversions = shareVersions(share, { untrust: () => untrustEdited(s0) });   // (its versions, an editor's requests of one: #5742; a restore untrusts, #6238)
   setPresenceCommands(commands);
   setPresenceRoles({ set: (peer, role) => setRole(peer, role), editors: () => !!share?.session.editKey });   // (#4646)
   draw();

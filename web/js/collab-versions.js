@@ -3,7 +3,8 @@
 // and the editors' requests done here, the owner's store and project (a version saved, one restored, with the editor's
 // name as its author; the restore's writes reach everyone as the owner's own, web/js/collab-share.js), their answer and
 // its line in every participant's console (this one's too: watchDone, web/js/collab-follow.js the followers').
-//   shareVersions(s) -> stop()      s: the share (its doc, its project)
+// A restore an editor asks for untrusts the project before it writes, as an editor's change does (#6238).
+//   shareVersions(s, { untrust }) -> stop()      s: the share (its doc, its project); untrust(): the project untrusted
 import { api } from './api.js';
 import { S } from './app.js';
 import { collabLog } from './collab-log.js';
@@ -15,11 +16,12 @@ import { publishVersions, watchRequests, handleRequest, putDone, watchDone } fro
 const PUBLISH_MS = 30e3;
 
 /** The share's versions kept in its document, its editors' requests done: stop(). */
-export function shareVersions(s) {
+export function shareVersions(s, { untrust = async () => {} } = {}) {
   let chain = Promise.resolve(), stopped = false;
   const publish = () => { chain = chain.then(async () => { if (!stopped) publishVersions(s.doc, (await api.listVersions(s.project)).versions); }).catch(() => { /* the next one */ }); return chain; };
   // (a restore asked by an editor: as this page's own Restore, the page's documents saved first and read again after)
   const restore = async (id, path, author) => {
+    await untrust();
     await saveAll();
     const r = await api.restoreVersion(s.project, id, { path, author });
     if (r.version && S.project?.name === s.project) {

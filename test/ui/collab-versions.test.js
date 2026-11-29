@@ -5,7 +5,7 @@
 // both consoles; the dialog in Portuguese too. The exact console lines; no warnings but the project untrusted by the editor's edit.
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { setupUi, uiTest, makeProject, readWs } from './harness.js';
+import { setupUi, uiTest, makeProject, readWs, writeWs } from './harness.js';
 
 let env;
 before(async () => { env = await setupUi(); });
@@ -83,6 +83,47 @@ uiTest('#5742 an editor\'s Versions…: the owner\'s versions; Restore of a file
     const w = await warnings(page);
     assert.equal(w.length, 1, w.join('\n'));
     assert.match(w[0], /^WARNING: Project "Shared" was changed by an editor of its shared link/);
+    assert.deepEqual(await warnings(ep), []);
+  } finally { await ep.close(); await page.eval(async () => (await import('/js/collab-share.js')).stopSharing()); }
+});
+
+uiTest('#6238 an editor\'s Restore into a trusted shared project: the project untrusted (changed by an editor) before the restore writes, said once', E, async (page) => {
+  await makeProject(env, { name: 'Trusted', top: 'top', files: { [P]: TOP } });
+  await page.openProject('Trusted');
+  await page.menu('Project', 'Save Version…');
+  await page.waitDialog('Save Version');
+  await page.fill('.dlg-overlay input[type=text]', 'as given');
+  await page.dialogButton('OK');
+  await page.waitConsole(/^Version 1 of Trusted saved: as given\.$/m);
+  // (the owner's own change: the project still trusted)
+  await writeWs(env, 'Trusted', P, `-- Ana's\n${TOP}`);
+  assert.equal(JSON.parse(await readWs(env, 'Trusted', 'silinx.json')).trusted, undefined);
+  const edit = await page.eval(async () => { const m = await import('/js/collab-share.js'); await m.startSharing('Ana'); return m.editorsLink(); });
+  const ep = await env.newPage(env.server.url);
+  try {
+    await ep.waitFor(() => window.SilinxApp && window.Silinx?.startupChecked, [], { what: 'app boot' });
+    await ep.goto(`${new URL(edit).origin}/?f=1${new URL(edit).hash}`);
+    await ep.waitDialog('Follow a Shared Project');
+    await ep.fill('.dlg-overlay input[data-field=name]', 'Rui');
+    await ep.dialogButton('Follow');
+    await ep.waitFor(() => window.Silinx?.project?.name === 'Trusted' && window.Silinx.startupChecked, [], { what: 'the project open', timeout: 30000 });
+    await page.waitConsole(/^Rui edits your project "Trusted" with you\.$/m);
+    await name(ep, 'Rui');
+    // Rui's Restore of src/top.vhd, no edit of his before it: done by the owner, the project untrusted
+    await ep.menu('Project', 'Versions…');
+    await ep.waitDialog('Versions of Trusted');
+    assert.deepEqual(await fileRows(ep), ['src/top.vhd (added in it) Restore']);
+    await ep.eval(() => [...document.querySelectorAll('.dlg-overlay .version-file-list a.version-restore')][0].click());
+    const line = 'Rui restored src/top.vhd as version 1 had it: 1 file(s) written, 0 removed; the project before it kept as version 2.';
+    await page.waitConsole(new RegExp(`^${line.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`, 'm'));
+    await until(async () => await readWs(env, 'Trusted', P) === TOP, 'the restore on the disk');
+    const pj = JSON.parse(await readWs(env, 'Trusted', 'silinx.json'));
+    assert.deepEqual([pj.trusted, pj.madeBy], [false, 'editor']);
+    assert.equal(await page.eval(() => window.Silinx.project.trusted), false);
+    // the owner's one warning: the project untrusted by Rui's restore; none at Rui's
+    const w = await warnings(page);
+    assert.equal(w.length, 1, w.join('\n'));
+    assert.match(w[0], /^WARNING: Project "Trusted" was changed by an editor of its shared link/);
     assert.deepEqual(await warnings(ep), []);
   } finally { await ep.close(); await page.eval(async () => (await import('/js/collab-share.js')).stopSharing()); }
 });
