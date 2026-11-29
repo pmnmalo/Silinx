@@ -8,6 +8,7 @@
 // peripheral answers in time.
 //
 // Isomorphic ES module, no DOM.
+import { keepFrom } from './system-sim-avr-spi.js';
 
 const TWEN = 0x04;
 
@@ -25,6 +26,7 @@ export class AvrTwi {
     this.events = [];                      // SCL's and SDA's changes to come: [{ t, pin, value }]
     this.levels = { [scl]: null, [sda]: null };
     this.sdaIn = [{ t: 0, value: null }];  // SDA's levels the other end gave: [{ t, value }], the first the level before them
+    this.pending = 0;                      // the steps begun, not yet done
   }
 
   /** Whether the TWI drives SCL and SDA now: enabled. */
@@ -41,7 +43,8 @@ export class AvrTwi {
     const h = this.half(), t0 = this.node.time;
     for (const [k, pin, value] of changes) this.events.push({ t: t0 + k * h, pin, value });
     this.events.sort((a, b) => a.t - b.t);
-    this.node.cpu.addClockEvent(() => done(t0, h), Math.max(1, Math.round((end * h) / this.cyclePs)));
+    this.pending++;
+    this.node.cpu.addClockEvent(() => { this.pending--; done(t0, h); }, Math.max(1, Math.round((end * h) / this.cyclePs)));
   }
 
   // a byte's 8 bits and its ninth (its ACK) from now, SDA set at a quarter of each bit (SCL low), SCL high at its half:
@@ -70,8 +73,12 @@ export class AvrTwi {
     return v;
   }
 
-  /** SDA's level got at t (the node's setPin). */
-  gotSda(t, value) { this.sdaIn.push({ t, value }); }
+  /** SDA's level got at t (the node's setPin); with no step under way, the levels before the CPU's time dropped but the
+   *  last of them (a step to come reads from its start on, #6251: SDA's pin an input of the program's own). */
+  gotSda(t, value) {
+    this.sdaIn.push({ t, value });
+    if (!this.pending) keepFrom(this.sdaIn, this.node.time);
+  }
 
   // avr8js's TWIEventHandler: each step's waveform, then its result
   start(repeated) {

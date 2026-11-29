@@ -258,3 +258,19 @@ test('#6258 the watchdog, not modelled: said once when the program enables it (w
   on.advanceTo(1e9);
   assert.deepEqual(on.messages().map(m => [m.kind, m.text]), [['warning', 'the program enables the watchdog (WDTCSR 0x0e): it is not modelled, the program is not reset when it expires']]);
 });
+
+test('#6251 regression: D12 and SDA (A4) toggled as inputs, SPI and TWI off: their histories stay short (the last levels only)', () => {
+  const n = hexNode();
+  n.advanceTo(1e6);
+  const N = 20000;
+  for (let i = 0; i < N; i++) {
+    n.setPin('D12', i & 1); n.setPin('A4', 1 - (i & 1));
+    n.advanceTo(1e6 + (i + 1) * 1e4);
+  }
+  assert.equal([n.spi.on, n.twi.on].join(), 'false,false');
+  assert.ok(n.spi.miso.length <= 2, `MISO's history: ${n.spi.miso.length} levels`);
+  assert.ok(n.twi.sdaIn.length <= 2, `SDA's history: ${n.twi.sdaIn.length} levels`);
+  // (their last level kept: what a transfer to come starts from)
+  assert.deepEqual([n.spi.misoAt(n.time), n.twi.sdaAt(n.time)], [(N - 1) & 1, 1 - ((N - 1) & 1)]);
+  assert.deepEqual(n.log.filter(l => l.kind === 'warning'), [], 'no warnings');
+});

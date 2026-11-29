@@ -8,6 +8,12 @@
 
 const SPE = 0x40, MSTR = 0x10;
 
+/** A list of levels ([{ t, value }], in time order) cut in place to the last one at or before `t` and those after it. */
+export function keepFrom(levels, t) {
+  const last = levels.findLastIndex(m => m.t <= t);
+  if (last > 0) levels.splice(0, last);
+}
+
 export class AvrSpi {
   /** node: the AvrNode; lib: avr8js's names; hz: the CPU's clock; cyclePs: a cycle's time (ps). */
   constructor(node, { AVRSPI, spiConfig }, hz, cyclePs) {
@@ -18,6 +24,7 @@ export class AvrSpi {
     this.events = [];                    // SCK's and MOSI's changes to come: [{ t, pin, value }]
     this.levels = { D13: null, D11: null };
     this.miso = [];                      // D12's levels got: [{ t, value }], the first the level before them
+    this.pending = 0;                    // the transfers begun, not yet finished
     this.spi.onByte = (byte) => this.start(byte);
   }
 
@@ -39,7 +46,8 @@ export class AvrSpi {
       samples.push(cpha ? trail : lead);
     }
     this.events.sort((a, b) => a.t - b.t);
-    this.node.cpu.addClockEvent(() => this.finish(samples, msb), this.spi.transferCycles);
+    this.pending++;
+    this.node.cpu.addClockEvent(() => { this.pending--; this.finish(samples, msb); }, this.spi.transferCycles);
   }
 
   // the transfer's end: MISO's bits as they were at their edges, the byte to SPDR
@@ -57,8 +65,12 @@ export class AvrSpi {
     return v;
   }
 
-  /** D12's level got at t (the node's setPin). */
-  gotMiso(t, value) { this.miso.push({ t, value }); }
+  /** D12's level got at t (the node's setPin); with no transfer under way, the levels before the CPU's time dropped but
+   *  the last of them (a transfer to come samples from its start on, #6251: D12 an input of the program's own). */
+  gotMiso(t, value) {
+    this.miso.push({ t, value });
+    if (!this.pending) keepFrom(this.miso, this.node.time);
+  }
 
   /** SCK's and MOSI's changes up to t, in time order (the node's output changes while the SPI drives them). */
   take(t) {
