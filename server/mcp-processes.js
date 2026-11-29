@@ -109,7 +109,7 @@ export function processMessageList({ errors, warnings, head, ok, process, paths 
  *  warnings, whether it ended well, its toolchain. Errors: tool errors. */
 export async function runProcess(name, proc, { toolchain, node, timeoutS = 1800, signal, progress } = {}) {
   const pj = await readProject(name);
-  // (a System's Arduino node's firmware compiled by arduino-cli, #5503, a PIC24's by XC16, #5482: server/avr-compile.js, the
+  // (a System's Arduino node's firmware compiled by Silinx's avr-gcc or arduino-cli, #5503, #5934, a PIC24's by XC16, #5482: server/avr-compile.js, the
   // node's Compile Firmware)
   if (proc === 'firmware') return runFirmware(name, { toolchain, node, timeoutS, signal, progress });
   // (a System built by its plan, the nodes not up to date, the FPGAs first, #5489: server/system-build-all.js, Build All)
@@ -139,7 +139,7 @@ export async function runProcess(name, proc, { toolchain, node, timeoutS = 1800,
 // a node's firmware compiled (node: its id, or * every Arduino and PIC24 node): run_process firmware's result, as a flow's
 async function runFirmware(name, { toolchain, node, timeoutS, signal, progress }) {
   if (node === undefined) throw toolError('node: the firmware process compiles a System microcontroller node\'s firmware (its id, or * every Arduino and PIC24 node)');
-  if (toolchain !== undefined) throw toolError('toolchain: a firmware is compiled by arduino-cli or XC16 (no toolchain to choose)');
+  if (toolchain !== undefined) throw toolError('toolchain: a firmware is compiled by its node\'s own compiler (an Arduino\'s sketch by Silinx\'s avr-gcc, or arduino-cli when config.json names it, its .asm by Silinx\'s AVR assembler; a PIC24\'s C by XC16, its assembly by silinx-pic24\'s assembler): no toolchain to choose');
   let job;
   try { job = await (await import('./avr-compile.js')).startFirmwareCompile(name, { node }); } catch (e) { throw toolError(e.message); }
   const lines = await waitFor(job, 'firmware', { timeoutS, signal, progress });
@@ -193,7 +193,7 @@ async function nodeReport(name, report, node) {
 
 // a System built (node: its id, or * every node not up to date): run_process build's result, as a flow's
 async function runBuild(name, { toolchain, node = '*', timeoutS, signal, progress }) {
-  if (toolchain !== undefined) throw toolError('toolchain: a System is built by its nodes\' own (the Silinx toolchain, arduino-cli)');
+  if (toolchain !== undefined) throw toolError('toolchain: a System is built by its nodes\' own (an FPGA\'s by the Silinx toolchain, a microcontroller\'s firmware by its own compiler: Silinx\'s avr-gcc or arduino-cli, Silinx\'s AVR assembler, XC16, silinx-pic24\'s assembler)');
   let job;
   try { job = await (await import('./system-build-all.js')).startSystemBuild(name, { node }); } catch (e) { throw toolError(e.message); }
   const lines = await waitFor(job, 'build', { timeoutS, signal, progress });
