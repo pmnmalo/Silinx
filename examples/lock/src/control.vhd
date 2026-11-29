@@ -13,7 +13,7 @@ entity control is
     secs : in STD_LOGIC_VECTOR (3 downto 0);
     opened : out STD_LOGIC;
     locked : out STD_LOGIC;
-    alarm : out STD_LOGIC;
+    siren : out STD_LOGIC;
     fails : out STD_LOGIC_VECTOR (1 downto 0);
     left : out STD_LOGIC_VECTOR (3 downto 0)
   );
@@ -85,6 +85,6 @@ begin
     );
 
   opened <= is_open;
-  alarm <= is_alarm;
+  siren <= is_alarm;
 end architecture Structural;
--- silinx-sync drawing:b7ec13f1665ecd91 hdl:058187466c524faa (generated from the drawing: edit it, not this file)
+-- silinx-sync drawing:d7e4dccf90935602 hdl:80621ee9a24e48e0 (generated from the drawing: edit it, not this file)

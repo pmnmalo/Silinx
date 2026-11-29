@@ -107,7 +107,7 @@ begin
 
     u_control : entity work.control
         port map ( clk => clk, rst => rst, enter => enter, clear => clear, digit => digit, tick => sec_tick, secs => secs,
-                   opened => opened, locked => locked, alarm => alarm, fails => fails, left => left );
+                   opened => opened, locked => locked, siren => alarm, fails => fails, left => left );
 
     -- the penalty of the failures so far (C): logic alone, no block protocol (ap_ctrl_none)
     u_penalty : entity work.penalty

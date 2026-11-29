@@ -44,6 +44,7 @@ const ISE_WARNINGS = {
   uart: [],
   // the light8080 processor, as it is (#2544), shared with test/ise/xise-interop.test.js
   micro80: micro80S3eWarnings('/work/src/src'),
+  lock: [],   // (its Xst warnings gone since #5841, #6296)
 };
 // on the Spartan-6, micro80's are fewer (XST's) and map's and par's on its register bank, as in ISE's project flow (#2679)
 const ISE_S6_WARNINGS = { micro80: MICRO80_S6_WARNINGS };
