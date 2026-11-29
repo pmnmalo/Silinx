@@ -302,7 +302,7 @@ export function registerImplRoutes(api, { wrap, projects: P }) {
   // (its body checked as the MCP's run_process takes it, #4753)
   api.post('/projects/:p/implement', checkBody(IMPLEMENT_BODY), wrap(async req => ({ job: (await startImplementation(req.params.p, req.body || {})).id })));
 
-  // (a System's Arduino node's firmware compiled by arduino-cli: server/avr-compile.js, #5503)
+  // (a System's Arduino node's firmware compiled by avr-gcc, Silinx's or arduino-cli's: server/avr-compile.js, #5503, #5934)
   api.post('/projects/:p/firmware', checkBody(FIRMWARE_BODY), wrap(async req => ({ job: (await (await import('./avr-compile.js')).startFirmwareCompile(req.params.p, req.body)).id })));
   // (a Zynq board's PS program compiled by arm-none-eabi-gcc: server/zynq-ps-compile.js, #4687)
   api.post('/projects/:p/ps', checkBody(PS_BODY), wrap(async req => ({ job: (await (await import('./zynq-ps-compile.js')).startPsCompile(req.params.p, req.body)).id })));

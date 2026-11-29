@@ -20,7 +20,7 @@ after(async () => { await env?.teardown?.(); });
 const E = () => env;
 const procs = (page) => page.eval(() => [...document.querySelectorAll('#procs .row .lbl')].map((l) => l.textContent.trim()).filter((t) => t !== 'Design Summary/Reports' && t !== 'Resumo do Projeto/Relatórios'));
 const lines = (page) => page.eval(() => [...document.querySelectorAll('#console-log .ln')].map((l) => l.textContent));
-const UNO = 'compiled by arduino-cli to uno/hello.hex, programmed by avrdude (arduino-cli upload)';
+const UNO = 'compiled by avr-gcc to uno/hello.hex, programmed by avrdude (arduino-cli upload)';
 const FPGA = 'built by the Silinx toolchain to build/nodes/fpga/build/uart.bit, programmed over JTAG';
 
 uiTest('#5489 the System\'s Build Plan and Build All from its row: the FPGA node first, then the Arduino; Portuguese; the browser edition', E, async (page) => {

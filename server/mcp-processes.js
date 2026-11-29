@@ -109,7 +109,7 @@ export function processMessageList({ errors, warnings, head, ok, process, paths 
  *  warnings, whether it ended well, its toolchain. Errors: tool errors. */
 export async function runProcess(name, proc, { toolchain, node, timeoutS = 1800, signal, progress } = {}) {
   const pj = await readProject(name);
-  // (a System's Arduino node's firmware compiled by arduino-cli, #5503, a PIC24's by XC16, #5482: server/avr-compile.js, the
+  // (a System's Arduino node's firmware compiled by avr-gcc, Silinx's or arduino-cli's, #5503, #5934, a PIC24's by XC16, #5482: server/avr-compile.js, the
   // node's Compile Firmware)
   if (proc === 'firmware') return runFirmware(name, { toolchain, node, timeoutS, signal, progress });
   // (a System built by its plan, the nodes not up to date, the FPGAs first, #5489: server/system-build-all.js, Build All)
@@ -139,7 +139,7 @@ export async function runProcess(name, proc, { toolchain, node, timeoutS = 1800,
 // a node's firmware compiled (node: its id, or * every Arduino and PIC24 node): run_process firmware's result, as a flow's
 async function runFirmware(name, { toolchain, node, timeoutS, signal, progress }) {
   if (node === undefined) throw toolError('node: the firmware process compiles a System microcontroller node\'s firmware (its id, or * every Arduino and PIC24 node)');
-  if (toolchain !== undefined) throw toolError('toolchain: a firmware is compiled by arduino-cli or XC16 (no toolchain to choose)');
+  if (toolchain !== undefined) throw toolError('toolchain: a firmware is compiled by avr-gcc or XC16 (no toolchain to choose)');
   let job;
   try { job = await (await import('./avr-compile.js')).startFirmwareCompile(name, { node }); } catch (e) { throw toolError(e.message); }
   const lines = await waitFor(job, 'firmware', { timeoutS, signal, progress });

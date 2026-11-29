@@ -61,18 +61,18 @@ test('#5489 an FPGA node that cannot be built: why, no build', () => {
   assert.equal(planLine(plan([{ ...FPGA, board: 'nope' }]).nodes[0]), 'fpga: not buildable (no FPGA board \'nope\' (variant 250)); programmed over JTAG');
 });
 
-test('#5489 an Arduino node with a sketch: compiled by arduino-cli to its firmware; out of date when its sketch changed', () => {
+test('#5489 an Arduino node with a sketch: compiled by avr-gcc to its firmware; out of date when its sketch changed', () => {
   const [e] = plan([UNO]).nodes;
-  assert.deepEqual(e, { id: 'uno', kind: 'mcu', board: 'arduino-uno', build: 'arduino-cli', image: 'uno/hello.hex', programmer: 'avrdude', sources: ['uno/hello.ino', 'uno/util.h'], state: 'up to date', reason: null });
-  assert.equal(planLine(e), 'uno: up to date; compiled by arduino-cli to uno/hello.hex, programmed by avrdude (arduino-cli upload)');
-  assert.equal(planLine(plan([UNO], { hashes: { ...HASHES, 'uno/util.h': 'x' } }).nodes[0]), 'uno: out of date (uno/util.h changed since its last build); compiled by arduino-cli to uno/hello.hex, programmed by avrdude (arduino-cli upload)');
-  assert.equal(planLine(plan([{ ...UNO, board: 'arduino-nano' }]).nodes[0]), 'uno: out of date (its board changed since its last build); compiled by arduino-cli to uno/hello.hex, programmed by avrdude (arduino-cli upload)');
+  assert.deepEqual(e, { id: 'uno', kind: 'mcu', board: 'arduino-uno', build: 'avr-gcc', image: 'uno/hello.hex', programmer: 'avrdude', sources: ['uno/hello.ino', 'uno/util.h'], state: 'up to date', reason: null });
+  assert.equal(planLine(e), 'uno: up to date; compiled by avr-gcc to uno/hello.hex, programmed by avrdude (arduino-cli upload)');
+  assert.equal(planLine(plan([UNO], { hashes: { ...HASHES, 'uno/util.h': 'x' } }).nodes[0]), 'uno: out of date (uno/util.h changed since its last build); compiled by avr-gcc to uno/hello.hex, programmed by avrdude (arduino-cli upload)');
+  assert.equal(planLine(plan([{ ...UNO, board: 'arduino-nano' }]).nodes[0]), 'uno: out of date (its board changed since its last build); compiled by avr-gcc to uno/hello.hex, programmed by avrdude (arduino-cli upload)');
   // (a drawing that makes its sketch, #5486: one of its sources; a schematic not)
   assert.deepEqual(sketchSources([...FILES, 'uno/traffic.fsm.json', 'uno/x.sch.json', 'fpga/y.fsm.json'], 'uno'), ['uno/hello.ino', 'uno/traffic.fsm.json', 'uno/util.h']);
-  assert.equal(planLine(plan([UNO], { files: [...FILES, 'uno/traffic.fsm.json'] }).nodes[0]), 'uno: out of date (uno/traffic.fsm.json is new since its last build); compiled by arduino-cli to uno/hello.hex, programmed by avrdude (arduino-cli upload)');
+  assert.equal(planLine(plan([UNO], { files: [...FILES, 'uno/traffic.fsm.json'] }).nodes[0]), 'uno: out of date (uno/traffic.fsm.json is new since its last build); compiled by avr-gcc to uno/hello.hex, programmed by avrdude (arduino-cli upload)');
   // (no firmware yet: the .hex its sketch makes, not built)
   const none = plan([{ ...UNO, firmware: undefined }], { exists: new Set(FILES.filter(f => f !== 'uno/hello.hex')), records: {} }).nodes[0];
-  assert.equal(planLine(none), 'uno: not built (no uno/hello.hex yet); compiled by arduino-cli to uno/hello.hex, programmed by avrdude (arduino-cli upload)');
+  assert.equal(planLine(none), 'uno: not built (no uno/hello.hex yet); compiled by avr-gcc to uno/hello.hex, programmed by avrdude (arduino-cli upload)');
 });
 
 test('#5933 an Arduino node with an .asm and no sketch: assembled by Silinx\'s AVR assembler to its firmware; a sketch wins', () => {
@@ -85,7 +85,7 @@ test('#5933 an Arduino node with an .asm and no sketch: assembled by Silinx\'s A
   assert.equal(planLine(systemBuildPlan(sys(UNO), { files, exists: new Set(files), hashes: { 'uno/hello.asm': 'h2' }, records: record }).nodes[0]), 'uno: out of date (uno/hello.asm changed since its last build); assembled by Silinx\'s AVR assembler to uno/hello.hex, programmed by avrdude (arduino-cli upload)');
   // (no firmware yet: the .hex named as its .asm, not built; an .ino beside it: arduino-cli's sketch)
   assert.equal(planLine(systemBuildPlan(sys({ ...UNO, firmware: undefined }), { files: ['uno/blink.asm'] }).nodes[0]), 'uno: not built (no uno/blink.hex yet); assembled by Silinx\'s AVR assembler to uno/blink.hex, programmed by avrdude (arduino-cli upload)');
-  assert.equal(systemBuildPlan(sys(UNO), { files: [...files, 'uno/hello.ino'] }).nodes[0].build, 'arduino-cli');
+  assert.equal(systemBuildPlan(sys(UNO), { files: [...files, 'uno/hello.ino'] }).nodes[0].build, 'avr-gcc');
 });
 
 test('#5489 an Arduino node with a .hex and no sketch: given; its firmware missing, or a MicroPython node: said', () => {
@@ -123,6 +123,6 @@ test('#5489 the record: the node\'s description as its build reads it, its sourc
   assert.deepEqual(planLines(plan([UNO, FPGA])), [
     'Build plan (the FPGA nodes first, then the microcontrollers):',
     '  fpga: up to date; built by the Silinx toolchain to build/nodes/fpga/build/uart.bit, programmed over JTAG',
-    '  uno: up to date; compiled by arduino-cli to uno/hello.hex, programmed by avrdude (arduino-cli upload)',
+    '  uno: up to date; compiled by avr-gcc to uno/hello.hex, programmed by avrdude (arduino-cli upload)',
   ]);
 });

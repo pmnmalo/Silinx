@@ -1,5 +1,5 @@
 // The synchronous reactive model's C on the Arduino itself (#5486): each drawing's unit of its node's program
-// (core/reactive-c.js generateUnit) compiled by arduino-cli for the Uno, as C and as C++, with no compiler warning, and
+// (core/reactive-c.js generateUnit) compiled by avr-gcc for the Uno, as C and as C++, with no compiler warning, and
 // its .hex run on avr8js (core/system-sim-avr.js, the Board Emulator's AVR) tick by tick against the model
 // (core/reactive.js): the same inputs on its pins, the same outputs on its pins. The examples' drawings (#5486's list)
 // and the edge cases, in one firmware: a harness sketch selects a drawing, resets it (its <module>_init()) and steps it

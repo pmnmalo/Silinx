@@ -28,7 +28,7 @@ const SKETCH = 'void setup() {\n  Serial.begin(9600);\n}\n\nvoid loop() {\n  Ser
 const lines = async name => (await readBuildPlan(name)).nodes.map(planLine);
 const run = async (name, node = '*') => waitJob(jobs, (await startSystemBuild(name, { node })).id, { timeoutMs: 600000 });
 const FPGA_BUILT = 'fpga: up to date; built by the Silinx toolchain to build/nodes/fpga/build/uart.bit, programmed over JTAG';
-const UNO = 'compiled by arduino-cli to uno/hello.hex, programmed by avrdude (arduino-cli upload)';
+const UNO = 'compiled by avr-gcc to uno/hello.hex, programmed by avrdude (arduino-cli upload)';
 // (the job's own lines: its plan, its nodes' and its end; the toolchain's in between are the flows' own tests')
 const own = j => j.lines.filter(l => /^(Build|  [a-z]+: |System node \w+: (building|built)|ERROR: System node)/.test(l));
 
