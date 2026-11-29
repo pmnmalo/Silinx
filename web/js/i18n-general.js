@@ -22,7 +22,7 @@ export const PT = {
   'Open Workspace Folder…': 'Abrir Pasta de Trabalho…', 'Open Workspace Folder': 'Abrir Pasta de Trabalho',
   'Copy Browser Projects to the Folder': 'Copiar os Projetos do Navegador para a Pasta', 'Use Browser Storage': 'Usar o Armazenamento do Navegador',
   'Settings': 'Definições', 'Waveform': 'Forma de Onda', 'Where Projects Are Kept': 'Onde Ficam os Projetos', 'In this browser\'s storage.': 'No armazenamento deste navegador.', 'In the workspace folder on the disk:': 'Na pasta de trabalho no disco:',
-  'A folder on the disk needs Chrome or Edge.': 'Uma pasta no disco precisa do Chrome ou do Edge.', 'Storage: this browser': 'Armazenamento: este navegador',
+  'A folder on the disk needs Chrome or Edge.': 'Uma pasta no disco precisa do Chrome ou do Edge.',
   'Projects are kept in a folder on the disk (File > Use Browser Storage to go back)': 'Os projetos ficam numa pasta no disco (Ficheiro > Usar o Armazenamento do Navegador para voltar)',
   'Projects are kept in the browser\'s storage (File > Open Workspace Folder… keeps them in a folder on the disk)': 'Os projetos ficam no armazenamento do navegador (Ficheiro > Abrir Pasta de Trabalho… guarda-os numa pasta no disco)',
   'This browser cannot give a page a folder on the disk (File System Access API: Chrome or Edge); the projects are kept in the browser\'s storage': 'Este navegador não dá a uma página acesso a uma pasta no disco (File System Access API: Chrome ou Edge); os projetos ficam no armazenamento do navegador',

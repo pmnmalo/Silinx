@@ -284,7 +284,6 @@ html[data-ui="silinx"] .console-page .diag { padding: 3px 4px; border-radius: 6p
 html[data-ui="silinx"] .console-page .diag .loc, html[data-ui="silinx"] .console-page .diag .diag-more, html[data-ui="silinx"] .console-page .diag .diag-fix { color: var(--m-accent); }
 html[data-ui="silinx"] .console-page .diag-hint { background: var(--m-surface-2); border-left-color: var(--m-warning); border-radius: 0 6px 6px 0; }
 
-html[data-ui="silinx"] #statusbar { height: 26px; padding: 0 14px; gap: 16px; background: var(--m-surface); border-top: 1px solid var(--m-border); color: var(--m-muted); font-size: 12px; }
 
 /* ------------------------------------------------------------------ menus, dialogs, controls */
 html[data-ui="silinx"] .menu-popup { background: var(--m-surface); color: var(--m-fg); border: 1px solid var(--m-border); border-radius: 10px; box-shadow: var(--m-shadow-lg); padding: 5px; min-width: 230px; }

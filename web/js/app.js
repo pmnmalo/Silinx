@@ -38,7 +38,7 @@ import { isOwnFailure } from './own-error.js';
 import { renderTeachingPage } from './teaching-page.js';
 import { renderCollabPage } from './collab-tab.js';
 import { persistBrowserStorage } from './storage-persist.js';
-import { openProject, closeProject, projectRequested, reloadProject, updateTitle, renderStartPage, updateStorageStatus, refreshBlackboxes } from './project.js';
+import { openProject, closeProject, projectRequested, reloadProject, updateTitle, renderStartPage, refreshBlackboxes } from './project.js';
 import { boardUcf, checkUcfFile, regenerateUcf, stepTracker, ucfDiagnostics } from './implement.js';
 import { adoptDrawnHdl, drawnHdlClashes, freshHdl, openAsm, openFsm, openPetri, openSch,
   openTt, openTtSchematic, openView, projectPart, refreshSyncBanner, schModules, staleHdl, syncBanner, viewTitle } from './drawings.js';
@@ -148,7 +148,6 @@ function recheckFile(path) {
   doc?.editor.setDiagnostics(fresh);
 }
 
-export function status(text) { $('status-text').textContent = text; }
 
 // ------------------------------------------------------------------ compile
 // Sources plus Silinx's UNISIM models when they instantiate Xilinx primitives (VHDL `library
@@ -677,7 +676,6 @@ export async function openFile(path, line, col, { task } = {}) {
             else await reloadProject(false);
             await refreshBlackboxes(path);   // (an RTL blackbox's module or C model: the C sources' HDL made with it, #2342)
             compileProject(); renderHierarchy(); markStale();
-            status(`Saved ${path}`);
             // the other open editors depend on this file (ports, instances): check them again
             for (const od of docsState.docs) if (od !== d) od.liveCheck?.();
           },
@@ -817,7 +815,6 @@ async function boot() {
     uiLog(`Browser edition: projects are stored ${where}. Implement Design and Generate Programming File run the Silinx toolchain here (the Spartan-3E, the Spartan-6 of the Nexys3 and the Atlys, and the Artix-7 of the Basys 3 and the Nexys A7); Configure Target Device programs the FPGA of the board and its Platform Flash over USB (Chrome / Edge).`, 'info');
     if (st.needsPermission) log(st.permissionPending ? `Waiting for the browser's permission to the workspace folder '${st.remembered}'…` : `The workspace folder '${st.remembered}' needs the browser's permission again: Start page > Reopen ${st.remembered}.`, st.permissionPending ? 'info' : 'warn');   // (late: web/js/storage-late.js, #4656)
     if (api.devSite) uiLog(`Development edition (built from main, not a release): its projects are kept apart from the stable edition's, ${new URL('../', location).href} (a workspace folder on the disk can be opened by both).`, 'warn');
-    updateStorageStatus();
     persistBrowserStorage(st, log);   // (the browser's storage kept when the disk runs short, #4960: not waited for)
   }
   try { S.devices = await api.devices(); } catch (e) { uiLog(`ERROR: cannot reach the Silinx server: ${e.message}`, 'err'); }

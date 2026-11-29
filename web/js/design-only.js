@@ -4,7 +4,7 @@
 // HDL languages, Check Syntax's name; and an HDL file brought in is refused, the MCP server's message in the console.
 import { DESIGN_ONLY_MESSAGES, addRefusal, hdlSideFile, isDesignOnly } from '/core/project-kind.js';
 import { vhdlBadge } from '/core/preferred-language.js';
-import { S, status } from './app.js';
+import { S } from './app.js';
 import { logError, logInfo } from './console.js';
 import { designState } from './state-design.js';
 
@@ -24,8 +24,6 @@ export const isHdlBadge = text => HDL_BADGES.has(text);
 export const shownFiles = files => (designOnly() ? files.filter(f => !hdlSideFile(f)) : files);
 /** A module's language after its name (" (VHDL)"), none in a design project (#3891). */
 export const langNote = lang => (designOnly() ? '' : ` (${lang === 'verilog' ? 'Verilog' : 'VHDL'})`);
-/** A drawing's HDL made again, or not (its status line): none in a design project (#3891). */
-export const hdlStatus = text => { if (!designOnly()) status(text); };
 /** A drawing's HDL not made again (`text`: the console's warning naming its HDL file): in a design project the drawing's
  *  module named instead, why it is not (#3891). */
 export const hdlWarning = (text, drawing, why) => (designOnly() ? `WARNING: ${drawing}: its module is not made again: ${why}` : text);

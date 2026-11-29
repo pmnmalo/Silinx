@@ -211,7 +211,7 @@ test('menuCommands: enabled items with an action, submenus as paths, separators 
 
 test('index.html: one page for both interfaces (header, activity bar icons, empty state, early theme script)', () => {
   const html = fs.readFileSync(path.join(ROOT, 'web/index.html'), 'utf8');
-  for (const id of ['topbar', 'titlebar', 'toolbar', 'palette-btn', 'settings-btn', 'ws-empty', 'left-tabs', 'doc-tabs', 'console-wrap', 'statusbar'])
+  for (const id of ['topbar', 'titlebar', 'toolbar', 'palette-btn', 'settings-btn', 'ws-empty', 'left-tabs', 'doc-tabs', 'console-wrap'])
     assert.match(html, new RegExp(`id="${id}"`), id);
   assert.match(html, /<link rel="stylesheet" href="\/css\/silinx.css">/);
   // the interface and theme are set before the first paint (no flash of the other look)
@@ -344,6 +344,16 @@ test('#6412 no view select and no processes splitter: not in the page, not read 
   assert.doesNotMatch(read('web/index.html'), /class="view-select"|id="left-split"|name="view"/);
   for (const f of fs.readdirSync(path.join(ROOT, 'web/js')).filter((x) => x.endsWith('.js'))) assert.doesNotMatch(read(`web/js/${f}`), /input\[name=view|left-split|view-select/, f);
   for (const f of fs.readdirSync(path.join(ROOT, 'web/css')).filter((x) => x.endsWith('.css'))) assert.doesNotMatch(read(`web/css/${f}`).replace(/\/\*[\s\S]*?\*\//g, ''), /view-select|left-split/, f);
+});
+
+// #6413: the ISE style interface's status bar removed (its texts shown nowhere in the Silinx interface: each document has
+// its own status line): not in the page; app.js's status(), the device's and the storage's texts gone
+test('#6413 no application status bar: not in the page, nothing writes to it', () => {
+  const read = (f) => fs.readFileSync(path.join(ROOT, f), 'utf8');
+  assert.doesNotMatch(read('web/index.html'), /id="statusbar"|status-text|status-device|status-storage/);
+  for (const f of fs.readdirSync(path.join(ROOT, 'web/js')).filter((x) => x.endsWith('.js'))) assert.doesNotMatch(read(`web/js/${f}`), /statusbar|status-text|status-device|status-storage|updateStorageStatus|hdlStatus/, f);
+  assert.doesNotMatch(read('web/js/app.js'), /export function status\(/);
+  for (const f of fs.readdirSync(path.join(ROOT, 'web/css')).filter((x) => x.endsWith('.css'))) assert.doesNotMatch(read(`web/css/${f}`).replace(/\/\*[\s\S]*?\*\//g, ''), /#statusbar|#status-storage/, f);
 });
 
 test('the Keyboard Shortcuts dialog lists the command palette', () => {

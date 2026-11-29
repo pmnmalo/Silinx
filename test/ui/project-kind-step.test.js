@@ -70,7 +70,7 @@ const fpgaShown = page => page.eval((src) => {
     toolbar: [...document.querySelectorAll('#toolbar :is(.tb-btn, .m-step)')].filter(visible).map(b => b.title || b.textContent).filter(t => re.test(t)),
     procs: [...document.querySelectorAll('#procs .row .lbl')].filter(visible).map(e => e.textContent).filter(t => re.test(t)),
     tasks: [...document.querySelectorAll('.task-btn')].filter(visible).map(b => b.textContent.trim()).filter(t => re.test(t)),
-    device: document.getElementById('status-device')?.textContent ?? '',
+    device: (() => { const d = S.project?.device; return d ? [...document.querySelectorAll('#hier .row .lbl')].map((e) => e.textContent).find((t) => t.includes(d.part)) ?? '' : ''; })(),   // (the Design pane's device row: no status bar, #6413)
   };
 }, FLOW.source);
 const NOTHING = { badges: [], files: [], menus: [], toolbar: [], procs: [], tasks: [], device: '' };

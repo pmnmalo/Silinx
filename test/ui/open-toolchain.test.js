@@ -306,7 +306,7 @@ async function waitTech(page, top) {
     const st = await page.eval(() => {
       const S = window.SilinxApp.S;
       return { active: S.active?.id || null, busy: !!S.busy, job: S.currentJob || null, status: S.status, top: S.project?.top, selected: S.sel || null,
-        dialogs: [...document.querySelectorAll('.dlg-overlay')].map((d) => d.innerText.replace(/\s+/g, ' ').slice(0, 300)), statusBar: document.getElementById('status-text')?.textContent || null };
+        dialogs: [...document.querySelectorAll('.dlg-overlay')].map((d) => d.innerText.replace(/\s+/g, ' ').slice(0, 300)) };
     }).catch((x) => `(${x.message})`);
     throw new Error(`${e.message}\n--- the app: ${JSON.stringify(st)}\n--- console:\n${(await page.consoleText().catch(() => '')).split('\n').slice(-25).join('\n')}`);
   }

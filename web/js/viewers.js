@@ -14,7 +14,7 @@ import { withHeaderModules } from '/core/emulate-headers.js';   // (the modules 
 import { modulesFromLibrary } from '/core/schdoc.js';
 import * as wiz from './wizards.js';
 import { countEvent } from './analytics.js';
-import { S, activateDoc, app, closeDoc, findDoc, moduleInfo, openDoc, openFile, projectBoard, status, withPrimitives } from './app.js';
+import { S, activateDoc, app, closeDoc, findDoc, moduleInfo, openDoc, openFile, projectBoard, withPrimitives } from './app.js';
 import { asSsim, benchItems, treeItems } from './tasks-sim-tree.js';
 import { mountSimPages } from './tasks-sim-files.js';
 import { appLog, commandError, commandInfo, log, logError, logInfo, setDiagnostics, showConsolePage, simDiagnostics, startRun, uiLog } from './console.js';
@@ -131,7 +131,6 @@ async function openSilinxTechSchematic(mod) {
   let json;
   try { json = await readBuildFile(file || `build/open/${top}.json`); } catch (e) { uiLog(`ERROR: Technology Schematic: no netlist of '${top}' (${e.message}): run Synthesize.`, 'err'); return; }
   setStatus('tech', 'running');
-  status(`Reading the netlist of ${top}…`);
   let groups;
   try {
     const design = elaborate(compile(designState.sources.filter(x => inView(x.role, false) && (x.lang === 'vhdl' || x.lang === 'verilog'))), top);
@@ -139,7 +138,7 @@ async function openSilinxTechSchematic(mod) {
   } catch { /* the instances from the netlist's names */ }
   const { technologyNetlist } = await import('/core/fpga/techview.js');
   let r;
-  try { r = technologyNetlist(json, { groups }); } catch (e) { setStatus('tech', 'err'); uiLog(`ERROR: Technology Schematic: ${e.message}`, 'err'); status('Ready'); return; }
+  try { r = technologyNetlist(json, { groups }); } catch (e) { setStatus('tech', 'err'); uiLog(`ERROR: Technology Schematic: ${e.message}`, 'err'); return; }
   const blocks = Object.entries(r.groups);
   log(`Technology Schematic of '${top}': the netlist of the Silinx toolchain's synthesis (${file || `build/open/${top}.json`}), ${r.cells} cells${blocks.length ? ` in ${blocks.length} block(s): ${blocks.map(([g, n]) => `${g} (${n})`).join(', ')}` : ''}.`, 'info');
   const net = { path: (file || `build/open/${top}.json`).replace(/\.json$/, '_tech.vhd'), lang: 'vhdl', text: r.text, role: 'design', netlist: 'open' };
@@ -193,7 +192,6 @@ export async function openSchematic(mod, { netlist = null, task = netlist ? null
       const show = async inst => {
         want = inst;
         const info = moduleInfo(inst.module);
-        status(`Drawing ${kindName} schematic of ${inst.module}…`);
         try {
           const doc = await schematicFromHdl(inst, { sources, modules, layout: elk ? g => elk.layout(g) : undefined, lang: info?.lang || 'vhdl' });
           if (want !== inst || docRef.closed) return;
@@ -217,7 +215,6 @@ export async function openSchematic(mod, { netlist = null, task = netlist ? null
           drawBar(inst);
           setTimeout(() => ed.fit?.(), 50);
         } catch (e) { uiLog(`ERROR: ${kindName} schematic of ${inst.module}: ${e.message}`, 'err'); }
-        finally { status('Ready'); }
       };
       show(design.top);
       return { destroy: () => ed?.destroy?.() };

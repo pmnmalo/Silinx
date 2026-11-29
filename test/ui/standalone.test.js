@@ -447,7 +447,14 @@ const FAKE_FOLDER = (url) => `(() => {
 const NO_FOLDER_API = 'Object.defineProperty(window, "showDirectoryPicker", { value: undefined, configurable: true, writable: true });';
 const startEntries = (page) => page.eval(() => [...document.querySelectorAll('#start-page .start-storage .entry')]
   .map((e) => ({ text: e.textContent.trim(), link: !!e.querySelector('a'), title: e.title || '' })));
-const statusStorage = (page) => page.eval(() => document.getElementById('status-storage').textContent);
+// where the projects are kept, as the Start page's Where Projects Are Kept says it (no status bar since #6413): the page
+// rendered as it is when shown
+const statusStorage = (page) => page.eval(async () => {
+  await window.SilinxApp.renderStartPage();
+  const t = document.querySelector('#start-page .start-storage .entry')?.textContent.trim() ?? '';
+  const m = /^In the folder (.+) on the disk\.$/.exec(t);
+  return m ? `Storage: folder ${m[1]}` : t === 'In this browser\'s storage.' ? 'Storage: this browser' : t;
+});
 // the File menu's storage items, as its definition has them (the Silinx interface shows no menu bar, #1321: the
 // commands its header and the harness's page.menu run)
 const fileMenu = (page) => page.eval(() => {
@@ -1017,8 +1024,8 @@ uiTest('browser edition: File ▸ Open Workspace Folder… keeps the projects in
   const boot = async () => {
     await page.eval(async (url) => window.__fakeRoot && (await import(url)).flushFake(window.__fakeRoot), fakeUrl).catch(() => {});   // the fake folder written
     await page.goto(siteUrl);
-    await page.waitFor(() => window.SilinxApp?.S.menus?.length && window.Silinx.devices && document.getElementById('status-storage').textContent
-      && document.querySelector('#start-page .start-storage, #hier .lbl'), [], { what: 'site boot' });
+    await page.waitFor(() => window.SilinxApp?.S.menus?.length && window.Silinx.devices
+      && document.querySelector('#start-page .start-storage .entry, #hier .lbl'), [], { what: 'site boot' });
   };
   const files = () => page.eval(async (url) => (await import(url)).dump(window.__fakeRoot), fakeUrl);
   await boot();

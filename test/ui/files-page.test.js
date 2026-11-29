@@ -17,7 +17,7 @@ const NAMES = ['S', 'activateDoc', 'addToProject', 'app', 'canCopyAny', 'canDele
   'copyAny', 'cutAny', 'deleteAny', 'docEditor', 'dropFolder', 'findDoc', 'fixMissingTops', 'flushDoc', 'hdlInProject', 'history', 'instancesOf', 'moduleInfo',
   'moveFolder', 'openDoc', 'openFile', 'openFpgaView', 'openImpact', 'openPinPlanner', 'openSummary', 'pasteAny', 'projectBoard', 'projectRedo', 'projectUndo',
   'redoAny', 'redoesProject', 'refreshSummary', 'renderFilesPage', 'renderLibsPage', 'restoreViewState', 'saveViewState', 'setDirty', 'setView', 'showLeftPage',
-  'status', 'syncFpgaView', 'undoAny', 'undoesProject', 'viewRoots', 'withPrimitives'];
+  'syncFpgaView', 'undoAny', 'undoesProject', 'viewRoots', 'withPrimitives'];
 const rows = (page) => page.eval(() => [...document.querySelectorAll('#files-page tr')].slice(1).map((tr) => tr.dataset.folder ? `${tr.dataset.folder}/` : tr.dataset.file));
 
 uiTest('#6281 the Files and Libraries pages, their own module: app.js\'s names as before; the files and folders listed, a folder moved and dropped; the modules', E, async (page) => {

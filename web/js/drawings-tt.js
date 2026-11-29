@@ -1,7 +1,7 @@
 // The truth tables (#405: out of drawings.js): a table (.bool.json, .tt.json before #2065) opened in its editor and kept in sync with its HDL
 // module (the table its base, #1176), the module a table is read back from, a table loaded from a module, and the table's schematic
 // view (#694).
-import { S, activateDoc, findDoc, flushDoc, openDoc, openFile, setDirty, status } from './app.js';
+import { S, activateDoc, findDoc, flushDoc, openDoc, openFile, setDirty } from './app.js';
 import { confirmDlg, dialog, h, popupMenu } from './ui.js';
 import { api } from './api.js';
 import { commandError, log, logError, uiLog } from './console.js';

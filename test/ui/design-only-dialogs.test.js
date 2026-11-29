@@ -88,10 +88,10 @@ uiTest('#3891 a design project\'s drawn module: Rename…, Source Properties…,
   await makeProject(env, { name: 'DrawnDlg', kind: 'design', files: { 'src/traffic.fsm.json': FSM }, top: 'traffic' });
   await page.openProject('DrawnDlg');
   await page.waitFor(() => window.Silinx.hdlToSch?.['src/traffic.vhd'] === 'src/traffic.fsm.json', [], { what: 'the drawing\'s HDL' });
-  // opened: no device in the console, the status bar, Open Project's list
+  // opened: no device in the console, the Design pane, Open Project's list
   await page.waitConsole(/Project "DrawnDlg" opened/);
   assert.ok((await page.consoleText()).split('\n').includes('Project "DrawnDlg" opened (a design and simulation project, no FPGA).'));
-  assert.equal(await page.eval(() => document.getElementById('status-device').textContent), '');
+  assert.equal(await page.eval(() => { const d = window.SilinxApp.S.project.device; return !!d && [...document.querySelectorAll('#hier .row .lbl')].some((e) => e.textContent.includes(d.part)); }), false);
   page.eval(async () => (await import('/js/wizards.js')).openProjectDialog()).catch(() => {});
   await page.waitDialog('Open Project');
   const row = await page.eval(() => [...document.querySelectorAll('.dlg-overlay table tr')].map((r) => [...r.cells].map((c) => c.textContent)).find((c) => c[0] === 'DrawnDlg'));
