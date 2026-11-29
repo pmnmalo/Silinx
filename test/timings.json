@@ -1207,8 +1207,6 @@
   "test/ui/design-only-messages.test.js": 7.5,
   "test/ui/design-only.test.js": 10,
   "test/ui/design-primitives.test.js": 7,
-  "test/ui/design-properties-kind.test.js": 7.9,
-  "test/ui/design-properties-profile.test.js": 5.8,
   "test/ui/design-reclick.test.js": 42.6,
   "test/ui/design-system-groups.test.js": 6.8,
   "test/ui/design-system-nodes.test.js": 5.3,

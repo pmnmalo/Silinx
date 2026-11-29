@@ -7,7 +7,6 @@
 //   node scripts/ps7-ports.mjs --check   fails when it is not the installed Yosys's (test/zynq-ps7-ports.test.js)
 import fs from 'node:fs';
 import path from 'node:path';
-import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -40,8 +39,26 @@ ${lines.join('\n')}
 `;
 }
 
+/** A file of a tar archive (`buf`): its text, or null (ustar: 512-byte headers, a name and its prefix, an octal size). Read
+ *  here rather than by the tar command, which on Windows takes a path's drive (D:) for a remote host (#6226). */
+function tarFile(buf, name) {
+  for (let at = 0; at + 512 <= buf.length;) {
+    const field = (from, len) => buf.subarray(at + from, at + from + len).toString('latin1').replace(/\0.*$/s, '');
+    const base = field(0, 100);
+    if (!base) return null;   // (the archive's end: blocks of zeros)
+    const prefix = field(345, 155), size = parseInt(field(124, 12).trim() || '0', 8);
+    if ((prefix ? `${prefix}/${base}` : base).replace(/^\.\//, '') === name) return buf.subarray(at + 512, at + 512 + size).toString('utf8');
+    at += 512 + Math.ceil(size / 512) * 512;
+  }
+  return null;
+}
+
 /** The installed Yosys's cells_xtra.v. */
-export const installedCellsXtra = () => execFileSync('tar', ['-xOf', RESOURCES(), 'xilinx/cells_xtra.v'], { encoding: 'utf8', maxBuffer: 64 << 20 });
+export function installedCellsXtra() {
+  const text = tarFile(fs.readFileSync(RESOURCES()), 'xilinx/cells_xtra.v');
+  if (text == null) throw new Error(`no xilinx/cells_xtra.v in ${RESOURCES()}`);
+  return text;
+}
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.argv[1])) {
   const out = portsModule(ps7Ports(installedCellsXtra()));
