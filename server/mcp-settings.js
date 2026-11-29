@@ -40,9 +40,6 @@ async function changeProfileOf(name, pj, to) {
     data: { project: name, profile: to, nodes: p.nodes } };
 }
 
-// a design and simulation project given a board or a device: an FPGA project (#3780; its profile written, #5907)
-const withoutKind = (pj, drop) => { if (drop) { delete pj.kind; pj.profile = 'fpga'; } return pj; };
-
 // the device database (server/devices.js) and the toolchain package's checks, loaded on first use
 // a System project's Emulation and Simulation Properties (#5581, core/system-alone.js): the nodes Emulate System runs (none:
 // every node); Simulate System's nodes, run time and stimulus file; in its silinx.json, as their dialogs write them
@@ -183,9 +180,14 @@ export const SETTINGS_TOOLS = [
       if (kind === DESIGN_KIND) return makeDesignProject(name, pj, args);
       const fromDesign = isDesignOnly(pj);
       if (kind === 'fpga' && !fromDesign && !device) throw toolError(`the project '${name}' is an FPGA project already`);
+      // (a Circuit project given a board, or made an FPGA project: Change Mode's plan, the interface's one way, #6268: its
+      // constraints written from the board's pins, the same result as mode board; its device, synthesis tool and
+      // language then given as a Board project's)
       if (fromDesign) {
+        const later = ['part', 'package', 'speed', 'synth_tool', 'preferred_language'].filter(k => args[k] !== undefined);
         if (kind !== 'fpga' && !(board && board !== 'none') && !part) throw toolError(DESIGN_ONLY_MESSAGES.flow(name));
-        pj = { ...pj, board: null, constraints: null };
+        if (later.length) throw toolError(`${later.join(', ')}: the project '${name}' is a Circuit project: give mode board first (with its board, or none for a device), then ${later.length > 1 ? 'these' : 'it'}`);
+        return setMode({ project: name, mode: 'board', ...(board && board !== 'none' ? { board } : {}), ...(variant !== undefined ? { variant } : {}) });
       }
       const D = await devices(), R = await parts();
       if (kind === undefined && board === undefined && variant === undefined && part === undefined && pkg === undefined && speed === undefined && synthTool === undefined && language === undefined) throw toolError('give board, part, package, speed, synth_tool or preferred_language');
@@ -248,14 +250,14 @@ export const SETTINGS_TOOLS = [
       if (constraints && !(changed && nextBoard && pj.top)) throw toolError(nextBoard ? (pj.top ? 'update_constraints: the board did not change' : `the project '${name}' has no top module: its constraints cannot come from a board's pins`) : 'update_constraints: the project has no board');
       // the constraints of the new device's format (UCF, the iCE40's PCF, the ECP5's LPF, the Gowin's CST, the GateMate's CCF, the 7-series' XDC)
       const ext = R.constraintsExtOf(next);
-      let constraintsFile = fromDesign ? `constraints/top${ext}` : pj.constraints;
+      let constraintsFile = pj.constraints;
       if (constraintsFile && !constraintsFile.toLowerCase().endsWith(ext)) {
         const old = constraintsFile;
         constraintsFile = old.replace(/\.[^./]*$/, '') + ext;
         if (fs.existsSync(path.join(P.projectDir(name), old))) warnings.push(`WARNING: this device's constraints are ${ext.slice(1).toUpperCase()}: ${constraintsFile} is the project's now, ${old} was not converted.`);
       }
       const oldLang = pj.preferredLanguage === 'verilog' ? 'verilog' : 'vhdl', oldChoice = languageOf(pj);
-      await P.updateProject(name, p => withoutKind(withLanguageIf({ ...p, board: nextBoard, device: next, constraints: constraintsFile, ...synthOf() }, language), fromDesign));
+      await P.updateProject(name, p => withLanguageIf({ ...p, board: nextBoard, device: next, constraints: constraintsFile, ...synthOf() }, language));
       // every drawing in the new language, its HDL file made again in it (#1477)
       const languageLines = [];
       // (VHDL-93 to VHDL-2008 or back: the same HDL, its badges' standard alone, #6147)
@@ -277,7 +279,7 @@ export const SETTINGS_TOOLS = [
       // (after the device, as the dialog's console says it)
       const noFlow = experimental && !vivado && !quartus ? [`WARNING: ${R.noFlowMessage(next)}.`] : [];
       warnings.push(...noFlow);
-      const text = [...warnings.filter(w => !pins.includes(w) && !languageLines.includes(w) && !noFlow.includes(w)), ...languageLines, ...(fromDesign ? [`${name}: an FPGA project now: its HDL and its implementation shown.`] : []), `Device set to ${R.deviceLabel(next)}${nextBoard ? ` (board ${nextBoard})` : ''}; synthesis tool ${after.synthTool || 'of Toolchain Settings'}${constraints ? `; ${after.constraints} written from the ${nextBoard}'s pins` : ''}.`, ...pins, ...noFlow];
+      const text = [...warnings.filter(w => !pins.includes(w) && !languageLines.includes(w) && !noFlow.includes(w)), ...languageLines, `Device set to ${R.deviceLabel(next)}${nextBoard ? ` (board ${nextBoard})` : ''}; synthesis tool ${after.synthTool || 'of Toolchain Settings'}${constraints ? `; ${after.constraints} written from the ${nextBoard}'s pins` : ''}.`, ...pins, ...noFlow];
       return { text: text.join('\n'), data: { project: name, board: nextBoard, device: next, synthTool: after.synthTool || null, preferredLanguage: after.preferredLanguage || 'vhdl', language: languageOf(after), constraints: after.constraints || null, constraintsUpdated: constraints, generics: generics ? { file: generics.path, ...generics.values } : null, warnings } };
     },
   },

@@ -91,7 +91,7 @@ test('set_design_properties kind design: a design project made, as Design Proper
 test('set_design_properties kind fpga: a design project an FPGA project, no board (its device the default) or with one; an FPGA project already one', async () => {
   await ok('new_project', { name: 'f1', profile: 'logic' });
   const r = await ok('set_design_properties', { project: 'f1', profile: 'fpga' });
-  assert.match(r.text, /f1: an FPGA project now: its HDL and its implementation shown\./);
+  assert.equal(r.text, 'f1: Board now (nothing lost).\n  its device, no board yet\n  its constraints file constraints/top.ucf, to be written');   // (Change Mode's plan, #6268)
   const pj = await P.readProject('f1');
   assert.deepEqual([pj.kind, pj.profile, pj.board, pj.device.part, pj.constraints], [undefined, 'fpga', null, 'xc3s250e', 'constraints/top.ucf']);
   await fails('set_design_properties', { project: 'f1', profile: 'fpga' }, 'the project \'f1\' is an FPGA project already');
