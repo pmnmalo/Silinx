@@ -8,6 +8,7 @@
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { scratchEnv, waitJob, writeConfig, ROOT } from './server-helpers.js';
 import { unlabelled } from './mcp-label.js';
@@ -39,7 +40,7 @@ async function made(example) {
 }
 const P = await import('../server/projects.js');
 const jobs = await import('../server/jobs.js');
-const { startFirmwareCompile, detectAvrCompiler } = await import('../server/avr-compile.js');
+const { startFirmwareCompile } = await import('../server/avr-compile.js');
 const design = n => n.replace(/-arduino$/, '');
 // the Uno and its shield emulated to `ms`, [control, at ms, on (default true)] each: the LEDs lit, the LCD's rows; no
 // warning nor error
@@ -110,17 +111,17 @@ test('#5874 lock-arduino: SW3..SW0 the digit (LD7..LD4), BTN0 Enter: 2 0 2 6 ope
   assert.deepEqual(await emulate(p, 1500, [['SW0', 100], ...press('BTN0', 300)]), [['LD2', 'LD4'], ['Code 1 _ _ _    ', 'Wait 2 s        ']]);
 });
 
-// the real arduino-cli and its AVR core, when this computer has them (config.json's path none: PATH's)
-const real = await detectAvrCompiler({});
-test('#5874 the real arduino-cli: each example\'s sketch compiled by Compile Firmware, its .hex the node\'s firmware; no warning', { skip: !real.available && `no arduino-cli with its AVR core here (${real.reason})`, timeout: 600000 }, async () => {
+// Silinx's avr-gcc (#5934: config.json naming no arduino-cli), the real package downloaded once into the tests' shared folder
+process.env.SILINX_AVR_GCC_DIR ??= path.join(os.tmpdir(), 'silinx-avr-gcc-tests', '0.1.0');
+test('#5874 #5934 each example\'s sketch compiled by Compile Firmware with Silinx\'s avr-gcc, its .hex the node\'s firmware; no warning', { timeout: 600000 }, async () => {
   for (const n of UNO) {
-    // (made as the interface makes it, a project of the user's: arduino-cli runs on a trusted project's text only, #2830)
+    // (made as the interface makes it, a project of the user's: a compiler runs on a trusted project's text only, #2830)
     const p = { name: `${design(n)}_cc${++id}` };
     await P.createProject({ name: p.name, template: n });
     const j = await waitJob(jobs, (await startFirmwareCompile(p.name, { node: 'uno' })).id, { timeoutMs: 280000 });
     assert.equal(j.status, 'ok', j.lines.join('\n'));
     assert.deepEqual(j.lines.filter(l => /^(ERROR|WARNING)/.test(l)), [], `${n}: no warning`);
-    assert.equal(j.lines[0], `System node uno: its sketch uno/${design(n)}.ino (1 file(s) of uno/) for arduino-uno (arduino:avr:uno), by arduino-cli, in build/nodes/uno/firmware/.`);
+    assert.equal(j.lines.find(l => /its sketch/.test(l)), `System node uno: its sketch uno/${design(n)}.ino (1 file(s) of uno/) for arduino-uno, by Silinx's avr-gcc 7.3.0 (Arduino's toolchain in WebAssembly, @silinx/avr-gcc 0.1.0).`);
     const fw = readFirmware('x.hex', await P.readFile(p.name, `uno/${design(n)}.hex`));
     assert.ok(!fw.error && fw.size > 2000, `${n}: a program of the flash (${fw.size} bytes)`);
   }
