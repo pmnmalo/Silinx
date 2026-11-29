@@ -230,6 +230,7 @@ Object.assign(PT, {
   'Rotary encoder: ROT_A / ROT_B not connected in the UCF': 'Codificador rotativo: ROT_A / ROT_B não ligados no UCF',
   'Turn left (counter-clockwise)': 'Rodar para a esquerda (sentido anti-horário)', 'Turn right (clockwise)': 'Rodar para a direita (sentido horário)',
   'The oscilloscope needs the event-driven engine (Engine ▸ Event-driven (debugging)): the compiled one keeps no waveforms.': 'O osciloscópio precisa do motor por eventos (Motor ▸ Por eventos (depuração)): o compilado não guarda formas de onda.',
+  'the oscilloscope needs the event-driven engine (Engine ▸ Event-driven (debugging)): the compiled one keeps no waveforms.': 'o osciloscópio precisa do motor por eventos (Motor ▸ Por eventos (depuração)): o compilado não guarda formas de onda.',   // (its console line, #6256)
   'Analog inputs (XADC)': 'Entradas analógicas (XADC)', 'Die temperature (°C)': 'Temperatura do chip (°C)',   // (the emulator's XADC, #5385)
   'Watch': 'Observar', 'Add a signal to watch…': 'Adicionar um sinal a observar…', 'Timing generics': 'Genéricos de temporização',
 'Messages': 'Mensagens', 'No clock input found': 'Nenhuma entrada de relógio encontrada',
