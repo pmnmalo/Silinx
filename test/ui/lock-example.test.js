@@ -36,10 +36,11 @@ uiTest('#5111 New Project from the lock example: every kind of source in the Des
   await page.waitNoDialog();
   await page.waitFor(() => window.Silinx.project?.name === 'Lock', [], { what: 'the project open' });
   await page.waitFor(() => ['top', 'control', 'lock', 'digit_ok', 'alarm', 'timer', 'sync', 'penalty', 'typed', 'debounce', 'sevenseg'].every((n) => window.SilinxApp.S.modules.some((m) => m.name === n)), [], { what: 'every module', timeout: 30000 });
+  // (the circuit's IC, its SN74LS175 model, no row of its own: #4216, #6315)
   assert.deepEqual(await rows(page), ['top [VHDL-93*]', 'u_clear - debounce [VHDL-93*]', 'u_control - control [Schematic*] [VHDL-93]', 'u_alarm - alarm [Petri*] [FSM] [VHDL-93]',
     'u_check - digit_ok [Algebra*] [Schematic] [VHDL-93]', 'u_lock - lock [FSM*] [Schematic] [VHDL-93]', 'u_timer - timer [ASM*] [VHDL-93]', 'u_display - sevenseg [Verilog*] [VHDL-93]',
-    'u_enter - debounce [VHDL-93*]', 'u_penalty - penalty [C*] [VHDL-93]', 'u_sync - sync [Circuit*] [Schematic] [VHDL-93]', 'u_u1 - sync_sn74ls175 [VHDL-93*]',
-    'u_core - sync_sn74ls175_core [VHDL-93*]', 'u_typed - typed [C++*] [ASM] [VHDL-93]']);
+    'u_enter - debounce [VHDL-93*]', 'u_penalty - penalty [C*] [VHDL-93]', 'u_sync - sync [Circuit*] [Schematic] [VHDL-93]',
+    'u_typed - typed [C++*] [ASM] [VHDL-93]']);
   // the test bench, Simulate Behavioral Model (longer than ISim's first run: run all)
   await page.setView('sim');
   await page.treeRow('#hier', 'tb_lock');
