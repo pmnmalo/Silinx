@@ -84,7 +84,7 @@ async function makeNoFpga(page, name, l) {
   await page.dialogButton(l.next);
   // (the summary says its mode, #5754)
   await page.waitFor(() => !!document.querySelector('.dlg-overlay .wiz-main pre'), [], { what: 'the summary' });   // (after the name's check, #6143)
-  assert.match(await page.eval(() => document.querySelector('.dlg-overlay .wiz-main pre').textContent), /\n {2}Mode: {9}Circuit\n/);
+  assert.match(await page.eval(() => document.querySelector('.dlg-overlay .wiz-main pre').textContent), /\n {2}Mode: {9}Circuit$/);   // (its last line: no Simulator since #6176)
   await page.dialogButton(l.finish);
   await page.waitNoDialog();
   // (an empty project of its mode, #5786: its top, a state diagram, added as New Source adds one)

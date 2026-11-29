@@ -15,11 +15,11 @@ import { reservedNameDiags } from './processes.js';
 import { countEvent, siteCounts } from './analytics.js';
 import { confirmDeviceChange } from './device-change.js';
 import { boardTop } from './board-top.js';
-import { SYSTEM_NOTE, KIND_OPTIONS, applyProfile, kindFields, kindNote, kindOf, makeDesignProject, openNewSystem, syncTemplates } from './project-kind-ui.js';
+import { SYSTEM_NOTE, kindFields, openNewSystem, syncTemplates } from './project-kind-ui.js';
 import { kindStep } from './project-kind-step.js';
 import { addProcessorBoards, processorFields, processorSummary, createProcessorProject } from './processor-new.js';
 import { deviceLabel } from '/packages/silinx-fpga/src/parts.js';
-import { SYSTEM_KIND, DESIGN_KIND, DESIGN_ONLY_LABEL, asFpgaProject, isDesignOnly, isSystemProject, newSystemKind } from '/core/project-kind.js';
+import { DESIGN_KIND, DESIGN_ONLY_LABEL, isDesignOnly, isSystemProject } from '/core/project-kind.js';
 import { placeLines, placeText } from '/core/project-place.js';
 import { designOnly, refusedHere } from './design-only.js';
 import { byLastUsed } from './project-store.js';
@@ -493,66 +493,59 @@ export async function projectProperties() {
   if (!db) return commandError("Design Properties", "The device database could not be loaded (is the Silinx server running?).");
   const pj0 = S.project;
   let pj = pj0;
-  // (the project's kind, New Project's choice: its profile, #3780, #4103, #5440; one dialog for every profile, #5443: a
-  // System as the top, #4702, its name and its profile only, its nodes having their boards)
-  const kind0 = kindOf(pj), sysTop = isSystemProject(pj) && !pj.top;
-  const kindSel = select(KIND_OPTIONS, kind0);
+  // (one dialog for every mode, #5443: a System as the top, #4702, its name and its mode only, its nodes having their boards)
+  const sysTop = isSystemProject(pj) && !pj.top;
   const boardSel = select(boardOptions(db), pj.board || '');
+  // (the project's mode, New Project's three, #6182: another one changed as Change Mode… does, core/mode-change.js)
+  const buttons = [{ label: 'OK', value: true, primary: true }, { label: 'Cancel', value: null }];
+  const mode = await (await import('./mode-change-ui.js')).modeField(pj, boardSel, () => { if (buttons[0].el) buttons[0].el.disabled = mode.refused(); });
+  const from = mode.mode();
   const dp = devicePicker(db, pj.device);
   dp.disable(!!pj.board);
   const lang = select(LANGUAGES, languageOf(pj));   // (#6147)
   // a project from before the setting follows Toolchain Settings
   const synth = select(SYNTH_TOOLS, pj.synthTool || (S.toolchain?.config?.mode === 'silinx' ? 'silinx' : 'xst'));
   dp.lockSynth(synth, pj.synthTool);
-  const fpgaFields = kindFields(() => kindSel.value === DESIGN_KIND, [boardSel, dp.famSel, dp.partSel, dp.pkgSel, dp.spdSel, synth, lang], () => sysTop || newSystemKind(kindSel.value));
-  // (what the kind chosen does, or why it cannot: OK disabled then, #5041)
-  const note = kindNote(kindSel, pj);
-  const buttons = [{ label: 'OK', value: true, primary: true }, { label: 'Cancel', value: null }];
-  const syncKind = () => { fpgaFields(); note.update(); if (buttons[0].el) buttons[0].el.disabled = note.refused(); };
-  kindSel.addEventListener('change', syncKind);
+  // (a Board project's fields; another mode chosen: none, but Circuit → Board's board, the one it takes)
+  const fields = [boardSel, dp.famSel, dp.partSel, dp.pkgSel, dp.spdSel, synth, lang];
+  const showFields = () => {
+    const to = mode.mode(), all = to === 'board' && from === 'board' && !sysTop, board = to === 'board' && from === 'circuit';
+    for (const el of fields) for (const x of [el, el.previousElementSibling]) if (x) x.style.display = all || (board && el === boardSel) ? '' : 'none';
+  };
+  // (what the mode chosen does, or why it cannot: OK disabled then, #5041, #6182)
+  const syncMode = () => { showFields(); return mode.update(); };
+  mode.select.addEventListener('change', syncMode);
   boardSel.addEventListener('change', () => {
     const b = db.boards.find(x => x.id === boardSel.value);
     if (b) dp.set(b.device);
     dp.disable(!!b);
+    if (mode.changed()) syncMode();
   });
   const r = await dialog({
     title: 'Design Properties', width: 520, buttons,
     body: h('div', { class: 'form-grid' },
       ...field('Name:', h('span', { 'data-no-i18n': '' }, pj.name)),
-      ...field('Project Kind:', kindSel), note.el, sysTop ? h('div', { class: 'hint', style: { gridColumn: '1 / -1' } }, SYSTEM_NOTE) : null,
+      ...mode.rows, sysTop ? h('div', { class: 'hint', style: { gridColumn: '1 / -1' } }, SYSTEM_NOTE) : null,
       ...field('Evaluation Development Board:', boardSel),
       ...field('Family:', dp.famSel),
       ...field('Device:', dp.partSel), ...field('Package:', dp.pkgSel), ...field('Speed:', dp.spdSel),
       // (no Top Module row: Set as Top Module chooses it, #4105; no Top-Level Source Type, #5786)
       ...field('Synthesis Tool:', synth),
       ...field('Preferred Language:', lang)),
-    onOpen: () => syncKind(),
+    onOpen: () => syncMode(),
   });
   if (!r) return;
   // (the choices applied to the project as it is now: a reload while the dialog was open replaced it, #2281)
   pj = await currentProject();
   if (pj?.name !== pj0.name) return;
-  // a design and simulation project made (#3780), or one given a board or a device: an FPGA project then
-  // (a System's profile, or a System its top, #5440: the profile changed, nothing converted; the other fields not applied)
-  if (sysTop || newSystemKind(kindSel.value)) {
-    if (kindSel.value !== kind0) await applyProfile(kindSel.value);
-    return;
-  }
-  if (kindSel.value === DESIGN_KIND) {
-    if (!isDesignOnly(pj)) await makeDesignProject(pj);
-    return;
-  }
-  const fromDesign = isDesignOnly(pj);
+  // another mode: Change Mode…'s plan done (#6182), the other fields not applied; a Circuit project's or a System's: no
+  // field of their own
+  if (mode.changed()) return mode.apply();
+  if (from !== 'board' || sysTop) return;
   // a new device: the design checked against it first, the user told (#796)
   const next = dp.value();
   if ((next.part !== pj.device.part || next.package !== pj.device.package) && !await confirmDeviceChange(pj, next, db)) return;
   const oldBoard = pj.board, oldDev = `${pj.device.part}-${pj.device.package}`, oldLang = languageOf(pj), oldHdl = pj.preferredLanguage || 'vhdl';
-  if (fromDesign) {   // (its kind dropped, its constraints file named: the device's format below)
-    pj.constraints = asFpgaProject(pj, { device: dp.value() }).constraints;
-    delete pj.kind;
-    pj.profile = 'fpga';   // (#5907: written)
-    appLog(`${pj.name}: an FPGA project now: its HDL and its implementation shown.`, 'info');
-  }
   pj.board = boardSel.value || null;
   pj.device = dp.value();
   setLanguage(pj, lang.value);

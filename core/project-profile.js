@@ -57,7 +57,9 @@ export function profileRefusal(name, to, nodes = []) {
 export function nodeKindRefusal(id, kind) {
   const p = profileById(id);
   if (!p || p.nodes.includes(kind)) return null;
-  return `${/^[AEIOF]/.test(p.label) ? 'an' : 'a'} ${p.label} project's System has no ${kind} node (${p.label} allows ${p.nodes.join(', ')}: Design Properties' Project Kind changes it)`;
+  // (the remedy: the System mode, Change Mode…'s; an Embedded / SoC project's a System's already, its profile the MCP's, #6182)
+  const how = id === 'embedded' ? 'set_design_properties\' profile system changes it' : 'Project ▸ Change Mode… to System changes it';
+  return `${/^[AEIOF]/.test(p.label) ? 'an' : 'a'} ${p.label} project's System has no ${kind} node (${p.label} allows ${p.nodes.join(', ')}: ${how})`;
 }
 
 /** The profile whose node kinds a System document of the project `pj` keeps to (#5910): its own when it is a System's
@@ -67,8 +69,6 @@ export const systemRuleProfile = pj => (systemProfile(profileOf(pj)) ? profileOf
 
 /** What a profile change did, said (the interface's console and the MCP's result, #5440). */
 export const profileChangedText = (name, to) => `${name}: ${profileById(to).label} now: its System may have ${profileById(to).nodes.join(', ')} nodes (nothing converted, nothing deleted).`;
-/** What a profile change will do, said in Design Properties as it is chosen (#5440). */
-export const profileNote = to => `Its System may have ${profileById(to).nodes.join(', ')} nodes: nothing converted, nothing deleted.`;
 
 /** Whether going from the profile `from` to `to` narrows it. */
 export const narrows = (from, to) => RANK[to] < RANK[from];

@@ -99,10 +99,10 @@ test('#5910 the System profile allows the MQTT broker; a node kind a profile doe
   assert.deepEqual(PROFILES.at(-1).nodes, ['design', 'circuit', 'fpga', 'mcu', 'terminal', 'broker']);
   assert.equal(profileChangedText('s', 'system'), 's: System now: its System may have design, circuit, fpga, mcu, terminal, broker nodes (nothing converted, nothing deleted).');
   assert.deepEqual(['design', 'circuit', 'fpga', 'mcu', 'terminal', 'broker'].map(k => nodeKindRefusal('system', k)), [null, null, null, null, null, null]);
-  assert.equal(nodeKindRefusal('embedded', 'terminal'), 'an Embedded / SoC project\'s System has no terminal node (Embedded / SoC allows design, circuit, fpga, mcu: Design Properties\' Project Kind changes it)');
-  assert.equal(nodeKindRefusal('embedded', 'broker'), 'an Embedded / SoC project\'s System has no broker node (Embedded / SoC allows design, circuit, fpga, mcu: Design Properties\' Project Kind changes it)');
-  assert.equal(nodeKindRefusal('fpga', 'mcu'), 'an FPGA project\'s System has no mcu node (FPGA allows design, circuit, fpga: Design Properties\' Project Kind changes it)');
-  assert.equal(nodeKindRefusal('logic', 'fpga'), 'a Digital Logic project\'s System has no fpga node (Digital Logic allows design, circuit: Design Properties\' Project Kind changes it)');
+  assert.equal(nodeKindRefusal('embedded', 'terminal'), 'an Embedded / SoC project\'s System has no terminal node (Embedded / SoC allows design, circuit, fpga, mcu: set_design_properties\' profile system changes it)');
+  assert.equal(nodeKindRefusal('embedded', 'broker'), 'an Embedded / SoC project\'s System has no broker node (Embedded / SoC allows design, circuit, fpga, mcu: set_design_properties\' profile system changes it)');
+  assert.equal(nodeKindRefusal('fpga', 'mcu'), 'an FPGA project\'s System has no mcu node (FPGA allows design, circuit, fpga: Project ▸ Change Mode… to System changes it)');
+  assert.equal(nodeKindRefusal('logic', 'fpga'), 'a Digital Logic project\'s System has no fpga node (Digital Logic allows design, circuit: Project ▸ Change Mode… to System changes it)');
   assert.equal(nodeKindRefusal('robot', 'fpga'), null);
   // (a System with a broker: System still; narrowed, the broker named as any node the profile does not allow)
   const [b, ctx] = sysProject('system', ['fpga', 'mcu', 'broker']);

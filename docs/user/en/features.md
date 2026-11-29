@@ -14,9 +14,10 @@ tablet and a phone, and the teacher's tools (guided labs, links, VS Code, mergin
 - **Projects** made of **VHDL and/or Verilog** modules (mixed language), with *Implementation* /
   *Simulation* roles, implementation and simulation tops, UCF constraints, and ISE project
   import/export (`.zip` with the `.xise` and all files; a Silinx project from its `.zip` or its folder, the one with
-  its `silinx.json`, #3965). Its *Project Kind* (New Project's first page, #5041; Design Properties, #4103) is **FPGA** (an FPGA design) or
-  **Digital Logic** (a design and simulation project, #5133; Embedded / SoC and System, its profiles of Systems, not available yet in a release, #5440): no board, no constraints, no HDL shown, its Implementation view called Design
-  (#3891). A new project is empty: its top is added as any module, with New Source (#5786).
+  its `silinx.json`, #3965). Its *Project Mode* (New Project's first page, #5754; Design Properties and Project ▸ Change Mode…, #6182) is
+  **Board** (one board: an FPGA design, or a processor board's firmware), **Circuit** (a design and simulation project,
+  #5133: no board, no constraints, no HDL shown, its Implementation view called Design, #3891) or **System** (several
+  devices linked, not available yet in a release); see [Project modes](modes.md). A new project is empty: its top is added as any module, with New Source (#5786).
 - **Two interfaces** (*View ▸ Interface*): the **Silinx** interface (the default: header with search, activity bar,
   tabs, labelled design-flow buttons, light and dark themes that follow the system, command palette with
   Ctrl+K / Cmd+K) and the **ISE style** interface, laid out as ISE's Project Navigator.

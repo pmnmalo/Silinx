@@ -1,4 +1,4 @@
-// A project's profile changed (#5440, roadmap #5416's phase 4): Design Properties' Project Kind, the MCP's
+// A project's profile changed (#5440, roadmap #5416's phase 4): the MCP's
 // set_design_properties, and the System as a project's top (#5402, core/system-top.js), one function and one set of
 // messages. Widening allows more node kinds and converts nothing (Digital Logic to FPGA: its board or device, as Design
 // Properties gives them); narrowing is refused while a node of the project's System would not be allowed, the node
