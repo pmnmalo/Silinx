@@ -73,8 +73,10 @@ async function compileFirmware(j, name, sys, n) {
   let made;
   if (pic) {
     const { detectXc16, compilePic24 } = await import('./xc16-compile.js');
-    const tool = await detectXc16();
-    if (!tool.available) throw new Error(`its firmware needs XC16 on the local server or the ISE machine: ${tool.reason}`);
+    // (an assembly program needs no XC16: silinx-pic24's assembler, #5932)
+    const { nodePic24Assembly } = await import('../core/pic24-asm-node.js');
+    const tool = nodePic24Assembly(n, sys.files) ? null : await detectXc16();
+    if (tool && !tool.available) throw new Error(`its firmware needs XC16 on the local server or the ISE machine: ${tool.reason}`);
     made = await compilePic24(j, name, sys, n, tool);
   } else {
     // (an assembly program needs no arduino-cli: Silinx's AVR assembler, #5933)

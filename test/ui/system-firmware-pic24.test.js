@@ -2,7 +2,8 @@
 // it: test/fixtures/xc16-stub, config.json's paths.xc16): the uart-fpga-pic24 example's pic node, given a C program, has
 // Compile Firmware (its Program Node still MPLAB IPE's, disabled); run, its lines in the console, its .hex the node's
 // firmware, no warning; a program with a warning and an error: their exact lines in the console, by file and line, in the
-// Errors and Warnings tabs' rows; in Portuguese; the browser edition says XC16 compiles it, in Portuguese too. Both
+// Errors and Warnings tabs' rows; in Portuguese; the browser edition says XC16 compiles its C, in Portuguese too, and assembles
+// its assembly alone in the page (#5932: silinx-pic24's assembler, the example's .hex). Both
 // interfaces.
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
@@ -63,12 +64,22 @@ uiTest('#5482 a PIC24 node\'s Compile Firmware from its row: XC16, its .hex the 
   await page.waitFor(() => [...document.querySelectorAll('#procs .row .lbl')].some((l) => l.textContent.trim() === 'Compilar Firmware'), [], { what: 'Portuguese' });
   await page.eval(async () => { (await import('/js/api.js')).api.standalone = true; });
   await page.treeRow('#procs', 'Compilar Firmware', { exact: true, dbl: true });
-  await page.waitConsole(/^ERROR: Compile Firmware: o programa \(firmware\) de um nó PIC24 é compilado pelo XC16, no servidor local ou na sua máquina do ISE \(a edição do browser não tem compilador\): dê ao nó o \.hex que o MPLAB X construiu$/m);
+  await page.waitConsole(/^ERROR: Compile Firmware: o C de um nó PIC24 é compilado pelo XC16, no servidor local ou na sua máquina do ISE \(a edição do browser só assembla o seu \.s ou \.asm\): dê ao nó o \.hex que o MPLAB X construiu$/m);
   // (the language changed in the server's edition: the collaboration tab redrawn with its calls)
   await page.eval(async () => { delete (await import('/js/api.js')).api.standalone; (await import('/js/i18n.js')).setLanguage('en'); (await import('/js/api.js')).api.standalone = true; });
   await page.treeRow('#procs', 'Compile Firmware', { exact: true, dbl: true });
-  await page.waitConsole(/^ERROR: Compile Firmware: a PIC24 node's firmware is compiled by XC16, on the local server or its ISE machine \(the browser edition has no compiler\): give the node the \.hex MPLAB X built$/m);
+  await page.waitConsole(/^ERROR: Compile Firmware: a PIC24 node's C is compiled by XC16, on the local server or its ISE machine \(the browser edition assembles its \.s or \.asm only\): give the node the \.hex MPLAB X built$/m);
+  // its assembly alone (#5932): assembled in the page by silinx-pic24's assembler, its .hex the example's, no warning
   await page.eval(async () => { delete (await import('/js/api.js')).api.standalone; });
+  fs.rmSync(path.join(dir, 'pic/main.c'));
+  fs.writeFileSync(path.join(dir, 'pic/lcd_uart.hex'), ':00000001FF\n');
+  await page.eval(async () => { await (await import('/js/project.js')).reloadProject(); const { api } = await import('/js/api.js'); api.standalone = true; api.githubSignedIn = () => false; });
+  const before = (await lines(page)).filter((l) => l === 'Process "Compile Firmware (System node pic)" completed successfully').length;
+  await page.treeRow('#procs', 'Compile Firmware', { exact: true, dbl: true });
+  await page.waitFor((k) => [...document.querySelectorAll('#console-log .ln')].filter((l) => l.textContent === 'Process "Compile Firmware (System node pic)" completed successfully').length > k, [before], { what: 'assembled in the page', timeout: 60000 });
+  assert.ok((await lines(page)).includes('System node pic: its program pic/lcd_uart.asm for the PIC24FJ1024GB610 (Explorer 16/32), by silinx-pic24\'s assembler.'));
+  assert.equal(fs.readFileSync(path.join(dir, 'pic/lcd_uart.hex'), 'utf8'), LCD_HEX);
+  await page.eval(async () => { const { api } = await import('/js/api.js'); delete api.standalone; delete api.githubSignedIn; });
   assert.deepEqual(page.console.filter((c) => c.type === 'error' || c.type === 'warning' || c.type === 'warn').map((c) => c.text), []);
 }, { timeout: 180000 });
 

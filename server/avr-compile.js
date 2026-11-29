@@ -206,7 +206,10 @@ export async function startFirmwareCompile(name, { node } = {}) {
   const tool = avrs.some(n => !nodeAssembly(n, sys.files)) ? await sketchCompiler() : null;
   if (tool && !tool.available) throw new P.HttpError(400, `Compile Firmware needs arduino-cli on the local server: ${tool.reason}`);
   const X = pics.length ? await import('./xc16-compile.js') : null;
-  const xc16 = X ? await X.detectXc16() : null;
+  // (XC16 for the PIC24s' C only: an assembly program is silinx-pic24's assembler's, #5932)
+  const { nodePic24Assembly } = await import('../core/pic24-asm-node.js');
+  const needXc16 = pics.some(n => !nodePic24Assembly(n, sys.files));
+  const xc16 = needXc16 ? await X.detectXc16() : null;
   if (xc16 && !xc16.available) throw new P.HttpError(400, `Compile Firmware needs XC16 on the local server or the ISE machine: ${xc16.reason}`);
   const key = name.toLowerCase();
   const was = running.get(key);
@@ -220,7 +223,7 @@ export async function startFirmwareCompile(name, { node } = {}) {
     await setMadeFirmwares(j, name, sys, made);
     if (failed.length) throw new Error(`the System node(s) ${failed.join(', ')} failed`);
     return { nodes: made };
-  }, { meta: { project: name, node, toolchain: !pics.length ? (!tool ? 'avr-asm' : tool.kind === 'avr-gcc' ? 'avr-gcc' : 'arduino') : !avrs.length ? 'xc16' : 'arduino+xc16' } });
+  }, { meta: { project: name, node, toolchain: !pics.length ? (!tool ? 'avr-asm' : tool.kind === 'avr-gcc' ? 'avr-gcc' : 'arduino') : !avrs.length ? (xc16 ? 'xc16' : 'pic24-asm') : 'arduino+xc16' } });
   running.set(key, job.id);
   return job;
 }

@@ -136,6 +136,8 @@ test('#5489 the refusals: an untrusted project, no such node, a node not built; 
 
 test('#5581 the Implement tree\'s, by the MCP: each node\'s plan state (its mark) by check_system; the PIC24\'s Program Node refused, its tip\'s text', { skip: POSIX_ONLY }, async () => {
   await P.createProject({ name: 'pic', template: 'uart-fpga-pic24' });
+  // (its PIC24's .hex given: no .asm to assemble, #5932, the programming this test is about)
+  await P.deleteFile('pic', 'pic/lcd_uart.asm');
   const sys = await TOOLS.find(t => t.name === 'check_system').run({ project: 'pic', file: 'uart_fpga_pic24.sys.json' });
   assert.deepEqual(sys.data.plan.nodes.map(e => [e.id, e.state]), [['fpga', 'not built'], ['pic', 'given']]);
   boards([ADEPT], []);
