@@ -159,7 +159,7 @@ html[data-ui="silinx"] ::selection { background: var(--m-accent-soft); }
 html[data-ui="silinx"] * { scrollbar-color: var(--m-border-strong) transparent; scrollbar-width: thin; }
 @media (prefers-reduced-motion: no-preference) {
   html[data-ui="silinx"] .btn, html[data-ui="silinx"] .tb-btn, html[data-ui="silinx"] .m-step, html[data-ui="silinx"] .tab,
-  html[data-ui="silinx"] .tree .row, html[data-ui="silinx"] .menubar .item { transition: background-color .12s, color .12s, border-color .12s, box-shadow .12s; }
+  html[data-ui="silinx"] .tree .row { transition: background-color .12s, color .12s, border-color .12s, box-shadow .12s; }
 }
 
 /* ------------------------------------------------------------------ header: brand, menus, search, theme */
@@ -167,10 +167,6 @@ html[data-ui="silinx"] #topbar { flex-direction: row; align-items: center; gap: 
 html[data-ui="silinx"] #titlebar { height: auto; padding: 0; background: none; border: none; gap: 10px; color: var(--m-fg); font-size: 13px; flex: none; }
 html[data-ui="silinx"] .app-logo { width: 26px; height: 26px; border-radius: 7px; font-size: 15px; background: linear-gradient(135deg, #e0252c, #a5121a); box-shadow: var(--m-shadow); font-family: var(--font); }
 html[data-ui="silinx"] #title-text { display: none; }
-html[data-ui="silinx"] #menubar { height: 32px; background: none; border: none; padding: 0; gap: 2px; margin-left: 6px; flex: none; }
-html[data-ui="silinx"] .menubar .item { padding: 0 10px; border: none; border-radius: 6px; color: var(--m-fg); }
-html[data-ui="silinx"] .menubar .item:hover { background: var(--m-hover); border: none; }
-html[data-ui="silinx"] .menubar .item.open { background: var(--m-accent-soft); color: var(--m-accent); border: none; }
 html[data-ui="silinx"] #top-actions { margin-left: auto; display: flex; align-items: center; gap: 8px; min-width: 0; }
 .m-search { display: inline-flex; align-items: center; gap: 8px; width: 320px; max-width: 32vw; height: 32px; padding: 0 6px 0 10px; border: 1px solid var(--m-border); border-radius: var(--m-radius);
   background: var(--m-surface-2); color: var(--m-muted); cursor: text; text-align: left; }
@@ -569,7 +565,6 @@ html[data-theme="dark"] .sch-editor .lv-clock { background: transparent; border-
 @media (max-width: 960px) {
   html[data-ui="silinx"] .m-search-text, html[data-ui="silinx"] #palette-kbd { display: none; }
   html[data-ui="silinx"] .m-search { width: 32px; padding: 0; justify-content: center; }
-  html[data-ui="silinx"] .menubar .item { padding: 0 7px; }
 }
 /* under 1024 px (#266, #1418, web/js/narrow.js): the activity bar stays, the pages beside it are a drawer
    over the workspace; with the drawer closed no page's button looks pressed */

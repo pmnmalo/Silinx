@@ -405,9 +405,8 @@ const PAGE_NAME = { start: 'Start', design: 'Design', test: 'Test', files: 'File
 function build() {
   const $ = id => document.getElementById(id);
   if ($('task-bar')) return;
-  $('menubar').after(h('nav', { id: 'task-switch', class: 'task-switch', 'aria-label': 'Tasks' }, ...TASKS.map(taskButton)));
-  // the toolbar in the header, where the menu bar was (none in this interface: web/css/tasks.css, #1321)
-  $('menubar').after($('toolbar'));
+  // the toolbar in the header, then the task switch, before its search and Settings (no menu bar: #1321, #6411)
+  $('top-actions').before($('toolbar'), h('nav', { id: 'task-switch', class: 'task-switch', 'aria-label': 'Tasks' }, ...TASKS.map(taskButton)));
   $('statusbar').before(h('nav', { id: 'task-tabs', class: 'task-switch', 'aria-label': 'Tasks' }, ...TASKS.map(taskButton)));
   const tb = (act, title, ico) => h('button', { class: 'tb-btn', type: 'button', 'data-act': act, title, 'aria-label': title, html: ICON[ico] });
   // the side panel, the messages and the document maximized: at the header's right end, after Settings (#1218, #1314)
