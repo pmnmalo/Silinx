@@ -63,7 +63,6 @@ export const EDITOR_PT_PATTERNS = [
   [/^Open in (VS Code|VS Code Insiders|VSCodium|Cursor|[\w .+-]+)$/, 'Abrir no $1'],
   [/^Open Folder in (.+)$/, 'Abrir a Pasta no $1'],
   [/^Opened (.+) in (VS Code|VS Code Insiders|VSCodium|Cursor)\.$/, '$1 aberto no $2.'],
-  [/^Cannot open (.+) in (VS Code|VS Code Insiders|VSCodium|Cursor): (.+)$/, 'Não é possível abrir $1 no $2: $3'],
   [/^Ln (\d+), Col (\d+)$/, 'Lin $1, Col $2'],   // (the status line's, #2763)
   [/^Fix: (.+)$/, (m, x) => `Corrigir: ${fixPt(x)}`],
   ...FIX_PT,
