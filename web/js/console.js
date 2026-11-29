@@ -140,9 +140,10 @@ function fileLink(div, msg) {
 }
 onLanguageChange(() => { for (const ln of document.querySelectorAll('#console-log .ln.mc-file')) ln.title = t(FILE_LINK); });
 
-// An application's line as it is drawn (#4749, step 5): its translation, its ERROR: / WARNING: / INFO: tag kept.
+// An application's line as it is drawn (#4749, step 5): its translation, its ERROR: / WARNING: / INFO: tag kept (a
+// System run's lines too, #6274: log's draw).
 const TAGGED = /^(\s*(?:ERROR|WARNING|INFO)\s*:\s*)(.*)$/s;
-function appText(line) {
+export function appText(line) {
   const m = TAGGED.exec(line);
   return m ? m[1] + t(m[2]) : t(line);
 }

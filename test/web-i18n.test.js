@@ -90,7 +90,7 @@ test('t(): exact strings, patterns, surrounding whitespace, unknown text unchang
 // errors a dialog's check returns (a sentence)
 const LABEL_FORMS = [/\blabel: '([^'$`]+)'/g, /\btitle: '([^'$`]+)'/g, /\bfield\('([^'$`]+)'/g, /\bplaceholder: '([^'$`]+)'/g,
   /\bh\('(?:h2|h3|h4|th|label|button|summary|caption)', \{[^{}]*\}, '([^'$`]+)'\)/g,
-  /\btoast\(\s*'([^'$`]+)'/g, /\b(?:log(?:Error|Warning|Info)|message)\(\s*'([^'$`]+)'/g, /\b(?:command(?:Error|Warning|Info)|confirmDlg|promptDlg)\(\s*'([^'$`]+)'/g,
+  /\btoast\(\s*'([^'$`]+)'/g, /\b(?:appLog|log(?:Error|Warning|Info)|message)\(\s*'([^'$`]+)'/g, /\b(?:command(?:Error|Warning|Info)|confirmDlg|promptDlg)\(\s*'([^'$`]+)'/g,
   /\b(?:command(?:Error|Warning|Info)|confirmDlg|promptDlg)\(\s*(?:'[^'$`]*'|[\w.]+),\s*'([^'$`]+)'/g,
   /\bh\('(?:div|p|span|option|b|small|em|strong|li|legend|td)', \{(?![^{}]*no-i18n)[^{}]*\}, '([^'$`]+)'\)/g,
   /\btextContent = '([^'$`]+)'/g, /\breturn '([A-Z][^'$`]* [^'$`]*[.!?…])';/g];
@@ -111,11 +111,11 @@ test('#3539 the label scan reaches toasts, dialogs, plain elements, textContent 
     confirmDlg('Replace Project',
       'x'); commandWarning(title, 'Select a top-level module first.'); h('option', { value: '' }, '(no board / generic JTAG)');
     h('td', { 'data-no-i18n': '' }, 'integer'); busy.textContent = 'Simulating the current design…';
-    if (!to) return 'Enter a file path inside the project.'; return 'sim';`;
+    if (!to) return 'Enter a file path inside the project.'; return 'sim'; appLog('Check the workspace.', 'info');`;
   const found = [];
   labelsOf(src, (s) => found.push(s));
   assert.deepEqual(found.sort(), ['(no board / generic JTAG)', 'A folder cannot be moved into itself.', 'Enter a file path inside the project.', 'Rename Folder',
-    'Replace Project', 'Select a top-level module first.', 'Simulating the current design…', 'Use Ctrl+V to paste', 'x'].sort());
+    'Replace Project', 'Select a top-level module first.', 'Simulating the current design…', 'Use Ctrl+V to paste', 'x', 'Check the workspace.'].sort());
   // the texts the audit found untranslated (#3539)
   const T = {
     'Select the top module first': 'Selecione primeiro o módulo de topo', 'Simulating the current design…': 'A simular o projeto atual…',
@@ -703,4 +703,13 @@ test('#5396 "Board: <board>" is I/O Pin Planning\'s field, not a circuit part\'s
   assert.equal(t('Board: Digilent Nexys2'), 'Placa: Digilent Nexys2');
   assert.equal(t('SW1: Logic switch'), 'SW1: Interruptor lógico');
   assert.equal(t('F1: Digilent Basys2'), 'F1: Digilent Basys2');
+});
+
+test('#6274 regression: a System run\'s console lines in Portuguese: its name, paused, ready; its line through the patterns; appLog\'s scanned', () => {
+  assert.equal(t('Emulate System: paused at 1.25 ms.'), 'Emular o Sistema: em pausa a 1.25 ms.');
+  assert.equal(t('Simulate Node uno: paused at 1 s.'), 'Simular o Nó uno: em pausa a 1 s.');
+  assert.equal(t('Simulate System: fpga1, uno1 ready, 2 wire(s).'), 'Simular o Sistema: fpga1, uno1 pronto(s), 2 fio(s).');
+  assert.equal(t('Emulate System: fpga, term, uno ready, 2 board(s).'), 'Emular o Sistema: fpga, term, uno pronto(s), 2 placa(s).');
+  assert.equal(t('Follow a shared project: cancelled.'), 'Seguir um projeto partilhado: cancelado.');
+  assert.equal(t('Check for updates at start-up is off (Help menu); Help > Check for Updates… checks now.'), 'A procura de atualizações no arranque está desligada (menu Ajuda); Ajuda > Procurar Atualizações… procura agora.');
 });

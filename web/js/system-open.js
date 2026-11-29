@@ -6,7 +6,8 @@
 import { api } from './api.js';
 import { h, popupMenu } from './ui.js';
 import { S, app, activateDoc, findDoc, openDoc, setDirty, viewRoots } from './app.js';
-import { log, logError } from './console.js';
+import { log, logError, appText } from './console.js';
+import { t } from './i18n.js';
 import { changedMeanwhile, textTag } from '/core/text-tag.js';
 import { editorProblems } from './editor-problems.js';
 import { renderHierarchy } from './design.js';
@@ -90,7 +91,7 @@ export function mountSimulation(host, o) {
       const st = await stimulusHere(settings().stimulus);
       return st.error ? st : prepareHere(s, { stimulus: st.stimulus });
     },
-    onMessage: (text, level) => log(text, level), openWaves: openSystemWaves });
+    onMessage: (text, level) => log(text, level, { draw: appText }), openWaves: openSystemWaves });   // (drawn translated, #6274)
 }
 
 // the stimulus file `path` read (#5581): { stimulus } (null: none), or { error }
@@ -156,7 +157,8 @@ export async function openSystem(path) {
         onChange: () => setDirty(d, true),
         onProblems: diags => problems.set(diags),
         onCheck: diags => problems.log(diags),
-        onMessage: (text, err) => log(err ? `WARNING: ${name}: ${text}` : `${name}: ${text}`, err ? 'warn' : 'info'),
+        // (its text drawn translated, its file's name as it is, as the drawing editors', #6274)
+        onMessage: (text, err) => log(err ? `WARNING: ${name}: ${text}` : `${name}: ${text}`, err ? 'warn' : 'info', { draw: () => `${err ? 'WARNING: ' : ''}${name}: ${t(text)}` }),
         check: checkProjectSystem, modules, portsOf, firmwares, circuits, psPrograms, psMaps,
         nodeKinds: profileById(systemRuleProfile(S.project))?.nodes ?? null,   // (the node tools its profile allows, #5910)
         // (a project followed, #3181: read only, the follower's notice at the end of its toolbar; no live editing yet)

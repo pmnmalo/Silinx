@@ -2,6 +2,7 @@
 // web/js/chart-wizards.js, template-page.js, ucf-wizard.js, tt-wizard.js, core/chart-templates.js; merged into the
 // dictionary of i18n.js); a project's name and Replace Project (New Project's, the imports', #3538); Rename Project… (#4641).
 export const WIZARDS_PT = {
+  'Check for updates at start-up is off (Help menu); Help > Check for Updates… checks now.': 'A procura de atualizações no arranque está desligada (menu Ajuda); Ajuda > Procurar Atualizações… procura agora.',   // (#6274)
   // the browser edition's first run: a workspace folder offered (#4962, web/js/storage-offer.js)
   'Choose a Workspace Folder…': 'Escolher uma Pasta de Trabalho…', 'Keep in This Browser': 'Manter Neste Navegador',
   'Projects in This Browser': 'Projetos Neste Navegador', 'Move…': 'Mover…', 'Not Now': 'Agora Não',
@@ -166,6 +167,16 @@ const MODE_LINES = [
 ];
 const modeLine = l => { const m = MODE_LINES.find(([re]) => re.test(l)); return m ? l.replace(m[0], m[1]) : l; };
 export const WIZARDS_PT_PATTERNS = [
+  // (the console's lines of the wizards and of New Project, Design Properties, Toolchain Settings, Check for Updates…, #6274)
+  [/^XADC Wizard: (wrote again|created) (\S+), the module (\S+): (.+)\.$/, (m, w, p, mod, ch) => `Assistente do XADC: ${w === 'created' ? 'criado' : 'escrito de novo'} ${p}, o módulo ${mod}: ${ch}.`],
+  [/^The previous project '(.+)' was restored\.$/, "O projeto anterior '$1' foi reposto."],
+  [/^The previous project '(.+)' is in the workspace \.trash folder\.$/, "O projeto anterior '$1' está na pasta .trash da pasta de trabalho."],
+  [/^Project '(.+)' replaced( \(the old one is in the workspace \.trash folder\))?\.$/, (m, p, old) => `Projeto '${p}' substituído${old ? ' (o antigo está na pasta .trash da pasta de trabalho)' : ''}.`],
+  [/^Added (\d+) source file\(s\)\.$/, '$1 ficheiro(s) de código adicionado(s).'],
+  [/^check the pin locations in (\S+) — they must exist on the (\S+) package\.$/, 'verifique as localizações dos pinos em $1 — têm de existir no encapsulamento $2.'],
+  [/^Toolchain settings saved \(([^:]+): (.+)\)\.$/, 'Definições da Toolchain guardadas ($1: $2).'],
+  [/^Silinx (.+) is the version this site serves\.$/, 'O Silinx $1 é a versão que este site serve.'],
+  [/^Silinx (.+) is up to date \(latest release on GitHub: (.+)\)\.$/, 'O Silinx $1 está atualizado (última versão no GitHub: $2).'],
   // (a System as the top, #5402: web/js/system-top-ui.js)
   [/^(\S+): a System project now, its System (\S+) its top \(its board kept\)\.$/, '$1: agora um projeto de Sistema, o seu Sistema $2 é o topo (a placa fica guardada).'],
   // (a module of a System project: its FPGA node's top, #5583)
