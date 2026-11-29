@@ -28,8 +28,10 @@ const dlg = page => page.eval(() => ({
   down: document.querySelector('.dlg-overlay .mode-note').classList.contains('mode-down'),
   ok: !document.querySelector('.dlg-overlay .dlg-buttons .btn.primary').disabled,
 }));
-const open = async (page, item = 'Change Mode…', menu = 'Project') => { await page.menu(menu, item); await page.waitFor(() => !!document.querySelector('.dlg-overlay .mode-note'), [], { what: 'Change Mode' }); };
-const pick = (page, mode) => page.click(`.dlg-overlay .kind-card[data-mode=${mode}] input`);
+const open = async (page, item = 'Change Mode…', menu = 'Project') => { await page.menu(menu, item); await page.waitFor(() => !!document.querySelector('.dlg-overlay .mode-note'), [], { what: 'Change Mode' }); await settled(page); };
+// (its plan read as it is chosen, #6225: waited for, the note busy meanwhile)
+const settled = (page) => page.waitFor(() => { const n = document.querySelector('.dlg-overlay .mode-note'); return !!n && !n.dataset.busy; }, [], { what: 'the plan' });
+const pick = async (page, mode) => { await page.click(`.dlg-overlay .kind-card[data-mode=${mode}] input`); await settled(page); };
 
 uiTest('#5755 Change Mode: blinky Board → System, its files in fpga/, nothing lost; back to Board, its System document said lost', E, async (page) => {
   await makeProject(env, { name: 'ModeB', template: 'blinky' });
@@ -67,6 +69,7 @@ uiTest('#5755 Change Mode: a Circuit project given a board, its constraints from
   await pick(page, 'board');
   assert.equal(await page.eval(() => document.querySelector('.dlg-overlay .mode-board').style.display), '');
   await page.fill('.dlg-overlay .mode-board select', 'basys2');
+  await settled(page);
   assert.deepEqual(await dlg(page), { cards: [['circuit', 'Circuit', false], ['board', 'Board', true], ['system', 'System', false]],
     note: ['Nothing is lost:', 'its board basys2', 'its constraints file constraints/top.ucf, to be written'], down: false, ok: true });
   await page.dialogButton('Change Mode');

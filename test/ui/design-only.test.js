@@ -154,6 +154,8 @@ uiTest('#3780 #6182 Design Properties: its Project Mode makes a design project a
   assert.deepEqual([s.rows.find(r => r[0] === 'traffic'), s.steps], [['traffic', ['FSM', 'Schematic']], ['check', 'simulate']]);
   assert.deepEqual(await page.eval(() => [window.Silinx.project.board, window.Silinx.project.constraints]), [null, null]);
   const lost = ['its board, basys2', 'its constraints file constraints/top.ucf (it stays on the disk)', 'its implementation, emulation and programming'];
+  // (its lines said once the project is opened again by the change: waited for, #6225)
+  await page.waitConsole(/^WARNING: lost: its implementation, emulation and programming$/m);
   assert.deepEqual(await warnings(page), lost.map(l => `WARNING: lost: ${l}`));
   // an FPGA project with an HDL source of its own: going down says it leaves the project (it stays on the disk), as
   // Change Mode… says it; cancelled
