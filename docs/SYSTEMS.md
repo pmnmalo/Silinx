@@ -141,7 +141,7 @@ two documents.
   Arduino, the ESP32 and the Pico; a PICkit for the PIC24.
 - The order: the FPGAs first, then the MCUs leave reset in sync.
 - Boards are told apart by their USB id (vendor, product, serial number), each matched to its node.
-- **Program All** and **Program Node**, one line a node in the console; the MCP's `program_node`.
+- **Program All** and **Program Node**, one line a node in the console; the MCP's `program_board` with `node`.
 
 **Analog** is roadmap #5387: behavioural first (sensor curves, a potentiometer on an ADC, PWM through an RC filter),
 real circuits with ngspice (#5386) later.
@@ -1342,7 +1342,7 @@ A scenario test fits `grade` and the labs: press the Arduino's button, expect "O
 | AVR, RP2040 | yes | yes | avr8js, rp2040js (MIT) |
 | ESP32 (behavioural) | yes | yes | MicroPython (MIT) |
 | ESP32 (real firmware) | — | yes, if the user installs it | Espressif's QEMU (GPL-2.0) |
-| Compiling C / Arduino | later, if ever | yes, if the user has the tools (arduino-cli, #5503) | avr-gcc / arduino-cli (GPL); ESP-IDF (Apache-2.0, binary Wi-Fi libraries), arduino-esp32 (LGPL-2.1) |
+| Compiling C / Arduino | yes, Silinx's avr-gcc in WebAssembly (#5934) | yes, the same, or arduino-cli when config.json names it (#5503) | avr-gcc / arduino-cli (GPL); ESP-IDF (Apache-2.0, binary Wi-Fi libraries), arduino-esp32 (LGPL-2.1) |
 | The System Emulator, the waves | yes | yes | — |
 | Programming over Web Serial | Chrome, Edge, Firefox | yes | esptool-js (Apache-2.0) |
 
@@ -1356,7 +1356,7 @@ Every action is a tool (#2674), through the same functions as the interface:
 | `check_system` | describes the system and runs the check (#4700) |
 | `simulate` (a System) | the existing tool: `top` a System document (a System project's by default) runs it for a time and returns each wire's bytes, the terminals' text and the warnings; the VCD in `build/<name>.vcd` (#4701); `#a,b` its nodes a and b alone, and with `controls` the Emulation Properties' nodes (#5581) |
 | `set_process_properties` `emulate_nodes` | the nodes Emulate System runs, the Emulation Properties (#5581) |
-| `run_process` `firmware` | compiles an Arduino node's sketch to its `.hex` with arduino-cli (#5503) |
+| `run_process` `firmware` | compiles an Arduino node's sketch to its `.hex` with Silinx's avr-gcc (#5934; arduino-cli when config.json names it, #5503), a PIC24 node's C with XC16 |
 | `run_process` `build`, `check_system`'s `plan` | the System's build plan, its nodes not up to date built (#5489) |
 | `check_system` with `boards` | the connected boards matched to the nodes by USB id, as Connected Boards (#5489) |
 | `program_board` with `node` | programs a node's board, `*` every one (#5489, #5447: in place of a `program_node`, #5520) |
@@ -1418,7 +1418,8 @@ The existing `program_board` and `capture` serve the FPGA nodes.
    - `.py` onto the real boards;
    - an MQTT broker node.
 5. **Compiling firmware:**
-   - arduino-cli on the local server: an Arduino node's Compile Firmware (done, #5503);
+   - an Arduino node's Compile Firmware: arduino-cli on the local server (done, #5503), then Silinx's avr-gcc in
+     WebAssembly in both editions (done, #5934);
    - Espressif's QEMU as an optional engine.
 6. **Zynq and soft cores:**
    - the PS set up by Silinx's own ps7_init (#4686, part 1): `core/zynq-ps7.js` makes the SLCR's register writes from

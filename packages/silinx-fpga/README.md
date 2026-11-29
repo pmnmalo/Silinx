@@ -1,7 +1,8 @@
 # silinx-fpga
 
 The Silinx toolchain for Spartan-3E (Basys2, Nexys2), Spartan-6 (Nexys3, Atlys), iCE40 (iCEBreaker), ECP5 (ULX3S),
-Gowin (Tang Nano 9K) and 7-series (Basys 3, Nexys A7: an experimental family) FPGAs without vendor tools: synthesis
+Gowin (Tang Nano 9K), GateMate (its evaluation board) and 7-series (Basys 3, Nexys A7: an experimental family) FPGAs
+without vendor tools (Cyclone V, experimental, in the next release): synthesis
 with Yosys in WebAssembly, then pack, place and route by nextpnr, Silinx's timing and bitstream,
 with the device data. The command line builds the Spartan-3E parts. It is being separated from
 Silinx, the IDE that uses it ([#1651](https://github.com/pmnmalo/Silinx/issues/1651), the plan:
@@ -99,9 +100,10 @@ const { ok, report } = await runFlow({ top: 'blinky', part, device: 'xc3s250e', 
 ```
 
 The sources are flat Verilog; VHDL needs an HDL front end (`io.frontEnd`, Silinx's). The place and route is
-nextpnr's, `io.nextpnr.spartan3e`, `.spartan6`, `.ice40`, `.xc7` (the 7-series', #3146), `.ecp5` and `.gowin` (in Node
-`nextpnrNode()`, `nextpnrS6Node()`, `nextpnrIce40Node()`, `nextpnrXc7Node()`, `nextpnrEcp5Node()` and
-`nextpnrGowinNode()` of `silinx-fpga/node`).
+nextpnr's, `io.nextpnr.spartan3e`, `.spartan6`, `.ice40`, `.xc7` (the 7-series', #3146), `.ecp5`, `.gowin` and `.gatemate` (in Node
+`nextpnrNode()`, `nextpnrS6Node()`, `nextpnrIce40Node()`, `nextpnrXc7Node()`, `nextpnrEcp5Node()`,
+`nextpnrGowinNode()` and `nextpnrGatemateNode()` of `silinx-fpga/node`; the Cyclone V's `.cyclone5`,
+`nextpnrMistralNode()`, experimental).
 
 Licence: Apache-2.0 ([LICENSE](LICENSE), [NOTICE](NOTICE)), its code and its data; its dependencies' licences are in
 [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md). The npm package holds `src/`, `bin/`, `bitdb/` and `devices/`; the research

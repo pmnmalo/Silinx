@@ -1,7 +1,7 @@
 {
   "name": "silinx-fpga",
   "version": "0.6.2",
-  "description": "The Silinx toolchain for Spartan-3E FPGAs without Xilinx tools: synthesis with Yosys in WebAssembly, then pack, place, route, timing and bitstream, with the device data",
+  "description": "The Silinx toolchain for Spartan-3E, Spartan-6, iCE40, ECP5, Gowin, GateMate and 7-series FPGAs without vendor tools: synthesis with Yosys in WebAssembly, then pack, place, route, timing and bitstream, with the device data",
   "type": "module",
   "exports": {
     ".": "./src/index.js",
