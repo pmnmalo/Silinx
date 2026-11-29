@@ -79,30 +79,64 @@ export async function ngspiceModule({ log = () => {}, fetchFn = fetch, pin = NGS
   return mod;
 }
 
-/**
- * An ngspice of its own: { run(netlist) → { result (eecircuit-engine's: { dataType, data: [{ name, values }] }), errors,
- * info }, close() }, its runs one at a time in its worker thread. log, fetchFn, pin: ngspiceModule's.
- */
-export async function createNgspice(o = {}) {
-  const mod = await ngspiceModule(o);
+/** A run's time limit (ms, #6243): a longer one is stopped, its worker ended (SILINX_NGSPICE_TIMEOUT_MS overrides it). */
+const NGSPICE_TIMEOUT_MS = 120000;
+
+// a worker thread of the engine: run(netlist) → its answer, stop()
+function startWorker(mod) {
   const worker = new Worker(new URL('./ngspice-worker.js', import.meta.url), { workerData: { module: pathToFileURL(mod).href } });
   const waiting = new Map();
-  let next = 0, failed = null;
+  let next = 0, failed = null, starting;
+  // (started: its engine's module loaded, the time of a run counted from there)
+  const ready = new Promise((resolve, reject) => { starting = { resolve, reject }; });
+  ready.catch(() => {});
   // (the thread holds the process only while a run waits for it: a server's or a test's kept idle lets it end)
   worker.unref();
   const settle = () => { if (!waiting.size) worker.unref(); };
-  const fail = (e) => { failed = e; for (const w of waiting.values()) w.reject(e); waiting.clear(); };
-  worker.on('message', ({ id, error, ...out }) => { const w = waiting.get(id); waiting.delete(id); settle(); if (error) w?.reject(new Error(`ngspice: ${error}`)); else w?.resolve(out); });
+  const fail = (e) => { failed = e; starting.reject(e); for (const w of waiting.values()) w.reject(e); waiting.clear(); };
+  worker.on('message', ({ id, error, ready: up, ...out }) => { if (up) { starting.resolve(); return; } const w = waiting.get(id); waiting.delete(id); settle(); if (error) w?.reject(new Error(`ngspice: ${error}`)); else w?.resolve(out); });
   worker.on('error', (e) => fail(new Error(`ngspice: ${e.message}`)));
   worker.on('exit', (code) => fail(new Error(`ngspice stopped (${code})`)));
   return {
+    // (its engine started, the thread holding the process meanwhile)
+    async started() { worker.ref(); try { await ready; } finally { settle(); } },
     run(netlist) {
       if (failed) return Promise.reject(failed);
       const id = ++next;
       worker.ref();
       return new Promise((resolve, reject) => { waiting.set(id, { resolve, reject }); worker.postMessage({ id, netlist }); });
     },
-    close: () => { worker.removeAllListeners('exit'); return worker.terminate(); },
+    stop: () => { worker.removeAllListeners('exit'); return worker.terminate(); },
+  };
+}
+
+/**
+ * An ngspice of its own: { run(netlist) → { result (eecircuit-engine's: { dataType, data: [{ name, values }] }), errors,
+ * info }, close() }, its runs one at a time in its worker thread. A run longer than timeoutMs (NGSPICE_TIMEOUT_MS's) is
+ * stopped, said, its worker ended and another started for the next run (#6243). log, fetchFn, pin: ngspiceModule's.
+ */
+export async function createNgspice(o = {}) {
+  const mod = await ngspiceModule(o);
+  const limit = o.timeoutMs ?? (Number(process.env.SILINX_NGSPICE_TIMEOUT_MS) || NGSPICE_TIMEOUT_MS);
+  let w = startWorker(mod), queue = Promise.resolve();
+  const once = async (netlist) => {
+    w ??= startWorker(mod);
+    await w.started();
+    let timer;
+    const late = new Promise((resolve, reject) => {
+      timer = setTimeout(() => reject(Object.assign(new Error(`ngspice: the run took more than ${limit / 1000} s: stopped (ngspice starts again for the next run): a shorter run`), { timedOut: true })), limit);
+    });
+    try {
+      return await Promise.race([w.run(netlist), late]);
+    } catch (e) {
+      if (e.timedOut) { const old = w; w = null; await old.stop(); }
+      throw e;
+    } finally { clearTimeout(timer); }
+  };
+  return {
+    // (one at a time: a run's time counted from its start, not from its turn's wait)
+    run(netlist) { const r = queue.then(() => once(netlist)); queue = r.catch(() => {}); return r; },
+    close: () => w?.stop(),
   };
 }
 
