@@ -4,6 +4,7 @@
 // (web/js/sch-editor.js), the RTL / Technology viewer (web/js/schematic-view.js), the state diagram, ASM chart, Petri
 // net and symbol editors, the waveform (web/js/isim.js).
 //   layoutToggled();                              // the toggle's side
+//   await layoutSettled();                        // the room settled, every drawing's last fit done (the UI tests')
 //   const off = onLayoutToggled(element, fit);    // a drawing's side; off() when it is destroyed
 // The room settles after the toggle (the layout, a transition): the drawing fits at once, again on every size
 // change in the next half second, and at its end. A drawing hidden then (a tab behind another) fits when it is shown,
@@ -12,8 +13,20 @@
 const LAYOUT_TOGGLED = 'silinx:layout-toggled';
 const SETTLE = 500;
 
+let toggles = 0, settled = 0;
+const waiting = [];
+
 /** Says that the user changed the documents' room. */
-export function layoutToggled() { dispatchEvent(new Event(LAYOUT_TOGGLED)); }
+export function layoutToggled() {
+  const n = ++toggles;
+  dispatchEvent(new Event(LAYOUT_TOGGLED));
+  // (after every drawing's fit at the settle: their timers, of the same delay, were set first, by the event)
+  setTimeout(() => { settled = n; if (settled === toggles) for (const r of waiting.splice(0)) r(); }, SETTLE);
+}
+
+/** Resolves once the room's last change has settled, every drawing's last fit done (the UI tests wait for it rather
+ *  than for a time past SETTLE, #6285). */
+export const layoutSettled = () => (settled === toggles ? Promise.resolve() : new Promise(r => waiting.push(r)));
 
 /** Calls fit() when the user changes the documents' room while `el` is shown (hidden: once shown, its room changed);
  *  returns the function that stops it. */

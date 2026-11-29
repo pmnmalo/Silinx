@@ -41,11 +41,13 @@ async function zoomIn(page, id) {
   await click();   // (the check put it back to Full View: zoomed again)
   return view(page, id);
 }
-const settle = () => new Promise(r => setTimeout(r, 700));
+// once the room settled (layout-fit.js's layoutSettled: every drawing's last fit done, #6285), and a drawing shown
+// meanwhile fitted by its size's change (two frames: its ResizeObserver's)
+const settle = (page) => page.eval(async () => { await (await import('/js/layout-fit.js')).layoutSettled(); await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))); });
 // after a toggle, once the room settled: the drawing at Full View for its new room
 async function expectFitted(page, id, what, before) {
   await page.waitFor((i, vp, b) => window.Silinx.docs.find(d => d.id === i).el.querySelector(vp).getAttribute('transform') !== b, [id, VP, before], { what: `${what}: ${id} zoom changed` });
-  await settle();
+  await settle(page);
   assert.ok(await fitted(page, id), `${what}: ${id} at Full View`);
 }
 const tasks = page => page.eval(() => document.documentElement.dataset.layout === 'tasks');
@@ -53,7 +55,7 @@ const signal = page => page.eval(async () => (await import('/js/layout-fit.js'))
 async function open(page, id) {
   await page.eval(i => window.SilinxApp.openFile(i.replace(/^\w+:/, '')), id);
   await page.waitFor((i, vp) => window.Silinx.active?.id === i && window.Silinx.active.el.querySelector(vp)?.getAttribute('transform'), [id, VP], { what: id });
-  await settle();
+  await settle(page);
 }
 
 uiTest('#3804 State diagram, ASM chart, Petri net: Full View when the side panel, the messages or the document maximized are toggled', E, async (page) => {
@@ -80,8 +82,8 @@ uiTest('#3804 State diagram, ASM chart, Petri net: Full View when the side panel
   // a drawing behind another tab: the room back as it was (or unchanged) when it is shown, the user's zoom kept
   const kept = await zoomIn(page, FSM);
   await open(page, ASM);
-  if (await tasks(page)) { await page.click('#task-view [data-act="side"]'); await settle(); await page.click('#task-view [data-act="side"]'); } else await signal(page);
-  await settle();
+  if (await tasks(page)) { await page.click('#task-view [data-act="side"]'); await settle(page); await page.click('#task-view [data-act="side"]'); } else await signal(page);
+  await settle(page);
   assert.equal(await shown(page, FSM), false);
   assert.equal(await view(page, FSM), kept, 'hidden: left as it is');
   await open(page, FSM);
@@ -90,13 +92,13 @@ uiTest('#3804 State diagram, ASM chart, Petri net: Full View when the side panel
   if (await tasks(page)) {
     await open(page, ASM);
     await page.click('#task-view [data-act="max"]');
-    await settle();
+    await settle(page);
     assert.equal(await view(page, FSM), kept, 'hidden: left as it is');
     await open(page, FSM);
-    await settle();
+    await settle(page);
     assert.ok(await fitted(page, FSM), 'shown in a new room: Full View');
     await page.click('#task-view [data-act="max"]');
-    await settle();
+    await settle(page);
   }
   assert.deepEqual(warnings(page), []);
 });
@@ -120,7 +122,7 @@ uiTest('#3804 Split editor: the drawing fitted when split and unsplit, each view
   if (await tasks(page)) await page.click('#task-view [data-act="side"]'); else await signal(page);
   await expectFitted(page, FSM, 'split, the room changed', ta);
   await expectFitted(page, ASM, 'split, the room changed', tb);
-  if (await tasks(page)) { await page.click('#task-view [data-act="side"]'); await settle(); }
+  if (await tasks(page)) { await page.click('#task-view [data-act="side"]'); await settle(page); }
   // unsplit: the ASM chart in front fitted to its whole room; the state diagram behind it fitted once shown
   t = await zoomIn(page, ASM);
   const behind = await zoomIn(page, FSM);
@@ -139,9 +141,9 @@ uiTest('#3804 Split editor: the drawing fitted when split and unsplit, each view
   const top = await page.eval(() => { const s = window.Silinx.active.el.querySelector('.cm-scroller'); s.scrollTop = 120; return s.scrollTop; });
   assert.ok(top > 0, 'scrolled');
   if (await tasks(page)) await page.click('#task-view [data-act="console"]'); else await signal(page);
-  await settle();
+  await settle(page);
   assert.equal(await page.eval(() => window.Silinx.active.el.querySelector('.cm-scroller').scrollTop), top);
-  if (await tasks(page)) { await page.click('#task-view [data-act="console"]'); await settle(); }
+  if (await tasks(page)) { await page.click('#task-view [data-act="console"]'); await settle(page); }
   assert.deepEqual(warnings(page), []);
 });
 
@@ -149,7 +151,8 @@ uiTest('#3804 Symbol editor and waveform mounted alone: Full View on the signal,
   const r = await page.eval(async () => {
     const { mountSymbolEditor } = await import('/js/symbol-editor.js');
     const { layoutToggled } = await import('/js/layout-fit.js');
-    const settle = () => new Promise(res => setTimeout(res, 700));
+    const { layoutSettled } = await import('/js/layout-fit.js');
+    const settle = async () => { await layoutSettled(); await new Promise(res => requestAnimationFrame(() => requestAnimationFrame(res))); };   // (#6285)
     const host = document.createElement('div');
     host.style.cssText = 'position: fixed; left: 0; top: 0; width: 700px; height: 450px; z-index: 9999; background: white; display: flex';
     document.body.append(host);
@@ -180,7 +183,8 @@ uiTest('#3804 Symbol editor and waveform mounted alone: Full View on the signal,
     const { mountISim } = await import('/js/isim.js');
     const { layoutToggled } = await import('/js/layout-fit.js');
     const { Simulator } = await import('/core/simulator.js');
-    const settle = () => new Promise(res => setTimeout(res, 700));
+    const { layoutSettled } = await import('/js/layout-fit.js');
+    const settle = async () => { await layoutSettled(); await new Promise(res => requestAnimationFrame(() => requestAnimationFrame(res))); };   // (#6285)
     const text = 'library ieee; use ieee.std_logic_1164.all;\nentity tb is end tb;\narchitecture sim of tb is signal clk : std_logic := \'0\'; begin clk <= not clk after 5 ns; end sim;\n';
     const host = document.createElement('div');
     host.style.cssText = 'position: fixed; left: 0; top: 0; width: 900px; height: 500px; z-index: 9999; background: white';
@@ -204,5 +208,31 @@ uiTest('#3804 Symbol editor and waveform mounted alone: Full View on the signal,
     return out;
   });
   assert.deepEqual(w, { zoomed: true, fitted: true });
+  assert.deepEqual(warnings(page), []);
+});
+
+uiTest('#6285 layoutSettled: once the room\'s last change settled, every drawing\'s last fit done; at once with none pending', E, async (page) => {
+  const r = await page.eval(async () => {
+    const { onLayoutToggled, layoutToggled, layoutSettled } = await import('/js/layout-fit.js');
+    const host = document.createElement('div');
+    host.style.cssText = 'position: fixed; left: 0; top: 0; width: 300px; height: 200px';
+    document.body.append(host);
+    const fits = [];
+    const off = onLayoutToggled(host, () => fits.push(performance.now()));
+    const t0 = performance.now();
+    layoutToggled();
+    await new Promise(res => setTimeout(res, 200));
+    const t1 = performance.now();
+    layoutToggled();   // (a second change before the first settled: settled at the second's end)
+    let done = 0;
+    await layoutSettled().then(() => { done = performance.now(); });
+    const out = { fits: fits.length >= 2, afterSecond: done - t1 >= 500, lastFitBefore: fits.at(-1) <= done, afterFirst: done - t0 >= 700 };
+    // (none pending: settled before a timer of no delay)
+    out.atOnce = await Promise.race([layoutSettled().then(() => true), new Promise(res => setTimeout(() => res(false), 0))]);
+    off(); host.remove();
+    return out;
+  });
+  // (fits: each toggle's at its next frame, the second's at its settle, the first's settle cleared by the second)
+  assert.deepEqual(r, { fits: true, afterSecond: true, lastFitBefore: true, afterFirst: true, atOnce: true });
   assert.deepEqual(warnings(page), []);
 });
