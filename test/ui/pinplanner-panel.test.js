@@ -66,10 +66,8 @@ uiTest('#2671 I/O Pin Planning: the diagram editors\' toolbar and side panel: Bo
   await page.click(`${P} .pp-side`);
   L = await look();
   assert.ok(!L.folded && L.width === width, JSON.stringify(L));
-  // a narrow window: the panel hidden, ☰ Board Resources in the toolbar shows it over the table (the table's size kept);
-  // the left side's drawer closed (the ISE style interface's)
+  // a narrow window: the panel hidden, ☰ Board Resources in the toolbar shows it over the table (the table's size kept)
   await page.setViewport(900, 700);
-  await page.eval(async () => (await import('/js/narrow.js')).setDrawer(false, { remember: false }));
   await page.waitFor((p) => !document.querySelector(`${p} .pp-side`).getClientRects().length, [P], { what: 'the panel hidden' });
   L = await look();
   assert.deepEqual(L.buttons.at(-1), '☰ Board Resources');

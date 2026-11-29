@@ -154,9 +154,8 @@ uiTest('#2694 #2715 I/O Pin Planning on the Basys2: the Ports panel; ports onto 
   assert.deepEqual((await page.consoleText()).split('\n').filter((l) => /WARNING|ERROR/.test(l)), []);
   assert.deepEqual(await page.eval(() => [...document.querySelectorAll('#console-log .ln.warn, #console-log .ln.err')].map((e) => e.textContent).filter((t) => /Pin Planning/.test(t))), []);
   // a narrow window: the Ports panel hidden at first, ☰ Ports (the Board view's only) shows it over the board, on its
-  // left; a port dragged from it; hidden again (the left side's drawer closed: the ISE style interface's)
+  // left; a port dragged from it; hidden again
   await page.setViewport(900, 700);
-  await page.eval(async () => (await import('/js/narrow.js')).setDrawer(false, { remember: false }));
   const toggles = () => page.eval((p) => [...document.querySelectorAll(`${p} .pp-bar .asm-btn`)].filter((b) => b.getClientRects().length && /☰/.test(b.textContent)).map((b) => b.textContent), P);
   assert.deepEqual(await toggles(), ['☰ Board Resources']);
   await page.click(`${P} .pp-bar .pp-view`, { text: 'Board' });

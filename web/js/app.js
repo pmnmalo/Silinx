@@ -13,7 +13,7 @@ import * as wiz from './wizards.js';
 import { PRODUCT, VERSION_LABEL } from '/core/version.js';
 import { startI18n, t } from './i18n.js';
 import { applyPrefs, retiredInterface } from './silinx.js';
-import { initDrawer, drawerGiveWay, leftTabClicked } from './narrow.js';
+import { initLeftTabs } from './narrow.js';
 import { initPhone } from './phone.js';
 import { mountPhoneToolbar, fitPhoneMenus } from './phone-toolbar.js';
 import { phoneNotice } from './phone-readonly.js';
@@ -54,7 +54,7 @@ import { prefKey } from './prefs.js';
 import { keepCursor, keptCursor } from './doc-cursor.js';
 import { docEditorItems } from './open-editor.js';
 import { mountSplit, placeSplit, splitClosed, splitItems, tabInSight, tabTip } from './split-view.js';
-import { closeAllDocs, restoreViewState, saveViewState, viewKept } from './view-state.js';
+import { closeAllDocs, restoreViewState, saveViewState } from './view-state.js';
 import { following, followNotice, editsHere } from './collab-state.js';
 import { openFpgaView, openImpact, openPinPlanner, openSummary, refreshSummary, syncFpgaView } from './impl-views.js';
 import { syncState } from './state-sync.js';
@@ -440,7 +440,7 @@ export function openDoc(spec) {
   return doc;
 }
 
-// background: opened with the project, not by the user (a narrow screen's drawer stays open)
+// background: opened with the project, not by the user
 export function activateDoc(doc, { background = false } = {}) {
   docsState.active = doc;
   for (const d of docsState.docs) { d.el.hidden = d !== doc; d.tab.classList.toggle('active', d === doc); d.tab.setAttribute('aria-selected', String(d === doc)); }
@@ -448,7 +448,6 @@ export function activateDoc(doc, { background = false } = {}) {
   // (its tab in sight in a full strip, once the Tasks layout and the split have placed it: web/js/tab-sight.js, #3304)
   tabInSight();
   doc.onActivate?.();
-  if (!viewKept() && !background) drawerGiveWay();   // a narrow screen: the drawer gives way to the document (#266)
   updateTitle();
   saveViewState();
   refreshSteps();   // (the toolbar's buttons follow the document in front, #2589)
@@ -753,9 +752,9 @@ async function boot() {
   mountSplit();   // (the Split button, #1652)
   splitter($('v-split'), $('left'), LEFT_SPLIT);
   splitter($('h-split'), $('console-wrap'), { dir: 'v', min: 60, max: 700, invert: true, storageKey: 'xl.consoleH' });
-  initDrawer();
+  initLeftTabs();
   initPhone();   // (a phone: one pane at a time, #5121)
-  document.querySelectorAll('#left-tabs .tab').forEach(t => t.addEventListener('click', () => { leftTabClicked(t.dataset.page, document.querySelector('#left-tabs .tab.active')?.dataset.page); panes.leftChosen = t.dataset.page; showLeftPage(t.dataset.page); }));
+  document.querySelectorAll('#left-tabs .tab').forEach(t => t.addEventListener('click', () => { panes.leftChosen = t.dataset.page; showLeftPage(t.dataset.page); }));
   // (no project, the Start tab alone: its page only; a project opened brings the others back on the one last chosen, #4257, #4322)
   addEventListener('silinx:project-opened', () => { if (panes.leftPage === 'start' && panes.leftChosen && panes.leftChosen !== 'start') showLeftPage(panes.leftChosen); });
   // (the Teaching page's commands of a project enabled or disabled with it, #3533)

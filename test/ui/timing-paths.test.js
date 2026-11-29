@@ -153,7 +153,6 @@ uiTest('#3178 the Paths panel: folded to a strip and remembered, over the report
   assert.deepEqual([(await look(page)).folded, (await look(page)).width], [false, 330]);
   // a narrow window: hidden, ☰ Paths shows it over the report
   await page.setViewport(900, 700);
-  await page.eval(async () => (await import('/js/narrow.js')).setDrawer(false, { remember: false }));
   await page.waitFor((r) => !document.querySelector(`${r} .tp-side`).getClientRects().length, [R], { what: 'the panel hidden' });
   L = await look(page);
   assert.deepEqual([L.shown, L.toggle], [false, '☰ Paths']);

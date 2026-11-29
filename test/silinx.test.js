@@ -310,7 +310,7 @@ test('#6334 the ISE style layout\'s code removed: data-ui and data-layout read b
   for (const f of fs.readdirSync(path.join(ROOT, 'web/js')).filter((x) => x.endsWith('.js') && !x.startsWith('i18n')).sort()) {
     for (const m of js(f).matchAll(/^.*dataset\.(layout|ui)\b.*$/gm)) reads.push(`${f}: ${m[1]}`);
   }
-  assert.deepEqual(reads, ['isim.js: layout', 'narrow.js: layout', 'print-view.js: ui', 'silinx.js: ui', 'silinx.js: layout',
+  assert.deepEqual(reads, ['isim.js: layout', 'print-view.js: ui', 'silinx.js: ui', 'silinx.js: layout',
     'split-view.js: layout', 'tasks-prog.js: layout', 'tasks.js: layout']);
   for (const f of ['design-system.js', 'device-menu.js', 'design.js', 'wizards.js']) assert.doesNotMatch(js(f), /Add Copy of Source|'Association:'/, f);
   // (one Add Source, #6417: the device row's and the PS row's [Add Source], the device's menu's, no Import Source)

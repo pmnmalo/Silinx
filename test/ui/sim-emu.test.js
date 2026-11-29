@@ -397,8 +397,6 @@ uiTest('#918 board emulator: its status line whole at every window width (a row 
   await page.click('#task-switch .task-btn[data-task="emu"]');
   for (let w = 600; w <= 1920; w += 20) {
     await page.setViewport(w, 900);
-    // (a narrow screen's drawer, over the document, closed)
-    await page.eval(async () => { (await import('/js/narrow.js')).setDrawer(false, { remember: false }); });
     await page.eval(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
     const st = await page.eval(() => {
       // (the emulator's status line, its last line, #2763, #3920)

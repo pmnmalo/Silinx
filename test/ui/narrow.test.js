@@ -1,5 +1,5 @@
 // UI: narrow screens (#266, web/js/narrow.js): at 1024 px wide or less (an iPad in portrait, 820 × 1180
-// or 768 × 1024) the side panel is docked beside the document (no drawer: the Tasks layout), folded by the task's side
+// or 768 × 1024) the side panel is docked beside the document (the Tasks layout), folded by the task's side
 // button (#1463), the diagram editors' side panels go over the canvas (their toolbar's Symbols / Properties buttons), the
 // canvas keeps most of the width, the link banner is one line with its whole text in its tip, the
 // page never scrolls sideways; at 1180 × 820 (an iPad in landscape) and 1400 × 900 the layout is the
@@ -20,7 +20,6 @@ const width = (page, sel) => page.eval((s) => Math.round(document.querySelector(
 const rect = (page, sel) => page.eval((s) => { const r = document.querySelector(s).getBoundingClientRect(); return { left: Math.round(r.left), right: Math.round(r.right), top: Math.round(r.top), height: Math.round(r.height) }; }, sel);
 // (the Silinx interface, the Tasks layout: its side panel folded or opened by the task's side button, #1463)
 const sideButton = (page) => page.click('#task-view [data-act="side"]');
-const drawer = (page) => page.eval(() => [document.documentElement.dataset.drawer, localStorage.getItem('silinx.drawer'), document.getElementById('drawer-btn').getAttribute('aria-expanded')]);
 // the page does not scroll sideways, nor does any toolbar overflow
 const noSideScroll = (page) => page.eval(() => {
   const over = [...document.querySelectorAll('#topbar, #toolbar, .doc:not([hidden]) :is(.se-toolbar, .asm-toolbar)')].filter((e) => e.scrollWidth > e.clientWidth + 1).map((e) => e.id || e.className);
@@ -38,8 +37,8 @@ for (const [w, h] of [[820, 1180], [768, 1024]]) {
     await makeProject(env, { name: pj, template: 'gates-fpga' });
     await page.setViewport(w, h);
     await page.openProject(pj);
-    // the Tasks layout: the side panel docked beside the document (at most 45 % of the width), no drawer (#1463)
-    assert.ok(await shown(page, '#hier') && !(await shown(page, '#drawer-btn')));
+    // the Tasks layout: the side panel docked beside the document (at most 45 % of the width) (#1463)
+    assert.ok(await shown(page, '#hier'));
     assert.ok(await width(page, '#left') <= 0.45 * w + 1);
     await page.treeRow('#hier', 'gates', { dbl: true, exact: true });
     await page.waitFor((d) => document.querySelector(`${d} .sch-editor .se-canvas`), [DOC], { what: 'the schematic editor' });
@@ -81,7 +80,7 @@ for (const [w, h] of [[820, 1180], [768, 1024]]) {
     await page.reload();
     await page.waitFor(() => document.querySelector('#hier .row'), [], { what: 'the project reopened' });
     await page.waitFor((d) => document.querySelector(`${d} .sch-editor [data-panel=props]`), [DOC], { what: 'the schematic reopened' });
-    assert.ok(await shown(page, '#hier') && !(await shown(page, '#drawer-btn')) && !(await shown(page, '#drawer-scrim')));
+    assert.ok(await shown(page, '#hier'));
     assert.deepEqual(await noSideScroll(page), { page: true, over: [] });
     await page.eval(async () => { (await import('/js/i18n.js')).setLanguage('pt'); });
     assert.deepEqual(await page.eval((d) => [...document.querySelectorAll(`${d} [data-panel]`)].map((b) => `${b.textContent} | ${b.title}`), DOC), [
@@ -140,17 +139,15 @@ for (const [w, h] of [[1180, 820], [1400, 900]]) {
     const pj = `Wide_${w}`;
     await makeProject(env, { name: pj, template: 'gates-fpga' });
     // everything closed on a narrow screen before
-    await page.eval(() => { for (const k of ['silinx.drawer', 'silinx.narrow.props', 'silinx.narrow.symbols']) localStorage.setItem(k, 'closed'); });
+    await page.eval(() => { for (const k of ['silinx.narrow.props', 'silinx.narrow.symbols']) localStorage.setItem(k, 'closed'); });
     await page.reload();
     await page.setViewport(w, h);
     await page.openProject(pj);
-    assert.equal(await page.eval(() => document.documentElement.dataset.drawer), 'closed');
-    assert.ok(!(await shown(page, '#drawer-btn')) && !(await shown(page, '#drawer-scrim')));
     assert.ok(await shown(page, '#hier') && await shown(page, '#v-split'));
     assert.equal(await width(page, '#left'), 344);
     await page.treeRow('#hier', 'gates', { dbl: true, exact: true });
     await page.waitFor((d) => document.querySelector(`${d} .sch-editor .se-canvas`), [DOC], { what: 'the schematic editor' });
-    // the drawer is not involved: the Design pane stays
+    // the Design pane stays
     assert.ok(await shown(page, '#hier'));
     // the symbols, the canvas and the properties side by side; no Symbols / Properties buttons
     const l = await rect(page, `${DOC} .se-left`), c = await rect(page, `${DOC} .se-canvas`), r = await rect(page, `${DOC} .se-right`);

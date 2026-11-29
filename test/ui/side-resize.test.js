@@ -104,7 +104,6 @@ uiTest('#4316 every side panel resizable: dragged, clamped, remembered, the keyb
   await page.setViewport(900, 800);
   try {
     await page.waitFor((d) => document.querySelector(`${d} .asm-editor .narrow-only`)?.getClientRects().length, [DOC], { what: 'the ☰ Properties button' });
-    await page.eval(async () => (await import('/js/narrow.js')).setDrawer(false, { remember: false }));   // (the drawer over the toolbar)
     if (!(await page.eval((d) => document.querySelector(`${d} .asm-editor`).classList.contains('side-open'), DOC))) await page.click(`${DOC} .asm-editor .narrow-only`);
     await page.waitFor((d) => { const h = document.querySelector(`${d} .asm-editor .asm-side`).nextElementSibling; return !h.hidden && h.getBoundingClientRect().width > 0; }, [DOC], { what: 'the narrow panel\'s handle' });
     const n0 = await geo(page, '.asm-editor', '.asm-side');

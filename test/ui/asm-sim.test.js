@@ -120,7 +120,6 @@ uiTest('#2880 the ASM chart\'s Try it panel: inputs, Clock ↑, Run / Stop, Back
   assert.deepEqual(await page.eval((d) => document.querySelectorAll(`${d} .sim-cur, ${d} .sim-path, ${d} .sim-lit`).length, D), 0);
   // a narrow screen: the panel over the canvas
   await page.setViewport(800, 1000);
-  await page.eval(async () => (await import('/js/narrow.js')).setDrawer(false, { remember: false }));   // (the left side's drawer, over the document)
   await page.click(`${D} .asm-sim-btn`);
   await page.waitFor((p) => !document.querySelector(p).hidden, [P], { what: 'the panel, narrow' });
   assert.equal(await page.eval((p) => getComputedStyle(document.querySelector(p)).position, P), 'absolute');

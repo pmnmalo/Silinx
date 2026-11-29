@@ -183,13 +183,11 @@ uiTest('#1652 the Split button: the right side empty, a document opened there, a
   // a narrow workspace: one above the other, each side's tabs over it
   await page.setViewport(600, 900);
   await page.waitFor(() => document.getElementById('workspace').classList.contains('split-v'), [], { what: 'stacked' });
-  await page.eval(() => { if (document.body.classList.contains('drawer-open')) document.getElementById('drawer-btn')?.click(); });
   const s = await shown(page);
-  if (s.docs.length === 2) {   // (a narrow screen's drawer can cover the workspace: its documents still split)
-    assert.ok(s.docs[0].bottom <= s.docs[1].top && s.docs[0].width === s.docs[1].width, JSON.stringify(s.docs));
-    const g = await page.eval(() => { const r = document.querySelector('#doc-tabs > .tab-group[data-side="b"]').getBoundingClientRect(); return { top: Math.round(r.top), bottom: Math.round(r.bottom) }; });
-    assert.ok(g.top >= s.docs[0].bottom && Math.abs(g.bottom - s.docs[1].top) <= 3, JSON.stringify({ g, docs: s.docs }));
-  }
+  assert.equal(s.docs.length, 2, JSON.stringify(s.docs));
+  assert.ok(s.docs[0].bottom <= s.docs[1].top && s.docs[0].width === s.docs[1].width, JSON.stringify(s.docs));
+  const g = await page.eval(() => { const r = document.querySelector('#doc-tabs > .tab-group[data-side="b"]').getBoundingClientRect(); return { top: Math.round(r.top), bottom: Math.round(r.bottom) }; });
+  assert.ok(g.top >= s.docs[0].bottom && Math.abs(g.bottom - s.docs[1].top) <= 3, JSON.stringify({ g, docs: s.docs }));
   await page.setViewport(1400, 900);
   await page.waitFor(() => !document.getElementById('workspace').classList.contains('split-v'), [], { what: 'side by side again' });
 
