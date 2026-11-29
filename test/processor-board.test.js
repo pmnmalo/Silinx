@@ -8,7 +8,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { processorProject, processorProjectText, processorBoardOf, AVR_BLINK_HEX, PROCESSOR_BOARDS } from '../core/processor-board.js';
+import { processorProject, processorProjectText, processorBoardOf, processorNodeOf, AVR_BLINK_HEX, PROCESSOR_BOARDS } from '../core/processor-board.js';
 import { modeOf } from '../core/project-mode.js';
 import { modeChange } from '../core/mode-change.js';
 import { readSystem } from '../core/system-doc.js';
@@ -52,6 +52,20 @@ test('#5756 each processor board\'s project: a System of its one node, its board
   assert.deepEqual(processorProject(fresh('p'), 'arduino-uno', { runtime: 'circuitpython' }), { error: 'the Arduino Uno has no Python firmware to choose' });
   assert.equal(processorProjectText('p', 'pico', 'pico/main.py'), 'Board project \'p\' made for the Raspberry Pi Pico: its firmware pico/main.py, which blinks its LED.');
   assert.equal(processorProjectText('p', 'explorer-1632', null), 'Board project \'p\' made for the Explorer 16/32: no firmware yet: its row\'s New Source makes its program in pic/ (its main.c, XC16\'s starter), and Compile Firmware its .hex (the MCP\'s new_source and run_process firmware).');
+});
+
+test('#6086 a Board project\'s processor node: its node on a processor board, by the board, not by the kind\'s name', () => {
+  for (const b of PROCESSOR_BOARDS) {
+    const r = processorProject(fresh('p'), b.id);
+    const sys = readSystem(r.writes[0].text).system;
+    assert.equal(processorNodeOf(sys)?.id, r.node, b.id);
+    assert.equal(processorNodeOf(sys).board, b.id, b.id);
+  }
+  // (an FPGA node before it: the processor board's node; a node of kind mcu on no processor board: none)
+  const sys = { nodes: [{ id: 'fpga', kind: 'fpga', board: 'basys2-250' }, { id: 'uno', kind: 'mcu', board: 'arduino-uno' }] };
+  assert.equal(processorNodeOf(sys), sys.nodes[1]);
+  assert.equal(processorNodeOf({ nodes: [{ id: 'u', kind: 'mcu', board: 'basys2-250' }, { id: 'f', kind: 'fpga' }] }), undefined);
+  for (const none of [undefined, null, {}, { nodes: [] }]) assert.equal(processorNodeOf(none), undefined);
 });
 
 test('#5756 the AVR starter: its .hex its .asm assembled; run, its LED L (D13) toggled every 21 x 256 x 256 x 3 cycles or so', async () => {
