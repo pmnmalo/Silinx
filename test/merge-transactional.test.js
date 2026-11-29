@@ -104,3 +104,22 @@ test('#4757 a merge holds the project\'s lock: another write waits for it to end
   // and Undo Merge refused: the project changed since (the other write), as before
   await assert.rejects(undoMerge(S, 'Locked'), (e) => e.status === 409);
 });
+
+test('#6239 a merge that stops halfway: the project untrusted before its first write (the files it wrote never in a trusted project)', async () => {
+  await P.createProject({ name: 'Early', template: 'gates' });
+  fs.mkdirSync(path.join(P.projectDir('Early'), 'docs'), { recursive: true });
+  put('Early', 'docs/a.txt', 'notes\n');
+  const copy = (await exportProjectZip(P, 'Early', 'silinx', { copy: true })).zip;
+  await importProjectEntries(P, 'EarlyCopy', await gateZip(copy, NODE_CODEC), (m) => new Error(m));
+  // (the student's copy: a new file, and a file under the name of the project's docs/a.txt, a folder there)
+  put('EarlyCopy', 'aaa.vhd', '-- the student\'s\n');
+  fs.rmSync(path.join(P.projectDir('EarlyCopy'), 'docs', 'a.txt'));
+  fs.mkdirSync(path.join(P.projectDir('EarlyCopy'), 'docs', 'a.txt'));
+  put('EarlyCopy', 'docs/a.txt/b.vhd', '-- the student\'s\n');
+  const back = (await exportProjectZip(P, 'EarlyCopy', 'silinx', { copy: true })).zip;
+  assert.equal((await P.readProject('Early')).trusted, undefined, 'trusted before the merge');
+  await assert.rejects(applyMerge(S, 'Early', await contribution(back)));
+  assert.equal(file('Early', 'aaa.vhd'), '-- the student\'s\n', 'its first file written');
+  const pj = await P.readProject('Early');
+  assert.deepEqual([pj.trusted, pj.madeBy], [false, 'merge']);
+});
