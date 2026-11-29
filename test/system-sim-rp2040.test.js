@@ -114,3 +114,11 @@ test('#5881 regression: an output pin\'s value() its level, as on the Pico: afte
   assert.equal(rep.terminals['pico.repl'].replace(/^[\s\S]*?read/, 'read'), 'read 1\r\noff\r\non\r\noff\r\nflip 1\r\nin 1\r\n>>> ');
   assert.equal(r.sim.nodes.get('pico').value('GP25'), 1);
 });
+
+test('#6259 regression: a program\'s non-ASCII text typed as UTF-8: "Olá" one character of two bytes, its bytes on the link as written', async () => {
+  const { rep } = await run('from machine import UART, Pin\nu = UART(0, 9600, tx=Pin(0), rx=Pin(1))\nu.write("Olá\\n")\nprint("Olá", len("Olá"))\n', 600);
+  assert.deepEqual([rep.warnings, rep.errors], [[], []]);
+  assert.deepEqual(rep.traffic.find(x => x.wire === 'serial_pico').bytes.map(b => b.byte), [...Buffer.from('Olá\n')]);
+  // (its REPL's console: the same two bytes, len's 3; the report's text shows a byte past ASCII as \xNN)
+  assert.equal(rep.terminals['pico.repl'], 'Ol\\xc3\\xa1 3\r\n>>> ');
+});
