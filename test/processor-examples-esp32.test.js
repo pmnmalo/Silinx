@@ -2,7 +2,7 @@
 // MicroPython on a shield (#5898: LD0..LD7, BTN0..BTN3, SW0..SW3, a 16x2 LCD), each a Board project of the ESP32 (a
 // System of its node and its shield's circuit node); made with the MCP server, checked (no warning) and run as the Board
 // Emulator runs it (simulate with controls: the shield's buttons and switches), its LEDs, its LCD and its warnings
-// asserted. No uart: the ESP32's MicroPython reads no console yet (#5884).
+// asserted; uart-esp32's echo on the ESP32's console, a line at a time, by its stimulus file (#6171).
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -46,7 +46,7 @@ async function emulate(p, ms, controls = []) {
 const press = (b, at) => [[b, at], [b, at + 100, false]];
 
 test('#5874 the ESP32\'s examples: Board projects of the ESP32 with its shield (the System\'s two nodes), main.py; the shield\'s parts and the pins they are on; checked, no warning', async () => {
-  assert.deepEqual(ESP, ['blinky-esp32', 'traffic-esp32', 'stopwatch-esp32', 'clock-esp32', 'lock-esp32']);
+  assert.deepEqual(ESP, ['blinky-esp32', 'traffic-esp32', 'stopwatch-esp32', 'clock-esp32', 'lock-esp32', 'uart-esp32']);
   for (const n of ESP) {
     const pj = JSON.parse(fs.readFileSync(path.join(EX(n), 'silinx.json'), 'utf8'));
     assert.deepEqual([pj.name, modeOf(pj), pj.board, pj.top], [n, 'board', 'esp32-devkitc', ''], n);
@@ -98,4 +98,13 @@ test('#5874 lock-esp32: SW3..SW0 the digit (LD7..LD4), BTN0 Enter: 2 0 2 6 opens
   const code = [['SW1', 650], ...press('BTN0', 800), ['SW1', 1000, false], ...press('BTN0', 1100), ['SW1', 1300], ...press('BTN0', 1400), ['SW2', 1600], ...press('BTN0', 1700)];
   assert.deepEqual(await emulate(p, 3000, code), [['LD0', 'LD5', 'LD6'], ['Code 2 0 2 6    ', 'Open            ']]);
   assert.deepEqual(await emulate(p, 1500, [['SW0', 650], ...press('BTN0', 800)]), [['LD2', 'LD4'], ['Code 1 _ _ _    ', 'Wait 3 s        ']]);
+});
+
+test('#6171 uart-esp32: its Simulation Properties\' stimulus types the line "Hi" on the console, echoed, LD0..LD7 its last character; BTN0 sends the message (a Timer watching it while input() waits); no warning', async () => {
+  const p = await made('uart-esp32');
+  const s = await ok('simulate', { project: p.name, top: p.sys });
+  assert.deepEqual([s.data.time, s.data.stimulus, s.data.terminals], ['1.2 s', 'uart.stim.json', { 'esp32.repl': 'Hi\nHello from Silinx!\n' }]);
+  // ('i', 0x69: LD0, LD3, LD5, LD6)
+  assert.deepEqual(Object.entries(s.data.circuits.shield).filter(([, v]) => v.on).map(([k]) => k), ['LD0', 'LD3', 'LD5', 'LD6']);
+  assert.deepEqual([s.data.warnings, s.data.errors], [[], []]);
 });

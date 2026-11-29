@@ -70,8 +70,8 @@ function onBoard(name) {
 }
 
 test('#5874 the examples by Board Type: the FPGA examples\' designs on the Explorer 16/32; Board mode; after the Circuit versions, before the System examples; a System or a Circuit project refused', () => {
-  assert.deepEqual(PROCESSOR_EXAMPLES, { avr: ['blinky-arduino', 'traffic-arduino', 'stopwatch-arduino', 'clock-arduino', 'lock-arduino'], pic24: ['blinky-pic24', 'traffic-pic24', 'stopwatch-pic24', 'clock-pic24', 'lock-pic24'],
-    rp2040: ['blinky-pico', 'traffic-pico', 'stopwatch-pico', 'clock-pico', 'lock-pico', 'uart-pico'], esp32: ['blinky-esp32', 'traffic-esp32', 'stopwatch-esp32', 'clock-esp32', 'lock-esp32'] });
+  assert.deepEqual(PROCESSOR_EXAMPLES, { avr: ['blinky-arduino', 'traffic-arduino', 'stopwatch-arduino', 'clock-arduino', 'lock-arduino', 'uart-arduino'], pic24: ['blinky-pic24', 'traffic-pic24', 'stopwatch-pic24', 'clock-pic24', 'lock-pic24'],
+    rp2040: ['blinky-pico', 'traffic-pico', 'stopwatch-pico', 'clock-pico', 'lock-pico', 'uart-pico'], esp32: ['blinky-esp32', 'traffic-esp32', 'stopwatch-esp32', 'clock-esp32', 'lock-esp32', 'uart-esp32'] });
   assert.deepEqual(Object.keys(PROCESSOR_EXAMPLES), BOARD_TYPES.slice(1).map(t => t.id), 'every processor Board Type has its list');
   for (const [type, names] of Object.entries(PROCESSOR_EXAMPLES)) for (const n of names) {
     assert.deepEqual([exampleBoardType(n), exampleModes(n)], [type, ['board']], n);
@@ -119,7 +119,7 @@ test('#5874 list_examples: each one\'s Board Type; filtered by mode and Board Ty
   const by = async args => (await ok('list_examples', args)).data.examples.map(e => e.name);
   assert.deepEqual(await by({ board_type: 'fpga' }), ['gates', 'breadboard', 'traffic', 'blinky', 'pong', 'stopwatch', 'clock', 'vga', 'isqrt', 'uart', 'micro80', 'lock']);
   assert.deepEqual(await by({ mode: 'circuit' }), ['gates', 'breadboard', 'traffic-circuit', 'blinky-circuit', 'stopwatch-circuit', 'lock-circuit']);
-  assert.deepEqual(lines((await ok('list_examples', { board_type: 'avr' })).text), PROCESSOR_EXAMPLES.avr.map(n => `${n}: an Arduino example (Board Type avr) for the Arduino Uno, 4 file(s)`));
+  assert.deepEqual(lines((await ok('list_examples', { board_type: 'avr' })).text), PROCESSOR_EXAMPLES.avr.map(n => `${n}: an Arduino example (Board Type avr) for the Arduino Uno, ${n === 'uart-arduino' ? 5 : 4} file(s)`));   // (uart's stimulus file too)
   assert.deepEqual(lines((await ok('list_examples', { mode: 'circuit', board_type: 'avr' })).text), ['No example of that mode and Board Type.']);
 });
 
