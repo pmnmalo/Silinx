@@ -19,6 +19,7 @@ import { programRefusal } from '/core/system-program.js';
 import { systemBuildPlan } from '/core/system-plan.js';
 import { shownSystem } from './design-system.js';
 import { hasWebSerial, programOverWebSerial } from './system-serial-program.js';
+import { isTrusted, untrustedMessage } from '/core/trust.js';
 
 const cls = line => (/^ERROR/.test(line) ? 'err' : /^WARNING/.test(line) ? 'warn' : '');
 
@@ -80,6 +81,8 @@ async function inBrowser(name, node) {
 export async function runProgramNodes(node = '*') {
   const name = node === '*' ? 'Program All' : `Program Node (System node ${node})`;
   if (procState.busy) { logError('A process is already running (use Stop to cancel it)'); return false; }
+  // (an untrusted project's refused before any board or port is asked for, Web Serial's too, #6236: its Trust Project button)
+  if (!isTrusted(S.project)) { logError(`${name}: ${untrustedMessage(S.project.name, 'programming the boards', S.project)}`); return false; }
   if (api.standalone) return inBrowser(name, node);
   let plan;
   try { plan = await api.programPlan(S.project.name, node); } catch (e) { logError(`${name}: ${e.message}`); return false; }

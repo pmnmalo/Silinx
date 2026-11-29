@@ -134,6 +134,20 @@ test('#5489 the refusals: an untrusted project, no such node, a node not built; 
   await assert.rejects(tool.run({ project: 'mc', connected: 'A1' }), { message: 'connected: the board of a System node (node)' });
 });
 
+test('#6236 programPlan refuses an untrusted project (the plan the browser\'s Web Serial upload asks for first, its Trust Project button\'s text); a trusted one\'s plan as before', { skip: POSIX_ONLY }, async () => {
+  const { programPlan } = await import('../server/system-program.js');
+  const { refusedProject } = await import('../core/trust.js');
+  await built('unw', { madeBy: 'mcp' });
+  const refusal = 'project \'unw\' was made through the MCP server (by an assistant): programming the boards runs only once you trust it (Trust Project, in the console when the project opens)';
+  await assert.rejects(programPlan('unw', { node: 'uno' }), { status: 403, message: refusal });
+  await assert.rejects(programPlan('unw'), { status: 403, message: refusal });
+  assert.equal(refusedProject(refusal), 'unw');
+  await built('trw');
+  boards([ADEPT], [port('A1', '/dev/cu.usbmodem101')]);
+  const plan = await programPlan('trw', { node: 'uno' });
+  assert.deepEqual(plan.steps.map(s => [s.id, s.refused ?? null, s.warning ?? null]), [['uno', null, null]]);
+});
+
 test('#5581 the Implement tree\'s, by the MCP: each node\'s plan state (its mark) by check_system; the PIC24\'s Program Node refused, its tip\'s text', { skip: POSIX_ONLY }, async () => {
   await P.createProject({ name: 'pic', template: 'uart-fpga-pic24' });
   const sys = await TOOLS.find(t => t.name === 'check_system').run({ project: 'pic', file: 'uart_fpga_pic24.sys.json' });
