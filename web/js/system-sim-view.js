@@ -42,7 +42,7 @@ export function mountSystemSim(host, opts) {
   async function prepare() {
     if (ready) return ready;
     preparing ??= (async () => {
-      setTime('Compiling…');
+      setTime(''); say(`${NAME()}: compiling…`);   // (in the console; the status line empty until the time is known, #6256)
       const r = await opts.prepare(opts.system());
       if (destroyed) { r.close?.(); return null; }   // (#6249: its worker closed with the view)
       if (r.error) { say(`ERROR: ${NAME()}: ${r.error}`, 'error'); setTime(''); return null; }

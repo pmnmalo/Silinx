@@ -198,7 +198,7 @@ export function mountSystemEmulator(host, opts) {
     return preparing;
   }
   async function start() {
-    info.set(['Compiling…']);
+    info.set([]); say('Emulate System: compiling…');   // (in the console; the status line empty until the time is known, #6256)
     const r = await opts.prepare(opts.system());
     if (destroyed) { r.close?.(); return null; }
     if (r.error) { say(`ERROR: Emulate System: ${r.error}`, 'error'); info.set([]); return null; }

@@ -36,6 +36,8 @@ uiTest('#5212 Emulate: the System\'s boards side by side, the terminal\'s line o
   await page.eval(() => window.SilinxApp.openFile('emu.sys.json'));
   await page.waitFor((ed) => document.querySelector(ed), [ED], { what: 'the System editor' });
   assert.equal(await page.eval((ed) => document.querySelector(`${ed} .sys-emu-btn`).textContent.trim(), ED), 'Emulate');
+  // (the compile said in the console, never in the panel nor its status line, #6256)
+  await page.eval(() => { window.__sawCompiling = false; new MutationObserver(() => { if (/Compiling…/.test(document.body.textContent)) window.__sawCompiling = true; }).observe(document.body, { subtree: true, childList: true, characterData: true }); });
   await page.click(`${ED} .sys-emu-btn`);
   // its document: the Basys2 drawn as the Board Emulator's, the Uno's pins, the terminal
   await page.waitFor((e) => document.querySelector(`${e} [data-node=fpga] .emu-pcb`) && document.querySelector(`${e} [data-node=uno] .sys-pin`) && document.querySelector(`${e} .sys-term-in`), [EMU], { what: 'the boards', timeout: 60000 });
@@ -63,6 +65,8 @@ uiTest('#5212 Emulate: the System\'s boards side by side, the terminal\'s line o
   await page.waitFor(() => [...document.querySelectorAll('#console-log .ln')].some((l) => /^Emulate System: paused at \d/.test(l.textContent.trim())), [], { what: 'the pause said' });
   const lines = await page.eval(() => [...document.querySelectorAll('#console-log .ln')].map((l) => l.textContent.trim()));
   assert.ok(lines.includes('Emulate System: fpga, term, uno ready, 2 board(s).'), lines.join('\n'));
+  assert.ok(lines.indexOf('Emulate System: compiling…') >= 0 && lines.indexOf('Emulate System: compiling…') < lines.indexOf('Emulate System: fpga, term, uno ready, 2 board(s).'), lines.join('\n'));
+  assert.equal(await page.eval(() => window.__sawCompiling), false);
   assert.ok(lines.some((l) => /^Emulate System: paused at \d/.test(l)), lines.join('\n'));
   // in Portuguese
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));

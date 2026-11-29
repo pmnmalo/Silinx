@@ -42,6 +42,8 @@ uiTest('#4701 Simulate System: an AVR and the FPGA by UART, their bytes in the l
   await openSystem(page, 'CoSim');
   // (its toolbar's Try it, the green Try it panel of the other drawing editors, #5194)
   assert.equal(await page.eval((ed) => document.querySelector(`${ed} .sys-sim-btn`).textContent.trim(), ED), 'Try it');
+  // (the compile said in the console, never in the panel nor its status line, #6256)
+  await page.eval(() => { window.__sawCompiling = false; new MutationObserver(() => { if (/Compiling…/.test(document.body.textContent)) window.__sawCompiling = true; }).observe(document.body, { subtree: true, childList: true, characterData: true }); });
   await page.click(`${ED} .sys-sim-btn`);
   await page.waitFor((ed) => document.querySelector(`${ed} .sys-sim-panel:not([hidden]) .sys-run-for`), [ED], { what: 'the simulation view' });
   assert.deepEqual(await page.eval((ed) => { const p = document.querySelector(`${ed} .sys-sim-panel`); return [p.classList.contains('try-it'), p.querySelector('.asm-code-title').textContent, p.querySelector('.sys-sim-host').classList.contains('try-it-body'), document.querySelector(`${ed} .sys-sim-btn`).classList.contains('active')]; }, ED),
@@ -61,6 +63,8 @@ uiTest('#4701 Simulate System: an AVR and the FPGA by UART, their bytes in the l
   assert.equal(await page.eval((ed) => document.querySelector(`${ed} .sys-sim-time`).textContent, ED), 't = 100 ms');
   const lines = await consoleLines(page);
   assert.ok(lines.includes('Simulate System: uno, fpga ready, 2 wire(s).'), lines.join('\n'));
+  assert.ok(lines.indexOf('Simulate System: compiling…') >= 0 && lines.indexOf('Simulate System: compiling…') < lines.indexOf('Simulate System: uno, fpga ready, 2 wire(s).'), lines.join('\n'));
+  assert.equal(await page.eval(() => window.__sawCompiling), false);
   assert.ok(lines.includes('Simulate System: paused at 100 ms.'), lines.join('\n'));
   // the waves: a scope a node, and the links
   await page.click(`${ED} .sys-waves`);

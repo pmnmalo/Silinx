@@ -2,7 +2,7 @@
 // the design (a port, a board's pin, an internal signal), its level at the board's I/O voltage (3.3 V), drawn as the
 // circuit editor's oscilloscope (web/js/circuit-draw-scope.js): its time base, scale and trigger (its knobs, a click),
 // its cursors (a click on its screen), its measurements. From the event-driven engine's waveforms (the compiled engine
-// keeps none: said in its box). Refreshed ten times a second while it is seen; a channel's waveform recorded from when it
+// keeps none: said once in the console, its channels disabled with the reason as their tip, #6256). Refreshed ten times a second while it is seen; a channel's waveform recorded from when it
 // is chosen.
 import { h, sv } from './dom.js';
 import { drawScope } from './circuit-draw-scope.js';
@@ -15,8 +15,8 @@ const IO_VOLTS = 3.3;
 
 /** The box (null: a design with no one-bit signal): { draw(), stop() } (stop(): its timer and its watcher, by the emulator's
  * destroy(): held once its box is gone, the timer never looked again and kept the closed emulator alive, #5763).
- * ctx: { design, sim, side, compiled() }. */
-export function mountEmuScope({ design, sim, side, compiled }) {
+ * ctx: { design, sim, side, compiled(), note(text, kind) (the emulator's console line) }. */
+export function mountEmuScope({ design, sim, side, compiled, note = () => {} }) {
   const bits = design.signals.filter((s) => !Array.isArray(s.init) && s.t?.w === 1 && s.t?.kind !== 'str');
   if (!bits.length) return null;
   const settings = scopeSettings({ tdiv: 1e-6, vdiv: 1, level: 1.6 }), ch = [null, null];
@@ -27,8 +27,9 @@ export function mountEmuScope({ design, sim, side, compiled }) {
     return s;
   };
   const svg = sv('svg', { class: 'emu-scope-svg', viewBox: '-4 4 272 360', width: '100%' });
-  const note = h('div', { class: 'hint emu-scope-note' });
-  const box = h('div', { class: 'emu-box emu-scope circuit-editor' }, h('h4', {}, 'Oscilloscope'), pick(0), pick(1), note, svg);
+  const box = h('div', { class: 'emu-box emu-scope circuit-editor' }, h('h4', {}, 'Oscilloscope'), pick(0), pick(1), svg);
+  const picks = [...box.querySelectorAll('select')];
+  let said = false;
   const watch = side.querySelector('.emu-watch');   // the Watch stays the side panel's first box (#1399, #5671)
   if (watch) watch.after(box); else side.append(box);
   svg.addEventListener('pointerdown', (e) => {
@@ -63,7 +64,13 @@ export function mountEmuScope({ design, sim, side, compiled }) {
   }
   function draw() {
     if (!box.isConnected) { tick.stop(); return; }
-    note.textContent = compiled() ? 'The oscilloscope needs the event-driven engine (Engine ▸ Event-driven (debugging)): the compiled one keeps no waveforms.' : '';
+    // (the compiled engine: no waveform; the channels disabled, why in their tip and once in the console, #6256: no message in the box)
+    const off = !!compiled();
+    for (const s of picks) {
+      s.disabled = off;
+      if (off) s.title = 'The oscilloscope needs the event-driven engine (Engine ▸ Event-driven (debugging)): the compiled one keeps no waveforms.'; else s.removeAttribute('title');
+    }
+    if (off && !said) { said = true; note('the oscilloscope needs the event-driven engine (Engine ▸ Event-driven (debugging)): the compiled one keeps no waveforms.'); }
     const s = compiled() || !ch.some(Boolean) ? null : settings.mode === 'single' && frozen ? frozen : screen();
     if (s && settings.mode === 'single' && s.trig != null) frozen = s;
     const g = sv('g', { 'data-id': 'scope' });
