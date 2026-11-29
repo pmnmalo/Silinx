@@ -42,7 +42,7 @@ first, with three cards, and a project can move to another mode later with **Pro
 
   Select the board's row in the Design pane for its **Emulate Node**,
   **Simulate Node** and **Program Node**. An Arduino, a Pico or an ESP32 has no buttons, switches or display of its own:
-  its row's **Create Assembly** puts a bench around it (`shield/shield.circ.json`: a breadboard, its supply and the
+  its row's menu's **Create Assembly** (a right-click on the board's row) puts a bench around it (`shield/shield.circ.json`: a breadboard, its supply and the
   board), the Design pane's **Assembly**, where its buttons, switches, 7-segment displays, LCD and LEDs are wired to its
   pins, or a shield placed on it (the Multi-function Shield on an Uno); its row's and the Assembly's Emulate Node and
   Simulate Node then run the board with its assembly. In the emulator, an Arduino's `Serial` and the Explorer's USB-UART

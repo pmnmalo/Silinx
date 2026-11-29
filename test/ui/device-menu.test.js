@@ -98,7 +98,8 @@ uiTest('#5878 #5939 a System: each node\'s device items in its menu (an FPGA nod
   await page.leftTab('design');
   await page.waitFor(() => document.querySelectorAll('#hier .row-tags').length === 2, [], { what: 'the nodes' });
   const imp = IMPORT, SYS = ['Open', 'Check System', 'Emulate System'];
-  assert.deepEqual(await rowMenu(page, '#hier', 'fpga'), ['New Source…', imp, 'I/O Pin Planning', ...SYS]);
+  // (its processes in no task's tree first, #6423: its module's Check Syntax and View RTL Schematic)
+  assert.deepEqual(await rowMenu(page, '#hier', 'fpga'), ['Check Syntax', 'View RTL Schematic', 'New Source…', imp, 'I/O Pin Planning', ...SYS]);
   assert.deepEqual(await rowMenu(page, '#hier', 'uno'), ['New Source…', imp, ...SYS]);
   assert.ok((await rowMenu(page, '#hier', 'DevSys')).includes('Check System'), 'the project\'s Check System');
   // the FPGA node's I/O Pin Planning: its own
