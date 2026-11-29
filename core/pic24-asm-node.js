@@ -2,30 +2,11 @@
 // holds assembly (.s, .asm) and no C, so no XC16 is needed: assembled and linked as XC16's linker places it
 // (packages/silinx-pic24/src/asm.js assembleProgram, xc16-as's syntax, #5931), in the browser and on the local server alike;
 // a node with C stays XC16's (core/xc16-compile.js, #5482).
-import { relInNode } from './system-layout.js';
 import { assembleProgram, asmMessage } from '../packages/silinx-pic24/src/asm.js';
 import { parseHex } from '../packages/silinx-pic24/src/hex.js';
 import { CONFIG_WORDS } from '../packages/silinx-pic24/src/device.js';
 
-const ASM = /\.(s|asm)$/i, C = /\.(c|S)$/;
-
-/**
- * The node's assembly program: { main (its .s / .asm: the one named as its firmware, else the only one), hex (the .hex it
- * makes: its firmware when that is a .hex, else `<id>/<name>.hex`), sources (its assembly files) } when its folder has
- * assembly and no C (nor a .S, which XC16 preprocesses); { error } when it has several assembly files and none is named
- * by its firmware (the assembler builds one file); else null.
- */
-export function nodePic24Assembly(node, files) {
-  const mine = files.filter(f => relInNode(f, node.id) != null && !/^build\//.test(relInNode(f, node.id)));
-  if (mine.some(f => C.test(f))) return null;
-  const sources = mine.filter(f => ASM.test(f)).sort();
-  if (!sources.length) return null;
-  const base = f => f.split('/').pop().replace(/\.\w+$/, '');
-  const fw = /\.hex$/i.test(node.firmware || '') ? node.firmware : null;
-  const main = sources.find(f => fw && base(f) === base(fw)) || (sources.length === 1 ? sources[0] : null);
-  if (!main) return { error: `${node.id}: ${sources.length} assembly files in its folder ${node.id}/ (${sources.join(', ')}): Silinx's assembler builds one, the one named as the node's firmware (its .hex)` };
-  return { main, hex: fw || `${node.id}/${base(main)}.hex`, sources };
-}
+export { nodePic24Assembly } from './pic24-asm-program.js';   // (#6302: its own module, the page's start without the assembler)
 
 /**
  * The node's .s / .asm (`prog`: nodePic24Assembly's, its text `text`) assembled and linked: { ok, hex (its Intel HEX, or

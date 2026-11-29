@@ -13,7 +13,7 @@ import { mcuBoard } from './system-doc.js';
 import { relInNode } from './system-layout.js';
 import { firmwareRefusal, firmwareSources, nodeAssembly, nodeSketch } from './avr-compile.js';
 import { nodeProgram, pic24Sources } from './xc16-compile.js';
-import { nodePic24Assembly } from './pic24-asm-node.js';
+import { nodePic24Assembly } from './pic24-asm-program.js';
 import { nodeRefusal } from './system-node.js';
 import { REACTIVE_KINDS, drawingKind } from './reactive-from.js';
 

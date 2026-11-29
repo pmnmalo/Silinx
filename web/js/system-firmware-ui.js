@@ -17,7 +17,7 @@ import { mcuBoard, readSystem, writeSystem } from '/core/system-doc.js';
 import { changeNode } from '/core/system-edit.js';
 import { assembleNode, nodeAssembly, nodeSketch } from '/core/avr-compile.js';
 import { buildNodeSketch } from '/core/avr-sketch-build.js';
-import { nodePic24Assembly, assemblePic24Node } from '/core/pic24-asm-node.js';
+import { nodePic24Assembly } from '/core/pic24-asm-program.js';   // (its assembler loaded on first use, #6302)
 import { isPic24 } from '/core/xc16-compile.js';
 import { browserAvrGcc } from './avr-gcc-browser.js';
 import { filesState } from './state-files.js';
@@ -94,7 +94,7 @@ async function buildHere({ node, sys, asm, sketch, pic }, file) {
   procState.busy = true;
   try {
     const read = f => api.readFile(S.project.name, f);
-    const r = pic ? assemblePic24Node(node, pic, await read(pic.main))
+    const r = pic ? (await import('/core/pic24-asm-node.js')).assemblePic24Node(node, pic, await read(pic.main))
       : asm ? assembleNode(node, asm, await read(asm.main))
         : await buildNodeSketch(browserAvrGcc({ log: l => R.log(l) }), node, sketch, read);
     const hex = (pic || asm || sketch).hex;

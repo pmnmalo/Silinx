@@ -91,3 +91,10 @@ test('#5931 #5932 each Explorer 16/32 example built by Compile Firmware to its s
     assert.equal(hexOf(name, `pic/${n}.hex`), shipped, `${n}: its .hex`);
   }
 });
+
+test('#6302 nodePic24Assembly, its own module\'s (no assembler), re-exported by pic24-asm-node.js as it was', async () => {
+  const own = await import('../core/pic24-asm-program.js');
+  assert.equal(nodePic24Assembly, own.nodePic24Assembly);
+  assert.deepEqual(own.nodePic24Assembly({ id: 'pic', firmware: '' }, ['pic/main.s', 'pic/notes.txt', 'pic/build/x.s']), { main: 'pic/main.s', hex: 'pic/main.hex', sources: ['pic/main.s'] });
+  assert.equal(own.nodePic24Assembly({ id: 'pic', firmware: '' }, ['pic/main.s', 'pic/main.c']), null);
+});
