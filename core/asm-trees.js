@@ -1,7 +1,7 @@
 // Silinx ASM charts from HDL - the per-state decision trees (#405: out of core/asm-from-hdl.js): a state's
 // statements as a tree of conditions and cases (VHDL's sized expressions, widths), trees restricted, merged and
 // resolved, their case labels, the last assignment on each path.
-import { atLine, fail, lit, stmtList } from './asm-hdl-util.js';
+import { atLine, dontCareOf, fail, lit, stmtList } from './asm-hdl-util.js';
 import { exprToString, parseCaseChoices } from './asm.js';
 import { MAX_NESTING } from './util.js';
 import {
@@ -134,7 +134,13 @@ export function makeTreeBuilder(A) {
       if (!s) fail(`next-state assignment${atLine(st.loc)} is not a state constant`);
       return { goto: s.key };
     }
-    if ((r.kind === 'out' || r.kind === 'reg') && ctx === 'comb') return { target: r.out, ast: rhsOf(st.value, A.outInfo.get(r.out).width, st.loc), loc: st.loc };
+    const out = A.outInfo.get(r.out);
+    // (a combinational output's don't care, the chart's X; a register's or a registered output's refused, as in the
+    // chart, #5842)
+    const dc = out && dontCareOf(st.value, out.width, A.lang);
+    if (dc && (r.kind === 'out' && ctx === 'comb' && !out.registered)) return { target: r.out, ast: dc, loc: st.loc };
+    if (dc) fail(`assignment${atLine(st.loc)} gives '${A.orig(r.out)}' a don't care, but it is ${A.registers.includes(r.out) ? 'a register' : 'a registered output'}: only a combinational output can be a don't care (X)`);
+    if ((r.kind === 'out' || r.kind === 'reg') && ctx === 'comb') return { target: r.out, ast: rhsOf(st.value, out.width, st.loc), loc: st.loc };
     if (r.kind === 'regcur' && ctx === 'clocked') return { target: r.out, ast: rhsOf(st.value, A.outInfo.get(r.out).width, st.loc), loc: st.loc };
     fail(`'${A.orig(n)}' is assigned${atLine(st.loc)} in a ${ctx === 'clocked' ? 'clocked' : 'combinational'} process, which does not match its role in the state machine`);
   };

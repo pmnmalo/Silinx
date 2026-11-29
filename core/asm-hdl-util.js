@@ -4,6 +4,7 @@
 
 import { clone } from './util.js';
 import { clog2 } from './asm-width.js';
+import { dontCareConst } from './asm-expr.js';
 export { clone };   // (core/util.js's)
 // ---------------------------------------------------------------------------------------
 // Small helpers
@@ -57,6 +58,19 @@ export function bitsValue(bits, where) {
   return bits ? BigInt('0b' + bits) : 0n;
 }
 export const lit = (v, w = null, base = 'd') => ({ k: 'lit', v, w, base });
+
+/** A literal that is a don't care, the whole value or some of its bits (VHDL '-', "1-0", (others => '-'); Verilog 1'bx,
+ *  3'b1x0, 'bx), at `width` bits, as the chart writes it (X, "1X0", 3'b1x0): the chart's don't care, core/asm-expr.js
+ *  parseAction's { k: 'dc', v, x, w, text } (#5842, an ASM chart's #4895), or null (no x digit, or a z). */
+export function dontCareOf(e, width, lang) {
+  const o = e?.op === 'aggregate' && e.items.length === 1 && e.items[0].choices?.[0] === 'others' ? e.items[0].value : null;
+  let bits = o?.op === 'lit' && o.bits.length === 1 ? o.bits.repeat(width) : e?.op === 'lit' ? e.bits : null;
+  if (!bits || !/x/.test(bits) || /[^01x]/.test(bits)) return null;
+  // (a Verilog literal with no size: its bits at the target's width)
+  if (e.op === 'lit' && lang === 'verilog' && !e.sized) bits = bits.slice(-width).padStart(width, bits[0] === 'x' ? 'x' : '0');
+  const text = /^x+$/.test(bits) ? 'X' : lang === 'vhdl' ? `"${bits.toUpperCase()}"` : `${bits.length}'b${bits}`;
+  return { k: 'dc', ...dontCareConst(text), text };
+}
 
 /** Evaluate a constant integer expression (port widths, parameters). */
 export function evalInt(e, consts) {

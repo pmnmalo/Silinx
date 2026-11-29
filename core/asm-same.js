@@ -20,7 +20,13 @@ export function sameAsmStructure(a, b) {
   if (A.reset.name !== B.reset.name || A.reset.active !== B.reset.active || A.reset.sync !== B.reset.sync) return false;
   const ports = (m) => JSON.stringify([
     m.inputs.map((p) => [p.name, p.width]),
-    m.outputs.map((p) => { const r = parseCondition(p.default); return [p.name, p.width, p.registered, r.error ? p.default : String(r.ast.v)]; }),
+    m.outputs.map((p) => {
+      // (a combinational output's default a don't care, #5842: by its bits, whatever its spelling)
+      const dc = !p.registered && parseAction(`${p.name} = ${p.default}`).ast;
+      if (dc?.k === 'dc') { const { v, x } = dcAt(dc, p.width); return [p.name, p.width, p.registered, `dc:${v}:${x}`]; }
+      const r = parseCondition(p.default);
+      return [p.name, p.width, p.registered, r.error ? p.default : String(r.ast.v)];
+    }),
   ]);
   if (ports(A) !== ports(B)) return false;
   const extras = (m) => JSON.stringify([
