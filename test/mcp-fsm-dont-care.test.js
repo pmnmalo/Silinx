@@ -9,6 +9,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { scratchEnv } from './server-helpers.js';
 import { unlabelled } from './mcp-label.js';
+import { escRegExp } from '../core/escape.js';
 
 let tmp;
 before(async () => { tmp = await scratchEnv('silinx-mcp-fsm-dc-'); });
@@ -111,7 +112,7 @@ test('#5842 convert_module: a hand-written module\'s don\'t cares (\'-\', "1-0",
       await ok('write_file', { project: pj, path: H, text: HAND[lang] });
       const c = await ok('convert_module', { project: pj, module: 'dc', to });
       const F = `src/dc.${to}.json`;
-      assert.match(c.text, new RegExp(`^'dc' converted to the ${to === 'asm' ? 'ASM chart' : 'state diagram'} ${F.replace(/\./g, '\\.')}`), c.text);
+      assert.match(c.text, new RegExp(`^'dc' converted to the ${to === 'asm' ? 'ASM chart' : 'state diagram'} ${escRegExp(F)}`), c.text);
       const d = JSON.parse((await ok('read_file', { project: pj, path: F })).text);
       assert.deepEqual(d.outputs.map((o) => o.default), ['X', '0']);
       if (to === 'asm') assert.deepEqual(d.nodes.filter((n) => n.actions?.length).map((n) => n.actions), [[`z = ${z}`], ['y = X']]);
