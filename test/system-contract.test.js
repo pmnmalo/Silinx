@@ -248,3 +248,27 @@ test('a stimulus: its outputs\' events at their times, its inputs recorded; save
   assert.throws(() => new StimulusNode({ ports: [port({ name: 'b', dir: 'out' })], events: [{ pin: 'b', t: -1, value: 1 }] }), /a time of 0 or more/);
   assert.throws(() => st.run(6000, [{ pin: 'btn', t: 5500, value: 0 }]), /'btn' is not an input of the node/);
 });
+
+test('#6250 regression: a ContractNode keeps its inputs for a replay up to its limit, as an AdapterNode does; past it none kept, its save refused and said', () => {
+  const small = () => new ContractNode({ make: () => new TerminalNode({ baud: BAUD }), ports: termPorts, limit: 25,
+    fidelity: [{ kind: 'models', text: 'a UART at its baud and frame' }] });
+  const a = small();
+  a.run(12 * BIT, [{ pin: 'rx', t: 0, value: 1 }, ...frame(0x41, BIT)]);
+  a.run(24 * BIT, frame(0x42, 13 * BIT));
+  assert.equal(a.unsaved, null);
+  const s = a.save();
+  assert.equal(s.events.length, 21);
+  const b = small();
+  b.restore(s);
+  assert.deepEqual(b.save(), s);
+  a.run(36 * BIT, frame(0x43, 25 * BIT));
+  assert.deepEqual([a.events.length, a.unsaved], [0, 'the node\'s state cannot be saved: more than 25 inputs given since its start, not kept (a long run)']);
+  assert.throws(() => a.save(), /more than 25 inputs/);
+  // (its run goes on: the third byte received as the first two)
+  assert.deepEqual(a.engine.received.map(r => r.byte), [0x41, 0x42, 0x43]);
+  // (restored: kept again from its start)
+  a.restore(s);
+  assert.equal(a.unsaved, null);
+  // (the default: 1 << 20, an AdapterNode's)
+  assert.equal(terminal().limit, 1 << 20);
+});
