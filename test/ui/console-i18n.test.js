@@ -35,3 +35,19 @@ uiTest('#6274 the console\'s own lines in Portuguese and back in English; a tool
   assert.deepEqual((await lines(page)).slice(-4), EN);
   assert.deepEqual(page.console.filter((c) => c.type === 'warning' || c.type === 'warn' || c.type === 'error').map((c) => c.text), []);
 });
+
+uiTest('#6274 a System\'s own error texts in the console in Portuguese: a run\'s module that does not compile, a link it does not have', E, async (page) => {
+  await makeProject(env, { name: 'ConsSys', board: 'basys2' });
+  await page.openProject('ConsSys');
+  await page.eval(async () => {
+    const c = await import('/js/console.js');
+    c.uiLog("ERROR: Simulate System: fpga: its module counter does not compile: no module 'counter' that elaborates (Check Syntax says why)", 'err');
+    c.uiLog("ERROR: Emulate System: no link 'serial' in the System", 'err');
+  });
+  await setLang(page, 'pt');
+  assert.deepEqual((await lines(page)).slice(-2), [
+    "ERROR: Simular o Sistema: fpga: o seu módulo counter não compila: nenhum módulo 'counter' que elabore (Verificar Sintaxe diz porquê)",
+    "ERROR: Emular o Sistema: nenhuma ligação 'serial' no Sistema"]);
+  await setLang(page, 'en');
+  assert.deepEqual(page.console.filter((c) => c.type === 'warning' || c.type === 'warn' || c.type === 'error').map((c) => c.text), []);
+});

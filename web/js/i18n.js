@@ -632,12 +632,15 @@ export const treeName = text => (lang === 'pt' && TREE_PT[text]) || text;
 
 export function onLanguageChange(fn) { langListeners.add(fn); return () => langListeners.delete(fn); }
 
-/** The dictionaries loaded after start-up (#6274: the console's own lines, out of the page's start, #5093), merged when
- *  they come, after every other module's patterns (their catch-alls, "Board Emulator: …", "… saved.", last); the page's
- *  texts and the console's lines drawn again then. Resolves once merged (the tests wait for it). */
-export const lateDictionaries = import('./i18n-console.js').then(({ CONSOLE_PT, CONSOLE_PT_PATTERNS }) => {
-  for (const [k, v] of Object.entries(CONSOLE_PT)) if (!(k in PT)) PT[k] = v;
-  PT_PATTERNS.push(...CONSOLE_PT_PATTERNS);
+/** The dictionaries loaded after start-up (#6274: a System's error texts and the console's own lines, out of the page's
+ *  start, #5093), merged when they come, after every other module's patterns (the console's catch-alls, "Board
+ *  Emulator: …", "… saved.", last); the page's texts and the console's lines drawn again then. Resolves once merged (the
+ *  tests wait for it). */
+export const lateDictionaries = Promise.all([import('./i18n-system-errors.js'), import('./i18n-console.js')]).then(([e, c]) => {
+  for (const [strings, patterns] of [[e.SYSTEM_ERRORS_PT, e.SYSTEM_ERRORS_PT_PATTERNS], [c.CONSOLE_PT, c.CONSOLE_PT_PATTERNS]]) {
+    for (const [k, v] of Object.entries(strings)) if (!(k in PT)) PT[k] = v;
+    PT_PATTERNS.push(...patterns);
+  }
   if (lang === 'en' || typeof document === 'undefined' || !document.body) return;
   translateTree(document.body);
   for (const fn of [...langListeners]) { try { fn(lang); } catch (e) { console.error(e); } }

@@ -1,0 +1,75 @@
+// Portuguese of a System's own error texts (#6274, second part): its document read (core/system-doc.js), edited
+// (core/system-edit.js: the System editor's and edit_system's refusals), its run made ready (core/system-run.js,
+// system-models.js, system-host.js, web/js/system-open.js) and its stimulus file (core/system-stimulus-file.js). They
+// are the tail of a console line ("cannot open src/top.sys.json: …", "ERROR: Simulate System: …", "top: …"), each
+// translated by its own pattern here. Merged into the dictionary of i18n.js.
+import { t } from './i18n.js';   // (read only inside the patterns' functions: no cycle at load time)
+
+// a node's kind, an interface's kind (core/system-layout.js KIND_TEXT, core/system-edit.js kindText)
+const KIND = { 'an FPGA node': 'um nó FPGA', 'a design node': 'um nó de projeto', 'a microcontroller node': 'um nó microcontrolador', 'a terminal node': 'um nó terminal',
+  'a circuit node': 'um nó circuito' };
+const kind = k => KIND[k] ?? k;
+const IFACE = { 'a UART': 'uma UART', GPIO: 'GPIO', 'an SPI bus': 'um barramento SPI', 'an I²C bus': 'um barramento I²C', 'an MQTT interface': 'uma interface MQTT' };
+const iface = k => IFACE[k] ?? k;
+const NODE_KIND = { FPGA: 'FPGA', microcontroller: 'microcontrolador', 'serial terminal': 'terminal série', circuit: 'circuito', 'MQTT broker': 'broker MQTT', design: 'projeto' };
+
+export const SYSTEM_ERRORS_PT = {
+  'not a System document (no version)': 'não é um documento System (sem versão)',
+  'the project does not compile: Check Syntax says why': 'o projeto não compila: Verificar Sintaxe diz porquê',
+};
+
+export const SYSTEM_ERRORS_PT_PATTERNS = [
+  // its document read (core/system-doc.js) and its stimulus file (core/system-stimulus-file.js)
+  [/^not a System document: ([\s\S]*)$/, 'não é um documento System: $1'],
+  [/^not a System document \(its format is not '(.+)'\)$/, "não é um documento System (o seu formato não é '$1')"],
+  [/^a (System document|stimulus file) of version (\d+): this Silinx reads version (\d+)$/,
+    (m, w, v, r) => `${w === 'System document' ? 'um documento System' : 'um ficheiro de estímulos'} da versão ${v}: este Silinx lê a versão ${r}`],
+  [/^node ([A-Za-z]\w*): ([\s\S]+)$/, (m, id, e) => `nó ${id}: ${t(e)}`],
+  [/^(an FPGA node|a design node|a microcontroller node|a terminal node|a circuit node|a \S+ node) has no base language$/, (m, k) => `${kind(k)} não tem linguagem de base`],
+  [/^'(.+)' is not (an FPGA node|a design node|a microcontroller node|a terminal node|a circuit node|a \S+ node)'s base language: (.+)$/,
+    (m, l, k, ls) => `'${l}' não é a linguagem de base de ${kind(k)}: ${ls}`],
+  [/^not JSON: ([\s\S]*)$/, 'não é JSON: $1'],
+  [/^not a stimulus file \(its format is not '(.+)'\)$/, "não é um ficheiro de estímulos (o seu formato não é '$1')"],
+  [/^(controls|type): a list$/, '$1: uma lista'],
+  // its run made ready (core/system-run.js, system-models.js, system-host.js, web/js/system-open.js)
+  [/^([A-Za-z]\w*): its (circuit|firmware|file|PS's program|PS–PL register map) (\S+) cannot be read: ([\s\S]*)$/,
+    (m, id, w, p, e) => `${id}: ${{ circuit: 'o seu circuito', firmware: 'o seu firmware', file: 'o seu ficheiro', "PS's program": 'o programa do seu PS', 'PS–PL register map': 'o seu mapa de registos PS–PL' }[w]} ${p} não pode ser lido: ${t(e)}`],
+  [/^([A-Za-z]\w*): its PS–PL register map (\S+): ([\s\S]*)$/, (m, id, p, e) => `${id}: o seu mapa de registos PS–PL ${p}: ${t(e)}`],
+  [/^([A-Za-z]\w*): its module (\S+) does not compile: ([\s\S]*)$/, (m, id, mod, e) => `${id}: o seu módulo ${mod} não compila: ${t(e)}`],
+  [/^no module '(.+)' that elaborates \(Check Syntax says why\)$/, "nenhum módulo '$1' que elabore (Verificar Sintaxe diz porquê)"],
+  [/^([A-Za-z]\w*): no such node in (.+)$/, '$1: não há esse nó em $2'],
+  [/^its stimulus file: ([\s\S]*)$/, (m, e) => `o seu ficheiro de estímulos: ${t(e)}`],
+  // its edits (core/system-edit.js: the System editor's, edit_system's)
+  [/^no node kind '(.+)': (.+)$/, "nenhum tipo de nó '$1': $2"],
+  [/^no microcontroller board '(.+)': (.+)$/, "nenhuma placa de microcontrolador '$1': $2"],
+  [/^the (.+) runs (.+), not (.+)$/, 'a $1 corre $2, não $3'],
+  [/^no link '(.+)' in the System$/, "nenhuma ligação '$1' no Sistema"],   // (a node's: i18n-system.js's)
+  [/^([A-Za-z]\w*): a (.+?) node has no field '(.+)' \((.+)\)$/, (m, id, k, f, l) => `${id}: um nó ${NODE_KIND[k] ?? k} não tem o campo '${f}' (${l})`],
+  [/^([A-Za-z]\w*): the (.+)'s firmware is (.+), not (.+)$/, "$1: o firmware da $2 é $3, não $4"],
+  [/^([A-Za-z]\w*): the (.+) has no Python firmware to choose$/, '$1: a $2 não tem firmware Python para escolher'],
+  [/^([A-Za-z]\w*): its SPI clock is a frequency from 1 Hz to 100 MHz, not '(.*)'$/, "$1: o seu relógio SPI é uma frequência de 1 Hz a 100 MHz, não '$2'"],
+  [/^([A-Za-z]\w*): a PS UART is a Zynq board's FPGA node's \(the Zybo Z7, the Arty Z7\)$/, '$1: uma UART do PS é de um nó FPGA de uma placa Zynq (a Zybo Z7, a Arty Z7)'],
+  [/^([A-Za-z]\w*): a PS interface is a UART \(its PS's UART(\d+)\)$/, '$1: uma interface do PS é uma UART (a UART$2 do seu PS)'],
+  [/^([A-Za-z]\w*): a PS UART's pins are its board's MIO (\d+) \(TX\) and (\d+) \(RX\), not tx and rx ports$/,
+    '$1: os pinos de uma UART do PS são os MIO $2 (TX) e $3 (RX) da sua placa, não portas tx e rx'],
+  [/^([A-Za-z]\w*): its PS UART is there already \((.+)\)$/, '$1: a UART do seu PS já lá está ($2)'],
+  [/^([A-Za-z]\w*): an interface named '(.+)' is there already$/, "$1: já há uma interface chamada '$2'"],
+  [/^([A-Za-z]\w*): a microcontroller's (UARTs are|SPI bus is|I²C bus is) its board's \((.+)\)$/,
+    (m, id, w, l) => `${id}: ${{ 'UARTs are': 'as UARTs de um microcontrolador são', 'SPI bus is': 'o barramento SPI de um microcontrolador é', 'I²C bus is': 'o barramento I²C de um microcontrolador é' }[w]} os da sua placa (${l === 'none' ? 'nenhum' : l})`],
+  [/^([A-Za-z]\w*): a serial terminal has one UART, its own$/, '$1: um terminal série tem uma UART, a sua'],
+  [/^([A-Za-z]\w*): an MQTT broker has one interface, its own$/, '$1: um broker MQTT tem uma interface, a sua'],
+  [/^([A-Za-z]\w*): an MQTT interface is a network's: a Pico W's$/, '$1: uma interface MQTT é de uma rede: a de um Pico W'],
+  [/^([A-Za-z]\w*): a circuit node has no interfaces: its boards' pins it wires are its links$/, '$1: um nó circuito não tem interfaces: os pinos das placas que liga são as suas ligações'],
+  [/^([A-Za-z]\w*)\.(\S+): this interface has no field '(.+)' to change \((.+)\)$/, "$1.$2: esta interface não tem o campo '$3' para mudar ($4)"],
+  [/^([A-Za-z]\w*)\.(\S+): the (board's|terminal's) UART stays \(remove the node instead\)$/,
+    (m, id, n, w) => `${id}.${n}: a UART ${w === "board's" ? 'da placa' : 'do terminal'} fica (remova antes o nó)`],
+  [/^'(.+)' is not a link's end: node\.interface$/, "'$1' não é o extremo de uma ligação: nó.interface"],
+  [/^(\S+) is linked already \((\S+)\): an interface joins one link$/, '$1 já está ligada ($2): uma interface junta-se a uma ligação'],
+  [/^a link joins two nodes: (\S+) and (\S+) are both of ([A-Za-z]\w*)$/, 'uma ligação junta dois nós: $1 e $2 são ambos de $3'],
+  [/^(\S+) is (a UART|GPIO|an SPI bus|an I²C bus|an MQTT interface|\S+), (\S+) is (a UART|GPIO|an SPI bus|an I²C bus|an MQTT interface|\S+): a link joins two interfaces of one kind$/,
+    (m, a, ka, b, kb) => `${a} é ${iface(ka)}, ${b} é ${iface(kb)}: uma ligação junta duas interfaces do mesmo tipo`],
+  [/^(\S+) and (\S+): an MQTT link joins a client and a broker$/, '$1 e $2: uma ligação MQTT junta um cliente e um broker'],
+  [/^([A-Za-z]\w*): a link has no field '(.+)' to change \(id; its ends: remove it and add another\)$/, "$1: uma ligação não tem o campo '$2' para mudar (id; os seus extremos: remova-a e acrescente outra)"],
+  [/^(\S+): which (.+)\? \(\2\)$/, '$1: qual $2? ($2)'],
+  [/^no action '(.+)': (.+)$/, "nenhuma ação '$1': $2"],
+];
