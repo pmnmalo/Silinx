@@ -50,8 +50,6 @@ first, with three cards, and a project can move to another mode later with **Pro
   uart-fpga-pico, uart-fpga-esp32, uart-zynq, regs-zynq; uart-fpga-pic24 and uart-fpga-esp32 were named uart-pic24 and
   uart-esp32 before, names that still open them, in a link too, and uart-pico is now the Pico's own Board example).
 
-Systems, and with them the processor boards, are in the development build until they are stable.
-
 ## Changing the mode
 
 **Project ▸ Change Mode…** shows the three cards with the project's own checked. Choose another and the dialog says

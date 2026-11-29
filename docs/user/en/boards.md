@@ -4,7 +4,8 @@
 
 From the design to the board: synthesis, place and route, the bitstream, and the board programmed. Silinx does it
 with its own open toolchain (Yosys for the synthesis, nextpnr for place and route, Silinx's bitstream writer), in the
-browser, with nothing installed.
+browser, with nothing installed. This page is the FPGA boards'; an Arduino, a PIC24, a Raspberry Pi Pico or an ESP32
+is built and loaded as [processor boards](processor-boards.md) says.
 
 | Blinky on a Nexys2 (Spartan-3E) | Blinky on an iCEBreaker (iCE40) |
 |---|---|

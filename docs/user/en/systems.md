@@ -1,4 +1,4 @@
-# Systems: an FPGA and a microcontroller together
+# Systems: FPGAs and microcontrollers together
 
 [User's guide](README.md)
 
@@ -6,7 +6,45 @@ A **System project** is a system of FPGA and microcontroller nodes linked togeth
 an FPGA module of the project on its board, a microcontroller running its firmware (an Arduino Uno or Nano, an
 Explorer 16/32 with its PIC24, a Raspberry Pi Pico or Pico W, an ESP32 DevKitC), a Zynq board's processor and
 programmable logic, a circuit between the boards, a serial terminal, an MQTT broker, joined by UART, GPIO, SPI, I²C and
-MQTT links. Its design is in [SYSTEMS.md](../../SYSTEMS.md); its roadmap is #4695.
+MQTT links. A course's co-design in one place: what goes to hardware and what to software, the interface between
+them, and the whole system simulated, emulated and programmed together. Its design is in
+[SYSTEMS.md](../../SYSTEMS.md); its roadmap is #4695.
+
+![The uart-fpga-pico example in the System editor: a Pico and a Basys2 linked by a UART](../../images/system-editor.webp)
+
+## What a System holds
+
+| Node | What it is |
+|---|---|
+| **FPGA** | a module of the project on its board and pins, built by the Silinx toolchain (or ISE, Vivado) |
+| **Microcontroller** | an Arduino Uno or Nano, an Explorer 16/32 (PIC24), a Raspberry Pi Pico or Pico W, an ESP32 DevKitC, its program in its folder ([processor boards](processor-boards.md)) |
+| **Zynq** | a Zybo Z7 or an Arty Z7: its programmable logic and its Cortex-A9's bare-metal C program, in one node |
+| **Circuit** | a circuit of the project between the boards: a breadboard, its parts, the boards' pins wired ([circuits](circuits.md)) |
+| **Terminal** | a serial terminal: what it receives, and a line typed there sent |
+| **MQTT broker** | the broker a Pico W's MQTT reaches |
+
+| Link | Between | Checked |
+|---|---|---|
+| **UART** | a TX and an RX each way, its baud and frame | TX and RX crossed, the two ends' bauds, a 5 V output on a 3.3 V input |
+| **GPIO** | pins one to one, each with its direction | two outputs on one wire, a wire nothing drives, a pin linked twice |
+| **SPI** | an Arduino, the master, and an FPGA (SCK, MOSI, MISO, SS) | the SCK rate and the mode at both ends |
+| **I²C** | an Arduino, the master, and an FPGA (SCL, SDA) | the SCL rate; an address no peripheral acknowledges |
+| **MQTT** | a Pico W and a broker | |
+| **AXI4-Lite** | a Zynq's processor and its logic, through a register map | the map's registers against the module's ports |
+
+**The examples** (*New Project ▸ System*):
+
+| Example | What it teaches |
+|---|---|
+| **uart-avr** | an Arduino and an FPGA over a UART: the FPGA echoes the Arduino's greeting |
+| **spi-avr**, **i2c-avr** | the same over SPI and over I²C: a count shown on the FPGA's LEDs, its switches read back |
+| **regs-avr** | a register map: a PWM and a counter in the FPGA, their registers read and written by the Arduino |
+| **uart-fpga-pic24** | the Explorer 16/32 and an FPGA: PPS, a UART, the LCD |
+| **adc-pmod** | a Basys2 reading a Pmod AD1 over SPI, a potentiometer on its input: an A/D converter's code |
+| **uart-fpga-pico** | a Pico in CircuitPython and an FPGA over a UART |
+| **uart-fpga-esp32** | an ESP32 in MicroPython and an FPGA over a UART |
+| **uart-zynq** | a Zybo Z7's two sides: its logic and its Cortex-A9's C program, its hello on a terminal |
+| **regs-zynq** | the Cortex-A9 driving a counter in the logic through a register map on AXI4-Lite |
 
 ## A System project
 
@@ -81,6 +119,10 @@ MQTT links. Its design is in [SYSTEMS.md](../../SYSTEMS.md); its roadmap is #469
   **Emulate** draws the circuit beside the boards: its LEDs light as the run goes, and a click turns a switch or
   presses a button (held while the mouse is down), as on the bench.
 
+![The i2c-avr example's Wiring: each wire pin by pin, the Arduino's 5 V outputs on the FPGA's 3.3 V inputs in orange](../../images/system-wiring.webp)
+
+![The uart-zynq example: a Zybo Z7's logic and its Cortex-A9's program, its hello on the terminal](../../images/zynq.webp)
+
 ## Register maps
 
 A **register map** (New Source ▸ **Register Map**, `<name>.regs.json`) declares once the registers an FPGA peripheral
@@ -108,6 +150,8 @@ D2..D7.
 
 ## Try it
 
+![The uart-avr example's Try it: the link inspector, the bytes each way](../../images/system-try.webp)
+
 **Try it** in the System editor's toolbar opens its simulation view under the canvas, the green Try it panel. **Run 100 ms** (or Run, then
 Pause) runs the whole System together: the FPGA nodes' modules compiled (Yosys) for the compiled engine at their board's
 clock, the Arduino's firmware run by avr8js at 16 MHz, everything in a Web Worker, deterministic. It shows:
@@ -122,6 +166,8 @@ MCP server's `edit_system`, `check_system` and `simulate` (a System project's Sy
 `build/<name>.vcd`).
 
 ## Emulate
+
+![The uart-avr example in the System Emulator: the Arduino Uno and the Basys2 side by side](../../images/system-emulator.webp)
 
 **Emulate** in the System editor's toolbar (or **Emulate System** in the System row's menu in the Design pane) opens
 the System Emulator in a tab of its own:
