@@ -12,16 +12,24 @@ import { mcuBoard, normalizeSystem, linkEnd, BENCH_PATH } from './system-doc.js'
 const UART_DEFAULTS = { baud: 9600, frame: '8N1' };
 const lc = (s) => String(s ?? '').toLowerCase();
 
-/** The parts that are a System's nodes but not boards: a Terminal, an MQTT broker (their types). */
-export const INSTRUMENT_PARTS = { terminal: 'terminal', broker: 'mqtt-broker' };
-const INSTRUMENT_KIND = { terminal: 'terminal', 'mqtt-broker': 'broker' };
-/** The node settings a part of each node kind keeps as its properties, in their order. */
-export const NODE_PROPS = {
-  fpga: ['module', 'variant', 'constraints', 'pins', 'ps', 'psClocks', 'psMap', 'lang', 'usb', 'interfaces'],
-  mcu: ['firmware', 'runtime', 'lang', 'usb', 'interfaces'],
-  terminal: ['interfaces'],
-  broker: ['interfaces', 'links'],
+// the node kinds a part of the bench is, each described (#6051: no node kind tested by its name): its settings as its
+// part's properties (`props`, in their order), whether a board part is it (`board`: a microcontroller's board or an FPGA's),
+// an instrument's part type and id prefix (`part`, `prefix`), its interfaces when its part says none (core/system-edit.js
+// addNode's: a microcontroller's its board's UARTs and its network's MQTT, a terminal's one UART, a broker's MQTT, an FPGA's
+// none), its language when its part says none (a microcontroller of one language: the Pico's MicroPython)
+const PART_KINDS = {
+  fpga: { props: ['module', 'variant', 'constraints', 'pins', 'ps', 'psClocks', 'psMap', 'lang', 'usb', 'interfaces'], board: true, interfaces: () => [] },
+  mcu: { props: ['firmware', 'runtime', 'lang', 'usb', 'interfaces'], board: true, mcu: true,
+    interfaces: (board) => { const b = mcuBoard(board); return [...Object.keys(b?.uarts ?? {}).map((name) => ({ name, kind: 'uart', ...UART_DEFAULTS })), ...(b?.network ? [{ name: 'mqtt', kind: 'mqtt' }] : [])]; },
+    lang: (board) => mcuBoard(board)?.langs?.[0] ?? null },
+  terminal: { props: ['interfaces'], part: 'terminal', prefix: 'T', interfaces: () => [{ name: 'serial', kind: 'uart', ...UART_DEFAULTS }] },
+  broker: { props: ['interfaces', 'links'], part: 'mqtt-broker', prefix: 'MB', network: true, interfaces: () => [{ name: 'mqtt', kind: 'mqtt' }] },
 };
+/** The node settings a part of each node kind keeps as its properties, in their order. */
+export const NODE_PROPS = Object.fromEntries(Object.entries(PART_KINDS).map(([k, x]) => [k, x.props]));
+/** The parts that are a System's nodes but not boards: a Terminal, an MQTT broker (their types, by node kind). */
+export const INSTRUMENT_PARTS = Object.fromEntries(Object.entries(PART_KINDS).filter(([, x]) => x.part).map(([k, x]) => [k, x.part]));
+const INSTRUMENT_KIND = Object.fromEntries(Object.entries(INSTRUMENT_PARTS).map(([k, t]) => [t, k]));
 // the diagram's place of a node: its part's on the bench, in the System diagram's pixels
 const SCALE = 20;
 
@@ -30,16 +38,7 @@ const SCALE = 20;
 export function partNodeKind(p, d) {
   if (INSTRUMENT_KIND[p?.type]) return INSTRUMENT_KIND[p.type];
   if (d?.kind !== 'board') return null;
-  return mcuBoard(d.board) ? 'mcu' : 'fpga';
-}
-
-// a node's interfaces when its part says none: a microcontroller's its board's UARTs (and its network's MQTT), a
-// terminal's one UART, a broker's MQTT, an FPGA's none (core/system-edit.js addNode's)
-function defaultInterfaces(kind, board) {
-  if (kind === 'mcu') { const b = mcuBoard(board); return [...Object.keys(b?.uarts ?? {}).map((name) => ({ name, kind: 'uart', ...UART_DEFAULTS })), ...(b?.network ? [{ name: 'mqtt', kind: 'mqtt' }] : [])]; }
-  if (kind === 'terminal') return [{ name: 'serial', kind: 'uart', ...UART_DEFAULTS }];
-  if (kind === 'broker') return [{ name: 'mqtt', kind: 'mqtt' }];
-  return [];
+  return Object.keys(PART_KINDS).find((k) => PART_KINDS[k].board && !PART_KINDS[k].mcu === !mcuBoard(d.board));
 }
 
 // a broker part's MQTT links as written: [{ id, a, b }], an entry with no id or ends left out
@@ -76,10 +75,9 @@ export function benchSystem(m, { path = BENCH_PATH, name = 'system', defOf }) {
     if (!kind) continue;
     const props = partNodeProps(p, d), id = String(p.label || p.id);
     const { links, ...settings } = props;
-    // (a microcontroller of one language, its language when the part says none: the Pico's MicroPython, as addNode's)
-    const lang = kind === 'mcu' && !settings.lang ? mcuBoard(d.board)?.langs?.[0] : null;
-    nodes.push({ id, kind, ...(kind === 'fpga' || kind === 'mcu' ? { board: d.board } : {}), ...(lang ? { lang } : {}), ...settings,
-      interfaces: settings.interfaces ?? defaultInterfaces(kind, d?.board), x: (p.x ?? 0) * SCALE, y: (p.y ?? 0) * SCALE });
+    const k = PART_KINDS[kind], lang = !settings.lang ? k.lang?.(d.board) : null;
+    nodes.push({ id, kind, ...(k.board ? { board: d.board } : {}), ...(lang ? { lang } : {}), ...settings,
+      interfaces: settings.interfaces ?? k.interfaces(d?.board), x: (p.x ?? 0) * SCALE, y: (p.y ?? 0) * SCALE });
     if (links) mqtt.push(...links.map((l) => ({ id: l.id, kind: 'mqtt', a: l.a, b: l.b })));
   }
   nodes.push({ id: benchNodeId(path), kind: 'circuit', circuit: path, ...(m?.spiHz ? { spiHz: m.spiHz } : {}), interfaces: [], x: 0, y: 0 });
@@ -91,7 +89,7 @@ export function benchSystem(m, { path = BENCH_PATH, name = 'system', defOf }) {
 // the circuit node of a System that is its bench: the one at BENCH_PATH, else the first whose circuit holds a board part
 // naming one of its nodes on that board, else none
 function benchNodeOf(sys, circuits, defOf) {
-  const cs = sys.nodes.filter((n) => n.kind === 'circuit');
+  const cs = sys.nodes.filter((n) => n.circuit);
   const holds = (n) => (circuits[n.id]?.parts ?? []).some((p) => { const d = defOf(p.type); return d?.kind === 'board' && sys.nodes.some((q) => lc(q.id) === lc(p.label || p.id) && q.board === d.board); });
   return cs.find((n) => n.circuit === BENCH_PATH) ?? cs.find(holds) ?? null;
 }
@@ -111,13 +109,13 @@ export function benchFromSystem(sys, circuits = {}, { defOf, boardType, lang = '
   const m = { format: 'silinx-circuit', version: 1, name: m0?.name ?? benchNodeId(path), lang: m0?.lang ?? (lang === 'verilog' ? 'verilog' : 'vhdl'),
     ...(m0 ?? {}), parts: [...(m0?.parts ?? [])].map((p) => ({ ...p })), wires: [...(m0?.wires ?? [])], cables: [...(m0?.cables ?? [])] };
   if (at?.spiHz) m.spiHz = at.spiHz;
-  for (const n of sys.nodes.filter((x) => x.kind === 'circuit' && x !== at)) warnings.push(`${n.id}: a circuit of no board, not on the bench (${n.circuit})`);
+  for (const n of sys.nodes.filter((x) => x.circuit && x !== at)) warnings.push(`${n.id}: a circuit of no board, not on the bench (${n.circuit})`);
   const used = new Set([...m.parts, ...m.wires, ...m.cables].map((x) => lc(x.id)));
   const freeId = (pfx) => { let k = 1; while (used.has(lc(`${pfx}${k}`))) k++; used.add(lc(`${pfx}${k}`)); return `${pfx}${k}`; };
   // (a new part to the right of the bench's parts, its top on the bench's first row)
   const right = () => Math.ceil(Math.max(0, ...m.parts.map((p) => (p.x ?? 0) + (defOf(p.type)?.size?.x1 ?? 6) + 4)));
   const settings = (n, kind) => Object.fromEntries(NODE_PROPS[kind].filter((k) => k !== 'links' && n[k] != null).map((k) => [k, n[k]]));
-  for (const n of sys.nodes.filter((x) => x.kind === 'fpga' || x.kind === 'mcu')) {
+  for (const n of sys.nodes.filter((x) => PART_KINDS[x.kind]?.board)) {
     const i = m.parts.findIndex((p) => lc(p.label || p.id) === lc(n.id) && defOf(p.type)?.board === n.board);
     if (i >= 0) { m.parts[i] = { ...m.parts[i], label: n.id, ...settings(n, n.kind) }; continue; }
     const type = n.board && boardType(n.board);
@@ -126,12 +124,12 @@ export function benchFromSystem(sys, circuits = {}, { defOf, boardType, lang = '
     m.parts.push({ id: freeId(d?.prefix ?? 'X'), type, x: Math.ceil(right() - (d?.size?.x0 ?? 0)), y: Math.round(-(d?.size?.y0 ?? 0)), label: n.id, ...settings(n, n.kind) });
   }
   const mqtt = sys.links.filter((l) => l.kind === 'mqtt');
-  for (const n of sys.nodes.filter((x) => x.kind === 'terminal' || x.kind === 'broker')) {
-    const type = INSTRUMENT_PARTS[n.kind], i = m.parts.findIndex((p) => p.type === type && lc(p.label || p.id) === lc(n.id));
-    const links = n.kind === 'broker' ? mqtt.filter((l) => [l.a, l.b].some((e) => lc(linkEnd(e)?.node) === lc(n.id))).map(({ id, a, b }) => ({ id, a, b })) : null;
+  for (const n of sys.nodes.filter((x) => PART_KINDS[x.kind]?.part)) {
+    const k = PART_KINDS[n.kind], type = k.part, i = m.parts.findIndex((p) => p.type === type && lc(p.label || p.id) === lc(n.id));
+    const links = k.network ? mqtt.filter((l) => [l.a, l.b].some((e) => lc(linkEnd(e)?.node) === lc(n.id))).map(({ id, a, b }) => ({ id, a, b })) : null;
     const props = { label: n.id, ...settings(n, n.kind), ...(links?.length ? { links } : {}) };
     if (i >= 0) m.parts[i] = { ...m.parts[i], ...props };
-    else m.parts.push({ id: freeId(n.kind === 'terminal' ? 'T' : 'MB'), type, x: right(), y: 0, ...props });
+    else m.parts.push({ id: freeId(k.prefix), type, x: right(), y: 0, ...props });
   }
   for (const l of sys.links.filter((x) => x.kind !== 'mqtt')) if (!m.cables.some((c) => lc(c.id) === lc(l.id))) m.cables.push({ id: l.id, a: l.a, b: l.b });
   if (!m.cables.length) delete m.cables;
