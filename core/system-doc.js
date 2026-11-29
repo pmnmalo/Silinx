@@ -59,7 +59,8 @@ const PIC24_PINS = { A: [0, 1, 2, 3, 4, 5, 6, 7, 9, 10, 14, 15], B: [...Array(16
 const esp32Pins = () => [0, 1, 2, 3, 4, 5, 12, 13, 14, 15, 16, 17, 18, 19, 21, 22, 23, 25, 26, 27, 32, 33, 34, 35, 36, 39].map(n => `GPIO${n}`);
 const picoPins = () => [...[...Array(23).keys()], 25, 26, 27, 28].map(n => `GP${n}`);
 const pic24Pins = () => Object.entries(PIC24_PINS).flatMap(([p, bits]) => bits.map(b => `R${p}${b}`));
-/** The microcontrollers' boards: their engine (`arch`: avr, avr8js's; pic24, silinx-pic24's; rp2040, rp2040js's; esp32, MicroPython in WebAssembly), their pins, their I/O
+/** The microcontrollers' boards: their engine (`arch`: avr, avr8js's; pic24, silinx-pic24's; rp2040, rp2040js's; esp32, MicroPython in WebAssembly), their pins, whether its program's engine runs on this
+ *  computer's JavaScript (`onHost`: an ESP32's MicroPython, which reaches it: a trusted project's only on the server, #6245), their I/O
  *  voltage, their network (`network`: an MQTT interface it may have), their firmware's kinds (`firmwares`: its files' extensions; a MicroPython board's its program's), the languages it
  *  takes (`langs`: all when none), its Python firmwares (`runtimes`: a node's `runtime`, the first its default, #5697), their UARTs ({ name: { tx, rx } }), their SPI buses ({ name: { sck, mosi, miso, ss } }), their I²C buses
  *  ({ name: { scl, sda } }). The Explorer 16/32's UART is its USB-UART's pins (the MCP2221A's: the device's TX RF5, its
@@ -79,7 +80,7 @@ export const MCU_BOARDS = [
   // (an ESP32 DevKitC, #5495: MicroPython behavioural, its program a .py; its GPIOs, 34 to 39 inputs only; MicroPython's
   // UART(2) on GPIO17 and GPIO16, SPI(1) and SPI(2) (HSPI, VSPI) and I2C(0) and I2C(1) on their default pins, SS the
   // program's pin, CS0's)
-  { id: 'esp32-devkitc', name: 'ESP32 DevKitC', arch: 'esp32', mcu: 'ESP32-WROOM-32', clockHz: 240e6, vio: 3.3, pins: esp32Pins(), firmwares: ['py'], langs: ['micropython'], inputOnly: ['GPIO34', 'GPIO35', 'GPIO36', 'GPIO39'], uarts: { UART2: { tx: 'GPIO17', rx: 'GPIO16' } },
+  { id: 'esp32-devkitc', name: 'ESP32 DevKitC', arch: 'esp32', onHost: true, mcu: 'ESP32-WROOM-32', clockHz: 240e6, vio: 3.3, pins: esp32Pins(), firmwares: ['py'], langs: ['micropython'], inputOnly: ['GPIO34', 'GPIO35', 'GPIO36', 'GPIO39'], uarts: { UART2: { tx: 'GPIO17', rx: 'GPIO16' } },
     spis: { SPI1: { sck: 'GPIO14', mosi: 'GPIO13', miso: 'GPIO12', ss: 'GPIO15' }, SPI2: { sck: 'GPIO18', mosi: 'GPIO23', miso: 'GPIO19', ss: 'GPIO5' } }, i2cs: { I2C0: { scl: 'GPIO18', sda: 'GPIO19' }, I2C1: { scl: 'GPIO25', sda: 'GPIO26' } } },
 ];
 /** A microcontroller's board by its id, or null. */

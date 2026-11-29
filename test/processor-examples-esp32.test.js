@@ -19,6 +19,7 @@ before(async () => { tmp = await scratchEnv('silinx-processor-examples-esp32-');
 after(() => tmp && fs.rmSync(tmp, { recursive: true, force: true }));
 
 const { handle } = await import('../server/mcp.js');
+const P = await import('../server/projects.js');
 let id = 0;
 async function call(name, args = {}) {
   const r = (await handle({ jsonrpc: '2.0', id: ++id, method: 'tools/call', params: { name, arguments: args } })).result;
@@ -32,6 +33,7 @@ const sysName = n => `${n.replace(/-/g, '_')}.sys.json`;
 async function made(example) {
   const name = `${example.replace(/-/g, '_')}_${++id}`;
   await ok('new_project_from_example', { name, example });
+  await P.trustProject(name);   // (its ESP32's MicroPython runs on this computer: a trusted project's only, #2830)
   return { name, sys: sysName(example) };
 }
 // the ESP32 and its shield emulated to `ms`, [control, at ms, on (default true)] each: the LEDs lit, the LCD's rows; no
