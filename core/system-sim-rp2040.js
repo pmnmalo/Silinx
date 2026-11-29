@@ -183,6 +183,16 @@ class Rp2040Node {
     return st === S.Low ? 0 : st === S.High || st === S.InputPullUp ? 1 : st === S.InputPullDown ? 0 : null;
   }
 
+  /** Whether a pin is pulled now, not driven: an input with its pull-up or its pull-down (the program's, or the reset's
+   *  pull-down before it runs), about 50 kΩ on the RP2040: a weak level, a circuit's button or switch on it wins (#6072;
+   *  an AVR's pulled(), #5215). */
+  pulled(name) {
+    const gp = gpOf(name);
+    if (gp == null || this.uartOf(gp)?.role === 'tx') return false;
+    const st = this.mcu.gpio[gp].value;
+    return st === this.S.InputPullUp || st === this.S.InputPullDown;
+  }
+
   /** A pin's value now: as the RP2040 drives it (or its pull), else as it was set (an input). */
   value(name) {
     if (name === 'net_tx' && this.network) return this.netOut;

@@ -228,7 +228,8 @@ export function buildSystem(sys, plan, { fpga = {}, firmware = {} } = {}) {
   // (a board's USB serial port, its terminal, #5885)
   for (const u of plan.usb ?? []) terminals.set(u.id, sim.addNode(usbSimNode(u.node), new TerminalNode({ baud: u.baud, frame: u.frame })));
   // (a circuit's pin an Arduino's: weak while the AVR's is an input with its pull-up, #5215; a PIC24's while its board or
-  // its port pulls it, #5484: its engine's, behind the node contract)
+  // its port pulls it, #5484; a Pico's while its input's pull-up or pull-down is on, #6072: its engine's, behind the node
+  // contract)
   for (const c of plan.circuits ?? []) for (const q of c.pins.filter(x => x.node)) {
     const node = sim.nodes.get(q.node), pulled = node?.pulled ? p => node.pulled(p) : p => !!node?.node?.engine?.pulled?.(p);
     sim.nodes.get(c.id).weakWhile(q.name, () => !!pulled(q.nodePin));
