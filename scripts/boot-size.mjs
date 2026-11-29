@@ -13,31 +13,37 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const ENTRY = 'web/js/app.js';
 
 // the page's import map, so the bare names resolve as the server serves them (web/index.html)
-function importMap() {
-  const html = fs.readFileSync(path.join(ROOT, 'web/index.html'), 'utf8');
+function importMap(root) {
+  const html = fs.readFileSync(path.join(root, 'web/index.html'), 'utf8');
   const m = html.match(/<script type="importmap">([\s\S]*?)<\/script>/);
   return m ? JSON.parse(m[1]).imports : {};
 }
 
-const plugin = map => ({
+// a module by its real path (#6396: a node_modules that is a symlink, another checkout's install, gave the page's mapped
+// names a path through the link and a package's own bare imports, esbuild's, the real one: lib0 counted twice)
+const real = p => { try { return fs.realpathSync(p); } catch { return p; } };
+
+const plugin = (map, root) => ({
   name: 'silinx-boot-size',
   setup(b) {
-    b.onResolve({ filter: /^\/(core|packages)\// }, a => ({ path: path.join(ROOT, a.path) }));
-    b.onResolve({ filter: /^\/vendor\/npm\// }, a => ({ path: path.join(ROOT, 'node_modules', a.path.slice('/vendor/npm/'.length)) }));
-    b.onResolve({ filter: /^[^./]/ }, a => (map[a.path] ? { path: path.join(ROOT, 'node_modules', map[a.path].slice('/vendor/npm/'.length)) } : undefined));
+    b.onResolve({ filter: /^\/(core|packages)\// }, a => ({ path: real(path.join(root, a.path)) }));
+    b.onResolve({ filter: /^\/vendor\/npm\// }, a => ({ path: real(path.join(root, 'node_modules', a.path.slice('/vendor/npm/'.length))) }));
+    b.onResolve({ filter: /^[^./]/ }, a => (map[a.path] ? { path: real(path.join(root, 'node_modules', map[a.path].slice('/vendor/npm/'.length))) } : undefined));
     // (the standalone's bundled examples: a stand-in, they are data the page never imports from the server)
     b.onResolve({ filter: /^silinx-examples$/ }, a => ({ path: a.path, namespace: 'virtual' }));
     b.onLoad({ filter: /.*/, namespace: 'virtual' }, () => ({ contents: 'export default {};', loader: 'js' }));
   },
 });
 
-// the measure: { modules, sourceBytes, eagerBytes, eagerGzip, totalBytes, chunks, eagerChunks, graph }
-export async function bootSize() {
+// the measure: { modules, sourceBytes, eagerBytes, eagerGzip, totalBytes, chunks, eagerChunks, graph }; root: the
+// repository's (a test's tree of its own, #6396)
+export async function bootSize({ root = ROOT } = {}) {
   const esbuild = await import('esbuild');
+  root = real(root);
   const res = await esbuild.build({
-    entryPoints: [path.join(ROOT, ENTRY)], absWorkingDir: ROOT,
-    bundle: true, format: 'esm', splitting: true, minify: true, write: false, outdir: path.join(ROOT, '.boot-size'),
-    target: 'es2022', metafile: true, logLevel: 'silent', plugins: [plugin(importMap())],
+    entryPoints: [path.join(root, ENTRY)], absWorkingDir: root,
+    bundle: true, format: 'esm', splitting: true, minify: true, write: false, outdir: path.join(root, '.boot-size'),
+    target: 'es2022', metafile: true, logLevel: 'silent', plugins: [plugin(importMap(root), root)],
     define: { __SILINX_BUILD__: 'null', __SILINX_SITE_RELAYS__: '[]' },
     loader: { '.wasm': 'empty', '.png': 'empty', '.svg': 'empty' },
   });
@@ -55,7 +61,7 @@ export async function bootSize() {
   const sourceBytes = [...seen].reduce((s, f) => s + (inputs[f]?.bytes || 0), 0);
   // the eager chunks: the entry's output and what it imports statically
   // (the metafile's paths are POSIX ones, on Windows too)
-  const texts = new Map(res.outputFiles.map(o => [path.relative(ROOT, o.path).split(path.sep).join('/'), o.contents]));
+  const texts = new Map(res.outputFiles.map(o => [path.relative(root, o.path).split(path.sep).join('/'), o.contents]));
   const entryOut = Object.keys(outputs).find(o => outputs[o].entryPoint === ENTRY);
   const eager = new Set([entryOut]);
   for (const queue = [entryOut]; queue.length;) {
