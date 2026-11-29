@@ -61,10 +61,21 @@ uiTest('#6254 Pause while a frame runs: its time shown; Step then one clock cycl
   await page.waitFor((d) => window.SilinxApp.findDoc(d)?.emulator?.state()?.running === true && window.SilinxApp.findDoc(d).emulator.state().now > 0, [DOC], { what: 'running', timeout: 90000 });
   // (paused in the animation frame after the emulator's: its frame's run in flight)
   await page.eval((d) => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => { window.SilinxApp.findDoc(d).emulator.pause(); r(); }))), DOC);
-  // (the frame in flight lands: the time it reached shown, then not moving from one look to the next)
-  await page.waitFor((d) => { const n = window.SilinxApp.findDoc(d).emulator.state().now, same = window.__t === n; window.__t = n; return same; }, [DOC], { what: 'the time settled after Pause', timeout: 30000 });
+  // (the frame in flight landed: its pause said, at its time; not a time that looks settled, a slow runner's frame longer
+  // than two looks)
+  await page.waitFor(() => [...document.querySelectorAll('#console-log .ln')].some((l) => /^Emulate System: paused at \d/.test(l.textContent.trim())), [], { what: 'the pause said', timeout: 30000 });
   const t0 = (await state(page)).now;
   await emu(page, 'step');
   const t1 = (await state(page)).now;
   assert.equal(Math.round(t1 - t0), 20000, `one clock cycle: ${t0} → ${t1}`);
+  // (Run, then Pause and Step at once, in the frame after the emulator's: the Step waits for the frame in flight, not
+  // dropped; a second Step one cycle more)
+  await emu(page, 'run');
+  await page.waitFor((d, t) => window.SilinxApp.findDoc(d).emulator.state().now > t, [DOC, t1], { what: 'running again', timeout: 30000 });
+  const before = (await state(page)).now;
+  await page.eval((d) => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(async () => { const e = window.SilinxApp.findDoc(d).emulator; e.pause(); await e.step(); r(); }))), DOC);
+  const t2 = (await state(page)).now;
+  assert.ok(t2 > before, `the Step not dropped: ${before} → ${t2}`);
+  await emu(page, 'step');
+  assert.equal(Math.round((await state(page)).now - t2), 20000);
 });

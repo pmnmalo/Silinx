@@ -47,7 +47,7 @@ export function mountSystemEmulator(host, opts) {
   let ready = null, boards = [], views = new Map(), shown = {}, report = null, running = false, busy = false, destroyed = false;
   const reals = new Map();   // (each terminal's Real Board, #5449)
   const pinsOf = new Map();  // (each processor board's header pins as inputs, #5885)
-  let wall0 = 0, sim0 = 0, rate = null, rateAt = { wall: 0, sim: 0 }, said = new Map(), factor = 1, preparing = null, pausedSay = false;   // (factor: the run's rate against real time, #5613)
+  let wall0 = 0, sim0 = 0, rate = null, rateAt = { wall: 0, sim: 0 }, said = new Map(), factor = 1, preparing = null, pausedSay = false, flight = null;   // (factor: the run's rate against real time, #5613)
   const say = (text, level = 'info') => opts.onMessage?.(text, level);
   // (a button let go held down until the design saw a real press, as the Board Emulator's, #3109; the boards' time)
   const holds = pressHolds(), clock = { now: 0, busy: false };
@@ -218,6 +218,12 @@ export function mountSystemEmulator(host, opts) {
     const target = sim0 + (performance.now() - wall0) * 1e9 * factor;
     if (target - report.now > BEHIND) { sim0 = report.now; wall0 = performance.now(); }   // (too slow: the backlog dropped)
     busy = true; clock.busy = true;
+    // (its landing awaited by a Step clicked meanwhile, #6254: not dropped because a frame was still in flight)
+    let landed;
+    flight = new Promise(r => { landed = r; });
+    try { await frameRun(target); } finally { landed(); }
+  }
+  async function frameRun(target) {
     const was = ready;
     let st;
     try { st = await was.run(Math.min(Math.max(target, report.now), report.now + MAX_STEP)); } catch (e) { if (ready !== was) return; say(`ERROR: Emulate System: ${e.message}`, 'error'); busy = false; pause(); return; }
@@ -256,6 +262,7 @@ export function mountSystemEmulator(host, opts) {
   // Step: one clock cycle of its one FPGA node, else one step of the scheduler (Pedro's, #5613); paused first
   async function step() {
     pause();
+    if (busy) await flight;   // (the frame in flight landed first, its time the step's start, #6254)
     if (busy || !(await prepare())) return;
     const fpga = ready.inputs.plan.fpga;
     const dt = fpga.length === 1 ? fpga[0].clock.period : STEP_PS;
