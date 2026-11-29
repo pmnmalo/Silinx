@@ -17,6 +17,18 @@ const ED = '.doc:not([hidden]) .system-editor';
 const types = (page) => page.eval(() => [...document.querySelectorAll('.dlg-overlay .src-types .st')].map((e) => e.lastChild.textContent.trim()));
 const rows = (page) => page.eval(() => [...document.querySelectorAll('#hier .row .lbl')].map((l) => l.textContent.trim()));
 const problems = (page) => page.eval(() => [...document.querySelectorAll('#console-log .ln')].map((l) => l.textContent).filter((l) => /^(WARNING|ERROR)/.test(l)));
+// the System editor opened from its Design row, its nodes where they stay: the editor fits them to its canvas a frame
+// after it mounts, which moves them, and a click measured before then lands on the empty canvas under load (#6191)
+async function openSystem(page) {
+  await page.waitFor(() => [...document.querySelectorAll('#hier .row .badge')].some((b) => b.textContent === 'System'), [], { what: 'the System\'s row' });
+  await page.click('#hier .row .badge', { text: 'System' });
+  await page.waitFor(async (ed) => {
+    const at = () => [...document.querySelectorAll(`${ed} .sys-node .sys-head`)].map((h) => { const r = h.getBoundingClientRect(); return `${r.x},${r.y},${r.width}`; }).join(' ');
+    const a = at();
+    await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+    return a !== '' && a === at();
+  }, [ED], { what: 'the System editor, its nodes fitted' });
+}
 
 uiTest('#4686 a Board project on the Zybo Z7: New Source\'s PS Program, its starter, the project\'s `ps`; the Design pane\'s PS; Portuguese', E, async (page) => {
   await makeProject(env, { name: 'ZyboPs', template: 'empty', board: 'basys3' });
@@ -75,9 +87,7 @@ uiTest('#4686 a System\'s Zynq node: its PS program in its Properties, New PS Pr
   await env.server.api('PUT', '/api/projects/ZynqSys', { ...pj, profile: 'system', board: null, constraints: null, top: null });
   await page.openProject('ZynqSys');
   await page.leftTab('design');
-  await page.waitFor(() => [...document.querySelectorAll('#hier .row .badge')].some((b) => b.textContent === 'System'), [], { what: 'the System\'s row' });
-  await page.click('#hier .row .badge', { text: 'System' });
-  await page.waitFor((ed) => document.querySelector(ed), [ED], { what: 'the System editor' });
+  await openSystem(page);
   // (the Basys 2's node: no PS)
   await page.click(`${ED} .sys-node[data-id="b2"] .sys-head`);
   await page.waitFor((ed) => document.querySelector(`${ed} .sys-selection h3`)?.textContent === 'FPGA b2', [ED], { what: 'b2\'s properties' });
@@ -119,9 +129,7 @@ uiTest('#4687 a System\'s Zynq node: + PS UART, its properties (its MIO pins), s
   await env.server.api('PUT', '/api/projects/ZynqUart', { ...pj, profile: 'system', board: null, constraints: null, top: null });
   await page.openProject('ZynqUart');
   await page.leftTab('design');
-  await page.waitFor(() => [...document.querySelectorAll('#hier .row .badge')].some((b) => b.textContent === 'System'), [], { what: 'the System\'s row' });
-  await page.click('#hier .row .badge', { text: 'System' });
-  await page.waitFor((ed) => document.querySelector(ed), [ED], { what: 'the System editor' });
+  await openSystem(page);
   const addButton = () => page.eval((ed) => document.querySelector(`${ed} .asm-side .sys-add-ps-uart`)?.title ?? null, ED);
   await page.click(`${ED} .sys-node[data-id="b2"] .sys-head`);
   await page.waitFor((ed) => document.querySelector(`${ed} .sys-selection h3`)?.textContent === 'FPGA b2', [ED], { what: 'b2\'s properties' });
@@ -159,9 +167,7 @@ uiTest('#5896 a System\'s Zynq node: its CPU clock and FCLK0 in its Properties, 
   await env.server.api('PUT', '/api/projects/ZynqClk', { ...pj, profile: 'system', board: null, constraints: null, top: null });
   await page.openProject('ZynqClk');
   await page.leftTab('design');
-  await page.waitFor(() => [...document.querySelectorAll('#hier .row .badge')].some((b) => b.textContent === 'System'), [], { what: 'the System\'s row' });
-  await page.click('#hier .row .badge', { text: 'System' });
-  await page.waitFor((ed) => document.querySelector(ed), [ED], { what: 'the System editor' });
+  await openSystem(page);
   await page.click(`${ED} .sys-node[data-id="b2"] .sys-head`);
   await page.waitFor((ed) => document.querySelector(`${ed} .sys-selection h3`)?.textContent === 'FPGA b2', [ED], { what: 'b2\'s properties' });
   assert.equal(await page.eval((ed) => document.querySelector(`${ed} .asm-side .sys-ps-cpu`), ED), null, 'no PS clocks on a Basys 2');
@@ -201,9 +207,7 @@ uiTest('#4688 a System\'s Zynq node: its PS–PL register map in its Properties 
   await env.server.api('PUT', '/api/projects/ZynqMap', { ...pj, profile: 'system', board: null, constraints: null, top: null });
   await page.openProject('ZynqMap');
   await page.leftTab('design');
-  await page.waitFor(() => [...document.querySelectorAll('#hier .row .badge')].some((b) => b.textContent === 'System'), [], { what: 'the System\'s row' });
-  await page.click('#hier .row .badge', { text: 'System' });
-  await page.waitFor((ed) => document.querySelector(ed), [ED], { what: 'the System editor' });
+  await openSystem(page);
   await page.click(`${ED} .sys-node[data-id="b2"] .sys-head`);
   await page.waitFor((ed) => document.querySelector(`${ed} .sys-selection h3`)?.textContent === 'FPGA b2', [ED], { what: 'b2\'s properties' });
   assert.equal(await mapField(page), null, 'no map on the Basys 2');
