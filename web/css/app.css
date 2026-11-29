@@ -34,8 +34,6 @@
 #design-panel { flex: 1; min-height: 120px; }
 #proc-panel { height: 42%; min-height: 80px; }
 
-.view-select { display: flex; align-items: center; gap: 10px; padding: 4px 6px; border-bottom: 1px solid #e0e0e0; background: #fafafa; }
-.view-select label { display: inline-flex; align-items: center; gap: 3px; }
 .ico-inline { display: inline-flex; width: 16px; height: 16px; vertical-align: middle; margin-right: 3px; }
 .ico-inline svg { width: 16px; height: 16px; }
 

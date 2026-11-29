@@ -358,7 +358,7 @@ uiTest('#799 Tasks ▸ Edit: one design tree (the design, no constraints: #1250)
   await tasksInterface(page);
   await page.openProject('TasksTree');
   await page.click('#task-switch .task-btn[data-task="edit"]');
-  assert.ok(!(await shown(page, '#design-panel .view-select')) && !(await shown(page, '#proc-panel')), 'no views, no Processes');
+  assert.ok(!(await shown(page, '#proc-panel')), 'no Processes');
   const rows = await hierRows(page);
   const at = (label) => rows.findIndex((r) => r === label || r.startsWith(`${label} `));
   // the design first (its top, its modules with their drawings' badges), then the groups

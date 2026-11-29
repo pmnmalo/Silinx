@@ -291,9 +291,6 @@ export function refreshSteps() {
     if (b.dataset.step === 'check') setText(b, 'title', `${checkLabel()} of the selected module`);
   }
   for (const b of document.querySelectorAll('#toolbar .tb-btn:is([data-cmd=run], [data-cmd=board], [data-cmd=impact], [data-cmd=gear])')) b.hidden = designOnly();   // (the gear: the toolchain's, #3891)
-  // (the Design pane's view: Design for Implementation in a design project, #3891)
-  const impl = document.querySelector('#view-switch input[value=impl], input[name=view][value=impl]')?.parentElement;
-  if (impl?.lastChild?.nodeType === 3) setText(impl, 'label', designOnly() ? 'Design' : 'Implementation', t => { impl.lastChild.textContent = t; });
   for (const b of document.querySelectorAll('#toolbar .tb-btn:is([data-cmd=cut], [data-cmd=copy], [data-cmd=paste], [data-cmd=undo], [data-cmd=redo], [data-cmd=print], [data-cmd=share], [data-cmd=closeProject], [data-cmd=board])')) b.disabled = !b._enabled();
 }
 

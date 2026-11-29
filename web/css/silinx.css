@@ -216,12 +216,6 @@ html[data-ui="silinx"] .ise-panel { border: none; background: var(--m-surface); 
 html[data-ui="silinx"] .ise-panel > .caption { height: 36px; padding: 0 14px; background: none; border: none; color: var(--m-muted);
   font-size: 11px; font-weight: 650; letter-spacing: .06em; text-transform: uppercase; }
 html[data-ui="silinx"] #proc-panel { border-top: 1px solid var(--m-border); }
-html[data-ui="silinx"] .view-select { gap: 4px; margin: 0 12px 6px; padding: 3px; border: none; border-radius: var(--m-radius); background: var(--m-surface-2); }
-html[data-ui="silinx"] .view-select > span:first-child { display: none; }
-html[data-ui="silinx"] .view-select label { flex: 1; justify-content: center; gap: 6px; height: 28px; border-radius: 6px; color: var(--m-muted); font-weight: 500; cursor: pointer; position: relative; }
-html[data-ui="silinx"] .view-select label:has(input:checked) { background: var(--m-surface); color: var(--m-fg); box-shadow: var(--m-shadow); }
-html[data-ui="silinx"] .view-select label:has(input:focus-visible) { box-shadow: var(--m-focus); }
-html[data-ui="silinx"] .view-select input { position: absolute; opacity: 0; pointer-events: none; }
 
 /* trees */
 html[data-ui="silinx"] .tree { padding: var(--m-tree-pad); }

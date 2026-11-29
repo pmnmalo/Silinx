@@ -42,7 +42,7 @@ html[data-layout="tasks"] #topbar[data-fit="current"] .task-btn:not([aria-curren
 html[data-layout="tasks"] #topbar:is([data-fit="icons"], [data-fit="tight"]) .task-btn .lbl { display: none; }
 
 /* ------------------------------------------------------------------ the Design pane: one tree, no views (#799) */
-html[data-layout="tasks"] :is(#design-panel .view-select, #left-split, #proc-panel) { display: none; }
+html[data-layout="tasks"] #proc-panel { display: none; }
 /* no menu bar (#1321; none in the page since #6411): the menus' commands are the pages' buttons, the processes, the
    toolbar, the right-click menus, the documents' tabs, the header's Settings (#1314) and the command palette */
 /* the toolbar in the header, where the menu bar was (web/js/tasks.js), without Stop (the processes' own), Toolchain
