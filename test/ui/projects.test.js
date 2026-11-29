@@ -1066,7 +1066,7 @@ uiTest('#5786 New Project wizard: no Top-Level Source Type: its settings\' field
   await page.fill('.dlg-overlay .wiz-main input[type=text]', 'Fields');
   await page.waitFor(() => document.querySelector('.dlg-overlay .wiz-main h3')?.textContent === 'Create New Project');
   assert.deepEqual(await page.eval(() => [...document.querySelectorAll('.dlg-overlay .form-grid > label')].filter((l) => l.style.display !== 'none').map((l) => l.textContent)),
-    ['Name:', 'Location:', 'Start from:', 'Evaluation Development Board:', 'Product Category:', 'Family:', 'Device:', 'Package:', 'Speed:', 'Preferred Language:']);
+    ['Name:', 'Location:', 'Start from:', 'Evaluation Development Board:', 'Family:', 'Device:', 'Package:', 'Speed:', 'Preferred Language:']);
   await page.dialogButton('Cancel');
   await page.waitNoDialog();
   assert.deepEqual((await page.consoleText()).split('\n').filter((l) => /^(WARNING|ERROR)/.test(l)), []);
