@@ -358,6 +358,12 @@ html[data-theme="dark"] .circuit-editor .circ-sim-badge { color: var(--m-success
 .circuit-editor .circ-scope-wait { font: 11px Arial, sans-serif; fill: #8fb8a0; pointer-events: none; }
 /* a function generator, the Pmod DA2 and AD1 (#5384, web/js/circuit-draw-bench.js) */
 .circuit-editor .circ-bench-case { fill: #d9dde3; stroke: #6b7280; }
+/* a System's instruments on the bench, #6433: a Terminal's screen, an MQTT broker's case */
+.circuit-editor .circ-node-case { fill: #d9dde3; stroke: #6b7280; }
+.circuit-editor .circ-node-screen { fill: #1c2430; stroke: #4b5563; }
+.circuit-editor .circ-node-plug { fill: #2b2b2b; stroke: #111; }
+.circuit-editor .circ-node-prompt { font: bold 12px var(--asm-mono, monospace); fill: #7ee787; pointer-events: none; }
+.circuit-editor .circ-node-name { font: bold 10px Arial, sans-serif; fill: #1c1c1e; pointer-events: none; }
 .circuit-editor .circ-bench-wave { fill: none; stroke: #1d4f9a; stroke-width: 1.6; }
 .circuit-editor .circ-bench-text { font: 9px var(--asm-mono, monospace); fill: #1c1c1e; pointer-events: none; }
 .circuit-editor .circ-pmod-board { fill: var(--circ-pcb-green); stroke: #0f3a1c; }

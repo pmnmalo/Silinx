@@ -10,8 +10,10 @@ import { normalizeCircuit } from '/core/circuit.js';
 import { addCable, cableWires, cableLabel, placeBoard, boardNodeText } from '/core/circuit-cables.js';
 import { addNode, freeId } from '/core/system-edit.js';
 import { analyzeSystem } from '/core/system-check.js';
+import { isNodePart } from '/core/bench-system.js';
 
-const isBoard = (t) => partDef(t)?.kind === 'board';
+// (a board or an instrument, a Terminal: a cable's end, #6433)
+const isBoard = (t) => isNodePart(partDef(t));
 const CONSTRAINTS = /\.(ucf|xdc|pcf|lpf|cst|ccf|qsf)$/i;
 // a board part's pins on the grid, with what its definition says of each (its name, its package pin)
 const pinsOf = (p) => { const d = partDef(p.type); return partPins(p).map((q) => ({ ...d.pins.find((x) => x.n === q.n), x: q.x, y: q.y })); };

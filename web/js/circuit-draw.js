@@ -8,7 +8,7 @@ import { sv } from './dom.js';
 import { partDef, partPins, partHoles, BB_COLS, BB_ROWS, BB_RAILS } from '/core/circuit-parts.js';
 import { portName } from '/core/circuit.js';
 import { drawPart2 } from './circuit-draw-parts.js';
-import { drawBoard } from './circuit-draw-board.js';
+import { drawBoard, drawNodePart } from './circuit-draw-board.js';
 import { drawShield } from './circuit-draw-shield.js';
 import { drawCables } from './circuit-draw-cables.js';
 import { drawLcd } from './circuit-draw-lcd.js';
@@ -255,6 +255,7 @@ function partSvg(turned, selected, { levels, leds, lcds = null, oleds = null, se
       sv('path', { d: `M${cx - r * 0.55},${yb - P * 0.2}V${yt + r}a${r * 0.55},${r * 0.55} 0 0 1 ${r * 0.4},${-r * 0.45}`, class: 'circ-led-shine' }),
       sv('text', { x: cx, y: yt - P * 0.3, 'text-anchor': 'middle', class: 'circ-label', 'data-no-i18n': 'true' }, portName(p)));
   } else if (d.kind === 'board') drawBoard(g, p, d);
+  else if (d.kind === 'node') drawNodePart(g, p, d);   // (a Terminal, an MQTT broker, #6433)
   else if (d.kind === 'shield') drawShield(g, p, d, { leds: leds?.[p.id], inputs: inputs?.[p.id], shield: shields?.[p.id] });   // (#6321)
   else if (d.kind === 'lcd') drawLcd(g, p, d, lcds?.[p.id]);   // (#5330)
   else if (d.kind === 'oled') drawOled(g, p, d, oleds?.[p.id]);   // (#5336)

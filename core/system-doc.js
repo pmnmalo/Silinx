@@ -231,14 +231,13 @@ export const PART_KINDS = {
 };
 /** The node settings a part of each node kind keeps as its properties, in their order. */
 export const NODE_PROPS = Object.fromEntries(Object.entries(PART_KINDS).map(([k, x]) => [k, x.props]));
-/** The parts that are a System's nodes but not boards: a Terminal, an MQTT broker (their types, by node kind). */
+/** The parts that are a System's nodes but not boards: a Terminal, an MQTT broker (their types by node kind, core/circuit-boards.js). */
 export const INSTRUMENT_PARTS = Object.fromEntries(Object.entries(PART_KINDS).filter(([, x]) => x.part).map(([k, x]) => [k, x.part]));
-const INSTRUMENT_KIND = Object.fromEntries(Object.entries(INSTRUMENT_PARTS).map(([k, t]) => [t, k]));
 
 /** The node kind a part of the bench is (`d` its definition, core/circuit-parts.js partDef's): 'fpga', 'mcu', 'terminal',
  *  'broker', or null (a part that is no node). */
 export function partNodeKind(p, d) {
-  if (INSTRUMENT_KIND[p?.type]) return INSTRUMENT_KIND[p.type];
+  if (d?.kind === 'node') return d.node;   // (a Terminal, an MQTT broker: core/circuit-boards.js INSTRUMENTS)
   if (d?.kind !== 'board') return null;
   return Object.keys(PART_KINDS).find((k) => PART_KINDS[k].board && !PART_KINDS[k].mcu === !mcuBoard(d.board));
 }

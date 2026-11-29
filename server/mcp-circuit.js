@@ -6,6 +6,7 @@
 // core/circuit-kicad.js): import_part (server/mcp-kicad.js), and circuit_parts and edit_circuit with them.
 import * as P from './projects.js';
 import { toolError, readProject, STR, PROJECT, projectText } from './mcp-util.js';
+import { isNodePart } from '../core/bench-system.js';
 
 // a System project's System (its .sys.json read, #6328): { file, system }, or null
 async function projectSystemOf(name) {
@@ -35,7 +36,7 @@ async function apply(E, m, op, sys = null) {
     case 'cable': {
       if (!sys) return { error: 'a cable joins two boards of a System project\'s bench: this project has no System' };
       const { partDef } = await import('../core/circuit-parts.js');
-      const r = (await import('../core/circuit-cables.js')).addCable(m, sys, op, { isBoard: (t) => partDef(t)?.kind === 'board' });
+      const r = (await import('../core/circuit-cables.js')).addCable(m, sys, op, { isBoard: (t) => isNodePart(partDef(t)) });
       return r.error ? r : { model: (await import('../core/circuit.js')).normalizeCircuit(r.model), line: `${r.id}: a cable from ${op.a} to ${op.b}` };
     }
     case 'add': { const r = E.addPart(m, op); return r.error ? r : { model: r.model, line: `${r.id} (${op.type}) added` }; }

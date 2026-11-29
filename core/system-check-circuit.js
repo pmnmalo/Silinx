@@ -5,11 +5,14 @@
 import { circuitNodePins } from './system-circuit.js';
 import { partDef } from './circuit-parts.js';
 import { benchLinks, cableRefusal } from './circuit-cables.js';
+import { isNodePart } from './bench-system.js';
 
 const node = (id) => ({ kind: 'node', id });
 const up = (s) => String(s).toUpperCase();
 const lc = (s) => String(s ?? '').toLowerCase();
 const isBoard = (type) => partDef(type)?.kind === 'board';
+// (a cable's end: a board or an instrument, a Terminal, #6433)
+const isNode = (type) => isNodePart(partDef(type));
 
 /** A circuit node's fields: its circuit given, a .circ.json, in the project (`files`; null: not checked); no interfaces. */
 export function checkCircuitFields(n, { files }, { err }) {
@@ -52,7 +55,7 @@ export function withBenchCables(sys, circuits, { err }) {
   for (const n of sys.nodes.filter((x) => x.circuit && circuits?.[x.circuit]?.cables?.length)) {
     const m = circuits[n.circuit];
     for (const c of m.cables) {
-      const why = links.some((l) => lc(l.id) === lc(c.id)) ? `the System has a link named ${c.id}` : cableRefusal(sys, m, c, { isBoard, except: c.id });
+      const why = links.some((l) => lc(l.id) === lc(c.id)) ? `the System has a link named ${c.id}` : cableRefusal(sys, m, c, { isBoard: isNode, except: c.id });
       if (why) { err(`${n.id}: its cable ${c.id}: ${why}`, node(n.id)); continue; }
       links.push(...benchLinks(sys, { cables: [c] }));
     }
