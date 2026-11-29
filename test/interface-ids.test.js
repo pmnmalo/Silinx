@@ -1,4 +1,4 @@
-// The interfaces' ids and names (#2451). Their ids silinx and ise, never the ids of before (modern, classic), anywhere
+// The interfaces' ids and names (#2451). Their ids silinx (and ise, the ISE style interface's, retired: #6331), never the ids of before (modern, classic), anywhere
 // in the code, the tests, the scripts and the workflows: data-ui and its CSS selectors, the saved preference,
 // SILINX_UI_INTERFACE, the CI matrix; only the migration of a preference saved with an old id, and its tests, name them
 // (ALLOW). Their names Silinx and ISE style (Silinx, Estilo ISE), never the names of before (Modern, Classic, the
@@ -33,9 +33,9 @@ export const OLD_NAMES = [
 
 // the lines allowed to name an old id, by file: how many matches each has, and why
 const ALLOW = {
-  'web/index.html': [2, 'the early script migrates a saved old id (#2451)'],
-  'test/silinx.test.js': [2, 'the migration, of the development edition\'s preference and on load'],
-  'test/tasks.test.js': [2, 'the early script\'s migration'],
+  'web/index.html': [1, 'the early script migrates a saved old id (#2451)'],
+  'test/silinx.test.js': [3, 'the migration of an old id and of the retired interface\'s (#6331), on load'],
+  'test/tasks.test.js': [3, 'the early script\'s migration, the retired interface\'s id left to web/js/silinx.js (#6331)'],
   'test/ui/tasks.test.js': [2, 'the migration in the browser'],
   'test/ui-interface.test.js': [5, 'SILINX_UI_INTERFACE=modern|classic mapped, with a warning'],
 };

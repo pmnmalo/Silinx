@@ -1,5 +1,5 @@
-// UI: the Silinx interface (the default, its layout by tasks: #1149) and the ISE style one — layout,
-// View ▸ Interface, light / dark theme (following the system), command palette, Portuguese.
+// UI: the Silinx interface (the default, its layout by tasks: #1149; the only one since the ISE style one was retired,
+// #6331, so no View ▸ Interface) — layout, light / dark theme (following the system), command palette, Portuguese.
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { setupUi, uiTest, makeProject } from './harness.js';
@@ -48,11 +48,12 @@ async function subMenu(page, menu, item, sub) {
 
 // #1149: the Silinx interface is the Tasks one (its layout by tasks, data-layout="tasks"): the header with the search and
 // the task switcher, Design's pages as tabs above its panel, the document and console tabs on top, the task's empty state
-// #1314: the header's Settings, in place of the light / dark switch: About, Interface, Language, Theme, the update checks,
+// #1314: the header's Settings, in place of the light / dark switch: About, Language, Theme (Interface once there are two
+// interfaces, #6331), the update checks,
 // the keyboard shortcuts, Tell Us Who You Are; in Portuguese
-uiTest('#1314 the header\'s Settings: About, Interface, Language, Theme, Check for Updates, Keyboard Shortcuts, Tell Us Who You Are; Portuguese', E, async (page) => {
+uiTest('#1314 #6331 the header\'s Settings: About, Language, Theme, Check for Updates, Keyboard Shortcuts, Tell Us Who You Are; Portuguese', E, async (page) => {
   assert.equal(await page.eval(() => document.getElementById('theme-btn')), null, 'no light / dark switch');
-  assert.deepEqual(await settingsMenu(page), ['About Silinx', 'Interface', 'Language', 'Theme', 'Boolean Notation', 'Schematic Symbols', 'Toolchain Settings (ISE / Programmers)…', 'Check for Updates…', 'Check for Updates at Start-up', 'Keyboard Shortcuts', 'Tell Us Who You Are…']);
+  assert.deepEqual(await settingsMenu(page), ['About Silinx', 'Language', 'Theme', 'Boolean Notation', 'Schematic Symbols', 'Toolchain Settings (ISE / Programmers)…', 'Check for Updates…', 'Check for Updates at Start-up', 'Keyboard Shortcuts', 'Tell Us Who You Are…']);
   await settingsMenu(page, 'About Silinx');
   await page.waitDialog('About Silinx');
   await page.key('Escape');
@@ -69,7 +70,7 @@ uiTest('#1314 the header\'s Settings: About, Interface, Language, Theme, Check f
   await page.waitFor(() => document.documentElement.dataset.theme === 'light');
   assert.deepEqual(await settingsMenu(page, 'Language', 'Português'), ['English', 'Português']);
   await page.waitFor(() => document.getElementById('settings-btn').title === 'Definições', [], { what: 'Portuguese' });
-  assert.deepEqual(await settingsMenu(page), ['Acerca do Silinx', 'Interface', 'Idioma', 'Tema', 'Notação Booleana', 'Símbolos Esquemáticos', 'Definições da Toolchain (ISE / Programadores)…', 'Procurar Atualizações…', 'Procurar Atualizações no Arranque', 'Atalhos de Teclado', 'Diga-nos Quem É…']);
+  assert.deepEqual(await settingsMenu(page), ['Acerca do Silinx', 'Idioma', 'Tema', 'Notação Booleana', 'Símbolos Esquemáticos', 'Definições da Toolchain (ISE / Programadores)…', 'Procurar Atualizações…', 'Procurar Atualizações no Arranque', 'Atalhos de Teclado', 'Diga-nos Quem É…']);
   // (Keyboard Shortcuts' drawing keys in Portuguese, #4123)
   await settingsMenu(page, 'Atalhos de Teclado');
   await page.waitDialog('Atalhos de Teclado');
@@ -77,11 +78,6 @@ uiTest('#1314 the header\'s Settings: About, Interface, Language, Theme, Check f
   await page.key('Escape');
   await page.waitNoDialog();
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en'));
-  // Interface ▸ ISE style: the ISE style interface (no header buttons there), its menus
-  await settingsMenu(page, 'Interface', 'ISE style');
-  await page.waitFor(() => document.documentElement.dataset.ui === 'ise');
-  assert.equal(await page.eval(() => document.getElementById('settings-btn').getClientRects().length), 0);
-  await page.eval(async () => (await import('/js/silinx.js')).setInterface('silinx'));
 }, { ui: 'silinx' });
 
 uiTest('Silinx interface by default: the Tasks layout, header with search and the tasks, Design\'s tabs on top, tabs on top, empty state', E, async (page) => {
@@ -129,71 +125,33 @@ uiTest('Silinx interface by default: the Tasks layout, header with search and th
   assert.equal(await page.eval(() => document.querySelector('.left-page[data-page=design]').hidden), false);
 }, O);
 
-uiTest('View ▸ Interface: the ISE style look and back, live and remembered after a reload', E, async (page) => {
+// #6331: the ISE style interface retired, the Silinx one the only one: no View ▸ Interface to choose (the menu comes back
+// with a second interface); setInterface('ise') does nothing
+uiTest('#6331 View ▸ Interface: none, the Silinx interface the only one; the retired ISE style one not to choose', E, async (page) => {
   await page.waitForSelector('#start-page .start-box');
-  let subs = await subMenu(page, 'View', 'Interface');
-  // (Silinx, the Tasks layout, and ISE style: #1149)
-  assert.deepEqual(subs, [{ label: 'Silinx', checked: true }, { label: 'ISE style', checked: false }]);
-  await subMenu(page, 'View', 'Interface', 'ISE style');
-  await page.waitFor(() => document.documentElement.dataset.ui === 'ise');
-  const C = await page.eval(() => {
-    const r = (id) => document.getElementById(id).getBoundingClientRect();
-    const shown = (id) => document.getElementById(id).getClientRects().length > 0;
-    return {
-      title: shown('title-text'), search: shown('top-actions'), tasks: document.getElementById('task-switch')?.getClientRects().length ?? 0,
-      tabsBelow: r('doc-tabs').top > r('workspace').top,
-      leftTabsBelow: r('left-tabs').top > r('left-pages').top,   // (with no project, the Start tab alone, #4322)
-      icons: [...document.querySelectorAll('#toolbar .tb-btn:not(#phone-more)')].filter((b) => !b.getClientRects().length).length,   // (the phone's More tools, under 600 px only, #5244)
-      stored: localStorage.getItem('silinx.ui'),
-    };
-  });
-  assert.deepEqual(C, { title: true, search: false, tasks: 0, tabsBelow: true, leftTabsBelow: true, icons: 0, stored: 'ise' });
-  // View ▸ Theme in the ISE style look too (#2676)
-  assert.ok((await page.openMenu('View')).some((x) => x.label === 'Theme'));
+  const view = (await page.openMenu('View')).map((x) => x.label);
   await page.closeMenus();
-  // remembered: the page loads in the ISE style look
-  await page.reload();
-  assert.deepEqual(await ui(page), { ui: 'ise', theme: 'light' });
-  subs = await subMenu(page, 'View', 'Interface');
-  assert.deepEqual(subs.map((s) => s.checked), [false, true]);
-  await subMenu(page, 'View', 'Interface', 'Silinx');
-  await page.waitFor(() => document.documentElement.dataset.ui === 'silinx' && document.documentElement.dataset.layout === 'tasks' && document.getElementById('task-switch'));
-  assert.ok((await page.openMenu('View')).some((x) => x.label === 'Theme'));
-  await page.closeMenus();
+  assert.ok(view.includes('Theme') && view.includes('Language'), view.join(' | '));
+  assert.ok(!view.includes('Interface'), view.join(' | '));
+  await page.eval(async () => (await import('/js/silinx.js')).setInterface('ise'));
+  assert.deepEqual(await page.eval(() => [document.documentElement.dataset.ui, document.documentElement.dataset.layout, localStorage.getItem('silinx.ui')]), ['silinx', 'tasks', null]);
 }, O);
 
-// #987: neither interface's header shows the product and version (Silinx 15.12.0): the ISE style title bar the project
-// and its document, the Silinx header the logo and the project; the product and version the logo's tooltip and the
-// window's title
-uiTest('#987 the header: the project and its document, not the product and version, in the Silinx and ISE style interfaces', E, async (page) => {
+// #987: the Silinx header does not show the product and version (Silinx 15.12.0): the logo and the project; the product
+// and version the logo's tooltip and the window's title
+uiTest('#987 the header: the project, not the product and version', E, async (page) => {
   const head = () => page.eval(() => ({ text: document.getElementById('titlebar').innerText.replace(/\s+/g, ' ').trim(),
     logo: document.querySelector('#titlebar .app-logo').title, window: document.title }));
-  for (const look of ['ISE style', 'Silinx']) {
-    await subMenu(page, 'View', 'Interface', look);
-    await page.waitFor((l) => document.documentElement.dataset.ui === l, [look === 'ISE style' ? 'ise' : 'silinx']);
-    const none = await head();
-    assert.doesNotMatch(none.text, /Silinx|\d+\.\d+\.\d+/, look);
-    assert.match(none.logo, /^Silinx \S/, look);
-    assert.match(none.window, /^Silinx \S+( \(.*\))?$/, look);   // (no \"Project Navigator\" in the tab, #3224)
-    if (look === 'ISE style') assert.equal(none.text, 'S Project Navigator');
-  }
+  const none = await head();
+  assert.doesNotMatch(none.text, /Silinx|\d+\.\d+\.\d+/);
+  assert.match(none.logo, /^Silinx \S/);
+  assert.match(none.window, /^Silinx \S+( \(.*\))?$/);   // (no \"Project Navigator\" in the tab, #3224)
   await makeProject(env, { name: 'HeadPj', template: 'gates' });
   await page.openProject('HeadPj');
-  for (const look of ['ISE style', 'Silinx']) {
-    await subMenu(page, 'View', 'Interface', look);
-    await page.waitFor((l) => document.documentElement.dataset.ui === l, [look === 'ISE style' ? 'ise' : 'silinx']);
-    const pj = await head();
-    assert.doesNotMatch(pj.text, /Silinx|\d+\.\d+\.\d+/, look);
-    assert.match(pj.window, /^HeadPj — Silinx \S/, look);
-    assert.match(pj.text, look === 'ISE style' ? /^S HeadPj - \[.+\]$/ : /^S$/, look);   // (Silinx: no project chip, #1042; the project in the window's title and in Design)
-  }
-  // in Portuguese the ISE style title bar's Design Summary too (#1007)
-  await subMenu(page, 'View', 'Interface', 'ISE style');
-  await page.waitFor(() => document.documentElement.dataset.ui === 'ise');
-  await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
-  await page.waitFor(() => document.getElementById('title-text').textContent === 'HeadPj - [Resumo do Projeto]', [], { what: 'Portuguese' });
-  await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en'));
-  await subMenu(page, 'View', 'Interface', 'Silinx');
+  const pj = await head();
+  assert.doesNotMatch(pj.text, /Silinx|\d+\.\d+\.\d+/);
+  assert.match(pj.window, /^HeadPj — Silinx \S/);
+  assert.equal(pj.text, 'S');   // (no project chip, #1042; the project in the window's title and in Design)
 }, O);
 
 uiTest('theme: follows the system, View ▸ Theme ▸ Dark / Light / System, header button; remembered', E, async (page) => {
@@ -233,67 +191,6 @@ uiTest('theme: follows the system, View ▸ Theme ▸ Dark / Light / System, hea
   await page.waitFor(() => document.documentElement.dataset.theme === 'light');
   assert.equal(await page.eval(() => localStorage.getItem('silinx.theme')), 'system');
 }, O);
-
-// #2676: the ISE style interface has the three themes of the Silinx one: View ▸ Theme ▸ System / Light / Dark (in Portuguese
-// Ver ▸ Tema ▸ Sistema / Claro / Escuro), the system followed, a choice remembered and set before the first paint; its look
-// dark: the title bar, the menu bar, the toolbar, the panes and their captions, the console, the status bar, a dialog, the
-// HDL editor
-uiTest('#2676 the ISE style interface\'s theme: View ▸ Theme ▸ System / Light / Dark, follows the system, remembered, a dark look; Portuguese', E, async (page) => {
-  const DARK = ['body', '#titlebar', '#menubar', '#toolbar', '#left .ise-panel > .caption', '#left .ise-panel', '#console-wrap', '#statusbar'];
-  // (the luminance of an element's background, its gradient's first colour when it has one: the ISE look's bars; the
-  // element shown: WebKit keeps the old style of one under display: none, the left pane's hidden pages, #2906)
-  const lumsOf = (sels) => page.eval((ss) => ss.map((s) => {
-    const cs = getComputedStyle([...document.querySelectorAll(s)].find((e) => e.getClientRects().length) || document.querySelector(s));
-    const c = (/rgba?\([^)]*\)/.exec(cs.backgroundImage) || [cs.backgroundColor])[0].match(/[\d.]+/g).map(Number);
-    return c.length > 3 && c[3] === 0 ? NaN : +((0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]) / 255).toFixed(2);
-  }), sels);
-  const lums = () => lumsOf(DARK);
-  await page.eval(() => localStorage.setItem('silinx.ui', 'ise'));
-  await page.reload();
-  await page.waitFor(() => window.SilinxApp && document.querySelector('#menubar .item'), [], { what: 'app boot' });
-  assert.deepEqual(await ui(page), { ui: 'ise', theme: 'light' });
-  await page.eval(LUM);
-  assert.ok((await lums()).every((l) => l > 0.6), `light by default: ${await lums()}`);
-  // the system switches to dark: the page follows (theme = System)
-  await page.send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-color-scheme', value: 'dark' }] });
-  await page.waitFor(() => document.documentElement.dataset.theme === 'dark', [], { what: 'dark from the system' });
-  assert.ok((await lums()).every((l) => l < 0.3), `dark: ${await lums()}`);
-  assert.equal(await page.eval(() => getComputedStyle(document.documentElement).colorScheme), 'dark');
-  // View ▸ Theme ▸ Light: fixed, whatever the system says
-  assert.deepEqual(await subMenu(page, 'View', 'Theme'), [{ label: 'System', checked: true }, { label: 'Light', checked: false }, { label: 'Dark', checked: false }]);
-  await subMenu(page, 'View', 'Theme', 'Light');
-  await page.waitFor(() => document.documentElement.dataset.theme === 'light');
-  assert.equal(await page.eval(() => localStorage.getItem('silinx.theme')), 'light');
-  assert.ok((await lums()).every((l) => l > 0.6), 'light, the system dark');
-  // View ▸ Theme ▸ Dark, the system light: dark, also after a reload (the early script of index.html)
-  await subMenu(page, 'View', 'Theme', 'Dark');
-  await page.send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-color-scheme', value: 'light' }] });
-  await page.waitFor(() => document.documentElement.dataset.theme === 'dark');
-  assert.equal(await page.eval(() => localStorage.getItem('silinx.theme')), 'dark');
-  await page.reload();
-  assert.deepEqual(await ui(page), { ui: 'ise', theme: 'dark' });
-  await page.waitFor(() => window.SilinxApp && document.querySelector('#menubar .item'), [], { what: 'app boot' });
-  await page.eval(LUM);
-  assert.ok((await lums()).every((l) => l < 0.3), 'dark after a reload');
-  // a dialog and the HDL editor dark
-  await page.menu('Help', 'About Silinx');
-  await page.waitDialog();
-  assert.ok((await lumsOf(['.dlg', '.dlg-title', '.dlg .btn'])).every((l) => l < 0.3), 'a dark dialog');
-  await page.eval(() => document.querySelectorAll('.dlg-overlay').forEach((d) => d.remove()));
-  await makeProject(env, { name: 'IseDarkPj', template: 'blinky' });
-  await page.openProject('IseDarkPj');
-  await page.eval(() => window.SilinxApp.openFile('src/top.vhd'));
-  await page.waitForSelector('.doc:not([hidden]) .cm-editor');
-  assert.ok((await lumsOf(['.doc:not([hidden]) .cm-editor', '.doc:not([hidden]) .editor-bar'])).every((l) => l < 0.3), 'a dark editor');
-  // in Portuguese: Ver ▸ Tema ▸ Sistema / Claro / Escuro
-  await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
-  assert.deepEqual(await subMenu(page, 'Ver', 'Tema'), [{ label: 'Sistema', checked: false }, { label: 'Claro', checked: false }, { label: 'Escuro', checked: true }]);
-  await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en'));
-  // back to System: light, as the system
-  await subMenu(page, 'View', 'Theme', 'System');
-  await page.waitFor(() => document.documentElement.dataset.theme === 'light');
-  assert.equal(await page.eval(() => localStorage.getItem('silinx.theme')), 'system');
-});
 
 uiTest('command palette: Ctrl+K, search, arrow keys, Enter runs a command or opens a file, Escape, header button', E, async (page) => {
   await makeProject(env, { name: 'PalPj', template: 'blinky' });
@@ -374,8 +271,7 @@ uiTest('Portuguese: the Silinx header, buttons, empty state and palette are tran
     search: 'Procurar comandos e ficheiros…', tasks: ['Projetar', 'Simular', 'Emular', 'Implementar'],
     empty: 'Abra uma fonte no painel Projeto.', settings: 'Definições',
   });
-  const subs = await subMenu(page, 'Ver', 'Interface');
-  assert.deepEqual(subs.map((s) => s.label), ['Silinx', 'Estilo ISE']);
+  assert.deepEqual((await subMenu(page, 'Ver', 'Tema')).map((s) => s.label), ['Sistema', 'Claro', 'Escuro']);
   // the palette in Portuguese: found by the Portuguese and by the English name
   await page.key('k', { modifiers: CTRL });
   await page.waitForSelector('.pal-overlay');

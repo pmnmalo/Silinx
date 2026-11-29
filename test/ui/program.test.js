@@ -118,7 +118,9 @@ uiTest('#1024 Program FPGA with no programming file, or an old one: implement fi
   const log = await page.consoleText();
   const built = log.indexOf('Process "Generate Programming File" completed successfully\n');
   assert.ok(built > 0 && built < log.indexOf('Programming FPGA (SRAM)...'), log.slice(-2000));
-  // up to date: programmed at once
+  // up to date: programmed at once (iMPACT brought to the front again after the implementation)
+  await page.eval(() => window.SilinxApp.openImpact());
+  await page.waitFor((s) => !!document.querySelector(s), [PROGRAM_FPGA], { what: 'Program FPGA' });
   await page.click(PROGRAM_FPGA);
   await page.waitFor(() => window.__programmed.length === 2, [], { what: 'programmed again' });
   assert.equal(await question(page), null);

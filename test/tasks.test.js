@@ -249,20 +249,22 @@ test('index.html: the Silinx interface (the Tasks one, #1149) before the first p
       { documentElement: d }, { getItem: (k) => store[k] ?? null, setItem: (k, v) => { store[k] = String(v); } }, {}, () => ({ matches: false }), { pathname });
     return attrs;
   };
-  // (the Silinx interface, the default, is the Tasks one, #1149: a stored tasks, or anything but ise)
+  // (the Silinx interface, the default, is the Tasks one, #1149: a stored tasks, or anything; the retired ISE style
+  // one's ise or classic too, #6331: left for web/js/silinx.js to migrate, with its Console line)
   const silinx = { 'data-ui': 'silinx', 'data-layout': 'tasks', 'data-theme': 'dark', 'data-drawer': 'open' };
-  for (const ui of ['silinx', 'tasks', 'retro', null]) assert.deepEqual(run(ui), silinx, String(ui));
-  // (the ISE style interface with its theme too, dark as stored: #2676)
-  assert.deepEqual(run('ise'), { 'data-ui': 'ise', 'data-theme': 'dark', 'data-drawer': 'open' });
+  for (const ui of ['silinx', 'tasks', 'ise', 'classic', 'retro', null]) assert.deepEqual(run(ui), silinx, String(ui));
+  const retired = { 'silinx.ui': 'ise', 'silinx.theme': 'dark' };
+  run(null, { store: retired });
+  assert.equal(retired['silinx.ui'], 'ise', 'not rewritten here');
   // the site's development edition (dev/) reads its own keys (#1243): not the stable edition's
-  const both = { 'silinx.ui': 'ise', 'silinx.theme': 'light', 'silinx.drawer': 'closed', 'silinx.dev.ui': 'silinx', 'silinx.dev.theme': 'dark' };
+  const both = { 'silinx.ui': 'silinx', 'silinx.theme': 'light', 'silinx.drawer': 'closed', 'silinx.dev.ui': 'silinx', 'silinx.dev.theme': 'dark' };
   assert.deepEqual(run(null, { pathname: '/Silinx/dev/', store: both }), silinx);
-  assert.deepEqual(run(null, { pathname: '/Silinx/', store: both }), { 'data-ui': 'ise', 'data-theme': 'light', 'data-drawer': 'closed' });
+  assert.deepEqual(run(null, { pathname: '/Silinx/', store: both }), { ...silinx, 'data-theme': 'light', 'data-drawer': 'closed' });
   // #2451 a preference saved with an old id: shown with its new one and stored so, once (web/js/silinx.js LEGACY_INTERFACES)
-  const old = { 'silinx.ui': 'classic', 'silinx.dev.ui': 'modern', 'silinx.theme': 'dark', 'silinx.dev.theme': 'dark' };
-  assert.deepEqual(run(null, { store: old }), { 'data-ui': 'ise', 'data-theme': 'dark', 'data-drawer': 'open' });
+  const old = { 'silinx.ui': 'modern', 'silinx.dev.ui': 'modern', 'silinx.theme': 'dark', 'silinx.dev.theme': 'dark' };
+  assert.deepEqual(run(null, { store: old }), silinx);
   assert.deepEqual(run(null, { pathname: '/Silinx/dev/', store: old }), silinx);
-  assert.deepEqual([old['silinx.ui'], old['silinx.dev.ui']], ['ise', 'silinx']);
+  assert.deepEqual([old['silinx.ui'], old['silinx.dev.ui']], ['silinx', 'silinx']);
   const kept = { 'silinx.ui': 'tasks', 'silinx.theme': 'dark' };
   assert.deepEqual(run(null, { store: kept }), silinx);
   assert.equal(kept['silinx.ui'], 'tasks', 'only the old ids rewritten');

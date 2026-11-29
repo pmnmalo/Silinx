@@ -1,5 +1,5 @@
 // web/js/silinx.js: the interface and theme preferences, and the matching of the command palette;
-// web/index.html + web/css/silinx.css: the two interfaces share one page.
+// web/index.html + web/css/silinx.css: the interfaces share one page (the Silinx one alone since #6331).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -21,8 +21,7 @@ test('preferences: the Silinx interface following the system theme by default; i
   mem.clear();
   assert.equal(M.getInterface(), 'silinx');
   assert.equal(M.getTheme(), 'system');
-  mem.set(M.UI_KEY, 'ise'); mem.set(M.THEME_KEY, 'dark');
-  assert.equal(M.getInterface(), 'ise');
+  mem.set(M.THEME_KEY, 'dark');
   assert.equal(M.getTheme(), 'dark');
   mem.set(M.UI_KEY, 'retro'); mem.set(M.THEME_KEY, 'purple');
   assert.equal(M.getInterface(), 'silinx');
@@ -30,17 +29,20 @@ test('preferences: the Silinx interface following the system theme by default; i
   assert.equal(M.readPref('x', ['a', 'b'], 'b'), 'b');
 });
 
-test('#2451 a preference saved with an old id (modern, classic) migrated once to its new one (silinx, ise)', async () => {
-  assert.deepEqual({ ...M.LEGACY_INTERFACES }, { modern: 'silinx', classic: 'ise' });
-  for (const [old, now] of Object.entries(M.LEGACY_INTERFACES)) {
+test('#2451 #6331 a preference saved with an old id (modern) or a retired interface\'s (ise, classic) migrated once to the Silinx one', async () => {
+  assert.deepEqual({ ...M.LEGACY_INTERFACES }, { modern: 'silinx' });
+  assert.deepEqual({ ...M.RETIRED_INTERFACES }, { ise: 'silinx', classic: 'silinx' });
+  for (const [old, now, retired] of [['modern', 'silinx', null], ['ise', 'silinx', 'ise'], ['classic', 'silinx', 'classic']]) {
     mem.clear(); mem.set(M.UI_KEY, old);
-    assert.equal(M.migrateInterface(), now, old);
-    assert.equal(mem.get(M.UI_KEY), now, `${old}: stored with its new id`);
-    assert.equal(M.getInterface(), now, old);
-    assert.equal(M.migrateInterface(), now, `${old}: once (nothing left to migrate)`);
+    const fresh = await import(`../web/js/silinx.js?migrate=${old}`);   // (on load: the module migrates it)
+    assert.equal(mem.get(M.UI_KEY), now, `${old}: stored with the id shown`);
+    assert.equal(fresh.getInterface(), now, old);
+    assert.equal(fresh.retiredInterface(), retired, `${old}: the Console's line (web/js/app.js) only for a retired one`);
+    assert.equal(fresh.migrateInterface(), now, `${old}: once (nothing left to migrate)`);
+    assert.equal(fresh.retiredInterface(), retired, `${old}: still what this load migrated`);
   }
-  // the new ids, a Tasks of before (#1131), anything else and nothing: left as they are
-  for (const v of ['silinx', 'ise', 'tasks', 'retro', 'constructor']) {
+  // the ids now, a Tasks of before (#1131), anything else and nothing: left as they are
+  for (const v of ['silinx', 'tasks', 'retro', 'constructor']) {
     mem.clear(); mem.set(M.UI_KEY, v);
     assert.equal(M.migrateInterface(), v, v);
     assert.equal(mem.get(M.UI_KEY), v, v);
@@ -48,14 +50,11 @@ test('#2451 a preference saved with an old id (modern, classic) migrated once to
   mem.clear();
   assert.equal(M.migrateInterface(), null);
   assert.equal(mem.has(M.UI_KEY), false, 'nothing written');
+  assert.equal(M.retiredInterface(), null, 'none on a load with none');
   // the development edition's key (dev/, #1243): its own preference migrated too
-  mem.set('silinx.dev.ui', 'classic');
-  assert.equal(M.migrateInterface('silinx.dev.ui'), 'ise');
-  // on load: a page whose module is loaded fresh finds the old id rewritten
-  mem.clear(); mem.set(M.UI_KEY, 'classic');
-  const fresh = await import(`../web/js/silinx.js?migrate=${Date.now()}`);
-  assert.equal(mem.get(M.UI_KEY), 'ise');
-  assert.equal(fresh.getInterface(), 'ise');
+  mem.set('silinx.dev.ui', 'ise');
+  assert.equal(M.migrateInterface('silinx.dev.ui'), 'silinx');
+  assert.equal(mem.get('silinx.dev.ui'), 'silinx');
   // no storage (a private window's, blocked): no error
   const saved = globalThis.localStorage;
   Object.defineProperty(globalThis, 'localStorage', { get() { throw new Error('blocked'); }, configurable: true });
@@ -63,13 +62,15 @@ test('#2451 a preference saved with an old id (modern, classic) migrated once to
   mem.clear();
 });
 
-test('#2451 the interfaces\' names: one per interface, Silinx and ISE style (Silinx, Estilo ISE in Portuguese)', async () => {
+test('#2451 #6331 the interfaces\' names: one per interface, the Silinx one alone (a proper name, the same in Portuguese)', async () => {
   assert.deepEqual(Object.keys(M.INTERFACE_NAMES), M.INTERFACES, 'one name per interface, in their order');
-  assert.deepEqual(M.INTERFACES.map((id) => M.INTERFACE_NAMES[id].label), ['Silinx', 'ISE style']);
+  assert.deepEqual(M.INTERFACES.map((id) => M.INTERFACE_NAMES[id].label), ['Silinx']);
   assert.ok(Object.isFrozen(M.INTERFACE_NAMES));
-  // in Portuguese (web/js/i18n.js): ISE style translated, Silinx a proper name, the same (not in the dictionary)
   const { LOCALES } = await import('../web/js/i18n.js');
-  assert.deepEqual(M.INTERFACES.map((id) => LOCALES.pt.strings[M.INTERFACE_NAMES[id].label] ?? M.INTERFACE_NAMES[id].label), ['Silinx', 'Estilo ISE']);
+  assert.deepEqual(M.INTERFACES.map((id) => LOCALES.pt.strings[M.INTERFACE_NAMES[id].label] ?? M.INTERFACE_NAMES[id].label), ['Silinx']);
+  assert.equal(LOCALES.pt.strings['ISE style'], undefined, 'the retired one\'s name not translated any more');
+  // the retired interface's Console line, in Portuguese too
+  assert.equal(LOCALES.pt.strings['The ISE style interface is retired: Silinx opens in the Silinx interface.'], 'A interface ao estilo ISE foi retirada: o Silinx abre na interface Silinx.');
   // never AMD's trademark as an interface's name
   for (const { label } of Object.values(M.INTERFACE_NAMES)) assert.doesNotMatch(label, /Xilinx/);
 });
@@ -81,7 +82,7 @@ test('effectiveTheme: system follows the OS, light and dark are fixed', () => {
   assert.equal(M.effectiveTheme('dark', false), 'dark');
 });
 
-test('applyPrefs puts data-ui and data-theme on the root; the ISE style look follows the theme too (#2676)', () => {
+test('applyPrefs puts data-ui and data-theme on the root, following the theme (#2676)', () => {
   mem.clear();
   const r = fakeRoot();
   systemDark = true;
@@ -93,43 +94,38 @@ test('applyPrefs puts data-ui and data-theme on the root; the ISE style look fol
   mem.set(M.THEME_KEY, 'dark');
   M.applyPrefs(r);
   assert.equal(r.dataset.theme, 'dark');
-  mem.set(M.UI_KEY, 'ise');
-  assert.deepEqual(M.applyPrefs(r), { ui: 'ise', theme: 'dark', shown: 'dark' });
-  assert.equal(r.dataset.ui, 'ise');
-  assert.equal(r.dataset.theme, 'dark', 'the ISE look dark too');
   assert.equal(r.style.colorScheme, 'dark');
-  assert.equal(r.dataset.layout, undefined);
-  // light, and System following the OS, in the ISE look as in the Silinx one
   mem.set(M.THEME_KEY, 'light');
   assert.equal(M.applyPrefs(r).shown, 'light');
   mem.set(M.THEME_KEY, 'system');
   systemDark = true;
-  assert.deepEqual(M.applyPrefs(r), { ui: 'ise', theme: 'system', shown: 'dark' });
+  assert.deepEqual(M.applyPrefs(r), { ui: 'silinx', theme: 'system', shown: 'dark' });
   systemDark = false;
   assert.equal(M.applyPrefs(r).shown, 'light');
 });
 
 // #1149: the Tasks interface became the Silinx one (the default, in every build): its look and its layout by tasks;
 // a stored 'tasks' (the Tasks interface of before, #1131) the Silinx interface; no third one to choose
-test('#1149 the Silinx interface is the Tasks one: data-ui silinx, data-layout tasks; a stored tasks read as silinx', () => {
+test('#1149 #6331 the Silinx interface is the Tasks one, the only one: data-ui silinx, data-layout tasks; a stored tasks or ise read as silinx', () => {
   mem.clear();
-  assert.deepEqual(M.INTERFACES, ['silinx', 'ise']);
+  assert.deepEqual(M.INTERFACES, ['silinx']);
   globalThis.document = { documentElement: fakeRoot() };
   assert.equal(M.getInterface(), 'silinx', 'the default');
   const r = fakeRoot();
   mem.set(M.THEME_KEY, 'dark');
   assert.deepEqual(M.applyPrefs(r), { ui: 'silinx', theme: 'dark', shown: 'dark' });
   assert.deepEqual([r.dataset.ui, r.dataset.layout, r.dataset.theme], ['silinx', 'tasks', 'dark']);
-  for (const stored of ['tasks', 'retro']) {
+  for (const stored of ['tasks', 'ise', 'retro']) {
     mem.set(M.UI_KEY, stored);
     assert.equal(M.getInterface(), 'silinx', stored);
     assert.deepEqual([M.applyPrefs(r).ui, r.dataset.ui, r.dataset.layout], ['silinx', 'silinx', 'tasks'], stored);
   }
-  // the ISE style interface: no layout of its own; back to the Silinx one
-  M.setInterface('ise');
-  assert.deepEqual([mem.get(M.UI_KEY), document.documentElement.dataset.ui, document.documentElement.dataset.layout], ['ise', 'ise', undefined]);
-  M.setInterface('tasks');
-  assert.equal(mem.get(M.UI_KEY), 'ise', 'no Tasks to choose');
+  // the retired ISE style interface, the Tasks one of before: not to choose
+  mem.set(M.UI_KEY, 'silinx');
+  for (const id of ['ise', 'tasks']) {
+    M.setInterface(id);
+    assert.deepEqual([mem.get(M.UI_KEY), document.documentElement.dataset.ui, document.documentElement.dataset.layout], ['silinx', undefined, undefined], id);
+  }
   M.setInterface('silinx');
   assert.deepEqual([mem.get(M.UI_KEY), document.documentElement.dataset.ui, document.documentElement.dataset.layout], ['silinx', 'silinx', 'tasks']);
 });
@@ -139,15 +135,16 @@ test('setInterface / setTheme store valid values and notify the listeners', () =
   globalThis.document = { documentElement: fakeRoot() };
   const seen = [];
   const off = M.onPrefsChange((p) => seen.push(p));
-  M.setInterface('ise');
+  M.setInterface('silinx');
   M.setTheme('dark');
   M.setTheme('neon');            // ignored
+  M.setInterface('ise');         // ignored (retired, #6331)
   M.setInterface('retro');       // ignored
   off();
   M.setTheme('light');           // no longer heard
-  assert.equal(mem.get(M.UI_KEY), 'ise');
+  assert.equal(mem.get(M.UI_KEY), 'silinx');
   assert.equal(mem.get(M.THEME_KEY), 'light');
-  assert.deepEqual(seen.map((p) => [p.ui, p.theme]), [['ise', 'system'], ['ise', 'dark']]);
+  assert.deepEqual(seen.map((p) => [p.ui, p.theme]), [['silinx', 'system'], ['silinx', 'dark']]);
   M.setInterface('silinx'); M.setTheme('dark');
   M.toggleTheme();
   assert.equal(mem.get(M.THEME_KEY), 'light');

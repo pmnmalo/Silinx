@@ -49,10 +49,11 @@
     b.appendChild(p); b.appendChild(a); d.appendChild(b); d.lang = pt ? 'pt' : 'en';
     return;
   }
-  /* a preference saved with the ids of before (#2451) migrated once: web/js/silinx.js LEGACY_INTERFACES */
-  try { var v = localStorage.getItem(k + 'ui'), was = v; v = v === 'modern' ? 'silinx' : v === 'classic' ? 'ise' : v;
+  /* a preference saved with the ids of before (#2451) migrated once: web/js/silinx.js LEGACY_INTERFACES; a retired
+     interface's (ise, classic: #6331) shown as the Silinx one, web/js/silinx.js migrating it with its Console line */
+  try { var v = localStorage.getItem(k + 'ui'), was = v; v = v === 'modern' ? 'silinx' : v;
     if (v !== was) localStorage.setItem(k + 'ui', v);
-    ui = v === 'ise' ? 'ise' : 'silinx'; th = localStorage.getItem(k + 'theme') || 'system'; } catch (e) {}
+    ui = ['silinx'].indexOf(v) >= 0 ? v : 'silinx'; th = localStorage.getItem(k + 'theme') || 'system'; } catch (e) {}
   var dark = th === 'dark' || (th !== 'light' && window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches);
   d.setAttribute('data-ui', ui); if (ui === 'silinx') d.setAttribute('data-layout', 'tasks');
   d.setAttribute('data-theme', dark ? 'dark' : 'light');

@@ -12,7 +12,7 @@ import { primitiveSources } from '/core/unisim.js';
 import * as wiz from './wizards.js';
 import { PRODUCT, VERSION_LABEL } from '/core/version.js';
 import { startI18n, t } from './i18n.js';
-import { applyPrefs } from './silinx.js';
+import { applyPrefs, retiredInterface } from './silinx.js';
 import { initDrawer, drawerGiveWay, leftTabClicked } from './narrow.js';
 import { initPhone } from './phone.js';
 import { mountPhoneToolbar, fitPhoneMenus } from './phone-toolbar.js';
@@ -928,6 +928,7 @@ async function boot() {
     : resumed?.role === 'follower' && await (await import('./collab-follow.js')).resumeFollowing(resumed);
   // (one pasted into this tab's address bar later: only the fragment changes, the page is not loaded again, #3318)
   log(`${PRODUCT} ${VERSION_LABEL} Project Navigator — HDL design, schematics, behavioural simulation and Xilinx FPGA implementation/programming.`, 'info');
+  if (retiredInterface()) appLog('The ISE style interface is retired: Silinx opens in the Silinx interface.', 'info');   // (once: the preference migrated, #6331; in the interface's language)
   if (api.standalone) {
     const st = await api.initStorage().catch(() => api.storage());
     const where = st.kind === 'folder' ? `in the folder '${st.folder}' on the disk (File > Use Browser Storage to keep them in this browser)`

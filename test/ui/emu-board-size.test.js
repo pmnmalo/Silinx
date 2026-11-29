@@ -1,6 +1,5 @@
-// UI: the Board Emulator's board drawn at the same size in both interfaces (#5118): the ISE style interface fits it to
-// its room as the Silinx interface does (web/js/tasks-emu.js, the Silinx interface's size the reference), refitted when
-// the window changes or the emulator's tab is brought to the front again.
+// UI: the Board Emulator's board fitted to its room (#5118, web/js/tasks-emu.js), refitted when the window changes or the
+// emulator's tab is brought to the front again.
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { setupUi, uiTest, makeProject } from './harness.js';
@@ -52,37 +51,25 @@ const fitted = (page, what) => page.waitFor(async () => {
   return zoom === want && { w: Math.round(r.width), h: Math.round(r.height), zoom: +zoom };
 }, [], { what: `the board fitted to its room (${what})` });
 
-const toInterface = async (page, ui) => {
-  await page.eval(async (u) => (await import('/js/silinx.js')).setInterface(u), ui);
-  await page.waitFor((u) => document.documentElement.dataset.ui === u, [ui], { what: `the ${ui} interface` });
-};
-
-// each board in each window measured in the Silinx interface, then in the ISE style one (the same page): fitted to its
-// room in both. In a large window both at the largest zoom, 1.5: the same size. In a laptop's the room of the ISE
-// style interface may differ by a few pixels (its Design pane, its Console below the emulator), the board's size too:
-// the width decides the Basys2's, as wide in both (within a hundredth of the zoom); the height the Nexys2's, lower in
-// the ISE style interface (its Console).
+// each board in each window fitted to its room (the ISE style interface's, which fitted it as the Silinx one does, retired,
+// #6331): in a large window at the largest zoom, 1.5; in a laptop's below 1
 const CASES = [['basys2', 2560, 1600], ['nexys2', 2560, 1600], ['basys2', 1400, 900], ['nexys2', 1400, 900], ['basys2', 1100, 700]];
-uiTest('#5118 the emulator\'s board fitted to the window in both interfaces, as large in the ISE style one as in the Silinx one', E, async (page) => {
+uiTest('#5118 the emulator\'s board fitted to the window, at the largest zoom in a large one', E, async (page) => {
   for (const [board, w, h] of CASES) {
-    await toInterface(page, 'silinx');
     await page.setViewport(w, h);
     await emulatorOn(page, board, `Size-${board}-${w}`);
-    const silinx = await fitted(page, `${board}, ${w}×${h}, Silinx`);
-    await toInterface(page, 'ise');
-    const ise = await fitted(page, `${board}, ${w}×${h}, ISE style`);
-    const what = `${board} in ${w}×${h}: ${JSON.stringify({ silinx, ise })}`;
-    if (w === 2560) assert.deepEqual(ise, { ...silinx, zoom: 1.5 }, what);
-    else if (board === 'basys2') assert.ok(Math.abs(ise.zoom - silinx.zoom) <= 0.011 && ise.zoom < 1, what);
-    else assert.ok(ise.zoom <= silinx.zoom && ise.zoom >= 0.7 && ise.zoom < 1, what);
+    const silinx = await fitted(page, `${board}, ${w}×${h}`);
+    const what = `${board} in ${w}×${h}: ${JSON.stringify(silinx)}`;
+    if (w === 2560) assert.equal(silinx.zoom, 1.5, what);
+    else assert.ok(silinx.zoom >= 0.5 && silinx.zoom < 1, what);
   }
-  // the window made smaller while the HDL file is in front: the emulator fitted again once its tab is clicked
+  // the window made smaller while the HDL file is in front: the emulator fitted again once Emulate is chosen again
   await page.setViewport(2560, 1600);
   await fitted(page, 'a large window');
   await page.eval(() => window.SilinxApp.openFile('src/blink.vhd'));
   await page.waitFor(() => window.Silinx.active?.id !== 'emulator', [], { what: 'the HDL file in front' });
   await page.setViewport(1400, 900);
-  await page.click('#doc-tabs .tab .tlabel', { text: 'Board Emulator (blink)' });
+  await page.click('#task-switch .task-btn[data-task="emu"]');
   await page.waitFor(() => window.Silinx.active?.id === 'emulator', [], { what: 'the emulator in front' });
   assert.ok((await fitted(page, 'smaller again')).zoom < 1);
   assert.deepEqual(page.console.filter((c) => c.type === 'warning' || c.type === 'warn' || c.type === 'error').map((c) => c.text), []);

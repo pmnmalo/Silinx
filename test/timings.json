@@ -1311,7 +1311,6 @@
   "test/ui/ink-table.test.js": 13.1,
   "test/ui/ink.test.js": 42,
   "test/ui/inout.test.js": 13.2,
-  "test/ui/interface-names.test.js": 5.6,
   "test/ui/interface-parity.test.js": 42.2,
   "test/ui/ise-toolbar.test.js": 7.5,
   "test/ui/isim-console.test.js": 6.4,
