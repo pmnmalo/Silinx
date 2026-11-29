@@ -34,3 +34,14 @@ test('#5721 a file not served: a 404 as JSON, its name not repeated; nothing dow
   const kept = d => (fs.existsSync(path.join(tmp, d)) ? fs.readdirSync(path.join(tmp, d)) : []);
   assert.deepEqual([kept('rp2040'), kept('jspi')], [[], []]);
 });
+
+test('#6244 the Spartan-6\'s and the 7-series\' nextpnr: the package installed served (else the copy the server keeps)', async () => {
+  for (const [route, name] of [['/vendor/nextpnr-spartan6/', 'nextpnr-himbaechel-spartan6'], ['/vendor/nextpnr-xc7/', 'nextpnr-himbaechel-xc7']]) {
+    const dir = path.join(import.meta.dirname, '..', 'node_modules/@silinx', name);
+    const r = await fetch(base + route + 'gen/bundle.js');
+    assert.equal(r.status, 200, route);
+    assert.equal(await r.text(), fs.readFileSync(path.join(dir, 'gen/bundle.js'), 'utf8'), route);
+    assert.equal((await fetch(base + route + 'gen/none.js')).status, 404, route);
+  }
+  assert.equal(fs.existsSync(path.join(tmp, 'cfg', 'nextpnr')), false, 'nothing downloaded');
+});

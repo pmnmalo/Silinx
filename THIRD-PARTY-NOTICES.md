@@ -2855,6 +2855,8 @@ The WASI SDK 34's runtime libraries (wasi-libc, libc++, libc++abi, libunwind; li
 Licensed under the Apache License v2.0 with LLVM Exceptions (wasi-libc also MIT and CC0 parts): https://github.com/WebAssembly/wasi-libc/blob/main/LICENSE and https://llvm.org/LICENSE.txt
 ```
 
+Not in silinx-<version>.zip: Silinx downloads it from npm's registry on its first use.
+
 ## @silinx/nextpnr-himbaechel-xc7 0.5.0 — ISC
 
 https://github.com/pmnmalo/nextpnr-spartan
@@ -3328,6 +3330,8 @@ The chip databases (in the package: chipdb/*.bin.gz) are built from Project X-Ra
 nextpnr-xilinx-meta (https://github.com/gatecat/nextpnr-xilinx-meta), both dedicated to the public domain: CC0 1.0 Universal
 (https://creativecommons.org/publicdomain/zero/1.0/).
 ```
+
+Not in silinx-<version>.zip: Silinx downloads it from npm's registry on its first use.
 
 ## @silinx/nextpnr-mistral 0.1.0 — ISC AND BSD-3-Clause
 

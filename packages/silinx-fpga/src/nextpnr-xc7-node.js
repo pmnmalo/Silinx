@@ -8,9 +8,9 @@ import { withChipdbFetch } from './nextpnr-chipdb-node.js';
 
 /** One run of nextpnr in a worker thread of its own (nextpnr-xc7-node-worker.js): run()'s arguments and result, so that several
  *  go at once (the best of 3 seeds, #3825); the process ended (Stop) ends it. */
-function runXc7Apart(args, files, onLine = () => {}) {
-  return new Promise((resolve, reject) => {
-    const w = new Worker(new URL('./nextpnr-xc7-node-worker.js', import.meta.url));
+function runXc7Apart(moduleUrl, args, files, onLine = () => {}) {
+  return moduleUrl().then(module => new Promise((resolve, reject) => {
+    const w = new Worker(new URL('./nextpnr-xc7-node-worker.js', import.meta.url), { workerData: { module } });
     const end = (f, x) => { w.terminate(); f(x); };
     w.on('message', m => {
       if (m.line !== undefined) onLine(m.line);
@@ -19,7 +19,7 @@ function runXc7Apart(args, files, onLine = () => {}) {
     });
     w.on('error', e => end(reject, e));
     w.postMessage({ args, files });
-  });
+  }));
 }
 
 /** How many nextpnr runs at once this computer takes (#3825): router2's 1.1 GB each (the xc7a35t) and a core each, with
@@ -30,8 +30,10 @@ export const xc7Parallel = (mem = os.totalmem(), cores = os.availableParallelism
 /** io.nextpnr.xc7 in this process: { run(args, files, onLine) -> files, chipdb(part, log) -> Uint8Array, router, runApart,
  *  parallel } (a database the release zip left out: downloaded, #2329). router2: 6 to 30 times faster than router1, its
  *  1.1 GB (the xc7a35t) a server's to spare, not a browser tab's (#3143); runApart: a run in a worker thread, parallel of them
- *  at once (#3825). In a process that may not start threads (Node's permission model without --allow-worker): none apart. */
-export const nextpnrXc7Node = () => ({
-  ...withChipdbFetch(nextpnrIo(() => import('@silinx/nextpnr-himbaechel-xc7'), 'runNextpnrHimbaechelXilinx')), router: 'router2',
-  ...(process.permission?.has('worker') !== false && { runApart: runXc7Apart, parallel: xc7Parallel() }),
+ *  at once (#3825). In a process that may not start threads (Node's permission model without --allow-worker): none apart.
+ *  load() the package's module and moduleUrl() its URL, which the worker threads import (the installed one; the local
+ *  server's: else the one it keeps, downloaded on first use, #6244). */
+export const nextpnrXc7Node = ({ load = () => import('@silinx/nextpnr-himbaechel-xc7'), moduleUrl = async () => import.meta.resolve('@silinx/nextpnr-himbaechel-xc7') } = {}) => ({
+  ...withChipdbFetch(nextpnrIo(load, 'runNextpnrHimbaechelXilinx')), router: 'router2',
+  ...(process.permission?.has('worker') !== false && { runApart: (...a) => runXc7Apart(moduleUrl, ...a), parallel: xc7Parallel() }),
 });

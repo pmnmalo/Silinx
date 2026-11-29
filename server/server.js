@@ -58,6 +58,15 @@ const decodedPath = req => { try { return decodeURIComponent(req.path); } catch 
 /** A loopback address (the server only reachable from this machine). */
 const isLoopback = host => ['127.0.0.1', 'localhost', '::1', '[::1]'].includes(String(host).toLowerCase()) || /^127\./.test(String(host)) || /^::ffff:127\./.test(String(host));
 
+/** A package's folder served (asset(dir)'s middleware): the installed package's, else the copy downloaded on first use and
+ *  kept (server/nextpnr-ice40-fetch.js ownFolder, #6244); a failed download a 502 that says why, tried again by the next request. */
+const keptAsset = (name, asset, vendorError) => {
+  let served = null;
+  return (req, res, next) => (served ||= import('./nextpnr-ice40-fetch.js').then(m => m.ownFolder(name, { log: line => console.log(line) }))
+    .then(dir => express.Router().use(asset(dir))).catch(e => { served = null; throw e; }))
+    .then(router => router(req, res, next), e => vendorError(res, e, /^$/));
+};
+
 export async function createApp({ host = '127.0.0.1', token = null, codes = createOpenCodes(), relay = relayConfig() } = {}) {
   const app = express();
   app.use(partsScope);   // (each request its own project parts, #4294)
@@ -231,8 +240,9 @@ export async function createApp({ host = '127.0.0.1', token = null, codes = crea
   // nextpnr in WebAssembly, its chip databases beside its bundle (the browser edition's nextpnr engine, #2136)
   app.use('/vendor/nextpnr-spartan', asset(path.join(ROOT, 'node_modules/@silinx/nextpnr-himbaechel-spartan3e')));
   // (the Spartan-6's, #2288)
-  app.use('/vendor/nextpnr-spartan6', asset(path.join(ROOT, 'node_modules/@silinx/nextpnr-himbaechel-spartan6')));
-  app.use('/vendor/nextpnr-xc7', asset(path.join(ROOT, 'node_modules/@silinx/nextpnr-himbaechel-xc7')));   // (the 7-series', #3143)
+  // (installed, else the copy this server keeps, downloaded on the first request: the release zip leaves them out, #6244)
+  app.use('/vendor/nextpnr-spartan6', keptAsset('@silinx/nextpnr-himbaechel-spartan6', asset, vendorError));
+  app.use('/vendor/nextpnr-xc7', keptAsset('@silinx/nextpnr-himbaechel-xc7', asset, vendorError));   // (the 7-series', #3143)
   // (the iCE40's nextpnr and icepack, when installed: not in the release zip, #2295)
   app.use('/vendor/nextpnr-ice40', asset(path.join(ROOT, 'node_modules/@yowasp/nextpnr-ice40')));
   app.use('/vendor/nextpnr-ecp5', asset(path.join(ROOT, 'node_modules/@yowasp/nextpnr-ecp5')));   // (the ECP5's, #2302)

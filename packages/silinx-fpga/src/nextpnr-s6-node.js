@@ -5,5 +5,7 @@
 import { nextpnrIo } from './nextpnr-io.js';
 import { withChipdbFetch } from './nextpnr-chipdb-node.js';
 
-/** io.nextpnr.spartan6 in this process: { run(args, files, onLine) -> files, chipdb(part, log) -> Uint8Array } (a database the release zip left out: downloaded, #2329). */
-export const nextpnrS6Node = () => withChipdbFetch(nextpnrIo(() => import('@silinx/nextpnr-himbaechel-spartan6'), 'runNextpnrHimbaechelSpartan6'));
+/** io.nextpnr.spartan6 in this process: { run(args, files, onLine) -> files, chipdb(part, log) -> Uint8Array } (a database the
+ *  package left out: downloaded, #2329); load() the package's module (the installed one; the local server's: else the one it
+ *  keeps, downloaded on first use, #6244). */
+export const nextpnrS6Node = (load = () => import('@silinx/nextpnr-himbaechel-spartan6')) => withChipdbFetch(nextpnrIo(load, 'runNextpnrHimbaechelSpartan6'));

@@ -35,7 +35,8 @@ const run = (cmd, args, cwd) => execFileSync(cmd, args, { cwd, stdio: ['ignore',
  *  (The README's and the guide's pictures stay: the guide read offline, #4556.) */
 const NOT_RELEASED = /^(packages\/silinx-fpga\/research\/s3e-device\/data|test|packages\/silinx-fpga\/test|research)\//;
 
-const NEXTPNR_PACKAGES = ['@silinx/nextpnr-himbaechel-spartan3e', '@silinx/nextpnr-himbaechel-spartan6', '@silinx/nextpnr-himbaechel-xc7'];
+// (the Spartan-6's and the 7-series' packages left out whole, downloaded on their first use, #6244)
+const NEXTPNR_PACKAGES = ['@silinx/nextpnr-himbaechel-spartan3e'];
 
 /**
  * The tracked files (as `git archive HEAD` gives them in a clean checkout, the release's case) with
@@ -80,7 +81,7 @@ function packageApp() {
     copyTracked(app);
     run('npm', ['ci', '--omit=dev', '--ignore-scripts', '--no-audit', '--no-fund'], app);
     unlinkWorkspaces(app);
-    // the iCE40's, the ECP5's, the Gowin's, the GateMate's and the Cyclone V's nextpnr: downloaded on their first use (#2444, #2302, #2303, #2431, #5377), but installed by npm ci (#2570)
+    // the iCE40's, the ECP5's, the Gowin's, the GateMate's, the Cyclone V's, the Spartan-6's and the 7-series' nextpnr: downloaded on their first use (#2444, #2302, #2303, #2431, #5377, #6244), but installed by npm ci (#2570)
     leaveOutDownloaded(app);
     // nextpnr's chip databases: downloaded on their first use (#2329)
     for (const pkg of NEXTPNR_PACKAGES) leaveOutChipdbs(path.join(app, 'node_modules', pkg));

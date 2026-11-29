@@ -12,7 +12,10 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { yosysWorkers, nextpnrNode, nextpnrS6Node, nextpnrXc7Node, ice40Io, ecp5Io, gowinIo, gatemateIo, mistralIo, loadDeviceCache, loadDb, loadBitDbS6, loadBitDbXc7 } from '../packages/silinx-fpga/src/node.js';
 import { runOpenFlow } from '../core/flow-ide.js';
-import { loadIce40, loadOwn, ownPackageFile } from './nextpnr-ice40-fetch.js';
+import { loadIce40, loadOwn, ownModuleUrl, ownPackageFile } from './nextpnr-ice40-fetch.js';
+
+// the Spartan-6's and the 7-series' nextpnr: installed, or downloaded on first use (the release zip leaves them out, #6244)
+const S6 = '@silinx/nextpnr-himbaechel-spartan6', XC7 = '@silinx/nextpnr-himbaechel-xc7';
 
 const spec = JSON.parse(fs.readFileSync(process.argv[2], 'utf8'));
 const { outDir, buildDir } = spec;
@@ -31,8 +34,8 @@ const io = {
   // (the Spartan-6's bit databases, packages/silinx-fpga/bitdb/s6, #732; the 7-series', bitdb/xc7, #3146)
   bitDb: () => (db ||= spec.family === 'spartan6' ? loadBitDbS6(spec.part) : spec.family === 'artix7' ? loadBitDbXc7(spec.part) : loadDb(`${spec.device}${spec.pkg}`, { graph: io.device(), dir: spec.bitDbDir })),
   yosys: yosysWorkers(),   // (the synthesis's mappings from the same netlist in parallel, #86)
-  nextpnr: { spartan3e: nextpnrNode(), spartan6: nextpnrS6Node(), ice40: ice40Io(() => loadIce40({ log: line => console.log(line) })),
-    xc7: nextpnrXc7Node(), ecp5: ecp5Io(() => loadOwn('@yowasp/nextpnr-ecp5', { log: line => console.log(line) })),
+  nextpnr: { spartan3e: nextpnrNode(), spartan6: nextpnrS6Node(() => loadOwn(S6, { log: line => console.log(line) })), ice40: ice40Io(() => loadIce40({ log: line => console.log(line) })),
+    xc7: nextpnrXc7Node({ load: () => loadOwn(XC7, { log: line => console.log(line) }), moduleUrl: () => ownModuleUrl(XC7, { log: line => console.log(line) }) }), ecp5: ecp5Io(() => loadOwn('@yowasp/nextpnr-ecp5', { log: line => console.log(line) })),
     gowin: gowinIo(() => loadOwn('@yowasp/nextpnr-himbaechel-gowin', { log: line => console.log(line) }), file => ownPackageFile('@yowasp/nextpnr-himbaechel-gowin', file)),
     gatemate: gatemateIo(() => loadOwn('@yowasp/nextpnr-himbaechel-gatemate', { log: line => console.log(line) })),
     cyclone5: mistralIo(() => loadOwn('@silinx/nextpnr-mistral', { log: line => console.log(line) }), file => ownPackageFile('@silinx/nextpnr-mistral', file)) },   // (the nextpnr engine's, spec.engine 'nextpnr', #2136, #2138; the iCE40's, #2295; the 7-series', #3146; the ECP5's, #2302; the Cyclone V's, #5377)

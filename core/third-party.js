@@ -118,14 +118,16 @@ export const THIRD_PARTY = [
     "version": "0.5.2",
     "license": "ISC",
     "url": "https://github.com/pmnmalo/nextpnr-spartan",
-    "standalone": false
+    "standalone": false,
+    "downloaded": true
   },
   {
     "name": "@silinx/nextpnr-himbaechel-xc7",
     "version": "0.5.0",
     "license": "ISC",
     "url": "https://github.com/pmnmalo/nextpnr-spartan",
-    "standalone": false
+    "standalone": false,
+    "downloaded": true
   },
   {
     "name": "@silinx/nextpnr-mistral",
