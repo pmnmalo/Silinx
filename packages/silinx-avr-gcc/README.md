@@ -22,4 +22,5 @@ console.log(r.ok, r.size, r.log);   // r.hex: its Intel HEX
 `read(path)` gives a file of the package's `dist/` (its `manifest.json` lists them), so a page can keep them where it likes.
 
 Licences: the tools GPL-3.0-or-later, libgcc with the GCC Runtime Library Exception, avr-libc BSD, the Arduino core
-LGPL-2.1-or-later, the package's JavaScript AGPL-3.0-only (`dist/LICENSES/`, `dist/LICENSES/SOURCES.md`).
+LGPL-2.1-or-later, the package's JavaScript AGPL-3.0-only (`LICENSE`); the others' texts and sources in `dist/LICENSES/` and
+`dist/LICENSES/SOURCES.md`.

@@ -9,6 +9,7 @@
   "files": [
     "src",
     "dist",
+    "LICENSE",
     "README.md"
   ],
   "publishConfig": {
