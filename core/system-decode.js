@@ -99,11 +99,14 @@ export function linkTraffic(sys, { frames = {}, end = sys.now } = {}) {
   });
 }
 
-// a line's level at t from its changes [t, level, …]
-function levelAt(ch, t) {
-  let v = null;
-  for (let k = 0; k < ch.length && ch[k] <= t; k += 2) v = ch[k + 1];
-  return v;
+// a line's level at t from its changes [t, level, …], asked at times that never go back: a cursor (each change passed
+// once, not the list scanned from its start at every edge, #6246)
+function levelsOf(ch) {
+  let k = 0, v = null;
+  return (t) => {
+    for (; k < ch.length && ch[k] <= t; k += 2) v = ch[k + 1];
+    return v;
+  };
 }
 
 /**
@@ -114,18 +117,18 @@ function levelAt(ch, t) {
  */
 export function decodeSpi({ sck = [], mosi = [], miso = [], ss = null }, { mode = 0, lsbFirst = false } = {}) {
   const cpol = mode >> 1, cpha = mode & 1, edge = cpol ^ cpha ? 0 : 1;   // (the level SCK goes to at a sampling edge)
-  const out = [];
+  const out = [], ssAt = ss && levelsOf(ss), mosiAt = levelsOf(mosi), misoAt = levelsOf(miso);
   let cur = null, last = null, fastest = 0;
   for (let k = 2; k < sck.length; k += 2) {
     const t = sck[k];
     if (last != null && t > last) fastest = Math.max(fastest, 1e12 / (2 * (t - last)));
     last = t;
     if (sck[k + 1] !== edge) continue;
-    if (ss && levelAt(ss, t) !== 0) { cur = null; continue; }
+    if (ssAt && ssAt(t) !== 0) { cur = null; continue; }
     cur ??= { t, n: 0, mosi: 0, miso: 0 };
     const at = lsbFirst ? 1 << cur.n : 0x80 >> cur.n;
-    if (levelAt(mosi, t) === 1) cur.mosi |= at;
-    if (levelAt(miso, t) === 1) cur.miso |= at;
+    if (mosiAt(t) === 1) cur.mosi |= at;
+    if (misoAt(t) === 1) cur.miso |= at;
     if (++cur.n === 8) { out.push({ t: cur.t, mosi: cur.mosi, miso: cur.miso }); cur = null; }
   }
   return { transfers: out, hz: Math.round(fastest) };
@@ -139,9 +142,9 @@ export const spiWarnings = (link, { hz, declared }) => (hz > declared * 1.01
 // the pull-up's 1)
 export function wiredAnd(a = [], b = []) {
   const ts = [...new Set([...a.filter((_, k) => k % 2 === 0), ...b.filter((_, k) => k % 2 === 0)])].sort((x, y) => x - y);
-  const out = [];
+  const out = [], aAt = levelsOf(a), bAt = levelsOf(b);
   for (const t of ts) {
-    const v = levelAt(a, t) === 0 || levelAt(b, t) === 0 ? 0 : 1;
+    const v = aAt(t) === 0 || bAt(t) === 0 ? 0 : 1;
     if (out.at(-1) !== v) out.push(t, v);
   }
   return out;
