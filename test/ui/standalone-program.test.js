@@ -39,6 +39,8 @@ async function newProject(page, name, template, board) {
   await page.fill('.dlg-overlay .wiz-main input[type=text]', name);
   await page.fill('.dlg-overlay .wiz-main select', template, { index: 0 });
   await page.fill('.dlg-overlay .wiz-main select', board, { index: 1 });   // (its board: after Start from, the same page, #6143)
+  // (both chosen: an example or a board not in the lists said here, not as a project with no top a minute later, #6421)
+  assert.deepEqual(await page.eval(() => [...document.querySelectorAll('.dlg-overlay .wiz-main select')].slice(0, 2).map((s) => s.value)), [template, board]);
   await page.dialogButton('Next >');
   await page.dialogButton('Finish');
   await page.waitNoDialog();
@@ -163,7 +165,7 @@ uiTest('#2298 browser edition: the ULX3S\'s .bit made in the browser, loaded int
 // MPSSE (Lattice's sysCONFIG, as the ECP5's): the FPGA's DONE, the bytes it took the .bit's from its preamble on
 uiTest('#6200 browser edition: the MachXO3LF Starter Kit\'s .bit made in the browser, loaded into its SRAM through its FT2232H (WebUSB)', E, async (page) => {
   await boot(page);
-  await newProject(page, 'WebMx3', 'blinky', 'machxo3-sk');
+  await newProject(page, 'WebMx3', 'blinky-fpga', 'machxo3-sk');
   await page.setView('impl');
   await page.treeRow('#procs', 'Generate Programming File', { dbl: true, exact: true });
   await page.waitConsole(/=== SILINX (DONE|FAILED)/, { timeout: 300000 }).catch(async (e) => { throw new Error(`${e.message}\n${(await page.consoleText()).slice(-3000)}`); });
