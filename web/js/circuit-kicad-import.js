@@ -7,7 +7,7 @@
 import { h, dialog, confirmDlg } from './ui.js';
 import { api } from './api.js';
 import { S } from './app.js';
-import { log, logError } from './console.js';
+import { log, logError, uiLog } from './console.js';
 import { useProjectParts, kicadPartsOf, isKicadPartFile } from '/core/circuit-kicad.js';
 import { importKicadPart, importKicadPackage, packageContents, libraryWithProperties, isKicadImportName, kicadImportPath } from '/core/kicad-import.js';
 import { readPcmPackage, symdirPackage, packageOrigin } from '/core/kicad-pcm.js';
@@ -30,7 +30,7 @@ const store = () => ({
 export async function loadCircuitParts() {
   if (!S.project) return null;
   const r = await useProjectParts(store(), S.project.name);
-  for (const e of r.errors) log(`WARNING: ${e}`, 'warn');
+  for (const e of r.errors) uiLog(`WARNING: ${e}`, 'warn');
   return r;
 }
 

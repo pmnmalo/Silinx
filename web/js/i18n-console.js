@@ -1,0 +1,178 @@
+// Portuguese of the console's own lines (#6274): the interface's lines written where a process's go (console.js uiLog)
+// and the application's (appLog), which no scan read before: a file saved, a folder renamed, the start-up's, the
+// implementation's checks, the exercises' and the labs', a link opened, the Board Emulator's, the wizards'. A line's
+// ERROR: / WARNING: / INFO: tag is kept by the console (appText); the patterns are of the rest, a message's own text
+// (an error's) translated after them. Merged into the dictionary of i18n.js.
+import { t } from './i18n.js';   // (read only inside the patterns' functions: no cycle at load time)
+
+export const CONSOLE_PT = {
+  'No template made: the exercise has problems.': 'Nenhum modelo feito: o exercício tem problemas.',
+  'Expected from the Reference fills a vectors test: select one.': 'Esperado da Referência preenche um teste de vetores: selecione um.',
+  'Back-annotate Pin Locations: every port already has a LOC in the UCF (nothing to add).': 'Anotar a Localização dos Pinos: todas as portas já têm um LOC no UCF (nada a acrescentar).',
+  'Stopping…': 'A parar…',
+  // (the logic analyzer's, web/js/capture-ui.js)
+  'Logic Analyzer Settings: the design has no top module that elaborates: correct it first (Check Syntax).': 'Definições do Analisador Lógico: o projeto não tem um módulo de topo que elabore: corrija-o primeiro (Verificar Sintaxe).',
+  'Logic analyzer: no capture (Implement adds none).': 'Analisador lógico: nenhuma captura (Implementar não acrescenta nenhuma).',
+  'Analyze Design Using the Logic Analyzer: the project has no capture: Logic Analyzer Settings first.': 'Analisar o Projeto com o Analisador Lógico: o projeto não tem captura: primeiro as Definições do Analisador Lógico.',
+  'Analyze Design Using the Logic Analyzer: the design has no top module that elaborates: correct it first (Check Syntax).': 'Analisar o Projeto com o Analisador Lógico: o projeto não tem um módulo de topo que elabore: corrija-o primeiro (Verificar Sintaxe).',
+  'Logic analyzer: arming the capture on the board…': 'Analisador lógico: a armar a captura na placa…',
+  'View the Last Capture: no capture yet: Analyze Design Using the Logic Analyzer first.': 'Ver a Última Captura: ainda não há captura: primeiro Analisar o Projeto com o Analisador Lógico.',
+  'the Silinx toolchain, in the browser (no Xilinx tool)': 'o toolchain do Silinx, no navegador (nenhuma ferramenta Xilinx)',
+  'Sources changed since the last implementation run: processes marked out of date.': 'As fontes mudaram desde a última implementação: processos marcados como desatualizados.',
+  'the project has no UCF: the ports are not connected to the board (use I/O Pin Planning).': 'o projeto não tem UCF: as portas não estão ligadas à placa (use o Planeamento de Pinos de E/S).',
+};
+
+// a model's name (processes.js SIM_MODEL_NAMES), in either letter case
+const MODEL = { 'post-synthesis': 'Pós-Síntese', 'post-translate': 'Pós-Translate', 'post-map': 'Pós-Map', 'post-place & route': 'Pós-Place & Route' };
+const model = m => MODEL[m.toLowerCase()] ?? m;
+const MODELS = '(Post-Synthesis|Post-Translate|Post-Map|Post-Place & Route)';
+
+export const CONSOLE_PT_PATTERNS = [
+  // the project's files and folders (web/js/app.js, design.js, design-remove.js, project.js, storage-offer.js)
+  [/^(\S+) saved\.$/, '$1 guardado.'],
+  [/^cannot save (.+?): ([\s\S]+)\. Your changes are kept and saved as soon as it is possible again\.$/,
+    (m, p, e) => `não foi possível guardar ${p}: ${t(e)}. As alterações ficam guardadas logo que seja possível.`],
+  [/^Folder (\S+) renamed to (\S+)\.$/, 'Pasta $1 mudada de nome para $2.'],
+  [/^Folder (\S+) deleted \((\d+) file\(s\)(?:; moved to the workspace's \.trash folder: (.+))?\)\.$/,
+    (m, d, n, tr) => `Pasta ${d} apagada (${n} ficheiro(s)${tr ? `; movida para a pasta .trash da área de trabalho: ${tr}` : ''}).`],
+  [/^cannot (rename folder|delete folder|delete) (\S+): ([\s\S]*)$/,
+    (m, w, p, e) => `não foi possível ${{ 'rename folder': 'mudar o nome da pasta', 'delete folder': 'apagar a pasta', delete: 'apagar' }[w]} ${p}: ${t(e)}`],
+  [/^(\S+) added to the project\.$/, '$1 acrescentado ao projeto.'],
+  [/^Set as Top Module: ([\s\S]+)\.$/, (m, e) => `Definir como Módulo de Topo: ${t(e)}.`],
+  [/^cannot reload what changed on disk: ([\s\S]*)$/, (m, e) => `não foi possível recarregar o que mudou no disco: ${t(e)}`],
+  [/^Project "(.+)" trusted: Xilinx ISE and programming a board or a PROM may run for it\.$/,
+    'Projeto "$1" de confiança: o Xilinx ISE e a programação de uma placa ou de uma PROM podem correr para ele.'],
+  [/^Delete from This Browser: ([\s\S]*)$/, (m, e) => `Apagar Deste Navegador: ${t(e)}`],
+  [/^Folder (\S+) of the removed node ([A-Za-z]\w*) kept\.$/, 'Pasta $1 do nó removido $2 mantida.'],
+  // the start-up's lines (web/js/app.js)
+  [/^(\S+) (\S+) Project Navigator — HDL design, schematics, behavioural simulation and Xilinx FPGA implementation\/programming\.$/,
+    '$1 $2 Project Navigator — projeto em HDL, esquemáticos, simulação comportamental e implementação/programação de FPGAs Xilinx.'],
+  [/^Browser edition: projects are stored (?:in the folder '(.+)' on the disk \(File > Use Browser Storage to keep them in this browser\)|in this browser \(File > Export Project \(\.zip\)… to keep a copy(; File > Open Workspace Folder… keeps them in a folder on the disk)?\))\. Implement Design and Generate Programming File run the Silinx toolchain here \(the Spartan-3E, the Spartan-6 of the Nexys3 and the Atlys, and the Artix-7 of the Basys 3 and the Nexys A7\); Configure Target Device programs the FPGA of the board and its Platform Flash over USB \(Chrome \/ Edge\)\.$/,
+    (m, folder, open) => `Edição para browser: os projetos são guardados ${folder != null ? `na pasta '${folder}' no disco (Ficheiro > Usar o Armazenamento do Navegador para os guardar neste navegador)`
+      : `neste navegador (Ficheiro > Exportar Projeto (.zip)… para guardar uma cópia${open ? '; Ficheiro > Abrir Pasta de Trabalho… guarda-os numa pasta no disco' : ''})`}. Implementar Projeto e Gerar Ficheiro de Programação correm aqui o toolchain do Silinx (a Spartan-3E, a Spartan-6 da Nexys3 e da Atlys, e a Artix-7 da Basys 3 e da Nexys A7); Configurar Dispositivo programa a FPGA da placa e a sua Platform Flash por USB (Chrome / Edge).`],
+  [/^cannot reach the Silinx server: ([\s\S]*)$/, (m, e) => `não foi possível contactar o servidor do Silinx: ${t(e)}`],
+  // the wizards' (web/js/wizards.js, chart-wizards.js)
+  [/^(.+?): created (\S+) with (\d+) input\(s\), (\d+) output\(s\) and (.+)\.$/, (m, w, p, i, o, x) => `${t(w)}: criado ${p} com ${i} entrada(s), ${o} saída(s) e ${t(x)}.`],
+  // the drawings' (web/js/drawings.js, petri-fsm-doc.js, related-docs.js)
+  [/^(\S+) removed: what it held is in (\S+)\.$/, '$1 removido: o que tinha está em $2.'],
+  [/^(\S+) had its HDL (\S+) as the base and cannot be made again from it \(([\s\S]+)\): \2 is kept as it is, a plain HDL module, and \1 is removed from the project \(the file stays in the project folder\)\.$/,
+    (m, f, hdl, why) => `${f} tinha o seu HDL ${hdl} como base e não pode ser refeito a partir dele (${t(why)}): ${hdl} fica como está, um módulo HDL simples, e ${f} é removido do projeto (o ficheiro fica na pasta do projeto).`],
+  [/^Cannot open (\S+): ([\s\S]*)$/, (m, p, e) => `Não foi possível abrir ${p}: ${t(e)}`],
+  [/^The (state machine|ASM chart|state diagram) of "(.+?)": ([\s\S]*)$/,
+    (m, w, p, e) => `${{ 'state machine': 'A máquina de estados', 'ASM chart': 'O fluxograma ASM', 'state diagram': 'O diagrama de estados' }[w]} de "${p}": ${t(e)}`],
+  // the implementation's checks (web/js/implement.js)
+  [/^fix the errors in (\S+) before implementing \(see the Errors tab\)\.$/, 'corrija os erros em $1 antes de implementar (veja o separador Erros).'],
+  [/^the project device (\S+) does not match the board (.+) \((\S+)\)\. Fix it in Project > Design Properties\.$/,
+    'o dispositivo do projeto $1 não corresponde à placa $2 ($3). Corrija-o em Projeto > Propriedades do Projeto.'],
+  [/^Board Emulator: (\S+) uses (\d+) pin\(s\) that are not on the (.+) \(constraints made for another board\): (.+)$/,
+    'Emulador da Placa: $1 usa $2 pino(s) que não existem na $3 (restrições feitas para outra placa): $4'],
+  [/^(\S+) uses (\d+) pin\(s\) that are not on the (.+?): (.+)$/, '$1 usa $2 pino(s) que não existem na $3: $4'],
+  [/^Process "(.+)" stopped: (Check Syntax found errors \(see the Errors tab\)|the constraints have errors)\.$/,
+    (m, p, w) => `Processo "${t(p)}" parado: ${w === 'the constraints have errors' ? 'as restrições têm erros' : 'Verificar Sintaxe encontrou erros (veja o separador Erros)'}.`],
+  [new RegExp(`^${MODELS} simulation model: (\\S+) \\(simulate it in the Simulation view, or emulate it on the board\\)\\.$`),
+    (m, n, p) => `Modelo de simulação ${model(n)}: ${p} (simule-o na vista Simulação, ou emule-o na placa).`],
+  [/^cannot read (\S+): ([\s\S]*)$/, (m, p, e) => `não foi possível ler ${p}: ${t(e)}`],
+  [/^no pin file: ([\s\S]*)$/, (m, e) => `nenhum ficheiro de pinos: ${t(e)}`],
+  [/^Back-annotated (\d+) pin location\(s\) into (\S+)\.$/, 'Anotada(s) $1 localização(ões) de pinos em $2.'],
+  [/^cannot stop the process: ([\s\S]*)$/, (m, e) => `não foi possível parar o processo: ${t(e)}`],
+  // the views' (web/js/viewers.js)
+  [/^the (post-synthesis|post-translate|post-map|post-place & route) model is older than the sources \(run "(.+)" again to update it\)\.$/,
+    (m, n, s) => `o modelo ${model(n)} é mais antigo do que as fontes (corra "${t(s)}" de novo para o atualizar).`],
+  [/^Timing: (\S+) \((\d+) instances with their delays\)\.$/, 'Temporização: $1 ($2 instâncias com os seus atrasos).'],
+  [/^the model is simulated without its timing \((\S+): ([\s\S]*)\)\.$/, (m, f, e) => `o modelo é simulado sem a sua temporização (${f}: ${t(e)}).`],
+  [/^technology schematic shown flat \(([\s\S]*)\)$/, (m, e) => `esquemático tecnológico mostrado plano (${t(e)})`],
+  [/^Technology Schematic: ([\s\S]*)$/, (m, e) => `Esquemático Tecnológico: ${t(e)}`],
+  [/^(RTL|Technology) schematic of (\S+): ([\s\S]*)$/, (m, k, n, e) => `Esquemático ${k === 'RTL' ? 'RTL' : 'tecnológico'} de ${n}: ${t(e)}`],
+  [/^simulation: ([\s\S]*)$/, (m, e) => `simulação: ${t(e)}`],
+  [/^… (\d+) more error\(s\) in the Errors tab\.$/, '… mais $1 erro(s) no separador Erros.'],
+  [/^Board Emulator: cannot build the design: ([\s\S]*)$/, (m, e) => `Emulador da Placa: não foi possível construir o projeto: ${t(e)}`],
+  [new RegExp(`^Board Emulator: the design changed — the ${MODELS} netlist emulated is the one before; emulate it again to update it\\.$`),
+    (m, n) => `Emulador da Placa: o projeto mudou — a netlist ${model(n)} emulada é a anterior; emule-a de novo para a atualizar.`],
+  // the exercises' (web/js/exercise-view.js, exercise-package.js, grade-results-view.js)
+  [/^(.+): the exercise has problems\.$/, (m, w) => `${t(w)}: o exercício tem problemas.`],
+  [/^no exercise made: ([\s\S]+)\.$/, (m, e) => `nenhum exercício feito: ${t(e)}.`],
+  [/^(\S+): a new exercise of (\S+), its ports from the top and a first visible test\.$/, '$1: um novo exercício de $2, as suas portas as do topo e um primeiro teste visível.'],
+  [/^(\S+) cannot be read: ([\s\S]*)$/, (m, p, e) => `${p} não pode ser lido: ${t(e)}`],
+  [/^(\S+) is not JSON \(([\s\S]*)\): open it as a text file\.$/, '$1 não é JSON ($2): abra-o como ficheiro de texto.'],
+  [/^the ports are not taken from the top: ([\s\S]+)\.$/, (m, e) => `as portas não são tiradas do topo: ${t(e)}.`],
+  [/^no reference made: ([\s\S]*)$/, (m, e) => `nenhuma referência feita: ${t(e)}`],
+  [/^(\S+): test (\S+), the expected outputs of its (\d+) row\(s\) from the reference\.$/, '$1: teste $2, as saídas esperadas das suas $3 linha(s) tiradas da referência.'],
+  [/^test (\S+): ([\s\S]*)$/, (m, x, e) => `teste ${x}: ${t(e)}`],
+  [/^(.+): the results of (\d+) student\(s\), one row per student\.$/, '$1: os resultados de $2 estudante(s), uma linha por estudante.'],
+  // the labs' (web/js/lab-view.js)
+  [/^Hint: ([\s\S]+)$/, 'Sugestão: $1'],   // (the hint in the lab's language already)
+  [/^Every step of the lab "(.+)" is done\.$/, 'Todos os passos do laboratório "$1" estão feitos.'],
+  [/^Lab "(.+)" restarted: no step done\.$/, 'Laboratório "$1" recomeçado: nenhum passo feito.'],
+  [/^Lab "(.+)" read again from (\S+): its steps as saved, the steps done kept\.$/, 'Laboratório "$1" lido de novo de $2: os seus passos como guardados, os passos feitos mantidos.'],
+  // the logic analyzer's (web/js/capture-ui.js)
+  [/^Logic analyzer: (.+); (\d+) samples on (?:the board's clock (\S+) \((\S+), (\S+) ns\)|(\S+))\. Implement the design and program the board to capture them\.$/,
+    (m, p, d, c, pin, ns, sig) => `Analisador lógico: ${p}; ${d} amostras ${c ? `no relógio da placa ${c} (${pin}, ${ns} ns)` : `em ${sig}`}. Implemente o projeto e programe a placa para as capturar.`],
+  [/^Analyze Design Using the Logic Analyzer: the capture no longer fits the design: ([\s\S]*)$/, (m, e) => `Analisar o Projeto com o Analisador Lógico: a captura já não cabe no projeto: ${t(e)}`],
+  [/^View the Last Capture: the capture's replay does not compile: ([\s\S]*)$/, (m, e) => `Ver a Última Captura: a repetição da captura não compila: ${t(e)}`],
+  [/^Logic analyzer: (\d+) samples of (.+), the trigger at sample (\d+) \((.+)\)\.$/, 'Analisador lógico: $1 amostras de $2, o disparo na amostra $3 ($4).'],
+  // the start-up's (web/js/app.js)
+  [/^Development edition \(built from main, not a release\): its projects are kept apart from the stable edition's, (\S+) \(a workspace folder on the disk can be opened by both\)\.$/,
+    'Edição de desenvolvimento (feita a partir do main, não uma versão): os seus projetos ficam à parte dos da edição estável, $1 (uma pasta de trabalho no disco pode ser aberta pelas duas).'],
+  [/^Toolchain: ISE (available|not available) \((\S+): ([\s\S]+)\)\.$/, (m, a, mode, r) => `Toolchain: ISE ${a === 'available' ? 'disponível' : 'não disponível'} (${mode}: ${t(r)}).`],
+  [/^Programmers found: (none \(install openFPGALoader, xc3sprog, Digilent Adept or ISE iMPACT\)|.+)$/,
+    (m, l) => `Programadores encontrados: ${l.startsWith('none (') ? 'nenhum (instale o openFPGALoader, o xc3sprog, o Digilent Adept ou o iMPACT do ISE)' : l}`],
+  [/^The workspace folder '(.+)' needs the browser's permission again: Start page > Reopen \1\.$/, "A pasta de trabalho '$1' precisa de novo da permissão do navegador: Página inicial > Reabrir $1."],
+  [/^Waiting for the browser's permission to the workspace folder '(.+)'…$/, "À espera da permissão do navegador para a pasta de trabalho '$1'…"],
+  [/^Projects are kept in the folder '(.+)' on the disk \(the browser's permission came late\)\.$/, "Os projetos são guardados na pasta '$1' no disco (a permissão do navegador chegou tarde)."],
+  // the project's (web/js/design.js, project.js, project-watch.js, processes.js, wizards.js)
+  [/^Top-level module '(.+)' unset: the project has no top module \(Set as Top Module makes one\)\.$/, "Módulo de topo '$1' retirado: o projeto não tem módulo de topo (Definir como Módulo de Topo define um)."],
+  [/^project '(.+)' was not copied: the folder '(.+)' already has a project of that name\.$/, "o projeto '$1' não foi copiado: a pasta '$2' já tem um projeto com esse nome."],
+  [/^(\S+): the editor's version kept, (written again|written over the disk's)\.$/, (m, p, w) => `${p}: a versão do editor mantida, ${w === 'written again' ? 'escrita de novo' : 'escrita por cima da do disco'}.`],
+  [/^(.+) could not be saved: stopped, so as not to use the older (files?) on disk$/, (m, l, f) => `${l} não ${f === 'files' ? 'puderam' : 'pôde'} ser guardado${f === 'files' ? 's' : ''}: parado, para não usar ${f === 'files' ? 'os ficheiros mais antigos' : 'o ficheiro mais antigo'} no disco`],
+  [/^the lab's progress is not saved \((\S+): ([\s\S]*)\)$/, (m, f, e) => `o progresso do laboratório não é guardado (${f}: ${t(e)})`],
+  // the drawings' (web/js/drawings.js, drawings-tt.js, drawings-regs.js, symbol-doc.js, c-model.js)
+  [/^'(.+)' converted to the (ASM chart|state diagram) (\S+); it stays in sync with (\S+)\.$/,
+    (m, n, w, f, h) => `'${n}' convertido no ${w === 'ASM chart' ? 'fluxograma ASM' : 'diagrama de estados'} ${f}; fica sincronizado com ${h}.`],
+  [/^(State diagram|ASM chart) '(.+)' -> (ASM chart|state diagram) (\S+) \(module '(.+)'; not linked to the (diagram|chart)\)\.$/,
+    (m, a, p, b, f, n) => `${a === 'State diagram' ? 'Diagrama de estados' : 'Fluxograma ASM'} '${p}' -> ${b === 'ASM chart' ? 'fluxograma ASM' : 'diagrama de estados'} ${f} (módulo '${n}'; não ligado ao ${a === 'State diagram' ? 'diagrama' : 'fluxograma'}).`],
+  [/^State diagram '(.+)' -> Boolean algebra (.+) \(next-state and output logic of the (\S+) encoding; unused codes are don't cares\)\.$/,
+    "Diagrama de estados '$1' -> álgebra de Boole $2 (lógica do estado seguinte e das saídas da codificação $3; os códigos não usados são indiferentes)."],
+  [/^'(.+)' converted to the schematic (\S+) \((\d+) symbols? drawn, (\d+) HDL blocks? keeping the HDL that is not drawn\): it is now the module's base, (\S+) generated from it\.$/,
+    "'$1' convertido no esquemático $2 ($3 símbolo(s) desenhado(s), $4 bloco(s) HDL com o HDL que não é desenhado): é agora a base do módulo, $5 gerado a partir dele."],
+  [/^(\S+): truth table of '(.+)' \((\d+) rows, exhaustive simulation\)\.$/, "$1: tabela de verdade de '$2' ($3 linhas, simulação exaustiva)."],
+  [/^Wrote (\S+), the header of (\S+)\.$/, 'Escrito $1, o cabeçalho de $2.'],
+  [/^(\S+): the symbol of module '(.+)' made \(its default one\): its pins' order and sides edited in the Symbol Editor$/,
+    "$1: o símbolo do módulo '$2' feito (o seu por omissão): a ordem e os lados dos seus pinos editados no Editor de Símbolos"],
+  [/^(\S+): no module '(.+)' in the project's sources: its pins as the symbol has them$/, "$1: nenhum módulo '$2' nas fontes do projeto: os seus pinos como o símbolo os tem"],
+  [/^the C model of '(.+)': ([\s\S]*)$/, (m, n, e) => `o modelo C de '${n}': ${t(e)}`],
+  [/^cannot elaborate '(.+)'$/, "não foi possível elaborar '$1'"],
+  [/^Schematic of '(.+)' generated with errors \(see Errors tab\)\.$/, "Esquemático de '$1' gerado com erros (veja o separador Erros)."],
+  // the KiCad parts' (web/js/circuit-kicad-browse.js, circuit-kicad-export.js)
+  [/^KiCad's libraries: ([\s\S]*)$/, (m, e) => `Bibliotecas do KiCad: ${t(e)}`],
+  [/^(.+) (\S+) \((.+)\): (kept from before|fetched), (\d+) symbol librar(?:y|ies), (\d+) footprint\(s\)$/,
+    (m, n, v, l, w, k, f) => `${n} ${v} (${l === 'no licence' ? 'sem licença' : l}): ${w === 'fetched' ? 'obtida' : 'guardada de antes'}, ${k} biblioteca(s) de símbolos, ${f} footprint(s)`],
+  [/^silinx-ics\.kicad_sym written: (\d+) IC\(s\) of the library as KiCad symbols \((.*)\)$/, 'silinx-ics.kicad_sym escrito: $1 CI(s) da biblioteca como símbolos KiCad ($2)'],
+  // the exercises' (web/js/exercise-package.js, exercise-view.js)
+  [/^(\S+)\.exercise\.json: the student's copy of (\S+), its (\d+) visible test\(s\), no hidden test and no reference\.$/,
+    '$1.exercise.json: a cópia do estudante de $2, os seus $3 teste(s) visível(eis), nenhum teste escondido e nenhuma referência.'],
+  [/^(\S+): the Classroom template of (\S+) \((\d+) files: the starter project in (VHDL|Verilog), the visible tests, README\.md, the workflow\)\.$/,
+    '$1: o modelo do Classroom de $2 ($3 ficheiros: o projeto inicial em $4, os testes visíveis, o README.md, o workflow).'],
+  [/^(\S+): the reference, the project's design: (.+)$/, '$1: a referência, o projeto atual: $2'],
+  // the wizards' (web/js/ucf-wizard.js, xadc-wizard.js) and a System's constraints (system-constraints-ui.js)
+  [/^(.+?): created (\S+) for '(.+)', (\d+) net\(s\) on pins\.$/, (m, w, p, top, n) => `${t(w)}: criado ${p} para '${top}', ${n} sinal(is) em pinos.`],
+  [/^(\S+): ([\s\S]+) \(a System's pins are in its FPGA nodes' constraints files now\)\.$/, (m, f, l) => `${f}: ${t(l)} (os pinos de um Sistema estão agora nos ficheiros de restrições dos seus nós FPGA).`],
+  // the System's runs (web/js/system-emu-view.js, system-sim-view.js, system-serial-ui.js: their say(), the console's through
+  // system-open.js's and system-emu-open.js's onMessage; the runs' names, paused and ready: i18n-system.js's)
+  [/^ESP32 (\S+): MicroPython (on this thread \(JSPI\)|in a Worker \(Atomics\))$/, (m, id, w) => `ESP32 ${id}: MicroPython ${w.startsWith('on') ? 'nesta thread (JSPI)' : 'num Worker (Atomics)'}`],
+  [/^Web Serial is not in this browser: a real board's serial port needs Chrome or Edge \(not Safari, nor the iPad\)(\.?)$/, 'O Web Serial não existe neste navegador: a porta série de uma placa real precisa do Chrome ou do Edge (não do Safari, nem do iPad)$1'],
+  [/^the real board's serial port was lost \(([\s\S]*)\): the terminal shows the emulation again\.$/, (m, e) => `a porta série da placa real perdeu-se (${t(e)}): o terminal mostra de novo a emulação.`],
+  [/^(.+) did not open: ([\s\S]*)$/, (m, p, e) => `${p} não abriu: ${t(e)}`],
+  [/^the serial port did not close: ([\s\S]*)$/, (m, e) => `a porta série não fechou: ${t(e)}`],
+  [/^the real board's serial port closed: the terminal shows the emulation again\.$/, 'a porta série da placa real fechou: o terminal mostra de novo a emulação.'],
+  // the Symbol Editor's (web/js/symbol-editor.js) and a shared drawing's (collab-drawing.js)
+  [/^(\S+): pins (added for the module's new ports|removed, the module has no such ports any more): (.+)$/,
+    (m, n, w, l) => `${n}: ${w.startsWith('added') ? 'pinos acrescentados para as novas portas do módulo' : 'pinos removidos, o módulo já não tem essas portas'}: ${l}`],
+  [/^(\S+): the symbol reset to the default one$/, '$1: o símbolo reposto no por omissão'],
+  [/^(\S+): a (transition|connection) \((\S+)\) removed with what it connected, deleted by another participant\.$/,
+    (m, p, w, id) => `${p}: ${w === 'transition' ? 'uma transição' : 'uma ligação'} (${id}) removida com o que ligava, apagado por outro participante.`],
+  // the catch-alls, after the specific ones above: a link's error, the Board Emulator's notes (web/js/viewers.js onNote:
+  // emulator-side.js's, emulator-serial.js's), the toolchain's reason
+  [/^Board Emulator: ([\s\S]+)$/, (m, e) => `Emulador da Placa: ${t(e)}`],
+  [/^Serial terminal (\S+): ([\s\S]+)$/, (m, id, e) => `Terminal série ${id}: ${t(e)}`],   // (the System's runs' names: i18n-system.js's)
+  [/^Toolchain: ([\s\S]+)\.$/, (m, r) => `Toolchain: ${t(r)}.`],
+];

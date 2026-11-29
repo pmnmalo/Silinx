@@ -13,7 +13,8 @@ import { fileURLToPath } from 'node:url';
 const WEB = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'web', 'js');
 // the module picks the language from localStorage when it loads
 Object.defineProperty(globalThis, 'localStorage', { value: { getItem: (k) => (k === 'silinx.lang' ? 'pt' : null), setItem() {}, removeItem() {} }, configurable: true, writable: true });
-const { t } = await import('../web/js/i18n.js');
+const { lateDictionaries, t } = await import('../web/js/i18n.js');
+await lateDictionaries;   // (the console's lines' dictionary, loaded after start-up, #6274)
 
 const SOURCES = fs.readdirSync(WEB).filter((x) => x.endsWith('.js') && !/^(i18n|schematic-demo-data|icons)/.test(x)).map((f) => [f, fs.readFileSync(path.join(WEB, f), 'utf8')]);
 // a template literal: its text and ${…} (one level of braces inside)
@@ -21,7 +22,7 @@ const SUB = /\$\{((?:[^{}]|\{(?:[^{}]|\{[^{}]*\})*\})*)\}/g;
 const TPL = '`((?:[^`\\\\$]|\\\\.|\\$(?!\\{)|\\$\\{(?:[^{}`]|\\{[^{}]*\\})*\\})+)`';
 const FORMS = [`\\b(?:label|title|placeholder): ${TPL}`, `\\bfield\\(${TPL}`,
   `\\bh\\('(?:h2|h3|h4|th|label|button|summary|caption|div|p|span|option|b|small|em|strong|li|legend|td)', \\{(?![^{}]*no-i18n)[^{}]*\\}, ${TPL}\\)`,
-  `\\btoast\\(\\s*${TPL}`, `\\b(?:appLog|log(?:Error|Warning|Info)|message|command(?:Error|Warning|Info))\\(\\s*${TPL}`, `\\b(?:confirmDlg|promptDlg)\\(\\s*${TPL}`,
+  `\\btoast\\(\\s*${TPL}`, `\\b(?:log(?:Error|Warning|Info)|message|command(?:Error|Warning|Info)|appLog|uiLog|say)\\(\\s*${TPL}`, `\\b(?:confirmDlg|promptDlg)\\(\\s*${TPL}`,
   `\\b(?:confirmDlg|promptDlg|command(?:Error|Warning|Info))\\(\\s*(?:'[^'$\`]*'|[\\w.]+),\\s*${TPL}`, `\\btextContent = ${TPL}`].map((s) => new RegExp(s, 'g'));
 /** The template literals of the label forms with a ${…} and a word: [file, template]. */
 export function templateLabels(src) {
@@ -52,7 +53,31 @@ const EXAMPLES = {
   "${title}: created ${path} for '${top}', ${n} net(s) on pins.": "UCF Wizard: created constraints/top.ucf for 'top', 12 net(s) on pins.",
 
   '${PRODUCT} ${VERSION_LABEL} is the version this site serves.': 'Silinx 15.30.0 is the version this site serves.',
-  '${PRODUCT} ${VERSION} is up to date (latest release on GitHub: ${latest}).': 'Silinx 15.30.0 is up to date (latest release on GitHub: 15.30.0).',  '${doc.path || doc.title} could not be saved. Close it and lose the unsaved changes?': 'src/top.vhd could not be saved. Close it and lose the unsaved changes?',
+  '${PRODUCT} ${VERSION} is up to date (latest release on GitHub: ${latest}).': 'Silinx 15.30.0 is up to date (latest release on GitHub: 15.30.0).',
+  // (the console's own lines, #6274: uiLog's and appLog's)
+  'Browser edition: projects are stored ${where}. Implement Design and Generate Programming File run the Silinx toolchain here (the Spartan-3E, the Spartan-6 of the Nexys3 and the Atlys, and the Artix-7 of the Basys 3 and the Nexys A7); Configure Target Device programs the FPGA of the board and its Platform Flash over USB (Chrome / Edge).':
+    "Browser edition: projects are stored in the folder 'silinx' on the disk (File > Use Browser Storage to keep them in this browser). Implement Design and Generate Programming File run the Silinx toolchain here (the Spartan-3E, the Spartan-6 of the Nexys3 and the Atlys, and the Artix-7 of the Basys 3 and the Nexys A7); Configure Target Device programs the FPGA of the board and its Platform Flash over USB (Chrome / Edge).",
+  'Toolchain: ${tc.ise.reason}.': 'Toolchain: the Silinx toolchain, in the browser (no Xilinx tool).',
+  '${SIM_MODEL_NAMES[step]} simulation model: ${rel} (simulate it in the Simulation view, or emulate it on the board).': 'Post-Map simulation model: build/top_map.vhd (simulate it in the Simulation view, or emulate it on the board).',
+  // (the System's runs, #6274: its name and its tail, translated apart)
+  '${NAME()}: paused at ${runTimeText(report.now)}.': 'Simulate System: paused at 100 ms.',
+  '${NAME()}: compiling…': 'Simulate Node uno: compiling…',   // (#6256)
+  "${NAME()}: ${r.nodes.join(', ')} ready, ${r.wires.length} wire(s).": 'Simulate Node uno: uno, fpga ready, 2 wire(s).',
+  '${tag}: Emulate System: ${text}': 'WARNING: Emulate System: paused at 2 ms.',
+  'ERROR: Emulate System: ${r.error}': "ERROR: Emulate System: Web Serial is not in this browser: a real board's serial port needs Chrome or Edge (not Safari, nor the iPad)",
+  'Emulate System: ${esp32EngineText(id, b)}.': 'Emulate System: ESP32 esp1: MicroPython in a Worker (Atomics).',
+  'ERROR: Emulate System: ${e.message}': 'ERROR: Emulate System: paused at 1 ms.',
+  'ERROR: Serial terminal ${id}: ${missing}.': "ERROR: Serial terminal term: Web Serial is not in this browser: a real board's serial port needs Chrome or Edge (not Safari, nor the iPad).",
+  'ERROR: Serial terminal ${id}: ${e.message}': "ERROR: Serial terminal term: the serial port did not close: x",
+  "ERROR: Serial terminal ${id}: ${serialPortText(port.getInfo?.())} did not open: ${e.message}": 'ERROR: Serial terminal term: USB 2341:0043 did not open: x',
+  "Logic analyzer: ${pj.capture.probes.join(', ')}; ${pj.capture.depth} samples on ${captureClockText(pj.capture)}. Implement the design and program the board to capture them.":
+    "Logic analyzer: u_knight.count, u_knight.dir; 1024 samples on the board's clock mclk (B8, 20 ns). Implement the design and program the board to capture them.",
+  "Logic analyzer: ${capture.depth} samples of ${capture.probes.map(p => p.path).join(', ')}, the trigger at sample ${capture.trigger} (${capture.takenAt}).":
+    'Logic analyzer: 1024 samples of u_knight.count, the trigger at sample 512 (2026-11-29T10:00:00.000Z).',
+  "${name}: ${id}'s ${MODEL_NAMES[m].toLowerCase()} model is not made yet: its flow makes it first.": "Emulate System: fpga1's post-map model is not made yet: its flow makes it first.",
+  'WARNING: the ${name.toLowerCase()} model is older than the sources (run "${EXTRA_STEPS[step]}" again to update it).': 'WARNING: the post-map model is older than the sources (run "Generate Post-Map Simulation Model" again to update it).',
+  'ERROR: ${kindName} schematic of ${inst.module}: ${e.message}': 'ERROR: RTL schematic of counter: no module',
+  '${doc.path || doc.title} could not be saved. Close it and lose the unsaved changes?': 'src/top.vhd could not be saved. Close it and lose the unsaved changes?',
   "New path of the folder '${dir}':": "New path of the folder 'src':",
   'Open ${viewTitle(sch)}': 'Open Circuit',
   'Generated from the ${noun}': 'Generated from the state machine',   // (a CPU node's drawing's badge, #5487)
@@ -149,7 +174,10 @@ const EXAMPLES = {
   'Time offsets are relative to the current simulation time (${fmtTime(sim.now)}); default unit is ns.': 'Time offsets are relative to the current simulation time (1.5 us); default unit is ns.',
 };
 // the same in both languages (a name, a number, a unit)
-const SAME = new Set(['${n.id} (terminal)', '${b} baud', 'LED ${d} (${pin})', 'Cursor: ${fmtTime(st.cursor)}', 'FPGA (${top})', '${filename}.png: ${p.width} × ${p.height} px',
+// a console line of a tag and a message's own text, its parts joined by ': ' (`ERROR: ${e.message}`, `WARNING: ${f}: ${w}`):
+// the console translates the message (appText, #6274), its own pattern's
+const PASSED_ON = (tpl) => /^(?:(?:ERROR|WARNING|INFO): )?\$\{[^{}]*\}(?:: \$\{[^{}]*\})*$/.test(tpl);
+const SAME = new Set(["WARNING:${d.tool} - \"${d.file}\" Line ${d.line}: ${d.message}", '${n.id} (terminal)', '${b} baud', 'LED ${d} (${pin})', 'Cursor: ${fmtTime(st.cursor)}', 'FPGA (${top})', '${filename}.png: ${p.width} × ${p.height} px',
   // (Print's summary and the Design Summary's bitstream: a file and its size; the rest of Print's line is translated with it)
   "${n} page${n > 1 ? 's' : ''} (${L.cols} across × ${L.rows} down), ${paper.value} ${L.land ? 'landscape' : 'portrait'}; ",
   'build/${pj.top}${bitstreamExtOf(pj.device)} (${Math.round(rep.bit.size / 1024)} KB)', 'build/${pj.top}.bit (${Math.round(rep.bit.size / 1024)} KB)',
@@ -171,7 +199,7 @@ test('#4748 every template literal label of web/js has a Portuguese translation 
   const missing = [], seen = new Set();
   for (const [f, src] of SOURCES) for (const tpl of templateLabels(src)) {
     seen.add(tpl);
-    if (SAME.has(tpl)) continue;
+    if (SAME.has(tpl) || PASSED_ON(tpl)) continue;
     const ex = EXAMPLES[tpl];
     if (ex !== undefined ? tr(ex) === ex : !sampled(tpl)) missing.push(`${f}: ${tpl}`);
   }

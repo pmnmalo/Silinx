@@ -10,7 +10,7 @@ import { hierarchyOrder, instanceOrder } from '/core/hier-order.js';
 import { isUnisimPrimitive } from '/core/unisim.js';
 import { S, addToProject, closeDoc, fixMissingTops, instancesOf, moduleInfo, openFile, syncFpgaView,
   viewRoots } from './app.js';
-import { appLog, commandInfo, log } from './console.js';
+import { appLog, commandInfo, log, uiLog } from './console.js';
 import { closeProject, reloadProject } from './project.js';
 import { checkUcfFile } from './implement.js';
 import { asmContextMenu, clashTip, convertToAsm, convertToFsm, convertToSchematic, fsmContextMenu, openAsm, openFsm,
@@ -422,7 +422,7 @@ export async function unsetTop() {
   markStale();
   renderHierarchy();
   renderProcesses();
-  log(`Top-level module '${old}' unset: the project has no top module (Set as Top Module makes one).`, 'info');
+  uiLog(`Top-level module '${old}' unset: the project has no top module (Set as Top Module makes one).`, 'info');
 }
 
 // the commands of a module's own drawing (its view, not a block of a drawing's HDL), or none
@@ -476,7 +476,7 @@ export const filesPageItems = ({ free = true } = {}) => ['-', free ? { label: 'A
 export function fileContextMenu(e, file, { files = false } = {}) {
   if (!filesState.fileTree.includes(file)) {   // a file of the folder that is not in the project
     popupMenu([
-      { label: 'Add to Project', action: () => addToProject(file).then(added => added !== false && log(`${file} added to the project.`, 'ok')) },
+      { label: 'Add to Project', action: () => addToProject(file).then(added => added !== false && uiLog(`${file} added to the project.`, 'ok')) },
       isSystemFile(file) && !systemProject() && systemsOn() ? { label: 'Set as Top Module', action: async () => (await import('./system-top-ui.js')).makeSystemTop(file) } : null,
       { label: 'Open', action: () => openFile(file) },
       textFile(file) ? editorItem(file) : null,
@@ -519,7 +519,7 @@ async function deleteFile(file) {
     try {
       const r = await api.deleteFile(pj.name, file, { trash });
       log(r?.trashed ? `${file} deleted (moved to the workspace's .trash folder: ${r.trashed}).` : `${file} deleted.`, 'ok');
-    } catch (e) { log(`ERROR: cannot delete ${file}: ${e.message}`, 'err'); }
+    } catch (e) { uiLog(`ERROR: cannot delete ${file}: ${e.message}`, 'err'); }
     await reloadProject();
     await fixMissingTops();
   });
@@ -540,7 +540,7 @@ export async function addFromFolderDialog() {
   if (!r) return;
   for (const b of boxes.filter(x => x.checked)) {
     await addToProject(b.value);
-    log(`${b.value} added to the project.`, 'ok');
+    uiLog(`${b.value} added to the project.`, 'ok');
   }
 }
 /** The project's row's menu (the Tasks interface's hierarchies' too, #5878: `extra`, the task's own items, first). */
@@ -571,7 +571,7 @@ export async function setTop(mod, sim = designState.view === 'sim') {
   const same = n => String(n || '').toLowerCase() === String(mod).toLowerCase();
   const has = () => { const m = moduleInfo(mod); return (!!m && inView(m.role || 'design', sim)) || Object.values(cState.cFailed || {}).some(c => same(c.module)); };
   const refusal = topRefusal(mod, sim, has);
-  if (refusal) { log(`ERROR: Set as Top Module: ${refusal}.`, 'err'); return; }
+  if (refusal) { uiLog(`ERROR: Set as Top Module: ${refusal}.`, 'err'); return; }
   // (a module of a System project: the top module of the FPGA node whose folder holds it, the System still the project's
   // top, #5583)
   if (!sim && systemProject()) return (await import('./system-top-ui.js')).makeNodeTop(mod, moduleInfo(mod)?.file ?? Object.entries(cState.cFailed || {}).find(([, c]) => same(c.module))?.[0] ?? null);

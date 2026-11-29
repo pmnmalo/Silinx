@@ -7,7 +7,7 @@
 import { S, activateDoc, findDoc, openDoc, setDirty } from './app.js';
 import { h, popupMenu } from './ui.js';
 import { api } from './api.js';
-import { log, logError } from './console.js';
+import { log, logError, uiLog } from './console.js';
 import { editorProblems } from './editor-problems.js';
 import { hdlWarning } from './design-only.js';
 import { removeModule, topMenuItem, renderHierarchy } from './design.js';
@@ -77,7 +77,7 @@ async function writeHeader(path, m) {
   const { regmapHeader } = await import('/core/regmap-c.js');
   const file = await headerPath(m, path);
   await api.writeFile(S.project.name, file, regmapHeader(m).code);
-  log(`Wrote ${file}, the header of ${path.split('/').pop()}.`, 'ok');
+  uiLog(`Wrote ${file}, the header of ${path.split('/').pop()}.`, 'ok');
 }
 
 /** A register map's row's menu in the Design pane. */

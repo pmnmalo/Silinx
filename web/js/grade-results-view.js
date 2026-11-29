@@ -8,7 +8,7 @@
 import { h, dialog, downloadText } from './ui.js';
 import { api } from './api.js';
 import { S, findDoc, openDoc } from './app.js';
-import { log } from './console.js';
+import { log, uiLog } from './console.js';
 import { statusLine } from './status-line.js';
 import { parseResults, classSummary, classCsv } from '/core/grade-class.js';
 import { textReport } from '/core/grade-report.js';
@@ -19,7 +19,7 @@ const pc = r => `${Math.round(r * 100)}%`;
 /** Opens the results `text` (of the file `file`) as a document; `ex`: the exercise, for its tests' order (or null). */
 function openResults(file, text, ex = null) {
   const r = parseResults(text, file);
-  if (r.problems.length) { for (const m of r.problems) log(`ERROR: ${m}`, 'err'); return null; }
+  if (r.problems.length) { for (const m of r.problems) uiLog(`ERROR: ${m}`, 'err'); return null; }
   const id = `results:${file}`;
   if (findDoc(id)) return openDoc({ id });
   return openDoc({ id, title: file.split('/').pop(), tooltip: file, icon: 'file', create: el => mountResults(el, file, r.results, ex) });
@@ -29,7 +29,7 @@ function openResults(file, text, ex = null) {
 export async function openResultsFile(path) {
   const pj = S.project.name;
   let text;
-  try { text = await api.readFile(pj, path); } catch (e) { log(`ERROR: ${path} cannot be read: ${e.message}`, 'err'); return null; }
+  try { text = await api.readFile(pj, path); } catch (e) { uiLog(`ERROR: ${path} cannot be read: ${e.message}`, 'err'); return null; }
   // (another project opened meanwhile: not opened in it, #1231, #4764)
   if (S.project?.name !== pj) return null;
   return openResults(path, text);
@@ -83,7 +83,7 @@ function mountResults(el, file, results, ex) {
   function exportCsv() {
     const name = `${file.split('/').pop().replace(/\.json$/i, '')}.csv`;
     downloadText(name, classCsv(results, s), 'text/csv');
-    log(`${name}: the results of ${s.count} student(s), one row per student.`, 'ok', { diag: false });
+    uiLog(`${name}: the results of ${s.count} student(s), one row per student.`, 'ok', { diag: false });
   }
   root.dataset.ready = '1';
   return { destroy: () => {} };

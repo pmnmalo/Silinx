@@ -516,7 +516,8 @@ keep(MESSAGES_PT, MESSAGES_PT_PATTERNS);   // toasts, dialogs, plain elements' t
 keep(SIM_PT, SIM_PT_PATTERNS);   // the simulation's application lines: the Console's and SSim's (#5223)
 keep(PROJECT_PT, PROJECT_PT_PATTERNS);   // the project's lifecycle's application lines (#5254)
 keep(VERSIONS_PT, VERSIONS_PT_PATTERNS);   // a project's versions (#5740)
-keep({}, [...EXPR_PT_PATTERNS, ...ASM_EXPR_PT_PATTERNS]);   // the drawings' expression parser's errors, alone and in an ASM chart's checks (#5196)
+keep({}, [...EXPR_PT_PATTERNS, ...ASM_EXPR_PT_PATTERNS]);
+   // the drawings' expression parser's errors, alone and in an ASM chart's checks (#5196)
 
 export const LOCALES = {
   en: { name: 'English', strings: {}, patterns: [] },
@@ -630,6 +631,17 @@ const TREE_PT = { Assembly: 'Montagem' };
 export const treeName = text => (lang === 'pt' && TREE_PT[text]) || text;
 
 export function onLanguageChange(fn) { langListeners.add(fn); return () => langListeners.delete(fn); }
+
+/** The dictionaries loaded after start-up (#6274: the console's own lines, out of the page's start, #5093), merged when
+ *  they come, after every other module's patterns (their catch-alls, "Board Emulator: …", "… saved.", last); the page's
+ *  texts and the console's lines drawn again then. Resolves once merged (the tests wait for it). */
+export const lateDictionaries = import('./i18n-console.js').then(({ CONSOLE_PT, CONSOLE_PT_PATTERNS }) => {
+  for (const [k, v] of Object.entries(CONSOLE_PT)) if (!(k in PT)) PT[k] = v;
+  PT_PATTERNS.push(...CONSOLE_PT_PATTERNS);
+  if (lang === 'en' || typeof document === 'undefined' || !document.body) return;
+  translateTree(document.body);
+  for (const fn of [...langListeners]) { try { fn(lang); } catch (e) { console.error(e); } }
+});
 
 export function setLanguage(next) {
   if (!LOCALES[next] || next === lang) return;

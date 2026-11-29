@@ -55,8 +55,10 @@ uiTest('#5488 a node renamed: its folder renamed with it; a node removed: its fo
   assert.equal(await dialogText(page), "Apagar a pasta 'avr' do nó removido avr e o(s) 2 ficheiro(s) que contém do projeto?\n(São movidos para a pasta .trash da área de trabalho, de onde os pode repor.)\n\navr/hello.asm\navr/hello.hex");
   await page.dialogButton('Sim');
   await page.waitFor(async () => !(await (await fetch('/api/projects/Folders')).json()).fileTree.some((f) => f.startsWith('avr/')), [], { what: 'the folder deleted' });
-  await page.waitConsole(/^Folder avr deleted \(2 file\(s\); moved to the workspace's \.trash folder: /m);
+  // (its line in Portuguese, as it is drawn, #6274; in English again with the language)
+  await page.waitConsole(/^Pasta avr apagada \(2 ficheiro\(s\); movida para a pasta \.trash da área de trabalho: /m);
   await page.eval(async () => { (await import('/js/i18n.js')).setLanguage('en'); });
+  await page.waitConsole(/^Folder avr deleted \(2 file\(s\); moved to the workspace's \.trash folder: /m);
   // (each save's Check System: the 5 V warning with the Arduino; the FPGA alone without it, a System of one node, no warning, #5756)
   const HOT = "WARNING: serial: avr's D1, a 5 V output, drives fpga's rx (pin J3), a 3.3 V input of the FPGA (LVCMOS33): a level shifter or a divider on the real boards";
   // (#5591: the last save's Check System, after the folder's deletion, may come after its message: waited for)

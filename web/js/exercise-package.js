@@ -6,7 +6,7 @@
 // their messages in the console.
 import { h, dialog, downloadText } from './ui.js';
 import { api } from './api.js';
-import { log } from './console.js';
+import { uiLog } from './console.js';
 import { saveAll } from './processes.js';
 import { withFileTexts, exerciseProblems, visibleCopy } from '/core/grade-format.js';
 import { starterProject, templateFiles, besideFiles } from '/core/grade-package.js';
@@ -18,7 +18,7 @@ async function readExercise(name, path, ex, what) {
   const dir = path.includes('/') ? path.slice(0, path.lastIndexOf('/')) : '';
   const read = await withFileTexts(ex, p => api.readFile(name, p), dir);
   const problems = [...read.problems.map(m => `${path}: ${m}`), ...exerciseProblems(read.exercise, path)];
-  if (problems.length) { for (const m of problems) log(`ERROR: ${m}`, 'err'); log(`${what}: the exercise has problems.`, 'err', { diag: false }); return null; }
+  if (problems.length) { for (const m of problems) uiLog(`ERROR: ${m}`, 'err'); uiLog(`${what}: the exercise has problems.`, 'err', { diag: false }); return null; }
   return { full: read.exercise, dir };
 }
 
@@ -28,7 +28,7 @@ export async function exportStudentCopy({ name, path, exercise }) {
   if (!r) return;
   const copy = visibleCopy(r.full);
   downloadText(`${r.full.id}.exercise.json`, `${JSON.stringify(copy, null, 2)}\n`, 'application/json');
-  log(`${r.full.id}.exercise.json: the student's copy of ${path}, its ${copy.tests.length} visible test(s), no hidden test and no reference.`, 'ok', { diag: false });
+  uiLog(`${r.full.id}.exercise.json: the student's copy of ${path}, its ${copy.tests.length} visible test(s), no hidden test and no reference.`, 'ok', { diag: false });
 }
 
 /** Classroom Template…: the starter's language asked, then <id>-template.zip saved. */
@@ -47,9 +47,9 @@ export async function classroomTemplateDialog({ name, path, exercise }) {
   const besides = new Map();
   for (const f of besideFiles(visibleCopy(raw))) besides.set(f, await api.readFile(name, r.dir ? `${r.dir}/${f}` : f));
   let files;
-  try { files = templateFiles(r.full, raw, { starter: starterProject(r.full, { lang: select.value, board: pj.board, device: pj.device }), beside: f => besides.get(f) }); } catch (e) { log(`ERROR: ${e.message}`, 'err'); log('No template made: the exercise has problems.', 'err', { diag: false }); return; }
+  try { files = templateFiles(r.full, raw, { starter: starterProject(r.full, { lang: select.value, board: pj.board, device: pj.device }), beside: f => besides.get(f) }); } catch (e) { uiLog(`ERROR: ${e.message}`, 'err'); uiLog('No template made: the exercise has problems.', 'err', { diag: false }); return; }
   const zip = await createZip([...files].map(([p, text]) => ({ path: p, data: text })), browserCodec());
   const file = `${r.full.id}-template.zip`;
   downloadText(file, zip, 'application/zip');
-  log(`${file}: the Classroom template of ${path} (${files.size} files: the starter project in ${select.value === 'vhdl' ? 'VHDL' : 'Verilog'}, the visible tests, README.md, the workflow).`, 'ok', { diag: false });
+  uiLog(`${file}: the Classroom template of ${path} (${files.size} files: the starter project in ${select.value === 'vhdl' ? 'VHDL' : 'Verilog'}, the visible tests, README.md, the workflow).`, 'ok', { diag: false });
 }

@@ -4,7 +4,7 @@
 import { api } from './api.js';
 import { icon } from './icons.js';
 import { h, confirmDlg, promptDlg, popupMenu, longPressMenu } from './ui.js';
-import { commandError, log } from './console.js';
+import { commandError, uiLog } from './console.js';
 import { reloadProject } from './project.js';
 import { saveAll } from './processes.js';
 import { designOnly, shownFiles } from './design-only.js';
@@ -93,8 +93,8 @@ export async function moveFolder(dir, to) {
         await api.writeFile(S.project.name, at, JSON.stringify(d, null, /\.(asm|tt|bool|fsm|regs)\.json$/i.test(at) ? 2 : 1));
       }
     }
-    log(`Folder ${dir} renamed to ${to}.`, 'ok');
-  } catch (e) { log(`ERROR: cannot rename folder ${dir}: ${e.message}`, 'err'); }
+    uiLog(`Folder ${dir} renamed to ${to}.`, 'ok');
+  } catch (e) { uiLog(`ERROR: cannot rename folder ${dir}: ${e.message}`, 'err'); }
   await reloadProject();
   for (const p of reopen) if (filesState.fileTree.includes(p)) await openFile(p);
   return moved;
@@ -116,8 +116,8 @@ export async function dropFolder(dir) {
   for (const d of [...docsState.docs]) if (d.path && d.path.startsWith(`${dir}/`)) { d.dirty = false; clearTimeout(d._autosave); await closeDoc(d); }
   try {
     const r = await api.deleteFile(S.project.name, dir, { trash });
-    log(`Folder ${dir} deleted (${files.length} file(s)${r?.trashed ? `; moved to the workspace's .trash folder: ${r.trashed}` : ''}).`, 'ok');
-  } catch (e) { log(`ERROR: cannot delete folder ${dir}: ${e.message}`, 'err'); }
+    uiLog(`Folder ${dir} deleted (${files.length} file(s)${r?.trashed ? `; moved to the workspace's .trash folder: ${r.trashed}` : ''}).`, 'ok');
+  } catch (e) { uiLog(`ERROR: cannot delete folder ${dir}: ${e.message}`, 'err'); }
   await reloadProject();
 }
 

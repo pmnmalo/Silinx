@@ -12,7 +12,7 @@ import { primitiveSources } from '/core/unisim.js';
 import { severityOf } from '/core/log-severity.js';
 import { countEvent } from './analytics.js';
 import { S, closeDoc, findDoc, moduleInfo, openDoc, openSummary, projectBoard, refreshSummary, setDirty, status } from './app.js';
-import { commandInfo, log, logError, logInfo, logLine, setDiagnostics, showConsolePage, showProblems, startRun } from './console.js';
+import { commandInfo, log, logError, logInfo, logLine, setDiagnostics, showConsolePage, showProblems, startRun, uiLog } from './console.js';
 import { showCommandLines } from './messages.js';
 import { reloadProject } from './project.js';
 import { refreshOpenEditor, topUcfPorts, ucfPort } from './drawings.js';
@@ -157,13 +157,13 @@ async function checkConstraints(warnings = null) {
   const pj = S.project;
   const board = projectBoard(pj);
   if (pj.constraints && filesState.fileTree.includes(pj.constraints) && !await checkUcfFile(pj.constraints, { quiet: true, warnings })) {
-    log(`ERROR: fix the errors in ${pj.constraints} before implementing (see the Errors tab).`, 'err');
+    uiLog(`ERROR: fix the errors in ${pj.constraints} before implementing (see the Errors tab).`, 'err');
     return false;
   }
   if (!board) return true;
   const devStr = d => `${d.part}${d.speed}-${d.package}`;
   if (board.device.part !== pj.device.part || board.device.package !== pj.device.package) {
-    log(`ERROR: the project device ${devStr(pj.device)} does not match the board ${board.name} (${devStr(board.device)}). Fix it in Project > Design Properties.`, 'err');
+    uiLog(`ERROR: the project device ${devStr(pj.device)} does not match the board ${board.name} (${devStr(board.device)}). Fix it in Project > Design Properties.`, 'err');
     return false;
   }
   return boardConstraints(board);
@@ -184,12 +184,12 @@ export async function boardConstraints(board, { emulate = false, quiet = false }
   try { bad = locsNotOnBoard(readPins(pj.device, await api.readFile(pj.name, pj.constraints), { ports: topUcfPorts() }).assignments, board); } catch { return true; }
   if (!bad.length) return true;
   const list = bad.slice(0, 8).map(b => `${b.net}=${b.loc}`).join(', ') + (bad.length > 8 ? ', …' : '');
-  if (emulate) log(`WARNING: Board Emulator: ${pj.constraints} uses ${bad.length} pin(s) that are not on the ${board.name} (constraints made for another board): ${list}`, 'warn');
-  else log(`ERROR: ${pj.constraints} uses ${bad.length} pin(s) that are not on the ${board.name}: ${list}`, 'err');
+  if (emulate) uiLog(`WARNING: Board Emulator: ${pj.constraints} uses ${bad.length} pin(s) that are not on the ${board.name} (constraints made for another board): ${list}`, 'warn');
+  else uiLog(`ERROR: ${pj.constraints} uses ${bad.length} pin(s) that are not on the ${board.name}: ${list}`, 'err');
   const fix = !quiet && await confirmDlg('Constraints do not match the board',
     `${pj.constraints} assigns ${bad.length} pin(s) that do not exist on the ${board.name} (${list}).\n\nRegenerate the constraints from the ${board.name} pin table now? (ports are matched by name: clk, led, sw, btn, seg, an…)`);
   if (!fix) {
-    if (emulate) log(`Board Emulator: not run: ${pj.constraints} is another board's; regenerate it for the ${board.name} (Update Constraints) or set its pins in I/O Pin Planning.`, 'warn');
+    if (emulate) uiLog(`Board Emulator: not run: ${pj.constraints} is another board's; regenerate it for the ${board.name} (Update Constraints) or set its pins in I/O Pin Planning.`, 'warn');
     return false;
   }
   const all = await regenerateUcf(board);
@@ -246,7 +246,7 @@ async function runImplInner(mod, steps, opts, pjName) {
   // Synthesize - XST always starts with Check Syntax (same messages as the Check Syntax process)
   if (!await checkSyntax(mod, false, { hierarchy: true })) {
     setStatus('synth', 'err');
-    log(`Process "${procName}" stopped: Check Syntax found errors (see the Errors tab).`, 'err');
+    uiLog(`Process "${procName}" stopped: Check Syntax found errors (see the Errors tab).`, 'err');
     return;
   }
   // the constraints' warnings: printed as the process's own once it has started, and counted (#129)
@@ -254,7 +254,7 @@ async function runImplInner(mod, steps, opts, pjName) {
   if (!await checkConstraints(ucfWarnings)) {
     for (const l of ucfWarnings) log(l, 'warn', { diag: false });
     setStatus(steps.includes('translate') ? 'translate' : 'synth', 'err');
-    log(`Process "${procName}" stopped: the constraints have errors.`, 'err');
+    uiLog(`Process "${procName}" stopped: the constraints have errors.`, 'err');
     return;
   }
   // the Silinx toolchain: is the project's device supported (a device description and a bit database)?
@@ -376,7 +376,7 @@ export async function synthOpen(mod) {
   try {
     if (!await checkSyntax(mod, false, { hierarchy: true })) {
       setStatus('synth-open', 'err');
-      log(`Process "${SYNTH_OPEN}" stopped: Check Syntax found errors (see the Errors tab).`, 'err');
+      uiLog(`Process "${SYNTH_OPEN}" stopped: Check Syntax found errors (see the Errors tab).`, 'err');
       return;
     }
     procState.diags = procState.diags.filter(d => d.source !== 'console');
@@ -423,7 +423,7 @@ export async function generateSimModel(mod, step) {
   const stage = { postsynth: 'synth', posttrans: 'translate', postmap: 'map', postpar: 'par' }[step];
   if (!await runImpl(mod, [...FLOW_UP_TO[stage], step])) return false;
   const rel = (await api.reports(S.project.name).catch(() => null))?.simModels?.[step]?.path;
-  if (rel) log(`${SIM_MODEL_NAMES[step]} simulation model: ${rel} (simulate it in the Simulation view, or emulate it on the board).`, 'ok');
+  if (rel) uiLog(`${SIM_MODEL_NAMES[step]} simulation model: ${rel} (simulate it in the Simulation view, or emulate it on the board).`, 'ok');
   return true;
 }
 export async function postParTiming(mod) {
@@ -432,7 +432,7 @@ export async function postParTiming(mod) {
 export async function textPowerReport(mod) {
   if (!await runImpl(mod, [...FLOW_UP_TO.par, 'xpwr'])) return;
   const rel = `build/${S.project.top}.pwr`;
-  try { await showTextDoc(`${S.project.top}.pwr`, await api.readFile(S.project.name, rel)); } catch (e) { log(`WARNING: cannot read ${rel}: ${e.message}`, 'warn'); }
+  try { await showTextDoc(`${S.project.top}.pwr`, await api.readFile(S.project.name, rel)); } catch (e) { uiLog(`WARNING: cannot read ${rel}: ${e.message}`, 'warn'); }
 }
 // Back-annotate Pin Locations: the pins chosen by the tools (ISE's pin2ucf; in the Silinx toolchain,
 // the pads its placer chose, written as pin2ucf writes them) are added to the project's UCF for the
@@ -442,9 +442,9 @@ export async function backAnnotatePins(mod) {
   await loadUcfText();
   const { backAnnotateUcf } = await import('/packages/silinx-fpga/src/parts.js');
   let r;
-  try { r = backAnnotateUcf(filesState.ucfText, await readBuildFile(`build/${S.project.top}_pins.ucf`), { ports: topUcfPorts(), tool: openMode() ? 'Silinx toolchain' : 'pin2ucf' }); } catch (e) { log(`WARNING: no pin file: ${e.message}`, 'warn'); return; }
+  try { r = backAnnotateUcf(filesState.ucfText, await readBuildFile(`build/${S.project.top}_pins.ucf`), { ports: topUcfPorts(), tool: openMode() ? 'Silinx toolchain' : 'pin2ucf' }); } catch (e) { uiLog(`WARNING: no pin file: ${e.message}`, 'warn'); return; }
   const { added: add, lines, text } = r;
-  if (!add.length) { log('Back-annotate Pin Locations: every port already has a LOC in the UCF (nothing to add).', 'ok'); return; }
+  if (!add.length) { uiLog('Back-annotate Pin Locations: every port already has a LOC in the UCF (nothing to add).', 'ok'); return; }
   if (!await confirmDlg('Back-annotate Pin Locations', `Add the ${add.length} pin location(s) chosen by the tools to ${S.project.constraints || 'the UCF'}?\n\n${lines.slice(0, 12).join('\n')}${add.length > 12 ? '\n…' : ''}`)) return;
   const file = S.project.constraints || `${S.project.top}.ucf`;
   await api.writeFile(S.project.name, file, text);
@@ -452,7 +452,7 @@ export async function backAnnotatePins(mod) {
   refreshOpenEditor(file, text);
   if (!S.project.constraints) { S.project.constraints = file; await saveProjectJson(); }
   await reloadProject(false);
-  log(`Back-annotated ${add.length} pin location(s) into ${file}.`, 'ok');
+  uiLog(`Back-annotated ${add.length} pin location(s) into ${file}.`, 'ok');
 }
 // A file of the build: in the project's build/ folder (the server), or in the browser edition's memory
 // (its builds are not kept with the project)
@@ -473,6 +473,6 @@ export async function showTextDoc(title, text) {
 export async function stopProcesses() {
   if (!runState.currentJob) { logInfo('No process is running'); return; }
   runState.stopRequested = true;
-  log('Stopping…', 'info');
-  try { await api.cancelJob(runState.currentJob); } catch (e) { log(`ERROR: cannot stop the process: ${e.message}`, 'err'); }
+  uiLog('Stopping…', 'info');
+  try { await api.cancelJob(runState.currentJob); } catch (e) { uiLog(`ERROR: cannot stop the process: ${e.message}`, 'err'); }
 }

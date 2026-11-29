@@ -14,7 +14,7 @@ import { h, dialog } from './ui.js';
 import { compile, elaborate } from '/core/compile.js';
 import { Simulator } from '/core/simulator.js';
 import { S, closeDoc, findDoc, openDoc, projectBoard, withPrimitives } from './app.js';
-import { log as consoleLog } from './console.js';
+import { log as consoleLog, uiLog as consoleUiLog } from './console.js';
 import { inView, saveProjectJson } from './design.js';
 import { field, select } from './wizards.js';
 import { boardClockOf, boardClockText, captureClockText } from '/core/ila-insert.js';
@@ -22,7 +22,7 @@ import { clocksOf } from '/core/schematic.js';
 import { designState } from './state-design.js';
 
 // the logic analyzer's lines: the board's, Implementation's (#4729), whatever process ran last
-const log = (text, cls = '', opts = {}) => consoleLog(text, cls, { ...opts, src: 'impl' });
+const uiLog = (text, cls = '', opts = {}) => consoleUiLog(text, cls, { ...opts, src: 'impl' });   // (in the interface's language, #6274)
 
 const DEPTHS = [16, 32, 64, 128, 256, 512, 1024, 2048, 4096, 8192, 16384];
 const OPS = [['=', '='], ['!=', '≠'], ['rise', 'rises'], ['fall', 'falls'], ['change', 'changes']];
@@ -58,7 +58,7 @@ function clockPaths(design) {
 export async function captureSettings() {
   const pj = S.project;
   const design = implDesign();
-  if (!design) { log('ERROR: Logic Analyzer Settings: the design has no top module that elaborates: correct it first (Check Syntax).'); return; }
+  if (!design) { uiLog('ERROR: Logic Analyzer Settings: the design has no top module that elaborates: correct it first (Check Syntax).'); return; }
   const { planInsertion, captureCost } = await import('/core/ila-insert.js');
   const { resourcesOf } = await import('/packages/silinx-fpga/src/parts.js');
   const part = S.devices?.parts.find(p => p.part === pj.device?.part);
@@ -116,41 +116,41 @@ export async function captureSettings() {
       h('div', { style: { gridColumn: '1 / 3' } }, cost, problems),
       h('div', { style: { gridColumn: '1 / 3', color: 'var(--grey-3)' } }, 'Implement inserts the capture core (the Silinx toolchain: the Spartan-3E, the Spartan-6, the 7-series); program the board, then Analyze Design Using the Logic Analyzer.')),
   });
-  if (r === 'clear') { delete pj.capture; await saveProjectJson(); log('Logic analyzer: no capture (Implement adds none).'); return; }
+  if (r === 'clear') { delete pj.capture; await saveProjectJson(); uiLog('Logic analyzer: no capture (Implement adds none).'); return; }
   if (r !== 'save' || !ok) return;
   pj.capture = settings();
   await saveProjectJson();
-  log(`Logic analyzer: ${pj.capture.probes.join(', ')}; ${pj.capture.depth} samples on ${captureClockText(pj.capture)}. Implement the design and program the board to capture them.`);
+  uiLog(`Logic analyzer: ${pj.capture.probes.join(', ')}; ${pj.capture.depth} samples on ${captureClockText(pj.capture)}. Implement the design and program the board to capture them.`);
 }
 
 /** Analyze Design Using the Logic Analyzer: the capture on the board, then its window. */
 export async function runCaptureOnBoard({ arm = true, timeoutS = 10 } = {}) {
   const pj = S.project;
-  if (!pj?.capture) { log('ERROR: Analyze Design Using the Logic Analyzer: the project has no capture: Logic Analyzer Settings first.'); return null; }
+  if (!pj?.capture) { uiLog('ERROR: Analyze Design Using the Logic Analyzer: the project has no capture: Logic Analyzer Settings first.'); return null; }
   // (the core's spec as Implement inserts it: the browser edition's capture reads the board with it; the server makes
   // its own from the project, server/ila-board.js)
   const design = implDesign();
-  if (!design) { log('ERROR: Analyze Design Using the Logic Analyzer: the design has no top module that elaborates: correct it first (Check Syntax).'); return null; }
+  if (!design) { uiLog('ERROR: Analyze Design Using the Logic Analyzer: the design has no top module that elaborates: correct it first (Check Syntax).'); return null; }
   const { planInsertion } = await import('/core/ila-insert.js');
   const family = S.devices?.parts.find(p => p.part === pj.device?.part)?.family || 'spartan3e';
   const ins = planInsertion(design, pj.capture, { family });
-  if (ins.errors.length) { log(`ERROR: Analyze Design Using the Logic Analyzer: the capture no longer fits the design: ${ins.errors.join(' ')}`); return null; }
-  log('Logic analyzer: arming the capture on the board…');
+  if (ins.errors.length) { uiLog(`ERROR: Analyze Design Using the Logic Analyzer: the capture no longer fits the design: ${ins.errors.join(' ')}`); return null; }
+  uiLog('Logic analyzer: arming the capture on the board…');
   try {
     const { job } = await api.capture(pj.name, { arm, timeoutS, spec: ins.spec, probes: ins.probes.map(({ path, name, width }) => ({ path, name, width })), top: pj.top, clock: captureClockText(pj.capture) });
     // (the job's lines in the console, its error among them)
-    const j = await followJob(job, line => log(line));
+    const j = await followJob(job, line => consoleLog(line, '', { src: 'impl' }));   // (the job's own lines: as they are)
     if (j.status !== 'ok' || !j.result?.capture) return null;
     await openCaptureView(j.result.capture);
     return j.result.capture;
-  } catch (e) { log(`ERROR: ${e.message}`); return null; }
+  } catch (e) { uiLog(`ERROR: ${e.message}`); return null; }
 }
 
 /** View the Last Capture (or the capture given): its probes' waves, one sample a period, the cursor on the trigger. */
 export async function openCaptureView(capture = null) {
   const pj = S.project;
   if (!capture) {
-    try { capture = JSON.parse(await api.readFile(pj.name, 'build/capture.json')); } catch { log('ERROR: View the Last Capture: no capture yet: Analyze Design Using the Logic Analyzer first.'); return; }
+    try { capture = JSON.parse(await api.readFile(pj.name, 'build/capture.json')); } catch { uiLog('ERROR: View the Last Capture: no capture yet: Analyze Design Using the Logic Analyzer first.'); return; }
   }
   const { replayBench } = await import('/core/ila-capture.js');
   const name = p => p.path.replace(/[.[\]]+/g, '_').replace(/_+$/, '');
@@ -158,7 +158,7 @@ export async function openCaptureView(capture = null) {
   const cap = { samples: Array.from({ length: capture.depth }, () => 0n), trigger: capture.trigger, probes: Object.fromEntries(capture.probes.map(p => [name(p), p.samples.map(v => BigInt(v))])) };
   const lib = compile([{ path: 'build/capture_replay.v', lang: 'verilog', text: replayBench(spec, cap, { lang: 'verilog', period: PERIOD }) }]);
   // (a replay that does not compile: said, not an empty window, #3340)
-  if (lib.errors.length) { log(`ERROR: View the Last Capture: the capture's replay does not compile: ${lib.errors[0].message}`); return; }
+  if (lib.errors.length) { uiLog(`ERROR: View the Last Capture: the capture's replay does not compile: ${lib.errors[0].message}`); return; }
   const design = elaborate(lib, 'capture_replay');
   const sim = new Simulator(design);
   const id = 'capture';
@@ -175,5 +175,5 @@ export async function openCaptureView(capture = null) {
       return { view, destroy: () => view.destroy?.(), onActivate: () => setTimeout(() => view.refresh?.(), 0) };
     },
   });
-  log(`Logic analyzer: ${capture.depth} samples of ${capture.probes.map(p => p.path).join(', ')}, the trigger at sample ${capture.trigger} (${capture.takenAt}).`);
+  uiLog(`Logic analyzer: ${capture.depth} samples of ${capture.probes.map(p => p.path).join(', ')}, the trigger at sample ${capture.trigger} (${capture.takenAt}).`);
 }

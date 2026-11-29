@@ -6,7 +6,7 @@
 import { api } from './api.js';
 import { h, popupMenu } from './ui.js';
 import { S, app, activateDoc, findDoc, openDoc, setDirty, viewRoots } from './app.js';
-import { log, logError, appText } from './console.js';
+import { log, logError, uiLog } from './console.js';
 import { t } from './i18n.js';
 import { changedMeanwhile, textTag } from '/core/text-tag.js';
 import { editorProblems } from './editor-problems.js';
@@ -88,11 +88,11 @@ export function mountSimulation(host, o) {
     async prepare(s) {
       const c = cut(o.system());
       if (c.error) return c;
-      for (const w of c.warnings) log(`WARNING: ${name()}: ${w}`, 'warn');
+      for (const w of c.warnings) uiLog(`WARNING: ${name()}: ${w}`, 'warn');
       const st = await stimulusHere(settings().stimulus);
       return st.error ? st : prepareHere(s, { stimulus: st.stimulus });
     },
-    onMessage: (text, level) => log(text, level, { draw: appText }), openWaves: openSystemWaves });   // (drawn translated, #6274)
+    onMessage: (text, level) => uiLog(text, level), openWaves: openSystemWaves });   // (in the interface's language, #6274)
 }
 
 // the stimulus file `path` read (#5581): { stimulus } (null: none), or { error }
@@ -204,7 +204,7 @@ export async function openSystem(path) {
           saved = model; ed.savedAs();
           // (a Zynq node's PS program named and not in the project: its starter, as edit_system writes it, #4686)
           const starters = psWrites(model, filesState.fileTree || []);
-          for (const w of starters) { await api.writeFile(S.project.name, w.path, w.text); log(`${path}: ${w.path}: the PS's starter program written`, 'info'); }
+          for (const w of starters) { await api.writeFile(S.project.name, w.path, w.text); uiLog(`${path}: ${w.path}: the PS's starter program written`, 'info'); }
           if (starters.length) await app.reloadProject();
           // (its Design row: its name, its FPGA nodes' modules)
           designState.viewTexts = { ...designState.viewTexts, [path]: text };

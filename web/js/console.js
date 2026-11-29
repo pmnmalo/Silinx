@@ -141,9 +141,9 @@ function fileLink(div, msg) {
 onLanguageChange(() => { for (const ln of document.querySelectorAll('#console-log .ln.mc-file')) ln.title = t(FILE_LINK); });
 
 // An application's line as it is drawn (#4749, step 5): its translation, its ERROR: / WARNING: / INFO: tag kept (a
-// System run's lines too, #6274: log's draw).
+// line of the interface's where a process's lines go too, uiLog's, #6274).
 const TAGGED = /^(\s*(?:ERROR|WARNING|INFO)\s*:\s*)(.*)$/s;
-export function appText(line) {
+function appText(line) {
   const m = TAGGED.exec(line);
   return m ? m[1] + t(m[2]) : t(line);
 }
@@ -264,6 +264,9 @@ export function startRun({ process, source, of = '' }) {
 /** A line of the application's own (`cls`, `opts` as log's), outside any process (#4729): its source the application's,
  *  shown under every filter and task, whatever process ran last. */
 export const appLog = (text, cls = '', opts = {}) => log(text, cls, { ...opts, src: 'app' });
+/** A line of the interface's own where a process's lines go (#6274: the System's runs, a flow's own lines; not a tool's
+ *  output): its source the line's (as log's), drawn in the interface's language as an application's line (appText). */
+export const uiLog = (text, cls = '', opts = {}) => log(text, cls, { ...opts, draw: appText });
 /** An error of the app's own (#3540: a file it cannot read; #3591: a refusal, a menu action's error): an ERROR line
  *  of the console, in the interface's language, its Errors tab in front (no toasted message). */
 export function logError(text) {

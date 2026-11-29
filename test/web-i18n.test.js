@@ -12,7 +12,8 @@ import { literalsOf } from './js-literals.js';
 const WEB = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'web', 'js');
 // the module picks the language from localStorage when it loads
 Object.defineProperty(globalThis, 'localStorage', { value: { getItem: (k) => (k === 'silinx.lang' ? 'pt' : null), setItem() {}, removeItem() {} }, configurable: true, writable: true });
-const { t, LOCALES, getLanguage } = await import('../web/js/i18n.js');
+const { lateDictionaries, t, LOCALES, getLanguage } = await import('../web/js/i18n.js');
+await lateDictionaries;   // (the console's lines' dictionary, loaded after start-up, #6274)
 const PT = LOCALES.pt;
 
 test('the language comes from localStorage; English has no dictionary', () => {
@@ -90,7 +91,7 @@ test('t(): exact strings, patterns, surrounding whitespace, unknown text unchang
 // errors a dialog's check returns (a sentence)
 const LABEL_FORMS = [/\blabel: '([^'$`]+)'/g, /\btitle: '([^'$`]+)'/g, /\bfield\('([^'$`]+)'/g, /\bplaceholder: '([^'$`]+)'/g,
   /\bh\('(?:h2|h3|h4|th|label|button|summary|caption)', \{[^{}]*\}, '([^'$`]+)'\)/g,
-  /\btoast\(\s*'([^'$`]+)'/g, /\b(?:appLog|log(?:Error|Warning|Info)|message)\(\s*'([^'$`]+)'/g, /\b(?:command(?:Error|Warning|Info)|confirmDlg|promptDlg)\(\s*'([^'$`]+)'/g,
+  /\btoast\(\s*'([^'$`]+)'/g, /\b(?:log(?:Error|Warning|Info)|message|appLog|uiLog|say)\(\s*'(?:(?:ERROR|WARNING|INFO): )?([^'$`]+)'/g, /\b(?:command(?:Error|Warning|Info)|confirmDlg|promptDlg)\(\s*'([^'$`]+)'/g,
   /\b(?:command(?:Error|Warning|Info)|confirmDlg|promptDlg)\(\s*(?:'[^'$`]*'|[\w.]+),\s*'([^'$`]+)'/g,
   /\bh\('(?:div|p|span|option|b|small|em|strong|li|legend|td)', \{(?![^{}]*no-i18n)[^{}]*\}, '([^'$`]+)'\)/g,
   /\btextContent = '([^'$`]+)'/g, /\breturn '([A-Z][^'$`]* [^'$`]*[.!?…])';/g];
@@ -754,4 +755,32 @@ test('#6274 regression: a System run\'s console lines in Portuguese: its name, p
   assert.equal(t('Emulate System: fpga, term, uno ready, 2 board(s).'), 'Emular o Sistema: fpga, term, uno pronto(s), 2 placa(s).');
   assert.equal(t('Follow a shared project: cancelled.'), 'Seguir um projeto partilhado: cancelado.');
   assert.equal(t('Check for updates at start-up is off (Help menu); Help > Check for Updates… checks now.'), 'A procura de atualizações no arranque está desligada (menu Ajuda); Ajuda > Procurar Atualizações… procura agora.');
+});
+
+// a plain log() line is drawn as it is (a tool's output): an interface's line written with it stayed English in
+// Portuguese (#6274). The interface's lines go through uiLog (where a process's lines go) or appLog, which the label
+// scans read and the console draws in the interface's language.
+const LOG_CALLBACK = new Set([   // (their `log` a callback their caller gives: a job's lines, the caller's console)
+  'api-local.js', 'avr-gcc-worker.js', 'constraints-format.js', 'nextpnr-ice40-browser.js', 'system-program-ui.js', 'system-serial-program.js']);
+const SUBST = /\$\{((?:[^{}]|\{(?:[^{}]|\{[^{}]*\})*\})*)\}/g;
+function plainLogLines(src) {
+  const out = [];
+  for (const m of src.matchAll(/(?<![\w.])log\(\s*(?:`((?:[^`\\$]|\\.|\$(?!\{)|\$\{(?:[^{}`]|\{[^{}]*\})*\})+)`|'((?:[^'\\]|\\.)+)')/g)) {
+    const text = m[1] ?? m[2];
+    if (/^(?:ERROR|WARNING|INFO):(?:\$\{d\.tool\}|[A-Z]\w*) - /.test(text)) continue;   // (a tool's diagnostic: ERROR:Xst - "…")
+    if (/[A-Za-z]{3}/.test(text.replace(SUBST, '').replace(/^(?:ERROR|WARNING|INFO): ?/, ''))) out.push(text);
+  }
+  return out;
+}
+test('#6274 no plain log() writes an interface\'s line: uiLog or appLog, drawn in the interface\'s language', () => {
+  const found = [];
+  for (const f of fs.readdirSync(WEB).filter((x) => x.endsWith('.js') && !/^(i18n|console)/.test(x) && !LOG_CALLBACK.has(x))) {
+    const src = fs.readFileSync(path.join(WEB, f), 'utf8');
+    if (/\bappLog as log\b/.test(src)) continue;   // (its `log` the application's lines', appLog)
+    for (const l of plainLogLines(src)) found.push(`${f}: ${l}`);
+  }
+  assert.deepEqual(found, []);
+  // the scan itself: a literal, a template, a tagged line found; a tool's output, a tool's diagnostic and a method left
+  assert.deepEqual(plainLogLines("log('Stopping…'); log(`${p} saved.`); log(`ERROR: ${e.message}`); log(line); log(`ERROR:Xst - x`); R.log(`a b c`); uiLog('Done now.')"),
+    ['Stopping…', '${p} saved.']);
 });

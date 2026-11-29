@@ -5,7 +5,7 @@
 import { api } from './api.js';
 import { h } from './dom.js';
 import { S, activateDoc, closeDoc, findDoc, openDoc, setDirty } from './app.js';
-import { log, logError } from './console.js';
+import { log, logError, uiLog } from './console.js';
 import { schModules } from './drawings.js';
 import { reloadProject } from './project.js';
 import { following, followNotice } from './collab-state.js';
@@ -25,7 +25,7 @@ export async function editSymbol(name) {
     if (following()) { logError(`Edit Symbol: module '${m.name}' has no symbol of its own (a followed project is read only)`); return; }
     const text = symbolText(newSymbol(m));
     await api.writeFile(S.project.name, path, text);
-    log(`${path}: the symbol of module '${m.name}' made (its default one): its pins' order and sides edited in the Symbol Editor`, 'info');
+    uiLog(`${path}: the symbol of module '${m.name}' made (its default one): its pins' order and sides edited in the Symbol Editor`, 'info');
     await reloadProject();
   }
   return openSymbol(path);
@@ -45,11 +45,11 @@ export async function openSymbol(path) {
   try { text = await api.readFile(pj, path); } catch (e) { logError(`cannot open ${path}: ${e.message}`); return; }
   const { symbol, errors } = readSymbol(text);
   if (!symbol) { logError(`cannot open ${path}: ${errors.join('; ')}`); return; }
-  for (const e of errors) log(`WARNING: ${path}: ${e}`, 'warn');
+  for (const e of errors) uiLog(`WARNING: ${path}: ${e}`, 'warn');
   const [{ mountSymbolEditor }, mods] = await Promise.all([import('./symbol-editor.js'), schModules()]);
   if (S.project?.name !== pj) return;   // another project opened meanwhile (#1231)
   const module = findMod(mods, symbol.module);
-  if (!module) log(`WARNING: ${path}: no module '${symbol.module}' in the project's sources: its pins as the symbol has them`, 'warn');
+  if (!module) uiLog(`WARNING: ${path}: no module '${symbol.module}' in the project's sources: its pins as the symbol has them`, 'warn');
   const file = path.split('/').pop();
   openDoc({
     id, path, title: file, tooltip: path, icon: 'schematic',

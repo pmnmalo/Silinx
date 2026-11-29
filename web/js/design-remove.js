@@ -8,7 +8,7 @@
 import { api } from './api.js';
 import { h, dialog, toast } from './ui.js';
 import { S, closeDoc, fixMissingTops, projectUndo } from './app.js';
-import { appLog, log } from './console.js';
+import { appLog, uiLog } from './console.js';
 import { reloadProject } from './project.js';
 import { saveAll } from './processes.js';
 import { designOnly } from './design-only.js';
@@ -72,7 +72,7 @@ export async function removeSources(sources) {
     const failed = new Set();
     if (del) {
       for (const p of paths) {
-        try { await api.deleteFile(pj.name, p, { trash }); } catch (e) { failed.add(p); log(`ERROR: cannot delete ${p}: ${e.message}`, 'err'); }
+        try { await api.deleteFile(pj.name, p, { trash }); } catch (e) { failed.add(p); uiLog(`ERROR: cannot delete ${p}: ${e.message}`, 'err'); }
       }
     }
     await reloadProject();
