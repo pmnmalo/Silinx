@@ -35,7 +35,10 @@ export function psModel(ps, { pl = null } = {}) {
   const m = { cyclePs, uart: u, gpio: [], pl: [], plRegs: new Map(), error: null };
   const now = (steps) => Math.round(steps * cyclePs);
   m.baud = () => clocks.uart / (u.brgr * (u.bdiv + 1));
-  const waiting = (t) => u.bytes.filter((b) => b.t > t).length;
+  // (the bytes go out one after another, their times increasing: those not started yet at t are the last ones, at most
+  // the FIFO's, and the line is busy while the last one is, #6261: not every byte sent scanned at each SR read)
+  const waiting = (t) => { let n = 0; for (let i = u.bytes.length - 1; i >= 0 && u.bytes[i].t > t; i--) n++; return n; };
+  const busyAt = (t) => (u.bytes.at(-1)?.end ?? 0) > t;
   const drive = (t) => {
     const en = (g.dirm & g.oen) >>> 0, v = (g.out & en) >>> 0;
     for (let i = 0; i < 32; i++) {
@@ -61,7 +64,7 @@ export function psModel(ps, { pl = null } = {}) {
         case 0x04: return BigInt(u.mr);
         case 0x18: return BigInt(u.brgr);
         case 0x34: return BigInt(u.bdiv);
-        case 0x2C: { const busy = u.bytes.some((b) => b.end > t); return BigInt((waiting(t) >= FIFO_DEPTH ? 1 << 4 : 0) | (busy ? 0 : 1 << 3) | (1 << 1)); }
+        case 0x2C: { const busy = busyAt(t); return BigInt((waiting(t) >= FIFO_DEPTH ? 1 << 4 : 0) | (busy ? 0 : 1 << 3) | (1 << 1)); }
         default: return 0n;
       }
     }
