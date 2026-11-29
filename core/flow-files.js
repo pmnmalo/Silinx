@@ -7,9 +7,10 @@
 // Isomorphic module (browser + Node).
 
 import { isDesignOnly } from './project-kind.js';
+import { CONSTRAINTS_ALT } from '../packages/silinx-fpga/src/parts.js';
 
 /** A constraints file's name (any family's format). */
-export const CONSTRAINTS_FILE = /\.(ucf|pcf|lpf|cst|ccf|xdc|qsf)$/i;
+export const CONSTRAINTS_FILE = new RegExp(`\\.(${CONSTRAINTS_ALT})$`, 'i');   // (the formats' registry's, #6071)
 /** A memory image's name (the files the synthesis and the emulator read as data). */
 export const MEMORY_FILE = /\.(mem|hex|coe)$/i;
 

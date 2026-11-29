@@ -31,6 +31,7 @@
 //   file (a document, an image, a script) is kept as it is, opaque: Silinx never renders it as a page nor runs it.
 
 import { foldName, foldsToProjectFile, PROJECT_FILE } from './fold-name.js';
+import { CONSTRAINTS_ALT } from '../packages/silinx-fpga/src/parts.js';
 
 /** The caps of an import (bytes, counts). */
 export const GATE_LIMITS = Object.freeze({
@@ -56,7 +57,7 @@ const KINDS = [
   ['c', /\.(c|h|cc|cpp|cxx|hpp|hh|ino)$/i],   // (an Arduino sketch's .ino too, #5873)
   ['asm', /\.(asm|s)$/i],   // (a microcontroller's assembly: the AVR examples' firmware, core/system-layout.js sourceLang, #5535)
   ['python', /\.py$/i],     // (a microcontroller node's MicroPython program, core/system-layout.js sourceLang, #5551)
-  ['constraints', /\.(ucf|pcf|lpf|cst|ccf|xdc|qsf|sdc)$/i],
+  ['constraints', new RegExp(`\\.(${CONSTRAINTS_ALT}|sdc)$`, 'i')],   // (the formats' registry's, #6071)
   ['xml', /\.(xise|sch|sym|pnml|wcfg|xml|svg)$/i],
   ['json', /\.json$/i],
   ['data', /\.(mem|hex|coe|txt|dat|csv|md|vcd|do|tcl|ini|log)$/i],

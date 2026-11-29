@@ -15,5 +15,10 @@ export const CONSTRAINTS_FORMATS = Object.freeze([
   { id: 'qsf', ext: '.qsf', label: 'QSF', pinCommand: 'set_location_assignment', keys: { iostandard: 'IO_STANDARD' }, names: 'model' },   // (the Intel families', #5376)
 ].map(f => Object.freeze(f)));
 
+/** The formats' extensions ('.ucf', …), and their ids as a regular expression's alternation ('ucf|pcf|…'): the lists the
+ *  IDE matched by hand (#6071). */
+export const CONSTRAINTS_EXTS = Object.freeze(CONSTRAINTS_FORMATS.map(f => f.ext));
+export const CONSTRAINTS_ALT = CONSTRAINTS_FORMATS.map(f => f.id).join('|');
+
 /** A format by its id, or null. */
 export const constraintsFormat = id => CONSTRAINTS_FORMATS.find(f => f.id === id) ?? null;

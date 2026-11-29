@@ -3,9 +3,11 @@
 // Vivado's `[/…/src/f.vhd:12]`, NgdBuild's `[top.ucf(3)]`, a compiler's `f.vhd:12:5: …` (GHDL, Icarus, Yosys,
 // SilinxC's `f.c:4: …`).
 
+import { CONSTRAINTS_ALT } from '../packages/silinx-fpga/src/parts.js';
+
 // (the files a project holds: HDL, constraints of every format (#6057: CCF and QSF too), C / C++, an Arduino sketch's .ino (#5503), an assembly program's .asm / .s / .S (#5933);
 // a time "12:30" or an address "host:22" is none)
-const EXT = '(?:vhdl?|v|sv|vh|svh|ucf|xdc|pcf|lpf|cst|ccf|qsf|sdc|c|cc|cpp|h|hpp|ino|asm|s|S)';
+const EXT = `(?:vhdl?|v|sv|vh|svh|${CONSTRAINTS_ALT}|sdc|c|cc|cpp|h|hpp|ino|asm|s|S)`;   // (the constraints: the formats' registry's, #6071)
 const FORMS = [
   new RegExp(`"([^"]+)"\\s*,?\\s*[Ll]ine\\s+(\\d+)`),                         // ISE
   new RegExp(`\\[([^\\[\\]\\s]+\\.${EXT}):(\\d+)\\]`),                       // Vivado
