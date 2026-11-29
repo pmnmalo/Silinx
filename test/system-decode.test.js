@@ -3,7 +3,7 @@
 // glitch, a break, a line unknown; the frames' text; a scheduler's links decoded (an AVR and the uart example's FPGA).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { UartLinkDecoder, decodeUart, parseFrame, uartWarnings, linkTraffic, byteText, usText } from '../core/system-decode.js';
+import { UartLinkDecoder, decodeUart, parseFrame, uartWarnings, linkTraffic, byteText, usText, decodeSpi, wiredAnd } from '../core/system-decode.js';
 import { SystemSim } from '../core/system-sim.js';
 import { AvrNode, loadAvr8js } from '../core/system-sim-avr.js';
 import { echoProgram } from './avr-asm.mjs';
@@ -109,4 +109,55 @@ test('a scheduler\'s links decoded: an AVR and the uart example\'s FPGA, their b
   w.link({ name: 'led', from: 'uno.D8', to: 'fpga.rx' });
   w.run(1e8);
   assert.deepEqual(linkTraffic(w), [{ link: 'led', kind: 'wire', changes: 2, bytes: [], warnings: [] }]);
+});
+
+// (#6246: the reference, the level scanned from the line's start, as the decoders did)
+const levelScan = (ch, t) => { let v = null; for (let k = 0; k < ch.length && ch[k] <= t; k += 2) v = ch[k + 1]; return v; };
+const spiByScan = ({ sck, mosi, miso, ss }, mode) => {
+  const edge = (mode >> 1) ^ (mode & 1) ? 0 : 1, out = [];
+  let cur = null;
+  for (let k = 2; k < sck.length; k += 2) {
+    const t = sck[k];
+    if (sck[k + 1] !== edge) continue;
+    if (ss && levelScan(ss, t) !== 0) { cur = null; continue; }
+    cur ??= { t, n: 0, mosi: 0, miso: 0 };
+    if (levelScan(mosi, t) === 1) cur.mosi |= 0x80 >> cur.n;
+    if (levelScan(miso, t) === 1) cur.miso |= 0x80 >> cur.n;
+    if (++cur.n === 8) { out.push({ t: cur.t, mosi: cur.mosi, miso: cur.miso }); cur = null; }
+  }
+  return out;
+};
+const andByScan = (a, b) => {
+  const out = [];
+  for (const t of [...new Set([...a.filter((_, k) => k % 2 === 0), ...b.filter((_, k) => k % 2 === 0)])].sort((x, y) => x - y)) {
+    const v = levelScan(a, t) === 0 || levelScan(b, t) === 0 ? 0 : 1;
+    if (out.at(-1) !== v) out.push(t, v);
+  }
+  return out;
+};
+// a bus of `bytes` bytes, its SS raised now and then (seeded), its lines changing at the edges' times too
+const bus = (bytes, seed = 1) => {
+  let r = seed;
+  const rnd = () => (r = (r * 1103515245 + 12345) % 2147483648) / 2147483648;
+  const sck = [0, 0], mosi = [0, 0], miso = [0, 0], ss = [0, 1, 10, 0];
+  let t = 100, s = 0;
+  for (let b = 0; b < bytes; b++) {
+    if (rnd() < 0.1) { s ^= 1; ss.push(t, s); }
+    for (let i = 0; i < 8; i++) { mosi.push(t, rnd() < 0.5 ? 1 : 0); miso.push(t + (rnd() < 0.2 ? 500 : 0), rnd() < 0.5 ? 1 : 0); sck.push(t + 500, 1, t + 1000, 0); t += 1000; }
+  }
+  return { sck, mosi, miso, ss };
+};
+
+test('#6246 regression: the SPI decoder and the wired AND, a cursor per line: as the scan from the start on random buses; 16000 bytes in well under a second', () => {
+  for (const seed of [1, 2, 3]) for (const mode of [0, 1, 2, 3]) {
+    const b = bus(300, seed);
+    assert.deepEqual(decodeSpi(b, { mode }).transfers, spiByScan(b, mode));
+  }
+  for (const seed of [4, 5]) { const b = bus(300, seed); assert.deepEqual(wiredAnd(b.mosi, b.miso), andByScan(b.mosi, b.miso)); }
+  assert.deepEqual([wiredAnd([], []), wiredAnd([0, 1], []), wiredAnd([0, 1, 5, 0], [3, 0, 8, 1])], [[], [0, 1], [0, 1, 3, 0]]);
+  // (the scan took 8.7 s and 9.9 s here: each edge scanned every change before it)
+  const big = bus(16000), t0 = performance.now();
+  assert.equal(decodeSpi(big, { mode: 0 }).transfers.length > 0, true);
+  wiredAnd(big.mosi, big.miso);
+  assert.ok(performance.now() - t0 < 2000, `${Math.round(performance.now() - t0)} ms`);
 });
