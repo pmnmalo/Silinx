@@ -29,8 +29,8 @@ const waitFile = async (project, rel, ok) => {
 uiTest('#5288 a register map: New Source ▸ Register Map, + Register, I²C, saved with its HDL, its check, Undo, Header; Portuguese', E, async (page) => {
   await makeProject(env, { name: 'Regs', top: '' });
   await page.openProject('Regs');
-  await page.menu('Project', 'New Source…');
-  await page.waitDialog('New Source');
+  await page.menu('Project', 'Add Source…');
+  await page.waitDialog('Add Source');
   await pickSourceType(page, 'Register Map');
   await page.dialogButton('Next >');
   await waitNewSourcePage(page, 'File Name and Location');

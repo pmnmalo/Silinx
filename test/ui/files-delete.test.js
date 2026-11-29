@@ -98,7 +98,7 @@ uiTest('#1214 #5939 Files: Add to Project… and Add Copy to Project… in a fil
   await page.leftTab('files');
   await page.waitFor(() => !!document.querySelector('#files-page tr[data-file="src/a.vhd"]'), [], { what: 'the Files page' });
   assert.equal(await page.eval(() => document.getElementById('task-files-bar')), null);
-  const IMPORT = 'Import Source';   // (#1501)
+  const IMPORT = 'Add Copy to Project';   // (its own title since Add Source, #6417)
   // a file's menu: its own items, then Add to Project… and Add Copy to Project…
   const items = await fileMenu(page, 'src/a.vhd');
   await page.closeMenus();
@@ -129,7 +129,7 @@ uiTest('#1214 #5939 Files: Add to Project… and Add Copy to Project… in a fil
   await page.dialogButton('OK');
   await page.waitFor(() => window.Silinx.project.files.some((f) => f.path === 'src/b.v'), [], { what: 'added' });
   await page.waitConsole(/src\/b\.v added to the project\./);
-  // Add Copy to Project…: Import Source (#1501)
+  // Add Copy to Project…: its files' dialog (#1501, #6417)
   await fileMenu(page, 'src/a.vhd', 'Add Copy to Project…');
   assert.equal(await page.waitDialog(IMPORT), IMPORT);
   await page.dialogButton('Cancel');

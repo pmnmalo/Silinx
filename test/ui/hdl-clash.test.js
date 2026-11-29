@@ -165,8 +165,8 @@ uiTest('#230 New Source: a Petri net, a truth table and the Petri Net Wizard ref
     ['Boolean Algebra', 'maj', 'src/maj.vhd already exists: the HDL generated from the new source would be written there. Choose another name.'],
     ['Boolean Algebra', 'parity', "A module named 'parity' already exists."],
   ]) {
-    await page.menu('Project', 'New Source…');
-    await page.waitDialog('New Source');
+    await page.menu('Project', 'Add Source…');
+    await page.waitDialog('Add Source');
     await pickType(type);
     await page.dialogButton('Next >');
     await page.fill('.dlg-overlay .wiz-main input[type=text]', name);
@@ -177,8 +177,8 @@ uiTest('#230 New Source: a Petri net, a truth table and the Petri Net Wizard ref
     await page.waitNoDialog();
   }
   // the Petri Net Wizard: refused by New Source's Wizard > (#958), on the page of the name (#2082: the wizard has none)
-  await page.menu('Project', 'New Source…');
-  await page.waitDialog('New Source');
+  await page.menu('Project', 'Add Source…');
+  await page.waitDialog('Add Source');
   await pickType('Petri Net');
   await page.dialogButton('Next >');
   await page.fill('.dlg-overlay .wiz-main input[type=text]', 'maj');
@@ -189,8 +189,8 @@ uiTest('#230 New Source: a Petri net, a truth table and the Petri Net Wizard ref
   await page.dialogButton('Cancel');
   await page.waitNoDialog();
   // another name: created, its HDL file at once, nothing to warn about
-  await page.menu('Project', 'New Source…');
-  await page.waitDialog('New Source');
+  await page.menu('Project', 'Add Source…');
+  await page.waitDialog('Add Source');
   await pickType('Petri Net');
   await page.dialogButton('Next >');
   await page.fill('.dlg-overlay .wiz-main input[type=text]', 'maj2');

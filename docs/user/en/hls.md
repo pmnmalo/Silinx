@@ -12,7 +12,7 @@ whole reference is [Silinx HLS: C and C++ to HDL](c-to-hdl.md).
 
 ## A C function in a project
 
-*Project ▸ New Source…* (or *[New]* on the device's row of the Design pane) adds a **C Function (HLS)** (a `.c` file,
+*Project ▸ Add Source…* (or *[Add Source]* on the device's row of the Design pane) adds a **C Function (HLS)** (a `.c` file,
 C99) or a **C++ Function (HLS)** (a `.cpp` file). The C file is the module's base, as a drawing is: its HDL is
 generated from it, read-only, in the project's preferred language, and other modules instance it as any other.
 

@@ -89,7 +89,7 @@ uiTest('#3780 a design project: its HDL opened is its drawing, an HDL file added
   assert.ok(!(await page.eval(() => window.Silinx.project.files.some(f => f.path === 'src/extra.vhd'))));
   // New Source: the drawings and the labs; no Language field
   page.eval(async () => (await import('/js/new-source.js')).newSourceWizard()).catch(() => {});
-  await page.waitDialog('New Source');
+  await page.waitDialog('Add Source');
   const types = await page.eval(() => [...document.querySelectorAll('.dlg-overlay .src-types .st')].map(e => e.lastChild.textContent));
   assert.deepEqual(types, ['Boolean Algebra', 'Digital Electronic Circuit', 'Schematic', 'Finite State Machine (FSM)', 'Algorithmic State Machine (ASM)', 'Petri Net', 'Guided Lab']);
   await page.dialogButton('Next >');

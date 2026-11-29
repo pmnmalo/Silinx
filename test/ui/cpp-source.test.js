@@ -40,8 +40,8 @@ uiTest('#1590 a C++ source: its Design row [C++] and its HDL, its C Simulation (
   await page.waitConsole(/Process "C Simulation" completed successfully/);
   assert.match(await page.consoleText(), /\ny=42\nmain\(\) returned 0; 1 call\(s\) of 'twice'\./);
   // New Source ▸ C++ Function (HLS): a .cpp from the template, a module at once, opened in the editor; its C simulation
-  await page.menu('Project', 'New Source…');
-  await page.waitDialog('New Source');
+  await page.menu('Project', 'Add Source…');
+  await page.waitDialog('Add Source');
   await pickSourceType(page, 'C++ Function (HLS)');
   await page.dialogButton('Next >');
   await waitNewSourcePage(page, 'File Name and Location');
@@ -60,7 +60,7 @@ uiTest('#1590 a C++ source: its Design row [C++] and its HDL, its C Simulation (
   await page.waitConsole(/9 \+ 8 = 17 \(carry 1\)\nmain\(\) returned 0; 1 call\(s\) of 'adder4'\./);
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
   assert.ok(await page.eval(() => [...document.querySelectorAll('#procs .row .lbl')].some((x) => x.textContent.trim() === 'Simulação de C')));
-  await page.menu('Projeto', 'Nova Fonte…');
+  await page.menu('Projeto', 'Adicionar Fonte…');
   await page.waitDialog();
   assert.ok((await page.eval(() => [...document.querySelectorAll('.dlg-overlay .src-types .st')].map((e) => e.lastChild.textContent.trim()))).includes('Função C++ (HLS)'));
   await page.eval(() => document.querySelector('.dlg-overlay .dlg-x').click());

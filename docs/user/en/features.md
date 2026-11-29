@@ -17,7 +17,7 @@ tablet and a phone, and the teacher's tools (guided labs, links, VS Code, mergin
   its `silinx.json`, #3965). Its *Project Mode* (New Project's first page, #5754; Design Properties and Project ▸ Change Mode…, #6182) is
   **Board** (one board: an FPGA design, or a processor board's firmware), **Circuit** (a design and simulation project,
   #5133: no board, no constraints, no HDL shown, its Implementation view called Design, #3891) or **System** (several
-  devices linked, not available yet in a release); see [Project modes](modes.md). A new project is empty: its top is added as any module, with New Source (#5786).
+  devices linked, not available yet in a release); see [Project modes](modes.md). A new project is empty: its top is added as any module, with Add Source (#5786).
 - **The interface**: a header with search (the command palette, Ctrl+K / Cmd+K), the tasks (*Design*, *Simulate*,
   *Emulate*, *Implement*, one at a time) and *Settings* (⚙); the side panel's tabs, document tabs, labelled
   design-flow buttons, light and dark themes that follow the system.
@@ -34,7 +34,7 @@ tablet and a phone, and the teacher's tools (guided labs, links, VS Code, mergin
 - **Internationalised interface**: English and Portuguese (*Settings ▸ Language*; the browser language
   is used by default). Translations live in `web/js/i18n.js`: adding a language is adding a
   dictionary. Code, tool output and design names are never translated.
-- **New Source types**: *Boolean Algebra*, *Digital Electronic Circuit*, *Module (HDL)* (the ISE Define Module page: language, entity/module and
+- **Add Source** (*Project ▸ Add Source…*, a device's *[Add Source]*): its *New Source* tab's types: *Boolean Algebra*, *Digital Electronic Circuit*, *Module (HDL)* (the ISE Define Module page: language, entity/module and
   architecture names, a port table), *Schematic* (a blank sheet), *Finite State Machine (FSM)*, *Algorithmic State
   Machine (ASM)*, *Petri Net*, *Clock Manager (DCM / PLL)*, *Block Memory*, *XADC (analog inputs)* (a 7-series device's: the XADC
   Wizard, #5385: the channels chosen, each one's last 12-bit code on an output), *Test Bench*, *Implementation
@@ -42,7 +42,7 @@ tablet and a phone, and the teacher's tools (guided labs, links, VS Code, mergin
   location and the language (VHDL / Verilog, the project's preferred language by default), with the buttons
   *Wizard > | < Back | Next > | Cancel*: *Next >* makes the plain source, *Wizard >* opens the type's wizard (Boolean
   Algebra, Module, Schematic, FSM, ASM, Petri Net, Test Bench, Clocking Wizard, Block Memory, UCF) at its own pages,
-  with that name, location and language, and its *< Back* on the first page goes back to New Source to change them;
+  with that name, location and language, and its *< Back* on the first page goes back to Add Source to change them;
   *Wizard >* is disabled for a type that has none, and *Next >* for a type that has only the wizard (Clock Manager,
   Block Memory, XADC).
 - **Templates** of the FSM, ASM and Petri net wizards (their first page, *Template*; `core/chart-templates.js`): they
@@ -123,7 +123,7 @@ tablet and a phone, and the teacher's tools (guided labs, links, VS Code, mergin
 - **ISE schematics (.sch)**: schematics in ISE projects (XML and older text formats) are converted
   on import, with the Xilinx library symbols mapped to equivalent symbols or exact HDL blocks;
   exporting a project writes them back as ISE `.sch` files, arrayed instances and edited symbols kept both ways (#3828).
-- **Schematic Wizard** (*New Source ▸ Schematic ▸ Wizard >*): a template first (Empty, or a register, a shift
+- **Schematic Wizard** (*Add Source ▸ Schematic ▸ Wizard >*): a template first (Empty, or a register, a shift
   register, a counter, a modulo-N counter, a clock divider, a PWM, an edge detector, a synchroniser and debouncer, an
   adder-subtractor, an accumulator, a multiplexed 7-segment display, a full adder of gates: their symbols placed and
   wired), the same port table (no quick-add buttons) and
@@ -152,7 +152,7 @@ tablet and a phone, and the teacher's tools (guided labs, links, VS Code, mergin
   registers, 2-flip-flop input synchronisers, `<<`/`>>`, and *every cycle* blocks (decision and
   output boxes evaluated on every clock cycle, in parallel with the states), e.g. the blinky
   example's `speed_ctrl.asm.json` (button synchronisers + debouncers + speed FSM + step divider).
-- **State diagrams (FSM)** (*Tools ▸ FSM State Diagram Editor…*, New Source ▸ *Finite State Machine (FSM)*,
+- **State diagrams (FSM)** (*Tools ▸ FSM State Diagram Editor…*, Add Source ▸ *Finite State Machine (FSM)*,
   `.fsm.json`): the bubble diagram of the 1st-semester courses, Moore or Mealy (Mealy when a transition has outputs). Double-click to add
   a state, drag from the rim of a state to another (or to itself) to add a transition, double-click
   to edit in place (`S2 / z=1` in a state, `x && !y / z=1` on an arrow), drag a label to bend its
@@ -180,19 +180,19 @@ tablet and a phone, and the teacher's tools (guided labs, links, VS Code, mergin
   both ways like ASM charts (an HDL edit that is no longer a plain state machine shows the reason); *Convert to State Diagram (FSM)* reads an HDL module or an
   ASM chart, *Convert to ASM chart* goes the other way; *Try it* steps through the diagram (set
   the inputs, clock edges, current state and the transition about to be taken highlighted).
-- **FSM Wizard** and **ASM Wizard** (*New Source ▸ Finite State Machine (FSM) / Algorithmic State Machine (ASM) ▸
+- **FSM Wizard** and **ASM Wizard** (*Add Source ▸ Finite State Machine (FSM) / Algorithmic State Machine (ASM) ▸
   Wizard >*): the inputs and outputs (the port table, no quick-add buttons), the clock and the reset (an FSM: Moore
   or Mealy), then the states (an FSM's transitions too: from, to and a condition over the inputs, in priority
   order; an ASM's state boxes each followed by the next, the last by the first); it creates the chart and opens it
   in its editor, where the outputs and the decisions are drawn. Builder: `core/chart-wizard.js`.
-- **Petri nets** (*Tools ▸ Petri Net Editor…*, New Source ▸ *Petri Net*, `.pn.json`, `core/petri.js`): places (their
+- **Petri nets** (*Tools ▸ Petri Net Editor…*, Add Source ▸ *Petri Net*, `.pn.json`, `core/petri.js`): places (their
   initial tokens, a capacity, outputs while marked), transitions (a guard over the inputs, a priority, pulses when they
   fire) and arcs (a weight, or an inhibitor arc); *Try it* fires the transitions (the token game) or steps the clock, as
   the hardware does (every enabled transition whose guard is true, in priority order); its *Analysis* (bounded,
   deadlocks, live, reversible, conservative, the reachability graph) and PNML import and export in the ⋮ menu. Its HDL,
   VHDL or Verilog, is generated from it (a register per place, a counter where a place holds more than one token), and
   it converts to a state diagram.
-- **Boolean Algebra / Karnaugh Map** (it was Truth Table; *Tools ▸ Boolean Algebra / Karnaugh Map…*, New Source ▸
+- **Boolean Algebra / Karnaugh Map** (it was Truth Table; *Tools ▸ Boolean Algebra / Karnaugh Map…*, Add Source ▸
   *Boolean Algebra (.bool.json)*): name 1–16 inputs (a table of more than 256 rows scrolls in its own box, its rows drawn as they
   come into view; a very long expression shown in part; the divider between the table and its expressions dragged left or right) and any number of outputs, click the cells (0 → 1 → X don't care)
   or type an expression per output (`ab' + c`, `a·b + c`, `/a.b + a./b`, `~a & b`,
@@ -230,7 +230,7 @@ tablet and a phone, and the teacher's tools (guided labs, links, VS Code, mergin
   NAND or NOR gates only): the *Schematic* badge of the table's row in the Design pane opens it
   (read-only, redrawn whenever the table changes). *Algebra from Module…*, in the toolbar's menu (⋮), fills the table with the table of any combinational module
   of up to 16 input bits (#3939).
-- **Boolean Algebra Wizard** (*New Source ▸ Boolean Algebra ▸ Wizard >*): the names of the inputs (1–16) and of the
+- **Boolean Algebra Wizard** (*Add Source ▸ Boolean Algebra ▸ Wizard >*): the names of the inputs (1–16) and of the
   outputs, or an expression (`F = A·B' + C`) whose variables are the inputs and whose name the output, its column
   filled in.
 - **Handwritten expressions** (*Handwritten Algebra…*, in the Boolean Algebra editor's menu ⋮): write one or more equations on a pad, one a
@@ -241,7 +241,7 @@ tablet and a phone, and the teacher's tools (guided labs, links, VS Code, mergin
   become the editor's: its inputs, its outputs, their columns and expressions (one step of Undo). *Teach Silinx my
   handwriting* keeps samples of your own way of writing a symbol in the browser. On the pad, two fingers zoom and
   move the writing area, the mouse wheel zooms it, *Move* drags it with a pen or the mouse, *Erase* rubs out ink,
-  *Fit* shows the whole drawing. The New Source wizard's *Boolean Algebra* takes a typed expression, which gives the
+  *Fit* shows the whole drawing. Add Source's *Boolean Algebra* takes a typed expression, which gives the
   table's inputs, its output and its column.
 - **Handwritten tables and schematics, a preview** (development builds only, from the *Development* menu, while it
   does not read real handwriting well enough yet); the Handwritten Schematic dialog uses the whole page.
@@ -259,7 +259,7 @@ tablet and a phone, and the teacher's tools (guided labs, links, VS Code, mergin
 
 ## Circuits
 
-- **Digital circuits** (*New Source ▸ Digital Electronic Circuit*, its wizard's typical assemblies; a new project's top, [docs/CIRCUITS.md](circuits.md)): real ICs (74LS gates, open collector
+- **Digital circuits** (*Add Source ▸ Digital Electronic Circuit*, its wizard's typical assemblies; a new project's top, [docs/CIRCUITS.md](circuits.md)): real ICs (74LS gates, open collector
   ones too, and 4000 gates; the MSI ICs, 7447 / 7448, 74138 / 74139, 74151 / 74153 / 74157, 7483 / 74283, 7485; the
   sequential ones, 7474, 7476, 74112, counters 7490 to 74193 and 4017, shift registers 74164 to 74595, the 4511, #3900:
   their datasheets' pinouts), switches (logic, slide, DIP), push buttons, a clock, pull-ups, LEDs,
@@ -276,8 +276,8 @@ tablet and a phone, and the teacher's tools (guided labs, links, VS Code, mergin
 
 ## Wizards
 
-- **Module Wizard** (*New Source ▸ Module (HDL) ▸ Wizard >*), for beginners: the name, the location and the
-  language typed on New Source; the inputs, outputs and bidirectional ports
+- **Module Wizard** (*Add Source ▸ Module (HDL) ▸ Wizard >*), for beginners: the name, the location and the
+  language typed on Add Source; the inputs, outputs and bidirectional ports
   in a friendly table (name, input/output/bidirectional, width — 1 is a single bit, N a bus N-1
   downto 0 — and a description per port; only the user's own ports, added with *Add Port*) and checks (valid identifiers, no reserved word of the chosen language, no
   duplicates); the kind of logic: **combinational** (one assignment per output, or one process /
@@ -292,7 +292,7 @@ tablet and a phone, and the teacher's tools (guided labs, links, VS Code, mergin
   the driver `data <= data_out when data_oe = '1' else (others => 'Z');` /
   `assign data = data_oe ? data_out : 8'bz;`, and the bus read from the port itself. Generator:
   `core/modgen.js`.
-- **Test Bench Wizard** (*New Source ▸ Test Bench ▸ Wizard >*, or right-click a module): writes a
+- **Test Bench Wizard** (*Add Source ▸ Test Bench ▸ Wizard >*, or right-click a module): writes a
   self-checking VHDL or Verilog test bench for a module. Input vectors: every combination of the
   inputs (exhaustive), random, counting, walking ones/zeros, or typed in; clock and reset detected
   (sequential designs get one vector per clock cycle). The expected outputs of each vector are
@@ -306,7 +306,7 @@ tablet and a phone, and the teacher's tools (guided labs, links, VS Code, mergin
   or `z`). The generated vectors (exhaustive, random, counting, walking) come in pairs: the bench
   drives the port like an input, then releases it (`Z`) with the same inputs so that the value the
   design drives is checked; any row can be changed by hand.
-- **UCF Wizard** (*New Source ▸ Implementation Constraints File ▸ Wizard >*): each bit of a module's ports (the
+- **UCF Wizard** (*Add Source ▸ Implementation Constraints File ▸ Wizard >*): each bit of a module's ports (the
   top by default) on a pin of the project's board, assigned from the board as I/O Pin Planning's *Auto-assign*
   (by the names, then the inputs on the switches and the outputs on the LEDs) and changed in a list of the board's
   pins (with no board: the package pins typed); a pin given twice is refused; it writes the `.ucf`, the project's
@@ -314,7 +314,7 @@ tablet and a phone, and the teacher's tools (guided labs, links, VS Code, mergin
   pull-up per pin), the **LPF Wizard** (ECP5), the **CST Wizard** (Gowin, each pin's I/O standard its bank's) and the **CCF Wizard** (GateMate), with
   the I/O standard, pull and drive their format writes; a pin that is no pin of the package, or an I/O standard at
   another voltage than its bank's on the board, is refused (Check Constraints says the same of a file edited by hand).
-- **Clocking Wizard** (*New Source ▸ Clock Manager (DCM / PLL) ▸ Wizard >*): a module with the target device's clock
+- **Clocking Wizard** (*Add Source ▸ Clock Manager (DCM / PLL) ▸ Wizard >*): a module with the target device's clock
   manager, a DCM_SP on the Spartan-3E, a PLL_BASE on the Spartan-6, for the frequencies asked: the
   input clock (the board's oscillator by default; from a pin through an IBUFG or not), the reset and
   LOCKED; on the Spartan-3E the DCM's outputs (CLK0 / 90 / 180 / 270, CLK2X / 2X180, CLKDV, CLKFX /
@@ -325,7 +325,7 @@ tablet and a phone, and the teacher's tools (guided labs, links, VS Code, mergin
   with the primitive and a BUFG per output, its parameters computed and commented, and its settings
   in a header line: the Design pane shows it as *[Clocking Wizard] [VHDL-93]*, and a double-click, the
   badge or *View/Edit Clocking Wizard* reopen the wizard with them. Generator: `core/clocking.js`.
-- **Block Memory** (*New Source ▸ Block Memory ▸ Wizard >*): a RAM or a ROM of the target device's block RAMs, width ×
+- **Block Memory** (*Add Source ▸ Block Memory ▸ Wizard >*): a RAM or a ROM of the target device's block RAMs, width ×
   depth, one port or two (each with its own clock), read-first or write-first, its initial contents from a
   `.mem` (hexadecimal words, `@address`) or `.coe` file of the project. It shows the block RAMs it takes
   against the device's (Spartan-3E RAMB16s; Spartan-6 9 Kbit halves) and refuses one that does not fit. It
@@ -476,7 +476,7 @@ do, and *Check Step* checks it on the project (a file, a module's ports, Check S
 warnings, the simulation's values at given times, a drawing's check, a port's pin, a process run on the sources as
 they are), ticking it in the Steps panel, or giving its hint and the reasons in the console. Silinx ships "First steps"
 on the gates-fpga example, "A state machine" on traffic, "The clock and the board" on blinky and "The emulator" on stopwatch
-(in English and Portuguese); a teacher writes a lab as a `labs/<name>.lab.json` file of a project (*New Source ▸
+(in English and Portuguese); a teacher writes a lab as a `labs/<name>.lab.json` file of a project (*Add Source ▸
 Guided Lab* starts one from a template; its format: `core/labs.js`), checked as it is edited (each save, and its Check
 Syntax, say its problems), and shares it with the project. A link opens a lab beside the project (`lab=<its id>`, e.g.
 `…/Silinx/#open=example:stopwatch&lab=stopwatch-emulator`; the MCP's `link` `make` adds it to a project's link). The progress is the project's

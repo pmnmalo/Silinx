@@ -124,5 +124,5 @@ test('#5904 the browser edition\'s refusals, the server\'s (core/zynq-ps-compile
   assert.equal(await refusal(BOARD, { 'ps/main.c': '' }, 'zybo'), "node: the project 'p' is a Board project (no System): its PS program is compiled with no node");
   assert.equal(await refusal({ ...BOARD, board: 'basys3', boardVariant: null, device: { family: 'artix7', part: 'xc7a35t', package: 'cpg236', speed: '-1' } }, { 'ps/main.c': '' }, null),
     "the project 'p' is not on a Zynq board (the Zybo Z7, the Arty Z7): its board basys3 has no processing system");
-  assert.equal(await refusal(BOARD, { 'ps/readme.txt': '' }, null), 'the project: no C in its ps/ (its PS program: a .c, New Source\'s PS Program)');
+  assert.equal(await refusal(BOARD, { 'ps/readme.txt': '' }, null), 'the project: no C in its ps/ (its PS program: a .c, Add Source\'s PS Program)');
 });

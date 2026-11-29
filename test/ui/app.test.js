@@ -4,7 +4,6 @@ import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { setupUi, uiTest, makeProject, readWs, chromeOnly, BROWSER, PageGoneError, toggleSplitEditor } from './harness.js';
 import { TEXTS, untranslated } from './i18n-check.js';
-const IMPORT = 'Import Source';   // (#1501)
 
 let env;
 before(async () => { env = await setupUi(); });
@@ -361,7 +360,7 @@ uiTest('Portuguese: View ▸ Language switches the UI; menus, dialogs and the ma
   };
   await compare('main window', () => page.eval(() => window.__uiTexts()));
   const dialogs = [['File', 'New Project…', 3, 'Zz9'], ['File', 'Open Project…'], ['File', 'Import Project…'],
-    ['Project', 'New Source…', 3, 'zz9'], ['Project', `${IMPORT}…`], ['Project', 'Design Properties…'], ['Tools', 'Toolchain Settings (ISE / Programmers)…'],
+    ['Project', 'Add Source…', 3, 'zz9'], ['Project', 'Design Properties…'], ['Tools', 'Toolchain Settings (ISE / Programmers)…'],
     ['Help', 'About Silinx'], ['Help', 'Keyboard Shortcuts']];
   for (const [m, it, pages = 1, name] of dialogs) {
     await setLang('en');

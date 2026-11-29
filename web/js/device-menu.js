@@ -35,8 +35,8 @@ export function deviceItems({ node = null, task, extra = [] } = {}) {
   const n = node ?? implicitNode(), kind = deviceKind(n), at = node ? node.id : null;
   return [
     ...extra, ...(extra.length ? ['-'] : []),
-    sourceTypesOf(kind).length ? { label: 'New Source…', action: wizard('newSourceWizard', { node: at }) } : null,
-    importsOf(kind).length ? { label: 'Import Source…', action: wizard('addSourceDialog', { node: at }) } : null,
+    // (New Source… and Import Source… in one, #6417: its New Source tab first, else its Import Files')
+    sourceTypesOf(kind).length || importsOf(kind).length ? { label: 'Add Source…', action: wizard('newSourceWizard', { node: at }) } : null,
     pinsItem({ node, task }),
     node ? null : checkItem(),
     ...(node ? [] : ['-', { label: 'Design Properties…', action: wizard('projectProperties') }]),

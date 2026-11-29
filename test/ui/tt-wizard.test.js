@@ -46,7 +46,7 @@ uiTest('#2140 Boolean Algebra Wizard: the inputs and outputs named (Verilog), ba
   await page.fill('.dlg-overlay .tw-outputs', 'x, y');
   // < Back: New Source again, the name and the language as left
   await page.dialogButton('< Back');
-  await page.waitDialog('New Source');
+  await page.waitDialog('Add Source');
   await waitNewSourcePage(page, 'File Name and Location');
   assert.deepEqual(await page.eval(() => [document.querySelector('.dlg-overlay .wiz-main input[type=text]').value, document.querySelector('.dlg-overlay .wiz-main select').value]), ['logic1', 'verilog']);
   await page.fill('.dlg-overlay .wiz-main input[type=text]', 'logic2');
@@ -82,8 +82,8 @@ uiTest('#2140 Boolean Algebra Wizard: a bad expression refused; New Source\'s Ne
   await page.dialogButton('Cancel');
   await page.waitNoDialog();
   // the plain source: a, b, c -> f
-  await page.menu('Project', 'New Source…');
-  await page.waitDialog('New Source');
+  await page.menu('Project', 'Add Source…');
+  await page.waitDialog('Add Source');
   await pickSourceType(page, 'Boolean Algebra');
   await page.dialogButton('Next >');
   await waitNewSourcePage(page, 'File Name and Location');

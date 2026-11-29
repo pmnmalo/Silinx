@@ -1,11 +1,15 @@
-// UI (#5873): the Design pane's [New] and [Import] on each device's row (web/js/design-system.js sourceTags), the buttons
-// above the tree gone: New Source and Import Source for that device, its own types and files only (core/source-types.js),
-// in its node's folder; no Implementation Constraints File in New Source. An FPGA project's device row, a Circuit
+// UI (#5873, #6417): the Design pane's [Add Source] on each device's row (web/js/design-system.js sourceTags), the
+// buttons above the tree gone: Add Source for that device, its New Source tab's types and its Import Files tab's files
+// its own only (core/source-types.js), in its node's folder, a file imported for real; no Implementation Constraints File
+// in New Source. An FPGA project's device row, a Circuit
 // project's Design row, a System's FPGA node and Arduino node, a PIC24's node and a Board project on the Explorer 16/32
 // (#6093: its C, assembly, headers and drawings). In Portuguese. The console's lines exact.
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs/promises';
+import path from 'node:path';
 import { setupUi, uiTest, makeProject } from './harness.js';
+import { importTab, importFiles } from './new-source-helpers.js';
 
 let env;
 before(async () => { env = await setupUi(); });
@@ -20,16 +24,15 @@ const AVR = ['Arduino Sketch', 'C Source', 'C++ Source', 'Assembly', 'Finite Sta
 // each row's tags: [its label, [its tags' texts], [their tips]]
 const tags = (page) => page.eval(() => [...document.querySelectorAll('#hier .row')].filter((r) => r.querySelector('.row-tags'))
   .map((r) => [r.querySelector('.lbl').textContent.trim(), [...r.querySelectorAll('.row-tag')].map((b) => b.textContent), [...r.querySelectorAll('.row-tag')].map((b) => b.title)]));
-const IMPORT = 'Import Source';   // (#1501)
 const clickTag = (page, label, tag) => page.eval((l, t) => [...document.querySelectorAll('#hier .row')].find((r) => r.querySelector('.lbl')?.textContent.trim() === l).querySelector(`.row-tag[data-tag=${t}]`).click(), label, tag);
 const types = (page) => page.eval(() => [...document.querySelectorAll('.dlg-overlay .src-types .st')].map((r) => [...r.childNodes].filter((n) => n.nodeType === 3).map((n) => n.textContent).join('')));   // (its label, not its icon's)
 const lines = (page) => page.eval(() => [...document.querySelectorAll('#console-log .ln')].map((l) => l.textContent).filter((l) => /^(WARNING|ERROR|Created)/.test(l)));
 
-// New Source opened by a row's [New]: its types; then its File Name and Location page's location and whether it asks a
+// Add Source opened by a row's [Add Source]: its New Source tab's types; then its File Name and Location page's location and whether it asks a
 // language; cancelled
 async function newSourceOf(page, label) {
-  await clickTag(page, label, 'new');
-  await page.waitDialog('New Source');
+  await clickTag(page, label, 'add');
+  await page.waitDialog('Add Source');
   const list = await types(page);
   await page.dialogButton('Next >');
   await page.waitFor(() => !!document.querySelector('.dlg-overlay .form-grid'), [], { what: 'the File Name and Location page' });
@@ -38,9 +41,10 @@ async function newSourceOf(page, label) {
   await page.waitNoDialog();
   return { list, at };
 }
-// Import Source opened by a row's [Import]: its title and the files it takes; cancelled
+// Add Source opened by a row's [Add Source], its Import Files tab: its title and the files it takes; cancelled
 async function importOf(page, label) {
-  await clickTag(page, label, 'import');
+  await clickTag(page, label, 'add');
+  await importTab(page);
   const title = await page.waitFor(() => document.querySelector('.dlg-overlay .dlg-title span')?.textContent, [], { what: 'the dialog' });
   const accept = await page.eval(() => document.querySelector('.dlg-overlay input[type=file]').accept);
   await page.dialogButton('Cancel');
@@ -48,31 +52,60 @@ async function importOf(page, label) {
   return { title, accept };
 }
 
-uiTest('#5873 an FPGA project: [New] and [Import] on its device row, none above the tree; New Source without a constraints file; Portuguese', E, async (page) => {
+// a file `name` (its text `text`) imported by the row `label`'s [Add Source] ▸ Import Files; its path in the project
+async function importByTag(page, label, name, text) {
+  const dir = path.join(env.tmp, 'add-source');
+  await fs.mkdir(dir, { recursive: true });
+  await fs.writeFile(path.join(dir, name), text);
+  const before = await page.eval(() => [...window.Silinx.fileTree]);
+  await importFiles(page, [path.join(dir, name)], { open: () => clickTag(page, label, 'add') });
+  await page.waitNoDialog();
+  return page.waitFor((b) => window.Silinx.fileTree.find((f) => !b.includes(f)), [before], { what: `${name} imported` });
+}
+
+uiTest('#5873 #6417 an FPGA project: [Add Source] on its device row, none above the tree; New Source without a constraints file; Portuguese', E, async (page) => {
   await makeProject(env, { name: 'TagsFpga', template: 'gates-fpga' });
   await page.openProject('TagsFpga');
   await page.leftTab('design');
   await page.waitFor(() => !!document.querySelector('#hier .row-tags'), [], { what: 'the tags' });
   assert.equal(await page.eval(() => document.getElementById('task-src-bar')), null);
-  const tip = `${IMPORT}…`;
   const [[device, texts, tips], ...others] = await tags(page);
-  assert.deepEqual([texts, tips, others], [['New', 'Import'], ['New Source…', tip], []]);
+  assert.deepEqual([texts, tips, others], [['Add Source'], ['Add Source…'], []]);
   assert.equal(await page.eval(() => document.querySelector('#hier .row-tags').closest('.row').dataset.key), 'device');
   assert.deepEqual(await newSourceOf(page, device), { list: FPGA, at: ['src', true] });
-  assert.deepEqual(await importOf(page, device), { title: IMPORT, accept: '.v,.sv,.vh,.vhd,.vhdl,.ucf,.mem,.hex,.c,.cpp,.h,.hpp,.json' });
-  // the menu's New Source: the same types
-  await page.menu('Project', 'New Source…');
-  await page.waitDialog('New Source');
+  assert.deepEqual(await importOf(page, device), { title: 'Add Source', accept: '.v,.sv,.vh,.vhd,.vhdl,.ucf,.mem,.hex,.c,.cpp,.h,.hpp,.json' });
+  // the menu's Add Source: the same types
+  await page.menu('Project', 'Add Source…');
+  await page.waitDialog('Add Source');
   assert.deepEqual(await types(page), FPGA);
+  await page.dialogButton('Cancel');
+  await page.waitNoDialog();
+  // a VHDL file imported by its [Add Source]: in src/, a design source; Finish with no file picked refused on the page
+  assert.equal(await importByTag(page, device, 'extra.vhd', 'entity extra is end extra;\narchitecture a of extra is begin end a;\n'), 'src/extra.vhd');
+  await page.waitConsole(/^Added 1 source file\(s\)\.$/m);
+  await clickTag(page, device, 'add');
+  await importTab(page);
+  await page.dialogButton('Finish');
+  await page.waitFor(() => /Select the files to import\./.test(document.querySelector('.dlg-overlay .wiz-main')?.parentElement.innerText || ''), [], { what: 'no file: refused' });
   await page.dialogButton('Cancel');
   await page.waitNoDialog();
   // in Portuguese
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
   try {
-    await page.waitFor(() => document.querySelector('#hier .row-tag')?.textContent === 'Novo', [], { what: 'Portuguese' });
-    assert.deepEqual((await tags(page)).map(([, t, ti]) => [t, ti]), [[['Novo', 'Importar'], ['Nova Fonte…', tip === 'Import Source…' ? 'Importar Fonte…' : 'Adicionar Cópia de Fonte…']]]);
-    await clickTag(page, device, 'new');
-    await page.waitDialog('Nova Fonte');
+    await page.waitFor(() => document.querySelector('#hier .row-tag')?.textContent === 'Adicionar Fonte', [], { what: 'Portuguese' });
+    assert.deepEqual((await tags(page)).map(([, t, ti]) => [t, ti]), [[['Adicionar Fonte'], ['Adicionar Fonte…']]]);
+    // (its tabs; the Import Files tab's)
+    await clickTag(page, device, 'add');
+    await page.waitDialog('Adicionar Fonte');
+    assert.deepEqual(await page.eval(() => [...document.querySelectorAll('.dlg-overlay .add-source-tabs .tab')].map((b) => b.textContent)), ['Nova Fonte', 'Importar Ficheiros']);
+    await page.click('.dlg-overlay .add-source-tabs [data-tab=import]');
+    assert.match(await page.eval(() => document.querySelector('.dlg-overlay .add-source-import').innerText), /Selecione os ficheiros a copiar para o projeto\.[\s\S]*Ficheiros:/);
+    await page.dialogButton('Concluir');
+    await page.waitFor(() => /Selecione os ficheiros a importar\./.test(document.querySelector('.dlg-overlay .wiz-main')?.parentElement.innerText || ''), [], { what: 'no file: refused, in Portuguese' });
+    await page.dialogButton('Cancelar');
+    await page.waitNoDialog();
+    await clickTag(page, device, 'add');
+    await page.waitDialog('Adicionar Fonte');
     const pt = await types(page);
     assert.equal(pt.length, FPGA.length);
     assert.ok(pt.includes('Módulo (HDL)') && !pt.some((t) => /Restri/.test(t)), pt.join());
@@ -84,31 +117,30 @@ uiTest('#5873 an FPGA project: [New] and [Import] on its device row, none above 
   assert.deepEqual(await lines(page), []);
 });
 
-uiTest('#5873 a Circuit project: its Design row\'s [New] and [Import], its drawings and labs only, its drawings\' files', E, async (page) => {
+uiTest('#5873 #6417 a Circuit project: its Design row\'s [Add Source], its drawings and labs only, its drawings\' files', E, async (page) => {
   await makeProject(env, { name: 'TagsCircuit', template: 'traffic-circuit' });
   await page.openProject('TagsCircuit');
   await page.leftTab('design');
   await page.waitFor(() => !!document.querySelector('#hier .row-tags'), [], { what: 'the tags' });
-  assert.deepEqual(await tags(page), [['Design', ['New', 'Import'], ['New Source…', `${IMPORT}…`]]]);
+  assert.deepEqual(await tags(page), [['Design', ['Add Source'], ['Add Source…']]]);
   assert.deepEqual(await newSourceOf(page, 'Design'), { list: CIRCUIT, at: ['src', false] });
   assert.deepEqual((await importOf(page, 'Design')).accept, '.json');
   assert.deepEqual(await lines(page), []);
 });
 
-uiTest('#5873 a System: its FPGA node\'s and its Arduino\'s [New] and [Import], each its own types and files, in its folder; an Arduino Sketch made', E, async (page) => {
+uiTest('#5873 #6417 a System: its FPGA node\'s and its Arduino\'s [Add Source], each its own types and files, in its folder; an Arduino Sketch made', E, async (page) => {
   await makeProject(env, { name: 'TagsSys', template: 'uart-avr' });
   await page.openProject('TagsSys');
   await page.leftTab('design');
   await page.waitFor(() => document.querySelectorAll('#hier .row-tags').length === 2, [], { what: 'the nodes\' tags' });
-  const tip = `${IMPORT}…`;
-  assert.deepEqual(await tags(page), [['uno', ['New', 'Import'], ['New Source…', tip]], ['fpga', ['New', 'Import'], ['New Source…', tip]]]);   // (the System's row none)
+  assert.deepEqual(await tags(page), [['uno', ['Add Source'], ['Add Source…']], ['fpga', ['Add Source'], ['Add Source…']]]);   // (the System's row none)
   assert.deepEqual(await newSourceOf(page, 'uno'), { list: AVR, at: ['uno', false] });
   assert.deepEqual(await newSourceOf(page, 'fpga'), { list: FPGA, at: ['fpga', true] });
   assert.deepEqual((await importOf(page, 'uno')).accept, '.ino,.c,.cc,.cpp,.cxx,.h,.hh,.hpp,.S,.asm,.hex,.json');
   assert.deepEqual((await importOf(page, 'fpga')).accept, '.v,.sv,.vh,.vhd,.vhdl,.ucf,.mem,.hex,.c,.cpp,.h,.hpp,.json');
   // an Arduino Sketch in the Arduino's folder: Next, its name, Next (the summary), Finish
-  await clickTag(page, 'uno', 'new');
-  await page.waitDialog('New Source');
+  await clickTag(page, 'uno', 'add');
+  await page.waitDialog('Add Source');
   await page.dialogButton('Next >');
   await page.fill('.dlg-overlay .form-grid input[type=text]', 'morse');
   await page.dialogButton('Next >');
@@ -117,16 +149,18 @@ uiTest('#5873 a System: its FPGA node\'s and its Arduino\'s [New] and [Import], 
   await page.waitNoDialog();
   await page.waitConsole(/Created Arduino Sketch/);
   assert.equal(await env.server.api('GET', `/api/projects/TagsSys/file?path=${encodeURIComponent('uno/morse.ino')}`, undefined, { text: true }), '// morse.ino: an Arduino sketch.\n\nvoid setup() {\n}\n\nvoid loop() {\n}\n');
+  // a header imported by the Arduino's [Add Source]: in its folder
+  assert.equal(await importByTag(page, 'uno', 'pins.h', '#define LED 13\n'), 'uno/pins.h');
   assert.deepEqual(await lines(page), ['Created Arduino Sketch \'uno/morse.ino\'.']);
 });
 
 const PIC24 = ['C Source', 'Assembly', 'C Header', 'Finite State Machine (FSM)', 'Algorithmic State Machine (ASM)', 'Petri Net', 'Boolean Algebra'];
 const PIC24_PT = ['Fonte C', 'Código Assembly', 'Cabeçalho C', 'Máquina de Estados Finitos (FSM)', 'Máquina de Estados Algorítmica (ASM)', 'Rede de Petri', 'Álgebra Booleana'];
 
-// a source made by a row's [New]: its type picked by its label, its name, Next (the summary), Finish; the summary's lines
+// a source made by a row's [Add Source]: its type picked by its label, its name, Next (the summary), Finish; the summary's lines
 async function makeSource(page, label, type, name) {
-  await clickTag(page, label, 'new');
-  await page.waitDialog('New Source');
+  await clickTag(page, label, 'add');
+  await page.waitDialog('Add Source');
   await page.eval((t) => [...document.querySelectorAll('.dlg-overlay .src-types .st')].find((r) => [...r.childNodes].filter((n) => n.nodeType === 3).map((n) => n.textContent).join('') === t).click(), type);
   await page.dialogButton('Next >');
   await page.fill('.dlg-overlay .form-grid input[type=text]', name);
@@ -137,13 +171,12 @@ async function makeSource(page, label, type, name) {
   return summary;
 }
 
-uiTest('#6093 a PIC24 node: [New] and [Import], its C, assembly, headers and drawings, in its folder; an Assembly a .s in xc16-as\'s syntax, a C Header; Portuguese', E, async (page) => {
+uiTest('#6093 #6417 a PIC24 node: [Add Source], its C, assembly, headers and drawings, in its folder; an Assembly a .s in xc16-as\'s syntax, a C Header; Portuguese', E, async (page) => {
   await makeProject(env, { name: 'TagsPic', template: 'uart-fpga-pic24' });
   await page.openProject('TagsPic');
   await page.leftTab('design');
   await page.waitFor(() => document.querySelectorAll('#hier .row-tags').length === 2, [], { what: 'the nodes\' tags' });
-  const tip = `${IMPORT}…`;
-  assert.deepEqual(await tags(page), [['pic', ['New', 'Import'], ['New Source…', tip]], ['fpga', ['New', 'Import'], ['New Source…', tip]]]);
+  assert.deepEqual(await tags(page), [['pic', ['Add Source'], ['Add Source…']], ['fpga', ['Add Source'], ['Add Source…']]]);
   assert.deepEqual(await newSourceOf(page, 'pic'), { list: PIC24, at: ['pic', false] });
   assert.deepEqual((await importOf(page, 'pic')).accept, '.c,.h,.s,.asm,.hex,.json');
   // an Assembly: pic/blink.s, xc16-as's; a C Header: pic/io.h
@@ -157,30 +190,31 @@ uiTest('#6093 a PIC24 node: [New] and [Import], its C, assembly, headers and dra
   assert.deepEqual(await lines(page), ['Created Assembly \'pic/blink.s\'.', 'Created C Header \'pic/io.h\'.']);
   // in Portuguese: New Source's list
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
-  await clickTag(page, 'pic', 'new');
-  await page.waitDialog('Nova Fonte');
+  await clickTag(page, 'pic', 'add');
+  await page.waitDialog('Adicionar Fonte');
   assert.deepEqual(await types(page), PIC24_PT);
   await page.dialogButton('Cancelar');
   await page.waitNoDialog();
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en'));
 });
 
-uiTest('#6093 a Board project on the Explorer 16/32: its row\'s [New] its PIC24\'s list, a C Source its main.c XC16\'s starter in pic/', E, async (page) => {
+uiTest('#6093 #6417 a Board project on the Explorer 16/32: its row\'s [Add Source] its PIC24\'s list, a C Source its main.c XC16\'s starter in pic/', E, async (page) => {
   await makeProject(env, { name: 'TagsBoard', template: 'clock-pic24' });
   await page.openProject('TagsBoard');
   await page.leftTab('design');
   await page.waitFor(() => document.querySelectorAll('#hier .row-tags').length === 1, [], { what: 'its row\'s tags' });
-  const tip = `${IMPORT}…`;
-  assert.deepEqual(await tags(page), [['pic', ['New', 'Import'], ['New Source…', tip]]]);
+  assert.deepEqual(await tags(page), [['pic', ['Add Source'], ['Add Source…']]]);
   assert.deepEqual(await newSourceOf(page, 'pic'), { list: PIC24, at: ['pic', false] });
   assert.match(await makeSource(page, 'pic', 'C Source', 'main'), /Source Type: C Source\nSource Name: main\.c/);
   await page.waitConsole(/Created C Source/);
   const main = await env.server.api('GET', `/api/projects/TagsBoard/file?path=${encodeURIComponent('pic/main.c')}`, undefined, { text: true });
   assert.match(main, /^\/\/ main\.c: the PIC24's program \(XC16\)\.\n#include <xc\.h>\n\n#pragma config JTAGEN = OFF /);
+  // a C file imported by its row's [Add Source]: in pic/
+  assert.equal(await importByTag(page, 'pic', 'util.c', 'int twice(int x) { return 2 * x; }\n'), 'pic/util.c');
   assert.deepEqual(await lines(page), ['Created C Source \'pic/main.c\'.']);
 });
 
-uiTest('#6096 #6095 #6112 Import Source takes the device\'s files: a Zybo Z7\'s XDC only of the constraints files, a Pico\'s CircuitPython files, an ESP32\'s data files', E, async (page) => {
+uiTest('#6096 #6095 #6112 #6417 Add Source\'s Import Files takes the device\'s files: a Zybo Z7\'s XDC only of the constraints files, a Pico\'s CircuitPython files, an ESP32\'s data files', E, async (page) => {
   await makeProject(env, { name: 'TagsZybo', board: 'zybo-z7' });
   await page.openProject('TagsZybo');
   await page.leftTab('design');
@@ -209,7 +243,7 @@ const tagLook = (page) => page.eval(() => [...document.querySelectorAll('#hier .
   return [b.innerText, b.textContent, c.backgroundColor, c.color, c.fontWeight];
 }));
 
-uiTest('#6155 a device\'s [New] and [Import] set apart from the badges: in capitals, the theme\'s text colour their background, its panel\'s their text (light and dark themes); Portuguese', E, async (page) => {
+uiTest('#6155 #6417 a device\'s [Add Source] set apart from the badges: in capitals, the theme\'s text colour their background, its panel\'s their text (light and dark themes); Portuguese', E, async (page) => {
   await makeProject(env, { name: 'TagsLook', template: 'gates-fpga' });
   await page.openProject('TagsLook');
   await page.leftTab('design');
@@ -222,7 +256,7 @@ uiTest('#6155 a device\'s [New] and [Import] set apart from the badges: in capit
       await setTheme(t);
       const [fg, panel] = await theme();
       assert.notEqual(fg, panel, t);
-      assert.deepEqual(await tagLook(page), [['NEW', 'New', fg, panel, '700'], ['IMPORT', 'Import', fg, panel, '700']], t);
+      assert.deepEqual(await tagLook(page), [['ADD SOURCE', 'Add Source', fg, panel, '700']], t);
       // (a module's badge stays as it was: not filled)
       assert.notEqual(await page.eval(() => getComputedStyle(document.querySelector('#hier .badge')).backgroundColor), fg, t);
     }
@@ -232,8 +266,8 @@ uiTest('#6155 a device\'s [New] and [Import] set apart from the badges: in capit
   // in Portuguese: its labels in capitals
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
   try {
-    await page.waitFor(() => document.querySelector('#hier .row-tag')?.textContent === 'Novo', [], { what: 'Portuguese' });
-    assert.deepEqual((await tagLook(page)).map(([shown, label]) => [shown, label]), [['NOVO', 'Novo'], ['IMPORTAR', 'Importar']]);
+    await page.waitFor(() => document.querySelector('#hier .row-tag')?.textContent === 'Adicionar Fonte', [], { what: 'Portuguese' });
+    assert.deepEqual((await tagLook(page)).map(([shown, label]) => [shown, label]), [['ADICIONAR FONTE', 'Adicionar Fonte']]);
   } finally {
     await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en'));
   }

@@ -431,32 +431,37 @@ export function drawnHdlTaken(path, name, lang) {
   return `${hdl} already exists: the HDL generated from the new source would be written there. Choose another name.`;
 }
 
-// ------------------------------------------------------------------ New Source (web/js/new-source.js, #405)
+// ------------------------------------------------------------------ Add Source (web/js/new-source.js, #405, #6417)
 export { newSourceWizard } from './new-source.js';
 
-/** Import Source's name (ISE's was another, #1501). */
-export const addSourceTitle = () => 'Import Source';
-/** Import Source… (`role`: the association first chosen; `title`: Import Test Bench, Simulation only, #1385, #1501;
- *  `node`: a System's node, an [Import] tag's, #5873: else the selected one, else the project's first; `ps`: a Zynq's PS
- *  row's, its program's files into its ps/, #6100). The files of the device's kind only (core/source-types.js), in its
- *  node's folder. */
-export async function addSourceDialog({ role: first = 'design', title = addSourceTitle(), node = null, ps = false } = {}) {
+/** Add Copy to Project… and Import Test Bench… (`role`: the association first chosen; `title`: Import Test Bench,
+ *  Simulation only, #1385, #1501; `node`: a System's node, else the selected one, else the project's first): the files
+ *  picked, then importSources. Add Source's Import Files tab is the same, #6417. */
+export async function addSourceDialog({ role = 'design', title = 'Add Copy to Project', node = null } = {}) {
   const at = (await import('./design-system.js')).newSourcePlace('src', node);
   const device = at?.kind ?? (designOnly() ? 'design' : 'fpga'), part = at ? at.device : S.project?.device;   // (an FPGA's family's constraints only, #6096)
-  // (a Zynq's PS row's [Import]: its program's files into its ps/, #6100)
-  const Z = ps ? await import('/core/zynq-ps.js') : null;
-  const inp = h('input', { type: 'file', multiple: true, accept: ps ? Z.PS_IMPORTS.join(',') : importAcceptOf(device, part) });
-  // (no association asked: Import Source's All, Import Test Bench's Simulation only, #1501)
-  const role = { value: typeof first === 'string' ? first : 'design' };
+  const inp = h('input', { type: 'file', multiple: true, accept: importAcceptOf(device, part) });
+  // (no association asked: Add Copy to Project's All, Import Test Bench's Simulation only, #1501)
   const r = await dialog({
     title, width: 480,
     body: h('div', { class: 'form-grid' }, ...field('Files:', inp)),
     buttons: [{ label: 'OK', primary: true, value: true }, { label: 'Cancel', value: null }],
   });
-  if (!r) return;
+  if (r) await importSources([...inp.files], { role, title, node });
+}
+
+/** The files `files` (File objects) copied into the project (Add Source's Import Files, #6417, and addSourceDialog's):
+ *  of the device's kind only (core/source-types.js), in its node's folder (`node`, as addSourceDialog's); `ps`: a Zynq's
+ *  PS row's, its program's files into its ps/, #6100; `role` their association; `title` the messages'. */
+export async function importSources(files, { role: first = 'design', title = 'Add Source', node = null, ps = false } = {}) {
+  const at = (await import('./design-system.js')).newSourcePlace('src', node);
+  const device = at?.kind ?? (designOnly() ? 'design' : 'fpga'), part = at ? at.device : S.project?.device;
+  // (a Zynq's PS row's: its program's files into its ps/, #6100)
+  const Z = ps ? await import('/core/zynq-ps.js') : null;
+  const role = { value: typeof first === 'string' ? first : 'design' };
   const written = [];
   const tree = [...filesState.fileTree];
-  for (const f of inp.files) {
+  for (const f of files) {
     // through the import gate (#2830): a file it refuses is not added, said in the console; a drawing named with a
     // reserved word refused (#679) (core/import-source.js)
     const why = ps ? Z.psImportRefusal(f.name) : !refusedHere(importSourcePath(f.name, role.value, at?.node)) && importRefusal(device, f.name, part);   // (an HDL file in a design project: refusedHere's, below)

@@ -442,18 +442,18 @@ uiTest('Import Source (Add Copy of Source): new files, association, overwrite co
   await fs.writeFile(path.join(dir, 'inv.vhd'), changed);
   await fs.writeFile(path.join(dir, 'buf2.v'), 'module buf2(input a, output y); assign y = a; endmodule\n');
   await fs.writeFile(path.join(dir, 'tb_buf2.v'), 'module tb_buf2; reg a = 0; wire y; buf2 u(.a(a), .y(y)); initial begin #10 a = 1; #10 $finish; end endmodule\n');
-  const IMPORT = 'Import Source';   // (#1501)
-  // (the Silinx interface asks no association, #1501: Import Source is All, Import Test Bench Simulation only; the
-  // association asked here is the one its command would give)
+  // (no association asked, #1501: Add Source's Import Files is All (#6417), Import Test Bench's Simulation only; the
+  // association asked here is the one its command would give: Add Copy to Project's dialog)
+  const { importTab } = await import('./new-source-helpers.js');
   const add = async (files, role, answer) => {
-    if (role !== 'design') await page.eval((r) => { import('/js/wizards.js').then((w) => w.addSourceDialog({ role: r })); }, role);
-    else await page.menu('Project', `${IMPORT}…`);
-    await page.waitDialog(IMPORT);
+    const title = role !== 'design' ? 'Add Copy to Project' : 'Add Source';
+    if (role !== 'design') { await page.eval((r) => { import('/js/wizards.js').then((w) => w.addSourceDialog({ role: r })); }, role); await page.waitDialog(title); }
+    else { await page.menu('Project', 'Add Source…'); await importTab(page); }
     await page.setFiles('.dlg-overlay input[type=file]', files.map((f) => path.join(dir, f)));
     assert.equal(await page.eval(() => document.querySelectorAll('.dlg-overlay select').length), 0, 'no association asked');
-    await page.dialogButton('OK');
+    await page.dialogButton(role !== 'design' ? 'OK' : 'Finish');
     if (answer) {
-      await page.waitDialog(IMPORT);
+      await page.waitDialog(title);
       assert.match(await page.eval(() => [...document.querySelectorAll('.dlg-overlay')].pop().innerText), /src\/inv\.vhd already exists in the project\. Replace it with the copy of inv\.vhd\?/);
       await page.dialogButton(answer);
     }
@@ -958,8 +958,7 @@ uiTest('#2830 Import Project…, Silinx: the import gate leaves out what it refu
 
 // #2830: Import Source / Add Copy of Source through the import gate: a file it refuses (binary, a script in its name, an
 // XXE drawing) is not added and said in the console; the sound one is added
-uiTest('#2830 Import Source / Add Copy of Source: the import gate leaves out what it refuses and says why in the console', E, async (page) => {
-  const IMPORT = 'Import Source';   // (#1501)
+uiTest('#2830 #6417 Add Source\'s Import Files: the import gate leaves out what it refuses and says why in the console', E, async (page) => {
   await makeProject(env, { name: 'GateAdd', template: 'empty' });
   await page.openProject('GateAdd');
   const dir = path.join(env.tmp, 'gate-add');
@@ -967,10 +966,8 @@ uiTest('#2830 Import Source / Add Copy of Source: the import gate leaves out wha
   const files = { 'inv.vhd': 'library ieee; use ieee.std_logic_1164.all;\nentity inv is port (a : in std_logic; y : out std_logic); end inv;\narchitecture rtl of inv is begin y <= not a; end rtl;\n',
     'bin.vhd': 'entity\0bin', 'x<y>.v': 'module m; endmodule\n', 'evil.sch.json': '{"a":' + '['.repeat(300) + ']'.repeat(300) + '}' };
   for (const [f, t] of Object.entries(files)) await fs.writeFile(path.join(dir, f), t);
-  await page.menu('Project', `${IMPORT}…`);
-  await page.waitDialog(IMPORT);
-  await page.setFiles('.dlg-overlay input[type=file]', Object.keys(files).map((f) => path.join(dir, f)));
-  await page.dialogButton('OK');
+  // (Add Source's Import Files, #6417)
+  await (await import('./new-source-helpers.js')).importFiles(page, Object.keys(files).map((f) => path.join(dir, f)));
   await page.waitFor(() => window.Silinx.project.files.some((f) => f.path === 'src/inv.vhd'), [], { what: 'inv.vhd added' });
   const warnings = (await page.consoleText()).split('\n').filter((l) => /^WARNING/.test(l));
   assert.deepEqual(warnings, [

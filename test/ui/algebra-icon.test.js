@@ -24,7 +24,7 @@ uiTest('Boolean Algebra: its own icon in the Tools menu, New Source, the Design 
   const ALG = ['algebra', svg.algebra];
 
   await page.menu('Tools', 'Boolean Algebra / Karnaugh Map…');
-  await page.waitDialog('New Source');
+  await page.waitDialog('Add Source');
   assert.deepEqual(await page.eval(() => [...document.querySelectorAll('.dlg-overlay .src-types .st')].filter((r) => /^\s*Boolean Algebra\s*$/.test(r.textContent)).map((r) => r.querySelector('.ico')?.dataset.ico)), ['algebra']);
   assert.deepEqual(await ico('.dlg-overlay .src-types .st.sel .ico'), ALG);
   await page.dialogButton('Next >');

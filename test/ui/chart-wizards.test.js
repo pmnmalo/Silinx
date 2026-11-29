@@ -191,8 +191,8 @@ uiTest('#2082 UCF Wizard with no board: the pins typed; the module chosen', E, a
 uiTest('#2082 New Source ▸ Next > of a drawing: its HDL in the language chosen on the page (an FSM and a Petri net in Verilog; the net, empty, has its HDL at once, #2176)', E, async (page) => {
   await makeProject(env, { name: 'NlPj', top: '' });
   await page.openProject('NlPj');
-  await page.menu('Project', 'New Source…');
-  await page.waitDialog('New Source');
+  await page.menu('Project', 'Add Source…');
+  await page.waitDialog('Add Source');
   await pickSourceType(page, 'Finite State Machine (FSM)');
   await page.dialogButton('Next >');
   await waitNewSourcePage(page, 'File Name and Location');
@@ -204,8 +204,8 @@ uiTest('#2082 New Source ▸ Next > of a drawing: its HDL in the language chosen
   await page.waitFor(() => window.Silinx.active?.id === 'fsm:src/plain_fsm.fsm.json', [], { what: 'the diagram opened' });
   assert.equal(JSON.parse(await readWs(env, 'NlPj', 'src/plain_fsm.fsm.json')).lang, 'verilog');
   // (an empty diagram has no HDL until its first state, #2176: an empty net has its HDL)
-  await page.menu('Project', 'New Source…');
-  await page.waitDialog('New Source');
+  await page.menu('Project', 'Add Source…');
+  await page.waitDialog('Add Source');
   await pickSourceType(page, 'Petri Net');
   await page.dialogButton('Next >');
   await waitNewSourcePage(page, 'File Name and Location');

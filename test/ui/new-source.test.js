@@ -8,9 +8,8 @@
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { setupUi, uiTest, makeProject, readWs } from './harness.js';
-import { newSourceWizardOf, pickSourceType, waitNewSourcePage, addPort } from './new-source-helpers.js';
+import { newSourceWizardOf, pickSourceType, waitNewSourcePage, addPort, importTab } from './new-source-helpers.js';
 import { compile, elaborate } from '../../core/compile.js';
-const IMPORT = 'Import Source';   // (#1501)
 
 let env;
 before(async () => { env = await setupUi(); });
@@ -50,8 +49,8 @@ uiTest('New Source (#958, #2082): no "(Wizard)" types; Wizard > | < Back | Next 
   await makeProject(env, { name: 'NsWiz', top: 'adder', files: { 'src/adder.vhd': ADDER } });
   await page.openProject('NsWiz');
   for (const type of TYPES) {
-    await page.menu('Project', 'New Source…');
-    await page.waitDialog('New Source');
+    await page.menu('Project', 'Add Source…');
+    await page.waitDialog('Add Source');
     if (type === TYPES[0]) {
       const list = await listed(page);
       assert.deepEqual(list, TYPES);
@@ -90,8 +89,8 @@ uiTest('New Source (#958, #2082): no "(Wizard)" types; Wizard > | < Back | Next 
 uiTest('New Source (#958): Next > keeps the plain path (Module (HDL): Define Module, the skeleton, no wizard header; compiles)', E, async (page) => {
   await makeProject(env, { name: 'NsPlain', top: '' });
   await page.openProject('NsPlain');
-  await page.menu('Project', 'New Source…');
-  await page.waitDialog('New Source');
+  await page.menu('Project', 'Add Source…');
+  await page.waitDialog('Add Source');
   await pickSourceType(page, 'Module (HDL)');
   await page.dialogButton('Next >');
   await waitNewSourcePage(page, 'File Name and Location');
@@ -129,7 +128,7 @@ uiTest('New Source (#958, #2082): Wizard > opens each type\'s wizard at its own 
     // < Back on its first page: New Source again, at File Name and Location, the type, the name and the location kept
     assert.ok((await buttons(page)).includes('< Back'), `${type}: < Back enabled`);
     await page.dialogButton('< Back');
-    await page.waitDialog('New Source');
+    await page.waitDialog('Add Source');
     await waitNewSourcePage(page, 'File Name and Location');
     assert.equal(await page.dialogCount(), 1, type);
     assert.deepEqual(await page.eval(() => [[...document.querySelectorAll('.dlg-overlay .wiz-main .form-grid > label')].find((l) => l.textContent === 'Source type:')?.nextElementSibling.textContent,
@@ -146,8 +145,8 @@ uiTest('New Source (#958, #2082) in Portuguese: Assistente > | < Anterior | Segu
   await page.openProject('NsPt');
   await page.eval(async () => { (await import('/js/i18n.js')).setLanguage('pt'); });
   try {
-    await page.menu('Projeto', 'Nova Fonte…');
-    await page.waitFor(() => /Nova Fonte/.test(document.querySelector('.dlg-overlay')?.innerText || ''), [], { what: 'the wizard in Portuguese' });
+    await page.menu('Projeto', 'Adicionar Fonte…');
+    await page.waitFor(() => /Adicionar Fonte/.test(document.querySelector('.dlg-overlay')?.innerText || ''), [], { what: 'the wizard in Portuguese' });
     const list = await listed(page);
     for (const s of ['Módulo (HDL)', 'Esquemático', 'Máquina de Estados Finitos (FSM)', 'Máquina de Estados Algorítmica (ASM)', 'Rede de Petri', 'Gestor de Relógio (DCM / PLL)', 'Memória de Bloco', 'Bancada de Teste', 'Laboratório Guiado']) assert.ok(list.includes(s), `${s} in ${list}`);
     assert.ok(!list.some((s) => /Assistente/.test(s)), list.join(' | '));
@@ -159,7 +158,7 @@ uiTest('New Source (#958, #2082) in Portuguese: Assistente > | < Anterior | Segu
     await page.dialogButton('Cancelar');
     await page.waitNoDialog();
     await newSourceWizardOf(page, 'Memória de Bloco', 'mem_pt', 'Memória de Bloco', {
-      menu: 'Projeto', item: 'Nova Fonte…', dialog: 'Nova Fonte', next: 'Seguinte >', wizard: 'Assistente >', file: 'Nome do Ficheiro e Localização',
+      menu: 'Projeto', item: 'Adicionar Fonte…', dialog: 'Adicionar Fonte', next: 'Seguinte >', wizard: 'Assistente >', file: 'Nome do Ficheiro e Localização',
     });
     assert.equal(await h3(page), 'Memória');
     await page.dialogButton('Seguinte >');
@@ -180,8 +179,8 @@ uiTest('New Source (#958) in the Tasks interface\'s Edit task: the same buttons,
     await page.waitFor(() => window.SilinxApp && document.querySelector('#menubar .item') && window.Silinx?.startupChecked, [], { what: 'app boot' });
     await page.openProject('NsTasks');
     assert.equal(await page.eval(() => document.documentElement.dataset.task), 'edit');
-    await page.menu('Project', 'New Source…');
-    await page.waitDialog('New Source');
+    await page.menu('Project', 'Add Source…');
+    await page.waitDialog('Add Source');
     await pickSourceType(page, 'Module (HDL)');
     await page.dialogButton('Next >');
     await waitNewSourcePage(page, 'File Name and Location');
@@ -197,14 +196,15 @@ uiTest('New Source (#958) in the Tasks interface\'s Edit task: the same buttons,
   }
 }, { build: { commit: 'abc1234', date: '2026-10-21 12:00' } });
 
-// #1326: Add Copy of Source's Files input within the dialog, as wide as the Association choice under it, at every width
-uiTest('#1326 Add Copy of Source: the Files input inside the dialog, as wide as its column (a laptop, a tablet either way, a phone)', E, async (page) => {
+// #1326: Add Copy to Project's Files input within the dialog, as wide as the Association choice under it, at every
+// width; Add Source's Import Files tab's too (#6417)
+uiTest('#1326 #6417 Add Copy to Project and Add Source\'s Import Files: the Files input inside the dialog, as wide as its column (a laptop, a tablet either way, a phone)', E, async (page) => {
   await makeProject(env, { name: 'CopyFit', template: 'gates-fpga' });
   await page.openProject('CopyFit');
   for (const [w, hgt] of [[1366, 768], [1180, 820], [820, 1180], [390, 844]]) {
     await page.setViewport(w, hgt);
     await page.eval(async () => { (await import('/js/wizards.js')).addSourceDialog(); });   // (not awaited: it ends when closed)
-    await page.waitDialog(IMPORT);
+    await page.waitDialog('Add Copy to Project');
     const g = await page.eval(() => {
       const r = (s) => document.querySelector(`.dlg-overlay ${s}`).getBoundingClientRect();
       // (the Silinx interface asks no association, #1501: the Files input alone in its column)
@@ -212,6 +212,12 @@ uiTest('#1326 Add Copy of Source: the Files input inside the dialog, as wide as 
       return { inside: f.left >= d.left && f.right <= d.right + 0.5 && d.right <= innerWidth + 0.5, column: Math.abs(f.right - s.right) < 1.5 && Math.abs(f.left - s.left) < 1.5 };
     });
     assert.deepEqual(g, { inside: true, column: true }, `${w} px`);
+    await page.dialogButton('Cancel');
+    await page.waitNoDialog();
+    await page.menu('Project', 'Add Source…');
+    await importTab(page);
+    assert.ok(await page.eval(() => { const d = document.querySelector('.dlg-overlay .dlg').getBoundingClientRect(), f = document.querySelector('.dlg-overlay input[type=file]').getBoundingClientRect();
+      return f.width > 0 && f.left >= d.left && f.right <= d.right + 0.5 && d.right <= innerWidth + 0.5; }), `Add Source, ${w} px`);
     await page.dialogButton('Cancel');
     await page.waitNoDialog();
   }
@@ -223,7 +229,7 @@ uiTest('#2082 < Back on a wizard\'s first page: New Source again, the name and t
   await page.openProject('NsBack');
   await newSourceWizardOf(page, 'Module (HDL)', 'first', 'Module Wizard', { location: 'rtl', lang: 'vhdl' });
   await page.dialogButton('< Back');
-  await page.waitDialog('New Source');
+  await page.waitDialog('Add Source');
   await waitNewSourcePage(page, 'File Name and Location');
   // the language kept too; < Back once more: the type's list
   assert.equal(await page.eval(() => document.querySelector('.dlg-overlay .wiz-main select').value), 'vhdl');
@@ -254,11 +260,11 @@ uiTest('#2082 < Back on a wizard\'s first page: New Source again, the name and t
   await page.eval(async () => { (await import('/js/i18n.js')).setLanguage('pt'); });
   try {
     await newSourceWizardOf(page, 'Esquemático', 'pt_back', 'Assistente de Esquemático', {
-      menu: 'Projeto', item: 'Nova Fonte…', dialog: 'Nova Fonte', next: 'Seguinte >', wizard: 'Assistente >', file: 'Nome do Ficheiro e Localização',
+      menu: 'Projeto', item: 'Adicionar Fonte…', dialog: 'Adicionar Fonte', next: 'Seguinte >', wizard: 'Assistente >', file: 'Nome do Ficheiro e Localização',
     });
     assert.deepEqual(await buttons(page), ['< Anterior', 'Seguinte >', 'Cancelar']);
     await page.dialogButton('< Anterior');
-    await page.waitDialog('Nova Fonte');
+    await page.waitDialog('Adicionar Fonte');
     await waitNewSourcePage(page, 'Nome do Ficheiro e Localização');
     assert.equal(await page.eval(() => document.querySelector('.dlg-overlay .wiz-main input[type=text]').value), 'pt_back');
     await page.dialogButton('Cancelar');

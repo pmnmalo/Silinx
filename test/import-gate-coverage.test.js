@@ -29,7 +29,8 @@ const ALLOW = {
   'core/import-gate.js': { why: 'the gate itself' },
   'core/zip.js': { why: 'the zip reader the gate calls (gateZip), with its caps and its check of each entry' },
   'web/js/api.js': { why: 'the local server\'s client: it sends the zip or the .xise to the server, which gates them', via: 'server/xise-routes.js' },
-  'web/js/wizards.js': { why: 'Import Source\'s files go through core/import-source.js importSourceFile, which gates each one (gateFile, #3546)' },
+  'web/js/wizards.js': { why: 'Add Copy to Project\'s and Import Test Bench\'s files go to importSources, through core/import-source.js importSourceFile, which gates each one (gateFile, #3546)' },
+  'web/js/new-source.js': { why: 'Add Source\'s Import Files tab (#6417): its files picked go to wizards.js importSources, through core/import-source.js importSourceFile, which gates each one (gateFile)', via: 'core/import-source.js' },
   'web/js/project-zip-dialogs.js': { why: 'Import Project… (#3703): the files picked go to api.importZip / importXise, gated by the server (server/xise-routes.js) or the browser edition (web/js/api-local.js); its own zip read lists the entries\' names only, to preselect the software, none inflated nor kept', via: 'web/js/api-local.js' },
   'web/js/merge-dialog.js': { why: 'Merge Contribution… (#4206): the folder or .zip picked goes to api.mergePreview / mergeContribution, gated by the server (server/merge-routes.js) or the browser edition (web/js/api-local.js)', via: 'server/merge-routes.js' },
   'web/js/impact.js': { why: 'a bitstream programmed into a board, never kept in a project' },
@@ -97,7 +98,7 @@ test('the project importers take only a gate\'s result; the MCP\'s write_file ga
   // Import Source (#3546): the dialog and the MCP's import_source copy through importSourceFile, which gates the file
   const copy = fs.readFileSync(path.join(ROOT, 'core/import-source.js'), 'utf8');
   assert.match(copy, /export function importSourceFile\([^)]*\) \{\n {2}const path = [^\n]*\n {2}let text[^\n]*\n {2}try \{\n {4}const g = gateFile\(path, data\);/, 'importSourceFile gates first');
-  for (const [f, from, write] of [['web/js/wizards.js', 'export async function addSourceDialog', 'api.writeFile('], ['server/mcp-transfer.js', "name: 'import_source'", 'P.writeFile(']]) {
+  for (const [f, from, write] of [['web/js/wizards.js', 'export async function importSources', 'api.writeFile('], ['server/mcp-transfer.js', "name: 'import_source'", 'P.writeFile(']]) {
     const src = fs.readFileSync(path.join(ROOT, f), 'utf8');
     const body = src.slice(src.indexOf(from));
     assert.ok(body.indexOf('importSourceFile(') > 0 && body.indexOf('importSourceFile(') < body.indexOf(write), `${f}: importSourceFile before the file is written`);

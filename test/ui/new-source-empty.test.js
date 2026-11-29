@@ -14,8 +14,8 @@ const E = () => env;
 const DOC = '.doc:not([hidden])';
 // New Source ▸ `type`, the name typed, Next > to the Summary, Finish: the drawing `id` open
 async function create(page, type, name, id) {
-  await page.menu('Project', 'New Source…');
-  await page.waitDialog('New Source');
+  await page.menu('Project', 'Add Source…');
+  await page.waitDialog('Add Source');
   await pickSourceType(page, type);
   await page.dialogButton('Next >');
   await waitNewSourcePage(page, 'File Name and Location');

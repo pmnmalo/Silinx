@@ -17,8 +17,8 @@ export const MEMORY_PT = {
   'Block RAM primitives': 'Primitivas de RAM de bloco', 'Inferable HDL (an array)': 'HDL inferível (um array)', '(none: zeros)': '(nenhum: zeros)',
   'The initial contents: a .mem file (hexadecimal words, @address) or a .coe file of the project; the words it does not give are 0.':
     'O conteúdo inicial: um ficheiro .mem (palavras hexadecimais, @endereço) ou .coe do projeto; as palavras que não dá são 0.',
-  'The initial contents come from a .mem or .coe file of the project (New Source ▸ Memory Initialization File); there is none yet.':
-    'O conteúdo inicial vem de um ficheiro .mem ou .coe do projeto (Nova Fonte ▸ Ficheiro de Inicialização de Memória); ainda não há nenhum.',
+  'The initial contents come from a .mem or .coe file of the project (Add Source ▸ Memory Initialization File); there is none yet.':
+    'O conteúdo inicial vem de um ficheiro .mem ou .coe do projeto (Adicionar Fonte ▸ Ficheiro de Inicialização de Memória); ainda não há nenhum.',
   // messages
   'The Block Memory wizard makes block RAMs of the Spartan-3E and the Spartan-6: choose one of them as the target device (Design Properties).':
     'O assistente de Memória de Bloco faz RAM de bloco do Spartan-3E e do Spartan-6: escolha um deles como dispositivo alvo (Propriedades do Projeto).',
@@ -37,8 +37,8 @@ export const MEMORY_PT_PATTERNS = [
   [/^It takes (\d+) block RAMs and the device has (\d+): make it smaller\.$/, 'Precisa de $1 RAM de bloco e o dispositivo tem $2: faça-a mais pequena.'],
   [/^It takes (\d+) halves of 9 Kbit and the device has (\d+): make it smaller\.$/, 'Precisa de $1 metades de 9 Kbit e o dispositivo tem $2: faça-a mais pequena.'],
   [/^Memory module (\w+) created$/, 'Módulo de memória $1 criado'], [/^Memory module (\w+) updated$/, 'Módulo de memória $1 atualizado'],
-  [/^(.+) was made for another family of devices than the project's: create a new one with New Source ▸ Block Memory ▸ Wizard\.$/,
-    '$1 foi feito para outra família de dispositivos que não a do projeto: crie um novo com Nova Fonte ▸ Memória de Bloco ▸ Assistente.'],
+  [/^(.+) was made for another family of devices than the project's: create a new one with Add Source ▸ Block Memory ▸ Wizard\.$/,
+    '$1 foi feito para outra família de dispositivos que não a do projeto: crie um novo com Adicionar Fonte ▸ Memória de Bloco ▸ Assistente.'],
   [/^(.+) cannot be read\.$/, 'Não é possível ler $1.'],
   [/^(\S+): word (\d+) is beyond the memory's (\d+) words\.$/, '$1: a palavra $2 está para lá das $3 palavras da memória.'],
   [/^(\S+): word (\d+) \(([0-9a-f]+)\) is wider than (\d+) bits\.$/, '$1: a palavra $2 ($3) tem mais de $4 bits.'],

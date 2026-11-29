@@ -328,8 +328,8 @@ uiTest('#3179 a teacher\'s lab: New Source ▸ Guided Lab (its template, in labs
   await page.setViewport(1366, 768);
   await page.openProject('teach');
   const newLab = async (name, location = null) => {
-    await page.menu('Project', 'New Source…');
-    await page.waitDialog('New Source');
+    await page.menu('Project', 'Add Source…');
+    await page.waitDialog('Add Source');
     await pickSourceType(page, 'Guided Lab');
     await page.dialogButton('Next >');
     await waitNewSourcePage(page, 'File Name and Location');
@@ -389,8 +389,8 @@ uiTest('#3179 a teacher\'s lab: New Source ▸ Guided Lab (its template, in labs
   // in Portuguese: New Source's type
   await page.eval(() => import('/js/i18n.js').then((m) => m.setLanguage('pt')));
   try {
-    await page.menu('Projeto', 'Nova Fonte…');
-    await page.waitFor(() => /Nova Fonte/.test(document.querySelector('.dlg-overlay')?.innerText || ''), [], { what: 'New Source in Portuguese' });
+    await page.menu('Projeto', 'Adicionar Fonte…');
+    await page.waitFor(() => /Adicionar Fonte/.test(document.querySelector('.dlg-overlay')?.innerText || ''), [], { what: 'New Source in Portuguese' });
     assert.ok((await page.eval(() => [...document.querySelectorAll('.dlg-overlay .src-types .st')].map((e) => e.lastChild.textContent.trim()))).includes('Laboratório Guiado'));
     await page.dialogButton('Cancelar');
     await page.waitNoDialog();

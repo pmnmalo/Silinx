@@ -452,7 +452,7 @@ function build() {
   // Implement's and Emulate's Files, a tab after theirs, as Simulate's (#4609, web/js/tasks-flow-files.js; Implement's page
   // in its Processes panel, below)
   mountFlowFiles(app, { tabs: $('left-tabs') });
-  // (the Design page's New Source and Import Source: each device's row's [New] and [Import], #5873, web/js/design-system.js;
+  // (the Design page's Add Source (New Source and Import Source, #6417): each device's row's [Add Source], #5873, web/js/design-system.js;
   // above the tree before, #1210, #1501; its Check Design and Close Project: the project's and the device's menus, under the
   // tree before, #1309, #5939)
   // Implement's Processes (I/O Pin Planning and Program FPGA: the project's and the device's menus, web/js/device-menu.js, a

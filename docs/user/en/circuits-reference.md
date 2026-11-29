@@ -17,15 +17,15 @@ The umbrella issue is #3897; each phase has an issue of its own (#3898 to #3902)
 ## The document
 
 - A circuit is one file, `<name>.circ.json`, a design source of any project: an FPGA project or a design and
-  simulation project (no new project kind). New Source ▸ **Digital Electronic Circuit** (second in its list, #4061) makes one: a half breadboard and its
+  simulation project (no new project kind). Add Source ▸ **Digital Electronic Circuit** (second in its list, #4061) makes one: a half breadboard and its
   power supply, on its top rails, the top rails joined to the bottom ones (+ to +, − to −, #4929), or, by its **Wizard >** (the Digital Electronic Circuit Wizard, `core/circuit-templates.js`), a typical
   assembly: N breadboards (half or full) and a supply, their rails joined; a breadboard with N switches (`sw[k]`) and M
-  LEDs (`led[k]`) (no empty one, #4161: New Source itself makes a breadboard and its supply); or, on a full
+  LEDs (`led[k]`) (no empty one, #4161: Add Source itself makes a breadboard and its supply); or, on a full
   breadboard, chips already placed, powered and wired, ready to try (#4164, `core/circuit-assemblies.js`): a 7-segment
   display (a 7447 or a 7448), a counter with display (a 7490 or a 74161, a clock of 1 to 50 Hz, a button `rst`), a
   4-bit adder (a 7483 or a 74283), a gate test bench (7400, 7402, 7404, 7408, 7432, 7486), a comparator (7485), a
   decoder or multiplexer (74138, 74151), a shift register (74164, 74194: buttons `clk` and `clr`, a switch `din`) and
-  flip-flops (7474); a circuit can be a project's top, as any module (New Source ▸ Circuit, then Set as Top Module).
+  flip-flops (7474); a circuit can be a project's top, as any module (Add Source ▸ Circuit, then Set as Top Module).
 - **It is a module**, as every Silinx drawing: its **logic switches** and **buttons** are its inputs, its **LEDs**,
   each **7-segment display**'s segment and each **LED bar**'s light its outputs, named by their labels; its HDL file is generated from it (below). The Design pane shows
   its row as every drawing's: `[Circuit]` first (it opens the drawing), then `[Schematic]` (#4069, as a Boolean
@@ -593,7 +593,7 @@ line.
    `server/mcp-circuit.js`), then the document and its editor (a followed shared project shows it read-only; its live
    editing in a shared project is phase 4), the half breadboard, the supply, the logic switch and the push
    button, the LED, the 7400, 7404, 7408, 7432 and 7486; the nets, the checks, the live simulation with delays, the
-   generated HDL (VHDL and Verilog), the Design pane's row, New Source, the MCP tools; Portuguese.
+   generated HDL (VHDL and Verilog), the Design pane's row, Add Source, the MCP tools; Portuguese.
 2. **More parts:** the full breadboard, the SPDT and DIP switches, pull-up and pull-down, the clock source (a
    simulation in real time, slowed), 7-segment displays and the LED bar, the other 74xx gates, open collector outputs,
    the 4000 gates.

@@ -147,8 +147,8 @@ export function setupMenus() {
       { label: 'Command Palette…', action: () => showPalette(), shortcut: 'Ctrl+K' },
     ].filter(Boolean) },
     { label: 'Project', items: () => [
-      { label: 'New Source…', action: () => wiz.newSourceWizard(), disabled: hasPj },
-      { label: `${wiz.addSourceTitle()}…`, action: () => wiz.addSourceDialog(), disabled: hasPj },   // (Import Source… in the Silinx interface, #1501)
+      // (New Source… and Import Source… in one, #6417: web/js/new-source.js)
+      { label: 'Add Source…', action: () => wiz.newSourceWizard(), disabled: hasPj },
       // the project folder's files not in the project (the Silinx interface's Files page has it too, #1214, #2450)
       { label: 'Add to Project…', action: () => addFromFolderDialog(), disabled: hasPj },
       // (the selected source or file copied, #5862)

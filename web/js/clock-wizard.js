@@ -46,7 +46,7 @@ export async function clockWizard({ name = '', location = 'src', lang = null, pa
   const clock = familyProfile(family).clock;   // (the device's clock manager, #2310)
   if (!clock) return commandError('Clocking Wizard', 'The Clocking Wizard makes a DCM for the Spartan-3E and a PLL for the Spartan-6: choose one of them as the target device (Design Properties).');
   if (old && old.family !== pj.device.family) {
-    return commandError('Clocking Wizard', `${editPath} was made for another family of devices than the project's: create a new one with New Source ▸ Clock Manager (DCM / PLL) ▸ Wizard.`);
+    return commandError('Clocking Wizard', `${editPath} was made for another family of devices than the project's: create a new one with Add Source ▸ Clock Manager (DCM / PLL) ▸ Wizard.`);
   }
   const part = S.devices?.parts?.find(p => p.part === pj.device.part) || null;
   const pll = clock.manager === 'pll', dcm = clock.manager === 'dcm';

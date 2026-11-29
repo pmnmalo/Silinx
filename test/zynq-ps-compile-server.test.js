@@ -135,7 +135,7 @@ test('#4687 the refusals: no node in a System, a node in a Board project, a boar
   const b3 = await boardProject({ 'ps/main.c': MAIN }, 'basys3');
   await refused(b3, {}, `the project '${b3}' is not on a Zynq board (the Zybo Z7, the Arty Z7): its board basys3 has no processing system`);
   const empty = await boardProject({});
-  await refused(empty, {}, 'the project: no C in its ps/ (its PS program: a .c, New Source\'s PS Program)');
+  await refused(empty, {}, 'the project: no C in its ps/ (its PS program: a .c, Add Source\'s PS Program)');
   await P.updateProject(zb, (p) => ({ ...p, trusted: false }));
   await assert.rejects(startPsCompile(zb, {}), (e) => e.status === 403 && /arm-none-eabi-gcc/.test(e.message));
   await writeConfig({ mode: 'silinx', paths: { 'arm-none-eabi-gcc': path.join(tmp, 'none') } });

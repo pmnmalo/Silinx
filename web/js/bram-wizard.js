@@ -53,7 +53,7 @@ export async function blockMemoryWizard({ name = '', location = 'src', lang = nu
   const family = old?.family || pj.device.family;
   if (!MEMORY_FAMILIES.includes(family)) return commandError('Block Memory', 'The Block Memory wizard makes block RAMs of the Spartan-3E and the Spartan-6: choose one of them as the target device (Design Properties).');
   if (old && old.family !== pj.device.family) {
-    return commandError('Block Memory', `${editPath} was made for another family of devices than the project's: create a new one with New Source ▸ Block Memory ▸ Wizard.`);
+    return commandError('Block Memory', `${editPath} was made for another family of devices than the project's: create a new one with Add Source ▸ Block Memory ▸ Wizard.`);
   }
   const have = deviceBlocks(family);
   const halves = familyProfile(family).blockRam.halves;
@@ -131,7 +131,7 @@ export async function blockMemoryWizard({ name = '', location = 'src', lang = nu
         ...field('Memory type:', kindSel), ...field('Ports:', portsSel), ...field('Width (bits):', widthIn), ...field('Depth (words):', depthIn),
         ...field('Write mode:', modeRow), ...field('Written as:', styleSel), ...field('Initial contents:', initSel)),
       h('div', { class: 'hint', style: { marginTop: '8px' } }, files.length ? 'The initial contents: a .mem file (hexadecimal words, @address) or a .coe file of the project; the words it does not give are 0.'
-        : 'The initial contents come from a .mem or .coe file of the project (New Source ▸ Memory Initialization File); there is none yet.'),
+        : 'The initial contents come from a .mem or .coe file of the project (Add Source ▸ Memory Initialization File); there is none yet.'),
       usage, errBox),
     onShow: check,
     validate: async () => {

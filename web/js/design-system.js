@@ -58,8 +58,8 @@ export function fileDevices() {
 /** The folder of the open System project's first microcontroller node (#5488: its id), or null. */
 export const mcuFolder = () => (systemProject() ? shownNodes().nodes.find(n => n.kind === 'mcu')?.id ?? null : null);
 
-/** Where New Source and Import Source put a source of the folder kind `dir` in the open System project (#5488, #5873:
- *  core/source-types.js devicePlace): the node `node`'s folder (a [New] or [Import] tag's), else the selected node's (a
+/** Where Add Source (its New Source and Import Files, #6417) puts a source of the folder kind `dir` in the open System project (#5488, #5873:
+ *  core/source-types.js devicePlace): the node `node`'s folder (an [Add Source] tag's), else the selected node's (a
  *  node's row, or a row of a file in its folder), else the first FPGA node's, else the first node with sources, with its
  *  base language and its kind of device: { node, location, lang, kind }, or null (not a System project, no such node). */
 export function newSourcePlace(dir, node = null) {
@@ -98,15 +98,12 @@ export function topRow(treeItem, select, { dev, menu }) {
   return { item: treeItem({ label, ico: 'chip', open: true, key: 'device', tags: sourceTags(n), onSelect: () => select({ type: 'device' }), onContext: menu }), owned: [], fill: null };
 }
 
-/** A device's row's [New] and [Import] (#5873, core/source-types.js): New Source and Import Source for the node `n` (a
- *  System's: `node` its id, its folder), each when its kind of device has any (a PIC24's no New, a terminal's none). */
+/** A device's row's [Add Source] (#5873, #6417, core/source-types.js): Add Source for the node `n` (a System's: `node`
+ *  its id, its folder), when its kind of device has new sources or imports (a PIC24's imports only, a terminal's none). */
 function sourceTags(n, node = null) {
   const kind = deviceKind(n);
   const wizard = (f, o) => () => import('./wizards.js').then(w => w[f](o));
-  return [
-    ...(sourceTypesOf(kind).length ? [{ id: 'new', text: 'New', title: 'New Source…', run: wizard('newSourceWizard', { node }) }] : []),
-    ...(importsOf(kind).length ? [{ id: 'import', text: 'Import', title: 'Import Source…', run: wizard('addSourceDialog', { node }) }] : []),
-  ];
+  return sourceTypesOf(kind).length || importsOf(kind).length ? [{ id: 'add', text: 'Add Source', title: 'Add Source…', run: wizard('newSourceWizard', { node }) }] : [];
 }
 
 /** A Zynq board's processing system's row (#4686): `PS (Cortex-A9)`, its program's files (ps/'s) under it, the files of
@@ -119,11 +116,10 @@ export function psBranch(treeItem, fileRow, node = null, select = null) {
   const files = tree.filter(p => isPsPath(node ? relInNode(p, node.id) : p)).sort();
   if (!node && !files.length && !S.project?.ps) return null;
   // (its row's process: Compile PS Program, #4687: web/js/zynq-ps-ui.js)
-  // (its [Import]: Import Source into its ps/, #6100; a Board project's [New] too: New Source's PS Program, a System's
-  // FPGA node's PS program its Properties')
+  // (its [Add Source], #6417: its Import Files into its ps/, #6100; a Board project's New Source too, its PS Program
+  // chosen; a System's FPGA node's PS program its Properties', its imports only)
   const wizard = (f, o) => () => import('./wizards.js').then(w => w[f](o));
-  const tags = [...(node ? [] : [{ id: 'new', text: 'New', title: 'New Source…', run: wizard('newSourceWizard', { type: 'ps' }) }]),
-    { id: 'import', text: 'Import', title: 'Import Source…', run: wizard('addSourceDialog', { node: node?.id ?? null, ps: true }) }];
+  const tags = [{ id: 'add', text: 'Add Source', title: 'Add Source…', run: wizard('newSourceWizard', node ? { node: node.id, ps: true } : { type: 'ps', ps: true }) }];
   // (its menu: Compile PS Program and Run PS Program, in no task's tree, #6423)
   const onContext = e => Promise.all([import('./processes.js'), import('./ui.js')]).then(([p, u]) => { const items = p.rowMenuProcesses({ type: 'ps', node: node?.id ?? null }); if (items.length) u.popupMenu(items, e.clientX, e.clientY); });
   const it = treeItem({ label: 'PS', meta: '(Cortex-A9)', ico: 'mBoard', open: true, key: `ps:${node?.id ?? ''}`, tags, onSelect: select ? () => select({ type: 'ps', node: node?.id ?? null }) : undefined, onContext });
@@ -148,7 +144,7 @@ function systemRow(treeItem, select) {
   const sys = readSystem(designState.viewTexts?.[f] || '').system;
   // (its processes no task's tree shows first, #6423: Implement System)
   const menu = e => import('./processes.js').then(p => systemContextMenu(e, f, p.rowMenuProcesses({ type: 'file', file: f, system: true })));
-  // (a node's row: its device's items first, #5878: New Source…, Import Source…, an FPGA node's I/O Pin Planning)
+  // (a node's row: its device's items first, #5878: Add Source… (#6417), an FPGA node's I/O Pin Planning)
   // (a Board project's board: its device's items alone, no System's, #6322; its processes no task's tree shows first:
   // the Processes pane is not shown in the Silinx interface, #6423)
   const nodeMenu = (e, n) => Promise.all([import('./device-menu.js'), import('./processes.js')]).then(async ([m, p]) => {

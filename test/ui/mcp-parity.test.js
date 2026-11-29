@@ -35,6 +35,6 @@ uiTest('#4751 every menu action has its MCP tools or its reason (core/mcp-parity
   const unknown = [...seen].filter(a => !MENU_PARITY[a]);
   assert.deepEqual(unknown, [], `menu actions with neither a tool nor a reason in core/mcp-parity.js:\n${unknown.join('\n')}`);
   // (the table's own: iMPACT's window and Toolchain Settings among the actions walked)
-  for (const a of ['Tools > iMPACT (Configure Target Device)', 'Tools > Toolchain Settings (ISE / Programmers)…', 'Project > New Source…', 'Process > Check Syntax']) assert.ok(seen.has(a), a);
+  for (const a of ['Tools > iMPACT (Configure Target Device)', 'Tools > Toolchain Settings (ISE / Programmers)…', 'Project > Add Source…', 'Process > Check Syntax']) assert.ok(seen.has(a), a);
   assert.ok(seen.size >= 70, `${seen.size} actions`);
 });

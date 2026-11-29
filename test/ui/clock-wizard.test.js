@@ -190,8 +190,8 @@ uiTest('Clocking Wizard: another family than the Spartan-3E or the Spartan-6 ref
   await makeProject(env, { name: 'CwS3', device: { family: 'spartan3', part: 'xc3s200', package: 'ft256', speed: '-4' } });
   await page.openProject('CwS3');
   // New Source's Wizard >: no Clocking Wizard, its refusal in the console, no dialog (#4747)
-  await page.menu('Project', 'New Source…');
-  await page.waitDialog('New Source');
+  await page.menu('Project', 'Add Source…');
+  await page.waitDialog('Add Source');
   await pickSourceType(page, 'Clock Manager (DCM / PLL)');
   await page.dialogButton('Next >');
   await waitNewSourcePage(page, 'File Name and Location');

@@ -110,7 +110,7 @@ uiTest('#3704 the Tasks interface: a Basys 3 project has the Emulate task; Emula
   assert.deepEqual(await page.eval(() => [...document.querySelectorAll('#task-emu-panel .task-emu-tree .row .lbl')].map((x) => x.textContent)),
     ['Emu7Tasks', dev, 'emu7', 'I/O Pin Planning', 'Emulate', 'Emulate Behavioral Model (RTL)']);
   // (Emulate: the device's menu's, a bar above the tree before #5939)
-  assert.deepEqual((await rowItems(page, '#task-emu-panel', dev)).slice(0, 2), ['Emulate', 'New Source…']);
+  assert.deepEqual((await rowItems(page, '#task-emu-panel', dev)).slice(0, 2), ['Emulate', 'Add Source…']);
   await runRowItem(page, '#task-emu-panel', dev, 'Emulate');
   await reacts(page);
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));

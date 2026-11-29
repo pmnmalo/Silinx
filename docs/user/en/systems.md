@@ -83,7 +83,7 @@ MQTT links. Its design is in [SYSTEMS.md](../../SYSTEMS.md); its roadmap is #469
 
 ## Register maps
 
-A **register map** (New Source ▸ **Register Map**, `<name>.regs.json`) declares once the registers an FPGA peripheral
+A **register map** (Add Source ▸ **Register Map**, `<name>.regs.json`) declares once the registers an FPGA peripheral
 shows the Arduino, and Silinx generates both sides:
 
 - **the FPGA's module**, named as the map, in VHDL or Verilog (the project's language), its registers behind an SPI
