@@ -88,6 +88,17 @@ export function dataPaths(file, text) {
   return [...out];
 }
 
+/** The entry files a source starts (#6292), which run its code as imports do: a worker's
+ *  (new Worker(new URL('./x.js', import.meta.url)), a page's new Worker('/js/x.js') or '/core/x.js') and a child
+ *  process's (spawn(…, [path.join(HERE, 'x.js')])): the repository paths of the JavaScript files it names, as dataPaths
+ *  reads them, and the page's absolute workers as the server serves them. */
+export function entryFiles(file, text) {
+  const out = new Set(dataPaths(file, text).filter(p => /\.m?js$/.test(p)));
+  for (const m of text.matchAll(/\bnew (?:Shared)?Worker\(\s*['"]\/(js|core|packages)\/([^'"]+\.m?js)['"]/g))
+    out.add(m[1] === 'js' ? `web/js/${m[2]}` : `${m[1]}/${m[2]}`);
+  return [...out];
+}
+
 /** Does a module only re-export others (export … from, comments)? */
 export function reexportsOnly(text) {
   const code = text.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '').trim();
@@ -162,7 +173,8 @@ export function relatedTests(files, changed, { hubs = HUBS } = {}) {
   const resolve = (from, spec) => (spec.startsWith('/') ? (spec.startsWith('/js/') ? `web${spec}` : spec.slice(1))
     : path.posix.normalize(path.posix.join(path.posix.dirname(from), spec)));
   // (a page script's absolute imports too, /core/… and /js/…, as the browser loads them, #2093)
-  const deps = Object.fromEntries(Object.entries(files).map(([f, t]) => [f, [...imports(t), ...(f.startsWith('web/js/') ? pageImports(t) : [])].map(s => resolve(f, s))]));
+  // (and the entry files it starts, a worker's or a child process's: their code runs as an import's, #6292)
+  const deps = Object.fromEntries(Object.entries(files).map(([f, t]) => [f, [...[...imports(t), ...(f.startsWith('web/js/') ? pageImports(t) : [])].map(s => resolve(f, s)), ...entryFiles(f, t)]]));
   const isUnit = f => UNIT_TESTS.test(f);
   const isUi = f => /^test\/ui\/[^/]+\.test\.js$/.test(f);
   // (a helper at any depth of the tests' folders but the UI tests': test/schematic-corpus/lib.mjs, #2058)
