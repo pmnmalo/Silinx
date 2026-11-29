@@ -7,11 +7,22 @@
 export const LANGUAGES = [['vhdl-93', 'VHDL-93'], ['vhdl-2008', 'VHDL-2008'], ['verilog', 'Verilog']];
 export const LANGUAGE_IDS = LANGUAGES.map(([id]) => id);
 
+/** The Preferred Language when none is set: a new project's (New Project, the MCP's new_project, Change Mode), a project
+ *  with no preferredLanguage's, an example with no language of its own's (#6416). An example's own wins (#6270). */
+export const DEFAULT_LANGUAGE = 'vhdl-93';
+const DEFAULT_HDL = DEFAULT_LANGUAGE === 'verilog' ? 'verilog' : 'vhdl';
+
 /** The VHDL standard of a project: '2008' or '93'. */
 export const vhdlStandard = pj => (pj?.vhdlStandard === '2008' ? '2008' : '93');
 
+/** A project's HDL, what the generators and wizards write: 'vhdl' or 'verilog' (none set: DEFAULT_LANGUAGE's). */
+export function hdlLanguageOf(pj) {
+  const l = pj?.preferredLanguage;
+  return l === 'verilog' || l === 'vhdl' ? l : DEFAULT_HDL;
+}
+
 /** A project's Preferred Language: 'vhdl-93', 'vhdl-2008' or 'verilog'. */
-export const languageOf = pj => (pj?.preferredLanguage === 'verilog' ? 'verilog' : `vhdl-${vhdlStandard(pj)}`);
+export const languageOf = pj => (hdlLanguageOf(pj) === 'verilog' ? 'verilog' : `vhdl-${vhdlStandard(pj)}`);
 
 /** A choice's name (VHDL-93, VHDL-2008, Verilog). */
 export const languageName = id => LANGUAGES.find(([x]) => x === id)?.[1] ?? null;

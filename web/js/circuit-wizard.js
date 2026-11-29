@@ -15,10 +15,11 @@ import { appLog } from './console.js';
 import { namedPages } from './wizard-util.js';
 import { designOnly, langNote } from './design-only.js';
 
+import { hdlLanguageOf } from '/core/preferred-language.js';
 export async function circuitWizard({ name = '', location = 'src', lang = null, named = false, back = null } = {}) {
   const guard = replaceGuard('Digital Electronic Circuit Wizard');
   if (!S.project) return;
-  const L = lang || (S.project.preferredLanguage === 'verilog' ? 'verilog' : 'vhdl');
+  const L = lang || hdlLanguageOf(S.project);
   const p1 = namePage({
     title: 'Name and Language', name, lang: L, loc: location, guard, ext: '.circ.json', nameLabel: 'Circuit (module) name:',
     hint: designOnly() ? 'The wizard creates a digital electronic circuit from a typical assembly: breadboards, their supply, switches and LEDs ready for your chips, or chips already wired to their switches, LEDs and display.'   // (no HDL, #3891)

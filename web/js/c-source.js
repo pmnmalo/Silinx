@@ -13,6 +13,7 @@ import { filesState } from './state-files.js';
 import { designState } from './state-design.js';
 import { checkCpuC, cpuC, cpuOfSources, isCpuSource } from '/core/cpu-c.js';
 
+import { hdlLanguageOf } from '/core/preferred-language.js';
 export const isC = (p) => /\.(c|cpp|cc|cxx)$/i.test(p || '');
 /** The processor a source of the open project is for (core/cpu-c.js: pic24, avr, ps…), or null: an FPGA's, Silinx HLS's
  *  (#6127, #6128, #6129). */
@@ -113,7 +114,7 @@ export const failedCDiags = () => [...Object.values(cState.cFailed || {}).flatMa
 
 // ------------------------------------------------------------------ C simulation and C/RTL co-simulation (#1528)
 const text = async (path) => { const d = findDoc(`file:${path}`); if (d?.editor) return d.editor.getValue(); return (await import('./api.js')).api.readFile(S.project.name, path); };
-const hdlLang = () => (S.project?.preferredLanguage === 'verilog' ? 'verilog' : 'vhdl');
+const hdlLang = () => hdlLanguageOf(S.project);
 /** The test bench's files (#1897): the project's files its strings name (core/c-interp-lib.js), read from the project
  *  only, the C simulation's in-memory files (in the browser edition too). */
 async function tbFiles(src) {

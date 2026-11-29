@@ -3,7 +3,7 @@
 // user or a tool gives, the old 'vhdl' read as VHDL-93.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { LANGUAGES, LANGUAGE_IDS, languageName, languageOf, parseLanguage, setLanguage, vhdlBadge, vhdlStandard, withLanguage } from '../core/preferred-language.js';
+import { DEFAULT_LANGUAGE, LANGUAGES, LANGUAGE_IDS, hdlLanguageOf, languageName, languageOf, parseLanguage, setLanguage, vhdlBadge, vhdlStandard, withLanguage } from '../core/preferred-language.js';
 
 test('#6147 the three choices, in New Project\'s and Design Properties\' order', () => {
   assert.deepEqual(LANGUAGES, [['vhdl-93', 'VHDL-93'], ['vhdl-2008', 'VHDL-2008'], ['verilog', 'Verilog']]);
@@ -46,4 +46,12 @@ test('#6147 a project given a language: its HDL and its standard; the project no
   assert.deepEqual(q, { preferredLanguage: 'vhdl', vhdlStandard: '2008' });
   setLanguage(q, 'verilog');
   assert.deepEqual(q, { preferredLanguage: 'verilog', vhdlStandard: '2008' });
+});
+
+test('#6416 the default Preferred Language VHDL-93: a project with none, or with an unknown HDL, reads VHDL', () => {
+  assert.equal(DEFAULT_LANGUAGE, 'vhdl-93');
+  assert.ok(LANGUAGE_IDS.includes(DEFAULT_LANGUAGE));
+  for (const [pj, hdl] of [[{}, 'vhdl'], [null, 'vhdl'], [undefined, 'vhdl'], [{ preferredLanguage: 'vhdl' }, 'vhdl'], [{ preferredLanguage: 'verilog' }, 'verilog'],
+    [{ preferredLanguage: 'vhdl', vhdlStandard: '2008' }, 'vhdl'], [{ preferredLanguage: 'systemverilog' }, 'vhdl'], [{ preferredLanguage: '' }, 'vhdl']]) assert.equal(hdlLanguageOf(pj), hdl, JSON.stringify(pj));
+  assert.equal(languageOf({ preferredLanguage: 'systemverilog' }), DEFAULT_LANGUAGE);
 });

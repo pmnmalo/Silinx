@@ -12,6 +12,7 @@ import { processorBoardOf } from './processor-board.js';
 import { newCircuit, newId, normalizeCircuit } from './circuit.js';
 import { partDef } from './circuit-parts.js';
 
+import { hdlLanguageOf } from './preferred-language.js';
 /** A shield's node's id and its circuit's path. */
 export const SHIELD_ID = 'shield';
 export const SHIELD_PATH = 'shield/shield.circ.json';
@@ -46,7 +47,7 @@ export function addShield(pj, { path, text }) {
   const why = shieldRefusal(pj, r.system);
   if (why) return { error: why };
   const mcu = boardNodeOf(r.system), def = partDef(mcu.board);
-  const c = newCircuit('shield', pj.preferredLanguage === 'verilog' ? 'verilog' : 'vhdl');
+  const c = newCircuit('shield', hdlLanguageOf(pj));
   // (the board's part below the breadboard and its bottom rails: its body's top 2 rows under them)
   const m = normalizeCircuit({ ...c, parts: [...c.parts, { id: newId(c, mcu.board), type: mcu.board, x: 0, y: Math.ceil(17 - def.size.y0), label: mcu.id }] });
   const a = addNode(r.system, { kind: 'circuit', id: SHIELD_ID, circuit: SHIELD_PATH, x: 320, y: 0 });

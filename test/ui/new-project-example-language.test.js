@@ -38,22 +38,33 @@ async function fromExample(page, example, name) {
 }
 
 uiTest('#6270 regression: New Project from the clock example is Verilog, the page and the summary saying so; blinky VHDL-93; a language chosen after it the user\'s', E, async (page) => {
-  const clock = await fromExample(page, 'clock', 'ClockLang');
+  const clock = await fromExample(page, 'clock-fpga', 'ClockLang');
   await page.waitFor(() => [...document.querySelectorAll('.dlg-overlay .form-grid > label')].find(x => x.textContent === 'Preferred Language:').nextElementSibling.value === 'verilog', [], { what: 'Verilog shown, the example\'s' });
   const c = await clock.finish();
   assert.match(c.summary, /Preferred Language: Verilog$/);
   assert.equal(c.pj.preferredLanguage, 'verilog');
-  const blinky = await fromExample(page, 'blinky', 'BlinkyLang');
+  const blinky = await fromExample(page, 'blinky-fpga', 'BlinkyLang');
   assert.equal(await blinky.lang(), 'vhdl-93');
   const b = await blinky.finish();
   assert.match(b.summary, /Preferred Language: VHDL-93$/);
   assert.notEqual(b.pj.preferredLanguage, 'verilog');
   // (pong, Verilog, then VHDL-2008 chosen: the user's)
-  const pong = await fromExample(page, 'pong', 'PongLang');
+  const pong = await fromExample(page, 'pong-fpga', 'PongLang');
   await page.waitFor(() => [...document.querySelectorAll('.dlg-overlay .form-grid > label')].find(x => x.textContent === 'Preferred Language:').nextElementSibling.value === 'verilog', [], { what: 'Verilog shown' });
   await choose(page, 'Preferred Language:', 'vhdl-2008');
   const p = await pong.finish();
   assert.match(p.summary, /Preferred Language: VHDL-2008$/);
   assert.deepEqual([p.pj.preferredLanguage === 'verilog', p.pj.vhdlStandard], [false, '2008']);
+  assert.deepEqual(await warnings(page), []);
+});
+
+uiTest('#6416 New Project, an empty project: VHDL-93 preselected (core\'s DEFAULT_LANGUAGE), the summary saying it, the project VHDL-93; no warning', E, async (page) => {
+  const { DEFAULT_LANGUAGE } = await import('../../core/preferred-language.js');
+  assert.equal(DEFAULT_LANGUAGE, 'vhdl-93');
+  const empty = await fromExample(page, 'empty', 'EmptyLang');
+  assert.equal(await empty.lang(), DEFAULT_LANGUAGE);
+  const e = await empty.finish();
+  assert.match(e.summary, /Preferred Language: VHDL-93$/);
+  assert.deepEqual(e.pj, { preferredLanguage: 'vhdl', vhdlStandard: null });
   assert.deepEqual(await warnings(page), []);
 });

@@ -20,6 +20,7 @@ import { appLog } from './console.js';
 import { portText, namedPages } from './wizard-util.js';
 import { designOnly, langNote } from './design-only.js';
 
+import { hdlLanguageOf } from '/core/preferred-language.js';
 // the page of the inputs and outputs, the clock and the reset (the Petri Net Wizard's)
 function ioPage(p1, extra = []) {
   const ports = [];
@@ -133,7 +134,7 @@ async function create(title, path, model, open, what) {
 export async function fsmWizard({ name = '', location = 'src', lang = null, named = false, back = null } = {}) {
   const guard = replaceGuard('FSM Wizard');
   if (!S.project) return;
-  const L = lang || (S.project.preferredLanguage === 'verilog' ? 'verilog' : 'vhdl');
+  const L = lang || hdlLanguageOf(S.project);
   const p1 = namePage({
     title: 'Name and Language', name, lang: L, loc: location, guard, ext: '.fsm.json', nameLabel: 'State machine (module) name:',
     hint: designOnly() ? 'The wizard creates a state diagram with its inputs, outputs, states and transitions, ready for you to set the outputs of its states.'   // (no HDL, #3891)
@@ -211,7 +212,7 @@ export async function fsmWizard({ name = '', location = 'src', lang = null, name
 export async function asmWizard({ name = '', location = 'src', lang = null, named = false, back = null } = {}) {
   const guard = replaceGuard('ASM Wizard');
   if (!S.project) return;
-  const L = lang || (S.project.preferredLanguage === 'verilog' ? 'verilog' : 'vhdl');
+  const L = lang || hdlLanguageOf(S.project);
   const p1 = namePage({
     title: 'Name and Language', name, lang: L, loc: location, guard, ext: '.asm.json', nameLabel: 'ASM chart (module) name:',
     hint: designOnly() ? 'The wizard creates an ASM chart with its inputs, outputs and state boxes, ready for you to add the decisions and the outputs.'   // (no HDL, #3891)

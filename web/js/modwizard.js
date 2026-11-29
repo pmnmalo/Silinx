@@ -22,6 +22,7 @@ import { appLog } from './console.js';
 import { cleanLoc, portText, namedPages } from './wizard-util.js';
 import { designOnly } from './design-only.js';
 
+import { hdlLanguageOf } from '/core/preferred-language.js';
 const LANGS = [['vhdl', 'VHDL'], ['verilog', 'Verilog']];
 const extOf = (lang, sch) => (sch ? '.sch.json' : lang === 'verilog' ? '.v' : '.vhd');
 
@@ -134,7 +135,7 @@ export function portEditor(ports, { lang, onChange = () => {}, dirs = ['in', 'ou
 export async function moduleWizard({ name = '', location = 'src', lang = null, named = false, back = null } = {}) {
   const guard = replaceGuard('Module Wizard');
   if (!S.project) return;
-  const L = lang || (S.project.preferredLanguage === 'verilog' ? 'verilog' : 'vhdl');
+  const L = lang || hdlLanguageOf(S.project);
   const p1 = namePage({ title: 'Name and Language', name, lang: L, loc: location, withArch: true, guard });
   const ports = [];
   const pe = portEditor(ports, { lang: p1.lang });
@@ -289,7 +290,7 @@ export async function moduleWizard({ name = '', location = 'src', lang = null, n
 export async function schematicWizard({ name = '', location = 'src', lang = null, named = false, back = null } = {}) {
   const guard = replaceGuard('Schematic Wizard');
   if (!S.project) return;
-  const L = lang || (S.project.preferredLanguage === 'verilog' ? 'verilog' : 'vhdl');
+  const L = lang || hdlLanguageOf(S.project);
   const p1 = namePage({ title: 'Name and Language', name, lang: L, loc: location, sch: true, guard });
   // the table starts empty, no suggested ports (#950); no ports at all is a schematic with no markers yet
   const ports = [];

@@ -29,7 +29,7 @@ import { prefKey } from './prefs.js';
 import { safeReleaseUrl } from './release-url.js';
 import { NAME_RE } from '/core/ident.js';
 import { projectNameError, projectNameFrom, sameProject } from '/core/project-name.js';
-import { LANGUAGES, languageName, languageOf, setLanguage } from '/core/preferred-language.js';
+import { DEFAULT_LANGUAGE, LANGUAGES, hdlLanguageOf, languageName, languageOf, setLanguage } from '/core/preferred-language.js';
 import { silinxFolderError, silinxFolderSkips } from '/core/project-folder.js';
 import { filesState } from './state-files.js';
 import { designState } from './state-design.js';
@@ -198,7 +198,7 @@ export async function newProjectWizard({ template = 'empty' } = {}) {
   // changes it), its simulator SSim
   const synthSel = select(SYNTH_TOOLS, 'silinx');
   dp.lockSynth(synthSel, null);   // (the device's first: Silinx, or on the Artix-7 AMD Vivado, #3146)
-  const langSel = select(LANGUAGES, 'vhdl-93');   // (VHDL-93, VHDL-2008 or Verilog: the VHDL standard the project's, #6147)
+  const langSel = select(LANGUAGES, DEFAULT_LANGUAGE);   // (VHDL-93, VHDL-2008 or Verilog: the VHDL standard the project's, #6147)
   // (an example's own, #6270: clock's and pong's Verilog, the field showing it; OK waits for it; a language the user
   // chose while it was looked up kept, #6404)
   let langLookup = Promise.resolve();
@@ -313,7 +313,7 @@ export async function newProjectWizard({ template = 'empty' } = {}) {
       board: boardSel.value || (tplSel.value !== 'empty' ? undefined : null),
     });
     countEvent('new-project');
-    if (!asSystem) setLanguage(pj, design ? 'vhdl-93' : langSel.value);   // (a System's nodes have their own, #6270)
+    if (!asSystem) setLanguage(pj, design ? DEFAULT_LANGUAGE : langSel.value);   // (a System's nodes have their own, #6270)
     if (!design && !asSystem) pj.synthTool = synthSel.value;
     await api.saveProject(pj.name, pj);
     await app.openProject(pj.name);
@@ -554,7 +554,7 @@ export async function projectProperties() {
   // a new device: the design checked against it first, the user told (#796)
   const next = dp.value();
   if ((next.part !== pj.device.part || next.package !== pj.device.package) && !await confirmDeviceChange(pj, next, db)) return;
-  const oldBoard = pj.board, oldDev = `${pj.device.part}-${pj.device.package}`, oldLang = languageOf(pj), oldHdl = pj.preferredLanguage || 'vhdl';
+  const oldBoard = pj.board, oldDev = `${pj.device.part}-${pj.device.package}`, oldLang = languageOf(pj), oldHdl = hdlLanguageOf(pj);
   pj.board = boardSel.value || null;
   pj.device = dp.value();
   setLanguage(pj, lang.value);
@@ -564,7 +564,7 @@ export async function projectProperties() {
   // every drawing in the new language, its HDL file made again in it (#1477)
   // (VHDL-93 to VHDL-2008 or back: the same HDL, the badges' standard alone, #6147)
   if (lang.value !== oldLang) {
-    const n = pj.preferredLanguage !== oldHdl ? (await (await import('./drawings-lang.js')).drawingsInLanguage(pj.preferredLanguage)).length : 0;
+    const n = hdlLanguageOf(pj) !== oldHdl ? (await (await import('./drawings-lang.js')).drawingsInLanguage(hdlLanguageOf(pj))).length : 0;
     appLog(`Preferred Language: ${languageName(lang.value)}${n ? ` (${n} drawing(s) now in it, their HDL made again in it)` : ''}.`, 'info');
   }
   await app.reloadProject();

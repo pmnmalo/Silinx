@@ -198,6 +198,23 @@ test('#6147 the Preferred Language VHDL-93, VHDL-2008 or Verilog: new_project\'s
   await fails('set_design_properties', { project: 'v8', preferred_language: 'vhdl-2019' }, 'preferred_language: one of vhdl-93, vhdl-2008, verilog, vhdl');
 });
 
+test('#6416 the default Preferred Language VHDL-93: new_project with none, a project with no preferredLanguage, a Verilog example kept Verilog', async () => {
+  await ok('new_project', { name: 'd6416', board: 'basys2' });
+  const pj = await P.readProject('d6416');
+  assert.deepEqual([pj.preferredLanguage, 'vhdlStandard' in pj], ['vhdl', false]);
+  // (a project of before, none written: VHDL-93 read)
+  await P.updateProject('d6416', p => { const q = { ...p }; delete q.preferredLanguage; return q; });
+  const r = await ok('set_design_properties', { project: 'd6416', board: 'nexys2' });
+  assert.deepEqual([r.data.preferredLanguage, r.data.language, r.data.warnings], ['vhdl', 'vhdl-93', []]);
+  assert.doesNotMatch(r.text, /Preferred Language/);
+  // (an example's own wins, #6270)
+  await ok('new_project_from_example', { name: 'c6416', example: 'clock-fpga' });
+  assert.equal((await P.readProject('c6416')).preferredLanguage, 'verilog');
+  // (a Digital Logic project: the default too)
+  await ok('new_project', { name: 'l6416', profile: 'logic' });
+  assert.equal((await P.readProject('l6416')).preferredLanguage, 'vhdl');
+});
+
 test('#6267 regression: a processor board\'s project and a System project take no board, device or Preferred Language (Design Properties shows none): refused, nothing changed', async () => {
   const UNO = 'the project \'uno6267\' is a processor board\'s (Arduino Uno): its board and language are its node\'s, in its System document (edit_system); give mode or profile';
   const SYS = 'the project \'sys6267\' is a System project: its nodes name their boards and languages, in its System document (edit_system); give mode or profile';

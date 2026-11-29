@@ -11,6 +11,7 @@ import { modulesFromLibrary } from './schdoc-from-hdl.js';
 import { VIEW_RE, viewHdl } from './view-hdl.js';
 import { DRAWINGS, LANGUAGES } from './grade-format.js';
 
+import { hdlLanguageOf } from './preferred-language.js';
 const langOf = p => (/\.(vhd|vhdl)$/i.test(p) ? 'vhdl' : /\.(v|sv)$/i.test(p) ? 'verilog' : null);
 const kindOf = p => { const k = VIEW_RE.exec(p)?.[1].toLowerCase(); return k === 'bool' ? 'tt' : k; };
 const get = (files, p) => (files instanceof Map ? files.get(p) : files[p]);
@@ -40,7 +41,7 @@ export function submissionSources({ project, files }) {
   try { modules = modulesFromLibrary(compile(base), { sources: Object.fromEntries(base.map(s => [s.path, s.text])) }); } catch { /* none */ }
   const drawn = [];
   for (const { p, m } of own) {
-    const lang = m.lang || (m.generatedFile ? langOf(m.generatedFile) : null) || (pj.preferredLanguage === 'verilog' ? 'verilog' : 'vhdl');
+    const lang = m.lang || (m.generatedFile ? langOf(m.generatedFile) : null) || hdlLanguageOf(pj);
     let r;
     try { r = viewHdl(p, JSON.stringify(m), { modules, linked: () => false, lang }); } catch (e) { errors.push(`${p}: ${e.message}`); continue; }
     if (!r) continue;

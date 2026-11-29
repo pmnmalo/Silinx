@@ -11,6 +11,7 @@ import { saveProjectJson } from './design.js';
 import { syncDrawingHdl, viewKind } from './drawings.js';
 import { designState } from './state-design.js';
 
+import { hdlLanguageOf } from '/core/preferred-language.js';
 // Returns the drawings it changed.
 export async function drawingsInLanguage(lang) {
   const changed = [];
@@ -41,7 +42,7 @@ async function drawingToLanguage(f, lang) {
   return true;
 }
 
-const preferred = () => (S.project.preferredLanguage === 'verilog' ? 'verilog' : 'vhdl');
+const preferred = () => hdlLanguageOf(S.project);
 
 // What Source Properties offers for `path` (a drawing or its HDL file): { drawing, choice: '' (the project's) | 'vhdl' |
 // 'verilog' }; null for a source with no choice (HDL written by hand, a drawing made from its HDL).

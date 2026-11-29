@@ -19,10 +19,11 @@ import { portText, namedPages } from './wizard-util.js';
 import { designOnly, langNote } from './design-only.js';
 
 
+import { hdlLanguageOf } from '/core/preferred-language.js';
 export async function petriWizard({ name = '', location = 'src', lang = null, named = false, back = null } = {}) {
   const guard = replaceGuard('Petri Net Wizard');
   if (!S.project) return;
-  const L = lang || (S.project.preferredLanguage === 'verilog' ? 'verilog' : 'vhdl');
+  const L = lang || hdlLanguageOf(S.project);
   const p1 = namePage({
     title: 'Name and Language', name, lang: L, loc: location, guard, ext: '.pn.json', nameLabel: 'Petri net (module) name:',
     hint: designOnly() ? 'The wizard creates a Petri net with its inputs and outputs declared, ready for you to draw its places, transitions and arcs.'   // (no HDL, #3891)

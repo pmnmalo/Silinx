@@ -20,6 +20,7 @@ import { parseResults, classSummary, classCsv, classText } from '../core/grade-c
 import { textReport, csvReport } from '../core/grade-report.js';
 import { markMadeByMcp } from '../core/trust.js';
 
+import { hdlLanguageOf } from '../core/preferred-language.js';
 const ACTIONS = ['run', 'check', 'ports', 'reference', 'expected', 'student_copy', 'template', 'results', 'new'];
 
 // the exercise of the project the tool names: its file (by default the project's only *.exercise.json)
@@ -63,7 +64,7 @@ async function fillExpected(name, rel, id) {
 async function writeTemplate(name, rel, ex, folder, lang) {
   if (!folder) throw toolError('folder: the new folder of the exchange folder for the template');
   const pj = await P.readProject(name);
-  const language = lang || (pj.preferredLanguage === 'verilog' ? 'verilog' : 'vhdl');
+  const language = lang || hdlLanguageOf(pj);
   if (!STARTER_LANGUAGES.includes(language)) throw toolError(`starter_language: ${STARTER_LANGUAGES.join(' or ')}`);
   const dir = await exchangePath(folder, 'folder');
   if (fs.existsSync(dir) && (!fs.statSync(dir).isDirectory() || fs.readdirSync(dir).length)) throw toolError(`'${folder}' is not a new folder: give another`);

@@ -16,6 +16,7 @@ import { S, app } from './app.js';
 import { cleanLoc, namedPages } from './wizard-util.js';
 import { designState } from './state-design.js';
 
+import { hdlLanguageOf } from '/core/preferred-language.js';
 const LANGS = [['vhdl', 'VHDL'], ['verilog', 'Verilog']];
 const mhzText = x => `${(+x).toFixed(3).replace(/\.?0+$/, '')} MHz`;
 
@@ -51,7 +52,7 @@ export async function clockWizard({ name = '', location = 'src', lang = null, pa
   const pll = clock.manager === 'pll', dcm = clock.manager === 'dcm';
   const count = part ? resourceCount(part, clock.resource) : null;
   const { mhz: oscMHz, board } = boardMHz();
-  const L = lang || (pj.preferredLanguage === 'verilog' ? 'verilog' : 'vhdl');
+  const L = lang || hdlLanguageOf(pj);
   const spec = structuredClone(old || defaultSpec(family, oscMHz, L));
   if (!old && name) spec.name = name;   // the file name typed in New Source (#958)
   spec.speed = pj.device.speed;
