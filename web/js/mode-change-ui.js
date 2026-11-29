@@ -87,12 +87,19 @@ export async function changeModeDialog() {
   const keepRow = h('div', { class: 'form-grid mode-keep' }, h('label', {}, 'Node Kept:'), keepSel);
   const note = h('div', { class: 'hint mode-note' });
   const buttons = [{ label: 'Change Mode', value: true, primary: true, disabled: true }, { label: 'Cancel', value: null }];
+  // (the plan read as it is chosen, as Design Properties': busy meanwhile, a plan of a choice made since dropped, #6225)
+  let asked = 0;
   const show = async () => {
+    const n = ++asked;
+    note.dataset.busy = '1';
     boardRow.style.display = from === 'circuit' && to === 'board' ? '' : 'none';
     keepRow.style.display = from === 'system' && to !== 'system' && nodes.length > 1 ? '' : 'none';
-    r = to === from ? null : await planOf(pj, to, ctx, db, boardSel.value, nodes.length ? keepSel.value : null);
+    const plan = to === from ? null : await planOf(pj, to, ctx, db, boardSel.value, nodes.length ? keepSel.value : null);
+    if (n !== asked) return;
+    r = plan;
     showPlan(note, r);
     if (buttons[0].el) buttons[0].el.disabled = !r || !!r.error;
+    delete note.dataset.busy;
   };
   const card = m => {
     const off = !modeOn(m.id);

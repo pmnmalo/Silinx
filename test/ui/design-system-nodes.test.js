@@ -42,9 +42,10 @@ uiTest('#5414 a System project\'s nodes as the Design pane\'s branches, each wit
   assert.deepEqual(b[0][2], ['hello.hex']);
   assert.equal(b[1][2][0], 'uart');
   assert.deepEqual(b[2][2], []);
-  assert.deepEqual(b[3][2], ['bench.circ.json']);
-  // (the circuit under its node only, not among the project's other rows too)
-  assert.equal(await page.eval(() => [...document.querySelectorAll('#hier .row .lbl')].filter((l) => l.textContent.trim() === 'bench.circ.json').length), 1);
+  assert.deepEqual(b[3][2], ['bench']);   // (its drawing one row, by its module's name, #6158)
+  // (the circuit under its node only, not among the project's other rows too: the node's branch and its drawing's row, both
+  // named bench since #6158)
+  assert.equal(await page.eval(() => [...document.querySelectorAll('#hier .row .lbl')].filter((l) => l.textContent.trim() === 'bench').length), 2);
   // the processes: the System's, a microcontroller's, an FPGA node's
   await page.treeRow('#hier', 'lab', { exact: true });
   await page.waitFor(() => [...document.querySelectorAll('#procs .row .lbl')].some((l) => l.textContent.trim() === 'Check System'), [], { what: 'the System\'s processes' });
