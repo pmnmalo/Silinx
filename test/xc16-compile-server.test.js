@@ -125,6 +125,11 @@ test('#5482 XC16\'s errors and warnings: gcc\'s, the assembler\'s, the linker\'s
   const jl = await run(l);
   assert.deepEqual(jl.lines.slice(1), ['ERROR: Could not allocate section .nbss, size = 9000 bytes, attributes = bss near',
     'ERROR: System node pic: pic: its program did not compile (1 error(s), 0 warning(s))', 'ERROR: the System node(s) pic failed']);
+  // (#6262 regression: a failure no parser knows, said once with XC16's last lines, each once)
+  const c = await project({ 'pic/main.c': 'int main(void) { for (;;); }  //stub-crash\n' });
+  const jc = await run(c);
+  assert.deepEqual(jc.lines.slice(1), ['ERROR: pic: XC16 failed (exit code 3): stub: first stub: second',
+    'ERROR: System node pic: pic: its program did not compile (1 error(s), 0 warning(s))', 'ERROR: the System node(s) pic failed']);
   // (warnings only: compiled, its warnings said)
   const w = await project({ 'pic/main.c': '#warning check the baud\nint main(void) { for (;;); }\n' });
   const jw = await run(w);

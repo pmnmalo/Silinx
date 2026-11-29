@@ -127,7 +127,7 @@ async function compilePs(job, name, files, node, tool) {
   const text = [];
   // (its lines the console's once parsed: the job's own log not the compiler's raw output, which names the build folder)
   const quiet = { get cancelled() { return job.cancelled; }, procs: job.procs, log: (l) => text.push(String(l)) };
-  const onLine = (l) => text.push(l);
+  const onLine = null;   // (quiet.log has every line already: runCommand gives each to both, #6262)
   let code;
   if (tool.via !== 'local') {
     await fs.writeFile(path.join(root, 'build.sh'), psScript({ prog, units }));
