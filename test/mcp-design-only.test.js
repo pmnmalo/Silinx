@@ -112,7 +112,8 @@ test('a design project: the HDL\'s files and actions refused, the drawings\' kep
 test('set_design_properties: a board makes a design project an FPGA project, design_only the reverse', async () => {
   await designProject('d4');
   const r = await ok('set_design_properties', { project: 'd4', board: 'basys2', update_constraints: true });
-  assert.equal(r.text, 'd4: an FPGA project now: its HDL and its implementation shown.\nDevice set to xc3s250e-4-cp132 (board basys2); synthesis tool of Toolchain Settings; constraints/top.ucf written from the basys2\'s pins.');
+  // (Change Mode's plan, as mode board, #6268: its constraints written from the board's pins)
+  assert.equal(r.text, 'd4: Board now (nothing lost).\n  its board basys2\n  its constraints file constraints/top.ucf, to be written');
   let pj = await P.readProject('d4');
   assert.deepEqual([pj.kind, pj.profile, pj.board, pj.constraints], [undefined, 'fpga', 'basys2', 'constraints/top.ucf']);
   assert.ok(fs.existsSync(path.join(P.projectDir('d4'), 'constraints/top.ucf')));
@@ -124,8 +125,11 @@ test('set_design_properties: a board makes a design project an FPGA project, des
   assert.deepEqual([pj.kind, pj.profile, pj.board, pj.constraints], [undefined, 'logic', null, null]);
   await fails('set_design_properties', { project: 'd4', design_only: true }, 'the project \'d4\' is a design and simulation project already');
   // a device with no board makes it an FPGA project too
+  // (a device: refused on a Circuit project, #6268: mode board first, then the device, as the interface does)
+  await fails('set_design_properties', { project: 'd4', part: 'xc3s500e', package: 'fg320', speed: '-4' }, 'part, package, speed: the project \'d4\' is a Circuit project: give mode board first (with its board, or none for a device), then these');
+  await ok('set_design_properties', { project: 'd4', profile: 'fpga' });
   const d = await ok('set_design_properties', { project: 'd4', part: 'xc3s500e', package: 'fg320', speed: '-4' });
-  assert.match(d.text, /^d4: an FPGA project now: its HDL and its implementation shown\.\nDevice set to xc3s500e-4-fg320; /);
+  assert.match(d.text, /^Device set to xc3s500e-4-fg320; /);
   assert.equal((await P.readProject('d4')).profile, 'fpga');
 });
 

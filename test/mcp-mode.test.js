@@ -116,3 +116,21 @@ test('#6264 regression: blinky Board → Circuit: its top, a module that left wi
   const up = await ok('set_design_properties', { project: 'b6264', mode: 'board', board: 'basys2' });
   assert.deepEqual(lines(up.text).filter(l => /^INFO/.test(l)), []);
 });
+
+test('#6268 regression: a Circuit project given a board, by mode board or by board alone: one result, the interface\'s (its constraints written from the board\'s pins)', async () => {
+  const results = [];
+  for (const [p, args] of [['tc1', { mode: 'board', board: 'basys2' }], ['tc2', { board: 'basys2' }]]) {
+    await ok('new_project_from_example', { name: p, example: 'traffic-circuit' });
+    const r = await ok('set_design_properties', { project: p, ...args });
+    const pj = await P.readProject(p);
+    results.push({ text: lines(r.text).map(l => l.replace(p, 'P')), data: { ...r.data, project: null, untrusted: null }, pj: { ...pj, name: null }, ucf: fs.readFileSync(path.join(P.projectDir(p), 'constraints/top.ucf'), 'utf8') });
+  }
+  assert.deepEqual(results[1], results[0]);
+  assert.deepEqual(results[0].text, ['P: Board now (nothing lost).', '  its board basys2', '  its constraints file constraints/top.ucf, to be written']);
+  assert.deepEqual([results[0].pj.profile, results[0].pj.board, results[0].pj.constraints], ['fpga', 'basys2', 'constraints/top.ucf']);
+  // (a device, a synthesis tool or a language with it: refused, mode board first, as the interface shows no more on a Circuit project)
+  await ok('new_project_from_example', { name: 'tc3', example: 'traffic-circuit' });
+  await fails('set_design_properties', { project: 'tc3', board: 'basys2', synth_tool: 'xst' }, 'synth_tool: the project \'tc3\' is a Circuit project: give mode board first (with its board, or none for a device), then it');
+  await fails('set_design_properties', { project: 'tc3', part: 'xc3s500e', package: 'fg320', speed: '-4' }, 'part, package, speed: the project \'tc3\' is a Circuit project: give mode board first (with its board, or none for a device), then these');
+  assert.equal((await ok('project_info', { project: 'tc3' })).data.mode, 'circuit', 'not changed');
+});
