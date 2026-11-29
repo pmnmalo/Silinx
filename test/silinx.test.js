@@ -337,6 +337,15 @@ test('#6411 no menu bar: not in the page, not built; the menus\' definitions kep
   for (const f of fs.readdirSync(path.join(ROOT, 'web/css')).filter((x) => x.endsWith('.css'))) assert.doesNotMatch(read(`web/css/${f}`).replace(/\/\*[\s\S]*?\*\//g, ''), /menubar/, f);
 });
 
+// #6412: the ISE style interface's view select (Implementation / Simulation) and the splitter above its Processes removed:
+// the view is the app's state alone (setView), set by the tasks
+test('#6412 no view select and no processes splitter: not in the page, not read by the scripts or the style sheets', () => {
+  const read = (f) => fs.readFileSync(path.join(ROOT, f), 'utf8');
+  assert.doesNotMatch(read('web/index.html'), /class="view-select"|id="left-split"|name="view"/);
+  for (const f of fs.readdirSync(path.join(ROOT, 'web/js')).filter((x) => x.endsWith('.js'))) assert.doesNotMatch(read(`web/js/${f}`), /input\[name=view|left-split|view-select/, f);
+  for (const f of fs.readdirSync(path.join(ROOT, 'web/css')).filter((x) => x.endsWith('.css'))) assert.doesNotMatch(read(`web/css/${f}`).replace(/\/\*[\s\S]*?\*\//g, ''), /view-select|left-split/, f);
+});
+
 test('the Keyboard Shortcuts dialog lists the command palette', () => {
   const src = fs.readFileSync(path.join(ROOT, 'web/js/wizards.js'), 'utf8');
   assert.match(src, /\['Ctrl\/Cmd\+K', 'Command palette: search commands and files'\]/);

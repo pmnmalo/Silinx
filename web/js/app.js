@@ -735,7 +735,6 @@ function showInSim(mod) {
 
 export function setView(v) {
   designState.view = v;
-  document.querySelectorAll('input[name=view]').forEach(r => { r.checked = r.value === v; });
   panes.selKey = null;
   renderHierarchy();
   renderProcesses();
@@ -755,7 +754,6 @@ async function boot() {
   fitPhoneMenus();
   mountSplit();   // (the Split button, #1652)
   splitter($('v-split'), $('left'), LEFT_SPLIT);
-  splitter($('left-split'), $('proc-panel'), { dir: 'v', min: 80, max: 900, invert: true, storageKey: 'xl.procH' });
   splitter($('h-split'), $('console-wrap'), { dir: 'v', min: 60, max: 700, invert: true, storageKey: 'xl.consoleH' });
   initDrawer();
   initPhone();   // (a phone: one pane at a time, #5121)
@@ -765,7 +763,6 @@ async function boot() {
   // (the Teaching page's commands of a project enabled or disabled with it, #3533)
   for (const ev of ['silinx:project-opened', 'silinx:project-closed']) addEventListener(ev, () => renderTeachingPage());
   document.querySelectorAll('#console-tabs .tab').forEach(t => t.addEventListener('click', () => showConsolePage(t.dataset.page)));
-  document.querySelectorAll('input[name=view]').forEach(r => r.addEventListener('change', () => setView(r.value)));
   // Clear: the console and the Warnings and Errors tabs, their counts too (#302; the editors' marks stay,
   // checked again at the next edit)
   $('console-clear').addEventListener('click', clearConsole);

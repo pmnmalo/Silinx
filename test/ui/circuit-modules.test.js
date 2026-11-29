@@ -14,7 +14,6 @@ before(async () => { env = await setupUi(); });
 after(async () => { await env?.teardown?.(); });
 const E = () => env;
 const rows = (page) => page.eval(() => [...document.querySelectorAll('#hier .row')].map((r) => r.querySelector('.lbl').textContent));
-const view = async (page, v) => { await page.click(`input[name=view][value=${v}]`); await page.waitFor((x) => window.Silinx.view === x, [v]); };
 
 uiTest('#4216 a circuit one row of the Design pane, its ICs none; the Test Bench\'s Associate Source the circuits only', E, async (page) => {
   await makeProject(env, { name: 'CircMods', top: '', files: {
@@ -26,13 +25,6 @@ uiTest('#4216 a circuit one row of the Design pane, its ICs none; the Test Bench
   await page.waitFor(() => [...document.querySelectorAll('#hier .row .lbl')].some((l) => l.textContent === 'half_adder'), [], { what: 'the rows' });
   const want = ['CircMods', 'xc3s250e-4-cp132', 'disp', 'half_adder'];
   assert.deepEqual(await rows(page), want);
-  // (the Simulation view: its switch the ISE interface's)
-  if (await page.eval(() => !!document.querySelector('input[name=view][value=sim]')?.offsetParent)) {
-    await view(page, 'sim');
-    await page.waitFor(() => [...document.querySelectorAll('#hier .row .lbl')].some((l) => l.textContent === 'Behavioral'), [], { what: 'the Simulation view' });
-    assert.deepEqual(await rows(page), ['CircMods', 'Behavioral', 'disp', 'half_adder']);
-    await view(page, 'impl');
-  }
   assert.deepEqual((await rows(page)).filter((r) => /sn74/.test(r)), []);
   // the Test Bench's module to test: the circuits
   await page.menu('Project', 'Add Source…');

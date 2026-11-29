@@ -111,7 +111,7 @@ function applyDesign(d) {
 // what a follower does there on its own: a click (a row, its twisty, a page, a view, a task) or the Design tree's keys
 // (#4244: in a Try it, its panel, its strip or a circuit tried out; the button that opens or closes it)
 const TRY = '.try-it, .try-it-body, .se-simbar, [data-lv], .circ-simulating .circ-canvas, .try-btn, .se-btn[data-act=sim]';
-const OWN = `#hier .row, #left-tabs .tab, input[name=view], .task-btn, .isim, .emu, ${TRY}`;
+const OWN = `#hier .row, #left-tabs .tab, .task-btn, .isim, .emu, ${TRY}`;
 const TREE_KEYS = ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Enter'];
 /** Calls onOwn() at the follower's own action on what the owner's activity drives. */
 export function watchOwnActions(onOwn) {

@@ -23,8 +23,7 @@ const offered = (page) => page.eval(async () => {
   const settings = (await import('/js/menus.js')).settingsItems().filter((x) => x && x !== '-' && x.label).map((x) => x.label);
   const gear = document.querySelector('#toolbar .tb-btn[data-cmd=gear]');
   return { tools: items('Tools'), view: items('View'), settings, gear: !!gear && !gear.hidden,
-    files: [...document.querySelectorAll('#files-page table tr:first-child th')].map((t) => t.textContent),
-    radio: document.querySelector('input[name=view][value=impl]')?.parentElement.lastChild.textContent.trim() ?? null };
+    files: [...document.querySelectorAll('#files-page table tr:first-child th')].map((t) => t.textContent) };
 });
 
 uiTest('#3891 a design project: no Toolchain Settings, no RTL Schematic, the Design view, Export Project with Silinx\'s alone, no Language column, no Xilinx equivalents; an FPGA project\'s', E, async (page) => {
@@ -39,7 +38,6 @@ uiTest('#3891 a design project: no Toolchain Settings, no RTL Schematic, the Des
   assert.ok(d.view.includes('Design') && !d.view.includes('Implementation'), d.view.join());
   assert.equal(d.gear, false);
   assert.deepEqual(d.files, ['File Name', 'Association']);
-  if (d.radio !== null) assert.equal(d.radio, 'Design');
   // a module's menu: no View RTL Schematic
   await page.treeRow('#hier', 'traffic', { right: true });
   const menu = await page.waitFor(() => { const l = [...document.querySelectorAll('body > .menu-popup .mi')].map((i) => i.textContent.trim()); return l.length ? l : null; }, [], { what: 'the module\'s menu' });
@@ -86,5 +84,4 @@ uiTest('#3891 a design project: no Toolchain Settings, no RTL Schematic, the Des
   const f = await offered(page);
   assert.ok(f.tools.includes('RTL Schematic') && f.tools.includes('Toolchain Settings (ISE / Programmers)…') && f.view.includes('Implementation'), JSON.stringify(f));
   assert.deepEqual([f.gear, f.files], [true, ['File Name', 'Association', 'Language']]);
-  if (f.radio !== null) assert.equal(f.radio, 'Implementation');
 });
