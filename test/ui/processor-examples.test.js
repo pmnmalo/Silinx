@@ -98,14 +98,15 @@ uiTest('#5874 in Portuguese: Start from\'s examples, the summary\'s template, th
   assert.deepEqual(await warnings(page), []);
 });
 
-uiTest('#5874 New Project from uart-pico: the Pico with its shield (the shield\'s row under the board), its main.py opened, the console\'s line', E, async (page) => {
+uiTest('#5874 New Project from uart-pico: the Pico with its shield (the shield\'s row under the board, its circuit one row), its main.py opened, the console\'s line', E, async (page) => {
   const r = await make(page, { name: 'UartPico', example: 'uart-pico', tab: 'main.py', type: 'rp2040' });
   assert.deepEqual([r.project.board, r.project.system], ['pico', { simulate: { stimulus: 'uart.stim.json', ms: 1200 } }]);
   assert.ok(!r.summary.includes('Python:'), r.summary);
   await page.waitFor(() => [...document.querySelectorAll('#hier .row .lbl')].some(e => e.textContent === 'shield'), [], { what: 'the shield\'s row' });
-  const rows = await page.eval(() => [...document.querySelectorAll('#hier .row .lbl')].map(e => e.textContent));
-  assert.deepEqual(rows.slice(0, 3), ['UartPico', 'pico', 'main.py']);
-  assert.ok(rows.includes('shield') && rows.includes('shield.circ.json'), rows.join());
+  // (its rows: the board's node and its program, the shield's node and its circuit, one row, its module's: no file row
+  // shield.circ.json besides it, #6158, #6212)
+  const rows = await page.eval(() => [...document.querySelectorAll('#hier .row')].map(r => `${r.querySelector('.lbl')?.textContent.trim()} ${r.querySelector('.meta')?.textContent.trim() || ''}`.trim()));
+  assert.deepEqual(rows, ['UartPico', 'pico (Raspberry Pi Pico)', 'main.py', 'shield', 'shield (shield.circ.json)']);
   assert.ok((await page.consoleText()).includes('Board project \'UartPico\' made from the example uart-pico for the Raspberry Pi Pico: its firmware pico/main.py.'));
   assert.deepEqual(await warnings(page), []);
 });
