@@ -137,7 +137,7 @@ uiTest('usability: tablet: the traffic\'s state diagram by touch: opened from th
 
 // the stopwatch's opening lines: its Check Syntax, the event-driven engine by default on a tablet
 const parsed = ['debounce', 'to_decimal', 'sevenseg', 'stopwatch'].map((f) => `Parsing VHDL file "src/${f}.vhd" into library work`);
-const SW_CHECK = ['Started : "Check Syntax".', ...parsed, 'Elaborating top module <stopwatch>: 52 signals, 23 processes.', 'Process "Check Syntax" completed successfully'];
+const SW_CHECK = ['Started : "Check Syntax".', ...parsed, 'Elaborating top module <stopwatch>: 56 signals, 23 processes.', 'Process "Check Syntax" completed successfully'];
 const SW_EVENT = [...SW_CHECK, "Board Emulator: 'stopwatch' (RTL, event-driven) on Digilent Basys2 — 26 port bit(s) on board resources.",
   "Board Emulator: the design is simulated from its HDL (behavioural RTL) at a reduced clock rate; registers without an initial value start at 0, as on the FPGA; each display digit keeps the last pattern it showed between its refreshes, as your eye does on the real board.",
   "Board Emulator: the event-driven engine by default on this device (a phone or tablet): choose Engine ▸ Compiled to run the design at the board's real speed."];

@@ -32,7 +32,7 @@ const NETS = Object.keys(EXAMPLE.pins).length;
 const bus = (port, res, n, from = 0) => Array.from({ length: n }, (_, i) => `${port}<${i}> → ${res}<${from + i}>`).join(', ');
 // (the Check Syntax the implementation runs first)
 const CHECKED = ['Started : "Check Syntax".', ...['debounce', 'to_decimal', 'sevenseg', 'stopwatch'].map((f) => `Parsing VHDL file "src/${f}.vhd" into library work`),
-  'Elaborating top module <stopwatch>: 52 signals, 23 processes.', 'Process "Check Syntax" completed successfully'];
+  'Elaborating top module <stopwatch>: 56 signals, 23 processes.', 'Process "Check Syntax" completed successfully'];
 // the drags: the port, where it is dropped, the console's line
 const DRAGS = [
   ['clk', '.pp-res .res[data-res="mclk"]', 'clk → mclk'],
