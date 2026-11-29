@@ -161,3 +161,43 @@ test('#6246 regression: the SPI decoder and the wired AND, a cursor per line: as
   wiredAnd(big.mosi, big.miso);
   assert.ok(performance.now() - t0 < 2000, `${Math.round(performance.now() - t0)} ms`);
 });
+
+test('#6247 regression: a UART link\'s traffic decoded as its changes come, each fed once: after each part, cut anywhere (in a frame too), the bytes and warnings of the whole history decoded again; 8N1, 8E1 with errors; a link that starts again', () => {
+  let r = 7;
+  const rnd = () => (r = (r * 1103515245 + 12345) % 2147483648) / 2147483648;
+  for (const frame of ['8N1', '8E1']) {
+    const bytes = Array.from({ length: 300 }, () => Math.floor(rnd() * 256));
+    const all = [...frames(bytes.slice(0, 150), { frame }), ...frames(bytes.slice(150), { frame, t0: 400e9, over: { parity: frame === '8E1' } }).slice(2)];
+    const link = { name: 'serial', kind: 'uart', baud: 9600, sent: [] }, sim = { now: 0, links: new Map([['serial', link]]) };
+    for (let at = 0; at < all.length;) {
+      at = Math.min(all.length, at + 2 * (1 + Math.floor(rnd() * 40)));
+      link.sent = all.slice(0, at);
+      sim.now = all[at - 2] + Math.floor(rnd() * 5 * BIT);
+      const [got] = linkTraffic(sim, { frames: { serial: frame } });
+      const want = decodeUart(link.sent, { baud: 9600, frame, end: sim.now });
+      assert.deepEqual(got.bytes, want, `${frame} after ${at} changes`);
+      assert.deepEqual(got.warnings, uartWarnings('serial', want, { baud: 9600, frame }));
+    }
+    assert.equal(linkTraffic(sim, { frames: { serial: frame } })[0].bytes.length, 300);
+    // (a run started again: its link's changes fewer than fed, decoded from its start)
+    link.sent = all.slice(0, 40);
+    assert.deepEqual(linkTraffic(sim, { frames: { serial: frame } })[0].bytes, decodeUart(link.sent, { baud: 9600, frame, end: sim.now }));
+  }
+});
+
+test('#6247 a long run\'s reports: each change of a link decoded once, however many reports (each report decoded the link\'s whole history again: quadratic)', () => {
+  const link = { name: 'serial', kind: 'uart', baud: 115200, sent: [0, 1] }, sim = { now: 0, links: new Map([['serial', link]]) };
+  const chunk = frames(Array.from({ length: 50 }, (_, i) => 0x41 + (i % 26)), { baud: 115200 }).slice(2), span = chunk.at(-2) + 1e6;
+  // (the changes the decoders are fed, counted)
+  const feed = UartLinkDecoder.prototype.feed;
+  let fed = 0;
+  UartLinkDecoder.prototype.feed = function (changes) { fed += changes.length / 2; return feed.call(this, changes); };
+  try {
+    for (let n = 0; n < 200; n++) {
+      for (let i = 0; i < chunk.length; i += 2) link.sent.push(chunk[i] + n * span, chunk[i + 1]);
+      sim.now = (n + 1) * span;
+      assert.equal(linkTraffic(sim)[0].bytes.length, (n + 1) * 50);
+    }
+  } finally { UartLinkDecoder.prototype.feed = feed; }
+  assert.equal(fed, link.sent.length / 2);
+});

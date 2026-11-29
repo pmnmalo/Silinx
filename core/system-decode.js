@@ -94,9 +94,29 @@ export function linkTraffic(sys, { frames = {}, end = sys.now } = {}) {
   return [...sys.links.values()].map((l) => {
     if (l.kind !== 'uart') return { link: l.name, kind: l.kind, changes: l.sent.length / 2, bytes: [], warnings: [] };
     const frame = frames[l.name] ?? '8N1';
-    const bytes = decodeUart(l.sent, { baud: l.baud, frame, end });
+    const bytes = linkBytes(l, frame, end);
     return { link: l.name, kind: 'uart', bytes, warnings: uartWarnings(l.name, bytes, { baud: l.baud, frame }) };
   });
+}
+
+// a UART link's bytes up to `end`, decoded as decodeUart does, but its changes fed once each (#6247: a run's report, each
+// frame of the System Emulator's, decoded the link's whole history again): its decoder kept with the link, the frame
+// under way at `end` flushed on a copy of it
+const decoders = new WeakMap();
+function linkBytes(l, frame, end) {
+  let c = decoders.get(l);
+  if (!c || c.baud !== l.baud || c.frame !== frame || c.fed > l.sent.length) {
+    c = { baud: l.baud, frame, fed: 0, d: new UartLinkDecoder({ baud: l.baud, frame }), bytes: [] };
+    decoders.set(l, c);
+  }
+  if (c.fed < l.sent.length) {
+    c.d.feed(l.sent.slice(c.fed));
+    c.fed = l.sent.length - (l.sent.length % 2);   // (its changes in pairs, [t, level]: a half pair fed with the next)
+    for (const b of c.d.take()) c.bytes.push(b);
+  }
+  const tail = Object.assign(Object.create(UartLinkDecoder.prototype), c.d, { out: [] });
+  tail.flush(Number.isFinite(end) ? end : (l.sent.at(-2) ?? 0) + tail.n * tail.bit);
+  return [...c.bytes, ...tail.take()];
 }
 
 // a line's level at t from its changes [t, level, …], asked at times that never go back: a cursor (each change passed
