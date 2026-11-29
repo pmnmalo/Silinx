@@ -11,11 +11,11 @@
 // avr8js: node_modules in Node, the page's import map, a Web Worker's own (#4701). Isomorphic ES module, no DOM.
 // avr8js's names, bound on first use (bind): node_modules in Node, the page's import map, the browser edition's bundle
 // (loadAvr8js); a Web Worker, which has no import map, gives it as SILINX_AVR8JS (web/js/system-worker.js, #4701)
-let CPU, avrInstruction, AVRIOPort, AVRUSART, AVRTimer, AVRSPI, AVRTWI, portBConfig, portCConfig, portDConfig, usart0Config, timer0Config, timer1Config, timer2Config, spiConfig, twiConfig, PinState;
+let CPU, avrInstruction, AVRIOPort, AVRUSART, AVRTimer, AVRSPI, AVRTWI, AVRADC, AVREEPROM, EEPROMMemoryBackend, portBConfig, portCConfig, portDConfig, usart0Config, timer0Config, timer1Config, timer2Config, spiConfig, twiConfig, adcConfig, PinState;
 let lib = null;
 function bind(l) {
   lib = l;
-  ({ CPU, avrInstruction, AVRIOPort, AVRUSART, AVRTimer, AVRSPI, AVRTWI, portBConfig, portCConfig, portDConfig, usart0Config, timer0Config, timer1Config, timer2Config, spiConfig, twiConfig, PinState } = l);
+  ({ CPU, avrInstruction, AVRIOPort, AVRUSART, AVRTimer, AVRSPI, AVRTWI, AVRADC, AVREEPROM, EEPROMMemoryBackend, portBConfig, portCConfig, portDConfig, usart0Config, timer0Config, timer1Config, timer2Config, spiConfig, twiConfig, adcConfig, PinState } = l);
 }
 /** avr8js loaded (once), before an AvrNode is made: the worker's, else imported by its name. */
 export async function loadAvr8js() {
@@ -32,6 +32,7 @@ import { ContractNode } from './system-contract.js';
 export const AVR_HZ = 16e6;
 export const CYCLE_PS = 1e12 / AVR_HZ;
 const SRAM = 2048;
+const WDTCSR = 0x60;   // (the watchdog's control register, its data address)
 
 // a board's pin: its port and bit (D0..D7: port D; D8..D13: port B 0..5; A0..A5: port C 0..5)
 export function avrPin(name) {
@@ -76,6 +77,25 @@ export class AvrNode {
     this.spi = new AvrSpi(this, { AVRSPI, spiConfig }, AVR_HZ, CYCLE_PS);
     // (its I²C master: SCL A5, SDA A4, each pulled low or released)
     this.twi = new AvrTwi(this, { AVRTWI, twiConfig }, AVR_HZ, CYCLE_PS, b.i2cs?.Wire);
+    // (its ADC, #6258: A0..A5 read at their pins' levels, 0 V or the board's VCC, as a System's links are digital; its
+    // EEPROM's 1 KB, written in its 3.4 ms; both were missing, analogRead() and a second EEPROM write waited for ever)
+    this.adc = new AVRADC(this.cpu, adcConfig);
+    this.adc.avcc = b.vio ?? 5;
+    const read = this.adc.onADCRead;
+    this.adc.onADCRead = (input) => {
+      for (let i = 0; i < 6; i++) this.adc.channelValues[i] = this.value(`A${i}`) === 1 ? this.adc.avcc : 0;
+      read(input);
+    };
+    this.eeprom = new AVREEPROM(this.cpu, new EEPROMMemoryBackend(1024));
+    // (its watchdog not modelled, said when the program enables it: a WDTCSR write leaving WDE or WDIE set, not the
+    // change-enable write before it)
+    this.cpu.writeHooks[WDTCSR] = (v) => {
+      if (!(v & 0x10) && v & 0x48 && !this.watchdogSaid) {
+        this.watchdogSaid = true;
+        this.log.push({ kind: 'warning', time: this.time, text: `the program enables the watchdog (WDTCSR 0x${v.toString(16).padStart(2, '0')}): it is not modelled, the program is not reset when it expires` });
+      }
+      return false;   // (the register written as it is)
+    };
     this.pins = b.pins.filter((p) => avrPin(p));
     this.inputs = [...this.pins];
     this.outputs = [...this.pins];
@@ -235,9 +255,9 @@ export class AvrNode {
 
 /** What the AVR's engine (avr8js) models and what it does not (the node contract's fidelity notes, #5499). */
 export const AVR_FIDELITY = [
-  { kind: 'models', text: 'the ATmega328P at 16 MHz, instruction by instruction: its GPIO ports, timers 0, 1 and 2, USART, SPI and TWI' },
-  { kind: 'approximates', text: 'the USART\'s, SPI\'s and TWI\'s pins as their waveforms at the program\'s settings' },
-  { kind: 'omits', text: 'SPI and TWI as a peripheral (master only)' },
+  { kind: 'models', text: 'the ATmega328P at 16 MHz, instruction by instruction: its GPIO ports, timers 0, 1 and 2, USART, SPI, TWI, ADC and EEPROM' },
+  { kind: 'approximates', text: 'the USART\'s, SPI\'s and TWI\'s pins as their waveforms at the program\'s settings; the ADC\'s inputs A0..A5 at 0 V or VCC, their pins\' levels (a System\'s links are digital), a Nano\'s A6 and A7 at 0 V' },
+  { kind: 'omits', text: 'SPI and TWI as a peripheral (master only); the watchdog\'s reset (warned when the program enables it)' },
 ];
 
 /** An AVR node behind the node contract (core/system-contract.js): `opts` AvrNode's ({ board, firmware }), its pins at

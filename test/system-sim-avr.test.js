@@ -185,3 +185,76 @@ test('#5130 an AVR and the uart example\'s FPGA with the adaptive quantum: the s
   // (still the wide quantum while the links are idle: fewer windows than the fixed latency's)
   assert.ok(adaptive.windows < fixed.windows, `${adaptive.windows} windows, ${fixed.windows} with a fixed latency`);
 });
+
+// (#6258: assembled by Silinx's AVR assembler, its addresses the ATmega328P's data space: ADCSRA 0x7A, ADMUX 0x7C, ADCL/H
+// 0x78/0x79; EECR 0x3F, EEDR 0x40, EEARL 0x41 (I/O 0x1F, 0x20, 0x21); WDTCSR 0x60)
+const asmNode = async (src, board = 'arduino-uno') => {
+  const { avrAssemble } = await import('../core/avr-asm.js');
+  const a = avrAssemble(src, { file: 'p.asm' });
+  assert.deepEqual(a.errors, []);
+  return new AvrNode({ board, firmware: { name: 'p.hex', data: a.hex } });
+};
+// analogRead(A<ch>) as the Arduino core does (AVCC reference, prescaler 128), its 10 bits to r24:r25, then D13 high
+const analogRead = ch => `
+ ldi r16, 0x40 | ${ch}
+ sts 0x7C, r16
+ ldi r16, 0xC7
+ sts 0x7A, r16
+wait: lds r17, 0x7A
+ sbrc r17, 6
+ rjmp wait
+ lds r24, 0x78
+ lds r25, 0x79
+ sbi 0x04, 5
+ sbi 0x05, 5
+done: rjmp done
+`;
+
+test('#6258 regression: the ADC: analogRead() returns (it waited for ever), A0..A5 at their pins\' levels, 0 V or VCC (1023 or 0), a floating one 0', async () => {
+  await loadAvr8js();
+  for (const [ch, level, want] of [[0, 1, 1023], [0, 0, 0], [3, 1, 1023], [5, null, 0]]) {
+    const n = await asmNode(analogRead(ch));
+    if (level != null) n.setPin(`A${ch}`, level);
+    n.advanceTo(2e9);   // (a conversion: 13 ADC clocks of 8 µs, 104 µs)
+    assert.equal(n.value('D13'), 1, `A${ch}: the conversion done`);
+    assert.equal(n.cpu.data[24] | (n.cpu.data[25] << 8), want, `A${ch} at ${level}`);
+    assert.deepEqual(n.messages(), []);
+  }
+});
+
+test('#6258 regression: the EEPROM: two writes as avr-libc\'s eeprom_write_byte (the second waited for ever on EEPE), then read back', async () => {
+  await loadAvr8js();
+  const write = (k, addr, v) => `
+w${k}: sbic 0x1F, 1
+ rjmp w${k}
+ ldi r16, ${addr}
+ out 0x21, r16
+ ldi r16, ${v}
+ out 0x20, r16
+ sbi 0x1F, 2
+ sbi 0x1F, 1`;
+  const n = await asmNode(`${write(1, 5, 0x41)}${write(2, 6, 0x42)}
+r: sbic 0x1F, 1
+ rjmp r
+ ldi r16, 6
+ out 0x21, r16
+ sbi 0x1F, 0
+ in r24, 0x20
+ sbi 0x04, 5
+ sbi 0x05, 5
+done: rjmp done
+`);
+  n.advanceTo(20e9);   // (two writes of 3.4 ms)
+  assert.deepEqual([n.value('D13'), n.cpu.data[24]], [1, 0x42]);
+  assert.deepEqual(n.messages(), []);
+});
+
+test('#6258 the watchdog, not modelled: said once when the program enables it (wdt_enable), not when it disables it (wdt_disable\'s change-enable write)', async () => {
+  await loadAvr8js();
+  const off = await asmNode(' ldi r16, 0x18\n sts 0x60, r16\n ldi r16, 0\n sts 0x60, r16\ndone: rjmp done\n');
+  off.advanceTo(1e9);
+  assert.deepEqual(off.messages(), []);
+  const on = await asmNode(' ldi r16, 0x18\n sts 0x60, r16\n ldi r16, 0x0e\n sts 0x60, r16\n sts 0x60, r16\ndone: rjmp done\n');
+  on.advanceTo(1e9);
+  assert.deepEqual(on.messages().map(m => [m.kind, m.text]), [['warning', 'the program enables the watchdog (WDTCSR 0x0e): it is not modelled, the program is not reset when it expires']]);
+});
