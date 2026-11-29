@@ -53,6 +53,14 @@ test('#6117 the Explorer 16/32 drawn from its pins\' data, not the PIC24 emulato
   for (const heavy of ['packages/silinx-pic24/src/explorer1632.js', 'packages/silinx-pic24/src/cpu.js']) assert.equal(why(r.graph, heavy), null, heavy);
 });
 
+test('#6302 a PIC24 node\'s assembly program found at start-up (the build plan, Compile Firmware\'s menu), its assembler loaded on first use', async () => {
+  const r = await size;
+  assert.ok(why(r.graph, 'core/pic24-asm-program.js'));
+  for (const heavy of ['core/pic24-asm-node.js', 'packages/silinx-pic24/src/asm.js']) {
+    assert.equal(why(r.graph, heavy), null, `${heavy} loads at start-up: ${why(r.graph, heavy)?.join(' → ')}`);
+  }
+});
+
 test('#5093 why: the static chain from app.js to a module', () => {
   const graph = new Map([['core/b.js', 'web/js/app.js'], ['core/c.js', 'core/b.js'], ['core/x.js', 'core/y.js']]);
   assert.deepEqual(why(graph, 'core/c.js'), ['web/js/app.js', 'core/b.js', 'core/c.js']);
