@@ -9,6 +9,7 @@
 import { systemsOn, SYSTEMS_OFF } from './build-channel.js';
 import { SYSTEM_ORDER, CIRCUIT_EXAMPLES, CIRCUIT_ORDER, PROCESSOR_ORDER } from './examples.js';
 import { profileOf, systemProfile, withProfile } from './project-profile.js';
+import { CONSTRAINTS_ALT } from '../packages/silinx-fpga/src/parts.js';
 
 export const DESIGN_KIND = 'design';
 /** The design and simulation project's kind, as New Project, Design Properties and Open Project name it (#5133: for
@@ -64,7 +65,8 @@ export const asSystemProject = json => ({ ...withProfile(json, isSystemProject(j
 export const isDesignOnly = pj => profileOf(pj) === 'logic';
 
 // the files that belong to the HDL side of a project: HDL, C / C++ (Silinx HLS), constraints, memory images
-const HDL_SIDE = /\.(vhdl?|v|sv|vh|svh|c|cc|cpp|cxx|h|hh|hpp|ucf|pcf|xdc|lpf|cst|ccf|qsf|mem|hex|coe)$/i;
+const CONSTRAINTS = new RegExp(`\\.(${CONSTRAINTS_ALT})$`, 'i');
+const HDL_SIDE = new RegExp(`\\.(vhdl?|v|sv|vh|svh|c|cc|cpp|cxx|h|hh|hpp|${CONSTRAINTS_ALT}|mem|hex|coe)$`, 'i');   // (the constraints: the formats' registry's, #6071)
 const HDL_FILE = /\.(vhdl?|v|sv)$/i;
 /** Whether `path` is a file of the HDL side (an HDL, C, constraints or memory file): none is added to a design project. */
 export const hdlSideFile = path => HDL_SIDE.test(String(path || ''));
@@ -110,7 +112,7 @@ export function asFpgaProject(pj, { board, device, ext = '.ucf' }) {
  */
 export function ownSources(pj, generated = []) {
   const gen = new Set(generated);
-  return (pj.files || []).filter(f => f.role !== 'sim' && hdlSideFile(f.path) && !/\.(ucf|pcf|xdc|lpf|cst|ccf|qsf)$/i.test(f.path) && !gen.has(f.path)).map(f => f.path);
+  return (pj.files || []).filter(f => f.role !== 'sim' && hdlSideFile(f.path) && !CONSTRAINTS.test(f.path) && !gen.has(f.path)).map(f => f.path);
 }
 
 /** The project made a design project, or { error } (its own HDL or C sources, `ownSources`): no board, no constraints

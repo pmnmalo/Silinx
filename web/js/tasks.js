@@ -46,6 +46,7 @@ import { panes } from './state-panes.js';
 import { docsState } from './state-docs.js';
 import { designState } from './state-design.js';
 import { procState } from './state-proc.js';
+import { CONSTRAINTS_FILE } from '../../core/flow-files.js';
 
 // the tasks, from the tools' descriptors (#2311; a tool shows its own: refreshDots)
 const TASK_DEFS = allTasks();
@@ -96,7 +97,7 @@ export function taskOfDoc(id) {
   // (a System's FPGA node's I/O Pin Planning, pins:<node>, #5581)
   if (/^(summary|pins|fpgaview|impact|capture)$/.test(s) || /^(text|tech|rtl|pins):/.test(s) || s.startsWith('file:build/')) return 'impl';
   // (the constraints file, as I/O Pin Planning (#1265); opened from Emulate, I/O Pin Planning is Emulate's: its `task`, #5642)
-  if (/^file:.+\.(ucf|pcf|lpf|cst|ccf|xdc|qsf)$/i.test(s)) return 'impl';
+  if (/^file:./.test(s) && CONSTRAINTS_FILE.test(s)) return 'impl';
   return 'edit';
 }
 

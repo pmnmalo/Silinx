@@ -31,6 +31,7 @@ import { filesState } from './state-files.js';
 import { docsState } from './state-docs.js';
 import { designState } from './state-design.js';
 import { procState } from './state-proc.js';
+import { CONSTRAINTS_FILE } from '/core/flow-files.js';
 
 // (the background download of the last project opened, cancelled when another opens: #4628)
 let cancelPrefetch = () => {};
@@ -220,7 +221,7 @@ async function reloadProjectNow(render = true, depth = 0) {
 }
 
 // a constraints file, in any family's format (#5581: a System's FPGA nodes')
-const CONSTRAINTS_RE = /\.(ucf|pcf|lpf|cst|ccf|xdc|qsf)$/i;
+const CONSTRAINTS_RE = CONSTRAINTS_FILE;   // (the formats' registry's, #6071)
 
 // the project's RTL blackboxes (core/c-blackbox.js, #1903): its descriptions, with the files they name and its headers
 async function readBlackboxes(name) {

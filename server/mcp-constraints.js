@@ -11,6 +11,8 @@ import { isSystemProject } from '../core/project-kind.js';
 import { isSystemFile, readSystem } from '../core/system-doc.js';
 import { nodeBoard } from '../core/system-node.js';
 import { nodeConstraintsPath } from '../core/system-constraints.js';
+import { CONSTRAINTS_FILE } from '../core/flow-files.js';
+import { CONSTRAINTS_EXTS } from '../packages/silinx-fpga/src/parts.js';
 
 // the top's ports as the interface's check reads them (core/board-constraints.js ucfPort), its language; none when it
 // does not elaborate
@@ -48,7 +50,7 @@ export const CONSTRAINTS_TOOLS = [
       // (a System's FPGA node's constraints file, #5581: its module, its board and device)
       const pj = await nodeTarget(name, project, path) ?? project;
       if (!path) throw toolError(`the project '${name}' has no constraints file: give file`);
-      if (!/\.(ucf|pcf|lpf|cst|ccf|xdc|qsf)$/i.test(path)) throw toolError(`${path} is not a constraints file (.ucf, .pcf, .lpf, .cst, .ccf, .xdc, .qsf)`);
+      if (!CONSTRAINTS_FILE.test(path)) throw toolError(`${path} is not a constraints file (${CONSTRAINTS_EXTS.join(', ')})`);
       let text;
       try { text = await P.readFile(name, path); } catch { throw toolError(`${path} cannot be read.`); }
       const { ports, lang } = await topPorts(name, pj);

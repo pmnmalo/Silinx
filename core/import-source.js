@@ -6,10 +6,11 @@
 import { gateFile, GateError } from './import-gate.js';
 import { reservedError } from './reserved.js';
 import { withBoardPs } from './zynq-ps.js';
+import { CONSTRAINTS_FORMATS } from '../packages/silinx-fpga/src/parts.js';
 
 /** The associations of a copy: All, Implementation only, Simulation only (Import Test Bench's). */
 export const IMPORT_SOURCE_ROLES = [['design', 'All (Implementation + Simulation)'], ['impl', 'Implementation only'], ['sim', 'Simulation only']];
-const CONSTRAINTS = ['ucf', 'pcf', 'lpf', 'cst', 'ccf', 'xdc', 'qsf'];
+const CONSTRAINTS = CONSTRAINTS_FORMATS.map(f => f.id);   // (the formats' registry's, #6071)
 
 const extOf = name => String(name).split('.').pop().toLowerCase();
 /** A constraints file (it goes to constraints/, and may become the project's constraints). */

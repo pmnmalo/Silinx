@@ -14,6 +14,7 @@ import * as Y from 'yjs';
 import { gateFile, GateError } from './import-gate.js';
 import { syncDrawings, drawingObjects, DRAWING_OBJECTS_MAX } from './collab-model.js';
 import { updateRoots } from './collab-roots.js';
+import { CONSTRAINTS_ALT } from '../packages/silinx-fpga/src/parts.js';
 
 const LAYOUT_VERSION = 1;
 export const FILE_MAX = 1 << 20;
@@ -50,7 +51,7 @@ const shareable = (path, text) => sharedPath(path) && typeof text === 'string' &
 
 /** The text files an editor may change (#3182, phase 2): HDL, constraints, C / C++ (Silinx HLS), notes; never a
  *  drawing (phase 3, #3183) nor the project's settings. */
-const EDITABLE_RE = /\.(vhd|vhdl|v|vh|sv|ucf|pcf|lpf|cst|ccf|xdc|qsf|c|cc|cpp|h|hpp|txt|md)$/i;   // (every family's constraints, #4733)
+const EDITABLE_RE = new RegExp(`\\.(vhd|vhdl|v|vh|sv|${CONSTRAINTS_ALT}|c|cc|cpp|h|hpp|txt|md)$`, 'i');   // (every family's constraints, #4733: the formats' registry's, #6071)
 export const editablePath = p => sharedPath(p) && EDITABLE_RE.test(String(p));
 
 /** An editor's text of a file, at the owner's, before it is written (#3355): through the import gate, as any file from

@@ -7,7 +7,7 @@
 import { mcuBoard } from './system-doc.js';
 import { sourcePlace } from './system-layout.js';
 import { nodeBoard } from './system-node.js';
-import { constraintsExtOf } from '../packages/silinx-fpga/src/parts.js';
+import { CONSTRAINTS_EXTS, constraintsExtOf } from '../packages/silinx-fpga/src/parts.js';
 
 // the drawings a microcontroller's program is generated from (#5486: core/reactive-from.js REACTIVE_KINDS)
 const CPU_DRAWINGS = ['fsm', 'asm', 'petri', 'boolean'];
@@ -25,7 +25,7 @@ export const DEVICE_SOURCES = {
 // letter, its case too: a sketch's .S is gcc's preprocessed assembly, a .s not compiled)
 const HDL = ['.v', '.sv', '.vh', '.vhd', '.vhdl'], DRAWING = ['.json'];
 // each FPGA family's constraints file: a device's own only (constraintsExtOf, #6096)
-const CONSTRAINTS = ['.ucf', '.pcf', '.lpf', '.cst', '.ccf', '.xdc', '.qsf'];
+const CONSTRAINTS = CONSTRAINTS_EXTS;   // (the formats' registry's, #6071)
 /** The files Import Source takes for each kind of device. */
 export const DEVICE_IMPORTS = {
   // (Silinx HLS's C and C++ and their headers, #6097)
