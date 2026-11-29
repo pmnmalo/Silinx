@@ -3,7 +3,7 @@
 //
 //   import { mountSystemEditor } from './system-editor.js';
 //   const ed = mountSystemEditor(container, { model, onChange(model), onProblems(diags), onCheck(diags), onMessage(text, isError),
-//     check(model) -> diags, modules() -> [name], portsOf(module) -> [{ name, dir }], firmwares(id) -> [path], circuits(id) -> [path], psPrograms(id) -> [path] (a node's folder's, #5488; a Zynq node's PS's, #4686), psMaps(id) -> [path] (its .regs.json, #4688), readOnly, banner,
+//     cables(model) -> [{ id, kind, a, b, circuit }] (its benches' cables, drawn as links, #6328), check(model) -> diags, modules() -> [name], portsOf(module) -> [{ name, dir }], firmwares(id) -> [path], circuits(id) -> [path], psPrograms(id) -> [path] (a node's folder's, #5488; a Zynq node's PS's, #4686), psMaps(id) -> [path] (its .regs.json, #4688), readOnly, banner,
 //     nodeKinds (the node kinds its project's profile allows: the others' tools not offered, #5910),
 //     mountSim(host, { system() }) -> its simulation view (system-sim-view.js), wires(model) -> its wires (#5216) });
 //   ed.getModel(); ed.renames() (its nodes renamed since ed.savedAs(), #5488); ed.setModel(m); ed.undo(); ed.redo(); ed.canUndo(); ed.canRedo(); ed.fit(); ed.check(); ed.select({ kind, id });
@@ -124,7 +124,7 @@ export function mountSystemEditor(container, opts = {}) {
   if (readOnly) { for (const b of editTools()) b.hidden = true; root.classList.add('asm-readonly'); if (opts.banner) toolbar.append(opts.banner); }
 
   // ---------------------------------------------------------------- edits, history
-  const exists = s => (s.kind === 'node' ? M.nodes.some(n => n.id === s.id) : s.kind === 'link' ? M.links.some(l => l.id === s.id)
+  const exists = s => (s.kind === 'node' ? M.nodes.some(n => n.id === s.id) : s.kind === 'link' ? M.links.some(l => l.id === s.id) : s.kind === 'cable' ? (opts.cables?.(M) ?? []).some(c => c.id === s.id)
     : M.nodes.some(n => n.interfaces.some(f => `${n.id}.${f.name}` === s.id)));
   function commit() {
     if (readOnly) { M = normalizeSystem(JSON.parse(hist[hi])); render(); return; }
@@ -154,6 +154,8 @@ export function mountSystemEditor(container, opts = {}) {
   function setTool(t) { tool = t; linkFrom = null; drag = null; pressTool(tools, t, svg, 'sys-adding'); render(); }
   function deleteSelection() {
     if (!sel || readOnly || shown === 'wiring') return;
+    // (a bench's cable: its bench's, #6328)
+    if (sel.kind === 'cable') { const c = (opts.cables?.(M) ?? []).find(x => x.id === sel.id); status(`${sel.id} is a cable of the bench ${c?.circuit ?? ''}: delete it there`, true); return; }
     const i = sel.id.indexOf('.');
     const r = sel.kind === 'node' ? removeNode(M, sel.id) : sel.kind === 'link' ? removeLink(M, sel.id) : removeInterface(M, sel.id.slice(0, i), sel.id.slice(i + 1));
     if (apply(r)) sel = null;
@@ -171,7 +173,7 @@ export function mountSystemEditor(container, opts = {}) {
   // ---------------------------------------------------------------- drawing and side panel
   const { applyView, render: draw, toWorld } = mountSystemDraw({
     M: () => M, sel: () => sel, linkFrom: () => linkFrom, drag: () => drag, view: () => view, svg, world, zoomLbl, info, delBtn,
-    destroyed: () => destroyed, renderSide: (...a) => renderSide(...a),
+    destroyed: () => destroyed, renderSide: (...a) => renderSide(...a), cables: () => opts.cables?.(M) ?? [],
   });
   const { renderSide } = mountSystemSide({ opts, M: () => M, sel: () => sel, setSel: v => { sel = v; render(); }, apply, selSection, sysBody, btn });
   // the view shown: the System's nodes and links, or its wiring (its edits' tools hidden: the links edited in the System view)
@@ -216,7 +218,7 @@ export function mountSystemEditor(container, opts = {}) {
       } else { linkFrom = null; drag = null; render(); }
       return;
     }
-    if (t && shown === 'wiring') { sel = t.kind === 'link' ? t : null; render(); return; }
+    if (t && shown === 'wiring') { sel = t.kind === 'link' || t.kind === 'cable' ? t : null; render(); return; }
     if (t) {
       const nid = t.kind === 'iface' ? t.id.slice(0, t.id.indexOf('.')) : t.kind === 'node' ? t.id : null;
       sel = t;

@@ -33,6 +33,7 @@ import { openSystemWaves } from './system-waves-view.js';
 import { saveNodeFolders } from './system-folders-ui.js';
 import { nodePinsHere, constraintsHere } from './system-constraints-ui.js';
 import { profileById, systemRuleProfile } from '/core/project-profile.js';
+import { benchLinks } from '/core/circuit-cables.js';
 
 // the project's modules ({ name: ports, null when not elaborated }): every module, the FPGA nodes' elaborated
 function projectModules(sys) {
@@ -119,6 +120,9 @@ function projectCircuits(sys) {
   }
   return out;
 }
+// its benches' cables as links (#6328: core/circuit-cables.js benchLinks), each with its bench's circuit: the System
+// editor draws them as links
+const projectCables = sys => sys.nodes.filter(n => n.circuit).flatMap(n => { const m = projectCircuits(sys)[n.circuit]; return m ? benchLinks(sys, m).map(l => ({ ...l, circuit: n.circuit })) : []; });
 /** Its wires, pin by pin (the Wiring view's, #5216: the MCP's check_system wiring). */
 const projectWires = sys => analyzeSystem(sys, { modules: projectModules(sys), files: filesState.fileTree || [], circuits: projectCircuits(sys), constraints: constraintsHere(sys) }).wires;
 // the editor's lists: the project's design modules (the roots of its hierarchy first: a new FPGA node's), a module's
@@ -158,6 +162,7 @@ export async function openSystem(path) {
         onCheck: diags => problems.log(diags),
         onMessage: (text, err) => log(err ? `WARNING: ${name}: ${text}` : `${name}: ${text}`, err ? 'warn' : 'info'),
         check: checkProjectSystem, modules, portsOf, firmwares, circuits, psPrograms, psMaps,
+        cables: projectCables, openCircuit: f => import('./drawings.js').then(m => m.openCircuit(f)),   // (its benches' cables, #6328)
         nodeKinds: profileById(systemRuleProfile(S.project))?.nodes ?? null,   // (the node tools its profile allows, #5910)
         // (a project followed, #3181: read only, the follower's notice at the end of its toolbar; no live editing yet)
         ...(following() ? { readOnly: true, banner: followNotice() } : phoneOnly()),   // (a phone's, #5121)

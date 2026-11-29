@@ -182,6 +182,12 @@ export function mountSystemSide(ctx) {
       if (l) selSection.append(h('h3', {}, `Link ${l.id}`), field('Id', text(l.id, v => take(changeLink(M(), l.id, { id: v }), 'link'))),
         h('div', { class: 'asm-label sys-ends' }, `${({ uart: 'UART', spi: 'SPI', i2c: 'I²C', mqtt: 'MQTT' })[l.kind] ?? 'GPIO'}: ${l.a} ↔ ${l.b}`));
     }
+    else if (s?.kind === 'cable') {
+      // (a bench's cable, #6328: read only here, its bench's, opened from here)
+      const c = (opts.cables?.(M()) ?? []).find(x => x.id === s.id);
+      if (c) selSection.append(h('h3', {}, `Cable ${c.id}`), h('div', { class: 'asm-label sys-ends' }, `${({ uart: 'UART', spi: 'SPI', i2c: 'I²C' })[c.kind] ?? 'GPIO'}: ${c.a} ↔ ${c.b}`),
+        h('div', { class: 'asm-row' }, btn('Open Bench', `Open the bench ${c.circuit}, where the cable is edited`, () => opts.openCircuit?.(c.circuit), 'asm-small')));
+    }
     sysBody.replaceChildren(field('Name', text(M().name, v => { if (v) apply({ system: { ...M(), name: v } }); })));
   }
   return { renderSide };
