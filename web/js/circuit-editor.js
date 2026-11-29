@@ -4,7 +4,8 @@
 //   const ed = mountCircuitEditor(container, { model, onChange(model), onProblems(diags), onCheck(diags),
 //     onMessage(text, isError), readOnly, banner, importKicad(), browseKicad(), importCatalogue(id), kicadExport });   (the Parts panel's Import KiCad Part…, #4281,
 //     Browse KiCad Libraries…, #4285, its KiCad catalogue's parts, #4305; its ⋮ menu's KiCad exports, { ics(m), pkg() }, #4282;
-//     hdl(): the project's { modules, runner }, a KiCad part modelled by one of them checked and run live, #4283, #4284)
+//     hdl(): the project's { modules, runner }, a KiCad part modelled by one of them checked and run live, #4283, #4284;
+//     bench(): a System project's bench, { path, system, texts }: its communication cables, the Cable tool, #6328)
 //   ed.getModel(); ed.setModel(m); ed.undo(); ed.redo(); ed.canUndo(); ed.canRedo(); ed.fit(); ed.print(); ed.select(ref);
 //   ed.simulating(); ed.toggleSim(); ed.destroy();
 //   edited live (#4203, web/js/collab-drawing.js): ed.setShared({ push(model), undo(), redo(), canUndo(), canRedo() } | null)
@@ -34,6 +35,7 @@ import { addStyledWire } from '/core/circuit-route.js';
 import { mountCircuitToolbar } from './circuit-toolbar.js';
 import { mountCircuitSide } from './circuit-side.js';
 import { mountCircuitParts } from './circuit-parts-panel.js';
+import { mountCircuitCables } from './circuit-cables-ui.js';
 import { printDiagram, svgSnapshot } from './print.js';
 import { onLayoutToggled } from './layout-fit.js';
 import { onSymbolStandard } from './symbol-standard.js';
@@ -42,9 +44,9 @@ import { onLanguageChange } from './i18n.js';
 export function mountCircuitEditor(container, opts = {}) {
   let M = normalizeCircuit(opts.model || newCircuit('circuit'));
   let sel = null;                       // { kind: 'part' | 'wire', id }
-  let tool = 'select';                  // select | wire | place:<type>
+  let tool = 'select';                  // select | wire | cable | place:<type>
   let view = { tx: 60, ty: 120, k: 1 };
-  let drag = null, draft = null, ghost = null, fitted = false, destroyed = false;
+  let drag = null, draft = null, ghost = null, fitted = false, destroyed = false, cables = null;   // (cables: circuit-cables-ui.js's)
   const readOnly = !!opts.readOnly;
   const hist = [JSON.stringify(M)];
   let hi = 0, shared = null;
@@ -94,7 +96,10 @@ export function mountCircuitEditor(container, opts = {}) {
     if (opts.banner) toolbar.append(opts.banner);
   }
 
-  const { renderSide } = mountCircuitSide({ M: () => M, setM: (m) => { M = m; }, sel: () => sel, commit, status, selSection, circBody, readOnly, trying: () => trying() });
+  // (a System project's bench: its cables drawn, the Cable tool, #6328: circuit-cables-ui.js)
+  cables = mountCircuitCables({ M: () => M, bench: opts.bench, applyEdit: (...a) => applyEdit(...a), setTool: (...a) => setTool(...a), status });
+  tools.cable.hidden = readOnly || !cables.available();
+  const { renderSide } = mountCircuitSide({ M: () => M, setM: (m) => { M = m; }, sel: () => sel, commit, status, selSection, circBody, readOnly, trying: () => trying(), cableLabel: (id) => cables?.cables()?.find((c) => c.cable === id)?.label ?? null });
 
   // ---------------------------------------------------------------- edits, history
   function commit() {
@@ -110,13 +115,13 @@ export function mountCircuitEditor(container, opts = {}) {
   const restore = (i) => { hi = i; M = normalizeCircuit(JSON.parse(hist[hi])); if (sel && !itemOf(sel.id)) sel = null; opts.onChange?.(clone(M)); problems(); if (tryIt.sim()) startSim(); render(); };
   const undo = () => { if (trying()) return; if (shared) shared.undo(); else if (hi > 0) restore(hi - 1); };
   const redo = () => { if (trying()) return; if (shared) shared.redo(); else if (hi < hist.length - 1) restore(hi + 1); };
-  const itemOf = (id) => M.parts.find((p) => p.id === id) || M.wires.find((w) => w.id === id);
+  const itemOf = (id) => M.parts.find((p) => p.id === id) || M.wires.find((w) => w.id === id) || M.cables?.find((c) => c.id === id);
   // (while trying it, #5365: the circuit is not edited, as the schematic's Try it; its inputs are clicked)
   const trying = () => !!tryIt.sim();
   const applyEdit = (r, select) => { if (trying()) return false; if (r.error) { status(r.error, true); return false; } M = r.model; if (select) sel = select; commit(); return true; };
 
   function setTool(t) {
-    tool = t; draft = null; ghost = null;
+    tool = t; draft = null; ghost = null; cables?.reset();
     for (const [k, b] of Object.entries(tools)) b.classList.toggle('active', k === t);
     svg.classList.toggle('circ-adding', t !== 'select');
     render();
@@ -145,7 +150,7 @@ export function mountCircuitEditor(container, opts = {}) {
     if (destroyed) return;
     const sim = tryIt.sim();
     applyView();
-    world.replaceChildren(drawCircuit({ ...M, wireStyle: wireStyle() }, { sel, draft, ghost, inside: inside(), hops: hops(), handles: !readOnly && !sim, levels: sim ? (id, n) => sim.pin(id, n) : null, leds: sim?.leds(), lcds: sim?.lcds(), oleds: sim?.oleds(), sensors: sim?.sensors(), servos: sim?.servos(), buzzers: sim?.buzzers(), shields: sim?.shields?.(), steppers: sim?.steppers(), sds: sim?.sds(), sonars: sim?.sonars(), pirs: sim?.pirs(), dhts: sim?.dhts(), analog: sim ? { volts: sim.meters(), mA: sim.lampMeans(), sensed: (id, prop) => sim.sensed(id, prop), pmods: sim.pmods() } : null, scopes: tryIt.scopes(), inputs: sim?.inputs(), encoders: tryIt.detents() }));
+    world.replaceChildren(drawCircuit({ ...M, wireStyle: wireStyle() }, { sel, draft, ghost, inside: inside(), hops: hops(), handles: !readOnly && !sim, levels: sim ? (id, n) => sim.pin(id, n) : null, leds: sim?.leds(), lcds: sim?.lcds(), oleds: sim?.oleds(), sensors: sim?.sensors(), servos: sim?.servos(), buzzers: sim?.buzzers(), shields: sim?.shields?.(), cables: cables?.cables(), steppers: sim?.steppers(), sds: sim?.sds(), sonars: sim?.sonars(), pirs: sim?.pirs(), dhts: sim?.dhts(), analog: sim ? { volts: sim.meters(), mA: sim.lampMeans(), sensed: (id, prop) => sim.sensed(id, prop), pmods: sim.pmods() } : null, scopes: tryIt.scopes(), inputs: sim?.inputs(), encoders: tryIt.detents() }));
     sync();   // (the Wires' ✓: an undo, a model set)
     for (const b of [delBtn]) b.disabled = !sel || !!sim;
     rotBtn.disabled = sel?.kind !== 'part' || !!sim;
@@ -198,6 +203,7 @@ export function mountCircuitEditor(container, opts = {}) {
     }
     if ((readOnly || sim) && tool !== 'select') setTool('select');
     if (tool.startsWith('place:')) { const type = tool.slice(6); const r = addPart(M, { type, at: g }); setTool('select'); applyEdit(r, r.id ? { kind: 'part', id: r.id } : null); return; }
+    if (tool === 'cable') { cables.click(t, e); return; }   // (a board's interface, then the other's, #6328)
     if (tool === 'wire') {
       if (!draft) { draft = [g]; render(); return; }
       const last = draft[draft.length - 1];

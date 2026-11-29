@@ -136,6 +136,20 @@ export const SYSTEM_PT = {
   "Its processing system's program, ps/main.c: its starter (the UART says hello, an LED blinks), written when the System is saved": 'O programa do seu sistema de processamento, ps/main.c: o inicial (a UART diz olá, um LED pisca), escrito quando o Sistema é guardado',
 };
 export const SYSTEM_PT_PATTERNS = [
+  // (a bench's communication cables, #6328: core/circuit-cables.js, web/js/circuit-cables-ui.js)
+  [/^(\S+): its cable (\S+): (.+)$/, (m, n, c, why) => `${n}: o seu cabo ${c}: ${t(why)}`],
+  [/^(\S+) is on (\S+) already: an interface joins one cable or link$/, '$1 já está em $2: uma interface liga um só cabo ou ligação'],
+  [/^a cable joins two boards: (\S+) and (\S+) are both of (\S+)$/, 'um cabo liga duas placas: $1 e $2 são ambos de $3'],
+  [/^(\S+) is (\S+), (\S+) is (\S+): a cable joins two interfaces of one kind$/, '$1 é $2, $3 é $4: um cabo liga duas interfaces de um mesmo tipo'],
+  [/^(\S+) and (\S+): MQTT is a network's, not a cable's \(a link of the System\)$/, '$1 e $2: o MQTT é de uma rede, não de um cabo (uma ligação do Sistema)'],
+  [/^(\S+): its board is not on the bench \(a board part labelled (\S+)\)$/, '$1: a sua placa não está na bancada (uma peça placa com a etiqueta $2)'],
+  [/^'([^']*)' is not a cable's end: node\.interface$/, "'$1' não é uma ponta de cabo: nó.interface"],
+  [/^the System has a link named (\S+)$/, 'o Sistema tem uma ligação chamada $1'],
+  [/^no node '([^']+)' in the System$/, "nenhum nó '$1' no Sistema"],
+  [/^(\S+): no interface '([^']+)'$/, "$1: nenhuma interface '$2'"],
+  [/^Cable: from (\S+); now click the other board$/, 'Cabo: de $1; agora clique na outra placa'],
+  [/^(\S+) names no node of the System: its label is to be a node's id$/, '$1 não nomeia nenhum nó do Sistema: a sua etiqueta deve ser o id de um nó'],
+  [/^(\S+) has no interface to join: add one in its node's properties \(View\/Edit System\)$/, '$1 não tem nenhuma interface para ligar: acrescente uma nas propriedades do seu nó (Ver/Editar Sistema)'],
   // (Program All / Program Node's board picked by hand, #5489: web/js/system-program-ui.js)
   [/^The board to program the node (\w+) on:$/, 'A placa onde programar o nó $1:'],
   [/^Push button to 1 \(([\d.]+) V\)$/, 'Botão de pressão para 1 ($1 V)'],

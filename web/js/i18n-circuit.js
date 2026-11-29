@@ -91,9 +91,10 @@ export const CIRCUIT_PT = {
   "128 × 64 pixels, its SSD1306 controller simulated on I²C at 0x3C: a control byte, then commands or its display's bytes (8 pages of 128, bit 0 a page's top row); lit while on and its charge pump on. SCL and SDA need a pull-up each. Not a port of the HDL.":
     '128 × 64 píxeis, o seu controlador SSD1306 simulado em I²C no 0x3C: um byte de controlo, depois comandos ou os bytes do seu ecrã (8 páginas de 128, o bit 0 a linha de cima de uma página); aceso quando ligado e com a bomba de carga ligada. O SCL e o SDA precisam de um pull-up cada. Não é uma porta do HDL.',
   // (the boards, #5215)
-  "the board's pin": 'pino da placa', 'supply 3.3 V': 'alimentação 3,3 V', 'Boards': 'Placas', 'Shields': 'Shields',
+  "the board's pin": 'pino da placa', 'supply 3.3 V': 'alimentação 3,3 V', 'Boards': 'Placas', 'Shields': 'Shields', 'Cable': 'Cabo', 'Carries': 'Leva', 'Cable: click a board on the bench': 'Cabo: clique numa placa da bancada',
   "A shield placed on an Arduino Uno, its pins the Uno's header's: LEDs D1–D4 on D13, D12, D11, D10 (lit at 0); buttons S1–S3 on A1, A2, A3 (pulled up, 0 while pressed); the buzzer on D3 (sounding at 0); a four-digit display on two 74HC595s (data D8, clock D7, latch D4: the segments' byte, active low, then the digits' select, bits 0–3); a potentiometer on A0 (not read yet). Not a port of the HDL.":
     'Um shield colocado num Arduino Uno, os seus pinos os do header do Uno: LEDs D1–D4 em D13, D12, D11, D10 (acesos a 0); botões S1–S3 em A1, A2, A3 (com pull-up, a 0 enquanto premidos); o buzzer em D3 (soa a 0); um mostrador de quatro dígitos em dois 74HC595 (dados D8, relógio D7, latch D4: o byte dos segmentos, ativos a 0, depois a seleção dos dígitos, bits 0–3); um potenciómetro em A0 (ainda não lido). Não é um porto do HDL.',
+  'Join two boards by a communication cable: click a board and choose its interface (a UART, an SPI, an I²C, a GPIO), then another board and one of that kind (Esc: none)': 'Ligar duas placas por um cabo de comunicação: clique numa placa e escolha a sua interface (uma UART, uma SPI, uma I²C, uma GPIO), depois noutra placa e numa desse tipo (Esc: nenhum)',
   "Its headers' pins, the board's (D0…D13, A0…A5; SDA and SCL are A4 and A5): its 5V, 3V3 and GND power the breadboard; its other pins are its program's, in a System (alone, they drive nothing).":
     'Os pinos dos seus conectores, os da placa (D0…D13, A0…A5; SDA e SCL são A4 e A5): os seus 5V, 3V3 e GND alimentam a placa de ensaio; os outros pinos são do seu programa, num Sistema (sozinha, não conduzem nada).',
   "A DIP-30 that straddles a breadboard's channel, its pins the board's (D0…D13, A0…A7; A6 and A7 inputs only): its 5V, 3V3 and GND power the breadboard; its other pins are its program's, in a System (alone, they drive nothing).":
@@ -344,7 +345,7 @@ export const CIRCUIT_PT_PATTERNS = [
   [new RegExp(`^(${TITLES})$`), (m, t) => title(t)],
   [/^((?:SN74LS|CD)\d{2,4}B?): pinout$/, '$1: pinos'],
   [/^Input ([A-Za-z]\w*(?:_…)?) of the HDL$/, 'Entrada $1 do HDL'], [/^Output ([A-Za-z]\w*(?:_…)?) of the HDL$/, 'Saída $1 do HDL'],
-  [/^Wire ([A-Za-z]\w*)$/, 'Fio $1'], [/^Lever (\d+)$/, 'Alavanca $1'],
+  [/^Wire ([A-Za-z]\w*)$/, 'Fio $1'], [/^Cable ([A-Za-z]\w*)$/, 'Cabo $1'], [/^Lever (\d+)$/, 'Alavanca $1'],
   // a project's KiCad parts (#4281): their tips, what they behave as, a pinout
   [/^(.+), as the (\d{4,5}): click it, then the drawing \(Esc: done\)$/, '$1, como o $2: clique nela e depois no desenho (Esc: terminar)'],
   [/^(.+), drawn only \(not simulated\): click it, then the drawing \(Esc: done\)$/, '$1, só desenhada (não simulada): clique nela e depois no desenho (Esc: terminar)'],

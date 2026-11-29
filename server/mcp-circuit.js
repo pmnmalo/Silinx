@@ -7,12 +7,26 @@
 import * as P from './projects.js';
 import { toolError, readProject, STR, PROJECT, projectText } from './mcp-util.js';
 
-const POINT = { description: 'A place: a grid point [x, y] (0.1 inch steps), a breadboard\'s hole (BB1.f10, BB1.tp3) or a part\'s pin (U1.3, S1.out, D1.A).' };
-const OPS = ['add', 'move', 'rotate', 'copy', 'delete', 'wire', 'reconnect', 'reshape', 'set', 'wires'];
+// a System project's System (its .sys.json read, #6328), or null
+async function projectSystemOf(name) {
+  const { isSystemFile, readSystem } = await import('../core/system-doc.js');
+  const f = (await P.fileTree(name)).find(isSystemFile);
+  return f ? readSystem(await P.readFile(name, f).catch(() => '')).system ?? null : null;
+}
 
-/** One operation applied: { model, line } or { error }. */
-async function apply(E, m, op) {
+const POINT = { description: 'A place: a grid point [x, y] (0.1 inch steps), a breadboard\'s hole (BB1.f10, BB1.tp3) or a part\'s pin (U1.3, S1.out, D1.A).' };
+const OPS = ['add', 'move', 'rotate', 'copy', 'delete', 'wire', 'cable', 'reconnect', 'reshape', 'set', 'wires'];
+
+/** One operation applied: { model, line } or { error }. `sys`: the project's System (a cable's, #6328), or null. */
+async function apply(E, m, op, sys = null) {
   switch (op?.op) {
+    // (a System project's bench's communication cable, #6328: core/circuit-cables.js, as the editor's Cable tool)
+    case 'cable': {
+      if (!sys) return { error: 'a cable joins two boards of a System project\'s bench: this project has no System' };
+      const { partDef } = await import('../core/circuit-parts.js');
+      const r = (await import('../core/circuit-cables.js')).addCable(m, sys, op, { isBoard: (t) => partDef(t)?.kind === 'board' });
+      return r.error ? r : { model: (await import('../core/circuit.js')).normalizeCircuit(r.model), line: `${r.id}: a cable from ${op.a} to ${op.b}` };
+    }
     case 'add': { const r = E.addPart(m, op); return r.error ? r : { model: r.model, line: `${r.id} (${op.type}) added` }; }
     // (a breadboard with the parts on it; the wires' ends with the part unless keep is false, as the editor's Keep connections, #4059)
     case 'move': { const r = E.movePart(m, op.id, op.at, { keep: op.keep !== false }); return r.error ? r : { model: r.model, line: `${op.id} moved` }; }
@@ -100,7 +114,7 @@ export const CIRCUIT_TOOLS = [
   },
   {
     name: 'edit_circuit', title: 'Edit a digital circuit',
-    description: 'Edit a circuit (.circ.json) as its editor does, operations in order (one refused: none written): add { type, at, rot, label, id } (pin 1 there; a breadboard: hole a1); move { id, at, keep }; rotate { id, by, keep } (wire ends follow unless keep); copy { id, by }; delete { id } (its wires stay); wires { style: direct | orthogonal | curved }; wire { from, to, via, color, id }; reconnect { id, end, at } (a wire\'s end); reshape { id, via } (its bends); set { id, label, color, on, hz, hold, retrigger, temp, and circuit_parts\' values, sense, choices, settings (ohms as "4k7") }. Written, its HDL made again, its check\'s messages returned.',
+    description: 'Edit a circuit (.circ.json) as its editor does, operations in order (one refused: none written): add { type, at, rot, label, id } (pin 1 there; a breadboard: hole a1); move { id, at, keep }; rotate { id, by, keep } (wire ends follow unless keep); copy { id, by }; delete { id } (its wires stay); wires { style: direct | orthogonal | curved }; wire { from, to, via, color, id }; cable { a, b, id } (a bench\'s: node.interface ends); reconnect { id, end, at } (a wire\'s end); reshape { id, via } (its bends); set { id, label, color, on, hz, hold, retrigger, temp, and circuit_parts\' values, sense, choices, settings (ohms as "4k7") }. Written, its HDL made again, its check\'s messages returned.',
     inputSchema: { type: 'object', properties: {
       project: PROJECT, path: STR('The circuit: a .circ.json file of the project.'),
       operations: { type: 'array', maxItems: 200, items: { type: 'object', properties: { op: { type: 'string', enum: OPS }, at: POINT, from: POINT, to: POINT } }, description: 'rot, rotate\'s by: quarter turns clockwise; copy\'s by: [dx, dy]; set: a switch\'s on (a DIP\'s a list or { lever, on }), a clock\'s hz, a colour (red, black, blue, green, yellow, orange, white, purple; a wire\'s default red to VCC, black to GND, or blue).' },
@@ -117,8 +131,10 @@ export const CIRCUIT_TOOLS = [
       let m;
       try { m = C.normalizeCircuit(JSON.parse(text)); } catch (e) { throw toolError(`${rel}: ${e.message}`); }
       const lines = [];
+      // (the project's System, a cable's ends its nodes' interfaces, #6328)
+      const sys = operations.some((op) => op?.op === 'cable') ? await projectSystemOf(name) : null;
       for (const [k, op] of operations.entries()) {
-        const r = await apply(E, m, op);
+        const r = await apply(E, m, op, sys);
         if (r.error) throw toolError(`operation ${k} (${op?.op ?? '?'}): ${r.error} (nothing written)`);
         m = r.model;
         lines.push(r.line);
@@ -129,7 +145,7 @@ export const CIRCUIT_TOOLS = [
       const { checkDrawing } = await import('./mcp-check.js');
       const check = await checkDrawing(rel, m, await (await import('./drawing-sync.js')).projectHdl(P, name));
       return { text: [...lines, ...check.lines, ...(sync?.messages || [])].join('\n'),
-        data: { project: name, path: rel, parts: m.parts.length, wires: m.wires.length, errors: check.errors, warnings: check.warnings, ...(sync ? { hdl: { file: sync.target, written: !!sync.written } } : {}) } };
+        data: { project: name, path: rel, parts: m.parts.length, wires: m.wires.length, ...(m.cables ? { cables: m.cables.length } : {}), errors: check.errors, warnings: check.warnings, ...(sync ? { hdl: { file: sync.target, written: !!sync.written } } : {}) } };
     },
   },
 ];

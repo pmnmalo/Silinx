@@ -346,7 +346,7 @@ test('the edits: a part added on a hole or by its pin, moved, turned, deleted; a
   m = deleteItem(m, 'U1').model;
   assert.equal(m.parts.some((p) => p.id === 'U1'), false);
   assert.equal(m.wires.some((w) => w.id === 'w5'), true, 'its wire stays');
-  assert.deepEqual(deleteItem(m, 'U1'), { error: 'no part or wire U1 in the circuit' });
+  assert.deepEqual(deleteItem(m, 'U1'), { error: 'no part, wire or cable U1 in the circuit' });   // (a cable too, #6328)
 });
 
 test('a circuit normalized: whole steps, the unknown fields dropped, a switch\'s position, an LED\'s colour', () => {

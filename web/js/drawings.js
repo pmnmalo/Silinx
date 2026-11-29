@@ -7,7 +7,7 @@ import { elaborate } from '/core/compile.js';
 import { viewHdl, drawnHdlPath, drawnHdlClash } from '/core/view-hdl.js';
 import { inCpuNode } from '/core/drawing-code.js';
 import { deviceViews } from '/core/source-types.js';
-import { fileDevices } from './design-system.js';
+import { fileDevices, shownSystem } from './design-system.js';
 import { modulesFromLibrary } from '/core/schdoc.js';
 import { modelRunners } from '/core/circuit-live-model.js';
 import { S, activateDoc, closeDocByPath, compileProject, findDoc, flushDoc, hdlInProject, moduleInfo, openDoc,
@@ -435,6 +435,7 @@ export async function openCircuit(path) {
         onCheck: (diags) => problems.log(diags),
         onMessage: (text, err) => log(err ? `WARNING: ${path.split('/').pop()}: ${t(text)}` : `${path.split('/').pop()}: ${t(text)}`, err ? 'warn' : 'info'),   // (in the page's language, #5164)
         hdl: circuitModules,   // (a KiCad part modelled by a module of the project, #4283, #4284)
+        bench: () => ({ path, system: shownSystem()?.system ?? null, texts: designState.viewTexts }),   // (a System's bench: its cables, #6328)
         ngspice: api.standalone ? null : (netlist) => api.ngspice(netlist),   // (ngspice, #5386: the local server's)
         importKicad: K.importKicadDialog, browseKicad: KB.canBrowseKicad() ? KB.browseKicadDialog : null, importCatalogue: KC.importCatalogue, kicadExport: { ics: KX.exportIcsDialog, pkg: KX.exportPackageDialog },   // (Import KiCad Part…, #4281;
         // Browse KiCad Libraries…, #4285; the KiCad catalogue, #4305; the ⋮ menu's KiCad exports, #4282)

@@ -364,3 +364,12 @@ html[data-theme="dark"] .circuit-editor .circ-sim-badge { color: var(--m-success
 .circuit-editor .circ-pmod-header { fill: var(--circ-plastic); }
 .circuit-editor .circ-pmod-name { font: bold 10px Arial, sans-serif; fill: var(--circ-silk); pointer-events: none; }
 .circuit-editor .circ-pmod-chip { font: 8px var(--asm-mono, monospace); fill: var(--circ-silk); pointer-events: none; }
+/* a bench's communication cable (#6328): its wires a bundle, each a colour of a ribbon; its label; selected, outlined */
+.circuit-editor .circ-cable-wire { fill: none; stroke-width: 2.6; stroke-linecap: round; pointer-events: none; }
+.circuit-editor .circ-cable-0 { stroke: #8e44ad; }
+.circuit-editor .circ-cable-1 { stroke: #2e86c1; }
+.circuit-editor .circ-cable-2 { stroke: #d68910; }
+.circuit-editor .circ-cable-3 { stroke: #229954; }
+.circuit-editor .circ-cable-hit { fill: none; stroke: transparent; stroke-width: 12; cursor: pointer; }
+.circuit-editor .circ-cable.circ-sel .circ-cable-hit { stroke: var(--asm-accent); stroke-opacity: .35; }
+.circuit-editor .circ-cable-label { font: 600 11px var(--mono, monospace); fill: var(--fg, #222); paint-order: stroke; stroke: var(--bg, #fff); stroke-width: 3px; }

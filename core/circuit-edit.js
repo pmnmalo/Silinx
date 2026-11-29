@@ -156,12 +156,13 @@ export function pasteParts(m, clip, by = [2, 2]) {
   return r.error ? r : { ...r, ids };
 }
 
-/** A part or a wire deleted (a part's wires stay, as on the bench). */
+/** A part, a wire or a cable (#6328) deleted (a part's wires and cables stay, as on the bench). */
 export const deleteItem = (m, id) => edit(m, (c) => {
-  const n = c.parts.length + c.wires.length;
-  c.parts = c.parts.filter((p) => p.id.toLowerCase() !== String(id).toLowerCase());
-  c.wires = c.wires.filter((w) => w.id.toLowerCase() !== String(id).toLowerCase());
-  return c.parts.length + c.wires.length === n ? `no part or wire ${id} in the circuit` : null;
+  const n = c.parts.length + c.wires.length + (c.cables?.length ?? 0), is = (x) => x.id.toLowerCase() === String(id).toLowerCase();
+  c.parts = c.parts.filter((p) => !is(p));
+  c.wires = c.wires.filter((w) => !is(w));
+  if (c.cables) c.cables = c.cables.filter((x) => !is(x));
+  return c.parts.length + c.wires.length + (c.cables?.length ?? 0) === n ? `no part, wire or cable ${id} in the circuit` : null;
 });
 
 // what a wire's net is joined to (#4932, #4933): the supply's + or −, an IC's VCC (VDD) or GND (VSS) pin, a + or − rail

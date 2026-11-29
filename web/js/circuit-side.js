@@ -37,13 +37,13 @@ function kicadRows(k, v) {
 
 /** { renderSide } of mountCircuitEditor (M(), sel(): its current values; setM(m) and commit() an edit; status(msg, err)). */
 export function mountCircuitSide(ctx) {
-  const { M, setM, sel, commit, status, selSection, circBody, readOnly, trying = () => false } = ctx;
+  const { M, setM, sel, commit, status, selSection, circBody, readOnly, trying = () => false, cableLabel = () => null } = ctx;
   const field = (label, input) => h('label', { class: 'asm-field' }, h('span', {}, label), input);
   const apply = (r) => { if (r.error) { status(r.error, true); renderSide(); return; } setM(r.model); commit(); };
 
   function renderSelection() {
     const s = sel();
-    const p = s && M().parts.find((x) => x.id === s.id), w = s && M().wires.find((x) => x.id === s.id);
+    const p = s && M().parts.find((x) => x.id === s.id), w = s && M().wires.find((x) => x.id === s.id), cable = s && M().cables?.find((x) => x.id === s.id);
     if (p) {
       const d = partDef(p.type);
       // (a project's KiCad part drawn only, #4281: its name the file's)
@@ -121,6 +121,10 @@ export function mountCircuitSide(ctx) {
       const c = h('select', { class: 'circ-color-in' }, ...WIRE_COLORS.map((k) => h('option', { value: k, selected: w.color === k }, k)));
       c.addEventListener('change', () => apply(setWireProps(M(), w.id, { color: c.value })));
       selSection.replaceChildren(h('h3', {}, `Wire ${w.id}`), field('Colour', c));
+    } else if (cable) {
+      // (a bench's communication cable, #6328: what it carries, its interfaces' settings; its two ends)
+      const ro = (v) => h('input', { type: 'text', value: v, readOnly: true, 'data-no-i18n': 'true' });
+      selSection.replaceChildren(h('h3', {}, `Cable ${cable.id}`), field('Carries', ro(cableLabel(cable.id) ?? '')), field('From', ro(cable.a)), field('To', ro(cable.b)));
     } else selSection.replaceChildren();
   }
 

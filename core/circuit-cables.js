@@ -1,0 +1,116 @@
+// Silinx - Copyright 2026 Pedro Maló - AGPL-3.0-only
+// A bench's communication cables (#6328, the assembly model's phase 3, roadmap #6313): a System's link drawn and stored
+// as an object of the bench, as a ribbon or a bundle of jumpers on the real one. A cable joins an interface of one board
+// on the bench to an interface of the same kind on another (`uno.Serial` and `fpga.uart`: a UART), each end
+// `node.interface`, the board the part labelled with that node's id (core/system-circuit.js boardNodeId). It is stored in
+// the bench's circuit file (`cables: [{ id, a, b }]`); its kind and its settings (baud, frame, an SPI's mode) are its
+// interfaces', the System's. Its wires are the link's as the System's wiring resolves them (core/system-check.js
+// analyzeSystem: TX crossed with RX, an FPGA's port on its package pin), each from one board part's pin to the other's.
+// The bench is the one source of truth: its cables are the System's links (benchLinks), nothing kept in step elsewhere.
+// Isomorphic module.
+import { linkEnd } from './system-doc.js';
+import { isName } from './ident.js';
+const lc = (s) => String(s ?? '').toLowerCase();
+
+/** A circuit's cables as they are written: [{ id, a, b }], an entry with no id or ends left out, each id once. */
+export function normalCables(list) {
+  const seen = new Set(), out = [];
+  for (const c of Array.isArray(list) ? list : []) {
+    if (!c || typeof c !== 'object' || !isName(String(c.id ?? '')) || !linkEnd(c.a) || !linkEnd(c.b) || seen.has(lc(c.id))) continue;
+    seen.add(lc(c.id));
+    out.push({ id: String(c.id), a: String(c.a), b: String(c.b) });
+  }
+  return out;
+}
+
+// the board parts of a circuit `m`, by the node each names (its label, else its id), lower case
+const boardsOf = (m, isBoard) => new Map((m.parts ?? []).filter((p) => isBoard(p.type)).map((p) => [lc(p.label || p.id), p]));
+
+/**
+ * Why the cable `{ a, b }` cannot be on the bench `m` (a circuit, normalized) of the System `sys`, or null. `isBoard(type)`:
+ * whether a part is a board (core/circuit-parts.js's kind). `except`: a cable's id not counted as using its interfaces
+ * (the cable itself, checked again). An end names a node whose board is on the bench and one of its interfaces; the two of
+ * one kind, on two nodes, not a network's (MQTT); an interface on one cable or link.
+ */
+export function cableRefusal(sys, m, { a, b }, { isBoard, except = null } = {}) {
+  const boards = boardsOf(m, isBoard), ends = [];
+  for (const e of [a, b]) {
+    const x = linkEnd(e);
+    if (!x) return `'${e}' is not a cable's end: node.interface`;
+    const n = sys?.nodes?.find((q) => lc(q.id) === lc(x.node));
+    if (!n) return `no node '${x.node}' in the System`;
+    if (!boards.has(lc(n.id))) return `${n.id}: its board is not on the bench (a board part labelled ${n.id})`;
+    const f = (n.interfaces ?? []).find((i) => i.name === x.iface);
+    if (!f) return `${n.id}: no interface '${x.iface}'`;
+    ends.push({ e, n, f });
+  }
+  if (ends[0].n === ends[1].n) return `a cable joins two boards: ${a} and ${b} are both of ${ends[0].n.id}`;
+  if (ends[0].f.kind !== ends[1].f.kind) return `${a} is ${ends[0].f.kind.toUpperCase()}, ${b} is ${ends[1].f.kind.toUpperCase()}: a cable joins two interfaces of one kind`;
+  if (ends[0].f.kind === 'mqtt') return `${a} and ${b}: MQTT is a network's, not a cable's (a link of the System)`;
+  const used = (e) => (m.cables ?? []).find((c) => c.id !== except && [c.a, c.b].includes(e))?.id ?? (sys.links ?? []).find((l) => [l.a, l.b].includes(e))?.id;
+  for (const { e } of ends) { const u = used(e); if (u) return `${e} is on ${u} already: an interface joins one cable or link`; }
+  return null;
+}
+
+/** The bench `m` with a cable added ({ a, b, id }: its id, cN by default): { model, id } or { error }. */
+export function addCable(m, sys, { a, b, id = null } = {}, { isBoard }) {
+  const why = cableRefusal(sys, m, { a, b }, { isBoard });
+  if (why) return { error: why };
+  const taken = new Set([...(m.parts ?? []), ...(m.wires ?? []), ...(m.cables ?? [])].map((x) => lc(x.id)));
+  let cid = id;
+  for (let k = 1; !cid; k++) if (!taken.has(`c${k}`)) cid = `c${k}`;
+  if (!isName(cid)) return { error: `'${cid}' is not a cable's id: a letter, then letters, digits and _` };
+  if (taken.has(lc(cid))) return { error: `${cid}: the circuit has a part, a wire or a cable named so` };
+  return { model: { ...m, cables: [...(m.cables ?? []), { id: cid, a, b }] }, id: cid };
+}
+
+/** The bench `m` with the cable `id` deleted: { model } or { error }. */
+export function deleteCable(m, id) {
+  const left = (m.cables ?? []).filter((c) => lc(c.id) !== lc(id));
+  return left.length === (m.cables ?? []).length ? { error: `no cable ${id} in the circuit` } : { model: { ...m, cables: left } };
+}
+
+/** The bench `m`'s cables as the System `sys`'s links ([{ id, kind, a, b }]: its kind its first end's interface's), those
+ *  whose ends name interfaces of its nodes. */
+export function benchLinks(sys, m) {
+  const iface = (e) => { const x = linkEnd(e); return sys?.nodes?.find((n) => lc(n.id) === lc(x?.node))?.interfaces?.find((i) => i.name === x?.iface) ?? null; };
+  return (m?.cables ?? []).filter((c) => iface(c.a) && iface(c.b)).map((c) => ({ id: c.id, kind: iface(c.a).kind, a: c.a, b: c.b }));
+}
+
+/**
+ * Each cable's wires on the bench `m`: [{ cable, kind, wires: [{ signal, from: { part, n, x, y }, to }], missing: [the
+ * signals whose pin is on no board part's pin] }], from the System's wiring (`wiring`: analyzeSystem's wires of `sys` with
+ * the bench's cables among its links). `pinsOf(part)`: a board part's pins on the grid ({ n, name, x, y, loc, as }).
+ */
+export function cableWires(m, wiring, pinsOf, isBoard) {
+  const boards = boardsOf(m, isBoard);
+  const at = (end) => {
+    const p = boards.get(lc(end.node));
+    if (!p) return null;
+    const up = String(end.loc ?? end.pin).toUpperCase();
+    const q = pinsOf(p).find((x) => (end.loc ? String(x.loc ?? '').toUpperCase() === up : [x.name, x.as].some((s) => String(s ?? '').toUpperCase() === up)));
+    return q ? { part: p.id, n: q.n, x: q.x, y: q.y } : null;
+  };
+  return (m.cables ?? []).map((c) => {
+    const mine = wiring.filter((w) => w.link === c.id), wires = [], missing = [];
+    for (const w of mine) {
+      const from = at(w.from), to = at(w.to);
+      if (from && to) wires.push({ signal: w.signal, from, to });
+      else missing.push(w.signal);
+    }
+    return { cable: c.id, kind: mine[0]?.kind ?? null, wires, missing, warnings: mine.flatMap((w) => w.warnings ?? []) };
+  });
+}
+
+/** What a cable carries, as its label says it: its kind and its first end's interface's settings (`UART · 9600 8N1`, `SPI ·
+ *  mode 0 · 125 kHz`, `I²C · 100 kHz`, `GPIO · 4 wires`), or its kind's alone when its interface is not known. */
+export function cableLabel(sys, c) {
+  const x = linkEnd(c.a), f = sys?.nodes?.find((n) => lc(n.id) === lc(x?.node))?.interfaces?.find((i) => i.name === x?.iface);
+  if (!f) return 'cable';
+  const hz = (v) => (v >= 1e6 ? `${+(v / 1e6).toPrecision(3)} MHz` : `${+(v / 1e3).toPrecision(3)} kHz`);
+  if (f.kind === 'uart') return `UART · ${f.baud ?? 9600} ${f.frame ?? '8N1'}`;
+  if (f.kind === 'spi') return `SPI · mode ${f.mode ?? 0}${f.hz ? ` · ${hz(f.hz)}` : ''}`;
+  if (f.kind === 'i2c') return `I²C${f.hz ? ` · ${hz(f.hz)}` : ''}`;
+  if (f.kind === 'gpio') { const w = Array.isArray(f.pins) ? f.pins.length : f.width ?? null; return `GPIO${w ? ` · ${w} wire${w === 1 ? '' : 's'}` : ''}`; }
+  return f.kind.toUpperCase();
+}
