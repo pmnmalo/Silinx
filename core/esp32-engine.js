@@ -15,7 +15,7 @@
 import { LINE_PS, esp32Prelude } from './esp32-python.js';
 import { mailbox } from './esp32-link.js';
 import { spiTime, i2cStep, halfOf } from './esp32-buses.js';
-import { guardJsFfi, jsBridge } from './micropython-guard.js';
+import { guardJsFfi, guardedTables, assertGuarded, jsBridge } from './micropython-guard.js';
 
 // a traceback as the program's: the prelude's frames left out, the program named by its file
 const programTrace = (text, name = 'main.py') => text.split('\n').filter(l => !/File "<stdin>"/.test(l)).join('\n').replaceAll('File "<string>"', `File "${name}"`);
@@ -139,7 +139,15 @@ class Esp32Program {
 
 // MicroPython loaded for a program, what it prints the program's; its JavaScript bridge guarded first: the program reaches
 // its node's _silinx only (#6323)
-const loadFor = async (p, { loadMicroPython, url }) => { guardJsFfi(); return loadMicroPython({ url, linebuffer: false, stdout: b => p.say(b), stderr: b => p.say(b) }); };
+// (fail closed: a MicroPython whose load did not go through the guard runs no program, assertGuarded)
+const loadFor = async (p, { loadMicroPython, url }) => {
+  guardJsFfi();
+  const before = guardedTables();
+  const mp = await loadMicroPython({ url, linebuffer: false, stdout: b => p.say(b), stderr: b => p.say(b) });
+  if (mp._module) globalThis.Module = mp._module;   // (Silinx's JSPI build reads the global Module)
+  assertGuarded(mp, before);
+  return mp;
+};
 
 /** The Worker + Atomics back end: the engine of one node in its Worker, MicroPython loaded (`load`: { loadMicroPython,
  *  url }), `ready()` said, then the program the first command gives run, window after window, until the Worker is

@@ -2,13 +2,15 @@
 // JavaScript values MicroPython hands its program keeps only a node's bridge's, any other replaced by DENIED; the map
 // finds only the bridge's again. On a table of its own (the guard's rules), then on MicroPython's npm build in this
 // process: `import js` and every value reached from it, jsffi's, the bridge's functions' constructor, all DENIED,
-// a call of one refused (DENIED_TEXT), the bridge unchangeable; the regression: without the guard, the same
-// program reaches Node's process.
+// a call of one refused (DENIED_TEXT), the bridge unchangeable; the canary (the build's load went through the guard);
+// fail closed (a build the guard does not see runs no program); the regression: without the guard, the same program
+// reaches Node's process.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { pathToFileURL } from 'node:url';
-import { guardJsFfi, jsBridge, DENIED, DENIED_TEXT } from '../core/micropython-guard.js';
+import { guardJsFfi, jsBridge, DENIED, DENIED_TEXT, guardedTables, assertGuarded, UNGUARDED_TEXT } from '../core/micropython-guard.js';
+import { esp32JspiEngine } from '../core/esp32-engine.js';
 
 const require = createRequire(import.meta.url);
 const PKG = '@micropython/micropython-webassembly-pyscript';
@@ -57,7 +59,12 @@ async function micropython() {
 
 test('#6323 regression: MicroPython\'s program reaches no JavaScript but its bridge (js, jsffi, constructors, errors: DENIED); calling one refused; the bridge unchangeable', async () => {
   guardJsFfi();
+  const before = guardedTables();
   const { mp, out } = await micropython();
+  // (the canary, #6323: this build's load put its table through the guard; else a MicroPython update escaped it)
+  assert.equal(guardedTables(), before + 1, 'MicroPython\'s load did not put its proxy_js_ref through the guard');
+  assert.equal(globalThis.proxy_js_ref[0], DENIED);
+  assertGuarded(mp, before);
   const fns = { f: () => 1, hex: () => '00ff41', no_such: undefined };
   const bridge = jsBridge(fns);
   mp.registerJsModule('_silinx', bridge);
@@ -98,4 +105,27 @@ test('#6323 regression: the same MicroPython, unguarded in a realm of its own, r
   const pid = await new Promise((ok, fail) => { w.once('message', ok); w.once('error', fail); });
   await w.terminate();
   assert.equal(pid, String(process.pid));
+});
+
+test('#6323 fail closed: a MicroPython whose table the guard does not see (kept elsewhere, another name) runs no program, said', async () => {
+  // (a build whose JavaScript keeps its table in a closure: its load puts nothing through the guard, its js reaches)
+  const open = { runPython: () => 1, registerJsModule: () => {} };
+  assert.throws(() => assertGuarded(open, guardedTables()), { message: UNGUARDED_TEXT });
+  // (one whose load went through the guard but whose js still reaches: refused too)
+  assert.throws(() => assertGuarded(open, guardedTables() - 1), { message: UNGUARDED_TEXT });
+  await assert.rejects(esp32JspiEngine({ load: async () => ({ loadMicroPython: async () => open, url: 'x' }) }), { message: UNGUARDED_TEXT });
+  // (the real build, in a realm whose guard is set on another object than the one its JavaScript uses)
+  const { Worker } = await import('node:worker_threads');
+  const code = `import { createRequire } from 'node:module'; import { pathToFileURL } from 'node:url'; import { parentPort } from 'node:worker_threads';
+    const require = createRequire(${JSON.stringify(import.meta.url)}); const PKG = ${JSON.stringify(PKG)};
+    const G = await import(${JSON.stringify(new URL('../core/micropython-guard.js', import.meta.url).href)});
+    G.guardJsFfi({});
+    const before = G.guardedTables();
+    const { loadMicroPython } = await import(pathToFileURL(require.resolve(PKG)).href);
+    const mp = await loadMicroPython({ url: require.resolve(PKG + '/micropython-settrace.wasm'), stdout: () => {}, stderr: () => {} });
+    try { G.assertGuarded(mp, before); parentPort.postMessage('ran'); } catch (e) { parentPort.postMessage(e.message); }`;
+  const w = new Worker(new URL(`data:text/javascript,${encodeURIComponent(code)}`));
+  const said = await new Promise((ok, fail) => { w.once('message', ok); w.once('error', fail); });
+  await w.terminate();
+  assert.equal(said, UNGUARDED_TEXT);
 });

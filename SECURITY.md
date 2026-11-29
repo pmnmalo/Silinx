@@ -288,9 +288,14 @@ board or a PROM) without the user's say.
    module's `globalThis`, a function's `constructor`, what `jsffi.to_js` makes, a JavaScript error; that function, called
    or constructed, ends the run with its message. So the program reaches none of Node (`process`, the file system, child
    processes), nor of the page or its Worker (the DOM, `fetch` within `connect-src`, the `silinx-assets` cache that
-   `web/js/sw.js` serves, IndexedDB, `postMessage`). Its file system is MicroPython's own, in memory. Tests:
-   `test/micropython-guard.test.js` (every value the program holds the bridge's or the empty one; unguarded, the same
-   program reaches Node's `process`), `test/mcp-system-esp32.test.js` (an untrusted project's program that would write a
+   `web/js/sw.js` serves, IndexedDB, `postMessage`). Its file system is MicroPython's own, in memory. The guard fails
+   closed (`assertGuarded`): the guard depends on the names the port's JavaScript gives its table, so after each load the
+   engine checks that the load put its table through the guard, that the table's first entry is the empty function, and
+   that `js` reaches nothing. Otherwise it runs no program and says why, so a MicroPython update that renamed the table,
+   or kept it in a closure, would stop the simulation rather than run unguarded. Tests:
+   `test/micropython-guard.test.js` (every value the program holds the bridge's or the empty one; the canary, the npm
+   build's load through the guard; a build the guard does not see refused; unguarded, the same program reaches Node's
+   `process`), `test/mcp-system-esp32.test.js` (an untrusted project's program that would write a
    file here), `test/ui/system-esp32.test.js` (on JSPI and in a Worker, nothing of the page reached).
 
 ### A project shared live (#3181, #3182, #3183, #3355)

@@ -10,13 +10,14 @@
 // Worker and on the page's thread (JSPI).
 //
 //   guardJsFfi();                                         // once per realm, before loadMicroPython (again: nothing)
+//   const before = guardedTables(); const mp = await loadMicroPython(…); assertGuarded(mp, before);   // else throws
 //   mp.registerJsModule('_silinx', jsBridge({ line: () => …, … }));
 //
 // Isomorphic ES module, no DOM, no imports.
 
 const KEY = Symbol.for('silinx.micropython-guard');
 // (the realm's guard, shared by every copy of this module loaded in it)
-const shared = () => globalThis[KEY] ?? Object.defineProperty(globalThis, KEY, { value: { allowed: new WeakSet(), denied: Object.freeze(denied) } })[KEY];
+const shared = () => globalThis[KEY] ?? Object.defineProperty(globalThis, KEY, { value: { allowed: new WeakSet(), denied: Object.freeze(denied), tables: 0 } })[KEY];
 // (called or made by the program, it ends its run saying why)
 function denied() { throw new Error(DENIED_TEXT); }
 
@@ -52,8 +53,27 @@ export function guardJsFfi(g = globalThis) {
     let value = g[name] === undefined ? undefined : wrap(g[name]);
     const get = () => value;
     get[KEY] = true;
-    Object.defineProperty(g, name, { get, set: v => { value = wrap(v); }, configurable: false, enumerable: false });
+    Object.defineProperty(g, name, { get, set: v => { value = wrap(v); if (name === 'proxy_js_ref') s.tables++; }, configurable: false, enumerable: false });
   }
+}
+
+/** How many tables MicroPython has put through the guard in this realm (one per load): before a load, for guarded(). */
+export const guardedTables = () => shared().tables;
+
+/** What the engine says when a MicroPython loaded is not guarded (its program not run). */
+export const UNGUARDED_TEXT = 'MicroPython\'s JavaScript bridge is not guarded in this build (its proxy_js_ref was not put through Silinx\'s guard): the ESP32 node\'s program is not run';
+
+/** The guard checked on a MicroPython just loaded (`mp`; `before`: guardedTables() before its load), failing closed (#6323:
+ *  a build whose JavaScript keeps its table elsewhere, or by another name, would not be guarded): its load put its table
+ *  through the guard, the table's first entry (globalThis) is DENIED, and its program's `js` reaches nothing; else
+ *  throws UNGUARDED_TEXT. */
+export function assertGuarded(mp, before, g = globalThis) {
+  const s = shared();
+  let reached = true;
+  if (s.tables > before && g.proxy_js_ref?.[0] === DENIED) {
+    try { mp.runPython("__import__('js').Object"); } catch { reached = false; }
+  }
+  if (reached) throw new Error(UNGUARDED_TEXT);
 }
 
 // (a value of the bridge: the program can call it and read it, never change it)
