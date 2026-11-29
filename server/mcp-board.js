@@ -186,8 +186,9 @@ export const BOARD_TOOLS = [
         `Arduino (Compile Firmware): ${arduino.available ? 'available' : 'not available'}: ${arduino.reason}.`,
         `Arduino assembly (Compile Firmware of an .asm): available: Silinx's AVR assembler, built in.`,
         `XC16${xc16.version ? ` ${xc16.version}` : ''} (a PIC24's Compile Firmware): ${xc16.available ? `available, ${WHERE[xc16.via]}` : 'not available'}: ${xc16.reason}.`,
+        `PIC24 assembly (Compile Firmware of a .s / .asm): available: silinx-pic24's assembler, built in.`,
         `arm-none-eabi-gcc${armGcc.version ? ` ${armGcc.version}` : ''} (a Zynq's Compile PS Program): ${armGcc.available ? `available, ${WHERE[armGcc.via]}` : 'not available'}: ${armGcc.reason}.`,
-        `OpenOCD${openocd.version ? ` ${openocd.version}` : ''} (a Zynq's Run PS Program): ${openocd.available ? 'available' : 'not available'}: ${openocd.reason}.`].join('\n'), data: { ise, vivado, arduino, avrAsm, xc16, armGcc, openocd } };
+        `OpenOCD${openocd.version ? ` ${openocd.version}` : ''} (a Zynq's Run PS Program): ${openocd.available ? 'available' : 'not available'}: ${openocd.reason}.`].join('\n'), data: { ise, vivado, arduino, avrAsm, xc16, pic24Asm: { available: true, builtin: true }, armGcc, openocd } };
     },
   },
   {

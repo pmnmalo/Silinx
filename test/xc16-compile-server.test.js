@@ -147,8 +147,9 @@ test('#5482 a node with no firmware gets the one made, <id>/<id>.hex: its System
   assert.equal(c.data.plan.lines.find(l => /^ {2}pic:/.test(l)), '  pic: up to date; compiled by XC16 to pic/pic.hex, programmed by a PICkit (MPLAB IPE)');
 });
 
-test('#5482 the refusals: no C in the node\'s folder (the example\'s assembly is MPASM\'s .asm), no XC16 anywhere', { skip: WIN }, async () => {
+test('#5482 the refusals: no C nor assembly in the node\'s folder, no XC16 anywhere', { skip: WIN }, async () => {
   const name = await project({});
+  await P.deleteFile(name, 'pic/lcd_uart.asm');   // (its assembly is silinx-pic24's assembler's, #5932)
   const j = await run(name);
   assert.equal(j.status, 'error');
   assert.deepEqual(j.lines, ['ERROR: System node pic: pic: no C or assembly in its folder pic/ (a .c or a .s: write one)', 'ERROR: the System node(s) pic failed']);
@@ -298,5 +299,7 @@ test('#5552 a drawing in the pic node: its C and the node\'s main.c made (MCP wr
   await tool('delete_file').run({ project: name, path: 'pic/lock.fsm.json' });
   await tool('delete_file').run({ project: name, path: 'pic/lock.c' });
   const j = await run(name);
-  assert.deepEqual(j.lines, ['pic/main.c removed: pic has no drawing with its C', 'ERROR: System node pic: pic: no C or assembly in its folder pic/ (a .c or a .s: write one)', 'ERROR: the System node(s) pic failed']);
+  // (its assembly alone left: silinx-pic24's assembler, #5932)
+  assert.deepEqual(j.lines, ['pic/main.c removed: pic has no drawing with its C', 'System node pic: its program pic/lcd_uart.asm for the PIC24FJ1024GB610 (Explorer 16/32), by silinx-pic24\'s assembler.',
+    `System node pic: its firmware pic/lcd_uart.hex, ${parseHex(fs.readFileSync(path.join(ROOT, 'examples/uart-fpga-pic24/pic/lcd_uart.hex'), 'utf8')).words} program word(s).`]);
 });

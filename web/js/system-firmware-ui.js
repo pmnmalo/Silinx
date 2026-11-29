@@ -17,6 +17,8 @@ import { mcuBoard, readSystem, writeSystem } from '/core/system-doc.js';
 import { changeNode } from '/core/system-edit.js';
 import { assembleNode, nodeAssembly, nodeSketch } from '/core/avr-compile.js';
 import { buildNodeSketch } from '/core/avr-sketch-build.js';
+import { nodePic24Assembly, assemblePic24Node } from '/core/pic24-asm-node.js';
+import { isPic24 } from '/core/xc16-compile.js';
 import { browserAvrGcc } from './avr-gcc-browser.js';
 import { filesState } from './state-files.js';
 
@@ -30,11 +32,12 @@ export async function runNodeFirmware(node, file, board = null) {
   if (api.standalone) {
     // (an Arduino's assembly program assembled here, #5933: Silinx's AVR assembler, as the local server does)
     // (and its sketch built here, #5934: Arduino's avr-gcc in WebAssembly, web/js/avr-gcc-browser.js)
-    const own = mcuBoard(board)?.arch === 'pic24' ? null : await browserProgram(node, file);
+    // (a PIC24's assembly program here too, #5932: silinx-pic24's assembler; its C XC16's, #5482)
+    const own = await browserProgram(node, file);
+    if (own?.error) { logError(`${name}: ${own.error}`); return false; }
     if (own) return buildHere(own, file);
-    // (a PIC24's by XC16, #5482: MPLAB X's build its .hex)
     logError(mcuBoard(board)?.arch === 'pic24'
-      ? `${name}: a PIC24 node's firmware is compiled by XC16, on the local server or its ISE machine (the browser edition has no compiler): give the node the .hex MPLAB X built`
+      ? `${name}: a PIC24 node's C is compiled by XC16, on the local server or its ISE machine (the browser edition assembles its .s or .asm only): give the node the .hex MPLAB X built`
       : `${name}: the node has no sketch (an .ino) nor assembly program (an .asm) in its folder ${node}/: write one, or give the node a .hex made elsewhere`);
     return false;
   }
@@ -65,12 +68,16 @@ export async function runNodeFirmware(node, file, board = null) {
 }
 
 // the node `id` of the System `file` and its program in the browser edition: { node, sys, asm } (its .asm, #5933) or
-// { node, sys, sketch } (its sketch, #5934), or null (neither)
+// { node, sys, sketch } (its sketch, #5934), { node, sys, pic } (a PIC24's assembly, #5932), { error }, or null (none)
 async function browserProgram(id, file) {
   const sys = readSystem(await api.readFile(S.project.name, file).catch(() => '')).system;
   const node = sys?.nodes?.find(n => n.id === id);
   if (!node) return null;
   const files = filesState.diskTree || [];
+  if (isPic24(node)) {
+    const pic = nodePic24Assembly(node, files);
+    return pic?.error ? { error: pic.error } : pic ? { node, sys, pic } : null;
+  }
   const asm = nodeAssembly(node, files);
   if (asm) return { node, sys, asm };
   const sketch = nodeSketch(node, files);
@@ -79,7 +86,7 @@ async function browserProgram(id, file) {
 
 // the program built in the page (core/avr-compile.js assembleNode, core/avr-sketch-build.js buildNodeSketch: the local
 // server's too): a run of the console, its .hex written, the node's firmware set when it had none
-async function buildHere({ node, sys, asm, sketch }, file) {
+async function buildHere({ node, sys, asm, sketch, pic }, file) {
   if (procState.busy) { logError('A process is already running (use Stop to cancel it)'); return false; }
   if (!await saveAll()) return false;
   const what = `Compile Firmware (System node ${node.id})`;
@@ -87,9 +94,10 @@ async function buildHere({ node, sys, asm, sketch }, file) {
   procState.busy = true;
   try {
     const read = f => api.readFile(S.project.name, f);
-    const r = asm ? assembleNode(node, asm, await read(asm.main))
-      : await buildNodeSketch(browserAvrGcc({ log: l => R.log(l) }), node, sketch, read);
-    const hex = (asm || sketch).hex;
+    const r = pic ? assemblePic24Node(node, pic, await read(pic.main))
+      : asm ? assembleNode(node, asm, await read(asm.main))
+        : await buildNodeSketch(browserAvrGcc({ log: l => R.log(l) }), node, sketch, read);
+    const hex = (pic || asm || sketch).hex;
     for (const l of r.lines) R.log(l, cls(l));
     if (!r.ok) { R.log(`ERROR: System node ${node.id}: ${r.error}`, 'err'); R.log(`\nProcess failed: the System node(s) ${node.id} failed`, 'err', { diag: true }); return false; }
     await api.writeFile(S.project.name, hex, r.hex);

@@ -28,6 +28,7 @@ import { FLASH_END } from '../packages/silinx-pic24/src/device.js';
 import { takeBuildRecord, writeBuildRecord } from './system-plan.js';
 import { pic24PlanSources } from '../core/system-plan.js';
 import { syncNodeMain } from '../core/node-main-sync.js';
+import { nodePic24Assembly, assemblePic24Node } from '../core/pic24-asm-node.js';
 import { baseLang } from '../core/system-layout.js';
 
 /** Where XC16's installers put it: <folder>/<version>/bin. */
@@ -113,13 +114,31 @@ async function runLocal(quiet, root, cmds, onLine) {
   return 0;
 }
 
+// the node's .s / .asm assembled (core/pic24-asm-node.js, as the browser edition does): its lines logged, its .hex written
+async function assembleOne(job, name, node, asm, files) {
+  const record = await takeBuildRecord(name, { ...node, firmware: node.firmware || asm.hex }, asm.sources);
+  const r = assemblePic24Node(node, asm, await P.readFile(name, asm.main));
+  for (const l of r.lines) job.log(l);
+  if (!r.ok) throw new Error(r.error);
+  await P.writeFile(name, asm.hex, r.hex);
+  const dir = P.safeJoin(P.projectDir(name), path.join('build', 'nodes', node.id, 'firmware'));
+  await fs.rm(dir, { recursive: true, force: true });
+  await fs.mkdir(dir, { recursive: true });
+  await writeBuildRecord(name, node, record);
+  return { node: node.id, hex: asm.hex, size: r.words, warnings: r.warnings, set: !node.firmware };
+}
+
 /** One PIC24 node's firmware compiled (the System `sys`: server/avr-compile.js systemOf's; XC16 `tool`: detectXc16's):
  *  its lines logged, its .hex written; its result, as an Arduino node's (Build All's too). */
-export async function compilePic24(job, name, sys, node, tool) {
+export async function compilePic24(job, name, sys, node, tool = null) {
   // (the node's main.c made from its drawings made again first: a drawing deleted since no longer called, #5552)
   const main = await syncNodeMain(P, name, node, baseLang(node));
   for (const l of main?.messages ?? []) job.log(l);
   const files = main?.written || main?.removed ? await P.fileTree(name) : sys.files;
+  // (an assembly program, its folder's .s / .asm with no C: silinx-pic24's assembler, no XC16, #5932)
+  const asm = nodePic24Assembly(node, files);
+  if (asm?.error) throw new Error(asm.error);
+  if (asm) return assembleOne(job, name, node, asm, files);
   const prog = nodeProgram(node, files);
   if (prog.error) throw new Error(prog.error);
   // (what its .hex is built from, for the System's build plan, #5489: its sources as they are now)

@@ -105,7 +105,10 @@ test('#5489 an Arduino node with a .hex and no sketch: given; its firmware missi
 
 test('#5489 a PIC24 node: its .hex given, programmed by a PICkit; #5482 its C and assembly compiled by XC16', () => {
   const PIC = { id: 'pic', kind: 'mcu', board: 'explorer-1632', firmware: 'pic/blink.hex', lang: 'c', interfaces: [] };
-  assert.equal(planLine(systemBuildPlan(sys(PIC), { files: ['pic/blink.hex', 'pic/lcd.asm'] }).nodes[0]), 'pic: given (its .hex pic/blink.hex, made outside Silinx); its image pic/blink.hex, programmed by a PICkit (MPLAB IPE)');
+  // (an .asm alone: silinx-pic24's assembler's, #5932; a .hex alone: given)
+  assert.equal(planLine(systemBuildPlan(sys(PIC), { files: ['pic/blink.hex', 'pic/lcd.asm'], exists: new Set(['pic/blink.hex', 'pic/lcd.asm']) }).nodes[0]), 'pic: out of date (its last build left no record of its sources); assembled by silinx-pic24\'s assembler to pic/blink.hex, programmed by a PICkit (MPLAB IPE)');
+  assert.deepEqual(systemBuildPlan(sys(PIC), { files: ['pic/blink.hex', 'pic/lcd.asm'] }).nodes[0].sources, ['pic/lcd.asm']);
+  assert.equal(planLine(systemBuildPlan(sys(PIC), { files: ['pic/blink.hex', 'pic/notes.txt'] }).nodes[0]), 'pic: given (its .hex pic/blink.hex, made outside Silinx); its image pic/blink.hex, programmed by a PICkit (MPLAB IPE)');
   // (a C: compiled by XC16 to its firmware's .hex, the given one replaced; its sources its C, headers and assembly)
   const c = systemBuildPlan(sys(PIC), { files: ['pic/blink.hex', 'pic/main.c', 'pic/lcd.h', 'pic/delay.s', 'pic/build/nodes/x.c', 'pic/notes.txt'] }).nodes[0];
   assert.deepEqual([c.build, c.image, c.programmer, c.sources], ['xc16', 'pic/blink.hex', 'pickit', ['pic/delay.s', 'pic/lcd.h', 'pic/main.c']]);
