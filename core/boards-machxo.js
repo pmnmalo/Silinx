@@ -5,7 +5,8 @@
 // oscillator X1 on C1, the LEDs LD1 and LD2, the RGB LEDs LED1 and LED2 and the buttons K1 and K2 (all active low); every
 // bank at 3.3 V. The examples' LEDs, switches (4 of the 8: the header has 29 GPIOs and the I2C's two), buttons, display and
 // UART on its header's GPIOs, vga's VGA on the display's (step-mxo2-vga); its configuration SPI port's pins left out. Its
-// micro USB powers it alone: the STEP-FT232H module on its JTAG header P3 programs it (openFPGALoader -b step-mxo2_v1.1).
+// micro USB powers it alone: the STEP-FT232H module on its JTAG header P3 programs it (#6200: openFPGALoader -b step-mxo2_v1.1 on the
+// local server, the browser over WebUSB through the module's FT232H).
 //
 // Lattice's MachXO3LF Starter Kit (its LCMXO3LF-6900C in caBGA256, or the
 // LCMXO3L-6900C of the MachXO3L Starter Kit, the same board), its pins from Lattice's user guide EB95 (v1.2: its schematic,
@@ -13,8 +14,8 @@
 // 12 MHz on C8 (an input only: an output there stops the USB), 8 red LEDs D9..D2 and the push button SW1 (active low), the
 // 4-way DIP switch SW2 (closed reads 0); every bank at 3.3 V. Its headers are landings: the examples' LEDs, switches,
 // buttons and UART on J6, their seven-segment display on J8 (a breadboard, as the iCEBreaker's Pmods, #2517), vga's VGA on
-// the same pins of J8 (machxo3-sk-vga); none verified on a board. Its .bit from ecppack; not programmed from Silinx yet
-// (openFPGALoader -b machXO3SK loads it).
+// the same pins of J8 (machxo3-sk-vga); none verified on a board. Its .bit from ecppack, loaded into the FPGA's SRAM through
+// the on-board FT2232H (#6200: openFPGALoader -b machXO3SK on the local server, the browser over WebUSB).
 
 const STEP_SOURCE = 'STEP-MXO2 V1.1\'s schematic (fpga_board.pdf, 2016/5/31) and its wiki\'s pin tables';
 const STEP_URL = 'https://wiki.stepfpga.com/step-mxo2%E7%AC%AC%E4%B8%80%E4%BB%A3';
@@ -37,11 +38,11 @@ const STEP_BREADBOARD = [
 ];
 const STEP_BOARD = {
   vendor: 'STEP', device: STEP_DEVICE,
-  flash: { type: 'internal', sizeMbit: null, xcf: false, verified: false, note: 'The FPGA\'s own flash; not written from Silinx yet: openFPGALoader -b step-mxo2_v1.1 -f <top>.bit.' },
+  flash: { type: 'internal', sizeMbit: null, xcf: false, verified: false, note: 'The FPGA\'s own flash; not written from Silinx: openFPGALoader -b step-mxo2_v1.1 -f <top>.bit writes it.' },
   jtagChain: [{ name: 'lcmxo2-1200hc', role: 'fpga' }],
   programmer: {
     preferred: 'openFPGALoader',
-    tools: { openFPGALoader: { board: 'step-mxo2_v1.1', onboard: false, verified: false, usb: 'FT232H', note: 'The STEP-FT232H module on the JTAG header P3 (the board\'s micro USB powers it alone): the .bit loaded into the FPGA\'s SRAM. Not from Silinx yet.' } },
+    tools: { openFPGALoader: { board: 'step-mxo2_v1.1', onboard: false, verified: false, usb: 'STEP-FT232H', webusb: 'ft232', note: 'The STEP-FT232H module on the JTAG header P3 (the board\'s micro USB powers it alone): the .bit loaded into the FPGA\'s SRAM, until the board is powered off.' } },
   },
   source: STEP_SOURCE, sourceUrl: STEP_URL,
 };
@@ -73,11 +74,11 @@ const VARIANTS = [
 const BOARD = {
   vendor: 'Lattice', device: device('lcmxo3lf-6900c'), variants: VARIANTS,
   deviceNotes: 'The MachXO3LF kit\'s LCMXO3LF-6900C (flash), or the MachXO3L kit\'s LCMXO3L-6900C (NVCM): the part printed on the FPGA. Speed grade 5.',
-  flash: { type: 'spi', part: 'S25FL208K', sizeMbit: 8, xcf: false, verified: false, note: 'Not written from Silinx yet: openFPGALoader -b machXO3SK -f <top>.bit writes the FPGA\'s own flash.' },
+  flash: { type: 'spi', part: 'S25FL208K', sizeMbit: 8, xcf: false, verified: false, note: 'Not written from Silinx: openFPGALoader -b machXO3SK -f <top>.bit writes the FPGA\'s own flash.' },
   jtagChain: [{ name: 'lcmxo3lf-6900c', role: 'fpga' }],
   programmer: {
     preferred: 'openFPGALoader',
-    tools: { openFPGALoader: { board: 'machXO3SK', onboard: true, verified: false, usb: 'FT2232H', note: 'The on-board FT2232H (its channel A, JTAG): the .bit loaded into the FPGA\'s SRAM. Not from Silinx yet.' } },
+    tools: { openFPGALoader: { board: 'machXO3SK', onboard: true, verified: false, usb: 'FT2232H', webusb: 'ft2232', note: 'The on-board FT2232H (JTAG): the .bit loaded into the FPGA\'s SRAM, until the board is powered off.' } },
   },
   source: SOURCE, sourceUrl: SOURCE_URL,
 };

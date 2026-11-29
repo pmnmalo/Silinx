@@ -18,7 +18,7 @@ browser, with nothing installed.
 | Spartan-6 | Nexys3, Atlys | the Silinx toolchain, or Xilinx ISE |
 | iCE40 | iCEBreaker | the Silinx toolchain |
 | ECP5 | ULX3S | the Silinx toolchain |
-| MachXO2, MachXO3 | STEP-MXO2 V1.1; Lattice MachXO3LF Starter Kit (not programmed from Silinx yet) | the Silinx toolchain |
+| MachXO2, MachXO3 | STEP-MXO2 V1.1; Lattice MachXO3LF Starter Kit | the Silinx toolchain |
 | Gowin | Tang Nano 9K | the Silinx toolchain |
 | GateMate | Cologne Chip GateMate FPGA Evaluation Board (not programmed from Silinx) | the Silinx toolchain |
 | 7-series (an experimental family) | Basys 3, Nexys A7 (Artix-7); Zybo Z7-20 / 10, Arty Z7-20 / 10 (Zynq-7000: their programmable logic; their Cortex-A9's bare-metal C program compiled, loaded over JTAG and simulated, see [Systems](systems.md)) | the Silinx toolchain, or AMD Vivado |

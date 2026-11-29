@@ -91,6 +91,23 @@ test('program_board: a Gowin\'s .fs into the Tang Nano 9K\'s SRAM, an iCE40\'s .
     `openFPGALoader -b ice40_generic ${path.join(P.projectDir('Ice'), 'build', 'top.bin')}`]);
 });
 
+test('#6200 program_board: a MachXO3\'s .bit into the MachXO3LF Starter Kit\'s SRAM, a MachXO2\'s into the STEP-MXO2\'s, with openFPGALoader -m; another part\'s refused', { skip: POSIX_ONLY }, async () => {
+  process.env.FAKE_PROG_LOG = path.join(tmp, 'machxo.log');
+  const x3 = await project('Mx3', 'machxo3-sk', { family: 'machxo3', part: 'lcmxo3lf-6900c', package: 'bg256', speed: '-5' }, 'top.bit', ecp5Bit({ part: 'LCMXO3LF-6900C-5BG256C', idcode: 0x612bd043 }));
+  const r = await call('program_board', { project: 'Mx3' });
+  assert.equal(r.isError, false, r.text);
+  assert.equal(r.text.split('\n')[0], 'Programmed the board (machxo3-sk) with build/top.bit.');
+  assert.deepEqual([r.data.target, r.data.warnings, r.data.commands], ['sram', [], [{ cmd: 'openFPGALoader', args: ['-b', 'machXO3SK', '-m', x3], code: 0 }]]);
+  const x2 = await project('Mx2', 'step-mxo2', { family: 'machxo2', part: 'lcmxo2-1200hc', package: 'mg132', speed: '-4' }, 'top.bit', ecp5Bit({ part: 'LCMXO2-1200HC-4MG132C', idcode: 0x012ba043 }));
+  const s2 = await call('program_board', { project: 'Mx2' });
+  assert.equal(s2.isError, false, s2.text);
+  assert.deepEqual([s2.data.target, s2.data.warnings, s2.data.commands[0].args], ['sram', [], ['-b', 'step-mxo2_v1.1', '-m', x2]]);
+  await fs.writeFile(path.join(P.projectDir('Mx2'), 'build', 'top.bit'), ecp5Bit({ part: 'LCMXO2-1200ZE-1MG132C', idcode: 0x012b2043 }));
+  const no = await call('program_board', { project: 'Mx2' });
+  assert.equal(no.isError, true);
+  assert.equal(no.text.split('\n')[0], "Programming failed: bitstream was built for 'LCMXO2-1200ZE-1MG132C' but the target device is 'LCMXO2-1200HC': not programmed");
+});
+
 test('program_board: a Spartan-3E\'s .bit with the board\'s programmer, or the one asked', { skip: POSIX_ONLY }, async () => {
   process.env.FAKE_PROG_LOG = path.join(tmp, 's3e.log');
   await project('B2', 'basys2', null, 'top.bit', makeBit());

@@ -25,6 +25,18 @@ const CASES = {
     constraints: ['constraints/top.cst', 'IO_LOC "clk" 52;\nIO_LOC "led[0]" 10;\nIO_LOC "led[1]" 11;\n'],
     file: () => gowinFs(), other: () => gowinFs({ idcode: 0x0900281b }),
     refused: "bitstream is for the IDCODE 0x0900281b but the target device 'GW1NR-9C' is 0x1100481b: not programmed", fam: 'Gowin GW1N', ptFam: 'Gowin GW1N' },
+  // (#6200) the MachXO3LF Starter Kit's FT2232H; the STEP-MXO2's STEP-FT232H module on its JTAG header, not the board's USB
+  machxo3: { board: 'machxo3-sk', boardName: 'Lattice MachXO3LF Starter Kit', device: { family: 'machxo3', part: 'lcmxo3lf-6900c', package: 'bg256', speed: '-5' }, ext: '.bit', usb: 'FT2232H', fpgaBoard: 'machXO3SK',
+    constraints: ['constraints/top.lpf', 'LOCATE COMP "clk" SITE "C8";\nLOCATE COMP "led[0]" SITE "H11";\nLOCATE COMP "led[1]" SITE "J13";\nFREQUENCY PORT "clk" 12 MHZ;\n'],
+    file: () => ecp5Bit({ part: 'LCMXO3LF-6900C-5BG256C', idcode: 0x612bd043, size: 8192 }), other: () => ecp5Bit({ part: 'LCMXO3L-6900C-5BG256C', idcode: 0x412bd043 }),
+    refused: "bitstream was built for 'LCMXO3L-6900C-5BG256C' but the target device is 'LCMXO3LF-6900C': not programmed", fam: 'MachXO3', ptFam: 'MachXO3' },
+  machxo2: { board: 'step-mxo2', boardName: 'STEP-MXO2 V1.1', device: { family: 'machxo2', part: 'lcmxo2-1200hc', package: 'mg132', speed: '-4' }, ext: '.bit', usb: 'STEP-FT232H', fpgaBoard: 'step-mxo2_v1.1',
+    constraints: ['constraints/top.lpf', 'LOCATE COMP "clk" SITE "C1";\nLOCATE COMP "led[0]" SITE "N3";\nLOCATE COMP "led[1]" SITE "P2";\nFREQUENCY PORT "clk" 25 MHZ;\n'],
+    file: () => ecp5Bit({ part: 'LCMXO2-1200HC-4MG132C', idcode: 0x012ba043, size: 8192 }), other: () => ecp5Bit({ part: 'LCMXO2-1200ZE-1MG132C', idcode: 0x012b2043 }),
+    refused: "bitstream was built for 'LCMXO2-1200ZE-1MG132C' but the target device is 'LCMXO2-1200HC': not programmed", fam: 'MachXO2', ptFam: 'MachXO2',
+    programmer: 'openFPGALoader, through its programmer (STEP-FT232H)', ptProgrammer: 'openFPGALoader, pelo seu programador (STEP-FT232H)',
+    note: 'The STEP-FT232H module on the JTAG header P3 (the board\'s micro USB powers it alone): the .bit loaded into the FPGA\'s SRAM, until the board is powered off.',
+    ptNote: 'O módulo STEP-FT232H no conector JTAG P3 (a micro USB da placa só a alimenta): o .bit carregado na SRAM da FPGA, até a placa ser desligada.' },
 };
 
 for (const [family, c] of Object.entries(CASES)) {
@@ -42,8 +54,8 @@ for (const [family, c] of Object.entries(CASES)) {
       await page.treeRow('#procs', 'Configure Target Device', { dbl: true, exact: true });
       await page.waitFor((ext) => document.querySelector('.doc:not([hidden]) .imp-file')?.textContent === `No ${ext} yet — run "Generate Programming File" first.`, [c.ext], { what: 'the program page' });
       const shown = () => page.eval(() => [...document.querySelector('.open-program').closest('.page').querySelectorAll('h2, .imp-settings > *, .imp-file, .open-program, .open-program + span, .note-box')].map((e) => e.textContent));
-      const note = `The on-board ${c.usb} (JTAG): the ${c.ext} loaded into the FPGA's SRAM, until the board is powered off.\nNot yet tested on a real board.`;
-      assert.deepEqual(await shown(), [`Program the ${c.fam} — SRAM`, 'Board:', c.boardName, 'Programmer:', `openFPGALoader, through the board's USB (${c.usb})`,
+      const note = `${c.note || `The on-board ${c.usb} (JTAG): the ${c.ext} loaded into the FPGA's SRAM, until the board is powered off.`}\nNot yet tested on a real board.`;
+      assert.deepEqual(await shown(), [`Program the ${c.fam} — SRAM`, 'Board:', c.boardName, 'Programmer:', c.programmer || `openFPGALoader, through the board's USB (${c.usb})`,
         `Configuration file (${c.ext}):`, `build/blinky${c.ext}`, `No ${c.ext} yet — run "Generate Programming File" first.`, 'Program FPGA',
         `Loads the ${c.ext} into the FPGA's SRAM: the design runs until the board is powered off.`, note]);
       // its tab: Program FPGA, not iMPACT
@@ -74,10 +86,10 @@ for (const [family, c] of Object.entries(CASES)) {
       // in Portuguese: the page translated
       await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
       try {
-        assert.deepEqual(await shown(), [`Programar o ${c.ptFam} — SRAM`, 'Placa:', c.boardName, 'Programador:', `openFPGALoader, pela USB da placa (${c.usb})`,
+        assert.deepEqual(await shown(), [`Programar o ${c.ptFam} — SRAM`, 'Placa:', c.boardName, 'Programador:', c.ptProgrammer || `openFPGALoader, pela USB da placa (${c.usb})`,
           `Ficheiro de configuração (${c.ext}):`, `build/blinky${c.ext}`, `Ficheiro de configuração: build/blinky${c.ext} (${c.other().length} bytes)`, 'Programar FPGA',
           `Carrega o ${c.ext} na SRAM da FPGA: o projeto corre até a placa ser desligada.`,
-          `O ${c.usb} da placa (JTAG): o ${c.ext} carregado na SRAM da FPGA, até a placa ser desligada.\nAinda não testado numa placa real.`]);
+          `${c.ptNote || `O ${c.usb} da placa (JTAG): o ${c.ext} carregado na SRAM da FPGA, até a placa ser desligada.`}\nAinda não testado numa placa real.`]);
       } finally { await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en')); }
     } finally { await fs.writeFile(conf, saved); }
   });

@@ -3,7 +3,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { processSteps, ISE, NO_FLOW, DESIGN_ONLY, SILINX, SILINX_ICE40, SILINX_XC7, SILINX_ECP5, SILINX_GOWIN, SILINX_GATEMATE, VIVADO, TOOLS, allTasks, buildProcesses, hasTask, simModelsOf, toolOf, MESSAGE_LINE, EXTRA_STEPS, IMPL_IDS } from '../core/tool-descriptors.js';
+import { processSteps, ISE, NO_FLOW, DESIGN_ONLY, SILINX, SILINX_ICE40, SILINX_XC7, SILINX_ECP5, SILINX_GOWIN, SILINX_GATEMATE, SILINX_MACHXO2, VIVADO, TOOLS, allTasks, buildProcesses, hasTask, simModelsOf, toolOf, MESSAGE_LINE, EXTRA_STEPS, IMPL_IDS } from '../core/tool-descriptors.js';
 import { XILINX_STEPS, orderSteps } from '../packages/silinx-fpga/src/open-steps.js';
 import { ICE40_STEPS } from '../packages/silinx-fpga/src/open-flow-ice40.js';
 import { XC7_STEPS } from '../packages/silinx-fpga/src/open-flow-xc7.js';
@@ -103,6 +103,19 @@ test('#2431 the GateMate: the Gowin\'s tree, its post-synthesis model only, no C
   assert.deepEqual(SILINX_GATEMATE.constraints, { format: 'ccf', ext: '.ccf', label: 'CCF' });
   assert.equal(SILINX_GATEMATE.program, null);
   assert.deepEqual(SILINX_GATEMATE.tasks.map(t => t.id), ['edit', 'sim', 'emu', 'impl']);
+});
+
+test('#6184 #6200 the MachXO2 and MachXO3: no simulation models, Configure Target Device its SRAM\'s; its steps (ecppack\'s .bit), reports, LPF', () => {
+  const t = built(SILINX_MACHXO2);
+  assert.deepEqual(t.map(shape), ['summary', 'constraints', { synth: ['rtl', 'check', 'cmodel'] }, { impl: [{ translate: [] }, { par: ['trce'] }] }, 'bitgen', 'emulate', { config: ['impact'] }]);
+  for (const part of ['lcmxo2-1200hc', 'lcmxo3lf-6900c']) assert.equal(toolOf({ part }, true), SILINX_MACHXO2, part);
+  assert.deepEqual(SILINX_MACHXO2.steps.map(s => [s.id, s.produces]), [['synth', ['open/{top}.json', 'open/{top}_stat.txt']], ['translate', []],
+    ['par', ['open/routed.config', 'open/nextpnr-report.json']], ['trce', ['open/timing.txt', 'open/paths.json']], ['bitgen', ['{top}.bit']]]);
+  assert.deepEqual(SILINX_MACHXO2.reports.map(r => [r.id, r.label]), [['synthesis', 'Synthesis Report (Yosys)'], ['routed', 'Routed Design (Trellis configuration)'], ['timing', 'Static Timing Report']]);
+  for (const r of SILINX_MACHXO2.reports) assert.ok(SILINX_MACHXO2.steps.find(s => s.id === r.step).produces.includes(r.file), r.id);
+  assert.deepEqual(SILINX_MACHXO2.constraints, { format: 'lpf', ext: '.lpf', label: 'LPF' });
+  assert.deepEqual(SILINX_MACHXO2.program, { process: 'config', page: 'program-open', title: 'Program FPGA', target: 'sram', file: '{top}.bit' });
+  assert.deepEqual(simModelsOf(SILINX_MACHXO2), []);
 });
 
 test('#2311 the iCE40: what it does not have is absent, not disabled (its post-synthesis and post-place & route models, #2299)', () => {

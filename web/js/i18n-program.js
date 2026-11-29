@@ -6,6 +6,9 @@ export const PROGRAM_PT = {
   'FPGA programmed: the design runs until the board is powered off.': 'FPGA programada: o projeto corre até a placa ser desligada.',
   'not from the browser yet: the local server\'s openFPGALoader (silinx serve)': 'ainda não a partir do browser: o openFPGALoader do servidor local (silinx serve)',
   'The on-board FT2232H: the .bin written into the SPI flash, which the FPGA then loads (and at every power-up).': 'O FT2232H da placa: o .bin escrito na flash SPI, que a FPGA depois carrega (e sempre que é ligada).',
+  // (#6200: the STEP-MXO2's programmer, a module on its JTAG header)
+  'The STEP-FT232H module on the JTAG header P3 (the board\'s micro USB powers it alone): the .bit loaded into the FPGA\'s SRAM, until the board is powered off.':
+    'O módulo STEP-FT232H no conector JTAG P3 (a micro USB da placa só a alimenta): o .bit carregado na SRAM da FPGA, até a placa ser desligada.',
 };
 
 export const PROGRAM_PT_PATTERNS = [
@@ -13,6 +16,8 @@ export const PROGRAM_PT_PATTERNS = [
   [/^Program the (.+) — SRAM$/, 'Programar o $1 — SRAM'],
   [/^the board's USB \((\S+)\), from the browser \(WebUSB\)$/, 'a USB da placa ($1), a partir do browser (WebUSB)'],
   [/^openFPGALoader, through the board's USB \((\S+)\)$/, 'openFPGALoader, pela USB da placa ($1)'],
+  [/^its programmer \((\S+)\), from the browser \(WebUSB\)$/, 'o seu programador ($1), a partir do browser (WebUSB)'],
+  [/^openFPGALoader, through its programmer \((\S+)\)$/, 'openFPGALoader, pelo seu programador ($1)'],
   [/^Configuration file \((\.\w+)\):$/, 'Ficheiro de configuração ($1):'],
   [/^No (\.\w+) yet — run "Generate Programming File" first\.$/, 'Ainda não há $1 — execute primeiro "Generate Programming File".'],
   [/^Writes the (\.\w+) into the board's SPI flash: the FPGA loads it, and again at every power-up\.$/, 'Escreve o $1 na flash SPI da placa: a FPGA carrega-o, e de novo sempre que é ligada.'],

@@ -69,7 +69,7 @@ implement, bitstream, timing, power, pins, the simulation models: the Silinx too
 MCP server made or imported runs ISE, or programs a board or a PROM, only once you trust it in the interface: *Trust Project*, #2981) and
 `get_report` (the Design Summary and the reports of the last run: with the Silinx toolchain, Yosys's
 statistics for the synthesis and the pack and route summaries for map and par), `program_board` (the board programmed with the
-project's file, as *Configure Target Device*: a .bit into the FPGA, an ECP5's .bit or a Gowin's .fs into its SRAM, an iCE40's .bin
+project's file, as *Configure Target Device*: a .bit into the FPGA, an ECP5's, a MachXO2's or a MachXO3's .bit or a Gowin's .fs into its SRAM, an iCE40's .bin
 into its SPI flash; a GateMate's board refused, openFPGALoader's; a trusted project only, the client asking first), `program_prom` (the board's
 Platform Flash PROM, as iMPACT's window: programmed with the project's PROM file and verified, verified, backed up into
 `build/prom-backup/`, erased, the FPGA reloaded from it; a trusted project only), `jtag_scan` (the JTAG chain's devices),

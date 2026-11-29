@@ -284,6 +284,39 @@ test('program: an ECP5 project\'s .bit into the ULX3S\'s SRAM with openFPGALoade
   assert.equal(j.error, 'openFPGALoader exited with code 1');
 });
 
+// #6200: a MachXO3 project's .bit (ecppack's) loaded into the MachXO3LF Starter Kit's SRAM by openFPGALoader -b machXO3SK -m (its
+// FT2232H), a MachXO2's into the STEP-MXO2's by -b step-mxo2_v1.1 (the STEP-FT232H module); the part checked; bitinfo's family flag
+test('#6200 program: a MachXO3\'s .bit into the MachXO3LF Starter Kit\'s SRAM, a MachXO2\'s into the STEP-MXO2\'s, with openFPGALoader -m; the part checked', { skip: POSIX_ONLY }, async () => {
+  process.env.FAKE_PROG_LOG = path.join(tmp, 'prog-machxo.log');
+  for (const [name, board, device, fpgaBoard, part, idcode, family, what, note] of [
+    ['Mx3', 'machxo3-sk', { family: 'machxo3', part: 'lcmxo3lf-6900c', package: 'bg256', speed: '-5' }, 'machXO3SK', 'LCMXO3LF-6900C-5BG256C', 0x612bd043, 'machxo3', "a MachXO3's .bit",
+      "NOTE: The on-board FT2232H (JTAG): the .bit loaded into the FPGA's SRAM, until the board is powered off."],
+    ['Mx2', 'step-mxo2', { family: 'machxo2', part: 'lcmxo2-1200hc', package: 'mg132', speed: '-4' }, 'step-mxo2_v1.1', 'LCMXO2-1200HC-4MG132C', 0x012ba043, 'machxo2', "a MachXO2's .bit",
+      "NOTE: The STEP-FT232H module on the JTAG header P3 (the board's micro USB powers it alone): the .bit loaded into the FPGA's SRAM, until the board is powered off."]]) {
+    await P.createProject({ name, board, device });
+    await P.updateProject(name, pj => { pj.top = 'top'; });
+    const bit = path.join(P.projectDir(name), 'build', 'top.bit');
+    await fs.mkdir(path.dirname(bit), { recursive: true });
+    assert.deepEqual((await app.call('GET', `/projects/${name}/bitinfo`)).body, { available: false, path: 'build/top.bit', [family]: true });
+    await fs.writeFile(bit, ecp5Bit({ part, idcode, size: 5000 }));
+    const j = await run('/program', { project: name });
+    assert.equal(j.status, 'ok', j.lines.join('\n'));
+    assert.deepEqual([j.result.options.tool, j.result.family, j.result.target, j.result.size], ['openFPGALoader', family, 'sram', 5000]);
+    assert.deepEqual(j.result.commands, [{ cmd: 'openFPGALoader', args: ['-b', fpgaBoard, '-m', bit], code: 0 }]);
+    assert.deepEqual(j.lines.filter(l => /WARNING|ERROR/.test(l)), []);
+    for (const l of [`Bitstream ${bit} (5000 bytes, ${what}: part ${part}, IDCODE 0x${idcode.toString(16).padStart(8, '0')})`, note,
+      `Programming (SRAM, volatile) with openFPGALoader board=${fpgaBoard}`, 'Programming finished.']) assert.ok(j.lines.includes(l), l);
+  }
+  // another kit's part: refused; a MachXO2's .bit on the MachXO3 project: refused by its part
+  await fs.writeFile(path.join(P.projectDir('Mx3'), 'build', 'top.bit'), ecp5Bit({ part: 'LCMXO3L-6900C-5BG256C', idcode: 0x412bd043 }));
+  let j = await run('/program', { project: 'Mx3' });
+  assert.equal(j.error, "bitstream was built for 'LCMXO3L-6900C-5BG256C' but the target device is 'LCMXO3LF-6900C': not programmed");
+  await fs.writeFile(path.join(P.projectDir('Mx3'), 'build', 'top.bit'), ecp5Bit({ part: 'LCMXO3LF-6900C-5BG256C', idcode: 0x412bd043 }));
+  j = await run('/program', { project: 'Mx3' });
+  assert.equal(j.error, "bitstream is for the IDCODE 0x412bd043 but the target device 'LCMXO3LF-6900C' is 0x612bd043: not programmed");
+  assert.match(await fs.readFile(process.env.FAKE_PROG_LOG, 'utf8'), /^openFPGALoader -b step-mxo2_v1\.1 -m .*top\.bit$/m);
+});
+
 // #2298: a Gowin project's .fs (gowin_pack's text) loaded into the Tang Nano 9K's SRAM by openFPGALoader -b tangnano9k -m (its
 // BL702); its IDCODE checked; the errors
 test('program: a Gowin project\'s .fs into the Tang Nano 9K\'s SRAM with openFPGALoader -b tangnano9k -m; its IDCODE checked', { skip: POSIX_ONLY }, async () => {
@@ -358,6 +391,7 @@ test('buildCommands: openFPGALoader -m for the SRAM, nothing for the flash, --in
   assert.deepEqual(prog.buildCommands('program', { ...o, fpgaBoard: 'basys3', bitfile: '/p/top.bit' })[0].args, ['-b', 'basys3', '--index-chain', '0', '/p/top.bit']);
   assert.deepEqual([prog.openFamilyOf('/p/a.bin', null), prog.openFamilyOf('/p/a.fs', { part: 'xc3s250e' }), prog.openFamilyOf('/p/a.bit', { part: 'lfe5u-85f' }), prog.openFamilyOf('/p/a.bit', { part: 'xc7a35t' })],
     ['ice40', 'gowin', 'ecp5', null]);
+  assert.deepEqual(['machxo2', 'machxo3'].map(f => prog.openFamilyOf('/p/a.bit', { family: f, part: f === 'machxo2' ? 'lcmxo2-1200hc' : 'lcmxo3lf-6900c' })), ['machxo2', 'machxo3']);   // (#6200)
 });
 
 test('program: iMPACT success / silent failure / error message; adepttool DONE check; tool exit code', { skip: POSIX_ONLY }, async () => {

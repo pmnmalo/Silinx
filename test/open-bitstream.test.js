@@ -3,7 +3,8 @@
 // The flows' real files: test/ecp5.test.js, test/gowin.test.js.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { ecp5BitInfo, gowinFsInfo, checkOpenBitstream, idHex, ECP5_IDCODES, GOWIN_IDCODES } from '../core/open-bitstream.js';
+import { ecp5BitInfo, gowinFsInfo, checkOpenBitstream, idHex, ECP5_IDCODES, GOWIN_IDCODES, MACHXO_IDCODES, OPEN_BITSTREAMS, latticeBitFamily, openBitInfo } from '../core/open-bitstream.js';
+import { MACHXO2_PARTS, MACHXO3_PARTS } from '../packages/silinx-fpga/src/open-flow-steps.js';
 import { ECP5_PARTS, GOWIN_PARTS } from '../packages/silinx-fpga/src/index.js';
 import { ecp5Bit, gowinFs } from './fixtures/open-bitstreams.js';
 
@@ -53,4 +54,18 @@ test('every ECP5 part and the Gowin\'s parts Silinx has an IDCODE, each a Lattic
   for (const [p, id] of Object.entries(ECP5_IDCODES)) assert.equal(id & 0xfff, 0x043, p);   // (Lattice's manufacturer code, 0x021)
   for (const p of GOWIN_PARTS) if (!GOWIN_IDCODES[p]) assert.fail(`${p}: no IDCODE`);
   for (const [p, id] of Object.entries(GOWIN_IDCODES)) assert.equal(id & 0xfff, 0x81b, p);   // (Gowin's, 0x40d)
+});
+
+test('#6200 the MachXO2\'s and MachXO3\'s .bit, Lattice\'s: read as the ECP5\'s, checked by its part and IDCODE (Project Trellis\'s); each part of nextpnr-machxo2 has one', () => {
+  assert.deepEqual(Object.keys(MACHXO_IDCODES).sort(), [...Object.keys(MACHXO2_PARTS), ...Object.keys(MACHXO3_PARTS)].sort());
+  for (const [p, id] of Object.entries(MACHXO_IDCODES)) assert.equal(id & 0xfff, 0x043, p);
+  assert.deepEqual(['ecp5', 'machxo2', 'machxo3', 'gowin', 'ice40', 'spartan3e'].map(latticeBitFamily), [true, true, true, false, false, false]);
+  assert.deepEqual(Object.keys(OPEN_BITSTREAMS), ['ecp5', 'machxo2', 'machxo3', 'gowin']);
+  const x3 = openBitInfo('machxo3', ecp5Bit({ part: 'LCMXO3LF-6900C-5BG256C', idcode: 0x612bd043 }));
+  assert.deepEqual([x3.part, idHex(x3.idcode)], ['LCMXO3LF-6900C-5BG256C', '0x612bd043']);
+  assert.equal(checkOpenBitstream('machxo3', x3, { part: 'lcmxo3lf-6900c' }), null);
+  assert.equal(checkOpenBitstream('machxo3', x3, { part: 'lcmxo3l-6900c' }), "bitstream was built for 'LCMXO3LF-6900C-5BG256C' but the target device is 'LCMXO3L-6900C'");
+  assert.equal(checkOpenBitstream('machxo2', ecp5BitInfo(ecp5Bit({ part: 'LCMXO2-1200ZE-1TG100C', idcode: 0x012ba043 })), { part: 'lcmxo2-1200ze' }),
+    "bitstream is for the IDCODE 0x012ba043 but the target device 'LCMXO2-1200ZE' is 0x012b2043");
+  assert.equal(gowinFsInfo(gowinFs()).idcode, openBitInfo('gowin', gowinFs()).idcode);
 });

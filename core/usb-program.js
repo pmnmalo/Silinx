@@ -4,14 +4,15 @@
 // Adept USB of the Basys2 / Nexys2) and by the file:
 //   a .bin  the iCE40's SPI flash (core/ftdi-ice40.js)
 //   a .fs   the Gowin's SRAM (core/ftdi-jtag.js programGowinSram), the file's IDCODE checked as the server checks it
-//   a .bit  an ECP5's SRAM (the ULX3S: core/ft231x-jtag.js programEcp5Sram), its part and IDCODE checked; a Xilinx FPGA's SRAM:
-//           through the FT2232H's JTAG (the 7-series) or the Adept's (core/adept.js)
+//   a .bit  a Lattice FPGA's SRAM, its part and IDCODE checked: an ECP5's (the ULX3S's FT231X: core/ft231x-jtag.js
+//           programEcp5Sram), a MachXO2's or MachXO3's (an FT2232H's or FT232H's MPSSE, 'ft2232' or 'ft232': core/ftdi-jtag.js
+//           programMachxoSram, #6200); a Xilinx FPGA's SRAM: through the FT2232H's JTAG (the 7-series) or the Adept's (core/adept.js)
 // getUsb(vendor, filters): the WebUSB device (web/js/api-local.js asks the browser for it).
 import { ADEPT_FILTERS, ADEPT_VENDOR, scanAdept, programAdept } from './adept.js';
 import { FTDI_FILTERS, FTDI_VENDOR, programIce40Flash } from './ftdi-ice40.js';
-import { CABLES, FTDI_JTAG_FILTERS, scanFtdi, programFtdiXilinx, programGowinSram } from './ftdi-jtag.js';
+import { CABLES, scanFtdi, programFtdiXilinx, programGowinSram, programMachxoSram } from './ftdi-jtag.js';
 import { FT231X_FILTERS, scanFt231x, programEcp5Sram } from './ft231x-jtag.js';
-import { gowinFsInfo, ecp5BitInfo, checkOpenBitstream, idHex } from './open-bitstream.js';
+import { gowinFsInfo, ecp5BitInfo, checkOpenBitstream, latticeBitFamily, idHex } from './open-bitstream.js';
 import { deviceFamily, familyName, openOnlyDevice } from '../packages/silinx-fpga/src/parts.js';
 
 const fail = msg => { throw new Error(msg); };
@@ -28,12 +29,12 @@ export const usbOf = board => board?.programmer?.tools?.openFPGALoader?.webusb |
 export function usbTarget({ board = null, device = null, file = '', op = 'program' } = {}) {
   const cable = usbOf(board), t = (vendor, filters) => ({ vendor, filters });
   if (op === 'prom' || op === 'capture') return t(ADEPT_VENDOR, ADEPT_FILTERS);
-  if (op === 'scan') return cable === 'spi' ? null : cable === 'ft231x' ? t(FTDI_VENDOR, FT231X_FILTERS) : CABLES[cable] ? t(FTDI_VENDOR, FTDI_JTAG_FILTERS) : t(ADEPT_VENDOR, ADEPT_FILTERS);
+  if (op === 'scan') return cable === 'spi' ? null : cable === 'ft231x' ? t(FTDI_VENDOR, FT231X_FILTERS) : CABLES[cable] ? t(FTDI_VENDOR, CABLES[cable].filters) : t(ADEPT_VENDOR, ADEPT_FILTERS);
   if (/\.bin$/i.test(file)) return t(FTDI_VENDOR, FTDI_FILTERS);
-  if (/\.fs$/i.test(file)) return CABLES[cable] ? t(FTDI_VENDOR, FTDI_JTAG_FILTERS) : null;
-  if (deviceFamily(device) === 'ecp5' && cable === 'ft231x') return t(FTDI_VENDOR, FT231X_FILTERS);
-  if (openOnlyDevice(device)) return null;
-  return CABLES[cable] ? t(FTDI_VENDOR, FTDI_JTAG_FILTERS) : t(ADEPT_VENDOR, ADEPT_FILTERS);
+  if (/\.fs$/i.test(file)) return CABLES[cable] ? t(FTDI_VENDOR, CABLES[cable].filters) : null;
+  if (latticeBitFamily(deviceFamily(device)) && cable === 'ft231x') return t(FTDI_VENDOR, FT231X_FILTERS);
+  if (openOnlyDevice(device) && !(latticeBitFamily(deviceFamily(device)) && CABLES[cable])) return null;
+  return CABLES[cable] ? t(FTDI_VENDOR, CABLES[cable].filters) : t(ADEPT_VENDOR, ADEPT_FILTERS);
 }
 
 /** Scan the board's JTAG chain: { devices }. */
@@ -41,7 +42,7 @@ export async function scanUsb({ board = null, getUsb, log = () => {} }) {
   const cable = usbOf(board);
   if (cable === 'spi') fail(`${board.name} has no JTAG chain to scan: its FPGA loads its SPI flash`);
   if (cable === 'ft231x') return scanFt231x(await getUsb(FTDI_VENDOR, FT231X_FILTERS), { log });
-  if (CABLES[cable]) return scanFtdi(await getUsb(FTDI_VENDOR, FTDI_JTAG_FILTERS), { cable, log });
+  if (CABLES[cable]) return scanFtdi(await getUsb(FTDI_VENDOR, CABLES[cable].filters), { cable, log });
   return scanAdept(await getUsb(ADEPT_VENDOR, ADEPT_FILTERS), { log });
 }
 
@@ -61,20 +62,25 @@ export async function programUsb({ board = null, device = null, file = '', data,
     if (mismatch && !force) fail(`${mismatch}: not programmed`);
     if (mismatch) log(`WARNING: ${mismatch}`);
     log('Programming (SRAM, volatile)');
-    return programGowinSram(await getUsb(FTDI_VENDOR, FTDI_JTAG_FILTERS), info.bytes, { cable, idcode: mismatch ? null : info.idcode, log });
+    return programGowinSram(await getUsb(FTDI_VENDOR, CABLES[cable].filters), info.bytes, { cable, idcode: mismatch ? null : info.idcode, log });
   }
-  if (deviceFamily(device) === 'ecp5' && cable === 'ft231x') {
+  // (a Lattice .bit: the ULX3S's ECP5 over its FT231X; a MachXO2's or MachXO3's over an FT2232H's or FT232H's MPSSE, #6200)
+  const family = deviceFamily(device);
+  if (latticeBitFamily(family) && (cable === 'ft231x' || CABLES[cable])) {
     let info;
     try { info = ecp5BitInfo(data); } catch (e) { fail(`${file}: ${e.message}`); }
-    log(`Bitstream ${file} (${data.length} bytes, an ECP5's .bit${info.part ? `: part ${info.part}` : ''}${info.idcode != null ? `, IDCODE ${idHex(info.idcode)}` : ''})`);
-    const mismatch = checkOpenBitstream('ecp5', info, device);
+    const name = familyName(family);
+    log(`Bitstream ${file} (${data.length} bytes, ${/^[AEIOU]/.test(name) ? 'an' : 'a'} ${name}'s .bit${info.part ? `: part ${info.part}` : ''}${info.idcode != null ? `, IDCODE ${idHex(info.idcode)}` : ''})`);
+    const mismatch = checkOpenBitstream(family, info, device);
     if (mismatch && !force) fail(`${mismatch}: not programmed`);
     if (mismatch) log(`WARNING: ${mismatch}`);
     log('Programming (SRAM, volatile)');
-    return programEcp5Sram(await getUsb(FTDI_VENDOR, FT231X_FILTERS), data, { idcode: mismatch ? null : info.idcode, log });
+    const idcode = mismatch ? null : info.idcode;
+    if (cable === 'ft231x') return programEcp5Sram(await getUsb(FTDI_VENDOR, FT231X_FILTERS), data, { idcode, log });
+    return programMachxoSram(await getUsb(FTDI_VENDOR, CABLES[cable].filters), data, { cable, idcode, log });
   }
   // (an open family's board whose USB the browser does not drive)
   if (openOnlyDevice(device)) fail(`the ${familyName(deviceFamily(device))}'s boards are not programmed from the browser yet: the local server programs them (silinx serve), with openFPGALoader`);
-  if (CABLES[cable]) return programFtdiXilinx(await getUsb(FTDI_VENDOR, FTDI_JTAG_FILTERS), data, { cable, part: device?.part || null, log });
+  if (CABLES[cable]) return programFtdiXilinx(await getUsb(FTDI_VENDOR, CABLES[cable].filters), data, { cable, part: device?.part || null, log });
   return programAdept(await getUsb(ADEPT_VENDOR, ADEPT_FILTERS), data, { part: device?.part || null, log });
 }

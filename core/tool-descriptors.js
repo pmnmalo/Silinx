@@ -331,8 +331,8 @@ export const SILINX_GATEMATE = {
 };
 
 /** The Silinx toolchain on the MachXO2 and the MachXO3 (#6184), with nextpnr-machxo2 and ecppack (Project Trellis): as the
- *  ECP5's, its bitstream ecppack's .bit; no simulation models yet (no models of its cells), its boards not programmed from
- *  Silinx yet (no Configure Target Device); Emulate on the LPF's pins (#3704). */
+ *  ECP5's, its bitstream ecppack's .bit, loaded into the FPGA's SRAM by Configure Target Device (#6200: openFPGALoader on the
+ *  local server, WebUSB in the browser edition); no simulation models yet (no models of its cells); Emulate on the LPF's pins (#3704). */
 export const SILINX_MACHXO2 = {
   id: 'silinx-machxo2', name: 'Silinx toolchain (MachXO2 / MachXO3)', open: true,
   steps: withProducts(MACHXO2_STEPS, { synth: ['open/{top}.json', 'open/{top}_stat.txt'], par: ['open/routed.config', 'open/nextpnr-report.json'], trce: ['open/timing.txt', 'open/paths.json'], bitgen: ['{top}.bit'] }),
@@ -343,8 +343,8 @@ export const SILINX_MACHXO2 = {
   ],
   constraints: LPF,
   messages: LOG_MESSAGES,
-  program: null,
-  tree: treeOf(['synth-open', 'map', 'xpwr', 'postsynth', 'posttrans', 'postmap', 'postpar', 'pin2ucf', 'fpgaview', 'tech', 'config', 'capture'], SILINX_CHANGE),
+  program: { process: 'config', page: 'program-open', title: 'Program FPGA', target: 'sram', file: '{top}.bit' },
+  tree: treeOf(['synth-open', 'map', 'xpwr', 'postsynth', 'posttrans', 'postmap', 'postpar', 'pin2ucf', 'fpgaview', 'tech', 'capture'], SILINX_CHANGE),
   tasks: LAB_TASKS,
 };
 

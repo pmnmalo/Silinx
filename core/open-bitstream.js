@@ -14,6 +14,12 @@ export const ECP5_IDCODES = {
   'lfe5um-25f': 0x01111043, 'lfe5um-45f': 0x01112043, 'lfe5um-85f': 0x01113043,
   'lfe5um5g-25f': 0x81111043, 'lfe5um5g-45f': 0x81112043, 'lfe5um5g-85f': 0x81113043,
 };
+/** The MachXO2's and MachXO3's (#6200), by Silinx's names: Project Trellis's devices.json, the database ecppack writes them from
+ *  into the .bit's VERIFY_ID (the 640UHC a 1200HC's die; the 4300C of the BG400 a 6900's). */
+export const MACHXO_IDCODES = {
+  'lcmxo2-640uhc': 0x012ba043, 'lcmxo2-1200hc': 0x012ba043, 'lcmxo2-1200ze': 0x012b2043,
+  'lcmxo3l-4300c': 0xc12bd043, 'lcmxo3lf-4300c': 0xe12bd043, 'lcmxo3l-6900c': 0x412bd043, 'lcmxo3lf-6900c': 0x612bd043, 'lcmxo3lf-6900e': 0x612b5043,
+};
 /** The Gowin's (the Tang Nano 9K's GW1NR-9C, the GW1N-9C's die with its PSRAM). */
 export const GOWIN_IDCODES = { 'gw1nr-9c': 0x1100481b, 'gw1n-9c': 0x1100481b };
 
@@ -64,17 +70,25 @@ export function gowinFsInfo(text) {
   return { bytes, idcode: v >= 0 && v + 8 <= bytes.length ? word(bytes, v + 4) : null, frames: lines.length };
 }
 
+/** The open families' bitstreams, by family: Lattice's .bit (ecppack's: the ECP5's, the MachXO2's and MachXO3's, #6200; its
+ *  part named in it) or the Gowin's .fs, and their parts' IDCODEs. */
+export const OPEN_BITSTREAMS = {
+  ecp5: { format: 'lattice', idcodes: ECP5_IDCODES },
+  machxo2: { format: 'lattice', idcodes: MACHXO_IDCODES },
+  machxo3: { format: 'lattice', idcodes: MACHXO_IDCODES },
+  gowin: { format: 'fs', idcodes: GOWIN_IDCODES },
+};
+/** Is this family's bitstream Lattice's .bit (ecppack's)? */
+export const latticeBitFamily = family => OPEN_BITSTREAMS[family]?.format === 'lattice';
+/** A family's bitstream read (its bytes, or a .fs's text): ecp5BitInfo's or gowinFsInfo's. */
+export const openBitInfo = (family, data) => (latticeBitFamily(family) ? ecp5BitInfo(data) : gowinFsInfo(data));
+
 /** An open family's bitstream against the project's device: a warning's text, or null (an unknown part: not checked). */
 export function checkOpenBitstream(family, info, device) {
-  const part = String(device?.part || '').toLowerCase();
-  if (family === 'ecp5') {
-    if (info.part && !info.part.toLowerCase().startsWith(`${part}-`)) return `bitstream was built for '${info.part}' but the target device is '${part.toUpperCase()}'`;
-    const want = ECP5_IDCODES[part];
-    if (want != null && info.idcode != null && info.idcode !== want) return `bitstream is for the IDCODE ${idHex(info.idcode)} but the target device '${part.toUpperCase()}' is ${idHex(want)}`;
-  }
-  if (family === 'gowin') {
-    const want = GOWIN_IDCODES[part];
-    if (want != null && info.idcode != null && info.idcode !== want) return `bitstream is for the IDCODE ${idHex(info.idcode)} but the target device '${part.toUpperCase()}' is ${idHex(want)}`;
-  }
+  const part = String(device?.part || '').toLowerCase(), o = OPEN_BITSTREAMS[family];
+  if (!o) return null;
+  if (o.format === 'lattice' && info.part && !info.part.toLowerCase().startsWith(`${part}-`)) return `bitstream was built for '${info.part}' but the target device is '${part.toUpperCase()}'`;
+  const want = o.idcodes[part];
+  if (want != null && info.idcode != null && info.idcode !== want) return `bitstream is for the IDCODE ${idHex(info.idcode)} but the target device '${part.toUpperCase()}' is ${idHex(want)}`;
   return null;
 }
