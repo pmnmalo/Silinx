@@ -2,10 +2,11 @@
 // reads it, makes a key, sets it once checked (core/relay-setup.js, the page's check: it answers, its key opens a
 // meeting point; a program has no origin, so ORIGINS is not checked), checks it again, forgets it. Kept in config.json
 // (`liveRelay`: { address, key }, the configuration folder 0700, the file 0600); share_project shares through it
-// (relay: true) and follow_project follows its links. Only a Cloudflare Worker's address (https://….workers.dev): never
-// any host an assistant names (#3363). Deploying it stays the user's (the Deploy to Cloudflare button). The key is
+// (relay: true) and follow_project follows its links. Only a Cloudflare Worker's address (https://….workers.dev) that
+// the user's settings name (relay.relays in config.json, a FILE_ONLY setting, #6237): never any host an assistant names
+// (#3363); the interface's Collaboration tab keeps a relay of its own in the browser. Deploying it stays the user's (the Deploy to Cloudflare button). The key is
 // never in a result but new_key's (which the user gives to Cloudflare).
-import { loadConfig, saveConfig } from './toolchain.js';
+import { loadConfig, saveConfig, relayConfig } from './toolchain.js';
 import { toolError, STR } from './mcp-util.js';
 import { checkRelay, newRelayKey, keyProblem, DEPLOY_URL } from '../core/relay-setup.js';
 import { relayAddress, workersRelay } from '../core/collab-link.js';
@@ -20,16 +21,20 @@ export async function liveRelay(cfg = null) {
   return address && workersRelay(address) && !keyProblem(r?.key) ? { address, key: String(r.key) } : null;
 }
 
+/** Whether the relay at address (an origin) is one the user's settings name (relay.relays in config.json, #6237). */
+const configuredRelay = address => relayConfig().relays.includes(address);
+const NOT_CONFIGURED = at => `address: ${at} is not a relay the user's settings name (relay.relays in config.json): the MCP server sets only one of those; another relay is the user's to set, in the interface (Collaboration ▸ Cloudflare Relay) or by adding it to relay.relays`;
+
 const checked = async (r, deps) => checkRelay({ address: r.address, key: r.key, origin: null, WebSocket: await WebSocketImpl(), ...deps });
 
 /** live_relay's tool; deps (tests): checkRelay's fetch, WebSocket. */
 export function relayTool(deps = {}) {
   return {
     name: 'live_relay', title: 'Cloudflare relay of live sharing',
-    description: 'The Cloudflare relay of one\'s own for live sharing, as the Collaboration tab\'s Cloudflare Relay box: status (never its key), new_key (a random RELAY_KEY for the user to deploy with; deploying is the user\'s), set (address and key, checked first: a Silinx relay its key opens; kept in config.json), check, forget. share_project uses it with relay: true.',
+    description: 'The Cloudflare relay of one\'s own for live sharing, as the Collaboration tab\'s Cloudflare Relay box: status (never its key), new_key (a random RELAY_KEY for the user to deploy with; deploying is the user\'s), set (address and key, checked first: a Silinx relay its key opens, one of config.json\'s relay.relays, which the user names; kept in config.json), check, forget. share_project uses it with relay: true.',
     inputSchema: { type: 'object', properties: {
       action: { type: 'string', enum: ACTIONS, description: 'status (default), new_key, set, check or forget.' },
-      address: STR('set: the relay\'s address, a Cloudflare Worker\'s (https://silinx-relay.<account>.workers.dev).'),
+      address: STR('set: the relay\'s address, a Cloudflare Worker\'s (https://silinx-relay.<account>.workers.dev) that config.json\'s relay.relays names.'),
       key: STR('set: the relay\'s key (its RELAY_KEY secret, 24 characters at least).'),
     }, additionalProperties: false },
     annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: true },
@@ -59,6 +64,7 @@ export function relayTool(deps = {}) {
       }
       const at = relayAddress(String(address ?? '').trim());
       if (!at || !workersRelay(at)) throw toolError(`address: '${String(address ?? '').slice(0, 100)}' is not a Cloudflare Worker's address (https://<name>.<account>.workers.dev)`);
+      if (!configuredRelay(at)) throw toolError(NOT_CONFIGURED(at));
       const kp = keyProblem(key);
       if (kp) throw toolError(`key: ${kp}`);
       const r = await checked({ address: at, key }, deps);

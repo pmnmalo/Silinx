@@ -124,4 +124,4 @@ code, and those whose direct path fails cannot follow.
 A Silinx server (`silinx serve`) has a relay of its own, which its pages use. Another server's relay can be named in
 `config.json` (`relay.relays`, with `relay.key` on that server). The MCP server's share_project and follow_project go
 through the relays the user's settings name. Its `live_relay` tool sets a Cloudflare relay of its own (a key made,
-the relay checked, kept in `config.json`), and `share_project` with `relay: true` shares through it.
+the relay checked, kept in `config.json`): only one that `relay.relays` names, which you add there yourself, and `share_project` with `relay: true` shares through it.

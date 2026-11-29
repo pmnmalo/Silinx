@@ -129,7 +129,10 @@ read that user's files has the server too.
   (`mcp.remotes`: `owner/repo` or `owner/*`), so `git_push` reaches only a remote the user set, one a clone came from,
   or one of that list. `share_project` and `follow_project` connect only to the Silinx server of this computer
   (loopback) or to a relay the configuration file names (`relay.relays`), never to another host, a private or local
-  address included. Both lists are `FILE_ONLY` settings: the page cannot change them. A tool's result that holds a
+  address included; the Cloudflare relay set (`live_relay`, `config.json`'s `liveRelay`, which `share_project`'s
+  `relay: true` uses) passes the same check: `live_relay` sets only a relay of `relay.relays`, and one set before that
+  no longer named there is refused (#6237), so an assistant cannot pick a relay of its own; the interface keeps its
+  relay in the browser (below), and the HTTP API refuses a `liveRelay` setting as unknown (#4753). Both lists are `FILE_ONLY` settings: the page cannot change them. A tool's result that holds a
   project's or a remote's text (`read_file`, `find_in_project`, `git_log`, `git_diff`, `git_checks`, `get_report`, the import's, `import_source`'s and a clone's
   warnings, `follow_project`'s files and names, `share_project`'s followers and warnings, `open_link`'s design,
   `project_info`, a project's own lab in `lab`, the lines a design prints in `simulate`, the programmer's log of

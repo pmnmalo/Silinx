@@ -4,7 +4,9 @@
 // site, naming the relay), as via: cloudflare does (#4634, Share Project… ▸ Live's choice), and follow_project follows
 // them; refused: relay or via: cloudflare with no relay set, with server or key, with another action; via: peer (the
 // page's peer to peer: no WebRTC here). The relay is the real Worker (packages/silinx-relay-cloudflare) on the Workers shim; its
-// workers.dev address taken to the shim by the WebSocket and fetch given to the tool.
+// workers.dev address taken to the shim by the WebSocket and fetch given to the tool. #6237: set only to a relay the user's
+// settings name (relay.relays in config.json, FILE_ONLY): another refused, nothing kept; share_project and
+// follow_project refuse the relay set once relay.relays no longer names it.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -45,6 +47,9 @@ async function call(name, args = {}) {
   return { text: r.content[0].text, data: r.structuredContent, isError: r.isError };
 }
 const config = () => { try { return JSON.parse(fs.readFileSync(path.join(process.env.SILINX_CONFIG_DIR, 'config.json'), 'utf8')); } catch { return {}; } };
+// (the user's relay.relays, written in config.json as the user does: the API cannot)
+const setRelays = relays => fs.writeFileSync(path.join(process.env.SILINX_CONFIG_DIR, 'config.json'), JSON.stringify({ ...config(), relay: { relays } }));
+const NOT_CONFIGURED = at => `address: ${at} is not a relay the user's settings name (relay.relays in config.json): the MCP server sets only one of those; another relay is the user's to set, in the interface (Collaboration ▸ Cloudflare Relay) or by adding it to relay.relays`;
 // live_relay with the shim's fetch and WebSocket (its tool's run, as handle runs it)
 const relayCall = async (args) => { try { const r = await tool().run(args); return { text: r.text, data: r.data, isError: false }; } catch (e) { return { text: e.message, isError: true }; } };
 
@@ -59,6 +64,13 @@ test('#4574 live_relay: none set; a new key; set refused (not a Worker, short ke
   assert.notEqual((await call('live_relay', { action: 'new_key' })).data.key, k.data.key);
   // refused, nothing kept
   assert.deepEqual(await relayCall({ action: 'set', address: 'https://evil.example', key: KEY }), { text: 'address: \'https://evil.example\' is not a Cloudflare Worker\'s address (https://<name>.<account>.workers.dev)', isError: true });
+  // (#6237) a relay the user's settings do not name: refused before any check, nothing kept; another one named neither
+  assert.deepEqual(await relayCall({ action: 'set', address: AT, key: KEY }), { text: NOT_CONFIGURED(AT), isError: true });
+  assert.equal(config().liveRelay, undefined);
+  setRelays(['https://silinx-relay.other.workers.dev']);
+  assert.deepEqual(await relayCall({ action: 'set', address: AT, key: KEY }), { text: NOT_CONFIGURED(AT), isError: true });
+  assert.equal(config().liveRelay, undefined);
+  setRelays([AT]);
   assert.deepEqual(await relayCall({ action: 'set', address: AT, key: 'short' }), { text: 'key: the key is too short: a relay\'s key has 24 characters at least', isError: true });
   assert.deepEqual(await relayCall({ action: 'set', address: AT, key: 'x'.repeat(30) }), { text: `ERROR: the relay at silinx-relay.class.workers.dev refused its key: ${NEEDS_KEY}: not set`, isError: true });
   assert.deepEqual(await relayCall({ action: 'status', address: AT }), { text: 'address, key: with action set only', isError: true });
@@ -114,7 +126,20 @@ test('#4574 #4634 share_project relay: true or via: cloudflare: through the rela
   const g = await call('follow_project', { link: v.data.link, name: 'Rui' });
   assert.equal(g.isError, false, g.text);
   assert.equal(g.data.owner, 'Ana');
+  // (#6237) the relay set, no longer one of relay.relays (as an older Silinx set it): share_project and follow_project refuse it
+  setRelays([]);
+  const NOT = (what, at) => `${what}: ${at} is neither a Silinx server on this computer nor a relay the user's settings name (relay.relays in config.json): the MCP server shares and follows through those only`;
+  const f2 = await call('follow_project', { link: v.data.link, name: 'Eva' });
+  assert.equal(f2.isError, true);
+  assert.equal(f2.text, `follow_project: ${NOT('link', AT)}`);
   assert.equal((await call('share_project', { project: 'r', action: 'stop' })).isError, false);
+  for (const [args, what] of [[{ relay: true }, 'relay'], [{ via: 'cloudflare' }, 'via']]) {
+    const n = await call('share_project', { project: 'r', ...args });
+    assert.equal(n.isError, true);
+    assert.equal(n.text, `share_project: ${NOT(what, AT)}`);
+  }
+  assert.deepEqual(config().liveRelay, { address: AT, key: KEY });
+  setRelays([AT]);
   // forgotten: share_project relay: true refused
   assert.deepEqual(await relayCall({ action: 'forget' }), { text: `The Cloudflare relay ${AT} forgotten: share_project shares through the Silinx server again.`, data: { relay: null }, isError: false });
   assert.equal(config().liveRelay, null);
