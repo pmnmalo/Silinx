@@ -8,10 +8,9 @@ import { isName } from './ident.js';
 import { LM75_TEMP } from './circuit-lm75.js';
 import { PIR_HOLD, PIR_RETRIGGER } from './circuit-pir.js';
 import { wireStyleOf } from './wire-style.js';
-import { linkEnd } from './system-doc.js';
+import { linkEnd, partNodeProps } from './system-doc.js';
 import { parseSi, sig3 } from './circuit-analog-parts.js';
 import { scopeSettings } from './circuit-scope.js';
-import { partNodeProps } from './bench-system.js';
 
 export { portName };
 
