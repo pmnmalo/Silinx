@@ -1,9 +1,9 @@
 // UI (#4702): a System project made by New Project. The System card chosen: its Start from the System examples
 // only (uart-avr), its settings page no board nor device but what stands for them; made from uart-avr, its System opened
 // at once (the Design pane's `uart_avr [System]`, the uart module under it), then simulated: the Arduino's "Hello from
-// Arduino!" echoed by the FPGA in the link inspector. An empty one: its System document, no node. The FPGA kind's Start
-// from has no System example; Design Properties of a System project says what stands for them. Portuguese; both
-// interfaces; no warnings.
+// Arduino!" echoed by the FPGA in the link inspector. An empty one: its System document, its one node the bench
+// (#6328). The FPGA kind's Start from has no System example; Design Properties of a System project says what stands for
+// them. Portuguese; both interfaces; no warnings.
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { setupUi, uiTest } from './harness.js';
@@ -62,10 +62,11 @@ uiTest('#4702 New Project ▸ System from uart-avr: its System open, its Design 
   assert.deepEqual(page.console.filter((c) => c.type === 'warning' || c.type === 'warn' || c.type === 'error').map((c) => c.text), []);
 });
 
-uiTest('#4702 New Project ▸ System, empty: its System document, no node; the FPGA kind has no System example; Portuguese', E, async (page) => {
+uiTest('#4702 New Project ▸ System, empty: its System document, its one node the bench (#6328); the FPGA kind has no System example; Portuguese', E, async (page) => {
   await newSystemProject(page, 'CoEmpty', 'empty');
   assert.equal(await page.eval(() => window.Silinx.active.id), 'sys:CoEmpty.sys.json');
-  assert.equal(await page.eval((ed) => document.querySelector(`${ed} .doc-status`).textContent, ED), '0 nodes · 0 links');
+  // (its one node the bench it starts on, #6328)
+  assert.equal(await page.eval((ed) => document.querySelector(`${ed} .doc-status`).textContent, ED), '1 node · 0 links');
   // the FPGA kind's Start from: the examples but uart-avr
   await openWizard(page);
   await page.dialogButton('Next >');

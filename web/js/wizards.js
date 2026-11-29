@@ -199,11 +199,12 @@ export async function newProjectWizard({ template = 'empty' } = {}) {
   const synthSel = select(SYNTH_TOOLS, 'silinx');
   dp.lockSynth(synthSel, null);   // (the device's first: Silinx, or on the Artix-7 AMD Vivado, #3146)
   const langSel = select(LANGUAGES, 'vhdl-93');   // (VHDL-93, VHDL-2008 or Verilog: the VHDL standard the project's, #6147)
-  // (an example's own, #6270: clock's and pong's Verilog, the field showing it; OK waits for it)
+  // (an example's own, #6270: clock's and pong's Verilog, the field showing it; OK waits for it; a language the user
+  // chose while it was looked up kept, #6404)
   let langLookup = Promise.resolve();
   const langFromTemplate = () => {
-    const v = tplSel.value;
-    if (v !== 'empty') langLookup = api.exampleFiles(v).then(ex => { if (tplSel.value === v && ex?.project) langSel.value = languageOf(ex.project); }).catch(() => {});
+    const v = tplSel.value, was = langSel.value;
+    if (v !== 'empty') langLookup = api.exampleFiles(v).then(ex => { if (tplSel.value === v && langSel.value === was && ex?.project) langSel.value = languageOf(ex.project); }).catch(() => {});
   };
   const isDesign = () => kinds.design();   // (from a Circuit example too, #5757)
   const fpgaList = [boardSel, dp.famSel, dp.partSel, dp.pkgSel, dp.spdSel, langSel];
