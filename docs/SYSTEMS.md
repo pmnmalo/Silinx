@@ -506,7 +506,8 @@ board, device, top module and constraints) and no link. The MCP's `project_info`
   (`build/nodes/<id>/`). A System document of version 1 (its files in `src/` and `firmware/`) is not read: no backward
   compatibility (roadmap #5479); opening its project says so in the console.
 - **The Design pane groups by node** (#5488): under the System's row, one branch per node with its folder's rows (an
-  FPGA node's module and its hierarchy, its folder's other modules, drawings and packages; a microcontroller's
+  FPGA node's module and its hierarchy, its folder's other modules, drawings and packages, its constraints file on
+  Implement's and Emulate's Files page, #6316; a microcontroller's
   drawings, their last badge its base language's (`[C]`, no schematic: hardware), its firmware, then its folder's
   sources), each module's row as anywhere (its drawing's badge first, its HDL's last); the
   rows of no node's folder under the System itself. New Source (and the MCP's `new_source`) puts a source in the

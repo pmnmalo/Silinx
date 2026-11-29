@@ -5,7 +5,8 @@
 // rename_module, convert_module); synthesis and simulation compile the file as it is. A circuit's HDL is known by its
 // header (its first lines: its module, its description, the circuit editor its generator). Isomorphic module.
 
-const HEADER = /^(?:--|\/\/)=+\r?\n(?:--|\/\/) (?:Entity|Module) +: ([A-Za-z][A-Za-z0-9_]*)\r?\n(?:--|\/\/) Description : the digital circuit [^\n]*\r?\n(?:--|\/\/) Generator +: Silinx circuit editor\b/;
+// (a description of several lines, its others indented, #6315)
+const HEADER = /^(?:--|\/\/)=+\r?\n(?:--|\/\/) (?:Entity|Module) +: ([A-Za-z][A-Za-z0-9_]*)\r?\n(?:--|\/\/) Description : the digital circuit [^\n]*\r?\n(?:(?:--|\/\/) {2,}[^\n]*\r?\n)*(?:--|\/\/) Generator +: Silinx circuit editor\b/;
 
 /** The circuit's module a generated HDL text is of (its header's), or null for any other text. */
 export function circuitModuleOf(text) {

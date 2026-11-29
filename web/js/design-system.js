@@ -20,6 +20,7 @@ import { cpuCode, isCpuDrawing } from './design-cpu.js';
 import { processorBoardOf } from '/core/processor-board.js';
 import { psOfBoard, isPsPath } from '/core/zynq-ps.js';
 import { onLanguageChange, treeName } from './i18n.js';
+import { CONSTRAINTS_FILE } from '/core/flow-files.js';
 
 // the System's editor, its simulation and its run (web/js/system-open.js) loaded when one is first opened, not at the page's
 // start (#5093)
@@ -194,7 +195,8 @@ function systemRow(treeItem, select) {
       // (a circuit that is a module, its HDL generated from it: its module's row, #4069; a module's file once)
       // (its drawings first, as an FPGA node's modules, then its firmware and its other files)
       // (a microcontroller's sources before the firmware made from them, #6314: the others have none)
-      const files = [...sources(n), ...n.files], drawn = p => !!(cpu && drawingRow && isCpuDrawing(p));
+      // (an FPGA node's constraints file: Implement's and Emulate's Files page's, not the Design pane's, #6316)
+      const files = [...sources(n), ...n.files.filter(p => !CONSTRAINTS_FILE.test(p))], drawn = p => !!(cpu && drawingRow && isCpuDrawing(p));
       for (const p of [...files.filter(drawn), ...files.filter(p => !drawn(p))]) {
         // (a drawing in a CPU node: its board's program, its C generated from it, its row: #5486, design-cpu.js)
         if (drawn(p)) { it.ul.append(drawingRow(p, cpu, sys?.nodes?.find(x => x.id === n.id) ?? n).li); continue; }

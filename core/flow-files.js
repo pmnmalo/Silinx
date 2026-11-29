@@ -6,7 +6,7 @@
 // (#4609, #4622) and the MCP server's project_info list them so. A design and simulation project (#3780) has none.
 // Isomorphic module (browser + Node).
 
-import { isDesignOnly } from './project-kind.js';
+import { isDesignOnly, isSystemProject } from './project-kind.js';
 import { CONSTRAINTS_ALT } from '../packages/silinx-fpga/src/parts.js';
 
 /** A constraints file's name (any family's format). */
@@ -16,14 +16,19 @@ export const MEMORY_FILE = /\.(mem|hex|coe)$/i;
 
 /**
  * The flow's files of project `pj` (its silinx.json), of those in `fileTree` (the project's paths): its constraints first
- * (only the project's own, when it exists), then the memory images by path; none in build/. [{ path, kind }], kind
- * 'constraints' or 'memory'.
+ * (only the project's own, when it exists; a System project's FPGA nodes' own, each in its node's folder, #5581, #6316:
+ * here, not in the Design pane), then the memory images by path; none in build/. [{ path, kind, node? }], kind
+ * 'constraints' or 'memory', node a System node's folder.
  */
 export function flowFiles(pj, fileTree = []) {
   if (!pj || isDesignOnly(pj)) return [];
   const tree = new Set(fileTree);
   const out = [];
   if (pj.constraints && tree.has(pj.constraints)) out.push({ path: pj.constraints, kind: 'constraints' });
+  if (isSystemProject(pj)) {
+    const nodes = [...tree].filter(f => f.includes('/') && CONSTRAINTS_FILE.test(f) && !/^build\//i.test(f)).sort((a, b) => a.localeCompare(b, 'en', { numeric: true }));
+    for (const path of nodes) out.push({ path, kind: 'constraints', node: path.split('/')[0] });
+  }
   const mem = [...tree].filter(f => MEMORY_FILE.test(f) && !/^build\//i.test(f)).sort((a, b) => a.localeCompare(b, 'en', { numeric: true }));
   for (const path of mem) out.push({ path, kind: 'memory' });
   return out;
