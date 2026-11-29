@@ -4,6 +4,8 @@
 // by messages, each answered: { nodes, wires, terminals, boards, run(until) -> { report, finished, boards }, send(node,
 // bytes), set(node, pin, value) (a board's switch or button, the System Emulator's, #5212), waves() -> { design, now },
 // close() }, or { error }.
+import { mergeReport } from '/core/system-report-delta.js';
+
 let workerUrl = null;
 
 function spawn() {
@@ -20,7 +22,7 @@ const esp32Forced = () => { const b = new URLSearchParams(globalThis.location?.s
 export function startSystemRun(system, inputs, { emulate = false, stimulus = null } = {}) {
   let w;
   try { w = spawn(); } catch (e) { return Promise.resolve({ error: `no Web Worker to run it in: ${e.message}` }); }
-  let n = 0;
+  let n = 0, report = null;
   const waiting = new Map();
   return new Promise((resolve) => {
     let ready = null;
@@ -31,7 +33,8 @@ export function startSystemRun(system, inputs, { emulate = false, stimulus = nul
       if (m.type === 'failed') { w.terminate(); resolve({ error: m.error }); return; }
       if (m.type === 'ready') {
         ready = { nodes: m.nodes, wires: m.wires, terminals: m.terminals, boards: m.boards, engines: m.engines ?? {},
-          run: (until) => ask({ type: 'run', until }), waves: () => ask({ type: 'waves' }),
+          // (each state's report what is new since the last, merged into the run's, #6247)
+          run: (until) => ask({ type: 'run', until }).then((m) => ({ ...m, report: (report = mergeReport(report, m.report)) })), waves: () => ask({ type: 'waves' }),
           send: (node, bytes) => w.postMessage({ type: 'send', node, bytes }), set: (node, pin, value) => w.postMessage({ type: 'set', node, pin, value }),
           close: () => w.terminate() };
         resolve(ready);

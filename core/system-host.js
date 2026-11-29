@@ -6,12 +6,13 @@
 //
 // The messages, page -> host: init { system, inputs, emulate, stimulus, esp32 } (esp32: an ESP32's back end forced, #5658) (its stimulus file's, #5581: core/system-stimulus.js), run { id, until } (ps), send { node, bytes } (a
 // terminal's line), set { node, pin, value } (a board's switch or button, a circuit's, #5322, a processor board's header pin, #5885: the System Emulator's), waves { id }; host ->
-// page: ready { nodes, wires, terminals, boards, engines } (engines: an ESP32's back end, { id: 'jspi' | 'worker' }, #5658) or failed { error }, state { id, report, finished, boards }, waves
+// page: ready { nodes, wires, terminals, boards, engines } (engines: an ESP32's back end, { id: 'jspi' | 'worker' }, #5658) or failed { error }, state { id, report (what is new since the last state, #6247: core/system-report-delta.js), finished, boards }, waves
 // { id, design } (core/system-waves.js), error { id, message }. emulate: the boards emulated too (core/system-emu.js,
 // #5212): `ready`'s boards, each state's what they show since the last.
 //
 // Isomorphic ES module, no DOM.
 import { systemFromInputs, systemReport, loadEngines, disposeSystem } from './system-run.js';
+import { reportState } from './system-report-delta.js';
 import { systemWaves } from './system-waves.js';
 import { esp32Engines } from './system-sim-esp32.js';
 import { emulationBoards, withBoards, watchBoards, boardStates, setBoardInput } from './system-emu.js';
@@ -19,7 +20,7 @@ import { setsControls, stimulusSteps, runSteps } from './system-stimulus.js';
 
 /** The host: a System's run driven by the messages of `port` (a worker's self, a MessagePort). */
 export function hostSystemRun(port) {
-  let run = null, name = 'system', boards = null, shown = 0, prev = {}, steps = [];
+  let run = null, name = 'system', boards = null, shown = 0, prev = {}, steps = [], since = reportState();
   const post = m => port.postMessage(m);
   const handle = {
     init({ system, inputs, emulate = false, stimulus = null }) {
@@ -30,7 +31,7 @@ export function hostSystemRun(port) {
       if (r.error) { run = null; post({ type: 'failed', error: r.error }); return; }
       try { steps = stimulus ? stimulusSteps(stimulus, { boards: boards || [], terminals: [...r.terminals.keys()] }) : []; }
       catch (e) { run = null; post({ type: 'failed', error: `its stimulus file: ${e.message}` }); return; }
-      run = r; name = system.name; shown = 0; prev = {};
+      run = r; name = system.name; shown = 0; prev = {}; since = reportState();
       if (boards) watchBoards(r.sim, boards);
       post({ type: 'ready', nodes: [...r.sim.nodes.keys()], wires: r.wires, terminals: [...r.terminals.keys()], engines: esp32Engines(r.sim),
         boards: boards && boards.map(b => (b.kind === 'circuit' ? { id: b.id, kind: b.kind, inputs: b.inputs, outputs: [] }
@@ -41,7 +42,8 @@ export function hostSystemRun(port) {
       const f = await runSteps(run, steps, until);   // (its stimulus's steps due on the way, #5581; awaited: an ESP32 on JSPI, #5658)
       const shows = boards ? (prev = boardStates(run.sim, boards, shown, run.sim.now, prev)) : undefined;
       shown = run.sim.now;
-      post({ type: 'state', id, report: systemReport(run), finished: f.finished, boards: shows });
+      // (what is new since the last state alone, #6247: web/js/system-remote.js merges it)
+      post({ type: 'state', id, report: systemReport(run, { since }), finished: f.finished, boards: shows });
     },
     set({ node, pin, value }) {
       const b = boards?.find(x => x.id === node);

@@ -670,7 +670,10 @@ console when a run stops. The **regs-avr** example (step 3) shows it: the Arduin
 reads the firmware (`core/system-run.js` systemInputs), a Web Worker builds and runs the System (`core/system-host.js`,
 `core/system-build.js`: an FPGA node at its board's clock, its UART's RX idle at 1 when no link drives it; each wire with
 a fixed latency, a sixteenth of its bit), and the panel shows the run: its time, a terminal for each terminal node, the
-link inspector (each wire's decoded bytes) and the waves in the waveform viewer.
+link inspector (each wire's decoded bytes) and the waves in the waveform viewer. The worker sends each slice of the
+run what is new since the last (each wire's bytes decoded since, each terminal's text added, #6247:
+`core/system-report-delta.js`), and the page keeps each wire's last 200 bytes and each terminal's last 20 000
+characters, so a long run (the System Emulator has no end) costs the same at each frame.
 
 **The Simulate task** of a System project (#5581's part 3, `web/js/system-simulate-ui.js`) shows the System's tree in
 place of the test benches:
