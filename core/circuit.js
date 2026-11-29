@@ -8,7 +8,7 @@ import { isName } from './ident.js';
 import { LM75_TEMP } from './circuit-lm75.js';
 import { PIR_HOLD, PIR_RETRIGGER } from './circuit-pir.js';
 import { wireStyleOf } from './wire-style.js';
-import { normalCables } from './circuit-cables.js';
+import { linkEnd } from './system-doc.js';
 import { parseSi, sig3 } from './circuit-analog-parts.js';
 import { scopeSettings } from './circuit-scope.js';
 
@@ -111,4 +111,16 @@ export function circuitCounts(m) {
   const n = (f) => m.parts.filter(f).length;
   const ics = n((p) => ['ic', 'drawn', 'model'].includes(partDef(p.type)?.kind)), sw = n((p) => partDef(p.type)?.kind === 'input'), leds = n((p) => ['output', 'lcd', 'oled'].includes(partDef(p.type)?.kind));
   return `${ics} IC(s) · ${sw} input(s) · ${leds} display(s) · ${m.wires.length} wire(s)`;
+}
+
+/** A circuit's cables as they are written (a bench's communication cables, #6328: core/circuit-cables.js; here, the
+ *  page's start-up loading no more of them, #6344): [{ id, a, b }], an entry with no id or ends left out, each id once. */
+export function normalCables(list) {
+  const seen = new Set(), out = [];
+  for (const c of Array.isArray(list) ? list : []) {
+    if (!c || typeof c !== 'object' || !isName(String(c.id ?? '')) || !linkEnd(c.a) || !linkEnd(c.b) || seen.has(String(c.id).toLowerCase())) continue;
+    seen.add(String(c.id).toLowerCase());
+    out.push({ id: String(c.id), a: String(c.a), b: String(c.b) });
+  }
+  return out;
 }

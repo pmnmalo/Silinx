@@ -12,16 +12,8 @@ import { linkEnd } from './system-doc.js';
 import { isName } from './ident.js';
 const lc = (s) => String(s ?? '').toLowerCase();
 
-/** A circuit's cables as they are written: [{ id, a, b }], an entry with no id or ends left out, each id once. */
-export function normalCables(list) {
-  const seen = new Set(), out = [];
-  for (const c of Array.isArray(list) ? list : []) {
-    if (!c || typeof c !== 'object' || !isName(String(c.id ?? '')) || !linkEnd(c.a) || !linkEnd(c.b) || seen.has(lc(c.id))) continue;
-    seen.add(lc(c.id));
-    out.push({ id: String(c.id), a: String(c.a), b: String(c.b) });
-  }
-  return out;
-}
+/** A circuit's cables as they are written (core/circuit.js's, the circuit's normal form: #6344, out of the page's start-up). */
+export { normalCables } from './circuit.js';
 
 // the board parts of a circuit `m`, by the node each names (its label, else its id), lower case
 const boardsOf = (m, isBoard) => new Map((m.parts ?? []).filter((p) => isBoard(p.type)).map((p) => [lc(p.label || p.id), p]));
