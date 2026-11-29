@@ -4,7 +4,7 @@
 import { S, activateDoc, findDoc, flushDoc, openDoc, openFile, setDirty, status } from './app.js';
 import { confirmDlg, dialog, h, popupMenu } from './ui.js';
 import { api } from './api.js';
-import { commandError, log, logError } from './console.js';
+import { commandError, log, logError, uiLog } from './console.js';
 import { hdlWarning } from './design-only.js';
 import { saveAll } from './processes.js';
 import { removeModule, topMenuItem } from './design.js';
@@ -105,8 +105,8 @@ async function loadTtFromModule(ttPath) {
   if (!await confirmDlg(T, `Replace the contents of ${ttPath.split('/').pop()} by the truth table of '${mod}' (${t.inputs.length} input(s), ${t.outputs.length} output(s))?`)) return;
   d.ttEditor.setModel({ ...d.ttEditor.getModel(), inputs: t.inputs, outputs: t.outputs, table: t.table, exprs: {} });
   setDirty(d, true); refreshTtSchematic(ttPath, d.ttEditor.getModel());
-  for (const w of t.warnings) log(`WARNING: ${w}`, 'warn');
-  log(`${ttPath}: truth table of '${mod}' (${1 << t.inputs.length} rows, exhaustive simulation).`, 'ok');
+  for (const w of t.warnings) uiLog(`WARNING: ${w}`, 'warn');
+  uiLog(`${ttPath}: truth table of '${mod}' (${1 << t.inputs.length} rows, exhaustive simulation).`, 'ok');
 }
 
 // The schematic of a truth table (#694): always generated from the table, in its HDL logic form (the

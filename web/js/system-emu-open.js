@@ -6,7 +6,7 @@
 // yet (#5202): said in the console, nothing opened.
 import { api } from './api.js';
 import { S, activateDoc, findDoc, openDoc } from './app.js';
-import { log, logError, appText } from './console.js';
+import { logError, uiLog } from './console.js';
 import { designState } from './state-design.js';
 import { readSystem } from '/core/system-doc.js';
 import { normalizeCircuit } from '/core/circuit.js';
@@ -36,7 +36,7 @@ async function modelNetlists(sys, models, name) {
     const reports = async () => { try { return JSON.parse(await api.readFile(S.project.name, nodeReportsPath(id))); } catch { return null; } };
     let file = nodeModelFile(await reports(), id, m);
     if (!file) {
-      log(`${name}: ${id}'s ${MODEL_NAMES[m].toLowerCase()} model is not made yet: its flow makes it first.`);
+      uiLog(`${name}: ${id}'s ${MODEL_NAMES[m].toLowerCase()} model is not made yet: its flow makes it first.`);
       const { runNodeImpl } = await import('./system-implement-ui.js');
       if (!await runNodeImpl(id, modelSteps(m), `Generate ${MODEL_NAMES[m]} Simulation Model`)) { logError(`${name}: ${id}'s ${MODEL_NAMES[m].toLowerCase()} model could not be made`); return null; }
       file = nodeModelFile(await reports(), id, m);
@@ -65,7 +65,7 @@ export async function openSystemEmulator(path, model = null, { nodes = null, mod
   }
   const cut = runningSystem(sys, nodes, { circuits: circuitsOf(sys) });
   if (cut.error) { logError(`${runName('Emulate', nodes)}: ${cut.error}`); return; }
-  for (const w of cut.warnings) log(`WARNING: ${runName('Emulate', nodes)}: ${w}`, 'warn');
+  for (const w of cut.warnings) uiLog(`WARNING: ${runName('Emulate', nodes)}: ${w}`, 'warn');
   // (its FPGA nodes' models: those asked for, else the Emulation Properties'; each read, made first if need be, #5612)
   const mods = Object.fromEntries(Object.entries(models ?? emulateModelsOf(S.project, sys)).filter(([id]) => cut.system.nodes.some(n => n.id === id)));
   const nets = await modelNetlists(sys, mods, runName('Emulate', nodes));
@@ -87,7 +87,7 @@ export async function openSystemEmulator(path, model = null, { nodes = null, mod
       d.run = { model, sys, nodes, mods, nets };
       // (the System as it is now, cut to the nodes that run)
       const system = () => { const { model: m, sys: s, nodes: ns } = d.run; const all = m?.() || s; return runningSystem(all, ns, { circuits: circuitsOf(all) }).system || all; };
-      const v = mountSystemEmulator(el, { system, prepare: s => prepareHere(s, { emulate: true, models: d.run.nets }), onMessage: (text, level) => log(text, level, { draw: appText }),
+      const v = mountSystemEmulator(el, { system, prepare: s => prepareHere(s, { emulate: true, models: d.run.nets }), onMessage: (text, level) => uiLog(text, level),   // (#6274)
         models: () => Object.fromEntries(Object.entries(d.run.mods).map(([id, m]) => [id, MODEL_NAMES[m]])) });
       d.emulator = v;
       return { destroy: () => v.destroy() };

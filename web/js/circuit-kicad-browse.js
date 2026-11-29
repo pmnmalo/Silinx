@@ -6,7 +6,7 @@
 import { h, dialog, confirmDlg } from './ui.js';
 import { api } from './api.js';
 import { S } from './app.js';
-import { log, logError } from './console.js';
+import { log, logError, uiLog } from './console.js';
 import { loadCircuitParts } from './circuit-kicad-import.js';
 import { filesState } from './state-files.js';
 
@@ -20,7 +20,7 @@ export async function browseKicadDialog() {
   if (!S.project || !canBrowseKicad()) return null;
   let list;
   try { list = await api.kicadLibraries(); } catch (e) { logError(`Browse KiCad Libraries: ${e.message}`); return null; }
-  if (list.note) log(`WARNING: KiCad's libraries: ${list.note}`, 'warn');
+  if (list.note) uiLog(`WARNING: KiCad's libraries: ${list.note}`, 'warn');
   const search = h('input', { type: 'search', placeholder: 'Search libraries…', spellcheck: 'false', 'data-field': 'kicad-search' });
   const rows = h('table', { class: 'kicad-libraries' }), content = h('div', { class: 'kicad-content' });
   let picked = null, importBtn = null, opening = 0;   // (a library picked: { library, boxes: Map(name → checkbox) })
@@ -38,7 +38,7 @@ export async function browseKicadDialog() {
     try { r = await api.kicadLibrary(l.identifier); } catch (e) { logError(`${l.name}: ${e.message}`); return; }
     if (k !== opening) return;   // (another one picked meanwhile)
     picked = { library: l, boxes: new Map() };
-    log(`${l.name} ${l.version} (${l.licence || 'no licence'}): ${r.cached ? 'kept from before' : 'fetched'}, ${r.contents.length} symbol librar${r.contents.length === 1 ? 'y' : 'ies'}, ${r.footprints} footprint(s)`, 'info');
+    uiLog(`${l.name} ${l.version} (${l.licence || 'no licence'}): ${r.cached ? 'kept from before' : 'fetched'}, ${r.contents.length} symbol librar${r.contents.length === 1 ? 'y' : 'ies'}, ${r.footprints} footprint(s)`, 'info');
     content.append(h('div', { class: 'hint' }, 'Tick the symbol libraries to import: their parts are the project\'s circuits\' parts, as KiCad wrote them.'));
     for (const c of r.contents) {
       const box = h('input', { type: 'checkbox', checked: c.parts > 0, 'data-lib': c.name });

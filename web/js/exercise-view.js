@@ -13,7 +13,7 @@
 import { h, dialog } from './ui.js';
 import { api } from './api.js';
 import { S, findDoc, openDoc, setDirty } from './app.js';
-import { log, startRun } from './console.js';
+import { log, startRun, uiLog } from './console.js';
 import { saveAll } from './processes.js';
 import { getLanguage, onLanguageChange } from './i18n.js';
 import { mountSideFold } from './side-fold.js';
@@ -73,10 +73,10 @@ export async function exerciseDialog() {
 
 async function createExercise(name) {
   const tp = await topPorts(name);
-  if (tp.error) { log(`ERROR: no exercise made: ${tp.error}.`, 'err'); return; }
+  if (tp.error) { uiLog(`ERROR: no exercise made: ${tp.error}.`, 'err'); return; }
   const file = exerciseFileOf(tp.top, (await api.project(name)).fileTree || []);
   await api.writeFile(name, file, `${JSON.stringify(newExercise(tp), null, 2)}\n`);
-  log(`${file}: a new exercise of ${tp.top}, its ports from the top and a first visible test.`, 'ok', { diag: false });
+  uiLog(`${file}: a new exercise of ${tp.top}, its ports from the top and a first visible test.`, 'ok', { diag: false });
   await openExercise(file);
 }
 
@@ -86,11 +86,11 @@ export async function openExercise(path) {
   if (findDoc(id)) return openDoc({ id });
   const pj = S.project.name;
   let text;
-  try { text = await api.readFile(pj, path); } catch (e) { log(`ERROR: ${path} cannot be read: ${e.message}`, 'err'); return null; }
+  try { text = await api.readFile(pj, path); } catch (e) { uiLog(`ERROR: ${path} cannot be read: ${e.message}`, 'err'); return null; }
   // (another project opened meanwhile: not opened in it, #1231, #4764)
   if (S.project?.name !== pj) return null;
   let ex;
-  try { ex = JSON.parse(text); } catch (e) { log(`ERROR: ${path} is not JSON (${e.message}): open it as a text file.`, 'err'); return null; }
+  try { ex = JSON.parse(text); } catch (e) { uiLog(`ERROR: ${path} is not JSON (${e.message}): open it as a text file.`, 'err'); return null; }
   return openDoc({ id, path, title: path.split('/').pop(), tooltip: path, icon: 'file', create: (el, doc) => mountExercise(el, doc, path, ex) });
 }
 
@@ -173,7 +173,7 @@ function mountExercise(el, doc, path, ex) {
   }
   async function portsFromTop() {
     const tp = await topPorts(name);
-    if (tp.error) { log(`ERROR: the ports are not taken from the top: ${tp.error}.`, 'err'); return; }
+    if (tp.error) { uiLog(`ERROR: the ports are not taken from the top: ${tp.error}.`, 'err'); return; }
     Object.assign(ex, { top: tp.top, ports: tp.ports });
     log(`${path}: the top ${tp.top}, ${tp.ports.map(p => `${p.name} (${p.dir}, ${p.width})`).join(', ')}`, 'ok', { diag: false });
     props.render();
@@ -185,24 +185,24 @@ function mountExercise(el, doc, path, ex) {
   async function referenceFromProject() {
     if (!await saveAll()) return;
     const { reference, problems } = projectReference(await projectSubmission(name), dir);
-    if (problems.length) { for (const m of problems) log(`ERROR: no reference made: ${m}`, 'err'); return; }
+    if (problems.length) { for (const m of problems) uiLog(`ERROR: no reference made: ${m}`, 'err'); return; }
     ex.reference = reference;
-    log(`${path}: the reference, the project's design: ${reference.files.map(f => f.path).join(', ')}`, 'ok', { diag: false });
+    uiLog(`${path}: the reference, the project's design: ${reference.files.map(f => f.path).join(', ')}`, 'ok', { diag: false });
     edited();
   }
   // Expected from the Reference (#3831): the selected vectors test's rows filled with the reference's outputs, where its
   // text is (the exercise, or its file beside it)
   async function expectedOutputs() {
     const x = ex.tests?.[sel];
-    if (x?.kind !== 'vectors') { log('ERROR: Expected from the Reference fills a vectors test: select one.', 'err'); return; }
+    if (x?.kind !== 'vectors') { uiLog('ERROR: Expected from the Reference fills a vectors test: select one.', 'err'); return; }
     if (!await saveAll()) return;
     const read = await withFileTexts(ex, p => api.readFile(name, p), dir);
     const r = read.problems.length ? { problems: read.problems.map(m => `${path}: ${m}`) } : expectedFromReference(read.exercise, read.exercise.tests[sel]);
-    if (r.problems.length) { for (const m of r.problems) log(`ERROR: test ${x.id}: ${m}`, 'err'); return; }
+    if (r.problems.length) { for (const m of r.problems) uiLog(`ERROR: test ${x.id}: ${m}`, 'err'); return; }
     const file = typeof x.vectors !== 'string' && typeof x.file === 'string' ? (dir ? `${dir}/${x.file}` : x.file) : null;
     if (file) await api.writeFile(name, file, r.text);
     else x.vectors = r.text;
-    log(`${file || path}: test ${x.id}, the expected outputs of its ${r.rows} row(s) from the reference.`, 'ok', { diag: false });
+    uiLog(`${file || path}: test ${x.id}, the expected outputs of its ${r.rows} row(s) from the reference.`, 'ok', { diag: false });
     if (!file) { props.render(); edited(); } else { results = null; render(); }
   }
   // (the equivalence tests' Yosys, as Verify Equivalence's: the page's worker, #3217)
@@ -236,7 +236,7 @@ function mountExercise(el, doc, path, ex) {
   const off = onLanguageChange(() => { render(); props.render(); });
   render();
   props.render();
-  for (const m of exerciseProblems(ex, path)) log(`WARNING: ${m}`, 'warn');
+  for (const m of exerciseProblems(ex, path)) uiLog(`WARNING: ${m}`, 'warn');
   root.dataset.ready = '1';
   return {
     exercise: () => ex, run,

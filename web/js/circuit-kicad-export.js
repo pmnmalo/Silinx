@@ -6,7 +6,7 @@
 import { h, dialog, downloadText } from './ui.js';
 import { api } from './api.js';
 import { S } from './app.js';
-import { log, logError } from './console.js';
+import { log, logError, uiLog } from './console.js';
 import { icLibrary, partsPackage, EXPORTED_ICS, EXPORTED_PARTS } from '/core/kicad-export.js';
 import { isKicadPartFile } from '/core/circuit-kicad.js';
 import { browserCodec } from '/core/zip.js';
@@ -31,7 +31,7 @@ export async function exportIcsDialog(m) {
   if (!ok) return null;
   const types = mine.checked ? used : EXPORTED_ICS;
   downloadText('silinx-ics.kicad_sym', icLibrary(types));
-  log(`silinx-ics.kicad_sym written: ${types.length} IC(s) of the library as KiCad symbols (${types.join(', ')})`, 'info');
+  uiLog(`silinx-ics.kicad_sym written: ${types.length} IC(s) of the library as KiCad symbols (${types.join(', ')})`, 'info');
   return true;
 }
 

@@ -6,7 +6,7 @@
 import { api } from './api.js';
 import { moveFolder, dropFolder } from './app.js';
 import { confirmDlg } from './ui.js';
-import { log } from './console.js';
+import { uiLog } from './console.js';
 import { filesState } from './state-files.js';
 import { layoutPlan } from '/core/system-layout.js';
 
@@ -31,6 +31,6 @@ export async function saveNodeFolders(before, after, renames) {
     if (!dir) continue;
     const trash = !api.standalone || api.keepsTrash;
     if (await confirmDlg('Remove Node', `Delete the folder '${dir}' of the removed node ${id} and the ${files.length} file(s) in it from the project?${trash ? '\n(They are moved to the workspace\'s .trash folder, from where you can move them back.)' : ''}\n\n${files.slice(0, 12).join('\n')}${files.length > 12 ? '\n…' : ''}`)) await dropFolder(dir);
-    else log(`Folder ${dir} of the removed node ${id} kept.`, 'info');
+    else uiLog(`Folder ${dir} of the removed node ${id} kept.`, 'info');
   }
 }

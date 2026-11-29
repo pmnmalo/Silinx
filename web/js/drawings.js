@@ -13,7 +13,7 @@ import { modulesFromLibrary } from '/core/schdoc.js';
 import { modelRunners } from '/core/circuit-live-model.js';
 import { S, activateDoc, closeDocByPath, compileProject, findDoc, flushDoc, hdlInProject, moduleInfo, openDoc,
   openFile, setDirty, status } from './app.js';
-import { appLog, commandError, commandWarning, dropRun, log, logError, logWarning } from './console.js';
+import { appLog, commandError, commandWarning, dropRun, log, logError, logWarning, uiLog } from './console.js';
 import { newerDrawing, olderDrawing } from '/core/doc-format.js';
 import { designOnly, hdlStatus, hdlWarning } from './design-only.js';
 import { getNotation } from './notation.js';
@@ -186,8 +186,8 @@ export async function convertToAsm(mod) {
   if (filesState.fileTree.includes(target) && !await confirmDlg('Convert to State Machine', `${target} already exists. Overwrite it?`)) return;
   const model = { ...r.model, generatedFile: info.file };
   await api.writeFile(S.project.name, target, JSON.stringify(model, null, 2));
-  log(`'${mod}' converted to the ASM chart ${target}; it stays in sync with ${info.file}.`, 'ok');
-  for (const w of r.warnings || []) log(`WARNING: ${target}: ${w}`, 'warn');
+  uiLog(`'${mod}' converted to the ASM chart ${target}; it stays in sync with ${info.file}.`, 'ok');
+  for (const w of r.warnings || []) uiLog(`WARNING: ${target}: ${w}`, 'warn');
   await reloadProject(false);
   openAsm(target);
 }
@@ -286,8 +286,8 @@ export async function convertToFsm(mod) {
   if (filesState.fileTree.includes(target) && !await confirmDlg('Convert to State Diagram', `${target} already exists. Overwrite it?`)) return;
   const model = { ...r.model, generatedFile: info.file };
   await api.writeFile(S.project.name, target, JSON.stringify(model, null, 2));
-  log(`'${mod}' converted to the state diagram ${target}; it stays in sync with ${info.file}.`, 'ok');
-  for (const w of r.warnings || []) log(`WARNING: ${target}: ${w}`, 'warn');
+  uiLog(`'${mod}' converted to the state diagram ${target}; it stays in sync with ${info.file}.`, 'ok');
+  for (const w of r.warnings || []) uiLog(`WARNING: ${target}: ${w}`, 'warn');
   await reloadProject(false);
   openFsm(target);
 }
@@ -304,7 +304,7 @@ async function fsmToAsmChart(fsmPath) {
   delete asm.generatedFile; delete asm.base;
   const target = `${dir}/${name}.asm.json`;
   await api.writeFile(S.project.name, target, JSON.stringify(asm, null, 2));
-  log(`State diagram '${fsmPath}' -> ASM chart ${target} (module '${name}'; not linked to the diagram).`, 'ok');
+  uiLog(`State diagram '${fsmPath}' -> ASM chart ${target} (module '${name}'; not linked to the diagram).`, 'ok');
   await reloadProject(false);
   openAsm(target);
 }
@@ -323,7 +323,7 @@ async function asmToFsmDiagram(asmPath) {
   delete m.generatedFile; delete m.base;
   const target = `${dir}/${name}.fsm.json`;
   await api.writeFile(S.project.name, target, JSON.stringify(m, null, 2));
-  log(`ASM chart '${asmPath}' -> state diagram ${target} (module '${name}'; not linked to the chart).`, 'ok');
+  uiLog(`ASM chart '${asmPath}' -> state diagram ${target} (module '${name}'; not linked to the chart).`, 'ok');
   await reloadProject(false);
   openFsm(target);
 }
@@ -342,7 +342,7 @@ async function fsmTruthTables(fsmPath) {
     await api.writeFile(S.project.name, target, JSON.stringify({ ...t.doc, name }, null, 2));
     made.push(target);
   }
-  log(`State diagram '${fsmPath}' -> Boolean algebra ${made.join(', ')} (next-state and output logic of the ${m.encoding} encoding; unused codes are don't cares).`, 'ok');
+  uiLog(`State diagram '${fsmPath}' -> Boolean algebra ${made.join(', ')} (next-state and output logic of the ${m.encoding} encoding; unused codes are don't cares).`, 'ok');
   await reloadProject(false);
   for (const f of made.reverse()) await openTt(f);
 }
@@ -765,13 +765,13 @@ export async function convertToSchematic(mod) {
     for (const [p, role] of Object.entries(r.newFiles)) { const nf = pj.files?.find(f => f.path === p); if (nf && nf.role !== role) { nf.role = role; roles = true; } }
     if (roles) { delete pj.fileTree; S.project = pj; await saveProjectJson(); }
     const { blocks, drawn } = r.counts;
-    log(`'${mod}' converted to the schematic ${target} (${drawn} symbol${drawn === 1 ? '' : 's'} drawn, ${blocks} HDL block${blocks === 1 ? '' : 's'} keeping the HDL that is not drawn): it is now the module's base, ${r.hdlPath} generated from it.`, 'ok');
+    uiLog(`'${mod}' converted to the schematic ${target} (${drawn} symbol${drawn === 1 ? '' : 's'} drawn, ${blocks} HDL block${blocks === 1 ? '' : 's'} keeping the HDL that is not drawn): it is now the module's base, ${r.hdlPath} generated from it.`, 'ok');
     for (const p of Object.keys(r.newFiles)) {
       log(p === r.hdlPath ? `'${mod}' taken out of ${r.kept.join(', ')} into ${p}: the other design units of ${r.kept.length === 1 ? 'that file' : 'those files'} stay there.`
         : `The other design units of ${r.hdlPath} moved to ${p}.`, 'info');
     }
-    for (const p of Object.keys(r.writes).filter(p => r.writes[p] == null)) log(`${p} removed: what it held is in ${r.hdlPath}.`, 'info');
-    for (const w of r.warnings) log(`WARNING: ${w}`, 'warn');
+    for (const p of Object.keys(r.writes).filter(p => r.writes[p] == null)) uiLog(`${p} removed: what it held is in ${r.hdlPath}.`, 'info');
+    for (const w of r.warnings) uiLog(`WARNING: ${w}`, 'warn');
     await reloadProject(false);
     markStale();
     openSch(target);
@@ -831,11 +831,11 @@ export async function drawingsAsBase() {
       if (stamped !== hdl) await api.writeFile(S.project.name, hdlPath, stamped);
       log(next === old ? `${f} is now the base of ${hdlPath} (its base until now): that file is what the ${noun} makes, generated from it from now on.`
                        : `${f} made again from ${hdlPath} (its base until now) and now its base: that file is generated from the ${noun} from now on.`, 'info');
-      for (const w of warnings) log(`WARNING: ${f}: ${w}`, 'warn');
+      for (const w of warnings) uiLog(`WARNING: ${f}: ${w}`, 'warn');
     } else {
       S.project.excluded = [...new Set([...(S.project.excluded || []), f])];
       await saveProjectJson();
-      log(`WARNING: ${f} had its HDL ${hdlPath} as the base and cannot be made again from it (${why}): ${hdlPath} is kept as it is, a plain HDL module, and ${f} is removed from the project (the file stays in the project folder).`, 'warn');
+      uiLog(`WARNING: ${f} had its HDL ${hdlPath} as the base and cannot be made again from it (${why}): ${hdlPath} is kept as it is, a plain HDL module, and ${f} is removed from the project (the file stays in the project folder).`, 'warn');
     }
     n++;
   }

@@ -9,7 +9,7 @@
 import { h, dialog } from './ui.js';
 import { api } from './api.js';
 import { S, findDoc, openDoc } from './app.js';
-import { log, startRun } from './console.js';
+import { log, startRun, uiLog } from './console.js';
 import { saveAll } from './processes.js';
 import { inView } from './design.js';
 import { getLanguage, onLanguageChange, t } from './i18n.js';
@@ -97,7 +97,7 @@ export async function guidedLabsDialog() {
   if (!S.project) return;
   const name = S.project.name;
   const [{ labs, problems }, all] = await Promise.all([projectLabs(name), readProgress(name)]);
-  for (const m of problems) log(`WARNING: ${m}`, 'warn');
+  for (const m of problems) uiLog(`WARNING: ${m}`, 'warn');
   let close;
   const rows = labs.map(l => {
     const p = labProgress(all, l.lab);
@@ -160,7 +160,7 @@ function mountLab(el, doc, lab) {
   const save = () => {
     const text = progressText(all);
     const done = (saving.get(name) || Promise.resolve()).then(() => api.writeFile(name, PROGRESS_FILE, text))
-      .catch(e => log(`WARNING: the lab's progress is not saved (${PROGRESS_FILE}: ${e.message})`, 'warn'));
+      .catch(e => uiLog(`WARNING: the lab's progress is not saved (${PROGRESS_FILE}: ${e.message})`, 'warn'));
     saving.set(name, done);
     return done;
   };
@@ -199,11 +199,11 @@ function mountLab(el, doc, lab) {
       const lines = checkLines(lab, step, result, lang());
       log(`\n${lines[0]}\n`, 'hdr', { diag: false });
       for (const l of lines.slice(1, -1)) log(l, 'warn');
-      if (!result.ok && step.hint) log(`Hint: ${localize(step.hint, lang())}`, '', { diag: false });
+      if (!result.ok && step.hint) uiLog(`Hint: ${localize(step.hint, lang())}`, '', { diag: false });
       log(lines.at(-1), result.ok ? 'ok' : 'warn', { diag: false });
-      if (result.ok) { const next = nextOpen(lab, p, p.step); if (next) p.step = next; else log(`Every step of the lab "${localize(lab.title, lang())}" is done.`, 'ok', { diag: false }); }
+      if (result.ok) { const next = nextOpen(lab, p, p.step); if (next) p.step = next; else uiLog(`Every step of the lab "${localize(lab.title, lang())}" is done.`, 'ok', { diag: false }); }
       await save();
-    } catch (e) { log(`ERROR: ${e.message}`, 'err'); }
+    } catch (e) { uiLog(`ERROR: ${e.message}`, 'err'); }
     busy = false;
     render();
   }
@@ -211,7 +211,7 @@ function mountLab(el, doc, lab) {
     delete all[lab.id];
     p = labProgress(all, lab);
     await save();
-    log(`Lab "${localize(lab.title, lang())}" restarted: no step done.`, '', { diag: false });
+    uiLog(`Lab "${localize(lab.title, lang())}" restarted: no step done.`, '', { diag: false });
     render();
   }
   // the lab's file saved again (labFileSaved): its new steps, texts and checks, the steps done kept by their ids and the
@@ -223,7 +223,7 @@ function mountLab(el, doc, lab) {
     const k = lab.steps.findIndex(s => s.id === shown);
     if (k >= 0) p.step = k + 1;
     doc.lab = lab;
-    log(`Lab "${localize(lab.title, lang())}" read again from ${path}: its steps as saved, the steps done kept.`, '', { diag: false });
+    uiLog(`Lab "${localize(lab.title, lang())}" read again from ${path}: its steps as saved, the steps done kept.`, '', { diag: false });
     render();
   }
   const off = onLanguageChange(render);

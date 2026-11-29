@@ -6,7 +6,7 @@
 // alone, in the System editor's Try it panel, its links' open ends as Emulate Node's). A run goes on for its time.
 import { S, app } from './app.js';
 import { h, dialog } from './ui.js';
-import { logError, log } from './console.js';
+import { logError, log, uiLog } from './console.js';
 import { shownSystem } from './design-system.js';
 import { saveProjectJson } from './design.js';
 import { designState } from './state-design.js';
@@ -102,7 +102,7 @@ export async function simulationProperties() {
     stimulus = stimulus.slice(4);
     await api.writeFile(S.project.name, stimulus, newStimulus());
     await app.reloadProject();
-    log(`Simulation Properties: ${stimulus} made, the System's stimulus file (its controls and the text typed, at their times).`);
+    uiLog(`Simulation Properties: ${stimulus} made, the System's stimulus file (its controls and the text typed, at their times).`);
   }
   const pj = withSimulateSettings(S.project, sys, { nodes: boxes.filter(b => b.checked).map(b => b.value), ms: Number(time.value), stimulus }, filesState.fileTree || []);
   if (pj.error) { logError(`Simulation Properties: ${pj.error}`); return; }

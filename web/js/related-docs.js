@@ -7,7 +7,7 @@
 import { h } from './dom.js';
 import { S, closeDoc, findDoc, openDoc, openFile } from './app.js';
 import { api } from './api.js';
-import { log } from './console.js';
+import { log, uiLog } from './console.js';
 import { getNotation } from './notation.js';
 import { cState } from './state-c.js';
 
@@ -25,9 +25,9 @@ export async function openFsmAsm(path) {
   const { fsmToAsm, fsmErrors, normalizeFsm } = await import('/core/fsm.js');
   const pj = S.project.name;
   let m;
-  try { m = normalizeFsm(await model(path, 'fsm', 'fsmEditor')); } catch (e) { log(`ERROR: Cannot open ${path}: ${e.message}`, 'err'); return null; }
+  try { m = normalizeFsm(await model(path, 'fsm', 'fsmEditor')); } catch (e) { uiLog(`ERROR: Cannot open ${path}: ${e.message}`, 'err'); return null; }
   const errs = fsmErrors(m);
-  if (errs.length) { log(`ERROR: The ASM chart of "${path}": ${errs.map((x) => x.message).join('; ')}`, 'err'); return null; }
+  if (errs.length) { uiLog(`ERROR: The ASM chart of "${path}": ${errs.map((x) => x.message).join('; ')}`, 'err'); return null; }
   const { mountAsmEditor } = await import('./asm-editor.js');
   if (S.project?.name !== pj) return null;   // another project opened meanwhile
   const id = `fsmasm:${path}`;
@@ -51,7 +51,7 @@ export async function openAsmFsm(path) {
   const pj = S.project.name;
   let m;
   try { m = asmToFsm(await model(path, 'asm', 'asmEditor'), { notation: getNotation() }); }   // (#3915)
-  catch (e) { log(`ERROR: The state diagram of "${path}": ${base(path)} cannot be shown as a state diagram: ${e.message}`, 'err'); return null; }
+  catch (e) { uiLog(`ERROR: The state diagram of "${path}": ${base(path)} cannot be shown as a state diagram: ${e.message}`, 'err'); return null; }
   const { mountFsmEditor } = await import('./fsm-editor.js');
   if (S.project?.name !== pj) return null;
   const id = `asmfsm:${path}`;

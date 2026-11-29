@@ -17,7 +17,7 @@ import { countEvent } from './analytics.js';
 import { S, activateDoc, app, closeDoc, findDoc, moduleInfo, openDoc, openFile, projectBoard, status, withPrimitives } from './app.js';
 import { asSsim, benchItems, treeItems } from './tasks-sim-tree.js';
 import { mountSimPages } from './tasks-sim-files.js';
-import { appLog, commandError, commandInfo, log, logError, logInfo, setDiagnostics, showConsolePage, simDiagnostics, startRun } from './console.js';
+import { appLog, commandError, commandInfo, log, logError, logInfo, setDiagnostics, showConsolePage, simDiagnostics, startRun, uiLog } from './console.js';
 import { reloadProject } from './project.js';
 import { boardConstraints, generateSimModel, readBuildFile, runImpl } from './implement.js';
 import { ucfPort } from './drawings.js';
@@ -52,7 +52,7 @@ async function netlistSources(step, { hier = false, action = 'Simulate', title =
     if (!m) return null;
   }
   const stage = { postsynth: 'synth', posttrans: 'translate', postmap: 'map', postpar: 'par' }[step];
-  if (procState.status[stage] === 'stale' || procState.status[step] === 'stale') log(`WARNING: the ${name.toLowerCase()} model is older than the sources (run "${EXTRA_STEPS[step]}" again to update it).`, 'warn');
+  if (procState.status[stage] === 'stale' || procState.status[step] === 'stale') uiLog(`WARNING: the ${name.toLowerCase()} model is older than the sources (run "${EXTRA_STEPS[step]}" again to update it).`, 'warn');
   // the Board Emulator runs the design's own model when the simulation's has the test bench's generics (#622:
   // blinky's divider of 2 would make it blink millions of times a second)
   const file = action === 'Emulate' && m.board?.path ? m.board.path : m.path;
@@ -65,8 +65,8 @@ async function netlistSources(step, { hier = false, action = 'Simulate', title =
       const { parseSdf, annotateSdf } = await import('/core/sdf.js');
       const a = annotateSdf(raw, 'vhdl', parseSdf(await api.readFile(S.project.name, m.sdf)));
       raw = a.text;
-      log(`Timing: ${m.sdf} (${a.annotated} instances with their delays).`);
-    } catch (e) { log(`WARNING: the model is simulated without its timing (${m.sdf}: ${e.message}).`, 'warn'); }
+      uiLog(`Timing: ${m.sdf} (${a.annotated} instances with their delays).`);
+    } catch (e) { uiLog(`WARNING: the model is simulated without its timing (${m.sdf}: ${e.message}).`, 'warn'); }
   }
   const { scalarizeNetlist, regroupNetlist } = await import('/core/netlist-hier.js');
   // single-bit nets simulate several times faster than netgen's vector signals (same behaviour);
@@ -78,7 +78,7 @@ async function netlistSources(step, { hier = false, action = 'Simulate', title =
     try {
       const design = elaborate(compile(designState.sources.filter(x => inView(x.role, false) && (x.lang === 'vhdl' || x.lang === 'verilog'))), S.project.top);
       text = regroupNetlist(raw, (design.top?.children || []).map(c => c.name)).text;
-    } catch (e) { log(`WARNING: technology schematic shown flat (${e.message})`, 'warn'); }
+    } catch (e) { uiLog(`WARNING: technology schematic shown flat (${e.message})`, 'warn'); }
   }
   const net = { path: file, lang: verilog ? 'verilog' : 'vhdl', text, role: 'design', netlist: step };
   return [...primitiveSources([net]), net];
@@ -129,7 +129,7 @@ async function openSilinxTechSchematic(mod) {
     file = await netlistOf();
   }
   let json;
-  try { json = await readBuildFile(file || `build/open/${top}.json`); } catch (e) { log(`ERROR: Technology Schematic: no netlist of '${top}' (${e.message}): run Synthesize.`, 'err'); return; }
+  try { json = await readBuildFile(file || `build/open/${top}.json`); } catch (e) { uiLog(`ERROR: Technology Schematic: no netlist of '${top}' (${e.message}): run Synthesize.`, 'err'); return; }
   setStatus('tech', 'running');
   status(`Reading the netlist of ${top}…`);
   let groups;
@@ -139,7 +139,7 @@ async function openSilinxTechSchematic(mod) {
   } catch { /* the instances from the netlist's names */ }
   const { technologyNetlist } = await import('/core/fpga/techview.js');
   let r;
-  try { r = technologyNetlist(json, { groups }); } catch (e) { setStatus('tech', 'err'); log(`ERROR: Technology Schematic: ${e.message}`, 'err'); status('Ready'); return; }
+  try { r = technologyNetlist(json, { groups }); } catch (e) { setStatus('tech', 'err'); uiLog(`ERROR: Technology Schematic: ${e.message}`, 'err'); status('Ready'); return; }
   const blocks = Object.entries(r.groups);
   log(`Technology Schematic of '${top}': the netlist of the Silinx toolchain's synthesis (${file || `build/open/${top}.json`}), ${r.cells} cells${blocks.length ? ` in ${blocks.length} block(s): ${blocks.map(([g, n]) => `${g} (${n})`).join(', ')}` : ''}.`, 'info');
   const net = { path: (file || `build/open/${top}.json`).replace(/\.json$/, '_tech.vhd'), lang: 'vhdl', text: r.text, role: 'design', netlist: 'open' };
@@ -158,8 +158,8 @@ export async function openSchematic(mod, { netlist = null, task = netlist ? null
   const design = elaborate(lib, mod);
   const diags = diagsFor(lib, design);
   setDiagnostics(diags);
-  if (!design.top) { log(`ERROR: cannot elaborate '${mod}'`, 'err'); showConsolePage('errors'); return; }
-  if (diags.some(d => d.severity === 'error')) log(`Schematic of '${mod}' generated with errors (see Errors tab).`, 'err', { diag: false });   // (its errors listed: #4728)
+  if (!design.top) { uiLog(`ERROR: cannot elaborate '${mod}'`, 'err'); showConsolePage('errors'); return; }
+  if (diags.some(d => d.severity === 'error')) uiLog(`Schematic of '${mod}' generated with errors (see Errors tab).`, 'err', { diag: false });   // (its errors listed: #4728)
   setStatus(netlist ? 'tech' : sim ? 'rtl-sim' : 'rtl', diags.some(d => d.severity === 'error') ? 'warn' : 'ok');
   const kindName = netlist ? 'Technology' : 'RTL';
   const { mountSchEditor } = await import('./sch-editor.js');
@@ -216,7 +216,7 @@ export async function openSchematic(mod, { netlist = null, task = netlist ? null
           } else ed.setDoc(doc);
           drawBar(inst);
           setTimeout(() => ed.fit?.(), 50);
-        } catch (e) { log(`ERROR: ${kindName} schematic of ${inst.module}: ${e.message}`, 'err'); }
+        } catch (e) { uiLog(`ERROR: ${kindName} schematic of ${inst.module}: ${e.message}`, 'err'); }
         finally { status('Ready'); }
       };
       show(design.top);
@@ -241,7 +241,7 @@ async function readDataFiles() {
 export async function runSimulation(mod, model, { stale } = {}) {
   countEvent('simulate');
   try { return await runSimulationInner(mod, model, stale); }
-  catch (e) { setStatus(model ? `sim-${model}` : 'sim-run', 'err'); log(`ERROR: simulation: ${e.message}`, 'err'); }
+  catch (e) { setStatus(model ? `sim-${model}` : 'sim-run', 'err'); uiLog(`ERROR: simulation: ${e.message}`, 'err'); }
 }
 async function runSimulationInner(mod, model, stale) {
   if (!await saveAll()) return;
@@ -367,7 +367,7 @@ async function confirmElabErrors(title, lib, design) {
   setDiagnostics(diagsFor(lib, design));
   // (listed in the Errors tab by setDiagnostics: not again, #4728)
   for (const d of errs.slice(0, 20)) log(`ERROR: ${d.file ? `${d.file}${d.line ? `:${d.line}` : ''}: ` : ''}${d.message}`, 'err', { diag: false });
-  if (errs.length > 20) log(`… ${errs.length - 20} more error(s) in the Errors tab.`, 'err', { diag: false });
+  if (errs.length > 20) uiLog(`… ${errs.length - 20} more error(s) in the Errors tab.`, 'err', { diag: false });
   const missing = errs.filter(d => /not found/.test(d.message)).length;
   return !!await confirmDlg(title, `The design has ${errs.length} elaboration error(s)${missing ? `, ${missing} of them instances of cells or entities that have no model (they would do nothing)` : ''}:\n\n`
     + `${errs.slice(0, 5).map(d => `• ${d.message}`).join('\n')}${errs.length > 5 ? '\n• …' : ''}\n\nThe results will not match the hardware. Run anyway?`);
@@ -409,10 +409,10 @@ export async function openEmulator(mod, { scale, model = null, engine = null, qu
     design = elaborate(lib, mod);
     if (!design.top) throw new Error(design.diags.map(d => d.message).join('; ') || `cannot elaborate '${mod}'`);
     gens = model ? [] : timingGenerics(design.top?.params);   // a netlist has its constants built in
-  } catch (e) { if (quiet) log(`ERROR: Board Emulator: cannot build the design: ${e.message}`, 'err', EMU); else commandError('Board Emulator', `Cannot build the design: ${e.message}`); return; }
+  } catch (e) { if (quiet) uiLog(`ERROR: Board Emulator: cannot build the design: ${e.message}`, 'err', EMU); else commandError('Board Emulator', `Cannot build the design: ${e.message}`); return; }
   if (quiet ? diagsFor(lib, design).some(d => (d.severity || 'error') === 'error') : !await confirmElabErrors('Board Emulator', lib, design)) return;
   const assignments = filesState.ucfText ? readPins(S.project.device, filesState.ucfText, { ports: design.top.ports.map(ucfPort) }).assignments : {};
-  if (!filesState.ucfText) log('WARNING: the project has no UCF: the ports are not connected to the board (use I/O Pin Planning).', 'warn');
+  if (!filesState.ucfText) uiLog('WARNING: the project has no UCF: the ports are not connected to the board (use I/O Pin Planning).', 'warn');
   const files = await readDataFiles();
   const { mountEmulator, emulatorYosys } = await import('./emulator.js');
   // the engine: the one asked for (the Engine selector), else the user's last choice, else the compiled one,
@@ -457,7 +457,7 @@ export async function openEmulator(mod, { scale, model = null, engine = null, qu
         // (what the emulator says of the design, in the console after the line that opens it, #2718)
         const notes = [];
         let headed = false;   // (its first line written)
-        const onNote = (text, kind = '') => (headed ? log(`Board Emulator: ${text}`, kind, EMU) : notes.push([text, kind]));
+        const onNote = (text, kind = '') => (headed ? uiLog(`Board Emulator: ${text}`, kind, EMU) : notes.push([text, kind]));
         const view = mountEmulator(el, { onNote, design: r.design, board: withHeaderModules(board, r.design.top.ports, assignments), assignments, title: `${mod}${model ? ` — ${SIM_MODEL_NAMES[model]} netlist` : ''}`, files,
           timing: { gens, scale: r.scale, onChange: (k) => setTimeout(() => openEmulator(mod, { scale: k, model, engine }), 0) },
           model: { current: model, available: models, names: SIM_MODEL_NAMES,
@@ -480,7 +480,7 @@ export async function openEmulator(mod, { scale, model = null, engine = null, qu
           await loadUcfText();
           if (closed || designNow() === ran) return;
           if (!model) { openEmulator(mod, { scale: doc.scale, model, engine, quiet: true }); return; }
-          if (!said) { said = true; log(`Board Emulator: the design changed — the ${SIM_MODEL_NAMES[model]} netlist emulated is the one before; emulate it again to update it.`, 'warn', EMU); }
+          if (!said) { said = true; uiLog(`Board Emulator: the design changed — the ${SIM_MODEL_NAMES[model]} netlist emulated is the one before; emulate it again to update it.`, 'warn', EMU); }
         }, 800);
       };
       addEventListener('silinx:design-changed', changed);

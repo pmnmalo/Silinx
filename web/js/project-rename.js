@@ -5,7 +5,7 @@
 // cursors) under the new name. Refused, said in the console, while a process of it runs or while it is shared live.
 import { api } from './api.js';
 import { h, dialog } from './ui.js';
-import { log, logInfo } from './console.js';
+import { log, logInfo, uiLog } from './console.js';
 import { S } from './app.js';
 import { prefKey } from './prefs.js';
 import { reloadProject, updateTitle, renderStartPage } from './project.js';
@@ -75,7 +75,7 @@ async function renameOpenProject(from, to) {
   if (open) { if (!await saveAll()) return false; stopWatching(); }
   try { await api.renameProject(from, to); } catch (e) {
     if (open) watchProject(from);
-    log(`ERROR: Rename Project: ${e.message}`, 'err');
+    uiLog(`ERROR: Rename Project: ${e.message}`, 'err');
     return false;
   }
   moveProjectPrefs(from, to);

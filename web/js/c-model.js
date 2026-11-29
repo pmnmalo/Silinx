@@ -3,7 +3,7 @@
 // sequential one's _step, to use as a model of the design in C (a test bench of its own, teaching).
 import { h } from './dom.js';
 import { S, closeDoc, findDoc, openDoc, withPrimitives } from './app.js';
-import { log, showConsolePage } from './console.js';
+import { log, showConsolePage, uiLog } from './console.js';
 import { compile, elaborate } from '/core/compile.js';
 import { designState } from './state-design.js';
 
@@ -13,12 +13,12 @@ export async function openCModel(mod) {
   const srcs = designState.sources.filter((s) => (s.lang === 'vhdl' || s.lang === 'verilog') && s.role !== 'sim');
   const design = elaborate(compile(withPrimitives(srcs)), mod);
   if (!design.top || design.diags.some((d) => d.severity === 'error')) {
-    log(`ERROR: '${mod}' does not elaborate: correct it first.`, 'err');
+    uiLog(`ERROR: '${mod}' does not elaborate: correct it first.`, 'err');
     showConsolePage('errors');
     return null;
   }
   const r = hdlToCSafe(design);
-  if (!r.ok) { log(`ERROR: the C model of '${mod}': ${r.errors.join('; ')}`, 'err'); return null; }
+  if (!r.ok) { uiLog(`ERROR: the C model of '${mod}': ${r.errors.join('; ')}`, 'err'); return null; }
   log(`The C model of '${mod}': ${r.clock ? `sequential, ${r.top}_step a rising edge of ${r.clock}` : 'combinational'}.`, 'ok');
   const id = `cmodel:${mod}`;
   const old = findDoc(id);

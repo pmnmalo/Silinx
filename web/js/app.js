@@ -31,7 +31,7 @@ import { primitiveTemplates } from '/core/prim-templates.js';
 import { deviceFamily } from '/packages/silinx-fpga/src/parts.js';
 import { projectBoardOf } from '/core/devices.js';
 import { setActionRunner, longPressMenu } from './ui.js';
-import { appLog, clearConsole, log, logError, logInfo, logLine, logWarning, renderDiagnostics, setDiagnostics, showConsolePage } from './console.js';
+import { appLog, clearConsole, log, logError, logInfo, logLine, logWarning, renderDiagnostics, setDiagnostics, showConsolePage, uiLog } from './console.js';
 import { watchStale } from './stale-page.js';
 import { isOwnFailure } from './own-error.js';
 import { renderTeachingPage } from './teaching-page.js';
@@ -481,7 +481,7 @@ export async function flushDoc(doc, opts) {
   try {
     doc._saving = history.unrecorded(() => doc.save(opts));
     await doc._saving;
-    if (doc._saveFailed) { doc._saveFailed = false; log(`${doc.path || doc.title} saved.`, 'ok'); }
+    if (doc._saveFailed) { doc._saveFailed = false; uiLog(`${doc.path || doc.title} saved.`, 'ok'); }
     // edited while it was being saved (the save marked it clean): those edits are saved next
     if (doc._edits !== edits) setDirty(doc, true);
     dispatchEvent(new CustomEvent('silinx:doc-saved', { detail: { doc } }));   // (I/O Pin Planning follows its file's editor, #5788)
@@ -497,7 +497,7 @@ export async function flushDoc(doc, opts) {
     }
   } catch (e) {
     // keep the changes and retry; report once until it works again
-    if (!doc._saveFailed) log(`ERROR: cannot save ${doc.path || doc.title}: ${e.message}. Your changes are kept and saved as soon as it is possible again.`, 'err');
+    if (!doc._saveFailed) uiLog(`ERROR: cannot save ${doc.path || doc.title}: ${e.message}. Your changes are kept and saved as soon as it is possible again.`, 'err');
     doc._saveFailed = true;
     doc.dirty = true; doc.tab.classList.add('dirty');
     clearTimeout(doc._autosave);
@@ -807,19 +807,19 @@ async function boot() {
   const followed = /^#(view|follow|edit)=/.test(location.hash) ? await (await import('./collab-follow.js')).startFollowing()
     : resumed?.role === 'follower' && await (await import('./collab-follow.js')).resumeFollowing(resumed);
   // (one pasted into this tab's address bar later: only the fragment changes, the page is not loaded again, #3318)
-  log(`${PRODUCT} ${VERSION_LABEL} Project Navigator — HDL design, schematics, behavioural simulation and Xilinx FPGA implementation/programming.`, 'info');
+  uiLog(`${PRODUCT} ${VERSION_LABEL} Project Navigator — HDL design, schematics, behavioural simulation and Xilinx FPGA implementation/programming.`, 'info');
   if (retiredInterface()) appLog('The ISE style interface is retired: Silinx opens in the Silinx interface.', 'info');   // (once: the preference migrated, #6331; in the interface's language)
   if (api.standalone) {
     const st = await api.initStorage().catch(() => api.storage());
     const where = st.kind === 'folder' ? `in the folder '${st.folder}' on the disk (File > Use Browser Storage to keep them in this browser)`
       : `in this browser (File > Export Project (.zip)… to keep a copy${st.supported ? '; File > Open Workspace Folder… keeps them in a folder on the disk' : ''})`;
-    log(`Browser edition: projects are stored ${where}. Implement Design and Generate Programming File run the Silinx toolchain here (the Spartan-3E, the Spartan-6 of the Nexys3 and the Atlys, and the Artix-7 of the Basys 3 and the Nexys A7); Configure Target Device programs the FPGA of the board and its Platform Flash over USB (Chrome / Edge).`, 'info');
+    uiLog(`Browser edition: projects are stored ${where}. Implement Design and Generate Programming File run the Silinx toolchain here (the Spartan-3E, the Spartan-6 of the Nexys3 and the Atlys, and the Artix-7 of the Basys 3 and the Nexys A7); Configure Target Device programs the FPGA of the board and its Platform Flash over USB (Chrome / Edge).`, 'info');
     if (st.needsPermission) log(st.permissionPending ? `Waiting for the browser's permission to the workspace folder '${st.remembered}'…` : `The workspace folder '${st.remembered}' needs the browser's permission again: Start page > Reopen ${st.remembered}.`, st.permissionPending ? 'info' : 'warn');   // (late: web/js/storage-late.js, #4656)
-    if (api.devSite) log(`Development edition (built from main, not a release): its projects are kept apart from the stable edition's, ${new URL('../', location).href} (a workspace folder on the disk can be opened by both).`, 'warn');
+    if (api.devSite) uiLog(`Development edition (built from main, not a release): its projects are kept apart from the stable edition's, ${new URL('../', location).href} (a workspace folder on the disk can be opened by both).`, 'warn');
     updateStorageStatus();
     persistBrowserStorage(st, log);   // (the browser's storage kept when the disk runs short, #4960: not waited for)
   }
-  try { S.devices = await api.devices(); } catch (e) { log(`ERROR: cannot reach the Silinx server: ${e.message}`, 'err'); }
+  try { S.devices = await api.devices(); } catch (e) { uiLog(`ERROR: cannot reach the Silinx server: ${e.message}`, 'err'); }
   // the start-up checks' warnings are in the Warnings tab until a project opens, as the lines written before
   // them: when their answer comes after a project was opened (the last one, reopened while the checks run),
   // they are in the console only; they were in the tabs or not by which came first (#339)
@@ -827,13 +827,13 @@ async function boot() {
   api.toolchain().then(tc => {
     S.toolchain = tc;
     const opts = { diag: procState.diagsCleared === cleared };
-    if (tc.ise.mode === 'silinx') log(`Toolchain: ${tc.ise.reason}.`, 'ok', opts);
-    else log(`Toolchain: ISE ${tc.ise.available ? 'available' : 'not available'} (${tc.ise.mode}: ${tc.ise.reason}).`, tc.ise.available ? 'ok' : 'warn', opts);
+    if (tc.ise.mode === 'silinx') uiLog(`Toolchain: ${tc.ise.reason}.`, 'ok', opts);
+    else uiLog(`Toolchain: ISE ${tc.ise.available ? 'available' : 'not available'} (${tc.ise.mode}: ${tc.ise.reason}).`, tc.ise.available ? 'ok' : 'warn', opts);
     renderProcesses();
     // (the browser edition reaches no programmer: it says so in its own startup line)
     if (api.standalone || api.following) return;
     const progs = Object.entries(tc.programmers).filter(([, v]) => v.found).map(([k]) => k);
-    log(`Programmers found: ${progs.length ? progs.join(', ') : 'none (install openFPGALoader, xc3sprog, Digilent Adept or ISE iMPACT)'}`, progs.length ? 'ok' : 'warn', opts);
+    uiLog(`Programmers found: ${progs.length ? progs.join(', ') : 'none (install openFPGALoader, xc3sprog, Digilent Adept or ISE iMPACT)'}`, progs.length ? 'ok' : 'warn', opts);
   }).catch(() => {}).finally(() => { startState.startupChecked = true; });   // (the start-up lines all written: the UI tests wait for it)
   import('./skins.js').then(m => m.startSkins()).catch(e => console.error(e));   // (the window's skin, after start-up: #6347)
   renderHierarchy();
@@ -874,6 +874,6 @@ window.SilinxApp = app;
 // Console and the Errors tab, not lost (#408); the browser's console keeps its stack. Only Silinx's own:
 // another script's (an extension's, a host application's) is left to the browser's console (#997)
 window.addEventListener('unhandledrejection', e => {
-  if (isOwnFailure(e.reason)) log(`ERROR: ${e.reason?.message || e.reason}`, 'err');
+  if (isOwnFailure(e.reason)) uiLog(`ERROR: ${e.reason?.message || e.reason}`, 'err');
 });
 boot();

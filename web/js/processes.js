@@ -15,7 +15,7 @@ import { designSize, hdlCheck } from '/core/hdl-check.js';
 import { checkLive } from './hdl-check-client.js';
 import { S, flushDoc, openFile, openFpgaView, openImpact, openPinPlanner, openSummary,
   status, viewRoots, withPrimitives } from './app.js';
-import { log, logError, logInfo, showProblems, setDiagnostics, startRun } from './console.js';
+import { logError, logInfo, showProblems, setDiagnostics, startRun, uiLog } from './console.js';
 import { diagLocation } from '/core/message.js';
 import { backAnnotatePins, checkUcfFile, generateSimModel, postParTiming, runImpl, stopProcesses,
   synthOpen, textPowerReport, worst } from './implement.js';
@@ -298,7 +298,7 @@ export async function runProcess(p) {
   if (procState.busy && ISE_PROCS.includes(p.id)) { logError('An implementation is already running (use Stop to cancel it)'); return; }
   if (p.onTop && !await topConfirmed(p.label, p.onTop)) return;
   try { await p.run(); }
-  catch (e) { log(`ERROR: ${e.message}`, 'err'); console.error(e); }
+  catch (e) { uiLog(`ERROR: ${e.message}`, 'err'); console.error(e); }
 }
 
 // Synthesis, implementation and emulation work on the project's top module (#223): when the module
@@ -345,7 +345,7 @@ export function diagsFor(lib, design, extra = []) {
 export async function saveAll({ quiet = false } = {}) {
   const unsaved = [];
   for (const d of docsState.docs) if (!await flushDoc(d) && !(d.project && d.project !== S.project?.name)) unsaved.push(d.path || d.title);
-  if (unsaved.length && !quiet) log(`ERROR: ${unsaved.join(', ')} could not be saved: stopped, so as not to use the older ${unsaved.length > 1 ? 'files' : 'file'} on disk`, 'err');
+  if (unsaved.length && !quiet) uiLog(`ERROR: ${unsaved.join(', ')} could not be saved: stopped, so as not to use the older ${unsaved.length > 1 ? 'files' : 'file'} on disk`, 'err');
   return !unsaved.length;
 }
 
@@ -354,7 +354,7 @@ export async function saveAll({ quiet = false } = {}) {
 export async function checkSyntax(mod, sim = false, { hierarchy = false } = {}) {
   const id = sim ? 'sim-check' : 'check';
   try { return await checkSyntaxInner(mod, sim, id, hierarchy); }
-  catch (e) { setStatus(id, 'err'); log(`ERROR: ${e.message}`, 'err'); return false; }
+  catch (e) { setStatus(id, 'err'); uiLog(`ERROR: ${e.message}`, 'err'); return false; }
 }
 async function checkSyntaxInner(mod, sim, id, hierarchy) {
   if (!await saveAll()) { setStatus(id, 'err'); return false; }
@@ -530,6 +530,6 @@ export async function restoreImplStatus({ fromReports = false } = {}) {
   }
   const fresh = !saved || saved.fingerprint === sourcesFingerprint();
   for (const id of IMPL_IDS) if (status[id]) procState.status[id] = fresh || status[id] === 'err' ? status[id] : 'stale';
-  if (!fresh) log('Sources changed since the last implementation run: processes marked out of date.', 'info');
+  if (!fresh) uiLog('Sources changed since the last implementation run: processes marked out of date.', 'info');
   renderProcesses();
 }

@@ -10,7 +10,7 @@ import { api } from './api.js';
 import { mountSideFold } from './side-fold.js';
 import { panelToggle } from './narrow.js';
 import { prefKey } from './prefs.js';
-import { log } from './console.js';
+import { uiLog } from './console.js';
 import { markLines } from './editor.js';
 import { S, findDoc, openFile, openFpgaView } from './app.js';
 import { betweenPaths, pathHighlight } from '/packages/silinx-fpga/src/index.js';
@@ -48,7 +48,7 @@ async function showPath(p, { fpga = false, from = null } = {}) {
   marked = [];
   markedFrom = from;
   const files = Object.keys(hl.files);
-  if (!files.length) log(`The logic of the path to ${end(p.stages.at(-1))} could not be traced back to its source lines.`);
+  if (!files.length) uiLog(`The logic of the path to ${end(p.stages.at(-1))} could not be traced back to its source lines.`);
   for (const f of [...files].reverse()) {
     const d = await openFile(f);
     if (d?.editor) { markLines(d.editor, hl.files[f]); marked.push(d); }

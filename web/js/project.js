@@ -8,7 +8,7 @@ import { PRODUCT, VERSION_LABEL } from '/core/version.js';
 import { isTrusted, untrustedNotice } from '/core/trust.js';
 import { S, closeAllDocs, compileProject, renderFilesPage, renderLibsPage, showLeftPage, fixMissingTops,
   restoreViewState, openSummary } from './app.js';
-import { appLog, commandError, log, logError, logWarning, renderDiagnostics, trustAction } from './console.js';
+import { appLog, commandError, log, logError, logWarning, renderDiagnostics, trustAction, uiLog } from './console.js';
 import { newerProject } from '/core/doc-format.js';
 import { drawingsAsBase, adoptDrawnHdl, drawnHdlClashes } from './drawings.js';
 import { renderProcesses, restoreImplStatus, reservedNameDiags } from './processes.js';
@@ -139,7 +139,7 @@ export async function trustProject(name) {
   await api.trustProject(name);
   if (S.project?.name === name) { delete S.project.trusted; delete S.project.madeBy; }
   for (const b of document.querySelectorAll('#console-log .ln-trust, #console-errors .ln-trust')) if (b.dataset.trust === name) b.disabled = true;
-  log(`Project "${name}" trusted: Xilinx ISE and programming a board or a PROM may run for it.`, 'ok');
+  uiLog(`Project "${name}" trusted: Xilinx ISE and programming a board or a PROM may run for it.`, 'ok');
   return true;
 }
 
@@ -414,7 +414,7 @@ export async function copyBrowserProjects() {
   const folder = api.storage().folder;
   log(r.copied.length ? `Copied ${r.copied.length} project(s) from the browser's storage into the folder '${folder}': ${r.copied.join(', ')}.`
     : `No project copied into the folder '${folder}'.`, r.copied.length ? 'ok' : 'info');
-  for (const n of r.skipped) log(`WARNING: project '${n}' was not copied: the folder '${folder}' already has a project of that name.`, 'warn');
+  for (const n of r.skipped) uiLog(`WARNING: project '${n}' was not copied: the folder '${folder}' already has a project of that name.`, 'warn');
   if (!document.querySelector('.left-page[data-page=start]').hidden) renderStartPage();
   return r;
 }
