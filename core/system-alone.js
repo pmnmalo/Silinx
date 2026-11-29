@@ -113,6 +113,12 @@ export const runName = (verb, ids) => (ids?.length === 1 ? `${verb} Node ${ids[0
 
 /** A System's run time by default (ms): Simulate System's, the MCP simulate's. */
 export const SIMULATE_MS = 100;
+/** A System's longest run (ms). */
+export const SIMULATE_MS_MAX = 10000;
+
+/** Why `ms` cannot be a System's run time (ms), or null: Simulation Properties', the dialog's and the MCP simulate's one
+ *  check (#6257). */
+export const runTimeRefusal = ms => (Number(ms) > 0 && Number(ms) <= SIMULATE_MS_MAX ? null : `its run's time: more than 0 and at most ${SIMULATE_MS_MAX} ms (10 s)`);
 
 /** The project `pj`'s Simulation Properties (silinx.json's `system.simulate`, #5581's part 3) for `sys`: { nodes (the ids
  *  Simulate System runs, null: every node), ms (its run's time), stimulus (its stimulus file, or null) }. */
@@ -126,7 +132,7 @@ export function simulateSettingsOf(pj, sys) {
 /** Why the Simulation Properties `{ nodes, ms, stimulus }` cannot be (`files` the project's paths), or null. */
 function simulateRefusal(sys, { nodes, ms, stimulus }, files) {
   if (nodes != null && !runnableNodes(sys).every(id => nodes.includes(id))) { const why = runRefusal(sys, nodes); if (why) return why; }
-  if (ms != null && !(Number(ms) > 0 && Number(ms) <= 10000)) return 'its run\'s time: from 0 to 10000 ms (10 s)';
+  if (ms != null && runTimeRefusal(ms)) return runTimeRefusal(ms);
   if (stimulus && !/\.stim\.json$/i.test(stimulus)) return `${stimulus}: a stimulus file is a .stim.json`;
   if (stimulus && files && !files.includes(stimulus)) return `${stimulus}: no such file in the project`;
   return null;

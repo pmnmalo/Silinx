@@ -93,7 +93,7 @@ uiTest('#5581 a System\'s Emulate: its tree, a node emulated alone (its link\'s 
   assert.deepEqual(await page.eval(() => [...document.querySelectorAll('.dlg .sys-emu-props input')].map((b) => [b.value, b.checked])), [['uno', true], ['fpga', true]]);
   // (none ticked: refused beside its fields)
   await page.eval(() => { for (const b of document.querySelectorAll('.dlg .sys-emu-props input')) b.checked = false; [...document.querySelectorAll('.dlg .btn')].find((b) => b.textContent === 'OK').click(); });
-  assert.equal(await page.eval(() => { const e = document.querySelector('.dlg .sys-emu-props .dlg-err'); return e.hidden ? null : e.textContent; }), 'Tick at least one node');
+  assert.equal(await page.eval(() => { const e = document.querySelector('.dlg .sys-emu-props .dlg-err'); return e.hidden ? null : e.textContent; }), 'no node of uart_avr is chosen to run');   // (core's refusal, the MCP's, #6257)
   await page.eval(() => { document.querySelector('.dlg .sys-emu-props input[value=fpga]').checked = true; [...document.querySelectorAll('.dlg .btn')].find((b) => b.textContent === 'OK').click(); });
   await page.waitConsole(/^Emulation Properties: Emulate System runs fpga$/m);
   const json = () => JSON.parse(fs.readFileSync(path.join(env.server.workspace, 'SysEmuTree/silinx.json'), 'utf8'));

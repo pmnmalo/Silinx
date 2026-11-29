@@ -12,7 +12,7 @@ import { saveProjectJson } from './design.js';
 import { nodeConstraintsProcs } from './system-constraints-ui.js';
 import { deviceMenu, pinsTags } from './device-menu.js';
 import { mcuBoard } from '/core/system-doc.js';
-import { runnableNodes, emulateNodesOf, withEmulateNodes } from '/core/system-alone.js';
+import { runnableNodes, emulateNodesOf, withEmulateNodes, runRefusal } from '/core/system-alone.js';
 import { MODEL_NAMES, nodeModels, emulateModelsOf, withEmulateModels } from '/core/system-models.js';
 import { withShield } from '/core/processor-shield.js';
 
@@ -69,12 +69,13 @@ export async function emulationProperties() {
   const chosen = emulateModelsOf(S.project, sys);
   const selects = sys.nodes.filter(n => n.kind === 'fpga').map(n => h('select', { class: 'sys-emu-model', 'data-node': n.id },
     ...['rtl', ...nodeModels(n)].map(m => h('option', { value: m, selected: (chosen[n.id] ?? 'rtl') === m }, MODEL_NAMES[m]))));
-  const why = h('div', { class: 'dlg-err', hidden: true }, 'Tick at least one node');   // (beside its fields, docs/UI-GUIDELINES.md)
+  const why = h('div', { class: 'dlg-err', hidden: true });   // (beside its fields, docs/UI-GUIDELINES.md)
   const body = h('div', { class: 'sys-emu-props' }, h('label', {}, 'The nodes Emulate System runs:'),
     ...boxes.map(b => h('label', { class: 'check' }, b, h('span', { 'data-no-i18n': '' }, b.value))),
     ...(selects.length ? [h('label', {}, 'Each FPGA node\'s model:'), ...selects.map(x => h('label', { class: 'sys-emu-model-row' }, h('span', { 'data-no-i18n': '' }, x.dataset.node), x))] : []), why);
   const ok = await dialog({ title: 'Emulation Properties', body, buttons: [
-    { label: 'OK', primary: true, value: true, validate: () => { why.hidden = boxes.some(b => b.checked); return why.hidden; } },
+    // (core's refusal, the MCP's too, #6257)
+    { label: 'OK', primary: true, value: true, validate: () => { why.textContent = runRefusal(sys, boxes.filter(b => b.checked).map(b => b.value)) ?? ''; why.hidden = !why.textContent; return why.hidden; } },
     { label: 'Cancel', value: null }] });
   if (!ok) return;
   let pj = withEmulateNodes(S.project, sys, boxes.filter(b => b.checked).map(b => b.value));
