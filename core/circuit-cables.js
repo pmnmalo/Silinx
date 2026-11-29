@@ -8,7 +8,7 @@
 // analyzeSystem: TX crossed with RX, an FPGA's port on its package pin), each from one board part's pin to the other's.
 // The bench is the one source of truth: its cables are the System's links (benchLinks), nothing kept in step elsewhere.
 // Isomorphic module.
-import { linkEnd } from './system-doc.js';
+import { linkEnd, mcuBoard } from './system-doc.js';
 import { isName } from './ident.js';
 const lc = (s) => String(s ?? '').toLowerCase();
 
@@ -124,3 +124,29 @@ export function withCableLinks(sys, circuits, { isBoard }) {
   }
   return links.length === (sys?.links ?? []).length ? sys : { ...sys, links };
 }
+
+// a board's node's id by default, its board's (the examples' own: uno, esp32, pico, pic; an FPGA board's fpga)
+const NODE_BASE = { 'arduino-uno': 'uno', 'arduino-nano': 'nano', 'esp32-devkitc': 'esp32', pico: 'pico', 'pico-w': 'pico', 'explorer-1632': 'pic' };
+
+/**
+ * A board part placed on the bench `m` (its id `partId`; #6328's third step): its node of the System `sys`. A part
+ * labelled with a node's id that is on its board is that node's already (null: nothing to do); else a node of its board is
+ * added (`addNode`, core/system-edit.js's: a microcontroller's, its UARTs its interfaces, or an FPGA's), its id the
+ * label's when free, else its board's (uno, esp32, fpga…), and the part labelled with it. `defOf(type)`: a part's
+ * definition. Returns { model, system, id } or null or { error }.
+ */
+export function placeBoard(m, sys, partId, { defOf, addNode, freeId }) {
+  const p = (m.parts ?? []).find((x) => lc(x.id) === lc(partId)), d = p && defOf(p.type);
+  if (!p || d?.kind !== 'board') return null;
+  const named = sys.nodes.find((n) => lc(n.id) === lc(p.label || p.id));
+  if (named && named.board === d.board) return null;
+  const mcu = !!mcuBoard(d.board), want = p.label && !named ? p.label : NODE_BASE[d.board] ?? (mcu ? 'mcu' : 'fpga');
+  // (beside the System's other nodes in its diagram)
+  const x = Math.max(-300, ...sys.nodes.map((n) => n.x ?? 0)) + 300;
+  const r = addNode(sys, { kind: mcu ? 'mcu' : 'fpga', board: d.board, id: freeId(sys, want), x, y: 0 });
+  if (r.error) return r;
+  return { model: { ...m, parts: m.parts.map((x) => (x === p ? { ...x, label: r.id } : x)) }, system: r.system, id: r.id };
+}
+
+/** What placing a board said (the Circuit editor's console line, the MCP's edit_circuit's): its node added, its part. */
+export const boardNodeText = (id, title, partId) => `${id}: a node of the System, its ${title} (${partId}, labelled ${id})`;

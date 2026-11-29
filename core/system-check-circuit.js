@@ -59,3 +59,7 @@ export function withBenchCables(sys, circuits, { err }) {
   }
   return links.length === (sys.links ?? []).length ? sys : { ...sys, links };
 }
+
+/** The System's benches with no board on them yet (#6328: a new System project's, empty): their node ids, lower case
+ *  (`circuits`: { path: its circuit, normalized }). They join nothing yet and are not said to. */
+export const emptyBenches = (sys, circuits) => new Set(sys.nodes.filter((n) => n.circuit && circuits?.[n.circuit] && !circuits[n.circuit].parts.some((p) => isBoard(p.type))).map((n) => lc(n.id)));

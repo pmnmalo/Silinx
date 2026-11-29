@@ -7,7 +7,8 @@
 import { popupMenu } from './ui.js';
 import { partDef, partPins } from '/core/circuit-parts.js';
 import { normalizeCircuit } from '/core/circuit.js';
-import { addCable, cableWires, cableLabel } from '/core/circuit-cables.js';
+import { addCable, cableWires, cableLabel, placeBoard, boardNodeText } from '/core/circuit-cables.js';
+import { addNode, freeId } from '/core/system-edit.js';
 import { analyzeSystem } from '/core/system-check.js';
 
 const isBoard = (t) => partDef(t)?.kind === 'board';
@@ -15,8 +16,8 @@ const CONSTRAINTS = /\.(ucf|xdc|pcf|lpf|cst|ccf|qsf)$/i;
 // a board part's pins on the grid, with what its definition says of each (its name, its package pin)
 const pinsOf = (p) => { const d = partDef(p.type); return partPins(p).map((q) => ({ ...d.pins.find((x) => x.n === q.n), x: q.x, y: q.y })); };
 
-/** { available(), cables() (the drawing's: [{ cable, label, wires }]), click(hit, event) (true: the Cable tool's), reset() }
- *  of mountCircuitEditor. */
+/** { available(), cables() (the drawing's: [{ cable, label, wires }]), click(hit, event) (true: the Cable tool's),
+ *  placed(partId) (a part placed: a board's node added, #6328), reset() } of mountCircuitEditor. */
 export function mountCircuitCables({ M, bench, applyEdit, setTool, status }) {
   let pending = null, memo = { key: null, list: null };
   const ctx = () => { const b = bench?.(); return b?.system?.nodes?.some((n) => n.circuit === b.path) ? b : null; };
@@ -59,5 +60,16 @@ export function mountCircuitCables({ M, bench, applyEdit, setTool, status }) {
     if (r.error) { status(r.error, true); return; }
     if (applyEdit({ model: normalizeCircuit(r.model) }, { kind: 'cable', id: r.id })) setTool('select');
   }
-  return { available: () => !!ctx(), cables, click, reset: () => { pending = null; } };
+  // a board placed on the bench (#6328's third step): its node added to the System (written by the bench's saveSystem),
+  // the part labelled with it, said in the console
+  async function placed(id) {
+    const b = ctx();
+    const r = b?.saveSystem ? placeBoard(M(), b.system, id, { defOf: partDef, addNode, freeId }) : null;
+    if (!r) return;
+    if (r.error) { status(r.error, true); return; }
+    if (!applyEdit({ model: normalizeCircuit(r.model) }, { kind: 'part', id })) return;
+    await b.saveSystem(r.system);
+    status(boardNodeText(r.id, partDef(M().parts.find((p) => p.id === id).type).title, id));
+  }
+  return { available: () => !!ctx(), cables, click, placed, reset: () => { pending = null; } };
 }

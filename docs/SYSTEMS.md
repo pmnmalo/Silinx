@@ -481,7 +481,7 @@ it needs the emulation.
 ## The System document
 
 A **System** (`<name>.sys.json`, `core/system-doc.js`, #4697) is the top of a **System project**, a project kind of
-Silinx (#5041): New Project asks the kind first; its System choice makes one, empty or from the example `uart-avr` (#4702). A
+Silinx (#5041): New Project asks the kind first; its System choice makes one, on its bench (#6328) or from the example `uart-avr` (#4702). A
 System project has one System, shown in the Design pane as `[System]`, its nodes as branches under it (#5414, roadmap
 #5416's phase 2: `core/project-nodes.js` gives any project's nodes, the MCP's `project_info` too; an FPGA or a design
 project has one node, implicit, and its pane is drawn as before).
@@ -845,6 +845,13 @@ a cable refused (an end on no board of the bench, no interface, two kinds, an in
 link, an id a link's). Plain wires stay wires, pin to pin. In a run (Simulate, Try it, Emulate, the MCP's `simulate`), a bench's cables are the System's links
 (`withCableLinks`, core/system-run.js systemInputs: the System it runs, `inputs.system`): their traffic decoded, their
 terminals and checks a stored link's; a cable refused is left out of the run (the check says why).
+
+**A System project starts on a bench** (#6328's third step): a new System project's one node is its bench (`bench`, its
+circuit `bench/bench.circ.json`, empty: core/system-doc.js `newSystemFiles`, both stores and the MCP's `new_project`).
+A board placed on the bench (the Circuit editor's Parts panel, the MCP's `edit_circuit` `add`) adds its node to the
+System (core/circuit-cables.js `placeBoard`: a microcontroller's, its UARTs its interfaces, or an FPGA's; its id the
+part's label when free, else its board's: `uno`, `esp32`, `fpga`…), the part labelled with it, said in the console
+(`uno: a node of the System, its Arduino Uno (A1, labelled uno)`); a part already labelled with its node, nothing.
 
 ## The System's actions
 

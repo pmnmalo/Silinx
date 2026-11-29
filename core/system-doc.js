@@ -192,5 +192,18 @@ export function linkEnd(end) {
 }
 
 /** A new System project's System document (#4702): its path, `<project>.sys.json` at the project's root, and its text
- *  (no node yet), as New Project writes it in both stores and the MCP's new_project. */
+ *  (no node yet): a processor board's Board project's first step, an FPGA project made a System project. */
 export const newSystemFile = name => ({ path: `${name}.sys.json`, text: writeSystem(newSystem(name)) });
+
+/** A new System project's bench's circuit (#6328's third step, the assembly model), its node's id `bench`. */
+export const BENCH_PATH = 'bench/bench.circ.json';
+const BENCH_ID = 'bench';
+/** A new System project's files (#6328): its System document, its one node the bench (a circuit node, its circuit
+ *  `bench/bench.circ.json`), and the bench, empty, its boards placed on it by the user (each a node of the System);
+ *  `bench` false: the System document alone, no node (a processor board's Board project's first step). */
+export function newSystemFiles(name, lang = 'vhdl', { bench: withBench = true } = {}) {
+  if (!withBench) return [newSystemFile(name)];
+  const sys = { ...newSystem(name), nodes: [{ id: BENCH_ID, kind: 'circuit', circuit: BENCH_PATH, interfaces: [], x: 0, y: 0 }] };
+  const bench = { format: 'silinx-circuit', version: 1, name: BENCH_ID, lang: lang === 'verilog' ? 'verilog' : 'vhdl', parts: [], wires: [] };
+  return [{ path: `${name}.sys.json`, text: writeSystem(sys) }, { path: BENCH_PATH, text: `${JSON.stringify(bench, null, 2)}\n` }];
+}

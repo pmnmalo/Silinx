@@ -54,11 +54,12 @@ test('new_project profile: logic, fpga (its default); kind and design_only its d
 test('#4702 #5440 new_project profile system or embedded: an empty System project, its System document, no board; refused with a board; its description says the profiles', async () => {
   const r = await call('new_project', { name: 'c1', profile: 'system' });
   assert.equal(r.isError, false, r.text);
-  assert.match(r.text, /^Empty System project 'c1' made: its System c1\.sys\.json \(no node yet\)\. Write its modules with write_file, its firmware \(\.hex, \.elf\), then edit_system\./);
+  assert.match(r.text, /^Empty System project 'c1' made: its System c1\.sys\.json, its one node its bench bench\/bench\.circ\.json \(#6328\)\. Place its boards on the bench \(edit_circuit add: each a node of the System\), join them with cables \(edit_circuit cable\), write their modules and firmware \(write_file\), then edit_system\./);
   const pj = await P.readProject('c1');
   assert.deepEqual([pj.kind, pj.profile, pj.board, pj.constraints, pj.top], [undefined, 'system', null, null, '']);   // (its profile, #5440)
   const sys = await call('check_system', { project: 'c1', file: 'c1.sys.json' });
-  assert.equal(sys.text.split('\n')[0], 'System c1: 0 nodes, 0 links');
+  assert.equal(sys.text.split('\n')[0], 'System c1: 1 node, 0 links');   // (its bench, #6328)
+  assert.deepEqual(sys.data.warnings, []);
   await fails('new_project', { name: 'c2', profile: 'system', board: 'basys2' }, 'a System project (profile system or embedded) has no board nor top document: its System (edit_system) names each FPGA node\'s board');
   assert.ok(!(await P.listProjects()).some(p => p.name === 'c2'), 'no project made');
   const tools = (await handle({ jsonrpc: '2.0', id: ++id, method: 'tools/list', params: {} })).result.tools;

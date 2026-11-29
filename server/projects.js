@@ -22,7 +22,7 @@ import { mapLimit, filesOf } from './concurrent.js';
 import { PROJECT_NAME_RE, projectNameError, sameProject } from '../core/project-name.js';
 import { DESIGN_KIND, boardRefusal, circuitExample, createRefusal, newSystemKind } from '../core/project-kind.js';
 import { exampleName } from '../core/examples.js';
-import { newSystemFile } from '../core/system-doc.js';
+import { newSystemFiles } from '../core/system-doc.js';
 import { newProjectJson, newProjectDirs, projectJsonText } from '../core/project-defaults.js';
 import { renameProblem, renamedFile } from '../core/project-rename.js';
 import { withFileLock } from './project-lock.js';
@@ -408,7 +408,7 @@ async function copyDir(src, dst, { skipRoot = null } = {}) {
 // trusted project (#2956, core/trust.js); the user's own (neither an import's nor the MCP's) recorded as trusted (#4735)
 // madeBy 'mcp': a project the MCP server makes, untrusted too, its messages saying so (#2981)
 // kind 'design': a design and simulation project (#3780, core/project-kind.js): an empty one, no board, no constraints
-export async function createProject({ name, template: given = 'empty', device, board, kind = null, fromOutside = false, madeBy = null }) {
+export async function createProject({ name, template: given = 'empty', device, board, kind = null, fromOutside = false, madeBy = null, bench = true }) {
   const template = exampleName(given);   // (an example's old name, #5894)
   // (a design project starts empty, a System one empty or from a System example: core/project-kind.js, #4702)
   const refused = createRefusal(kind, template);
@@ -464,8 +464,10 @@ export async function createProject({ name, template: given = 'empty', device, b
   // (core/project-defaults.js, as the browser edition's, #4766; Optimization Fast, #4828)
   const json = { ...newProjectJson(name, { device, board, kind }), ...(fromOutside ? { trusted: false } : {}), ...(madeBy === 'mcp' ? { trusted: false, madeBy } : {}) };
   await recordMade(dir, { fromOutside, madeBy });
-  // (a System project: its System document, its top, #4702; inside its folder as every project path, #5344)
-  if (newSystemKind(kind)) { const f = newSystemFile(name); await fs.writeFile(safeJoin(dir, f.path), f.text); }
+  // (a System project: its System document, its top, #4702; inside its folder as every project path, #5344; its bench,
+  // its one node, #6328)
+  // (`bench` false: a processor board's Board project's first step, its own System written next, #6328)
+  if (newSystemKind(kind)) for (const f of newSystemFiles(name, json.preferredLanguage, { bench: bench !== false })) { await fs.mkdir(path.dirname(safeJoin(dir, f.path)), { recursive: true }); await fs.writeFile(safeJoin(dir, f.path), f.text); }
   return writeProject(name, json);
 }
 

@@ -21,7 +21,7 @@ import { mcuBoard } from '../core/system-doc.js';
 import { flowFiles } from '../core/flow-files.js';
 import { topRefusal } from '../core/project-entries.js';
 import { makeSystemTop, makeNodeTop } from './mcp-system-top.js';
-import { isSystemFile } from '../core/system-doc.js';
+import { isSystemFile, BENCH_PATH } from '../core/system-doc.js';
 import { projectNodes } from '../core/project-nodes.js';
 import { projectAssemblies } from '../core/project-assembly.js';
 import { projectSystem } from '../core/project-system.js';
@@ -176,7 +176,7 @@ export const PROJECT_TOOLS = [
         if (board || variant || language !== undefined) throw toolError('a System project (profile system or embedded) has no board nor top document: its System (edit_system) names each FPGA node\'s board');
         try { await P.createProject({ name, kind: given, madeBy: 'mcp' }); } catch (e) { throw toolError(e.message); }
         const sys = `${name}.sys.json`;
-        return { text: `Empty System project '${name}' made: its System ${sys} (no node yet). Write its modules with write_file, its firmware (.hex, .elf), then edit_system.${UNTRUSTED}`, data: { project: name, kind: SYSTEM_KIND, mode: 'system', profile: given, board: null, system: sys, trusted: false } };
+        return { text: `Empty System project '${name}' made: its System ${sys}, its one node its bench ${BENCH_PATH} (#6328). Place its boards on the bench (edit_circuit add: each a node of the System), join them with cables (edit_circuit cable), write their modules and firmware (write_file), then edit_system.${UNTRUSTED}`, data: { project: name, kind: SYSTEM_KIND, mode: 'system', profile: given, board: null, system: sys, bench: BENCH_PATH, trusted: false } };
       }
       const designOnly = (given ?? 'fpga') === DESIGN_KIND;
       if (designOnly && (board || variant)) throw toolError('a Digital Logic project (profile logic) has no board: give profile logic or a board, not both');

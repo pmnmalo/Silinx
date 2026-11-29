@@ -24,7 +24,7 @@ import { ANCESTOR_FILE, isProjectId, originOf } from '../../core/project-rev.js'
 import { SYSTEM_KIND, DESIGN_KIND, boardRefusal, circuitExample, createRefusal, isDesignOnly, isSystemProject, newSystemKind } from '../../core/project-kind.js';
 import { exampleName } from '../../core/examples.js';
 import { profileOf } from '../../core/project-profile.js';
-import { newSystemFile } from '../../core/system-doc.js';
+import { newSystemFiles } from '../../core/system-doc.js';
 import { foldName, foldsToProjectFile, PROJECT_FILE, sameNameIn, spelledAs } from '../../core/fold-name.js';
 import { langOfPath } from '../../core/file-kinds.js';
 import { registerWritten, renameEntries, deleteEntries } from '../../core/project-entries.js';
@@ -614,7 +614,7 @@ export function projectOps(getStore, examples = {}, { beforeMigrate = null } = {
   const ops = {
     list: async () => (await S().list()).map(j => ({ name: j.name, device: j.device, top: j.top, board: j.board, modified: j.modified || 0 })),
     load: name => loaded(name),
-    create: async ({ name, template: given = 'empty', device, board, kind = null }) => {
+    create: async ({ name, template: given = 'empty', device, board, kind = null, bench = true }) => {
       const template = exampleName(given);   // (an example's old name, #5894)
       if (projectNameError(name)) fail(projectNameError(name));
       // (a design and simulation project, #3780: empty, no board, no constraints; the server's rule and messages)
@@ -660,8 +660,9 @@ export function projectOps(getStore, examples = {}, { beforeMigrate = null } = {
       }
       const json = newProjectJson(name, { device, board, kind });   // (core/project-defaults.js, as the server's, #4766)
       await recordOwn(name);
-      const sysFile = newSystemKind(kind) ? newSystemFile(name) : null;
-      await S().create(name, json, sysFile ? { [sysFile.path]: sysFile.text } : {}, { dirs: newProjectDirs(kind) });   // (none for a System project, #6111)
+      // (a System project: its System document and its bench, its one node, #6328)
+      const sysFiles = newSystemKind(kind) ? Object.fromEntries(newSystemFiles(name, json.preferredLanguage, { bench: bench !== false }).map((f) => [f.path, f.text])) : {};
+      await S().create(name, json, sysFiles, { dirs: newProjectDirs(kind) });   // (none for a System project, #6111)
       return clone(json);
     },
     /** A whole project at once (imports, bundles, copies): its description normalised (what it drops

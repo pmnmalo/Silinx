@@ -20,7 +20,7 @@ export async function newProcessorProject(name, board, { runtime, variant, langu
   // (checked before anything is made: the board, the runtime)
   const check = processorProject({ name, files: [] }, board, { runtime });
   if (check.error) throw toolError(check.error);
-  try { await P.createProject({ name, kind: 'embedded', madeBy: 'mcp' }); } catch (e) { throw toolError(e.message); }
+  try { await P.createProject({ name, kind: 'embedded', madeBy: 'mcp', bench: false }); } catch (e) { throw toolError(e.message); }   // (its System its own, no bench, #6328)
   const r = processorProject(await P.readProject(name), board, { runtime });
   for (const w of r.writes) await P.writeFile(name, w.path, w.text);
   await P.updateProject(name, () => r.project);

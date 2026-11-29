@@ -17,7 +17,7 @@ import { NODE_KINDS, LINK_KINDS, INTERFACE_KINDS, FRAME_RE, MCU_BOARDS, mcuBoard
 import { isName } from './ident.js';
 import { resolveBoard } from './devices.js';
 import { BAUDS } from './uart.js';
-import { checkCircuitFields, checkCircuitNodes, withBenchCables } from './system-check-circuit.js';
+import { checkCircuitFields, checkCircuitNodes, withBenchCables, emptyBenches } from './system-check-circuit.js';
 import { port } from './system-ports.js';
 import { endsProblem } from './system-links.js';
 import { usbError } from './usb-id.js';
@@ -83,8 +83,10 @@ export function analyzeSystem(sys, { modules = null, files = null, circuits = nu
   const nodes = checkNodes(sys, { modules, files, texts }, say);
   const used = checkLinks(sys, nodes, say, wires);
   for (const id of checkCircuitNodes(sys, { circuits, modules }, wires, say)) used.add(id);
-  // (a System of one node, a processor board's Board project's, #5756: nothing to join it to, no warning)
-  if (sys.nodes.length > 1) for (const n of sys.nodes) if (n.id && nodes.has(lc(n.id)) && !used.has(lc(n.id))) say.warn(`${n.id} joins nothing: no link reaches it`, node(n.id));
+  // (a System of one node, a processor board's Board project's, #5756: nothing to join it to, no warning; a bench with no
+  // board on it yet not counted, #6328)
+  const empty = emptyBenches(sys, circuits);
+  if (sys.nodes.filter((n) => !empty.has(lc(n.id))).length > 1) for (const n of sys.nodes) if (n.id && nodes.has(lc(n.id)) && !used.has(lc(n.id)) && !empty.has(lc(n.id))) say.warn(`${n.id} joins nothing: no link reaches it`, node(n.id));
   // (its constraints files' problems, after the System's own)
   for (const p of pinned?.problems ?? []) (p.severity === 'error' ? say.err : say.warn)(p.message, node(p.node));
   return { diags: out, wires, ports: nodePorts(nodes) };
