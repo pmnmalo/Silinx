@@ -1,0 +1,147 @@
+// Silinx - the System's node kinds (#6183, the architecture audit #5902 §11.3, docs/SYSTEMS.md "The node contract"):
+// one entry per kind of node, or per microcontroller's architecture, registered once. Each makes its node of the
+// contract (core/system-contract.js: run, save, restore, messages, its typed ports and fidelity notes) as the scheduler
+// drives it (an adapter: advanceTo, setPin…), and says what it shows as a terminal and what pulls a pin it drives.
+//
+//   id          'fpga', 'mcu:avr', 'mcu:pic24'…: the kind, then the architecture of a microcontroller's board
+//   kind, arch  the System document's node it makes: its kind (core/system-doc.js NODE_KINDS), its board's architecture
+//               (MCU_BOARDS); `run: true`, a node of the run with no node of its own in the document (a Zynq's PS, a
+//               board's USB serial terminal), made from the plan's entry
+//   create(n, ctx)  { node (the contract's), terminal (its console or traffic as a terminal: { received, send }, or
+//               null) }; ctx: { sys, plan, fpga: { id: { model, pins } }, firmware: { id: { name, data, files } } };
+//               null: a kind that is not simulated in a System (why: its text)
+//   pull(node, pin)  optional: whether the node's pin is pulled up now (a circuit's pin it drives weak while so)
+//   saves       how its state is saved: 'replay' (its inputs replayed on a new engine), 'engine' (its engine's own), or
+//               a refusal's text (an engine in a Worker of its own)
+//
+// nodeKindOf(n) finds a document node's kind: an unknown kind or architecture is an error, never an idle terminal.
+// Isomorphic ES module, no DOM.
+import { mcuBoard, linkEnd } from './system-doc.js';
+import { AdapterNode } from './system-contract.js';
+import { CompiledNode, COMPILED_FIDELITY } from './system-sim-compiled.js';
+import { AvrNode, AVR_FIDELITY } from './system-sim-avr.js';
+import { pic24Contract } from './system-sim-pic24.js';
+import { rp2040Contract, replOf } from './system-sim-rp2040.js';
+import { Esp32Node } from './system-sim-esp32.js';
+import { ZynqPsNode } from './system-sim-zynq.js';
+import { nodePs } from './zynq-ps-clocks.js';
+import { BrokerNode } from './system-mqtt.js';
+import { TerminalNode, TERMINAL_FIDELITY } from './system-sim-terminal.js';
+import { CircuitNode, CIRCUIT_FIDELITY } from './system-sim-circuit.js';
+
+/** Why an ESP32's state is not saved. */
+export const ESP32_REFUSAL = 'an ESP32 node\'s state cannot be saved: its MicroPython runs in a Worker of its own (or under JSPI), its engine made once';
+/** Why a Zynq PS's state is not saved. */
+export const PS_REFUSAL = 'a Zynq PS node\'s state cannot be saved: its program runs in a Worker of its own, its engine made once';
+
+/** A node of the contract's engine as a terminal: { received (its engine's now), send(bytes) (a control, kept for a
+ *  replay) }. */
+export const terminalView = node => ({ get received() { return node.engine.received; }, send: bytes => node.control('send', bytes) });
+
+const vio = n => mcuBoard(n.board)?.vio ?? null;
+// a microcontroller node's program or firmware
+const program = (n, ctx) => ctx.firmware?.[n.id];
+
+export const NODE_KIND_LIST = [
+  {
+    id: 'fpga', kind: 'fpga', saves: 'replay',
+    // (its module in Silinx's compiled engine, at its main clock's period)
+    create(n, ctx) {
+      const p = ctx.plan.fpga.find(x => x.id === n.id), m = ctx.fpga?.[n.id];
+      if (!m) throw new Error(`${n.id}: its module ${n.module} not compiled`);
+      return { node: new AdapterNode({ make: () => new CompiledNode({ ...m, period: p.clock.period }), fidelity: COMPILED_FIDELITY }), terminal: null };
+    },
+  },
+  {
+    id: 'mcu:avr', kind: 'mcu', arch: 'avr', saves: 'replay',
+    create: (n, ctx) => ({ node: new AdapterNode({ make: () => new AvrNode({ board: n.board, firmware: program(n, ctx) }), volts: vio(n), fidelity: AVR_FIDELITY }), terminal: null }),
+    pull: (node, pin) => !!node.engine.pulled?.(pin),
+  },
+  {
+    // (silinx-pic24's behind the contract, #5484: its inputs replayed on a new engine)
+    id: 'mcu:pic24', kind: 'mcu', arch: 'pic24', saves: 'replay',
+    create: (n, ctx) => ({ node: pic24Contract({ board: n.board, firmware: program(n, ctx) }), terminal: null }),
+    pull: (node, pin) => !!node.engine?.pulled?.(pin),
+  },
+  {
+    // (rp2040js on MicroPython or CircuitPython, its REPL a terminal of its own, `<id>.repl`, #5494, #5697; a Pico W's
+    // MQTT, #5500)
+    id: 'mcu:rp2040', kind: 'mcu', arch: 'rp2040', saves: 'replay',
+    create(n, ctx) {
+      const network = !!mcuBoard(n.board)?.network && n.interfaces.some(f => f.kind === 'mqtt');
+      const node = rp2040Contract({ board: n.board, program: program(n, ctx), runtime: n.runtime, files: program(n, ctx)?.files, network });
+      return { node, terminal: replOf({ node }) };
+    },
+  },
+  {
+    // (MicroPython in a Worker of its own, #5495: its console a terminal too)
+    id: 'mcu:esp32', kind: 'mcu', arch: 'esp32', saves: ESP32_REFUSAL,
+    create(n, ctx) {
+      const node = new AdapterNode({ make: () => new Esp32Node({ id: n.id, board: n.board, program: program(n, ctx), files: program(n, ctx)?.files }), refusal: ESP32_REFUSAL });
+      return { node, terminal: terminalView(node) };
+    },
+  },
+  {
+    id: 'circuit', kind: 'circuit', saves: 'replay',
+    create(n, ctx) {
+      const c = ctx.plan.circuits.find(x => x.id === n.id);
+      return { node: new AdapterNode({ make: () => new CircuitNode({ model: c.model, pins: c.pins }), fidelity: CIRCUIT_FIDELITY }), terminal: null };
+    },
+  },
+  {
+    // (an MQTT broker, #5500: a pin pair for each client its links join; its traffic's view, a terminal's)
+    id: 'broker', kind: 'broker', saves: 'replay',
+    create(n, ctx) {
+      const clients = ctx.sys.links.filter(l => l.kind === 'mqtt').map(l => [linkEnd(l.a), linkEnd(l.b)]).filter(es => es.some(e => e?.node === n.id)).map(es => es.find(e => e?.node !== n.id)?.node).filter(Boolean);
+      const node = new AdapterNode({ make: () => new BrokerNode({ clients }) });
+      return { node, terminal: terminalView(node) };
+    },
+  },
+  {
+    id: 'terminal', kind: 'terminal', saves: 'replay',
+    create(n) {
+      const u = n.interfaces.find(f => f.kind === 'uart');
+      const node = new AdapterNode({ make: () => new TerminalNode({ baud: u?.baud ?? 9600, frame: u?.frame ?? '8N1' }), fidelity: TERMINAL_FIDELITY });
+      return { node, terminal: terminalView(node) };
+    },
+  },
+  { id: 'design', kind: 'design', create: null, why: 'a design is no node of the run: its project simulates it' },
+  {
+    // (a Zynq FPGA node's PS, its program in a Worker of its own, #4689: the plan's ps entry, its FPGA node `node`)
+    id: 'zynq-ps', run: true, saves: PS_REFUSAL,
+    create(q, ctx) {
+      const n = ctx.sys.nodes.find(x => x.id === q.node);
+      return { node: new AdapterNode({ make: () => new ZynqPsNode({ id: q.id, ps: nodePs(n), program: ctx.firmware?.[q.id], pl: q.pl ?? null }), refusal: PS_REFUSAL }), terminal: null };
+    },
+  },
+  {
+    // (a processor board's USB serial port, #5885: the plan's usb entry)
+    id: 'usb-terminal', run: true, saves: 'replay',
+    create(u) {
+      const node = new AdapterNode({ make: () => new TerminalNode({ baud: u.baud, frame: u.frame }), fidelity: TERMINAL_FIDELITY });
+      return { node, terminal: terminalView(node) };
+    },
+  },
+];
+
+const BY_ID = new Map(NODE_KIND_LIST.map(k => [k.id, k]));
+
+/** A kind by its id ('fpga', 'mcu:avr', 'zynq-ps'…), or null. */
+export const nodeKind = id => BY_ID.get(id) ?? null;
+
+/** A System document node's kind (NODE_KIND_LIST's): an error for a kind or a microcontroller's architecture of none. */
+export function nodeKindOf(n) {
+  const docKinds = NODE_KIND_LIST.filter(k => !k.run && k.kind === n?.kind);
+  if (!docKinds.length) throw new Error(`${n?.id}: a node of no kind Silinx knows ('${n?.kind}')`);
+  if (!docKinds.some(k => k.arch)) return docKinds[0];
+  const arch = mcuBoard(n.board)?.arch, k = docKinds.find(x => x.arch === arch);
+  if (!k) throw new Error(`${n.id}: no simulation of the board '${n.board}'${arch ? ` (its architecture ${arch})` : ''}`);
+  return k;
+}
+
+/** A document node made a node of the run: { node, terminal } (its kind's create); an error for a kind not simulated. */
+export function createNode(n, ctx) {
+  const k = nodeKindOf(n);
+  if (!k.create) throw new Error(`${n.id}: ${k.why}`);
+  return k.create(n, ctx);
+}

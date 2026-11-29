@@ -254,3 +254,110 @@ export class NodeEngine {
 
   messages() { return this.node.messages(); }
 }
+
+// a value as plain data (a control's arguments kept for a replay: numbers, strings, lists of them)
+const plain = v => (v == null || typeof v !== 'object' ? v : JSON.parse(JSON.stringify(v)));
+
+/** The inputs and controls an AdapterNode keeps for a replay at most: past them (a long run, the System Emulator's),
+ *  its state is no longer saved, said so. */
+const REPLAY_LIMIT = 1 << 20;
+
+/**
+ * An adapter of the scheduler's (core/system-sim.js: advanceTo, setPin, value, nextEventTime…) behind the contract, as
+ * buildSystem adds every node (#6183, the architecture audit #5902): the scheduler drives it as its adapter, the contract
+ * runs, saves and restores it. make(): a new engine; ports, volts, lookahead and fidelity (its engine's when not given):
+ * the contract's; refusal: why its state cannot be saved (an engine in a Worker of its own: the ESP32's, the Zynq's PS), null
+ * when it can. Its state: the engine's own (save(), restore(s)) when it has them, else the inputs set and the controls
+ * called (a terminal's typed bytes, a circuit's switch: control(name, …args)), each at its time, replayed on a new engine
+ * made by make(), its set-up steps (setup(fn): a circuit pin's pull) applied again. `engine` is the engine now: read its
+ * views (a terminal's received bytes, a circuit's lamps) through it, never kept, a restore makes a new one.
+ */
+export class AdapterNode {
+  constructor({ make, ports = null, volts = null, lookahead, fidelity, refusal = null, limit = REPLAY_LIMIT }) {
+    if (typeof make !== 'function') throw new Error('a node\'s engine: make(), a function that makes it');
+    this.make = make;
+    this.engine = make();
+    this.ports = ports ?? adapterPorts(this.engine, { volts });
+    this.lookahead = lookahead === undefined ? this.engine.lookahead ?? null : lookahead;
+    this.fidelity = fidelity ?? this.engine.fidelity ?? [];
+    this.refusal = refusal;
+    const why = contractProblems(this);
+    if (why.length) throw new Error(why[0]);
+    this.setups = [];
+    this.log = [];   // ([{ t, pin, value } | { t, call, args }]: what it was given, in order)
+    this.limit = limit;
+    this.over = false;   // (more given than `limit`: not kept any more)
+  }
+
+  // what it was given kept for a replay, up to its limit
+  keep(e) {
+    if (this.refusal || this.over) return;
+    if (this.log.length >= this.limit) { this.over = true; this.log = []; return; }
+    this.log.push(e);
+  }
+
+  // why its state cannot be saved now, or null
+  get unsaved() {
+    if (this.refusal) return this.refusal;
+    return this.over && typeof this.engine.save !== 'function' ? `the node's state cannot be saved: more than ${this.limit} inputs given since its start, not kept (a long run)` : null;
+  }
+
+  /** Its engine's resources freed (an ESP32's Worker). */
+  dispose() { this.engine.dispose?.(); }
+
+  // the scheduler's adapter: its engine's
+  get now() { return this.engine.now; }
+  get inputs() { return this.engine.inputs; }
+  get outputs() { return this.engine.outputs; }
+  get finished() { return this.engine.finished ?? null; }
+  get async() { return !!this.engine.async; }
+  advanceTo(t) { return this.engine.advanceTo(t); }
+  value(pin) { return typeof this.engine.value === 'function' ? this.engine.value(pin) : null; }
+  nextEventTime() { return typeof this.engine.nextEventTime === 'function' ? this.engine.nextEventTime() : Infinity; }
+  messages() { return this.engine.messages(); }
+
+  /** An input pin's value from now on (kept for a replay). */
+  setPin(pin, value) {
+    this.engine.setPin(pin, value);
+    this.keep({ t: this.engine.now, pin, value });
+  }
+
+  /** The engine's method `name` called now with `args` (a switch, a terminal's typed bytes: kept for a replay): its result. */
+  control(name, ...args) {
+    if (typeof this.engine[name] !== 'function') throw new Error(`the node has no control '${name}'`);
+    const r = this.engine[name](...args);
+    this.keep({ t: this.engine.now, call: name, args: plain(args) });
+    return r;
+  }
+
+  /** A set-up step fn(engine) done now and again on the new engine of a restore (a pin's pull, a callback). */
+  setup(fn) { fn(this.engine); this.setups.push(fn); }
+
+  /** The contract's run: the engine advanced to t1, its input events at their times: { outputs, t }. */
+  run(t1, inputEvents = []) { return runEngine(this, t1, inputEvents); }
+
+  /** Its state (plain data): { t, engine } (its engine's own) or { t, log } (what it was given, replayed). */
+  save() {
+    if (this.unsaved) throw new Error(this.unsaved);
+    if (typeof this.engine.save === 'function') return { t: this.engine.now, engine: this.engine.save() };
+    return { t: this.engine.now, log: this.log.map(e => ({ ...e, ...(e.args ? { args: plain(e.args) } : {}) })) };
+  }
+
+  /** Back to a saved state: the engine's own restore, else a new engine, its set-up steps, what it was given replayed
+   *  to the saved time (its outputs and messages dropped). */
+  restore(s) {
+    if (this.refusal) throw new Error(this.refusal);
+    if (!(typeof s?.t === 'number' && (s.engine !== undefined || Array.isArray(s.log)))) throw new Error('not a node\'s saved state ({ t, engine } or { t, log })');
+    if (s.engine !== undefined) { this.engine.restore(s.engine); return; }
+    this.engine = this.make();
+    for (const fn of this.setups) fn(this.engine);
+    this.log = [];
+    this.over = false;
+    for (const e of s.log) {
+      if (e.t > this.engine.now) this.engine.advanceTo(e.t);
+      if (e.call) this.control(e.call, ...plain(e.args)); else this.setPin(e.pin, e.value);
+    }
+    if (s.t > this.engine.now) this.engine.advanceTo(s.t);
+    this.engine.messages();
+  }
+}
