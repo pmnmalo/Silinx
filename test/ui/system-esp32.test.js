@@ -12,6 +12,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { newSystem } from '../../core/system-doc.js';
 import { setupUi, uiTest, makeProject, readWs } from './harness.js';
+import { systemFitted } from './system-helpers.js';
 
 // (Silinx's MicroPython build for the JSPI back end, #5658: downloaded once into the tests' shared folder)
 process.env.SILINX_MICROPYTHON_JSPI_CACHE ??= path.join(os.tmpdir(), 'silinx-micropython-jspi');
@@ -51,6 +52,7 @@ uiTest('#5495 #5658 the ESP32 in the System editor: placed, its .py, linked to a
   await page.waitFor(() => [...document.querySelectorAll('#hier .row .badge')].some((b) => b.textContent === 'System'), [], { what: 'the System\'s row' });
   await page.click('#hier .row .badge', { text: 'System' });
   await page.waitFor((ed) => document.querySelector(ed), [ED], { what: 'the System editor' });
+  await systemFitted(page, ED);
   assert.deepEqual(await page.eval((ed) => { const b = document.querySelector(`${ed} .sys-add-esp32`); return [b.textContent.trim(), b.title]; }, ED),
     ['ESP32', 'Click the canvas to add an ESP32 DevKitC: MicroPython, behavioural, its program a .py']);
   const canvas = await page.eval((ed) => { const r = document.querySelector(`${ed} .sys-canvas`).getBoundingClientRect(); return { x: r.x, y: r.y, w: r.width, h: r.height }; }, ED);
@@ -138,6 +140,7 @@ uiTest('#5658 the same ESP32 on JSPI and in a Worker through Atomics: the same r
   await page.waitFor(() => [...document.querySelectorAll('#hier .row .badge')].some((b) => b.textContent === 'System'), [], { what: 'the System\'s row' });
   await page.click('#hier .row .badge', { text: 'System' });
   await page.waitFor((ed) => document.querySelector(ed), [ED], { what: 'the System editor' });
+  await systemFitted(page, ED);
   const jspi = await runOn(page, null);
   const worker = await runOn(page, 'worker');
   assert.deepEqual(jspi.said, ['Simulate System: ESP32 mcu: MicroPython on this thread (JSPI).']);
@@ -167,6 +170,7 @@ uiTest('#5495 #5658 an ESP32\'s Timer, PWM, SPI and I²C on JSPI and in a Worker
   await page.waitFor(() => [...document.querySelectorAll('#hier .row .badge')].some((b) => b.textContent === 'System'), [], { what: 'the System\'s row' });
   await page.click('#hier .row .badge', { text: 'System' });
   await page.waitFor((ed) => document.querySelector(ed), [ED], { what: 'the System editor' });
+  await systemFitted(page, ED);
   const jspi = await runOn(page, null);
   const worker = await runOn(page, 'worker');
   assert.deepEqual([jspi.said, worker.said], [['Simulate System: ESP32 mcu: MicroPython on this thread (JSPI).'], ['Simulate System: ESP32 mcu: MicroPython in a Worker (Atomics).']]);
@@ -190,6 +194,7 @@ uiTest('#5881 #5884 regression: Try it, an ESP32 asking input(): a line typed in
   await page.openProject('EspAsk');
   await page.eval((f) => window.SilinxApp.openFile(f), FILE);
   await page.waitFor((ed) => document.querySelector(ed), [ED], { what: 'the System editor' });
+  await systemFitted(page, ED);
   for (const backend of [null, 'worker']) {
     await page.eval((b) => history.replaceState(null, '', `${location.pathname}${b ? `?esp32=${b}` : ''}${location.hash}`), backend);
     if (await page.eval((ed) => !!document.querySelector(`${ed} .sys-sim-panel:not([hidden]) .sys-restart`), ED)) await page.click(`${ED} .sys-restart`);
@@ -216,6 +221,7 @@ uiTest('#5495 the uart-fpga-esp32 example: Try it, its hello echoed by the FPGA 
   await page.waitFor(() => [...document.querySelectorAll('#hier .row .badge')].some((b) => b.textContent === 'System'), [], { what: 'the System\'s row' });
   await page.click('#hier .row .badge', { text: 'System' });
   await page.waitFor((ed) => document.querySelector(ed), [ED], { what: 'the System editor' });
+  await systemFitted(page, ED);
   await page.click(`${ED} .sys-sim-btn`);
   await page.waitFor((ed) => document.querySelector(`${ed} .sys-sim-panel:not([hidden]) .sys-run-for`), [ED], { what: 'the simulation view' });
   await page.click(`${ED} .sys-run-for`);
@@ -242,6 +248,7 @@ uiTest('#5495 Emulate: the ESP32 DevKitC drawn, its headers\' pins each its leve
   await page.openProject('EspEmu');
   await page.eval((f) => window.SilinxApp.openFile(f), FILE);
   await page.waitFor((ed) => document.querySelector(ed), [ED], { what: 'the System editor' });
+  await systemFitted(page, ED);
   await page.click(`${ED} .sys-emu-btn`);
   await page.waitFor((e) => document.querySelector(`${e} [data-node=mcu] .emu-pcb`) && document.querySelector(`${e} .sys-term-in`), [EMU], { what: 'the board', timeout: 60000 });
   assert.deepEqual(await page.eval((e) => { const b = document.querySelector(`${e} [data-node=mcu]`), r = b.querySelector('.emu-pcb').getBoundingClientRect(), svg = b.querySelector('.emu-pcb svg').innerHTML;

@@ -8,6 +8,7 @@ import assert from 'node:assert/strict';
 import os from 'node:os';
 import path from 'node:path';
 import { setupUi, uiTest, makeProject } from './harness.js';
+import { systemFitted } from './system-helpers.js';
 
 process.env.SILINX_RP2040_CACHE ??= path.join(os.tmpdir(), 'silinx-rp2040');
 let env;
@@ -32,6 +33,7 @@ uiTest('#5500 the MQTT broker: its tool, a Pico W\'s + MQTT, linked; Try it: b\'
   await page.openProject('NetSys');
   await page.eval(() => window.SilinxApp.openFile('net.sys.json'));
   await page.waitFor((ed) => document.querySelector(ed), [ED], { what: 'the System editor' });
+  await systemFitted(page, ED);
   assert.deepEqual(await page.eval((ed) => { const b = document.querySelector(`${ed} .sys-add-broker`); return [b.textContent.trim(), b.title]; }, ED),
     ['MQTT Broker', 'Click the canvas to add an MQTT broker: the Pico Ws\' messages, published and subscribed']);
   // b has no MQTT interface: its + MQTT adds it; then linked to the broker (whose interface takes every client)

@@ -11,6 +11,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { newSystem } from '../../core/system-doc.js';
 import { setupUi, uiTest, makeProject, readWs } from './harness.js';
+import { systemFitted } from './system-helpers.js';
 
 process.env.SILINX_RP2040_CACHE ??= path.join(os.tmpdir(), 'silinx-rp2040');
 let env;
@@ -49,6 +50,7 @@ uiTest('#5494 the Pico in the System editor: placed, its .py, linked to a termin
   await page.waitFor(() => [...document.querySelectorAll('#hier .row .badge')].some((b) => b.textContent === 'System'), [], { what: 'the System\'s row' });
   await page.click('#hier .row .badge', { text: 'System' });
   await page.waitFor((ed) => document.querySelector(ed), [ED], { what: 'the System editor' });
+  await systemFitted(page, ED);
   assert.deepEqual(await page.eval((ed) => { const b = document.querySelector(`${ed} .sys-add-pico`); return [b.textContent.trim(), b.title]; }, ED),
     ['Pico', 'Click the canvas to add a Raspberry Pi Pico: an RP2040 running MicroPython, its program a .py']);
   const canvas = await page.eval((ed) => { const r = document.querySelector(`${ed} .sys-canvas`).getBoundingClientRect(); return { x: r.x, y: r.y, w: r.width, h: r.height }; }, ED);
@@ -118,6 +120,7 @@ uiTest('#5697 the Pico\'s firmware CircuitPython in its Properties: saved, its h
   await page.waitFor(() => [...document.querySelectorAll('#hier .row .badge')].some((b) => b.textContent === 'System'), [], { what: 'the System\'s row' });
   await page.click('#hier .row .badge', { text: 'System' });
   await page.waitFor((ed) => document.querySelector(`${ed} .sys-node[data-id="mcu"]`), [ED], { what: 'the System editor' });
+  await systemFitted(page, ED);
   await page.click(`${ED} .sys-node[data-id="mcu"] .sys-head`);
   await page.waitFor((ed) => document.querySelector(`${ed} .asm-side .sys-runtime`), [ED], { what: 'its Firmware' });
   const field = (page) => page.eval((ed) => {
@@ -173,6 +176,7 @@ uiTest('#5909 regression: Emulate draws a Pico and a Pico W, each pad its level 
   await page.openProject('PicoEmu');
   await page.eval((f) => window.SilinxApp.openFile(f), FILE);
   await page.waitFor((ed) => document.querySelector(ed), [ED], { what: 'the System editor' });
+  await systemFitted(page, ED);
   await page.click(`${ED} .sys-emu-btn`);
   const EMU = '.doc:not([hidden]) .sys-emu';
   await page.waitFor((e) => document.querySelector(`${e} [data-node=pico] .emu-pcb`) && document.querySelector(`${e} [data-node=picow] .emu-pcb`), [EMU], { what: 'the boards', timeout: 120000 });

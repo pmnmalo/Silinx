@@ -6,6 +6,7 @@
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { setupUi, uiTest, makeProject, readWs } from './harness.js';
+import { systemFitted } from './system-helpers.js';
 
 let env;
 before(async () => { env = await setupUi(); });
@@ -27,6 +28,7 @@ uiTest('#5214 an I²C link drawn: + I²C on the Uno and the FPGA, linked, saved,
   await page.openProject('CoI2c');
   await page.eval(() => window.SilinxApp.openFile('i2c_avr.sys.json'));
   await page.waitFor((ed) => document.querySelector(ed), [ED], { what: 'the System editor' });
+  await systemFitted(page, ED);
   for (const node of ['uno', 'fpga']) {
     await page.eval((n) => window.Silinx.active.systemEditor.select({ kind: 'node', id: n }), node);
     await page.waitFor((ed, n) => document.querySelector(`${ed} .sys-add-i2c`) && document.querySelector(`${ed} .sys-selection h3`)?.textContent.endsWith(` ${n}`), [ED, node], { what: `${node}'s properties` });
