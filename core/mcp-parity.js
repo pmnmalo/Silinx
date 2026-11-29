@@ -101,7 +101,6 @@ export const MENU_PARITY = {
   'Project > New Source…': ['new_source', 'clock_manager', 'block_memory', 'test_bench_wizard', 'constraints_wizard'],
   'Project > Add to Project…': ['add_to_project'],
   'Project > Import Source…': ['import_source'],
-  'Project > Add Copy of Source…': ['import_source'],
   // (a source's or a file's copy, its modules renamed, #5862: rename_file's copy)
   'Project > Duplicate…': ['rename_file'],
   'Project > Set as Top Module': ['set_top'],

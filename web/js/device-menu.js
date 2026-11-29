@@ -36,7 +36,7 @@ export function deviceItems({ node = null, task, extra = [] } = {}) {
   return [
     ...extra, ...(extra.length ? ['-'] : []),
     sourceTypesOf(kind).length ? { label: 'New Source…', action: wizard('newSourceWizard', { node: at }) } : null,
-    importsOf(kind).length ? { label: `${document.documentElement.dataset.layout === 'tasks' ? 'Import Source' : 'Add Copy of Source'}…`, action: wizard('addSourceDialog', { node: at }) } : null,
+    importsOf(kind).length ? { label: 'Import Source…', action: wizard('addSourceDialog', { node: at }) } : null,
     pinsItem({ node, task }),
     node ? null : checkItem(),
     ...(node ? [] : ['-', { label: 'Design Properties…', action: wizard('projectProperties') }]),

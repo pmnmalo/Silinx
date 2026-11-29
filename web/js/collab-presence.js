@@ -27,20 +27,12 @@ export const presence = () => (collab.role ? { label: shown.label, all: shown.al
 const initial = name => (String(name).trim()[0] || '?').toUpperCase();
 const badge = p => h('span', { class: `collab-badge${p.role === 'owner' ? ' owner' : ''}`, style: { background: p.color }, title: p.name, 'data-no-i18n': '', 'data-peer': p.name }, initial(p.name));
 
-// its place: the Silinx interface's top bar, before Search commands and files; the others' toolbar, at its right end;
-// moved there when the interface changes (View ▸ Interface)
+// its place: the top bar, before Search commands and files
 function place() {
-  const top = document.documentElement.dataset.ui === 'silinx' && document.getElementById('top-actions');
+  const top = document.getElementById('top-actions');
   const search = top && document.getElementById('palette-btn');
   if (search?.parentNode === top) { if (box.nextElementSibling !== search) search.before(box); }
-  else if (top) { if (box.parentNode !== top) top.prepend(box); }
-  else { const tb = document.getElementById('toolbar'); if (tb && box.parentNode !== tb) tb.append(box); }
-}
-let watched = false;
-function watch() {
-  if (watched) return;
-  watched = true;
-  new MutationObserver(() => { if (box) place(); }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-ui', 'data-layout'] });
+  else if (top && box.parentNode !== top) top.prepend(box);
 }
 
 /** The presence, drawn again (hidden when nothing is shared): `label` the button's, `me` this participant, `mode` the
@@ -52,7 +44,6 @@ export function renderPresence({ label = '', me = null, peers = [], mode = null 
   if (!collab.role) { box?.remove(); box = null; return; }
   if (!box) box = h('div', { class: 'collab-presence', role: 'group', 'aria-label': 'Shared project' });
   place();
-  watch();
   const { all } = shown;
   const btn = h('button', { class: 'tb-btn collab-btn', title: 'Shared project: who is in it, and its commands', 'aria-haspopup': 'menu' }, label);
   btn.addEventListener('click', () => { const r = btn.getBoundingClientRect(); menu = popupMenu(menuItems(all), r.left, r.bottom + 2); });

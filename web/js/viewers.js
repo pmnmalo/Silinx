@@ -301,10 +301,10 @@ async function runSimulationInner(mod, model, stale) {
           // (the HDL drawn solid, as [Waveform]: the module's own source, #1357)
           ...moduleBadges(name).filter(b => isHdlBadge(b.text)).map(b => ({ ...b, base: true, title: 'Open the HDL here, in Simulation',
             open: () => { const i = moduleInfo(name); if (i) openFile(i.file, i.line, undefined, { task: 'sim' }); } }))],
-        // (the Tasks interface: a test bench's menu, the tree's empty space's, and the commands above the tree, as
-        // Design's: #1385; web/css/tasks.css shows the bar there only)
-        benchMenu: name => (tasksOn() && designState.modules.some(m => m.name === name && m.role === 'sim') ? asSsim(benchItems(app, name)) : []),
-        treeMenu: () => (tasksOn() ? asSsim(treeItems(app)) : null), goToSource: () => (tasksOn() ? openModuleSource : null) });
+        // (a test bench's menu, the tree's empty space's, and the commands above the tree, as Design's: #1385;
+        // web/css/tasks.css shows the bar there only)
+        benchMenu: name => (designState.modules.some(m => m.name === name && m.role === 'sim') ? asSsim(benchItems(app, name)) : []),
+        treeMenu: () => asSsim(treeItems(app)), goToSource: () => openModuleSource });
       const tree = el.querySelector('.isim-inst-panel');
       let pages = null;
       if (tree) {
@@ -321,7 +321,6 @@ async function runSimulationInner(mod, model, stale) {
 
 // (the emulator's lines Emulation's, said here, not read from their phrasing, #4749)
 const EMU = { src: 'emu' };
-const tasksOn = () => document.documentElement.dataset.layout === 'tasks';
 
 // The stimuli drawn in SSim saved as a self-checking test bench (#336, core/stimuli.js -> core/testbench.js): next
 // to the module's file, in the project's language, a simulation source
@@ -388,8 +387,8 @@ export async function openEmulator(mod, { scale, model = null, engine = null, qu
   if (!await checkSyntax(mod, false, { hierarchy: true })) return;
   await loadUcfText();   // the pins as they are now (pin planner / editor changes)
   // (no pins set: said first, I/O Pin Planning one click away; a re-run on a change says nothing, #1508)
-  // (I/O Pin Planning in Emulate, the Tasks interface's, #5642)
-  if (!quiet && !await pinsReady(filesState.ucfText, 'emulate', () => app.openPinPlanner(mod, { task: document.documentElement.dataset.layout === 'tasks' ? 'emu' : undefined }), S.project.device)) return;
+  // (I/O Pin Planning in Emulate, #5642)
+  if (!quiet && !await pinsReady(filesState.ucfText, 'emulate', () => app.openPinPlanner(mod, { task: 'emu' }), S.project.device)) return;
   // (constraints made for another board: said, their regeneration offered, as Implement does; not run on their pins, #3742)
   if (!await boardConstraints(board, { emulate: true, quiet })) return;
   await loadUcfText();

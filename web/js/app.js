@@ -719,14 +719,10 @@ export { renderFilesPage, moveFolder, dropFolder, renderLibsPage };   // (moved,
 // the Simulation view with module `mod` selected (e.g. a test bench just created): Simulate runs it
 function showInSim(mod) {
   setView('sim');
-  // (the Silinx interface, the Tasks layout: the test bench Simulate's, the one it runs, #1161)
-  if (document.documentElement.dataset.layout === 'tasks') {
-    const m = designState.modules.find(x => x.name === mod);
-    if (m) select({ type: 'module', module: mod, file: m.file });   // (its processes: the Simulation view's)
-    return setTop(mod, true);
-  }
-  const key = CSS.escape(`m:${mod}`), row = document.querySelector(`#hier [data-key="${key}"]`);
-  if (row) row.dispatchEvent(new MouseEvent('click'));
+  // (the test bench Simulate's, the one it runs, #1161)
+  const m = designState.modules.find(x => x.name === mod);
+  if (m) select({ type: 'module', module: mod, file: m.file });   // (its processes: the Simulation view's)
+  return setTop(mod, true);
 }
 
 export function setView(v) {
