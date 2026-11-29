@@ -7,6 +7,7 @@ import * as P from './projects.js';
 import { actionTool } from './mcp-actions.js';
 import { toolError, readProject, STR, PROJECT, projectText } from './mcp-util.js';
 
+import { hdlLanguageOf } from '../core/preferred-language.js';
 const IS_C = /\.(c|cpp|cc|cxx)$/i;
 
 // the C source, its HDL language and the options Silinx HLS schedules it with (the interface's hlsClock / hlsFamily /
@@ -26,7 +27,7 @@ async function cContext(name, rel) {
   const { blackboxesIn } = await import('../core/c-blackbox.js');
   const tree = await P.fileTree(name);
   const hls = await blackboxesIn(tree, f => P.readFile(name, f)).catch(() => null);
-  const lang = pj.preferredLanguage === 'verilog' ? 'verilog' : 'vhdl';
+  const lang = hdlLanguageOf(pj);
   return { pj, text, tree, lang, clock: hlsClockOf(pj.board ? resolveBoard(pj.board)?.board : null), family: hlsFamilyOf(pj.device), mults: hlsMultsOf(pj.device, findPart(pj.device?.part)), hls: hls || {} };
 }
 

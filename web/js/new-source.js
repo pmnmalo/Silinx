@@ -18,6 +18,7 @@ import { systemsOn } from '/core/build-channel.js';
 import { newSourcePlace } from './design-system.js';
 import { psOfBoard, boardPsRefusal, withBoardPs } from '/core/zynq-ps.js';
 import { sourceTypesOf, noSourcesText, sourceExtOf } from '/core/source-types.js';
+import { hdlLanguageOf } from '/core/preferred-language.js';
 export { cTemplate, cppTemplate } from './c-templates.js';
 
 const SOURCE_TYPES = [
@@ -86,7 +87,7 @@ export async function newSourceWizard({ type, name = '', location = null, lang =
   // (a System project's: in the node's folder, in its base language, #5488)
   const placeOf = t => newSourcePlace(t.dir, at?.node ?? null);
   const hdl = l => (l === 'vhdl' || l === 'verilog' ? l : null);
-  const langSel = select([['vhdl', 'VHDL'], ['verilog', 'Verilog']], lang || LEGACY[type]?.[1] || hdl(placeOf(st)?.lang) || (S.project.preferredLanguage === 'verilog' ? 'verilog' : 'vhdl'));
+  const langSel = select([['vhdl', 'VHDL'], ['verilog', 'Verilog']], lang || LEGACY[type]?.[1] || hdl(placeOf(st)?.lang) || hdlLanguageOf(S.project));
   const extOf = t => sourceExtOf(device, KIND_OF[t.id], t.ext) ?? (langSel.value === 'verilog' ? '.v' : '.vhd');
   const guard = replaceGuard('New Source');
   const fname = h('input', { type: 'text', placeholder: 'file name', value: name });

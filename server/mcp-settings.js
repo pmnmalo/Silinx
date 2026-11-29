@@ -20,7 +20,7 @@ import { MODEL_NAMES, emulateModelsOf, withEmulateModels } from '../core/system-
 import { makeDesignProject } from './mcp-design-only.js';
 import { setMode } from './mcp-mode.js';
 import { MODES } from '../core/project-mode.js';
-import { LANGUAGE_IDS, languageName, languageOf, parseLanguage, withLanguage } from '../core/preferred-language.js';
+import { LANGUAGE_IDS, languageName, languageOf, parseLanguage, withLanguage, hdlLanguageOf } from '../core/preferred-language.js';
 
 // a project with its Preferred Language, if one is given (#6147)
 const withLanguageIf = (pj, language) => (language ? withLanguage(pj, language) : pj);
@@ -256,7 +256,7 @@ export const SETTINGS_TOOLS = [
         constraintsFile = old.replace(/\.[^./]*$/, '') + ext;
         if (fs.existsSync(path.join(P.projectDir(name), old))) warnings.push(`WARNING: this device's constraints are ${ext.slice(1).toUpperCase()}: ${constraintsFile} is the project's now, ${old} was not converted.`);
       }
-      const oldLang = pj.preferredLanguage === 'verilog' ? 'verilog' : 'vhdl', oldChoice = languageOf(pj);
+      const oldLang = hdlLanguageOf(pj), oldChoice = languageOf(pj);
       await P.updateProject(name, p => withLanguageIf({ ...p, board: nextBoard, device: next, constraints: constraintsFile, ...synthOf() }, language));
       // every drawing in the new language, its HDL file made again in it (#1477)
       const languageLines = [];
@@ -280,7 +280,7 @@ export const SETTINGS_TOOLS = [
       const noFlow = experimental && !vivado && !quartus ? [`WARNING: ${R.noFlowMessage(next)}.`] : [];
       warnings.push(...noFlow);
       const text = [...warnings.filter(w => !pins.includes(w) && !languageLines.includes(w) && !noFlow.includes(w)), ...languageLines, `Device set to ${R.deviceLabel(next)}${nextBoard ? ` (board ${nextBoard})` : ''}; synthesis tool ${after.synthTool || 'of Toolchain Settings'}${constraints ? `; ${after.constraints} written from the ${nextBoard}'s pins` : ''}.`, ...pins, ...noFlow];
-      return { text: text.join('\n'), data: { project: name, board: nextBoard, device: next, synthTool: after.synthTool || null, preferredLanguage: after.preferredLanguage || 'vhdl', language: languageOf(after), constraints: after.constraints || null, constraintsUpdated: constraints, generics: generics ? { file: generics.path, ...generics.values } : null, warnings } };
+      return { text: text.join('\n'), data: { project: name, board: nextBoard, device: next, synthTool: after.synthTool || null, preferredLanguage: hdlLanguageOf(after), language: languageOf(after), constraints: after.constraints || null, constraintsUpdated: constraints, generics: generics ? { file: generics.path, ...generics.values } : null, warnings } };
     },
   },
   {

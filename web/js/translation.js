@@ -8,8 +8,9 @@ import { S, findDoc, closeDoc, openDoc, openFile, activateDoc } from './app.js';
 import { translateSource, translatedPath, translationLang } from '/core/translate.js';
 import { designState } from './state-design.js';
 import { hdlBadge } from './design-only.js';
+import { hdlLanguageOf } from '/core/preferred-language.js';
 
-const preferred = () => (S.project?.preferredLanguage === 'verilog' ? 'verilog' : 'vhdl');
+const preferred = () => hdlLanguageOf(S.project);
 const label = lang => (lang === 'vhdl' ? 'VHDL' : 'Verilog');
 
 /** The badge a module of an HDL file in the other language has after its own (null when the file is in the preferred

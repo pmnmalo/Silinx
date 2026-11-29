@@ -8,6 +8,7 @@ import * as P from './projects.js';
 import { toolError, readProject, STR, PROJECT, projectText } from './mcp-util.js';
 import { FILE_RE } from '../core/ident.js';
 
+import { hdlLanguageOf } from '../core/preferred-language.js';
 const mhzText = x => `${(+x).toFixed(3).replace(/\.?0+$/, '')} MHz`;
 
 // the device's part record and its count of a resource (null: not in the database)
@@ -83,7 +84,7 @@ export const WIZARD_TOOLS = [
       const clock = familyProfile(family)?.clock;
       if (!clock) throw toolError('The Clocking Wizard makes a DCM for the Spartan-3E and a PLL for the Spartan-6: choose one of them as the target device (set_design_properties).');
       const pll = clock.manager === 'pll';
-      const lang0 = language || (pj.preferredLanguage === 'verilog' ? 'verilog' : 'vhdl');
+      const lang0 = language || hdlLanguageOf(pj);
       const t = await target(name, { edit, file: modName || 'clkgen', location, lang: lang0, kind: 'clock', wizardName: 'Clocking Wizard' });
       if (t.old && t.old.family !== family) throw toolError(`${edit} was made for another family of devices than the project's: make a new one.`);
       if (edit && (modName !== undefined || language !== undefined || location !== undefined)) throw toolError('edit: the module\'s name, language and location stay its own');
@@ -128,7 +129,7 @@ export const WIZARD_TOOLS = [
       const pj = await readProject(name);
       const { xadcModule, XADC_CHANNELS } = await import('../core/xadc-wizard.js');
       if (!/^(artix7|kintex7|spartan7|zynq)/.test(pj.device?.family || '')) throw toolError('The XADC Wizard makes a module for the XADC of the 7-series devices (Artix-7, Spartan-7, Kintex-7, Zynq-7000): choose one as the target device (set_design_properties).');
-      const lang0 = language || (pj.preferredLanguage === 'verilog' ? 'verilog' : 'vhdl');
+      const lang0 = language || hdlLanguageOf(pj);
       const t = await target(name, { edit, file: modName || 'xadc_read', location, lang: lang0, kind: 'xadc', wizardName: 'XADC Wizard' });
       if (edit && (modName !== undefined || language !== undefined || location !== undefined)) throw toolError('edit: the module\'s name, language and location stay its own');
       const base = t.old || { wizard: 'xadc', version: 1, name: modName || 'xadc_read', lang: lang0, family: pj.device.family, dclkMHz: await boardMHz(pj), dclk: 'clk', reset: 'rst', eos: 'eos', channels: [{ id: 'temp', port: 'temp' }] };
@@ -168,7 +169,7 @@ export const WIZARD_TOOLS = [
       const { memoryModule, planMemory, readInitFile, MEMORY_FAMILIES } = await import('../core/blockram.js');
       const family = pj.device?.family;
       if (!MEMORY_FAMILIES.includes(family)) throw toolError('The Block Memory wizard makes block RAMs of the Spartan-3E and the Spartan-6: choose one of them as the target device (set_design_properties).');
-      const lang0 = language || (pj.preferredLanguage === 'verilog' ? 'verilog' : 'vhdl');
+      const lang0 = language || hdlLanguageOf(pj);
       const t = await target(name, { edit, file: modName || 'bram', location, lang: lang0, kind: 'memory', wizardName: 'Block Memory wizard' });
       if (t.old && t.old.family !== family) throw toolError(`${edit} was made for another family of devices than the project's: make a new one.`);
       if (edit && (modName !== undefined || language !== undefined || location !== undefined)) throw toolError('edit: the module\'s name, language and location stay its own');

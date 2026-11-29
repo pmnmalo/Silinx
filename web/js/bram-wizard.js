@@ -17,6 +17,7 @@ import { cleanLoc, namedPages } from './wizard-util.js';
 import { filesState } from './state-files.js';
 import { designState } from './state-design.js';
 
+import { hdlLanguageOf } from '/core/preferred-language.js';
 const LANGS = [['vhdl', 'VHDL'], ['verilog', 'Verilog']];
 const INIT_RE = /\.(mem|coe)$/i;
 
@@ -56,7 +57,7 @@ export async function blockMemoryWizard({ name = '', location = 'src', lang = nu
   }
   const have = deviceBlocks(family);
   const halves = familyProfile(family).blockRam.halves;
-  const L = lang || (pj.preferredLanguage === 'verilog' ? 'verilog' : 'vhdl');
+  const L = lang || hdlLanguageOf(pj);
   const spec = structuredClone(old || { wizard: 'memory', version: 1, name: 'bram', lang: L, family, kind: 'ram', ports: 'single', width: 8, depth: 1024, writeMode: 'READ_FIRST', style: 'primitive', init: '' });
   if (!old && name) spec.name = name;   // the file name typed in New Source (#958)
   const guard = replaceGuard('Block Memory');

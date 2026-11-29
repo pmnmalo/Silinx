@@ -9,7 +9,7 @@ import { orderExamples, exampleModes, exampleName, exampleBoardType } from '../c
 import { nameUnnamed } from '../core/schname.js';
 import { SYSTEM_KIND, DESIGN_KIND, isSystemProject, isDesignOnly, newSystemKind, offeredExamples } from '../core/project-kind.js';
 import { PROFILES, profileOf } from '../core/project-profile.js';
-import { LANGUAGE_IDS, languageOf, parseLanguage, withLanguage } from '../core/preferred-language.js';
+import { DEFAULT_LANGUAGE, LANGUAGE_IDS, languageOf, parseLanguage, withLanguage } from '../core/preferred-language.js';
 import { MODES, modeOf, newProjectProfile } from '../core/project-mode.js';
 import { systemsOn, SYSTEMS_OFF } from '../core/build-channel.js';
 import { placeText } from '../core/project-place.js';
@@ -184,8 +184,9 @@ export const PROJECT_TOOLS = [
       let device;
       if (board || variant) ({ board, device } = await boardDevice(board, variant));
       try { await P.createProject({ name, device, board, kind: designOnly ? DESIGN_KIND : null, madeBy: 'mcp' }); } catch (e) { throw toolError(e.message); }
-      // (its Preferred Language, New Project's; its top added as any module, new_source or write_file, #5786)
-      if (language !== undefined) await P.updateProject(name, pj => withLanguage(pj, parseLanguage(language)));
+      // (its Preferred Language, New Project's, the default when none is given, #6416; its top added as any module,
+      // new_source or write_file, #5786)
+      await P.updateProject(name, pj => withLanguage(pj, language !== undefined ? parseLanguage(language) : DEFAULT_LANGUAGE));
       const pj = await P.readProject(name);
       const more = language !== undefined ? { preferredLanguage: pj.preferredLanguage, language: languageOf(pj) } : {};
       if (designOnly) return { text: `Empty Digital Logic project '${name}' made (a design and simulation project). Add its drawings with new_source, then set_top.`, data: { project: name, kind: DESIGN_KIND, mode: 'circuit', board: null, device: null, trusted: false } };

@@ -19,6 +19,7 @@ import { cacheState, drawingHash, readStamp, stampHdl } from './hdl-cache.js';
 import { deviceKind, deviceViews } from './source-types.js';
 import { checkSymbols } from './symbol-sync.js';
 
+import { hdlLanguageOf } from './preferred-language.js';
 const kindOf = path => VIEW_RE.exec(path)?.[1].toLowerCase();
 const indent = path => (kindOf(path) === 'sch' ? 1 : 2);
 const isVerilog = file => /\.s?v$/i.test(file);
@@ -373,7 +374,7 @@ export async function setSourceLanguage(P, name, drawing, choice) {
     return pj;
   });
   const pj = await P.readProject(name);
-  const lang = choice || (pj.preferredLanguage === 'verilog' ? 'verilog' : 'vhdl');
+  const lang = choice || hdlLanguageOf(pj);
   const messages = await drawingToLanguage(P, name, drawing, lang);
   return { changed: !!messages, language: lang, messages: messages || [] };
 }

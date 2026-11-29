@@ -14,6 +14,7 @@ import { S, app } from './app.js';
 import { cleanLoc, namedPages } from './wizard-util.js';
 import { designState } from './state-design.js';
 
+import { hdlLanguageOf } from '/core/preferred-language.js';
 const LANGS = [['vhdl', 'VHDL'], ['verilog', 'Verilog']];
 
 // the board's oscillator, else 100 MHz
@@ -31,7 +32,7 @@ export async function xadcWizard({ name = '', location = 'src', lang = null, pat
   if (!S.project) return;
   const pj = S.project;
   if (!hasXadc()) return commandError('XADC Wizard', 'The XADC Wizard makes a module for the XADC of the 7-series devices (Artix-7, Spartan-7, Kintex-7, Zynq-7000): choose one as the target device (Design Properties).');
-  const L = lang || (pj.preferredLanguage === 'verilog' ? 'verilog' : 'vhdl');
+  const L = lang || hdlLanguageOf(pj);
   const spec = structuredClone(old || { wizard: 'xadc', version: 1, name: 'xadc_read', lang: L, family: pj.device.family, dclkMHz: boardMHz(), dclk: 'clk', reset: 'rst', eos: 'eos',
     channels: [{ id: 'temp', port: 'temp' }] });
   if (!old && name) spec.name = name;

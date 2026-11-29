@@ -199,3 +199,13 @@ test('#6266 System → Board or Circuit: the kept node\'s language the project\'
   const back = modeChange(d.project, 'circuit', { files: ['silinx.json', 'design/src/adder.sch.json', 'design/src/adder.vhd', d.write.path], texts: { [d.write.path]: dv } });
   assert.deepEqual([back.error, modeOf(back.project), back.project.preferredLanguage, back.done], [undefined, 'circuit', 'verilog', ['the node design the project\'s', 'its Preferred Language Verilog, the node\'s (Verilog)']]);
 });
+
+test('#6416 System → Board: a project with no Preferred Language and a node with none of its own: VHDL-93, the default', () => {
+  const { pj, files, texts } = example('uart-avr');
+  const [sys] = Object.keys(texts);
+  const none = { [sys]: JSON.stringify({ ...JSON.parse(texts[sys]), nodes: JSON.parse(texts[sys]).nodes.map(n => { const { lang, ...rest } = n; return rest; }) }) };
+  const bare = { ...pj }; delete bare.preferredLanguage; delete bare.vhdlStandard;
+  const r = modeChange(bare, 'board', { files, texts: none });
+  assert.equal(r.error, undefined);
+  assert.deepEqual([r.project.preferredLanguage, 'vhdlStandard' in r.project, r.done], ['vhdl', false, ['the node fpga the project\'s (basys2)']]);
+});
