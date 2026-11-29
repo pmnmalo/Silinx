@@ -67,7 +67,6 @@ const menuAt = (page, sel = 'body > .menu-popup') => page.eval((s) => { const m 
 // the right-click's menu of the same element (the reference)
 const rightMenu = async (page, sel, opts) => { await page.rightClick(sel, opts); const items = await menuItems(page); await page.closeMenus(); return items; };
 
-// (a Processes row's long press: the ISE style interface's Processes panel, #1149)
 uiTest('#263 a long press opens the right-click menu of a Design-pane row, its badge, a document tab, the HDL editor, a Processes row and a Files view row; a tap or a moving press does not', E, async (page) => {
   await makeProject(env, { name: 'TouchPj', top: 'cnt', files: { 'src/cnt.vhd': CNT } });
   await page.openProject('TouchPj');
@@ -131,9 +130,11 @@ uiTest('#263 a long press opens the right-click menu of a Design-pane row, its b
   assert.deepEqual(await menuItems(page), cmRef);
   await closeAll(page);
   assert.notEqual(await page.eval(() => document.querySelector('.doc:not([hidden]) .cm-editor').style.userSelect), 'none');
-  const procRef = await rightMenu(page, '#procs .row');
+  // (the Processes: Implement's, under its hierarchy's rows, #5789)
+  await page.click('#task-switch .task-btn[data-task="impl"]');
+  const procRef = await rightMenu(page, '#procs .row:not(.proc-hier)');
   assert.ok(procRef.includes('Run'), procRef.join(' | '));
-  await press(page, '#procs .row');
+  await press(page, '#procs .row:not(.proc-hier)');
   assert.deepEqual(await menuItems(page), procRef);
   await closeAll(page);
 
@@ -151,7 +152,7 @@ uiTest('#263 a long press opens the right-click menu of a Design-pane row, its b
   await page.leftTab('design');
 
   assert.deepEqual(await warnings(page), []);
-}, { ui: 'ise' });
+});
 
 uiTest('#263 a long press on the ISim wave window\'s canvas opens its menu (Add Marker Here …) at the press, its names and objects too; a tap or a moving press does not', E, async (page) => {
   await makeProject(env, { name: 'TouchWave', top: 'cnt', files: { 'src/cnt.vhd': CNT, 'sim/tb.vhd': TB }, roles: { 'sim/tb.vhd': 'sim' } });

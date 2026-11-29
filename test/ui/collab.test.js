@@ -8,6 +8,7 @@
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { setupUi, uiTest, makeProject } from './harness.js';
+import { UI_INTERFACES } from './interface.js';
 
 let env;
 before(async () => { env = await setupUi(); });
@@ -264,8 +265,8 @@ uiTest('#3716 Share Project in the main toolbar, after Close Project (#3719), no
   await page.waitFor(() => document.querySelector('.collab-presence .collab-btn')?.textContent === 'Sharing', [], { what: 'Sharing' });
   const first = await presencePlace(page);
   assert.deepEqual(first, PLACE[first.ui]);
-  // the other interface, and back: moved with it
-  for (const ui of first.ui === 'silinx' ? ['ise', 'silinx'] : ['silinx', 'ise']) {
+  // the other interfaces, and back: moved with it
+  for (const ui of [...UI_INTERFACES.filter((u) => u !== first.ui), first.ui]) {   // (none but this one since #6331)
     await page.eval(async (u) => (await import('/js/silinx.js')).setInterface(u), ui);
     await page.waitFor((u) => document.documentElement.dataset.ui === u && document.querySelector('.collab-presence')?.parentNode.id === (u === 'silinx' ? 'top-actions' : 'toolbar'), [ui], { what: `who is in, in the ${ui} interface` });
     assert.deepEqual(await presencePlace(page), PLACE[ui]);

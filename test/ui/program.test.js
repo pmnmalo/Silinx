@@ -7,6 +7,7 @@ import assert from 'node:assert/strict';
 import fsp from 'node:fs/promises';
 import path from 'node:path';
 import { setupUi, uiTest, makeProject } from './harness.js';
+import { UI_INTERFACES } from './interface.js';   // (each interface the app has: the Silinx one alone since #6331)
 
 let env;
 before(async () => { env = await setupUi(); });
@@ -39,7 +40,7 @@ uiTest('#1023 Program: the panel uses the whole width available, in the Tasks, S
     return { doc: w(doc), page: w(p), chain: full('.impact-chain'), fpga: full('.imp-fpga') };
   });
   // (the Silinx interface: iMPACT in Implement, arranged there, #1172)
-  for (const ui of ['silinx', 'ise']) {
+  for (const ui of UI_INTERFACES) {
     await useInterface(page, ui);
     await page.openProject('ProgWide');
     await page.eval(() => window.SilinxApp.openImpact());
@@ -82,7 +83,7 @@ uiTest('#1024 Program FPGA with no programming file, or an old one: implement fi
   await env.server.api('PUT', '/api/toolchain', { mode: 'silinx' });
   await makeProject(env, { name: 'ProgImpl', template: 'gates' });
   const ask = ['Program FPGA', "There is no programming file of 'gates' yet.", 'Implement the design first? When it ends without errors, the FPGA is programmed.', 'Yes', 'No'];
-  for (const ui of ['silinx', 'ise']) {
+  for (const ui of UI_INTERFACES) {
     await useInterface(page, ui);
     await page.openProject('ProgImpl');
     await page.eval(() => window.SilinxApp.openImpact());
@@ -155,7 +156,7 @@ uiTest('#1025 Program PROM: every operation shown, no More…; in Portuguese', E
     return { buttons: [...p.querySelectorAll('.prom-box .btn')].filter(vis).map((b) => b.textContent),
       more: [...p.querySelectorAll('.btn')].filter((b) => vis(b) && /^(More…|Mais…)$/.test(b.textContent)).length };
   });
-  for (const ui of ['silinx', 'ise']) {
+  for (const ui of UI_INTERFACES) {
     await useInterface(page, ui);
     await page.openProject('ProgProm');
     await page.eval(() => window.SilinxApp.openImpact());
@@ -181,7 +182,7 @@ uiTest('#4683 Program: the Zybo Z7\'s chain, the ARM DAP in bypass and the FPGA 
   await makeProject(env, { name: 'ProgZybo', template: 'gates', board: 'zybo-z7', device: { family: 'zynq', part: 'xc7z020', package: 'clg400', speed: '-1' } });
   const chain = () => page.eval(() => [...document.querySelectorAll('#workspace > .doc:not([hidden]) .impact-chain .impact-dev')]
     .map((d) => [d.querySelector('.chipbox').textContent, d.children[1].textContent, d.children[2].textContent, d.classList.contains('sel')]));
-  for (const ui of ['silinx', 'ise']) {
+  for (const ui of UI_INTERFACES) {
     await useInterface(page, ui);
     await page.openProject('ProgZybo');
     await page.eval(() => window.SilinxApp.openImpact());
@@ -197,7 +198,7 @@ uiTest('#5080 Program: the Basys2\'s chain, the FPGA at position 1 (selected, it
   await makeProject(env, { name: 'ProgChain', template: 'gates' });
   const chain = () => page.eval(() => [...document.querySelectorAll('#workspace > .doc:not([hidden]) .impact-chain .impact-dev')]
     .map((d) => [d.querySelector('.chipbox').textContent, d.children[2].textContent, d.classList.contains('sel')]));
-  for (const ui of ['silinx', 'ise']) {
+  for (const ui of UI_INTERFACES) {
     await useInterface(page, ui);
     await page.openProject('ProgChain');
     await page.eval(() => window.SilinxApp.openImpact());
@@ -214,7 +215,7 @@ uiTest('#3711 Program: on the Mimas V2, the note says how to program its flash w
   await makeProject(env, { name: 'ProgMimas', template: 'gates', board: 'mimas-v2', device: { family: 'spartan6', part: 'xc6slx9', package: 'csg324', speed: '-2' } });
   await makeProject(env, { name: 'ProgBasys', template: 'gates' });
   const note = () => page.eval(() => document.querySelector('#workspace > .doc:not([hidden]) .note-box')?.textContent || '');
-  for (const ui of ['silinx', 'ise']) {
+  for (const ui of UI_INTERFACES) {
     await useInterface(page, ui);
     await page.openProject('ProgMimas');
     await page.eval(() => window.SilinxApp.openImpact());

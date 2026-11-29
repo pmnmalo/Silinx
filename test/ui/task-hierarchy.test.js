@@ -2,8 +2,7 @@
 // the project, its device (none in a Circuit project), then the task's own rows: Implement's and Emulate's, the top
 // module (no source's badge) and its processes; Simulate's, each test bench with its objects under it (its unit under
 // test, their submodules), or with none the module and model prompts under the device. The hierarchy's names not
-// translated, no process's menu on them; in Portuguese. The ISE style interface's Processes pane stays ISE's (its Design
-// pane shows the hierarchy above it). No warnings. (Emulate's own: test/ui/tasks-emu-procs.test.js.)
+// translated, no process's menu on them; in Portuguese. No warnings. (Emulate's own: test/ui/tasks-emu-procs.test.js.)
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { setupUi, uiTest, makeProject } from './harness.js';
@@ -38,7 +37,7 @@ async function noWarnings(page) {
 }
 const task = async (page, t) => { await page.click(`#task-switch .task-btn[data-task="${t}"]`); await page.waitFor((x) => document.documentElement.dataset.task === x, [t], { what: t }); };
 
-uiTest('#5789 Implement and Simulate: the project, its device, the top (no badge) and its processes; each test bench and its objects; Portuguese; ISE style\'s Processes as ISE\'s', E, async (page) => {
+uiTest('#5789 Implement and Simulate: the project, its device, the top (no badge) and its processes; each test bench and its objects; Portuguese', E, async (page) => {
   await makeProject(env, { name: 'Hier', board: 'basys2', top: 'top', files: { 'src/top.v': TOP, 'src/inv.v': INV, 'sim/tb_top.v': TB }, roles: { 'sim/tb_top.v': 'sim' } });
   await tasksInterface(page);
   await page.openProject('Hier');
@@ -68,14 +67,6 @@ uiTest('#5789 Implement and Simulate: the project, its device, the top (no badge
   await task(page, 'impl');
   assert.deepEqual((await rows(page, '#procs')).slice(0, 5), ['Hier', `  ${DEV}`, '    top', '      Resumo do Projeto/Relatórios', '      Planeamento de Pinos de E/S']);
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en'));
-  // the ISE style interface: its Processes pane as ISE's, the top's processes at its top level (the Design pane above it)
-  await page.eval(async () => (await import('/js/silinx.js')).setInterface('ise'));
-  await page.waitFor(() => !document.documentElement.dataset.layout);
-  await page.setView('impl');
-  await page.treeRow('#hier', 'top');
-  await page.waitFor(() => [...document.querySelectorAll('#procs .lbl')].some((e) => e.textContent === 'Design Summary/Reports'), [], { what: 'the Processes pane' });
-  assert.equal(await page.eval(() => document.querySelectorAll('#procs .proc-hier').length), 0, 'no hierarchy rows');
-  assert.equal((await rows(page, '#procs'))[0], 'Design Summary/Reports');
   await noWarnings(page);
 });
 

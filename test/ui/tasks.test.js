@@ -53,31 +53,19 @@ async function noWarnings(page) {
   assert.deepEqual(await page.eval(() => [document.getElementById('warn-count').textContent, ...[...document.querySelectorAll('#console-warnings .diag')].map((d) => d.textContent)]), ['']);
 }
 
-// (#1149: the Tasks interface is the Silinx one: chosen as View ▸ Interface ▸ Silinx, from the ISE style one)
-uiTest('View ▸ Interface ▸ Silinx: the task switcher in the header, the task\'s bar; live, remembered, and back to ISE style', E, async (page) => {
+// (#1149: the Tasks interface is the Silinx one)
+uiTest('the Silinx interface: the task switcher in the header, the task\'s bar; remembered', E, async (page) => {
   await page.setViewport(1366, 768);
-  // from the ISE style interface (whatever interface the suite runs in: SILINX_UI_INTERFACE)
-  await page.eval(() => localStorage.setItem('silinx.ui', 'ise'));
-  await page.reload();
+  await tasksInterface(page);
   await page.waitFor(() => window.Silinx?.startupChecked && document.querySelector('#start-page .start-box'), [], { what: 'app boot' });
-  // the ISE style interface has none of it
-  assert.ok(!(await shown(page, '#task-switch')) && !(await shown(page, '#task-bar')) && !(await shown(page, '#task-tabs')));
-  assert.ok(await shown(page, '#statusbar'), 'the ISE style interface keeps its status bar');
-  const items = await page.openMenu('View');
-  await page.hover(await page.point('body > .menu-popup > .mi', { index: items.findIndex((x) => x.label === 'Interface') }));
-  await page.waitForSelector('.menu-popup.sub .mi');
-  const subs = await page.eval(() => [...document.querySelectorAll('.menu-popup.sub .mi .lbl')].map((l) => l.textContent));
-  assert.deepEqual(subs, ['Silinx', 'ISE style']);
-  await page.click('.menu-popup.sub .mi', { index: 0 });
-  await page.waitFor(() => document.documentElement.dataset.layout === 'tasks', [], { what: 'the Tasks interface' });
   const L = await page.eval(() => ({
-    ui: document.documentElement.dataset.ui, stored: localStorage.getItem('silinx.ui'),
+    ui: document.documentElement.dataset.ui,
     tasks: [...document.querySelectorAll('#task-switch .task-btn')].map((b) => b.textContent),
     bar: [...document.querySelectorAll('#task-bar [title]')].map((b) => b.title),
     view: [...document.querySelectorAll('#task-view [title]')].map((b) => b.title),
   }));
   assert.deepEqual(L, {
-    ui: 'silinx', stored: 'silinx', tasks: ['Design', 'Simulate', 'Emulate', 'Implement'],   // (no Program: Implement's, #1172)
+    ui: 'silinx', tasks: ['Design', 'Simulate', 'Emulate', 'Implement'],   // (no Program: Implement's, #1172)
     bar: ['Close'],   // (Close: a single document's, #854; Simulate's choices on its page, #1291; no action button, #1292)
     // (in the header, #1218; the Split button before Maximize, #1652, #1657)
     view: ['Show or hide the side panel', 'Show or hide the messages', 'Split the editor: two documents side by side, each side with its tabs', 'Maximize the document (double-click its tab)'],
@@ -88,7 +76,7 @@ uiTest('View ▸ Interface ▸ Silinx: the task switcher in the header, the task
   // with no project: Edit, its page says what it does, no button (Check Design is under the tree, #1349)
   assert.deepEqual(await state(page), { task: 'edit', side: 'open', console: 'open', max: 'off', current: ['edit'], tabs: [], empty: true });
   assert.deepEqual(await page.eval(() => [document.querySelector('#task-empty p').textContent, document.querySelector('#task-empty .m-step').getClientRects().length]), ['Open a source from the Design panel.', 0]);
-  // the theme menu (not the ISE style interface's)
+  // the theme menu
   assert.ok((await page.openMenu('View')).some((x) => x.label === 'Theme'));
   await page.closeMenus();
   // remembered: the page loads in the Tasks interface (set before the first paint)
@@ -96,11 +84,6 @@ uiTest('View ▸ Interface ▸ Silinx: the task switcher in the header, the task
   await page.waitFor(() => window.Silinx?.startupChecked, [], { what: 'app boot' });
   assert.deepEqual(await page.eval(() => [document.documentElement.dataset.ui, document.documentElement.dataset.layout]), ['silinx', 'tasks']);
   assert.deepEqual(await noOverflow(page), { page: true, over: [] });
-  // back to ISE style: none of it, its status bar again
-  await page.eval(async () => (await import('/js/silinx.js')).setInterface('ise'));
-  await page.waitFor(() => !document.documentElement.dataset.layout);
-  assert.ok(!(await shown(page, '#task-switch')) && !(await shown(page, '#task-bar')));
-  assert.ok(await shown(page, '#statusbar'), 'back in the ISE style interface, the status bar again');
   // (a project opened: the start-up checks' warnings, which depend on the computer, are cleared)
   await makeProject(env, { name: 'TasksMenu', template: 'gates' });
   await page.openProject('TasksMenu');
@@ -359,11 +342,6 @@ uiTest('#854 #1161 #1426 Tasks: Emulate\'s document in its tab, no title in the 
   // back to Edit: its tabs
   await page.click('#task-switch .task-btn[data-task="edit"]');
   assert.deepEqual(await docInfo(page), { tabs: true, info: null });
-  // the ISE style interface: its tab bar as before
-  await page.eval(async () => (await import('/js/silinx.js')).setInterface('ise'));
-  await page.waitFor(() => !document.documentElement.dataset.layout);
-  assert.equal(await page.eval(() => document.documentElement.dataset.single), undefined);
-  assert.ok(await shown(page, '#doc-tabs'));
   await noWarnings(page);
 }, { build: DEV });
 
@@ -393,14 +371,6 @@ uiTest('#799 Tasks ▸ Edit: one design tree (the design, no constraints: #1250)
   await taskAction(page);
   await page.waitConsole(/Process "Check Syntax" completed successfully/);
   assert.equal(await page.eval(() => document.getElementById('err-count').textContent), '');
-  // the ISE style interface: its views and Processes again, no groups; its Implementation view has the constraints under
-  // the top module, as ISE's (#4591)
-  await page.eval(async () => (await import('/js/silinx.js')).setInterface('ise'));
-  await page.waitFor(() => !document.documentElement.dataset.layout);
-  assert.ok(await shown(page, '#design-panel .view-select') && await shown(page, '#proc-panel'));
-  const ise = await hierRows(page);
-  assert.ok(!ise.some((r) => r === 'Test Benches' || r === 'Constraints'), ise.join(' | '));
-  assert.equal(ise.at(-1), 'top.ucf', ise.join(' | '));
   await noWarnings(page);
 }, { build: DEV });
 
@@ -427,9 +397,8 @@ uiTest('#991 Tasks: a task\'s dot explained by its button\'s tooltip; in Portugu
 }, { build: DEV });
 
 // #993: in the Tasks interface a schematic's Check writes its errors and warnings in the console below (the Design
-// source), each line showing its item in the drawing; in the ISE style interface too, the editor having no panel of its
-// own (#2805)
-uiTest('#993 #2805 Check Schematic\'s errors and warnings in the console, under Design, in both interfaces; no panel in the editor', E, async (page) => {
+// source), each line showing its item in the drawing, the editor having no panel of its own (#2805)
+uiTest('#993 #2805 Check Schematic\'s errors and warnings in the console, under Design; no panel in the editor', E, async (page) => {
   // (two inverters' outputs on one net: an error)
   const doc = newDoc('bad', 'vhdl');
   doc.symbols.push({ id: 'S1', type: 'inv', x: 200, y: 100, rot: 0, mirror: false, name: 'U1', params: {} }, { id: 'S2', type: 'inv', x: 200, y: 200, rot: 0, mirror: false, name: 'U2', params: {} });
@@ -457,51 +426,34 @@ uiTest('#993 #2805 Check Schematic\'s errors and warnings in the console, under 
   assert.ok(at >= 0, JSON.stringify(lines));
   const err = lines.slice(at).find(([, t]) => /^ERROR: .*2 drivers/.test(t));
   assert.deepEqual(err && [err[0], err[2]], ['check', true], JSON.stringify(lines));
+  // (every message a link to its item, #2805)
+  const msgs = lines.slice(at).filter(([, t]) => /^(ERROR|WARNING): /.test(t));
+  assert.ok(msgs.length > 1 && msgs.every(([, , link]) => link), JSON.stringify(lines));
   // (in the Errors tab: the error, not the process's result)
   await page.waitFor(() => document.getElementById('err-count').textContent === '(1)', [], { what: 'the Errors tab' });
   // the Design filter (#994) in front, the line's tooltip; a click shows its item (no error)
   assert.equal(await page.eval(() => document.querySelector('#mc-filters .filt[aria-pressed="true"]').textContent), 'Design');
   assert.equal(await page.eval(() => document.querySelector('#console-log .ln.mc-link').title), 'Show it in the drawing');
   await page.eval(() => document.querySelector('#console-log .ln.mc-link').click());
+  // (the error's: its gate selected)
+  await page.eval(() => [...document.querySelectorAll('#console-log .ln.mc-link')].filter((l) => /^ERROR: /.test(l.textContent)).at(-1).click());
+  await page.waitFor((sel) => document.querySelector(`${sel} svg .sym.sel`), [ED], { what: 'its gate selected' });
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
   await page.waitFor(() => document.querySelector('#console-log .ln.mc-link').title === 'Mostrar no desenho', [], { what: 'Portuguese' });
   assert.equal(await page.eval(() => document.querySelector('#mc-filters .filt[data-src="check"]').textContent), 'Projeto');
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en'));
-  // the ISE style interface: the console too (#2805), the Errors tab brought to the front, a line's click selecting its
-  // item; no panel in the editor
-  await page.eval(async () => (await import('/js/silinx.js')).setInterface('ise'));
-  await page.waitFor(() => !document.documentElement.dataset.layout);
-  await page.click('#console-tabs .tab[data-page=console]');
-  await page.click(`${ED} .se-btn[data-act=check]`);
-  await page.waitFor(() => (window.__console().match(/Process "Check Schematic" failed/g) || []).length === 2, [], { what: 'the check again, in the console' });
-  await page.waitFor(() => document.querySelector('#console-tabs .tab.active').dataset.page === 'errors', [], { what: 'the Errors tab in front (ISE)' });
-  assert.equal(await page.eval((sel) => document.querySelector(`${sel} .se-diags`), ED), null, 'no panel in the editor (ISE)');
-  await page.click('#console-tabs .tab[data-page=console]');
-  // (the second check's lines: its header, its error and warnings, each a link to its item, its result)
-  const again = await page.eval(() => { const ls = [...document.querySelectorAll('#console-log .ln')]; const at = ls.findLastIndex((l) => l.textContent === 'Started : "Check Schematic" of bad.'); return ls.slice(at).map((l) => [l.textContent, l.classList.contains('mc-link') && l.title]); });
-  const msgs = again.filter(([t]) => /^(ERROR|WARNING): /.test(t));
-  assert.deepEqual(msgs.filter(([t]) => t.startsWith('ERROR: ')).map(([t]) => t), ["ERROR: net 'net_2' has 2 drivers (U1.O, U2.O)"], JSON.stringify(again));
-  assert.ok(msgs.length > 1 && msgs.every(([, link]) => link === 'Show it in the drawing'), JSON.stringify(again));
-  assert.equal(again.at(-1)[0], 'Process "Check Schematic" failed');
-  await page.eval(() => [...document.querySelectorAll('#console-log .ln.mc-link')].filter((l) => /^ERROR: /.test(l.textContent)).at(-1).click());
-  await page.waitFor((sel) => document.querySelector(`${sel} svg .sym.sel`), [ED], { what: 'its gate selected' });
 }, { build: DEV });
 
 // #1042: no project chip in the header, in any interface (a project is opened from File and the Start page, its
 // name is in Design)
-uiTest('#1042 no project chip in the header: Silinx (Tasks) and ISE style', E, async (page) => {
+uiTest('#1042 no project chip in the header', E, async (page) => {
   await makeProject(env, { name: 'TasksChip', template: 'gates' });
   await page.setViewport(1366, 768);
   await tasksInterface(page);
   await page.openProject('TasksChip');
-  for (const ui of ['silinx', 'ise']) {
-    if (ui !== 'silinx') await page.eval(async (x) => (await import('/js/silinx.js')).setInterface(x), ui);
-    await page.waitFor((x) => (x === 'silinx') === (document.documentElement.dataset.layout === 'tasks'), [ui], { what: ui });
-    assert.equal(await page.eval(() => document.getElementById('title-project')), null, ui);
-    // (ISE style's title is ISE's, "TasksChip - [Design Summary]": the project there is the window's title, not a chip)
-    if (ui !== 'ise') assert.doesNotMatch(await page.eval(() => document.getElementById('titlebar').innerText), /TasksChip/, ui);
-  }
-  await page.eval(async () => (await import('/js/silinx.js')).setInterface('silinx'));
+  await page.waitFor(() => document.documentElement.dataset.layout === 'tasks', [], { what: 'the Silinx interface' });
+  assert.equal(await page.eval(() => document.getElementById('title-project')), null);
+  assert.doesNotMatch(await page.eval(() => document.getElementById('titlebar').innerText), /TasksChip/);
   await noWarnings(page);
 }, { build: DEV });
 
@@ -559,10 +511,6 @@ uiTest('#800 Tasks ▸ Simulate: the waves get the screen; Simulate runs the tes
   assert.ok(P[0] >= P[1] - 4, `portrait: the waves have the width: ${P}`);
   assert.deepEqual(await noOverflow(page), { page: true, over: [] });
   await page.setViewport(1366, 768);
-  // the Silinx interface: ISim as it was (its title bar, its Instances and Objects)
-  await page.eval(async () => (await import('/js/silinx.js')).setInterface('ise'));
-  await page.waitFor(() => !document.documentElement.dataset.layout);
-  assert.ok(await shown(page, '.doc:not([hidden]) .isim-title') && await shown(page, '.doc:not([hidden]) .isim-left'));
   await noWarnings(page);
 }, { build: DEV });
 
@@ -616,11 +564,6 @@ uiTest('#801 #2713 Tasks ▸ Emulate: the board fits, its switches and buttons o
   await page.waitFor(() => +document.querySelector('.doc:not([hidden]) .emu-board-wrap').style.zoom > 1, [], { what: 'a larger board' });
   f = await boardFit(page);
   assert.ok(f.inside && f.aim && f.side === 'beside', JSON.stringify(f));
-  // the ISE style interface: the board fitted to its room too, as the Silinx interface's (#5118)
-  await page.setViewport(1366, 768);
-  await page.eval(async () => (await import('/js/silinx.js')).setInterface('ise'));
-  await page.waitFor(() => !document.documentElement.dataset.layout);
-  await page.waitFor(() => +document.querySelector('.doc:not([hidden]) .emu-board-wrap').style.zoom >= 0.7, [], { what: 'the board fitted in the ISE style interface' });
   await noWarnings(page);
 }, { build: DEV });
 
@@ -639,7 +582,7 @@ const emuLayout = (page) => page.eval(() => {
     watch: where(emu.querySelector('.emu-side')), vga: where(emu.querySelector('.emu-vga')),
     scrollsDown: scrolls('Height'), scrollsAcross: scrolls('Width') };
 });
-uiTest('#1021 #1999 #2666 #2713 Tasks ▸ Emulate: the board fits the window; the VGA monitor wraps below it, scrolling down; the Watch at its right, behind ☰ Properties when narrow; ISE style fitted too', E, async (page) => {
+uiTest('#1021 #1999 #2666 #2713 Tasks ▸ Emulate: the board fits the window; the VGA monitor wraps below it, scrolling down; the Watch at its right, behind ☰ Properties when narrow', E, async (page) => {
   await makeProject(env, { name: 'TasksWrap', template: 'vga' });
   await page.setViewport(1280, 800);
   await tasksInterface(page);
@@ -683,22 +626,11 @@ uiTest('#1021 #1999 #2666 #2713 Tasks ▸ Emulate: the board fits the window; th
   L = await emuLayout(page);
   // (the board fitting the height: a little smaller than its proper size, #1999)
   assert.ok(L.zoom >= 0.7 && L.watch === 'beside' && L.vga === 'below' && !L.scrollsAcross, JSON.stringify(L));
-  // the ISE style interface: the board fitted to its room as the Silinx interface's (#5118), the side column and the VGA
-  // monitor in their order
-  for (const ui of ['ise']) {
-    await page.eval(async (u) => (await import('/js/silinx.js')).setInterface(u), ui);
-    await page.waitFor(() => !document.documentElement.dataset.layout);
-    await page.waitFor(() => +document.querySelector('.doc:not([hidden]) .emu-board-wrap').style.zoom >= 0.7, [], { what: 'the board fitted' });
-    assert.deepEqual(await page.eval(() => {
-      const emu = document.querySelector('.doc:not([hidden]) .emu'), cs = (s) => getComputedStyle(emu.querySelector(s));
-      return [cs('.emu-main').flexWrap, cs('.emu-side').order, cs('.emu-vga').order, cs('.emu-side').width !== '300px'];
-    }), ['wrap', '0', '0', true], ui);
-  }
   await noWarnings(page);
 }, { build: DEV });
 
 // #3920 (was #1022's place below the board): the emulator's status (t = … · … cycles · … kHz (…% of real time)) in its
-// status line, its last line, the design editors' (.doc-status), in both interfaces; the board's line ("Digilent
+// status line, its last line, the design editors' (.doc-status); the board's line ("Digilent
 // Basys2 — top · Clock clk: 50 MHz on the board") below the board; the cycles grouped by commas whatever the
 // browser's locale, by spaces in Portuguese
 const emuStatus = (page) => page.eval(() => {
@@ -711,7 +643,7 @@ const emuStatus = (page) => page.eval(() => {
 });
 const STAT_EN = /^t = .* · \d{1,3}(,\d{3})+ cycles · [\d.]+ k?Hz \([\d.]+% of real time\)$/;
 const STAT_PT = /^t = .* · \d{1,3}(\u00a0\d{3})+ ciclos · [\d.]+ k?Hz \([\d.]+% do tempo real\)$/;
-uiTest('#3920 Tasks ▸ Emulate: the emulation\'s time, cycles and rate in the emulator\'s status line at its bottom, as the design editors\'; the board\'s line below the board; in Portuguese; ISE style the same', E, async (page) => {
+uiTest('#3920 Tasks ▸ Emulate: the emulation\'s time, cycles and rate in the emulator\'s status line at its bottom, as the design editors\'; the board\'s line below the board; in Portuguese', E, async (page) => {
   await makeProject(env, { name: 'TasksStat', template: 'blinky' });
   await page.setViewport(1280, 800);
   await tasksInterface(page);
@@ -735,25 +667,12 @@ uiTest('#3920 Tasks ▸ Emulate: the emulation\'s time, cycles and rate in the e
   s = await emuStatus(page);
   assert.ok(s.where === 'status' && s.last && s.bottom && s.seen && s.note, JSON.stringify(s));
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en'));
-  // the ISE style interface: the same
-  for (const ui of ['ise']) {
-    await page.eval(async (u) => (await import('/js/silinx.js')).setInterface(u), ui);
-    await page.waitFor(() => !document.documentElement.dataset.layout);
-    await page.waitFor((re) => new RegExp(re).test(document.querySelector('.doc:not([hidden]) .emu > .doc-status > .stat')?.textContent || ''), [STAT_EN.source], { what: `the status in ${ui}` });
-    s = await emuStatus(page);
-    assert.deepEqual({ where: s.where, last: s.last, bottom: s.bottom, note: s.note }, { where: 'status', last: true, bottom: true, note: true }, ui);
-    assert.match(s.noteText, /^Digilent Basys2 — top · Clock clk: 50 MHz on the board/, ui);
-  }
-  // and back to Tasks: still in the status line
-  await page.eval(async () => (await import('/js/silinx.js')).setInterface('silinx'));
-  await page.waitFor(() => document.documentElement.dataset.layout === 'tasks');
-  await page.waitFor((re) => new RegExp(re).test(document.querySelector('.doc:not([hidden]) .emu > .doc-status > .stat')?.textContent || ''), [STAT_EN.source], { what: 'the status line in Tasks again' });
   await noWarnings(page);
 }, { build: DEV });
 
 // #1020: Emulate opens with its Watch shown (the task's side panel open), the design's signals to add; folded by the
-// viewer, it stays folded; the ISE style interface shows it as before
-uiTest('#1020 #1399 Tasks ▸ Emulate: the Watch shown at first; the side panel folded, it stays folded, the Watch kept; ISE style as before', E, async (page) => {
+// viewer, it stays folded
+uiTest('#1020 #1399 Tasks ▸ Emulate: the Watch shown at first; the side panel folded, it stays folded, the Watch kept', E, async (page) => {
   await makeProject(env, { name: 'TasksWatch', template: 'blinky' });
   await page.setViewport(1366, 768);
   await tasksInterface(page);
@@ -773,12 +692,6 @@ uiTest('#1020 #1399 Tasks ▸ Emulate: the Watch shown at first; the side panel 
   await page.click('#task-switch .task-btn[data-task="edit"]');
   await page.click('#task-switch .task-btn[data-task="emu"]');
   assert.deepEqual(await watch(), { side: 'folded', pressed: 'false', panel: false, shown: true, title: 'Watch', add: 'Add a signal to watch…' });
-  // the Silinx and ISE style interfaces: the emulator's side column shown, as before
-  for (const ui of ['ise']) {
-    await page.eval(async (u) => (await import('/js/silinx.js')).setInterface(u), ui);
-    await page.waitFor(() => !document.documentElement.dataset.layout);
-    assert.deepEqual(await watch(), { side: null, pressed: null, panel: false, shown: true, title: 'Watch', add: 'Add a signal to watch…' }, ui);
-  }
   await noWarnings(page);
 }, { build: DEV });
 
@@ -874,11 +787,6 @@ uiTest('#802 Tasks ▸ Implement: the top\'s Processes, the Design Summary as ca
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
   await page.waitFor(() => document.querySelector('.doc:not([hidden]) .task-program button')?.textContent === 'Programar a placa…', [], { what: 'Portuguese' });
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en'));
-  // the ISE style interface: the summary's tables as before, no link; its tree and its views
-  await page.eval(async () => (await import('/js/silinx.js')).setInterface('ise'));
-  await page.waitFor(() => !document.documentElement.dataset.layout);
-  assert.ok(!(await shown(page, '.doc:not([hidden]) .task-program')));
-  assert.ok(await shown(page, '#design-panel'));
   await env.server.api('PUT', '/api/toolchain', { mode: 'local' });
   await noWarnings(page);
 }, { build: DEV, timeout: 180000 });
@@ -926,14 +834,6 @@ uiTest('#803 #1172 Tasks ▸ Implement ▸ iMPACT: the chain and Program; settin
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
   await page.waitFor(() => document.querySelector('.doc:not([hidden]) .task-prog-settings')?.textContent === 'Placa, ferramenta de programação e cabo…', [], { what: 'Portuguese' });
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en'));
-  // the Silinx interface: iMPACT as it was (its fields and every PROM button, nothing added)
-  await page.eval(async () => (await import('/js/silinx.js')).setInterface('ise'));
-  await page.waitFor(() => !document.documentElement.dataset.layout);
-  assert.deepEqual(await page.eval(() => {
-    const p = document.querySelector('.doc:not([hidden]) > .page');
-    return [p.querySelectorAll('.task-prog-more, .task-prog-settings').length, !!p.querySelector('.imp-settings').getClientRects().length,
-      [...p.querySelectorAll('.prom-box .btn')].filter((b) => b.getClientRects().length).length];
-  }), [0, true, 5]);
   await noWarnings(page);
 }, { build: DEV });
 
@@ -968,10 +868,6 @@ uiTest('#876 Tasks: the activity bar in Edit only; Implement\'s Processes whatev
   // back to Edit: its Files page as it was left
   await page.click('#task-switch .task-btn[data-task="edit"]');
   assert.deepEqual(await L(), { bar: true, left: true, side: true, procs: false, files: true });
-  // the Silinx interface: the activity bar as before
-  await page.eval(async () => (await import('/js/silinx.js')).setInterface('ise'));
-  await page.waitFor(() => !document.documentElement.dataset.layout);
-  assert.ok(await shown(page, '#left-tabs'));
   await noWarnings(page);
 }, { build: DEV });
 
@@ -1022,14 +918,6 @@ uiTest('#984 Tasks ▸ Edit: its pages are tabs at the top of the side panel; fo
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
   assert.deepEqual((await T()).titles, ['Início', 'Projeto', 'Ficheiros', 'Bibliotecas', 'Colaboração', 'Ensino', 'Implementação', 'Emular', 'Ficheiros']);
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en'));
-  // the Silinx interface: the activity bar as before, a column with every name, no tooltips
-  await page.eval(async () => (await import('/js/silinx.js')).setInterface('ise'));
-  await page.waitFor(() => !document.documentElement.dataset.layout);
-  assert.deepEqual(await page.eval(() => {
-    const tabs = [...document.querySelectorAll('#left-tabs .tab')];
-    return { below: document.getElementById('left-tabs').getBoundingClientRect().top > document.getElementById('left-pages').getBoundingClientRect().top,
-      titles: tabs.filter((b) => b.title).length, names: tabs.filter((b) => b.querySelector('.tab-lbl').getBoundingClientRect().width > 1).length };
-  }), { below: true, titles: 0, names: 6 });
   await noWarnings(page);
 }, { build: DEV });
 
@@ -1128,7 +1016,7 @@ uiTest('#923 #1172 Tasks ▸ Implement: no Emulate processes, Configure Target D
   await page.eval(async () => { window.SilinxApp.S.toolchain = await (await import('/js/api.js')).api.toolchain(); window.SilinxApp.renderProcesses(); });
   await page.click('#task-switch .task-btn[data-task="impl"]');
   await page.waitFor(() => document.getElementById('proc-caption')?.textContent === 'Processes: vga', [], { what: 'the top\'s processes' });
-  let procs = await procRows(page);
+  const procs = await procRows(page);
   // (no Generate Post-… Simulation Model: Simulate generates them, #1265)
   assert.ok(procs.includes('Generate Programming File') && !procs.includes('Generate Post-Synthesis Simulation Model'), procs.join(', '));
   for (const p of ['Emulate', 'Emulate Behavioral Model (RTL)', 'Emulate Post-Synthesis Model']) assert.ok(!procs.includes(p), `${p} in Implement`);
@@ -1160,12 +1048,6 @@ uiTest('#923 #1172 Tasks ▸ Implement: no Emulate processes, Configure Target D
   await page.waitConsole(/Process "Generate Programming File" (completed successfully|failed)/, { timeout: 120000 });
   await page.waitFor(() => [...document.querySelectorAll('.doc:not([hidden]) .summary-table caption')].some((c) => c.textContent === 'Programming File'), [], { what: 'the summary', timeout: 30000 });
   await sweep(5, 'after');
-  // the Silinx interface: every process as before
-  await page.setViewport(1366, 768);
-  await page.eval(async () => (await import('/js/silinx.js')).setInterface('ise'));
-  await page.waitFor(() => !document.documentElement.dataset.layout);
-  procs = await procRows(page);
-  assert.ok(procs.includes('Emulate') && procs.includes('Configure Target Device'), procs.join(', '));
   await env.server.api('PUT', '/api/toolchain', { mode: 'local' });
   await noWarnings(page);
 }, { build: DEV, timeout: 180000 });
@@ -1213,6 +1095,10 @@ uiTest('Tasks: the message centre: every line\'s source, the filter following th
   // (until the run has ended: Sim Time changes as it goes, #932)
   await page.waitFor((b) => { const t = document.querySelector('.isim-st-time').textContent; return t !== b && /3,000,000 ps/.test(t); }, [before], { what: 'ISim ran 2 us' });
   await page.waitFor(() => [...document.querySelectorAll('#console-log .ln')].some((l) => l.textContent === 'SSim> run 2 us' && l.dataset.src === 'sim' && l.getClientRects().length), [], { what: 'the command in the message centre' });
+  // its history: ↑ brings the command back
+  await page.key('ArrowUp');
+  assert.equal(await page.eval(() => document.querySelector('#mc-cmd input').value), 'run 2 us');
+  await page.eval(() => { document.querySelector('#mc-cmd input').value = ''; });
   // folded: the last line of the filter
   await page.click('#task-view [data-act="console"]');
   const last = await page.eval(() => [...document.querySelectorAll('#console-log .ln[data-src="sim"]')].filter((l) => l.textContent.trim()).pop().textContent);
@@ -1238,10 +1124,6 @@ uiTest('Tasks: the message centre: every line\'s source, the filter following th
   await page.key('Enter');
   await page.waitFor(() => document.querySelector('.pal-input')?.value === 'pin plan', [], { what: 'the palette with the command line\'s text' });
   await page.key('Escape');
-  // the ISE style interface: its Console shows every source again (its filters at All, #925)
-  await page.eval(async () => (await import('/js/silinx.js')).setInterface('ise'));
-  await page.waitFor(() => document.querySelector('#mc-filters .filt[aria-pressed="true"]')?.dataset.src === 'all');
-  assert.equal(await page.eval(() => document.querySelectorAll('#console-log .ln.mc-off').length), 0);
   await noWarnings(page);
 }, { build: DEV });
 
@@ -1381,7 +1263,7 @@ uiTest('#1208 Tasks ▸ Implement: the top\'s processes whatever is selected in 
 
 // #1159, #1160: the side panel's tabs without a heading under them (Edit's pages: Start, Design, Files, Libraries);
 // Implement's Processes under a tab of their own, as Edit's pages, with none of the top's drawing (View/Edit Schematic:
-// Design's); in Portuguese; the ISE style interface keeps its headings and has no such tab
+// Design's); in Portuguese
 // #1207: the tab named Implementation (#1257), across the panel's width
 uiTest('#1159 #1160 #1207 Tasks: no heading under the side panel\'s tabs; Implement\'s Processes under its tab, Implementation, the panel\'s width, without the top\'s drawing', E, async (page) => {
   await makeProject(env, { name: 'TasksHeads', template: 'gates' });
@@ -1415,17 +1297,12 @@ uiTest('#1159 #1160 #1207 Tasks: no heading under the side panel\'s tabs; Implem
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
   assert.deepEqual((await impl()).tabs, [['procs', 'Implementação'], [null, '']]);
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en'));
-  // the ISE style interface: its headings, no Processes tab
-  await page.eval(async () => (await import('/js/silinx.js')).setInterface('ise'));
-  await page.waitFor(() => !document.documentElement.dataset.layout);
-  assert.equal(await page.eval(() => document.getElementById('task-procs-tab')), null);
-  assert.ok((await heading()).length > 0);
   await noWarnings(page);
 }, { build: DEV });
 
 // #1309, #5939: Design's Close Project, in the project's row's menu (a bar under the tree before #5939); the tree's empty
 // space's menu; Portuguese; no bar in either interface
-uiTest('#1309 #1384 #5939 Tasks ▸ Design: no bar under the tree, Close Project in the project\'s menu; the tree\'s empty space\'s menu; Portuguese; ISE style none', E, async (page) => {
+uiTest('#1309 #1384 #5939 Tasks ▸ Design: no bar under the tree, Close Project in the project\'s menu; the tree\'s empty space\'s menu; Portuguese', E, async (page) => {
   await makeProject(env, { name: 'TasksClose', template: 'gates' });
   await page.setViewport(1366, 768);
   await tasksInterface(page);
@@ -1454,16 +1331,13 @@ uiTest('#1309 #1384 #5939 Tasks ▸ Design: no bar under the tree, Close Project
   assert.equal((await menu()).at(-1), 'Close Project');
   await page.click('body > .menu-popup .mi', { text: 'Close Project' });
   await page.waitFor(() => !window.Silinx.project, [], { what: 'closed' });
-  await page.eval(async () => (await import('/js/silinx.js')).setInterface('ise'));
-  await page.waitFor(() => !document.documentElement.dataset.layout);
-  assert.equal(await page.eval(() => document.getElementById('task-close-bar')), null);
   await noWarnings(page);
 }, { build: DEV });
 
 // #1329, #1330, #5939: Check Design in the project's and the device's menus (the top's Check Syntax, whatever the tree
 // selects; disabled with no top; a bar under the tree before #5939); no Create Test Bench (Wizard) in a module's right-click
-// menu (the ISE style interface keeps it); Portuguese
-uiTest('#1329 #1330 #5939 Tasks ▸ Design: Check Design in the project\'s and the device\'s menus, the top\'s Check Syntax; no Create Test Bench in a module\'s menu; Portuguese; ISE style keeps it', E, async (page) => {
+// menu; Portuguese
+uiTest('#1329 #1330 #5939 Tasks ▸ Design: Check Design in the project\'s and the device\'s menus, the top\'s Check Syntax; no Create Test Bench in a module\'s menu; Portuguese', E, async (page) => {
   await makeProject(env, { name: 'TasksCheckDesign', template: 'gates' });
   await page.setViewport(1366, 768);
   await tasksInterface(page);
@@ -1498,19 +1372,11 @@ uiTest('#1329 #1330 #5939 Tasks ▸ Design: Check Design in the project\'s and t
   try {
     assert.ok((await items('TasksCheckDesign')).some(([l]) => l === 'Verificar Projeto'), 'Portuguese');
   } finally { await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en')); }
-  // the ISE style interface: no bar, the wizard in the module's menu
-  await page.eval(async () => (await import('/js/silinx.js')).setInterface('ise'));
-  await page.waitFor(() => !document.documentElement.dataset.layout);
-  assert.equal(await page.eval(() => document.getElementById('task-close-bar')), null);
-  await page.treeRow('#hier', top, { right: true });
-  const ise = await page.waitFor(() => { const m = [...document.querySelectorAll('body > .menu-popup .mi')].map(i => i.textContent.trim()); return m.length ? m : null; }, [], { what: 'the ISE style menu' });
-  await page.closeMenus();
-  assert.ok(ise.includes('Create Test Bench (Wizard)…'), ise.join(' | '));
   await noWarnings(page);
 }, { build: DEV });
 
-// #1321: no menu bar; the toolbar in the header where it was, without Stop, Toolchain Settings and About; back in the ISE style one
-uiTest('#1321 Tasks: no menu bar, the toolbar in the header in its place, without Stop, Toolchain Settings and About; ISE style as before', E, async (page) => {
+// #1321: no menu bar; the toolbar in the header where it was, without Stop, Toolchain Settings and About
+uiTest('#1321 Tasks: no menu bar, the toolbar in the header in its place, without Stop, Toolchain Settings and About', E, async (page) => {
   await page.setViewport(1366, 768);
   await tasksInterface(page);
   await makeProject(env, { name: 'TasksToolbar', template: 'gates' });
@@ -1522,10 +1388,6 @@ uiTest('#1321 Tasks: no menu bar, the toolbar in the header in its place, withou
   });
   assert.deepEqual(await L(), { menubar: false, inHeader: true, cmds: ['newProject', 'open', 'closeProject', 'share', 'print', 'undo', 'redo', 'cut', 'copy', 'paste', 'find'], oneLine: true });
   assert.ok(await page.eval(() => document.getElementById('toolbar').getBoundingClientRect().left < document.getElementById('task-switch').getBoundingClientRect().left), 'before the tasks');
-  await page.eval(async () => (await import('/js/silinx.js')).setInterface('ise'));
-  await page.waitFor(() => !document.documentElement.dataset.layout);
-  const c = await L();
-  assert.ok(c.menubar && !c.inHeader && ['stop', 'gear', 'help'].every((x) => c.cmds.includes(x)), JSON.stringify(c));
   await noWarnings(page);
 }, { build: DEV });
 
@@ -1635,7 +1497,7 @@ uiTest('#1289 Tasks: no tab bar while the task has no document open (Simulate wi
 
 // #1265: Implement's processes: no Generate Post-… Simulation Model (Simulate generates them); the constraints' text in
 // Implement (I/O Pin Planning's Text view since #5642, Edit Constraints (Text) of before)
-uiTest('#1265 #5642 Tasks ▸ Implement: no Generate Post-… Simulation Model processes; I/O Pin Planning\'s Text view, the UCF, in Implement; ISE style keeps them', E, async (page) => {
+uiTest('#1265 #5642 Tasks ▸ Implement: no Generate Post-… Simulation Model processes; I/O Pin Planning\'s Text view, the UCF, in Implement', E, async (page) => {
   await makeProject(env, { name: 'TasksImplProcs', template: 'blinky' });
   await page.setViewport(1366, 768);
   await tasksInterface(page);
@@ -1643,7 +1505,7 @@ uiTest('#1265 #5642 Tasks ▸ Implement: no Generate Post-… Simulation Model p
   await page.click('#task-switch .task-btn[data-task="impl"]');
   await page.waitFor(() => [...document.querySelectorAll('#procs .lbl')].some((e) => e.textContent.startsWith('Synthesize') && e.getClientRects().length), [], { what: 'Implement\'s Processes' });
   const labels = () => page.eval(() => [...document.querySelectorAll('#procs .lbl')].map((e) => e.textContent));
-  let all = await labels();
+  const all = await labels();
   assert.deepEqual(all.filter((l) => /Simulation Model/.test(l)), [], all.join(' | '));
   for (const l of ['I/O Pin Planning', 'Generate Text Power Report', 'Generate Post-Place & Route Static Timing', 'Back-annotate Pin Locations']) assert.ok(all.includes(l), l);
   assert.deepEqual(all.filter((l) => /^(User Constraints|Edit Constraints \(Text\)|Check Constraints)$/.test(l)), [], 'no User Constraints, #5642');
@@ -1657,13 +1519,6 @@ uiTest('#1265 #5642 Tasks ▸ Implement: no Generate Post-… Simulation Model p
   // in Design: not its tab
   await page.click('#task-switch .task-btn[data-task="edit"]');
   assert.ok(!(await page.eval(() => [...document.querySelectorAll('#doc-tabs > .tab')].some((t) => t.getClientRects().length && /I\/O Pin Planning/.test(t.textContent)))));
-  // the ISE style interface: its Processes keep the simulation models
-  await page.eval(async () => (await import('/js/silinx.js')).setInterface('ise'));
-  await page.waitFor(() => !document.documentElement.dataset.layout);
-  await page.treeRow('#hier', 'top', {});
-  await page.waitFor(() => [...document.querySelectorAll('#procs .lbl')].some((e) => e.textContent === 'Generate Post-Synthesis Simulation Model'), [], { what: 'ISE style: the models' });
-  all = await labels();
-  for (const m of ['Post-Synthesis', 'Post-Translate', 'Post-Map', 'Post-Place & Route']) assert.ok(all.includes(`Generate ${m} Simulation Model`), m);
   await noWarnings(page);
 }, { build: DEV });
 
@@ -1702,7 +1557,7 @@ uiTest('#1171 #1191 Tasks: a project opens in Design, its Design page; at start-
 }, { build: DEV });
 
 // #1218: the side panel, messages and maximize buttons in the header, right of the theme button, at its right end;
-// none in the toolbar's task bar; they still fold and maximize; ISE style none
+// none in the toolbar's task bar; they still fold and maximize
 uiTest('#1218 Tasks: the layout buttons at the top right, after the theme button', E, async (page) => {
   await makeProject(env, { name: 'TasksView', template: 'gates' });
   await page.setViewport(1366, 768);
@@ -1725,12 +1580,6 @@ uiTest('#1218 Tasks: the layout buttons at the top right, after the theme button
   assert.equal((await state(page)).max, 'on');
   assert.equal(await page.eval(() => document.querySelector('#task-view [data-act="max"]').getAttribute('aria-pressed')), 'true');
   await page.click('#task-view [data-act="max"]');
-  // the ISE style interface: none
-  await page.eval(async () => (await import('/js/silinx.js')).setInterface('ise'));
-  await page.waitFor(() => !document.documentElement.dataset.layout);
-  assert.equal(await page.eval(() => document.getElementById('task-view')), null);
-  // (no Split button in the ISE style toolbar, whose right end is a shared project's: View ▸ Split Editor, #3315)
-  assert.equal(await page.eval(() => document.getElementById('split-btn')?.isConnected || false), false);
   await noWarnings(page);
 }, { build: DEV });
 
@@ -1761,8 +1610,8 @@ uiTest('#1260 Tasks: with no project, Simulate, Emulate and Implement are off an
 }, { build: DEV });
 
 // #1398, #5939: Implement's I/O Pin Planning and Program FPGA, the project's and the device's menus' (a bar above its
-// Processes before #5939); Program FPGA iMPACT's (the design implemented first when it is not); Portuguese; ISE style none
-uiTest('#1398 #5939 Tasks ▸ Implement: I/O Pin Planning and Program FPGA in the project\'s and the device\'s menus, no bar; Portuguese; ISE style none', E, async (page) => {
+// Processes before #5939); Program FPGA iMPACT's (the design implemented first when it is not); Portuguese
+uiTest('#1398 #5939 Tasks ▸ Implement: I/O Pin Planning and Program FPGA in the project\'s and the device\'s menus, no bar; Portuguese', E, async (page) => {
   await makeProject(env, { name: 'TasksImplBar', template: 'blinky' });
   await page.setViewport(1366, 768);
   await tasksInterface(page);
@@ -1795,9 +1644,6 @@ uiTest('#1398 #5939 Tasks ▸ Implement: I/O Pin Planning and Program FPGA in th
     await page.waitFor(() => document.querySelector('#task-procs-tab .tab-lbl')?.textContent !== 'Implementation', [], { what: 'Portuguese' });
     assert.deepEqual((await rowItems(page, '#procs', 'TasksImplBar')).slice(0, 2), ['Planeamento de Pinos de E/S', 'Programar FPGA']);
   } finally { await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en')); }
-  await page.eval(async () => (await import('/js/silinx.js')).setInterface('ise'));
-  await page.waitFor(() => !document.documentElement.dataset.layout);
-  assert.equal(await page.eval(() => document.getElementById('task-impl-bar')), null);
   await noWarnings(page);
 }, { build: DEV });
 
@@ -1867,25 +1713,6 @@ for (const theme of ['light', 'dark']) uiTest(`#1409 Tasks (${theme}): the side 
   assert.deepEqual(await page.eval(() => ({ rows: [...new Set([...document.querySelectorAll('#files-page tr:not(:first-child)')].map((t) => Math.round(t.getBoundingClientRect().height)))],
     folder: document.querySelector('#files-page .folder-row td').textContent, icon: !!document.querySelector('#files-page .folder-row .ico svg') })),
   { rows: [26], folder: 'constraints/', icon: true });
-  await noWarnings(page);
-});
-// #1409: the ISE style interface keeps its look; what the Start and Files pages share: the commands' icons shown, the
-// folders' icon the app's (its rows as high as before, the files' and the folders')
-uiTest('#1409 ISE style: the Start page\'s commands with their icons, the Files page\'s folders with the app\'s icon', E, async (page) => {
-  await makeProject(env, { name: 'IseAlike', template: 'blinky' });
-  await page.eval(async () => (await import('/js/silinx.js')).setInterface('ise'));
-  await page.waitFor(() => document.documentElement.dataset.ui === 'ise' && !document.documentElement.dataset.layout, [], { what: 'ise' });
-  await page.openProject('IseAlike');
-  await page.leftTab('start');
-  await page.waitFor(() => document.querySelector('#start-page .start-box h3')?.getClientRects().length > 0, [], { what: 'the Start page' });
-  // (the entries shown, #3380)
-  assert.deepEqual(await page.eval(() => ({ icons: [...new Set([...document.querySelectorAll('#start-page .entry .ico')].filter((e) => e.getClientRects().length).map((e) => Math.round(e.getBoundingClientRect().width)))],
-    pad: getComputedStyle(document.querySelector('#start-page > .page')).padding, buttons: document.querySelectorAll('#start-page .btn').length })),
-  { icons: [16], pad: '14px 18px', buttons: 0 });   // (New Project… and Open Project…: Project Commands', #5939)
-  await page.leftTab('files');
-  await page.waitFor(() => document.querySelector('#files-page tr[data-file]')?.getClientRects().length > 0, [], { what: 'the Files page' });
-  assert.deepEqual(await page.eval(() => ({ folder: document.querySelector('#files-page .folder-row td').textContent, icon: Math.round(document.querySelector('#files-page .folder-row .ico').getBoundingClientRect().width),
-    rows: [...new Set([...document.querySelectorAll('#files-page tr:not(:first-child)')].map((t) => Math.round(t.getBoundingClientRect().height)))] })), { folder: 'constraints/', icon: 16, rows: [17] });
   await noWarnings(page);
 });
 

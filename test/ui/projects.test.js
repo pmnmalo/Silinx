@@ -1,5 +1,5 @@
 // UI: projects — New Project wizard (every board, every device family), open / switch / close,
-// Add Copy of Source (overwrite confirmation), files view rename / remove, Silinx and Xilinx zip
+// Import Source (overwrite confirmation), files view rename / remove, Silinx and Xilinx zip
 // export + import, a failing import keeps the project it would replace.
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
@@ -397,7 +397,7 @@ uiTest('open, switch and close projects (Open Project dialog, Recent Projects, S
   await page.waitFor(() => [...document.querySelectorAll('#start-page a')].some((a) => a.textContent === 'Alpha'));
   await page.click('#start-page a', { text: 'Clear Recent Projects' });
   await page.waitFor(() => ![...document.querySelectorAll('#start-page a')].some((a) => a.textContent === 'Alpha' || a.textContent === 'Clear Recent Projects'), [], { what: 'Start page list cleared' });
-}, { ui: 'ise' });
+});
 
 uiTest('Close Project while the project is still opening: closed after the opening, the Start page stays shown (#375)', E, async (page) => {
   await makeProject(env, { name: 'Gamma', files: { 'src/gamma.vhd': 'library ieee; use ieee.std_logic_1164.all;\nentity gamma is port (a : in std_logic; y : out std_logic); end;\narchitecture r of gamma is begin y <= not a; end r;\n' }, top: 'gamma' });
@@ -433,8 +433,7 @@ uiTest('Close Project while the project is still opening: closed after the openi
   assert.doesNotMatch(await page.consoleText(), /ERROR/);
 });
 
-// (the ISE style interface's views and Processes panel: the Silinx one has none, #1149)
-uiTest('Add Copy of Source: new files, association, overwrite confirmation (No keeps, Yes replaces)', E, async (page) => {
+uiTest('Import Source (Add Copy of Source): new files, association, overwrite confirmation (No keeps, Yes replaces)', E, async (page) => {
   const orig = 'library ieee; use ieee.std_logic_1164.all;\nentity inv is port (a : in std_logic; y : out std_logic); end inv;\narchitecture r of inv is begin y <= not a; end r;\n';
   await makeProject(env, { name: 'Copies', files: { 'src/inv.vhd': orig }, top: 'inv' });
   await page.openProject('Copies');
@@ -473,16 +472,11 @@ uiTest('Add Copy of Source: new files, association, overwrite confirmation (No k
   await add(['tb_buf2.v'], 'sim');
   await page.waitFor(() => window.Silinx.project.files.find((f) => f.path === 'sim/tb_buf2.v')?.role === 'sim');
   assert.equal(await page.eval(() => window.Silinx.project.files.find((f) => f.path === 'src/buf2.v').role), 'design');
-  // an implementation-only copy: in the Implementation view, not in the Simulation view; Files and Source Properties show it
+  // an implementation-only copy: in the Design pane; the Files view shows it
   await fs.writeFile(path.join(dir, 'syn_only.v'), 'module syn_only(input a, output y); assign y = ~a; endmodule\n');
   await add(['syn_only.v'], 'impl');
   await page.waitFor(() => window.Silinx.project.files.find((f) => f.path === 'src/syn_only.v')?.role === 'impl', [], { what: 'syn_only.v implementation only' });
-  await page.waitFor(() => [...document.querySelectorAll('#hier .lbl')].some((e) => e.textContent === 'syn_only'), [], { what: 'syn_only in the Implementation view' });
-  await page.leftTab('design');
-  await page.waitFor(() => document.querySelector('input[name=view][value=sim]')?.getClientRects().length > 0, [], { what: 'Design page shown' });
-  await page.setView('sim');
-  await page.waitFor(() => ![...document.querySelectorAll('#hier .lbl')].some((e) => e.textContent === 'syn_only') && [...document.querySelectorAll('#hier .lbl')].some((e) => e.textContent === 'tb_buf2'), [], { what: 'syn_only hidden in the Simulation view' });
-  await page.setView('impl');
+  await page.waitFor(() => [...document.querySelectorAll('#hier .lbl')].some((e) => e.textContent === 'syn_only'), [], { what: 'syn_only in the Design pane' });
   await page.leftTab('files');
   await page.waitFor(() => [...document.querySelectorAll('#files-page tr')].some((r) => r.cells[0]?.textContent === 'src/syn_only.v' && r.cells[1]?.textContent === 'Implementation'), [], { what: 'Files view: Implementation' });
   await page.leftTab('design');
@@ -495,7 +489,7 @@ uiTest('Add Copy of Source: new files, association, overwrite confirmation (No k
   await page.leftTab('files');
   const rows = await page.eval(() => [...document.querySelectorAll('#files-page tr')].slice(1).map((r) => [...r.cells].map((c) => c.textContent).join('|')));
   assert.ok(rows.includes('src/inv.vhd|All|vhdl') && rows.includes('src/buf2.v|All|verilog') && rows.includes('sim/tb_buf2.v|Simulation|verilog'), rows.join('\n'));
-}, { ui: 'ise' });
+});
 
 uiTest('#2973 Files view: Rename to a name the import gate refuses (CON.vhd): the error, the file as it was', E, async (page) => {
   await makeProject(env, { name: 'GateRen', top: 'a', files: { 'src/a.vhd': 'entity a is end;\narchitecture r of a is begin end r;\n' } });
