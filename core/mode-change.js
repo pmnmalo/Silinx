@@ -39,8 +39,11 @@ export function nodeMoves(files, id, owned = files) {
   return roots.filter(r => mine.has(r) && !STAYS.test(r) && !isSystemFile(r) && r.toLowerCase() !== id.toLowerCase()).map(r => ({ from: r, to: `${id}/${r}` }));
 }
 
-// the files of the project's own: its list's, its constraints, its drawings, its wave configurations
-const ownedOf = (pj, files) => [...(pj.files || []).map(f => f.path), ...(pj.constraints ? [pj.constraints] : []), ...files.filter(f => VIEW_RE.test(f) || /\.wcfg$/i.test(f))];
+// the files of the project's own: its list's, its constraints, its drawings, its wave configurations, its Zynq PS's
+// program's folder (ps/, #6265: its C, headers, assembly and linker script, none in the list)
+const psFolderOf = pj => (pj.ps ? String(pj.ps).split('/')[0] : null);
+const ownedOf = (pj, files) => [...(pj.files || []).map(f => f.path), ...(pj.constraints ? [pj.constraints] : []),
+  ...files.filter(f => VIEW_RE.test(f) || /\.wcfg$/i.test(f) || (psFolderOf(pj) && f.startsWith(`${psFolderOf(pj)}/`)))];
 
 /** A path after `moves`. */
 const moved = (p, moves) => {
@@ -70,7 +73,7 @@ function systemPath(name, files) {
 function toSystem(pj, files) {
   const node = projectSystem(pj).model.nodes[0];
   const id = node.id, moves = nodeMoves(files, id, ownedOf(pj, files));
-  const first = { ...node, constraints: node.constraints ? moved(node.constraints, moves) : null };
+  const first = { ...node, constraints: node.constraints ? moved(node.constraints, moves) : null, ...(node.ps ? { ps: moved(node.ps, moves) } : {}) };
   for (const k of ['implicit', 'pins', 'device']) delete first[k];
   if (first.kind === 'design') delete first.constraints;
   const path = systemPath(pj.name, files);
@@ -78,6 +81,7 @@ function toSystem(pj, files) {
   let out = structuredClone(pj);
   for (const m of moves) out = renameEntries(out, m.from, m.to);
   out = { ...withProfile(out, profileOf(pj) === 'embedded' ? 'embedded' : 'system'), board: null, constraints: null, top: '' };
+  delete out.ps; delete out.psClocks;   // (the node's now, in the System document, #6265)
   const lines = [`its ${node.kind === 'fpga' ? 'board' : 'drawings'} the System's first node, ${id}${node.board ? ` (${node.board})` : ''}`,
     moves.length ? `its files moved into the node's folder, ${id}/ (${moves.map(m => m.from).join(', ')})` : null, `its System document ${path} written`].filter(Boolean);
   return { project: out, moves, write: { path, text: writeSystem(sys) }, done: lines, lost: [] };
@@ -114,18 +118,34 @@ function fromSystem(pj, files, texts, keep) {
   }
   if (kept.kind === 'design') return { project: { ...asDesignProject(withProfile(out, 'logic')), top: kept.module || '' }, kept: kept.id, lost };
   const b = kept.board ? resolveBoard(kept.board, { variant: kept.variant }) : null;
-  const project = { ...withProfile(out, 'fpga'), board: kept.board ?? null, device: b?.device ?? pj.device, constraints: kept.constraints ?? null };
-  return { project, kept: kept.id, lost };
+  let project = { ...withProfile(out, 'fpga'), board: kept.board ?? null, device: b?.device ?? pj.device, constraints: kept.constraints ?? null };
+  // (its Zynq PS's program, #6265: a Board project's in ps/ at its root, so the node's ps/ moved there; its clocks kept;
+  // its PS–PL register map a System's only)
+  const moves = [], done = [];
+  if (kept.ps) {
+    const from = `${kept.id}/ps`, taken = files.some(f => f.startsWith('ps/'));
+    if (relInNode(kept.ps, kept.id) == null || !kept.ps.startsWith(`${from}/`)) lost.push(`its PS program ${kept.ps}, not in ${from}/`);
+    else if (taken) lost.push(`its PS program ${kept.ps}: a Board project's is in ps/, which holds other files (${from}/ stays on the disk)`);
+    else {
+      moves.push({ from, to: 'ps' });
+      project = { ...renameEntries(project, from, 'ps'), ps: moved(kept.ps, moves), ...(kept.psClocks ? { psClocks: kept.psClocks } : {}) };
+      done.push(`its PS program moved to ps/ (${moved(kept.ps, moves)})${kept.psClocks ? ', its PS clocks kept' : ''}`);
+    }
+  }
+  if (kept.psMap) lost.push(`its PS–PL register map ${kept.psMap} (a System's: it stays on the disk)`);
+  return { project, kept: kept.id, lost, moves, done };
 }
 
 // down to Circuit from Board: the board, the constraints file, the HDL and C sources of its own out of the project
 function toCircuit(pj, generated) {
   const own = new Set(ownSources(pj, generated));
   const project = asDesignProject({ ...pj, files: (pj.files || []).filter(f => !own.has(f.path)) });
+  delete project.ps; delete project.psClocks;   // (#6265)
   const lost = [
     ...(pj.board ? [`its board, ${pj.board}`] : []),
     ...(pj.constraints ? [`its constraints file ${pj.constraints} (it stays on the disk)`] : []),
     ...(own.size ? [`its HDL and C sources no drawing makes leave the project (they stay on the disk): ${[...own].join(', ')}`] : []),
+    ...(pj.ps ? [`its PS program ${pj.ps} (its ps/ stays on the disk)`] : []),
     'its implementation, emulation and programming',
   ];
   return { project, lost };
@@ -168,7 +188,8 @@ export function modeChange(pj, to, { files = [], texts = {}, generated = [], boa
       const c = toCircuit(r.project, generated);
       return { ...base, project: c.project, kept: r.kept, lost: [...r.lost, ...c.lost], done: [`the node ${r.kept} the project's`] };
     }
-    return { ...base, project: r.project, kept: r.kept, lost: r.lost, done: [`the node ${r.kept} the project's${r.project.board ? ` (${r.project.board})` : ''}`] };
+    return { ...base, project: r.project, kept: r.kept, lost: r.lost, moves: r.moves ?? [], relink: !!r.moves?.length,
+      done: [`the node ${r.kept} the project's${r.project.board ? ` (${r.project.board})` : ''}`, ...(r.done ?? [])] };
   }
   if (to === 'board') {
     const project = asFpgaProject(pj, { board, device, ext });

@@ -139,3 +139,36 @@ test('#5755 refused: the same mode, no such mode, a board not going to Board, a 
   setBuildChannel('release');
   try { assert.deepEqual(modeChange(pj, 'system', { files }), { error: SYSTEMS_OFF }); } finally { setBuildChannel('dev'); }
 });
+
+// (a project's file tree after `moves`, its System document in or out)
+const afterMoves = (files, moves, add = [], drop = []) => [...files.filter(f => !drop.includes(f)).map(f => { for (const m of moves) if (f.startsWith(`${m.from}/`)) return m.to + f.slice(m.from.length); return f; }), ...add].sort();
+
+test('#6265 regression: a Zynq board\'s PS program follows Change Mode: System → Board moves its node\'s ps/ to the root\'s, its clocks kept, its PS–PL map said lost; Board → System moves it back into the node\'s folder; the round trip the same', () => {
+  const { pj, files, texts } = example('regs-zynq');
+  const sys = readSystem(Object.values(texts)[0]).system, zybo = sys.nodes.find(n => n.id === 'zybo');
+  const withClocks = { [Object.keys(texts)[0]]: JSON.stringify({ ...sys, nodes: sys.nodes.map(n => (n.id === 'zybo' ? { ...n, psClocks: { cpu: 500e6 } } : n)) }) };
+  const down = modeChange(pj, 'board', { files, texts: withClocks });
+  assert.equal(down.error, undefined);
+  assert.deepEqual([down.moves, down.relink, down.project.ps, down.project.psClocks, down.project.top, down.project.board], [[{ from: 'zybo/ps', to: 'ps' }], true, 'ps/main.c', { cpu: 500e6 }, zybo.module, 'zybo-z7']);
+  assert.deepEqual(down.done, ['the node zybo the project\'s (zybo-z7)', 'its PS program moved to ps/ (ps/main.c), its PS clocks kept']);
+  assert.ok(down.lost.includes('its PS–PL register map zybo/cnt_regs.regs.json (a System\'s: it stays on the disk)'), down.lost.join(' | '));
+  // (back up: its ps/ into the node's folder, the System's node's ps and clocks, none left in silinx.json)
+  const board = afterMoves(files, down.moves);
+  assert.ok(board.includes('ps/main.c'));
+  const up = modeChange(down.project, 'system', { files: board });
+  assert.equal(up.error, undefined);
+  assert.ok(up.moves.some(m => m.from === 'ps' && m.to === 'fpga/ps'), JSON.stringify(up.moves));
+  const node = readSystem(up.write.text).system.nodes[0];
+  assert.deepEqual([node.ps, node.psClocks, up.project.ps, up.project.psClocks], ['fpga/ps/main.c', { cpu: 500e6 }, undefined, undefined]);
+  // (and down again: the same Board project's PS)
+  const again = modeChange(up.project, 'board', { files: afterMoves(board, up.moves, [up.write.path]), texts: { [up.write.path]: up.write.text } });
+  assert.deepEqual([again.error, again.moves, again.project.ps, again.project.psClocks], [undefined, [{ from: 'fpga/ps', to: 'ps' }], 'ps/main.c', { cpu: 500e6 }]);
+  // (a root ps/ with other files: not moved over it, said)
+  const taken = modeChange(pj, 'board', { files: [...files, 'ps/notes.txt'], texts });
+  assert.deepEqual([taken.moves, taken.project.ps], [[], undefined]);
+  assert.ok(taken.lost.includes('its PS program zybo/ps/main.c: a Board project\'s is in ps/, which holds other files (zybo/ps/ stays on the disk)'), taken.lost.join(' | '));
+  // (Board → Circuit: the PS program said lost, none left)
+  const circuit = modeChange(down.project, 'circuit', { files: board });
+  assert.deepEqual([circuit.error, circuit.project.ps, circuit.project.psClocks], [undefined, undefined, undefined]);
+  assert.ok(circuit.lost.includes('its PS program ps/main.c (its ps/ stays on the disk)'), circuit.lost.join(' | '));
+});

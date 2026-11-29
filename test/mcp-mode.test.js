@@ -84,3 +84,20 @@ test('#5755 set_design_properties mode: the uart-avr System down to Board, the A
   const pj = await P.readProject('s1');
   assert.deepEqual([pj.profile, pj.board, pj.constraints, pj.files.length, there('s1', 'fpga/uart.vhd'), there('s1', 'fpga/uart.ucf')], ['logic', null, null, 0, true, true]);
 });
+
+test('#6265 regression: a Zybo Z7 Board project\'s PS program follows set_design_properties mode: into the node\'s folder going to System (check_system finds it), back to ps/ going to Board', async () => {
+  await ok('new_project', { name: 'zps', board: 'zybo-z7' });
+  await ok('new_source', { project: 'zps', type: 'module', name: 'top', ports: [{ name: 'a' }, { name: 'y', dir: 'out' }] });
+  await ok('set_top', { project: 'zps', top: 'top' });
+  await ok('new_source', { project: 'zps', type: 'ps', name: 'main', location: 'ps' });
+  assert.equal((await P.readProject('zps')).ps, 'ps/main.c');
+  const up = await ok('set_design_properties', { project: 'zps', mode: 'system' });
+  assert.ok(lines(up.text).includes('  its files moved into the node\'s folder, fpga/ (ps, src)'), up.text);
+  assert.deepEqual([there('zps', 'fpga/ps/main.c'), there('zps', 'ps/main.c'), (await P.readProject('zps')).ps], [true, false, undefined]);
+  const chk = await ok('check_system', { project: 'zps', file: 'zps.sys.json' });
+  assert.ok(lines(chk.text).some(l => /its PS's program fpga\/ps\/main\.c: the Cortex-A9/.test(l)), chk.text);
+  assert.deepEqual(lines(chk.text).filter(l => /^ERROR/.test(l)), []);
+  const down = await ok('set_design_properties', { project: 'zps', mode: 'board', confirm: true });
+  assert.ok(lines(down.text).includes('  its PS program moved to ps/ (ps/main.c)'), down.text);
+  assert.deepEqual([there('zps', 'ps/main.c'), there('zps', 'fpga/ps/main.c'), (await P.readProject('zps')).ps], [true, false, 'ps/main.c']);
+});
