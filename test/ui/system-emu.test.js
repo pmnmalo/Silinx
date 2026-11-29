@@ -59,6 +59,8 @@ uiTest('#5212 Emulate: the System\'s boards side by side, the terminal\'s line o
   assert.deepEqual([s.warnings, s.errors], [[], []]);
   await page.click(`${EMU} .sysemu-run`);
   await page.waitFor(() => !window.SilinxApp.findDoc('sysemu:emu.sys.json').emulator.state().running, [], { what: 'paused' });
+  // (said once the frame in flight landed, at its time, #6254)
+  await page.waitFor(() => [...document.querySelectorAll('#console-log .ln')].some((l) => /^Emulate System: paused at \d/.test(l.textContent.trim())), [], { what: 'the pause said' });
   const lines = await page.eval(() => [...document.querySelectorAll('#console-log .ln')].map((l) => l.textContent.trim()));
   assert.ok(lines.includes('Emulate System: fpga, term, uno ready, 2 board(s).'), lines.join('\n'));
   assert.ok(lines.some((l) => /^Emulate System: paused at \d/.test(l)), lines.join('\n'));

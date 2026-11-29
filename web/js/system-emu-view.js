@@ -26,6 +26,7 @@ import { panelToggle, PROPS_KEY } from './narrow.js';
 import { emulationBoards, pinOf } from '/core/system-emu.js';
 import { pressHolds } from '/core/emulate-press.js';
 import { runTimeText, termCaption, esp32EngineText } from '/core/system-run.js';
+import { unsaid } from '/core/system-said.js';
 import { nextFrame, watchSeen, hiddenPref, setHiddenPref } from './when-hidden.js';
 import { menuChoice, toolbarMenu } from './toolbar-menu.js';
 import { sv } from './dom.js';
@@ -46,7 +47,7 @@ export function mountSystemEmulator(host, opts) {
   let ready = null, boards = [], views = new Map(), shown = {}, report = null, running = false, busy = false, destroyed = false;
   const reals = new Map();   // (each terminal's Real Board, #5449)
   const pinsOf = new Map();  // (each processor board's header pins as inputs, #5885)
-  let wall0 = 0, sim0 = 0, rate = null, rateAt = { wall: 0, sim: 0 }, saidLog = 0, factor = 1;   // (factor: the run's rate against real time, #5613)
+  let wall0 = 0, sim0 = 0, rate = null, rateAt = { wall: 0, sim: 0 }, said = new Map(), factor = 1, preparing = null, pausedSay = false;   // (factor: the run's rate against real time, #5613)
   const say = (text, level = 'info') => opts.onMessage?.(text, level);
   // (a button let go held down until the design saw a real press, as the Board Emulator's, #3109; the boards' time)
   const holds = pressHolds(), clock = { now: 0, busy: false };
@@ -183,19 +184,25 @@ export function mountSystemEmulator(host, opts) {
     for (const [id, text] of Object.entries(report?.terminals || {})) { if (reals.get(id)?.connected()) continue; const el = terms.querySelector(`[data-term="${CSS.escape(id)}"]`); if (el && el.textContent !== text) { el.textContent = text; el.scrollTop = el.scrollHeight; } }
     info.set([report && `t = ${runTimeText(report.now)}`, rate != null && running && { text: `${Math.round(rate * 100)}% of real time`, cls: 'sysemu-rate' },
       ...boards.filter(b => b.kind === 'fpga').map(b => ({ text: `${b.id}: ${modelName(b.id)}`, cls: 'sysemu-model' }))]);
-    const said = [...(report?.errors || []).map(e => ['ERROR', e, 'error']), ...(report?.warnings || []).map(w => ['WARNING', w, 'warn'])];
-    for (const [tag, text, level] of said.slice(saidLog)) say(`${tag}: Emulate System: ${text}`, level);
-    saidLog = said.length;
+    // (each line once: the report's lists rebuilt every time, a new one not always last, #6248)
+    const lines = [...(report?.errors || []).map(e => ['ERROR', e, 'error']), ...(report?.warnings || []).map(w => ['WARNING', w, 'warn'])];
+    for (const [tag, text, level] of unsaid(lines, said)) say(`${tag}: Emulate System: ${text}`, level);
   }
 
   // the System made ready (again after Restart): compiled, its worker started with its boards
-  async function prepare() {
-    if (ready) return ready;
+  // (one at a time, #6249: Run, Step or Power cycle while it compiles wait for it, not a second worker; a worker made
+  // for a view closed meanwhile closed)
+  function prepare() {
+    if (ready) return Promise.resolve(ready);
+    preparing ??= start().finally(() => { preparing = null; });
+    return preparing;
+  }
+  async function start() {
     info.set(['Compiling…']);
     const r = await opts.prepare(opts.system());
-    if (destroyed) return null;
+    if (destroyed) { r.close?.(); return null; }
     if (r.error) { say(`ERROR: Emulate System: ${r.error}`, 'error'); info.set([]); return null; }
-    ready = r; boards = emulationBoards(r.system ?? opts.system(), r.inputs); saidLog = 0; clock.now = 0;   // (its nodes' pins read, #5581)
+    ready = r; boards = emulationBoards(r.system ?? opts.system(), r.inputs); said = new Map(); clock.now = 0;   // (its nodes' pins read, #5581)
     // (the System's nodes: not a board's own USB serial terminal, a node of the scheduler, <id>_usb, #5885, #6201)
     const ids = new Set(((r.system ?? opts.system())?.nodes || []).map(nd => nd.id));
     say(`Emulate System: ${r.nodes.filter(id => ids.has(id)).join(', ')} ready, ${boards.length} board(s).`);
@@ -216,9 +223,11 @@ export function mountSystemEmulator(host, opts) {
     try { st = await was.run(Math.min(Math.max(target, report.now), report.now + MAX_STEP)); } catch (e) { if (ready !== was) return; say(`ERROR: Emulate System: ${e.message}`, 'error'); busy = false; pause(); return; }
     if (ready !== was) return;   // (power-cycled meanwhile: the old run's answer dropped)
     busy = false; clock.busy = false;
-    if (destroyed || !running) return;
+    if (destroyed) return;
     report = st.report; shown = st.boards || shown; clock.now = report.now;
     holds.tick(clock.now, { settled: true });
+    // (paused while it ran, #6254: its time and boards shown, the next Step from there, the pause said at it)
+    if (!running) { paint(); if (pausedSay) { pausedSay = false; say(`Emulate System: paused at ${runTimeText(report.now)}.`); } return; }
     const wall = performance.now();
     if (wall - rateAt.wall > 500) { rate = (report.now - rateAt.sim) / 1e9 / (wall - rateAt.wall); rateAt = { wall, sim: report.now }; }
     paint();
@@ -235,7 +244,8 @@ export function mountSystemEmulator(host, opts) {
     if (!running) return;
     running = false; runBtn.textContent = '▶ Run';
     next?.(); next = null;
-    if (report) say(`Emulate System: paused at ${runTimeText(report.now)}.`);
+    if (busy) pausedSay = true;   // (a frame in flight: said when it lands, at its time)
+    else if (report) say(`Emulate System: paused at ${runTimeText(report.now)}.`);
     paint();
   }
   // its rate against real time changed: from now on
