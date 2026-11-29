@@ -83,9 +83,16 @@ uiTest('#4687 a Board project on the Zybo Z7: Compile PS Program from its PS row
     api.psProgram = localPsProgram({ store: () => store, addJob: (j) => { jobs.set(j.id, j); return j; }, jobId: () => `browser-${++seq}`, buildOf: () => window.__psBuild });
     api.job = async (id, since = 0) => { const j = jobs.get(id); return j ? { ...j, lines: j.lines.slice(+since), next: j.lines.length } : job(id, since); };
     api.standalone = true;
+    api.githubSignedIn = () => false;   // (the browser edition's API has it, web/js/git-browser.js: its git menu asks)
+    globalThis.SILINX_ASSETS = new URL('/', location.href).href;   // (the bundle served by this server's /vendor/clang-arm, as LAYOUT's clangArm says)
   });
+  // (its own run's end: one more "completed successfully" than the server's runs above left in the console)
+  const ended = () => page.eval(() => (window.__console().match(/^Process "Compile PS Program" completed successfully$/gm) || []).length);
+  const before = await ended();
   await page.treeRow('#procs', 'Compile PS Program', { exact: true, dbl: true });
-  await page.waitConsole(/^Process "Compile PS Program" completed successfully$/m, { timeout: 240000 });
+  await page.waitFor((n) => (window.__console().match(/^Process "Compile PS Program" completed successfully$|^Process failed: /gm) || []).length > n, [before], { what: 'the browser\'s Compile PS Program', timeout: 240000 })
+    .catch(async (e) => { throw new Error(`${e.message}\n${(await lines(page)).slice(-8).join('\n')}\n${page.console.map((c) => `${c.type}: ${c.text}`).slice(-8).join('\n')}`); });
+  assert.equal(await ended(), before + 1, (await lines(page)).slice(-6).join('\n'));
   const browserRun = (await lines(page)).filter((l) => /PS program|^WARNING|^ERROR/.test(l)).slice(-3);
   assert.equal(browserRun[0], 'The project: its PS program (1 C and assembly file(s) of ps/) for the Cortex-A9, by clang and lld (LLVM 22.1.0, in WebAssembly) in this browser, with Silinx\'s startup code and Silinx\'s linker script (the on-chip memory), in build/ps/.');
   assert.equal(browserRun[1], 'WARNING: ps/main.c:1:2: check the clock [-W#warnings]');
@@ -93,7 +100,7 @@ uiTest('#4687 a Board project on the Zybo Z7: Compile PS Program from its PS row
   assert.deepEqual(await page.eval(() => Object.keys(window.__psBuild.files)), ['build/ps/out/ps.elf']);
   await page.treeRow('#procs', 'Run PS Program', { exact: true, dbl: true });
   await page.waitConsole(/^ERROR: Run PS Program: a Zynq's PS program is loaded and started by the local server's OpenOCD for now \(the browser edition compiles it, it does not load it\): run Silinx's server$/m);
-  await page.eval(async () => { const { api } = await import('/js/api.js'); delete api.standalone; [api.psProgram, api.job] = window.__serverPs; });
+  await page.eval(async () => { const { api } = await import('/js/api.js'); delete api.standalone; delete api.githubSignedIn; delete globalThis.SILINX_ASSETS; [api.psProgram, api.job] = window.__serverPs; });
   assert.deepEqual(page.console.filter((c) => c.type === 'error' || c.type === 'warning' || c.type === 'warn').map((c) => c.text), []);
 }, { timeout: 300000 });
 
