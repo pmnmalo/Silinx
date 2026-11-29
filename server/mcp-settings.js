@@ -13,7 +13,8 @@ import { toolError, readProject, viewSourcesOf, STR, PROJECT, deviceName } from 
 import { DESIGN_KIND, DESIGN_ONLY_MESSAGES, isDesignOnly, isSystemProject } from '../core/project-kind.js';
 import { PROFILES, profileById, profileChangedText, profileOf, systemProfile } from '../core/project-profile.js';
 import { changeProfile } from '../core/profile-change.js';
-import { isSystemFile, readSystem } from '../core/system-doc.js';
+import { isSystemFile, readSystem, mcuBoard } from '../core/system-doc.js';
+import { processorBoardOf } from '../core/processor-board.js';
 import { runnableNodes, emulateNodesOf, withEmulateNodes, simulateSettingsOf, withSimulateSettings } from '../core/system-alone.js';
 import { MODEL_NAMES, emulateModelsOf, withEmulateModels } from '../core/system-models.js';
 import { makeDesignProject } from './mcp-design-only.js';
@@ -172,6 +173,13 @@ export const SETTINGS_TOOLS = [
       }
       const kind = profile === 'logic' ? DESIGN_KIND : profile;
       const device = [board, variant, part, pkg, speed, synthTool, language, args.update_constraints].some(x => x !== undefined);
+      // (a System's, or a processor board's, project: its nodes name their boards and languages; Design Properties shows
+      // none of these, #6267)
+      if (device && isSystemProject(pj)) {
+        const mcu = processorBoardOf(pj);
+        throw toolError(mcu ? `the project '${name}' is a processor board's (${mcuBoard(mcu).name}): its board and language are its node's, in its System document (edit_system); give mode or profile`
+          : `the project '${name}' is a System project: its nodes name their boards and languages, in its System document (edit_system); give mode or profile`);
+      }
       if (kind === DESIGN_KIND) return makeDesignProject(name, pj, args);
       const fromDesign = isDesignOnly(pj);
       if (kind === 'fpga' && !fromDesign && !device) throw toolError(`the project '${name}' is an FPGA project already`);

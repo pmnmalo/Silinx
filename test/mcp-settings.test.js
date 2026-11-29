@@ -197,3 +197,18 @@ test('#6147 the Preferred Language VHDL-93, VHDL-2008 or Verilog: new_project\'s
   assert.equal('vhdlStandard' in await P.readProject('v3'), false);
   await fails('set_design_properties', { project: 'v8', preferred_language: 'vhdl-2019' }, 'preferred_language: one of vhdl-93, vhdl-2008, verilog, vhdl');
 });
+
+test('#6267 regression: a processor board\'s project and a System project take no board, device or Preferred Language (Design Properties shows none): refused, nothing changed', async () => {
+  const UNO = 'the project \'uno6267\' is a processor board\'s (Arduino Uno): its board and language are its node\'s, in its System document (edit_system); give mode or profile';
+  const SYS = 'the project \'sys6267\' is a System project: its nodes name their boards and languages, in its System document (edit_system); give mode or profile';
+  await ok('new_project', { name: 'uno6267', board: 'arduino-uno' });
+  const before = await P.readProject('uno6267');
+  await fails('set_design_properties', { project: 'uno6267', board: 'basys2' }, UNO);
+  await fails('set_design_properties', { project: 'uno6267', preferred_language: 'verilog' }, UNO);
+  assert.deepEqual(await P.readProject('uno6267'), before);
+  await ok('new_project', { name: 'sys6267', profile: 'system' });
+  const sys = await P.readProject('sys6267');
+  await fails('set_design_properties', { project: 'sys6267', board: 'basys2' }, SYS);
+  await fails('set_design_properties', { project: 'sys6267', part: 'xc3s250e', synth_tool: 'silinx' }, SYS);
+  assert.deepEqual(await P.readProject('sys6267'), sys);
+});
