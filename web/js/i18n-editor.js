@@ -12,6 +12,9 @@ const kindPt = k => KIND_PT[k] || k;
 const places = (n, w) => `${n} ${{ place: 'sítio', places: 'sítios', file: 'ficheiro', files: 'ficheiros' }[w]}`;
 
 export const EDITOR_PT = {
+  // the text editor's ⋮ menu and status line (web/js/editor-view.js, #6426)
+  'Indentation': 'Indentação', 'Spaces: 2': 'Espaços: 2', 'Spaces: 4': 'Espaços: 4', 'Tabs': 'Tabulações', 'Show Whitespace': 'Mostrar os Espaços',
+  'Indent Guides': 'Guias de Indentação', 'Word Wrap': 'Quebra de Linha', 'Indentation, whitespace and wrapping': 'Indentação, espaços e quebra de linha',
   'Rename Symbol…': 'Mudar o Nome do Símbolo…', 'Rename Symbol': 'Mudar o Nome do Símbolo', 'New name:': 'Novo nome:',
   'There is no name to rename here.': 'Não há aqui nenhum nome a mudar.',
   'Rename symbol': 'Mudar o nome do símbolo',
@@ -64,6 +67,7 @@ export const EDITOR_PT_PATTERNS = [
   [/^Open Folder in (.+)$/, 'Abrir a Pasta no $1'],
   [/^Opened (.+) in (VS Code|VS Code Insiders|VSCodium|Cursor)\.$/, '$1 aberto no $2.'],
   [/^Ln (\d+), Col (\d+)$/, 'Lin $1, Col $2'],   // (the status line's, #2763)
+  [/^(\d+) selections$/, '$1 seleções'],   // (its selections, #6426)
   [/^Fix: (.+)$/, (m, x) => `Corrigir: ${fixPt(x)}`],
   ...FIX_PT,
   [/^Renames the (.+?) '(.+)' everywhere it is used in this file: (\d+) (places?)\.$/, (m, k, n, c, w) => `Muda o nome de '${n}' (${kindPt(k)}) em todos os sítios onde é usado neste ficheiro: ${places(c, w)}.`],
