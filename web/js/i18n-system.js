@@ -2,6 +2,8 @@
 // design-system.js, system-folders-ui.js, #4700; merged into the dictionary of i18n.js). The core's edit and check messages are said in the
 // console as the MCP server says them.
 import { t } from './i18n.js';   // (an error's own text, read only inside its pattern's function: no cycle at load time)
+// a System run's name: Emulate / Simulate System, or Emulate / Simulate Node <id> (#6274)
+const runName = n => { const m = /^(Emulate|Simulate) Node (\S+)$/.exec(n); return m ? `${t(`${m[1]} Node`)} ${m[2]}` : t(n); };
 
 export const SYSTEM_PT = {
   // toolbar
@@ -250,4 +252,10 @@ export const SYSTEM_PT_PATTERNS = [
   [/^(.+): the (.+) has its own buttons and display, and no assembly$/, '$1: a $2 tem os seus próprios botões e mostrador, e nenhuma montagem'],
   [/^(.+) has an assembly already: (\S+)$/, '$1 já tem uma montagem: $2'],
   [/^(.+): its System has no node of its board$/, '$1: o seu Sistema não tem nenhum nó da sua placa'],
+  // (a System run's own lines, its views' console, #6274: the run's name, then its line; the general one last, its line
+  // translated by the patterns above, an engine's text as it is)
+  [/^(Emulate System|Simulate System|Emulate Node \S+|Simulate Node \S+): paused at (.+)\.$/, (m, n, at) => `${runName(n)}: em pausa a ${at}.`],
+  [/^(Emulate System|Simulate System|Emulate Node \S+|Simulate Node \S+): (.+) ready, (\d+) (wire|board)\(s\)\.$/,
+    (m, n, ids, k, w) => `${runName(n)}: ${ids} pronto(s), ${k} ${w === 'wire' ? 'fio(s)' : 'placa(s)'}.`],
+  [/^(Emulate System|Simulate System|Emulate Node \S+|Simulate Node \S+): ([\s\S]+)$/, (m, n, line) => `${runName(n)}: ${t(line)}`],
 ];
