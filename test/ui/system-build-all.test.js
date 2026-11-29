@@ -1,8 +1,9 @@
 // UI (#5489): a System built by its plan from the Design pane: the uart-avr example with a sketch in its Arduino's
 // folder (arduino-cli's stand-in, test/fixtures/arduino-cli-stub, config.json's path); the System's row's Build Plan (one
 // line a node, the FPGA node first: not built, out of date) and Build All (both built in that order, their lines),
-// Build Plan again (both up to date); in Portuguese; the browser edition says the local server builds it. No warnings.
-// Both interfaces.
+// Build Plan again (both up to date); in Portuguese; the browser edition says the local server builds it. With no
+// arduino-cli in config.json, Build Plan names Silinx's avr-gcc, the sketch's compiler then (#6123). No warnings. Both
+// interfaces.
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -14,13 +15,14 @@ const STUB = path.join(ROOT, 'test/fixtures/arduino-cli-stub/arduino-cli');
 let env;
 before(async () => {
   env = await setupUi();
-  if (env?.server) fs.writeFileSync(path.join(env.server.configDir, 'config.json'), JSON.stringify({ mode: 'silinx', editor: 'off', paths: { 'arduino-cli': STUB } }));
+  if (env?.server) fs.writeFileSync(path.join(env.server.configDir, 'config.json'), CONFIG(true));
 });
 after(async () => { await env?.teardown?.(); });
 const E = () => env;
 const procs = (page) => page.eval(() => [...document.querySelectorAll('#procs .row .lbl')].map((l) => l.textContent.trim()).filter((t) => t !== 'Design Summary/Reports' && t !== 'Resumo do Projeto/Relatórios'));
 const lines = (page) => page.eval(() => [...document.querySelectorAll('#console-log .ln')].map((l) => l.textContent));
 const UNO = 'compiled by arduino-cli to uno/hello.hex, programmed by avrdude (arduino-cli upload)';
+const CONFIG = cli => JSON.stringify({ mode: 'silinx', editor: 'off', ...(cli ? { paths: { 'arduino-cli': STUB } } : {}) });
 const FPGA = 'built by the Silinx toolchain to build/nodes/fpga/build/uart.bit, programmed over JTAG';
 
 uiTest('#5489 the System\'s Build Plan and Build All from its row: the FPGA node first, then the Arduino; Portuguese; the browser edition', E, async (page) => {
@@ -67,3 +69,25 @@ uiTest('#5489 the System\'s Build Plan and Build All from its row: the FPGA node
   await page.eval(async () => { delete (await import('/js/api.js')).api.standalone; });
   assert.deepEqual(page.console.filter((c) => c.type === 'error' || c.type === 'warning' || c.type === 'warn').map((c) => c.text), []);
 }, { timeout: 300000 });
+
+uiTest('#6123 Build Plan with no arduino-cli in config.json: the Arduino\'s sketch compiled by Silinx\'s avr-gcc', E, async (page) => {
+  await makeProject(env, { name: 'SysGcc', template: 'uart-avr' });
+  fs.rmSync(path.join(env.server.workspace, 'SysGcc/uno/hello.asm'));
+  fs.writeFileSync(path.join(env.server.workspace, 'SysGcc/uno/hello.ino'), 'void setup() {\n  Serial.begin(9600);\n}\n\nvoid loop() {}\n');
+  const config = path.join(env.server.configDir, 'config.json');
+  fs.writeFileSync(config, CONFIG(false));
+  try {
+    await page.openProject('SysGcc');
+    await page.leftTab('design');
+    await page.waitFor(() => [...document.querySelectorAll('#hier .row .lbl')].some((l) => l.textContent.trim() === 'uart_avr'), [], { what: 'the System' });
+    await page.treeRow('#hier', 'uart_avr', { exact: true });
+    await page.waitFor(() => [...document.querySelectorAll('#procs .row .lbl')].some((l) => l.textContent.trim() === 'Build Plan'), [], { what: 'the System\'s processes' });
+    await page.treeRow('#procs', 'Build Plan', { exact: true, dbl: true });
+    await page.waitConsole(/^Process "Build Plan" completed successfully$/m);
+    const all = await lines(page);
+    const uno = 'uno: out of date (its last build left no record of its sources); compiled by Silinx\'s avr-gcc to uno/hello.hex, programmed by avrdude (arduino-cli upload)';
+    assert.deepEqual(all.filter((l) => /^ {2}uno: /.test(l)), [`  ${uno}`], all.join('\n'));
+    assert.deepEqual(all.filter((l) => /^(WARNING|ERROR)/.test(l)), [], 'no warning');
+    assert.deepEqual(page.console.filter((c) => c.type === 'error' || c.type === 'warning' || c.type === 'warn').map((c) => c.text), []);
+  } finally { fs.writeFileSync(config, CONFIG(true)); }
+});

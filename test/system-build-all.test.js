@@ -3,7 +3,8 @@
 // stand-in, test/fixtures/arduino-cli-stub): the FPGA node first, then the Arduino, their records written; built again,
 // both up to date and skipped; a sketch changed, only its node built; the FPGA's constraints file changed, only the FPGA's out of
 // date; the refusals and their exact messages; a build at a time; an untrusted project's Arduino not compiled; the MCP's
-// run_process build and check_system's plan.
+// run_process build and check_system's plan. A sketch's compiler in the plan the one that builds it (#6123): arduino-cli
+// when config.json names it, else Silinx's avr-gcc.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -119,6 +120,26 @@ test('#5489 Build All: the FPGA node first, then the Arduino\'s sketch; built ag
     '  fpga: out of date (fpga/uart.ucf changed since its last build); built by the Silinx toolchain to build/nodes/fpga/build/uart.bit, programmed over JTAG',
     `  uno: up to date; ${UNO}`]);
   assert.ok(!c.text.includes('Build plan'), 'its text Check System\'s');
+});
+
+test('#6123 the plan names the compiler of a sketch that builds it: Silinx\'s avr-gcc with no arduino-cli in config.json, arduino-cli named; check_system\'s plan the same', { skip: WIN }, async () => {
+  await P.createProject({ name: 'sc', template: 'uart-avr' });
+  await P.deleteFile('sc', 'uno/hello.asm');
+  await P.writeFile('sc', 'uno/hello.ino', SKETCH);
+  const { sketchCompiler } = await import('../server/avr-compile.js');
+  const uno = async () => (await lines('sc'))[1];
+  const checked = async () => (await tool('check_system').run({ project: 'sc', file: 'uart_avr.sys.json' })).data.plan;
+  try {
+    await writeConfig({ mode: 'silinx' });
+    assert.equal((await sketchCompiler()).kind, 'avr-gcc');
+    const GCC = 'compiled by Silinx\'s avr-gcc to uno/hello.hex, programmed by avrdude (arduino-cli upload)';
+    assert.equal(await uno(), `uno: out of date (its last build left no record of its sources); ${GCC}`);
+    const c = await checked();
+    assert.deepEqual([c.nodes[1].build, c.lines[2]], ['avr-gcc', `  uno: out of date (its last build left no record of its sources); ${GCC}`]);
+  } finally { await writeConfig({ mode: 'silinx', paths: { 'arduino-cli': STUB } }); }
+  assert.equal((await sketchCompiler()).kind, 'arduino-cli');
+  assert.equal(await uno(), `uno: out of date (its last build left no record of its sources); ${UNO}`);
+  assert.equal((await checked()).nodes[1].build, 'arduino-cli');
 });
 
 test('#5489 MCP: run_process build (a node, or every one); its refusals; an untrusted project\'s Arduino not compiled', { skip: WIN }, async () => {
