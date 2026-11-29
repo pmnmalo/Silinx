@@ -1,9 +1,9 @@
-// UI (#4761): the interface's accessibility. No menu bar shown (#1321): F10 or Alt alone leave the focus where it is; a
+// UI (#4761): the interface's accessibility. No menu bar (#1321): F10 or Alt alone leave the focus where it is; a
 // command run from a menu acts where the focus was; a context menu (Shift+F10 on the Design tree, role menu, its entries
 // menuitems) entered by ↓, left by Esc. A dialog: role dialog, aria-modal, named by its title, Tab and Shift+Tab kept inside
 // it, Ctrl+P not reaching the document behind, the focus back where it was when it closes. The document tabs (tablist,
 // tab, aria-selected), the Design tree (tree, treeitem, aria-selected, aria-expanded, aria-activedescendant), the
-// console a polite live log, the toasts a live status kept while focused or hovered. Both interfaces; Portuguese.
+// console a polite live log, the toasts a live status kept while focused or hovered. The Silinx interface; Portuguese.
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { setupUi, uiTest, makeProject, tick } from './harness.js';
@@ -25,11 +25,10 @@ const menuOpen = (page) => page.eval(() => {
 const focusTree = (page) => page.eval(() => document.querySelector('#hier .tree').focus());
 const noProblems = (page) => assert.deepEqual(page.console.filter((c) => c.type === 'error' || c.type === 'warning' || c.type === 'warn').map((c) => c.text), []);
 
-uiTest('#4761 the menu bar and the menus from the keyboard: F10 or Alt, the arrows, Esc back where the focus was', E, async (page) => {
+uiTest('#4761 the menus from the keyboard: F10 or Alt, the arrows, Esc back where the focus was', E, async (page) => {
   await makeProject(env, { name: 'A11yMenu', top: 'top', files: { 'src/top.vhd': TOP } });
   await page.openProject('A11yMenu');
-  // (the Silinx interface shows no menu bar, #1321: F10 and Alt leave the focus where it is)
-  assert.equal(await page.eval(() => !!document.getElementById('menubar')?.getClientRects().length), false, 'no menu bar shown');
+  // (the Silinx interface has no menu bar, #1321: F10 and Alt leave the focus where it is)
   await focusTree(page);
   for (const k of ['F10', 'Alt']) { await page.key(k); assert.equal((await focused(page)).tree, true, k); }
   // a context menu (Shift+F10 on the tree's row): ↓ takes the keyboard into it, Esc closes it, back in the tree

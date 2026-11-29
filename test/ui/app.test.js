@@ -87,25 +87,6 @@ uiTest('another script\'s failed promise (an extension\'s, a host\'s) is not sai
   assert.ok(!diags.some((m) => /sseError|foreign-997/.test(m)), diags.join('\n'));
 });
 
-// (#1217: the Silinx interface has no Project, Process and Tools menus)
-uiTest('the menu bar hidden: none of its menus shown, in Portuguese too (#1217, #1307, #1321)', E, async (page) => {
-  await makeProject(env, { name: 'MenuPj', template: 'blinky-fpga' });
-  await page.openProject('MenuPj');
-  const GONE = ['File', 'Edit', 'View', 'Project', 'Process', 'Tools', 'Window', 'Help'];   // (Window: #1253; File, Edit: #1307; View, Help: no menu bar, #1321)
-  // (the header's texts shown: none of them a menu's title, #6410: the menu bar not read, only its absence)
-  const shown = () => page.eval(() => [...document.querySelectorAll('#topbar *')].filter((e) => !e.children.length && e.getClientRects().length).map((e) => e.textContent.trim()).filter(Boolean));
-  const shownMenus = await shown();
-  assert.deepEqual(GONE.filter((m) => shownMenus.includes(m)), [], `the header: ${shownMenus}`);
-  // (in Portuguese too)
-  await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
-  const pt = await shown();
-  const PT = ['Ficheiro', 'Editar', 'Ver', 'Projeto', 'Processo', 'Ferramentas', 'Janela', 'Ajuda'];
-  assert.deepEqual(PT.filter((m) => pt.includes(m)), [], `in Portuguese: ${pt}`);
-  await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en'));
-  // (the Silinx interface: no menu bar, its commands the Start page's, the toolbar's, the header's Settings, #1321)
-  assert.equal(await page.eval(() => !!document.getElementById('menubar')?.getClientRects().length), false, 'the menu bar');
-});
-
 uiTest('dialogs close with Escape and only the topmost dialog handles Enter / Escape', E, async (page) => {
   await makeProject(env, { name: 'Dup' });
   await page.menu('File', 'New Project…');
@@ -170,7 +151,7 @@ uiTest('Toolchain Settings opens at once, filled in when the detection answers: 
   assert.equal(await page.eval(() => document.querySelector('.dlg-overlay .dlg-buttons .btn.primary').disabled), false);
   await page.dialogButton('Cancel');
   await page.waitNoDialog();
-  // closed before the answer: no dialog comes after it (the menu bar is not covered)
+  // closed before the answer: no dialog comes after it
   await page.eval(() => {
     const orig = window.fetch;
     let release;

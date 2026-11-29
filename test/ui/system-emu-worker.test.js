@@ -32,7 +32,7 @@ uiTest('#6249 Run, Step and Power cycle while it compiles: one worker; a tab clo
   await page.setViewport(1680, 1050);
   await page.openProject('SysWorkers');
   await page.waitFor(() => window.SilinxApp.S.project?.name === 'SysWorkers' && window.SilinxApp.S.modules?.length, [], { what: 'the project' });
-  if (process.env.SILINX_UI_INTERFACE !== 'ise') await page.click('#task-switch .task-btn[data-task="emu"]');
+  await page.click('#task-switch .task-btn[data-task="emu"]');
   await countWorkers(page);
   // (opened, then Run, Step and Power cycle at once, while it compiles)
   await open(page);
@@ -56,7 +56,7 @@ uiTest('#6254 Pause while a frame runs: its time shown; Step then one clock cycl
   await page.setViewport(1680, 1050);
   await page.openProject('SysPause');
   await page.waitFor(() => window.SilinxApp.S.project?.name === 'SysPause' && window.SilinxApp.S.modules?.length, [], { what: 'the project' });
-  if (process.env.SILINX_UI_INTERFACE !== 'ise') await page.click('#task-switch .task-btn[data-task="emu"]');
+  await page.click('#task-switch .task-btn[data-task="emu"]');
   await open(page);
   await page.waitFor((d) => window.SilinxApp.findDoc(d)?.emulator?.state()?.running === true && window.SilinxApp.findDoc(d).emulator.state().now > 0, [DOC], { what: 'running', timeout: 90000 });
   // (paused in the animation frame after the emulator's: its frame's run in flight)

@@ -1,7 +1,6 @@
 // Usability tests (#5206, phase 6): a person with a keyboard and no mouse: Tab (and Shift+Tab) on to a control, the
-// arrows in a list, Enter; the menus by the keyboard (the ISE style's menu bar taken by F10, its menu found with ← →,
-// opened by ↓, its entry found with ↓, run by Enter: #4761), and the command palette (Ctrl+K: the Silinx interface has no
-// menu bar, its menus' commands there), a command found by typing its name and the arrows to its row. Each press a real
+// arrows in a list, Enter; the menus by the keyboard: the command palette (Ctrl+K: the Silinx interface has no menu bar,
+// its menus' commands there, #4761), a command found by typing its name and the arrows to its row. Each press a real
 // key (CDP's key events); each search bounded, its failure saying the keys pressed and where the focus went.
 import { tr } from './hdl-actions.js';
 

@@ -22,7 +22,7 @@ const KINDS = {
   cpp: { file: (n) => `src/${n}.cpp`, badges: ['C++*', 'VHDL-93'], doc: 'file' },
   clock: { file: (n) => `src/${n}.vhd`, hdl: true, badges: ['Clocking Wizard*', 'VHDL-93'], kids: ['u_bufg_clk0 - BUFG (primitive)', 'u_dcm - DCM_SP (primitive)', 'u_ibufg - IBUFG (primitive)'] },
   bram: { file: (n) => `src/${n}.vhd`, hdl: true, badges: ['Block Memory*', 'VHDL-93'], kids: ['u_ram_0_0 - RAMB16_S9 (primitive)'] },
-  tb: { file: (n) => `sim/${n}.vhd`, hdl: true, role: 'sim', doc: 'file', simBadges: ['VHDL-93*'] },
+  tb: { file: (n) => `sim/${n}.vhd`, hdl: true, role: 'sim', doc: 'file' },
   ucf: { file: (n) => `constraints/${n}.ucf`, doc: 'file' },
   mem: { file: (n) => `src/${n}.mem`, doc: 'file' },
   lab: { file: (n) => `labs/${n}.lab.json`, doc: 'file' },
@@ -34,13 +34,11 @@ const base = (p) => p.split('/').pop();
 
 export class ProjectModel {
   constructor(name) {
-    // (view: the Design pane's, Implementation or Simulation; flowFiles: its Implementation view lists the files the
-    // flow reads, the constraints and the memory files: the ISE style's)
-    Object.assign(this, { name, top: '', simTop: '', constraints: 'constraints/top.ucf', sources: [], docs: [], active: null, view: 'impl', flowFiles: false });
+    Object.assign(this, { name, top: '', simTop: '', constraints: 'constraints/top.ucf', sources: [], docs: [], active: null });
   }
   clone(name) {
     const m = new ProjectModel(name);
-    Object.assign(m, { top: this.top, simTop: this.simTop, constraints: this.constraints, sources: this.sources.map((s) => ({ ...s })), docs: [], active: null, view: this.view, flowFiles: this.flowFiles });
+    Object.assign(m, { top: this.top, simTop: this.simTop, constraints: this.constraints, sources: this.sources.map((s) => ({ ...s })), docs: [], active: null });
     return m;
   }
   source(name) {
@@ -55,14 +53,13 @@ export class ProjectModel {
   static hdlOf(s) { const k = KINDS[s.kind]; return k.made ? k.made(s.name) : k.hdl ? k.file(s.name) : null; }
 
   /** New Source of `kind`: its files, its editor opened in front (a wizard's module: none); the first test bench the
-   *  one simulated (`uut`: the module it tests; `simTop` false, none: the ISE style's Simulation view selects it); the
-   *  first constraints file the project's when its own is not written. */
-  add(kind, name, { uut, simTop = true } = {}) {
+   *  one simulated (`uut`: the module it tests); the first constraints file the project's when its own is not written. */
+  add(kind, name, { uut } = {}) {
     if (!KINDS[kind]) throw new Error(`no kind ${kind}`);
     const s = { kind, name, removed: false, ...(uut ? { uut } : {}) };
     this.sources.push(s);
     this.openDoc(ProjectModel.docOf(s));
-    if (kind === 'tb' && simTop && !this.simTop) this.simTop = name;
+    if (kind === 'tb' && !this.simTop) this.simTop = name;
     if (kind === 'ucf' && !this.tree().includes(this.constraints)) this.constraints = ProjectModel.fileOf(s);
     return s;
   }
@@ -103,27 +100,16 @@ export class ProjectModel {
   /** The modules the HDL files on disk hold (silinx.json's), sorted. */
   modules() { return this.sources.filter((s) => !s.removed && ProjectModel.hdlOf(s)).map((s) => s.name).sort(); }
 
-  /** The Design pane's rows under the device's (as lib/project-actions.js designRows reads them, in English): in the
-   *  Simulation view the test benches too, each with its unit under test, which is no row of its own; the flow's
-   *  files under the top (none: after the modules). */
+  /** The Design pane's rows under the device's (as lib/project-actions.js designRows reads them, in English). */
   rows() {
-    const live = this.sources.filter((s) => !s.removed), sim = this.view === 'sim';
-    const benches = sim ? live.filter((s) => s.kind === 'tb') : [], tested = new Set(benches.map((b) => b.uut));
-    const top = sim ? null : this.top;
-    const mods = [...live.filter((s) => KINDS[s.kind].badges && !tested.has(s.name)), ...benches].sort((a, b) => (b.name === top) - (a.name === top) || natural(a.name, b.name));
+    const live = this.sources.filter((s) => !s.removed), top = this.top;
+    const mods = live.filter((s) => KINDS[s.kind].badges).sort((a, b) => (b.name === top) - (a.name === top) || natural(a.name, b.name));
     const lone = live.filter((s) => KINDS[s.kind].lone).sort((a, b) => KINDS[a.kind].lone - KINDS[b.kind].lone || natural(a.name, b.name));
-    const flow = this.flowFiles && !sim ? [...(this.tree().includes(this.constraints) ? [this.constraints] : []), ...this.tree().filter((f) => f.endsWith('.mem'))].map(base) : [];
-    const atTop = mods.some((s) => s.name === top);
-    const row = (s, label, indent = '') => {
+    const row = (s) => {
       const k = KINDS[s.kind];
-      return [`${indent}${s.name === top ? '▲' : ''}${label} ${(k.badges || k.simBadges).map((b) => `[${b}]`).join(' ')} (${base(k.file(s.name))})`, ...(k.kids || []).map((x) => `${indent}  ${x}`),
-        ...(s.name === top ? flow.map((f) => `${indent}  ${f}`) : [])];
+      return [`${s.name === top ? '▲' : ''}${s.name} ${k.badges.map((b) => `[${b}]`).join(' ')} (${base(k.file(s.name))})`, ...(k.kids || []).map((x) => `  ${x}`)];
     };
-    return [
-      ...mods.flatMap((s) => [...row(s, s.name), ...(s.uut ? row(this.source(s.uut), `uut - ${s.uut}`, '  ') : [])]),
-      ...(atTop ? [] : flow),
-      ...lone.map((s) => base(ProjectModel.fileOf(s))),
-    ];
+    return [...mods.flatMap(row), ...lone.map((s) => base(ProjectModel.fileOf(s)))];
   }
   /** The errors the open drawings' checks give, in their documents' order: [its tag and file, its message]. */
   errors() {
