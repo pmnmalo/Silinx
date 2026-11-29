@@ -184,6 +184,11 @@ drawing comes with a UI test of its size, its parts and their places (`test/ui/e
 
 - **Every interface** (the Silinx one: the ISE style one was retired, #6331), **light and dark themes**, **narrow screens** (a tablet in portrait)
   and **touch** (a long press is the right click).
+- **A skin** (View ▸ Skin, #6347: `web/css/skins.css`, `core/skins.js`) changes the frame only: the accent of the top
+  bar, the side panel and the documents' tabs, the bar's colour, the logo, and drawings in its three places (the bar's
+  empty space, the strip under it, the logo's badge and cap). It never touches a document, the console, a menu or a
+  dialog, so a new part of the window reads the plain tokens (`--m-accent`…) and needs nothing for skins. The UI tests
+  run with no skin (the harness stores "No Skin").
 - **A phone** (under 600 px, `PHONE_QUERY` of `web/js/narrow.js`, #5121): one pane at a time, the whole screen: the side
   panel, the document or the console, switched by the bar of panes at the bottom (`web/js/phone.js`). A new part of
   the main window is placed in one of the three panes, never beside them. The main toolbar keeps Open Project, Undo,

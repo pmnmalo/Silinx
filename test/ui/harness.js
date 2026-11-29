@@ -905,6 +905,8 @@ function initScripts({ updateCheck, build, ui }) {
     // the Boolean expressions in the text notation, /a.b + c, the one the tests were written in (#3915: the default is
     // Electronics / Engineering, a̅·b + c; test/ui/expr-notation.test.js tests it and the others)
     "try { var nk = /\\/dev\\//.test(location.pathname) ? 'silinx.dev.notation' : 'silinx.notation'; if (!localStorage.getItem(nk)) localStorage.setItem(nk, 'slash'); } catch (e) {}",
+    // no skin (#6347: the window's look the tests were written in, whatever the date; test/ui/skins.test.js chooses one)
+    "try { var sk = /\\/dev\\//.test(location.pathname) ? 'silinx.dev.skin' : 'silinx.skin'; if (!localStorage.getItem(sk)) localStorage.setItem(sk, 'none'); } catch (e) {}",
     ...[ui, process.env.SILINX_UI_INTERFACE].filter(Boolean).map((v) => `try { var k = /\\/dev\\//.test(location.pathname) ? 'silinx.dev.ui' : 'silinx.ui'; if (!localStorage.getItem(k)) localStorage.setItem(k, ${JSON.stringify(v)}); } catch (e) {}`),
   ];
 }

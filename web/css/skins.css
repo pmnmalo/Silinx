@@ -1,0 +1,59 @@
+/* The window's skin (#6347): a seasonal look of the frame, on top of the interface and of light / dark. web/js/skins.js
+   sets <html data-skin="…"> and the skin's checked values as custom properties on <html> (core/skins.js
+   skinProperties); this file only puts them in their places:
+   - the accent of the top bar, the side panel and the documents' tabs (never of a document, the console, a menu or a
+     dialog: the tokens are redefined on these three only), its hover, soft tint and focus derived from it;
+   - the bar's background, the logo's colours;
+   - the drawings in three fixed places: the bar's empty space (band), the strip under the bar, the logo's badge and cap,
+     none of them taking a click (pointer-events: none) or holding text;
+   - a short motion, only when the system allows it, and none when printing or in forced colours. */
+html[data-skin] :is(#topbar, #left, #doc-tabs) {
+  --m-accent: var(--skin-accent-light);
+  --m-accent-hover: color-mix(in srgb, var(--m-accent) 85%, var(--m-fg));
+  --m-accent-soft: color-mix(in srgb, var(--m-accent) 13%, transparent);
+  --m-focus: 0 0 0 3px color-mix(in srgb, var(--m-accent) 38%, transparent);
+}
+html[data-skin][data-theme="dark"] :is(#topbar, #left, #doc-tabs) { --m-accent: var(--skin-accent-dark); }
+
+/* the bar: its background, the band's drawing twice in its empty spaces (right of the task switch), the strip under it */
+html[data-skin] #topbar {
+  position: relative;
+  background-color: var(--skin-bar-light, var(--m-surface));
+  background-image: var(--skin-band, none), var(--skin-band, none);
+  background-repeat: no-repeat;
+  background-size: 120px 48px;
+  background-position: 63.5% 0, 78% 0;
+}
+html[data-skin][data-theme="dark"] #topbar { background-color: var(--skin-bar-dark, var(--m-surface)); }
+html[data-skin] #topbar::after {
+  content: ''; position: absolute; left: 0; right: 0; bottom: -1px; height: var(--skin-strip-h, 0); pointer-events: none; z-index: 5;
+  background: var(--skin-strip, none) repeat-x 0 0 / var(--skin-strip-size, auto 100%);
+}
+
+/* the logo: its colours (a skin that has them), its cap and its badge */
+html[data-skin][data-skin-logo] #titlebar .app-logo { background: var(--skin-logo-bg); color: var(--skin-logo-fg); }
+html[data-skin] #titlebar .app-logo { position: relative; overflow: visible; }
+html[data-skin] #titlebar .app-logo::before {
+  content: ''; position: absolute; left: -2px; right: -2px; top: -3px; height: 9px; pointer-events: none;
+  background: var(--skin-cap, none) no-repeat center / 100% 100%;
+}
+html[data-skin] #titlebar .app-logo::after {
+  content: ''; position: absolute; right: -7px; top: -7px; width: 14px; height: 14px; pointer-events: none;
+  background: var(--skin-badge, none) no-repeat center / contain;
+}
+
+/* the motion: a few seconds, then still; none when the system asks for reduced motion */
+@media (prefers-reduced-motion: no-preference) {
+  html[data-skin][data-skin-motion~="twinkle"] #topbar::after { animation: skin-twinkle 1.6s ease-in-out 6 alternate; }
+  html[data-skin][data-skin-motion~="sparkle"] #titlebar .app-logo::after { animation: skin-sparkle 1.2s ease-in-out 8 alternate; }
+  html[data-skin][data-skin-motion~="spin"] #titlebar .app-logo::after { animation: skin-spin 6s linear 2; }
+}
+@keyframes skin-twinkle { to { filter: brightness(1.35) saturate(1.4); } }
+@keyframes skin-sparkle { from { transform: scale(.7); opacity: .6; } to { transform: scale(1.1) rotate(45deg); opacity: 1; } }
+@keyframes skin-spin { to { transform: rotate(360deg); } }
+
+/* printed, or in the system's forced colours: no drawing */
+@media print, (forced-colors: active) {
+  html[data-skin] #topbar { background-image: none; }
+  html[data-skin] #topbar::after, html[data-skin] #titlebar .app-logo::before, html[data-skin] #titlebar .app-logo::after { display: none; }
+}

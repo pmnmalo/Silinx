@@ -9,6 +9,7 @@ import { notationMenu } from './notation.js';
 import { symbolsMenu } from './symbol-standard.js';
 import { lintEnabled, setLintEnabled } from './diaghelp.js';
 import { INTERFACES, INTERFACE_NAMES, getInterface, setInterface, getTheme, setTheme, menuCommands } from './silinx.js';
+import { skinMenu } from './skin-pref.js';
 import { openPalette } from './palette.js';
 import { canShare } from './share-how.js';
 import { openFindInProject } from './find-project.js';
@@ -41,6 +42,7 @@ export { printActive, printable };
 const $ = id => document.getElementById(id);
 
 // the menus' entries the header's Settings shares (#1314): the language, the interface, the theme (both interfaces, #2676),
+// the skin (web/js/skin-pref.js, #6347),
 // the update check at start-up (#488: off, the app asks GitHub nothing until Check for Updates… is used)
 const languageMenu = () => ({ label: 'Language', submenu: Object.entries(LOCALES).map(([id, l]) => ({ label: l.name, checked: getLanguage() === id, action: () => setLanguage(id) })) });
 // (once there are two interfaces to choose from: none since the ISE style one was retired, #6331)
@@ -56,7 +58,7 @@ const updateAtStartItem = () => ({ label: 'Check for Updates at Start-up', check
 export const settingsItems = () => [
   { label: 'About Silinx', icon: icon('help'), action: () => wiz.aboutDialog() },
   '-',
-  ...interfaceMenu(), languageMenu(), themeMenu(), notationMenu(), symbolsMenu(),
+  ...interfaceMenu(), languageMenu(), themeMenu(), skinMenu(), notationMenu(), symbolsMenu(),
   '-',
   // (a design project's: no toolchain, #3891)
   ...flowOnly({ label: 'Toolchain Settings (ISE / Programmers)…', icon: icon('gear'), action: () => wiz.toolchainDialog() }, '-'),
@@ -133,7 +135,7 @@ export function setupMenus() {
       // (the document in front's related views, as its tab's menu, #2834)
       ...besideItems(docsState.active),
       '-',
-      languageMenu(), ...interfaceMenu(), themeMenu(), notationMenu(), symbolsMenu(),
+      languageMenu(), ...interfaceMenu(), themeMenu(), skinMenu(), notationMenu(), symbolsMenu(),
       '-',
       { label: 'Command Palette…', action: () => showPalette(), shortcut: 'Ctrl+K' },
     ].filter(Boolean) },

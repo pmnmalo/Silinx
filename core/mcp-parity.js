@@ -83,6 +83,11 @@ export const MENU_PARITY = {
   'View > Theme > Light': { view: VIEW },
   'View > Theme > Dark': { view: VIEW },
   'View > Theme > System': { view: VIEW },
+  // (the window's seasonal skin, #6347: a view setting as the theme)
+  'View > Skin > Automatic (by Date)': { view: VIEW },
+  'View > Skin > No Skin': { view: VIEW },
+  'View > Skin > Winter Holidays': { view: VIEW },
+  'View > Skin > New Year': { view: VIEW },
   'Project > New Source…': ['new_source', 'clock_manager', 'block_memory', 'test_bench_wizard', 'constraints_wizard'],
   'Project > Add to Project…': ['add_to_project'],
   'Project > Import Source…': ['import_source'],
