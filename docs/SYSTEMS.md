@@ -842,8 +842,9 @@ pin through its constraints), drawn as a bundle between the two boards, its labe
 8N1`). The Circuit editor's **Cable** tool (a System project's bench only) makes one: a click on a board, its interface
 chosen in a menu, then on another board, one of that kind; the MCP's `edit_circuit` `cable { a, b, id }`. The check says
 a cable refused (an end on no board of the bench, no interface, two kinds, an interface on two cables or on a cable and a
-link, an id a link's). Plain wires stay wires, pin to pin. Its simulation, the bench's cables run as the System's links,
-is the phase's next step.
+link, an id a link's). Plain wires stay wires, pin to pin. In a run (Simulate, Try it, Emulate, the MCP's `simulate`), a bench's cables are the System's links
+(`withCableLinks`, core/system-run.js systemInputs: the System it runs, `inputs.system`): their traffic decoded, their
+terminals and checks a stored link's; a cable refused is left out of the run (the check says why).
 
 ## The System's actions
 

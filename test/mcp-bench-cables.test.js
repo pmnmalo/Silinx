@@ -53,3 +53,17 @@ test('#6328 edit_circuit\'s cable on a System\'s bench; check_system says its wi
   const no = await call('edit_circuit', { project: 'nosys', path: 'c.circ.json', operations: [{ op: 'cable', a: 'a.b', b: 'c.d' }] });
   assert.deepEqual([no.error, no.text], [true, 'edit_circuit: operation 0 (cable): a cable joins two boards of a System project\'s bench: this project has no System (nothing written)']);
 });
+
+test('#6328 simulate runs a bench\'s cable as the System\'s link: two Unos\' UART through it, its bytes decoded', async () => {
+  const { echoProgram, intelHex } = await import('./avr-asm.mjs');
+  await P.createProject({ name: 'two', kind: 'system' });
+  const dir = P.projectDir('two'), sysFile = fs.readdirSync(dir).find((f) => f.endsWith('.sys.json'));
+  const uno = (id, x) => ({ id, kind: 'mcu', board: 'arduino-uno', firmware: `${id}/echo.hex`, lang: 'c', interfaces: [{ name: 'Serial', kind: 'uart', baud: 9600, frame: '8N1' }], x, y: 0 });
+  for (const id of ['u1', 'u2', 'bench']) fs.mkdirSync(path.join(dir, id), { recursive: true });
+  for (const id of ['u1', 'u2']) fs.writeFileSync(path.join(dir, id, 'echo.hex'), intelHex(echoProgram()));
+  fs.writeFileSync(path.join(dir, sysFile), JSON.stringify({ format: 'silinx-system', version: 2, name: 'two', nodes: [uno('u1', 0), uno('u2', 300), { id: 'bench', kind: 'circuit', circuit: BENCH, interfaces: [], x: 0, y: 300 }], links: [] }, null, 2));
+  fs.writeFileSync(path.join(dir, BENCH), JSON.stringify({ format: 'silinx-circuit', version: 1, name: 'bench', parts: [{ id: 'A1', type: 'arduino-uno', x: 0, y: 0, label: 'u1' }, { id: 'A2', type: 'arduino-uno', x: 40, y: 0, label: 'u2' }], wires: [], cables: [{ id: 'c1', a: 'u1.Serial', b: 'u2.Serial' }] }, null, 2));
+  const s = await ok('simulate', { project: 'two', top: sysFile, time_ns: 30e6 });
+  assert.deepEqual(s.data.traffic.map((t) => [t.link, t.from, t.to, String.fromCharCode(...t.bytes.slice(0, 2).map((b) => b.byte))]), [['c1', 'u1.D1', 'u2.D0', 'Hi'], ['c1', 'u2.D1', 'u1.D0', 'Hi']]);
+  assert.deepEqual([s.data.warnings, s.data.errors], [[], []]);
+});

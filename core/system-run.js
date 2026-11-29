@@ -19,6 +19,8 @@ import { isNodeFile } from './micropython-files.js';
 import { linkTraffic, usText, decodeSpi, spiWarnings, decodeI2c, i2cWarnings, wiredAnd } from './system-decode.js';
 import { regAccesses, accessText } from './regmap-decode.js';
 import { normalizeCircuit } from './circuit.js';
+import { withCableLinks } from './circuit-cables.js';
+import { partDef } from './circuit-parts.js';
 import { readRegmap } from './regmap.js';
 
 import { sdText } from './circuit-sd.js';
@@ -30,8 +32,9 @@ export { esp32EngineText };   // (the views' console lines, #5658)
 export const runTimeText = ps => (ps >= 1e12 ? `${+(ps / 1e12).toFixed(3)} s` : `${+(ps / 1e9).toFixed(3)} ms`);
 
 /**
- * What the run needs, read where the System is (the page, the MCP server): { plan, netlists: { id: { json, top } },
- * firmware: { id: { name, data } }, regmaps: { id: map } }, or { error } (a node that cannot be simulated, a module that
+ * What the run needs, read where the System is (the page, the MCP server): { system (the System run: its benches' cables
+ * among its links, #6328), plan, netlists: { id: { json, top } }, firmware: { id: { name, data } }, regmaps: { id: map } },
+ * or { error } (a node that cannot be simulated, a module that
  * does not compile, a firmware not read). ports: { module: [{ name, dir, width }] }; regmap(module): the register map
  * the module is made from or instances (core/regmap.js regmapFor), or null (#5288: its link's accesses said); circuit(path):
  * a circuit node's .circ.json's text (#5215); nodeFiles(id): the paths of a node's folder (a CircuitPython node's other
@@ -50,6 +53,8 @@ export async function systemInputs(sys, { ports = {}, netlist, firmware, regmap 
     if (r.error) return { error: `${n.id}: its PS–PL register map ${n.psMap}: ${r.error}` };
     psMaps[n.id] = r.regmap;
   }
+  // (its benches' cables, the System's links, #6328: core/circuit-cables.js)
+  sys = withCableLinks(sys, circuits, { isBoard: (t) => partDef(t)?.kind === 'board' });
   const plan = systemPlan(sys, { ports, circuits, psMaps });
   if (plan.errors.length) return { error: plan.errors.join('; ') };
   const netlists = {}, fw = {};
@@ -74,12 +79,13 @@ export async function systemInputs(sys, { ports = {}, netlist, firmware, regmap 
   }
   const regmaps = {};
   for (const f of plan.fpga) { const m = regmap ? await regmap(f.module) : null; if (m) regmaps[f.id] = m; }
-  return { plan, netlists, firmware: fw, regmaps };
+  return { system: sys, plan, netlists, firmware: fw, regmaps };
 }
 
 /** The run built from its inputs (systemInputs'), where it runs (a Web Worker, the MCP server): { plan, sim, terminals,
  *  wires }, or { error }. */
-export function systemFromInputs(sys, { plan, netlists, firmware, regmaps = {} }) {
+export function systemFromInputs(sys, { system = null, plan, netlists, firmware, regmaps = {} }) {
+  sys = system ?? sys;   // (the System run: its benches' cables among its links, #6328)
   const fpga = {};
   for (const f of plan.fpga) {
     const n = netlists[f.id];
@@ -100,8 +106,8 @@ export function disposeSystem(run) { for (const n of run?.sim?.nodes?.values() ?
 export async function prepareSystem(sys, opts) {
   const inputs = await systemInputs(sys, opts);
   if (inputs.error) return inputs;
-  try { await loadEngines(sys); } catch (e) { return { error: e.message }; }
-  return systemFromInputs(sys, inputs);
+  try { await loadEngines(inputs.system); } catch (e) { return { error: e.message }; }
+  return systemFromInputs(inputs.system, inputs);
 }
 
 /** A terminal's caption: its id and its UART's baud and frame (`u`: its interface); an MQTT broker's; a Pico's REPL

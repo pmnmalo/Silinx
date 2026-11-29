@@ -161,6 +161,7 @@ async function runReady(name, file, sys, { ready, emu, stimulus, set, type, cont
 async function emulated(sys, how) {
   const inputs = await systemInputs(sys, how);
   if (inputs.error) return { ready: inputs };
+  sys = inputs.system;   // (its benches' cables among its links, #6328)
   try { await loadEngines(sys); } catch (e) { return { ready: { error: e.message } }; }
   const boards = emulationBoards(sys, inputs);
   const ready = systemFromInputs(sys, withBoards(inputs, boards));
