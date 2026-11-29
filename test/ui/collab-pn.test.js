@@ -7,6 +7,7 @@
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { setupUi, uiTest, makeProject, readWs } from './harness.js';
+import { waitBound } from './collab-helpers.js';
 import { newPetri, normalizePetri, generatePetri } from '../../core/petri.js';
 import { readStamp } from '../../core/hdl-cache.js';   // (the HDL files' silinx-sync line aside, #5872)
 
@@ -46,7 +47,7 @@ uiTest('#3183 a Petri net edited live by the owner and an editor: a place moved 
     await ep.waitFor((p) => window.Silinx.active?.path === p && !!window.Silinx.active.petriEditor, [F], { what: 'the owner\'s net followed' });
     assert.deepEqual(await ep.eval((ed) => [!!document.querySelector(`${ed} [data-follow-notice]`), !!document.querySelector(`${ed}.asm-readonly`)], ED), [false, false]);
     assert.deepEqual(await model(ep), n0);
-    await sleep(700);   // (both bound: their track)
+    await Promise.all([waitBound(page, 'bound at the owner\'s'), waitBound(ep, 'bound at the editor\'s')]);   // (both bound: their track, #6284)
     // at once: Ana drags the place idle (p1) down; Rui selects the transition start (t1) and renames it in the side panel
     const p1 = await at(page, 'p1'), t1 = await at(ep, 't1');
     await Promise.all([

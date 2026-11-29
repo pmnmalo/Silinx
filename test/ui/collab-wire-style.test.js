@@ -8,6 +8,7 @@
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { setupUi, uiTest, makeProject, readWs } from './harness.js';
+import { waitBound } from './collab-helpers.js';
 
 let env;
 before(async () => { env = await setupUi(); });
@@ -58,7 +59,7 @@ uiTest('#4239 a schematic shared with an editor: each one\'s wires\' style their
     ep = await follow(edit, 'Rui', 'WireSch');
     await ep.waitFor((p) => window.Silinx.active?.path === p && !!window.Silinx.active.schEditor, [F], { what: 'the owner\'s schematic followed' });
     assert.ok(await sch(ep));
-    await sleep(700);   // (both bound: their track)
+    await Promise.all([waitBound(page, 'bound at the owner\'s'), waitBound(ep, 'bound at the editor\'s')]);   // (both bound: their track, #6284)
     const ownerDrawn = await drawn(page), ruiDrawn = await drawn(ep);
     assert.deepEqual(ruiDrawn, ownerDrawn);
     // Rui: ⋮ Wires ▸ Curved, his alone: his view curved, his document not dirty; Ana's view and file still Orthogonal

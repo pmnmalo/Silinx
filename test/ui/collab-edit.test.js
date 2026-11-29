@@ -8,6 +8,7 @@
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { setupUi, uiTest, makeProject, readWs } from './harness.js';
+import { waitBound } from './collab-helpers.js';
 
 let env;
 before(async () => { env = await setupUi(); });
@@ -42,8 +43,8 @@ uiTest('#3182 an editor edits a text file live with the owner: the same text on 
     await ep.waitFor(() => window.Silinx.active?.path === 'src/top.vhd', [], { what: 'the owner\'s editor followed' });
     assert.equal(await ep.eval(() => window.Silinx.active.editor.readOnly()), false);
     assert.equal(await ep.eval(() => !!window.Silinx.active.el.querySelector('[data-follow-notice]')), false);
-    // both bound (their track): both type at once, the same text on both sides with both changes
-    await new Promise((r) => setTimeout(r, 700));
+    // both bound (their track, #6284): both type at once, the same text on both sides with both changes
+    await Promise.all([waitBound(page, 'bound at the owner\'s'), waitBound(ep, 'bound at the editor\'s')]);
     await Promise.all([type(page, 0, 0, '-- by Ana\n'), type(ep, 11, 0, '-- by Rui\n')]);
     const both = `-- by Ana\n${TOP}-- by Rui\n`;
     await page.waitFor((t) => window.Silinx.active.editor.getValue() === t, [both], { what: 'both changes at the owner\'s' });
@@ -88,7 +89,7 @@ uiTest('#3182 an editor edits a text file live with the owner: the same text on 
     const before = await readWs(env, 'Live', 'src/top.vhd');
     await ep.eval(() => window.SilinxApp.openFile('src/top.vhd'));
     await ep.waitFor(() => window.Silinx.active?.path === 'src/top.vhd', [], { what: 'top open at the editor\'s' });
-    await new Promise((r) => setTimeout(r, 700));
+    await waitBound(ep);   // (#6284)
     await ep.eval((t) => window.Silinx.active.editor.setValue(t), 'entity\0top is end;\n');
     await page.waitConsole(/^WARNING: src\/top\.vhd: an editor's change not written: binary content \(a NUL byte\) in a text file\.$/m, { timeout: 15000 });
     await ep.waitFor((t) => window.Silinx.active.editor.getValue() === t, [before], { what: 'the refused change undone at the editor\'s', timeout: 15000 });

@@ -84,12 +84,13 @@ function bindDrawing(d, doc, path, { mine = false, say = () => {}, accept = () =
  *  one whose document closed, whose structure changed (the drawing put again) or that may no longer be edited,
  *  unbound. */
 export function keepDrawingsBound(bound, docs, doc, editable, opts = {}) {
-  for (const [d, b] of bound) if (!docs.includes(d) || drawingMap(doc, d.path) !== b.ymap || !editable(d.path) || !editorOf(d)) { b.unbind(); bound.delete(d); }
+  for (const [d, b] of bound) if (!docs.includes(d) || drawingMap(doc, d.path) !== b.ymap || !editable(d.path) || !editorOf(d)) { b.unbind(); bound.delete(d); d.liveBound = false; }
   for (const d of docs) {
     if (bound.has(d) || !d.path || !editorOf(d) || !editable(d.path)) continue;
     const unbind = bindDrawing(d, doc, d.path, opts);
-    if (unbind) bound.set(d, { ymap: drawingMap(doc, d.path), unbind });
+    // (d.liveBound: its editor bound now, what it draws shared; the UI tests wait for it, as a text editor's, #6284)
+    if (unbind) { bound.set(d, { ymap: drawingMap(doc, d.path), unbind }); d.liveBound = true; }
   }
 }
 /** Every drawing unbound. */
-export function unbindDrawings(bound) { for (const b of bound.values()) b.unbind(); bound.clear(); }
+export function unbindDrawings(bound) { for (const [d, b] of bound) { b.unbind(); d.liveBound = false; } bound.clear(); }

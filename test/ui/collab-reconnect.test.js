@@ -8,6 +8,7 @@
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { setupUi, uiTest, makeProject, readWs } from './harness.js';
+import { waitBound } from './collab-helpers.js';
 
 let env;
 before(async () => { env = await setupUi(); });
@@ -53,7 +54,7 @@ uiTest('#3835 an editor\'s connection lost is made again: Reconnecting to Ana…
     await ep.waitFor(() => window.Silinx.active?.path === 'src/top.vhd', [], { what: 'the owner\'s editor followed' });
     await page.waitConsole(/^Rui edits your project "Flaky" with you\.$/m);
     assert.equal(await label(ep), 'Following Ana');
-    await new Promise((r) => setTimeout(r, 700));   // (both bound)
+    await Promise.all([waitBound(page, 'bound at the owner\'s'), waitBound(ep, 'bound at the editor\'s')]);   // (#6284)
     await cut(ep);
     await ep.waitConsole(/^WARNING: The connection to Ana's project "Flaky" was lost: reconnecting \(your changes meanwhile are sent once it is back\)\.$/m);
     await ep.waitFor(() => document.querySelector('.collab-presence .collab-btn')?.textContent === 'Reconnecting to Ana…', [], { what: 'Reconnecting to Ana…' });

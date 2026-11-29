@@ -9,6 +9,7 @@
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { setupUi, uiTest, makeProject, readWs } from './harness.js';
+import { waitBound } from './collab-helpers.js';
 
 let env;
 before(async () => { env = await setupUi(); });
@@ -57,7 +58,7 @@ uiTest('#4850 the owner\'s page reloaded, then the editor\'s: the share and the 
   try {
     await ep.waitFor(() => window.Silinx.active?.path === 'src/top.vhd', [], { what: 'the owner\'s editor followed' });
     await page.waitConsole(/^Rui edits your project "Reload" with you\.$/m);
-    await new Promise((r) => setTimeout(r, 700));   // (both bound)
+    await Promise.all([waitBound(page, 'bound at the owner\'s'), waitBound(ep, 'bound at the editor\'s')]);   // (#6284)
     await recordLabels(ep);
 
     // the owner's page reloaded
@@ -77,7 +78,7 @@ uiTest('#4850 the owner\'s page reloaded, then the editor\'s: the share and the 
     await page.eval(() => window.SilinxApp.openFile('src/top.vhd'));
     await type(page, 0, 0, '-- by Ana\n');
     await ep.waitFor((t) => window.Silinx.active?.editor?.getValue() === t, [`-- by Ana\n${TOP}`], { what: 'the owner\'s change at the editor\'s' });
-    await new Promise((r) => setTimeout(r, 700));   // (bound again on both sides)
+    await Promise.all([waitBound(page, 'bound at the owner\'s'), waitBound(ep, 'bound at the editor\'s')]);   // (bound again on both sides, #6284)
     await type(ep, 12, 0, '-- by Rui\n');
     const both = `-- by Ana\n${TOP}-- by Rui\n`;
     await page.waitFor((t) => window.Silinx.active.editor.getValue() === t, [both], { what: 'the editor\'s change at the owner\'s' });
@@ -90,7 +91,7 @@ uiTest('#4850 the owner\'s page reloaded, then the editor\'s: the share and the 
     await ep.waitFor((t) => window.Silinx.active?.path === 'src/top.vhd' && window.Silinx.active.editor.getValue() === t, [both], { what: 'the project as it is now, the owner\'s editor followed' });
     await page.waitConsole(/^Rui no longer follows your project\.$/m);
     await page.waitFor(() => (document.querySelector('.collab-presence .collab-btn')?.textContent || '') === 'Sharing (1)', [], { what: 'Sharing (1) after the editor\'s reload' });
-    await new Promise((r) => setTimeout(r, 700));
+    await waitBound(ep, 'the reloaded editor\'s page bound');   // (#6284)
     await type(ep, 0, 0, '-- Rui again\n');
     const three = `-- Rui again\n${both}`;
     await page.waitFor((t) => window.Silinx.active.editor.getValue() === t, [three], { what: 'the reloaded editor\'s change, once' });

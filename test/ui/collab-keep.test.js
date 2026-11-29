@@ -10,6 +10,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { setupUi, uiTest, makeProject, readWs } from './harness.js';
+import { waitBound } from './collab-helpers.js';
 
 let env;
 before(async () => { env = await setupUi(); });
@@ -34,7 +35,7 @@ async function editor(page, name, { pt = false } = {}) {
   await ep.dialogButton(pt ? 'Seguir' : 'Follow');
   await ep.waitFor((n) => window.Silinx?.project?.name === n && window.Silinx.startupChecked, [name], { what: 'the project open', timeout: 30000 });
   await ep.waitFor(() => window.Silinx.active?.path === 'src/top.vhd' && window.Silinx.active.editor && !window.Silinx.active.editor.readOnly(), [], { what: 'the owner\'s editor, editable' });
-  await sleep(700);   // (bound: its track)
+  await waitBound(ep);   // (bound: its track, #6284)
   // a change of the editor's, delivered to the owner
   await ep.eval(() => { const ed = window.Silinx.active.editor; ed.setCursor({ line: 0, ch: 0 }); ed.replaceSelection('-- by Rui\n'); });
   await until(async () => (await page.eval(() => window.Silinx.active.editor.getValue())).startsWith('-- by Rui\n'), 'the change at the owner\'s');
