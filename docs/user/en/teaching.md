@@ -5,27 +5,28 @@
 Silinx was made for a digital systems course: the examples, the labs, the grading and the sharing are a teacher's
 tools.
 
-## The examples
+## A course's path
 
-Each example is a complete project, with its test bench, that builds and runs on every supported board. They go from
-the first gates to a microprocessor:
+The examples go from the first gates to a microprocessor, and a course can follow them, each step a new way to describe
+the same hardware:
 
-| Example | What it shows |
-|---|---|
-| **gates** | logic gates drawn as a schematic: a first project |
-| **breadboard** | 74LS chips wired on a breadboard: a digital circuit |
-| **traffic** | a pedestrian crossing: a state diagram, Boolean algebra, VHDL and Verilog |
-| **blinky** | VHDL and Verilog, an ASM chart, the board's display |
-| **pong** | a game for two, in Verilog |
-| **stopwatch** | VHDL, a block RAM and the multipliers |
-| **clock** | a clock set with the buttons, in Verilog |
-| **vga** | a picture on a VGA monitor |
-| **isqrt** | a C function made into hardware |
-| **uart** | serial communication with a terminal |
-| **micro80** | a microprocessor running a program from a block RAM |
-| **lock** | a combination lock made of every kind of source at once: VHDL, Verilog, a schematic, a state diagram, a truth table, a Petri net, an ASM chart, a digital circuit, C and C++ |
+1. **Gates and Boolean algebra**: **gates** (a schematic, a function from its Karnaugh map) and a truth table of one's
+   own, its minimal forms and its Karnaugh map ([designing](designing.md)); the guided lab *First steps*.
+2. **Chips on the bench**: **breadboard**, 74LS chips wired on a breadboard and tried live, then resistors, an LED's
+   current and the oscilloscope ([circuits](circuits.md)).
+3. **State machines**: **traffic** (a state diagram and its lamps' truth table) and **blinky** (an ASM chart), stepped
+   clock edge by clock edge in Try it, then on the board's emulator.
+4. **HDL and simulation**: **stopwatch** and **clock** in VHDL and Verilog, their test benches and waveforms
+   ([simulating](simulating.md)), a module proved equal to another ([verifying](verifying.md)).
+5. **The board**: **pong**, **vga** and **uart**: buttons, displays, a VGA monitor and a serial terminal, emulated and
+   then on a real board ([boards](boards.md)).
+6. **C to hardware**: **isqrt**, a C function made into a module ([C and C++ to hardware](hls.md)).
+7. **A processor**: **micro80**, an 8080-compatible microprocessor running its program from a block RAM.
+8. **Everything at once**: **lock**, a combination lock made of every kind of source.
 
-*New Project…* starts from any of them; [the examples](examples.md) says what each holds and teaches.
+Each example opens as a new project (*New Project…*) or from a link on a slide; [the examples](examples.md) says what
+each holds and teaches. The same design in two forms compares them: the Circuit versions (traffic-circuit,
+blinky-circuit, stopwatch-circuit, lock-circuit) are drawings only.
 
 ![New Project: starting from the traffic example](../../images/new-project.webp)
 
@@ -53,5 +54,7 @@ programs: in the interface, on the command line for a whole class, or as a GitHu
 - **Merge Contribution…** brings a student's or a group's copy back into the project, a drawing merged by its
   objects.
 - **GitHub**: a project in a repository (commit, push, pull, branches), a GitHub Classroom assignment too.
+- **Versions**: a project's versions, kept by hand and on their own, each compared with now and restored
+  ([projects](projects.md)).
 
 In detail: [the features](features.md#guided-labs).
