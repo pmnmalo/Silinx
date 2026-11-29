@@ -9,7 +9,8 @@ import { bootSize, why } from '../scripts/boot-size.mjs';
 // on 2026-11-28, after the toolchain's step lists left its index (#6056), the System's code (#6059), the HDL editor (#6063)
 // and the Explorer 16/32's pins their own data module (#6117): 706 modules, 3,752 KiB minified (main had 940 and 4,933)
 // (713: app.js's Files and Libraries pages a module of their own, #6281, a split under code-size's 1000 lines: one module
-// more, the same code)
+// more, the same code); on 2026-11-29, the shipped labs out (loaded by the first list of labs: 23 KiB) and the MachXO2's
+// and MachXO3's parts and boards in (#6184, 11 KiB)
 const BUDGET = { modules: 713, eagerKiB: 3800 };
 
 const size = bootSize();
@@ -47,6 +48,13 @@ test('#5093 the HDL editor, CodeMirror, loads when a text file is first opened (
   }
   // (its Language Templates do, for the menus)
   assert.ok(why(r.graph, 'web/js/editor-templates.js'));
+});
+
+test('#5093 the shipped labs\' texts load with the first list of labs, not at start-up (#6184)', async () => {
+  const r = await size;
+  assert.equal(why(r.graph, 'core/labs-shipped.js'), null, `core/labs-shipped.js loads at start-up: ${why(r.graph, 'core/labs-shipped.js')?.join(' → ')}`);
+  // (the labs' module does, for the project's tree: isLabFile)
+  assert.ok(why(r.graph, 'core/labs.js'));
 });
 
 test('#6117 the Explorer 16/32 drawn from its pins\' data, not the PIC24 emulator', async () => {
