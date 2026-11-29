@@ -67,6 +67,24 @@ test('#5482 the image\'s script: XC16 found ($XC16_BIN, the PATH, /opt/microchip
   } finally { fs.rmSync(dir, { recursive: true, force: true }); }
 });
 
+test('#6242 the image\'s script: a source\'s name with $XC16_ROOT and $(…) single-quoted, only the linker script\'s argument with the shell\'s $XC16_ROOT', { skip: process.platform === 'win32' && 'bash' }, () => {
+  const device = XC16_DEVICES['explorer-1632'];
+  const s = xc16Script({ id: 'pic', device, units: ['src/$XC16_ROOT$(touch x).c', 'src/main.c'] });
+  assert.ok(s.includes(` -o out/pic.elf 'src/$XC16_ROOT$(touch x).c' src/main.c -T "$XC16_ROOT/support/PIC24F/gld/p24FJ1024GB610.gld" -Wl,`), s);
+  assert.equal(s.split('"$XC16_ROOT').length, 2, 'the linker script\'s argument alone');
+  // (run by bash with an XC16 that echoes its arguments: the name as it is, nothing run)
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'silinx-xc16-sh-'));
+  try {
+    fs.mkdirSync(path.join(dir, 'bin'));
+    for (const t of ['xc16-gcc', 'xc16-bin2hex']) fs.writeFileSync(path.join(dir, 'bin', t), `#!/bin/sh\nfor a in "$@"; do echo "${t} $a"; done\n`, { mode: 0o755 });
+    fs.writeFileSync(path.join(dir, 'build.sh'), s);
+    const out = execFileSync('bash', ['build.sh'], { cwd: dir, env: { ...process.env, XC16_BIN: path.join(dir, 'bin') }, encoding: 'utf8' });
+    assert.ok(out.split('\n').includes('xc16-gcc src/$XC16_ROOT$(touch x).c'), out);
+    assert.ok(out.split('\n').includes(`xc16-gcc ${dir}/support/PIC24F/gld/p24FJ1024GB610.gld`), out);
+    assert.equal(fs.existsSync(path.join(dir, 'x')), false, 'no command run');
+  } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+});
+
 test('#5482 XC16\'s messages: gcc\'s by file, line and column, the assembler\'s by file and line, the linker\'s, once each; its context and notes not', () => {
   const fileOf = p => pic24FileOf(p, '/w/build/nodes/pic/firmware', 'pic');
   const text = [

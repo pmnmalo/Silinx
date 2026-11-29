@@ -62,14 +62,17 @@ export function xc16Commands({ id, device, units, bin, root }) {
 }
 
 const sh = s => (/^[\w./=,:+-]+$/.test(s) ? s : `'${String(s).replace(/'/g, `'\\''`)}'`);
+// (the linker script's argument, its root the shell's $XC16_ROOT and the rest quoted as any other argument, #6242)
+const ROOT = '$XC16_ROOT';
+const rootArg = rest => (/^[\w./=,:+-]+$/.test(rest) ? `"${ROOT}${rest}"` : `"${ROOT}"${sh(rest)}`);
 
 /**
  * The shell script that makes the node's .hex in XC16's Docker image (its build folder at /work): XC16 found there
  * ($XC16_BIN, else xc16-gcc on its PATH, else the newest /opt/microchip/xc16/<version>/bin), then xc16Commands'.
  */
 export function xc16Script({ id, device, units }) {
-  const cmds = xc16Commands({ id, device, units, bin: '$XC16_BIN', root: '$XC16_ROOT' })
-    .map(([c, a]) => [`"${c}"`, ...a.map(x => (x.includes('$XC16_ROOT') ? `"${x}"` : sh(x)))].join(' '));
+  const cmds = xc16Commands({ id, device, units, bin: '$XC16_BIN', root: ROOT })
+    .map(([c, a]) => [`"${c}"`, ...a.map((x, i) => (a[i - 1] === '-T' && x.startsWith(`${ROOT}/`) ? rootArg(x.slice(ROOT.length)) : sh(x)))].join(' '));
   return ['#!/bin/bash', '# Silinx: a PIC24 node\'s firmware made by XC16 (#5482)',
     'if [ -z "$XC16_BIN" ]; then',
     '  gcc=$(command -v xc16-gcc || ls -d /opt/microchip/xc16/*/bin/xc16-gcc 2>/dev/null | sort -V | tail -n 1)',
