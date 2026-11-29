@@ -14,7 +14,7 @@ module, with the emulation's processes under it: I/O Pin Planning, and Emulate w
 
 ## Boards
 
-The Basys2, Nexys2, Nexys3, Atlys, Basys 3, Nexys A7, Spartan-3E Starter Kit, iCEBreaker, ULX3S, Tang Nano 9K, Zybo Z7
+The Basys2, Nexys2, Nexys3, Atlys, Basys 3, Nexys A7, Spartan-3E Starter Kit, iCEBreaker, ULX3S, STEP-MXO2, MachXO3LF Starter Kit, Tang Nano 9K, Zybo Z7
 and Arty Z7 (among others) are drawn as they are, their PCB's colour included; the other boards (the GateMate evaluation
 board, the Arty S7…) get a generic panel. On the Zybo Z7 and the Arty Z7 the processing system's parts (the MIO LED and
 buttons, PS-SRST) are drawn but not emulated. What an example needs and such a board lacks (the Zybo Z7's, the Arty Z7's

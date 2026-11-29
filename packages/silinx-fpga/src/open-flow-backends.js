@@ -39,6 +39,7 @@ import { ECP5 } from './open-flow-ecp5.js';
 import { GOWIN } from './open-flow-gowin.js';
 import { GATEMATE } from './open-flow-gatemate.js';
 import { MISTRAL } from './open-flow-mistral.js';
+import { MACHXO2, MACHXO3 } from './open-flow-machxo2.js';
 
 const S3E_REPORTS = {
   analyze: analyzeTiming,
@@ -155,8 +156,8 @@ const mapName = (id, resource) => resource?.report || XST_NAMES[id] || id;
 const SPARTAN3E = { id: 'spartan3e', mount: mountS3e, steps: XILINX_STEPS, synth: synthesizeVerilog, areaSynth: synthesizeArea, fastSynth: synthesizeFast, synthName: xstName };
 const OTHER = { id: 'other', mount: mountS3e, steps: XILINX_STEPS, synth: synthesizeVerilog, areaSynth: synthesizeArea, fastSynth: synthesizeFast, synthName: mapName };
 const backends = new Map([['spartan3e', SPARTAN3E], ['spartan6', { id: 'spartan6', mount: mountS6, steps: XILINX_STEPS, synth: synthesizeVerilog, areaSynth: synthesizeArea, fastSynth: synthesizeFast, synthName: mapName }],
-  ['ice40', ICE40], ['artix7', XC7], ['ecp5', ECP5], ['gowin', GOWIN], ['gatemate', GATEMATE], ['cyclone5', MISTRAL]]);   // (#2295: open-flow-ice40.js; the 7-series', #3146:
-  // open-flow-xc7.js; #2302: open-flow-ecp5.js; #2303: open-flow-gowin.js; #2431: open-flow-gatemate.js; #5377: open-flow-mistral.js)
+  ['ice40', ICE40], ['artix7', XC7], ['ecp5', ECP5], ['gowin', GOWIN], ['gatemate', GATEMATE], ['cyclone5', MISTRAL], ['machxo2', MACHXO2], ['machxo3', MACHXO3]]);   // (#2295: open-flow-ice40.js; the 7-series', #3146:
+  // open-flow-xc7.js; #2302: open-flow-ecp5.js; #2303: open-flow-gowin.js; #2431: open-flow-gatemate.js; #5377: open-flow-mistral.js; #6184: open-flow-machxo2.js, both)
 // a registered back end's synthesis and report names when it gives none: Yosys's generic synth, its resources' names
 const GENERIC_SYNTH = scriptSynthesis({ script: top => `synth -flatten -top ${top}` });
 const ownName = (id, resource) => resource?.report || id;

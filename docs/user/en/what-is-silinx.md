@@ -27,7 +27,7 @@ need nothing else installed. Who started it and why: [the history of Silinx](../
   assertions or a state machine's properties proved, the timing's slowest paths back to the source lines.
 - **FPGA boards** ([the Board Emulator](emulator.md), [boards and toolchains](boards.md)): the design on a picture of
   the board, its buttons pressed and its LEDs, displays and VGA screen live; Silinx's own open toolchain for the
-  Spartan-3E, Spartan-6, iCE40, ECP5, Gowin and GateMate boards (and Xilinx ISE, AMD Vivado and Intel Quartus for the
+  Spartan-3E, Spartan-6, iCE40, ECP5, MachXO2, MachXO3, Gowin and GateMate boards (and Xilinx ISE, AMD Vivado and Intel Quartus for the
   others); the board programmed from the browser; a logic analyzer on the Spartan-3E boards.
 - **Teaching** ([teaching with Silinx](teaching.md)): examples from the first gates to a microprocessor, guided labs,
   exercises graded automatically, GitHub Classroom, a project shared live, GitHub, the project's versions.

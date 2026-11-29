@@ -45,6 +45,9 @@ export { GATEMATE_PARTS, GATEMATE_STEPS } from './open-flow-gatemate.js';
 // the Cyclone V's nextpnr-mistral, Silinx's package as io.nextpnr.cyclone5 (#5377; in Node: node.js nextpnrMistralNode)
 export { mistralIo } from './nextpnr-mistral-io.js';
 export { MISTRAL_PARTS, MISTRAL_STEPS } from './open-flow-mistral.js';
+// the MachXO2's and MachXO3's nextpnr and ecppack, YoWASP's package as io.nextpnr.machxo2 (#6184; in Node: node.js nextpnrMachxo2Node)
+export { machxo2Io } from './nextpnr-machxo2-io.js';
+export { MACHXO2_PARTS, MACHXO3_PARTS, MACHXO2_STEPS, machxo2Device } from './open-flow-machxo2.js';
 export { PCF } from './pcf.js';
 export { LPF } from './lpf.js';
 export { CST } from './cst.js';

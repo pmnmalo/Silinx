@@ -131,3 +131,16 @@ test('the wizard\'s file on each family\'s board, its title, its attributes, its
   assert.throws(() => applyAttributes(ULX3S.device, { clk: { loc: 'G2' } }, { clk: { speed: '8' } }), /^Error: attributes: speed is not an attribute \(iostandard, pull, drive, slew\)$/);
   assert.deepEqual(applyAttributes(ULX3S.device, { clk: { loc: 'G2', pull: 'down', drive: '8' } }, { clk: { pull: 'none', drive: '' } }), { clk: { loc: 'G2', pull: null } });
 });
+
+test('#6184 an LPF of a MachXO2 or MachXO3 device: its unknown I/O standard warned naming its family, not the ECP5; a pin not of its package an error', () => {
+  for (const [part, pkg, name] of [['lcmxo2-1200ze', 'mg132', 'MachXO2'], ['lcmxo3lf-6900c', 'bg256', 'MachXO3']]) {
+    assert.deepEqual(constraintsDiagnostics('lpf', 'LOCATE COMP "a" SITE "C8";\nIOBUF PORT "a" IO_TYPE=FOO33;\nLOCATE COMP "b" SITE "99";\n', { device: { part, package: pkg } }), [
+      { severity: 'warning', line: 2, message: `IO_TYPE=FOO33 of a: not an I/O standard Silinx knows of the ${name} (LVCMOS33, LVCMOS25, LVCMOS18, LVCMOS15, LVCMOS12, LVCMOS10…)` },
+      { severity: 'error', line: 3, message: `LOCATE COMP b: 99 is not a pin of the ${pkg} package (its balls look like A1, B12, AA3)` },
+    ], part);
+  }
+  // (a TQFP's pins numbered: the MachXO2's TG100 and TG144)
+  assert.equal(packagePinError('27', 'tg100'), null);
+  assert.equal(packagePinError('101', 'tg100'), '101 is not a pin of the tg100 package (1…100)');
+  assert.equal(packagePinError('C8', 'tg144'), 'C8 is not a pin of the tg144 package (1…144)');
+});

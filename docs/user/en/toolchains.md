@@ -103,6 +103,12 @@ It takes **the Radiona ULX3S-12f / 25f / 45f / 85f** too (Lattice ECP5, LFE5U in
 and ecppack (Project Trellis), to `build/<top>.bit`, its pins written as an LPF, loaded into the FPGA by *Configure Target Device* (the
 local server's openFPGALoader -b ulx3s, or the browser over WebUSB, #2298). The examples run on it with their seven-segment display on its GPIO header J1; vga on the
 **ULX3S + VGA-12f / 25f / 45f / 85f** (the Radiona ULX3S + VGA), a VGA connector on that header.
+It takes **the STEP-MXO2 V1.1** (Lattice MachXO2, LCMXO2-1200HC in csBGA132) and **the MachXO3LF Starter Kit-lf / l** (Lattice
+MachXO3, LCMXO3LF-6900C or, on the MachXO3L kit, LCMXO3L-6900C in caBGA256) too: Yosys's `synth_lattice`, nextpnr-machxo2 and
+ecppack (Project Trellis), to `build/<top>.bit`, their pins written as an LPF (#6184). The examples run on them with their LEDs,
+switches, buttons and display on their headers (the STEP-MXO2's has 4 of the 8 switches); vga on the **STEP-MXO2 V1.1 + VGA** and
+the **MachXO3LF Starter Kit + VGA-lf / l**. No simulation models yet; Silinx does not program them yet: openFPGALoader
+(`-b step-mxo2_v1.1`, `-b machXO3SK`) loads the `.bit`, outside Silinx.
 It takes **the Sipeed Tang Nano 9K** too (Gowin GW1NR-9C): Yosys's `synth_gowin`, nextpnr-himbaechel-gowin (Project Apicula)
 and gowin_pack, Silinx's JavaScript port of Apicula's (its `.fs` byte for byte Apicula's on the examples), to `build/<top>.fs`,
 its pins written as a CST, loaded into the FPGA by *Configure Target Device* (the local server's openFPGALoader -b tangnano9k, or the browser over WebUSB, #2298). The examples run on it with

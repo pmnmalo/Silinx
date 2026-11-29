@@ -10,7 +10,7 @@ import { bootSize, why } from '../scripts/boot-size.mjs';
 // and the Explorer 16/32's pins their own data module (#6117): 706 modules, 3,752 KiB minified (main had 940 and 4,933)
 // (713: app.js's Files and Libraries pages a module of their own, #6281, a split under code-size's 1000 lines: one module
 // more, the same code); on 2026-11-29, the shipped labs out (loaded by the first list of labs: 23 KiB) and the MachXO2's
-// and MachXO3's parts and boards in (#6184, 11 KiB)
+// and MachXO3's parts and boards in (#6184, 11 KiB): 702 modules, 3,773 KiB
 const BUDGET = { modules: 713, eagerKiB: 3800 };
 
 const size = bootSize();
