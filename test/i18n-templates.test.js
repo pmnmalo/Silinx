@@ -244,3 +244,42 @@ test('#5019 the Resolve Conflicts dialog\'s line in Portuguese, wherever the obj
   assert.equal(t('3 object(s) changed on both branches: choose whose version each one keeps. The rest of each drawing is merged by itself.'),
     '3 objeto(s) alterado(s) nos dois ramos: escolha a versão que cada um mantém. O resto de cada desenho junta-se por si.');
 });
+
+// a System's own error texts (#6274): its document's, its edits', its run's, its stimulus file's (core/system-*.js
+// `error: …`), shown as a console line's tail ("cannot open src/top.sys.json: …", "ERROR: Simulate System: …"): each one
+// translated, with sample values in its ${…}, else its real text below
+const CORE = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'core');
+const ERROR_EXAMPLES = {
+  "${id}: a ${NODE_KIND_NAMES[n.kind] || n.kind} node has no field '${k}' (${allowed.join(', ')})": "uno: a microcontroller node has no field 'top' (id, board, firmware)",
+  "${id}: a PS interface is a UART (its PS's UART${ps.uart.id})": "zybo: a PS interface is a UART (its PS's UART1)",
+  "${id}: a PS UART's pins are its board's MIO ${ps.uart.tx} (TX) and ${ps.uart.rx} (RX), not tx and rx ports": "zybo: a PS UART's pins are its board's MIO 48 (TX) and 49 (RX), not tx and rx ports",
+  "${id}: a microcontroller's UARTs are its board's (${n.interfaces.filter(i => i.kind === 'uart').map(i => i.name).join(', ') || 'none'})": "uno: a microcontroller's UARTs are its board's (Serial)",
+  "${id}: a microcontroller's SPI bus is its board's (${spis.join(', ') || 'none'})": "uno: a microcontroller's SPI bus is its board's (SPI)",
+  "${id}: a microcontroller's I²C bus is its board's (${i2cs.join(', ') || 'none'})": "uno: a microcontroller's I²C bus is its board's (Wire)",
+  "${id}.${name}: the ${n.kind === 'mcu' ? \"board's\" : \"terminal's\"} UART stays (remove the node instead)": "uno.Serial: the board's UART stays (remove the node instead)",
+  "${a} is ${kindText(ends[0].f.kind)}, ${b} is ${kindText(ends[1].f.kind)}: a link joins two interfaces of one kind": 'uno.Serial is a UART, fpga.led is GPIO: a link joins two interfaces of one kind',
+  "${action}: which ${what}? (${what})": 'remove_node: which node? (node)',
+  "node ${wrong.id}: ${langError(wrong.kind, wrong.lang)}": "node fpga: 'c' is not an FPGA node's base language: vhdl, verilog",
+  "the ${b.name} runs ${b.langs.join(', ')}, not ${lang}": 'the Raspberry Pi Pico runs c, python, not arduino',
+  '${k}: a list': 'controls: a list',
+};
+test('#6274 a System\'s own error texts (core/system-*.js) in Portuguese', () => {
+  const missing = [], seen = new Set();
+  for (const f of fs.readdirSync(CORE).filter((x) => /^system-.*\.js$/.test(x))) {
+    const src = fs.readFileSync(path.join(CORE, f), 'utf8');
+    for (const m of src.matchAll(new RegExp(`\\berror: (?:${TPL}|'((?:[^'\\\\]|\\\\.)+)')`, 'g'))) {
+      const tpl = m[1] ?? m[2];
+      seen.add(tpl);
+      if (PASSED_ON(tpl)) continue;
+      const ex = ERROR_EXAMPLES[tpl];
+      if (ex !== undefined ? t(ex) === ex : !SAMPLES.some((s) => [0, 1].some((k) => { const x = filled(tpl, s, k); return t(x) !== x; }))) missing.push(`${f}: ${tpl}`);
+    }
+  }
+  assert.ok(seen.size > 40, `${seen.size} texts`);
+  assert.deepEqual(missing, []);
+  assert.deepEqual(Object.keys(ERROR_EXAMPLES).filter((k) => !seen.has(k)), []);
+  // a whole line as the console draws it
+  assert.equal(tr('ERROR: Simulate System: fpga: its module counter does not compile: no module \'counter\' that elaborates (Check Syntax says why)'),
+    "ERROR: Simular o Sistema: fpga: o seu módulo counter não compila: nenhum módulo 'counter' que elabore (Verificar Sintaxe diz porquê)");
+  assert.equal(t('cannot open src/top.sys.json: the project does not compile: Check Syntax says why'), 'não foi possível abrir src/top.sys.json: o projeto não compila: Verificar Sintaxe diz porquê');
+});
