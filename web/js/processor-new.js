@@ -82,7 +82,7 @@ async function createFromExample(name, board, template) {
 export async function createProcessorProject(name, board, runtime, template = 'empty') {
   if (template && template !== 'empty') return createFromExample(name, board, template);
   const rt = mcuBoard(board).runtimes ? runtime : null;
-  await api.createProject({ name, template: 'empty', kind: 'embedded' });
+  await api.createProject({ name, template: 'empty', kind: 'embedded', bench: false });   // (its System its own, no bench, #6328)
   const pj = await api.project(name);
   delete pj.fileTree;
   const r = processorProject(pj, board, { runtime: rt });

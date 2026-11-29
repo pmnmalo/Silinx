@@ -7,11 +7,22 @@
 import * as P from './projects.js';
 import { toolError, readProject, STR, PROJECT, projectText } from './mcp-util.js';
 
-// a System project's System (its .sys.json read, #6328), or null
+// a System project's System (its .sys.json read, #6328): { file, system }, or null
 async function projectSystemOf(name) {
   const { isSystemFile, readSystem } = await import('../core/system-doc.js');
   const f = (await P.fileTree(name)).find(isSystemFile);
-  return f ? readSystem(await P.readFile(name, f).catch(() => '')).system ?? null : null;
+  const system = f ? readSystem(await P.readFile(name, f).catch(() => '')).system ?? null : null;
+  return system ? { file: f, system } : null;
+}
+
+// a board added on a System's bench (#6328's third step): its node added to the System, the part labelled with it
+// (core/circuit-cables.js placeBoard, as the Circuit editor's); { model, system, line } or null
+async function boardNode(m, sys, partId) {
+  const [{ placeBoard, boardNodeText }, { partDef }, { addNode, freeId }] = await Promise.all([import('../core/circuit-cables.js'), import('../core/circuit-parts.js'), import('../core/system-edit.js')]);
+  const r = placeBoard(m, sys, partId, { defOf: partDef, addNode, freeId });
+  if (!r || r.error) return r;
+  const p = r.model.parts.find((x) => x.id === partId);
+  return { ...r, line: boardNodeText(r.id, partDef(p.type).title, partId) };
 }
 
 const POINT = { description: 'A place: a grid point [x, y] (0.1 inch steps), a breadboard\'s hole (BB1.f10, BB1.tp3) or a part\'s pin (U1.3, S1.out, D1.A).' };
@@ -131,14 +142,24 @@ export const CIRCUIT_TOOLS = [
       let m;
       try { m = C.normalizeCircuit(JSON.parse(text)); } catch (e) { throw toolError(`${rel}: ${e.message}`); }
       const lines = [];
-      // (the project's System, a cable's ends its nodes' interfaces, #6328)
-      const sys = operations.some((op) => op?.op === 'cable') ? await projectSystemOf(name) : null;
+      // (the project's System, a cable's ends its nodes' interfaces, #6328; a bench's board added its node, its System
+      // written with the circuit)
+      const S = operations.some((op) => ['cable', 'add'].includes(op?.op)) ? await projectSystemOf(name) : null;
+      let sys = S?.system ?? null;
+      const bench = !!sys?.nodes.some((n) => n.circuit === rel), before = sys;
       for (const [k, op] of operations.entries()) {
+        const had = new Set(m.parts.map((p) => p.id));
         const r = await apply(E, m, op, sys);
         if (r.error) throw toolError(`operation ${k} (${op?.op ?? '?'}): ${r.error} (nothing written)`);
         m = r.model;
         lines.push(r.line);
+        for (const p of bench && op.op === 'add' ? m.parts.filter((x) => !had.has(x.id)) : []) {
+          const b = await boardNode(m, sys, p.id);
+          if (b?.error) throw toolError(`operation ${k} (add): ${b.error} (nothing written)`);
+          if (b) { m = C.normalizeCircuit(b.model); sys = b.system; lines.push(b.line); }
+        }
       }
+      if (sys !== before) await P.writeFile(name, S.file, (await import('../core/system-doc.js')).writeSystem(sys));
       await P.writeFile(name, rel, JSON.stringify(m, null, 2));
       const { syncDrawing } = await import('./drawing-sync.js');
       const sync = await syncDrawing(P, name, rel);

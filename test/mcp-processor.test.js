@@ -97,7 +97,7 @@ test('#6111 regression: a processor board\'s Board project, and a new System pro
   await ok('new_project', { name: 'd6111_pico', board: 'pico' });
   assert.deepEqual(dirs('d6111_pico'), ['pico']);
   await ok('new_project', { name: 'd6111_sys', mode: 'system' });
-  assert.deepEqual(dirs('d6111_sys'), []);
+  assert.deepEqual(dirs('d6111_sys'), ['bench']);   // (its bench, its one node, #6328)
   await ok('new_project', { name: 'd6111_fpga', board: 'basys2' });
   assert.deepEqual(dirs('d6111_fpga'), ['constraints', 'sim', 'src']);
   await ok('new_project', { name: 'd6111_circ', mode: 'circuit' });

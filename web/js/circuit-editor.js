@@ -202,7 +202,7 @@ export function mountCircuitEditor(container, opts = {}) {
       return;
     }
     if ((readOnly || sim) && tool !== 'select') setTool('select');
-    if (tool.startsWith('place:')) { const type = tool.slice(6); const r = addPart(M, { type, at: g }); setTool('select'); applyEdit(r, r.id ? { kind: 'part', id: r.id } : null); return; }
+    if (tool.startsWith('place:')) { const type = tool.slice(6); const r = addPart(M, { type, at: g }); setTool('select'); if (applyEdit(r, r.id ? { kind: 'part', id: r.id } : null)) cables?.placed(r.id); return; }   // (a board on a bench: its node, #6328)
     if (tool === 'cable') { cables.click(t, e); return; }   // (a board's interface, then the other's, #6328)
     if (tool === 'wire') {
       if (!draft) { draft = [g]; render(); return; }

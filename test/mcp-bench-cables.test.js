@@ -67,3 +67,24 @@ test('#6328 simulate runs a bench\'s cable as the System\'s link: two Unos\' UAR
   assert.deepEqual(s.data.traffic.map((t) => [t.link, t.from, t.to, String.fromCharCode(...t.bytes.slice(0, 2).map((b) => b.byte))]), [['c1', 'u1.D1', 'u2.D0', 'Hi'], ['c1', 'u2.D1', 'u1.D0', 'Hi']]);
   assert.deepEqual([s.data.warnings, s.data.errors], [[], []]);
 });
+
+test('#6328 new_project of a System starts on a bench; edit_circuit places two Unos on it (their nodes added) and a cable between them', async () => {
+  await ok('new_project', { name: 'fresh', mode: 'system' });
+  const dir = P.projectDir('fresh');
+  const sysFile = fs.readdirSync(dir).find((f) => f.endsWith('.sys.json'));
+  const sys = () => JSON.parse(fs.readFileSync(path.join(dir, sysFile), 'utf8'));
+  assert.deepEqual(sys().nodes.map((n) => [n.id, n.kind, n.circuit]), [['bench', 'circuit', BENCH]]);
+  assert.deepEqual(JSON.parse(fs.readFileSync(path.join(dir, BENCH), 'utf8')).parts, []);
+  const r = await ok('edit_circuit', { project: 'fresh', path: BENCH, operations: [{ op: 'add', type: 'arduino-uno', at: [0, 0] }, { op: 'add', type: 'arduino-uno', at: [40, 0] }, { op: 'cable', a: 'uno.Serial', b: 'uno2.Serial' }] });
+  assert.deepEqual(r.text.split('\n').slice(0, 5), ['A1 (arduino-uno) added', 'uno: a node of the System, its Arduino Uno (A1, labelled uno)', 'A2 (arduino-uno) added', 'uno2: a node of the System, its Arduino Uno (A2, labelled uno2)', 'c1: a cable from uno.Serial to uno2.Serial']);
+  assert.deepEqual(sys().nodes.map((n) => [n.id, n.kind, n.board ?? null]), [['bench', 'circuit', null], ['uno', 'mcu', 'arduino-uno'], ['uno2', 'mcu', 'arduino-uno']]);
+  const m = JSON.parse(fs.readFileSync(path.join(dir, BENCH), 'utf8'));
+  assert.deepEqual([m.parts.map((p) => [p.id, p.label]), m.cables], [[['A1', 'uno'], ['A2', 'uno2']], [{ id: 'c1', a: 'uno.Serial', b: 'uno2.Serial' }]]);
+  // (the System checked: the cable a link; the nodes' firmware not given yet, said)
+  const c = await ok('check_system', { project: 'fresh', file: sysFile });
+  assert.deepEqual(c.data.wires.filter((w) => w.link === 'c1').map((w) => `${w.from.node}.${w.from.pin} -> ${w.to.node}.${w.to.pin}`), ['uno.D1 -> uno2.D0', 'uno2.D1 -> uno.D0']);
+  // (a board placed again where its node is: nothing more)
+  const again = await ok('edit_circuit', { project: 'fresh', path: BENCH, operations: [{ op: 'move', id: 'A1', at: [0, 30] }] });
+  assert.doesNotMatch(again.text, /a node of the System/);
+  assert.equal(sys().nodes.length, 3);
+});
