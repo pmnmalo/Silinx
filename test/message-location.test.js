@@ -3,7 +3,8 @@
 // project's path of the file a tool named; the MCP's run_process returning them.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { messageLocation, projectPath } from '../core/message-location.js';
+import { messageLocation, messagePaths, projectPath } from '../core/message-location.js';
+import { FAMILY_INFO } from '../packages/silinx-fpga/src/family.js';
 import { processMessages } from '../server/mcp-processes.js';
 
 test('each tool\'s form: its file and line (and column) (#4746)', () => {
@@ -71,7 +72,23 @@ test('#5933 an assembly program\'s messages: an AVR .asm\'s, a PIC24\'s .s and .
 });
 
 test('#6057 a constraints file of every family\'s format at its line: a GateMate\'s CCF and an Intel family\'s QSF too', () => {
-  for (const ext of ['ucf', 'xdc', 'pcf', 'lpf', 'cst', 'ccf', 'qsf']) {
+  // (every family's format, from the families' own list: a new one is covered as it comes)
+  const formats = [...new Set(Object.values(FAMILY_INFO).map(f => f.constraints || 'ucf'))].sort();   // (ISE's families: UCF, constraintsFormatOf)
+  assert.deepEqual(formats, ['ccf', 'cst', 'lpf', 'pcf', 'qsf', 'ucf', 'xdc']);
+  for (const ext of formats) {
     assert.deepEqual(messageLocation(`ERROR: constraints/top.${ext}:12: no pin for led`), { file: `constraints/top.${ext}`, line: 12 }, ext);
+    // (the project's constraints file, none of its sources, among the paths: the message's location, the MCP's too)
+    const paths = messagePaths(['src/top.v'], `constraints/top.${ext}`);
+    assert.deepEqual(paths, ['src/top.v', `constraints/top.${ext}`]);
+    assert.deepEqual(processMessages([`ERROR: constraints/top.${ext}:12: no pin for led`], paths).locations,
+      [{ severity: 'error', text: `ERROR: constraints/top.${ext}:12: no pin for led`, file: `constraints/top.${ext}`, line: 12 }], ext);
+    assert.deepEqual(processMessages([`ERROR: constraints/top.${ext}:12: no pin for led`], ['src/top.v']).locations, [], ext);
   }
+});
+
+test('#6057 messagePaths: the sources\' paths and the constraints file, once; none, the sources alone', () => {
+  assert.deepEqual(messagePaths(['src/a.v', 'constraints/top.ucf'], 'constraints/top.ucf'), ['src/a.v', 'constraints/top.ucf']);
+  assert.deepEqual(messagePaths(['src/a.v'], null), ['src/a.v']);
+  assert.deepEqual(messagePaths(['src/a.v'], ''), ['src/a.v']);
+  assert.deepEqual(messagePaths([], 'constraints/top.qsf'), ['constraints/top.qsf']);
 });

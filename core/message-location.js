@@ -35,3 +35,7 @@ export function projectPath(file, paths) {
   const same = paths.filter(p => p.split('/').pop() === base);
   return same.length === 1 ? same[0] : null;
 }
+
+/** The project's paths a message's file is looked for in (#6057): its sources' (`sources`: their paths) and its
+ *  constraints file, which is none of its sources, of every family's format. */
+export const messagePaths = (sources, constraints) => [...sources, ...(constraints && !sources.includes(constraints) ? [constraints] : [])];
