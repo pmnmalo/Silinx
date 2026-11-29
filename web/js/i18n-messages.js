@@ -87,7 +87,7 @@ export const MESSAGES_PT_PATTERNS = [
   [/^Erase the whole (.+)\? The board will no longer boot a design from flash\.$/, (m, w) => `Apagar toda a ${w === 'SPI flash' ? 'flash SPI' : w}? A placa deixa de arrancar um projeto a partir da flash.`],
   // asked before replacing
   [/^([\s\S]+?)\. Replace the files of the library\?$/, (m, e) => `${tr(e)}. Substituir os ficheiros da biblioteca?`],
-  [/^(\S+) is in the project already\. Replace it\?$/, '$1 já está no projeto. Substituí-lo?'],
+  [/^(.+) is in the project already\. Replace it\?$/, '$1 já está no projeto. Substituí-lo?'],
   [/^(\S+) exists\. Replace it\?$/, '$1 existe. Substituí-lo?'],
   [/^(\S+) already exists in the project\. Replace it with the copy of (.+)\?$/, '$1 já existe no projeto. Substituí-lo pela cópia de $2?'],
   [/^([\s\S]+?)\. Replace it\?$/, (m, e) => `${tr(e)}. Substituí-lo?`],
@@ -108,7 +108,6 @@ export const MESSAGES_PT_PATTERNS = [
   // SSim's status line
   [/^Sim Time: (.+)$/, 'Tempo de Simulação: $1'],
   // SSim's Force dialogs' note (#5018)
-  [/^Time offsets are relative to the current simulation time \((.+)\); default unit is ns\.$/, 'Os tempos são relativos ao tempo atual da simulação ($1); a unidade por omissão é ns.'],
   // a page left open across an upgrade (#4754)
   [/^This page is Silinx (\S+); the server is Silinx (\S+)\. Reload the page\?$/, 'Esta página é do Silinx $1; o servidor é do Silinx $2. Recarregar a página?'],
   [/^This page is Silinx (\S+), the server Silinx (\S+): reload the page to use it \(its requests may be refused until then\)\.$/, 'Esta página é do Silinx $1, o servidor do Silinx $2: recarregue a página para o usar (até lá, os seus pedidos podem ser recusados).'],

@@ -704,3 +704,45 @@ test('#5396 "Board: <board>" is I/O Pin Planning\'s field, not a circuit part\'s
   assert.equal(t('SW1: Logic switch'), 'SW1: Interruptor lógico');
   assert.equal(t('F1: Digilent Basys2'), 'F1: Digilent Basys2');
 });
+
+// t() takes the first pattern that matches: a catch-all ahead of a specific pattern leaves its line half-translated
+// ("Versão 3 de top.vhd has it already…", #6273). Each pattern's own sample is taken by it, not by an earlier one.
+test('#6273 every Portuguese pattern is reached: its own sample is matched first by it', async () => {
+  const { sampleOf } = await import('./regex-sample.mjs');
+  const P = PT.patterns;
+  const hidden = [];
+  let tried = 0;
+  P.forEach(([re], k) => {
+    const s = sampleOf(re)?.trim();
+    if (!s || !re.test(s)) return;   // (a sample the generator cannot make, or one with its edges' spaces)
+    tried++;
+    if (s in PT.strings) hidden.push(`${re}: '${s}' is a string of the dictionary`);
+    const j = P.findIndex(([r]) => r.test(s));
+    if (j !== k) hidden.push(`${re}: '${s}' taken first by ${P[j][0]}`);
+  });
+  assert.ok(tried > P.length - 5, `${tried} of ${P.length} patterns sampled`);
+  assert.deepEqual(hidden, []);
+  // the lines of the issue, whole
+  assert.equal(t('Version 3 of top.vhd has it already: no version saved.'), 'A versão 3 de top.vhd já o tem: nenhuma versão guardada.');
+  assert.equal(t('Version 3 of top.vhd saved.'), 'Versão 3 de top.vhd guardada.');
+  assert.equal(t('Try it: the design has no top module (give top).'), 'Experimentar: o circuito não tem módulo de topo.');
+  assert.equal(t("Try it: 'top' is not a schematic, a state diagram, a Petri net, an ASM chart or a circuit."),
+    "Experimentar: 'top' não é um esquemático, um diagrama de estados, uma rede de Petri, um fluxograma ASM nem um circuito.");
+  assert.equal(t('parts/Device.kicad_sym: the project has it already. Replace it?'), 'parts/Device.kicad_sym: o projeto já o tem. Substituí-lo?');
+  assert.equal(t('parts/Device: the project has it already. Replace the files of the library?'), 'parts/Device: o projeto já o tem. Substituir os ficheiros da biblioteca?');
+  assert.equal(t('parts/My Part.kicad_sym is in the project already. Replace it?'), 'parts/My Part.kicad_sym já está no projeto. Substituí-lo?');
+  assert.equal(t('Emulation Properties: Emulate System runs every node'), 'Propriedades da Emulação: Emular o Sistema corre todos os nós');
+  assert.equal(t('Emulation Properties: none'), 'Propriedades da Emulação: none');
+  assert.equal(t('1:4 demultiplexer (2-bit select S): O<S> = D, the other outputs 0 (bitwise when Width > 1)'),
+    'Desmultiplexador 1:4 (seleção S de 2 bits): O<S> = D, as outras saídas a 0 (bit a bit quando Largura > 1)');
+  assert.equal(t('1:2 demultiplexer (select S0): O<S> = D, the other outputs 0 (bitwise when Width > 1)'),
+    'Desmultiplexador 1:2 (seleção S0): O<S> = D, as outras saídas a 0 (bit a bit quando Largura > 1)');
+});
+
+test('#6273 sampleOf: a text each construct matches', async () => {
+  const { sampleOf } = await import('./regex-sample.mjs');
+  for (const re of [/^a(b|c)?d$/, /^(\d+) x\(s\)$/, /^[^a-z]+$/, /^(?!Board: )(\w+): ([\s\S]+)$/, /^(\S+) and \1$/, /^x{3}$/, /^é$/])
+    assert.ok(re.test(sampleOf(re)), `${re}: '${sampleOf(re)}'`);
+  assert.equal(sampleOf(/^Version (\d+) of (.+) saved(?:: (.+))?\.$/), 'Version 3 of a saved: a.');
+  assert.equal(sampleOf(/^(?<=x)a$/), null);   // a lookbehind: none
+});

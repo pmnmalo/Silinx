@@ -237,7 +237,6 @@ export const WIZARDS_PT_PATTERNS = [
   [/^IO_TYPE=(\S+) of (\S+): the pin (\S+) \((\S+)\) is in a bank at ([\d.]+) V on the (.+) \((\S+)\), not ([\d.]+) V\.$/, 'IO_TYPE=$1 de $2: o pino $3 ($4) está num banco a $5 V na $6 ($7), não a $8 V.'],
   // (a profile change, #5440: core/project-profile.js profileNote, profileChangedText, and its refusals; the profile's
   // label translated in them)
-  [/^Its System may have (.+) nodes: nothing converted, nothing deleted\.$/, 'O seu Sistema pode ter nós $1: nada é convertido nem apagado.'],
   [/^(\S+): (Digital Logic|FPGA|Embedded \/ SoC|System) now: its System may have (.+) nodes \(nothing converted, nothing deleted\)\.$/,
     (_, n, p, k) => `${n}: agora ${PROFILE_PT[p]}: o seu Sistema pode ter nós ${k} (nada convertido, nada apagado).`],
   [/^the project '(.+)' cannot be (Digital Logic|FPGA|Embedded \/ SoC|System): its (nodes?) (.+) (?:are|is) not allowed \(.+ allows (.+)\)$/,
