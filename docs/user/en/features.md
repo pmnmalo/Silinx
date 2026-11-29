@@ -23,9 +23,10 @@ tablet and a phone, and the teacher's tools (guided labs, links, VS Code, mergin
   design-flow buttons, light and dark themes that follow the system.
 - **Seasonal skins** (*Settings ▸ Skin*, #6347): a look for the time of year on the window's frame only (the top bar,
   the side panel, the documents' tabs, the logo), over light and dark: Winter Holidays in December, New Year from 31
-  December to 2 January. *Automatic (by Date)* is the default, *No Skin* turns it off, and `?skin=off` in the
-  address turns it off for that page. A skin never changes a document, the console, a menu, a label or what anything
-  does, and has no motion when the system asks for reduced motion.
+  December to 2 January, Carnival (Saturday to Ash Wednesday), Easter (Maundy Thursday to Easter Monday), Summer (21
+  June to 22 September) and Autumn (24 October to 2 November). *Automatic (by Date)* is the default, *No Skin* turns
+  it off, and `?skin=off` in the address turns it off for that page. A skin never changes a document, the console, a
+  menu, a label or what anything does, and has no motion when the system asks for reduced motion.
 - **Internationalised interface**: English and Portuguese (*Settings ▸ Language*; the browser language
   is used by default). Translations live in `web/js/i18n.js`: adding a language is adding a
   dictionary. Code, tool output and design names are never translated.

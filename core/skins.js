@@ -10,9 +10,17 @@ import { svgUrl } from './skin-svg.js';
 const flake = (x, y, k) => `<g transform="translate(${x} ${y}) scale(${k})" stroke="#7fa6bf" stroke-width="1.1" stroke-linecap="round" fill="none"><path d="M0-6V6M-5.2-3L5.2 3M-5.2 3L5.2-3"/><path d="M-1.6-4.6L0-3.2L1.6-4.6M-1.6 4.6L0 3.2L1.6 4.6M-4.8-.8L-3.2 0L-4.8 .8M4.8-.8L3.2 0L4.8 .8"/></g>`;
 const star = (fill, stroke) => `<path d="M0-6L1.3-1.3L6 0L1.3 1.3L0 6L-1.3 1.3L-6 0L-1.3-1.3Z" fill="${fill}" stroke="${stroke}" stroke-width=".5"/>`;
 const SVG = (w, h, body, vb = `0 0 ${w} ${h}`) => `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="${vb}">${body}</svg>`;
+const egg = (x, y, fill, band) => `<g transform="translate(${x} ${y})"><path d="M0-7C3.5-7 5-1 5 2C5 5 3 7 0 7C-3 7-5 5-5 2C-5-1-3.5-7 0-7Z" fill="${fill}"/><path d="M-4.8 0L-3-1.6L-1 0L1-1.6L3 0L4.8-1.6" stroke="${band}" stroke-width="1.1" fill="none"/></g>`;
+const flower = (x, y, petal, heart) => `<g transform="translate(${x} ${y})" fill="${petal}">${[0, 72, 144, 216, 288].map(a => `<ellipse rx="1.6" ry="2.6" cy="-2.6" transform="rotate(${a})"/>`).join('')}<circle r="1.4" fill="${heart}"/></g>`;
+const leaf = (x, y, a, fill) => `<g transform="translate(${x} ${y}) rotate(${a})"><path d="M0-7C4-4 4 3 0 7C-4 3-4-4 0-7Z" fill="${fill}"/><path d="M0-6V8" stroke="#6b3b12" stroke-width=".7"/></g>`;
+const pumpkin = (x, y) => `<g transform="translate(${x} ${y})"><ellipse rx="4" ry="4.6" cx="-3" fill="#e07a1f"/><ellipse rx="4" ry="4.6" cx="3" fill="#e07a1f"/><ellipse rx="3.6" ry="5" fill="#f08c2e"/><path d="M0-5Q.5-7.5 2-8" stroke="#4f7a2a" stroke-width="1.3" fill="none"/></g>`;
+const sun = (x, y, r) => `<g transform="translate(${x} ${y})"><circle r="${r}" fill="#f6b93b"/>${[0, 45, 90, 135, 180, 225, 270, 315].map(a => `<path d="M0-${r + 2}V-${r + 4.5}" stroke="#f6b93b" stroke-width="1.4" stroke-linecap="round" transform="rotate(${a})"/>`).join('')}</g>`;
+const gull = (x, y) => `<path d="M${x} ${y}q3-3 6 0q3-3 6 0" stroke="#6b7b88" stroke-width="1.1" fill="none" stroke-linecap="round"/>`;
+const mask = (x, y, fill) => `<path transform="translate(${x} ${y})" fill-rule="evenodd" fill="${fill}" d="M-9-3Q0-6 9-3Q8 5 3 5Q0 2-3 5Q-8 5-9-3ZM-6-1.2a2 1.4 0 1 0 4 0a2 1.4 0 1 0-4 0ZM2-1.2a2 1.4 0 1 0 4 0a2 1.4 0 1 0-4 0Z"/>`;
+const streamer = (x, y, colour) => `<path d="M${x} ${y}q4-5 8 0t8 0t8 0" stroke="${colour}" stroke-width="1.6" fill="none" stroke-linecap="round"/>`;
 
 /** The manifests of Silinx's skins, in View ▸ Skin's order. Winter holidays is inclusive (Christmas, Hanukkah, the
- *  solstice…): lights, snow and stars, no one tradition's symbols. */
+ *  solstice…): lights, snow and stars, no one tradition's symbols. Carnival and Easter are counted from Easter Sunday. */
 export const BUILT_IN_MANIFESTS = Object.freeze([
   {
     format: 'silinx-skin', version: 1, id: 'winter', name: 'Winter Holidays',
@@ -38,6 +46,40 @@ export const BUILT_IN_MANIFESTS = Object.freeze([
     badge: SVG(12, 12, star('#f3d77a', '#b98316'), '-6 -6 12 12'),
     motion: ['sparkle'],
     dates: [{ from: '12-31', to: '01-02' }],
+  },
+  {
+    format: 'silinx-skin', version: 1, id: 'carnival', name: 'Carnival',
+    accent: { light: '#a3237a', dark: '#f07ac8' }, bar: { dark: '#1b1024' },
+    band: SVG(120, 48, streamer(4, 14, '#d63c8f') + mask(52, 30, '#7a3fc4') + streamer(78, 12, '#1aa39a')
+      + '<circle cx="34" cy="9" r="1.5" fill="#f2b51c"/><circle cx="96" cy="36" r="1.6" fill="#d63c8f"/><circle cx="112" cy="22" r="1.3" fill="#1aa39a"/><circle cx="20" cy="38" r="1.4" fill="#f2b51c"/>'),
+    strip: { svg: SVG(24, 5, ['#d63c8f', '#f2b51c', '#1aa39a', '#7a3fc4'].map((f, i) => `<path d="M${i * 6} 2.5L${i * 6 + 3} 0L${i * 6 + 6} 2.5L${i * 6 + 3} 5Z" fill="${f}"/>`).join('')), height: 5 },
+    badge: SVG(20, 12, mask(10, 6, '#7a3fc4')),
+    dates: [{ easter: [-50, -46] }],   // (Saturday to Ash Wednesday)
+  },
+  {
+    format: 'silinx-skin', version: 1, id: 'easter', name: 'Easter',
+    accent: { light: '#6247b8', dark: '#b9a4ff' }, bar: { dark: '#181726' },
+    band: SVG(120, 48, egg(16, 26, '#f5b8c8', '#ffffff') + flower(44, 12, '#f7d96b', '#e98a3a') + egg(70, 30, '#b9d8f5', '#7b5cd6') + flower(96, 36, '#c7b4f5', '#f7d96b') + egg(110, 14, '#c6ebc0', '#e98a3a')),
+    strip: { svg: SVG(40, 6, '<path d="M0 6Q2 1 3 6M5 6Q7 0 8 6M11 6Q13 2 14 6M18 6Q20 0 21 6M25 6Q27 2 28 6M31 6Q33 1 34 6M36 6Q38 2 39 6" stroke="#7fbf6a" stroke-width="1" fill="none"/>'), height: 6 },
+    badge: SVG(12, 12, flower(0, 0, '#f5b8c8', '#f7d96b'), '-6 -6 12 12'),
+    dates: [{ easter: [-3, 1] }],   // (Maundy Thursday to Easter Monday)
+  },
+  {
+    format: 'silinx-skin', version: 1, id: 'summer', name: 'Summer',
+    accent: { light: '#0a6f80', dark: '#52cfe0' }, bar: { dark: '#0b1a22' },
+    band: SVG(120, 48, sun(24, 22, 5) + gull(64, 14) + gull(80, 30) + gull(104, 18)),
+    strip: { svg: SVG(24, 6, '<path d="M0 4Q6 0 12 4T24 4" stroke="#2a9fb8" stroke-width="1.4" fill="none"/>'), height: 6 },
+    badge: SVG(14, 14, sun(0, 0, 3), '-7 -7 14 14'),
+    motion: ['spin'],
+    dates: [{ from: '06-21', to: '09-22' }],
+  },
+  {
+    format: 'silinx-skin', version: 1, id: 'autumn', name: 'Autumn',
+    accent: { light: '#b0450c', dark: '#f59a52' }, bar: { dark: '#1d140e' },
+    band: SVG(120, 48, leaf(14, 16, 30, '#d9622b') + leaf(40, 34, -40, '#b8860b') + pumpkin(70, 24) + leaf(98, 14, 70, '#c0392b') + leaf(112, 36, -10, '#e09a2b')),
+    strip: { svg: SVG(60, 7, leaf(8, 3.5, 90, '#d9622b') + leaf(30, 3.5, 70, '#b8860b') + leaf(50, 3.5, 110, '#c0392b')), height: 7 },
+    badge: SVG(12, 12, leaf(0, 0, 35, '#d9622b'), '-6 -6 12 12'),
+    dates: [{ from: '10-24', to: '11-02' }],   // (Halloween and All Saints' Day)
   },
 ]);
 

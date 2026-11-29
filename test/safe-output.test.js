@@ -220,7 +220,7 @@ const MARKUP = {
                                       // a script string (JSON.stringify, < escaped); the URL is the server's own, with its code
   'core/skin-svg.js': 2,              // a skin's drawing rebuilt (#6347): each name from its allow-list, each value matched
                                       // its grammar (no quote, < or &), shown as an image (data:), never in the page's markup
-  'core/skins.js': 5,                 // Silinx's own skins' drawings (#6347): constant numbers and colours, then rebuilt by
+  'core/skins.js': 16,                // Silinx's own skins' drawings (#6347): constant numbers and colours, then rebuilt by
                                       // cleanSvg as a user's skin is
 };
 const MARKUP_TAG = /<\/?(?:svg|g|text|tspan|path|rect|line|circle|polyline|polygon|ellipse|div|span|b|i|a|p|br|li|ul|ol|table|tr|td|th|button|img|style|script|meta|iframe|pre|code|em|strong|sub|sup|label|input|select|option|small|h[1-6]|foreignObject|use|defs|title)[\s>/]/;
