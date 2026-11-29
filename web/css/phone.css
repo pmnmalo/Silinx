@@ -41,11 +41,6 @@
   html[data-layout="tasks"][data-task="sim"][data-pane="side"] #app #workspace > .doc .isim .isim-left { display: flex !important; flex: 1 1 auto; width: auto !important; }
   html[data-layout="tasks"][data-task="sim"][data-pane="doc"] #app :is(#task-sim-panel, #workspace > .doc[data-sim-side], .isim .isim-left) { display: none !important; }
   html[data-layout="tasks"][data-task="sim"][data-pane="doc"] #app :is(#workspace > .doc, #workspace > #task-empty, #doc-tabs) { left: 0 !important; }
-  /* (the ISE style: SSim's window as it is, its Instances and Objects above its waves, the waves the whole width) */
-  html:not([data-layout="tasks"]) .isim .isim-main { flex-direction: column; }
-  html:not([data-layout="tasks"]) .isim .isim-left { width: auto !important; height: 36%; flex: none; }
-  html:not([data-layout="tasks"]) .isim .isim-split-main { display: none; }
-  html:not([data-layout="tasks"]) .isim .isim-wavewin { flex: 1 1 auto; min-height: 0; }
 
   /* the document: the whole width */
   html[data-pane="doc"] #app #left { display: none !important; }

@@ -284,26 +284,20 @@ test('theme.css: the pages\' own colours have a dark value; no colour written in
   }
 });
 
-// #2676: the ISE style look's dark theme (ise-dark.css): every rule under html[data-ui="ise"][data-theme="dark"], each of
-// theme.css's colours of the look with a dark value there, the sheet loaded after silinx.css (whose dark tokens it uses)
-test('#2676 ise-dark.css: the ISE style look dark, only under data-ui="ise" and data-theme="dark", each of its colours dark', () => {
-  const css = fs.readFileSync(path.join(ROOT, 'web/css/ise-dark.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
-  const P = 'html[data-ui="ise"][data-theme="dark"]';
-  const parts = (sel) => { const out = []; let depth = 0, cur = ''; for (const c of sel) { if (c === ',' && !depth) { out.push(cur.trim()); cur = ''; continue; } depth += c === '(' ? 1 : c === ')' ? -1 : 0; cur += c; } out.push(cur.trim()); return out; };
-  const selectors = [...css.matchAll(/(^|[{}])\s*([^{}@][^{}]*)\{/g)].map((m) => m[2].trim()).filter(Boolean);
-  assert.ok(selectors.length > 100, `${selectors.length} rules`);
-  assert.deepEqual(selectors.filter((sel) => !parts(sel).every((x) => x === P || x.startsWith(`${P} `))), []);
-  // theme.css's variables of the look (before its schematic's and waveform's, which stay as they are: a light sheet, a black
-  // waveform), each with a dark value
-  const theme = fs.readFileSync(path.join(ROOT, 'web/css/theme.css'), 'utf8');
-  const look = [...theme.slice(theme.indexOf('--bg:'), theme.indexOf('--sch-bg:')).matchAll(/(--[\w-]+):/g)].map((m) => m[1]);
-  assert.deepEqual(look, ['--bg', '--panel', '--panel-alt', '--fg', '--muted', '--border', '--border-light', '--accent', '--accent-fg', '--hover', '--danger',
-    '--warning', '--success', '--title-grad', '--title-fg', '--tab-active', '--tab-inactive', '--toolbar-grad', '--menu-bg']);
-  const block = css.slice(css.indexOf(`${P} {`), css.indexOf('}', css.indexOf(`${P} {`)));
-  assert.deepEqual(look.filter((v) => !block.includes(`  ${v}: `)), [], 'a dark value for each');
-  // the sheet after silinx.css in the page
-  const html = fs.readFileSync(path.join(ROOT, 'web/index.html'), 'utf8');
-  assert.ok(html.indexOf('href="/css/silinx.css"') > 0 && html.indexOf('href="/css/ise-dark.css"') > html.indexOf('href="/css/silinx.css"'));
+// #6333: the retired ISE style interface's style sheets gone: ise-dark.css (#2676) neither in the page nor on the disk, no
+// rule of the style sheets for it (data-ui="ise", or the interfaces but the Silinx one, or a page with no layout by tasks),
+// but silinx.css's hiding of the Silinx interface's own parts in another interface
+test('#6333 the ISE style interface\'s style sheets removed: no ise-dark.css, no rule but the Silinx one\'s for another interface', () => {
+  assert.equal(fs.existsSync(path.join(ROOT, 'web/css/ise-dark.css')), false);
+  assert.doesNotMatch(fs.readFileSync(path.join(ROOT, 'web/index.html'), 'utf8'), /ise-dark/);
+  const found = [];
+  for (const f of fs.readdirSync(path.join(ROOT, 'web/css')).filter((x) => x.endsWith('.css')).sort()) {
+    const css = fs.readFileSync(path.join(ROOT, 'web/css', f), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+    for (const m of css.matchAll(/[^{}]*(data-ui="ise"|:not\(\[data-ui="silinx"\]\)|:not\(\[data-layout="tasks"\]\))[^{}]*\{/g)) found.push(`${f}: ${m[0].trim()}`);
+  }
+  assert.deepEqual(found, [
+    'silinx.css: html:not([data-ui="silinx"]) #top-actions, html:not([data-ui="silinx"]) .m-steps,\nhtml:not([data-ui="silinx"]) .tab-ico, html:not([data-ui="silinx"]) #ws-empty {',
+  ]);
 });
 
 test('the Keyboard Shortcuts dialog lists the command palette', () => {

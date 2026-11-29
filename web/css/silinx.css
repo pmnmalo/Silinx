@@ -1,8 +1,8 @@
-/* The Silinx interface: applied under <html data-ui="silinx">, light or dark (data-theme).
-   The ISE style look (theme.css + app.css) is <html data-ui="ise">; both share the same
-   page (web/index.html) and the same element ids, so the application code does not depend on the look.
-   Preferences and command palette: web/js/silinx.js, web/js/palette.js. The dark theme's tokens and the documents'
-   dark rules (html[data-theme="dark"]) serve both looks; the ISE style look's own dark colours are in ise-dark.css (#2676). */
+/* The Silinx interface: applied under <html data-ui="silinx">, light or dark (data-theme), over the base style sheets
+   (theme.css, app.css and the editors': the ISE style look's, retired, #6331). Another interface would be a style sheet
+   of its own over them, under its <html data-ui>, on the same page (web/index.html) and the same element ids, so the
+   application code does not depend on the look. Preferences and command palette: web/js/silinx.js, web/js/palette.js.
+   The dark theme's tokens and the documents' dark rules (html[data-theme="dark"]) serve every look. */
 
 /* ------------------------------------------------------------------ parts of the Silinx interface only */
 html:not([data-ui="silinx"]) #top-actions, html:not([data-ui="silinx"]) .m-steps,
@@ -523,7 +523,7 @@ html[data-theme="dark"] .msg-warn .msg-icon { color: #000; }
 html[data-theme="dark"] .impact-chain { background: var(--m-surface-2); border-color: var(--m-border); }
 html[data-theme="dark"] .pin-planner td.conflict input { background: rgba(240, 113, 107, .25) !important; }
 html[data-theme="dark"] .console-page .diag-hint b { color: var(--m-fg); }
-/* the ISE style colour icons of trees, menus and tabs: a little softer on the dark background */
+/* the colour icons of trees, menus and tabs: a little softer on the dark background */
 html[data-theme="dark"] .tree .ico, html[data-theme="dark"] .tab > .ico { filter: brightness(.92) saturate(.9); }
 
 html[data-theme="dark"] :is(.fsm-link, .tt-link) .gen-banner { background: rgba(227, 179, 65, .14); border-color: rgba(227, 179, 65, .4); color: #f2d58a; }
