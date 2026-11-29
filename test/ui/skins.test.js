@@ -3,20 +3,27 @@
 // the side panel, the documents' tabs) and never on a document or the console, its bar, its drawings in their places
 // (no click taken), its logo, in light and dark; No Skin clears it all; Automatic follows the date (31 December: New
 // Year); ?skin=off wins over the choice; the motion only when the system allows it; the labels in Portuguese; nothing
-// written to the console.
+// written to the console. The user's own skins: hostile files refused, each with its reason in the console (no button
+// taken from their text), nothing kept or shown; a good one imported, listed with its name as text (a name of HTML runs
+// nothing), exported as the manifest that passed, removed; kept skins changed outside Silinx checked again at start;
+// no request to another host.
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { setupUi, uiTest } from './harness.js';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { setupUi, uiTest, waitDownload } from './harness.js';
 
 let env;
 before(async () => { env = await setupUi(); });
 after(async () => { await env?.teardown?.(); });
 const E = () => env;
 
-// View ▸ Skin's item by its label, run as a click runs it
+// View ▸ Skin's item by its label, run as a click runs it (one that opens a dialog, …: not waited for)
 const choose = (page, label) => page.eval(async (l) => {
   const { skinMenu } = await import('/js/skin-pref.js');
-  await skinMenu().submenu.find((x) => x !== '-' && x.label === l).action();
+  const run = skinMenu().submenu.find((x) => x !== '-' && x.label === l).action();
+  if (!l.endsWith('…')) await run;
 }, label);
 // what the page shows: the attributes, the accent where it is read, the bar, the drawings' places
 const look = (page) => page.eval(() => {
@@ -54,7 +61,7 @@ uiTest('#6347 View ▸ Skin: a skin on the frame only, in light and dark; No Ski
     return { label: m.label, sub: m.submenu.map((x) => (x === '-' ? '-' : `${x.checked ? '✓ ' : ''}${x.label}`)),
       inView: viewItems.some((x) => x?.label === 'Skin'), inSettings: settingsItems().some((x) => x?.label === 'Skin') };
   });
-  assert.deepEqual(items, { label: 'Skin', sub: ['Automatic (by Date)', '✓ No Skin', '-', 'Winter Holidays', 'New Year', 'Carnival', 'Easter', 'Summer', 'Autumn'], inView: true, inSettings: true });
+  assert.deepEqual(items, { label: 'Skin', sub: ['Automatic (by Date)', '✓ No Skin', '-', 'Winter Holidays', 'New Year', 'Carnival', 'Easter', 'Summer', 'Autumn', '-', 'Import Skin…', 'Export Skin…', 'Remove Skin…'], inView: true, inSettings: true });
 
   // Winter Holidays: the accent on the frame, not on the document or the console; the drawings in their places
   await choose(page, 'Winter Holidays');
@@ -132,4 +139,98 @@ uiTest('#6347 the skin\'s motion only when the system allows it; its labels in P
     return ['Skin', 'Automatic (by Date)', 'No Skin', 'Winter Holidays', 'New Year', 'Carnival', 'Easter', 'Summer', 'Autumn'].map((l) => LOCALES.pt.strings[l]);
   });
   assert.deepEqual(pt, ['Aspeto', 'Automático (pela data)', 'Sem aspeto', 'Festas de inverno', 'Ano Novo', 'Carnaval', 'Páscoa', 'Verão', 'Outono']);
+});
+
+// a skin's file, by its name, in a folder of the test's own
+const SVG_NS = 'http://www.w3.org/2000/svg';
+const skinJson = (id, extra = {}) => JSON.stringify({ format: 'silinx-skin', version: 1, id, name: `Class ${id}`, accent: { light: '#0a6f80', dark: '#52cfe0' }, ...extra });
+const svgOf = (body) => `<svg xmlns="${SVG_NS}" width="20" height="10">${body}</svg>`;
+// View ▸ Skin ▸ Import Skin… with a file
+async function importSkin(page, file) {
+  await choose(page, 'Import Skin…');
+  await page.waitDialog('Import Skin');
+  await page.setFiles('.dlg-overlay input[data-field=skin-file]', [file]);
+  await page.dialogButton('Import');
+  await page.waitNoDialog();
+}
+const stored = (page) => page.eval(() => localStorage.getItem('silinx.skins'));
+
+uiTest('#6347 the user\'s own skins: hostile files refused, one imported, exported, removed; kept ones checked again; no request out', E, async (page) => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'silinx-skins-'));
+  const put = (name, text) => { const f = path.join(dir, name); fs.writeFileSync(f, text); return f; };
+  // the hostile files, and what the console says of each
+  const hostile = [
+    ['evil-script.json', skinJson('evil', { band: svgOf('<script>window.__pwned = 1</script>') }), '"band": the SVG has an element <script>, which a skin\'s drawing may not have'],
+    ['evil-onload.json', skinJson('evil', { badge: svgOf('<rect onload="window.__pwned = 1"/>') }), '"badge": <rect> has an attribute onload, which a skin\'s drawing may not have'],
+    ['evil-url.json', skinJson('evil', { band: svgOf('<rect fill="url(https://e.example/track.png)"/>') }), '"band": <rect>\'s fill "url(https://e.example/track.png)" is not a value it may have'],
+    ['evil-entity.json', skinJson('evil', { cap: `<!DOCTYPE svg [<!ENTITY a "aaaa">]>${svgOf('')}` }), '"cap": the SVG has a DOCTYPE, an entity or a CDATA section'],
+    ['evil-css.json', skinJson('evil', { accent: { light: '#000000;}body{display:none}', dark: '#52cfe0' } }), '"accent.light" is not a colour as #rrggbb'],
+    ['evil-huge.json', `${skinJson('evil')}${' '.repeat(70000)}`, 'the skin\'s file is over 64 KB'],
+    ['evil-code.json', 'alert(1)', 'the skin\'s file is not JSON ('],
+    ['winter.json', skinJson('winter'), 'the skin\'s id "winter" is taken'],
+  ];
+  for (const [name, text, why] of hostile) {
+    await importSkin(page, put(name, text));
+    await page.waitFor((n) => window.__console().includes(`The skin file '${n}' was not imported: `), [name], { what: `${name} refused` });
+    const line = await page.eval((n) => [...document.querySelectorAll('#console-log .ln')].map((l) => l.textContent).find((t) => t.includes(`'${n}'`)), name);
+    assert.ok(line.includes(`was not imported: ${why}`), `${name}: ${line}`);
+  }
+  assert.equal(await stored(page), null, 'nothing kept');
+  assert.equal(await page.eval(() => document.documentElement.dataset.skin ?? null), null, 'no skin shown');
+  assert.equal(await page.eval(() => document.querySelectorAll('#console-log .ln-action').length), 0, 'no button from a file\'s text');
+
+  // a good one: kept, chosen, listed by its name as text; a name of HTML runs nothing
+  const band = svgOf('<rect width="20" height="10" fill="#0a6f80" opacity=".3"/>');
+  await importSkin(page, put('class-12b.json', skinJson('class-12b', { band, name: '<img src=x onerror="window.__pwned = 1">' })));
+  await page.waitConsole(/Skin "<img src=x onerror="window\.__pwned = 1">" imported from 'class-12b\.json' and shown \(View ▸ Skin\)\./);
+  assert.equal(await page.eval(() => document.documentElement.dataset.skin), 'class-12b');
+  assert.match(await page.eval(() => getComputedStyle(document.querySelector('#topbar')).backgroundImage), /data:image\/svg\+xml/);
+  const menu = await page.eval(async () => (await import('/js/skin-pref.js')).skinMenu().submenu.map((x) => (x === '-' ? '-' : `${x.checked ? '✓ ' : ''}${x.label}${x.raw ? ' [raw]' : ''}${x.disabled ? ' [off]' : ''}`)));
+  assert.deepEqual(menu.slice(-6), ['-', '✓ <img src=x onerror="window.__pwned = 1"> [raw]', '-', 'Import Skin…', 'Export Skin…', 'Remove Skin…']);
+  assert.equal(await page.eval(() => window.__pwned ?? null), null, 'the name ran nothing');
+  assert.equal(await page.eval(() => document.querySelectorAll('img[src="x"]').length), 0);
+  const kept = JSON.parse(await stored(page));
+  assert.deepEqual([kept.length, kept[0].id, kept[0].band], [1, 'class-12b', band]);
+
+  // exported: the manifest that passed, which imports back the same
+  await choose(page, 'Export Skin…');
+  await page.waitDialog('Export Skin');
+  await page.dialogButton('Export');
+  await page.waitNoDialog();
+  const f = await waitDownload(page, 'class-12b.silinx-skin.json');
+  assert.deepEqual(JSON.parse(fs.readFileSync(f, 'utf8')), kept[0]);
+  await page.waitConsole(/Skin ".+" exported as class-12b\.silinx-skin\.json\./);
+
+  // removed: the choice back to Automatic, nothing kept
+  await choose(page, 'Remove Skin…');
+  await page.waitDialog('Remove Skin');
+  await page.dialogButton('Remove');
+  await page.waitNoDialog();
+  await page.waitConsole(/Skin ".+" removed from this browser\./);
+  assert.deepEqual([JSON.parse(await stored(page)), await page.eval(() => localStorage.getItem('silinx.skin'))], [[], 'auto']);
+  const after = await page.eval(async () => (await import('/js/skin-pref.js')).skinMenu().submenu.slice(-3).map((x) => `${x.label}${x.disabled ? ' [off]' : ''}`));
+  assert.deepEqual(after, ['Import Skin…', 'Export Skin… [off]', 'Remove Skin… [off]']);
+
+  // kept skins changed outside Silinx: checked again at start, the bad one left out and said
+  await page.eval((good) => {
+    localStorage.setItem('silinx.skins', JSON.stringify([JSON.parse(good), { ...JSON.parse(good), id: 'bad', accent: { light: 'red', dark: '#52cfe0' } }]));
+  }, skinJson('kept-one'));
+  await page.eval(async () => (await import('/js/skins.js')).startSkins());
+  await page.waitConsole(/WARNING: A skin kept in this browser was left out: "accent\.light" is not a colour as #rrggbb\./);
+  const names = await page.eval(async () => (await import('/js/skin-pref.js')).skinMenu().submenu.filter((x) => x.raw).map((x) => x.label));
+  assert.deepEqual(names, ['Class kept-one']);
+  await page.eval(() => { localStorage.removeItem('silinx.skins'); localStorage.setItem('silinx.skin', 'none'); });
+  await page.eval(async () => (await import('/js/skins.js')).startSkins());
+
+  // no request to another host, nothing run
+  const out = await page.eval(() => performance.getEntriesByType('resource').map((e) => e.name).filter((u) => !u.startsWith(location.origin) && !u.startsWith('data:') && !u.startsWith('blob:')));
+  assert.deepEqual(out, []);
+  assert.equal(await page.eval(() => window.__pwned ?? null), null);
+  // the new labels in Portuguese
+  const pt = await page.eval(async () => {
+    const { LOCALES } = await import('/js/i18n.js');
+    return ['Import Skin…', 'Export Skin…', 'Remove Skin…', 'Import Skin', 'Skin file:', 'Skin:'].map((l) => LOCALES.pt.strings[l]);
+  });
+  assert.deepEqual(pt, ['Importar Aspeto…', 'Exportar Aspeto…', 'Remover Aspeto…', 'Importar Aspeto', 'Ficheiro do aspeto:', 'Aspeto:']);
+  fs.rmSync(dir, { recursive: true, force: true });
 });

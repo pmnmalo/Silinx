@@ -383,6 +383,39 @@ screen); a short link's window names the GitHub account that keeps the gist and 
 public. A broken link, a design that does not decode, a zip that cannot be fetched, or a view the design does not
 have is an error in the console, the workspace as it was.
 
+### A skin from outside (#6347)
+
+A user may import a skin's file (*View ▸ Skin ▸ Import Skin…*) that someone else made. A skin changes the look of
+the window's frame. It is a JSON manifest of data only, and Silinx's own skins are written in the same format and
+go through the same check (`core/skin-check.js`).
+
+What a skin cannot do:
+
+- **Carry CSS, markup or a script:**
+  - only the keys of the format are accepted, and a colour only as `#rrggbb`;
+  - its drawings (SVG) are read by a strict reader and rebuilt from an allow-list of shapes, attributes and value
+    grammars (`core/skin-svg.js`), so a script, an event handler, a link, a style, an image, `foreignObject`, `use`,
+    a DOCTYPE or an entity, a comment or text refuses the whole drawing;
+  - the values reach the page only as custom properties set with `style.setProperty`, built from what passed;
+  - its name and the file's are shown as text.
+- **Reach another host:** a `url()` other than a gradient of the drawing itself is refused. The drawings are shown as
+  images (`data:image/svg+xml`), which browsers draw with no script and no load. The page's Content Security Policy
+  allows images only from the site itself and from `data:` and `blob:`.
+- **Cover or fake the interface:** its drawings go in three fixed places of the frame (the bar's empty space, the strip
+  under it, the logo), take no click (`pointer-events: none`) and hold no text. A document, the console, a menu or a
+  dialog keeps its own colours. Its accent must be readable on the frame, at 4.5 : 1 in light and dark. A console line
+  that quotes a skin's or a file's text gets no button from it, such as a Trust Project inferred from the text.
+- **Exhaust the browser:** a file over 64 KB is refused unread. A drawing is at most 16 KB, 400 elements and 12 levels
+  deep. A browser keeps at most 20 skins.
+- **Arrive by itself:** a skin comes in only from a file the user picks. It is kept in that browser's preferences,
+  never in a project, a shared project, a link or an address, so opening a project, even an untrusted one, never
+  changes the skin. What is kept is the manifest written back from what passed. It is checked again each time it is
+  read, and one changed outside Silinx that no longer passes is left out, with a warning in the console.
+
+`test/skin-svg.test.js`, `test/skin-check.test.js` and `test/skin-store.test.js` try a corpus of hostile drawings,
+manifests and files, each refused with its reason. `test/ui/skins.test.js` imports hostile files in the page, and
+checks that nothing is kept or shown, nothing runs, no button is added and no request goes to another host.
+
 ### Live sharing (#3181, #3182, #3227, #3361)
 
 Share Project… (and the MCP's `share_project`) shares the open project live; anyone with its link follows it.
