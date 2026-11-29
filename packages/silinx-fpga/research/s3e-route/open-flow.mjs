@@ -9,7 +9,7 @@
 // --replicate-opts, went with it, #2137). After routing, the static timing
 // analysis of packages/silinx-fpga/src/fpga/timing.js prints the critical path of each clock (also in timing.txt). Writes into the out folder: <top>.json (Yosys), routed.xdl, <top>.bit;
 // --quality file: the circuit's size and speed as JSON ({ part, slices, luts, ffs, period }: the design
-// corpus's qualityOf, test/designs-corpus/lib.mjs), for the comparison of a Yosys update (#352,
+// corpus's qualityOf, quality.mjs beside this tool, #6235), for the comparison of a Yosys update (#352,
 // scripts/yosys-update-report.mjs). Fails (exit 1)
 // listing what keeps the flow from the design, or the features of the design the bit
 // database does not know: the .bit is written only when it is complete.
@@ -32,7 +32,7 @@ import { bitgen } from '../../src/fpga/bitgen.js';
 import { analyzeTiming, timingReport, checkPeriods, checkCross, checkOffsets, parseOffsets } from '../../src/fpga/timing.js';
 import { parseUcf } from '../../src/ucf.js';
 import { loadDb } from '../../src/fpga/bitdb-node.js';
-import { qualityOf } from '../../../../test/designs-corpus/lib.mjs';
+import { qualityOf } from './quality.mjs';
 
 const args = process.argv.slice(2);
 const opt = (name, def) => { const i = args.indexOf(name); if (i < 0) return def; const v = args[i + 1]; args.splice(i, 2); return v; };
