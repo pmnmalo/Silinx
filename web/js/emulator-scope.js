@@ -2,7 +2,8 @@
 // the design (a port, a board's pin, an internal signal), its level at the board's I/O voltage (3.3 V), drawn as the
 // circuit editor's oscilloscope (web/js/circuit-draw-scope.js): its time base, scale and trigger (its knobs, a click),
 // its cursors (a click on its screen), its measurements. From the event-driven engine's waveforms (the compiled engine
-// keeps none: said once in the console, its channels disabled with the reason as their tip, #6256). Refreshed ten times a second while it is seen; a channel's waveform recorded from when it
+// keeps none: its channels disabled with the reason as their tip, said once in the console when the box is used, #6256,
+// not at every open, #6400). Refreshed ten times a second while it is seen; a channel's waveform recorded from when it
 // is chosen.
 import { h, sv } from './dom.js';
 import { drawScope } from './circuit-draw-scope.js';
@@ -30,6 +31,12 @@ export function mountEmuScope({ design, sim, side, compiled, note = () => {} }) 
   const box = h('div', { class: 'emu-box emu-scope circuit-editor' }, h('h4', {}, 'Oscilloscope'), pick(0), pick(1), svg);
   const picks = [...box.querySelectorAll('select')];
   let said = false;
+  // (the compiled engine: why, once, when the user tries the scope, #6400; the compiled engine is the default)
+  box.addEventListener('pointerdown', () => {
+    if (!compiled() || said) return;
+    said = true;
+    note('the oscilloscope needs the event-driven engine (Engine ▸ Event-driven (debugging)): the compiled one keeps no waveforms.');
+  });
   const watch = side.querySelector('.emu-watch');   // the Watch stays the side panel's first box (#1399, #5671)
   if (watch) watch.after(box); else side.append(box);
   svg.addEventListener('pointerdown', (e) => {
@@ -70,7 +77,6 @@ export function mountEmuScope({ design, sim, side, compiled, note = () => {} }) 
       s.disabled = off;
       if (off) s.title = 'The oscilloscope needs the event-driven engine (Engine ▸ Event-driven (debugging)): the compiled one keeps no waveforms.'; else s.removeAttribute('title');
     }
-    if (off && !said) { said = true; note('the oscilloscope needs the event-driven engine (Engine ▸ Event-driven (debugging)): the compiled one keeps no waveforms.'); }
     const s = compiled() || !ch.some(Boolean) ? null : settings.mode === 'single' && frozen ? frozen : screen();
     if (s && settings.mode === 'single' && s.trig != null) frozen = s;
     const g = sv('g', { 'data-id': 'scope' });
