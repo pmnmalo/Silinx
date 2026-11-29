@@ -87,6 +87,14 @@
 .circuit-editor .circ-sel > .circ-board-outline { stroke: var(--asm-accent); stroke-width: 2.4; }
 /* a board's parts as the Board Emulator draws them (#5366: web/js/emulator.js's and the boards' CSS), its own colours */
 .circuit-editor .circ-bd-silk { font: bold 8px Arial, sans-serif; fill: #e8edf7; }
+/* a shield (#6321): the Multi-function Shield's blue PCB, its headers, its silkscreen, its trimmer */
+.circuit-editor .circ-sh-pcb { fill: #1f4f9a; stroke: #12305e; stroke-width: 1.4; }
+.circuit-editor .circ-sel > .circ-sh-pcb { stroke: var(--asm-accent); stroke-width: 2.4; }
+.circuit-editor .circ-sh-header { fill: #151515; stroke: #000; }
+.circuit-editor .circ-sh-silk { font: bold 9px Arial, sans-serif; fill: #e8edf7; }
+.circuit-editor .circ-sh-pot { fill: #2c6fd6; stroke: #0d2f66; }
+.circuit-editor .circ-sh-screw { fill: #d8b35a; stroke: #7a5b17; }
+.circuit-editor .circ-sh-btn { cursor: pointer; }
 .circuit-editor .circ-bd-led { fill: #1b3a23; stroke: #0a0a0a; }
 .circuit-editor .circ-bd-led.circ-bd-on { fill: #ff3b30; stroke: #200; }
 .circuit-editor .circ-bd-sw { fill: #111; stroke: #000; }

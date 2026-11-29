@@ -99,6 +99,7 @@ generated HDL and the MCP server.
 | Breadboards | half (30 columns, 400 holes), full (63 columns, 830 holes); two power rails on each side | 1 (half), 2 (full) |
 | Power | supply (+5 V and GND terminals: logic 1 and 0) | 1 |
 | Boards (#5215, Systems) | Arduino Uno, Arduino Nano (a DIP-30 across the channel), ESP32 DevKitC (its headers 1 inch apart), Explorer 16/32 (its J46 and J48, each hole a PIC24 pin), Digilent Basys2, Digilent Nexys2 (their Pmod connectors, each pin with its package pin): their real pins, their 5V, 3V3 and GND powering the breadboard (logic 1 and 0); their other pins a System's ([systems.md](systems.md)) | — |
+| Shields (#6321) | Multi-function Shield: placed on an Arduino Uno (dropped near one, it goes onto it; moving the Uno moves it), its pins the Uno's header's, joined with no wire. LEDs D1–D4 on D13, D12, D11, D10 (lit at 0); buttons S1–S3 on A1, A2, A3 (pulled up, 0 while pressed); the buzzer on D3 (sounding at 0); a four-digit display on two 74HC595s (data D8, clock D7, latch D4: the segments' byte, active low, then the digits' select, bits 0–3), its digits seen with the eye's persistence and said as text in a run (`SH1 shows \|12.34\|`); a potentiometer on A0, drawn (its reading waits for the Uno's ADC) | — |
 | Inputs | logic switch (a slide switch giving 0 or 1, as a trainer kit's), push button (SPST, momentary) | 1 |
 | | SPDT slide switch (break before make), DIP switch (4 / 8), pull-up and pull-down (weak 1 / weak 0), clock source (its frequency, 0.1 to 50 Hz, ticking in real time) | 2 |
 | Outputs | LED (anode, cathode; its colour) | 1 |
@@ -449,11 +450,12 @@ part or wire:
 - **errors:** a short circuit (two outputs, or the supply's two terminals, driving opposite levels on one net: the parts
   named; an open collector output with a totem pole one, or on the + rail; a contact joining the supply's + and − while
   closed); an IC not powered or powered the wrong way (its VCC and GND pins' nets); an output driving a supply rail; two
-  parts on the same holes; a label used twice or not a valid HDL name;
+  parts on the same holes (a shield's pins on its board's header pins of the same name are its header, #6321); a label
+  used twice or not a valid HDL name;
 - **warnings:** an IC input floating (and what it reads: "U1 pin 1 (1A) is floating: a 74LS input reads high", "… a
   CMOS input reads X"; or while a contact is open: "floats while S1 is off"); an open collector output with no pull-up;
   an LED that can never light (its anode and cathode on the same net, or reversed between the rails), a display's
-  common on the wrong rail; a part or a wire end
+  common on the wrong rail; a shield on no board it fits; a part or a wire end
   that joins nothing; an IC whose gates are partly unused is not warned (their inputs unwired are the bench's habit),
   but their outputs are left out of the HDL.
 

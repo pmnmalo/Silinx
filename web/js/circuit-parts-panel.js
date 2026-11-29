@@ -22,6 +22,8 @@ import { systemsOn } from '/core/build-channel.js';
 const GROUPS = [['Breadboards', ['breadboard-half', 'breadboard-full']], ['Power', ['supply', 'pull-up', 'pull-down']],
   // (the boards, #5215: an Arduino, an FPGA board, with their real pins)
   ['Boards', PART_ORDER.filter((t) => PARTS[t].kind === 'board')],
+  // (the shields, #6321: placed on a board, its header's pins theirs)
+  ['Shields', PART_ORDER.filter((t) => PARTS[t].kind === 'shield')],
   ['Inputs', ['logic-switch', 'button', 'spdt', 'dip-4', 'dip-8', 'keypad-4x4', 'rotary-encoder', 'clock', 'lm75', 'hc-sr04', 'hc-sr501', 'dht11', 'dht22']], ['Outputs', ['led', 'seg7-cc', 'seg7-ca', 'led-bar-10', 'buzzer', 'servo-sg90', 'stepper-28byj48', 'sd-card', 'lcd-1602', 'oled-ssd1306', 'probe']],
   // (the analog parts, #5382)
   ['Analog', ['resistor', 'capacitor', 'potentiometer', 'ldr', 'thermistor', 'diode', 'voltmeter', 'oscilloscope', 'function-generator', 'lm393', 'pmod-da2', 'pmod-ad1']],
@@ -148,8 +150,8 @@ function latchPreview(q = null) {
 // a part's drawing fitted to a preview, kept by key
 function fitted(g, key) {
   // (its name and tips left out, the row's name says it; its marks kept: the supply's +5V and GND, a pull's arrow; its
-  // print left out, too small there: a DIP switch's numbers and ON, a module's, the servo's, #5367)
-  for (const x of g.querySelectorAll('text.circ-label, text.circ-ic-text, text.circ-dip-num, text.circ-dip-on, text.circ-silk, text.circ-servo-text, text.circ-key-text, text.circ-keypad-pin, text.circ-enc-pin, .circ-enc-turn, text.circ-buzz-plus, text.circ-step-pin, text.circ-step-chip-text, text.circ-step-angle, text.circ-sd-card-text, text.circ-sd-pin, text.circ-sonar-tx, text.circ-sonar-name, text.circ-sonar-pin, text.circ-pir-pin, text.circ-dht-name, text.circ-dht-val, .circ-dht-btn, .circ-sonar-btn, text.circ-sonar-cm, text.circ-meter-text, text.circ-an-val, .circ-an-btn, text.circ-scope-title, text.circ-scope-text, .circ-scope-btn, text.circ-bench-text, .circ-bench-btn, text.circ-pmod-name, text.circ-pmod-chip, title')) x.remove();   // (a KiCad part's id and number too, #4281)
+  // print left out, too small there: a DIP switch's numbers and ON, a module's, the servo's, #5367, a shield's, #6321)
+  for (const x of g.querySelectorAll('text.circ-label, text.circ-ic-text, text.circ-dip-num, text.circ-dip-on, text.circ-silk, text.circ-servo-text, text.circ-key-text, text.circ-keypad-pin, text.circ-enc-pin, .circ-enc-turn, text.circ-buzz-plus, text.circ-step-pin, text.circ-step-chip-text, text.circ-step-angle, text.circ-sd-card-text, text.circ-sd-pin, text.circ-sonar-tx, text.circ-sonar-name, text.circ-sonar-pin, text.circ-pir-pin, text.circ-dht-name, text.circ-dht-val, .circ-dht-btn, .circ-sonar-btn, text.circ-sonar-cm, text.circ-meter-text, text.circ-an-val, .circ-an-btn, text.circ-scope-title, text.circ-scope-text, .circ-scope-btn, text.circ-bench-text, .circ-bench-btn, text.circ-pmod-name, text.circ-pmod-chip, text.circ-sh-silk, title')) x.remove();   // (a KiCad part's id and number too, #4281)
   // (fitted to its drawing's box, measured off the page once: its body as drawn, not its pins', #4124; a small part not
   // magnified past MAX)
   const m = sv('svg', { width: 0, height: 0, style: 'position:absolute;visibility:hidden' }, g);

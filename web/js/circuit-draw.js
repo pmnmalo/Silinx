@@ -9,6 +9,7 @@ import { partDef, partPins, partHoles, BB_COLS, BB_ROWS, BB_RAILS } from '/core/
 import { portName } from '/core/circuit.js';
 import { drawPart2 } from './circuit-draw-parts.js';
 import { drawBoard } from './circuit-draw-board.js';
+import { drawShield } from './circuit-draw-shield.js';
 import { drawLcd } from './circuit-draw-lcd.js';
 import { drawOled } from './circuit-draw-oled.js';
 import { drawLm75 } from './circuit-draw-lm75.js';
@@ -37,7 +38,7 @@ const px = (v) => v * P;
 
 /** The circuit drawn: a <g> of its breadboards, wires and parts. `levels(partId, pin)`: a pin's level while simulating;
  *  `inside`: the ICs' gates or pin names and the breadboards' strips shown (#4060); `hops`: the wires' hop-overs (#4064). */
-export function drawCircuit(m, { sel = null, levels = null, leds = null, lcds = null, oleds = null, sensors = null, servos = null, buzzers = null, steppers = null, sds = null, sonars = null, pirs = null, dhts = null, analog = null, scopes = null, inputs = null, encoders = null, draft = null, ghost = null, inside = false, hops = false, handles = false } = {}) {
+export function drawCircuit(m, { sel = null, levels = null, leds = null, lcds = null, oleds = null, sensors = null, servos = null, buzzers = null, shields = null, steppers = null, sds = null, sonars = null, pirs = null, dhts = null, analog = null, scopes = null, inputs = null, encoders = null, draft = null, ghost = null, inside = false, hops = false, handles = false } = {}) {
   const g = sv('g', { class: `circ-drawing${inside ? ' circ-inside' : ''}` });
   const isSel = (id) => sel?.id === id;
   for (const p of m.parts) if (partDef(p.type)?.kind === 'breadboard') g.append(breadboardSvg(p, isSel(p.id), inside));
@@ -46,7 +47,7 @@ export function drawCircuit(m, { sel = null, levels = null, leds = null, lcds = 
   // (direct, orthogonal or curved, hopping over the wires drawn before them: core/circuit-wires.js)
   const d = wirePaths(m.wires.map((w) => ({ id: w.id, pts: w.points.map(([x, y]) => [px(x), px(y)]) })), { style: wireStyleOf(m, 'direct'), hops });
   for (const w of m.wires) g.append(wireSvg(w, isSel(w.id), d[w.id]));
-  for (const p of m.parts) if (partDef(p.type) && !['breadboard', 'board'].includes(partDef(p.type).kind)) g.append(partSvg(p, isSel(p.id), { levels, leds, lcds, oleds, sensors, servos, buzzers, steppers, sds, sonars, pirs, dhts, analog, scopes, inputs, encoders, inside, hops }));
+  for (const p of m.parts) if (partDef(p.type) && !['breadboard', 'board'].includes(partDef(p.type).kind)) g.append(partSvg(p, isSel(p.id), { levels, leds, lcds, oleds, sensors, servos, buzzers, shields, steppers, sds, sonars, pirs, dhts, analog, scopes, inputs, encoders, inside, hops }));
   // (the selected wire's handles while editing, #4930, #4931: over the parts, an end on a pin)
   const hw = handles && sel?.kind === 'wire' ? m.wires.find((w) => w.id === sel.id) : null;
   if (hw) g.append(handlesSvg(hw));
@@ -193,7 +194,7 @@ export function drawnPartSvg(d) {
 }
 
 // (turned, #4114: drawn unturned, then turned whole about its place)
-function partSvg(turned, selected, { levels, leds, lcds = null, oleds = null, sensors = null, servos = null, buzzers = null, steppers = null, sds = null, sonars = null, pirs = null, dhts = null, analog = null, scopes = null, inputs, encoders = null, inside = false, hops = false }) {
+function partSvg(turned, selected, { levels, leds, lcds = null, oleds = null, sensors = null, servos = null, buzzers = null, shields = null, steppers = null, sds = null, sonars = null, pirs = null, dhts = null, analog = null, scopes = null, inputs, encoders = null, inside = false, hops = false }) {
   const p = { ...turned, rot: 0 }, d = partDef(p.type);
   const pins = partPins(p);
   const g = sv('g', { class: `circ-part circ-${d.kind}${selected ? ' circ-sel' : ''}`, 'data-kind': 'part', 'data-id': p.id });
@@ -251,6 +252,7 @@ function partSvg(turned, selected, { levels, leds, lcds = null, oleds = null, se
       sv('path', { d: `M${cx - r * 0.55},${yb - P * 0.2}V${yt + r}a${r * 0.55},${r * 0.55} 0 0 1 ${r * 0.4},${-r * 0.45}`, class: 'circ-led-shine' }),
       sv('text', { x: cx, y: yt - P * 0.3, 'text-anchor': 'middle', class: 'circ-label', 'data-no-i18n': 'true' }, portName(p)));
   } else if (d.kind === 'board') drawBoard(g, p, d);
+  else if (d.kind === 'shield') drawShield(g, p, d, { leds: leds?.[p.id], inputs: inputs?.[p.id], shield: shields?.[p.id] });   // (#6321)
   else if (d.kind === 'lcd') drawLcd(g, p, d, lcds?.[p.id]);   // (#5330)
   else if (d.kind === 'oled') drawOled(g, p, d, oleds?.[p.id]);   // (#5336)
   else if (d.kind === 'sensor') drawLm75(g, p, box, sensors?.[p.id]);   // (#5342)

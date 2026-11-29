@@ -63,6 +63,8 @@ export class CircuitNode {
   steppers() { return this.sim.steppers(); }
   /** Its buzzers' states (#5454). */
   buzzers() { return this.sim.buzzers(); }
+  /** Its shields' states (#6321: the Multi-function Shield's display and buzzer). */
+  shields() { return this.sim.shields(); }
   /** Its temperature and humidity sensors' states (#5470). */
   dhts() { return this.sim.dhts(); }
   /** Its motion sensors' states (#5463). */

@@ -41,7 +41,7 @@ export async function simulateCircuitFile(m0, steps, base, hdl = {}, { ngspice =
   // (the logic probes' levels, by label or id: 0, 1, Z open, X; said when the circuit has any, #3900)
   const probeName = new Map(m.parts.filter((p) => p.type === 'probe').map((p) => [p.id, p.label || p.id]));
   const probes = () => Object.fromEntries(Object.entries(sim.probes()).map(([id, v]) => [probeName.get(id), v]));
-  const probeText = () => (probeName.size ? `; probes ${Object.entries(probes()).map(([k, v]) => `${k}=${v}`).join(' ')}` : '') + lcdText() + oledText() + sensorText() + servoText() + encoderText() + buzzerText() + stepperText() + sdText() + sonarText() + pirText() + dhtText() + analogText() + scopeText();
+  const probeText = () => (probeName.size ? `; probes ${Object.entries(probes()).map(([k, v]) => `${k}=${v}`).join(' ')}` : '') + lcdText() + oledText() + sensorText() + servoText() + encoderText() + buzzerText() + shieldText() + stepperText() + sdText() + sonarText() + pirText() + dhtText() + analogText() + scopeText();
   // (an analog circuit, #5382: each voltmeter's reading, each LED's current, an LDR's or a thermistor's resistance now)
   const { formatSi } = await import('../core/circuit-analog-parts.js');
   const mA = (v) => (Array.isArray(v) ? v.map(mA) : Math.round(v * 100) / 100);
@@ -63,6 +63,9 @@ export async function simulateCircuitFile(m0, steps, base, hdl = {}, { ngspice =
   const sdText = () => Object.entries(sim.sds()).map(([id, s]) => `; ${id} ${s.stage}${s.written.map((n) => `, block ${n} ${blockText(sim.sdBlock(id, n))}`).join('')}`).join('');
   // (a stepper motor, #5476: its steps from the start, its shaft's angle)
   const stepperText = () => Object.entries(sim.steppers()).map(([id, s]) => `; ${id} at ${s.steps} half steps (${s.angle}°)`).join('');
+  // (a shield, #6321: the Multi-function Shield's display as one reads it)
+  const { displayText } = await import('../core/circuit-shields.js');
+  const shieldText = () => Object.entries(sim.shields()).map(([id, s]) => `; ${id} shows |${displayText(s.digits)}|`).join('');
   // (a buzzer, #5454: its tone, or silent)
   const buzzerText = () => Object.entries(sim.buzzers()).map(([id, s]) => `; ${id} ${s.sounding ? `${s.hz} Hz` : 'silent'}`).join('');
   // (a servo's arm, #5347)
