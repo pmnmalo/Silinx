@@ -144,12 +144,20 @@ function normalNode(n) {
   return out;
 }
 
-const normalLink = l => ({ id: String(l?.id ?? ''), kind: String(l?.kind ?? ''), a: String(l?.a ?? ''), b: String(l?.b ?? '') });
+// a link's end as its node and interface spell themselves (#6252: the check finds them in any case, as the run must)
+function endAsNamed(nodes, end) {
+  const e = linkEnd(end), lc = x => String(x).toLowerCase();
+  const n = e && nodes.find(x => lc(x.id) === lc(e.node)), f = n?.interfaces.find(x => lc(x.name) === lc(e.iface));
+  return f ? `${n.id}.${f.name}` : end;
+}
+const normalLink = (l, nodes) => ({ id: String(l?.id ?? ''), kind: String(l?.kind ?? ''), a: endAsNamed(nodes, String(l?.a ?? '')), b: endAsNamed(nodes, String(l?.b ?? '')) });
 
-/** A System's model with every field in its place and order (the fields a kind has not dropped). */
+/** A System's model with every field in its place and order (the fields a kind has not dropped), its links' ends as their
+ *  nodes and interfaces are named. */
 export function normalizeSystem(m) {
+  const nodes = Array.isArray(m?.nodes) ? m.nodes.map(normalNode) : [];
   return { format: SYSTEM_FORMAT, version: SYSTEM_VERSION, name: String(m?.name ?? 'system'),
-    nodes: Array.isArray(m?.nodes) ? m.nodes.map(normalNode) : [], links: Array.isArray(m?.links) ? m.links.map(normalLink) : [] };
+    nodes, links: Array.isArray(m?.links) ? m.links.map(l => normalLink(l, nodes)) : [] };
 }
 
 /** Why `id` is no node's id (#5446: a letter, then letters, digits and _), the System editor's and the MCP's words. */

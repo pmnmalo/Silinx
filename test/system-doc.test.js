@@ -85,3 +85,19 @@ test('the files, the links\' ends, the microcontrollers\' boards', () => {
   assert.deepEqual(mcuBoard('arduino-nano').pins.slice(-2), ['A6', 'A7']);
   assert.equal(mcuBoard('esp32'), null);
 });
+
+test('#6252 regression: a link\'s ends read in any case as their node and interface spell themselves, so the run finds them as the check does; an end of no node left as written', async () => {
+  const fs = await import('node:fs');
+  const { checkSystem } = await import('../core/system-check.js');
+  const { systemPlan } = await import('../core/system-build.js');
+  const text = fs.readFileSync(new URL('../examples/uart-avr/uart_avr.sys.json', import.meta.url), 'utf8');
+  const sys = readSystem(text).system, [l] = sys.links;
+  const shout = readSystem(JSON.stringify({ ...sys, links: [{ ...l, a: l.a.toUpperCase(), b: l.b.toUpperCase() }] })).system;
+  assert.deepEqual([shout.links[0].a, shout.links[0].b], [l.a, l.b]);
+  assert.deepEqual(checkSystem(shout).map(x => x.message), checkSystem(sys).map(x => x.message));
+  assert.deepEqual(systemPlan(shout, { ports: {} }).errors, systemPlan(sys, { ports: {} }).errors);
+  assert.equal(writeSystem(shout), writeSystem(sys));
+  // (no such node or interface: as written, for the check to name)
+  const lost = normalizeSystem({ ...sys, links: [{ ...l, a: 'NOPE.uart', b: `${l.b.split('.')[0].toUpperCase()}.nope` }] });
+  assert.deepEqual([lost.links[0].a, lost.links[0].b], ['NOPE.uart', `${l.b.split('.')[0].toUpperCase()}.nope`]);
+});
