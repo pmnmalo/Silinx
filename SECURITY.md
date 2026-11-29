@@ -279,6 +279,20 @@ board or a PROM) without the user's say.
    example): it holds what an assistant writes, so it is untrusted too, its console line and refusals saying it was made
    through the MCP server (#2981).
 
+   A program a project gives a System's ESP32 node runs in the simulations of an untrusted project too, in the page and
+   in the MCP server's `simulate` (#6323, after #6245's refusal), kept from the JavaScript it runs in: MicroPython's
+   WebAssembly port (its npm build in a Worker, Silinx's JSPI build on the page's thread or in Node) hands its program
+   JavaScript values through one table, which `core/micropython-guard.js` guards before MicroPython loads. The table keeps
+   only the node's bridge (`_silinx`: the functions of its `machine` and `time`, which return numbers, booleans and
+   strings, and which the program cannot change) and puts an empty frozen function in place of any other value: the `js`
+   module's `globalThis`, a function's `constructor`, what `jsffi.to_js` makes, a JavaScript error; that function, called
+   or constructed, ends the run with its message. So the program reaches none of Node (`process`, the file system, child
+   processes), nor of the page or its Worker (the DOM, `fetch` within `connect-src`, the `silinx-assets` cache that
+   `web/js/sw.js` serves, IndexedDB, `postMessage`). Its file system is MicroPython's own, in memory. Tests:
+   `test/micropython-guard.test.js` (every value the program holds the bridge's or the empty one; unguarded, the same
+   program reaches Node's `process`), `test/mcp-system-esp32.test.js` (an untrusted project's program that would write a
+   file here), `test/ui/system-esp32.test.js` (on JSPI and in a Worker, nothing of the page reached).
+
 ### A project shared live (#3181, #3182, #3183, #3355)
 
 Share Project… (and the MCP's `share_project`) shares a project through a relay or the owner's page (#3227), end-to-end encrypted with a key in the

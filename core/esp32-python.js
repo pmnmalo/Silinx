@@ -23,8 +23,8 @@ def _module(name, **names):
     sys.modules[name] = m
     return m
 def _bytes(a):
-    # (a JavaScript array: a list in MicroPython's npm build, a JsProxy in Silinx's own, #5658)
-    return bytes(a if isinstance(a, (list, tuple)) else [a[i] for i in range(a.length)])
+    # (the node's bytes as a hex string: the program holds no JavaScript object, #6323)
+    return bytes.fromhex(a)
 class Pin:
     IN = 1
     OUT = 3

@@ -15,10 +15,13 @@
 import { LINE_PS, esp32Prelude } from './esp32-python.js';
 import { mailbox } from './esp32-link.js';
 import { spiTime, i2cStep, halfOf } from './esp32-buses.js';
+import { guardJsFfi, jsBridge } from './micropython-guard.js';
 
 // a traceback as the program's: the prelude's frames left out, the program named by its file
 const programTrace = (text, name = 'main.py') => text.split('\n').filter(l => !/File "<stdin>"/.test(l)).join('\n').replaceAll('File "<string>"', `File "${name}"`);
 const bytesOf = text => [...new TextEncoder().encode(text)];
+// (bytes handed to the program as a string: it holds no JavaScript object, #6323)
+const hexOf = a => a.map(b => (b & 255).toString(16).padStart(2, '0')).join('');
 
 /** What a program did and has to do, between the scheduler's commands: its time, what it said, its inputs. */
 class Esp32Program {
@@ -69,7 +72,8 @@ class Esp32Program {
   advance(dt) { this.vt += dt; this.take(); return this.vt >= this.target; }
   level(n) { this.take(); const v = this.pins.get(`GPIO${n}`); return v == null ? (this.pulls.get(n) ?? 0) : v; }
 
-  /** The module _silinx (`pause`: the Worker's wait, blocking). */
+  /** The module _silinx (`pause`: the Worker's wait, blocking); what it returns a number, a boolean, a string or null,
+   *  never an object (core/micropython-guard.js keeps the program from any other, #6323). */
   bridge(pause) {
     const p = this;
     return {
@@ -93,7 +97,7 @@ class Esp32Program {
       },
       bus_wait: () => p.advance(Math.max(0, p.busEnd - p.vt)),
       bus_ready: key => { p.take(); return p.buses.has(key); },
-      bus_take: key => { const v = p.buses.get(key); p.buses.delete(key); return v; },
+      bus_take: key => { const v = p.buses.get(key); p.buses.delete(key); return Array.isArray(v) ? hexOf(v) : v; },
       pin_mode: (n, mode, pull) => {
         p.pulls.set(n, pull === 2 ? 1 : 0);
         if (mode === 3 || mode === 7) p.outs.set(n, { drain: mode === 7, value: p.outs.get(n)?.value ?? 0 }); else if (mode !== -1) p.outs.delete(n);
@@ -107,8 +111,8 @@ class Esp32Program {
       uart_init: (id, baud, bits, parity, stop, tx, rx) => p.out.push({ kind: 'uart', t: p.vt, id, baud, bits, parity, stop, tx, rx }),
       uart_write: (id, bytes) => p.out.push({ kind: 'tx', t: p.vt, id, bytes: [...bytes] }),
       uart_any: id => { p.take(); return p.rx.get(id)?.length ?? 0; },
-      uart_read: (id, n) => { p.take(); const q = p.rx.get(id) ?? []; return q.splice(0, n < 0 ? q.length : n); },
-      uart_readline: id => { p.take(); const q = p.rx.get(id) ?? [], k = q.indexOf(10); return q.splice(0, k < 0 ? q.length : k + 1); },
+      uart_read: (id, n) => { p.take(); const q = p.rx.get(id) ?? []; return hexOf(q.splice(0, n < 0 ? q.length : n)); },
+      uart_readline: id => { p.take(); const q = p.rx.get(id) ?? [], k = q.indexOf(10); return hexOf(q.splice(0, k < 0 ? q.length : k + 1)); },
     };
   }
 
@@ -133,8 +137,9 @@ class Esp32Program {
   }
 }
 
-// MicroPython loaded for a program, what it prints the program's
-const loadFor = async (p, { loadMicroPython, url }) => loadMicroPython({ url, linebuffer: false, stdout: b => p.say(b), stderr: b => p.say(b) });
+// MicroPython loaded for a program, what it prints the program's; its JavaScript bridge guarded first: the program reaches
+// its node's _silinx only (#6323)
+const loadFor = async (p, { loadMicroPython, url }) => { guardJsFfi(); return loadMicroPython({ url, linebuffer: false, stdout: b => p.say(b), stderr: b => p.say(b) }); };
 
 /** The Worker + Atomics back end: the engine of one node in its Worker, MicroPython loaded (`load`: { loadMicroPython,
  *  url }), `ready()` said, then the program the first command gives run, window after window, until the Worker is
@@ -144,7 +149,7 @@ export async function runEsp32Engine({ sab, load, ready = () => {} }) {
   const mp = await loadFor(p, await load());
   // (the target reached: what the program did handed over, the next target and inputs awaited)
   const pause = () => { const cmd = box.handOver(p.answer()); p.accept(box.target(), cmd); return cmd; };
-  mp.registerJsModule('_silinx', p.bridge(() => { while (p.vt >= p.target) pause(); p.take(); }));
+  mp.registerJsModule('_silinx', jsBridge(p.bridge(() => { while (p.vt >= p.target) pause(); p.take(); })));
   ready();
   const first = pause();   // (the first command: the program)
   try { mp.runPython(esp32Prelude(first.program ?? '', 'worker', first.files)); p.ended(); } catch (e) { p.ended(e); }
@@ -160,7 +165,7 @@ export async function esp32JspiEngine({ load }) {
   // (MicroPython's JavaScript reads the global Module: this instance's before each call into it)
   const use = () => { globalThis.Module = mp._module; };
   use();
-  mp.registerJsModule('_silinx', p.bridge(() => { throw new Error('the JSPI back end waits through silinx_jspi'); }));
+  mp.registerJsModule('_silinx', jsBridge(p.bridge(() => { throw new Error('the JSPI back end waits through silinx_jspi'); })));
   let toHost = null, toEngine = null, state = 'new';
   const reply = () => { const r = toHost; toHost = null; r(p.answer()); };
   // (the program's wait: the target reached, its answer handed over, the next command awaited)
