@@ -24,8 +24,14 @@ export const untrustedNote = (what, nonce) => `[End of untrusted content ${nonce
 const untrustedNonce = () => crypto.randomBytes(8).toString('hex');
 
 // what may read as the label in untrusted text (#4738): "[End of untrusted content", "[Untrusted content", any case,
-// its brackets the full-width or small look-alikes too
-const LOOK_ALIKE = /[[［﹇⟦【〔]\s*((?:end\s+of\s+)?untrusted\s+content)/giu;
+// its brackets the full-width or small look-alikes too; #6241: invisible characters (zero-width, joiners, bidi controls,
+// variation selectors, the soft hyphen) anywhere in it, and its letters' look-alikes (Cyrillic, Greek, full-width)
+const INVISIBLE = '\\u00AD\\u034F\\u061C\\u180B-\\u180F\\u200B-\\u200F\\u202A-\\u202E\\u2060-\\u2064\\u2066-\\u206F\\uFE00-\\uFE0F\\uFEFF';
+const LETTER_LOOKS = { e: 'еεҽ', n: 'ν', d: 'ԁ', o: 'оο', f: '', u: 'υս', t: 'тτ', r: 'г', s: 'ѕ', c: 'сϲ' };
+const letter = ch => `[${ch}${LETTER_LOOKS[ch]}${String.fromCharCode(ch.charCodeAt(0) - 0x61 + 0xFF41)}][${INVISIBLE}]*`;
+const word = w => [...w].map(letter).join('');
+const GAP = `[\\s${INVISIBLE}]`;
+const LOOK_ALIKE = new RegExp(`[[［﹇⟦【〔〚〖⁅⦋]${GAP}*((?:${word('end')}${GAP}+${word('of')}${GAP}+)?${word('untrusted')}${GAP}+${word('content')})`, 'giu');
 /** Untrusted text with the look-alikes of its label neutralised (#4738): every string of a value. */
 export function untrustedText(v) {
   if (typeof v === 'string') return v.replace(LOOK_ALIKE, '(quoted: $1');
@@ -37,12 +43,17 @@ export function untrustedText(v) {
 // what a tool takes a project's (#4738): the label its results get unless they say `untrusted` (`false`: its own text only)
 export const PROJECT_UNTRUSTED = 'the project\'s own text: its files\' and modules\' names, its settings, what its files say';
 
+// the tools that take no project but make one from outside, a zip's or a folder's, a repository's (#6241): labelled as
+// the tools that take one (the others with no project, open_link, part_libraries, follow_project, git_repositories,
+// say what they hold where they hold any)
+const OUTSIDE_PROJECT = new Set(['import_project', 'git_clone']);
+
 /** What a tool's result `r` holds from outside, for its label (#3363); null: none. A tool that takes a project is
- *  labelled by default (#4738), unless its result says `untrusted: false`. */
+ *  labelled by default (#4738), and one of OUTSIDE_PROJECT (#6241), unless its result says `untrusted: false`. */
 export function untrustedOf(tool, r) {
   if (r.untrusted === false) return null;
   if (r.untrusted) return r.untrusted;
-  return tool.inputSchema?.properties?.project ? PROJECT_UNTRUSTED : null;
+  return tool.inputSchema?.properties?.project || OUTSIDE_PROJECT.has(tool.name) ? PROJECT_UNTRUSTED : null;
 }
 
 /** A result labelled untrusted (#4738): its text and its structured content's strings with the look-alikes of the label

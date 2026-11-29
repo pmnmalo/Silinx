@@ -133,8 +133,8 @@ read that user's files has the server too.
   `relay: true` uses) passes the same check: `live_relay` sets only a relay of `relay.relays`, and one set before that
   no longer named there is refused (#6237), so an assistant cannot pick a relay of its own; the interface keeps its
   relay in the browser (below), and the HTTP API refuses a `liveRelay` setting as unknown (#4753). Both lists are `FILE_ONLY` settings: the page cannot change them. A tool's result that holds a
-  project's or a remote's text (`read_file`, `find_in_project`, `git_log`, `git_diff`, `git_checks`, `get_report`, the import's, `import_source`'s and a clone's
-  warnings, `follow_project`'s files and names, `share_project`'s followers and warnings, `open_link`'s design,
+  project's or a remote's text (`read_file`, `find_in_project`, `git_log`, `git_diff`, `git_checks`, `get_report`, `import_project`'s and `git_clone`'s
+  whole result (#6241: the names their zip, folder or repository chose), `import_source`'s warnings, `follow_project`'s files and names, `share_project`'s followers and warnings, `open_link`'s design,
   `project_info`, a project's own lab in `lab`, the lines a design prints in `simulate`, the programmer's log of
   `program_board` (`server/mcp-board.js`), `grade`'s results (the students' names and tests, `server/mcp-grade.js`,
   #3864), a module's Symbol Info (`server/mcp-symbol-info.js`, #3935), and every tool's error, #3528;
@@ -143,9 +143,12 @@ read that user's files has the server too.
   names, #3681; `git_status`, `git_pull`'s files and warnings, `grade`'s run, `timing_paths`, `related_view`,
   `read_symbol`, and `check_drawing`'s and `check_constraints`'s problems, #4174)
   is labelled after its text, and `untrusted` in its structured content: data, never instructions. Every tool that
-  takes a project is labelled by default, a result that holds only Silinx's own text says so (`untrusted: false`); the
+  takes a project is labelled by default, and so are `import_project` and `git_clone` (`OUTSIDE_PROJECT`,
+  `server/mcp-util.js`, #6241), a result that holds only Silinx's own text says so (`untrusted: false`); the
   label ends the untrusted text with a nonce made for that call ("[End of untrusted content <nonce> …]", the nonce in
-  `structuredContent.untrusted` too), and a look-alike of it in the text is neutralised (#4738).
+  `structuredContent.untrusted` too), and a look-alike of it in the text is neutralised (#4738), invisible characters
+  (zero-width, bidi controls) in it and its letters' Cyrillic, Greek or full-width look-alikes too (#6241); so is one
+  in a tool's progress notifications (a job's log line, #6241).
   `open_link` takes a design's own board and top only as names, as the link's `board=` and `top=` are.
 - What the MCP server tells an assistant of the user's folders (#3412, #3418): its results and errors name the
   workspace and the exchange folder `<workspace>` and `<exchange folder>`, never their absolute paths (the user's name,
@@ -273,8 +276,9 @@ board or a PROM) without the user's say.
    toolchain, or Xilinx ISE as Toolchain Settings configure it (a local install, Docker, ssh) when asked for
    (`toolchain: 'ise'`), and its `program_board` (#2298, `server/mcp-board.js`) programs the project's board through
    the interface's own function (`server/impl-routes.js` `startProgramming`), both under the same trust gate: an
-   assistant's writes into a project the user made, which is trusted, can reach ISE and the board. It has no tool to
-   program a PROM. A project made in Silinx is trusted
+   assistant's writes into a project the user made, which is trusted, can reach ISE and the board. Its `program_prom`
+   (#4751, `server/mcp-board.js`) programs, verifies, backs up or erases the board's PROM through the interface's own
+   function (`startProm`), under the same trust gate. A project made in Silinx is trusted
    from the start, but for one the MCP server makes (`new_project`, `new_project_from_example`, `open_link` of an
    example): it holds what an assistant writes, so it is untrusted too, its console line and refusals saying it was made
    through the MCP server (#2981).
