@@ -47,8 +47,6 @@ export async function reopenDoc(id) {
   try { return (await open(...re.exec(id).slice(1))) !== false; } catch { return false; }
 }
 let keepView = false;   // while documents are closed or reopened together (a project closed, restored)
-// whether the view state is kept as it is now (documents closed or reopened together): read by the document opening
-export const viewKept = () => keepView;
 // every document closed, the view state kept as it was (a project closed or another opened): false when one stays open
 export async function closeAllDocs() {
   keepView = true;

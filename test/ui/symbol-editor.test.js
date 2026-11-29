@@ -165,8 +165,6 @@ uiTest('#3755 the Symbol Editor\'s Properties fold and expand, remembered; on a 
   assert.equal((await state()).folded, false, 'expanded by a click on the strip');
   // narrow: the panel over the canvas, closed, shown by ☰ Properties
   await page.setViewport(800, 900);
-  // (the ISE style's drawer of the project's panes, over the document on a narrow window: closed)
-  await page.eval(async () => (await import('/js/narrow.js')).setDrawer(false));
   const btn = `${SY} .sy-toolbar .narrow-only`;
   await page.waitFor((b) => document.querySelector(b)?.getClientRects().length > 0, [btn], { what: 'the ☰ button' });
   const shown = () => page.eval((s) => document.querySelector(s).classList.contains('side-open') && document.querySelector(`${s} .asm-side`).getClientRects().length > 0, SY);

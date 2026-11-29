@@ -59,7 +59,7 @@ test('every localStorage key of web/js goes through prefKey (the projects\' own 
 test('the constants that name the settings\' keys are made by prefKey', () => {
   const src = (f) => fs.readFileSync(path.join(ROOT, 'web/js', f), 'utf8');
   const defs = {
-    'silinx.js': ['UI_KEY', 'THEME_KEY'], 'narrow.js': ['DRAWER_KEY', 'PROPS_KEY', 'SYMBOLS_KEY'], 'i18n.js': ['KEY'], 'diaghelp.js': ['KEY'],
+    'silinx.js': ['UI_KEY', 'THEME_KEY'], 'narrow.js': ['PROPS_KEY', 'SYMBOLS_KEY'], 'i18n.js': ['KEY'], 'diaghelp.js': ['KEY'],
     'ink-dialog.js': ['SAMPLES_KEY'], 'when-hidden.js': ['HIDDEN_KEY'], 'tasks.js': ['TASKS_KEY'], 'wizards.js': ['UPDATE_CACHE', 'UPDATE_ON_START'],
   };
   for (const [f, names] of Object.entries(defs)) {
@@ -73,10 +73,10 @@ test('the constants that name the settings\' keys are made by prefKey', () => {
   assert.match(src('view-state.js'), /const VIEW_KEY = name => prefKey\(`silinx\.view\.\$\{name\}`\);/);
   assert.match(src('editor-view.js'), /const EDITOR_VIEW_KEY = syntax => prefKey\(`silinx\.editor\.\$\{syntax\}\.view`\);/);   // (the text editor's view, #6468)
   assert.match(src('doc-cursor.js'), /const CURSOR_KEY = project => prefKey\(`silinx\.cursor\.\$\{project\}`\);/);   // (#1299)
-  // index.html's early script: the interface, the theme and the drawer under the same keys
+  // index.html's early script: the interface and the theme under the same keys
   const html = fs.readFileSync(path.join(ROOT, 'web/index.html'), 'utf8');
   assert.match(html, /var k = \/\\\/dev\\\/\/\.test\(location\.pathname\) \? 'silinx\.dev\.' : 'silinx\.';/);
-  for (const k of ['ui', 'theme', 'drawer']) assert.match(html, new RegExp(`localStorage\\.getItem\\(k \\+ '${k}'\\)`));
+  for (const k of ['ui', 'theme']) assert.match(html, new RegExp(`localStorage\\.getItem\\(k \\+ '${k}'\\)`));
   assert.doesNotMatch(html, /localStorage\.getItem\('silinx\./);
 });
 

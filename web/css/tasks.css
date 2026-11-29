@@ -87,7 +87,7 @@ html[data-layout="tasks"] #task-empty:not([hidden]) { display: flex; position: a
 html[data-layout="tasks"][data-console="folded"] #console-wrap { height: auto !important; }
 html[data-layout="tasks"][data-console="folded"] :is(#console-wrap > .body, #console-wrap > .caption, #h-split) { display: none; }
 html[data-layout="tasks"][data-console="folded"] #console-tabs .tab.active { background: none; font-weight: 500; color: var(--m-muted); }
-html[data-layout="tasks"][data-max="on"] :is(#left, #v-split, #h-split, #console-wrap, #drawer-scrim) { display: none !important; }
+html[data-layout="tasks"][data-max="on"] :is(#left, #v-split, #h-split, #console-wrap) { display: none !important; }
 
 /* ------------------------------------------------------------------ a narrow screen: the tab bar at the bottom */
 @media (max-width: 1023px) {
@@ -131,7 +131,7 @@ html[data-layout="tasks"] .isim-wavewin > .caption { height: auto; min-height: v
 html[data-layout="tasks"] .isim-wavewin > .caption > .isim-toolbar { flex: 1; min-width: 0; min-height: 0; padding: 6px 0; border: none; background: none; }
 html[data-layout="tasks"] .isim-wavewin > .caption > .isim-toolbar.has-more { padding-right: calc(var(--m-tool-h) + 4px); }
 html[data-layout="tasks"] .isim-wavewin > .caption > .isim-toolbar .tb-more { right: 0; }
-html[data-layout="tasks"][data-task="sim"] :is(#left-pages, #v-split, #drawer-btn, #drawer-scrim) { display: none !important; }
+html[data-layout="tasks"][data-task="sim"] :is(#left-pages, #v-split) { display: none !important; }
 /* (#left the activity bar only, open or folded: no empty column of the Design pane's width, #882) */
 html[data-layout="tasks"][data-task="sim"] #left { width: auto !important; min-width: 0; }
 html[data-layout="tasks"][data-task="sim"]:is([data-side="folded"], [data-max="on"]) .isim :is(.isim-left, .isim-split-main) { display: none; }   /* (maximized too: #1345) */
@@ -178,7 +178,7 @@ html[data-layout="tasks"] .isim-toolbar .isim-model { height: var(--m-tool-h); m
 @media (max-width: 1023px) {
   html[data-layout="tasks"] #toolbar:not(#topbar > *) { flex-wrap: wrap; height: auto; min-height: 44px; row-gap: 4px; padding-block: 4px; }
   html[data-layout="tasks"] #task-bar { flex-wrap: wrap; row-gap: 4px; }
-  /* (in the header, the side panel's drawer button before it: its document's name shortened rather than past the edge,
+  /* (in the header: its document's name shortened rather than past the edge,
      Emulate's as Implement's, #1399) */
   html[data-layout="tasks"] #topbar #toolbar { flex: 0 1 auto; min-width: 0; }
   html[data-layout="tasks"] #topbar #task-bar { flex: 0 1 auto; min-width: 0; flex-wrap: nowrap; }
@@ -240,13 +240,13 @@ html[data-layout="tasks"] .doc.task-impact > .page:not(.settings-open) > .imp-se
 /* Start, Design, Files and Libraries are Edit's pages: Simulate and Emulate have their document's own side panel,
    Program none (no left column); Implement its Processes, whichever page Edit left in front */
 html[data-layout="tasks"]:not([data-task="edit"], [data-task="impl"], [data-task="emu"]) #left-tabs { display: none; }
-html[data-layout="tasks"][data-task="sim"] :is(#left, #v-split, #drawer-btn, #drawer-scrim) { display: none !important; }
+html[data-layout="tasks"][data-task="sim"] :is(#left, #v-split) { display: none !important; }
 html[data-layout="tasks"]:is([data-task="impl"], [data-task="emu"]) .left-page[data-page="design"] { display: flex !important; }
 html[data-layout="tasks"]:is([data-task="impl"], [data-task="emu"]) .left-page:not([data-page="design"]) { display: none !important; }
 
 /* ------------------------------------------------------------------ Edit's pages: tabs at the top of its side panel (#984) */
 /* no column of their own: a row above the hierarchy (the open page's icon and name, the others' icon, their name the
-   tooltip); folded, neither; on a narrow screen, the drawer's top row. Implement's Processes under such a tab, named Implement (#1207), its only
+   tooltip); folded, neither. Implement's Processes under such a tab, named Implement (#1207), its only
    one (#1160); no panel's heading under the tabs (#1159, #1160) */
 html[data-layout="tasks"] #left-pages .ise-panel > .caption { display: none; }
 html[data-layout="tasks"]:not([data-task="impl"]) #task-procs-tab { display: none; }
@@ -279,9 +279,8 @@ html[data-layout="tasks"]:is([data-task="edit"], [data-task="impl"], [data-task=
 html[data-layout="tasks"]:is([data-task="edit"], [data-task="impl"], [data-task="emu"]) #left-tabs .tab-lbl { max-width: none; font-size: 12px; }
 html[data-layout="tasks"]:is([data-task="edit"], [data-task="impl"], [data-task="emu"]) #left-tabs .tab:not(.active, #task-procs-tab, #task-emu-tab) .tab-lbl { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 html[data-layout="tasks"]:is([data-task="edit"], [data-task="impl"], [data-task="emu"])[data-side="folded"] #left { display: none; }
-/* a narrow screen (an iPad in portrait): the side panel docked beside the document as on a wide one, not a drawer (its width
-   as the viewer resized it, at most 45 % of the window, as Simulate's, #1463) */
-html[data-layout="tasks"] :is(#drawer-btn, #drawer-scrim) { display: none !important; }
+/* a narrow screen (an iPad in portrait): the side panel docked beside the document as on a wide one (its width as the
+   viewer resized it, at most 45 % of the window, as Simulate's, #1463) */
 @media (max-width: 1023px) {
   html[data-layout="tasks"]:is([data-task="edit"], [data-task="impl"], [data-task="emu"]) #left { width: min(var(--left-w, 344px), 45%) !important; min-width: 0; z-index: auto; }
   html[data-layout="tasks"]:is([data-task="edit"], [data-task="impl"], [data-task="emu"]) #left-pages { display: flex; position: static; width: auto; border-right: none; box-shadow: none; }

@@ -136,7 +136,6 @@ uiTest('#3192 an exercise: run its visible tests and all of them on a wrong desi
   assert.deepEqual([(await look()).folded, (await look()).width], [false, width]);
   // a narrow window: the panel hidden, ☰ Properties shows it over the page
   await page.setViewport(900, 700);
-  await page.eval(async () => (await import('/js/narrow.js')).setDrawer(false, { remember: false }));
   await page.waitFor((d) => !document.querySelector(`${d} .ex-side`).getClientRects().length, [D], { what: 'the panel hidden' });
   assert.equal((await look()).buttons.at(-1), '☰ Properties');
   await page.click(`${D} .ex-bar .asm-btn`, { text: '☰ Properties' });

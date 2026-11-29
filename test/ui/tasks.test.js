@@ -186,19 +186,19 @@ uiTest('Tasks on a tablet: the tab bar at the bottom in portrait, the header\'s 
   });
   assert.ok(bar.bottom <= 30, `at the bottom (above the status bar): ${bar.bottom}`);
   assert.ok(bar.buttons.every((hgt) => hgt >= 44), `touch targets: ${bar.buttons}`);
-  // the side panel docked beside the document, not a drawer (#1463): Design's hierarchy shown, a document opened beside it,
-  // at most 45 % of the window, no drawer button nor scrim
+  // the side panel docked beside the document (#1463): Design's hierarchy shown, a document opened beside it, at most 45 %
+  // of the window
   const docked = () => page.eval(() => {
     const l = document.getElementById('left').getBoundingClientRect(), w = document.getElementById('workspace').getBoundingClientRect();
     return { side: document.documentElement.dataset.side, hier: document.getElementById('hier').getClientRects().length > 0, beside: w.left >= l.right - 1,
-      share: l.width > 200 && l.width <= innerWidth * 0.45 + 1, drawer: ['drawer-btn', 'drawer-scrim'].filter((id) => document.getElementById(id).getClientRects().length),
+      share: l.width > 200 && l.width <= innerWidth * 0.45 + 1,
       pressed: document.querySelector('#task-view [data-act="side"]').getAttribute('aria-pressed') };
   });
   await page.waitFor(() => document.getElementById('hier').getClientRects().length > 0, [], { what: 'the Design hierarchy' });
-  assert.deepEqual(await docked(), { side: 'open', hier: true, beside: true, share: true, drawer: [], pressed: 'true' });
+  assert.deepEqual(await docked(), { side: 'open', hier: true, beside: true, share: true, pressed: 'true' });
   await page.dblclick('#hier .row .lbl', { text: 'gates' });
   await page.waitFor(() => document.querySelector('#doc-tabs > .tab.active')?.textContent.includes('gates.sch'), [], { what: 'the schematic opened' });
-  assert.deepEqual(await docked(), { side: 'open', hier: true, beside: true, share: true, drawer: [], pressed: 'true' });
+  assert.deepEqual(await docked(), { side: 'open', hier: true, beside: true, share: true, pressed: 'true' });
   // Implement brought to the front: its Processes docked as well
   await page.click('#task-tabs .task-btn[data-task="impl"]');
   await page.waitFor(() => document.querySelector('#doc-tabs > .tab.active')?.textContent.includes('Design Summary'), [], { what: 'the Design Summary' });
@@ -502,9 +502,8 @@ uiTest('#800 Tasks ▸ Simulate: the waves get the screen; Simulate runs the tes
     ['Selecione o modelo de simulação...', 'Comportamental', 'Pós-Síntese', 'Pós-Translate', 'Pós-Map', 'Pós-Place & Route']);
   assert.equal(await page.eval(() => document.getElementById('task-model').title), 'O modelo a simular');
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en'));
-  // a tablet in portrait: the same (the side button folds ISim's columns, not the drawer, which Simulate has not)
+  // a tablet in portrait: the same (the side button folds ISim's columns)
   await page.setViewport(820, 1180);
-  assert.ok(!(await shown(page, '#drawer-btn')));
   await page.click('#task-view [data-act="side"]');
   await page.waitFor(() => !document.querySelector('.doc:not([hidden]) .isim-left')?.getClientRects().length, [], { what: 'the columns folded' });
   const P = await page.eval(() => [Math.round(document.querySelector('.doc:not([hidden]) .isim-wavewin').getBoundingClientRect().width), Math.round(document.getElementById('workspace').getBoundingClientRect().width)]);
@@ -607,13 +606,13 @@ uiTest('#1021 #1999 #2666 #2713 Tasks ▸ Emulate: the board fits the window; th
   const barAbove = () => page.eval(() => { const e = document.querySelector('.doc:not([hidden]) .emu'); return e.querySelector('.emu-bar').getBoundingClientRect().bottom <= e.querySelector('.emu-board-wrap').getBoundingClientRect().top; });
   L = await at(1280, 800);
   fits(L, 'a smaller laptop', ['folded', 'beside']);
-  // a tablet in landscape: the side panel docked, not a drawer (#1418); the board smaller beside it, the Watch behind ☰
+  // a tablet in landscape: the side panel docked (#1418); the board smaller beside it, the Watch behind ☰
   // Properties (the emulator narrow, #2666, #2713), the VGA monitor below it, the area scrolling down only; the emulator's bar (two rows)
   // above the board
   L = await at(1024, 768);
   fits(L, 'a tablet in landscape');
   assert.equal(await barAbove(), true, 'the bar above the board');
-  assert.deepEqual(await page.eval(() => [document.getElementById('task-emu-panel').getClientRects().length > 0, !!document.getElementById('drawer-btn').getClientRects().length]), [true, false], 'docked');
+  assert.equal(await page.eval(() => document.getElementById('task-emu-panel').getClientRects().length > 0), true, 'docked');
   // a tablet in portrait: the board smaller, the area scrolling down only, not the page
   L = await at(768, 1024);
   fits(L, 'a tablet in portrait');

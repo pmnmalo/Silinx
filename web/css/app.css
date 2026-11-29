@@ -125,17 +125,11 @@ html[data-no-project] #left #left-tabs[data-fit] .tab:not(.active, #task-procs-t
 .console-page .diag .ico { flex: none; }
 
 
-/* narrow screens (#266, web/js/narrow.js: under 1024 px wide, an iPad in portrait, #1418): the left side is
-   a drawer over the workspace, shown and hidden by the header's button; the scrim beside it closes it */
-#drawer-btn, #drawer-scrim { display: none; }
+/* narrow screens (#266, web/js/narrow.js: under 1024 px wide, an iPad in portrait, #1418) */
 @media (min-width: 1024px) { .narrow-only { display: none !important; } }
 @media (max-width: 1023px) {
-  #drawer-btn { display: inline-flex; width: 22px; height: 20px; padding: 0; border: 1px solid transparent; border-radius: 3px; background: none; color: inherit; align-items: center; justify-content: center; }
-  #drawer-btn:hover { border-color: #7da2ce; background: #d5e7f8; }
-  #drawer-btn .ico-inline { margin: 0; }
   #main { position: relative; }
   #v-split { display: none; }
-  html[data-drawer="open"] #drawer-scrim { display: block; position: absolute; inset: 0; z-index: 39; background: rgba(0, 0, 0, .18); }
 }
 
 /* splitters */

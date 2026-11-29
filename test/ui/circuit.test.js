@@ -161,7 +161,6 @@ uiTest('Circuit editor: its Properties fold to a strip and expand, remembered; o
   assert.equal(await folded(), false, 'expanded by a click on the strip');
   // narrow: the panel over the canvas, closed, shown and hidden by ☰ Properties
   await page.setViewport(800, 900);
-  await page.eval(async () => (await import('/js/narrow.js')).setDrawer(false));
   const btn = `${ED} .circ-toolbar .narrow-only:not(.circ-parts-btn)`;
   await page.waitFor((b) => document.querySelector(b)?.getClientRects().length > 0, [btn], { what: 'the ☰ button' });
   const shown = () => page.eval((s) => document.querySelector(s).classList.contains('side-open') && document.querySelector(`${s} .asm-side`).getClientRects().length > 0, ED);

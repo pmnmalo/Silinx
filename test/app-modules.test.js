@@ -55,7 +55,7 @@ const PARTS = {
     'saveStimTestbench', 'confirmElabErrors', 'openEmulator'],
   'rename.js': ['renameSymbolIn', 'extOf', 'dirOf', 'renameDialog', 'renameSource'],
   // where the user was (#160, #163; moved as it was, #2886)
-  'view-state.js': ['VIEW_KEY', 'inProject', 'REOPEN', 'reopenable', 'reopenKey', 'viewKept', 'closeAllDocs', 'saveViewState', 'savedViewState', 'restoreViewState'],
+  'view-state.js': ['VIEW_KEY', 'inProject', 'REOPEN', 'reopenable', 'reopenKey', 'closeAllDocs', 'saveViewState', 'savedViewState', 'restoreViewState'],
   // the implemented design's documents (moved as they were, #4765)
   'impl-views.js': ['hierarchyEntities', 'openFpgaView', 'syncFpgaView', 'selectHierarchyPath', 'openSummary', 'refreshSummary', 'openPinPlanner', 'openImpact'],
 };

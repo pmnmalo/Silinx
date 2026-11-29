@@ -1,4 +1,4 @@
-// web/js/narrow.js (#266): the narrow screens' drawer and the editors' panel buttons, with a minimal
+// web/js/narrow.js (#266): the narrow screens' editors' panel buttons, with a minimal
 // stand-in for the page (no browser): the state kept per viewer, no storage, the wide screens left
 // alone; the breakpoint is the same in the stylesheets and the page's first-paint script.
 import { test, beforeEach } from 'node:test';
@@ -24,7 +24,7 @@ function el() {
 let page, store, narrow;
 function setup({ storage = true, ui = 'silinx' } = {}) {
   store = {};
-  const ids = { 'drawer-btn': el(), 'drawer-scrim': el() };
+  const ids = {};
   page = { ids, html: { dataset: { ui } } };
   globalThis.document = { documentElement: page.html, getElementById: (id) => ids[id] || null };
   Object.defineProperty(globalThis, 'localStorage', {
@@ -38,84 +38,9 @@ function setup({ storage = true, ui = 'silinx' } = {}) {
 }
 beforeEach(() => { narrow = true; setup(); });
 
-test('the drawer: open the first time, as the viewer left it after, the header button and the scrim', () => {
-  N.initDrawer();
-  assert.equal(page.html.dataset.drawer, 'open');
-  assert.equal(page.ids['drawer-btn'].attrs['aria-expanded'], 'true');
-  assert.deepEqual(store, {});                       // nothing kept until the viewer acts
-  page.ids['drawer-btn'].click();
-  assert.equal(page.html.dataset.drawer, 'closed');
-  assert.equal(page.ids['drawer-btn'].attrs['aria-expanded'], 'false');
-  assert.equal(store[N.DRAWER_KEY], 'closed');
-  page.ids['drawer-btn'].click();
-  assert.equal(store[N.DRAWER_KEY], 'open');
-  page.ids['drawer-scrim'].click();
-  assert.equal(page.html.dataset.drawer, 'closed');
-  // a new page: as it was left
-  setup();
-  store[N.DRAWER_KEY] = 'closed';
-  N.initDrawer();
-  assert.equal(page.html.dataset.drawer, 'closed');
-  // an unknown value: the default
-  setup();
-  store[N.DRAWER_KEY] = 'half';
-  N.initDrawer();
-  assert.equal(page.html.dataset.drawer, 'open');
-});
-
-test('a project opened shows the drawer on a narrow screen, not in the Tasks layout nor on a wide screen (#1557)', () => {
-  N.setDrawer(false);
-  narrow = false;
-  N.drawerProjectOpened();
-  assert.equal(page.html.dataset.drawer, 'closed');
-  narrow = true;
-  page.html.dataset.layout = 'tasks';   // (its side panel docked, opened by the task's arrangement: web/js/tasks.js)
-  N.drawerProjectOpened();
-  assert.equal(page.html.dataset.drawer, 'closed');
-  delete page.html.dataset.layout;
-  N.drawerProjectOpened();
-  assert.deepEqual([page.html.dataset.drawer, page.ids['drawer-btn'].attrs['aria-expanded'], store[N.DRAWER_KEY]], ['open', 'true', 'open']);
-  // (already open: nothing kept, the first time's default left as it is)
-  setup();
-  N.initDrawer();
-  N.drawerProjectOpened();
-  assert.deepEqual(store, {});
-});
-
-test('the drawer gives way to a document on a narrow screen only', () => {
-  N.setDrawer(true);
-  narrow = false;
-  N.drawerGiveWay();
-  assert.equal(page.html.dataset.drawer, 'open');
-  narrow = true;
-  N.drawerGiveWay();
-  assert.equal(page.html.dataset.drawer, 'closed');
-  assert.equal(store[N.DRAWER_KEY], 'closed');
-  N.drawerGiveWay();                                 // closed: nothing to do
-  assert.equal(page.html.dataset.drawer, 'closed');
-});
-
-test('the left side\'s tabs: open the drawer; the shown page\'s tab closes it (whatever the interface, #6334)', () => {
-  N.setDrawer(false);
-  N.leftTabClicked('files', 'design');
-  assert.equal(page.html.dataset.drawer, 'open');
-  N.leftTabClicked('design', 'files');               // another page: stays open
-  assert.equal(page.html.dataset.drawer, 'open');
-  N.leftTabClicked('design', 'design');
-  assert.equal(page.html.dataset.drawer, 'closed');
-  N.leftTabClicked('design', 'design');              // closed: the shown page's tab opens it again
-  assert.equal(page.html.dataset.drawer, 'open');
-  // (no branch for another interface since the ISE style one's code went, #6334: its id changes nothing)
-  page.html.dataset.ui = 'other';
-  N.leftTabClicked('design', 'design');
-  assert.equal(page.html.dataset.drawer, 'closed');
-  N.leftTabClicked('design', 'design');
-  assert.equal(page.html.dataset.drawer, 'open');
-  // a wide screen: nothing changes
-  narrow = false;
-  N.setDrawer(false, { remember: false });
-  N.leftTabClicked('files', 'design');
-  assert.equal(page.html.dataset.drawer, 'closed');
+test('the side panel\'s tabs watched (#4625): nothing to watch with no tab row (the drawer retired, #6414)', () => {
+  assert.equal(N.initLeftTabs(), undefined);
+  assert.equal(page.html.dataset.drawer, undefined);
 });
 
 test('an editor\'s panel button: hidden the first time, toggles its class on the editor, kept per viewer', () => {
@@ -143,10 +68,6 @@ test('an editor\'s panel button: hidden the first time, toggles its class on the
 
 test('no storage (private window, blocked site data): everything works, nothing kept', () => {
   setup({ storage: false });
-  N.initDrawer();
-  assert.equal(page.html.dataset.drawer, 'open');
-  page.ids['drawer-btn'].click();
-  assert.equal(page.html.dataset.drawer, 'closed');
   const root = el(), b = el();
   N.panelToggle(root, b, { key: N.PROPS_KEY });
   b.click();
@@ -156,26 +77,19 @@ test('no storage (private window, blocked site data): everything works, nothing 
 test('no matchMedia: a wide screen', () => {
   delete globalThis.matchMedia;
   assert.equal(N.isNarrow(), false);
-  N.setDrawer(true, { remember: false });
-  N.drawerGiveWay();
-  assert.equal(page.html.dataset.drawer, 'open');
 });
 
-test('the breakpoint (under 1024 px: 1024 px wide, an iPad in landscape, docked, #1418) is the same in the stylesheets and the scripts, and the first-paint script keeps the drawer under the same key', () => {
+test('the breakpoint (under 1024 px: 1024 px wide, an iPad in landscape, docked, #1418) is the same in the stylesheets and the scripts; no drawer (#6414)', () => {
   assert.equal(N.NARROW_QUERY, '(max-width: 1023px)');
   for (const f of ['app.css', 'silinx.css', 'asm-editor.css', 'sch-editor.css', 'tasks.css']) {
     const css = fs.readFileSync(path.join(ROOT, 'web/css', f), 'utf8');
-    assert.ok(css.includes('@media (max-width: 1023px)'), f);
+    if (f !== 'silinx.css') assert.ok(css.includes('@media (max-width: 1023px)'), f);   // (silinx.css's: the drawer's, gone, #6414)
     assert.doesNotMatch(css, /max-width: 1024px|min-width: 1025px/, `${f}: no other breakpoint`);
   }
   assert.ok(fs.readFileSync(path.join(ROOT, 'web/js/tasks.js'), 'utf8').includes("matchMedia?.('(max-width: 1023px)')"));
   assert.ok(fs.readFileSync(path.join(ROOT, 'web/css/app.css'), 'utf8').includes('@media (min-width: 1024px) { .narrow-only { display: none !important; } }'));
   const html = fs.readFileSync(path.join(ROOT, 'web/index.html'), 'utf8');
-  // (k: 'silinx.', or the site's dev/ edition's 'silinx.dev.': web/js/prefs.js, #1243)
-  assert.equal(N.DRAWER_KEY, 'silinx.drawer');
-  assert.ok(html.includes("localStorage.getItem(k + 'drawer') === 'closed'"));
-  assert.match(html, /<button id="drawer-btn"[^>]*aria-controls="left"/);
-  assert.match(html, /<div id="drawer-scrim"><\/div>/);
+  assert.doesNotMatch(html, /drawer/);
 });
 
 test('a phone (#5121): under 600 px wide, the same breakpoint in phone.css; a phone is a narrow screen too', () => {

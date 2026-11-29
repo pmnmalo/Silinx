@@ -162,7 +162,6 @@ uiTest('#3179 a guided lab: the gates example\'s first steps run step by step (t
   assert.ok(!L.folded && L.width === width, JSON.stringify(L));
   // a narrow window: the panel hidden, ☰ Steps shows it over the page
   await page.setViewport(900, 700);
-  await page.eval(async () => (await import('/js/narrow.js')).setDrawer(false, { remember: false }));
   await page.waitFor((d) => !document.querySelector(`${d} .lab-side`).getClientRects().length, [D], { what: 'the panel hidden' });
   assert.equal((await look()).buttons.at(-1), '☰ Steps');
   await page.click(`${D} .lab-bar .asm-btn`, { text: '☰ Steps' });

@@ -242,10 +242,8 @@ uiTest('#2668 FPGA view: the side panel as the Design editors\' Properties: fold
   await page.click(`${V} .fv-side`);
   L = await look();
   assert.ok(!L.folded && L.width === 330, JSON.stringify(L));
-  // a narrow window: the panel hidden, ☰ Properties in the toolbar shows it over the chip (the chip's size kept); the
-  // left side's drawer closed (the ISE style interface's)
+  // a narrow window: the panel hidden, ☰ Properties in the toolbar shows it over the chip (the chip's size kept)
   await page.setViewport(900, 700);
-  await page.eval(async () => (await import('/js/narrow.js')).setDrawer(false, { remember: false }));
   await page.waitFor((v) => !document.querySelector(`${v} .fv-side`).getClientRects().length, [V], { what: 'the panel hidden' });
   L = await look();
   assert.deepEqual([L.shown, L.toggle], [false, '☰ Properties']);

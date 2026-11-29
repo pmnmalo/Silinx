@@ -39,7 +39,7 @@ async function noWarnings(page) {
 for (const [w, h] of [[375, 812], [430, 932]]) {
   uiTest(`#5121 phone ${w}×${h}: one pane at a time, the whole width, switched by taps; a project, a document, the console`, E, async (page) => {
     await page.setViewport(w, h);
-    // the Start page: the side panel, the whole width; no document, no console, no drawer button nor splitters. The
+    // the Start page: the side panel, the whole width; no document, no console, no splitters. The
     // start-up checks' warnings (no ISE, no programmer here) in the Warnings tab until a project opens (#339): the
     // Console button marked
     await page.waitFor(() => document.querySelector('#phone-panes')?.getClientRects().length && window.Silinx.startupChecked, [], { what: 'the bar of panes, the start-up checks' });
@@ -51,7 +51,7 @@ for (const [w, h] of [[375, 812], [430, 932]]) {
     assert.deepEqual(await panes(page), { pane: 'side', buttons: ['Panels', 'Document', 'Console'], pressed: ['side'], news: ['console'], sideScroll: false });
     const left = await box(page, '#left');
     assert.ok(left.left === 0 && left.width === w, JSON.stringify(left));
-    for (const s of ['#center', '#console-wrap', '#drawer-btn', '#v-split', '#h-split', '#task-view']) assert.ok(!(await shown(page, s)), s);
+    for (const s of ['#center', '#console-wrap', '#v-split', '#h-split', '#task-view']) assert.ok(!(await shown(page, s)), s);
     // a project opened: its Design page
     await makeProject(env, { name: `Phone_${w}`, template: 'gates-fpga' });
     await page.openProject(`Phone_${w}`);
