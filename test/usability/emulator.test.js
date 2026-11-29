@@ -78,7 +78,7 @@ const num = (t) => Number(t.replace(/[^\d]/g, '') || 0);
 
 uiTest('usability: emulator: the stopwatch: started, two laps, stopped, the laps recalled, cleared; its display and LEDs the design\'s simulation\'s', E, async (page) => {
   const { s, lines, files } = await start(page, 'stopwatch', 'UsabEmuSw',
-    [...checked(['debounce', 'to_decimal', 'sevenseg', 'stopwatch'], 'stopwatch', 52, 23), "Board Emulator: 'stopwatch' (RTL, compiled) on Digilent Basys2 — 26 port bit(s) on board resources.", COMPILED]);
+    [...checked(['debounce', 'to_decimal', 'sevenseg', 'stopwatch'], 'stopwatch', 56, 23), "Board Emulator: 'stopwatch' (RTL, compiled) on Digilent Basys2 — 26 port bit(s) on board resources.", COMPILED]);
   const a = s.a, events = [], reads = [], when = {};
   // a button held down at the pause's cycle (Shift+click), the board run on 3 000 000 cycles (60 ms: the press
   // debounced), what it shows read, the button let go (`running`: the time runs, its LEDs alone read; `time`: the
