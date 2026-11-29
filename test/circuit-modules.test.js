@@ -91,3 +91,23 @@ test('the MCP server: a circuit\'s ICs no modules of the project (the wizards\' 
   assert.ok(mods.includes('disp'), mods.join());
   assert.deepEqual(mods.filter((n) => n.includes('sn74')), []);
 });
+
+test('#6315 a circuit whose description has several lines: its HDL still known as the circuit\'s, its ICs its parts (no row of their own), in VHDL and Verilog', () => {
+  // (the lock-circuit example's synchroniser, its description two lines: its 74175 a part module, not the project's)
+  const text = fs.readFileSync(new URL('../examples/lock-circuit/src/sync.vhd', import.meta.url), 'utf8');
+  assert.equal(circuitModuleOf(text), 'sync');
+  for (const lang of ['vhdl', 'verilog']) {
+    const m = { ...JSON.parse(fs.readFileSync(new URL('../examples/lock-circuit/src/sync.circ.json', import.meta.url), 'utf8')) };
+    m.description = 'The first line.\nA second line, and\na third.';
+    const g = generateCircuit(m, lang), path = `src/sync.${lang === 'vhdl' ? 'vhd' : 'v'}`;
+    assert.match(g.code, /\n(--|\/\/) {2,}A second line, and\n/, lang);
+    assert.equal(circuitModuleOf(g.code), 'sync', lang);
+    const lib = compile([{ path, text: g.code }]);
+    // (its 74175's modules: its entity, and in VHDL its core's)
+    const parts = [...circuitPartModules(lib, [{ path, text: g.code }])];
+    assert.ok(parts.includes('sync_sn74ls175') && parts.every((x) => x.startsWith('sync_sn74ls175')), `${lang}: ${parts}`);
+  }
+  // (not a circuit's: a comment before its first line, another header)
+  assert.equal(circuitModuleOf(`-- x\n${text}`), null);
+  assert.equal(circuitModuleOf(text.replace('Silinx circuit editor', 'someone')), null);
+});

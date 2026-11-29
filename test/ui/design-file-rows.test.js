@@ -45,11 +45,20 @@ uiTest('#6125 #6126 a PIC24\'s Board project: its .hex, .asm, .c, .h and .s open
   await check(page, { 'blinky.hex': ['srcHex', 'Firmware (Intel HEX)'], 'blinky.asm': ['srcAsm', 'Assembly'], 'main.c': ['srcC', 'C Source'], 'io.h': ['srcH', 'C Header'], 'lcd.s': ['srcAsm', 'Assembly'] });
 });
 
-uiTest('#6125 #6126 a System\'s Arduino node (.ino, .c, .cpp, .h, .S, .asm, .hex) and its FPGA node\'s constraints open on a double-click, each its icon and tip', E, async (page) => {
+uiTest('#6125 #6126 #6316 a System\'s Arduino node (.ino, .c, .cpp, .h, .S, .asm, .hex) open on a double-click, each its icon and tip; its FPGA node\'s constraints on Implement\'s Files page, not the Design pane', E, async (page) => {
   const want = { 'hello.hex': ['srcHex', 'Firmware (Intel HEX)'], 'hello.asm': ['srcAsm', 'Assembly'], 'morse.ino': ['srcIno', 'Arduino Sketch'], 'util.c': ['srcC', 'C Source'], 'more.cpp': ['srcCpp', 'C++ Source'],
-    'util.h': ['srcH', 'C Header'], 'fast.S': ['srcAsm', 'Assembly'], 'uart.ucf': ['ucf', 'Implementation Constraints File'] };
+    'util.h': ['srcH', 'C Header'], 'fast.S': ['srcAsm', 'Assembly'] };
   await open(page, { name: 'RowsAvr', template: 'uart-avr', files: { 'uno/morse.ino': 'void setup() {}\nvoid loop() {}\n', 'uno/util.c': 'int u(void) { return 1; }\n', 'uno/more.cpp': 'int m() { return 2; }\n', 'uno/util.h': 'int u(void);\n', 'uno/fast.S': '.global f\nf:\n  ret\n' } }, Object.keys(want));
   await check(page, want);
+  // (its FPGA node's constraints: not a row of the Design pane, #6316; Implement's Files page's, its icon and tip, opened)
+  assert.ok(!(await page.eval(() => [...document.querySelectorAll('#hier .row .lbl')].map((l) => l.textContent.trim()))).includes('uart.ucf'));
+  await page.click('#task-switch .task-btn[data-task="impl"]');
+  await page.click('#task-flow-files-tab');
+  const row = await page.waitFor(() => { const r = [...document.querySelectorAll('#task-impl-files .row')].find((x) => x.querySelector('.lbl')?.textContent === 'uart.ucf'); return r && [r.querySelector('.ico')?.dataset.ico, r.title, r.querySelector('.meta')?.textContent ?? null]; }, [], { what: 'uart.ucf on the Files page' });
+  assert.deepEqual(row.slice(0, 2), ['ucf', 'Implementation Constraints File']);
+  await page.eval(() => { const r = [...document.querySelectorAll('#task-impl-files .row')].find((x) => x.querySelector('.lbl')?.textContent === 'uart.ucf'), k = r.getBoundingClientRect(); r.dispatchEvent(new MouseEvent('dblclick', { bubbles: true, clientX: k.left + 10, clientY: k.top + 5 })); });
+  await page.waitFor(() => window.SilinxApp.S.active?.title === 'uart.ucf', [], { what: 'uart.ucf opened' });
+  assert.deepEqual(await problems(page), []);
 });
 
 uiTest('#6125 #6126 a Pico\'s and an ESP32\'s Board projects: their .py, .toml, .txt and .csv open on a double-click, each its icon and tip; Portuguese', E, async (page) => {
@@ -98,4 +107,14 @@ uiTest('#6126 an FPGA Board project (the reference): its constraints file\'s UCF
   await page.leftTab('design');
   await page.waitFor((ns) => ns.every((n) => [...document.querySelectorAll('#hier .row .lbl')].some((l) => l.textContent.trim() === n)), [Object.keys(want)], { what: 'the flow\'s files' });
   await check(page, want);
+});
+
+uiTest('#6315 a circuit whose description has two lines (lock-circuit\'s synchroniser): its IC no row of the Design pane', E, async (page) => {
+  await open(page, { name: 'RowsLock', template: 'lock-circuit' }, ['synchroniser - sync']);
+  await page.eval(() => { for (const li of document.querySelectorAll('#hier li[aria-expanded="false"]')) li.querySelector(':scope > .row .twisty')?.click(); });
+  const labels = await page.eval(() => [...document.querySelectorAll('#hier .row .lbl')].map((l) => l.textContent.trim()));
+  assert.ok(labels.includes('synchroniser - sync'), labels.join(', '));
+  assert.ok(!labels.some((l) => /sn74ls175/i.test(l)), labels.join(', '));
+  assert.ok(!(await page.eval(() => [...document.querySelectorAll('#hier .row .meta')].map((m) => m.textContent))).includes('(sync.vhd)'));
+  assert.deepEqual(await problems(page), []);
 });
