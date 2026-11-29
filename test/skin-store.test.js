@@ -5,7 +5,7 @@
 // reason.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { addSkin, readStore, storeText, removeSkin, skinFile, manifestOf, MAX_USER_SKINS } from '../core/skin-store.js';
+import { addSkin, readStore, storeText, removeSkin, skinFile, manifestOf, saveSkin, skinTemplate, MAX_USER_SKINS } from '../core/skin-store.js';
 import { checkSkin, checkSkinText, SkinError, SKIN_LIMITS } from '../core/skin-check.js';
 import { SVG_NS } from '../core/skin-svg.js';
 import { BUILT_IN_SKINS } from '../core/skins.js';
@@ -89,4 +89,31 @@ test('#6347 kept skins changed outside Silinx: checked again, each bad one left 
   const many = Array.from({ length: MAX_USER_SKINS + 3 }, (_, i) => manifestOf(checkSkin(good(`s${i}`))));
   const m = readStore(JSON.stringify(many));
   assert.deepEqual([m.skins.length, m.dropped], [MAX_USER_SKINS, [`more than ${MAX_USER_SKINS} skins`]]);
+});
+
+test('#6347 New Skin…\'s template: a skin that passes, its id free', () => {
+  const t = skinTemplate();
+  assert.equal(checkSkinText(t).id, 'my-skin');
+  assert.equal(JSON.parse(skinTemplate(['my-skin', 'my-skin-2'])).id, 'my-skin-3');
+  assert.ok(t.endsWith('}\n') && t.includes('\n  "accent"'), 'written to be read and edited');
+});
+
+test('#6347 a skin\'s JSON saved from New Skin… and Edit Skin…: a new one added, an edited one replaced in its place, ids kept apart', () => {
+  let { skins } = saveSkin([], file(good('aa')));
+  ({ skins } = saveSkin(skins, file(good('bb'))));
+  assert.deepEqual(skins.map(s => s.id), ['aa', 'bb']);
+  // New Skin… with an id the user has: refused (Edit Skin… changes that one)
+  assert.throws(() => saveSkin(skins, file(good('aa'))), { message: 'one of your skins has the id "aa" already' });
+  // Edit Skin…: the same id, or a new one, in its place; not another's
+  ({ skins } = saveSkin(skins, file({ ...good('aa'), name: 'A two' }), { editing: 'aa' }));
+  assert.deepEqual(skins.map(s => `${s.id}:${s.name}`), ['aa:A two', 'bb:Class bb']);
+  ({ skins } = saveSkin(skins, file(good('cc')), { editing: 'aa' }));
+  assert.deepEqual(skins.map(s => s.id), ['cc', 'bb']);
+  assert.throws(() => saveSkin(skins, file(good('bb')), { editing: 'cc' }), { message: 'one of your skins has the id "bb" already' });
+  // the one edited gone meanwhile: added
+  assert.deepEqual(saveSkin(skins, file(good('dd')), { editing: 'gone' }).skins.map(s => s.id), ['cc', 'bb', 'dd']);
+  // the same checks as a file's: hostile text refused with its reason
+  assert.throws(() => saveSkin(skins, file(good('ee', { band: '<svg xmlns="http://www.w3.org/2000/svg" width="4" height="4"><script>x</script></svg>' }))),
+    { message: '"band": the SVG has an element <script>, which a skin\'s drawing may not have' });
+  assert.throws(() => saveSkin(skins, '{'), e => e instanceof SkinError && /^the skin's file is not JSON/.test(e.message));
 });

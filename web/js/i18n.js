@@ -56,6 +56,9 @@ const PT_PATTERNS = [
   [/^Skin "(.+)" exported as (.+)\.$/s, 'Aspeto "$1" exportado como $2.'],
   [/^Skin "(.+)" removed from this browser\.$/s, 'Aspeto "$1" removido deste navegador.'],
   [/^A skin kept in this browser was left out: (.+)\.$/s, 'Um aspeto guardado neste navegador foi deixado de fora: $1.'],
+  [/^Skin "(.+)" (made|saved) and shown \(View ▸ Skin\)\.$/s, (m, n, how) => `Aspeto "${n}" ${how === 'made' ? 'criado' : 'guardado'} e mostrado (Ver ▸ Aspeto).`],
+  [/^The skin was not saved: this browser did not keep it \((.+)\)\.$/s, 'O aspeto não foi guardado: este navegador não o guardou ($1).'],
+  [/^Not saved: (.+)\.$/s, 'Não guardado: $1.'],
   [/^The skin was not removed: this browser did not keep the change \((.+)\)\.$/s, 'O aspeto não foi removido: este navegador não guardou a alteração ($1).'],
   [/^CH(\d): none$/, 'CH$1: nenhum'],   // (the emulator's oscilloscope, #5383)
   [/^(\d+) states?(?: · (\d+) every-cycle blocks?)?$/, (m, n, b) => `${n} estado${n === '1' ? '' : 's'}${b ? ` · ${b} bloco${b === '1' ? '' : 's'} de cada ciclo` : ''}`],   // (the ASM editor's toolbar, #2730)

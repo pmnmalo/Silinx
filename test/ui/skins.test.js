@@ -61,7 +61,7 @@ uiTest('#6347 View ▸ Skin: a skin on the frame only, in light and dark; No Ski
     return { label: m.label, sub: m.submenu.map((x) => (x === '-' ? '-' : `${x.checked ? '✓ ' : ''}${x.label}`)),
       inView: viewItems.some((x) => x?.label === 'Skin'), inSettings: settingsItems().some((x) => x?.label === 'Skin') };
   });
-  assert.deepEqual(items, { label: 'Skin', sub: ['Automatic (by Date)', '✓ No Skin', '-', 'Winter Holidays', 'New Year', 'Carnival', 'Easter', 'Summer', 'Autumn', '-', 'Import Skin…', 'Export Skin…', 'Remove Skin…'], inView: true, inSettings: true });
+  assert.deepEqual(items, { label: 'Skin', sub: ['Automatic (by Date)', '✓ No Skin', '-', 'Winter Holidays', 'New Year', 'Carnival', 'Easter', 'Summer', 'Autumn', '-', 'New Skin…', 'Edit Skin…', 'Import Skin…', 'Export Skin…', 'Remove Skin…'], inView: true, inSettings: true });
 
   // Winter Holidays: the accent on the frame, not on the document or the console; the drawings in their places
   await choose(page, 'Winter Holidays');
@@ -186,7 +186,7 @@ uiTest('#6347 the user\'s own skins: hostile files refused, one imported, export
   assert.equal(await page.eval(() => document.documentElement.dataset.skin), 'class-12b');
   assert.match(await page.eval(() => getComputedStyle(document.querySelector('#topbar')).backgroundImage), /data:image\/svg\+xml/);
   const menu = await page.eval(async () => (await import('/js/skin-pref.js')).skinMenu().submenu.map((x) => (x === '-' ? '-' : `${x.checked ? '✓ ' : ''}${x.label}${x.raw ? ' [raw]' : ''}${x.disabled ? ' [off]' : ''}`)));
-  assert.deepEqual(menu.slice(-6), ['-', '✓ <img src=x onerror="window.__pwned = 1"> [raw]', '-', 'Import Skin…', 'Export Skin…', 'Remove Skin…']);
+  assert.deepEqual(menu.slice(-8), ['-', '✓ <img src=x onerror="window.__pwned = 1"> [raw]', '-', 'New Skin…', 'Edit Skin…', 'Import Skin…', 'Export Skin…', 'Remove Skin…']);
   assert.equal(await page.eval(() => window.__pwned ?? null), null, 'the name ran nothing');
   assert.equal(await page.eval(() => document.querySelectorAll('img[src="x"]').length), 0);
   const kept = JSON.parse(await stored(page));
@@ -208,8 +208,8 @@ uiTest('#6347 the user\'s own skins: hostile files refused, one imported, export
   await page.waitNoDialog();
   await page.waitConsole(/Skin ".+" removed from this browser\./);
   assert.deepEqual([JSON.parse(await stored(page)), await page.eval(() => localStorage.getItem('silinx.skin'))], [[], 'auto']);
-  const after = await page.eval(async () => (await import('/js/skin-pref.js')).skinMenu().submenu.slice(-3).map((x) => `${x.label}${x.disabled ? ' [off]' : ''}`));
-  assert.deepEqual(after, ['Import Skin…', 'Export Skin… [off]', 'Remove Skin… [off]']);
+  const after = await page.eval(async () => (await import('/js/skin-pref.js')).skinMenu().submenu.slice(-5).map((x) => `${x.label}${x.disabled ? ' [off]' : ''}`));
+  assert.deepEqual(after, ['New Skin…', 'Edit Skin… [off]', 'Import Skin…', 'Export Skin… [off]', 'Remove Skin… [off]']);
 
   // kept skins changed outside Silinx: checked again at start, the bad one left out and said
   await page.eval((good) => {
@@ -233,4 +233,66 @@ uiTest('#6347 the user\'s own skins: hostile files refused, one imported, export
   });
   assert.deepEqual(pt, ['Importar Aspeto…', 'Exportar Aspeto…', 'Remover Aspeto…', 'Importar Aspeto', 'Ficheiro do aspeto:', 'Aspeto:']);
   fs.rmSync(dir, { recursive: true, force: true });
+});
+
+// New Skin… / Edit Skin…'s dialog: its JSON set, Save pressed; the dialog's reason when it stays open
+async function writeJson(page, text) {
+  await page.eval((t) => { const a = document.querySelector('.dlg-overlay textarea[data-field=skin-json]'); a.value = t; a.dispatchEvent(new Event('input')); }, text);
+  await page.dialogButton('Save');
+}
+const dialogReason = (page) => page.eval(() => [...document.querySelectorAll('.dlg-overlay .hint')].pop()?.textContent ?? null);
+
+uiTest('#6347 New Skin… and Edit Skin…: a skin\'s JSON from a small example, hostile JSON refused in the dialog, an edit saved', E, async (page) => {
+  // New Skin…: the example's JSON, which saves as it is
+  await choose(page, 'New Skin…');
+  await page.waitDialog('New Skin');
+  const example = await page.eval(() => document.querySelector('.dlg-overlay textarea[data-field=skin-json]').value);
+  assert.equal(JSON.parse(example).id, 'my-skin');
+  // hostile or broken JSON: the dialog stays open, its reason beside the text, nothing kept
+  const bad = [
+    [JSON.stringify({ ...JSON.parse(example), band: '<svg xmlns="http://www.w3.org/2000/svg" width="4" height="4"><script>window.__pwned = 1</script></svg>' }),
+      'Not saved: "band": the SVG has an element <script>, which a skin\'s drawing may not have.'],
+    [JSON.stringify({ ...JSON.parse(example), accent: { light: 'red;}body{display:none', dark: '#52cfe0' } }), 'Not saved: "accent.light" is not a colour as #rrggbb.'],
+    [JSON.stringify({ ...JSON.parse(example), id: 'winter' }), 'Not saved: the skin\'s id "winter" is taken.'],
+  ];
+  for (const [text, why] of bad) {
+    await writeJson(page, text);
+    assert.equal(await page.topDialogTitle(), 'New Skin');
+    assert.equal(await dialogReason(page), why);
+  }
+  await writeJson(page, '{ "format": ');
+  assert.match(await dialogReason(page), /^Not saved: the skin's file is not JSON \(/);
+  assert.equal(await stored(page), null);
+  // the example as it was: saved, kept, shown
+  await writeJson(page, example);
+  await page.waitNoDialog();
+  await page.waitConsole(/Skin "My Skin" made and shown \(View ▸ Skin\)\./);
+  assert.equal(await page.eval(() => document.documentElement.dataset.skin), 'my-skin');
+  assert.deepEqual(JSON.parse(await stored(page)).map((m) => m.id), ['my-skin']);
+  // Edit Skin…: its JSON, the accent changed: saved in its place, shown
+  await choose(page, 'Edit Skin…');
+  await page.waitDialog('Edit Skin');
+  await page.dialogButton('Edit');
+  await page.waitFor(() => !!document.querySelector('.dlg-overlay textarea[data-field=skin-json]'), [], { what: 'the JSON' });
+  const mine = JSON.parse(await page.eval(() => document.querySelector('.dlg-overlay textarea[data-field=skin-json]').value));
+  assert.equal(mine.id, 'my-skin');
+  await writeJson(page, JSON.stringify({ ...mine, name: 'Class 12 B', accent: { light: '#6247b8', dark: '#b9a4ff' } }));
+  await page.waitNoDialog();
+  await page.waitConsole(/Skin "Class 12 B" saved and shown \(View ▸ Skin\)\./);
+  assert.equal(await page.eval(() => getComputedStyle(document.querySelector('#topbar')).getPropertyValue('--m-accent').trim()), '#6247b8');
+  assert.deepEqual(JSON.parse(await stored(page)).map((m) => `${m.id}:${m.name}`), ['my-skin:Class 12 B']);
+  // a second New Skin…: its example's id free
+  await choose(page, 'New Skin…');
+  await page.waitDialog('New Skin');
+  assert.equal(JSON.parse(await page.eval(() => document.querySelector('.dlg-overlay textarea[data-field=skin-json]').value)).id, 'my-skin-2');
+  await page.dialogButton('Cancel');
+  await page.waitNoDialog();
+  assert.equal(await page.eval(() => window.__pwned ?? null), null);
+  await page.eval(async () => { localStorage.removeItem('silinx.skins'); localStorage.setItem('silinx.skin', 'none'); await (await import('/js/skins.js')).startSkins(); });
+  // the labels in Portuguese
+  const pt = await page.eval(async () => {
+    const { LOCALES } = await import('/js/i18n.js');
+    return ['New Skin…', 'Edit Skin…', 'New Skin', 'Edit Skin'].map((l) => LOCALES.pt.strings[l]);
+  });
+  assert.deepEqual(pt, ['Novo Aspeto…', 'Editar Aspeto…', 'Novo Aspeto', 'Editar Aspeto']);
 });
