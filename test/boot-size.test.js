@@ -10,8 +10,10 @@ import { bootSize, why } from '../scripts/boot-size.mjs';
 // and the Explorer 16/32's pins their own data module (#6117): 706 modules, 3,752 KiB minified (main had 940 and 4,933)
 // (713: app.js's Files and Libraries pages a module of their own, #6281, a split under code-size's 1000 lines: one module
 // more, the same code); on 2026-11-29, the shipped labs out (loaded by the first list of labs: 23 KiB) and the MachXO2's
-// and MachXO3's parts and boards in (#6184, 11 KiB): 702 modules, 3,773 KiB
-const BUDGET = { modules: 713, eagerKiB: 3800 };
+// and MachXO3's parts and boards in (#6184, 11 KiB): 702 modules, 3,773 KiB; then Print's modules (print-doc.js,
+// print-view.js, print.js, highlight.js) loaded on the first print (found while checking #6389; npm ci's node_modules):
+// 701 → 697 modules, 3,775 → 3,760 KiB
+const BUDGET = { modules: 697, eagerKiB: 3800 };
 
 const size = bootSize();
 
@@ -55,6 +57,13 @@ test('#5093 the shipped labs\' texts load with the first list of labs, not at st
   assert.equal(why(r.graph, 'core/labs-shipped.js'), null, `core/labs-shipped.js loads at start-up: ${why(r.graph, 'core/labs-shipped.js')?.join(' → ')}`);
   // (the labs' module does, for the project's tree: isLabFile)
   assert.ok(why(r.graph, 'core/labs.js'));
+});
+
+test('#6389 Print\'s modules load on the first print, not at start-up', async () => {
+  const r = await size;
+  for (const heavy of ['web/js/print-doc.js', 'web/js/print-view.js', 'web/js/print.js', 'web/js/highlight.js']) {
+    assert.equal(why(r.graph, heavy), null, `${heavy} loads at start-up: ${why(r.graph, heavy)?.join(' → ')}`);
+  }
 });
 
 test('#6117 the Explorer 16/32 drawn from its pins\' data, not the PIC24 emulator', async () => {
