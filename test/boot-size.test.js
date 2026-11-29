@@ -8,7 +8,9 @@ import { bootSize, why } from '../scripts/boot-size.mjs';
 
 // on 2026-11-28, after the toolchain's step lists left its index (#6056), the System's code (#6059), the HDL editor (#6063)
 // and the Explorer 16/32's pins their own data module (#6117): 706 modules, 3,752 KiB minified (main had 940 and 4,933)
-const BUDGET = { modules: 712, eagerKiB: 3800 };
+// (713: app.js's Files and Libraries pages a module of their own, #6281, a split under code-size's 1000 lines: one module
+// more, the same code)
+const BUDGET = { modules: 713, eagerKiB: 3800 };
 
 const size = bootSize();
 
