@@ -56,7 +56,7 @@ async function noWarnings(page) {
 
 uiTest('#5247 I/O Pin Planning on a phone: read only, its notice at its toolbar\'s end, nothing changed', E, async (page) => {
   await page.setViewport(375, 812);
-  await makeProject(env, { name: 'PinsPhone', template: 'gates' });
+  await makeProject(env, { name: 'PinsPhone', template: 'gates-fpga' });
   await page.openProject('PinsPhone');
   await openPins(page);
   const s0 = await state(page);
@@ -68,7 +68,7 @@ uiTest('#5247 I/O Pin Planning on a phone: read only, its notice at its toolbar\
 }, { tablet: 'portrait' });
 
 uiTest('#5247 I/O Pin Planning on a computer: the owner edits it (no notice, its tools, its fields, the ✕ and the menu)', E, async (page) => {
-  await makeProject(env, { name: 'PinsDesk', template: 'gates' });
+  await makeProject(env, { name: 'PinsDesk', template: 'gates-fpga' });
   await page.openProject('PinsDesk');
   await openPins(page);
   const s = await state(page);
@@ -79,7 +79,7 @@ uiTest('#5247 I/O Pin Planning on a computer: the owner edits it (no notice, its
 });
 
 uiTest('#5247 I/O Pin Planning in a followed project: read only, the follower\'s notice, nothing changed', E, async (page) => {
-  await makeProject(env, { name: 'PinsFollow', template: 'gates' });
+  await makeProject(env, { name: 'PinsFollow', template: 'gates-fpga' });
   await page.openProject('PinsFollow');
   const link = await page.eval(async () => { const m = await import('/js/collab-share.js'); await m.startSharing('Ana'); return m.sharedLink(); });
   const fp = await env.newPage(env.server.url);

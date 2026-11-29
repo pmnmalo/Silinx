@@ -25,7 +25,7 @@ async function call(name, args = {}) {
 }
 const ok = async (name, args) => { const r = await call(name, args); assert.equal(r.isError, false, r.text); return r; };
 const fails = async (name, args, message) => { const r = await call(name, args); assert.equal(r.isError, true, r.text); assert.equal(r.text, `${name}: ${message}`); };
-const FSM = fs.readFileSync(path.join(ROOT, 'examples/traffic/src/traffic.fsm.json'), 'utf8');
+const FSM = fs.readFileSync(path.join(ROOT, 'examples/traffic-fpga/src/traffic.fsm.json'), 'utf8');
 const HDL = path => `${path}: a design and simulation project has drawings only: choose a board in Design Properties to add HDL sources`;
 const HIDDEN = path => `${path}: a design and simulation project does not show its HDL (its drawings are its sources)`;
 const FLOW = name => `the project '${name}' is a design and simulation project (no FPGA): choose a board in Design Properties to implement, emulate or program it`;
@@ -134,7 +134,7 @@ test('set_design_properties: a board makes a design project an FPGA project, des
 });
 
 test('set_design_properties design_only: refused with HDL sources of the user\'s own, or with a board', async () => {
-  await ok('new_project_from_example', { name: 'e1', example: 'traffic' });
+  await ok('new_project_from_example', { name: 'e1', example: 'traffic-fpga' });
   await fails('set_design_properties', { project: 'e1', design_only: true },
     'the project \'e1\' cannot become a design and simulation project: its HDL and C sources are not drawings (src/timer.vhd, src/sevenseg.v, src/top.vhd)');
   await fails('set_design_properties', { project: 'e1', design_only: true, board: 'basys2' }, 'kind: a design and simulation project has no board');

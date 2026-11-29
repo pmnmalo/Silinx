@@ -11,12 +11,12 @@ import { zynqTargets, zynqParts, SLOW_ARTY } from './zynq-examples-lib.mjs';
 // @silinx/nextpnr-himbaechel-xc7 0.5.0 (#4682, #4878), held as the Artix-7's are (#3147: 15 % more LUTs, the registers 10 % apart,
 // the frequency 15 % lower at most; the clock met or not, as the warnings say)
 const QUALITY = {
-  'arty-z7-20': { gates: [1, 0, null], breadboard: [4, 8, 241.25], traffic: [76, 60, 131.2], blinky: [79, 96, 168.15],
-    pong: [244, 270, 105.67], stopwatch: [173, 213, 147.08], clock: [150, 168, 133.99], vga: [116, 59, 153.49],
-    isqrt: [68, 87, 179.73], uart: [105, 143, 174.49], micro80: [153, 187, 114.16], lock: [110, 181, 136.59] },
-  'arty-z7-10': { gates: [1, 0, null], breadboard: [4, 8, 237.14], traffic: [76, 60, 134.44], blinky: [79, 96, 165.76],
-    pong: [244, 270, 123.64], stopwatch: [173, 213, 151.33], clock: [150, 168, 130.99], vga: [116, 59, 147.82],
-    isqrt: [69, 87, 182.68], uart: [103, 143, 166.03], micro80: [151, 187, 111.46], lock: [110, 181, 140.61] },
+  'arty-z7-20': { 'gates-fpga': [1, 0, null], 'breadboard-fpga': [4, 8, 241.25], 'traffic-fpga': [76, 60, 131.2], 'blinky-fpga': [79, 96, 168.15],
+    'pong-fpga': [244, 270, 105.67], 'stopwatch-fpga': [173, 213, 147.08], 'clock-fpga': [150, 168, 133.99], 'vga-fpga': [116, 59, 153.49],
+    'isqrt-fpga': [68, 87, 179.73], 'uart-fpga': [105, 143, 174.49], 'micro80-fpga': [153, 187, 114.16], 'lock-fpga': [110, 181, 136.59] },
+  'arty-z7-10': { 'gates-fpga': [1, 0, null], 'breadboard-fpga': [4, 8, 237.14], 'traffic-fpga': [76, 60, 134.44], 'blinky-fpga': [79, 96, 165.76],
+    'pong-fpga': [244, 270, 123.64], 'stopwatch-fpga': [173, 213, 151.33], 'clock-fpga': [150, 168, 130.99], 'vga-fpga': [116, 59, 147.82],
+    'isqrt-fpga': [69, 87, 182.68], 'uart-fpga': [103, 143, 166.03], 'micro80-fpga': [151, 187, 111.46], 'lock-fpga': [110, 181, 140.61] },
 };
 // the warnings of the examples below the 125 MHz clock (#4877)
 const EXPECTED = { 'arty-z7-20': SLOW_ARTY, 'arty-z7-10': SLOW_ARTY };

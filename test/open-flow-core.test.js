@@ -22,7 +22,7 @@ const DB_DIR = path.join(ROOT, 'packages/silinx-fpga/bitdb');
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'silinx-open-flow-core-'));
 test.after(() => fs.rmSync(tmp, { recursive: true, force: true }));
 
-const PJ = path.join(ROOT, 'examples/blinky');
+const PJ = path.join(ROOT, 'examples/blinky-fpga');
 const project = JSON.parse(fs.readFileSync(path.join(PJ, 'silinx.json'), 'utf8'));
 const sources = project.files.filter(f => (f.role || 'design') === 'design' && /^(vhdl|verilog)$/.test(f.lang));
 const spec = {

@@ -50,7 +50,7 @@ const newProject = async (page, name) => {
   await page.waitDialog('New Project Wizard');
   await page.dialogButton('Next >');   // (its kind: With an FPGA, #5041)
   await page.fill('.dlg-overlay .wiz-main input[type=text]', name);
-  await page.fill('.dlg-overlay .wiz-main select', 'blinky', { index: 0 });
+  await page.fill('.dlg-overlay .wiz-main select', 'blinky-fpga', { index: 0 });
   await page.fill('.dlg-overlay .wiz-main select', 'basys2', { index: 1 });   // (its board: after Start from, the same page, #6143)
   await page.dialogButton('Next >');
   await page.dialogButton('Finish');

@@ -15,7 +15,7 @@ import { trcePaths } from './designs-corpus/compare-lib.mjs';
 const ROOT = path.resolve(import.meta.dirname, '..');
 const TWR = fs.readFileSync(path.join(ROOT, 'test/fixtures/trce/blinky-ise.twr.txt'), 'utf8');
 function blinky() {
-  const dir = path.join(ROOT, 'examples/blinky'), pj = JSON.parse(fs.readFileSync(path.join(dir, 'silinx.json'), 'utf8'));
+  const dir = path.join(ROOT, 'examples/blinky-fpga'), pj = JSON.parse(fs.readFileSync(path.join(dir, 'silinx.json'), 'utf8'));
   const sources = pj.files.filter(f => f.role === 'design' && /\.(vhd|v)$/.test(f.path))
     .map(f => ({ path: f.path, lang: /\.v$/.test(f.path) ? 'verilog' : 'vhdl', text: fs.readFileSync(path.join(dir, f.path), 'utf8') }));
   return { lib: compile(sources), top: pj.top };
@@ -73,7 +73,7 @@ test('signalDrivers: a hierarchical name to the processes and assignments that d
   assert.deepEqual(at('step'), ['src/top.vhd:88 assign_88'], 'the top\'s concurrent assignment');
   // (each line its text: the process or the assignment)
   for (const n of ['u_pre.cnt', 'u_speed.level', 'step']) for (const x of where(n)) {
-    assert.match(fs.readFileSync(path.join(ROOT, 'examples/blinky', x.file), 'utf8').split('\n')[x.line - 1], /process|always|<=/, n);
+    assert.match(fs.readFileSync(path.join(ROOT, 'examples/blinky-fpga', x.file), 'utf8').split('\n')[x.line - 1], /process|always|<=/, n);
   }
   assert.deepEqual([at('u_pre.cnt_1'), at('nobody.x'), at('u_pre.nothing'), at('')], [[], [], [], []]);
   assert.deepEqual(signalDrivers(null, 'top')('x'), []);
@@ -99,7 +99,7 @@ const example = (name) => {
     .map(f => ({ path: f.path, lang: /\.v$/.test(f.path) ? 'verilog' : 'vhdl', text: fs.readFileSync(path.join(dir, f.path), 'utf8') }));
   return { dir, lib: compile(sources), top: pj.top, text: fs.readFileSync(path.join(ROOT, `test/fixtures/trce/${name}-ise-paths.twr.txt`), 'utf8') };
 };
-for (const name of ['blinky', 'traffic', 'pong']) {
+for (const name of ['blinky-fpga', 'traffic-fpga', 'pong-fpga']) {
   test(`ISE's paths of ${name}: 20, the slowest the minimum period, every stage back to a process or an assignment of the example`, () => {
     const ex = example(name);
     const r = twrSources(parseTwrPaths(ex.text), signalDrivers(ex.lib, ex.top));
@@ -131,7 +131,7 @@ test('xstBase: the signal XST made a name from; none for the signal\'s own name'
 
 test('ISE\'s paths in the drawings: traffic\'s state machine through XST\'s state flip-flops, its state diagram\'s states', async () => {
   const { pathNames, drawingPath } = await import('../core/path-drawing.js');
-  const ex = example('traffic');
+  const ex = example('traffic-fpga');
   const r = twrSources(parseTwrPaths(ex.text), signalDrivers(ex.lib, ex.top));
   const fsm = JSON.parse(fs.readFileSync(path.join(ex.dir, 'src/traffic.fsm.json'), 'utf8'));
   const through = r.paths.filter(p => p.lines.some(l => l.file === 'src/traffic.vhd'));

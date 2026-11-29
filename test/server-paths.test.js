@@ -64,7 +64,7 @@ test('#1229 writeFile: ./src/a.vhd, src//a.vhd and src/a.vhd are one file, liste
 });
 
 test('#1234 a symbolic link in a project to a folder outside it: not read, written, built or listed as a source', async () => {
-  await P.createProject({ name: 'Linked', template: 'blinky' });
+  await P.createProject({ name: 'Linked', template: 'blinky-fpga' });
   const out = path.join(tmp, 'private');
   fs.mkdirSync(out);
   fs.writeFileSync(path.join(out, 'secret.vhd'), 'secret');
@@ -120,7 +120,7 @@ test('#3275 a project\'s descriptor, its clone mark and a template\'s constraint
   // a name that is not one (a separator, a dot, too long) is refused before any path is made of it, by every operation
   const before = fs.readdirSync(tmp).sort();
   const ops = { read: n => P.readProject(n), write: n => P.writeProject(n, { files: [] }), update: n => P.updateProject(n, pj => pj),
-    trust: n => P.trustProject(n), create: n => P.createProject({ name: n }), example: n => P.createProject({ name: n, template: 'blinky' }) };
+    trust: n => P.trustProject(n), create: n => P.createProject({ name: n }), example: n => P.createProject({ name: n, template: 'blinky-fpga' }) };
   for (const name of ['..', '../Esc', 'a/b', 'a\\b', '/abs', 'C:\\x', '.git', 'A/../../Esc', `A${'b'.repeat(64)}`, 'A.b', '', ' A'])
     for (const [op, f] of Object.entries(ops))
       await assert.rejects(async () => f(name), e => e.status === 400 && /^invalid project name/.test(e.message), `${op} ${JSON.stringify(name)}`);

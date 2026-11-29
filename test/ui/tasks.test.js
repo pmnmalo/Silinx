@@ -85,13 +85,13 @@ uiTest('the Silinx interface: the task switcher in the header, the task\'s bar; 
   assert.deepEqual(await page.eval(() => [document.documentElement.dataset.ui, document.documentElement.dataset.layout]), ['silinx', 'tasks']);
   assert.deepEqual(await noOverflow(page), { page: true, over: [] });
   // (a project opened: the start-up checks' warnings, which depend on the computer, are cleared)
-  await makeProject(env, { name: 'TasksMenu', template: 'gates' });
+  await makeProject(env, { name: 'TasksMenu', template: 'gates-fpga' });
   await page.openProject('TasksMenu');
   await noWarnings(page);
 }, { build: DEV });
 
 uiTest('Tasks at 1366 × 768: each task its arrangement and documents, a task with no document offers its action, maximize', E, async (page) => {
-  await makeProject(env, { name: 'TasksLaptop', template: 'blinky' });
+  await makeProject(env, { name: 'TasksLaptop', template: 'blinky-fpga' });
   await page.setViewport(1366, 768);
   await tasksInterface(page);
   await page.openProject('TasksLaptop');
@@ -175,7 +175,7 @@ uiTest('Tasks at 1366 × 768: each task its arrangement and documents, a task wi
 }, { build: DEV });
 
 uiTest('Tasks on a tablet: the tab bar at the bottom in portrait, the header\'s switcher in landscape; the side panel docked (#1463)', E, async (page) => {
-  await makeProject(env, { name: 'TasksTablet', template: 'gates' });
+  await makeProject(env, { name: 'TasksTablet', template: 'gates-fpga' });
   await page.setViewport(820, 1180);
   await tasksInterface(page);
   await page.openProject('TasksTablet');
@@ -244,7 +244,7 @@ uiTest('Tasks in Portuguese: the switcher, the task\'s bar and its page translat
     assert.deepEqual(await noOverflow(page), { page: true, over: [] }, `${w} px`);
   }
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en'));
-  await makeProject(env, { name: 'TasksPt', template: 'gates' });
+  await makeProject(env, { name: 'TasksPt', template: 'gates-fpga' });
   await page.openProject('TasksPt');
   await noWarnings(page);
 }, { build: DEV });
@@ -301,7 +301,7 @@ uiTest('#839 Tasks in a development build: with the Development menu, in Portugu
   await page.waitFor(() => document.getElementById('topbar').dataset.fit === '', [], { what: 'every label' });
   assert.deepEqual((await fit(page)).labels, ['edit', 'sim', 'emu', 'impl']);
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en'));
-  await makeProject(env, { name: 'TasksDev', template: 'gates' });
+  await makeProject(env, { name: 'TasksDev', template: 'gates-fpga' });
   await page.openProject('TasksDev');
   await noWarnings(page);
 }, { build: FULL });
@@ -314,7 +314,7 @@ const docInfo = (page) => page.eval(() => {
   return { tabs: vis(document.getElementById('doc-tabs')), info: vis(i) ? [...i.querySelectorAll('span')].filter(vis).map((x) => x.textContent) : null };
 });
 uiTest('#854 #1161 #1426 Tasks: Emulate\'s document in its tab, no title in the task\'s bar; Simulate its tabs', E, async (page) => {
-  await makeProject(env, { name: 'TasksSingle', template: 'blinky' });
+  await makeProject(env, { name: 'TasksSingle', template: 'blinky-fpga' });
   await page.setViewport(1366, 768);
   await tasksInterface(page);
   await page.openProject('TasksSingle');
@@ -353,7 +353,7 @@ const taskAction = (page) => page.eval((m) => document.querySelector(`#toolbar .
 const hierRows = (page) => page.eval(() => [...document.querySelectorAll('#hier .row')].filter((r) => r.getClientRects().length)
   .map((r) => [r.querySelector('.lbl').textContent, ...[...r.querySelectorAll('.badge')].map((b) => b.textContent)].join(' ')));
 uiTest('#799 Tasks ▸ Edit: one design tree (the design, no constraints: #1250), no views; Check of the selected module', E, async (page) => {
-  await makeProject(env, { name: 'TasksTree', template: 'blinky' });
+  await makeProject(env, { name: 'TasksTree', template: 'blinky-fpga' });
   await page.setViewport(1366, 768);
   await tasksInterface(page);
   await page.openProject('TasksTree');
@@ -376,7 +376,7 @@ uiTest('#799 Tasks ▸ Edit: one design tree (the design, no constraints: #1250)
 
 // #991: a task's dot is explained by its button's tooltip (the task and its state), in English and Portuguese
 uiTest('#991 Tasks: a task\'s dot explained by its button\'s tooltip; in Portuguese', E, async (page) => {
-  await makeProject(env, { name: 'TasksDot', template: 'gates' });
+  await makeProject(env, { name: 'TasksDot', template: 'gates-fpga' });
   await page.setViewport(1366, 768);
   await tasksInterface(page);
   await page.openProject('TasksDot');
@@ -447,7 +447,7 @@ uiTest('#993 #2805 Check Schematic\'s errors and warnings in the console, under 
 // #1042: no project chip in the header, in any interface (a project is opened from File and the Start page, its
 // name is in Design)
 uiTest('#1042 no project chip in the header', E, async (page) => {
-  await makeProject(env, { name: 'TasksChip', template: 'gates' });
+  await makeProject(env, { name: 'TasksChip', template: 'gates-fpga' });
   await page.setViewport(1366, 768);
   await tasksInterface(page);
   await page.openProject('TasksChip');
@@ -460,7 +460,7 @@ uiTest('#1042 no project chip in the header', E, async (page) => {
 // #800: Simulate gives the waves the screen (ISim's title bar is the task's; its Instances and Objects the task's
 // side panel, folded at first; no Design pane) and runs the test bench whatever is selected, the model chosen
 uiTest('#800 Tasks ▸ Simulate: the waves get the screen; Simulate runs the test bench, the model in the task\'s bar', E, async (page) => {
-  await makeProject(env, { name: 'TasksSim', template: 'blinky' });
+  await makeProject(env, { name: 'TasksSim', template: 'blinky-fpga' });
   await page.setViewport(1366, 768);
   await tasksInterface(page);
   await page.openProject('TasksSim');
@@ -529,7 +529,7 @@ const boardFit = (page) => page.eval(() => {
     side: side.getClientRects().length ? (sr.left >= wr.right - 1 ? 'beside' : sr.top >= wr.bottom - 1 ? 'below' : 'over') : 'folded' };
 });
 uiTest('#801 #2713 Tasks ▸ Emulate: the board fits, its switches and buttons on screen; its Watch beside the board or over it behind ☰ Properties', E, async (page) => {
-  await makeProject(env, { name: 'TasksEmu', template: 'blinky' });
+  await makeProject(env, { name: 'TasksEmu', template: 'blinky-fpga' });
   await page.setViewport(1680, 1050);   // (a laptop: the side panel, the board and the Watch side by side, #1399)
   await tasksInterface(page);
   await page.openProject('TasksEmu');
@@ -583,7 +583,7 @@ const emuLayout = (page) => page.eval(() => {
     scrollsDown: scrolls('Height'), scrollsAcross: scrolls('Width') };
 });
 uiTest('#1021 #1999 #2666 #2713 Tasks ▸ Emulate: the board fits the window; the VGA monitor wraps below it, scrolling down; the Watch at its right, behind ☰ Properties when narrow', E, async (page) => {
-  await makeProject(env, { name: 'TasksWrap', template: 'vga' });
+  await makeProject(env, { name: 'TasksWrap', template: 'vga-fpga' });
   await page.setViewport(1280, 800);
   await tasksInterface(page);
   await page.openProject('TasksWrap');
@@ -644,7 +644,7 @@ const emuStatus = (page) => page.eval(() => {
 const STAT_EN = /^t = .* · \d{1,3}(,\d{3})+ cycles · [\d.]+ k?Hz \([\d.]+% of real time\)$/;
 const STAT_PT = /^t = .* · \d{1,3}(\u00a0\d{3})+ ciclos · [\d.]+ k?Hz \([\d.]+% do tempo real\)$/;
 uiTest('#3920 Tasks ▸ Emulate: the emulation\'s time, cycles and rate in the emulator\'s status line at its bottom, as the design editors\'; the board\'s line below the board; in Portuguese', E, async (page) => {
-  await makeProject(env, { name: 'TasksStat', template: 'blinky' });
+  await makeProject(env, { name: 'TasksStat', template: 'blinky-fpga' });
   await page.setViewport(1280, 800);
   await tasksInterface(page);
   await page.openProject('TasksStat');
@@ -673,7 +673,7 @@ uiTest('#3920 Tasks ▸ Emulate: the emulation\'s time, cycles and rate in the e
 // #1020: Emulate opens with its Watch shown (the task's side panel open), the design's signals to add; folded by the
 // viewer, it stays folded
 uiTest('#1020 #1399 Tasks ▸ Emulate: the Watch shown at first; the side panel folded, it stays folded, the Watch kept', E, async (page) => {
-  await makeProject(env, { name: 'TasksWatch', template: 'blinky' });
+  await makeProject(env, { name: 'TasksWatch', template: 'blinky-fpga' });
   await page.setViewport(1366, 768);
   await tasksInterface(page);
   await page.openProject('TasksWatch');
@@ -700,7 +700,7 @@ uiTest('#1020 #1399 Tasks ▸ Emulate: the Watch shown at first; the side panel 
 // #1063: Synthesize ▸ View RTL Schematic opens in Implement (its process's task), as the Technology Schematic does
 uiTest('#1063 Tasks ▸ Implement: View RTL Schematic opens in Implement, not in Design', E, async (page) => {
   await env.server.api('PUT', '/api/toolchain', { mode: 'silinx' });
-  await makeProject(env, { name: 'TasksRtl', template: 'gates' });
+  await makeProject(env, { name: 'TasksRtl', template: 'gates-fpga' });
   await page.setViewport(1366, 768);
   await tasksInterface(page);
   await page.openProject('TasksRtl');
@@ -721,7 +721,7 @@ uiTest('#1063 Tasks ▸ Implement: View RTL Schematic opens in Implement, not in
 
 // #1483: a document opens in the task it is asked from: View RTL Schematic from a module's menu in Design opens in Design
 uiTest('#1483 Tasks ▸ Design: View RTL Schematic from a module\'s menu opens in Design, not in Implement', E, async (page) => {
-  await makeProject(env, { name: 'TasksRtlDesign', template: 'gates' });
+  await makeProject(env, { name: 'TasksRtlDesign', template: 'gates-fpga' });
   await page.setViewport(1366, 768);
   await tasksInterface(page);
   await page.openProject('TasksRtlDesign');
@@ -744,7 +744,7 @@ uiTest('#1483 Tasks ▸ Design: View RTL Schematic from a module\'s menu opens i
 
 uiTest('#802 Tasks ▸ Implement: the top\'s Processes, the Design Summary as cards; it comes forward, links to Program', E, async (page) => {
   await env.server.api('PUT', '/api/toolchain', { mode: 'silinx' });
-  await makeProject(env, { name: 'TasksImpl', template: 'blinky' });
+  await makeProject(env, { name: 'TasksImpl', template: 'blinky-fpga' });
   await page.setViewport(1366, 768);
   await tasksInterface(page);
   await page.openProject('TasksImpl');
@@ -795,7 +795,7 @@ uiTest('#802 Tasks ▸ Implement: the top\'s Processes, the Design Summary as ca
 // operation of the PROM shown, no More… (#1025); the programming file's state no line of its own (Program FPGA asks: #1024)
 // (#1172: iMPACT in Implement, the Program task gone)
 uiTest('#803 #1172 Tasks ▸ Implement ▸ iMPACT: the chain and Program; settings folded; every PROM operation shown', E, async (page) => {
-  await makeProject(env, { name: 'TasksProg', template: 'blinky' });
+  await makeProject(env, { name: 'TasksProg', template: 'blinky-fpga' });
   await page.setViewport(1366, 768);
   await tasksInterface(page);
   await page.openProject('TasksProg');
@@ -840,7 +840,7 @@ uiTest('#803 #1172 Tasks ▸ Implement ▸ iMPACT: the chain and Program; settin
 // #876: the activity bar (Start, Design, Files, Libraries) is Edit's: none in the other tasks; Implement's side panel
 // its Processes whichever page Edit left in front; Program no side panel
 uiTest('#876 Tasks: the activity bar in Edit only; Implement\'s Processes whatever page Edit left', E, async (page) => {
-  await makeProject(env, { name: 'TasksBar', template: 'gates' });
+  await makeProject(env, { name: 'TasksBar', template: 'gates-fpga' });
   await page.setViewport(1366, 768);
   await tasksInterface(page);
   await page.openProject('TasksBar');
@@ -874,7 +874,7 @@ uiTest('#876 Tasks: the activity bar in Edit only; Implement\'s Processes whatev
 // #984: Edit's pages (Start, Design, Files, Libraries) are tabs at the top of its side panel, not a column of their own:
 // the open page's name shown, the others' their tooltip; folded, neither; on a narrow screen the same (docked, #1463)
 uiTest('#984 Tasks ▸ Edit: its pages are tabs at the top of the side panel; folded, none; a narrow screen\'s the same; Portuguese', E, async (page) => {
-  await makeProject(env, { name: 'TasksTabs', template: 'gates' });
+  await makeProject(env, { name: 'TasksTabs', template: 'gates-fpga' });
   await page.setViewport(1366, 768);
   await tasksInterface(page);
   await page.openProject('TasksTabs');
@@ -1010,7 +1010,7 @@ uiTest('#917 #1378 Tasks ▸ Simulate: no test bench, the module and the model c
 const procRows = (page) => page.eval(() => [...document.querySelectorAll('#procs .lbl')].filter((l) => l.getClientRects().length).map((l) => l.textContent));
 uiTest('#923 #1172 Tasks ▸ Implement: no Emulate processes, Configure Target Device there; the Design Summary\'s cards do not overlap', E, async (page) => {
   await env.server.api('PUT', '/api/toolchain', { mode: 'silinx' });
-  await makeProject(env, { name: 'TasksCards', template: 'vga' });
+  await makeProject(env, { name: 'TasksCards', template: 'vga-fpga' });
   await tasksInterface(page);
   await page.openProject('TasksCards');
   await page.eval(async () => { window.SilinxApp.S.toolchain = await (await import('/js/api.js')).api.toolchain(); window.SilinxApp.renderProcesses(); });
@@ -1057,7 +1057,7 @@ const shownLines = (page) => page.eval(() => [...document.querySelectorAll('#con
 const pressed = (page) => page.eval(() => [...document.querySelectorAll('#mc-filters .filt[aria-pressed="true"]')].map((b) => b.dataset.src));
 
 uiTest('Tasks: the message centre: every line\'s source, the filter following the task, ISim\'s console and command line in it', E, async (page) => {
-  await makeProject(env, { name: 'TasksMsgs', template: 'blinky' });
+  await makeProject(env, { name: 'TasksMsgs', template: 'blinky-fpga' });
   await page.setViewport(1366, 768);
   await tasksInterface(page);
   await page.openProject('TasksMsgs');
@@ -1144,7 +1144,7 @@ uiTest('#1149 #6331 without a development build: no View ▸ Interface (the Sili
     assert.ok((await shown(page, '#task-switch')) || (await shown(page, '#task-tabs')), stored);
   }
   // (a project opened: the start-up checks' warnings, which depend on the computer, are cleared)
-  await makeProject(env, { name: 'TasksStored', template: 'gates' });
+  await makeProject(env, { name: 'TasksStored', template: 'gates-fpga' });
   await page.openProject('TasksStored');
   await noWarnings(page);
 });
@@ -1173,13 +1173,13 @@ uiTest('#2451 #6331 a stored modern, ise or classic opens the Silinx interface, 
   assert.match(await page.eval(() => window.__console()), /A interface ao estilo ISE foi retirada: o Silinx abre na interface Silinx\./);
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en'));
   // (a project opened: the start-up checks' warnings, which depend on the computer, are cleared)
-  await makeProject(env, { name: 'OldIds', template: 'gates' });
+  await makeProject(env, { name: 'OldIds', template: 'gates-fpga' });
   await page.openProject('OldIds');
   await noWarnings(page);
 });
 
 uiTest('#882 Tasks: Simulate and Emulate, their side panel open or folded, have no empty column where the Design pane is', E, async (page) => {
-  await makeProject(env, { name: 'TasksLeft', template: 'blinky' });
+  await makeProject(env, { name: 'TasksLeft', template: 'blinky-fpga' });
   await page.setViewport(1366, 768);
   await tasksInterface(page);
   await page.openProject('TasksLeft');
@@ -1225,7 +1225,7 @@ uiTest('#882 Tasks: Simulate and Emulate, their side panel open or folded, have 
 // #1162: Implement's Processes for a project with no top module, opened after one with its processes and states: none of
 // the last project's
 uiTest('#1162 Tasks ▸ Implement: a project with no top opened after another shows none of its processes', E, async (page) => {
-  await makeProject(env, { name: 'ImplFull', template: 'blinky' });
+  await makeProject(env, { name: 'ImplFull', template: 'blinky-fpga' });
   await makeProject(env, { name: 'ImplEmpty' });
   await tasksInterface(page);
   await page.openProject('ImplFull');
@@ -1245,7 +1245,7 @@ uiTest('#1162 Tasks ▸ Implement: a project with no top opened after another sh
 // #1208: Implement's Processes are the top's, whatever the Design pane selects while Implement is in front (a drawing,
 // the UCF, the project; the tree redrawn, its selection restored); the selection's again in Design
 uiTest('#1208 Tasks ▸ Implement: the top\'s processes whatever is selected in the Design pane; the selection\'s in Design', E, async (page) => {
-  await makeProject(env, { name: 'ImplSel', template: 'gates' });
+  await makeProject(env, { name: 'ImplSel', template: 'gates-fpga' });
   await page.setViewport(1366, 768);
   await tasksInterface(page);
   await page.openProject('ImplSel');
@@ -1277,7 +1277,7 @@ uiTest('#1208 Tasks ▸ Implement: the top\'s processes whatever is selected in 
 // Design's); in Portuguese
 // #1207: the tab named Implementation (#1257), across the panel's width
 uiTest('#1159 #1160 #1207 Tasks: no heading under the side panel\'s tabs; Implement\'s Processes under its tab, Implementation, the panel\'s width, without the top\'s drawing', E, async (page) => {
-  await makeProject(env, { name: 'TasksHeads', template: 'gates' });
+  await makeProject(env, { name: 'TasksHeads', template: 'gates-fpga' });
   await page.setViewport(1366, 768);
   await tasksInterface(page);
   await page.openProject('TasksHeads');
@@ -1314,7 +1314,7 @@ uiTest('#1159 #1160 #1207 Tasks: no heading under the side panel\'s tabs; Implem
 // #1309, #5939: Design's Close Project, in the project's row's menu (a bar under the tree before #5939); the tree's empty
 // space's menu; Portuguese; no bar in either interface
 uiTest('#1309 #1384 #5939 Tasks ▸ Design: no bar under the tree, Close Project in the project\'s menu; the tree\'s empty space\'s menu; Portuguese', E, async (page) => {
-  await makeProject(env, { name: 'TasksClose', template: 'gates' });
+  await makeProject(env, { name: 'TasksClose', template: 'gates-fpga' });
   await page.setViewport(1366, 768);
   await tasksInterface(page);
   await page.openProject('TasksClose');
@@ -1349,7 +1349,7 @@ uiTest('#1309 #1384 #5939 Tasks ▸ Design: no bar under the tree, Close Project
 // selects; disabled with no top; a bar under the tree before #5939); no Create Test Bench (Wizard) in a module's right-click
 // menu; Portuguese
 uiTest('#1329 #1330 #5939 Tasks ▸ Design: Check Design in the project\'s and the device\'s menus, the top\'s Check Syntax; no Create Test Bench in a module\'s menu; Portuguese', E, async (page) => {
-  await makeProject(env, { name: 'TasksCheckDesign', template: 'gates' });
+  await makeProject(env, { name: 'TasksCheckDesign', template: 'gates-fpga' });
   await page.setViewport(1366, 768);
   await tasksInterface(page);
   await page.openProject('TasksCheckDesign');
@@ -1390,7 +1390,7 @@ uiTest('#1329 #1330 #5939 Tasks ▸ Design: Check Design in the project\'s and t
 uiTest('#1321 Tasks: no menu bar, the toolbar in the header in its place, without Stop, Toolchain Settings and About', E, async (page) => {
   await page.setViewport(1366, 768);
   await tasksInterface(page);
-  await makeProject(env, { name: 'TasksToolbar', template: 'gates' });
+  await makeProject(env, { name: 'TasksToolbar', template: 'gates-fpga' });
   await page.openProject('TasksToolbar');
   const L = () => page.eval(() => {
     const vis = (e) => !!e && e.getClientRects().length > 0, tb = document.getElementById('toolbar');
@@ -1405,7 +1405,7 @@ uiTest('#1321 Tasks: no menu bar, the toolbar in the header in its place, withou
 // #1337: a reload comes back to the task in front, also one with no document of its own (Implement with no top), whatever
 // task the reopened documents (a simulation) bring forward
 uiTest('#1337 Tasks: a reload in Implement with no top module comes back in Implement, not in Simulate (its simulation reopened)', E, async (page) => {
-  await makeProject(env, { name: 'TasksReloadImpl', template: 'blinky' });
+  await makeProject(env, { name: 'TasksReloadImpl', template: 'blinky-fpga' });
   await page.setViewport(1366, 768);
   await tasksInterface(page);
   await page.openProject('TasksReloadImpl');
@@ -1431,7 +1431,7 @@ uiTest('#1337 Tasks: a reload in Implement with no top module comes back in Impl
 // #1339: a reload reopens the documents out of sight: every document brought to the front before the last one was, while
 // the work area was hidden; shown again at the end, where the user was
 uiTest('#1339 Tasks: a reload reopens the documents out of sight, the work area shown once where the user was', E, async (page) => {
-  await makeProject(env, { name: 'TasksReloadHidden', template: 'blinky' });
+  await makeProject(env, { name: 'TasksReloadHidden', template: 'blinky-fpga' });
   await page.setViewport(1366, 768);
   await tasksInterface(page);
   await page.openProject('TasksReloadHidden');
@@ -1458,7 +1458,7 @@ uiTest('#1339 Tasks: a reload reopens the documents out of sight, the work area 
 // #1403: a reload at start-up shows nothing of the project opening: the app hidden from the first paint until it is back
 // where the user was (its task, its document in front, its side panel), then shown once
 uiTest('#1403 Tasks: a reload shows the app only once back where the user was, nothing of the project opening', E, async (page) => {
-  await makeProject(env, { name: 'TasksReloadStill', template: 'blinky' });
+  await makeProject(env, { name: 'TasksReloadStill', template: 'blinky-fpga' });
   await page.setViewport(1366, 768);
   await tasksInterface(page);
   await page.openProject('TasksReloadStill');
@@ -1483,7 +1483,7 @@ uiTest('#1403 Tasks: a reload shows the app only once back where the user was, n
 
 // #1289: a task with no document open has no tab bar (Simulate with no test bench yet: its page alone)
 uiTest('#1289 Tasks: no tab bar while the task has no document open (Simulate with no test bench); shown with one', E, async (page) => {
-  await makeProject(env, { name: 'TasksNoTabs', template: 'gates', files: {}, roles: {} });
+  await makeProject(env, { name: 'TasksNoTabs', template: 'gates-fpga', files: {}, roles: {} });
   await page.setViewport(1366, 768);
   await tasksInterface(page);
   await page.openProject('TasksNoTabs');
@@ -1509,7 +1509,7 @@ uiTest('#1289 Tasks: no tab bar while the task has no document open (Simulate wi
 // #1265: Implement's processes: no Generate Post-… Simulation Model (Simulate generates them); the constraints' text in
 // Implement (I/O Pin Planning's Text view since #5642, Edit Constraints (Text) of before)
 uiTest('#1265 #5642 Tasks ▸ Implement: no Generate Post-… Simulation Model processes; I/O Pin Planning\'s Text view, the UCF, in Implement', E, async (page) => {
-  await makeProject(env, { name: 'TasksImplProcs', template: 'blinky' });
+  await makeProject(env, { name: 'TasksImplProcs', template: 'blinky-fpga' });
   await page.setViewport(1366, 768);
   await tasksInterface(page);
   await page.openProject('TasksImplProcs');
@@ -1536,8 +1536,8 @@ uiTest('#1265 #5642 Tasks ▸ Implement: no Generate Post-… Simulation Model p
 // #1171: a project opens in Design (its Design page), whatever task its documents (the Design Summary: Implement's)
 // or the last session left in front: opened from the app, or again at start-up after a reload
 uiTest('#1171 #1191 Tasks: a project opens in Design, its Design page; at start-up where the user was; what is opened right after it in front', E, async (page) => {
-  await makeProject(env, { name: 'TasksOpenA', template: 'blinky' });
-  await makeProject(env, { name: 'TasksOpenB', template: 'gates' });
+  await makeProject(env, { name: 'TasksOpenA', template: 'blinky-fpga' });
+  await makeProject(env, { name: 'TasksOpenB', template: 'gates-fpga' });
   await page.setViewport(1366, 768);
   await tasksInterface(page);
   const where = () => page.eval(() => [document.documentElement.dataset.task, document.querySelector('#left-tabs .tab.active')?.dataset.page]);
@@ -1570,7 +1570,7 @@ uiTest('#1171 #1191 Tasks: a project opens in Design, its Design page; at start-
 // #1218: the side panel, messages and maximize buttons in the header, right of the theme button, at its right end;
 // none in the toolbar's task bar; they still fold and maximize
 uiTest('#1218 Tasks: the layout buttons at the top right, after the theme button', E, async (page) => {
-  await makeProject(env, { name: 'TasksView', template: 'gates' });
+  await makeProject(env, { name: 'TasksView', template: 'gates-fpga' });
   await page.setViewport(1366, 768);
   await tasksInterface(page);
   await page.openProject('TasksView');
@@ -1607,7 +1607,7 @@ uiTest('#1260 Tasks: with no project, Simulate, Emulate and Implement are off an
   await page.eval(() => document.querySelector('#task-switch .task-btn[data-task="impl"]').click());
   assert.equal(await page.eval(() => document.documentElement.dataset.task), 'edit');
   // a project: every task on
-  await makeProject(env, { name: 'TasksNoPj', template: 'blinky' });
+  await makeProject(env, { name: 'TasksNoPj', template: 'blinky-fpga' });
   await page.openProject('TasksNoPj');
   await page.waitFor(() => [...document.querySelectorAll('#task-switch .task-btn')].every((b) => !b.disabled), [], { what: 'the tasks on' });
   await page.click('#task-switch .task-btn[data-task="sim"]');
@@ -1623,7 +1623,7 @@ uiTest('#1260 Tasks: with no project, Simulate, Emulate and Implement are off an
 // #1398, #5939: Implement's I/O Pin Planning and Program FPGA, the project's and the device's menus' (a bar above its
 // Processes before #5939); Program FPGA iMPACT's (the design implemented first when it is not); Portuguese
 uiTest('#1398 #5939 Tasks ▸ Implement: I/O Pin Planning and Program FPGA in the project\'s and the device\'s menus, no bar; Portuguese', E, async (page) => {
-  await makeProject(env, { name: 'TasksImplBar', template: 'blinky' });
+  await makeProject(env, { name: 'TasksImplBar', template: 'blinky-fpga' });
   await page.setViewport(1366, 768);
   await tasksInterface(page);
   await page.openProject('TasksImplBar');
@@ -1663,7 +1663,7 @@ uiTest('#1398 #5939 Tasks ▸ Implement: I/O Pin Planning and Program FPGA in th
 // how far in its first row starts; Simulate's with a simulation as with none; the Start page's buttons a bar as the
 // others', its commands' icons shown; the Files page's rows as the trees'
 for (const theme of ['light', 'dark']) uiTest(`#1409 Tasks (${theme}): the side panels of Design, Simulate, Emulate and Implement alike (width, background, text, tabs, bars, rows)`, E, async (page) => {
-  await makeProject(env, { name: `TasksAlike-${theme}`, template: 'blinky' });
+  await makeProject(env, { name: `TasksAlike-${theme}`, template: 'blinky-fpga' });
   await page.setViewport(1440, 900);
   await page.eval((t) => localStorage.setItem('silinx.theme', t), theme);
   await tasksInterface(page);
@@ -1730,7 +1730,7 @@ for (const theme of ['light', 'dark']) uiTest(`#1409 Tasks (${theme}): the side 
 // #1564: a maximized task whose last document is closed leaves maximize: its side panel and messages shown again with its
 // page, kept; a document of several closed keeps it maximized
 uiTest('#1564 Tasks: the last document of a maximized task closed shows the side panel and the messages again', E, async (page) => {
-  await makeProject(env, { name: 'TasksMaxClose', template: 'blinky' });
+  await makeProject(env, { name: 'TasksMaxClose', template: 'blinky-fpga' });
   await page.setViewport(1366, 768);
   await tasksInterface(page);
   await page.openProject('TasksMaxClose');
@@ -1772,7 +1772,7 @@ uiTest('#1564 Tasks: the last document of a maximized task closed shows the side
 }, { build: DEV });
 
 uiTest('#2492 Tasks: a document closed brings the task\'s own last document forward, not another task\'s opened after it', E, async (page) => {
-  await makeProject(env, { name: 'TasksCloseOwn', template: 'blinky' });
+  await makeProject(env, { name: 'TasksCloseOwn', template: 'blinky-fpga' });
   await page.setViewport(1366, 768);
   await tasksInterface(page);
   await page.openProject('TasksCloseOwn');
@@ -1823,7 +1823,7 @@ const front = (page) => page.eval(() => ({ task: document.documentElement.datase
   shown: [...document.querySelectorAll('#workspace > .doc')].filter((d) => d.getClientRects().length).length }));
 // (the constraints opened by I/O Pin Planning, Edit Constraints (Text) gone from the tree, #5642)
 uiTest('#4021 Tasks: the Design Summary loaded late opens behind I/O Pin Planning opened meanwhile in Implement', E, async (page) => {
-  await makeProject(env, { name: 'TasksLateSummaryUcf', template: 'blinky' });
+  await makeProject(env, { name: 'TasksLateSummaryUcf', template: 'blinky-fpga' });
   await page.setViewport(1366, 768);
   await tasksInterface(page);
   const hold = await holdSummaryJs(page);
@@ -1841,7 +1841,7 @@ uiTest('#4021 Tasks: the Design Summary loaded late opens behind I/O Pin Plannin
   await noWarnings(page);
 }, { build: DEV, skip: chromeOnly });
 uiTest('#4021 Tasks: the Design Summary loaded late takes no one back to Implement: the simulation started meanwhile stays in front', E, async (page) => {
-  await makeProject(env, { name: 'TasksLateSummarySim', template: 'blinky' });
+  await makeProject(env, { name: 'TasksLateSummarySim', template: 'blinky-fpga' });
   await page.setViewport(1366, 768);
   await tasksInterface(page);
   const hold = await holdSummaryJs(page);

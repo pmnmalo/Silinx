@@ -50,7 +50,7 @@ uiTest('#5284 start-up with no project: the Start page from the first paint, the
 }, { skip: chromeOnly });
 
 uiTest('#5284 a project reopened at start-up: on its Design page; Close Project: the Start page, the Design pane empty', E, async (page) => {
-  await makeProject(env, { name: 'NoFlash', template: 'gates' });
+  await makeProject(env, { name: 'NoFlash', template: 'gates-fpga' });
   await page.setViewport(1366, 768);
   await page.openProject('NoFlash');
   await page.send('Page.addScriptToEvaluateOnNewDocument', { source: WATCH });

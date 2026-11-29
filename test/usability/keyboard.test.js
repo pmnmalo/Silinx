@@ -113,7 +113,7 @@ const FSM_KIT = drawKit('fsm', (page, b) => {
 const state = (d, name) => d.states.find((x) => x.name === name);
 
 uiTest('usability: keyboard: the traffic\'s state diagram: opened from the Design tree, zoomed by its keys, a state renamed and a condition edited in its transition table, Check, Undo and Redo; no mouse', E, async (page) => {
-  const { K, lines } = await keyProject(page, 'UsabKeyFsm', { template: 'traffic' });
+  const { K, lines } = await keyProject(page, 'UsabKeyFsm', { template: 'traffic-fpga' });
   await K.treeTo('u_fsm');
   await page.key('Enter');
   await page.waitFor(() => window.Silinx.active?.fsmEditor, [], { what: 'the state diagram' });
@@ -167,7 +167,7 @@ const GATES_SIM = ["Top-level simulation module set to 'tb_gates'.", 'Started : 
   'Simulator is doing circuit initialization process.', 'Finished circuit initialization process.', 'SSim> run 1 us', 'at 160 ns: Note: Simulation finished OK (tb_gates.vhd:49)'];
 
 uiTest('usability: keyboard: the gates\' bench simulated from the menus, its waves read by the keys (a row, its changes, zoom, a marker, the full view); no mouse', E, async (page) => {
-  const { K, lines } = await keyProject(page, 'UsabKeyWaves', { template: 'gates' });
+  const { K, lines } = await keyProject(page, 'UsabKeyWaves', { template: 'gates-fpga' });
   // the Simulate task's button (Tab, Enter), its panel's Simulate tb_gates
   await K.tabTo('#task-switch .task-btn[data-task="sim"]');
   await page.key('Enter');

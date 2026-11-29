@@ -22,7 +22,7 @@ const fails = async (name, args, message) => { const r = await call(name, args);
 
 before(async () => {
   tmp = await scratchEnv('silinx-mcp-capture-');
-  await ok('new_project_from_example', { name: 'b', example: 'blinky' });
+  await ok('new_project_from_example', { name: 'b', example: 'blinky-fpga' });
   await ok('new_project', { name: 'empty', board: 'basys2' });
 });
 after(() => fs.rmSync(tmp, { recursive: true, force: true }));
@@ -67,7 +67,7 @@ test('capture_settings\'s refusals: a signal not in the design, the XC3S100E\'s 
 });
 
 test('#3176 Implement inserts the capture (Silinx toolchain): blinky\'s bitstream with the core on BSCAN_SPARTAN3, no warning; the Design Summary\'s capture', { timeout: 600000 }, async () => {
-  await ok('new_project_from_example', { name: 'bi', example: 'blinky' });
+  await ok('new_project_from_example', { name: 'bi', example: 'blinky-fpga' });
   await ok('capture_settings', { project: 'bi', probes: ['u_knight.count', 'u_knight.dir'], clock: 'clk', depth: 1024, pre: 64,
     trigger: { combine: 'and', conditions: [{ probe: 'u_knight.dir', op: 'rise' }, { probe: 'u_knight.count', op: '=', value: 20 }] } });
   const run = await ok('run_process', { project: 'bi', process: 'bitstream', toolchain: 'silinx' });
@@ -91,7 +91,7 @@ test('#3176 the capture in an ISE or Vivado run: said, the design implemented wi
 
 // #3481: a design with no clock (gates, combinational) captured on the board's own oscillator (Basys2's MCLK, B8)
 test('#3481 capture_settings clock board: gates (no clock) on the Basys2\'s MCLK, implemented (the port on B8, its period); blinky\'s clk on B8 refused', { timeout: 600000 }, async () => {
-  await ok('new_project_from_example', { name: 'g', example: 'gates' });
+  await ok('new_project_from_example', { name: 'g', example: 'gates-fpga' });
   const s = await ok('capture_settings', { project: 'g', probes: ['sw', 'led'], clock: 'board', depth: 16, trigger: { combine: 'and', conditions: [{ probe: 'sw', op: 'change' }] } });
   assert.deepEqual(s.data.capture.boardClock, { name: 'mclk', label: 'MCLK oscillator (25/50/100 MHz via JP4, default 50 MHz)', pin: 'B8', period: 20, iostandard: 'LVCMOS33', dedicated: false });
   assert.equal(s.data.capture.clock, undefined);
@@ -106,7 +106,7 @@ test('#3481 capture_settings clock board: gates (no clock) on the Basys2\'s MCLK
   assert.ok(fs.existsSync(path.join(P.projectDir('g'), 'build', 'gates.bit')));
   assert.equal((await ok('get_report', { project: 'g' })).data.summary.capture.clock, 'the board\'s clock mclk (B8, 20 ns)');
   // a signal again: the board's clock replaced
-  await ok('new_project_from_example', { name: 'bk', example: 'blinky' });
+  await ok('new_project_from_example', { name: 'bk', example: 'blinky-fpga' });
   await ok('capture_settings', { project: 'bk', probes: ['u_knight.dir'], clock: 'board', depth: 16 });
   const r = await call('run_process', { project: 'bk', process: 'synthesize', toolchain: 'silinx' });
   assert.match(r.text, /capture: the board's clock mclk \(B8, 20 ns\) is the design's port clk already: choose clk as the capture's clock \(Logic Analyzer Settings, capture_settings\)/);

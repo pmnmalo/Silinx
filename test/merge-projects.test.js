@@ -44,7 +44,7 @@ const call = async (name, args) => { const r = (await handle({ jsonrpc: '2.0', i
 // the teacher's project, the student's copy and the student's work given back (a zip)
 let back, made = null;
 const setup = () => (made ||= (async () => {
-  await P.createProject({ name: 'teacher', template: 'traffic' });
+  await P.createProject({ name: 'teacher', template: 'traffic-fpga' });
   const copy = (await exportProjectZip(P, 'teacher', 'silinx', { copy: true })).zip;
   await importProjectEntries(P, 'ana', await gateZip(copy, NODE_CODEC), (m) => new Error(m));
   // ana: a state and its transition, the seven-segment decoder (Verilog)
@@ -108,7 +108,7 @@ test('Undo Merge refused once the project changed since the merge', async () => 
 });
 
 test('the MCP: merge_preview lists the conflicts, merge_contribution refuses with one left and merges once chosen, undo_merge; their results untrusted', async () => {
-  await P.createProject({ name: 'base2', template: 'traffic' });
+  await P.createProject({ name: 'base2', template: 'traffic-fpga' });
   fs.writeFileSync(path.join(tmp, 'exchange', 'base2.zip'), (await exportProjectZip(P, 'base2', 'silinx', { copy: true })).zip);
   assert.equal((await call('import_project', { name: 'bea', from: 'base2.zip' })).isError, false);
   fsm('bea', (m) => { m.transitions[0].cond = 'night and req'; });
@@ -137,7 +137,7 @@ test('the MCP: merge_preview lists the conflicts, merge_contribution refuses wit
 });
 
 test('#4214 the MCP: a text file\'s conflict per hunk in merge_preview, resolved per hunk by merge_contribution; a renamed file merged into its new path', async () => {
-  await P.createProject({ name: 'base3', template: 'traffic' });
+  await P.createProject({ name: 'base3', template: 'traffic-fpga' });
   fs.writeFileSync(path.join(tmp, 'exchange', 'base3.zip'), (await exportProjectZip(P, 'base3', 'silinx', { copy: true })).zip);
   assert.equal((await call('import_project', { name: 'cris', from: 'base3.zip' })).isError, false);
   const T = file('base3', 'src/timer.vhd'), L = file('base3', 'src/lamps.vhd');

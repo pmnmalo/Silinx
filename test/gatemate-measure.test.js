@@ -99,7 +99,7 @@ async function build(design, unpinned) {
 }
 
 test('gates on the CCGM1A1: its 6 ports placed by nextpnr, no clock, no CCF', { timeout: 600000 }, async () => {
-  const n = await exampleNetlist('gates', tmp);
+  const n = await exampleNetlist('gates-fpga', tmp);
   assert.equal(n.mhz, null);
   const r = await build(n, 6);
   assert.deepEqual(r.synth.size, { luts: 3, muxes: 1, ffs: 0, carry: 0, bram: 0, mult: 0, other: [] });
@@ -109,7 +109,7 @@ test('gates on the CCGM1A1: its 6 ports placed by nextpnr, no clock, no CCF', { 
 });
 
 test('blinky on the CCGM1A1: clk on the clock pin, the other 26 ports placed by nextpnr, the global clock (CC_BUFG) at the board\'s 25 MHz met', { timeout: 600000 }, async () => {
-  const n = await exampleNetlist('blinky', tmp);
+  const n = await exampleNetlist('blinky-fpga', tmp);
   assert.equal(n.error, undefined);
   assert.equal(n.mhz, 25);
   const r = await build(n, 26);

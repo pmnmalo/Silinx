@@ -22,7 +22,7 @@ async function editFsm(project, fn) { const m = JSON.parse(await readWs(env, pro
 const lines = async (page, from) => (await page.consoleText()).slice(from).split('\n').map((l) => l.trim()).filter(Boolean);
 
 uiTest('#4206 Merge Contribution…: the files that differ and what is done with each, a conflict chosen, merged, compared, undone; in Portuguese', E, async (page) => {
-  await makeProject(env, { name: 'Teacher', template: 'traffic', board: 'basys2' });
+  await makeProject(env, { name: 'Teacher', template: 'traffic-fpga', board: 'basys2' });
   await page.openProject('Teacher');
   await exportZip(page, 'silinx');
   const copy = path.join(env.tmp, 'teacher-copy.zip');
@@ -100,7 +100,7 @@ uiTest('#4206 Merge Contribution…: the files that differ and what is done with
 });
 
 uiTest('#4214 Merge Contribution…: a text file merged by its lines, the same lines in the merge view (Merge Lines…); in Portuguese', E, async (page) => {
-  await makeProject(env, { name: 'Prof', template: 'traffic', board: 'basys2' });
+  await makeProject(env, { name: 'Prof', template: 'traffic-fpga', board: 'basys2' });
   await page.openProject('Prof');
   await exportZip(page, 'silinx');
   const copy = path.join(env.tmp, 'prof-copy.zip');

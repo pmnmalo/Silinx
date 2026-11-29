@@ -20,8 +20,8 @@ before(async () => {
   ws = process.env.SILINX_WORKSPACE;
   fs.writeFileSync(path.join(tmp, 'gitconfig'), '[user]\n\tname = Ana Aluna\n\temail = ana@example.com\n[init]\n\tdefaultBranch = main\n');
   Object.assign(process.env, { GIT_CONFIG_GLOBAL: path.join(tmp, 'gitconfig'), GIT_CONFIG_NOSYSTEM: '1', HOME: tmp });
-  fs.cpSync(path.join(ROOT, 'examples', 'traffic'), path.join(ws, 'a'), { recursive: true });
-  fs.cpSync(path.join(ROOT, 'examples', 'gates'), path.join(ws, 'b'), { recursive: true });
+  fs.cpSync(path.join(ROOT, 'examples', 'traffic-fpga'), path.join(ws, 'a'), { recursive: true });
+  fs.cpSync(path.join(ROOT, 'examples', 'gates-fpga'), path.join(ws, 'b'), { recursive: true });
   sh(ws, 'init', '--quiet');
   sh(ws, 'symbolic-ref', 'HEAD', 'refs/heads/main');
   sh(ws, 'add', '-A');

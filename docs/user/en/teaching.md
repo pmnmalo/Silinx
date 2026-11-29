@@ -10,25 +10,25 @@ tools.
 The examples go from the first gates to a microprocessor, and a course can follow them, each step a new way to describe
 the same hardware:
 
-1. **Gates and Boolean algebra**: **gates** (a schematic, a function from its Karnaugh map) and a truth table of one's
+1. **Gates and Boolean algebra**: **gates-fpga** (a schematic, a function from its Karnaugh map) and a truth table of one's
    own, its minimal forms and its Karnaugh map ([designing](designing.md)); the guided lab *First steps*.
-2. **Chips on the bench**: **breadboard**, 74LS chips wired on a breadboard and tried live, then resistors, an LED's
+2. **Chips on the bench**: **breadboard-fpga**, 74LS chips wired on a breadboard and tried live, then resistors, an LED's
    current and the oscilloscope ([circuits](circuits.md)).
-3. **State machines**: **traffic** (a state diagram and its lamps' truth table) and **blinky** (an ASM chart), stepped
+3. **State machines**: **traffic-fpga** (a state diagram and its lamps' truth table) and **blinky-fpga** (an ASM chart), stepped
    clock edge by clock edge in Try it, then on the board's emulator.
-4. **HDL and simulation**: **stopwatch** and **clock** in VHDL and Verilog, their test benches and waveforms
+4. **HDL and simulation**: **stopwatch-fpga** and **clock-fpga** in VHDL and Verilog, their test benches and waveforms
    ([simulating](simulating.md)), a module proved equal to another ([verifying](verifying.md)).
-5. **The board**: **pong**, **vga** and **uart**: buttons, displays, a VGA monitor and a serial terminal, emulated and
+5. **The board**: **pong-fpga**, **vga-fpga** and **uart-fpga**: buttons, displays, a VGA monitor and a serial terminal, emulated and
    then on a real board ([boards](boards.md)).
-6. **C to hardware**: **isqrt**, a C function made into a module ([C and C++ to hardware](hls.md)).
-7. **A processor**: **micro80**, an 8080-compatible microprocessor running its program from a block RAM.
-8. **Everything at once**: **lock**, a combination lock made of every kind of source.
+6. **C to hardware**: **isqrt-fpga**, a C function made into a module ([C and C++ to hardware](hls.md)).
+7. **A processor**: **micro80-fpga**, an 8080-compatible microprocessor running its program from a block RAM.
+8. **Everything at once**: **lock-fpga**, a combination lock made of every kind of source.
 
 Each example opens as a new project (*New Project…*) or from a link on a slide; [the examples](examples.md) says what
 each holds and teaches. The same design in two forms compares them: the Circuit versions (traffic-circuit,
 blinky-circuit, stopwatch-circuit, lock-circuit) are drawings only.
 
-![New Project: starting from the traffic example](../../images/new-project.webp)
+![New Project: starting from the traffic-fpga example](../../images/new-project.webp)
 
 ## Guided labs
 

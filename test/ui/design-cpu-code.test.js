@@ -13,7 +13,7 @@ let env;
 before(async () => { env = await setupUi(); });
 after(async () => { await env?.teardown?.(); });
 const E = () => env;
-const LOCK = (() => { const d = JSON.parse(fs.readFileSync(new URL('../../examples/lock/src/lock.fsm.json', import.meta.url), 'utf8')); delete d.generatedFile; return d; })();
+const LOCK = (() => { const d = JSON.parse(fs.readFileSync(new URL('../../examples/lock-fpga/src/lock.fsm.json', import.meta.url), 'utf8')); delete d.generatedFile; return d; })();
 const BROKEN = { ...LOCK, name: 'broken', transitions: LOCK.transitions.map((t, i) => (i ? t : { ...t, cond: `${t.cond} &&` })) };
 const badges = (page, label) => page.eval((l) => [...[...document.querySelectorAll('#hier .row')].find((r) => r.querySelector('.lbl')?.textContent.trim() === l).querySelectorAll('.badge')].map((b) => [b.textContent, b.title, b.classList.contains('warn')]), label);
 const lines = (page) => page.eval(() => [...document.querySelectorAll('#console-log .ln')].map((l) => l.textContent));

@@ -16,7 +16,7 @@ before(async () => {
   if (env.skip) return;
   site = await buildSite(env.tmp);
   if (site.skip) return;
-  await fs.writeFile(path.join(site.site, 'framer.html'), '<!doctype html><title>Framer</title><iframe src="index.html#open=example:gates&view=try" style="width: 800px; height: 400px"></iframe>\n');
+  await fs.writeFile(path.join(site.site, 'framer.html'), '<!doctype html><title>Framer</title><iframe src="index.html#open=example:gates-fpga&view=try" style="width: 800px; height: 400px"></iframe>\n');
 });
 after(async () => { site?.close?.(); await env?.teardown?.(); });
 const E = () => (site?.skip ? { skip: site.skip } : env);
@@ -32,8 +32,8 @@ const notice = (page) => page.waitFor(() => {
 
 uiTest('#3041 the site in another page\'s frame: the app does not start, a notice with a link to open it in a tab of its own (English, Portuguese); not framed, it starts', E, async (page) => {
   await page.goto(`${site.url}framer.html`);
-  const href = `${site.url}index.html#open=example:gates&view=try`;
-  const app = [false, false, false, '#open=example:gates&view=try'];
+  const href = `${site.url}index.html#open=example:gates-fpga&view=try`;
+  const app = [false, false, false, '#open=example:gates-fpga&view=try'];
   assert.deepEqual(await notice(page), { text: 'Silinx does not open inside another site\'s page.', link: 'Open Silinx in a tab of its own', href, target: '_blank', rel: 'noopener noreferrer', lang: 'en', app });
   // the language of the interface's preference (web/js/i18n.js's, not loaded yet)
   await page.eval(() => localStorage.setItem('silinx.lang', 'pt'));

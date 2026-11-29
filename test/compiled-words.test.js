@@ -173,40 +173,40 @@ async function same(design, label) {
 // (chains, registers made words, cells before and after)
 // (Yosys 0.71's netlists, #5634)
 const EXPECTED = {
-  gates: { chains: 0, registers: 0, cells: [1, 1] },
-  breadboard: { chains: 0, registers: 0, cells: [20, 20] },
-  traffic: { chains: 2, registers: 2, cells: [313, 157] },
-  blinky: { chains: 3, registers: 3, cells: [473, 325] },
-  pong: { chains: 7, registers: 7, cells: [1218, 669] },
-  stopwatch: { chains: 9, registers: 9, cells: [945, 382] },   // (#5654: its to_decimal a register of its value per multiplier)
-  clock: { chains: 6, registers: 6, cells: [918, 496] },
-  vga: { chains: 2, registers: 2, cells: [458, 386] },
-  isqrt: { chains: 1, registers: 1, cells: [353, 300] },
-  uart: { chains: 3, registers: 3, cells: [588, 445] },
-  micro80: { chains: 2, registers: 2, cells: [764, 630] },
-  lock: { chains: 4, registers: 4, cells: [679, 395] },   // (#5654: typed.cpp's 12-bit register; #5841: penalty's table constants, typed's arguments not latched: 735, 451 before)
+  'gates-fpga': { chains: 0, registers: 0, cells: [1, 1] },
+  'breadboard-fpga': { chains: 0, registers: 0, cells: [20, 20] },
+  'traffic-fpga': { chains: 2, registers: 2, cells: [313, 157] },
+  'blinky-fpga': { chains: 3, registers: 3, cells: [473, 325] },
+  'pong-fpga': { chains: 7, registers: 7, cells: [1218, 669] },
+  'stopwatch-fpga': { chains: 9, registers: 9, cells: [945, 382] },   // (#5654: its to_decimal a register of its value per multiplier)
+  'clock-fpga': { chains: 6, registers: 6, cells: [918, 496] },
+  'vga-fpga': { chains: 2, registers: 2, cells: [458, 386] },
+  'isqrt-fpga': { chains: 1, registers: 1, cells: [353, 300] },
+  'uart-fpga': { chains: 3, registers: 3, cells: [588, 445] },
+  'micro80-fpga': { chains: 2, registers: 2, cells: [764, 630] },
+  'lock-fpga': { chains: 4, registers: 4, cells: [679, 395] },   // (#5654: typed.cpp's 12-bit register; #5841: penalty's table constants, typed's arguments not latched: 735, 451 before)
 };
 // (#659, #670: the equalities with a constant; the tables (their inputs at most, their words, their outputs), the
 // cells before and after; the registers wordLevel made again of the flip-flops the tables feed)
 const TABLES = {
-  gates: [0, { tables: 0, inputs: 12, words: 0, outputs: 0, cells: [1, 1] }, 0],
-  breadboard: [0, { tables: 1, inputs: 12, words: 64, outputs: 5, cells: [20, 9] }, 1],
-  traffic: [4, { tables: 12, inputs: 12, words: 13144, outputs: 43, cells: [145, 54] }, 5],
-  blinky: [3, { tables: 24, inputs: 12, words: 11752, outputs: 62, cells: [321, 128] }, 10],
-  pong: [9, { tables: 84, inputs: 11, words: 43844, outputs: 164, cells: [634, 314] }, 9],
-  stopwatch: [8, { tables: 42, inputs: 12, words: 28960, outputs: 70, cells: [355, 244] }, 4],   // (#5654: its to_decimal's registers)
-  clock: [7, { tables: 31, inputs: 12, words: 20256, outputs: 94, cells: [464, 152] }, 4],
-  vga: [2, { tables: 20, inputs: 12, words: 38368, outputs: 54, cells: [385, 107] }, 2],
-  isqrt: [1, { tables: 35, inputs: 12, words: 22512, outputs: 78, cells: [296, 131] }, 5],
-  uart: [5, { tables: 50, inputs: 11, words: 23536, outputs: 97, cells: [433, 219] }, 6],
-  micro80: [2, { tables: 119, inputs: 10, words: 50088, outputs: 199, cells: [619, 440] }, 5],
-  lock: [4, { tables: 64, inputs: 12, words: 21192, outputs: 97, cells: [371, 194] }, 5],   // (#5654: typed.cpp's 12-bit register; #5841: 5, 76 tables, 426 / 231 cells, 9 before)
+  'gates-fpga': [0, { tables: 0, inputs: 12, words: 0, outputs: 0, cells: [1, 1] }, 0],
+  'breadboard-fpga': [0, { tables: 1, inputs: 12, words: 64, outputs: 5, cells: [20, 9] }, 1],
+  'traffic-fpga': [4, { tables: 12, inputs: 12, words: 13144, outputs: 43, cells: [145, 54] }, 5],
+  'blinky-fpga': [3, { tables: 24, inputs: 12, words: 11752, outputs: 62, cells: [321, 128] }, 10],
+  'pong-fpga': [9, { tables: 84, inputs: 11, words: 43844, outputs: 164, cells: [634, 314] }, 9],
+  'stopwatch-fpga': [8, { tables: 42, inputs: 12, words: 28960, outputs: 70, cells: [355, 244] }, 4],   // (#5654: its to_decimal's registers)
+  'clock-fpga': [7, { tables: 31, inputs: 12, words: 20256, outputs: 94, cells: [464, 152] }, 4],
+  'vga-fpga': [2, { tables: 20, inputs: 12, words: 38368, outputs: 54, cells: [385, 107] }, 2],
+  'isqrt-fpga': [1, { tables: 35, inputs: 12, words: 22512, outputs: 78, cells: [296, 131] }, 5],
+  'uart-fpga': [5, { tables: 50, inputs: 11, words: 23536, outputs: 97, cells: [433, 219] }, 6],
+  'micro80-fpga': [2, { tables: 119, inputs: 10, words: 50088, outputs: 199, cells: [619, 440] }, 5],
+  'lock-fpga': [4, { tables: 64, inputs: 12, words: 21192, outputs: 97, cells: [371, 194] }, 5],   // (#5654: typed.cpp's 12-bit register; #5841: 5, 76 tables, 426 / 231 cells, 9 before)
 };
 // (#670: the part of its operations a step evaluates at most, as the profile estimates it: clock's and vga's models,
 // their display's and their pixel clock's logic changing at every other step, unguarded; blinky's display refresh
 // counter at every step, #983; isqrt's machine, called again and again, at every step; micro80's processor too)
 // (traffic: its display's and its timer's counters, of its own generics, at every step, #3710)
-const WORK = { gates: 1, breadboard: 1, traffic: 1, blinky: 0.45, pong: 0.5, stopwatch: 0.2, clock: 1, vga: 1, isqrt: 1, uart: 1, micro80: 1, lock: 1 };
+const WORK = { 'gates-fpga': 1, 'breadboard-fpga': 1, 'traffic-fpga': 1, 'blinky-fpga': 0.45, 'pong-fpga': 0.5, 'stopwatch-fpga': 0.2, 'clock-fpga': 1, 'vga-fpga': 1, 'isqrt-fpga': 1, 'uart-fpga': 1, 'micro80-fpga': 1, 'lock-fpga': 1 };
 test('#650 #659 every example\'s Post-Synthesis Simulation Model at word level, its irregular logic as tables: the same outputs as bit by bit', { timeout: 600000 }, async () => {
   for (const name of EXAMPLES) {
     const { postsynth } = await models(name, ['postsynth']);
@@ -220,7 +220,7 @@ test('#650 #659 every example\'s Post-Synthesis Simulation Model at word level, 
 // (on a shared CI runner the two measurements vary with its load, #909: 6 against 5, 4 against 4 million cycles a
 // second: there the ratio is reported, not checked; the work the activity saves is checked above, deterministically)
 test('#670 speed: pong\'s Post-Synthesis Simulation Model, at least 1.4 times as fast with the activity as without it', { timeout: 300000 }, async (t) => {
-  const { postsynth } = await models('pong', ['postsynth']);
+  const { postsynth } = await models('pong-fpga', ['postsynth']);
   const { json, top, warnings } = await netlistOf(postsynth, { run: yosysNode });
   assert.deepEqual(warnings, []);
   const sims = [true, false].map(activity => new CompiledSim(compileNetlist(json, { top, activity })));
@@ -234,7 +234,7 @@ test('#670 speed: pong\'s Post-Synthesis Simulation Model, at least 1.4 times as
   for (const p of postsynth.top.ports.filter(x => x.dir === 'out')) assert.equal(sims[0].get(p.name), sims[1].get(p.name), p.name);
 });
 test('#650 #659 blinky\'s post-translate, post-map and post-place & route models at word level, with tables (SIMPRIM; the router\'s LUT pins in any order)', { timeout: 600000 }, async () => {
-  const m = await models('blinky', ['synth', 'translate', 'posttrans', 'map', 'postmap', 'par', 'trce', 'postpar']);
+  const m = await models('blinky-fpga', ['synth', 'translate', 'posttrans', 'map', 'postmap', 'par', 'trce', 'postpar']);
   // (postpar: the design nextpnr routed, #2137: a constant on routing; postmap since #2530: that design without its
   // routing, so the same cells)
   const want = { posttrans: [473, 325], postmap: [541, 361], postpar: [541, 361] };

@@ -43,7 +43,7 @@ const setField = (page, sel, value) => page.eval((ed, sel, value) => {
 const term = (page, id) => page.eval((ed, id) => document.querySelector(`${ed} .sys-term-out[data-term="${id}"]`)?.textContent ?? null, ED, id);
 
 uiTest('#5495 #5658 the ESP32 in the System editor: placed, its .py, linked to a terminal; Try it runs it on JSPI, its console a terminal; Portuguese', E, async (page) => {
-  await makeProject(env, { name: 'EspSys', template: 'uart', files: { [FILE]: JSON.stringify(newSystem('esp'), null, 2), 'mcu/main.py': PY, 'mcu/old.hex': ':00000001FF\n' } });
+  await makeProject(env, { name: 'EspSys', template: 'uart-fpga', files: { [FILE]: JSON.stringify(newSystem('esp'), null, 2), 'mcu/main.py': PY, 'mcu/old.hex': ':00000001FF\n' } });
   const pj = await env.server.api('GET', '/api/projects/EspSys');
   delete pj.fileTree;
   await env.server.api('PUT', '/api/projects/EspSys', { ...pj, profile: 'system', board: null, constraints: null, top: null });
@@ -131,7 +131,7 @@ async function runOn(page, backend) {
 
 uiTest('#5658 the same ESP32 on JSPI and in a Worker through Atomics: the same run, each wire\'s bytes at the same times; the console says which', E, async (page) => {
   const sys = await readWs(env, 'EspSys', FILE);
-  await makeProject(env, { name: 'EspTwo', template: 'uart', files: { [FILE]: sys, 'mcu/main.py': TICKS } });
+  await makeProject(env, { name: 'EspTwo', template: 'uart-fpga', files: { [FILE]: sys, 'mcu/main.py': TICKS } });
   const pj = await env.server.api('GET', '/api/projects/EspTwo');
   delete pj.fileTree;
   await env.server.api('PUT', '/api/projects/EspTwo', { ...pj, profile: 'system', board: null, constraints: null, top: null });
@@ -161,7 +161,7 @@ const MACHINE = ['from machine import SPI, I2C, Timer, PWM, Pin', 'import time',
 
 uiTest('#5495 #5658 an ESP32\'s Timer, PWM, SPI and I²C on JSPI and in a Worker: the same run (each bus step\'s end, its result; the Timer\'s times)', E, async (page) => {
   const sys = await readWs(env, 'EspSys', FILE);
-  await makeProject(env, { name: 'EspBus', template: 'uart', files: { [FILE]: sys, 'mcu/main.py': MACHINE } });
+  await makeProject(env, { name: 'EspBus', template: 'uart-fpga', files: { [FILE]: sys, 'mcu/main.py': MACHINE } });
   const pj = await env.server.api('GET', '/api/projects/EspBus');
   delete pj.fileTree;
   await env.server.api('PUT', '/api/projects/EspBus', { ...pj, profile: 'system', board: null, constraints: null, top: null });
@@ -187,7 +187,7 @@ const ASK = ['from machine import Pin', 'led = Pin(2, Pin.OUT)', 'name = input("
 uiTest('#5881 #5884 regression: Try it, an ESP32 asking input(): a line typed into its console read by it, its LED read back; on JSPI and in a Worker', E, async (page) => {
   // (a System of its own: the ESP32 alone, its console its REPL's)
   const sys = JSON.stringify({ format: 'silinx-system', version: 2, name: 'esp', nodes: [{ id: 'mcu', kind: 'mcu', board: 'esp32-devkitc', lang: 'micropython', firmware: 'mcu/main.py', interfaces: [], x: 0, y: 0 }], links: [] }, null, 2);
-  await makeProject(env, { name: 'EspAsk', template: 'uart', files: { [FILE]: sys, 'mcu/main.py': ASK } });
+  await makeProject(env, { name: 'EspAsk', template: 'uart-fpga', files: { [FILE]: sys, 'mcu/main.py': ASK } });
   const pj = await env.server.api('GET', '/api/projects/EspAsk');
   delete pj.fileTree;
   await env.server.api('PUT', '/api/projects/EspAsk', { ...pj, profile: 'system', board: null, constraints: null, top: null });
@@ -241,7 +241,7 @@ uiTest('#5495 the uart-fpga-esp32 example: Try it, its hello echoed by the FPGA 
 uiTest('#5495 Emulate: the ESP32 DevKitC drawn, its headers\' pins each its level (its program\'s GPIO2 high, its UART\'s TX idle high), its power LED; Portuguese', E, async (page) => {
   const EMU = '.doc:not([hidden]) .sys-emu';
   const sys = await readWs(env, 'EspSys', FILE);
-  await makeProject(env, { name: 'EspEmu', template: 'uart', files: { [FILE]: sys, 'mcu/main.py': ['from machine import Pin, UART', 'import time', 'u = UART(2, 9600)', 'Pin(2, Pin.OUT).value(1)', 'Pin(4, Pin.OUT).value(0)', 'while True:', '    time.sleep_ms(1)', '    u.any()', ''].join('\n') } });
+  await makeProject(env, { name: 'EspEmu', template: 'uart-fpga', files: { [FILE]: sys, 'mcu/main.py': ['from machine import Pin, UART', 'import time', 'u = UART(2, 9600)', 'Pin(2, Pin.OUT).value(1)', 'Pin(4, Pin.OUT).value(0)', 'while True:', '    time.sleep_ms(1)', '    u.any()', ''].join('\n') } });
   const pj = await env.server.api('GET', '/api/projects/EspEmu');
   delete pj.fileTree;
   await env.server.api('PUT', '/api/projects/EspEmu', { ...pj, profile: 'system', board: null, constraints: null, top: null });
@@ -276,7 +276,7 @@ const REACH = ['import js, _silinx', 'def probe(name):', '    try:', '        ge
   '_silinx.line.constructor("globalThis.silinxReached = 1")()', ''].join('\n');
 uiTest('#6323 regression: an ESP32\'s program reaches none of the page\'s JavaScript (js, its bridge\'s constructor), on JSPI and in a Worker: refused, nothing set', E, async (page) => {
   const sys = JSON.stringify({ format: 'silinx-system', version: 2, name: 'esp', nodes: [{ id: 'mcu', kind: 'mcu', board: 'esp32-devkitc', lang: 'micropython', firmware: 'mcu/main.py', interfaces: [], x: 0, y: 0 }], links: [] }, null, 2);
-  await makeProject(env, { name: 'EspReach', template: 'uart', files: { [FILE]: sys, 'mcu/main.py': REACH } });
+  await makeProject(env, { name: 'EspReach', template: 'uart-fpga', files: { [FILE]: sys, 'mcu/main.py': REACH } });
   const pj = await env.server.api('GET', '/api/projects/EspReach');
   delete pj.fileTree;
   await env.server.api('PUT', '/api/projects/EspReach', { ...pj, profile: 'system', board: null, constraints: null, top: null });

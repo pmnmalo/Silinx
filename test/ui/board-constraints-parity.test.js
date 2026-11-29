@@ -42,7 +42,7 @@ const sorted = (a) => [...a].sort((x, y) => JSON.stringify(x).localeCompare(JSON
 uiTest('#4732 Update Constraints and Check Constraints: the interface\'s and the MCP\'s the same, on the examples and a student\'s design', E, async (page) => {
   const { readFile, readProject } = await P();
   for (const [board, ext] of CASES) {
-    for (const example of ['gates', 'traffic', 'blinky', null]) {
+    for (const example of ['gates-fpga', 'traffic-fpga', 'blinky-fpga', null]) {
       const name = `${board}_${example || 'student'}`;
       if (example) await mcp('new_project_from_example', { name, example, board });
       else {

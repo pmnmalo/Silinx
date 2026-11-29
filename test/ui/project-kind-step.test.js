@@ -116,7 +116,7 @@ uiTest('#5041 #5133 #4702 #5754 #5757 New Project: the mode first, three cards w
   await page.click('.dlg-overlay .kind-card[data-kind=design] input');
   await page.dialogButton('Next >');
   assert.deepEqual(await shownLabels(page), ['Name:', 'Location:', 'Start from:']);
-  assert.deepEqual(await startFrom(page), ['empty', 'gates', 'breadboard', 'traffic-circuit', 'blinky-circuit', 'stopwatch-circuit', 'lock-circuit']);   // (the Circuit versions, #5779)
+  assert.deepEqual(await startFrom(page), ['empty', 'gates-fpga', 'breadboard-fpga', 'traffic-circuit', 'blinky-circuit', 'stopwatch-circuit', 'lock-circuit']);   // (the Circuit versions, #5779)
   await page.dialogButton('< Back');
   assert.equal(await page.eval(() => document.querySelector('.dlg-overlay .kind-card input:checked').value), 'design');
   await page.dialogButton('Cancel');
@@ -131,7 +131,7 @@ uiTest('#5041 a project with no FPGA made by New Project shows nothing of HDL or
   assert.deepEqual(await page.eval(() => [...[...document.querySelectorAll('#hier .row')].find(r => r.querySelector('.lbl')?.textContent === 'top').querySelectorAll('.badge')].map(b => b.textContent)), ['FSM', 'Schematic']);
   assert.deepEqual(await warnings(page), []);
   // (the same state diagram in a project with an FPGA: its HDL badge, its flow, its device shown, what the check looks for)
-  await makeProject(env, { name: 'WithFpga', board: 'basys2', files: { 'src/traffic.fsm.json': fs.readFileSync(path.join(ROOT, 'examples/traffic/src/traffic.fsm.json'), 'utf8') }, top: 'traffic' });
+  await makeProject(env, { name: 'WithFpga', board: 'basys2', files: { 'src/traffic.fsm.json': fs.readFileSync(path.join(ROOT, 'examples/traffic-fpga/src/traffic.fsm.json'), 'utf8') }, top: 'traffic' });
   await page.openProject('WithFpga');
   await page.waitFor(() => window.Silinx.hdlToSch?.['src/traffic.vhd'] === 'src/traffic.fsm.json', [], { what: 'its HDL' });
   await page.waitFor(() => [...document.querySelectorAll('#hier .badge')].some(b => b.textContent === 'VHDL-93'), [], { what: 'its VHDL badge' });
@@ -161,7 +161,7 @@ uiTest('#5757 New Project: a Circuit project from the gates example, no board, n
   await page.click('.dlg-overlay .kind-card[data-kind=design] input');
   await page.dialogButton('Next >');
   await page.fill('.dlg-overlay .wiz-main input[type=text]', 'GatesC');
-  await page.fill('.dlg-overlay .wiz-main select', 'gates');
+  await page.fill('.dlg-overlay .wiz-main select', 'gates-fpga');
   await page.dialogButton('Next >');
   await page.dialogButton('Finish');
   await page.waitNoDialog();

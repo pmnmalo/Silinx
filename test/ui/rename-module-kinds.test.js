@@ -41,7 +41,7 @@ async function rename(page, file, mod, to) {
 const KINDS = [
   { kind: 'Petri net', make: async (name) => makeProject(env, { name, top: 'ctl', files: { 'src/ctl.pn.json': JSON.stringify(newPetri('ctl', 'vhdl'), null, 2) } }),
     drawing: 'src/ctl.pn.json', mod: 'ctl', to: 'ctrl', after: 'src/ctrl.pn.json' },
-  { kind: 'circuit', make: async (name) => mcp('new_project_from_example', { name, example: 'breadboard' }),
+  { kind: 'circuit', make: async (name) => mcp('new_project_from_example', { name, example: 'breadboard-fpga' }),
     drawing: 'src/breadboard.circ.json', mod: 'breadboard', to: 'board1', after: 'src/board1.circ.json' },
 ];
 

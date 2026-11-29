@@ -14,16 +14,16 @@ process.env.SILINX_CONFIG_DIR = path.join(tmp, 'config');
 test.after(() => fs.rmSync(tmp, { recursive: true, force: true }));
 
 const SW = ['sw[4]', 'sw[5]', 'sw[6]', 'sw[7]'];
-const NO_PIN = { isqrt: SW, micro80: SW };
+const NO_PIN = { 'isqrt-fpga': SW, 'micro80-fpga': SW };
 // the bitstream's size: the 85F's, a block RAM's initial values adding to it
-const BIT_SIZE = { stopwatch: 1930043, micro80: 1932361 };
+const BIT_SIZE = { 'stopwatch-fpga': 1930043, 'micro80-fpga': 1932361 };
 
 test('the examples\' ports on the ULX3S: every one with a pin but the 8 switches\' upper half', () => {
   for (const name of EXAMPLES) {
     const t = exampleBoard(name, ECP5_TARGETS[0]);
     assert.deepEqual(exampleUcf(name, t).unmatched, NO_PIN[name] ? ['sw[4..]'] : [], name);
   }
-  assert.deepEqual(exampleBoard('vga', ECP5_TARGETS[0]), { board: 'ulx3s-vga' });
+  assert.deepEqual(exampleBoard('vga-fpga', ECP5_TARGETS[0]), { board: 'ulx3s-vga' });
 });
 
 describe('the examples on the ECP5\'s board', { concurrency: 2 }, () => {
@@ -39,7 +39,7 @@ describe('the examples on the ECP5\'s board', { concurrency: 2 }, () => {
         assert.match(log, new RegExp(`Bitstream: build/${project.top}\\.bit \\(${BIT_SIZE[name] || 1927725} bytes, ecppack\\)`));
         // a clocked example: the board's 25 MHz met
         const clocked = /FREQUENCY PORT "clk" 25 MHZ;/.test(fs.readFileSync(path.join(dir, project.constraints), 'utf8'));
-        assert.equal(clocked, name !== 'gates');
+        assert.equal(clocked, name !== 'gates-fpga');
         if (clocked) assert.match(log, /Clock clk: [\d.]+ MHz \(met, 25 MHz asked\)/);
         const no = NO_PIN[name] || [];
         assert.deepEqual(job.lines.filter(l => /warning/i.test(l)).sort(), [

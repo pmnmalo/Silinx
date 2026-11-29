@@ -33,7 +33,7 @@ const go = async (page, t) => { await page.click(`#task-switch .task-btn[data-ta
 const warnings = (page) => page.eval(() => [...document.querySelectorAll('#console-log .ln')].map((l) => l.textContent).filter((l) => /^(WARNING|ERROR)/.test(l)));
 
 uiTest('#5878 #5939 an FPGA project: the device\'s menu in Design, Implement, Emulate and Simulate; Check Design in the project\'s; Emulate\'s [I/O Pins]; Portuguese', E, async (page) => {
-  await makeProject(env, { name: 'DevMenu', template: 'gates' });
+  await makeProject(env, { name: 'DevMenu', template: 'gates-fpga' });
   await page.openProject('DevMenu');
   await page.leftTab('design');
   const dev = await page.waitFor(() => document.querySelector('#hier .row[data-key="device"] .lbl')?.textContent, [], { what: 'the device\'s row' });

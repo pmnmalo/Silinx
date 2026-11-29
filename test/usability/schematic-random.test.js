@@ -19,7 +19,7 @@ let n = 0;
 const widthOnly = (errs) => errs.every((m) => /width mismatch/.test(m));
 async function session(page, title, seed, quiet = false) {
   const name = `UsabRand${++n}`;
-  await makeProject(env, { name, template: 'gates' });
+  await makeProject(env, { name, template: 'gates-fpga' });
   await page.openProject(name);
   const s = new SchSession(page, env, { file: FILE, title, seed, quiet, tolerate: widthOnly });
   await s.open('src/gates.sch.json');

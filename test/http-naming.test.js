@@ -45,7 +45,7 @@ test('program, prom, Open in VS Code: the project in the address, as their older
 });
 
 test('the imports at /import-zip and /import-xise, their older names kept', async () => {
-  await app.call('POST', '/projects', { name: 'Src', template: 'gates' });
+  await app.call('POST', '/projects', { name: 'Src', template: 'gates-fpga' });
   const zip = (await app.call('GET', '/projects/Src/export.zip?kind=silinx')).body;
   let r = await app.call('POST', '/import-zip?name=NewZip', new Uint8Array(zip));
   assert.equal(r.status, 200, JSON.stringify(r.body));
@@ -59,7 +59,7 @@ test('the imports at /import-zip and /import-xise, their older names kept', asyn
 });
 
 test('Merge Contribution: the choices and the label in a JSON body with the zip (base64); the older form kept', async () => {
-  await app.call('POST', '/projects', { name: 'M', template: 'gates' });
+  await app.call('POST', '/projects', { name: 'M', template: 'gates-fpga' });
   const zip = Buffer.from((await app.call('GET', '/projects/M/export.zip?kind=silinx&copy=1')).body);
   let r = await app.call('POST', '/projects/M/merge', { zip: zip.toString('base64'), resolve: {}, label: 'Ana\'s copy' });
   assert.equal(r.status, 200, JSON.stringify(r.body));

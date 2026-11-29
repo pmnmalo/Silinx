@@ -91,7 +91,7 @@ for (const name of EXAMPLES) {
       last = now;
     }
     // (vga lights no LED: its watched values, its VGA pins among them, change; its picture: the test below and test/vga-example.test.js)
-    if (name === 'vga') assert.ok(changes > 30, `the watched values changed after ${changes} windows`);
+    if (name === 'vga-fpga') assert.ok(changes > 30, `the watched values changed after ${changes} windows`);
     else assert.ok(lit > 30, `${lit} LEDs / digits lit`);
     assert.deepEqual([b.remote.log, b.remote.finished, b.remote.warnings], [[], false, b.ref.warnings]);
     assert.equal(b.remote.busy, false);
@@ -218,8 +218,8 @@ NET "sw<4>" LOC = "G3"; NET "sw<5>" LOC = "F3"; NET "sw<6>" LOC = "E2"; NET "sw<
 });
 
 test('a run\'s time budget: Max speed (Infinity cycles) stops at the budget, the cycles it ran counted', async (t) => {
-  const ex = example('blinky');
-  const { text } = exampleUcf('blinky', { board: 'basys2', variant: '250' });
+  const ex = example('blinky-fpga');
+  const { text } = exampleUcf('blinky-fpga', { board: 'basys2', variant: '250' });
   const b = await pair(t, { sources: ex.design, top: ex.project.top, ucf: text, board: boardOf('basys2') });
   const st = await b.remote.advance(Infinity, { budget: 30 });
   assert.ok(st.cycles > 1000 && Number.isFinite(st.cycles), `${st.cycles} cycles`);
@@ -232,8 +232,8 @@ test('a run\'s time budget: Max speed (Infinity cycles) stops at the budget, the
 });
 
 test('an engine that fails: the error in the log, the board stopped; destroy() ends the host once, the runs in flight null', async (t) => {
-  const ex = example('gates');
-  const { text } = exampleUcf('gates', { board: 'basys2', variant: '250' });
+  const ex = example('gates-fpga');
+  const { text } = exampleUcf('gates-fpga', { board: 'basys2', variant: '250' });
   const b = await pair(t, { sources: ex.design, top: ex.project.top, ucf: text, board: boardOf('basys2') });
   await b.remote.advance(10);
   // a second RemoteBoard whose model's code throws when it starts
@@ -256,7 +256,7 @@ test('an engine that fails: the error in the log, the board stopped; destroy() e
 
 // #4741: the page checks the design, none of its code run (its policy has no 'unsafe-eval'); the worker compiles and runs it
 test('#4741 a board checked on the page: its init carries the netlist, not code; behind the port what the board shows is the CompiledBoard\'s', async (t) => {
-  for (const name of ['blinky', 'vga']) {
+  for (const name of ['blinky-fpga', 'vga-fpga']) {
     const ex = example(name);
     const gens = timingGenerics(designOf(ex.design, ex.project.top).top.params);
     const generics = gens.length ? scaledGenerics(gens, autoTimeScale(gens) * 50) : undefined;
@@ -274,7 +274,7 @@ test('#4741 a board checked on the page: its init carries the netlist, not code;
 });
 
 test('#4741 checked with no code generated from strings (node --disallow-code-generation-from-strings, as a page with no \'unsafe-eval\'): its warnings; a CompiledBoard that runs it refused', async () => {
-  const ex = example('blinky');
+  const ex = example('blinky-fpga');
   const design = designOf(ex.design, ex.project.top);
   const { json, top } = await netlistOf(design, { run: yosysNode });
   const dir = fs.mkdtempSync(path.join((await import('node:os')).tmpdir(), 'silinx-noeval-'));

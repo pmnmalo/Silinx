@@ -32,7 +32,7 @@ uiTest('#3533 #3699 #4257 #4322 the Teaching tab: the labs and the exercises (no
   await page.waitFor(() => document.querySelector('#start-page .start-box h3'), [], { what: 'the Start page' });
   assert.deepEqual(await page.eval(() => [...document.querySelectorAll('#start-page .start-box h3')].map((e) => e.textContent).filter((t) => t === 'Teaching')), []);
   // a project open: the tab last, after Libraries and the Collaboration tab (#4215, #4577), its label and icon; its commands, each its dialog
-  await makeProject(env, { name: 'TeachTab', template: 'gates' });
+  await makeProject(env, { name: 'TeachTab', template: 'gates-fpga' });
   await page.openProject('TeachTab');
   assert.deepEqual(await page.eval(() => [...document.querySelectorAll('#left-tabs .tab[data-page]')].map((t) => t.dataset.page).filter((p) => !['procs', 'emu'].includes(p))),
     ['start', 'design', 'files', 'libraries', 'collab', 'teaching']);
@@ -69,7 +69,7 @@ uiTest('#3533 #3699 #4257 #4322 the Teaching tab: the labs and the exercises (no
 
 // a narrow screen: the tab and its page in the drawer (the Silinx interface's Tasks layout docks the side panel)
 uiTest('#3533 the Teaching tab on a narrow screen', E, async (page) => {
-  await makeProject(env, { name: 'TeachNarrow', template: 'gates' });
+  await makeProject(env, { name: 'TeachNarrow', template: 'gates-fpga' });
   await page.openProject('TeachNarrow');
   await page.setViewport(820, 1180);
   try {

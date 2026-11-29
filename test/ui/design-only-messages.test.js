@@ -14,7 +14,7 @@ before(async () => { env = await setupUi(); });
 after(async () => { await env?.teardown?.(); });
 const E = () => env;
 
-const FSM = fs.readFileSync(path.join(ROOT, 'examples/traffic/src/traffic.fsm.json'), 'utf8');
+const FSM = fs.readFileSync(path.join(ROOT, 'examples/traffic-fpga/src/traffic.fsm.json'), 'utf8');
 const FIND = '.doc:not([hidden]) .fp';
 // the console's lines, the application's own first one left out (its banner, the same for every project)
 const lines = async (page) => (await page.consoleText()).split('\n').filter((l) => !/^Silinx \S+ Project Navigator — /.test(l));

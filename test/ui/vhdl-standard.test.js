@@ -35,7 +35,7 @@ async function newProject(page, l, name) {
   await page.dialogButton(l.next);
   await page.waitFor(() => !!document.querySelector('.dlg-overlay .new-project-page'), [], { what: 'Create New Project' });
   await page.fill('.dlg-overlay .wiz-main input[type=text]', name);
-  await page.fill('.dlg-overlay .wiz-main select', 'blinky', { index: 0 });
+  await page.fill('.dlg-overlay .wiz-main select', 'blinky-fpga', { index: 0 });
   // (VHDL-93 first)
   assert.deepEqual(await langSelect(page, l.lang), { value: 'vhdl-93', options: OPTIONS });
   await setLang(page, l.lang, 'vhdl-2008');

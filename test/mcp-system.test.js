@@ -30,7 +30,7 @@ const system = (over = {}) => ({ format: 'silinx-system', version: 2, name: 'uar
 const write = (path, m) => ok('write_file', { project: 'u', path, text: typeof m === 'string' ? m : JSON.stringify(m, null, 2) });
 
 test('check_system: a valid System, no warnings; an Arduino at 5 V, its warning; the module\'s ports and the firmware checked', async () => {
-  await ok('new_project_from_example', { name: 'u', example: 'uart' });
+  await ok('new_project_from_example', { name: 'u', example: 'uart-fpga' });
   await write('uart_avr.sys.json', system());
   const v = await ok('check_system', { project: 'u', file: 'uart_avr.sys.json' });
   const { untrusted: u0, system: sys0, ...data0 } = v.data;
@@ -210,7 +210,7 @@ test('#5561 a UART line rests high while its transmitter is not enabled yet: the
 
 test('#5212 simulate of a System with controls (Emulate System): BTN0 pressed on the FPGA\'s board, its message in the terminal, what the boards show; the wrong controls refused', async () => {
   // the FPGA node's pins its UCF's: BTN0, LD7..LD0, the display
-  const ucf = fs.readFileSync(new URL('../examples/uart/constraints/top.ucf', import.meta.url), 'utf8');
+  const ucf = fs.readFileSync(new URL('../examples/uart-fpga/constraints/top.ucf', import.meta.url), 'utf8');
   const pins = Object.fromEntries([...ucf.matchAll(/^NET "([^"]+)"\s+LOC = "([^"]+)"/gm)].map((m) => [m[1], m[2]]));
   const m = system();
   m.nodes = m.nodes.map((n) => (n.id === 'fpga' ? { ...n, pins } : n));

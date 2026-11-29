@@ -140,4 +140,4 @@ test('the flow\'s postsynth step: the model synthesized with the test bench\'s g
 
 // every example's test bench on the model of the example (test/sim-model-lib.mjs); vga's two frames in a file of
 // their own, test/sim-model-synth-vga.test.js, so that they run alongside the others (#575)
-examplePostSynthTests(EXAMPLES.filter(name => name !== 'vga'));
+examplePostSynthTests(EXAMPLES.filter(name => name !== 'vga-fpga'));

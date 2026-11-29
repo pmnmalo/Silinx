@@ -47,7 +47,7 @@ async function tryEdits(page) {
 }
 
 uiTest('#1176 the HDL generated from a schematic opens read-only: nothing typed reaches it, the bar links to the schematic, no editing commands; it follows an edit of the schematic', E, async (page) => {
-  await makeProject(env, { name: 'GenRo', template: 'gates' });
+  await makeProject(env, { name: 'GenRo', template: 'gates-fpga' });
   await page.openProject('GenRo');
   const shipped = await readWs(env, 'GenRo', 'src/gates.vhd');
   await page.eval(() => window.SilinxApp.openFile('src/gates.vhd'));
@@ -122,7 +122,7 @@ uiTest('#1176 a module written in HDL stays editable; converted to a schematic w
 });
 
 uiTest('#1176 Tasks interface: the HDL generated from a schematic is read-only there too, the bar linking to the schematic', E, async (page) => {
-  await makeProject(env, { name: 'GenTasks', template: 'gates' });
+  await makeProject(env, { name: 'GenTasks', template: 'gates-fpga' });
   const ui = await page.eval(() => localStorage.getItem('silinx.ui'));
   await page.eval(() => localStorage.setItem('silinx.ui', 'tasks'));
   await page.reload();

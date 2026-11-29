@@ -49,7 +49,7 @@ async function importOf(page, label) {
 }
 
 uiTest('#5873 an FPGA project: [New] and [Import] on its device row, none above the tree; New Source without a constraints file; Portuguese', E, async (page) => {
-  await makeProject(env, { name: 'TagsFpga', template: 'gates' });
+  await makeProject(env, { name: 'TagsFpga', template: 'gates-fpga' });
   await page.openProject('TagsFpga');
   await page.leftTab('design');
   await page.waitFor(() => !!document.querySelector('#hier .row-tags'), [], { what: 'the tags' });
@@ -210,7 +210,7 @@ const tagLook = (page) => page.eval(() => [...document.querySelectorAll('#hier .
 }));
 
 uiTest('#6155 a device\'s [New] and [Import] set apart from the badges: in capitals, the theme\'s text colour their background, its panel\'s their text (light and dark themes); Portuguese', E, async (page) => {
-  await makeProject(env, { name: 'TagsLook', template: 'gates' });
+  await makeProject(env, { name: 'TagsLook', template: 'gates-fpga' });
   await page.openProject('TagsLook');
   await page.leftTab('design');
   await page.waitFor(() => !!document.querySelector('#hier .row-tags'), [], { what: 'the tags' });

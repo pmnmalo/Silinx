@@ -144,7 +144,7 @@ test('the open flow\'s front end on a circuit\'s HDL: the digital model elaborat
 });
 
 test('the breadboard example: its HDL the circuit\'s, as the editor generates it; synthesis reads its digital model', () => {
-  const dir = new URL('../examples/breadboard/', import.meta.url);
+  const dir = new URL('../examples/breadboard-fpga/', import.meta.url);
   const m = JSON.parse(fs.readFileSync(new URL('src/breadboard.circ.json', dir), 'utf8'));
   const shipped = readStamp(fs.readFileSync(new URL('src/breadboard.vhd', dir), 'utf8')).body;   // (its silinx-sync line aside, #5872)
   assert.equal(m.generatedFile, 'src/breadboard.vhd');
@@ -186,7 +186,7 @@ test('#4380 a case on a concatenation: its subtype of its width (slv2\'(…)), d
     }
   }
   // the breadboard example's 74194 (the ISE nightly's HDLCompiler:803, its line 53 then), its digital model and its simulation's
-  const shipped = fs.readFileSync(new URL('../examples/breadboard/src/breadboard.vhd', import.meta.url), 'utf8').split('\n');
+  const shipped = fs.readFileSync(new URL('../examples/breadboard-fpga/src/breadboard.vhd', import.meta.url), 'utf8').split('\n');
   assert.deepEqual(shipped.filter((l) => /^ {6}case \S+\(\S*s1 & \S*s0\) is when "00" => null;/.test(l)).map((l) => /case .*? is/.exec(l)[0]), ['case slv2\'(s1 & s0) is', 'case slv2\'(i_s1 & i_s0) is']);
   assert.equal(shipped.filter((l) => l === '  subtype slv2 is std_logic_vector(1 downto 0);').length, 2);
   // the chips' circuits whole (the simulation's model and the digital one), compiled, elaborated, simulated: no message

@@ -35,7 +35,7 @@ before(async () => {
   sh(bare, 'init', '--quiet', '--bare');
   sh(bare, 'symbolic-ref', 'HEAD', 'refs/heads/main');
   const seed = path.join(tmp, 'seed');
-  fs.cpSync(path.join(ROOT, 'examples', 'traffic'), seed, { recursive: true });
+  fs.cpSync(path.join(ROOT, 'examples', 'traffic-fpga'), seed, { recursive: true });
   sh(seed, 'init', '--quiet');
   sh(seed, 'add', '-A');
   sh(seed, 'commit', '--quiet', '-m', 'Starter');

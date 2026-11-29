@@ -178,7 +178,7 @@ uiTest('#3178 the Paths panel: folded to a strip and remembered, over the report
 // a path through a module generated from a state diagram (the traffic example's): the diagram opened in front of its
 // HDL, its states (the path starts in the state register) and the transitions that read `night` marked, as
 // core/path-drawing.js finds them, kept over a redraw; the next path's Show Path takes them off
-const TRAFFIC = path.join(ROOT, 'examples', 'traffic', 'src');
+const TRAFFIC = path.join(ROOT, 'examples', 'traffic-fpga', 'src');
 const FSM_PATHS = { top: 'traffic', paths: [
   { clock: 'clk_BUFGP', port: 'clk', required: 20, delay: 3.1, period: 3.1, half: false, slack: 16.9, lines: [{ file: 'src/traffic.vhd', line: 77 }, { file: 'src/traffic.vhd', line: 89 }],
     stages: [st('clock-to-out', 'u_s', 'XQ', 'SLICE_X1Y5', 0.6, 0.6, { sources: [{ file: 'src/traffic.vhd', line: 77, block: 'state_register' }], signals: ['state_reg'] }),
@@ -256,13 +256,13 @@ uiTest('#3178 the Paths panel between two registers: From and To choose the pair
 // ISE's report (#3178): its Paths panel beside build/<top>.twr, trce's paths (blinky's, ISE 14.7's: test/fixtures/trce)
 // back to the project's HDL by XST's names; Show Path marks the prescaler's always block
 uiTest('#3178 the Paths panel beside ISE\'s timing report: trce\'s paths, Show Path in the HDL back through XST\'s names', E, async (page) => {
-  const dir = path.join(ROOT, 'examples', 'blinky'), pj = JSON.parse(await fs.readFile(path.join(dir, 'silinx.json'), 'utf8'));
+  const dir = path.join(ROOT, 'examples', 'blinky-fpga'), pj = JSON.parse(await fs.readFile(path.join(dir, 'silinx.json'), 'utf8'));
   const files = {};
   for (const f of pj.files.filter((x) => /\.(vhd|v)$/.test(x.path))) files[f.path] = await fs.readFile(path.join(dir, f.path), 'utf8');
   await makeProject(env, { name: 'PathsIse', files, top: pj.top });
   const build = path.join(env.server.workspace, 'PathsIse', 'build');
   await fs.mkdir(build, { recursive: true });
-  const twr = await fs.readFile(path.join(ROOT, 'test', 'fixtures', 'trce', 'blinky-ise-paths.twr.txt'), 'utf8');
+  const twr = await fs.readFile(path.join(ROOT, 'test', 'fixtures', 'trce', 'blinky-fpga-ise-paths.twr.txt'), 'utf8');
   await fs.writeFile(path.join(build, `${pj.top}.twr`), twr);
   await page.setViewport(1600, 800);
   await page.openProject('PathsIse');
@@ -285,13 +285,13 @@ uiTest('#3178 the Paths panel beside ISE\'s timing report: trce\'s paths, Show P
 // Vivado's report (#3178): its Paths panel beside build/<top>_timing.rpt, report_timing_summary's paths (blinky's,
 // Vivado 2025.2's: test/fixtures/vivado) back to the project's HDL by Vivado's names; Show Path marks their lines
 uiTest('#3178 the Paths panel beside Vivado\'s timing summary: its paths, Show Path in the HDL back through Vivado\'s names', E, async (page) => {
-  const dir = path.join(ROOT, 'examples', 'blinky'), pj = JSON.parse(await fs.readFile(path.join(dir, 'silinx.json'), 'utf8'));
+  const dir = path.join(ROOT, 'examples', 'blinky-fpga'), pj = JSON.parse(await fs.readFile(path.join(dir, 'silinx.json'), 'utf8'));
   const files = {};
   for (const f of pj.files.filter((x) => /\.(vhd|v)$/.test(x.path))) files[f.path] = await fs.readFile(path.join(dir, f.path), 'utf8');
   await makeProject(env, { name: 'PathsVivado', files, top: pj.top });
   const build = path.join(env.server.workspace, 'PathsVivado', 'build');
   await fs.mkdir(build, { recursive: true });
-  const rpt = await fs.readFile(path.join(ROOT, 'test', 'fixtures', 'vivado', 'blinky-timing.rpt.txt'), 'utf8');
+  const rpt = await fs.readFile(path.join(ROOT, 'test', 'fixtures', 'vivado', 'blinky-fpga-timing.rpt.txt'), 'utf8');
   await fs.writeFile(path.join(build, `${pj.top}_timing.rpt`), rpt);
   await page.setViewport(1600, 800);
   await page.openProject('PathsVivado');

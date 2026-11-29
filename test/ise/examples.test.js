@@ -1,4 +1,4 @@
-// The example projects (examples/gates, breadboard, traffic, blinky, pong, stopwatch, clock, vga, isqrt, uart, micro80) with Xilinx ISE 14.7, on every device of
+// The example projects (examples/gates-fpga, breadboard, traffic, blinky, pong, stopwatch, clock, vga, isqrt, uart, micro80) with Xilinx ISE 14.7, on every device of
 // the Silinx toolchain (opt-in, as test/ise/ise-flow.test.js: it needs ISE's Docker image):
 //   - ISE builds each example (XST, translate, map, place & route, timing, bitgen) with no error, and
 //     the warnings of XST, map and par are the expected ones (below);
@@ -32,22 +32,22 @@ const skip = !enabled ? 'set SILINX_ISE_TESTS=1 to run the ISE tests' : !HOST &&
 const KNOWN = {};
 // the warnings ISE gives on each example (the same on every device, the Spartan-6's too, #2321): XST, map, par
 const ISE_WARNINGS = {
-  gates: [],
-  breadboard: [],   // (every output of its chips read, #4020)
-  traffic: [],
-  blinky: [],
-  pong: [],
-  stopwatch: [],
-  clock: [],
-  vga: [],
-  isqrt: [],
-  uart: [],
+  'gates-fpga': [],
+  'breadboard-fpga': [],   // (every output of its chips read, #4020)
+  'traffic-fpga': [],
+  'blinky-fpga': [],
+  'pong-fpga': [],
+  'stopwatch-fpga': [],
+  'clock-fpga': [],
+  'vga-fpga': [],
+  'isqrt-fpga': [],
+  'uart-fpga': [],
   // the light8080 processor, as it is (#2544), shared with test/ise/xise-interop.test.js
-  micro80: micro80S3eWarnings('/work/src/src'),
-  lock: [],   // (its Xst warnings gone since #5841, #6296)
+  'micro80-fpga': micro80S3eWarnings('/work/src/src'),
+  'lock-fpga': [],   // (its Xst warnings gone since #5841, #6296)
 };
 // on the Spartan-6, micro80's are fewer (XST's) and map's and par's on its register bank, as in ISE's project flow (#2679)
-const ISE_S6_WARNINGS = { micro80: MICRO80_S6_WARNINGS };
+const ISE_S6_WARNINGS = { 'micro80-fpga': MICRO80_S6_WARNINGS };
 // ISE's warnings on the clock on the Mimas V2 (#3709)
 const MIMAS_V2_CLOCK_WARNINGS = [];
 // ISE's warnings on the clock on the Elbert V2 (#3741, #3847)

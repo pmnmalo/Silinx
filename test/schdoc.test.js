@@ -780,7 +780,7 @@ test('a pin dropped onto a wire connects there (#170): a bus tap in the middle o
 test('generated HDL: one-line statements one after the other, a blank line only around a statement of several lines (#224)', () => {
   const blank = (code) => code.split('\n').map((l, k, a) => (l.trim() === '' ? `${a[k - 1]?.trim()} | ${a[k + 1]?.trim()}` : null)).filter(Boolean);
   for (const lang of ['vhdl', 'verilog']) {
-    const doc = JSON.parse(fs.readFileSync(new URL('../examples/gates/src/gates.sch.json', import.meta.url), 'utf8'));
+    const doc = JSON.parse(fs.readFileSync(new URL('../examples/gates-fpga/src/gates.sch.json', import.meta.url), 'utf8'));
     const { code } = generateHdl(doc, { lang });
     const body = code.slice(code.indexOf(lang === 'vhdl' ? '\nbegin\n' : ');\n'));
     // the gates of gates are one-line assignments: no blank line between them

@@ -28,7 +28,7 @@ const until = async (fn, what, ms = 10000) => { for (const t = Date.now(); ;) { 
 const same = (a, b) => C(a) === C(b);
 
 uiTest('#3183 a schematic edited live by the owner and an editor: a symbol moved and another renamed at once on both sides, written with its HDL, each one\'s Undo their own; Portuguese', E, async (page) => {
-  await makeProject(env, { name: 'LiveSch', template: 'gates' });
+  await makeProject(env, { name: 'LiveSch', template: 'gates-fpga' });
   await page.openProject('LiveSch');
   await page.eval((p) => window.SilinxApp.openSch(p), F);
   await page.waitFor(() => !!window.Silinx.active?.schEditor, [], { what: 'the schematic open' });

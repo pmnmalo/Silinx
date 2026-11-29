@@ -32,7 +32,7 @@ const DEEP_CONDS = {
   notParens: (x, n) => `${'!('.repeat(n / 2)}${x}${')'.repeat(n / 2)}`
 };
 const ROOT = path.resolve(import.meta.dirname, '..');
-const traffic = () => JSON.parse(fs.readFileSync(path.join(ROOT, 'examples/traffic/src/traffic.fsm.json'), 'utf8'));
+const traffic = () => JSON.parse(fs.readFileSync(path.join(ROOT, 'examples/traffic-fpga/src/traffic.fsm.json'), 'utf8'));
 const compiles = (code, lang) => compile([{ path: lang === 'vhdl' ? 'dut.vhd' : 'dut.v', lang, text: code }]).errors.map(e => `${e.severity}: ${e.message}`);
 const codeOf = g => (typeof g === 'string' ? g : g.code);
 
@@ -187,7 +187,7 @@ async function call(name, args = {}) {
 const ok = async (name, args) => { const r = await call(name, args); assert.equal(r.isError, false, r.text); return r; };
 
 test('#3559 MCP: check_drawing names the transition\'s error, convert_module draws an XOR of 10 000 terms as an HDL block', async () => {
-  await ok('new_project_from_example', { name: 't', example: 'traffic' });
+  await ok('new_project_from_example', { name: 't', example: 'traffic-fpga' });
   const fsm = traffic();
   fsm.transitions[0].cond = DEEP_CONDS.parens('night', 1000);
   await ok('write_file', { project: 't', path: 'src/traffic.fsm.json', text: JSON.stringify(fsm) });

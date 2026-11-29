@@ -16,7 +16,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { S6_TARGETS, targetName, exampleProject, silinxFlow } from './examples-lib.mjs';
 
-for (const example of ['uart', 'blinky', 'clock', 'stopwatch', 'micro80']) {
+for (const example of ['uart-fpga', 'blinky-fpga', 'clock-fpga', 'stopwatch-fpga', 'micro80-fpga']) {
   for (const t of S6_TARGETS) {
     test(`example ${example} on ${targetName(t)} by nextpnr: every seed routes, no warning`, { timeout: 600000 }, async () => {
       const tmp = fs.mkdtempSync(path.join(os.tmpdir(), `silinx-${example}-nextpnr-`));

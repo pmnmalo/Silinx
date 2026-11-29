@@ -38,7 +38,7 @@ before(async () => { tmp = await scratchEnv('silinx-mcp-views-'); assert.equal((
 after(() => fs.rmSync(tmp, { recursive: true, force: true }));
 
 test('related_view: traffic\'s translation, ASM chart and table\'s schematic, as the core makes them, nothing written', async () => {
-  await call('new_project_from_example', { name: 't', example: 'traffic' });
+  await call('new_project_from_example', { name: 't', example: 'traffic-fpga' });
   const before = files('t');
   const hdl = await P.readSources('t');
   const sources = hdl.filter((s) => !s.missing && (s.lang === 'vhdl' || s.lang === 'verilog'));
@@ -76,7 +76,7 @@ test('related_view: a schematic ADD with CI, its generated VHDL\'s translation (
 });
 
 test('related_view: a Verilog source in VHDL (an if generate\'s branches, #3501); a Petri net\'s state machine', async () => {
-  await call('new_project_from_example', { name: 'p', example: 'pong' });
+  await call('new_project_from_example', { name: 'p', example: 'pong-fpga' });
   const tr = await ok({ project: 'p', path: 'src/sevenseg.v', view: 'translation' });
   assert.equal(tr.data.lang, 'vhdl');
   assert.equal(tr.data.name, 'sevenseg.vhd');
@@ -194,7 +194,7 @@ test('related_view: a state diagram\'s schematic, its gate-level implementation 
   for (const kind of ['fpga', 'design']) {
     const pj = `fs_${kind}`;
     await call('new_project', { name: pj, kind });
-    const fsm = JSON.parse(fs.readFileSync(new URL('../examples/traffic/src/traffic.fsm.json', import.meta.url), 'utf8'));
+    const fsm = JSON.parse(fs.readFileSync(new URL('../examples/traffic-fpga/src/traffic.fsm.json', import.meta.url), 'utf8'));
     await call('write_file', { project: pj, path: 'src/traffic.fsm.json', text: JSON.stringify(fsm, null, 2) });
     const before = files(pj);
     const r = await ok({ project: pj, path: 'src/traffic.fsm.json', view: 'schematic' });
@@ -208,7 +208,7 @@ test('related_view: a state diagram\'s schematic, its gate-level implementation 
 });
 
 test('related_view refuses: an ASM chart that is not a plain state machine, a state diagram with errors, the wrong kind of source, a file not there', async () => {
-  await call('new_project_from_example', { name: 'b', example: 'blinky' });
+  await call('new_project_from_example', { name: 'b', example: 'blinky-fpga' });
   await fails({ project: 'b', path: 'src/speed_ctrl.asm.json', view: 'fsm' }, 'speed_ctrl.asm.json cannot be shown as a state diagram: it is not a plain state machine: it has internal registers (cnt_f, deb_f, cnt_s, deb_s, level, ticks); it has generics/parameters (DEBOUNCE); it has registered outputs (step); it synchronises inputs; it has logic that runs on every cycle besides the states');
   await call('write_file', { project: 'b', path: 'src/empty.fsm.json', text: JSON.stringify({ name: 'empty', states: [], transitions: [], inputs: [], outputs: [] }) });
   const r = await call('related_view', { project: 'b', path: 'src/empty.fsm.json', view: 'asm' });

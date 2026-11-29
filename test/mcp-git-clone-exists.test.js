@@ -36,7 +36,7 @@ before(async () => {
   fs.mkdirSync(bare);
   sh(bare, 'init', '--quiet', '--bare');
   const seed = path.join(tmp, 'seed');
-  fs.cpSync(path.join(ROOT, 'examples', 'blinky'), seed, { recursive: true });
+  fs.cpSync(path.join(ROOT, 'examples', 'blinky-fpga'), seed, { recursive: true });
   sh(seed, 'init', '--quiet');
   sh(seed, 'add', '-A');
   sh(seed, 'commit', '--quiet', '-m', 'Starter');

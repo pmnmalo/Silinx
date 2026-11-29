@@ -3,7 +3,7 @@
  "command": "xpwr -v (default activity rates, no simulation), ISE 14.7 implementation of each example",
  "runs": [
   {
-   "example": "gates",
+   "example": "gates-fpga",
    "board": "basys2",
    "variant": "100",
    "part": "xc3s100e",
@@ -48,7 +48,7 @@
    }
   },
   {
-   "example": "gates",
+   "example": "gates-fpga",
    "board": "basys2",
    "variant": "250",
    "part": "xc3s250e",
@@ -93,7 +93,7 @@
    }
   },
   {
-   "example": "gates",
+   "example": "gates-fpga",
    "board": "nexys2",
    "variant": "500",
    "part": "xc3s500e",
@@ -138,7 +138,7 @@
    }
   },
   {
-   "example": "gates",
+   "example": "gates-fpga",
    "board": "nexys2",
    "variant": "1200",
    "part": "xc3s1200e",
@@ -183,7 +183,7 @@
    }
   },
   {
-   "example": "traffic",
+   "example": "traffic-fpga",
    "board": "basys2",
    "variant": "100",
    "part": "xc3s100e",
@@ -235,7 +235,7 @@
    }
   },
   {
-   "example": "traffic",
+   "example": "traffic-fpga",
    "board": "basys2",
    "variant": "250",
    "part": "xc3s250e",
@@ -287,7 +287,7 @@
    }
   },
   {
-   "example": "traffic",
+   "example": "traffic-fpga",
    "board": "nexys2",
    "variant": "500",
    "part": "xc3s500e",
@@ -339,7 +339,7 @@
    }
   },
   {
-   "example": "traffic",
+   "example": "traffic-fpga",
    "board": "nexys2",
    "variant": "1200",
    "part": "xc3s1200e",
@@ -391,7 +391,7 @@
    }
   },
   {
-   "example": "blinky",
+   "example": "blinky-fpga",
    "board": "basys2",
    "variant": "100",
    "part": "xc3s100e",
@@ -443,7 +443,7 @@
    }
   },
   {
-   "example": "blinky",
+   "example": "blinky-fpga",
    "board": "basys2",
    "variant": "250",
    "part": "xc3s250e",
@@ -495,7 +495,7 @@
    }
   },
   {
-   "example": "blinky",
+   "example": "blinky-fpga",
    "board": "nexys2",
    "variant": "500",
    "part": "xc3s500e",
@@ -547,7 +547,7 @@
    }
   },
   {
-   "example": "blinky",
+   "example": "blinky-fpga",
    "board": "nexys2",
    "variant": "1200",
    "part": "xc3s1200e",
@@ -599,7 +599,7 @@
    }
   },
   {
-   "example": "pong",
+   "example": "pong-fpga",
    "board": "basys2",
    "variant": "100",
    "part": "xc3s100e",
@@ -651,7 +651,7 @@
    }
   },
   {
-   "example": "pong",
+   "example": "pong-fpga",
    "board": "basys2",
    "variant": "250",
    "part": "xc3s250e",
@@ -703,7 +703,7 @@
    }
   },
   {
-   "example": "pong",
+   "example": "pong-fpga",
    "board": "nexys2",
    "variant": "500",
    "part": "xc3s500e",
@@ -755,7 +755,7 @@
    }
   },
   {
-   "example": "pong",
+   "example": "pong-fpga",
    "board": "nexys2",
    "variant": "1200",
    "part": "xc3s1200e",
@@ -807,7 +807,7 @@
    }
   },
   {
-   "example": "stopwatch",
+   "example": "stopwatch-fpga",
    "board": "basys2",
    "variant": "100",
    "part": "xc3s100e",
@@ -859,7 +859,7 @@
    }
   },
   {
-   "example": "stopwatch",
+   "example": "stopwatch-fpga",
    "board": "basys2",
    "variant": "250",
    "part": "xc3s250e",
@@ -911,7 +911,7 @@
    }
   },
   {
-   "example": "stopwatch",
+   "example": "stopwatch-fpga",
    "board": "nexys2",
    "variant": "500",
    "part": "xc3s500e",
@@ -963,7 +963,7 @@
    }
   },
   {
-   "example": "stopwatch",
+   "example": "stopwatch-fpga",
    "board": "nexys2",
    "variant": "1200",
    "part": "xc3s1200e",
@@ -1015,7 +1015,7 @@
    }
   },
   {
-   "example": "clock",
+   "example": "clock-fpga",
    "board": "basys2",
    "variant": "100",
    "part": "xc3s100e",
@@ -1067,7 +1067,7 @@
    }
   },
   {
-   "example": "clock",
+   "example": "clock-fpga",
    "board": "basys2",
    "variant": "250",
    "part": "xc3s250e",
@@ -1119,7 +1119,7 @@
    }
   },
   {
-   "example": "clock",
+   "example": "clock-fpga",
    "board": "nexys2",
    "variant": "500",
    "part": "xc3s500e",
@@ -1171,7 +1171,7 @@
    }
   },
   {
-   "example": "clock",
+   "example": "clock-fpga",
    "board": "nexys2",
    "variant": "1200",
    "part": "xc3s1200e",
@@ -1223,7 +1223,7 @@
    }
   },
   {
-   "example": "vga",
+   "example": "vga-fpga",
    "board": "basys2",
    "variant": "100",
    "part": "xc3s100e",
@@ -1275,7 +1275,7 @@
    }
   },
   {
-   "example": "vga",
+   "example": "vga-fpga",
    "board": "basys2",
    "variant": "250",
    "part": "xc3s250e",
@@ -1327,7 +1327,7 @@
    }
   },
   {
-   "example": "vga",
+   "example": "vga-fpga",
    "board": "nexys2",
    "variant": "500",
    "part": "xc3s500e",
@@ -1379,7 +1379,7 @@
    }
   },
   {
-   "example": "vga",
+   "example": "vga-fpga",
    "board": "nexys2",
    "variant": "1200",
    "part": "xc3s1200e",

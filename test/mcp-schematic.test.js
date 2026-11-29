@@ -24,7 +24,7 @@ const P = (x, y) => ({ x, y });
 const port = (id, name, dir, x, y) => ({ id, name, dir, width: 1, x, y });
 
 test('rearrange_wires / rearrange_schematic: the gates example\'s schematic, its HDL the same; a second time, nothing to do', async () => {
-  await ok('new_project_from_example', { name: 'g', example: 'gates' });
+  await ok('new_project_from_example', { name: 'g', example: 'gates-fpga' });
   const hdl0 = (await ok('read_file', { project: 'g', path: 'src/gates.vhd' })).text;
   const r = await ok('rearrange_wires', { project: 'g', path: 'src/gates.sch.json' });
   // (two pairs of wires into a gate, their runs spread between the gates: 770 and 780 -> 760 and 780)
@@ -118,7 +118,7 @@ test('move_junction: a junction dot moved, its wires following, the HDL the same
 // editor does when the name is cleared: the file written with it, said; its HDL the same (a gate's is an expression
 // there), Check Syntax with no warning
 test('write_file: a schematic\'s instance with an empty name is given its automatic name, inst_n', async () => {
-  await ok('new_project_from_example', { name: 'n', example: 'gates' });
+  await ok('new_project_from_example', { name: 'n', example: 'gates-fpga' });
   const sch = JSON.parse((await ok('read_file', { project: 'n', path: 'src/gates.sch.json' })).text);
   const hdl0 = (await ok('read_file', { project: 'n', path: 'src/gates.vhd' })).text;
   sch.symbols.find(s => s.id === 'S13').name = '';
@@ -142,7 +142,7 @@ test('write_file: a schematic\'s instance with an empty name is given its automa
 // messages: an instance's open pins, then a region's (a wire end of no direction skipped, said); nothing there; the
 // errors (neither or both of instance and region, no such instance)
 test('add_markers: an instance\'s open pins, then a region\'s, named in1, out1… after the names taken; the HDL made again', async () => {
-  await ok('new_project_from_example', { name: 'm', example: 'gates' });
+  await ok('new_project_from_example', { name: 'm', example: 'gates-fpga' });
   await ok('new_source', { project: 'm', type: 'schematic', name: 'many' });
   const path = 'src/many.sch.json';
   const doc = JSON.parse((await ok('read_file', { project: 'm', path })).text);
@@ -178,7 +178,7 @@ test('add_markers: an instance\'s open pins, then a region\'s, named in1, out1�
 
 // how a schematic's wires are drawn (#4081), as its editor's ⋮ menu's Wires: the file's wireStyle, the HDL the same
 test('set_wire_style: direct, curved, orthogonal (the field dropped, as an older file), a second time nothing; the HDL the same; refusals', async () => {
-  await ok('new_project_from_example', { name: 'ws', example: 'gates' });
+  await ok('new_project_from_example', { name: 'ws', example: 'gates-fpga' });
   const sch = async () => JSON.parse((await ok('read_file', { project: 'ws', path: 'src/gates.sch.json' })).text);
   const hdl0 = (await ok('read_file', { project: 'ws', path: 'src/gates.vhd' })).text, points0 = (await sch()).wires.map(w => w.points);
   assert.equal('wireStyle' in await sch(), false, 'the example: orthogonal');

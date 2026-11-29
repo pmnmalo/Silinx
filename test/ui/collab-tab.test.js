@@ -35,7 +35,7 @@ function bare(name, { seed = true } = {}) {
   sh(dir, 'symbolic-ref', 'HEAD', 'refs/heads/main');
   if (!seed) return dir;
   const work = path.join(tmp, 'seed', name);
-  fs.cpSync(path.join(ROOT, 'examples', 'blinky'), work, { recursive: true });
+  fs.cpSync(path.join(ROOT, 'examples', 'blinky-fpga'), work, { recursive: true });
   sh(work, 'init', '--quiet');
   sh(work, 'symbolic-ref', 'HEAD', 'refs/heads/main');
   sh(work, 'add', '-A');
@@ -222,7 +222,7 @@ uiTest('#4215 #4257 #4322 #4581 #4619 the Collaboration tab: shown with no proje
 uiTest('#4215 the Collaboration tab: a project with no repository, Store Project in a GitHub Repository… from it, its remote, committed and pushed', E, async (page) => {
   bare('collab2', { seed: false });
   await page.setViewport(1366, 768);
-  await makeProject(env, { name: 'CollabInit', template: 'gates' });
+  await makeProject(env, { name: 'CollabInit', template: 'gates-fpga' });
   await page.openProject('CollabInit');
   await page.leftTab('collab');
   await waitBox(page, 'Git Repository', [SERVER_GITHUB, 'The project is not in a git repository.', 'Open from GitHub Repository…', 'Store Project in a GitHub Repository…'], 'no repository');
@@ -267,7 +267,7 @@ uiTest('#4215 the Collaboration tab: a project with no repository, Store Project
 // nothing changed; in Portuguese
 uiTest('#4581 the Collaboration tab: Changes…, the conflicts first, the window following git\'s status; Portuguese', E, async (page) => {
   await page.setViewport(1366, 768);
-  await makeProject(env, { name: 'CollabClash', template: 'gates' });
+  await makeProject(env, { name: 'CollabClash', template: 'gates-fpga' });
   await page.openProject('CollabClash');
   await page.leftTab('collab');
   await tabCommand(page, 'Store Project in a GitHub Repository…');
@@ -326,7 +326,7 @@ uiTest('#4581 the Collaboration tab: Changes…, the conflicts first, the window
 // Sharing (#3181, #4259) from the tab: the presence's label, who is in and its commands, the owner's and a follower's
 uiTest('#4215 the Collaboration tab\'s Sharing: Share a Copy…, Share Live…, who is in, the commands, a follower\'s, Stop Sharing', E, async (page) => {
   await page.setViewport(1366, 768);
-  await makeProject(env, { name: 'CollabLive', template: 'gates' });
+  await makeProject(env, { name: 'CollabLive', template: 'gates-fpga' });
   await page.openProject('CollabLive');
   await page.leftTab('collab');
   await waitBox(page, 'Sharing', NOT_LIVE().slice(1), 'not shared');
@@ -390,7 +390,7 @@ uiTest('#4215 the Collaboration tab\'s Sharing: Share a Copy…, Share Live…, 
 // #4643: a long list of participants folded (core/list-fold.js): an owner's 14 followers, as the presence shows them (a
 // share peer to peer: its mode, their paths): its first ten, "5 more…"; all, "Show fewer"; in Portuguese
 uiTest('#4643 the Sharing box\'s participants: the mode, each follower\'s path, a long list folded; in Portuguese', E, async (page) => {
-  await makeProject(env, { name: 'CollabMany', template: 'gates' });
+  await makeProject(env, { name: 'CollabMany', template: 'gates-fpga' });
   await page.openProject('CollabMany');
   await page.leftTab('collab');
   await page.eval(async () => {
@@ -426,7 +426,7 @@ uiTest('#4643 the Sharing box\'s participants: the mode, each follower\'s path, 
 // #4646: the owner's Viewer | Editor on a follower's row, the change through the share's (a stub's here: the real one,
 // test/ui/collab-roles.test.js); a share with no editors' key: Editor disabled, its tip saying why; in Portuguese
 uiTest('#4646 the Sharing box\'s Viewer | Editor: a click asks the share to change the role; no editors\' key: Editor disabled, why in its tip', E, async (page) => {
-  await makeProject(env, { name: 'CollabRoles', template: 'gates' });
+  await makeProject(env, { name: 'CollabRoles', template: 'gates-fpga' });
   await page.openProject('CollabRoles');
   await page.leftTab('collab');
   const show = (editors) => page.eval(async (ed) => {
@@ -468,7 +468,7 @@ uiTest('#4646 the Sharing box\'s Viewer | Editor: a click asks the share to chan
 
 // a narrow screen: the tab and its page in the drawer
 uiTest('#4215 the Collaboration tab on a narrow screen', E, async (page) => {
-  await makeProject(env, { name: 'CollabNarrow', template: 'gates' });
+  await makeProject(env, { name: 'CollabNarrow', template: 'gates-fpga' });
   await page.openProject('CollabNarrow');
   await page.setViewport(820, 1180);
   try {
@@ -494,7 +494,7 @@ uiTest('#4636 the Collaboration tab: Sharing first, above Git Repository, with n
     .catch(async (e) => { assert.deepEqual((await collab(page)).boxes, NO_PROJECT, e.message); throw e; });
   assert.deepEqual((await collab(page)).boxes, NO_PROJECT);
   assert.deepEqual(await page.eval(() => [...document.querySelectorAll('#collab-page .page > *')].map((e) => e.className)), ['start-box collab-live', 'start-box collab-repo']);
-  await makeProject(env, { name: 'CollabOrder', template: 'gates' });
+  await makeProject(env, { name: 'CollabOrder', template: 'gates-fpga' });
   await page.openProject('CollabOrder');
   await page.leftTab('collab');
   await waitBox(page, 'Git Repository', [SERVER_GITHUB, 'The project is not in a git repository.', 'Open from GitHub Repository…', 'Store Project in a GitHub Repository…'], 'a project');

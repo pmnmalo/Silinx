@@ -40,7 +40,7 @@ const selected = (page) => page.eval(() => [window.SilinxApp.S.selKey, document.
 const presence = (page) => page.eval(() => document.querySelector('.collab-presence .collab-btn')?.textContent);
 
 uiTest('#4002 a viewer follows the owner\'s Design pane, simulation, documents and view or task; its own click is browsing alone; Follow Ana again', E, async (page) => {
-  await makeProject(env, { name: 'GatesAct', template: 'gates' });
+  await makeProject(env, { name: 'GatesAct', template: 'gates-fpga' });
   await page.openProject('GatesAct');
   await page.leftTab('design');
   const link = await shareNow(page);
@@ -93,7 +93,7 @@ uiTest('#4002 a viewer follows the owner\'s Design pane, simulation, documents a
 });
 
 uiTest('#4002 in Portuguese: the viewer follows the owner\'s selection; its own click browses alone (Seguir Ana), Seguir Ana follows again', E, async (page) => {
-  await makeProject(env, { name: 'GatesActPt', template: 'gates' });
+  await makeProject(env, { name: 'GatesActPt', template: 'gates-fpga' });
   await page.openProject('GatesActPt');
   await page.leftTab('design');
   const link = await shareNow(page);
@@ -121,7 +121,7 @@ uiTest('#4002 in Portuguese: the viewer follows the owner\'s selection; its own 
 // alone'), the owner's selection followed. The press is the viewer's own action: browsing alone from it, the pane not
 // drawn again, the click its row's.
 uiTest('#5541 a viewer\'s press on a row while the owner selects another: browsing alone, its row selected, the owner\'s not followed', E, async (page) => {
-  await makeProject(env, { name: 'GatesPress', template: 'gates' });
+  await makeProject(env, { name: 'GatesPress', template: 'gates-fpga' });
   await page.openProject('GatesPress');
   await page.leftTab('design');
   const link = await shareNow(page);
@@ -151,7 +151,7 @@ uiTest('#5541 a viewer\'s press on a row while the owner selects another: browsi
 // summary.js held here by CDP's Fetch: a loaded machine): browsing alone, the document the viewer opens then stays in
 // front, the owner's Design Summary opening behind it, not brought over it once it has opened
 uiTest('#4865 a viewer browsing alone while the owner\'s Design Summary was opening: the viewer\'s own document stays in front', E, async (page) => {
-  await makeProject(env, { name: 'GatesActLate', template: 'gates' });
+  await makeProject(env, { name: 'GatesActLate', template: 'gates-fpga' });
   await page.openProject('GatesActLate');
   await page.waitFor(() => window.Silinx.active?.id === 'summary', [], { what: 'the owner\'s Design Summary in front' });
   const link = await shareNow(page);

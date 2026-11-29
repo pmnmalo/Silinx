@@ -26,9 +26,9 @@ const ex = (dir, file) => ({ path: file, text: fs.readFileSync(path.join(ROOT, '
 
 test('#1530 the examples\' modules: their C models compute what the simulator does (a schematic\'s, a truth table\'s, a state diagram\'s HDL; VHDL and Verilog; clocked; functions)', { skip: noCC }, () => {
   const kinds = [];
-  for (const [dir, file, top] of [['gates', 'src/gates.vhd', 'gates'], ['traffic', 'src/lamps.vhd', 'lamps'], ['traffic', 'src/sevenseg.v', 'sevenseg'],
-    ['traffic', 'src/timer.vhd', 'timer'], ['traffic', 'src/traffic.vhd', 'traffic'], ['stopwatch', 'src/to_decimal.vhd', 'to_decimal'],
-    ['stopwatch', 'src/sevenseg.vhd', 'sevenseg'], ['stopwatch', 'src/debounce.vhd', 'debounce']]) {
+  for (const [dir, file, top] of [['gates-fpga', 'src/gates.vhd', 'gates'], ['traffic-fpga', 'src/lamps.vhd', 'lamps'], ['traffic-fpga', 'src/sevenseg.v', 'sevenseg'],
+    ['traffic-fpga', 'src/timer.vhd', 'timer'], ['traffic-fpga', 'src/traffic.vhd', 'traffic'], ['stopwatch-fpga', 'src/to_decimal.vhd', 'to_decimal'],
+    ['stopwatch-fpga', 'src/sevenseg.vhd', 'sevenseg'], ['stopwatch-fpga', 'src/debounce.vhd', 'debounce']]) {
     const m = same([ex(dir, file)], top);
     kinds.push(`${top}:${m.clock ? `step(${m.clock})` : 'eval'}`);
   }

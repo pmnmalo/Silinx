@@ -11,7 +11,7 @@
   },
   "boards": {
     "basys3": {
-      "gates": {
+      "gates-fpga": {
         "silinx": {
           "luts": 1,
           "feedthroughs": 0,
@@ -59,7 +59,7 @@
           "bit": 186463
         }
       },
-      "breadboard": {
+      "breadboard-fpga": {
         "silinx": {
           "luts": 4,
           "feedthroughs": 2,
@@ -111,7 +111,7 @@
           "bit": 202732
         }
       },
-      "traffic": {
+      "traffic-fpga": {
         "silinx": {
           "luts": 79,
           "feedthroughs": 16,
@@ -167,7 +167,7 @@
           "bit": 297709
         }
       },
-      "blinky": {
+      "blinky-fpga": {
         "silinx": {
           "luts": 93,
           "feedthroughs": 84,
@@ -219,7 +219,7 @@
           "bit": 299773
         }
       },
-      "pong": {
+      "pong-fpga": {
         "silinx": {
           "luts": 252,
           "feedthroughs": 137,
@@ -273,7 +273,7 @@
           "bit": 339922
         }
       },
-      "stopwatch": {
+      "stopwatch-fpga": {
         "silinx": {
           "luts": 169,
           "feedthroughs": 132,
@@ -356,7 +356,7 @@
           "bit": 368119
         }
       },
-      "clock": {
+      "clock-fpga": {
         "silinx": {
           "luts": 141,
           "feedthroughs": 142,
@@ -408,7 +408,7 @@
           "bit": 331531
         }
       },
-      "vga": {
+      "vga-fpga": {
         "silinx": {
           "luts": 115,
           "feedthroughs": 46,
@@ -460,7 +460,7 @@
           "bit": 277021
         }
       },
-      "isqrt": {
+      "isqrt-fpga": {
         "silinx": {
           "luts": 69,
           "feedthroughs": 28,
@@ -512,7 +512,7 @@
           "bit": 298235
         }
       },
-      "uart": {
+      "uart-fpga": {
         "silinx": {
           "luts": 105,
           "feedthroughs": 41,
@@ -564,7 +564,7 @@
           "bit": 323398
         }
       },
-      "micro80": {
+      "micro80-fpga": {
         "silinx": {
           "luts": 157,
           "feedthroughs": 53,
@@ -621,7 +621,7 @@
       }
     },
     "nexys-a7": {
-      "gates": {
+      "gates-fpga": {
         "silinx": {
           "luts": 1,
           "feedthroughs": 0,
@@ -669,7 +669,7 @@
           "bit": 311296
         }
       },
-      "breadboard": {
+      "breadboard-fpga": {
         "silinx": {
           "luts": 4,
           "feedthroughs": 2,
@@ -721,7 +721,7 @@
           "bit": 331565
         }
       },
-      "traffic": {
+      "traffic-fpga": {
         "silinx": {
           "luts": 81,
           "feedthroughs": 15,
@@ -777,7 +777,7 @@
           "bit": 369122
         }
       },
-      "blinky": {
+      "blinky-fpga": {
         "silinx": {
           "luts": 93,
           "feedthroughs": 87,
@@ -829,7 +829,7 @@
           "bit": 446794
         }
       },
-      "pong": {
+      "pong-fpga": {
         "silinx": {
           "luts": 251,
           "feedthroughs": 141,
@@ -883,7 +883,7 @@
           "bit": 435879
         }
       },
-      "stopwatch": {
+      "stopwatch-fpga": {
         "silinx": {
           "luts": 170,
           "feedthroughs": 133,
@@ -966,7 +966,7 @@
           "bit": 460396
         }
       },
-      "clock": {
+      "clock-fpga": {
         "silinx": {
           "luts": 141,
           "feedthroughs": 136,
@@ -1018,7 +1018,7 @@
           "bit": 416564
         }
       },
-      "vga": {
+      "vga-fpga": {
         "silinx": {
           "luts": 115,
           "feedthroughs": 49,
@@ -1070,7 +1070,7 @@
           "bit": 429578
         }
       },
-      "isqrt": {
+      "isqrt-fpga": {
         "silinx": {
           "luts": 69,
           "feedthroughs": 29,
@@ -1122,7 +1122,7 @@
           "bit": 395816
         }
       },
-      "uart": {
+      "uart-fpga": {
         "silinx": {
           "luts": 107,
           "feedthroughs": 41,
@@ -1174,7 +1174,7 @@
           "bit": 424911
         }
       },
-      "micro80": {
+      "micro80-fpga": {
         "silinx": {
           "luts": 157,
           "feedthroughs": 51,

@@ -1,5 +1,5 @@
 {
-  "name": "vga",
+  "name": "stopwatch-fpga",
   "version": 1,
   "device": {
     "family": "spartan3e",
@@ -8,21 +8,31 @@
     "speed": "-4"
   },
   "board": "basys2",
-  "top": "vga",
-  "simTop": "tb_vga",
+  "top": "stopwatch",
+  "simTop": "tb_stopwatch",
   "files": [
     {
-      "path": "src/vga_sync.vhd",
+      "path": "src/debounce.vhd",
       "lang": "vhdl",
       "role": "design"
     },
     {
-      "path": "src/vga.vhd",
+      "path": "src/to_decimal.vhd",
       "lang": "vhdl",
       "role": "design"
     },
     {
-      "path": "sim/tb_vga.vhd",
+      "path": "src/sevenseg.vhd",
+      "lang": "vhdl",
+      "role": "design"
+    },
+    {
+      "path": "src/stopwatch.vhd",
+      "lang": "vhdl",
+      "role": "design"
+    },
+    {
+      "path": "sim/tb_stopwatch.vhd",
       "lang": "vhdl",
       "role": "sim"
     }
@@ -32,7 +42,8 @@
   "impl": {
     "optMode": "Speed",
     "optLevel": 1,
-    "startupClk": "JtagClk"
+    "startupClk": "JtagClk",
+    "xc7Seeds": 3
   },
   "preferredLanguage": "vhdl"
 }

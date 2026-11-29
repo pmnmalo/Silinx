@@ -26,7 +26,7 @@ const until = async (fn, what, ms = 10000) => { for (const t = Date.now(); ;) { 
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 
 uiTest('#3183 a truth table edited live by the owner and an editor: two cells of one output at once on both sides, written with its HDL, each one\'s Undo their own, notes; Portuguese', E, async (page) => {
-  await makeProject(env, { name: 'LiveTt', template: 'traffic' });
+  await makeProject(env, { name: 'LiveTt', template: 'traffic-fpga' });
   await page.openProject('LiveTt');
   await page.eval((p) => window.SilinxApp.openFile(p), TT);
   await page.waitFor(() => !!window.Silinx.active?.ttEditor, [], { what: 'the table open' });

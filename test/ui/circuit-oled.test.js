@@ -32,7 +32,7 @@ const SYS = JSON.stringify({ format: 'silinx-system', version: 2, name: 'oled', 
   { id: 'bench', kind: 'circuit', circuit: 'src/bench.circ.json', interfaces: [], x: 300, y: 0 }], links: [] }, null, 2);
 
 uiTest('#5336 a graphic OLED: an Arduino writing to it over I²C in Emulate, its pixels lit; its row, Part info, Check; Portuguese', E, async (page) => {
-  await makeProject(env, { name: 'CoOled', template: 'uart', files: { 'oled.sys.json': SYS, 'src/bench.circ.json': JSON.stringify(CIRC, null, 2), 'fw/oled.hex': intelHex(avrAssemble(PROG)) } });
+  await makeProject(env, { name: 'CoOled', template: 'uart-fpga', files: { 'oled.sys.json': SYS, 'src/bench.circ.json': JSON.stringify(CIRC, null, 2), 'fw/oled.hex': intelHex(avrAssemble(PROG)) } });
   const pj = await env.server.api('GET', '/api/projects/CoOled');
   delete pj.fileTree;
   await env.server.api('PUT', '/api/projects/CoOled', { ...pj, profile: 'system', board: null, constraints: null, top: null });

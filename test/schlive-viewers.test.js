@@ -54,7 +54,7 @@ async function techNetlist(design) {
 }
 
 test('instanceGenerics: the integer generics of an elaborated instance', () => {
-  const ex = example('blinky');
+  const ex = example('blinky-fpga');
   const design = elaborate(compile(ex.design), 'top', { generics: { DIV: 2, DEBOUNCE: 2, REFRESH: 4 } });
   assert.deepEqual(instanceGenerics(design.top), { clk_hz: 50000000, div: 2, debounce: 2, refresh: 4 });   // (VHDL: lower case)
   assert.deepEqual(instanceGenerics(design.top.children.find(c => c.name === 'u_pre')), { DIV: 2 });   // (Verilog)
@@ -63,7 +63,7 @@ test('instanceGenerics: the integer generics of an elaborated instance', () => {
 });
 
 test('gates: Try it on the RTL and the Technology Schematic, every input value, the outputs of the RTL simulation', { timeout: 300000 }, async () => {
-  const ex = example('gates');
+  const ex = example('gates-fpga');
   const design = elaborate(compile(ex.design), ex.project.top);
   const ref = rtlSim(design);
   const rtl = await viewerTry(ex.design, design.top);
@@ -82,7 +82,7 @@ test('gates: Try it on the RTL and the Technology Schematic, every input value, 
 });
 
 test('blinky: Try it on the RTL and the Technology Schematic, clock stepped, switches and buttons clicked: the outputs of the RTL simulation', { timeout: 300000 }, async () => {
-  const ex = example('blinky');
+  const ex = example('blinky-fpga');
   const generics = { DIV: 2, DEBOUNCE: 2, REFRESH: 4 };   // (the test bench's: the LEDs move within a few cycles)
   const design = elaborate(compile([...primitiveSources(ex.design), ...ex.design]), 'top', { generics });
   const ref = rtlSim(design);

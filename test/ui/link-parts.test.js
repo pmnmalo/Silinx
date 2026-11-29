@@ -25,7 +25,7 @@ async function noWarnings(page) {
 }
 
 uiTest('#4573 Share Project… a copy: a project with imported KiCad libraries has its full link (the parts no drawing uses left out); a project too large: why, red above the box, an ERROR; no short link: an ERROR', E, async (page) => {
-  await page.eval(async () => { const { api } = await import('/js/api.js'); await api.createProject({ name: 'kparts', template: 'blinky' }); });
+  await page.eval(async () => { const { api } = await import('/js/api.js'); await api.createProject({ name: 'kparts', template: 'blinky-fpga' }); });
   const { files } = kicadPartsProject();
   await write(page, 'kparts', files);
   await page.openProject('kparts');
@@ -51,7 +51,7 @@ uiTest('#4573 Share Project… a copy: a project with imported KiCad libraries h
   ]);
 
   // a project too large for a link even so (a file hard to compress): why, red, above the link's box; an ERROR
-  await page.eval(async () => { const { api } = await import('/js/api.js'); await api.createProject({ name: 'big', template: 'blinky' }); });
+  await page.eval(async () => { const { api } = await import('/js/api.js'); await api.createProject({ name: 'big', template: 'blinky-fpga' }); });
   let x = 7, noise = '';
   while (noise.length < 120000) { x = (Math.imul(x, 1664525) + 1013904223) >>> 0; noise += x.toString(16).padStart(8, '0'); }
   await write(page, 'big', { 'src/noise.txt': noise });

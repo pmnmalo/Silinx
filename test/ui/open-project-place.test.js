@@ -26,8 +26,8 @@ const placeRows = (page, names) => page.eval((ns) => {
 const git = (cwd, ...a) => { const r = spawnSync('git', a, { cwd, encoding: 'utf8' }); assert.equal(r.status, 0, r.stderr); };
 
 uiTest('#4314 Open Project: each project\'s Stored In, the workspace folder and its GitHub repository, its tip; Portuguese', E, async (page) => {
-  await makeProject(env, { name: 'PlaceLocal', template: 'gates' });
-  await makeProject(env, { name: 'PlaceRepo', template: 'gates' });
+  await makeProject(env, { name: 'PlaceLocal', template: 'gates-fpga' });
+  await makeProject(env, { name: 'PlaceRepo', template: 'gates-fpga' });
   // (a project in a GitHub repository: its own repository, origin github.com's)
   const dir = path.join(env.server.workspace, 'PlaceRepo');
   git(dir, 'init', '-q');

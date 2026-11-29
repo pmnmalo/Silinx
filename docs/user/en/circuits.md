@@ -2,7 +2,7 @@
 
 [User's guide](README.md)
 
-![The breadboard example: 74LS chips wired on a breadboard](../../images/circuit.webp)
+![The breadboard-fpga example: 74LS chips wired on a breadboard](../../images/circuit.webp)
 
 A circuit is a drawing of real chips (74xx TTL, 4000 CMOS), switches, buttons, LEDs and displays wired on a
 breadboard, as a student builds it on the bench, and simulated live: flip a switch, press a button, and the LEDs show
@@ -14,7 +14,7 @@ detail is in [the reference](circuits-reference.md).
 - **New Source ▸ Digital Electronic Circuit** makes one, `<name>.circ.json`: a breadboard and its power supply. Its
   **Wizard >** makes a typical assembly instead, ready to try: switches and LEDs, a 7-segment display and its decoder,
   a counter with its display and a clock, a 4-bit adder, a gate test bench, a shift register.
-- Or start from an example: **breadboard** (74LS chips counting a button's presses) or, in a Circuit project, the
+- Or start from an example: **breadboard-fpga** (74LS chips counting a button's presses) or, in a Circuit project, the
   **lock-circuit** example's 74LS175 ([the examples](examples.md)).
 - The **Parts** panel holds the library: the breadboards and the supply; switches, buttons, DIP switches, a clock, pull-ups
   and pull-downs; LEDs, 7-segment displays, LED bars; the 74xx and 4000 gates, flip-flops, counters, shift registers,

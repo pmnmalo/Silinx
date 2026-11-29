@@ -36,7 +36,7 @@ describe('the examples on the Cyclone V\'s boards', { concurrency: 1 }, () => {
         assert.ok(job.lines.includes(`Bitstream: build/${project.top}.rbf (${RBF_BYTES[t.board]} bytes, nextpnr-mistral's)`), log.slice(-2000));
         assert.ok(log.includes(MODEL[t.board]), `${MODEL[t.board]}: ${log.slice(0, 2000)}`);
         // (gates has no clock)
-        if (name === 'gates') assert.doesNotMatch(log, /^Clock /m);
+        if (name === 'gates-fpga') assert.doesNotMatch(log, /^Clock /m);
         else assert.match(log, /^Clock clk: [\d.]+ MHz \(met, 50 MHz asked\)$/m);
         assert.deepEqual(job.lines.filter(l => /warning/i.test(l)), []);
       });

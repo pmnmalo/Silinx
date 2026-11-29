@@ -42,23 +42,23 @@ test('#5755 Circuit → Board: its board and the board\'s constraints file, noth
 });
 
 test('#5755 Board → System: the blinky example\'s board its first node, its files in fpga/, its System document written', () => {
-  const { pj, files } = example('blinky');
+  const { pj, files } = example('blinky-fpga');
   const r = modeChange(pj, 'system', { files });
   assert.equal(r.error, undefined);
   assert.deepEqual(r.moves, [{ from: 'constraints', to: 'fpga/constraints' }, { from: 'sim', to: 'fpga/sim' }, { from: 'src', to: 'fpga/src' }]);
   assert.equal(r.relink, true);
-  assert.equal(r.write.path, 'blinky.sys.json');
+  assert.equal(r.write.path, 'blinky-fpga.sys.json');
   const sys = readSystem(r.write.text).system;
   assert.deepEqual(sys.nodes.map(n => [n.id, n.kind, n.module, n.board, n.variant, n.constraints, n.lang]), [['fpga', 'fpga', 'top', 'basys2', '250', 'fpga/constraints/top.ucf', 'vhdl']]);
   assert.deepEqual(sys.links, []);
   assert.deepEqual([modeOf(r.project), r.project.profile, r.project.board, r.project.constraints, r.project.top, 'topSourceType' in r.project, r.project.simTop], ['system', 'system', null, null, '', false, 'tb_top']);
   assert.deepEqual(r.project.files.map(f => f.path).sort(), pj.files.map(f => `fpga/${f.path}`).sort());
   assert.deepEqual([r.down, r.lost], [false, []]);
-  assert.equal(modeChangeText('blinky', 'system', r), 'blinky: System now (nothing lost).\n  its board the System\'s first node, fpga (basys2)\n  its files moved into the node\'s folder, fpga/ (constraints, sim, src)\n  its System document blinky.sys.json written');
+  assert.equal(modeChangeText('blinky', 'system', r), 'blinky: System now (nothing lost).\n  its board the System\'s first node, fpga (basys2)\n  its files moved into the node\'s folder, fpga/ (constraints, sim, src)\n  its System document blinky-fpga.sys.json written');
   // (the System it reads as: the node, from its document)
   assert.deepEqual(projectSystem(r.project, { files: [r.write.path], texts: { [r.write.path]: r.write.text } }).model.nodes.map(n => n.id), ['fpga']);
   // (a System document of its name there already: another name, nothing overwritten)
-  assert.equal(modeChange(pj, 'system', { files: [...files, 'blinky.sys.json'] }).write.path, 'blinky_2.sys.json');
+  assert.equal(modeChange(pj, 'system', { files: [...files, 'blinky-fpga.sys.json'] }).write.path, 'blinky-fpga_2.sys.json');
 });
 
 test('#5755 the moves: the root\'s entries but silinx.json, build, labs, hidden folders, read-me, licence and System documents', () => {
@@ -101,18 +101,18 @@ test('#5755 System → Board: the uart-avr example keeps its FPGA node; the Ardu
 });
 
 test('#5755 Board → System → Board: the same board, device, top module, constraints and sources', () => {
-  const { pj, files } = example('blinky');
+  const { pj, files } = example('blinky-fpga');
   const up = modeChange(pj, 'system', { files });
   const after = [...files.filter(f => !up.moves.some(m => f.startsWith(`${m.from}/`))), ...files.filter(f => up.moves.some(m => f.startsWith(`${m.from}/`))).map(f => `fpga/${f}`), up.write.path];
   const down = modeChange(up.project, 'board', { files: after, texts: { [up.write.path]: up.write.text } });
   assert.equal(down.error, undefined);
   assert.deepEqual([down.project.board, down.project.device, down.project.top, down.project.constraints, down.project.simTop], [pj.board, pj.device, pj.top, 'fpga/constraints/top.ucf', pj.simTop]);
   assert.deepEqual(down.project.files.map(f => f.path).sort(), pj.files.map(f => `fpga/${f.path}`).sort());
-  assert.deepEqual(down.lost, ['its System document blinky.sys.json (it stays in the folder, out of the flow)']);
+  assert.deepEqual(down.lost, ['its System document blinky-fpga.sys.json (it stays in the folder, out of the flow)']);
 });
 
 test('#5755 Board → Circuit: the board, the constraints file and its own HDL said lost; a drawing\'s HDL kept', () => {
-  const { pj, files } = example('blinky');
+  const { pj, files } = example('blinky-fpga');
   // (speed_ctrl.vhd is its ASM chart's: kept; the others are its own)
   const r = modeChange(pj, 'circuit', { files, generated: ['src/speed_ctrl.vhd'] });
   assert.deepEqual([modeOf(r.project), r.project.board, r.project.constraints, r.down], ['circuit', null, null, true]);
@@ -135,8 +135,8 @@ test('#5755 System → Circuit: the FPGA node kept, then made a Circuit: both lo
 });
 
 test('#5755 refused: the same mode, no such mode, a board not going to Board, a node kept with no System, Systems off', () => {
-  const { pj, files } = example('blinky');
-  assert.deepEqual(modeChange(pj, 'board', { files }), { error: 'the project \'blinky\' is a Board project already' });
+  const { pj, files } = example('blinky-fpga');
+  assert.deepEqual(modeChange(pj, 'board', { files }), { error: 'the project \'blinky-fpga\' is a Board project already' });
   assert.deepEqual(modeChange(pj, 'fpga', { files }), { error: 'no mode \'fpga\' (the modes: circuit, board, system)' });
   assert.deepEqual(modeChange(pj, 'system', { files, board: 'nexys2' }), { error: 'a board or a device is given going from Circuit to Board only' });
   assert.deepEqual(modeChange(pj, 'circuit', { files, keep: 'fpga' }), { error: 'keep: the node a System keeps going down; this project has no System' });

@@ -22,7 +22,7 @@ async function call(name, args = {}) {
 const ok = async (name, args) => { const r = await call(name, args); assert.equal(r.isError, false, r.text); return r; };
 
 test('#4378 MCP: blinky\'s chart with a width expression, written, checked, simulated; its HDL made again', async () => {
-  await ok('new_project_from_example', { name: 'b', example: 'blinky' });
+  await ok('new_project_from_example', { name: 'b', example: 'blinky-fpga' });
   const chart = JSON.parse((await ok('read_file', { project: 'b', path: 'src/speed_ctrl.asm.json' })).text);
   // its debounce counters sized by the generic
   for (const r of chart.registers) if (r.name.startsWith('cnt_')) r.width = 'clog2(DEBOUNCE)';

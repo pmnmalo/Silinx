@@ -19,7 +19,7 @@ import { generateHdl, normalizeDoc, netlist } from '../core/schdoc.js';
 import { compile, elaborate } from '../core/compile.js';
 import { randomVectors, runHdl, runModel } from './fsm-sim.js';
 
-const TRAFFIC = JSON.parse(fs.readFileSync(new URL('../examples/traffic/src/traffic.fsm.json', import.meta.url), 'utf8'));
+const TRAFFIC = JSON.parse(fs.readFileSync(new URL('../examples/traffic-fpga/src/traffic.fsm.json', import.meta.url), 'utf8'));
 // a Mealy machine: a 2-bit input, an active-low asynchronous reset, the gray encoding, its initial state C
 const MEALY = {
   version: 1, kind: 'fsm', name: 'det', lang: 'vhdl', clock: 'ck', reset: { name: 'rst_n', active: 'low', sync: false }, encoding: 'gray',

@@ -84,7 +84,7 @@ test('#4735 a project cloned by command-line git: untrusted, whatever its silinx
 
 test('#4735 the user\'s own recorded (New Project, an example); the MCP\'s and an import\'s not', async () => {
   await P.createProject({ name: 'Mine' });
-  await P.createProject({ name: 'MyBlinky', template: 'blinky' });
+  await P.createProject({ name: 'MyBlinky', template: 'blinky-fpga' });
   await P.createProject({ name: 'MyDesign', kind: 'design' });
   await P.createProject({ name: 'Assistant', madeBy: 'mcp' });
   await P.createProject({ name: 'FromZip', fromOutside: true });

@@ -14,7 +14,7 @@ const read = (f) => fs.readFileSync(new URL(`../examples/${f}`, import.meta.url)
 // stopwatch's to_decimal (#4877 registered its value before the multipliers): one register shared by the three
 // multipliers and read for its last 4 bits left x_4 .. x_13 unconnected on the Spartan-3E's and the Spartan-3A's
 test('#5654 stopwatch: each register of to_decimal that a multiplier reads is read by that multiplier alone', () => {
-  const text = read('stopwatch/src/to_decimal.vhd').replace(/--.*$/gm, '');
+  const text = read('stopwatch-fpga/src/to_decimal.vhd').replace(/--.*$/gm, '');
   const body = text.slice(text.indexOf('rising_edge'));
   const operands = [...body.matchAll(/quotient\((\w+),/g)].map((m) => m[1]);
   assert.deepEqual(operands, ['x1', 'x2', 'x3']);
@@ -31,7 +31,7 @@ test('#5654 stopwatch: each register of to_decimal that a multiplier reads is re
 // call (ap_r_digits_12 .. _15 unconnected on every board); its static variable is the last three digits
 test('#5654 lock: typed\'s registers, in VHDL and in Verilog: the last three digits (12 bits) and shown\'s', () => {
   for (const lang of ['vhdl', 'verilog']) {
-    const r = cToHdl(read('lock/src/typed.cpp'), { file: 'src/typed.cpp', lang });
+    const r = cToHdl(read('lock-fpga/src/typed.cpp'), { file: 'src/typed.cpp', lang });
     assert.deepEqual(r.diagnostics, [], lang);
     const regs = lang === 'vhdl'
       ? [...r.hdl.matchAll(/signal (ap_r_\w+) : unsigned\((\d+) downto 0\)/g)].map((m) => [m[1], +m[2] + 1])
@@ -103,7 +103,7 @@ end behav;`;
 });
 
 test('#5841 the examples\' C and C++ modules: no register of a constant value, no bit of a signal unread; their block protocol\'s outputs not left open', () => {
-  assert.ok(SOURCES.includes('lock/src/penalty.c') && SOURCES.includes('lock/src/typed.cpp'), SOURCES.join(' '));
+  assert.ok(SOURCES.includes('lock-fpga/src/penalty.c') && SOURCES.includes('lock-fpga/src/typed.cpp'), SOURCES.join(' '));
   assert.ok(!SOURCES.some((f) => /\/ps\//.test(f)), SOURCES.join(' '));   // (uart-zynq's zybo/ps/main.c: the PS's)
   for (const f of SOURCES) {
     for (const lang of ['vhdl', 'verilog']) {
@@ -115,8 +115,8 @@ test('#5841 the examples\' C and C++ modules: no register of a constant value, n
   }
   // lock's two: penalty logic alone, typed running by itself, neither with a block protocol to connect
   const ports = (f) => cToHdl(read(f), { file: f, lang: 'vhdl' }).ports.map((p) => p.name);
-  assert.deepEqual(ports('lock/src/penalty.c'), ['fails', 'ap_return']);
-  assert.deepEqual(ports('lock/src/typed.cpp'), ['ap_clk', 'ap_rst', 'call', 'clear', 'digit', 'shown', 'shown_ap_vld']);
+  assert.deepEqual(ports('lock-fpga/src/penalty.c'), ['fails', 'ap_return']);
+  assert.deepEqual(ports('lock-fpga/src/typed.cpp'), ['ap_clk', 'ap_rst', 'call', 'clear', 'digit', 'shown', 'shown_ap_vld']);
   const tops = execFileSync('git', ['ls-files', 'examples/*.vhd', 'examples/*.v'], { encoding: 'utf8', cwd: new URL('..', import.meta.url) }).trim().split('\n');
   for (const t of tops) {
     const text = read(t.slice('examples/'.length)).replace(/--.*$|\/\/.*$/gm, '');

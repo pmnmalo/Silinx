@@ -48,7 +48,7 @@ uiTest('#4239 a schematic shared with an editor: each one\'s wires\' style their
   // (each wire's line as drawn: a polyline's points, a path's d)
   const drawn = (p) => p.eval((e) => [...document.querySelectorAll(`${e} svg .wire .wline`)].map((l) => l.getAttribute('d') ?? l.getAttribute('points')), ED);
   const disk = async () => JSON.parse(await readWs(env, 'WireSch', F));
-  await makeProject(env, { name: 'WireSch', template: 'gates' });
+  await makeProject(env, { name: 'WireSch', template: 'gates-fpga' });
   await page.openProject('WireSch');
   await page.eval((p) => window.SilinxApp.openSch(p), F);
   await page.waitFor(() => !!window.Silinx.active?.schEditor, [], { what: 'the schematic open' });
@@ -99,7 +99,7 @@ uiTest('#4239 a circuit followed read only: the follower\'s wires\' style theirs
   const F = 'src/breadboard.circ.json', ED = '.doc:not([hidden]) .circuit-editor';
   const style = (p) => p.eval(() => window.Silinx.active.circuitEditor.wireStyle());
   const disk = async () => JSON.parse(await readWs(env, 'WireCirc', F));
-  await makeProject(env, { name: 'WireCirc', template: 'breadboard', board: 'basys2' });
+  await makeProject(env, { name: 'WireCirc', template: 'breadboard-fpga', board: 'basys2' });
   await page.openProject('WireCirc');
   await page.eval((p) => window.SilinxApp.openFile(p), F);
   await page.waitFor(() => !!window.Silinx.active?.circuitEditor, [], { what: 'the circuit open' });

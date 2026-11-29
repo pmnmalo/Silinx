@@ -50,7 +50,7 @@ test('#5489 the uart-avr example\'s plan: its FPGA node not built, its Arduino\'
   await P.deleteFile('ex', 'uno/hello.asm');
   assert.equal((await lines('ex'))[1], 'uno: given (its firmware uno/hello.hex, no sketch to compile); its image uno/hello.hex, programmed by avrdude (arduino-cli upload)');
   await assert.rejects(startSystemBuild('ex', { node: 'uno' }), { status: 400, message: 'uno: nothing to build: given (its firmware uno/hello.hex, no sketch to compile); its image uno/hello.hex, programmed by avrdude (arduino-cli upload)' });
-  await P.createProject({ name: 'bl', template: 'blinky' });
+  await P.createProject({ name: 'bl', template: 'blinky-fpga' });
   await assert.rejects(readBuildPlan('bl'), { status: 400, message: 'the project \'bl\' has no System as its top: a build plan is a System\'s' });
   await assert.rejects(startSystemBuild('bl', { node: '*' }), { status: 400, message: 'the project \'bl\' has no System as its top: a build plan is a System\'s' });
 });

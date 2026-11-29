@@ -24,7 +24,7 @@ const RUN = 'Run it with simulate (top: the test bench): the log shows each mism
 
 before(async () => {
   tmp = await scratchEnv('silinx-mcp-test-bench-');
-  for (const ex of ['gates', 'blinky', 'traffic']) await ok('new_project_from_example', { name: ex, example: ex });
+  for (const ex of ['gates-fpga', 'blinky-fpga', 'traffic-fpga']) await ok('new_project_from_example', { name: ex.replace(/-fpga$/, ''), example: ex });
 });
 after(() => fs.rmSync(tmp, { recursive: true, force: true }));
 

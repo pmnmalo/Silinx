@@ -1,4 +1,4 @@
-// The gates example (examples/gates, the first example): a 4-bit prime-number detector drawn as a
+// The gates example (examples/gates-fpga, the first example): a 4-bit prime-number detector drawn as a
 // schematic (src/gates.sch.json) with its VHDL (src/gates.vhd) kept in sync. The schematic is clean
 // (no check message), the HDL shipped is exactly what the schematic editor writes, the drawing has
 // the gates it teaches (NOT, AND, OR; NAND only for the second output) and its test bench really
@@ -13,15 +13,15 @@ import { EXAMPLES, TARGETS, targetName, example, exampleUcf, runTestbench } from
 import { EXAMPLE_ORDER, CIRCUIT_ORDER, PROCESSOR_ORDER, orderExamples } from '../core/examples.js';
 import { SYSTEM_EXAMPLES } from '../core/project-kind.js';
 
-const ex = example('gates');
+const ex = example('gates-fpga');
 const doc = JSON.parse(fs.readFileSync(path.join(ex.dir, 'src/gates.sch.json'), 'utf8'));
 const hdl = fs.readFileSync(path.join(ex.dir, 'src/gates.vhd'), 'utf8');
 const PRIMES = [2, 3, 5, 7, 11, 13];
 
 test('gates: the first example everywhere the examples are listed', () => {
-  assert.deepEqual(EXAMPLE_ORDER, ['gates', 'breadboard', 'traffic', 'blinky', 'pong', 'stopwatch', 'clock', 'vga', 'isqrt', 'uart', 'micro80', 'lock']);
-  assert.equal(EXAMPLES[0], 'gates');
-  assert.deepEqual(orderExamples(['stopwatch', 'clock', 'zeta', 'blinky', 'traffic', 'alpha', 'pong', 'gates']), ['gates', 'traffic', 'blinky', 'pong', 'stopwatch', 'clock', 'alpha', 'zeta']);
+  assert.deepEqual(EXAMPLE_ORDER, ['gates-fpga', 'breadboard-fpga', 'traffic-fpga', 'blinky-fpga', 'pong-fpga', 'stopwatch-fpga', 'clock-fpga', 'vga-fpga', 'isqrt-fpga', 'uart-fpga', 'micro80-fpga', 'lock-fpga']);
+  assert.equal(EXAMPLES[0], 'gates-fpga');
+  assert.deepEqual(orderExamples(['stopwatch-fpga', 'clock-fpga', 'zeta', 'blinky-fpga', 'traffic-fpga', 'alpha', 'pong-fpga', 'gates-fpga']), ['gates-fpga', 'traffic-fpga', 'blinky-fpga', 'pong-fpga', 'stopwatch-fpga', 'clock-fpga', 'alpha', 'zeta']);
   // (the example folders, as the server's templates: a folder with a silinx.json; not a Finder's .DS_Store)
   const dirs = fs.readdirSync(path.dirname(ex.dir), { withFileTypes: true }).filter((e) => e.isDirectory() && fs.existsSync(path.join(path.dirname(ex.dir), e.name, 'silinx.json'))).map((e) => e.name);
   // (the Circuit versions after them, a Circuit project's, #5779; the processor boards', #5874; then the System examples, by
@@ -94,20 +94,20 @@ test('gates: 16 gates, NOT / AND / OR for prime_sop (LD0) and NAND only for prim
 
 test('gates: the board pins, sw(3:0) on the switches and led(1:0) on LD0 / LD1, on every board', () => {
   for (const t of TARGETS) {
-    const u = exampleUcf('gates', t);
+    const u = exampleUcf('gates-fpga', t);
     assert.deepEqual(u.unmatched, [], `${targetName(t)}`);
     for (const p of ['sw<0>', 'sw<1>', 'sw<2>', 'sw<3>', 'led<0>', 'led<1>']) assert.match(u.text, new RegExp(`NET "${p}" +LOC = "\\w+" ;`), `${targetName(t)} ${p}`);
     assert.doesNotMatch(u.text, /clk|PERIOD|unassigned/);
   }
   // the Basys2: SW0 = P11 ... SW3 = B4, LD0 = M5, LD1 = M11
-  const b = exampleUcf('gates', { board: 'basys2', variant: '250' }).text;
+  const b = exampleUcf('gates-fpga', { board: 'basys2', variant: '250' }).text;
   assert.match(b, /NET "sw<3>" +LOC = "B4" ;/);
   assert.match(b, /NET "led<0>" +LOC = "M5" ;/);
   assert.match(b, /NET "led<1>" +LOC = "M11" ;/);
 });
 
 test('gates: the test bench passes and checks all 16 inputs on both outputs', { timeout: 120000 }, async () => {
-  const ok = await runTestbench('gates');
+  const ok = await runTestbench('gates-fpga');
   assert.ok(ok.passed, ok.log.join('\n'));
   assert.deepEqual(ok.log, ['Simulation finished OK']);
   assert.deepEqual(ok.warnings, []);
@@ -117,7 +117,7 @@ test('gates: the test bench passes and checks all 16 inputs on both outputs', { 
   const bin = n => n.toString(2).padStart(4, '0');
   for (let n = 0; n < 16; n++) {
     const mutant = hdl.replace(line, `  led <= not (prime_nand & prime_sop) when sw = "${bin(n)}" else prime_nand & prime_sop;`);
-    const r = await runTestbench('gates', { edit: { 'src/gates.vhd': mutant } });
+    const r = await runTestbench('gates-fpga', { edit: { 'src/gates.vhd': mutant } });
     assert.equal(r.passed, false, `input ${n} not checked`);
     const exp = PRIMES.includes(n) ? ["'0'", "'1'"] : ["'1'", "'0'"];
     assert.deepEqual(r.log.filter(l => /ERROR/.test(l)), [
@@ -137,12 +137,12 @@ test('gates: one wrong gate in the schematic makes the test bench fail, on the o
     return g.code;
   };
   // the AND of BC'D made an OR: wrong on the AND-OR output only
-  let r = await runTestbench('gates', { edit: { 'src/gates.vhd': mutate('and_p3', 'or3') } });
+  let r = await runTestbench('gates-fpga', { edit: { 'src/gates.vhd': mutate('and_p3', 'or3') } });
   assert.equal(r.passed, false);
   assert.ok(r.log.some(l => /^ERROR: prime_sop \(LD0\)/.test(l)), r.log.join('\n'));
   assert.ok(!r.log.some(l => /^ERROR: prime_nand/.test(l)), r.log.join('\n'));
   // the NAND of B'CD made an AND: wrong on the NAND-only output only
-  r = await runTestbench('gates', { edit: { 'src/gates.vhd': mutate('nand_q4', 'and3') } });
+  r = await runTestbench('gates-fpga', { edit: { 'src/gates.vhd': mutate('nand_q4', 'and3') } });
   assert.equal(r.passed, false);
   assert.ok(r.log.some(l => /^ERROR: prime_nand \(LD1\)/.test(l)), r.log.join('\n'));
   assert.ok(!r.log.some(l => /^ERROR: prime_sop/.test(l)), r.log.join('\n'));

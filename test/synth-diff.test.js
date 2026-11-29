@@ -342,7 +342,7 @@ end;`;
 // thousands were wrong (7 shown as 15 1 0 7); the stopwatch's to_decimal over all its values
 test('open synthesis: the stopwatch\'s to_decimal (to_unsigned of an integer in a product) over 0 .. 9999, netlist = RTL (#229)', { timeout: 300000 }, async () => {
   const fs = await import('node:fs');
-  const text = fs.readFileSync(new URL('../examples/stopwatch/src/to_decimal.vhd', import.meta.url), 'utf8');
+  const text = fs.readFileSync(new URL('../examples/stopwatch-fpga/src/to_decimal.vhd', import.meta.url), 'utf8');
   const { compile, elaborate } = await import('../core/compile.js');
   const { synthesizeOpen } = await import('../core/synth-front.js');
   const { yosysNode } = await import('../packages/silinx-fpga/src/synth-open-node.js');

@@ -129,7 +129,7 @@ test('verify with no reference: the module\'s assertions; one that fails replaye
 });
 
 test('verify with a property: a state diagram\'s state never reached (failed, replayed), reached (the way there); the refusals', async () => {
-  await ok('new_project_from_example', { example: 'traffic', name: 'tp' });
+  await ok('new_project_from_example', { example: 'traffic-fpga', name: 'tp' });
   const r = await ok('verify', { project: 'tp', module: 'traffic', property: 'never', state: 'NIGHT' });
   assert.equal(r.text, ['Started : "Verify Property".', 'Proving that \'traffic\' never reaches state NIGHT: Yosys\'s SAT solver, at most 20 clock cycle(s), then a proof by induction.',
     'ERROR:Verify - \'traffic\' reaches state NIGHT at clock cycle 2.', 'The counterexample\'s test bench: sim/verify_traffic.vhd (it replays the 2 clock cycle(s) in the simulator).',
@@ -146,10 +146,10 @@ test('verify with a property: a state diagram\'s state never reached (failed, re
 });
 
 test('#3261 verify\'s time_limit: blinky\'s ASM chart stopped after 3 s (timeout, the cycles checked, a warning); a limit out of range refused', async () => {
-  await ok('new_project_from_example', { example: 'blinky', name: 'bt' });
+  await ok('new_project_from_example', { example: 'blinky-fpga', name: 'bt' });
   // (its chart with a debounce of a million cycles in 22-bit counters, as before #4377 counted ticks in 2 bits:
   // WAIT_RELEASE out of reach in 200 cycles, a check longer than 3 s)
-  const asm = JSON.parse(fs.readFileSync(new URL('../examples/blinky/src/speed_ctrl.asm.json', import.meta.url), 'utf8'));
+  const asm = JSON.parse(fs.readFileSync(new URL('../examples/blinky-fpga/src/speed_ctrl.asm.json', import.meta.url), 'utf8'));
   asm.generics.find(g => g.name === 'DEBOUNCE').default = 1000000;
   for (const x of asm.registers) if (/^cnt_/.test(x.name)) x.width = 22;
   await ok('write_file', { project: 'bt', path: 'src/speed_ctrl.asm.json', text: JSON.stringify(asm, null, 2) + '\n' });

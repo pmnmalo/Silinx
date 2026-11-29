@@ -60,7 +60,7 @@ const problems = (text) => text.split('\n').filter((l) => /WARNING|ERROR/.test(l
 
 uiTest('#2298 browser edition: the Tang Nano 9K\'s .fs made in the browser, loaded into its SRAM through the BL702 (WebUSB); Portuguese', E, async (page) => {
   await boot(page);
-  await newProject(page, 'WebTang', 'blinky', 'tangnano9k');
+  await newProject(page, 'WebTang', 'blinky-fpga', 'tangnano9k');
   await page.setView('impl');
   await page.treeRow('#procs', 'Generate Programming File', { dbl: true, exact: true });
   await page.waitConsole(/=== SILINX (DONE|FAILED)/, { timeout: 300000 }).catch(async (e) => { throw new Error(`${e.message}\n${(await page.consoleText()).slice(-3000)}`); });
@@ -100,7 +100,7 @@ uiTest('#2298 browser edition: the Tang Nano 9K\'s .fs made in the browser, load
 
 uiTest('#2298 browser edition: the Basys 3\'s chain scanned, a .bit loaded through its Digilent FT2232H (WebUSB); one for another part refused', E, async (page) => {
   await boot(page);
-  await newProject(page, 'WebB3', 'blinky', 'basys3');
+  await newProject(page, 'WebB3', 'blinky-fpga', 'basys3');
   // a .bit for the XC7A35T, and one for the Nexys A7's XC7A100T (their headers, a configuration with its IDCODE)
   const header = (part) => { const f = (k, v) => [k.charCodeAt(0), 0, v.length + 1, ...Buffer.from(v), 0]; return Buffer.from([0, 9, 0x0f, 0xf0, 0x0f, 0xf0, 0x0f, 0xf0, 0x0f, 0xf0, 0, 0, 1, ...f('a', 'top;UserID=0XFFFFFFFF'), ...f('b', part), ...f('c', '2026/11/13'), ...f('d', '12:00:00'), 0x65, 0, 0, 0x01, 0x40]); };
   const good = path.join(env.tmp, 'b3.bit'), other = path.join(env.tmp, 'a7.bit'), cfg = Buffer.from(xc7Bitstream());
@@ -133,7 +133,7 @@ uiTest('#2298 browser edition: the Basys 3\'s chain scanned, a .bit loaded throu
 
 uiTest('#2298 browser edition: the ULX3S\'s .bit made in the browser, loaded into its SRAM through its FT231X (bit-bang JTAG, WebUSB)', E, async (page) => {
   await boot(page);
-  await newProject(page, 'WebUlx', 'blinky', 'ulx3s');
+  await newProject(page, 'WebUlx', 'blinky-fpga', 'ulx3s');
   await page.setView('impl');
   await page.treeRow('#procs', 'Generate Programming File', { dbl: true, exact: true });
   await page.waitConsole(/=== SILINX (DONE|FAILED)/, { timeout: 300000 }).catch(async (e) => { throw new Error(`${e.message}\n${(await page.consoleText()).slice(-3000)}`); });

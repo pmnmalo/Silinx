@@ -15,7 +15,7 @@ before(async () => { env = await setupUi(); });
 after(async () => { await env?.teardown?.(); });
 const E = () => env;
 
-const FSM = fs.readFileSync(path.join(ROOT, 'examples/traffic/src/traffic.fsm.json'), 'utf8');
+const FSM = fs.readFileSync(path.join(ROOT, 'examples/traffic-fpga/src/traffic.fsm.json'), 'utf8');
 const MODE = 'Project Mode:', BOARD = 'Evaluation Development Board:';
 // the dialog's fields: the shown labels, the Project Mode's value and options, its words, the note under it (null:
 // hidden), refused (red), OK enabled

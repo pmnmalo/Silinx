@@ -15,7 +15,7 @@ const procLabels = (page) => page.eval(() => [...document.querySelectorAll('#pro
 const consoleLines = (page) => page.eval(() => [...document.querySelectorAll('.doc:not([hidden]) .isim-console .isim-ln')].map((d) => `${d.className.replace(/^isim-ln\s*/, '')}|${d.textContent}`));
 
 uiTest('#920 SSim: the Processes pane, the simulation\'s tab, its console and prompt; ssim force and isim force; Portuguese', E, async (page) => {
-  await makeProject(env, { name: 'SSimPj', template: 'blinky' });
+  await makeProject(env, { name: 'SSimPj', template: 'blinky-fpga' });
   await page.openProject('SSimPj');
   await page.setView('sim');
   await page.treeRow('#hier', 'tb_top');

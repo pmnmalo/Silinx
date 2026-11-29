@@ -36,7 +36,7 @@ async function noWarnings(page) {
 for (const [w, h] of [[375, 812], [430, 932]]) {
   uiTest(`#5121 phone ${w}×${h}: the toolbar's tools and More tools; menus the whole width; a wizard the whole screen`, E, async (page) => {
     await page.setViewport(w, h);
-    await makeProject(env, { name: `PhoneTb_${w}`, template: 'gates' });
+    await makeProject(env, { name: `PhoneTb_${w}`, template: 'gates-fpga' });
     await page.openProject(`PhoneTb_${w}`);
     assert.deepEqual(await toolbar(page), { shown: ['open', 'undo', 'redo', 'find', 'more'], over: [], page: false });
     // More tools: the others, in their order, as enabled as their buttons (nothing selected: no Cut, Copy, Paste)
@@ -69,7 +69,7 @@ for (const [w, h] of [[375, 812], [430, 932]]) {
 
 uiTest('#5121 phone: More tools in Portuguese', E, async (page) => {
   await page.setViewport(375, 812);
-  await makeProject(env, { name: 'PhoneTbPt', template: 'gates' });
+  await makeProject(env, { name: 'PhoneTbPt', template: 'gates-fpga' });
   await page.openProject('PhoneTbPt');
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
   await page.waitFor(() => document.getElementById('phone-more').title === 'Mais ferramentas', [], { what: 'Portuguese' });

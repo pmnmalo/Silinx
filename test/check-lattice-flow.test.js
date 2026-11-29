@@ -16,9 +16,9 @@ after(() => fs.rmSync(tmp, { recursive: true, force: true }));
 const kept = {};
 for (const family of Object.keys(FAMILIES)) {
   test(`blinky on the ${FAMILIES[family].board}: built, its timing met, its bitstream's round trip the same bytes, its post-route model passes its test bench`, { timeout: 600000 }, async () => {
-    const r = await checkExample('blinky', family, tmp);
+    const r = await checkExample('blinky-fpga', family, tmp);
     assert.deepEqual([r.ok, r.build, r.timing, r.clocks, r.bitstream, r.model, r.rtlPasses, r.failures], [true, true, true, 1, true, true, true, []]);
-    kept[family] = path.join(tmp, `blinky-${FAMILIES[family].board}`, 'build');
+    kept[family] = path.join(tmp, `blinky-fpga-${FAMILIES[family].board}`, 'build');
   });
 }
 
@@ -32,6 +32,6 @@ test('a bitstream another than its tools pack again is said; a model that fails 
   const model = path.join(kept.ice40, 'netgen', 'par', 'top_timesim.v');
   const broken = path.join(tmp, 'broken.v');
   fs.writeFileSync(broken, fs.readFileSync(model, 'utf8').replace(/assign led\[(\d)\] = (\\led\[\d\]\$pad );/g, 'assign led[$1] = ~$2;'));
-  const log = await simulateModel('blinky', broken);
+  const log = await simulateModel('blinky-fpga', broken);
   assert.ok(log.includes('ERROR: knight rider did not reach the MSB'), log.slice(0, 3).join(' | '));
 });

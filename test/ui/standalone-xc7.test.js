@@ -72,7 +72,7 @@ async function constraintsText(page, before, board) {
   return page.eval(() => window.SilinxApp.findDoc(`file:${window.Silinx.project.constraints}`).editor.getValue());
 }
 
-for (const [example, top, id, issue] of [['blinky', 'top', 'basys3', 3143], ['vga', 'vga', 'basys3', 3143], ['blinky', 'top', 'nexys-a7', 3669], ['vga', 'vga', 'nexys-a7', 3669]]) {
+for (const [example, top, id, issue] of [['blinky-fpga', 'top', 'basys3', 3143], ['vga-fpga', 'vga', 'basys3', 3143], ['blinky-fpga', 'top', 'nexys-a7', 3669], ['vga-fpga', 'vga', 'nexys-a7', 3669]]) {
   const board = BOARDS[id];
   uiTest(`#${issue} browser edition: Generate Programming File of ${example} on the ${board.name.replace('Digilent ', '')} runs the 7-series' flow in the browser, no warnings, the local server's .bit`, E, async (page) => {
     await page.goto(site.url);
@@ -110,7 +110,7 @@ for (const [example, top, id, issue] of [['blinky', 'top', 'basys3', 3143], ['vg
     // database, no other family's nor the other part's (the board's first test's: the next one's are kept; nextpnr the Basys 3's);
     // the run fetched none of them, read from the cache
     const asked = site.served.slice(opened);
-    if (example === 'blinky') for (const re of id === 'basys3' ? XC7_ASSETS : XC7_A100T_ASSETS) assert.ok(asked.some((p) => re.test(p)), `${re}: ${asked.filter((p) => /nextpnr|bitdb/.test(p)).join('\n')}`);
+    if (example === 'blinky-fpga') for (const re of id === 'basys3' ? XC7_ASSETS : XC7_A100T_ASSETS) assert.ok(asked.some((p) => re.test(p)), `${re}: ${asked.filter((p) => /nextpnr|bitdb/.test(p)).join('\n')}`);
     assert.deepEqual(asked.filter((p) => new RegExp(`/devices/|/bitdb/(xc3s|s3e-|s6/)|nextpnr-spartan|chipdb-${board.other}`).test(p)), []);
     assert.deepEqual(site.served.slice(served).filter((p) => /\/(bitdb|chipdb)\/|\.wasm$/.test(p)), []);
     // the .bit: the local server's for the same project, byte for byte but its header's date and time

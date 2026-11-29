@@ -24,7 +24,7 @@ const menuItem = async (page, menu, label) => {
 const tbDisabled = (page, cmd) => page.eval((c) => document.querySelector(`#toolbar .tb-btn[data-cmd=${c}]`).disabled, cmd);
 
 uiTest('#1192 a read-only document (the HDL generated from a drawing): Undo and Redo greyed out; Find and Check Syntax enabled', E, async (page) => {
-  await makeProject(env, { name: 'RoHdl', template: 'gates' });
+  await makeProject(env, { name: 'RoHdl', template: 'gates-fpga' });
   await page.openProject('RoHdl');
   // an HDL file of its own: Undo and Redo as before
   await page.eval(() => window.SilinxApp.openFile('src/gates.sch.json'));

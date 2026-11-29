@@ -61,7 +61,7 @@ async function widen(page, what) {
 }
 
 uiTest('#4627 Tasks: every task\'s side panel resized by its edge, Simulate\'s too (nothing simulated, a simulation open), one width remembered', E, async (page) => {
-  await makeProject(env, { name: 'TasksSideResize', template: 'blinky' });
+  await makeProject(env, { name: 'TasksSideResize', template: 'blinky-fpga' });
   await page.setViewport(1366, 768);
   await boot(page, 'tasks');
   await page.eval(async () => localStorage.removeItem((await import('/js/prefs.js')).prefKey('xl.leftW')));
@@ -118,7 +118,7 @@ uiTest('#4627 Tasks: every task\'s side panel resized by its edge, Simulate\'s t
 }, { build: DEV, timeout: 150000 });
 
 uiTest('#4627 Tasks ▸ Simulate on a narrow screen: its side panel dragged too (at most 45 % of the work area)', E, async (page) => {
-  await makeProject(env, { name: 'TasksSideNarrow', template: 'blinky' });
+  await makeProject(env, { name: 'TasksSideNarrow', template: 'blinky-fpga' });
   await page.setViewport(900, 700);
   await boot(page, 'tasks');
   await page.openProject('TasksSideNarrow');

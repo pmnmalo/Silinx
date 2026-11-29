@@ -47,7 +47,7 @@ async function noWarnings(page) {
 for (const [w, h] of [[375, 812], [430, 932]]) {
   uiTest(`#5121 #5228 phone ${w}×${h}: every editor read only, its notice at its toolbar's end, its editing tools hidden`, E, async (page) => {
     await page.setViewport(w, h);
-    await makeProject(env, { name: `PhoneRo_${w}`, template: 'lock' });
+    await makeProject(env, { name: `PhoneRo_${w}`, template: 'lock-fpga' });
     await page.openProject(`PhoneRo_${w}`);
     for (const f of FILES) {
       await open(page, f);
@@ -63,7 +63,7 @@ for (const [w, h] of [[375, 812], [430, 932]]) {
 
 uiTest('#5121 a tablet (768 px): the same editors edit, no phone notice', E, async (page) => {
   await page.setViewport(768, 1024);
-  await makeProject(env, { name: 'PhoneRoTab', template: 'lock' });
+  await makeProject(env, { name: 'PhoneRoTab', template: 'lock-fpga' });
   await page.openProject('PhoneRoTab');
   for (const f of FILES) {
     await open(page, f);
@@ -84,7 +84,7 @@ uiTest('#5121 a tablet (768 px): the same editors edit, no phone notice', E, asy
 
 uiTest('#5121 phone: the read-only notice in Portuguese', E, async (page) => {
   await page.setViewport(375, 812);
-  await makeProject(env, { name: 'PhoneRoPt', template: 'lock' });
+  await makeProject(env, { name: 'PhoneRoPt', template: 'lock-fpga' });
   await page.openProject('PhoneRoPt');
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
   for (const f of ['src/top.vhd', 'src/timer.asm.json']) {

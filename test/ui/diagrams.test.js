@@ -863,7 +863,7 @@ uiTest('ASM chart editor: Zoom / Fit, Reset route / Delete connection, Swap 1 / 
 });
 
 uiTest('print preview of a diagram: File ▸ Print… dialog, Save SVG, Print… opens the print page', E, async (page) => {
-  await makeProject(env, { name: 'PrintPj', template: 'blinky' });
+  await makeProject(env, { name: 'PrintPj', template: 'blinky-fpga' });
   await page.openProject('PrintPj');
   await page.eval(() => window.SilinxApp.openAsm('src/speed_ctrl.asm.json'));
   await page.waitFor(() => window.Silinx.active?.asmEditor && document.querySelector('.doc:not([hidden]) [data-node]'));

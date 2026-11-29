@@ -11,7 +11,7 @@ after(async () => { await env?.teardown?.(); });
 const E = () => env;
 
 uiTest('#1512 the Board Emulator prints the board in its current state, the Watch and the time', E, async (page) => {
-  await makeProject(env, { name: 'PrEmu', template: 'blinky' });
+  await makeProject(env, { name: 'PrEmu', template: 'blinky-fpga' });
   await page.openProject('PrEmu');
   await capturePrints(page);
   await page.eval(async () => (await import('/js/viewers.js')).openEmulator(window.Silinx.project.top));

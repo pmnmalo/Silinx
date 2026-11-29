@@ -3,4 +3,4 @@
 import { test } from 'node:test';
 import { exampleTimesim } from './timesim-lib.mjs';
 
-test('example vga: its test bench passes on the post-place & route model with its timing (SDF), Verilog (#122)', { timeout: 1800000 }, () => exampleTimesim('vga', ['verilog']));
+test('example vga: its test bench passes on the post-place & route model with its timing (SDF), Verilog (#122)', { timeout: 1800000 }, () => exampleTimesim('vga-fpga', ['verilog']));

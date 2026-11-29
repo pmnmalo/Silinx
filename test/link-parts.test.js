@@ -10,7 +10,7 @@ import { unusedPartFiles, usedPartTypes } from '../core/link-parts.js';
 import { decodeDesign, encodeDesign, LINK_LIMITS } from '../core/design-link.js';
 import { USED_TYPES, kicadPartsProject } from './link-parts-helpers.js';
 
-const EX = path.join(import.meta.dirname, '..', 'examples', 'breadboard');
+const EX = path.join(import.meta.dirname, '..', 'examples', 'breadboard-fpga');
 const exampleFiles = () => {
   const out = {};
   const walk = (d) => { for (const f of fs.readdirSync(path.join(EX, d), { withFileTypes: true })) { const rel = d ? `${d}/${f.name}` : f.name; if (f.isDirectory()) walk(rel); else out[rel] = fs.readFileSync(path.join(EX, rel), 'utf8'); } };

@@ -19,8 +19,8 @@ const shipped = (ex, f) => fs.readFile(path.join(ROOT, 'examples', ex, 'src', f)
 
 uiTest('#2046 a module symbol double-clicked opens its drawing (schematic, state diagram, truth table), a module in VHDL its VHDL', E, async (page) => {
   const files = {};
-  for (const f of ['gates.sch.json', 'gates.vhd']) files[`src/${f}`] = await shipped('gates', f);
-  for (const f of ['traffic.fsm.json', 'traffic.vhd', 'lamps.bool.json', 'lamps.vhd', 'timer.vhd']) files[`src/${f}`] = await shipped('traffic', f);
+  for (const f of ['gates.sch.json', 'gates.vhd']) files[`src/${f}`] = await shipped('gates-fpga', f);
+  for (const f of ['traffic.fsm.json', 'traffic.vhd', 'lamps.bool.json', 'lamps.vhd', 'timer.vhd']) files[`src/${f}`] = await shipped('traffic-fpga', f);
   await makeProject(env, { name: 'OpenMod', files });
   await page.openProject('OpenMod');
   // the top: one instance of each, 300 px apart, their ports as the project's modules have them

@@ -112,7 +112,7 @@ uiTest('Silinx interface by default: the Tasks layout, header with search and th
   assert.doesNotMatch(L.titlebar, /Silinx|\d+\.\d+\.\d+/, 'no product and version in the header (#987)');
   assert.equal(L.iseTitle, false);
   // a project: Design's empty state goes away with its first document
-  await makeProject(env, { name: 'SilinxPj', template: 'blinky' });
+  await makeProject(env, { name: 'SilinxPj', template: 'blinky-fpga' });
   await page.openProject('SilinxPj');
   await page.eval(() => window.SilinxApp.openFile('src/top.vhd'));
   await page.waitFor(() => window.Silinx.active?.id === 'file:src/top.vhd' && window.Silinx.active.editor, [], { what: 'the editor' });
@@ -146,7 +146,7 @@ uiTest('#987 the header: the project, not the product and version', E, async (pa
   assert.doesNotMatch(none.text, /Silinx|\d+\.\d+\.\d+/);
   assert.match(none.logo, /^Silinx \S/);
   assert.match(none.window, /^Silinx \S+( \(.*\))?$/);   // (no \"Project Navigator\" in the tab, #3224)
-  await makeProject(env, { name: 'HeadPj', template: 'gates' });
+  await makeProject(env, { name: 'HeadPj', template: 'gates-fpga' });
   await page.openProject('HeadPj');
   const pj = await head();
   assert.doesNotMatch(pj.text, /Silinx|\d+\.\d+\.\d+/);
@@ -180,7 +180,7 @@ uiTest('theme: follows the system, View ▸ Theme ▸ Dark / Light / System, hea
   await page.reload();
   assert.equal((await ui(page)).theme, 'dark');
   // an editor in the dark theme: a dark editor
-  await makeProject(env, { name: 'DarkPj', template: 'blinky' });
+  await makeProject(env, { name: 'DarkPj', template: 'blinky-fpga' });
   await page.openProject('DarkPj');
   await page.eval(() => window.SilinxApp.openFile('src/top.vhd'));
   await page.waitForSelector('.doc:not([hidden]) .cm-editor');
@@ -193,7 +193,7 @@ uiTest('theme: follows the system, View ▸ Theme ▸ Dark / Light / System, hea
 }, O);
 
 uiTest('command palette: Ctrl+K, search, arrow keys, Enter runs a command or opens a file, Escape, header button', E, async (page) => {
-  await makeProject(env, { name: 'PalPj', template: 'blinky' });
+  await makeProject(env, { name: 'PalPj', template: 'blinky-fpga' });
   await page.openProject('PalPj');
   await page.key('k', { modifiers: CTRL });
   await page.waitForSelector('.pal-overlay .pal-input');

@@ -1,5 +1,5 @@
 // Usability (#5206, phase 3): random sequences of a person's actions in the state diagram editor, on the traffic
-// example's controller (examples/traffic, src/traffic.fsm.json), each from a fixed seed (lib/random.js; the vocabulary
+// example's controller (examples/traffic-fpga, src/traffic.fsm.json), each from a fixed seed (lib/random.js; the vocabulary
 // lib/fsm-random.js): states added where nothing is, moved, renamed, their output set (a value too wide refused),
 // transitions drawn and their conditions typed in place or in Properties, a state or a transition deleted, Undo and
 // Redo, in any order. After every step the diagram's Check (its errors but the ones a step may make, fsmTolerate), the
@@ -23,7 +23,7 @@ const KIT = drawKit('fsm', fsmActions);
 
 async function session(page, title, seed, quiet = false) {
   const name = `UsabFsmRand${++n}`;
-  await makeProject(env, { name, template: 'traffic' });
+  await makeProject(env, { name, template: 'traffic-fpga' });
   await page.openProject(name);
   const s = new Session(page, env, { file: FILE, title, seed, quiet, tolerate: fsmTolerate, kit: KIT });
   await s.open('src/traffic.fsm.json');

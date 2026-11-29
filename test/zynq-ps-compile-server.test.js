@@ -38,7 +38,7 @@ const SYS = { format: 'silinx-system', version: 2, name: 'zynq', nodes: [
 ], links: [] };
 async function systemProject(files = { 'zybo/ps/main.c': MAIN }) {
   const name = `zs${++made}`;
-  await P.createProject({ name, template: 'uart' });
+  await P.createProject({ name, template: 'uart-fpga' });
   await P.writeFile(name, 'zynq.sys.json', JSON.stringify(SYS, null, 2));
   for (const [f, t] of Object.entries(files)) await P.writeFile(name, f, t);
   await P.updateProject(name, (p) => ({ ...p, profile: 'system', board: null, constraints: null, top: null }));

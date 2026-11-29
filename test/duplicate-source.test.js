@@ -35,7 +35,7 @@ test('copySuffix: _copy, _copy2, _copy3', () => {
 });
 
 test('a drawing (an ASM chart) duplicated from its HDL file\'s row: the drawing copied, its module renamed, its HDL made for it; the next copy _copy2', async () => {
-  await P.createProject({ name: 'b', template: 'blinky' });
+  await P.createProject({ name: 'b', template: 'blinky-fpga' });
   const before = await P.readProject('b');
   const r = await D.duplicateSource(P, 'b', 'src/speed_ctrl.vhd');
   assert.equal(r.message, 'Duplicate: src/speed_ctrl.asm.json → src/speed_ctrl_copy.asm.json; module \'speed_ctrl\' copied as \'speed_ctrl_copy\' (src/speed_ctrl_copy.vhd with it).');
@@ -114,7 +114,7 @@ async function simulates(name, tb) {
 }
 
 test('a schematic\'s copy (gates) simulates by its test bench\'s copy, in VHDL and in Verilog', async () => {
-  await ok('new_project_from_example', { name: 'g', example: 'gates' });
+  await ok('new_project_from_example', { name: 'g', example: 'gates-fpga' });
   const r = await ok('rename_file', { project: 'g', from: 'src/gates.sch.json', copy: true });
   assert.equal(r.text, 'Duplicate: src/gates.sch.json → src/gates_copy.sch.json; module \'gates\' copied as \'gates_copy\' (src/gates_copy.vhd with it).\nsrc/gates_copy.vhd updated from src/gates_copy.sch.json');
   assert.deepEqual(r.data, { project: 'g', from: 'src/gates.sch.json', to: 'src/gates_copy.sch.json', copy: true, files: ['src/gates_copy.vhd', 'src/gates_copy.sch.json'], modules: [{ from: 'gates', to: 'gates_copy' }] });
@@ -134,7 +134,7 @@ test('a schematic\'s copy (gates) simulates by its test bench\'s copy, in VHDL a
 });
 
 test('a state diagram\'s and a truth table\'s copies (traffic) simulate in a copy of the top, in VHDL and in Verilog', async () => {
-  await ok('new_project_from_example', { name: 't', example: 'traffic' });
+  await ok('new_project_from_example', { name: 't', example: 'traffic-fpga' });
   await ok('rename_file', { project: 't', from: 'src/traffic.fsm.json', copy: true });
   await ok('rename_file', { project: 't', from: 'src/lamps.vhd', copy: true });
   assert.ok(has('t', 'src/lamps_copy.bool.json') && has('t', 'src/traffic_copy.fsm.json'));
@@ -151,7 +151,7 @@ test('a state diagram\'s and a truth table\'s copies (traffic) simulate in a cop
 });
 
 test('the copies of the other drawings (lock: a Petri net, a circuit, a truth table) made, their HDL for their new names', async () => {
-  await ok('new_project_from_example', { name: 'l', example: 'lock' });
+  await ok('new_project_from_example', { name: 'l', example: 'lock-fpga' });
   for (const [f, m, hdl] of [['src/alarm.pn.json', 'alarm', 'src/alarm_copy.vhd'], ['src/sync.circ.json', 'sync', 'src/sync_copy.vhd'], ['src/timer.asm.json', 'timer', 'src/timer_copy.vhd'], ['src/digit_ok.bool.json', 'digit_ok', 'src/digit_ok_copy.vhd'], ['src/control.sch.json', 'control', 'src/control_copy.vhd'], ['src/lock.fsm.json', 'lock', 'src/lock_copy.vhd']]) {
     const r = await ok('rename_file', { project: 'l', from: f, copy: true });
     assert.deepEqual(r.data.modules, [{ from: m, to: `${m}_copy` }], f);

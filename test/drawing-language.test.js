@@ -15,11 +15,11 @@ import { example } from './examples-lib.mjs';
 
 // the examples' drawings: [example, drawing, its HDL file]
 const DRAWINGS = [
-  ['gates', 'src/gates.sch.json', 'src/gates.vhd'],
-  ['traffic', 'src/traffic.fsm.json', 'src/traffic.vhd'],
-  ['traffic', 'src/lamps.bool.json', 'src/lamps.vhd'],
-  ['blinky', 'src/speed_ctrl.asm.json', 'src/speed_ctrl.vhd'],
-  ['breadboard', 'src/breadboard.circ.json', 'src/breadboard.vhd'],   // (#3901)
+  ['gates-fpga', 'src/gates.sch.json', 'src/gates.vhd'],
+  ['traffic-fpga', 'src/traffic.fsm.json', 'src/traffic.vhd'],
+  ['traffic-fpga', 'src/lamps.bool.json', 'src/lamps.vhd'],
+  ['blinky-fpga', 'src/speed_ctrl.asm.json', 'src/speed_ctrl.vhd'],
+  ['breadboard-fpga', 'src/breadboard.circ.json', 'src/breadboard.vhd'],   // (#3901)
 ];
 const read = (ex, f) => fs.readFileSync(path.join(example(ex).dir, f), 'utf8');
 
@@ -98,7 +98,7 @@ test('a drawing with no HDL file, with errors, or whose language the drawing doe
   assert.equal(bad.target, 'src/f.v');
   assert.ok(bad.errors.length > 0);
   // no `lang` in the drawing: its HDL file's
-  const gates = JSON.parse(read('gates', 'src/gates.sch.json'));
+  const gates = JSON.parse(read('gates-fpga', 'src/gates.sch.json'));
   delete gates.lang;
   assert.equal(drawingInLanguage('src/gates.sch.json', JSON.stringify(gates), 'vhdl'), null);
   assert.equal(drawingInLanguage('src/gates.sch.json', JSON.stringify(gates), 'verilog').target, 'src/gates.v');

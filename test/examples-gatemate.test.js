@@ -18,12 +18,12 @@ test.after(() => fs.rmSync(tmp, { recursive: true, force: true }));
 // the warnings of each example (seed 1): micro80's Yosys's of its RAM's port, widened to the block RAM's (Yosys 0.71's netlists:
 // nextpnr places and routes every example with seed 1, uart's two crashes of Yosys 0.70's netlist gone, #5634)
 const WARNINGS = {
-  micro80: ['WARNING:Yosys - Resizing cell port micro80_top.memory.0.0.B_DO from 10 bits to 20 bits.'],
+  'micro80-fpga': ['WARNING:Yosys - Resizing cell port micro80_top.memory.0.0.B_DO from 10 bits to 20 bits.'],
 };
 
 test('the examples\' ports on the GateMate evaluation board: every one with a pin', () => {
   for (const name of EXAMPLES) assert.deepEqual(exampleUcf(name, exampleBoard(name, GATEMATE_TARGETS[0])).unmatched, [], name);
-  assert.deepEqual(exampleBoard('vga', GATEMATE_TARGETS[0]), { board: 'gatemate-evb-vga' });
+  assert.deepEqual(exampleBoard('vga-fpga', GATEMATE_TARGETS[0]), { board: 'gatemate-evb-vga' });
 });
 
 describe('the examples on the GateMate\'s board', { concurrency: 2 }, () => {
@@ -43,7 +43,7 @@ describe('the examples on the GateMate\'s board', { concurrency: 2 }, () => {
         assert.equal(bit.length, +m[1]);
         // a clocked example: the board's 10 MHz met
         const clocked = /^# create_clock -period 100\.000 \[get_ports \{clk\}\]$/m.test(fs.readFileSync(path.join(dir, project.constraints), 'utf8'));
-        assert.equal(clocked, name !== 'gates');
+        assert.equal(clocked, name !== 'gates-fpga');
         if (clocked) assert.match(log, /Clock clk: [\d.]+ MHz \(met, 10 MHz asked\)/);
         assert.deepEqual(job.lines.filter(l => /warning/i.test(l)), WARNINGS[name] || []);
         // the bitstream read back: nextpnr's configuration

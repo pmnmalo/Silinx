@@ -25,7 +25,7 @@ function bare(name) {
   sh(dir, 'init', '--quiet', '--bare');
   sh(dir, 'symbolic-ref', 'HEAD', 'refs/heads/main');
   const work = path.join(tmp, 'seed', name);
-  fs.cpSync(path.join(ROOT, 'examples', 'blinky'), work, { recursive: true });
+  fs.cpSync(path.join(ROOT, 'examples', 'blinky-fpga'), work, { recursive: true });
   sh(work, 'init', '--quiet');
   sh(work, 'symbolic-ref', 'HEAD', 'refs/heads/main');
   sh(work, 'add', '-A');

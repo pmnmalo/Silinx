@@ -33,7 +33,7 @@ const call = async (name, args) => { const r = (await handle({ jsonrpc: '2.0', i
 const raw = (name) => JSON.parse(fs.readFileSync(path.join(P.projectDir(name), 'silinx.json'), 'utf8'));
 
 test('Export as a copy: the project\'s id made once, the copy\'s origin, its ancestor carried and kept (hidden); an export that is no copy as before', async () => {
-  await P.createProject({ name: 'traffic', template: 'traffic' });
+  await P.createProject({ name: 'traffic', template: 'traffic-fpga' });
   const plain = await unzip((await exportProjectZip(P, 'traffic', 'silinx')).zip);
   assert.ok(!(ANCESTOR_FILE in plain) && !('origin' in JSON.parse(plain['silinx.json'])) && !('id' in raw('traffic')));
   const z = await unzip((await exportProjectZip(P, 'traffic', 'silinx', { copy: true })).zip);
@@ -107,7 +107,7 @@ test('The snapshots a project keeps: the newest, at most SNAPSHOT_LIMITS.max', a
 });
 
 test('The MCP\'s export_project gives a copy as the menu\'s Export does; import_project keeps its origin and ancestor', async () => {
-  await call('new_project_from_example', { name: 'gates', example: 'gates' });
+  await call('new_project_from_example', { name: 'gates', example: 'gates-fpga' });
   await call('export_project', { project: 'gates', kind: 'silinx', path: 'gates-silinx.zip' });
   const z = await unzip(fs.readFileSync(path.join(tmp, 'exchange', 'gates-silinx.zip')));
   const origin = JSON.parse(z['silinx.json']).origin;

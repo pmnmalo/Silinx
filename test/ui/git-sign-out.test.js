@@ -134,7 +134,7 @@ uiTest('#4256 Sign out of GitHub after the device flow (File ▸ Git): its dialo
   await page.waitDialog('New Project Wizard');
   await page.dialogButton('Next >');   // (its kind: With an FPGA, #5041)
   await page.fill('.dlg-overlay .wiz-main input[type=text]', 'SignOutDev');
-  await page.fill('.dlg-overlay .wiz-main select', 'gates', { index: 0 });
+  await page.fill('.dlg-overlay .wiz-main select', 'gates-fpga', { index: 0 });
   await page.dialogButton('Next >');
   await page.dialogButton('Finish');
   await page.waitNoDialog();

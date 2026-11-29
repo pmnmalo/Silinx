@@ -111,7 +111,7 @@ async function build(design, unpinned) {
 }
 
 test('gates on the LCMXO2-1200HC: its 6 ports placed by nextpnr, no clock, no LPF (so nothing warned)', { timeout: 600000 }, async () => {
-  const n = await exampleNetlist('gates', tmp);
+  const n = await exampleNetlist('gates-fpga', tmp);
   assert.equal(n.lpf, '');
   const r = await build(n, 0);
   assert.deepEqual(r.par.util.TRELLIS_IO, [6, 108]);
@@ -119,7 +119,7 @@ test('gates on the LCMXO2-1200HC: its 6 ports placed by nextpnr, no clock, no LP
 });
 
 test('blinky on the LCMXO2-1200HC: clk on its pin, the other 26 ports placed by nextpnr, the global clock (DCCA) at the board\'s 25 MHz met', { timeout: 600000 }, async () => {
-  const n = await exampleNetlist('blinky', tmp);
+  const n = await exampleNetlist('blinky-fpga', tmp);
   assert.equal(n.error, undefined);
   assert.equal(n.lpf, 'FREQUENCY PORT "clk" 25 MHZ;');
   const r = await build(n, 26);

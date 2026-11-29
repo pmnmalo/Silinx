@@ -63,7 +63,7 @@ test('mergeConflicts: a file added on both sides (no base) merged two ways, each
 
 test('mergeConflicts: a drawing merged by its objects, pending until each conflict is chosen; its HDL file not merged as a text', async () => {
   const p = 'src/traffic.fsm.json', hdl = 'src/traffic.vhd';
-  const model = JSON.parse(fs.readFileSync(path.join(ROOT, 'examples', 'traffic', p), 'utf8'));
+  const model = JSON.parse(fs.readFileSync(path.join(ROOT, 'examples', 'traffic-fpga', p), 'utf8'));
   assert.equal(model.generatedFile, hdl);
   const mineD = structuredClone(model), theirsD = structuredClone(model);
   mineD.states[0].x += 60;

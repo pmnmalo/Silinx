@@ -26,7 +26,7 @@ const B = 'import time\nfrom umqtt.simple import MQTTClient\nc = MQTTClient("b",
 const term = (page, id) => page.eval((ed, id) => document.querySelector(`${ed} .sys-term-out[data-term="${id}"]`)?.textContent ?? null, ED, id);
 
 uiTest('#5500 the MQTT broker: its tool, a Pico W\'s + MQTT, linked; Try it: b\'s message through the broker to a, a line typed to the broker; Portuguese', E, async (page) => {
-  await makeProject(env, { name: 'NetSys', template: 'uart', files: { 'net.sys.json': SYS, 'a/main.py': A, 'b/main.py': B } });
+  await makeProject(env, { name: 'NetSys', template: 'uart-fpga', files: { 'net.sys.json': SYS, 'a/main.py': A, 'b/main.py': B } });
   const pj = await env.server.api('GET', '/api/projects/NetSys');
   delete pj.fileTree;
   await env.server.api('PUT', '/api/projects/NetSys', { ...pj, profile: 'system', board: null, constraints: null, top: null, system: { simulate: { ms: 1500 } } });

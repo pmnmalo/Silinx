@@ -1,5 +1,5 @@
 {
-  "name": "blinky",
+  "name": "lock-fpga",
   "version": 1,
   "device": {
     "family": "spartan3e",
@@ -9,25 +9,40 @@
   },
   "board": "basys2",
   "top": "top",
-  "simTop": "tb_top",
+  "simTop": "tb_lock",
   "files": [
     {
-      "path": "src/counter.v",
-      "lang": "verilog",
-      "role": "design"
-    },
-    {
-      "path": "src/knight.vhd",
+      "path": "src/sync.vhd",
       "lang": "vhdl",
       "role": "design"
     },
     {
-      "path": "src/speed_ctrl.vhd",
+      "path": "src/debounce.vhd",
       "lang": "vhdl",
       "role": "design"
     },
     {
-      "path": "src/bcd_counter.vhd",
+      "path": "src/digit_ok.vhd",
+      "lang": "vhdl",
+      "role": "design"
+    },
+    {
+      "path": "src/lock.vhd",
+      "lang": "vhdl",
+      "role": "design"
+    },
+    {
+      "path": "src/alarm.vhd",
+      "lang": "vhdl",
+      "role": "design"
+    },
+    {
+      "path": "src/timer.vhd",
+      "lang": "vhdl",
+      "role": "design"
+    },
+    {
+      "path": "src/control.vhd",
       "lang": "vhdl",
       "role": "design"
     },
@@ -42,12 +57,12 @@
       "role": "design"
     },
     {
-      "path": "sim/tb_top.vhd",
+      "path": "sim/tb_lock.vhd",
       "lang": "vhdl",
       "role": "sim"
     }
   ],
-  "constraints": "constraints/top.ucf",
+  "constraints": "constraints/lock.ucf",
   "stimuli": {},
   "impl": {
     "optMode": "Speed",

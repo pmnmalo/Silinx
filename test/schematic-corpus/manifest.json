@@ -184,7 +184,7 @@
     {
       "name": "gates",
       "source": "example",
-      "file": "../../examples/gates/src/gates.sch.json",
+      "file": "../../examples/gates-fpga/src/gates.sch.json",
       "ref": [
         "example/gates.ref.vhd"
       ],

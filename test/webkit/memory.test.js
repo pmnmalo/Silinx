@@ -136,8 +136,8 @@ test('WebKit memory: the FPGA view, opened and closed, and every site and net se
 });
 
 test('WebKit memory: editors opened and closed, and switching projects, stay within the budget', { skip: SKIP, timeout: 300000 }, async () => {
-  await makeProject(env, { name: 'WkA', template: 'blinky' });
-  await makeProject(env, { name: 'WkB', template: 'blinky' });
+  await makeProject(env, { name: 'WkA', template: 'blinky-fpga' });
+  await makeProject(env, { name: 'WkB', template: 'blinky-fpga' });
   const page = await newPage();
   await openProject(page, 'WkA');
   await withinBudget('HDL, Verilog and ASM editors open / close (5 each per round)', 6, async () => {

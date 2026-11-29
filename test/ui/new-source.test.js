@@ -199,7 +199,7 @@ uiTest('New Source (#958) in the Tasks interface\'s Edit task: the same buttons,
 
 // #1326: Add Copy of Source's Files input within the dialog, as wide as the Association choice under it, at every width
 uiTest('#1326 Add Copy of Source: the Files input inside the dialog, as wide as its column (a laptop, a tablet either way, a phone)', E, async (page) => {
-  await makeProject(env, { name: 'CopyFit', template: 'gates' });
+  await makeProject(env, { name: 'CopyFit', template: 'gates-fpga' });
   await page.openProject('CopyFit');
   for (const [w, hgt] of [[1366, 768], [1180, 820], [820, 1180], [390, 844]]) {
     await page.setViewport(w, hgt);

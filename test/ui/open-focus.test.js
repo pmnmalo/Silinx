@@ -57,7 +57,7 @@ async function enterOn(page, label) {
 }
 
 uiTest('#5300 a file opened from the command palette, or by Enter on the Design tree\'s row of a file with no module or of a drawing, has the keyboard in its editor; a double-click leaves it', E, async (page) => {
-  await makeProject(env, { name: 'OpenFocus', template: 'traffic', files: { 'src/counter.vhd': COUNTER, 'src/empty.vhd': '' } });
+  await makeProject(env, { name: 'OpenFocus', template: 'traffic-fpga', files: { 'src/counter.vhd': COUNTER, 'src/empty.vhd': '' } });
   await page.openProject('OpenFocus');
   await page.waitFor(() => [...document.querySelectorAll('#hier .row .lbl')].some((e) => e.textContent === 'empty.vhd'), [], { what: 'the empty file\'s row' });
   const n0 = (await page.consoleText()).length;

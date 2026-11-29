@@ -31,7 +31,7 @@ const expectInSight = async (page, id, what) => {
 };
 
 uiTest('#3304 the document in use: its tab active and in sight after a click (both sides of a split), a view change, a resize', () => env, async (page) => {
-  await makeProject(env, { name: 'Tabs', template: 'blinky', files });
+  await makeProject(env, { name: 'Tabs', template: 'blinky-fpga', files });
   await page.openProject('Tabs');
   for (let i = 0; i < 12; i++) await page.eval((p) => window.SilinxApp.openFile(p), `src/m${i}.vhd`);
   await expectInSight(page, 'file:src/m11.vhd', 'opened');

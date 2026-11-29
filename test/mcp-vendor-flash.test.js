@@ -27,7 +27,7 @@ async function call(name, args = {}) {
 }
 
 test('#3711 run_process bitstream on the Mimas V2: the .bin of the PROM bitstream, and how to program it with MimasV2Config', { skip: POSIX_ONLY }, async () => {
-  const made = await call('new_project_from_example', { name: 'mimas', example: 'clock', board: 'mimas-v2' });
+  const made = await call('new_project_from_example', { name: 'mimas', example: 'clock-fpga', board: 'mimas-v2' });
   assert.equal(made.isError, false, made.text);
   assert.equal((await P.readProject('mimas')).device.part, 'xc6slx9');
   await P.trustProject('mimas');   // (ISE runs a project made through the MCP server once the user trusts it)

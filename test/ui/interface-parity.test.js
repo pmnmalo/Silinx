@@ -26,7 +26,7 @@ const FILES = {
   'src/maj.tt.json': JSON.stringify(newTable('maj', ['a', 'b', 'c'], ['f'])),
   'src/ctrl.asm.json': JSON.stringify(newModel('ctrl')),
   'src/glue.sch.json': JSON.stringify(newDoc('glue')),
-  'src/isqrt.c': fs.readFileSync(`${ROOT}/examples/isqrt/src/isqrt.c`, 'utf8'),
+  'src/isqrt.c': fs.readFileSync(`${ROOT}/examples/isqrt-fpga/src/isqrt.c`, 'utf8'),
 };
 // a document of each kind of editor: FSM, Boolean algebra, Petri net, truth table, ASM, schematic, C, VHDL, Verilog,
 // UCF, test bench; the Design Summary, iMPACT and the pin planner
@@ -60,7 +60,7 @@ async function otherPage(name, other) {
 const warnings = (page) => page.console.filter((c) => c.type === 'warning' || c.type === 'warn' || c.type === 'error').map((c) => c.text);
 
 uiTest('#2450 every action of one interface reachable in the others, but the allow-list\'s', E, async (page) => {
-  await makeProject(env, { name: 'Parity', template: 'traffic', files: FILES });
+  await makeProject(env, { name: 'Parity', template: 'traffic-fpga', files: FILES });
   await page.setViewport(1440, 900);
   await page.openProject('Parity');
   const sets = { [ui()]: keys([...await collectActions(page, OPEN), ...await paletteCommands(page)]) };
@@ -90,7 +90,7 @@ uiTest('#2450 every action of one interface reachable in the others, but the all
 }, { timeout: 300000 });
 
 uiTest('#2450 every command of the command search runs, in each interface', E, async (page) => {
-  await makeProject(env, { name: 'ParityRun', template: 'traffic' });
+  await makeProject(env, { name: 'ParityRun', template: 'traffic-fpga' });
   await page.setViewport(1440, 900);
   await page.openProject('ParityRun');
   const ran = [];

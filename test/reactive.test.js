@@ -47,8 +47,8 @@ test('edge cases (Mealy outputs, an otherwise, a case box, a registered output, 
 
 // ---------------------------------------------------------------------------------------------------- against the simulators
 test('the models against the drawings\' own simulators, on long runs', () => {
-  const traffic = readJson('examples/traffic/src/traffic.fsm.json');
-  for (const doc of [traffic, mealy(), readJson('examples/lock/src/lock.fsm.json')]) {
+  const traffic = readJson('examples/traffic-fpga/src/traffic.fsm.json');
+  for (const doc of [traffic, mealy(), readJson('examples/lock-fpga/src/lock.fsm.json')]) {
     const model = modelOf('fsm', doc), v = randomVectors(model.inputs, 3000, 5);
     const ref = simulateFsm(doc, v), got = simulateReactive(model, v);
     const name = (id) => doc.states.find((s) => s.id === id).name;
@@ -57,12 +57,12 @@ test('the models against the drawings\' own simulators, on long runs', () => {
       assert.equal(row.next, name(ref[i].next), `${doc.name} tick ${i}`);
     });
   }
-  for (const doc of [readJson('examples/lock/src/timer.asm.json'), chart(), readJson('examples/blinky/src/speed_ctrl.asm.json')]) {
+  for (const doc of [readJson('examples/lock-fpga/src/timer.asm.json'), chart(), readJson('examples/blinky-fpga/src/speed_ctrl.asm.json')]) {
     const model = modelOf('asm', doc), v = randomVectors(model.inputs, 3000, 9);
     const ref = simulateAsm(doc, v), got = simulateReactive(model, v);
     got.forEach((row, i) => { assert.deepEqual(row.outputs, ref[i].outputs, `${doc.name} tick ${i}`); assert.equal(row.next, ref[i].next); });
   }
-  for (const doc of [readJson('examples/lock/src/alarm.pn.json'), net()]) {
+  for (const doc of [readJson('examples/lock-fpga/src/alarm.pn.json'), net()]) {
     const model = modelOf('pn', doc), v = randomVectors(model.inputs, 2000, 3);
     let mk = initialMarking(doc), fired = [];
     simulateReactive(model, v).forEach((row, i) => {
@@ -74,7 +74,7 @@ test('the models against the drawings\' own simulators, on long runs', () => {
 
 // ---------------------------------------------------------------------------------------------------- the translations
 test('the translations: the states in their codes\' order, Moore outputs first in an arm, the guards an if / else-if chain in their priority, the otherwise its else', () => {
-  const m = modelOf('fsm', readJson('examples/traffic/src/traffic.fsm.json'));
+  const m = modelOf('fsm', readJson('examples/traffic-fpga/src/traffic.fsm.json'));
   assert.deepEqual(m.states.map((s) => s.name), ['CARS', 'CARS_YELLOW', 'ALL_RED', 'WALK', 'WALK_END', 'ALL_RED_2', 'NIGHT']);
   assert.equal(m.initial, 'CARS');
   assert.equal(m.states[0].comment, 'cars green, pedestrians red (at least 5 s)');
@@ -89,7 +89,7 @@ test('the translations: the states in their codes\' order, Moore outputs first i
   assert.deepEqual(a[0], { k: 'set', target: 'y', expr: { k: 'const', v: 1n, w: 3 } });
   assert.deepEqual(a[1].else[0].else, [{ k: 'set', target: 'z', expr: { k: 'const', v: 1n, w: 1 } }, { k: 'go', state: 'A' }]);   // (the otherwise, last)
   assert.equal(reactiveType(e), 'mealy');
-  const t = modelOf('asm', readJson('examples/lock/src/timer.asm.json'));
+  const t = modelOf('asm', readJson('examples/lock-fpga/src/timer.asm.json'));
   assert.deepEqual(t.vars, [{ name: 'cnt', width: 4, init: 0n }]);
   assert.equal(reactiveType(t), 'mealy');
   const c = modelOf('asm', chart());
@@ -101,10 +101,10 @@ test('the translations: the states in their codes\' order, Moore outputs first i
   assert.equal(sw.k, 'switch');
   assert.deepEqual(sw.cases.map((x) => x.values), [[0n, 3n], [1n]]);
   assert.deepEqual(sw.others, [{ k: 'go', state: 'IDLE' }]);
-  const tt = modelOf('bool', readJson('examples/traffic/src/lamps.bool.json'));
+  const tt = modelOf('bool', readJson('examples/traffic-fpga/src/lamps.bool.json'));
   assert.equal(reactiveType(tt), 'combinational');
   assert.deepEqual(tt.every.map((s) => s.target), ['car_r', 'car_y', 'car_g', 'walk_r', 'walk_g']);
-  const p = modelOf('pn', readJson('examples/lock/src/alarm.pn.json'));
+  const p = modelOf('pn', readJson('examples/lock-fpga/src/alarm.pn.json'));
   assert.equal(p.name, 'alarm');
   assert.deepEqual(p.states.map((s) => s.name), ['none', 'one', 'two', 'alarmed']);
   // (a marking of two places, and with its pulse: its places' names joined by _)
@@ -117,14 +117,14 @@ test('the drawings\' files: their kinds; the schematic, a circuit and a register
   assert.deepEqual(drawingToReactive('tt', table()), tableToReactive(table()));
   assert.equal(drawingKind('src/a.FSM.json'), 'fsm');
   assert.equal(drawingKind('src/a.vhd'), null);
-  const sch = reactiveFromFile('src/control.sch.json', fs.readFileSync(path.join(ROOT, 'examples/lock/src/control.sch.json'), 'utf8'));
+  const sch = reactiveFromFile('src/control.sch.json', fs.readFileSync(path.join(ROOT, 'examples/lock-fpga/src/control.sch.json'), 'utf8'));
   assert.deepEqual(sch, { errors: [{ severity: 'error', message: SCHEMATIC_ON_CPU }] });
   assert.equal(SCHEMATIC_ON_CPU, 'A schematic is hardware: it cannot run on a CPU. Draw the module as a state diagram, an ASM chart, a Petri net or a truth table, or write its code.');
   assert.deepEqual(drawingToReactive('circ', {}).errors.map((d) => d.message), ['A circuit is hardware: it has no CPU code']);
   assert.deepEqual(drawingToReactive('regs', {}).errors.map((d) => d.message), ['A register map is hardware: it has no CPU code']);
   assert.deepEqual(reactiveFromFile('src/a.vhd', '').errors.map((d) => d.message), ['src/a.vhd is not a drawing']);
   assert.match(reactiveFromFile('src/a.fsm.json', '{').errors[0].message, /^src\/a\.fsm\.json is not valid JSON: /);
-  const ok = reactiveFromFile('src/traffic.fsm.json', fs.readFileSync(path.join(ROOT, 'examples/traffic/src/traffic.fsm.json'), 'utf8'));
+  const ok = reactiveFromFile('src/traffic.fsm.json', fs.readFileSync(path.join(ROOT, 'examples/traffic-fpga/src/traffic.fsm.json'), 'utf8'));
   assert.equal(ok.model.source, 'traffic.fsm.json');
   const bad = mealy(); bad.transitions[1].cond = 'x &&';
   assert.ok(fsmToReactive(bad).errors.length);

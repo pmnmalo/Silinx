@@ -76,12 +76,12 @@ test('#3710 every clocked example\'s top for the Mimas V2 and the Nexys3: the bo
   // (isqrt and micro80 have switches only, uart a button only; gates, a combinational schematic, and breadboard, a
   // circuit of 74LS chips, none of them)
   const ALL = ['CLK_HZ', 'BTN_LOW', 'SW_LOW'];
-  const MIMAS = { traffic: ALL, blinky: ALL, pong: ALL, stopwatch: ALL, clock: ALL, vga: ALL, isqrt: ['CLK_HZ', 'SW_LOW'], uart: ['CLK_HZ', 'BTN_LOW'], micro80: ['CLK_HZ', 'SW_LOW'], lock: ALL };
+  const MIMAS = { 'traffic-fpga': ALL, 'blinky-fpga': ALL, 'pong-fpga': ALL, 'stopwatch-fpga': ALL, 'clock-fpga': ALL, 'vga-fpga': ALL, 'isqrt-fpga': ['CLK_HZ', 'SW_LOW'], 'uart-fpga': ['CLK_HZ', 'BTN_LOW'], 'micro80-fpga': ['CLK_HZ', 'SW_LOW'], 'lock-fpga': ALL };
   for (const name of EXAMPLES) {
     const ex = example(name);
     for (const board of ['mimas-v2', 'nexys3']) {
       const top = topForBoard(ex.design, ex.project.top, resolveBoard(board));
-      if (name === 'gates' || name === 'breadboard') { assert.equal(top, null, `${name} on ${board}`); continue; }
+      if (name === 'gates-fpga' || name === 'breadboard-fpga') { assert.equal(top, null, `${name} on ${board}`); continue; }
       assert.deepEqual(top.changed, board === 'nexys3' ? ['CLK_HZ'] : MIMAS[name], `${name} on ${board}`);
       const sources = ex.design.map(s => (s.path === top.path ? { ...s, text: top.text } : s));
       const lib = compile(sources);
@@ -92,14 +92,14 @@ test('#3710 every clocked example\'s top for the Mimas V2 and the Nexys3: the bo
 });
 
 test('#3710 the Verilog counters sized by the clock: the Basys2\'s widths at 50 MHz, wider at 100 MHz', () => {
-  const ex = example('clock');
+  const ex = example('clock-fpga');
   const lib = compile(ex.design);
   // (digital_clock's tick, the debouncers' count, the display's count)
   const at = g => widths(elaborate(lib, 'digital_clock', { generics: g }), ['tick', 'db0.count', 'display.count']);
   assert.deepEqual(at({}), { tick: 26, 'db0.count': 20, 'display.count': 16 });
   assert.deepEqual(at({ CLK_HZ: 100_000_000 }), { tick: 27, 'db0.count': 21, 'display.count': 17 });
   assert.deepEqual(at({ CLK_HZ: 12_000_000 }), { tick: 24, 'db0.count': 18, 'display.count': 14 });
-  const pong = example('pong');
+  const pong = example('pong-fpga');
   const p = g => widths(elaborate(compile(pong.design), 'pong', { generics: g }), ['period', 'timer', 'beatCount']);
   assert.deepEqual(p({}), { period: 23, timer: 23, beatCount: 23 });
   assert.deepEqual(p({ CLK_HZ: 100_000_000 }), { period: 24, timer: 24, beatCount: 24 });
@@ -108,7 +108,7 @@ test('#3710 the Verilog counters sized by the clock: the Basys2\'s widths at 50 
 // the clock example made for the Mimas V2, run with a 1 kHz "board clock" (a second = 1000 cycles): SW0 ON (a 0) resets
 // it, OFF (a 1) lets it run, its seconds count on LD5..LD0; a press (a 0) of BTN2 adds a minute
 test('#3710 the clock made for the Mimas V2: a second is CLK_HZ cycles, its active-low switches and buttons', () => {
-  const ex = example('clock');
+  const ex = example('clock-fpga');
   const top = topForBoard(ex.design, 'digital_clock', resolveBoard('mimas-v2'));
   const fast = top.text.replace('parameter CLK_HZ  = 100000000,', 'parameter CLK_HZ  = 1000,     ');
   const tb = `\`timescale 1ns / 1ps
@@ -178,7 +178,7 @@ test('#3884 the digit enables\' level: AN_LOW false where the board says activeH
 });
 
 test('#3884 every example with a display made for the EDGE: AN_LOW false, in VHDL and Verilog, elaborated with no error or warning', () => {
-  const WITH = ['traffic', 'blinky', 'pong', 'stopwatch', 'clock', 'isqrt', 'uart', 'micro80', 'lock'];
+  const WITH = ['traffic-fpga', 'blinky-fpga', 'pong-fpga', 'stopwatch-fpga', 'clock-fpga', 'isqrt-fpga', 'uart-fpga', 'micro80-fpga', 'lock-fpga'];
   for (const name of EXAMPLES) {
     const ex = example(name);
     const top = topForBoard(ex.design, ex.project.top, EDGE);
@@ -228,7 +228,7 @@ endmodule
 ` });
 
 test('#3884 every example\'s display at both levels: AN_LOW true (the Basys2), a digit on at 0; false (the EDGE), at 1', () => {
-  const OPEN = { traffic: ['sw', 'btn'], blinky: ['sw', 'btn'], pong: ['sw', 'btn'], stopwatch: ['sw', 'btn'], clock: ['sw', 'btn'], isqrt: ['sw'], uart: ['rx', 'btn'], micro80: ['sw'], lock: ['sw', 'btn'] };
+  const OPEN = { 'traffic-fpga': ['sw', 'btn'], 'blinky-fpga': ['sw', 'btn'], 'pong-fpga': ['sw', 'btn'], 'stopwatch-fpga': ['sw', 'btn'], 'clock-fpga': ['sw', 'btn'], 'isqrt-fpga': ['sw'], 'uart-fpga': ['rx', 'btn'], 'micro80-fpga': ['sw'], 'lock-fpga': ['sw', 'btn'] };
   const turns = values => [...values, ...values].map(v => `an=${v}`);
   for (const [name, open] of Object.entries(OPEN)) {
     const ex = example(name);
@@ -279,7 +279,7 @@ end sim;
 ` });
 
 test('#3884 the stopwatch\'s display from a VHDL test bench, on the Basys2 and the EDGE: a single digit on at the board\'s level', () => {
-  const ex = example('stopwatch');
+  const ex = example('stopwatch-fpga');
   const top = topForBoard(ex.design, 'stopwatch', EDGE);
   for (const [text, high, board] of [[ex.design.find(s => s.path === top.path).text, false, 'the Basys2'], [top.text, true, 'the EDGE']]) {
     const { warnings, log } = displayRun(ex, top.path, text, vhdlTb(high));

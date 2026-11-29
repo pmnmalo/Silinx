@@ -117,7 +117,7 @@ export async function exampleTimesim(name, langs = ['vhdl', 'verilog'], { edit =
     const file = `netgen/par/${top}_timesim.${lang === 'vhdl' ? 'vhd' : 'v'}`;
     const a = annotateSdf(r.store[file], lang, sdf);
     assert.deepEqual(a.missing, [], `${name} ${lang}`);
-    const s = simulate([...design, ...sim], file, a.text, ex.project.simTop, name === 'vga' ? 3e10 : 1e11);
+    const s = simulate([...design, ...sim], file, a.text, ex.project.simTop, name === 'vga-fpga' ? 3e10 : 1e11);
     assert.deepEqual(s.diags, [], `${name} ${file}`);
     assert.ok(s.log.some(l => /Simulation finished OK/.test(l)), `${name} ${file}: ${s.log.slice(-4).join(' | ')}`);
     assert.deepEqual(s.log.filter(l => /ERROR|WARNING/.test(l)), [], `${name} ${file}`);

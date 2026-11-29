@@ -176,11 +176,11 @@ test('#4437 pressHolds: a power cycle while the press waits for the run in fligh
 const ucfPort = (p) => { const t = p.sig.t, bus = t.w > 1 || (t.kind === 'logic' && !t.scalar); return { name: p.name, dir: p.dir, width: t.w, msb: bus ? t.left : null, lsb: bus ? t.right : null }; };
 
 test('the clock example on the compiled engine at half of real time: a 32 ms click of BTN2 / BTN3 sets the minutes / hours once held, missed when let go at once', { timeout: 300000 }, async () => {
-  const ex = example('clock');
+  const ex = example('clock-fpga');
   const r = resolveBoard('basys2', { variant: '250' }), board = { id: 'basys2', name: r.board.name, device: r.device, resources: r.resources };
   const design = designOf(ex.design, ex.project.top);   // its own generics: a 20 ms debouncer (STABLE = 1,000,000)
   const { json, top } = await netlistOf(design, { run: yosysNode });
-  const ucf = exampleUcf('clock', { board: 'basys2', variant: '250' }).text;
+  const ucf = exampleUcf('clock-fpga', { board: 'basys2', variant: '250' }).text;
   const wiring = boardWiring({ ports: design.top.ports, assignments: parseUcf(ucf, { ports: design.top.ports.map(ucfPort) }).assignments, board });
   wiring.clocks = emulatorClocks(wiring, design.top.ports);
   const period = wiring.clocks[0].period;

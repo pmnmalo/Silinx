@@ -12,7 +12,7 @@ const E = () => env;
 const DONE = /Process "Synthesize - Yosys \(open\)" (completed successfully|failed)|Process "Synthesize - Yosys \(open\)" stopped/;
 
 uiTest('Synthesize - Yosys (open): the blinky example synthesized in the browser; the netlist in build/open', E, async (page) => {
-  await makeProject(env, { name: 'OpenPj', template: 'blinky' });
+  await makeProject(env, { name: 'OpenPj', template: 'blinky-fpga' });
   await page.openProject('OpenPj');
   const top = await page.eval(() => window.Silinx.project.top);
   // in the Processes, after Synthesize - XST

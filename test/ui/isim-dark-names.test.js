@@ -21,7 +21,7 @@ const look = (page) => page.eval(() => new Promise((ok) => requestAnimationFrame
 const lum = ([r, g, b]) => (r + g + b) / 3;
 
 uiTest('#4763 SSim\'s names in the dark theme: their rows\' lines and marks the theme\'s, dark; light again in the light theme', E, async (page) => {
-  await makeProject(env, { name: 'DarkNames', template: 'gates' });
+  await makeProject(env, { name: 'DarkNames', template: 'gates-fpga' });
   await page.openProject('DarkNames');
   await page.eval(() => window.SilinxApp.runSimulation('tb_gates'));
   await page.waitFor(() => window.Silinx.active?.id === 'isim:tb_gates' && window.Silinx.active.view && !window.Silinx.active.view.state.running, [], { what: 'SSim ran', timeout: 30000 });

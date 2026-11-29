@@ -1,4 +1,4 @@
-// Usability (#5148, part 4): the Petri net editor as a person uses it, on the lock's net (examples/lock, src/alarm.pn.json:
+// Usability (#5148, part 4): the Petri net editor as a person uses it, on the lock's net (examples/lock-fpga, src/alarm.pn.json:
 // the failures counted, the third one the alarm): a place and a transition added with their tools, linked by arcs drawn
 // node to node, named, a guard and tokens set in Properties; nodes dragged (their arcs follow, drawn from rim to rim); a
 // node deleted with its arcs, an arc deleted; an arc's weight, an inhibitor arc, an arc that cannot be, refused. After
@@ -27,7 +27,7 @@ const KIT = drawKit('pn', pnActions);
 
 async function alarm(page, title) {
   const name = `UsabPn${++n}`;
-  await makeProject(env, { name, template: 'lock' });
+  await makeProject(env, { name, template: 'lock-fpga' });
   await page.openProject(name);
   const s = new Session(page, env, { file: FILE, title, kit: KIT });
   await s.open('src/alarm.pn.json');

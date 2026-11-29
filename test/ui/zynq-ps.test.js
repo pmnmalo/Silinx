@@ -76,7 +76,7 @@ const side = (page) => page.eval((ed) => {
 }, ED);
 
 uiTest('#4686 a System\'s Zynq node: its PS program in its Properties, New PS Program, its starter written when saved; its row\'s PS; Portuguese', E, async (page) => {
-  await makeProject(env, { name: 'ZynqSys', template: 'uart', files: { 'zynq.sys.json': SYS } });
+  await makeProject(env, { name: 'ZynqSys', template: 'uart-fpga', files: { 'zynq.sys.json': SYS } });
   const pj = await env.server.api('GET', '/api/projects/ZynqSys');
   delete pj.fileTree;
   await env.server.api('PUT', '/api/projects/ZynqSys', { ...pj, profile: 'system', board: null, constraints: null, top: null });
@@ -118,7 +118,7 @@ uiTest('#4686 a System\'s Zynq node: its PS program in its Properties, New PS Pr
 // (#4687, part 4) a Zynq node's PS UART: + PS UART in its Properties (none on a Basys 2's, none once it has one), its
 // properties (its MIO pins, the board's USB serial port), saved as the format has it; Portuguese
 uiTest('#4687 a System\'s Zynq node: + PS UART, its properties (its MIO pins), saved; none on a Basys 2\'s; Portuguese', E, async (page) => {
-  await makeProject(env, { name: 'ZynqUart', template: 'uart', files: { 'zynq.sys.json': SYS } });
+  await makeProject(env, { name: 'ZynqUart', template: 'uart-fpga', files: { 'zynq.sys.json': SYS } });
   const pj = await env.server.api('GET', '/api/projects/ZynqUart');
   delete pj.fileTree;
   await env.server.api('PUT', '/api/projects/ZynqUart', { ...pj, profile: 'system', board: null, constraints: null, top: null });
@@ -156,7 +156,7 @@ uiTest('#4687 a System\'s Zynq node: + PS UART, its properties (its MIO pins), s
 // (#5896) a Zynq node's PS clocks in its Properties: the CPU's and FCLK0, MHz, empty its board's (the placeholder); one
 // set, saved in Hz; one the PLLs cannot make refused in the console, with the nearest ones; Portuguese
 uiTest('#5896 a System\'s Zynq node: its CPU clock and FCLK0 in its Properties, saved in Hz; one out of reach refused; Portuguese', E, async (page) => {
-  await makeProject(env, { name: 'ZynqClk', template: 'uart', files: { 'zynq.sys.json': SYS } });
+  await makeProject(env, { name: 'ZynqClk', template: 'uart-fpga', files: { 'zynq.sys.json': SYS } });
   const pj = await env.server.api('GET', '/api/projects/ZynqClk');
   delete pj.fileTree;
   await env.server.api('PUT', '/api/projects/ZynqClk', { ...pj, profile: 'system', board: null, constraints: null, top: null });
@@ -196,7 +196,7 @@ const mapField = (page) => page.eval((ed) => {
 }, ED);
 
 uiTest('#4688 a System\'s Zynq node: its PS–PL register map in its Properties (its folder\'s maps), saved; none on another board; Portuguese', E, async (page) => {
-  await makeProject(env, { name: 'ZynqMap', template: 'uart', files: { 'zynq.sys.json': SYS, 'zybo/cnt_regs.regs.json': MAP, 'b2/other.regs.json': MAP } });
+  await makeProject(env, { name: 'ZynqMap', template: 'uart-fpga', files: { 'zynq.sys.json': SYS, 'zybo/cnt_regs.regs.json': MAP, 'b2/other.regs.json': MAP } });
   const pj = await env.server.api('GET', '/api/projects/ZynqMap');
   delete pj.fileTree;
   await env.server.api('PUT', '/api/projects/ZynqMap', { ...pj, profile: 'system', board: null, constraints: null, top: null });
@@ -256,7 +256,7 @@ uiTest('#6100 the PS row\'s [Import] (its program\'s files into ps/) and a Board
   await page.dialogButton('Cancel');
   await page.waitNoDialog();
   // a System's Zynq node: its PS row's [Import] only (its PS program its Properties')
-  await makeProject(env, { name: 'ZynqImport', template: 'uart', files: { 'zynq.sys.json': SYS, 'zybo/ps/main.c': 'int main(void) { return 0; }\n' } });
+  await makeProject(env, { name: 'ZynqImport', template: 'uart-fpga', files: { 'zynq.sys.json': SYS, 'zybo/ps/main.c': 'int main(void) { return 0; }\n' } });
   const sp = await env.server.api('GET', '/api/projects/ZynqImport');
   delete sp.fileTree;
   await env.server.api('PUT', '/api/projects/ZynqImport', { ...sp, profile: 'system', board: null, constraints: null, top: null });

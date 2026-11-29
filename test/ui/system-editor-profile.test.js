@@ -15,7 +15,7 @@ const NODE_TOOLS = ['FPGA', 'Arduino Uno', 'Arduino Nano', 'Explorer 16/32', 'Pi
 
 // a System project of the profile `profile` opened, its System in the editor: the node tools it shows
 async function nodeTools(page, name, profile) {
-  await makeProject(env, { name, template: 'uart', files: { [FILE]: JSON.stringify(newSystem('lab'), null, 2) } });
+  await makeProject(env, { name, template: 'uart-fpga', files: { [FILE]: JSON.stringify(newSystem('lab'), null, 2) } });
   const pj = await env.server.api('GET', `/api/projects/${name}`);
   delete pj.fileTree; delete pj.kind;
   await env.server.api('PUT', `/api/projects/${name}`, { ...pj, profile, board: null, constraints: null, top: '' });

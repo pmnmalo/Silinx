@@ -6,6 +6,7 @@
 // the step shown) is the project's, labs/progress.json: a lab resumes where it was left, in the interface
 // (web/js/lab-view.js) or through the MCP server's `lab` tool (server/mcp-labs.js). Isomorphic.
 import { CHECKS } from './labs-check.js';
+import { exampleName } from './examples.js';
 
 export const LAB_VERSION = 1;
 export const PROGRESS_FILE = 'labs/progress.json';
@@ -87,10 +88,12 @@ export function parseLab(text, where = 'the lab') {
   return { lab: problems.length ? null : lab, problems };
 }
 
-/** The labs a project can run: the shipped ones (its example's first) and its own labs/*.lab.json, read through
- *  `read(path)`; [{ id, source: 'silinx' | <its file>, example, lab }] and the problems of the files that are not labs.
- *  A project's lab with a shipped lab's id is the project's (a teacher's version). */
+/** The labs a project can run: the shipped ones (its example's first: `example` an example's name, an old one its new
+ *  one's, #6180) and its own labs/*.lab.json, read through `read(path)`; [{ id, source: 'silinx' | <its file>, example,
+ *  lab }] and the problems of the files that are not labs. A project's lab with a shipped lab's id is the project's (a
+ *  teacher's version). */
 export async function listLabs(fileTree, read, { example = null, shipped = null } = {}) {
+  example = example && exampleName(example);
   // (the shipped labs' texts loaded on the first list, not at the page's start-up, #5093)
   shipped ??= (await import('./labs-shipped.js')).LABS;
   const own = [], problems = [];

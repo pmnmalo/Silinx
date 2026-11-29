@@ -53,7 +53,7 @@ const sameTry = async (page, fp, what, { text = true } = {}) => {
 };
 
 uiTest('#4244 a viewer follows the owner\'s Try it of a state diagram: opened, an input, clock edges, a run, closed; its own click browses alone; Follow Ana catches up; Portuguese', E, async (page) => {
-  await makeProject(env, { name: 'TryFsm', template: 'traffic' });
+  await makeProject(env, { name: 'TryFsm', template: 'traffic-fpga' });
   await page.openProject('TryFsm');
   await page.eval((p) => window.SilinxApp.openFsm(p), FSM);
   await page.waitFor(() => window.Silinx.active?.fsmEditor?.fitted(), [], { what: 'the diagram open' });
@@ -138,7 +138,7 @@ async function setSw(p, v) {
 }
 
 uiTest('#4244 a viewer follows the owner\'s Try it of a schematic: started, its input set (its steps replayed), stopped; its own click browses alone; Follow Ana catches up', E, async (page) => {
-  await makeProject(env, { name: 'TrySch', template: 'gates' });
+  await makeProject(env, { name: 'TrySch', template: 'gates-fpga' });
   await page.openProject('TrySch');
   await page.eval((p) => window.SilinxApp.openSch(p), SCH);
   await page.waitFor(() => !!window.Silinx.active?.schEditor, [], { what: 'the schematic open' });

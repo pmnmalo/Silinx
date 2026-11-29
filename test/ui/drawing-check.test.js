@@ -27,7 +27,7 @@ const EDITED = (n) => `WARNING: src/lamps.vhd was changed outside Silinx: made a
 const esc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 uiTest('#5872 a state diagram replaced on disk with another port: its HDL made again, the module\'s ports with it; its HDL edited by hand: kept in a version, made again, a warning', E, async (page) => {
-  await makeProject(env, { name: 'CheckPj', template: 'traffic' });
+  await makeProject(env, { name: 'CheckPj', template: 'traffic-fpga' });
   await page.openProject('CheckPj');
   const lamps = await P.readFile('CheckPj', 'src/lamps.vhd');
   // the drawing replaced (another process's write): an input more
@@ -54,7 +54,7 @@ uiTest('#5872 a state diagram replaced on disk with another port: its HDL made a
 });
 
 uiTest('#5872 an HDL file edited while its project was closed: noticed as it is opened; before Check Syntax too', E, async (page) => {
-  await makeProject(env, { name: 'ClosedPj', template: 'traffic' });
+  await makeProject(env, { name: 'ClosedPj', template: 'traffic-fpga' });
   const lamps = await P.readFile('ClosedPj', 'src/lamps.vhd');
   await P.writeFile('ClosedPj', 'src/lamps.vhd', lamps.replace('library', '-- closed\nlibrary'));
   await page.openProject('ClosedPj');
@@ -76,7 +76,7 @@ const fsmDoc = (page, model, dirty) => page.eval((m, dty) => {
 const withInput = (fsm, name) => ({ ...fsm, inputs: [...fsm.inputs, { name, width: 1 }] });
 
 uiTest('#5872 live: the state diagram open in its editor replaced on disk: its editor, its HDL and the Design pane follow; with changes not saved, the user chooses', E, async (page) => {
-  await makeProject(env, { name: 'LivePj', template: 'traffic' });
+  await makeProject(env, { name: 'LivePj', template: 'traffic-fpga' });
   await page.openProject('LivePj');
   await page.eval(() => window.SilinxApp.openFile('src/traffic.fsm.json'));
   await page.waitFor(() => !!window.SilinxApp.S.docs.find((d) => d.path === 'src/traffic.fsm.json')?.fsmEditor, [], { what: 'its editor' });
@@ -112,7 +112,7 @@ uiTest('#5872 live: the state diagram open in its editor replaced on disk: its e
 uiTest('#5872 live: a drawing with errors written, said once, its HDL left; an HDL file saved by a temporary file renamed over it; a burst of writes checked once', E, async (page) => {
   const fs = await import('node:fs');
   const path = await import('node:path');
-  await makeProject(env, { name: 'BurstPj', template: 'traffic' });
+  await makeProject(env, { name: 'BurstPj', template: 'traffic-fpga' });
   await page.openProject('BurstPj');
   const dir = P.projectDir('BurstPj');
   const hdl = await P.readFile('BurstPj', 'src/traffic.vhd');
@@ -151,7 +151,7 @@ uiTest('#5872 its symbol: a state diagram replaced on disk with another port: it
   const { handle } = await import('../../server/mcp.js');
   let n = 0;
   const call = async (name, args) => { const r = (await handle({ jsonrpc: '2.0', id: ++n, method: 'tools/call', params: { name, arguments: args } })).result; assert.equal(r.isError, false, r.content[0].text); };
-  await makeProject(env, { name: 'SymPj', template: 'traffic' });
+  await makeProject(env, { name: 'SymPj', template: 'traffic-fpga' });
   await call('edit_symbol', { project: 'SymPj', module: 'traffic', pins: [{ name: 'phase', side: 'N' }] });
   await call('new_source', { project: 'SymPj', type: 'schematic', name: 'wrap' });
   await call('place_instance', { project: 'SymPj', path: 'src/wrap.sch.json', module: 'traffic', name: 'u1', x: 200, y: 200 });

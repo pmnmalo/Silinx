@@ -21,8 +21,8 @@ const LAB = 'gates-first-steps';
 // gates.vhd with an output even: the step "Add an output"'s action (right: even = not d; wrong: even = d)
 const withEven = (vhd, expr) => vhd.replace('led : out std_logic_vector(1 downto 0)', 'led : out std_logic_vector(1 downto 0);\n    even : out std_logic')
   .replace('begin\n  d <=', `begin\n  even <= ${expr};\n  d <=`);
-const SHIPPED = ['First stepsSilinx\'s, for the gates example', 'A state machineSilinx\'s, for the traffic example', 'The clock and the boardSilinx\'s, for the blinky example',
-  'The emulatorSilinx\'s, for the stopwatch example'];
+const SHIPPED = ['First stepsSilinx\'s, for the gates-fpga example', 'A state machineSilinx\'s, for the traffic-fpga example', 'The clock and the boardSilinx\'s, for the blinky-fpga example',
+  'The emulatorSilinx\'s, for the stopwatch-fpga example'];
 
 // Project ▸ Guided Labs…: the lab `id` opened (its rows' texts returned)
 async function openLab(page, id) {
@@ -54,7 +54,7 @@ async function runProcess(page, name) {
 // #5590: a step chosen in the Steps panel, its save slow (held in the page), the lab closed and opened again at once:
 // opened at that step, its save waited for (before, the progress file as it was: the step checked last)
 uiTest('#5590 a step chosen and the lab opened again at once: opened at that step, its save waited for', E, async (page) => {
-  await makeProject(env, { name: 'gatesStep', template: 'gates' });
+  await makeProject(env, { name: 'gatesStep', template: 'gates-fpga' });
   await page.openProject('gatesStep');
   await openLab(page, LAB);
   await page.eval(() => {
@@ -72,7 +72,7 @@ uiTest('#5590 a step chosen and the lab opened again at once: opened at that ste
 });
 
 uiTest('#3179 a guided lab: the gates example\'s first steps run step by step (the right action ticks a step, a wrong one does not, its hint then), resumed, restarted; its Steps panel folded and on a narrow window; Portuguese', E, async (page) => {
-  await makeProject(env, { name: 'gates', template: 'gates' });
+  await makeProject(env, { name: 'gates', template: 'gates-fpga' });
   await page.setViewport(1366, 768);
   await page.eval(async () => {
     const [{ prefKey }, { STEPS_KEY }] = await Promise.all([import('/js/prefs.js'), import('/js/lab-view.js')]);
@@ -207,7 +207,7 @@ function walking(fsmText, on) {
 }
 
 uiTest('#3179 the traffic lab: the state diagram, its simulation, a new output (a wrong one not ticked), Synthesize checked on its last run (not run, run, out of date, run again)', E, async (page) => {
-  await makeProject(env, { name: 'traffic', template: 'traffic' });
+  await makeProject(env, { name: 'traffic', template: 'traffic-fpga' });
   await page.setViewport(1366, 768);
   await page.openProject('traffic');
   await silinxToolchain(page);
@@ -252,7 +252,7 @@ uiTest('#3179 the traffic lab: the state diagram, its simulation, a new output (
 }, { timeout: 240000 });
 
 uiTest('#3179 the blinky lab: the board, the clock, the simulation, the speed (a wrong one not ticked), Implement Design with its timing met, the bitstream', E, async (page) => {
-  await makeProject(env, { name: 'blinky', template: 'blinky' });
+  await makeProject(env, { name: 'blinky', template: 'blinky-fpga' });
   await page.setViewport(1366, 768);
   await page.openProject('blinky');
   await silinxToolchain(page);
@@ -281,19 +281,19 @@ uiTest('#3179 the blinky lab: the board, the clock, the simulation, the speed (a
 }, { timeout: 240000 });
 
 uiTest('#3179 the stopwatch lab: the emulator (a step to try), the test bench, the reset moved to SW7 (a wrong pin not ticked); Share Project… with no Lab row, and a link that opens it', E, async (page) => {
-  await makeProject(env, { name: 'stopwatch', template: 'stopwatch' });
+  await makeProject(env, { name: 'stopwatch-fpga', template: 'stopwatch-fpga' });
   await page.setViewport(1366, 768);
-  await page.openProject('stopwatch');
+  await page.openProject('stopwatch-fpga');
   assert.deepEqual((await openLab(page, 'stopwatch-emulator'))[0], `${SHIPPED[3]}0 of 5 steps done`);
   for (const [k, title] of [[1, 'The project'], [2, 'The Board Emulator'], [3, 'The test bench']]) {
     const out = await checkStepOf(page, k, 5);
     assert.ok(out.includes(`Lab "The emulator", step ${k} of 5: ${title}`) && /Step done\./.test(out) && !/WARNING/.test(out), out);
   }
   // the reset on SW6 (wrong), then on SW7
-  const ucf = await readWs(env, 'stopwatch', 'constraints/top.ucf');
-  await writeWs(env, 'stopwatch', 'constraints/top.ucf', ucf.replace('NET "sw<0>"  LOC = "P11"', 'NET "sw<0>"  LOC = "E2"'));
+  const ucf = await readWs(env, 'stopwatch-fpga', 'constraints/top.ucf');
+  await writeWs(env, 'stopwatch-fpga', 'constraints/top.ucf', ucf.replace('NET "sw<0>"  LOC = "P11"', 'NET "sw<0>"  LOC = "E2"'));
   assert.match(await checkStepOf(page, 4, 5), /WARNING: sw<0> is on the pin E2, not N3\nHint: On the Basys2, SW7 is the pin N3/);
-  await writeWs(env, 'stopwatch', 'constraints/top.ucf', ucf.replace('NET "sw<0>"  LOC = "P11"', 'NET "sw<0>"  LOC = "N3"'));
+  await writeWs(env, 'stopwatch-fpga', 'constraints/top.ucf', ucf.replace('NET "sw<0>"  LOC = "P11"', 'NET "sw<0>"  LOC = "N3"'));
   assert.match(await checkStepOf(page, 4, 5), /Step done\./);
   assert.match(await checkStepOf(page, 5, 5), /Step done\.\nEvery step of the lab "The emulator" is done\./);
   assert.equal(await ticks(page), '✓ ✓ ✓ ✓ ✓<');
@@ -309,7 +309,7 @@ uiTest('#3179 the stopwatch lab: the emulator (a step to try), the test bench, t
   await page.waitNoDialog();
 
   // a link that opens the example with its lab (the student's project kept: the link's in a project of its own), the lab at its first step
-  await page.goto(`${env.server.url}/?l=lab#open=example:stopwatch&lab=stopwatch-emulator`);
+  await page.goto(`${env.server.url}/?l=lab#open=example:stopwatch-fpga&lab=stopwatch-emulator`);
   await page.waitFor(() => window.SilinxApp && document.querySelector('#menubar .item'), [], { what: 'app boot' });
   await page.waitDialog();
   const as = await page.eval(() => [...document.querySelectorAll('.dlg-overlay .dlg-buttons .btn')].map((b) => b.textContent.trim()).find((t) => t.startsWith('Open as ')));
@@ -318,13 +318,13 @@ uiTest('#3179 the stopwatch lab: the emulator (a step to try), the test bench, t
   assert.equal(await page.eval(() => window.Silinx.project.name), as.slice('Open as '.length));
   assert.equal(await ticks(page), '·< · · · ·');
   // a lab the project has not: said
-  await page.goto(`${env.server.url}/?l=nolab#open=example:isqrt&lab=nope`);
+  await page.goto(`${env.server.url}/?l=nolab#open=example:isqrt-fpga&lab=nope`);
   await page.waitFor(() => window.SilinxApp && document.querySelector('#menubar .item'), [], { what: 'app boot' });
   await page.waitConsole(/WARNING: Open from a link: the project has no lab 'nope' \(Project ▸ Guided Labs… lists its labs\)\./, { timeout: 60000 });
 }, { timeout: 240000 });
 
 uiTest('#3179 a teacher\'s lab: New Source ▸ Guided Lab (its template, in labs/ only), listed and run; checked as it is edited (each save, Check Syntax); in Portuguese', E, async (page) => {
-  await makeProject(env, { name: 'teach', template: 'gates' });
+  await makeProject(env, { name: 'teach', template: 'gates-fpga' });
   await page.setViewport(1366, 768);
   await page.openProject('teach');
   const newLab = async (name, location = null) => {
@@ -402,7 +402,7 @@ uiTest('#3179 a teacher\'s lab: New Source ▸ Guided Lab (its template, in labs
 uiTest('#3330 an open Lab document reads its lab file again when it is saved: the new text and check, the steps done kept; a file with problems leaves it as it was', E, async (page) => {
   const step2 = (text, contains) => ({ id: 'look', title: { en: 'Look', pt: 'Olhar' }, text: { en: text, pt: text }, checks: [{ check: 'file', path: 'src/gates.vhd', contains: [contains] }] });
   const lab = { silinxLab: 1, id: 'relab', title: { en: 'Relab', pt: 'Relab' }, steps: [{ id: 'read', title: { en: 'Read', pt: 'Ler' }, text: { en: 'Read it.', pt: 'Leia.' } }, step2('Find the old thing.', '/no such text here/')] };
-  await makeProject(env, { name: 'relab', template: 'gates', files: { 'labs/relab.lab.json': JSON.stringify(lab, null, 2) } });
+  await makeProject(env, { name: 'relab', template: 'gates-fpga', files: { 'labs/relab.lab.json': JSON.stringify(lab, null, 2) } });
   await page.openProject('relab');
   await openLab(page, 'relab');
   assert.match(await checkStepOf(page, 1, 2), /Step done\./);

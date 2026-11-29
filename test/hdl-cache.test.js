@@ -56,7 +56,7 @@ test('the examples\' HDL files carry their drawing\'s line: nothing to make, not
 });
 
 test('Pedro\'s case: a state diagram replaced in the folder with other ports: its HDL made again, said; the HDL compiled and simulated in VHDL and in Verilog', async () => {
-  await P.createProject({ name: 'tr', template: 'traffic' });
+  await P.createProject({ name: 'tr', template: 'traffic-fpga' });
   const fsm = JSON.parse(read('tr', 'src/traffic.fsm.json'));
   // (an input more, hold: the walk phase held while it is 1)
   fsm.inputs.push({ name: 'hold', width: 1 });
@@ -115,7 +115,7 @@ endmodule
 });
 
 test('an HDL file edited by hand: kept in a version, made again from its drawing, a warning; the version holds the edit', async () => {
-  await P.createProject({ name: 'ed', template: 'traffic' });
+  await P.createProject({ name: 'ed', template: 'traffic-fpga' });
   const was = read('ed', 'src/lamps.vhd');
   const edited = was.replace('library', '-- my own fix\nlibrary');
   put('ed', 'src/lamps.vhd', edited);
@@ -138,7 +138,7 @@ test('an HDL file edited by hand: kept in a version, made again from its drawing
 });
 
 test('a drawing replaced with one with errors: its HDL left as it was, stale, never used (#5799)', async () => {
-  await P.createProject({ name: 'bad', template: 'traffic' });
+  await P.createProject({ name: 'bad', template: 'traffic-fpga' });
   const hdl = read('bad', 'src/traffic.vhd');
   const fsm = JSON.parse(read('bad', 'src/traffic.fsm.json'));
   fsm.transitions[0].to = 's99';
@@ -152,7 +152,7 @@ test('a drawing replaced with one with errors: its HDL left as it was, stale, ne
 });
 
 test('a project of before the line: stamped quietly when its text is the drawing\'s, else kept in a version and made again', async () => {
-  await P.createProject({ name: 'old', template: 'traffic' });
+  await P.createProject({ name: 'old', template: 'traffic-fpga' });
   const was = read('old', 'src/lamps.vhd');
   const legacy = readStamp(was).body;
   put('old', 'src/lamps.vhd', legacy);
@@ -193,7 +193,7 @@ test('every kind of drawing (Petri net, truth table, state diagram, circuit, ASM
 });
 
 test('a drawing with no HDL file: adoptDrawing gives it one with its line; checkDrawings leaves it as it is', async () => {
-  await P.createProject({ name: 'adopt', template: 'traffic' });
+  await P.createProject({ name: 'adopt', template: 'traffic-fpga' });
   const fsm = JSON.parse(read('adopt', 'src/traffic.fsm.json'));
   const { generatedFile, ...alone } = { ...fsm, name: 'walk' };   // eslint-disable-line no-unused-vars
   await P.writeFile('adopt', 'src/walk.fsm.json', JSON.stringify(alone, null, 2));

@@ -36,7 +36,7 @@ test('#5414 project_info of a System project: its nodes, each with its board, mo
 });
 
 test('#5414 project_info of an FPGA project and of a design project: its one implicit node; no nodes line', async () => {
-  await P.createProject({ name: 'bl', template: 'blinky' });
+  await P.createProject({ name: 'bl', template: 'blinky-fpga' });
   const f = await call('project_info', { project: 'bl' });
   assert.deepEqual(f.data.nodes.map(n => [n.id, n.kind, n.implicit, n.board, n.module, n.files]), [['fpga', 'fpga', true, 'basys2', 'top', ['constraints/top.ucf']]]);
   assert.doesNotMatch(f.text, /nodes:/);

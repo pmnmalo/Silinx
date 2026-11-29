@@ -19,8 +19,8 @@ const fails = async (args, message) => { const r = await call('simulate', { proj
 
 before(async () => {
   tmp = await scratchEnv('silinx-mcp-forces-');
-  await ok('new_project_from_example', { name: 'g', example: 'gates' });
-  await ok('new_project_from_example', { name: 'b', example: 'blinky' });
+  await ok('new_project_from_example', { name: 'g', example: 'gates-fpga' });
+  await ok('new_project_from_example', { name: 'b', example: 'blinky-fpga' });
 });
 after(() => fs.rmSync(tmp, { recursive: true, force: true }));
 

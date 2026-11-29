@@ -1,5 +1,5 @@
 {
-  "name": "lock",
+  "name": "uart-fpga",
   "version": 1,
   "device": {
     "family": "spartan3e",
@@ -8,11 +8,16 @@
     "speed": "-4"
   },
   "board": "basys2",
-  "top": "top",
-  "simTop": "tb_lock",
+  "top": "uart",
+  "simTop": "tb_uart",
   "files": [
     {
-      "path": "src/sync.vhd",
+      "path": "src/uart_rx.vhd",
+      "lang": "vhdl",
+      "role": "design"
+    },
+    {
+      "path": "src/uart_tx.vhd",
       "lang": "vhdl",
       "role": "design"
     },
@@ -22,47 +27,22 @@
       "role": "design"
     },
     {
-      "path": "src/digit_ok.vhd",
+      "path": "src/sevenseg.vhd",
       "lang": "vhdl",
       "role": "design"
     },
     {
-      "path": "src/lock.vhd",
+      "path": "src/uart.vhd",
       "lang": "vhdl",
       "role": "design"
     },
     {
-      "path": "src/alarm.vhd",
-      "lang": "vhdl",
-      "role": "design"
-    },
-    {
-      "path": "src/timer.vhd",
-      "lang": "vhdl",
-      "role": "design"
-    },
-    {
-      "path": "src/control.vhd",
-      "lang": "vhdl",
-      "role": "design"
-    },
-    {
-      "path": "src/sevenseg.v",
-      "lang": "verilog",
-      "role": "design"
-    },
-    {
-      "path": "src/top.vhd",
-      "lang": "vhdl",
-      "role": "design"
-    },
-    {
-      "path": "sim/tb_lock.vhd",
+      "path": "sim/tb_uart.vhd",
       "lang": "vhdl",
       "role": "sim"
     }
   ],
-  "constraints": "constraints/lock.ucf",
+  "constraints": "constraints/top.ucf",
   "stimuli": {},
   "impl": {
     "optMode": "Speed",

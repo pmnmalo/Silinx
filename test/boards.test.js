@@ -59,7 +59,7 @@ test('#3709 the Mimas V2: seg a..g, dp and an (3 digits) on Numato\'s pins, acti
   const { EXAMPLES, exampleUcf } = await import('./examples-lib.mjs');
   // (what the board has no pin for, an<3> and uart's rx: on its headers' free pins, board-headers.test.js)
   for (const name of EXAMPLES) assert.deepEqual(exampleUcf(name, { board: 'mimas-v2' }).unmatched, [], name);
-  const { text } = exampleUcf('clock', { board: 'mimas-v2' });
+  const { text } = exampleUcf('clock-fpga', { board: 'mimas-v2' });
   const locs = Object.fromEntries([...text.matchAll(/^NET "([^"]+)"\s+LOC = "([^"]+)"/gm)].map(m => [m[1], m[2]]));
   assert.deepEqual(['seg<0>', 'seg<1>', 'seg<2>', 'seg<3>', 'seg<4>', 'seg<5>', 'seg<6>', 'dp', 'an<0>', 'an<1>', 'an<2>'].map(n => locs[n]),
     ['A3', 'B4', 'A4', 'C4', 'C5', 'D6', 'C6', 'A5', 'B2', 'A2', 'B3']);
@@ -85,9 +85,9 @@ test('#3741 the Elbert V2: seg a..g, dp and an (3 digits) on Numato\'s pins, act
     assert.deepEqual(unmatched, [], name);
     // (on its headers only what the board has no pin for: an<3>, and uart's rx and tx, the board has no serial port)
     const onHeaders = [...text.matchAll(/^NET "([^"]+)".*# no pin on the board/gm)].map(m => m[1]);
-    assert.deepEqual(onHeaders, { gates: [], breadboard: [], vga: [], uart: ['rx', 'tx', 'an<3>'] }[name] || ['an<3>'], name);
+    assert.deepEqual(onHeaders, { 'gates-fpga': [], 'breadboard-fpga': [], 'vga-fpga': [], 'uart-fpga': ['rx', 'tx', 'an<3>'] }[name] || ['an<3>'], name);
   }
-  const { text } = exampleUcf('clock', { board: 'elbert-v2' });
+  const { text } = exampleUcf('clock-fpga', { board: 'elbert-v2' });
   const locs = Object.fromEntries([...text.matchAll(/^NET "([^"]+)"\s+LOC = "([^"]+)"/gm)].map(m => [m[1], m[2]]));
   assert.deepEqual(['seg<0>', 'seg<1>', 'seg<2>', 'seg<3>', 'seg<4>', 'seg<5>', 'seg<6>', 'dp', 'an<0>', 'an<1>', 'an<2>'].map(n => locs[n]),
     ['P117', 'P116', 'P115', 'P113', 'P112', 'P111', 'P110', 'P114', 'P124', 'P121', 'P120']);
@@ -123,7 +123,7 @@ test('#3873 the EDGE Spartan 6: its part, its pins and their levels, the example
     assert.deepEqual(unmatched, [], name);
     assert.doesNotMatch(text, /# no pin on the board/, name);
   }
-  const { text } = exampleUcf('clock', { board: 'edge-spartan6' });
+  const { text } = exampleUcf('clock-fpga', { board: 'edge-spartan6' });
   const locs = Object.fromEntries([...text.matchAll(/^NET "([^"]+)"\s+LOC = "([^"]+)"/gm)].map(m => [m[1], m[2]]));
   assert.deepEqual(['clk', 'sw<0>', 'sw<1>', 'btn<0>', 'btn<3>', 'led<0>', 'seg<0>', 'seg<6>', 'dp', 'an<0>', 'an<3>'].map(n => locs[n]),
     ['P84', 'P22', 'P21', 'P40', 'P44', 'P33', 'P143', 'P137', 'P134', 'P127', 'P133']);

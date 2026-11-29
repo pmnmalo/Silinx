@@ -17,7 +17,7 @@ import { checkBranchName, BRANCH_HINT } from '../core/git-branch-name.js';
 
 const FSM = 'src/traffic.fsm.json', TB = 'sim/tb_traffic.vhd', REPO = 'pmalo/traffic';
 const FILES = {};
-const dir = path.join(import.meta.dirname, '..', 'examples', 'traffic');
+const dir = path.join(import.meta.dirname, '..', 'examples', 'traffic-fpga');
 (function walk(base) {
   for (const e of fs.readdirSync(path.join(dir, base), { withFileTypes: true })) {
     const rel = base ? `${base}/${e.name}` : e.name;

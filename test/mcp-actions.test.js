@@ -51,7 +51,7 @@ test('#5520 each family: its actions, the old tools behind them, action first an
 });
 
 test('#5520 a call runs its action\'s tool: the same result as the old name\'s, which warns; no action, an unknown one, another action\'s argument refused', async () => {
-  await P.createProject({ name: 'fam', template: 'traffic' });
+  await P.createProject({ name: 'fam', template: 'traffic-fpga' });
   const now = await call('versions', { action: 'list', project: 'fam' });
   assert.equal(now.isError, false);
   assert.match(now.text, /^No versions of 'fam' yet \(versions save keeps one\)\./);

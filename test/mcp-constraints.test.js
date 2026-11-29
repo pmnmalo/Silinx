@@ -21,7 +21,7 @@ const fails = async (name, args, message) => { const r = await call(name, args);
 
 before(async () => {
   tmp = await scratchEnv('silinx-mcp-constraints-');
-  for (const [name, board] of [['ice', 'icebreaker'], ['ecp', 'ulx3s'], ['gow', 'tangnano9k'], ['s3e', 'basys2']]) await ok('new_project_from_example', { name, example: 'gates', board });
+  for (const [name, board] of [['ice', 'icebreaker'], ['ecp', 'ulx3s'], ['gow', 'tangnano9k'], ['s3e', 'basys2']]) await ok('new_project_from_example', { name, example: 'gates-fpga', board });
 });
 after(() => fs.rmSync(tmp, { recursive: true, force: true }));
 

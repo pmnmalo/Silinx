@@ -209,13 +209,13 @@ async function technologyExample(name, { inst: instName, groups, lowerTop }) {
   return top2;
 }
 
-test('the example blinky, synthesized by Yosys: a technology netlist by instance that compiles and is drawn', { timeout: 300000 }, async () => {
+test('the example blinky-fpga, synthesized by Yosys: a technology netlist by instance that compiles and is drawn', { timeout: 300000 }, async () => {
   // (blinky's BCD counter u_count drives the top's signal digits, and u_speed its step: their cells in them, #1003)
-  await technologyExample('blinky', { inst: 'u_pre', lowerTop: true, groups: g => assert.deepEqual(g, { u_pre: 67, u_speed: 86, u_knight: 52, u_count: 84, u_display: 61 }) });
+  await technologyExample('blinky-fpga', { inst: 'u_pre', lowerTop: true, groups: g => assert.deepEqual(g, { u_pre: 67, u_speed: 86, u_knight: 52, u_count: 84, u_display: 61 }) });
 });
 
-test('the example pong, synthesized by Yosys: a technology netlist by instance that compiles and is drawn', { timeout: 300000 }, async () => {
-  const top2 = await technologyExample('pong', {
+test('the example pong-fpga, synthesized by Yosys: a technology netlist by instance that compiles and is drawn', { timeout: 300000 }, async () => {
+  const top2 = await technologyExample('pong-fpga', {
     inst: 'dbL',
     groups: g => {
       // the instances of the design, and the top module's own logic by signal (more than 100 cells)

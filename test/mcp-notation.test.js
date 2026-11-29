@@ -68,7 +68,7 @@ test('#3915 the conversions write their conditions in the notation set: convert_
   const { showCond } = await import('../core/expr-notation.js');
   const shown = (text, n) => (isOtherwise(text) ? text : showCond(parseCond(text).ast, n));
   // the traffic example's controller as a plain HDL module (no drawing it is made from)
-  const vhd = fs.readFileSync(new URL('../examples/traffic/src/traffic.vhd', import.meta.url), 'utf8');
+  const vhd = fs.readFileSync(new URL('../examples/traffic-fpga/src/traffic.vhd', import.meta.url), 'utf8');
   await ok('new_project', { name: 'tc' });
   await ok('write_file', { project: 'tc', path: 'src/traffic.vhd', text: vhd });
   const read = async (p) => JSON.parse((await ok('read_file', { project: 'tc', path: p })).text);
@@ -96,7 +96,7 @@ test('#3915 the conversions write their conditions in the notation set: convert_
 test('#4417 the Engineering notation: the conversions write its text form (no overbar), a drawing written with bars read as text', async () => {
   const { fsmFromHdl, parseCond, isOtherwise } = await import('../core/fsm.js');
   const { showCond } = await import('../core/expr-notation.js');
-  const vhd = fs.readFileSync(new URL('../examples/traffic/src/traffic.vhd', import.meta.url), 'utf8');
+  const vhd = fs.readFileSync(new URL('../examples/traffic-fpga/src/traffic.vhd', import.meta.url), 'utf8');
   await ok('new_project', { name: 'tc4417' });
   await ok('write_file', { project: 'tc4417', path: 'src/traffic.vhd', text: vhd });
   const read = async (p) => JSON.parse((await ok('read_file', { project: 'tc4417', path: p })).text);

@@ -15,7 +15,7 @@ import { flow } from './timesim-lib.mjs';
 
 const ROOT = path.resolve(import.meta.dirname, '..');
 const read = f => JSON.parse(fs.readFileSync(path.join(ROOT, 'examples', f), 'utf8'));
-const FSM = read('traffic/src/traffic.fsm.json'), ASM = read('blinky/src/speed_ctrl.asm.json'), SCH = read('gates/src/gates.sch.json');
+const FSM = read('traffic-fpga/src/traffic.fsm.json'), ASM = read('blinky-fpga/src/speed_ctrl.asm.json'), SCH = read('gates-fpga/src/gates.sch.json');
 const ids = (items, type) => items.filter(x => x.type === type).map(x => x.id);
 
 test('signalOf: a Yosys name\'s signal, its bit index and hierarchy dropped; none for the names Yosys made', () => {
@@ -82,7 +82,7 @@ test('drawingPath: a schematic\'s wires of the path\'s nets and the symbols that
   assert.deepEqual(ids(p1, 'wire'), net('p1').wires);
   assert.equal(p1.find(x => x.type === 'sym').label, 'and_p1');
   // (the generated HDL's line of that net: the symbol's gate)
-  assert.match(fs.readFileSync(path.join(ROOT, 'examples/gates/src/gates.vhd'), 'utf8'), /^ {2}p1 <= a_n and b_n and c;$/m);
+  assert.match(fs.readFileSync(path.join(ROOT, 'examples/gates-fpga/src/gates.vhd'), 'utf8'), /^ {2}p1 <= a_n and b_n and c;$/m);
   const led = drawingPath('sch', SCH, new Set(['led']));
   assert.deepEqual(led.map(x => `${x.type} ${x.label}`), ['sym join_led', 'wire led']);
   assert.deepEqual(drawingPath('sch', { broken: true }, new Set(['p1'])), []);

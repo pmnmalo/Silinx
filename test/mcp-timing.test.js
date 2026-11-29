@@ -40,7 +40,7 @@ test('timing_paths: listed with the read-only tools; its schema', () => {
 });
 
 test('timing_paths: the list, one path\'s stages and highlight, count; none before a timing run; the refusals', async () => {
-  await ok('new_project_from_example', { name: 't1', example: 'gates' });
+  await ok('new_project_from_example', { name: 't1', example: 'gates-fpga' });
   const none = await ok('timing_paths', { project: 't1' });
   assert.equal(none.text, 'No timing paths for \'t1\': run_process timing first (the Silinx toolchain\'s timing analysis).');
   assert.deepEqual(none.data, { project: 't1', toolchain: 'silinx', available: false });
@@ -109,7 +109,7 @@ test('timing_paths: the list, one path\'s stages and highlight, count; none befo
 });
 
 test('timing_paths on blinky after run_process timing: the timing report\'s critical path first, every path back to its sources', { timeout: 300000 }, async () => {
-  await ok('new_project_from_example', { name: 'b1', example: 'blinky' });
+  await ok('new_project_from_example', { name: 'b1', example: 'blinky-fpga' });
   const run = await ok('run_process', { project: 'b1', process: 'timing', toolchain: 'silinx' });
   assert.deepEqual(run.data.warnings, []);
   const report = (await ok('get_report', { project: 'b1', report: 'timing' })).text;
@@ -141,14 +141,14 @@ test('timing_paths on blinky after run_process timing: the timing report\'s crit
 // Xilinx ISE's paths (#3178): the last run ISE's (its synthesis report there), its trce report read (blinky's, ISE 14.7's:
 // test/fixtures/trce), each stage back to the project's HDL by XST's names; the drawings; no paths between two registers
 test('timing_paths after an ISE run: trce\'s paths, back to the project\'s processes and its ASM chart; no registers to choose', async () => {
-  await ok('new_project_from_example', { name: 'i1', example: 'blinky' });
+  await ok('new_project_from_example', { name: 'i1', example: 'blinky-fpga' });
   const build = path.join(P.projectDir('i1'), 'build');
   assert.equal((await ok('timing_paths', { project: 'i1' })).data.toolchain, 'silinx', 'no run yet: the Silinx toolchain\'s, none');
   fs.mkdirSync(build, { recursive: true });
   fs.writeFileSync(path.join(build, 'top.syr'), 'Release 14.7 - xst P.20131013 (lin64)\n');
   const none = await ok('timing_paths', { project: 'i1' });
   assert.deepEqual([none.text, none.data], ['No timing paths for \'i1\': run_process timing first (Xilinx ISE\'s trce).', { project: 'i1', toolchain: 'ise', available: false }]);
-  const twr = fs.readFileSync(path.join(import.meta.dirname, 'fixtures', 'trce', 'blinky-ise-paths.twr.txt'), 'utf8');
+  const twr = fs.readFileSync(path.join(import.meta.dirname, 'fixtures', 'trce', 'blinky-fpga-ise-paths.twr.txt'), 'utf8');
   fs.writeFileSync(path.join(build, 'top.twr'), twr);
   const list = await ok('timing_paths', { project: 'i1', count: 20 });
   assert.equal(list.data.toolchain, 'ise');
@@ -178,13 +178,13 @@ test('timing_paths after an ISE run: trce\'s paths, back to the project\'s proce
 // AMD Vivado's paths (#3178): its report_timing_summary (blinky's, Vivado 2025.2's: test/fixtures/vivado), the newest
 // analysis; each stage back to the project's HDL by Vivado's names; none before its run; no registers to choose
 test('timing_paths after a Vivado run: report_timing_summary\'s paths, back to the project\'s processes; the newest analysis', async () => {
-  await ok('new_project_from_example', { name: 'v1', example: 'blinky' });
+  await ok('new_project_from_example', { name: 'v1', example: 'blinky-fpga' });
   const build = path.join(P.projectDir('v1'), 'build');
   fs.mkdirSync(build, { recursive: true });
   fs.writeFileSync(path.join(build, 'run.tcl'), '# Vivado\n');
   const none = await ok('timing_paths', { project: 'v1' });
   assert.deepEqual([none.text, none.data.toolchain], ['No timing paths for \'v1\': run_process timing first (AMD Vivado\'s report_timing_summary).', 'vivado']);
-  const rpt = fs.readFileSync(path.join(import.meta.dirname, 'fixtures', 'vivado', 'blinky-timing.rpt.txt'), 'utf8');
+  const rpt = fs.readFileSync(path.join(import.meta.dirname, 'fixtures', 'vivado', 'blinky-fpga-timing.rpt.txt'), 'utf8');
   fs.writeFileSync(path.join(build, 'top_timing.rpt'), rpt);
   const list = await ok('timing_paths', { project: 'v1', count: 20 });
   assert.equal(list.data.toolchain, 'vivado');
@@ -207,7 +207,7 @@ test('timing_paths after a Vivado run: report_timing_summary\'s paths, back to t
 // the design at dut), not the build folder's netlist of the project's top, an earlier run's without the capture, which
 // matched no cell of the routed design (every path "could not be traced back to its source lines")
 test('timing_paths after a timing run with a capture: every path back to the clock example\'s source lines', { timeout: 600000 }, async () => {
-  await ok('new_project_from_example', { name: 'c1', example: 'clock' });
+  await ok('new_project_from_example', { name: 'c1', example: 'clock-fpga' });
   await ok('run_process', { project: 'c1', process: 'timing', toolchain: 'silinx' });
   await ok('capture_settings', { project: 'c1', probes: ['led'], clock: 'clk', depth: 1024, pre: 0 });
   const run = await ok('run_process', { project: 'c1', process: 'timing', toolchain: 'silinx' });

@@ -132,8 +132,8 @@ test('#1481 nothing to draw: an empty sheet, a sheet with no wires', () => {
 
 // ------------------------------------------------------------------ the corpus
 test('#1481 the gates example\'s schematic, the truth tables\' gate schematics and the ISE schematics: the same meaning, never worse', () => {
-  check(sd.normalizeDoc(JSON.parse(fs.readFileSync(new URL('../examples/gates/src/gates.sch.json', import.meta.url), 'utf8'))), {}, 'gates.sch.json');
-  const lamps = JSON.parse(fs.readFileSync(new URL('../examples/traffic/src/lamps.bool.json', import.meta.url), 'utf8'));
+  check(sd.normalizeDoc(JSON.parse(fs.readFileSync(new URL('../examples/gates-fpga/src/gates.sch.json', import.meta.url), 'utf8'))), {}, 'gates.sch.json');
+  const lamps = JSON.parse(fs.readFileSync(new URL('../examples/traffic-fpga/src/lamps.bool.json', import.meta.url), 'utf8'));
   for (const form of ['sop', 'pos', 'nand', 'nor', 'xor']) for (const lang of ['vhdl', 'verilog']) {
     check(sd.normalizeDoc(schematicFromTable(lamps, { form, lang })), {}, `lamps ${form} ${lang}`);
   }
@@ -180,7 +180,7 @@ function untidy(doc, modules) {
 }
 
 test('#1481 the examples\' top schematics made untidy: Beautify takes many bends and crossings off, the meaning the same', async () => {
-  for (const name of ['gates', 'blinky', 'stopwatch', 'pong']) {
+  for (const name of ['gates-fpga', 'blinky-fpga', 'stopwatch-fpga', 'pong-fpga']) {
     const ex = example(name);
     const lib = compile(ex.sources);
     const modules = sd.modulesFromLibrary(lib, { sources: Object.fromEntries(ex.sources.map(s => [s.path, s.text])) });

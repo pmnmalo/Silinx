@@ -14,7 +14,7 @@ const E = () => env;
 const setLang = (page, l) => page.eval(async (y) => { (await import('/js/i18n.js')).setLanguage(y); }, l);
 
 uiTest('#4748 Portuguese: a schematic\'s title block, SSim\'s drawn header and its prompt, a template literal\'s console line', E, async (page) => {
-  await makeProject(env, { name: 'PtUnseen', template: 'gates' });
+  await makeProject(env, { name: 'PtUnseen', template: 'gates-fpga' });
   await page.openProject('PtUnseen');
   await setLang(page, 'pt');
   try {

@@ -29,7 +29,7 @@ test('set_process_properties: s6_map in its schema, nextpnr or silinx', () => {
 });
 
 test('set_process_properties s6_map: a Spartan-6 project\'s Map, nextpnr\'s by default (#3140); said with the other properties; refused on a Spartan-3E', async () => {
-  await ok('new_project_from_example', { name: 'n3', example: 'gates', board: 'nexys3' });
+  await ok('new_project_from_example', { name: 'n3', example: 'gates-fpga', board: 'nexys3' });
   const r = await ok('set_process_properties', { project: 'n3', optimization: 'fast' });
   assert.equal(r.text, 'n3: Optimization fast, FPGA start-up clock jtag, Map nextpnr.');
   assert.deepEqual(r.data, { project: 'n3', optimization: 'fast', startupClock: 'jtag', s6Map: 'nextpnr' });
@@ -49,14 +49,14 @@ test('set_process_properties s6_map: a Spartan-6 project\'s Map, nextpnr\'s by d
   assert.equal((await P.readProject('n3')).impl.s6Map, undefined);
   await fails('set_process_properties', { project: 'n3', s6_map: 'xst' }, 's6_map: one of nextpnr, silinx');
   await fails('set_process_properties', { project: 'n3' }, 'give optimization, startup_clock, s6_map, xc7_seeds or emulate_nodes');
-  await ok('new_project_from_example', { name: 'b2', example: 'gates' });
+  await ok('new_project_from_example', { name: 'b2', example: 'gates-fpga' });
   await fails('set_process_properties', { project: 'b2', s6_map: 'nextpnr' }, 's6_map: the project\'s device (xc3s250ecp132-4) is not a Spartan-6');
   // (a Spartan-3E's properties say no Map)
   assert.equal((await ok('set_process_properties', { project: 'b2', optimization: 'area' })).text, 'b2: Optimization area, FPGA start-up clock jtag.');
 });
 
 test('run_process implement: nextpnr packs and places blinky on the Nexys3 by default (#3140), routed, no warnings; Silinx\'s Map with s6_map silinx', { timeout: 600000 }, async () => {
-  await ok('new_project_from_example', { name: 'k3', example: 'blinky', board: 'nexys3' });
+  await ok('new_project_from_example', { name: 'k3', example: 'blinky-fpga', board: 'nexys3' });
   await ok('set_process_properties', { project: 'k3', s6_map: 'silinx' });
   const silinx = await ok('run_process', { project: 'k3', process: 'implement', toolchain: 'silinx', log_lines: 400 });
   assert.deepEqual(silinx.data.warnings, []);

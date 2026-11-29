@@ -1,5 +1,5 @@
 // The toolchain mode 'silinx' (server/open-flow.js): Implement Design and Generate Programming File
-// without Xilinx ISE through the REST API, for real on examples/blinky (the device description of the
+// without Xilinx ISE through the REST API, for real on examples/blinky-fpga (the device description of the
 // XC3S250E-CP132 and its bit database ship with Silinx), the clear failures (a device without a bit
 // database or a description, a design with errors, the ISE-only steps), Stop, the FPGA view of the
 // routed design, and the job that builds a device description from the user's ISE (fake xdl / docker /
@@ -162,7 +162,7 @@ test('toolchain configuration: the Silinx toolchain mode, its ISE for device des
 
 test('open mode: Implement + Generate Programming File of blinky, for real: steps, reports, bitstream, FPGA view', { timeout: 420000 }, async () => {
   await writeConfig({ mode: 'silinx' });
-  const c = await app.call('POST', '/projects', { name: 'Blinky', template: 'blinky' });
+  const c = await app.call('POST', '/projects', { name: 'Blinky', template: 'blinky-fpga' });
   assert.equal(c.status, 200, JSON.stringify(c.body));
   const id = await implement('Blinky', { steps: ['synth', 'translate', 'map', 'par', 'bitgen'] });
   const j = await waitJob(jobs, id, { timeoutMs: 400000 });
@@ -239,7 +239,7 @@ const NEXYS2_UCF = [['clk', 'B8'], ['sw<0>', 'G18'], ['sw<1>', 'H18'], ['sw<2>',
 for (const [name, part, pkg, ucf, slices, iobs, bytes] of [['N2', 'xc3s1200e', 'fg320', NEXYS2_UCF, 8672, 250, 480219], ['B100', 'xc3s100e', 'cp132', null, 960, 83, 72738]]) {
   test(`open mode: Implement + Generate Programming File of blinky for ${part}-${pkg}, no warning`, { timeout: 420000 }, async () => {
     await writeConfig({ mode: 'silinx' });
-    assert.equal((await app.call('POST', '/projects', { name, template: 'blinky' })).status, 200);
+    assert.equal((await app.call('POST', '/projects', { name, template: 'blinky-fpga' })).status, 200);
     await P.updateProject(name, pj => { pj.board = null; pj.device = DEV(part, pkg); });
     if (ucf) await fs.writeFile(path.join(P.projectDir(name), 'constraints', 'top.ucf'), ucf);
     const j = await waitJob(jobs, await implement(name, { steps: ['synth', 'translate', 'map', 'par', 'bitgen'] }), { timeoutMs: 400000 });
@@ -259,7 +259,7 @@ for (const [name, part, pkg, ucf, slices, iobs, bytes] of [['N2', 'xc3s1200e', '
 
 test('open mode: a device without a bit database fails with the reason; an unknown step is refused', async () => {
   await writeConfig({ mode: 'silinx' });
-  await app.call('POST', '/projects', { name: 'Big', template: 'blinky', device: DEV('xc3s1600e', 'fg320') });
+  await app.call('POST', '/projects', { name: 'Big', template: 'blinky-fpga', device: DEV('xc3s1600e', 'fg320') });
   await P.updateProject('Big', pj => { pj.board = null; pj.device = DEV('xc3s1600e', 'fg320'); });
   const j = await waitJob(jobs, await implement('Big', { steps: ['synth'] }));
   assert.equal(j.status, 'error');
@@ -321,7 +321,7 @@ test('open mode: a design with errors fails in Synthesize with the messages; Sto
   assert.equal(rep.source, 'open');
   assert.equal(rep.summary.synthesized, false);
   // Stop: the flow's process is killed
-  await app.call('POST', '/projects', { name: 'Stop1', template: 'blinky' });
+  await app.call('POST', '/projects', { name: 'Stop1', template: 'blinky-fpga' });
   const id = await implement('Stop1');
   await waitLine(jobs, id, /^=== SILINX STEP synth ===/, { timeoutMs: 20000 });
   jobs.cancelJob(id);
@@ -414,7 +414,7 @@ test('deviceGrid: the FPGA view\'s grid from a device description equals the one
 test('the project\'s synthesis tool chooses the flow, whatever the mode of Toolchain Settings (Silinx or XST)', { timeout: 300000 }, async () => {
   // Toolchain Settings in an ISE mode, the project's synthesis tool Silinx: the Silinx toolchain
   await writeConfig({ mode: 'local' });
-  await app.call('POST', '/projects', { name: 'ToolSilinx', template: 'blinky' });
+  await app.call('POST', '/projects', { name: 'ToolSilinx', template: 'blinky-fpga' });
   await P.updateProject('ToolSilinx', pj => { pj.synthTool = 'silinx'; });
   let j = await waitJob(jobs, await implement('ToolSilinx', { steps: ['synth'] }), { timeoutMs: 280000 });
   assert.equal(j.meta.toolchain, 'silinx');
@@ -422,14 +422,14 @@ test('the project\'s synthesis tool chooses the flow, whatever the mode of Toolc
   // Toolchain Settings in the Silinx mode, the project's synthesis tool XST: the ISE flow, through the
   // ISE mode kept for it (open.iseMode: docker, no image here: not available, said so)
   await writeConfig({ mode: 'silinx', open: { iseMode: 'docker' }, docker: { image: '' } });
-  await app.call('POST', '/projects', { name: 'ToolXst', template: 'blinky' });
+  await app.call('POST', '/projects', { name: 'ToolXst', template: 'blinky-fpga' });
   await P.updateProject('ToolXst', pj => { pj.synthTool = 'xst'; });
   j = await waitJob(jobs, await implement('ToolXst', { steps: ['synth'] }));
   assert.equal(j.meta.toolchain, undefined);
   assert.equal(j.status, 'error');
   assert.match(j.error, /^Xilinx ISE not available \(docker mode\)/);
   // a project without the setting follows Toolchain Settings (here: the Silinx toolchain)
-  await app.call('POST', '/projects', { name: 'ToolNone', template: 'blinky' });
+  await app.call('POST', '/projects', { name: 'ToolNone', template: 'blinky-fpga' });
   // (which flow is chosen is known when the job starts: no need to wait for the synthesis)
   const id = await implement('ToolNone', { steps: ['synth'] });
   assert.equal(jobs.getJob(id).meta.toolchain, 'silinx');
@@ -439,7 +439,7 @@ test('the project\'s synthesis tool chooses the flow, whatever the mode of Toolc
 
 test('open mode: Generate Post-Synthesis Simulation Model writes the model with the test bench\'s generics, in the reports; a later Implement keeps it there (#120)', { timeout: 300000 }, async () => {
   await writeConfig({ mode: 'silinx' });
-  await app.call('POST', '/projects', { name: 'PostSyn', template: 'blinky', device: DEV('xc3s250e', 'cp132') });
+  await app.call('POST', '/projects', { name: 'PostSyn', template: 'blinky-fpga', device: DEV('xc3s250e', 'cp132') });
   const j = await waitJob(jobs, await implement('PostSyn', { steps: ['synth', 'postsynth'] }), { timeoutMs: 280000 });
   const log = j.lines.join('\n');
   assert.equal(j.status, 'ok', log);
@@ -459,7 +459,7 @@ test('open mode: Generate Post-Synthesis Simulation Model writes the model with 
 
 test('open mode: Generate Post-Translate and Post-Map Simulation Models write the models, in the reports; a later run keeps them there (#121)', { timeout: 300000 }, async () => {
   await writeConfig({ mode: 'silinx' });
-  await app.call('POST', '/projects', { name: 'PostMap', template: 'blinky', device: DEV('xc3s250e', 'cp132') });
+  await app.call('POST', '/projects', { name: 'PostMap', template: 'blinky-fpga', device: DEV('xc3s250e', 'cp132') });
   const j = await waitJob(jobs, await implement('PostMap', { steps: ['synth', 'translate', 'posttrans', 'map', 'postmap'] }), { timeoutMs: 280000 });
   const log = j.lines.join('\n');
   assert.equal(j.status, 'ok', log);

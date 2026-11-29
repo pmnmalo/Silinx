@@ -39,7 +39,7 @@ const layout = (page) => page.eval((d) => {
 }, DOC);
 
 uiTest('#2666 #2713 the Board Emulator: Watch and notes in a side panel at the right, folded and remembered, over the board behind ☰ Properties when narrow; Engine, When hidden and Show in the toolbar\'s menu; in Portuguese', E, async (page) => {
-  await makeProject(env, { name: 'EmuPanels', template: 'vga' });
+  await makeProject(env, { name: 'EmuPanels', template: 'vga-fpga' });
   await page.setViewport(1440, 900);
   await page.openProject('EmuPanels');
   await forget(page);

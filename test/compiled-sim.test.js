@@ -42,7 +42,7 @@ for (const name of EXAMPLES) {
     const generics = gens.length ? scaledGenerics(gens, autoTimeScale(gens) * 100) : undefined;
     const sim = await compileDesign(designOf(ex.design, ex.project.top, { generics }), { run: yosysNode });
     assert.deepEqual(sim.warnings, []);
-    assert.equal(sim.model.clock?.port, name === 'gates' ? undefined : 'clk');
+    assert.equal(sim.model.clock?.port, name === 'gates-fpga' ? undefined : 'clk');
     for (const wide of [false, true]) {
       const r = await diffCycles(ex.design, ex.project.top, { cycles: 3000, generics, nets: true, wide, inputs: randomInputs(ex.design, ex.project.top, { generics, p: 0.01, seed: 7 }) });
       assert.deepEqual(r.mismatches, [], wide ? 'wide' : '');
@@ -790,7 +790,7 @@ for (const name of EXAMPLES) {
     const generics = gens.length ? scaledGenerics(gens, autoTimeScale(gens) * 100) : undefined;
     const { guarded } = await sameActivity(ex.design, ex.project.top, { generics });
     // (gates: no flip-flop, its cells guarded by the inputs only, with 'fine' and 'max')
-    if (name !== 'gates') assert.ok(guarded > 2, `${guarded} guarded segments`);
+    if (name !== 'gates-fpga') assert.ok(guarded > 2, `${guarded} guarded segments`);
   });
 }
 for (const [file, top, o] of [['ops.v', 'ops', { longest: 200 }], ['regs.v', 'regs'], ['clocks.v', 'clocks', { clock: 'clk' }], ['mems.v', 'mems'], ['ops.vhd', 'ops_vhd'],
@@ -868,7 +868,7 @@ test('#670 activity: the work of a step, as the profile estimates it, of every e
   // clock's enable, which changes at every other step, nearly everywhere: unguarded; isqrt's machine, called again and again,
   // changes its state at every step: unguarded too; breadboard's counter, its enable the button's edge, read at every
   // step: 2 of its 7)
-  const most = { gates: 0.1, breadboard: 0.3, traffic: 0.2, blinky: 0.2, pong: 0.15, stopwatch: 0.1, clock: 0.15, vga: 1, isqrt: 1, uart: 0.2, micro80: 1, lock: 1 };
+  const most = { 'gates-fpga': 0.1, 'breadboard-fpga': 0.3, 'traffic-fpga': 0.2, 'blinky-fpga': 0.2, 'pong-fpga': 0.15, 'stopwatch-fpga': 0.1, 'clock-fpga': 0.15, 'vga-fpga': 1, 'isqrt-fpga': 1, 'uart-fpga': 0.2, 'micro80-fpga': 1, 'lock-fpga': 1 };
   for (const name of EXAMPLES) {
     const ex = example(name);
     const { json, top, warnings } = await netlistOf(designOf(ex.design, ex.project.top), { run: yosysNode });
@@ -878,7 +878,7 @@ test('#670 activity: the work of a step, as the profile estimates it, of every e
   }
 });
 test('#670 speed: pong at its real generics, at least 1.5 times as fast with the activity as without it', async () => {
-  const ex = example('pong');
+  const ex = example('pong-fpga');
   const { json, top } = await netlistOf(designOf(ex.design, ex.project.top), { run: yosysNode });
   const sims = [true, false].map(activity => new CompiledSim(compileNetlist(json, { top, activity })));
   const best = [0, 0];
@@ -896,7 +896,7 @@ test('#629 chunks: statements in groups of a number of characters at most, a lon
   assert.deepEqual(chunks([], 10), []);
 });
 test('#629 a split run(): the same values as the code in one piece, every net, cycle by cycle (pong, a synthesized netlist)', async () => {
-  const ex = example('pong');
+  const ex = example('pong-fpga');
   for (const [sources, top] of [[ex.design, ex.project.top], [logicPrims('verilog'), 'logic_v']]) {
     const { json, top: t } = await netlistOf(designOf(sources, top), { run: yosysNode });
     const one = compileNetlist(json, { top: t }), cut = compileNetlist(json, { top: t, split: 2000, chunk: 600 });
@@ -930,7 +930,7 @@ test('#629 a gate-level model: its LUTs read without a helper, its constants fol
 });
 test('#629 pong\'s Post-Synthesis Simulation Model: its run() split by itself (106 000 characters in one piece, never optimized), the same outputs as before', { timeout: 300000 }, async () => {
   const { runOpenFlow } = await import('../core/flow-ide.js');
-  const ex = example('pong'), top = ex.project.top, written = {};
+  const ex = example('pong-fpga'), top = ex.project.top, written = {};
   // (the model of pong's own generics, its counters whole: the test bench's make them a few bits since they are sized by
   // their counts, #3710, and the model too small to be split)
   const r = await runOpenFlow({ top, part: 'xc3s250ecp132-4', family: 'spartan3e', steps: ['postsynth'] },
@@ -956,7 +956,7 @@ test('#629 pong\'s Post-Synthesis Simulation Model: its run() split by itself (1
   }
 });
 test('#650 cycle(n): run() called in pieces of 10 000 cycles at most (optimized by its calls, not on its stack: Chrome), the same values and counts as in one call', async () => {
-  const ex = example('blinky'), top = ex.project.top;
+  const ex = example('blinky-fpga'), top = ex.project.top;
   const { json, top: t } = await netlistOf(designOf(ex.design, top), { run: yosysNode });
   const outs = Object.entries(json.modules[t].ports).filter(([, p]) => p.direction === 'output');
   const levels = outs.flatMap(([name, p]) => p.bits.map((_, i) => ({ bit: portBit(json, t, name, i), on: 1 })));
@@ -976,7 +976,7 @@ test('#650 cycle(n): run() called in pieces of 10 000 cycles at most (optimized 
   assert.equal(pieces.cycles, 3_045_002);
 });
 test('speed: the compiled simulator runs millions of cycles per second (pong at its real generics)', async () => {
-  const ex = example('pong');
+  const ex = example('pong-fpga');
   const s = await compileDesign(designOf(ex.design, ex.project.top), { run: yosysNode });
   s.cycle(100000);   // (compiled by the JIT)
   const t0 = performance.now();

@@ -241,7 +241,7 @@ test('#2231 the multiplexed display: each digit in turn, its anode low, the segm
     }; });
   }
   // every value of a digit, from the example's own table where it has it
-  const text = readFileSync(new URL('../examples/stopwatch/src/sevenseg.vhd', import.meta.url), 'utf8');
+  const text = readFileSync(new URL('../examples/stopwatch-fpga/src/sevenseg.vhd', import.meta.url), 'utf8');
   for (const [, bits, v] of text.matchAll(/"([01]{7})" when "([01]{4})"/g)) assert.equal(HEX_SEGMENTS[parseInt(v, 2)], bits, v);
   assert.equal(new Set(HEX_SEGMENTS).size, 16);
 });

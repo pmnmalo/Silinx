@@ -198,7 +198,7 @@ function drawAccumulator(d, p, top) {
   return F.pin('CLR').y;
 }
 
-// the seven segments of a hexadecimal digit, active low: gfedcba (the same as examples/stopwatch/src/sevenseg.vhd)
+// the seven segments of a hexadecimal digit, active low: gfedcba (the same as examples/stopwatch-fpga/src/sevenseg.vhd)
 export const HEX_SEGMENTS = ['1000000', '1111001', '0100100', '0110000', '0011001', '0010010', '0000010', '1111000',
   '0000000', '0010000', '0001000', '0000011', '1000110', '0100001', '0000110', '0001110'];
 

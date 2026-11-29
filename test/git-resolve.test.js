@@ -29,7 +29,7 @@ function compiles(p, model, lang) {
 
 test('a state diagram\'s conflicts: listed with what each side did; resolved mine and theirs, each simulating as its model in VHDL and Verilog', async () => {
   const p = 'src/traffic.fsm.json';
-  const base = JSON.parse(text('examples', 'traffic', p));
+  const base = JSON.parse(text('examples', 'traffic-fpga', p));
   const mine = clone(base), theirs = clone(base);
   mine.states[0].x += 60;                           // s1 moved here
   theirs.states[0].comment = 'theirs';              // and changed there
@@ -58,7 +58,7 @@ test('a state diagram\'s conflicts: listed with what each side did; resolved min
 
 test('a resolution that leaves a transition pointing at a removed state is refused, as Check Drawing would', async () => {
   const p = 'src/traffic.fsm.json';
-  const base = JSON.parse(text('examples', 'traffic', p));
+  const base = JSON.parse(text('examples', 'traffic-fpga', p));
   const mine = clone(base), theirs = clone(base);
   // mine removed s2 and its transitions; theirs changed s2 and added a transition to it
   mine.states = mine.states.filter((s) => s.id !== 's2');
@@ -74,8 +74,8 @@ test('a resolution that leaves a transition pointing at a removed state is refus
 
 test('an ASM chart and a schematic: a conflict resolved both ways, the HDL compiled and simulated in VHDL and Verilog', async () => {
   const cases = [
-    { p: 'src/speed_ctrl.asm.json', dir: 'blinky', kind: 'asm', edit: (m, side) => { m.nodes[0].x += side === 'mine' ? 40 : -40; } },
-    { p: 'src/gates.sch.json', dir: 'gates', kind: 'sch', edit: (m, side) => { m.symbols[0].x += side === 'mine' ? 20 : 40; } },
+    { p: 'src/speed_ctrl.asm.json', dir: 'blinky-fpga', kind: 'asm', edit: (m, side) => { m.nodes[0].x += side === 'mine' ? 40 : -40; } },
+    { p: 'src/gates.sch.json', dir: 'gates-fpga', kind: 'sch', edit: (m, side) => { m.symbols[0].x += side === 'mine' ? 20 : 40; } },
   ];
   for (const { p, dir, kind, edit } of cases) {
     const base = JSON.parse(text('examples', dir, p));
@@ -106,7 +106,7 @@ const nextId = (objs, prefix) => `${prefix}${Math.max(0, ...objs.map((o) => (new
 
 test('#4202: an object both sides added under one sequential id is no conflict: both kept, theirs renamed with its references; simulated in VHDL and Verilog', async () => {
   const p = 'src/traffic.fsm.json';
-  const base = JSON.parse(text('examples', 'traffic', p));
+  const base = JSON.parse(text('examples', 'traffic-fpga', p));
   const mine = clone(base), theirs = clone(base);
   const s = nextId(base.states, 's'), t = nextId(base.transitions, 't');
   // each side added a state (the editor's automatic name, S0, on both) and a transition from it, with the same ids
@@ -132,7 +132,7 @@ test('#4202: an object both sides added under one sequential id is no conflict: 
 test('#4202: a schematic\'s symbol and a circuit\'s part both sides added under one id: both kept, an automatic instance name made unique; compiled in VHDL and Verilog', async () => {
   // (the schematic: a copy of its first symbol on each side, the editor's next id and automatic name on both)
   const ps = 'src/gates.sch.json';
-  const sb = JSON.parse(text('examples', 'gates', ps));
+  const sb = JSON.parse(text('examples', 'gates-fpga', ps));
   const sm = clone(sb), st = clone(sb), sid = nextId(sb.symbols, 'S');
   sm.symbols.push({ ...clone(sb.symbols[0]), id: sid, name: 'inst_90', x: sb.symbols[0].x + 400 });
   st.symbols.push({ ...clone(sb.symbols[0]), id: sid, name: 'inst_90', x: sb.symbols[0].x + 600 });
@@ -142,7 +142,7 @@ test('#4202: a schematic\'s symbol and a circuit\'s part both sides added under 
   for (const lang of ['vhdl', 'verilog']) compiles(ps, rs.model, lang);
   // (the circuit, #4203 too: an LED on each side, D<n> on both)
   const pc = 'src/breadboard.circ.json';
-  const cb = JSON.parse(text('examples', 'breadboard', pc));
+  const cb = JSON.parse(text('examples', 'breadboard-fpga', pc));
   const cm = clone(cb), ct = clone(cb), uid = nextId(cb.parts, 'D');
   cm.parts.push({ id: uid, type: 'led', x: 74, y: 26, color: 'green' });
   ct.parts.push({ id: uid, type: 'led', x: 77, y: 26, color: 'yellow' });
@@ -156,7 +156,7 @@ test('#4202: a schematic\'s symbol and a circuit\'s part both sides added under 
 
 test('#4203: a circuit\'s part both sides moved: a conflict resolved mine and theirs, checked as Check Circuit checks it, its HDL compiled in VHDL and Verilog', async () => {
   const p = 'src/breadboard.circ.json';
-  const base = JSON.parse(text('examples', 'breadboard', p));
+  const base = JSON.parse(text('examples', 'breadboard-fpga', p));
   const mine = clone(base), theirs = clone(base);
   const u = base.parts.find((x) => x.id === 'U2');
   mine.parts.find((x) => x.id === 'U2').comment = 'mine';

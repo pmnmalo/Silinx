@@ -29,8 +29,8 @@ async function call(name, args = {}) {
 const ok = async (name, args) => { const r = await call(name, args); assert.equal(r.isError, false, r.text); return r; };
 
 test('#4702 uart-avr: its FPGA module the uart example\'s sources, its firmware hello.asm assembled, its System the format\'s', () => {
-  for (const f of fs.readdirSync(path.join(ROOT, 'examples/uart/src'))) {
-    assert.equal(fs.readFileSync(path.join(EX, 'fpga', f), 'utf8'), fs.readFileSync(path.join(ROOT, 'examples/uart/src', f), 'utf8'), `fpga/${f} as the uart example's`);
+  for (const f of fs.readdirSync(path.join(ROOT, 'examples/uart-fpga/src'))) {
+    assert.equal(fs.readFileSync(path.join(EX, 'fpga', f), 'utf8'), fs.readFileSync(path.join(ROOT, 'examples/uart-fpga/src', f), 'utf8'), `fpga/${f} as the uart example's`);
   }
   const asm = fs.readFileSync(path.join(EX, 'uno/hello.asm'), 'utf8').split('\n');
   assert.equal(fs.readFileSync(path.join(EX, 'uno/hello.hex'), 'utf8'), intelHex(avrAssemble(asm)));
@@ -47,13 +47,13 @@ test('#4702 the kinds\' rules: a System project empty or from a System example; 
   assert.equal(createRefusal(null, 'uart'), null);
   assert.equal(createRefusal('system', 'uart'), 'a System project starts empty or from a System example (uart-avr, spi-avr, i2c-avr, regs-avr, uart-fpga-pic24, adc-pmod, uart-fpga-pico, uart-fpga-esp32, uart-zynq, regs-zynq)');
   assert.equal(createRefusal(null, 'uart-avr'), null);   // (the example's kind)
-  assert.equal(createRefusal('design', 'uart-avr'), 'a design and simulation project starts empty or from a Circuit example (gates, breadboard, traffic-circuit, blinky-circuit, stopwatch-circuit, lock-circuit)');
+  assert.equal(createRefusal('design', 'uart-avr'), 'a design and simulation project starts empty or from a Circuit example (gates-fpga, breadboard-fpga, traffic-circuit, blinky-circuit, stopwatch-circuit, lock-circuit)');
   // (fpga a profile's id, #5440: an FPGA project, never from a System example)
   assert.equal(createRefusal('fpga', 'uart-avr'), 'an FPGA project starts from an FPGA example: uart-avr is a System example');
   assert.equal(createRefusal('fpga', 'uart'), null);
   assert.equal(boardRefusal({ name: 'uart-avr', kind: 'system' }, { board: 'basys2' }), 'uart-avr: a System project has no board: its System names each FPGA node\'s');
   assert.equal(boardRefusal({ name: 'uart', board: 'basys2' }, { board: 'nexys2' }), null);
-  assert.equal(createRefusal('design', 'uart'), 'a design and simulation project starts empty or from a Circuit example (gates, breadboard, traffic-circuit, blinky-circuit, stopwatch-circuit, lock-circuit)');
+  assert.equal(createRefusal('design', 'uart'), 'a design and simulation project starts empty or from a Circuit example (gates-fpga, breadboard-fpga, traffic-circuit, blinky-circuit, stopwatch-circuit, lock-circuit)');
   assert.equal(createRefusal('pico', 'empty'), 'unknown project kind \'pico\'');
   const j = newProjectJson('sys1', { kind: 'system' });
   assert.deepEqual([j.kind, j.profile, j.board, j.constraints, j.top, isSystemProject(j)], [undefined, 'system', null, null, '', true]);   // (its profile, #5440)
@@ -256,7 +256,7 @@ test('#5581 uart-avr\'s nodes run alone with the MCP server: the FPGA with a ter
   await no('simulate', { project: 'un', top: '#x', time_ns: 1e6 }, 'simulate: top: x: no such node to run in uart_avr (its nodes: uno, fpga)');
   await no('set_process_properties', { project: 'un', emulate_nodes: ['x'] }, 'set_process_properties: emulate_nodes: x: no such node to run in uart_avr (its nodes: uno, fpga)');
   await no('set_process_properties', { project: 'un', emulate_nodes: ['fpga'], optimization: 'area' }, 'set_process_properties: emulate_nodes: a System\'s, given alone (its FPGA nodes\' properties are not the project\'s)');
-  await ok('new_project_from_example', { name: 'ug', example: 'gates' });
+  await ok('new_project_from_example', { name: 'ug', example: 'gates-fpga' });
   await no('set_process_properties', { project: 'ug', emulate_nodes: ['fpga'] }, 'set_process_properties: emulate_nodes: the project \'ug\' is not a System project');
   await no('simulate', { project: 'ug', top: '#fpga', time_ns: 1e6 }, 'simulate: top: #fpga: the project \'ug\' is not a System project');
 });
@@ -355,10 +355,11 @@ test('#5697 uart-fpga-pico: uart-avr\'s System with a Pico on CircuitPython; mad
 
 test('#5894 the System examples renamed uart-fpga-<board>: their old names still make them (the MCP, a link, the server); an old name no alias of, refused as before', async () => {
   const { exampleName, EXAMPLE_ALIASES } = await import('../core/examples.js');
-  assert.deepEqual(EXAMPLE_ALIASES, { 'uart-pic24': 'uart-fpga-pic24', 'uart-pico': 'uart-fpga-pico', 'uart-esp32': 'uart-fpga-esp32' });
+  assert.deepEqual(EXAMPLE_ALIASES, { 'uart-pic24': 'uart-fpga-pic24', 'uart-pico': 'uart-fpga-pico', 'uart-esp32': 'uart-fpga-esp32',
+    ...Object.fromEntries(['gates', 'breadboard', 'traffic', 'blinky', 'pong', 'stopwatch', 'clock', 'vga', 'isqrt', 'uart', 'micro80', 'lock'].map(n => [n, `${n}-fpga`])) });   // (the FPGA examples' old names, #6180)
   // (uart-pico and uart-esp32 the Pico's and the ESP32's own uart examples now, #5874, #6171: an example of the name opens,
   // not the alias)
-  assert.deepEqual(['uart-pic24', 'uart-pico', 'uart-esp32', 'uart-fpga-pico', 'uart', 'nothere'].map(exampleName), ['uart-fpga-pic24', 'uart-pico', 'uart-esp32', 'uart-fpga-pico', 'uart', 'nothere']);
+  assert.deepEqual(['uart-pic24', 'uart-pico', 'uart-esp32', 'uart-fpga-pico', 'uart', 'uart-fpga', 'nothere'].map(exampleName), ['uart-fpga-pic24', 'uart-pico', 'uart-esp32', 'uart-fpga-pico', 'uart-fpga', 'uart-fpga', 'nothere']);
   for (const old of ['uart-pic24']) assert.ok(!fs.existsSync(path.join(ROOT, 'examples', old)), `${old}: no folder of its own now`);
   const P = await import('../server/projects.js');
   // (the MCP's new_project_from_example, by an old name: its System the new one's)

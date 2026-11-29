@@ -1,4 +1,4 @@
-// The uart example (examples/uart, #2537): its testbench catches a wrong design (mutations); the rx / tx ports on every
+// The uart example (examples/uart-fpga, #2537): its testbench catches a wrong design (mutations); the rx / tx ports on every
 // board's serial port (a port named so takes it, whatever the board calls it); and on the Board Emulator's compiled
 // engine at the design's own rate: a line sent comes back, the LEDs show its last byte, BTN0 sends the message.
 import { test } from 'node:test';
@@ -13,12 +13,12 @@ import { CompiledBoard } from '../core/emulate-compiled.js';
 import { textBytes, uartFrames, uartPins } from '../core/uart.js';
 import { yosysNode } from '../packages/silinx-fpga/src/synth-open-node.js';
 
-const ex = example('uart');
+const ex = example('uart-fpga');
 const src = (p) => ex.sources.find((s) => s.path === p).text;
 const ok = (bytes) => bytes.map((byte) => ({ byte, error: false }));
 
 test('the examples list it after isqrt, before micro80 (#2544)', () => {
-  assert.deepEqual(EXAMPLES.slice(-4, -1), ['isqrt', 'uart', 'micro80']);   // (then lock, #5111)
+  assert.deepEqual(EXAMPLES.slice(-4, -1), ['isqrt-fpga', 'uart-fpga', 'micro80-fpga']);   // (then lock, #5111)
 });
 
 // a mutation of the design makes the testbench fail: it does check what it says
@@ -35,7 +35,7 @@ for (const [what, file, from, to] of [
 ]) {
   test(`the testbench catches it: ${what}`, { timeout: 120000 }, async () => {
     assert.ok(src(file).includes(from), from);
-    const r = await runTestbench('uart', { edit: { [file]: src(file).replace(from, to) } });
+    const r = await runTestbench('uart-fpga', { edit: { [file]: src(file).replace(from, to) } });
     assert.equal(r.passed, false, r.log.slice(-5).join('\n'));
   });
 }
@@ -56,7 +56,7 @@ test('rx and tx on every board\'s serial port, by name, whatever the board calls
   // a board with no serial port: the ports left unmatched
   assert.deepEqual(boardAutoAssign([{ name: 'rx', dir: 'in', width: 1, msb: null, lsb: null }], { resources: b.filter((r) => r.group !== 'UART') }).unmatched, ['rx']);
   // the shipped constraints have them
-  assert.match(exampleUcf('uart', { board: 'basys2', variant: '250' }).text, /NET "rx"\s+LOC = "J3" ;\nNET "tx"\s+LOC = "A3" ;/);
+  assert.match(exampleUcf('uart-fpga', { board: 'basys2', variant: '250' }).text, /NET "rx"\s+LOC = "J3" ;\nNET "tx"\s+LOC = "A3" ;/);
 });
 
 const ucfPort = (p) => { const t = p.sig.t, bus = t.w > 1 || (t.kind === 'logic' && !t.scalar); return { name: p.name, dir: p.dir, width: t.w, msb: bus ? t.left : null, lsb: bus ? t.right : null }; };
@@ -65,7 +65,7 @@ test('on the Board Emulator\'s compiled engine, on a Basys2: a line comes back a
   const r = resolveBoard('basys2', { variant: '250' }), board = { id: 'basys2', name: r.board.name, device: r.device, resources: r.resources };
   const design = designOf(ex.design, 'uart', { generics: { STABLE: 100, REFRESH: 100 } });
   const { json, top } = await netlistOf(design, { run: yosysNode });
-  const ucf = exampleUcf('uart', { board: 'basys2', variant: '250' }).text;
+  const ucf = exampleUcf('uart-fpga', { board: 'basys2', variant: '250' }).text;
   const wiring = boardWiring({ ports: design.top.ports, assignments: parseUcf(ucf, { ports: design.top.ports.map(ucfPort) }).assignments, board });
   wiring.clocks = emulatorClocks(wiring, design.top.ports);
   assert.deepEqual([uartPins(wiring).tx.loc, uartPins(wiring).rx.loc], ['A3', 'J3']);

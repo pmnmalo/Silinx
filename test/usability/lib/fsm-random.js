@@ -1,5 +1,5 @@
 // Usability tests (#5206, phase 3): the state diagram's vocabulary of random actions (lib/draw-random.js), on the
-// traffic example's controller (examples/traffic, src/traffic.fsm.json): a state added with the State tool where nothing
+// traffic example's controller (examples/traffic-fpga, src/traffic.fsm.json): a state added with the State tool where nothing
 // is, moved to where nothing is, renamed in Properties, its output's value set (and one too wide, refused); a transition
 // drawn from a state's rim to another state, its condition typed in place, edited in Properties; a state (not the
 // initial one) or a transition deleted; Undo, Redo. A condition tests only the inputs; a name is one no state has.

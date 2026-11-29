@@ -12,7 +12,7 @@ import { setupUi, uiTest, ROOT } from './harness.js';
 import { buildSite } from './site-lib.js';
 import { fakeGitHub } from '../fake-github.mjs';
 
-const BLINKY = path.join(ROOT, 'examples', 'blinky');
+const BLINKY = path.join(ROOT, 'examples', 'blinky-fpga');
 const filesOf = (dir, base = '') => Object.fromEntries(fs.readdirSync(path.join(dir, base), { withFileTypes: true }).flatMap((e) => {
   const rel = base ? `${base}/${e.name}` : e.name;
   return e.isDirectory() ? Object.entries(filesOf(dir, rel)) : [[rel, fs.readFileSync(path.join(dir, rel), 'utf8')]];

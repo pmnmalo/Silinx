@@ -33,7 +33,7 @@ const setField = (page, sel, value) => page.eval((ed, sel, value) => {
 }, ED, sel, value);
 
 uiTest('#5484 the Explorer 16/32 in the System editor: placed, its .hex, linked to a terminal; Try it echoes what is typed; Portuguese', E, async (page) => {
-  await makeProject(env, { name: 'PicSys', template: 'uart', files: { [FILE]: JSON.stringify(newSystem('pic'), null, 2), 'mcu/echo.hex': echoHex(), 'mcu/old.elf': 'x' } });
+  await makeProject(env, { name: 'PicSys', template: 'uart-fpga', files: { [FILE]: JSON.stringify(newSystem('pic'), null, 2), 'mcu/echo.hex': echoHex(), 'mcu/old.elf': 'x' } });
   const pj = await env.server.api('GET', '/api/projects/PicSys');
   delete pj.fileTree;
   await env.server.api('PUT', '/api/projects/PicSys', { ...pj, profile: 'system', board: null, constraints: null, top: null });

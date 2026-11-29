@@ -14,7 +14,7 @@ before(async () => { env = await setupUi(); });
 after(async () => { await env?.teardown?.(); });
 const E = () => env;
 
-const FSM = fs.readFileSync(path.join(ROOT, 'examples/traffic/src/traffic.fsm.json'), 'utf8');
+const FSM = fs.readFileSync(path.join(ROOT, 'examples/traffic-fpga/src/traffic.fsm.json'), 'utf8');
 // the console's lines: [text, source, shown]
 const consoleLines = (page) => page.eval(() => [...document.getElementById('console-log').children].filter((l) => l.textContent.trim())
   .map((l) => [l.textContent.trim(), l.dataset.src, !l.classList.contains('mc-off')]));

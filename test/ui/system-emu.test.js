@@ -17,7 +17,7 @@ after(async () => { await env?.teardown?.(); });
 const E = () => env;
 const ED = '.doc:not([hidden]) .system-editor';
 const EMU = '.doc:not([hidden]) .sys-emu';
-const UCF = fs.readFileSync(path.join(ROOT, 'examples/uart/constraints/top.ucf'), 'utf8');
+const UCF = fs.readFileSync(path.join(ROOT, 'examples/uart-fpga/constraints/top.ucf'), 'utf8');
 const PINS = Object.fromEntries([...UCF.matchAll(/^NET "([^"]+)"\s+LOC = "([^"]+)"/gm)].map((m) => [m[1], m[2]]));
 const SYS = JSON.stringify({ format: 'silinx-system', version: 2, name: 'emu', nodes: [
   { id: 'fpga', kind: 'fpga', module: 'uart', board: 'basys2', variant: '250', pins: PINS, interfaces: [{ name: 'uart', kind: 'uart', tx: 'tx', rx: 'rx', baud: 9600, frame: '8N1' }], x: 300, y: 0 },
@@ -28,7 +28,7 @@ const BLINK = ['ldi r16, 0x20', 'out 0x04, r16', 'out 0x05, r16', 'loop:', 'rjmp
 const emu = (page) => page.eval(() => window.SilinxApp.findDoc('sysemu:emu.sys.json')?.emulator?.state() ?? null);
 
 uiTest('#5212 Emulate: the System\'s boards side by side, the terminal\'s line on the FPGA\'s LEDs, BTN0 clicked sends its message, the Uno\'s LED L; Portuguese', E, async (page) => {
-  await makeProject(env, { name: 'CoEmu', template: 'uart', files: { 'emu.sys.json': SYS, 'fw/l.hex': intelHex(avrAssemble(BLINK)) } });
+  await makeProject(env, { name: 'CoEmu', template: 'uart-fpga', files: { 'emu.sys.json': SYS, 'fw/l.hex': intelHex(avrAssemble(BLINK)) } });
   const pj = await env.server.api('GET', '/api/projects/CoEmu');
   delete pj.fileTree;
   await env.server.api('PUT', '/api/projects/CoEmu', { ...pj, profile: 'system', board: null, constraints: null, top: null });
@@ -89,7 +89,7 @@ const setHidden = (page, on) => page.eval((x) => {
 const activate = (page, id) => page.eval((i) => window.SilinxApp.S.docs.find((d) => d.id === i).tab.dispatchEvent(new MouseEvent('mousedown', { button: 0, bubbles: true })), id);
 
 uiTest('#5276 Emulate: held behind another document tab and while the page is hidden, on in real time when seen again (the time held not caught up); Keep running runs on', E, async (page) => {
-  await makeProject(env, { name: 'CoEmuHid', template: 'uart', files: { 'emu.sys.json': SYS, 'fw/l.hex': intelHex(avrAssemble(BLINK)) } });
+  await makeProject(env, { name: 'CoEmuHid', template: 'uart-fpga', files: { 'emu.sys.json': SYS, 'fw/l.hex': intelHex(avrAssemble(BLINK)) } });
   const pj = await env.server.api('GET', '/api/projects/CoEmuHid');
   delete pj.fileTree;
   await env.server.api('PUT', '/api/projects/CoEmuHid', { ...pj, profile: 'system', board: null, constraints: null, top: null });

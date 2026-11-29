@@ -23,12 +23,13 @@ the code and the lessons learnt.
   - a bug fix: a regression test that fails on the old code.
 - **Tests assert the warnings too**: the exact expected warnings of every flow (Check Syntax,
   simulation, synthesis, implementation, ISE), or an explicit "no warnings", never only "no errors".
-- **The examples are the test designs**: gates, breadboard, traffic, blinky, pong, stopwatch, clock,
-  vga, isqrt, uart, micro80, lock (`examples/`, in that order). Each must run on every device of the Silinx toolchain
+- **The examples are the test designs**: gates-fpga, breadboard-fpga, traffic-fpga, blinky-fpga, pong-fpga,
+  stopwatch-fpga, clock-fpga, vga-fpga, isqrt-fpga, uart-fpga, micro80-fpga, lock-fpga (`examples/`, in that order; the
+  FPGA boards' named with -fpga, as the processor boards' with their board's suffix, #6180). Each must run on every device of the Silinx toolchain
   (Basys2-100/250, Nexys2-500/1200, Nexys3, Atlys: `TARGETS` in `test/examples-lib.mjs`; the iCE40's, ECP5's, Gowin's
   and 7-series' boards: `ICE40_TARGETS`, `ECP5_TARGETS`, `GOWIN_TARGETS`, `XC7_TARGETS`, the Zynq-7000's `ZYNQ_TARGETS`; Vivado's:
   `VIVADO_TARGETS`)
-  and build with ISE with no warnings (but micro80: XST's warnings on the light8080 core's unused parts, the core kept as it is, #2544). A new
+  and build with ISE with no warnings (but micro80-fpga: XST's warnings on the light8080 core's unused parts, the core kept as it is, #2544). A new
   source style or
   feature should be exercised by an example where it fits.
 - **ISE is the oracle** for the open toolchain: byte-identical `.bit` and a clean DRC

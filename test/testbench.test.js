@@ -160,7 +160,7 @@ for (const lang of ['vhdl', 'verilog']) {
 test('#2740 a module\'s port named as the test bench\'s own names: tb_ before them, the bench runs, in VHDL and in Verilog', async () => {
   const fs = await import('node:fs');
   const { generateSkeleton } = await import('../core/testbench.js');
-  const timer = { path: 'src/timer.vhd', lang: 'vhdl', text: fs.readFileSync(new URL('../examples/traffic/src/timer.vhd', import.meta.url), 'utf8') };
+  const timer = { path: 'src/timer.vhd', lang: 'vhdl', text: fs.readFileSync(new URL('../examples/traffic-fpga/src/timer.vhd', import.meta.url), 'utf8') };
   // and a module whose ports are the bench's other names, in Verilog
   const names = { path: 'src/names.v', lang: 'verilog', text: 'module names(input clk, input [1:0] vin, input k, output [1:0] got, output errors, output done, output cur_in);\n  reg [1:0] r;\n  always @(posedge clk) r <= vin ^ {k, k};\n  assign got = r;\n  assign errors = ^r;\n  assign done = &r;\n  assign cur_in = |r;\nendmodule\n' };
   for (const [src, top] of [[timer, 'timer'], [names, 'names']]) {

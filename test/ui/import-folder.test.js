@@ -25,7 +25,7 @@ const info = (page, text) => page.waitFor((t) => [...document.querySelectorAll('
 const hint = (page) => page.eval(() => document.querySelector('.dlg-overlay .form-grid + .hint').textContent);
 
 uiTest('#3965 Import Project…: a Silinx project from its folder, in the Xilinx ISE window\'s rows; in Portuguese', E, async (page) => {
-  await makeProject(env, { name: 'FolderSrc', template: 'gates', board: 'basys2' });
+  await makeProject(env, { name: 'FolderSrc', template: 'gates-fpga', board: 'basys2' });
   const src = await env.server.api('GET', '/api/projects/FolderSrc');
   // the project's folder on the disk, with Silinx's outputs and hidden files besides
   const dir = path.join(env.tmp, 'gates-folder');

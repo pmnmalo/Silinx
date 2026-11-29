@@ -22,7 +22,7 @@ before(async () => { tmp = await scratchEnv('silinx-mcp-capture-xc7-'); });
 after(() => fs.rmSync(tmp, { recursive: true, force: true }));
 
 test('#3767 Implement inserts the capture on the Basys 3: blinky\'s bitstream with the core on a BSCANE2, no warning; its chain\'s bits; the Design Summary\'s capture', { timeout: 900000 }, async () => {
-  await ok('new_project_from_example', { name: 'b', example: 'blinky', board: 'basys3' });
+  await ok('new_project_from_example', { name: 'b', example: 'blinky-fpga', board: 'basys3' });
   const s = await ok('capture_settings', { project: 'b', probes: ['u_knight.count', 'u_knight.dir'], clock: 'clk', depth: 1024, pre: 64,
     trigger: { combine: 'and', conditions: [{ probe: 'u_knight.dir', op: 'rise' }, { probe: 'u_knight.count', op: '=', value: 20 }] } });
   assert.equal(s.text.split('\n')[1], 'Block RAMs: 1 (RAMB18E1).');
@@ -47,7 +47,7 @@ test('#3767 Implement inserts the capture on the Basys 3: blinky\'s bitstream wi
 });
 
 test('#3767 the board\'s clock on the Basys 3: gates (no clock) captured on its 100 MHz oscillator, the port\'s XDC (W5, 10 ns); blinky\'s clk on W5 refused', { timeout: 900000 }, async () => {
-  await ok('new_project_from_example', { name: 'g', example: 'gates', board: 'basys3' });
+  await ok('new_project_from_example', { name: 'g', example: 'gates-fpga', board: 'basys3' });
   const s = await ok('capture_settings', { project: 'g', probes: ['sw', 'led'], clock: 'board', depth: 16, trigger: { combine: 'and', conditions: [{ probe: 'sw', op: 'change' }] } });
   assert.deepEqual(s.data.capture.boardClock, { name: 'clk', label: '100 MHz oscillator (CLK)', pin: 'W5', period: 10, iostandard: 'LVCMOS33', dedicated: true });
   assert.equal(s.text, 'Capture: sw (4 bits), led (2 bits); 6 bits x 16 samples on the board\'s clock clk (W5, 10 ns), 0 before the trigger: sw changes.\nBlock RAMs: 0 (distributed RAM).');
@@ -57,7 +57,7 @@ test('#3767 the board\'s clock on the Basys 3: gates (no clock) captured on its 
   // (the clock port's constraint: its period asked of nextpnr)
   assert.match(run.text, /^Clock silinx_board_clk: [\d.]+ MHz \(met, 100 MHz asked; nextpnr's estimate\)$/m);
   assert.match(fs.readFileSync(path.join(P.projectDir('g'), 'build', 'open', 'routed.fasm'), 'utf8'), /^CFG_CENTER_MID_X46Y32\.BSCAN\.JTAG_CHAIN_1$/m);
-  await ok('new_project_from_example', { name: 'k', example: 'blinky', board: 'basys3' });
+  await ok('new_project_from_example', { name: 'k', example: 'blinky-fpga', board: 'basys3' });
   await ok('capture_settings', { project: 'k', probes: ['u_knight.count'], clock: 'board', depth: 16, trigger: {} });
   const r = await call('run_process', { project: 'k', process: 'synthesize', toolchain: 'silinx' });
   assert.match(r.text, /capture: the board's clock clk \(W5, 10 ns\) is the design's port clk already: choose clk as the capture's clock \(Logic Analyzer Settings, capture_settings\)/);

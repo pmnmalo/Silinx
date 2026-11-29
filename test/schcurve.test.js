@@ -2,7 +2,7 @@
 // derived from a rectilinear path, the cubic Béziers through the knots, the point of a curve nearest a point (hit-
 // testing) and the point of the path answering it, a wire split with its curve shared, a stroke simplified; saved and
 // read again (older files, bad curves); a curve a drawing only: the netlist, Check Schematic, the generated VHDL and
-// Verilog and ISE's .sch the same with the schematic drawn with curves, for the gates example and every module of
+// Verilog and ISE's .sch the same with the schematic drawn with curves, for the gates-fpga example and every module of
 // every example converted to a schematic.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -209,7 +209,7 @@ function sameEitherWay(doc, modules, what) {
 }
 
 test('the gates example drawn with curves: its netlist (no message), VHDL, Verilog and ISE .sch the same', () => {
-  const ex = example('gates');
+  const ex = example('gates-fpga');
   const doc = normalizeDoc(JSON.parse(fs.readFileSync(path.join(ex.dir, 'src/gates.sch.json'), 'utf8')));
   assert.deepEqual(netlist(curvedCopy(doc)).diagnostics, [], 'no warnings');
   sameEitherWay(doc, {}, 'gates');

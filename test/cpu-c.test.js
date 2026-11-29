@@ -45,8 +45,8 @@ test('#6127 which processor a source is for: a PIC24\'s, an Arduino\'s, a Zynq P
   assert.equal(cpuOfExample('uart-avr')('uno/util.cpp'), 'avr');
   assert.equal(cpuOfExample('uart-avr')('fpga/top.c'), null);   // (the System's FPGA's: Silinx HLS's)
   assert.equal(cpuOfExample('uart-zynq')('zybo/ps/main.c'), 'ps');
-  assert.equal(cpuOfExample('isqrt')('src/isqrt.c'), null);
-  assert.equal(cpuOfExample('isqrt')('ps/main.c'), null);   // (no Zynq: no PS)
+  assert.equal(cpuOfExample('isqrt-fpga')('src/isqrt.c'), null);
+  assert.equal(cpuOfExample('isqrt-fpga')('ps/main.c'), null);   // (no Zynq: no PS)
   assert.deepEqual(['a.c', 'a.cpp', 'a.ino', 'a.h', 'a.hpp', 'a.cc', 'a.cxx', 'a.hh', 'a.v', 'a.py', 'a.s'].map(isCpuSource),
     [true, true, true, true, true, true, true, true, false, false, false]);
   assert.deepEqual(['pic24', 'avr', 'ps', 'rp2040'].map((c) => cpuC(c).name), ['XC16 C', 'Arduino C/C++', 'Zynq PS C', 'Arduino C/C++']);

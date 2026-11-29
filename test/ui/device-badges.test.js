@@ -63,7 +63,7 @@ uiTest('#6157 #6158 a Pico\'s Board project: its shield [Circuit] alone, one row
 });
 
 uiTest('#6157 an FPGA Board project (as before): a state diagram [FSM] [Schematic] [VHDL], its tip the base\'s; its menu Set as Top Module', E, async (page) => {
-  await open(page, { name: 'BadgesFpga', template: 'traffic' }, 'u_fsm - traffic (traffic.fsm.json)');
+  await open(page, { name: 'BadgesFpga', template: 'traffic-fpga' }, 'u_fsm - traffic (traffic.fsm.json)');
   assert.deepEqual(await badges(page, ['u_fsm - traffic (traffic.fsm.json)']), { 'u_fsm - traffic (traffic.fsm.json)': [['FSM', 'Base: its HDL is generated from it'],
     ['Schematic', 'Its gate-level implementation: the state flip-flops and the logic in gates'], ['VHDL-93', 'Generated from the state diagram']] });
   assert.ok((await menu(page, 'u_fsm - traffic')).includes('Set as Top Module'));

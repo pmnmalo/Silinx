@@ -23,7 +23,7 @@ const fails = async (name, args, message) => { const r = await call(name, args);
 before(async () => {
   tmp = fs.realpathSync(await scratchEnv('silinx-short-names-'));
   ws = process.env.SILINX_WORKSPACE;
-  await P.createProject({ name: 'p', template: 'gates' });
+  await P.createProject({ name: 'p', template: 'gates-fpga' });
   fs.mkdirSync(path.join(ws, 'p', '.git'), { recursive: true });
   fs.writeFileSync(path.join(ws, 'p', '.git', 'config'), '[core]\n');
 });

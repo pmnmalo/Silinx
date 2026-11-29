@@ -258,7 +258,7 @@ endmodule`)], 'sg', { clock: 'none' });
 });
 
 test('the blinky example (mixed VHDL and Verilog) behaves the same after translation', () => {
-  const dir = path.join(ROOT, 'examples', 'blinky');
+  const dir = path.join(ROOT, 'examples', 'blinky-fpga');
   const pj = JSON.parse(fs.readFileSync(path.join(dir, 'silinx.json'), 'utf8'));
   const srcs = pj.files.filter(f => f.role !== 'sim').map(f => ({ path: f.path, lang: /\.vhdl?$/i.test(f.path) ? 'vhdl' : 'verilog', text: fs.readFileSync(path.join(dir, f.path), 'utf8') }));
   equivalent(srcs, pj.top, { cycles: 600, minStates: 1 });

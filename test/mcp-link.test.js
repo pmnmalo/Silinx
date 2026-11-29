@@ -30,7 +30,7 @@ const fails = async (name, args, message) => { const r = await call(name, args);
 const files = async name => Object.fromEntries(await Promise.all((await P.fileTree(name)).map(async f => [f, await P.readFile(name, f)])));
 
 test('project_link / open_link: gates (a schematic) round trip into Try it, the same files, Check Syntax with no warnings', async () => {
-  await ok('new_project_from_example', { name: 'gates', example: 'gates' });
+  await ok('new_project_from_example', { name: 'gates', example: 'gates-fpga' });
   const r = await ok('link', { action: 'make', project: 'gates', view: 'try', base: 'http://localhost:3000/' });
   const link = r.data.link;
   assert.match(link, /^http:\/\/localhost:3000\/#design=[A-Za-z0-9_-]+&view=try$/);
@@ -56,7 +56,7 @@ test('project_link / open_link: gates (a schematic) round trip into Try it, the 
 });
 
 test('#4119 regression: project_link with view try on a circuit (the breadboard example): its link, opened back into a project of the same files', async () => {
-  await ok('new_project_from_example', { name: 'breadboard', example: 'breadboard' });
+  await ok('new_project_from_example', { name: 'breadboard', example: 'breadboard-fpga' });
   const r = await ok('link', { action: 'make', project: 'breadboard', view: 'try', base: 'http://localhost:3000/' });
   const link = r.data.link;
   assert.match(link, /^http:\/\/localhost:3000\/#design=[A-Za-z0-9_-]+&view=try$/);
@@ -70,7 +70,7 @@ test('#4119 regression: project_link with view try on a circuit (the breadboard 
 });
 
 test('#4573 regression: project_link of a project whose imported KiCad libraries made its link too long: the parts no drawing uses left out, said; opened back with the parts it uses', async () => {
-  await ok('new_project_from_example', { name: 'kparts', example: 'breadboard' });
+  await ok('new_project_from_example', { name: 'kparts', example: 'breadboard-fpga' });
   const { files: parts, kept, left } = kicadPartsProject();
   for (const [p, t] of Object.entries(parts)) await P.writeFile('kparts', p, t);
   const r = await ok('link', { action: 'make', project: 'kparts', base: 'http://localhost:3000/' });
@@ -88,7 +88,7 @@ test('#4573 regression: project_link of a project whose imported KiCad libraries
 });
 
 test('link: the views a design has, the default base, the errors', async () => {
-  await ok('new_project_from_example', { name: 'traffic', example: 'traffic' });
+  await ok('new_project_from_example', { name: 'traffic', example: 'traffic-fpga' });
   const s = await ok('link', { action: 'make', project: 'traffic', view: 'simulate', top: 'tb_traffic' });
   assert.match(s.data.link, /^https:\/\/pmnmalo\.github\.io\/Silinx\/#design=[A-Za-z0-9_-]+&top=tb_traffic&view=simulate$/);
   assert.deepEqual(s.data.left.sort(), ['src/lamps.vhd', 'src/traffic.vhd']);
@@ -123,20 +123,20 @@ test('link: a project too large for a link', async () => {
 });
 
 test('link: an example, on its board and on another (its pins the board\'s), in the emulator', async () => {
-  const r = await ok('link', { action: 'open', link: 'https://pmnmalo.github.io/Silinx/#open=example:pong&view=emulate' });
-  assert.equal(r.text, 'Opened the link as the new project \'pong\': top pong, basys2; the link opens the board emulator (run_process bitstream builds it for the board).');
-  const n = await ok('link', { action: 'open', link: '#open=example:blinky&board=nexys2', name: 'blinky_n2' });
+  const r = await ok('link', { action: 'open', link: 'https://pmnmalo.github.io/Silinx/#open=example:pong-fpga&view=emulate' });
+  assert.equal(r.text, 'Opened the link as the new project \'pong-fpga\': top pong, basys2; the link opens the board emulator (run_process bitstream builds it for the board).');
+  const n = await ok('link', { action: 'open', link: '#open=example:blinky-fpga&board=nexys2', name: 'blinky_n2' });
   assert.equal(n.data.board, 'nexys2');
   assert.equal((await P.readProject('blinky_n2')).device.part, 'xc3s500e');
   // a project the MCP server made, as new_project_from_example's: untrusted (#2981)
-  for (const pj of ['pong', 'blinky_n2']) assert.deepEqual([(await P.readProject(pj)).trusted, (await P.readProject(pj)).madeBy], [false, 'mcp'], pj);
+  for (const pj of ['pong-fpga', 'blinky_n2']) assert.deepEqual([(await P.readProject(pj)).trusted, (await P.readProject(pj)).madeBy], [false, 'mcp'], pj);
   // opened again: the example's project as it is
-  assert.equal((await ok('link', { action: 'open', link: '#open=example:pong' })).data.created, false);
-  await P.writeFile('pong', 'src/extra.vhd', '-- mine\n');
-  await fails('link', { action: 'open', link: '#open=example:pong' }, 'project \'pong\' exists and differs from the link\'s design: it is not replaced (give another name, or delete_project first)');
+  assert.equal((await ok('link', { action: 'open', link: '#open=example:pong-fpga' })).data.created, false);
+  await P.writeFile('pong-fpga', 'src/extra.vhd', '-- mine\n');
+  await fails('link', { action: 'open', link: '#open=example:pong-fpga' }, 'project \'pong-fpga\' exists and differs from the link\'s design: it is not replaced (give another name, or delete_project first)');
   await fails('link', { action: 'open', link: '#open=example:nothere' }, 'the link names no example \'nothere\' (list_examples)');
-  await fails('link', { action: 'open', link: '#open=example:pong&board=zx81', name: 'p2' }, 'the link\'s board \'zx81\' is not a board (list_devices)');
-  await fails('link', { action: 'open', link: '#open=example:gates&view=simulate&top=nothere', name: 'g2' }, 'the design has no module \'nothere\'');
+  await fails('link', { action: 'open', link: '#open=example:pong-fpga&board=zx81', name: 'p2' }, 'the link\'s board \'zx81\' is not a board (list_devices)');
+  await fails('link', { action: 'open', link: '#open=example:gates-fpga&view=simulate&top=nothere', name: 'g2' }, 'the design has no module \'nothere\'');
   assert.equal(fs.existsSync(P.projectDir('g2')), false);
 });
 
@@ -152,13 +152,13 @@ test('link: a broken or hostile link is refused, nothing made (#2829)', async ()
   await fails('link', { action: 'open', link: `#design=${hostile}` }, 'the link\'s design has a file outside the project (\'../../escape.vhd\')');
   const named = Buffer.from(zlib.deflateRawSync(JSON.stringify({ v: 1, project: { name: '<svg onload=alert(1)>' }, files: {} }))).toString('base64url');
   await fails('link', { action: 'open', link: `#design=${named}` }, 'the link\'s design has no valid project name (\'<svg onload=alert(1)>\')');
-  await fails('link', { action: 'open', link: '#open=example:gates', name: '../x' }, 'invalid project name \'../x\': a letter, then up to 63 letters, digits, - and _');
+  await fails('link', { action: 'open', link: '#open=example:gates-fpga', name: '../x' }, 'invalid project name \'../x\': a letter, then up to 63 letters, digits, - and _');
   assert.equal((await P.listProjects()).length, before);
   assert.equal(fs.existsSync(path.join(tmp, 'escape.vhd')), false);
 });
 
 test('#2894 project_link / open_link of every example with constraints: the same .ucf, board, device and top; implemented with the same pinout and the same warnings; a module link and the project only too', { timeout: 900000 }, async () => {
-  for (const ex of ['traffic', 'pong', 'stopwatch', 'clock', 'vga', 'uart']) {
+  for (const ex of ['traffic-fpga', 'pong-fpga', 'stopwatch-fpga', 'clock-fpga', 'vga-fpga', 'uart-fpga']) {
     const o = `${ex}_2894`, l = `${ex}_2894l`;
     await ok('new_project_from_example', { name: o, example: ex });
     const src = await P.readProject(o);
@@ -181,9 +181,9 @@ test('#2894 project_link / open_link of every example with constraints: the same
     assert.match(b.pins, /LOC = "B8"/, `${ex}: the clock on its pin`);
   }
   // to the bitstream (pong, the link's copy): no warnings
-  const bit = await ok('run_process', { project: 'pong_2894l', process: 'bitstream' });
+  const bit = await ok('run_process', { project: 'pong-fpga_2894l', process: 'bitstream' });
   assert.deepEqual(bit.data.warnings, []);
-  assert.ok(fs.existsSync(path.join(P.projectDir('pong_2894l'), 'build', 'pong.bit')) || /bit/i.test(bit.text));
+  assert.ok(fs.existsSync(path.join(P.projectDir('pong-fpga_2894l'), 'build', 'pong.bit')) || /bit/i.test(bit.text));
 });
 
 // #3637: project_link qr, the link's QR code as an SVG (decoded back); a link longer than a QR code holds has none, a
@@ -199,7 +199,7 @@ test('#3637 project_link qr: the link\'s QR code; a link too long for one, the w
   // (no qr asked: none)
   assert.equal((await ok('link', { action: 'make', project: 'qr1' })).data.qr, undefined);
   // too long
-  await ok('new_project_from_example', { name: 'qr2', example: 'gates' });
+  await ok('new_project_from_example', { name: 'qr2', example: 'gates-fpga' });
   const t = await ok('link', { action: 'make', project: 'qr2', qr: true });
   const n = t.data.link.length;
   assert.ok(n > QR_MAX_BYTES && n < 64000, `${n}`);

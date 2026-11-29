@@ -131,7 +131,7 @@ test('an empty project and blinky\'s on the DE0-CV: their constraints file top.q
   const r = dev.resolveBoard('de0-cv');
   await P.createProject({ name: 'emptyde0', device: r.device, board: 'de0-cv' });
   assert.equal((await P.readProject('emptyde0')).constraints, 'constraints/top.qsf');
-  await P.createProject({ name: 'blinkyde0', template: 'blinky', device: r.device, board: 'de0-cv' });
+  await P.createProject({ name: 'blinkyde0', template: 'blinky-fpga', device: r.device, board: 'de0-cv' });
   const pj = await P.readProject('blinkyde0');
   assert.equal(pj.constraints, 'constraints/top.qsf');
   const dir = P.projectDir('blinkyde0');

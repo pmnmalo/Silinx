@@ -64,7 +64,7 @@ const SYS = JSON.stringify({ format: 'silinx-system', version: 2, name: 'emu', n
   { id: 'bench', kind: 'circuit', circuit: 'src/temp.circ.json', interfaces: [], x: 300, y: 0 }], links: [] }, null, 2);
 
 uiTest('#5342 Emulate System: a circuit node\'s LM75, its + clicked, its temperature the run\'s', E, async (page) => {
-  await makeProject(env, { name: 'CoTemp', template: 'uart', files: { 'emu.sys.json': SYS, 'src/temp.circ.json': JSON.stringify(CIRC, null, 2) } });
+  await makeProject(env, { name: 'CoTemp', template: 'uart-fpga', files: { 'emu.sys.json': SYS, 'src/temp.circ.json': JSON.stringify(CIRC, null, 2) } });
   const pj = await env.server.api('GET', '/api/projects/CoTemp');
   delete pj.fileTree;
   await env.server.api('PUT', '/api/projects/CoTemp', { ...pj, profile: 'system', board: null, constraints: null, top: null });

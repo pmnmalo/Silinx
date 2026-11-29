@@ -30,7 +30,7 @@ const tables = (page) => page.eval(() => [...(window.SilinxApp.findDoc('summary'
 const count = (text, re) => text.split('\n').filter((l) => re.test(l)).length;
 
 uiTest('#4002 a viewer follows the owner\'s runs: the marks, the run\'s lines once each, the Design Summary, a report the owner opens', E, async (page) => {
-  await makeProject(env, { name: 'GatesRuns', template: 'gates' });
+  await makeProject(env, { name: 'GatesRuns', template: 'gates-fpga' });
   // (the Silinx toolchain's synthesis: no ISE here)
   const pj = await env.server.api('GET', '/api/projects/GatesRuns');
   delete pj.fileTree;
@@ -92,7 +92,7 @@ uiTest('#4002 a viewer follows the owner\'s runs: the marks, the run\'s lines on
 // choice, and it browsed alone, its console then without the owner's lines (a slow page saw the run's running mark).
 // The owner's page brings its own forward: the viewer follows it there.
 uiTest('#4862 the owner\'s run ending while the viewer follows it on Implement: the viewer still follows, the owner\'s document in front', E, async (page) => {
-  await makeProject(env, { name: 'GatesFront', template: 'gates' });
+  await makeProject(env, { name: 'GatesFront', template: 'gates-fpga' });
   const pj = await env.server.api('GET', '/api/projects/GatesFront');
   delete pj.fileTree;
   await env.server.api('PUT', '/api/projects/GatesFront', { ...pj, synthTool: 'silinx' });

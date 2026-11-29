@@ -26,7 +26,7 @@ const model = (page) => page.eval(() => window.Silinx.active.systemEditor.getMod
 const W5 = "wires: uno's D2, a 5 V output, drives fpga's btn (pin G12), a 3.3 V input of the FPGA (LVCMOS33): a level shifter or a divider on the real boards";
 
 uiTest('#5213 a GPIO link drawn: + GPIO on the FPGA\'s BTN0 and the Uno\'s D2, linked, saved, its 5 V warning; Try it: D2 presses BTN0, the message in the terminal; Portuguese', E, async (page) => {
-  await makeProject(env, { name: 'CoGpio', template: 'uart', files: { 'g.sys.json': SYS, 'fw/p.hex': intelHex(avrAssemble(PROG)) } });
+  await makeProject(env, { name: 'CoGpio', template: 'uart-fpga', files: { 'g.sys.json': SYS, 'fw/p.hex': intelHex(avrAssemble(PROG)) } });
   const pj = await env.server.api('GET', '/api/projects/CoGpio');
   delete pj.fileTree;
   await env.server.api('PUT', '/api/projects/CoGpio', { ...pj, profile: 'system', board: null, constraints: null, top: null });

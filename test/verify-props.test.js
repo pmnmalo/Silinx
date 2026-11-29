@@ -82,13 +82,13 @@ test('reach: the way to a state (it holds), a state never reached (an error), to
 
 test('the examples\' drawings: traffic\'s state diagram reaches WALK at cycle 4; blinky\'s ASM chart leaves IDLE only after its debouncing', async () => {
   const read = (ex, f) => fs.readFileSync(new URL(`../examples/${ex}/src/${f}`, import.meta.url), 'utf8');
-  const traffic = JSON.parse(read('traffic', 'traffic.fsm.json'));
-  const srcT = [{ path: 'src/traffic.vhd', lang: 'vhdl', text: read('traffic', 'traffic.vhd') }];
+  const traffic = JSON.parse(read('traffic-fpga', 'traffic.fsm.json'));
+  const srcT = [{ path: 'src/traffic.vhd', lang: 'vhdl', text: read('traffic-fpga', 'traffic.vhd') }];
   const w = await verifyProperty(srcT, { drawing: traffic, property: { kind: 'reach', state: 'WALK' }, run: yosysNode });
   assert.deepEqual([w.status, w.holds, w.cycle, w.warnings], ['failed', true, 4, []]);
   assert.deepEqual(replay(w, srcT), [[50, 'traffic reaches state WALK']]);   // (the edge of cycle 3)
-  const asm = JSON.parse(read('blinky', 'speed_ctrl.asm.json'));
-  const srcB = [{ path: 'src/speed_ctrl.vhd', lang: 'vhdl', text: read('blinky', 'speed_ctrl.vhd') }];
+  const asm = JSON.parse(read('blinky-fpga', 'speed_ctrl.asm.json'));
+  const srcB = [{ path: 'src/speed_ctrl.vhd', lang: 'vhdl', text: read('blinky-fpga', 'speed_ctrl.vhd') }];
   const i = await verifyProperty(srcB, { drawing: asm, property: { kind: 'never', state: 'IDLE' }, run: yosysNode });
   assert.deepEqual([i.status, i.cycle], ['failed', 1]);
   const r = await verifyProperty(srcB, { drawing: asm, property: { kind: 'reach', state: 'WAIT_RELEASE' }, depth: 5, run: yosysNode });
@@ -125,7 +125,7 @@ const slowChart = (text) => {
 };
 
 test('#3261 the time limit: blinky\'s ASM chart, reaching WAIT_RELEASE within 200 cycles, stopped after 3 s (Yosys\'s worker thread terminated): the cycles checked by then', async () => {
-  const asm = slowChart(fs.readFileSync(new URL('../examples/blinky/src/speed_ctrl.asm.json', import.meta.url), 'utf8'));
+  const asm = slowChart(fs.readFileSync(new URL('../examples/blinky-fpga/src/speed_ctrl.asm.json', import.meta.url), 'utf8'));
   const t0 = Date.now();
   const r = await verifyProperty([{ path: 'src/speed_ctrl.vhd', lang: 'vhdl', text: generate(asm, 'vhdl').code }], { drawing: asm, property: { kind: 'reach', state: 'WAIT_RELEASE' }, depth: 200, timeLimit: 3, run: yosysNode });
   assert.ok(Date.now() - t0 < 6000, 'stopped at its limit');

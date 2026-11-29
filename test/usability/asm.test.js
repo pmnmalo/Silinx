@@ -1,5 +1,5 @@
 // Usability (#5148, part 4): the ASM chart editor (web/js/asm-*.js) as a person uses it, on the lock example's timer
-// (examples/lock, src/timer.asm.json): a state box added with its tool and named, a decision and a conditional output
+// (examples/lock-fpga, src/timer.asm.json): a state box added with its tool and named, a decision and a conditional output
 // added on the free exits of the boxes before them, their texts typed, their exits linked by dragging a port to a box
 // (one already drawn moved); boxes dragged and nudged with the arrow keys; boxes' texts typed in Properties, an
 // unfinished condition said as an error and finished; a box and an arrow deleted, the chart's errors said and mended.
@@ -25,7 +25,7 @@ const KIT = drawKit('asm', asmActions);
 
 async function timer(page, title) {
   const name = `UsabAsm${++n}`;
-  await makeProject(env, { name, template: 'lock' });
+  await makeProject(env, { name, template: 'lock-fpga' });
   await page.openProject(name);
   const s = new Session(page, env, { file: FILE, title, kit: KIT });
   await s.open('src/timer.asm.json');

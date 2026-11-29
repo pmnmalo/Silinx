@@ -26,7 +26,7 @@ const system = { format: 'silinx-system', version: 2, name: 'zynq', nodes: [
 const PS_LINE = 'node zybo: FPGA, module uart on zybo-z7-20, in VHDL; its PS\'s program zybo/ps/main.c: the Cortex-A9 at 666.7 MHz, UART1 on MIO 48 (TX) and 49 (RX), FCLK0 50 MHz';
 
 test('#4686 edit_system: a Zynq node\'s PS program set, its starter written; check_system describes the PS; a program missing said', async () => {
-  await ok('new_project_from_example', { name: 'z', example: 'uart' });
+  await ok('new_project_from_example', { name: 'z', example: 'uart-fpga' });
   await ok('write_file', { project: 'z', path: 'zynq.sys.json', text: JSON.stringify(system, null, 2) });
   const e = await ok('edit_system', { project: 'z', file: 'zynq.sys.json', edits: [{ action: 'change_node', node: 'zybo', fields: { ps: 'zybo/ps/main.c' } }] });
   assert.ok(e.text.split('\n').includes('zybo/ps/main.c: the PS\'s starter program'), e.text);
@@ -49,7 +49,7 @@ test('#4686 edit_system: a Zynq node\'s PS program set, its starter written; che
 });
 
 test('#4686 edit_system: a PS program refused on a board with no PS and out of the node\'s ps/, nothing written', async () => {
-  await ok('new_project_from_example', { name: 'r', example: 'uart' });
+  await ok('new_project_from_example', { name: 'r', example: 'uart-fpga' });
   await ok('write_file', { project: 'r', path: 'zynq.sys.json', text: JSON.stringify(system, null, 2) });
   const bad = async (node, ps) => (await call('edit_system', { project: 'r', file: 'zynq.sys.json', edits: [{ action: 'change_node', node, fields: { ps } }] }));
   const [a, b] = [await bad('b2', 'b2/ps/main.c'), await bad('zybo', 'zybo/main.c')];
@@ -72,7 +72,7 @@ test('#4686 new_source ps: a Board project on a Zynq board, its PS program in ps
 });
 
 test('#5896 edit_system: a Zynq node\'s PS clocks (fields.psClocks, Hz), check_system says them; one the PLLs cannot make refused, nothing written', async () => {
-  await ok('new_project_from_example', { name: 'c', example: 'uart' });
+  await ok('new_project_from_example', { name: 'c', example: 'uart-fpga' });
   await ok('write_file', { project: 'c', path: 'zynq.sys.json', text: JSON.stringify(system, null, 2) });
   await ok('edit_system', { project: 'c', file: 'zynq.sys.json', edits: [{ action: 'change_node', node: 'zybo', fields: { ps: 'zybo/ps/main.c', psClocks: { cpu: 444444444, fclk0: 100e6 } } }] });
   const c = await ok('check_system', { project: 'c', file: 'zynq.sys.json' });

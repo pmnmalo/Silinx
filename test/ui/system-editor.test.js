@@ -35,7 +35,7 @@ const setField = (page, sel, value) => page.eval((ed, sel, value) => {
 const warnings = (page) => page.eval(() => window.SilinxApp.S.diags.filter((d) => d.source === 'editor' && d.tool === 'System').map((d) => `${d.severity}: ${d.message}`));
 
 uiTest('#4700 the System editor: its Design row, a system built, saved and reopened, its check\'s warnings in the console; Portuguese', E, async (page) => {
-  await makeProject(env, { name: 'CoSys', template: 'uart', files: { [FILE]: JSON.stringify(newSystem('uart_avr'), null, 2) } });
+  await makeProject(env, { name: 'CoSys', template: 'uart-fpga', files: { [FILE]: JSON.stringify(newSystem('uart_avr'), null, 2) } });
   const pj = await env.server.api('GET', '/api/projects/CoSys');
   delete pj.fileTree;
   await env.server.api('PUT', '/api/projects/CoSys', { ...pj, profile: 'system', board: null, constraints: null, top: null });

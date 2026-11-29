@@ -26,7 +26,7 @@ const search = async (page, text, opts = {}) => {
 };
 
 uiTest('#1430 Find in Project: every source searched, a result opens its place; Replace one and all, Undo; Portuguese', E, async (page) => {
-  await makeProject(env, { name: 'FindPj', template: 'blinky' });
+  await makeProject(env, { name: 'FindPj', template: 'blinky-fpga' });
   await page.openProject('FindPj');
   await page.click('#toolbar .tb-btn[title^="Find in Project"]');
   await page.waitFor(() => window.Silinx.active?.id === 'find', [], { what: 'Find in Project' });
@@ -77,7 +77,7 @@ uiTest('#1430 Find in Project: every source searched, a result opens its place; 
 });
 
 uiTest('#1430 Find in Project: Ctrl+Shift+F opens it', E, async (page) => {
-  await makeProject(env, { name: 'FindKey', template: 'blinky' });
+  await makeProject(env, { name: 'FindKey', template: 'blinky-fpga' });
   await page.openProject('FindKey');
   await page.eval(() => window.SilinxApp.openFile('src/top.vhd'));
   await page.waitFor(() => window.Silinx.active?.editor, [], { what: 'the editor' });

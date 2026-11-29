@@ -11,7 +11,7 @@ import { simulate } from '../core/compile.js';
 import { readStamp } from '../core/hdl-cache.js';
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
-const BLINKY = path.join(ROOT, 'examples', 'blinky');
+const BLINKY = path.join(ROOT, 'examples', 'blinky-fpga');
 const clone = (o) => JSON.parse(JSON.stringify(o));
 const errorsOf = (m) => validate(m).filter((d) => d.severity === 'error');
 

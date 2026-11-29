@@ -28,13 +28,13 @@ const GCD = `unsigned gcd(unsigned a, unsigned b) {
 }
 `;
 const ADD = 'int add(int a, int b) { return a + b; }\n';
-const SCH = fs.readFileSync(path.join(ROOT, 'examples/gates/src/gates.sch.json'), 'utf8');
+const SCH = fs.readFileSync(path.join(ROOT, 'examples/gates-fpga/src/gates.sch.json'), 'utf8');
 
 // the document in front, once it has settled (a view made again opens after an await)
 const settled = async (page) => { await tick(400); return page.eval(() => { const a = window.Silinx.active; return a && window.Silinx.docs.includes(a) && !a.closed ? a.id : null; }); };
 
 uiTest('#1621 a view clicked again in the Design pane stays open and in front: every row kind\'s badges and rows, a C module\'s HDL and ASM, View C Model', E, async (page) => {
-  await makeProject(env, { name: 'Reclick', template: 'traffic', files: { 'src/gcd.c': GCD, 'src/add.c': ADD, 'src/gates.sch.json': SCH, 'src/net.pn.json': JSON.stringify(newPetri('net', 'vhdl')) } });
+  await makeProject(env, { name: 'Reclick', template: 'traffic-fpga', files: { 'src/gcd.c': GCD, 'src/add.c': ADD, 'src/gates.sch.json': SCH, 'src/net.pn.json': JSON.stringify(newPetri('net', 'vhdl')) } });
   await page.openProject('Reclick');
   await page.leftTab('design');
   await page.waitFor(() => ['gcd', 'add', 'gates', 'net', 'traffic', 'lamps'].every((n) => window.SilinxApp.S.modules.some((m) => m.name === n)), [], { what: 'the modules' });

@@ -1309,7 +1309,7 @@ test('ABC9 candidate (#377): its script, from the netlist before the LUT mapping
 
 test('ABC9 candidate (#377): kept when better (the gates example: 1 LUT instead of 2), equal to the RTL; abc9: false leaves it out; with 4 Yosys at once the same', { timeout: 300000 }, async () => {
   const fs = await import('node:fs');
-  const text = fs.readFileSync(new URL('../examples/gates/src/gates.vhd', import.meta.url), 'utf8');
+  const text = fs.readFileSync(new URL('../examples/gates-fpga/src/gates.vhd', import.meta.url), 'utf8');
   const d = elaborate(compile([{ path: 'gates.vhd', lang: 'vhdl', text }]), 'gates');
   const r = await synthesizeOpen(d, { run: yosysNode });
   assert.deepEqual([r.depth.abc9.kept, r.depth.abc9.luts, r.util.luts], [true, 1, 1], JSON.stringify(r.depth));

@@ -105,7 +105,7 @@ test('#5503 the refusals: an FPGA node, no such node, no sketch, a project with 
   const j = await run(name);
   assert.equal(j.status, 'error');
   assert.deepEqual(j.lines, ['ERROR: System node uno: uno: no sketch in its folder uno/ (an .ino: write one, or draw its program)', 'ERROR: the System node(s) uno failed']);
-  await P.createProject({ name: 'plain', template: 'blinky' });
+  await P.createProject({ name: 'plain', template: 'blinky-fpga' });
   await assert.rejects(startFirmwareCompile('plain', { node: 'uno' }), { message: 'the project \'plain\' has no System as its top: a firmware is compiled for a System\'s microcontroller node' });
 });
 
@@ -186,7 +186,7 @@ test('#5934 no arduino-cli: Silinx\'s avr-gcc compiles a sketch, its .hex read a
     // (#5486's generated C: a state diagram drawn in the uno node, its C uno/traffic.c and the node's sketch uno/uno.ino
     // calling it, compiled)
     const d = await project({});
-    const fsm = JSON.parse(fs.readFileSync(path.join(ROOT, 'examples/traffic/src/traffic.fsm.json'), 'utf8'));
+    const fsm = JSON.parse(fs.readFileSync(path.join(ROOT, 'examples/traffic-fpga/src/traffic.fsm.json'), 'utf8'));
     delete fsm.generatedFile;
     await tool('write_file').run({ project: d, path: 'uno/traffic.fsm.json', text: JSON.stringify(fsm, null, 2) });
     const g = await waitJob(jobs, (await startFirmwareCompile(d, { node: 'uno' })).id, { timeoutMs: 280000 });

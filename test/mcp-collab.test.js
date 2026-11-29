@@ -80,7 +80,7 @@ test('#5868 no codes exchanged by hand, no Add a User…: share_project and foll
 });
 
 test('share_project start: a page follows it (the project, its files, the owner\'s name); a change on disk arrives; status lists the follower; stop ends it', async () => {
-  await ok('new_project_from_example', { name: 'traffic', example: 'traffic' });
+  await ok('new_project_from_example', { name: 'traffic', example: 'traffic-fpga' });
   const r = await ok('share_project', { project: 'traffic', name: 'Teacher', server: base });
   const link = r.data.link;
   assert.match(link, new RegExp(`^${base}/#view=[A-Za-z0-9_-]{22}\\.[A-Za-z0-9_-]{43}$`));
@@ -121,7 +121,7 @@ test('share_project start: a page follows it (the project, its files, the owner\
 });
 
 test('follow_project: an MCP client follows the MCP\'s share (two participants), a file\'s text, the owner\'s view; read only; stop', async () => {
-  await ok('new_project_from_example', { name: 'blinky', example: 'blinky' });
+  await ok('new_project_from_example', { name: 'blinky', example: 'blinky-fpga' });
   const { data: { link } } = await ok('share_project', { project: 'blinky', name: 'Ana', server: base });
   const f = await ok('follow_project', { link, name: 'Bot' });
   const files = (await P.fileTree('blinky')).filter(x => x !== 'silinx.json').sort();
@@ -149,7 +149,7 @@ test('follow_project: an MCP client follows the MCP\'s share (two participants),
 });
 
 test('#3631 share_project top (Share Module…): the links open on the module; follow_project says it; a module the design has not, a test bench, a bad name, top with status', async () => {
-  await ok('new_project_from_example', { name: 'blinkyMod', example: 'blinky' });
+  await ok('new_project_from_example', { name: 'blinkyMod', example: 'blinky-fpga' });
   const r = await ok('share_project', { project: 'blinkyMod', name: 'Ana', server: base, top: 'speed_ctrl', editors: true });
   const { link, editLink } = r.data;
   assert.match(link, /#view=[A-Za-z0-9_-]{22}\.[A-Za-z0-9_-]{43}&owner=[A-Za-z0-9_-]{86}&top=speed_ctrl$/);
@@ -200,7 +200,7 @@ test('the errors: a project not shared, a bad action, no project, a bad server, 
 // its write then merged and on the disk; made a viewer again, the editors' link renewed, its write refused; the old
 // editors' link writes nothing that reaches the disk; the refusals
 test('#3997 share_project promote / demote: a viewer an editor, an editor a viewer (the editors\' link renewed)', async () => {
-  await ok('new_project_from_example', { name: 'trafficRole', example: 'traffic' });
+  await ok('new_project_from_example', { name: 'trafficRole', example: 'traffic-fpga' });
   const r = await ok('share_project', { project: 'trafficRole', name: 'Ana', server: base, editors: true });
   const { link, editLink: old } = r.data;
   await ok('follow_project', { link, name: 'Bot' });
@@ -247,7 +247,7 @@ test('#3997 share_project promote / demote: a viewer an editor, an editor a view
 });
 
 test('#4745 share_project renew: the editors\' link renewed; an editor in the share keeps editing, the old link edits no more, the new one does; a share with no editors refused', async () => {
-  await ok('new_project_from_example', { name: 'trafficRenew', example: 'traffic' });
+  await ok('new_project_from_example', { name: 'trafficRenew', example: 'traffic-fpga' });
   const { data: { editLink: old } } = await ok('share_project', { project: 'trafficRenew', name: 'Ana', server: base, editors: true });
   const timer = await P.readFile('trafficRenew', 'src/timer.vhd');
   await ok('follow_project', { link: old, name: 'Bot' });
@@ -272,7 +272,7 @@ test('#4745 share_project renew: the editors\' link renewed; an editor in the sh
 });
 
 test('#4110 an editor\'s quick edits written to the owner\'s disk in their order: the file ends as the shared text, never an earlier one', async () => {
-  await ok('new_project_from_example', { name: 'trafficOrder', example: 'traffic' });
+  await ok('new_project_from_example', { name: 'trafficOrder', example: 'traffic-fpga' });
   const { data: { editLink } } = await ok('share_project', { project: 'trafficOrder', name: 'Ana', server: base, editors: true });
   const l = parseFollowLink(editLink);
   const timer = await P.readFile('trafficOrder', 'src/timer.vhd');
@@ -301,7 +301,7 @@ test('#4110 an editor\'s quick edits written to the owner\'s disk in their order
 });
 
 test('#3182 editors: share_project gives an editor\'s link; follow_project write merges a text file\'s edit, written to the disk by the owner, seen by a follower; what an editor may not change: refused, or undone from the disk', async () => {
-  await ok('new_project_from_example', { name: 'trafficEd', example: 'traffic' });
+  await ok('new_project_from_example', { name: 'trafficEd', example: 'traffic-fpga' });
   const r = await ok('share_project', { project: 'trafficEd', name: 'Ana', server: base, editors: true });
   const { link, editLink } = r.data;
   assert.match(editLink, new RegExp(`^${base}/#edit=${parseFollowLink(link).room}\\.[A-Za-z0-9_-]{43}\\.[A-Za-z0-9_-]{129}&owner=${parseFollowLink(link).owner}$`));
@@ -349,7 +349,7 @@ test('#3182 editors: share_project gives an editor\'s link; follow_project write
 });
 
 test('#4418 an editor adds, removes, renames and deletes sources and sets the project\'s settings (follow_project source, settings): the owner writes each (through the import gate, the project untrusted), a follower sees them; the owner\'s id, name and trust kept; a viewer refused', async () => {
-  await P.createProject({ name: 'srcEd', template: 'traffic' });
+  await P.createProject({ name: 'srcEd', template: 'traffic-fpga' });
   const { data: { link, editLink } } = await ok('share_project', { project: 'srcEd', name: 'Ana', server: base, editors: true });
   const l = parseFollowLink(link);
   const page = await followRoom({ url: relayUrl(l.base, 'follow'), room: l.room, key: l.key, owner: l.owner ?? null, user: { name: 'Eva' } });
@@ -413,7 +413,7 @@ test('#4418 an editor adds, removes, renames and deletes sources and sets the pr
 
 test('#3355 an editor\'s change of a trusted project: through the import gate, the project untrusted before it is written (Xilinx ISE refused); what the gate refuses not written, said in the status; trusted again, the next change untrusts it again', async () => {
   // (a project the user made: trusted)
-  await P.createProject({ name: 'trustedEd', template: 'traffic' });
+  await P.createProject({ name: 'trustedEd', template: 'traffic-fpga' });
   assert.equal((await P.readProject('trustedEd')).trusted, undefined);
   const { data: { link, editLink } } = await ok('share_project', { project: 'trustedEd', name: 'Ana', server: base, editors: true });
   const timer = await P.readFile('trustedEd', 'src/timer.vhd');
@@ -453,7 +453,7 @@ test('#3355 an editor\'s change of a trusted project: through the import gate, t
 });
 
 test('#3183 a state diagram edited live: an editor\'s page and the MCP client change it at once, merged per state and field; the owner writes it and its HDL; follow_project reads it merged with its Check; a structure an editor may not change undone', async () => {
-  await ok('new_project_from_example', { name: 'trafficFsm', example: 'traffic' });
+  await ok('new_project_from_example', { name: 'trafficFsm', example: 'traffic-fpga' });
   const FSM = 'src/traffic.fsm.json';
   const { data: { link, editLink } } = await ok('share_project', { project: 'trafficFsm', name: 'Ana', server: base, editors: true });
   const l = parseFollowLink(editLink);
@@ -506,7 +506,7 @@ test('#3183 a state diagram edited live: an editor\'s page and the MCP client ch
 });
 
 test('#3183 a truth table edited live: a page and the MCP client change two cells of one output at once, both kept; the owner writes it and its HDL; follow_project reads it merged', async () => {
-  await ok('new_project_from_example', { name: 'trafficTt', example: 'traffic' });
+  await ok('new_project_from_example', { name: 'trafficTt', example: 'traffic-fpga' });
   const TT = 'src/lamps.bool.json';
   const { data: { editLink } } = await ok('share_project', { project: 'trafficTt', name: 'Ana', server: base, editors: true });
   const l = parseFollowLink(editLink);
@@ -535,7 +535,7 @@ test('#3183 a truth table edited live: a page and the MCP client change two cell
 });
 
 test('#3183 the owner writes an editor\'s change atomically (a temp file renamed over it): a reader never sees a text file or a drawing half-written; no temp file left', async () => {
-  await ok('new_project_from_example', { name: 'atomicEd', example: 'traffic' });
+  await ok('new_project_from_example', { name: 'atomicEd', example: 'traffic-fpga' });
   const dir = P.projectDir('atomicEd');
   const { data: { editLink } } = await ok('share_project', { project: 'atomicEd', name: 'Ana', server: base, editors: true });
   const ino = (rel) => fs.statSync(path.join(dir, rel)).ino;
@@ -566,7 +566,7 @@ test('#3183 the owner writes an editor\'s change atomically (a temp file renamed
 });
 
 test('#3183 an ASM chart edited live: a page renames a state while the MCP client moves a box, both kept; the owner writes it and its HDL; follow_project reads it merged with its Validate', async () => {
-  await ok('new_project_from_example', { name: 'blinkyAsm', example: 'blinky' });
+  await ok('new_project_from_example', { name: 'blinkyAsm', example: 'blinky-fpga' });
   const F = 'src/speed_ctrl.asm.json';
   const { data: { editLink } } = await ok('share_project', { project: 'blinkyAsm', name: 'Ana', server: base, editors: true });
   const l = parseFollowLink(editLink);
@@ -595,7 +595,7 @@ test('#3183 an ASM chart edited live: a page renames a state while the MCP clien
 });
 
 test('#3183 a Petri net edited live: a page adds a place while the MCP client adds a transition, both kept; the owner writes it and its HDL; follow_project reads it merged with its Check', async () => {
-  await ok('new_project_from_example', { name: 'netPn', example: 'traffic' });
+  await ok('new_project_from_example', { name: 'netPn', example: 'traffic-fpga' });
   await ok('new_source', { project: 'netPn', type: 'petri', name: 'ctl', language: 'vhdl' });
   const F = 'src/ctl.pn.json';
   const { data: { editLink } } = await ok('share_project', { project: 'netPn', name: 'Ana', server: base, editors: true });
@@ -624,7 +624,7 @@ test('#3183 a Petri net edited live: a page adds a place while the MCP client ad
 });
 
 test('#3183 a schematic edited live: a page moves a symbol while the MCP client changes the description, both kept; the owner writes it (indented as its editor saves it) and its HDL; follow_project reads it merged; #4239 its wires\' style written: left out, said', async () => {
-  await ok('new_project_from_example', { name: 'gatesSch', example: 'gates' });
+  await ok('new_project_from_example', { name: 'gatesSch', example: 'gates-fpga' });
   const F = 'src/gates.sch.json';
   const { data: { editLink } } = await ok('share_project', { project: 'gatesSch', name: 'Ana', server: base, editors: true });
   const l = parseFollowLink(editLink);
@@ -773,7 +773,7 @@ test('#4198 follow_project keep: a copy of the project followed kept in the work
 });
 
 test('#4002 a project share_project shares: its run_process runs reach follow_project (the marks, the end of the log, the Design Summary); a project not shared sends nothing', async () => {
-  await ok('new_project_from_example', { name: 'gatesRun', example: 'gates' });
+  await ok('new_project_from_example', { name: 'gatesRun', example: 'gates-fpga' });
   const { data: { link } } = await ok('share_project', { project: 'gatesRun', name: 'Ana', server: base });
   try {
     await ok('follow_project', { link, name: 'Bot' });
@@ -805,7 +805,7 @@ test('#4002 a project share_project shares: its run_process runs reach follow_pr
 });
 
 test('#3227 through a relay on another computer: share_project with its key; follow_project of a site\'s link that names the relay', async () => {
-  await ok('new_project_from_example', { name: 'gatesRelay', example: 'gates' });
+  await ok('new_project_from_example', { name: 'gatesRelay', example: 'gates-fpga' });
   // (the key given, not the token file of this computer: here this server's token, as a relay's key opens a room the same way)
   const { data: { link } } = await ok('share_project', { project: 'gatesRelay', name: 'Ana', server: base, key: 'tok-mcp' });
   const l = parseFollowLink(link);
@@ -930,7 +930,7 @@ test('#3527 regression: follow_project leaves a room whose owner sends a part of
   await owner.close();
   // an editor's change of the meta (the owner's name; the project's settings an editor's since #4418): refused by the
   // MCP's share, said in its status, applied nowhere
-  await P.createProject({ name: 'rootsEd', template: 'traffic' });
+  await P.createProject({ name: 'rootsEd', template: 'traffic-fpga' });
   const { data: { link, editLink } } = await ok('share_project', { project: 'rootsEd', name: 'Ana', server: base, editors: true });
   const l = parseFollowLink(editLink);
   const ed = await followRoom({ url: relayUrl(l.base, 'follow'), room: l.room, key: l.key, owner: l.owner ?? null, sign: l.sign, user: { name: 'Rui' } });
@@ -957,7 +957,7 @@ test('#6034 a share\'s refusal of an editor\'s change said once, as many times a
 });
 
 test('#3835 follow_project: its connection lost is made again; meanwhile connected: false, said, a write merged and sent once it is back', async () => {
-  await ok('new_project_from_example', { name: 'trafficRc', example: 'traffic' });
+  await ok('new_project_from_example', { name: 'trafficRc', example: 'traffic-fpga' });
   const { data: { editLink } } = await ok('share_project', { project: 'trafficRc', name: 'Ana', server: base, editors: true });
   // (the MCP's sockets, as this test sees them; `down`: a new one fails, as a network gone)
   const Base = globalThis.WebSocket, socks = [];
@@ -989,7 +989,7 @@ test('#3835 follow_project: its connection lost is made again; meanwhile connect
 });
 
 test('#3835 share_project: its connection to the relay lost, its room resumed; meanwhile status says so (connected: false); a change on disk meanwhile reaches the follower once back', async () => {
-  await ok('new_project_from_example', { name: 'trafficRs', example: 'traffic' });
+  await ok('new_project_from_example', { name: 'trafficRs', example: 'traffic-fpga' });
   // (the MCP's sockets, as this test sees them; `down`: a new one fails, as a network gone)
   const Base = globalThis.WebSocket, socks = [];
   let down = false;

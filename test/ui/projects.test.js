@@ -79,7 +79,7 @@ uiTest('New Project wizard: every device family (no board), the device list foll
     assert.ok(last.speeds.length ? last.speeds.includes(r.project.device.speed) : r.project.device.speed === '', f.id);   // (the iCE40's: none, #2463)
   }
   // from the blinky example: its sources, hierarchy and constraints
-  const r = await newProject(page, { name: 'FromExample', template: 'blinky', board: 'basys2' });
+  const r = await newProject(page, { name: 'FromExample', template: 'blinky-fpga', board: 'basys2' });
   assert.equal(r.project.top, 'top');
   await page.waitFor(() => [...document.querySelectorAll('#hier .lbl')].some((e) => e.textContent === 'u_knight - knight'));
   const files = r.project.files.map((x) => x.path).sort();
@@ -93,7 +93,7 @@ uiTest('New Project wizard: the synthesis tool, Silinx by default (no ISE), its 
   await page.waitDialog('New Project Wizard');
   await page.dialogButton('Next >');   // (its kind: With an FPGA, #5041)
   await page.fill('.dlg-overlay .wiz-main input[type=text]', 'SynthTool');
-  await page.fill('.dlg-overlay .wiz-main select', 'blinky', { index: 0 });
+  await page.fill('.dlg-overlay .wiz-main select', 'blinky-fpga', { index: 0 });
   // (not asked by the wizard, #6143: the device's first, said by the summary)
   assert.ok(!await page.eval(() => [...document.querySelectorAll('.dlg-overlay .wiz-main label')].some((x) => x.textContent === 'Synthesis Tool:')));
   await page.dialogButton('Next >');
@@ -152,12 +152,12 @@ uiTest('Start page: no Open Example entries (#776); New Project… lists the sev
   // the examples are New Project's templates now, not entries of their own (#776)
   const entries = await page.eval(() => [...document.querySelectorAll('#start-page .entry a')].map((a) => a.textContent));
   assert.deepEqual(entries.filter((e) => /^Open Example/.test(e)), []);
-  await newFromExample(page, 'pong');
+  await newFromExample(page, 'pong-fpga');
   // the wizard's list of templates: the empty project, then the examples in their order, nothing else (#5108); the
   // System examples last, hidden for an FPGA project (a System project's, #4702, #5214); the Circuit versions before them,
   // hidden too (a Circuit project's, #5779), and the processor boards' (another Board Type's, #5874)
   assert.deepEqual(await page.eval(() => [...document.querySelector('.dlg-overlay .wiz-main select').options].map((o) => [o.value, o.textContent, o.hidden])),
-    [['empty', 'Empty project', false], ...['gates', 'breadboard', 'traffic', 'blinky', 'pong', 'stopwatch', 'clock', 'vga', 'isqrt', 'uart', 'micro80', 'lock'].map((t) => [t, `Example: ${t}`, false]),
+    [['empty', 'Empty project', false], ...['gates-fpga', 'breadboard-fpga', 'traffic-fpga', 'blinky-fpga', 'pong-fpga', 'stopwatch-fpga', 'clock-fpga', 'vga-fpga', 'isqrt-fpga', 'uart-fpga', 'micro80-fpga', 'lock-fpga'].map((t) => [t, `Example: ${t}`, false]),
       ...['traffic-circuit', 'blinky-circuit', 'stopwatch-circuit', 'lock-circuit'].map((t) => [t, `Example: ${t}`, true]),
       ...['blinky-arduino', 'traffic-arduino', 'stopwatch-arduino', 'clock-arduino', 'lock-arduino', 'uart-arduino', 'blinky-pic24', 'traffic-pic24', 'stopwatch-pic24', 'clock-pic24', 'lock-pic24', 'blinky-pico', 'traffic-pico', 'stopwatch-pico', 'clock-pico', 'lock-pico', 'uart-pico', 'blinky-esp32', 'traffic-esp32', 'stopwatch-esp32', 'clock-esp32', 'lock-esp32', 'uart-esp32'].map((t) => [t, `Example: ${t}`, true]), ['uart-avr', 'Example: uart-avr', true], ['spi-avr', 'Example: spi-avr', true], ['i2c-avr', 'Example: i2c-avr', true], ['regs-avr', 'Example: regs-avr', true], ['uart-fpga-pic24', 'Example: uart-fpga-pic24', true], ['adc-pmod', 'Example: adc-pmod', true], ['uart-fpga-pico', 'Example: uart-fpga-pico', true], ['uart-fpga-esp32', 'Example: uart-fpga-esp32', true], ['uart-zynq', 'Example: uart-zynq', true], ['regs-zynq', 'Example: regs-zynq', true]]);
   await page.fill('.dlg-overlay .wiz-main input[type=text]', 'PongN2');
@@ -182,7 +182,7 @@ uiTest('Start page: no Open Example entries (#776); New Project… lists the sev
 uiTest('Example gates (New Project…): the schematic of the gates, synchronized with its VHDL; the test bench checks the 16 inputs: Simulation finished OK', E, async (page) => {
   await page.eval(() => window.SilinxApp.closeProject?.());
   await page.waitForSelector('#start-page .start-box');
-  await newFromExample(page, 'gates');
+  await newFromExample(page, 'gates-fpga');
   await page.fill('.dlg-overlay .wiz-main input[type=text]', 'Gates');
   await wizFill(page, 'Evaluation Development Board:', 'basys2');
   await page.dialogButton('Next >');
@@ -192,7 +192,7 @@ uiTest('Example gates (New Project…): the schematic of the gates, synchronized
   await page.waitFor(() => window.Silinx.project?.name === 'Gates' && window.Silinx.hdlToSch?.['src/gates.vhd'] === 'src/gates.sch.json', [], { what: 'project Gates open, its schematic linked to gates.vhd' });
   const pj = await page.eval(() => window.Silinx.project);
   assert.deepEqual([pj.top, pj.simTop, pj.board, pj.constraints], ['gates', 'tb_gates', 'basys2', 'constraints/gates.ucf']);
-  const shipped = (f) => fs.readFile(path.join(ROOT, 'examples/gates', f), 'utf8');
+  const shipped = (f) => fs.readFile(path.join(ROOT, 'examples/gates-fpga', f), 'utf8');
   assert.equal(await readWs(env, 'Gates', 'constraints/gates.ucf'), await shipped('constraints/gates.ucf'));
   // the schematic: 16 gates (and the bus taps / join), no check message, the HDL left as it is
   await page.eval(() => window.SilinxApp.openSch('src/gates.sch.json'));
@@ -224,7 +224,7 @@ uiTest('Example gates (New Project…): the schematic of the gates, synchronized
 uiTest('Example traffic (New Project…), the third example: the state diagram and the truth table, synchronized with their VHDL; the test bench: Simulation finished OK', E, async (page) => {
   await page.eval(() => window.SilinxApp.closeProject?.());
   await page.waitForSelector('#start-page .start-box');
-  await newFromExample(page, 'traffic');
+  await newFromExample(page, 'traffic-fpga');
   await page.fill('.dlg-overlay .wiz-main input[type=text]', 'Traffic');
   await wizFill(page, 'Evaluation Development Board:', 'basys2');
   await page.dialogButton('Next >');
@@ -234,7 +234,7 @@ uiTest('Example traffic (New Project…), the third example: the state diagram a
   await page.waitFor(() => window.Silinx.project?.name === 'Traffic' && window.Silinx.hdlToSch?.['src/traffic.vhd'] === 'src/traffic.fsm.json' && window.Silinx.hdlToSch?.['src/lamps.vhd'] === 'src/lamps.bool.json', [], { what: 'project Traffic open, its state diagram and truth table linked to their VHDL' });
   const pj = await page.eval(() => window.Silinx.project);
   assert.deepEqual([pj.top, pj.simTop, pj.board, pj.constraints], ['top', 'tb_traffic', 'basys2', 'constraints/traffic.ucf']);
-  const shipped = (f) => fs.readFile(path.join(ROOT, 'examples/traffic', f), 'utf8');
+  const shipped = (f) => fs.readFile(path.join(ROOT, 'examples/traffic-fpga', f), 'utf8');
   assert.equal(await readWs(env, 'Traffic', 'constraints/traffic.ucf'), await shipped('constraints/traffic.ucf'));
   // the state diagram: its 7 states drawn, CARS the initial one, no problem, synchronized with traffic.vhd
   await page.eval(() => window.SilinxApp.openFsm('src/traffic.fsm.json'));
@@ -679,7 +679,7 @@ uiTest('#1216 #3699 #4619 #5939 Start page: New Project and Open Project first i
   await page.dialogButton('Cancel');
   await page.waitNoDialog();
   // a project open: the exports enabled, downloading its zips
-  await makeProject(env, { name: 'StartZip', template: 'blinky', board: 'basys2' });
+  await makeProject(env, { name: 'StartZip', template: 'blinky-fpga', board: 'basys2' });
   await page.openProject('StartZip');
   await page.leftTab('start');
   await page.waitFor(() => document.getElementById('start-page').hasAttribute('data-project'), [], { what: 'the exports enabled' });
@@ -714,7 +714,7 @@ uiTest('#1216 #3699 #4619 #5939 Start page: New Project and Open Project first i
 // #1300, #5878: Close Project in the right-click menu of the project's row in the Design tree (the device's its own since
 // #5878: New Source…, Import Source…, I/O Pin Planning, Check Design, Design Properties…)
 uiTest('#1300 #5878 the Design tree: the project\'s row\'s right-click menu closes the project, the device\'s has none', E, async (page) => {
-  await makeProject(env, { name: 'CloseRow', template: 'gates' });
+  await makeProject(env, { name: 'CloseRow', template: 'gates-fpga' });
   for (const row of ['project']) {
     await page.openProject('CloseRow');
     await page.leftTab('design');
@@ -733,7 +733,7 @@ uiTest('#1300 #5878 the Design tree: the project\'s row\'s right-click menu clos
 });
 
 uiTest('Silinx and Xilinx zip: export, import as a new project, and a failing import keeps the existing project', E, async (page) => {
-  await makeProject(env, { name: 'ZipSrc', template: 'blinky', board: 'basys2' });
+  await makeProject(env, { name: 'ZipSrc', template: 'blinky-fpga', board: 'basys2' });
   await page.openProject('ZipSrc');
   await exportZip(page, 'silinx');
   const silinxZip = await waitDownload(page, 'ZipSrc-silinx.zip');
@@ -853,7 +853,7 @@ uiTest('#4356 Import Project… of a Silinx zip missing its own constraints file
 // Vivado and Intel Quartus disabled, their reason their tip), the import's preselected from the zip picked, the choice
 // kept; in Portuguese
 uiTest('#3703 Import / Export Project (.zip)…: the Software row, the zip\'s software preselected, the choice kept; in Portuguese', E, async (page) => {
-  await makeProject(env, { name: 'SoftSrc', template: 'gates' });
+  await makeProject(env, { name: 'SoftSrc', template: 'gates-fpga' });
   await page.openProject('SoftSrc');
   const row = () => page.eval(() => [...document.querySelectorAll('.dlg-overlay .software-row label')].map((l) => {
     const r = l.querySelector('input');
@@ -1095,7 +1095,7 @@ uiTest('Remove from Project of a diagram (ASM chart): it leaves the hierarchy, t
 // #1162: a project opened after another: its own processes, not the last one's (their list, caption and states), also
 // with no state of its own to restore (no run yet) and no top module
 uiTest('#1162 the Processes panel after opening another project: not the last project\'s processes and states', E, async (page) => {
-  await makeProject(env, { name: 'ProcsFull', template: 'blinky' });
+  await makeProject(env, { name: 'ProcsFull', template: 'blinky-fpga' });
   await makeProject(env, { name: 'ProcsEmpty' });
   await page.openProject('ProcsFull');
   await page.treeRow('#hier', 'top');

@@ -5,7 +5,7 @@
 const GATES_FIRST_STEPS = {
   silinxLab: 1,
   id: 'gates-first-steps',
-  example: 'gates',
+  example: 'gates-fpga',
   title: { en: 'First steps', pt: 'Primeiros passos' },
   intro: {
     en: 'The gates example is a prime-number detector drawn as a schematic: the four switches are a number from 0 to 15, and the LEDs LD0 and LD1 light when it is prime. In this lab you check the design, simulate it, add an output and give it a pin of the board. Press Check Step when a step is done.',
@@ -71,7 +71,7 @@ const GATES_FIRST_STEPS = {
 const TRAFFIC_STATE_MACHINE = {
   silinxLab: 1,
   id: 'traffic-state-machine',
-  example: 'traffic',
+  example: 'traffic-fpga',
   title: { en: 'A state machine', pt: 'Uma máquina de estados' },
   intro: {
     en: 'The traffic example is a pedestrian crossing: a state machine, drawn as a state diagram, goes through the phases of the lights, a timer says when a phase has lasted its time, and a truth table lights the lamps. In this lab you read the diagram, simulate it, give it a new output and synthesize it. Press Check Step when a step is done.',
@@ -129,7 +129,7 @@ const TRAFFIC_STATE_MACHINE = {
 const BLINKY_CLOCK_BOARD = {
   silinxLab: 1,
   id: 'blinky-clock-board',
-  example: 'blinky',
+  example: 'blinky-fpga',
   title: { en: 'The clock and the board', pt: 'O relógio e a placa' },
   intro: {
     en: 'The blinky example runs a knight-rider light on the LEDs of the Basys2, and counts its steps on the display. Everything in it runs on the board\'s 50 MHz clock, divided down to a few steps a second. In this lab you find the board and its clock, change the speed, and make the bitstream that goes into the FPGA. Press Check Step when a step is done.',
@@ -202,7 +202,7 @@ const BLINKY_CLOCK_BOARD = {
 const STOPWATCH_EMULATOR = {
   silinxLab: 1,
   id: 'stopwatch-emulator',
-  example: 'stopwatch',
+  example: 'stopwatch-fpga',
   title: { en: 'The emulator', pt: 'O emulador' },
   intro: {
     en: 'The stopwatch example counts seconds and hundredths on the Basys2\'s display, and keeps the laps in a block RAM. Before a design goes into the FPGA, the Board Emulator runs it on a drawing of the board: its switches and buttons are clicked, its LEDs and display light as the board\'s would. In this lab you try the stopwatch in the emulator, test it, and move its reset to another switch. Press Check Step when a step is done.',

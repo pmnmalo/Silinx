@@ -310,8 +310,8 @@ test('test bench generator: Z / X only on std_logic inputs, startAtZero without 
 // the expected outputs those of an independent model, matched by the simulation
 test('the gates example: its saved stimuli, every value of sw, expected outputs the primes, matched by the simulation', async () => {
   const fs = await import('node:fs');
-  const pj = JSON.parse(fs.readFileSync(new URL('../examples/gates/silinx.json', import.meta.url), 'utf8'));
-  const dut = src(fs.readFileSync(new URL('../examples/gates/src/gates.vhd', import.meta.url), 'utf8'), 'vhdl', 'gates');
+  const pj = JSON.parse(fs.readFileSync(new URL('../examples/gates-fpga/silinx.json', import.meta.url), 'utf8'));
+  const dut = src(fs.readFileSync(new URL('../examples/gates-fpga/src/gates.vhd', import.meta.url), 'utf8'), 'vhdl', 'gates');
   const m = pj.stimuli.gates;
   const prime = n => n > 1 && [...Array(n).keys()].slice(2).every(d => n % d);
   assert.deepEqual(m.inputs.sw, [...Array(16).keys()].map(n => n.toString(2).padStart(4, '0')));

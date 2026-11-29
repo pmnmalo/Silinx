@@ -99,7 +99,7 @@ for (const theme of ['light', 'dark']) {
 
 // SSim's toolbar in the Tasks interface: its wave window's line as high as the other documents' toolbars
 uiTest('#1409 SSim\'s toolbar line as high as the other toolbars', E, async (page) => {
-  await makeProject(env, { name: 'SimLine', template: 'blinky' });
+  await makeProject(env, { name: 'SimLine', template: 'blinky-fpga' });
   await page.setViewport(1440, 900);
   await boot(page);
   await page.openProject('SimLine');
@@ -116,7 +116,7 @@ uiTest('#1409 SSim\'s toolbar line as high as the other toolbars', E, async (pag
 
 // a touch screen: every button 40 px (the header's, the side panel's bars', a dialog's), a tree's rows 32 px, a document's tools 36 px
 uiTest('#1409 a touch screen: every button 40 px, the rows 32 px, a document\'s tools 36 px', E, async (page) => {
-  await makeProject(env, { name: 'Touch', template: 'blinky' });
+  await makeProject(env, { name: 'Touch', template: 'blinky-fpga' });
   await boot(page);
   await page.openProject('Touch');
   await page.eval(() => window.SilinxApp.openFile('src/knight.vhd'));

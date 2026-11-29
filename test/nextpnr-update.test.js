@@ -122,7 +122,7 @@ test('nextpnr update: an example\'s measurement from the flow\'s job; none when 
 test('nextpnr update: a measurement the pull request\'s nextpnr wrote goes into the comment as numbers and a part\'s name only (#4169)', () => {
   const hostile = '![x](https://example.com/x.png) @someone';
   const m = (slices, part = 'xc3s250ecp132-5') => ({ part, slices, luts: 2, ffs: 3, period: 9.5, seconds: 4, runs: [4] });
-  const rows = nextpnrRows({ 'blinky (Basys2-250)': m(10) }, { 'blinky (Basys2-250)': { ...m(hostile, hostile), period: hostile, runs: [hostile] } });
+  const rows = nextpnrRows({ 'blinky-fpga (Basys2-250)': m(10) }, { 'blinky-fpga (Basys2-250)': { ...m(hostile, hostile), period: hostile, runs: [hostile] } });
   assert.equal(rows.length, 1);
   assert.deepEqual([rows[0].cells.slices, rows[0].cells.period], ['10 → -', '9.500 → -']);
   assert.match(rows[0].note, /^built on the \? /);
@@ -204,17 +204,17 @@ test('nextpnr update: a side\'s runs read together (r<k>/), the first run\'s siz
   try {
     const m = seconds => ({ part: 'xc3s250ecp132-4', slices: 40, luts: 70, ffs: 30, period: 5.1, seconds });
     const put = (r, board, name, v) => { fs.mkdirSync(path.join(dir, r, board), { recursive: true }); fs.writeFileSync(path.join(dir, r, board, `${name}.json`), `${JSON.stringify(v)}\n`); };
-    put('r1', 'basys2-250', 'blinky', m(9)); put('r2', 'basys2-250', 'blinky', m(7)); put('r10', 'basys2-250', 'blinky', m(8.5));
+    put('r1', 'basys2-250', 'blinky-fpga', m(9)); put('r2', 'basys2-250', 'blinky-fpga', m(7)); put('r10', 'basys2-250', 'blinky-fpga', m(8.5));
     // a run that did not complete is left out; none that did: null
-    put('r1', 'basys2-250', 'pong', m(20)); put('r2', 'basys2-250', 'pong', null);
-    put('r1', 'atlys', 'uart', null);
+    put('r1', 'basys2-250', 'pong-fpga', m(20)); put('r2', 'basys2-250', 'pong-fpga', null);
+    put('r1', 'atlys', 'uart-fpga', null);
     // another folder is not a run
-    put('notes', 'atlys', 'gates', m(1));
+    put('notes', 'atlys', 'gates-fpga', m(1));
     const s = readSide(dir);
-    assert.deepEqual(Object.keys(s), ['blinky (basys2-250)', 'pong (basys2-250)', 'uart (atlys)']);
-    assert.deepEqual(s['blinky (basys2-250)'], { ...m(8.5), runs: [9, 7, 8.5] });
-    assert.deepEqual(s['pong (basys2-250)'], { ...m(20), runs: [20] });
-    assert.equal(s['uart (atlys)'], null);
+    assert.deepEqual(Object.keys(s), ['blinky-fpga (basys2-250)', 'pong-fpga (basys2-250)', 'uart-fpga (atlys)']);
+    assert.deepEqual(s['blinky-fpga (basys2-250)'], { ...m(8.5), runs: [9, 7, 8.5] });
+    assert.deepEqual(s['pong-fpga (basys2-250)'], { ...m(20), runs: [20] });
+    assert.equal(s['uart-fpga (atlys)'], null);
     assert.deepEqual(readSide(path.join(dir, 'none')), {});
   } finally { fs.rmSync(dir, { recursive: true, force: true }); }
 });
@@ -224,13 +224,13 @@ test('nextpnr update: the table of the differences from both sides\' measurement
   try {
     const m = (slices, period, seconds) => ({ part: 'xc6slx16csg324-3', slices, luts: 100, ffs: 100, period, seconds });
     const put = (s, board, name, v) => { fs.mkdirSync(path.join(dir, s, board), { recursive: true }); fs.writeFileSync(path.join(dir, s, board, `${name}.json`), `${JSON.stringify(v)}\n`); };
-    put('base', 'nexys3', 'blinky', m(53, 4.8, 8.6)); put('head', 'nexys3', 'blinky', m(53, 4.8, 9.0));
-    put('base', 'nexys3', 'vga', m(52, 6.6, 8.0)); put('head', 'nexys3', 'vga', m(60, 5.0, 20));
-    put('base', 'atlys', 'uart', m(52, 6.0, 17)); put('head', 'atlys', 'uart', null);
+    put('base', 'nexys3', 'blinky-fpga', m(53, 4.8, 8.6)); put('head', 'nexys3', 'blinky-fpga', m(53, 4.8, 9.0));
+    put('base', 'nexys3', 'vga-fpga', m(52, 6.6, 8.0)); put('head', 'nexys3', 'vga-fpga', m(60, 5.0, 20));
+    put('base', 'atlys', 'uart-fpga', m(52, 6.0, 17)); put('head', 'atlys', 'uart-fpga', null);
     // the board's examples in their order, board by board
     const base = readSide(path.join(dir, 'base')), head = readSide(path.join(dir, 'head'));
-    assert.deepEqual(Object.keys(head), ['blinky (nexys3)', 'vga (nexys3)', 'uart (atlys)']);
-    assert.equal(head['uart (atlys)'], null);
+    assert.deepEqual(Object.keys(head), ['blinky-fpga (nexys3)', 'vga-fpga (nexys3)', 'uart-fpga (atlys)']);
+    assert.equal(head['uart-fpga (atlys)'], null);
     const rows = nextpnrRows(base, head);
     const [blinky, vga, uart] = rows;
     // the run time within the tolerance (10 %): unmarked
@@ -248,8 +248,8 @@ test('nextpnr update: the table of the differences from both sides\' measurement
     assert.match(md, /size 5%, period 15%, run time 10% and its runs' noise/);
     assert.match(md, /Both sides of a board run in one job, on the same runner, alternated/);
     assert.doesNotMatch(md, /Not measured/);
-    assert.match(md, /\*\*Summary\*\*: 2 worse \(vga \(nexys3\), uart \(atlys\)\); 1 better \(vga \(nexys3\)\)\./);
-    assert.match(md, /\| design \| slices \| LUTs \| FFs \| min\. period \(ns\) \| run time \(s\) \| \|\n\|---\|---\|---\|---\|---\|---\|---\|\n\| blinky \(nexys3\) \| 53 \| 100 \| 100 \| 4\.800 \| 8\.6 → 9 \(\+4\.7%\) \|  \|/);
+    assert.match(md, /\*\*Summary\*\*: 2 worse \(vga-fpga \(nexys3\), uart-fpga \(atlys\)\); 1 better \(vga-fpga \(nexys3\)\)\./);
+    assert.match(md, /\| design \| slices \| LUTs \| FFs \| min\. period \(ns\) \| run time \(s\) \| \|\n\|---\|---\|---\|---\|---\|---\|---\|\n\| blinky-fpga \(nexys3\) \| 53 \| 100 \| 100 \| 4\.800 \| 8\.6 → 9 \(\+4\.7%\) \|  \|/);
     assert.match(md, /never merged on green alone/);
     assert.match(md, /npm run check:open-flow/);
     assert.match(md, /\(Written by https:\/\/example\.invalid\/run, scripts\/nextpnr-update-report\.mjs\.\)\n$/);
@@ -263,14 +263,14 @@ test('nextpnr update: the report of a board\'s runs, both sides alternated in on
     const m = (seconds, part = 'xc3s250ecp132-4') => ({ part, slices: 40, luts: 70, ffs: 30, period: 5.1, seconds });
     const put = (s, r, name, v) => { fs.mkdirSync(path.join(dir, s, `r${r}`, 'basys2-250'), { recursive: true }); fs.writeFileSync(path.join(dir, s, `r${r}`, 'basys2-250', `${name}.json`), `${JSON.stringify(v)}\n`); };
     // gates: slower on every run (worse); blinky: the medians +20 %, a run of the base's as slow (unmarked); pong: another part
-    [[8, 10], [8.2, 10.1], [8.1, 9.9]].forEach(([b, h], i) => { put('base', i + 1, 'gates', m(b)); put('head', i + 1, 'gates', m(h)); });
-    [[10, 12], [12.5, 12.1], [9.9, 11.9]].forEach(([b, h], i) => { put('base', i + 1, 'blinky', m(b)); put('head', i + 1, 'blinky', m(h)); });
-    [[10, 20], [10, 20]].forEach(([b, h], i) => { put('base', i + 1, 'pong', m(b)); put('head', i + 1, 'pong', m(h, 'xc3s100ecp132-4')); });
+    [[8, 10], [8.2, 10.1], [8.1, 9.9]].forEach(([b, h], i) => { put('base', i + 1, 'gates-fpga', m(b)); put('head', i + 1, 'gates-fpga', m(h)); });
+    [[10, 12], [12.5, 12.1], [9.9, 11.9]].forEach(([b, h], i) => { put('base', i + 1, 'blinky-fpga', m(b)); put('head', i + 1, 'blinky-fpga', m(h)); });
+    [[10, 20], [10, 20]].forEach(([b, h], i) => { put('base', i + 1, 'pong-fpga', m(b)); put('head', i + 1, 'pong-fpga', m(h, 'xc3s100ecp132-4')); });
     const rows = nextpnrRows(readSide(path.join(dir, 'base')), readSide(path.join(dir, 'head')));
     assert.deepEqual(rows.map(r => [r.name, r.worse, r.better, r.cells.seconds]), [
-      ['gates (basys2-250)', ['seconds'], [], '8.1 → 10 (+23.5%, noise 2%) **worse**'],
-      ['blinky (basys2-250)', [], [], '10 → 12 (+20.0%, noise 26%)'],
-      ['pong (basys2-250)', [], [], '10 → 20 (+100.0%, noise 0%)'],
+      ['gates-fpga (basys2-250)', ['seconds'], [], '8.1 → 10 (+23.5%, noise 2%) **worse**'],
+      ['blinky-fpga (basys2-250)', [], [], '10 → 12 (+20.0%, noise 26%)'],
+      ['pong-fpga (basys2-250)', [], [], '10 → 20 (+100.0%, noise 0%)'],
     ]);
     // the sizes and periods as before: equal, unmarked
     assert.deepEqual(rows[0].cells, { slices: '40', luts: '70', ffs: '30', period: '5.100', seconds: rows[0].cells.seconds });
@@ -279,8 +279,8 @@ test('nextpnr update: the report of a board\'s runs, both sides alternated in on
       '--summary', 'spartan3e 1.0.0 → 1.1.0', '--boards', '["basys2-250"]', '--out', out], { encoding: 'utf8', env: { ...process.env, GITHUB_RUN_ID: '' } });
     assert.equal(r.status, 0, r.stderr);
     const md = fs.readFileSync(out, 'utf8');
-    assert.match(md, /\*\*Summary\*\*: 1 worse \(gates \(basys2-250\)\); none better\./);
-    assert.match(md, /\| gates \(basys2-250\) \| 40 \| 70 \| 30 \| 5\.100 \| 8\.1 → 10 \(\+23\.5%, noise 2%\) \*\*worse\*\* \|  \|/);
+    assert.match(md, /\*\*Summary\*\*: 1 worse \(gates-fpga \(basys2-250\)\); none better\./);
+    assert.match(md, /\| gates-fpga \(basys2-250\) \| 40 \| 70 \| 30 \| 5\.100 \| 8\.1 → 10 \(\+23\.5%, noise 2%\) \*\*worse\*\* \|  \|/);
     assert.match(md, /\nNot measured \(unchanged package, the same code on both sides\): nexys3 \(spartan6\), atlys \(spartan6\)\.\n/);
     // no --boards (or an empty one, the check job of a base without it): every board measured
     for (const extra of [[], ['--boards', '']]) {

@@ -31,7 +31,7 @@ async function call(name, args = {}) {
 const ok = async (name, args) => { const r = await call(name, args); assert.equal(r.isError, false, r.text); return r; };
 // (the example's drawing copied: its HDL file not linked)
 const unlinked = (p) => { const m = JSON.parse(fs.readFileSync(path.join(ROOT, p), 'utf8')); delete m.generatedFile; return JSON.stringify(m, null, 2); };
-const TRAFFIC = unlinked('examples/traffic/src/traffic.fsm.json');
+const TRAFFIC = unlinked('examples/traffic-fpga/src/traffic.fsm.json');
 const SYS = JSON.parse(fs.readFileSync(path.join(ROOT, 'examples/uart-avr/uart_avr.sys.json'), 'utf8'));
 const write = (p, text) => call('write_file', { project: 'r', path: p, text: typeof text === 'string' ? text : JSON.stringify(text, null, 2) });
 const read = async (p) => (await import('../server/projects.js')).readFile('r', p);
@@ -67,14 +67,14 @@ test('write_file: a drawing in a C node gets its C (<module>.c, its _init and _t
   assert.equal(w3.data.hdl.written, false);
   assert.match(await read('uno/traffic.c'), /if \(night && !req\) \{/);
   // (an FPGA node's drawing: its HDL, as before)
-  const f = await write('fpga/lamps.bool.json', unlinked('examples/traffic/src/lamps.bool.json'));
+  const f = await write('fpga/lamps.bool.json', unlinked('examples/traffic-fpga/src/lamps.bool.json'));
   assert.match(f.text, /\nfpga\/lamps\.vhd generated from fpga\/lamps\.bool\.json$/);
 });
 
 test('a drawing whose HDL file was made before its node was a C one gets its C instead; a port named as an Arduino word renamed, said', async () => {
   // (no node uno: the drawing's HDL)
   await ok('write_file', { project: 'r', path: 'uart_avr.sys.json', text: JSON.stringify({ ...SYS, nodes: SYS.nodes.filter((n) => n.id !== 'uno'), links: [] }, null, 2) });
-  const timer = unlinked('examples/lock/src/timer.asm.json');
+  const timer = unlinked('examples/lock-fpga/src/timer.asm.json');
   assert.match((await write('uno/timer.asm.json', timer)).text, /\nuno\/timer\.vhd generated from uno\/timer\.asm\.json$/);
   await ok('write_file', { project: 'r', path: 'uart_avr.sys.json', text: JSON.stringify(SYS, null, 2) });
   const w = await write('uno/timer.asm.json', await read('uno/timer.asm.json'));
@@ -133,7 +133,7 @@ test('#5487 write_file: a drawing in a MicroPython node gets its program (<modul
   assert.equal(JSON.parse(await read('uno/blink.fsm.json')).generatedFile, 'uno/blink.py');
   // (its program's file taken already: not made, said)
   await ok('write_file', { project: 'r', path: 'uno/lamps.py', text: '# mine\n' });
-  const taken = await write('uno/lamps.bool.json', unlinked('examples/traffic/src/lamps.bool.json'));
+  const taken = await write('uno/lamps.bool.json', unlinked('examples/traffic-fpga/src/lamps.bool.json'));
   assert.equal(taken.text.split('\n').slice(1).join('\n'), 'WARNING: uno/lamps.bool.json has no MicroPython file: uno/lamps.py exists already');
   assert.equal(await read('uno/lamps.py'), '# mine\n');
   await ok('write_file', { project: 'r', path: 'uart_avr.sys.json', text: JSON.stringify(SYS, null, 2) });
@@ -141,7 +141,7 @@ test('#5487 write_file: a drawing in a MicroPython node gets its program (<modul
 
 test('a schematic, a circuit, a register map refused in a CPU node (write_file, new_source), with their messages, nothing written; in an FPGA node made', async () => {
   await ok('write_file', { project: 'r', path: 'uart_avr.sys.json', text: JSON.stringify(SYS, null, 2) });
-  const sch = await write('uno/control.sch.json', fs.readFileSync(path.join(ROOT, 'examples/lock/src/control.sch.json'), 'utf8'));
+  const sch = await write('uno/control.sch.json', fs.readFileSync(path.join(ROOT, 'examples/lock-fpga/src/control.sch.json'), 'utf8'));
   assert.deepEqual([sch.isError, sch.text], [true, 'write_file: uno/control.sch.json: A schematic is hardware: it cannot run on a CPU. Draw the module as a state diagram, an ASM chart, a Petri net or a truth table, or write its code.']);
   assert.equal((await call('read_file', { project: 'r', path: 'uno/control.sch.json' })).isError, true);
   const ns = await call('new_source', { project: 'r', type: 'schematic', name: 'adder', location: 'uno' });

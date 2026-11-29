@@ -16,7 +16,7 @@ after(async () => { await app.close(); await fsp.rm(tmp, { recursive: true, forc
 test('an example\'s description and files, silinx.json apart; the same as New Project\'s from it', async () => {
   const r = await app.call('GET', '/templates/traffic/files');
   assert.equal(r.status, 200);
-  const dir = path.join(import.meta.dirname, '..', 'examples', 'traffic');
+  const dir = path.join(import.meta.dirname, '..', 'examples', 'traffic-fpga');
   assert.deepEqual(r.body.project, migrateProject(JSON.parse(fs.readFileSync(path.join(dir, 'silinx.json'), 'utf8'))));   // (read in this Silinx's version, #5907)
   assert.deepEqual(Object.keys(r.body.files).sort(), ['constraints/traffic.ucf', 'sim/tb_traffic.vhd', 'src/lamps.bool.json', 'src/lamps.vhd', 'src/sevenseg.v', 'src/timer.vhd', 'src/top.vhd', 'src/traffic.fsm.json', 'src/traffic.vhd']);
   assert.equal(r.body.files['src/top.vhd'], fs.readFileSync(path.join(dir, 'src', 'top.vhd'), 'utf8'));

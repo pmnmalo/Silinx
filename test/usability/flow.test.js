@@ -1,4 +1,4 @@
-// Usability (#5148, part 5): a design's whole flow as a student runs it, on the gates example (examples/gates) with the
+// Usability (#5148, part 5): a design's whole flow as a student runs it, on the gates example (examples/gates-fpga) with the
 // Silinx toolchain (no ISE): Process ▸ Implement Top Module (synthesis to the bitstream), its processes all done and the
 // console's warnings exactly (none: the examples build clean); then the schematic edited (an inverter dragged, a net renamed: its HDL changed, saved by itself):
 // the processes' results out of date, and Implement Top Module again; the Board Emulator on the design: each of the
@@ -34,7 +34,7 @@ async function implement(page) {
 const warningsOf = (text) => text.split('\n').filter((l) => /^(WARNING|AVISO|ERROR|ERRO)\b/.test(l.trim())).map((l) => l.trim());
 
 uiTest('usability: flow: the gates example implemented, its schematic edited, implemented again; no warnings', E, async (page) => {
-  await makeProject(env, { name: 'UsabFlow', template: 'gates' });
+  await makeProject(env, { name: 'UsabFlow', template: 'gates-fpga' });
   await page.openProject('UsabFlow');
   if (RUN.lang !== 'en') await page.eval(async (l) => { (await import('/js/i18n.js')).setLanguage(l); }, RUN.lang);
   const first = await implement(page);
@@ -57,7 +57,7 @@ uiTest('usability: flow: the gates example implemented, its schematic edited, im
 });
 
 uiTest('usability: flow: the Board Emulator on the gates example: every number of the switches, the LEDs the prime detector\'s', E, async (page) => {
-  await makeProject(env, { name: 'UsabEmu', template: 'gates' });
+  await makeProject(env, { name: 'UsabEmu', template: 'gates-fpga' });
   await page.openProject('UsabEmu');
   if (RUN.lang !== 'en') await page.eval(async (l) => { (await import('/js/i18n.js')).setLanguage(l); }, RUN.lang);
   await menu(page, 'Tools', 'Board Emulator');

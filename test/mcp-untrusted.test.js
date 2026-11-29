@@ -49,7 +49,7 @@ test('#3528 open_link: a design\'s names and warnings labelled; its board and to
     assert.ok(!fs.existsSync(P.projectDir('evil')));
   }
   // (an example's link: Silinx's own, not labelled)
-  label(await raw('link', { action: 'open', link: '#open=example:gates', name: 'g' }), null);
+  label(await raw('link', { action: 'open', link: '#open=example:gates-fpga', name: 'g' }), null);
 });
 
 test('#3528 project_info labelled; a project\'s own lab labelled, Silinx\'s not', async () => {
@@ -202,7 +202,7 @@ test('#3681 c_cosimulation and c_synthesis_report: a failure, which quotes the s
 });
 
 test('#4174 read_symbol, check_constraints, related_view and git_status: the project\'s names and text labelled; a clean check, not', async () => {
-  await raw('new_project_from_example', { name: 'u', example: 'gates' });
+  await raw('new_project_from_example', { name: 'u', example: 'gates-fpga' });
   label(await raw('read_symbol', { project: 'u', module: 'gates' }), 'the module\'s names and its pins\'');
   // (a constraints file with no problem: nothing of it quoted, not labelled; one whose name is no port's: quoted, labelled)
   const clean = await raw('check_constraints', { project: 'u' });

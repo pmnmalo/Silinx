@@ -9,7 +9,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { mergeStep, conflictsLine } from '../core/history-merge.js';
 
-const ROOT = path.join(import.meta.dirname, '..', 'examples', 'traffic');
+const ROOT = path.join(import.meta.dirname, '..', 'examples', 'traffic-fpga');
 const read = p => fs.readFileSync(path.join(ROOT, p), 'utf8');
 const PJ = JSON.parse(read('silinx.json'));
 const T = 'src/timer.vhd', F = 'src/traffic.fsm.json';

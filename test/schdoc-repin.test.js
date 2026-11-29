@@ -12,7 +12,7 @@ import { wireClashes, wireGrid } from '../core/schpath.js';
 
 const xy = (pts) => pts.map((p) => [p.x, p.y]);
 const square = (w) => w.points.every((p, i) => !i || p.x === w.points[i - 1].x || p.y === w.points[i - 1].y);
-const gates = () => normalizeDoc(JSON.parse(fs.readFileSync(new URL('../examples/gates/src/gates.sch.json', import.meta.url), 'utf8')));
+const gates = () => normalizeDoc(JSON.parse(fs.readFileSync(new URL('../examples/gates-fpga/src/gates.sch.json', import.meta.url), 'utf8')));
 
 test('#5156 followPins: a pin moved both ways keeps its wire square and on it, reaching it as it did', () => {
   const doc = { symbols: [], ports: [], labels: [{ id: 'L1', x: 100, y: 0, net: 'n' }], wires: [

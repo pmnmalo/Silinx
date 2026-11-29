@@ -123,7 +123,7 @@ test('a variable read after it is set in a tick, a registered output and a timer
   assert.match(w, /  uint32_t r_next = r;\n  uint32_t q_next = q;\n  uint16_t m_next = m;\n/);   // (each read after it is set in GO)
   assert.match(w, /r_next = \(\(r << 3\) \+ a - 7\) & UINT32_C\(0xFFFFF\);/);   // (in uint32_t: one mask)
   // (the lock's timer: cnt set in place, read before it is set only)
-  const t2 = generateArduino(modelOf('asm', readJson('examples/lock/src/timer.asm.json'))).code;
+  const t2 = generateArduino(modelOf('asm', readJson('examples/lock-fpga/src/timer.asm.json'))).code;
   assert.doesNotMatch(t2, /cnt_next/);
   assert.match(t2, /cnt = 0;/);
 });
@@ -171,7 +171,7 @@ test('the pins: the user\'s, the others the next free ones (D2 to D13, A0 to A5)
   assert.deepEqual(assignPins(ports, { x: 'D14' }).errors, ["'D14' is not a digital pin of the board (D0 to D13, A0 to A5)"]);
   assert.deepEqual(assignPins(ports, { x: 'D2', k: ['D3', 'D2'] }).errors, ["D2 is given to 'x' and to 'k'"]);
   assert.deepEqual(assignPins([{ name: 'w', width: 19 }]).errors, ['The ports need 19 more pins: the board has 18 free']);
-  const m = modelOf('fsm', readJson('examples/traffic/src/traffic.fsm.json'));
+  const m = modelOf('fsm', readJson('examples/traffic-fpga/src/traffic.fsm.json'));
   const g = generateArduino(m, { pins: { phase: ['A0', 'A1', 'A2'] } });
   assert.deepEqual(g.pins, { phase: ['A0', 'A1', 'A2'], req: ['D2'], done: ['D3'], night: ['D4'] });
   assert.match(g.code, /const uint8_t PIN_PHASE\[3\] = \{ A0, A1, A2 \};/);
@@ -180,7 +180,7 @@ test('the pins: the user\'s, the others the next free ones (D2 to D13, A0 to A5)
 });
 
 test('the names: a port named as a word of C, of C++ or of the Arduino API, or as the sketch\'s own, renamed with a warning; the model\'s errors refused', () => {
-  const m = modelOf('fsm', { ...readJson('examples/traffic/src/traffic.fsm.json'), inputs: [{ name: 'req', width: 1 }, { name: 'done', width: 1 }, { name: 'night', width: 1 }, { name: 'delay', width: 1 }, { name: 'state', width: 1 }] });
+  const m = modelOf('fsm', { ...readJson('examples/traffic-fpga/src/traffic.fsm.json'), inputs: [{ name: 'req', width: 1 }, { name: 'done', width: 1 }, { name: 'night', width: 1 }, { name: 'delay', width: 1 }, { name: 'state', width: 1 }] });
   const g = generateArduino(m);
   assert.deepEqual(g.warnings, [
     "'delay' is a word of C or of the Arduino API, or a name of the sketch's: it is delay_v in the sketch",

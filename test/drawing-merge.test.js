@@ -185,7 +185,7 @@ test('a conflict: both sides changed one object differently; resolved mine or th
 test('diffLines and unifiedDiff against git diff --no-index; side by side', () => {
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'silinx-diff-'));
   try {
-    const a = fs.readFileSync(path.join(ROOT, 'examples', 'blinky', 'src', 'top.vhd'), 'utf8');
+    const a = fs.readFileSync(path.join(ROOT, 'examples', 'blinky-fpga', 'src', 'top.vhd'), 'utf8');
     const lines = a.split('\n');
     const b = [...lines.slice(0, 5), '-- a new line', ...lines.slice(5, 20), ...lines.slice(22, 40).map((l, i) => (i === 3 ? `${l} -- changed` : l)), ...lines.slice(40)].join('\n');
     fs.writeFileSync(path.join(tmp, 'a'), a); fs.writeFileSync(path.join(tmp, 'b'), b);

@@ -63,18 +63,18 @@ export function packTests(t) {
         assert.equal(job.status, 'ok', lines.filter(l => /ERROR|nextpnr, seed|^ {2}/.test(l)).join('\n'));
         assert.deepEqual(lines.filter(l => /WARNING/.test(l)), []);
         const seeds = lines.filter(l => /^nextpnr, seed/.test(l));
-        assert.deepEqual(seeds.map(l => l.replace(/ [\d.]+ ns/, ' … ns')), [1, 2, 3].map(s => `nextpnr, seed ${s}: ${example === 'gates' ? 'no clocked paths' : 'minimum period … ns'}.`));
+        assert.deepEqual(seeds.map(l => l.replace(/ [\d.]+ ns/, ' … ns')), [1, 2, 3].map(s => `nextpnr, seed ${s}: ${example === 'gates-fpga' ? 'no clocked paths' : 'minimum period … ns'}.`));
         const sites = +/^Packed and placed (\d+) sites by nextpnr in /.exec(lines.find(l => /^Packed and placed /.test(l)) ?? '')?.[1];
         assert.ok(sites > 0, lines.join('\n'));
         assert.ok(lines.includes('All signals are completely routed.'));
         // (every PERIOD met: one not met is a warning)
-        if (example !== 'gates') assert.ok(lines.some(l => /^constraint PERIOD [\d.]+ ns on \w+: met \(period \d+\.\d{3} ns, slack \d+\.\d{3} ns\)$/.test(l)), lines.filter(l => /PERIOD/.test(l)).join('\n'));
+        if (example !== 'gates-fpga') assert.ok(lines.some(l => /^constraint PERIOD [\d.]+ ns on \w+: met \(period \d+\.\d{3} ns, slack \d+\.\d{3} ns\)$/.test(l)), lines.filter(l => /PERIOD/.test(l)).join('\n'));
         assert.ok(lines.some(l => /^Bitstream: build\/\w+\.bit \(\d+ bytes, every feature in the bit database\)$/.test(l)), lines.slice(-20).join('\n'));
         const nextpnr = figures(lines);
         // the size: no more slices than Silinx's Map (the same sites: the same slices, LUTs and flip-flops)
         assert.ok(nextpnr.slices > 0);
         assert.deepEqual({ slices: nextpnr.slices, luts: nextpnr.luts, ffs: nextpnr.ffs }, { slices: silinx.slices, luts: silinx.luts, ffs: silinx.ffs });
-        if (example !== 'gates') {
+        if (example !== 'gates-fpga') {
           const ratio = nextpnr.period / silinx.period;
           assert.ok(ratio <= PERIOD_NOISE, `${example}: ${nextpnr.period} ns with nextpnr's Map, ${silinx.period} ns with Silinx's`);
           ratios.set(example, ratio);
@@ -87,7 +87,7 @@ export function packTests(t) {
   }
 
   test(`#3139 the examples on ${targetName(t)}: nextpnr's Map's periods within ${Math.round((PARITY - 1) * 100)} % of Silinx's Map's on average`, (ctx) => {
-    const clocked = EXAMPLES.filter(e => e !== 'gates');
+    const clocked = EXAMPLES.filter(e => e !== 'gates-fpga');
     // (every example measured: one test failed, or left out by a name pattern, leaves no average)
     if (ratios.size < clocked.length) return ctx.skip(`${clocked.length - ratios.size} example(s) not measured`);
     const mean = meanRatio([...ratios.values()]);

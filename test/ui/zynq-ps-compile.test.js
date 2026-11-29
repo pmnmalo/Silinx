@@ -111,7 +111,7 @@ const SYS = JSON.stringify({ format: 'silinx-system', version: 2, name: 'zynq', 
 
 uiTest('#4687 a System\'s Zynq node: Compile PS Program in its row\'s processes (none on a Basys 2\'s); its run says the node; no warnings', E, async (page) => {
   if (process.platform === 'win32') return;
-  await makeProject(env, { name: 'ZynqCc', template: 'uart', files: { 'zynq.sys.json': SYS, 'zybo/ps/main.c': 'int main(void) { for (;;) { } }\n' } });
+  await makeProject(env, { name: 'ZynqCc', template: 'uart-fpga', files: { 'zynq.sys.json': SYS, 'zybo/ps/main.c': 'int main(void) { for (;;) { } }\n' } });
   const pj = await env.server.api('GET', '/api/projects/ZynqCc');
   delete pj.fileTree;
   await env.server.api('PUT', '/api/projects/ZynqCc', { ...pj, profile: 'system', board: null, constraints: null, top: null });

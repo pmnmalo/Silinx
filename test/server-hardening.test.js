@@ -273,7 +273,7 @@ test("#2956 the build copies a source by its path inside the project: silinx.jso
 
 test("#2956 a drawn source's name that would end XST's quotes: refused, as an HDL file's", { skip: !POSIX }, async () => {
   const dir = await project('DrawnQuote');
-  fs.copyFileSync(path.resolve('examples/traffic/src/lamps.bool.json'), path.join(dir, 'src', 'la"mps.bool.json'));
+  fs.copyFileSync(path.resolve('examples/traffic-fpga/src/lamps.bool.json'), path.join(dir, 'src', 'la"mps.bool.json'));
   await assert.rejects(generate(dir, 'DrawnQuote'), /file path not allowed in XST's script: "src\/la\\"mps.bool.json"/);
 });
 

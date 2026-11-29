@@ -20,7 +20,7 @@ let env, net, opts;
 before(async () => {
   env = await setupUi();
   const { runOpenFlow } = await import('../../core/flow-ide.js');
-  const ex = example('vga'), top = ex.project.top, written = {};
+  const ex = example('vga-fpga'), top = ex.project.top, written = {};
   const r = await runOpenFlow({ top, part: 'xc3s250ecp132-4', family: 'spartan3e', steps: ['postsynth'], simTop: ex.project.simTop },
     { log: () => {}, sources: () => ex.design, simSources: () => ex.sim, yosys: yosysNode, write: (n, d) => { written[n] = d; return `build/${n}`; }, read: () => null, save: () => {} });
   assert.equal(r.ok, true, r.error);
@@ -31,7 +31,7 @@ before(async () => {
   // VGA monitor
   const rb = resolveBoard('basys2'), board = { name: rb.board.name, device: rb.device, resources: rb.resources };
   const ucfPort = (p) => { const t = p.sig.t, bus = t.w > 1 || (t.kind === 'logic' && !t.scalar); return { name: p.name, dir: p.dir, width: t.w, msb: bus ? t.left : null, lsb: bus ? t.right : null }; };
-  const assignments = parseUcf(exampleUcf('vga', { board: 'basys2', variant: '250' }).text, { ports: design.top.ports.map(ucfPort) }).assignments;
+  const assignments = parseUcf(exampleUcf('vga-fpga', { board: 'basys2', variant: '250' }).text, { ports: design.top.ports.map(ucfPort) }).assignments;
   const wiring = boardWiring({ ports: design.top.ports, assignments, board });
   wiring.clocks = emulatorClocks(wiring, design.top.ports);
   const watch = outputWatch(wiring), vp = vgaPins(wiring, board);

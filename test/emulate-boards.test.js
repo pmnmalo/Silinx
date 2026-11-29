@@ -18,9 +18,9 @@ const { readPins } = await import('../web/js/constraints-format.js');
 const BOARDS = [...XC7_TARGETS, ...ECP5_TARGETS, ...GOWIN_TARGETS, ...GATEMATE_TARGETS].map((t) => t.board);
 // the ports with no pin on the board, as the wizard warns them (exampleUcf's unmatched, the wiring's unmapped): the ULX3S's
 // four switches (sw<4..7> of isqrt and micro80); none elsewhere
-const UNMAPPED = { 'ulx3s isqrt': ['sw<7>', 'sw<6>', 'sw<5>', 'sw<4>'], 'ulx3s micro80': ['sw<7>', 'sw<6>', 'sw<5>', 'sw<4>'] };
+const UNMAPPED = { 'ulx3s isqrt-fpga': ['sw<7>', 'sw<6>', 'sw<5>', 'sw<4>'], 'ulx3s micro80-fpga': ['sw<7>', 'sw<6>', 'sw<5>', 'sw<4>'] };
 // and the LPF's check says so (core/constraints-check.js): the line of the last LOCATE
-const LPF_WARNING = { isqrt: [26, 'isqrt_top'], micro80: [32, 'micro80_top'] };
+const LPF_WARNING = { 'isqrt-fpga': [26, 'isqrt_top'], 'micro80-fpga': [32, 'micro80_top'] };
 // what both engines show, alike to 1e-4: the Tang Nano 9K's 27 MHz clock is 37037 ps, its halves 18519 and 18518 ps in the
 // event-driven engine (a rising edge 1 ps off the compiled engine's cycle boundary), the brightness of an LED or a segment up to 2e-5 apart
 const near = (a, b) => (typeof a === 'number' && typeof b === 'number' ? Math.abs(a - b) < 1e-4
@@ -47,7 +47,7 @@ const digitsOf = (st) => st.prev.digits.map((d) => (d ? (DIGITS[d.seg.map(Math.r
 
 for (const board of BOARDS) {
   test(`#3704 gates on the ${board}: its ${{ ulx3s: 'LPF', tangnano9k: 'CST', 'gatemate-evb': 'CCF' }[board] || 'XDC'}'s pins, no warning; SW3..SW0 light LD0 and LD1 for a prime, on both engines`, async () => {
-    const b = await emulated('gates', board);
+    const b = await emulated('gates-fpga', board);
     assert.deepEqual([b.unmatched, b.wiring.unmapped, b.diags], [[], [], []]);
     assert.deepEqual(b.wiring.bits.map((x) => [x.bit, x.kind]).sort(), [['led<0>', 'led'], ['led<1>', 'led'], ['sw<0>', 'sw'], ['sw<1>', 'sw'], ['sw<2>', 'sw'], ['sw<3>', 'sw']]);
     assert.equal(b.cb.clock, null);
@@ -64,7 +64,7 @@ for (const board of BOARDS) {
 
 for (const board of XC7_TARGETS.map((t) => t.board)) {
   test(`#3704 stopwatch on the ${board}: its 100 MHz clock; BTN0 starts and stops it on the display, SW0 resets it`, async () => {
-    const b = await emulated('stopwatch', board, { CS: 20, STABLE: 4, REFRESH: 4 });
+    const b = await emulated('stopwatch-fpga', board, { CS: 20, STABLE: 4, REFRESH: 4 });
     assert.deepEqual([b.unmatched, b.wiring.unmapped, b.diags], [[], [], []]);
     assert.deepEqual([b.cb.clock, b.period], ['clk', 10000]);
     const show = (n) => { const st = b.window(n); alike(st); return digitsOf(st.ev); };
@@ -99,10 +99,10 @@ for (const board of BOARDS) {
       assert.deepEqual(b.unmatched, UNMAPPED[`${board} ${name}`] ? ['sw[4..]'] : []);
       const w = board === 'ulx3s' && LPF_WARNING[name];
       assert.deepEqual(b.diags, w ? [{ severity: 'warning', line: w[0], message: `4 port bit(s) of '${w[1]}' have no pin (LOCATE COMP): sw[4], sw[5], sw[6], sw[7]` }] : []);
-      assert.equal(b.cb.clock, name === 'gates' ? null : 'clk');
+      assert.equal(b.cb.clock, name === 'gates-fpga' ? null : 'clk');
       const ins = b.design.top.ports.filter((p) => p.dir === 'in' && p.name !== 'clk');
       const r = rng(5);
-      const vgaPorts = name === 'vga' ? b.design.top.ports.filter((p) => p.name.startsWith('vga_')) : [];
+      const vgaPorts = name === 'vga-fpga' ? b.design.top.ports.filter((p) => p.name.startsWith('vga_')) : [];
       const pins = (get) => vgaPorts.map((p) => { const v = get(p); return `${p.name}=${v.v}/${v.x}`; });
       let lit = 0, changes = 0, last = null;
       for (let k = 0; k < 60; k++) {
@@ -115,7 +115,7 @@ for (const board of BOARDS) {
         if (last && ev.join() !== last) changes++;
         last = ev.join();
       }
-      if (name === 'vga') assert.ok(changes > 25, `the VGA pins changed after ${changes} windows`);
+      if (name === 'vga-fpga') assert.ok(changes > 25, `the VGA pins changed after ${changes} windows`);
       else assert.ok(lit > 25, `${lit} LEDs / digits lit`);
       assert.deepEqual(b.cb.log, []);
     });

@@ -29,7 +29,7 @@ const ids = (m) => m.wires.map((w) => w.id);
 const del = (page, id) => page.eval((x) => { const ed = window.Silinx.active.circuitEditor; ed.select({ kind: 'wire', id: x }); ed.deleteSelection(); }, id);
 
 uiTest('#4203 a circuit edited live by the owner and an editor: a wire deleted on each side at once, on both sides, written with its HDL, each one\'s Undo their own', E, async (page) => {
-  await makeProject(env, { name: 'LiveCirc', template: 'breadboard', board: 'basys2' });
+  await makeProject(env, { name: 'LiveCirc', template: 'breadboard-fpga', board: 'basys2' });
   await page.openProject('LiveCirc');
   await page.eval((p) => window.SilinxApp.openFile(p), F);
   await page.waitFor(() => !!window.Silinx.active?.circuitEditor, [], { what: 'the circuit open' });

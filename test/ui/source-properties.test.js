@@ -33,7 +33,7 @@ const linked = async (page, hdl) => {
 const errors = (page) => page.eval(() => (window.Silinx.lib?.errors || []).filter((e) => e.severity === 'error' || e.severity === 'warning').map((e) => e.message));
 
 uiTest('#2254 #2255 Source Properties: a drawn source\'s language: its own kept when the project\'s changes, back to the project\'s; the HDL by hand as it is; no View Association; kept on reopening', E, async (page) => {
-  await makeProject(env, { name: 'SrcLang', template: 'traffic' });
+  await makeProject(env, { name: 'SrcLang', template: 'traffic-fpga' });
   await page.openProject('SrcLang');
   const exists = (rel) => fs.existsSync(path.join(env.server.workspace, 'SrcLang', rel));
   await linked(page, 'src/traffic.vhd');

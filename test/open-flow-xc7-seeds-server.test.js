@@ -17,7 +17,7 @@ import { exampleProject } from './examples-lib.mjs';
 test('blinky on the Basys 3 with the best of 3 seeds: three runs, the best Fmax kept and said, no warning, the .bit from its FASM', { timeout: 600000 }, async () => {
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'silinx-xc7-seeds-'));
   try {
-    const { dir, project } = exampleProject('blinky', { board: 'basys3' }, tmp);
+    const { dir, project } = exampleProject('blinky-fpga', { board: 'basys3' }, tmp);
     project.impl = { ...project.impl, xc7Seeds: 3 };
     const lines = [];
     const job = { log: l => lines.push(l), result: null, cancelled: false, procs: new Set() };

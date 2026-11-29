@@ -1,4 +1,4 @@
-// UI (#1619, #1652): two documents side by side, each side with its own tabs. A schematic (the example gates) and its
+// UI (#1619, #1652): two documents side by side, each side with its own tabs. A schematic (the example gates-fpga) and its
 // generated VHDL: Show VHDL Beside (its tab's right-click menu, #2834) opens the HDL on the other side, read-only, the
 // schematic kept in front; an edit of the schematic reaches the HDL beside it; a click in a pane brings its document to
 // the front; the divider dragged; a document opened goes to the side worked in; kept with the project (a reload comes
@@ -50,7 +50,7 @@ const noWarnings = async (page) => {
 const SCH = 'sch:src/gates.sch.json', VHD = 'file:src/gates.vhd';
 
 uiTest('#1619 a schematic and its generated VHDL side by side: the HDL follows the schematic, a pane clicked, the divider dragged, kept, closed', E, async (page) => {
-  await makeProject(env, { name: 'Split', template: 'gates' });
+  await makeProject(env, { name: 'Split', template: 'gates-fpga' });
   await page.openProject('Split');
   await page.eval(() => window.SilinxApp.openSch('src/gates.sch.json'));
   await page.waitFor((id) => window.Silinx.active?.id === id && window.Silinx.active.schEditor, [SCH], { what: 'the schematic' });
@@ -131,7 +131,7 @@ uiTest('#1619 a schematic and its generated VHDL side by side: the HDL follows t
 });
 
 uiTest('#1652 the Split button: the right side empty, a document opened there, a tab dragged across or moved; View ▸ Split Editor; a narrow workspace stacks the sides; Portuguese', E, async (page) => {
-  await makeProject(env, { name: 'SplitAny', template: 'gates' });
+  await makeProject(env, { name: 'SplitAny', template: 'gates-fpga' });
   await page.openProject('SplitAny');
   // (the Design Summary, opened with the project in the background, its module loaded first: before the test bench, #2603)
   await page.waitFor(() => window.Silinx.docs.some((d) => d.id === 'summary'), [], { what: 'the Design Summary' });
@@ -236,7 +236,7 @@ uiTest('#1619 a C source and its generated VHDL side by side: made again as the 
 });
 
 uiTest('#1619 Tasks interface: the schematic and its VHDL side by side in Design; another task\'s document alone', E, async (page) => {
-  await makeProject(env, { name: 'SplitTasks', template: 'gates' });
+  await makeProject(env, { name: 'SplitTasks', template: 'gates-fpga' });
   const ui = await page.eval(() => localStorage.getItem('silinx.ui'));
   await page.eval(() => localStorage.setItem('silinx.ui', 'tasks'));
   try {

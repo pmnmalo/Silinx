@@ -14,7 +14,7 @@ after(async () => { await env?.teardown?.(); });
 const E = () => env;
 const vhdl = (n) => `library ieee;\nuse ieee.std_logic_1164.all;\nentity ${n} is\n  port (a : in std_logic; y : out std_logic);\nend ${n};\narchitecture rtl of ${n} is\nbegin\n  y <= a;\nend rtl;\n`;
 // (a state diagram in the Arduino's folder: a CPU node's drawing, its last badge its node's language, #5488)
-const LOCK = (() => { const d = JSON.parse(fs.readFileSync(new URL('../../examples/lock/src/lock.fsm.json', import.meta.url), 'utf8')); delete d.generatedFile; return JSON.stringify(d, null, 2); })();
+const LOCK = (() => { const d = JSON.parse(fs.readFileSync(new URL('../../examples/lock-fpga/src/lock.fsm.json', import.meta.url), 'utf8')); delete d.generatedFile; return JSON.stringify(d, null, 2); })();
 const PKG = 'package consts is\n  constant WIDTH : integer := 8;\nend package;\n';
 // the System's rows: [its own rows' labels, each node's [label, its rows' labels]]
 const groups = (page) => page.eval(() => {

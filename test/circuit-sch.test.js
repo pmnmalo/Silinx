@@ -10,7 +10,7 @@ import { generateHdl, normalizeDoc } from '../core/schdoc.js';
 import { simulate } from '../core/compile.js';
 import { halfAdder, circuitBench } from './circuit-helpers.mjs';
 
-const BREADBOARD = JSON.parse(fs.readFileSync(new URL('../examples/breadboard/src/breadboard.circ.json', import.meta.url), 'utf8'));
+const BREADBOARD = JSON.parse(fs.readFileSync(new URL('../examples/breadboard-fpga/src/breadboard.circ.json', import.meta.url), 'utf8'));
 
 test('the half adder\'s schematic: its gates, its I/O markers; in VHDL and Verilog', async () => {
   for (const lang of ['vhdl', 'verilog']) {

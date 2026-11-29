@@ -30,7 +30,7 @@ const words = (s, w) => s.split(/[^A-Za-z0-9_]+/).filter(x => x.toLowerCase() ==
 const strings = v => (typeof v === 'string' ? [v] : Array.isArray(v) ? v.flatMap(strings) : v && typeof v === 'object' ? Object.values(v).flatMap(strings) : []);
 
 test('find_in_project: a source\'s line and column, a drawing\'s text where it is; no results; labelled untrusted', async () => {
-  await ok('new_project_from_example', { name: 'gates', example: 'gates' });
+  await ok('new_project_from_example', { name: 'gates', example: 'gates-fpga' });
   const m = await ok('find_in_project', { project: 'gates', text: 'M11' });
   assert.equal(m.text, 'constraints/gates.ucf (1)\n  8:21: NET "led<1>" LOC = "M11" ;\n1 result(s) in 1 file(s)');
   assert.equal(m.note, NOTE);

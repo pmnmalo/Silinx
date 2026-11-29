@@ -28,7 +28,7 @@ async function call(name, args = {}) {
 const ok = async (name, args) => { const r = await call(name, args); assert.equal(r.isError, false, r.text); return r; };
 
 test('#5023 a project and the exchange folder under a folder the system spells otherwise: read, written, exported, imported; a hidden file still refused', { skip: !differs && 'the disk spells run~1 as it is named' }, async () => {
-  await ok('new_project_from_example', { name: 'b', example: 'blinky' });
+  await ok('new_project_from_example', { name: 'b', example: 'blinky-fpga' });
   const text = (await ok('read_file', { project: 'b', path: 'src/speed_ctrl.asm.json' })).text;
   await ok('write_file', { project: 'b', path: 'src/speed_ctrl.asm.json', text });
   await ok('export_project', { project: 'b', path: 'b.zip' });

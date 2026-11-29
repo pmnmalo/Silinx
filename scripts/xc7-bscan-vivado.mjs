@@ -107,7 +107,7 @@ async function main() {
   async function runDesigns() {
     // the netlists: the open flow's synthesis of blinky on the Basys 3, with and without the capture
     const netlistOf = async capture => {
-      const { dir, project } = exampleProject('blinky', { board: 'basys3' }, path.join(work, 'projects'));
+      const { dir, project } = exampleProject('blinky-fpga', { board: 'basys3' }, path.join(work, 'projects'));
       const job = { log: () => {}, result: null, cancelled: false, procs: new Set() };
       const r = await runOpenImplementation(job, { project: { ...project, ...(capture && { capture }) }, projectDir: dir, steps: ['synth', 'translate'] });
       const text = fs.readFileSync(path.join(dir, r.reports.files.netlist), 'utf8');

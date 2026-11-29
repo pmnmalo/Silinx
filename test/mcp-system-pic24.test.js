@@ -56,7 +56,7 @@ test('#5484 a PIC24 node with no firmware, or an .elf: said by simulate and chec
   await ok('write_file', { project: 'p', path: 'pic/echo.elf', text: 'x' });
   const elf = await ok('edit_system', { project: 'p', file: SYS, edits: [{ action: 'change_node', node: 'pic', fields: { firmware: 'pic/echo.elf' } }] });
   assert.deepEqual(elf.text.split('\n'), ['change_node pic', 'ERROR: pic: its firmware pic/echo.elf is not a .hex (XC16\'s Intel HEX)', `Process "Check System" of ${SYS} failed (1 error(s), 0 warning(s)).`]);
-  const fsm = JSON.parse(fs.readFileSync(new URL('../examples/traffic/src/traffic.fsm.json', import.meta.url), 'utf8'));
+  const fsm = JSON.parse(fs.readFileSync(new URL('../examples/traffic-fpga/src/traffic.fsm.json', import.meta.url), 'utf8'));
   delete fsm.generatedFile;
   const w = await ok('write_file', { project: 'p', path: 'pic/traffic.fsm.json', text: JSON.stringify(fsm, null, 2) });
   assert.deepEqual(w.text.split('\n').slice(1), ['pic/traffic.c generated from pic/traffic.fsm.json', 'pic/main.c generated from pic\'s drawings']);

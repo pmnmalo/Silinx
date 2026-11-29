@@ -60,7 +60,7 @@ test('ISE flow end to end through the API: blinky on the Basys2 (reports, pins, 
   assert.equal(r.status, 200, JSON.stringify(r.body));
   assert.equal(r.body.ise.available, true, r.body.ise.reason);
 
-  r = await call('POST', '/projects', { name: 'flow', template: 'blinky' });
+  r = await call('POST', '/projects', { name: 'flow', template: 'blinky-fpga' });
   assert.equal(r.status, 200, JSON.stringify(r.body));
 
   r = await call('POST', '/projects/flow/implement', { steps: ['synth', 'translate', 'map', 'par', 'trce', 'postpar', 'pin2ucf', 'xpwr', 'bitgen'] });

@@ -39,7 +39,7 @@ uiTest('a new installation starts in the Silinx toolchain: Implement Design and 
   const tc = await env.server.api('GET', '/api/toolchain');
   assert.equal(tc.config.mode, 'silinx');
   assert.equal(tc.ise.available, true);
-  await makeProject(env, { name: 'OpenDefault', template: 'blinky' });
+  await makeProject(env, { name: 'OpenDefault', template: 'blinky-fpga' });
   await page.openProject('OpenDefault');
   await reloadToolchain(page);
   const procs = await procLabels(page);
@@ -51,7 +51,7 @@ uiTest('a new installation starts in the Silinx toolchain: Implement Design and 
 uiTest('Toolchain Settings: the open mode, the status of the project\'s device, no ISE setting; Portuguese', E, async (page) => {
   // an ISE for device descriptions set before (#8 removed it from the interface): kept on Save
   await env.server.api('PUT', '/api/toolchain', { open: { iseMode: 'ssh' } });
-  await makeProject(env, { name: 'OpenSet', template: 'blinky' });
+  await makeProject(env, { name: 'OpenSet', template: 'blinky-fpga' });
   await page.openProject('OpenSet');
   await page.menu('Tools', 'Toolchain Settings (ISE / Programmers)…');
   await page.waitDialog('Toolchain Settings');
@@ -105,7 +105,7 @@ uiTest('Toolchain Settings: the open mode, the status of the project\'s device, 
 
 uiTest('open mode: Generate Programming File of blinky without ISE; the Design Summary, the FPGA view', E, async (page) => {
   await env.server.api('PUT', '/api/toolchain', { mode: 'silinx' });
-  await makeProject(env, { name: 'OpenImpl', template: 'blinky' });
+  await makeProject(env, { name: 'OpenImpl', template: 'blinky-fpga' });
   await page.openProject('OpenImpl');
   await reloadToolchain(page);
   await page.treeRow('#procs', 'Generate Programming File', { dbl: true, exact: true });
@@ -166,7 +166,7 @@ uiTest('open mode: a device without a bit database or without a shipped descript
 // Generate Text Power Report in the Silinx toolchain (#123): its estimate, as XPower's text report
 uiTest('open mode: Generate Text Power Report of blinky without ISE: the estimate in build/top.pwr, opened; its line in the console; Portuguese label', E, async (page) => {
   await env.server.api('PUT', '/api/toolchain', { mode: 'silinx' });
-  await makeProject(env, { name: 'OpenPower', template: 'blinky' });
+  await makeProject(env, { name: 'OpenPower', template: 'blinky-fpga' });
   await page.openProject('OpenPower');
   await reloadToolchain(page);
   await page.setView('impl');
@@ -196,7 +196,7 @@ uiTest('open mode: Generate Text Power Report of blinky without ISE: the estimat
 // LOCs of four LEDs and a switch; the pads the placer chose are added to the UCF (after the preview);
 // built again, nothing more to add (the pads of the two placements at Normal, #651; #938). The pads are the ones the
 // placer chose in this run, read from its build/top_pins.ucf: a change of the placer moves them (#1771)
-const BA_UCF = fs.readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), '../../examples/blinky/constraints/top.ucf'), 'utf8')
+const BA_UCF = fs.readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), '../../examples/blinky-fpga/constraints/top.ucf'), 'utf8')
   .split('\n').map((l) => (/"(led<[4-7]>|sw<3>)"/.test(l) ? l.replace(/LOC = "\w+" \| /, '') : l)).join('\n');
 const BA_NETS = ['led<4>', 'led<5>', 'led<6>', 'led<7>', 'sw<3>'];
 const BA_TAKEN = new Set([...BA_UCF.matchAll(/LOC = "(\w+)"/g)].map((m) => m[1]));
@@ -211,7 +211,7 @@ const baPins = (pinsUcf) => {
 };
 uiTest('open mode: Back-annotate Pin Locations writes the pins the placer chose into the UCF; Portuguese', E, async (page) => {
   await env.server.api('PUT', '/api/toolchain', { mode: 'silinx' });
-  await makeProject(env, { name: 'OpenPins', template: 'blinky', board: null, files: { 'constraints/top.ucf': BA_UCF } });
+  await makeProject(env, { name: 'OpenPins', template: 'blinky-fpga', board: null, files: { 'constraints/top.ucf': BA_UCF } });
   await page.openProject('OpenPins');
   await reloadToolchain(page);
   await page.setView('impl');
@@ -267,7 +267,7 @@ uiTest('open mode: Back-annotate Pin Locations writes the pins the placer chose 
 // Synthesize's icon (#129)
 uiTest('open mode: Synthesize counts the constraints\' warnings printed before it runs (#129)', E, async (page) => {
   await env.server.api('PUT', '/api/toolchain', { mode: 'silinx' });
-  await makeProject(env, { name: 'OpenUcfWarn', template: 'blinky', board: null, files: { 'constraints/top.ucf': BA_UCF } });
+  await makeProject(env, { name: 'OpenUcfWarn', template: 'blinky-fpga', board: null, files: { 'constraints/top.ucf': BA_UCF } });
   await page.openProject('OpenUcfWarn');
   await reloadToolchain(page);
   await page.setView('impl');
@@ -365,7 +365,7 @@ async function checkTechSchematic(page, { top, blocks, message, inside }) {
 
 uiTest('open mode: View Technology Schematic of blinky and pong without ISE: the Silinx toolchain\'s netlist by instance, a LUT\'s function; Portuguese', E, async (page) => {
   await env.server.api('PUT', '/api/toolchain', { mode: 'silinx' });
-  await makeProject(env, { name: 'OpenTech', template: 'blinky' });
+  await makeProject(env, { name: 'OpenTech', template: 'blinky-fpga' });
   await page.openProject('OpenTech');
   await reloadToolchain(page);
   await page.setView('impl');
@@ -384,7 +384,7 @@ uiTest('open mode: View Technology Schematic of blinky and pong without ISE: the
   assert.ok(pt.includes('Função do LUT (INIT)'), pt.join(' | '));
   await setLang('en');
   // pong: the instances of the design, and the logic of its top module by signal (blocks *_logic)
-  await makeProject(env, { name: 'OpenTechPong', template: 'pong' });
+  await makeProject(env, { name: 'OpenTechPong', template: 'pong-fpga' });
   await page.openProject('OpenTechPong');
   await page.setView('impl');
   const pong = await checkTechSchematic(page, { top: 'pong', blocks: ['display', 'dbL', 'dbR', 'db1', 'db2', 'timer_logic'], inside: 'dbL',
@@ -441,7 +441,7 @@ async function viewerTexts(page) {
 
 uiTest('RTL and Technology Schematic in Portuguese: the palette, its tooltips, the properties, the status bar are translated (#130)', E, async (page) => {
   await env.server.api('PUT', '/api/toolchain', { mode: 'silinx' });
-  await makeProject(env, { name: 'ViewPt', template: 'blinky' });
+  await makeProject(env, { name: 'ViewPt', template: 'blinky-fpga' });
   await page.openProject('ViewPt');
   await reloadToolchain(page);
   await page.eval(TEXTS);
@@ -488,7 +488,7 @@ const simulateNewModel = async (page, proc, title) => {
 // it does (the console's lines, no warning), and the test bench passes on the post-map netlist
 uiTest('#121 open mode: Simulate Post-Translate / Post-Map Model of blinky generate their models: the test bench passes on the packed design', E, async (page) => {
   await env.server.api('PUT', '/api/toolchain', { mode: 'silinx' });
-  await makeProject(env, { name: 'OpenPostMap', template: 'blinky' });
+  await makeProject(env, { name: 'OpenPostMap', template: 'blinky-fpga' });
   await page.openProject('OpenPostMap');
   await reloadToolchain(page);
   const setLang = (l) => page.eval(async (x) => { (await import('/js/i18n.js')).setLanguage(x); }, l);
@@ -535,7 +535,7 @@ uiTest('#121 open mode: Simulate Post-Translate / Post-Map Model of blinky gener
 // violation
 uiTest('#122 open mode: Simulate Post-Place & Route Model of blinky generates its model, then runs it with its SDF', E, async (page) => {
   await env.server.api('PUT', '/api/toolchain', { mode: 'silinx' });
-  await makeProject(env, { name: 'OpenPostPar', template: 'blinky' });
+  await makeProject(env, { name: 'OpenPostPar', template: 'blinky-fpga' });
   await page.openProject('OpenPostPar');
   await reloadToolchain(page);
   const setLang = (l) => page.eval(async (x) => { (await import('/js/i18n.js')).setLanguage(x); }, l);
@@ -576,7 +576,7 @@ const modelDialog = (page) => page.eval(() => {
 });
 uiTest('#490 open mode: Simulate Post-Synthesis Model with no model offers "Generate and Simulate": Cancel runs nothing, the button generates it and the simulation starts', E, async (page) => {
   await env.server.api('PUT', '/api/toolchain', { mode: 'silinx' });
-  await makeProject(env, { name: 'GenAndSim', template: 'blinky' });
+  await makeProject(env, { name: 'GenAndSim', template: 'blinky-fpga' });
   await page.openProject('GenAndSim');
   await reloadToolchain(page);
   await page.setView('sim');
@@ -651,7 +651,7 @@ uiTest('#490 open mode: Simulate Post-Synthesis Model with no model offers "Gene
 // Processes list): choosing one asks "Generate and Emulate"; cancelled, the emulator and its menu stay on the RTL
 uiTest('#878 open mode: the emulator\'s Model menu: a model not generated chosen asks to generate it; cancelled, the RTL stays', E, async (page) => {
   await env.server.api('PUT', '/api/toolchain', { mode: 'silinx' });
-  await makeProject(env, { name: 'EmuMenu', template: 'blinky' });
+  await makeProject(env, { name: 'EmuMenu', template: 'blinky-fpga' });
   await page.openProject('EmuMenu');
   await reloadToolchain(page);
   const start = (await page.consoleText()).length;
@@ -686,7 +686,7 @@ uiTest('#878 open mode: the emulator\'s Model menu: a model not generated chosen
 
 uiTest('#490 open mode: Emulate Post-Synthesis Model with no model: "Generate and Emulate" (pressed twice) generates it once and the emulator opens on it', E, async (page) => {
   await env.server.api('PUT', '/api/toolchain', { mode: 'silinx' });
-  await makeProject(env, { name: 'GenAndEmu', template: 'blinky' });
+  await makeProject(env, { name: 'GenAndEmu', template: 'blinky-fpga' });
   await page.openProject('GenAndEmu');
   await reloadToolchain(page);
   const start = (await page.consoleText()).length;
@@ -758,7 +758,7 @@ uiTest('#490 open mode: Emulate Post-Synthesis Model with no model: "Generate an
 // compiled one), and the monitor draws the example's picture: the colour bars in a white frame, the square in the middle
 uiTest('#561 open mode: the vga example\'s Post-Synthesis Model runs on the compiled engine and the VGA monitor draws its picture', E, async (page) => {
   await env.server.api('PUT', '/api/toolchain', { mode: 'silinx' });
-  await makeProject(env, { name: 'VgaModel', template: 'vga' });
+  await makeProject(env, { name: 'VgaModel', template: 'vga-fpga' });
   await page.openProject('VgaModel');
   await reloadToolchain(page);
   await page.treeRow('#hier', 'vga');
@@ -789,7 +789,7 @@ uiTest('#561 open mode: the vga example\'s Post-Synthesis Model runs on the comp
 // post-map model on the event-driven engine moves, and again after a Power cycle, from LD0
 uiTest('#695 #698 open mode: blinky\'s Post-Map Model on the event-driven engine: its LEDs move, and again after a Power cycle', E, async (page) => {
   await env.server.api('PUT', '/api/toolchain', { mode: 'silinx' });
-  await makeProject(env, { name: 'EventModel', template: 'blinky' });
+  await makeProject(env, { name: 'EventModel', template: 'blinky-fpga' });
   const top = await readWs(env, 'EventModel', 'src/top.vhd');
   assert.match(top, /DIV {6}: integer := 0;/);   // (0: CLK_HZ / 80, 625 000 at 50 MHz, #3710)
   await writeWs(env, 'EventModel', 'src/top.vhd', top.replace(/DIV {6}: integer := 0;/, 'DIV      : integer := 625;'));
@@ -824,7 +824,7 @@ uiTest('#695 #698 open mode: blinky\'s Post-Map Model on the event-driven engine
 uiTest('#490 a model that needs ISE: the dialog says why, without the button (an ISE mode with no ISE)', E, async (page) => {
   // (in the Silinx toolchain every model is its own since #122: only an ISE mode with no ISE needs one)
   await env.server.api('PUT', '/api/toolchain', { mode: 'local' });
-  await makeProject(env, { name: 'NeedsIse', template: 'blinky' });
+  await makeProject(env, { name: 'NeedsIse', template: 'blinky-fpga' });
   await page.openProject('NeedsIse');
   await reloadToolchain(page);
   assert.equal((await env.server.api('GET', '/api/toolchain')).ise.available, false);
@@ -863,7 +863,7 @@ uiTest('#490 a model that needs ISE: the dialog says why, without the button (an
 // synthesis runs; Synthesize itself always runs
 uiTest('#280 open mode: Generate Programming File after a change of the pins only does not synthesize again; after a change of the HDL it does', E, async (page) => {
   await env.server.api('PUT', '/api/toolchain', { mode: 'silinx' });
-  await makeProject(env, { name: 'OpenAgain', template: 'blinky' });
+  await makeProject(env, { name: 'OpenAgain', template: 'blinky-fpga' });
   await page.openProject('OpenAgain');
   await reloadToolchain(page);
   // a process run: its part of the console (from where the console was before); a timeout says what the app was doing
@@ -919,7 +919,7 @@ uiTest('#282 #2470 open mode: Optimization Fast (an example\'s) synthesizes once
   await env.server.api('PUT', '/api/toolchain', { mode: 'silinx' });
   // (vga: over 100 slices, eight placements at High, about blinky's size before its debouncers counted ticks in 2 bits
   // (#4377): blinky, 91 slices now, is a small design's 32, NEXTPNR_TRIES.highSmall; pong's eight took CI over 2 minutes)
-  await makeProject(env, { name: 'OpenEffort', template: 'vga' });
+  await makeProject(env, { name: 'OpenEffort', template: 'vga-fpga' });
   await page.openProject('OpenEffort');
   await reloadToolchain(page);
   const run = async (proc) => {
@@ -982,7 +982,7 @@ uiTest('#282 #2470 open mode: Optimization Fast (an example\'s) synthesizes once
 // Portuguese neither); a project saved with the Silinx engine (#2136's choice) implements with nextpnr, its choice dropped on OK
 uiTest('#2137 open mode: no place and route engine to choose; a project saved with the Silinx engine implements with nextpnr; Portuguese', E, async (page) => {
   await env.server.api('PUT', '/api/toolchain', { mode: 'silinx' });
-  await makeProject(env, { name: 'OpenEngine', template: 'blinky' });
+  await makeProject(env, { name: 'OpenEngine', template: 'blinky-fpga' });
   const pj = await env.server.api('GET', '/api/projects/OpenEngine');
   await env.server.api('PUT', '/api/projects/OpenEngine', { ...pj, impl: { ...pj.impl, engine: 'silinx' } });
   await page.openProject('OpenEngine');
@@ -1031,7 +1031,7 @@ uiTest('#2137 open mode: no place and route engine to choose; a project saved wi
 // project has no such field (the #2137 test above)
 uiTest('#3138 #3140 open mode: a Spartan-6 project\'s Map (nextpnr, the default, or Silinx) in Process Properties; nextpnr packs and places it; Portuguese', E, async (page) => {
   await env.server.api('PUT', '/api/toolchain', { mode: 'silinx' });
-  await makeProject(env, { name: 'OpenS6Map', template: 'blinky', board: 'nexys3' });
+  await makeProject(env, { name: 'OpenS6Map', template: 'blinky-fpga', board: 'nexys3' });
   await page.openProject('OpenS6Map');
   await reloadToolchain(page);
   if (await page.eval(() => !!document.querySelector('#task-switch .task-btn[data-task="impl"]'))) await page.click('#task-switch .task-btn[data-task="impl"]');

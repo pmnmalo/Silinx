@@ -3,4 +3,4 @@
 // alongside the other examples' (test/sim-model-examples.test.js, #566).
 import { exampleModelTests } from './sim-model-lib.mjs';
 
-exampleModelTests(['vga']);
+exampleModelTests(['vga-fpga']);

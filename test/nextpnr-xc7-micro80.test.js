@@ -27,7 +27,7 @@ const args = ['--device', PART, '--chipdb', 'chipdb.bin', '--json', 'netlist.jso
 test('micro80 on the Basys 3 (Yosys\'s netlist, its XDC): placed and routed by router 1, no warning, 100 MHz met by nextpnr\'s estimate', { timeout: 900_000 }, async () => {
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'silinx-xc7-micro80-'));
   try {
-    const { dir, project } = exampleProject('micro80', { board: 'basys3' }, tmp);
+    const { dir, project } = exampleProject('micro80-fpga', { board: 'basys3' }, tmp);
     const job = { log: () => {}, result: null, cancelled: false, procs: new Set() };
     await runOpenImplementation(job, { project, projectDir: dir, steps: ['synth'] });
     const text = fs.readFileSync(path.join(dir, `build/open/${project.top}.json`), 'utf8');

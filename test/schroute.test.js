@@ -6,7 +6,7 @@ import * as sd from '../core/schdoc.js';
 import { rerouteAfterMove, connectivity, placementClashes } from '../core/schroute.js';
 import { compile, elaborate } from '../core/compile.js';
 
-const EX = new URL('../examples/blinky/', import.meta.url);
+const EX = new URL('../examples/blinky-fpga/', import.meta.url);
 const files = ['src/top.vhd', 'src/knight.vhd', 'src/counter.v', 'src/speed_ctrl.vhd'];
 const sources = Object.fromEntries(files.map(f => [f, fs.readFileSync(new URL(f, EX), 'utf8')]));
 const lib = compile(Object.entries(sources).map(([path, text]) => ({ path, text })));

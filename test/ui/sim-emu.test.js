@@ -17,7 +17,7 @@ after(async () => { await env?.teardown?.(); });
 const E = () => env;
 
 uiTest('ISim: Simulate Behavioral Model runs the test bench; waveforms and objects have values; run more from the command line', E, async (page) => {
-  await makeProject(env, { name: 'SimPj', template: 'blinky' });
+  await makeProject(env, { name: 'SimPj', template: 'blinky-fpga' });
   await page.openProject('SimPj');
   await page.setView('sim');
   await page.treeRow('#hier', 'tb_top');
@@ -219,7 +219,7 @@ const shown = (page) => page.eval(() => window.Silinx.active.view.outputs?.digit
 // #983: blinky counts the steps of its LED pattern on the 4-digit display, multiplexed (one digit per ms)
 for (const [board, name] of [['basys2', 'Basys2'], ['nexys2', 'Nexys2']]) {
   uiTest(`board emulator (RTL) on the ${name}: blinky's display counts the LED pattern's steps, four digits; SW0 resets it`, E, async (page) => {
-    await makeProject(env, { name: `EmuBlinky_${board}`, template: 'blinky', board });
+    await makeProject(env, { name: `EmuBlinky_${board}`, template: 'blinky-fpga', board });
     await page.openProject(`EmuBlinky_${board}`);
     assert.equal(await page.eval(() => window.SilinxApp.regenerateUcf()), true, 'every port is on a board resource');
     await page.menu('Tools', 'Board Emulator');

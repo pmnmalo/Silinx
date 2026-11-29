@@ -121,7 +121,7 @@ uiTest('memory: the FPGA view — opening and closing it, selecting sites and ne
 }, { timeout: 240000 });   // many repetitions, each with a garbage collection: slow CI runners took up to 74 s of 90
 
 uiTest('memory: editors (HDL, ASM chart, Design Summary) opened and closed leave nothing behind', E, async (page) => {
-  await makeProject(env, { name: 'MemEd', template: 'blinky' });
+  await makeProject(env, { name: 'MemEd', template: 'blinky-fpga' });
   await page.openProject('MemEd');
   for (const file of ['src/top.vhd', 'src/counter.v', 'src/speed_ctrl.asm.json']) {
     await noLeak(page, `open / close ${file}`, 10, async () => {
@@ -139,7 +139,7 @@ uiTest('memory: editors (HDL, ASM chart, Design Summary) opened and closed leave
 }, { timeout: 240000 });   // many repetitions, each with a garbage collection: slow CI runners took up to 74 s of 90
 
 uiTest('memory: ISim and the board emulator, run and closed, leave nothing behind', E, async (page) => {
-  await makeProject(env, { name: 'MemSim', template: 'blinky' });
+  await makeProject(env, { name: 'MemSim', template: 'blinky-fpga' });
   await page.openProject('MemSim');
   await page.setView('sim');
   await page.treeRow('#hier', 'tb_top');
@@ -164,8 +164,8 @@ uiTest('memory: ISim and the board emulator, run and closed, leave nothing behin
 }, { timeout: 240000 });   // many repetitions, each with a garbage collection: slow CI runners took up to 74 s of 90
 
 uiTest('memory: switching projects and a long console stay bounded', E, async (page) => {
-  await makeProject(env, { name: 'MemA', template: 'blinky' });
-  await makeProject(env, { name: 'MemB', template: 'blinky' });
+  await makeProject(env, { name: 'MemA', template: 'blinky-fpga' });
+  await makeProject(env, { name: 'MemB', template: 'blinky-fpga' });
   await noLeak(page, 'switch between two projects', 10, async (i) => { await page.openProject(i % 2 ? 'MemA' : 'MemB'); }, { warmUp: 10 });   // (the app's code compiled and optimised over the first switches: 39 KB / switch after 3, 5 after 10, #230)
   // the console keeps its last 5000 lines
   await page.eval(() => { for (let i = 0; i < 20000; i++) window.SilinxApp.log(`line ${i}`); });

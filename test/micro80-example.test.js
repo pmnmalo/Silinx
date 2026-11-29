@@ -1,4 +1,4 @@
-// The micro80 example (examples/micro80, #2544): the light8080 processor running a program from block RAM. The program's
+// The micro80 example (examples/micro80-fpga, #2544): the light8080 processor running a program from block RAM. The program's
 // bytes run here on an interpreter of the instructions it uses, on every position of the switches, against the product
 // computed apart; the testbench runs them on the processor itself. The flows common to every example:
 // test/examples.test.js, test/ise/examples.test.js.
@@ -6,7 +6,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { example, runTestbench } from './examples-lib.mjs';
 
-const ex = example('micro80');
+const ex = example('micro80-fpga');
 const PROGRAM = 'src/program.vhd';
 const programText = ex.design.find(s => s.path === PROGRAM).text;
 const bytes = () => [...programText.matchAll(/X"([0-9A-F]{2})"/g)].slice(0, -1).map(m => parseInt(m[1], 16));   // but the others' X"00"
@@ -85,9 +85,9 @@ test('#2544 micro80: the program\'s listing has each instruction at the address 
 });
 
 test('#2544 micro80: the testbench passes with no warning, and fails on a program that adds wrong', async () => {
-  const good = await runTestbench('micro80');
+  const good = await runTestbench('micro80-fpga');
   assert.equal(good.passed, true);
   assert.deepEqual(good.log, ['Simulation finished OK']);
-  const bad = await runTestbench('micro80', { edit: { [PROGRAM]: programText.replace('X"80",  ', 'X"81",  ') } });   // ADD C
+  const bad = await runTestbench('micro80-fpga', { edit: { [PROGRAM]: programText.replace('X"80",  ', 'X"81",  ') } });   // ADD C
   assert.equal(bad.passed, false);
 });

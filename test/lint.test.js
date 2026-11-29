@@ -493,7 +493,7 @@ function lintProject(files, tops) {
 }
 
 test('regression: the blinky example (design and testbench) has no design-check messages', () => {
-  const dir = path.join(ROOT, 'examples/blinky');
+  const dir = path.join(ROOT, 'examples/blinky-fpga');
   const pj = JSON.parse(fs.readFileSync(path.join(dir, 'silinx.json'), 'utf8'));
   const files = pj.files.filter(f => /\.(vhdl?|v)$/.test(f.path)).map(f => ({ path: f.path, role: f.role, text: fs.readFileSync(path.join(dir, f.path), 'utf8') }));
   assert.deepEqual(lintProject(files, [pj.top, pj.simTop]), []);
@@ -521,7 +521,7 @@ test('regression: generated HDL (ASM charts, ISE schematics, truth tables, Modul
   const out = [];
   for (const lang of ['vhdl', 'verilog']) {
     const ext = lang === 'vhdl' ? 'vhd' : 'v';
-    const speed = JSON.parse(fs.readFileSync(path.join(ROOT, 'examples/blinky/src/speed_ctrl.asm.json'), 'utf8'));
+    const speed = JSON.parse(fs.readFileSync(path.join(ROOT, 'examples/blinky-fpga/src/speed_ctrl.asm.json'), 'utf8'));
     for (const m of [speed, asm.newModel('fsm', lang)]) {
       const g = asm.generate(asm.normalizeModel(m), lang);
       const code = typeof g === 'string' ? g : g.code;

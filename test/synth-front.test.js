@@ -17,7 +17,7 @@ const designOf = (name) => {
 };
 
 test('#1674 synthesisInput: the flat Verilog, its top and warnings as toVerilog writes them, and the gate count', () => {
-  for (const name of ['gates', 'traffic', 'pong']) {
+  for (const name of ['gates-fpga', 'traffic-fpga', 'pong-fpga']) {
     const design = designOf(name);
     const v = toVerilog(design), input = synthesisInput(design);
     assert.deepEqual(Object.keys(input), ['text', 'top', 'warnings', 'shiftArrays', 'gates'], name);
@@ -28,8 +28,8 @@ test('#1674 synthesisInput: the flat Verilog, its top and warnings as toVerilog 
     assert.equal(input.gates, gateAssignments(design), name);
   }
   // gates: the examples gates (36 gates) and blinky (3)
-  assert.ok(synthesisInput(designOf('gates')).gates >= GATE_MIN);
-  assert.ok(synthesisInput(designOf('blinky')).gates < GATE_MIN);
+  assert.ok(synthesisInput(designOf('gates-fpga')).gates >= GATE_MIN);
+  assert.ok(synthesisInput(designOf('blinky-fpga')).gates < GATE_MIN);
 });
 
 test('#1674 #1678 the IDE\'s synthesis (synthesizeOpen, synthesisInput) in core/synth-front.js, not in the package', () => {
@@ -46,7 +46,7 @@ test('#1674 synthesizeOpen: a front end\'s error rejects, as before (no Yosys ru
 });
 
 test('#1674 synthesizeOpen is synthesizeVerilog on the design\'s synthesis input: the same netlist and warnings', { timeout: 300000 }, async () => {
-  const design = designOf('blinky');
+  const design = designOf('blinky-fpga');
   const opts = { family: 'spartan3e', run: yosysNode, effort: 'normal' };
   const a = await synthesizeOpen(design, opts);
   const b = await synthOpen.synthesizeVerilog(synthesisInput(design), opts);

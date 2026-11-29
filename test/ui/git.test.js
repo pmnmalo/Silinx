@@ -21,7 +21,7 @@ function bare(name) {
   sh(dir, 'init', '--quiet', '--bare');
   sh(dir, 'symbolic-ref', 'HEAD', 'refs/heads/main');
   const seed = path.join(tmp, 'seed', name);
-  fs.cpSync(path.join(ROOT, 'examples', 'blinky'), seed, { recursive: true });
+  fs.cpSync(path.join(ROOT, 'examples', 'blinky-fpga'), seed, { recursive: true });
   sh(seed, 'init', '--quiet');
   sh(seed, 'symbolic-ref', 'HEAD', 'refs/heads/main');
   sh(seed, 'add', '-A');
@@ -142,7 +142,7 @@ uiTest('#3195 Open from GitHub Repository…, the marks, Commit…, Push and Pul
   await page.waitNoDialog();
   const id = `git:${first}:src/counter.v`;
   await page.waitFor((i) => !!window.SilinxApp.S.docs.find((d) => d.id === i)?.editor, [id], { what: 'the file as it was' });
-  assert.equal(await page.eval((i) => window.SilinxApp.S.docs.find((d) => d.id === i).editor.getValue(), id), fs.readFileSync(path.join(ROOT, 'examples', 'blinky', 'src', 'counter.v'), 'utf8'));
+  assert.equal(await page.eval((i) => window.SilinxApp.S.docs.find((d) => d.id === i).editor.getValue(), id), fs.readFileSync(path.join(ROOT, 'examples', 'blinky-fpga', 'src', 'counter.v'), 'utf8'));
   assert.deepEqual(await page.eval(() => {
     const b = [...document.querySelectorAll('.gen-banner.read-only')].find((e) => /as it was/.test(e.textContent));
     return [b.textContent.replace(/[0-9a-f]{7} \(\d{4}-\d\d-\d\d\)/, 'X'), b === b.parentElement.lastElementChild, b.parentElement.classList.contains('editor-bar')];
@@ -152,7 +152,7 @@ uiTest('#3195 Open from GitHub Repository…, the marks, Commit…, Push and Pul
 }, { timeout: 120000 });
 
 uiTest('#3195 the Design pane\'s project menu: the Git commands (the Silinx interface has no File menu); Store Project in a GitHub Repository…; in Portuguese', E, async (page) => {
-  await page.eval(async () => { const { api } = await import('/js/api.js'); await api.createProject({ name: 'fresh', template: 'gates' }); });
+  await page.eval(async () => { const { api } = await import('/js/api.js'); await api.createProject({ name: 'fresh', template: 'gates-fpga' }); });
   await page.openProject('fresh');
   const gitItems = async () => {
     await page.treeRow('#hier', 'fresh', { right: true });
@@ -222,7 +222,7 @@ uiTest('#3534 #4619 Store Project in a GitHub Repository… in the Collaboration
   await page.leftTab('collab');
   await page.waitFor(() => [...document.querySelectorAll('#collab-page .entry a')].some((a) => a.textContent === 'Open from GitHub Repository…'), [], { what: 'the Collaboration tab' });
   assert.deepEqual(await repoCommands(page), ['Open from GitHub Repository…', 'Store Project in a GitHub Repository… (disabled)']);
-  await page.eval(async () => { const { api } = await import('/js/api.js'); await api.createProject({ name: 'startgit', template: 'gates' }); });
+  await page.eval(async () => { const { api } = await import('/js/api.js'); await api.createProject({ name: 'startgit', template: 'gates-fpga' }); });
   await page.openProject('startgit');
   await page.leftTab('start');
   await page.waitFor(() => document.getElementById('start-page').hasAttribute('data-project'), [], { what: 'the commands enabled' });

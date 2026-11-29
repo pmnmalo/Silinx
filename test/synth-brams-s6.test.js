@@ -45,7 +45,7 @@ endmodule
 // Regression (#2130): the stopwatch's lap memory (512 x 14) was a RAMB8BWER on the Nexys3 and the Atlys; 1024 x 14 since
 // #2321 (ISE's own XST took the 9K half too), one RAMB16BWER whichever the rule
 test('the stopwatch\'s lap memory on the Spartan-6: one RAMB16BWER, no RAMB8BWER, no warning', { timeout: 300000 }, async () => {
-  const r = await synthesizeVerilog(example('stopwatch'), { family: 'spartan6', run: yosysNode });
+  const r = await synthesizeVerilog(example('stopwatch-fpga'), { family: 'spartan6', run: yosysNode });
   const c = types(r.files[`${r.top}.json`], r.top);
   assert.equal(c.RAMB16BWER, 1);
   assert.equal(c.RAMB8BWER, undefined);
@@ -66,7 +66,7 @@ test('a memory that fits half a block RAM: a RAMB16BWER on Silinx\'s rule, a RAM
 // The reference: synth_xilinx -family xc6s whole. The same steps on Yosys's own rule give its netlist byte for byte (the
 // split changes nothing), and on Silinx's rule too for a design with no memory a 9K half would take
 test('the memory step split out of synth_xilinx: the same netlist as synth_xilinx whole (blinky, clock, stopwatch; a 9K memory on Yosys\'s rule)', { timeout: 300000 }, async () => {
-  const designs = [...['blinky', 'clock', 'stopwatch'].map(name => ({ name, ...example(name) })), { name: 'laps', text: LAPS, top: 'laps' }];
+  const designs = [...['blinky-fpga', 'clock-fpga', 'stopwatch-fpga'].map(name => ({ name, ...example(name) })), { name: 'laps', text: LAPS, top: 'laps' }];
   for (const { name, text, top } of designs) {
     const synth = `synth_xilinx -family xc6s -ise -flatten -top ${top}`;
     const whole = await synthJson(text, top, synth);

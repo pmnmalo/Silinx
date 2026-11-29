@@ -69,7 +69,7 @@ const pinsInText = (text) => {
 const pmodOf = (board, pin) => board.resources.find((r) => r.group === 'Headers' && r.pins.includes(pin))?.label.match(/^Pmod (\w+)|^(Shield)/).slice(1).find(Boolean).toUpperCase();
 
 for (const [board, variant] of [['zybo-z7', '20'], ['zybo-z7', '10'], ['arty-z7', '20'], ['arty-s7', '50']]) {
-  for (const name of ['stopwatch', 'pong', 'micro80', 'vga']) {
+  for (const name of ['stopwatch-fpga', 'pong-fpga', 'micro80-fpga', 'vga-fpga']) {
     test(`#5641 ${name} on the ${board}-${variant}: its ports on the Pmods modules of their kind, on the pins its constraints give them, no bit unwired`, () => {
       const t = exampleBoard(name, { board, variant }), ex = example(name), { text, device } = exampleUcf(name, t);
       const b = boardOf(t.board, variant), d = designOf(ex.design, ex.project.top);
@@ -98,7 +98,7 @@ const digitsOf = (st) => st.prev.digits.map((d) => (d ? (DIGITS[d.seg.map(Math.r
 
 for (const [board, variant] of [['zybo-z7', '20'], ['arty-z7', '10']]) {
   test(`#5641 stopwatch on the ${board}-${variant}: its display on the Pmods, BTN0 starts and stops it, SW0 resets it, on both engines`, async () => {
-    const t = exampleBoard('stopwatch', { board, variant }), ex = example('stopwatch'), { text, device } = exampleUcf('stopwatch', t);
+    const t = exampleBoard('stopwatch-fpga', { board, variant }), ex = example('stopwatch-fpga'), { text, device } = exampleUcf('stopwatch-fpga', t);
     const b = await engines({ sources: ex.design, top: ex.project.top, generics: { CS: 20, STABLE: 4, REFRESH: 4 }, assignments: readPins(device, text).assignments, board: boardOf(t.board, variant) });
     assert.deepEqual([b.cb.clock, b.period, b.wiring.unmapped], ['clk', 8000, []]);
     const show = (n) => { const st = b.window(n); assert.deepEqual(shown(st.cb), shown(st.ev)); return digitsOf(st.ev); };

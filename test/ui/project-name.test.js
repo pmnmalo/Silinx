@@ -67,7 +67,7 @@ uiTest('#3538 New Project wizard: the server\'s name rule and message, in Portug
 });
 
 uiTest('#3538 Import Project…, Silinx and Xilinx ISE: the name suggested from 2026-lab.zip is p_2026-lab, and the project is made', E, async (page) => {
-  await makeProject(env, { name: 'NameSrc', template: 'blinky', board: 'basys2' });
+  await makeProject(env, { name: 'NameSrc', template: 'blinky-fpga', board: 'basys2' });
   await page.openProject('NameSrc');
   await exportZip(page, 'silinx');
   const zip = path.join(env.tmp, '2026-lab.zip');

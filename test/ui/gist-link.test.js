@@ -32,7 +32,7 @@ const open = (page, hash) => page.eval(async (h) => { const m = await import('/j
 
 uiTest('#3223 Copy Link: the full link or a short one (a secret gist); the short link opened again; a wrong key, a deleted gist', E, async (page) => {
   await fakeApi(page);
-  await page.eval(async () => { const { api } = await import('/js/api.js'); await api.createProject({ name: 'lamp', template: 'blinky' }); });
+  await page.eval(async () => { const { api } = await import('/js/api.js'); await api.createProject({ name: 'lamp', template: 'blinky-fpga' }); });
   await page.openProject('lamp');
   await startCopy(page);
   await page.waitDialog('Share Project');
@@ -82,7 +82,7 @@ uiTest('#3223 Copy Link: the full link or a short one (a secret gist); the short
 }, { timeout: 120000 });
 
 uiTest('#3223 Copy Link\'s short link in Portuguese', E, async (page) => {
-  await page.eval(async () => { const { api } = await import('/js/api.js'); await api.createProject({ name: 'luz', template: 'gates' }); });
+  await page.eval(async () => { const { api } = await import('/js/api.js'); await api.createProject({ name: 'luz', template: 'gates-fpga' }); });
   await page.openProject('luz');
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
   await startCopy(page);
@@ -117,7 +117,7 @@ uiTest('#3223 Copy Link\'s short link in Portuguese', E, async (page) => {
 // link refused when it is opened; making a short link deletes the expired ones of the account (the server's GH_TOKEN)
 uiTest('#3629 Copy Link: a short link that expires; an expired one refused; the expired gists deleted', E, async (page) => {
   await fakeApi(page);
-  await page.eval(async () => { const { api } = await import('/js/api.js'); await api.createProject({ name: 'dial', template: 'blinky' }); });
+  await page.eval(async () => { const { api } = await import('/js/api.js'); await api.createProject({ name: 'dial', template: 'blinky-fpga' }); });
   await page.openProject('dial');
   // a short link of the account that expired yesterday, made ten days ago: opening it refused
   const old = await page.eval(async (t) => {
@@ -160,7 +160,7 @@ uiTest('#3635 Short Links…: listed, the one made here copied again, the expire
     const ids = (await api.gistList()).map((g) => g.id);
     if (ids.length) await api.gistDelete({ ids });
     localStorage.removeItem('silinx.short-links');
-    await api.createProject({ name: 'beam', template: 'blinky' });
+    await api.createProject({ name: 'beam', template: 'blinky-fpga' });
   });
   await page.openProject('beam');
   await startCopy(page);
@@ -277,10 +277,10 @@ uiTest('#3995 Share Project\'s short link: the GitHub account and the project\'s
   await page.eval(async () => {
     const { api } = await import('/js/api.js');
     for (const [name, repo] of [['shut', 'secret'], ['ajar', 'open'], ['lost', 'gone']]) {
-      await api.createProject({ name, template: 'gates' });
+      await api.createProject({ name, template: 'gates-fpga' });
       await api.gitInit(name, `https://github.com/student/${repo}`);
     }
-    await api.createProject({ name: 'alone', template: 'gates' });
+    await api.createProject({ name: 'alone', template: 'gates-fpga' });
   });
   assert.equal(await account('shut'), 'Signed in to GitHub as student; the project is in the repository student/secret (private).');
   assert.equal(await account('ajar'), 'Signed in to GitHub as student; the project is in the repository student/open (public).');

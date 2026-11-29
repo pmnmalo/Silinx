@@ -28,7 +28,7 @@ const lines = t => t.split('\n').filter(l => !/^\[End of untrusted/.test(l) && l
 
 test('#5755 set_design_properties mode: Circuit → Board with a board, its constraints from the board\'s pins; nothing lost', async () => {
   await ok('new_project', { name: 'c1', mode: 'circuit' });
-  await ok('write_file', { project: 'c1', path: 'src/traffic.fsm.json', text: fs.readFileSync('examples/traffic/src/traffic.fsm.json', 'utf8') });
+  await ok('write_file', { project: 'c1', path: 'src/traffic.fsm.json', text: fs.readFileSync('examples/traffic-fpga/src/traffic.fsm.json', 'utf8') });
   await ok('set_top', { project: 'c1', top: 'traffic' });
   const r = await ok('set_design_properties', { project: 'c1', mode: 'board', board: 'basys2' });
   assert.deepEqual(lines(r.text), ['c1: Board now (nothing lost).', '  its board basys2', '  its constraints file constraints/top.ucf, to be written']);
@@ -43,7 +43,7 @@ test('#5755 set_design_properties mode: Circuit → Board with a board, its cons
 });
 
 test('#5755 set_design_properties mode: blinky Board → System → Board, its board the first node and back, its files moved and kept', async () => {
-  await ok('new_project_from_example', { name: 'b1', example: 'blinky' });
+  await ok('new_project_from_example', { name: 'b1', example: 'blinky-fpga' });
   const r = await ok('set_design_properties', { project: 'b1', mode: 'system' });
   assert.deepEqual(lines(r.text), ['b1: System now (nothing lost).', '  its board the System\'s first node, fpga (basys2)', '  its files moved into the node\'s folder, fpga/ (constraints, sim, src)', '  its System document b1.sys.json written']);
   assert.deepEqual([there('b1', 'src'), there('b1', 'fpga/src/top.vhd'), there('b1', 'fpga/constraints/top.ucf'), there('b1', 'b1.sys.json')], [false, true, true, true]);
@@ -103,7 +103,7 @@ test('#6265 regression: a Zybo Z7 Board project\'s PS program follows set_design
 });
 
 test('#6264 regression: blinky Board → Circuit: its top, a module that left with its HDL, becomes the view\'s one root (the ASM chart\'s speed_ctrl), said; Check Syntax then finds it; its test bench said kept', async () => {
-  await ok('new_project_from_example', { example: 'blinky', name: 'b6264' });
+  await ok('new_project_from_example', { example: 'blinky-fpga', name: 'b6264' });
   const r = await ok('set_design_properties', { project: 'b6264', mode: 'circuit', confirm: true });
   assert.deepEqual(lines(r.text).filter(l => /^(INFO|WARNING: lost: the unit)/.test(l)), [
     'WARNING: lost: the unit under test of its HDL test bench sim/tb_top.vhd, when it is one of these sources (the test bench stays: give it another, Test Bench Wizard)',

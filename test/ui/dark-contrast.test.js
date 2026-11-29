@@ -149,7 +149,7 @@ for (const theme of ['dark', 'light']) {
 
   uiTest(`${theme} theme: a project (gates): panes, HDL editor, Check Syntax and its help, schematic editor, Symbol Info, live simulation, summary, pin planner, iMPACT, dialogs`, E, async (page) => {
     page.dialogAnswer = false;
-    await makeProject(env, { name: `Gates_${theme}`, template: 'gates', files: { 'src/latch.vhd': LATCH } });
+    await makeProject(env, { name: `Gates_${theme}`, template: 'gates-fpga', files: { 'src/latch.vhd': LATCH } });
     const { check, bad } = await themed(page, theme);
     await page.openProject(`Gates_${theme}`);
     await check('Design pane');
@@ -327,7 +327,7 @@ for (const theme of ['dark', 'light']) {
   });
 
   uiTest(`${theme} theme: blinky's RTL Schematic, ISim and the board emulator`, E, async (page) => {
-    await makeProject(env, { name: `Blinky_${theme}`, template: 'blinky' });
+    await makeProject(env, { name: `Blinky_${theme}`, template: 'blinky-fpga' });
     const { check, bad } = await themed(page, theme);
     await page.openProject(`Blinky_${theme}`);
     await page.treeRow('#procs', 'View RTL Schematic', { dbl: true, exact: true });
@@ -348,7 +348,7 @@ for (const theme of ['dark', 'light']) {
   uiTest(`${theme} theme: blinky built with the Silinx toolchain: summary, reports, Technology Schematic, FPGA view, iMPACT`, E, async (page) => {
     await env.server.api('PUT', '/api/toolchain', { mode: 'silinx' });
     try {
-      await makeProject(env, { name: `Built_${theme}`, template: 'blinky' });
+      await makeProject(env, { name: `Built_${theme}`, template: 'blinky-fpga' });
       const { check, bad } = await themed(page, theme);
       await page.openProject(`Built_${theme}`);
       await page.treeRow('#procs', 'Generate Programming File', { dbl: true, exact: true });

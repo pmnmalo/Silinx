@@ -2,7 +2,7 @@
 
 [User's guide](README.md) · [Circuits, the guide](circuits.md)
 
-![The breadboard example: 74LS chips wired on a breadboard](../../images/circuit.webp)
+![The breadboard-fpga example: 74LS chips wired on a breadboard](../../images/circuit.webp)
 
 A circuit is a drawing of real integrated circuits (74xx TTL, 4000 CMOS), switches, buttons, LEDs and displays, wired
 on breadboards or without one, as a student builds it on the bench, and simulated live: a click on a switch, and the
@@ -510,7 +510,7 @@ Project, the UCF) matches them by name as every example's `led`, `sw`, `btn`, `c
 missing (its bits 0 to its last), one with inputs and outputs, one named as a scalar port, and a bus's bit on a part of
 several ports (a DIP switch, a display: their ports are `<label>_<k>`).
 
-**The example** `breadboard` (`examples/breadboard`): 74LS chips on a full breadboard, a button's presses counted by a
+**The example** `breadboard` (`examples/breadboard-fpga`): 74LS chips on a full breadboard, a button's presses counted by a
 74161 on LD3..LD0, up to 15 (the button synchronised by a 74194 shift register, its four stages on LD4..LD7, its
 rising edge `QB and (QB xor QC)` by a 7486 and a 7408, whose other gates stop the count at the 74161's RCO), SW0 clearing
 them; its test bench runs the simulation's model; the Silinx toolchain and ISE build it on every board with no warning.

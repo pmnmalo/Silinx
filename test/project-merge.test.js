@@ -49,7 +49,7 @@ test('every example merged with itself, three-way and two-way: every file the sa
 
 test('a project split by module: each one\'s files taken or kept (VHDL and Verilog), a file added there and its entry in the files\' list', async () => {
   const v = 'module extra(input a, output y); assign y = ~a; endmodule\n';
-  const s = await sides('traffic',
+  const s = await sides('traffic-fpga',
     (m) => { m.files['src/sevenseg.v'] += '// mine\n'; m.files['src/mine.vhd'] = '-- mine\n'; m.json.files.push({ path: 'src/mine.vhd', lang: 'vhdl', role: 'design' }); },
     (t) => { t.files['src/timer.vhd'] += '-- theirs\n'; t.files['src/extra.v'] = v; t.json.files.push({ path: 'src/extra.v', lang: 'verilog', role: 'design' }); });
   const cmp = compareProjects(s);
@@ -62,7 +62,7 @@ test('a project split by module: each one\'s files taken or kept (VHDL and Veril
 });
 
 test('two people change one HDL file: the same lines a conflict per hunk (Mine, Theirs, Both, a text) or of the whole file; unresolved, nothing merged', async () => {
-  const s = await sides('traffic', (m) => { m.files['src/timer.vhd'] += '-- mine\n'; }, (t) => { t.files['src/timer.vhd'] += '-- theirs\n'; });
+  const s = await sides('traffic-fpga', (m) => { m.files['src/timer.vhd'] += '-- mine\n'; }, (t) => { t.files['src/timer.vhd'] += '-- theirs\n'; });
   const cmp = compareProjects(s);
   const T = s.ancestor.files['src/timer.vhd'], n = T.split('\n').length;
   assert.deepEqual(states(cmp), { 'src/timer.vhd': 'conflict' });
@@ -84,7 +84,7 @@ test('two people change one HDL file: the same lines a conflict per hunk (Mine, 
 });
 
 test('#4214 two people change one HDL file apart: merged by its lines, no conflict (VHDL and Verilog), the merge checked and elaborated', async () => {
-  const s = await sides('traffic',
+  const s = await sides('traffic-fpga',
     (m) => { m.files['src/timer.vhd'] = `-- mine\n${m.files['src/timer.vhd']}`; m.files['src/sevenseg.v'] = m.files['src/sevenseg.v'].replace("4'd7:  seg = 7'b1111000;", "4'd7:  seg = 7'b1011000;"); },
     (t) => { t.files['src/timer.vhd'] = t.files['src/timer.vhd'].replace('CARS_S   : integer := 5;', 'CARS_S   : integer := 6;'); t.files['src/sevenseg.v'] += '// theirs\n'; });
   const cmp = compareProjects(s);
@@ -106,7 +106,7 @@ test('#4214 two people change one HDL file apart: merged by its lines, no confli
 
 test('#4214 a file renamed on one side and changed on the other: merged as a rename, the old one removed; either side', async () => {
   const V = 'src/timer.vhd';
-  const s = await sides('traffic', (m) => { m.files[V] = `-- mine\n${m.files[V]}`; }, (t) => { t.files['rtl/timer.vhd'] = t.files[V].replace('CARS_S   : integer := 5;', 'CARS_S   : integer := 6;'); delete t.files[V]; });
+  const s = await sides('traffic-fpga', (m) => { m.files[V] = `-- mine\n${m.files[V]}`; }, (t) => { t.files['rtl/timer.vhd'] = t.files[V].replace('CARS_S   : integer := 5;', 'CARS_S   : integer := 6;'); delete t.files[V]; });
   const cmp = compareProjects(s);
   assert.deepEqual(states(cmp), { 'rtl/timer.vhd': 'merged', [V]: 'renamed' });
   assert.deepEqual(cmp.files.filter((f) => f.rename || f.renamedTo).map((f) => [f.path, f.rename ?? f.renamedTo]), [['rtl/timer.vhd', { from: V, side: 'theirs' }], [V, 'rtl/timer.vhd']]);
@@ -114,13 +114,13 @@ test('#4214 a file renamed on one side and changed on the other: merged as a ren
   const m = await mergeProjects(cmp);
   assert.deepEqual([m.write, m.remove], [{ 'rtl/timer.vhd': s.mine.files[V].replace('CARS_S   : integer := 5;', 'CARS_S   : integer := 6;') }, [V]]);
   // renamed here, changed there: there's change merged into the file here; nothing removed (it is gone here already)
-  const r = await sides('traffic', (m) => { m.files['hdl/timer.vhd'] = `-- mine\n${m.files[V]}`; delete m.files[V]; }, (t) => { t.files[V] = t.files[V].replace('CARS_S   : integer := 5;', 'CARS_S   : integer := 6;'); });
+  const r = await sides('traffic-fpga', (m) => { m.files['hdl/timer.vhd'] = `-- mine\n${m.files[V]}`; delete m.files[V]; }, (t) => { t.files[V] = t.files[V].replace('CARS_S   : integer := 5;', 'CARS_S   : integer := 6;'); });
   const c2 = compareProjects(r);
   assert.deepEqual(states(c2), { 'hdl/timer.vhd': 'merged', [V]: 'renamed' });
   const m2 = await mergeProjects(c2);
   assert.deepEqual([m2.write, m2.remove], [{ 'hdl/timer.vhd': r.mine.files['hdl/timer.vhd'].replace('CARS_S   : integer := 5;', 'CARS_S   : integer := 6;') }, []]);
   // renamed and the same lines changed: a conflict per hunk at the new path
-  const c = await sides('traffic', (m) => { m.files[V] = m.files[V].replace('CARS_S   : integer := 5;', 'CARS_S   : integer := 8;'); }, (t) => { t.files['rtl/timer.vhd'] = t.files[V].replace('CARS_S   : integer := 5;', 'CARS_S   : integer := 6;'); delete t.files[V]; });
+  const c = await sides('traffic-fpga', (m) => { m.files[V] = m.files[V].replace('CARS_S   : integer := 5;', 'CARS_S   : integer := 8;'); }, (t) => { t.files['rtl/timer.vhd'] = t.files[V].replace('CARS_S   : integer := 5;', 'CARS_S   : integer := 6;'); delete t.files[V]; });
   const c3 = compareProjects(c);
   assert.deepEqual(states(c3), { 'rtl/timer.vhd': 'conflict', [V]: 'renamed' });
   assert.deepEqual(openConflicts(c3, { 'rtl/timer.vhd': {} }), [{ path: 'rtl/timer.vhd', id: 'h1' }]);
@@ -131,16 +131,16 @@ test('#4214 a file renamed on one side and changed on the other: merged as a ren
 test('#6083 a drawing\'s generated HDL file that only gained its silinx-sync line (#5872) is no change: the same, not made again', async () => {
   const H = 'src/traffic.vhd';
   const { stampHdl } = await import('../core/hdl-cache.js');
-  const text = example('traffic').files[H];
+  const text = example('traffic-fpga').files[H];
   const stamped = await stampHdl(text, '0123456789abcdef', 'vhdl'), changed = await stampHdl(`${text}-- mine\n`, '0123456789abcdef', 'vhdl');
   // mine: the project opened since, its HDL file stamped by the drawings' check; theirs: a contribution of before, as it was
-  const s = await sides('traffic', (p) => { p.files[H] = stamped; });
+  const s = await sides('traffic-fpga', (p) => { p.files[H] = stamped; });
   assert.notEqual(s.mine.files[H], s.theirs.files[H]);
   assert.deepEqual(states(compareProjects(s)), {});
   // the other way round: theirs stamped, mine not
-  assert.deepEqual(states(compareProjects(await sides('traffic', () => {}, (p) => { p.files[H] = stamped; }))), {});
+  assert.deepEqual(states(compareProjects(await sides('traffic-fpga', () => {}, (p) => { p.files[H] = stamped; }))), {});
   // a change of its body on both sides is still one: made again from the drawing
-  assert.deepEqual(states(compareProjects(await sides('traffic', (p) => { p.files[H] = changed; }, (p) => { p.files[H] = `${text}-- theirs\n`; }))), { [H]: 'generated' });
+  assert.deepEqual(states(compareProjects(await sides('traffic-fpga', (p) => { p.files[H] = changed; }, (p) => { p.files[H] = `${text}-- theirs\n`; }))), { [H]: 'generated' });
 });
 
 test('one state diagram on both sides: different objects merged (both sides\' new states kept), its HDL file made again; the same object a conflict of its own', async () => {
@@ -153,7 +153,7 @@ test('one state diagram on both sides: different objects merged (both sides\' ne
     p.files[F] = json(d);
     p.files['src/traffic.vhd'] = `-- made from ${side}'s drawing\n`;
   };
-  const s = await sides('traffic', edit('mine', 700), edit('theirs', 900));
+  const s = await sides('traffic-fpga', edit('mine', 700), edit('theirs', 900));
   const cmp = compareProjects(s);
   assert.deepEqual(states(cmp), { [F]: 'merged', 'src/traffic.vhd': 'generated' });
   const m = await mergeProjects(cmp);
@@ -162,7 +162,7 @@ test('one state diagram on both sides: different objects merged (both sides\' ne
   assert.equal(d.transitions[0].cond, 'night or req');
   assert.deepEqual([m.regenerate, m.write['src/traffic.vhd']], [[F], undefined]);
   // the same object both changed: its own conflict, chosen per object
-  const s2 = await sides('traffic', (p) => { const x = JSON.parse(p.files[F]); x.transitions[0].cond = 'night and req'; p.files[F] = json(x); }, (p) => { const x = JSON.parse(p.files[F]); x.transitions[0].cond = 'night or req'; p.files[F] = json(x); });
+  const s2 = await sides('traffic-fpga', (p) => { const x = JSON.parse(p.files[F]); x.transitions[0].cond = 'night and req'; p.files[F] = json(x); }, (p) => { const x = JSON.parse(p.files[F]); x.transitions[0].cond = 'night or req'; p.files[F] = json(x); });
   const c2 = compareProjects(s2);
   assert.deepEqual(c2.files.find((f) => f.path === F).conflicts, [{ id: 'transitions/t1', label: 'transitions t1', mine: 'changed (cond)', theirs: 'changed (cond)' }]);
   assert.deepEqual(openConflicts(c2), [{ path: F, id: 'transitions/t1' }]);
@@ -171,19 +171,19 @@ test('one state diagram on both sides: different objects merged (both sides\' ne
 });
 
 test('silinx.json on both sides: its files\' list by path, a field one side changed taken, one both changed a conflict; the board\'s', async () => {
-  const s = await sides('traffic', (m) => { m.json.board = 'nexys2'; m.json.impl.optLevel = 2; }, (t) => { t.json.board = 'basys2-100'; t.json.simTop = 'tb_other'; t.json.impl.optMode = 'Area'; });
+  const s = await sides('traffic-fpga', (m) => { m.json.board = 'nexys2'; m.json.impl.optLevel = 2; }, (t) => { t.json.board = 'basys2-100'; t.json.simTop = 'tb_other'; t.json.impl.optMode = 'Area'; });
   const cmp = compareProjects(s);
   assert.deepEqual(cmp.project.conflicts, [{ field: 'board', mine: 'nexys2', theirs: 'basys2-100' }]);
   assert.deepEqual(openConflicts(cmp), [{ path: 'silinx.json', field: 'board' }]);
   const m = await mergeProjects(cmp, { 'silinx.json': { board: 'theirs' } });
   assert.deepEqual([m.json.board, m.json.simTop, m.json.impl.optLevel, m.json.impl.optMode, m.taken], ['basys2-100', 'tb_other', 2, 'Area', ['silinx.json']]);
   // (never the contribution's id, origin or trust)
-  const t = await sides('traffic', () => {}, (x) => { Object.assign(x.json, { id: crypto.randomUUID(), origin: { id: 'a' }, trusted: true, madeBy: 'editor' }); });
+  const t = await sides('traffic-fpga', () => {}, (x) => { Object.assign(x.json, { id: crypto.randomUUID(), origin: { id: 'a' }, trusted: true, madeBy: 'editor' }); });
   assert.deepEqual([(await mergeProjects(compareProjects(t))).taken, compareProjects(t).project.conflicts], [[], []]);
 });
 
 test('an old copy: the project\'s changes since kept, the copy\'s taken; a file it removed, removed with its entry', async () => {
-  const base = example('stopwatch');
+  const base = example('stopwatch-fpga');
   const { snapshot } = await giveCopy(base.json, base.files);
   const mine = clone(base), theirs = clone(base);
   const [a, b] = Object.keys(base.files).filter((p) => /\.(vhd|v)$/.test(p) && p.startsWith('src/'));

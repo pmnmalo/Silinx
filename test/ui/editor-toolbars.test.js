@@ -28,9 +28,9 @@ const look = (page, bar, btn) => page.eval((b, x) => {
 const shot = async (page, name) => { if (process.env.SILINX_SHOTS) await page.screenshot(`${process.env.SILINX_SHOTS}/${name}-${process.env.SILINX_UI_INTERFACE || 'silinx'}.png`); };
 
 uiTest('#2505 the editors\' toolbars and side panels as the Schematic editor\'s', E, async (page) => {
-  await makeProject(env, { name: 'BarsT', template: 'traffic', files: { 'src/net.pn.json': JSON.stringify(newPetri('net')), 'src/half_adder.circ.json': JSON.stringify(halfAdder()) } });
-  await makeProject(env, { name: 'BarsB', template: 'blinky' });
-  await makeProject(env, { name: 'BarsG', template: 'gates' });
+  await makeProject(env, { name: 'BarsT', template: 'traffic-fpga', files: { 'src/net.pn.json': JSON.stringify(newPetri('net')), 'src/half_adder.circ.json': JSON.stringify(halfAdder()) } });
+  await makeProject(env, { name: 'BarsB', template: 'blinky-fpga' });
+  await makeProject(env, { name: 'BarsG', template: 'gates-fpga' });
   await page.setViewport(1440, 900);
   await page.openProject('BarsG');
   await open(page, 'src/gates.sch.json', 'the schematic', '.se-toolbar');
@@ -58,7 +58,7 @@ uiTest('#2505 the editors\' toolbars and side panels as the Schematic editor\'s'
 }, { timeout: 180000 });
 
 uiTest('#2505 the FSM: no HDL button; the Petri net: its zooms; the main toolbar\'s Undo undoes', E, async (page) => {
-  await makeProject(env, { name: 'BarsZ', template: 'traffic', files: { 'src/net.pn.json': JSON.stringify(newPetri('net')) } });
+  await makeProject(env, { name: 'BarsZ', template: 'traffic-fpga', files: { 'src/net.pn.json': JSON.stringify(newPetri('net')) } });
   await page.setViewport(1440, 900);
   await page.openProject('BarsZ');
   await open(page, 'src/traffic.fsm.json', 'the FSM', '.fsm-toolbar');
@@ -88,7 +88,7 @@ uiTest('#2505 the FSM: no HDL button; the Petri net: its zooms; the main toolbar
 });
 
 uiTest('#2505 the Algebra editor: no Undo or Redo of its own, its menu an icon and a label', E, async (page) => {
-  await makeProject(env, { name: 'BarsA', template: 'traffic' });
+  await makeProject(env, { name: 'BarsA', template: 'traffic-fpga' });
   await page.setViewport(1440, 900);
   await page.openProject('BarsA');
   await open(page, 'src/lamps.bool.json', 'the Algebra editor', '.tt-toolbar');
@@ -106,8 +106,8 @@ uiTest('#2505 the Algebra editor: no Undo or Redo of its own, its menu an icon a
 });
 
 uiTest('#2505 the Petri net, FSM and ASM side panels fold to a strip and expand, as the schematic\'s; remembered; Portuguese', E, async (page) => {
-  await makeProject(env, { name: 'BarsF', template: 'traffic', files: { 'src/net.pn.json': JSON.stringify(newPetri('net')), 'src/half_adder.circ.json': JSON.stringify(halfAdder()) } });
-  await makeProject(env, { name: 'BarsFB', template: 'blinky' });
+  await makeProject(env, { name: 'BarsF', template: 'traffic-fpga', files: { 'src/net.pn.json': JSON.stringify(newPetri('net')), 'src/half_adder.circ.json': JSON.stringify(halfAdder()) } });
+  await makeProject(env, { name: 'BarsFB', template: 'blinky-fpga' });
   await page.setViewport(1440, 900);
   const state = () => page.eval((d) => {
     const e = document.querySelector(`${d} .asm-editor`), b = e.querySelector('.asm-side .asm-fold');
@@ -142,10 +142,10 @@ uiTest('#2505 the Petri net, FSM and ASM side panels fold to a strip and expand,
 
 // (#2763) every editor's status line: its last line, the Schematic editor's look, what it says; its toolbar says none of it
 uiTest('#2763 the drawing editors\' status line, as the Schematic\'s: their counts and encoding there, not in their toolbars; Portuguese', E, async (page) => {
-  await makeProject(env, { name: 'StatT', template: 'traffic', files: { 'src/net.pn.json': JSON.stringify(newPetri('net')), 'src/half_adder.circ.json': JSON.stringify(halfAdder()),
+  await makeProject(env, { name: 'StatT', template: 'traffic-fpga', files: { 'src/net.pn.json': JSON.stringify(newPetri('net')), 'src/half_adder.circ.json': JSON.stringify(halfAdder()),
     'src/pwm_regs.regs.json': writeRegmap({ name: 'pwm_regs', bus: 'spi', registers: [{ name: 'duty', addr: 0, width: 8, access: 'rw' }, { name: 'count', addr: 1, width: 12, access: 'ro' }] }) } });
-  await makeProject(env, { name: 'StatB', template: 'blinky' });
-  await makeProject(env, { name: 'StatG', template: 'gates' });
+  await makeProject(env, { name: 'StatB', template: 'blinky-fpga' });
+  await makeProject(env, { name: 'StatG', template: 'gates-fpga' });
   await page.setViewport(1440, 900);
   const line = (page, root) => page.eval((r) => {
     const el = document.querySelector(r), st = el.querySelectorAll('.doc-status'), c = getComputedStyle(st[0]);

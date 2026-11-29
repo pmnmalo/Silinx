@@ -1,4 +1,4 @@
-// The vga example (examples/vga, #450) on the Board Emulator's VGA monitor (core/vga.js, #420): its whole
+// The vga example (examples/vga-fpga, #450) on the Board Emulator's VGA monitor (core/vga.js, #420): its whole
 // frames, as the compiled engine runs the design with the UCF Silinx's board pin assignment writes, against
 // the picture computed here from what the example describes (the colour bars in a white frame, the square in
 // their opposite colours); 640x480 at 60 Hz with no warnings; the buttons and SW0 move the square, which stops
@@ -24,7 +24,7 @@ const ucfPort = (p) => { const t = p.sig.t, bus = t.w > 1 || (t.kind === 'logic'
 // (model: the Post-Synthesis Simulation Model's netlist of UNISIM primitives instead of the RTL, scalarized as
 // the emulator reads it, #561)
 async function emulate(target, { model = false } = {}) {
-  const ex = example('vga');
+  const ex = example('vga-fpga');
   const r = resolveBoard(target.board, { variant: target.variant });
   const board = { id: target.board, name: r.board.name, device: r.device, resources: r.resources };
   let design = designOf(ex.design, ex.project.top);
@@ -34,7 +34,7 @@ async function emulate(target, { model = false } = {}) {
     design = designOf([{ path: `${top}_synthesis.vhd`, lang: 'vhdl', role: 'design', text: scalarizeNetlist(m.vhdl) }], top);
   }
   const { json, top } = await netlistOf(design, { run: yosysNode });
-  const ucf = exampleUcf('vga', target).text;
+  const ucf = exampleUcf('vga-fpga', target).text;
   const wiring = boardWiring({ ports: design.top.ports, assignments: parseUcf(ucf, { ports: design.top.ports.map(ucfPort) }).assignments, board });
   wiring.clocks = emulatorClocks(wiring, design.top.ports);
   const cb = new CompiledBoard({ json, top, design, wiring, clock: 'clk', period: wiring.clocks[0].period, board });

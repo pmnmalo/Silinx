@@ -49,12 +49,12 @@ test('every example on every DE board: a QSF of every port bit, the board\'s pin
         assert.ok(pinOf.has(a.loc), `${what}: ${net} on ${a.loc}, no pin of the board`);
         assert.equal(a.iostandard.toLowerCase(), (pinOf.get(a.loc).pinIostandards?.[a.loc] || pinOf.get(a.loc).iostandard).toLowerCase(), `${what}: ${net}`);
       }
-      assert.deepEqual(m.clocks, name === 'gates' ? [] : [{ net: 'clk', period: 20, duty: 50, name: 'clk' }], what);
+      assert.deepEqual(m.clocks, name === 'gates-fpga' ? [] : [{ net: 'clk', period: 20, duty: 50, name: 'clk' }], what);
       assert.deepEqual(constraintsDiagnostics('qsf', text, { ports, top: example(name).project.top, device: r.device, board }), [], what);
     }
   }
   // the display on the GPIO header (an external module), the buttons the KEYs, the switches and LEDs the board's own
-  const qsf = QSF.read(exampleUcf('stopwatch', { board: 'de0-cv' }).text).assignments;
+  const qsf = QSF.read(exampleUcf('stopwatch-fpga', { board: 'de0-cv' }).text).assignments;
   const res = resolveBoard('de0-cv').resources, of = loc => res.find(x => x.pins.includes(loc)).name;
   assert.deepEqual(['seg<0>', 'an<0>', 'dp', 'btn<0>', 'led<0>'].map(n => of(qsf[n].loc)), ['gpio_0', 'gpio_0', 'gpio_0', 'btn', 'led']);
 });
@@ -68,11 +68,11 @@ test('every example\'s project on every DE board: its top elaborates with the bo
       const { dir, project } = exampleProject(name, t, tmp);
       assert.equal(project.constraints.endsWith('.qsf'), true, what);
       const g = await Q.generateQuartusBuild(project, dir);
-      assert.deepEqual(g.warnings, name === 'gates' ? [`no clock in ${project.constraints} (# create_clock): the Timing Analyzer has no constraint to check`] : [], what);
+      assert.deepEqual(g.warnings, name === 'gates-fpga' ? [`no clock in ${project.constraints} (# create_clock): the Timing Analyzer has no constraint to check`] : [], what);
       const build = path.join(dir, 'build'), top = project.top;
       const qsf = fs.readFileSync(path.join(build, `${top}.qsf`), 'utf8');
       assert.match(qsf, new RegExp(`\\nset_global_assignment -name DEVICE ${deviceLabel(r.device)}\\nset_global_assignment -name TOP_LEVEL_ENTITY ${top}\\n`), what);
-      assert.equal(fs.existsSync(path.join(build, `${top}.sdc`)), name !== 'gates', what);
+      assert.equal(fs.existsSync(path.join(build, `${top}.sdc`)), name !== 'gates-fpga', what);
       assert.match(fs.readFileSync(path.join(build, 'run.sh'), 'utf8'), new RegExp(`quartus_cpf .*output_files/${top}\\.sof ${top}\\${ext}; \\}`), what);
       // (the project's top as the board makes it, with the example's other sources (isqrt's C function's HDL): it elaborates, no error)
       const sources = example(name).design.map(s => (fs.existsSync(path.join(dir, s.path)) ? { ...s, text: fs.readFileSync(path.join(dir, s.path), 'utf8') } : s));
@@ -82,7 +82,7 @@ test('every example\'s project on every DE board: its top elaborates with the bo
     }
   }
   // the board's clock and its KEYs (active low) as blinky's generics
-  const { dir } = exampleProject('blinky', { board: 'de10-lite' }, tmp);
+  const { dir } = exampleProject('blinky-fpga', { board: 'de10-lite' }, tmp);
   const text = fs.readdirSync(path.join(dir, 'src')).map(f => fs.readFileSync(path.join(dir, 'src', f), 'utf8')).join('\n');
   assert.match(text, /CLK_HZ\s*:\s*integer\s*:=\s*50_000_000|parameter\s+(integer\s+)?CLK_HZ\s*=\s*50000000/);
 });

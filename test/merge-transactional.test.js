@@ -28,7 +28,7 @@ const BIN = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0
 
 // a teacher's project (gates, with a binary file), a student's copy changing two files, given back
 async function setup(teacher) {
-  await P.createProject({ name: teacher, template: 'gates' });
+  await P.createProject({ name: teacher, template: 'gates-fpga' });
   fs.mkdirSync(path.join(P.projectDir(teacher), 'doc'), { recursive: true });
   fs.writeFileSync(path.join(P.projectDir(teacher), 'doc', 'logo.png'), BIN);
   const copy = (await exportProjectZip(P, teacher, 'silinx', { copy: true })).zip;
@@ -106,7 +106,7 @@ test('#4757 a merge holds the project\'s lock: another write waits for it to end
 });
 
 test('#6239 a merge that stops halfway: the project untrusted before its first write (the files it wrote never in a trusted project)', async () => {
-  await P.createProject({ name: 'Early', template: 'gates' });
+  await P.createProject({ name: 'Early', template: 'gates-fpga' });
   fs.mkdirSync(path.join(P.projectDir('Early'), 'docs'), { recursive: true });
   put('Early', 'docs/a.txt', 'notes\n');
   const copy = (await exportProjectZip(P, 'Early', 'silinx', { copy: true })).zip;

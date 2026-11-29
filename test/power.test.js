@@ -147,14 +147,14 @@ test('the model\'s coefficients are the fit of XPower\'s reports of the examples
 test('measure-power --only: the runs measured merged into the JSON\'s', () => {
   const T = [{ board: 'basys2', variant: '100' }, { board: 'nexys2', variant: '500' }];
   const run = (example, t, mw) => ({ example, board: t.board, variant: t.variant, power: { total: mw } });
-  const old = [run('gates', T[0], 1), run('gates', T[1], 2), run('clock', T[0], 3), run('clock', T[1], 4)];
+  const old = [run('gates-fpga', T[0], 1), run('gates-fpga', T[1], 2), run('clock-fpga', T[0], 3), run('clock-fpga', T[1], 4)];
   // a new example, its targets given in another order: after the others, in the targets' order
-  assert.deepEqual(mergeRuns(old, [run('vga', T[1], 6), run('vga', T[0], 5)], ['gates', 'clock', 'vga'], T).map(r => `${r.example} ${r.variant} ${r.power.total}`),
-    ['gates 100 1', 'gates 500 2', 'clock 100 3', 'clock 500 4', 'vga 100 5', 'vga 500 6']);
+  assert.deepEqual(mergeRuns(old, [run('vga-fpga', T[1], 6), run('vga-fpga', T[0], 5)], ['gates-fpga', 'clock-fpga', 'vga-fpga'], T).map(r => `${r.example} ${r.variant} ${r.power.total}`),
+    ['gates-fpga 100 1', 'gates-fpga 500 2', 'clock-fpga 100 3', 'clock-fpga 500 4', 'vga-fpga 100 5', 'vga-fpga 500 6']);
   // an example measured again: its runs replaced where they were, the others kept
-  assert.deepEqual(mergeRuns(old, [run('gates', T[1], 20)], ['gates', 'clock'], T).map(r => r.power.total), [1, 20, 3, 4]);
+  assert.deepEqual(mergeRuns(old, [run('gates-fpga', T[1], 20)], ['gates-fpga', 'clock-fpga'], T).map(r => r.power.total), [1, 20, 3, 4]);
   // nothing measured: the JSON's runs as they were
-  assert.deepEqual(mergeRuns(old, [], ['gates', 'clock'], T), old);
+  assert.deepEqual(mergeRuns(old, [], ['gates-fpga', 'clock-fpga'], T), old);
 });
 
 // the estimate of the Silinx toolchain's own routed design (its flow, through xpwr) against XPower's of
@@ -164,7 +164,7 @@ test('measure-power --only: the runs measured merged into the JSON\'s', () => {
 // ways, #3186)
 test('the estimate on the examples: the total within ESTIMATE_ERROR_PERCENT of XPower\'s, the dynamic power within DYNAMIC_RANGE; the flow\'s report and log', { timeout: 600000 }, async () => {
   const { runs } = JSON.parse(fs.readFileSync(FIXTURE, 'utf8'));
-  for (const example of ['traffic', 'blinky', 'pong', 'vga']) {
+  for (const example of ['traffic-fpga', 'blinky-fpga', 'pong-fpga', 'vga-fpga']) {
     const x = runs.find(r => r.example === example && r.board === 'basys2' && r.variant === '250');
     const { estimate: e, report, log, top, text } = await silinxEstimate(example, { board: 'basys2', variant: '250' }, { placements: 1 });
     const err = (100 * (e.totalMw - x.power.total)) / x.power.total;

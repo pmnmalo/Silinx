@@ -67,10 +67,10 @@ test('the package\'s files: Apicula\'s wheel in its resources, the GW1N-9C\'s da
 
 test('gowin_pack on the gates example\'s routed design: Apicula 0.32\'s .fs, byte for byte; its text\'s shape', async () => {
   const routed = fs.readFileSync(new URL('gates.routed.json', FIX));
-  assert.equal(sha(routed), REF.examples.gates.routed);
+  assert.equal(sha(routed), REF.examples['gates-fpga'].routed);
   const fsText = gowinPack(JSON.parse(routed), loadChipdb(await database()));
-  assert.equal(fsText.length, REF.examples.gates.fsBytes);
-  assert.equal(sha(fsText), REF.examples.gates.fs);
+  assert.equal(fsText.length, REF.examples['gates-fpga'].fsBytes);
+  assert.equal(sha(fsText), REF.examples['gates-fpga'].fs);
   const lines = fsText.trimEnd().split('\n');
   assert.ok(lines.every(l => /^[01]+$/.test(l)));
   assert.equal(lines[0], '1'.repeat(160));
@@ -79,7 +79,7 @@ test('gowin_pack on the gates example\'s routed design: Apicula 0.32\'s .fs, byt
 test('io.nextpnr.gowin\'s pack: the same .fs from the routed text; a netlist not nextpnr-himbaechel-gowin\'s refused', async () => {
   const io = nextpnrGowinNode();
   const routed = fs.readFileSync(new URL('gates.routed.json', FIX), 'utf8');
-  assert.equal(sha(await io.pack(routed, 'GW1N-9C')), REF.examples.gates.fs);
+  assert.equal(sha(await io.pack(routed, 'GW1N-9C')), REF.examples['gates-fpga'].fs);
   assert.throws(() => gowinPack({ modules: { top: { settings: {} } } }, null), /only netlists made by nextpnr-himbaechel-gowin/);
   await assert.rejects(io.pack(routed, 'GW9X-1'), /no chip database of the GW9X-1 in apycula-/);
 });

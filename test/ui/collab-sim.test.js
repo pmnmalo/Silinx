@@ -43,7 +43,7 @@ const same = async (page, fp, what, timeout = 20000) => {
 const owner = (page, fn, ...a) => page.eval(fn, ...a);
 
 uiTest('#4002 a viewer follows the owner\'s simulation: run on, the cursor, a restart; its own click on the waves browses alone; Follow Ana catches up', E, async (page) => {
-  await makeProject(env, { name: 'GatesSim', template: 'gates' });
+  await makeProject(env, { name: 'GatesSim', template: 'gates-fpga' });
   await page.openProject('GatesSim');
   const link = await page.eval(async () => { const m = await import('/js/collab-share.js'); await m.startSharing('Ana'); return m.sharedLink(); });
   const fp = await join(link, 'Rui');

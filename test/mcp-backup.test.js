@@ -31,7 +31,7 @@ const backups = () => path.join(process.env.SILINX_CONFIG_DIR, 'backups.json');
 const recent = (b, how) => { assert.equal(b?.how, how); assert.ok(Math.abs(Date.parse(b.at) - Date.now()) < 60000, b.at); };
 
 test('project_info: where the project is stored and its last back-up; export_project as a Silinx project records one', async () => {
-  await ok('new_project_from_example', { name: 'blinky', example: 'blinky' });
+  await ok('new_project_from_example', { name: 'blinky', example: 'blinky-fpga' });
   const before = await info('blinky');
   assert.deepEqual(before.data.stored, { kind: 'folder', folder: '<workspace>/blinky' });   // (the workspace's path never in a result, #3418)
   assert.equal(before.data.lastBackup, null);
@@ -49,18 +49,18 @@ test('project_info: where the project is stored and its last back-up; export_pro
 });
 
 test('a project renamed takes its last back-up along; one deleted loses it (a new one of its name has none)', async () => {
-  await ok('new_project_from_example', { name: 'gates', example: 'gates' });
+  await ok('new_project_from_example', { name: 'gates', example: 'gates-fpga' });
   await ok('export_project', { project: 'gates', kind: 'silinx', path: out('gates-silinx.zip') });
   const was = (await info('gates')).data.lastBackup;
   await ok('rename_project', { project: 'gates', to: 'gates2' });
   assert.deepEqual((await info('gates2')).data.lastBackup, was);
   await ok('delete_project', { project: 'gates2' });
-  await ok('new_project_from_example', { name: 'gates2', example: 'gates' });
+  await ok('new_project_from_example', { name: 'gates2', example: 'gates-fpga' });
   assert.equal((await info('gates2')).data.lastBackup, null);
 });
 
 test('Export Project (.zip)…\'s route: a Silinx project with backup=1 recorded; a copy without it, or a Xilinx ISE project, not', async () => {
-  await ok('new_project_from_example', { name: 'traffic', example: 'traffic' });
+  await ok('new_project_from_example', { name: 'traffic', example: 'traffic-fpga' });
   assert.equal((await app.call('GET', '/projects/traffic/export.zip?kind=silinx&copy=1')).status, 200);
   assert.equal((await app.call('GET', '/projects/traffic/export.zip?kind=xilinx&copy=1&backup=1')).status, 200);
   assert.equal((await info('traffic')).data.lastBackup, null);

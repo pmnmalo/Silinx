@@ -12,7 +12,7 @@ MQTT links. Its design is in [SYSTEMS.md](../../SYSTEMS.md); its roadmap is #469
 
 - **New Project ▸ System.** It has no board of its own: each FPGA node of its System names its board and pins, each
   microcontroller its firmware. Start from **Empty** (its System, `<name>.sys.json`, with no node yet) or from one of
-  its examples: **uart-avr** (an Arduino and the `uart` example's FPGA linked by UART), **spi-avr**, **i2c-avr** and
+  its examples: **uart-avr** (an Arduino and the `uart-fpga` example's FPGA linked by UART), **spi-avr**, **i2c-avr** and
   **regs-avr** (an Arduino and an FPGA over SPI and I²C, the last through a register map), **uart-fpga-pic24** (the
   Explorer 16/32 and an FPGA), **adc-pmod** (a Basys2 reading a Pmod AD1 and a potentiometer, a circuit node),
   **uart-fpga-pico** (a Pico in CircuitPython), **uart-fpga-esp32** (an ESP32 in MicroPython), **uart-zynq** and

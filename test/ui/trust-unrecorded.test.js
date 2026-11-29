@@ -21,7 +21,7 @@ const problems = async (page) => (await page.consoleText()).split('\n').filter((
 
 uiTest('#4735 a project folder put in the workspace by hand: untrusted when it opens, its Trust Project button; trusted, recorded; New Project\'s trusted', E, async (page) => {
   // (a project the user makes first: recorded; the records made, a folder put there afterwards has none)
-  await env.server.api('POST', '/api/projects', { name: 'Made', template: 'blinky' });
+  await env.server.api('POST', '/api/projects', { name: 'Made', template: 'blinky-fpga' });
   assert.equal((await env.server.api('GET', '/api/projects/Made')).trusted, undefined);
   const dir = path.join(env.server.workspace, NAME);
   await fs.mkdir(path.join(dir, 'src'), { recursive: true });

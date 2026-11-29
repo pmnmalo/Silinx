@@ -19,7 +19,7 @@ import { shippedDevicePath } from '../packages/silinx-fpga/src/fpga/device-node.
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const DB_DIR = path.join(ROOT, 'packages/silinx-fpga/bitdb');
-const PJ = path.join(ROOT, 'examples/gates');
+const PJ = path.join(ROOT, 'examples/gates-fpga');
 
 test('#405 open flow parts: the mounts are the modules\'', () => {
   for (const f of [mountSimModels, mountFlowReports]) assert.equal(typeof f, 'function');

@@ -35,7 +35,7 @@ before(async () => {
   await ok('new_project', { name: 'd' });
   await ok('write_file', { project: 'd', path: 'sim/tb.vhd', text: TB });
   await ok('set_top', { project: 'd', sim_top: 'tb' });
-  await ok('new_project_from_example', { name: 'g', example: 'gates' });
+  await ok('new_project_from_example', { name: 'g', example: 'gates-fpga' });
 });
 after(() => fs.rmSync(tmp, { recursive: true, force: true }));
 

@@ -1,5 +1,5 @@
 // The device description shipped with Silinx (packages/silinx-fpga/devices/) and the whole open flow on it:
-// blinky (examples/blinky, Basys2-250) synthesized, placed and routed by nextpnr (#2756) and written as a .bit
+// blinky (examples/blinky-fpga, Basys2-250) synthesized, placed and routed by nextpnr (#2756) and written as a .bit
 // with no Xilinx tool (packages/silinx-fpga/research/s3e-route/open-flow.mjs). That the .bit equals ISE's needs ISE:
 // npm run check:open-flow (see README, For developers).
 // The rest of the open flow on the Spartan-3E, in files of their own run beside this one (#3124):
@@ -43,7 +43,7 @@ test('every shipped device description loads and has the datasheet\'s slices and
 
 test('the open flow on the shipped graph: blinky from VHDL to a complete bitstream, no Xilinx tool', { timeout: 300000 }, async () => {
   const out = path.join(tmp, 'blinky');
-  const r = openFlow(path.join(ROOT, 'examples/blinky'), out, ['--quality', path.join(out, 'quality.json')]);
+  const r = openFlow(path.join(ROOT, 'examples/blinky-fpga'), out, ['--quality', path.join(out, 'quality.json')]);
   assert.equal(r.status, 0, `${r.stdout}\n${r.stderr}`);
   assert.match(r.stdout, /top\.bit: complete \(every feature in the bit database\)/);
   // --quality (#352): the circuit's size and speed as the design corpus records them, nextpnr's design summary's and the STA's
@@ -66,7 +66,7 @@ test('the open flow on the shipped graph: blinky from VHDL to a complete bitstre
 
 // #2756: the options of Silinx's own placer and router went with it, nextpnr placing and routing: refused, by name
 test('the open flow refuses the options of Silinx\'s own placer and router (#2756)', () => {
-  const r = openFlow(path.join(ROOT, 'examples/blinky'), path.join(tmp, 'gone'), ['--tries', '2', '--no-replicate']);
+  const r = openFlow(path.join(ROOT, 'examples/blinky-fpga'), path.join(tmp, 'gone'), ['--tries', '2', '--no-replicate']);
   assert.equal(r.status, 2);
   assert.equal(r.stderr.trim(), 'open-flow.mjs: --tries, --no-replicate: an option of Silinx\'s own placer and router, which nextpnr replaced (#2137)');
   assert.ok(!fs.existsSync(path.join(tmp, 'gone')));
@@ -80,14 +80,14 @@ test('the open flow with --chipdb: the given chip database, the same route as th
   const pkg = path.join(ROOT, 'node_modules/@silinx/nextpnr-himbaechel-spartan3e/chipdb/chipdb-xc3s250e.bin.gz');
   fs.writeFileSync(path.join(dir, 'chipdb-xc3s250e.bin'), zlib.gunzipSync(fs.readFileSync(pkg)));
   const out = path.join(tmp, 'blinky-chipdb');
-  const r = openFlow(path.join(ROOT, 'examples/blinky'), out, ['--chipdb', dir]);
+  const r = openFlow(path.join(ROOT, 'examples/blinky-fpga'), out, ['--chipdb', dir]);
   assert.equal(r.status, 0, `${r.stdout}\n${r.stderr}`);
   assert.match(r.stdout, /top\.bit: complete \(every feature in the bit database\)/);
   assert.deepEqual(r.warnings, BLINKY_WARNINGS);
   assert.equal(fs.readFileSync(path.join(out, 'routed.xdl'), 'utf8'), fs.readFileSync(path.join(tmp, 'blinky', 'routed.xdl'), 'utf8'));
   const none = path.join(tmp, 'no-chipdb');
   fs.mkdirSync(none, { recursive: true });
-  const m = openFlow(path.join(ROOT, 'examples/blinky'), path.join(tmp, 'blinky-none'), ['--chipdb', none]);
+  const m = openFlow(path.join(ROOT, 'examples/blinky-fpga'), path.join(tmp, 'blinky-none'), ['--chipdb', none]);
   assert.equal(m.status, 1);
   assert.match(`${m.stdout}\n${m.stderr}`, new RegExp(`--chipdb: no ${path.join(none, 'chipdb-xc3s250e.bin').replace(/[.\\/]/g, '\\$&')}`));
 });

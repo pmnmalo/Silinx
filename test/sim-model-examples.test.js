@@ -4,4 +4,4 @@
 import { EXAMPLES } from './examples-lib.mjs';
 import { exampleModelTests } from './sim-model-lib.mjs';
 
-exampleModelTests(EXAMPLES.filter(name => name !== 'vga'));
+exampleModelTests(EXAMPLES.filter(name => name !== 'vga-fpga'));

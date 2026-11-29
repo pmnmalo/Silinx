@@ -27,7 +27,7 @@ let vga;
 // the vga example on the Basys2-250, synthesized once: its netlist and constraints
 const synthesized = async () => {
   if (vga) return vga;
-  const { dir, project } = exampleProject('vga', { board: 'basys2', variant: '250' }, tmp);
+  const { dir, project } = exampleProject('vga-fpga', { board: 'basys2', variant: '250' }, tmp);
   const job = await silinxFlow(dir, project, ['synth']);
   assert.equal(job.status, 'ok', job.lines.join('\n'));
   vga = { top: project.top, netlist: fs.readFileSync(path.join(dir, 'build', 'open', `${project.top}.json`), 'utf8'),

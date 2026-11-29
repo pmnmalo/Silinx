@@ -22,8 +22,8 @@ export const zynqParts = board => Object.fromEntries(zynqTargets(board).map(t =>
 // #3803).
 export const FMAX = /^WARNING:Place - Max frequency for clock '.+': [\d.]+ MHz \(FAIL at 125\.00 MHz\)$/;
 export const SLOW = /^WARNING:Timing - the clock clk reaches [\d.]+ MHz, not the 125 MHz of its constraint \(nextpnr's estimate\)\.$/;
-export const SLOW_ONES = { micro80: [FMAX, SLOW] };
-export const SLOW_ARTY = { pong: [FMAX, SLOW], micro80: [FMAX, SLOW] };
+export const SLOW_ONES = { 'micro80-fpga': [FMAX, SLOW] };
+export const SLOW_ARTY = { 'pong-fpga': [FMAX, SLOW], 'micro80-fpga': [FMAX, SLOW] };
 
 // (one nextpnr run at a time, in this thread: the best of 1 seed)
 const nextpnr = () => { const n = nextpnrXc7Node(); delete n.runApart; return { xc7: n }; };

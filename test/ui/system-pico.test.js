@@ -41,7 +41,7 @@ const setField = (page, sel, value) => page.eval((ed, sel, value) => {
 const term = (page, id) => page.eval((ed, id) => document.querySelector(`${ed} .sys-term-out[data-term="${id}"]`)?.textContent ?? null, ED, id);
 
 uiTest('#5494 the Pico in the System editor: placed, its .py, linked to a terminal; Try it runs it on MicroPython, its REPL a terminal; Portuguese', E, async (page) => {
-  await makeProject(env, { name: 'PicoSys', template: 'uart', files: { [FILE]: JSON.stringify(newSystem('pico'), null, 2), 'mcu/main.py': PY, 'mcu/old.hex': ':00000001FF\n' } });
+  await makeProject(env, { name: 'PicoSys', template: 'uart-fpga', files: { [FILE]: JSON.stringify(newSystem('pico'), null, 2), 'mcu/main.py': PY, 'mcu/old.hex': ':00000001FF\n' } });
   const pj = await env.server.api('GET', '/api/projects/PicoSys');
   delete pj.fileTree;
   await env.server.api('PUT', '/api/projects/PicoSys', { ...pj, profile: 'system', board: null, constraints: null, top: null });
@@ -111,7 +111,7 @@ uiTest('#5697 the Pico\'s firmware CircuitPython in its Properties: saved, its h
     { id: 'mcu', kind: 'mcu', board: 'pico', firmware: 'mcu/main.py', lang: 'micropython', interfaces: [{ name: 'UART0', kind: 'uart', baud: 9600, frame: '8N1' }], x: 0, y: 0 },
     { id: 'term', kind: 'terminal', interfaces: [{ name: 'serial', kind: 'uart', baud: 9600, frame: '8N1' }], x: 300, y: 0 }],
   links: [{ id: 'serial', kind: 'uart', a: 'mcu.UART0', b: 'term.serial' }] };
-  await makeProject(env, { name: 'CircuitSys', template: 'uart', files: { [FILE]: JSON.stringify(sys, null, 2), 'mcu/main.py': CP, 'mcu/lib/helper.py': 'WHO = "lib"\n' } });
+  await makeProject(env, { name: 'CircuitSys', template: 'uart-fpga', files: { [FILE]: JSON.stringify(sys, null, 2), 'mcu/main.py': CP, 'mcu/lib/helper.py': 'WHO = "lib"\n' } });
   const pj = await env.server.api('GET', '/api/projects/CircuitSys');
   delete pj.fileTree;
   await env.server.api('PUT', '/api/projects/CircuitSys', { ...pj, profile: 'system', board: null, constraints: null, top: null });
@@ -169,7 +169,7 @@ uiTest('#5909 regression: Emulate draws a Pico and a Pico W, each pad its level 
   const sys = JSON.stringify({ format: 'silinx-system', version: 2, name: 'pico', nodes: [
     { id: 'pico', kind: 'mcu', board: 'pico', lang: 'micropython', firmware: 'pico/main.py', interfaces: [], x: 0, y: 0 },
     { id: 'picow', kind: 'mcu', board: 'pico-w', lang: 'micropython', firmware: 'picow/main.py', interfaces: [], x: 0, y: 200 }], links: [] }, null, 2);
-  await makeProject(env, { name: 'PicoEmu', template: 'uart', files: { [FILE]: sys, 'pico/main.py': BLINK, 'picow/main.py': BLINK } });
+  await makeProject(env, { name: 'PicoEmu', template: 'uart-fpga', files: { [FILE]: sys, 'pico/main.py': BLINK, 'picow/main.py': BLINK } });
   const pj = await env.server.api('GET', '/api/projects/PicoEmu');
   delete pj.fileTree;
   await env.server.api('PUT', '/api/projects/PicoEmu', { ...pj, profile: 'system', board: null, constraints: null, top: null });

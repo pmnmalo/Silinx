@@ -18,7 +18,7 @@ uiTest('#5114 the toolbar: no New ASM State Diagram, Emulate Behavioral Model of
   assert.equal(await page.eval(() => document.querySelector('#toolbar .tb-btn[data-cmd=asm]')), null, 'no New ASM State Diagram button');
   // (no project: disabled)
   assert.deepEqual(await emulate(page), { title: 'Emulate Behavioral Model', disabled: true, hidden: false });
-  await makeProject(env, { name: 'TbEmu', template: 'blinky' });
+  await makeProject(env, { name: 'TbEmu', template: 'blinky-fpga' });
   await page.openProject('TbEmu');
   await page.waitFor(() => window.SilinxApp.S.project?.top && !document.querySelector('#toolbar .tb-btn[data-cmd=board]').disabled, [], { what: 'Emulate on with a top module' });
   // (the Silinx interface: its buttons and its design flow's steps as they were, the emulator's its Emulate step)

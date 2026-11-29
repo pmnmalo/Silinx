@@ -51,7 +51,7 @@ const BOARDS = [
 for (const [board, part, pkg, ucf, size] of BOARDS) {
   test(`the open flow for the ${board} (${part.toUpperCase()}-${pkg.toUpperCase()}): blinky to a complete bitstream, the exact warnings`, { timeout: 300000 }, () => {
     const dir = path.join(tmp, `proj-${board}`);
-    fs.cpSync(path.join(ROOT, 'examples/blinky'), dir, { recursive: true });
+    fs.cpSync(path.join(ROOT, 'examples/blinky-fpga'), dir, { recursive: true });
     const pj = JSON.parse(fs.readFileSync(path.join(dir, 'silinx.json'), 'utf8'));
     Object.assign(pj.device, { part, package: pkg });
     fs.writeFileSync(path.join(dir, 'silinx.json'), JSON.stringify(pj, null, 2));

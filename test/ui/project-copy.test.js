@@ -20,7 +20,7 @@ const codec = { deflate: (d) => zlib.deflateRawSync(d), inflate: (d) => zlib.inf
 const unzip = async (f) => Object.fromEntries((await readZip(new Uint8Array(await fs.readFile(f)), codec)).map((e) => [e.path, Buffer.from(e.data).toString('utf8')]));
 
 uiTest('#4205 Export Project (.zip) as Silinx gives a copy (its origin, its ancestor); Import Project… of it keeps them apart; given out again, the first origin', E, async (page) => {
-  await makeProject(env, { name: 'Base', template: 'traffic', board: 'basys2' });
+  await makeProject(env, { name: 'Base', template: 'traffic-fpga', board: 'basys2' });
   await page.openProject('Base');
   await exportZip(page, 'silinx');
   const zip = path.join(env.tmp, 'base-copy.zip');
