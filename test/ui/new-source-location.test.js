@@ -1,4 +1,4 @@
-// UI: New Source's Location checked as the MCP's new_source checks it (#6271, core/new-source-check.js): build/ is
+// UI: New Source's Location checked as the MCP's new_source checks it (#6271, core/ident.js newSourceRefusal): build/ is
 // written by Silinx itself (its file would be left out of the project and overwritten by a build), a folder starting
 // with a dot is no location; the refusal in English and in Portuguese, the page kept; a good location makes the file.
 import { before, after } from 'node:test';

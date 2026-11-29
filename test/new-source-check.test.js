@@ -1,7 +1,7 @@
-// core/new-source-check.js (#6271): New Source's file name and location checks, one for the interface and the MCP.
+// core/ident.js's newSourceRefusal (#6271, in ident.js since #6379): New Source's file name and location checks, one for the interface and the MCP.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { newSourceRefusal, fileNameRefusal, sourceLocation } from '../core/new-source-check.js';
+import { newSourceRefusal, fileNameRefusal, sourceLocation } from '../core/ident.js';
 
 const BAD_NAME = 'Enter a valid file name (letters, digits, _ and -).';
 const BUILD = 'build/ is written by Silinx itself.';
