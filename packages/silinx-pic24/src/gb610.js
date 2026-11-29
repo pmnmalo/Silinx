@@ -62,12 +62,13 @@ export function createGb610(opts = {}) {
   const FIXED = { 5: { tx: 'RD1', rx: 'RD6' }, 6: { tx: 'RB7', rx: 'RB12' } };
   for (const u of uarts) {
     if (u.n <= 4) {
-      u.onTxBits((b, t) => pps.outputAt(`U${u.n}TX`, b, t));
+      // (a bit scheduled ahead dropped when its frame was, #6260: a reset, UTXEN off)
+      u.onTxBits((b, t) => { const g = u.txGen; if (t <= mcu.time) pps.output(`U${u.n}TX`, b); else mcu.schedule(t, () => { if (u.txGen === g) pps.output(`U${u.n}TX`, b); }); });
       u.rxLevel = () => pps.input(`U${u.n}RX`);
       pps.watch(`U${u.n}RX`, (level) => u.rxEdge(level));
     } else {
       const { tx, rx } = FIXED[u.n];
-      u.onTxBits((b, t) => { const set = () => ports.override(tx, `U${u.n}TX`, b); if (t <= mcu.time) set(); else mcu.schedule(t, set); });
+      u.onTxBits((b, t) => { const g = u.txGen, set = () => { if (u.txGen === g) ports.override(tx, `U${u.n}TX`, b); }; if (t <= mcu.time) set(); else mcu.schedule(t, set); });
       u.rxLevel = () => ports.level(rx) ?? 0;
       ports.onLevel((pin, level) => { if (pin === rx) u.rxEdge(level); });
     }

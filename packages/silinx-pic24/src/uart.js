@@ -28,6 +28,7 @@ class Uart {
     this.shifting = null;       // the character in the shift register: { v, end }
     this.listeners = [];        // fn(byte, t): a character sent
     this.bitListeners = [];     // fn(level, t): the TX line's bits (pps.js puts them on a pin)
+    this.txGen = 0;             // (#6260: one more each time a frame is dropped: its bits scheduled ahead not put on the pin)
     mcu.register(base + MODE, { reset: 0, mask: 0xbbff, write: (v, old) => this.writeMode(v, old) });
     mcu.register(base + STA, { reset: TRMT | RIDLE, mask: 0xfce2, read: () => this.status(), write: (v, old) => this.writeSta(v, old) });
     mcu.register(base + TXREG, { reset: 0, mask: 0x01ff, write: (v) => this.write(v) });
@@ -63,7 +64,7 @@ class Uart {
     if (old & OERR && !(v & OERR)) this.rxq.length = 0;
     this.setSta((v & ~OERR) | (old & v & OERR));
     if (v & UTXEN && !(old & UTXEN) && this.enabled) this.mcu.cpu.raise(this.irq.tx);
-    if (!(v & UTXEN) && old & UTXEN) { this.txq.length = 0; this.mcu.cancel(this.shifting?.event); this.shifting = null; }
+    if (!(v & UTXEN) && old & UTXEN) this.stopTx();
     this.line();
   }
 
@@ -105,7 +106,10 @@ class Uart {
     return s;
   }
 
-  clear() { this.txq.length = 0; this.rxq.length = 0; this.mcu.cancel(this.shifting?.event); this.shifting = null; this.setSta(this.sta & ~(OERR | FERR | PERR)); }
+  clear() { this.stopTx(); this.rxq.length = 0; this.setSta(this.sta & ~(OERR | FERR | PERR)); }
+
+  // the transmitter stopped: its buffer emptied, the character being sent dropped (its end and its bits to come, #6260)
+  stopTx() { this.txq.length = 0; this.mcu.cancel(this.shifting?.event); this.shifting = null; this.txGen++; }
 
   // a character to UxTXREG: to the buffer (a full one's lost, said), its frame started when the line is idle
   write(v) {
@@ -166,7 +170,7 @@ class Uart {
   }
   flags() { const top = this.rxq[0]; this.setSta((this.sta & ~FERR) | (top?.ferr ? FERR : 0)); }
 
-  reset() { this.txq.length = 0; this.rxq.length = 0; this.shifting = null; this.rxBusy = false; this.line(); }
+  reset() { this.stopTx(); this.rxq.length = 0; this.rxBusy = false; this.line(); }
 }
 
 /** The six UARTs. */

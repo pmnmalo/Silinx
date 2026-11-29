@@ -112,3 +112,21 @@ test('#5481 a program echoing what a terminal sends, from U2RX\'s interrupt', as
   assert.equal(out.join(''), 'hello');
   assert.deepEqual(dev.cpu.log, []);
 });
+
+test('#6260 regression: a reset during a character\'s frame drops it: not said sent, its bits to come not on the TX pin (UART5, RD1; UART2 through PPS); UTXEN off the same', async () => {
+  for (const off of [cpu => cpu.reset('software'), cpu => cpu.wr(0x03de, 0, 0)]) {
+    const { dev, mcu, cpu } = await dev16();
+    const u = dev.uarts[4], sent = [];
+    u.onTransmit((b, t) => sent.push([b, t]));
+    cpu.wr(0x03dc, 0x8000, 0); cpu.wr(0x03de, 0x0400, 0);
+    cpu.wr(0x03e0, 0x00, 0);   // (0x00: its start and data bits low)
+    mcu.runTo(mcu.time + 3 * u.bitPs);
+    assert.equal(dev.ports.driven('RD1'), 0, 'the frame under way');
+    off(cpu);
+    assert.equal(dev.ports.driven('RD1'), null, 'released');
+    const lows = [];
+    dev.ports.onLevel((pin, level) => { if (pin === 'RD1' && dev.ports.driven('RD1') === 0) lows.push([level, mcu.time]); });
+    mcu.runTo(mcu.time + 20 * u.bitPs);
+    assert.deepEqual([sent, lows, dev.ports.driven('RD1')], [[], [], null]);
+  }
+});
