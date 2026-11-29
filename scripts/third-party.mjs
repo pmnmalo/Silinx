@@ -113,7 +113,7 @@ const PORTED = [
   { name: 'pico-bootrom-rp2040', version: 'b1', ported: true, license: 'BSD-3-Clause AND GPL-2.0-only', url: 'https://github.com/raspberrypi/pico-bootrom-rp2040',
     note: 'Not in silinx-<version>.zip: the local server downloads the RP2040\'s bootrom (revision B1, as rp2040js\'s demo/bootrom.ts has it at commit f9becba) on its first use, checks its SHA-256 and keeps it in ~/.silinx/rp2040/, to run MicroPython on rp2040js. Its float library, mufplib, is Mark Owen\'s: used under the GPL-2.0 he also gives it, as a separate program the emulator runs, not combined with Silinx\'s code.' },
   // clang and lld in WebAssembly (#5904): not in the zip, downloaded once by the browser editions (web/js/clang-browser.js)
-  { name: 'clang-arm', version: '22.1.0-1', ported: true, license: 'Apache-2.0 WITH LLVM-exception AND Apache-2.0 AND ISC AND BSD-3-Clause', url: 'https://github.com/pmnmalo/clang-arm',
+  { name: 'clang-arm', version: '22.1.0-3', ported: true, license: 'Apache-2.0 WITH LLVM-exception AND Apache-2.0 AND ISC AND BSD-3-Clause', url: 'https://github.com/pmnmalo/clang-arm',
     note: 'Not in silinx-<version>.zip: the browser editions (Silinx.html, the Pages site) download the npm package @silinx/clang-arm (LLVM\'s clang, lld and compiler-rt in WebAssembly, the ARM back end only; YoWASP\'s runtime; picolibc) from npm\'s registry on their first Compile PS Program, check its SHA-512 and keep it in the browser; it compiles a Zynq\'s PS program. Its licences: LLVM\'s, YoWASP\'s and those of its THIRD-PARTY-NOTICES (the runtime\'s, picolibc\'s).' },
 ];
 // The ported versions followed by the monthly Pins workflow (scripts/check-pins.mjs, #5649): `pin`, a commit or a tag of

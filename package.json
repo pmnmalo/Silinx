@@ -61,7 +61,7 @@
     "yjs": "^13.6.33"
   },
   "devDependencies": {
-    "@silinx/clang-arm": "22.1.0-1",
+    "@silinx/clang-arm": "22.1.0-3",
     "@silinx/nextpnr-mistral": "0.1.0",
     "@yowasp/nextpnr-ecp5": "0.11.825",
     "@yowasp/nextpnr-himbaechel-gatemate": "0.11.825",
