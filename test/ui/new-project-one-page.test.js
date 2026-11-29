@@ -72,8 +72,9 @@ uiTest('#6143 New Project: a Board project\'s name and its device on one page; t
   await page.waitFor(() => !!document.querySelector('.dlg-overlay .wiz-main pre'), [], { what: 'Project Summary' });
   assert.deepEqual((await pageNow(page)).steps, ['Project Mode', 'Create New Project', '[Project Summary]']);
   assert.match(await summary(page), /Project Name: OnePage\n {2}Template: {5}empty\n {2}Mode: {9}Board\n\nDevice:\n {2}Board: {8}Digilent Basys2\n/);
-  // (the tool not asked: the device's, Silinx)
-  assert.match(await summary(page), /Synthesis Tool: {5}Silinx \(VHDL\/Verilog; no ISE needed\)\n {2}Simulator: {10}SSim/);
+  // (the tool and the simulator not asked, not in the summary, #6176: the device's, Silinx, the project's below)
+  assert.match(await summary(page), /\n\nFlow:\n {2}Preferred Language: VHDL-93$/);
+  assert.doesNotMatch(await summary(page), /Synthesis Tool|Simulator|SSim/);
   // (Back: the same page, its name and board kept)
   await page.dialogButton('< Back');
   assert.equal((await pageNow(page)).title, 'Create New Project');
@@ -93,7 +94,7 @@ uiTest('#6143 New Project: a Circuit project\'s page and a System\'s, their name
   await page.fill('.dlg-overlay .wiz-main input[type=text]', 'OneCircuit');
   await page.dialogButton('Next >');
   await page.waitFor(() => !!document.querySelector('.dlg-overlay .wiz-main pre'), [], { what: 'Project Summary' });
-  assert.match(await summary(page), /Mode: {9}Circuit/);
+  assert.match(await summary(page), /\n {2}Mode: {9}Circuit$/);   // (no Simulator line, #6176)
   await page.dialogButton('Finish');
   await page.waitNoDialog();
   await page.waitFor(() => window.Silinx.project?.name === 'OneCircuit', [], { what: 'the Circuit project' });
@@ -214,4 +215,63 @@ uiTest('#6143 New Project\'s window keeps one size: each card chosen (the Board 
   await page.dialogButton('Cancel');
   await page.waitNoDialog();
   assert.deepEqual(await warnings(page), []);
+});
+
+// Start from's value and the name now
+const startFrom = (page, v) => page.fill('.dlg-overlay .wiz-main select', v, { index: 0 });
+const nameNow = page => page.eval(() => document.querySelector('.dlg-overlay .wiz-main input[type=text]').value);
+const typeName = (page, v) => page.eval((x) => { const i = document.querySelector('.dlg-overlay .wiz-main input[type=text]'); i.value = x; i.dispatchEvent(new Event('input', { bubbles: true })); }, v);
+
+uiTest('#6175 New Project: the name from Start from: an empty one filled, the previous example\'s replaced, Empty project empties it, another mode\'s examples too; a name typed kept', E, async (page) => {
+  await toPage(page, L.en, 'board');
+  assert.equal(await nameNow(page), '');
+  await startFrom(page, 'blinky');
+  assert.equal(await nameNow(page), 'blinky');
+  await startFrom(page, 'traffic');
+  assert.equal(await nameNow(page), 'traffic');
+  await startFrom(page, 'empty');
+  assert.equal(await nameNow(page), '');
+  // (a name typed: the user's)
+  await typeName(page, 'mine');
+  await startFrom(page, 'pong');
+  assert.equal(await nameNow(page), 'mine');
+  await startFrom(page, 'empty');
+  assert.equal(await nameNow(page), 'mine');
+  // (an example's name typed by hand is the example's: replaced as one)
+  await typeName(page, '');
+  await startFrom(page, 'stopwatch');
+  assert.equal(await nameNow(page), 'stopwatch');
+  // (another mode: Start from back to Empty project, the example's name gone)
+  await page.dialogButton('< Back');
+  await page.click('.dlg-overlay .kind-card[data-mode=circuit] input');
+  await page.dialogButton('Next >');
+  assert.deepEqual([await page.eval(() => document.querySelector('.dlg-overlay .wiz-main select').value), await nameNow(page)], ['empty', '']);
+  // (made with it: the example's project, its name)
+  await startFrom(page, 'gates');
+  await page.dialogButton('Next >');
+  await page.waitFor(() => !!document.querySelector('.dlg-overlay .wiz-main pre'), [], { what: 'Project Summary' });
+  assert.match(await summary(page), /Project Name: gates\n {2}Template: {5}gates\n/);
+  await page.dialogButton('Finish');
+  await page.waitNoDialog();
+  await page.waitFor(() => window.Silinx.project?.name === 'gates', [], { what: 'the project gates' });
+  assert.deepEqual(await warnings(page), []);
+});
+
+uiTest('#6175 in Portuguese: the name from Começar a partir de, as in English; no warnings', E, async (page) => {
+  await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
+  try {
+    await toPage(page, L.pt, 'board');
+    await startFrom(page, 'blinky');
+    assert.equal(await nameNow(page), 'blinky');
+    await startFrom(page, 'clock');
+    assert.equal(await nameNow(page), 'clock');
+    await typeName(page, 'meu');
+    await startFrom(page, 'vga');
+    assert.equal(await nameNow(page), 'meu');
+    await page.dialogButton(L.pt.cancel);
+    await page.waitNoDialog();
+    assert.deepEqual(await warnings(page), []);
+  } finally {
+    await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en'));
+  }
 });

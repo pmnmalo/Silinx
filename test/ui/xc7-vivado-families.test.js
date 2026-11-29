@@ -29,7 +29,7 @@ const EN = { family: 'Family:', device: 'Device:', pkg: 'Package:', speed: 'Spee
 const PT = { family: 'Família:', device: 'Dispositivo:', pkg: 'Encapsulamento:', speed: 'Velocidade:', synth: 'Ferramenta de Síntese:' };
 const warnings = async page => (await page.consoleText()).split('\n').filter(l => /WARNING|ERROR/.test(l));
 
-uiTest('#3895 New Project: the Spartan-7, the Kintex-7 and the Zynq-7000, experimental; their parts; AMD Vivado the Spartan-7\'s tool, the summary\'s', E, async (page) => {
+uiTest('#3895 New Project: the Spartan-7, the Kintex-7 and the Zynq-7000, experimental; their parts; AMD Vivado the Spartan-7\'s tool, the project\'s', E, async (page) => {
   await page.menu('File', 'New Project…');
   await page.waitDialog('New Project Wizard');
   await page.dialogButton('Next >');   // (its kind: With an FPGA, #5041)
@@ -51,8 +51,8 @@ uiTest('#3895 New Project: the Spartan-7, the Kintex-7 and the Zynq-7000, experi
   await pick(page, { fam: 'spartan7', part: 'xc7s50', labels: EN });
   await page.dialogButton('Next >');
   await page.waitFor(() => document.querySelector('.dlg-overlay .wiz-main h3')?.textContent === 'Project Summary');
-  // (the Spartan-7's tool: Vivado, the device's first)
-  assert.ok((await page.eval(() => document.querySelector('.dlg-overlay .wiz-main pre').textContent)).includes(`Synthesis Tool:     ${VIVADO}\n`));
+  // (the Spartan-7's tool: Vivado, the device's first, not in the summary since #6176: the project's, below)
+  assert.ok(!(await page.eval(() => document.querySelector('.dlg-overlay .wiz-main pre').textContent)).includes('Synthesis Tool:'));
   await page.dialogButton('Finish');
   await page.waitNoDialog();
   await page.waitFor(() => window.Silinx.project?.name === 'S7New', [], { what: 'project S7New open' });
@@ -101,7 +101,7 @@ uiTest('#3895 Design Properties: the Spartan-7, the Kintex-7 and the XC7Z030 Viv
   assert.ok(!labels.some(l => l.startsWith('Synthesize - Yosys')), String(labels));
 });
 
-uiTest('#3895 in Portuguese: the Spartan-7 in the New Project wizard, marked experimental, its synthesis tool Vivado, the summary\'s', E, async (page) => {
+uiTest('#3895 in Portuguese: the Spartan-7 in the New Project wizard, marked experimental, its synthesis tool Vivado, the project\'s', E, async (page) => {
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
   try {
     await page.menu('Ficheiro', 'Novo Projeto…');
@@ -117,9 +117,13 @@ uiTest('#3895 in Portuguese: the Spartan-7 in the New Project wizard, marked exp
     const labels = await page.eval(() => [...document.querySelectorAll('.dlg-overlay .form-grid > label')].map(l => l.textContent));
     for (const l of Object.values(PT)) assert.equal(labels.includes(l), l !== PT.synth, `${l}: ${labels}`);   // (no synthesis tool asked, #6143)
     await page.dialogButton('Seguinte >');
-    await page.waitFor(() => /Vivado \(VHDL\/Verilog; AMD Vivado/.test(document.querySelector('.dlg-overlay .wiz-main pre')?.textContent || ''), [], { what: 'the summary\'s Vivado' });
-    await page.dialogButton('Cancelar');
+    // (the summary names no tool since #6176: Vivado, the device's, the project's)
+    await page.waitFor(() => !!document.querySelector('.dlg-overlay .wiz-main pre'), [], { what: 'the summary' });
+    assert.ok(!(await page.eval(() => document.querySelector('.dlg-overlay .wiz-main pre').textContent)).includes('Vivado'));
+    await page.dialogButton('Concluir');
     await page.waitNoDialog();
+    await page.waitFor(() => window.Silinx.project?.name === 'S7Pt', [], { what: 'project S7Pt open' });
+    assert.equal(await page.eval(() => window.Silinx.project.synthTool), 'vivado');
   } finally {
     await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en'));
   }

@@ -98,7 +98,8 @@ uiTest('New Project wizard: the synthesis tool, Silinx by default (no ISE), its 
   assert.ok(!await page.eval(() => [...document.querySelectorAll('.dlg-overlay .wiz-main label')].some((x) => x.textContent === 'Synthesis Tool:')));
   await page.dialogButton('Next >');
   await page.waitFor(() => document.querySelector('.dlg-overlay .wiz-main h3')?.textContent === 'Project Summary');
-  assert.match(await page.eval(() => document.querySelector('.dlg-overlay .wiz-main pre').textContent), /Synthesis Tool: {5}Silinx \(VHDL\/Verilog; no ISE needed\)/);
+  // (nor in the summary since #6176: the device's, Silinx, the project's below)
+  assert.doesNotMatch(await page.eval(() => document.querySelector('.dlg-overlay .wiz-main pre').textContent), /Synthesis Tool:|Simulator:/);
   await page.dialogButton('Finish');
   await page.waitNoDialog();
   await page.waitFor(() => window.Silinx.project?.name === 'SynthTool', [], { what: 'project open' });

@@ -57,7 +57,7 @@ uiTest('#920 SSim: the Processes pane, the simulation\'s tab, its console and pr
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en'));
 });
 
-uiTest('#920 SSim: the New Project wizard\'s simulator, its summary\'s, in English and Portuguese', E, async (page) => {
+uiTest('#920 #6176 SSim: the New Project wizard asks no simulator, its summary names none, in English and Portuguese', E, async (page) => {
   for (const lang of ['en', 'pt']) {
     await page.eval(async (l) => (await import('/js/i18n.js')).setLanguage(l), lang);
     await page.menu(lang === 'en' ? 'File' : 'Ficheiro', lang === 'en' ? 'New Project…' : 'Novo Projeto…');
@@ -67,11 +67,12 @@ uiTest('#920 SSim: the New Project wizard\'s simulator, its summary\'s, in Engli
     await page.fill('.dlg-overlay .wiz-main input[type=text]', `SSimWiz_${lang}`);
     // (its settings on the same page, #6143)
     await page.waitFor((t) => document.querySelector('.dlg-overlay .wiz-main h3')?.textContent === t, [lang === 'en' ? 'Create New Project' : 'Criar Novo Projeto'], { what: 'Create New Project' });
-    // (no Simulator field since #6143: SSim, the summary's)
+    // (no Simulator field since #6143: SSim, the project's)
     assert.ok(!await page.eval(() => [...document.querySelectorAll('.dlg-overlay .wiz-main label')].some((l) => ['Simulator:', 'Simulador:'].includes(l.textContent))));
     await page.dialogButton(lang === 'en' ? 'Next >' : 'Seguinte >');
     await page.waitFor(() => document.querySelector('.dlg-overlay .wiz-main pre'), [], { what: 'Project Summary' });
-    assert.match(await page.eval(() => document.querySelector('.dlg-overlay .wiz-main pre').textContent), /Simulator: {10}SSim \(Silinx behavioural simulator\)\n/);
+    // (nor a Simulator line in the summary since #6176: SSim, not asked)
+    assert.doesNotMatch(await page.eval(() => document.querySelector('.dlg-overlay .wiz-main pre').textContent), /Simulator:|Silinx behavioural simulator/);
     await page.dialogButton(lang === 'en' ? 'Cancel' : 'Cancelar');
     await page.waitNoDialog();
   }
