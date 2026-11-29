@@ -6,7 +6,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { emulationBoards, withBoards, watchBoards, boardStates, setBoardInput } from '../core/system-emu.js';
-import { systemFromInputs } from '../core/system-run.js';
+import { systemFromInputs, readyText } from '../core/system-run.js';
 import { systemPlan } from '../core/system-build.js';
 import { normalizeSystem } from '../core/system-doc.js';
 import { explorerOf } from '../core/system-sim-pic24.js';
@@ -35,6 +35,16 @@ test('#5484 an Explorer 16/32 to emulate: its buttons, R6 and the TC1047A; its L
   assert.deepEqual(b.outputs, ['RA0', 'RA1', 'RA2', 'RA3', 'RA4', 'RA5', 'RA6', 'RA7']);
   assert.deepEqual([b.held, b.analog], [{}, { R6: 0.5, TC1047A: 25 }]);
   assert.deepEqual(EXPLORER_ANALOG.R6, { kind: 'pot', min: 0, max: 1, rest: 0.5 });
+});
+
+test('#6201 the ready line: the System\'s nodes, not the Explorer\'s own USB serial terminal (a node of the scheduler, pic_usb)', () => {
+  const sys = one();
+  const { sim, boards } = emulate(sys);
+  assert.deepEqual([...sim.nodes.keys()], ['pic', 'pic_usb']);
+  assert.equal(readyText([...sim.nodes.keys()], sys, boards.length), 'Emulate System: pic ready, 1 board(s).');
+  // (a scheduler's node of no System node left out, the scheduler's order kept)
+  const two = { nodes: [{ id: 'pic' }, { id: 'fpga' }] };
+  assert.equal(readyText(['pic', 'pic_usb', 'fpga', 'fpga_usb'], two, 2), 'Emulate System: pic, fpga ready, 2 board(s).');
 });
 
 test('#5484 what the Explorer 16/32 shows: its LCD\'s rows, D4 and D5 lit; S3 held lights D3, let go turns it off; R6 and the temperature', () => {

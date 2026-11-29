@@ -30,6 +30,13 @@ import { displayText } from './circuit-shields.js';
 export { esp32EngineText };   // (the views' console lines, #5658)
 
 /** A run's time as Simulate System says it: ms or s. */
+/** Emulate System's ready line: the System's nodes the scheduler runs, not a board's own USB serial terminal (a node
+ *  of the scheduler, `<id>_usb`, #5885, #6201), and the boards drawn. */
+export function readyText(nodes, sys, boards) {
+  const ids = new Set((sys?.nodes || []).map(nd => nd.id));
+  return `Emulate System: ${nodes.filter(id => ids.has(id)).join(', ')} ready, ${boards} board(s).`;
+}
+
 export const runTimeText = ps => (ps >= 1e12 ? `${+(ps / 1e12).toFixed(3)} s` : `${+(ps / 1e9).toFixed(3)} ms`);
 
 /**
