@@ -135,12 +135,11 @@ function focusBack(el) {
 const remember = el => { if (el && el !== document.body) el.focusHost = el.closest('[id]')?.id; return el; };
 export function closeMenus() {
   if (openMenu) { openMenu.remove(); openMenu = null; }
-  document.querySelectorAll('.menubar .item.open').forEach(e => { e.classList.remove('open'); e.setAttribute('aria-expanded', 'false'); });
   const back = menuReturn;
   menuReturn = null;
-  if (back && (!document.activeElement || document.activeElement === document.body || document.activeElement.closest?.('.menu-popup, .menubar'))) focusBack(back);
+  if (back && (!document.activeElement || document.activeElement === document.body || document.activeElement.closest?.('.menu-popup'))) focusBack(back);
 }
-addEventListener('mousedown', e => { if (!e.target.closest('.menu-popup') && !e.target.closest('.menubar')) closeMenus(); });
+addEventListener('mousedown', e => { if (!e.target.closest('.menu-popup')) closeMenus(); });
 addEventListener('blur', closeMenus);
 // a menu's entries the arrows go through, and moves between them (↑ ↓ Home End; wrapping)
 const menuRows = m => [...m.querySelectorAll(':scope > .mi:not(.disabled)')];
@@ -150,19 +149,15 @@ function moveIn(m, to) {
   const at = rows.indexOf(document.activeElement);
   rows[to === 'next' ? (at + 1) % rows.length : to === 'prev' ? (at - 1 + rows.length) % rows.length : to === 'last' ? rows.length - 1 : 0].focus();
 }
-// a menu open (a context menu, one of the menu bar's): ↓ / ↑ take the keyboard into it, Esc closes it
+// a menu open (a context menu, a header's menu): ↓ / ↑ take the keyboard into it, Esc closes it
 addEventListener('keydown', e => {
   if (!openMenu) return;
   if (e.key === 'Escape') {
     e.preventDefault(); e.stopPropagation();
-    // (a menu of the bar the keyboard took: back on its name in the bar; else back where the focus was)
-    const item = barReturn && document.querySelector('.menubar .item.open');
-    if (item) menuReturn = null;
-    closeMenus();
-    item?.focus();
+    closeMenus();   // (the focus back where it was)
     return;
   }
-  if (!openMenu.contains(document.activeElement) && !document.activeElement?.closest?.('.menubar') && (e.key === 'ArrowDown' || e.key === 'ArrowUp')) {
+  if (!openMenu.contains(document.activeElement) && (e.key === 'ArrowDown' || e.key === 'ArrowUp')) {
     e.preventDefault(); e.stopPropagation();
     menuReturn ||= remember(document.activeElement);
     moveIn(openMenu, e.key === 'ArrowDown' ? 0 : 'last');
@@ -243,7 +238,6 @@ function buildMenu(items) {
       if (it.submenu && (k === 'ArrowRight' || k === 'Enter' || k === ' ')) { row.dispatchEvent(new Event('mouseenter')); if (sub) moveIn(sub, 0); }
       else if ((k === 'Enter' || k === ' ') && !disabled) row.click();
       else if (k === 'ArrowLeft' && m.classList.contains('sub')) { const up = m.parentElement.querySelector(':scope > .mi[aria-expanded="true"]'); m.remove(); up?.setAttribute('aria-expanded', 'false'); up?.focus(); }
-      else if (k === 'ArrowLeft' || k === 'ArrowRight') { const bar = document.querySelector('.menubar .item.open'); if (!bar) return; e.preventDefault(); e.stopPropagation(); stepBar(bar, k === 'ArrowRight' ? 1 : -1, true); return; }
       else if ({ ArrowDown: 1, ArrowUp: 1, Home: 1, End: 1 }[k]) moveIn(m, { ArrowDown: 'next', ArrowUp: 'prev', Home: 0, End: 'last' }[k]);
       else return;
       e.preventDefault(); e.stopPropagation();
@@ -374,77 +368,6 @@ export function twoFingerView(el, { cancel, pan, zoom }) {
   el.addEventListener('gesturestart', e => e.preventDefault());
   return el;
 }
-
-// The menu bar (#4761): role menubar, its menus' names menuitems; the keyboard: F10 or Alt alone takes it (the focus
-// back where it was when it leaves: Esc), ← → move between its menus, Enter, Space or ↓ opens one on its first entry,
-// ← → in an open menu go to the menu beside it.
-const barItems = item => [...item.parentElement.querySelectorAll(':scope > .item')].filter(x => x.getClientRects().length);
-function stepBar(item, d, open) {
-  const list = barItems(item), next = list[(list.indexOf(item) + d + list.length) % list.length];
-  if (open) { next.dispatchEvent(new CustomEvent('menu-open')); return; }
-  item.tabIndex = -1; next.tabIndex = 0; next.focus();
-}
-export function menuBar(el, menus) {
-  el.classList.add('menubar');
-  el.setAttribute('role', 'menubar');
-  el.innerHTML = '';
-  for (const menu of menus) {
-    const item = h('div', { class: 'item', 'data-menu': menu.label, role: 'menuitem', 'aria-haspopup': 'menu', 'aria-expanded': 'false', tabindex: '-1' }, menu.label);   // (its name, whatever the language: #1217)
-    const open = () => {
-      const back = menuReturn;
-      menuReturn = null;
-      closeMenus();
-      menuReturn = back;
-      item.classList.add('open');
-      item.setAttribute('aria-expanded', 'true');
-      const r = item.getBoundingClientRect();
-      openMenu = buildMenu(typeof menu.items === 'function' ? menu.items() : menu.items);
-      openMenu.style.left = `${r.left}px`; openMenu.style.top = `${r.bottom}px`;
-      document.body.append(openMenu);
-      // (kept inside the window too, #767: the last menus of the bar on a narrow window)
-      const b = openMenu.getBoundingClientRect();
-      if (b.right > window.innerWidth) openMenu.style.left = `${Math.max(4, window.innerWidth - b.width - 4)}px`;
-    };
-    item.addEventListener('mousedown', e => { e.preventDefault(); if (item.classList.contains('open')) closeMenus(); else open(); });
-    item.addEventListener('mouseenter', () => { if (openMenu && !item.classList.contains('open')) open(); });
-    // (from the keyboard: opened on its first entry)
-    item.addEventListener('menu-open', () => { open(); menuReturn = barReturn || menuReturn; item.tabIndex = 0; moveIn(openMenu, 0); });
-    item.addEventListener('keydown', e => {
-      const k = e.key;
-      if (k === 'ArrowRight' || k === 'ArrowLeft') stepBar(item, k === 'ArrowRight' ? 1 : -1, false);
-      else if (k === 'Enter' || k === ' ' || k === 'ArrowDown') item.dispatchEvent(new CustomEvent('menu-open'));
-      else if (k === 'Escape' || k === 'Tab') { if (k === 'Escape') e.preventDefault(); leaveBar(item); return; }
-      else return;
-      e.preventDefault(); e.stopPropagation();
-    });
-    el.append(item);
-  }
-}
-// the keyboard leaves the menu bar: the focus back where it was
-function leaveBar(item) {
-  const back = barReturn;
-  barReturn = null;
-  item.tabIndex = -1;
-  if (back) focusBack(back); else item.blur();
-}
-let barReturn = null, altAlone = false;
-function enterBar() {
-  const bar = document.querySelector('.menubar');
-  const first = bar && barItems(bar.firstElementChild || bar)[0];
-  if (!first || document.querySelector('.dlg-overlay')) return false;
-  if (!document.activeElement?.closest?.('.menubar, .menu-popup')) barReturn = remember(document.activeElement);
-  closeMenus();
-  first.tabIndex = 0; first.focus();
-  return true;
-}
-addEventListener('keydown', e => {
-  altAlone = e.key === 'Alt' && !e.ctrlKey && !e.metaKey && !e.shiftKey;
-  if (e.key === 'F10' && !e.shiftKey && !e.ctrlKey && !e.altKey && !e.metaKey && enterBar()) e.preventDefault();
-}, true);
-addEventListener('keyup', e => { if (e.key === 'Alt' && altAlone) { altAlone = false; if (enterBar()) e.preventDefault(); } }, true);
-addEventListener('pointerdown', () => { altAlone = false; }, true);
-// (a command run from a menu the keyboard opened from the bar: the focus back where it was before the bar)
-addEventListener('focusin', e => { if (barReturn && !e.target.closest?.('.menubar, .menu-popup') && e.target !== barReturn) barReturn = null; });
 
 // ------------------------------------------------------------------ splitters
 // Drag handle between two flex children; `target` is the element whose size changes. `size`: its size when a drag

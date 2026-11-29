@@ -32,7 +32,6 @@ html[data-layout="tasks"] #task-switch { display: flex; gap: 2px; padding: 3px; 
   html[data-layout="tasks"] .m-search-text, html[data-layout="tasks"] #palette-kbd { display: none; }
 }
 @media (max-width: 1439px) {
-  html[data-layout="tasks"] .menubar .item { padding: 0 7px; }
   html[data-layout="tasks"] #task-switch .task-btn { padding: 0 9px; gap: 6px; }
   html[data-layout="tasks"] #topbar { gap: 6px; }
 }
@@ -44,11 +43,8 @@ html[data-layout="tasks"] #topbar:is([data-fit="icons"], [data-fit="tight"]) .ta
 
 /* ------------------------------------------------------------------ the Design pane: one tree, no views (#799) */
 html[data-layout="tasks"] :is(#design-panel .view-select, #left-split, #proc-panel) { display: none; }
-/* no Project, Process and Tools menus (#1217): their commands are the pages' buttons, the processes, the toolbar and the
-   right-click menus (and the command palette); no Window menu (#1253): the documents' tabs and their right-click menu; no
-   File and Edit menus (#1307): the Start page, the toolbar, the editors and the command palette; no View and Help menus
-   either, so no menu bar (#1321): the header's Settings (#1314), the tasks, the search */
-html[data-layout="tasks"] #menubar { display: none; }
+/* no menu bar (#1321; none in the page since #6411): the menus' commands are the pages' buttons, the processes, the
+   toolbar, the right-click menus, the documents' tabs, the header's Settings (#1314) and the command palette */
 /* the toolbar in the header, where the menu bar was (web/js/tasks.js), without Stop (the processes' own), Toolchain
    Settings and About (Settings has them), nor the separators after Find (#1321) */
 html[data-layout="tasks"] #topbar > #toolbar { height: auto; padding: 0; margin-left: 6px; background: none; border: none; min-width: 0; }

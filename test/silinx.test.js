@@ -324,6 +324,19 @@ test('#6334 the ISE style layout\'s code removed: data-ui and data-layout read b
   assert.match(fs.readFileSync(path.join(ROOT, 'web/js/print-view.js'), 'utf8'), /dataset\.ui \|\| 'silinx'/);
 });
 
+// #6411: the ISE style interface's menu bar removed: none in the page, no build of it (ui.js menuBar, its F10 / Alt keyboard);
+// the menus' definitions kept (the command palette, Settings, the MCP's parity and the tests read them)
+test('#6411 no menu bar: not in the page, not built; the menus\' definitions kept', () => {
+  const read = (f) => fs.readFileSync(path.join(ROOT, f), 'utf8');
+  assert.doesNotMatch(read('web/index.html'), /id="menubar"/);
+  assert.doesNotMatch(read('web/js/ui.js'), /export function menuBar|\.menubar|'F10'/);
+  const menus = read('web/js/menus.js');
+  assert.doesNotMatch(menus, /menuBar\(/);
+  assert.match(menus, /panes\.menus = \[/);
+  assert.doesNotMatch(read('web/js/tasks.js'), /\$\('menubar'\)/);
+  for (const f of fs.readdirSync(path.join(ROOT, 'web/css')).filter((x) => x.endsWith('.css'))) assert.doesNotMatch(read(`web/css/${f}`).replace(/\/\*[\s\S]*?\*\//g, ''), /menubar/, f);
+});
+
 test('the Keyboard Shortcuts dialog lists the command palette', () => {
   const src = fs.readFileSync(path.join(ROOT, 'web/js/wizards.js'), 'utf8');
   assert.match(src, /\['Ctrl\/Cmd\+K', 'Command palette: search commands and files'\]/);

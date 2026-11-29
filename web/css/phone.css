@@ -58,9 +58,6 @@
   #app #toolbar > :is(.tb-btn.phone-gone, .tb-sep) { display: none; }
   #app #toolbar > #phone-more { display: inline-flex; align-items: center; justify-content: center; }
   #app #toolbar > .tb-btn { flex: none; }
-  /* (the ISE style's menu bar: its eight menus in the width, in Portuguese too, as tall as a finger needs) */
-  #app #menubar { height: 32px; padding-left: 0; }
-  #app #menubar .item { flex: 0 1 auto; min-width: 0; padding: 0 4px; overflow: hidden; white-space: nowrap; }
 
   /* a menu (the menu bar's, a right-click's, a ⋮ menu's, More tools'): the whole width, below where it opened, its
      items as tall as a finger needs, scrolled when longer than the screen; a submenu over it, the same */

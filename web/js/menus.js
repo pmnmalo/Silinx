@@ -2,7 +2,7 @@
 // palette, printing the document in front, and exporting or importing a project as a zip file.
 import { api } from './api.js';
 import { icons, icon } from './icons.js';
-import { h, menuBar, toast, runAction } from './ui.js';
+import { h, toast, runAction } from './ui.js';
 import * as wiz from './wizards.js';
 import { setLanguage, getLanguage, LOCALES } from './i18n.js';
 import { notationMenu } from './notation.js';
@@ -81,7 +81,9 @@ export const settingsItems = () => [
 export function setupMenus() {
   const hasPj = () => !S.project;
   hookGitStatus();   // (git, the server editions: the Design pane's marks, #3195)
-  menuBar($('menubar'), panes.menus = [
+  // the menus' definitions (no menu bar since the ISE style interface's retirement, #6411): the command palette, the
+  // header's Settings, the MCP's parity and the tests read them
+  panes.menus = [
     { label: 'File', items: () => [
       { label: 'New Project…', icon: icon('newProject'), action: () => wiz.newProjectWizard() },
       { label: 'Open Project…', icon: icon('open'), action: () => wiz.openProjectDialog() },
@@ -212,7 +214,7 @@ export function setupMenus() {
     ] },
     // a development build's changes since the last release (#707)
     developmentMenu(),
-  ].filter(Boolean));
+  ].filter(Boolean);
 }
 
 export function setupToolbar() {
