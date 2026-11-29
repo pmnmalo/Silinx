@@ -4,6 +4,9 @@
 // loads what it adds through a dynamic import() where it is first used; one that cuts it lowers the budget.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 import { bootSize, why } from '../scripts/boot-size.mjs';
 
 // on 2026-11-28, after the toolchain's step lists left its index (#6056), the System's code (#6059), the HDL editor (#6063)
@@ -93,4 +96,27 @@ test('#6347 the window\'s skin loads after start-up: View ▸ Skin\'s module and
   for (const late of ['web/js/skin-pref.js', 'web/js/skins.js', 'web/js/skins-user.js', 'core/skins.js', 'core/skin-check.js', 'core/skin-svg.js']) {
     assert.equal(why(r.graph, late), null, `${late} loads at start-up: ${why(r.graph, late)?.join(' → ')}`);
   }
+});
+
+// a node_modules that is a symlink (another checkout's install, #6396): each module counted once, by its real path. A
+// tree of its own: the page maps `dep` and `lib/x`; dep imports `lib/y` by its bare name (esbuild's own resolution, the
+// real path), which imports ./x.js: x reached both ways, one module
+test('#6396 the same measure with node_modules a real directory or a symlink to one', async (t) => {
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'boot-size-'));
+  t.after(() => fs.rmSync(tmp, { recursive: true, force: true }));
+  const write = (root, rel, text) => { fs.mkdirSync(path.dirname(path.join(root, rel)), { recursive: true }); fs.writeFileSync(path.join(root, rel), text); };
+  const page = (root) => {
+    write(root, 'web/index.html', '<script type="importmap">{"imports":{"dep":"/vendor/npm/dep/index.js","lib/x":"/vendor/npm/lib/x.js"}}</script>');
+    write(root, 'web/js/app.js', "import { d } from 'dep';\nimport { x } from 'lib/x';\nexport const app = d + x;\n");
+  };
+  const real = path.join(tmp, 'real'), linked = path.join(tmp, 'linked');
+  page(real); page(linked);
+  write(real, 'node_modules/dep/index.js', "import { y } from 'lib/y';\nexport const d = y + 1;\n");
+  write(real, 'node_modules/lib/package.json', '{"name":"lib","version":"1.0.0"}');
+  write(real, 'node_modules/lib/x.js', 'export const x = 2;\n');
+  write(real, 'node_modules/lib/y.js', "import { x } from './x.js';\nexport const y = x * 3;\n");
+  fs.symlinkSync(path.join(real, 'node_modules'), path.join(linked, 'node_modules'), 'junction');
+  const a = await bootSize({ root: real }), b = await bootSize({ root: linked });
+  assert.equal(a.modules, 4, [...a.graph.keys()].join(', '));   // (app.js, dep/index.js, lib/x.js, lib/y.js)
+  assert.deepEqual([b.modules, b.eagerBytes], [a.modules, a.eagerBytes], [...b.graph.keys()].join(', '));
 });
