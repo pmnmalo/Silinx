@@ -1,5 +1,5 @@
 // The open families' nextpnr and packer on the local server (#2444): YoWASP's package (@yowasp/nextpnr-ice40, the iCE40's;
-// @yowasp/nextpnr-ecp5, the ECP5's, #2302; @yowasp/nextpnr-himbaechel-gowin, the Gowin's, #2303; @yowasp/nextpnr-himbaechel-gatemate, the GateMate's, #2431) when it is installed; else (the release zip leaves them out: tens of MB packed,
+// @yowasp/nextpnr-ecp5, the ECP5's, #2302; @yowasp/nextpnr-himbaechel-gowin, the Gowin's, #2303; @yowasp/nextpnr-himbaechel-gatemate, the GateMate's, #2431; Silinx's: the Cyclone V's, #5958, the Spartan-6's and the 7-series', #6244) when it is installed; else (the release zip leaves them out: tens of MB packed,
 // every part's chip database) its tarball, at the version and the SHA-512 of package-lock.json, downloaded by the first run
 // from npm's registry, checked and kept in ~/.silinx/nextpnr/ (SILINX_CONFIG_DIR overrides ~/.silinx), as nextpnr-spartan's
 // chip databases are (#2329).
@@ -23,6 +23,9 @@ export const OWN_TOOLS = {
   '@yowasp/nextpnr-himbaechel-gowin': { tools: 'nextpnr-himbaechel-gowin and gowin_pack', mb: 32, dir: 'nextpnr-himbaechel-gowin' },
   '@yowasp/nextpnr-himbaechel-gatemate': { tools: 'nextpnr-himbaechel-gatemate and gmpack', mb: 4, dir: 'nextpnr-himbaechel-gatemate' },
   '@silinx/nextpnr-mistral': { tools: 'nextpnr-mistral', mb: 66, dir: 'nextpnr-mistral' },
+  // (the Spartan-6's and the 7-series', #6244: their folders not those of their chip databases, chipdbCacheDir's, #2329)
+  '@silinx/nextpnr-himbaechel-spartan6': { tools: 'nextpnr-himbaechel-spartan6', mb: 6, dir: 'nextpnr-spartan6' },
+  '@silinx/nextpnr-himbaechel-xc7': { tools: 'nextpnr-himbaechel-xc7', mb: 10, dir: 'nextpnr-xc7' },
 };
 const ICE40 = '@yowasp/nextpnr-ice40';
 const toolOf = name => OWN_TOOLS[name] || { tools: name, mb: '?', dir: name.split('/').pop() };
@@ -54,9 +57,35 @@ export async function loadOwn(name, { log = () => {}, fetchFn = fetch, pkg = own
   } catch (e) {
     if (e.code !== 'ERR_MODULE_NOT_FOUND') throw e;
   }
-  const { tools, mb } = toolOf(name), short = tools.split(' ')[0];
-  if (!pkg) throw new Error(`${short} is not installed: npm install ${name}`);
-  const dir = ownCacheDir(name, pkg.version), mod = path.join(dir, MODULE);
+  return import(pathToFileURL(await ownKept(name, { log, fetchFn, pkg })).href);
+}
+
+/** The URL of a package's module, for a worker thread to import (the 7-series' runs apart, #6244): the installed one's, else
+ *  the one kept (downloaded and kept first, as loadOwn does). */
+export async function ownModuleUrl(name, { log = () => {}, fetchFn = fetch, pkg = ownPackage(name), resolve = n => import.meta.resolve(n) } = {}) {
+  try { return resolve(name); } catch (e) { if (e.code !== 'ERR_MODULE_NOT_FOUND') throw e; }
+  return pathToFileURL(await ownKept(name, { log, fetchFn, pkg })).href;
+}
+
+/** A package's folder, for the local server to serve (its /vendor/ route, #6244): the installed one, else the one kept
+ *  (downloaded and kept first). */
+export async function ownFolder(name, o = {}) {
+  return path.dirname(path.dirname(fileURLToPath(await ownModuleUrl(name, o))));
+}
+
+/** The module's file of a package's version kept in ownCacheDir: checked, or downloaded and kept; one at a time per folder
+ *  (the 7-series' module and its URL asked at once, #6244), a failure tried again by the next call. */
+function ownKept(name, { log, fetchFn, pkg }) {
+  if (!pkg) throw new Error(`${toolOf(name).tools.split(' ')[0]} is not installed: npm install ${name}`);
+  const dir = ownCacheDir(name, pkg.version);
+  if (!keeping.has(dir)) keeping.set(dir, keep(name, dir, { log, fetchFn, pkg }).finally(() => keeping.delete(dir)));
+  return keeping.get(dir);
+}
+const keeping = new Map();
+
+/** ownKept's work: the folder `dir` checked (#4740), else the package downloaded, checked and kept there. */
+async function keep(name, dir, { log, fetchFn, pkg }) {
+  const { tools, mb } = toolOf(name), short = tools.split(' ')[0], mod = path.join(dir, MODULE);
   // a folder kept by an earlier run is checked against package-lock.json's SHA-512 before its code runs (#4740): its
   // tarball's, kept beside it, then every file of the tarball against the one on disk; a file changed is written anew
   // from the tarball, a tarball changed (or none: a folder of an earlier version of Silinx) downloaded again
@@ -84,7 +113,7 @@ export async function loadOwn(name, { log = () => {}, fetchFn = fetch, pkg = own
     writeKept(dir, files, bytes);
   }
   verified.add(dir);
-  return import(pathToFileURL(mod).href);
+  return mod;
 }
 
 /** { why, files, bytes }: why the folder `dir` kept is not the package `pkg` ('tarball': its tarball missing or not of

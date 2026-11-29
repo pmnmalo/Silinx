@@ -102,11 +102,11 @@ test('release zip: the app with its production dependencies only, Yosys\'s WebAs
   const { THIRD_PARTY } = await import(pathToFileURL(path.join(APP, 'core/third-party.js')).href);
   // (code ported into Silinx, e.g. adepttool, is listed but is not a package)
   // (and a package downloaded on its first use, the iCE40's, the ECP5's, the Gowin's and the GateMate's nextpnr, is not
-  // in it: #2444, #2570, #2302, #2303, #2431, #4545; the Cyclone V's, nextpnr-mistral, #5958)
+  // in it: #2444, #2570, #2302, #2303, #2431, #4545; the Cyclone V's, nextpnr-mistral, #5958; the Spartan-6's and the 7-series', #6244)
   const listed = THIRD_PARTY.filter((c) => !c.ported && !c.downloaded).map((c) => `${c.name}@${c.version}`).sort();
   assert.deepEqual(packages(path.join(APP, 'node_modules')), listed, 'node_modules of the zip = THIRD-PARTY-NOTICES.md (node scripts/third-party.mjs)');
   const downloaded = THIRD_PARTY.filter((c) => c.downloaded).map((c) => c.name);
-  assert.deepEqual(downloaded, ['@silinx/nextpnr-mistral', '@yowasp/nextpnr-ecp5', '@yowasp/nextpnr-himbaechel-gatemate', '@yowasp/nextpnr-himbaechel-gowin', '@yowasp/nextpnr-ice40']);
+  assert.deepEqual(downloaded, ['@silinx/nextpnr-himbaechel-spartan6', '@silinx/nextpnr-himbaechel-xc7', '@silinx/nextpnr-mistral', '@yowasp/nextpnr-ecp5', '@yowasp/nextpnr-himbaechel-gatemate', '@yowasp/nextpnr-himbaechel-gowin', '@yowasp/nextpnr-ice40']);
   for (const name of downloaded) assert.ok(!fs.existsSync(path.join(APP, 'node_modules', name)), `${name} left out of the zip`);
   const notices = fs.readFileSync(path.join(APP, 'THIRD-PARTY-NOTICES.md'), 'utf8');
   for (const c of listed) assert.ok(notices.includes(`## ${c.replace(/@(?=[^@]+$)/, ' ')} `), `${c} in THIRD-PARTY-NOTICES.md`);
@@ -130,7 +130,8 @@ test('release zip: the device measurements left out, the bit database the app re
 
 test('release zip: nextpnr\'s chip databases and the tests left out, a manifest in their place (#2329)', { skip: SKIP }, () => {
   for (const f of ['test', 'packages/silinx-fpga/test']) assert.equal(exists(f), false, `${f} not packaged`);
-  for (const [pkg, device] of [['spartan3e', 'xc3s250e'], ['spartan6', 'xc6slx16']]) {
+  // (the Spartan-6's and the 7-series' packages left out whole, downloaded on their first use: #6244)
+  for (const [pkg, device] of [['spartan3e', 'xc3s250e']]) {
     const dir = `node_modules/@silinx/nextpnr-himbaechel-${pkg}`;
     assert.equal(exists(`${dir}/chipdb/chipdb-${device}.bin.gz`), false, `${device}'s database not packaged`);
     assert.ok(exists(`${dir}/gen/bundle.js`), `${dir}/gen/bundle.js in the zip`);

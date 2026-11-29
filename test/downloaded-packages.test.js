@@ -1,6 +1,6 @@
 // The npm packages downloaded on their first use, left out of the release zip (#2444, #2570, scripts/downloaded-packages.mjs):
 // npm ci --omit=dev installs the iCE40's and the ECP5's nextpnr (#2302) all the same (an optional peer of the workspace silinx-fpga, devOptional in
-// package-lock.json), so the packaging removes it after the install, and the notices mark it.
+// package-lock.json; the Spartan-6's and the 7-series', #6244: dependencies), so the packaging removes it after the install, and the notices mark it.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -30,7 +30,8 @@ test('#2570 leaveOutDownloaded: the downloaded packages removed from node_module
 });
 
 test('#2570 the release zip removes them after npm ci, before zipping', () => {
-  assert.deepEqual(DOWNLOADED_PACKAGES, ['@yowasp/nextpnr-ice40', '@yowasp/nextpnr-ecp5', '@yowasp/nextpnr-himbaechel-gowin', '@yowasp/nextpnr-himbaechel-gatemate', '@silinx/nextpnr-mistral']);   // (the last: the Cyclone V's, #5377)
+  assert.deepEqual(DOWNLOADED_PACKAGES, ['@yowasp/nextpnr-ice40', '@yowasp/nextpnr-ecp5', '@yowasp/nextpnr-himbaechel-gowin', '@yowasp/nextpnr-himbaechel-gatemate', '@silinx/nextpnr-mistral',   // (the Cyclone V's, #5377)
+    '@silinx/nextpnr-himbaechel-spartan6', '@silinx/nextpnr-himbaechel-xc7']);   // (the Spartan-6's and the 7-series', #6244)
   const src = read('scripts/package-release.mjs');
   const at = (re) => { const m = re.exec(src); assert.ok(m, String(re)); return m.index; };
   const install = at(/run\('npm', \['ci', '--omit=dev'/), leave = at(/\n {4}leaveOutDownloaded\(app\);\n/), zip = at(/run\('zip', \['-qr'/);
@@ -39,12 +40,20 @@ test('#2570 the release zip removes them after npm ci, before zipping', () => {
 
 test('#2570 why: npm ci --omit=dev keeps them (devOptional), the fetch has their version and SHA-512, the server names the same package', () => {
   const lock = JSON.parse(read('package-lock.json'));
+  // (the Spartan-6's and the 7-series': dependencies of the app and of silinx-fpga, whose npm package needs them, #6244)
+  const deps = new Set(['@silinx/nextpnr-himbaechel-spartan6', '@silinx/nextpnr-himbaechel-xc7']);
   for (const name of DOWNLOADED_PACKAGES) {
     const e = lock.packages[`node_modules/${name}`];
     assert.ok(e, `${name} in package-lock.json`);
-    // not a production dependency of the app, and installed with --omit=dev all the same
-    assert.equal(JSON.parse(read('package.json')).dependencies[name], undefined, name);
-    assert.equal(e.devOptional, true, `${name}: devOptional (npm ci --omit=dev installs it)`);
+    if (deps.has(name)) {
+      assert.match(JSON.parse(read('package.json')).dependencies[name], /^\d+\.\d+\.\d+$/, name);
+      assert.equal(JSON.parse(read('packages/silinx-fpga/package.json')).dependencies[name], e.version, name);
+      assert.equal(e.devOptional, undefined, name);
+    } else {
+      // not a production dependency of the app, and installed with --omit=dev all the same
+      assert.equal(JSON.parse(read('package.json')).dependencies[name], undefined, name);
+      assert.equal(e.devOptional, true, `${name}: devOptional (npm ci --omit=dev installs it)`);
+    }
     assert.match(e.resolved, /^https:\/\/registry\.npmjs\.org\//);
     assert.match(e.integrity, /^sha512-/);
   }
