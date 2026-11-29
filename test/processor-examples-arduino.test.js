@@ -3,11 +3,13 @@
 // the Uno (a System of its node and its shield's circuit node), its sketch uno/<name>.ino and the .hex arduino-cli made
 // of it; made with the MCP server, checked (no warning) and run as the Board Emulator runs it (simulate with controls:
 // the shield's buttons and switches), its LEDs, its LCD and its warnings asserted; with the real arduino-cli, each
-// sketch compiled by Compile Firmware with no warning (skipped, said why, without it). No uart: the Uno's Serial alone
+// sketch compiled by Compile Firmware with no warning (skipped, said why, without it), and by Silinx's avr-gcc (its
+// download said on a first run only, #6165) and a stand-in for arduino-cli (no network). No uart: the Uno's Serial alone
 // has no terminal yet (#5885).
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { scratchEnv, waitJob, writeConfig, ROOT } from './server-helpers.js';
 import { unlabelled } from './mcp-label.js';
@@ -16,6 +18,8 @@ import { modeOf } from '../core/project-mode.js';
 import { readSystem } from '../core/system-doc.js';
 import { normalizeCircuit } from '../core/circuit.js';
 import { readFirmware } from '../core/avr-firmware.js';
+import { AVR_GCC, AVR_GCC_NAME } from '../core/avr-gcc-pin.js';
+import { avrGccDir, avrGccPresent } from '../server/avr-gcc.js';
 
 let tmp;
 before(async () => { tmp = await scratchEnv('silinx-processor-examples-arduino-'); await writeConfig({ mode: 'silinx' }); });
@@ -110,18 +114,72 @@ test('#5874 lock-arduino: SW3..SW0 the digit (LD7..LD4), BTN0 Enter: 2 0 2 6 ope
   assert.deepEqual(await emulate(p, 1500, [['SW0', 100], ...press('BTN0', 300)]), [['LD2', 'LD4'], ['Code 1 _ _ _    ', 'Wait 2 s        ']]);
 });
 
-// the real arduino-cli and its AVR core, when this computer has them (config.json's path none: PATH's)
-const real = await detectAvrCompiler({});
-test('#5874 the real arduino-cli: each example\'s sketch compiled by Compile Firmware, its .hex the node\'s firmware; no warning', { skip: !real.available && `no arduino-cli with its AVR core here (${real.reason})`, timeout: 600000 }, async () => {
-  for (const n of UNO) {
-    // (made as the interface makes it, a project of the user's: arduino-cli runs on a trusted project's text only, #2830)
-    const p = { name: `${design(n)}_cc${++id}` };
-    await P.createProject({ name: p.name, template: n });
-    const j = await waitJob(jobs, (await startFirmwareCompile(p.name, { node: 'uno' })).id, { timeoutMs: 280000 });
-    assert.equal(j.status, 'ok', j.lines.join('\n'));
-    assert.deepEqual(j.lines.filter(l => /^(ERROR|WARNING)/.test(l)), [], `${n}: no warning`);
-    assert.equal(j.lines[0], `System node uno: its sketch uno/${design(n)}.ino (1 file(s) of uno/) for arduino-uno (arduino:avr:uno), by arduino-cli, in build/nodes/uno/firmware/.`);
-    const fw = readFirmware('x.hex', await P.readFile(p.name, `uno/${design(n)}.hex`));
-    assert.ok(!fw.error && fw.size > 2000, `${n}: a program of the flash (${fw.size} bytes)`);
+// Compile Firmware's two compilers (#5934): arduino-cli when config.json names it, else Silinx's avr-gcc, downloaded by
+// its first use (#6165: these tests named none, so "the real arduino-cli" was avr-gcc, its download said first)
+const STUB = path.join(ROOT, 'test/fixtures/arduino-cli-stub/arduino-cli');
+const SHARED_GCC = path.join(os.tmpdir(), 'silinx-avr-gcc-tests', AVR_GCC.version);
+const compile = async (n) => {
+  const p = { name: `${design(n)}_cc${++id}` };
+  // (made as the interface makes it, a project of the user's: a compiler runs on a trusted project's text only, #2830)
+  await P.createProject({ name: p.name, template: n });
+  return { p, j: await waitJob(jobs, (await startFirmwareCompile(p.name, { node: 'uno' })).id, { timeoutMs: 280000 }) };
+};
+const byCli = n => `System node uno: its sketch uno/${design(n)}.ino (1 file(s) of uno/) for arduino-uno (arduino:avr:uno), by arduino-cli, in build/nodes/uno/firmware/.`;
+const flash = (n, size) => `System node uno: its firmware uno/${design(n)}.hex, ${size} bytes of the flash.`;
+
+test('#6165 arduino-cli named, avr-gcc never downloaded (none kept here, no network): the lines arduino-cli\'s alone, no download said, no warning', { skip: process.platform === 'win32' && 'the stand-in for arduino-cli is a script run by its #! line, not on Windows' }, async () => {
+  const was = process.env.SILINX_AVR_GCC_DIR, fetchWas = globalThis.fetch;
+  process.env.SILINX_AVR_GCC_DIR = fs.mkdtempSync(path.join(tmp, 'no-avr-gcc-'));
+  globalThis.fetch = async (url) => { throw new Error(`no network in this test: ${url}`); };
+  await writeConfig({ mode: 'silinx', paths: { 'arduino-cli': STUB } });
+  try {
+    for (const n of UNO) {
+      const { j } = await compile(n);
+      assert.equal(j.status, 'ok', j.lines.join('\n'));
+      // (the stand-in's .hex: one word, 2 bytes)
+      assert.deepEqual(j.lines, [byCli(n), flash(n, 2)], n);
+    }
+    assert.equal(fs.readdirSync(process.env.SILINX_AVR_GCC_DIR).length, 0, 'nothing downloaded');
+  } finally {
+    globalThis.fetch = fetchWas;
+    if (was === undefined) delete process.env.SILINX_AVR_GCC_DIR; else process.env.SILINX_AVR_GCC_DIR = was;
+    await writeConfig({ mode: 'silinx' });
   }
+});
+
+// the real arduino-cli and its AVR core, when this computer has them (config.json naming PATH's)
+const real = await detectAvrCompiler({});
+test('#5874 #6165 the real arduino-cli: each example\'s sketch compiled by Compile Firmware, its .hex the node\'s firmware; its lines exact, no warning', { skip: !real.available && `no arduino-cli with its AVR core here (${real.reason})`, timeout: 600000 }, async () => {
+  await writeConfig({ mode: 'silinx', paths: { 'arduino-cli': real.path } });
+  try {
+    for (const n of UNO) {
+      const { p, j } = await compile(n);
+      assert.equal(j.status, 'ok', j.lines.join('\n'));
+      const fw = readFirmware('x.hex', await P.readFile(p.name, `uno/${design(n)}.hex`));
+      assert.ok(!fw.error && fw.size > 2000, `${n}: a program of the flash (${fw.size} bytes)`);
+      assert.deepEqual(j.lines, [byCli(n), flash(n, fw.size)], n);
+    }
+  } finally { await writeConfig({ mode: 'silinx' }); }
+});
+
+// Silinx's avr-gcc (config.json naming no arduino-cli), the real package kept in the tests' shared folder: downloaded by
+// the first run only, its two lines progress notes before the compile's (no warning), none on a later run
+test('#5934 #6165 Silinx\'s avr-gcc: each example\'s sketch compiled by Compile Firmware, its lines exact (the download said on a first run only), no warning', { timeout: 600000 }, async () => {
+  const was = process.env.SILINX_AVR_GCC_DIR;
+  process.env.SILINX_AVR_GCC_DIR = was ?? SHARED_GCC;
+  try {
+    for (const n of UNO) {
+      const first = !avrGccPresent();
+      const { p, j } = await compile(n);
+      assert.equal(j.status, 'ok', j.lines.join('\n'));
+      const fw = readFirmware('x.hex', await P.readFile(p.name, `uno/${design(n)}.hex`));
+      assert.ok(!fw.error && fw.size > 2000, `${n}: a program of the flash (${fw.size} bytes)`);
+      assert.deepEqual(j.lines, [
+        ...first ? [`avr-gcc: downloading @silinx/avr-gcc ${AVR_GCC.version} (about ${AVR_GCC.mb} MB, once: Arduino's compiler for the sketches) from npm's registry…`,
+          `avr-gcc: @silinx/avr-gcc ${AVR_GCC.version} kept in ${avrGccDir()}.`] : [],
+        `System node uno: its sketch uno/${design(n)}.ino (1 file(s) of uno/) for arduino-uno, by ${AVR_GCC_NAME}.`,
+        flash(n, fw.size),
+      ], n);
+    }
+  } finally { if (was === undefined) delete process.env.SILINX_AVR_GCC_DIR; else process.env.SILINX_AVR_GCC_DIR = was; }
 });
