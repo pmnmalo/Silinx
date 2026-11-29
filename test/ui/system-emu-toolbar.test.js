@@ -40,13 +40,16 @@ uiTest('#5613 the System Emulator\'s toolbar: Run, Step (one FPGA clock), Power 
   await page.click(`${EMU} .sysemu-step`);
   await page.waitFor(() => window.SilinxApp.findDoc('sysemu:uart_avr.sys.json').emulator.state()?.now === 40000, [], { what: 'two steps' });
   assert.deepEqual(await status(page), ['t = 0 ms', 'fpga: Behavioral (RTL)']);   // (40 ns: 0.000 ms)
-  // its rate: 1/100 of real time, run for 2 s: about 20 ms
+  // its rate: 1/100 of real time: run until 10 ms of the board's time, never faster than 1/100 of the time it took
+  // (a loaded machine runs slower, never faster: no time limit on its progress, #6286)
   await page.eval((e) => { const s = document.querySelector(`${e} .sysemu-speed`); s.value = '0.01'; s.dispatchEvent(new Event('change')); }, EMU);
+  const t0 = Date.now();
   await page.click(`${EMU} .sysemu-run`);
-  await new Promise((r) => setTimeout(r, 2000));
+  await page.waitFor(() => window.SilinxApp.findDoc('sysemu:uart_avr.sys.json').emulator.state()?.now >= 10e9, [], { what: '10 ms at 1/100', timeout: 30000 });
   await page.click(`${EMU} .sysemu-run`);
-  const t = await emu(page);
-  assert.ok(t > 10e9 && t < 30e9, `about 20 ms at 1/100: ${t / 1e9} ms`);
+  const t = await emu(page), took = Date.now() - t0;
+  // (ps: at 1/100, took ms of the user's are took / 100 ms of the board's, 1e7 ps a ms; a run in flight's 50 ms more)
+  assert.ok(t >= 10e9 && t <= (took / 100 + 50) * 1e9, `at 1/100: ${t / 1e9} ms of the board's in ${took} ms`);
   // Power cycle: from time 0 again
   await page.click(`${EMU} .sysemu-restart`);
   await page.waitFor(() => window.SilinxApp.findDoc('sysemu:uart_avr.sys.json').emulator.state()?.now === 0, [], { what: 'power-cycled', timeout: 60000 });

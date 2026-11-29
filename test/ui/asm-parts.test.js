@@ -79,7 +79,8 @@ uiTest('#405 ASM editor parts: the view, Arrange, a box added and deleted, a box
   };
 
   const xy = async () => (await model()).nodes.map((n) => `${n.id}:${n.x},${n.y}`).join(' ');
-  await new Promise((r) => setTimeout(r, 300));   // (the fit when it opened)
+  // (the fit when it opened: its view drawn, #6286; Fit below makes it the user's, no later fit moves it)
+  await page.waitFor((d) => /scale\(([\d.]+)\)/.test(document.querySelector(`${d} .asm-vp`)?.getAttribute('transform') || ''), [D], { what: 'the chart drawn' });
   // ---- the view: Fit, + and −, the label following the scale
   await tool('Fit');
   const k = parseFloat(await page.eval((d) => /scale\(([\d.]+)\)/.exec(document.querySelector(`${d} .asm-vp`).getAttribute('transform'))[1], D));

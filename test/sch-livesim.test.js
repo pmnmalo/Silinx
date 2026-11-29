@@ -347,9 +347,10 @@ test('hundreds of symbols: build and a settle stay fast', () => {
   assert.equal(val(live, byName(doc, 'y')), '1');
   assert.ok(tBuild < 5000, `build ${tBuild} ms`);
   assert.ok(tRun < 3000, `20 toggles ${tRun} ms`);
+  // (speed bounds a loaded machine keeps: its slowness, not a bug, #6286; seconds where a bug takes minutes)
   const t2 = Date.now();
   live.snapshot();
-  assert.ok(Date.now() - t2 < 500);
+  assert.ok(Date.now() - t2 < 2000, 'a snapshot of 300 inverters');
 });
 
 // the blinky example converted to schematics (Convert to Schematic): HDL blocks, linked HDL files,

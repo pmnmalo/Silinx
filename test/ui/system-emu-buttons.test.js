@@ -42,9 +42,9 @@ uiTest('#5619 the System Emulator\'s BTN0: running once ready; clicked, let go o
   await page.waitFor((e) => ![...document.querySelectorAll(`${e} [data-node=fpga] .emu-btn`)].find((x) => /^BTN0:/.test(x.title)).classList.contains('on'), [EMU], { what: 'let go', timeout: 30000 });
   await page.waitFor((e) => document.querySelector(`${e} .sys-term-out`)?.textContent === 'Hello from Silinx!\r\n', [EMU], { what: 'its message', timeout: 60000 });
   const t = (await state(page)).now;
-  await new Promise((r) => setTimeout(r, 1500));
+  await new Promise((r) => setTimeout(r, 1500));   // (nothing more comes: its message once)
   assert.equal(await term(page), 'Hello from Silinx!\r\n', 'its message once: the button not held');
-  assert.ok((await state(page)).now > t, 'still running');
+  await page.waitFor((t0) => window.SilinxApp.findDoc('sysemu:uart_avr.sys.json').emulator.state().now > t0, [t], { what: 'still running', timeout: 30000 });   // (#6286)
   // at 1/100 of real time: let go after 100 ms of the user's time, 1 ms of the board's (50,000 cycles at 50 MHz), not
   // 100 ms of the board's (10 s of the user's); measured in the board's time, whatever the machine's speed
   await page.eval((e) => { const s = document.querySelector(`${e} .sysemu-speed`); s.value = '0.01'; s.dispatchEvent(new Event('change')); }, EMU);

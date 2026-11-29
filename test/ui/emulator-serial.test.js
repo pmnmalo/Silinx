@@ -67,7 +67,8 @@ uiTest('#2536 the serial terminal: a line typed comes back from a UART echo, its
   // another rate than the design's: what comes back is not the line
   await page.eval((d) => { const s = document.querySelector(`${d} .emu-serial select`); s.value = '19200'; s.dispatchEvent(new Event('change')); }, DOC);
   await type(page, 'UU');
-  await new Promise((r) => setTimeout(r, 2000));
+  // (what came back, not the line: waited for, #6286; nothing at all would have passed the check after a sleep)
+  await page.waitFor((d) => document.querySelector(`${d} .emu-serial-out`).textContent !== '', [DOC], { what: 'what came back at 19200', timeout: 30000 });
   assert.notEqual(await out(page), 'UU\n');
   await page.eval((d) => { const s = document.querySelector(`${d} .emu-serial select`); s.value = '9600'; s.dispatchEvent(new Event('change')); }, DOC);
   // in Portuguese: no untranslated text
