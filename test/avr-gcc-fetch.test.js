@@ -51,6 +51,28 @@ test('#5934 downloaded once, its SHA-512 checked, kept; the next process checks 
   assert.equal(fs.readFileSync(path.join(dist, 'tools/t5.js'), 'utf8'), 'tool 5');
 });
 
+test('#6287 two processes on a cold cache: the second to download uses the folder the first kept, never deletes it', async () => {
+  const { pin, fetchFn, calls } = setup();
+  // (the first process's download held until the second has kept the folder and compiles from it)
+  let release;
+  const held = new Promise((r) => { release = r; });
+  const slow = async (url) => { await held; return fetchFn(url); };
+  const { avrGccFolder: first } = await import(`../server/avr-gcc.js?first=${n}`);
+  const { avrGccFolder: second } = await import(`../server/avr-gcc.js?second=${n}`);
+  const log = [];
+  const waiting = first({ pin, fetchFn: slow, log: (l) => log.push(l) });
+  const dist = await second({ pin, fetchFn });
+  const inUse = path.join(dist, 'in-use');   // (a file of the second process's, as its compiler's open files)
+  fs.writeFileSync(inUse, 'compiling');
+  release();
+  assert.equal(await waiting, dist);
+  assert.equal(fs.readFileSync(inUse, 'utf8'), 'compiling', 'the folder kept by the other process not deleted');
+  assert.equal(calls.length, 2);
+  assert.deepEqual(log, [`avr-gcc: downloading @silinx/avr-gcc ${pin.version} (about 10 MB, once: Arduino's compiler for the sketches) from npm's registry…`,
+    `avr-gcc: @silinx/avr-gcc ${pin.version} kept in ${avrGccDir(pin)}.`]);
+  assert.deepEqual(fs.readdirSync(path.dirname(avrGccDir(pin))), [path.basename(avrGccDir(pin))], 'no temporary folder left');
+});
+
 test('#5934 the refusals: a wrong SHA-512, an offline first run, a package without its sums', async () => {
   const { pin, fetchFn } = setup();
   await assert.rejects(avrGccFolder({ pin: { ...pin, integrity: `sha512-${'A'.repeat(86)}==` }, fetchFn }), { message: '@silinx/avr-gcc downloaded from https://registry.test/a.tgz: its SHA-512 is not the one pinned: not used' });

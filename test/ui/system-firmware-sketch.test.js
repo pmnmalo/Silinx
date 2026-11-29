@@ -9,9 +9,10 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { setupUi, uiTest, makeProject } from './harness.js';
+import { AVR_GCC } from '../../core/avr-gcc-pin.js';
 
 // (the package downloaded once by the server into the tests' shared folder, as test/avr-compile-server.test.js's)
-process.env.SILINX_AVR_GCC_DIR ??= path.join(os.tmpdir(), 'silinx-avr-gcc-tests', '0.1.0');
+process.env.SILINX_AVR_GCC_DIR ??= path.join(os.tmpdir(), 'silinx-avr-gcc-tests', AVR_GCC.version);
 let env;
 before(async () => {
   env = await setupUi();
