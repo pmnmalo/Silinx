@@ -23,6 +23,7 @@ import { topRefusal } from '../core/project-entries.js';
 import { makeSystemTop, makeNodeTop } from './mcp-system-top.js';
 import { isSystemFile } from '../core/system-doc.js';
 import { projectNodes } from '../core/project-nodes.js';
+import { projectAssemblies } from '../core/project-assembly.js';
 import { projectSystem } from '../core/project-system.js';
 import { toolError, clip, projectPath, readProject, cpuRefusal, viewSourcesOf, STR, PROJECT, deviceName, boardDevice, redactor } from './mcp-util.js';
 import { backupOfDir } from './backup-store.js';
@@ -74,8 +75,12 @@ async function systemOf(name, pj) {
   const files = (await P.fileTree(name)).filter(f => !/^build\//.test(f));
   const system = isSystemProject(pj) ? files.find(isSystemFile) : null;
   const texts = system ? { [system]: await P.readFile(name, system).catch(() => '') } : {};
-  return { system: projectSystem(pj, { files, texts }).model, nodes: projectNodes(pj, { files, texts }).nodes };
+  const nodes = projectNodes(pj, { files, texts }).nodes;
+  // (its assemblies, #6314: its circuit nodes' circuits read, those holding boards)
+  for (const f of nodes.flatMap(n => n.files).filter(f => /\.circ\.json$/i.test(f))) texts[f] = await P.readFile(name, f).catch(() => '');
+  return { system: projectSystem(pj, { files, texts }).model, nodes, assemblies: projectAssemblies(nodes, texts) };
 }
+const assemblyText = a => `${a.circuit} (${a.node}): ${a.devices.join(', ')}`;
 const nodeText = n => `${n.id} (${[n.kind, n.board].filter(Boolean).join(', ')}${n.module ? `: module ${n.module}` : ''}${n.files.length ? `: ${n.files.join(', ')}` : ''}${n.folder ? `; ${n.folder}/: ${n.inFolder.length} file(s)` : ''})`;
 
 export const PROJECT_TOOLS = [
@@ -223,7 +228,7 @@ export const PROJECT_TOOLS = [
   },
   {
     name: 'project_info', title: 'A project\'s settings and files',
-    description: 'Where a project is stored (stored) and its last back-up (lastBackup: { at, how: export or github }, or null); its nodes and System, top module, test bench, device, board, constraints file, files (path, language, role: design, sim or impl), the roots of its Implementation and Simulation hierarchies as the Design pane lists them, and the files the implementation and the Board Emulator read beside the HDL (flowFiles: constraints, then memory images); shared live (share_project): sharing, its mode and followers (p2p or relay); documents: its documents\' formats (newer: read only; older: migrated on the next save).',
+    description: 'Where a project is stored (stored) and its last back-up (lastBackup: { at, how: export or github }, or null); its nodes and System, its assemblies (a circuit holding boards: { node, circuit, devices }), top module, test bench, device, board, constraints file, files (path, language, role: design, sim or impl), the roots of its Implementation and Simulation hierarchies as the Design pane lists them, and the files the implementation and the Board Emulator read beside the HDL (flowFiles: constraints, then memory images); shared live (share_project): sharing, its mode and followers (p2p or relay); documents: its documents\' formats (newer: read only; older: migrated on the next save).',
     inputSchema: { type: 'object', properties: { project: PROJECT }, required: ['project'], additionalProperties: false },
     annotations: { readOnlyHint: true },
     async run({ project: name }) {
@@ -234,8 +239,9 @@ export const PROJECT_TOOLS = [
       const shared = async r => (await import('./mcp-collab.js')).withSharing(name, withBackup(name, await withFormats(name, pj, r)));
       // (its nodes, #5414, #5416: one, implicit, for an FPGA or a design project; a System's, each with its files; and its
       // System, the model of a System document, implicit for those: #5416's phase 3)
-      const { system, nodes } = await systemOf(name, pj);
-      if (isDesignOnly(pj)) { const r = designProjectInfo(name, pj, await P.fileTree(name)); Object.assign(r.data, { mode: modeOf(pj), nodes, system }); return shared(r); }
+      // (its assemblies, #6314: a circuit holding its boards, the devices on it)
+      const { system, nodes, assemblies } = await systemOf(name, pj);
+      if (isDesignOnly(pj)) { const r = designProjectInfo(name, pj, await P.fileTree(name)); Object.assign(r.data, { mode: modeOf(pj), nodes, system, assemblies }); return shared(r); }
       const files = (pj.files || []).map(f => ({ path: f.path, lang: f.lang, role: f.role || 'design' }));
       const all = (await P.fileTree(name)).filter(f => !/^build\//.test(f));
       const hierarchy = { implementation: await hierarchyOf(name, pj, false), simulation: await hierarchyOf(name, pj, true) };
@@ -243,12 +249,13 @@ export const PROJECT_TOOLS = [
       const flow = flowFiles(pj, all);
       // (a processor board's Board project, #6110: its board and its microcontroller, no FPGA device, top nor constraints)
       const mcu = mcuBoard(processorBoardOf(pj));
-      const data = { mode: modeOf(pj), nodes, system, project: name, top: pj.top || null, simTop: pj.simTop || null, device: mcu ? null : pj.device || null, board: pj.board || null, constraints: pj.constraints || null, synthTool: pj.synthTool || null, files, otherFiles: all.filter(f => !files.some(x => x.path === f) && f !== 'silinx.json'), hierarchy, flowFiles: flow };
+      const data = { mode: modeOf(pj), nodes, system, assemblies, project: name, top: pj.top || null, simTop: pj.simTop || null, device: mcu ? null : pj.device || null, board: pj.board || null, constraints: pj.constraints || null, synthTool: pj.synthTool || null, files, otherFiles: all.filter(f => !files.some(x => x.path === f) && f !== 'silinx.json'), hierarchy, flowFiles: flow };
       return shared({ text: [mcu ? `${name}: a Board project on the ${mcu.name} (${mcu.mcu})` : `${name}: top ${data.top || '(none)'}, test bench ${data.simTop || '(none)'}, ${data.board || 'no board'} (${data.device ? `${data.device.part}${data.device.package}${data.device.speed}` : 'no device'}), constraints ${data.constraints || '(none)'}`,
         ...files.map(f => `  ${f.path} (${f.lang}, ${f.role})`), ...(data.otherFiles.length ? [`  other files: ${data.otherFiles.join(', ')}`] : []),
         ...Object.entries(hierarchy).filter(([, r]) => r.length).map(([v, r]) => `  ${v} hierarchy: ${r.join(', ')}`),
         ...(flow.length ? [`  implementation and emulation files: ${flow.map(f => `${f.path} (${f.kind})`).join(', ')}`] : []),
-        ...(isSystemProject(pj) ? [`  nodes: ${nodes.map(nodeText).join('; ') || '(none)'}`] : [])].join('\n'), data,
+        ...(isSystemProject(pj) ? [`  nodes: ${nodes.map(nodeText).join('; ') || '(none)'}`] : []),
+        ...(assemblies.length ? [`  assemblies: ${assemblies.map(assemblyText).join('; ')}`] : [])].join('\n'), data,
       // (its silinx.json's fields and its files' names: the project's own text, #3528)
       untrusted: 'the project\'s settings and files\' names' });
     },

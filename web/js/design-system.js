@@ -19,11 +19,21 @@ import { designOnly } from './design-only.js';
 import { cpuCode, isCpuDrawing } from './design-cpu.js';
 import { processorBoardOf } from '/core/processor-board.js';
 import { psOfBoard, isPsPath } from '/core/zynq-ps.js';
+import { onLanguageChange, treeName } from './i18n.js';
 
 // the System's editor, its simulation and its run (web/js/system-open.js) loaded when one is first opened, not at the page's
 // start (#5093)
 const openSystem = async f => (await import('./system-open.js')).openSystem(f);
 const systemContextMenu = async (...a) => (await import('./system-open.js')).systemContextMenu(...a);
+// (an assembly's circuit, #6314: drawings.js's, loaded when first used)
+const openCircuit = async f => (await import('./drawings.js')).openCircuit(f);
+const circuitMenu = async (e, f) => (await import('./drawings.js')).circuitContextMenu(e, f);
+// (a System's assemblies, #6314: core/project-assembly.js loaded with the first System project, outside the page's start-up,
+// #5093; the tree drawn again once it is)
+let assembliesOf = null, assembliesLoading = null;
+const loadAssemblies = () => (assembliesLoading ??= import('/core/project-assembly.js').then(m => { assembliesOf = m.projectAssemblies; import('./design.js').then(d => d.renderHierarchy()); }));
+// (the Assembly's row named again in the new language, #6314)
+onLanguageChange(() => { if (systemProject()) import('./design.js').then(m => m.renderHierarchy()); });
 
 /** Whether the project open is a System project (and Systems are on in this build, #5202). */
 export const systemProject = () => isSystemProject(S.project) && systemsOn();
@@ -137,9 +147,20 @@ function systemRow(treeItem, select) {
   // it, #5898: core/processor-shield.js)
   const mcus = nodes.filter(n => n.kind === 'mcu');
   const single = processorBoardOf(S.project) && mcus.length === 1 && nodes.every(n => n.kind === 'mcu' || n.kind === 'circuit') ? mcus[0] : null;
-  const nodeRow = (n, cls) => treeItem({ label: n.id, meta: n.board ? `(${boardName(n)})` : '', ico: NODE_ICON[n.kind] || 'system', open: true, key: `node:${f}:${n.id}`, cls, tags: sourceTags(n, n.id),
-    onSelect: () => select({ type: 'node', file: f, node: n.id, kind: n.kind, module: n.module, board: n.board, variant: n.variant, lang: n.lang }), onOpen: () => openSystem(f), onContext: e => nodeMenu(e, n) });
-  const item = single ? nodeRow(single, 'top-mod') : treeItem({ label: sys?.name || f.split('/').pop(), ico: 'system', open: true, key: `sys:${f}`, cls: 'top-mod',
+  // (the assemblies, #6314: a circuit node holding boards, its devices' rows under its own; core/project-assembly.js)
+  if (!assembliesOf) loadAssemblies();
+  const assemblies = assembliesOf ? assembliesOf(nodes, designState.viewTexts || {}) : [];
+  const assemblyOf = new Map(assemblies.flatMap(a => a.devices.map(d => [d, a])));
+  // (a Board project's board opens its program, not the System, #6314: its first row's, a source before its firmware)
+  const nodeRow = (n, cls) => { const it = treeItem({ label: n.id, meta: n.board ? `(${boardName(n)})` : '', ico: NODE_ICON[n.kind] || 'system', open: true, key: `node:${f}:${n.id}`, cls, tags: sourceTags(n, n.id),
+    onSelect: () => select({ type: 'node', file: f, node: n.id, kind: n.kind, module: n.module, board: n.board, variant: n.variant, lang: n.lang }),
+    onOpen: n === single ? () => it.ul.querySelector('.row')?.openIt?.() : () => openSystem(f), onContext: e => nodeMenu(e, n) }); return it; };
+  // (an assembly's row, #6314: its circuit's, named Assembly, its circuit's file beside it)
+  const assemblyRow = (a, cls) => treeItem({ label: treeName('Assembly'), meta: `(${a.circuit.split('/').pop()})`, ico: 'circuit', open: true, key: `asm:${a.circuit}`, cls,
+    badges: [{ text: 'Circuit', base: true, title: 'Open', open: () => openCircuit(a.circuit), context: e => circuitMenu(e, a.circuit) }], source: { file: a.circuit, pair: true },
+    onSelect: () => select({ type: 'circ', file: a.circuit, node: a.node }), onOpen: () => openCircuit(a.circuit), onContext: e => circuitMenu(e, a.circuit) });
+  const singleAssembly = single ? assemblyOf.get(single.id) : null;
+  const item = singleAssembly ? assemblyRow(singleAssembly, 'top-mod') : single ? nodeRow(single, 'top-mod') : treeItem({ label: sys?.name || f.split('/').pop(), ico: 'system', open: true, key: `sys:${f}`, cls: 'top-mod',
     badges: [{ text: 'System', base: true, title: 'Open', open: () => openSystem(f), context: menu }],
     onSelect: () => select({ type: 'file', file: f, system: true }), onOpen: () => openSystem(f), onContext: menu });
   const ids = nodes.map(n => n.id), branches = new Map();   // node id -> its branch's item
@@ -148,9 +169,17 @@ function systemRow(treeItem, select) {
   // (a drawing's C, #5486: its drawing's row's, not one of its own)
   const sources = n => { if (n.kind !== 'mcu') return []; const ps = nodeFilesOf(tree, n.id), code = new Set(ps.map(cpuCode).filter(Boolean)); return ps.filter(p => !n.files.includes(p) && !designState.hdlToSch?.[p] && !code.has(p)); };
   const fill = (addModule, fileRow, moduleOf, roots = [], drawingRow = null) => {
+    // (an assembly's row where its circuit node's would be, its devices' rows under it, #6314; a Board project's its top)
+    const asmRows = new Map(assemblies.map(a => [a.node, a === singleAssembly ? item : assemblyRow(a)]));
     for (const n of nodes) {
-      const it = n === single ? item : nodeRow(n);
-      if (it !== item) item.ul.append(it.li);
+      const at = assemblyOf.get(n.id), asm = asmRows.get(n.id);
+      if (asm) {
+        if (asm !== item) item.ul.append(asm.li);
+        branches.set(n.id, asm);
+        continue;
+      }
+      const it = n === single && !singleAssembly ? item : nodeRow(n, n === single ? 'top-mod' : '');
+      if (it !== item) (at ? asmRows.get(at.node) : item).ul.append(it.li);
       branches.set(n.id, it);
       // (a CPU node's drawings: rows as an FPGA node's, their last badge its base language's, #5488: [Py] MicroPython's,
       // #5487)
@@ -163,7 +192,8 @@ function systemRow(treeItem, select) {
       for (const m of mine) addModule(it.ul, m, null, 0, m, cpu);
       // (a circuit that is a module, its HDL generated from it: its module's row, #4069; a module's file once)
       // (its drawings first, as an FPGA node's modules, then its firmware and its other files)
-      const files = [...n.files, ...sources(n)], drawn = p => !!(cpu && drawingRow && isCpuDrawing(p));
+      // (a microcontroller's sources before the firmware made from them, #6314: the others have none)
+      const files = [...sources(n), ...n.files], drawn = p => !!(cpu && drawingRow && isCpuDrawing(p));
       for (const p of [...files.filter(drawn), ...files.filter(p => !drawn(p))]) {
         // (a drawing in a CPU node: its board's program, its C generated from it, its row: #5486, design-cpu.js)
         if (drawn(p)) { it.ul.append(drawingRow(p, cpu, sys?.nodes?.find(x => x.id === n.id) ?? n).li); continue; }

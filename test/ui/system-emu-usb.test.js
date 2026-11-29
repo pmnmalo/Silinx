@@ -85,7 +85,7 @@ uiTest('#6172 an Arduino Uno with its shield (Add Shield): its Serial a USB term
   await page.waitFor(() => [...document.querySelectorAll('#procs .row .lbl')].some(l => ['Add Shield', 'Adicionar Shield'].includes(l.textContent.trim())), [], { what: 'Add Shield' });
   await page.eval(() => [...document.querySelectorAll('#procs .row')].find(r => ['Add Shield', 'Adicionar Shield'].includes(r.querySelector('.lbl')?.textContent.trim())).dispatchEvent(new MouseEvent('dblclick', { bubbles: true })));
   await page.waitConsole(/UnoShield: a shield for its Arduino Uno, shield\/shield\.circ\.json/);
-  await page.waitFor(() => [...document.querySelectorAll('#hier .row .lbl')].some(e => e.textContent === 'shield'), [], { what: 'the shield\'s row' });
+  await page.waitFor(() => [...document.querySelectorAll('#hier .row .lbl')].some(e => e.textContent === 'Assembly'), [], { what: 'the shield\'s row, its Assembly\'s (#6314)' });
   await page.treeRow('#hier', 'uno', { exact: true });
   await page.waitFor(() => [...document.querySelectorAll('#procs .row .lbl')].some(l => ['Emulate Node', 'Emular Nó'].includes(l.textContent.trim())), [], { what: 'its processes' });
   await page.eval(() => [...document.querySelectorAll('#procs .row')].find(r => ['Emulate Node', 'Emular Nó'].includes(r.querySelector('.lbl')?.textContent.trim())).dispatchEvent(new MouseEvent('dblclick', { bubbles: true })));

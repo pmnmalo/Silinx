@@ -818,7 +818,8 @@ says which of its lamps are lit.
 alone (#5756) may have one circuit around its board, its shield: the circuit node `shield` of its System, its circuit
 `shield/shield.circ.json`, whose board part is the project's board labelled with its node's id (the board's row's Add
 Shield, the MCP's `edit_system` `add_shield`: a half breadboard, its supply and the board below it). The project stays a
-Board project; the Design pane's top row is the board, the shield's row under it; the board's Emulate Node and Simulate
+Board project; the Design pane's top row is its Assembly (#6314: the shield's circuit, the bench), the board under it and
+the board's program under the board, the board's double-click opening its program, not the System editor; the board's Emulate Node and Simulate
 Node run the board with its shield (`withShield`); the mode changes keep it (up, a circuit node of the System; down to
 the board, its shield with it). The Explorer 16/32 has its own buttons and display, and no part for a circuit: no
 shield.
