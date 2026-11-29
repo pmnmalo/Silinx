@@ -34,6 +34,8 @@ export const publicAddress = (text) => PUBLIC_ADDRESSES.has(crypto.createHash('s
 // Known, harmless matches: [file (or a RegExp of files), the matched text (or a RegExp, or a function of it), why]
 const ALLOW = [
   [/^((packages\/silinx-fpga\/)?THIRD-PARTY-NOTICES\.md|scripts\/licences\/[^/]+\.txt)$/, /@/, 'the licence texts of the third-party packages name their authors'],
+  [/^(THIRD-PARTY-NOTICES\.md|scripts\/licences\/clang-arm\.txt)$/, 'eudcodcvder3104.internal',
+    'the domain of an author\'s address in picolibc\'s COPYING.picolibc (@silinx/clang-arm\'s C library, #5904): its licence text, kept as it is'],
   [/./, /^(127\.\d+\.\d+\.\d+|0\.0\.0\.0|255\.255\.255\.255)$/, 'loopback / any address / broadcast'],
   [/./, /^(192\.0\.2|198\.51\.100|203\.0\.113)\.\d+$/, 'documentation addresses (RFC 5737)'],
   [/^core\/micropython-net\.js$/, '255.255.255.0', 'the behavioural network\'s netmask (#5500), beside its documentation addresses'],
