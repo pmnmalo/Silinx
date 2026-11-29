@@ -25,3 +25,23 @@ export const PROJECT_NAME_RE = /^[A-Za-z][A-Za-z0-9_-]{0,63}$/;
  *  .ino, .asm, .py: #5873; a PIC24's .h and .s: #6093). */
 const SOURCE_EXT_RE = new RegExp(`\\.(vhd|vhdl|v|${CONSTRAINTS_ALT}|mem|c|h|cpp|ino|asm|s|py|asm\\.json|tt\\.json|bool\\.json|sch\\.json|fsm\\.json|pn\\.json|circ\\.json|regs\\.json|lab\\.json)$`, 'i');   // (the constraints: the formats' registry's, #6071)
 export const sourceBase = s => String(s ?? '').trim().replace(SOURCE_EXT_RE, '');
+
+// New Source's file name and location checked (#6271): one check for the interface's wizard (web/js/new-source.js) and the
+// MCP server's new_source (server/mcp-new-source.js); here, in the page's start (#6379: a module of its own was one more).
+/** A location as typed: trimmed, its trailing slashes dropped. */
+export const sourceLocation = loc => String(loc ?? '').trim().replace(/\/+$/, '');
+
+/** Why New Source refuses the file name `file` (without its extension), or null. */
+export const fileNameRefusal = file => (FILE_RE.test(String(file ?? '')) ? null : 'Enter a valid file name (letters, digits, _ and -).');
+
+/** Why New Source refuses the file name `file` (without its extension) in the folder `location`, or null. A guided lab
+ *  (lab) is in labs/. The messages are the wizard's (translated in web/js/i18n*.js). */
+export function newSourceRefusal(file, location, { lab = false } = {}) {
+  const bad = fileNameRefusal(file);
+  if (bad) return bad;
+  const loc = sourceLocation(location);
+  if (!/^[A-Za-z0-9_/-]+$/.test(loc) || loc.split('/').some(s => !s || s.startsWith('.'))) return 'Invalid location.';
+  if (/^build(\/|$)/i.test(loc)) return 'build/ is written by Silinx itself.';
+  if (lab && loc !== 'labs') return 'A guided lab is in the labs folder: Location labs.';
+  return null;
+}
