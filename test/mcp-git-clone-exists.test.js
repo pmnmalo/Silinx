@@ -8,6 +8,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { scratchEnv, ROOT } from './server-helpers.js';
+import { unlabelled } from './mcp-label.js';
 
 let tmp, ws, bare;
 const G = await import('../server/git.js');
@@ -17,7 +18,8 @@ const sh = (cwd, ...args) => execFileSync('git', args, { cwd, encoding: 'utf8', 
 let id = 0;
 async function call(name, args = {}) {
   const r = (await handle({ jsonrpc: '2.0', id: ++id, method: 'tools/call', params: { name, arguments: args } })).result;
-  return { text: r.content[0].text, data: r.structuredContent, isError: r.isError };
+  // (a clone's result labelled as a project's by default, #6241: its own data compared without it)
+  return { text: r.content[0].text, data: unlabelled(r.structuredContent), isError: r.isError };
 }
 const ok = async (name, args) => { const r = await call(name, args); assert.equal(r.isError, false, r.text); return r; };
 const fails = async (name, args, message) => { const r = await call(name, args); assert.equal(r.isError, true, r.text); assert.equal(r.text, `${name}: ${message}`); };

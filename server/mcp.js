@@ -12,7 +12,7 @@
 // server/mcp-board.js, #2674).
 // The ISE machine's address never appears in a result (the logs are redacted).
 import { VERSION } from '../core/version.js';
-import { pathNamer, redactor, untrustedOf, labelled } from './mcp-util.js';
+import { pathNamer, redactor, untrustedOf, labelled, untrustedText } from './mcp-util.js';
 import { inPartsScope } from './parts-scope.js';
 import { checkArgs } from './mcp-args.js';
 import { withAliases } from './mcp-aliases.js';
@@ -167,16 +167,17 @@ export function resolveTool(name, args) {
 }
 
 // a request's progress reporter (#4734): (progress, message) sent as notifications/progress with the request's
-// progressToken, the progress always increasing, the message's paths named as the results'; undefined when the request
+// progressToken, the progress always increasing, the message's paths named as the results' and the look-alikes of the
+// untrusted label in it neutralised (a job's log line, a project's text, #6241); undefined when the request
 // asks for none
-function progressOf(msg, notify, name) {
+export function progressOf(msg, notify, name) {
   const token = msg.params?._meta?.progressToken;
   if (!notify || (typeof token !== 'string' && typeof token !== 'number')) return undefined;
   let last = -Infinity;
   return (progress, message) => {
     if (!(progress > last)) return;
     last = progress;
-    notify({ jsonrpc: '2.0', method: 'notifications/progress', params: { progressToken: token, progress, ...(message ? { message: name(String(message)) } : {}) } });
+    notify({ jsonrpc: '2.0', method: 'notifications/progress', params: { progressToken: token, progress, ...(message ? { message: untrustedText(name(String(message))) } : {}) } });
   };
 }
 
