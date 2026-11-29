@@ -1,4 +1,4 @@
-// UI: a design and simulation project (#3780, core/project-kind.js, web/js/design-only.js): New Project's Project Kind (no
+// UI: a design and simulation project (#3780, core/project-kind.js, web/js/design-only.js): New Project's Project Mode (no
 // board, no device, no language; a drawing its top); the Design pane and the Files tab without HDL, the menus, the
 // toolbars, the process tree and the tasks without the flow; an HDL file opened (its drawing instead) or added (refused,
 // the MCP server's message); New Source's drawings only; Design Properties both ways (a board makes it an FPGA project, its
@@ -39,7 +39,7 @@ const warnings = async page => (await page.consoleText()).split('\n').filter(l =
 uiTest('#3780 New Project: Design and simulation only, no board, no device, no HDL; the flow left out', E, async (page) => {
   await page.menu('File', 'New Project…');
   await page.waitDialog('New Project Wizard');
-  // (its kind first, #5041: Digital Logic, #5133; then its name and its examples, #5757: no Project Kind field)
+  // (its kind first, #5041: Digital Logic, #5133; then its name and its examples, #5757: no Project Mode field)
   await page.click('.dlg-overlay .kind-card[data-kind=design] input');
   await page.dialogButton('Next >');
   await page.waitFor(() => document.querySelector('.dlg-overlay .wiz-main h3')?.textContent === 'Create New Project');
@@ -49,8 +49,8 @@ uiTest('#3780 New Project: Design and simulation only, no board, no device, no H
   await page.dialogButton('Next >');
   await page.waitFor(() => document.querySelector('.dlg-overlay .wiz-main h3')?.textContent === 'Project Summary');
   const summary = await page.eval(() => document.querySelector('.dlg-overlay .wiz-main pre').textContent);
-  assert.match(summary, /\n {2}Mode: {9}Circuit\n/);   // (its mode, #5754)
-  assert.doesNotMatch(summary, /Device|Board|Language|Synthesis/);
+  assert.match(summary, /\n {2}Mode: {9}Circuit$/);   // (its mode, #5754; its last line, no Simulator since #6176)
+  assert.doesNotMatch(summary, /Device|Board|Language|Synthesis|Simulator/);
   await page.dialogButton('Finish');
   await page.waitNoDialog();
   // (an empty project of its mode, #5786; its top added as New Source adds a schematic)
@@ -112,64 +112,62 @@ uiTest('#3780 a design project: its HDL opened is its drawing, an HDL file added
   await page.waitNoDialog();
 });
 
-uiTest('#3780 #4103 Design Properties: its Project Kind makes a design project an FPGA project, and back; refused with HDL of its own', E, async (page) => {
+uiTest('#3780 #6182 Design Properties: its Project Mode makes a design project a Board project, and back; an FPGA project\'s HDL of its own said lost going down', E, async (page) => {
   await makeProject(env, { name: 'DrawnBoth', kind: 'design', files: { 'src/traffic.fsm.json': FSM }, top: 'traffic' });
   await page.openProject('DrawnBoth');
   await page.waitFor(() => window.Silinx.modules.some(m => m.name === 'traffic'), [], { what: 'its module' });
-  // (its Project Kind, its board list: no "no FPGA" entry there, #4103)
+  // (its Project Mode, New Project's three, #6182; its board list: no "no FPGA" entry there, #4103)
   const dialogFields = () => page.eval(() => {
     const labels = [...document.querySelectorAll('.dlg-overlay .form-grid > label')];
     const sel = t => labels.find(l => l.textContent === t).nextElementSibling;
-    return { kind: sel('Project Kind:').value, kinds: [...sel('Project Kind:').options].map(o => o.textContent), board: sel('Evaluation Development Board:').value,
-      boards: [...sel('Evaluation Development Board:').options].map(o => o.value).filter(v => v === 'design' || v === ''), shown: labels.filter(l => l.style.display !== 'none').map(l => l.textContent) };
+    const n = document.querySelector('.dlg-overlay .mode-note'), ok = document.querySelector('.dlg-overlay .dlg-buttons .btn.primary');
+    return { mode: sel('Project Mode:').value, modes: [...sel('Project Mode:').options].map(o => o.textContent), board: sel('Evaluation Development Board:').value,
+      boards: [...sel('Evaluation Development Board:').options].map(o => o.value).filter(v => v === 'design' || v === ''), shown: labels.filter(l => l.style.display !== 'none').map(l => l.textContent),
+      note: n.style.display === 'none' ? null : n.textContent, ok: !ok.disabled };
   });
   const choose = (field, v) => page.eval((f, b) => { const s = [...document.querySelectorAll('.dlg-overlay .form-grid > label')].find(l => l.textContent === f).nextElementSibling; s.value = b; s.dispatchEvent(new Event('change')); }, field, v);
-  const pick = v => (v === 'design' ? choose('Project Kind:', 'design') : choose('Project Kind:', 'fpga').then(() => choose('Evaluation Development Board:', v)));
+  const settled = () => page.waitFor(() => !document.querySelector('.dlg-overlay .mode-note')?.dataset.busy, [], { what: 'the note' });
+  const pick = async v => { if (v === 'circuit') await choose('Project Mode:', 'circuit'); else { await choose('Project Mode:', 'board'); await choose('Evaluation Development Board:', v); } await settled(); };
   await page.menu('Project', 'Design Properties…');
   await page.waitDialog('Design Properties');
-  assert.deepEqual(await dialogFields(), { kind: 'design', kinds: ['Digital Logic', 'FPGA', 'Embedded / SoC', 'System'], board: '', boards: [''], shown: ['Name:', 'Project Kind:'] });
+  await settled();
+  assert.deepEqual(await dialogFields(), { mode: 'circuit', modes: ['Circuit', 'Board', 'System'], board: '', boards: [''], shown: ['Name:', 'Project Mode:'], note: null, ok: true });
   await pick('basys2');
-  assert.ok((await dialogFields()).shown.includes('Device:') && (await dialogFields()).shown.includes('Evaluation Development Board:'));
+  assert.deepEqual([(await dialogFields()).shown, (await dialogFields()).note], [['Name:', 'Project Mode:', 'Evaluation Development Board:'], 'Nothing is lost:its board basys2its constraints file constraints/top.ucf, to be written']);
   await page.dialogButton('OK');
-  await page.waitDialog('Update Constraints');
-  await page.dialogButton('No');
   await page.waitNoDialog();
-  await page.waitFor(() => window.Silinx.project.profile === 'fpga' && window.Silinx.project.board === 'basys2' && !document.documentElement.dataset.projectKind, [], { what: 'an FPGA project' });
-  await page.waitConsole(/DrawnBoth: an FPGA project now: its HDL and its implementation shown\./);
+  await page.waitFor(() => window.Silinx.project.profile === 'fpga' && window.Silinx.project.board === 'basys2' && !document.documentElement.dataset.projectKind, [], { what: 'a Board project' });
+  await page.waitConsole(/DrawnBoth: Board now \(nothing lost\)\./);
   let s = await shown(page);
   assert.deepEqual(s.rows.find(r => r[0] === 'traffic'), ['traffic', ['FSM', 'Schematic', 'VHDL-93']]);
   assert.ok(s.process.includes('Implement Top Module') && s.steps.includes('implement') && s.kind === null, JSON.stringify(s));
   assert.equal((await page.eval(() => window.Silinx.project.constraints)), 'constraints/top.ucf');
-  // and back: its sources all drawings
+  // and back: its sources all drawings, what it loses said and warned
   await page.menu('Project', 'Design Properties…');
   await page.waitDialog('Design Properties');
-  await pick('design');
+  await settled();
+  await pick('circuit');
   await page.dialogButton('OK');
   await page.waitNoDialog();
   await page.waitFor(() => window.Silinx.project.profile === 'logic' && document.documentElement.dataset.projectKind === 'design', [], { what: 'a design project again' });
   s = await shown(page);
   assert.deepEqual([s.rows.find(r => r[0] === 'traffic'), s.steps], [['traffic', ['FSM', 'Schematic']], ['check', 'simulate']]);
   assert.deepEqual(await page.eval(() => [window.Silinx.project.board, window.Silinx.project.constraints]), [null, null]);
-  assert.deepEqual(await warnings(page), []);
-  // an FPGA project with an HDL source of its own: refused, the console says which
+  const lost = ['its board, basys2', 'its constraints file constraints/top.ucf (it stays on the disk)', 'its implementation, emulation and programming'];
+  assert.deepEqual(await warnings(page), lost.map(l => `WARNING: lost: ${l}`));
+  // an FPGA project with an HDL source of its own: going down says it leaves the project (it stays on the disk), as
+  // Change Mode… says it; cancelled
   await makeProject(env, { name: 'OwnHdl', board: 'basys2', files: { 'src/top.v': 'module top(input a, output b);\n  assign b = a;\nendmodule\n' }, top: 'top' });
   await page.openProject('OwnHdl');
   await page.menu('Project', 'Design Properties…');
   await page.waitDialog('Design Properties');
-  await pick('design');
-  // (said at once under the kind, in red, OK disabled: nothing to confirm, #5041)
-  assert.deepEqual(await page.eval(() => {
-    const n = document.querySelector('.dlg-overlay .kind-note'), ok = document.querySelector('.dlg-overlay .dlg-buttons .btn.primary');
-    return [n.textContent, n.classList.contains('kind-refused'), n.style.display !== 'none', ok.disabled];
-  }), ['the project \'OwnHdl\' cannot become a design and simulation project: its HDL and C sources are not drawings (src/top.v)', true, true, true]);
-  await page.key('Enter');   // (Enter does not press a disabled OK)
-  assert.equal(await page.topDialogTitle(), 'Design Properties');
-  // back to FPGA: OK again
-  await pick('basys2');
-  assert.equal(await page.eval(() => document.querySelector('.dlg-overlay .dlg-buttons .btn.primary').disabled), false);
+  await settled();
+  await pick('circuit');
+  assert.deepEqual([(await dialogFields()).note, (await dialogFields()).ok], ['Going down loses (nothing is deleted from the disk):its board, basys2its constraints file constraints/top.ucf (it stays on the disk)' +
+    'its HDL and C sources no drawing makes leave the project (they stay on the disk): src/top.vits implementation, emulation and programming', true]);
   await page.dialogButton('Cancel');
   await page.waitNoDialog();
-  assert.deepEqual(await warnings(page), []);
+  assert.deepEqual(await warnings(page), lost.map(l => `WARNING: lost: ${l}`));
   assert.equal(await page.eval(() => window.Silinx.project.profile), 'fpga');
 });
 

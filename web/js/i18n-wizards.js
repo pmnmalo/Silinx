@@ -11,8 +11,8 @@ export const WIZARDS_PT = {
   'Wizard >': 'Assistente >',   // New Source's button (#958, #2082)
   'Damaged: silinx.json cannot be read': 'Danificado: o silinx.json não pode ser lido',   // (Open Project's damaged project, #4755)
   'Read-only, saved by a newer Silinx': 'Só de leitura, guardado por um Silinx mais recente',   // (a drawing a newer Silinx saved, #4756)
-  // a design and simulation project (#3780: New Project's Project Kind, Design Properties' board list)
-  'Project Kind:': 'Tipo de Projeto:',
+  // a design and simulation project (#3780: New Project's Project Mode, Design Properties' board list)
+  'Project Mode:': 'Modo do Projeto:',
   'Design and simulation only (no FPGA)': 'Só desenho e simulação (sem FPGA)', 'Digital Logic': 'Lógica Digital', 'Check Design of the selected module': 'Verificar Projeto do módulo selecionado',
   // New Project's first page, the project's mode (#5041, #5754: web/js/project-kind-step.js, core/project-mode.js)
   'Project Mode': 'Modo do Projeto', 'Choose the mode of the project.': 'Escolha o modo do projeto.',
@@ -23,7 +23,7 @@ export const WIZARDS_PT = {
     'Uma placa, com o seu fluxo, o seu emulador e a sua programação: o HDL e os desenhos de uma FPGA sintetizados e programados, ou o firmware de uma placa de processador compilado e executado; ou emulados.',
   'Several devices linked (UART, SPI, Pmods): FPGA boards and microcontrollers in one System document, simulated as one.':
     'Vários dispositivos ligados (UART, SPI, Pmods): placas FPGA e microcontroladores num documento de Sistema, simulados como um todo.',
-  // Design Properties' Project Kind, what a change of kind does (#5041, core/project-kind.js DESIGN_ONLY_MESSAGES)
+  // what a change of kind does (#5041, core/project-kind.js DESIGN_ONLY_MESSAGES)
   // (the profiles, #5440: core/project-profile.js)
   'Embedded / SoC': 'Embebido / SoC',
   // Project ▸ Change Mode… (#5755, web/js/mode-change-ui.js, core/mode-change.js)

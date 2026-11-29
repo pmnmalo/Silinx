@@ -65,7 +65,7 @@ test('#5910 edit_system keeps to the project\'s profile: an Embedded / SoC proje
   const file = 'emb.sys.json', at = path.join(P.projectDir('emb'), file), before = fs.readFileSync(at, 'utf8');
   for (const kind of ['terminal', 'broker']) {
     const r = await call('edit_system', { project: 'emb', file, edits: [{ action: 'add_node', fields: { kind: 'mcu', id: 'uno' } }, { action: 'add_node', fields: { kind, id: 'x' } }] });
-    assert.deepEqual([r.isError, r.text], [true, `edit_system: edit 1 (add_node): an Embedded / SoC project's System has no ${kind} node (Embedded / SoC allows design, circuit, fpga, mcu: Design Properties' Project Kind changes it) (nothing written)`]);
+    assert.deepEqual([r.isError, r.text], [true, `edit_system: edit 1 (add_node): an Embedded / SoC project's System has no ${kind} node (Embedded / SoC allows design, circuit, fpga, mcu: set_design_properties' profile system changes it) (nothing written)`]);
   }
   assert.equal(fs.readFileSync(at, 'utf8'), before, 'nothing written');
   const m = await ok('edit_system', { project: 'emb', file, edits: [{ action: 'add_node', fields: { kind: 'mcu', id: 'uno' } }] });

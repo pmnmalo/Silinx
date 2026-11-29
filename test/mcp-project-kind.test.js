@@ -1,6 +1,6 @@
 // The MCP server's project kind (#4103, after #3780): new_project and set_design_properties take kind (fpga, design; new_project's
 // system refused until it can be made, #5041), as
-// New Project's and Design Properties' Project Kind; design_only its deprecated alias; the same checks and messages as
+// New Project's and Design Properties' kind (their Project Mode since #6182); design_only its deprecated alias; the same checks and messages as
 // the interface's (test/ui/design-only.test.js): a design project made and back, refused with HDL of its own or a board.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
@@ -72,7 +72,7 @@ test('#4702 #5440 new_project profile system or embedded: an empty System projec
   assert.match(np.description, / mode circuit \(profile logic, Digital Logic\): /);
 });
 
-test('set_design_properties kind design: a design project made, as Design Properties\' Project Kind; again, or with a board, refused', async () => {
+test('set_design_properties kind design: a design project made, as Design Properties\' Project Mode Circuit; again, or with a board, refused', async () => {
   await ok('new_project', { name: 's1' });
   await ok('write_file', { project: 's1', path: 'src/traffic.fsm.json', text: FSM });
   const r = await ok('set_design_properties', { project: 's1', profile: 'logic' });
