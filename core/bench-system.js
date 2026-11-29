@@ -7,56 +7,12 @@
 // cable). The bench itself is a circuit node, its folder's name its id. Its cables are the links (core/circuit-cables.js).
 // benchSystem derives the System (core/system-doc.js's model) from the bench; benchFromSystem migrates a System document
 // onto its bench, its nodes' settings onto their parts. Isomorphic module.
-import { mcuBoard, normalizeSystem, linkEnd, BENCH_PATH } from './system-doc.js';
-// (a UART's settings by default, core/system-edit.js's: not imported, the circuit's normal form on the page's start-up)
-const UART_DEFAULTS = { baud: 9600, frame: '8N1' };
+import { normalizeSystem, linkEnd, BENCH_PATH, PART_KINDS, NODE_PROPS, partNodeKind, partNodeProps } from './system-doc.js';
+/** A part's node, its kind and its settings (core/system-doc.js's, #6440: the page's start-up). */
+export { NODE_PROPS, INSTRUMENT_PARTS, partNodeKind, partNodeProps } from './system-doc.js';
 const lc = (s) => String(s ?? '').toLowerCase();
-
-// the node kinds a part of the bench is, each described (#6051: no node kind tested by its name): its settings as its
-// part's properties (`props`, in their order), whether a board part is it (`board`: a microcontroller's board or an FPGA's),
-// an instrument's part type and id prefix (`part`, `prefix`), its interfaces when its part says none (core/system-edit.js
-// addNode's: a microcontroller's its board's UARTs and its network's MQTT, a terminal's one UART, a broker's MQTT, an FPGA's
-// none), its language when its part says none (a microcontroller of one language: the Pico's MicroPython)
-const PART_KINDS = {
-  fpga: { props: ['module', 'variant', 'constraints', 'pins', 'ps', 'psClocks', 'psMap', 'lang', 'usb', 'interfaces'], board: true, interfaces: () => [] },
-  mcu: { props: ['firmware', 'runtime', 'lang', 'usb', 'interfaces'], board: true, mcu: true,
-    interfaces: (board) => { const b = mcuBoard(board); return [...Object.keys(b?.uarts ?? {}).map((name) => ({ name, kind: 'uart', ...UART_DEFAULTS })), ...(b?.network ? [{ name: 'mqtt', kind: 'mqtt' }] : [])]; },
-    lang: (board) => mcuBoard(board)?.langs?.[0] ?? null },
-  terminal: { props: ['interfaces'], part: 'terminal', prefix: 'T', interfaces: () => [{ name: 'serial', kind: 'uart', ...UART_DEFAULTS }] },
-  broker: { props: ['interfaces', 'links'], part: 'mqtt-broker', prefix: 'MB', network: true, interfaces: () => [{ name: 'mqtt', kind: 'mqtt' }] },
-};
-/** The node settings a part of each node kind keeps as its properties, in their order. */
-export const NODE_PROPS = Object.fromEntries(Object.entries(PART_KINDS).map(([k, x]) => [k, x.props]));
-/** The parts that are a System's nodes but not boards: a Terminal, an MQTT broker (their types, by node kind). */
-export const INSTRUMENT_PARTS = Object.fromEntries(Object.entries(PART_KINDS).filter(([, x]) => x.part).map(([k, x]) => [k, x.part]));
-const INSTRUMENT_KIND = Object.fromEntries(Object.entries(INSTRUMENT_PARTS).map(([k, t]) => [t, k]));
 // the diagram's place of a node: its part's on the bench, in the System diagram's pixels
 const SCALE = 20;
-
-/** The node kind a part of the bench is (`d` its definition, core/circuit-parts.js partDef's): 'fpga', 'mcu', 'terminal',
- *  'broker', or null (a part that is no node). */
-export function partNodeKind(p, d) {
-  if (INSTRUMENT_KIND[p?.type]) return INSTRUMENT_KIND[p.type];
-  if (d?.kind !== 'board') return null;
-  return Object.keys(PART_KINDS).find((k) => PART_KINDS[k].board && !PART_KINDS[k].mcu === !mcuBoard(d.board));
-}
-
-// a broker part's MQTT links as written: [{ id, a, b }], an entry with no id or ends left out
-const normalLinks = (list) => (Array.isArray(list) ? list : []).filter((l) => l?.id && linkEnd(l.a) && linkEnd(l.b)).map((l) => ({ id: String(l.id), a: String(l.a), b: String(l.b) }));
-
-/**
- * A part's node settings in their normal form (the circuit's normal form keeps them, core/circuit.js normalizeCircuit):
- * those the part has of its node kind's (NODE_PROPS), each as the System document writes it; {} for a part that is no
- * node. `d` its definition.
- */
-export function partNodeProps(p, d) {
-  const kind = partNodeKind(p, d);
-  if (!kind) return {};
-  const given = NODE_PROPS[kind].filter((k) => p[k] != null);
-  if (!given.length) return {};
-  const node = normalizeSystem({ nodes: [{ id: 'n', kind, board: d?.board ?? null, ...Object.fromEntries(given.map((k) => [k, p[k]])) }] }).nodes[0];
-  return Object.fromEntries(given.map((k) => [k, k === 'links' ? normalLinks(p.links) : node[k]]).filter(([, v]) => v != null));
-}
 
 /** The node id of a bench at `path`: its folder's name (`bench/bench.circ.json`: bench; a Board project's
  *  `shield/shield.circ.json`: shield), or `bench`. */
@@ -65,7 +21,7 @@ export const benchNodeId = (path) => /^([^/]+)\//.exec(String(path ?? ''))?.[1] 
 /**
  * The System of a bench `m` (a circuit, normalized) at `path`, named `name`: core/system-doc.js's model (normalized),
  * made from the bench alone. Its nodes: each board part's and instrument part's, in the bench's order, then the bench's
- * own (a circuit node); its links: its cables (each of its interfaces' kind; one whose ends name no interface of the
+ * own (a circuit node, `bench: true` at `bench/bench.circ.json`); its links: its cables (each of its interfaces' kind; one whose ends name no interface of the
  * System left out, as core/circuit-cables.js benchLinks), then its brokers' MQTT links. `defOf(type)`: a part's definition.
  */
 export function benchSystem(m, { path = BENCH_PATH, name = 'system', defOf }) {
@@ -80,7 +36,8 @@ export function benchSystem(m, { path = BENCH_PATH, name = 'system', defOf }) {
       interfaces: settings.interfaces ?? k.interfaces(d?.board), x: (p.x ?? 0) * SCALE, y: (p.y ?? 0) * SCALE });
     if (links) mqtt.push(...links.map((l) => ({ id: l.id, kind: 'mqtt', a: l.a, b: l.b })));
   }
-  nodes.push({ id: benchNodeId(path), kind: 'circuit', circuit: path, ...(m?.spiHz ? { spiHz: m.spiHz } : {}), interfaces: [], x: 0, y: 0 });
+  // (a System's bench, `bench/bench.circ.json`, marked so, #6328: run with its boards; a Board project's assembly not)
+  nodes.push({ id: benchNodeId(path), kind: 'circuit', circuit: path, ...(path === BENCH_PATH ? { bench: true } : {}), ...(m?.spiHz ? { spiHz: m.spiHz } : {}), interfaces: [], x: 0, y: 0 });
   const iface = (e) => { const x = linkEnd(e); return nodes.find((n) => lc(n.id) === lc(x?.node))?.interfaces?.find((i) => i.name === x?.iface) ?? null; };
   const links = (m?.cables ?? []).filter((c) => iface(c.a) && iface(c.b)).map((c) => ({ id: c.id, kind: iface(c.a).kind, a: c.a, b: c.b }));
   return normalizeSystem({ name, nodes, links: [...links, ...mqtt] });
