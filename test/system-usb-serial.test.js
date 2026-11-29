@@ -52,6 +52,15 @@ test('#5885 the plan: its terminal\'s two wires; none when a wire or a held pin 
   assert.deepEqual([systemPlan(two).usb, systemPlan(two).wires], [[], []]);
 });
 
+test('#6172 a Board project with its shield (its circuit node): the board\'s terminal still, unless the shield\'s wires take D0 or D1', () => {
+  const shield = { id: 'shield', kind: 'circuit', circuit: 'shield/shield.circ.json', interfaces: [], x: 320, y: 0 };
+  const s = sysOf([mcu('uno', 'arduino-uno'), shield]);
+  assert.deepEqual(usbSerialPlan(s, [{ from: 'uno.D5', to: 'shield.led_a' }]).map(u => u.id), ['uno.usb']);
+  assert.deepEqual(usbSerialPlan(s, [{ from: 'shield.btn', to: 'uno.D0' }]), []);
+  // (a second node besides the shield, a System's: none)
+  assert.deepEqual(usbSerialPlan(sysOf([mcu('uno', 'arduino-uno'), shield, mcu('nano', 'arduino-nano')]), []), []);
+});
+
 test('#5885 an Arduino\'s echo firmware through its USB serial terminal: its hello, a line typed echoed plus one; its caption, its real board\'s peer', async () => {
   await loadAvr8js();
   const s = sysOf([mcu('uno', 'arduino-uno')]);

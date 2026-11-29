@@ -1143,7 +1143,7 @@ boards show since the last.
 
 **A processor board's own serial port and header pins** (#5885). An Arduino Uno's or Nano's `Serial` (D1, D0) and the
 Explorer 16/32's USB-UART (the MCP2221A on RF5 and RF4, the UART the program maps there through PPS) are a terminal of
-their own, `<id>.usb` ("uno · Serial (USB) · 9600 8N1"), when the board is alone (its Board project), no link takes the UART and no other wire (a shield's, a
+their own, `<id>.usb` ("uno · Serial (USB) · 9600 8N1"), when the board is alone (its Board project, with its shield or not, #6172), no link takes the UART and no other wire (a shield's, a
 GPIO link's) uses its pins (`core/system-usb-serial.js`: the plan's two wires and its terminal node `<id>_usb`); its baud
 and frame are the node's UART interface's when it declares one unlinked, else 9600 8N1, and a wrong baud gives garbage as
 on a real terminal. Its Real Board… joins the board's own USB serial port. A Pico's and an ESP32's USB console is their
@@ -1296,13 +1296,13 @@ Type and the MCP's `list_examples` `board_type`, and made on any board of their 
 the lock's switches. The Raspberry Pi Pico's (`blinky-pico` … `lock-pico`, and `uart-pico` on its console) are
 MicroPython on a shield (#5898) that gives it the FPGA boards' parts: LD0..LD7 on GP6..GP13, BTN0..BTN3 on GP14..GP17
 (each to 3V3, a pull-down on its pin), SW0..SW3 on GP18..GP21 (logic switches) and an HD44780 16x2 LCD in 4-bit mode for
-their display; the RP2040's own pulls are not used (#6072). The ESP32 DevKitC's (`blinky-esp32` … `lock-esp32`) are the
+their display; the RP2040's own pulls are not used (#6072). The ESP32 DevKitC's (`blinky-esp32` … `uart-esp32`) are the
 same programs on its shield (LD0..LD7 on GPIO13, 12, 14, 27, 26, 25, 33, 32, BTN0..BTN3 on GPIO34, 35, 36, 39, SW0..SW3
-on GPIO4, 5, 18, 19, the LCD on GPIO21, 22, 23, 15, 2, 0); no uart-esp32 while its MicroPython reads no console
-(#5884). The Arduino Uno's (`blinky-arduino` … `lock-arduino`) are the same designs as Arduino sketches (`uno/<name>.ino`,
+on GPIO4, 5, 18, 19, the LCD on GPIO21, 22, 23, 15, 2, 0); `uart-esp32` echoes a line at a time, read by input() (its
+MicroPython reads its console by lines), a Timer watching BTN0 meanwhile (#6171). The Arduino Uno's (`blinky-arduino` … `uart-arduino`) are the same designs as Arduino sketches (`uno/<name>.ino`,
 its `.hex` arduino-cli's) on its shield: LD0..LD7 on a 74HC595's QA..QH (SER D11, SRCLK D13, RCLK D10: the Uno's
 twenty pins are too few for them all), BTN0..BTN3 on D2..D5 (pull-downs on the shield), SW0..SW3 on A0..A3, the LCD on D6,
-D7, D8, D9, D12, A4; its uart waits for its serial terminal (#5885). `test/processor-examples.test.js` runs each one,
+D7, D8, D9, D12, A4; `uart-arduino` on its USB serial port's terminal, `uno.usb` (#5885, #6171). `test/processor-examples.test.js` runs each one,
 `test/ui/processor-examples.test.js` makes them in New Project.
 
 A scenario test fits `grade` and the labs: press the Arduino's button, expect "OK" on the FPGA's UART.

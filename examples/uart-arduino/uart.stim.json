@@ -1,0 +1,25 @@
+{
+  "format": "silinx-stimulus",
+  "version": 1,
+  "controls": [
+    {
+      "node": "shield",
+      "control": "BTN0",
+      "on": true,
+      "at_ns": 300000000
+    },
+    {
+      "node": "shield",
+      "control": "BTN0",
+      "on": false,
+      "at_ns": 400000000
+    }
+  ],
+  "type": [
+    {
+      "terminal": "uno.usb",
+      "text": "Hi",
+      "at_ns": 100000000
+    }
+  ]
+}
