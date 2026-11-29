@@ -3,7 +3,7 @@
 // and documents (the side panel and the messages folded or open, the last document in front), a task with
 // no document offering its action, a maximized document; at a laptop's and a tablet's sizes, in English and
 // Portuguese; its message centre (#798: the bottom panel's sources and filters, ISim's console and command
-// line in it). The ISE style interface is unchanged (test/ui/silinx.test.js).
+// line in it).
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { rowItems, runRowItem } from './row-menu.js';
@@ -72,7 +72,6 @@ uiTest('the Silinx interface: the task switcher in the header, the task\'s bar; 
   });
   assert.ok(await shown(page, '#task-switch'));
   assert.ok(!(await shown(page, '#task-tabs')), 'the bottom tab bar: on a narrow screen only');
-  assert.ok(!(await shown(page, '#statusbar')), 'no status bar in the Tasks interface (#1039)');
   // with no project: Edit, its page says what it does, no button (Check Design is under the tree, #1349)
   assert.deepEqual(await state(page), { task: 'edit', side: 'open', console: 'open', max: 'off', current: ['edit'], tabs: [], empty: true });
   assert.deepEqual(await page.eval(() => [document.querySelector('#task-empty p').textContent, document.querySelector('#task-empty .m-step').getClientRects().length]), ['Open a source from the Design panel.', 0]);
@@ -1126,8 +1125,8 @@ uiTest('Tasks: the message centre: every line\'s source, the filter following th
   await noWarnings(page);
 }, { build: DEV });
 
-// #1131, #1149: a release (and the local server) offers the Tasks interface as the Silinx one, the default: View ▸
-// Interface is Silinx and ISE style; a stored tasks (the Tasks interface of before) opens it; the Development menu stays a
+// #1131, #1149: a release (and the local server) offers the Tasks interface as the Silinx one, the default (the only
+// one, #6331: no View ▸ Interface); a stored tasks (the Tasks interface of before) opens it; the Development menu stays a
 // development build's only
 uiTest('#1149 #6331 without a development build: no View ▸ Interface (the Silinx interface the only one), its layout by tasks; a stored tasks opens it', E, async (page) => {
   await page.waitFor(() => window.Silinx?.startupChecked && document.querySelector('#start-page .start-box'), [], { what: 'app boot' });
@@ -1385,18 +1384,18 @@ uiTest('#1329 #1330 #5939 Tasks ▸ Design: Check Design in the project\'s and t
   await noWarnings(page);
 }, { build: DEV });
 
-// #1321: no menu bar; the toolbar in the header where it was, without Stop, Toolchain Settings and About
-uiTest('#1321 Tasks: no menu bar, the toolbar in the header in its place, without Stop, Toolchain Settings and About', E, async (page) => {
+// #1321: the toolbar in the header where it was, without Stop, Toolchain Settings and About
+uiTest('#1321 Tasks: the toolbar in the header in its place, without Stop, Toolchain Settings and About', E, async (page) => {
   await page.setViewport(1366, 768);
   await tasksInterface(page);
   await makeProject(env, { name: 'TasksToolbar', template: 'gates-fpga' });
   await page.openProject('TasksToolbar');
   const L = () => page.eval(() => {
     const vis = (e) => !!e && e.getClientRects().length > 0, tb = document.getElementById('toolbar');
-    return { menubar: vis(document.getElementById('menubar')), inHeader: tb.parentElement.id === 'topbar',
+    return { inHeader: tb.parentElement.id === 'topbar',
       cmds: [...tb.querySelectorAll('.tb-btn')].filter(vis).map((b) => b.dataset.cmd), oneLine: document.getElementById('topbar').getBoundingClientRect().height <= 64 };
   });
-  assert.deepEqual(await L(), { menubar: false, inHeader: true, cmds: ['newProject', 'open', 'closeProject', 'share', 'print', 'undo', 'redo', 'cut', 'copy', 'paste', 'find'], oneLine: true });
+  assert.deepEqual(await L(), { inHeader: true, cmds: ['newProject', 'open', 'closeProject', 'share', 'print', 'undo', 'redo', 'cut', 'copy', 'paste', 'find'], oneLine: true });
   assert.ok(await page.eval(() => document.getElementById('toolbar').getBoundingClientRect().left < document.getElementById('task-switch').getBoundingClientRect().left), 'before the tasks');
   await noWarnings(page);
 }, { build: DEV });
@@ -1713,7 +1712,7 @@ for (const theme of ['light', 'dark']) uiTest(`#1409 Tasks (${theme}): the side 
   await page.waitFor(() => document.querySelector('#start-page .start-box h3')?.getClientRects().length > 0, [], { what: 'the Start page' });
   const start = await page.eval(() => {
     return { buttons: document.querySelectorAll('#start-page .btn').length,
-      // (the entries shown: Share Project… is the ISE style's, hidden here, #3479)
+      // (the entries shown, #3479)
       icons: [...new Set([...document.querySelectorAll('#start-page .entry .ico')].filter((e) => e.getClientRects().length).map((e) => Math.round(e.getBoundingClientRect().width)))] };
   });
   assert.deepEqual(start, { buttons: 0, icons: [16] });

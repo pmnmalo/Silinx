@@ -34,8 +34,7 @@ uiTest('#2514 the text editors\' bar: no Undo / Redo, no path; the main toolbar\
   assert.deepEqual(page.console.filter((c) => c.type === 'warning' || c.type === 'warn').map((c) => c.text), []);
 });
 
-// (#2763) a text editor's status line, its last line: the cursor's line and column, its indentation (#6426) and the language; Portuguese; none
-// of it in the application's status bar
+// (#2763) a text editor's status line, its last line: the cursor's line and column, its indentation (#6426) and the language; Portuguese
 uiTest('#2763 the text editors\' status line: Ln, Col and the language; Portuguese', E, async (page) => {
   await makeProject(env, { name: 'StatText', top: 'top', files: { 'src/top.vhd': VHD, 'src/add.cpp': 'int add(int a, int b) { return a + b; }\n', 'src/rom.mem': '00\n01\n', 'src/inv.v': 'module inv(input a, output y);\n  assign y = ~a;\nendmodule\n' } });
   await page.openProject('StatText');
@@ -50,7 +49,6 @@ uiTest('#2763 the text editors\' status line: Ln, Col and the language; Portugue
   await page.waitFor(() => window.Silinx.active?.id === 'file:src/top.vhd');
   await page.eval(() => window.Silinx.active.editor.setCursor({ line: 4, ch: 2 }));
   await page.waitFor(() => document.querySelector('.doc:not([hidden]) .doc-status .pos').textContent === 'Ln 5, Col 3', [], { what: 'the cursor moved' });
-  assert.equal(await page.eval(() => document.getElementById('statusbar')), null, 'no application status bar (#6413)');
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
   try {
     await page.waitFor(() => document.querySelector('.doc:not([hidden]) .doc-status .pos').textContent === 'Lin 5, Col 3', [], { what: 'Portuguese' });

@@ -27,8 +27,8 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { uiInterface } from './interface.js';
 
-// SILINX_UI_INTERFACE: silinx (the default) or ise; an id of before (modern, classic) mapped, with a warning (#2451),
-// before any test file reads it
+// SILINX_UI_INTERFACE: silinx (the default); an id of before or a retired one (modern, ise, classic) mapped, with a
+// warning (#2451, #6331), before any test file reads it
 if (process.env.SILINX_UI_INTERFACE) process.env.SILINX_UI_INTERFACE = uiInterface(process.env.SILINX_UI_INTERFACE);
 export const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -468,25 +468,18 @@ class PageBase {
       await this.click('#task-switch .task-btn[data-task="edit"]');
       await this.waitFor(() => document.documentElement.dataset.task === 'edit', [], { what: 'Design' });
     }
-    // (no project open: no tabs, the Start page only, #4257; on a narrow screen the drawer's, opened by its button)
+    // (no project open: no tabs, the Start page only, #4257)
     if (name === 'start' && await this.eval(() => document.documentElement.hasAttribute('data-no-project'))) {
-      if (await this.eval(() => !document.getElementById('start-page').getClientRects().length && !!document.getElementById('drawer-btn')?.getClientRects().length)) await this.click('#drawer-btn');
       await this.waitFor(() => !!document.getElementById('start-page').getClientRects().length, [], { what: 'the Start page' });
       await this.eval(async () => { window.SilinxApp.showLeftPage('start'); await window.SilinxApp.renderStartPage(); });   // (drawn as its tab's click does)
       return;
     }
-    // (a narrow screen: the tabs are the drawer's top row, opened by its button)
-    if (!await this.eval((n) => !!document.querySelector(`#left-tabs .tab[data-page=${n}]`)?.getClientRects().length, name) && await this.eval(() => !!document.getElementById('drawer-btn')?.getClientRects().length)) {
-      await this.click('#drawer-btn');
-      await this.waitFor((n) => !!document.querySelector(`#left-tabs .tab[data-page=${n}]`)?.getClientRects().length, [name], { what: 'the drawer open' });
-    }
     await this.click(`#left-tabs .tab[data-page=${name}]`);
   }
-  /** The Design pane's view, Implementation or Simulation: its radio button; the Silinx interface has no views (its
-   *  layout by tasks, #1149): the app's view set as the radio would. */
+  /** The Design pane's view, Implementation or Simulation: the Silinx interface has no views (its layout by tasks,
+   *  #1149): the app's view set. */
   async setView(view) {
     this.view = view;   // (asked for: Implement in front sets the Implementation view, tasksTreeRow sets it back)
-    if (await this.eval((v) => !!document.querySelector(`input[name=view][value=${v}]`)?.getClientRects().length, view)) return this.click(`input[name=view][value=${view}]`);
     // (the Silinx interface: Implement's Processes are the top's whatever is selected, #1208, so the Simulation's
     // processes are read in Design)
     if (view === 'sim' && await this.eval(() => document.documentElement.dataset.layout === 'tasks' && document.documentElement.dataset.task === 'impl')) {
@@ -870,8 +863,7 @@ function initScripts({ updateCheck, build, ui }) {
     ...(build ? [`window.__SILINX_BUILD__ = ${JSON.stringify(build)};`] : []),
     // the Console's lines, every one: the Silinx interface's message centre hides those of the other tasks (#1149)
     "window.__console = () => [...(document.getElementById('console-log')?.children || [])].map((l) => l.textContent).join('\\n');",
-    // SILINX_UI_INTERFACE=ise: run the tests in the ISE style interface (the default is the Silinx one)
-    // ui: 'ise': a test of that interface's own parts (its views, its Processes panel: the Silinx interface has none, #1149)
+    // SILINX_UI_INTERFACE, `ui`: the interface the tests run in (the Silinx one, the only one since #6331: test/ui/interface.js)
     // (the site's development edition, dev/: its own key, web/js/prefs.js, #1243)
     // the Boolean expressions in the text notation, /a.b + c, the one the tests were written in (#3915: the default is
     // Electronics / Engineering, a̅·b + c; test/ui/expr-notation.test.js tests it and the others)
@@ -1067,8 +1059,8 @@ async function runUiTest(name, env, fn, url, t, build, tablet, ui) {
 export const tick = sleep;
 
 /** Wait for a file downloaded by the page (its browser context's download directory). */
-/** Splits the editor (or joins its sides) as the user does: its button in the Silinx and the Tasks interfaces' header,
- *  View ▸ Split Editor in the ISE style one, which has no Split button (#3315); `pt`: the menu in Portuguese. */
+/** Splits the editor (or joins its sides) as the user does: its button in the task's header, else View ▸ Split Editor
+ *  (#3315); `pt`: the menu in Portuguese. */
 export async function toggleSplitEditor(page, { pt = false } = {}) {
   if (await page.eval(() => !!document.getElementById('split-btn')?.isConnected)) return page.click('#split-btn');
   return page.menu(pt ? 'Ver' : 'View', pt ? 'Dividir o Editor' : 'Split Editor');

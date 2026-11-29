@@ -89,7 +89,7 @@ uiTest('Silinx interface by default: the Tasks layout, header with search and th
     return {
       layout: [document.documentElement.dataset.layout, document.documentElement.dataset.task],
       // (no menu bar: the toolbar in the header, in one line with the title and the search, #1321)
-      header: [!vis('#menubar'), Math.abs(r('titlebar').top - r('toolbar').top) < 12 && Math.abs(r('palette-btn').top - r('toolbar').top) < 12],
+      header: Math.abs(r('titlebar').top - r('toolbar').top) < 12 && Math.abs(r('palette-btn').top - r('toolbar').top) < 12,
       tasks: [...document.querySelectorAll('#task-switch .task-btn')].map((b) => b.textContent.trim()),
       // Design's pages: a row of tabs above its panel
       pages: { dir: getComputedStyle(document.getElementById('left-tabs')).flexDirection, above: r('left-tabs').top < r('left-pages').top, icons: document.querySelectorAll('#left-tabs .tab-ico svg').length },
@@ -102,7 +102,7 @@ uiTest('Silinx interface by default: the Tasks layout, header with search and th
     };
   });
   assert.deepEqual(L.layout, ['tasks', 'edit']);
-  assert.deepEqual(L.header, [true, true]);
+  assert.ok(L.header, 'the toolbar in the header, in one line with the title and the search');
   assert.deepEqual(L.tasks, ['Design', 'Simulate', 'Emulate', 'Implement']);   // (no Program: Implement's, #1172)
   assert.deepEqual(L.pages, { dir: 'row', above: true, icons: await page.eval(() => document.querySelectorAll('#left-tabs .tab').length) });
   assert.ok(L.tabsOnTop, 'document tabs above the editor');

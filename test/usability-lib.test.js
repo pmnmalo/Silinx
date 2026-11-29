@@ -300,25 +300,6 @@ test('usability: the project\'s model: the top first, a source removed and back,
   assert.ok(m.rows().some((r) => r.startsWith('dec ')), 'the clone\'s sources its own');
 });
 
-test('usability: the project\'s model: the ISE style\'s Design pane: the Simulation view\'s bench and its unit under test, the flow\'s files under the top', () => {
-  const m = new ProjectModel('P');
-  m.flowFiles = true;
-  m.add('vhdl', 'alu'); m.add('verilog', 'cnt'); m.add('tb', 'tb_alu', { uut: 'alu', simTop: false }); m.add('ucf', 'pins'); m.add('mem', 'rom');
-  assert.equal(m.simTop, '', 'the bench selected in the view, not set');
-  m.view = 'sim';
-  assert.deepEqual(m.rows(), ['cnt [Verilog*] [VHDL-93] (cnt.v)', 'tb_alu [VHDL-93*] (tb_alu.vhd)', '  uut - alu [VHDL-93*] (alu.vhd)']);
-  m.view = 'impl';
-  // (no top: the constraints and the memory files after the modules; under the top once there is one)
-  assert.deepEqual(m.rows(), ['alu [VHDL-93*] (alu.vhd)', 'cnt [Verilog*] [VHDL-93] (cnt.v)', 'pins.ucf', 'rom.mem']);
-  m.setTop('cnt');
-  assert.deepEqual(m.rows(), ['▲cnt [Verilog*] [VHDL-93] (cnt.v)', '  pins.ucf', '  rom.mem', 'alu [VHDL-93*] (alu.vhd)']);
-  // (the project's own constraints file, not written: none listed)
-  const n = new ProjectModel('N');
-  n.flowFiles = true;
-  n.add('vhdl', 'top');
-  assert.deepEqual([n.constraints, n.rows()], ['constraints/top.ucf', ['top [VHDL-93*] (top.vhd)']]);
-});
-
 test('usability: the drawings\' models: the first difference said where, ANY matching anything; the editors\' new names; a point\'s distance to a segment', () => {
   assert.equal(modelDiff({ a: [{ id: ANY, x: 1 }] }, { a: [{ id: 's9', x: 1 }] }), null);
   assert.equal(modelDiff({ a: [{ id: ANY, x: 1 }] }, { a: [{ id: 's9', x: 2 }] }), 'a[0].x: 2, expected 1');
