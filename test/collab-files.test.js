@@ -327,3 +327,43 @@ test('#5064 an editor\'s description at the same time as the owner\'s published 
     assert.deepEqual([d.json.trusted, d.json.madeBy], [false, 'editor'], 'the owner\'s fields kept');
   }
 });
+
+test('#6240 applyEdits: a new file another spelling of one on the disk is that file: refused where that one is not editable (a generated HDL file, one not shared), else a change of it; a case-only rename keeps it', async () => {
+  const { owner, editor } = pair();
+  const { d, calls, store } = disk({ files: { ...FILES, 'notes/big.txt': 'x'.repeat(10), 'src/counter.vhd': '-- generated\n' } });
+  const generated = new Set(['src/top_fsm.vhd', 'src/counter.vhd']);
+  const warned = [];
+  const warn = t => warned.push(t);
+  // a generated HDL file, a file not shared: undone, the disk's kept, nothing written nor untrusted
+  for (const [p, of] of [['src/COUNTER.vhd', 'src/counter.vhd'], ['src/Top_Fsm.vhd', 'src/top_fsm.vhd'], ['notes/BIG.txt', 'notes/big.txt']]) {
+    const ev = nextChange(owner);
+    createFile(editor, p, '-- mine\n');
+    const r = await applyEdits(owner, await ev, store, { warn, generated });
+    assert.deepEqual([r.written, r.undone, r.refused], [[], [p], false], p);
+    assert.equal(d.files[of], of === 'notes/big.txt' ? 'x'.repeat(10) : '-- generated\n', of);
+    assert.equal(d.files[p], undefined);
+  }
+  assert.deepEqual([calls, d.json.trusted], [[], undefined]);
+  // a text file an editor changes: written as the disk spells it, the project untrusted first
+  let ev = nextChange(owner);
+  createFile(editor, 'src/TOP.vhd', 'entity top is end; -- mine\n');
+  let r = await applyEdits(owner, await ev, store, { warn, generated });
+  assert.deepEqual([r.written, r.undone, r.refused], [['src/top.vhd'], [], false]);
+  assert.equal(d.files['src/top.vhd'], 'entity top is end; -- mine\n');
+  assert.equal(d.files['src/TOP.vhd'], undefined);
+  assert.deepEqual(calls, [['untrust'], ['write', 'src/top.vhd']]);
+  assert.equal(d.json.madeBy, 'editor');
+  // (the document as the owner publishes it again: the new spelling gone)
+  ev = nextChange(owner);
+  deleteFile(editor, 'src/TOP.vhd');
+  await applyEdits(owner, await ev, store, { warn, generated });
+  // a case-only rename: the file written, its deletion not made
+  calls.length = 0;
+  ev = nextChange(owner);
+  renameFile(editor, 'src/top.vhd', 'src/Top.vhd');
+  r = await applyEdits(owner, await ev, store, { warn, generated });
+  assert.deepEqual([r.written, r.removed, r.undone, r.refused], [['src/top.vhd'], [], [], false]);
+  assert.equal(d.files['src/top.vhd'], FILES['src/top.vhd'], 'the renamed file\'s text, as the owner\'s document has it');
+  assert.deepEqual(calls, [['untrust'], ['write', 'src/top.vhd']]);
+  assert.deepEqual(warned, []);
+});

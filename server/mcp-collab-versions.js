@@ -11,13 +11,15 @@ import { versionLine } from '../core/versions.js';
 const PUBLISH_MS = 30e3, ASK_MS = 120e3;
 
 /** The owner's side of a share (name: the project, doc: its document; said(line): an answer's line, the share's
- *  warnings): published(), called after a change of the disk; off(). */
-export function ownerVersions(name, doc, said) {
+ *  warnings; untrust(): the project untrusted, as by an editor's change): published(), called after a change of the
+ *  disk; off(). */
+export function ownerVersions(name, doc, said, { untrust = async () => {} } = {}) {
   let chain = Promise.resolve(), stopped = false;
   const publish = () => { chain = chain.then(async () => { if (!stopped) publishVersions(doc, await serverVersions(P).list(name)); }).catch(() => {}); return chain; };
   const ops = {
     save: (label, author) => saveVersion(P, name, { reason: 'manual', label, author }),
-    restore: (id, path, author) => restoreServerVersion(P, name, id, { path, author }),
+    // (#6238: an editor's restore untrusts the project before it writes, as an editor's change does)
+    restore: async (id, path, author) => { await untrust(); return restoreServerVersion(P, name, id, { path, author }); },
   };
   const offReq = watchRequests(doc, r => {
     chain = chain.then(async () => { if (!stopped) putDone(doc, await handleRequest(r, ops)); }).catch(() => {});

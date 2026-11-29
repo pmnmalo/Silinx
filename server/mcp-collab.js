@@ -117,6 +117,10 @@ function generated(doc) {
 // the import gate first, as any file from outside, and the project is untrusted before it is written (#3355): an
 // editor's link reaches no ISE nor board until the user trusts it again; what the gate refuses is not written (undone
 // too), its reason among the share's warnings (`warn`).
+// the shared project untrusted by an editor (#3355): its changes', a version restored at its request (#6238)
+async function untrustShared(name) {
+  if (isTrusted(await P.readProject(name))) await P.updateProject(name, markEditedByEditor);
+}
 function ownerWrites(name, doc, owner, warn, bases) {
   const offDrawings = drawingWrites(name, doc, owner, warn, bases);
   const store = {
@@ -124,7 +128,7 @@ function ownerWrites(name, doc, owner, warn, bases) {
     write: (path, text) => P.writeAtomic(P.safeJoin(P.projectDir(name), path), text),   // (#3183: a reader never sees it half-written)
     remove: path => P.deleteFile(name, path, { trash: true }),
     saveJson: json => P.writeProject(name, json),
-    untrust: async () => { if (isTrusted(await P.readProject(name))) await P.updateProject(name, markEditedByEditor); },
+    untrust: () => untrustShared(name),
   };
   // (#4110: one change written after the other, each file's text as the document has it then; #4418: the project
   // published again from the disk once none waits, the watcher's publishing too)
@@ -153,7 +157,7 @@ function drawingWrites(name, doc, owner, warn, bases) {
       if (sameDrawing(text, bases.get(path))) continue;
       let gated;
       try { gated = gateEdit(path, text); } catch (e) { warn(`${path}: an editor's change not written: ${e.reason || e.message}`); revertDrawing(doc, path, bases); continue; }
-      if (isTrusted(await P.readProject(name))) await P.updateProject(name, markEditedByEditor);
+      await untrustShared(name);
       await P.writeAtomic(file, gated);
       bases.set(path, gated);
       const { syncDrawing } = await import('./drawing-sync.js');
@@ -287,7 +291,7 @@ export const COLLAB_TOOLS = [
       const watcher = createProjectWatcher({ dirOf: P.projectDir });
       const writes = session.editKey ? ownerWrites(name, doc, owner, w => warnings.push(w), bases) : null;
       // (its versions, its editors' requests of one, #5742: an answer's line among the warnings)
-      const versions = ownerVersions(name, doc, line => warnings.push(line));
+      const versions = ownerVersions(name, doc, line => warnings.push(line), { untrust: () => untrustShared(name) });
       const unsub = watcher.subscribe(name, async () => {
         versions.published();
         if (writes) { writes.queue.again(); return; }   // (after the editors' changes waiting, #4418)
