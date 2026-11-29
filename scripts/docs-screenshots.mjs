@@ -7,8 +7,8 @@
 //   node scripts/docs-screenshots.mjs                 every shot
 //   node scripts/docs-screenshots.mjs hero gates      the shots named (their names: --list)
 //
-// SHOTS is the list: a shot's `ui` gives the interfaces it is made in (silinx, ise: the ISE style one's file ends in
-// -ise), `lang` its languages (en, pt: the Portuguese one's ends in -pt); `keepConsole` keeps the console's lines of its run (the
+// SHOTS is the list: a shot's `ui` gives the interfaces it is made in (silinx, the default; another one's file ends in
+// -<its id>; the ISE style one, -ise, retired, #6335), `lang` its languages (en, pt: the Portuguese one's ends in -pt); `keepConsole` keeps the console's lines of its run (the
 // shot empties it itself before), which the others' pictures never show.
 import fs from 'node:fs';
 import fsp from 'node:fs/promises';
@@ -84,7 +84,7 @@ async function runProcess(page, id, lang = 'en') {
 
 export const SHOTS = [
   {
-    name: 'hero', ui: ['silinx', 'ise'],
+    name: 'hero',
     about: 'The IDE: the traffic example\'s state diagram, its Design pane',
     async run(page, env) {
       await example(page, env, 'traffic', 'traffic');
@@ -595,7 +595,7 @@ async function emulateSystem(page) {
 }
 
 /** A shot's file in docs/images/ for an interface and a language. */
-export const shotFile = (shot, ui, lang) => `${shot.name}${ui === 'ise' ? '-ise' : ''}${lang === 'pt' ? '-pt' : ''}.webp`;
+export const shotFile = (shot, ui, lang) => `${shot.name}${ui && ui !== 'silinx' ? `-${ui}` : ''}${lang === 'pt' ? '-pt' : ''}.webp`;
 /** Every file the shots make. */
 export const shotFiles = (shots = SHOTS) => shots.flatMap((s) => (s.ui || ['silinx']).flatMap((ui) => (s.lang || ['en']).map((l) => shotFile(s, ui, l))));
 /** The largest a picture may be (bytes): test/docs-images.test.js checks it. */

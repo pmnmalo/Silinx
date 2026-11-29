@@ -30,7 +30,7 @@ only.
 
 ## Building
 
-*Implement* (the Silinx interface) or the Processes panel (the ISE style one), as in ISE: *Synthesize*, *Implement
+The *Implement* task has the steps, as in ISE: *Synthesize*, *Implement
 Design* (Translate, Map, Place & Route), *Generate Programming File*. Then:
 
 - the **Design Summary**: the resources used, the timing, the warnings;

@@ -5,7 +5,7 @@ gates on a breadboard to a design on a real board, and the teacher's tools aroun
 
 **Start**
 
-- [What Silinx is](what-is-silinx.md): what is in it, for whom, the two interfaces, where it runs.
+- [What Silinx is](what-is-silinx.md): what is in it, for whom, the interface, where it runs.
 - [Getting started](getting-started.md): open it in the browser or install it, step by step.
 - [Project modes](modes.md): Circuit, Board and System, what each shows, moving between them.
 - [The examples](examples.md): every example, what it holds and what it teaches.

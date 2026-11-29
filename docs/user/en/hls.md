@@ -34,7 +34,7 @@ automatically, as Vitis HLS does. The list: [Pragmas](c-to-hdl.md#pragmas-pragma
 
 ## Simulate, co-simulate, read the report
 
-A C module's processes (the C editor's buttons, the Processes panel's **C Synthesis (HLS)**):
+A C module's processes (the C editor's buttons, its **C Synthesis (HLS)** processes):
 
 - **C Simulation**: `main()` run by Silinx's C interpreter, its `printf` in the console. The algorithm checked as a
   program, in a moment.

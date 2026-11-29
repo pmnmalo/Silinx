@@ -25,8 +25,7 @@ showing where it fails. A time limit (60 seconds by default) stops a long check 
 - **Verify Property…**: a state diagram's or an ASM chart's property, from the drawing's ⋮ menu: a state that is
   **never reached**, a state that **is reached** (its way there shown), or 1-bit outputs **never 1 together**.
 
-Verify Equivalence and Verify Assertions are in a module's right-click menu in the Design pane, and in the ISE style
-among the Simulation view's processes. The model is a course's design: one clock, every register taking its next
+Verify Equivalence and Verify Assertions are in a module's right-click menu in the Design pane. The model is a course's design: one clock, every register taking its next
 value once per cycle, a register with no initial value starting at 0, as the FPGA's do. The same proof grades
 exercises: see [Automatic grading](grading.md).
 
