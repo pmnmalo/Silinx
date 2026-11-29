@@ -381,7 +381,8 @@ export const PT = {
   'Open the file at this line': 'Abrir o ficheiro nesta linha',   // an HDL error's line in the console (#5221)
   'Type an SSim command (help)': 'Escreva um comando do SSim (help)', 'Type a command or a file name': 'Escreva um comando ou o nome de um ficheiro',
   // the Silinx interface (web/js/silinx.js, web/js/palette.js): View ▸ Interface / Theme, header, design flow, command palette
-  'Interface': 'Interface', 'ISE style': 'Estilo ISE',   // (Silinx: a proper name, the same, #2451)
+  'Interface': 'Interface',   // (Silinx: a proper name, the same, #2451)
+  'The ISE style interface is retired: Silinx opens in the Silinx interface.': 'A interface ao estilo ISE foi retirada: o Silinx abre na interface Silinx.',
   'Theme': 'Tema', 'System': 'Sistema', 'Light': 'Claro', 'Dark': 'Escuro', 'Command Palette…': 'Paleta de Comandos…',
   // (the notation of the Boolean expressions shown, #3915)
   'Boolean Notation': 'Notação Booleana', 'Electronics / Engineering': 'Eletrónica / Engenharia', 'Text only': 'Só texto', 'Logic / Set theory': 'Lógica / Teoria de conjuntos',

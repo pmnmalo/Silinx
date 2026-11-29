@@ -176,9 +176,9 @@ test('docs: the Silinx toolchain\'s name and default mode are the code\'s', () =
 test('docs: the architecture counts the interfaces the code has (#2403)', () => {
   const [, list] = read('web/js/silinx.js').match(/INTERFACES = \[([^\]]*)\]/);
   const names = [...list.matchAll(/'(\w+)'/g)].map(m => m[1]);
-  assert.deepEqual(names, ['silinx', 'ise']);
-  assert.match(read('docs/ARCHITECTURE.md'), /two interfaces \(Silinx, ISE style\)/);
-  assert.doesNotMatch(read('docs/ARCHITECTURE.md'), /three interfaces|Tasks interface/i);
+  assert.deepEqual(names, ['silinx']);
+  assert.match(read('docs/ARCHITECTURE.md'), /one interface \(Silinx\)/);
+  assert.doesNotMatch(read('docs/ARCHITECTURE.md'), /(two|three) interfaces|Tasks interface/i);
 });
 
 test('docs: the boards the Silinx toolchain supports are the ones the code supports', () => {

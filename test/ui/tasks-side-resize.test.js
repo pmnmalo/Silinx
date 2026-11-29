@@ -2,8 +2,8 @@
 // its splitter #v-split) and Simulate's, with nothing simulated (#task-sim-panel) and with a simulation open (SSim's
 // Instances and Objects), by the same splitter (web/js/ui.js splitter, LEFT_SPLIT; Simulate's handle
 // web/js/tasks-sim-split.js): one width for every task, between 180 px and 700 px (at most 45 % of the work area),
-// remembered across a task switch and a reload; folded or maximized, no handle; on a narrow screen dragged too. The ISE
-// style interface: its side panel's splitter and SSim's own as they were. No warnings.
+// remembered across a task switch and a reload; folded or maximized, no handle; on a narrow screen dragged too. No
+// warnings.
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { setupUi, uiTest, makeProject } from './harness.js';
@@ -130,22 +130,3 @@ uiTest('#4627 Tasks ▸ Simulate on a narrow screen: its side panel dragged too 
   await noWarnings(page);
 }, { build: DEV });
 
-uiTest('#4627 ISE style: the side panel\'s splitter and SSim\'s own as they were', E, async (page) => {
-  await makeProject(env, { name: 'IseSideResize', template: 'blinky' });
-  await page.setViewport(1366, 768);
-  await boot(page, 'ise');
-  await page.openProject('IseSideResize');
-  const left = () => page.eval(() => document.getElementById('left').offsetWidth);
-  const w0 = await left(), v = await page.eval(() => { const r = document.getElementById('v-split').getBoundingClientRect(); return { x: Math.round(r.left + r.width / 2), y: Math.round(r.top + r.height / 2) }; });
-  await page.drag(v, { x: v.x + 50, y: v.y });
-  assert.ok(near(await left(), w0 + 50), 'the side panel 50 px wider');
-  assert.ok(near(Number.parseFloat(await stored(page)), w0 + 50), 'remembered');
-  await page.eval(() => import('/js/viewers.js').then((v) => v.runSimulation(window.Silinx.project.simTop || 'blinky_tb')));
-  await page.waitFor(() => document.querySelector('.doc:not([hidden]) .isim .isim-split-main')?.getClientRects().length > 0, [], { what: 'ISim', timeout: 30000 });
-  const sp = await page.eval(() => { const r = document.querySelector('.doc:not([hidden]) .isim-split-main').getBoundingClientRect(); return { x: Math.round(r.left + r.width / 2), y: Math.round(r.top + r.height / 2), w: document.querySelector('.doc:not([hidden]) .isim-left').offsetWidth }; });
-  assert.equal(sp.w, 290, 'SSim\'s Instances and Objects: 290 px, as ISim\'s');
-  await page.drag(sp, { x: sp.x + 30, y: sp.y });
-  assert.equal(await page.eval(() => document.querySelector('.doc:not([hidden]) .isim-left').offsetWidth), 320, 'SSim\'s own splitter');
-  assert.equal(await page.eval(() => document.getElementById('task-sim-split')), null, 'no Simulate handle');
-  await noWarnings(page);
-});

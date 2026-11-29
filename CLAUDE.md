@@ -16,8 +16,9 @@ the code and the lessons learnt.
 - **Every change ships with its own tests**:
   - core logic: unit tests in `test/*.test.js` (node:test), covering normal cases, edge cases and
     error paths; compare computed results against an independent reference where possible;
-  - anything visible in the app: a UI test in `test/ui/*.test.js`, which must pass in both
-    interfaces (Silinx and ISE style: `SILINX_UI_INTERFACE=ise`), and in Portuguese when it adds labels;
+  - anything visible in the app: a UI test in `test/ui/*.test.js`, which must pass in every interface of
+    `INTERFACES` (`web/js/silinx.js`; the Silinx one alone since the ISE style one was retired, #6331; another run
+    with `SILINX_UI_INTERFACE=<id>`), and in Portuguese when it adds labels;
   - generated HDL: compiled, elaborated and simulated, in VHDL and in Verilog;
   - a bug fix: a regression test that fails on the old code.
 - **Tests assert the warnings too**: the exact expected warnings of every flow (Check Syntax,
@@ -141,8 +142,8 @@ the code and the lessons learnt.
 - **CI** (`.github/workflows/ci.yml`) runs everything when a version tag `v*` is pushed, every night on `main` when
   `main` changed since its last run (after the Nightly, #3423; it publishes nothing), and by hand
   (Actions ▸ CI ▸ Run workflow): the unit tests on Linux, macOS and Windows (the toolchain's heaviest, `HEAVY` in
-  `scripts/test-shard.mjs`, on Linux only, #3124), the UI tests in both
-  interfaces, Firefox / WebKit, the operating systems' smoke tests, WebKit memory, the standalone build,
+  `scripts/test-shard.mjs`, on Linux only, #3124), the UI tests in each
+  interface (the Silinx one), Firefox / WebKit, the operating systems' smoke tests, WebKit memory, the standalone build,
   the release zip; the tags' runs one at a time. The unit tests run in parts of about the same time (six on Linux, four
   on macOS and Windows, #5314), and the UI tests in five parts
   per interface, one file at a time (`scripts/test-shard.mjs`, `--ui` for the UI tests, by

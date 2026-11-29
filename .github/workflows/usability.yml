@@ -4,8 +4,8 @@ name: Usability
 # scripted scenarios and random sequences of a fixed seed (the week's seed too). Every week, and by hand (Actions ▸
 # Usability ▸ Run workflow, on any branch: a new scenario tried before it merges); never on pull requests nor on pushes.
 # On GitHub's runners only. In parts of about the same time (scripts/test-shard.mjs --usability, by test/timings.json),
-# two a configuration, each about 7 minutes and under 15 (#5295), in both interfaces and, one configuration of them,
-# in Portuguese. A failure: the report of its scenario (its seed, the steps that reproduce it, shrunk, what broke, the
+# two a configuration, each about 7 minutes and under 15 (#5295), in the interface (the Silinx one, the only one since
+# #6331) in English and in Portuguese. A failure: the report of its scenario (its seed, the steps that reproduce it, shrunk, what broke, the
 # documents) and the screenshots of its last steps kept as the job's artifact; a scheduled run's failed job opens an
 # issue that quotes the report's lines (USABILITY:, scripts/report-failure.mjs).
 on:
@@ -23,8 +23,8 @@ on:
         description: the random sequences' steps (empty for each file's own)
         default: ''
       interface:
-        description: silinx, ise or both
-        default: both
+        description: the interface (silinx, the only one since the ISE style one was retired, #6331)
+        default: silinx
       language:
         description: en, pt or both (pt in the Silinx interface)
         default: both
@@ -52,13 +52,11 @@ jobs:
     steps:
       - id: plan
         run: |
-          ui="${UI:-both}"; lang="${LANG_IN:-both}"
+          ui="${UI:-silinx}"; lang="${LANG_IN:-both}"
+          case "$ui" in silinx) ;; *) echo "::error::interface '$ui': silinx is the only one (#6331)"; exit 1 ;; esac
           rows=()
-          if [ "$lang" != pt ]; then
-            [ "$ui" != ise ] && rows+=('{"interface":"silinx","lang":"en"}')
-            [ "$ui" != silinx ] && rows+=('{"interface":"ise","lang":"en"}')
-          fi
-          [ "$lang" != en ] && [ "$ui" != ise ] && rows+=('{"interface":"silinx","lang":"pt"}')
+          [ "$lang" != pt ] && rows+=("{\"interface\":\"$ui\",\"lang\":\"en\"}")
+          [ "$lang" != en ] && rows+=("{\"interface\":\"$ui\",\"lang\":\"pt\"}")
           # the parts of a configuration (#5295): 2, each about 7 minutes; the files asked for by hand, one
           n=2; [ -n "$FILES" ] && n=1
           parts=()
@@ -99,7 +97,7 @@ jobs:
           PARTS: ${{ matrix.parts }}
           FILES: ${{ inputs.files }}
           CHROME_PATH: /usr/bin/google-chrome
-          SILINX_UI_INTERFACE: ${{ matrix.interface == 'ise' && 'ise' || '' }}
+          SILINX_UI_INTERFACE: ${{ matrix.interface != 'silinx' && matrix.interface || '' }}
           SILINX_USABILITY_LANG: ${{ matrix.lang }}
           SILINX_USABILITY_SEED: ${{ inputs.seed }}
           SILINX_USABILITY_STEPS: ${{ inputs.steps }}

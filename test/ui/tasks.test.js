@@ -1130,13 +1130,11 @@ uiTest('Tasks: the message centre: every line\'s source, the filter following th
 // #1131, #1149: a release (and the local server) offers the Tasks interface as the Silinx one, the default: View ▸
 // Interface is Silinx and ISE style; a stored tasks (the Tasks interface of before) opens it; the Development menu stays a
 // development build's only
-uiTest('#1149 without a development build: View ▸ Interface is Silinx and ISE style, the Silinx one the Tasks layout; a stored tasks opens it', E, async (page) => {
+uiTest('#1149 #6331 without a development build: no View ▸ Interface (the Silinx interface the only one), its layout by tasks; a stored tasks opens it', E, async (page) => {
   await page.waitFor(() => window.Silinx?.startupChecked && document.querySelector('#start-page .start-box'), [], { what: 'app boot' });
   const items = await page.openMenu('View');
   assert.ok(!(await page.eval(() => [...document.querySelectorAll('#menubar .item')].some((e) => e.textContent === 'Development'))), 'no Development menu');
-  await page.hover(await page.point('body > .menu-popup > .mi', { index: items.findIndex((x) => x.label === 'Interface') }));
-  await page.waitForSelector('.menu-popup.sub .mi');
-  assert.deepEqual(await page.eval(() => [...document.querySelectorAll('.menu-popup.sub .mi .lbl')].map((l) => l.textContent)), ['Silinx', 'ISE style']);
+  assert.ok(!items.some((x) => x.label === 'Interface'), items.map((x) => x.label).join(' | '));
   await page.closeMenus();
   for (const stored of ['tasks', 'silinx']) {
     await page.eval((x) => localStorage.setItem('silinx.ui', x), stored);
@@ -1151,16 +1149,29 @@ uiTest('#1149 without a development build: View ▸ Interface is Silinx and ISE 
   await noWarnings(page);
 });
 
-// #2451 the interfaces' ids became silinx and ise: a preference saved with an old one (modern, classic) opens its
-// interface and is stored with the new id, before the first paint (web/index.html) as by the app (web/js/silinx.js)
-uiTest('#2451 a stored modern or classic opens the Silinx or the ISE style interface, stored with its new id', E, async (page) => {
+// #2451 the interfaces' ids became silinx and ise, and the ISE style interface was retired (#6331): a preference saved
+// with an old id (modern) or the retired interface's (ise, classic) opens the Silinx interface and is stored so, before
+// the first paint (web/index.html) as by the app (web/js/silinx.js); the Console says once that the ISE style
+// interface is retired (in Portuguese too), only for a retired one
+uiTest('#2451 #6331 a stored modern, ise or classic opens the Silinx interface, stored so; the Console says the ISE style one is retired, once', E, async (page) => {
   await page.waitFor(() => window.Silinx?.startupChecked && document.querySelector('#start-page .start-box'), [], { what: 'app boot' });
-  for (const [old, now, layout] of [['classic', 'ise', null], ['modern', 'silinx', 'tasks']]) {
-    await page.eval((x) => localStorage.setItem('silinx.ui', x), old);
+  const RETIRED = 'The ISE style interface is retired: Silinx opens in the Silinx interface.';
+  const boot = async (stored) => {
+    if (stored) await page.eval((x) => localStorage.setItem('silinx.ui', x), stored);
     await page.reload();
     await page.waitFor(() => window.Silinx?.startupChecked && document.querySelector('#start-page .start-box'), [], { what: 'app boot' });
-    assert.deepEqual(await page.eval(() => [document.documentElement.dataset.ui, document.documentElement.dataset.layout ?? null, localStorage.getItem('silinx.ui')]), [now, layout, now], old);
+    return page.eval((r) => [document.documentElement.dataset.ui, document.documentElement.dataset.layout ?? null, localStorage.getItem('silinx.ui'),
+      window.__console().split('\n').filter((l) => l.includes(r) || /^A interface ao estilo ISE/.test(l)).length], RETIRED);
+  };
+  for (const [old, lines] of [['modern', 0], ['ise', 1], ['classic', 1]]) {
+    assert.deepEqual(await boot(old), ['silinx', 'tasks', 'silinx', lines], old);
+    assert.deepEqual(await boot(null), ['silinx', 'tasks', 'silinx', 0], `${old}: once`);
   }
+  // in Portuguese (the Console's lines translated)
+  assert.equal((await boot('ise'))[3], 1);
+  await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
+  assert.match(await page.eval(() => window.__console()), /A interface ao estilo ISE foi retirada: o Silinx abre na interface Silinx\./);
+  await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en'));
   // (a project opened: the start-up checks' warnings, which depend on the computer, are cleared)
   await makeProject(env, { name: 'OldIds', template: 'gates' });
   await page.openProject('OldIds');

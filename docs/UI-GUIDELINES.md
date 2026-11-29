@@ -73,7 +73,7 @@ Every editor and viewer has one status line, its last line, the Schematic editor
   Binary"), its tokens (a Petri net), a table's inputs, outputs and rows, the schematic's cursor and zoom; a text
   editor's line and column and its language; a viewer's selection or what is under the mouse (I/O Pin Planning's I/Os
   assigned, top, device and board; the FPGA view's selection and the slices used; the Board Emulator's time,
-  cycles and rate, in both interfaces, #3920; the waveform viewer's simulated time, cursor and marker, #2785).
+  cycles and rate, #3920; the waveform viewer's simulated time, cursor and marker, #2785).
 - **What it never says:** errors, warnings or information (the console's, #2718: the Schematic's check, I/O Pin
   Planning's pins assigned more than once, #2784), that the document was saved (the tab's mark), the read-only notice
   and "Not in sync with …" (the toolbar's), a title or a path (the tab's).
@@ -182,7 +182,7 @@ drawing comes with a UI test of its size, its parts and their places (`test/ui/e
 
 ## Everywhere
 
-- **Both interfaces** (Silinx and ISE style), **light and dark themes**, **narrow screens** (a tablet in portrait)
+- **Every interface** (the Silinx one: the ISE style one was retired, #6331), **light and dark themes**, **narrow screens** (a tablet in portrait)
   and **touch** (a long press is the right click).
 - **A phone** (under 600 px, `PHONE_QUERY` of `web/js/narrow.js`, #5121): one pane at a time, the whole screen: the side
   panel, the document or the console, switched by the bar of panes at the bottom (`web/js/phone.js`). A new part of
@@ -198,6 +198,6 @@ drawing comes with a UI test of its size, its parts and their places (`test/ui/e
   Space drag the view; none of them starts a tool. A new editor or viewer of a drawing wires them and joins
   `test/ui/view-gestures.test.js`.
 - **Portuguese**: every label has its translation (`web/js/i18n.js` and its modules, anchored patterns).
-- **Tests**: a UI test in both interfaces for anything visible. `test/ui/editor-toolbars.test.js` (the status line too),
+- **Tests**: a UI test in every interface (the Silinx one) for anything visible. `test/ui/editor-toolbars.test.js` (the status line too),
   `test/ui/text-editor-bar.test.js` and `test/ui/readonly-notice.test.js` check the rules above on every editor; a
   new editor or view joins them.

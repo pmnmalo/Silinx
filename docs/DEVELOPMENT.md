@@ -74,7 +74,7 @@ npm run check:xc7 [-- --boards basys3 --filter '^pong$' --vivado]   # the 7-seri
 node scripts/check-private-data.mjs [--history]                 # no personal data, secrets or Xilinx files (also run by npm test)
 npm run test:ui                                                  # UI tests (headless Chrome), incl. memory leaks (npm ci first)
 node --test --test-name-pattern='latch warning' test/ui/hints.test.js   # one UI test alone
-node --test test/usability/schematic-wires.test.js               # the usability tests of a file (SILINX_USABILITY_LANG=pt, SILINX_UI_INTERFACE=ise)
+node --test test/usability/schematic-wires.test.js               # the usability tests of a file (SILINX_USABILITY_LANG=pt)
 SILINX_USABILITY_SEED=8 node --test test/usability/schematic-random.test.js   # a random sequence's seed again (SILINX_USABILITY_STEPS; circuit-, fsm-, asm-, petri-, truthtable-random too)
 npx playwright install webkit && npm run test:webkit             # memory in WebKit (Safari's engine)
 npx playwright install firefox webkit && npm run test:browsers   # the main UI flows in Firefox and WebKit
@@ -125,7 +125,7 @@ core/       VHDL/Verilog parsers, elaborator, simulator, schematics, ASM, UCF, z
             adept.js / xcf.js: the board and its Platform Flash programmed over WebUSB; ftdi-ice40.js /
             ftdi-jtag.js / ft231x-jtag.js: the FTDI boards' (the iCEBreaker's flash, the 7-series', the Gowin's and the ECP5's JTAG)
 server/     HTTP server, projects, ISE flow, programmers, boards/devices, .xise
-web/        Project Navigator UI (the Silinx and ISE style interfaces, web/css/silinx.css): editor, SSim, schematics, ASM, pin planner, iMPACT
+web/        Project Navigator UI (the Silinx interface, web/css/silinx.css): editor, SSim, schematics, ASM, pin planner, iMPACT
 docker/ise/ builder kit for the private Xilinx ISE 14.7 Docker image
 scripts/    adepttool installer/patch, Platform Flash programmer, standalone build
 examples/   example projects (for the Basys2; each built by the Silinx toolchain on every Basys2, Nexys2, Nexys3, Atlys and

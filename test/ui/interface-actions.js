@@ -1,7 +1,7 @@
 // The actions an interface lets the user reach (#2450): with a project open and each kind of editor open, every
 // button, menu item, context menu's item, process and command of the command search shown, by its label (normalised:
 // actionKey) and where it was found. (By its label: the app has no ids shared by a menu's item, a toolbar's button and a
-// process; the same action under two labels is the test's SAME list.) test/ui/interface-parity.test.js compares the two interfaces'.
+// process; the same action under two labels is the test's SAME list.) test/ui/interface-parity.test.js compares the interfaces' (one since #6331).
 
 /** An action's key from its label: lower case, its shortcut, its "…", its "▾" and its spaces gone. */
 export function actionKey(label) {
@@ -190,7 +190,7 @@ export const NOT_RUN = [
   [/^Clear Recent Projects$/, 'forgets the other tests\' projects'],
 ];
 // (the menus' items not run either: the interface, the language, the theme and the recent projects change the page
-// under the test, their own tests are interface-names, the i18n tests, dark-contrast and projects)
+// under the test, their own tests are silinx's, the i18n tests, dark-contrast and projects)
 const NOT_RUN_GROUPS = /› (Interface|Language|Theme|Recent Projects)$/;
 
 /** Every enabled command of the command search run as the search runs it (runAction), each one's dialog closed after

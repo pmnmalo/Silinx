@@ -50,7 +50,8 @@ npm start          # prints the address to open: http://127.0.0.1:8642/#token=â€
    ([CONTRIBUTING.md](CONTRIBUTING.md#contributing-from-outside)). Run the
    same files locally first: `node scripts/related-tests.mjs origin/main HEAD`. The release's CI, the nightly and ISE runs and the CI watcher find what slipped through.
 3. **Tests with every change**: unit tests (`test/*.test.js`) and UI tests (`test/ui/*.test.js`), in
-   **both interfaces** (`SILINX_UI_INTERFACE=ise`) and in Portuguese when labels change. A bug fix
+   **every interface** (the Silinx one since the ISE style one was retired, #6331; another one by
+   `SILINX_UI_INTERFACE=<id>`) and in Portuguese when labels change. A bug fix
    gets a regression test that fails on the old code. **Tests assert the exact warnings**, not only "no
    errors".
 4. **Locally run only the tests related to your change, one process at a time.** Never the full
@@ -171,7 +172,7 @@ docs/          the user's guide (user/en, English only since #6132; its images/)
   ULX3S, the ports with no pin warned; on the Tang Nano 9K every port on a header pin; the Basys 3 and the Nexys A7) and builds with ISE with no warnings (but micro80's XST warnings on the light8080 core, #2544). A new feature should be exercised by an example where it fits.
 - **ISE is the oracle:** Silinx's `.bit` must be byte-identical to ISE's bitgen for the same routed design (nextpnr's, as XDL),
   with ISE's DRC clean. For language questions, XST's Spartan-3E behaviour is the reference.
-- **Two interfaces** (Silinx and ISE style), **light and dark themes**, **Portuguese**, **touch
+- **One interface** (Silinx; the ISE style one retired, #6331, the registry kept for another), **light and dark themes**, **Portuguese**, **touch
   screens** (long press opens the right-click menus) and **narrow screens** (a tablet in portrait: the
   Design pane is a drawer).
 - **The interface's rules** (toolbars, read-only views, side panels, the Design pane's badges):

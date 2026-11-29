@@ -42,7 +42,7 @@ const dialogText = (page) => page.eval(() => {
     options: [...d.querySelectorAll('option')].map((o) => o.textContent), buttons: [...d.querySelectorAll('.dlg-buttons .btn')].map((b) => b.textContent) };
 });
 
-for (const ui of ['silinx', 'ise', 'tasks']) {
+for (const ui of ['silinx', 'tasks']) {   // (the ISE style interface retired, #6331)
   uiTest(`#1019 ${ui}: Save and Load Wave Configuration in the toolbar's ⋮ menu (#2839; no Save VCD), the keyboard, a file of the project, the status line, in Portuguese`, E, async (page) => {
     const name = `Wcfg${ui}`;
     await makeProject(env, { name, template: 'blinky' });

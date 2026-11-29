@@ -20,7 +20,7 @@ WebAssembly tools into the single file; `scripts/pwa.mjs` adds the site's servic
 ## The layers
 
 ```text
- The interface    web/js/   two interfaces (Silinx, ISE style); the Design pane, the editors, the processes,
+ The interface    web/js/   one interface (Silinx); the Design pane, the editors, the processes,
                             SSim, the Board Emulator, the System editor and Emulator, the pin planner, iMPACT, the
                             FPGA view; Portuguese
                      │ api.js (the server) │ api-local.js (the browser)
@@ -164,8 +164,10 @@ and the board's Platform Flash: in the browser over WebUSB, with Silinx's own JT
 
 ### The interface
 
-- **Two interfaces** over the same page (`web/js/silinx.js`): the Silinx interface, the default, organised
-  around a lab session's tasks (`web/js/tasks.js`), and the ISE style interface, laid out as ISE's. The UI tests run in both.
+- **One interface**, the Silinx one, organised around a lab session's tasks (`web/js/tasks.js`); the ISE style one,
+  laid out as ISE's, was retired (#6331). The registry of interfaces stays (`web/js/silinx.js`): another one is an id
+  there, its style sheet under `html[data-ui="<id>"]` over the base ones, and a value of the UI tests' matrix
+  (`SILINX_UI_INTERFACE`).
 - **Portuguese**: every label has its translation (`web/js/i18n.js`), which a test checks.
 - **Narrow screens and tablets**: `web/js/narrow.js`; the pen and touch work in the editors and the handwriting pads.
 - **The messages** of every process in one console (`web/js/messages.js`).
@@ -187,7 +189,7 @@ and the board's Platform Flash: in the browser over WebUSB, with Silinx's own JT
 ## How it is checked
 
 - **Unit tests** (`test/*.test.js`, node:test) on `core/`, the server and the toolchain; **UI tests** (`test/ui/`) on a
-  headless Chrome (`test/ui/harness.js`), Firefox and WebKit, in both interfaces.
+  headless Chrome (`test/ui/harness.js`), Firefox and WebKit.
 - **The examples are the test designs** (`examples/`, `test/examples-lib.mjs`): each runs on every board of the
   Silinx toolchain (`TARGETS`, the iCEBreaker's `ICE40_TARGETS`, the ULX3S's `ECP5_TARGETS`, the Tang Nano 9K's
   `GOWIN_TARGETS`, the 7-series' `XC7_TARGETS`), and by Vivado on its boards (`VIVADO_TARGETS`); the Spartan-3E's also build with ISE with no warnings.

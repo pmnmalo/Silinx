@@ -1405,34 +1405,32 @@ async function subMenu(page, menu, item, sub) {
   await page.click('.menu-popup.sub .mi', { index: subs.indexOf(sub) });
 }
 
-uiTest('the site\'s development edition (dev/) keeps its own settings (#1243): its interface and language are not the stable edition\'s', E, async (page) => {
+uiTest('the site\'s development edition (dev/) keeps its own settings (#1243): its theme and language are not the stable edition\'s', E, async (page) => {
   const boot = async (url, what) => {
     await page.goto(url);
     await page.waitFor(() => window.SilinxApp && document.querySelector('#menubar .item'), [], { what });
-    return page.eval(() => ({ ui: document.documentElement.dataset.ui, menus: [...document.querySelectorAll('#menubar .item')].map((e) => e.textContent.trim()).join(' ') }));
+    return page.eval(() => ({ ui: document.documentElement.dataset.ui, theme: document.documentElement.dataset.theme, menus: [...document.querySelectorAll('#menubar .item')].map((e) => e.textContent.trim()).join(' ') }));
   };
-  // (SILINX_UI_INTERFACE=ise: both editions start in the ISE style interface)
-  const first = (await boot(siteUrl, 'stable boot')).ui;
-  const other = first === 'ise' ? 'silinx' : 'ise';
-  await subMenu(page, 'View', 'Interface', other === 'ise' ? 'ISE style' : 'Silinx');
-  await page.waitFor((ui) => document.documentElement.dataset.ui === ui, [other], { what: 'the stable edition\'s interface changed' });
-  // the development edition: still its own interface; its language changed there
+  // (the interface is the same, the Silinx one, the only one since #6331: the theme is the setting that differs)
+  const first = await boot(siteUrl, 'stable boot');
+  assert.deepEqual([first.ui, first.theme], ['silinx', 'light']);
+  await subMenu(page, 'View', 'Theme', 'Dark');
+  await page.waitFor(() => document.documentElement.dataset.theme === 'dark', [], { what: 'the stable edition\'s theme changed' });
+  // the development edition: still its own theme; its language changed there
   let dev = await boot(`${siteUrl}dev/`, 'dev boot');
-  assert.equal(dev.ui, first, 'the development edition\'s interface');
+  assert.equal(dev.theme, 'light', 'the development edition\'s theme');
   await subMenu(page, 'View', 'Language', 'Português');
   await page.waitFor(() => document.documentElement.lang === 'pt', [], { what: 'Portuguese' });
-  // the stable edition: the interface it chose, in English
+  // the stable edition: the theme it chose, in English
   const stable = await boot(siteUrl, 'stable boot again');
-  assert.equal(stable.ui, other);
+  assert.equal(stable.theme, 'dark');
   assert.match(stable.menus, /\bView\b/);
   // each edition's keys: the development edition's under silinx.dev.*
-  const keys = await page.eval(() => ({ ui: localStorage.getItem('silinx.ui'), devUi: localStorage.getItem('silinx.dev.ui'), lang: localStorage.getItem('silinx.lang'), devLang: localStorage.getItem('silinx.dev.lang') }));
-  assert.equal(keys.ui, other);
-  assert.equal(keys.devUi, process.env.SILINX_UI_INTERFACE || null);
-  assert.deepEqual([keys.lang, keys.devLang], [null, 'pt']);
+  const keys = await page.eval(() => ({ theme: localStorage.getItem('silinx.theme'), devTheme: localStorage.getItem('silinx.dev.theme'), lang: localStorage.getItem('silinx.lang'), devLang: localStorage.getItem('silinx.dev.lang') }));
+  assert.deepEqual(keys, { theme: 'dark', devTheme: null, lang: null, devLang: 'pt' });
   // and back in the development edition: its own again, after a reload
   dev = await boot(`${siteUrl}dev/`, 'dev boot again');
-  assert.equal(dev.ui, first);
+  assert.equal(dev.theme, 'light');
   assert.doesNotMatch(dev.menus, /\bView\b/);
 }, { url: () => 'about:blank' });
 
