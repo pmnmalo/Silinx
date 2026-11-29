@@ -91,7 +91,7 @@ test('t(): exact strings, patterns, surrounding whitespace, unknown text unchang
 // errors a dialog's check returns (a sentence)
 const LABEL_FORMS = [/\blabel: '([^'$`]+)'/g, /\btitle: '([^'$`]+)'/g, /\bfield\('([^'$`]+)'/g, /\bplaceholder: '([^'$`]+)'/g,
   /\bh\('(?:h2|h3|h4|th|label|button|summary|caption)', \{[^{}]*\}, '([^'$`]+)'\)/g,
-  /\btoast\(\s*'([^'$`]+)'/g, /\b(?:log(?:Error|Warning|Info)|message|appLog|uiLog|say)\(\s*'(?:(?:ERROR|WARNING|INFO): )?([^'$`]+)'/g, /\b(?:command(?:Error|Warning|Info)|confirmDlg|promptDlg)\(\s*'([^'$`]+)'/g,
+  /\btoast\(\s*'([^'$`]+)'/g, /\b(?:log(?:Error|Warning|Info)|message|appLog|uiLog|say|note)\(\s*'(?:(?:ERROR|WARNING|INFO): )?([^'$`]+)'/g, /\b(?:command(?:Error|Warning|Info)|confirmDlg|promptDlg)\(\s*'([^'$`]+)'/g,
   /\b(?:command(?:Error|Warning|Info)|confirmDlg|promptDlg)\(\s*(?:'[^'$`]*'|[\w.]+),\s*'([^'$`]+)'/g,
   /\bh\('(?:div|p|span|option|b|small|em|strong|li|legend|td)', \{(?![^{}]*no-i18n)[^{}]*\}, '([^'$`]+)'\)/g,
   /\btextContent = '([^'$`]+)'/g, /\breturn '([A-Z][^'$`]* [^'$`]*[.!?…])';/g];

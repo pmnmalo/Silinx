@@ -22,7 +22,7 @@ const SUB = /\$\{((?:[^{}]|\{(?:[^{}]|\{[^{}]*\})*\})*)\}/g;
 const TPL = '`((?:[^`\\\\$]|\\\\.|\\$(?!\\{)|\\$\\{(?:[^{}`]|\\{[^{}]*\\})*\\})+)`';
 const FORMS = [`\\b(?:label|title|placeholder): ${TPL}`, `\\bfield\\(${TPL}`,
   `\\bh\\('(?:h2|h3|h4|th|label|button|summary|caption|div|p|span|option|b|small|em|strong|li|legend|td)', \\{(?![^{}]*no-i18n)[^{}]*\\}, ${TPL}\\)`,
-  `\\btoast\\(\\s*${TPL}`, `\\b(?:log(?:Error|Warning|Info)|message|command(?:Error|Warning|Info)|appLog|uiLog|say)\\(\\s*${TPL}`, `\\b(?:confirmDlg|promptDlg)\\(\\s*${TPL}`,
+  `\\btoast\\(\\s*${TPL}`, `\\b(?:log(?:Error|Warning|Info)|message|command(?:Error|Warning|Info)|appLog|uiLog|say|note)\\(\\s*${TPL}`, `\\b(?:confirmDlg|promptDlg)\\(\\s*${TPL}`,
   `\\b(?:confirmDlg|promptDlg|command(?:Error|Warning|Info))\\(\\s*(?:'[^'$\`]*'|[\\w.]+),\\s*${TPL}`, `\\btextContent = ${TPL}`].map((s) => new RegExp(s, 'g'));
 /** The template literals of the label forms with a ${…} and a word: [file, template]. */
 export function templateLabels(src) {
@@ -177,7 +177,8 @@ const EXAMPLES = {
 // a console line of a tag and a message's own text, its parts joined by ': ' (`ERROR: ${e.message}`, `WARNING: ${f}: ${w}`):
 // the console translates the message (appText, #6274), its own pattern's
 const PASSED_ON = (tpl) => /^(?:(?:ERROR|WARNING|INFO): )?\$\{[^{}]*\}(?:: \$\{[^{}]*\})*$/.test(tpl);
-const SAME = new Set(["WARNING:${d.tool} - \"${d.file}\" Line ${d.line}: ${d.message}", '${n.id} (terminal)', '${b} baud', 'LED ${d} (${pin})', 'Cursor: ${fmtTime(st.cursor)}', 'FPGA (${top})', '${filename}.png: ${p.width} × ${p.height} px',
+const SAME = new Set(['kmap:${n}',   // (truthtable.js note()'s key, not its text: its text is the second argument)
+  "WARNING:${d.tool} - \"${d.file}\" Line ${d.line}: ${d.message}", '${n.id} (terminal)', '${b} baud', 'LED ${d} (${pin})', 'Cursor: ${fmtTime(st.cursor)}', 'FPGA (${top})', '${filename}.png: ${p.width} × ${p.height} px',
   // (Print's summary and the Design Summary's bitstream: a file and its size; the rest of Print's line is translated with it)
   "${n} page${n > 1 ? 's' : ''} (${L.cols} across × ${L.rows} down), ${paper.value} ${L.land ? 'landscape' : 'portrait'}; ",
   'build/${pj.top}${bitstreamExtOf(pj.device)} (${Math.round(rep.bit.size / 1024)} KB)', 'build/${pj.top}.bit (${Math.round(rep.bit.size / 1024)} KB)',
@@ -262,12 +263,20 @@ const ERROR_EXAMPLES = {
   "node ${wrong.id}: ${langError(wrong.kind, wrong.lang)}": "node fpga: 'c' is not an FPGA node's base language: vhdl, verilog",
   "the ${b.name} runs ${b.langs.join(', ')}, not ${lang}": 'the Raspberry Pi Pico runs c, python, not arduino',
   '${k}: a list': 'controls: a list',
+  // (its run's and its check's warnings, #6428)
+  '${head} is the terminal ${id} here (${baud} baud, ${frame})': 'link serial: uno is not run, its end fpga.uart is the terminal term here (9600 baud, 8N1)',
+  "${head} is held at 0: its input${f.pins.length > 1 ? 's' : ''} ${f.pins.join(', ')}": 'link serial: uno is not run, its end fpga.uart is held at 0: its inputs rx, cts',
+  '${head} is left open': 'link serial: uno is not run, its end fpga.uart is left open',
+  "${n.id}.${f.name}: ${f.baud} baud is no standard rate (${BAUDS.join(', ')})": 'uno.Serial: 9601 baud is no standard rate (300, 1200, 9600)',
+  "${n.id}: ${hot.part} ${hot.pin} (${hot.node}'s, 5 V) and ${f.part} ${f.pin} (${f.node}'s ${f.port}, pin ${f.loc}, a ${f.volts} V input) are on one net: a level shifter or a divider on the real boards":
+    "bench: J1 D13 (uno's, 5 V) and U1 A (fpga's led, pin M5, a 3.3 V input) are on one net: a level shifter or a divider on the real boards",
 };
-test('#6274 a System\'s own error texts (core/system-*.js) in Portuguese', () => {
+test('#6274 a System\'s own error texts (core/system-*.js) in Portuguese, its run\'s and its check\'s warnings too (#6428)', () => {
   const missing = [], seen = new Set();
   for (const f of fs.readdirSync(CORE).filter((x) => /^system-.*\.js$/.test(x))) {
     const src = fs.readFileSync(path.join(CORE, f), 'utf8');
-    for (const m of src.matchAll(new RegExp(`\\berror: (?:${TPL}|'((?:[^'\\\\]|\\\\.)+)')`, 'g'))) {
+    // (its refusals, `error: …`; its run's and its check's warnings, `warn(…)`, `warnings.push(…)`, `errors.push(…)`, #6428)
+    for (const m of src.matchAll(new RegExp(`\\b(?:error: |warn\\(|(?:warnings|errors)\\.push\\()(?:${TPL}|'((?:[^'\\\\]|\\\\.)+)')`, 'g'))) {
       const tpl = m[1] ?? m[2];
       seen.add(tpl);
       if (PASSED_ON(tpl)) continue;

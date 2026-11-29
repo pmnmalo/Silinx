@@ -26,6 +26,10 @@ export const CONSOLE_PT = {
 const MODEL = { 'post-synthesis': 'Pós-Síntese', 'post-translate': 'Pós-Translate', 'post-map': 'Pós-Map', 'post-place & route': 'Pós-Place & Route' };
 const model = m => MODEL[m.toLowerCase()] ?? m;
 const MODELS = '(Post-Synthesis|Post-Translate|Post-Map|Post-Place & Route)';
+// (the display's persistence, the Board Emulator's notes', #5292)
+// (a serial terminal's pin, web/js/emulator-serial.js)
+const serialPin = p => (p === 'not connected in the UCF' ? 'não ligado no UCF' : p.replace(/ \(pin (\S+)\)$/, ' (pino $1)'));
+const DIGITS = 'Cada dígito do mostrador mantém o último padrão que mostrou entre os seus refrescamentos, como o seu olho faz na placa real.';
 
 export const CONSOLE_PT_PATTERNS = [
   // the project's files and folders (web/js/app.js, design.js, design-remove.js, project.js, storage-offer.js)
@@ -170,6 +174,32 @@ export const CONSOLE_PT_PATTERNS = [
   [/^(\S+): the symbol reset to the default one$/, '$1: o símbolo reposto no por omissão'],
   [/^(\S+): a (transition|connection) \((\S+)\) removed with what it connected, deleted by another participant\.$/,
     (m, p, w, id) => `${p}: ${w === 'transition' ? 'uma transição' : 'uma ligação'} (${id}) removida com o que ligava, apagado por outro participante.`],
+  // the Board Emulator's notes (web/js/emulator-side.js, emulator-serial.js: after "Board Emulator: ", its catch-all below,
+  // #6428) and the line that opens it (viewers.js)
+  [new RegExp(`^'(.+)' \\((RTL|${MODELS} netlist), (compiled|event-driven)\\) on (.+) — (\\d+) port bit\\(s\\) on board resources(?:, (\\d+) not connected)?\\.$`),
+    (m, mod, what, n, eng, board, k, un) => `'${mod}' (${what === 'RTL' ? 'RTL' : `netlist ${model(n)}`}, ${eng === 'compiled' ? 'compilado' : 'por eventos'}) na ${board} — ${k} bit(s) de porta em recursos da placa${un ? `, ${un} não ligado(s)` : ''}.`],
+  [/^the design is compiled \(its netlist, by Yosys\) and runs at up to the board's clock rate; registers without an initial value start at 0, as on the FPGA; the event-driven engine shows X values and the design's messages\.( Each display digit keeps the last pattern it showed between its refreshes, as your eye does on the real board\.)?$/,
+    (m, d) => `o projeto é compilado (a sua netlist, pelo Yosys) e corre até ao ritmo do relógio da placa; os registos sem valor inicial começam a 0, como na FPGA; o motor por eventos mostra os valores X e as mensagens do projeto.${d ? ` ${DIGITS}` : ''}`],
+  [/^the design is simulated from its HDL \(behavioural RTL\) at a reduced clock rate; registers without an initial value start at 0, as on the FPGA(?:\.|(; each display digit keeps the last pattern it showed between its refreshes, as your eye does on the real board\.))$/,
+    (m, d) => `o projeto é simulado a partir do seu HDL (RTL comportamental) a um ritmo de relógio reduzido; os registos sem valor inicial começam a 0, como na FPGA${d ? `; ${DIGITS[0].toLowerCase()}${DIGITS.slice(1)}` : '.'}`],
+  [/^not compiled \(([\s\S]+)\): the event-driven simulator runs the design\.$/, (m, r) => `não compilado (${t(r)}): o simulador por eventos corre o projeto.`],
+  [/^the event-driven engine by default on this device \((.+)\): choose Engine ▸ Compiled to run the design at the board's real speed\.$/,
+    (m, r) => `o motor por eventos por omissão neste dispositivo (${t(r)}): escolha Motor ▸ Compilado para correr o projeto à velocidade real da placa.`],
+  [/^compiled engine: ([\s\S]+)$/, (m, w) => `motor compilado: ${t(w)}`],
+  // (why the compiled engine is not used: more than one clock, emulator.js; a slow device, core/emulate-engine.js slowDevice)
+  [/^more than one clock on the board \((.+)\)$/, 'mais de um relógio na placa ($1)'],
+  [/^(?:\d+ processor cores?|[\d.]+ GB of memory)(?:, (?:\d+ processor cores?|[\d.]+ GB of memory))*$/,
+    (m) => m.replace(/(\d+) processor cores?/g, (x, n) => `${n} núcleo${n === '1' ? '' : 's'} de processador`).replace(/([\d.]+) GB of memory/g, '$1 GB de memória')],
+  [/^the timing generics divided by (\S+) so that counters, dividers and debouncers advance at the emulator's speed \(about 10\^5 clock cycles per second instead of 50 MHz\)\. The design and the bitstream are not changed\.$/,
+    'os genéricos de temporização divididos por $1 para que os contadores, divisores e filtros de ressaltos avancem à velocidade do emulador (cerca de 10^5 ciclos de relógio por segundo em vez de 50 MHz). O projeto e o bitstream não mudam.'],
+  [/^the timing generics at their real values: the compiled engine runs the design at up to the board's clock rate\.$/,
+    'os genéricos de temporização nos seus valores reais: o motor compilado corre o projeto até ao ritmo do relógio da placa.'],
+  [/^the timing generics at their real values: at the emulator's speed, a design that counts millions of cycles moves very slowly\.$/,
+    'os genéricos de temporização nos seus valores reais: à velocidade do emulador, um projeto que conta milhões de ciclos avança muito devagar.'],
+  [/^(\d+) port bit\(s\) have no LOC on a (.+) resource \(inputs are held at 0\): (.+)\.$/, '$1 bit(s) de porta sem LOC num recurso da $2 (as entradas ficam a 0): $3.'],
+  [/^the VGA monitor: ([\s\S]+)$/, (m, w) => `o monitor VGA: ${t(w)}`],
+  [/^the serial terminal: TX: (.+) · RX: (.+)\.$/, (m, tx, rx) => `o terminal série: TX: ${serialPin(tx)} · RX: ${serialPin(rx)}.`],
+  [/^the serial terminal needs the compiled engine \(the event-driven one is too slow for a frame\)\.$/, 'o terminal série precisa do motor compilado (o por eventos é demasiado lento para uma trama).'],
   // the catch-alls, after the specific ones above: a link's error, the Board Emulator's notes (web/js/viewers.js onNote:
   // emulator-side.js's, emulator-serial.js's), the toolchain's reason
   [/^Board Emulator: ([\s\S]+)$/, (m, e) => `Emulador da Placa: ${t(e)}`],

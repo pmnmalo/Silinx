@@ -1,7 +1,7 @@
 // UI: the Board Emulator's note on its engine (#5292): the display's persistence (each digit keeps its last pattern
 // between its refreshes) said only for a design that drives the board's display (a digit's anode on a pin), on the
 // compiled engine and on the event-driven one; a design with no display wired (LEDs and switches only) has the note
-// without it. The console is tool output, not translated: in Portuguese the same note.
+// without it. In Portuguese the whole line, its prefix and its note, in Portuguese (#6428: only the prefix was).
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { setupUi, uiTest, makeProject } from './harness.js';
@@ -40,6 +40,10 @@ const PERSIST = 'display digit keeps the last pattern it showed between its refr
 const COMPILED = 'the design is compiled (its netlist, by Yosys) and runs at up to the board\'s clock rate; registers without an initial value start at 0, as on the FPGA; '
   + 'the event-driven engine shows X values and the design\'s messages.';
 const EVENT = 'the design is simulated from its HDL (behavioural RTL) at a reduced clock rate; registers without an initial value start at 0, as on the FPGA';
+// (in Portuguese, #6428: web/js/i18n-console.js)
+const PT_PERSIST = 'Cada dígito do mostrador mantém o último padrão que mostrou entre os seus refrescamentos, como o seu olho faz na placa real.';
+const PT_EVENT = 'Emulador da Placa: o projeto é simulado a partir do seu HDL (RTL comportamental) a um ritmo de relógio reduzido; os registos sem valor inicial começam a 0, como na FPGA';
+const ptNote = (digits) => `${PT_EVENT}${digits ? `; ${PT_PERSIST[0].toLowerCase()}${PT_PERSIST.slice(1)}` : '.'}`;
 const note = (engine, digits) => engine === 'compiled' ? `${COMPILED}${digits ? ` Each ${PERSIST}` : ''}` : `${EVENT}${digits ? `; each ${PERSIST}` : '.'}`;
 
 const engineItem = (v) => `.doc:not([hidden]) .emu-bar .tb-more-menu [role=menuitemradio][data-value=${v}]`;
@@ -61,10 +65,13 @@ async function notesOf(page, name, src) {
   await page.eval((s) => document.querySelector(s).click(), engineItem('event'));
   await running(page, 'event');
   got.event = await waitEmuNote(page, /^the design is simulated/);
-  // (in Portuguese: the console's lines as they are)
+  // (in Portuguese, the whole line: its prefix and its note, #6428; the line that opened it too)
   await setLang(page, 'pt');
-  assert.equal((await emuNotes(page)).find((t) => /^the design is simulated/.test(t)), got.event);
+  const pt = await page.eval(() => [...document.querySelectorAll('#console-log .ln')].map((l) => l.textContent));
+  assert.equal(pt.findLast((t) => /^Emulador da Placa: o projeto é simulado/.test(t)), ptNote(/Each|each/.test(got.event)));
+  assert.match(pt.findLast((t) => /^Emulador da Placa: '/.test(t)), /^Emulador da Placa: '\w+' \(RTL, por eventos\) na .+ — \d+ bit\(s\) de porta em recursos da placa\.$/);
   await setLang(page, 'en');
+  assert.equal((await emuNotes(page)).find((t) => /^the design is simulated/.test(t)), got.event, 'in English again');
   await page.eval((s) => document.querySelector(s).click(), engineItem('compiled'));
   await running(page, 'compiled');
   await closeEmulator(page);
