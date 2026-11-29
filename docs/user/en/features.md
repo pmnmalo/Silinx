@@ -1,13 +1,15 @@
 # Every feature, in detail
 
-[User's guide](README.md) · English
+[User's guide](README.md)
 
 The reference: every feature of Silinx, with the menu that has it and the issue that made it. The [user's guide](README.md)
 shows them one subject at a time.
 
+Grouped as the guide is: projects and the interface, HDL, drawings, circuits, wizards, simulating, boards; then a
+tablet and a phone, and the teacher's tools (guided labs, links, VS Code, merging, GitHub). The interface began as the
+**Xilinx ISE 14.x Project Navigator**'s, whose menus the ISE style interface keeps.
 
-A reprogrammable-hardware design platform in the style of the **Xilinx ISE 14.x Project Navigator**,
-for Xilinx FPGAs supported by ISE 14.7.
+## Projects and the interface
 
 - **Projects** made of **VHDL and/or Verilog** modules (mixed language), with *Implementation* /
   *Simulation* roles, implementation and simulation tops, UCF constraints, and ISE project
@@ -15,6 +17,33 @@ for Xilinx FPGAs supported by ISE 14.7.
   its `silinx.json`, #3965). Its *Project Kind* (New Project's first page, #5041; Design Properties, #4103) is **FPGA** (an FPGA design) or
   **Digital Logic** (a design and simulation project, #5133; Embedded / SoC and System, its profiles of Systems, not available yet in a release, #5440): no board, no constraints, no HDL shown, its Implementation view called Design
   (#3891). A new project is empty: its top is added as any module, with New Source (#5786).
+- **Two interfaces** (*View ▸ Interface*): the **Silinx** interface (the default: header with search, activity bar,
+  tabs, labelled design-flow buttons, light and dark themes that follow the system, command palette with
+  Ctrl+K / Cmd+K) and the **ISE style** interface, laid out as ISE's Project Navigator.
+- **Internationalised interface**: English and Portuguese (*View ▸ Language*; the browser language
+  is used by default). Translations live in `web/js/i18n.js`: adding a language is adding a
+  dictionary. Code, tool output and design names are never translated.
+- **New Source types**: *Boolean Algebra*, *Digital Electronic Circuit*, *Module (HDL)* (the ISE Define Module page: language, entity/module and
+  architecture names, a port table), *Schematic* (a blank sheet), *Finite State Machine (FSM)*, *Algorithmic State
+  Machine (ASM)*, *Petri Net*, *Clock Manager (DCM / PLL)*, *Block Memory*, *XADC (analog inputs)* (a 7-series device's: the XADC
+  Wizard, #5385: the channels chosen, each one's last 12-bit code on an output), *Test Bench*, *Implementation
+  Constraints File*, *Memory Initialization File (.mem)*, *C Function (HLS)*, *C++ Function (HLS)*. Page 2 is the same for every type: the file name, the
+  location and the language (VHDL / Verilog, the project's preferred language by default), with the buttons
+  *Wizard > | < Back | Next > | Cancel*: *Next >* makes the plain source, *Wizard >* opens the type's wizard (Boolean
+  Algebra, Module, Schematic, FSM, ASM, Petri Net, Test Bench, Clocking Wizard, Block Memory, UCF) at its own pages,
+  with that name, location and language, and its *< Back* on the first page goes back to New Source to change them;
+  *Wizard >* is disabled for a type that has none, and *Next >* for a type that has only the wizard (Clock Manager,
+  Block Memory, XADC).
+- **Templates** of the FSM, ASM and Petri net wizards (their first page, *Template*; `core/chart-templates.js`): they
+  fill in the next pages, which can still be changed. FSM: a counter of N states (its count on q), up/down (`up`), with
+  an enable (`en`), a ring (one-hot) and a Johnson counter, a sequence detector (a bit pattern or a regular
+  expression over 0 and 1, such as `1(01)*1` or `10+1`, overlapping or not, Moore or Mealy: built by Thompson's NFA,
+  the subset construction and minimisation, `core/regex-automata.js`), a traffic light; ASM: a counter, an up/down counter, a start/done controller, a req/ack handshake;
+  Petri net: a cycle of N places, producer/consumer with a buffer of N, mutual exclusion of two processes, fork/join,
+  a semaphore of N resources for M users.
+
+## HDL
+
 - **HDL editor**: syntax highlighting, context-aware auto-complete (signals, ports, constants,
   project modules, `numeric_std` functions, `$system` tasks), *Language Templates*, live errors,
   type tooltips, *go to definition* (Ctrl/Cmd+click, F12), *Rename Symbol* (F2: a signal, port,
@@ -33,6 +62,9 @@ for Xilinx FPGAs supported by ISE 14.7.
   `=` / `<=` in the wrong Verilog always block, case without `others` / `default`, integer without
   range. Turn the warnings off with *Edit ▸ Design Checks*, or one line with a comment
   `-- silinx: ignore latch` (`// silinx: ignore sensitivity`, or `silinx: ignore` for all).
+
+## Drawings
+
 - **RTL schematics**: the design drawn in the schematic editor, read-only, with sub-instances you
   push into with a double-click.
 - **Schematic editor** (ISE Schematic Editor style): gates, muxes, adders/comparators, counters,
@@ -80,6 +112,17 @@ for Xilinx FPGAs supported by ISE 14.7.
 - **ISE schematics (.sch)**: schematics in ISE projects (XML and older text formats) are converted
   on import, with the Xilinx library symbols mapped to equivalent symbols or exact HDL blocks;
   exporting a project writes them back as ISE `.sch` files, arrayed instances and edited symbols kept both ways (#3828).
+- **Schematic Wizard** (*New Source ▸ Schematic ▸ Wizard >*): a template first (Empty, or a register, a shift
+  register, a counter, a modulo-N counter, a clock divider, a PWM, an edge detector, a synchroniser and debouncer, an
+  adder-subtractor, an accumulator, a multiplexed 7-segment display, a full adder of gates: their symbols placed and
+  wired), the same port table (no quick-add buttons) and
+  a description; it creates the
+  `.sch.json` with the I/O markers placed tidily (inputs on the left edge, outputs on the right,
+  bidirectional markers on the right below the outputs, bus markers with their width), the
+  description written on the sheet, and opens it in the schematic editor, ready for the symbols and
+  wires. In the live simulation a bidirectional marker shows the value on the bus and can drive it
+  from outside (click: Z → 0 → 1; a bus opens the value editor, *Z* releases it) — the circuit
+  drives it through tri-state buffers (BUFE / BUFT) or a module symbol with an inout port.
 - **Graphical ASM state-machine editor** (state, decision, case and conditional-output boxes)
   that generates synthesizable VHDL or Verilog (2/3-process style, binary/gray/one-hot/enum
   encoding, chosen in the toolbar's ⋮ menu, #4055) and adds it to the project. Its toolbar starts with a select arrow,
@@ -98,153 +141,46 @@ for Xilinx FPGAs supported by ISE 14.7.
   registers, 2-flip-flop input synchronisers, `<<`/`>>`, and *every cycle* blocks (decision and
   output boxes evaluated on every clock cycle, in parallel with the states), e.g. the blinky
   example's `speed_ctrl.asm.json` (button synchronisers + debouncers + speed FSM + step divider).
-- **Board emulator** (*Emulate ▸ Emulate Behavioral Model (RTL)*): the design runs on a drawing of the real kit
-  (Digilent Basys2, Nexys2, Nexys3, Atlys, Basys 3, Nexys A7, Zybo Z7 and Arty Z7, Spartan-3E Starter Kit, 1BitSquared
-  iCEBreaker, the ULX3S, the Tang Nano 9K…; a generic panel for the other boards: the Arty S7, the GateMate evaluation board…),
-  wired by the constraints (UCF, XDC, PCF, LPF or CST): click the slide switches, press the buttons, watch the LEDs and the
-  multiplexed 7-segment display (persistence of vision), at a chosen clock rate, with a watch list
-  of internal signals. It works without ISE and in the standalone edition. Two engines: the design
-  **compiled** (its netlist, read by Yosys, as one JavaScript function per clock cycle: tens of
-  millions of cycles per second, the board's real speed with the real timing generics), or, to
-  debug (X values, the design's messages) or when it cannot be compiled, the **event-driven**
-  simulation of the HDL, its large timing generics divided so that it visibly runs (the default on
-  a phone, a tablet or a computer of few cores, where it starts at once; the engine chosen is remembered). With the
-  compiled engine, a **VGA monitor** shows the 640×480 picture the design scans out on the board's
-  VGA connector, its sync timing measured (line period, frame rate, lines, pulses, polarities) and
-  what is not 640×480 at 60 Hz pointed out.
-  It can also run what the tools built: the post-synthesis, post-translate, post-map and post-place &
-  route netlists (the Silinx toolchain's own, or ISE's netgen), on the board or in SSim, the Silinx
-  toolchain's post-place & route netlist in SSim with its timing (its SDF: the delays, the glitches a
-  gate filters, the setup checks), with Silinx's own models of the
-  UNISIM / SIMPRIM primitives (functional): LUTs, flip-flops, latches, carry
-  logic, SRLs, distributed and block RAM, multipliers, clock buffers and DCMs (CLK0/90/180/270,
-  CLK2X, CLKDV and CLKFX at their real frequencies).
-- **ISE processes** beyond the main flow (all of them with the Silinx toolchain too, the Text Power
-  Report as an estimate): View
-  Technology Schematic (the post-synthesis netlist, regrouped by the design's modules), Generate Post-Synthesis / Translate / Map / Place & Route
-  Simulation Model, Post-Place & Route Static Timing, Text Power Report (xpwr), Back-annotate Pin
-  Locations (pin2ucf, merged into the UCF).
-- **Behavioural simulation** with Silinx's own simulator, SSim (the Silinx Simulator), written from scratch in JavaScript:
-  4-state logic, delta cycles, VHDL/Verilog testbenches (`wait`, `#delay`, `assert`/`report`,
-  `$display`, `$readmemh`…), a waveform window in the style of Xilinx's ISim (dividers, groups of signals), force/clock to
-  simulate modules without a testbench, its wave configuration saved and loaded as a file of the project (.wcfg, as ISim's).
-- **Stimuli drawn on the waveforms**, as the HDL Bencher (Test Bench Waveform) of the old ISE: simulating a
-  module without a test bench, *Edit Stimuli* in SSim lays its inputs out as a grid of cycles (a clock and its
-  period, or combinational with a time step). A click on a cycle of an input changes it there and up to its
-  next change (0 → 1 → Z → X; a bus gets a value typed in) and the simulation runs again at once. Expected
-  outputs, clicked in or filled in from the simulation, are checked (mismatches in red). Simulating a test bench,
-  it draws the inputs of its unit under test, over what the bench drives them with. The stimuli are saved
-  in the project and run when SSim opens; *Save as Test Bench…* writes them as a self-checking VHDL / Verilog
-  test bench.
-- **Test Bench Wizard** (*New Source ▸ Test Bench ▸ Wizard >*, or right-click a module): writes a
-  self-checking VHDL or Verilog test bench for a module. Input vectors: every combination of the
-  inputs (exhaustive), random, counting, walking ones/zeros, or typed in; clock and reset detected
-  (sequential designs get one vector per clock cycle). The expected outputs of each vector are
-  typed in (what the design should do) or filled in from a simulation of the current design (a
-  regression test); `-` bits are not checked. The bench reports every mismatch with its inputs and
-  ends with *TEST PASSED* / *TEST FAILED*; it is VHDL-93 / Verilog-2001, so it also runs in Xilinx's ISim.
-  **Bidirectional (inout) ports** get two columns: what the bench *drives* on the bus (a value, like
-  an input; `Z` or empty releases it so that the design can drive it — per bit, e.g. `ZZ01`) and the
-  value *expected* on the bus (checked like an output). The bench declares a resolved signal
-  (`std_logic(_vector)` initialised to `'Z'` / a Verilog `wire` driven by a `reg` holding the value
-  or `z`). The generated vectors (exhaustive, random, counting, walking) come in pairs: the bench
-  drives the port like an input, then releases it (`Z`) with the same inputs so that the value the
-  design drives is checked; any row can be changed by hand.
-- **New Source types**: *Boolean Algebra*, *Digital Electronic Circuit*, *Module (HDL)* (the ISE Define Module page: language, entity/module and
-  architecture names, a port table), *Schematic* (a blank sheet), *Finite State Machine (FSM)*, *Algorithmic State
-  Machine (ASM)*, *Petri Net*, *Clock Manager (DCM / PLL)*, *Block Memory*, *XADC (analog inputs)* (a 7-series device's: the XADC
-  Wizard, #5385: the channels chosen, each one's last 12-bit code on an output), *Test Bench*, *Implementation
-  Constraints File*, *Memory Initialization File (.mem)*, *C Function (HLS)*, *C++ Function (HLS)*. Page 2 is the same for every type: the file name, the
-  location and the language (VHDL / Verilog, the project's preferred language by default), with the buttons
-  *Wizard > | < Back | Next > | Cancel*: *Next >* makes the plain source, *Wizard >* opens the type's wizard (Boolean
-  Algebra, Module, Schematic, FSM, ASM, Petri Net, Test Bench, Clocking Wizard, Block Memory, UCF) at its own pages,
-  with that name, location and language, and its *< Back* on the first page goes back to New Source to change them;
-  *Wizard >* is disabled for a type that has none, and *Next >* for a type that has only the wizard (Clock Manager,
-  Block Memory, XADC).
-- **Digital circuits** (*New Source ▸ Digital Electronic Circuit*, its wizard's typical assemblies; a new project's top, [docs/CIRCUITS.md](circuits.md)): real ICs (74LS gates, open collector
-  ones too, and 4000 gates; the MSI ICs, 7447 / 7448, 74138 / 74139, 74151 / 74153 / 74157, 7483 / 74283, 7485; the
-  sequential ones, 7474, 7476, 74112, counters 7490 to 74193 and 4017, shift registers 74164 to 74595, the 4511, #3900:
-  their datasheets' pinouts), switches (logic, slide, DIP), push buttons, a clock, pull-ups, LEDs,
-  7-segment displays and LED bars wired on a breadboard or beside it, simulated
-  live with the gates' delays (*Try it*: a click flips a switch, the LEDs light, each pin shows its level); its *Check*
-  says the short circuits, the unpowered ICs and the floating inputs. Its parts are in the *Parts* panel on the left,
-  each drawn, an IC as its schematic symbol, with a search (#4062); *Show inside* draws the gates inside each IC and
-  the strips of each breadboard (#4060); *Keep connections* keeps the wires on a part moved or turned, a breadboard
-  carries the parts plugged into it, every part turns whole, its labels upright, and parts are copied and pasted (#4059,
-  #4114); the ⋮ menu has *Curved wires* and the wire crossings (#4064, #4101); *Try it* has its own bar, with *Reset*
-  and *Stop* (#4067). Its HDL is generated, one entity per IC; logic probes;
-  its waveforms its test bench's, simulated as any module's. A circuit can be an FPGA project's top, its switches and LEDs the board's
-  (`led[0]`, `sw[0]`: a vector port); its HDL's digital model is what synthesis builds (the *breadboard* example).
-- **Boolean Algebra Wizard** (*New Source ▸ Boolean Algebra ▸ Wizard >*): the names of the inputs (1–16) and of the
-  outputs, or an expression (`F = A·B' + C`) whose variables are the inputs and whose name the output, its column
-  filled in.
-- **Templates** of the FSM, ASM and Petri net wizards (their first page, *Template*; `core/chart-templates.js`): they
-  fill in the next pages, which can still be changed. FSM: a counter of N states (its count on q), up/down (`up`), with
-  an enable (`en`), a ring (one-hot) and a Johnson counter, a sequence detector (a bit pattern or a regular
-  expression over 0 and 1, such as `1(01)*1` or `10+1`, overlapping or not, Moore or Mealy: built by Thompson's NFA,
-  the subset construction and minimisation, `core/regex-automata.js`), a traffic light; ASM: a counter, an up/down counter, a start/done controller, a req/ack handshake;
-  Petri net: a cycle of N places, producer/consumer with a buffer of N, mutual exclusion of two processes, fork/join,
-  a semaphore of N resources for M users.
+- **State diagrams (FSM)** (*Tools ▸ FSM State Diagram Editor…*, New Source ▸ *Finite State Machine (FSM)*,
+  `.fsm.json`): the bubble diagram of the 1st-semester courses, Moore or Mealy (Mealy when a transition has outputs). Double-click to add
+  a state, drag from the rim of a state to another (or to itself) to add a transition, double-click
+  to edit in place (`S2 / z=1` in a state, `x && !y / z=1` on an arrow), drag a label to bend its
+  arrow (its toolbar starts with a select arrow, and an add tool stays on until Escape or the arrow, #3971); properties
+  panel (initial/reset state, Moore outputs, condition, Mealy outputs, priority; the outputs one per line, #3882; a
+  state's and a transition's *Look*: fill, border and its width, text colour, size, style and font, an arrow's colour, width and
+  solid / dashed / dotted line, saved with the diagram, its HDL unchanged, #3883; Delete, the key or the toolbar's),
+  conditions in any common notation (`x && !y`, `x & ~y`, `x AND NOT y`, Boolean algebra's `x.y'`, `x·/y`,
+  `x + y`; comparisons `==`, `!=`, `<`, `>=`…) and `else` / `@else` (StateCAD's `@ELSE`) / `others` / `otherwise` /
+  `default` / `true` / `1` for the state's otherwise transition, taken when no other one is (its Properties' *Else
+  (every other case)* box; drawn *else* on its arc, #4489),
+  inputs and outputs (bits and buses, default values), clock, reset (sync/async, active level),
+  encoding (binary, gray, one-hot, enumerated, or User-defined: a code typed per state, of any width, the shorter
+  ones zero-extended to the widest, each different), auto-layout, zoom/pan/fit, undo/redo, print / SVG.
+  Plain-language checks: unreachable states, states with no exit, overlapping conditions (two
+  transitions true at once: the first listed wins), incomplete conditions (the machine stays),
+  transitions never taken, outputs never set, invalid names and expressions. *Tables*: transition
+  table, classic state table and, for binary/gray, the encoded transition table (state bits, next
+  state bits, outputs; unused codes as don't cares). The transition table is also an editor: a
+  row's condition (kept as typed), next state and outputs changed in place, a row (a transition)
+  added or removed, a state added or renamed, its code typed under a User-defined encoding, each change
+  undone like a drawn one — CSV export and *Create Boolean Algebra* of the
+  next-state bits and outputs for the K-map exercise. Its HDL: readable VHDL or Verilog (2- or
+  3-process style; changing the language in the editor makes it again in that one) kept in sync
+  both ways like ASM charts (an HDL edit that is no longer a plain state machine shows the reason); *Convert to State Diagram (FSM)* reads an HDL module or an
+  ASM chart, *Convert to ASM chart* goes the other way; *Try it* steps through the diagram (set
+  the inputs, clock edges, current state and the transition about to be taken highlighted).
 - **FSM Wizard** and **ASM Wizard** (*New Source ▸ Finite State Machine (FSM) / Algorithmic State Machine (ASM) ▸
   Wizard >*): the inputs and outputs (the port table, no quick-add buttons), the clock and the reset (an FSM: Moore
   or Mealy), then the states (an FSM's transitions too: from, to and a condition over the inputs, in priority
   order; an ASM's state boxes each followed by the next, the last by the first); it creates the chart and opens it
   in its editor, where the outputs and the decisions are drawn. Builder: `core/chart-wizard.js`.
-- **UCF Wizard** (*New Source ▸ Implementation Constraints File ▸ Wizard >*): each bit of a module's ports (the
-  top by default) on a pin of the project's board, assigned from the board as I/O Pin Planning's *Auto-assign*
-  (by the names, then the inputs on the switches and the outputs on the LEDs) and changed in a list of the board's
-  pins (with no board: the package pins typed); a pin given twice is refused; it writes the `.ucf`, the project's
-  constraints file when it has none. On the other families it is the device's format's: the **PCF Wizard** (iCE40, a
-  pull-up per pin), the **LPF Wizard** (ECP5), the **CST Wizard** (Gowin, each pin's I/O standard its bank's) and the **CCF Wizard** (GateMate), with
-  the I/O standard, pull and drive their format writes; a pin that is no pin of the package, or an I/O standard at
-  another voltage than its bank's on the board, is refused (Check Constraints says the same of a file edited by hand).
-- **Module Wizard** (*New Source ▸ Module (HDL) ▸ Wizard >*), for beginners: the name, the location and the
-  language typed on New Source; the inputs, outputs and bidirectional ports
-  in a friendly table (name, input/output/bidirectional, width — 1 is a single bit, N a bus N-1
-  downto 0 — and a description per port; only the user's own ports, added with *Add Port*) and checks (valid identifiers, no reserved word of the chosen language, no
-  duplicates); the kind of logic: **combinational** (one assignment per output, or one process /
-  `always @(*)` that reads every input with every output given a default — no latches) or
-  **sequential** (clock, reset none / synchronous / asynchronous, active high or low, optional
-  enable; the registered outputs reset to 0, a TODO comment where the next-state logic goes), and
-  optional integer generics; a description (it goes into the header comment); a summary with a preview of the
-  code. The file is written to `src/`, added to the project and opened; it compiles as generated (VHDL: `ieee.numeric_std`, entity,
-  `architecture rtl`; Verilog: ANSI ports, `reg` for the registered outputs). A **bidirectional
-  (inout) port** gets the tri-state pattern, commented: an output enable `<port>_oe` and a value
-  `<port>_out` (internal signals, with a TODO for the condition; `'0'` = released until written),
-  the driver `data <= data_out when data_oe = '1' else (others => 'Z');` /
-  `assign data = data_oe ? data_out : 8'bz;`, and the bus read from the port itself. Generator:
-  `core/modgen.js`.
-- **Clocking Wizard** (*New Source ▸ Clock Manager (DCM / PLL) ▸ Wizard >*): a module with the target device's clock
-  manager, a DCM_SP on the Spartan-3E, a PLL_BASE on the Spartan-6, for the frequencies asked: the
-  input clock (the board's oscillator by default; from a pin through an IBUFG or not), the reset and
-  LOCKED; on the Spartan-3E the DCM's outputs (CLK0 / 90 / 180 / 270, CLK2X / 2X180, CLKDV, CLKFX /
-  FX180), the input divided by 2 and a fixed phase shift; on the Spartan-6 up to six outputs with a
-  phase each. Each output shows the frequency it gets (the nearest the primitive can make: CLKDV's
-  divide, CLKFX's multiply / divide, the PLL's VCO and dividers, within DS312's / DS162's ranges)
-  and the ones near it it can make (a click asks for one). It writes the module (VHDL or Verilog)
-  with the primitive and a BUFG per output, its parameters computed and commented, and its settings
-  in a header line: the Design pane shows it as *[Clocking Wizard] [VHDL-93]*, and a double-click, the
-  badge or *View/Edit Clocking Wizard* reopen the wizard with them. Generator: `core/clocking.js`.
-- **Block Memory** (*New Source ▸ Block Memory ▸ Wizard >*): a RAM or a ROM of the target device's block RAMs, width ×
-  depth, one port or two (each with its own clock), read-first or write-first, its initial contents from a
-  `.mem` (hexadecimal words, `@address`) or `.coe` file of the project. It shows the block RAMs it takes
-  against the device's (Spartan-3E RAMB16s; Spartan-6 9 Kbit halves) and refuses one that does not fit. It
-  writes the module with the primitives (RAMB16_S*w* / RAMB16_S*w*_S*w* on the Spartan-3E, RAMB8BWER /
-  RAMB16BWER on the Spartan-6: the shape with the fewest blocks, side by side for a wider memory, in rows for
-  a deeper one, the high address bits choosing the row), their INIT_xx from the file, or the inferable HDL (an
-  array that synthesis maps to the same block RAMs). Like the Clocking Wizard's, the module shows as
-  *[Block Memory] [VHDL-93]* and reopens the wizard (which reads the file again). Generator: `core/blockram.js`.
-- **Schematic Wizard** (*New Source ▸ Schematic ▸ Wizard >*): a template first (Empty, or a register, a shift
-  register, a counter, a modulo-N counter, a clock divider, a PWM, an edge detector, a synchroniser and debouncer, an
-  adder-subtractor, an accumulator, a multiplexed 7-segment display, a full adder of gates: their symbols placed and
-  wired), the same port table (no quick-add buttons) and
-  a description; it creates the
-  `.sch.json` with the I/O markers placed tidily (inputs on the left edge, outputs on the right,
-  bidirectional markers on the right below the outputs, bus markers with their width), the
-  description written on the sheet, and opens it in the schematic editor, ready for the symbols and
-  wires. In the live simulation a bidirectional marker shows the value on the bus and can drive it
-  from outside (click: Z → 0 → 1; a bus opens the value editor, *Z* releases it) — the circuit
-  drives it through tri-state buffers (BUFE / BUFT) or a module symbol with an inout port.
+- **Petri nets** (*Tools ▸ Petri Net Editor…*, New Source ▸ *Petri Net*, `.pn.json`, `core/petri.js`): places (their
+  initial tokens, a capacity, outputs while marked), transitions (a guard over the inputs, a priority, pulses when they
+  fire) and arcs (a weight, or an inhibitor arc); *Try it* fires the transitions (the token game) or steps the clock, as
+  the hardware does (every enabled transition whose guard is true, in priority order); its *Analysis* (bounded,
+  deadlocks, live, reversible, conservative, the reachability graph) and PNML import and export in the ⋮ menu. Its HDL,
+  VHDL or Verilog, is generated from it (a register per place, a counter where a place holds more than one token), and
+  it converts to a state diagram.
 - **Boolean Algebra / Karnaugh Map** (it was Truth Table; *Tools ▸ Boolean Algebra / Karnaugh Map…*, New Source ▸
   *Boolean Algebra (.bool.json)*): name 1–16 inputs (a table of more than 256 rows scrolls in its own box, its rows drawn as they
   come into view; a very long expression shown in part; the divider between the table and its expressions dragged left or right) and any number of outputs, click the cells (0 → 1 → X don't care)
@@ -283,6 +219,9 @@ for Xilinx FPGAs supported by ISE 14.7.
   NAND or NOR gates only): the *Schematic* badge of the table's row in the Design pane opens it
   (read-only, redrawn whenever the table changes). *Algebra from Module…*, in the toolbar's menu (⋮), fills the table with the table of any combinational module
   of up to 16 input bits (#3939).
+- **Boolean Algebra Wizard** (*New Source ▸ Boolean Algebra ▸ Wizard >*): the names of the inputs (1–16) and of the
+  outputs, or an expression (`F = A·B' + C`) whose variables are the inputs and whose name the output, its column
+  filled in.
 - **Handwritten expressions** (*Handwritten Algebra…*, in the Boolean Algebra editor's menu ⋮): write one or more equations on a pad, one a
   line, with any names (`F = A·B' + C`, `G = A ⊕ D`), with a pen, a finger or the mouse — on an interactive
   whiteboard or a tablet too. Silinx's own recognizer reads them, offline (a point-cloud recognizer with built-in
@@ -306,41 +245,102 @@ for Xilinx FPGAs supported by ISE 14.7.
   reads it offline: the gates and flip-flops are listed with their types and the names, to correct, then made into the
   schematic with Silinx's symbols where you drew them and the wires routed square (Undo brings the drawing before
   back).
-- **State diagrams (FSM)** (*Tools ▸ FSM State Diagram Editor…*, New Source ▸ *Finite State Machine (FSM)*,
-  `.fsm.json`): the bubble diagram of the 1st-semester courses, Moore or Mealy (Mealy when a transition has outputs). Double-click to add
-  a state, drag from the rim of a state to another (or to itself) to add a transition, double-click
-  to edit in place (`S2 / z=1` in a state, `x && !y / z=1` on an arrow), drag a label to bend its
-  arrow (its toolbar starts with a select arrow, and an add tool stays on until Escape or the arrow, #3971); properties
-  panel (initial/reset state, Moore outputs, condition, Mealy outputs, priority; the outputs one per line, #3882; a
-  state's and a transition's *Look*: fill, border and its width, text colour, size, style and font, an arrow's colour, width and
-  solid / dashed / dotted line, saved with the diagram, its HDL unchanged, #3883; Delete, the key or the toolbar's),
-  conditions in any common notation (`x && !y`, `x & ~y`, `x AND NOT y`, Boolean algebra's `x.y'`, `x·/y`,
-  `x + y`; comparisons `==`, `!=`, `<`, `>=`…) and `else` / `@else` (StateCAD's `@ELSE`) / `others` / `otherwise` /
-  `default` / `true` / `1` for the state's otherwise transition, taken when no other one is (its Properties' *Else
-  (every other case)* box; drawn *else* on its arc, #4489),
-  inputs and outputs (bits and buses, default values), clock, reset (sync/async, active level),
-  encoding (binary, gray, one-hot, enumerated, or User-defined: a code typed per state, of any width, the shorter
-  ones zero-extended to the widest, each different), auto-layout, zoom/pan/fit, undo/redo, print / SVG.
-  Plain-language checks: unreachable states, states with no exit, overlapping conditions (two
-  transitions true at once: the first listed wins), incomplete conditions (the machine stays),
-  transitions never taken, outputs never set, invalid names and expressions. *Tables*: transition
-  table, classic state table and, for binary/gray, the encoded transition table (state bits, next
-  state bits, outputs; unused codes as don't cares). The transition table is also an editor: a
-  row's condition (kept as typed), next state and outputs changed in place, a row (a transition)
-  added or removed, a state added or renamed, its code typed under a User-defined encoding, each change
-  undone like a drawn one — CSV export and *Create Boolean Algebra* of the
-  next-state bits and outputs for the K-map exercise. Its HDL: readable VHDL or Verilog (2- or
-  3-process style; changing the language in the editor makes it again in that one) kept in sync
-  both ways like ASM charts (an HDL edit that is no longer a plain state machine shows the reason); *Convert to State Diagram (FSM)* reads an HDL module or an
-  ASM chart, *Convert to ASM chart* goes the other way; *Try it* steps through the diagram (set
-  the inputs, clock edges, current state and the transition about to be taken highlighted).
-- **Petri nets** (*Tools ▸ Petri Net Editor…*, New Source ▸ *Petri Net*, `.pn.json`, `core/petri.js`): places (their
-  initial tokens, a capacity, outputs while marked), transitions (a guard over the inputs, a priority, pulses when they
-  fire) and arcs (a weight, or an inhibitor arc); *Try it* fires the transitions (the token game) or steps the clock, as
-  the hardware does (every enabled transition whose guard is true, in priority order); its *Analysis* (bounded,
-  deadlocks, live, reversible, conservative, the reachability graph) and PNML import and export in the ⋮ menu. Its HDL,
-  VHDL or Verilog, is generated from it (a register per place, a counter where a place holds more than one token), and
-  it converts to a state diagram.
+
+## Circuits
+
+- **Digital circuits** (*New Source ▸ Digital Electronic Circuit*, its wizard's typical assemblies; a new project's top, [docs/CIRCUITS.md](circuits.md)): real ICs (74LS gates, open collector
+  ones too, and 4000 gates; the MSI ICs, 7447 / 7448, 74138 / 74139, 74151 / 74153 / 74157, 7483 / 74283, 7485; the
+  sequential ones, 7474, 7476, 74112, counters 7490 to 74193 and 4017, shift registers 74164 to 74595, the 4511, #3900:
+  their datasheets' pinouts), switches (logic, slide, DIP), push buttons, a clock, pull-ups, LEDs,
+  7-segment displays and LED bars wired on a breadboard or beside it, simulated
+  live with the gates' delays (*Try it*: a click flips a switch, the LEDs light, each pin shows its level); its *Check*
+  says the short circuits, the unpowered ICs and the floating inputs. Its parts are in the *Parts* panel on the left,
+  each drawn, an IC as its schematic symbol, with a search (#4062); *Show inside* draws the gates inside each IC and
+  the strips of each breadboard (#4060); *Keep connections* keeps the wires on a part moved or turned, a breadboard
+  carries the parts plugged into it, every part turns whole, its labels upright, and parts are copied and pasted (#4059,
+  #4114); the ⋮ menu has *Curved wires* and the wire crossings (#4064, #4101); *Try it* has its own bar, with *Reset*
+  and *Stop* (#4067). Its HDL is generated, one entity per IC; logic probes;
+  its waveforms its test bench's, simulated as any module's. A circuit can be an FPGA project's top, its switches and LEDs the board's
+  (`led[0]`, `sw[0]`: a vector port); its HDL's digital model is what synthesis builds (the *breadboard* example).
+
+## Wizards
+
+- **Module Wizard** (*New Source ▸ Module (HDL) ▸ Wizard >*), for beginners: the name, the location and the
+  language typed on New Source; the inputs, outputs and bidirectional ports
+  in a friendly table (name, input/output/bidirectional, width — 1 is a single bit, N a bus N-1
+  downto 0 — and a description per port; only the user's own ports, added with *Add Port*) and checks (valid identifiers, no reserved word of the chosen language, no
+  duplicates); the kind of logic: **combinational** (one assignment per output, or one process /
+  `always @(*)` that reads every input with every output given a default — no latches) or
+  **sequential** (clock, reset none / synchronous / asynchronous, active high or low, optional
+  enable; the registered outputs reset to 0, a TODO comment where the next-state logic goes), and
+  optional integer generics; a description (it goes into the header comment); a summary with a preview of the
+  code. The file is written to `src/`, added to the project and opened; it compiles as generated (VHDL: `ieee.numeric_std`, entity,
+  `architecture rtl`; Verilog: ANSI ports, `reg` for the registered outputs). A **bidirectional
+  (inout) port** gets the tri-state pattern, commented: an output enable `<port>_oe` and a value
+  `<port>_out` (internal signals, with a TODO for the condition; `'0'` = released until written),
+  the driver `data <= data_out when data_oe = '1' else (others => 'Z');` /
+  `assign data = data_oe ? data_out : 8'bz;`, and the bus read from the port itself. Generator:
+  `core/modgen.js`.
+- **Test Bench Wizard** (*New Source ▸ Test Bench ▸ Wizard >*, or right-click a module): writes a
+  self-checking VHDL or Verilog test bench for a module. Input vectors: every combination of the
+  inputs (exhaustive), random, counting, walking ones/zeros, or typed in; clock and reset detected
+  (sequential designs get one vector per clock cycle). The expected outputs of each vector are
+  typed in (what the design should do) or filled in from a simulation of the current design (a
+  regression test); `-` bits are not checked. The bench reports every mismatch with its inputs and
+  ends with *TEST PASSED* / *TEST FAILED*; it is VHDL-93 / Verilog-2001, so it also runs in Xilinx's ISim.
+  **Bidirectional (inout) ports** get two columns: what the bench *drives* on the bus (a value, like
+  an input; `Z` or empty releases it so that the design can drive it — per bit, e.g. `ZZ01`) and the
+  value *expected* on the bus (checked like an output). The bench declares a resolved signal
+  (`std_logic(_vector)` initialised to `'Z'` / a Verilog `wire` driven by a `reg` holding the value
+  or `z`). The generated vectors (exhaustive, random, counting, walking) come in pairs: the bench
+  drives the port like an input, then releases it (`Z`) with the same inputs so that the value the
+  design drives is checked; any row can be changed by hand.
+- **UCF Wizard** (*New Source ▸ Implementation Constraints File ▸ Wizard >*): each bit of a module's ports (the
+  top by default) on a pin of the project's board, assigned from the board as I/O Pin Planning's *Auto-assign*
+  (by the names, then the inputs on the switches and the outputs on the LEDs) and changed in a list of the board's
+  pins (with no board: the package pins typed); a pin given twice is refused; it writes the `.ucf`, the project's
+  constraints file when it has none. On the other families it is the device's format's: the **PCF Wizard** (iCE40, a
+  pull-up per pin), the **LPF Wizard** (ECP5), the **CST Wizard** (Gowin, each pin's I/O standard its bank's) and the **CCF Wizard** (GateMate), with
+  the I/O standard, pull and drive their format writes; a pin that is no pin of the package, or an I/O standard at
+  another voltage than its bank's on the board, is refused (Check Constraints says the same of a file edited by hand).
+- **Clocking Wizard** (*New Source ▸ Clock Manager (DCM / PLL) ▸ Wizard >*): a module with the target device's clock
+  manager, a DCM_SP on the Spartan-3E, a PLL_BASE on the Spartan-6, for the frequencies asked: the
+  input clock (the board's oscillator by default; from a pin through an IBUFG or not), the reset and
+  LOCKED; on the Spartan-3E the DCM's outputs (CLK0 / 90 / 180 / 270, CLK2X / 2X180, CLKDV, CLKFX /
+  FX180), the input divided by 2 and a fixed phase shift; on the Spartan-6 up to six outputs with a
+  phase each. Each output shows the frequency it gets (the nearest the primitive can make: CLKDV's
+  divide, CLKFX's multiply / divide, the PLL's VCO and dividers, within DS312's / DS162's ranges)
+  and the ones near it it can make (a click asks for one). It writes the module (VHDL or Verilog)
+  with the primitive and a BUFG per output, its parameters computed and commented, and its settings
+  in a header line: the Design pane shows it as *[Clocking Wizard] [VHDL-93]*, and a double-click, the
+  badge or *View/Edit Clocking Wizard* reopen the wizard with them. Generator: `core/clocking.js`.
+- **Block Memory** (*New Source ▸ Block Memory ▸ Wizard >*): a RAM or a ROM of the target device's block RAMs, width ×
+  depth, one port or two (each with its own clock), read-first or write-first, its initial contents from a
+  `.mem` (hexadecimal words, `@address`) or `.coe` file of the project. It shows the block RAMs it takes
+  against the device's (Spartan-3E RAMB16s; Spartan-6 9 Kbit halves) and refuses one that does not fit. It
+  writes the module with the primitives (RAMB16_S*w* / RAMB16_S*w*_S*w* on the Spartan-3E, RAMB8BWER /
+  RAMB16BWER on the Spartan-6: the shape with the fewest blocks, side by side for a wider memory, in rows for
+  a deeper one, the high address bits choosing the row), their INIT_xx from the file, or the inferable HDL (an
+  array that synthesis maps to the same block RAMs). Like the Clocking Wizard's, the module shows as
+  *[Block Memory] [VHDL-93]* and reopens the wizard (which reads the file again). Generator: `core/blockram.js`.
+
+## Simulating
+
+- **Behavioural simulation** with Silinx's own simulator, SSim (the Silinx Simulator), written from scratch in JavaScript:
+  4-state logic, delta cycles, VHDL/Verilog testbenches (`wait`, `#delay`, `assert`/`report`,
+  `$display`, `$readmemh`…), a waveform window in the style of Xilinx's ISim (dividers, groups of signals), force/clock to
+  simulate modules without a testbench, its wave configuration saved and loaded as a file of the project (.wcfg, as ISim's).
+- **Stimuli drawn on the waveforms**, as the HDL Bencher (Test Bench Waveform) of the old ISE: simulating a
+  module without a test bench, *Edit Stimuli* in SSim lays its inputs out as a grid of cycles (a clock and its
+  period, or combinational with a time step). A click on a cycle of an input changes it there and up to its
+  next change (0 → 1 → Z → X; a bus gets a value typed in) and the simulation runs again at once. Expected
+  outputs, clicked in or filled in from the simulation, are checked (mismatches in red). Simulating a test bench,
+  it draws the inputs of its unit under test, over what the bench drives them with. The stimuli are saved
+  in the project and run when SSim opens; *Save as Test Bench…* writes them as a self-checking VHDL / Verilog
+  test bench.
+
+## Boards: implementing, emulating, programming
+
 - **Implementation** with the **Silinx toolchain** (the Basys2, Nexys2, Nexys3, Atlys, iCEBreaker, ULX3S, Tang Nano 9K and GateMate evaluation
   boards, the default; the Basys 3 and Nexys A7 too, an experimental family, AMD Vivado their default; in the
   browser or locally) or with **Xilinx ISE 14.7** (XST → NGDBuild → MAP → PAR → TRCE → BitGen), run
@@ -368,16 +368,36 @@ for Xilinx FPGAs supported by ISE 14.7.
   Ports are mapped to board resources by name, the UCF is generated, and pins are checked against
   the board before ISE runs (ISE's bitgen options are the family's: the Elbert V2's and the Spartan-3 Starter Board's
   bitstreams too, #3869).
+- **ISE processes** beyond the main flow (all of them with the Silinx toolchain too, the Text Power
+  Report as an estimate): View
+  Technology Schematic (the post-synthesis netlist, regrouped by the design's modules), Generate Post-Synthesis / Translate / Map / Place & Route
+  Simulation Model, Post-Place & Route Static Timing, Text Power Report (xpwr), Back-annotate Pin
+  Locations (pin2ucf, merged into the UCF).
 - **View Implemented Design (FPGA)**: the placed and routed design inside the chip (from the Silinx
   toolchain's routing, or from ISE's `xdl`): sites coloured by module, LUT equations and flip-flops of each site, I/O pads, nets
   and their routing, the clock network; selecting a module in the Design hierarchy shows it on
   the chip and the other way round.
-- **Two interfaces** (*View ▸ Interface*): the **Silinx** interface (the default: header with search, activity bar,
-  tabs, labelled design-flow buttons, light and dark themes that follow the system, command palette with
-  Ctrl+K / Cmd+K) and the **ISE style** interface, laid out as ISE's Project Navigator.
-- **Internationalised interface**: English and Portuguese (*View ▸ Language*; the browser language
-  is used by default). Translations live in `web/js/i18n.js`: adding a language is adding a
-  dictionary. Code, tool output and design names are never translated.
+- **Board emulator** (*Emulate ▸ Emulate Behavioral Model (RTL)*): the design runs on a drawing of the real kit
+  (Digilent Basys2, Nexys2, Nexys3, Atlys, Basys 3, Nexys A7, Zybo Z7 and Arty Z7, Spartan-3E Starter Kit, 1BitSquared
+  iCEBreaker, the ULX3S, the Tang Nano 9K…; a generic panel for the other boards: the Arty S7, the GateMate evaluation board…),
+  wired by the constraints (UCF, XDC, PCF, LPF or CST): click the slide switches, press the buttons, watch the LEDs and the
+  multiplexed 7-segment display (persistence of vision), at a chosen clock rate, with a watch list
+  of internal signals. It works without ISE and in the standalone edition. Two engines: the design
+  **compiled** (its netlist, read by Yosys, as one JavaScript function per clock cycle: tens of
+  millions of cycles per second, the board's real speed with the real timing generics), or, to
+  debug (X values, the design's messages) or when it cannot be compiled, the **event-driven**
+  simulation of the HDL, its large timing generics divided so that it visibly runs (the default on
+  a phone, a tablet or a computer of few cores, where it starts at once; the engine chosen is remembered). With the
+  compiled engine, a **VGA monitor** shows the 640×480 picture the design scans out on the board's
+  VGA connector, its sync timing measured (line period, frame rate, lines, pulses, polarities) and
+  what is not 640×480 at 60 Hz pointed out.
+  It can also run what the tools built: the post-synthesis, post-translate, post-map and post-place &
+  route netlists (the Silinx toolchain's own, or ISE's netgen), on the board or in SSim, the Silinx
+  toolchain's post-place & route netlist in SSim with its timing (its SDF: the delays, the glitches a
+  gate filters, the setup checks), with Silinx's own models of the
+  UNISIM / SIMPRIM primitives (functional): LUTs, flip-flops, latches, carry
+  logic, SRLs, distributed and block RAM, multipliers, clock buffers and DCMs (CLK0/90/180/270,
+  CLK2X, CLKDV and CLKFX at their real frequencies).
 - **Programming** (iMPACT-like): the FPGA (volatile) or the board's Platform Flash PROM (boots at
   power-up). In the browser over USB (WebUSB: Chrome or Edge on a computer, Chrome on an Android
   tablet), with no programming tool to install (see the [guide](getting-started.md) for the
