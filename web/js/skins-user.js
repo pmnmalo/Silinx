@@ -1,4 +1,5 @@
-// The user's own skins (#6347): View ▸ Skin ▸ Import Skin…, Export Skin…, Remove Skin…. A skin's file comes in only
+// The user's own skins (#6347): View ▸ Skin ▸ New Skin… and Edit Skin… (a skin's JSON written in a dialog: no editor of
+// its own, the manifest's text as core/skin-check.js reads it), Import Skin…, Export Skin…, Remove Skin…. A skin's file comes in only
 // from the file the user picks here, as data: core/skin-store.js checks it (core/skin-check.js, its drawings rebuilt
 // by core/skin-svg.js) and keeps what passed in this browser's preferences (web/js/skins.js). Nothing of the file is
 // run, put in the page as markup or sent anywhere; its name and the skin's are shown as text. The console's lines
@@ -8,7 +9,7 @@
 import { h, dialog, downloadText } from './ui.js';
 import { appLog, logError } from './console.js';
 import { field } from './wizards.js';
-import { addSkin, removeSkin, skinFile } from '/core/skin-store.js';
+import { addSkin, removeSkin, saveSkin, skinFile, skinTemplate, manifestOf } from '/core/skin-store.js';
 import { SkinError, SKIN_LIMITS } from '/core/skin-check.js';
 import { getUserSkins, keepUserSkins } from './skins.js';
 import { getSkinChoice, setSkinChoice } from './skin-pref.js';
@@ -77,4 +78,42 @@ export async function removeSkinDialog() {
   if (getSkinChoice() === s.id) await setSkinChoice('auto');
   appLog(`Skin "${s.name}" removed from this browser.`, 'ok', { action: [] });
   return s.id;
+}
+
+// the JSON's dialog of New Skin… and Edit Skin…: the text checked when it is saved, its reason said beside it (#4747)
+async function skinJsonDialog(title, text, editing = null) {
+  const area = h('textarea', { 'data-field': 'skin-json', spellcheck: 'false', rows: '18', 'data-no-i18n': '',
+    style: { width: '100%', fontFamily: 'var(--mono)', fontSize: '12px', boxSizing: 'border-box' } });
+  area.value = text;
+  const info = h('div', { class: 'hint', style: { minHeight: '16px', marginTop: '6px' } });
+  let saved = null;
+  const check = () => {
+    try { saved = saveSkin(getUserSkins(), area.value, { editing }); info.textContent = ''; return true; } catch (e) {
+      if (!(e instanceof SkinError)) throw e;
+      info.textContent = `Not saved: ${e.message}.`;
+      return false;
+    }
+  };
+  const ok = await dialog({
+    title, width: 680,
+    body: h('div', {},
+      h('div', { class: 'hint' }, 'The skin\'s JSON, as in a skin\'s file: colours as #rrggbb, small SVG drawings, dates. It is checked when it is saved.'),
+      h('div', { style: { marginTop: '8px' } }, area),
+      info),
+    buttons: [{ label: 'Save', primary: true, value: true, validate: check }, { label: 'Cancel', value: null }],
+  });
+  if (!ok || !saved) return null;
+  try { keepUserSkins(saved.skins); } catch (e) { logError(`The skin was not saved: this browser did not keep it (${e.message}).`); return null; }
+  await setSkinChoice(saved.skin.id);
+  appLog(`Skin "${saved.skin.name}" ${editing ? 'saved' : 'made'} and shown (View ▸ Skin).`, 'ok', { action: [] });
+  return saved.skin;
+}
+
+/** View ▸ Skin ▸ New Skin…: a skin's JSON, from a small example. */
+export const newSkinDialog = () => skinJsonDialog('New Skin', skinTemplate(getUserSkins().map(s => s.id)));
+
+/** View ▸ Skin ▸ Edit Skin…: one of the user's skins' JSON, edited. */
+export async function editSkinDialog() {
+  const s = await pickSkin('Edit Skin', 'Edit');
+  return s ? skinJsonDialog('Edit Skin', `${JSON.stringify(manifestOf(s), null, 2)}\n`, s.id) : null;
 }

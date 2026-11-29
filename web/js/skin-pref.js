@@ -27,14 +27,16 @@ export function listSkins(builtIn, mine = []) {
 const userSkins = name => async () => (await import('./skins-user.js'))[name]();
 
 /** View ▸ Skin (and the header's Settings): Automatic, No Skin, Silinx's skins, the user's (their names as they are,
- *  not translated), then importing, exporting and removing the user's. */
+ *  not translated), then making (a skin's JSON), editing, importing, exporting and removing the user's. */
 export const skinMenu = () => {
   const c = getSkinChoice(), item = (label, id, raw) => ({ label, checked: c === id, action: () => setSkinChoice(id), ...(raw && { raw }) });
-  const none = !users.length && 'You have no skins of your own: Import Skin… adds one';
+  const none = !users.length && 'You have no skins of your own: New Skin… or Import Skin… adds one';
   return { label: 'Skin', submenu: [item('Automatic (by Date)', 'auto'), item('No Skin', 'none'),
     ...(skins.length ? ['-', ...skins.map(s => item(s.name, s.id))] : []),
     ...(users.length ? ['-', ...users.map(s => item(s.name, s.id, true))] : []),
     '-',
+    { label: 'New Skin…', action: userSkins('newSkinDialog') },
+    { label: 'Edit Skin…', disabled: !users.length, ...(none && { title: none }), action: userSkins('editSkinDialog') },
     { label: 'Import Skin…', action: userSkins('importSkinDialog') },
     { label: 'Export Skin…', disabled: !users.length, ...(none && { title: none }), action: userSkins('exportSkinDialog') },
     { label: 'Remove Skin…', disabled: !users.length, ...(none && { title: none }), action: userSkins('removeSkinDialog') }] };

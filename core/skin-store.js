@@ -62,3 +62,26 @@ export const removeSkin = (skins, id) => skins.filter(s => s.id !== id);
 
 /** A skin's file to export: its manifest as JSON, and its file name. */
 export const skinFile = skin => ({ name: `${skin.id}.silinx-skin.json`, text: `${JSON.stringify(manifestOf(skin), null, 2)}\n` });
+
+/** View ▸ Skin ▸ New Skin…'s starting text: a small skin's manifest (an accent, a dark bar, a sun in the bar's empty
+ *  space, a summer's dates), its id not one of `taken`. */
+export function skinTemplate(taken = []) {
+  let id = 'my-skin', n = 2;
+  while (taken.includes(id) || BUILT_IN_IDS.includes(id)) id = `my-skin-${n++}`;
+  return `${JSON.stringify({
+    format: SKIN_FORMAT, version: SKIN_VERSION, id, name: 'My Skin',
+    accent: { light: '#0a6f80', dark: '#52cfe0' },
+    bar: { dark: '#0b1a22' },
+    band: '<svg xmlns="http://www.w3.org/2000/svg" width="120" height="48" viewBox="0 0 120 48"><circle cx="24" cy="22" r="6" fill="#f6b93b"/></svg>',
+    dates: [{ from: '06-21', to: '09-22' }],
+  }, null, 2)}\n`;
+}
+
+/** A skin's JSON written in New Skin… or Edit Skin… (`editing`: the id of the skin edited) kept with the user's
+ *  skins: { skins, skin }; throws SkinError when it is refused, or when its id is another of the user's skins'. */
+export function saveSkin(skins, text, { editing = null } = {}) {
+  const skin = checkSkinText(text, { reserved: BUILT_IN_IDS });
+  if (skin.id !== editing && skins.some(s => s.id === skin.id)) throw new SkinError(`one of your skins has the id "${skin.id}" already`);
+  if (!skins.some(s => s.id === editing)) return { skins: addSkin(skins, text).skins, skin };   // (a new one, or the one edited gone meanwhile)
+  return { skins: skins.map(s => (s.id === editing ? skin : s)), skin };
+}

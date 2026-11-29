@@ -407,7 +407,8 @@ What a skin cannot do:
   that quotes a skin's or a file's text gets no button from it, such as a Trust Project inferred from the text.
 - **Exhaust the browser:** a file over 64 KB is refused unread. A drawing is at most 16 KB, 400 elements and 12 levels
   deep. A browser keeps at most 20 skins.
-- **Arrive by itself:** a skin comes in only from a file the user picks. It is kept in that browser's preferences,
+- **Arrive by itself:** a skin comes in only from a file the user picks, or from the JSON the user writes in New Skin… or
+  Edit Skin…, which goes through the same check. It is kept in that browser's preferences,
   never in a project, a shared project, a link or an address, so opening a project, even an untrusted one, never
   changes the skin. What is kept is the manifest written back from what passed. It is checked again each time it is
   read, and one changed outside Silinx that no longer passes is left out, with a warning in the console.
