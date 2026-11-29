@@ -5,8 +5,10 @@
 // Compile Firmware (#5503: its sketch to its .hex by the local server's arduino-cli); the System's Build Plan and Build All
 // (#5489: the nodes not up to date built, the FPGAs first), Connected Boards and Program All; an FPGA or Arduino node's
 // Program Node (#5489's part 3, #5447: on its board, matched by its USB id). Emulate System runs the nodes its Emulation
-// Properties tick, a node's Emulate Node that node alone (#5581), a processor board's with its shield (#5898).
-import { findDoc } from './app.js';
+// Properties tick, a node's Emulate Node that node alone (#5581), a processor board's with its assembly (#5898). A Board
+// project's rows have no View/Edit System (#6322: its System is its storage), its Assembly's row its bench and the board's
+// Simulate Node and Emulate Node.
+import { S, findDoc } from './app.js';
 import { systemTop, shownSystem } from './design-system.js';
 import { openView } from './drawings.js';
 import { firmwareRefusal } from '/core/avr-compile.js';
@@ -17,6 +19,7 @@ import { unprogrammed } from './system-implement-tree.js';
 import { psProcesses } from './zynq-ps-ui.js';
 import { nodeStepReports, nodeSummaryRow } from './system-node-reports.js';
 import { withShield } from '/core/processor-shield.js';
+import { processorBoardOf } from '/core/processor-board.js';
 import { canAddShield, addShieldUi } from './processor-shield-ui.js';
 
 // the node of a node's row, as its System describes it
@@ -34,6 +37,16 @@ const program = node => async () => (await import('./system-program-ui.js')).run
 // (the System's editor loaded when first opened, #5093: web/js/system-open.js)
 const openSystem = async f => (await import('./system-open.js')).openSystem(f);
 const editSystem = file => ({ id: 'sys-open', label: 'View/Edit System', ico: 'system', run: () => openSystem(file) });
+// (a Board project's: none, #6322)
+const boardProject = () => !!processorBoardOf(S.project);
+// a node's Simulate Node and Emulate Node (`sel` its row's selection): the node with its assembly, a processor board's
+const runProcs = sel => [
+  // (the node alone in the System editor's Try it panel, #5581)
+  ...(RUN_KINDS.includes(sel.kind) ? [{ id: 'node-simulate', label: 'Simulate Node', ico: 'sim', run: async () => (await import('./system-simulate-ui.js')).simulateNodes(sel.file, runIds(sel)) }] : []),
+  // (an FPGA node's models under it, #5612: web/js/system-emulate-ui.js nodeModelProcs; a terminal runs with what it is
+  // linked to)
+  ...(RUN_KINDS.includes(sel.kind) ? [{ ...(sel.kind === 'fpga' ? { children: nodeModelProcs(sel.file, { id: sel.node, kind: sel.kind, board: sel.board, variant: sel.variant }) } : {}), id: 'node-emulate', label: 'Emulate Node', ico: 'emulate', run: async () => (await import('./system-emu-open.js')).openSystemEmulator(sel.file, null, { nodes: runIds(sel) }) }] : []),
+];
 
 /** The processes of the selection `sel` if it is a System's row or a node's ({ type: 'file', system } or { type:
  *  'node' }), else null; `check` and `rtl` an FPGA node's module's Check Syntax and RTL schematic. */
@@ -63,9 +76,15 @@ export function systemProcesses(sel, view, { check, rtl }) {
     // (every node on its board, the FPGAs first, #5489: web/js/system-program-ui.js)
     { id: 'sys-program', label: 'Program All', ico: 'board', run: program('*') },
   ];
+  // (a Board project's Assembly, #6322: its bench opened; its board run with it, as the board's row's)
+  if (sel.type === 'circ' && sel.node && boardProject()) {
+    const s = shownSystem(), board = s?.system?.nodes.find(n => n.board === processorBoardOf(S.project));
+    return [{ id: 'asm-open', label: 'View/Edit Assembly', ico: 'circuit', run: () => openView(sel.file) },
+      ...(board ? runProcs({ type: 'node', file: s.file, node: board.id, kind: board.kind, board: board.board }) : [])];
+  }
   if (sel.type !== 'node') return null;
   return [
-    editSystem(sel.file),
+    ...(boardProject() ? [] : [editSystem(sel.file)]),
     // (its I/O Pin Planning: its constraints file, #5581, #5642)
     ...(sel.kind === 'fpga' ? [nodeConstraintsProcs({ id: sel.node })] : []),
     ...(sel.kind === 'fpga' && sel.module ? [
@@ -90,12 +109,8 @@ export function systemProcesses(sel, view, { check, rtl }) {
     ...(sel.kind === 'mcu' && nodeOf(sel)?.runtime === 'circuitpython' ? [{ id: 'node-program', label: 'Program Node', ico: 'board', run: program(sel.node) }] : []),
     // (a PIC24's or a MicroPython node's: not programmed by Silinx yet, said why, #5581's part 4)
     ...(sel.kind === 'mcu' && unprogrammed(nodeOf(sel)) ? [{ id: 'node-program', label: 'Program Node', ico: 'board', disabled: true, title: unprogrammed(nodeOf(sel)) }] : []),
-    // (a processor board's shield, #5898: web/js/processor-shield-ui.js)
-    ...(sel.kind === 'mcu' && canAddShield(sel.node) ? [{ id: 'node-shield', label: 'Add Shield', ico: 'circuit', run: addShieldUi }] : []),
-    // (the node alone in the System Emulator, #5581; a terminal runs with what it is linked to)
-    // (the node alone in the System editor's Try it panel, #5581)
-    ...(RUN_KINDS.includes(sel.kind) ? [{ id: 'node-simulate', label: 'Simulate Node', ico: 'sim', run: async () => (await import('./system-simulate-ui.js')).simulateNodes(sel.file, runIds(sel)) }] : []),
-    // (an FPGA node's models under it, #5612: web/js/system-emulate-ui.js nodeModelProcs)
-    ...(RUN_KINDS.includes(sel.kind) ? [{ ...(sel.kind === 'fpga' ? { children: nodeModelProcs(sel.file, { id: sel.node, kind: sel.kind, board: sel.board, variant: sel.variant }) } : {}), id: 'node-emulate', label: 'Emulate Node', ico: 'emulate', run: async () => (await import('./system-emu-open.js')).openSystemEmulator(sel.file, null, { nodes: runIds(sel) }) }] : []),
+    // (a processor board's assembly, #5898, #6322: web/js/processor-shield-ui.js)
+    ...(sel.kind === 'mcu' && canAddShield(sel.node) ? [{ id: 'node-shield', label: 'Create Assembly', ico: 'circuit', run: addShieldUi }] : []),
+    ...runProcs(sel),
   ];
 }

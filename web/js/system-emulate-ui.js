@@ -2,7 +2,8 @@
 // it, as an FPGA project's I/O Pin Planning and Emulate): the System's row, its Emulation Properties (the nodes
 // that run: silinx.json's system.emulate.nodes, core/system-alone.js) and Emulate System (the ticked nodes); then a row
 // per node, its emulation's options and runs only (#5597: no source file, no compiling, the Design's and Implement's):
-// each node's Emulate Node (that node alone, in the same System Emulator); a terminal runs with what it is linked to.
+// each node's Emulate Node (that node alone, in the same System Emulator; a processor board with its assembly, #6322); a
+// terminal runs with what it is linked to.
 import { S } from './app.js';
 import { h, dialog } from './ui.js';
 import { logError, log } from './console.js';
@@ -13,6 +14,7 @@ import { deviceMenu, pinsTags } from './device-menu.js';
 import { mcuBoard } from '/core/system-doc.js';
 import { runnableNodes, emulateNodesOf, withEmulateNodes } from '/core/system-alone.js';
 import { MODEL_NAMES, nodeModels, emulateModelsOf, withEmulateModels } from '/core/system-models.js';
+import { withShield } from '/core/processor-shield.js';
 
 const emulate = async (file, nodes, models) => (await import('./system-emu-open.js')).openSystemEmulator(file, null, { nodes, models });
 // a node as its row says it: its id and its board's name
@@ -36,7 +38,7 @@ function nodeProcesses(file, n) {
   // (an FPGA node's models under its Emulate Node, as an FPGA project's under Emulate, #5612: the node run on
   // that one; Emulate Node, on the Emulation Properties')
   const models = n.kind === 'fpga' ? nodeModelProcs(file, n) : [];
-  const kids = [...(n.kind === 'fpga' ? [nodeConstraintsProcs(n, 'emu')] : []), { id: `emu-node-${n.id}`, label: 'Emulate Node', ico: 'emulate', run: () => emulate(file, [n.id]), ...(models.length ? { children: models } : {}) }];
+  const kids = [...(n.kind === 'fpga' ? [nodeConstraintsProcs(n, 'emu')] : []), { id: `emu-node-${n.id}`, label: 'Emulate Node', ico: 'emulate', run: () => emulate(file, withShield(shownSystem()?.system ?? { nodes: [] }, n.id)), ...(models.length ? { children: models } : {}) }];
   const board = n.board ? boardName(n) : null;
   // (its device's menu and its [I/O Pins], as an FPGA project's device's row, #5878)
   return { id: `emu-n-${n.id}`, label: board ? `${n.id} (${board})` : n.id, ico: n.kind === 'fpga' ? 'chip' : n.kind === 'circuit' ? 'circuit' : 'board', children: kids,

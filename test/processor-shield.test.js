@@ -53,13 +53,13 @@ test('#5898 a shield for each processor board with a part: its circuit (a half b
 
 test('#5898 the refusals: the Explorer 16/32 (its own buttons and display), an FPGA project, a second shield; whether a board has one', () => {
   const x = fresh('explorer-1632');
-  assert.deepEqual(addShield(x.pj, x.sys), { error: 't: the Explorer 16/32 has its own buttons and display, and no shield' });
+  assert.deepEqual(addShield(x.pj, x.sys), { error: 't: the Explorer 16/32 has its own buttons and display, and no assembly' });
   const f = newProjectJson('f', { board: 'basys2' });
-  assert.equal(shieldRefusal(f, { nodes: [] }), 'f: a shield is a processor board\'s Board project\'s (an Arduino, a Raspberry Pi Pico or an ESP32 alone)');
+  assert.equal(shieldRefusal(f, { nodes: [] }), 'f: an assembly is a processor board\'s Board project\'s (an Arduino, a Raspberry Pi Pico or an ESP32 alone)');
   const { pj, sys } = fresh('pico'), once = addShield(pj, sys);
-  assert.deepEqual(addShield(pj, once.writes[1]), { error: 't has a shield already: shield/shield.circ.json' });
+  assert.deepEqual(addShield(pj, once.writes[1]), { error: 't has an assembly already: shield/shield.circ.json' });
   assert.deepEqual(['arduino-uno', 'arduino-nano', 'pico', 'pico-w', 'esp32-devkitc', 'explorer-1632', 'basys2'].map(shieldable), [true, true, true, true, true, false, false]);
-  assert.equal(shieldText('t', 'pico', SHIELD_PATH), 't: a shield for its Raspberry Pi Pico, shield/shield.circ.json: wire its buttons, switches, displays and LEDs to the board\'s pins; Emulate Node runs the board with it.');
+  assert.equal(shieldText('t', 'pico', SHIELD_PATH), 't: an assembly for its Raspberry Pi Pico, shield/shield.circ.json: place parts and shields on its bench and wire them to the board\'s pins; Emulate Node runs the board with it.');
 });
 
 test('#5898 the Pico as a circuit\'s part: its 40 pins as the board\'s (1–20 along its bottom, 21–40 back along its top, 0.7 inch above), its supplies, its GPIOs the node\'s', () => {
@@ -88,7 +88,7 @@ test('#5898 a circuit\'s ESP32 and Pico are their nodes\' boards (an Arduino\'s 
 // level); simulate run as Emulate Node runs it (controls), the switch on at 100 ms or not
 async function wired(name, board, inPin, outPin, py) {
   await ok('new_project', { name, board });
-  const s = await ok('edit_system', { project: name, file: `${name}.sys.json`, edits: [{ action: 'add_shield' }] });
+  const s = await ok('edit_system', { project: name, file: `${name}.sys.json`, edits: [{ action: 'add_assembly' }] });   // (add_shield's new name, #6322)
   const c = JSON.parse(await P.readFile(name, SHIELD_PATH)), B = c.parts.find(p => p.type === board), d = partDef(board);
   const at = n => { const q = d.pins.find(x => x.name === n); return [B.x + q.dx, B.y + q.dy]; };
   const [ix, iy] = at(inPin), [ox, oy] = at(outPin), [gx, gy] = at('GND');
@@ -107,24 +107,24 @@ const run = async (name, on) => {
 
 test('#5898 a Pico on its shield (MicroPython on its own firmware): the switch on GP6 read, GP7 lighting the LED; checked, no warning', async () => {
   const s = await wired('pk', 'pico', 'GP6', 'GP7', 'from machine import Pin\nimport time\nb = Pin(6, Pin.IN)\nled = Pin(7, Pin.OUT)\nwhile True:\n    led.value(b.value())\n    time.sleep_ms(1)\n');
-  assert.deepEqual(lines(s.text).slice(0, 1), ['pk: a shield for its Raspberry Pi Pico, shield/shield.circ.json: wire its buttons, switches, displays and LEDs to the board\'s pins; Emulate Node runs the board with it.']);
-  assert.deepEqual([s.data.edits, s.data.errors, s.data.warnings], [['add_shield shield'], [], []]);
+  assert.deepEqual(lines(s.text).slice(0, 1), ['pk: an assembly for its Raspberry Pi Pico, shield/shield.circ.json: place parts and shields on its bench and wire them to the board\'s pins; Emulate Node runs the board with it.']);
+  assert.deepEqual([s.data.edits, s.data.errors, s.data.warnings], [['add_assembly shield'], [], []]);
   assert.equal((await ok('project_info', { project: 'pk' })).data.mode, 'board');
   assert.deepEqual(await run('pk', false), [{ S1: false }, { D1: 'off' }]);
   assert.deepEqual(await run('pk', true), [{ S1: true }, { D1: 'on' }]);
 });
 
-test('#5898 an ESP32 on its shield: the switch on GPIO4 read, GPIO2 lighting the LED; edit_system\'s add_shield alone, a second refused', async () => {
+test('#5898 an ESP32 on its shield: the switch on GPIO4 read, GPIO2 lighting the LED; edit_system\'s add_shield (its old name) alone, a second refused', async () => {
   await wired('ek', 'esp32-devkitc', 'GPIO4', 'GPIO2', 'from machine import Pin\nimport time\nb = Pin(4, Pin.IN)\nled = Pin(2, Pin.OUT)\nwhile True:\n    led.value(b.value())\n    time.sleep_ms(1)\n');
   assert.deepEqual(await run('ek', false), [{ S1: false }, { D1: 'off' }]);
   assert.deepEqual(await run('ek', true), [{ S1: true }, { D1: 'on' }]);
   const again = await call('edit_system', { project: 'ek', file: 'ek.sys.json', edits: [{ action: 'add_shield' }] });
-  assert.deepEqual([again.isError, lines(again.text)[0]], [true, 'edit_system: add_shield: ek has a shield already: shield/shield.circ.json (nothing written)']);
+  assert.deepEqual([again.isError, lines(again.text)[0]], [true, 'edit_system: add_shield: ek has an assembly already: shield/shield.circ.json (nothing written)']);
   const two = await call('edit_system', { project: 'ek', file: 'ek.sys.json', edits: [{ action: 'add_shield' }, { action: 'remove_node', node: 'shield' }] });
   assert.deepEqual([two.isError, lines(two.text)[0]], [true, 'edit_system: add_shield: an edit alone (nothing written)']);
   await ok('new_project', { name: 'xk', board: 'explorer-1632' });
   const x = await call('edit_system', { project: 'xk', file: 'xk.sys.json', edits: [{ action: 'add_shield' }] });
-  assert.deepEqual([x.isError, lines(x.text)[0]], [true, 'edit_system: add_shield: xk: the Explorer 16/32 has its own buttons and display, and no shield (nothing written)']);
+  assert.deepEqual([x.isError, lines(x.text)[0]], [true, 'edit_system: add_shield: xk: the Explorer 16/32 has its own buttons and display, and no assembly (nothing written)']);
 });
 
 test('#5898 the mode changes keep the shield: up to System, its circuit node; down to Board keeping the board, its shield with it', async () => {

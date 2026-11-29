@@ -16,6 +16,7 @@ import { mcuBoard } from '/core/system-doc.js';
 import { relInNode } from '/core/system-layout.js';
 import { runnableNodes, simulateSettingsOf, withSimulateSettings } from '/core/system-alone.js';
 import { isStimulusFile, newStimulus } from '/core/system-stimulus-file.js';
+import { withShield } from '/core/processor-shield.js';
 
 // a node as its row says it: its id and its board's name
 const boardName = n => (n.kind === 'mcu' ? mcuBoard(n.board)?.name : S.devices?.boards?.find(b => b.id === n.board)?.name) || n.board;
@@ -28,8 +29,9 @@ async function simulate(file, nodes) {
   await view?.runFor(simulateSettingsOf(S.project, s?.system).ms * 1e9);
 }
 
-/** Simulate Node: the node `id` of the System `file` alone, for the Simulation Properties' time. */
-const simulateNode = (file, id) => simulate(file, [id]);
+/** Simulate Node: the node `id` of the System `file`, for the Simulation Properties' time: alone, a processor board with its
+ *  assembly (#6322, core/processor-shield.js withShield, as the Design pane's). */
+const simulateNode = (file, id) => simulate(file, withShield(shownSystem()?.system ?? { nodes: [] }, id));
 /** Simulate Node of a board with its shield (#5898: core/processor-shield.js withShield): those nodes. */
 export const simulateNodes = (file, ids) => simulate(file, ids);
 

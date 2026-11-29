@@ -816,9 +816,12 @@ says which of its lamps are lit.
 
 **A processor board's shield** (#5898, `core/processor-shield.js`): a Board project of an Arduino, a Pico or an ESP32
 alone (#5756) may have one circuit around its board, its shield: the circuit node `shield` of its System, its circuit
-`shield/shield.circ.json`, whose board part is the project's board labelled with its node's id (the board's row's Add
-Shield, the MCP's `edit_system` `add_shield`: a half breadboard, its supply and the board below it). The project stays a
-Board project; the Design pane's top row is its Assembly (#6314: the shield's circuit, the bench), the board under it and
+`shield/shield.circ.json`, whose board part is the project's board labelled with its node's id (the board's row's Create
+Assembly, #6322, Add Shield before; the MCP's `edit_system` `add_assembly`, `add_shield` its old name: a half breadboard,
+its supply and the board below it). The project stays a Board project, its System its storage: none of its rows offers
+View/Edit System nor the System's menu (#6322), its Assembly's row has its bench (View/Edit Assembly) and the board's
+Simulate Node and Emulate Node, and the Simulate and Emulate pages' Simulate Node and Emulate Node of the board run it
+with its assembly too; the Design pane's top row is its Assembly (#6314: the shield's circuit, the bench), the board under it and
 the board's program under the board, the board's double-click opening its program, not the System editor; the board's Emulate Node and Simulate
 Node run the board with its shield (`withShield`); the mode changes keep it (up, a circuit node of the System; down to
 the board, its shield with it). The Explorer 16/32 has its own buttons and display, and no part for a circuit: no

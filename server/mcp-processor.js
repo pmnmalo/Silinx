@@ -27,12 +27,12 @@ export async function newProcessorProject(name, board, { runtime, variant, langu
   return { text: processorProjectText(name, board, r.firmware), data: { project: name, mode: 'board', board, node: r.node, firmware: r.firmware, system: r.writes[0].path, trusted: false } };
 }
 
-/** edit_system's add_shield (#5898), as the board's row's Add Shield: the shield of the Board project `name` written (its
- *  circuit, its System `file`); its lines. */
-export async function addShieldTo(name, file) {
+/** edit_system's add_assembly (#5898, #6322; add_shield, its old name: `action`), as the board's row's Create Assembly: the
+ *  assembly of the Board project `name` written (its circuit, its System `file`); its lines. */
+export async function addShieldTo(name, file, action = 'add_assembly') {
   const pj = await readProject(name);
   const r = addShield(pj, { path: file, text: await P.readFile(name, file) });
-  if (r.error) throw toolError(`add_shield: ${r.error} (nothing written)`);
+  if (r.error) throw toolError(`${action}: ${r.error} (nothing written)`);
   for (const w of r.writes) await P.writeFile(name, w.path, w.text);
   return shieldText(name, processorBoardOf(pj), r.circuit);
 }
