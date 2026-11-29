@@ -12,6 +12,7 @@ import { modeChange, modeChangeText, confirmText, relinked } from '../core/mode-
 import { isSystemFile } from '../core/system-doc.js';
 import { VIEW_RE } from '../core/view-hdl.js';
 import { generatedFiles } from './mcp-design-only.js';
+import { fixMissingTops } from './mcp-sources.js';
 
 /** The project `name` given the mode `to`: the plan (core/mode-change.js) made from its files and done. `opts`: board,
  *  variant (Circuit → Board), keep (System → Board or Circuit), confirm (going down). Returns { plan, text }. */
@@ -41,7 +42,10 @@ async function changeMode(name, to, { board, variant, keep, confirm = false } = 
   await P.updateProject(name, () => plan.project);
   // (Circuit → Board with a board: its constraints file from the board's pins, as Design Properties writes it)
   if (modeOf(pj) === 'circuit' && plan.project.board) await P.boardConstraints(P.projectDir(name), plan.project);
-  return { plan, text: modeChangeText(name, to, plan) };
+  // (going down, its top and simulation top may have left with the sources: the view's one root, else none, as the
+  // interface does when it opens the project again, #6264)
+  const tops = plan.down ? await fixMissingTops(name) : [];
+  return { plan, text: [modeChangeText(name, to, plan), ...tops].join('\n') };
 }
 
 /** set_design_properties' `mode` (`args`: its arguments; with it, board, variant, keep and confirm alone): its result. */

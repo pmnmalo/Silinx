@@ -119,7 +119,11 @@ test('#5755 Board → Circuit: the board, the constraints file and its own HDL s
   assert.deepEqual(r.project.files.map(f => f.path), pj.files.filter(f => f.role === 'sim' || ['src/speed_ctrl.vhd', 'src/speed_ctrl.asm.json'].includes(f.path)).map(f => f.path));
   assert.deepEqual(r.lost, ['its board, basys2', 'its constraints file constraints/top.ucf (it stays on the disk)',
     'its HDL and C sources no drawing makes leave the project (they stay on the disk): src/counter.v, src/knight.vhd, src/bcd_counter.vhd, src/sevenseg.v, src/top.vhd',
+    'the unit under test of its HDL test bench sim/tb_top.vhd, when it is one of these sources (the test bench stays: give it another, Test Bench Wizard)',
     'its implementation, emulation and programming']);
+  // (#6264: its top stays in the plan, a module that left: the MCP and the interface then make it the view's one root,
+  // core/project-entries.js missingTops, test/mcp-mode.test.js)
+  assert.deepEqual([r.project.top, r.project.simTop], [pj.top, pj.simTop]);
 });
 
 test('#5755 System → Circuit: the FPGA node kept, then made a Circuit: both losses said', () => {
