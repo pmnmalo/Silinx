@@ -240,6 +240,10 @@ export function showCommandLines(src) {
   if (f !== picked) { picked = f; refilter(); }
 }
 
+// a change of the workspace that adds an SSim window, its console or the emulator's log
+const CONSOLES = '.isim, .isim-console, .emu-log';
+const addsConsole = m => [...m.addedNodes].some(el => el.nodeType === 1 && (el.matches(CONSOLES) || !!el.querySelector(CONSOLES)));
+
 /** Builds the message centre and follows the Console's new lines, the documents opened (SSim, the emulator) and the
  *  one in front (the command line's prompt). `a` is the app (web/js/app.js). */
 export function initMessages(a) {
@@ -250,10 +254,11 @@ export function initMessages(a) {
     for (const m of ms) for (const el of m.addedNodes) if (el.nodeType === 1) tag(el);
     showLast();
   }).observe($('console-log'), { childList: true });
-  // (SSim and the emulator build their windows after their documents open: looked for once a frame at most)
+  // (SSim and the emulator build their windows after their documents open: looked for once a frame at most, and only
+  // when a change adds one; any other redraw, a paused emulator's status line or its oscilloscope, asks for no frame, #6228)
   let soon = false;
-  new MutationObserver(() => {
-    if (!built || soon) return;
+  new MutationObserver(ms => {
+    if (!built || soon || !ms.some(addsConsole)) return;
     soon = true;
     requestAnimationFrame(() => { soon = false; follow(); prompt(); });
   }).observe($('workspace'), { childList: true, subtree: true });

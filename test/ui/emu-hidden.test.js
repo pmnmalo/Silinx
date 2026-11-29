@@ -194,3 +194,35 @@ uiTest('#1106 the status line while the emulator runs: rewritten twice a second 
   await page.waitFor(() => !/of real time/.test(document.querySelector('.emu .stat').textContent), [], { what: 'the paused line', timeout: 2000 });
   assert.match(await stat(page), /^t = .+ · [\d,]+ cycles$/);
 });
+
+uiTest('#6228 a paused emulator\'s page asks for no animation frame: the workspace\'s redraws (its status line, an element redrawn) ask for none, an added emulator log for one', E, async (page) => {
+  await makeProject(env, { name: 'EmuRaf', board: 'basys2', files: { 'src/cnt.vhd': COUNTER }, top: 'cnt' });
+  await page.openProject('EmuRaf');
+  assert.equal(await page.eval(() => window.SilinxApp.regenerateUcf()), true, 'every port is on a board resource');
+  await openEmulator(page);
+  await advances(page, 'running');
+  await page.click('.doc:not([hidden]) .emu-bar .btn', { text: '⏸ Pause' });
+  await settledNow(page);
+  // the frames asked for while the workspace is redrawn as a paused emulator's page is (#6228: the message centre's)
+  const framesWhile = (what) => page.eval(async (w) => {
+    let n = 0;
+    const raf = window.requestAnimationFrame;
+    window.requestAnimationFrame = function (...a) { n++; return raf.apply(this, a); };
+    const doc = document.querySelector('#workspace > .doc:not([hidden])');
+    for (let i = 0; i < 5; i++) {
+      if (w === 'text') doc.querySelector('.emu .stat').textContent += '';
+      else if (w === 'element') { const g = document.createElement('div'); doc.querySelector('.emu').append(g); await new Promise((r) => setTimeout(r, 20)); g.remove(); }
+      else if (w === 'log' && i === 0) doc.querySelector('.emu').append(Object.assign(document.createElement('div'), { className: 'emu-log' }));
+      await new Promise((r) => setTimeout(r, 40));
+    }
+    window.requestAnimationFrame = raf;
+    doc.querySelectorAll('.emu > .emu-log:last-child').forEach((e) => e.remove());
+    return n;
+  }, what);
+  assert.equal(await framesWhile('text'), 0, 'its status line rewritten: no frame');
+  assert.equal(await framesWhile('element'), 0, 'an element redrawn: no frame');
+  assert.equal(await framesWhile('log'), 1, 'an emulator log added: one frame, to follow it');
+  assert.deepEqual(await timers(page, 500), { timeout: 0, interval: 0, raf: 0 }, 'no timer while paused');
+  assert.deepEqual(await page.eval(() => [...document.querySelectorAll('#console-log .ln')].map((l) => l.textContent).filter((t) => /^(WARNING|ERROR)/.test(t))), [], 'no warnings');
+  assert.deepEqual(page.dialogs, []);
+});
