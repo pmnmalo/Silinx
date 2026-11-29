@@ -18,6 +18,8 @@ export const isC = (p) => /\.(c|cpp|cc|cxx)$/i.test(p || '');
 /** The processor a source of the open project is for (core/cpu-c.js: pic24, avr, ps…), or null: an FPGA's, Silinx HLS's
  *  (#6127, #6128, #6129). */
 export const cpuOf = (p) => (S.project && isCpuSource(p) ? cpuOfSources(S.project, { files: filesState.fileTree || [], texts: designState.viewTexts || {} })(p) : null);
+/** The processor any file of the project is for ('avr', 'pic24', 'ps'), or null: its assembly's language (#6407). */
+export const cpuOfFile = (p) => (S.project ? cpuOfSources(S.project, { files: filesState.fileTree || [], texts: designState.viewTexts || {} })(p) : null);
 /** A processor's source's checks, the editor's (its text) and Check Syntax's: its diagnostics. */
 export const cpuDiagnostics = (path, text, cpu) => checkCpuC(text, path, cpu, { files: filesState.fileTree || [] }).diagnostics;
 /** A processor's C's name (Check Syntax's "Analyzing XC16 C file"). */

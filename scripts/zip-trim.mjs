@@ -16,8 +16,8 @@ const UNUSED_IN = Object.freeze({
   lib0: [/^coverage\//, /\.test\.(js|cjs|mjs)$/, /^dist\/test\.(cjs|js|mjs)$/],
   'y-protocols': [/\.test\.(js|cjs|mjs)$/, /^dist\/test\.(cjs|js|mjs)$/],
   'y-codemirror.next': [/^dist\/(demo|test)\.(cjs|js|mjs)$/],
-  // (the editor's three modes of the hundred: web/js/editor.js, the import map)
-  '@codemirror/legacy-modes': [/^mode\/(?!(vhdl|verilog|clike)\.)/],
+  // (the editor's modes of the hundred: web/js/editor.js and editor-modes.js, the import map)
+  '@codemirror/legacy-modes': [/^mode\/(?!(vhdl|verilog|clike|tcl|toml|shell|gas)\.)/],
   // (server/esp32-worker.js and web/js/esp32-worker.js: micropython.mjs and micropython-settrace.wasm, the URL given)
   '@micropython/micropython-webassembly-pyscript': [/^micropython(-ulab|-settrace-ulab)?\.wasm$/],
 });
