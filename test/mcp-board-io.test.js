@@ -1,6 +1,7 @@
 // The MCP's simulate of a processor board alone in its Board project (#5885): its USB serial port a terminal, `<id>.usb`
 // (an Arduino's Serial, the Explorer 16/32's USB-UART), typed into by `type` and said in `terminals`; its header pins as
 // `controls` ({ node, control: 'D2', value: 0 | 1 | 'z', at_ns }), the board's line saying them held; the refusals said.
+// An Arduino with its shield (#6172) keeps its terminal.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -45,6 +46,16 @@ test('#5885 an Arduino Uno alone: its Serial the terminal uno.usb, a line typed 
   await fails('simulate', { project: 'uio', top: 'uio.sys.json', time_ns: 1e6, controls: [{ node: 'uno', control: 'GP3', on: true }] },
     `controls[0]: no header pin 'GP3' of uno's Arduino Uno free to drive (${free}: a link's, a shield's or its USB serial port's are not)`);
   await fails('simulate', { project: 'uio', top: 'uio.sys.json', time_ns: 1e6, type: { 'uno.repl': 'x' } }, 'type: no terminal \'uno.repl\' in the System');
+});
+
+test('#6172 an Arduino Uno with its shield: its Serial the terminal uno.usb still, a line typed echoed; no warning', async () => {
+  await ok('new_project', { name: 'usio', board: 'arduino-uno' });
+  await ok('edit_system', { project: 'usio', file: 'usio.sys.json', edits: [{ action: 'add_shield' }] });
+  await ok('write_file', { project: 'usio', path: 'uno/blink.hex', text: intelHex(echoProgram()) });
+  const s = await ok('simulate', { project: 'usio', top: 'usio.sys.json', time_ns: 20e6, type: { 'uno.usb': 'ab' } });
+  assert.deepEqual([s.data.terminals, s.data.warnings, s.data.errors], [{ 'uno.usb': 'Hibc' }, [], []]);
+  assert.deepEqual(s.data.traffic.map(t => [t.wire, t.from, t.to, t.bytes.length]), [['uno_usb_rx', 'uno.D1', 'uno_usb.rx', 4], ['uno_usb_tx', 'uno_usb.tx', 'uno.D0', 2]]);
+  assert.ok(lines(s.text).includes('terminal uno.usb: "Hibc"'), s.text);
 });
 
 test('#5885 the Explorer 16/32 alone: its USB-UART the terminal pic.usb (UART2 through PPS), each character echoed; a port pin as a control', async () => {
