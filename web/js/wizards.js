@@ -199,6 +199,12 @@ export async function newProjectWizard({ template = 'empty' } = {}) {
   const synthSel = select(SYNTH_TOOLS, 'silinx');
   dp.lockSynth(synthSel, null);   // (the device's first: Silinx, or on the Artix-7 AMD Vivado, #3146)
   const langSel = select(LANGUAGES, 'vhdl-93');   // (VHDL-93, VHDL-2008 or Verilog: the VHDL standard the project's, #6147)
+  // (an example's own, #6270: clock's and pong's Verilog, the field showing it; OK waits for it)
+  let langLookup = Promise.resolve();
+  const langFromTemplate = () => {
+    const v = tplSel.value;
+    if (v !== 'empty') langLookup = api.exampleFiles(v).then(ex => { if (tplSel.value === v && ex?.project) langSel.value = languageOf(ex.project); }).catch(() => {});
+  };
   const isDesign = () => kinds.design();   // (from a Circuit example too, #5757)
   const fpgaList = [boardSel, dp.famSel, dp.partSel, dp.pkgSel, dp.spdSel, langSel];
   const fpgaFields = kindFields(() => isDesign() || kinds.system(), fpgaList);
@@ -223,7 +229,8 @@ export async function newProjectWizard({ template = 'empty' } = {}) {
     if (!name.value.trim() || name.value.trim() === fromTemplate) name.value = now;
     fromTemplate = now;
   };
-  tplSel.addEventListener('change', () => { nameFromTemplate(); syncKind(); });   // (an example's Python is its own, on the same page now)
+  tplSel.addEventListener('change', () => { nameFromTemplate(); syncKind(); langFromTemplate(); });
+  langFromTemplate();   // (an example's Python is its own, on the same page now)
   // the project's name and location, then its device and design flow: one page (ISE's Create New Project and Project
   // Settings, #6143)
   const p1 = {
@@ -298,13 +305,14 @@ export async function newProjectWizard({ template = 'empty' } = {}) {
     if (proc.chosen()) { await createProcessorProject(name.value.trim(), proc.chosen(), proc.runtimeSel.value, tplSel.value); countEvent('new-project'); app.showLeftPage('design'); toast(`Project ${name.value.trim()} created`, 'ok'); return; }
     // (an empty project of its mode, #5786: its top added with New Source, as any module)
     const design = isDesign(), asSystem = kinds.system();
+    await langLookup;
     const pj = await api.createProject(asSystem ? { name: name.value.trim(), template: tplSel.value, kind: kinds.kind() } : design ? { name: name.value.trim(), template: tplSel.value, kind: DESIGN_KIND } : {
       name: name.value.trim(), template: tplSel.value,
       device: dp.value(),
       board: boardSel.value || (tplSel.value !== 'empty' ? undefined : null),
     });
     countEvent('new-project');
-    setLanguage(pj, design ? 'vhdl-93' : langSel.value);
+    if (!asSystem) setLanguage(pj, design ? 'vhdl-93' : langSel.value);   // (a System's nodes have their own, #6270)
     if (!design && !asSystem) pj.synthTool = synthSel.value;
     await api.saveProject(pj.name, pj);
     await app.openProject(pj.name);
