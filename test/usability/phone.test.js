@@ -138,7 +138,7 @@ uiTest('usability: phone: the uart: its module read only, its bench simulated an
   if (silinx) {
     await T.tap('#task-tabs .task-btn[data-task="emu"]');
     await page.waitFor(() => document.documentElement.dataset.pane === 'side', [], { what: 'Emulate\'s side panel' });
-    await T.tap('button.btn', { text: (await tr(page, ['Emulate']))[0] });
+    await T.doubleTap('#task-emu-panel li[data-proc="emulate"] > .row');   // (its tree's Emulate: a bar's button above it before #5939)
   } else await T.more((await tr(page, ['Emulate Behavioral Model']))[0]);
   await page.waitFor(() => window.Silinx.active?.id === 'emulator' && window.Silinx.active.view?.outputs && document.documentElement.dataset.pane === 'doc', [], { what: 'the emulator running, the Document pane', timeout: 120000 });
   await sleep(1500);
