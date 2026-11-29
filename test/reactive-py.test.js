@@ -110,7 +110,7 @@ test('a variable read after it is set in a tick, a registered output and a timer
   const w = generateMicroPython(modelOf('asm', wide()), { board: 'pico' }).code;
   assert.match(w, /\nr = 1  # 20 bits\n/);
   assert.match(w, /r_next = \(\(r << 3\) \+ a - 7\) & 0xFFFFF\n/);   // (the inner sum bare: the outer mask keeps its low bits)
-  const t2 = generateMicroPython(modelOf('asm', readJson('examples/lock/src/timer.asm.json'))).code;
+  const t2 = generateMicroPython(modelOf('asm', readJson('examples/lock-fpga/src/timer.asm.json'))).code;
   assert.doesNotMatch(t2, /cnt_next/);
   assert.match(t2, /cnt = 0\n/);
 });
@@ -163,7 +163,7 @@ test('the pins: the user\'s, the others the next free ones (the ESP32\'s, the Pi
   assert.deepEqual(assignPyPins(ports, { x: 'GPIO4', k: ['GPIO13', 'GPIO4'] }).errors, ["GPIO4 is given to 'x' and to 'k'"]);
   assert.deepEqual(assignPyPins([{ name: 'w', width: 16, dir: 'out' }]).errors, ['The ports need 16 more pins: the ESP32 DevKit has 15 free']);
   assert.equal(PY_BOARDS.pico.free.length, 24);
-  const m = modelOf('fsm', readJson('examples/traffic/src/traffic.fsm.json'));
+  const m = modelOf('fsm', readJson('examples/traffic-fpga/src/traffic.fsm.json'));
   const g = generateMicroPython(m, { pins: { phase: ['GPIO25', 'GPIO26', 'GPIO27'] } });
   assert.deepEqual(g.pins, { phase: [25, 26, 27], req: [4], done: [13], night: [14] });
   assert.match(g.code, /\nPIN_PHASE = \(Pin\(25, Pin\.OUT\), Pin\(26, Pin\.OUT\), Pin\(27, Pin\.OUT\)\)\n/);
@@ -173,7 +173,7 @@ test('the pins: the user\'s, the others the next free ones (the ESP32\'s, the Pi
 });
 
 test('the names: a port named as a word of Python, a builtin, or as the program\'s own, renamed with a warning; the model\'s errors refused', () => {
-  const m = modelOf('fsm', { ...readJson('examples/traffic/src/traffic.fsm.json'), inputs: [{ name: 'req', width: 1 }, { name: 'done', width: 1 }, { name: 'night', width: 1 }, { name: 'pass', width: 1 }, { name: 'state', width: 1 }, { name: 'len', width: 1 }] });
+  const m = modelOf('fsm', { ...readJson('examples/traffic-fpga/src/traffic.fsm.json'), inputs: [{ name: 'req', width: 1 }, { name: 'done', width: 1 }, { name: 'night', width: 1 }, { name: 'pass', width: 1 }, { name: 'state', width: 1 }, { name: 'len', width: 1 }] });
   const g = generateMicroPython(m);
   assert.deepEqual(g.warnings, [
     "'pass' is a word of Python or of MicroPython, or a name of the program's: it is pass_v in the program",

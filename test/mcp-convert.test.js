@@ -30,7 +30,7 @@ before(async () => { tmp = await scratchEnv('silinx-mcp-convert-'); });
 after(() => fs.rmSync(tmp, { recursive: true, force: true }));
 
 test('convert_module to a schematic: stopwatch\'s and blinky\'s top, the schematic their base, the test bench as before', async () => {
-  await ok('new_project_from_example', { name: 's', example: 'stopwatch' });
+  await ok('new_project_from_example', { name: 's', example: 'stopwatch-fpga' });
   await passes('s', 2000000, ['Simulation finished OK']);
   const r = await ok('convert_module', { project: 's', module: 'stopwatch', to: 'schematic' });
   assert.equal(r.text, '\'stopwatch\' converted to the schematic src/stopwatch.sch.json (11 symbols drawn, 7 HDL blocks keeping the HDL that is not drawn): it is now the module\'s base, src/stopwatch.vhd generated from it.');
@@ -38,7 +38,7 @@ test('convert_module to a schematic: stopwatch\'s and blinky\'s top, the schemat
   assert.match((await ok('check_syntax', { project: 's', simulation: true })).text, /^Process "Check Syntax" of <tb_stopwatch> completed successfully \(\d+ signals?, \d+ process(?:es)?\)\.$/);
   await passes('s', 2000000, ['Simulation finished OK']);
   await fails('convert_module', { project: 's', module: 'stopwatch', to: 'asm' }, '\'stopwatch\' is made from src/stopwatch.sch.json already: its file src/stopwatch.vhd is generated from that drawing');
-  await ok('new_project_from_example', { name: 'b', example: 'blinky' });
+  await ok('new_project_from_example', { name: 'b', example: 'blinky-fpga' });
   assert.equal((await ok('convert_module', { project: 'b', module: 'top', to: 'schematic' })).text,
     '\'top\' converted to the schematic src/top.sch.json (15 symbols drawn, 3 HDL blocks keeping the HDL that is not drawn): it is now the module\'s base, src/top.vhd generated from it.');
   assert.match((await ok('check_syntax', { project: 'b', simulation: true })).text, /^Process "Check Syntax" of <tb_top> completed successfully \(\d+ signals?, \d+ process(?:es)?\)\.$/);
@@ -96,7 +96,7 @@ test('convert_module to a schematic (#2961): ports not from 0, a(4 downto 1) and
 test('convert_module to a state diagram and to an ASM chart: traffic\'s state machine from its HDL, the test bench as before', async () => {
   for (const [to, word] of [['fsm', 'state diagram'], ['asm', 'ASM chart']]) {
     const n = `t_${to}`;
-    await ok('new_project_from_example', { name: n, example: 'traffic' });
+    await ok('new_project_from_example', { name: n, example: 'traffic-fpga' });
     await ok('delete_file', { project: n, path: 'src/traffic.fsm.json' });
     const hdl = read(n, 'src/traffic.vhd');
     const r = await ok('convert_module', { project: n, module: 'traffic', to });
@@ -111,7 +111,7 @@ test('convert_module to a state diagram and to an ASM chart: traffic\'s state ma
 });
 
 test('convert_drawing: a state diagram to an ASM chart and back, and to its Boolean algebra', async () => {
-  await ok('new_project_from_example', { name: 'd', example: 'traffic' });
+  await ok('new_project_from_example', { name: 'd', example: 'traffic-fpga' });
   assert.equal((await ok('convert_drawing', { project: 'd', path: 'src/traffic.fsm.json', to: 'asm' })).text,
     'State diagram \'src/traffic.fsm.json\' -> ASM chart src/traffic_asm.asm.json (module \'traffic_asm\'; not linked to the diagram).');
   assert.equal((await ok('convert_drawing', { project: 'd', path: 'src/traffic_asm.asm.json', to: 'fsm' })).text,

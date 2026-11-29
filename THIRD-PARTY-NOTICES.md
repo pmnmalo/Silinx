@@ -14593,7 +14593,7 @@ necessary.  Here is a sample; alter the names:
 That's all there is to it!
 ```
 
-examples/micro80/src/light8080.vhdl and light8080_ucode_pkg.vhdl, the processor of the micro80 example, are its files as they are.
+examples/micro80-fpga/src/light8080.vhdl and light8080_ucode_pkg.vhdl, the processor of the micro80 example, are its files as they are.
 
 ## math-intrinsics 1.1.0 — MIT
 

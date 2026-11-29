@@ -54,7 +54,7 @@ test('#6128 an Arduino\'s sketch, #6129 a Zynq PS program: their processor\'s C,
 });
 
 test('#6130 an FPGA\'s C by Silinx HLS as before: its top function, <xc.h> refused; an HDL file and a missing one refused', async () => {
-  await ok('new_project_from_example', { name: 'hls', example: 'isqrt' });
+  await ok('new_project_from_example', { name: 'hls', example: 'isqrt-fpga' });
   const r = await ok('check_syntax', { project: 'hls', file: 'src/isqrt.c' });
   assert.deepEqual(r.text.split('\n'), ['Analyzing Silinx HLS file "src/isqrt.c"', 'Top function: isqrt', 'Process "Check Syntax" of src/isqrt.c completed successfully']);
   assert.equal(r.data.checker, 'Silinx HLS');

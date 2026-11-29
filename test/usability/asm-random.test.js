@@ -1,5 +1,5 @@
 // Usability (#5206, phase 3): random sequences of a person's actions in the ASM chart editor, on the lock example's
-// timer (examples/lock, src/timer.asm.json), each from a fixed seed (lib/random.js; the vocabulary lib/asm-random.js):
+// timer (examples/lock-fpga, src/timer.asm.json), each from a fixed seed (lib/random.js; the vocabulary lib/asm-random.js):
 // state boxes added where nothing is, boxes added on free exits, exits dragged to state boxes, boxes dragged and nudged,
 // their texts typed in Properties, boxes and arrows deleted, Undo and Redo, in any order. After every step the chart's
 // Validate (its errors but an exit missing, asmTolerate), the HDL in VHDL and Verilog compiled and elaborated when it
@@ -23,7 +23,7 @@ const KIT = drawKit('asm', asmActions);
 
 async function session(page, title, seed, quiet = false) {
   const name = `UsabAsmRand${++n}`;
-  await makeProject(env, { name, template: 'lock' });
+  await makeProject(env, { name, template: 'lock-fpga' });
   await page.openProject(name);
   const s = new Session(page, env, { file: FILE, title, seed, quiet, tolerate: asmTolerate, kit: KIT });
   await s.open('src/timer.asm.json');

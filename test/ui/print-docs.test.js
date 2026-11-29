@@ -18,7 +18,7 @@ after(async () => { await env?.teardown?.(); });
 const E = () => env;
 
 uiTest('#1509 an HDL source prints its text (Print enabled; the toolbar, File ▸ Print… and Ctrl+P), the generated HDL too', E, async (page) => {
-  await makeProject(env, { name: 'PrHdl', template: 'gates' });
+  await makeProject(env, { name: 'PrHdl', template: 'gates-fpga' });
   await page.openProject('PrHdl');
   await capturePrints(page);
   await page.eval(() => window.SilinxApp.openFile('src/gates.sch.json'));
@@ -56,7 +56,7 @@ uiTest('#1509 an HDL source prints its text (Print enabled; the toolbar, File �
 uiTest('#1509 read-only schematics (View RTL Schematic, a truth table\'s schematic) and a Petri net print from the print dialog of diagrams', E, async (page) => {
   const t = { ...newTable('maj', ['a', 'b', 'c'], ['f']), lang: 'vhdl', generatedFile: 'src/maj.vhd' };
   t.table = { ...(t.table || {}), f: '00010111' };
-  await makeProject(env, { name: 'PrSch', template: 'gates', files: { 'src/maj.tt.json': JSON.stringify(t), 'src/maj.vhd': generateTableHdl(t, 'vhdl').code, 'src/net.pn.json': JSON.stringify(newPetri('net')) } });
+  await makeProject(env, { name: 'PrSch', template: 'gates-fpga', files: { 'src/maj.tt.json': JSON.stringify(t), 'src/maj.vhd': generateTableHdl(t, 'vhdl').code, 'src/net.pn.json': JSON.stringify(newPetri('net')) } });
   await page.openProject('PrSch');
   await capturePrints(page);
   const viaDialog = async (open, ready, dialog, n) => {
@@ -85,7 +85,7 @@ uiTest('#1509 read-only schematics (View RTL Schematic, a truth table\'s schemat
 });
 
 uiTest('#1509 any other document prints a copy of what it shows (the Design Summary); a dark theme prints light', E, async (page) => {
-  await makeProject(env, { name: 'PrSum', template: 'gates' });
+  await makeProject(env, { name: 'PrSum', template: 'gates-fpga' });
   await page.openProject('PrSum');
   await capturePrints(page);
   await page.eval(() => window.SilinxApp.openSummary());
@@ -157,7 +157,7 @@ uiTest('#1509 View Implemented Design (the FPGA view) prints the chip as shown a
 const pageRule = (html) => [...html.matchAll(/@page \{ size: ([^;]+); margin: 10mm; \}/g)].pop()?.[1];
 
 uiTest('#1923 a document\'s print dialog: paper and orientation (portrait, landscape, automatic), kept for the next print; Cancel prints nothing; in Portuguese', E, async (page) => {
-  await makeProject(env, { name: 'PrOrient', template: 'gates' });
+  await makeProject(env, { name: 'PrOrient', template: 'gates-fpga' });
   await page.openProject('PrOrient');
   await capturePrints(page);
   await page.eval(() => window.SilinxApp.openFile('sim/tb_gates.vhd'));

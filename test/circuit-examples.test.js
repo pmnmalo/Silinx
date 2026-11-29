@@ -32,7 +32,7 @@ const VERSIONS = {
 };
 
 test('#5757 the Circuit examples: gates and breadboard, then the Circuit versions; their modes', () => {
-  assert.deepEqual(CIRCUIT_EXAMPLES, ['gates', 'breadboard', 'traffic-circuit', 'blinky-circuit', 'stopwatch-circuit', 'lock-circuit']);
+  assert.deepEqual(CIRCUIT_EXAMPLES, ['gates-fpga', 'breadboard-fpga', 'traffic-circuit', 'blinky-circuit', 'stopwatch-circuit', 'lock-circuit']);
   assert.deepEqual(Object.keys(VERSIONS), CIRCUIT_ORDER);
   assert.deepEqual(CIRCUIT_EXAMPLES.map(exampleModes), [['circuit', 'board'], ['circuit', 'board'], ['circuit'], ['circuit'], ['circuit'], ['circuit']]);
   // (each a Circuit project's as it is shipped: no board, no constraints, no HDL or C of its own)
@@ -60,7 +60,7 @@ for (const [n, [top, simTop, counts, passed]] of Object.entries(VERSIONS)) {
 }
 
 test('#5757 gates and breadboard as Circuit projects: their test benches with no warning nor error', async () => {
-  for (const n of ['gates', 'breadboard']) {
+  for (const n of ['gates-fpga', 'breadboard-fpga']) {
     await ok('new_project_from_example', { name: `${n}C`, example: n, mode: 'circuit' });
     const s = await ok('simulate', { project: `${n}C`, time_ns: 5000 });
     assert.deepEqual(s.text.split('\n').filter(l => /WARNING|ERROR|FAILURE/.test(l)), [], `${n}: ${s.text.slice(0, 400)}`);

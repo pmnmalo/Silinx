@@ -15,7 +15,7 @@ const STEPS = ['synth', 'translate', 'map', 'par', 'trce'];
 
 // blinky's project with its PERIOD line changed by edit (the UCF's text)
 async function build(name, edit) {
-  const { dir, project } = exampleProject('blinky', { board: 'basys2', variant: '250' }, path.join(tmp, name));
+  const { dir, project } = exampleProject('blinky-fpga', { board: 'basys2', variant: '250' }, path.join(tmp, name));
   const ucf = path.join(dir, project.constraints);
   fs.writeFileSync(ucf, edit(fs.readFileSync(ucf, 'utf8')));
   const job = await silinxFlow(dir, project, STEPS);

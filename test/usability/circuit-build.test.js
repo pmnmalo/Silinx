@@ -1,5 +1,5 @@
 // Usability (#5148, part 3): a digital circuit built on the breadboard as a person builds it, on the breadboard example
-// (examples/breadboard): an IC placed from the parts panel, powered with two wires to the rails, linked to the circuit
+// (examples/breadboard-fpga): an IC placed from the parts panel, powered with two wires to the rails, linked to the circuit
 // by a wire from another IC's output; the breadboard dragged and turned with everything on it (the
 // nets kept; a turn onto the leads of the parts beside it refused, #5162); a short circuit and a floating input made on purpose, said by Check, and undone. After every step the
 // circuit's invariants (lib/circ-invariants.js: its check's errors, the wires that were attached still attached, the
@@ -21,7 +21,7 @@ let n = 0;
 
 async function breadboard(page, title) {
   const name = `UsabCirc${++n}`;
-  await makeProject(env, { name, template: 'breadboard' });
+  await makeProject(env, { name, template: 'breadboard-fpga' });
   await page.openProject(name);
   const s = new Session(page, env, { file: FILE, title, kit: CIRC_KIT });
   await s.open('src/breadboard.circ.json');

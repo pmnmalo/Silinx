@@ -74,7 +74,7 @@ async function inPortuguese(page, text, what) {
 }
 
 uiTest('#2697 the HDL generated from a drawing and a truth table\'s schematic: "Read-only, generated from …" at the right of the toolbar', E, async (page) => {
-  await makeProject(env, { name: 'RoNoteHdl', template: 'gates' });
+  await makeProject(env, { name: 'RoNoteHdl', template: 'gates-fpga' });
   await page.openProject('RoNoteHdl');
   await page.eval(() => window.SilinxApp.openFile('src/gates.vhd'));
   await page.waitFor(() => window.Silinx.active?.id === 'file:src/gates.vhd' && document.querySelector('.doc:not([hidden]) .editor-bar .gen-banner.read-only'), [], { what: 'the generated HDL' });

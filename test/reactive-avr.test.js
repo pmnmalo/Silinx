@@ -85,7 +85,7 @@ for (const lang of ['c', 'cpp']) {
 
 test('the node\'s sketch of two drawings (core/reactive-c-main.js): each tick, every TICK_MS of millis(), both drawings\' outputs their models\'', { skip: SKIP, timeout: 300000 }, async () => {
   await loadAvr8js();
-  const [a, b] = [modelOf('fsm', readJson('examples/traffic/src/traffic.fsm.json')), modelOf('pn', readJson('examples/lock/src/alarm.pn.json'))];
+  const [a, b] = [modelOf('fsm', readJson('examples/traffic-fpga/src/traffic.fsm.json')), modelOf('pn', readJson('examples/lock-fpga/src/alarm.pn.json'))];
   const ga = generateUnit(a);
   // (the second one on the pins the first leaves free: none taken twice)
   const used = new Set(Object.values(ga.pins).flat());

@@ -52,7 +52,7 @@ test('#689 two wires with the same net name: one net (no warnings); different na
   assert.notEqual(apart.wireNet.get('W2'), apart.wireNet.get('W3'));
   assert.deepEqual(apart.diagnostics.map(d => d.message).sort(), ["net 's' connects only U1.O", "net 't' connects only U2.I", "net 't' has no driver (read by U2.I)"]);
   // the gates example connects its nets by name this way (a, b, c, d, prime_sop, prime_nand on two wires each)
-  const gates = JSON.parse(fs.readFileSync(new URL('../examples/gates/src/gates.sch.json', import.meta.url), 'utf8'));
+  const gates = JSON.parse(fs.readFileSync(new URL('../examples/gates-fpga/src/gates.sch.json', import.meta.url), 'utf8'));
   const gn = netlist(gates);
   for (const name of ['a', 'b', 'c', 'd', 'prime_sop', 'prime_nand']) {
     const ls = gates.labels.filter(l => l.net === name);

@@ -39,8 +39,8 @@ const FIELDS = 'input[type=text], input:not([type]), select';
 
 for (const theme of ['light', 'dark']) {
   uiTest(`#1409 the dialogs alike (${theme}): the app's, SSim's, Symbol Info; a list's rows; the summary's cards`, E, async (page) => {
-    await makeProject(env, { name: `Dlg-${theme}`, template: 'blinky' });
-    await makeProject(env, { name: `DlgSch-${theme}`, template: 'gates' });
+    await makeProject(env, { name: `Dlg-${theme}`, template: 'blinky-fpga' });
+    await makeProject(env, { name: `DlgSch-${theme}`, template: 'gates-fpga' });
     await page.setViewport(1440, 900);
     await boot(page, { theme });
     await page.openProject(`Dlg-${theme}`);

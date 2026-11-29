@@ -31,7 +31,7 @@ async function noWarnings(page) {
 // #1023: the programming panel as wide as its document, the chain and Program FPGA too, at a desktop's and a
 // laptop's width; in every interface (the Tasks one's was 920 px at most)
 uiTest('#1023 Program: the panel uses the whole width available, in every interface', E, async (page) => {
-  await makeProject(env, { name: 'ProgWide', template: 'gates' });
+  await makeProject(env, { name: 'ProgWide', template: 'gates-fpga' });
   const W = () => page.eval(() => {
     const doc = document.querySelector('#workspace > .doc:not([hidden])'), p = doc.querySelector(':scope > .page');
     const w = (e) => Math.round(e.getBoundingClientRect().width), cs = getComputedStyle(p);
@@ -81,7 +81,7 @@ const programmed = (page) => page.eval(() => window.__programmed);
 // design, then programs it; a file up to date programs at once; one older than the sources is asked about again
 uiTest('#1024 Program FPGA with no programming file, or an old one: implement first (Yes), or nothing (No); in Portuguese', E, async (page) => {
   await env.server.api('PUT', '/api/toolchain', { mode: 'silinx' });
-  await makeProject(env, { name: 'ProgImpl', template: 'gates' });
+  await makeProject(env, { name: 'ProgImpl', template: 'gates-fpga' });
   const ask = ['Program FPGA', "There is no programming file of 'gates' yet.", 'Implement the design first? When it ends without errors, the FPGA is programmed.', 'Yes', 'No'];
   for (const ui of UI_INTERFACES) {
     await useInterface(page, ui);
@@ -152,7 +152,7 @@ uiTest('#1024 Program FPGA with no programming file, or an old one: implement fi
 // #1025: the PROM selected in the chain: Program PROM and every other operation shown at once, no More…, in every
 // interface; in Portuguese
 uiTest('#1025 Program PROM: every operation shown, no More…; in Portuguese', E, async (page) => {
-  await makeProject(env, { name: 'ProgProm', template: 'gates' });
+  await makeProject(env, { name: 'ProgProm', template: 'gates-fpga' });
   const prom = () => page.eval(() => {
     const p = document.querySelector('#workspace > .doc:not([hidden]) > .page'), vis = (e) => e.getClientRects().length > 0;
     return { buttons: [...p.querySelectorAll('.prom-box .btn')].filter(vis).map((b) => b.textContent),
@@ -181,7 +181,7 @@ uiTest('#1025 Program PROM: every operation shown, no More…; in Portuguese', E
 // #4683: a Zynq-7000 board's chain (the Zybo Z7's): TDI, the ARM DAP (bypass), the PL's FPGA, selected, its .bit; in every
 // interface
 uiTest('#4683 Program: the Zybo Z7\'s chain, the ARM DAP in bypass and the FPGA (its PL) selected with its .bit', E, async (page) => {
-  await makeProject(env, { name: 'ProgZybo', template: 'gates', board: 'zybo-z7', device: { family: 'zynq', part: 'xc7z020', package: 'clg400', speed: '-1' } });
+  await makeProject(env, { name: 'ProgZybo', template: 'gates-fpga', board: 'zybo-z7', device: { family: 'zynq', part: 'xc7z020', package: 'clg400', speed: '-1' } });
   const chain = () => page.eval(() => [...document.querySelectorAll('#workspace > .doc:not([hidden]) .impact-chain .impact-dev')]
     .map((d) => [d.querySelector('.chipbox').textContent, d.children[1].textContent, d.children[2].textContent, d.classList.contains('sel')]));
   for (const ui of UI_INTERFACES) {
@@ -197,7 +197,7 @@ uiTest('#4683 Program: the Zybo Z7\'s chain, the ARM DAP in bypass and the FPGA 
 // #5080: the Basys2's chain as a real one scans (TDI, the XC3S250E, the XCF02S, TDO): the FPGA position 1, selected, its
 // .bit; the PROM position 2; in every interface
 uiTest('#5080 Program: the Basys2\'s chain, the FPGA at position 1 (selected, its .bit) and the XCF02S PROM at position 2', E, async (page) => {
-  await makeProject(env, { name: 'ProgChain', template: 'gates' });
+  await makeProject(env, { name: 'ProgChain', template: 'gates-fpga' });
   const chain = () => page.eval(() => [...document.querySelectorAll('#workspace > .doc:not([hidden]) .impact-chain .impact-dev')]
     .map((d) => [d.querySelector('.chipbox').textContent, d.children[2].textContent, d.classList.contains('sel')]));
   for (const ui of UI_INTERFACES) {
@@ -214,8 +214,8 @@ uiTest('#5080 Program: the Basys2\'s chain, the FPGA at position 1 (selected, it
 // #3711: on a board whose maker's tool writes its flash over its USB (the Mimas V2), the panel's note says that first:
 // the tool, build/<top>_prom.bin and its command; a Basys2's note has no such line; in every interface
 uiTest('#3711 Program: on the Mimas V2, the note says how to program its flash with MimasV2Config and the .bin', E, async (page) => {
-  await makeProject(env, { name: 'ProgMimas', template: 'gates', board: 'mimas-v2', device: { family: 'spartan6', part: 'xc6slx9', package: 'csg324', speed: '-2' } });
-  await makeProject(env, { name: 'ProgBasys', template: 'gates' });
+  await makeProject(env, { name: 'ProgMimas', template: 'gates-fpga', board: 'mimas-v2', device: { family: 'spartan6', part: 'xc6slx9', package: 'csg324', speed: '-2' } });
+  await makeProject(env, { name: 'ProgBasys', template: 'gates-fpga' });
   const note = () => page.eval(() => document.querySelector('#workspace > .doc:not([hidden]) .note-box')?.textContent || '');
   for (const ui of UI_INTERFACES) {
     await useInterface(page, ui);

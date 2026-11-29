@@ -52,7 +52,7 @@ test('renameProblem: New Project\'s rule, the same name, a clash in any case; a 
 });
 
 test('the server: a project renamed, its folder moved whole (its files, its .xise, silinx.json\'s name), listed under its new name', async () => {
-  await P.createProject({ name: 'r1', template: 'blinky' });
+  await P.createProject({ name: 'r1', template: 'blinky-fpga' });
   const dir = P.projectDir('r1');
   fs.writeFileSync(path.join(dir, 'r1.xise'), '<project/>\n');
   fs.mkdirSync(path.join(dir, 'build'), { recursive: true });
@@ -93,7 +93,7 @@ test('the server: a change of case alone (through a hidden name)', async () => {
 });
 
 test('the server: a failure in the middle moves everything back, the old project as it was', async () => {
-  await P.createProject({ name: 'f1', template: 'gates' });
+  await P.createProject({ name: 'f1', template: 'gates-fpga' });
   fs.writeFileSync(path.join(P.projectDir('f1'), 'f1.xise'), '<project/>\n');
   const was = tree(P.projectDir('f1')), text = fs.readFileSync(path.join(P.projectDir('f1'), 'silinx.json'), 'utf8');
   P.RENAME_TESTING.failAt = 'moved';
@@ -109,7 +109,7 @@ test('the server: a failure in the middle moves everything back, the old project
 // #4760: a failure at each step moves everything back; an undo that fails too is said (never the first error alone, as
 // if nothing had changed), with what it left and no path of the server's
 test('#4760 the server: a failure at each step undone; an undo that fails said, with what it left', async () => {
-  await P.createProject({ name: 'u1', template: 'gates' });
+  await P.createProject({ name: 'u1', template: 'gates-fpga' });
   fs.writeFileSync(path.join(P.projectDir('u1'), 'u1.xise'), '<project/>\n');
   const was = tree(P.projectDir('u1')), text = fs.readFileSync(path.join(P.projectDir('u1'), 'silinx.json'), 'utf8');
   for (const at of ['moved', 'mark', 'files', 'json']) {
@@ -128,7 +128,7 @@ test('#4760 the server: a failure at each step undone; an undo that fails said, 
 });
 
 test('the server: a git project, its .git moved with it, its remote and its history kept; the workspace repository\'s trust mark follows it', { skip: !hasGit && 'no git' }, async () => {
-  await P.createProject({ name: 'g1', template: 'blinky' });
+  await P.createProject({ name: 'g1', template: 'blinky-fpga' });
   const dir = P.projectDir('g1');
   const git = (cwd, ...a) => execFileSync('git', a, { cwd, encoding: 'utf8', env: { ...process.env, GIT_AUTHOR_NAME: 't', GIT_AUTHOR_EMAIL: 't@t', GIT_COMMITTER_NAME: 't', GIT_COMMITTER_EMAIL: 't@t' } }).trim();
   git(dir, 'init', '-q');

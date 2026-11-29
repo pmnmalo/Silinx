@@ -349,7 +349,7 @@ test('GitHub\'s refusals: a sign-in no longer valid, no permission to push, GitH
 test('pull merges a drawing changed on both sides by its objects (#3197): at once for different objects, by the choices for the same one; its HDL made again', async () => {
   const fs = await import('node:fs');
   const path = await import('node:path');
-  const dir = path.join(import.meta.dirname, '..', 'examples', 'traffic');
+  const dir = path.join(import.meta.dirname, '..', 'examples', 'traffic-fpga');
   const files = {};
   const walk = (base) => { for (const e of fs.readdirSync(path.join(dir, base), { withFileTypes: true })) { const rel = base ? `${base}/${e.name}` : e.name; if (e.isDirectory()) walk(rel); else files[rel] = fs.readFileSync(path.join(dir, rel), 'utf8'); } };
   walk('');

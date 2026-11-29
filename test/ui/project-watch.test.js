@@ -97,7 +97,7 @@ uiTest('#2843 a source changed in the editor and on disk: which to keep asked, e
 });
 
 uiTest('#2843 a run made outside the page: the processes\' marks and the Design Summary updated', E, async (page) => {
-  await makeProject(env, { name: 'RunOut', template: 'blinky', board: 'basys2' });
+  await makeProject(env, { name: 'RunOut', template: 'blinky-fpga', board: 'basys2' });
   await page.openProject('RunOut');
   const top = await page.eval(() => window.SilinxApp.S.project.top);
   await page.eval(() => window.SilinxApp.openSummary());

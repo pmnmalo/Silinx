@@ -43,7 +43,7 @@ const same = async (page, fp, what) => {
 const settle = (page) => new Promise((r) => setTimeout(r, 600)).then(() => board(page));
 
 uiTest('#4002 a viewer follows the owner\'s Board Emulator: its switches and a button, the LEDs, pause and rate; its own click browses alone', E, async (page) => {
-  await makeProject(env, { name: 'GatesEmu', template: 'gates' });
+  await makeProject(env, { name: 'GatesEmu', template: 'gates-fpga' });
   await page.openProject('GatesEmu');
   const link = await page.eval(async () => { const m = await import('/js/collab-share.js'); await m.startSharing('Ana'); return m.sharedLink(); });
   const fp = await join(link, 'Rui');

@@ -80,7 +80,7 @@ test('#5488 a System project cloned from git: its node folders; a state diagram 
   assert.deepEqual(await checked('uc'), [WARN]);
   // a state diagram in the Arduino's folder, committed, then a state moved: diffed by its objects
   const FSM = 'uno/lock.fsm.json';
-  const lock = JSON.parse(fs.readFileSync(path.join(ROOT, 'examples', 'lock', 'src', 'lock.fsm.json'), 'utf8'));
+  const lock = JSON.parse(fs.readFileSync(path.join(ROOT, 'examples', 'lock-fpga', 'src', 'lock.fsm.json'), 'utf8'));
   delete lock.generatedFile;
   await ok('write_file', { project: 'uc', path: FSM, text: `${JSON.stringify(lock, null, 2)}\n` });
   const c = await ok('git', { action: 'commit', project: 'uc', message: 'A lock' });

@@ -34,10 +34,10 @@ const injected = (page) => page.eval(() => ({
 uiTest('#2830 a markup payload in every text field of every drawing kind and of an HDL source is shown as text, never as markup', E, async (page) => {
   const pn = newPetri('ctl');
   const drawings = {
-    'src/gates.sch.json': poison(await example('gates/src/gates.sch.json')),
-    'src/traffic.fsm.json': poison(await example('traffic/src/traffic.fsm.json')),
-    'src/lamps.bool.json': poison(await example('traffic/src/lamps.bool.json')),
-    'src/speed_ctrl.asm.json': poison(await example('blinky/src/speed_ctrl.asm.json')),
+    'src/gates.sch.json': poison(await example('gates-fpga/src/gates.sch.json')),
+    'src/traffic.fsm.json': poison(await example('traffic-fpga/src/traffic.fsm.json')),
+    'src/lamps.bool.json': poison(await example('traffic-fpga/src/lamps.bool.json')),
+    'src/speed_ctrl.asm.json': poison(await example('blinky-fpga/src/speed_ctrl.asm.json')),
     'src/ctl.pn.json': poison(pn),
   };
   const files = Object.fromEntries(Object.entries(drawings).map(([p, d]) => [p, JSON.stringify({ ...d, generatedFile: undefined }, null, 2)]));

@@ -33,14 +33,14 @@ test('reportLine: ok with the checks\' counts, FAILED with each error; the open 
 });
 
 test('npm run check:xc7 on gates on the Basys 3, and on its project folder: every check passed, no warning; a project whose XDC moved a pin after its build: FAILED', async () => {
-  const r = spawnSync(process.execPath, [SCRIPT, '--boards', 'basys3', '--filter', '^gates$'], { encoding: 'utf8' });
+  const r = spawnSync(process.execPath, [SCRIPT, '--boards', 'basys3', '--filter', '^gates-fpga$'], { encoding: 'utf8' });
   assert.equal(r.status, 0, r.stderr);
-  assert.deepEqual(r.stdout.trim().split('\n'), ['basys3-gates: ok (4974 frames fasm2frames\', round trip by bits: the FASM\'s 107 bits, 186 features read back; 6 pins)', 'all checks passed']);
+  assert.deepEqual(r.stdout.trim().split('\n'), ['basys3-gates-fpga: ok (4974 frames fasm2frames\', round trip by bits: the FASM\'s 107 bits, 186 features read back; 6 pins)', 'all checks passed']);
   assert.equal(r.stderr, '');
   // a built project, its XDC's first pin moved to another IOB: the .bit's checked against it
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'silinx-check-xc7-'));
   try {
-    const { dir, project } = exampleProject('gates', { board: 'basys3' }, tmp);
+    const { dir, project } = exampleProject('gates-fpga', { board: 'basys3' }, tmp);
     const job = { log: () => {}, result: null, cancelled: false, procs: new Set() };
     await runOpenImplementation(job, { project, projectDir: dir, steps: ['synth', 'translate', 'par', 'trce', 'bitgen'] });
     assert.equal((await checkBuild(dir, project, 'xc7a35tcpg236-1')).ok, true);

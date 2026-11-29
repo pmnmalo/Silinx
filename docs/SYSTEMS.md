@@ -756,9 +756,9 @@ confirmed by #4696's benchmark in a Worker:
 | Run | Speed |
 |---|---|
 | avr8js alone (ATmega328P at 16 MHz) | 9× real time |
-| the compiled engine, the `uart` example at 50 MHz, in a batch | 2.2× real time |
+| the compiled engine, the `uart-fpga` example at 50 MHz, in a batch | 2.2× real time |
 | the event-driven engine, the same design | 184,000 cycles a second, about 0.004× real time |
-| **an AVR and the `uart` example's FPGA**, linked by UART at 9600 baud, echoing bytes in a closed loop | 0.5× to 0.9× real time (window 1 to 10 µs), every byte right |
+| **an AVR and the `uart-fpga` example's FPGA**, linked by UART at 9600 baud, echoing bytes in a closed loop | 0.5× to 0.9× real time (window 1 to 10 µs), every byte right |
 | the same at 115,200 baud | 0.45× to 0.5× real time (window 0.5 to 1 µs) |
 | rp2040js running MicroPython's real Pico firmware | about 0.8× real time; boot to the REPL in about 60 ms |
 | MicroPython in WebAssembly (Chrome) | 300,000 loop iterations in 15 ms; 5 million line events a second with `sys.settrace` |
@@ -1293,7 +1293,7 @@ The local server does the same for the MCP's `serial_terminal` (`server/serial-m
 7. **`uart-fpga-pic24`** (#5484). The PIC24 course's board, the Explorer 16/32, with an FPGA: the PIC24 writes its title on
    its LCD, sends "Hi from PIC24!" over UART (UART2 on the USB-UART's pins through PPS, 9600 baud), and shows on the
    LCD's second row each byte the FPGA echoes back or sends (its BTN0: "Hello from Silinx!"), the last one on its LEDs;
-   the FPGA (the uart example's module) shows them on its LEDs. Both sides are at 3.3 V: no level shifter. Its firmware
+   the FPGA (the uart-fpga example's module) shows them on its LEDs. Both sides are at 3.3 V: no level shifter. Its firmware
    is `pic/lcd_uart.asm`, assembled into `pic/lcd_uart.hex` by the tests' assembler (XC16 is #5482's). It teaches
    PPS, a UART polled while it sends (its 4-byte receive buffer) and a character LCD through the PMP.
 8. **`adc-pmod`** (#5384). A Basys 2 reads a Digilent Pmod AD1 on its JA header over SPI and shows the 12-bit code in
@@ -1309,7 +1309,7 @@ The local server does the same for the MCP's `serial_terminal` (`server/serial-m
    `busio`, `board` and `digitalio` and its CIRCUITPY drive.
 10. **`uart-fpga-esp32`** (#5495). An ESP32 DevKitC in MicroPython with an FPGA: its `esp/main.py` sends "Hello from ESP32!"
     over UART (UART(2), GPIO17 and GPIO16, 9600 baud) and prints each byte it receives, the FPGA's echo and its BTN0's
-    "Hello from Silinx!", in its console; the FPGA (the uart example's module) shows them on its LEDs. Both sides at 3.3 V.
+    "Hello from Silinx!", in its console; the FPGA (the uart-fpga example's module) shows them on its LEDs. Both sides at 3.3 V.
     It teaches a UART from Python, the same program on the real board.
 11. **`uart-zynq`** (#4687). A Zybo Z7 alone, its two sides in one node. Its PL (`zybo/leds.vhd`): LD0–LD2 follow
     SW0–SW2, LD3 blinks from the 125 MHz clock. Its PS's program (`zybo/ps/main.c`, the starter) says "Hello from the

@@ -15,7 +15,7 @@ before(async () => { env = await setupUi(); });
 after(async () => { await env?.teardown?.(); });
 const E = () => env;
 
-const FSM = fs.readFileSync(path.join(ROOT, 'examples/traffic/src/traffic.fsm.json'), 'utf8');
+const FSM = fs.readFileSync(path.join(ROOT, 'examples/traffic-fpga/src/traffic.fsm.json'), 'utf8');
 const HDL = p => `ERROR: ${p}: a design and simulation project has drawings only: choose a board in Design Properties to add HDL sources`;
 
 // what the interface shows of the open project: the Design pane's rows and badges, the Files tab, the menus, the toolbars, the tasks

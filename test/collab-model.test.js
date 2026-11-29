@@ -445,7 +445,7 @@ test('a Petri net\'s generated HDL: identical from both sides\' merged net, comp
 
 // ---- the schematic (#3183's last editor): its symbols, wires, net names, I/O markers and graphics
 const S = 'src/gates.sch.json';
-const gates = () => normalizeDoc(JSON.parse(fs.readFileSync(new URL('../examples/gates/src/gates.sch.json', import.meta.url), 'utf8')));
+const gates = () => normalizeDoc(JSON.parse(fs.readFileSync(new URL('../examples/gates-fpga/src/gates.sch.json', import.meta.url), 'utf8')));
 const smodel = (doc) => drawingModel(doc, S).model;
 const smut = (doc, fn) => { const m = structuredClone(smodel(doc)); fn(m); return m; };
 const byId = (l, id) => l.find((x) => x.id === id);
@@ -531,7 +531,7 @@ test('#4203 a circuit, two participants: a part moved and a wire\'s colour chang
   const { normalizeCircuit } = await import('../core/circuit.js');
   const { checkCircuit } = await import('../core/circuit-check.js');
   const { generateCircuit } = await import('../core/circuit-hdl.js');
-  const src = JSON.parse(fs.readFileSync(new URL('../examples/breadboard/src/breadboard.circ.json', import.meta.url), 'utf8'));
+  const src = JSON.parse(fs.readFileSync(new URL('../examples/breadboard-fpga/src/breadboard.circ.json', import.meta.url), 'utf8'));
   const { a, b, hold, release } = pair();
   putDrawing(a, C, src);
   assert.deepEqual(cmodel(b), normalizeCircuit(src));

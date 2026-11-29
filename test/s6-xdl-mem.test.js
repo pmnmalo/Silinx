@@ -113,7 +113,7 @@ endmodule`);
   assert.deepEqual(p.phys.warnings, []);
   // micro80's register bank on both boards
   for (const board of ['nexys3', 'atlys']) {
-    const d = await s6Example('micro80', board);
+    const d = await s6Example('micro80-fpga', board);
     const banks = d.phys.insts.flatMap((x, k) => (/rbank/.test(x.name) ? [k] : []));
     assert.equal(banks.length, 2);
     for (const k of banks) assert.deepEqual(d.phys.nets.filter(n => n.loads?.some(l => l.inst === k && /^D[IX]$/.test(l.pin))).map(n => [n.name, n.loads.filter(l => l.inst === k && /^D[IX]$/.test(l.pin)).map(l => l.pin).sort()]), [['GLOBAL_LOGIC0', ['DI', 'DX']]], board);

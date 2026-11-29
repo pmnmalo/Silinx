@@ -18,7 +18,7 @@ const { NODE_CODEC } = await import('../server/impl-routes.js');
 const names = async zip => (await readZip(zip, NODE_CODEC)).map(e => e.path).sort();
 
 test('exportProjectZip: a Xilinx ISE project (the schematic as an ISE schematic), a Silinx one as it is', async () => {
-  await P.createProject({ name: 'gates', template: 'gates' });
+  await P.createProject({ name: 'gates', template: 'gates-fpga' });
   const x = await exportProjectZip(P, 'gates');
   assert.equal(x.file, 'gates.zip');
   assert.deepEqual(x.warnings, []);
@@ -115,7 +115,7 @@ test('#4356 importProjectEntries: a constraints file of its own not in the zip i
 // #4760: a listed file missing, a schematic not read: said in the export's warnings, not left out silently (an
 // import's silinx.json that is not JSON: #4755's)
 test('#4760 exportProjectZip: a file left out said, a schematic not read said', async () => {
-  await P.createProject({ name: 'gz', template: 'gates' });
+  await P.createProject({ name: 'gz', template: 'gates-fpga' });
   await P.updateProject('gz', p => ({ ...p, files: [...p.files, { path: 'src/gone.vhd' }] }));
   fs.writeFileSync(`${P.projectDir('gz')}/src/broken.sch.json`, '{ not json');
   const x = await exportProjectZip(P, 'gz');
@@ -126,7 +126,7 @@ test('#4760 exportProjectZip: a file left out said, a schematic not read said', 
 // #5253 regression: a Silinx zip's sources were counted among its other files too ("3 source file(s), 3 other file(s)"
 // for 3 files): its other files are those that are neither its sources nor its constraints, as an ISE import's
 test('#5253 importProjectEntries: the other files are neither the sources nor the constraints, a Silinx zip\'s, a folder\'s and an ISE zip\'s', async () => {
-  await P.createProject({ name: 'cnt5253', template: 'gates' });
+  await P.createProject({ name: 'cnt5253', template: 'gates-fpga' });
   fs.writeFileSync(`${P.projectDir('cnt5253')}/notes.txt`, 'notes\n');
   const back = async (to, kind) => importProjectEntries(P, to, await gateZip((await exportProjectZip(P, 'cnt5253', kind)).zip, NODE_CODEC), m => new Error(m));
   const count = r => [r.project.files.map(f => f.path).sort(), r.project.constraints, r.extra.sort(), r.missing, r.warnings];

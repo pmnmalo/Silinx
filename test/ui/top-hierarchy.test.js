@@ -28,7 +28,7 @@ const leftOut = top => `WARNING:Silinx - "src/broken.vhd": not in the hierarchy 
 const problems = async (page, from) => (await page.consoleText()).split('\n').slice(from).filter(l => /^(WARNING|ERROR)/.test(l));
 
 async function open(page, name, files) {
-  await makeProject(env, { name, template: 'blinky', files });
+  await makeProject(env, { name, template: 'blinky-fpga', files });
   const pj = await env.server.api('GET', `/api/projects/${name}`);
   delete pj.fileTree;
   await env.server.api('PUT', `/api/projects/${name}`, { ...pj, synthTool: 'silinx' });   // (the Silinx toolchain: no ISE here)
@@ -63,7 +63,7 @@ uiTest('#4421 a broken module outside the top\'s hierarchy: Check Syntax says it
 });
 
 uiTest('#4421 a broken module inside the top\'s hierarchy still stops Synthesize and the Board Emulator', E, async (page) => {
-  const knight = fs.readFileSync(path.join(ROOT, 'examples/blinky/src/knight.vhd'), 'utf8').replace(/end\s+Behavioral\s*;\s*$/i, 'x <= ;\n$&');
+  const knight = fs.readFileSync(path.join(ROOT, 'examples/blinky-fpga/src/knight.vhd'), 'utf8').replace(/end\s+Behavioral\s*;\s*$/i, 'x <= ;\n$&');
   await open(page, 'Inside', { 'src/broken.vhd': BROKEN, 'src/knight.vhd': knight });
   let from = await lines(page);
   await page.eval(async () => (await import('/js/implement.js')).runImpl('top', ['synth']));

@@ -60,7 +60,7 @@ async function place(files, router) {
   } finally { memories = null; }
 }
 
-for (const name of ['blinky', 'vga']) {
+for (const name of ['blinky-fpga', 'vga-fpga']) {
   test(`${name} on the Nexys A7 (xc7a100t): router2 within ${LIMITS.router2 / MB} MB of WebAssembly memory, router1 within ${LIMITS.router1 / MB} MB; routed with no warning (#3669)`, { timeout: 600_000 }, async () => {
     const files = await design(name);
     for (const router of ['router2', 'router1']) {

@@ -24,7 +24,7 @@ const SYS = JSON.stringify({ format: 'silinx-system', version: 2, name: 'emu', n
 const emu = (page) => page.eval(() => window.SilinxApp.findDoc('sysemu:emu.sys.json')?.emulator?.state() ?? null);
 
 uiTest('#5322 Emulate: a circuit node drawn beside the board, its switch clicked presses the FPGA\'s button, its LED lit as LD0; Portuguese', E, async (page) => {
-  await makeProject(env, { name: 'CoEmuCirc', template: 'uart', files: { 'emu.sys.json': SYS, 'src/bench.circ.json': JSON.stringify(BENCH, null, 2) } });
+  await makeProject(env, { name: 'CoEmuCirc', template: 'uart-fpga', files: { 'emu.sys.json': SYS, 'src/bench.circ.json': JSON.stringify(BENCH, null, 2) } });
   const pj = await env.server.api('GET', '/api/projects/CoEmuCirc');
   delete pj.fileTree;
   await env.server.api('PUT', '/api/projects/CoEmuCirc', { ...pj, profile: 'system', board: null, constraints: null, top: null });

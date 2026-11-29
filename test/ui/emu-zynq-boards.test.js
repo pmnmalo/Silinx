@@ -181,7 +181,7 @@ async function exampleOn(page, name, board, part) {
 const moduleTexts = (page) => page.eval(() => [...document.querySelectorAll('.doc:not([hidden]) .emu-pcb-art g[data-module="io"] text')].map((t) => t.textContent));
 
 uiTest('#5641 stopwatch on the Zybo Z7: its display and LD4..LD7 on a breadboard under the board, named with their Pmods, wired; hidden as a module, the room given back', E, async (page) => {
-  await exampleOn(page, 'stopwatch', 'zybo-z7');
+  await exampleOn(page, 'stopwatch-fpga', 'zybo-z7');
   const g = await geometry(page);
   assert.deepEqual([g.W, g.H], [900, 614 + 186]);
   // the 4 digits (AN3..AN0) and LD7..LD4 left to right under the board, the board's own parts as they were
@@ -210,7 +210,7 @@ uiTest('#5641 stopwatch on the Zybo Z7: its display and LD4..LD7 on a breadboard
 });
 
 uiTest('#5641 micro80 on the Arty Z7: its display, LD4..LD7 and SW2..SW7 on the breadboard, each on its Pmods', E, async (page) => {
-  await exampleOn(page, 'micro80', 'arty-z7');
+  await exampleOn(page, 'micro80-fpga', 'arty-z7');
   const g = await geometry(page);
   assert.deepEqual([g.W, g.H], [900, 675 + 186]);
   assert.ok(leftToRight(g, ['an3', 'an0', 'ld7', 'ld4', 'sw7', 'sw2']) && g.sw7.h > 1.5 * g.sw7.w && g.sw7.y > 675, JSON.stringify(g));
@@ -223,7 +223,7 @@ uiTest('#5641 micro80 on the Arty Z7: its display, LD4..LD7 and SW2..SW7 on the 
 });
 
 uiTest('#5641 stopwatch on the Arty S7 (no drawing: rows of parts): its display and LD4..LD7 on its Pmods shown, named as the board\'s', E, async (page) => {
-  await exampleOn(page, 'stopwatch', 'arty-s7');
+  await exampleOn(page, 'stopwatch-fpga', 'arty-s7');
   assert.deepEqual(await page.eval(() => {
     const b = document.querySelector('.doc:not([hidden]) .emu-board');
     return [b.querySelectorAll('svg[viewBox="0 0 44 64"]').length, [...b.querySelectorAll('.emu-cell .res')].map((r) => r.textContent).filter((t) => /^LD[4-7]$/.test(t))];

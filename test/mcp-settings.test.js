@@ -43,7 +43,7 @@ test('list_devices: the boards with their variants, the devices by family', asyn
 });
 
 test('set_design_properties: another board and its variant, its pins written into the constraints', async () => {
-  await ok('new_project_from_example', { name: 'b1', example: 'blinky' });
+  await ok('new_project_from_example', { name: 'b1', example: 'blinky-fpga' });
   const r = await ok('set_design_properties', { project: 'b1', board: 'nexys2', variant: '1200', update_constraints: true });
   assert.equal(r.text, 'Device set to xc3s1200e-4-fg320 (board nexys2); synthesis tool of Toolchain Settings; constraints/top.ucf written from the nexys2\'s pins.');
   assert.deepEqual(r.data.warnings, []);
@@ -58,7 +58,7 @@ test('set_design_properties: another board and its variant, its pins written int
 });
 
 test('set_design_properties: a device with no board, the pins to check; the synthesis tool', async () => {
-  await ok('new_project_from_example', { name: 'b2', example: 'blinky' });
+  await ok('new_project_from_example', { name: 'b2', example: 'blinky-fpga' });
   const r = await ok('set_design_properties', { project: 'b2', board: 'none', part: 'xc3s100e', package: 'vq100', speed: '-4', synth_tool: 'xst' });
   // (the warning after the device, as the interface's console says them)
   assert.equal(r.text, 'Device set to xc3s100e-4-vq100; synthesis tool xst.\nWARNING: check the pin locations in constraints/top.ucf — they must exist on the VQ100 package.');
@@ -73,7 +73,7 @@ test('set_design_properties: a device with no board, the pins to check; the synt
 });
 
 test('set_design_properties: an iCE40, its constraints a PCF, the Silinx toolchain only', async () => {
-  await ok('new_project_from_example', { name: 'b3', example: 'blinky' });
+  await ok('new_project_from_example', { name: 'b3', example: 'blinky-fpga' });
   const r = await ok('set_design_properties', { project: 'b3', board: 'none', part: 'ice40hx1k', package: 'vq100' });
   assert.equal(r.text, 'WARNING: this device\'s constraints are PCF: constraints/top.pcf is the project\'s now, constraints/top.ucf was not converted.\nDevice set to ice40hx1k-vq100; synthesis tool silinx.');
   const pj = await P.readProject('b3');
@@ -92,7 +92,7 @@ test('set_design_properties: a new device checked against the design (its I/O pa
 });
 
 test('set_design_properties: the errors', async () => {
-  await ok('new_project_from_example', { name: 'b4', example: 'gates' });
+  await ok('new_project_from_example', { name: 'b4', example: 'gates-fpga' });
   await fails('set_design_properties', { project: 'b4' }, 'give board, part, package, speed, synth_tool or preferred_language');
   await fails('set_design_properties', { project: 'b4', board: 'basys2', part: 'xc3s100e' }, 'give a board or a device (part, package, speed), not both: a board\'s device is its own');
   await fails('set_design_properties', { project: 'b4', part: 'xc3s100e' }, 'the project\'s device is its board\'s (basys2): give board none to choose a device');
@@ -110,7 +110,7 @@ test('set_design_properties: the errors', async () => {
 });
 
 test('set_process_properties: the Optimization, the start-up clock; no place and route engine (#2137: nextpnr, the one engine)', async () => {
-  await ok('new_project_from_example', { name: 'p1', example: 'gates' });
+  await ok('new_project_from_example', { name: 'p1', example: 'gates-fpga' });
   // (a project saved by an earlier version with an engine, #2136: dropped on the next change)
   await P.updateProject('p1', p => ({ ...p, impl: { ...(p.impl || {}), engine: 'silinx' } }));
   const r = await ok('set_process_properties', { project: 'p1', optimization: 'area', startup_clock: 'cclk' });
@@ -142,8 +142,8 @@ test('#4828 new_project: the Optimization Fast; new_project_from_example the exa
   assert.match(xise, /xil_pn:name="Optimization Goal" xil_pn:value="Speed"/);
   assert.match(xise, /xil_pn:name="Optimization Effort" xil_pn:value="Normal"/);
   // a project from an example: the example's setting; a stored one kept
-  await ok('new_project_from_example', { name: 'nx', example: 'blinky' });
-  assert.deepEqual((await P.readProject('nx')).impl, JSON.parse(fs.readFileSync(path.join(import.meta.dirname, '../examples/blinky/silinx.json'), 'utf8')).impl);
+  await ok('new_project_from_example', { name: 'nx', example: 'blinky-fpga' });
+  assert.deepEqual((await P.readProject('nx')).impl, JSON.parse(fs.readFileSync(path.join(import.meta.dirname, '../examples/blinky-fpga/silinx.json'), 'utf8')).impl);
   await P.updateProject('nx', p => ({ ...p, impl: { optMode: 'Area', optLevel: 2, startupClk: 'JtagClk' } }));
   assert.equal((await ok('set_process_properties', { project: 'nx', startup_clock: 'jtag' })).text, 'nx: Optimization area, FPGA start-up clock jtag.');
   // a project stored with none (made before the Optimization): Fast, as before
@@ -156,7 +156,7 @@ test('#4828 new_project: the Optimization Fast; new_project_from_example the exa
 // Basys2, its values again; a board with the same values (Nexys2: 50 MHz, active high), nothing written or said; the
 // Mimas V2's display enables active low as the Basys2's: AN_LOW kept (#3884)
 test('#3710 set_design_properties: another board, its clock and inputs\' levels as the top\'s generics', async () => {
-  await ok('new_project_from_example', { name: 'clk3710', example: 'clock' });
+  await ok('new_project_from_example', { name: 'clk3710', example: 'clock-fpga' });
   const file = () => fs.readFileSync(path.join(P.projectDir('clk3710'), 'src/digital_clock.v'), 'utf8');
   const params = () => file().split('\n').filter(l => /parameter (CLK_HZ|BTN_LOW|SW_LOW|AN_LOW) /.test(l)).map(l => l.trim().replace(/\s*\/\/.*$/, ''));
   const r = await ok('set_design_properties', { project: 'clk3710', board: 'mimas-v2', update_constraints: true });
@@ -165,7 +165,7 @@ test('#3710 set_design_properties: another board, its clock and inputs\' levels 
   assert.deepEqual(params(), ['parameter CLK_HZ  = 100000000,', 'parameter BTN_LOW = 1,', 'parameter SW_LOW  = 1,', 'parameter AN_LOW  = 1']);
   const back = await ok('set_design_properties', { project: 'clk3710', board: 'basys2' });
   assert.deepEqual(back.data.generics, { file: 'src/digital_clock.v', CLK_HZ: 50_000_000, BTN_LOW: false, SW_LOW: false });
-  assert.equal(file(), fs.readFileSync(path.join(P.EXAMPLES_DIR, 'clock', 'src/digital_clock.v'), 'utf8'));
+  assert.equal(file(), fs.readFileSync(path.join(P.EXAMPLES_DIR, 'clock-fpga', 'src/digital_clock.v'), 'utf8'));
   const same = await ok('set_design_properties', { project: 'clk3710', board: 'nexys2' });
   assert.equal(same.data.generics, null);
   assert.ok(!/the defaults of its generics/.test(same.text), same.text);

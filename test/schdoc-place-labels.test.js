@@ -109,7 +109,7 @@ test('netLabels: names on the same points, on a pin, on another net\'s wire: the
 test('netLabels: the names of the largest example drawing placed in a fraction of the grid-per-name time', { timeout: 120000 }, async () => {
   // (micro80's: a ratio measured in the same process, netLabels' best of three runs against one of the reference: robust
   // to a loaded machine)
-  const big = (await drawings('micro80')).map(x => ({ ...x, ...labelInput(x.doc, x.modules) }))
+  const big = (await drawings('micro80-fpga')).map(x => ({ ...x, ...labelInput(x.doc, x.modules) }))
     .sort((a, b) => b.at.length * b.wires.length - a.at.length * a.wires.length)[0];
   const tNew = Math.min(...[0, 1, 2].map(() => timeOf(() => netLabels(big.doc, big.wires, big.at, big.modules))[1]));
   const tRef = timeOf(() => reference(big.doc, big.wires, big.at, big.modules))[1];

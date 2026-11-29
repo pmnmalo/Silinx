@@ -1,5 +1,5 @@
 {
-  "name": "breadboard",
+  "name": "breadboard-fpga",
   "version": 1,
   "device": {
     "family": "spartan3e",

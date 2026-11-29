@@ -21,7 +21,7 @@ const state = (page) => page.eval(() => window.SilinxApp.findDoc('sysemu:pic.sys
 const press = (page, part, type) => page.eval((e, p, t) => document.querySelector(`${e} [data-node=pic] .sys-exp-btn[data-part=${p}]`).dispatchEvent(new PointerEvent(t, { bubbles: true, pointerId: 1 })), EMU, part, type);
 
 uiTest('#5484 Emulate: the Explorer 16/32 drawn, its LCD\'s rows, S3 held lights D3, R6 and the temperature set; Portuguese', E, async (page) => {
-  await makeProject(env, { name: 'PicEmu', template: 'uart', files: { 'pic.sys.json': SYS, 'pic/explorer.hex': explorerHex() } });
+  await makeProject(env, { name: 'PicEmu', template: 'uart-fpga', files: { 'pic.sys.json': SYS, 'pic/explorer.hex': explorerHex() } });
   const pj = await env.server.api('GET', '/api/projects/PicEmu');
   delete pj.fileTree;
   await env.server.api('PUT', '/api/projects/PicEmu', { ...pj, profile: 'system', board: null, constraints: null, top: null });
@@ -119,7 +119,7 @@ uiTest('#5484 the uart-fpga-pic24 example emulated: the PIC24\'s hello echoed by
 // (#5618) each button pressed with the mouse where it is drawn (a real press: whatever is on top of it gets it), held, then
 // let go: the PIC24 reads it (its firmware lights the button's LED while its pin is 0), in the light and the dark theme
 uiTest('#5618 regression: the Explorer 16/32\'s buttons S3 to S6 clicked, then held and let go, with the mouse where they are drawn: the PIC24 reads each; light and dark', E, async (page) => {
-  await makeProject(env, { name: 'PicBtn', template: 'uart', files: { 'pic.sys.json': SYS.replace('pic/explorer.hex', 'pic/buttons.hex'), 'pic/buttons.hex': buttonsHex() } });
+  await makeProject(env, { name: 'PicBtn', template: 'uart-fpga', files: { 'pic.sys.json': SYS.replace('pic/explorer.hex', 'pic/buttons.hex'), 'pic/buttons.hex': buttonsHex() } });
   const pj = await env.server.api('GET', '/api/projects/PicBtn');
   delete pj.fileTree;
   await env.server.api('PUT', '/api/projects/PicBtn', { ...pj, profile: 'system', board: null, constraints: null, top: null });

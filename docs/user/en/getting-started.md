@@ -2,7 +2,7 @@
 
 [User's guide](README.md)
 
-![New Project: starting from the traffic example](../../images/new-project.webp)
+![New Project: starting from the traffic-fpga example](../../images/new-project.webp)
 
 No programming tools or git needed. **Way 1, in the browser, does it all**: Way 2 is another way of
 running the same Silinx, on your own computer.

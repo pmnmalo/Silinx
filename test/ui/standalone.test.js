@@ -148,7 +148,7 @@ uiTest('standalone edition (dist build): loads from file://, creates a project f
   // (#4702)
   assert.deepEqual(await page.eval(() => [...document.querySelector('.dlg-overlay .wiz-main select').options].map((o) => o.value)), ['empty', ...EXAMPLE_ORDER, ...CIRCUIT_ORDER, ...PROCESSOR_ORDER, ...SYSTEM_EXAMPLES]);
   await page.fill('.dlg-overlay .wiz-main input[type=text]', 'Solo');
-  await page.fill('.dlg-overlay .wiz-main select', 'blinky', { index: 0 });
+  await page.fill('.dlg-overlay .wiz-main select', 'blinky-fpga', { index: 0 });
   await page.fill('.dlg-overlay .wiz-main select', 'basys2', { index: 1 });   // (its board: after Start from, the same page, #6143)
   await page.dialogButton('Next >');
   await page.dialogButton('Finish');
@@ -284,7 +284,7 @@ uiTest('browser edition (the site over HTTP): Generate Programming File runs the
   await page.waitDialog('New Project Wizard');
   await page.dialogButton('Next >');   // (its kind: With an FPGA, #5041)
   await page.fill('.dlg-overlay .wiz-main input[type=text]', 'Web');
-  await page.fill('.dlg-overlay .wiz-main select', 'blinky', { index: 0 });
+  await page.fill('.dlg-overlay .wiz-main select', 'blinky-fpga', { index: 0 });
   await page.fill('.dlg-overlay .wiz-main select', 'basys2', { index: 1 });   // (its board: after Start from, the same page, #6143)
   await page.dialogButton('Next >');
   await page.dialogButton('Finish');
@@ -478,7 +478,7 @@ uiTest('browser edition: Stop during Generate Programming File stops the flow, a
   await page.waitDialog('New Project Wizard');
   await page.dialogButton('Next >');   // (its kind: With an FPGA, #5041)
   await page.fill('.dlg-overlay .wiz-main input[type=text]', 'Stop');
-  await page.fill('.dlg-overlay .wiz-main select', 'blinky', { index: 0 });
+  await page.fill('.dlg-overlay .wiz-main select', 'blinky-fpga', { index: 0 });
   await page.fill('.dlg-overlay .wiz-main select', 'basys2', { index: 1 });   // (its board: after Start from, the same page, #6143)
   await page.dialogButton('Next >');
   await page.dialogButton('Finish');
@@ -511,7 +511,7 @@ uiTest('browser edition: a simulation model stays generated after another run of
   await page.waitDialog('New Project Wizard');
   await page.dialogButton('Next >');   // (its kind: With an FPGA, #5041)
   await page.fill('.dlg-overlay .wiz-main input[type=text]', 'Models');
-  await page.fill('.dlg-overlay .wiz-main select', 'blinky', { index: 0 });
+  await page.fill('.dlg-overlay .wiz-main select', 'blinky-fpga', { index: 0 });
   await page.fill('.dlg-overlay .wiz-main select', 'basys2', { index: 1 });   // (its board: after Start from, the same page, #6143)
   await page.dialogButton('Next >');
   await page.dialogButton('Finish');
@@ -548,7 +548,7 @@ uiTest('standalone edition (file://): the Board Emulator runs blinky on the comp
   await page.waitDialog('New Project Wizard');
   await page.dialogButton('Next >');   // (its kind: With an FPGA, #5041)
   await page.fill('.dlg-overlay .wiz-main input[type=text]', 'SoloEmu');
-  await page.fill('.dlg-overlay .wiz-main select', 'blinky', { index: 0 });
+  await page.fill('.dlg-overlay .wiz-main select', 'blinky-fpga', { index: 0 });
   await page.fill('.dlg-overlay .wiz-main select', 'basys2', { index: 1 });   // (its board: after Start from, the same page, #6143)
   await page.dialogButton('Next >');
   await page.dialogButton('Finish');
@@ -588,7 +588,7 @@ uiTest('#3530 regression, standalone edition (file://): Sign in with GitHub… k
   await page.waitDialog('New Project Wizard');
   await page.dialogButton('Next >');   // (its kind: With an FPGA, #5041)
   await page.fill('.dlg-overlay .wiz-main input[type=text]', 'SoloGit');
-  await page.fill('.dlg-overlay .wiz-main select', 'gates', { index: 0 });
+  await page.fill('.dlg-overlay .wiz-main select', 'gates-fpga', { index: 0 });
   await page.dialogButton('Next >');
   await page.dialogButton('Finish');
   await page.waitNoDialog();
@@ -643,7 +643,7 @@ uiTest('standalone edition (file://) in a user\'s browser (Chrome without --allo
   await page.waitDialog('New Project Wizard');
   await page.dialogButton('Next >');   // (its kind: With an FPGA, #5041)
   await page.fill('.dlg-overlay .wiz-main input[type=text]', 'SoloPlain');
-  await page.fill('.dlg-overlay .wiz-main select', 'blinky', { index: 0 });
+  await page.fill('.dlg-overlay .wiz-main select', 'blinky-fpga', { index: 0 });
   await page.fill('.dlg-overlay .wiz-main select', 'basys2', { index: 1 });   // (its board: after Start from, the same page, #6143)
   await page.dialogButton('Next >');
   await page.dialogButton('Finish');
@@ -676,7 +676,7 @@ uiTest('#3227 browser edition: Share Project… hosts the room in the page (its 
   await page.waitDialog('New Project Wizard');
   await page.dialogButton('Next >');   // (its kind: With an FPGA, #5041)
   await page.fill('.dlg-overlay .wiz-main input[type=text]', 'WebShare');
-  await page.fill('.dlg-overlay .wiz-main select', 'gates', { index: 0 });
+  await page.fill('.dlg-overlay .wiz-main select', 'gates-fpga', { index: 0 });
   await page.fill('.dlg-overlay .wiz-main select', 'basys2', { index: 1 });   // (its board: after Start from, the same page, #6143)
   await page.dialogButton('Next >');
   await page.dialogButton('Finish');
@@ -732,7 +732,7 @@ uiTest('browser edition: the Board Emulator runs blinky on the compiled engine, 
   await page.waitDialog('New Project Wizard');
   await page.dialogButton('Next >');   // (its kind: With an FPGA, #5041)
   await page.fill('.dlg-overlay .wiz-main input[type=text]', 'WebEmu');
-  await page.fill('.dlg-overlay .wiz-main select', 'blinky', { index: 0 });
+  await page.fill('.dlg-overlay .wiz-main select', 'blinky-fpga', { index: 0 });
   await page.fill('.dlg-overlay .wiz-main select', 'basys2', { index: 1 });   // (its board: after Start from, the same page, #6143)
   await page.dialogButton('Next >');
   await page.dialogButton('Finish');
@@ -755,7 +755,7 @@ uiTest('#280 browser edition: Generate Programming File again, the design unchan
   await page.waitDialog('New Project Wizard');
   await page.dialogButton('Next >');   // (its kind: With an FPGA, #5041)
   await page.fill('.dlg-overlay .wiz-main input[type=text]', 'Again');
-  await page.fill('.dlg-overlay .wiz-main select', 'blinky', { index: 0 });
+  await page.fill('.dlg-overlay .wiz-main select', 'blinky-fpga', { index: 0 });
   await page.fill('.dlg-overlay .wiz-main select', 'basys2', { index: 1 });   // (its board: after Start from, the same page, #6143)
   await page.dialogButton('Next >');
   await page.dialogButton('Finish');
@@ -820,7 +820,7 @@ uiTest('#967 #4628 browser edition: what Implement needs is downloaded once the 
   await page.waitDialog('New Project Wizard');
   await page.dialogButton('Next >');   // (its kind: With an FPGA, #5041)
   await page.fill('.dlg-overlay .wiz-main input[type=text]', 'Kept');
-  await page.fill('.dlg-overlay .wiz-main select', 'blinky', { index: 0 });
+  await page.fill('.dlg-overlay .wiz-main select', 'blinky-fpga', { index: 0 });
   await page.fill('.dlg-overlay .wiz-main select', 'basys2', { index: 1 });   // (its board: after Start from, the same page, #6143)
   await page.dialogButton('Next >');
   await page.dialogButton('Finish');
@@ -941,7 +941,7 @@ uiTest('#1051 the site installable as an app: its manifest, icons and service wo
   await page.waitDialog('New Project Wizard');
   await page.dialogButton('Next >');   // (its kind: With an FPGA, #5041)
   await page.fill('.dlg-overlay .wiz-main input[type=text]', 'Away');
-  await page.fill('.dlg-overlay .wiz-main select', 'blinky', { index: 0 });
+  await page.fill('.dlg-overlay .wiz-main select', 'blinky-fpga', { index: 0 });
   await page.fill('.dlg-overlay .wiz-main select', 'basys2', { index: 1 });   // (its board: after Start from, the same page, #6143)
   await page.dialogButton('Next >');
   await page.dialogButton('Finish');
@@ -983,7 +983,7 @@ uiTest('#4694 browser edition: a reload reopens the project where it was at once
   await page.waitDialog('New Project Wizard');
   await page.dialogButton('Next >');   // (its kind: With an FPGA, #5041)
   await page.fill('.dlg-overlay .wiz-main input[type=text]', 'Back');
-  await page.fill('.dlg-overlay .wiz-main select', 'blinky', { index: 0 });
+  await page.fill('.dlg-overlay .wiz-main select', 'blinky-fpga', { index: 0 });
   await page.fill('.dlg-overlay .wiz-main select', 'basys2', { index: 1 });   // (its board: after Start from, the same page, #6143)
   await page.dialogButton('Next >');
   await page.dialogButton('Finish');
@@ -1026,7 +1026,7 @@ uiTest('browser edition: File ▸ Open Workspace Folder… keeps the projects in
     { text: 'Open Workspace Folder…', link: true, title: '' },
   ]);
   // a project in the browser's storage, then the folder
-  await newProject(page, 'InBrowser', 'blinky');
+  await newProject(page, 'InBrowser', 'blinky-fpga');
   await page.menu('File', 'Open Workspace Folder…');
   await page.waitConsole(/Projects are now kept in the folder 'Silinx-projects' on the disk: each project is a folder in the format of the full Silinx application\./);
   assert.deepEqual(await page.eval(() => window.__picker), { id: 'silinx-workspace', mode: 'readwrite' });
@@ -1045,19 +1045,19 @@ uiTest('browser edition: File ▸ Open Workspace Folder… keeps the projects in
   await page.waitFor(() => /In the folder/.test(document.querySelector('#start-page .start-storage')?.textContent || ''));
   assert.deepEqual((await startEntries(page)).map((e) => e.text), ['In the folder Silinx-projects on the disk.', 'Open Workspace Folder…', 'Copy Browser Projects to the Folder', 'Use Browser Storage']);
   // a project created and edited in the folder: a project folder as the full application's
-  await newProject(page, 'Disk', 'stopwatch');
+  await newProject(page, 'Disk', 'stopwatch-fpga');
   await page.eval(() => window.SilinxApp.openFile('src/stopwatch.vhd'));
   await page.waitFor(() => window.Silinx.active?.id === 'file:src/stopwatch.vhd' && window.Silinx.active.editor);
   await page.eval(() => { const ed = window.Silinx.active.editor; ed.focus(); ed.setCursor({ line: 0, ch: 0 }); ed.replaceSelection('-- kept in the folder\n'); });
   await page.waitFor(() => !window.Silinx.active.tab.classList.contains('dirty'));
   let tree = await files();
   assert.ok(tree['Disk/src/stopwatch.vhd'].startsWith('-- kept in the folder\n'));
-  const example = JSON.parse(await fs.readFile(path.join(ROOT, 'examples/stopwatch/silinx.json'), 'utf8'));
+  const example = JSON.parse(await fs.readFile(path.join(ROOT, 'examples/stopwatch-fpga/silinx.json'), 'utf8'));
   const pj = JSON.parse(tree['Disk/silinx.json']);
   assert.equal(tree['Disk/silinx.json'], `${JSON.stringify(pj, null, 2)}\n`);
   assert.deepEqual({ name: pj.name, board: pj.board, top: pj.top, files: pj.files, constraints: pj.constraints },
     { name: 'Disk', board: 'basys2', top: example.top, files: example.files, constraints: example.constraints });
-  for (const f of await fs.readdir(path.join(ROOT, 'examples/stopwatch/src'))) assert.ok(`Disk/src/${f}` in tree, f);
+  for (const f of await fs.readdir(path.join(ROOT, 'examples/stopwatch-fpga/src'))) assert.ok(`Disk/src/${f}` in tree, f);
   assert.equal(Object.keys(tree).some((k) => k.startsWith('InBrowser/')), false);
   // the browser storage's projects copied into the folder (once: then they are there), asked first (#6148): Cancel copies none
   const ask = "Copy the 1 project(s) of this browser's storage into the folder 'Silinx-projects'? A project the folder already has is not replaced.";
@@ -1261,7 +1261,7 @@ uiTest('browser edition without the File System Access API (Firefox, Safari): Op
     { text: 'A folder on the disk needs Chrome or Edge.', link: false, title: '' },
   ]);
   // the browser's storage works as before
-  await newProject(page, 'NoFolder', 'blinky');
+  await newProject(page, 'NoFolder', 'blinky-fpga');
   assert.ok(await page.eval(() => JSON.parse(localStorage.getItem('silinx.standalone.project:NoFolder')).json.name === 'NoFolder'));
 }, { url: () => 'about:blank', skip: chromeOnly });
 
@@ -1283,9 +1283,9 @@ async function newSiteProject(page, name, example) {
 }
 
 uiTest('browser edition: Back-annotate Pin Locations runs the Silinx toolchain in the browser and writes the placer\'s pins into the UCF (#118)', E, async (page) => {
-  await newSiteProject(page, 'WebPins', 'blinky');
+  await newSiteProject(page, 'WebPins', 'blinky-fpga');
   // no board (its pins would be required), the UCF without the LOCs of four LEDs and a switch
-  const ucf = (await fs.readFile(path.join(ROOT, 'examples/blinky/constraints/top.ucf'), 'utf8'))
+  const ucf = (await fs.readFile(path.join(ROOT, 'examples/blinky-fpga/constraints/top.ucf'), 'utf8'))
     .split('\n').map((l) => (/"(led<[4-7]>|sw<3>)"/.test(l) ? l.replace(/LOC = "\w+" \| /, '') : l)).join('\n');
   await page.eval(async (text) => {
     window.Silinx.project.board = null;
@@ -1336,7 +1336,7 @@ uiTest('browser edition: View Technology Schematic of blinky and pong: the netli
     const ed = window.Silinx.active?.viewer;
     return ed ? { id: window.Silinx.active.id, up: !document.querySelector('.doc:not([hidden]) .se-toolbar .rtl-nav[data-nav="up"]')?.disabled, syms: ed.getDoc().symbols.map((x) => ({ id: x.id, module: x.params?.module || null })) } : null;
   });
-  for (const [name, top, blocks, inside] of [['blinky', 'top', ['u_pre', 'u_speed', 'u_knight'], 'u_knight'], ['pong', 'pong', ['display', 'dbL', 'dbR', 'db1', 'db2', 'timer_logic'], 'display']]) {
+  for (const [name, top, blocks, inside] of [['blinky-fpga', 'top', ['u_pre', 'u_speed', 'u_knight'], 'u_knight'], ['pong-fpga', 'pong', ['display', 'dbL', 'dbR', 'db1', 'db2', 'timer_logic'], 'display']]) {
     await newSiteProject(page, `WebTech_${name}`, name);
     await page.treeRow('#procs', 'View Technology Schematic', { dbl: true, exact: true });
     await page.waitFor((t) => window.Silinx.active?.id === `tech:${t}` && window.Silinx.active.viewer?.getDoc().symbols.length > 10, [top], { what: `technology schematic of ${name}`, timeout: 180000 });
@@ -1375,7 +1375,7 @@ uiTest('the site\'s development edition (dev/): says so, and keeps its projects 
   await page.waitDialog('New Project Wizard');
   await page.dialogButton('Next >');   // (its kind: With an FPGA, #5041)
   await page.fill('.dlg-overlay .wiz-main input[type=text]', 'DevOnly');
-  await page.fill('.dlg-overlay .wiz-main select', 'blinky', { index: 0 });
+  await page.fill('.dlg-overlay .wiz-main select', 'blinky-fpga', { index: 0 });
   await page.dialogButton('Next >');
   await page.dialogButton('Finish');
   await page.waitNoDialog();
@@ -1491,7 +1491,7 @@ uiTest('the site\'s Check for Updates (#198): the page open against the one the 
 }, { url: () => 'about:blank', skip: chromeOnly });   // (Page.addScriptToEvaluateOnNewDocument)
 
 uiTest('browser edition: Simulate Post-Synthesis Model with no model: "Generate and Simulate" generates it in the browser and the simulation starts (#490); the test bench passes on the netlist (#120)', E, async (page) => {
-  await newSiteProject(page, 'WebGenSim', 'blinky');
+  await newSiteProject(page, 'WebGenSim', 'blinky-fpga');
   await page.setView('sim');
   await page.treeRow('#hier', 'tb_top');
   const start = (await page.consoleText()).length;
@@ -1796,14 +1796,14 @@ uiTest('#3548 browser edition: no project bundle in the File menu (English, Port
 
 uiTest('#2826 browser edition (the Pages site): a design\'s link and an example\'s, opened again unchanged with no question', E, async (page) => {
   const boot = () => page.waitFor(() => window.SilinxApp && window.Silinx.linkOpened, [], { what: 'the link opened', timeout: 60000 });
-  await page.goto(`${siteUrl}?l=1#open=example:gates&view=try`);
+  await page.goto(`${siteUrl}?l=1#open=example:gates-fpga&view=try`);
   await boot();
   await page.waitFor(() => window.SilinxApp.findDoc('sch:src/gates.sch.json')?.schEditor?.simulating, [], { what: 'Try it running', timeout: 60000 });
-  await page.waitConsole(/Opened 'gates' from a link \(a new project\): Try it\./);
+  await page.waitConsole(/Opened 'gates-fpga' from a link \(a new project\): Try it\./);
   // the example's link again: the same files (api-local.js exampleFiles), no question
-  await page.goto(`${siteUrl}?l=2#open=example:gates`);
+  await page.goto(`${siteUrl}?l=2#open=example:gates-fpga`);
   await boot();
-  await page.waitConsole(/Opened 'gates' from a link\./);
+  await page.waitConsole(/Opened 'gates-fpga' from a link\./);
   assert.equal(await page.dialogCount(), 0);
   // the project's own link (Share Project…'s), opened: the same project
   await page.menu('File', 'Share Project…');
@@ -1813,16 +1813,16 @@ uiTest('#2826 browser edition (the Pages site): a design\'s link and an example\
   await page.dialogButton('Close');
   await page.goto(link.replace('#', '?l=3#'));
   await boot();
-  await page.waitConsole(/Opened 'gates' from a link: the simulation\./);
+  await page.waitConsole(/Opened 'gates-fpga' from a link: the simulation\./);
   assert.equal(await page.dialogCount(), 0);
   assert.deepEqual((await page.consoleText()).split('\n').filter((l) => /WARNING|ERROR/.test(l)), []);
 }, { url: () => 'about:blank', timeout: 180000 });
 
 uiTest('#2894 regression, browser edition (the Pages site): a link opened in a new browser keeps constraints/top.ucf: the project only and a module\'s link, the emulator with every top port on its pin, Generate Programming File with no warnings', E, async (page) => {
   const boot = () => page.waitFor(() => window.SilinxApp && window.Silinx.linkOpened, [], { what: 'the link opened', timeout: 60000 });
-  const ucf = await fs.readFile(path.join(ROOT, 'examples/pong/constraints/top.ucf'), 'utf8');
-  const pj = JSON.parse(await fs.readFile(path.join(ROOT, 'examples/pong/silinx.json'), 'utf8'));
-  await page.goto(`${siteUrl}?l=1#open=example:pong`);
+  const ucf = await fs.readFile(path.join(ROOT, 'examples/pong-fpga/constraints/top.ucf'), 'utf8');
+  const pj = JSON.parse(await fs.readFile(path.join(ROOT, 'examples/pong-fpga/silinx.json'), 'utf8'));
+  await page.goto(`${siteUrl}?l=1#open=example:pong-fpga`);
   await boot();
   // Share Project…'s links: the project only, a module's (debounce, chosen in its window), the board emulator
   const copy = async (view, module) => {
@@ -1843,7 +1843,7 @@ uiTest('#2894 regression, browser edition (the Pages site): a link opened in a n
     await page.eval(() => { for (const k of Object.keys(localStorage)) if (k.startsWith('silinx.standalone.project:')) localStorage.removeItem(k); });
     await page.goto(link.replace('#', `?l=${n++}#`));
     await boot();
-    await page.waitConsole(/Opened 'pong' from a link \(a new project\)/);
+    await page.waitConsole(/Opened 'pong-fpga' from a link \(a new project\)/);
     const got = await page.eval(() => ({ constraints: window.Silinx.project.constraints, board: window.Silinx.project.board, device: window.Silinx.project.device, top: window.Silinx.project.top, ucf: window.Silinx.fileTree.includes('constraints/top.ucf') }));
     assert.deepEqual(got, { constraints: 'constraints/top.ucf', board: pj.board, device: pj.device, top: pj.top, ucf: true }, what);
   }
@@ -2002,7 +2002,7 @@ uiTest('#2136 browser edition: the nextpnr engine places and routes in the brows
   await page.waitDialog('New Project Wizard');
   await page.dialogButton('Next >');   // (its kind: With an FPGA, #5041)
   await page.fill('.dlg-overlay .wiz-main input[type=text]', 'WebNextpnr');
-  await page.fill('.dlg-overlay .wiz-main select', 'blinky', { index: 0 });
+  await page.fill('.dlg-overlay .wiz-main select', 'blinky-fpga', { index: 0 });
   await page.fill('.dlg-overlay .wiz-main select', 'basys2', { index: 1 });   // (its board: after Start from, the same page, #6143)
   await page.dialogButton('Next >');
   await page.dialogButton('Finish');
@@ -2031,7 +2031,7 @@ uiTest('#2288 browser edition: the nextpnr engine places and routes a design of 
   await page.waitDialog('New Project Wizard');
   await page.dialogButton('Next >');   // (its kind: With an FPGA, #5041)
   await page.fill('.dlg-overlay .wiz-main input[type=text]', 'WebNextpnrS6');
-  await page.fill('.dlg-overlay .wiz-main select', 'traffic', { index: 0 });
+  await page.fill('.dlg-overlay .wiz-main select', 'traffic-fpga', { index: 0 });
   await page.fill('.dlg-overlay .wiz-main select', 'nexys3', { index: 1 });   // (its board: after Start from, the same page, #6143)
   await page.dialogButton('Next >');
   await page.dialogButton('Finish');

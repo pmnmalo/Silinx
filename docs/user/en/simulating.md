@@ -4,7 +4,7 @@
 
 Silinx has its own simulator, **SSim**, for VHDL and Verilog, in the browser. Nothing else to install.
 
-![The waveforms of the traffic example's test bench](../../images/simulation.webp)
+![The waveforms of the traffic-fpga example's test bench](../../images/simulation.webp)
 
 ## Three ways to see a design work
 

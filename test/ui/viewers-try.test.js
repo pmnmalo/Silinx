@@ -1,5 +1,5 @@
 // UI: Try it on the read-only viewers (#1064): View RTL Schematic and View Technology Schematic (the Silinx
-// toolchain's netlist) of the example gates, the switches set in the bus value editor, the LEDs light for the
+// toolchain's netlist) of the example gates-fpga, the switches set in the bus value editor, the LEDs light for the
 // prime numbers as in the RTL simulation; blinky's clock stepped; Esc stops; the labels in Portuguese; the Tasks
 // interface too.
 import { before, after } from 'node:test';
@@ -54,7 +54,7 @@ const noWarnings = async (page) => assert.deepEqual((await page.consoleText()).s
 
 uiTest('Try it on the RTL Schematic and the Technology Schematic of gates: the switches typed, the LEDs of the prime numbers; Esc stops; Portuguese', E, async (page) => {
   await env.server.api('PUT', '/api/toolchain', { mode: 'silinx' });
-  await makeProject(env, { name: 'TryViewers', template: 'gates' });
+  await makeProject(env, { name: 'TryViewers', template: 'gates-fpga' });
   await page.openProject('TryViewers');
   await reloadToolchain(page);
   // View RTL Schematic: Try it, read-only (no editing tools)
@@ -91,7 +91,7 @@ uiTest('Try it on the RTL Schematic and the Technology Schematic of gates: the s
 }, { timeout: 300000 });
 
 uiTest('Try it on blinky\'s RTL Schematic: the clock stepped from the strip and from its marker; inside an instance; Up leaves it', E, async (page) => {
-  await makeProject(env, { name: 'TryBlinky', template: 'blinky' });
+  await makeProject(env, { name: 'TryBlinky', template: 'blinky-fpga' });
   await page.openProject('TryBlinky');
   await page.treeRow('#hier', 'top');
   await page.treeRow('#procs', 'View RTL Schematic', { dbl: true, exact: true });
@@ -124,7 +124,7 @@ uiTest('Try it on blinky\'s RTL Schematic: the clock stepped from the strip and 
 }, { timeout: 120000 });
 
 uiTest('Try it on the RTL Schematic in the Tasks interface', E, async (page) => {
-  await makeProject(env, { name: 'TryTasks', template: 'gates' });
+  await makeProject(env, { name: 'TryTasks', template: 'gates-fpga' });
   await page.eval(() => localStorage.setItem('silinx.ui', 'tasks'));
   await page.reload();
   await page.waitFor(() => window.SilinxApp && document.querySelector('#menubar .item') && window.Silinx?.startupChecked, [], { what: 'app boot' });

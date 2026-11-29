@@ -1,5 +1,5 @@
 // Usability (#5206, phase 3): random sequences of a person's actions in the truth table editor, on the traffic
-// example's lamps (examples/traffic, src/lamps.bool.json), each from a fixed seed (lib/random.js; the vocabulary
+// example's lamps (examples/traffic-fpga, src/lamps.bool.json), each from a fixed seed (lib/random.js; the vocabulary
 // lib/tt-random.js): inputs and outputs added, renamed and removed in their boxes, cells clicked in the table and on the
 // Karnaugh map, columns typed as expressions, an output's NAND or NOR form ticked, Undo and Redo, in any order. After
 // every step the HDL in VHDL and Verilog compiled and elaborated (the table has no Check of its own), the table's model
@@ -25,7 +25,7 @@ const KIT = drawKit('tt', ttActions);
 
 async function session(page, title, seed, quiet = false) {
   const name = `UsabTtRand${++n}`;
-  await makeProject(env, { name, template: 'traffic' });
+  await makeProject(env, { name, template: 'traffic-fpga' });
   await page.openProject(name);
   const s = new Session(page, env, { file: FILE, title, seed, quiet, kit: KIT });
   await s.open('src/lamps.bool.json');

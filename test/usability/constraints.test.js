@@ -1,5 +1,5 @@
 // Usability (#5206, phase 5): a design's pins given as a person gives them, in I/O Pin Planning, on the stopwatch
-// example (examples/stopwatch: a clock, buses of buttons, LEDs, segments and digits) with the Silinx toolchain: its
+// example (examples/stopwatch-fpga: a clock, buses of buttons, LEDs, segments and digits) with the Silinx toolchain: its
 // pins cleared (Clear All), then each port dragged from the Ports panel of the Board view onto the board (the switch,
 // the buttons, the LEDs, the digits) or onto a row of Board Resources (the clock: its period with it; the decimal
 // point); Undo to the start and Redo to the end; a pin typed in the table that another bit has (the clash: both rows
@@ -27,7 +27,7 @@ const E = () => env;
 const asIs = (l) => new RegExp(`^${l.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`);
 const same = (a, b, what) => { if (JSON.stringify(a) !== JSON.stringify(b)) throw new Error(`${what}: got ${JSON.stringify(a)}, expected ${JSON.stringify(b)}`); };
 // (the example's own pins: the reference)
-const EXAMPLE = ucfPins(fs.readFileSync(path.join(ROOT, 'examples/stopwatch/constraints/top.ucf'), 'utf8'));
+const EXAMPLE = ucfPins(fs.readFileSync(path.join(ROOT, 'examples/stopwatch-fpga/constraints/top.ucf'), 'utf8'));
 const NETS = Object.keys(EXAMPLE.pins).length;
 const bus = (port, res, n, from = 0) => Array.from({ length: n }, (_, i) => `${port}<${i}> → ${res}<${from + i}>`).join(', ');
 // (the Check Syntax the implementation runs first)
@@ -45,7 +45,7 @@ const DRAGS = [
 ];
 
 uiTest('usability: constraints: the stopwatch\'s pins given in I/O Pin Planning, a clock and buses dragged onto the board; Undo, Redo; a pin given twice refused by the implementation, corrected, implemented with no warning', E, async (page) => {
-  await makeProject(env, { name: 'UsabPins', template: 'stopwatch' });
+  await makeProject(env, { name: 'UsabPins', template: 'stopwatch-fpga' });
   await page.setViewport(1440, 1000);
   await page.openProject('UsabPins');
   if (RUN.lang !== 'en') await page.eval(async (l) => { (await import('/js/i18n.js')).setLanguage(l); }, RUN.lang);

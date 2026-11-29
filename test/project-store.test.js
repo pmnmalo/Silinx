@@ -56,7 +56,7 @@ test('#3780 a design and simulation project: the server\'s (silinx.json text, sr
   assert.equal(server['silinx.json'], projectJsonText('Drawn', pj));
   assert.deepEqual([pj.kind, pj.profile, pj.board, pj.constraints], [undefined, 'logic', null, null]);
   // (the same refusals, the same messages)
-  for (const [args, message] of [[{ name: 'D2', kind: 'other' }, 'unknown project kind \'other\''], [{ name: 'D3', kind: 'design', template: 'blinky' }, 'a design and simulation project starts empty or from a Circuit example (gates, breadboard, traffic-circuit, blinky-circuit, stopwatch-circuit, lock-circuit)']]) {
+  for (const [args, message] of [[{ name: 'D2', kind: 'other' }, 'unknown project kind \'other\''], [{ name: 'D3', kind: 'design', template: 'blinky-fpga' }, 'a design and simulation project starts empty or from a Circuit example (gates-fpga, breadboard-fpga, traffic-circuit, blinky-circuit, stopwatch-circuit, lock-circuit)']]) {
     await assert.rejects(ops.create(args), { message });
     await assert.rejects(P.createProject(args), { message });
   }
@@ -68,8 +68,8 @@ test('#3780 a design and simulation project: the server\'s (silinx.json text, sr
 
 test('#5757 a Circuit project from a Circuit example: the server\'s (no board, no constraints, its constraints file not copied)', async () => {
   const { root, ops } = folder();
-  const pj = await ops.create({ name: 'GatesC', template: 'gates', kind: 'design' });
-  await P.createProject({ name: 'GatesC', template: 'gates', kind: 'design' });
+  const pj = await ops.create({ name: 'GatesC', template: 'gates-fpga', kind: 'design' });
+  await P.createProject({ name: 'GatesC', template: 'gates-fpga', kind: 'design' });
   const server = diskTree(P.projectDir('GatesC'));
   assert.deepEqual(under(await dump(root), 'GatesC'), sorted(server));
   assert.equal(server['silinx.json'], projectJsonText('GatesC', pj));
@@ -120,7 +120,7 @@ test('folder: a project from each example is the server\'s, file for file', asyn
     await P.createProject({ name, template: t });
     assert.deepEqual(under(await dump(root), name), sorted(diskTree(P.projectDir(name))), t);
   }
-  assert.deepEqual(Object.keys(EXAMPLES).sort(), ['blinky', 'breadboard', 'clock', 'gates', 'i2c-avr', 'isqrt', 'lock', 'micro80', 'pong', 'regs-avr', 'spi-avr', 'stopwatch', 'traffic', 'uart', 'uart-avr', 'uart-fpga-pic24', 'vga', 'adc-pmod', 'uart-fpga-pico', 'uart-fpga-esp32', 'uart-zynq', 'regs-zynq', 'traffic-circuit', 'blinky-circuit', 'stopwatch-circuit', 'lock-circuit', 'blinky-arduino', 'traffic-arduino', 'stopwatch-arduino', 'clock-arduino', 'lock-arduino', 'uart-arduino', 'blinky-pic24', 'traffic-pic24', 'stopwatch-pic24', 'clock-pic24', 'lock-pic24', 'blinky-pico', 'traffic-pico', 'stopwatch-pico', 'clock-pico', 'lock-pico', 'uart-pico', 'blinky-esp32', 'traffic-esp32', 'stopwatch-esp32', 'clock-esp32', 'lock-esp32', 'uart-esp32'].sort());   // (the Circuit versions, #5779)
+  assert.deepEqual(Object.keys(EXAMPLES).sort(), ['blinky-fpga', 'breadboard-fpga', 'clock-fpga', 'gates-fpga', 'i2c-avr', 'isqrt-fpga', 'lock-fpga', 'micro80-fpga', 'pong-fpga', 'regs-avr', 'spi-avr', 'stopwatch-fpga', 'traffic-fpga', 'uart-fpga', 'uart-avr', 'uart-fpga-pic24', 'vga-fpga', 'adc-pmod', 'uart-fpga-pico', 'uart-fpga-esp32', 'uart-zynq', 'regs-zynq', 'traffic-circuit', 'blinky-circuit', 'stopwatch-circuit', 'lock-circuit', 'blinky-arduino', 'traffic-arduino', 'stopwatch-arduino', 'clock-arduino', 'lock-arduino', 'uart-arduino', 'blinky-pic24', 'traffic-pic24', 'stopwatch-pic24', 'clock-pic24', 'lock-pic24', 'blinky-pico', 'traffic-pico', 'stopwatch-pico', 'clock-pico', 'lock-pico', 'uart-pico', 'blinky-esp32', 'traffic-esp32', 'stopwatch-esp32', 'clock-esp32', 'lock-esp32', 'uart-esp32'].sort());   // (the Circuit versions, #5779)
   // (an example's old name, #5894: the browser edition's store makes the renamed one)
   await ops.create({ name: 'Ex_old', template: 'uart-pic24' });
   assert.ok(Object.keys(under(await dump(root), 'Ex_old')).includes('uart_fpga_pic24.sys.json'));
@@ -140,7 +140,7 @@ test('folder: a project from each example for the Mimas V2: its top\'s generics 
     const pj = EXAMPLES[t].json, changed = Object.keys(EXAMPLES[t].files).filter(f => mine[f] !== EXAMPLES[t].files[f]);
     // (the browser edition writes the board's constraints when the project opens: the UCF aside)
     for (const f of Object.keys(EXAMPLES[t].files).filter(f => f !== pj.constraints)) assert.equal(mine[f], server[f], `${t}: ${f}`);
-    if (t === 'gates' || t === 'breadboard') { assert.deepEqual(changed, [], t); continue; }   // (no generics: a schematic, a circuit)
+    if (t === 'gates-fpga' || t === 'breadboard-fpga') { assert.deepEqual(changed, [], t); continue; }   // (no generics: a schematic, a circuit)
     assert.equal(changed.length, 1, `${t}: ${changed}`);
     assert.match(mine[changed[0]], /CLK_HZ\s*(?::\s*integer\s*:=\s*100_000_000|=\s*100000000)/, t);
   }
@@ -235,7 +235,7 @@ test('folder: the exact errors (as the browser storage\'s)', async () => {
 test('folder: listing (no hidden folders, no folders without silinx.json), reading again what changed on the disk, delete to .trash', async () => {
   const { root, ops } = folder();
   await ops.create({ name: 'Bbb' });
-  await ops.create({ name: 'Aaa', template: 'blinky' });
+  await ops.create({ name: 'Aaa', template: 'blinky-fpga' });
   await root.getDirectoryHandle('not-a-project', { create: true });
   await (await root.getDirectoryHandle('.hidden', { create: true })).getDirectoryHandle('Ccc', { create: true });
   assert.deepEqual((await ops.list()).map((p) => p.name), ['Aaa', 'Bbb']);
@@ -255,7 +255,7 @@ test('folder: listing (no hidden folders, no folders without silinx.json), readi
   assert.ok(tree[`${trashed}silinx.json`].includes('"name": "Aaa"'));
   await assert.rejects(() => ops.project('Aaa'), { message: "project 'Aaa' not found" });
   // a file and a folder deleted by the user (#3364): into .trash/<name>-<time>/<path>, as the server does
-  await ops.create({ name: 'Ddd', template: 'blinky' });
+  await ops.create({ name: 'Ddd', template: 'blinky-fpga' });
   const text = await ops.readFile('Ddd', 'src/top.vhd');
   const f = await ops.deleteFile('Ddd', 'src/top.vhd', { trash: true });
   assert.match(f.trashed, /^\.trash\/Ddd-\d+\/src\/top\.vhd$/);
@@ -276,7 +276,7 @@ test('browser storage: the same operations, each project in its own localStorage
   const s = browserStore(ls);
   const ops = projectOps(() => s, EXAMPLES);
   assert.deepEqual((await ops.list()).map((p) => p.name), ['Old']);
-  await ops.create({ name: 'New', template: 'pong' });
+  await ops.create({ name: 'New', template: 'pong-fpga' });
   await ops.writeFile('New', 'src/extra.v', 'module extra; endmodule');
   await ops.renameFile('New', 'src', 'rtl');
   assert.deepEqual([...ls.m.keys()].sort(), ['silinx.standalone.project:New', 'silinx.standalone.project:Old']);
@@ -296,7 +296,7 @@ test('copying the browser\'s projects into the folder: the same projects; one of
   const ls = memStorage();
   const b = browserStore(ls);
   const bops = projectOps(() => b, EXAMPLES);
-  await bops.create({ name: 'One', template: 'blinky' });
+  await bops.create({ name: 'One', template: 'blinky-fpga' });
   await bops.writeFile('One', 'src/mine.vhd', '-- mine\n');
   await bops.create({ name: 'Two' });
   const { root, store, ops } = folder();
@@ -315,7 +315,7 @@ test('copying the browser\'s projects into the folder: the same projects; one of
 test('the fake folder: kept in a Storage and read back (a page reload), its permission asked again', async () => {
   const ls = memStorage();
   const a = fakeDirectory('Silinx-projects', { storage: ls, key: 'k' });
-  await projectOps(() => folderStore(a), EXAMPLES).create({ name: 'Kept', template: 'clock' });
+  await projectOps(() => folderStore(a), EXAMPLES).create({ name: 'Kept', template: 'clock-fpga' });
   const b = fakeDirectory('Silinx-projects', { storage: ls, key: 'k', permission: 'prompt' });
   assert.equal(await b.queryPermission({ mode: 'readwrite' }), 'prompt');
   assert.deepEqual((await projectOps(() => folderStore(b)).list()).map((p) => p.name), ['Kept']);
@@ -328,10 +328,10 @@ test('the fake folder: kept in a Storage and read back (a page reload), its perm
 // a hidden file in an example's folder (a Mac's .DS_Store, left by the Finder) is not copied into a
 // project, neither by the server nor by the single-file edition's build (scripts/build-standalone.mjs)
 test('hidden files of an example (.DS_Store) are not part of the projects made from it', async () => {
-  const hidden = path.join(EXDIR, 'pong', '.silinx-hidden-test');
+  const hidden = path.join(EXDIR, 'pong-fpga', '.silinx-hidden-test');
   fs.writeFileSync(hidden, 'not a project file\n');
   try {
-    await P.createProject({ name: 'HiddenPong', template: 'pong' });
+    await P.createProject({ name: 'HiddenPong', template: 'pong-fpga' });
     assert.deepEqual(Object.keys(diskTree(P.projectDir('HiddenPong'))).filter((k) => k.split('/').some((s) => s.startsWith('.'))), []);
     const build = fs.readFileSync(path.join(HERE, '..', 'scripts', 'build-standalone.mjs'), 'utf8');
     assert.match(build, /if \(e\.name\.startsWith\('\.'\)\) continue;/, 'the single-file edition skips hidden files too');
@@ -351,7 +351,7 @@ test('folder: a build\'s reports and FPGA view written into build/ and read back
   const ls = memStorage();
   const a = fakeDirectory('Silinx-projects', { storage: ls, key: 'k' });
   const sa = folderStore(a);
-  await projectOps(() => sa, EXAMPLES).create({ name: 'Built', template: 'blinky' });
+  await projectOps(() => sa, EXAMPLES).create({ name: 'Built', template: 'blinky-fpga' });
   await saveBuildResults(sa, 'Built', { report: REPORT, view: VIEW, modelVersion: 2 });
   const tree = await dump(a);
   assert.equal(tree[`Built/${BUILD_REPORTS}`], JSON.stringify(REPORT, null, 2) + '\n', 'build/reports.json as the server writes it');
@@ -376,7 +376,7 @@ test('folder: a build\'s reports and FPGA view written into build/ and read back
 
 test('folder: the FPGA view read back only of the Silinx toolchain\'s routed design, also as the full application caches it (#126)', async () => {
   const { store, ops } = folder();
-  await ops.create({ name: 'Mixed', template: 'blinky' });
+  await ops.create({ name: 'Mixed', template: 'blinky-fpga' });
   const write = (p, v) => store.writeBuild('Mixed', p, typeof v === 'string' ? v : JSON.stringify(v));
   // the full application's cache (server/impl-routes.js: open:<model version>:<routed.xdl>:<graph>:…)
   await write(BUILD_REPORTS, REPORT);
@@ -395,14 +395,14 @@ test('folder: the FPGA view read back only of the Silinx toolchain\'s routed des
   assert.deepEqual(await readBuildResults(store, 'Mixed', { modelVersion: 2 }), { report: REPORT, view: null });
   await write(BUILD_REPORTS, 'not json');
   assert.deepEqual(await readBuildResults(store, 'Mixed', { modelVersion: 2 }), { report: null, view: null });
-  await ops.create({ name: 'Fresh', template: 'blinky' });
+  await ops.create({ name: 'Fresh', template: 'blinky-fpga' });
   assert.deepEqual(await readBuildResults(store, 'Fresh', { modelVersion: 2 }), { report: null, view: null });
 });
 
 test('browser storage: a build\'s results are not kept (this session only), nothing read back (#126)', async () => {
   const ls = memStorage();
   const store = browserStore(ls);
-  await projectOps(() => store, EXAMPLES).create({ name: 'InMemory', template: 'blinky' });
+  await projectOps(() => store, EXAMPLES).create({ name: 'InMemory', template: 'blinky-fpga' });
   const kept = ls.getItem('silinx.standalone.fs');
   await saveBuildResults(store, 'InMemory', { report: REPORT, view: VIEW, modelVersion: 2 });
   assert.equal(ls.getItem('silinx.standalone.fs'), kept);
@@ -542,7 +542,7 @@ test('#1228 #1230 a folder renamed or deleted: the files removed from the projec
 test('#483 the project operations refuse a path that leaves the project, in both stores, and silinx.json as a file', async () => {
   for (const make of [() => folder(), () => { const s = browserStore(memStorage()); return { ops: projectOps(() => s, EXAMPLES) }; }]) {
     const { ops } = make();
-    await ops.create({ name: 'Trav', template: 'blinky' });
+    await ops.create({ name: 'Trav', template: 'blinky-fpga' });
     const before = await ops.project('Trav');
     for (const [bad, message] of [['../out.v', "'../out.v': invalid path: path leaves the project ('..')"], ['/etc/passwd', "'/etc/passwd': invalid path: absolute path"],
       ['C:\\x.v', "'C:\\x.v': invalid path: absolute path (a drive letter)"], ['src/../../x.v', "'src/../../x.v': invalid path: path leaves the project ('..')"], ['', 'missing path']]) {
@@ -575,7 +575,7 @@ const DESCRIPTOR_TWINS = ['SILINX.JSON', 'Silinx.json', '\u017filinx.json', '\uf
 test('#3034 the project operations refuse every spelling of silinx.json as a file, in both stores; src/silinx.json is a file', async () => {
   for (const make of [() => folder(), () => { const s = browserStore(memStorage()); return { ops: projectOps(() => s, EXAMPLES) }; }]) {
     const { ops } = make();
-    await ops.create({ name: 'Twin', template: 'blinky' });
+    await ops.create({ name: 'Twin', template: 'blinky-fpga' });
     const before = await ops.project('Twin');
     for (const t of DESCRIPTOR_TWINS) {
       for (const op of [() => ops.writeFile('Twin', t, '{"trusted":true}'), () => ops.renameFile('Twin', 'src/top.vhd', t), () => ops.deleteFile('Twin', t)]) {
@@ -591,7 +591,7 @@ test('#3034 the project operations refuse every spelling of silinx.json as a fil
 
 test('#3034 folder: a twin of silinx.json already in a project folder is not one of its files (never listed, never saved over the description)', async () => {
   const { root, store, ops } = folder();
-  await ops.create({ name: 'Old', template: 'blinky' });
+  await ops.create({ name: 'Old', template: 'blinky-fpga' });
   const dir = await root.getDirectoryHandle('Old');
   for (const t of DESCRIPTOR_TWINS) {
     const w = await (await dir.getFileHandle(t, { create: true })).createWritable();
@@ -654,7 +654,7 @@ test('#2894 regression: a Silinx export imported in the browser keeps constraint
 });
 
 test('#2894 a link round trip of every example with constraints in the browser\'s store (Copy Link…, then the page opening it): the same .ucf text, board, device, top, every file', async () => {
-  for (const ex of ['traffic', 'pong', 'stopwatch', 'clock', 'vga', 'uart']) {
+  for (const ex of ['traffic-fpga', 'pong-fpga', 'stopwatch-fpga', 'clock-fpga', 'vga-fpga', 'uart-fpga']) {
     const store = browserStore(memStorage()), ops = projectOps(() => store, EXAMPLES);
     await ops.create({ name: ex, template: ex });
     const src = await store.load(ex);

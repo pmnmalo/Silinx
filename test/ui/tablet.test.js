@@ -68,7 +68,7 @@ for (const orientation of ['landscape', 'portrait']) {
     await page.tap('.dlg-overlay .dlg-buttons .btn', { text: 'Cancel' });
     await page.waitNoDialog();
     // a project and one of its files
-    await makeProject(env, { name: `Tab${orientation}`, template: 'blinky' });
+    await makeProject(env, { name: `Tab${orientation}`, template: 'blinky-fpga' });
     await page.openProject(`Tab${orientation}`);
     assert.deepEqual(await fits(page), { page: true, over: [] }, 'a project open');
     await page.eval(() => window.SilinxApp.openFile('src/top.vhd'));
@@ -79,7 +79,7 @@ for (const orientation of ['landscape', 'portrait']) {
   uiTest(`#1130 tablet in ${orientation}: Simulate, Emulate (the switch and the LEDs), Implement and the board's programming by taps on the tasks`, E, async (page) => {
     await env.server.api('PUT', '/api/toolchain', { mode: 'silinx' });
     try {
-      await makeProject(env, { name: `TabFlow${orientation}`, template: 'blinky' });
+      await makeProject(env, { name: `TabFlow${orientation}`, template: 'blinky-fpga' });
       await page.openProject(`TabFlow${orientation}`);
       // Simulate (the test bench): its waves
       await tapTask(page, 'sim');
@@ -119,7 +119,7 @@ for (const orientation of ['landscape', 'portrait']) {
     await page.eval(() => localStorage.setItem('silinx.ui', 'tasks'));
     await page.reload();
     await page.waitFor(() => window.SilinxApp && document.querySelector('#menubar .item') && window.Silinx?.startupChecked, [], { what: 'app boot' });
-    await makeProject(env, { name: `TabTasks${orientation}`, template: 'blinky' });
+    await makeProject(env, { name: `TabTasks${orientation}`, template: 'blinky-fpga' });
     await page.openProject(`TabTasks${orientation}`);
     assert.deepEqual(await fits(page), { page: true, over: [] });
     const bar = orientation === 'portrait' ? '#task-tabs' : '#task-switch';
@@ -140,7 +140,7 @@ const dropSymbol = (page, type, at) => page.eval((t, x, y) => {
 }, type, at.x, at.y);
 const placing = (page) => page.eval(() => ({ tool: document.querySelector('.doc:not([hidden]) .sch-editor .se-canvas').dataset.tool ?? 'select', n: window.Silinx.active.schEditor.getDoc().symbols.length }));
 async function openGates(page, name) {
-  await makeProject(env, { name, template: 'gates' });
+  await makeProject(env, { name, template: 'gates-fpga' });
   await page.openProject(name);
   await page.eval(() => window.SilinxApp.openSch('src/gates.sch.json'));
   await page.waitFor(() => document.querySelector('.doc:not([hidden]) .sch-editor .se-symrow'), [], { what: 'the schematic editor' });

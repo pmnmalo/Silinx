@@ -1,4 +1,4 @@
-// The lock example (examples/lock, #5111): a combination lock made of every kind of source Silinx has, at the same time:
+// The lock example (examples/lock-fpga, #5111): a combination lock made of every kind of source Silinx has, at the same time:
 // VHDL and Verilog, a schematic, a state diagram, a truth table, a Petri net, an ASM chart, a digital circuit, a C and a
 // C++ function (Silinx HLS). Its sources, each drawing's HDL generated from it; the C's and the C++'s test benches (C
 // simulation, C/RTL co-simulation in VHDL and in Verilog); the lock's self-checking test bench, with the drawings' HDL
@@ -14,7 +14,7 @@ import { cosimulate } from '../core/c-cosim.js';
 import { cToHdl } from '../core/c-hdl.js';
 import { example, runTestbench } from './examples-lib.mjs';
 
-const ex = example('lock');
+const ex = example('lock-fpga');
 const read = (f) => fs.readFileSync(path.join(ex.dir, f), 'utf8');
 let tmp, P, TOOLS;
 before(async () => {
@@ -80,21 +80,21 @@ test('#5111 lock: the C and the C++ test benches: C simulation PASS, C/RTL co-si
 });
 
 test('#5111 lock: its test bench passes with no warning; a wrong code or a wrong penalty fails it', async () => {
-  const r = await runTestbench('lock');
+  const r = await runTestbench('lock-fpga');
   assert.equal(r.passed, true, r.log.slice(-5).join('\n'));
   assert.deepEqual(r.warnings, []);
   // the code's last digit 7, not 6 (the truth table's minimal sum: its term of position 3)
-  const code = await runTestbench('lock', { edit: { 'src/digit_ok.vhd': read('src/digit_ok.vhd').replace('pos1 and pos0 and not d3 and d2 and d1 and not d0', 'pos1 and pos0 and not d3 and d2 and d1 and d0') } });
+  const code = await runTestbench('lock-fpga', { edit: { 'src/digit_ok.vhd': read('src/digit_ok.vhd').replace('pos1 and pos0 and not d3 and d2 and d1 and not d0', 'pos1 and pos0 and not d3 and d2 and d1 and d0') } });
   assert.equal(code.passed, false, 'the code 2 0 2 7');
   assert.ok(code.log.some((l) => /ERROR: the code typed: open: the LEDs are /.test(l)), code.log.filter((l) => /ERROR/.test(l)).join('\n'));
   // the lock-out a second short (the timer's last count one sooner)
-  const short = await runTestbench('lock', { edit: { 'src/timer.vhd': read('src/timer.vhd').replaceAll('(resize(unsigned(secs), 32) - 1)', '(resize(unsigned(secs), 32) - 2)') } });
+  const short = await runTestbench('lock-fpga', { edit: { 'src/timer.vhd': read('src/timer.vhd').replaceAll('(resize(unsigned(secs), 32) - 1)', '(resize(unsigned(secs), 32) - 2)') } });
   assert.equal(short.passed, false, 'a lock-out one second short');
   assert.ok(short.log.some((l) => /ERROR: the first failure: (unlocked after \d+ clock cycles, 3 s expected|the count down to 2)/.test(l)), short.log.filter((l) => /ERROR/.test(l)).join('\n'));
 });
 
 test('#5111 lock: Check Syntax and the simulation with no warning, the drawings\' HDL in VHDL, then in Verilog (the MCP server\'s)', async () => {
-  await P.createProject({ name: 'Lock', template: 'lock' });
+  await P.createProject({ name: 'Lock', template: 'lock-fpga' });
   const run = async (lang) => {
     for (const simulation of [false, true]) {
       const cs = await tool('check_syntax', { project: 'Lock', simulation });
@@ -134,7 +134,7 @@ test('#6296 the examples\' schematics: no port, net or instance named after a mo
   const root = path.dirname(ex.dir);
   const schematics = fs.readdirSync(root).flatMap((e) => (fs.existsSync(path.join(root, e, 'src')) ? fs.readdirSync(path.join(root, e, 'src'))
     .filter((f) => f.endsWith('.sch.json')).map((f) => `${e}/src/${f}`) : []));
-  assert.ok(schematics.includes('lock/src/control.sch.json'), schematics.join(' '));
+  assert.ok(schematics.includes('lock-fpga/src/control.sch.json'), schematics.join(' '));
   const clashes = schematics.flatMap((f) => {
     const sch = JSON.parse(fs.readFileSync(path.join(root, f), 'utf8'));
     const modules = new Set(sch.symbols.filter((s) => s.type === 'module').map((s) => s.params.module.toLowerCase()));

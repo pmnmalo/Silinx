@@ -19,12 +19,12 @@ const readJson = (p) => JSON.parse(fs.readFileSync(path.join(ROOT, p), 'utf8'));
 // ---------------------------------------------------------------------------------------------------- the charts
 /** The blinky example's chart (synchronisers, debouncers, a generic, registers, every-cycle blocks), DEBOUNCE 2. */
 function speedCtrl() {
-  const m = readJson('examples/blinky/src/speed_ctrl.asm.json');
+  const m = readJson('examples/blinky-fpga/src/speed_ctrl.asm.json');
   m.generics[0].default = 2;
   return m;
 }
 /** The traffic example's state diagram as an ASM chart (Convert to ASM chart). */
-const traffic = () => fsmToAsm(readJson('examples/traffic/src/traffic.fsm.json'));
+const traffic = () => fsmToAsm(readJson('examples/traffic-fpga/src/traffic.fsm.json'));
 
 /** Nested decisions, a conditional output on every path, a self-loop, a case box, a register, an asynchronous active-low reset. */
 function nested() {
@@ -154,7 +154,7 @@ for (const [k, f] of Object.entries(CHARTS)) {
 }
 
 test('traffic: the ASM chart simulates as its state diagram', () => {
-  const f = readJson('examples/traffic/src/traffic.fsm.json');
+  const f = readJson('examples/traffic-fpga/src/traffic.fsm.json');
   const m = fsmToAsm(f);
   const vectors = vectorsFor(m, 200, 5);
   const a = simulateAsm(m, vectors), b = simulateFsm(f, vectors);

@@ -25,13 +25,13 @@ const withEven = (vhd, expr = 'not d') => vhd.replace('led : out std_logic_vecto
   .replace('begin\n  d <=', `begin\n  even <= ${expr};\n  d <=`);
 
 test('lab: the gates example\'s first steps listed, shown, checked step by step (right and wrong), resumed, restarted', async () => {
-  await ok('new_project_from_example', { name: 'g', example: 'gates' });
+  await ok('new_project_from_example', { name: 'g', example: 'gates-fpga' });
   const list = await lab({ action: 'list' });
-  assert.equal(list.text, ['gates-first-steps: "First steps" (Silinx\'s, for the gates example), 0 of 5 step(s) done',
-    'traffic-state-machine: "A state machine" (Silinx\'s, for the traffic example), 0 of 4 step(s) done',
-    'blinky-clock-board: "The clock and the board" (Silinx\'s, for the blinky example), 0 of 6 step(s) done',
-    'stopwatch-emulator: "The emulator" (Silinx\'s, for the stopwatch example), 0 of 5 step(s) done'].join('\n'));
-  assert.deepEqual(list.data.labs[0], { id: LAB, title: 'First steps', source: 'silinx', example: 'gates', steps: 5, done: 0, step: 1 });
+  assert.equal(list.text, ['gates-first-steps: "First steps" (Silinx\'s, for the gates-fpga example), 0 of 5 step(s) done',
+    'traffic-state-machine: "A state machine" (Silinx\'s, for the traffic-fpga example), 0 of 4 step(s) done',
+    'blinky-clock-board: "The clock and the board" (Silinx\'s, for the blinky-fpga example), 0 of 6 step(s) done',
+    'stopwatch-emulator: "The emulator" (Silinx\'s, for the stopwatch-fpga example), 0 of 5 step(s) done'].join('\n'));
+  assert.deepEqual(list.data.labs[0], { id: LAB, title: 'First steps', source: 'silinx', example: 'gates-fpga', steps: 5, done: 0, step: 1 });
   assert.deepEqual(list.data.problems, []);
   assert.equal((await lab({ action: 'list', language: 'pt' })).data.labs[0].title, 'Primeiros passos');
   // the first step shown, in Portuguese too
@@ -82,11 +82,11 @@ test('lab: the gates example\'s first steps listed, shown, checked step by step 
   assert.equal((await lab({ action: 'check', lab: LAB, step: 5 })).data.step.done, false);
   // restarted
   assert.equal((await lab({ action: 'restart', lab: LAB })).text, 'Lab "First steps" restarted: no step done.');
-  assert.deepEqual((await lab({ action: 'list' })).data.labs[0], { id: LAB, title: 'First steps', source: 'silinx', example: 'gates', steps: 5, done: 0, step: 1 });
+  assert.deepEqual((await lab({ action: 'list' })).data.labs[0], { id: LAB, title: 'First steps', source: 'silinx', example: 'gates-fpga', steps: 5, done: 0, step: 1 });
 });
 
 test('lab: a process\'s step on the last run: not run, run (run_process), the sources changed since, run again', async () => {
-  await ok('new_project_from_example', { name: 'traffic', example: 'traffic' });
+  await ok('new_project_from_example', { name: 'traffic', example: 'traffic-fpga' });
   const T = { project: 'traffic', lab: 'traffic-state-machine', step: 'synthesize' };
   const first = await ok('lab', { project: 'traffic', action: 'list' });
   assert.equal(first.data.labs[0].id, 'traffic-state-machine', 'the example\'s lab first');
@@ -110,7 +110,7 @@ test('lab: a process\'s step on the last run: not run, run (run_process), the so
 });
 
 test('#3179 a link that opens a lab: project_link\'s lab, open_link\'s; a lab the project has not', async () => {
-  await ok('new_project_from_example', { name: 'stopwatch', example: 'stopwatch' });
+  await ok('new_project_from_example', { name: 'stopwatch', example: 'stopwatch-fpga' });
   const l = await ok('link', { action: 'make', project: 'stopwatch', view: 'emulate', lab: 'stopwatch-emulator' });
   assert.match(l.data.link, /&view=emulate&lab=stopwatch-emulator$/);
   assert.equal(l.data.lab, 'stopwatch-emulator');
@@ -122,13 +122,13 @@ test('#3179 a link that opens a lab: project_link\'s lab, open_link\'s; a lab th
   const o = await ok('link', { action: 'open', link: l.data.link });
   assert.deepEqual([o.data.project, o.data.created, o.data.lab, o.data.warnings], ['stopwatch', false, 'stopwatch-emulator', []]);
   assert.match(o.text, /; the link opens the lab 'stopwatch-emulator' \(lab action show\)\.$/);
-  const none = await ok('link', { action: 'open', link: '#open=example:gates&lab=nope', name: 'g2' });
+  const none = await ok('link', { action: 'open', link: '#open=example:gates-fpga&lab=nope', name: 'g2' });
   assert.deepEqual([none.data.lab, none.data.warnings], ['nope', ['WARNING: the project has no lab \'nope\' (lab action list)']]);
-  assert.equal((await ok('link', { action: 'open', link: '#open=example:gates', name: 'g3' })).data.lab, undefined, 'none in a link without one');
+  assert.equal((await ok('link', { action: 'open', link: '#open=example:gates-fpga', name: 'g3' })).data.lab, undefined, 'none in a link without one');
 });
 
 test('lab: a teacher\'s lab in the project (a step with no checks marked done), a file that is not a lab, wrong arguments', async () => {
-  await ok('new_project_from_example', { name: 't', example: 'gates' });
+  await ok('new_project_from_example', { name: 't', example: 'gates-fpga' });
   const mine = { silinxLab: 1, id: 'mine', title: 'Mine', steps: [{ id: 'read', title: 'Read', text: 'Read it.' }, { id: 'top', title: 'Top', text: 'Set the top.', checks: [{ check: 'project', top: 'other' }] }] };
   fs.mkdirSync(`${tmp}/ws/t/labs`);
   fs.writeFileSync(`${tmp}/ws/t/labs/mine.lab.json`, JSON.stringify(mine));
@@ -150,7 +150,7 @@ test('lab: a teacher\'s lab in the project (a step with no checks marked done), 
 });
 
 test('#3179 a teacher\'s lab: new_source type lab writes its template, validate checks the file as it is edited, the lab runs', async () => {
-  await ok('new_project_from_example', { name: 'w', example: 'gates' });
+  await ok('new_project_from_example', { name: 'w', example: 'gates-fpga' });
   const made = await ok('new_source', { project: 'w', type: 'lab', name: 'week1' });
   assert.equal(made.text, 'Created Guided Lab \'labs/week1.lab.json\'.');
   assert.equal(made.data.path, 'labs/week1.lab.json');
@@ -181,7 +181,7 @@ test('#3179 a teacher\'s lab: new_source type lab writes its template, validate 
 // #3526: a project's lab whose simulate check cannot get there (a 2 ps clock in the test bench, 1 ms asked): the check
 // answers, stopped at the time steps' limit; a value past the limit is the lab's problem
 test('#3526 a lab\'s simulate check: bounded through the MCP\'s lab, at_ns past the limit refused', async () => {
-  await ok('new_project_from_example', { name: 'f', example: 'gates' });
+  await ok('new_project_from_example', { name: 'f', example: 'gates-fpga' });
   const tb = `${tmp}/ws/f/sim/tb_gates.vhd`;
   fs.writeFileSync(tb, fs.readFileSync(tb, 'utf8').replace('\nBEGIN\n', "\n   signal tick : std_logic := '0';\nBEGIN\n   tick <= not tick after 1 ps;\n"));
   const write = checks => fs.writeFileSync(`${tmp}/ws/f/labs/fast.lab.json`, JSON.stringify({ silinxLab: 1, id: 'fast', title: 'Fast', steps: [{ id: 'sim', title: 'Sim', text: 'T', checks }] }));

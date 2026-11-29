@@ -22,7 +22,7 @@ const shown = async (page, name) => {
 };
 
 uiTest('Design Summary, not yet implemented: a Spartan-3E part\'s resources, its 24 global clock buffers, in Portuguese too (#790)', E, async (page) => {
-  await makeProject(env, { name: 'ResS3e', template: 'blinky', board: 'basys2', device: { family: 'spartan3e', part: 'xc3s250e', package: 'cp132', speed: '-4' } });
+  await makeProject(env, { name: 'ResS3e', template: 'blinky-fpga', board: 'basys2', device: { family: 'spartan3e', part: 'xc3s250e', package: 'cp132', speed: '-4' } });
   assert.deepEqual(await shown(page, 'ResS3e'), [['Number of Slice Flip Flops', '4896'], ['Number of 4 input LUTs', '4896'], ['Number of occupied Slices', '2448'],
     ['Number of bonded IOBs', '92'], ['Number of RAMB16s', '12'], ['Number of MULT18X18SIOs', '12'], ['Number of BUFGMUXs', '24'], ['Number of DCMs', '4']]);
   assert.ok(await page.eval(() => [...document.querySelectorAll('.summary-table caption')].some((c) => c.textContent === 'Device Utilization Summary (not yet implemented)')));
@@ -38,7 +38,7 @@ uiTest('Design Summary, not yet implemented: a Spartan-3E part\'s resources, its
 });
 
 uiTest('Design Summary, not yet implemented: a Spartan-6 part\'s own resources (block RAM halves, DSP, PLL, BUFIO2, BUFH, MCB), none of the Spartan-3E\'s (#790)', E, async (page) => {
-  await makeProject(env, { name: 'ResS6', template: 'blinky', board: 'nexys3' });
+  await makeProject(env, { name: 'ResS6', template: 'blinky-fpga', board: 'nexys3' });
   assert.deepEqual(await shown(page, 'ResS6'), [['Number of Slice Registers', '18224'], ['Number of Slice LUTs', '9112'], ['Number of occupied Slices', '2278'],
     ['Number of bonded IOBs', '232'], ['Number of RAMB16BWERs', '32'], ['Number of RAMB8BWERs', '64'], ['Number of DSP48A1s', '32'],
     ['Number of BUFG/BUFGMUXs', '16'], ['Number of BUFIO2/BUFIO2_2CLKs', '32'], ['Number of BUFHs', '128'], ['Number of DCM/DCM_CLKGENs', '4'],
@@ -62,7 +62,7 @@ const MAP = { errors: 2, warnings: 0, utilization: [['ffs', 'Number of Slice Fli
 const reports = (extra) => JSON.stringify({ source: 'open', top: 'top', synthesis: SYNTH, ...extra, simModels: {}, files: {}, summary: { synthesized: true, mapped: !!extra.map } });
 
 uiTest('Design Summary after a synthesis over the XC3S100E\'s block RAMs: every resource used of available, the block RAMs over 100 % in red; in Portuguese too (#795)', E, async (page) => {
-  await makeProject(env, { name: 'ResOver', template: 'blinky', board: 'basys2', device: { family: 'spartan3e', part: 'xc3s100e', package: 'cp132', speed: '-4' } });
+  await makeProject(env, { name: 'ResOver', template: 'blinky-fpga', board: 'basys2', device: { family: 'spartan3e', part: 'xc3s100e', package: 'cp132', speed: '-4' } });
   await writeWs(env, 'ResOver', 'build/reports.json', reports({}));
   await page.openProject('ResOver');
   await page.waitFor(() => window.SilinxApp.findDoc('summary') && /after synthesis/.test(document.querySelector('.doc:not([hidden])')?.innerText || ''), [], { what: 'the summary after synthesis' });
@@ -81,7 +81,7 @@ uiTest('Design Summary after a synthesis over the XC3S100E\'s block RAMs: every 
 });
 
 uiTest('Design Summary after a MAP over the XC3S100E\'s block RAMs and multipliers: MAP\'s rows, both over 100 % in red (#795)', E, async (page) => {
-  await makeProject(env, { name: 'ResOverMap', template: 'blinky', board: 'basys2', device: { family: 'spartan3e', part: 'xc3s100e', package: 'cp132', speed: '-4' } });
+  await makeProject(env, { name: 'ResOverMap', template: 'blinky-fpga', board: 'basys2', device: { family: 'spartan3e', part: 'xc3s100e', package: 'cp132', speed: '-4' } });
   await writeWs(env, 'ResOverMap', 'build/reports.json', reports({ map: MAP }));
   await page.openProject('ResOverMap');
   await page.waitFor(() => window.SilinxApp.findDoc('summary') && /Silinx toolchain\)/.test(document.querySelector('.doc:not([hidden])')?.innerText || ''), [], { what: 'the summary after MAP' });
@@ -92,13 +92,13 @@ uiTest('Design Summary after a MAP over the XC3S100E\'s block RAMs and multiplie
 });
 
 uiTest('Design Summary, not yet implemented: a Spartan-3 part\'s 8 global clock buffers (#821)', E, async (page) => {
-  await makeProject(env, { name: 'ResS3', template: 'blinky', board: 's3-starter' });
+  await makeProject(env, { name: 'ResS3', template: 'blinky-fpga', board: 's3-starter' });
   assert.deepEqual(await shown(page, 'ResS3'), [['Number of Slice Flip Flops', '3840'], ['Number of 4 input LUTs', '3840'], ['Number of occupied Slices', '1920'],
     ['Number of bonded IOBs', '173'], ['Number of BUFGMUXs', '8']]);
 });
 
 uiTest('#1103 Design Summary: a PERIOD on a clock with no path between two flip-flops: met, "no path between flip-flops to time", no period of 0 ns', E, async (page) => {
-  await makeProject(env, { name: 'NoPaths', template: 'blinky' });
+  await makeProject(env, { name: 'NoPaths', template: 'blinky-fpga' });
   const timing = { met: true, timingErrors: 0, score: null, minPeriodNs: null, maxFreqMHz: null, clocks: [],
     constraints: [{ name: 'PERIOD clk', constraint: 'PERIOD 20 ns on clk', required: 20, minPeriodNs: null, maxFreqMHz: null, timingErrors: 0, slackNs: 20 }] };
   await writeWs(env, 'NoPaths', 'build/reports.json', JSON.stringify({ source: 'open', top: 'top', synthesis: SYNTH, map: MAP, timing, simModels: {}, files: {}, summary: { synthesized: true, mapped: true, routed: true } }));
@@ -121,7 +121,7 @@ const TABLE = (title) => [...document.querySelectorAll('.doc:not([hidden]) .summ
   ?.querySelectorAll('tr').values().map((r) => [...r.children].map((c) => c.textContent)).toArray();
 
 uiTest('#1649 Design Summary of an AMD Vivado run (a 7-series device): Vivado\'s rows, its timing, its DRC, its reports; in Portuguese too', E, async (page) => {
-  await makeProject(env, { name: 'Viv7', template: 'blinky', device: { family: 'artix7', part: 'xc7a100t', package: 'csg324', speed: '-1' } });
+  await makeProject(env, { name: 'Viv7', template: 'blinky-fpga', device: { family: 'artix7', part: 'xc7a100t', package: 'csg324', speed: '-1' } });
   await writeWs(env, 'Viv7', 'build/reports.json', vivadoReports({ checks: 1, rules: [{ rule: 'CFGBVS-1', severity: 'Warning', description: 'Missing CFGBVS and CONFIG_VOLTAGE Design Properties', checks: 1 }] }));
   await page.openProject('Viv7');
   await page.waitFor(() => window.SilinxApp.findDoc('summary') && /AMD Vivado\)/.test(document.querySelector('.doc:not([hidden])')?.innerText || ''), [], { what: 'the summary of the Vivado run' });
@@ -161,7 +161,7 @@ const CAPTURE_ROWS = () => {
 };
 
 uiTest('#3176 Design Summary: the logic analyzer inserted at Implement, its probes, samples, trigger, block RAMs and link; in Portuguese too; none without a capture', E, async (page) => {
-  await makeProject(env, { name: 'Capture', template: 'blinky', board: 'basys2' });
+  await makeProject(env, { name: 'Capture', template: 'blinky-fpga', board: 'basys2' });
   await writeWs(env, 'Capture', 'build/reports.json', reports({ map: MAP, capture: CAPTURE }));
   await page.openProject('Capture');
   await page.waitFor(() => window.SilinxApp.findDoc('summary') && document.querySelector('.summary-capture'), [], { what: 'the logic analyzer\'s table' });
@@ -176,7 +176,7 @@ uiTest('#3176 Design Summary: the logic analyzer inserted at Implement, its prob
     await page.eval(async () => { (await import('/js/i18n.js')).setLanguage('en'); });
   }
   // (a run with no capture: no table)
-  await makeProject(env, { name: 'NoCapture', template: 'blinky', board: 'basys2' });
+  await makeProject(env, { name: 'NoCapture', template: 'blinky-fpga', board: 'basys2' });
   await writeWs(env, 'NoCapture', 'build/reports.json', reports({ map: MAP }));
   await page.openProject('NoCapture');
   await page.waitFor(() => window.SilinxApp.findDoc('summary') && /Silinx toolchain\)/.test(document.querySelector('.doc:not([hidden])')?.innerText || ''), [], { what: 'the summary' });
@@ -195,7 +195,7 @@ const ICE40_REPORTS = JSON.stringify({ source: 'open', top: 'blinky', synthesis:
   summary: { synthesized: true, mapped: true, routed: true, bitstream: true } });
 
 uiTest('#2300 Design Summary of an iCE40 run: nextpnr\'s resources, its timing (a clock constrained, one with none), its Static Timing Report; in Portuguese too', E, async (page) => {
-  await makeProject(env, { name: 'Ice40Sum', template: 'blinky', device: { family: 'ice40', part: 'ice40up5k', package: 'sg48', speed: '' }, synthTool: 'silinx' });
+  await makeProject(env, { name: 'Ice40Sum', template: 'blinky-fpga', device: { family: 'ice40', part: 'ice40up5k', package: 'sg48', speed: '' }, synthTool: 'silinx' });
   await writeWs(env, 'Ice40Sum', 'build/reports.json', ICE40_REPORTS);
   await page.openProject('Ice40Sum');
   const title = 'Timing (post Place & Route, nextpnr\'s analysis)';
@@ -239,7 +239,7 @@ const S3E_TIMING = { met: true, timingErrors: 0, score: null, minPeriodNs: 6.781
 uiTest('#4512 #4518 Design Summary of a Silinx toolchain run on the iCEBreaker, the Tang Nano 9K and the Nexys2: the family\'s own rows; on the Nexys2 its values in Portuguese', E, async (page) => {
   for (const [board, map, rows] of FAMILY_RUNS) {
     const name = `Family-${board}`;
-    await makeProject(env, { name, template: 'blinky', board });
+    await makeProject(env, { name, template: 'blinky-fpga', board });
     await writeWs(env, name, 'build/reports.json', runOf(map, board === 'nexys2' ? S3E_TIMING : undefined));
     await page.openProject(name);
     await page.waitFor(() => window.SilinxApp.findDoc('summary') && /Silinx toolchain\)/.test(document.querySelector('.doc:not([hidden])')?.innerText || ''), [], { what: `the summary of the ${board} run` });
@@ -271,7 +271,7 @@ uiTest('#4512 #4518 Design Summary of a Silinx toolchain run on the iCEBreaker, 
 // resolved once the summary is drawn with the reports as they are then, and a refresh asked before it, answered after it
 // (its reports older), drawn over nothing. The reports' requests held (CDP Fetch) and answered out of order.
 uiTest('#4287 Design Summary: opened, its reports as they are now once it resolves; an older refresh answered later drawn over nothing; in Portuguese too', E, async (page) => {
-  await makeProject(env, { name: 'LateReports', template: 'blinky', device: { family: 'ice40', part: 'ice40up5k', package: 'sg48', speed: '' }, synthTool: 'silinx' });
+  await makeProject(env, { name: 'LateReports', template: 'blinky-fpga', device: { family: 'ice40', part: 'ice40up5k', package: 'sg48', speed: '' }, synthTool: 'silinx' });
   await page.openProject('LateReports');
   const none = [['Report Name', 'Status'], ['Synthesis Report (Yosys)', ''], ['Routed Design (ASC)', ''], ['Static Timing Report', '']];
   // (a table's rows read until they are `rows`)

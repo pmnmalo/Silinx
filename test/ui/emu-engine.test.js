@@ -92,7 +92,7 @@ uiTest('board emulator: a desktop starts compiled; a tablet event-driven, and sa
 });
 
 uiTest('Tasks ▸ Emulate on a tablet: the event-driven engine, switched to compiled from its Engine selector (#952)', E, async (page) => {
-  await makeProject(env, { name: 'EmuEngineTasks', template: 'blinky' });
+  await makeProject(env, { name: 'EmuEngineTasks', template: 'blinky-fpga' });
   await page.eval(() => localStorage.setItem('silinx.ui', 'tasks'));
   await page.reload();
   await page.waitFor(() => window.SilinxApp && document.querySelector('#menubar .item') && window.Silinx?.startupChecked, [], { what: 'app boot' });

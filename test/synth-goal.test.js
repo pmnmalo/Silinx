@@ -43,7 +43,7 @@ test('synthGoal: Fast, Area, Speed of the two ISE properties; every project befo
 // before its counters were sized by CLK_HZ and its inputs read through btnOn / swOn, #3710; the stopwatch's 226 and 226 with one
 // register of to_decimal's value, #5654. With Yosys 0.70, #5634: traffic 110 and 106, stopwatch 227 and 216, clock 203 and
 // 212, pong 300 and 276.)
-const USUAL_SPEED = { traffic: [115, 109], stopwatch: [225, 206], clock: [202, 220], pong: [298, 296] };
+const USUAL_SPEED = { 'traffic-fpga': [115, 109], 'stopwatch-fpga': [225, 206], 'clock-fpga': [202, 220], 'pong-fpga': [298, 296] };
 for (const [name, [usualLuts, speedLuts]] of Object.entries(USUAL_SPEED)) {
   test(`Area's synthesis of ${name}: the usual mapping (FAST_SYNTH, one mapping) and Speed's, the smaller kept`, async () => {
     const ex = example(name);
@@ -195,7 +195,7 @@ test('#370 Fast\'s synthesis of a deep design too large for DEEP_RULE: the usual
 // (Yosys 0.71, #5634: the usual mapping's critical LUTs made shallower (#652) are kept, 7.34 ns by the estimate, 120 LUTs against
 // 115; with 0.70 they were not, and Fast's netlist was the usual mapping's, 110 LUTs)
 test('#3096 Fast\'s synthesis of a design not deep (traffic): the usual mapping alone, as FAST_SYNTH, its critical LUTs made shallower', async () => {
-  const ex = example('traffic');
+  const ex = example('traffic-fpga');
   const fe = flowFrontEnd(ex.sources.filter(s => s.role !== 'sim' && /^(vhdl|verilog)$/.test(s.lang)), ex.project.top);
   const opts = { family: 'spartan3e', run: yosysNode, effort: 'normal' };
   const [usual, fast] = await Promise.all([synthesizeVerilog(fe.input(), { ...opts, ...FAST_SYNTH }), synthesizeFast(fe.input(), opts)]);
@@ -209,7 +209,7 @@ test('Fast, Area and Speed through the whole flow (traffic, Basys2-250): their l
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'silinx-goal-'));
   try {
     const run = async (goal) => {
-      const { dir, project } = exampleProject('traffic', { board: 'basys2', variant: '250' }, path.join(tmp, goal));
+      const { dir, project } = exampleProject('traffic-fpga', { board: 'basys2', variant: '250' }, path.join(tmp, goal));
       const job = await silinxFlow(dir, { ...project, impl: { ...project.impl, ...GOAL_IMPL[goal] } });
       assert.equal(job.status, 'ok', job.lines.slice(-6).join('\n'));
       return job.lines;

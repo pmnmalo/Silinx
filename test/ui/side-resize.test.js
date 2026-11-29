@@ -80,21 +80,21 @@ uiTest('#4316 every side panel resizable: dragged, clamped, remembered, the keyb
     await page.eval((p) => window.SilinxApp.openFile(p), path);
     await page.waitFor((d, ed, s) => document.querySelector(`${d} ${ed} ${s}`)?.nextElementSibling?.classList.contains('side-resize') && document.querySelector(`${d} ${ed} ${s}`).offsetWidth > 0, [DOC, ed, side], { what: path });
   };
-  await makeProject(env, { name: 'ResizeSch', template: 'gates' });
+  await makeProject(env, { name: 'ResizeSch', template: 'gates-fpga' });
   await page.openProject('ResizeSch');
   await forget(page, KEYS);
   const sch = (side) => ({ open: opener('src/gates.sch.json', '.sch-editor', side), ed: '.sch-editor', side });
   await checkPanel(page, { ...sch('.se-left'), toward: 'left', key: 'silinx.sch.symbols.width', fold: '.se-fold[data-fold=symbols]' });
   await checkPanel(page, { ...sch('.se-right'), toward: 'right', key: 'silinx.sch.props.width', fold: '.se-fold[data-fold=props]' });
   // each panel its own width: the Symbols' left as it was when Properties changed
-  await makeProject(env, { name: 'ResizeCirc', template: 'breadboard' });
+  await makeProject(env, { name: 'ResizeCirc', template: 'breadboard-fpga' });
   await page.openProject('ResizeCirc');
   await checkPanel(page, { open: opener('src/breadboard.circ.json', '.circuit-editor', '.circ-parts-side'), ed: '.circuit-editor', side: '.circ-parts-side', toward: 'left', key: 'silinx.circuit.parts.width', fold: '.circ-parts-side .asm-fold' });
-  await makeProject(env, { name: 'ResizeAsm', template: 'blinky' });
+  await makeProject(env, { name: 'ResizeAsm', template: 'blinky-fpga' });
   await page.openProject('ResizeAsm');
   const asm = { open: opener('src/speed_ctrl.asm.json', '.asm-editor', '.asm-side'), ed: '.asm-editor', side: '.asm-side', toward: 'right', key: 'silinx.asm.props.width', fold: '.asm-side .asm-fold' };
   const a0 = await checkPanel(page, asm);
-  await makeProject(env, { name: 'ResizeFsm', template: 'traffic' });
+  await makeProject(env, { name: 'ResizeFsm', template: 'traffic-fpga' });
   await page.openProject('ResizeFsm');
   await checkPanel(page, { open: opener('src/traffic.fsm.json', '.asm-editor', '.asm-side'), ed: '.asm-editor', side: '.asm-side', toward: 'right', key: 'silinx.fsm.props.width', fold: '.asm-side .asm-fold' });
 
@@ -130,7 +130,7 @@ uiTest('#4316 every side panel resizable: dragged, clamped, remembered, the keyb
 
 uiTest('#4365 #4366 a closed editor\'s panels let go of; the handle placed in the next frame, not in the ResizeObserver\'s loop', E, async (page) => {
   await page.setViewport(1440, 900);
-  await makeProject(env, { name: 'ResizeLife', template: 'blinky' });
+  await makeProject(env, { name: 'ResizeLife', template: 'blinky-fpga' });
   await page.openProject('ResizeLife');
   const open = async () => {
     await page.eval(() => window.SilinxApp.openFile('src/speed_ctrl.asm.json'));

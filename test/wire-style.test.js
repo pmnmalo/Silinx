@@ -3,7 +3,7 @@
 // geometry (core/schcurve.js with st 'direct': a straight line from end to end, or through the wire's own points; the
 // point nearest a point, the path's point answering it, crossings and hops on the straight lines, a wire split); a
 // style a drawing only: the netlist, Check Schematic, the generated VHDL and Verilog and ISE's .sch the same drawn
-// Direct, for the gates example and every module of every example converted to a schematic.
+// Direct, for the gates-fpga example and every module of every example converted to a schematic.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -156,7 +156,7 @@ function sameEitherWay(doc, modules, what) {
 }
 
 test('the gates example drawn Direct: its netlist (no message), VHDL, Verilog and ISE .sch the same', () => {
-  const ex = example('gates');
+  const ex = example('gates-fpga');
   const doc = normalizeDoc(JSON.parse(fs.readFileSync(path.join(ex.dir, 'src/gates.sch.json'), 'utf8')));
   assert.equal('wireStyle' in doc, false, 'the example: orthogonal');
   assert.deepEqual(netlist(directCopy(doc)).diagnostics, [], 'no warnings');

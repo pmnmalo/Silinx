@@ -15,7 +15,7 @@ const P = await import('../server/projects.js');
 const R = await import('../server/rename-module.js');
 
 test('projectModules: the modules of the HDL files, with their file', async () => {
-  await P.createProject({ name: 'b', template: 'blinky' });
+  await P.createProject({ name: 'b', template: 'blinky-fpga' });
   const mods = await R.projectModules(P, 'b');
   assert.deepEqual(mods.map(m => `${m.name}:${m.file}`).sort(), ['bcd_counter:src/bcd_counter.vhd', 'knight:src/knight.vhd', 'prescaler:src/counter.v', 'sevenseg:src/sevenseg.v', 'speed_ctrl:src/speed_ctrl.vhd', 'tb_top:sim/tb_top.vhd', 'top:src/top.vhd']);
 });
@@ -50,7 +50,7 @@ test('renameModule: refused before anything moves when a drawing\'s new path is 
 test('#4731 renameModule: before() with the plan, not on a refusal; a circuit renamed with its drawing', async () => {
   const C = await import('../core/rename-module.js');
   assert.equal(C.renameModule, R.renameModule);
-  await P.createProject({ name: 'c', template: 'breadboard' });
+  await P.createProject({ name: 'c', template: 'breadboard-fpga' });
   const calls = [];
   await assert.rejects(C.renameModule(P, 'c', 'breadboard', 'entity', { before: p => calls.push(p) }), { rename: true });
   assert.deepEqual(calls, []);
@@ -70,7 +70,7 @@ test('#4731 renameModule: before() with the plan, not on a refusal; a circuit re
 // #4760: a move that fails undoes the moves done; "Nothing was changed" only when they were all undone, else the files
 // left under their new names said
 test('#4760 renameModule: a failed move undone, "Nothing was changed"; an undo that fails too said, never "Nothing was changed"', async () => {
-  await P.createProject({ name: 'u', template: 'blinky' });
+  await P.createProject({ name: 'u', template: 'blinky-fpga' });
   const failing = ({ undo }) => {
     let n = 0;
     return { ...P, renameFile: async (name, a, b, o) => {

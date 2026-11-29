@@ -16,7 +16,7 @@ import { viewHdl } from '../core/view-hdl.js';
 import { port, portsProblems } from '../core/system-ports.js';
 import { ROOT } from './reactive-lib.mjs';
 
-const TRAFFIC = fs.readFileSync(path.join(ROOT, 'examples/traffic/src/traffic.fsm.json'), 'utf8');
+const TRAFFIC = fs.readFileSync(path.join(ROOT, 'examples/traffic-fpga/src/traffic.fsm.json'), 'utf8');
 const SYS = fs.readFileSync(path.join(ROOT, 'examples/uart-avr/uart_avr.sys.json'), 'utf8');
 const PJ = JSON.parse(fs.readFileSync(path.join(ROOT, 'examples/uart-avr/silinx.json'), 'utf8'));
 const files = ['uart_avr.sys.json', 'uno/traffic.fsm.json', 'fpga/traffic.fsm.json', 'fpga/uart.vhd'];
@@ -29,7 +29,7 @@ test('a drawing\'s node: its folder\'s, its base language; none at the root, nor
   assert.equal(drawingNode(PJ, 'fpga/traffic.fsm.json', { files, texts }).lang, 'vhdl');
   assert.equal(drawingNode(PJ, 'traffic.fsm.json', { files, texts }), null);
   assert.equal(drawingNode(PJ, 'src/traffic.fsm.json', { files, texts }), null);
-  const fpga = JSON.parse(fs.readFileSync(path.join(ROOT, 'examples/traffic/silinx.json'), 'utf8'));
+  const fpga = JSON.parse(fs.readFileSync(path.join(ROOT, 'examples/traffic-fpga/silinx.json'), 'utf8'));
   assert.equal(drawingNode(fpga, 'src/traffic.fsm.json', { files: ['src/traffic.fsm.json'] }), null);
   assert.deepEqual(CPU_LANGS, ['c', 'cpp', 'micropython']);
   assert.deepEqual(['c', 'cpp', 'micropython', 'vhdl', 'verilog', null].map(isCpuLang), [true, true, true, false, false, false]);
@@ -96,7 +96,7 @@ test('a path in a CPU node\'s folder: its board\'s program, not Silinx HLS\'s no
   assert.deepEqual(['uno/f.c', 'UNO/t.fsm.json', 'fpga/f.c', 'src/f.c', 'f.c'].map(cpu), [true, true, false, false, false]);
   assert.equal(hlsRefusal('uno/f.c', cpu), "uno/f.c is a microcontroller node's C: it is built for its board, not by Silinx HLS");
   assert.equal(hlsRefusal('src/f.c', cpu), null);
-  const fpga = JSON.parse(fs.readFileSync(path.join(ROOT, 'examples/traffic/silinx.json'), 'utf8'));
+  const fpga = JSON.parse(fs.readFileSync(path.join(ROOT, 'examples/traffic-fpga/silinx.json'), 'utf8'));
   assert.equal(inCpuNode(fpga, { files: ['uno/f.c'] })('uno/f.c'), false);
   assert.equal(inCpuNode(PJ, { files, texts: {} })('uno/f.c'), false);   // (its System document unread: no node)
 });

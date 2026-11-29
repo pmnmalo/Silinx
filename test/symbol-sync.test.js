@@ -42,7 +42,7 @@ test('interfaceHash: the ports\' names, directions, widths and order; a symbol\'
 });
 
 test('Pedro\'s case with its symbol: a state diagram replaced on disk with another port: its symbol put in step, said; a schematic\'s instance of it flagged, update_symbols clears it', async () => {
-  await P.createProject({ name: 'sy', template: 'traffic' });
+  await P.createProject({ name: 'sy', template: 'traffic-fpga' });
   // its symbol of its own (Symbol Editor's: phase on top), of before #5872 (no hash)
   await call('edit_symbol', { project: 'sy', module: 'traffic', pins: [{ name: 'phase', side: 'N' }] });
   const sym0 = JSON.parse(read('sy', 'src/traffic.sym.json'));

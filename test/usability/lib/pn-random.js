@@ -1,5 +1,5 @@
 // Usability tests (#5206, phase 3): the Petri net's vocabulary of random actions (lib/draw-random.js), on the lock
-// example's net (examples/lock, src/alarm.pn.json): a place or a transition added with its tool where nothing is; an arc
+// example's net (examples/lock-fpga, src/alarm.pn.json): a place or a transition added with its tool where nothing is; an arc
 // drawn from a place to a transition or back (an inhibitor arc from a place), one between two places or two transitions
 // refused; a node dragged to where nothing is; a node renamed, a transition's guard, a place's tokens and capacity, an
 // arc's weight set in Properties; a node (with its arcs) or an arc deleted; Undo, Redo. A name is one nothing of the net

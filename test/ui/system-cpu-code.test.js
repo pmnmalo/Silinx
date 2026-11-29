@@ -18,7 +18,7 @@ const lines = (page) => page.eval(() => [...document.querySelectorAll('#console-
 const rows = (page) => page.eval(() => [...document.querySelectorAll('#hier .row .lbl')].map((l) => l.textContent.trim()));
 
 uiTest('#5486 a CPU node\'s C is not compiled by Silinx HLS: not a module of the design, its errors not the FPGA\'s', E, async (page) => {
-  await makeProject(env, { name: 'CpuC', template: 'uart', files: {
+  await makeProject(env, { name: 'CpuC', template: 'uart-fpga', files: {
     'lab.sys.json': SYS, 'uno/hello.hex': ':00000001FF\n',
     'uno/blink.c': 'int blink(int a) { return a ^ 1; }\n', 'uno/broken.c': 'int broken(int a) { return a +; }\n',
   } });

@@ -19,12 +19,12 @@ process.env.SILINX_CONFIG_DIR = path.join(tmp, 'config');
 test.after(() => fs.rmSync(tmp, { recursive: true, force: true }));
 
 // nextpnr's warnings of each example (seed 1): "Failed to route net … using dedicated routing."
-const DEDICATED = { gates: 1, breadboard: 0, traffic: 1, blinky: 8, pong: 17, stopwatch: 0, clock: 11, vga: 0, isqrt: 1, uart: 0, micro80: 1, lock: 1 };
+const DEDICATED = { 'gates-fpga': 1, 'breadboard-fpga': 0, 'traffic-fpga': 1, 'blinky-fpga': 8, 'pong-fpga': 17, 'stopwatch-fpga': 0, 'clock-fpga': 11, 'vga-fpga': 0, 'isqrt-fpga': 1, 'uart-fpga': 0, 'micro80-fpga': 1, 'lock-fpga': 1 };
 const FALLBACK = /^WARNING:Place - Failed to route net '[^']+' from \S+ to \S+ using dedicated routing\.$/;
 
 test('the examples\' ports on the Tang Nano 9K: every one with a pin', () => {
   for (const name of EXAMPLES) assert.deepEqual(exampleUcf(name, exampleBoard(name, GOWIN_TARGETS[0])).unmatched, [], name);
-  assert.deepEqual(exampleBoard('vga', GOWIN_TARGETS[0]), { board: 'tangnano9k-vga' });
+  assert.deepEqual(exampleBoard('vga-fpga', GOWIN_TARGETS[0]), { board: 'tangnano9k-vga' });
 });
 
 describe('the examples on the Gowin\'s board', { concurrency: 2 }, () => {
@@ -44,7 +44,7 @@ describe('the examples on the Gowin\'s board', { concurrency: 2 }, () => {
         assert.equal(sha(fs.readFileSync(path.join(dir, 'build', `${project.top}.fs`))), REF[name].fs, `${name}: the .fs is not Apicula's`);
         assert.match(log, new RegExp(`Bitstream: build/${project.top}\\.fs \\(${REF[name].fsBytes} bytes, gowin_pack in `));
         const clocked = /create_clock -name clk -period 37\.037 \[get_ports \{clk\}\]/.test(fs.readFileSync(path.join(dir, project.constraints), 'utf8'));
-        assert.equal(clocked, name !== 'gates');
+        assert.equal(clocked, name !== 'gates-fpga');
         if (clocked) assert.match(log, /Clock clk: [\d.]+ MHz \(met, 27 MHz asked\)/);
         const warnings = job.lines.filter(l => /warning/i.test(l));
         assert.deepEqual(warnings.filter(l => !FALLBACK.test(l)), []);

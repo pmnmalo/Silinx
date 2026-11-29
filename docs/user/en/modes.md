@@ -14,7 +14,7 @@ first, with three cards, and a project can move to another mode later with **Pro
 ## Starting a project
 
 - **Circuit**: an empty project (its top a drawing: a schematic, a state machine, a truth table, a circuit…), or one of
-  the Circuit examples, made with no board: **gates** (logic gates drawn as a schematic), **breadboard** (74LS chips
+  the Circuit examples, made with no board: **gates-fpga** (logic gates drawn as a schematic), **breadboard-fpga** (74LS chips
   wired on a breadboard), and the Circuit versions of four FPGA examples, drawings only, each with a test bench that
   checks it: **traffic-circuit** (the crossing's state diagram and lamps' truth table, its timer a counter of the
   palette), **blinky-circuit** (a knight rider: a counter, XOR gates and a decoder), **stopwatch-circuit** (two decade

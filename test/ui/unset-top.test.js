@@ -61,7 +61,7 @@ uiTest('#1220 Unset as Top Module: on the top\'s menu, the project without a top
 });
 
 uiTest('#1220 Unset as Top Module of a drawing (a schematic with its HDL)', E, async (page) => {
-  await makeProject(env, { name: 'UnsetSch', template: 'gates' });
+  await makeProject(env, { name: 'UnsetSch', template: 'gates-fpga' });
   await page.openProject('UnsetSch');
   await page.leftTab('design');
   assert.equal(await page.eval(() => window.Silinx.project.top), 'gates');

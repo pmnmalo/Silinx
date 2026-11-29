@@ -75,7 +75,7 @@ test('#4417 condAsText: an overbar read as the text only notation\'s NOT, a text
 });
 
 test('#4417 a state diagram saved with overbars (15.27, the Engineering notation) read back as text, the same machine', () => {
-  const traffic = JSON.parse(fs.readFileSync(new URL('../examples/traffic/src/traffic.fsm.json', import.meta.url), 'utf8'));
+  const traffic = JSON.parse(fs.readFileSync(new URL('../examples/traffic-fpga/src/traffic.fsm.json', import.meta.url), 'utf8'));
   const typed = normalizeFsm(traffic);
   // (the diagram as a conversion of 15.27 wrote it: each condition in the Engineering notation, its bars)
   const barred = JSON.parse(JSON.stringify(traffic));
@@ -92,7 +92,7 @@ test('#4417 a state diagram saved with overbars (15.27, the Engineering notation
 });
 
 test('#4417 an ASM chart\'s decision saved with overbars read back as text', () => {
-  const traffic = normalizeFsm(JSON.parse(fs.readFileSync(new URL('../examples/traffic/src/traffic.fsm.json', import.meta.url), 'utf8')));
+  const traffic = normalizeFsm(JSON.parse(fs.readFileSync(new URL('../examples/traffic-fpga/src/traffic.fsm.json', import.meta.url), 'utf8')));
   const asm = fsmToAsm(traffic);
   const decisions = (a) => a.nodes.filter((n) => n.type === 'decision');
   assert.ok(decisions(asm).length, 'the chart has decisions');

@@ -23,7 +23,7 @@ const pixelOf = (page, src, x, y) => page.eval(async (s, px, py) => {
 }, src, x, y);
 
 uiTest('#1511 SSim\'s waveform prints its names, values and waves over the time shown, the ruler, cursor and markers, light', E, async (page) => {
-  await makeProject(env, { name: 'PrSim', template: 'gates' });
+  await makeProject(env, { name: 'PrSim', template: 'gates-fpga' });
   await page.openProject('PrSim');
   await capturePrints(page);
   await page.eval(() => window.SilinxApp.runSimulation('tb_gates'));

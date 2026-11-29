@@ -1,5 +1,5 @@
 {
-  "name": "isqrt",
+  "name": "clock-fpga",
   "version": 1,
   "device": {
     "family": "spartan3e",
@@ -8,22 +8,27 @@
     "speed": "-4"
   },
   "board": "basys2",
-  "top": "isqrt_top",
-  "simTop": "tb_isqrt",
+  "top": "digital_clock",
+  "simTop": "tb_clock",
   "files": [
     {
-      "path": "src/sevenseg.vhd",
-      "lang": "vhdl",
+      "path": "src/debounce.v",
+      "lang": "verilog",
       "role": "design"
     },
     {
-      "path": "src/isqrt_top.vhd",
-      "lang": "vhdl",
+      "path": "src/sevenseg.v",
+      "lang": "verilog",
       "role": "design"
     },
     {
-      "path": "sim/tb_isqrt.vhd",
-      "lang": "vhdl",
+      "path": "src/digital_clock.v",
+      "lang": "verilog",
+      "role": "design"
+    },
+    {
+      "path": "sim/tb_clock.v",
+      "lang": "verilog",
       "role": "sim"
     }
   ],
@@ -34,5 +39,6 @@
     "optLevel": 1,
     "startupClk": "JtagClk"
   },
-  "preferredLanguage": "vhdl"
+  "preferredLanguage": "verilog",
+  "synthTool": "silinx"
 }

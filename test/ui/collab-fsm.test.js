@@ -29,7 +29,7 @@ const statePos = (page, id) => page.eval((ed, sid) => {
 const until = async (fn, what, ms = 10000) => { for (const t = Date.now(); ;) { const v = await fn(); if (v) return v; if (Date.now() - t > ms) throw new Error(`timed out: ${what}`); await sleep(100); } };
 
 uiTest('#3183 a state diagram edited live by the owner and an editor: both changes on both sides, written with its HDL, each one\'s Undo their own, a transition to a deleted state removed and said; Portuguese', E, async (page) => {
-  await makeProject(env, { name: 'LiveFsm', template: 'traffic' });
+  await makeProject(env, { name: 'LiveFsm', template: 'traffic-fpga' });
   await page.openProject('LiveFsm');
   await page.eval((p) => window.SilinxApp.openFsm(p), FSM);
   await page.waitFor(() => window.Silinx.active?.fsmEditor?.fitted(), [], { what: 'the diagram open' });

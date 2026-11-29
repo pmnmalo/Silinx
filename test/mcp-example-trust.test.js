@@ -21,7 +21,7 @@ test('#3413 new_project_from_example: silinx.json never read from disk without t
   for (let k = 0; k < 10; k++) {
     const name = `Ex${k}`, f = path.join(P.projectDir(name), 'silinx.json');
     let done = false;
-    const call = handle({ jsonrpc: '2.0', id: k, method: 'tools/call', params: { name: 'new_project_from_example', arguments: { name, example: 'micro80', board: 'nexys2' } } }).then(r => { done = true; return r; });
+    const call = handle({ jsonrpc: '2.0', id: k, method: 'tools/call', params: { name: 'new_project_from_example', arguments: { name, example: 'micro80-fpga', board: 'nexys2' } } }).then(r => { done = true; return r; });
     // (a watcher: every read of the file while the tool runs)
     while (!done) {
       let pj = null;

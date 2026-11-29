@@ -32,7 +32,7 @@ test('the flows checked: every tool that reads the sources to run something', ()
 });
 
 test('Pedro\'s case: a state diagram replaced on disk with another port: check_syntax makes its HDL again, says so, and passes', async () => {
-  await P.createProject({ name: 'tr', template: 'traffic' });
+  await P.createProject({ name: 'tr', template: 'traffic-fpga' });
   const fsm = JSON.parse(read('tr', 'src/traffic.fsm.json'));
   fsm.inputs.push({ name: 'hold', width: 1 });
   fsm.transitions.find(t => t.id === 't3').cond = 'done && !hold';
@@ -48,7 +48,7 @@ test('Pedro\'s case: a state diagram replaced on disk with another port: check_s
 });
 
 test('an HDL file edited by hand: simulate keeps it in a version, makes it again from its drawing and warns; read_file checks nothing', async () => {
-  await P.createProject({ name: 'ed', template: 'traffic' });
+  await P.createProject({ name: 'ed', template: 'traffic-fpga' });
   const was = read('ed', 'src/lamps.vhd');
   const edited = was.replace('library', '-- mine\nlibrary');
   put('ed', 'src/lamps.vhd', edited);
@@ -64,7 +64,7 @@ test('an HDL file edited by hand: simulate keeps it in a version, makes it again
 });
 
 test('a drawing replaced with one with errors: check_syntax fails on its errors, its stale HDL never used; nothing said made', async () => {
-  await P.createProject({ name: 'bad', template: 'traffic' });
+  await P.createProject({ name: 'bad', template: 'traffic-fpga' });
   const hdl = read('bad', 'src/traffic.vhd');
   const fsm = JSON.parse(read('bad', 'src/traffic.fsm.json'));
   fsm.transitions[0].to = 's99';

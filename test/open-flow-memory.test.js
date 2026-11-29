@@ -25,7 +25,7 @@ test('Silinx toolchain memory: a run out of memory says so', { timeout: 300000 }
   // the flow's process (it inherits NODE_OPTIONS) with far too little memory for Yosys and the placer
   process.env.NODE_OPTIONS = '--max-old-space-size=24';
   try {
-    const { dir, project } = exampleProject('blinky', { board: 'basys2', variant: '250' }, tmp);
+    const { dir, project } = exampleProject('blinky-fpga', { board: 'basys2', variant: '250' }, tmp);
     const job = await silinxFlow(dir, project);
     assert.equal(job.status, 'error');
     const oom = job.lines.filter((l) => /^ERROR:Silinx - out of memory/.test(l));

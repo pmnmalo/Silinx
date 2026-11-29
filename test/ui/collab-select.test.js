@@ -40,7 +40,7 @@ async function followAna(p) {
 const ownerColour = (page) => page.eval(async () => (await import('/js/collab-state.js')).collab.session.owner().color);
 
 uiTest('#4192 #4193 a viewer sees the owner\'s selection in a state diagram and an HDL editor, follows their truth table\'s look, a change applied in place; browsing alone clears it', E, async (page) => {
-  await makeProject(env, { name: 'SelFsm', template: 'traffic' });
+  await makeProject(env, { name: 'SelFsm', template: 'traffic-fpga' });
   await page.openProject('SelFsm');
   await page.eval(() => window.SilinxApp.openFile('src/traffic.fsm.json'));
   await page.waitFor(() => window.Silinx.active?.fsmEditor?.fitted(), [], { what: 'the diagram open' });
@@ -111,7 +111,7 @@ uiTest('#4192 #4193 a viewer sees the owner\'s selection in a state diagram and 
 }, { timeout: 150000 });
 
 uiTest('#4192 a viewer sees the owner\'s selection in a schematic; the symbol deleted, its mark gone', E, async (page) => {
-  await makeProject(env, { name: 'SelSch', template: 'gates' });
+  await makeProject(env, { name: 'SelSch', template: 'gates-fpga' });
   await page.openProject('SelSch');
   await page.eval(() => window.SilinxApp.openFile('src/gates.sch.json'));
   await page.waitFor(() => !!window.Silinx.active?.schEditor && !!document.querySelector('.doc:not([hidden]) [data-kind="sym"]'), [], { what: 'the schematic open' });

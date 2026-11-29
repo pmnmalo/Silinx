@@ -69,7 +69,7 @@ test('the link\'s form: #gist=<id>.<key> with the view, the module, the board; a
 test('saved as a secret gist of the signed-in user, opened with no sign-in: the example back, every file; a deleted gist, another\'s file', async () => {
   const gh = fakeGitHub();
   const client = githubClient({ fetch: gh.fetch, token: () => gh.token });
-  const e = await encodeDesign(entriesOf('blinky'));
+  const e = await encodeDesign(entriesOf('blinky-fpga'));
   const g = await saveGist(client, e.design);
   assert.match(g.id, /^[0-9a-f]{32}$/);
   const saved = gh.gists.get(g.id);
@@ -83,9 +83,9 @@ test('saved as a secret gist of the signed-in user, opened with no sign-in: the 
   assert.equal(design, e.design);
   assert.ok(gh.requests.slice(before).every((r) => !r.headers.authorization));
   const d = await decodeDesign(design);
-  assert.equal(d.name, 'blinky');
+  assert.equal(d.name, 'blinky-fpga');
   const counter = d.entries.find((x) => x.path === 'src/counter.v');
-  assert.equal(Buffer.from(counter.data).toString('utf8'), fs.readFileSync(path.join(ROOT, 'blinky', 'src', 'counter.v'), 'utf8'));
+  assert.equal(Buffer.from(counter.data).toString('utf8'), fs.readFileSync(path.join(ROOT, 'blinky-fpga', 'src', 'counter.v'), 'utf8'));
   // refused: not signed in to save; a wrong key; a deleted gist; a gist with no Silinx file; truncated; GitHub not reached
   await assert.rejects(saveGist(githubClient({ fetch: gh.fetch, token: () => null }), e.design), { message: 'GitHub refused the sign-in (Requires authentication)' });
   await rejects(loadGist({ id: g.id, key: (await encryptDesign('x')).key }, { fetch: gh.fetch }), 'the link\'s key does not open its gist (a wrong or cut link)');

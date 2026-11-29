@@ -33,7 +33,7 @@ end rtl;
 const LEFT_OUT = 'src/broken.vhd is not in the hierarchy of the top module \'top\': left out, its 1 error not checked (Check Syntax shows them)';
 
 test('blinky with a broken module outside its hierarchy: synthesized and simulated, the module left out with a warning; check_syntax still says its error (#4421)', { timeout: 600000 }, async () => {
-  await ok('new_project_from_example', { name: 'outside', example: 'blinky' });
+  await ok('new_project_from_example', { name: 'outside', example: 'blinky-fpga' });
   await ok('write_file', { project: 'outside', path: 'src/broken.vhd', text: BROKEN });
   const run = await ok('run_process', { project: 'outside', process: 'synthesize', toolchain: 'silinx' });
   assert.deepEqual([run.data.ok, run.data.errors, run.data.warnings], [true, [], [`WARNING: ${LEFT_OUT}`]]);
@@ -48,7 +48,7 @@ test('blinky with a broken module outside its hierarchy: synthesized and simulat
 });
 
 test('blinky with a broken module inside its hierarchy: synthesis and simulation still stop on its error (#4421)', { timeout: 600000 }, async () => {
-  await ok('new_project_from_example', { name: 'inside', example: 'blinky' });
+  await ok('new_project_from_example', { name: 'inside', example: 'blinky-fpga' });
   await ok('write_file', { project: 'inside', path: 'src/broken.vhd', text: BROKEN });
   const knight = fs.readFileSync(path.join(P.projectDir('inside'), 'src/knight.vhd'), 'utf8');
   await ok('write_file', { project: 'inside', path: 'src/knight.vhd', text: knight.replace(/end\s+(architecture\s+)?\w*\s*;\s*$/i, 'x <= ;\n$&') });

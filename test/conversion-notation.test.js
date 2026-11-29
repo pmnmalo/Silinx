@@ -19,7 +19,7 @@ import { NOTATION_IDS, showCond } from '../core/expr-notation.js';
 import { textNotation } from '../core/cond-notation.js';
 import { randomVectors, runHdl, runModel } from './fsm-sim.js';
 
-const ex = (f) => fs.readFileSync(new URL(`../examples/traffic/src/${f}`, import.meta.url), 'utf8');
+const ex = (f) => fs.readFileSync(new URL(`../examples/traffic-fpga/src/${f}`, import.meta.url), 'utf8');
 const TRAFFIC = ex('traffic.vhd');
 const TRAFFIC_FSM = JSON.parse(ex('traffic.fsm.json'));
 // the generated code without its comments (they quote the drawing's conditions)

@@ -25,7 +25,7 @@ const call = async (name, args) => { const r = (await handle({ jsonrpc: '2.0', i
 const plain = t => t.replace(/\d{4}-\d\d-\d\d \d\d:\d\d/g, 'TIME').replace(/\n\[End of untrusted content[^\n]*\]$/, '').replace(/^\[Untrusted[^\n]*\]\n/, '');
 
 test('save_version, list_versions, restore_version: the whole project, one file; a restore undone by the version before it', async () => {
-  await P.createProject({ name: 'tv', template: 'traffic' });
+  await P.createProject({ name: 'tv', template: 'traffic-fpga' });
   const orig = file('tv', T);
   const s = await call('versions', { action: 'save', project: 'tv', name: 'before the lab' });
   assert.equal(s.isError, false);
@@ -67,7 +67,7 @@ test('save_version, list_versions, restore_version: the whole project, one file;
 });
 
 test('a version before a tool that replaces or removes files (none before the others), with its reason', async () => {
-  await P.createProject({ name: 'tr', template: 'traffic' });
+  await P.createProject({ name: 'tr', template: 'traffic-fpga' });
   assert.equal(plain((await call('versions', { action: 'list', project: 'tr' })).text), "No versions of 'tr' yet (versions save keeps one).");
   await call('read_file', { project: 'tr', path: T });
   await call('write_file', { project: 'tr', path: T, text: '-- a\n' });
@@ -76,7 +76,7 @@ test('a version before a tool that replaces or removes files (none before the ot
   assert.equal(d.isError, false);
   const l = await serverVersions(P).list('tr');
   assert.deepEqual(l.map(v => [v.id, v.reason, v.author]), [['1', 'before-delete', 'MCP']]);
-  assert.equal((await serverVersions(P).read('tr', '1')).files['src/sevenseg.v'], fs.readFileSync(path.join(import.meta.dirname, '..', 'examples', 'traffic', 'src', 'sevenseg.v'), 'utf8'));
+  assert.equal((await serverVersions(P).read('tr', '1')).files['src/sevenseg.v'], fs.readFileSync(path.join(import.meta.dirname, '..', 'examples', 'traffic-fpga', 'src', 'sevenseg.v'), 'utf8'));
   assert.equal((await serverVersions(P).read('tr', '1')).files[T], '-- a\n');
   // the tool's own error on a project that is not there: no version, no warning
   const x = await call('delete_file', { project: 'none', path: 'a' });
@@ -87,7 +87,7 @@ test('a version before a tool that replaces or removes files (none before the ot
 test('the routes: listed, one by hand (the page\'s reasons only), read, restored', async () => {
   const app = await startApp();
   try {
-    await P.createProject({ name: 'rt', template: 'traffic' });
+    await P.createProject({ name: 'rt', template: 'traffic-fpga' });
     assert.deepEqual((await app.call('GET', '/projects/rt/versions')).body, { versions: [] });
     const s = await app.call('POST', '/projects/rt/versions', { label: 'one', author: 'Ana' });
     assert.equal(s.status, 200);
@@ -98,7 +98,7 @@ test('the routes: listed, one by hand (the page\'s reasons only), read, restored
     await P.writeFile('rt', T, '-- b\n');
     assert.equal((await app.call('POST', '/projects/rt/versions', { reason: 'before-remove' })).body.version.reason, 'before-remove');
     const r1 = await app.call('GET', '/projects/rt/versions/1');
-    assert.equal(r1.body.files[T], fs.readFileSync(path.join(import.meta.dirname, '..', 'examples', 'traffic', T), 'utf8'));
+    assert.equal(r1.body.files[T], fs.readFileSync(path.join(import.meta.dirname, '..', 'examples', 'traffic-fpga', T), 'utf8'));
     assert.equal((await app.call('GET', '/projects/rt/versions/7')).status, 404);
     // (#5741) what differs from now
     assert.deepEqual((await app.call('GET', '/projects/rt/versions/1/diff')).body.files, [{ path: T, state: 'changed' }]);
@@ -112,7 +112,7 @@ test('the routes: listed, one by hand (the page\'s reasons only), read, restored
 });
 
 test('automatic versions: one once the project is quiet, after the server\'s writes; none again before saveGap', async () => {
-  await P.createProject({ name: 'au', template: 'traffic' });
+  await P.createProject({ name: 'au', template: 'traffic-fpga' });
   // (#5768: no timing a loaded machine breaks: the writes well inside the quiet time, the version awaited, not slept for)
   const QUIET = 400;
   const until = async (fn, what, ms = 10000) => { for (let t = Date.now(); Date.now() - t < ms; await sleep(25)) if (await fn()) return; assert.fail(`timed out: ${what}`); };
@@ -139,14 +139,14 @@ test('automatic versions: one once the project is quiet, after the server\'s wri
 
 test('the folder\'s texts by their hash only: a name that is no hash refused', async () => {
   const b = folderBackend(P);
-  await P.createProject({ name: 'fb', template: 'traffic' });
+  await P.createProject({ name: 'fb', template: 'traffic-fpga' });
   await assert.rejects(b.putText('fb', '../../x', 't'), /not a text's hash/);
   assert.equal(await b.getText('fb', 'a'.repeat(64)), null);
   assert.equal(await b.readIndex('fb'), null);
 });
 
 test('#5741 version_diff: the files that differ from now; one file\'s change, a text file\'s lines, a drawing\'s objects', async () => {
-  await P.createProject({ name: 'vd', template: 'traffic' });
+  await P.createProject({ name: 'vd', template: 'traffic-fpga' });
   const F = 'src/traffic.fsm.json';
   await call('versions', { action: 'save', project: 'vd', name: 'v1' });
   assert.equal(plain((await call('versions', { action: 'diff', project: 'vd', version: '1' })).text), "'vd' is as version 1 has it.");

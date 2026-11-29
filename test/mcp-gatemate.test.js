@@ -32,7 +32,7 @@ test('list_devices: the GateMate, its CCGM1A1 and CCGM1A2, the evaluation board 
 });
 
 test('set_design_properties: the evaluation board, its pins written as a CCF; new_source the CCF template; check_constraints', async () => {
-  await ok('new_project_from_example', { name: 'b1', example: 'blinky' });
+  await ok('new_project_from_example', { name: 'b1', example: 'blinky-fpga' });
   const r = await ok('set_design_properties', { project: 'b1', board: 'gatemate-evb', update_constraints: true });
   assert.equal(r.text, 'WARNING: this device\'s constraints are CCF: constraints/top.ccf is the project\'s now, constraints/top.ucf was not converted.\n'
     // (its 10 MHz clock as the top's CLK_HZ, #3710)
@@ -52,7 +52,7 @@ test('set_design_properties: the evaluation board, its pins written as a CCF; ne
 });
 
 test('check_constraints: a CCF\'s errors, its pins and its DRIVE', async () => {
-  await ok('new_project_from_example', { name: 'c1', example: 'gates' });
+  await ok('new_project_from_example', { name: 'c1', example: 'gates-fpga' });
   await ok('set_design_properties', { project: 'c1', board: 'gatemate-evb', update_constraints: true });
   const F = 'constraints/gates.ccf', E = (line, m) => `ERROR:ConstraintSystem - "${F}" Line ${line}: ${m}`, W = (line, m) => `WARNING:ConstraintSystem - "${F}" Line ${line}: ${m}`;
   await ok('write_file', { project: 'c1', path: F, text: 'NET "led[0]" Loc = "B2" | DRIVE=5;\nPin_out "led[1]" Loc = "IO_NA_A1";\nLOCATE "x";\n' });
@@ -66,7 +66,7 @@ test('check_constraints: a CCF\'s errors, its pins and its DRIVE', async () => {
 });
 
 test('run_process: blinky on the evaluation board to its .bit, no warnings; get_report its reports; program_board refuses it', { timeout: 600000 }, async () => {
-  await ok('new_project_from_example', { name: 'bi', example: 'blinky' });
+  await ok('new_project_from_example', { name: 'bi', example: 'blinky-fpga' });
   await ok('set_design_properties', { project: 'bi', board: 'gatemate-evb', update_constraints: true });
   const run = await ok('run_process', { project: 'bi', process: 'bitstream' });
   assert.deepEqual(run.data.warnings, []);
@@ -86,7 +86,7 @@ test('run_process: blinky on the evaluation board to its .bit, no warnings; get_
 // the GateMate's Post-Synthesis model (core/flow-models-nextpnr.js: Yosys's netlist of the CC_ cells, gatemate-prims.js),
 // simulated against blinky's test bench; no Post-Place & Route one
 test('run_process post_synthesis_model on the evaluation board: blinky\'s model, its test bench passes on it, no warning; post_par_model refused', { timeout: 900000 }, async () => {
-  await ok('new_project_from_example', { name: 'models', example: 'blinky' });
+  await ok('new_project_from_example', { name: 'models', example: 'blinky-fpga' });
   await ok('set_design_properties', { project: 'models', board: 'gatemate-evb', update_constraints: true });
   const syn = await ok('run_process', { project: 'models', process: 'post_synthesis_model' });
   assert.deepEqual([syn.data.warnings, syn.data.errors], [[], []]);

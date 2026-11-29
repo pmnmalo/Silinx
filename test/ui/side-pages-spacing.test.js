@@ -53,7 +53,7 @@ function alike(m, what) {
 
 uiTest('#6144 the Start, Collaboration and Teaching pages alike: padding, boxes, headings, rows; light and dark; Portuguese', E, async (page) => {
   await page.setViewport(1366, 768);
-  await makeProject(env, { name: 'SidePages', template: 'gates' });
+  await makeProject(env, { name: 'SidePages', template: 'gates-fpga' });
   await page.openProject('SidePages');
   const light = await measure(page);
   alike(light, 'light');
@@ -79,7 +79,7 @@ uiTest('#6144 the Start, Collaboration and Teaching pages alike: padding, boxes,
 
 // a narrow screen: the pages in the drawer, alike
 uiTest('#6144 the three pages alike on a narrow screen', E, async (page) => {
-  await makeProject(env, { name: 'SidePagesNarrow', template: 'gates' });
+  await makeProject(env, { name: 'SidePagesNarrow', template: 'gates-fpga' });
   await page.openProject('SidePagesNarrow');
   await page.setViewport(820, 1180);
   try {

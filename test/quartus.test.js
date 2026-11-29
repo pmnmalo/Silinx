@@ -38,7 +38,7 @@ async function call(name, args = {}) {
 // blinky as a project of the workspace on the DE0-CV's device, its constraints a QSF
 function blinkyProject(name, { constraints = 'constraints/top.qsf', text = QSF, ...more } = {}) {
   const dir = path.join(process.env.SILINX_WORKSPACE, name);
-  fs.cpSync(path.join(ROOT, 'examples', 'blinky'), dir, { recursive: true, filter: f => !/[\\/]build$/.test(f) });
+  fs.cpSync(path.join(ROOT, 'examples', 'blinky-fpga'), dir, { recursive: true, filter: f => !/[\\/]build$/.test(f) });
   const project = { ...JSON.parse(fs.readFileSync(path.join(dir, 'silinx.json'), 'utf8')), name, device: DE0CV, board: 'de0-cv', synthTool: 'quartus', constraints, ...more };
   fs.rmSync(path.join(dir, 'constraints'), { recursive: true, force: true });
   if (text !== null) { fs.mkdirSync(path.dirname(path.join(dir, constraints)), { recursive: true }); fs.writeFileSync(path.join(dir, constraints), text); }
@@ -206,7 +206,7 @@ test('an Intel project is implemented by Quartus (POST implement, run_process): 
   // (#5377: the DE0-CV's 5CEBA4 is a part of nextpnr-mistral's: the Silinx toolchain asked for implements it)
   const open = await wait(await startImplementation('QBlinky', { toolchain: 'silinx', steps: ['synth'] }));
   assert.deepEqual([open.meta.toolchain, open.status], ['silinx', 'ok'], open.error);
-  fs.cpSync(path.join(ROOT, 'examples', 'gates'), path.join(process.env.SILINX_WORKSPACE, 'QGates'), { recursive: true });
+  fs.cpSync(path.join(ROOT, 'examples', 'gates-fpga'), path.join(process.env.SILINX_WORKSPACE, 'QGates'), { recursive: true });
   await assert.rejects(startImplementation('QGates', { toolchain: 'quartus' }), /^Error: Intel Quartus Prime implements the Intel FPGAs \(the MAX 10, the Cyclone IV E, the Cyclone V\), not the XC3S250E$/);
   await assert.rejects(startImplementation('QBlinky', { steps: ['postsynth'] }), /Quartus's flow has no post-synthesis simulation model/);
   blinkyProject('QOutside', { trusted: false });

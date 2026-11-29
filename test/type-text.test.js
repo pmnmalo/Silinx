@@ -26,8 +26,8 @@ test('typeText: logic, signed, integer ranges, named and enumerated types, in VH
 });
 
 test('uutInfo: the ports (width, bits, VHDL type) and the parameters of the examples\' modules', () => {
-  const srcs = [{ path: 'src/timer.vhd', lang: 'vhdl', text: fs.readFileSync(path.join(ROOT, 'examples/traffic/src/timer.vhd'), 'utf8') },
-    { path: 'src/counter.v', lang: 'verilog', text: fs.readFileSync(path.join(ROOT, 'examples/blinky/src/counter.v'), 'utf8') }];
+  const srcs = [{ path: 'src/timer.vhd', lang: 'vhdl', text: fs.readFileSync(path.join(ROOT, 'examples/traffic-fpga/src/timer.vhd'), 'utf8') },
+    { path: 'src/counter.v', lang: 'verilog', text: fs.readFileSync(path.join(ROOT, 'examples/blinky-fpga/src/counter.v'), 'utf8') }];
   const [timer, prescaler] = modulesOf(srcs).map(m => uutInfo({ name: m.name, lang: m.lang, mod: m }));
   assert.deepEqual(timer, { name: 'timer', lang: 'vhdl', params: [{ name: 'tick', default: '50000000' }], ports: [
     { name: 'clk', dir: 'in', width: 1, msb: 0, lsb: 0, vhdlType: 'std_logic' }, { name: 'rst', dir: 'in', width: 1, msb: 0, lsb: 0, vhdlType: 'std_logic' },

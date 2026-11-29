@@ -63,7 +63,7 @@ uiTest('#3825 Process Properties: a 7-series project\'s Place & Route, one seed 
   await page.waitFor(async () => !('xc7Seeds' in ((await (await fetch('/api/projects/Xc7Seeds')).json()).impl || {})), [], { what: 'the seeds dropped' });
 
   // a Spartan-3E project: no such field
-  await makeProject(env, { name: 'S3Seeds', template: 'blinky', board: 'basys2' });
+  await makeProject(env, { name: 'S3Seeds', template: 'blinky-fpga', board: 'basys2' });
   await page.openProject('S3Seeds');
   await implView(page);
   const s3 = await props(page);

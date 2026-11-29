@@ -27,7 +27,7 @@ const SETTINGS = { probes: ['u_knight.count', 'u_knight.dir'], clock: 'clk', dep
 for (const [board, map] of [['nexys3', 'silinx'], ['atlys', 'silinx'], ['nexys3', 'nextpnr']]) {
   test(`#3766 Implement inserts the capture on the ${board} (Map ${map}): blinky's bitstream with the core on a BSCAN_SPARTAN6, no warning; the Design Summary's capture`, { timeout: 900000 }, async () => {
     const name = `b-${board}-${map}`;
-    await ok('new_project_from_example', { name, example: 'blinky', board });
+    await ok('new_project_from_example', { name, example: 'blinky-fpga', board });
     await ok('set_process_properties', { project: name, s6_map: map });
     const s = await ok('capture_settings', { project: name, ...SETTINGS });
     assert.equal(s.text.split('\n')[1], `Block RAMs: 1 (RAMB8BWER) of the device's ${board === 'atlys' ? 116 : 32} RAMB16BWER.`);

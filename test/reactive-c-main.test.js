@@ -11,7 +11,7 @@ import { MAIN_MARK, isNodeMain, nodeMain, nodeMainPath } from '../core/reactive-
 import { syncNodeMain } from '../core/node-main-sync.js';
 import { chart, readJson } from './reactive-lib.mjs';
 
-const TRAFFIC = readJson('examples/traffic/src/traffic.fsm.json');
+const TRAFFIC = readJson('examples/traffic-fpga/src/traffic.fsm.json');
 const modelOf = (kind, doc) => drawingToReactive(kind, doc).model;
 
 test('a drawing\'s unit: its own file (.c, .cpp), every name static but its _init and _tick, its state type its own, its A pins by number', () => {

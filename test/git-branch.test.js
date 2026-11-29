@@ -54,7 +54,7 @@ before(async () => {
   sh(bare, 'init', '--quiet', '--bare');
   sh(bare, 'symbolic-ref', 'HEAD', 'refs/heads/main');
   const seed = path.join(tmp, 'seed');
-  fs.cpSync(path.join(ROOT, 'examples', 'traffic'), seed, { recursive: true });
+  fs.cpSync(path.join(ROOT, 'examples', 'traffic-fpga'), seed, { recursive: true });
   sh(seed, 'init', '--quiet');
   sh(seed, 'add', '-A');
   sh(seed, 'commit', '--quiet', '-m', 'Starter');
@@ -135,7 +135,7 @@ test('Merge Branch…: Rui\'s branch, different objects: merged at once, the HDL
   assert.deepEqual(pullMergeLines(r), [`${FSM}: merged by its objects, its HDL made again.`]);
   const m = readJson(path.join(dir, FSM));
   assert.deepEqual([t(m, 't2').cond, t(m, 't3').cond], ['not req', 'req and not night']);
-  assert.equal(m.states[0].x, readJson(path.join(ROOT, 'examples', 'traffic', FSM)).states[0].x + 40);
+  assert.equal(m.states[0].x, readJson(path.join(ROOT, 'examples', 'traffic-fpga', FSM)).states[0].x + 40);
   const hdl = fs.readFileSync(path.join(dir, m.generatedFile), 'utf8');
   assert.equal(readStamp(hdl).body, viewHdl(FSM, JSON.stringify(m), { linked: () => false }).text);   // (its silinx-sync line aside, #5872)
   const fm = normalizeFsm(m);
@@ -209,7 +209,7 @@ test('Merge Branch…\'s errors: the project\'s own branch, a branch nowhere, ch
 });
 
 test('a project in no repository: the branches\' commands say so', async () => {
-  fs.cpSync(path.join(ROOT, 'examples', 'gates'), path.join(ws, 'gates'), { recursive: true });
+  fs.cpSync(path.join(ROOT, 'examples', 'gates-fpga'), path.join(ws, 'gates'), { recursive: true });
   for (const f of [() => G.gitBranches('gates'), () => G.gitNewBranch('gates', 'ana'), () => G.gitSwitch('gates', 'ana'), () => G.gitMerge('gates', 'ana')]) {
     await assert.rejects(f, { message: 'the project \'gates\' is not in a git repository', status: 409 });
   }

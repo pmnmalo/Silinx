@@ -87,7 +87,7 @@ export const SHOTS = [
     name: 'hero',
     about: 'The IDE: the traffic example\'s state diagram, its Design pane',
     async run(page, env) {
-      await example(page, env, 'traffic', 'traffic');
+      await example(page, env, 'traffic-fpga', 'traffic');
       await open(page, 'src/traffic.fsm.json');
     },
   },
@@ -115,7 +115,7 @@ export const SHOTS = [
     name: 'hdl',
     about: 'The HDL editor: the stopwatch example\'s VHDL',
     async run(page, env) {
-      await example(page, env, 'stopwatch', 'stopwatch');
+      await example(page, env, 'stopwatch-fpga', 'stopwatch');
       await open(page, 'src/stopwatch.vhd');
     },
   },
@@ -123,7 +123,7 @@ export const SHOTS = [
     name: 'schematic',
     about: 'The schematic editor: the gates example',
     async run(page, env) {
-      await example(page, env, 'gates', 'gates');
+      await example(page, env, 'gates-fpga', 'gates');
       await open(page, 'src/gates.sch.json');
     },
   },
@@ -131,7 +131,7 @@ export const SHOTS = [
     name: 'asm',
     about: 'An ASM chart: the blinky example\'s speed control',
     async run(page, env) {
-      await example(page, env, 'blinky', 'blinky');
+      await example(page, env, 'blinky-fpga', 'blinky');
       await open(page, 'src/speed_ctrl.asm.json');
     },
   },
@@ -139,7 +139,7 @@ export const SHOTS = [
     name: 'algebra',
     about: 'Boolean algebra, a truth table: the traffic example\'s lamps',
     async run(page, env) {
-      await example(page, env, 'traffic', 'traffic');
+      await example(page, env, 'traffic-fpga', 'traffic');
       await open(page, 'src/lamps.bool.json');
       await panels(page, { console: false });
     },
@@ -148,7 +148,7 @@ export const SHOTS = [
     name: 'circuit',
     about: 'A digital circuit on a breadboard: the breadboard example',
     async run(page, env) {
-      await example(page, env, 'breadboard', 'breadboard');
+      await example(page, env, 'breadboard-fpga', 'breadboard');
       await open(page, 'src/breadboard.circ.json');
       await panels(page, { side: false, console: false });
       await foldProps(page, { all: true });
@@ -158,7 +158,7 @@ export const SHOTS = [
     name: 'try-it',
     about: 'Try it: the breadboard example\'s circuit running, its LEDs lit',
     async run(page, env) {
-      await example(page, env, 'breadboard', 'breadboard');
+      await example(page, env, 'breadboard-fpga', 'breadboard');
       await open(page, 'src/breadboard.circ.json');
       await panels(page, { side: false, console: false });
       await foldProps(page, { all: true });
@@ -182,7 +182,7 @@ export const SHOTS = [
     name: 'simulation',
     about: 'The waveforms of a simulation: the traffic example\'s test bench',
     async run(page, env) {
-      await example(page, env, 'traffic', 'traffic');
+      await example(page, env, 'traffic-fpga', 'traffic');
       await task(page, 'sim');
       await page.eval(() => window.SilinxApp.runSimulation('tb_traffic'));
       await page.waitFor(() => window.Silinx.active?.id === 'isim:tb_traffic' && window.Silinx.active.view && !window.Silinx.active.view.state.running, [], { what: 'the simulation run', timeout: 60000 });
@@ -196,7 +196,7 @@ export const SHOTS = [
     name: 'emulator-basys2',
     about: 'The Board Emulator: the stopwatch example on a Basys2',
     async run(page, env, { lang }) {
-      await example(page, env, 'stopwatch', 'stopwatch');
+      await example(page, env, 'stopwatch-fpga', 'stopwatch');
       await task(page, 'emu');
       await emulate(page, lang);
     },
@@ -205,7 +205,7 @@ export const SHOTS = [
     name: 'emulator-nexys3',
     about: 'The Board Emulator: the vga example on a Nexys3, its VGA monitor',
     async run(page, env, { lang }) {
-      await example(page, env, 'vga', 'vga', { board: 'nexys3' });
+      await example(page, env, 'vga-fpga', 'vga', { board: 'nexys3' });
       await task(page, 'emu');
       await emulate(page, lang);
     },
@@ -214,7 +214,7 @@ export const SHOTS = [
     name: 'emulator-icebreaker',
     about: 'The Board Emulator: the clock example on an iCEBreaker',
     async run(page, env, { lang }) {
-      await example(page, env, 'clock', 'clock', { board: 'icebreaker' });
+      await example(page, env, 'clock-fpga', 'clock', { board: 'icebreaker' });
       await task(page, 'emu');
       await emulate(page, lang);
     },
@@ -223,7 +223,7 @@ export const SHOTS = [
     name: 'emulator-basys3',
     about: 'The Board Emulator: the clock example on a Basys 3 (7-series)',
     async run(page, env, { lang }) {
-      await example(page, env, 'clock', 'clock', { board: 'basys3' });
+      await example(page, env, 'clock-fpga', 'clock', { board: 'basys3' });
       await task(page, 'emu');
       await emulate(page, lang);
     },
@@ -233,7 +233,7 @@ export const SHOTS = [
     about: 'Share Project…, live: the traffic example shared with the class, its links made',
     async run(page, env, { lang }) {
       const pt = lang === 'pt';
-      await example(page, env, 'traffic', 'traffic');
+      await example(page, env, 'traffic-fpga', 'traffic');
       await open(page, 'src/traffic.fsm.json');
       await page.menu(pt ? 'Ficheiro' : 'File', pt ? 'Partilhar Projeto…' : 'Share Project…');
       await page.waitDialog(null);
@@ -251,7 +251,7 @@ export const SHOTS = [
     name: 'implement-nexys2',
     about: 'Implementation with the Silinx toolchain: blinky on a Nexys2, its Design Summary',
     async run(page, env, { lang }) {
-      await example(page, env, 'blinky', 'blinky', { board: 'nexys2' });
+      await example(page, env, 'blinky-fpga', 'blinky', { board: 'nexys2' });
       await runProcess(page, 'bitgen', lang);
       await page.eval(() => window.SilinxApp.openSummary());
       await panels(page, { console: false });
@@ -262,7 +262,7 @@ export const SHOTS = [
     name: 'implement-icebreaker',
     about: 'Implementation with the Silinx toolchain: blinky on an iCEBreaker (iCE40), its Design Summary',
     async run(page, env, { lang }) {
-      await example(page, env, 'blinky', 'blinky', { board: 'icebreaker' });
+      await example(page, env, 'blinky-fpga', 'blinky', { board: 'icebreaker' });
       await runProcess(page, 'bitgen', lang);
       await page.eval(() => window.SilinxApp.openSummary());
       await panels(page, { console: false });
@@ -273,7 +273,7 @@ export const SHOTS = [
     name: 'fpga-view',
     about: 'The implemented design inside the chip: blinky on a Basys2',
     async run(page, env, { lang }) {
-      await example(page, env, 'blinky', 'blinky');
+      await example(page, env, 'blinky-fpga', 'blinky');
       await runProcess(page, 'impl', lang);
       await page.menu(lang === 'pt' ? 'Ferramentas' : 'Tools', lang === 'pt' ? 'Projeto Implementado (Vista da FPGA)' : 'Implemented Design (FPGA View)');
       await page.waitFor(() => window.Silinx.active?.id === 'fpgaview' && document.querySelector('.doc:not([hidden]) .fv-site'), [], { what: 'FPGA view', timeout: 60000 });
@@ -383,7 +383,7 @@ export const SHOTS = [
     name: 'petri',
     about: 'A Petri net tried: the lock example\'s alarm, its tokens moved by the clock steps',
     async run(page, env) {
-      await example(page, env, 'lock', 'lock');
+      await example(page, env, 'lock-fpga', 'lock');
       await open(page, 'src/alarm.pn.json');
       const ed = '.doc:not([hidden]) .petri-editor';
       await page.click(`${ed} .pn-tab-btn`, { text: 'Try it' });
@@ -399,7 +399,7 @@ export const SHOTS = [
     name: 'hls-report',
     about: 'C synthesis (HLS): the isqrt example\'s C source and its synthesis report beside it',
     async run(page, env) {
-      await example(page, env, 'isqrt', 'isqrt');
+      await example(page, env, 'isqrt-fpga', 'isqrt');
       await page.waitFor(() => window.SilinxApp.S.sources.some((s) => s.view && s.path === 'src/isqrt.c'), [], { what: 'the C module' });
       await open(page, 'src/isqrt.c');
       await page.rightClick(await page.eval(() => {
@@ -436,7 +436,7 @@ export const SHOTS = [
     name: 'logic-analyzer',
     about: 'The logic analyzer\'s settings: blinky\'s signals to watch on the board, the samples, the trigger',
     async run(page, env) {
-      await example(page, env, 'blinky', 'blinky');
+      await example(page, env, 'blinky-fpga', 'blinky');
       await task(page, 'impl');
       await page.eval(async () => { window.SilinxApp.S.toolchain = await (await import('/js/api.js')).api.toolchain(); window.SilinxApp.renderProcesses(); });
       await page.treeRow('#procs', 'Logic Analyzer Settings', { dbl: true });
@@ -459,7 +459,7 @@ export const SHOTS = [
     name: 'lab', keepConsole: true,
     about: 'A guided lab beside the project: the gates example\'s First steps, its first steps checked',
     async run(page, env) {
-      await example(page, env, 'gates', 'gates');
+      await example(page, env, 'gates-fpga', 'gates');
       await clearConsole(page);
       await page.menu('Project', 'Guided Labs…');
       await page.waitDialog('Guided Labs');
@@ -505,7 +505,7 @@ export const SHOTS = [
     name: 'versions',
     about: 'Project ▸ Versions…: the stopwatch example\'s versions, each kept with a name',
     async run(page, env) {
-      await example(page, env, 'stopwatch', 'stopwatch');
+      await example(page, env, 'stopwatch-fpga', 'stopwatch');
       await page.eval(() => localStorage.setItem(Object.keys(localStorage).find((k) => k.endsWith('silinx.collab.name')) || 'silinx.collab.name', 'Ana'));
       await open(page, 'src/stopwatch.vhd');
       for (const [k, name] of [[0, 'the example as it is'], [1, 'the lap time'], [2, 'faster tenths']]) {

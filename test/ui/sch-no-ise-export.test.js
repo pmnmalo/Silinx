@@ -35,7 +35,7 @@ const OTHER = 'library ieee;\nuse ieee.std_logic_1164.all;\n\nentity parity is\n
 const W_GATE = 'WARNING: src/gate.sch.json has no HDL file: src/gate.vhd exists already and holds something else. Generate HDL File… (its right-click menu in the Design pane) writes its HDL to src/gate_sch.vhd.';
 
 uiTest('#3313 the gates example\'s schematic: no Export as ISE Schematic (.sch)… in its module\'s menu (row, [Schematic], [VHDL-93]), in English and in Portuguese; no warnings', E, async (page) => {
-  await makeProject(env, { name: 'X_gates', template: 'gates' });
+  await makeProject(env, { name: 'X_gates', template: 'gates-fpga' });
   await page.openProject('X_gates');
   for (const lang of ['en', 'pt']) {
     await language(page, lang);

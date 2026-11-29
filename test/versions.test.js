@@ -10,7 +10,7 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import { versionStore, pruneVersions, restorePlan, restoreVersion, autoVersions, versionLine, versionChanges, VERSION_LIMITS, REASONS } from '../core/versions.js';
 
-const ROOT = path.join(import.meta.dirname, '..', 'examples', 'traffic');
+const ROOT = path.join(import.meta.dirname, '..', 'examples', 'traffic-fpga');
 const walk = (rel = '') => fs.readdirSync(path.join(ROOT, rel), { withFileTypes: true }).flatMap(e => (e.name.startsWith('.') ? [] : e.isDirectory() ? walk(path.posix.join(rel, e.name)) : [path.posix.join(rel, e.name)]));
 const traffic = () => ({ json: JSON.parse(fs.readFileSync(path.join(ROOT, 'silinx.json'), 'utf8')), files: Object.fromEntries(walk().filter(p => p !== 'silinx.json').map(p => [p, fs.readFileSync(path.join(ROOT, p), 'utf8')])) });
 const sha = t => crypto.createHash('sha256').update(t).digest('hex');

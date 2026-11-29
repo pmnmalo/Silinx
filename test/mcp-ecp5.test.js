@@ -36,7 +36,7 @@ test('list_devices: the ECP5 and its parts, the ULX3S and its four sizes; not ex
 });
 
 test('set_design_properties: the ULX3S, its pins written as an LPF, the example\'s UCF not converted, no XST', async () => {
-  await ok('new_project_from_example', { name: 'b1', example: 'blinky' });
+  await ok('new_project_from_example', { name: 'b1', example: 'blinky-fpga' });
   const r = await ok('set_design_properties', { project: 'b1', board: 'ulx3s', update_constraints: true });
   assert.equal(r.text, 'WARNING: this device\'s constraints are LPF: constraints/top.lpf is the project\'s now, constraints/top.ucf was not converted.\n'
     // (its 25 MHz clock as the top's CLK_HZ, #3710)
@@ -68,7 +68,7 @@ test('new_source constraints: the LPF template; the Xilinx primitives\' wizards 
 });
 
 test('run_process: blinky on the ULX3S to its .bit through nextpnr-ecp5 and ecppack, no warnings; get_report its reports', { timeout: 600000 }, async () => {
-  await ok('new_project_from_example', { name: 'bi', example: 'blinky' });
+  await ok('new_project_from_example', { name: 'bi', example: 'blinky-fpga' });
   await ok('set_design_properties', { project: 'bi', board: 'ulx3s', update_constraints: true });
   const run = await ok('run_process', { project: 'bi', process: 'bitstream' });
   assert.deepEqual(run.data.warnings, []);
@@ -126,7 +126,7 @@ test('a project instantiating EHXPLLL and OSCG on the ULX3S: set_top, check_synt
 // #2299: the flow's simulation models (core/flow-models-nextpnr.js, shown again since #3707 hid them): blinky's Post-Synthesis and
 // Post-Place & Route models (Verilog, the ECP5 cells, synthesized with the test bench's generics), each simulated against its test bench
 test('run_process post_synthesis_model and post_par_model on the ulx3s: the models of blinky, simulate model each: its test bench passes, no warning (#2299)', { timeout: 900000 }, async () => {
-  await ok('new_project_from_example', { name: 'models', example: 'blinky' });
+  await ok('new_project_from_example', { name: 'models', example: 'blinky-fpga' });
   await ok('set_design_properties', { project: 'models', board: 'ulx3s', update_constraints: true });
   const syn = await ok('run_process', { project: 'models', process: 'post_synthesis_model' });
   assert.deepEqual([syn.data.warnings, syn.data.errors], [[], []]);

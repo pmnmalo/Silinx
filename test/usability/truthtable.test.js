@@ -1,8 +1,8 @@
 // Usability (#5148, part 4): the Boolean Algebra / Karnaugh Map editor (the truth table) as a person uses it: on a new
 // empty table, inputs and outputs added in their boxes (typed, Enter), the output cells clicked (0 → 1 → X → 0), a
 // column filled from a typed expression, the Karnaugh map shown and a cell clicked on it; on the traffic example's
-// lamps (examples/traffic, src/lamps.bool.json) a value changed and changed back, an output's HDL logic ticked (its
-// NAND form), an input removed; on the lock's digit_ok (examples/lock, src/digit_ok.bool.json, six inputs: four maps)
+// lamps (examples/traffic-fpga, src/lamps.bool.json) a value changed and changed back, an output's HDL logic ticked (its
+// NAND form), an input removed; on the lock's digit_ok (examples/lock-fpga, src/digit_ok.bool.json, six inputs: four maps)
 // an output added, filled and its map clicked. After every step the HDL the table makes in VHDL and Verilog is compiled
 // and elaborated (the table has no Check of its own); Undo back to the start and Redo to the end. In both interfaces
 // (SILINX_UI_INTERFACE=ise) and in Portuguese (SILINX_USABILITY_LANG=pt).
@@ -64,7 +64,7 @@ uiTest('usability: truth table: a new table: an input and an output added, cells
 });
 
 uiTest('usability: truth table: the traffic lamps: a value changed and changed back, an output\'s NAND form, an input removed; Undo, Redo', E, async (page) => {
-  const s = await table(page, 'lamps', { template: 'traffic', file: 'src/lamps.bool.json' });
+  const s = await table(page, 'lamps', { template: 'traffic-fpga', file: 'src/lamps.bool.json' });
   const { a } = s;
   const car_r = s.doc.table.car_r;   // 00001111111100XX
   // car_r at CARS (row 0): 0 → 1 → X → 0, back as it was
@@ -89,7 +89,7 @@ uiTest('usability: truth table: the traffic lamps: a value changed and changed b
 });
 
 uiTest('usability: truth table: the lock\'s digit_ok (six inputs): an output added, filled from an expression, a cell clicked on its map; Undo, Redo', E, async (page) => {
-  const s = await table(page, 'digit_ok', { template: 'lock', file: 'src/digit_ok.bool.json' });
+  const s = await table(page, 'digit_ok', { template: 'lock-fpga', file: 'src/digit_ok.bool.json' });
   const { a } = s;
   await s.step('outputs', { names: 'ok, high' }, () => a.outputs('ok, high'), {
     expect: (d, b) => { assert.deepEqual(d.outputs, ['ok', 'high']); col('ok', b.table.ok)(d); col('high', '0'.repeat(64))(d); },
@@ -108,7 +108,7 @@ uiTest('usability: truth table: the lock\'s digit_ok (six inputs): an output add
 });
 
 uiTest('usability: truth table: an output renamed in the Outputs box keeps its column (#5165)', E, async (page) => {
-  const s = await table(page, 'output renamed', { template: 'lock', file: 'src/digit_ok.bool.json' });
+  const s = await table(page, 'output renamed', { template: 'lock-fpga', file: 'src/digit_ok.bool.json' });
   await s.step('outputs', { names: 'match' }, () => s.a.outputs('match'), {
     expect: (d, b) => { assert.deepEqual(d.outputs, ['match']); col('match', b.table.ok)(d); },
   });
@@ -116,7 +116,7 @@ uiTest('usability: truth table: an output renamed in the Outputs box keeps its c
 });
 
 uiTest('usability: truth table: an input renamed in the Inputs box keeps the table (#5165)', E, async (page) => {
-  const s = await table(page, 'input renamed', { template: 'traffic', file: 'src/lamps.bool.json' });
+  const s = await table(page, 'input renamed', { template: 'traffic-fpga', file: 'src/lamps.bool.json' });
   await s.step('inputs', { names: 'phase2, phase1, phase0, flash' }, () => s.a.inputs('phase2, phase1, phase0, flash'), {
     expect: (d, b) => { assert.deepEqual(d.inputs, ['phase2', 'phase1', 'phase0', 'flash']); assert.deepEqual(d.table, b.table); },
   });

@@ -173,8 +173,8 @@ test('every example placed by nextpnr on the XC6SLX16 and the XC6SLX45: the rule
       const { r } = await placed(d, part, { seed: 1 });
       assert.deepEqual(r.warnings, [], `${board} ${name}`);
       d.phys.insts.forEach((inst, i) => { if (inst.loc) assert.equal(r.site[i], inst.loc, `${board} ${name} ${inst.name}`); });
-      if (name !== 'gates') assert.equal(r.site[d.phys.insts.findIndex(i => i.kind === 'bufg')], board === 'nexys3' ? 'BUFGMUX_X3Y13' : 'BUFGMUX_X2Y4', `${board} ${name}`);
-      if (name === 'pong') {
+      if (name !== 'gates-fpga') assert.equal(r.site[d.phys.insts.findIndex(i => i.kind === 'bufg')], board === 'nexys3' ? 'BUFGMUX_X3Y13' : 'BUFGMUX_X2Y4', `${board} ${name}`);
+      if (name === 'pong-fpga') {
         assert.deepEqual((await placed(d, part, { seed: 1 })).r.site, r.site, `${board} ${name}: deterministic`);
         assert.notDeepEqual((await placed(d, part, { seed: 2 })).r.site, r.site, 'another seed, another placement');
       }

@@ -230,28 +230,28 @@ Vivado's is: it is now, in Vivado's packets (#3876, about 300 KB on the Basys 3,
 <!-- xc7-vivado-comparison: begin (scripts/xc7-vivado-compare.mjs --update) -->
 | Board | Example | LUTs: Silinx (+ feed-throughs) | LUTs: Silinx's netlist in Vivado | LUTs: Vivado | Registers: Silinx / Vivado | Slices: Silinx / Vivado | MHz: Silinx | MHz: Silinx's netlist in Vivado | MHz: Vivado | Vivado's DRC on Silinx's netlist | Vivado's write_cfgmem on Silinx's .bit |
 |---|---|---|---|---|---|---|---|---|---|---|---|
-| Basys 3 | gates | 1 (+0) | 1 | 1 | 0 / 0 | 1 / 1 | – | – | – | clean | – |
-| Basys 3 | breadboard | 4 (+2) | 3 | 4 | 8 / 10 | 8 / 3 | 241 | 267 | 450 | RTSTAT-10 | – |
-| Basys 3 | traffic | 79 (+16) | 85 | 75 | 60 / 60 | 38 / 28 | 143 | 187 | 174 | RTSTAT-10 | – |
-| Basys 3 | blinky | 93 (+84) | 95 | 99 | 134 / 134 | 76 / 55 | 159 | 194 | 220 | RTSTAT-10 | – |
-| Basys 3 | pong | 252 (+137) | 245 | 198 | 215 / 215 | 143 / 109 | 102 | 132 | 143 | RTSTAT-10 | – |
-| Basys 3 | stopwatch | 169 (+132) | 162 | 143 | 207 / 195 | 128 / 90 | 101 | 107 | 124 | DPIP-1, DPOP-1, DPOP-2, RTSTAT-10, AVAL-4 | – |
-| Basys 3 | clock | 141 (+142) | 128 | 118 | 164 / 164 | 120 / 75 | 133 | 160 | 199 | RTSTAT-10 | – |
-| Basys 3 | vga | 115 (+46) | 110 | 134 | 58 / 63 | 58 / 49 | 137 | 157 | 163 | RTSTAT-10 | – |
-| Basys 3 | isqrt | 69 (+28) | 66 | 57 | 87 / 88 | 67 / 33 | 155 | 203 | 269 | RTSTAT-10 | – |
-| Basys 3 | uart | 105 (+41) | 116 | 135 | 142 / 150 | 76 / 66 | 162 | 195 | 222 | RTSTAT-10 | – |
-| Basys 3 | micro80 | 157 (+53) | 154 | 307 | 187 / 216 | 103 / 118 | 115 | 129 | 136 | RTSTAT-10 | – |
-| Nexys A7 | gates | 1 (+0) | 1 | 1 | 0 / 0 | 1 / 1 | – | – | – | clean | – |
-| Nexys A7 | breadboard | 4 (+2) | 3 | 4 | 8 / 10 | 7 / 3 | 250 | 267 | 446 | RTSTAT-10 | – |
-| Nexys A7 | traffic | 81 (+15) | 85 | 75 | 60 / 60 | 43 / 29 | 143 | 170 | 195 | RTSTAT-10 | – |
-| Nexys A7 | blinky | 93 (+87) | 95 | 99 | 134 / 134 | 82 / 52 | 154 | 185 | 232 | RTSTAT-10 | – |
-| Nexys A7 | pong | 251 (+141) | 245 | 198 | 215 / 215 | 146 / 101 | 107 | 127 | 153 | RTSTAT-10 | – |
-| Nexys A7 | stopwatch | 170 (+133) | 161 | 143 | 207 / 195 | 135 / 82 | 101 | 109 | 121 | DPIP-1, DPOP-1, DPOP-2, RTSTAT-10, AVAL-4 | – |
-| Nexys A7 | clock | 141 (+136) | 129 | 117 | 164 / 164 | 112 / 71 | 134 | 158 | 206 | RTSTAT-10 | – |
-| Nexys A7 | vga | 115 (+49) | 110 | 134 | 58 / 63 | 62 / 43 | 132 | 155 | 170 | RTSTAT-10 | – |
-| Nexys A7 | isqrt | 69 (+29) | 67 | 56 | 87 / 88 | 58 / 32 | 158 | 223 | 218 | RTSTAT-10 | – |
-| Nexys A7 | uart | 107 (+41) | 117 | 135 | 142 / 150 | 81 / 58 | 156 | 194 | 199 | RTSTAT-10 | – |
-| Nexys A7 | micro80 | 157 (+51) | 154 | 307 | 187 / 216 | 96 / 112 | 106 | 123 | 133 | RTSTAT-10 | – |
+| Basys 3 | gates-fpga | 1 (+0) | 1 | 1 | 0 / 0 | 1 / 1 | – | – | – | clean | – |
+| Basys 3 | breadboard-fpga | 4 (+2) | 3 | 4 | 8 / 10 | 8 / 3 | 241 | 267 | 450 | RTSTAT-10 | – |
+| Basys 3 | traffic-fpga | 79 (+16) | 85 | 75 | 60 / 60 | 38 / 28 | 143 | 187 | 174 | RTSTAT-10 | – |
+| Basys 3 | blinky-fpga | 93 (+84) | 95 | 99 | 134 / 134 | 76 / 55 | 159 | 194 | 220 | RTSTAT-10 | – |
+| Basys 3 | pong-fpga | 252 (+137) | 245 | 198 | 215 / 215 | 143 / 109 | 102 | 132 | 143 | RTSTAT-10 | – |
+| Basys 3 | stopwatch-fpga | 169 (+132) | 162 | 143 | 207 / 195 | 128 / 90 | 101 | 107 | 124 | DPIP-1, DPOP-1, DPOP-2, RTSTAT-10, AVAL-4 | – |
+| Basys 3 | clock-fpga | 141 (+142) | 128 | 118 | 164 / 164 | 120 / 75 | 133 | 160 | 199 | RTSTAT-10 | – |
+| Basys 3 | vga-fpga | 115 (+46) | 110 | 134 | 58 / 63 | 58 / 49 | 137 | 157 | 163 | RTSTAT-10 | – |
+| Basys 3 | isqrt-fpga | 69 (+28) | 66 | 57 | 87 / 88 | 67 / 33 | 155 | 203 | 269 | RTSTAT-10 | – |
+| Basys 3 | uart-fpga | 105 (+41) | 116 | 135 | 142 / 150 | 76 / 66 | 162 | 195 | 222 | RTSTAT-10 | – |
+| Basys 3 | micro80-fpga | 157 (+53) | 154 | 307 | 187 / 216 | 103 / 118 | 115 | 129 | 136 | RTSTAT-10 | – |
+| Nexys A7 | gates-fpga | 1 (+0) | 1 | 1 | 0 / 0 | 1 / 1 | – | – | – | clean | – |
+| Nexys A7 | breadboard-fpga | 4 (+2) | 3 | 4 | 8 / 10 | 7 / 3 | 250 | 267 | 446 | RTSTAT-10 | – |
+| Nexys A7 | traffic-fpga | 81 (+15) | 85 | 75 | 60 / 60 | 43 / 29 | 143 | 170 | 195 | RTSTAT-10 | – |
+| Nexys A7 | blinky-fpga | 93 (+87) | 95 | 99 | 134 / 134 | 82 / 52 | 154 | 185 | 232 | RTSTAT-10 | – |
+| Nexys A7 | pong-fpga | 251 (+141) | 245 | 198 | 215 / 215 | 146 / 101 | 107 | 127 | 153 | RTSTAT-10 | – |
+| Nexys A7 | stopwatch-fpga | 170 (+133) | 161 | 143 | 207 / 195 | 135 / 82 | 101 | 109 | 121 | DPIP-1, DPOP-1, DPOP-2, RTSTAT-10, AVAL-4 | – |
+| Nexys A7 | clock-fpga | 141 (+136) | 129 | 117 | 164 / 164 | 112 / 71 | 134 | 158 | 206 | RTSTAT-10 | – |
+| Nexys A7 | vga-fpga | 115 (+49) | 110 | 134 | 58 / 63 | 62 / 43 | 132 | 155 | 170 | RTSTAT-10 | – |
+| Nexys A7 | isqrt-fpga | 69 (+29) | 67 | 56 | 87 / 88 | 58 / 32 | 158 | 223 | 218 | RTSTAT-10 | – |
+| Nexys A7 | uart-fpga | 107 (+41) | 117 | 135 | 142 / 150 | 81 / 58 | 156 | 194 | 199 | RTSTAT-10 | – |
+| Nexys A7 | micro80-fpga | 157 (+51) | 154 | 307 | 187 / 216 | 96 / 112 | 106 | 123 | 133 | RTSTAT-10 | – |
 <!-- xc7-vivado-comparison: end -->
 
 The MachXO2 and the MachXO3 are families of the Silinx toolchain (#6184, `src/open-flow-machxo2.js`): Yosys's `synth_lattice

@@ -11,7 +11,7 @@ import { fileURLToPath } from 'node:url';
 import { checkDrawings } from '../core/drawing-sync.js';
 import { versionStore } from '../core/versions.js';
 
-const EX = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'examples', 'traffic');
+const EX = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'examples', 'traffic-fpga');
 
 // a project in memory with the store's operations core/drawing-sync.js uses (web/js/page-store.js's)
 function memoryStore() {

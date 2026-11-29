@@ -23,7 +23,7 @@ const file = (rel) => fs.readFileSync(path.join(P.projectDir('b'), rel), 'utf8')
 
 before(async () => {
   tmp = await scratchEnv('silinx-mcp-wcfg-');
-  await ok('new_project_from_example', { name: 'b', example: 'blinky' });
+  await ok('new_project_from_example', { name: 'b', example: 'blinky-fpga' });
 });
 after(() => fs.rmSync(tmp, { recursive: true, force: true }));
 

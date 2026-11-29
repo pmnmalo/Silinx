@@ -12,12 +12,12 @@ before(async () => { env = await setupUi(); });
 after(async () => { await env?.teardown?.(); });
 const E = () => env;
 
-const EXAMPLE = fs.readFileSync(path.join(import.meta.dirname, '..', '..', 'examples', 'clock', 'src', 'digital_clock.v'), 'utf8');
+const EXAMPLE = fs.readFileSync(path.join(import.meta.dirname, '..', '..', 'examples', 'clock-fpga', 'src', 'digital_clock.v'), 'utf8');
 const LINE = 'src/digital_clock.v: CLK_HZ = 100000000, BTN_LOW = 1, SW_LOW = 1, the Numato Mimas V2\'s clock and inputs (the defaults of its generics).';
 
 uiTest('#3710 Design Properties: on the Mimas V2, the clock\'s top gets the board\'s CLK_HZ and inputs\' levels; Undo gives it back', E, async (page) => {
   const name = `Board3710_${process.env.SILINX_UI_INTERFACE || 'silinx'}`;
-  await makeProject(env, { name, template: 'clock' });
+  await makeProject(env, { name, template: 'clock-fpga' });
   await page.openProject(name);
   const top = () => page.eval(async (n) => (await fetch(`/api/projects/${n}/file?path=src/digital_clock.v`)).text(), [name]);
   assert.equal(await top(), EXAMPLE);

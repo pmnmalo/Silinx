@@ -41,7 +41,7 @@ test('#6184 list_devices: the MachXO2 and the MachXO3, their parts and packages;
 });
 
 test('#6184 set_design_properties: the STEP-MXO2, its pins written as an LPF, its 25 MHz the top\'s CLK_HZ; no XST; the MachXO3L kit; a package the part has not', async () => {
-  await ok('new_project_from_example', { name: 'b1', example: 'blinky' });
+  await ok('new_project_from_example', { name: 'b1', example: 'blinky-fpga' });
   const r = await ok('set_design_properties', { project: 'b1', board: 'step-mxo2', update_constraints: true });
   assert.equal(r.text, 'WARNING: this device\'s constraints are LPF: constraints/top.lpf is the project\'s now, constraints/top.ucf was not converted.\n'
     + 'src/top.vhd: CLK_HZ = 25_000_000, the STEP-MXO2 V1.1\'s clock and inputs (the defaults of its generics).\n'
@@ -65,7 +65,7 @@ test('#6184 set_design_properties: the STEP-MXO2, its pins written as an LPF, it
 });
 
 test('#6184 run_process: blinky on the MachXO3LF Starter Kit and the STEP-MXO2 to their .bit, no warnings; get_report its reports; no power, no models', { timeout: 600000 }, async () => {
-  await ok('new_project_from_example', { name: 'bi', example: 'blinky' });
+  await ok('new_project_from_example', { name: 'bi', example: 'blinky-fpga' });
   for (const [board, size, mhz] of [['machxo3-sk', 191836, 12], ['step-mxo2', 45060, 25]]) {
     await ok('set_design_properties', { project: 'bi', board, update_constraints: true });
     const run = await ok('run_process', { project: 'bi', process: 'bitstream' });

@@ -48,11 +48,11 @@ async function open(page, name, kind, path, hdl) {
 }
 
 const KINDS = [
-  { what: 'state diagram', example: 'traffic', kind: 'fsm', path: 'src/traffic.fsm.json', hdl: 'src/traffic.vhd',
+  { what: 'state diagram', example: 'traffic-fpga', kind: 'fsm', path: 'src/traffic.fsm.json', hdl: 'src/traffic.vhd',
     bad: (m) => ({ ...m, states: m.states.map((s, i) => (i === 1 ? { ...s, name: m.states[0].name } : s)) }) },
-  { what: 'ASM chart', example: 'blinky', kind: 'asm', path: 'src/speed_ctrl.asm.json', hdl: 'src/speed_ctrl.vhd',
+  { what: 'ASM chart', example: 'blinky-fpga', kind: 'asm', path: 'src/speed_ctrl.asm.json', hdl: 'src/speed_ctrl.vhd',
     bad: (m) => ({ ...m, outputs: [...m.outputs, { ...m.outputs[0] }] }) },
-  { what: 'truth table', example: 'traffic', kind: 'tt', path: 'src/lamps.bool.json', hdl: 'src/lamps.vhd',
+  { what: 'truth table', example: 'traffic-fpga', kind: 'tt', path: 'src/lamps.bool.json', hdl: 'src/lamps.vhd',
     bad: (m) => ({ ...m, outputs: [...m.outputs, m.outputs[0]] }) },
 ];
 
@@ -111,7 +111,7 @@ for (const k of KINDS) {
 
 uiTest('#4750 a drawing saved while a Rename runs: its HDL made again once the Rename is done', E, async (page) => {
   const name = 'Sync_rename';
-  await mcp('new_project_from_example', { name, example: 'traffic' });
+  await mcp('new_project_from_example', { name, example: 'traffic-fpga' });
   const table = JSON.parse(await readWs(env, name, 'src/lamps.bool.json'));
   const hdl = await readWs(env, name, 'src/lamps.vhd');
   await open(page, name, 'tt', 'src/lamps.bool.json', 'src/lamps.vhd');

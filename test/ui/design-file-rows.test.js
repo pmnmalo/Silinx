@@ -93,7 +93,7 @@ uiTest('#6125 #6126 a Zynq\'s PS (a System\'s node): its .c, .h, .S and .ld open
 
 uiTest('#6126 an FPGA Board project (the reference): its constraints file\'s UCF icon and tip, its memory image\'s MEM; opened by a double-click', E, async (page) => {
   const want = { 'gates.ucf': ['ucf', 'Implementation Constraints File'], 'rom.mem': ['srcMem', 'Memory Initialization File (.mem)'], 'rom.hex': ['srcHex', 'Memory Image'] };
-  await makeProject(env, { name: 'RowsFpga', template: 'gates', files: { 'src/rom.mem': '00\n01\n', 'src/rom.hex': '00\n' } });
+  await makeProject(env, { name: 'RowsFpga', template: 'gates-fpga', files: { 'src/rom.mem': '00\n01\n', 'src/rom.hex': '00\n' } });
   await page.openProject('RowsFpga');
   // (the Silinx interface: the flow's files are the Implementation task's list, not the Design pane's rows, #4591)
   await page.waitFor(() => document.querySelectorAll('.task-flow-files .row[data-file]').length >= 3, [], { what: 'the flow\'s files' });

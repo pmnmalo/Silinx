@@ -17,7 +17,7 @@ before(async () => { env = await setupUi(); });
 after(async () => { await env?.teardown?.(); });
 const E = () => env;
 
-const FSM = JSON.parse(fs.readFileSync(path.join(ROOT, 'examples/traffic/src/traffic.fsm.json'), 'utf8'));
+const FSM = JSON.parse(fs.readFileSync(path.join(ROOT, 'examples/traffic-fpga/src/traffic.fsm.json'), 'utf8'));
 const HOT = JSON.stringify({ ...FSM, name: 'hot', encoding: 'onehot' }, null, 2);
 const ID = 'fsmsch:src/traffic.fsm.json';
 const problems = async (page) => (await page.consoleText()).split('\n').filter((l) => /WARNING|ERROR/.test(l));

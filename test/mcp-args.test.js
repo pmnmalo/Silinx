@@ -80,7 +80,7 @@ test('every tool\'s schema is of the kinds checked (an object, its keywords know
 });
 
 test('#3535 a wrong value refused before the tool runs, nothing written: an enum, a type, a number for a name, an integer, an array\'s items', async () => {
-  await call('new_project_from_example', { name: 'g', example: 'gates' });
+  await call('new_project_from_example', { name: 'g', example: 'gates-fpga' });
   const dir = P.projectDir('g');
   const before = fs.readFileSync(path.join(dir, 'silinx.json'), 'utf8');
   const files = () => fs.readdirSync(path.join(dir, 'src')).sort();

@@ -33,22 +33,22 @@ function run(ex, sources) {
 }
 // the example's HDL sources that cannot be translated, and why (test benches with tasks, waits with a timeout…)
 const UNTRANSLATABLE = {
-  'traffic/sim/tb_traffic.vhd': "line 49: the function 'bits' (its parameter 'v' is unconstrained, of a width not known) cannot be translated to Verilog",
-  'lock/sim/tb_lock.vhd': "line 37: the function 'bits' (its parameter 'v' is unconstrained, of a width not known) cannot be translated to Verilog",
-  'blinky/sim/tb_top.vhd': "line 58: the procedure 'read_display' cannot be translated to Verilog",
-  'pong/sim/tb_pong.v': "line 27: a declaration of kind 'task' cannot be translated to VHDL",
-  'stopwatch/sim/tb_stopwatch.vhd': "line 54: the procedure 'press' cannot be translated to Verilog",
-  'clock/sim/tb_clock.v': "line 35: a declaration of kind 'task' cannot be translated to VHDL",
-  'breadboard/sim/tb_breadboard.vhd': "line 42: the procedure 'expect' cannot be translated to Verilog",
-  'vga/sim/tb_vga.vhd': "line 50: the procedure 'expect' cannot be translated to Verilog",
-  'uart/sim/tb_uart.vhd': "line 74: the procedure 'send' cannot be translated to Verilog",
-  'micro80/src/light8080_ucode_pkg.vhdl': 'line 6: a file with no entity',
-  'micro80/src/program.vhd': 'line 10: a file with no entity',
-  'micro80/sim/tb_micro80.vhd': 'line 90: this wait statement cannot be translated to Verilog',
+  'traffic-fpga/sim/tb_traffic.vhd': "line 49: the function 'bits' (its parameter 'v' is unconstrained, of a width not known) cannot be translated to Verilog",
+  'lock-fpga/sim/tb_lock.vhd': "line 37: the function 'bits' (its parameter 'v' is unconstrained, of a width not known) cannot be translated to Verilog",
+  'blinky-fpga/sim/tb_top.vhd': "line 58: the procedure 'read_display' cannot be translated to Verilog",
+  'pong-fpga/sim/tb_pong.v': "line 27: a declaration of kind 'task' cannot be translated to VHDL",
+  'stopwatch-fpga/sim/tb_stopwatch.vhd': "line 54: the procedure 'press' cannot be translated to Verilog",
+  'clock-fpga/sim/tb_clock.v': "line 35: a declaration of kind 'task' cannot be translated to VHDL",
+  'breadboard-fpga/sim/tb_breadboard.vhd': "line 42: the procedure 'expect' cannot be translated to Verilog",
+  'vga-fpga/sim/tb_vga.vhd': "line 50: the procedure 'expect' cannot be translated to Verilog",
+  'uart-fpga/sim/tb_uart.vhd': "line 74: the procedure 'send' cannot be translated to Verilog",
+  'micro80-fpga/src/light8080_ucode_pkg.vhdl': 'line 6: a file with no entity',
+  'micro80-fpga/src/program.vhd': 'line 10: a file with no entity',
+  'micro80-fpga/sim/tb_micro80.vhd': 'line 90: this wait statement cannot be translated to Verilog',
 };
 // the examples whose test bench runs with each translation swapped in (the others' translations compiled only: their
 // test benches take long)
-const SIMULATED = ['gates', 'traffic', 'blinky', 'clock', 'stopwatch', 'uart'];
+const SIMULATED = ['gates-fpga', 'traffic-fpga', 'blinky-fpga', 'clock-fpga', 'stopwatch-fpga', 'uart-fpga'];
 
 for (const name of EXAMPLES) {
   test(`example ${name}: every HDL source translated to the other language${SIMULATED.includes(name) ? ', swapped in: the test bench passes as before, no warning' : ', compiled: no error, no warning'}`, { timeout: 120000 }, () => {

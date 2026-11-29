@@ -137,13 +137,13 @@ test('yosys update: the report from the jobs\' artifacts (a side, the corpus\'s 
   const q = { part: 'xc3s250ecp132-4', slices: 86, luts: 171, ffs: 97, period: 7.309 };
   for (const side of ['base', 'head']) {
     fs.mkdirSync(path.join(dir, side, 'examples'), { recursive: true });
-    fs.writeFileSync(path.join(dir, side, 'examples', 'blinky.json'), JSON.stringify(side === 'base' ? q : { ...q, slices: 80 }));
+    fs.writeFileSync(path.join(dir, side, 'examples', 'blinky-fpga.json'), JSON.stringify(side === 'base' ? q : { ...q, slices: 80 }));
     fs.writeFileSync(path.join(dir, side, 'designs.json'), JSON.stringify({ serv: { quality: q }, other: { quality: q } }));
   }
   const side = readSide(path.join(dir, 'head'));
   assert.deepEqual(Object.keys(side.examples), EXAMPLE_ORDER);
-  assert.equal(side.examples.blinky.slices, 80);
-  assert.equal(side.examples.gates, null);
+  assert.equal(side.examples['blinky-fpga'].slices, 80);
+  assert.equal(side.examples['gates-fpga'], null);
   assert.deepEqual(Object.keys(side.designs), DESIGN_SUBSET);
   fs.mkdirSync(path.join(dir, 'corpus'));
   fs.writeFileSync(path.join(dir, 'corpus', 'shard-1.json'), JSON.stringify({ tag: 'v0.68', results: {}, expected: {}, regress: [], fixed: [], fresh: [], timedOut: [], newWarnings: [], goneWarnings: [] }));
@@ -151,8 +151,8 @@ test('yosys update: the report from the jobs\' artifacts (a side, the corpus\'s 
     { encoding: 'utf8', env: { ...process.env, GITHUB_RUN_ID: '' } });
   assert.equal(r.status, 0, r.stderr);
   const md = fs.readFileSync(path.join(dir, 'out.md'), 'utf8');
-  assert.match(md, /\| blinky \| 86 → 80 \(-7\.0%\) \*\*better\*\* \|/);
-  assert.match(md, /\| gates \| - \| - \| - \| - \| no result with either Yosys \|/);
+  assert.match(md, /\| blinky-fpga \| 86 → 80 \(-7\.0%\) \*\*better\*\* \|/);
+  assert.match(md, /\| gates-fpga \| - \| - \| - \| - \| no result with either Yosys \|/);
   assert.match(md, /shard\(s\) 2, 3: no result/);
   fs.rmSync(dir, { recursive: true, force: true });
 });
@@ -198,7 +198,7 @@ test('yosys update: the workflow on pull requests that change @yowasp/yosys, Git
   assert.match(yml, /side: \[base, head\]/);
   assert.match(yml, /if: matrix\.side == 'base'\n\s+env:\n\s+BASE_VERSION: \$\{\{ needs\.check\.outputs\.base \}\}\n(\s+#.*\n)*\s+run: npm install --no-save --ignore-scripts --workspace silinx-fpga --include-workspace-root "@yowasp\/yosys@\$BASE_VERSION"\n/);
   // every example, in their order, through the open flow with --quality
-  const ex = /for ex in ([\w ]+); do/.exec(yml)[1].split(' ');
+  const ex = /for ex in ([\w -]+); do/.exec(yml)[1].split(' ');
   assert.deepEqual(ex, EXAMPLE_ORDER);
   assert.match(yml, /open-flow\.mjs "examples\/\$ex" .* --quality "out\/examples\/\$ex\.json"/);
   assert.match(yml, /run\.mjs --filter "\$\(node scripts\/yosys-update-report\.mjs subset\)" --stages frontend,synth,flow .* --json out\/designs\.json/);

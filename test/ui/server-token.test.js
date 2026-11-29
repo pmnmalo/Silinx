@@ -20,7 +20,7 @@ after(async () => { srv?.stop(); await env?.teardown?.(); });
 
 test('#2564 the page opened with the server\'s token reaches the API and keeps the token; without it, refused', { timeout: 90000 }, async (t) => {
   if (env.skip) { t.skip(env.skip); return; }
-  const r = await fetch(`${srv.url}/api/projects`, { method: 'POST', headers: srv.headers({ 'content-type': 'application/json' }), body: JSON.stringify({ name: 'TokenPj', template: 'blinky' }) });
+  const r = await fetch(`${srv.url}/api/projects`, { method: 'POST', headers: srv.headers({ 'content-type': 'application/json' }), body: JSON.stringify({ name: 'TokenPj', template: 'blinky-fpga' }) });
   assert.ok(r.ok, `${r.status} ${await r.text()}`);
   // the page's own client (web/js/api.js, the module the app loaded)
   const projects = (page) => page.eval(() => import('/js/api.js').then(({ api }) => api.projects()).then((l) => l.map((p) => p.name), (e) => e.message));

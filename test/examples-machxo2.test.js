@@ -15,18 +15,18 @@ test.after(() => fs.rmSync(tmp, { recursive: true, force: true }));
 
 // each board's device, clock (its LPF's frequency, of its period 83.333 ns; the frequency asked, as the report rounds it) and bitstream (its size: the die's, a block RAM's initial values adding to it)
 const BOARD = {
-  'step-mxo2': { device: 'LCMXO2-1200HC-4MG132C', lpf: '25', mhz: 25, bit: 45060, bram: { stopwatch: 47392, micro80: 48558 } },
-  'machxo3-sk': { device: 'LCMXO3LF-6900C-5BG256C', lpf: '12.000048', mhz: 12, bit: 191836, bram: { stopwatch: 194168, micro80: 195334 } },
+  'step-mxo2': { device: 'LCMXO2-1200HC-4MG132C', lpf: '25', mhz: 25, bit: 45060, bram: { 'stopwatch-fpga': 47392, 'micro80-fpga': 48558 } },
+  'machxo3-sk': { device: 'LCMXO3LF-6900C-5BG256C', lpf: '12.000048', mhz: 12, bit: 191836, bram: { 'stopwatch-fpga': 194168, 'micro80-fpga': 195334 } },
 };
 const boardOf = t => BOARD[t.board.replace(/-vga$/, '')];
 // the ports a board has no pin for: the STEP-MXO2's header has 4 of the 8 switches (isqrt's and micro80's sw<4..7> warned)
 const SW = ['sw[4]', 'sw[5]', 'sw[6]', 'sw[7]'];
-const NO_PIN = { 'step-mxo2': { isqrt: SW, micro80: SW } };
+const NO_PIN = { 'step-mxo2': { 'isqrt-fpga': SW, 'micro80-fpga': SW } };
 
 test('the examples\' ports on the MachXO boards: every one with a pin but the STEP-MXO2\'s switches\' upper half; vga on the -vga board', () => {
   for (const t0 of MACHXO_TARGETS) {
     for (const name of EXAMPLES) assert.deepEqual(exampleUcf(name, exampleBoard(name, t0)).unmatched, NO_PIN[t0.board]?.[name] ? ['sw[4..]'] : [], `${name} on ${t0.board}`);
-    assert.deepEqual(exampleBoard('vga', t0), { board: `${t0.board}-vga` });
+    assert.deepEqual(exampleBoard('vga-fpga', t0), { board: `${t0.board}-vga` });
   }
 });
 
@@ -43,7 +43,7 @@ describe('the examples on the MachXO2\'s and MachXO3\'s boards', { concurrency: 
         assert.match(log, new RegExp(`Device: ${b.device}: nextpnr-machxo2 and ecppack\\.`));
         assert.match(log, new RegExp(`Bitstream: build/${project.top}\\.bit \\(${b.bram[name] || b.bit} bytes, ecppack\\)`));
         const clocked = new RegExp(`FREQUENCY PORT "clk" ${b.lpf} MHZ;`).test(fs.readFileSync(path.join(dir, project.constraints), 'utf8'));
-        assert.equal(clocked, name !== 'gates');
+        assert.equal(clocked, name !== 'gates-fpga');
         if (clocked) assert.match(log, new RegExp(`Clock clk: [\\d.]+ MHz \\(met, ${b.mhz} MHz asked\\)`));
         const no = NO_PIN[t.board]?.[name] || [];
         assert.deepEqual(job.lines.filter(l => /warning/i.test(l)), no.map(p => `WARNING:Place - the port ${p} has no pin (LOCATE in the LPF): nextpnr places it anywhere.`));

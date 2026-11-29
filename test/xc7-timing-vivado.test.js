@@ -315,7 +315,7 @@ test('#3875 the DSP48E1\'s arcs: Vivado\'s on stopwatch, the fork\'s table; next
   assert.equal(Object.keys(dsp).length, 11 * 7 + 1);
   // stopwatch, the same netlist (Basys 3): Vivado's critical path 6.669 ns of logic, nextpnr's (xc7 0.1.2, the DSP48E1
   // not timed) 1.983 ns, its estimate twice Vivado's; the A -> P arc it left out makes up the difference within 15 %
-  const sw = measured.examples.basys3.stopwatch;
+  const sw = measured.examples.basys3['stopwatch-fpga'];
   assert.equal(sw.sameNetlist, true);
   assert.deepEqual([sw.vivado.fmaxMHz, sw.vivado.logicNs, sw.nextpnr.fmaxMHz, sw.nextpnr.logicNs], [107.388, 6.669, 210.61, 1.983]);
   assert.ok(sw.nextpnr.fmaxMHz / sw.vivado.fmaxMHz > 1.9);
@@ -323,7 +323,7 @@ test('#3875 the DSP48E1\'s arcs: Vivado\'s on stopwatch, the fork\'s table; next
   assert.ok(Math.abs(withDsp - sw.vivado.logicNs) <= 0.15 * sw.vivado.logicNs, `${withDsp} ns against ${sw.vivado.logicNs}`);
   // and the Fmax that logic gives with nextpnr's routing (2.765 ns) is within the gap of the examples with no DSP48E1
   // (#3516: nextpnr's routing faster than Vivado's), no longer an exception
-  const others = fit.fmax.rows.filter((r) => r.ratio !== null && r.name !== 'stopwatch').map((r) => r.ratio);
+  const others = fit.fmax.rows.filter((r) => r.ratio !== null && r.name !== 'stopwatch-fpga').map((r) => r.ratio);
   const ratio = 1000 / (withDsp + sw.nextpnr.routeNs) / sw.vivado.fmaxMHz;
   assert.deepEqual([+ratio.toFixed(3), Math.min(...others), Math.max(...others)], [1.084, 1.13, 1.554]);
 });
@@ -435,7 +435,7 @@ test('#3752 --filter: examples\' names, matched as the same regular expression w
   const filters = ['^blinky$', '^(blinky|pong)$', '^(blinky)$', 'blinky|pong', '(blinky|pong)', '^b', '^(b|c)', 'k$', '(k|o)$', 'o', 'micro80', '^micro80$', '^(gates|traffic|blinky|pong|stopwatch|clock|vga|isqrt|uart|micro80)$', 'none'];
   for (const f of filters) assert.deepEqual(names.filter(nameFilter(f)), names.filter((n) => new RegExp(f).test(n)), f);
   // a comma as |
-  assert.deepEqual(names.filter(nameFilter('^(blinky,pong)$')), ['blinky', 'pong']);
+  assert.deepEqual(names.filter(nameFilter('^(blinky-fpga,pong-fpga)$')), ['blinky-fpga', 'pong-fpga']);
   assert.deepEqual(names.filter(nameFilter('blinky,pong')), names.filter((n) => /blinky|pong/.test(n)));
   assert.deepEqual(selectDesigns(['gates', 'blinky', 'pong'], ['basys3'], '^blinky$').map((d) => d.id), ['basys3-blinky']);
   assert.deepEqual(selectDesigns(['gates', 'blinky'], ['basys3'], 'x'), []);

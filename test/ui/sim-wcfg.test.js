@@ -45,7 +45,7 @@ const dialogText = (page) => page.eval(() => {
 for (const ui of ['silinx', 'tasks']) {
   uiTest(`#1019 ${ui}: Save and Load Wave Configuration in the toolbar's ⋮ menu (#2839; no Save VCD), the keyboard, a file of the project, the status line, in Portuguese`, E, async (page) => {
     const name = `Wcfg${ui}`;
-    await makeProject(env, { name, template: 'blinky' });
+    await makeProject(env, { name, template: 'blinky-fpga' });
     await page.setViewport(1366, 768);
     await page.eval((u) => localStorage.setItem('silinx.ui', u), ui);
     await page.reload();

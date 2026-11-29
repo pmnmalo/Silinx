@@ -54,7 +54,7 @@ test('simulate_drawing: an ASM chart, cycle by cycle (its path, its Mealy output
 });
 
 test('simulate_drawing: the examples\' charts, as core/asm-sim.js and core/fsm.js simulate them', async () => {
-  await ok('new_project_from_example', { name: 'b', example: 'blinky' });
+  await ok('new_project_from_example', { name: 'b', example: 'blinky-fpga' });
   const chart = JSON.parse((await ok('read_file', { project: 'b', path: 'src/speed_ctrl.asm.json' })).text);
   const cycles = Array.from({ length: 40 }, (_, k) => ({ faster: k % 7 < 4 ? 1 : 0, slower: k % 11 < 2 ? 1 : 0, tick: k % 3 === 0 ? 1 : 0 }));
   const r = await ok('simulate_drawing', { project: 'b', file: 'src/speed_ctrl.asm.json', cycles });
@@ -62,7 +62,7 @@ test('simulate_drawing: the examples\' charts, as core/asm-sim.js and core/fsm.j
   assert.deepEqual(r.data.cycles.map((c) => [c.state, c.outputs, c.registers, c.next]),
     simulateAsm(chart, cycles).map((c) => [c.state, json(c.outputs), json(c.registers), c.next]));
   assert.equal(r.text.split('\n').length, 41);
-  await ok('new_project_from_example', { name: 't', example: 'traffic' });
+  await ok('new_project_from_example', { name: 't', example: 'traffic-fpga' });
   const f = JSON.parse((await ok('read_file', { project: 't', path: 'src/traffic.fsm.json' })).text);
   const v = [{}, { req: 1, done: 1 }, { done: 1 }, { done: 1 }, { night: 1 }];
   const t = await ok('simulate_drawing', { project: 't', file: 'src/traffic.fsm.json', cycles: v });

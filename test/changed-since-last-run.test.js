@@ -30,7 +30,7 @@ test('changed since the last run: --only, the workflow\'s inputs (the ISE tests:
   const m = yml.match(/\n  changes:\n(?:    .*\n)*?      only: (\S+)\n/);
   assert.ok(m, 'ise.yml --only');
   const inputs = m[1].split(',');
-  for (const f of ['core/xcf.js', 'server/ise.js', 'examples/gates/src/gates.vhd', 'packages/silinx-fpga/bitdb/s3e-tiles.json', 'test/ise/examples.test.js', 'package-lock.json'])
+  for (const f of ['core/xcf.js', 'server/ise.js', 'examples/gates-fpga/src/gates.vhd', 'packages/silinx-fpga/bitdb/s3e-tiles.json', 'test/ise/examples.test.js', 'package-lock.json'])
     assert.ok(inputs.some(p => f.startsWith(p)), f);
   for (const f of ['web/js/app.js', 'test/ui/touch.test.js', '.github/workflows/ci.yml', 'test/xcf.test.js'])
     assert.ok(!inputs.some(p => f.startsWith(p)), f);
@@ -38,7 +38,7 @@ test('changed since the last run: --only, the workflow\'s inputs (the ISE tests:
 
 test('changed since the last run: the files that cannot change a result', () => {
   for (const f of ['README.md', 'CHANGELOG.md', 'docs/COMECAR.md', 'docs/QUALITY.md', 'test/designs-corpus/ise-comparison.json', 'test/corpus/README.md']) assert.ok(irrelevant(f), f);
-  for (const f of ['core/ucf.js', 'test/designs-corpus/expected.json', 'examples/gates/src/gates.vhd', '.github/workflows/ise.yml', 'package.json']) assert.ok(!irrelevant(f), f);
+  for (const f of ['core/ucf.js', 'test/designs-corpus/expected.json', 'examples/gates-fpga/src/gates.vhd', '.github/workflows/ise.yml', 'package.json']) assert.ok(!irrelevant(f), f);
 });
 
 test('changed since the last run: the reusable job, on a GitHub-hosted runner with the history (#417)', () => {

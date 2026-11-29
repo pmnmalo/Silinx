@@ -28,11 +28,11 @@ process.env.SILINX_CONFIG_DIR = path.join(tmp, 'config');
 test.after(() => fs.rmSync(tmp, { recursive: true, force: true }));
 
 test('gates and blinky through synth_intel_alm on the Cyclone V: their cells, no warning', { timeout: 600000 }, async () => {
-  const gates = await measureNetlist(await exampleNetlist('gates', tmp));
+  const gates = await measureNetlist(await exampleNetlist('gates-fpga', tmp));
   assert.equal(gates.ok, true, gates.error);
   assert.deepEqual(gates.size, { aluts: 1, carry: 0, ffs: 0, mlab: 0, m10k: 0, dsp: 0, ios: 6, other: [] });
   assert.deepEqual(gates.warnings, []);
-  const blinky = await measureNetlist(await exampleNetlist('blinky', tmp));
+  const blinky = await measureNetlist(await exampleNetlist('blinky-fpga', tmp));
   assert.equal(blinky.ok, true, blinky.error);
   assert.deepEqual(blinky.size, { aluts: 173, carry: 77, ffs: 92, mlab: 0, m10k: 0, dsp: 0, ios: 27, other: [] });
   assert.deepEqual(blinky.warnings, []);

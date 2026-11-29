@@ -25,7 +25,7 @@ before(async () => {
   await writeConfig({ mode: 'silinx' });
   fs.mkdirSync(path.join(tmp, 'exchange'));
   process.env.SILINX_MCP_FOLDER = path.join(tmp, 'exchange');
-  await ok('new_project_from_example', { name: 'g', example: 'gates' });
+  await ok('new_project_from_example', { name: 'g', example: 'gates-fpga' });
 });
 after(() => fs.rmSync(tmp, { recursive: true, force: true }));
 
@@ -69,7 +69,7 @@ test('simulate model: a model older than the sources is said; the VCD of the wav
 });
 
 test('simulate model: a Verilog test bench (the clock example) against the post-synthesis model', async () => {
-  await ok('new_project_from_example', { name: 'c', example: 'clock' });
+  await ok('new_project_from_example', { name: 'c', example: 'clock-fpga' });
   const b = await ok('simulate', { project: 'c', time_ns: 5000000, signals: [] });
   const s = await ok('simulate', { project: 'c', model: 'postsynth', generate: true, time_ns: 5000000, signals: [] });
   assert.deepEqual(s.data.log.map(l => l.text), b.data.log.map(l => l.text));
@@ -87,7 +87,7 @@ test('simulate: the project\'s data files given to the simulation ($readmemh of 
 test('#3707 #2299 #4362 simulate model and run_process …_model: refused on a flow that makes none (Basys 3 with AMD Vivado), or not that one (the iCE40\'s and Gowin\'s post-translate and post-map), as the interface lists them; a Basys2 project makes them', async () => {
   const ALL = [['postsynth', 'post_synthesis_model', 'post-synthesis'], ['posttrans', 'post_translate_model', 'post-translate'], ['postmap', 'post_map_model', 'post-map'], ['postpar', 'post_par_model', 'post-place & route']];
   for (const [project, board, family, made] of [['ice', 'icebreaker', 'iCE40', ['postsynth', 'postpar']], ['gw', 'tangnano9k', 'Gowin GW1N', ['postsynth', 'postpar']], ['b3', 'basys3', 'Artix-7', []], ['mx', 'step-mxo2', 'MachXO2', []]]) {   // (#6184: the MachXO2's none yet)
-    await ok('new_project_from_example', { name: project, example: 'gates' });
+    await ok('new_project_from_example', { name: project, example: 'gates-fpga' });
     await ok('set_design_properties', { project, board });
     const only = made.length === 2 ? 'only the post-synthesis and post-place & route ones): simulate the behavioral model or the post-synthesis or the post-place & route one'
       : made.length ? 'only the post-synthesis one): simulate the behavioral model or the post-synthesis one' : 'it makes none): simulate the behavioral model';

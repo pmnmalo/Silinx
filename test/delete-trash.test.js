@@ -17,7 +17,7 @@ async function call(name, args = {}) {
   return { text: r.content[0].text, data: r.structuredContent, isError: r.isError };
 }
 const read = (...p) => fs.readFileSync(path.join(...p), 'utf8');
-const example = (...p) => read(ROOT, 'examples', 'stopwatch', ...p);
+const example = (...p) => read(ROOT, 'examples', 'stopwatch-fpga', ...p);
 // every file of a folder, its path with '/'
 // (a project's hidden folder, .silinx/: its versions kept before a deletion, #5740, not among its files)
 const tree = dir => fs.readdirSync(dir, { recursive: true }).map(f => f.split(path.sep).join('/')).filter(f => !f.startsWith('.silinx/') && fs.statSync(path.join(dir, f)).isFile()).sort();
@@ -29,7 +29,7 @@ before(async () => {
 after(() => fs.rmSync(tmp, { recursive: true, force: true }));
 
 test('the interface\'s Delete: a file and a folder into the workspace\'s .trash, the other files as they were; Silinx\'s own deletion deletes', async () => {
-  await P.createProject({ name: 'sw', template: 'stopwatch' });
+  await P.createProject({ name: 'sw', template: 'stopwatch-fpga' });
   const dir = P.projectDir('sw'), before = tree(dir);
   const app = await startApp();
   try {
@@ -43,7 +43,7 @@ test('the interface\'s Delete: a file and a folder into the workspace\'s .trash,
     // a folder: the whole of it, at its path
     r = await app.call('DELETE', `/projects/sw/file?path=sim&trash=1`);
     assert.match(r.body.trashed, /^\.trash\/sw-\d+(-\d+)?\/sim$/);
-    assert.deepEqual(tree(path.join(ws, r.body.trashed)), fs.readdirSync(path.join(ROOT, 'examples', 'stopwatch', 'sim')).sort());
+    assert.deepEqual(tree(path.join(ws, r.body.trashed)), fs.readdirSync(path.join(ROOT, 'examples', 'stopwatch-fpga', 'sim')).sort());
     assert.equal(fs.existsSync(path.join(dir, 'sim')), false);
     // the project's other files as they were
     const left = before.filter(f => f !== 'src/debounce.vhd' && !f.startsWith('sim/') && f !== 'silinx.json');
@@ -62,7 +62,7 @@ test('the interface\'s Delete: a file and a folder into the workspace\'s .trash,
 });
 
 test('the MCP\'s delete_file: a folder into the workspace\'s .trash, said where; the project\'s other files as they were', async () => {
-  await P.createProject({ name: 'm', template: 'stopwatch' });
+  await P.createProject({ name: 'm', template: 'stopwatch-fpga' });
   const dir = P.projectDir('m');
   const r = await call('delete_file', { project: 'm', path: 'src' });
   assert.equal(r.isError, false, r.text);

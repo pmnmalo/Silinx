@@ -20,7 +20,7 @@ const E = () => env;
 const warnings = page => page.console.filter(m => /^warn|^error/.test(m.type)).map(m => m.text);
 
 const FSM = 'fsm:src/traffic.fsm.json', ASM = 'asm:src/speed_ctrl.asm.json', PN = 'pn:src/ctl.pn.json';
-const asm = JSON.parse(fs.readFileSync(new URL('../../examples/blinky/src/speed_ctrl.asm.json', import.meta.url), 'utf8'));
+const asm = JSON.parse(fs.readFileSync(new URL('../../examples/blinky-fpga/src/speed_ctrl.asm.json', import.meta.url), 'utf8'));
 delete asm.generatedFile;
 const files = { 'src/speed_ctrl.asm.json': JSON.stringify(asm, null, 2), 'src/ctl.pn.json': JSON.stringify(newPetri('ctl', 'vhdl'), null, 2) };
 
@@ -57,7 +57,7 @@ async function open(page, id) {
 }
 
 uiTest('#3804 State diagram, ASM chart, Petri net: Full View when the side panel, the messages or the document maximized are toggled', E, async (page) => {
-  await makeProject(env, { name: 'FitAll', template: 'traffic', files });
+  await makeProject(env, { name: 'FitAll', template: 'traffic-fpga', files });
   await page.setViewport(1366, 768);
   await page.openProject('FitAll');
   for (const id of [FSM, ASM, PN]) {
@@ -92,7 +92,7 @@ uiTest('#3804 State diagram, ASM chart, Petri net: Full View when the side panel
 });
 
 uiTest('#3804 Split editor: the drawing fitted when split and unsplit, each view fitted, the one behind fitted when shown; a text editor\'s scroll kept', E, async (page) => {
-  await makeProject(env, { name: 'FitSplit', template: 'traffic', files });
+  await makeProject(env, { name: 'FitSplit', template: 'traffic-fpga', files });
   await page.setViewport(1366, 768);
   await page.openProject('FitSplit');
   await open(page, FSM);

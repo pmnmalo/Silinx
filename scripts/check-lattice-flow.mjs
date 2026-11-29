@@ -50,7 +50,7 @@ async function simulateWith(name, design) {
   if (diags.some((l) => l.startsWith('ERROR'))) return diags;
   const s = new Simulator(d, { files: new Map(srcs.map((x) => [x.path, x.text])) });
   for (const sig of d.signals) sig.wave = null;
-  const until = name === 'vga' ? 3e10 : 1e11;
+  const until = name === 'vga-fpga' ? 3e10 : 1e11;
   for (let t = until / 100; t <= until; t += until / 100) { const st = s.run(t); if (st.finished || s.log.some((e) => /Simulation finished OK|ERROR/.test(e.text))) break; }
   // (a test bench's assertion of severity error, its text without the word: ERROR)
   return [...diags, ...s.log.map((e) => `${e.kind === 'warning' ? 'WARNING: ' : e.kind === 'error' ? 'ERROR: ' : ''}${e.text}`)];

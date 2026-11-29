@@ -543,8 +543,8 @@ test('#4705 the labels that are also names: the examples\' names, the identifier
   const { EXAMPLE_ORDER } = await import('../core/examples.js');
   const strings = LOCALES.pt.strings;
   const translated = (k) => strings[k] !== undefined && strings[k] !== k;
-  // the examples (a project made from one is named as it): only clock is also a label
-  assert.deepEqual(EXAMPLE_ORDER.filter(translated), ['clock']);
+  // the examples (a project made from one is named as it): none is also a label (clock was, before its -fpga, #6180)
+  assert.deepEqual(EXAMPLE_ORDER.filter(translated), []);
   assert.deepEqual(Object.keys(strings).filter((k) => /^[a-z_][a-z0-9_]*$/.test(k) && translated(k)).sort(), [
     'always', 'and', 'async', 'asynchronous', 'auto', 'bidirectional', 'black', 'blue', 'both', 'changes', 'clock', 'contact',
     'default', 'down', 'enable', 'errors', 'falling', 'falls', 'follower', 'green', 'hidden', 'input', 'live', 'logic',

@@ -31,7 +31,7 @@ export async function run(dir, project, steps = ['synth', 'translate', 'par', 't
   } catch (e) { return { lines, error: e }; }
 }
 // each example's pins (its ports with a pin in the XDC, a bit each), the same on every board
-export const PINS = { gates: 6, breadboard: 11, traffic: 24, blinky: 27, pong: 27, stopwatch: 26, clock: 27, vga: 16, isqrt: 23, uart: 24, micro80: 29, lock: 28 };
+export const PINS = { 'gates-fpga': 6, 'breadboard-fpga': 11, 'traffic-fpga': 24, 'blinky-fpga': 27, 'pong-fpga': 27, 'stopwatch-fpga': 26, 'clock-fpga': 27, 'vga-fpga': 16, 'isqrt-fpga': 23, 'uart-fpga': 24, 'micro80-fpga': 29, 'lock-fpga': 28 };
 export const warnings = lines => lines.join('\n').split('\n').filter(l => /WARNING|ERROR/.test(l));
 
 /** The tests of every example on each target: parts (each target's part, by its name: part, slices, regs, iobs, bitPart,
@@ -61,12 +61,12 @@ export function xc7ExampleTests(targets, { parts, quality, expected = {} }) {
           // 106 pins; the xc7a100t's 126,800 and 210)
           assert.ok(r.synthesis.utilization.find(u => u.name === 'Number of Slice LUTs').used > 0, name);
           const row = n => r.map.utilization.find(u => u.name === n), regs = row('Number of Slice Registers'), iob = row('Number of bonded IOBs');
-          if (name !== 'gates') assert.ok(row('Number of Slice LUTs').used > 0 && row('Number of occupied Slices').total === P.slices, name);
+          if (name !== 'gates-fpga') assert.ok(row('Number of Slice LUTs').used > 0 && row('Number of occupied Slices').total === P.slices, name);
           assert.equal(iob.total, P.iobs);
-          if (name !== 'gates') assert.equal(regs.total, P.regs);
+          if (name !== 'gates-fpga') assert.equal(regs.total, P.regs);
           // the timing: nextpnr's estimate; gates has no clock
           assert.match(r.timing.model, /^nextpnr's estimate/);
-          if (name === 'gates') assert.deepEqual([r.timing.met, r.timing.constraints], [null, []]);
+          if (name === 'gates-fpga') assert.deepEqual([r.timing.met, r.timing.constraints], [null, []]);
           else {
             // (met, its frequency the board's clock at least; an example whose warnings say it is not: below it)
             const met = !want.some(re => /the clock clk reaches/.test(re.source));

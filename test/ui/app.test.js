@@ -90,7 +90,7 @@ uiTest('another script\'s failed promise (an extension\'s, a host\'s) is not sai
 
 // (#1217: the Silinx interface has no Project, Process and Tools menus)
 uiTest('the menu bar hidden: none of its menus shown, in Portuguese too (#1217, #1307, #1321)', E, async (page) => {
-  await makeProject(env, { name: 'MenuPj', template: 'blinky' });
+  await makeProject(env, { name: 'MenuPj', template: 'blinky-fpga' });
   await page.openProject('MenuPj');
   const GONE = ['File', 'Edit', 'View', 'Project', 'Process', 'Tools', 'Window', 'Help'];   // (Window: #1253; File, Edit: #1307; View, Help: no menu bar, #1321)
   const shownMenus = await page.eval(() => [...document.querySelectorAll('#menubar .item')].filter((e) => e.getClientRects().length).map((e) => e.textContent.trim()));
@@ -341,7 +341,7 @@ uiTest('Check for Updates: newer release, up to date and a GitHub error (fetch s
 });
 
 uiTest('Portuguese: View ▸ Language switches the UI; menus, dialogs and the main window have no untranslated text', E, async (page) => {
-  await makeProject(env, { name: 'LangPj', template: 'blinky' });
+  await makeProject(env, { name: 'LangPj', template: 'blinky-fpga' });
   await page.openProject('LangPj');
   await page.waitFor(() => window.SilinxApp.findDoc('summary') && document.querySelector('.summary-table'));
   await page.eval(TEXTS);
@@ -596,8 +596,8 @@ uiTest('#339 the start-up checks answering after the last project reopened: thei
 // meanwhile (the start-up checks done, the list still on its way: a UI test's, or the user's from the Start page);
 // its documents (the Design Summary opened with it) were gone. The list held until that project is open.
 uiTest('#2492 a project opened while the start-up is still listing the projects stays open, the last one not reopened over it', E, async (page) => {
-  await makeProject(env, { name: 'StartLast', template: 'blinky' });
-  await makeProject(env, { name: 'StartAsked', template: 'blinky' });
+  await makeProject(env, { name: 'StartLast', template: 'blinky-fpga' });
+  await makeProject(env, { name: 'StartAsked', template: 'blinky-fpga' });
   await page.openProject('StartLast');   // (the last project: reopened at start-up)
   const s = await page.send('Page.addScriptToEvaluateOnNewDocument', { source: `(() => {
     const orig = window.fetch;
@@ -675,7 +675,7 @@ uiTest("update dialog: What's new from the release's notes, of a release with th
 });
 
 uiTest('Design Summary: once closed it reopens from the Processes panel whatever is selected, in both views, and from the toolbar', E, async (page) => {
-  await makeProject(env, { name: 'SumPj', template: 'blinky' });
+  await makeProject(env, { name: 'SumPj', template: 'blinky-fpga' });
   await page.openProject('SumPj');
   await page.waitFor(() => window.SilinxApp.findDoc('summary'));
   const close = async () => {
@@ -710,7 +710,7 @@ uiTest('toolbar: Print, enabled with a document in front, opens its print previe
   for (const gone of ['summary', 'schematic', 'pins']) assert.ok(!list.includes(gone), `${gone}: ${list.join(' ')}`);
   assert.equal(await page.eval(() => document.querySelector('#toolbar .tb-btn[data-cmd=print]').title), 'Print');
   assert.equal(await printOff(), true, 'no document: Print off');
-  await makeProject(env, { name: 'TbPrint', template: 'blinky' });
+  await makeProject(env, { name: 'TbPrint', template: 'blinky-fpga' });
   await page.openProject('TbPrint');
   await page.eval(() => window.SilinxApp.openFile('src/top.vhd'));
   await page.waitFor(() => window.Silinx.active?.id === 'file:src/top.vhd' && window.Silinx.active.editor, [], { what: 'the editor' });
@@ -729,7 +729,7 @@ uiTest('toolbar: Print, enabled with a document in front, opens its print previe
 });
 
 uiTest('a reload comes back to where the user was: the open documents, the one in front, the left pane (#160)', E, async (page) => {
-  await makeProject(env, { name: 'ViewPj', template: 'blinky' });
+  await makeProject(env, { name: 'ViewPj', template: 'blinky-fpga' });
   await page.openProject('ViewPj');
   // (no Design view: the Silinx interface has none, #1149)
   const where = () => page.eval(() => ({ docs: window.Silinx.docs.map((d) => d.id), active: window.Silinx.active?.id,
@@ -762,7 +762,7 @@ uiTest('a reload comes back to where the user was: the open documents, the one i
   assert.deepEqual((await where()).docs, ['summary', 'file:src/counter.v', 'file:src/top.vhd']);
   assert.equal(await page.eval(() => document.querySelector('.dlg-overlay')), null, 'no message');
   // another project, opened for the first time: its Design Summary
-  await makeProject(env, { name: 'ViewPj2', template: 'blinky' });
+  await makeProject(env, { name: 'ViewPj2', template: 'blinky-fpga' });
   await page.openProject('ViewPj2');
   await opened(['summary']);
   assert.deepEqual((await where()).docs, ['summary']);
@@ -773,7 +773,7 @@ uiTest('a reload comes back to where the user was: the open documents, the one i
 });
 
 uiTest('a reload comes back to the simulation (ISim) and the board emulator, run again for the same module (#163)', E, async (page) => {
-  await makeProject(env, { name: 'ViewSim', template: 'blinky' });
+  await makeProject(env, { name: 'ViewSim', template: 'blinky-fpga' });
   await page.openProject('ViewSim');
   await page.waitFor(() => window.Silinx.docs.some((d) => d.id === 'summary'), [], { what: 'the project open', timeout: 30000 });
   await page.setView('sim');
@@ -821,7 +821,7 @@ uiTest('#1101 #1225 #5939 the Start page: "Project Commands" right under the pan
 });
 
 uiTest('#1128 the document tabs: one width, every close button shown (not only on hover), at the same place: three clicks at one point close three tabs', E, async (page) => {
-  await makeProject(env, { name: 'TabsPj', template: 'blinky' });
+  await makeProject(env, { name: 'TabsPj', template: 'blinky-fpga' });
   await page.openProject('TabsPj');
   // (four files: four tabs at least shown, also where the Design Summary's is another task's, #1149)
   for (const f of ['src/top.vhd', 'src/knight.vhd', 'src/speed_ctrl.vhd', 'src/counter.v']) await page.eval((p) => window.SilinxApp.openFile(p), f);
@@ -847,7 +847,7 @@ uiTest('#1128 the document tabs: one width, every close button shown (not only o
 
 // the tab of the document in front is in sight when the strip is full, in one strip and on a side of a split; the strip scrolls
 uiTest('document tabs: a document opened in a full strip has its tab in sight, also in a split', E, async (page) => {
-  await makeProject(env, { name: 'TabsFull', template: 'blinky' });
+  await makeProject(env, { name: 'TabsFull', template: 'blinky-fpga' });
   await page.openProject('TabsFull');
   await page.eval(() => document.getElementById('doc-tabs').style.setProperty('--doc-tab-w', '500px'));
   const files = ['src/top.vhd', 'src/knight.vhd', 'src/speed_ctrl.vhd', 'src/counter.v'];
@@ -877,7 +877,7 @@ uiTest('#2027 toolbar: Close Project, between Open Project and Print, closes the
   await page.waitFor(() => !window.SilinxApp.S.project, [], { what: 'no project' });
   assert.equal(await page.eval((b) => document.querySelector(b).title, btn), 'Close Project');
   assert.equal(await off(), true, 'no project: off');
-  await makeProject(env, { name: 'TbClose', template: 'blinky' });
+  await makeProject(env, { name: 'TbClose', template: 'blinky-fpga' });
   await page.openProject('TbClose');
   await page.waitFor((b) => !document.querySelector(b).disabled, [btn], { what: 'a project: on' });
   await page.click(btn);
@@ -914,8 +914,8 @@ uiTest('#3952 two tabs on two projects: a reload reopens the tab\'s own project;
 // #3952: two tabs on two projects do not cross: one tab's save is its project's only, and the other's build runs on
 // its own project, its lines in its own console; neither tab is told of the other's changes nor reloads a document.
 uiTest('#3952 two tabs on two projects: a save in one and a build in the other stay in their own projects and consoles', E, async (page) => {
-  await makeProject(env, { name: 'TabSaveA', template: 'blinky' });
-  await makeProject(env, { name: 'TabSaveB', template: 'blinky' });
+  await makeProject(env, { name: 'TabSaveA', template: 'blinky-fpga' });
+  await makeProject(env, { name: 'TabSaveB', template: 'blinky-fpga' });
   const src = 'src/top.vhd';
   const textB = await readWs(env, 'TabSaveB', src);
   await page.openProject('TabSaveA');

@@ -70,7 +70,7 @@ test('a breadboard turned (#4065): its holes, the parts on it and their wires wi
 });
 
 test('a breadboard turned or moved onto the leads of the parts beside it (#5162): refused, saying which; an IC on another\'s leads too', () => {
-  const m = JSON.parse(readFileSync(new URL('../examples/breadboard/src/breadboard.circ.json', import.meta.url), 'utf8'));
+  const m = JSON.parse(readFileSync(new URL('../examples/breadboard-fpga/src/breadboard.circ.json', import.meta.url), 'utf8'));
   // (turned about a1: its hole h11 under the button's pin 2; moved 3, 5 then turned: its rails under the clock's, the
   // switch's, the pull-down's leads)
   assert.deepEqual(rotatePart(m, 'BB1'), { error: 'BB1 cannot be turned: it would land on the leads of B1, joining them' });

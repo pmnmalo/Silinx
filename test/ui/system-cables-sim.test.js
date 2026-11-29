@@ -16,7 +16,7 @@ const SYS = JSON.stringify({ format: 'silinx-system', version: 2, name: 'two_uno
 const BENCH = JSON.stringify({ format: 'silinx-circuit', version: 1, name: 'bench', lang: 'vhdl', parts: [{ id: 'A1', type: 'arduino-uno', x: 0, y: 0, label: 'u1' }, { id: 'A2', type: 'arduino-uno', x: 40, y: 0, label: 'u2' }], wires: [], cables: [{ id: 'c1', a: 'u1.Serial', b: 'u2.Serial' }] }, null, 2);
 
 uiTest('#6328 Try it on a System whose UART is a bench\'s cable: the cable\'s wires\' bytes decoded, in the link inspector', E, async (page) => {
-  await makeProject(env, { name: 'CableSim', template: 'uart', files: { 'uart_avr.sys.json': SYS, 'bench/bench.circ.json': BENCH, 'fw/echo.hex': intelHex(echoProgram()) } });
+  await makeProject(env, { name: 'CableSim', template: 'uart-fpga', files: { 'uart_avr.sys.json': SYS, 'bench/bench.circ.json': BENCH, 'fw/echo.hex': intelHex(echoProgram()) } });
   const pj = await env.server.api('GET', '/api/projects/CableSim');
   delete pj.fileTree;
   await env.server.api('PUT', '/api/projects/CableSim', { ...pj, profile: 'system', board: null, constraints: null, top: null });
@@ -39,7 +39,7 @@ uiTest('#6328 Try it on a System whose UART is a bench\'s cable: the cable\'s wi
 });
 
 uiTest('#6328 the System editor draws a bench\'s cable as a link: selected, its ends, Open Bench; Delete says it is the bench\'s; Portuguese', E, async (page) => {
-  await makeProject(env, { name: 'CableView', template: 'uart', files: { 'uart_avr.sys.json': SYS, 'bench/bench.circ.json': BENCH, 'fw/echo.hex': intelHex(echoProgram()) } });
+  await makeProject(env, { name: 'CableView', template: 'uart-fpga', files: { 'uart_avr.sys.json': SYS, 'bench/bench.circ.json': BENCH, 'fw/echo.hex': intelHex(echoProgram()) } });
   const pj = await env.server.api('GET', '/api/projects/CableView');
   delete pj.fileTree;
   await env.server.api('PUT', '/api/projects/CableView', { ...pj, profile: 'system', board: null, constraints: null, top: null });

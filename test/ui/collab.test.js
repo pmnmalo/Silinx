@@ -126,7 +126,7 @@ uiTest('#3181 a drawing followed read only (traffic\'s FSM): its read-only mode,
   await page.eval(() => localStorage.setItem('silinx.lang', 'pt'));
   await page.reload();
   await page.waitFor(() => window.SilinxApp && window.Silinx?.startupChecked, [], { what: 'app boot' });
-  await makeProject(env, { name: 'TrafficShared', template: 'traffic' });
+  await makeProject(env, { name: 'TrafficShared', template: 'traffic-fpga' });
   await page.openProject('TrafficShared');
   await page.eval(() => window.SilinxApp.openFsm('src/traffic.fsm.json'));
   const link = await share(page, 'Ana', { pt: true });

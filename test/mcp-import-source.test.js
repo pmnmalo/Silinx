@@ -69,7 +69,7 @@ test('import_source: Import Test Bench (association sim) to sim/; Implementation
 });
 
 test('import_source: a drawing, its HDL made; the gate\'s refusal and warning; a drawing and a module named with a reserved word', async () => {
-  const sch = fs.readFileSync(path.join(import.meta.dirname, '..', 'examples', 'gates', 'src', 'gates.sch.json'), 'utf8');
+  const sch = fs.readFileSync(path.join(import.meta.dirname, '..', 'examples', 'gates-fpga', 'src', 'gates.sch.json'), 'utf8');
   const { generatedFile, ...drawing } = JSON.parse(sch);   // (a drawing from elsewhere: no HDL file of its own yet)
   assert.equal(generatedFile, 'src/gates.vhd');
   put('gates.sch.json', JSON.stringify(drawing));
@@ -94,12 +94,12 @@ test('import_source: a drawing, its HDL made; the gate\'s refusal and warning; a
 // #5764: a drawing imported with its generatedFile, that file not in the project: its HDL file made, said
 test('#5764 import_source and write_file: a drawing whose generatedFile does not exist yet gets its HDL file, said', async () => {
   await ok('new_project', { name: 'lost', board: 'basys2' });
-  const asm = fs.readFileSync(path.join(import.meta.dirname, '..', 'examples', 'blinky', 'src', 'speed_ctrl.asm.json'), 'utf8');
+  const asm = fs.readFileSync(path.join(import.meta.dirname, '..', 'examples', 'blinky-fpga', 'src', 'speed_ctrl.asm.json'), 'utf8');
   assert.equal(JSON.parse(asm).generatedFile, 'src/speed_ctrl.vhd');
   put('speed_ctrl.asm.json', asm);
   const r = await ok('import_source', { project: 'lost', files: ['speed_ctrl.asm.json'] });
   assert.equal(r.text, ['src/speed_ctrl.vhd generated from src/speed_ctrl.asm.json (its HDL file src/speed_ctrl.vhd is no longer in the project folder)', 'Added 1 source file(s).'].join('\n'));
-  assert.equal(fs.readFileSync(path.join(P.projectDir('lost'), 'src/speed_ctrl.vhd'), 'utf8'), fs.readFileSync(path.join(import.meta.dirname, '..', 'examples', 'blinky', 'src', 'speed_ctrl.vhd'), 'utf8'));
+  assert.equal(fs.readFileSync(path.join(P.projectDir('lost'), 'src/speed_ctrl.vhd'), 'utf8'), fs.readFileSync(path.join(import.meta.dirname, '..', 'examples', 'blinky-fpga', 'src', 'speed_ctrl.vhd'), 'utf8'));
   assert.equal((await roles('lost'))['src/speed_ctrl.vhd'], 'design');
   // write_file the same: a state machine written with a generatedFile no file is
   const w = await ok('write_file', { project: 'lost', path: 'src/ctrl.asm.json', text: asm.replace(/"speed_ctrl"/g, '"ctrl"').replace('src/speed_ctrl.vhd', 'src/control.vhd') });

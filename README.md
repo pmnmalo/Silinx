@@ -63,9 +63,9 @@ through nextpnr-mistral), and programmed with openFPGALoader. A project is a **C
 
 | Basys2 (Spartan-3E) | Nexys3 (Spartan-6) |
 |---|---|
-| ![The stopwatch example on an emulated Basys2](docs/images/emulator-basys2.webp) | ![The vga example on an emulated Nexys3, its VGA monitor](docs/images/emulator-nexys3.webp) |
+| ![The stopwatch-fpga example on an emulated Basys2](docs/images/emulator-basys2.webp) | ![The vga-fpga example on an emulated Nexys3, its VGA monitor](docs/images/emulator-nexys3.webp) |
 | **iCEBreaker (iCE40)** | **Basys 3 (7-series)** |
-| ![The clock example on an emulated iCEBreaker](docs/images/emulator-icebreaker.webp) | ![The clock example on an emulated Basys 3](docs/images/emulator-basys3.webp) |
+| ![The clock-fpga example on an emulated iCEBreaker](docs/images/emulator-icebreaker.webp) | ![The clock-fpga example on an emulated Basys 3](docs/images/emulator-basys3.webp) |
 
 ## Try it
 

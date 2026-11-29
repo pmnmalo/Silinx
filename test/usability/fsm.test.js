@@ -1,5 +1,5 @@
 // Usability (#5148, part 4): the state diagram editor (web/js/fsm-*.js) as a person uses it, on the traffic example's
-// controller (examples/traffic, src/traffic.fsm.json): a state added with the State tool and named in Properties,
+// controller (examples/traffic-fpga, src/traffic.fsm.json): a state added with the State tool and named in Properties,
 // transitions drawn from a state's rim to another state and their conditions typed in place; states dragged (their
 // transitions follow); a state renamed in place (F2), an output value set in Properties and a wrong one refused, a
 // condition edited in Properties; a transition and a state deleted (Delete). After every step the diagram's Check (no
@@ -24,7 +24,7 @@ const KIT = drawKit('fsm', fsmActions);
 
 async function traffic(page, title) {
   const name = `UsabFsm${++n}`;
-  await makeProject(env, { name, template: 'traffic' });
+  await makeProject(env, { name, template: 'traffic-fpga' });
   await page.openProject(name);
   const s = new Session(page, env, { file: FILE, title, kit: KIT });
   await s.open('src/traffic.fsm.json');

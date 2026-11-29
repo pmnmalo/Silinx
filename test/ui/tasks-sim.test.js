@@ -31,7 +31,7 @@ async function noWarnings(page) {
 }
 // Simulate in the Tasks interface, its test bench simulated (the initial 1 us run done)
 async function simulateBench(page, name) {
-  await makeProject(env, { name, template: 'blinky' });
+  await makeProject(env, { name, template: 'blinky-fpga' });
   await page.setViewport(1366, 768);
   await tasksInterface(page);
   await page.openProject(name);
@@ -151,8 +151,8 @@ uiTest('#1018 Tasks ▸ Simulate: choosing the test bench or the model simulates
 // Instances, a tab as Design's pages, lists every test bench of the project, the one simulated opened as its instances,
 // another one simulated (in its own tab) when clicked; Design has no Test page
 uiTest('#1161 Tasks ▸ Simulate: a tab per simulation; Simulation lists the test benches, another one simulated by a click', E, async (page) => {
-  const tb = fs.readFileSync(path.join(ROOT, 'examples/blinky/sim/tb_top.vhd'), 'utf8');
-  await makeProject(env, { name: 'TasksSimTabs', template: 'blinky', files: { 'sim/tb_two.vhd': tb.replaceAll('tb_top', 'tb_two') }, roles: { 'sim/tb_two.vhd': 'sim' } });
+  const tb = fs.readFileSync(path.join(ROOT, 'examples/blinky-fpga/sim/tb_top.vhd'), 'utf8');
+  await makeProject(env, { name: 'TasksSimTabs', template: 'blinky-fpga', files: { 'sim/tb_two.vhd': tb.replaceAll('tb_top', 'tb_two') }, roles: { 'sim/tb_two.vhd': 'sim' } });
   await page.setViewport(1366, 768);
   await tasksInterface(page);
   await page.openProject('TasksSimTabs');
@@ -187,7 +187,7 @@ uiTest('#1161 Tasks ▸ Simulate: a tab per simulation; Simulation lists the tes
 
 // #1343: a module's HDL opened from the Simulation tree: the simulation's side panel stays at its left, the source beside it
 uiTest('#1343 Tasks ▸ Simulate: a test bench\'s HDL from the Simulation tree opens beside the tree, not over it; folded: alone', E, async (page) => {
-  await makeProject(env, { name: 'TasksSimHdl', template: 'blinky' });
+  await makeProject(env, { name: 'TasksSimHdl', template: 'blinky-fpga' });
   await page.setViewport(1366, 768);
   await tasksInterface(page);
   await page.openProject('TasksSimHdl');
@@ -224,7 +224,7 @@ uiTest('#1343 Tasks ▸ Simulate: a test bench\'s HDL from the Simulation tree o
 
 // #1345: Maximize in Simulate hides the simulation's side panel too (the waves from the left edge); restored, it is back
 uiTest('#1345 Tasks ▸ Simulate: Maximize hides the side panel too, the waves from the left edge; restored, as it was', E, async (page) => {
-  await makeProject(env, { name: 'TasksSimMax', template: 'blinky' });
+  await makeProject(env, { name: 'TasksSimMax', template: 'blinky-fpga' });
   await page.setViewport(1366, 768);
   await tasksInterface(page);
   await page.openProject('TasksSimMax');
@@ -249,7 +249,7 @@ uiTest('#1345 Tasks ▸ Simulate: Maximize hides the side panel too, the waves f
 // #1484: maximized (a tab double-clicked, Ctrl+Shift+Enter), the side panel's button brought the side panel back: it only
 // flipped open / folded, nothing shown; now it restores the document and shows the panel, the messages' button the messages
 uiTest('#1484 Tasks ▸ Simulate: maximized, the side panel\'s button shows the side panel again, the messages\' the messages', E, async (page) => {
-  await makeProject(env, { name: 'TasksSimMaxSide', template: 'blinky' });
+  await makeProject(env, { name: 'TasksSimMaxSide', template: 'blinky-fpga' });
   await page.setViewport(1366, 768);
   await tasksInterface(page);
   await page.openProject('TasksSimMaxSide');
@@ -289,7 +289,7 @@ uiTest('#1484 Tasks ▸ Simulate: maximized, the side panel\'s button shows the 
 // chosen simulates the module with it, in a tab of its own
 uiTest('#1353 #1391 Tasks ▸ Simulate: the model chosen in the wave window\'s toolbar, after Edit Stimuli, "Model:" before it; Portuguese', E, async (page) => {
   await env.server.api('PUT', '/api/toolchain', { mode: 'silinx' });
-  await makeProject(env, { name: 'TasksSimModel', template: 'blinky' });
+  await makeProject(env, { name: 'TasksSimModel', template: 'blinky-fpga' });
   await page.setViewport(1366, 768);
   await tasksInterface(page);
   await page.openProject('TasksSimModel');
@@ -322,7 +322,7 @@ uiTest('#1353 #1391 Tasks ▸ Simulate: the model chosen in the wave window\'s t
 // (no drawing's: Design's); its instances none (#1365); [Waveform] brings the waveform to the front, the HDL's opens the
 // file here, in Simulation
 uiTest('#1316 #1332 #1365 Tasks ▸ Simulate: the Simulation tree\'s test bench [Waveform*] and its HDL, its instances no badges; the HDL badge opens the file in Simulation, [Waveform] the waveform; Portuguese', E, async (page) => {
-  await makeProject(env, { name: 'TasksSimBadges', template: 'blinky' });
+  await makeProject(env, { name: 'TasksSimBadges', template: 'blinky-fpga' });
   await page.setViewport(1366, 768);
   await tasksInterface(page);
   await page.openProject('TasksSimBadges');
@@ -355,8 +355,8 @@ uiTest('#1316 #1332 #1365 Tasks ▸ Simulate: the Simulation tree\'s test bench 
 
 // #1267: a test bench clicked in Simulation: its instances shown expanded, the other benches collapsed (▸)
 uiTest('#1267 Tasks ▸ Simulate: a test bench clicked in Simulation shows its instances expanded, the other benches collapsed', E, async (page) => {
-  const tb = fs.readFileSync(path.join(ROOT, 'examples/blinky/sim/tb_top.vhd'), 'utf8');
-  await makeProject(env, { name: 'TasksSimOpen', template: 'blinky', files: { 'sim/tb_two.vhd': tb.replaceAll('tb_top', 'tb_two') }, roles: { 'sim/tb_two.vhd': 'sim' } });
+  const tb = fs.readFileSync(path.join(ROOT, 'examples/blinky-fpga/sim/tb_top.vhd'), 'utf8');
+  await makeProject(env, { name: 'TasksSimOpen', template: 'blinky-fpga', files: { 'sim/tb_two.vhd': tb.replaceAll('tb_top', 'tb_two') }, roles: { 'sim/tb_two.vhd': 'sim' } });
   await page.setViewport(1366, 768);
   await tasksInterface(page);
   await page.openProject('TasksSimOpen');
@@ -396,8 +396,8 @@ uiTest('#1267 Tasks ▸ Simulate: a test bench clicked in Simulation shows its i
 
 // #1259: the side panel from the top of the work area, as Design's and Implement's; the simulations' tabs to its right
 uiTest('#1259 Tasks ▸ Simulate: the side panel from the top, the simulations\' tabs to its right above the waves; folded: the tabs from the left', E, async (page) => {
-  const tb = fs.readFileSync(path.join(ROOT, 'examples/blinky/sim/tb_top.vhd'), 'utf8');
-  await makeProject(env, { name: 'TasksSimSide', template: 'blinky', files: { 'sim/tb_two.vhd': tb.replaceAll('tb_top', 'tb_two') }, roles: { 'sim/tb_two.vhd': 'sim' } });
+  const tb = fs.readFileSync(path.join(ROOT, 'examples/blinky-fpga/sim/tb_top.vhd'), 'utf8');
+  await makeProject(env, { name: 'TasksSimSide', template: 'blinky-fpga', files: { 'sim/tb_two.vhd': tb.replaceAll('tb_top', 'tb_two') }, roles: { 'sim/tb_two.vhd': 'sim' } });
   await page.setViewport(1366, 768);
   await tasksInterface(page);
   await page.openProject('TasksSimSide');
@@ -438,7 +438,7 @@ uiTest('#1259 Tasks ▸ Simulate: the side panel from the top, the simulations\'
 // under it), in Simulate's side panel and in SSim's tree; a test bench's right-click menu, the empty space's; SSim's Go To
 // Source, the module's source in Design; Portuguese
 uiTest('#1385 #5939 Tasks ▸ Simulate: the Simulation hierarchy\'s right-click menus, no bar; Portuguese', E, async (page) => {
-  await makeProject(env, { name: 'TasksSimCmds', template: 'blinky' });
+  await makeProject(env, { name: 'TasksSimCmds', template: 'blinky-fpga' });
   await page.setViewport(1366, 768);
   await tasksInterface(page);
   await page.openProject('TasksSimCmds');
@@ -502,7 +502,7 @@ uiTest('#1385 #5939 Tasks ▸ Simulate: the Simulation hierarchy\'s right-click 
 // #1395: Simulate's Files page, a tab beside Simulation (its side panel's and SSim's tree's, the same page in both): the
 // test benches' files; a double-click opens one in Simulate, a right-click its menu; Portuguese
 uiTest('#1395 Tasks ▸ Simulate: the Files page beside Simulation, the test benches\' files and their menu; Portuguese', E, async (page) => {
-  await makeProject(env, { name: 'TasksSimFiles', template: 'blinky' });
+  await makeProject(env, { name: 'TasksSimFiles', template: 'blinky-fpga' });
   await page.setViewport(1366, 768);
   await tasksInterface(page);
   await page.openProject('TasksSimFiles');
@@ -549,7 +549,7 @@ uiTest('#1395 Tasks ▸ Simulate: the Files page beside Simulation, the test ben
 // #1396: every simulation closed, a test bench's HDL still open in Simulate: the side panel shown, the HDL and its tab
 // beside it
 uiTest('#1396 Tasks ▸ Simulate: the simulations closed, a test bench\'s HDL still open: the side panel shown, the HDL beside it', E, async (page) => {
-  await makeProject(env, { name: 'TasksSimHdlLeft', template: 'blinky' });
+  await makeProject(env, { name: 'TasksSimHdlLeft', template: 'blinky-fpga' });
   await page.setViewport(1366, 768);
   await tasksInterface(page);
   await page.openProject('TasksSimHdlLeft');

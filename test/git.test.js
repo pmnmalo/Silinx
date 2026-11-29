@@ -34,7 +34,7 @@ function bareWith(name, fill) {
   sh(work, 'push', '--quiet', bare, 'main');
   return bare;
 }
-const gates = dir => fs.cpSync(path.join(ROOT, 'examples', 'gates'), dir, { recursive: true });
+const gates = dir => fs.cpSync(path.join(ROOT, 'examples', 'gates-fpga'), dir, { recursive: true });
 // another author's clone of a remote
 function other(bare, name) {
   const dir = path.join(tmp, 'others', name);
@@ -109,7 +109,7 @@ test('clone: the project untrusted, its silinx.json the repository\'s (no change
   assert.equal(sh(remote, 'log', '-1', '--format=%s', 'main'), 'An extra module\n');
   // the history, the newest first; a file as it was
   const log = await G.gitLog('gates');
-  assert.deepEqual(log.map(e => [e.author, e.message, e.files.length]), [['Ana Aluna', 'An extra module', 3], ['Ana Aluna', 'Starter', fs.readdirSync(path.join(ROOT, 'examples', 'gates'), { recursive: true }).filter(f => fs.statSync(path.join(ROOT, 'examples', 'gates', f)).isFile()).length]]);
+  assert.deepEqual(log.map(e => [e.author, e.message, e.files.length]), [['Ana Aluna', 'An extra module', 3], ['Ana Aluna', 'Starter', fs.readdirSync(path.join(ROOT, 'examples', 'gates-fpga'), { recursive: true }).filter(f => fs.statSync(path.join(ROOT, 'examples', 'gates-fpga', f)).isFile()).length]]);
   assert.match(log[0].date, /^\d{4}-\d\d-\d\dT/);
   assert.equal((await G.gitLog('gates', { limit: 1 })).length, 1);
   assert.equal((await G.gitShow('gates', log[1].commit, 'src/gates.vhd')).text, first);
@@ -172,7 +172,7 @@ test('push rejected (GitHub has commits this project has not), pull merges them;
 });
 
 test('init: a repository of a new project (the .gitignore, main, its GitHub remote), committed and pushed; already one', async () => {
-  await P.createProject({ name: 'fresh', template: 'blinky' });
+  await P.createProject({ name: 'fresh', template: 'blinky-fpga' });
   assert.deepEqual(await G.gitStatus('fresh'), { project: 'fresh', repository: false, files: [] });
   await rejects(G.gitCommit('fresh', 'x'), 'the project \'fresh\' is not in a git repository', 'Store Project in a GitHub Repository… puts it in one, or Open from GitHub Repository… opens a project from GitHub.');
   await rejects(G.gitLog('fresh'), 'the project \'fresh\' is not in a git repository', 'Store Project in a GitHub Repository… puts it in one, or Open from GitHub Repository… opens a project from GitHub.');
@@ -308,7 +308,7 @@ test('pull: its files pass the import gate; a hidden file, a tool\'s output, ano
     'src/.idea/x.xml: not pulled into the project: hidden file or folder (\'.idea\')',
     'src/SILINX.JSON: not pulled into the project: another spelling of silinx.json, the project\'s description (\'SILINX.JSON\')',
   ] });
-  assert.deepEqual(onDisk(dir).filter(f => !fs.existsSync(path.join(ROOT, 'examples', 'gates', f))), ['.gitignore', 'src/theirs.v']);
+  assert.deepEqual(onDisk(dir).filter(f => !fs.existsSync(path.join(ROOT, 'examples', 'gates-fpga', f))), ['.gitignore', 'src/theirs.v']);
   assert.deepEqual(['.vscode', '.github', 'build', 'src/.idea'].filter(d => fs.existsSync(path.join(dir, d))), []);
   // in the repository still: no commit deletes them
   assert.deepEqual((await G.gitStatus('pulled')).files, []);
@@ -390,8 +390,8 @@ test('the repository: never one above the workspace; the workspace as the reposi
     // a repository holding the workspace (a home folder kept in git): not the projects'
     fs.mkdirSync(outer, { recursive: true });
     sh(outer, 'init', '--quiet');
-    await P.createProject({ name: 'a', template: 'gates' });
-    await P.createProject({ name: 'b', template: 'gates' });
+    await P.createProject({ name: 'a', template: 'gates-fpga' });
+    await P.createProject({ name: 'b', template: 'gates-fpga' });
     assert.deepEqual(await G.gitStatus('a'), { project: 'a', repository: false, files: [] });
     // the workspace itself a repository
     const wsDir = process.env.SILINX_WORKSPACE;
@@ -451,7 +451,7 @@ test('the routes: status, commit, push, log, show; a failure\'s message and hint
 // #3523: a repository's own configuration can name programs git runs (a filter, a driver, a helper), files to include
 // and addresses rewritten: git runs in no such repository; every URL of the remote is checked
 test('a repository whose own configuration names a program, an included file or a rewritten address: no git command runs in it; every push URL checked', async () => {
-  await P.createProject({ name: 'own-config', template: 'gates' });
+  await P.createProject({ name: 'own-config', template: 'gates-fpga' });
   const dir = path.join(ws, 'own-config');
   sh(dir, 'init', '--quiet'); sh(dir, 'add', '-A'); sh(dir, 'commit', '--quiet', '-m', 'First');
   const flag = path.join(tmp, 'config-ran');

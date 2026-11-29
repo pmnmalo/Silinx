@@ -40,7 +40,7 @@ const BOARDS = [
 for (const b of BOARDS) {
   test(`${b.board}: run_process timing, get_report's utilization and nextpnr's timing, timing_paths back to the example's lines`, { timeout: 600000 }, async () => {
     const name = `t-${b.board}`;
-    await ok('new_project_from_example', { name, example: 'blinky' });
+    await ok('new_project_from_example', { name, example: 'blinky-fpga' });
     await ok('set_design_properties', { project: name, board: b.board, update_constraints: true });
     const run = await ok('run_process', { project: name, process: 'timing' });
     assert.deepEqual(run.data.warnings, b.warnings);

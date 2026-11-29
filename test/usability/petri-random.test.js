@@ -1,5 +1,5 @@
 // Usability (#5206, phase 3): random sequences of a person's actions in the Petri net editor, on the lock example's net
-// (examples/lock, src/alarm.pn.json), each from a fixed seed (lib/random.js; the vocabulary lib/pn-random.js): places
+// (examples/lock-fpga, src/alarm.pn.json), each from a fixed seed (lib/random.js; the vocabulary lib/pn-random.js): places
 // and transitions added where nothing is, arcs drawn (inhibitor arcs too; one that cannot be, refused), nodes dragged,
 // renamed, guards, tokens, capacities and weights set in Properties, nodes and arcs deleted, Undo and Redo, in any
 // order. After every step the net's Check (no errors), the HDL in VHDL and Verilog compiled and elaborated, the net's
@@ -23,7 +23,7 @@ const KIT = drawKit('pn', pnActions);
 
 async function session(page, title, seed, quiet = false) {
   const name = `UsabPnRand${++n}`;
-  await makeProject(env, { name, template: 'lock' });
+  await makeProject(env, { name, template: 'lock-fpga' });
   await page.openProject(name);
   const s = new Session(page, env, { file: FILE, title, seed, quiet, kit: KIT });
   await s.open('src/alarm.pn.json');

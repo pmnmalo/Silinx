@@ -25,7 +25,7 @@ async function call(name, args = {}) {
 }
 const ok = async (name, args) => { const r = await call(name, args); assert.equal(r.isError, false, r.text); return r; };
 const fails = async (name, args, message) => { const r = await call(name, args); assert.equal(r.isError, true, r.text); assert.equal(r.text, `${name}: ${message}`); };
-const FSM = fs.readFileSync(path.join(ROOT, 'examples/traffic/src/traffic.fsm.json'), 'utf8');
+const FSM = fs.readFileSync(path.join(ROOT, 'examples/traffic-fpga/src/traffic.fsm.json'), 'utf8');
 const FLOW = name => `the project '${name}' is a design and simulation project (no FPGA): choose a board in Design Properties to implement, emulate or program it`;
 
 /** A design project with the traffic example's state diagram as its top. */
@@ -110,7 +110,7 @@ test('set_design_properties kind fpga: a design project an FPGA project, no boar
 });
 
 test('#5440 set_design_properties profile: an FPGA project widened to Embedded / SoC, nothing converted; a System narrowed refused, its node named; alone', async () => {
-  await ok('new_project_from_example', { name: 'w1', example: 'blinky' });
+  await ok('new_project_from_example', { name: 'w1', example: 'blinky-fpga' });
   const before = await P.readProject('w1');
   const r = await ok('set_design_properties', { project: 'w1', profile: 'embedded' });
   assert.equal(r.text, 'w1: Embedded / SoC now: its System may have design, circuit, fpga, mcu nodes (nothing converted, nothing deleted).');
@@ -163,17 +163,17 @@ test('#5754 new_project mode: circuit, board, system, each its profile and its k
 test('#5757 the examples by mode: list_examples\' modes; new_project_from_example mode circuit, a Circuit example with no board; refusals', async () => {
   const l = await ok('list_examples', {});
   const modes = Object.fromEntries(l.data.examples.map(e => [e.name, e.modes]));
-  assert.deepEqual([modes.gates, modes.breadboard, modes.blinky, modes['uart-avr']], [['circuit', 'board'], ['circuit', 'board'], ['board'], ['system']]);
-  assert.ok(l.text.split('\n').some(x => /^gates: top gates, .*; a Circuit example too$/.test(x)), l.text);
-  const r = await ok('new_project_from_example', { name: 'ce1', example: 'gates', mode: 'circuit' });
-  assert.match(r.text, /^Circuit project 'ce1' made from the example gates: top gates, no board\. It is untrusted/);
+  assert.deepEqual([modes['gates-fpga'], modes['breadboard-fpga'], modes['blinky-fpga'], modes['uart-avr']], [['circuit', 'board'], ['circuit', 'board'], ['board'], ['system']]);
+  assert.ok(l.text.split('\n').some(x => /^gates-fpga: top gates, .*; a Circuit example too$/.test(x)), l.text);
+  const r = await ok('new_project_from_example', { name: 'ce1', example: 'gates-fpga', mode: 'circuit' });
+  assert.match(r.text, /^Circuit project 'ce1' made from the example gates-fpga: top gates, no board\. It is untrusted/);
   const pj = await P.readProject('ce1');
   assert.deepEqual([pj.profile, pj.board, pj.constraints, (await ok('project_info', { project: 'ce1' })).data.mode], ['logic', null, null, 'circuit']);
   assert.ok(!fs.existsSync(path.join(P.projectDir('ce1'), 'constraints')) || !fs.readdirSync(path.join(P.projectDir('ce1'), 'constraints')).length, 'its constraints file not copied');
   // (its test bench runs as the example's)
   const s = await ok('simulate', { project: 'ce1' });
   assert.deepEqual(s.data.warnings ?? [], []);
-  await fails('new_project_from_example', { name: 'ce2', example: 'blinky', mode: 'circuit' }, 'blinky is not a circuit example (its modes: board)');
-  await fails('new_project_from_example', { name: 'ce3', example: 'gates', mode: 'circuit', board: 'nexys2' }, 'mode circuit: a Circuit project has no board');
+  await fails('new_project_from_example', { name: 'ce2', example: 'blinky-fpga', mode: 'circuit' }, 'blinky-fpga is not a circuit example (its modes: board)');
+  await fails('new_project_from_example', { name: 'ce3', example: 'gates-fpga', mode: 'circuit', board: 'nexys2' }, 'mode circuit: a Circuit project has no board');
   await fails('new_project', { name: 'ce4', profile: 'logic', board: 'basys2' }, 'a Digital Logic project (profile logic) has no board: give profile logic or a board, not both');
 });

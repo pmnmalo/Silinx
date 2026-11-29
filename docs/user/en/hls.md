@@ -8,7 +8,7 @@ and its state machine. Silinx HLS runs in the browser, with nothing to install, 
 accepts: a source Silinx takes goes through Vitis HLS too, with the same ports. This page is the short guide; the
 whole reference is [Silinx HLS: C and C++ to HDL](c-to-hdl.md).
 
-![The isqrt example: its C, the C Synthesis Report beside it](../../images/hls-report.webp)
+![The isqrt-fpga example: its C, the C Synthesis Report beside it](../../images/hls-report.webp)
 
 ## A C function in a project
 
@@ -46,12 +46,12 @@ A C module's processes (the C editor's buttons, its **C Synthesis (HLS)** proces
   iterations, II and cycles, with the warnings (an II asked that cannot be met, and why).
 - **View Generated HDL**, and for a sequential module **View State Machine (ASM)**: its machine drawn as an ASM chart.
 
-## The isqrt example
+## The isqrt-fpga example
 
-**isqrt** (`examples/isqrt`) is the integer square root of an 8-bit number, on the Basys2 or the Nexys2: the switches
+**isqrt-fpga** (`examples/isqrt-fpga`) is the integer square root of an 8-bit number, on the Basys2 or the Nexys2: the switches
 give `n`, the display shows the root and the remainder (`n = root * root + remainder`; 200 shows 14.04).
 
-1. *New Project…* from the **isqrt** example. Its `src/isqrt.c` holds `isqrt`, the top function: it adds up the odd
+1. *New Project…* from the **isqrt-fpga** example. Its `src/isqrt.c` holds `isqrt`, the top function: it adds up the odd
    numbers 1, 3, 5… (their sums are the squares) while they fit in `n`; `#pragma HLS LOOP_TRIPCOUNT max=15` bounds the
    loop for the report.
 2. **C Simulation** runs `main()`: every `n` from 0 to 255 checked, then `PASS`.

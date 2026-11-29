@@ -1,5 +1,5 @@
 {
-  "name": "traffic",
+  "name": "traffic-fpga",
   "version": 1,
   "device": {
     "family": "spartan3e",

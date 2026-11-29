@@ -40,7 +40,7 @@ after(() => { G.GIT_TESTING.localRemotes = false; fs.rmSync(tmp, { recursive: tr
 
 test('a pulled silinx.json without the mark: the MCP\'s project stays untrusted, Xilinx ISE refused (run_process and the route)', async () => {
   const bare = bareRepo('mine');
-  await ok('new_project_from_example', { name: 'mine', example: 'gates' });
+  await ok('new_project_from_example', { name: 'mine', example: 'gates-fpga' });
   assert.equal((await ok('git', { action: 'init', project: 'mine', remote: bare })).text, `Repository made for 'mine', its remote ${bare}; .gitignore written.`);
   // the mark in .git, not in what git tracks
   assert.deepEqual(JSON.parse(fs.readFileSync(path.join(ws, 'mine', P.CLONE_TRUST), 'utf8')), { trusted: false, madeBy: 'mcp' });
@@ -78,7 +78,7 @@ test('a pulled silinx.json without the mark: the MCP\'s project stays untrusted,
 
 test('a project put in a repository before (its mark in silinx.json only): the pull keeps it untrusted', async () => {
   const bare = bareRepo('old');
-  await P.createProject({ name: 'old', template: 'gates', fromOutside: true });
+  await P.createProject({ name: 'old', template: 'gates-fpga', fromOutside: true });
   const dir = path.join(ws, 'old');
   // made by git outside Silinx: the mark in the tracked silinx.json, none in .git
   sh(dir, 'init', '--quiet'); sh(dir, 'symbolic-ref', 'HEAD', 'refs/heads/main');
@@ -96,7 +96,7 @@ test('a project put in a repository before (its mark in silinx.json only): the p
   const { startImplementation } = await import('../server/impl-routes.js');
   await assert.rejects(startImplementation('old', { toolchain: 'ise' }), { message: ISE_OUTSIDE('old'), status: 403 });
   // a trusted project's repository holds no mark
-  await P.createProject({ name: 'own', template: 'gates' });
+  await P.createProject({ name: 'own', template: 'gates-fpga' });
   await G.gitInit('own');
   assert.deepEqual([fs.existsSync(path.join(ws, 'own', P.CLONE_TRUST)), (await P.readProject('own')).trusted], [false, undefined]);
   // a mark that cannot be read: untrusted
@@ -109,7 +109,7 @@ test('a project put in a repository before (its mark in silinx.json only): the p
 test('the workspace\'s repository: its untrusted project stays so, and a project a pull brings is untrusted', async () => {
   const bare = bareRepo('workspace');
   const seed = path.join(tmp, 'seed-ws');
-  for (const n of ['a', 'b']) fs.cpSync(path.join(ROOT, 'examples', 'gates'), path.join(seed, n), { recursive: true });
+  for (const n of ['a', 'b']) fs.cpSync(path.join(ROOT, 'examples', 'gates-fpga'), path.join(seed, n), { recursive: true });
   sh(seed, 'init', '--quiet'); sh(seed, 'symbolic-ref', 'HEAD', 'refs/heads/main');
   sh(seed, 'add', '-A'); sh(seed, 'commit', '--quiet', '-m', 'Two'); sh(seed, 'push', '--quiet', bare, 'main');
   const prev = process.env.SILINX_WORKSPACE;
@@ -128,7 +128,7 @@ test('the workspace\'s repository: its untrusted project stays so, and a project
     sh(tmp, 'clone', '--quiet', bare, theirs);
     const { trusted, ...b } = tracked(theirs, 'b/silinx.json');   // eslint-disable-line no-unused-vars
     fs.writeFileSync(path.join(theirs, 'b', 'silinx.json'), JSON.stringify({ ...b, description: 'b' }, null, 2) + '\n');
-    fs.cpSync(path.join(ROOT, 'examples', 'gates'), path.join(theirs, 'c'), { recursive: true });
+    fs.cpSync(path.join(ROOT, 'examples', 'gates-fpga'), path.join(theirs, 'c'), { recursive: true });
     sh(theirs, 'add', '-A'); sh(theirs, 'commit', '--quiet', '-m', 'Theirs'); sh(theirs, 'push', '--quiet');
     const r = await G.gitPull('a');
     assert.deepEqual([r.upToDate, r.files], [false, []]);   // (a's own files: none changed)
@@ -149,7 +149,7 @@ test('the workspace\'s repository: its untrusted project stays so, and a project
 test('the workspace\'s repository: a pull that brings a folder with an invalid project name still marks the projects after it', async () => {
   const bare = bareRepo('workspace3');
   const seed = path.join(tmp, 'seed-ws3');
-  fs.cpSync(path.join(ROOT, 'examples', 'gates'), path.join(seed, 'mine'), { recursive: true });
+  fs.cpSync(path.join(ROOT, 'examples', 'gates-fpga'), path.join(seed, 'mine'), { recursive: true });
   sh(seed, 'init', '--quiet'); sh(seed, 'symbolic-ref', 'HEAD', 'refs/heads/main');
   sh(seed, 'add', '-A'); sh(seed, 'commit', '--quiet', '-m', 'Mine'); sh(seed, 'push', '--quiet', bare, 'main');
   const prev = process.env.SILINX_WORKSPACE;
@@ -161,7 +161,7 @@ test('the workspace\'s repository: a pull that brings a folder with an invalid p
     // another author: '0bad' (no project's name, listed before the others) and the project 'zz'
     const theirs = path.join(tmp, 'theirs-ws3');
     sh(tmp, 'clone', '--quiet', bare, theirs);
-    for (const n of ['0bad', 'zz']) fs.cpSync(path.join(ROOT, 'examples', 'gates'), path.join(theirs, n), { recursive: true });
+    for (const n of ['0bad', 'zz']) fs.cpSync(path.join(ROOT, 'examples', 'gates-fpga'), path.join(theirs, n), { recursive: true });
     sh(theirs, 'add', '-A'); sh(theirs, 'commit', '--quiet', '-m', 'Theirs'); sh(theirs, 'push', '--quiet');
     const r = await G.gitPull('mine');
     assert.deepEqual([r.upToDate, r.files], [false, []]);

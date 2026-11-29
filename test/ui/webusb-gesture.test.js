@@ -102,7 +102,7 @@ const HELP = ' Help: The Board on Windows';
 
 uiTest('#4593 browser edition: the WebUSB chooser asked for in the click itself (Program FPGA, Scan, the PROM); its failures in the console with what to do', E, async (page) => {
   await boot(page);
-  await newProject(page, 'WebUsbClick', 'blinky', 'basys2');
+  await newProject(page, 'WebUsbClick', 'blinky-fpga', 'basys2');
   // a .bit for the Basys2-250 (its header: the part, the date)
   const f = (k, v) => [k.charCodeAt(0), 0, v.length + 1, ...Buffer.from(v), 0];
   const bit = path.join(env.tmp, 'b2.bit');

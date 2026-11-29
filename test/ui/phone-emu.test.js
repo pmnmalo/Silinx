@@ -40,7 +40,7 @@ const GATES = [...[7, 6, 5, 4].map((k) => [`SW${k}`, '—']), ...[3, 2, 1, 0].ma
 for (const [w, h] of [[375, 812], [430, 932]]) {
   uiTest(`#5121 phone ${w}×${h}: the Board Emulator's board fitted to the width, its switches and buttons under it by touch`, E, async (page) => {
     await page.setViewport(w, h);
-    await makeProject(env, { name: `PhoneEmu_${w}`, template: 'gates' });
+    await makeProject(env, { name: `PhoneEmu_${w}`, template: 'gates-fpga' });
     await page.openProject(`PhoneEmu_${w}`);
     await openEmulator(page);
     assert.equal(await page.eval(() => document.documentElement.dataset.pane), 'doc');
@@ -77,7 +77,7 @@ for (const [w, h] of [[375, 812], [430, 932]]) {
 
 uiTest('#5121 a tablet (768 px): no strip, the board at its tablet size; the strip in Portuguese on a phone', E, async (page) => {
   await page.setViewport(768, 1024);
-  await makeProject(env, { name: 'PhoneEmuTab', template: 'gates' });
+  await makeProject(env, { name: 'PhoneEmuTab', template: 'gates-fpga' });
   await page.openProject('PhoneEmuTab');
   await openEmulator(page);
   assert.deepEqual((await strip(page)).parts, []);

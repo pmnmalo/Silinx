@@ -22,7 +22,7 @@ const ok = async (name, args) => { const r = await call(name, args); assert.equa
 before(async () => {
   tmp = await scratchEnv('silinx-mcp-slices-');
   await writeConfig({ mode: 'silinx' });
-  await ok('new_project_from_example', { name: 't', example: 'traffic' });
+  await ok('new_project_from_example', { name: 't', example: 'traffic-fpga' });
 });
 after(() => fs.rmSync(tmp, { recursive: true, force: true }));
 

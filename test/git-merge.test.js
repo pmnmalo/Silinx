@@ -60,7 +60,7 @@ before(async () => {
   sh(bare, 'init', '--quiet', '--bare');
   sh(bare, 'symbolic-ref', 'HEAD', 'refs/heads/main');
   const seed = path.join(tmp, 'seed');
-  fs.cpSync(path.join(ROOT, 'examples', 'traffic'), seed, { recursive: true });
+  fs.cpSync(path.join(ROOT, 'examples', 'traffic-fpga'), seed, { recursive: true });
   sh(seed, 'init', '--quiet');
   sh(seed, 'add', '-A');
   sh(seed, 'commit', '--quiet', '-m', 'Starter');
@@ -78,7 +78,7 @@ test('different objects changed on both sides: merged at once, the HDL made agai
   assert.ok(r.files.includes(FSM));
   const m = readJson(path.join(dir, FSM));
   assert.deepEqual([t(m, 't2').cond, t(m, 't3').cond], ['not req', 'req and not night']);
-  assert.equal(m.states[0].x, readJson(path.join(ROOT, 'examples', 'traffic', FSM)).states[0].x + 20);
+  assert.equal(m.states[0].x, readJson(path.join(ROOT, 'examples', 'traffic-fpga', FSM)).states[0].x + 20);
   assert.equal(readStamp(fs.readFileSync(path.join(dir, m.generatedFile), 'utf8')).body, viewHdl(FSM, JSON.stringify(m), { linked: () => false }).text);   // (its silinx-sync line aside, #5872)
   // (git never merged the JSON as text: Silinx's attributes; the merge committed, nothing left to commit)
   assert.match(fs.readFileSync(path.join(dir, '.git', 'info', 'attributes'), 'utf8'), /^# Silinx \(#3197\)[^\n]*\n\*\.sch\.json merge=binary\n(?:\*\.\w+\.json merge=binary\n)*\*\.circ\.json merge=binary\n/);

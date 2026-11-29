@@ -23,11 +23,11 @@ for (const name of EXAMPLES) {
     const generics = gens.length ? scaledGenerics(gens, autoTimeScale(gens) * 50) : undefined;
     const { text } = exampleUcf(name, { board: 'basys2', variant: '250' });
     const b = await boards({ sources: ex.design, top: ex.project.top, generics, ucf: text, board: boardOf('basys2') });
-    assert.equal(b.cb.clock, name === 'gates' ? null : 'clk');
+    assert.equal(b.cb.clock, name === 'gates-fpga' ? null : 'clk');
     const ins = b.design.top.ports.filter((p) => p.dir === 'in' && p.name !== 'clk');
     const r = rng(5);
     // (vga lights no LED: its VGA pins' values compared at the end of each window, its picture in test/vga-example.test.js)
-    const vgaPorts = name === 'vga' ? b.design.top.ports.filter((p) => p.name.startsWith('vga_')) : [];
+    const vgaPorts = name === 'vga-fpga' ? b.design.top.ports.filter((p) => p.name.startsWith('vga_')) : [];
     const pins = (get) => vgaPorts.map((p) => { const v = get(p); return `${p.name}=${v.v}/${v.x}`; });
     let lit = 0, changes = 0, last = null;
     for (let k = 0; k < 120; k++) {
@@ -41,7 +41,7 @@ for (const name of EXAMPLES) {
       if (last && ev.join() !== last) changes++;
       last = ev.join();
     }
-    if (name === 'vga') assert.ok(changes > 50, `the VGA pins changed after ${changes} windows`);
+    if (name === 'vga-fpga') assert.ok(changes > 50, `the VGA pins changed after ${changes} windows`);
     else assert.ok(lit > 50, `${lit} LEDs / digits lit`);
     assert.deepEqual(b.cb.log, []);
   });
@@ -144,8 +144,8 @@ architecture r of top is begin process (clk) begin if rising_edge(clk) then q <=
 });
 
 test('the Watch box: a signal\'s value by its name in the netlist; one the netlist does not have: null', async () => {
-  const ex = example('blinky');
-  const { text } = exampleUcf('blinky', { board: 'basys2', variant: '250' });
+  const ex = example('blinky-fpga');
+  const { text } = exampleUcf('blinky-fpga', { board: 'basys2', variant: '250' });
   const b = await boards({ sources: ex.design, top: ex.project.top, generics: { DIV: 4, DEBOUNCE: 4 }, ucf: text, board: boardOf('basys2') });
   b.force('sw', 2n);   // binary counter mode
   b.window(500);

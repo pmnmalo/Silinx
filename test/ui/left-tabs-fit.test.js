@@ -69,7 +69,7 @@ uiTest('#4625 no project: the Start and Collaboration tabs both whole, sharing t
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en'));
   await page.click('#left-tabs .tab[data-page=start]');
   // a project open: the tabs as they were, none sharing the row; closed: both whole again
-  await makeProject(env, { name: 'TabsFit', template: 'gates' });
+  await makeProject(env, { name: 'TabsFit', template: 'gates-fpga' });
   await page.openProject('TabsFit');
   await page.waitFor(() => !document.getElementById('left-tabs').hasAttribute('data-fit'), [], { what: 'a project: the tabs as they were' });
   assert.equal((await row(page)).tabs.length, 6);

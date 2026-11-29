@@ -38,7 +38,7 @@ test('#5446 a node\'s constraints from its pins: the uart example\'s UCF on the 
   const c = nodeConstraints(NODE, PORTS);
   assert.equal(c.path, 'fpga.ucf');
   const body = t => t.split('\n').filter(l => !l.startsWith('#') && l.trim());
-  assert.deepEqual(body(c.text), body(fs.readFileSync(path.join(ROOT, 'examples/uart/constraints/top.ucf'), 'utf8')));
+  assert.deepEqual(body(c.text), body(fs.readFileSync(path.join(ROOT, 'examples/uart-fpga/constraints/top.ucf'), 'utf8')));
   // (the example's node's own constraints file, #5581: the same, line for line)
   assert.deepEqual(body(UCF), body(c.text));
   assert.equal(NODE.constraints, 'fpga/uart.ucf');
@@ -64,13 +64,13 @@ test('#5446 the server\'s refusals: no such node, another toolchain, a project w
   await P.createProject({ name: 'ua', template: 'uart-avr' });
   await assert.rejects(startNodeImplementation('ua', { node: 'uno' }), { message: 'no FPGA node \'uno\' in the System of \'ua\' (fpga)' });
   await assert.rejects(startImplementation('ua', { node: 'fpga', toolchain: 'ise' }), { message: 'a System\'s FPGA node is implemented by the Silinx toolchain, for now' });
-  await P.createProject({ name: 'bl', template: 'blinky' });
+  await P.createProject({ name: 'bl', template: 'blinky-fpga' });
   await assert.rejects(startNodeImplementation('bl', { node: '*' }), { message: 'the project \'bl\' has no System as its top: implement it as an FPGA project' });
 });
 
 test('#5446 the uart-avr example\'s FPGA node implemented on its Basys2: the uart example\'s bitstream; the project untouched; Implement System', async () => {
   // (the reference: the uart example, its module on the Basys2 with these pins)
-  await P.createProject({ name: 'ref', template: 'uart' });
+  await P.createProject({ name: 'ref', template: 'uart-fpga' });
   const ref = await waitJob(jobs, (await startImplementation('ref', { toolchain: 'silinx' })).id, { timeoutMs: 600000 });
   assert.equal(ref.status, 'ok', ref.lines.join('\n'));
   const desc = fs.readFileSync(path.join(P.projectDir('ua'), 'silinx.json'), 'utf8');

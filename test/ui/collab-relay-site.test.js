@@ -61,7 +61,7 @@ const ways = (page) => page.eval(() => ({ via: document.querySelector('.dlg-over
 uiTest('#4543 Share Project… via your Cloudflare relay: the page hosts it, its followers meet it at the relay; the link names the relay; a follower in Portuguese follows; remembered; a relay not the site\'s refused', E, async (page) => {
   await boot(page);
   await setRelay(page, relayBase, KEY);
-  await newProject(page, 'Shared', 'blinky');
+  await newProject(page, 'Shared', 'blinky-fpga');
   await live(page);
   const host = new URL(relayBase).host;
   // (#4634: the relay set, chosen by default, shown by its address; its key nowhere in the window)
@@ -104,7 +104,7 @@ uiTest('#4543 Share Project… via your Cloudflare relay: the page hosts it, its
   await page.eval(() => window.SilinxApp.stopSharing?.());
   await page.reload();
   await page.waitFor(() => window.SilinxApp && window.Silinx?.startupChecked, [], { what: 'site boot' });
-  await newProject(page, 'Again', 'gates');
+  await newProject(page, 'Again', 'gates-fpga');
   await live(page);
   assert.deepEqual(await ways(page), { via: 'live-relay', relay: host, start: true });
   assert.deepEqual(JSON.parse(await page.eval(() => localStorage.getItem('silinx.collab.relay'))), { address: relayBase, key: KEY });

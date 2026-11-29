@@ -72,7 +72,7 @@ uiTest('#4702 New Project ▸ System, empty: its System document, its one node t
   await page.dialogButton('Next >');
   await page.waitFor(() => document.querySelector('.dlg-overlay .wiz-main h3')?.textContent === 'Create New Project', [], { what: 'its first page' });
   const fpga = await startFrom(page);
-  assert.ok(fpga.includes('uart') && !fpga.includes('uart-avr'), fpga.join(', '));
+  assert.ok(fpga.includes('uart-fpga') && !fpga.includes('uart-avr'), fpga.join(', '));
   await page.dialogButton('< Back');
   // in Portuguese: the System card and its settings (its name's page, #6143)
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));

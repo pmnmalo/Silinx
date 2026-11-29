@@ -22,7 +22,7 @@ const ok = async (name, args) => { const r = await call(name, args); assert.equa
 const check = file => ok('check_drawing', { project: 't', file });
 
 test('check_drawing: the examples\' charts clean; a Petri net with an error, one with warnings only', async () => {
-  await ok('new_project_from_example', { name: 't', example: 'traffic' });
+  await ok('new_project_from_example', { name: 't', example: 'traffic-fpga' });
   assert.deepEqual(await check('src/traffic.fsm.json'), { isError: false,
     text: 'Process "Check State Diagram" of traffic.fsm.json completed successfully.',
     data: { project: 't', file: 'src/traffic.fsm.json', ok: true, errors: [], warnings: [] } }, 'its notes (info) are not warnings');
@@ -56,7 +56,7 @@ test('check_drawing: the examples\' charts clean; a Petri net with an error, one
 });
 
 test('#3288 a state diagram\'s output assignments (write_file, check_drawing): the editor\'s fields\' errors, the state\'s name before them', async () => {
-  await ok('new_project_from_example', { name: 'o', example: 'traffic' });
+  await ok('new_project_from_example', { name: 'o', example: 'traffic-fpga' });
   const { parseOutputs } = await import('../core/fsm.js');
   const fsm = JSON.parse((await ok('read_file', { project: 'o', path: 'src/traffic.fsm.json' })).text);
   const [s] = fsm.states, z = fsm.outputs[0].name;
@@ -74,7 +74,7 @@ test('#3288 a state diagram\'s output assignments (write_file, check_drawing): t
 });
 
 test('check_drawing: an ASM chart (the blinky example\'s, clean), a file that is no such drawing or is not there', async () => {
-  await ok('new_project_from_example', { name: 'b', example: 'blinky' });
+  await ok('new_project_from_example', { name: 'b', example: 'blinky-fpga' });
   assert.equal((await ok('check_drawing', { project: 'b', file: 'src/speed_ctrl.asm.json' })).text, 'Process "Validate" of speed_ctrl.asm.json completed successfully.');
   const notOne = await call('check_drawing', { project: 'b', file: 'src/blinky.vhd' });
   assert.equal(notOne.isError, true);

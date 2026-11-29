@@ -8,7 +8,7 @@ import fs from 'node:fs';
 import { normalizeFsm, validateFsm, generateFsm, newFsm, sameFsm, fsmErrors } from '../core/fsm.js';
 import { styleValue, normalizeStyle, styleProblems, styleOf, setStyle, styleText, textCss, STYLE_KEYS, STYLE_DEFAULTS } from '../core/fsm-style.js';
 
-const TRAFFIC = JSON.parse(fs.readFileSync(new URL('../examples/traffic/src/traffic.fsm.json', import.meta.url), 'utf8'));
+const TRAFFIC = JSON.parse(fs.readFileSync(new URL('../examples/traffic-fpga/src/traffic.fsm.json', import.meta.url), 'utf8'));
 
 test('#3883 styleValue: colours, sizes, widths and the lists, made canonical; refused with their reasons', () => {
   assert.deepEqual(styleValue('state', 'fill', '#FC0'), { value: '#ffcc00' });

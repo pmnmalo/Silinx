@@ -52,7 +52,7 @@ test('the page\'s capture body: the server\'s options only, accepted; the browse
 });
 
 test('the routes: implement and capture refused with the MCP\'s message, before anything runs; the one envelope', async () => {
-  await app.call('POST', '/projects', { name: 'H', template: 'gates' });
+  await app.call('POST', '/projects', { name: 'H', template: 'gates-fpga' });
   let r = await app.call('POST', '/projects/H/implement', { toolchain: 'diamond' });
   assert.deepEqual([r.status, r.body], [400, { error: 'toolchain: one of silinx, open, ise, vivado, quartus' }]);
   r = await app.call('POST', '/projects/H/implement', { steps: 'synth', later: 1 });
@@ -80,7 +80,7 @@ test('PUT /toolchain: a setting it does not know refused, nothing written; a kno
 });
 
 test('bitinfo: the bitstream\'s path in the project, never the server\'s', async () => {
-  await app.call('POST', '/projects', { name: 'B', template: 'blinky' });
+  await app.call('POST', '/projects', { name: 'B', template: 'blinky-fpga' });
   const r = await app.call('GET', '/projects/B/bitinfo');
   assert.deepEqual([r.status, r.body.available, r.body.path], [200, false, 'build/top.bit']);
   assert.ok(!JSON.stringify(r.body).includes(tmp));

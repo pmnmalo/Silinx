@@ -287,7 +287,7 @@ test('#5482 the real XC16: a C program compiled with no warning, its .hex read b
 
 test('#5552 a drawing in the pic node: its C and the node\'s main.c made (MCP write_file), compiled by run_process firmware with them; the plan\'s sources the drawing too', { skip: WIN }, async () => {
   const name = await project({});
-  const lock = JSON.parse(fs.readFileSync(path.join(ROOT, 'examples/lock/src/lock.fsm.json'), 'utf8'));
+  const lock = JSON.parse(fs.readFileSync(path.join(ROOT, 'examples/lock-fpga/src/lock.fsm.json'), 'utf8'));
   delete lock.generatedFile;
   const w = await tool('write_file').run({ project: name, path: 'pic/lock.fsm.json', text: JSON.stringify(lock, null, 2) });
   assert.deepEqual(w.text.split('\n').slice(1), ['pic/lock.c generated from pic/lock.fsm.json', 'pic/main.c generated from pic\'s drawings']);

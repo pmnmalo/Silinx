@@ -30,7 +30,7 @@ async function passes(name, messages) {
 }
 
 test('write_file of a drawing: its HDL file made again; with errors, stale, and Check Syntax and Simulate stop on it', async () => {
-  await ok('new_project_from_example', { name: 't', example: 'traffic' });
+  await ok('new_project_from_example', { name: 't', example: 'traffic-fpga' });
   // the same text: nothing to make again
   assert.equal((await ok('write_file', { project: 't', path: 'src/traffic.fsm.json', text: read('t', 'src/traffic.fsm.json') })).text, 'Wrote src/traffic.fsm.json (3173 characters).');
   const tt = JSON.parse(read('t', 'src/lamps.bool.json'));
@@ -59,7 +59,7 @@ test('write_file of a drawing: its HDL file made again; with errors, stale, and 
 // #3286: a state diagram's transitions as its editor draws a stroke: a transition's bend, a self-loop's angle, written
 // with write_file, kept, its HDL the same as without them
 test('#3286 write_file of a state diagram with a transition\'s bend and a self-loop\'s angle: kept, its HDL the same', async () => {
-  await ok('new_project_from_example', { name: 'f', example: 'traffic' });
+  await ok('new_project_from_example', { name: 'f', example: 'traffic-fpga' });
   const fsm = JSON.parse(read('f', 'src/traffic.fsm.json'));
   fsm.transitions.push({ id: 't9', from: 's2', to: 's2', cond: '!done', outputs: {} });   // (waiting in CARS_YELLOW)
   await ok('write_file', { project: 'f', path: 'src/traffic.fsm.json', text: JSON.stringify(fsm, null, 2) });
@@ -80,7 +80,7 @@ test('#3286 write_file of a state diagram with a transition\'s bend and a self-l
 // kept, its HDL made with it (compiled and elaborated, no warning), simulate_drawing takes it
 test('#3763 write_file of a state diagram with a new transition and its condition: kept, in its HDL, simulated', async () => {
   const { compile, elaborate } = await import('../core/compile.js');
-  await ok('new_project_from_example', { name: 'nt', example: 'traffic' });
+  await ok('new_project_from_example', { name: 'nt', example: 'traffic-fpga' });
   const fsm = JSON.parse(read('nt', 'src/traffic.fsm.json'));
   fsm.transitions.push({ id: 't9', from: 's2', to: 's1', cond: 'night && !done', outputs: {} });   // (CARS_YELLOW back to CARS at night)
   const text = JSON.stringify(fsm, null, 2);
@@ -100,7 +100,7 @@ test('#3763 write_file of a state diagram with a new transition and its conditio
 // #2924: the Karnaugh maps' order of a truth table, the interface's selector, is the document's kmapOrder: written with
 // write_file, kept, its HDL unchanged
 test('#2924 write_file of a truth table with its Karnaugh maps\' order: kept, its HDL the same', async () => {
-  await ok('new_project_from_example', { name: 'k', example: 'traffic' });
+  await ok('new_project_from_example', { name: 'k', example: 'traffic-fpga' });
   const hdl = read('k', 'src/lamps.vhd');
   const tt = JSON.parse(read('k', 'src/lamps.bool.json'));
   assert.equal('kmapOrder' in tt, false, 'by columns, then rows: the default, not written');
@@ -114,7 +114,7 @@ test('#2924 write_file of a truth table with its Karnaugh maps\' order: kept, it
 });
 
 test('set_source_properties: a drawing in Verilog (its HDL file with it), back to the project\'s; HDL written by hand has none', async () => {
-  await ok('new_project_from_example', { name: 's', example: 'traffic' });
+  await ok('new_project_from_example', { name: 's', example: 'traffic-fpga' });
   const v = await ok('set_source_properties', { project: 's', path: 'src/traffic.vhd', language: 'verilog' });
   assert.equal(v.text, 'src/traffic.fsm.json: its HDL is now in Verilog, src/traffic.v (src/traffic.vhd removed)\nsrc/traffic.fsm.json: Verilog.');
   assert.deepEqual((await P.readProject('s')).sourceLanguage, { 'src/traffic.fsm.json': 'verilog' });
@@ -140,7 +140,7 @@ test('set_source_properties: a drawing in Verilog (its HDL file with it), back t
 });
 
 test('set_design_properties preferred_language: the drawings\' HDL in Verilog, the test benches pass in both languages', async () => {
-  for (const [ex, drawing, hdl, messages] of [['gates', 'src/gates.sch.json', 'src/gates', ['Simulation finished OK']], ['blinky', 'src/speed_ctrl.asm.json', 'src/speed_ctrl', []], ['traffic', 'src/traffic.fsm.json', 'src/traffic', ['Simulation finished OK']]]) {
+  for (const [ex, drawing, hdl, messages] of [['gates-fpga', 'src/gates.sch.json', 'src/gates', ['Simulation finished OK']], ['blinky-fpga', 'src/speed_ctrl.asm.json', 'src/speed_ctrl', []], ['traffic-fpga', 'src/traffic.fsm.json', 'src/traffic', ['Simulation finished OK']]]) {
     const name = `l_${ex}`;
     await ok('new_project_from_example', { name, example: ex });
     await passes(name, messages);

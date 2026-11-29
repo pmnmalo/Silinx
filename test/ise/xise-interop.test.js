@@ -26,12 +26,12 @@ const TARGETS = [{ board: 'basys2', variant: '250' }, { board: 'nexys3' }];
 // the warnings of ISE's project flow, the same with no .xise: none (#2321: the examples' counters as wide as they need,
 // the stopwatch's lap memory a whole block RAM), but micro80's (#2688: its processor's, as test/ise/examples.test.js
 // expects them, its VHDL read from the project's folder; on the Nexys3 those of XST and map)
-const WARNINGS = { basys2: { micro80: micro80S3eWarnings('/work/src') }, nexys3: { micro80: MICRO80_S6_WARNINGS } };
+const WARNINGS = { basys2: { 'micro80-fpga': micro80S3eWarnings('/work/src') }, nexys3: { 'micro80-fpga': MICRO80_S6_WARNINGS } };
 const expectedWarnings = (example, t) => (WARNINGS[t.board][example] || []).slice().sort();
 // what the export says of a project: none, but lock's schematic, whose blocks are the project's own modules (#5180):
 // ISE builds them from their HDL sources, with the .sym symbols the export writes for them
 const projectModule = (sch, m) => `${sch}: '${m}': project module — ISE uses its HDL source and the ${m}.sym symbol (or regenerate it with Create Schematic Symbol)`;
-const EXPORT_NOTES = { lock: ['digit_ok', 'lock', 'alarm', 'timer'].map(m => projectModule('src/control.sch', m)) };
+const EXPORT_NOTES = { 'lock-fpga': ['digit_ok', 'lock', 'alarm', 'timer'].map(m => projectModule('src/control.sch', m)) };
 
 const RUN_SH = '[ -n "$ISE_SETTINGS" ] && . "$ISE_SETTINGS" > /dev/null\nxtclsh interop.tcl\n';
 const interopTcl = xise => `project open ${xise}
@@ -134,7 +134,7 @@ for (const example of EXAMPLES) {
       assert.equal(back.constraints, project.constraints);
       assert.deepEqual([back.device.part, back.device.package, back.device.speed], [project.device.part, project.device.package, project.device.speed].map(String));
       // (a C function's module comes back as the HDL file it was exported as: #2320)
-      const generated = example === 'isqrt' ? [{ path: 'src/isqrt.c.vhd', lang: 'vhdl', role: 'design' }] : [];
+      const generated = example === 'isqrt-fpga' ? [{ path: 'src/isqrt.c.vhd', lang: 'vhdl', role: 'design' }] : [];
       assert.deepEqual(fileList(back), fileList({ files: [...project.files, ...generated] }));
     });
   }

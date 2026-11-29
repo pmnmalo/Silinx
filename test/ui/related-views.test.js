@@ -58,7 +58,7 @@ const noWarnings = async (page) => {
 };
 
 uiTest('#2834 drawings and their views: a state diagram, Boolean algebra, the generated HDL, the table\'s schematic, a test bench; each beside, one open already brought to the front; View; Portuguese; no warnings', E, async (page) => {
-  await makeProject(env, { name: 'Related', template: 'traffic' });
+  await makeProject(env, { name: 'Related', template: 'traffic-fpga' });
   await page.openProject('Related');
   await page.waitFor(() => window.SilinxApp.S.modules.some((m) => m.name === 'tb_traffic'), [], { what: 'the modules' });
   const FSM = 'fsm:src/traffic.fsm.json';
@@ -124,7 +124,7 @@ uiTest('#2834 drawings and their views: a state diagram, Boolean algebra, the ge
 });
 
 uiTest('#2834 an ASM chart that is not a plain state machine: Show State Diagram Beside says why in the console, the split as it was; a Petri net\'s state machine; a schematic\'s HDL', E, async (page) => {
-  await makeProject(env, { name: 'RelatedAsm', template: 'blinky' });
+  await makeProject(env, { name: 'RelatedAsm', template: 'blinky-fpga' });
   await page.openProject('RelatedAsm');
   await page.waitFor(() => window.SilinxApp.S.modules.some((m) => m.name === 'speed_ctrl'), [], { what: 'the modules' });
   await open(page, 'src/speed_ctrl.asm.json', 'asm:src/speed_ctrl.asm.json');
@@ -149,7 +149,7 @@ uiTest('#2834 an ASM chart that is not a plain state machine: Show State Diagram
   await page.closeMenus();
 
   // a schematic: its HDL, its translation
-  await makeProject(env, { name: 'RelatedSch', template: 'gates' });
+  await makeProject(env, { name: 'RelatedSch', template: 'gates-fpga' });
   await page.openProject('RelatedSch');
   await page.waitFor(() => window.SilinxApp.S.modules.some((m) => m.name === 'gates'), [], { what: 'the modules' });
   await open(page, 'src/gates.sch.json', 'sch:src/gates.sch.json');
@@ -163,7 +163,7 @@ uiTest('#2834 an ASM chart that is not a plain state machine: Show State Diagram
 }, { timeout: 120000 });
 
 uiTest('#2834 a C source: its HDL and its synthesis report beside, the report\'s source; a waveform of a test bench: the bench and its unit under test; no warnings', E, async (page) => {
-  await makeProject(env, { name: 'RelatedC', template: 'isqrt' });
+  await makeProject(env, { name: 'RelatedC', template: 'isqrt-fpga' });
   await page.openProject('RelatedC');
   await page.waitFor(() => window.SilinxApp.S.sources.some((s) => s.view && s.path === 'src/isqrt.c'), [], { what: 'the C module' });
   await open(page, 'src/isqrt.c', 'file:src/isqrt.c');
@@ -178,7 +178,7 @@ uiTest('#2834 a C source: its HDL and its synthesis report beside, the report\'s
   await noWarnings(page);
 
   // a waveform of a test bench: the bench, its unit under test
-  await makeProject(env, { name: 'RelatedSim', template: 'gates' });
+  await makeProject(env, { name: 'RelatedSim', template: 'gates-fpga' });
   await page.openProject('RelatedSim');
   await page.waitFor(() => window.SilinxApp.S.modules.some((m) => m.name === 'tb_gates'), [], { what: 'the modules' });
   await page.eval(() => window.SilinxApp.runSimulation('tb_gates'));
@@ -204,7 +204,7 @@ const menuOf = async (page, title) => {
 };
 
 uiTest('#3310 the Design Summary and the power report: no Show … Beside in their tab\'s menu nor in View, split or not; the RTL schematic keeps its module\'s views; Portuguese; no warnings', E, async (page) => {
-  await makeProject(env, { name: 'RelatedSummary', template: 'traffic' });
+  await makeProject(env, { name: 'RelatedSummary', template: 'traffic-fpga' });
   await page.openProject('RelatedSummary');
   await page.waitFor(() => window.SilinxApp.S.modules.some((m) => m.name === 'tb_traffic'), [], { what: 'the modules' });
   const related = (ids) => page.eval(async (xs) => { const { relatedViews } = await import('/js/related-views.js'); return xs.map((id) => relatedViews({ id }).map((v) => v.label)); }, ids);

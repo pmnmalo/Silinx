@@ -1,4 +1,4 @@
-// The traffic example (examples/traffic, the third example): a pedestrian crossing. Its controller
+// The traffic example (examples/traffic-fpga, the third example): a pedestrian crossing. Its controller
 // is a state diagram (src/traffic.fsm.json, a Moore machine) and its lamps a truth table
 // (src/lamps.bool.json), each with its VHDL kept in sync (src/traffic.vhd, src/lamps.vhd); the timer
 // and the top are plain VHDL, the display the clock example's Verilog. The drawn sources are clean
@@ -15,7 +15,7 @@ import { normalizeTable, validateTable, generateTableHdl, truthTableFromModule, 
 import { EXAMPLES, TARGETS, targetName, example, exampleUcf, runTestbench } from './examples-lib.mjs';
 import { readStamp } from '../core/hdl-cache.js';
 
-const ex = example('traffic');
+const ex = example('traffic-fpga');
 const read = (f) => fs.readFileSync(path.join(ex.dir, f), 'utf8');
 const fsm = JSON.parse(read('src/traffic.fsm.json'));
 const tt = JSON.parse(read('src/lamps.bool.json'));
@@ -27,12 +27,12 @@ const ttCode = (t) => generateTableHdl(t, 'vhdl', { source: 'lamps.bool.json' })
 const PHASES = ['CARS', 'CARS_YELLOW', 'ALL_RED', 'WALK', 'WALK_END', 'ALL_RED_2', 'NIGHT'];
 
 test('traffic: the third example, after gates and breadboard (#3901)', () => {
-  assert.deepEqual(EXAMPLES.slice(0, 4), ['gates', 'breadboard', 'traffic', 'blinky']);
+  assert.deepEqual(EXAMPLES.slice(0, 4), ['gates-fpga', 'breadboard-fpga', 'traffic-fpga', 'blinky-fpga']);
 });
 
 test('traffic: the project (top top, test bench tb_traffic, Basys2, VHDL), its sources', () => {
   assert.deepEqual([ex.project.name, ex.project.top, ex.project.simTop, ex.project.board, ex.project.device.part, ex.project.preferredLanguage, ex.project.constraints],
-    ['traffic', 'top', 'tb_traffic', 'basys2', 'xc3s250e', 'vhdl', 'constraints/traffic.ucf']);
+    ['traffic-fpga', 'top', 'tb_traffic', 'basys2', 'xc3s250e', 'vhdl', 'constraints/traffic.ucf']);
   assert.deepEqual(ex.project.files.map((f) => `${f.path}:${f.lang}:${f.role}`), [
     'src/traffic.vhd:vhdl:design', 'src/lamps.vhd:vhdl:design', 'src/timer.vhd:vhdl:design', 'src/sevenseg.v:verilog:design',
     'src/top.vhd:vhdl:design', 'sim/tb_traffic.vhd:vhdl:sim',
@@ -40,7 +40,7 @@ test('traffic: the project (top top, test bench tb_traffic, Basys2, VHDL), its s
   assert.deepEqual(fs.readdirSync(path.join(ex.dir, 'src')).sort(), ['lamps.bool.json', 'lamps.vhd', 'sevenseg.v', 'timer.vhd', 'top.vhd', 'traffic.fsm.json', 'traffic.vhd']);
   // the display is the clock example's (only its header comment differs: the example is complete by itself)
   const body = (t) => t.replace(/^(\/\/.*\n)+/, '');
-  assert.equal(body(read('src/sevenseg.v')), body(fs.readFileSync(path.join(example('clock').dir, 'src/sevenseg.v'), 'utf8')));
+  assert.equal(body(read('src/sevenseg.v')), body(fs.readFileSync(path.join(example('clock-fpga').dir, 'src/sevenseg.v'), 'utf8')));
 });
 
 test('traffic: the state diagram, linked to traffic.vhd, the HDL shipped is the one it generates (and reads back to it)', () => {
@@ -108,7 +108,7 @@ test('traffic: the truth table, linked to lamps.vhd: its 5 lamp columns, the HDL
 test('traffic: the board pins, on every board (BTN0, SW0 / SW1, LD7..LD0, the display, the clock)', () => {
   const ports = ['clk', 'sw<0>', 'sw<1>', 'btn<0>', 'dp', ...[0, 1, 2, 3, 4, 5, 6, 7].map((i) => `led<${i}>`), ...[0, 1, 2, 3, 4, 5, 6].map((i) => `seg<${i}>`), ...[0, 1, 2, 3].map((i) => `an<${i}>`)];
   for (const t of TARGETS) {
-    const u = exampleUcf('traffic', t);
+    const u = exampleUcf('traffic-fpga', t);
     assert.deepEqual(u.unmatched, [], `${targetName(t)}`);
     for (const p of ports) assert.match(u.text, new RegExp(`NET "${p}" +LOC = "\\w+" ;`), `${targetName(t)} ${p}`);
     // the board's clock: 50 MHz, the Spartan-6 boards' 100 MHz
@@ -116,18 +116,18 @@ test('traffic: the board pins, on every board (BTN0, SW0 / SW1, LD7..LD0, the di
     assert.match(u.text, new RegExp(`TIMESPEC "TS_clk" = PERIOD "clk" ${period} ns HIGH 50% ;`), targetName(t));
   }
   const b = read('constraints/traffic.ucf');
-  assert.equal(b, exampleUcf('traffic', { board: 'basys2', variant: '250' }).text);
+  assert.equal(b, exampleUcf('traffic-fpga', { board: 'basys2', variant: '250' }).text);
   // the Basys2: BTN0 = G12, SW0 = P11, SW1 = L3, LD7 = G1, LD0 = M5
   for (const [p, loc] of [['btn<0>', 'G12'], ['sw<0>', 'P11'], ['sw<1>', 'L3'], ['led<7>', 'G1'], ['led<0>', 'M5']]) assert.match(b, new RegExp(`NET "${p}" +LOC = "${loc}" ;`));
 });
 
 test('traffic: the test bench passes; a wrong transition, lamp, phase length or request latch fails it', { timeout: 120000 }, async () => {
-  const ok = await runTestbench('traffic');
+  const ok = await runTestbench('traffic-fpga');
   assert.ok(ok.passed, ok.log.join('\n'));
   assert.deepEqual(ok.log, ['Simulation finished OK']);
   assert.deepEqual(ok.warnings, []);
   const fails = async (edit, first) => {
-    const r = await runTestbench('traffic', { edit });
+    const r = await runTestbench('traffic-fpga', { edit });
     assert.equal(r.passed, false);
     assert.equal(r.log[0], first);
     assert.match(r.log.at(-1), /^ERROR: \d+ wrong value\(s\)$/);

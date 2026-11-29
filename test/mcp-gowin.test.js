@@ -30,7 +30,7 @@ test('list_devices: the Gowin GW1N and its GW1NR-9C, the Tang Nano 9K and its VG
 });
 
 test('set_design_properties: the Tang Nano 9K, its pins written as a CST with their I/O standards; new_source the CST template; the Xilinx primitives\' wizards refuse it', async () => {
-  await ok('new_project_from_example', { name: 'b1', example: 'blinky' });
+  await ok('new_project_from_example', { name: 'b1', example: 'blinky-fpga' });
   const r = await ok('set_design_properties', { project: 'b1', board: 'tangnano9k', update_constraints: true });
   assert.equal(r.text, 'WARNING: this device\'s constraints are CST: constraints/top.cst is the project\'s now, constraints/top.ucf was not converted.\n'
     // (its 27 MHz clock as the top's CLK_HZ, #3710)
@@ -50,7 +50,7 @@ test('set_design_properties: the Tang Nano 9K, its pins written as a CST with th
 });
 
 test('run_process: blinky on the Tang Nano 9K to its .fs, nextpnr\'s warnings; get_report its reports', { timeout: 600000 }, async () => {
-  await ok('new_project_from_example', { name: 'bi', example: 'blinky' });
+  await ok('new_project_from_example', { name: 'bi', example: 'blinky-fpga' });
   await ok('set_design_properties', { project: 'bi', board: 'tangnano9k', update_constraints: true });
   const run = await ok('run_process', { project: 'bi', process: 'bitstream' });
   assert.equal(run.data.warnings.length, 8);
@@ -66,7 +66,7 @@ test('run_process: blinky on the Tang Nano 9K to its .fs, nextpnr\'s warnings; g
 });
 
 test('run_process and get_report: a CST with no clock, the clock reported with no constraint, not nextpnr\'s 12 MHz (#3488)', { timeout: 600000 }, async () => {
-  await ok('new_project_from_example', { name: 'nc', example: 'blinky' });
+  await ok('new_project_from_example', { name: 'nc', example: 'blinky-fpga' });
   await ok('set_design_properties', { project: 'nc', board: 'tangnano9k', update_constraints: true });
   const file = path.join(P.projectDir('nc'), 'constraints/top.cst');
   const cst = fs.readFileSync(file, 'utf8');
@@ -124,7 +124,7 @@ test('a project instantiating an rPLL and an OSC: set_top, check_syntax and simu
 // #3707 hid it), simulated against blinky's test bench; #4362: its Post-Place & Route model, nextpnr's routed design (its cells as
 // Silinx's models name them, core/gowin-routed.js), the same; no Post-Translate or Post-Map one
 test('run_process post_synthesis_model and post_par_model on the Tang Nano 9K: blinky\'s models, its test bench passes on them, no warning; post_map_model refused (#2299, #4362)', { timeout: 900000 }, async () => {
-  await ok('new_project_from_example', { name: 'models', example: 'blinky' });
+  await ok('new_project_from_example', { name: 'models', example: 'blinky-fpga' });
   await ok('set_design_properties', { project: 'models', board: 'tangnano9k', update_constraints: true });
   const syn = await ok('run_process', { project: 'models', process: 'post_synthesis_model' });
   assert.deepEqual([syn.data.warnings, syn.data.errors], [[], []]);

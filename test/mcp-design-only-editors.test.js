@@ -24,7 +24,7 @@ async function call(name, args = {}) {
 }
 const ok = async (name, args) => { const r = await call(name, args); assert.equal(r.isError, false, r.text); return r; };
 const fails = async (name, args, message) => { const r = await call(name, args); assert.equal(r.isError, true, r.text); assert.equal(r.text, `${name}: ${message}`); };
-const FSM = fs.readFileSync(path.join(ROOT, 'examples/traffic/src/traffic.fsm.json'), 'utf8');
+const FSM = fs.readFileSync(path.join(ROOT, 'examples/traffic-fpga/src/traffic.fsm.json'), 'utf8');
 
 /** A design project with the traffic example's state diagram as its top. */
 async function designProject(name) {
@@ -33,7 +33,7 @@ async function designProject(name) {
   await ok('set_top', { project: name, top: 'traffic' });
 }
 
-const BOOL = fs.readFileSync(path.join(ROOT, 'examples/traffic/src/lamps.bool.json'), 'utf8');
+const BOOL = fs.readFileSync(path.join(ROOT, 'examples/traffic-fpga/src/lamps.bool.json'), 'utf8');
 
 test('related_view results in a design project: no HDL notation, its logic named so; an FPGA project\'s HDL logic', async () => {
   await designProject('t1');

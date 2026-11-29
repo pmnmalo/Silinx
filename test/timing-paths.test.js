@@ -251,7 +251,7 @@ async function checkExample(name, srcLine, { allTraced = true } = {}) {
 }
 
 test('the open flow: blinky\'s (VHDL, a Verilog counter) paths.json, the timing report\'s critical path first, every stage back to a process', { timeout: 300000 }, async () => {
-  const r = await checkExample('blinky', SRC_LINE);
+  const r = await checkExample('blinky-fpga', SRC_LINE);
   assert.deepEqual(r.lines.filter(l => /WARNING/.test(l)), []);
   // (the slowest path: from speed_ctrl's level, the register it reads, into its ticks, the one it writes; with the
   // debouncers' 22-bit counters, #3922, cnt_f into deb_f was, until they counted ticks in 2 bits, #4377)
@@ -271,7 +271,7 @@ test('the open flow: blinky\'s (VHDL, a Verilog counter) paths.json, the timing 
 });
 
 test('the open flow: pong\'s (Verilog) paths.json, every path back to an always block or an assignment', { timeout: 300000 }, async () => {
-  const r = await checkExample('pong', SRC_LINE, { allTraced: false });
+  const r = await checkExample('pong-fpga', SRC_LINE, { allTraced: false });
   // (its LUTs whose cone leads to no block within four levels: their stages name their instance only)
   assert.ok(r.traced >= 0.9 * r.logic, `${r.traced} of ${r.logic} stages traced back`);
   assert.deepEqual(r.lines.filter(l => /WARNING/.test(l)), []);

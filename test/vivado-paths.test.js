@@ -33,7 +33,7 @@ test('vivadoSignal: a netlist name as its signal: pin, bits, _reg, _i_2, _n_0, _
 });
 
 test('parseVivadoPaths: blinky\'s setup paths, each stage\'s delay and arrival as the report\'s Incr and Path columns', () => {
-  const text = report('blinky'), { paths } = parseVivadoPaths(text);
+  const text = report('blinky-fpga'), { paths } = parseVivadoPaths(text);
   assert.ok(paths.length >= 3);
   const p = paths[0];
   assert.deepEqual([p.clock, p.required, p.slack, p.half, p.from, p.to, p.end], ['clk', 10, 5.071, false, 'u_speed/step_reg_reg', 'u_count/thousands_reg[0]', 'SLICE_X8Y13.R']);
@@ -58,7 +58,7 @@ test('parseVivadoPaths: blinky\'s setup paths, each stage\'s delay and arrival a
   assert.deepEqual(parseVivadoPaths(null).paths, []);
 });
 
-for (const name of ['blinky', 'traffic', 'pong', 'stopwatch']) {
+for (const name of ['blinky-fpga', 'traffic-fpga', 'pong-fpga', 'stopwatch-fpga']) {
   test(`vivadoTimingPaths on ${name}: every logic stage back to a process, an assignment or a function's caller of the example`, () => {
     const ex = example(name);
     const r = vivadoTimingPaths(report(name), ex.sources, ex.top);
@@ -72,12 +72,12 @@ for (const name of ['blinky', 'traffic', 'pong', 'stopwatch']) {
 }
 
 test('signalDrivers and upward: a function\'s callers (stopwatch\'s quotient), the name in the modules above an instance', () => {
-  const ex = example('stopwatch');
+  const ex = example('stopwatch-fpga');
   const where = signalDrivers(compile(ex.sources), ex.top);
   assert.deepEqual(where('dec.quotient').map(x => `${x.file}:${x.line}`), ['src/to_decimal.vhd:43']);
   assert.deepEqual(where('dec.nothing'), []);
   // (vga's instance timing drives the top's sx through its port: the top's sx)
-  const vga = example('vga'), w = signalDrivers(compile(vga.sources), vga.top);
+  const vga = example('vga-fpga'), w = signalDrivers(compile(vga.sources), vga.top);
   assert.deepEqual(w('timing.sx'), []);
   assert.deepEqual(upward(w)('timing.sx'), w('sx'));
   assert.ok(w('sx').length);
@@ -86,8 +86,8 @@ test('signalDrivers and upward: a function\'s callers (stopwatch\'s quotient), t
 
 test('Vivado\'s paths in the drawings: traffic\'s state machine (FSM_sequential_state_reg) marks the state diagram\'s states', async () => {
   const { pathNames, drawingPath } = await import('../core/path-drawing.js');
-  const ex = example('traffic');
-  const r = vivadoTimingPaths(report('traffic'), ex.sources, ex.top);
+  const ex = example('traffic-fpga');
+  const r = vivadoTimingPaths(report('traffic-fpga'), ex.sources, ex.top);
   const fsm = JSON.parse(fs.readFileSync(path.join(ex.dir, 'src/traffic.fsm.json'), 'utf8'));
   const through = r.paths.filter(p => p.stages.some(s => s.signals.includes('u_fsm.state_reg')));
   assert.ok(through.length);

@@ -19,7 +19,7 @@ its `claude_desktop_config.json`:
 { "mcpServers": { "silinx": { "command": "node", "args": ["/path/to/silinx/bin/silinx.js", "mcp"] } } }
 ```
 
-Then ask, for example: *"Make a project from the traffic example for a Nexys2, simulate it and tell me the
+Then ask, for example: *"Make a project from the traffic-fpga example for a Nexys2, simulate it and tell me the
 warnings."* Files go in and out of the projects only through an exchange folder: your Downloads, or the folder
 `SILINX_MCP_FOLDER` names.
 

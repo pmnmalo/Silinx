@@ -35,7 +35,7 @@ const entryNames = async f => (await readZip(fs.readFileSync(f), NODE_CODEC)).ma
 const enc = s => new TextEncoder().encode(s);
 
 test('export_project / import_project: traffic as a Xilinx ISE project and back, Check Syntax as before', async () => {
-  await ok('new_project_from_example', { name: 'traffic', example: 'traffic' });
+  await ok('new_project_from_example', { name: 'traffic', example: 'traffic-fpga' });
   const x = await ok('export_project', { project: 'traffic', path: out('traffic.zip') });
   assert.equal(x.text, `Exported 'traffic' as a Xilinx ISE project: ${shown('traffic.zip')} (${fs.statSync(out('traffic.zip')).size} bytes).`);
   assert.deepEqual(x.data.warnings, []);
@@ -56,7 +56,7 @@ test('export_project / import_project: traffic as a Xilinx ISE project and back,
 });
 
 test('export_project / import_project: a Silinx project, its drawings and board kept; a project folder', async () => {
-  await ok('new_project_from_example', { name: 'gates', example: 'gates' });
+  await ok('new_project_from_example', { name: 'gates', example: 'gates-fpga' });
   const x = await ok('export_project', { project: 'gates', kind: 'silinx', path: out('gates-silinx.zip') });
   assert.equal(x.text, `Exported 'gates' as a Silinx project: ${shown('gates-silinx.zip')} (${fs.statSync(out('gates-silinx.zip')).size} bytes).`);
   assert.ok((await entryNames(out('gates-silinx.zip'))).includes('silinx.json'));
@@ -76,7 +76,7 @@ test('export_project / import_project: a Silinx project, its drawings and board 
 // #3965: a Silinx project's folder imported as its .zip: its build folder (Silinx's outputs) and hidden files left out,
 // no warning; the same project as the zip's import; a folder of no project, the import's error
 test('import_project: a Silinx project folder as its .zip, its build folder and hidden files left out', async () => {
-  await ok('new_project_from_example', { name: 'blinky_b', example: 'blinky' });
+  await ok('new_project_from_example', { name: 'blinky_b', example: 'blinky-fpga' });
   await ok('export_project', { project: 'blinky_b', kind: 'silinx', path: out('blinky_b-silinx.zip') });
   fs.cpSync(P.projectDir('blinky_b'), out('blinky-folder'), { recursive: true });
   fs.mkdirSync(out('blinky-folder/build/reports'), { recursive: true });
@@ -145,7 +145,7 @@ test('import_project: the import gate (#2830): a zip bomb, an XXE .xise, a scrip
 });
 
 test('export_project / import_project: the errors', async () => {
-  await ok('new_project_from_example', { name: 'blinky', example: 'blinky' });
+  await ok('new_project_from_example', { name: 'blinky', example: 'blinky-fpga' });
   await ok('export_project', { project: 'blinky', path: out('blinky.zip') });
   const size = fs.statSync(out('blinky.zip')).size;
   await fails('export_project', { project: 'blinky', path: out('blinky.zip') }, `'${shown('blinky.zip')}' exists: an export does not replace a file (give another path)`);
@@ -169,7 +169,7 @@ test('export_project / import_project: the errors', async () => {
 });
 
 test('export_project / import_project: the exchange folder only, its symbolic links that leave it refused', async () => {
-  await ok('new_project_from_example', { name: 'vga', example: 'vga' });
+  await ok('new_project_from_example', { name: 'vga', example: 'vga-fpga' });
   const dir = path.join(tmp, 'exchange');
   const away = path.join(tmp, 'elsewhere');
   fs.mkdirSync(away);
@@ -203,7 +203,7 @@ test('#2981 a project the MCP server makes is untrusted: no Xilinx ISE for it un
   const UNTRUSTED = ' It is untrusted, as every project an assistant makes: Xilinx ISE and programming a board or a PROM wait until the user trusts it in the interface (Trust Project); the Silinx toolchain runs.';
   let r = await ok('new_project', { name: 'byai' });
   assert.equal(r.text, "Empty project 'byai' made: no board (xc3s250ecp132-4). Write its sources with write_file, then set_top." + UNTRUSTED);
-  r = await ok('new_project_from_example', { name: 'byai2', example: 'blinky' });
+  r = await ok('new_project_from_example', { name: 'byai2', example: 'blinky-fpga' });
   assert.ok(r.text.endsWith(UNTRUSTED), r.text);
   for (const name of ['byai', 'byai2']) {
     const pj = await P.readProject(name);

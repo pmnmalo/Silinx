@@ -26,7 +26,7 @@ before(async () => {
 after(() => { GH.GITHUB_TESTING.fetch = null; delete process.env.GH_TOKEN; });
 
 test('project_link short: a secret gist, the link #gist=…; open_link opens it with no token, the same project', async () => {
-  await ok('new_project_from_example', { name: 'lamp', example: 'blinky' });
+  await ok('new_project_from_example', { name: 'lamp', example: 'blinky-fpga' });
   const r = await ok('link', { action: 'make', project: 'lamp', short: true, view: 'simulate' });
   const link = r.data.link;
   assert.match(link, /^https:\/\/pmnmalo\.github\.io\/Silinx\/#gist=[0-9a-f]{32}\.[A-Za-z0-9_-]{43}&view=simulate$/);
@@ -61,7 +61,7 @@ test('#3629 project_link short expires_days: its date said; an expired link refu
   const { saveGist } = await import('../core/gist-link.js');
   const { githubClient } = await import('../core/github-api.js');
   const { encodeDesign, makeLink } = await import('../core/design-link.js');
-  await ok('new_project_from_example', { name: 'clock1', example: 'blinky' });
+  await ok('new_project_from_example', { name: 'clock1', example: 'blinky-fpga' });
   // a link that expired yesterday, made ten days ago
   const client = githubClient({ fetch: gh.fetch, token: () => gh.token });
   const old = await saveGist(client, (await encodeDesign([{ path: 'silinx.json', data: new TextEncoder().encode('{}') }])).design, { days: 9, now: Date.now() - 10 * 86400000 });
@@ -137,7 +137,7 @@ test('#3995 project_link short: the GitHub account and the project\'s repository
   gh.seed('student/vault', null, { private: true });
   gh.seed('student/plaza', null);
   for (const [name, repo] of [['pv', 'vault'], ['pp', 'plaza'], ['pg', 'ghost'], ['pn', null]]) {
-    await ok('new_project_from_example', { name, example: 'gates' });
+    await ok('new_project_from_example', { name, example: 'gates-fpga' });
     // (the repository set as the interface sets it: the MCP's git_init is limited to config.json's mcp.remotes)
     if (repo) await (await import('../server/git.js')).gitInit(name, { remote: `https://github.com/student/${repo}` });
   }

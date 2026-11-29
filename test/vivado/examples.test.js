@@ -1,4 +1,4 @@
-// The example projects (examples/gates … micro80) on the Basys 3 and the Nexys A7 (#3760), the Arty S7 and the Zybo Z7 (#3895: a
+// The example projects (examples/gates-fpga … micro80) on the Basys 3 and the Nexys A7 (#3760), the Arty S7 and the Zybo Z7 (#3895: a
 // Spartan-7, a Zynq-7000's PL) through AMD Vivado ML Standard 2025.2 (#1649), as
 // test/ise/examples.test.js builds them with ISE (opt-in: it needs Vivado's Docker image, on the ISE machine):
 //   - Vivado builds each example (synth_design, opt_design, place_design, route_design, the timing, write_bitstream)
@@ -58,7 +58,7 @@ for (const { board: b } of [...XC7_TARGETS, ...VIVADO_TARGETS].filter(t => !ONLY
     assert.deepEqual(r.drc.rules.map(x => [x.rule, x.severity, x.description, x.checks]), vivadoDrc(b, name));
     assert.equal(r.drc.errors + r.drc.criticalWarnings, 0);
     // the board clock's period met (gates has no clock: no constraint to time)
-    if (name === 'gates') assert.equal(r.timing.noConstraints, true);
+    if (name === 'gates-fpga') assert.equal(r.timing.noConstraints, true);
     else {
       assert.equal(r.timing.met, true, JSON.stringify(r.timing));
       assert.ok(r.timing.maxFreqMHz > 100, `${r.timing.maxFreqMHz} MHz`);

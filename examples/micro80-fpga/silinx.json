@@ -1,5 +1,5 @@
 {
-  "name": "stopwatch",
+  "name": "micro80-fpga",
   "version": 1,
   "device": {
     "family": "spartan3e",
@@ -8,16 +8,21 @@
     "speed": "-4"
   },
   "board": "basys2",
-  "top": "stopwatch",
-  "simTop": "tb_stopwatch",
+  "top": "micro80_top",
+  "simTop": "tb_micro80",
   "files": [
     {
-      "path": "src/debounce.vhd",
+      "path": "src/light8080_ucode_pkg.vhdl",
       "lang": "vhdl",
       "role": "design"
     },
     {
-      "path": "src/to_decimal.vhd",
+      "path": "src/light8080.vhdl",
+      "lang": "vhdl",
+      "role": "design"
+    },
+    {
+      "path": "src/program.vhd",
       "lang": "vhdl",
       "role": "design"
     },
@@ -27,12 +32,12 @@
       "role": "design"
     },
     {
-      "path": "src/stopwatch.vhd",
+      "path": "src/micro80_top.vhd",
       "lang": "vhdl",
       "role": "design"
     },
     {
-      "path": "sim/tb_stopwatch.vhd",
+      "path": "sim/tb_micro80.vhd",
       "lang": "vhdl",
       "role": "sim"
     }
@@ -42,8 +47,7 @@
   "impl": {
     "optMode": "Speed",
     "optLevel": 1,
-    "startupClk": "JtagClk",
-    "xc7Seeds": 3
+    "startupClk": "JtagClk"
   },
   "preferredLanguage": "vhdl"
 }

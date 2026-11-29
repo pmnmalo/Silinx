@@ -44,7 +44,7 @@ const state = page => page.eval(d => {
 }, D);
 
 uiTest('#3176 the logic analyzer: its settings (a problem beside the fields, the block RAMs, Save), a capture on the board in the waveform viewer with the cursor on the trigger, the last one again; Portuguese; not in ISE\'s tree', E, async (page) => {
-  await makeProject(env, { name: 'Ila', template: 'blinky', board: 'basys2' });
+  await makeProject(env, { name: 'Ila', template: 'blinky-fpga', board: 'basys2' });
   // the Silinx toolchain, adepttool's stand-ins, the board's core (the probes in the design's order): dir the low bit from
   // sample 2 on, count k the 8 above it
   const cfg = path.join(env.server.configDir, 'config.json');
@@ -112,7 +112,7 @@ uiTest('#3176 the logic analyzer: its settings (a problem beside the fields, the
 }, { timeout: 180000, skip: !PY && 'no Python 3 here' });
 
 uiTest('#3340 a capture whose samples are all the same (a slow signal: blinky\'s LEDs in 2048 samples, 41 us): its window shows the probe, a flat wave, no error', E, async (page) => {
-  await makeProject(env, { name: 'Flat', template: 'blinky', board: 'basys2' });
+  await makeProject(env, { name: 'Flat', template: 'blinky-fpga', board: 'basys2' });
   fs.writeFileSync(path.join(env.server.configDir, 'config.json'), JSON.stringify({ mode: 'silinx', paths: { adepttool: STUB, adepttoolPython: PY } }));
   fs.writeFileSync(path.join(env.server.configDir, 'ila-stub.json'), JSON.stringify({ width: 8, depth: 2048, fill: 2, samples: Array(2048).fill('a5') }));
   await env.server.api('PUT', '/api/toolchain', { mode: 'silinx' });
@@ -133,7 +133,7 @@ uiTest('#3340 a capture whose samples are all the same (a slow signal: blinky\'s
 // #3481: a design with no clock (gates, combinational): the Clock list has the board's oscillator, its default; saved as
 // the capture's boardClock; Portuguese
 uiTest('#3481 the logic analyzer on a design with no clock: the board\'s clock in the Clock list, chosen by default, saved; Portuguese', E, async (page) => {
-  await makeProject(env, { name: 'IlaComb', template: 'gates', board: 'basys2' });
+  await makeProject(env, { name: 'IlaComb', template: 'gates-fpga', board: 'basys2' });
   fs.writeFileSync(path.join(env.server.configDir, 'config.json'), JSON.stringify({ mode: 'silinx' }));
   await env.server.api('PUT', '/api/toolchain', { mode: 'silinx' });
   await page.openProject('IlaComb');
@@ -165,7 +165,7 @@ uiTest('#3481 the logic analyzer on a design with no clock: the board\'s clock i
 }, { timeout: 120000 });
 
 uiTest('#3767 the logic analyzer\'s settings on the Basys 3: the block RAMs as synthesis infers them on the 7-series (RAMB18E1s, no device total), distributed RAM for a short capture; Portuguese', E, async (page) => {
-  await makeProject(env, { name: 'Ila7', template: 'blinky', board: 'basys3' });
+  await makeProject(env, { name: 'Ila7', template: 'blinky-fpga', board: 'basys3' });
   // (the Silinx toolchain the project's synthesis tool: Vivado's is the 7-series' default)
   const file = path.join(env.server.workspace, 'Ila7', 'silinx.json');
   fs.writeFileSync(file, JSON.stringify({ ...JSON.parse(fs.readFileSync(file, 'utf8')), synthTool: 'silinx' }));

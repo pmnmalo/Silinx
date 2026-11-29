@@ -75,7 +75,7 @@ after(async () => {
 
 const sourcesOf = (name, project) => Object.fromEntries([...project.files.map(f => f.path), project.constraints].map(p => [path.posix.basename(p), fs.readFileSync(new URL(p, example(name)), 'utf8')]));
 
-for (const [name, file] of [['stopwatch', 'stopwatch-created-by-ise.xise'], ['traffic', 'traffic-saved-by-ise.xise']]) {
+for (const [name, file] of [['stopwatch-fpga', 'stopwatch-created-by-ise.xise'], ['traffic-fpga', 'traffic-saved-by-ise.xise']]) {
   test(`${name}: ISE's file imported as a project, the example's files where they were, nothing missing, no warnings`, async () => {
     const project = JSON.parse(fs.readFileSync(new URL('silinx.json', example(name)), 'utf8'));
     const r = await fetch(`${base}/projects/import-xise`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ name: `from-ise-${name}`, xise: fixture(file), files: sourcesOf(name, project) }) });

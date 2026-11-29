@@ -11,10 +11,10 @@ import { newPetri } from '../core/petri.js';
 
 const read = (f) => fs.readFileSync(new URL(`../examples/${f}`, import.meta.url), 'utf8');
 const DRAWINGS = {
-  'gates.sch.json': read('gates/src/gates.sch.json'),
-  'speed_ctrl.asm.json': read('blinky/src/speed_ctrl.asm.json'),
-  'traffic.fsm.json': read('traffic/src/traffic.fsm.json'),
-  'lamps.bool.json': read('traffic/src/lamps.bool.json'),
+  'gates.sch.json': read('gates-fpga/src/gates.sch.json'),
+  'speed_ctrl.asm.json': read('blinky-fpga/src/speed_ctrl.asm.json'),
+  'traffic.fsm.json': read('traffic-fpga/src/traffic.fsm.json'),
+  'lamps.bool.json': read('traffic-fpga/src/lamps.bool.json'),
   'net.pn.json': JSON.stringify(newPetri('net')),
 };
 // what each header says of the file
@@ -49,8 +49,8 @@ for (const name of Object.keys(DRAWINGS)) {
 }
 
 test('#1186 the shipped examples\' HDL: what the generators write (the header too)', () => {
-  for (const [name, hdl] of [['gates.sch.json', 'gates/src/gates.vhd'], ['speed_ctrl.asm.json', 'blinky/src/speed_ctrl.vhd'],
-    ['traffic.fsm.json', 'traffic/src/traffic.vhd'], ['lamps.bool.json', 'traffic/src/lamps.vhd']]) {
+  for (const [name, hdl] of [['gates.sch.json', 'gates-fpga/src/gates.vhd'], ['speed_ctrl.asm.json', 'blinky-fpga/src/speed_ctrl.vhd'],
+    ['traffic.fsm.json', 'traffic-fpga/src/traffic.vhd'], ['lamps.bool.json', 'traffic-fpga/src/lamps.vhd']]) {
     assert.equal(generate(name, 'vhdl'), readStamp(read(hdl)).body, hdl);   // (its silinx-sync line aside, #5872)
   }
 });

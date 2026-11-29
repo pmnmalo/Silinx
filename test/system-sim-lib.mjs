@@ -1,4 +1,4 @@
-// Test helper (not a test file): Systems of the `uart` example's modules (examples/uart/src) for the
+// Test helper (not a test file): Systems of the `uart` example's modules (examples/uart-fpga/src) for the
 // co-simulation scheduler (core/system-sim.js), its tests (test/system-sim.test.js) and its benchmark
 // (scripts/bench-system-sim.mjs). The `uart` design echoes each byte it receives on rx back on tx, and sends
 // "Hello from Silinx!" CR LF when its button is pressed.
@@ -19,7 +19,7 @@ import { EventNode } from '../core/system-sim-event.js';
 export const MESSAGE = [...'Hello from Silinx!\r\n'].map((c) => c.charCodeAt(0));
 
 const SRC = ['uart_rx.vhd', 'uart_tx.vhd', 'debounce.vhd', 'sevenseg.vhd', 'uart.vhd'];
-export const uartSources = () => SRC.map((f) => ({ path: `src/${f}`, lang: 'vhdl', role: 'design', text: fs.readFileSync(path.join(ROOT, 'examples/uart/src', f), 'utf8') }));
+export const uartSources = () => SRC.map((f) => ({ path: `src/${f}`, lang: 'vhdl', role: 'design', text: fs.readFileSync(path.join(ROOT, 'examples/uart-fpga/src', f), 'utf8') }));
 
 /** The uart top's generics for a clock of hz and a rate of baud (the button's debounce and the display short). */
 export const uartGenerics = ({ hz = 50e6, baud = 9600, stable = 4, refresh = 64 } = {}) => ({ CLK_HZ: hz, BAUD: baud, STABLE: stable, REFRESH: refresh });

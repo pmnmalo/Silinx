@@ -21,7 +21,7 @@ by hand, or at a release.
   `hand/<name>.ref.vhd`: its behaviour written independently in VHDL.
 - **ISE** (`test/fixtures/ise-sch/*.sch`, MIT / Apache-2.0, see its README): imported, then as any other; the two
   combinational ones have a reference (`ise/*.ref.vhd`).
-- **The gates example** (`examples/gates/src/gates.sch.json`), its reference `example/gates.ref.vhd`.
+- **The gates example** (`examples/gates-fpga/src/gates.sch.json`), its reference `example/gates.ref.vhd`.
 - **Generated** (`--generated`): every design of the design corpus (`test/designs-corpus/manifest.json`, fetched,
   never committed) converted by Convert to Schematic (`core/hdl-to-sch.js`), its reference the design itself.
   Their schematics are written to `.cache/schematic-corpus/` and never committed: they are made of the designs'

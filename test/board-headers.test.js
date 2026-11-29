@@ -60,7 +60,7 @@ test('#3709 ISE\'s build of the clock example on the Mimas V2: not refused, its 
   try {
     const { exampleProject } = await import('./examples-lib.mjs');
     const ise = await import('../server/ise.js');
-    const { dir, project } = exampleProject('clock', { board: 'mimas-v2' }, tmp);
+    const { dir, project } = exampleProject('clock-fpga', { board: 'mimas-v2' }, tmp);
     const g = await ise.generateBuild(project, dir);
     assert.deepEqual(g.warnings, ['an<3>: the mimas-v2 has no pin for it; it is on the header pin io_p6<0> (the board\'s constraints)']);
     assert.match(fs.readFileSync(path.join(g.buildDir, 'digital_clock.ucf'), 'utf8'), /^NET "an<3>"\s+LOC = "U7" ;/m);
@@ -80,7 +80,7 @@ test('#3741 ISE\'s build of the examples on the Elbert V2: only an<3> (and the u
     const { exampleProject, EXAMPLES } = await import('./examples-lib.mjs');
     const ise = await import('../server/ise.js');
     const on = (bit, pin) => `${bit}: the elbert-v2 has no pin for it; it is on the header pin io_p1<${pin}> (the board's constraints)`;
-    const expected = { gates: [], breadboard: [], vga: [], uart: [on('rx', 0), on('tx', 1), on('an<3>', 2)] };
+    const expected = { 'gates-fpga': [], 'breadboard-fpga': [], 'vga-fpga': [], 'uart-fpga': [on('rx', 0), on('tx', 1), on('an<3>', 2)] };
     for (const name of EXAMPLES) {
       const { dir, project } = exampleProject(name, { board: 'elbert-v2' }, path.join(tmp, name));
       const g = await ise.generateBuild(project, dir);
@@ -114,7 +114,7 @@ test('#3872 ISE\'s build of the examples on the Spartan-3A Starter Kit: the disp
       const { dir, project } = exampleProject(name, { board: 's3a-starter' }, path.join(tmp, name));
       const g = await ise.generateBuild(project, dir);
       assert.deepEqual(g.warnings, s3aHeaderWarnings(name), name);
-      if (name === 'clock') assert.match(fs.readFileSync(path.join(g.buildDir, 'digital_clock.ucf'), 'utf8'), /^NET "dp"\s+LOC = "A17" /m);
+      if (name === 'clock-fpga') assert.match(fs.readFileSync(path.join(g.buildDir, 'digital_clock.ucf'), 'utf8'), /^NET "dp"\s+LOC = "A17" /m);
     }
   } finally {
     fs.rmSync(tmp, { recursive: true, force: true });

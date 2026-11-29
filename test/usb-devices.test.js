@@ -85,6 +85,6 @@ test('#5489 Connected Boards: the uart-avr System\'s nodes matched, their lines;
   ports([{ port: { address: '/dev/cu.usbmodem101', properties: { vid: '0x2341', pid: '0x0043', serialNumber: 'A1' } } }, { port: { address: '/dev/cu.usbmodem102', properties: { vid: '0x2341', pid: '0x0043', serialNumber: 'B2' } } }]);
   const s = await connectedBoards('ua');
   assert.equal(s.nodes.find(n => n.id === 'uno').device.port, '/dev/cu.usbmodem102');
-  await P.createProject({ name: 'bl', template: 'blinky' });
+  await P.createProject({ name: 'bl', template: 'blinky-fpga' });
   await assert.rejects(connectedBoards('bl'), { status: 400, message: 'the project \'bl\' has no System as its top: a build plan is a System\'s' });
 });

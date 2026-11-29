@@ -141,7 +141,7 @@ uiTest('#4017 Open in VS Code: a file of the Files page, none for a drawing\'s m
   await closeMenu(page);
   await page.leftTab('design');
   // a drawing's module (gates: its schematic): none, its HDL is the drawing's
-  await makeProject(env, { name: 'EdSch', template: 'gates' });
+  await makeProject(env, { name: 'EdSch', template: 'gates-fpga' });
   await page.openProject('EdSch');
   assert.equal((await rowMenu(page, 'm:gates')).some((l) => /^Open in /.test(l)), false);
   await closeMenu(page);
@@ -185,7 +185,7 @@ uiTest('#4017 the browser edition: no Open in VS Code', S, async (page) => {
   await page.waitDialog('New Project Wizard');
   await page.dialogButton('Next >');   // (its kind: With an FPGA, #5041)
   await page.fill('.dlg-overlay .wiz-main input[type=text]', 'EdWeb');
-  await page.fill('.dlg-overlay .wiz-main select', 'gates', { index: 0 });
+  await page.fill('.dlg-overlay .wiz-main select', 'gates-fpga', { index: 0 });
   await page.dialogButton('Next >');
   await page.dialogButton('Finish');
   await page.waitNoDialog();

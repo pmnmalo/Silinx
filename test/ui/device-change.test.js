@@ -100,7 +100,7 @@ uiTest('Design Properties: a smaller part than the last synthesis needs: the blo
 });
 
 uiTest('Design Properties: a compatible change (blinky to the XC3S500E): no message, the device changed (#796)', E, async (page) => {
-  await makeProject(env, { name: 'DevOk', template: 'blinky', device: S250 });
+  await makeProject(env, { name: 'DevOk', template: 'blinky-fpga', device: S250 });
   await page.openProject('DevOk');
   await chooseDevice(page, 'spartan3e', 'xc3s500e');
   await page.waitFor(() => window.Silinx.project?.device.part === 'xc3s500e', [], { what: 'the device changed' });

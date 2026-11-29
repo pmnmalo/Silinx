@@ -11,7 +11,7 @@ a PIC24's .hex, imported. A constraints file is not a new source: I/O Pin Planni
 
 ## VHDL and Verilog
 
-![The HDL editor: the stopwatch example](../../images/hdl.webp)
+![The HDL editor: the stopwatch-fpga example](../../images/hdl.webp)
 
 - Both languages, mixed in one project.
 - Live errors and warnings, with an **explanation and how to fix it** for the common ones, and quick fixes.
@@ -20,7 +20,7 @@ a PIC24's .hex, imported. A constraints file is not a new source: I/O Pin Planni
 
 ## Schematics
 
-![The schematic editor: the gates example](../../images/schematic.webp)
+![The schematic editor: the gates-fpga example](../../images/schematic.webp)
 
 Gates, multiplexers, adders, counters, registers and your own modules as symbols, wired as in ISE's Schematic Editor.
 *Simulate* in the editor runs it live: click an input, see the wires change. Every symbol has its datasheet
@@ -31,7 +31,7 @@ from a simulation.
 
 ## State machines and ASM charts
 
-![An ASM chart: the blinky example's speed control](../../images/asm.webp)
+![An ASM chart: the blinky-fpga example's speed control](../../images/asm.webp)
 
 - **State diagrams (FSM)**: states and transitions, Moore or Mealy, drawn or made by the FSM Wizard.
 - **ASM charts**: state, decision and conditional output boxes, as the textbooks draw them.
@@ -39,7 +39,7 @@ from a simulation.
 
 ## Boolean algebra and Karnaugh maps
 
-![Boolean algebra: the traffic example's lamps](../../images/algebra.webp)
+![Boolean algebra: the traffic-fpga example's lamps](../../images/algebra.webp)
 
 A truth table, or expressions, become a circuit: the Karnaugh map, Quine-McCluskey with its steps, the canonical
 forms, and the circuit each gives (its gates and delay). An expression can even be written by hand, with a pen.

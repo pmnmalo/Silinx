@@ -23,10 +23,10 @@ export const vivadoWarnings = lines => [...new Set(lines.filter(l => /^(CRITICAL
 const constant = (top, port, v) => `WARNING: [Synth 8-3917] design ${top} has port ${port} driven by constant ${v}`;
 const warnings = {
   ...Object.fromEntries(EXAMPLES.map(n => [n, []])),
-  traffic: [constant('top', 'led[2]', 0), constant('top', 'led[3]', 0), constant('top', 'led[4]', 0)],
-  pong: [constant('pong', 'dp', 1)],
+  'traffic-fpga': [constant('top', 'led[2]', 0), constant('top', 'led[3]', 0), constant('top', 'led[4]', 0)],
+  'pong-fpga': [constant('pong', 'dp', 1)],
   // the light8080 processor, as it is (#2544): its registers' bits it never reads
-  micro80: ['WARNING: [Synth 8-3936] Found unconnected internal register \'IR_reg\' and it is trimmed from \'8\' to \'6\' bits. [/work/src/src/light8080.vhdl:297]',
+  'micro80-fpga': ['WARNING: [Synth 8-3936] Found unconnected internal register \'IR_reg\' and it is trimmed from \'8\' to \'6\' bits. [/work/src/src/light8080.vhdl:297]',
     'WARNING: [Synth 8-3936] Found unconnected internal register \'daa_res9_reg\' and it is trimmed from \'9\' to \'8\' bits. [/work/src/src/light8080.vhdl:746]'],
 };
 // (#3895) the Arty S7's 12 MHz clock: vga's pixel every clock (DIV 1), its pace counter unused; the Zybo Z7's 125 MHz: none
@@ -34,14 +34,14 @@ const warnings = {
 const removed = (reg, file, line) => `WARNING: [Synth 8-6014] Unused sequential element ${reg}_reg was removed. [/work/src/src/${file}:${line}]`;
 export const VIVADO_WARNINGS = {
   basys3: warnings, 'nexys-a7': warnings,
-  'arty-s7': { ...warnings, vga: [removed('pace', 'vga_sync.vhd', 50)] },
+  'arty-s7': { ...warnings, 'vga-fpga': [removed('pace', 'vga_sync.vhd', 50)] },
   'zybo-z7': warnings,
   // (#4682: the Arty Z7's 125 MHz and XC7Z020 as the Zybo Z7's: the same; not yet run on a Vivado)
   'arty-z7': warnings,
 };
 // the design rule check's findings on each example: none, but stopwatch's DSP48 multipliers (its division by constants)
 // not pipelined, Vivado's performance advice: [rule, severity, description, checks]
-export const VIVADO_DRC = { stopwatch: [['DPIP-1', 'Warning', 'Input pipelining', 3], ['DPOP-2', 'Warning', 'MREG Output pipelining', 3]] };
+export const VIVADO_DRC = { 'stopwatch-fpga': [['DPIP-1', 'Warning', 'Input pipelining', 3], ['DPOP-2', 'Warning', 'MREG Output pipelining', 3]] };
 // (#3895) on the Arty S7's 12 MHz clock stopwatch's multipliers' output registers are fine (no DPOP-2); a Zynq-7000's PL alone
 // (the Zybo Z7's, the Arty Z7's: no processing system set up) has Vivado's advice ZPS7-1 on every design
 const ZPS7 = ['ZPS7-1', 'Warning', 'PS7 block required', 1];

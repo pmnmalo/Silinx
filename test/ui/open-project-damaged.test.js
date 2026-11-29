@@ -18,8 +18,8 @@ const rowOf = (page, name) => page.eval((n) => {
 }, name);
 
 uiTest('#4755 Open Project: a damaged project listed with why; opened, why said; Portuguese', E, async (page) => {
-  await makeProject(env, { name: 'Sound', template: 'gates' });
-  await makeProject(env, { name: 'Damaged', template: 'gates' });
+  await makeProject(env, { name: 'Sound', template: 'gates-fpga' });
+  await makeProject(env, { name: 'Damaged', template: 'gates-fpga' });
   await fs.writeFile(path.join(env.server.workspace, 'Damaged', 'silinx.json'), '<<<<<<< HEAD\n{}\n=======\n{}\n>>>>>>> theirs\n');
   await page.openProject('Sound');
   await page.menu('File', 'Open Project…');

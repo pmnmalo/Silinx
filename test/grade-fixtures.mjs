@@ -83,7 +83,7 @@ export function hdl(text, file = 'src/counter4.v', extra = {}) {
 }
 
 // ---------------------------------------------------------------- the traffic example's state machine
-const TRAFFIC = path.join(ROOT, 'examples/traffic');
+const TRAFFIC = path.join(ROOT, 'examples/traffic-fpga');
 export const TRAFFIC_FSM = fs.readFileSync(path.join(TRAFFIC, 'src/traffic.fsm.json'), 'utf8');
 export const TRAFFIC_VHD = fs.readFileSync(path.join(TRAFFIC, 'src/traffic.vhd'), 'utf8');
 export const TRAFFIC_PORTS = [{ name: 'clk', dir: 'in', width: 1 }, { name: 'rst', dir: 'in', width: 1 }, { name: 'req', dir: 'in', width: 1 },
@@ -106,7 +106,7 @@ export function drawing(edit = m => m) {
 }
 
 // ---------------------------------------------------------------- the breadboard example's circuit (#4118)
-const BREADBOARD = path.join(ROOT, 'examples/breadboard');
+const BREADBOARD = path.join(ROOT, 'examples/breadboard-fpga');
 export const BREADBOARD_CIRC = fs.readFileSync(path.join(BREADBOARD, 'src/breadboard.circ.json'), 'utf8');
 export const BREADBOARD_VHD = fs.readFileSync(path.join(BREADBOARD, 'src/breadboard.vhd'), 'utf8');
 

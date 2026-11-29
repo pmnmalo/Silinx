@@ -35,7 +35,7 @@ const encodings = (page) => page.eval((ed) => [...document.querySelectorAll(`${e
 const pickEncoding = (page, value) => page.eval((ed, v) => { const s = document.querySelector(`${ed} select.fsm-encoding`); s.value = v; s.dispatchEvent(new Event('change')); }, ED, value);
 
 async function openTraffic(page, name) {
-  await makeProject(env, { name, template: 'traffic' });
+  await makeProject(env, { name, template: 'traffic-fpga' });
   await page.setViewport(1440, 900);
   await page.eval(async () => {
     const [{ prefKey }, { PROPS_KEY }] = await Promise.all([import('/js/prefs.js'), import('/js/narrow.js')]);

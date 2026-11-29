@@ -44,7 +44,7 @@ uiTest('schematic editor: a click on a symbol selects it and keeps the keyboard 
 });
 
 uiTest('ASM chart editor: a click on a block selects it and keeps the keyboard focus, Delete removes it', E, async (page) => {
-  await makeProject(env, { name: 'FocusAsm', template: 'blinky' });
+  await makeProject(env, { name: 'FocusAsm', template: 'blinky-fpga' });
   await page.openProject('FocusAsm');
   await page.eval(() => window.SilinxApp.openAsm('src/speed_ctrl.asm.json'));
   await page.waitFor(() => window.Silinx.active?.asmEditor && document.querySelector('.doc:not([hidden]) [data-node]'), [], { what: 'ASM chart' });
@@ -73,7 +73,7 @@ uiTest('state diagram (FSM) editor: a click on a state selects it and keeps the 
 uiTest('the diagram editors (schematic, ASM, FSM, Petri net) keep their view (zoom, pan) when their tab is activated again (#233)', E, async (page) => {
   const sch = newDoc('vw', 'vhdl');
   sch.symbols.push({ id: 'S1', type: 'fdce', x: 300, y: 200, rot: 0, mirror: false, name: 'U1', params: { init: '0' } });
-  await makeProject(env, { name: 'ViewKept', template: 'blinky', files: { 'src/vw.sch.json': JSON.stringify(sch), 'src/m.fsm.json': JSON.stringify(newFsm('m')), 'src/ctl.pn.json': JSON.stringify(newPetri('ctl')) } });
+  await makeProject(env, { name: 'ViewKept', template: 'blinky-fpga', files: { 'src/vw.sch.json': JSON.stringify(sch), 'src/m.fsm.json': JSON.stringify(newFsm('m')), 'src/ctl.pn.json': JSON.stringify(newPetri('ctl')) } });
   await page.openProject('ViewKept');
   const editors = [
     { open: 'openSch', file: 'src/vw.sch.json', vp: '.se-vp', title: 'vw.sch.json' },
@@ -118,7 +118,7 @@ uiTest('the diagram editors (schematic, ASM, FSM, Petri net) keep their view (zo
 // shown and a state / block pressed at once, the frames (its ResizeObserver, its first fit) passed with the
 // press held, moved, released: the view as it was, the item moved with the pointer.
 uiTest('#339 the FSM and ASM editors: a first fit coming after the press (the canvas sized late) does not move the drawing under a drag', E, async (page) => {
-  await makeProject(env, { name: 'LateFit', template: 'blinky', files: { 'src/m.fsm.json': JSON.stringify(newFsm('m')) } });
+  await makeProject(env, { name: 'LateFit', template: 'blinky-fpga', files: { 'src/m.fsm.json': JSON.stringify(newFsm('m')) } });
   await page.openProject('LateFit');
   const editors = [
     { what: 'FSM', open: 'openFsm', file: 'src/m.fsm.json', ed: 'fsmEditor', item: '[data-state="s1"] .fsm-circle', vp: '.fsm-vp' },

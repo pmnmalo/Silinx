@@ -355,7 +355,7 @@ test('hundreds of symbols: build and a settle stay fast', () => {
 
 // the blinky example converted to schematics (Convert to Schematic): HDL blocks, linked HDL files,
 // module symbols of the other (mixed-language) project modules
-const BLINKY = new URL('../examples/blinky/src/', import.meta.url);
+const BLINKY = new URL('../examples/blinky-fpga/src/', import.meta.url);
 const blinky = () => fs.readdirSync(BLINKY).filter(f => /\.(vhd|v)$/.test(f)).map(f => ({ path: `src/${f}`, text: fs.readFileSync(new URL(f, BLINKY), 'utf8') }));
 
 test('converted schematic (knight: process as an HDL block, enum state): clock detected, LEDs shift per step', async () => {

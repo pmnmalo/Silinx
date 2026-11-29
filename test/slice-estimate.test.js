@@ -152,7 +152,7 @@ test('against nextpnr: the packer\'s fixtures (wide multiplexers, flip-flops of 
 // 196 with one; lock's typed.cpp's 12-bit register: 137 with 16 bits)
 // (Yosys 0.71's netlists, #5634: pong 255, stopwatch 193, clock 214, isqrt 63, micro80 146, lock 136 with 0.70's)
 // (#5841: lock 141 with penalty's table in registers and typed's arguments latched)
-const EXAMPLE_SLICES = { gates: 1, breadboard: 4, traffic: 66, blinky: 91, pong: 250, stopwatch: 196, clock: 220, vga: 123, isqrt: 65, uart: 112, micro80: 147, lock: 134 };
+const EXAMPLE_SLICES = { 'gates-fpga': 1, 'breadboard-fpga': 4, 'traffic-fpga': 66, 'blinky-fpga': 91, 'pong-fpga': 250, 'stopwatch-fpga': 196, 'clock-fpga': 220, 'vga-fpga': 123, 'isqrt-fpga': 65, 'uart-fpga': 112, 'micro80-fpga': 147, 'lock-fpga': 134 };
 for (const names of [EXAMPLES.slice(0, 5), EXAMPLES.slice(5)]) {
   test(`against nextpnr: the examples ${names.join(', ')}`, { timeout: 900000 }, async () => {
     const { synthesizeOpen } = await import('../core/synth-front.js');

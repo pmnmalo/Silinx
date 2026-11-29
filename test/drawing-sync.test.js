@@ -38,7 +38,7 @@ test('the repository\'s drawings: their HDL made again is the interface\'s, byte
 });
 
 test('syncDrawing: a change written into the HDL file; a drawing with errors leaves it, stale; not a drawing', async () => {
-  await P.createProject({ name: 'tr', template: 'traffic' });
+  await P.createProject({ name: 'tr', template: 'traffic-fpga' });
   const tt = JSON.parse(read('tr', 'src/lamps.bool.json'));
   const before = read('tr', 'src/lamps.vhd');
   tt.table.car_g = `10${tt.table.car_g.slice(2)}`;
@@ -58,7 +58,7 @@ test('syncDrawing: a change written into the HDL file; a drawing with errors lea
 });
 
 test('drawingsInLanguage / setSourceLanguage: the drawings in Verilog, their HDL files with them; one of its own kept', async () => {
-  await P.createProject({ name: 'tl', template: 'traffic' });
+  await P.createProject({ name: 'tl', template: 'traffic-fpga' });
   assert.equal(await D.drawingLanguage(P, 'tl', 'src/traffic.fsm.json'), 'vhdl');
   const own = await D.setSourceLanguage(P, 'tl', 'src/lamps.bool.json', 'vhdl');
   assert.deepEqual(own, { changed: false, language: 'vhdl', messages: [] });

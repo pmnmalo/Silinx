@@ -64,7 +64,7 @@ test('a project instantiating SB_PLL40_PAD and SB_HFOSC on the iCEBreaker: set_t
 // #2299: the flow's simulation models (core/flow-models-nextpnr.js, shown again since #3707 hid them): blinky's Post-Synthesis and
 // Post-Place & Route models (Verilog, the iCE40 cells, synthesized with the test bench's generics), each simulated against its test bench
 test('run_process post_synthesis_model and post_par_model on the icebreaker: the models of blinky, simulate model each: its test bench passes, no warning (#2299)', { timeout: 900000 }, async () => {
-  await ok('new_project_from_example', { name: 'models', example: 'blinky' });
+  await ok('new_project_from_example', { name: 'models', example: 'blinky-fpga' });
   await ok('set_design_properties', { project: 'models', board: 'icebreaker', update_constraints: true });
   const syn = await ok('run_process', { project: 'models', process: 'post_synthesis_model' });
   assert.deepEqual([syn.data.warnings, syn.data.errors], [[], []]);

@@ -12,7 +12,7 @@ const E = () => env;
 const rows = (page) => page.eval(() => [...document.querySelectorAll('#hier .row .lbl')].map((l) => l.textContent.trim()));
 
 uiTest('#6082 the Design tree drawn before the project is compiled: its project\'s and device\'s rows and its files, no error; then every module', E, async (page) => {
-  await makeProject(env, { name: 'Uncompiled', template: 'traffic' });
+  await makeProject(env, { name: 'Uncompiled', template: 'traffic-fpga' });
   await page.openProject('Uncompiled');
   await page.leftTab('design');
   await page.waitFor(() => [...document.querySelectorAll('#hier .row .lbl')].some((l) => l.textContent.trim().startsWith('top')), [], { what: 'the top module' });

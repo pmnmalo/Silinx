@@ -74,7 +74,7 @@ test('#5910 edit_system keeps to the project\'s profile: an Embedded / SoC proje
   await ok('new_project', { name: 'sys', profile: 'system' });
   const s = await ok('edit_system', { project: 'sys', file: 'sys.sys.json', edits: [{ action: 'add_node', fields: { kind: 'terminal', id: 't' } }, { action: 'add_node', fields: { kind: 'broker', id: 'b' } }] });
   assert.deepEqual(s.data.edits, ['add_node t', 'add_node b']);
-  await ok('new_project_from_example', { name: 'fp', example: 'uart' });
+  await ok('new_project_from_example', { name: 'fp', example: 'uart-fpga' });
   await ok('write_file', { project: 'fp', path: 'x.sys.json', text: JSON.stringify({ format: 'silinx-system', version: 2, name: 'x', nodes: [], links: [] }, null, 2) });
   assert.deepEqual((await ok('edit_system', { project: 'fp', file: 'x.sys.json', edits: [{ action: 'add_node', fields: { kind: 'terminal', id: 't' } }] })).data.edits, ['add_node t']);
 });

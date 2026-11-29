@@ -31,7 +31,7 @@ const warnings = (page) => page.console.filter((c) => c.type === 'warning' || c.
 const setLang = (page, l) => page.eval(async (x) => { (await import('/js/i18n.js')).setLanguage(x); }, l);
 
 uiTest('#3971 the state diagram: the arrow first, the State tool kept pressed (three states), Escape and the arrow back to select; a transition drawn; Try it; Portuguese', E, async (page) => {
-  await makeProject(env, { name: 'ToolsFsm', template: 'traffic' });
+  await makeProject(env, { name: 'ToolsFsm', template: 'traffic-fpga' });
   await page.setViewport(1440, 900);
   await page.openProject('ToolsFsm');
   await page.eval(() => window.SilinxApp.openFsm('src/traffic.fsm.json'));
@@ -88,7 +88,7 @@ uiTest('#3971 the state diagram: the arrow first, the State tool kept pressed (t
 }, { timeout: 120000 });
 
 uiTest('#3971 the ASM chart: the arrow first, each add tool kept pressed (three boxes), a box clicked: the new one on its exit; Escape and the arrow back to select; Portuguese', E, async (page) => {
-  await makeProject(env, { name: 'ToolsAsm', template: 'blinky' });
+  await makeProject(env, { name: 'ToolsAsm', template: 'blinky-fpga' });
   await page.setViewport(1440, 900);
   await page.openProject('ToolsAsm');
   await page.eval(() => window.SilinxApp.openFile('src/speed_ctrl.asm.json'));

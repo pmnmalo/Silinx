@@ -26,7 +26,7 @@ const files = async name => (await P.readProject(name)).files.map(f => f.path).s
 const drawingLink = (name, f) => JSON.parse(fs.readFileSync(path.join(P.projectDir(name), f), 'utf8')).generatedFile;
 
 test('unset_top: the top module, the test bench; nothing to unset', async () => {
-  await ok('new_project_from_example', { name: 'u', example: 'traffic' });
+  await ok('new_project_from_example', { name: 'u', example: 'traffic-fpga' });
   assert.equal((await ok('unset_top', { project: 'u', simulation: true })).text, 'Top-level simulation module \'tb_traffic\' unset: the project has no test bench (set_top makes one).');
   assert.equal((await ok('unset_top', { project: 'u', simulation: true })).text, 'The project \'u\' has no test bench: nothing to unset.');
   const r = await ok('unset_top', { project: 'u' });
@@ -36,7 +36,7 @@ test('unset_top: the top module, the test bench; nothing to unset', async () => 
 });
 
 test('remove_from_project / add_to_project: a drawing with its HDL file, Check Syntax\'s error, then back', async () => {
-  await ok('new_project_from_example', { name: 'r', example: 'traffic' });
+  await ok('new_project_from_example', { name: 'r', example: 'traffic-fpga' });
   assert.equal((await ok('check_syntax', { project: 'r' })).text, 'Process "Check Syntax" of <top> completed successfully (43 signals, 32 processes).');
   const r = await ok('remove_from_project', { project: 'r', path: 'src/lamps.bool.json' });
   assert.equal(r.text, 'Removed src/lamps.bool.json and its HDL file src/lamps.vhd from the project (the files are kept in the project folder).');
@@ -59,7 +59,7 @@ test('remove_from_project / add_to_project: a drawing with its HDL file, Check S
 
 // (#5720: several sources at once, as a selection of the Design pane; the files deleted too, into the .trash)
 test('remove_from_project of several files (paths): each checked first, a drawing with its HDL file; delete: the files into the .trash', async () => {
-  await ok('new_project_from_example', { name: 'mkeep', example: 'traffic' });
+  await ok('new_project_from_example', { name: 'mkeep', example: 'traffic-fpga' });
   const dir = P.projectDir('mkeep'), there = f => fs.existsSync(path.join(dir, f));
   // one path wrong: nothing removed
   await fails('remove_from_project', { project: 'mkeep', paths: ['src/lamps.bool.json', 'src/nope.vhd'] }, 'no file \'src/nope.vhd\' in the project \'mkeep\'');
@@ -75,7 +75,7 @@ test('remove_from_project of several files (paths): each checked first, a drawin
   assert.ok(['src/lamps.bool.json', 'src/lamps.vhd', 'src/top.vhd'].every(there));
   assert.deepEqual((await P.readProject('mkeep')).excluded, ['src/lamps.bool.json']);
   // deleted: the state diagram with its HDL file, and a constraints file; out of the folder, into the .trash
-  await ok('new_project_from_example', { name: 'mdel', example: 'traffic' });
+  await ok('new_project_from_example', { name: 'mdel', example: 'traffic-fpga' });
   const pj = await P.readProject('mdel');
   const fsm = (await P.fileTree('mdel')).find(f => /\.fsm\.json$/.test(f)), fsmHdl = drawingLink('mdel', fsm);
   const d = await ok('remove_from_project', { project: 'mdel', paths: [fsm, pj.constraints], delete: true });
@@ -93,12 +93,12 @@ test('remove_from_project of several files (paths): each checked first, a drawin
 });
 
 test('remove_from_project: the top\'s file, the tops it leaves (none, or the one root of the view)', async () => {
-  await ok('new_project_from_example', { name: 'g', example: 'gates' });
+  await ok('new_project_from_example', { name: 'g', example: 'gates-fpga' });
   const r = await ok('remove_from_project', { project: 'g', path: 'src/gates.sch.json' });
   assert.equal(r.text, 'INFO: The top-level module \'gates\' is no longer in the project, nor any other module.\nRemoved src/gates.sch.json and its HDL file src/gates.vhd from the project (the files are kept in the project folder).');
   assert.deepEqual([r.data.top, r.data.simTop], [null, 'tb_gates']);
   // several roots left: a warning, no top
-  await ok('new_project_from_example', { name: 't2', example: 'traffic' });
+  await ok('new_project_from_example', { name: 't2', example: 'traffic-fpga' });
   const s = await ok('remove_from_project', { project: 't2', path: 'src/top.vhd' });
   assert.equal(s.text, 'WARNING: The top-level module \'top\' is no longer in the project: set the top module (set_top).\nRemoved src/top.vhd from the project (the file is kept in the project folder).');
   assert.equal(s.data.top, null);
@@ -113,7 +113,7 @@ test('remove_from_project: the top\'s file, the tops it leaves (none, or the one
 });
 
 test('rename_file: a file and a folder, the project\'s files, the drawings\' links, Check Syntax as before', async () => {
-  await ok('new_project_from_example', { name: 'n', example: 'traffic' });
+  await ok('new_project_from_example', { name: 'n', example: 'traffic-fpga' });
   const r = await ok('rename_file', { project: 'n', from: 'src/lamps.vhd', to: 'hdl/lamps.vhd' });
   assert.equal(r.text, 'Rename: src/lamps.vhd → hdl/lamps.vhd (the link of src/lamps.bool.json updated).');
   assert.equal(drawingLink('n', 'src/lamps.bool.json'), 'hdl/lamps.vhd');
@@ -137,7 +137,7 @@ test('rename_file: a file and a folder, the project\'s files, the drawings\' lin
 
 // #3537: a file system error as the HTTP API answers it: the project's path and a plain message, no absolute path
 test('write_file / rename_file / delete_file: a path onto a folder or through a file, by its path in the project (#3537)', async () => {
-  await ok('new_project_from_example', { name: 'fse', example: 'gates' });
+  await ok('new_project_from_example', { name: 'fse', example: 'gates-fpga' });
   await fails('write_file', { project: 'fse', path: 'src', text: 'x' }, '\'src\' is a folder, not a file');
   await fails('write_file', { project: 'fse', path: 'src/gates.vhd/b.v', text: 'module b; endmodule\n' }, '\'src/gates.vhd\' is a file, not a folder');
   await fails('rename_file', { project: 'fse', from: 'sim/tb_gates.vhd', to: 'src/gates.vhd/tb.vhd' }, '\'src/gates.vhd\' is a file, not a folder');
@@ -151,7 +151,7 @@ test('write_file / rename_file / delete_file: a path onto a folder or through a 
 });
 
 test('delete_file: a drawing\'s HDL file (the drawing\'s HDL made from it then), a folder; delete_project', async () => {
-  await ok('new_project_from_example', { name: 'd', example: 'gates' });
+  await ok('new_project_from_example', { name: 'd', example: 'gates-fpga' });
   const r = await ok('delete_file', { project: 'd', path: 'src/gates.vhd' });
   assert.equal(r.text, `src/gates.vhd deleted (moved to the workspace's .trash folder: ${r.data.trashed}).`);
   assert.match(r.data.trashed, /^\.trash\/d-\d+\/src\/gates\.vhd$/);   // (#3364: into the workspace's .trash)
@@ -198,7 +198,7 @@ test('delete_project: several projects (#5785), every one checked before any is 
 });
 
 test('a hidden file or folder of a project (.git, .env, .vscode) refused by every tool that takes a path (#3035); an ordinary file and a report of build/ read as before', async () => {
-  await ok('new_project_from_example', { name: 'h', example: 'traffic' });
+  await ok('new_project_from_example', { name: 'h', example: 'traffic-fpga' });
   const dir = P.projectDir('h');
   fs.mkdirSync(path.join(dir, '.git/hooks'), { recursive: true });
   fs.writeFileSync(path.join(dir, '.git/config'), '[remote "origin"]\n\turl = https://token@example.com/r.git\n');
@@ -240,7 +240,7 @@ test('a hidden file or folder of a project (.git, .env, .vscode) refused by ever
 });
 
 test('rename_module: its references, the drawing it is made from, the top; the file following or kept; Check Syntax and the test bench after', async () => {
-  await ok('new_project_from_example', { name: 'm', example: 'traffic' });
+  await ok('new_project_from_example', { name: 'm', example: 'traffic-fpga' });
   const r = await ok('rename_module', { project: 'm', module: 'traffic', to: 'crossing' });
   assert.equal(r.text, 'Rename: module \'traffic\' renamed to \'crossing\' (3 file(s) updated); src/traffic.fsm.json → src/crossing.fsm.json; src/traffic.vhd → src/crossing.vhd.\nsrc/crossing.vhd updated from src/crossing.fsm.json');
   assert.equal(drawingLink('m', 'src/crossing.fsm.json'), 'src/crossing.vhd');
@@ -256,7 +256,7 @@ test('rename_module: its references, the drawing it is made from, the top; the f
   const s = await ok('simulate', { project: 'm', time_ns: 100000, signals: [] });
   assert.deepEqual([s.data.failed, s.data.log.map(l => l.text), s.data.warnings], [false, ['Simulation finished OK'], []]);
   // a schematic's module
-  await ok('new_project_from_example', { name: 'mg', example: 'gates' });
+  await ok('new_project_from_example', { name: 'mg', example: 'gates-fpga' });
   assert.equal((await ok('rename_module', { project: 'mg', module: 'gates', to: 'gate_set' })).text,
     'Rename: module \'gates\' renamed to \'gate_set\' (3 file(s) updated); src/gates.sch.json → src/gate_set.sch.json; src/gates.vhd → src/gate_set.vhd.\nsrc/gate_set.vhd updated from src/gate_set.sch.json');
   assert.equal(JSON.parse(fs.readFileSync(path.join(P.projectDir('mg'), 'src/gate_set.sch.json'), 'utf8')).name, 'gate_set');
@@ -293,7 +293,7 @@ test('set_top on an instantiated module (#2877): project_info, Check Syntax and 
 });
 
 test('#3536 write_file / rename_file: a path by another case is the project\'s own spelling (on every system)', async () => {
-  await ok('new_project_from_example', { name: 'cs', example: 'traffic' });
+  await ok('new_project_from_example', { name: 'cs', example: 'traffic-fpga' });
   const t = 'entity extra is end;\narchitecture r of extra is begin end;\n';
   assert.equal((await ok('write_file', { project: 'cs', path: 'SRC/extra.vhd', text: t })).text, `Created src/extra.vhd (${t.length} characters), added to the project.`);
   assert.equal((await ok('read_file', { project: 'cs', path: 'Src/Extra.VHD' })).text, t);
@@ -307,7 +307,7 @@ test('#3536 write_file / rename_file: a path by another case is the project\'s o
 });
 
 test('rename_project: as Rename Project… (#4641): renamed, its files and checks as before; a clash, an invalid name, the same name, a project that is not there', async () => {
-  await ok('new_project_from_example', { name: 'rn', example: 'gates' });
+  await ok('new_project_from_example', { name: 'rn', example: 'gates-fpga' });
   await ok('new_project', { name: 'rn_other' });
   const before = await files('rn');
   const r = await ok('rename_project', { project: 'rn', to: 'rn2' });

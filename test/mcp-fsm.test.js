@@ -29,7 +29,7 @@ const read = async (path) => (await ok('read_file', { project: 't', path })).tex
 const fsm = async () => JSON.parse(await read(PATH));
 
 test('set_fsm: a state\'s value set (its HDL made again), cleared (the default), refused; a transition\'s (Mealy)', async () => {
-  await ok('new_project_from_example', { name: 't', example: 'traffic' });
+  await ok('new_project_from_example', { name: 't', example: 'traffic-fpga' });
   const hdl0 = await read('src/traffic.vhd');
   assert.match(hdl0, /when S_NIGHT =>\n\s+phase <= "110";/);
   const r = await ok('set_fsm', { action: 'outputs', project: 't', path: PATH, state: 'NIGHT', values: { phase: '7' } });

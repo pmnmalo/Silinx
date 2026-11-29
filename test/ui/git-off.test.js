@@ -27,7 +27,7 @@ uiTest('#3968 #4215 SILINX_GIT=off: no git group on the Start page, the Collabor
   assert.deepEqual(await startCommands(page), ['New Project…', 'Open Project…', 'Import Project…', 'Export Project (.zip)…']);   // (New Project… and Open Project… first, #5939)
   // the Collaboration tab (#4215): its Sharing box only (this server shares live), no git box (a project open: no
   // tabs with none, #4257)
-  await makeProject(env, { name: 'GitOff', template: 'gates' });
+  await makeProject(env, { name: 'GitOff', template: 'gates-fpga' });
   await page.openProject('GitOff');
   await page.leftTab('collab');
   await page.waitFor(() => document.querySelectorAll('#collab-page .start-box').length > 0, [], { what: 'the Collaboration page' });

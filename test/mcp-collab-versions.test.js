@@ -50,7 +50,7 @@ const plain = t => t.replace(/^\[Untrusted[^\n]*\]\n/, '').replace(/\n\[End of u
 const T = 'src/timer.vhd';
 
 test('#5742 follow_project version: the owner\'s versions listed; an editor\'s save and restore done by the owner, its name the author; a viewer refused', async () => {
-  await ok('new_project_from_example', { name: 'vlive', example: 'traffic' });
+  await ok('new_project_from_example', { name: 'vlive', example: 'traffic-fpga' });
   await ok('versions', { action: 'save', project: 'vlive', name: 'as made' });
   const orig = await P.readFile('vlive', T);
   const { data: { link, editLink } } = await ok('share_project', { project: 'vlive', name: 'Ana', server: base, editors: true });
@@ -92,7 +92,7 @@ test('#5742 follow_project version: the owner\'s versions listed; an editor\'s s
 
 test('#6238 an editor\'s restore of a version into a trusted shared project: the project untrusted (changed by an editor) before the restore writes', async () => {
   // (a project the user made: trusted; a version of it, then the owner's own change)
-  await P.createProject({ name: 'vtrust', template: 'traffic' });
+  await P.createProject({ name: 'vtrust', template: 'traffic-fpga' });
   await ok('versions', { action: 'save', project: 'vtrust', name: 'as made' });
   const orig = await P.readFile('vtrust', T);
   await P.writeFile('vtrust', T, `-- the owner's\n${orig}`);

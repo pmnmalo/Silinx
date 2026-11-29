@@ -45,27 +45,27 @@ async function contextMenu(page, row, item) {
 const dialogLink = (page) => page.waitFor(() => (document.querySelector('.dlg-overlay .link-generate:not(:disabled)')?.click(), (document.querySelector('.dlg-overlay .link-generate:not(:disabled)')?.click(), document.querySelector('.dlg-overlay .link-out').value)) || null, [], { what: 'the link in the dialog' });
 
 uiTest('#2826 an example\'s link opens it into Try it: the schematic\'s live simulation running; the address cleared', E, async (page) => {
-  await openLink(page, 'open=example:gates&view=try');
+  await openLink(page, 'open=example:gates-fpga&view=try');
   await linkOpened(page);
   await page.waitFor(() => window.SilinxApp.findDoc('sch:src/gates.sch.json')?.schEditor?.simulating, [], { what: 'Try it running', timeout: 60000 });
-  assert.equal(await page.eval(() => window.Silinx.project.name), 'gates');
-  await page.waitConsole(/Opened 'gates' from a link \(a new project\): Try it\./);
+  assert.equal(await page.eval(() => window.Silinx.project.name), 'gates-fpga');
+  await page.waitConsole(/Opened 'gates-fpga' from a link \(a new project\): Try it\./);
   assert.equal(await page.eval(() => location.hash), '', 'the link\'s options cleared from the address');
   assert.deepEqual(await consoleWarnings(page), []);
   assert.deepEqual(warnings(page), []);
 });
 
 uiTest('#2869 view=try on a state diagram: traffic\'s FSM opened in its Try it panel', E, async (page) => {
-  await openLink(page, 'open=example:traffic&top=traffic&view=try');
+  await openLink(page, 'open=example:traffic-fpga&top=traffic&view=try');
   await linkOpened(page);
   await page.waitFor(() => window.SilinxApp.findDoc('fsm:src/traffic.fsm.json')?.fsmEditor?.panel === 'sim', [], { what: 'the FSM\'s Try it panel', timeout: 30000 });
   assert.equal(await page.eval(() => window.Silinx.active?.id), 'fsm:src/traffic.fsm.json');
-  await page.waitConsole(/Opened 'traffic' from a link( \(a new project\))?: Try it\./);
+  await page.waitConsole(/Opened 'traffic-fpga' from a link( \(a new project\))?: Try it\./);
   assert.deepEqual(await consoleWarnings(page), []);
 });
 
 uiTest('#2881 view=try on an ASM chart: blinky\'s speed_ctrl opened, its simulation panel when the ASM editor has one, else the chart and the console\'s line', E, async (page) => {
-  await openLink(page, 'open=example:blinky&top=speed_ctrl&view=try', 'asm=1');
+  await openLink(page, 'open=example:blinky-fpga&top=speed_ctrl&view=try', 'asm=1');
   await linkOpened(page);
   await page.waitFor(() => window.Silinx.active?.id === 'asm:src/speed_ctrl.asm.json', [], { what: 'the ASM chart open', timeout: 30000 });
   const hasSim = await page.eval(() => typeof window.SilinxApp.findDoc('asm:src/speed_ctrl.asm.json')?.asmEditor?.showPanel === 'function');
@@ -77,13 +77,13 @@ uiTest('#2881 view=try on an ASM chart: blinky\'s speed_ctrl opened, its simulat
 
 uiTest('#4119 regression, view=try on a circuit: the breadboard example opened in its Try it (its bar, the simulation running); Share Module… chooses Try it', E, async (page) => {
   const ED = '.doc:not([hidden]) .circuit-editor';
-  await openLink(page, 'open=example:breadboard&view=try', 'circ=1');
+  await openLink(page, 'open=example:breadboard-fpga&view=try', 'circ=1');
   await linkOpened(page);
   await page.waitFor(() => window.SilinxApp.findDoc('circ:src/breadboard.circ.json')?.circuitEditor?.simulating(), [], { what: 'the circuit\'s Try it running', timeout: 60000 });
   assert.equal(await page.eval(() => window.Silinx.active?.id), 'circ:src/breadboard.circ.json');
   assert.equal(await page.eval((ed) => document.querySelector(ed).classList.contains('circ-simulating'), ED), true);
   assert.deepEqual(await page.eval((ed) => [...document.querySelectorAll(`${ed} .circ-simbar > :not([hidden])`)].map((e) => e.textContent.trim()).filter(Boolean), ED), ['Try it', 'Reset', 'Stop']);
-  await page.waitConsole(/Opened 'breadboard' from a link \(a new project\): Try it\./);
+  await page.waitConsole(/Opened 'breadboard-fpga' from a link \(a new project\): Try it\./);
   assert.doesNotMatch(await page.consoleText(), /ERROR/);
   // its module's Share Module…: Try it chosen, the link made with no error
   const row = await page.waitFor(() => { const i = [...document.querySelectorAll('#hier .row')].findIndex((r) => r.dataset.module === 'breadboard'); return i > 0 ? i : null; }, [], { what: 'the circuit\'s row' });
@@ -117,7 +117,7 @@ uiTest('#2869 a Petri net: Share Module… chooses Try it; the link opens the ne
 });
 
 uiTest('#2826 Copy Link…: the project\'s and a module\'s menus, the File menu, the Start page; the link opened again into the simulation, the same project kept', E, async (page) => {
-  await openLink(page, 'open=example:traffic');
+  await openLink(page, 'open=example:traffic-fpga');
   await linkOpened(page);
   await page.waitFor(() => document.querySelector('#hier .row'), [], { what: 'the Design tree' });
   // the project's menu
@@ -137,7 +137,7 @@ uiTest('#2826 Copy Link…: the project\'s and a module\'s menus, the File menu,
   await page.click('.dlg-overlay .link-copy');
   await page.dialogButton('Close');
   await page.waitNoDialog();
-  await page.waitConsole(/Share Project: the link of 'traffic' \(Simulation, tb_traffic\) copied, \d+ characters\./);
+  await page.waitConsole(/Share Project: the link of 'traffic-fpga' \(Simulation, tb_traffic\) copied, \d+ characters\./);
   assert.deepEqual(await consoleWarnings(page), [`WARNING: Share Project: the link is ${link.length} characters long: some slide tools cut a link longer than 2000.`]);
   // a module's menu: its module chosen (the Start page's command: the same dialog)
   const row = await page.eval(() => [...document.querySelectorAll('#hier .row')].findIndex((r) => /\btimer\b/.test(r.textContent)));
@@ -152,14 +152,14 @@ uiTest('#2826 Copy Link…: the project\'s and a module\'s menus, the File menu,
   // the link opened: the same project (unchanged) kept, its test bench simulated
   await openLink(page, new URL(link).hash.slice(1), 'l=2');
   await linkOpened(page);
-  await page.waitConsole(/Opened 'traffic' from a link: the simulation\./);
+  await page.waitConsole(/Opened 'traffic-fpga' from a link: the simulation\./);
   await page.waitFor(() => window.Silinx.docs.some((d) => /^isim:/.test(d.id)), [], { what: 'the simulation open', timeout: 60000 });
-  assert.deepEqual((await projects()).filter((p) => /^traffic/.test(p)), ['traffic']);
+  assert.deepEqual((await projects()).filter((p) => /^traffic/.test(p)), ['traffic-fpga']);
   assert.equal(await page.dialogCount(), 0, 'no question: the project is the link\'s');
 });
 
 uiTest('#3230 regression, the project\'s Copy Link… with Open the project only: no module in the link (its list disabled), the project opened with no source', E, async (page) => {
-  await openLink(page, 'open=example:traffic');
+  await openLink(page, 'open=example:traffic-fpga');
   await linkOpened(page);
   await page.menu('File', 'Share Project…');
   await page.waitDialog('Share Project');
@@ -180,7 +180,7 @@ uiTest('#3230 regression, the project\'s Copy Link… with Open the project only
 });
 
 uiTest('#2871 regression, Share Module… with Open the project only: the link opens the project on that module, selected, its source open; the top too; with a view', E, async (page) => {
-  await openLink(page, 'open=example:traffic');
+  await openLink(page, 'open=example:traffic-fpga');
   await linkOpened(page);
   // the module's link, made in the dialog (no view)
   const linkOf = async (module) => {
@@ -202,11 +202,11 @@ uiTest('#2871 regression, Share Module… with Open the project only: the link o
     await page.waitFor((m) => document.querySelector('#hier .row.sel')?.dataset.module === m, [module], { what: `${module} selected` });
     await page.waitFor((d) => window.Silinx.active?.path === d, [doc], { what: `${doc} open`, timeout: 30000 });
     assert.equal(await page.eval(() => window.Silinx.sel?.module), module);
-    await page.waitConsole(/Opened 'traffic' from a link\./);
+    await page.waitConsole(/Opened 'traffic-fpga' from a link\./);
     assert.deepEqual(await consoleWarnings(page), []);
   }
   // with a view: the module selected, its view open
-  await openLink(page, 'open=example:traffic&top=traffic&view=try', 'm=3');
+  await openLink(page, 'open=example:traffic-fpga&top=traffic&view=try', 'm=3');
   await linkOpened(page);
   await page.waitFor(() => window.SilinxApp.findDoc('fsm:src/traffic.fsm.json')?.fsmEditor?.panel === 'sim', [], { what: 'the FSM\'s Try it panel', timeout: 30000 });
   assert.equal(await selected(), 'traffic');
@@ -301,7 +301,7 @@ uiTest('#2883 a test bench\'s Share Module (no longer in the Simulation hierarch
 });
 
 uiTest('#2884 regression, Board Emulator: the Module list disabled on the top, the link names no module; a link\'s other top= refused; Portuguese', E, async (page) => {
-  await openLink(page, 'open=example:traffic');
+  await openLink(page, 'open=example:traffic-fpga');
   await linkOpened(page);
   const row = await page.waitFor(() => { const i = [...document.querySelectorAll('#hier .row')].findIndex((r) => r.dataset.module === 'timer'); return i >= 0 ? i : null; }, [], { what: 'timer\'s row' });
   await shareModule(page, row);
@@ -317,7 +317,7 @@ uiTest('#2884 regression, Board Emulator: the Module list disabled on the top, t
   await page.dialogButton('Close');
   await page.waitNoDialog();
   // a link that would emulate another module: refused, the reason in the console
-  await openLink(page, 'open=example:traffic&top=timer&view=emulate', 'emu=1');
+  await openLink(page, 'open=example:traffic-fpga&top=timer&view=emulate', 'emu=1');
   await linkOpened(page);
   await page.waitConsole(/ERROR: Open from a link: the board emulator emulates the top module, 'top', not 'timer'\./);
   assert.equal(await page.eval(() => window.Silinx.docs.some((d) => d.id === 'emulator')), false);
@@ -330,11 +330,11 @@ uiTest('#2884 regression, Board Emulator: the Module list disabled on the top, t
 });
 
 uiTest('#2876 regression, a schematic named in another case than its module (Gates, the HDL\'s gates): Share Module… offers Try it, no error; the link opens it', E, async (page) => {
-  const sch = JSON.parse(await fs.readFile(new URL('../../examples/gates/src/gates.sch.json', import.meta.url), 'utf8'));
+  const sch = JSON.parse(await fs.readFile(new URL('../../examples/gates-fpga/src/gates.sch.json', import.meta.url), 'utf8'));
   // (as the user's ALU_4bit: the schematic's name as typed, its HDL file generated from it, the compiled module in
   // lower case)
   sch.name = 'Gates';
-  const hdl = await fs.readFile(new URL('../../examples/gates/src/gates.vhd', import.meta.url), 'utf8');
+  const hdl = await fs.readFile(new URL('../../examples/gates-fpga/src/gates.vhd', import.meta.url), 'utf8');
   await makeProject(env, { name: 'CaseLink', top: 'gates', files: { 'src/gates.sch.json': JSON.stringify(sch, null, 1), 'src/gates.vhd': hdl } });
   await page.openProject('CaseLink');
   const row = await page.waitFor(() => { const i = [...document.querySelectorAll('#hier .row')].findIndex((r) => (r.dataset.module || '').toLowerCase() === 'gates'); return i >= 0 ? i : null; }, [], { what: 'the schematic\'s row' });
@@ -370,7 +370,7 @@ uiTest('#2882 regression, a C module (Silinx HLS): Share Module… makes its lin
 });
 
 uiTest('#2886 the link carries Silinx\'s view: tabs, the one in front, the split and (the Silinx interface) the panels; opened elsewhere as it was, not kept as the viewer\'s layout', E, async (page, env) => {
-  await openLink(page, 'open=example:traffic');
+  await openLink(page, 'open=example:traffic-fpga');
   await linkOpened(page);
   // the teacher's Silinx: three tabs, timer's HDL on the right side, the state diagram in front; folded side panel, maximized
   await page.eval(async () => {
@@ -418,47 +418,47 @@ uiTest('#2886 the link carries Silinx\'s view: tabs, the one in front, the split
   } finally { await p2.close(); }
   // a hostile view (a path that leaves the project, an unknown field): left out, said; the project opens (#2829)
   const evil = Buffer.from(JSON.stringify({ o: ['file:../../etc/passwd', 'file:src/timer.vhd'], a: 'file:src/timer.vhd', zz: 1 })).toString('base64url');
-  await openLink(page, `open=example:traffic&ui=${evil}`, 'evil=1');
+  await openLink(page, `open=example:traffic-fpga&ui=${evil}`, 'evil=1');
   await linkOpened(page);
   await page.waitConsole(/WARNING: Open from a link: the link's view left out a document 'file:\.\.\/\.\.\/etc\/passwd', 'zz'\./);
   await page.waitFor(() => window.Silinx.active?.id === 'file:src/timer.vhd', [], { what: 'the sound part of the view' });
 });
 
 uiTest('#2826 #2875 a changed project: replaced only when the user says so; or the link\'s design opened as <name>_2, _3, the student\'s kept (Keep Mine, Open as, Replace)', E, async (page) => {
-  await openLink(page, 'open=example:blinky');
+  await openLink(page, 'open=example:blinky-fpga');
   await linkOpened(page);
-  const name = (await fs.readdir(path.join(env.server.workspace, 'blinky', 'sim')))[0];
-  await writeWs(env, 'blinky', `sim/${name}`, '-- the student\'s work\n');
-  await openLink(page, 'open=example:blinky&view=emulate', 'l=2');
+  const name = (await fs.readdir(path.join(env.server.workspace, 'blinky-fpga', 'sim')))[0];
+  await writeWs(env, 'blinky-fpga', `sim/${name}`, '-- the student\'s work\n');
+  await openLink(page, 'open=example:blinky-fpga&view=emulate', 'l=2');
   assert.equal(await page.waitDialog('Open from a Link'), 'Open from a Link');
-  assert.match(await page.eval(() => document.querySelector('.dlg-overlay .msg-text').textContent), /^A project named 'blinky' already exists, with changes of its own\.\s+Replace it with the link's design\? The existing project is moved to the workspace \.trash folder\. Or open the link's design as a new project, 'blinky_2', yours kept as it is\.$/);
+  assert.match(await page.eval(() => document.querySelector('.dlg-overlay .msg-text').textContent), /^A project named 'blinky-fpga' already exists, with changes of its own\.\s+Replace it with the link's design\? The existing project is moved to the workspace \.trash folder\. Or open the link's design as a new project, 'blinky-fpga_2', yours kept as it is\.$/);
   // (the one that loses nothing first, the primary: Enter's)
-  assert.deepEqual(await page.eval(() => [...document.querySelectorAll('.dlg-overlay .dlg-buttons .btn')].map((b) => `${b.textContent}${b.classList.contains('primary') ? ' (primary)' : ''}`)), ['Open as blinky_2 (primary)', 'Replace', 'Keep Mine']);
+  assert.deepEqual(await page.eval(() => [...document.querySelectorAll('.dlg-overlay .dlg-buttons .btn')].map((b) => `${b.textContent}${b.classList.contains('primary') ? ' (primary)' : ''}`)), ['Open as blinky-fpga_2 (primary)', 'Replace', 'Keep Mine']);
   await page.dialogButton('Keep Mine');
   await linkOpened(page);
-  await page.waitConsole(/Open from a link: the project 'blinky' was kept as it is; the link's design was not opened\./);
-  assert.equal(await readWs(env, 'blinky', `sim/${name}`), '-- the student\'s work\n');
-  // Open as blinky_2, then blinky_3: the link's design beside the student's project, which stays as it is
-  for (const [n, q] of [['blinky_2', 'l=4'], ['blinky_3', 'l=5']]) {
-    await openLink(page, 'open=example:blinky&top=speed_ctrl', q);
+  await page.waitConsole(/Open from a link: the project 'blinky-fpga' was kept as it is; the link's design was not opened\./);
+  assert.equal(await readWs(env, 'blinky-fpga', `sim/${name}`), '-- the student\'s work\n');
+  // Open as blinky-fpga_2, then blinky-fpga_3: the link's design beside the student's project, which stays as it is
+  for (const [n, q] of [['blinky-fpga_2', 'l=4'], ['blinky-fpga_3', 'l=5']]) {
+    await openLink(page, 'open=example:blinky-fpga&top=speed_ctrl', q);
     await page.waitDialog('Open from a Link');
     await page.dialogButton(`Open as ${n}`);
     await linkOpened(page);
-    await page.waitConsole(new RegExp(`Opened '${n}' from a link \\(a new project; 'blinky' kept as it is\\)\\.`));
+    await page.waitConsole(new RegExp(`Opened '${n}' from a link \\(a new project; 'blinky-fpga' kept as it is\\)\\.`));
     assert.equal(await page.eval(() => window.Silinx.project.name), n);
     await page.waitFor(() => document.querySelector('#hier .row.sel')?.dataset.module === 'speed_ctrl', [], { what: 'the link\'s module selected' });
     assert.notEqual(await readWs(env, n, `sim/${name}`), '-- the student\'s work\n');
   }
-  assert.equal(await readWs(env, 'blinky', `sim/${name}`), '-- the student\'s work\n');
+  assert.equal(await readWs(env, 'blinky-fpga', `sim/${name}`), '-- the student\'s work\n');
   assert.deepEqual(await consoleWarnings(page), []);
   // Replace: the example's again, in the board emulator
-  await openLink(page, 'open=example:blinky&view=emulate', 'l=3');
+  await openLink(page, 'open=example:blinky-fpga&view=emulate', 'l=3');
   await page.waitDialog('Open from a Link');
   await page.dialogButton('Replace');
   await linkOpened(page);
-  await page.waitConsole(/Opened 'blinky' from a link: the board emulator\./);
+  await page.waitConsole(/Opened 'blinky-fpga' from a link: the board emulator\./);
   await page.waitFor(() => window.Silinx.docs.some((d) => d.id === 'emulator'), [], { what: 'the emulator open', timeout: 60000 });
-  assert.notEqual(await readWs(env, 'blinky', `sim/${name}`), '-- the student\'s work\n');
+  assert.notEqual(await readWs(env, 'blinky-fpga', `sim/${name}`), '-- the student\'s work\n');
 });
 
 uiTest('#2829 a zip at another site is asked first (Cancel: nothing fetched); broken and hostile links said in the console, nothing made', E, async (page) => {
@@ -472,10 +472,10 @@ uiTest('#2829 a zip at another site is asked first (Cancel: nothing fetched); br
   for (const [hash, msg] of [
     ['open=javascript:alert(1)', 'the link\'s open= is not an https address (\'javascript:alert(1)\')'],
     ['open=https://192.168.1.1/a.zip', 'the link\'s open= is an address of this computer or of a local network (\'192.168.1.1\')'],
-    ['open=example:gates&top=%3Cimg%20src%3Dx%20onerror%3Dalert(1)%3E', 'the link\'s top \'<img src=x onerror=alert(1)>\' is not a module name'],
+    ['open=example:gates-fpga&top=%3Cimg%20src%3Dx%20onerror%3Dalert(1)%3E', 'the link\'s top \'<img src=x onerror=alert(1)>\' is not a module name'],
     ['design=abc%24', 'the design in the link is not base64url'],
     ['open=example:nothere', 'no example \'nothere\''],
-    ['open=example:gates&view=simulate&top=nothere', 'the design has no module \'nothere\''],
+    ['open=example:gates-fpga&view=simulate&top=nothere', 'the design has no module \'nothere\''],
   ]) {
     await openLink(page, hash, `l=${encodeURIComponent(hash)}`);
     await page.waitFor(() => window.Silinx.startupChecked, [], { what: 'boot' });
@@ -515,22 +515,22 @@ uiTest('#3042 a zip at another site that redirects: the redirection not followed
 });
 
 uiTest('#2829 a link never sets the local server\'s token: only its own address (the token alone) does; the link still opened', E, async (page) => {
-  await openLink(page, 'token=evilEvil1&open=example:gates', 't=1');
+  await openLink(page, 'token=evilEvil1&open=example:gates-fpga', 't=1');
   await linkOpened(page);
-  await page.waitConsole(/Opened 'gates' from a link/);
+  await page.waitConsole(/Opened 'gates-fpga' from a link/);
   assert.equal(await page.eval(() => localStorage.getItem('silinx-token')), null);
   await openLink(page, 'token=good-Token_2', 't=2');
   await page.waitFor(() => window.Silinx.startupChecked, [], { what: 'boot' });
   assert.equal(await page.eval(() => localStorage.getItem('silinx-token')), 'good-Token_2');
   assert.equal(await page.eval(() => location.hash), '');
   // a link afterwards keeps it
-  await openLink(page, 'token=evilEvil3&open=example:gates', 't=3');
+  await openLink(page, 'token=evilEvil3&open=example:gates-fpga', 't=3');
   await linkOpened(page);
   assert.equal(await page.eval(() => localStorage.getItem('silinx-token')), 'good-Token_2');
 });
 
 uiTest('#2826 in Portuguese: Copy Link… and the replace question', E, async (page) => {
-  await openLink(page, 'open=example:gates');
+  await openLink(page, 'open=example:gates-fpga');
   await linkOpened(page);
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
   await page.menu('Ficheiro', 'Partilhar Projeto…');
@@ -544,11 +544,11 @@ uiTest('#2826 in Portuguese: Copy Link… and the replace question', E, async (p
   assert.deepEqual(await page.waitFor(() => { const o = [...document.querySelectorAll('.dlg-overlay select[data-field=module] option')].map((x) => x.textContent); return o.length && o; }, [], { what: 'the test benches' }), ['tb_gates (o do projeto)']);
   assert.deepEqual(await page.eval(() => [...document.querySelectorAll('.dlg-overlay .dlg-buttons .btn')].map((b) => b.textContent)), ['Fechar']);
   await page.dialogButton('Fechar');
-  await writeWs(env, 'gates', 'sim/tb_gates.vhd', '-- mine\n');
-  await openLink(page, 'open=example:gates', 'l=pt');
+  await writeWs(env, 'gates-fpga', 'sim/tb_gates.vhd', '-- mine\n');
+  await openLink(page, 'open=example:gates-fpga', 'l=pt');
   await page.waitDialog('Abrir a partir de uma Ligação');
-  assert.match(await page.eval(() => document.querySelector('.dlg-overlay .msg-text').textContent), /^Já existe um projeto chamado 'gates', com alterações próprias\./);
-  assert.deepEqual(await page.eval(() => [...document.querySelectorAll('.dlg-overlay .dlg-buttons .btn')].map((b) => b.textContent)), ['Abrir como gates_2', 'Substituir', 'Manter o Meu']);
+  assert.match(await page.eval(() => document.querySelector('.dlg-overlay .msg-text').textContent), /^Já existe um projeto chamado 'gates-fpga', com alterações próprias\./);
+  assert.deepEqual(await page.eval(() => [...document.querySelectorAll('.dlg-overlay .dlg-buttons .btn')].map((b) => b.textContent)), ['Abrir como gates-fpga_2', 'Substituir', 'Manter o Meu']);
   await page.dialogButton('Manter o Meu');
   await linkOpened(page);
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en'));

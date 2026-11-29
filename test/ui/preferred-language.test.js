@@ -31,7 +31,7 @@ async function preferLanguage(page, lang) {
   await page.waitNoDialog();
 }
 const exists = (project, rel) => fs.existsSync(path.join(env.server.workspace, project, rel));
-const shipped = (rel) => fs.readFileSync(path.join(ROOT, 'examples', 'traffic', rel), 'utf8');
+const shipped = (rel) => fs.readFileSync(path.join(ROOT, 'examples', 'traffic-fpga', rel), 'utf8');
 // the project's state: its preference, its files (silinx.json), the drawings' links, its top, its constraints, the errors
 const state = (page) => page.eval(() => ({
   lang: window.Silinx.project.preferredLanguage,
@@ -43,7 +43,7 @@ const state = (page) => page.eval(() => ({
 }));
 
 uiTest('Design Properties, Preferred Language Verilog: the state diagram and the truth table get their HDL in Verilog, the VHDL files removed; the HDL written by hand as it is; back to VHDL, the files shipped (#1477)', E, async (page) => {
-  await makeProject(env, { name: 'PrefLang', template: 'traffic' });
+  await makeProject(env, { name: 'PrefLang', template: 'traffic-fpga' });
   await page.openProject('PrefLang');
   // the state diagram open in its editor: it follows
   await page.eval(async () => (await import('/js/drawings.js')).openFsm('src/traffic.fsm.json'));
@@ -95,7 +95,7 @@ uiTest('Design Properties, Preferred Language Verilog: the state diagram and the
 });
 
 uiTest('Design Properties, Preferred Language Verilog: the top schematic gets its HDL in Verilog, still the top; the same language again changes nothing (#1477)', E, async (page) => {
-  await makeProject(env, { name: 'PrefLangSch', template: 'gates' });
+  await makeProject(env, { name: 'PrefLangSch', template: 'gates-fpga' });
   await page.openProject('PrefLangSch');
   await preferLanguage(page, 'verilog');
   await page.waitConsole(/^Preferred Language: Verilog \(1 drawing\(s\) now in it, their HDL made again in it\)\.$/m);
@@ -114,7 +114,7 @@ uiTest('Design Properties, Preferred Language Verilog: the top schematic gets it
 });
 
 uiTest('Reloading the project keeps the drawings linked to their HDL while it reads them (#1543)', E, async (page) => {
-  await makeProject(env, { name: 'ReloadLinks', template: 'traffic' });
+  await makeProject(env, { name: 'ReloadLinks', template: 'traffic-fpga' });
   await page.openProject('ReloadLinks');
   await page.waitFor(() => window.Silinx.hdlToSch?.['src/traffic.vhd'], [], { what: 'the drawings linked' });
   // the links as they are at every file the project reads again, and after

@@ -73,7 +73,7 @@ export function exampleModelTests(names) {
         assert.deepEqual(Object.keys(written).filter(f => f.startsWith(`netgen/${dir}/`)).sort(),
           [`netgen/${dir}/${t}_${dir}.v`, `netgen/${dir}/${t}_${dir}.vhd`, ...(board ? [`netgen/${dir}/${t}_${dir}_board.v`, `netgen/${dir}/${t}_${dir}_board.vhd`] : [])]);
         for (const file of [`netgen/${dir}/${t}_${dir}.v`, `netgen/${dir}/${t}_${dir}.vhd`]) {
-          const s = simulate([...design, ...sim], file, written[file], ex.project.simTop, name === 'vga' ? 3e10 : 1e11);
+          const s = simulate([...design, ...sim], file, written[file], ex.project.simTop, name === 'vga-fpga' ? 3e10 : 1e11);
           assert.deepEqual(s.diags, [], `${name} ${file}`);
           assert.ok(s.log.some(l => /Simulation finished OK/.test(l)), `${name} ${file}: ${s.log.slice(-4).join(' | ')}`);
           assert.deepEqual(s.log.filter(l => /ERROR|WARNING/.test(l)), [], `${name} ${file}`);

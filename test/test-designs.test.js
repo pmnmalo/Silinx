@@ -136,6 +136,6 @@ test('#5108 the MCP server as New Project: list_examples lists the examples only
   for (const d of ['vending', 'gcd', 'full_adder']) await assert.rejects(tool('new_project_from_example', { name: 'X', example: d }), new RegExp(`^Error: unknown example '${d}' \\(list_examples\\)$`));
   await assert.rejects(tool('new_project_from_example', { name: 'X', example: '../test-designs/gcd' }), /unknown example '\.\.\/test-designs\/gcd' \(list_examples\)/);
   assert.equal(fs.existsSync(P.projectDir('X')), false);
-  const made = await tool('new_project_from_example', { name: 'Gates', example: 'gates' });
-  assert.match(made.text, /^Project 'Gates' made from the example gates: top gates, /);
+  const made = await tool('new_project_from_example', { name: 'Gates', example: 'gates-fpga' });
+  assert.match(made.text, /^Project 'Gates' made from the example gates-fpga: top gates, /);
 });

@@ -23,7 +23,7 @@ test('#4591 project_info: the constraints the flow reads, in the board\'s format
   const BOARDS = { basys2: 'ucf', nexys3: 'ucf', icebreaker: 'pcf', ulx3s: 'lpf', tangnano9k: 'cst', basys3: 'xdc' };
   for (const [board, ext] of Object.entries(BOARDS)) {
     const name = `b_${board.replace(/\W/g, '')}`;
-    await ok('new_project_from_example', { name, example: 'blinky', board });
+    await ok('new_project_from_example', { name, example: 'blinky-fpga', board });
     const info = await ok('project_info', { project: name });
     const c = info.data.constraints;
     assert.match(c, new RegExp(`\\.${ext}$`), board);
@@ -33,7 +33,7 @@ test('#4591 project_info: the constraints the flow reads, in the board\'s format
 });
 
 test('#4591 project_info: a memory image after the constraints; none in build/', async () => {
-  await ok('new_project_from_example', { name: 'mem', example: 'blinky', board: 'basys2' });
+  await ok('new_project_from_example', { name: 'mem', example: 'blinky-fpga', board: 'basys2' });
   await ok('write_file', { project: 'mem', path: 'src/rom.mem', text: '00\n01\n' });
   const info = await ok('project_info', { project: 'mem' });
   assert.deepEqual(info.data.flowFiles, [{ path: 'constraints/top.ucf', kind: 'constraints' }, { path: 'src/rom.mem', kind: 'memory' }]);

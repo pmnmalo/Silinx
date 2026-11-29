@@ -1,6 +1,6 @@
 // Usability (#5148, part 2): the schematic's other edits as a person makes them: net names and I/O markers (their names
 // typed in the box the tool asks with), copy and paste, a wire and a symbol deleted, Rearrange Wires and Rearrange
-// Schematic on the gates example (examples/gates), and a half adder drawn from the palette on an empty sheet. After
+// Schematic on the gates example (examples/gates-fpga), and a half adder drawn from the palette on an empty sheet. After
 // every step the drawing's invariants, the wires still attached, the nets; Check Schematic's warnings exactly; Undo
 // back to the start and Redo to the end. In both interfaces (SILINX_UI_INTERFACE=ise) and in Portuguese
 // (SILINX_USABILITY_LANG=pt).

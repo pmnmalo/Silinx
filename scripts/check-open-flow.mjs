@@ -7,13 +7,13 @@
 // Nexys3's or the Atlys's part, #732) runs the application's own open flow (server/open-flow.js) on a copy of it, and
 // its .bit is compared with packages/silinx-fpga/research/s6/check-bitgen6.mjs.
 //
-//   SILINX_ISE_HOST=user@host node scripts/check-open-flow.mjs [project folder [open-flow options] …]   (default: examples/blinky)
+//   SILINX_ISE_HOST=user@host node scripts/check-open-flow.mjs [project folder [open-flow options] …]   (default: examples/blinky-fpga)
 //   SILINX_ISE_HOST=local …: the ISE Docker image on this machine (the self-hosted runner of
 //   .github/workflows/ise.yml), no ssh
 //   (also: SILINX_ISE_IMAGE, default xilinx/ise:14.7; SILINX_ISE_REMOTE_DIR, the host's folder for the work, default
 //   ~/.silinx/config.json's ssh.remoteDir, else ~/silinx-open-check: one Docker Desktop shares, #482).
 //   Needs the device cache (~/.silinx/devices).
-// Options after a project folder go to its open flow (e.g. `examples/pong --seed 2`: nextpnr's first seed, #2756); the
+// Options after a project folder go to its open flow (e.g. `examples/pong-fpga --seed 2`: nextpnr's first seed, #2756); the
 // same project may be given several times with different options. With SILINX_KEEP=1 the work
 // folder is kept, with ISE's timing report (routed.twr, trce -a) and every connection's delay
 // (routed.dly, reportgen -delay) next to each routed.xdl: packages/silinx-fpga/research/s3e-route/timing-fit.mjs.
@@ -37,7 +37,7 @@ for (const a of process.argv.slice(2)) {
   else if (projects.length) projects.at(-1).opts.push(a);
   else { console.error(`${a}: not a Silinx project folder`); process.exit(2); }
 }
-if (!projects.length) projects.push({ dir: path.join(ROOT, 'examples', 'blinky'), opts: [] });
+if (!projects.length) projects.push({ dir: path.join(ROOT, 'examples', 'blinky-fpga'), opts: [] });
 
 const work = fs.mkdtempSync(path.join(os.tmpdir(), 'silinx-open-check-'));
 const run = (cmd, args, opts = {}) => execFileSync(cmd, args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], maxBuffer: 64 << 20, ...opts });

@@ -24,7 +24,7 @@ const has = rel => fs.existsSync(path.join(ws, 'p', rel));
 before(async () => {
   tmp = fs.realpathSync(await scratchEnv('silinx-hidden-routes-'));
   ws = process.env.SILINX_WORKSPACE;
-  await P.createProject({ name: 'p', template: 'gates' });
+  await P.createProject({ name: 'p', template: 'gates-fpga' });
   put('.git/config', '[remote]\n');
   put('.env', 'KEY=1\n');
   put('sub/.git/config', '[core]\n');
@@ -88,7 +88,7 @@ test('the MCP\'s tools: a folder that holds a hidden one, refused with the same 
 });
 
 test('a clone stays untrusted: its .git, with the mark, is neither renamed nor deleted', async () => {
-  await P.createProject({ name: 'clone', template: 'gates' });
+  await P.createProject({ name: 'clone', template: 'gates-fpga' });
   const dir = path.join(ws, 'clone');
   fs.mkdirSync(path.join(dir, '.git'));
   fs.writeFileSync(path.join(dir, P.CLONE_TRUST), JSON.stringify({ trusted: false }) + '\n');

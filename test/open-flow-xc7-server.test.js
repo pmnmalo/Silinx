@@ -92,12 +92,12 @@ test('openSteps: the 7-series\' list (nextpnr maps in its Place & Route); the Sp
 // (#5634: their cells in another order, which moves nextpnr's placement; pong on the Basys 3 133.07 -> 102.08 MHz, still
 // past the board's 100 MHz; the comparison of #5634 has pong's spread on Yosys 0.70 alone)
 const QUALITY = {
-  basys3: { gates: [1, 0, null], breadboard: [4, 8, 241.02], traffic: [74, 60, 130.38], blinky: [79, 96, 175.99],
-    pong: [243, 266, 102.08], stopwatch: [157, 208, 153.59], clock: [145, 164, 147.91], vga: [116, 58, 137.55],
-    isqrt: [67, 87, 185.7], uart: [104, 142, 153.07], micro80: [153, 187, 110.27], lock: [107, 179, 134.88] },
-  'nexys-a7': { gates: [1, 0, null], breadboard: [4, 8, 249.81], traffic: [74, 60, 130.77], blinky: [79, 96, 180.28],
-    pong: [243, 266, 117.14], stopwatch: [156, 208, 160.82], clock: [147, 164, 141.74], vga: [117, 58, 130.33],
-    isqrt: [67, 87, 178.03], uart: [103, 142, 154.68], micro80: [153, 187, 109.37], lock: [107, 179, 145.31] },
+  basys3: { 'gates-fpga': [1, 0, null], 'breadboard-fpga': [4, 8, 241.02], 'traffic-fpga': [74, 60, 130.38], 'blinky-fpga': [79, 96, 175.99],
+    'pong-fpga': [243, 266, 102.08], 'stopwatch-fpga': [157, 208, 153.59], 'clock-fpga': [145, 164, 147.91], 'vga-fpga': [116, 58, 137.55],
+    'isqrt-fpga': [67, 87, 185.7], 'uart-fpga': [104, 142, 153.07], 'micro80-fpga': [153, 187, 110.27], 'lock-fpga': [107, 179, 134.88] },
+  'nexys-a7': { 'gates-fpga': [1, 0, null], 'breadboard-fpga': [4, 8, 249.81], 'traffic-fpga': [74, 60, 130.77], 'blinky-fpga': [79, 96, 180.28],
+    'pong-fpga': [243, 266, 117.14], 'stopwatch-fpga': [156, 208, 160.82], 'clock-fpga': [147, 164, 141.74], 'vga-fpga': [117, 58, 130.33],
+    'isqrt-fpga': [67, 87, 178.03], 'uart-fpga': [103, 142, 154.68], 'micro80-fpga': [153, 187, 109.37], 'lock-fpga': [107, 179, 145.31] },
 };
 
 xc7ExampleTests(XC7_TARGETS, { parts: PARTS, quality: QUALITY });
@@ -105,7 +105,7 @@ xc7ExampleTests(XC7_TARGETS, { parts: PARTS, quality: QUALITY });
 test('the 7-series\' failure in the server: a pin the package does not have, Place & Route\'s error, no bitstream', async () => {
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'silinx-xc7-'));
   try {
-    const { dir, project } = exampleProject('gates', { board: 'basys3' }, tmp);
+    const { dir, project } = exampleProject('gates-fpga', { board: 'basys3' }, tmp);
     const xdc = path.join(dir, project.constraints);
     fs.writeFileSync(xdc, fs.readFileSync(xdc, 'utf8').replace(/PACKAGE_PIN \w+/, 'PACKAGE_PIN ZZ99'));
     const { lines, result, error } = await run(dir, project);

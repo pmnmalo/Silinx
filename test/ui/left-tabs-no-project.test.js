@@ -47,7 +47,7 @@ uiTest('#4257 #4322 #4619 no project: the Start and Collaboration tabs, the Star
   assert.deepEqual(await side(page), NONE);
   await startShown(page);
   // an FPGA project: the tabs back; Files chosen
-  await makeProject(env, { name: 'TabsFpga', template: 'gates' });
+  await makeProject(env, { name: 'TabsFpga', template: 'gates-fpga' });
   await page.openProject('TabsFpga');
   const all = ['start', 'design', 'files', 'libraries', 'collab', 'teaching'];
   assert.deepEqual(await side(page), { row: true, tabs: all, active: 'design', pages: ['design'] });

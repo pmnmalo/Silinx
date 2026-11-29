@@ -100,19 +100,19 @@ test('the protocol\'s errors: a line that is not JSON, an unknown method, an unk
 test('the examples, a new project from one (for another board too), the projects, a project\'s settings', async () => {
   const ex = await srv.call('list_examples');
   assert.deepEqual(ex.structuredContent.examples.map(e => e.name), [...EXAMPLE_ORDER, ...CIRCUIT_ORDER, ...PROCESSOR_ORDER, ...SYSTEM_EXAMPLES]);   // (the Circuit versions, #5779; the processor boards', #5874; the System ones last, #4702)
-  assert.deepEqual(ex.structuredContent.examples.find(e => e.name === 'blinky'), { name: 'blinky', top: 'top', simTop: 'tb_top', board: 'basys2', device: 'xc3s250ecp132-4', files: 7, modes: ['board'], boardType: 'fpga' });
+  assert.deepEqual(ex.structuredContent.examples.find(e => e.name === 'blinky-fpga'), { name: 'blinky-fpga', top: 'top', simTop: 'tb_top', board: 'basys2', device: 'xc3s250ecp132-4', files: 7, modes: ['board'], boardType: 'fpga' });
   assert.equal((await srv.call('list_projects')).content[0].text, 'No project in the workspace (new_project_from_example makes one).');
-  const made = await srv.call('new_project_from_example', { name: 'Blinky', example: 'blinky' });
-  assert.equal(made.content[0].text, 'Project \'Blinky\' made from the example blinky: top top, basys2 (xc3s250ecp132-4). It is untrusted, as every project an assistant makes: Xilinx ISE and programming a board or a PROM wait until the user trusts it in the interface (Trust Project); the Silinx toolchain runs.');
+  const made = await srv.call('new_project_from_example', { name: 'Blinky', example: 'blinky-fpga' });
+  assert.equal(made.content[0].text, 'Project \'Blinky\' made from the example blinky-fpga: top top, basys2 (xc3s250ecp132-4). It is untrusted, as every project an assistant makes: Xilinx ISE and programming a board or a PROM wait until the user trusts it in the interface (Trust Project); the Silinx toolchain runs.');
   assert.ok(fs.existsSync(path.join(ws, 'Blinky', 'silinx.json')));
   // for the Nexys2-500: its device and its pins
-  const nx = await srv.call('new_project_from_example', { name: 'TrafficN', example: 'traffic', board: 'nexys2', variant: '500' });
+  const nx = await srv.call('new_project_from_example', { name: 'TrafficN', example: 'traffic-fpga', board: 'nexys2', variant: '500' });
   assert.deepEqual(nx.structuredContent.device, { family: 'spartan3e', part: 'xc3s500e', package: 'fg320', speed: '-4' });
   assert.match(fs.readFileSync(path.join(ws, 'TrafficN', 'constraints', 'traffic.ucf'), 'utf8'), /on Digilent Nexys2/);
   // refused: a name taken, an unknown example or board variant
-  assert.deepEqual(await srv.call('new_project_from_example', { name: 'Blinky', example: 'gates' }), toolFailure('new_project_from_example: project \'Blinky\' already exists'));
+  assert.deepEqual(await srv.call('new_project_from_example', { name: 'Blinky', example: 'gates-fpga' }), toolFailure('new_project_from_example: project \'Blinky\' already exists'));
   assert.equal((await srv.call('new_project_from_example', { name: 'X', example: 'nope' })).content[0].text, 'new_project_from_example: unknown example \'nope\' (list_examples)');
-  assert.equal((await srv.call('new_project_from_example', { name: 'X', example: 'gates', board: 'basys2', variant: '500' })).content[0].text, 'new_project_from_example: the Digilent Basys2 has no variant \'500\'');
+  assert.equal((await srv.call('new_project_from_example', { name: 'X', example: 'gates-fpga', board: 'basys2', variant: '500' })).content[0].text, 'new_project_from_example: the Digilent Basys2 has no variant \'500\'');
   assert.deepEqual((await srv.call('list_projects')).structuredContent.projects, [
     { name: 'Blinky', top: 'top', board: 'basys2', device: 'xc3s250ecp132-4', mode: 'board', stored: 'folder', github: null }, { name: 'TrafficN', top: 'top', board: 'nexys2', device: 'xc3s500efg320-4', mode: 'board', stored: 'folder', github: null }]);   // (each mode, #5754)
   // (where each is kept, as Open Project's Stored In, #4314)
@@ -125,7 +125,7 @@ test('the examples, a new project from one (for another board too), the projects
 
 test('read_file / write_file: a source read and written, a new HDL file added to the project; Silinx\'s own files and paths out of the project refused (a symbolic link too)', async () => {
   const top = (await srv.call('read_file', { project: 'Blinky', path: 'src/top.vhd' })).content[0].text;
-  assert.equal(top, fs.readFileSync(path.join(ROOT, 'examples/blinky/src/top.vhd'), 'utf8'));
+  assert.equal(top, fs.readFileSync(path.join(ROOT, 'examples/blinky-fpga/src/top.vhd'), 'utf8'));
   const w = await srv.call('write_file', { project: 'Blinky', path: 'src/inv.vhd', text: 'library ieee; use ieee.std_logic_1164.all;\nentity inv is port (a : in std_logic; y : out std_logic); end inv;\narchitecture rtl of inv is begin y <= not a; end rtl;\n' });
   assert.equal(w.content[0].text, 'Created src/inv.vhd (164 characters), added to the project.');
   assert.ok(JSON.parse(fs.readFileSync(path.join(ws, 'Blinky', 'silinx.json'), 'utf8')).files.some(f => f.path === 'src/inv.vhd' && f.role === 'design'));
@@ -214,7 +214,7 @@ test('simulate: the test bench\'s signals, their last changes, its messages; a d
   assert.equal((await srv.call('simulate', { project: 'Blinky', signals: ['nosuch'] })).content[0].text, 'simulate: no signal \'nosuch\' in <tb_top> (names of the top, or paths as uut/count)');
   assert.equal((await srv.call('simulate', { project: 'Blinky', time_ns: 0 })).content[0].text, 'simulate: time_ns: from 0 to 1e9 ns');
   // the test bench of stopwatch: its own report messages
-  await srv.call('new_project_from_example', { name: 'Stopwatch', example: 'stopwatch' });
+  await srv.call('new_project_from_example', { name: 'Stopwatch', example: 'stopwatch-fpga' });
   const sw = await srv.call('simulate', { project: 'Stopwatch', time_ns: 5e6 });
   assert.ok(sw.structuredContent.log.length > 0, sw.content[0].text);
   assert.equal(sw.structuredContent.failed, false, sw.content[0].text);

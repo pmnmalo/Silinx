@@ -1,5 +1,5 @@
 {
-  "name": "uart",
+  "name": "blinky-fpga",
   "version": 1,
   "device": {
     "family": "spartan3e",
@@ -8,36 +8,41 @@
     "speed": "-4"
   },
   "board": "basys2",
-  "top": "uart",
-  "simTop": "tb_uart",
+  "top": "top",
+  "simTop": "tb_top",
   "files": [
     {
-      "path": "src/uart_rx.vhd",
+      "path": "src/counter.v",
+      "lang": "verilog",
+      "role": "design"
+    },
+    {
+      "path": "src/knight.vhd",
       "lang": "vhdl",
       "role": "design"
     },
     {
-      "path": "src/uart_tx.vhd",
+      "path": "src/speed_ctrl.vhd",
       "lang": "vhdl",
       "role": "design"
     },
     {
-      "path": "src/debounce.vhd",
+      "path": "src/bcd_counter.vhd",
       "lang": "vhdl",
       "role": "design"
     },
     {
-      "path": "src/sevenseg.vhd",
+      "path": "src/sevenseg.v",
+      "lang": "verilog",
+      "role": "design"
+    },
+    {
+      "path": "src/top.vhd",
       "lang": "vhdl",
       "role": "design"
     },
     {
-      "path": "src/uart.vhd",
-      "lang": "vhdl",
-      "role": "design"
-    },
-    {
-      "path": "sim/tb_uart.vhd",
+      "path": "sim/tb_top.vhd",
       "lang": "vhdl",
       "role": "sim"
     }

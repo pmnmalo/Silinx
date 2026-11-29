@@ -17,8 +17,8 @@ before(async () => { env = await setupUi(); });
 after(async () => { await env?.teardown?.(); });
 const E = () => env;
 
-const FSM = fs.readFileSync(path.join(ROOT, 'examples/traffic/src/traffic.fsm.json'), 'utf8');
-const BOOL = fs.readFileSync(path.join(ROOT, 'examples/traffic/src/lamps.bool.json'), 'utf8');
+const FSM = fs.readFileSync(path.join(ROOT, 'examples/traffic-fpga/src/traffic.fsm.json'), 'utf8');
+const BOOL = fs.readFileSync(path.join(ROOT, 'examples/traffic-fpga/src/lamps.bool.json'), 'utf8');
 const D = '.doc:not([hidden])';
 const HDL_WORDS = /\b(HDL|VHDL|Verilog|std_logic\w*|generics?|Xilinx)\b/i;
 const warnings = async (page) => (await page.consoleText()).split('\n').filter((l) => /WARNING|ERROR/.test(l));

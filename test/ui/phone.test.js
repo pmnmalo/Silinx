@@ -53,7 +53,7 @@ for (const [w, h] of [[375, 812], [430, 932]]) {
     assert.ok(left.left === 0 && left.width === w, JSON.stringify(left));
     for (const s of ['#center', '#console-wrap', '#drawer-btn', '#v-split', '#h-split', '#task-view']) assert.ok(!(await shown(page, s)), s);
     // a project opened: its Design page
-    await makeProject(env, { name: `Phone_${w}`, template: 'gates' });
+    await makeProject(env, { name: `Phone_${w}`, template: 'gates-fpga' });
     await page.openProject(`Phone_${w}`);
     // (the tabs cleared by the project opened: the mark gone with their warnings)
     assert.deepEqual(await panes(page), { pane: 'side', buttons: ['Panels', 'Document', 'Console'], pressed: ['side'], news: [], sideScroll: false });
@@ -116,7 +116,7 @@ uiTest('#5121 phone: a new error marks the Console button until the console is s
 
 uiTest('#5121 phone: the bar of panes in Portuguese', E, async (page) => {
   await page.setViewport(375, 812);
-  await makeProject(env, { name: 'PhonePt', template: 'gates' });
+  await makeProject(env, { name: 'PhonePt', template: 'gates-fpga' });
   await page.openProject('PhonePt');
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
   await page.waitFor(() => document.querySelector('#phone-panes [data-pane="doc"] .lbl')?.textContent === 'Documento', [], { what: 'Portuguese' });

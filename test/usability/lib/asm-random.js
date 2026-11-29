@@ -1,5 +1,5 @@
 // Usability tests (#5206, phase 3): the ASM chart's vocabulary of random actions (lib/draw-random.js), on the lock
-// example's timer (examples/lock, src/timer.asm.json): a state box added where nothing is; a state, a decision or a
+// example's timer (examples/lock-fpga, src/timer.asm.json): a state box added where nothing is; a state, a decision or a
 // conditional output added on a box's free exit (where the editor puts it nothing is); an exit dragged to a state box
 // (one already drawn moved there); a box dragged or nudged with the arrow keys to where nothing is; a box's text typed in
 // Properties (a state's name, its Moore outputs; a decision's condition; a conditional output's Mealy outputs); a box

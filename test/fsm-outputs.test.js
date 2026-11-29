@@ -93,7 +93,7 @@ test('where: a state and a transition named as Check names them', () => {
 });
 
 test('the traffic example: its values set in the table as in the text box, the HDL generated the same in VHDL and Verilog', () => {
-  const src = JSON.parse(fs.readFileSync(new URL('../examples/traffic/src/traffic.fsm.json', import.meta.url), 'utf8'));
+  const src = JSON.parse(fs.readFileSync(new URL('../examples/traffic-fpga/src/traffic.fsm.json', import.meta.url), 'utf8'));
   const byTable = normalizeFsm(src), byText = normalizeFsm(src);
   // NIGHT: phase 7 (the table) and "phase=7" (the text box); WALK cleared (its default) and "" in the text box
   const at = (m, n) => m.states.find((s) => s.name === n);

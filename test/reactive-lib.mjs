@@ -16,10 +16,10 @@ export const readJson = (p) => JSON.parse(fs.readFileSync(path.join(ROOT, p), 'u
 
 /** The examples' drawings named in #5486: [kind, path]. */
 export const EXAMPLE_DRAWINGS = [
-  ['fsm', 'examples/traffic/src/traffic.fsm.json'],
-  ['asm', 'examples/lock/src/timer.asm.json'],
-  ['pn', 'examples/lock/src/alarm.pn.json'],
-  ['bool', 'examples/traffic/src/lamps.bool.json'],
+  ['fsm', 'examples/traffic-fpga/src/traffic.fsm.json'],
+  ['asm', 'examples/lock-fpga/src/timer.asm.json'],
+  ['pn', 'examples/lock-fpga/src/alarm.pn.json'],
+  ['bool', 'examples/traffic-fpga/src/lamps.bool.json'],
 ];
 
 // ---------------------------------------------------------------------------------------------------- edge cases

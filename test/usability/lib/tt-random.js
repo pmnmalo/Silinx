@@ -1,5 +1,5 @@
 // Usability tests (#5206, phase 3): the truth table's vocabulary of random actions (lib/draw-random.js), on the traffic
-// example's lamps (examples/traffic, src/lamps.bool.json): an input or an output added, renamed or removed in the Inputs
+// example's lamps (examples/traffic-fpga, src/lamps.bool.json): an input or an output added, renamed or removed in the Inputs
 // and Outputs boxes; an output's cell clicked in the table (0, 1, X) or on its Karnaugh map; an output's column typed as
 // an expression; an output's HDL logic ticked (its NAND or NOR form); Undo, Redo. A table has nothing to move or to
 // link: its "connect" is an expression over the inputs. Each step's table is computed here, apart from the editor's

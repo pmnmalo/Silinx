@@ -9,7 +9,7 @@
  },
  "examples": {
   "basys3": {
-   "blinky": {
+   "blinky-fpga": {
     "vivado": {
      "fmaxMHz": 198.807,
      "minPeriodNs": 5.03,
@@ -1886,7 +1886,7 @@
      }
     ]
    },
-   "clock": {
+   "clock-fpga": {
     "vivado": {
      "fmaxMHz": 190.44,
      "minPeriodNs": 5.251,
@@ -4060,7 +4060,7 @@
      }
     ]
    },
-   "gates": {
+   "gates-fpga": {
     "vivado": {
      "fmaxMHz": null,
      "minPeriodNs": null,
@@ -4192,7 +4192,7 @@
      }
     ]
    },
-   "isqrt": {
+   "isqrt-fpga": {
     "vivado": {
      "fmaxMHz": 224.669,
      "minPeriodNs": 4.451,
@@ -5719,7 +5719,7 @@
      }
     ]
    },
-   "micro80": {
+   "micro80-fpga": {
     "vivado": {
      "fmaxMHz": 129.567,
      "minPeriodNs": 7.718,
@@ -8728,7 +8728,7 @@
      }
     ]
    },
-   "pong": {
+   "pong-fpga": {
     "vivado": {
      "fmaxMHz": 132.293,
      "minPeriodNs": 7.559,
@@ -11299,7 +11299,7 @@
      }
     ]
    },
-   "stopwatch": {
+   "stopwatch-fpga": {
     "vivado": {
      "fmaxMHz": 107.388,
      "minPeriodNs": 9.312,
@@ -14161,7 +14161,7 @@
      }
     ]
    },
-   "traffic": {
+   "traffic-fpga": {
     "vivado": {
      "fmaxMHz": 187.371,
      "minPeriodNs": 5.337,
@@ -15758,7 +15758,7 @@
      }
     ]
    },
-   "uart": {
+   "uart-fpga": {
     "vivado": {
      "fmaxMHz": 201.735,
      "minPeriodNs": 4.957,
@@ -17525,7 +17525,7 @@
      }
     ]
    },
-   "vga": {
+   "vga-fpga": {
     "vivado": {
      "fmaxMHz": 165.536,
      "minPeriodNs": 6.041,

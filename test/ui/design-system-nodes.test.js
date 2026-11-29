@@ -30,7 +30,7 @@ const branches = (page) => page.eval(() => {
 const procs = (page) => page.eval(() => [...document.querySelectorAll('#procs .row .lbl')].map((l) => l.textContent.trim()).filter((t) => t !== 'Design Summary/Reports' && t !== 'Resumo do Projeto/Relatórios'));
 
 uiTest('#5414 a System project\'s nodes as the Design pane\'s branches, each with its files and processes; Portuguese', E, async (page) => {
-  await makeProject(env, { name: 'Nodes', template: 'uart', files: { 'lab.sys.json': SYS, 'src/bench.circ.json': JSON.stringify(BENCH, null, 2), 'fw/hello.hex': HEX } });
+  await makeProject(env, { name: 'Nodes', template: 'uart-fpga', files: { 'lab.sys.json': SYS, 'src/bench.circ.json': JSON.stringify(BENCH, null, 2), 'fw/hello.hex': HEX } });
   const pj = await env.server.api('GET', '/api/projects/Nodes');
   delete pj.fileTree;
   await env.server.api('PUT', '/api/projects/Nodes', { ...pj, profile: 'system', board: null, constraints: null, top: null });

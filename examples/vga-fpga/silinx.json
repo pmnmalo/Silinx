@@ -1,5 +1,5 @@
 {
-  "name": "clock",
+  "name": "vga-fpga",
   "version": 1,
   "device": {
     "family": "spartan3e",
@@ -8,27 +8,22 @@
     "speed": "-4"
   },
   "board": "basys2",
-  "top": "digital_clock",
-  "simTop": "tb_clock",
+  "top": "vga",
+  "simTop": "tb_vga",
   "files": [
     {
-      "path": "src/debounce.v",
-      "lang": "verilog",
+      "path": "src/vga_sync.vhd",
+      "lang": "vhdl",
       "role": "design"
     },
     {
-      "path": "src/sevenseg.v",
-      "lang": "verilog",
+      "path": "src/vga.vhd",
+      "lang": "vhdl",
       "role": "design"
     },
     {
-      "path": "src/digital_clock.v",
-      "lang": "verilog",
-      "role": "design"
-    },
-    {
-      "path": "sim/tb_clock.v",
-      "lang": "verilog",
+      "path": "sim/tb_vga.vhd",
+      "lang": "vhdl",
       "role": "sim"
     }
   ],
@@ -39,6 +34,5 @@
     "optLevel": 1,
     "startupClk": "JtagClk"
   },
-  "preferredLanguage": "verilog",
-  "synthTool": "silinx"
+  "preferredLanguage": "vhdl"
 }

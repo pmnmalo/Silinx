@@ -10,8 +10,8 @@ after(async () => { await env?.teardown?.(); });
 const E = () => env;
 
 uiTest('a file read when another project was opened meanwhile is not opened there (#1231)', E, async (page) => {
-  await makeProject(env, { name: 'RaceA', template: 'traffic' });
-  await makeProject(env, { name: 'RaceB', template: 'traffic' });
+  await makeProject(env, { name: 'RaceA', template: 'traffic-fpga' });
+  await makeProject(env, { name: 'RaceB', template: 'traffic-fpga' });
   await page.openProject('RaceA');
   for (const [path, opener] of [['src/top.vhd', 'openFile'], ['src/traffic.fsm.json', 'openFsm'], ['src/lamps.bool.json', 'openTt']]) {
     // RaceA's read of the file held back until RaceB is open

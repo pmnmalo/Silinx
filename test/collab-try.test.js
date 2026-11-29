@@ -140,7 +140,7 @@ test('a schematic\'s Try it recorded and replayed: the follower\'s own simulatio
 });
 
 test('a circuit\'s Try it recorded and replayed: its switches and its time, the follower\'s LEDs the owner\'s; a part that is not one skipped', () => {
-  const m = normalizeCircuit(JSON.parse(fs.readFileSync('examples/breadboard/src/breadboard.circ.json', 'utf8')));
+  const m = normalizeCircuit(JSON.parse(fs.readFileSync('examples/breadboard-fpga/src/breadboard.circ.json', 'utf8')));
   const owner = createCircuitSim(m), log = tryOps(null);
   recordCircuit(owner, log);
   owner.run();

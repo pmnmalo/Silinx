@@ -48,7 +48,7 @@ test('#6328 edit_circuit\'s cable on a System\'s bench; check_system says its wi
   await ok('edit_circuit', { project: 'cb', path: BENCH, operations: [{ op: 'delete', id: 'c1' }] });
   assert.deepEqual((await ok('check_system', { project: 'cb', file: SYS })).data.wires.filter((w) => w.link === 'c1'), []);
   // (a project with no System)
-  await P.createProject({ name: 'nosys', template: 'gates' });
+  await P.createProject({ name: 'nosys', template: 'gates-fpga' });
   fs.writeFileSync(path.join(P.projectDir('nosys'), 'c.circ.json'), JSON.stringify({ format: 'silinx-circuit', version: 1, name: 'c', parts: [], wires: [] }));
   const no = await call('edit_circuit', { project: 'nosys', path: 'c.circ.json', operations: [{ op: 'cable', a: 'a.b', b: 'c.d' }] });
   assert.deepEqual([no.error, no.text], [true, 'edit_circuit: operation 0 (cable): a cable joins two boards of a System project\'s bench: this project has no System (nothing written)']);

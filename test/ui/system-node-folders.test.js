@@ -69,7 +69,7 @@ uiTest('#5488 a node renamed: its folder renamed with it; a node removed: its fo
 
 uiTest('#5488 an old System project (its System document of version 1): said when it is opened, not read', E, async (page) => {
   const OLD = JSON.stringify({ format: 'silinx-system', version: 1, name: 'old', nodes: [{ id: 'uno', kind: 'mcu', board: 'arduino-uno', firmware: 'firmware/a.hex', interfaces: [] }], links: [] }, null, 2);
-  await makeProject(env, { name: 'OldSys', template: 'uart', files: { 'old.sys.json': OLD } });
+  await makeProject(env, { name: 'OldSys', template: 'uart-fpga', files: { 'old.sys.json': OLD } });
   const pj = await env.server.api('GET', '/api/projects/OldSys');
   delete pj.fileTree;
   await env.server.api('PUT', '/api/projects/OldSys', { ...pj, profile: 'system', board: null, constraints: null, top: null });

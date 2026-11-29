@@ -47,7 +47,7 @@ const EN = [...HIER, '      I/O Pin Planning', '      Emulate',
   '        Emulate Post-Place & Route Model'];
 
 uiTest('#1204 #5642 #5789 Tasks ▸ Emulate: the project, its device, its top (no badge), then its I/O Pin Planning and Emulate, run from there; in Portuguese', E, async (page) => {
-  await makeProject(env, { name: 'EmuProcs', template: 'blinky' });
+  await makeProject(env, { name: 'EmuProcs', template: 'blinky-fpga' });
   await page.setViewport(1680, 1050);   // (the side panel, the board and the Watch side by side, #1399)
   await tasksInterface(page);
   await page.openProject('EmuProcs');

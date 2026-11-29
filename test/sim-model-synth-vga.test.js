@@ -4,4 +4,4 @@
 // (test/sim-model.test.js, #575).
 import { examplePostSynthTests } from './sim-model-lib.mjs';
 
-examplePostSynthTests(['vga']);
+examplePostSynthTests(['vga-fpga']);

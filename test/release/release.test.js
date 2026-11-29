@@ -82,7 +82,7 @@ function packages(dir) {
 
 test('release zip: the app with its production dependencies only, Yosys\'s WebAssembly, the licence and notices', { skip: SKIP }, async () => {
   for (const f of ['LICENSE', 'NOTICE', 'THIRD-PARTY-NOTICES.md', 'README.md', 'CHANGELOG.md', 'package.json', 'package-lock.json',
-    'bin/silinx.js', 'server/server.js', 'web/index.html', 'core/version.js', 'examples/blinky',
+    'bin/silinx.js', 'server/server.js', 'web/index.html', 'core/version.js', 'examples/blinky-fpga',
     'node_modules/express', 'node_modules/@codemirror/view', 'node_modules/@codemirror/legacy-modes', 'node_modules/elkjs', 'node_modules/@yowasp/yosys/gen/bundle.js']) assert.ok(exists(f), `${f} in the zip`);
   const wasm = fs.readdirSync(path.join(APP, 'node_modules/@yowasp/yosys/gen')).filter((f) => f.endsWith('.wasm'));
   const wasmMB = wasm.reduce((n, f) => n + fs.statSync(path.join(APP, 'node_modules/@yowasp/yosys/gen', f)).size, 0) / 1048576;
@@ -181,8 +181,8 @@ for (const launcher of launchersOf()) {
       const html = await (await fetch(srv.url)).text();
       assert.match(html, /<title>Silinx<\/title>/);
       for (const asset of ['/js/app.js', '/core/version.js', '/vendor/yowasp-yosys/gen/bundle.js']) assert.equal((await fetch(srv.url + asset)).status, 200, asset);
-      assert.ok((await (await fetch(`${srv.url}/api/templates`, { headers: srv.headers() })).json()).includes('blinky'));
-      const r = await fetch(`${srv.url}/api/projects`, { method: 'POST', headers: srv.headers({ 'content-type': 'application/json' }), body: JSON.stringify({ name: 'Blinky', template: 'blinky' }) });
+      assert.ok((await (await fetch(`${srv.url}/api/templates`, { headers: srv.headers() })).json()).includes('blinky-fpga'));
+      const r = await fetch(`${srv.url}/api/projects`, { method: 'POST', headers: srv.headers({ 'content-type': 'application/json' }), body: JSON.stringify({ name: 'Blinky', template: 'blinky-fpga' }) });
       assert.ok(r.ok, `create a project: ${r.status} ${await r.text()}`);
       const pj = await (await fetch(`${srv.url}/api/projects/Blinky`, { headers: srv.headers() })).json();
       assert.ok(pj.files.some((f) => /\.vhd$/.test(f.path)), JSON.stringify(pj.files));
@@ -210,7 +210,7 @@ test('release zip: a bitstream in the default mode (Silinx toolchain), Synthesiz
     await probe.close();
     env.external.length = 0;
 
-    await fetch(`${srv.url}/api/projects`, { method: 'POST', headers: srv.headers({ 'content-type': 'application/json' }), body: JSON.stringify({ name: 'OpenSynth', template: 'blinky' }) });
+    await fetch(`${srv.url}/api/projects`, { method: 'POST', headers: srv.headers({ 'content-type': 'application/json' }), body: JSON.stringify({ name: 'OpenSynth', template: 'blinky-fpga' }) });
     page = await env.newPage(srv.open, { updateCheck: true });
     await page.waitFor(() => window.SilinxApp && document.querySelector('#menubar .item'), [], { what: 'app boot', timeout: 30000 });
     await page.openProject('OpenSynth');

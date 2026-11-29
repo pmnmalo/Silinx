@@ -83,7 +83,7 @@ uiTest('#5482 a PIC24 node\'s Compile Firmware from its row: XC16, its .hex the 
   assert.deepEqual(page.console.filter((c) => c.type === 'error' || c.type === 'warning' || c.type === 'warn').map((c) => c.text), []);
 }, { timeout: 180000 });
 
-const LOCK = (() => { const d = JSON.parse(fs.readFileSync(path.join(ROOT, 'examples/lock/src/lock.fsm.json'), 'utf8')); delete d.generatedFile; return d; })();
+const LOCK = (() => { const d = JSON.parse(fs.readFileSync(path.join(ROOT, 'examples/lock-fpga/src/lock.fsm.json'), 'utf8')); delete d.generatedFile; return d; })();
 const badges = (page, label) => page.eval((l) => [...[...document.querySelectorAll('#hier .row')].find((r) => r.querySelector('.lbl')?.textContent.trim() === l).querySelectorAll('.badge')].map((b) => [b.textContent, b.title, b.classList.contains('warn')]), label);
 
 uiTest('#5552 a drawing in a PIC24 node: its C on the PIC24\'s registers and the node\'s main.c made on opening, its row [FSM] [C]; Compile Firmware builds them; Portuguese', E, async (page) => {

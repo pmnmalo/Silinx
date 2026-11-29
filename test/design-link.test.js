@@ -32,8 +32,8 @@ const rejects = (p, message) => assert.rejects(p, e => { assert.equal(e.linkErro
 const throws = (f, message) => assert.throws(f, e => { assert.equal(e.linkError, true); assert.equal(e.message, message); return true; });
 
 // the HDL each example's drawings make again (left out of the link), and the link's length
-const LEFT = { gates: ['src/gates.vhd'], breadboard: ['src/breadboard.vhd'], traffic: ['src/lamps.vhd', 'src/traffic.vhd'], blinky: ['src/speed_ctrl.vhd'],
-  lock: ['src/alarm.vhd', 'src/control.vhd', 'src/digit_ok.vhd', 'src/lock.vhd', 'src/sync.vhd', 'src/timer.vhd'] };
+const LEFT = { 'gates-fpga': ['src/gates.vhd'], 'breadboard-fpga': ['src/breadboard.vhd'], 'traffic-fpga': ['src/lamps.vhd', 'src/traffic.vhd'], 'blinky-fpga': ['src/speed_ctrl.vhd'],
+  'lock-fpga': ['src/alarm.vhd', 'src/control.vhd', 'src/digit_ok.vhd', 'src/lock.vhd', 'src/sync.vhd', 'src/timer.vhd'] };
 
 for (const name of EXAMPLE_ORDER) {
   test(`encodeDesign / decodeDesign: ${name}, every file back byte for byte`, async () => {
@@ -63,14 +63,14 @@ for (const name of EXAMPLE_ORDER) {
 
 test('encodeDesign: the size of the examples\' links (gates, the smallest with a drawing, fits a slide tool\'s 2 000 characters? no: about 5 000)', async () => {
   const len = {};
-  for (const n of ['gates', 'traffic', 'micro80']) len[n] = (await encodeDesign(exampleEntries(n))).length;
-  assert.ok(len.gates > LINK_LIMITS.slides && len.gates < 8000, `gates ${len.gates}`);
-  assert.ok(len.traffic < 12000, `traffic ${len.traffic}`);
-  assert.ok(len.micro80 < 30000, `micro80 ${len.micro80}`);
+  for (const n of ['gates-fpga', 'traffic-fpga', 'micro80-fpga']) len[n] = (await encodeDesign(exampleEntries(n))).length;
+  assert.ok(len['gates-fpga'] > LINK_LIMITS.slides && len['gates-fpga'] < 8000, `gates ${len['gates-fpga']}`);
+  assert.ok(len['traffic-fpga'] < 12000, `traffic ${len['traffic-fpga']}`);
+  assert.ok(len['micro80-fpga'] < 30000, `micro80 ${len['micro80-fpga']}`);
 });
 
 test('encodeDesign: a file that is not text goes as base64 and comes back; a drawing\'s HDL edited by hand stays in the link', async () => {
-  const entries = exampleEntries('gates');
+  const entries = exampleEntries('gates-fpga');
   const vhd = entries.find(e => e.path === 'src/gates.vhd');
   vhd.data = new TextEncoder().encode(Buffer.from(vhd.data).toString() + '\n-- edited\n');
   entries.push({ path: 'doc/logo.png', data: new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0xff, 0xfe, 0, 1]) });
@@ -148,19 +148,19 @@ test('parseLink: the options of a link', () => {
   assert.equal(parseLink(''), null);
   assert.equal(parseLink('#'), null);
   assert.equal(parseLink('#token=abc'), null);
-  assert.deepEqual(parseLink('#open=example:traffic&view=try'), { source: { kind: 'example', name: 'traffic' }, view: 'try', top: null, board: null });
+  assert.deepEqual(parseLink('#open=example:traffic-fpga&view=try'), { source: { kind: 'example', name: 'traffic-fpga' }, view: 'try', top: null, board: null });
   assert.deepEqual(parseLink('#design=AbC-_9&top=counter&view=emulate'), { source: { kind: 'design', design: 'AbC-_9' }, view: 'emulate', top: 'counter', board: null });
   assert.deepEqual(parseLink('open=https://example.org/c/lecture3.zip&board=basys2&view=simulate'), { source: { kind: 'zip', url: 'https://example.org/c/lecture3.zip' }, view: 'simulate', top: null, board: 'basys2' });
   assert.deepEqual(parseLink('#open=https%3A%2F%2Fraw.githubusercontent.com%2Fu%2Fr%2Fmain%2Fa%20b.zip'), { source: { kind: 'zip', url: 'https://raw.githubusercontent.com/u/r/main/a%20b.zip' }, view: null, top: null, board: null });
   // the token is not one of the link's options (api.js reads it), and no link sets it (#2829)
-  assert.deepEqual(parseLink('#token=abc&open=example:gates'), { source: { kind: 'example', name: 'gates' }, view: null, top: null, board: null });
+  assert.deepEqual(parseLink('#token=abc&open=example:gates-fpga'), { source: { kind: 'example', name: 'gates-fpga' }, view: null, top: null, board: null });
 });
 
 test('parseLink: a broken or hostile link is refused (#2829)', () => {
   throws(() => parseLink('#view=try'), 'the link names no design (design=, open= or gist=)');
   throws(() => parseLink('#design=&view=try'), 'the link\'s design= is empty');
-  throws(() => parseLink('#design=a&open=example:gates'), 'the link has both design= and open=');
-  throws(() => parseLink('#open=example:gates&open=example:pong'), 'the link has two open=');
+  throws(() => parseLink('#design=a&open=example:gates-fpga'), 'the link has both design= and open=');
+  throws(() => parseLink('#open=example:gates-fpga&open=example:pong-fpga'), 'the link has two open=');
   throws(() => parseLink('#open=example:../x'), 'the link names no example (\'../x\')');
   throws(() => parseLink('#open=%E0%A4%A'), 'the link\'s open is not well encoded');
   throws(() => parseLink('#open=not a url'), 'the link\'s open= is not an address (\'not a url\')');
@@ -174,9 +174,9 @@ test('parseLink: a broken or hostile link is refused (#2829)', () => {
     ['https://router/a.zip', 'router'], ['https://100.101.102.103/a.zip', '100.101.102.103']]) {
     throws(() => parseLink(`#open=${u}`), `the link's open= is an address of this computer or of a local network ('${host}')`);
   }
-  throws(() => parseLink('#open=example:gates&view=run'), 'the link\'s view \'run\' is not one of try, simulate, emulate');
-  throws(() => parseLink('#open=example:gates&top=%3Cscript%3E'), 'the link\'s top \'<script>\' is not a module name');
-  throws(() => parseLink('#open=example:gates&board=%22%3E%3Cimg%3E'), 'the link\'s board \'"><img>\' is not a board name');
+  throws(() => parseLink('#open=example:gates-fpga&view=run'), 'the link\'s view \'run\' is not one of try, simulate, emulate');
+  throws(() => parseLink('#open=example:gates-fpga&top=%3Cscript%3E'), 'the link\'s top \'<script>\' is not a module name');
+  throws(() => parseLink('#open=example:gates-fpga&board=%22%3E%3Cimg%3E'), 'the link\'s board \'"><img>\' is not a board name');
   throws(() => parseLink(`#design=${'a'.repeat(LINK_LIMITS.maxEncoded + 1100)}`), 'the link is too long');
 });
 
@@ -216,8 +216,8 @@ test('#3415 privateHost: every trailing dot taken off, an empty label, Teredo an
 
 test('makeLink: the link of a design, an example, a zip; parseLink reads it back', async () => {
   const base = 'https://pmnmalo.github.io/Silinx/#token=x';
-  assert.equal(makeLink(base, { example: 'traffic', view: 'try' }), 'https://pmnmalo.github.io/Silinx/#open=example:traffic&view=try');
-  const { design } = await encodeDesign(exampleEntries('gates'));
+  assert.equal(makeLink(base, { example: 'traffic-fpga', view: 'try' }), 'https://pmnmalo.github.io/Silinx/#open=example:traffic-fpga&view=try');
+  const { design } = await encodeDesign(exampleEntries('gates-fpga'));
   const l = makeLink('http://localhost:3000/', { design, top: 'gates', board: 'nexys2', view: 'emulate' });
   assert.deepEqual(parseLink(new URL(l).hash), { source: { kind: 'design', design }, view: 'emulate', top: 'gates', board: 'nexys2' });
   const z = makeLink(base, { zip: 'https://example.org/a b.zip?x=1&y=2#z' });
@@ -232,13 +232,13 @@ test('makeLink: the link of a design, an example, a zip; parseLink reads it back
 });
 
 test('#3179 a link that opens a guided lab: lab=<its id>, made and read back; one that is not a lab\'s id refused', () => {
-  const l = makeLink('https://pmnmalo.github.io/Silinx/', { example: 'stopwatch', view: 'emulate', lab: 'stopwatch-emulator' });
-  assert.equal(l, 'https://pmnmalo.github.io/Silinx/#open=example:stopwatch&view=emulate&lab=stopwatch-emulator');
-  assert.deepEqual(parseLink(new URL(l).hash), { source: { kind: 'example', name: 'stopwatch' }, view: 'emulate', top: null, board: null, lab: 'stopwatch-emulator' });
-  assert.equal(parseLink('#open=example:gates&lab=').lab, undefined, 'an empty lab= is none');
-  throws(() => parseLink('#open=example:gates&lab=%3Cscript%3E'), 'the link\'s lab \'<script>\' is not a lab\'s id');
-  throws(() => parseLink('#open=example:gates&lab=a&lab=b'), 'the link has two lab=');
-  throws(() => makeLink('https://x/', { example: 'gates', lab: '../x' }), 'lab: \'../x\' is not a lab\'s id');
+  const l = makeLink('https://pmnmalo.github.io/Silinx/', { example: 'stopwatch-fpga', view: 'emulate', lab: 'stopwatch-emulator' });
+  assert.equal(l, 'https://pmnmalo.github.io/Silinx/#open=example:stopwatch-fpga&view=emulate&lab=stopwatch-emulator');
+  assert.deepEqual(parseLink(new URL(l).hash), { source: { kind: 'example', name: 'stopwatch-fpga' }, view: 'emulate', top: null, board: null, lab: 'stopwatch-emulator' });
+  assert.equal(parseLink('#open=example:gates-fpga&lab=').lab, undefined, 'an empty lab= is none');
+  throws(() => parseLink('#open=example:gates-fpga&lab=%3Cscript%3E'), 'the link\'s lab \'<script>\' is not a lab\'s id');
+  throws(() => parseLink('#open=example:gates-fpga&lab=a&lab=b'), 'the link has two lab=');
+  throws(() => makeLink('https://x/', { example: 'gates-fpga', lab: '../x' }), 'lab: \'../x\' is not a lab\'s id');
 });
 
 test('sameFiles: silinx.json left out, any other difference counts', () => {
@@ -282,7 +282,7 @@ test('freeName: the first free <name>_N (#2875), the case ignored, within 64 cha
 });
 
 test('#4119 regression: Try it is a circuit\'s too (the breadboard example\'s, by its name or its HDL\'s module, whatever the case)', () => {
-  const dir = path.join(ROOT, 'breadboard');
+  const dir = path.join(ROOT, 'breadboard-fpga');
   const read = (f) => fs.readFileSync(path.join(dir, f), 'utf8');
   const project = JSON.parse(read('silinx.json'));
   const files = { 'src/breadboard.circ.json': read('src/breadboard.circ.json'), 'src/breadboard.vhd': read('src/breadboard.vhd'), 'sim/tb_breadboard.vhd': read('sim/tb_breadboard.vhd') };
@@ -371,7 +371,7 @@ test('#2886 encodeUi / decodeUi: the view in a link (tabs, the one in front, the
   // nothing open
   assert.deepEqual(decodeUi(encodeUi({ open: [] })), { view: { open: [], active: null, split: null, page: null, view: null }, layout: null, dropped: [] });
   // through a link
-  const link = makeLink('http://localhost:3000/', { example: 'gates', view: 'try', ui: u });
+  const link = makeLink('http://localhost:3000/', { example: 'gates-fpga', view: 'try', ui: u });
   assert.equal(parseLink(new URL(link).hash).ui, u);
 });
 
@@ -394,8 +394,8 @@ test('#2886 decodeUi: a hostile view is left out, said; a broken one refused (#2
     ['abc$', 'the link\'s view (ui=) does not decode'], [b64([1, 2]), 'the link\'s view (ui=) is not one'], [Buffer.from('{oops').toString('base64url'), 'the link\'s view (ui=) does not decode']]) {
     assert.throws(() => decodeUi(t), e => { assert.equal(e.linkError, true); assert.equal(e.message, m); return true; });
   }
-  assert.throws(() => parseLink(`#open=example:gates&ui=${'a'.repeat(UI_LIMITS.maxEncoded + 1)}`), e => e.message === 'the link\'s view (ui=) is not one');
-  assert.throws(() => parseLink('#open=example:gates&ui=a%24b'), e => e.message === 'the link\'s view (ui=) is not one');
+  assert.throws(() => parseLink(`#open=example:gates-fpga&ui=${'a'.repeat(UI_LIMITS.maxEncoded + 1)}`), e => e.message === 'the link\'s view (ui=) is not one');
+  assert.throws(() => parseLink('#open=example:gates-fpga&ui=a%24b'), e => e.message === 'the link\'s view (ui=) is not one');
 });
 
 // #3362: the import gate comes before any parser or compiler: a link's HDL that the gate refuses is never compiled (the

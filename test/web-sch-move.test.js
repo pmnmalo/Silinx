@@ -129,10 +129,10 @@ test('#405 schematic move: a wire\'s kept ends, a wire stretched', () => {
   assert.deepEqual(xy(rubber(P([0, 0], [100, 0], [100, 100]), true, false, 0, 40)), [[0, 40], [100, 40], [100, 100]]);
 });
 
-// the gates example (examples/gates) in a schematic editor's drags, `ids` selected
+// the gates example (examples/gates-fpga) in a schematic editor's drags, `ids` selected
 async function gatesMover(ids = [], { keepConn = true } = {}) {
   const fs = await import('node:fs/promises');
-  let doc = normalizeDoc(JSON.parse(await fs.readFile(new URL('../examples/gates/src/gates.sch.json', import.meta.url), 'utf8')));
+  let doc = normalizeDoc(JSON.parse(await fs.readFile(new URL('../examples/gates-fpga/src/gates.sch.json', import.meta.url), 'utf8')));
   const sel = new Set(ids);
   const seen = [];
   const m = mountMove({ doc: () => doc, setDoc: (d) => { doc = d; }, modules: () => ({}), keepConn: () => keepConn,

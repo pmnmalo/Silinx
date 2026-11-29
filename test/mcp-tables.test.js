@@ -30,7 +30,7 @@ before(async () => { tmp = await scratchEnv('silinx-mcp-tables-'); assert.equal(
 after(() => fs.rmSync(tmp, { recursive: true, force: true }));
 
 test('set_output_logic: traffic\'s lamps, an output in the canonical SOP: the table as setOutputLogic makes it, its VHDL module made again', async () => {
-  await call('new_project_from_example', { name: 't', example: 'traffic' });
+  await call('new_project_from_example', { name: 't', example: 'traffic-fpga' });
   const before = JSON.parse(read('t', 'src/lamps.bool.json'));
   const r = await ok({ project: 't', path: 'src/lamps.bool.json', output: 'car_y', form: 'csop' });
   const doc = JSON.parse(read('t', 'src/lamps.bool.json'));
@@ -47,7 +47,7 @@ test('set_output_logic: traffic\'s lamps, an output in the canonical SOP: the ta
   assert.deepEqual(v.map(o => [o.output, o.hdlLogic.form, o.hdlLogic.name]), [['car_r', 'sop', 'Karnaugh map SOP'], ['car_y', 'csop', 'Canonical SOP'], ['car_g', 'sop', 'Karnaugh map SOP'], ['walk_r', 'sop', 'Karnaugh map SOP'], ['walk_g', 'sop', 'Karnaugh map SOP']]);
   // back to its minimal SOP: the module committed with the example again
   await ok({ project: 't', path: 'src/lamps.bool.json', output: 'car_y', form: 'sop' });
-  assert.equal(read('t', 'src/lamps.vhd'), fs.readFileSync(new URL('../examples/traffic/src/lamps.vhd', import.meta.url), 'utf8'));
+  assert.equal(read('t', 'src/lamps.vhd'), fs.readFileSync(new URL('../examples/traffic-fpga/src/lamps.vhd', import.meta.url), 'utf8'));
 });
 
 test('set_output_logic: the minimal solution used (a cyclic chart) and the form at once; related_view marks the solution used', async () => {
@@ -75,7 +75,7 @@ test('set_output_logic: the minimal solution used (a cyclic chart) and the form 
 });
 
 test('set_output_logic refuses: not a table, nothing to set, an output, a form or a solution that does not exist, a file not there', async () => {
-  await call('new_project_from_example', { name: 'b', example: 'traffic' });
+  await call('new_project_from_example', { name: 'b', example: 'traffic-fpga' });
   const before = read('b', 'src/lamps.bool.json');
   await fails({ project: 'b', path: 'src/top.vhd', output: 'f', form: 'sop' }, 'src/top.vhd: a truth table (.bool.json, .tt.json) has outputs');
   await fails({ project: 'b', path: 'src/lamps.bool.json', output: 'car_r' }, 'form or solution (or inputs, outputs, duplicate): what to set');
@@ -109,7 +109,7 @@ test('set_output_logic, inputs and outputs: an output renamed keeps its column, 
 });
 
 test('set_output_logic, inputs and outputs: traffic\'s lamps, blink renamed flash: the same table (#5165)', async () => {
-  await call('new_project_from_example', { name: 'l', example: 'traffic' });
+  await call('new_project_from_example', { name: 'l', example: 'traffic-fpga' });
   const before = JSON.parse(read('l', 'src/lamps.bool.json'));
   const r = await call('set_output_logic', { project: 'l', path: 'src/lamps.bool.json', inputs: ['phase2', 'phase1', 'phase0', 'flash'], outputs: before.outputs });
   assert.equal(r.isError, false, r.text);
@@ -119,7 +119,7 @@ test('set_output_logic, inputs and outputs: traffic\'s lamps, blink renamed flas
 
 test('set_output_logic, inputs and outputs reordered: the rows sorted again as the editor\'s headers dragged (moveColumn, #5863)', async () => {
   // traffic's lamps: blink moved first, then the outputs reversed; each the editor's move, its HDL's ports in the new order
-  await call('new_project_from_example', { name: 'o', example: 'traffic' });
+  await call('new_project_from_example', { name: 'o', example: 'traffic-fpga' });
   const before = normalizeTable(JSON.parse(read('o', 'src/lamps.bool.json')));
   const ins = before.inputs, last = ins.length - 1;
   let r = await call('set_output_logic', { project: 'o', path: 'src/lamps.bool.json', inputs: [ins[last], ...ins.slice(0, last)] });

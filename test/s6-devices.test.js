@@ -56,8 +56,8 @@ test('openStatus: the boards\' Spartan-6 parts available for the steps the toolc
 // before Map)
 function nexys3Gates() {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'silinx-s6-'));
-  const project = JSON.parse(fs.readFileSync(path.join(ROOT, 'examples/gates/silinx.json'), 'utf8'));
-  for (const f of project.files) { fs.mkdirSync(path.join(dir, path.dirname(f.path)), { recursive: true }); fs.copyFileSync(path.join(ROOT, 'examples/gates', f.path), path.join(dir, f.path)); }
+  const project = JSON.parse(fs.readFileSync(path.join(ROOT, 'examples/gates-fpga/silinx.json'), 'utf8'));
+  for (const f of project.files) { fs.mkdirSync(path.join(dir, path.dirname(f.path)), { recursive: true }); fs.copyFileSync(path.join(ROOT, 'examples/gates-fpga', f.path), path.join(dir, f.path)); }
   const { board, constraints, ...rest } = project;
   return { dir, project: { ...rest, name: 'gates', device: resolveBoard('nexys3').device } };
 }
@@ -110,10 +110,10 @@ test('runOpenImplementation: the blinky example on the Nexys3 and the Atlys, pla
   for (const [board, part] of [['nexys3', 'xc6slx16csg324-3'], ['atlys', 'xc6slx45csg324-3']]) {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'silinx-s6-'));
     try {
-      const project = JSON.parse(fs.readFileSync(path.join(ROOT, 'examples/blinky/silinx.json'), 'utf8'));
-      for (const f of project.files) { fs.mkdirSync(path.join(dir, path.dirname(f.path)), { recursive: true }); fs.copyFileSync(path.join(ROOT, 'examples/blinky', f.path), path.join(dir, f.path)); }
+      const project = JSON.parse(fs.readFileSync(path.join(ROOT, 'examples/blinky-fpga/silinx.json'), 'utf8'));
+      for (const f of project.files) { fs.mkdirSync(path.join(dir, path.dirname(f.path)), { recursive: true }); fs.copyFileSync(path.join(ROOT, 'examples/blinky-fpga', f.path), path.join(dir, f.path)); }
       fs.mkdirSync(path.join(dir, path.dirname(project.constraints)), { recursive: true });
-      fs.writeFileSync(path.join(dir, project.constraints), exampleUcf('blinky', { board }).text);
+      fs.writeFileSync(path.join(dir, project.constraints), exampleUcf('blinky-fpga', { board }).text);
       const j = job();
       const r = await OF.runOpenImplementation(j, { project: { ...project, name: 'blinky', board, device: resolveBoard(board).device }, projectDir: dir, steps: ['synth', 'translate', 'map', 'par', 'trce', 'bitgen'] });
       // (bitgen with its PROM file, the start-up clock Cclk)
@@ -147,10 +147,10 @@ test('runOpenImplementation: the stopwatch example on the Nexys3 through the bit
   const { exampleUcf } = await import('./examples-lib.mjs');
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'silinx-s6-'));
   try {
-    const project = JSON.parse(fs.readFileSync(path.join(ROOT, 'examples/stopwatch/silinx.json'), 'utf8'));
-    for (const f of project.files) { fs.mkdirSync(path.join(dir, path.dirname(f.path)), { recursive: true }); fs.copyFileSync(path.join(ROOT, 'examples/stopwatch', f.path), path.join(dir, f.path)); }
+    const project = JSON.parse(fs.readFileSync(path.join(ROOT, 'examples/stopwatch-fpga/silinx.json'), 'utf8'));
+    for (const f of project.files) { fs.mkdirSync(path.join(dir, path.dirname(f.path)), { recursive: true }); fs.copyFileSync(path.join(ROOT, 'examples/stopwatch-fpga', f.path), path.join(dir, f.path)); }
     fs.mkdirSync(path.join(dir, path.dirname(project.constraints)), { recursive: true });
-    fs.writeFileSync(path.join(dir, project.constraints), exampleUcf('stopwatch', { board: 'nexys3' }).text);
+    fs.writeFileSync(path.join(dir, project.constraints), exampleUcf('stopwatch-fpga', { board: 'nexys3' }).text);
     const j = job();
     const r = await OF.runOpenImplementation(j, { project: { ...project, name: 'stopwatch', board: 'nexys3', device: resolveBoard('nexys3').device }, projectDir: dir, steps: ['synth', 'translate', 'map', 'par', 'trce', 'bitgen'] });
     assert.deepEqual(r.completedSteps, ['synth', 'translate', 'map', 'par', 'trce', 'bitgen', 'prombit'], j.lines.join('\n'));

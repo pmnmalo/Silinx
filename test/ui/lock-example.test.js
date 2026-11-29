@@ -23,12 +23,12 @@ uiTest('#5111 New Project from the lock example: every kind of source in the Des
   await page.waitFor((s) => document.querySelector(s)?.options.length > 1, [SEL], { what: 'Start from' });
   // (the last one shown: the System examples, after it, hidden for an FPGA project, #4702)
   const last = () => page.eval((s) => [...document.querySelector(s).options].filter((o) => !o.hidden).pop().textContent, SEL);
-  assert.equal(await last(), 'Example: lock');
+  assert.equal(await last(), 'Example: lock-fpga');
   await setLanguage(page, 'pt');
-  await page.waitFor((s) => [...document.querySelector(s).options].filter((o) => !o.hidden).pop().textContent === 'Exemplo: lock', [SEL], { what: 'Portuguese' });
+  await page.waitFor((s) => [...document.querySelector(s).options].filter((o) => !o.hidden).pop().textContent === 'Exemplo: lock-fpga', [SEL], { what: 'Portuguese' });
   await setLanguage(page, 'en');
-  await page.waitFor((s) => [...document.querySelector(s).options].filter((o) => !o.hidden).pop().textContent === 'Example: lock', [SEL], { what: 'English again' });
-  await page.fill(SEL, 'lock', { index: 0 });
+  await page.waitFor((s) => [...document.querySelector(s).options].filter((o) => !o.hidden).pop().textContent === 'Example: lock-fpga', [SEL], { what: 'English again' });
+  await page.fill(SEL, 'lock-fpga', { index: 0 });
   await page.fill('.dlg-overlay .wiz-main input[type=text]', 'Lock');
   await page.dialogButton('Next >');
   await page.waitFor(() => document.querySelector('.dlg-overlay .wiz-main h3')?.textContent === 'Project Summary');

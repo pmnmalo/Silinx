@@ -38,7 +38,7 @@ async function call(name, args = {}) {
 // blinky as a project of the workspace on the Basys 3's device, its constraints an XDC
 function blinkyProject(name, { constraints = 'constraints/top.xdc', text = XDC, ...more } = {}) {
   const dir = path.join(process.env.SILINX_WORKSPACE, name);
-  fs.cpSync(path.join(ROOT, 'examples', 'blinky'), dir, { recursive: true, filter: f => !/[\\/]build$/.test(f) });
+  fs.cpSync(path.join(ROOT, 'examples', 'blinky-fpga'), dir, { recursive: true, filter: f => !/[\\/]build$/.test(f) });
   const project = { ...JSON.parse(fs.readFileSync(path.join(dir, 'silinx.json'), 'utf8')), name, device: BASYS3, constraints, ...more };
   fs.rmSync(path.join(dir, 'constraints'), { recursive: true, force: true });
   if (text !== null) { fs.mkdirSync(path.dirname(path.join(dir, constraints)), { recursive: true }); fs.writeFileSync(path.join(dir, constraints), text); }
@@ -279,7 +279,7 @@ test('a 7-series project is implemented by Vivado (POST implement, run_process):
   assert.ok(gen.lines.includes('Scripts generated only (generateOnly). Run build/run.sh on a machine with Vivado.'));
   // a simulation model, Vivado asked for a Spartan-3E, an untrusted project
   await assert.rejects(startImplementation('Basys3Blinky', { steps: ['synth', 'postsynth'] }), /Vivado's flow has no post-synthesis simulation model/);
-  fs.cpSync(path.join(ROOT, 'examples', 'gates'), path.join(process.env.SILINX_WORKSPACE, 'Gates2'), { recursive: true });
+  fs.cpSync(path.join(ROOT, 'examples', 'gates-fpga'), path.join(process.env.SILINX_WORKSPACE, 'Gates2'), { recursive: true });
   await assert.rejects(startImplementation('Gates2', { toolchain: 'vivado' }), /^Error: AMD Vivado implements the 7-series devices of Vivado ML Standard \(the Artix-7, the Spartan-7, the Kintex-7, the Zynq-7000\), not the XC3S250E$/);
   // #3895 a Spartan-7 / Zynq-7000 project: Vivado's whatever its synthesis tool says; the Silinx toolchain or ISE asked for: refused
   // (a Zynq-7000 part with no bit database, the XC7Z030: the XC7Z010 and the XC7Z020 are the Silinx toolchain's too, #4680)
@@ -344,7 +344,7 @@ test('reports.json of a Vivado build (GET reports, get_report): the summary, eac
   const sum = await call('get_report', { project: 'VivRep' });
   assert.equal(sum.data.summary.source, 'vivado');
   // an ISE or a Silinx toolchain run has no DRC report of its own
-  fs.cpSync(path.join(ROOT, 'examples', 'gates'), path.join(process.env.SILINX_WORKSPACE, 'GatesD'), { recursive: true });
+  fs.cpSync(path.join(ROOT, 'examples', 'gates-fpga'), path.join(process.env.SILINX_WORKSPACE, 'GatesD'), { recursive: true });
   assert.equal((await call('get_report', { project: 'GatesD', report: 'drc' })).text, 'No drc report for \'GatesD\': no process has run yet (run_process implement).');
   assert.equal((await call('get_report', { project: 'GatesD', report: 'netlist' })).text, 'get_report: report: one of summary, power, timing, synthesis, map, par, pins, drc');
 });

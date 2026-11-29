@@ -164,7 +164,7 @@ async function mutated(ex, file, from, to) {
 }
 
 test('stopwatch mutated (its first digit\'s anode): the difference at clock cycle 1, replayed', async () => {
-  const { r, replays } = await mutated('stopwatch', 'sevenseg.vhd', 'level("1110") when "00"', 'level("1100") when "00"');
+  const { r, replays } = await mutated('stopwatch-fpga', 'sevenseg.vhd', 'level("1110") when "00"', 'level("1100") when "00"');
   assert.deepEqual([r.status, r.cycle, r.differs, r.warnings, r.errors], ['failed', 1, ['an'], [], []]);
   const what = `an = ${r.cycles[0].uut.an}, the reference's an = ${r.cycles[0].ref.an}`;
   assert.notEqual(r.cycles[0].uut.an, r.cycles[0].ref.an);
@@ -177,7 +177,7 @@ test('stopwatch mutated (its first digit\'s anode): the difference at clock cycl
 });
 
 test('micro80 mutated (its decimal point): the difference at clock cycle 1, replayed; no warning of ABC\'s netlists', async () => {
-  const { r, replays } = await mutated('micro80', 'sevenseg.vhd', 'dp <= not points', 'dp <= points');
+  const { r, replays } = await mutated('micro80-fpga', 'sevenseg.vhd', 'dp <= not points', 'dp <= points');
   assert.deepEqual([r.status, r.cycle, r.differs, r.cycles[0].uut.dp, r.cycles[0].ref.dp, r.warnings, r.errors], ['failed', 1, ['dp'], '0', '1', [], []]);
   assert.deepEqual(msgs(r).slice(2, 3), [['err', 'ERROR:Verify - \'micro80_top\' differs from its reference \'micro80_top_ref\' at clock cycle 1: dp = 0, the reference\'s dp = 1.']]);
   for (const [log, end] of [[replays[0], '$failure'], [replays[1], '$finish']]) {

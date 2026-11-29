@@ -54,7 +54,7 @@ const FILES = ['moduleTop top (top.vhd)', '  ucf top.ucf (constraints/top.ucf)',
 const NO_TOP = ['ucf top.ucf (constraints/top.ucf)', 'srcMem rom.mem (src/rom.mem)'];
 
 uiTest('#4609 Silinx ▸ Implement and Emulate: a Files tab after theirs, the constraints and the memory images (not the sources, #4622), under the top module or on their own with no top (#4651), opened from there, the file\'s menu; the processes back under the task\'s tab; the Design page without the constraints; in Portuguese', E, async (page) => {
-  await makeProject(env, { name: 'FF_tasks', template: 'blinky', files: { 'src/rom.mem': '00\n01\n' } });
+  await makeProject(env, { name: 'FF_tasks', template: 'blinky-fpga', files: { 'src/rom.mem': '00\n01\n' } });
   await page.setViewport(1680, 1050);
   await page.openProject('FF_tasks');
   // the Design page: the design only (#1250); no Files tab of the flow in Edit
@@ -112,7 +112,7 @@ uiTest('#4609 Silinx ▸ Implement and Emulate: a Files tab after theirs, the co
 uiTest('#4591 #4609 Silinx ▸ Implement: the constraints in the board\'s format under the top module in its Files tab, on the iCE40, ECP5, Gowin and 7-series boards', E, async (page) => {
   for (const [board, ext] of [['icebreaker', 'pcf'], ['ulx3s', 'lpf'], ['tangnano9k', 'cst'], ['basys3', 'xdc']]) {
     const name = `FF_${board}`;
-    await makeProject(env, { name, template: 'blinky', board, device: resolveBoard(board).device });
+    await makeProject(env, { name, template: 'blinky-fpga', board, device: resolveBoard(board).device });
     await page.openProject(name);
     await page.click('#task-switch .task-btn[data-task="impl"]');
     await page.click('#task-flow-files-tab');

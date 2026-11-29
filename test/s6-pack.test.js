@@ -92,7 +92,7 @@ test('latches: in the FFs only, never beside a 5FF', async () => {
 
 // (Yosys's xc6s mapping makes no F7 / F8 of a plain multiplexer: the traffic example's case statements have them)
 test('the F8MUXes of the traffic example: each with its F7AMUX, F7BMUX and four LUTs in a SLICEL (a constant input: a LUT set to it), its selects on AX / CX and BX', async () => {
-  const ex = example('traffic');
+  const ex = example('traffic-fpga');
   const nl = await netlistOf(ex.design.map(f => ({ path: f.path, lang: f.lang, text: f.text })), ex.project.top);
   const p = packed(nl);
   const f8s = p.slices.filter(x => x.f8 !== null);
@@ -192,7 +192,7 @@ endmodule`);
 test('a carry\'s sum and carry out both out of one position: the carry out by its MUX, the sum through the storage element as a gate (AND2L), alone in the slice', async () => {
   // (the clock example's 2-bit adders: a plain one takes its carry out by the next stage's sum, without the conflict; two of
   // them in Yosys 0.71's netlist, one in 0.70's, #5634)
-  const ex = example('clock');
+  const ex = example('clock-fpga');
   const nl = await netlistOf(ex.design.map(f => ({ path: f.path, lang: f.lang, text: f.text })), ex.project.top);
   const p = packed(nl);
   const g = p.slices.flatMap(sl => Object.entries(sl.pos).filter(([, q]) => q.ff === AND2L).map(([k, q]) => ({ sl, k, q })));
@@ -259,7 +259,7 @@ test('an adder\'s carry in: CYINIT on AX, DI<0> (which needed AX too) through A\
 test('LUT combining (combine: area) never takes more slices: isqrt\'s first top, whose 5FFs need the O5s a combining that empties no slice took (#2279)', async () => {
   // (the top of isqrt's first version, #1966: its digits by / 10, its reset a 2-bit shift register; 29 slices with
   // combining against 28 without, before)
-  const ex = example('isqrt'), top = fs.readFileSync(new URL('./fixtures/s6-pack/isqrt_top_2279.vhd', import.meta.url), 'utf8');
+  const ex = example('isqrt-fpga'), top = fs.readFileSync(new URL('./fixtures/s6-pack/isqrt_top_2279.vhd', import.meta.url), 'utf8');
   const nl = await netlistOf(ex.design.map(f => ({ path: f.path, lang: f.lang, text: f.path.endsWith('isqrt_top.vhd') ? top : f.text })), ex.project.top);
   const off = packed(nl), area = packed(nl, { combine: 'area' });
   assert.deepEqual([off.warnings, area.warnings], [[], []]);
@@ -277,18 +277,18 @@ test('a cell the packer has no place for: a PackError naming it', () => {
 // (#5634: Yosys 0.71's netlists, its cells in another order, one to six LUTs apart, the slices with them; clock's has two
 // such adders, uart's none)
 const EXAMPLE_PACK = {
-  gates: { slices: 1, X: 1, L: 0, M: 0, luts: 1, ffs: 0, warnings: 0 },
-  breadboard: { slices: 2, X: 1, L: 1, M: 0, luts: 3, ffs: 8, warnings: 0 },   // (#3901: a digital circuit's, its 74LS chips)
-  traffic: { slices: 31, X: 14, L: 17, M: 0, luts: 98, ffs: 58, warnings: 0 },
-  blinky: { slices: 41, X: 22, L: 19, M: 0, luts: 92, ffs: 94, warnings: 0 },   // (#3710: 53, 29, 130 with 20-bit debouncers; #3922: 102, 132 with 21-bit, 55, 31, 103, 134 with 22-bit; #4377: 2-bit, in ticks)
-  pong: { slices: 110, X: 57, L: 53, M: 0, luts: 261, ffs: 256, warnings: 0 },
-  stopwatch: { slices: 88, X: 45, L: 42, M: 1, luts: 188, ffs: 202, warnings: 0 },   // (#5654: its to_decimal a register of its value per multiplier)
-  clock: { slices: 81, X: 34, L: 47, M: 0, luts: 150, ffs: 158, warnings: 0 },
-  vga: { slices: 52, X: 22, L: 30, M: 0, luts: 132, ffs: 56, warnings: 0 },
-  isqrt: { slices: 29, X: 16, L: 13, M: 0, luts: 73, ffs: 86, warnings: 0 },
-  uart: { slices: 50, X: 31, L: 19, M: 0, luts: 139, ffs: 138, warnings: 0 },
-  micro80: { slices: 63, X: 43, L: 18, M: 2, luts: 174, ffs: 185, warnings: 0 },   // (#3710: 63, 43, 172 before its CLK_HZ)
-  lock: { slices: 55, X: 28, L: 27, M: 0, luts: 124, ffs: 157, warnings: 0 },   // (#5654: typed.cpp's 12-bit register; #5841: 57 slices, 175 FFs before)
+  'gates-fpga': { slices: 1, X: 1, L: 0, M: 0, luts: 1, ffs: 0, warnings: 0 },
+  'breadboard-fpga': { slices: 2, X: 1, L: 1, M: 0, luts: 3, ffs: 8, warnings: 0 },   // (#3901: a digital circuit's, its 74LS chips)
+  'traffic-fpga': { slices: 31, X: 14, L: 17, M: 0, luts: 98, ffs: 58, warnings: 0 },
+  'blinky-fpga': { slices: 41, X: 22, L: 19, M: 0, luts: 92, ffs: 94, warnings: 0 },   // (#3710: 53, 29, 130 with 20-bit debouncers; #3922: 102, 132 with 21-bit, 55, 31, 103, 134 with 22-bit; #4377: 2-bit, in ticks)
+  'pong-fpga': { slices: 110, X: 57, L: 53, M: 0, luts: 261, ffs: 256, warnings: 0 },
+  'stopwatch-fpga': { slices: 88, X: 45, L: 42, M: 1, luts: 188, ffs: 202, warnings: 0 },   // (#5654: its to_decimal a register of its value per multiplier)
+  'clock-fpga': { slices: 81, X: 34, L: 47, M: 0, luts: 150, ffs: 158, warnings: 0 },
+  'vga-fpga': { slices: 52, X: 22, L: 30, M: 0, luts: 132, ffs: 56, warnings: 0 },
+  'isqrt-fpga': { slices: 29, X: 16, L: 13, M: 0, luts: 73, ffs: 86, warnings: 0 },
+  'uart-fpga': { slices: 50, X: 31, L: 19, M: 0, luts: 139, ffs: 138, warnings: 0 },
+  'micro80-fpga': { slices: 63, X: 43, L: 18, M: 2, luts: 174, ffs: 185, warnings: 0 },   // (#3710: 63, 43, 172 before its CLK_HZ)
+  'lock-fpga': { slices: 55, X: 28, L: 27, M: 0, luts: 124, ffs: 157, warnings: 0 },   // (#5654: typed.cpp's 12-bit register; #5841: 57 slices, 175 FFs before)
 };
 // with LUT combining (combine: 'area'): the slices, never more than without, and the same warnings (isqrt: 29 when
 // the combining came before the storage elements, which then filled the slices it emptied again, #2636)
@@ -296,10 +296,10 @@ const EXAMPLE_PACK = {
 // (#5654: stopwatch 82 with one register of to_decimal's value, lock 57 with typed.cpp's 16-bit register)
 // (#5634, Yosys 0.71: traffic 31, blinky 40, pong 102, stopwatch 83, uart 49, micro80 63, lock 55 with 0.70's netlists)
 // (#5841: lock 56 with penalty's table in registers and typed's arguments latched)
-const EXAMPLE_AREA = { gates: 1, breadboard: 2, traffic: 28, blinky: 41, pong: 104, stopwatch: 82, clock: 76, vga: 49, isqrt: 28, uart: 48, micro80: 60, lock: 54 };
+const EXAMPLE_AREA = { 'gates-fpga': 1, 'breadboard-fpga': 2, 'traffic-fpga': 28, 'blinky-fpga': 41, 'pong-fpga': 104, 'stopwatch-fpga': 82, 'clock-fpga': 76, 'vga-fpga': 49, 'isqrt-fpga': 28, 'uart-fpga': 48, 'micro80-fpga': 60, 'lock-fpga': 54 };
 // the SLICELs and SLICEMs of night 1's netlists where an example changed since (blinky's 21-bit debouncers, #3710: 31
 // now; pong's and stopwatch's registers for the Zynq's 125 MHz, #4877; traffic's and clock's of Yosys 0.71, #5634)
-const NIGHT1 = { traffic: { L: 20 }, blinky: { L: 29 }, pong: { L: 53 }, stopwatch: { M: 0 }, clock: { L: 46 } };
+const NIGHT1 = { 'traffic-fpga': { L: 20 }, 'blinky-fpga': { L: 29 }, 'pong-fpga': { L: 53 }, 'stopwatch-fpga': { M: 0 }, 'clock-fpga': { L: 46 } };
 // map's packing of the same netlists on ISE (packages/silinx-fpga/research/s6/measured/night1.json, night 1): its SLICELs are the packer's
 // (the carry chains and the wide multiplexers); its SLICEX are a placement's, more (packages/silinx-fpga/research/s6/README.md)
 test('the packer\'s SLICELs are those of ISE\'s map on the same netlists, every example on the Nexys3 and the Atlys (night 1)', () => {
@@ -324,7 +324,7 @@ test('every example packs into legal slices for the XC6SLX16 (the slices by kind
     const p = packed(nl);
     const { slices, X, L, M, luts, ffs } = p.stats;
     assert.deepEqual({ slices, X, L, M, luts, ffs, warnings: p.warnings.length }, EXAMPLE_PACK[name], name);
-    assert.equal(p.stats.and2l, name === 'clock' ? 2 : 0, name);
+    assert.equal(p.stats.and2l, name === 'clock-fpga' ? 2 : 0, name);
     // (LUT combining: never more slices)
     const area = packed(nl, { combine: 'area' });
     assert.deepEqual([area.stats.slices, area.stats.luts, area.warnings], [EXAMPLE_AREA[name], luts, p.warnings], name);

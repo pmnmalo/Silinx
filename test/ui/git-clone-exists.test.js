@@ -21,7 +21,7 @@ function bare(name) {
   sh(dir, 'init', '--quiet', '--bare');
   sh(dir, 'symbolic-ref', 'HEAD', 'refs/heads/main');
   const seed = path.join(tmp, 'seed', name);
-  fs.cpSync(path.join(ROOT, 'examples', 'blinky'), seed, { recursive: true });
+  fs.cpSync(path.join(ROOT, 'examples', 'blinky-fpga'), seed, { recursive: true });
   sh(seed, 'init', '--quiet');
   sh(seed, 'symbolic-ref', 'HEAD', 'refs/heads/main');
   sh(seed, 'add', '-A');
@@ -171,7 +171,7 @@ uiTest('#4618 Open from GitHub Repository… onto a project of the name: Cancel,
   await page.waitNoDialog();
   assert.deepEqual(await linesSince(page, n, /Project "lab1" opened \(/), ['Cloning https://github.com/test/lab1…',
     'Project \'lab1\' replaced (the old one is in the workspace .trash folder): it had 1 uncommitted change(s).', 'Project \'lab1\' opened from the GitHub repository test/lab1.', OPENED('lab1')]);
-  assert.equal(await readWs(env, 'lab1', 'src/counter.v'), fs.readFileSync(path.join(ROOT, 'examples', 'blinky', 'src', 'counter.v'), 'utf8'));
+  assert.equal(await readWs(env, 'lab1', 'src/counter.v'), fs.readFileSync(path.join(ROOT, 'examples', 'blinky-fpga', 'src', 'counter.v'), 'utf8'));
   assert.deepEqual(trash(), ['lab1', 'lab1']);
   await page.waitFor(() => window.Silinx.project?.name === 'lab1', [], { what: 'lab1 open again' });
   assert.ok((await page.consoleText()).split('\n').filter((l) => /^Changed outside Silinx/.test(l)).every((l) => l === 'Changed outside Silinx: src/sevenseg.v.'), 'only the pulled file changed outside');

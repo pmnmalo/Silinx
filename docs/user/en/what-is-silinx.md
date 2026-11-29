@@ -12,7 +12,7 @@ It was made because the tool many courses were built on, Xilinx ISE, was discont
 ISE's Project Navigator, so the course materials still fit, and it brings its own open toolchain, so the students
 need nothing else installed. Who started it and why: [the history of Silinx](../../HISTORY.md).
 
-![Silinx: the traffic example's state diagram](../../images/hero.webp)
+![Silinx: the traffic-fpga example's state diagram](../../images/hero.webp)
 
 ## What is in it
 

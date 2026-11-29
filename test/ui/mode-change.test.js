@@ -34,7 +34,7 @@ const settled = (page) => page.waitFor(() => { const n = document.querySelector(
 const pick = async (page, mode) => { await page.click(`.dlg-overlay .kind-card[data-mode=${mode}] input`); await settled(page); };
 
 uiTest('#5755 Change Mode: blinky Board → System, its files in fpga/, nothing lost; back to Board, its System document said lost', E, async (page) => {
-  await makeProject(env, { name: 'ModeB', template: 'blinky' });
+  await makeProject(env, { name: 'ModeB', template: 'blinky-fpga' });
   await page.openProject('ModeB');
   await open(page);
   assert.deepEqual(await dlg(page), { cards: [['circuit', 'Circuit', false], ['board', 'Board', true], ['system', 'System', false]], note: [], down: false, ok: false });
@@ -61,7 +61,7 @@ uiTest('#5755 Change Mode: blinky Board → System, its files in fpga/, nothing 
 });
 
 uiTest('#5755 Change Mode: a Circuit project given a board, its constraints from the board\'s pins, no warning', E, async (page) => {
-  await makeProject(env, { name: 'ModeC', kind: 'design', files: { 'src/traffic.fsm.json': fs.readFileSync(path.join(ROOT, 'examples/traffic/src/traffic.fsm.json'), 'utf8') }, top: 'traffic' });
+  await makeProject(env, { name: 'ModeC', kind: 'design', files: { 'src/traffic.fsm.json': fs.readFileSync(path.join(ROOT, 'examples/traffic-fpga/src/traffic.fsm.json'), 'utf8') }, top: 'traffic' });
   await page.openProject('ModeC');
   await page.waitFor(() => window.Silinx.hdlToSch?.['src/traffic.vhd'], [], { what: 'its HDL' });
   await open(page);
@@ -81,7 +81,7 @@ uiTest('#5755 Change Mode: a Circuit project given a board, its constraints from
 });
 
 uiTest('#5755 Change Mode in Portuguese: its title, its words, its cards, its note', E, async (page) => {
-  await makeProject(env, { name: 'ModeP', template: 'blinky' });
+  await makeProject(env, { name: 'ModeP', template: 'blinky-fpga' });
   await page.openProject('ModeP');
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
   try {

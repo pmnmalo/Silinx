@@ -24,7 +24,7 @@ async function call(name, args = {}) {
 }
 const ok = async (name, args) => { const r = await call(name, args); assert.equal(r.isError, false, r.text); return r; };
 const fails = async (name, args, message) => { const r = await call(name, args); assert.equal(r.isError, true, r.text); assert.equal(r.text, `${name}: ${message}`); };
-const FSM = fs.readFileSync(path.join(ROOT, 'examples/traffic/src/traffic.fsm.json'), 'utf8');
+const FSM = fs.readFileSync(path.join(ROOT, 'examples/traffic-fpga/src/traffic.fsm.json'), 'utf8');
 
 const { drawingDiags, failedModule } = await import('../core/drawing-diags.js');
 const BAD = (() => { const m = JSON.parse(FSM); m.states[1].name = m.states[0].name; delete m.generatedFile; return JSON.stringify(m, null, 2); })();

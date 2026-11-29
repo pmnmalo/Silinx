@@ -85,7 +85,7 @@ test('the examples\' ports on the boards: every one of them a pin, the XDC Vivad
 test('an example\'s project on the Basys 3: its constraints the board\'s XDC, the example\'s UCF not kept', async () => {
   const P = await import('../server/projects.js');
   const r = dev.resolveBoard('basys3');
-  await P.createProject({ name: 'blinky3', template: 'blinky', device: r.device, board: 'basys3' });
+  await P.createProject({ name: 'blinky3', template: 'blinky-fpga', device: r.device, board: 'basys3' });
   const pj = await P.readProject('blinky3');
   assert.equal(pj.constraints, 'constraints/top.xdc');
   const dir = P.projectDir('blinky3');
@@ -101,7 +101,7 @@ test('an example\'s project on the Basys 3: its constraints the board\'s XDC, th
 
 test('the examples\' test projects on the 7-series (test/examples-lib.mjs, Vivado\'s, #1649): an XDC with every pin\'s standard and the clock', () => {
   assert.deepEqual(XC7_TARGETS, [{ board: 'basys3' }, { board: 'nexys-a7' }]);
-  for (const t of XC7_TARGETS) for (const name of ['blinky', 'vga']) {
+  for (const t of XC7_TARGETS) for (const name of ['blinky-fpga', 'vga-fpga']) {
     const { dir, project } = exampleProject(name, t, tmp);
     assert.equal(project.constraints, 'constraints/top.xdc', `${name} ${t.board}`);
     assert.deepEqual(fs.readdirSync(path.join(dir, 'constraints')), ['top.xdc'], `${name} ${t.board}`);

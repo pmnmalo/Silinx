@@ -29,7 +29,7 @@ test('set_process_properties: xc7_seeds in its schema, 1 or 3', () => {
 });
 
 test('set_process_properties xc7_seeds: a 7-series project\'s seeds, one by default; said with the other properties; refused on another family', async () => {
-  await ok('new_project_from_example', { name: 'a7', example: 'gates', board: 'basys3' });
+  await ok('new_project_from_example', { name: 'a7', example: 'gates-fpga', board: 'basys3' });
   const r = await ok('set_process_properties', { project: 'a7', optimization: 'fast' });
   assert.equal(r.text, 'a7: Optimization fast, FPGA start-up clock jtag, Place & Route one seed.');
   assert.deepEqual(r.data, { project: 'a7', optimization: 'fast', startupClock: 'jtag', xc7Seeds: 1 });
@@ -43,12 +43,12 @@ test('set_process_properties xc7_seeds: a 7-series project\'s seeds, one by defa
   assert.deepEqual((await P.readProject('a7')).impl, { optMode: 'Speed', optLevel: 1, startupClk: 'JtagClk' });
   await fails('set_process_properties', { project: 'a7', xc7_seeds: 2 }, 'xc7_seeds: one of 1, 3');
   await fails('set_process_properties', { project: 'a7', s6_map: 'nextpnr' }, 's6_map: the project\'s device (xc7a35tcpg236-1) is not a Spartan-6');
-  await ok('new_project_from_example', { name: 'b2', example: 'gates' });
+  await ok('new_project_from_example', { name: 'b2', example: 'gates-fpga' });
   await fails('set_process_properties', { project: 'b2', xc7_seeds: 3 }, 'xc7_seeds: the project\'s device (xc3s250ecp132-4) is not a 7-series');
 });
 
 test('run_process implement with xc7_seeds 3: blinky on the Basys 3 placed and routed with seeds 1, 2, 3, the best kept, no warnings', { timeout: 600000 }, async () => {
-  await ok('new_project_from_example', { name: 'k7', example: 'blinky', board: 'basys3' });
+  await ok('new_project_from_example', { name: 'k7', example: 'blinky-fpga', board: 'basys3' });
   await ok('set_design_properties', { project: 'k7', synth_tool: 'silinx' });
   await ok('set_process_properties', { project: 'k7', xc7_seeds: 3 });
   const r = await ok('run_process', { project: 'k7', process: 'implement', toolchain: 'silinx', log_lines: 400 });

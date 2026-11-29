@@ -32,7 +32,7 @@ function unread(hdl, lang) {
 }
 
 const SRC = {
-  // an integer square root (the example isqrt's, #1966): ap_uint arithmetic promoted to int and truncated, a sequential
+  // an integer square root (the example isqrt-fpga's, #1966): ap_uint arithmetic promoted to int and truncated, a sequential
   // module, a pointer output
   isqrt: `#include "ap_int.h"
 ap_uint<4> isqrt(ap_uint<8> n, ap_uint<5> *remainder) {

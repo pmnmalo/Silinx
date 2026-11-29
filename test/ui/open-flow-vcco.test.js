@@ -15,7 +15,7 @@ uiTest('#2816 Implement Design: LEDs with no LOC nor I/O standard named by their
   await env.server.api('PUT', '/api/toolchain', { mode: 'silinx' });
   try {
     // (blinky without its board: a board's ports all need a LOC, a device's may have none)
-    await makeProject(env, { name: 'Vcco', template: 'blinky', board: null });
+    await makeProject(env, { name: 'Vcco', template: 'blinky-fpga', board: null });
     const ucf = await readWs(env, 'Vcco', 'constraints/top.ucf');
     await writeWs(env, 'Vcco', 'constraints/top.ucf', ucf.split('\n').filter((l) => !/"led<[4-7]>"/.test(l)).join('\n'));
     await page.openProject('Vcco');

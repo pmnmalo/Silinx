@@ -35,7 +35,7 @@ async function noWarnings(page) {
 for (const [w, h] of [[820, 1180], [768, 1024]]) {
   uiTest(`narrow screen ${w}×${h}: the side panel, the schematic's panels over its canvas, no sideways scroll`, E, async (page) => {
     const pj = `Narrow_${w}`;
-    await makeProject(env, { name: pj, template: 'gates' });
+    await makeProject(env, { name: pj, template: 'gates-fpga' });
     await page.setViewport(w, h);
     await page.openProject(pj);
     // the Tasks layout: the side panel docked beside the document (at most 45 % of the width), no drawer (#1463)
@@ -92,7 +92,7 @@ for (const [w, h] of [[820, 1180], [768, 1024]]) {
 }
 
 uiTest('narrow screen 820×1180: the FSM and Petri net editors, their properties over the canvas', E, async (page) => {
-  await makeProject(env, { name: 'Narrow_fsm', template: 'traffic' });
+  await makeProject(env, { name: 'Narrow_fsm', template: 'traffic-fpga' });
   await page.setViewport(820, 1180);
   await page.openProject('Narrow_fsm');
   await page.eval(() => window.SilinxApp.openFsm('src/traffic.fsm.json'));
@@ -138,7 +138,7 @@ uiTest('narrow screen 820×1180: the FSM and Petri net editors, their properties
 for (const [w, h] of [[1180, 820], [1400, 900]]) {
   uiTest(`wide screen ${w}×${h}: the desktop layout, whatever was closed on a narrow screen`, E, async (page) => {
     const pj = `Wide_${w}`;
-    await makeProject(env, { name: pj, template: 'gates' });
+    await makeProject(env, { name: pj, template: 'gates-fpga' });
     // everything closed on a narrow screen before
     await page.eval(() => { for (const k of ['silinx.drawer', 'silinx.narrow.props', 'silinx.narrow.symbols']) localStorage.setItem(k, 'closed'); });
     await page.reload();
@@ -159,7 +159,7 @@ for (const [w, h] of [[1180, 820], [1400, 900]]) {
     assert.equal(await page.eval((d) => [...document.querySelectorAll(`${d} .narrow-only`)].filter((b) => b.getClientRects().length).length, DOC), 0);
     assert.deepEqual(await noSideScroll(page), { page: true, over: [] });
     // the FSM editor: its side panel beside the canvas
-    await makeProject(env, { name: `${pj}_t`, template: 'traffic' });
+    await makeProject(env, { name: `${pj}_t`, template: 'traffic-fpga' });
     await page.openProject(`${pj}_t`);
     await page.eval(() => window.SilinxApp.openFsm('src/traffic.fsm.json'));
     await page.waitFor((d) => document.querySelector(`${d} .fsm-editor .asm-side`)?.getClientRects().length, [DOC], { what: 'the FSM editor' });
@@ -178,8 +178,8 @@ for (const [w, h] of [[1180, 820], [1400, 900]]) {
 for (const [w, h] of [[1400, 900], [820, 1180]]) {
   uiTest(`${w}×${h}: a project opened shows the side panel and the messages, whatever was left folded (#1557)`, E, async (page) => {
     const pj = `Opened_${w}`;
-    await makeProject(env, { name: pj, template: 'gates' });
-    await makeProject(env, { name: `${pj}_b`, template: 'blinky' });
+    await makeProject(env, { name: pj, template: 'gates-fpga' });
+    await makeProject(env, { name: `${pj}_b`, template: 'blinky-fpga' });
     await page.setViewport(w, h);
     await page.openProject(pj);
     const narrow = w < 1024;
@@ -226,7 +226,7 @@ for (const [w, h] of [[1400, 900], [820, 1180]]) {
 for (const [w, h] of [[1400, 900], [820, 1180]]) {
   uiTest(`${w}×${h}: Close Project shows the side panel again, whatever was left folded (#2169)`, E, async (page) => {
     const pj = `Closed_${w}`;
-    await makeProject(env, { name: pj, template: 'gates' });
+    await makeProject(env, { name: pj, template: 'gates-fpga' });
     await page.setViewport(w, h);
     await page.openProject(pj);
     const narrow = w < 1024;
@@ -275,7 +275,7 @@ for (const [w, h] of [[1400, 900], [820, 1180]]) {
 // interface: it was folded, the page with nothing to start the emulator); the board opened folds it (its room, #1463), the
 // board closed shows it again
 uiTest('narrow screen 820×1180: Emulate with no board shows Emulate; the board folds the side panel, closed shows it (#5299)', E, async (page) => {
-  await makeProject(env, { name: 'Narrow_emu', template: 'blinky' });
+  await makeProject(env, { name: 'Narrow_emu', template: 'blinky-fpga' });
   await page.setViewport(820, 1180);
   await page.openProject('Narrow_emu');
   const from = await page.eval(() => document.querySelectorAll('#console-log .ln').length);

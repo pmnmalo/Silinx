@@ -5,4 +5,4 @@
 import { S6_EXAMPLES as EXAMPLES } from './examples-lib.mjs';
 import { examplePostSynthTests } from './sim-model-lib.mjs';
 
-examplePostSynthTests(EXAMPLES.filter(name => name !== 'vga'), { part: 'xc6slx16csg324-3', family: 'spartan6' });
+examplePostSynthTests(EXAMPLES.filter(name => name !== 'vga-fpga'), { part: 'xc6slx16csg324-3', family: 'spartan6' });

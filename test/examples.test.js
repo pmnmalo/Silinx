@@ -1,4 +1,4 @@
-// The example projects (examples/gates, breadboard, traffic, blinky, pong, stopwatch, clock, vga, isqrt, uart, micro80, lock), which also test Silinx's workflows end to
+// The example projects (examples/gates-fpga, breadboard, traffic, blinky, pong, stopwatch, clock, vga, isqrt, uart, micro80, lock), which also test Silinx's workflows end to
 // end on every device of the Silinx toolchain (Basys2-100 / 250, Nexys2-500 / 1200): each example's
 // sources read with no error or warning and no design-check message, its self-checking testbench
 // passes in Silinx's simulator with no warning, the UCF it ships is the one Silinx's board pin
@@ -36,7 +36,7 @@ for (const name of EXAMPLES) {
     assert.equal(ex.project.board, 'basys2');
     for (const t of TARGETS) assert.deepEqual(exampleUcf(name, t).unmatched, [], `${name} on ${targetName(t)}`);
     // blinky's UCF was written before the board assignment left the I/O standard at its default
-    if (name !== 'blinky') assert.equal(fs.readFileSync(path.join(ex.dir, ex.project.constraints), 'utf8'), exampleUcf(name, { board: 'basys2', variant: '250' }).text);
+    if (name !== 'blinky-fpga') assert.equal(fs.readFileSync(path.join(ex.dir, ex.project.constraints), 'utf8'), exampleUcf(name, { board: 'basys2', variant: '250' }).text);
   });
 }
 
@@ -70,8 +70,8 @@ describe('the examples on every board', { concurrency: 2 }, () => {
 // (#2517) the examples on the iCEBreaker: the display and the switches on its Pmods, vga on its PmodVGA; the ports the
 // board has no pin for (5 LEDs, 3 buttons, the PmodSWT's 4 switches), each warned, by Silinx and by nextpnr
 const LEDS = ['led[5]', 'led[6]', 'led[7]'];
-const ICE40_NO_PIN = { gates: [], breadboard: LEDS, traffic: LEDS, blinky: LEDS, pong: ['btn[3]', ...LEDS], stopwatch: ['btn[3]', ...LEDS], clock: ['btn[3]', ...LEDS],
-  vga: ['sw', 'btn[3]'], isqrt: ['sw[4]', 'sw[5]', 'sw[6]', 'sw[7]'], uart: LEDS, micro80: ['sw[4]', 'sw[5]', 'sw[6]', 'sw[7]', ...LEDS], lock: LEDS };
+const ICE40_NO_PIN = { 'gates-fpga': [], 'breadboard-fpga': LEDS, 'traffic-fpga': LEDS, 'blinky-fpga': LEDS, 'pong-fpga': ['btn[3]', ...LEDS], 'stopwatch-fpga': ['btn[3]', ...LEDS], 'clock-fpga': ['btn[3]', ...LEDS],
+  'vga-fpga': ['sw', 'btn[3]'], 'isqrt-fpga': ['sw[4]', 'sw[5]', 'sw[6]', 'sw[7]'], 'uart-fpga': LEDS, 'micro80-fpga': ['sw[4]', 'sw[5]', 'sw[6]', 'sw[7]', ...LEDS], 'lock-fpga': LEDS };
 describe('the examples on the iCE40\'s board', { concurrency: 2 }, () => {
   for (const name of EXAMPLES) {
     for (const t of ICE40_TARGETS.map(x => exampleBoard(name, x))) {
@@ -84,7 +84,7 @@ describe('the examples on the iCE40\'s board', { concurrency: 2 }, () => {
         assert.match(log, new RegExp(`Bitstream: build/${project.top}\\.bin \\(104090 bytes, icepack\\)`));
         // a clocked example: the board's 12 MHz met
         const clocked = /set_frequency clk 12/.test(fs.readFileSync(path.join(dir, project.constraints), 'utf8'));
-        assert.equal(clocked, name !== 'gates');
+        assert.equal(clocked, name !== 'gates-fpga');
         if (clocked) assert.match(log, /Clock clk\S*: [\d.]+ MHz \(met, 12 MHz asked\)/);
         const no = ICE40_NO_PIN[name];
         assert.deepEqual(job.lines.filter(l => /warning/i.test(l)).sort(), [

@@ -182,7 +182,7 @@ test('related tests: the repository — the bit database, a device description, 
   }
   const dev = relatedTests(files, ['packages/silinx-fpga/devices/xc3s500efg320-4.json.gz']).unit;
   for (const t of ['packages/silinx-fpga/test/fpga-device.test.js', 'test/open-flow.test.js', 'packages/silinx-fpga/test/s3e-devices.test.js']) assert.ok(dev.includes(t), t);
-  const ex = relatedTests(files, ['examples/gates/silinx.json']).unit;
+  const ex = relatedTests(files, ['examples/gates-fpga/silinx.json']).unit;
   for (const t of ['test/examples.test.js', 'test/gates-example.test.js']) assert.ok(ex.includes(t), t);
   // the measurements a research tool reads; a test's fixture
   assert.ok(relatedTests(files, ['packages/silinx-fpga/research/s3e-bitstream/measured/fix-28-pad-delays.json']).unit.includes('packages/silinx-fpga/test/iob-reg.test.js'));

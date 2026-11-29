@@ -53,7 +53,7 @@ const TRIES = [
 for (const T of TRIES) {
   uiTest(`#5276 ${T.what}'s Try it: held behind another document tab and while the page is hidden, on again when seen; Keep running runs on`, E, async (page) => {
     const name = `Hid_${T.ed}`;
-    await makeProject(env, { name, template: 'lock' });
+    await makeProject(env, { name, template: 'lock-fpga' });
     await page.openProject(name);
     await page.eval(() => window.SilinxApp.openFile('src/top.vhd'));
     await page.eval((f) => window.SilinxApp.openFile(f), T.file);
@@ -115,7 +115,7 @@ for (const T of TRIES) {
 
 // (its clock not started: held with no frame to cancel; the old code threw an uncaught TypeError, raf() 0 called)
 uiTest('#5276 the schematic\'s Try it with its clock not running: hidden and shown again, no error; Run then runs', E, async (page) => {
-  await makeProject(env, { name: 'HidSchIdle', template: 'lock' });
+  await makeProject(env, { name: 'HidSchIdle', template: 'lock-fpga' });
   await page.openProject('HidSchIdle');
   await page.eval(() => window.SilinxApp.openFile('src/top.vhd'));
   await page.eval(() => window.SilinxApp.openFile('src/control.sch.json'));

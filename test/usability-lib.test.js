@@ -100,7 +100,7 @@ test('usability: the schematic\'s invariants: a sound drawing holds them all, it
   assert.deepEqual(nets(d), ['U1.I port:a', 'U1.O U2.I', 'U2.O port:y']);
   assert.deepEqual(hdlErrors(d), []);
   // the gates example as shipped
-  const gates = JSON.parse(fs.readFileSync(path.join(ROOT, 'examples/gates/src/gates.sch.json'), 'utf8'));
+  const gates = JSON.parse(fs.readFileSync(path.join(ROOT, 'examples/gates-fpga/src/gates.sch.json'), 'utf8'));
   assert.deepEqual(schInvariants(gates), {});
   assert.deepEqual(danglingEnds(gates), [], 'its net names\' stubs are no loose ends');
   assert.equal(nets(gates).length, 22);
@@ -144,7 +144,7 @@ test('usability: the junction dots: where three branches meet, wires\' and a pin
 
 test('usability: the circuit\'s invariants: the breadboard example holds them; a wire come off, a loose end, a short said', async () => {
   const { circInvariants, circDangling, circDetached, circNets, circHdlErrors, circDiagnostics } = await import('./usability/lib/circ-invariants.js');
-  const m = JSON.parse(fs.readFileSync(path.join(ROOT, 'examples/breadboard/src/breadboard.circ.json'), 'utf8'));
+  const m = JSON.parse(fs.readFileSync(path.join(ROOT, 'examples/breadboard-fpga/src/breadboard.circ.json'), 'utf8'));
   assert.deepEqual(circInvariants(m), {});
   assert.deepEqual(circDangling(m), []);
   assert.deepEqual(circDiagnostics(m), []);
@@ -363,7 +363,7 @@ const apart = (list, min, what) => list.forEach((a, i) => list.slice(i + 1).forE
 const unique = (names, what) => assert.equal(new Set(names.map((x) => x.toLowerCase())).size, names.length, `${what}: a name twice: ${names}`);
 
 test('usability: the state diagram\'s random steps (traffic): the same from a seed; states in free room, names unique, the initial state kept; the check and the HDL sound', () => {
-  const doc = example('traffic/src/traffic.fsm.json');
+  const doc = example('traffic-fpga/src/traffic.fsm.json');
   soundRuns('fsm', FSM_VOCAB, fsmModel, doc, {
     tolerate: fsmTolerate,
     each(m, at) {
@@ -379,7 +379,7 @@ test('usability: the state diagram\'s random steps (traffic): the same from a se
 });
 
 test('usability: the ASM chart\'s random steps (the lock\'s timer): the same from a seed; boxes apart, exits to state boxes, names unique; Validate and the HDL sound', () => {
-  const doc = example('lock/src/timer.asm.json');
+  const doc = example('lock-fpga/src/timer.asm.json');
   const base = new Set(doc.edges.map((e) => `${e.from}.${e.port}>${e.to}`));
   soundRuns('asm', ASM_VOCAB, asmModel, doc, {
     tolerate: asmTolerate,
@@ -398,7 +398,7 @@ test('usability: the ASM chart\'s random steps (the lock\'s timer): the same fro
 });
 
 test('usability: the Petri net\'s random steps (the lock\'s alarm): the same from a seed; nodes apart, names unique, tokens within capacity, no two arcs the same way, arcs back drawn; Check and the HDL sound', () => {
-  const doc = example('lock/src/alarm.pn.json');
+  const doc = example('lock-fpga/src/alarm.pn.json');
   let back = 0;
   soundRuns('pn', PN_VOCAB, pnModel, doc, {
     each(m, at) {
@@ -414,7 +414,7 @@ test('usability: the Petri net\'s random steps (the lock\'s alarm): the same fro
 });
 
 test('usability: the truth table\'s random steps (the traffic lamps): the same from a seed; each step\'s table as core\'s (shapeTable, the expressions\' columns), the HDL sound', () => {
-  const doc = normalizeTable(example('traffic/src/lamps.bool.json'));
+  const doc = normalizeTable(example('traffic-fpga/src/lamps.bool.json'));
   soundRuns('tt', TT_VOCAB, ttModel, doc, { each: (m, at) => { for (const o of m.outputs) assert.match(m.table[o], new RegExp(`^[01X]{${1 << m.inputs.length}}$`), `${at}: ${o}`); } });
   // each step's model against core's own table for the same step (its Inputs and Outputs boxes' shapeTable, an
   // expression's parseExpr and exprColumn): the model computed apart from it, the same
@@ -500,7 +500,7 @@ test('usability: the hierarchy\'s kit: the instances out of date; a schematic\'s
 const exampleFiles = (ex) => fs.readdirSync(path.join(ROOT, 'examples', ex, 'src')).map((f) => ({ path: `src/${f}`, text: fs.readFileSync(path.join(ROOT, 'examples', ex, 'src', f), 'utf8') }));
 
 test('usability: the Board Emulator\'s reference: the stopwatch\'s display read as a person reads it, its time the design\'s counter; its buttons at rest until set; a display read leaves the time where it is', () => {
-  const ref = boardReference(exampleFiles('stopwatch'), 'stopwatch', { generics: { CS: 5, STABLE: 4, REFRESH: 3 }, watch: ['an', 'seg', 'dp'] });
+  const ref = boardReference(exampleFiles('stopwatch-fpga'), 'stopwatch', { generics: { CS: 5, STABLE: 4, REFRESH: 3 }, watch: ['an', 'seg', 'dp'] });
   ref.run(40);
   assert.equal(ref.value('btn'), '0000');
   assert.equal(displayText(displayOf(ref, { refresh: 3 })), ' 0.00');
@@ -526,7 +526,7 @@ test('usability: the Board Emulator\'s reference: the uart\'s RX frames (core\'s
   // (the frames of core/uart.js, the terminal's: the same levels at the same cycles)
   const frames = serialFrames([0x48, 0x0D], { at: 100, bitCycles: BIT });
   assert.deepEqual(frames.map((f) => [f.cycle, f.level]), uartFrames([0x48, 0x0D], BIT).slice(0, -1).map((f) => [100 + f.dt, f.level]));
-  const ref = boardReference(exampleFiles('uart'), 'uart', { generics: { CLK_HZ: BIT * 9600, STABLE: 4, REFRESH: 3 }, watch: ['tx', 'an', 'seg', 'dp'], idle: { rx: 1 } });
+  const ref = boardReference(exampleFiles('uart-fpga'), 'uart', { generics: { CLK_HZ: BIT * 9600, STABLE: 4, REFRESH: 3 }, watch: ['tx', 'an', 'seg', 'dp'], idle: { rx: 1 } });
   assert.equal(ref.value('rx'), '1');
   for (const f of frames) { ref.run(f.cycle); ref.set('rx', null, f.level); }
   ref.run(100 + 5 * 10 * BIT);
@@ -535,16 +535,16 @@ test('usability: the Board Emulator\'s reference: the uart\'s RX frames (core\'s
   assert.equal(ref.value('led'), '00001101');
   assert.equal(displayText(displayOf(ref, { refresh: 3 })), '02.0d');
   // (a TX line with no stop bit: the frame's error)
-  const cut = boardReference(exampleFiles('uart'), 'uart', { generics: { CLK_HZ: BIT * 9600, STABLE: 4, REFRESH: 3 }, watch: ['tx'], idle: { rx: 1 } });
+  const cut = boardReference(exampleFiles('uart-fpga'), 'uart', { generics: { CLK_HZ: BIT * 9600, STABLE: 4, REFRESH: 3 }, watch: ['tx'], idle: { rx: 1 } });
   cut.run(30 * BIT);
   assert.deepEqual(serialOf(cut, { bitCycles: BIT }), []);
 });
 
 test('usability: the Board Emulator\'s reference: the vga\'s first frame found from its sync pulses, the picture its comment draws (the white frame, eight bars, the square in their opposite colours), its timing; the square held elsewhere', () => {
   const watch = ['vga_hsync', 'vga_vsync', 'vga_red', 'vga_green', 'vga_blue'];
-  const ref = boardReference(exampleFiles('vga'), 'vga', { watch });
+  const ref = boardReference(exampleFiles('vga-fpga'), 'vga', { watch });
   const f = vgaFrameOf(ref);
-  // (the picture from examples/vga/src/vga.vhd's comment: white, yellow, cyan, green, magenta, red, blue, black bars of
+  // (the picture from examples/vga-fpga/src/vga.vhd's comment: white, yellow, cyan, green, magenta, red, blue, black bars of
   // 80 pixels; red the low 3 bits, green the next 3, blue the top 2; the square 32 pixels from (304, 224), inverted)
   const BARS = [0xFF, 0xFC, 0x1F, 0x1C, 0xE3, 0xE0, 0x03, 0x00].map((v) => (v >> 5) | (((v >> 2) & 7) << 3) | ((v & 3) << 6));
   const row = (y, sx = 304, sy = 224) => {
@@ -561,13 +561,13 @@ test('usability: the Board Emulator\'s reference: the vga\'s first frame found f
   assert.deepEqual([f.lineUs.toFixed(2), f.hsyncUs.toFixed(2)], ['32.00', '3.84']);
   assert.equal(vgaSummary({ frameHz: 59.5238, lineUs: 32, lines: 525 }), '640×480 · 59.52 Hz · line 32.00 µs · 525 lines');
   // the square's corner held at the right edge: drawn there
-  const moved = boardReference(exampleFiles('vga'), 'vga', { watch });
+  const moved = boardReference(exampleFiles('vga-fpga'), 'vga', { watch });
   moved.force('sx', 608);
   assert.deepEqual(vgaFrameOf(moved).rows.slice(220, 260), Array.from({ length: 40 }, (_, k) => row(220 + k, 608)));
 });
 
 test('usability: I/O Pin Planning\'s kit: a UCF\'s pins and its clock\'s period; the table\'s status line and the pins marked as given twice', () => {
-  const ex = ucfPins(fs.readFileSync(path.join(ROOT, 'examples/stopwatch/constraints/top.ucf'), 'utf8'));
+  const ex = ucfPins(fs.readFileSync(path.join(ROOT, 'examples/stopwatch-fpga/constraints/top.ucf'), 'utf8'));
   assert.equal(Object.keys(ex.pins).length, 26);
   assert.deepEqual([ex.pins.clk, ex.pins['led<0>'], ex.pins.dp, ex.periods], ['B8', 'M5', 'N13', { clk: '20 ns' }]);
   assert.deepEqual(ucfPins('NET "a" LOC = P1 ;\nNET "a" PERIOD = 10 ns ;\n'), { pins: { a: 'P1' }, periods: { a: '10 ns' } });

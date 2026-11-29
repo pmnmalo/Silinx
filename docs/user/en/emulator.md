@@ -7,7 +7,7 @@ press the buttons, and watch the LEDs, the 7-segment displays and the VGA monito
 board needed, and nothing to install: it works in the browser, on a tablet too. On a phone the board is fitted to the
 screen's width, and its switches and buttons are repeated under it, large enough for a finger.
 
-![The stopwatch example on an emulated Basys2](../../images/emulator-basys2.webp)
+![The stopwatch-fpga example on an emulated Basys2](../../images/emulator-basys2.webp)
 
 The *Emulate* task opens it on the project's top module. Emulate's side panel shows the project, its device and its top
 module, with the emulation's processes under it: I/O Pin Planning, and Emulate with its models.
@@ -22,9 +22,9 @@ and the Arty S7's 4-digit display, LEDs and switches past their own), which the 
 on a breadboard under the board, each module named with its Pmods, and emulated as the board's own parts; the toolbar's
 menu hides it (*Modules on the headers*).
 
-| A Nexys3 and its VGA monitor (the vga example) | An iCEBreaker and its Pmods (the clock example) |
+| A Nexys3 and its VGA monitor (the vga-fpga example) | An iCEBreaker and its Pmods (the clock-fpga example) |
 |---|---|
-| ![The vga example on an emulated Nexys3](../../images/emulator-nexys3.webp) | ![The clock example on an emulated iCEBreaker](../../images/emulator-icebreaker.webp) |
+| ![The vga-fpga example on an emulated Nexys3](../../images/emulator-nexys3.webp) | ![The clock-fpga example on an emulated iCEBreaker](../../images/emulator-icebreaker.webp) |
 
 ## What it shows
 

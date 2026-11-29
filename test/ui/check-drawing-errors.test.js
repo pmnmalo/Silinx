@@ -12,7 +12,7 @@ before(async () => { env = await setupUi(); });
 after(async () => { await env?.teardown?.(); });
 const E = () => env;
 
-const BAD = (() => { const m = JSON.parse(fs.readFileSync(path.join(ROOT, 'examples/traffic/src/traffic.fsm.json'), 'utf8')); m.states[1].name = m.states[0].name; return JSON.stringify(m); })();
+const BAD = (() => { const m = JSON.parse(fs.readFileSync(path.join(ROOT, 'examples/traffic-fpga/src/traffic.fsm.json'), 'utf8')); m.states[1].name = m.states[0].name; return JSON.stringify(m); })();
 const WHY = 'Two states are named \'CARS\' (letter case does not count)';
 
 for (const [kind, label, error] of [

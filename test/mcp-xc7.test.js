@@ -37,7 +37,7 @@ test('list_devices: the Basys 3 and the Nexys A7, Artix-7 and its XC7A35T, marke
 });
 
 test('set_design_properties: the Basys 3, its pins written as an XDC, the example\'s UCF not converted, no flow yet', async () => {
-  await ok('new_project_from_example', { name: 'b1', example: 'blinky' });
+  await ok('new_project_from_example', { name: 'b1', example: 'blinky-fpga' });
   const r = await ok('set_design_properties', { project: 'b1', board: 'basys3', update_constraints: true });
   // (no "no flow" warning: the Artix-7 is AMD Vivado's, #1649)
   const warnings = ['WARNING: this device\'s constraints are XDC: constraints/top.xdc is the project\'s now, constraints/top.ucf was not converted.'];
@@ -72,8 +72,8 @@ test('new_project, new_project_from_example and new_source on the 7-series: XDC 
   const e = await ok('new_project', { name: 'a7', board: 'nexys-a7' });
   assert.match(e.text, /^Empty project 'a7' made: nexys-a7 \(xc7a100tcsg324-1\)\. /);
   assert.deepEqual([(await P.readProject('a7')).constraints, (await P.readProject('a7')).device.family], ['constraints/top.xdc', 'artix7']);
-  const ex = await ok('new_project_from_example', { name: 'v3', example: 'vga', board: 'basys3' });
-  assert.match(ex.text, /^Project 'v3' made from the example vga: top vga, basys3 \(xc7a35tcpg236-1\)\. /);
+  const ex = await ok('new_project_from_example', { name: 'v3', example: 'vga-fpga', board: 'basys3' });
+  assert.match(ex.text, /^Project 'v3' made from the example vga-fpga: top vga, basys3 \(xc7a35tcpg236-1\)\. /);
   const dir = P.projectDir('v3');
   assert.deepEqual(fs.readdirSync(path.join(dir, 'constraints')), ['top.xdc']);
   assert.match(fs.readFileSync(path.join(dir, 'constraints/top.xdc'), 'utf8'), /\nset_property -dict \{ PACKAGE_PIN N19 IOSTANDARD LVCMOS33 \} \[get_ports \{vga_red\[2\]\}\]\n/);
@@ -91,7 +91,7 @@ test('new_project, new_project_from_example and new_source on the 7-series: XDC 
 // (#3146) the Silinx toolchain's 7-series back end, asked for (toolchain silinx): from HDL to the .bit as the interface runs
 // it, its reports the Design Summary's; no trust needed (it runs in Silinx's own process, as the other open flows)
 test('run_process with the Silinx toolchain on the Basys 3: synth_xilinx, nextpnr, the .bit from its FASM; the reports, the timing nextpnr\'s estimate', async () => {
-  await ok('new_project_from_example', { name: 'o3', example: 'blinky', board: 'basys3' });
+  await ok('new_project_from_example', { name: 'o3', example: 'blinky-fpga', board: 'basys3' });
   const r = await ok('run_process', { project: 'o3', process: 'bitstream', toolchain: 'silinx' });
   assert.deepEqual([r.data.toolchain, r.data.ok, r.data.errors, r.data.warnings], ['silinx', true, [], []]);
   assert.match(r.text, /\nProcess "bitstream" of <top> completed successfully \(Silinx toolchain\)\.$/);
@@ -116,7 +116,7 @@ test('run_process with the Silinx toolchain on the Basys 3: synth_xilinx, nextpn
 // (#3146, #2674: what Design Properties offers) the Artix-7's synthesis tool: AMD Vivado, its default, or the Silinx toolchain,
 // whose 7-series back end its processes then run, as the interface's; Vivado not for another family
 test('set_design_properties: the Artix-7\'s synthesis tool, vivado or silinx; run_process then runs the project\'s', async () => {
-  await ok('new_project_from_example', { name: 'c3', example: 'gates', board: 'basys3' });
+  await ok('new_project_from_example', { name: 'c3', example: 'gates-fpga', board: 'basys3' });
   const s = await ok('set_design_properties', { project: 'c3', synth_tool: 'silinx' });
   assert.equal(s.text, 'Device set to xc7a35t-1-cpg236 (board basys3); synthesis tool silinx.');
   const r = await ok('run_process', { project: 'c3', process: 'implement' });
@@ -134,7 +134,7 @@ test('set_design_properties: the Artix-7\'s synthesis tool, vivado or silinx; ru
 // cells; nextpnr's routed design, its sites' cells made those again, core/xc7-routed.js; simulated with Silinx's models of them),
 // as the interface lists them; AMD Vivado's flow none, the post-translate and post-map ones none
 test('#4362 the Artix-7\'s models with the Silinx toolchain: run_process post_synthesis_model and post_par_model, simulate model postsynth and postpar; refused with AMD Vivado\'s flow', { timeout: 900000 }, async () => {
-  await ok('new_project_from_example', { name: 'm3', example: 'gates', board: 'basys3' });
+  await ok('new_project_from_example', { name: 'm3', example: 'gates-fpga', board: 'basys3' });
   const vivado = 'AMD Vivado\'s flow makes no post-synthesis simulation model of the Artix-7 (the Silinx toolchain\'s makes its post-synthesis and post-place & route ones: toolchain \'silinx\', or the project\'s synthesis tool Silinx): simulate the behavioral model';
   await fails('simulate', { project: 'm3', model: 'postsynth', generate: true, time_ns: 100 }, vivado);
   await fails('run_process', { project: 'm3', process: 'post_synthesis_model' }, vivado);
@@ -165,7 +165,7 @@ test('#4362 the Artix-7\'s models with the Silinx toolchain: run_process post_sy
 // Properties locks it; run_process runs Vivado whatever the project said, the Silinx toolchain asked for refused with the
 // interface's message
 test('#3895 set_design_properties and run_process on the Spartan-7, the Kintex-7 and the Zynq-7000\'s other parts: Vivado alone', async () => {
-  await ok('new_project_from_example', { name: 's7', example: 'blinky', board: 'basys3' });
+  await ok('new_project_from_example', { name: 's7', example: 'blinky-fpga', board: 'basys3' });
   await ok('set_design_properties', { project: 's7', synth_tool: 'silinx' });
   // (from the Artix-7's Silinx toolchain: Vivado's; an XDC still; no "no flow" warning)
   const r = await ok('set_design_properties', { project: 's7', board: 'none', part: 'xc7s50', package: 'csga324', speed: '-1' });
@@ -196,7 +196,7 @@ test('#3895 the Arty S7 and the Zybo Z7: list_devices, new_project_from_example,
   const all = await ok('list_devices');
   assert.match(all.text, /\n {2}arty-s7: Digilent Arty S7 \(50 xc7s50csga324-1, the default; 25 xc7s25csga324-1\) \[experimental: AMD Vivado's flow\]\n {2}zybo-z7: Digilent Zybo Z7 \(20 xc7z020clg400-1, the default; 10 xc7z010clg400-1\) \[experimental: AMD Vivado's flow\]\n {2}arty-z7: Digilent Arty Z7 \(20 xc7z020clg400-1, the default; 10 xc7z010clg400-1\) \[experimental: AMD Vivado's flow\]\n/);
   assert.deepEqual(all.data.boards.filter(b => b.experimental && !/^de/.test(b.id)).map(b => b.id), ['basys3', 'nexys-a7', 'arty-s7', 'zybo-z7', 'arty-z7']);
-  const e = await ok('new_project_from_example', { name: 'a7s', example: 'blinky', board: 'arty-s7' });
+  const e = await ok('new_project_from_example', { name: 'a7s', example: 'blinky-fpga', board: 'arty-s7' });
   const pj = await P.readProject('a7s');
   // (no synthesis tool written: the device's, AMD Vivado, as the Basys 3's)
   assert.deepEqual([pj.device, pj.synthTool, pj.constraints], [{ family: 'spartan7', part: 'xc7s50', package: 'csga324', speed: '-1' }, undefined, 'constraints/top.xdc']);
@@ -219,7 +219,7 @@ test('#3895 the Arty S7 and the Zybo Z7: list_devices, new_project_from_example,
 // (#4682) the Arty Z7: an example's project on its Z7-10, its pins the board's (an XDC with no configuration property), built by
 // the Silinx toolchain to its .bit (its PL: no processing system), no warning
 test('#4682 the Arty Z7: new_project_from_example on its Z7-10, its XDC; run_process with the Silinx toolchain to its .bit, no warning', async () => {
-  const e = await ok('new_project_from_example', { name: 'az7', example: 'blinky', board: 'arty-z7', variant: '10' });
+  const e = await ok('new_project_from_example', { name: 'az7', example: 'blinky-fpga', board: 'arty-z7', variant: '10' });
   assert.ok(!/WARNING/.test(e.text), e.text);
   const pj = await P.readProject('az7');
   // (the variant's device; the variant itself not kept, as the Zybo Z7's)

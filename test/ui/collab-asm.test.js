@@ -27,7 +27,7 @@ const until = async (fn, what, ms = 10000) => { for (const t = Date.now(); ;) { 
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 
 uiTest('#3183 an ASM chart edited live by the owner and an editor: a box moved and a state renamed at once on both sides, written with its HDL, each one\'s Undo their own; Portuguese', E, async (page) => {
-  await makeProject(env, { name: 'LiveAsm', template: 'blinky' });
+  await makeProject(env, { name: 'LiveAsm', template: 'blinky-fpga' });
   await page.openProject('LiveAsm');
   await page.eval((p) => window.SilinxApp.openFile(p), F);
   await page.waitFor(() => !!window.Silinx.active?.asmEditor, [], { what: 'the chart open' });

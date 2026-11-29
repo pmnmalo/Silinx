@@ -56,7 +56,7 @@ test('ila-scan.py through adepttool (stand-ins): a capture armed, polled and rea
 
 test('the MCP tool capture on blinky: the samples around the trigger, build/capture.json by the probes\' paths; its refusals', { skip, timeout: 300000 }, async () => {
   const ok = async (name, args) => { const r = await call(name, args); assert.equal(r.isError, false, r.text); return r; };
-  await ok('new_project_from_example', { name: 'b', example: 'blinky' });
+  await ok('new_project_from_example', { name: 'b', example: 'blinky-fpga' });
   const none = await call('capture', { project: 'b' });
   assert.equal(none.text, 'capture: the project \'b\' has no capture (capture_settings sets one, then Implement and program the board)');
   await ok('capture_settings', { project: 'b', probes: ['u_knight.count', 'u_knight.dir'], clock: 'clk', depth: 16, pre: 2, trigger: { combine: 'and', conditions: [{ probe: 'u_knight.dir', op: 'rise' }] } });
@@ -84,7 +84,7 @@ test('the MCP tool capture with no adepttool: says how to install it', async () 
   fs.writeFileSync(path.join(process.env.SILINX_CONFIG_DIR, 'config.json'), JSON.stringify({ mode: 'silinx', paths: { adepttool: path.join(tmp, 'none') } }));
   try {
     const ok = async (name, args) => { const r = await call(name, args); assert.equal(r.isError, false, r.text); return r; };
-    await ok('new_project_from_example', { name: 'n', example: 'blinky' });
+    await ok('new_project_from_example', { name: 'n', example: 'blinky-fpga' });
     await ok('capture_settings', { project: 'n', probes: ['led'], clock: 'clk', depth: 16, trigger: {} });
     assert.equal((await call('capture', { project: 'n' })).text, 'capture: The capture reads the board through adepttool, which is not installed: run scripts/install-adepttool.sh.');
   } finally { fs.writeFileSync(path.join(process.env.SILINX_CONFIG_DIR, 'config.json'), JSON.stringify({ mode: 'silinx', ...cfg })); }

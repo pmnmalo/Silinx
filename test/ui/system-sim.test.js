@@ -22,7 +22,7 @@ const TERM = { id: 'term', kind: 'terminal', interfaces: [{ name: 'serial', kind
 const doc = (nodes, links) => JSON.stringify({ format: 'silinx-system', version: 2, name: 'uart_avr', nodes, links }, null, 2);
 
 async function systemProject(name, system) {
-  await makeProject(env, { name, template: 'uart', files: { 'uart_avr.sys.json': system, 'fw/echo.hex': intelHex(echoProgram()) } });
+  await makeProject(env, { name, template: 'uart-fpga', files: { 'uart_avr.sys.json': system, 'fw/echo.hex': intelHex(echoProgram()) } });
   const pj = await env.server.api('GET', `/api/projects/${name}`);
   delete pj.fileTree;
   await env.server.api('PUT', `/api/projects/${name}`, { ...pj, profile: 'system', board: null, constraints: null, top: null });

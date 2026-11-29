@@ -66,7 +66,7 @@ test('#5754 the examples and the test designs: a System example in System mode, 
       assert.equal(modeOf(pj), want, `${dir}/${n}`);
     }
   }
-  assert.equal(modeOf(JSON.parse(fs.readFileSync(path.join(ROOT, 'examples', 'gates', 'silinx.json'), 'utf8'))), 'board');
+  assert.equal(modeOf(JSON.parse(fs.readFileSync(path.join(ROOT, 'examples', 'gates-fpga', 'silinx.json'), 'utf8'))), 'board');
   for (const n of SYSTEM_EXAMPLES) assert.equal(modeOf(JSON.parse(fs.readFileSync(path.join(ROOT, 'examples', n, 'silinx.json'), 'utf8'))), 'system', n);
 });
 

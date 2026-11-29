@@ -1,4 +1,4 @@
-// Usability (#5148): the schematic's wires as a person draws and moves them, on the gates example (examples/gates):
+// Usability (#5148): the schematic's wires as a person draws and moves them, on the gates example (examples/gates-fpga):
 // symbols placed from the palette, wires drawn pin to pin, a T-junction on a wire, a loose end left; segments and
 // symbols dragged with their wires (rubber band); a symbol's width and inputs changed in Properties. After every step
 // the drawing's invariants (lib/sch-invariants.js), the wires still attached, the nets; Check Schematic's warnings
@@ -21,7 +21,7 @@ let n = 0;
 /** A session on a fresh copy of the gates example, its schematic open. */
 async function gates(page, title) {
   const name = `UsabGates${++n}`;
-  await makeProject(env, { name, template: 'gates' });
+  await makeProject(env, { name, template: 'gates-fpga' });
   await page.openProject(name);
   const s = new SchSession(page, env, { file: FILE, title });
   await s.open('src/gates.sch.json');

@@ -31,7 +31,7 @@ before(async () => {
   fs.mkdirSync(bare);
   sh(bare, 'init', '--quiet', '--bare');
   const seed = path.join(tmp, 'seed');
-  fs.cpSync(path.join(ROOT, 'examples', 'blinky'), seed, { recursive: true });
+  fs.cpSync(path.join(ROOT, 'examples', 'blinky-fpga'), seed, { recursive: true });
   sh(seed, 'init', '--quiet');
   sh(seed, 'add', '-A');
   sh(seed, 'commit', '--quiet', '-m', 'Starter');
@@ -88,7 +88,7 @@ test('git_clone, git_status, git_commit, git_push, git_pull, git_log: a Classroo
 });
 
 test('git_init and the failures: their message and hint; a URL that is not GitHub\'s; a pull that conflicts', async () => {
-  await ok('new_project_from_example', { name: 'mine', example: 'gates' });
+  await ok('new_project_from_example', { name: 'mine', example: 'gates-fpga' });
   assert.equal((await ok('git', { action: 'status', project: 'mine' })).text, '\'mine\' is not in a git repository (git init makes one).');
   await fails('git', { action: 'commit', project: 'mine', message: 'x' }, 'the project \'mine\' is not in a git repository\nHint: Store Project in a GitHub Repository… puts it in one, or Open from GitHub Repository… opens a project from GitHub.');
   assert.equal((await ok('git', { action: 'init', project: 'mine' })).text, 'Repository made for \'mine\'; .gitignore written.');
@@ -120,7 +120,7 @@ test('git_init and the failures: their message and hint; a URL that is not GitHu
 // a merge left in conflict by git itself (outside Silinx): git_status lists the conflicts first and counts them, as
 // Changes… does (#4581); its data keeps git's order
 test('#4581 git_status: the files in conflict first and counted, as Changes… lists them', async () => {
-  await ok('new_project_from_example', { name: 'clash', example: 'gates' });
+  await ok('new_project_from_example', { name: 'clash', example: 'gates-fpga' });
   await ok('git', { action: 'init', project: 'clash' });
   const dir = path.join(ws, 'clash'), vhd = path.join(dir, 'src', 'gates.vhd');
   const text = fs.readFileSync(vhd, 'utf8');
@@ -145,7 +145,7 @@ test('#3363 git_init sets only a remote the user\'s settings name (mcp.remotes);
   fs.mkdirSync(remote);
   sh(remote, 'init', '--quiet', '--bare');
   const NOT = 'remote: local/Theirs9 is not among the repositories the user lets the MCP server set (mcp.remotes in config.json: "owner/repo" or "owner/*"); the user sets another in the interface (File ▸ Git ▸ Store Project in a GitHub Repository…)';
-  await ok('new_project_from_example', { name: 'out', example: 'gates' });
+  await ok('new_project_from_example', { name: 'out', example: 'gates-fpga' });
   try {
     // no setting: refused, nothing made
     await fails('git', { action: 'init', project: 'out', remote }, NOT);
@@ -157,7 +157,7 @@ test('#3363 git_init sets only a remote the user\'s settings name (mcp.remotes);
     assert.equal((await ok('git', { action: 'init', project: 'out', remote })).text, `Repository made for 'out', its remote ${remote}; .gitignore written.`);
     // (a project without a remote set by the user: none for git_push)
     fs.writeFileSync(cfg, JSON.stringify({ mcp: { remotes: ['local/*'] } }));
-    await ok('new_project_from_example', { name: 'out2', example: 'gates' });
+    await ok('new_project_from_example', { name: 'out2', example: 'gates-fpga' });
     assert.match((await ok('git', { action: 'init', project: 'out2', remote: path.join(tmp, 'lab1.git') })).text, /^Repository made for 'out2', its remote /);
     // (a setting of config.json only: the page cannot change it)
     const T = await import('../server/toolchain.js');
@@ -184,7 +184,7 @@ test('#3363 git_init sets only a remote the user\'s settings name (mcp.remotes);
 test('#3194 #4237 git_checks: what GitHub said of the branch\'s upstream (a Classroom assignment\'s verdicts); no remote, nothing pushed; a fine-grained token', async () => {
   const { fakeGitHub } = await import('./fake-github.mjs');
   const GH = await import('../server/git-github.js');
-  await ok('new_project_from_example', { name: 'chk', example: 'gates' });
+  await ok('new_project_from_example', { name: 'chk', example: 'gates-fpga' });
   await ok('git', { action: 'init', project: 'chk' });
   await fails('git', { action: 'checks', project: 'chk' }, 'the repository has no remote (origin)\nHint: Store Project in a GitHub Repository… with the repository\'s address sets it.');
   const bare2 = path.join(tmp, 'chk.git');

@@ -279,7 +279,7 @@ test('simulate_drawing: a circuit\'s logic probes in each step (#3900); no wavef
 });
 
 test('a circuit as an FPGA top (#3901): the breadboard example synthesized and built by run_process, no warning; a bus label by edit_circuit, a vector port, a bit missing its error', async () => {
-  await ok('new_project_from_example', { name: 'bb', example: 'breadboard' });
+  await ok('new_project_from_example', { name: 'bb', example: 'breadboard-fpga' });
   const run = await ok('run_process', { project: 'bb', process: 'bitstream', toolchain: 'silinx' });
   assert.deepEqual(run.data.warnings, []);
   assert.ok(fs.existsSync(path.join(tmp, 'ws', 'bb', 'build', 'breadboard.bit')));

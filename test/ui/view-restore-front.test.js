@@ -16,7 +16,7 @@ const warnings = async (page) => (await page.consoleText()).split('\n').map((l) 
 const settled = (page) => page.eval(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(r, 400)))));
 
 uiTest('#5627 a document opened while the project\'s kept view reopens (its Design Summary held: a loaded machine) stays in front, the Design Summary behind it', E, async (page) => {
-  await makeProject(env, { name: 'FrontKept', template: 'gates' });
+  await makeProject(env, { name: 'FrontKept', template: 'gates-fpga' });
   const p = await env.newPage(env.server.url);
   const held = [];
   const off = p.cdp.on((m) => { if (m.sessionId === p.sessionId && m.method === 'Fetch.requestPaused') held.push(m.params.requestId); });

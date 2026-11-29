@@ -63,20 +63,20 @@ const BUDGETS = {
   blinky: { design: () => fixture('blinky'), luts: 70, muxes: 16, slices: 78 },
   // the example project (stock: 104 slices; XST: 104 LUTs, 99 slices; with its display, #983: 120 LUTs, 0 MUXF,
   // 221 carry, 131 FFs, 117 slices; XST: 157 LUTs)
-  'examples/blinky': { design: () => example('blinky'), luts: 132, muxes: 5, slices: 129 },
+  'examples/blinky-fpga': { design: () => example('blinky-fpga'), luts: 132, muxes: 5, slices: 129 },
   // the other examples (the game: state machine, display; the stopwatch: block RAM, multipliers)
   // (pong, 15.10.16, balanced with the LUT delays (#78): 311 LUTs instead of 275, 11.2 ns estimated instead of 12.4)
-  'examples/pong': { design: () => example('pong'), luts: 340, muxes: 68, slices: 300 },
-  'examples/stopwatch': { design: () => example('stopwatch'), luts: 255, muxes: 62, slices: 243 },
-  'examples/clock': { design: () => example('clock'), luts: 230, muxes: 87, slices: 256 },
+  'examples/pong-fpga': { design: () => example('pong-fpga'), luts: 340, muxes: 68, slices: 300 },
+  'examples/stopwatch-fpga': { design: () => example('stopwatch-fpga'), luts: 255, muxes: 62, slices: 243 },
+  'examples/clock-fpga': { design: () => example('clock-fpga'), luts: 230, muxes: 87, slices: 256 },
   // the VGA picture: counters and comparisons (15.10.23: 163 LUTs, 0 MUXF, 219 carry, 53 FFs, 157 slices; with the
   // visible area in flip-flops (#461): 166 LUTs, 0 MUXF, 213 carry, 56 FFs, 154 slices)
-  'examples/vga': { design: () => example('vga'), luts: 180, muxes: 4, slices: 173 },
+  'examples/vga-fpga': { design: () => example('vga-fpga'), luts: 180, muxes: 4, slices: 173 },
   // the pedestrian crossing (state diagram, truth table, timer, display; 15.10.12: 114 LUTs, 22 MUXF, 73
   // slices; 15.10.16, balanced once more for depth (#52): 94 LUTs, 32 MUXF, 68 slices, 7.1 ns estimated
   // instead of 7.9; raised by Yosys 0.70 (#368): 94 LUTs, 32 MUXF, 68 slices with 0.68, 108 LUTs, 13 MUXF,
   // 67 slices with 0.70)
-  'examples/traffic': { design: () => example('traffic'), luts: 110, muxes: 35, slices: 75 },
+  'examples/traffic-fpga': { design: () => example('traffic-fpga'), luts: 110, muxes: 35, slices: 75 },
   fsm: { design: () => fixture('fsm'), luts: 14, muxes: 4, slices: 10 },
   adder: { design: () => fixture('adder'), luts: 72, muxes: 2, slices: 63 },
   // shift registers: the fixed chains in SRL16E (15.10.2: 63 slices; in flip-flops 79; XST about 9
@@ -95,12 +95,12 @@ for (const [name, b] of Object.entries(BUDGETS)) {
 }
 
 test('stopwatch: its lap memory is a block RAM, its divisions by 10, 100 and 1000 three multipliers', { timeout: 120000 }, async () => {
-  const r = await synth(example('stopwatch'));
+  const r = await synth(example('stopwatch-fpga'));
   assert.deepEqual([r.util.blockRam, r.util.multipliers, r.util.distributedRam], [1, 3, 0]);
 });
 
 test('blinky: (1 << level) - 1 of a 3-bit level is a table, not a 32-bit subtracter (the longest carry chain is a 20-bit counter)', { timeout: 120000 }, async () => {
-  const r = await synth(example('blinky'));
+  const r = await synth(example('blinky-fpga'));
   assert.match(r.files['top_syn.v'], /function automatic \[31:0\] tab\d+\(input \[2:0\] i\)/);
   assert.equal(longestChain(r.nl), 19);   // the prescaler's 20-bit counter (50 MHz / 80): 19 MUXCY and their carry in; the
   // debouncers' 2 bits since #4377 (their 22 bits, #3922, the longest before)
@@ -149,7 +149,7 @@ for (const name of ['srl', 'dram', 'bram_sp', 'bram_dp', 'bram_prim', 'mult']) {
 // research/synth-quality/README.md); a button's synchroniser among them (it should be flip-flops)
 test('a 2-stage chain (the stopwatch\'s button synchroniser) stays in flip-flops, a 3-stage one is an SRL16E and its last stage a flip-flop (#51, #502)', { timeout: 120000 }, async () => {
   const fs = await import('node:fs');
-  const text = fs.readFileSync(new URL('../examples/stopwatch/src/debounce.vhd', import.meta.url), 'utf8').replace('1_000_000', '20');
+  const text = fs.readFileSync(new URL('../examples/stopwatch-fpga/src/debounce.vhd', import.meta.url), 'utf8').replace('1_000_000', '20');
   const { compile, elaborate } = await import('../core/compile.js');
   const { synthesizeOpen } = await import('../core/synth-front.js');
   const { yosysNode } = await import('../packages/silinx-fpga/src/synth-open-node.js');

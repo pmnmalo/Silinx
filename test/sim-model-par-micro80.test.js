@@ -4,4 +4,4 @@
 import { test } from 'node:test';
 import { exampleTimesim } from './timesim-lib.mjs';
 
-test('example micro80: its test bench passes on the post-place & route model with its timing (SDF), VHDL and Verilog (#122)', { timeout: 1800000 }, () => exampleTimesim('micro80'));
+test('example micro80: its test bench passes on the post-place & route model with its timing (SDF), VHDL and Verilog (#122)', { timeout: 1800000 }, () => exampleTimesim('micro80-fpga'));

@@ -201,7 +201,7 @@ touch "$W/done"
  *  | or , ('blinky|pong', 'blinky,pong'), in parentheses or not, a name matched whole between ^ and $ ('^(blinky|pong)$'),
  *  at the name's start after ^ alone, at its end before $ alone, anywhere with neither; anything else an error. */
 export function nameFilter(filter) {
-  const m = /^(\^?)(\(?)(\w+(?:[|,]\w+)*)(\)?)(\$?)$/.exec(filter);
+  const m = /^(\^?)(\(?)([\w-]+(?:[|,][\w-]+)*)(\)?)(\$?)$/.exec(filter);
   if (!m || !m[2] !== !m[4]) throw new Error(`--filter: examples' names separated by | or , (as '^(blinky|pong)$'), not ${filter}`);
   const names = m[3].split(/[|,]/);
   const start = m[1] === '^', end = m[5] === '$';

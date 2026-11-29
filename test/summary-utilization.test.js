@@ -83,7 +83,7 @@ test('#4512 MCP get_report summary: designSummary.utilization, the family\'s row
   for (const [board, rows, names] of [['basys2', S3E, [...S3E.map(r => r[0]), 'Number of RAMB16s', 'Number of MULT18X18SIOs', 'Number of DCMs']],
     ['icebreaker', ICE40, ICE40.map(r => r[0])], ['tangnano9k', GOWIN, GOWIN.map(r => r[0])]]) {
     const name = `u-${board}`;
-    await call('new_project_from_example', { name, example: 'blinky' });
+    await call('new_project_from_example', { name, example: 'blinky-fpga' });
     // (blinky's board is the Basys2)
     if (board !== 'basys2') await call('set_design_properties', { project: name, board, update_constraints: true });
     fs.mkdirSync(path.join(P.projectDir(name), 'build'), { recursive: true });

@@ -28,7 +28,7 @@ const ran = (page) => page.waitFor(() => /^isim:/.test(window.Silinx.active?.id 
 for (const [w, h] of [[375, 812], [430, 932]]) {
   uiTest(`#5121 phone ${w}×${h}: Simulate's side panel the Panels pane, the waves the Document pane, the waves by touch`, E, async (page) => {
     await page.setViewport(w, h);
-    await makeProject(env, { name: `PhoneSim_${w}`, template: 'gates' });
+    await makeProject(env, { name: `PhoneSim_${w}`, template: 'gates-fpga' });
     await page.openProject(`PhoneSim_${w}`);
     // Simulate, nothing simulated: its side panel (what to simulate), the whole width
     await page.tap('#task-tabs .task-btn[data-task="sim"]');
@@ -82,7 +82,7 @@ for (const [w, h] of [[375, 812], [430, 932]]) {
 
 uiTest('#5121 phone: Emulate with no board open starts on its side panel; at 768 px Simulate as before', E, async (page) => {
   await page.setViewport(390, 844);
-  await makeProject(env, { name: 'PhoneEmu', template: 'gates' });
+  await makeProject(env, { name: 'PhoneEmu', template: 'gates-fpga' });
   await page.openProject('PhoneEmu');
   await page.tap('#task-tabs .task-btn[data-task="emu"]');
   await page.waitFor(() => document.documentElement.dataset.task === 'emu', [], { what: 'Emulate' });

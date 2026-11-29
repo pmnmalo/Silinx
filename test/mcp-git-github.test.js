@@ -21,7 +21,7 @@ async function call(name, args = {}) {
 }
 const ok = async (name, args) => { const r = await call(name, args); assert.equal(r.isError, false, r.text); assert.ok(!r.text.includes(gh.token)); return r; };
 const fails = async (name, args, message) => { const r = await call(name, args); assert.equal(r.isError, true); assert.equal(r.text, `${name}: ${message}`); };
-const BLINKY = path.join(ROOT, 'examples', 'blinky');
+const BLINKY = path.join(ROOT, 'examples', 'blinky-fpga');
 const filesOf = (dir, base = '') => Object.fromEntries(fs.readdirSync(path.join(dir, base), { withFileTypes: true }).flatMap((e) => {
   const rel = base ? `${base}/${e.name}` : e.name;
   return e.isDirectory() ? Object.entries(filesOf(dir, rel)) : [[rel, fs.readFileSync(path.join(dir, rel), 'utf8')]];
@@ -79,7 +79,7 @@ test('git_clone, git_status, git_commit (pushed at once), git_push, git_pull and
 });
 
 test('git_init on an empty GitHub repository, its first commit; no token said with its hint; the routes the same back end', async () => {
-  await ok('new_project_from_example', { name: 'fresh', example: 'gates' });
+  await ok('new_project_from_example', { name: 'fresh', example: 'gates-fpga' });
   assert.equal((await ok('git', { action: 'status', project: 'fresh' })).text, '\'fresh\' is not in a git repository (git init makes one).');
   // (the repositories the MCP may set, #3363)
   fs.writeFileSync(path.join(process.env.SILINX_CONFIG_DIR, 'config.json'), JSON.stringify({ mcp: { remotes: ['pmalo/*'] } }));
@@ -130,7 +130,7 @@ test('#3194 #4237 git_checks through GitHub\'s API: the last pushed commit\'s ch
   const asked = gh.requests.filter(q => q.url.includes('check-runs'));
   assert.ok(asked.length >= 3 && asked.every(q => q.headers.authorization === `Bearer ${gh.token}` && !q.url.includes(gh.token)));
   // (a project not in a repository)
-  await ok('new_project_from_example', { name: 'loose', example: 'gates' });
+  await ok('new_project_from_example', { name: 'loose', example: 'gates-fpga' });
   await fails('git', { action: 'checks', project: 'loose' }, 'the project \'loose\' is not in a git repository\nHint: Store Project in a GitHub Repository… puts it in one, or Open from GitHub Repository… opens a project from GitHub.');
 });
 

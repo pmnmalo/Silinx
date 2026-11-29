@@ -1,4 +1,4 @@
-// The blinky example (examples/blinky, the third example): the knight rider and binary counter on the LEDs,
+// The blinky example (examples/blinky-fpga, the third example): the knight rider and binary counter on the LEDs,
 // and the steps of the LED pattern counted on the 4-digit 7-segment display (#983): a BCD counter
 // (src/bcd_counter.vhd, 0000 to 9999 and around) shown by the clock example's display driver (src/sevenseg.v,
 // multiplexed, one digit per ms). The project's sources; the UCF has the display's pins on every board; the
@@ -16,19 +16,19 @@ import { boardGenericValues } from '../core/board-generics.js';
 import { resolveBoard } from '../server/devices.js';
 import { BOARDS } from '../server/boards.js';
 
-const ex = example('blinky');
+const ex = example('blinky-fpga');
 const read = (f) => fs.readFileSync(path.join(ex.dir, f), 'utf8');
 
 test('blinky: the project (top top, test bench tb_top, Basys2, mixed VHDL / Verilog), its sources', () => {
   assert.deepEqual([ex.project.name, ex.project.top, ex.project.simTop, ex.project.board, ex.project.device.part, ex.project.preferredLanguage],
-    ['blinky', 'top', 'tb_top', 'basys2', 'xc3s250e', 'vhdl']);
+    ['blinky-fpga', 'top', 'tb_top', 'basys2', 'xc3s250e', 'vhdl']);
   assert.deepEqual(ex.project.files.map((f) => `${f.path}:${f.lang}:${f.role}`), [
     'src/counter.v:verilog:design', 'src/knight.vhd:vhdl:design', 'src/speed_ctrl.vhd:vhdl:design', 'src/bcd_counter.vhd:vhdl:design',
     'src/sevenseg.v:verilog:design', 'src/top.vhd:vhdl:design', 'sim/tb_top.vhd:vhdl:sim',
   ]);
   // the display is the clock example's (only its header comment differs: the example is complete by itself)
   const body = (t) => t.replace(/^(\/\/.*\n)+/, '');
-  assert.equal(body(read('src/sevenseg.v')), body(fs.readFileSync(path.join(example('clock').dir, 'src/sevenseg.v'), 'utf8')));
+  assert.equal(body(read('src/sevenseg.v')), body(fs.readFileSync(path.join(example('clock-fpga').dir, 'src/sevenseg.v'), 'utf8')));
 });
 
 test('blinky: the display\'s pins in the UCF it ships (Basys2) and in the board pin assignment of every device', () => {
@@ -40,7 +40,7 @@ test('blinky: the display\'s pins in the UCF it ships (Basys2) and in the board 
   }
   const loc = (text, net) => text.match(new RegExp(`^NET "${net}" +LOC = "(\\w+)"`, 'm'))?.[1];
   for (const t of TARGETS) {
-    const u = exampleUcf('blinky', t);
+    const u = exampleUcf('blinky-fpga', t);
     assert.deepEqual(u.unmatched, [], `${targetName(t)}`);
     // the other boards' displays: other pins (the Nexys2's anodes F17 H17 C18 F15, its segments L18 F18 D17 D16 G14
     // J17 H14, dp C17; the Nexys3's from its master UCF; the Atlys's on its VHDCI connector, #732)
@@ -54,7 +54,7 @@ test('blinky: the display\'s pins in the UCF it ships (Basys2) and in the board 
 });
 
 test('blinky: the test bench passes (the LEDs, the speed buttons, the display\'s count, pause, wrap and reset)', { timeout: 120000 }, async () => {
-  const r = await runTestbench('blinky');
+  const r = await runTestbench('blinky-fpga');
   assert.ok(r.passed, r.log.join('\n'));
   assert.deepEqual(r.warnings, []);
 });
@@ -70,7 +70,7 @@ for (const [what, file, from, to, message] of MUTANTS) {
   test(`blinky: the test bench fails on ${what}`, { timeout: 120000 }, async () => {
     const text = read(file);
     assert.ok(text.includes(from), `${file}: ${from}`);
-    const r = await runTestbench('blinky', { edit: { [file]: text.replace(from, to) } });
+    const r = await runTestbench('blinky-fpga', { edit: { [file]: text.replace(from, to) } });
     assert.equal(r.passed, false);
     assert.match(r.log.join('\n'), message);
   });

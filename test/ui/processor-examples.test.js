@@ -53,7 +53,7 @@ async function make(page, { name, example, tab, l = L.en, type = 'pic24' }) {
 uiTest('#5874 New Project: Start from\'s examples by Board Type: the FPGA\'s; the Explorer 16/32\'s the FPGA examples\' designs; the other processors\' none yet', E, async (page) => {
   await toName(page, 'fpga');
   const fpga = await startFrom(page);
-  assert.ok(fpga.includes('gates') && fpga.includes('lock') && !fpga.some(v => /-pic24$/.test(v) || v === 'uart-avr'), fpga.join());
+  assert.ok(fpga.includes('gates-fpga') && fpga.includes('lock-fpga') && !fpga.some(v => /-pic24$/.test(v) || v === 'uart-avr'), fpga.join());
   await cancel(page);
   for (const [type, names] of Object.entries(PROCESSOR_EXAMPLES)) {
     await toName(page, type);

@@ -52,7 +52,7 @@ test('new_project on the DE0-CV: its constraints top.qsf with the board\'s pins;
 });
 
 test('set_design_properties: the DE10-Lite, its pins written as a QSF, the example\'s UCF not converted, Quartus its synthesis tool', async () => {
-  await ok('new_project_from_example', { name: 'b1', example: 'blinky' });
+  await ok('new_project_from_example', { name: 'b1', example: 'blinky-fpga' });
   const r = await ok('set_design_properties', { project: 'b1', board: 'de10-lite', update_constraints: true });
   assert.equal(r.text.split('\n')[0], 'WARNING: this device\'s constraints are QSF: constraints/top.qsf is the project\'s now, constraints/top.ucf was not converted.');
   assert.match(r.text, /\nDevice set to 10M50DAF484C7G \(board de10-lite\); synthesis tool quartus; constraints\/top\.qsf written from the de10-lite's pins\.$/);
