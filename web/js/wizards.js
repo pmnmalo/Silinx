@@ -8,6 +8,7 @@ import { h, dialog, confirmDlg, toast } from './ui.js';
 import { S, app } from './app.js';
 import { appLog, commandError } from './console.js';   // (the application's lines, under every filter, #4729)
 import { THIRD_PARTY } from '/core/third-party.js';
+import { systemsOn } from '/core/build-channel.js';
 import { drawnHdlPath, isView } from '/core/view-hdl.js';
 import { IMPORT_SOURCE_ROLES, assignImported, importSourceFile, importSourcePath } from '/core/import-source.js';
 import { importAcceptOf, importRefusal } from '/core/source-types.js';
@@ -711,13 +712,22 @@ function componentsNode() {
     h('div', { style: { maxHeight: '160px', overflow: 'auto' } }, tbl));
 }
 
+// About's paragraphs (#6329): what Silinx is, the Systems' clause only where systemsOn() (core/build-channel.js), each a
+// text node of its own (translated one by one, web/js/i18n-general.js)
+const ABOUT_LAB = 'A digital and embedded systems lab for teaching, from logic gates on a breadboard to a design on a real board: VHDL and Verilog projects, or design and simulation projects with no FPGA; schematics, FSM and ASM charts, truth tables and Karnaugh maps, Petri nets and breadboard circuits, each tried live and making its HDL; module and test bench wizards; simulation with waveforms; a board emulator; FPGA builds with the Silinx toolchain (Spartan-3E, Spartan-6, iCE40, ECP5, Gowin, GateMate, 7-series and Zynq) or, optionally, with Xilinx ISE 14.7, AMD Vivado and Intel Quartus; processor boards: Arduino, Raspberry Pi Pico, ESP32, PIC24 and the Zynq\'s Cortex-A9;';
+const ABOUT_SYSTEMS = ' systems of several boards linked, simulated and emulated together;';
+const ABOUT_PROGRAM = ' the board programmed from the browser over USB too.';
+const ABOUT_TOOLS = 'Synthesis, place & route and bitstream generation use the Silinx toolchain (Yosys, nextpnr and Silinx\'s bitstream writers; icepack, ecppack and gmpack for the iCE40, ECP5 and GateMate), or, if installed, Xilinx ISE 14.7, AMD Vivado or Intel Quartus. Xilinx, ISE, ISim, iMPACT, Spartan and Vivado are trademarks of AMD; Quartus is Intel\'s; Silinx is an independent project, not affiliated with or endorsed by AMD or Intel.';
+const aboutText = () => [ABOUT_LAB, ...(systemsOn() ? [ABOUT_SYSTEMS] : []), ABOUT_PROGRAM];
+
 export function aboutDialog() {
   return dialog({
     title: `About ${PRODUCT}`, width: 520,
     body: h('div', { style: { display: 'flex', gap: '16px' } },
       h('div', { style: { width: '64px', height: '64px', background: '#c4161c', color: '#fff', font: 'bold 40px Arial', display: 'flex', alignItems: 'center', justifyContent: 'center', borderRadius: '8px' } }, 'S'),
       h('div', {}, h('div', { style: { fontSize: '16px', fontWeight: 'bold' } }, PRODUCT_FULL), h('div', {}, `Version ${VERSION}`),
-        h('p', {}, 'Digital design platform for Xilinx FPGAs (Spartan-3/3A/3E/6, Virtex-4/5/6, 7-series with ISE 14.7) and the Lattice iCE40 and ECP5, made for teaching: mixed VHDL/Verilog projects; schematics with live simulation; FSM and ASM state machine editors; Boolean algebra: truth tables, expressions and Karnaugh maps; module and test bench wizards; behavioural and netlist simulation with waveforms; a board emulator; synthesis, place & route and bitstreams with the Silinx toolchain (the Basys2, Nexys2, Nexys3, Atlys, iCEBreaker and ULX3S boards) or with ISE 14.7; programming of the FPGA and its Platform Flash, also from the browser over USB.'),
+        // what Silinx is (#6329, as the README and the user's guide say it, #6131); Systems only where the build has them
+        h('p', {}, ...aboutText()),
         h('p', { style: { fontStyle: 'italic' } }, 'Silinx was developed for educational purposes, specifically to support the teaching of Digital Systems, because AMD/Xilinx discontinued support for Xilinx ISE a long time ago.'),
         h('table', { class: 'about-info', style: { borderSpacing: '0 3px', margin: '6px 0 10px' } },
           h('tr', {}, h('td', { style: { paddingRight: '10px', verticalAlign: 'top', fontWeight: 'bold' } }, 'Project:'),
@@ -739,7 +749,7 @@ export function aboutDialog() {
         h('p', { class: 'hint' }, 'This program comes with ABSOLUTELY NO WARRANTY. Source code: ', link(`https://github.com/${REPOSITORY}`, `github.com/${REPOSITORY}`), '.'),
         h('p', { class: 'hint' }, 'Using Silinx in a course? ', link(WHO_URL, 'Tell us who you are'), '.'),
         componentsNode(),
-        h('p', { style: { color: 'var(--grey-4)' } }, 'Synthesis, place & route and bitstream generation use the Silinx toolchain (Yosys, nextpnr, and the bitstream writer of Silinx, icepack for the iCE40 or ecppack for the ECP5) for the Basys2, Nexys2, Nexys3, Atlys, iCEBreaker and ULX3S boards, or the Xilinx ISE 14.7 command-line tools. Xilinx, ISE, ISim, iMPACT and Spartan are trademarks of AMD/Xilinx; Silinx is an independent project, not affiliated with or endorsed by AMD/Xilinx.'))),
+        h('p', { style: { color: 'var(--grey-4)' } }, ABOUT_TOOLS))),
     buttons: [{ label: 'OK', primary: true, value: true }],
   });
 }
