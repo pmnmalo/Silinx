@@ -1,0 +1,30 @@
+{
+  "format": "silinx-circuit",
+  "version": 1,
+  "name": "bench",
+  "lang": "vhdl",
+  "parts": [
+    {
+      "id": "M1",
+      "type": "esp32-devkitc",
+      "x": 0,
+      "y": 0,
+      "label": "esp"
+    },
+    {
+      "id": "F1",
+      "type": "fpga-basys2",
+      "x": 40,
+      "y": 0,
+      "label": "fpga"
+    }
+  ],
+  "wires": [],
+  "cables": [
+    {
+      "id": "serial",
+      "a": "esp.UART2",
+      "b": "fpga.uart"
+    }
+  ]
+}

@@ -29,20 +29,21 @@ const WARN = "serial: uno's D1, a 5 V output, drives fpga's rx (pin J3), a 3.3 V
 
 test('#5488 the uart-avr example: its System at the root, each node\'s files in its folder', async () => {
   await P.createProject({ name: 'ua', template: 'uart-avr' });
-  assert.deepEqual(await tree('ua'), ['fpga/debounce.vhd', 'fpga/sevenseg.vhd', 'fpga/uart.ucf', 'fpga/uart.vhd', 'fpga/uart_rx.vhd', 'fpga/uart_tx.vhd', 'uart_avr.sys.json', 'uno/hello.asm', 'uno/hello.hex']);
+  assert.deepEqual(await tree('ua'), ['bench/bench.circ.json', 'fpga/debounce.vhd', 'fpga/sevenseg.vhd', 'fpga/uart.ucf', 'fpga/uart.vhd', 'fpga/uart_rx.vhd', 'fpga/uart_tx.vhd', 'uart_avr.sys.json', 'uno/hello.asm', 'uno/hello.hex']);
   const s = await doc('ua');
-  assert.deepEqual([s.version, s.nodes.map(n => [n.id, n.lang, n.firmware ?? n.module])], [2, [['uno', 'c', 'uno/hello.hex'], ['fpga', 'vhdl', 'uart']]]);
+  assert.deepEqual([s.version, s.nodes.map(n => [n.id, n.lang, n.firmware ?? n.module])], [2, [['uno', 'c', 'uno/hello.hex'], ['fpga', 'vhdl', 'uart'], ['bench', undefined, undefined]]]);
 });
 
 test('#5488 a node renamed: its folder renamed, its firmware\'s path and silinx.json\'s entries with it; checked as before', async () => {
   const r = await edit('ua', [{ action: 'change_node', node: 'uno', fields: { id: 'avr' } }, { action: 'change_node', node: 'fpga', fields: { id: 'board' } }]);
   assert.equal(r.isError, false, r.text);
   const warn = WARN.replace("uno's", "avr's").replace("fpga's", "board's");
-  assert.deepEqual(r.text.split('\n'), ['change_node avr', 'change_node board', 'folder uno/ renamed avr/', 'folder fpga/ renamed board/',
+  assert.deepEqual(r.text.split('\n'), ['change_node avr', 'change_node board', 'folder uno/ renamed avr/', 'folder fpga/ renamed board/', 'bench/bench.circ.json: its boards and cables follow uno → avr, fpga → board',   // (its bench's, #6328)
+   
     `WARNING: ${warn}`, 'Process "Check System" of uart_avr.sys.json completed successfully with 1 warning(s).']);
-  assert.deepEqual(await tree('ua'), ['avr/hello.asm', 'avr/hello.hex', 'board/debounce.vhd', 'board/sevenseg.vhd', 'board/uart.ucf', 'board/uart.vhd', 'board/uart_rx.vhd', 'board/uart_tx.vhd', 'uart_avr.sys.json']);
+  assert.deepEqual(await tree('ua'), ['avr/hello.asm', 'avr/hello.hex', 'bench/bench.circ.json', 'board/debounce.vhd', 'board/sevenseg.vhd', 'board/uart.ucf', 'board/uart.vhd', 'board/uart_rx.vhd', 'board/uart_tx.vhd', 'uart_avr.sys.json']);
   // (its constraints file's path too, #5581)
-  assert.deepEqual((await doc('ua')).nodes.map(n => [n.id, n.firmware ?? n.module, n.constraints ?? null]), [['avr', 'avr/hello.hex', null], ['board', 'uart', 'board/uart.ucf']]);
+  assert.deepEqual((await doc('ua')).nodes.map(n => [n.id, n.firmware ?? n.module, n.constraints ?? null]), [['avr', 'avr/hello.hex', null], ['board', 'uart', 'board/uart.ucf'], ['bench', undefined, null]]);
   assert.deepEqual((await P.readProject('ua')).files.map(f => f.path).sort(), ['board/debounce.vhd', 'board/sevenseg.vhd', 'board/uart.vhd', 'board/uart_rx.vhd', 'board/uart_tx.vhd']);
   // (renamed back and forth in one call: nothing moved)
   const same = await edit('ua', [{ action: 'change_node', node: 'avr', fields: { id: 'x' } }, { action: 'change_node', node: 'x', fields: { id: 'avr' } }]);
@@ -59,16 +60,22 @@ test('#5488 a folder that cannot be renamed (one of that name there): an error, 
 });
 
 test('#5488 a node removed: its folder kept and said, or moved to the trash (delete_folders)', async () => {
+  // (a board of the bench, #6328: not removed in the System; its board and cable deleted on the bench first)
+  const onBench = await edit('ua', [{ action: 'remove_node', node: 'avr' }]);
+  assert.deepEqual([onBench.isError, onBench.text], [true, 'edit_system: edit 0 (remove_node): avr is a board of the bench bench/bench.circ.json: delete it there (nothing written)']);
+  const offBench = async (project) => ok('edit_circuit', { project, path: 'bench/bench.circ.json', operations: [{ op: 'delete', id: 'serial' }, { op: 'delete', id: 'M1' }] });
+  await offBench('ua');
   const kept = await edit('ua', [{ action: 'remove_node', node: 'avr' }]);
   assert.equal(kept.isError, false, kept.text);
   assert.deepEqual(kept.text.split('\n').slice(0, 2), ['remove_node avr', 'folder avr/ of the removed node avr kept (delete_folders moves it to the trash)']);
   assert.ok((await tree('ua')).includes('avr/hello.hex'));
   await P.createProject({ name: 'ub', template: 'uart-avr' });
+  await offBench('ub');
   const gone = await edit('ub', [{ action: 'remove_node', node: 'uno' }], { delete_folders: true });
   assert.equal(gone.isError, false, gone.text);
   const [, line] = gone.text.split('\n');
   assert.match(line, /^folder uno\/ moved to the trash \(\.trash\/ub-\d+\/uno\)$/);
-  assert.deepEqual((await tree('ub')).filter(f => !f.startsWith('fpga/')), ['uart_avr.sys.json']);
+  assert.deepEqual((await tree('ub')).filter(f => !f.startsWith('fpga/')), ['bench/bench.circ.json', 'uart_avr.sys.json']);
   assert.ok(fs.existsSync(path.join(P.workspaceDir(), line.match(/\((.+)\)$/)[1], 'hello.hex')), 'in the trash, to be moved back by hand');
 });
 
@@ -122,7 +129,7 @@ test('#5488 new_source in a System project: the first FPGA node\'s folder, its b
   assert.equal(await made({ name: 'util', type: 'c_source', location: 'uno' }), 'uno/util.c');
   assert.equal(await made({ name: 'fw', type: 'assembly', node: 'uno' }), 'uno/fw.asm');
   assert.equal(await made({ name: 'adder', node: 'fpga' }), 'fpga/adder.v');
-  await refused({ name: 'x', node: 'nope' }, 'node: no node \'nope\' in the System (uno, fpga)');
+  await refused({ name: 'x', node: 'nope' }, 'node: no node \'nope\' in the System (uno, fpga, bench)');
   await refused({ name: 'x', node: 'uno', location: 'fpga' }, 'location: not in the node uno\'s folder');
 });
 

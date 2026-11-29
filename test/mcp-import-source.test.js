@@ -146,7 +146,7 @@ test('#5873 import_source in a System: each node its device\'s files, in its fol
   assert.equal((await P.readProject('sys')).constraints ?? null, null);   // (a node's constraints its own)
   await fails('import_source', { project: 'sys', files: ['inv.vhd'], node: 'uno' }, 'files: inv.vhd: not a file of an AVR (Arduino) (.ino, .c, .cc, .cpp, .cxx, .h, .hh, .hpp, .S, .asm, .hex, .json)');
   await fails('import_source', { project: 'sys', files: ['main.py'], node: 'fpga' }, 'files: main.py: not a file of an FPGA (.v, .sv, .vh, .vhd, .vhdl, .ucf, .mem, .hex, .c, .cpp, .h, .hpp, .json)');
-  await fails('import_source', { project: 'sys', files: ['main.py'], node: 'nope' }, 'node: no node \'nope\' in the System (uno, fpga)');
+  await fails('import_source', { project: 'sys', files: ['main.py'], node: 'nope' }, 'node: no node \'nope\' in the System (uno, fpga, bench)');
   await fails('import_source', { project: 'p', files: ['inv.vhd'], node: 'fpga' }, 'node: a System project\'s node');
   assert.deepEqual((await P.fileTree('sys')).filter(f => /main\.py$|uno\/inv/.test(f)), []);
 });

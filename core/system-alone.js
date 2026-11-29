@@ -6,12 +6,13 @@
 // whose boards do not all run is not run. Each replacement is said, one warning a link. Isomorphic module.
 import { partDef } from './circuit-parts.js';
 import { boardNodeId } from './system-circuit.js';
+import { withCableLinks, withoutBareBenches } from './circuit-cables.js';
 
 /** The kinds of node that are ticked to run; a terminal runs with the nodes it is linked to. */
 export const RUN_KINDS = ['fpga', 'mcu', 'circuit', 'design'];
 
 /** The nodes that can be ticked to run, in the document's order: their ids. */
-export const runnableNodes = sys => (sys?.nodes || []).filter(n => RUN_KINDS.includes(n.kind)).map(n => n.id);
+export const runnableNodes = sys => (sys?.nodes || []).filter(n => RUN_KINDS.includes(n.kind) && !n.bench).map(n => n.id);   // (a bench runs with its boards, #6328)
 
 /** Why the nodes `ids` cannot run in `sys` (a name it has not, or none of them), or null. */
 export function runRefusal(sys, ids) {
@@ -45,9 +46,16 @@ export function runningSystem(sys, ids = null, { circuits = {} } = {}) {
   if (ids == null) return { system: sys, warnings: [] };
   const error = runRefusal(sys, ids);
   if (error) return { error };
+  // (its benches' cables its links, a bench of boards alone not run nor said, #6328: core/circuit-cables.js)
+  const isBoard = t => partDef(t)?.kind === 'board';
+  const byNode = Object.fromEntries(sys.nodes.filter(n => n.circuit && circuits[n.circuit]).map(n => [n.id, circuits[n.circuit]]));
+  sys = withoutBareBenches(withCableLinks(sys, byNode, { isBoard }), byNode, { isBoard }).system;
+  ids = ids.filter(id => sys.nodes.some(n => n.id === id));
   const warnings = [];
   const run = new Set(ids);
   // (a circuit whose boards do not all run: not run, said)
+  // (a bench runs with its boards: when they all run, #6328)
+  for (const n of sys.nodes.filter(x => x.bench)) { const boards = boardsOf(circuits[n.circuit]); if (boards.length && boards.every(b => run.has(b))) run.add(n.id); }
   for (const n of sys.nodes.filter(x => x.kind === 'circuit' && run.has(x.id))) {
     const boards = boardsOf(circuits[n.circuit]);
     const off = boards.filter(b => !run.has(b));

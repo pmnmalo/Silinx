@@ -71,11 +71,11 @@ test('#5755 set_design_properties mode: blinky Board → System → Board, its b
 
 test('#5755 set_design_properties mode: the uart-avr System down to Board, the Arduino node and the link said lost; to Circuit, its own HDL too', async () => {
   await ok('new_project_from_example', { name: 's1', example: 'uart-avr' });
-  await fails('set_design_properties', { project: 's1', mode: 'board', keep: 'nope', confirm: true }, 'the System has no node \'nope\' (its nodes: uno, fpga)');
+  await fails('set_design_properties', { project: 's1', mode: 'board', keep: 'nope', confirm: true }, 'the System has no node \'nope\' (its nodes: uno, fpga, bench)');
   const d = await ok('set_design_properties', { project: 's1', mode: 'board', confirm: true });
   assert.deepEqual(lines(d.text).filter(l => l.startsWith('WARNING')), [
     'WARNING: lost: the node uno (mcu, arduino-uno) leaves the project: its folder uno/ stays on the disk',
-    'WARNING: lost: its 1 link (serial)',
+    'WARNING: lost: the node bench (circuit) leaves the project: its folder bench/ stays on the disk',
     'WARNING: lost: its System document uart_avr.sys.json (it stays in the folder, out of the flow)']);
   assert.deepEqual([d.data.kept, there('s1', 'uno/hello.hex'), (await P.readProject('s1')).board], ['fpga', true, 'basys2']);
   await fails('set_design_properties', { project: 's1', mode: 'circuit' }, 'going down to Circuit loses, in \'s1\': its board, basys2; its constraints file fpga/uart.ucf (it stays on the disk); its HDL and C sources no drawing makes leave the project (they stay on the disk): fpga/uart_rx.vhd, fpga/uart_tx.vhd, fpga/debounce.vhd, fpga/sevenseg.vhd, fpga/uart.vhd; its implementation, emulation and programming. Give confirm true to do it (nothing is deleted from the disk).');

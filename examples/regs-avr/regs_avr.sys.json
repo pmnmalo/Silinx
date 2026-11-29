@@ -42,14 +42,16 @@
       ],
       "x": 320,
       "y": 0
+    },
+    {
+      "id": "bench",
+      "kind": "circuit",
+      "circuit": "bench/bench.circ.json",
+      "bench": true,
+      "interfaces": [],
+      "x": 160,
+      "y": 260
     }
   ],
-  "links": [
-    {
-      "id": "spi",
-      "kind": "spi",
-      "a": "uno.SPI",
-      "b": "fpga.bus"
-    }
-  ]
+  "links": []
 }

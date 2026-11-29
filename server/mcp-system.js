@@ -9,12 +9,13 @@ import { systemsOn, SYSTEMS_OFF } from '../core/build-channel.js';
 import { editSystem, describeSystem, EDIT_ACTIONS } from '../core/system-edit.js';
 import { systemRuleProfile } from '../core/project-profile.js';
 import { analyzeSystem, systemCheckLines, wiringLines } from '../core/system-check.js';
+import { benchBoardRefusal } from '../core/system-check-circuit.js';
 import { ucfPort } from '../core/board-constraints.js';
 import { normalizeCircuit } from '../core/circuit.js';
 import { layoutPlan } from '../core/system-layout.js';
 import { planLines } from '../core/system-plan.js';
 import { boardLines, matchBoards } from '../core/system-usb.js';
-import { applyNodeFolders } from './system-folders.js';
+import { applyNodeFolders, followBenches } from './system-folders.js';
 import { constraintsTexts } from './system-constraints.js';
 import { withNodePins, pinsToConstraints } from '../core/system-constraints.js';
 import { psWrites } from '../core/zynq-ps.js';
@@ -118,7 +119,13 @@ export const SYSTEM_TOOLS = [
           untrusted: 'the System\'s names and its problems, which quote them' };
       }
       const said = [];
+      let benches;   // (a node a board of a bench: removed there, #6328)
       for (const [k, e] of edits.entries()) {
+        if (e?.action === 'remove_node') {
+          benches ??= await projectCircuits(name, system, await P.fileTree(name));
+          const why = benchBoardRefusal(system, benches, e.node);
+          if (why) throw toolError(`edit ${k} (remove_node): ${why} (nothing written)`);
+        }
         const r = editSystem(system, e || {}, { profile });
         if (r.error) throw toolError(`edit ${k} (${e?.action ?? '?'}): ${r.error} (nothing written)`);
         if (e.action === 'change_node' && r.id !== e.node) renames.push({ from: e.node, to: r.id });
@@ -129,7 +136,9 @@ export const SYSTEM_TOOLS = [
       const changed = changedMeanwhile(file, await P.readFile(name, file).catch(() => null), textTag(read));
       if (changed) throw toolError(`${changed} (nothing written: run edit_system again)`);
       // (the nodes' folders first, #5488: one that cannot be renamed writes nothing)
-      said.push(...await applyNodeFolders(name, layoutPlan(before, system, renames), { deleteFolders: !!deleteFolders }));
+      const plan = layoutPlan(before, system, renames);
+      said.push(...await applyNodeFolders(name, plan, { deleteFolders: !!deleteFolders }));
+      said.push(...await followBenches(name, system, plan.renames));   // (its benches' boards and cables, #6328)
       // (its pins, edited or of before, in its FPGA nodes' constraints files, #5581)
       system = await pinsToFiles(name, system, said);
       // (a Zynq board's PS's program named and not in the project: its starter, #4686)
@@ -161,8 +170,13 @@ export const SYSTEM_TOOLS = [
         const m = matchBoards(system, devices);
         usb = { devices, nodes: m.nodes, lines: boardLines(m, devices) };
       }
+      // (described with its benches' cables among its links, #6328: as it runs)
+      const files = await P.fileTree(name), byPath = await projectCircuits(name, system, files);
+      const { withCableLinks } = await import('../core/circuit-cables.js');
+      const { partDef } = await import('../core/circuit-parts.js');
+      const ran = withCableLinks(system, Object.fromEntries(system.nodes.filter(n => n.circuit && byPath[n.circuit]).map(n => [n.id, byPath[n.circuit]])), { isBoard: t => partDef(t)?.kind === 'board' });
       // (its wires: the editor's Wiring view, a line each, after the System described, #5216)
-      return { text: [...describeSystem(system), ...wiringLines(wires), ...lines].join('\n'),
+      return { text: [...describeSystem(ran), ...wiringLines(wires), ...lines].join('\n'),
         data: { project: name, file, system, ok: !errors.length, errors, warnings, wires, ports, plan: { ...plan, lines: planLines(plan) }, ...(usb ? { boards: usb } : {}) }, isError: false,
         untrusted: 'the System\'s names and its problems, which quote them' };
     },

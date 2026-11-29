@@ -46,7 +46,7 @@ test('#5583 set_top / unset_top in a System project: a module of an FPGA node\'s
   assert.deepEqual([r.text.split('\n')[0], unlabelled(r.data)], ['s2: \'other\' is now fpga\'s top module (the System uart_avr stays the project\'s top).', { project: 's2', top: 'uart_avr.sys.json', node: 'fpga', nodeTop: 'other', changed: true }]);
   let pj = await P.readProject('s2');
   assert.deepEqual([pj.profile, pj.board, pj.top || ''], ['system', null, '']);   // (the example's: a System project, as it was)
-  assert.deepEqual(sysText().nodes.map(n => [n.id, n.module ?? null]), [['uno', null], ['fpga', 'other']]);
+  assert.deepEqual(sysText().nodes.map(n => [n.id, n.module ?? null]), [['uno', null], ['fpga', 'other'], ['bench', null]]);
   // (its top already: nothing written)
   const again = await ok('set_top', { project: 's2', top: 'OTHER' });
   assert.deepEqual([again.text.split('\n')[0], again.data.changed], ['s2: \'OTHER\' is already fpga\'s top module.', false]);

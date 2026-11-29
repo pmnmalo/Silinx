@@ -48,6 +48,7 @@ export const CONSOLE_PT_PATTERNS = [
     'Projeto "$1" de confiança: o Xilinx ISE e a programação de uma placa ou de uma PROM podem correr para ele.'],
   [/^Delete from This Browser: ([\s\S]*)$/, (m, e) => `Apagar Deste Navegador: ${t(e)}`],
   [/^Folder (\S+) of the removed node ([A-Za-z]\w*) kept\.$/, 'Pasta $1 do nó removido $2 mantida.'],
+  [/^(\S+): its boards and cables follow (.+)$/, '$1: as suas placas e cabos seguem $2'],   // (a renamed node's, on its bench, #6328)
   // the start-up's lines (web/js/app.js)
   [/^(\S+) (\S+) Project Navigator — HDL design, schematics, behavioural simulation and Xilinx FPGA implementation\/programming\.$/,
     '$1 $2 Project Navigator — projeto em HDL, esquemáticos, simulação comportamental e implementação/programação de FPGAs Xilinx.'],

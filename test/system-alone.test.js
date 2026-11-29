@@ -7,10 +7,13 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { RUN_KINDS, runnableNodes, runRefusal, runningSystem, emulateNodesOf, withEmulateNodes, runName, simulateSettingsOf, withSimulateSettings, runTimeRefusal, SIMULATE_MS, SIMULATE_MS_MAX } from '../core/system-alone.js';
 import { readSystem } from '../core/system-doc.js';
+import { normalizeCircuit } from '../core/circuit.js';
 import { checkSystem } from '../core/system-check.js';
 import { ROOT } from './examples-lib.mjs';
 
 const uartAvr = () => readSystem(fs.readFileSync(path.join(ROOT, 'examples/uart-avr/uart_avr.sys.json'), 'utf8')).system;
+// (its bench, its UART a cable of it, #6328: the circuits a run is given)
+const BENCH = { circuits: { 'bench/bench.circ.json': normalizeCircuit(JSON.parse(fs.readFileSync(path.join(ROOT, 'examples/uart-avr/bench/bench.circ.json'), 'utf8'))) } };
 
 // a System of every kind of link: an FPGA, a Uno, a terminal on the Uno, a circuit between the Uno and the FPGA
 const mixed = () => ({
@@ -52,7 +55,7 @@ test('#5581 every node (null): the System as it is, no warning', () => {
 
 test('#5581 uart-avr\'s FPGA alone: its UART\'s far end the terminal serial, at the link\'s baud and frame, said; the System checks clean', () => {
   const sys = uartAvr();
-  const r = runningSystem(sys, ['fpga']);
+  const r = runningSystem(sys, ['fpga'], BENCH);
   assert.deepEqual(r.warnings, ['link serial: uno is not run, its end fpga.uart is the terminal serial here (9600 baud, 8N1)']);
   assert.deepEqual(r.system.nodes.map(n => [n.id, n.kind]), [['fpga', 'fpga'], ['serial', 'terminal']]);
   assert.deepEqual(r.system.nodes[1].interfaces, [{ name: 'uart', kind: 'uart', baud: 9600, frame: '8N1' }]);
@@ -61,12 +64,12 @@ test('#5581 uart-avr\'s FPGA alone: its UART\'s far end the terminal serial, at 
   const modules = { uart: ['clk', 'rx', 'btn', 'tx', 'led', 'seg', 'dp', 'an'].map(name => ({ name, dir: ['clk', 'rx', 'btn'].includes(name) ? 'in' : 'out', width: { btn: 1, led: 8, seg: 7, an: 4 }[name] ?? 1 })) };
   const constraints = { 'fpga/uart.ucf': fs.readFileSync(path.join(ROOT, 'examples/uart-avr/fpga/uart.ucf'), 'utf8') };   // (its pins, #5581)
   assert.deepEqual(checkSystem(r.system, { modules, files: ['fpga/uart.vhd'], constraints }).map(d => `${d.severity}: ${d.message}`), []);
-  // (the document's own System unchanged)
-  assert.deepEqual(sys.nodes.map(n => n.id), ['uno', 'fpga']);
+  // (the document's own System unchanged: its bench too, #6328)
+  assert.deepEqual(sys.nodes.map(n => n.id), ['uno', 'fpga', 'bench']);
 });
 
 test('#5581 uart-avr\'s Uno alone: the terminal on its Serial', () => {
-  const r = runningSystem(uartAvr(), ['uno']);
+  const r = runningSystem(uartAvr(), ['uno'], BENCH);
   assert.deepEqual(r.warnings, ['link serial: fpga is not run, its end uno.Serial is the terminal serial here (9600 baud, 8N1)']);
   assert.deepEqual(r.system.links, [{ id: 'serial', kind: 'uart', a: 'uno.Serial', b: 'serial.uart' }]);
 });

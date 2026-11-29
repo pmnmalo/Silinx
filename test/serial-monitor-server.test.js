@@ -61,7 +61,7 @@ test('#5449 a System node\'s port: its board by its USB id, its UART\'s baud and
   sys.links = [{ id: 'console', kind: 'uart', a: 'term.serial', b: 'uno.Serial' }];
   fs.writeFileSync(file, JSON.stringify(sys));
   assert.deepEqual(await serialPortOf({ project: 'ser', node: 'term' }), { port: '/dev/cu.usbmodem101', link: { baud: 19200, frame: '8N2' }, node: 'uno' });
-  await assert.rejects(serialPortOf({ project: 'ser', node: 'nope' }), { message: 'no node \'nope\' in the System of \'ser\' (uno, fpga, term)' });
+  await assert.rejects(serialPortOf({ project: 'ser', node: 'nope' }), { message: 'no node \'nope\' in the System of \'ser\' (uno, fpga, bench, term)' });
   await assert.rejects(serialPortOf({ node: 'uno' }), { message: 'node: a node of a System project\'s System, with its project' });
   await assert.rejects(serialPortOf({ project: 'ser' }), { message: 'project: with node, a node of its System (or port alone)' });
   await assert.rejects(serialPortOf({}), { message: 'port or node: the board\'s serial port (its address), or a System node whose board is connected' });

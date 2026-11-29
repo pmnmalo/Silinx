@@ -150,6 +150,7 @@ export const SYSTEM_PT_PATTERNS = [
   [/^the System has a link named (\S+)$/, 'o Sistema tem uma ligação chamada $1'],
   [/^(\S+): a node of the System, its (.+) \((\S+), labelled (\S+)\)$/, (m, id, title, part, lab) => `${id}: um nó do Sistema, a sua ${t(title)} (${part}, com a etiqueta ${lab})`],
   [/^(\S+) is a cable of the bench (\S*): delete it there$/, '$1 é um cabo da bancada $2: apague-o lá'],
+  [/^(\S+) is a board of the bench (\S*): delete it there$/, '$1 é uma placa da bancada $2: apague-a lá'],
   [/^Open the bench (\S+), where the cable is edited$/, 'Abrir a bancada $1, onde o cabo se edita'],
   [/^no node '([^']+)' in the System$/, "nenhum nó '$1' no Sistema"],
   [/^(\S+): no interface '([^']+)'$/, "$1: nenhuma interface '$2'"],

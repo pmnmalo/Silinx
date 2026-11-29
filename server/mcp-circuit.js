@@ -17,9 +17,9 @@ async function projectSystemOf(name) {
 
 // a board added on a System's bench (#6328's third step): its node added to the System, the part labelled with it
 // (core/circuit-cables.js placeBoard, as the Circuit editor's); { model, system, line } or null
-async function boardNode(m, sys, partId) {
+async function boardNode(m, sys, partId, bench = null) {
   const [{ placeBoard, boardNodeText }, { partDef }, { addNode, freeId }] = await Promise.all([import('../core/circuit-cables.js'), import('../core/circuit-parts.js'), import('../core/system-edit.js')]);
-  const r = placeBoard(m, sys, partId, { defOf: partDef, addNode, freeId });
+  const r = placeBoard(m, sys, partId, { defOf: partDef, addNode, freeId, bench });
   if (!r || r.error) return r;
   const p = r.model.parts.find((x) => x.id === partId);
   return { ...r, line: boardNodeText(r.id, partDef(p.type).title, partId) };
@@ -154,7 +154,7 @@ export const CIRCUIT_TOOLS = [
         m = r.model;
         lines.push(r.line);
         for (const p of bench && op.op === 'add' ? m.parts.filter((x) => !had.has(x.id)) : []) {
-          const b = await boardNode(m, sys, p.id);
+          const b = await boardNode(m, sys, p.id, sys.nodes.find((n) => n.circuit === rel)?.id ?? null);
           if (b?.error) throw toolError(`operation ${k} (add): ${b.error} (nothing written)`);
           if (b) { m = C.normalizeCircuit(b.model); sys = b.system; lines.push(b.line); }
         }

@@ -1,0 +1,30 @@
+{
+  "format": "silinx-circuit",
+  "version": 1,
+  "name": "bench",
+  "lang": "vhdl",
+  "parts": [
+    {
+      "id": "M1",
+      "type": "arduino-uno",
+      "x": 0,
+      "y": 0,
+      "label": "uno"
+    },
+    {
+      "id": "F1",
+      "type": "fpga-basys2",
+      "x": 40,
+      "y": 0,
+      "label": "fpga"
+    }
+  ],
+  "wires": [],
+  "cables": [
+    {
+      "id": "i2c",
+      "a": "uno.Wire",
+      "b": "fpga.bus"
+    }
+  ]
+}

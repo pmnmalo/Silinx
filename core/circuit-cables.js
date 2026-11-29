@@ -133,9 +133,9 @@ const NODE_BASE = { 'arduino-uno': 'uno', 'arduino-nano': 'nano', 'esp32-devkitc
  * labelled with a node's id that is on its board is that node's already (null: nothing to do); else a node of its board is
  * added (`addNode`, core/system-edit.js's: a microcontroller's, its UARTs its interfaces, or an FPGA's), its id the
  * label's when free, else its board's (uno, esp32, fpga…), and the part labelled with it. `defOf(type)`: a part's
- * definition. Returns { model, system, id } or null or { error }.
+ * definition; `bench`: the circuit node's id, marked the System's bench (#6328). Returns { model, system, id } or null or { error }.
  */
-export function placeBoard(m, sys, partId, { defOf, addNode, freeId }) {
+export function placeBoard(m, sys, partId, { defOf, addNode, freeId, bench = null }) {
   const p = (m.parts ?? []).find((x) => lc(x.id) === lc(partId)), d = p && defOf(p.type);
   if (!p || d?.kind !== 'board') return null;
   const named = sys.nodes.find((n) => lc(n.id) === lc(p.label || p.id));
@@ -145,8 +145,33 @@ export function placeBoard(m, sys, partId, { defOf, addNode, freeId }) {
   const x = Math.max(-300, ...sys.nodes.map((n) => n.x ?? 0)) + 300;
   const r = addNode(sys, { kind: mcu ? 'mcu' : 'fpga', board: d.board, id: freeId(sys, want), x, y: 0 });
   if (r.error) return r;
-  return { model: { ...m, parts: m.parts.map((x) => (x === p ? { ...x, label: r.id } : x)) }, system: r.system, id: r.id };
+  // (the circuit node `bench` holding it: the System's bench, run with its boards)
+  const system = bench ? { ...r.system, nodes: r.system.nodes.map((n) => (lc(n.id) === lc(bench) ? { ...n, bench: true } : n)) } : r.system;
+  return { model: { ...m, parts: m.parts.map((x) => (x === p ? { ...x, label: r.id } : x)) }, system, id: r.id };
 }
 
 /** What placing a board said (the Circuit editor's console line, the MCP's edit_circuit's): its node added, its part. */
 export const boardNodeText = (id, title, partId) => `${id}: a node of the System, its ${title} (${partId}, labelled ${id})`;
+
+/**
+ * The System `sys` without its bare benches (#6328): a circuit node whose circuit (`circuits`: { node id: its circuit })
+ * holds boards and nothing else (no wire, no other part) has nothing of its own to run, its cables the System's links
+ * already; the run and the System Emulator leave it out. `isBoard(type)`: whether a part is a board. Returns { system,
+ * circuits } (the System itself when it has none).
+ */
+export function withoutBareBenches(sys, circuits, { isBoard }) {
+  const bare = (sys?.nodes ?? []).filter((n) => { const m = circuits?.[n.id]; return m && m.parts.length && m.parts.every((p) => isBoard(p.type)) && !m.wires.length; }).map((n) => n.id);
+  if (!bare.length) return { system: sys, circuits };
+  return { system: { ...sys, nodes: sys.nodes.filter((n) => !bare.includes(n.id)) }, circuits: Object.fromEntries(Object.entries(circuits).filter(([id]) => !bare.includes(id))) };
+}
+
+/** A bench `m` with nodes renamed (`renames`: [{ from, to }], #6328): its boards' labels and its cables' ends follow
+ *  them; the bench itself when nothing names a renamed node. */
+export function renamedInBench(m, renames = []) {
+  const to = (id) => renames.find((r) => lc(r.from) === lc(id))?.to ?? null;
+  const end = (e) => { const x = linkEnd(e); const t = x && to(x.node); return t ? `${t}.${x.iface}` : e; };
+  const parts = (m.parts ?? []).map((p) => (p.label && to(p.label) ? { ...p, label: to(p.label) } : p));
+  const cables = (m.cables ?? []).map((c) => ({ ...c, a: end(c.a), b: end(c.b) }));
+  const changed = parts.some((p, i) => p !== m.parts[i]) || cables.some((c, i) => c.a !== m.cables[i].a || c.b !== m.cables[i].b);
+  return changed ? { ...m, parts, ...(m.cables ? { cables } : {}) } : m;
+}
