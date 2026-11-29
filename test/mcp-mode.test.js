@@ -134,3 +134,15 @@ test('#6268 regression: a Circuit project given a board, by mode board or by boa
   await fails('set_design_properties', { project: 'tc3', part: 'xc3s500e', package: 'fg320', speed: '-4' }, 'part, package, speed: the project \'tc3\' is a Circuit project: give mode board first (with its board, or none for a device), then these');
   assert.equal((await ok('project_info', { project: 'tc3' })).data.mode, 'circuit', 'not changed');
 });
+
+test('#6266 regression: a System\'s Verilog FPGA node kept going to Board: a Verilog project, said; the next module a .v', async () => {
+  await ok('new_project', { name: 'sv', mode: 'system' });
+  const sys = (await ok('project_info', { project: 'sv' })).data.systems?.[0] ?? 'sv.sys.json';
+  await ok('edit_system', { project: 'sv', file: sys, edits: [{ action: 'add_node', fields: { kind: 'fpga', id: 'f', board: 'basys2', lang: 'verilog' } }] });
+  await ok('new_source', { project: 'sv', type: 'module', name: 'm', node: 'f' });
+  const r = await ok('set_design_properties', { project: 'sv', mode: 'board', confirm: true });
+  assert.ok(lines(r.text).includes('  its Preferred Language Verilog, the node\'s (Verilog)'), r.text);
+  assert.equal((await P.readProject('sv')).preferredLanguage, 'verilog');
+  const s = await ok('new_source', { project: 'sv', type: 'module', name: 'm2' });
+  assert.match(s.text, /m2\.v\b/);
+});

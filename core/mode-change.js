@@ -13,7 +13,8 @@ import { asDesignProject, asFpgaProject, ownSources } from './project-kind.js';
 import { renameEntries } from './project-entries.js';
 import { projectSystem } from './project-system.js';
 import { isSystemFile, writeSystem, newSystem } from './system-doc.js';
-import { relInNode } from './system-layout.js';
+import { relInNode, baseLang, LANG_NAMES } from './system-layout.js';
+import { withLanguage, vhdlStandard, languageOf, languageName } from './preferred-language.js';
 import { resolveBoard } from './devices.js';
 import { VIEW_RE } from './view-hdl.js';
 import { SYSTEMS_OFF } from './build-channel.js';
@@ -101,8 +102,15 @@ function fromSystem(pj, files, texts, keep) {
   const shield = kept.kind === 'mcu' && shieldable(kept.board) ? nodes.find(n => n.kind === 'circuit' && n.id === SHIELD_ID) ?? null : null;
   const others = nodes.filter(n => n !== kept && n !== shield);
   const theirs = p => others.some(n => relInNode(p, n.id) != null);
-  const out = { ...structuredClone(pj), files: (pj.files || []).filter(f => !theirs(f.path)), top: kept.module || '' };
+  let out = { ...structuredClone(pj), files: (pj.files || []).filter(f => !theirs(f.path)), top: kept.module || '' };
   delete out.fpga;
+  // (an HDL node's language the project's Preferred Language, #6266: a Verilog node a Verilog project; its VHDL standard
+  // the project's)
+  const said = [], hdl = baseLang(kept, pj.preferredLanguage);
+  if (hdl === 'vhdl' || hdl === 'verilog') {
+    out = withLanguage(out, hdl === 'verilog' ? 'verilog' : `vhdl-${vhdlStandard(pj)}`);
+    if (languageOf(out) !== languageOf(pj)) said.push(`its Preferred Language ${languageName(languageOf(out))}, the node's (${LANG_NAMES[hdl]})`);
+  }
   const dropped = (pj.files || []).filter(f => theirs(f.path)).map(f => f.path);
   const lost = [
     ...others.map(n => `the node ${n.id} (${n.kind}${n.board ? `, ${n.board}` : ''}) leaves the project${files.some(f => relInNode(f, n.id) != null) ? `: its folder ${n.id}/ stays on the disk` : ''}`),
@@ -116,12 +124,12 @@ function fromSystem(pj, files, texts, keep) {
     return { project: { ...out, board: kept.board, top: '' }, kept: kept.id, write: { path: r.system, text: systemText(one) },
       lost: lost.map(l => l.replace(/^its System document (\S+) \(it stays in the folder, out of the flow\)$/, `its System document $1 rewritten with the node alone${shield ? ' and its shield' : ''}`)) };
   }
-  if (kept.kind === 'design') return { project: { ...asDesignProject(withProfile(out, 'logic')), top: kept.module || '' }, kept: kept.id, lost };
+  if (kept.kind === 'design') return { project: { ...asDesignProject(withProfile(out, 'logic')), top: kept.module || '' }, kept: kept.id, lost, done: said };
   const b = kept.board ? resolveBoard(kept.board, { variant: kept.variant }) : null;
   let project = { ...withProfile(out, 'fpga'), board: kept.board ?? null, device: b?.device ?? pj.device, constraints: kept.constraints ?? null };
   // (its Zynq PS's program, #6265: a Board project's in ps/ at its root, so the node's ps/ moved there; its clocks kept;
   // its PS–PL register map a System's only)
-  const moves = [], done = [];
+  const moves = [], done = [...said];
   if (kept.ps) {
     const from = `${kept.id}/ps`, taken = files.some(f => f.startsWith('ps/'));
     if (relInNode(kept.ps, kept.id) == null || !kept.ps.startsWith(`${from}/`)) lost.push(`its PS program ${kept.ps}, not in ${from}/`);
@@ -189,7 +197,7 @@ export function modeChange(pj, to, { files = [], texts = {}, generated = [], boa
     if (to === 'board' && modeOf(r.project) === 'circuit') return { error: `the node ${r.kept} is a design node: going down to Circuit keeps it (a Board needs an FPGA node)` };
     if (to === 'circuit' && modeOf(r.project) === 'board') {
       const c = toCircuit(r.project, generated);
-      return { ...base, project: c.project, kept: r.kept, lost: [...r.lost, ...c.lost], done: [`the node ${r.kept} the project's`] };
+      return { ...base, project: c.project, kept: r.kept, lost: [...r.lost, ...c.lost], done: [`the node ${r.kept} the project's`, ...(r.done ?? []).filter(d => /^its Preferred Language /.test(d))] };
     }
     return { ...base, project: r.project, kept: r.kept, lost: r.lost, moves: r.moves ?? [], relink: !!r.moves?.length,
       done: [`the node ${r.kept} the project's${r.project.board ? ` (${r.project.board})` : ''}`, ...(r.done ?? [])] };
