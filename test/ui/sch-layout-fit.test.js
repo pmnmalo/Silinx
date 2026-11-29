@@ -38,10 +38,12 @@ async function zoomIn(page) {
   // (the check put it back to Full View: zoomed again)
   await page.click(`${ED} [data-act="zin"]`);
 }
+// once the room settled (layout-fit.js's layoutSettled: every drawing's last fit done, #6285), and two frames more
+const settle = (page) => page.eval(async () => { await (await import('/js/layout-fit.js')).layoutSettled(); await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))); });
 // after a toggle: the drawing at Full View for its new room, once the room settled
 async function waitFitted(page, what, before) {
   await page.waitFor((ed, b) => document.querySelector(`${ed} .se-vp`).getAttribute('transform') !== b, [ED, before], { what: `${what}: zoom changed` });
-  await new Promise(r => setTimeout(r, 600));
+  await settle(page);
   assert.ok(await fitted(page), `${what}: Full View`);
 }
 
@@ -85,7 +87,7 @@ uiTest('#1203 Schematic editor: Full View when the side panel, the messages or t
   // the editor closed: it listens no more (no error on the next toggle)
   await page.eval(() => window.SilinxApp.closeDoc(window.Silinx.active));
   await page.eval(async () => (await import('/js/layout-fit.js')).layoutToggled());
-  await new Promise(r => setTimeout(r, 600));
+  await settle(page);
   assert.deepEqual(warnings(page), []);
 });
 
@@ -104,7 +106,8 @@ uiTest('#1203 RTL / Technology schematic viewer: Full View on the signal, its ro
     const vp = host.querySelector('.sch-vp');
     const t = () => vp.getAttribute('transform');
     const isFit = () => { const a = t(); view.fit(); return t() === a; };
-    const settle = () => new Promise(res => setTimeout(res, 600));
+    const { layoutSettled } = await import('/js/layout-fit.js');
+    const settle = async () => { await layoutSettled(); await new Promise(res => requestAnimationFrame(() => requestAnimationFrame(res))); };   // (#6285)
     const out = {};
     view.zoomIn(); view.zoomIn();
     out.zoomed = !isFit();
