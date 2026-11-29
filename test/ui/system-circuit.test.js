@@ -6,6 +6,7 @@
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { setupUi, uiTest, makeProject } from './harness.js';
+import { systemFitted } from './system-helpers.js';
 
 let env;
 before(async () => { env = await setupUi(); });
@@ -23,6 +24,7 @@ uiTest('#5215 a circuit node: placed with the project\'s circuit, its Properties
   await page.openProject('CoCirc');
   await page.eval(() => window.SilinxApp.openFile('uart_avr.sys.json'));
   await page.waitFor((ed) => document.querySelector(`${ed} .sys-add-circuit`), [ED], { what: 'the System editor' });
+  await systemFitted(page, ED);
   // the Circuit tool, a click on the canvas: a circuit node with the project's circuit
   const canvas = await page.eval((ed) => { const r = document.querySelector(`${ed} .sys-canvas`).getBoundingClientRect(); return { x: r.x, y: r.y, w: r.width, h: r.height }; }, ED);
   await page.click(`${ED} .sys-add-circuit`);

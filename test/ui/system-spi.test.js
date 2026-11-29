@@ -5,6 +5,7 @@
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { setupUi, uiTest, makeProject, readWs } from './harness.js';
+import { systemFitted } from './system-helpers.js';
 
 let env;
 before(async () => { env = await setupUi(); });
@@ -26,6 +27,7 @@ uiTest('#5214 an SPI link drawn: + SPI on the Uno and the FPGA, linked, saved, i
   await page.openProject('CoSpi');
   await page.eval(() => window.SilinxApp.openFile('spi_avr.sys.json'));
   await page.waitFor((ed) => document.querySelector(ed), [ED], { what: 'the System editor' });
+  await systemFitted(page, ED);
   for (const node of ['uno', 'fpga']) {
     await page.eval((n) => window.Silinx.active.systemEditor.select({ kind: 'node', id: n }), node);
     await page.waitFor((ed, n) => document.querySelector(`${ed} .sys-add-spi`) && document.querySelector(`${ed} .sys-selection h3`)?.textContent.endsWith(` ${n}`), [ED, node], { what: `${node}'s properties` });

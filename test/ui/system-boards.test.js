@@ -9,6 +9,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { setupUi, uiTest, makeProject, readWs } from './harness.js';
+import { systemFitted } from './system-helpers.js';
 import { ROOT } from '../server-helpers.js';
 
 const STUB = path.join(ROOT, 'test/fixtures/usb-devices-stub/usb-devices');
@@ -52,6 +53,7 @@ uiTest('#5489 Connected Boards: the System\'s nodes and their boards by USB id; 
   // the System editor: the Uno's USB serial, saved; a USB id that is not one, refused
   await page.treeRow('#hier', 'uart_avr', { exact: true, dbl: true });
   await page.waitFor((ed) => !!document.querySelector(`${ed} .sys-node[data-id="uno"]`), [ED], { what: 'the System editor' });
+  await systemFitted(page, ED);
   await page.click(`${ED} .sys-node[data-id="uno"] .sys-head`);
   await page.waitFor((ed) => !!document.querySelector(`${ed} .sys-usb-serial`), [ED], { what: 'the Uno\'s USB fields' });
   await setField(page, '.sys-usb-id', 'zz');

@@ -8,6 +8,7 @@ import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { newSystem } from '../../core/system-doc.js';
 import { setupUi, uiTest, makeProject, readWs } from './harness.js';
+import { systemFitted } from './system-helpers.js';
 
 let env;
 before(async () => { env = await setupUi(); });
@@ -46,6 +47,7 @@ uiTest('#4700 the System editor: its Design row, a system built, saved and reope
   assert.deepEqual(await row(), ['System']);
   await page.click('#hier .row .badge', { text: 'System' });
   await page.waitFor((ed) => window.Silinx.active?.id === `sys:uart_avr.sys.json` && document.querySelector(ed), [ED], { what: 'the System editor' });
+  await systemFitted(page, ED);
   const view = await page.eval((ed) => {
     const el = document.querySelector(ed), shown = (b) => !b.hidden && b.getClientRects().length > 0;
     return { tools: [...el.querySelectorAll('.asm-toolbar .asm-btn')].filter(shown).map((b) => b.textContent.trim()).filter(Boolean), status: el.querySelector('.doc-status')?.textContent, hint: el.querySelector('.asm-hint') };
@@ -113,6 +115,7 @@ uiTest('#4700 the System editor: its Design row, a system built, saved and reope
   await page.eval(() => window.SilinxApp.closeDoc(window.SilinxApp.findDoc('sys:uart_avr.sys.json'), { force: true }));
   await page.click('#hier .row .badge', { text: 'System' });
   await page.waitFor((ed) => document.querySelector(`${ed} .doc-status`)?.textContent === '3 nodes · 1 link', [ED], { what: 'reopened' });
+  await systemFitted(page, ED);
   assert.deepEqual(await page.eval(() => window.Silinx.active.systemEditor.getModel().links), m.links);
   // in Portuguese
   await page.click(`${ED} .sys-node[data-id="mcu"] .sys-head`);
@@ -138,9 +141,15 @@ uiTest('#4700 the System editor mounted alone, read only (a project followed): n
     document.body.append(host);
     const banner = document.createElement('span'); banner.className = 'ro-banner'; banner.textContent = 'Read-only';
     window.roEd = mountSystemEditor(host, { model: m, readOnly: true, banner, check: () => [] });
+    const r = host.querySelector('.sys-node[data-id="uno"] .sys-head').getBoundingClientRect();
+    window.roAtMount = [r.x, r.y];
   }, model);
   const RO = '#ro-host .system-editor';
   await page.waitFor((ed) => document.querySelector(`${ed} .doc-status`)?.textContent === '2 nodes · 1 link', [RO], { what: 'the editor' });
+  await systemFitted(page, RO);
+  // (its first fit moved the node from where it was drawn at mount: what systemFitted waits for, #6194)
+  const head0 = await page.eval((ed) => { const r = document.querySelector(`${ed} .sys-node[data-id="uno"] .sys-head`).getBoundingClientRect(); return [r.x, r.y]; }, RO);
+  assert.notDeepEqual(head0, await page.eval(() => window.roAtMount));
   const shown = await page.eval((ed) => [...document.querySelectorAll(`${ed} .asm-toolbar button`)].filter((b) => !b.hidden).map((b) => b.dataset.act || b.textContent.trim()), RO);
   assert.ok(!shown.some((t) => ['FPGA', 'Arduino Uno', 'Arduino Nano', 'Terminal', 'Link', 'del'].includes(t)), shown.join(', '));
   assert.equal(await page.eval((ed) => document.querySelector(`${ed} .asm-toolbar .ro-banner`)?.textContent, RO), 'Read-only');

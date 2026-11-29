@@ -8,6 +8,7 @@ import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { setupUi, uiTest, makeProject, readWs } from './harness.js';
 import { pickSourceType, waitNewSourcePage } from './new-source-helpers.js';
+import { systemFitted } from './system-helpers.js';
 
 let env;
 before(async () => { env = await setupUi(); });
@@ -17,17 +18,11 @@ const ED = '.doc:not([hidden]) .system-editor';
 const types = (page) => page.eval(() => [...document.querySelectorAll('.dlg-overlay .src-types .st')].map((e) => e.lastChild.textContent.trim()));
 const rows = (page) => page.eval(() => [...document.querySelectorAll('#hier .row .lbl')].map((l) => l.textContent.trim()));
 const problems = (page) => page.eval(() => [...document.querySelectorAll('#console-log .ln')].map((l) => l.textContent).filter((l) => /^(WARNING|ERROR)/.test(l)));
-// the System editor opened from its Design row, its nodes where they stay: the editor fits them to its canvas a frame
-// after it mounts, which moves them, and a click measured before then lands on the empty canvas under load (#6191)
+// the System editor opened from its Design row, its nodes where they stay (#6191: systemFitted)
 async function openSystem(page) {
   await page.waitFor(() => [...document.querySelectorAll('#hier .row .badge')].some((b) => b.textContent === 'System'), [], { what: 'the System\'s row' });
   await page.click('#hier .row .badge', { text: 'System' });
-  await page.waitFor(async (ed) => {
-    const at = () => [...document.querySelectorAll(`${ed} .sys-node .sys-head`)].map((h) => { const r = h.getBoundingClientRect(); return `${r.x},${r.y},${r.width}`; }).join(' ');
-    const a = at();
-    await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
-    return a !== '' && a === at();
-  }, [ED], { what: 'the System editor, its nodes fitted' });
+  await systemFitted(page, ED);
 }
 
 uiTest('#4686 a Board project on the Zybo Z7: New Source\'s PS Program, its starter, the project\'s `ps`; the Design pane\'s PS; Portuguese', E, async (page) => {

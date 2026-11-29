@@ -6,6 +6,7 @@
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { setupUi, uiTest, makeProject, readWs } from './harness.js';
+import { systemFitted } from './system-helpers.js';
 import { avrAssemble, intelHex } from '../avr-asm.mjs';
 
 let env;
@@ -32,6 +33,7 @@ uiTest('#5213 a GPIO link drawn: + GPIO on the FPGA\'s BTN0 and the Uno\'s D2, l
   await page.openProject('CoGpio');
   await page.eval(() => window.SilinxApp.openFile('g.sys.json'));
   await page.waitFor((ed) => document.querySelector(ed), [ED], { what: 'the System editor' });
+  await systemFitted(page, ED);
   // the FPGA's GPIO: its BTN0 port, an input
   for (const [node, pins, dir] of [['fpga', 'btn', 'in'], ['uno', 'D2', 'out']]) {
     await page.eval((n) => window.Silinx.active.systemEditor.select({ kind: 'node', id: n }), node);

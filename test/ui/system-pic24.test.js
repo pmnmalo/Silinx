@@ -7,6 +7,7 @@ import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { newSystem } from '../../core/system-doc.js';
 import { setupUi, uiTest, makeProject, readWs } from './harness.js';
+import { systemFitted } from './system-helpers.js';
 import { echoHex } from '../pic24-node-lib.mjs';
 
 let env;
@@ -41,6 +42,7 @@ uiTest('#5484 the Explorer 16/32 in the System editor: placed, its .hex, linked 
   await page.waitFor(() => [...document.querySelectorAll('#hier .row .badge')].some((b) => b.textContent === 'System'), [], { what: 'the System\'s row' });
   await page.click('#hier .row .badge', { text: 'System' });
   await page.waitFor((ed) => document.querySelector(ed), [ED], { what: 'the System editor' });
+  await systemFitted(page, ED);
   const tool = await page.eval((ed) => { const b = document.querySelector(`${ed} .sys-add-explorer`); return [b.textContent.trim(), b.title, !b.hidden]; }, ED);
   assert.deepEqual(tool, ['Explorer 16/32', 'Click the canvas to add an Explorer 16/32: a PIC24FJ1024GB610, its firmware a .hex', true]);
   const canvas = await page.eval((ed) => { const r = document.querySelector(`${ed} .sys-canvas`).getBoundingClientRect(); return { x: r.x, y: r.y, w: r.width, h: r.height }; }, ED);
