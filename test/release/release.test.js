@@ -35,7 +35,10 @@ const VERSION = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf
 // zipMB 46 → 48 and appMB 148 → 156 (#5816, Pedro's decision): Yosys 0.71's WebAssembly (#5634: 15.6 → 17.2 MB zipped,
 // 68.9 → 74.9 MB), the ESP32 node's MicroPython (#5495; its three builds the app never loads left out, scripts/zip-trim.mjs,
 // 0.7 MB zipped) and the Pico's emulator (rp2040js) took it to 47.5 MB, unzipped 152.5 MB (2026-11-28)
-const BUDGET = { zipMB: 48, appMB: 156 };
+// zipMB 48 → 50 (#6232, Pedro's decision, with research/ left out and the Spartan-6's and 7-series' nextpnr to be
+// downloaded on first use): the guide's pictures, the AVR compiler's package, the Arduino and System examples took it to
+// 48.07 MB (2026-11-29)
+const BUDGET = { zipMB: 50, appMB: 156 };
 
 const has = (cmd) => { try { execFileSync(cmd, ['-v'], { stdio: 'ignore' }); return true; } catch { return false; } };
 const SKIP = process.platform === 'win32' ? 'the release is packaged on Linux (zip): not on Windows'
