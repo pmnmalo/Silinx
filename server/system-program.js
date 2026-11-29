@@ -20,8 +20,11 @@ import { AVR_FQBN } from '../core/avr-compile.js';
 const running = new Map();   // project -> job id
 
 /** The steps of Program All (`node` '*') or of a node's Program (its id), with the boards chosen by hand (`chosen`: { id:
- *  a serial number or a port }): { sys, steps, devices }; the project's System's. */
+ *  a serial number or a port }): { sys, steps, devices }; the project's System's. An untrusted project's refused (#6236:
+ *  the browser's Web Serial upload asks for it first). */
 export async function programPlan(name, { node = '*', chosen = {} } = {}) {
+  const pj = await P.readProject(name);
+  if (!isTrusted(pj)) throw new P.HttpError(403, untrustedMessage(name, 'programming the boards', pj));
   const sys = await projectSystemOf(name);
   const plan = await planOf(name, sys.model, sys.files);
   if (node !== '*' && !plan.nodes.some(e => e.id === node)) throw new P.HttpError(400, `no node '${node}' to program in the System of '${name}' (${plan.nodes.map(e => e.id).join(', ') || 'none'})`);
@@ -73,8 +76,6 @@ async function copyCircuitpy(j, name, n, s) {
  * job fails when a node failed or was refused.
  */
 export async function startSystemProgram(name, { node = '*', chosen = {} } = {}) {
-  const pj = await P.readProject(name);
-  if (!isTrusted(pj)) throw new P.HttpError(403, untrustedMessage(name, 'programming the boards', pj));
   const { sys, steps } = await programPlan(name, { node, chosen });
   const was = getJob(running.get(name.toLowerCase()));
   if (was?.status === 'running') throw new P.HttpError(409, `the boards of '${name}' are already being programmed (job ${was.id}); wait for it or cancel it`);

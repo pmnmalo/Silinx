@@ -144,3 +144,46 @@ uiTest('#5448 Program Node of an Uno the local server does not see: Web Serial c
   assert.equal(await page.eval(() => window.__port.closed), 1, 'the port closed');
   assert.deepEqual(page.console.filter((c) => c.type === 'error' || c.type === 'warning' || c.type === 'warn').map((c) => c.text), []);
 }, { timeout: 180000 });
+
+uiTest('#6236 an untrusted project\'s Program Node and Program All refused before any port is asked for: the local server\'s Web Serial and the browser edition\'s; its Trust Project button; Portuguese', E, async (page) => {
+  if (process.platform === 'win32') return;
+  fs.writeFileSync(path.join(dir, 'arduino-ports.json'), '[]');
+  fs.writeFileSync(path.join(dir, 'usb-devices.json'), '[]');
+  await makeProject(env, { name: 'SysTrust', template: 'uart-avr' });
+  // (marked as from outside, as an import marks it)
+  const file = path.join(env.server.workspace, 'SysTrust/silinx.json');
+  fs.writeFileSync(file, JSON.stringify({ ...JSON.parse(fs.readFileSync(file, 'utf8')), trusted: false }, null, 2));
+  await page.openProject('SysTrust');
+  await page.leftTab('design');
+  await page.waitFor(() => [...document.querySelectorAll('#hier .row .lbl')].some((l) => l.textContent.trim() === 'uart_avr'), [], { what: 'the System' });
+  await page.eval(FAKE_SERIAL);
+  const refusal = 'project \'SysTrust\' came from outside (imported): programming the boards runs only once you trust it (Trust Project, in the console when the project opens)';
+  const errs = async () => (await page.consoleText()).split('\n').filter((l) => /^(WARNING|ERROR)/.test(l));
+  // the Errors tab's rows (#4589): the message and its Trust Project button's label (null: none)
+  const errorRows = (page) => page.eval(() => [...document.querySelectorAll('#console-errors .diag')].map((r) => [r.querySelector('span[data-no-i18n]').textContent, r.querySelector('.ln-trust')?.textContent ?? null]));
+  // the local server's Program Node of an Uno it does not see (Web Serial offered to an untrusted project before #6236)
+  await page.treeRow('#hier', 'uno', { exact: true });
+  await page.waitFor(() => [...document.querySelectorAll('#procs .row .lbl')].some((l) => l.textContent.trim() === 'Program Node'), [], { what: 'the Uno\'s processes' });
+  await page.treeRow('#procs', 'Program Node', { exact: true, dbl: true });
+  await page.waitConsole(/^ERROR: Program Node \(System node uno\): project 'SysTrust'/m, { timeout: 30000 });
+  assert.deepEqual(await errs(page), [`ERROR: Program Node (System node uno): ${refusal}`]);
+  // the browser edition's Program All (the browser edition's GitHub sign-in a stand-in: the project's git status, read
+  // since it opened, may come back meanwhile and draw the Collaboration tab's menu)
+  await page.eval(async () => { const { api } = await import('/js/api.js'); Object.assign(api, { standalone: true, githubSignedIn: () => false }); });
+  await page.treeRow('#hier', 'uart_avr', { exact: true });
+  await page.waitFor(() => [...document.querySelectorAll('#procs .row .lbl')].some((l) => l.textContent.trim() === 'Program All'), [], { what: 'the System\'s processes' });
+  await page.treeRow('#procs', 'Program All', { exact: true, dbl: true });
+  await page.waitConsole(/^ERROR: Program All: project 'SysTrust'/m, { timeout: 30000 });
+  await page.eval(async () => { const { api } = await import('/js/api.js'); delete api.standalone; delete api.githubSignedIn; });
+  // (the first refusal, right after the project's notice, shares its button, #4583; the second, after the first, its own)
+  assert.deepEqual(await errs(page), [`ERROR: Program Node (System node uno): ${refusal}`, `ERROR: Program All: ${refusal} Trust Project`]);
+  await page.waitFor(() => document.querySelectorAll('#console-errors .diag').length === 2, [], { what: 'the Errors tab\'s rows' });
+  assert.deepEqual(await errorRows(page), [[`Program Node (System node uno): ${refusal}`, 'Trust Project'], [`Program All: ${refusal}`, 'Trust Project']]);
+  // no dialog, no port asked for, the bootloader never reached
+  assert.deepEqual(await page.eval(() => [!!document.querySelector('.dlg'), window.__asked ?? null, window.__boot.started]), [false, null, 0]);
+  // in Portuguese: the button's label
+  await page.eval(async () => { (await import('/js/i18n.js')).setLanguage('pt'); });
+  await page.waitFor(() => [...document.querySelectorAll('#console-errors .ln-trust')].map((b) => b.textContent).join() === 'Confiar no Projeto,Confiar no Projeto', [], { what: 'Portuguese' });
+  await page.eval(async () => { (await import('/js/i18n.js')).setLanguage('en'); });
+  assert.deepEqual(page.console.filter((c) => c.type === 'error' || c.type === 'warning' || c.type === 'warn').map((c) => c.text), []);
+}, { timeout: 180000 });
