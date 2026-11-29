@@ -6,7 +6,7 @@
 // yet (#5202): said in the console, nothing opened.
 import { api } from './api.js';
 import { S, activateDoc, findDoc, openDoc } from './app.js';
-import { log, logError } from './console.js';
+import { log, logError, appText } from './console.js';
 import { designState } from './state-design.js';
 import { readSystem } from '/core/system-doc.js';
 import { normalizeCircuit } from '/core/circuit.js';
@@ -87,7 +87,7 @@ export async function openSystemEmulator(path, model = null, { nodes = null, mod
       d.run = { model, sys, nodes, mods, nets };
       // (the System as it is now, cut to the nodes that run)
       const system = () => { const { model: m, sys: s, nodes: ns } = d.run; const all = m?.() || s; return runningSystem(all, ns, { circuits: circuitsOf(all) }).system || all; };
-      const v = mountSystemEmulator(el, { system, prepare: s => prepareHere(s, { emulate: true, models: d.run.nets }), onMessage: (text, level) => log(text, level),
+      const v = mountSystemEmulator(el, { system, prepare: s => prepareHere(s, { emulate: true, models: d.run.nets }), onMessage: (text, level) => log(text, level, { draw: appText }),
         models: () => Object.fromEntries(Object.entries(d.run.mods).map(([id, m]) => [id, MODEL_NAMES[m]])) });
       d.emulator = v;
       return { destroy: () => v.destroy() };

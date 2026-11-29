@@ -21,7 +21,7 @@ const SUB = /\$\{((?:[^{}]|\{(?:[^{}]|\{[^{}]*\})*\})*)\}/g;
 const TPL = '`((?:[^`\\\\$]|\\\\.|\\$(?!\\{)|\\$\\{(?:[^{}`]|\\{[^{}]*\\})*\\})+)`';
 const FORMS = [`\\b(?:label|title|placeholder): ${TPL}`, `\\bfield\\(${TPL}`,
   `\\bh\\('(?:h2|h3|h4|th|label|button|summary|caption|div|p|span|option|b|small|em|strong|li|legend|td)', \\{(?![^{}]*no-i18n)[^{}]*\\}, ${TPL}\\)`,
-  `\\btoast\\(\\s*${TPL}`, `\\b(?:log(?:Error|Warning|Info)|message|command(?:Error|Warning|Info))\\(\\s*${TPL}`, `\\b(?:confirmDlg|promptDlg)\\(\\s*${TPL}`,
+  `\\btoast\\(\\s*${TPL}`, `\\b(?:appLog|log(?:Error|Warning|Info)|message|command(?:Error|Warning|Info))\\(\\s*${TPL}`, `\\b(?:confirmDlg|promptDlg)\\(\\s*${TPL}`,
   `\\b(?:confirmDlg|promptDlg|command(?:Error|Warning|Info))\\(\\s*(?:'[^'$\`]*'|[\\w.]+),\\s*${TPL}`, `\\btextContent = ${TPL}`].map((s) => new RegExp(s, 'g'));
 /** The template literals of the label forms with a ${…} and a word: [file, template]. */
 export function templateLabels(src) {
@@ -41,7 +41,18 @@ const tr = (x) => { const m = TAGGED.exec(x); return m ? m[1] + t(m[2]) : t(x); 
 const sampled = (tpl) => SAMPLES.some((s) => [0, 1].some((k) => { const x = filled(tpl, s, k); return tr(x) !== x; }));
 
 // a template whose samples do not fit its translation (a closed set of values, a name's form): a real text of it
-const EXAMPLES = {  '${doc.path || doc.title} could not be saved. Close it and lose the unsaved changes?': 'src/top.vhd could not be saved. Close it and lose the unsaved changes?',
+const EXAMPLES = {
+  // (appLog's, #6274: a wizard's title and states, a link's action, the product and its version)
+  '${title}: created ${path} with ${model.inputs.length} input(s), ${model.outputs.length} output(s) and ${what}.': 'FSM Wizard: created src/fsm.fsm.json with 2 input(s), 1 output(s) and 3 state(s).',
+  'ERROR: ${what}: an implementation is running: stop it (or wait for it to finish), then open the link again.': 'ERROR: Open from a link: an implementation is running: stop it (or wait for it to finish), then open the link again.',
+  'ERROR: ${what}: ${e.message}.': 'ERROR: Follow a shared project: the link is not a shared project\'s.',
+  '${what}: cancelled.': 'Open from a link: cancelled.',
+  "${s.file}: ${l} (a System's pins are in its FPGA nodes' constraints files now).": "emu.sys.json: fpga: its pins written to its constraints file fpga/uart.ucf (a System's pins are in its FPGA nodes' constraints files now).",
+  "ERROR: ${what}: ${unsaved.map(d => d.path || d.title).join(', ')} could not be saved: the link was not opened; your changes are kept.": 'ERROR: Open from a link: src/top.vhd could not be saved: the link was not opened; your changes are kept.',
+  "${title}: created ${path} for '${top}', ${n} net(s) on pins.": "UCF Wizard: created constraints/top.ucf for 'top', 12 net(s) on pins.",
+
+  '${PRODUCT} ${VERSION_LABEL} is the version this site serves.': 'Silinx 15.30.0 is the version this site serves.',
+  '${PRODUCT} ${VERSION} is up to date (latest release on GitHub: ${latest}).': 'Silinx 15.30.0 is up to date (latest release on GitHub: 15.30.0).',  '${doc.path || doc.title} could not be saved. Close it and lose the unsaved changes?': 'src/top.vhd could not be saved. Close it and lose the unsaved changes?',
   "New path of the folder '${dir}':": "New path of the folder 'src':",
   'Open ${viewTitle(sch)}': 'Open Circuit',
   'Generated from the ${noun}': 'Generated from the state machine',   // (a CPU node's drawing's badge, #5487)
@@ -141,7 +152,9 @@ const EXAMPLES = {  '${doc.path || doc.title} could not be saved. Close it and l
 const SAME = new Set(['${n.id} (terminal)', '${b} baud', 'LED ${d} (${pin})', 'Cursor: ${fmtTime(st.cursor)}', 'FPGA (${top})', '${filename}.png: ${p.width} × ${p.height} px',
   // (Print's summary and the Design Summary's bitstream: a file and its size; the rest of Print's line is translated with it)
   "${n} page${n > 1 ? 's' : ''} (${L.cols} across × ${L.rows} down), ${paper.value} ${L.land ? 'landscape' : 'portrait'}; ",
-  'build/${pj.top}${bitstreamExtOf(pj.device)} (${Math.round(rep.bit.size / 1024)} KB)', 'build/${pj.top}.bit (${Math.round(rep.bit.size / 1024)} KB)']);
+  'build/${pj.top}${bitstreamExtOf(pj.device)} (${Math.round(rep.bit.size / 1024)} KB)', 'build/${pj.top}.bit (${Math.round(rep.bit.size / 1024)} KB)',
+  // (appLog's, #6274: a warning given whole, translated where it was made; a reserved name's, as ISE writes it)
+  'WARNING: ${w}', 'WARNING: ${c.message}', 'WARNING: ${c.warning}', 'WARNING:${d.tool} - "${d.file}" Line ${d.line}: ${d.message}']);
 
 test('#4748 the scan reads the template literals of the label forms', () => {
   const src = 'logError(`cannot open ${path}: ${e.message}`); h(\'h3\', {}, `${n} boxes selected`); toast(`${m.name} created`, \'ok\');'

@@ -1,6 +1,8 @@
 // Portuguese strings of a design's link (#2826): Share Project…'s copy (web/js/link-copy.js), its Share: row
 // (web/js/share-how.js, #3698) and the opening of a link
 // (web/js/link-open.js); merged into the dictionary of i18n.js.
+import { t } from './i18n.js';   // (an error's own text, read only inside its pattern's function: no cycle at load time)
+
 export const LINK_PT = {
   // (one action, a copy or live chosen in its window, #3698)
   'Share Project…': 'Partilhar Projeto…', 'Share Module…': 'Partilhar Módulo…', 'Share Project': 'Partilhar Projeto', 'Share Module': 'Partilhar Módulo',
@@ -44,6 +46,14 @@ export const LINK_PT = {
 };
 
 export const LINK_PT_PATTERNS = [
+  // (opening a link or following a shared project: web/js/link-hash.js, #6274; its error's own text translated, the
+  // general one last)
+  [/^(Open from a link|Follow a shared project): cancelled\.$/, (m, w) => `${w === 'Open from a link' ? 'Abrir a partir de uma ligação' : 'Seguir um projeto partilhado'}: cancelado.`],
+  [/^(Open from a link|Follow a shared project): an implementation is running: stop it \(or wait for it to finish\), then open the link again\.$/,
+    (m, w) => `${w === 'Open from a link' ? 'Abrir a partir de uma ligação' : 'Seguir um projeto partilhado'}: uma implementação está a correr: pare-a (ou espere que termine) e abra a ligação de novo.`],
+  [/^(Open from a link|Follow a shared project): (.+) could not be saved: the link was not opened; your changes are kept\.$/,
+    (m, w, f) => `${w === 'Open from a link' ? 'Abrir a partir de uma ligação' : 'Seguir um projeto partilhado'}: não foi possível guardar ${f}: a ligação não foi aberta; as suas alterações ficam.`],
+  [/^(Open from a link|Follow a shared project): ([\s\S]+)\.$/, (m, w, e) => `${w === 'Open from a link' ? 'Abrir a partir de uma ligação' : 'Seguir um projeto partilhado'}: ${t(e)}.`],
   [/^Expired (\d{4}-\d\d-\d\d)$/, 'Expirou a $1'], [/^Until (\d{4}-\d\d-\d\d)$/, 'Até $1'],   // (Short Links…, #3635)
   [/^(\d+) short links? of your GitHub account, the newest first; (\d+) expired\.$/, '$1 ligação(ões) curta(s) da sua conta do GitHub, a mais recente primeiro; $2 expirada(s).'],
   [/^(\d+) characters\.$/, '$1 caracteres.'],
