@@ -13,7 +13,7 @@
 // bits were sent and received.
 
 import { splitBitPart } from '../packages/silinx-fpga/src/parts.js';
-import { ECP5_IDCODES } from './open-bitstream.js';
+import { ECP5_IDCODES, MACHXO_IDCODES } from './open-bitstream.js';
 import { WINUSB_HINT } from './webusb-support.js';
 
 export const ADEPT_VENDOR = 0x1443;
@@ -172,6 +172,8 @@ const JTAG_DEVICES = [
   [0x1100481b, 'gw1nr-9c', 8, 'fpga', 0xffffffff],
   // (the ULX3S's ECP5, core/ft231x-jtag.js: Lattice's top bits tell the parts apart, kept; core/open-bitstream.js ECP5_IDCODES)
   ...Object.entries(ECP5_IDCODES).map(([name, id]) => [id, name, 8, 'fpga', 0xffffffff]),
+  // (#6200: the MachXO2's and MachXO3's, by IDCODE, the last name of a die's: the 1200HC's, not the 640UHC's)
+  ...Object.entries(Object.fromEntries(Object.entries(MACHXO_IDCODES).map(([name, id]) => [id, name]))).map(([id, name]) => [+id, name, 8, 'fpga', 0xffffffff]),
 ];
 const idMask = 0x0fffffff;
 const bigOf = b => { let n = 0n; for (let i = b.length - 1; i >= 0; i--) n = (n << 8n) | BigInt(b[i]); return n; };

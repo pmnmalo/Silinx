@@ -5,7 +5,8 @@
 //     loads it into the GW1NR-9C's SRAM through its BL702: the FPGA's DONE, the bytes it took the .fs's; in Portuguese;
 //   - the Basys 3: iMPACT's Initialize Chain finds its XC7A35T, Program FPGA loads a .bit chosen from the disk through its
 //     Digilent FT2232H (DONE); a .bit for the Nexys A7's part refused;
-//   - the ULX3S: blinky's .bit made in the browser, loaded into the ECP5's SRAM through its FT231X in bit-bang mode (DONE).
+//   - the ULX3S: blinky's .bit made in the browser, loaded into the ECP5's SRAM through its FT231X in bit-bang mode (DONE);
+//   - the MachXO3LF Starter Kit (#6200): blinky's .bit made in the browser, loaded into the MachXO3's SRAM through its FT2232H (DONE).
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
@@ -156,4 +157,34 @@ uiTest('#2298 browser edition: the ULX3S\'s .bit made in the browser, loaded int
   const sim = await page.eval(() => ({ done: window.__sim.st.dev.done, errors: window.__sim.st.dev.errors, overflow: window.__sim.st.overflow, bytes: window.__sim.st.dev.config.length }));
   assert.deepEqual([sim.done, sim.errors, sim.overflow], [true, [], false]);
   assert.ok(sim.bytes > 1900000 && sim.bytes < 1927725, String(sim.bytes));   // (the .bit from its preamble on)
+}, { url: () => 'about:blank', timeout: 600000 });
+
+// (#6200) the MachXO3LF Starter Kit: blinky's .bit made in the browser, loaded into its MachXO3's SRAM through its FT2232H's
+// MPSSE (Lattice's sysCONFIG, as the ECP5's): the FPGA's DONE, the bytes it took the .bit's from its preamble on
+uiTest('#6200 browser edition: the MachXO3LF Starter Kit\'s .bit made in the browser, loaded into its SRAM through its FT2232H (WebUSB)', E, async (page) => {
+  await boot(page);
+  await newProject(page, 'WebMx3', 'blinky', 'machxo3-sk');
+  await page.setView('impl');
+  await page.treeRow('#procs', 'Generate Programming File', { dbl: true, exact: true });
+  await page.waitConsole(/=== SILINX (DONE|FAILED)/, { timeout: 300000 }).catch(async (e) => { throw new Error(`${e.message}\n${(await page.consoleText()).slice(-3000)}`); });
+  assert.deepEqual(problems(await page.consoleText()), []);
+  await page.eval(async (url) => {
+    const { ftdiJtagBoard } = await import(url);
+    window.__sim = ftdiJtagBoard({ device: 'lcmxo3lf-6900c', deviceOptions: { idcode: 0x612bd043 } });
+    const usb = window.__sim.usb;
+    Object.defineProperty(navigator, 'usb', { value: { getDevices: async () => [usb], requestDevice: async () => usb }, configurable: true });
+  }, `${site.url}__test/ftdi-jtag-sim.js`);
+  await page.treeRow('#procs', 'Configure Target Device', { dbl: true, exact: true });
+  await page.waitFor(() => /^Configuration file: build\/\w+\.bit \(191836 bytes\)$/.test(document.querySelector('.doc:not([hidden]) .imp-file')?.textContent || ''), [], { what: 'the program page' });
+  assert.deepEqual((await pageTexts(page)).slice(0, 5), ['Program the MachXO3 — SRAM', 'Board:', 'Lattice MachXO3LF Starter Kit', 'Programmer:', 'the board\'s USB (FT2232H), from the browser (WebUSB)']);
+  const before = (await page.consoleText()).length;
+  await page.click('.doc:not([hidden]) .open-program');
+  await page.waitConsole(/FPGA programmed: the design runs until the board is powered off\.|Programming the FPGA failed/, { timeout: 300000 });
+  const log = (await page.consoleText()).slice(before);
+  assert.deepEqual(problems(log), []);
+  assert.match(log, /Bitstream build\/\w+\.bit \(191836 bytes, a MachXO3's \.bit: part LCMXO3LF-6900C-5BG256C, IDCODE 0x612bd043\)\s+Programming \(SRAM, volatile\)\s+Programmer: the board's USB-JTAG \(an FT2232H, or its BL702\), from the browser \(WebUSB\)\s+JTAG chain: LCMXO3LF-6900C\s+Erasing the SRAM\s+LSC_BITSTREAM_BURST: \d+ bytes/);
+  assert.match(log, /DONE: the FPGA is configured in \d+\.\d s\s+FPGA programmed: the design runs until the board is powered off\./);
+  const sim = await page.eval(() => ({ done: window.__sim.st.dev.done, errors: window.__sim.st.dev.errors, bytes: window.__sim.st.dev.config.length }));
+  assert.deepEqual([sim.done, sim.errors], [true, []]);
+  assert.ok(sim.bytes > 190000 && sim.bytes < 191836, String(sim.bytes));
 }, { url: () => 'about:blank', timeout: 600000 });

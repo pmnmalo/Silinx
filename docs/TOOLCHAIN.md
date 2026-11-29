@@ -132,7 +132,7 @@ The plan is in #1953 and #2315. For the open toolchains:
 | Spartan-6 | `synth_xilinx` | nextpnr | Silinx | UCF | Works, browser (#2103, #2288) and local |
 | iCE40 | `synth_ice40` | nextpnr-ice40 | `icepack` | PCF | Works: local server and browser, nextpnr-ice40 downloaded on first use (#2444); its 12 parts in the interface (#2463), the iCEBreaker board (#2517), other boards #2297 |
 | ECP5 | `synth_ecp5` | nextpnr-ecp5 | `ecppack`, Project Trellis | LPF | Works: local server and browser, nextpnr-ecp5 downloaded on first use (30 MB); its 10 parts, the ULX3S board and the examples on it (#2302); its board programmed by the local server's openFPGALoader or the browser over WebUSB (SRAM, #2298) |
-| MachXO2, MachXO3 | `synth_lattice -family xo2` (`xo3` for the MachXO3; `synth_machxo2` is gone from Yosys) | nextpnr-machxo2 | `ecppack`, Project Trellis | LPF | Works: local server and browser, nextpnr-machxo2 downloaded on first use (38 MB); the parts of its two chip databases (the LCMXO2-640UHC and -1200HC/ZE, the LCMXO3L/LF-4300C and -6900C/E), the STEP-MXO2 V1.1 and Lattice's MachXO3LF Starter Kit and the examples on them (#6184); no simulation models yet; its boards not programmed from Silinx yet (openFPGALoader's) |
+| MachXO2, MachXO3 | `synth_lattice -family xo2` (`xo3` for the MachXO3; `synth_machxo2` is gone from Yosys) | nextpnr-machxo2 | `ecppack`, Project Trellis | LPF | Works: local server and browser, nextpnr-machxo2 downloaded on first use (38 MB); the parts of its two chip databases (the LCMXO2-640UHC and -1200HC/ZE, the LCMXO3L/LF-4300C and -6900C/E), the STEP-MXO2 V1.1 and Lattice's MachXO3LF Starter Kit and the examples on them (#6184); no simulation models yet; its boards programmed by the local server's openFPGALoader or the browser over WebUSB (SRAM, #6200) |
 | GateMate | `synth_gatemate -luttree -nomx8` | nextpnr-himbaechel-gatemate | `gmpack`, Project Peppercorn | CCF | Works: local server and browser, downloaded on first use (4 MB); the CCGM1A1 and CCGM1A2, Cologne Chip's evaluation board and the examples on it (#2431); its board not programmed from Silinx (openFPGALoader's); its Post-Synthesis model (Silinx's models of the CC_ cells), no Post-Place & Route one; the CCGM1A2 by router1, slowly, below |
 | Gowin | `synth_gowin` | nextpnr-himbaechel-gowin | `gowin_pack`, Silinx's JavaScript port of Apicula's (`src/fpga/gowin/`) | CST | Works: local server and browser, downloaded on first use (32 MB); the GW1NR-9C, the Tang Nano 9K and the examples on it, their `.fs` Apicula's byte for byte, the rPLL and the oscillator too (#2303); its board programmed by the local server's openFPGALoader or the browser over WebUSB (SRAM, #2298) |
 | Cyclone V | `synth_intel_alm -nodsp` | nextpnr-mistral, `@silinx/nextpnr-mistral` | Mistral's, written by nextpnr-mistral (`.rbf`) | QSF | An experimental family (#5377): local server (beside Intel Quartus Prime), downloaded on first use (66 MB), the browser edition wired but not yet measured (about 2.9 GB of memory); the 5CEBA2 / A4 and the 5CSxA5 / A6, the DE0-CV, the DE1-SoC and the DE10-Nano and the examples on them; no DSP blocks nor PLLs; the `.rbf` not yet checked on a board |
@@ -280,8 +280,12 @@ both (`test/examples-machxo2.test.js`, `MACHXO_TARGETS`), seed 1, the board's cl
 | micro80 | 322, 29 | 62 | 328, 29 | 67 |
 | lock | 339, 28 | 37 | 330, 28 | 41 |
 
-No simulation models yet (Silinx has no models of the family's cells: CCU2D, DP8KC, OSCH…); the boards not programmed from
-Silinx yet (openFPGALoader -b step-mxo2_v1.1, -b machXO3SK); neither tried on a real board.
+No simulation models yet (Silinx has no models of the family's cells: CCU2D, DP8KC, OSCH…). The boards are programmed by
+*Configure Target Device* (#6200): the .bit loaded into the FPGA's SRAM by the local server's openFPGALoader (`-b machXO3SK`,
+the kit's FT2232H; `-b step-mxo2_v1.1`, the STEP-FT232H module on the STEP-MXO2's JTAG header P3) or by the browser over WebUSB
+(the same FTDI chips' MPSSE, `core/lattice-sram.js`: Lattice's sysCONFIG, ISC_ENABLE, ISC_ERASE, LSC_INIT_ADDRESS,
+LSC_BITSTREAM_BURST, ISC_DISABLE, as the ECP5's), the .bit's part and IDCODE (Project Trellis's) checked against the project's
+first; checked on simulated boards only, neither tried on a real board.
 
 It was measured first (#2302): `scripts/machxo2-measure.mjs` takes each example's flat Verilog
 from the Silinx toolchain's synthesis (as a ULX3S project: its clock, 25 MHz) through Yosys's `synth_lattice -family xo2`

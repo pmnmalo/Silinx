@@ -158,9 +158,10 @@ class ArmDap {
   clock() {}
 }
 
-/** A device of the simulated chain by its name: an Artix-7, a Gowin GW1N or an ECP5. */
+/** A device of the simulated chain by its name: an Artix-7, a Gowin GW1N, an ECP5 or a MachXO2 / MachXO3 (#6200: Lattice's
+ *  sysCONFIG as the ECP5's, its IDCODE given). */
 export function simDevice(name, opts = {}) {
-  return /^gw/.test(name) ? new Gw1n(name, opts) : /^lfe5/.test(name) ? new Ecp5(name, opts) : new Artix7(name, opts);
+  return /^gw/.test(name) ? new Gw1n(name, opts) : /^(lfe5|lcmxo)/.test(name) ? new Ecp5(name, opts) : new Artix7(name, opts);
 }
 
 /** The TAP with one device: tck(tms, tdi) its TDO sampled before the edge; tdo() what it drives now. */
@@ -184,7 +185,7 @@ export function simTap(dev, st = {}) {
   return { tck, tdo: tdoNow };
 }
 
-export function ftdiJtagBoard({ device = 'xc7a35t', deviceOptions = {}, packet = 512, mpsse = true, claimError = null, dap = false } = {}) {
+export function ftdiJtagBoard({ device = 'xc7a35t', deviceOptions = {}, packet = 512, mpsse = true, claimError = null, dap = false, productId = 0x6010 } = {}) {
   const dev = simDevice(device, deviceOptions);
   const st = { dev, tms: 0, low: null, high: null, mode: null, rx: [], controls: [], badCommands: [] };
   const pl = simTap(dev, st);
@@ -223,7 +224,7 @@ export function ftdiJtagBoard({ device = 'xc7a35t', deviceOptions = {}, packet =
   }
 
   const usb = {
-    vendorId: 0x0403, productId: 0x6010, configuration: null,
+    vendorId: 0x0403, productId, configuration: null,
     async open() {},
     async selectConfiguration() { usb.configuration = { interfaces: [{ alternate: { endpoints: [{ direction: 'in', packetSize: packet }, { direction: 'out', packetSize: packet }] } }] }; },
     async claimInterface() { if (claimError) throw new Error(claimError); },

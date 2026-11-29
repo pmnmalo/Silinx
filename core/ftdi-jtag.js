@@ -10,13 +10,18 @@
 //   no data (bits / bytes); a read of n bits comes back in one byte, shifted in from bit 7.
 import { FtdiSpi, FTDI_VENDOR, FT2232H } from './ftdi-ice40.js';
 import { Chain, JtagSeq, configureXilinx, byterev, secs } from './adept.js';
+import { loadLatticeSram } from './lattice-sram.js';
 
-export const FTDI_JTAG_FILTERS = [{ vendorId: FTDI_VENDOR, productId: FT2232H }];
+const FTDI_JTAG_FILTERS = [{ vendorId: FTDI_VENDOR, productId: FT2232H }];
+/** The FT232H's (#6200: the STEP-FT232H module of the STEP-MXO2), its MPSSE on its one interface as the FT2232H's channel A. */
+const FT232H_FILTERS = [{ vendorId: FTDI_VENDOR, productId: 0x6014 }];
 
-/** The boards' cables: the low and high byte's [value, direction] (openFPGALoader's cable list: digilent, ft2232). */
+/** The boards' cables: the low and high byte's [value, direction] (openFPGALoader's cable list: digilent, ft2232, ft232); the
+ *  USB device each is (filters). */
 export const CABLES = {
-  digilent: { low: [0xe8, 0xeb], high: [0x00, 0x60], what: 'the board\'s Digilent USB-JTAG (FT2232H)' },
-  ft2232: { low: [0x08, 0x0b], high: [0x08, 0x0b], what: 'the board\'s USB-JTAG (an FT2232H, or its BL702)' },
+  digilent: { low: [0xe8, 0xeb], high: [0x00, 0x60], what: 'the board\'s Digilent USB-JTAG (FT2232H)', filters: FTDI_JTAG_FILTERS },
+  ft2232: { low: [0x08, 0x0b], high: [0x08, 0x0b], what: 'the board\'s USB-JTAG (an FT2232H, or its BL702)', filters: FTDI_JTAG_FILTERS },
+  ft232: { low: [0x08, 0x0b], high: [0x08, 0x0b], what: 'the FT232H module on the board\'s JTAG header', filters: FT232H_FILTERS },
 };
 
 const SET_LOW = 0x80, SET_HIGH = 0x82, SEND_IMMEDIATE = 0x87;
@@ -135,6 +140,13 @@ export async function programFtdiXilinx(usb, bit, { cable = 'digilent', part = n
     log(`Programmer: ${CABLES[cable].what}, from the browser (WebUSB)`);
     return await ours(() => configureXilinx(new Chain(port), bit, { part, family: 'Xilinx', log, maxPolls, now }));
   } finally { await port.close(); }
+}
+
+/** A MachXO2's or MachXO3's SRAM loaded with a .bit (ecppack's) through the board's FT2232H (the MachXO3LF Starter Kit's) or an
+ *  FT232H (the STEP-MXO2's module), #6200: core/lattice-sram.js loadLatticeSram, Lattice's sysCONFIG as the ECP5's. */
+export async function programMachxoSram(usb, bit, { cable = 'ft2232', ...opts } = {}) {
+  const port = await new FtdiJtag(usb, cable).open();
+  return loadLatticeSram(port, bit, { ...opts, programmer: CABLES[cable].what, family: 'MachXO2 / MachXO3', fpga: /^lcmxo/, fail, ours });
 }
 
 // The Gowin GW1N's JTAG configuration (Gowin's UG290): its instructions (8-bit IR) and its status register's bits

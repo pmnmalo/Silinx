@@ -75,8 +75,10 @@ export function mountOpenProgram(page) {
     h('h2', {}, `Program the ${fam} — ${flash ? 'SPI flash' : 'SRAM'}`),
     h('div', { class: 'form-grid imp-settings', style: { maxWidth: '760px' } },
       h('label', {}, 'Board:'), h('span', {}, board?.name || '(no board)'),
+      // (a programmer that is not on the board: the STEP-MXO2's module on its JTAG header, #6200)
       h('label', {}, 'Programmer:'), h('span', {}, none ? 'not from the browser yet: the local server\'s openFPGALoader (silinx serve)'
-        : api.standalone ? `the board's USB (${usb}), from the browser (WebUSB)` : `openFPGALoader, through the board's USB (${usb})`),
+        : tool?.onboard === false ? (api.standalone ? `its programmer (${usb}), from the browser (WebUSB)` : `openFPGALoader, through its programmer (${usb})`)
+          : api.standalone ? `the board's USB (${usb}), from the browser (WebUSB)` : `openFPGALoader, through the board's USB (${usb})`),
       h('label', {}, `Configuration file (${ext}):`), h('span', {}, file || '(no top module)')),
     info,
     h('div', { style: { display: 'flex', gap: '8px' } },

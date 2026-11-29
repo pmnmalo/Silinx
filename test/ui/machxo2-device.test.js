@@ -1,5 +1,5 @@
 // UI: a MachXO2 or MachXO3 device in the interface (#6184): the picker with their parts, packages and speed grades and the
-// synthesis locked, the processes of its toolchain only (no Map, no simulation models, no Configure Target Device yet; Emulate,
+// synthesis locked, the processes of its toolchain only (no Map, no simulation models; Configure Target Device, #6200; Emulate,
 // #3704), its constraints LPF, Generate Programming File to its .bit (nextpnr-machxo2 and ecppack) with no warnings in the
 // server's real flow, and the Design Summary's reports, in English and Portuguese.
 import { before, after } from 'node:test';
@@ -40,8 +40,9 @@ uiTest('#6184 a MachXO3 project: its processes, Generate Programming File to its
   await page.setView('impl');
   await page.treeRow('#hier', 'blinky');
   const labels = await page.eval(() => [...document.querySelectorAll('#procs .row')].map((x) => x.textContent.trim().replace(/^▾/, '')));
-  for (const present of ['Implement Design', 'Generate Programming File', 'Generate Post-Place & Route Static Timing', 'Emulate', 'Emulate Behavioral Model (RTL)']) assert.ok(labels.includes(present), `${present}: ${labels}`);
-  for (const absent of ['Map', 'Configure Target Device', 'Generate Post-Synthesis Simulation Model', 'Generate Post-Place & Route Simulation Model', 'Emulate Post-Synthesis Model']) {
+  // (Configure Target Device: its SRAM, #6200, test/ui/program-open.test.js)
+  for (const present of ['Implement Design', 'Generate Programming File', 'Generate Post-Place & Route Static Timing', 'Emulate', 'Emulate Behavioral Model (RTL)', 'Configure Target Device']) assert.ok(labels.includes(present), `${present}: ${labels}`);
+  for (const absent of ['Map', 'Generate Post-Synthesis Simulation Model', 'Generate Post-Place & Route Simulation Model', 'Emulate Post-Synthesis Model']) {
     assert.ok(!labels.includes(absent), `${absent}: ${labels}`);
   }
   await page.treeRow('#procs', 'Generate Programming File', { dbl: true, exact: true });

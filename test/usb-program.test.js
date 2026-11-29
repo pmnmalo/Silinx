@@ -19,8 +19,8 @@ const logOf = () => { const lines = []; return { lines, log: l => lines.push(l) 
 const B = id => findBoard(id);
 
 test('the boards\' USB as the browser drives it', () => {
-  assert.deepEqual(['basys3', 'nexys-a7', 'tangnano9k', 'icebreaker', 'icebreaker-vga', 'ulx3s', 'basys2', 'nexys2'].map(b => usbOf(B(b))),
-    ['digilent', 'digilent', 'ft2232', 'spi', 'spi', 'ft231x', null, null]);
+  assert.deepEqual(['basys3', 'nexys-a7', 'tangnano9k', 'icebreaker', 'icebreaker-vga', 'ulx3s', 'basys2', 'nexys2', 'machxo3-sk', 'step-mxo2'].map(b => usbOf(B(b))),
+    ['digilent', 'digilent', 'ft2232', 'spi', 'spi', 'ft231x', null, null, 'ft2232', 'ft232']);
   assert.equal(usbOf(null), null);
 });
 
@@ -104,6 +104,37 @@ test('the ULX3S: an ECP5 .bit into its SRAM through its FT231X (bit-bang JTAG); 
   await assert.rejects(programUsb({ board: B('ulx3s'), device: dev, file: 'build/top.bit', data: new Uint8Array(64), getUsb: c.getUsb }),
     /^Error: build\/top\.bit: not an ECP5 bitstream \(no Lattice preamble FF FF BD B3\)$/);
   assert.deepEqual((await scanUsb({ board: B('ulx3s'), getUsb: chooser(ft231xBoard().usb).getUsb })).devices.map(d => d.name), ['lfe5u-85f']);
+});
+
+// #6200: the MachXO3LF Starter Kit's on-board FT2232H and the STEP-MXO2's FT232H module, their MPSSE's JTAG; the MachXO's SRAM
+// loaded as the ECP5's (Lattice's sysCONFIG), its part and IDCODE checked
+const XO3 = { part: 'LCMXO3LF-6900C-5BG256C', idcode: 0x612bd043, size: 3000 }, XO2 = { part: 'LCMXO2-1200HC-4MG132C', idcode: 0x012ba043, size: 3000 };
+test('#6200 the MachXO3LF Starter Kit and the STEP-MXO2: a .bit into the SRAM through an FT2232H\'s or an FT232H\'s MPSSE; another part\'s refused, forced: the FPGA refuses it', async () => {
+  for (const [board, fpga, opts, productId, programmer] of [['machxo3-sk', 'lcmxo3lf-6900c', XO3, 0x6010, 'the board\'s USB-JTAG (an FT2232H, or its BL702)'],
+    ['step-mxo2', 'lcmxo2-1200hc', XO2, 0x6014, 'the FT232H module on the board\'s JTAG header']]) {
+    const { usb, st } = ftdiJtagBoard({ device: fpga, deviceOptions: { idcode: opts.idcode }, productId }), c = chooser(usb), l = logOf();
+    const dev = resolveBoard(board).device, name = /^lcmxo3/.test(fpga) ? 'MachXO3' : 'MachXO2';
+    assert.deepEqual(await programUsb({ board: B(board), device: dev, file: 'build/top.bit', data: ecp5Bit(opts), getUsb: c.getUsb, log: l.log }), { fpga: /^lcmxo2/.test(fpga) ? 'lcmxo2-1200hc' : fpga, status: st.dev.status() });
+    assert.equal(st.dev.done, true, board);
+    assert.deepEqual(st.dev.errors, [], board);
+    assert.deepEqual(c.asked, [[0x0403, [{ vendorId: 0x0403, productId }]]], board);
+    assert.deepEqual(l.lines.slice(0, 5), [`Bitstream build/top.bit (3000 bytes, a ${name}'s .bit: part ${opts.part}, IDCODE 0x${opts.idcode.toString(16).padStart(8, '0')})`,
+      'Programming (SRAM, volatile)', `Programmer: ${programmer}, from the browser (WebUSB)`, `JTAG chain: ${(/^lcmxo2/.test(fpga) ? 'lcmxo2-1200hc' : fpga).toUpperCase()}`, 'Erasing the SRAM'], board);
+    assert.deepEqual(l.lines.filter(x => /WARNING|ERROR/.test(x)), [], board);
+    assert.equal(usbTarget({ board: B(board), device: dev, file: 'build/top.bit' }).filters[0].productId, productId);
+    assert.deepEqual((await scanUsb({ board: B(board), getUsb: chooser(ftdiJtagBoard({ device: fpga, deviceOptions: { idcode: opts.idcode }, productId }).usb).getUsb })).devices.map(d => d.name),
+      [/^lcmxo2/.test(fpga) ? 'lcmxo2-1200hc' : fpga]);
+  }
+  const dev = B('machxo3-sk').device, other = ecp5Bit({ part: 'LCMXO3L-6900C-5BG256C', idcode: 0x412bd043, size: 3000 });
+  await assert.rejects(programUsb({ board: B('machxo3-sk'), device: dev, file: 'build/top.bit', data: other, getUsb: chooser(ftdiJtagBoard({ device: 'lcmxo3lf-6900c', deviceOptions: { idcode: XO3.idcode } }).usb).getUsb }),
+    /^Error: bitstream was built for 'LCMXO3L-6900C-5BG256C' but the target device is 'LCMXO3LF-6900C': not programmed$/);
+  const f = logOf();
+  await assert.rejects(programUsb({ board: B('machxo3-sk'), device: dev, file: 'build/top.bit', data: other, force: true, log: f.log,
+    getUsb: chooser(ftdiJtagBoard({ device: 'lcmxo3lf-6900c', deviceOptions: { idcode: XO3.idcode } }).usb).getUsb }), /^Error: FTDI USB: the FPGA refused the bitstream: its IDCODE is another device's$/);
+  assert.deepEqual(f.lines.filter(x => /WARNING/.test(x)), ["WARNING: bitstream was built for 'LCMXO3L-6900C-5BG256C' but the target device is 'LCMXO3LF-6900C'"]);
+  // (no MachXO on the chain)
+  await assert.rejects(programUsb({ board: B('machxo3-sk'), device: dev, file: 'build/top.bit', data: ecp5Bit(XO3), getUsb: chooser(ftdiJtagBoard({ device: 'xc7a35t' }).usb).getUsb }),
+    /^Error: FTDI USB: no MachXO2 \/ MachXO3 FPGA on the JTAG chain \(found xc7a35t\)$/);
 });
 
 test('scan: the Basys 3\'s chain, the Tang Nano 9K\'s, the Basys2\'s; the iCEBreaker has none', async () => {

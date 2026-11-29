@@ -56,11 +56,14 @@ export const FAMILY_PROFILES = {
     // use, the MachXO3's too
     openFlow: { tools: 'nextpnr-machxo2', packer: 'ecppack', package: '@yowasp/nextpnr-machxo2', mb: 38, layout: 'nextpnrMachxo2',
       parts: new RegExp(`^(${Object.keys(MACHXO2_PARTS).join('|')})$`), partOf: 'a MachXO2 part', steps: MACHXO2_STEPS },
+    // its boards programmed: the .bit loaded into the FPGA's SRAM (#6200)
+    program: 'sram',
   },
   machxo3: {
     // the MachXO2's tools (#6184), synth_lattice's xo3
     openFlow: { tools: 'nextpnr-machxo2', packer: 'ecppack', package: '@yowasp/nextpnr-machxo2', mb: 38, layout: 'nextpnrMachxo2',
       parts: new RegExp(`^(${Object.keys(MACHXO3_PARTS).join('|')})$`), partOf: 'a MachXO3 part', steps: MACHXO2_STEPS },
+    program: 'sram',
   },
   gowin: {
     // its own tools (#2303): nextpnr-himbaechel-gowin (Project Apicula) and gowin_pack, Silinx's port of Apicula's (the
