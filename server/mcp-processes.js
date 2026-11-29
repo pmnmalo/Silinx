@@ -7,7 +7,7 @@ import { toolError, clip, redactor, projectPath, readProject, PROJECT, STR } fro
 import { designUtilization } from '../core/summary-utilization.js';
 import { severityOf } from '../core/log-severity.js';
 import { lineMessage, messageData } from '../core/message.js';
-import { messageLocation, projectPath as sourcePath } from '../core/message-location.js';
+import { messageLocation, messagePaths, projectPath as sourcePath } from '../core/message-location.js';
 import { MODEL_PROCESS, hasSimModels, noSimModelMessage, silinxFlowOf } from './mcp-hdl.js';
 import { ISE, processSteps } from '../core/tool-descriptors.js';
 import { isSystemProject } from '../core/project-kind.js';
@@ -130,7 +130,7 @@ export async function runProcess(name, proc, { toolchain, node, timeoutS = 1800,
   let job;
   try { job = await startImplementation(name, { steps, ...(toolchain ? { toolchain } : {}), ...(node !== undefined ? { node } : {}) }); } catch (e) { throw toolError(e.message); }
   const lines = await waitFor(job, proc, { timeoutS, signal, progress });
-  const paths = (await P.readSources(name).catch(() => [])).map(s => s.path);
+  const paths = messagePaths((await P.readSources(name).catch(() => [])).map(s => s.path), pj.constraints);   // (its constraints file too, #6057)
   const { errors, warnings, locations } = processMessages(lines, paths);
   const tc = ['silinx', 'vivado', 'quartus'].includes(job.meta?.toolchain) ? job.meta.toolchain : 'ise';
   return { top: node === undefined ? pj.top : node === '*' ? 'System' : `node ${node}`, lines, errors, warnings, locations, paths, ok: job.status === 'ok', silinx: tc === 'silinx', toolchain: tc };

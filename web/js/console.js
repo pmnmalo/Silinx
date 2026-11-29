@@ -11,6 +11,7 @@ import { isTrusted, refusedProject } from '/core/trust.js';
 import { needsWinUsb, WINUSB_GUIDE } from '/core/webusb-support.js';
 import { severityOf } from '/core/log-severity.js';
 import { lineMessage, entryOf, messageTime } from '/core/message.js';
+import { messagePaths } from '/core/message-location.js';
 import { lineSource, isShown, shownSourcesNow, showCommandLines } from './messages.js';
 import { docsState } from './state-docs.js';
 import { designState } from './state-design.js';
@@ -63,9 +64,9 @@ export function log(text, cls = '', { diag = true, action = null, src = null, go
   const msgAction = refused ? trustAction(refused) : winUsb ? winUsbAction() : [action].flat().find(Boolean) ?? null;
   if ((refused && !shared) || winUsb) action = msgAction;
   const lines = String(text).split('\n'), divs = [];
-  // (the design's sources, and a CPU node's sketch files, which are none of its sources: an Arduino node's, #5503; its
-  // assembly program's, #5933)
-  const paths = [...(designState.sources || []).map(s => s.path), ...(filesState.fileTree || []).filter(f => /\.(ino|c|cc|cpp|h|hpp|asm|s|S)$/.test(f))];
+  // (the design's sources and its constraints file, #6057, and a CPU node's sketch files, which are none of its
+  // sources: an Arduino node's, #5503; its assembly program's, #5933)
+  const paths = [...messagePaths((designState.sources || []).map(s => s.path), S.project?.constraints), ...(filesState.fileTree || []).filter(f => /\.(ino|c|cc|cpp|h|hpp|asm|s|S)$/.test(f))];
   const drawn = draw || (src === 'app' ? appText : null);
   const at = Number.isSafeInteger(time) && time >= 0 ? time : Date.now();
   lines.forEach((line, i) => {

@@ -99,3 +99,29 @@ uiTest('#4746 a process\'s message naming a file of the project opens it at its 
   await page.waitFor(() => window.__focused.length === 1, [], { what: 'the item shown' });
   assert.deepEqual(await page.eval(() => window.__focused), ['g1']);
 });
+
+// #6057: a message naming the project's constraints file at a line, a GateMate's .ccf or an Intel device's .qsf (which no
+// editor of its own opens: as text), opens it there, as a source's does; its constraints file is none of its sources
+const CCF = 'Pin_in "clk" Loc = "IO_SB_A8";\nPin_out "led" Loc = "IO_EB_B1";\n';
+const QSF = 'set_location_assignment PIN_M9 -to clk\nset_location_assignment PIN_AA2 -to led\n';
+for (const [name, board, device, file, text] of [
+  ['CcfLoc', 'gatemate-evb', { family: 'gatemate', part: 'ccgm1a1', package: 'fbga324', speed: '' }, 'constraints/top.ccf', CCF],
+  ['QsfLoc', 'de0-cv', undefined, 'constraints/top.qsf', QSF],
+]) {
+  uiTest(`#6057 a message naming the project's ${file.split('.').pop().toUpperCase()} constraints at a line opens the file at that line`, E, async (page) => {
+    await makeProject(env, { name, board, device, top: 'blink', constraints: file, files: { 'src/blink.v': BLINK, [file]: text } });
+    await page.openProject(name);
+    await page.eval(() => document.querySelector('#mc-filters .filt[data-src=all]')?.click());
+    await page.eval((f) => import('/js/console.js').then((c) => {
+      c.log('\nStarted : "Implement Design".', 'hdr');
+      c.logLine(`ERROR: ${f}:2: the pin of led is not on the device`);
+    }), file);
+    await settled(page);
+    // (the one error, its file and line; no warnings)
+    assert.deepEqual(await entries(page), [{ severity: 'error', tool: 'Silinx', message: `${file}:2: the pin of led is not on the device`, file, line: 2 }]);
+    assert.deepEqual(await rows(page, 'warnings'), []);
+    assert.ok(await clickRow(page, 'errors', /is not on the device/));
+    await page.waitFor((f) => window.Silinx.active?.path === f && window.Silinx.active.editor?.getCursor().line === 1, [file], { what: `${file} at line 2` });
+    assert.equal(await page.eval(() => window.Silinx.active.editor.getValue()), text);
+  });
+}
