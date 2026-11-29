@@ -177,7 +177,7 @@ docs/          the user's guide (user/en, English only since #6132; its images/)
   with ISE's DRC clean. For language questions, XST's Spartan-3E behaviour is the reference.
 - **One interface** (Silinx; the ISE style one retired, #6331, the registry kept for another), **light and dark themes**, **Portuguese**, **touch
   screens** (long press opens the right-click menus) and **narrow screens** (a tablet in portrait: the
-  Design pane is a drawer).
+  side panel docked beside the document, foldable).
 - **The interface's rules** (toolbars, read-only views, side panels, the Design pane's badges):
   [docs/UI-GUIDELINES.md](docs/UI-GUIDELINES.md).
 - **Never commit Xilinx files:** not ISE, its Docker image, or ISE's raw outputs (`.bit`, `.ncd`,

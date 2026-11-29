@@ -16,7 +16,7 @@ tablet and a phone, and the teacher's tools (guided labs, links, VS Code, mergin
   import/export (`.zip` with the `.xise` and all files; a Silinx project from its `.zip` or its folder, the one with
   its `silinx.json`, #3965). Its *Project Mode* (New Project's first page, #5754; Design Properties and Project ▸ Change Mode…, #6182) is
   **Board** (one board: an FPGA design, or a processor board's firmware), **Circuit** (a design and simulation project,
-  #5133: no board, no constraints, no HDL shown, its Implementation view called Design, #3891) or **System** (several
+  #5133: no board, no constraints, no HDL shown, #3891) or **System** (several
   devices linked, not available yet in a release); see [Project modes](modes.md). A new project is empty: its top is added as any module, with Add Source (#5786).
 - **The interface**: a header with search (the command palette, Ctrl+K / Cmd+K), the tasks (*Design*, *Simulate*,
   *Emulate*, *Implement*, one at a time) and *Settings* (⚙); the side panel's tabs, document tabs, labelled
@@ -445,7 +445,7 @@ editors and the drawings, simulation, and the Silinx toolchain (synthesis, place
   trackpad's pinch zoom about the pointer, smoothly (Safari's too, #4296); a trackpad's two-finger scroll pans (Shift + wheel:
   across); the middle button, or Space held down, drags the drawing.
 - **Landscape or portrait**: in landscape the layout is the desktop's. In portrait (1024 px wide or
-  less) the Design pane is a drawer, opened by the button at the left of the header. The drawing
+  less) the side panel stays beside the document, folded and unfolded by the header's side panel button. The drawing
   editors' properties (and the schematic's symbols) open over the drawing with their toolbar's
   *Properties* (*Symbols*) button, so the drawing keeps the whole width.
 

@@ -20,7 +20,7 @@ versions, or by git and GitHub.
 - **With Silinx running on your computer** (the local server), in `Silinx-projects` in your user folder, as ordinary
   folders: copied, backed up or zipped as any other.
 
-The status bar shows where the projects are kept. *File ▸ Rename Project…* renames a project and its folder (a git
+The Start page's *Where Projects Are Kept* says where the projects are kept. *File ▸ Rename Project…* renames a project and its folder (a git
 repository's too, its GitHub repository kept).
 
 ## Export and import
