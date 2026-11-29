@@ -88,24 +88,24 @@ export function shownSystem() {
 
 /** The Design pane's top row of any project (#5443, #5416's phase 5: one path, from its nodes): a System's row with its
  *  nodes' branches (systemRow), or the one implicit node of a project with one drawn as its device row as before: the
- *  device (an FPGA project's), Design (a design project's), Behavioral (the Simulation view's). Returns { item, owned,
- *  fill } (fill null: nothing more under it from the nodes). */
-export function topRow(treeItem, select, { sim, dev, menu }) {
-  const sys = !sim && systemProject() ? systemRow(treeItem, select) : null;
+ *  device (an FPGA project's), Design (a design project's). Returns { item, owned, fill } (fill null: nothing more under
+ *  it from the nodes). */
+export function topRow(treeItem, select, { dev, menu }) {
+  const sys = systemProject() ? systemRow(treeItem, select) : null;
   if (sys) return sys;
   const [n] = shownNodes().nodes;
-  const label = n?.kind === 'design' ? 'Design' : !sim ? dev : 'Behavioral';
-  return { item: treeItem({ label, ico: !sim ? 'chip' : 'sim', open: true, key: 'device', tags: sourceTags(n), onSelect: () => select({ type: 'device' }), onContext: menu }), owned: [], fill: null };
+  const label = n?.kind === 'design' ? 'Design' : dev;
+  return { item: treeItem({ label, ico: 'chip', open: true, key: 'device', tags: sourceTags(n), onSelect: () => select({ type: 'device' }), onContext: menu }), owned: [], fill: null };
 }
 
 /** A device's row's [New] and [Import] (#5873, core/source-types.js): New Source and Import Source for the node `n` (a
  *  System's: `node` its id, its folder), each when its kind of device has any (a PIC24's no New, a terminal's none). */
 function sourceTags(n, node = null) {
-  const kind = deviceKind(n), tasks = document.documentElement.dataset.layout === 'tasks';
+  const kind = deviceKind(n);
   const wizard = (f, o) => () => import('./wizards.js').then(w => w[f](o));
   return [
     ...(sourceTypesOf(kind).length ? [{ id: 'new', text: 'New', title: 'New Source…', run: wizard('newSourceWizard', { node }) }] : []),
-    ...(importsOf(kind).length ? [{ id: 'import', text: 'Import', title: tasks ? 'Import Source…' : 'Add Copy of Source…', run: wizard('addSourceDialog', { node }) }] : []),
+    ...(importsOf(kind).length ? [{ id: 'import', text: 'Import', title: 'Import Source…', run: wizard('addSourceDialog', { node }) }] : []),
   ];
 }
 
@@ -123,7 +123,7 @@ export function psBranch(treeItem, fileRow, node = null, select = null) {
   // FPGA node's PS program its Properties')
   const wizard = (f, o) => () => import('./wizards.js').then(w => w[f](o));
   const tags = [...(node ? [] : [{ id: 'new', text: 'New', title: 'New Source…', run: wizard('newSourceWizard', { type: 'ps' }) }]),
-    { id: 'import', text: 'Import', title: document.documentElement.dataset.layout === 'tasks' ? 'Import Source…' : 'Add Copy of Source…', run: wizard('addSourceDialog', { node: node?.id ?? null, ps: true }) }];
+    { id: 'import', text: 'Import', title: 'Import Source…', run: wizard('addSourceDialog', { node: node?.id ?? null, ps: true }) }];
   const it = treeItem({ label: 'PS', meta: '(Cortex-A9)', ico: 'mBoard', open: true, key: `ps:${node?.id ?? ''}`, tags, onSelect: select ? () => select({ type: 'ps', node: node?.id ?? null }) : undefined });
   for (const p of files) it.ul.append(fileRow(p).li);
   if (!files.length) it.setLeaf();

@@ -10,7 +10,7 @@ import { appLog, commandError } from './console.js';   // (the application's lin
 import { THIRD_PARTY } from '/core/third-party.js';
 import { systemsOn } from '/core/build-channel.js';
 import { drawnHdlPath, isView } from '/core/view-hdl.js';
-import { IMPORT_SOURCE_ROLES, assignImported, importSourceFile, importSourcePath } from '/core/import-source.js';
+import { assignImported, importSourceFile, importSourcePath } from '/core/import-source.js';
 import { importAcceptOf, importRefusal } from '/core/source-types.js';
 import { reservedNameDiags } from './processes.js';
 import { countEvent, siteCounts } from './analytics.js';
@@ -434,9 +434,9 @@ export function drawnHdlTaken(path, name, lang) {
 // ------------------------------------------------------------------ New Source (web/js/new-source.js, #405)
 export { newSourceWizard } from './new-source.js';
 
-/** Add Copy of Source's name: Import Source in the Silinx interface (the Tasks layout, #1501), ISE's in the ISE style one. */
-export const addSourceTitle = () => (document.documentElement.dataset.layout === 'tasks' ? 'Import Source' : 'Add Copy of Source');
-/** Add Copy of Source… (`role`: the association first chosen; `title`: Import Test Bench, Simulation only, #1385, #1501;
+/** Import Source's name (ISE's was another, #1501). */
+export const addSourceTitle = () => 'Import Source';
+/** Import Source… (`role`: the association first chosen; `title`: Import Test Bench, Simulation only, #1385, #1501;
  *  `node`: a System's node, an [Import] tag's, #5873: else the selected one, else the project's first; `ps`: a Zynq's PS
  *  row's, its program's files into its ps/, #6100). The files of the device's kind only (core/source-types.js), in its
  *  node's folder. */
@@ -446,12 +446,11 @@ export async function addSourceDialog({ role: first = 'design', title = addSourc
   // (a Zynq's PS row's [Import]: its program's files into its ps/, #6100)
   const Z = ps ? await import('/core/zynq-ps.js') : null;
   const inp = h('input', { type: 'file', multiple: true, accept: ps ? Z.PS_IMPORTS.join(',') : importAcceptOf(device, part) });
-  const role = select(IMPORT_SOURCE_ROLES, typeof first === 'string' ? first : 'design');
-  // (the Silinx interface asks no association: Import Source's All, Import Test Bench's Simulation only, #1501)
-  const ask = document.documentElement.dataset.layout !== 'tasks';
+  // (no association asked: Import Source's All, Import Test Bench's Simulation only, #1501)
+  const role = { value: typeof first === 'string' ? first : 'design' };
   const r = await dialog({
     title, width: 480,
-    body: h('div', { class: 'form-grid' }, ...field('Files:', inp), ...(ask ? field('Association:', role) : [])),
+    body: h('div', { class: 'form-grid' }, ...field('Files:', inp)),
     buttons: [{ label: 'OK', primary: true, value: true }, { label: 'Cancel', value: null }],
   });
   if (!r) return;

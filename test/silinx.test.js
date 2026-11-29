@@ -300,6 +300,29 @@ test('#6333 the ISE style interface\'s style sheets removed: no ise-dark.css, no
   ]);
 });
 
+// #6334: the code only the ISE style layout reached gone: the scripts read the interface (data-ui) and the layout
+// (data-layout) only in the registry and its hooks for another interface; Import Source… is the device row's, the PS
+// row's and the device menu's, never Add Copy of Source…; the module's menu has no Create Test Bench (Wizard)… (its test
+// benches the Test page's); the Implementation view's flow files' rows (flow-files-tree.js) gone
+test('#6334 the ISE style layout\'s code removed: data-ui and data-layout read by the hooks only, Import Source…, no Create Test Bench (Wizard)… in the module\'s menu', () => {
+  const js = (f) => fs.readFileSync(path.join(ROOT, 'web/js', f), 'utf8');
+  const reads = [];
+  for (const f of fs.readdirSync(path.join(ROOT, 'web/js')).filter((x) => x.endsWith('.js') && !x.startsWith('i18n')).sort()) {
+    for (const m of js(f).matchAll(/^.*dataset\.(layout|ui)\b.*$/gm)) reads.push(`${f}: ${m[1]}`);
+  }
+  assert.deepEqual(reads, ['isim.js: layout', 'narrow.js: layout', 'print-view.js: ui', 'silinx.js: ui', 'silinx.js: layout',
+    'split-view.js: layout', 'tasks-prog.js: layout', 'tasks.js: layout']);
+  for (const f of ['design-system.js', 'device-menu.js', 'design.js', 'wizards.js']) assert.doesNotMatch(js(f), /Add Copy of Source|'Association:'/, f);
+  assert.equal((js('design-system.js').match(/title: 'Import Source…'/g) || []).length, 2, 'the device row\'s and the PS row\'s [Import]');
+  assert.match(js('device-menu.js'), /\{ label: 'Import Source…', action: wizard\('addSourceDialog'/);
+  assert.match(js('wizards.js'), /export const addSourceTitle = \(\) => 'Import Source';/);
+  const menu = js('design.js').match(/function moduleContextMenu[\s\S]*?\n}\n/)[0];
+  assert.doesNotMatch(menu, /Create Test Bench \(Wizard\)/);
+  assert.match(menu, /'Verify Assertions…'/);
+  assert.equal(fs.existsSync(path.join(ROOT, 'web/js/flow-files-tree.js')), false);
+  assert.match(fs.readFileSync(path.join(ROOT, 'web/js/print-view.js'), 'utf8'), /dataset\.ui \|\| 'silinx'/);
+});
+
 test('the Keyboard Shortcuts dialog lists the command palette', () => {
   const src = fs.readFileSync(path.join(ROOT, 'web/js/wizards.js'), 'utf8');
   assert.match(src, /\['Ctrl\/Cmd\+K', 'Command palette: search commands and files'\]/);

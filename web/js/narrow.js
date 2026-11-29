@@ -54,11 +54,11 @@ export function drawerProjectOpened() { if (asDrawer() && !drawerOpen()) setDraw
 /** A document opened or brought to the front: on a narrow screen the open drawer gives way to it. */
 export function drawerGiveWay() { if (asDrawer() && drawerOpen()) setDrawer(false); }
 /** A button of the left side's tabs clicked (`page`; `shown`: the page shown before): on a narrow
- *  screen it opens the drawer; in the Silinx interface the shown page's button closes it again. */
+ *  screen it opens the drawer; the shown page's button closes it again. */
 export function leftTabClicked(page, shown) {
   if (!asDrawer()) return;
   if (!drawerOpen()) setDrawer(true);
-  else if (page === shown && document.documentElement.dataset.ui === 'silinx') setDrawer(false);
+  else if (page === shown) setDrawer(false);
 }
 
 // ------------------------------------------------------------------ the editors' side panels

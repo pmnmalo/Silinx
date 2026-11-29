@@ -159,18 +159,18 @@ export function restoreSplit(kept, find, open = []) {
 }
 
 // ---- on the page
-/** The Split button: in the Tasks interface's header between the messages' button and Maximize (#1657), in the Silinx one's at its right
- *  end; none in the ISE style one's toolbar, whose right end is the shared project's (#3315: View ▸ Split Editor). */
-const buttonPlace = () => $('task-view') || (document.documentElement.dataset.ui === 'silinx' ? $('top-actions') : null);
+/** The Split button: in a task's header between the messages' button and Maximize (#1657), else at the top bar's right
+ *  end. */
+const buttonPlace = () => $('task-view') || $('top-actions');
 function placeButton() {
   if (!button) {
     button = h('button', { id: 'split-btn', type: 'button', 'data-cmd': 'split', title: 'Split the editor: two documents side by side, each side with its tabs', html: ICON, onclick: () => toggleSplit() });
     button.setAttribute('aria-label', button.title);
   }
-  const view = $('task-view'), silinx = document.documentElement.dataset.ui === 'silinx';
+  const view = $('task-view');
   const where = buttonPlace();
   if (!where) { button.remove(); return; }
-  button.className = view || !silinx ? 'tb-btn' : 'm-icon-btn';
+  button.className = view ? 'tb-btn' : 'm-icon-btn';
   const max = view?.querySelector('[data-act=max]');
   if (button.parentNode !== where || (max && button.nextElementSibling !== max)) { if (max) max.before(button); else where.append(button); }
   button.setAttribute('aria-pressed', String(on));

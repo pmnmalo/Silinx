@@ -17,7 +17,7 @@ import { S, flushDoc, openFile, openFpgaView, openImpact, openPinPlanner, openSu
   status, viewRoots, withPrimitives } from './app.js';
 import { log, logError, logInfo, showProblems, setDiagnostics, startRun } from './console.js';
 import { diagLocation } from '/core/message.js';
-import { backAnnotatePins, checkUcfFile, generateSimModel, postParTiming, runImpl, stopProcesses,
+import { backAnnotatePins, checkUcfFile, postParTiming, runImpl, stopProcesses,
   synthOpen, textPowerReport, worst } from './implement.js';
 import { isAsm, isFsm, isPn, isTt, openAsm, openFsm, openPetri, openSch, openTt } from './drawings.js';
 import { inView, setTop, testBench } from './design.js';
@@ -143,7 +143,6 @@ function selectionProcesses(sel, view) {
       actions: {
         rtl: () => openSchematic(mod), tech: () => openTechSchematic(top), check: () => checkSyntax(mod),
         ...(cp.length ? {} : { cmodel: () => openCModel(mod) }),   // (#1530)
-        ...simModelActions(top),
         'synth-open': () => synthOpen(top), trce: () => postParTiming(top), xpwr: () => textPowerReport(top),
         pin2ucf: () => backAnnotatePins(top), fpgaview: () => openFpgaView(top), config: () => openImpact(), impact: () => openImpact(),
         // (the logic analyzer, #3176: web/js/capture-ui.js)
@@ -156,9 +155,6 @@ function selectionProcesses(sel, view) {
   ];
 }
 
-// a Generate Post-… Simulation Model process: the ISE style interface's only; the Tasks interface's Implement has none,
-// Simulate's model choice generates the one it needs (#1265, #490)
-const simModelActions = top => (globalThis.document?.documentElement.dataset.layout === 'tasks' ? {} : Object.fromEntries(Object.keys(SIM_MODEL_NAMES).map(step => [step, () => generateSimModel(top, step)])));
 // the constraints of module `mod` (Implement's, and Emulate's, #1204): I/O Pin Planning alone, its views the table, the
 // board and the text (Edit Constraints (Text) of before), its Check Check Constraints (#5642); opened in the task it is
 // run from (`task`: Emulate's, else Implement's)

@@ -28,7 +28,6 @@ import { editorItem, projectEditorItem } from './open-editor.js';
 import { hdlSideFile } from '/core/project-kind.js';
 import { topRefusal } from '/core/project-entries.js';
 import { fileKind } from './file-kind-icons.js';
-import { flowFileRows } from './flow-files-tree.js';
 import { renderFlowFiles } from './tasks-flow-files.js';
 import { compositionOf, compositionRows } from './design-comp.js';
 import { syncState } from './state-sync.js';
@@ -49,10 +48,9 @@ import { isSystemFile } from '/core/system-doc.js';
 import { systemsOn } from '/core/build-channel.js';
 import { CONSTRAINTS_FILE } from '/core/flow-files.js';
 const $ = id => document.getElementById(id);
-// the Tasks interface (#799): one tree, no views: the design (as the Implementation view shows it); the test
+// the Silinx interface (#799): one tree, no views: the design (as the Implementation view shows it); the test
 // benches Simulate's (its Simulation, #1161); no constraints (#1250: the Files page, Implement's and Emulate's Files
-// pages have them, #4609); the ISE style's Implementation view has them under the top module, as ISE's (#4591)
-const oneTree = () => document.documentElement.dataset.layout === 'tasks';
+// pages have them, #4609)
 
 export function renderHierarchy() {
   const host = $('hier');
@@ -63,7 +61,6 @@ export function renderHierarchy() {
   // (no project: nothing, its Design page is not shown then: the Start page's New Project and Open Project, #5284)
   if (!S.project) return;
   const pj = S.project;
-  const one = oneTree(), sim = designState.view === 'sim' && !one;
   const tree = h('ul', { class: 'tree', role: 'tree', tabindex: '0', 'aria-label': 'Design hierarchy', onkeydown: treeKeys });
   const dev = `${pj.device.part}${pj.device.speed}-${pj.device.package}`;
   const root = treeItem({ label: pj.name, ico: 'project', open: true, mark: gitMark(filesState.git ? filesState.git.files.map(f => f.path) : []), onSelect: () => select({ type: 'project' }), key: 'project', onContext: e => projectContextMenu(e) });
@@ -71,18 +68,18 @@ export function renderHierarchy() {
   // (the top row from the project's nodes, #5443: a design and simulation project's Design, #3780, its drawings and test
   // benches under it; an FPGA project's device; a System project's System row, its nodes' branches, #4700, #5414)
   // (the device's row: its own menu, #5878: New Source…, Import Source…, I/O Pin Planning, Check Design, web/js/device-menu.js)
-  const top = topRow(treeItem, select, { sim, dev, menu: e => deviceMenu(e) });
+  const top = topRow(treeItem, select, { dev, menu: e => deviceMenu(e) });
   const sysRow = top.fill ? top : null, devItem = top.item;
   root.ul.append(devItem.li);
 
   // (not compiled yet: an empty library, #6082: a follower's page draws the owner's tree while its project, opened, is not
   // compiled yet; the compile draws it again)
   const lib = designState.lib ?? { packages: new Map(), parsed: [], modules: new Map() };
-  const topName = !sim ? pj.top : null;   // the Simulation view has no top: Simulate runs the selected module
+  const topName = pj.top;
   // (a System project's: each FPGA node's top module, #5583)
   const isTopName = n => (!!topName && String(n).toLowerCase() === String(topName).toLowerCase()) || !!sysRow?.tops?.has(String(n).toLowerCase());
   // (the top first, then in natural order: x_2 before x_10, #3819)
-  const roots = sysRow ? [] : hierarchyOrder(viewRoots(sim), topName);
+  const roots = sysRow ? [] : hierarchyOrder(viewRoots(false), topName);
   // (a source's kind of device, its node's: the views its drawing shows beside it, #6157)
   const deviceOf = fileDevices();
   // (cpu: a CPU node's base language's name, #5488: its drawing's last badge that language's, not its HDL's, and no
@@ -142,33 +139,27 @@ export function renderHierarchy() {
       onContext: rowMenu,
     });
     parentUl.append(it.li);
-    // the Implementation view's top: the files its flow reads (its constraints, the memory images) under it, after its
-    // instances, as ISE's (#4591)
-    const files = isTop && !sim && !one && !sysRow ? flowFileRows() : [];   // (not a System node's top's, #5583: its files are its folder's)
     if (info && depth < 30) {
       // (by their names in natural order, then their modules', #3819; a circuit's ICs none of its rows, #4216)
       const kids = instanceOrder(instancesOf(info.mod)).filter(k => !designState.partModules?.has(String(k.module).toLowerCase()));
-      if (!kids.length && !files.length) it.setLeaf();
+      if (!kids.length) it.setLeaf();
       for (const k of kids) addModule(it.ul, k.module, k.name, depth + 1, `${path}/${k.name}`);
-    } else if (!files.length) it.setLeaf();
-    for (const f of files) it.ul.append(f.li);
+    } else it.setLeaf();
   };
   for (const r of roots) addModule(devItem.ul, r, null, 0, r);
   // (a Board project on a Zynq board: its processing system's row, its program's files, #4686)
-  const ps = !sysRow && !sim ? psBranch(treeItem, fileRow, null, select) : null;
+  const ps = !sysRow ? psBranch(treeItem, fileRow, null, select) : null;
   if (ps) devItem.ul.append(ps.li);
   // (a System project's nodes, each its branch: its module's rows, its files', #5414)
   // (grouped by node, #5488: each node's folder's root modules under it, the others' under the System)
-  sysRow?.fill(addModule, fileRow, f => designState.modules.find(m => m.file === f)?.name, sysRow ? hierarchyOrder(viewRoots(sim), null) : [], cpuRow);
+  sysRow?.fill(addModule, fileRow, f => designState.modules.find(m => m.file === f)?.name, sysRow ? hierarchyOrder(viewRoots(false), null) : [], cpuRow);
   // (a row under its file's node in a System project, #5488, else under the top row)
   const under = f => sysRow?.ulOf(f) ?? devItem.ul;
-  // (no top module in the view: the files under the device, #4591)
-  if (!sim && !one && !roots.some(isTopName)) for (const f of flowFileRows({ skip: sysRow?.owned })) devItem.ul.append(f.li);
 
   // packages, ASM charts and other files
   for (const p of lib.packages.values()) {
     const fi = S.project.files.find(f => f.path === p.file);
-    if (!inView(fi?.role, sim)) continue;
+    if (!inView(fi?.role, false)) continue;
     const it = treeItem({ label: p.name, meta: `(${p.file.split('/').pop()})`, ico: 'vhdl', key: `pkg:${p.name}`, source: { file: p.file, pair: false }, onSelect: () => select({ type: 'file', file: p.file }), onOpen: () => openFile(p.file, p.loc?.line), onContext: e => fileContextMenu(e, p.file) });
     it.setLeaf(); under(p.file).append(it.li);
   }
@@ -207,7 +198,7 @@ export function renderHierarchy() {
   }
   // files that failed to parse into any unit
   const withUnits = new Set(lib.parsed.filter(p => p.units.length).map(p => p.file));
-  for (const f of S.project.files.filter(f => !withUnits.has(f.path) && (one || inView(f.role, sim)))) {
+  for (const f of S.project.files.filter(f => !withUnits.has(f.path))) {
     const it = treeItem({ label: f.path.split('/').pop(), meta: '(no units)', ico: f.lang === 'vhdl' ? 'vhdl' : 'verilog', key: `f:${f.path}`, source: { file: f.path, pair: false }, mark: gitMark([f.path]), onSelect: () => select({ type: 'file', file: f.path }), onOpen: () => openFile(f.path), onContext: e => fileContextMenu(e, f.path) });
     it.setLeaf(); under(f.path).append(it.li);
   }
@@ -217,7 +208,7 @@ export function renderHierarchy() {
     const used = u.kind === 'module' && !u.entityOnly ? lib.modules.get(u.name) : null;
     if (!used || used === u || used.file === p.file) continue;
     const f = S.project.files.find(x => x.path === p.file);
-    if (!f || !(one || inView(f.role, sim))) continue;
+    if (!f) continue;
     const drawn = designState.hdlToSch?.[p.file];
     const it = treeItem({ label: u.name, meta: `(${(drawn || p.file).split('/').pop()}, redefined in ${used.file.split('/').pop()})`, ico: 'warn', key: `dup:${p.file}:${u.name}`, source: { file: p.file, pair: false },
       onSelect: () => select({ type: 'file', file: p.file }), onOpen: () => (drawn ? openView(drawn) : openFile(p.file, u.loc?.line)), onContext: e => fileContextMenu(e, p.file) });
@@ -417,11 +408,10 @@ export function inView(role, sim) {
   return true;
 }
 
-// Set as Top Module, or on the top module Unset as Top Module (#1220): the project has no top then; none in the
-// Simulation view, but in the Tasks layout's one design tree, whatever the view a test bench made left (#6161); none for
-// a drawing (`file`) on a device with no top: a microcontroller's, a node that is no device (#6157)
-export const topMenuItem = (mod, set, file = null) => (designState.view === 'sim' && !oneTree() ? null
-  : file && !deviceViews(fileDevices()(file)).gates ? null
+// Set as Top Module, or on the top module Unset as Top Module (#1220): the project has no top then; in the one design
+// tree whatever the view a test bench made left (#6161); none for a drawing (`file`) on a device with no top: a
+// microcontroller's, a node that is no device (#6157)
+export const topMenuItem = (mod, set, file = null) => (file && !deviceViews(fileDevices()(file)).gates ? null
   : mod && S.project?.top && mod.toLowerCase() === S.project.top.toLowerCase()
     ? { label: 'Unset as Top Module', action: () => unsetTop() } : { label: 'Set as Top Module', action: set });
 export async function unsetTop() {
@@ -458,8 +448,7 @@ function moduleContextMenu(e, mod, file) {
     // (its equivalence with a reference module, #3177: the Silinx interface's way to it, the ISE style's Processes too)
     { label: 'Verify Equivalence…', action: () => import('./verify.js').then(m => m.verifyProcess(mod)) },
     { label: 'Verify Assertions…', action: () => import('./verify.js').then(m => m.assertProcess(mod)) },
-    // (the Tasks interface: its test benches on the Test page, New; not here)
-    document.documentElement.dataset.layout === 'tasks' ? null : { label: 'Create Test Bench (Wizard)…', action: () => testBench(mod) },
+    // (its test benches on the Test page, New; not here)
     // a plain HDL module can be drawn (the drawing then its base); a drawing's module has the drawing's commands
     // (#2872: here, on its name and on every badge alike); a block of a drawing's HDL (#175: its file is the
     // drawing's) neither
