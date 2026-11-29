@@ -69,3 +69,19 @@ test('#5416 project_info\'s system: a System project\'s document, an FPGA projec
   const sx = await call('project_info', { project: 'sx' });
   assert.equal(sx.data.system, null);
 });
+
+test('#6314 project_info\'s assemblies: a circuit holding boards, the devices on it; a line of them; none for the others', async () => {
+  await P.createProject({ name: 'ca', template: 'clock-arduino' });
+  const ca = await call('project_info', { project: 'ca' });
+  assert.deepEqual(ca.data.assemblies, [{ node: 'shield', circuit: 'shield/shield.circ.json', devices: ['uno'] }]);
+  assert.ok(ca.text.split('\n').includes('  assemblies: shield/shield.circ.json (shield): uno'), ca.text);
+  await P.createProject({ name: 'ap', template: 'adc-pmod' });
+  const ap = await call('project_info', { project: 'ap' });
+  assert.deepEqual(ap.data.assemblies, [{ node: 'bench', circuit: 'bench/bench.circ.json', devices: ['fpga'] }]);
+  // (a System linked by protocol only, an FPGA project, a design project: none, no line)
+  for (const p of ['ua', 'bl', 'dl']) {
+    const r = await call('project_info', { project: p });
+    assert.deepEqual(r.data.assemblies, [], p);
+    assert.doesNotMatch(r.text, /assemblies:/, p);
+  }
+});

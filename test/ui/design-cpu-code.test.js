@@ -38,7 +38,7 @@ uiTest('#5486 a CPU node\'s drawing: its row, [FSM] then [C] (its generated C, o
   assert.deepEqual(pj.files.map((f) => f.path).filter((p) => p.startsWith('uno/')), []);
   // (the rows: the drawings first, the C no row of its own, the node's sketch one)
   const uno = await page.eval(() => [...[...document.querySelectorAll('#hier li')].find((li) => li.querySelector(':scope > .row .lbl')?.textContent.trim() === 'uno').querySelectorAll(':scope > ul > li > .row .lbl')].map((l) => l.textContent.trim()));
-  assert.deepEqual(uno, ['broken', 'lock', 'hello.hex', 'hello.asm', 'uno.ino']);
+  assert.deepEqual(uno, ['broken', 'lock', 'hello.asm', 'uno.ino', 'hello.hex']);
   assert.deepEqual(await badges(page, 'lock'), [['FSM', 'Open', false], ['C', 'Generated from the state diagram', false]]);
   const [b0, b1] = await badges(page, 'broken');
   assert.deepEqual([b0, b1[0], b1[2]], [['FSM', 'Open', false], 'C', true]);
@@ -74,7 +74,7 @@ uiTest('#5487 a MicroPython node\'s drawing: [FSM] then [Py] (its generated Micr
   assert.deepEqual(pj.files.map((f) => f.path).filter((p) => p.startsWith('uno/')), []);
   // (the rows: the drawings first, the program no row of its own)
   const uno = await page.eval(() => [...[...document.querySelectorAll('#hier li')].find((li) => li.querySelector(':scope > .row .lbl')?.textContent.trim() === 'uno').querySelectorAll(':scope > ul > li > .row .lbl')].map((l) => l.textContent.trim()));
-  assert.deepEqual(uno, ['broken', 'lock', 'hello.hex', 'hello.asm']);
+  assert.deepEqual(uno, ['broken', 'lock', 'hello.asm', 'hello.hex']);
   assert.deepEqual(await badges(page, 'lock'), [['FSM', 'Open', false], ['Py', 'Generated from the state diagram', false]]);
   const [b0, b1] = await badges(page, 'broken');
   assert.deepEqual([b0, b1[0], b1[2]], [['FSM', 'Open', false], 'Py', true]);

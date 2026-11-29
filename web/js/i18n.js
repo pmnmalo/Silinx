@@ -612,6 +612,12 @@ export function startI18n() {
 // views that render their own texts per language (e.g. the Symbol Info datasheets) re-render on a change
 const langListeners = new Set();
 /** Call fn(lang) after every language change; returns the function that removes the listener. */
+// a name a tree gives a row of its own (#6314), its labels never translated as text (#hier .lbl: the user's names): the
+// Design pane's Assembly, a bench (not the Assembly language's source, 'Código Assembly')
+const TREE_PT = { Assembly: 'Montagem' };
+/** A tree's own row name in the current language. */
+export const treeName = text => (lang === 'pt' && TREE_PT[text]) || text;
+
 export function onLanguageChange(fn) { langListeners.add(fn); return () => langListeners.delete(fn); }
 
 export function setLanguage(next) {

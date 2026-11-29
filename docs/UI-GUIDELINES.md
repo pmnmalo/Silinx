@@ -138,6 +138,9 @@ viewer of its own:
 - One row per module: its drawing's badge first (the base, which opens it), the views made from it next (`[FSM]` of a
   Petri net, `[ASM]` of a C source), its HDL last (`[VHDL-93]` or `[VHDL-2008]`, the project's VHDL standard, #6147;
   `[Verilog]`). A badge's right-click opens the module's commands, which also hold every view its badges open.
+- An assembly (#6314, roadmap #6313: a circuit holding boards, a processor board's shield or a System's bench) is an
+  Assembly row, its circuit's `[Circuit]` badge, the devices on it under it, each with its program or its modules: a
+  Board project's top row. The tree shows what is built, not the folders it is kept in.
 - A design and simulation project shows no HDL (#3891, `web/js/design-only.js`): no HDL badges, no
   Show VHDL / Verilog Beside.
 

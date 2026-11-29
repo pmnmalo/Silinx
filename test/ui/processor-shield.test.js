@@ -1,6 +1,6 @@
 // UI: a processor board's shield (#5898, web/js/processor-shield-ui.js, core/processor-shield.js): a Pico's Board project's
 // board row offers Add Shield; run, its circuit written and opened in the Circuit editor, the Pico drawn on it, the line in
-// the console; the Design pane's top row still the board, the shield's row under it; Add Shield gone; Emulate Node runs
+// the console; the Design pane's top row the shield's Assembly, the board and its program under it (#6314); Add Shield gone; Emulate Node runs
 // the board with its shield (its circuit in the System Emulator). The Explorer 16/32 none. In Portuguese. Both
 // interfaces, no warnings.
 import { before, after } from 'node:test';
@@ -27,7 +27,7 @@ async function boardRow(page, node, has) {
   await page.waitFor(h => [...document.querySelectorAll('#procs .row .lbl')].some(l => l.textContent.trim() === h), [has], { what: `${node}'s processes` });
 }
 
-uiTest('#5898 a Pico\'s Board project: Add Shield, its circuit opened with the Pico drawn, the shield\'s row under the board; Emulate Node runs both', E, async (page) => {
+uiTest('#5898 a Pico\'s Board project: Add Shield, its circuit opened with the Pico drawn, the Assembly the top row, the board under it (#6314); Emulate Node runs both', E, async (page) => {
   await made(page, 'PicoS', 'pico');
   await boardRow(page, 'pico', 'Add Shield');
   assert.deepEqual(await procs(page), ['View/Edit System', 'Program Node', 'Add Shield', 'Simulate Node', 'Emulate Node']);
@@ -36,10 +36,10 @@ uiTest('#5898 a Pico\'s Board project: Add Shield, its circuit opened with the P
   await page.waitConsole(/PicoS: a shield for its Raspberry Pi Pico, shield\/shield\.circ\.json: wire its buttons, switches, displays and LEDs to the board's pins; Emulate Node runs the board with it\./);
   // (the Pico drawn as a part of the circuit: its silkscreen)
   await page.waitFor(() => [...document.querySelectorAll('.circ-board-art text')].some(t => t.textContent === 'Raspberry Pi Pico'), [], { what: 'the Pico drawn' });
-  await page.waitFor(() => [...document.querySelectorAll('#hier .row .lbl')].some(e => e.textContent === 'shield'), [], { what: 'the shield\'s row' });
-  // (the board's row, its program; the shield's node's row, its circuit one row, its module's: no file row shield.circ.json
-  // besides it, #6158, #6223)
-  assert.deepEqual(await rows(page), ['PicoS', 'pico', 'main.py', 'shield', 'shield']);
+  await page.waitFor(() => [...document.querySelectorAll('#hier .row .lbl')].some(e => e.textContent === 'Assembly'), [], { what: 'the shield\'s Assembly' });
+  // (the shield's Assembly, its circuit one row, the board under it and its program under the board: no shield folder
+  // row, no file row shield.circ.json, #6158, #6223, #6314)
+  assert.deepEqual(await rows(page), ['PicoS', 'Assembly', 'pico', 'main.py']);
   // (no second shield)
   await boardRow(page, 'pico', 'Emulate Node');
   assert.ok(!(await procs(page)).includes('Add Shield'));

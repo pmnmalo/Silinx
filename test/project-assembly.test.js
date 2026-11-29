@@ -1,0 +1,72 @@
+// A project's assemblies (#6314, the assembly model's phase 1, roadmap #6313; core/project-assembly.js): a circuit node
+// whose circuit holds boards is an assembly, its devices the nodes those boards name. Checked on every example against
+// core/system-circuit.js's own reading of a circuit node's boards (circuitNodePins), and on its edge cases.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import { projectAssemblies } from '../core/project-assembly.js';
+import { projectNodes } from '../core/project-nodes.js';
+import { circuitNodePins } from '../core/system-circuit.js';
+import { normalizeCircuit } from '../core/circuit.js';
+import { readSystem } from '../core/system-doc.js';
+import { BOARD_PARTS } from '../core/circuit-boards.js';
+
+const examples = fs.readdirSync(new URL('../examples/', import.meta.url));
+const example = name => {
+  const dir = new URL(`../examples/${name}/`, import.meta.url);
+  const pj = JSON.parse(fs.readFileSync(new URL('silinx.json', dir), 'utf8'));
+  const files = fs.readdirSync(dir, { recursive: true }).map(String).filter(f => fs.statSync(new URL(f, dir)).isFile());
+  const texts = Object.fromEntries(files.filter(f => /\.(sys|circ)\.json$/.test(f)).map(f => [f, fs.readFileSync(new URL(f, dir), 'utf8')]));
+  return { pj, files, texts };
+};
+
+test('#6314 every example: its assemblies, each circuit node\'s boards as core/system-circuit.js reads them', () => {
+  const seen = {};
+  for (const name of examples) {
+    const { pj, files, texts } = example(name);
+    const { nodes, system } = projectNodes(pj, { files, texts });
+    const got = projectAssemblies(nodes, texts);
+    if (got.length) seen[name] = got;
+    // (the reference: the System's check's boards of each circuit node, in the circuit's order)
+    const sys = system ? readSystem(texts[system]).system : null;
+    const want = (sys?.nodes ?? []).filter(n => n.kind === 'circuit').map(n => ({ node: n.id, circuit: n.circuit,
+      devices: [...new Set(circuitNodePins(sys, n, normalizeCircuit(JSON.parse(texts[n.circuit]))).boards.map(b => b.node))] })).filter(a => a.devices.length);
+    assert.deepEqual(got, want, name);
+  }
+  // (every processor board's shield, and adc-pmod's bench; the Explorer 16/32's none)
+  const shield = id => [{ node: 'shield', circuit: 'shield/shield.circ.json', devices: [id] }];
+  const boards = { arduino: 'uno', esp32: 'esp32', pico: 'pico' };
+  const expected = { 'adc-pmod': [{ node: 'bench', circuit: 'bench/bench.circ.json', devices: ['fpga'] }] };
+  for (const name of examples) { const m = /^(blinky|clock|lock|stopwatch|traffic|uart)-(arduino|esp32|pico)$/.exec(name); if (m && fs.existsSync(new URL(`../examples/${name}/shield`, import.meta.url))) expected[name] = shield(boards[m[2]]); }
+  assert.deepEqual(seen, expected);
+  assert.ok(Object.keys(expected).length >= 15, 'the shields\' examples found');
+});
+
+const circuit = parts => JSON.stringify({ format: 'silinx-circuit', parts, wires: [] });
+const nodes = [{ id: 'uno', kind: 'mcu', board: 'arduino-uno', files: ['uno/a.hex'] }, { id: 'fpga', kind: 'fpga', board: 'basys2', files: [] }, { id: 'term', kind: 'terminal', files: [] },
+  { id: 'a', kind: 'circuit', files: ['a/a.circ.json'] }, { id: 'b', kind: 'circuit', files: ['b/b.circ.json'] }];
+
+test('#6314 a board names its node by its label, else its id; a part that is no board, a board naming no device or a node on another board, none', () => {
+  const texts = { 'a/a.circ.json': circuit([{ id: 'U1', type: 'arduino-uno', label: 'uno' }, { id: 'fpga', type: 'fpga-basys2' }, { id: 'L1', type: 'led', label: 'uno' },
+    { id: 'term', type: 'arduino-nano' }, { id: 'X', type: 'arduino-nano', label: 'nobody' }, { id: 'U2', type: 'arduino-uno', label: 'uno' }, { id: 'N', type: 'arduino-nano', label: 'fpga' }]) };
+  assert.deepEqual(projectAssemblies(nodes, texts), [{ node: 'a', circuit: 'a/a.circ.json', devices: ['uno', 'fpga'] }]);
+});
+
+test('#6314 a device in two circuits: the first\'s; a circuit with no board, unreadable or missing: no assembly', () => {
+  const texts = { 'a/a.circ.json': circuit([{ id: 'U1', type: 'arduino-uno', label: 'uno' }]), 'b/b.circ.json': circuit([{ id: 'U1', type: 'arduino-uno', label: 'uno' }, { id: 'B', type: 'fpga-basys2', label: 'fpga' }]) };
+  assert.deepEqual(projectAssemblies(nodes, texts), [{ node: 'a', circuit: 'a/a.circ.json', devices: ['uno'] }, { node: 'b', circuit: 'b/b.circ.json', devices: ['fpga'] }]);
+  assert.deepEqual(projectAssemblies(nodes, { 'a/a.circ.json': circuit([{ id: 'L1', type: 'led' }]), 'b/b.circ.json': '{ not json' }), []);
+  assert.deepEqual(projectAssemblies(nodes, {}), []);
+  assert.deepEqual(projectAssemblies(nodes, { 'a/a.circ.json': '{"parts":"none"}', 'b/b.circ.json': 'null' }), []);
+  assert.deepEqual(projectAssemblies(), []);
+});
+
+test('#6314 every board part of the circuits (core/circuit-boards.js) names a node on its board', () => {
+  for (const d of BOARD_PARTS) {
+    const ns = [{ id: 'dev', kind: 'mcu', board: d.board, files: [] }, { id: 'c', kind: 'circuit', files: ['c/c.circ.json'] }];
+    assert.deepEqual(projectAssemblies(ns, { 'c/c.circ.json': circuit([{ id: 'B1', type: d.type, label: 'dev' }]) }), [{ node: 'c', circuit: 'c/c.circ.json', devices: ['dev'] }], d.type);
+    // (a node on another board: not this part's)
+    assert.deepEqual(projectAssemblies([{ ...ns[0], board: 'none' }, ns[1]], { 'c/c.circ.json': circuit([{ id: 'B1', type: d.type, label: 'dev' }]) }), [], d.type);
+  }
+  assert.ok(BOARD_PARTS.length >= 8);
+});
