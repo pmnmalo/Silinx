@@ -16,6 +16,7 @@ import { mcuBoard } from './system-doc.js';
 import { RUNTIME_NAMES } from './rp2040-firmware.js';
 import { relInNode } from './system-layout.js';
 import { isNodeFile } from './micropython-files.js';
+import { termsSince } from './system-report-delta.js';
 import { linkTraffic, usText, decodeSpi, spiWarnings, decodeI2c, i2cWarnings, wiredAnd } from './system-decode.js';
 import { regAccesses, accessText } from './regmap-decode.js';
 import { normalizeCircuit } from './circuit.js';
@@ -127,10 +128,13 @@ export const bytesText = bytes => bytes.map(({ byte: b }) => (b >= 0x20 && b < 0
 /**
  * What a run said: { now, traffic: [{ wire, link, from, to, baud, frame, bytes }], terminals: { id: text }, circuits:
  * { id: { lamp: { on, times } } } (#5215), warnings, errors, lines } (lines: the console's, a wire's bytes as its text).
+ * `since` (core/system-report-delta.js reportState, #6247: the System's host's reports one after another): what is new
+ * since the last alone, a UART wire's bytes (its frame under way in `tail`, its count in `total`, `reset` when it starts
+ * again), a terminal's text added ({ id: { text, reset } }), and the lines count a wire's bytes without their text.
  */
-export function systemReport({ sim, wires, terminals, regmaps = {} }) {
+export function systemReport({ sim, wires, terminals, regmaps = {} }, { since = null } = {}) {
   // (an MQTT link's wires: their messages are its broker's traffic, #5500)
-  const traffic = linkTraffic(sim, { frames: wireFrames(wires) }).map((t, i) => ({ wire: t.link, link: wires[i].link, from: wires[i].from, to: wires[i].to, baud: wires[i].baud ?? null, frame: wires[i].frame ?? null, kind: t.kind, bytes: t.bytes, decoded: t.warnings, changes: t.changes, mqtt: wires[i].kind === 'mqtt' })).filter(t => !t.mqtt).map(({ mqtt, ...t }) => t);
+  const traffic = linkTraffic(sim, { frames: wireFrames(wires), since: since?.links }).map((t, i) => ({ wire: t.link, link: wires[i].link, from: wires[i].from, to: wires[i].to, baud: wires[i].baud ?? null, frame: wires[i].frame ?? null, kind: t.kind, bytes: t.bytes, decoded: t.warnings, changes: t.changes, ...(since && t.kind === 'uart' ? { tail: t.tail, total: t.total, reset: t.reset } : {}), mqtt: wires[i].kind === 'mqtt' })).filter(t => !t.mqtt).map(({ mqtt, ...t }) => t);
   // (each node's engine now, behind the contract, #6189)
   const engines = [...sim.nodes].map(([id, a]) => [id, engineOf(a)]);
   const brokers = engines.filter(([, a]) => a instanceof BrokerNode), parts = engines.filter(([, a]) => a instanceof CircuitNode);
@@ -140,18 +144,20 @@ export function systemReport({ sim, wires, terminals, regmaps = {} }) {
   const regs = regTraffic(sim, wires, regmaps, spi, i2c);
   const warnings = [...sim.messages('warning'), ...traffic.flatMap(t => t.decoded), ...spi.flatMap(s => s.decoded), ...i2c.flatMap(s => s.decoded), ...regs.flatMap(r => r.warnings)];
   const errors = sim.messages('error');
-  const term = Object.fromEntries([...terminals].map(([id, n]) => [id, bytesText(n.received)]));
+  const term = since ? Object.fromEntries(Object.entries(termsSince(terminals, since)).map(([id, x]) => [id, { text: bytesText(x.bytes), reset: x.reset }]))
+    : Object.fromEntries([...terminals].map(([id, n]) => [id, bytesText(n.received)]));
   const lines = [`Simulate System: ${runTimeText(sim.now)} simulated${sim.finished ? `, stopped by ${sim.finished.node} (${sim.finished.why})` : ''}.`];
   // (a circuit node's wires' latency, its SPI parts', #5384)
   for (const said of new Set(wires.map(w => w.said).filter(Boolean))) lines.push(`circuit ${said}`);
   for (const t of traffic) {
     if (t.kind !== 'uart') { lines.push(`${t.wire} (${t.from} → ${t.to}): ${t.changes} change(s)`); continue; }
+    if (since) { lines.push(`${t.wire} (${t.from} → ${t.to}, ${t.baud} ${t.frame}): ${t.total} byte(s)`); continue; }
     lines.push(`${t.wire} (${t.from} → ${t.to}, ${t.baud} ${t.frame}): ${t.bytes.length} byte(s)${t.bytes.length ? `, the first at ${usText(t.bytes[0].t)}: ${JSON.stringify(bytesText(t.bytes))}` : ''}`);
   }
   for (const s of spi) lines.push(`${s.link} (SPI ${s.from} → ${s.to}, ${s.hz} Hz mode ${s.mode}): ${s.transfers.length} transfer(s)${s.transfers.length ? `: MOSI ${s.transfers.slice(0, 16).map(x => hexByte(x.mosi)).join(' ')}; MISO ${s.transfers.slice(0, 16).map(x => hexByte(x.miso)).join(' ')}` : ''}`);
   for (const s of i2c) lines.push(`${s.link} (I²C ${s.from} → ${s.to}, ${s.hz} Hz): ${s.transfers.length} transfer(s)${s.transfers.length ? `: ${s.transfers.slice(0, 16).map(i2cText).join('; ')}` : ''}`);
   for (const r of regs) lines.push(`${r.link} (registers of ${r.map}): ${r.accesses.length} access(es)${r.accesses.length ? `: ${r.accesses.slice(0, 16).map(a => a.text).join('; ')}` : ''}`);
-  for (const [id, text] of Object.entries(term)) if (!brokers.some(([b]) => b === id)) lines.push(`terminal ${id}: ${JSON.stringify(text)}`);
+  if (!since) for (const [id, text] of Object.entries(term)) if (!brokers.some(([b]) => b === id)) lines.push(`terminal ${id}: ${JSON.stringify(text)}`);
   // (an MQTT broker's traffic, #5500: each message, its time)
   const mqtt = Object.fromEntries(brokers.map(([id, b]) => [id, b.traffic.map(e => ({ t: e.t, client: e.client, dir: e.dir, ...e.message }))]));
   for (const [id, b] of brokers) lines.push(`broker ${id}: ${b.traffic.length} message(s)${b.traffic.length ? `: ${b.traffic.slice(0, 24).map(e => `${usText(e.t)} ${messageText(e)}`).join('; ')}` : ''}`, ...b.unheard().map(u => `broker ${id}: ${u.replace(/^MQTT: /, '')}`));   // (a filter nobody published to so far: said with the run, not warned at each step of it)

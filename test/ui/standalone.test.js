@@ -225,13 +225,14 @@ uiTest('standalone edition (dist build): loads from file://, creates a project f
     w.onerror = (e) => resolve(`failed: ${e.message}`);
     w.postMessage({ id: 1, job: { path: 'a.v', sources: [{ path: 'a.v', lang: 'verilog', role: 'design', text: 'module a(output y); assign y = z; endmodule\n' }] } });
   })), ["'z' is not declared"], 'the embedded worker, from file://');
-  // a System's run in its embedded Web Worker (#4701): an AVR (avr8js, bundled) sending "Hi" to a terminal
+  // a System's run in its embedded Web Worker (#4701): an AVR (avr8js, bundled) sending "Hi" to a terminal (its first
+  // state's text, what is new since none, #6247)
   assert.equal(await page.eval((system, inputs) => new Promise((resolve) => {
     const w = new Worker(URL.createObjectURL(new Blob([window.SILINX_SYSTEM_WORKER_SRC], { type: 'text/javascript' })));
     w.onerror = (e) => resolve(`failed: ${e.message}`);
     w.onmessage = ({ data }) => {
       if (data.type === 'ready') w.postMessage({ type: 'run', id: 1, until: 5e9 });
-      else { w.terminate(); resolve(data.type === 'state' ? data.report.terminals.term : `${data.type}: ${data.error || data.message}`); }
+      else { w.terminate(); resolve(data.type === 'state' ? data.report.terminals.term.text : `${data.type}: ${data.error || data.message}`); }
     };
     w.postMessage({ type: 'init', system, inputs });
   }), SYSTEM_RUN.system, SYSTEM_RUN.inputs), 'Hi', 'the embedded System worker, from file://');
@@ -241,7 +242,7 @@ uiTest('standalone edition (dist build): loads from file://, creates a project f
     w.onerror = (e) => resolve(`failed: ${e.message}`);
     w.onmessage = ({ data }) => {
       if (data.type === 'ready') w.postMessage({ type: 'run', id: 1, until: 5e9 });
-      else { w.terminate(); resolve(data.type === 'state' ? data.report.terminals.term : `${data.type}: ${data.error || data.message}`); }
+      else { w.terminate(); resolve(data.type === 'state' ? data.report.terminals.term.text : `${data.type}: ${data.error || data.message}`); }
     };
     w.postMessage({ type: 'init', system, inputs });
   }), PIC24_RUN.system, PIC24_RUN.inputs), '>', 'the PIC24 in the embedded System worker, from file://');

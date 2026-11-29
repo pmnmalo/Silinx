@@ -72,7 +72,7 @@ export function mountSystemSim(host, opts) {
     setTime(`t = ${runTimeText(rep.now)}`);
     for (const [id, text] of Object.entries(rep.terminals)) { const el = terms.querySelector(`[data-term="${CSS.escape(id)}"]`); if (el && el.textContent !== text) { el.textContent = text; el.scrollTop = el.scrollHeight; } }
     wires.replaceChildren(...rep.traffic.map(t => h('section', { class: 'sys-wire', 'data-wire': t.wire },
-      h('div', { class: 'sys-wire-cap' }, `${t.wire}: ${t.from} → ${t.to} · ${t.kind === 'uart' ? `${t.baud} ${t.frame} · ${t.bytes.length} B` : `${t.changes} ${tr('change(s)')}`}`),
+      h('div', { class: 'sys-wire-cap' }, `${t.wire}: ${t.from} → ${t.to} · ${t.kind === 'uart' ? `${t.baud} ${t.frame} · ${t.total ?? t.bytes.length} B` : `${t.changes} ${tr('change(s)')}`}`),
       t.kind === 'uart' ? h('div', { class: 'sys-wire-text' }, bytesText(t.bytes.slice(-SHOWN))) : null,
       t.kind === 'uart' ? h('div', { class: 'sys-wire-bytes' }, ...t.bytes.slice(-SHOWN).map(b => h('span', { class: `sys-byte${b.error ? ' err' : ''}`, title: `${usText(b.t)}${b.error ? `: a ${b.error} error` : ''}` }, byteText(b.byte)))) : null)));
     // (the nodes' errors and warnings, each once, wherever the rebuilt lists have them, #6248; then the decoders' once each)
