@@ -151,7 +151,7 @@ export async function compilePic24(job, name, sys, node, tool = null) {
   const text = [];
   // (its lines the console's once parsed: the job's own log not the compiler's raw output, which names the build folder)
   const quiet = { get cancelled() { return job.cancelled; }, procs: job.procs, log: l => text.push(String(l)) };
-  const onLine = l => text.push(l);
+  const onLine = null;   // (quiet.log has every line already: runCommand gives each to both, #6262)
   let code;
   if (tool.via === 'local') code = await runLocal(quiet, root, xc16Commands({ id: node.id, device: prog.device, units, bin: tool.bin, root: tool.root }), onLine);
   else {

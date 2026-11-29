@@ -111,6 +111,12 @@ test('#4687 the compiler\'s errors and warnings by the project\'s file; the OCM 
     assert.deepEqual(o.lines.slice(1), ['ERROR: collect2: error: ld returned 1 exit status',
       'ERROR: the program does not fit in the on-chip memory\'s 192 KB (its stack\'s 16 KB included): 1200 bytes too many', 'ERROR: its PS program did not compile (2 error(s), 0 warning(s))']);
   } finally { delete process.env.STUB_OVERFLOW; }
+  // (#6262 regression: a failure no parser knows, said once with the compiler's last lines, each once)
+  process.env.STUB_CRASH = '1';
+  try {
+    const c = await run(name);
+    assert.deepEqual(c.lines.slice(1), ['ERROR: arm-none-eabi-gcc failed (exit code 3): stub: first stub: second', 'ERROR: its PS program did not compile (1 error(s), 0 warning(s))']);
+  } finally { delete process.env.STUB_CRASH; }
   process.env.STUB_ADDR = String(0x00100000);
   try {
     const d = await run(name);

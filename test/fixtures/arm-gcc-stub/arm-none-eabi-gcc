@@ -3,7 +3,7 @@
 // (`… -o <elf> …`, run in the build folder): each `#error X` / `#warning X` line of its C and assembly said as gcc says
 // it (its path as given, line and column), exit 1 on an error; STUB_OVERFLOW=N, the linker's OCM overflowed by N bytes;
 // else <elf>, an ELF of two segments (the program's 8 bytes at STUB_ADDR, default 0: `b .` twice; a .bss and stack of
-// 0x4000 bytes after them), entry STUB_ADDR. Its arguments are written to args.json in its folder.
+// 0x4000 bytes after them), entry STUB_ADDR; STUB_CRASH, two lines no parser knows and exit 3 (#6262). Its arguments are written to args.json in its folder.
 import fs from 'node:fs';
 import path from 'node:path';
 import { writeElf32 } from './elf.mjs';
@@ -20,6 +20,7 @@ for (const f of a.filter((x) => /\.(c|s|S)$/.test(x))) {
   });
 }
 if (err) process.exit(1);
+if (process.env.STUB_CRASH) { console.error('stub: first'); console.error('stub: second'); process.exit(3); }
 if (process.env.STUB_OVERFLOW) {
   console.error(`/opt/arm/bin/../lib/gcc/arm-none-eabi/14.2.1/../../../../arm-none-eabi/bin/ld: out/ps.elf section \`.bss' will not fit in region \`OCM'`);
   console.error(`/opt/arm/bin/../lib/gcc/arm-none-eabi/14.2.1/../../../../arm-none-eabi/bin/ld: region \`OCM' overflowed by ${process.env.STUB_OVERFLOW} bytes`);
