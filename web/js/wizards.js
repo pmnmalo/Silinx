@@ -204,6 +204,7 @@ export async function newProjectWizard({ template = 'empty' } = {}) {
   const syncKind = () => {
     // (each mode its examples, #4702, #5757: a Circuit project's the drawings-only ones; a Board project's its Board Type's, #5874)
     syncTemplates(tplSel, kinds.design() ? 'circuit' : kinds.system() ? 'system' : 'board', kinds.boardType());
+    nameFromTemplate();   // (another mode's examples: Empty project chosen again, the example's name gone)
     fpgaFields();
     systemNote.style.display = kinds.system() ? '' : 'none';
     syncHint();
@@ -213,7 +214,15 @@ export async function newProjectWizard({ template = 'empty' } = {}) {
   // (the settings' lead: the Board mode's, a design and simulation project and a System have no device to choose)
   const settingsHint = h('div', { class: 'hint wiz-section' }, 'Select the device and design flow for the project.');
   const syncHint = () => { settingsHint.style.display = isDesign() || kinds.system() ? 'none' : ''; };
-  tplSel.addEventListener('change', () => syncKind());   // (an example's Python is its own, on the same page now)
+  // the name from Start from (#6175): an empty name, or the one the example chosen before gave, becomes the example's
+  // name (empty again for Empty project); a name typed is the user's, never changed
+  let fromTemplate = template !== 'empty' ? template : '';
+  const nameFromTemplate = () => {
+    const now = tplSel.value !== 'empty' ? tplSel.value : '';
+    if (!name.value.trim() || name.value.trim() === fromTemplate) name.value = now;
+    fromTemplate = now;
+  };
+  tplSel.addEventListener('change', () => { nameFromTemplate(); syncKind(); });   // (an example's Python is its own, on the same page now)
   // the project's name and location, then its device and design flow: one page (ISE's Create New Project and Project
   // Settings, #6143)
   const p1 = {
@@ -269,15 +278,15 @@ export async function newProjectWizard({ template = 'empty' } = {}) {
       }
       if (isDesign()) {
         summary.append(h('pre', { class: 'code-box' }, `Project Navigator will create a new project with the following specifications.\n\n` +
-          `Project:\n  Project Name: ${name.value.trim()}\n  Template:     ${tplSel.value}\n  Mode:         Circuit\n\n` +
-          `Flow:\n  Simulator:          SSim (Silinx behavioural simulator)`));
+          `Project:\n  Project Name: ${name.value.trim()}\n  Template:     ${tplSel.value}\n  Mode:         Circuit`));   // (no Simulator: SSim not asked, #6176)
         return;
       }
       summary.append(h('pre', { class: 'code-box' },
         `Project Navigator will create a new project with the following specifications.\n\n` +
         `Project:\n  Project Name: ${name.value.trim()}\n  Template:     ${tplSel.value}\n  Mode:         Board\n\n` +
         `Device:\n  Board:        ${b ? b.name : 'None Specified'}\n  Family:       ${dp.familyName()}\n  Device:       ${dp.value().part.toUpperCase()}\n  Package:      ${dp.value().package.toUpperCase()}\n  Speed:        ${dp.value().speed}\n\n` +
-        `Flow:\n  Synthesis Tool:     ${synthSel.selectedOptions[0]?.textContent || synthSel.value}\n  Simulator:          SSim (Silinx behavioural simulator)\n  Preferred Language: ${languageName(langSel.value)}`));
+        // (no Synthesis Tool nor Simulator: not asked, the device's tool and SSim, Design Properties' to change, #6176)
+        `Flow:\n  Preferred Language: ${languageName(langSel.value)}`));
     },
   };
   // (an example asked for: an FPGA project, its kind's page passed)
