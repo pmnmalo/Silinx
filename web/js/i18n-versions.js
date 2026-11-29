@@ -27,8 +27,9 @@ export const VERSIONS_PT_PATTERNS = [
   [/^Read-only, as it was in version (\d+)$/, 'Só de leitura, como estava na versão $1'],
   [/^as it was in version (\d+)$/, 'como estava na versão $1'],
   [/^(.+), as it was in version (\d+)$/, '$1, como estava na versão $2'],
-  [/^Version (\d+) of (.+) saved(?:: (.+))?\.$/, (m, n, p, l) => `Versão ${n} de ${p} guardada${l ? `: ${l}` : ''}.`],
+  // (before the next: its 'saved' would take this one's end, #6273)
   [/^Version (\d+) of (.+) has it already: no version saved\.$/, 'A versão $1 de $2 já o tem: nenhuma versão guardada.'],
+  [/^Version (\d+) of (.+) saved(?:: (.+))?\.$/, (m, n, p, l) => `Versão ${n} de ${p} guardada${l ? `: ${l}` : ''}.`],
   [/^Restored (.+) as version (\d+) had it: (\d+) file\(s\) written, (\d+) removed; the project before it kept as version (\d+) \(restore it to undo\)\.$/,
     'Restaurado $1 como a versão $2 o tinha: $3 ficheiro(s) escrito(s), $4 removido(s); o projeto antes disso guardado como versão $5 (restaure-a para anular).'],
   [/^(.+) is as version (\d+) has it already: nothing restored\.$/, '$1 já está como a versão $2 o tem: nada restaurado.'],

@@ -8,6 +8,7 @@ import { fileURLToPath } from 'node:url';
 import { transformSync } from 'esbuild';
 import { execSync } from 'node:child_process';
 import { literalsOf } from './js-literals.js';
+import { regexSample } from './regex-sample.mjs';
 
 const WEB = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'web', 'js');
 // the module picks the language from localStorage when it loads
@@ -703,4 +704,32 @@ test('#5396 "Board: <board>" is I/O Pin Planning\'s field, not a circuit part\'s
   assert.equal(t('Board: Digilent Nexys2'), 'Placa: Digilent Nexys2');
   assert.equal(t('SW1: Logic switch'), 'SW1: Interruptor lógico');
   assert.equal(t('F1: Digilent Basys2'), 'F1: Digilent Basys2');
+});
+
+test('#6273 regression: every Portuguese pattern can be reached: for one of its branches\' samples, no pattern before it matches first (t() takes the first; a catch-all of a module kept later hid twelve, their lines half translated)', () => {
+  const P = PT.patterns, hidden = [];
+  let sampled = 0;
+  for (let k = 0; k < P.length; k++) {
+    const [re] = P[k];
+    let any = false, own = false, by = -1;
+    for (const alt of [0, 1, 2]) {
+      let s;
+      try { s = regexSample(re.source, alt); } catch { continue; }
+      if (!re.test(s)) continue;
+      any = true;
+      const j = P.findIndex(([r]) => r.test(s));
+      if (j === k) { own = true; break; }
+      by = j;
+    }
+    if (any) sampled++;
+    if (any && !own) hidden.push(`${re} behind ${P[by][0]}`);
+  }
+  assert.deepEqual(hidden, []);
+  assert.ok(sampled > 0.95 * P.length, `${sampled} of ${P.length} sampled`);
+  // (the lines they hid, translated whole)
+  assert.equal(t('Version 3 of top.vhd has it already: no version saved.'), 'A versão 3 de top.vhd já o tem: nenhuma versão guardada.');
+  assert.equal(t('Try it: the design has no top module (give top).'), 'Experimentar: o circuito não tem módulo de topo.');
+  assert.equal(t('parts/7400: the project has it already. Replace it?'), 'parts/7400: o projeto já o tem. Substituí-lo?');
+  assert.equal(t('parts/7400: the project has it already. Replace the files of the library?'), 'parts/7400: o projeto já o tem. Substituir os ficheiros da biblioteca?');
+  assert.equal(t('Emulation Properties: Emulate System runs every node'), 'Propriedades da Emulação: Emular o Sistema corre todos os nós');
 });

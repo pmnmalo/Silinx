@@ -164,7 +164,6 @@ export const SYSTEM_PT_PATTERNS = [
     '$1: por agora, as placas de um System são programadas pelo servidor local (a edição para browser programa a placa de um projeto FPGA)'],
   [/^the System project '(.+)' has no System document \(\.sys\.json\)$/, "o projeto System '$1' não tem documento System (.sys.json)"],
   // (the System Emulator's panel, web/js/system-emulate-ui.js)
-  [/^Emulation Properties: ([\s\S]+)$/, 'Propriedades da emulação: $1'],
   // (an FPGA node's constraints, #5601: web/js/system-constraints-ui.js)
   [/^([A-Za-z]\w*): an FPGA node with no module$/, '$1: um nó FPGA sem módulo'],
   [/^([A-Za-z]\w*): no FPGA board '(.*)'$/, "$1: não há a placa FPGA '$2'"],
@@ -178,7 +177,7 @@ export const SYSTEM_PT_PATTERNS = [
   [/^(FPGA|Microcontroller|Serial terminal|Circuit) ([A-Za-z]\w*)$/, (m, k, id) => `${{ FPGA: 'FPGA', Microcontroller: 'Microcontrolador', 'Serial terminal': 'Terminal série', Circuit: 'Circuito' }[k]} ${id}`],
   [/^Link ([A-Za-z]\w*)$/, 'Ligação $1'], [/^Waves \((.+)\)$/, 'Ondas ($1)'],
   [/^Emulate \((.+)\)$/, 'Emular ($1)'], [/^Simulate \((.+)\)$/, 'Simular ($1)'], [/^1\/(\d+) of real time$/, '1/$1 do tempo real'],
-  [/^(\S+): (Behavioral \(RTL\)|Post-Synthesis|Post-Translate|Post-Map|Post-Place & Route)$/, (m, n, x) => `${n}: ${{ 'Behavioral (RTL)': 'Comportamental (RTL)', 'Post-Synthesis': 'Pós-Síntese', 'Post-Translate': 'Pós-Translate', 'Post-Map': 'Pós-Map', 'Post-Place & Route': 'Pós-Place & Route' }[x]}`], [/^Simulate \((.+)\)$/, 'Simular ($1)'],
+  [/^(\S+): (Behavioral \(RTL\)|Post-Synthesis|Post-Translate|Post-Map|Post-Place & Route)$/, (m, n, x) => `${n}: ${{ 'Behavioral (RTL)': 'Comportamental (RTL)', 'Post-Synthesis': 'Pós-Síntese', 'Post-Translate': 'Pós-Translate', 'Post-Map': 'Pós-Map', 'Post-Place & Route': 'Pós-Place & Route' }[x]}`],
   // (the System's run's time, its Simulation Properties', #5581)
   [/^Run (\d+) ms$/, 'Correr $1 ms'], [/^Run the System for (\d+) ms$/, 'Correr o Sistema durante $1 ms'], [/^New: (\S+)$/, 'Novo: $1'],
   [/^Simulation Properties: (\S+) made, the System's stimulus file \(its controls and the text typed, at their times\)\.$/,
@@ -202,6 +201,7 @@ export const SYSTEM_PT_PATTERNS = [
   [/^(\S+): a PIC24 is not programmed by Silinx yet: load its (\S+) with MPLAB IPE$/, '$1: um PIC24 ainda não é programado pelo Silinx: carregue o seu $2 com o MPLAB IPE'],
   [/^(\S+): a MicroPython node is not programmed by Silinx yet: copy its \.py files with mpremote$/, '$1: um nó MicroPython ainda não é programado pelo Silinx: copie os seus ficheiros .py com o mpremote'],
   [/^Emulation Properties: Emulate System runs (every node|.+?)(; (.+))?$/, (m, w, x, models) => `Propriedades da Emulação: Emular o Sistema corre ${w === 'every node' ? 'todos os nós' : w}${models ? `; ${models.replace(/(\S+) on its (.+?) model/g, (y, id, mo) => `${id} no seu modelo ${{ 'Behavioral (RTL)': 'Comportamental (RTL)', 'Post-Synthesis': 'Pós-Síntese', 'Post-Translate': 'Pós-Translate', 'Post-Map': 'Pós-Map', 'Post-Place & Route': 'Pós-Place & Route' }[mo] ?? mo}`)}` : ''}`],
+  [/^Emulation Properties: ([\s\S]+)$/, 'Propriedades da Emulação: $1'],   // (after the one above, #6273)
   // (an FPGA node's model, #5612)
   [/^(Emulate System|Emulate Node \S+): (\S+)'s (.+) model is not made yet: its flow makes it first\.$/, '$1: o modelo $3 de $2 ainda não está feito: o seu fluxo fá-lo primeiro.'],
   [/^(Emulate System|Emulate Node \S+): (\S+)'s (.+) model could not be made$/, '$1: o modelo $3 de $2 não pôde ser feito'],
