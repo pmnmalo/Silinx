@@ -102,3 +102,24 @@ test('#4689 the PS\'s model: GPIO bank 0\'s masked writes, its pins as driven; M
   const bad = runPs('#include <stdint.h>\nint main(void) { return (int)*(volatile uint32_t *)0xF8000100; }', { ps: PS });
   assert.deepEqual([bad.ok, bad.error.message], [false, 'the program reads 0xF8000100, where the PS\'s model has no register (its UART1, GPIO bank 0 and M_AXI_GP0\'s window 0x40000000 to 0x7FFFFFFF are simulated)']);
 });
+
+test('#6261 regression: a program polling the UART\'s SR as it prints: every byte back to back at the baud, the FIFO\'s 64 never passed, its run\'s time linear in the bytes sent (the SR read scanned every byte sent: quadratic)', () => {
+  const PS = psOfBoard('zybo-z7', '20');
+  const src = `#include <stdint.h>
+#define REG(a) (*(volatile uint32_t *)(a))
+#define SR REG(0xE000102C)
+#define FIFO REG(0xE0001030)
+int main(void){ REG(0xE0001018) = 4; REG(0xE0001034) = 4; REG(0xE0001000) = 0x14; for(;;){ while (SR & (1u<<4)) { } FIFO = 'x'; } }`;
+  const run = ms => { const t0 = performance.now(); const r = runPs(src, { ps: PS, untilNs: ms * 1e6, maxSteps: 1e12 }); return { r, wall: performance.now() - t0 }; };
+  const a = run(2), b = run(10);
+  for (const { r } of [a, b]) {
+    const bytes = r.uart.bytes, frame = Math.round(10 * 1e12 / r.uart.baud);
+    assert.ok(bytes.length > 100 && bytes.every(x => x.byte === 0x78));
+    assert.ok(bytes.every((x, i) => x.end - x.t === frame && (i === 0 || x.t === bytes[i - 1].end)), 'back to back');
+    // (queued at most the FIFO's 64 ahead of the line)
+    assert.ok(bytes.length - bytes.filter(x => x.t <= r.time).length <= 64);
+  }
+  assert.ok(b.r.uart.bytes.length > 4.5 * a.r.uart.bytes.length);
+  // (five times the bytes: about five times the time, linear; the scan made it about twenty)
+  assert.ok(b.wall < 10 * a.wall, `${Math.round(a.wall)} ms, then ${Math.round(b.wall)} ms`);
+});
