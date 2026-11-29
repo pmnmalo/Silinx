@@ -39,6 +39,7 @@ const ALLOW = {
   'server/mcp-kicad.js': { why: 'import_part\'s file, .zip or folder of the exchange folder (#4280, #4285) goes to core/kicad-import.js, which gates each file it writes (gateFile)', via: 'core/kicad-import.js' },
   'web/js/circuit-kicad-import.js': { why: 'Import KiCad Part…\'s file, .zip or folder picked (#4281, #4285) goes to core/kicad-import.js, which gates each file it writes (gateFile)', via: 'core/kicad-import.js' },
   'web/js/grade-results-view.js': { why: 'Class Results… (#3864): a results file picked is read as data, checked by core/grade-class.js parseResults and shown as text, never kept in a project' },
+  'web/js/skins-user.js': { why: 'Import Skin… (#6347, #6399): a skin\'s file is read as data, never kept in a project: core/skin-store.js addSkin checks it (core/skin-check.js, its drawings rebuilt by core/skin-svg.js, at most 64 KB) and keeps what passed in the browser\'s preferences' },
 };
 
 // (a module of core/ imports it as './import-gate.js')
@@ -74,6 +75,15 @@ test('every module that reads a file from outside imports the import gate, or sa
   assert.deepEqual(Object.keys(ALLOW).filter(f => !seen.has(f)), []);
   // the importers known today are among those found (the scan sees them)
   for (const f of ['web/js/wizards.js', 'web/js/petri-toolbar.js', 'web/js/api-local.js', 'server/xise-routes.js', 'server/mcp-transfer.js']) assert.ok(seen.has(f), f);
+});
+
+test('#6399 a skin\'s file picked goes only to core/skin-store.js addSkin, its checks, and never into a project', () => {
+  const src = fs.readFileSync(path.join(ROOT, 'web/js/skins-user.js'), 'utf8');
+  // the file's text read once, handed to addSkin (the size checked before it is read)
+  assert.deepEqual(src.match(/\.text\(\)/g), ['.text()']);
+  assert.match(src, /if \(f\.size > SKIN_LIMITS\.bytes\)[^\n]*\n[^\n]*\n[^\n]*addSkin\(getUserSkins\(\), await f\.text\(\)\)/);
+  // nothing of it written to a project
+  assert.doesNotMatch(src, /api\.|writeFile|importZip|import\('\.\/api/);
 });
 
 test('the project importers take only a gate\'s result; the MCP\'s write_file gates what it writes', () => {
