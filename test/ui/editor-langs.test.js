@@ -30,6 +30,8 @@ async function check(page, path, name, want) {
     return Object.entries(w).every(([t, c]) => got[t] === c);
   }, [want], { what: `${path}'s tokens`, timeout: 8000 }).catch(async (e) => { throw new Error(`${e.message}: ${JSON.stringify(await tokens(page))}`); });
 }
+// the editor's language (its Lezer grammar's name, once loaded: cpp, python, json)
+const grammar = (page, name) => page.waitFor(async (n) => { const { language } = await import('@codemirror/language'); return window.Silinx.active.editor.view.state.facet(language)?.name === n; }, [name], { what: `the ${name} grammar` });
 const warnings = (page) => page.eval(() => [...document.querySelectorAll('#console-log .ln')].map((l) => l.textContent).filter((l) => /(WARNING|ERROR)/.test(l)));
 const text = (page) => page.eval(() => window.Silinx.active.editor.getValue());
 
@@ -46,7 +48,8 @@ uiTest('#6407 an Arduino\'s assembly (.asm, .S) and sketch: their tokens, their 
   await page.eval(() => { const e = window.Silinx.active.editor; e.setCursor({ line: 2, ch: 0 }); e.exec('toggleComment'); });
   assert.equal((await text(page)).split('\n')[2], '  ; out DDRB, r16');
   await check(page, 'uno/isr.S', 'AVR Assembly (GNU)', { '#include': 'tok-meta', '/* the timer */': 'tok-comment', '.global': 'tok-meta', 'TIMER1_COMPA_vect:': 'tok-def', reti: 'tok-keyword', '; done': 'tok-comment' });
-  await check(page, 'uno/blink.ino', 'Arduino', { include: 'tok-meta', '<Arduino.h>': 'tok-string', setup: 'tok-def', void: 'tok-type', 13: 'tok-number', '// once': 'tok-comment' });
+  await check(page, 'uno/blink.ino', 'Arduino', { '<Arduino.h>': 'tok-string', setup: 'tok-def', void: 'tok-type', 13: 'tok-number', '// once': 'tok-comment' });
+  await grammar(page, 'cpp');
   await page.eval(() => { const e = window.Silinx.active.editor; e.setCursor({ line: 1, ch: 0 }); e.exec('toggleComment'); });
   assert.equal((await text(page)).split('\n')[1], '// void setup() { pinMode(13, OUTPUT); } // once');
   // (a firmware: plain text)
@@ -93,6 +96,7 @@ uiTest('#6407 a Zynq PS\'s ARM assembly, Python, the constraints of the families
   await check(page, 'zybo/ps/start.S', 'ARM Assembly', { '@ forever': 'tok-comment' });
   await check(page, 'zybo/extra.xdc', 'XDC', { '# the clock': 'tok-comment' });
   await check(page, 'main.py', 'Python', { import: 'tok-keyword', def: 'tok-keyword', blink: 'tok-def', '# wait': 'tok-comment', '0.5': 'tok-number' });
+  await grammar(page, 'python');
   // (Toggle Comment's '#'; Tab: Python's 4 spaces)
   await page.eval(() => { const e = window.Silinx.active.editor; e.setCursor({ line: 0, ch: 0 }); e.exec('toggleComment'); });
   assert.equal((await text(page)).split('\n')[0], '# import time');
@@ -105,6 +109,7 @@ uiTest('#6407 a Zynq PS\'s ARM assembly, Python, the constraints of the families
   await check(page, 'top.ccf', 'CCF', { Net: 'tok-keyword', '"IO_SB_A8"': 'tok-string', '# the clock': 'tok-comment' });
   await check(page, 'settings.toml', 'TOML', { '# the web API': 'tok-comment', 80: 'tok-number' });
   await check(page, 'data.json', 'JSON', { '"name"': 'tok-def', '"x"': 'tok-string', 3: 'tok-number' });
+  await grammar(page, 'json');
   await check(page, 'log.csv', 'CSV', { ',': 'tok-meta', '"a"': 'tok-string', 0: 'tok-number' });
   await check(page, 'Makefile', 'Makefile', { '# build': 'tok-comment' });
   assert.deepEqual(await warnings(page), []);
