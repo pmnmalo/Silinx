@@ -65,12 +65,13 @@ const WebSocketImpl = async () => globalThis.WebSocket || (await import('ws')).W
 const cleanName = n => String(n || '').replace(/\s+/g, ' ').trim().slice(0, 40);
 
 // a Silinx address (http(s), its origin only): this computer's (loopback), or a relay the user's settings name
-// (relay.relays in config.json, #3363: never a host an assistant chose alone, a network's or another site's)
-function serverOf(server = DEFAULT_SERVER, what = 'server', own = null) {
+// (relay.relays in config.json, #3363: never a host an assistant chose alone, a network's or another site's; the
+// Cloudflare relay set too, #6237: live_relay's, one of relay.relays all the same)
+function serverOf(server = DEFAULT_SERVER, what = 'server') {
   let u;
   try { u = new URL(server); } catch { throw toolError(`server: '${server}' is not an address`); }
   if (u.protocol !== 'http:' && u.protocol !== 'https:') throw toolError(`server: '${server}' is not an http(s) address`);
-  if (!LOOPBACK.has(u.hostname.toLowerCase()) && !relayConfig().relays.includes(u.origin) && u.origin !== own) {
+  if (!LOOPBACK.has(u.hostname.toLowerCase()) && !relayConfig().relays.includes(u.origin)) {
     throw toolError(`${what}: ${u.origin} is neither a Silinx server on this computer nor a relay the user's settings name (relay.relays in config.json): the MCP server shares and follows through those only`);
   }
   return u.origin;
@@ -270,7 +271,7 @@ export const COLLAB_TOOLS = [
       const own = cloud ? await liveRelay() : null;
       if (cloud && !own) throw toolError(`${relay ? 'relay' : 'via'}: no Cloudflare relay is set (live_relay)`);
       if (own && (server !== undefined || key !== undefined)) throw toolError(`${relay ? 'relay' : 'via'}: without server or key (the relay set has its own)`);
-      const origin = own ? own.address : serverOf(server);
+      const origin = serverOf(own ? own.address : server, own ? (relay ? 'relay' : 'via') : 'server');
       const owner = cleanName(who) || 'MCP agent';
       const doc = projectDoc(), bases = new Map();
       publishProject(doc, { ...all, owner, bases });
@@ -329,7 +330,7 @@ export const COLLAB_TOOLS = [
       // that relay's meeting point, its messages through the relay, core/collab-meet-relay.js)
       if (l.via === 'host' && !(l.relay && l.host)) throw toolError('link: a project its owner\'s page hosts (…#view=….host) with no relay is followed in a browser, over WebRTC: open the link in Silinx');
       // (through the relay the link names, #3227, else the link's own Silinx)
-      const origin = serverOf(l.relay || l.base, 'link', (await liveRelay())?.address);   // (the Cloudflare relay set too, #4574)
+      const origin = serverOf(l.relay || l.base, 'link');   // (the Cloudflare relay set too, #4574: one of relay.relays, #6237)
       // (a room followed and edited: two participants; an editors' link renewed, #3997: another one, its key its own)
       const slot = `${l.room}:${l.sign ? `edit.${l.sign}` : 'follow'}`;
       let cur = follows.get(slot);
