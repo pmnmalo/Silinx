@@ -139,6 +139,13 @@ export async function compilePic24(job, name, sys, node, tool = null) {
   const asm = nodePic24Assembly(node, files);
   if (asm?.error) throw new Error(asm.error);
   if (asm) return assembleOne(job, name, node, asm, files);
+  return xc16Build(job, name, node, files, tool);
+}
+
+/** The node's program (its folder's C and assembly, the project's `files`) built by XC16 (`tool`: detectXc16's): its
+ *  lines logged, its .hex written; compilePic24's result. Compile Firmware's for a node with C; the tests' for an
+ *  example's assembly too, XC16's output against silinx-pic24's assembler's (#6019, #6320). */
+export async function xc16Build(job, name, node, files, tool) {
   const prog = nodeProgram(node, files);
   if (prog.error) throw new Error(prog.error);
   // (what its .hex is built from, for the System's build plan, #5489: its sources as they are now)

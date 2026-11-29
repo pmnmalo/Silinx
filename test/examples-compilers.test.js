@@ -1,7 +1,8 @@
 // The examples' processors' programs built by the real compilers (#6019): every Zynq node's PS program (its ps/: uart-zynq,
 // regs-zynq) linked by arm-none-eabi-gcc with Compile PS Program, and by the browser editions' clang and lld
 // (@silinx/clang-arm in WebAssembly, run in Node here, #5904): no warning, gcc's sections and entry, every PIC24 node's program (uart-fpga-pic24's
-// lcd_uart.asm, in xc16-as's syntax, #5931) by XC16 with Compile Firmware, each with its exact warnings (none, but an
+// lcd_uart.asm, in xc16-as's syntax, #5931) by XC16 (xc16Build: Compile Firmware's for C, since #5932 silinx-pic24's
+// assembler builds an assembly program, #6320), each with its exact warnings (none, but an
 // assembly program's config directive's: assembly has no #pragma config); XC16's .hex run on silinx-pic24 on the
 // Explorer 16/32 beside the example's own .hex (Silinx's PIC24 assembler's build of the same source, its model): the
 // same text on the USB-UART, the same LCD, the same LEDs, before and after characters typed on the terminal. The
@@ -25,8 +26,7 @@ after(() => fs.rmSync(tmp, { recursive: true, force: true }));
 const P = await import('../server/projects.js');
 const jobs = await import('../server/jobs.js');
 const { detectArmGcc, startPsCompile } = await import('../server/zynq-ps-compile.js');
-const { detectXc16 } = await import('../server/xc16-compile.js');
-const { startFirmwareCompile } = await import('../server/avr-compile.js');
+const { detectXc16, xc16Build } = await import('../server/xc16-compile.js');
 
 // the examples' System nodes: [example, node]
 const EX = path.join(ROOT, 'examples');
@@ -175,8 +175,11 @@ test('#6019 every PIC24 example\'s program built by XC16 with its exact warnings
       await P.writeFile(name, `${n.id}/${f.replace(/\.asm$/, '.s')}`, fs.readFileSync(path.join(dir, f), 'utf8'));
       await P.deleteFile(name, `${n.id}/${f}`);
     }
-    const j = await waitJob(jobs, (await startFirmwareCompile(name, { node: n.id })).id, { timeoutMs: 280000 });
+    // (by XC16 itself: Compile Firmware assembles a node's assembly with silinx-pic24's assembler, #5932, #6320)
+    const files = await P.fileTree(name);
+    const j = await waitJob(jobs, jobs.createJob('firmware', (job) => xc16Build(job, name, n, files, xc16)).id, { timeoutMs: 280000 });
     assert.equal(j.status, 'ok', `${ex}: ${j.lines.join('\n')}`);
+    assert.ok(j.lines.some((l) => l.startsWith(`System node ${n.id}: its program (1 C and assembly file(s) of ${n.id}/) for the PIC24FJ1024GB610 (Explorer 16/32), by XC16`)), `${ex}: built by XC16: ${j.lines.join('\n')}`);
     assert.deepEqual(errorsAndWarnings(j), XC16_WARNINGS[ex] ?? [], `${ex}: its warnings`);
     const built = fs.readFileSync(path.join(P.projectDir(name), n.firmware), 'utf8');
     const [got, want] = [board(built), board(model)];
