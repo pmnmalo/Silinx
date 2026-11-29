@@ -14,12 +14,13 @@ import { h } from './ui.js';
 import { t as tr } from './i18n.js';
 import { bytesText, runTimeText, termCaption, esp32EngineText } from '/core/system-run.js';
 import { usText, byteText } from '/core/system-decode.js';
+import { unsaid } from '/core/system-said.js';
 
 const SLICE = 5e9;        // a slice of the run between two frames (ps): 5 ms
 const SHOWN = 200;        // a wire's last bytes shown
 
 export function mountSystemSim(host, opts) {
-  let ready = null, report = null, preparing = null, target = 0, timer = null, destroyed = false, saidLog = 0, saidDecoded = new Set();
+  let ready = null, report = null, preparing = null, target = 0, timer = null, destroyed = false, said = new Map(), saidDecoded = new Set();
   const btn = (label, title, onclick, cls = '') => h('button', { type: 'button', class: `asm-btn ${cls}`, title, onclick }, label);
   const runBtn = btn('▶ Run', 'Run the System until Pause', () => (timer ? pause() : runFor(Infinity)), 'sys-run');
   // (its run's time the Simulation Properties', 100 ms by default, #5581; `name` what the run is called: Simulate System,
@@ -43,9 +44,9 @@ export function mountSystemSim(host, opts) {
     preparing ??= (async () => {
       setTime('Compiling…');
       const r = await opts.prepare(opts.system());
-      if (destroyed) return null;
+      if (destroyed) { r.close?.(); return null; }   // (#6249: its worker closed with the view)
       if (r.error) { say(`ERROR: ${NAME()}: ${r.error}`, 'error'); setTime(''); return null; }
-      ready = r; saidLog = 0; saidDecoded = new Set();
+      ready = r; said = new Map(); saidDecoded = new Set();
       say(`${NAME()}: ${r.nodes.join(', ')} ready, ${r.wires.length} wire(s).`);
       for (const [id, b] of Object.entries(r.engines ?? {})) say(`${NAME()}: ${esp32EngineText(id, b)}.`);   // (#5658)
       report = (await r.run(0)).report;
@@ -74,10 +75,9 @@ export function mountSystemSim(host, opts) {
       h('div', { class: 'sys-wire-cap' }, `${t.wire}: ${t.from} → ${t.to} · ${t.kind === 'uart' ? `${t.baud} ${t.frame} · ${t.bytes.length} B` : `${t.changes} ${tr('change(s)')}`}`),
       t.kind === 'uart' ? h('div', { class: 'sys-wire-text' }, bytesText(t.bytes.slice(-SHOWN))) : null,
       t.kind === 'uart' ? h('div', { class: 'sys-wire-bytes' }, ...t.bytes.slice(-SHOWN).map(b => h('span', { class: `sys-byte${b.error ? ' err' : ''}`, title: `${usText(b.t)}${b.error ? `: a ${b.error} error` : ''}` }, byteText(b.byte)))) : null)));
-    // (the nodes' errors and warnings in the order said, then the decoders' once each)
-    const said = [...rep.errors.map(e => ['ERROR', e, 'error']), ...rep.warnings.filter(w => !rep.traffic.some(t => t.decoded.includes(w))).map(w => ['WARNING', w, 'warn'])];
-    for (const [tag, text, level] of said.slice(saidLog)) say(`${tag}: ${NAME()}: ${text}`, level);
-    saidLog = said.length;
+    // (the nodes' errors and warnings, each once, wherever the rebuilt lists have them, #6248; then the decoders' once each)
+    const lines = [...rep.errors.map(e => ['ERROR', e, 'error']), ...rep.warnings.filter(w => !rep.traffic.some(t => t.decoded.includes(w))).map(w => ['WARNING', w, 'warn'])];
+    for (const [tag, text, level] of unsaid(lines, said)) say(`${tag}: ${NAME()}: ${text}`, level);
     for (const w of rep.traffic.flatMap(t => t.decoded)) if (!saidDecoded.has(w)) { saidDecoded.add(w); say(`WARNING: ${NAME()}: ${w}`, 'warn'); }
   }
 
