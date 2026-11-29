@@ -124,9 +124,12 @@ test('the owner\'s views: at most every OWNER_VIEW_MS (its own viewMs too), the 
     const t0 = Date.now();
     let line = 0;
     while (Date.now() - t0 < 600) { owner.setView({ path: 'src/top.vhd', line: ++line, ch: 0 }); await sleep(3); }
+    const took = Date.now() - t0;
     await until(() => sent.at(-1)?.[1] === line, 'the last view');
     for (let i = 1; i < sent.length; i++) assert.ok(sent[i][0] - sent[i - 1][0] >= ms - 2, `never two within ${ms} ms`);
-    assert.ok(sent.length >= Math.floor(600 / ms) - 1 && sent.length <= Math.ceil(600 / ms) + 2, `about one every ${ms} ms (${sent.length})`);
+    // (at most one every ms, the last one after; how many at the least is the pacer's own test's, on its clock: a
+    // loaded machine's loop sets fewer views, #6286, test/collab-select.test.js)
+    assert.ok(sent.length >= 2 && sent.length <= Math.ceil(took / ms) + 2, `about one every ${ms} ms (${sent.length} in ${took} ms)`);
     sent.length = 0;
     await owner.close();
   }

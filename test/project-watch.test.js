@@ -298,10 +298,11 @@ test('#3972 acquire: another page\'s request on the project waited for, each one
   await watcher.check('p6');
   // a request of the same page, or of no page: not waited for
   const r1 = await watcher.acquire('p6', 'tab-a');
-  const t0 = Date.now();
-  (await watcher.acquire('p6', 'tab-a'))();
-  (await watcher.acquire('p6'))();
-  assert.ok(Date.now() - t0 < 100);
+  // (held at once: before the next turn of the event loop, whatever the machine's load, #6286)
+  const atOnce = (p) => Promise.race([p, new Promise((r) => setImmediate(() => r(null)))]);
+  const same = await atOnce(watcher.acquire('p6', 'tab-a')), none = await atOnce(watcher.acquire('p6'));
+  assert.deepEqual([typeof same, typeof none], ['function', 'function'], 'not waited for');
+  same(); none();
   // waited for longer than `wait` (300 ms here): held anyway, both pages' changes then told to neither
   const t1 = Date.now();
   const r2 = await watcher.acquire('p6', 'tab-b');

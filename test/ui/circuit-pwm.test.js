@@ -39,9 +39,8 @@ uiTest('#5384 Circuit editor: a PWM-dimmed LED, its duty cycle turned in Try it,
   const down = await centre(page, `${ED} .circ-canvas [data-id=FG1] [data-input="sense-down"] rect`);
   for (let k = 0; k < 8; k++) await page.click(down);
   await page.waitFor((ed) => /^CH1 f 1 kHz T 1 ms D 10 %/.test([...document.querySelectorAll(`${ed} .circ-canvas [data-id=OSC1] .circ-scope-meas`)][0]?.textContent ?? ''), [ED], { what: 'the scope at 10 %', timeout: 15000 });
-  await page.eval(() => new Promise((r) => setTimeout(r, 300)));
-  const dim = await opacity(page);
-  assert.ok(dim < half - 0.15, `dimmer: ${dim} after ${half}`);
+  // (its mean current over the scope's window: dimmer once the window holds the new duty cycle, #6286)
+  await page.waitFor((ed, h) => Number(document.querySelector(`${ed} .circ-canvas [data-id=D1] .circ-led`)?.style.opacity || 0) < h - 0.15, [ED, half], { what: `dimmer than ${half}`, timeout: 15000 });
   await page.key('Escape');
   await page.waitFor((ed) => !document.querySelector(ed).classList.contains('circ-simulating'), [ED], { what: 'stopped' });
   // its Properties: its wave a sine

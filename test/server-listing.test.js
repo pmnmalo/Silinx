@@ -2,7 +2,7 @@
 // (a few calls at a time), server/projects.js (lastChange's stats together, a clone's trust mark read asynchronously),
 // server/project-watch.js (its scan's stats together, a slow project looked at less often), server/toolchain.js
 // (config.json read once per change).
-import { test, before, after } from 'node:test';
+import { test, before, after, mock } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import fss from 'node:fs';
@@ -87,20 +87,31 @@ test('#4775 the watcher: its scan\'s stats together; a project whose look is slo
   const seen = await statsDuring(async () => { const off = w.subscribe('P', () => {}); await sleep(100); off(); });
   w.close();
   assert.ok(seen.most > 1, `the scan's stats waited one at a time (${seen.most} at once)`);
-  // a look of 50 ms every 5 ms: the timer's looks 4 × 50 ms apart at least (before: one after another, ~1 per 50 ms)
-  let looks = 0;
-  const slow = W.createProjectWatcher({ dirOf: () => dir, interval: 5, scanDir: async () => { looks++; await sleep(50); return new Map(); } });
-  const off = slow.subscribe('S', () => {});
-  await sleep(700);
+  // (on node's mock timers, #6286: the watcher's timer and clock, the looks' length, whatever the machine's load)
+  const during = async (ms, step, fn) => {
+    mock.timers.enable({ apis: ['setInterval', 'setTimeout', 'Date'], now: 1e6 });
+    try {
+      fn();
+      for (let t = 0; t < ms; t += step) { mock.timers.tick(step); for (let k = 0; k < 3; k++) await new Promise((r) => setImmediate(r)); }
+    } finally { mock.timers.reset(); }
+  };
+  // a look of 50 ms every 5 ms: the timer's looks 4 × 50 ms apart at least (before: one after another, ~1 per 50 ms):
+  // the first look's (0–50 ms), the timer's first (50–100, after it), then at 300 and 550 ms: four in 700 ms
+  let looks = 0, slow, off;
+  await during(700, 5, () => {
+    slow = W.createProjectWatcher({ dirOf: () => dir, interval: 5, scanDir: async () => { looks++; await sleep(50); return new Map(); } });
+    off = slow.subscribe('S', () => {});
+  });
   off(); slow.close();
-  assert.ok(looks >= 2 && looks <= 5, `${looks} looks in 700 ms`);
-  // a quick one still looked at every interval
-  let quick = 0;
-  const fast = W.createProjectWatcher({ dirOf: () => dir, interval: 10, scanDir: async () => { quick++; return new Map(); } });
-  const off2 = fast.subscribe('F', () => {});
-  await sleep(300);
+  assert.equal(looks, 4, `${looks} looks in 700 ms`);
+  // a quick one still looked at every interval: the first look and one every 10 ms
+  let quick = 0, fast, off2;
+  await during(300, 10, () => {
+    fast = W.createProjectWatcher({ dirOf: () => dir, interval: 10, scanDir: async () => { quick++; return new Map(); } });
+    off2 = fast.subscribe('F', () => {});
+  });
   off2(); fast.close();
-  assert.ok(quick >= 10, `${quick} looks in 300 ms`);
+  assert.equal(quick, 31, `${quick} looks in 300 ms`);
 });
 
 test('#4775 config.json read once per change, not per request (the relay\'s settings, the MCP remotes, the ISE work folder)', async () => {
