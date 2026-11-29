@@ -37,7 +37,7 @@ import { psProcesses } from './zynq-ps-ui.js';
 import { systemEmulateProcesses } from './system-emulate-ui.js';
 import { systemSimulateProcesses } from './system-simulate-ui.js';
 import { systemImplementProcesses } from './system-implement-tree.js';
-import { systemTop } from './design-system.js';
+import { systemTop, shownSystem } from './design-system.js';
 import { panes } from './state-panes.js';
 import { filesState } from './state-files.js';
 import { docsState } from './state-docs.js';
@@ -87,6 +87,17 @@ function processDefs(sel, view) {
   if (designOnly()) return defs.filter(p => p.id !== 'summary');
   return defs.some(p => p.id === 'summary') ? defs : [SUMMARY_PROC, ...defs.filter(p => p.id !== 'none')];
 }
+// a row's processes that no task's tree shows (#6423): the Silinx interface offers them in the row's menu (a board's
+// Create Assembly, a Zynq's PS program's, an FPGA node's Check Syntax and View RTL Schematic, the System's Implement System;
+// the Design Summary of a System with no FPGA node, whose Implement shows none)
+const MENU_PROCS = new Set(['node-shield', 'check', 'rtl', 'ps-compile', 'ps-run', 'sys-impl']);
+// (no node with a module to implement: its Implement shows no Design Summary)
+const noFpgaSummary = sel => (sel.type === 'node' || sel.system) && !shownSystem()?.system?.nodes.some(n => n.module);
+/** The menu items of the row selected as `sel` (the Processes pane's selection) for its processes no task's tree shows,
+ *  each run as the pane runs it. */
+export const rowMenuProcesses = sel => (S.project ? processDefs(sel, 'design') : [])
+  .filter(p => MENU_PROCS.has(p.id) || (p.id === 'summary' && noFpgaSummary(sel)))
+  .map(p => ({ label: p.label, disabled: !!p.disabled, title: p.title, action: p.run }));
 function selectionProcesses(sel, view) {
   // (a System's row and its nodes', #5414; a module of a System whose System is its top: its node's, no flow on the
   // project's device, #5443)

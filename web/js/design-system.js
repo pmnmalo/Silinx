@@ -124,11 +124,16 @@ export function psBranch(treeItem, fileRow, node = null, select = null) {
   const wizard = (f, o) => () => import('./wizards.js').then(w => w[f](o));
   const tags = [...(node ? [] : [{ id: 'new', text: 'New', title: 'New Source…', run: wizard('newSourceWizard', { type: 'ps' }) }]),
     { id: 'import', text: 'Import', title: 'Import Source…', run: wizard('addSourceDialog', { node: node?.id ?? null, ps: true }) }];
-  const it = treeItem({ label: 'PS', meta: '(Cortex-A9)', ico: 'mBoard', open: true, key: `ps:${node?.id ?? ''}`, tags, onSelect: select ? () => select({ type: 'ps', node: node?.id ?? null }) : undefined });
+  // (its menu: Compile PS Program and Run PS Program, in no task's tree, #6423)
+  const onContext = e => Promise.all([import('./processes.js'), import('./ui.js')]).then(([p, u]) => { const items = p.rowMenuProcesses({ type: 'ps', node: node?.id ?? null }); if (items.length) u.popupMenu(items, e.clientX, e.clientY); });
+  const it = treeItem({ label: 'PS', meta: '(Cortex-A9)', ico: 'mBoard', open: true, key: `ps:${node?.id ?? ''}`, tags, onSelect: select ? () => select({ type: 'ps', node: node?.id ?? null }) : undefined, onContext });
   for (const p of files) it.ul.append(fileRow(p).li);
   if (!files.length) it.setLeaf();
   return it;
 }
+
+// a node's row's selection (the Processes pane's), in the System document `f`
+const nodeSel = (f, n) => ({ type: 'node', file: f, node: n.id, kind: n.kind, module: n.module, board: n.board, variant: n.variant, lang: n.lang });
 
 /** The System's row (`treeItem`, design.js's) and its nodes' branches, one per node, each its folder's rows (#5488):
  *  { item, owned, fill(addModule, fileRow, moduleOf, roots), ulOf(path), finish() } (fill draws the branches once
@@ -141,10 +146,15 @@ function systemRow(treeItem, select) {
   const { system: f, nodes, owned } = shownNodes();
   if (!f) return null;
   const sys = readSystem(designState.viewTexts?.[f] || '').system;
-  const menu = e => systemContextMenu(e, f);
+  // (its processes no task's tree shows first, #6423: Implement System)
+  const menu = e => import('./processes.js').then(p => systemContextMenu(e, f, p.rowMenuProcesses({ type: 'file', file: f, system: true })));
   // (a node's row: its device's items first, #5878: New Source…, Import Source…, an FPGA node's I/O Pin Planning)
-  // (a Board project's board: its device's items alone, no System's, #6322)
-  const nodeMenu = (e, n) => import('./device-menu.js').then(async m => (single ? (await import('./ui.js')).popupMenu(m.deviceItems({ node: n }), e.clientX, e.clientY) : systemContextMenu(e, f, m.deviceItems({ node: n }))));
+  // (a Board project's board: its device's items alone, no System's, #6322; its processes no task's tree shows first:
+  // the Processes pane is not shown in the Silinx interface, #6423)
+  const nodeMenu = (e, n) => Promise.all([import('./device-menu.js'), import('./processes.js')]).then(async ([m, p]) => {
+    const extra = p.rowMenuProcesses(nodeSel(f, n));
+    return single ? (await import('./ui.js')).popupMenu(m.deviceItems({ node: n, extra }), e.clientX, e.clientY) : systemContextMenu(e, f, m.deviceItems({ node: n, extra }));
+  });
   // (a processor board's Board project, #5756: its one node the top row, its board's; no System row; its shield's row under
   // it, #5898: core/processor-shield.js)
   const mcus = nodes.filter(n => n.kind === 'mcu');
@@ -155,7 +165,7 @@ function systemRow(treeItem, select) {
   const assemblyOf = new Map(assemblies.flatMap(a => a.devices.map(d => [d, a])));
   // (a Board project's board opens its program, not the System, #6314: its first row's, a source before its firmware)
   const nodeRow = (n, cls) => { const it = treeItem({ label: n.id, meta: n.board ? `(${boardName(n)})` : '', ico: NODE_ICON[n.kind] || 'system', open: true, key: `node:${f}:${n.id}`, cls, tags: sourceTags(n, n.id),
-    onSelect: () => select({ type: 'node', file: f, node: n.id, kind: n.kind, module: n.module, board: n.board, variant: n.variant, lang: n.lang }),
+    onSelect: () => select(nodeSel(f, n)),
     onOpen: n === single ? () => it.ul.querySelector('.row')?.openIt?.() : () => openSystem(f), onContext: e => nodeMenu(e, n) }); return it; };
   // (an assembly's row, #6314: its circuit's, named Assembly, its circuit's file beside it)
   const assemblyRow = (a, cls) => treeItem({ label: treeName('Assembly'), meta: `(${a.circuit.split('/').pop()})`, ico: 'circuit', open: true, key: `asm:${a.circuit}`, cls,

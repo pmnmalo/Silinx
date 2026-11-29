@@ -1,6 +1,7 @@
 // UI: a processor board's shield (#5898, web/js/processor-shield-ui.js, core/processor-shield.js): a Pico's Board project's
 // board row offers Create Assembly (#6322: Add Shield before); run, its circuit written and opened in the Circuit editor, the Pico drawn on it, the line in
-// the console; the Design pane's top row the shield's Assembly, the board and its program under it (#6314); Create Assembly gone;
+// the console; an Arduino's board row's menu offers it too (#6423: the Silinx interface's way, its Processes pane not
+// shown), Portuguese; the Design pane's top row the shield's Assembly, the board and its program under it (#6314); Create Assembly gone;
 // no View/Edit System in a Board project (#6322), the Assembly's row its bench and the board's Simulate Node and Emulate Node; Emulate Node runs
 // the board with its shield (its circuit in the System Emulator). The Explorer 16/32 none. In Portuguese.
 // No warnings.
@@ -52,6 +53,38 @@ uiTest('#5898 #6322 a Pico\'s Board project: Create Assembly, its circuit opened
   // (Emulate Node: the board with its shield, the circuit drawn in the System Emulator)
   await page.treeRow('#procs', 'Emulate Node', { exact: true, dbl: true });
   await page.waitFor(() => !!document.querySelector('.sys-emu-circuit[data-node="shield"]'), [], { what: 'the shield emulated', timeout: 60000 });
+  assert.deepEqual(await warnings(page), []);
+});
+
+// the board's row's menu (#6423: the Silinx interface's way to a row's actions, its Processes pane not shown): its items
+async function rowMenu(page, node) {
+  await page.treeRow('#hier', node, { right: true, exact: true });
+  await page.waitForSelector('body > .menu-popup');
+  return page.eval(() => [...document.querySelectorAll('body > .menu-popup .mi')].map((x) => x.textContent));
+}
+const closeMenu = async (page) => {
+  await page.eval(() => document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })));
+  await page.waitFor(() => !document.querySelector('body > .menu-popup'), [], { what: 'the menu closed' });
+};
+
+uiTest('#6423 an Arduino\'s new Board project: its board row\'s menu offers Create Assembly (Portuguese too), which makes it; then gone', E, async (page) => {
+  await made(page, 'UnoMenu', 'arduino-uno');
+  assert.deepEqual(await rowMenu(page, 'uno'), ['Design Summary/Reports', 'Create Assembly', 'New Source…', 'Import Source…']);
+  await closeMenu(page);
+  // (in Portuguese)
+  await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
+  try {
+    assert.deepEqual(await rowMenu(page, 'uno'), ['Resumo do Projeto/Relatórios', 'Criar Montagem', 'Nova Fonte…', 'Importar Fonte…']);
+    await closeMenu(page);
+  } finally { await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en')); }
+  await rowMenu(page, 'uno');
+  await page.click('body > .menu-popup .mi', { text: 'Create Assembly' });
+  await page.waitFor(() => [...document.querySelectorAll('.tab, .doc-tab')].some(t => /shield\.circ\.json/.test(t.textContent)), [], { what: 'the shield open' });
+  await page.waitConsole(/UnoMenu: an assembly for its Arduino Uno, shield\/shield\.circ\.json: place parts and shields on its bench and wire them to the board's pins; Emulate Node runs the board with it\./);
+  await page.waitFor(() => [...document.querySelectorAll('#hier .row .lbl')].some(e => e.textContent === 'Assembly'), [], { what: 'the Assembly' });
+  // (no second one)
+  assert.deepEqual(await rowMenu(page, 'uno'), ['Design Summary/Reports', 'New Source…', 'Import Source…']);
+  await closeMenu(page);
   assert.deepEqual(await warnings(page), []);
 });
 
