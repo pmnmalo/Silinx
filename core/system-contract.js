@@ -84,7 +84,7 @@ export function adapterPorts(engine, { volts = null } = {}) {
  * messages dropped).
  */
 export class ContractNode {
-  constructor({ make, ports = null, volts = null, lookahead = null, fidelity = [] }) {
+  constructor({ make, ports = null, volts = null, lookahead = null, fidelity = [], limit = REPLAY_LIMIT }) {
     if (typeof make !== 'function') throw new Error('a node\'s engine: make(), a function that makes it');
     const engine = make();
     ports ??= adapterPorts(engine, { volts });   // (none given: its adapter's pins at volts)
@@ -99,6 +99,8 @@ export class ContractNode {
     this.now = 0;
     this.t1 = 0;   // (the last run's t1: its engine may have ended past it)
     this.events = [];
+    this.limit = limit;   // (#6250: the inputs kept for a replay at most, as an AdapterNode's; past them not kept, said)
+    this.over = false;
   }
 
   /** The engine advanced to t1, its inputs at their times: { outputs, t }. */
@@ -110,7 +112,8 @@ export class ContractNode {
     const to = Math.max(t1, this.now);
     // (an adapter of the scheduler's, else an engine with the contract's run of its own: an AvrNode's run(t) is its own)
     const r = typeof this.engine.advanceTo === 'function' ? runEngine(this.engine, to, events) : this.engine.run(to, events);
-    this.events.push(...events);
+    if (!this.over && this.events.length + events.length > this.limit) { this.over = true; this.events = []; }
+    if (!this.over) for (const e of events) this.events.push(e);
     this.now = r.t;
     this.t1 = t1;
     return { outputs: r.outputs, t: r.t };
@@ -124,8 +127,16 @@ export class ContractNode {
   /** Why the engine stopped (an error…), falsy while it runs. */
   get finished() { return this.engine.finished ?? null; }
 
+  // why its state cannot be saved now, or null
+  get unsaved() {
+    return this.over ? `the node's state cannot be saved: more than ${this.limit} inputs given since its start, not kept (a long run)` : null;
+  }
+
   /** Its state: { t (the last run's t1), events } (plain data: structured-clonable, JSON). */
-  save() { return { t: this.t1, events: this.events.map(e => ({ ...e })) }; }
+  save() {
+    if (this.unsaved) throw new Error(this.unsaved);
+    return { t: this.t1, events: this.events.map(e => ({ ...e })) };
+  }
 
   /** Back to a saved state: a new engine, the saved inputs replayed to its time (its outputs and messages dropped). */
   restore(s) {
@@ -134,6 +145,7 @@ export class ContractNode {
     this.now = 0;
     this.t1 = 0;
     this.events = [];
+    this.over = false;
     this.run(s.t, s.events);
     this.engine.messages();
   }
