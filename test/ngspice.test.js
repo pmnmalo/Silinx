@@ -50,3 +50,13 @@ test('ngspice: a netlist it refuses, said', async () => {
   const r = await ng.run('bad\nR1 a\n.tran 1u 10u\n.end\n').catch((e) => e);
   assert.ok(r instanceof Error ? /ngspice/.test(r.message) : r.errors.length > 0, JSON.stringify(r?.errors ?? r?.message));
 });
+
+test('#6243 a run longer than its time limit: stopped, said; its worker ended and another started for the next run', async () => {
+  const quick = await createNgspice({ timeoutMs: 200 });
+  try {
+    const slow = 'RC\nV1 in 0 PWL(0 0 1u 0 1.001u 3.3 1m 3.3)\nR1 in out 1k\nC1 out 0 100n\n.tran 1p 10\n.end\n';
+    await assert.rejects(quick.run(slow), (e) => e.message === 'ngspice: the run took more than 0.2 s: stopped (ngspice starts again for the next run): a shorter run');
+    const { errors } = await quick.run('RC\nV1 in 0 DC 1\nR1 in out 1k\nC1 out 0 1n\n.tran 1n 10n\n.end\n');
+    assert.deepEqual(errors, []);
+  } finally { await quick.close(); }
+});
