@@ -56,6 +56,7 @@ import {
 } from './asm-trees.js';
 import { mountTextCandidates } from './asm-candidates.js';
 import { writeCond } from './cond-notation.js';
+import { dcAt } from './asm-emit.js';
 export { sameAsmStructure } from './asm-same.js';
 
 // the layout (#405: asm-layout.js), still exported from here
@@ -206,6 +207,9 @@ function specStmts(list, A, s) {
   return out;
 }
 
+// two don't cares the same at `w` bits, whatever their spelling (#5842)
+const sameDontCare = (a, b, w) => { const p = dcAt(a, w), q = dcAt(b, w); return p.v === q.v && p.x === q.x; };
+
 // ---------------------------------------------------------------------------------------
 // IR expression -> ASM expression
 // ---------------------------------------------------------------------------------------
@@ -243,6 +247,8 @@ export function conv(e, A, X) {
     case 'bool': return { ast: lit(e.v ? 1n : 0n), ty: 'bool' };
     case 'int': return { ast: lit(BigInt(e.value)), ty: 'num' };
     case 'lit': {
+      // (a don't care: an output's whole value only, read by the actions, #5842)
+      if (/x/.test(e.bits) && !/[^01x]/.test(e.bits)) fail(`${where}: a don't care ('-', x) is a chart's value only as a combinational output's whole value, not inside an expression`);
       const v = bitsValue(e.bits, where);
       if (A.lang === 'vhdl') {
         if (e.scalar) return { ast: lit(v), ty: 'bit', w: 1 };
@@ -380,6 +386,8 @@ function makeTexts(A, lang, notation = null) {
   };
   const strictAction = (target, ast) => {
     const w = A.outWidth(target);
+    // (a don't care, #5842: by its bits, whatever its spelling)
+    if (ast.k === 'dc') { const { v, x } = dcAt(ast, w); return `${target}:dc${v}:${x}`; }
     if (ast.k === 'lit') {
       if (lang === 'vhdl' || w === 1) return `${target}:#${ast.v}`;
       return `${target}:#${ast.base === 'b' ? 'b' : ast.base === 'h' ? 'h' : 'd'}${ast.v}`;
@@ -528,9 +536,10 @@ export function asmFromHdl(source, { path = '', module = null, lang = null, prev
         }
       }
     }
-    let defText = String(def ?? 0n);
+    let defText = def?.k === 'dc' ? def.text : String(def ?? 0n);
     const p = prev?.outputs.find((x) => x.name === name);
-    if (p) { const r = parseCondition(p.default); if (!r.error && r.ast.k === 'lit' && r.ast.v === (def ?? 0n)) defText = p.default; }
+    if (p && def?.k === 'dc') { const r = parseAction(`${name} = ${p.default}`); if (r.ast?.k === 'dc' && sameDontCare(r.ast, def, info.width)) defText = p.default; }
+    else if (p) { const r = parseCondition(p.default); if (!r.error && r.ast.k === 'lit' && r.ast.v === (def ?? 0n)) defText = p.default; }
     outputs.push({ name, width: info.width, default: defText, registered: info.registered });
   }
 

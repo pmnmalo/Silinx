@@ -3,10 +3,11 @@
 // UI: an ASM chart's output set to a don't care (#4895), as a state diagram's (#4891): a state's Moore outputs typed in
 // its Properties (z = "1X0", y = X), drawn as written in its box; Validate with nothing to say; saved as written, its HDL
 // each language's don't care (VHDL '-', Verilog x: compiled and elaborated, no warnings); Try it showing X; the
-// actions' syntax hint in Portuguese; no warning in the console.
+// actions' syntax hint in Portuguese; no warning in the console. A hand-written module's don't cares read by Convert to
+// State Machine (ASM)… into its chart's X (#5842), the menu in Portuguese.
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { setupUi, uiTest, makeProject } from './harness.js';
+import { setupUi, uiTest, makeProject, readWs } from './harness.js';
 import { compile, elaborate } from '../../core/compile.js';
 
 let env;
@@ -97,5 +98,65 @@ for (const lang of ['vhdl', 'verilog']) {
       await pick(page, 'b');
       await page.waitFor((d, s) => [...document.querySelectorAll(`${d} .asm-fhint`)].some((x) => x.textContent === s), [D, SYNTAX.pt], { what: 'the hint in Portuguese' });
     } finally { await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en')); }
+  });
+}
+
+const HAND = {
+  vhdl: `library ieee; use ieee.std_logic_1164.all;
+entity dc is port(clk, rst, go: in std_logic; z: out std_logic_vector(2 downto 0); y: out std_logic); end;
+architecture rtl of dc is
+  type st is (A, B); signal s, n: st;
+begin
+  process(clk, rst) begin if rst = '1' then s <= A; elsif rising_edge(clk) then s <= n; end if; end process;
+  process(s, go) begin
+    z <= (others => '-'); y <= '0'; n <= s;
+    case s is
+      when A => z <= "1-0"; if go = '1' then n <= B; end if;
+      when B => y <= '-'; n <= A;
+    end case;
+  end process;
+end;
+`,
+  verilog: `module dc(input clk, input rst, input go, output reg [2:0] z, output reg y);
+  localparam A = 1'b0, B = 1'b1;
+  reg s, n;
+  always @(posedge clk or posedge rst) if (rst) s <= A; else s <= n;
+  always @* begin
+    z = 'bx; y = 1'b0; n = s;
+    case (s)
+      A: begin z = 3'b1x0; if (go) n = B; end
+      B: begin y = 1'bx; n = A; end
+    endcase
+  end
+endmodule
+`,
+};
+
+for (const lang of ['vhdl', 'verilog']) {
+  const pj = `AsmDcHand${lang}`, hdl = `src/dc.${lang === 'vhdl' ? 'vhd' : 'v'}`, z = lang === 'vhdl' ? 'z = "1X0"' : "z = 3'b1x0";
+  uiTest(`#5842 Convert to State Machine (ASM)… (${lang === 'vhdl' ? 'VHDL' : 'Verilog'}): a hand-written module's don't cares its chart's X, drawn as written; the menu in Portuguese`, E, async (page) => {
+    await makeProject(env, { name: pj, files: { [hdl]: HAND[lang] } });
+    await page.openProject(pj);
+    // (the menu's item in Portuguese)
+    await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
+    try {
+      await page.treeRow('#hier', 'dc', { right: true, exact: true });
+      await page.waitForSelector('body > .menu-popup');
+      assert.ok(await page.eval(() => [...document.querySelectorAll('body > .menu-popup .mi')].some((x) => x.textContent === 'Converter para Máquina de Estados (ASM)…')));
+      await page.eval(() => document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })));
+    } finally { await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en')); }
+    await page.waitFor(() => !document.querySelector('body > .menu-popup'), [], { what: 'the menu closed' });
+    await page.treeRow('#hier', 'dc', { right: true, exact: true });
+    await page.waitForSelector('body > .menu-popup');
+    await page.click('body > .menu-popup .mi', { text: 'Convert to State Machine (ASM)…' });
+    await page.waitFor(() => window.Silinx.active?.id === 'asm:src/dc.asm.json' && document.querySelector('.doc:not([hidden]) .asm-editor [data-node]'), [], { what: 'the ASM chart', timeout: 15000 });
+    const m = JSON.parse(await readWs(env, pj, 'src/dc.asm.json'));
+    assert.deepEqual([m.generatedFile, m.outputs.map((o) => o.default), m.nodes.filter((n) => n.actions?.length).map((n) => n.actions)], [hdl, ['X', '0'], [[z], ['y = X']]]);
+    // (drawn as written in its boxes; Validate with nothing to say)
+    await page.waitFor((t) => [...document.querySelectorAll(`.doc:not([hidden]) .asm-editor .asm-text`)].some((x) => x.textContent === t), [z], { what: 'z drawn' });
+    assert.deepEqual(await page.eval(() => window.Silinx.active.asmEditor.validate()), []);
+    // (the console: its message, no warning nor error)
+    assert.ok(await page.eval((h) => [...document.querySelectorAll('#console-log .ln')].some((l) => l.textContent.includes(`'dc' converted to the ASM chart src/dc.asm.json; it stays in sync with ${h}.`)), hdl));
+    assert.deepEqual(await warnings(page), []);
   });
 }

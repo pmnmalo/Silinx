@@ -2,7 +2,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // The MCP server and a state diagram's don't-care outputs (#4891): set_fsm_outputs takes X, "1X0", 3'b1x0 as written
 // (returned and saved so; its HDL made again, each language's don't care), Check has nothing to say, simulate_drawing
-// shows X, and the diagram's ASM chart (convert_drawing, related_view) keeps them, and back (#4895).
+// shows X, and the diagram's ASM chart (convert_drawing, related_view) keeps them, and back (#4895). A hand-written
+// module's don't cares read by convert_module into its ASM chart and its state diagram (#5842).
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -67,5 +68,57 @@ test('#4891 set_fsm_outputs: a don\'t care as written (X, "1X0", 3\'b0x1), its H
     const back = await ok('convert_drawing', { project: pj, path: A, to: 'fsm' });
     const f2 = JSON.parse((await ok('read_file', { project: pj, path: back.data.made[0] })).text);
     assert.deepEqual([f2.states.map((x) => x.outputs), f2.transitions.map((x) => x.outputs)], [[{ z: '"1X0"', y: 'X' }, { y: '1' }], [{ z: "3'b0x1" }, {}]]);
+  }
+});
+
+const HAND = {
+  vhdl: `library ieee; use ieee.std_logic_1164.all;
+entity dc is port(clk, rst, go: in std_logic; z: out std_logic_vector(2 downto 0); y: out std_logic); end;
+architecture rtl of dc is
+  type st is (A, B); signal s, n: st;
+begin
+  process(clk, rst) begin if rst = '1' then s <= A; elsif rising_edge(clk) then s <= n; end if; end process;
+  process(s, go) begin
+    z <= (others => '-'); y <= '0'; n <= s;
+    case s is
+      when A => z <= "1-0"; if go = '1' then n <= B; end if;
+      when B => y <= '-'; n <= A;
+    end case;
+  end process;
+end;
+`,
+  verilog: `module dc(input clk, input rst, input go, output reg [2:0] z, output reg y);
+  localparam A = 1'b0, B = 1'b1;
+  reg s, n;
+  always @(posedge clk or posedge rst) if (rst) s <= A; else s <= n;
+  always @* begin
+    z = 'bx; y = 1'b0; n = s;
+    case (s)
+      A: begin z = 3'b1x0; if (go) n = B; end
+      B: begin y = 1'bx; n = A; end
+    endcase
+  end
+endmodule
+`,
+};
+
+test('#5842 convert_module: a hand-written module\'s don\'t cares (\'-\', "1-0", (others => \'-\'); 1\'bx, 3\'b1x0, \'bx) its ASM chart\'s and its state diagram\'s X; checked, simulated', async () => {
+  for (const lang of ['vhdl', 'verilog']) {
+    const H = `src/dc.${lang === 'vhdl' ? 'vhd' : 'v'}`, z = lang === 'vhdl' ? '"1X0"' : "3'b1x0";
+    for (const to of ['asm', 'fsm']) {
+      const pj = `hand${lang}${to}`;
+      await ok('new_project', { name: pj });
+      await ok('write_file', { project: pj, path: H, text: HAND[lang] });
+      const c = await ok('convert_module', { project: pj, module: 'dc', to });
+      const F = `src/dc.${to}.json`;
+      assert.match(c.text, new RegExp(`^'dc' converted to the ${to === 'asm' ? 'ASM chart' : 'state diagram'} ${F.replace(/\./g, '\\.')}`), c.text);
+      const d = JSON.parse((await ok('read_file', { project: pj, path: F })).text);
+      assert.deepEqual(d.outputs.map((o) => o.default), ['X', '0']);
+      if (to === 'asm') assert.deepEqual(d.nodes.filter((n) => n.actions?.length).map((n) => n.actions), [[`z = ${z}`], ['y = X']]);
+      else assert.deepEqual(d.states.map((x) => x.outputs), [{ z }, { y: 'X' }]);
+      assert.match((await ok('check_drawing', { project: pj, file: F })).text, /completed successfully\.$/);
+      const s = await ok('simulate_drawing', { project: pj, file: F, cycles: [{ go: 0 }, { go: 1 }, { go: 0 }] });
+      assert.deepEqual(s.data.cycles.map((x) => [x.state, x.outputs]), [['A', { z: '1X0', y: 0 }], ['A', { z: '1X0', y: 0 }], ['B', { z: 'XXX', y: 'X' }]]);
+    }
   }
 });

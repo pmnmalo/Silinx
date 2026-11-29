@@ -1,7 +1,7 @@
 // Silinx ASM charts from HDL - the logic bodies (#405: out of analyzeModule in core/asm-hdl-analysis.js): the
 // combinational and clocked statements to read the chart from, the every-cycle blocks (by the generator's marks or
 // the statements free of the state), and their names.
-import { lineOf, stmtList, stripConv, walkExpr, walkStmts } from './asm-hdl-util.js';
+import { dontCareOf, lineOf, stmtList, stripConv, walkExpr, walkStmts } from './asm-hdl-util.js';
 import { everyCycleMarks } from './asm-hdl-analysis.js';
 
 /** { alwaysGroups, bodies } of analyzeModule. */
@@ -78,6 +78,9 @@ export function mountLogicBodies(ctx) {
       if (r?.kind === 'next' && st.value.op === 'ref' && st.value.name === S) continue;
       if (r?.kind === 'reg' && stripConv(st.value).op === 'ref' && stripConv(st.value).name === outInfo.get(r.out).reg) continue;
       if (r?.kind === 'out') {
+        // (a don't care, the chart's X, #5842)
+        const info = outInfo.get(r.out), dc = !info.registered && dontCareOf(st.value, info.width, lang);
+        if (dc) { info.default = dc; continue; }
         const v = constValue(st.value, outInfo.get(r.out).width);
         if (v != null) { outInfo.get(r.out).default = v; continue; }
       }
