@@ -209,3 +209,52 @@ export function newSystemFiles(name, lang = 'vhdl', { bench: withBench = true } 
   const bench = { format: 'silinx-circuit', version: 1, name: BENCH_ID, lang: lang === 'verilog' ? 'verilog' : 'vhdl', parts: [], wires: [] };
   return [{ path: `${name}.sys.json`, text: writeSystem(sys) }, { path: BENCH_PATH, text: `${JSON.stringify(bench, null, 2)}\n` }];
 }
+
+// A bench's part as a System node (#6431; here since #6440, from core/bench-system.js: the circuit's normal form keeps a
+// board part's node settings, on the page's start-up)
+// (a UART's settings by default, core/system-edit.js's: not imported, the circuit's normal form on the page's start-up)
+const UART_DEFAULTS = { baud: 9600, frame: '8N1' };
+
+// the node kinds a part of the bench is, each described (#6051: no node kind tested by its name): its settings as its
+// part's properties (`props`, in their order), whether a board part is it (`board`: a microcontroller's board or an FPGA's),
+// an instrument's part type and id prefix (`part`, `prefix`), its interfaces when its part says none (core/system-edit.js
+// addNode's: a microcontroller's its board's UARTs and its network's MQTT, a terminal's one UART, a broker's MQTT, an FPGA's
+// none), its language when its part says none (a microcontroller of one language: the Pico's MicroPython)
+export const PART_KINDS = {
+  fpga: { props: ['module', 'variant', 'constraints', 'pins', 'ps', 'psClocks', 'psMap', 'lang', 'usb', 'interfaces'], board: true, interfaces: () => [] },
+  mcu: { props: ['firmware', 'runtime', 'lang', 'usb', 'interfaces'], board: true, mcu: true,
+    interfaces: (board) => { const b = mcuBoard(board); return [...Object.keys(b?.uarts ?? {}).map((name) => ({ name, kind: 'uart', ...UART_DEFAULTS })), ...(b?.network ? [{ name: 'mqtt', kind: 'mqtt' }] : [])]; },
+    lang: (board) => mcuBoard(board)?.langs?.[0] ?? null },
+  terminal: { props: ['interfaces'], part: 'terminal', prefix: 'T', interfaces: () => [{ name: 'serial', kind: 'uart', ...UART_DEFAULTS }] },
+  broker: { props: ['interfaces', 'links'], part: 'mqtt-broker', prefix: 'MB', network: true, interfaces: () => [{ name: 'mqtt', kind: 'mqtt' }] },
+};
+/** The node settings a part of each node kind keeps as its properties, in their order. */
+export const NODE_PROPS = Object.fromEntries(Object.entries(PART_KINDS).map(([k, x]) => [k, x.props]));
+/** The parts that are a System's nodes but not boards: a Terminal, an MQTT broker (their types, by node kind). */
+export const INSTRUMENT_PARTS = Object.fromEntries(Object.entries(PART_KINDS).filter(([, x]) => x.part).map(([k, x]) => [k, x.part]));
+const INSTRUMENT_KIND = Object.fromEntries(Object.entries(INSTRUMENT_PARTS).map(([k, t]) => [t, k]));
+
+/** The node kind a part of the bench is (`d` its definition, core/circuit-parts.js partDef's): 'fpga', 'mcu', 'terminal',
+ *  'broker', or null (a part that is no node). */
+export function partNodeKind(p, d) {
+  if (INSTRUMENT_KIND[p?.type]) return INSTRUMENT_KIND[p.type];
+  if (d?.kind !== 'board') return null;
+  return Object.keys(PART_KINDS).find((k) => PART_KINDS[k].board && !PART_KINDS[k].mcu === !mcuBoard(d.board));
+}
+
+// a broker part's MQTT links as written: [{ id, a, b }], an entry with no id or ends left out
+const normalLinks = (list) => (Array.isArray(list) ? list : []).filter((l) => l?.id && linkEnd(l.a) && linkEnd(l.b)).map((l) => ({ id: String(l.id), a: String(l.a), b: String(l.b) }));
+
+/**
+ * A part's node settings in their normal form (the circuit's normal form keeps them, core/circuit.js normalizeCircuit):
+ * those the part has of its node kind's (NODE_PROPS), each as the System document writes it; {} for a part that is no
+ * node. `d` its definition.
+ */
+export function partNodeProps(p, d) {
+  const kind = partNodeKind(p, d);
+  if (!kind) return {};
+  const given = NODE_PROPS[kind].filter((k) => p[k] != null);
+  if (!given.length) return {};
+  const node = normalizeSystem({ nodes: [{ id: 'n', kind, board: d?.board ?? null, ...Object.fromEntries(given.map((k) => [k, p[k]])) }] }).nodes[0];
+  return Object.fromEntries(given.map((k) => [k, k === 'links' ? normalLinks(p.links) : node[k]]).filter(([, v]) => v != null));
+}

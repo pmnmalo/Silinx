@@ -11,7 +11,7 @@ import { wireStyleOf } from './wire-style.js';
 import { linkEnd } from './system-doc.js';
 import { parseSi, sig3 } from './circuit-analog-parts.js';
 import { scopeSettings } from './circuit-scope.js';
-import { partNodeProps } from './bench-system.js';
+import { partNodeProps } from './system-doc.js';   // (a board part's node settings, #6431; in system-doc.js, #6440)
 
 export { portName };
 
