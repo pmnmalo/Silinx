@@ -1,4 +1,4 @@
-// UI: a shared project, phase 1 (#3181), two participants in one test, in both interfaces: the owner shares the open
+// UI: a shared project, phase 1 (#3181), two participants in one test: the owner shares the open
 // project (File ▸ Share Project…, their name, the link), the follower opens the link (their name) and sees the project,
 // the owner's open editor and cursor, read only (the notice at the right end of the toolbar, an edit refused: the
 // text unchanged, nothing saved); an edit of the owner arrives (live, #3182); the follower browses alone and follows
@@ -212,17 +212,14 @@ uiTest('#4234 a follow link given while the app starts is followed; a hash chang
   assert.deepEqual(await consoleWarnings(page), []);
 });
 
-// (#3315, #3716, #3719) Share Project in the main toolbar, after Close Project (none on the Start page), both interfaces:
+// (#3315, #3716, #3719) Share Project in the main toolbar, after Close Project (none on the Start page):
 // disabled with no project, its window with one; who is in, at the Silinx interface's top bar before Search commands
-// and files, at the ISE style toolbar's right end, which has no Split button any more (View ▸ Split Editor); moved when
-// the interface changes; in Portuguese
+// and files; moved when the interface changes; in Portuguese
 const presencePlace = (page) => page.eval(() => {
   const box = document.querySelector('.collab-presence');
-  const ui = document.documentElement.dataset.ui;
-  // (the ISE style: no Split button)
-  return box && { ui, parent: box.parentNode.id, next: box.nextElementSibling?.id || null, ...(ui === 'ise' ? { split: !!document.getElementById('split-btn')?.isConnected } : {}) };
+  return box && { ui: document.documentElement.dataset.ui, parent: box.parentNode.id, next: box.nextElementSibling?.id || null };
 });
-const PLACE = { silinx: { ui: 'silinx', parent: 'top-actions', next: 'palette-btn' }, ise: { ui: 'ise', parent: 'toolbar', next: null, split: false } };
+const PLACE = { silinx: { ui: 'silinx', parent: 'top-actions', next: 'palette-btn' } };
 // the Design tree's menu of a row (on its name), its items (a disabled one marked), the menu closed or the item chosen
 // Share Module… of the row `row` (its index): its module, Try it for a drawing's, as the module's menu did before #5897 took it
 // out (Share Project… chooses them in its window; the function the Simulate tree's test benches still use)
@@ -242,7 +239,7 @@ const toolbarShare = (page) => page.eval(() => {
   const cmds = [...document.querySelectorAll('#toolbar .tb-btn')].map((b) => b.dataset.cmd), b = document.querySelector('#toolbar .tb-btn[data-cmd=share]');
   return b && { around: cmds.slice(cmds.indexOf('share') - 1, cmds.indexOf('share') + 2), title: b.title, disabled: b.disabled, shown: b.getClientRects().length > 0 };
 });
-uiTest('#3716 Share Project in the main toolbar, after Close Project (#3719), none on the Start page; who is in, at the top bar\'s right end (Silinx) or the toolbar\'s (ISE style, no Split button)', E, async (page) => {
+uiTest('#3716 Share Project in the main toolbar, after Close Project (#3719), none on the Start page; who is in, at the top bar\'s right end', E, async (page) => {
   // no project: disabled
   await page.eval(() => window.SilinxApp.closeProject?.());
   await page.waitFor(() => !window.Silinx.project && document.querySelector('#toolbar .tb-btn[data-cmd=share]')?.disabled, [], { what: 'Share Project disabled' });
@@ -268,13 +265,8 @@ uiTest('#3716 Share Project in the main toolbar, after Close Project (#3719), no
   // the other interfaces, and back: moved with it
   for (const ui of [...UI_INTERFACES.filter((u) => u !== first.ui), first.ui]) {   // (none but this one since #6331)
     await page.eval(async (u) => (await import('/js/silinx.js')).setInterface(u), ui);
-    await page.waitFor((u) => document.documentElement.dataset.ui === u && document.querySelector('.collab-presence')?.parentNode.id === (u === 'silinx' ? 'top-actions' : 'toolbar'), [ui], { what: `who is in, in the ${ui} interface` });
+    await page.waitFor((u) => document.documentElement.dataset.ui === u && document.querySelector('.collab-presence')?.parentNode.id === 'top-actions', [ui], { what: `who is in, in the ${ui} interface` });
     assert.deepEqual(await presencePlace(page), PLACE[ui]);
-  }
-  // (the ISE style: Split Editor in the View menu)
-  if (first.ui === 'ise') {
-    assert.ok((await page.openMenu('View')).some((i) => i.label === 'Split Editor'));
-    await page.closeMenus();
   }
   // in Portuguese: the button's tip
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));

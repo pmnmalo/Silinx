@@ -1,8 +1,8 @@
 // UI (#3804): the room of the documents changed by the user zooms every drawing on display to Full View once the room
 // settled (web/js/layout-fit.js), as #1203 does for the schematic (sch-layout-fit.test.js): the state diagram, the ASM
 // chart and the Petri net editors, after the side panel or the messages shown or hidden or the document maximized or
-// restored (the Tasks interface's buttons; the ISE style interface has none: the signal itself), and the editor split
-// or unsplit (both interfaces: the Split button or View ▸ Split Editor, web/js/split-view.js); split, each view fitted;
+// restored (the Tasks interface's buttons), and the editor split
+// or unsplit (the Split button or View ▸ Split Editor, web/js/split-view.js); split, each view fitted;
 // a drawing behind another tab fitted when shown if its room changed meanwhile, left as the user's if not; a text
 // editor's scroll unchanged. The symbol editor and the waveform mounted alone: Full View on the signal, none once
 // destroyed. The reference: the editor's own Zoom to Full View at the new size (a fit again changes nothing), the zoom
@@ -50,8 +50,6 @@ async function expectFitted(page, id, what, before) {
   await settle(page);
   assert.ok(await fitted(page, id), `${what}: ${id} at Full View`);
 }
-const tasks = page => page.eval(() => document.documentElement.dataset.layout === 'tasks');
-const signal = page => page.eval(async () => (await import('/js/layout-fit.js')).layoutToggled());
 async function open(page, id) {
   await page.eval(i => window.SilinxApp.openFile(i.replace(/^\w+:/, '')), id);
   await page.waitFor((i, vp) => window.Silinx.active?.id === i && window.Silinx.active.el.querySelector(vp)?.getAttribute('transform'), [id, VP], { what: id });
@@ -64,42 +62,32 @@ uiTest('#3804 State diagram, ASM chart, Petri net: Full View when the side panel
   await page.openProject('FitAll');
   for (const id of [FSM, ASM, PN]) {
     await open(page, id);
-    if (await tasks(page)) {
-      for (const [what, act] of [['side panel hidden', 'side'], ['side panel shown', 'side'], ['messages toggled', 'console'],
-        ['messages toggled back', 'console'], ['maximized', 'max'], ['restored', 'max']]) {
-        const t = await zoomIn(page, id);
-        await page.click(`#task-view [data-act="${act}"]`);
-        await expectFitted(page, id, what, t);
-      }
-    } else {
-      // the ISE style interface: no such buttons; the signal fits the drawing in front
-      assert.equal(await page.eval(() => document.querySelector('#task-bar')), null);
+    for (const [what, act] of [['side panel hidden', 'side'], ['side panel shown', 'side'], ['messages toggled', 'console'],
+      ['messages toggled back', 'console'], ['maximized', 'max'], ['restored', 'max']]) {
       const t = await zoomIn(page, id);
-      await signal(page);
-      await expectFitted(page, id, 'the signal', t);
+      await page.click(`#task-view [data-act="${act}"]`);
+      await expectFitted(page, id, what, t);
     }
   }
   // a drawing behind another tab: the room back as it was (or unchanged) when it is shown, the user's zoom kept
   const kept = await zoomIn(page, FSM);
   await open(page, ASM);
-  if (await tasks(page)) { await page.click('#task-view [data-act="side"]'); await settle(page); await page.click('#task-view [data-act="side"]'); } else await signal(page);
+  await page.click('#task-view [data-act="side"]'); await settle(page); await page.click('#task-view [data-act="side"]');
   await settle(page);
   assert.equal(await shown(page, FSM), false);
   assert.equal(await view(page, FSM), kept, 'hidden: left as it is');
   await open(page, FSM);
   assert.equal(await view(page, FSM), kept, 'shown in the same room: the user\'s zoom kept');
   // its room changed while hidden: fitted when shown
-  if (await tasks(page)) {
-    await open(page, ASM);
-    await page.click('#task-view [data-act="max"]');
-    await settle(page);
-    assert.equal(await view(page, FSM), kept, 'hidden: left as it is');
-    await open(page, FSM);
-    await settle(page);
-    assert.ok(await fitted(page, FSM), 'shown in a new room: Full View');
-    await page.click('#task-view [data-act="max"]');
-    await settle(page);
-  }
+  await open(page, ASM);
+  await page.click('#task-view [data-act="max"]');
+  await settle(page);
+  assert.equal(await view(page, FSM), kept, 'hidden: left as it is');
+  await open(page, FSM);
+  await settle(page);
+  assert.ok(await fitted(page, FSM), 'shown in a new room: Full View');
+  await page.click('#task-view [data-act="max"]');
+  await settle(page);
   assert.deepEqual(warnings(page), []);
 });
 
@@ -119,10 +107,10 @@ uiTest('#3804 Split editor: the drawing fitted when split and unsplit, each view
   assert.ok(await page.eval(() => window.Silinx.docs.find(d => d.id === 'asm:src/speed_ctrl.asm.json').el.classList.contains('pane-b')));
   // the room changed (the side panel, or the signal): each view fitted
   const ta = await zoomIn(page, FSM), tb = await zoomIn(page, ASM);
-  if (await tasks(page)) await page.click('#task-view [data-act="side"]'); else await signal(page);
+  await page.click('#task-view [data-act="side"]');
   await expectFitted(page, FSM, 'split, the room changed', ta);
   await expectFitted(page, ASM, 'split, the room changed', tb);
-  if (await tasks(page)) { await page.click('#task-view [data-act="side"]'); await settle(page); }
+  await page.click('#task-view [data-act="side"]'); await settle(page);
   // unsplit: the ASM chart in front fitted to its whole room; the state diagram behind it fitted once shown
   t = await zoomIn(page, ASM);
   const behind = await zoomIn(page, FSM);
@@ -140,10 +128,10 @@ uiTest('#3804 Split editor: the drawing fitted when split and unsplit, each view
   await page.waitFor(() => window.Silinx.active?.id === 'file:src/traffic.vhd' && window.Silinx.active.el.querySelector('.cm-scroller'), [], { what: 'the VHDL' });
   const top = await page.eval(() => { const s = window.Silinx.active.el.querySelector('.cm-scroller'); s.scrollTop = 120; return s.scrollTop; });
   assert.ok(top > 0, 'scrolled');
-  if (await tasks(page)) await page.click('#task-view [data-act="console"]'); else await signal(page);
+  await page.click('#task-view [data-act="console"]');
   await settle(page);
   assert.equal(await page.eval(() => window.Silinx.active.el.querySelector('.cm-scroller').scrollTop), top);
-  if (await tasks(page)) { await page.click('#task-view [data-act="console"]'); await settle(page); }
+  await page.click('#task-view [data-act="console"]'); await settle(page);
   assert.deepEqual(warnings(page), []);
 });
 

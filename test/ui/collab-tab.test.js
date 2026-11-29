@@ -1,12 +1,11 @@
 // UI: the Collaboration tab of the Design pane's row (#4215, web/js/collab-tab.js) in the server editions, against local
 // bare repositories (no network: https://github.com/test/<repo> mapped to one, SILINX_UI_GIT_REMOTES of
-// test/ui/serve.js), in both interfaces (SILINX_UI_INTERFACE): the tab after Libraries, before Teaching (#4577); no project open: the Start and Collaboration tabs
+// test/ui/serve.js): the tab after Libraries, before Teaching (#4577); no project open: the Start and Collaboration tabs
 // (#4257, #4322, #4619: Open from GitHub Repository… from the tab); a project opened from a repository: its GitHub repository and branch, Changes…
 // (#4581: how many, its window with the Design pane's marks, the conflicts first, a click comparing one with the last commit, following
 // git's status while open; no Changes box), Commit…, Push to GitHub, Pull from GitHub, History… run from the tab, the File menu's items kept; a project with no repository: Store Project in a GitHub Repository… from the
 // tab, then committed and pushed; a followed project's read-only notice; Sharing (Share a Copy…, Share Live… from the tab, who is
-// in, the presence's commands, Stop Sharing; a follower's box); the ISE style's tabs all whole in its default side panel
-// (330 px); in Portuguese; a narrow screen; while sharing (#4643), the mode at the top and each follower's path (P2P or
+// in, the presence's commands, Stop Sharing; a follower's box); in Portuguese; a narrow screen; while sharing (#4643), the mode at the top and each follower's path (P2P or
 // Relay), a long list of participants folded; no warnings.
 // (The browser edition's sign-in and checks: test/ui/collab-tab-browser.test.js.)
 import { before, after } from 'node:test';
@@ -132,14 +131,9 @@ uiTest('#4215 #4257 #4322 #4581 #4619 the Collaboration tab: shown with no proje
   assert.deepEqual(await page.eval(() => [...document.querySelectorAll('#left-tabs .tab[data-page]')].map((t) => t.dataset.page).filter((p) => !['procs', 'emu'].includes(p))),
     ['start', 'design', 'files', 'libraries', 'collab', 'teaching']);
   assert.deepEqual(await page.eval(() => { const t = document.querySelector('#left-tabs .tab[data-page=collab]'); return [t.querySelector('.tab-lbl').textContent, !!t.querySelector('.tab-ico svg'), t.hidden]; }), ['Collaboration', true, false]);
-  // (every tab in the row, none cut: the ISE style's names shown, the Silinx interface's icons)
+  // (every tab in the row, none cut: the Silinx interface's icons)
   assert.deepEqual(await page.eval(() => { const row = document.getElementById('left-tabs').getBoundingClientRect();
     return [...document.querySelectorAll('#left-tabs .tab')].filter((t) => t.getClientRects().length).filter((t) => { const r = t.getBoundingClientRect(); return r.left < row.left - 1 || r.right > row.right + 1; }).map((t) => t.dataset.page); }), []);
-  // (the ISE style: every name whole in the side panel's default width, 330 px)
-  if (await page.eval(() => document.documentElement.dataset.ui === 'ise')) {
-    assert.equal(await page.eval(() => document.getElementById('left').getBoundingClientRect().width), 330);
-    assert.deepEqual(await page.eval(() => [...document.querySelectorAll('#left-tabs .tab-lbl')].filter((l) => l.getClientRects().length && l.scrollWidth > l.clientWidth).map((l) => l.textContent)), []);
-  }
   await page.waitFor(() => window.Silinx.project?.name === 'collab1' && !!window.SilinxApp.S.git, [], { what: 'collab1 open, its status' });
   await page.leftTab('collab');
   await waitBox(page, 'Git Repository', [SERVER_GITHUB, 'GitHub: local/collab1', 'Branch: main', ...REPO_COMMANDS], 'no change');

@@ -1,5 +1,5 @@
 // UI: a Cloudflare relay of one's own set up from the Collaboration tab (#4574, web/js/relay-setup.js), on the Silinx
-// site (the browser edition), in both interfaces: the Cloudflare Relay box with none set; Set Up a Cloudflare Relay…:
+// site (the browser edition): the Cloudflare Relay box with none set; Set Up a Cloudflare Relay…:
 // its key made in the page (43 characters), Show, Copy (said in the console), New Key, the Deploy to Cloudflare button
 // (a new tab), Cloudflare's screens step by step (#4630: open until a relay is set, in order); a relay that does not let the site in refused, the exact ORIGINS line in the console and the window,
 // nothing kept; once it does, checked and kept: the box shows it; Share Project… ▸ Live via your Cloudflare relay
@@ -61,9 +61,8 @@ const boot = async (page, pt = false) => {
   if (pt) await loaded(page);   // (the language read when the page loads)
 };
 const newProject = async (page, name, pt = false) => {
-  // (a menu shown, the ISE style's: its item as shown; one hidden, the Silinx style's: by its English label)
-  if (pt) await page.menu('Ficheiro', 'New Project…').catch(() => page.menu('Ficheiro', 'Novo Projeto…'));
-  else await page.menu('File', 'New Project…');
+  // (the menu hidden in the Silinx interface: its item by its English label)
+  await page.menu(pt ? 'Ficheiro' : 'File', 'New Project…');
   await page.waitFor(() => !!document.querySelector('.dlg-overlay .wiz-main .kind-cards'), [], { what: 'the New Project Wizard' });
   await page.click('.dlg-overlay .dlg-buttons button', { index: 1 });   // (Next >: its kind, With an FPGA, #5041)
   await page.waitFor(() => !!document.querySelector('.dlg-overlay .wiz-main input[type=text]'), [], { what: 'its name' });

@@ -6,8 +6,7 @@
 // file and the test bench that uses it), the top changed, File ▸ Export Project (.zip)…, Import Project… of that zip as
 // a new project, closed and opened again. After every step the page and the disk agree with the project's model
 // (lib/project-model.js, lib/project-session.js): the Design pane's rows, the top, the editors open, the files and
-// silinx.json, the modules their HDL holds, the console's lines exactly, no warnings. In both interfaces
-// (SILINX_UI_INTERFACE=ise) and in Portuguese (SILINX_USABILITY_LANG=pt).
+// silinx.json, the modules their HDL holds, the console's lines exactly, no warnings. In Portuguese too (SILINX_USABILITY_LANG=pt).
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fsp from 'node:fs/promises';
@@ -23,7 +22,6 @@ import { readZip } from '../../core/zip.js';
 import { compile, elaborate } from '../../core/compile.js';
 
 const FILE = 'test/usability/project-lifecycle.test.js';
-const ise = RUN.ui === 'ise';
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 let env;
 before(async () => { env = await setupUi(); });
@@ -42,8 +40,8 @@ const SOURCES = [
   { type: 'Boolean Algebra', kind: 'tt', name: 'dec', lines: [made('src/dec.vhd', 'src/dec.bool.json'), "Created Boolean Algebra 'src/dec.bool.json'."] },
   { type: 'Petri Net', kind: 'pn', name: 'net', lines: [made('src/net.vhd', 'src/net.pn.json'), "Created Petri Net 'src/net.pn.json'."] },
   { type: 'Digital Electronic Circuit', kind: 'circ', name: 'board', lines: [made('src/board.vhd', 'src/board.circ.json'), "Created Digital Electronic Circuit 'src/board.circ.json'."] },
-  // (the Silinx interface's: the bench simulated, the ISE style's: selected in its Simulation view)
-  { type: 'Test Bench', kind: 'tb', name: 'tb_alu', lang: 'vhdl', uut: 'alu', lines: ["Created Test Bench (VHDL) 'sim/tb_alu.vhd'.", "Top-level simulation module set to 'tb_alu'."], ise: ["Created Test Bench (VHDL) 'sim/tb_alu.vhd'."] },
+  // (the bench simulated)
+  { type: 'Test Bench', kind: 'tb', name: 'tb_alu', lang: 'vhdl', uut: 'alu', lines: ["Created Test Bench (VHDL) 'sim/tb_alu.vhd'.", "Top-level simulation module set to 'tb_alu'."] },
   { type: 'Memory Initialization File (.mem)', kind: 'mem', name: 'rom', lines: ["Created Memory Initialization File (.mem) 'src/rom.mem'."] },
   { type: 'C Function (HLS)', kind: 'c', name: 'add', lines: ["Created C Function (HLS) 'src/add.c'."] },
   { type: 'C++ Function (HLS)', kind: 'cpp', name: 'mul', lines: ["Created C++ Function (HLS) 'src/mul.cpp'."] },
@@ -68,18 +66,14 @@ async function texts(name) {
 /** The project's whole lifecycle, up to the zip exported (the session and the zip's file). */
 async function lifecycle(page, title) {
   const model = new ProjectModel('UsabLife');
-  model.flowFiles = ise;
   const s = new ProjectSession(page, env, { file: FILE, title, model });
   await s.start();
   await s.act('New Project', { name: 'UsabLife', board: 'basys2' }, () => s.a.newProject({ name: 'UsabLife', board: 'basys2' }), { lines: [opened('UsabLife')] });
   for (const S of SOURCES) {
     await s.act('New Source', { type: S.type, name: S.name }, () => s.a.newSource({ ...S, file: ProjectModel.fileOf(S) }), {
-      // (a test bench: shown in the ISE style's Simulation view)
-      update: (m) => { m.add(S.kind, S.name, { uut: S.uut, simTop: !ise }); if (S.kind === 'tb' && ise) m.view = 'sim'; }, lines: (ise && S.ise) || S.lines,
+      update: (m) => { m.add(S.kind, S.name, { uut: S.uut }); }, lines: S.lines,
     });
   }
-  // (the ISE style's Design pane shows the new test bench in its Simulation view: Implementation chosen again)
-  if (ise) await s.act('View: Implementation', {}, () => page.setView('impl'), { update: (m) => { m.view = 'impl'; } });
   // the top: the Verilog module, from its row's menu
   await s.act('Set as Top Module', { row: 'cnt' }, () => s.a.setTop('cnt'), { update: (m) => m.setTop('cnt'), lines: ["Top-level module set to 'cnt'."] });
   // the Petri net removed (its drawing and its HDL out of the project, left in the folder), Undo, Redo

@@ -2,7 +2,7 @@
 // above the tree gone: New Source and Import Source for that device, its own types and files only (core/source-types.js),
 // in its node's folder; no Implementation Constraints File in New Source. An FPGA project's device row, a Circuit
 // project's Design row, a System's FPGA node and Arduino node, a PIC24's node and a Board project on the Explorer 16/32
-// (#6093: its C, assembly, headers and drawings). In Portuguese. The console's lines exact. Both interfaces (SILINX_UI_INTERFACE=ise).
+// (#6093: its C, assembly, headers and drawings). In Portuguese. The console's lines exact.
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { setupUi, uiTest, makeProject } from './harness.js';
@@ -20,8 +20,7 @@ const AVR = ['Arduino Sketch', 'C Source', 'C++ Source', 'Assembly', 'Finite Sta
 // each row's tags: [its label, [its tags' texts], [their tips]]
 const tags = (page) => page.eval(() => [...document.querySelectorAll('#hier .row')].filter((r) => r.querySelector('.row-tags'))
   .map((r) => [r.querySelector('.lbl').textContent.trim(), [...r.querySelectorAll('.row-tag')].map((b) => b.textContent), [...r.querySelectorAll('.row-tag')].map((b) => b.title)]));
-const importTip = (page) => page.eval(() => (document.documentElement.dataset.layout === 'tasks' ? 'Import Source…' : 'Add Copy of Source…'));
-const importTitle = (page) => page.eval(() => (document.documentElement.dataset.layout === 'tasks' ? 'Import Source' : 'Add Copy of Source'));
+const IMPORT = 'Import Source';   // (#1501)
 const clickTag = (page, label, tag) => page.eval((l, t) => [...document.querySelectorAll('#hier .row')].find((r) => r.querySelector('.lbl')?.textContent.trim() === l).querySelector(`.row-tag[data-tag=${t}]`).click(), label, tag);
 const types = (page) => page.eval(() => [...document.querySelectorAll('.dlg-overlay .src-types .st')].map((r) => [...r.childNodes].filter((n) => n.nodeType === 3).map((n) => n.textContent).join('')));   // (its label, not its icon's)
 const lines = (page) => page.eval(() => [...document.querySelectorAll('#console-log .ln')].map((l) => l.textContent).filter((l) => /^(WARNING|ERROR|Created)/.test(l)));
@@ -55,12 +54,12 @@ uiTest('#5873 an FPGA project: [New] and [Import] on its device row, none above 
   await page.leftTab('design');
   await page.waitFor(() => !!document.querySelector('#hier .row-tags'), [], { what: 'the tags' });
   assert.equal(await page.eval(() => document.getElementById('task-src-bar')), null);
-  const tip = await importTip(page);
+  const tip = `${IMPORT}…`;
   const [[device, texts, tips], ...others] = await tags(page);
   assert.deepEqual([texts, tips, others], [['New', 'Import'], ['New Source…', tip], []]);
   assert.equal(await page.eval(() => document.querySelector('#hier .row-tags').closest('.row').dataset.key), 'device');
   assert.deepEqual(await newSourceOf(page, device), { list: FPGA, at: ['src', true] });
-  assert.deepEqual(await importOf(page, device), { title: await importTitle(page), accept: '.v,.sv,.vh,.vhd,.vhdl,.ucf,.mem,.hex,.c,.cpp,.h,.hpp,.json' });
+  assert.deepEqual(await importOf(page, device), { title: IMPORT, accept: '.v,.sv,.vh,.vhd,.vhdl,.ucf,.mem,.hex,.c,.cpp,.h,.hpp,.json' });
   // the menu's New Source: the same types
   await page.menu('Project', 'New Source…');
   await page.waitDialog('New Source');
@@ -90,7 +89,7 @@ uiTest('#5873 a Circuit project: its Design row\'s [New] and [Import], its drawi
   await page.openProject('TagsCircuit');
   await page.leftTab('design');
   await page.waitFor(() => !!document.querySelector('#hier .row-tags'), [], { what: 'the tags' });
-  assert.deepEqual(await tags(page), [['Design', ['New', 'Import'], ['New Source…', await importTip(page)]]]);
+  assert.deepEqual(await tags(page), [['Design', ['New', 'Import'], ['New Source…', `${IMPORT}…`]]]);
   assert.deepEqual(await newSourceOf(page, 'Design'), { list: CIRCUIT, at: ['src', false] });
   assert.deepEqual((await importOf(page, 'Design')).accept, '.json');
   assert.deepEqual(await lines(page), []);
@@ -101,7 +100,7 @@ uiTest('#5873 a System: its FPGA node\'s and its Arduino\'s [New] and [Import], 
   await page.openProject('TagsSys');
   await page.leftTab('design');
   await page.waitFor(() => document.querySelectorAll('#hier .row-tags').length === 2, [], { what: 'the nodes\' tags' });
-  const tip = await importTip(page);
+  const tip = `${IMPORT}…`;
   assert.deepEqual(await tags(page), [['uno', ['New', 'Import'], ['New Source…', tip]], ['fpga', ['New', 'Import'], ['New Source…', tip]]]);   // (the System's row none)
   assert.deepEqual(await newSourceOf(page, 'uno'), { list: AVR, at: ['uno', false] });
   assert.deepEqual(await newSourceOf(page, 'fpga'), { list: FPGA, at: ['fpga', true] });
@@ -143,7 +142,7 @@ uiTest('#6093 a PIC24 node: [New] and [Import], its C, assembly, headers and dra
   await page.openProject('TagsPic');
   await page.leftTab('design');
   await page.waitFor(() => document.querySelectorAll('#hier .row-tags').length === 2, [], { what: 'the nodes\' tags' });
-  const tip = await importTip(page);
+  const tip = `${IMPORT}…`;
   assert.deepEqual(await tags(page), [['pic', ['New', 'Import'], ['New Source…', tip]], ['fpga', ['New', 'Import'], ['New Source…', tip]]]);
   assert.deepEqual(await newSourceOf(page, 'pic'), { list: PIC24, at: ['pic', false] });
   assert.deepEqual((await importOf(page, 'pic')).accept, '.c,.h,.s,.asm,.hex,.json');
@@ -171,7 +170,7 @@ uiTest('#6093 a Board project on the Explorer 16/32: its row\'s [New] its PIC24\
   await page.openProject('TagsBoard');
   await page.leftTab('design');
   await page.waitFor(() => document.querySelectorAll('#hier .row-tags').length === 1, [], { what: 'its row\'s tags' });
-  const tip = await importTip(page);
+  const tip = `${IMPORT}…`;
   assert.deepEqual(await tags(page), [['pic', ['New', 'Import'], ['New Source…', tip]]]);
   assert.deepEqual(await newSourceOf(page, 'pic'), { list: PIC24, at: ['pic', false] });
   assert.match(await makeSource(page, 'pic', 'C Source', 'main'), /Source Type: C Source\nSource Name: main\.c/);

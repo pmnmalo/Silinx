@@ -2,7 +2,7 @@
 // a System project, that System its top (the Design pane's System row; its board kept); Design Properties has no
 // Top-Level Source Type since #5786. #5583: Set as Top Module on a module of a System project sets the top
 // module of the FPGA node whose folder holds it (the Design pane marks it), the System still the project's top; a module
-// in no node's folder is refused. The console's lines; in Portuguese; no warnings. Both interfaces.
+// in no node's folder is refused. The console's lines; in Portuguese; no warnings.
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -32,7 +32,7 @@ uiTest('#5402 a System as the project\'s top: the Files view\'s Set as Top Modul
   await page.waitConsole(/^SysTop: a System project now, its System lab\.sys\.json its top \(its board kept\)\.$/m);
   assert.deepEqual(await project(page), ['system', null, '']);
   // (the Design pane: its System's row, as a System project's)
-  if (process.env.SILINX_UI_INTERFACE !== 'ise') await page.leftTab('design');
+  await page.leftTab('design');
   await page.waitFor(() => [...document.querySelectorAll('#left .tree .badge, #left .tree [class*=badge]')].some((b) => b.textContent === 'System'), [], { what: 'the System row' });
   // Set as Top Module on its module, in no node's folder (#5583): refused, the System still its top
   await page.eval(() => window.SilinxApp.setTop('blink', false));
@@ -59,7 +59,7 @@ const nodeModule = () => JSON.parse(fs.readFileSync(path.join(env.server.workspa
 uiTest('#5583 Set as Top Module on a module of an FPGA node\'s folder: that node\'s top module, the System still the project\'s top; marked in the Design pane; Portuguese', E, async (page) => {
   await makeProject(env, { name: 'SysNodeTop', template: 'uart-avr', files: { 'fpga/other.vhd': BLINK.replace(/blink/g, 'other') } });
   await page.openProject('SysNodeTop');
-  if (process.env.SILINX_UI_INTERFACE !== 'ise') await page.leftTab('design');
+  await page.leftTab('design');
   await page.waitFor(() => [...document.querySelectorAll('#hier .row .lbl')].some((l) => l.textContent.trim() === 'other'), [], { what: 'its modules' });
   const before = await project(page);
   assert.equal(await marked(page, 'uart'), true, 'the node\'s top marked');

@@ -3,7 +3,7 @@
 // its PS (Cortex-A9) with its program, which is no HLS module. A System project: an FPGA node on the Zybo Z7 has its PS
 // program in its Properties (none on another board), New PS Program names ps/main.c, its starter written when the
 // System is saved; the node's row shows its PS; its PS–PL register map (#4688) in its Properties. No warnings;
-// Portuguese; both interfaces.
+// Portuguese.
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { setupUi, uiTest, makeProject, readWs } from './harness.js';
@@ -240,7 +240,6 @@ async function psImport(page) {
 }
 
 uiTest('#6100 the PS row\'s [Import] (its program\'s files into ps/) and a Board project\'s [New] (its PS Program); a System\'s Zynq node\'s [Import] only; Portuguese', E, async (page) => {
-  const importTitle = await page.eval(() => (document.documentElement.dataset.layout === 'tasks' ? 'Import Source' : 'Add Copy of Source'));
   await makeProject(env, { name: 'ZyboImport', template: 'empty', board: 'zybo-z7', files: { 'ps/main.c': 'int main(void) { return 0; }\n' } });
   const pj = await env.server.api('GET', '/api/projects/ZyboImport');
   delete pj.fileTree;
@@ -249,7 +248,7 @@ uiTest('#6100 the PS row\'s [Import] (its program\'s files into ps/) and a Board
   await page.leftTab('design');
   await page.waitFor(() => [...document.querySelectorAll('#hier .row .lbl')].some((l) => l.textContent.trim() === 'PS'), [], { what: 'the PS\'s row' });
   assert.deepEqual((await rowTags(page)).PS, ['New', 'Import']);
-  assert.deepEqual(await psImport(page), { title: importTitle, accept: '.c,.h,.s,.S,.ld' });
+  assert.deepEqual(await psImport(page), { title: 'Import Source', accept: '.c,.h,.s,.S,.ld' });
   // its [New]: New Source with its PS Program chosen
   await clickTag(page, 'PS', 'new');
   await page.waitDialog('New Source');

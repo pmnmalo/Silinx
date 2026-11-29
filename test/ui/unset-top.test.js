@@ -1,6 +1,6 @@
 // UI (#1220): Unset as Top Module. The top module's right-click menu (a module of HDL, a drawing) has Unset as Top
 // Module in place of Set as Top Module: the project has no top then (saved), Implement lists only the Design Summary,
-// and Set as Top Module makes one again; the ISE style interface's Project menu too; in Portuguese. No warnings.
+// and Set as Top Module makes one again; in Portuguese. No warnings.
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { setupUi, uiTest, makeProject } from './harness.js';
@@ -44,31 +44,14 @@ uiTest('#1220 Unset as Top Module: on the top\'s menu, the project without a top
   assert.deepEqual(await rowMenu(page, 'a'), ['Set as Top Module']);
   await page.closeMenus();
   // the Silinx interface's Implement: no processes, its note (no Design Summary either, #1287, #1305)
-  if (await page.eval(() => document.documentElement.dataset.layout === 'tasks')) {
-    await page.click('#task-switch .task-btn[data-task="impl"]');
-    await page.waitFor(() => !document.querySelector('#procs .lbl') && !!document.querySelector('#procs .task-no-top'), [], { what: 'no processes' });
-    await page.click('#task-switch .task-btn[data-task="edit"]');
-  } else {
-    // the ISE style interface's Project menu: Set as Top Module of the selected module; on the top, Unset
-    await page.treeRow('#hier', 'b', { exact: true });
-    await page.waitFor(() => window.Silinx?.sel?.module === 'b', [], { what: 'b selected' });
-    assert.ok((await page.openMenu('Project')).some((i) => i.label === 'Set as Top Module'));
-    await page.closeMenus();
-  }
+  await page.click('#task-switch .task-btn[data-task="impl"]');
+  await page.waitFor(() => !document.querySelector('#procs .lbl') && !!document.querySelector('#procs .task-no-top'), [], { what: 'no processes' });
+  await page.click('#task-switch .task-btn[data-task="edit"]');
   // set again: the top back
   await rowMenu(page, 'b');
   await pick(page, 'Set as Top Module');
   await page.waitFor(() => window.Silinx.project.top === 'b', [], { what: 'b the top' });
   await waitSaved('UnsetPj', 'b');
-  if (!await page.eval(() => document.documentElement.dataset.layout === 'tasks')) {
-    // (the hierarchy drawn again with b the top, first: its rows' order changes under the click otherwise, #2630)
-    await page.waitFor(() => document.querySelector('#hier .row.top-mod .lbl')?.textContent.trim() === 'b', [], { what: 'b the top in the hierarchy' });
-    await page.treeRow('#hier', 'b', { exact: true });
-    await page.waitFor(() => window.Silinx?.sel?.module === 'b', [], { what: 'b selected' });
-    const items = (await page.openMenu('Project')).map((i) => i.label);
-    assert.ok(items.includes('Unset as Top Module') && !items.includes('Set as Top Module'), items.join(', '));
-    await page.closeMenus();
-  }
   // in Portuguese
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
   assert.deepEqual(await rowMenu(page, 'b'), ['Retirar como Módulo de Topo']);

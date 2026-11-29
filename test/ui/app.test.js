@@ -2,10 +2,9 @@
 // one only), About, Check for Updates, language switch, keyboard shortcuts.
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { setupUi, uiTest, makeProject, readWs, chromeOnly, BROWSER, PageGoneError, toggleSplitEditor, waitDownload } from './harness.js';
-import { exportZip } from './zip-helpers.js';
+import { setupUi, uiTest, makeProject, readWs, chromeOnly, BROWSER, PageGoneError, toggleSplitEditor } from './harness.js';
 import { TEXTS, untranslated } from './i18n-check.js';
-const IMPORT = process.env.SILINX_UI_INTERFACE === 'ise' ? 'Add Copy of Source' : 'Import Source';   // (#1501)
+const IMPORT = 'Import Source';   // (#1501)
 
 let env;
 before(async () => { env = await setupUi(); });
@@ -31,21 +30,6 @@ uiTest('the app loads without console errors and shows the Start page', E, async
   // every toolbar icon is drawn
   assert.equal(await page.eval(() => [...document.querySelectorAll('#toolbar .tb-btn')].filter((b) => !b.querySelector('svg')).length), 0);
 });
-
-// state of the UI used to tell whether a menu item did something
-const SIGNATURE = `window.__sig = () => JSON.stringify({
-  dlg: document.querySelectorAll('.dlg-overlay').length,
-  cm: document.querySelectorAll('.cm-panel').length,
-  docs: window.Silinx.docs.map((d) => d.id).join('|'),
-  active: window.Silinx.active?.id || '',
-  view: window.Silinx.view,
-  con: window.__console().length,
-  toasts: document.querySelectorAll('.toast').length,
-  palette: document.querySelectorAll('.pal-overlay').length,
-  text: window.Silinx.active?.editor?.getValue?.() ?? '',
-  top: window.Silinx.project?.top,
-  status: document.getElementById('status-text').textContent,
-});`;
 
 async function settle(page) {
   for (let i = 0; i < 8; i++) {
@@ -105,115 +89,20 @@ uiTest('another script\'s failed promise (an extension\'s, a host\'s) is not sai
 });
 
 // (#1217: the Silinx interface has no Project, Process and Tools menus)
-uiTest('every menu opens and every enabled item acts or opens its dialog', E, async (page) => {
+uiTest('the menu bar hidden: none of its menus shown, in Portuguese too (#1217, #1307, #1321)', E, async (page) => {
   await makeProject(env, { name: 'MenuPj', template: 'blinky' });
-  await page.eval(() => {
-    // Check for Updates must not reach the network
-    const orig = window.fetch;
-    window.fetch = (u, o) => (String(u).includes('api.github.com')
-      ? Promise.resolve(new Response(JSON.stringify({ tag_name: 'v1.0.0', html_url: 'https://github.com/x/y/releases/tag/v1.0.0', assets: [] }), { status: 200, headers: { 'content-type': 'application/json' } }))
-      : orig(u, o));
-  });
-  await page.eval(SIGNATURE);
   await page.openProject('MenuPj');
-  // an editor with a change (so Undo / Redo / Find / templates have something to act on)
-  await page.waitFor(() => window.SilinxApp.findDoc('summary'));
-  await page.eval(() => window.SilinxApp.openFile('src/top.vhd'));
-  await page.waitFor(() => window.Silinx.active?.editor);
-  await page.eval(() => { const ed = window.Silinx.active.editor; ed.focus(); ed.setCursor({ line: 0, ch: 0 }); ed.replaceSelection('-- edited by the menu test\n'); });
-  // File ▸ Close Project is tested with the projects; File ▸ Print… with every document by print-docs.test.js (#1509):
-  // here it would open the browser's print of a new window, which held the test past its budget (#1861)
-  // Unset as Top Module (#1220): tested by itself; here it would leave the processes below with no top
-  const SKIP = new Set(['Close Project', 'Print…', 'Unset as Top Module']);
-  const silinx = await page.eval(() => document.documentElement.dataset.layout === 'tasks');
   const GONE = ['File', 'Edit', 'View', 'Project', 'Process', 'Tools', 'Window', 'Help'];   // (Window: #1253; File, Edit: #1307; View, Help: no menu bar, #1321)
   const shownMenus = await page.eval(() => [...document.querySelectorAll('#menubar .item')].filter((e) => e.getClientRects().length).map((e) => e.textContent.trim()));
-  assert.deepEqual(GONE.filter((m) => shownMenus.includes(m)), silinx ? [] : GONE, `the menu bar: ${shownMenus}`);
+  assert.deepEqual(GONE.filter((m) => shownMenus.includes(m)), [], `the menu bar: ${shownMenus}`);
   // (in Portuguese too: the menus hidden by their name, not their label)
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
   const pt = await page.eval(() => [...document.querySelectorAll('#menubar .item')].filter((e) => e.getClientRects().length).map((e) => e.textContent.trim()));
   const PT = ['Ficheiro', 'Editar', 'Ver', 'Projeto', 'Processo', 'Ferramentas', 'Janela', 'Ajuda'];
-  assert.deepEqual(PT.filter((m) => pt.includes(m)), silinx ? [] : PT, `in Portuguese: ${pt}`);
+  assert.deepEqual(PT.filter((m) => pt.includes(m)), [], `in Portuguese: ${pt}`);
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en'));
   // (the Silinx interface: no menu bar, its commands the Start page's, the toolbar's, the header's Settings, #1321)
-  assert.equal(await page.eval(() => document.getElementById('menubar').getClientRects().length > 0), !silinx, 'the menu bar');
-  const MENUS = silinx ? [] : ['Edit', 'File', 'View', 'Project', 'Process', 'Tools', 'Help', 'Window'];
-  const acted = [], idle = [], disabled = [], log = [];
-  for (const m of MENUS) {
-    const items = await page.openMenu(m);
-    assert.ok(items.length > 0, `menu ${m} has items`);
-    for (const it of items) {
-      const name = `${m} ▸ ${it.label}`;
-      if (SKIP.has(it.label)) continue;
-      // Edit items act on the editor: make it the active document again
-      if (m === 'Edit') await page.eval(() => { const d = window.SilinxApp.findDoc('file:src/top.vhd'); if (d && window.Silinx.active !== d) d.tab.dispatchEvent(new MouseEvent('mousedown', { button: 0 })); });
-      // a checked view item: start from the other view so that it has something to do
-      if (m === 'View' && it.label === 'Implementation') { await page.closeMenus(); await page.setView('sim'); }
-      // Design Summary: from another document
-      if (m === 'View' && it.label === 'Design Summary') await page.eval(() => { const d = window.SilinxApp.findDoc('summary'); if (d) window.SilinxApp.closeDoc(d); });
-      // (a failure names the item before, whose effect may be in the way)
-      const now = await page.openMenu(m).catch(async (e) => { throw new Error(`menu ${m} for ${name}, after ${log.at(-1) || acted.at(-1) || 'none'}: ${e.message}; overlays: ${await page.eval(() => [...document.querySelectorAll('.dlg-overlay, .pal-overlay, .menu-popup, .cm-panel')].map((x) => x.className).join(', '))}`); });
-      const cur = now.find((x) => x.label === it.label);
-      if (!cur) continue;                         // e.g. the Window list changed
-      if (cur.disabled) { disabled.push(name); continue; }
-      const idx = now.indexOf(cur);
-      if (cur.submenu) {
-        await page.hover(await page.point('body > .menu-popup > .mi', { index: idx }));
-        await page.waitForSelector('.menu-popup.sub .mi');
-        const subs = await page.eval(() => [...document.querySelectorAll('.menu-popup.sub .mi')].map((r) => ({ label: r.querySelector('.lbl').textContent, disabled: r.classList.contains('disabled') })));
-        if (it.label === 'Language Templates' && subs.length && !subs[0].disabled) {
-          const before = await page.eval(() => window.Silinx.active.editor.getValue());
-          await page.click('.menu-popup.sub .mi', { index: 0 });
-          await page.waitFor((b) => window.Silinx.active.editor.getValue() !== b, [before], { what: 'template inserted' });
-          // keep the design valid for the processes run below
-          await page.eval(() => { window.Silinx.active.editor.exec('undo'); window.Silinx.active.editor.exec('undo'); });
-        }
-        acted.push(`${name} (submenu: ${subs.map((s) => s.label).join(', ')})`);
-        await settle(page);
-        continue;
-      }
-      const before = await page.eval(() => window.__sig());
-      await page.click('body > .menu-popup > .mi', { index: idx });
-      // the FPGA view first asks the server for the routed design, then (none here) asks whether to
-      // run Implement Design: wait for that question, which can come after the other checks
-      if (it.label === 'Implemented Design (FPGA View)') await page.waitDialog('View Implemented Design (FPGA)');
-      const changed = await page.waitFor((b) => window.__sig() !== b, [before], { timeout: 8000 }).catch(() => false);
-      (changed ? acted : idle).push(name);
-      // what it did: an error message box is a failure
-      await page.waitFor(() => !window.Silinx.busy, [], { timeout: 30000 });
-      const what = await page.eval(() => ({
-        // (a dialog with no title bar, the command palette's, named by its aria-label: #4762)
-        dialogs: [...document.querySelectorAll('.dlg-overlay')].map((d) => `${d.querySelector('.dlg-title span')?.textContent ?? d.querySelector('[role=dialog]')?.getAttribute('aria-label')}${d.querySelector('.msg-error') ? ` [ERROR: ${d.querySelector('.msg-text').textContent}]` : ''}`),
-        docs: window.Silinx.docs.map((d) => d.title),
-        last: document.getElementById('console-log').lastElementChild?.textContent,
-      }));
-      log.push(`${name}: ${JSON.stringify(what)}`);
-      assert.ok(!what.dialogs.some((d) => d.includes('[ERROR')), `${name} showed an error: ${what.dialogs}`);
-      await settle(page);
-    }
-    await settle(page);
-  }
-  assert.deepEqual(idle, [], `menu items that did nothing: ${idle.join(', ')}`);
-  // the processes ran on a valid design: the simulator and the emulator opened
-  const windows = log.filter((l) => l.startsWith('Window ▸')).map((l) => l.slice(9, l.indexOf(':')));
-  // (SSim's module: the test bench, or in the Silinx interface the module its Simulate chose, #1149)
-  // (the Silinx interface: they open from the processes and the toolbar, not from a menu, #1217)
-  // (no Window menu in the Silinx interface: its documents in their tabs, #1253)
-  for (const w of silinx ? [] : ['SSim (', 'Board Emulator (top)', 'I/O Pin Planning', 'iMPACT', 'Design Summary']) assert.ok(windows.some((x) => x === w || (w.endsWith('(') && x.startsWith(w))), `Window menu lists ${w}: ${windows}`);
-  for (const must of ['File ▸ New Project…', 'File ▸ Open Project…', 'File ▸ Import Project…', 'File ▸ Export Project (.zip)…',
-    'File ▸ Recent Projects', 'Edit ▸ Undo', 'Edit ▸ Redo', 'Edit ▸ Find…',
-    'Edit ▸ Replace…', 'Edit ▸ Go to Line…', 'View ▸ Implementation', 'View ▸ Simulation', 'View ▸ Design Summary', 'View ▸ Language',
-    'Project ▸ New Source…', `Project ▸ ${IMPORT}…`, 'Project ▸ Design Properties…',
-    'Process ▸ Implement Top Module', 'Process ▸ Check Syntax', 'Process ▸ Simulate Behavioral Model',
-    'Tools ▸ ASM State Machine Editor…', 'Tools ▸ I/O Pin Planning', 'Tools ▸ iMPACT (Configure Target Device)', 'Tools ▸ Board Emulator', 'Tools ▸ RTL Schematic',
-    'Tools ▸ Toolchain Settings (ISE / Programmers)…', 'Help ▸ About Silinx', 'Help ▸ Keyboard Shortcuts', 'Help ▸ Check for Updates…', 'Window ▸ Close All Documents'].filter((m) => !silinx || !GONE.some((g) => m.startsWith(`${g} ▸`)))) {
-    assert.ok(acted.some((a) => a.startsWith(must)), `${must} acted (acted: ${acted.join(', ')}; disabled: ${disabled.join(', ')})`);
-  }
-  // no Project ▸ Sync with .xise (#1248): it only wrote the .xise, File ▸ Export Project (.zip)… to Xilinx ISE gives ISE the project
-  assert.ok(![...acted, ...disabled, ...idle].some((a) => a.includes('.xise')), `a .xise entry: ${[...acted, ...disabled].join(', ')}`);
-  // both exports were downloaded (the ISE style interface's File menu; the Silinx one's are the Start page's, #1307),
-  // the software chosen in Export Project (.zip)…'s window (#3703)
-  if (!silinx) for (const [id, zip] of [['silinx', 'MenuPj-silinx.zip'], ['xilinx', 'MenuPj.zip']]) { await exportZip(page, id); await waitDownload(page, zip); }
+  assert.equal(await page.eval(() => document.getElementById('menubar').getClientRects().length > 0), false, 'the menu bar');
 });
 
 uiTest('dialogs close with Escape and only the topmost dialog handles Enter / Escape', E, async (page) => {
@@ -471,14 +360,6 @@ uiTest('Portuguese: View ▸ Language switches the UI; menus, dialogs and the ma
     for (const s of untranslated(en, pt, same)) missing.push(`${where}: ${s}`);
   };
   await compare('main window', () => page.eval(() => window.__uiTexts()));
-  // (the menus shown: the Silinx interface has no Project, Process and Tools menus, #1217; the ISE style run checks them)
-  const shown = await page.eval(() => [...document.querySelectorAll('#menubar .item')].filter((e) => e.getClientRects().length).map((e) => e.dataset.menu));
-  for (const m of ['File', 'Edit', 'View', 'Project', 'Process', 'Tools', 'Window', 'Help'].filter((x) => shown.includes(x))) {
-    await setLang('en');
-    await page.openMenu(m);
-    await compare(`menu ${m}`, () => page.eval(() => window.__uiTexts(document.querySelector('body > .menu-popup'))));
-    await page.closeMenus();
-  }
   const dialogs = [['File', 'New Project…', 3, 'Zz9'], ['File', 'Open Project…'], ['File', 'Import Project…'],
     ['Project', 'New Source…', 3, 'zz9'], ['Project', `${IMPORT}…`], ['Project', 'Design Properties…'], ['Tools', 'Toolchain Settings (ISE / Programmers)…'],
     ['Help', 'About Silinx'], ['Help', 'Keyboard Shortcuts']];
@@ -847,13 +728,12 @@ uiTest('toolbar: Print, enabled with a document in front, opens its print previe
   assert.doesNotMatch(await page.consoleText(), /WARNING|ERROR/);
 });
 
-uiTest('a reload comes back to where the user was: the open documents, the one in front, the left pane, the Design view (#160)', E, async (page) => {
+uiTest('a reload comes back to where the user was: the open documents, the one in front, the left pane (#160)', E, async (page) => {
   await makeProject(env, { name: 'ViewPj', template: 'blinky' });
   await page.openProject('ViewPj');
-  // (the view: the ISE style interface's; the Silinx one has none, #1149)
-  const where = () => page.eval(() => ({ docs: window.Silinx.docs.map((d) => d.id), active: window.Silinx.active?.id, view: document.documentElement.dataset.layout ? null : window.Silinx.view,
+  // (no Design view: the Silinx interface has none, #1149)
+  const where = () => page.eval(() => ({ docs: window.Silinx.docs.map((d) => d.id), active: window.Silinx.active?.id,
     page: document.querySelector('#left-tabs .tab.active')?.dataset.page }));
-  const sim = await page.eval(() => (document.documentElement.dataset.layout ? null : 'sim'));
   const opened = (ids) => page.waitFor((want) => want.every((id) => window.Silinx.docs.some((d) => d.id === id)), [ids], { what: `documents ${ids.join(', ')}`, timeout: 30000 });
   // the first opening: the Design Summary
   await opened(['summary']);
@@ -868,13 +748,11 @@ uiTest('a reload comes back to where the user was: the open documents, the one i
   await page.click('#doc-tabs .tlabel', { text: 'top.vhd' });
   await page.waitFor(() => window.Silinx.active?.id === 'file:src/top.vhd', [], { what: 'top.vhd in front', timeout: 30000 });
   const before = await where();
-  assert.deepEqual(before, { docs: ['summary', 'file:src/counter.v', 'file:src/top.vhd', 'impact'], active: 'file:src/top.vhd', view: sim, page: 'files' });
+  assert.deepEqual(before, { docs: ['summary', 'file:src/counter.v', 'file:src/top.vhd', 'impact'], active: 'file:src/top.vhd', page: 'files' });
   await page.reload();
   await opened(before.docs);
   await page.waitFor(() => window.Silinx.active?.id === 'file:src/top.vhd', [], { what: 'top.vhd in front again' });
   assert.deepEqual(await where(), before);
-  // (the view's radio button: the ISE style interface's; the Silinx one has no views, #1149)
-  if (!await page.eval(() => document.documentElement.dataset.layout)) assert.equal(await page.eval(() => document.querySelector('input[name=view][value=sim]').checked), true);
   // a document closed stays closed; one whose file is gone is not reopened (no message)
   await page.eval(async () => { await window.SilinxApp.closeDoc(window.Silinx.docs.find((d) => d.id === 'impact')); });
   await page.eval(() => { const k = 'silinx.view.ViewPj'; const v = JSON.parse(localStorage.getItem(k)); v.open.push('file:src/gone.vhd'); localStorage.setItem(k, JSON.stringify(v)); });

@@ -622,8 +622,8 @@ uiTest('#3530 regression, standalone edition (file://): Sign in with GitHub… k
   await page.goto(pathToFileURL(html).href);
   await boot();
   await page.waitFor(() => document.documentElement.lang === 'pt' && window.Silinx.project?.name === 'SoloGit', [], { what: 'Portuguese, SoloGit' });
-  // (by its label where the menu is shown, the ISE style interface; by its English one where the harness runs it from the menus' definitions)
-  await page.menu('Ficheiro', 'Iniciar sessão no GitHub…').catch((e) => { if (/^no item/.test(e.message)) return page.menu('Ficheiro', 'Sign in with GitHub…'); throw e; });
+  // (by its English label: the harness runs it from the menus' definitions)
+  await page.menu('Ficheiro', 'Sign in with GitHub…');
   await page.waitDialog('Iniciar sessão no GitHub');
   assert.deepEqual(await page.eval(() => { const b = document.querySelector('.dlg-overlay .git-remember'); return [b.checked, b.disabled, b.title, b.parentElement.nextElementSibling.textContent]; }),
     [false, true, 'Um Silinx aberto de um ficheiro guarda a sessão só neste separador: todas as páginas abertas do disco podem ler o que este navegador guarda para ficheiros.',
@@ -1783,9 +1783,8 @@ uiTest('#3548 browser edition: no project bundle in the File menu (English, Port
   await page.goto(siteUrl);
   await boot();
   const pt = await fileMenu('Ficheiro');
-  // (translated where the menu bar is shown, the ISE style interface's: the Silinx one's items are its definition's)
-  const shown = await page.eval(() => !!document.querySelector('#menubar .item')?.getClientRects().length);
-  const [imp, exp] = shown ? ['Importar Projeto…', 'Exportar Projeto (.zip)…'] : ['Import Project…', 'Export Project (.zip)…'];
+  // (the Silinx interface's items are its definition's: in English)
+  const [imp, exp] = ['Import Project…', 'Export Project (.zip)…'];
   assert.ok(pt.includes(imp) && pt.includes(exp), pt.join(' | '));
   assert.deepEqual(pt.filter((l) => /bundle|pacote/i.test(l)), []);
   assert.equal(pt.length, en.length);

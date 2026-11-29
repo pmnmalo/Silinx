@@ -1,7 +1,7 @@
-// UI: a viewer follows what the owner does, not only its files (#4002, part 1), two participants in one test, in both
-// interfaces: the owner's Design pane (the row selected, a row collapsed), its simulation (the viewer's page runs it
-// again, its own, from the same files: the same SSim in front), its documents closed, its view (the ISE style
-// interface: the Simulation view) or its task (the Silinx interface: Simulate); the viewer's own click in the Design
+// UI: a viewer follows what the owner does, not only its files (#4002, part 1), two participants in one test:
+// the owner's Design pane (the row selected, a row collapsed), its simulation (the viewer's page runs it
+// again, its own, from the same files: the same SSim in front), its documents closed, its task (Simulate);
+// the viewer's own click in the Design
 // pane is browsing alone, the owner's selection then not followed, Follow <owner> follows it again; in Portuguese (the
 // presence's labels). No warnings at either page.
 import { before, after } from 'node:test';
@@ -14,7 +14,6 @@ after(async () => { await env?.teardown?.(); });
 const E = () => env;
 
 const warnings = async (page) => (await page.consoleText()).split('\n').map((l) => l.trim()).filter((l) => /^(WARNING|AVISO|ERROR|ERRO)/.test(l));
-const tasks = (page) => page.eval(() => document.documentElement.dataset.layout === 'tasks');
 // a participant opens a link in a page of their own (pt: in Portuguese)
 async function join(link, name, { pt = false } = {}) {
   const p = await env.newPage(env.server.url);
@@ -43,11 +42,11 @@ const presence = (page) => page.eval(() => document.querySelector('.collab-prese
 uiTest('#4002 a viewer follows the owner\'s Design pane, simulation, documents and view or task; its own click is browsing alone; Follow Ana again', E, async (page) => {
   await makeProject(env, { name: 'GatesAct', template: 'gates' });
   await page.openProject('GatesAct');
-  if (await tasks(page)) await page.leftTab('design');
+  await page.leftTab('design');
   const link = await shareNow(page);
   const fp = await join(link, 'Rui');
   try {
-    if (await tasks(fp)) await fp.waitFor(() => document.documentElement.dataset.task === 'edit', [], { what: 'Design, as the owner' });
+    await fp.waitFor(() => document.documentElement.dataset.task === 'edit', [], { what: 'Design, as the owner' });
     // the owner selects a module: the viewer's Design pane selects it too (its Processes the module's)
     const key = await rowKey(page, 'gates');
     await page.click(`#hier .row[data-key="${key}"] .lbl`);
@@ -84,14 +83,9 @@ uiTest('#4002 a viewer follows the owner\'s Design pane, simulation, documents a
     // the owner closes it: closed at the viewer's
     await page.eval(() => window.SilinxApp.closeDoc(window.SilinxApp.findDoc('isim:tb_gates')));
     await fp.waitFor(() => !window.SilinxApp.findDoc('isim:tb_gates'), [], { what: 'the SSim closed' });
-    // the owner's view (the ISE style interface) or task (the Silinx interface)
-    if (await tasks(page)) {
-      await page.click('#task-switch .task-btn[data-task="sim"]');
-      await fp.waitFor(() => document.documentElement.dataset.task === 'sim', [], { what: 'Simulate, as the owner' });
-    } else {
-      await page.click('input[name=view][value=sim]');
-      await fp.waitFor(() => window.SilinxApp.S.view === 'sim' && document.querySelector('input[name=view][value=sim]').checked, [], { what: 'the Simulation view, as the owner' });
-    }
+    // the owner's task
+    await page.click('#task-switch .task-btn[data-task="sim"]');
+    await fp.waitFor(() => document.documentElement.dataset.task === 'sim', [], { what: 'Simulate, as the owner' });
     assert.deepEqual(await warnings(fp), []);
     assert.deepEqual(await warnings(page), []);
     assert.deepEqual(fp.errors, []);
@@ -101,11 +95,11 @@ uiTest('#4002 a viewer follows the owner\'s Design pane, simulation, documents a
 uiTest('#4002 in Portuguese: the viewer follows the owner\'s selection; its own click browses alone (Seguir Ana), Seguir Ana follows again', E, async (page) => {
   await makeProject(env, { name: 'GatesActPt', template: 'gates' });
   await page.openProject('GatesActPt');
-  if (await tasks(page)) await page.leftTab('design');
+  await page.leftTab('design');
   const link = await shareNow(page);
   const fp = await join(link, 'Rui', { pt: true });
   try {
-    if (await tasks(fp)) await fp.waitFor(() => document.documentElement.dataset.task === 'edit', [], { what: 'Design, as the owner' });
+    await fp.waitFor(() => document.documentElement.dataset.task === 'edit', [], { what: 'Design, as the owner' });
     const key = await rowKey(page, 'gates');
     await page.click(`#hier .row[data-key="${key}"] .lbl`);
     await fp.waitFor((k) => window.SilinxApp.S.selKey === k, [key], { what: 'the owner\'s selection followed' });
@@ -129,11 +123,11 @@ uiTest('#4002 in Portuguese: the viewer follows the owner\'s selection; its own 
 uiTest('#5541 a viewer\'s press on a row while the owner selects another: browsing alone, its row selected, the owner\'s not followed', E, async (page) => {
   await makeProject(env, { name: 'GatesPress', template: 'gates' });
   await page.openProject('GatesPress');
-  if (await tasks(page)) await page.leftTab('design');
+  await page.leftTab('design');
   const link = await shareNow(page);
   const fp = await join(link, 'Rui');
   try {
-    if (await tasks(fp)) await fp.waitFor(() => document.documentElement.dataset.task === 'edit', [], { what: 'Design, as the owner' });
+    await fp.waitFor(() => document.documentElement.dataset.task === 'edit', [], { what: 'Design, as the owner' });
     const key = await rowKey(page, 'gates');
     await page.click(`#hier .row[data-key="${key}"] .lbl`);
     await fp.waitFor((k) => window.SilinxApp.S.selKey === k && document.querySelector('#hier .row.sel')?.dataset.key === k, [key], { what: 'the owner\'s selection followed' });

@@ -112,14 +112,11 @@ uiTest('#2887 a tab dragged between two others, clicked, closed, cancelled, move
   await page.waitFor(() => window.Silinx.docs.filter((d) => /^file:src\//.test(d.id)).map((d) => d.title).join() === 'c.vhd,b.vhd,a.vhd', [], { what: 'c first' });
 
   // Simulate and back: Design's order as it was
-  const tasks = await page.eval(() => document.documentElement.dataset.layout === 'tasks');
   await open(page, 'sim/tb_a.vhd', { task: 'sim' });
-  if (tasks) {
-    await page.waitFor(() => document.documentElement.dataset.task === 'sim', [], { what: 'Simulate' });
-    assert.deepEqual(await rows(page), { one: ['tb_a.vhd*'] });
-    await page.click('#task-switch .task-btn[data-task="edit"]');
-    await page.waitFor(() => document.documentElement.dataset.task === 'edit', [], { what: 'Design' });
-  } else { await page.setView('sim'); await page.setView('impl'); }
+  await page.waitFor(() => document.documentElement.dataset.task === 'sim', [], { what: 'Simulate' });
+  assert.deepEqual(await rows(page), { one: ['tb_a.vhd*'] });
+  await page.click('#task-switch .task-btn[data-task="edit"]');
+  await page.waitFor(() => document.documentElement.dataset.task === 'edit', [], { what: 'Design' });
   assert.deepEqual((await rows(page)).one.map((t) => t.replace(/\*$/, '')).filter((t) => t !== 'tb_a.vhd'), ['c.vhd', 'b.vhd', 'a.vhd']);
   await page.eval(() => window.SilinxApp.activateDoc(window.Silinx.docs.find((d) => d.title === 'b.vhd')));
 

@@ -389,31 +389,27 @@ end rtl;
 // #918: the status line (t = … ns · … cycles · … kHz (…% of real time)) at the bar's end was flex-basis 0 with no minimum
 // width: at some window widths the controls left it a few pixels or none, and it disappeared; now it takes a row of its
 // own then, the whole line shown (no ellipsis), in every interface
-uiTest('#918 board emulator: its status line whole at every window width (a row of its own when the controls leave no room), in every interface', E, async (page) => {
+uiTest('#918 board emulator: its status line whole at every window width (a row of its own when the controls leave no room)', E, async (page) => {
   await emulatorProject(page, 'EmuStat', 'basys2', { 'src/cnt.vhd': EMU_COUNT }, 'cnt');
   await page.waitFor(() => /^t = .* cycles .* kHz \(.*% of real time\)$/.test(document.querySelector('.doc:not([hidden]) .emu .stat')?.textContent || ''), [], { what: 'the status line' });
   const cut = [];
   // (the Silinx interface: the Tasks one, its Emulate, #1149)
-  for (const ui of ['ise', 'silinx']) {
-    await page.eval(async (u) => (await import('/js/silinx.js')).setInterface(u), ui);
-    if (ui === 'silinx') { await page.waitFor(() => document.documentElement.dataset.layout === 'tasks'); await page.click('#task-switch .task-btn[data-task="emu"]'); }
-    for (let w = 600; w <= 1920; w += 20) {
-      await page.setViewport(w, 900);
-      // (a narrow screen's drawer, over the document, closed)
-      await page.eval(async () => { (await import('/js/narrow.js')).setDrawer(false, { remember: false }); });
-      await page.eval(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
-      const st = await page.eval(() => {
-        // (the emulator's status line, its last line, in both interfaces, #2763, #3920)
-        const e = document.querySelector('.doc:not([hidden]) .emu > .doc-status > .stat');
-        const r = e.getBoundingClientRect();
-        const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
-        return { whole: r.width > 0 && e.scrollWidth <= e.clientWidth + 1, inside: r.left >= 0 && r.right <= innerWidth, seen: !!hit && e.contains(hit) };
-      });
-      if (!st.whole || !st.inside || !st.seen) cut.push(`${ui} ${w} px: ${JSON.stringify(st)}`);
-    }
+  await page.click('#task-switch .task-btn[data-task="emu"]');
+  for (let w = 600; w <= 1920; w += 20) {
+    await page.setViewport(w, 900);
+    // (a narrow screen's drawer, over the document, closed)
+    await page.eval(async () => { (await import('/js/narrow.js')).setDrawer(false, { remember: false }); });
+    await page.eval(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+    const st = await page.eval(() => {
+      // (the emulator's status line, its last line, #2763, #3920)
+      const e = document.querySelector('.doc:not([hidden]) .emu > .doc-status > .stat');
+      const r = e.getBoundingClientRect();
+      const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+      return { whole: r.width > 0 && e.scrollWidth <= e.clientWidth + 1, inside: r.left >= 0 && r.right <= innerWidth, seen: !!hit && e.contains(hit) };
+    });
+    if (!st.whole || !st.inside || !st.seen) cut.push(`${w} px: ${JSON.stringify(st)}`);
   }
   assert.deepEqual(cut, [], 'the whole status line, inside the window, not covered');
-  await page.eval(async () => (await import('/js/silinx.js')).setInterface('silinx'));
   await page.setViewport(1366, 768);
 }, { timeout: 300000, build: { commit: 'abc1234', date: '2026-10-21 12:00' } });
 

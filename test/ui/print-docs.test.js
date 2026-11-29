@@ -100,28 +100,26 @@ uiTest('#1509 any other document prints a copy of what it shows (the Design Summ
   assert.match(html, /Device Utilization Summary/);
   assert.doesNotMatch(html, /<button/, 'no buttons');
   // the dark theme (the Silinx interface): the page is light, the drawings' styles read in the light theme
-  if (await page.eval(() => document.documentElement.dataset.ui === 'silinx')) {
-    const snapshot = () => page.eval(async () => {
-      const { svgSnapshot } = await import('/js/print.js');
-      const svg = document.querySelector('.doc:not([hidden]) .se-svg');
-      return svgSnapshot(svg, svg.querySelector('g'), { l: 0, t: 0, r: 400, b: 300 }, ['.se-sheet']).svg;
-    });
-    await page.eval(() => window.SilinxApp.openFile('src/gates.sch.json'));
-    await page.waitFor(() => window.Silinx.active?.schEditor && document.querySelector('.doc:not([hidden]) .se-svg [data-kind=sym]'), [], { what: 'the schematic' });
-    await page.eval(async () => (await import('/js/silinx.js')).setTheme('light'));
-    const light = await snapshot();
-    await page.eval(async () => (await import('/js/silinx.js')).setTheme('dark'));
-    assert.equal(await page.eval(() => document.documentElement.dataset.theme), 'dark');
-    assert.equal(await snapshot(), light, 'the same drawing in the dark theme');
-    assert.equal(await page.eval(() => document.documentElement.dataset.theme), 'dark', 'the theme put back');
-    await page.eval(() => window.SilinxApp.openSummary());
-    await page.waitFor(() => window.Silinx.active?.id === 'summary');
-    await page.click('#toolbar .tb-btn[data-cmd=print]');
-    await confirmPrint(page);
-    html = await printed(page, 2);
-    assert.match(html, /^<html data-ui="silinx" data-theme="light"/);
-    await page.eval(async () => (await import('/js/silinx.js')).setTheme('system'));
-  }
+  const snapshot = () => page.eval(async () => {
+    const { svgSnapshot } = await import('/js/print.js');
+    const svg = document.querySelector('.doc:not([hidden]) .se-svg');
+    return svgSnapshot(svg, svg.querySelector('g'), { l: 0, t: 0, r: 400, b: 300 }, ['.se-sheet']).svg;
+  });
+  await page.eval(() => window.SilinxApp.openFile('src/gates.sch.json'));
+  await page.waitFor(() => window.Silinx.active?.schEditor && document.querySelector('.doc:not([hidden]) .se-svg [data-kind=sym]'), [], { what: 'the schematic' });
+  await page.eval(async () => (await import('/js/silinx.js')).setTheme('light'));
+  const light = await snapshot();
+  await page.eval(async () => (await import('/js/silinx.js')).setTheme('dark'));
+  assert.equal(await page.eval(() => document.documentElement.dataset.theme), 'dark');
+  assert.equal(await snapshot(), light, 'the same drawing in the dark theme');
+  assert.equal(await page.eval(() => document.documentElement.dataset.theme), 'dark', 'the theme put back');
+  await page.eval(() => window.SilinxApp.openSummary());
+  await page.waitFor(() => window.Silinx.active?.id === 'summary');
+  await page.click('#toolbar .tb-btn[data-cmd=print]');
+  await confirmPrint(page);
+  html = await printed(page, 2);
+  assert.match(html, /^<html data-ui="silinx" data-theme="light"/);
+  await page.eval(async () => (await import('/js/silinx.js')).setTheme('system'));
   assert.doesNotMatch(await page.consoleText(), /WARNING|ERROR/);
 });
 

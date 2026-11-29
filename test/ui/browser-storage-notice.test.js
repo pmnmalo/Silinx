@@ -1,8 +1,8 @@
 // UI: the browser edition's notice that the projects are kept in the browser's storage (#4957), in red (the theme's
-// --error-fg: clearing the browser's data loses them): the New Project wizard's, the Start page's Where Projects Are Kept
-// and the status line's Storage; not in red once the projects are in a workspace folder on the disk (a fake one: the
-// real picker cannot be driven headless). In Portuguese too; no warning, no error. (The interface: SILINX_UI_INTERFACE;
-// the server's own wizard, its workspace folder, has no such notice: test/ui/wizard*.)
+// --error-fg: clearing the browser's data loses them): the New Project wizard's, the Start page's Where Projects Are Kept;
+// not in red once the projects are in a workspace folder on the disk (a fake one: the real picker cannot be driven
+// headless). In Portuguese too; no warning, no error. (The server's own wizard, its workspace folder, has no such
+// notice: test/ui/wizard*.)
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
@@ -38,8 +38,6 @@ const notices = async (page) => {
   await page.eval(RED);
   return page.eval(() => ({
     start: window.__red(document.querySelector('#start-page .start-storage .entry')),
-    // (the status line: the ISE style interface's; the Silinx one has none, #1039)
-    status: document.getElementById('status-storage')?.getClientRects().length ? window.__red(document.getElementById('status-storage')) : null,
   }));
 };
 const EN = { file: 'File', item: 'New Project…', cancel: 'Cancel' }, PT = { file: 'Ficheiro', item: 'Novo Projeto…', cancel: 'Cancelar' };
@@ -62,12 +60,10 @@ const boot = async (page) => {
 };
 const problems = async (page) => (await page.consoleText()).split('\n').filter((l) => /^(WARNING|ERROR)/.test(l));
 
-uiTest('#4957 browser edition: the projects kept in the browser\'s storage said in red (the wizard, the Start page, the status line), in Portuguese too', E, async (page) => {
+uiTest('#4957 browser edition: the projects kept in the browser\'s storage said in red (the wizard, the Start page), in Portuguese too', E, async (page) => {
   await boot(page);
-  const bar = !await page.eval(() => document.documentElement.dataset.layout);
   const st = await notices(page);
   assert.deepEqual(st.start, { text: 'In this browser\'s storage.', red: true, cls: true });
-  if (bar) assert.deepEqual(st.status, { text: 'Storage: this browser', red: true, cls: true });
   assert.deepEqual(await wizardHint(page), { text: 'Projects are kept in this browser\'s storage (File ▸ Open Workspace Folder… keeps them in a folder on the disk).', red: true, cls: true });
   assert.deepEqual(await problems(page), []);
   // in Portuguese: the same notices, translated, still in red
@@ -75,7 +71,6 @@ uiTest('#4957 browser edition: the projects kept in the browser\'s storage said 
   await boot(page);
   const pt = await notices(page);
   assert.deepEqual(pt.start, { text: 'No armazenamento deste navegador.', red: true, cls: true });
-  if (bar) assert.deepEqual(pt.status, { text: 'Armazenamento: este navegador', red: true, cls: true });
   assert.deepEqual(await wizardHint(page, PT), { text: 'Os projetos ficam guardados neste browser (File ▸ Open Workspace Folder… guarda-os numa pasta do disco).', red: true, cls: true });
   assert.deepEqual(await problems(page), []);
 }, { url: () => 'about:blank', timeout: 180000 });
@@ -90,7 +85,6 @@ uiTest('#4957 browser edition: the projects in a workspace folder on the disk: n
   await page.waitFor(() => /In the folder/.test(document.querySelector('#start-page .start-storage')?.textContent || ''));
   const st = await notices(page);
   assert.deepEqual(st.start, { text: 'In the folder Silinx-projects on the disk.', red: false, cls: false });
-  if (st.status) assert.deepEqual(st.status, { text: 'Storage: folder Silinx-projects', red: false, cls: false });
   assert.deepEqual(await wizardHint(page), { text: 'Projects are kept in the folder Silinx-projects on the disk (File ▸ Open Workspace Folder… to change it).', red: false, cls: false });
   assert.deepEqual(await problems(page), []);
 }, { url: () => 'about:blank', skip: chromeOnly, timeout: 180000 });

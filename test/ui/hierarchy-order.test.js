@@ -1,6 +1,5 @@
 // UI (#3819): the Design pane's roots in natural order: x_1, x_2, x_10 (not x_1, x_10, x_2), the Implementation view's
-// top first; the Simulation view's (the ISE style interface's) and Simulate's test bench choice (the Silinx interface's)
-// alike; a module's instances by their names too (u_10, u_2, u_1 written: u_1, u_2, u_10). Both interfaces; no warnings.
+// top first; Simulate's test bench choice (the Silinx interface's) alike; a module's instances by their names too (u_10, u_2, u_1 written: u_1, u_2, u_10). No warnings.
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { setupUi, uiTest, makeProject } from './harness.js';
@@ -41,26 +40,15 @@ uiTest('#3819 the Design pane\'s roots in natural order (x_2 before x_10), the t
   await page.leftTab('design');
   await page.waitFor((n) => document.querySelectorAll('#hier .row').length >= n, [IMPL.length], { what: 'the hierarchy' });
   assert.deepEqual(await rows(page), IMPL);
-  if (await page.eval(() => document.documentElement.dataset.layout === 'tasks')) {
-    // the Silinx interface: Simulate's choice, the test benches then the design's modules (its top first), in natural order
-    await page.click('#task-switch .task-btn[data-task="sim"]');
-    const want = ['tb_1', 'tb_2', 'tb_10', 'top', 'x_1', 'x_2', 'x_10', 'y_1', 'y_2', 'y_10'];
-    const got = await page.waitFor((n) => {
-      const o = [...(document.getElementById('task-bench')?.options || [])].filter((x) => x.value && !x.disabled).map((x) => x.value);
-      return o.length === n ? o : null;
-    }, [want.length], { what: 'the test bench choice' });
-    assert.deepEqual(got, want);
-    await page.click('#task-switch .task-btn[data-task="edit"]');
-  } else {
-    await page.click('input[name=view][value=sim]');
-    await page.waitFor(() => window.Silinx.view === 'sim', [], { what: 'the Simulation view' });
-    const SIM = ['tb_1', '  uut - top', '    u_1 - x_1', '    u_2 - x_2', '    u_10 - x_10', 'tb_2', '  uut - top', '    u_1 - x_1', '    u_2 - x_2', '    u_10 - x_10',
-      'tb_10', '  uut - top', '    u_1 - x_1', '    u_2 - x_2', '    u_10 - x_10', 'y_1', 'y_2', 'y_10'];
-    await page.waitFor((n) => document.querySelectorAll('#hier .row').length >= n, [SIM.length], { what: 'the Simulation hierarchy' });
-    assert.deepEqual(await rows(page), SIM);
-    await page.click('input[name=view][value=impl]');
-    await page.waitFor(() => window.Silinx.view === 'impl', [], { what: 'the Implementation view' });
-  }
+  // the Silinx interface: Simulate's choice, the test benches then the design's modules (its top first), in natural order
+  await page.click('#task-switch .task-btn[data-task="sim"]');
+  const want = ['tb_1', 'tb_2', 'tb_10', 'top', 'x_1', 'x_2', 'x_10', 'y_1', 'y_2', 'y_10'];
+  const got = await page.waitFor((n) => {
+    const o = [...(document.getElementById('task-bench')?.options || [])].filter((x) => x.value && !x.disabled).map((x) => x.value);
+    return o.length === n ? o : null;
+  }, [want.length], { what: 'the test bench choice' });
+  assert.deepEqual(got, want);
+  await page.click('#task-switch .task-btn[data-task="edit"]');
   // another top: first, the others after it in natural order
   await page.treeRow('#hier', 'y_10', { right: true, exact: true });
   await page.waitForSelector('body > .menu-popup');

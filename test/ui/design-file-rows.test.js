@@ -2,8 +2,7 @@
 // editor, a .hex as text, as an FPGA's memory images), its icon is its kind's (C, H, ASM, PY, HEX, LD, DAT…: an HDL
 // file's VHD / V, a constraints file's UCF) on the row and on its tab, its tip the kind's name. A PIC24's and an
 // Arduino's node, a Pico's and an ESP32's Board projects, a Zynq's PS, an FPGA node's constraints, an FPGA Board
-// project's constraints (the reference); in Portuguese. The console's warnings and errors none. Both interfaces
-// (SILINX_UI_INTERFACE=ise).
+// project's constraints (the reference); in Portuguese. The console's warnings and errors none.
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { setupUi, uiTest, makeProject } from './harness.js';
@@ -96,17 +95,10 @@ uiTest('#6126 an FPGA Board project (the reference): its constraints file\'s UCF
   const want = { 'gates.ucf': ['ucf', 'Implementation Constraints File'], 'rom.mem': ['srcMem', 'Memory Initialization File (.mem)'], 'rom.hex': ['srcHex', 'Memory Image'] };
   await makeProject(env, { name: 'RowsFpga', template: 'gates', files: { 'src/rom.mem': '00\n01\n', 'src/rom.hex': '00\n' } });
   await page.openProject('RowsFpga');
-  if (await page.eval(() => document.documentElement.dataset.layout === 'tasks')) {
-    // (the Silinx interface: the flow's files are the Implementation task's list, not the Design pane's rows, #4591)
-    await page.waitFor(() => document.querySelectorAll('.task-flow-files .row[data-file]').length >= 3, [], { what: 'the flow\'s files' });
-    const got = await page.eval(() => Object.fromEntries([...document.querySelectorAll('.task-flow-files .row[data-file]')].map((r) => [r.querySelector('.lbl').textContent, [r.querySelector('.ico').dataset.ico, r.getAttribute('title')]])));
-    assert.deepEqual(got, want);
-    return;
-  }
-  // (the ISE style interface: under the top module)
-  await page.leftTab('design');
-  await page.waitFor((ns) => ns.every((n) => [...document.querySelectorAll('#hier .row .lbl')].some((l) => l.textContent.trim() === n)), [Object.keys(want)], { what: 'the flow\'s files' });
-  await check(page, want);
+  // (the Silinx interface: the flow's files are the Implementation task's list, not the Design pane's rows, #4591)
+  await page.waitFor(() => document.querySelectorAll('.task-flow-files .row[data-file]').length >= 3, [], { what: 'the flow\'s files' });
+  const got = await page.eval(() => Object.fromEntries([...document.querySelectorAll('.task-flow-files .row[data-file]')].map((r) => [r.querySelector('.lbl').textContent, [r.querySelector('.ico').dataset.ico, r.getAttribute('title')]])));
+  assert.deepEqual(got, want);
 });
 
 uiTest('#6315 a circuit whose description has two lines (lock-circuit\'s synchroniser): its IC no row of the Design pane', E, async (page) => {

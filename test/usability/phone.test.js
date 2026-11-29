@@ -1,14 +1,13 @@
 // Usability (#5206, phase 6): a phone's screen (390 × 844, touch: #5121, web/js/phone.js), the sessions of phases 1, 3
 // and 5 as a person has them there, by a finger: the uart example's module opened by a double tap on its Design row
 // (the Document pane, read only: a tap and a key change nothing), its bench simulated (the Silinx interface's Simulate
-// task, the ISE style's Simulation view and More tools ▸ Simulate) and its waves by touch (a tap places the cursor, a
+// task) and its waves by touch (a tap places the cursor, a
 // pinch zooms, two fingers scroll the time: the values at the cursor the reference simulator's, lib/wave-kit.js), its
 // board emulated (its switches and buttons' strip, BTN0 tapped: its message; a line typed in the Serial terminal: its
 // echo; the terminal, LEDs and display the design's simulation's, lib/board-ref.js); the lock example's drawings read
 // (the state diagram, the ASM chart, the Petri net, the schematic: each opened by a double tap, panned by two fingers,
 // zoomed by a pinch, a finger dragged on it changing nothing). The panes switched by the bar at the bottom; the
-// console's lines exactly at every step. In both interfaces (SILINX_UI_INTERFACE=ise) and in Portuguese
-// (SILINX_USABILITY_LANG=pt).
+// console's lines exactly at every step. In Portuguese too (SILINX_USABILITY_LANG=pt).
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { setupUi, uiTest, makeProject } from '../ui/harness.js';
@@ -30,7 +29,6 @@ const E = () => env;
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const frame = (page) => page.eval(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => r(true)))));
 const PHONE = [390, 844];
-const tasks = (page) => page.eval(() => document.documentElement.dataset.layout === 'tasks');
 const pane = (page) => page.eval(() => document.documentElement.dataset.pane);
 const near = (a, b, tol, what) => assert.ok(Math.abs(a - b) <= tol, `${what}: ${a} is not ${b} ± ${tol}`);
 const box = (page, sel) => page.eval((s) => { const r = document.querySelector(s).getBoundingClientRect(); return { x: r.left, y: r.top, w: r.width, h: r.height }; }, sel);
@@ -52,7 +50,7 @@ async function phoneProject(page, example, name) {
 /** A Design row opened by a double tap (the Panels pane first): its document in front, the Document pane shown. */
 async function openRow(page, T, label, id) {
   if (await pane(page) !== 'side') await T.pane('side');
-  if (await tasks(page) && await page.eval(() => document.documentElement.dataset.task !== 'edit')) await T.tap('#task-tabs .task-btn[data-task="edit"]');
+  if (await page.eval(() => document.documentElement.dataset.task !== 'edit')) await T.tap('#task-tabs .task-btn[data-task="edit"]');
   await T.doubleTap('#hier .row .lbl', { text: label });
   await page.waitFor((d) => window.Silinx.active?.id === d && document.documentElement.dataset.pane === 'doc', [id], { what: `${id} in front, the Document pane` });
   await frame(page);
@@ -62,7 +60,7 @@ async function openRow(page, T, label, id) {
 const parsed = (tb) => [...['uart_rx', 'uart_tx', 'debounce', 'sevenseg', 'uart'].map((f) => `Parsing VHDL file "src/${f}.vhd" into library work`), ...(tb ? ['Parsing VHDL file "sim/tb_uart.vhd" into library work'] : [])];
 // the bench simulated: its Check Syntax, the model built, SSim's first lines (the Silinx interface's Simulate: the
 // bench tapped its top first)
-const UART_SIM = (silinx) => [...(silinx ? ["Top-level simulation module set to 'tb_uart'."] : []), 'Started : "Behavioral Check Syntax".', ...parsed(true), 'Elaborating top module <tb_uart>: 41 signals, 19 processes.', 'Process "Check Syntax" completed successfully',
+const UART_SIM = ["Top-level simulation module set to 'tb_uart'.", 'Started : "Behavioral Check Syntax".', ...parsed(true), 'Elaborating top module <tb_uart>: 41 signals, 19 processes.', 'Process "Check Syntax" completed successfully',
   'Started : "Simulate Behavioral Model".', "Building simulation model for top 'tb_uart'...", 'Simulation model ready: 41 signals, 19 processes. Launching SSim view.',
   'SSim (Silinx behavioural simulator)', 'Time resolution is 1 ps', 'Simulator is doing circuit initialization process.', 'Finished circuit initialization process.', 'SSim> run 1 us'];
 // the emulator on a phone: Check Syntax, the event-driven engine by default, its serial terminal not on it; then
@@ -79,7 +77,6 @@ const BIT = Math.floor(50e6 / 9600);
 
 uiTest('usability: phone: the uart: its module read only, its bench simulated and its waves by touch, its board emulated by touch (BTN0\'s message, a line typed); the console\'s lines exact', E, async (page) => {
   const { T, lines } = await phoneProject(page, 'uart', 'UsabPhoneUart');
-  const silinx = await tasks(page);
   // the module opened by a double tap: read only, its notice; a tap in its text and a key change nothing
   await openRow(page, T, 'uart', 'file:src/uart.vhd');
   const [notice] = await tr(page, ['Read-only on a phone']);
@@ -91,22 +88,14 @@ uiTest('usability: phone: the uart: its module read only, its bench simulated an
   assert.deepEqual(await page.eval(() => [window.Silinx.active.editor.getValue(), !!window.Silinx.active.dirty]), [text, false]);
   await lines([]);
 
-  // its bench simulated: the Silinx interface's Simulate (its side panel, the bench tapped), the ISE style's Simulation
-  // view, the bench's row, More tools ▸ Simulate Behavioral Model
-  if (silinx) {
-    await T.tap('#task-tabs .task-btn[data-task="sim"]');
-    await page.waitFor(() => document.documentElement.dataset.pane === 'side' && document.querySelector('#task-sim-panel .task-sim-bench .row'), [], { what: 'Simulate\'s side panel' });
-    await T.tap('#task-sim-panel .task-sim-bench .row .lbl', { text: 'tb_uart' });
-  } else {
-    await T.pane('side');
-    await T.tap('input[name=view][value=sim]');
-    await T.tap('#hier .row .lbl', { text: 'tb_uart' });
-    await T.more((await tr(page, ['Simulate Behavioral Model']))[0]);
-  }
+  // its bench simulated: the Silinx interface's Simulate (its side panel, the bench tapped)
+  await T.tap('#task-tabs .task-btn[data-task="sim"]');
+  await page.waitFor(() => document.documentElement.dataset.pane === 'side' && document.querySelector('#task-sim-panel .task-sim-bench .row'), [], { what: 'Simulate\'s side panel' });
+  await T.tap('#task-sim-panel .task-sim-bench .row .lbl', { text: 'tb_uart' });
   await page.waitFor(() => /^isim:/.test(window.Silinx.active?.id || '') && window.Silinx.active.view && !window.Silinx.active.view.state.running
     && document.documentElement.dataset.pane === 'doc', [], { what: 'the bench simulated, its waves the Document pane', timeout: 60000 });
   await sleep(300);
-  await lines(UART_SIM(silinx));
+  await lines(UART_SIM);
   const files = Object.entries(await diskFiles(env, 'UsabPhoneUart')).map(([path, t]) => ({ path, text: t }));
   const ref = waveReference(files, 'tb_uart', await page.eval(() => window.Silinx.active.view.state.now ?? window.Silinx.active.view.sim?.now));
   const s = new Session(page, env, { file: FILE, title: 'phone: uart: the waves', hdl: false, kit: waveKit(ref) });
@@ -133,13 +122,10 @@ uiTest('usability: phone: the uart: its module read only, its bench simulated an
   await T.pane('console');
   assert.deepEqual(await page.eval(() => [document.getElementById('warn-count').textContent, document.getElementById('err-count').textContent]), ['', '']);
 
-  // the board emulated: the Silinx interface's Emulate (its side panel: Emulate), the ISE style's More tools ▸
-  // Emulate Behavioral Model
-  if (silinx) {
-    await T.tap('#task-tabs .task-btn[data-task="emu"]');
-    await page.waitFor(() => document.documentElement.dataset.pane === 'side', [], { what: 'Emulate\'s side panel' });
-    await T.doubleTap('#task-emu-panel li[data-proc="emulate"] > .row');   // (its tree's Emulate: a bar's button above it before #5939)
-  } else await T.more((await tr(page, ['Emulate Behavioral Model']))[0]);
+  // the board emulated: the Silinx interface's Emulate (its side panel: Emulate)
+  await T.tap('#task-tabs .task-btn[data-task="emu"]');
+  await page.waitFor(() => document.documentElement.dataset.pane === 'side', [], { what: 'Emulate\'s side panel' });
+  await T.doubleTap('#task-emu-panel li[data-proc="emulate"] > .row');   // (its tree's Emulate: a bar's button above it before #5939)
   await page.waitFor(() => window.Silinx.active?.id === 'emulator' && window.Silinx.active.view?.outputs && document.documentElement.dataset.pane === 'doc', [], { what: 'the emulator running, the Document pane', timeout: 120000 });
   await sleep(1500);
   await lines(UART_EVENT);

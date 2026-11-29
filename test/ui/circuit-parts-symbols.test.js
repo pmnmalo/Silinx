@@ -2,7 +2,7 @@
 // Symbols' standard (#4113): IEEE Std 91-1984's distinctive shapes by default (the 7400's NAND a D: an arc, no box, the
 // 7432's OR a shield), IEC 60617-12's boxes once it is chosen, drawn again at once with the circuit open; back to the
 // shapes. (Its images were kept by part type alone: the first standard drawn stayed.) The other parts as they are. No
-// warnings. Both interfaces.
+// warnings.
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { setupUi, uiTest, makeProject } from './harness.js';
@@ -14,20 +14,15 @@ after(async () => { await env?.teardown?.(); });
 const E = () => env;
 const ED = '.doc:not([hidden]) .circuit-editor';
 
-/** Settings ▸ Schematic Symbols (View ▸ in the ISE style interface), `pick` clicked. */
+/** Settings ▸ Schematic Symbols, `pick` clicked. */
 async function chooseSymbols(page, pick) {
   await page.closeMenus();
-  const ise = await page.eval(() => document.documentElement.dataset.ui === 'ise');
-  let items;
-  if (ise) items = await page.openMenu('View');
-  else {
-    await page.click('#settings-btn');
-    await page.waitForSelector('body > .menu-popup .mi');
-    items = await page.eval(() => [...document.querySelectorAll('body > .menu-popup:not(.sub) > .mi .lbl')].map((l) => ({ label: l.textContent })));
-  }
+  await page.click('#settings-btn');
+  await page.waitForSelector('body > .menu-popup .mi');
+  const items = await page.eval(() => [...document.querySelectorAll('body > .menu-popup:not(.sub) > .mi .lbl')].map((l) => ({ label: l.textContent })));
   const idx = items.findIndex((x) => x.label === 'Schematic Symbols');
   assert.ok(idx >= 0, items.map((x) => x.label).join(' | '));
-  await page.hover(await page.point(ise ? 'body > .menu-popup > .mi' : 'body > .menu-popup:not(.sub) > .mi', { index: idx }));
+  await page.hover(await page.point('body > .menu-popup:not(.sub) > .mi', { index: idx }));
   await page.waitForSelector('.menu-popup.sub .mi');
   const subs = await page.eval(() => [...document.querySelectorAll('.menu-popup.sub .mi .lbl')].map((l) => l.textContent));
   await page.click('.menu-popup.sub .mi', { index: subs.indexOf(pick) });

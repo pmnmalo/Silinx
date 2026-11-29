@@ -1,5 +1,5 @@
 // UI: the notation of the Boolean expressions shown (#3915): Electronics / Engineering when none is set; chosen in the
-// Settings (Settings ▸ Boolean Notation; View ▸ Boolean Notation in the ISE style interface), kept in the browser; the
+// Settings (Settings ▸ Boolean Notation), kept in the browser; the
 // truth table's results and K-map groups in it (the map shown, #4057), its ⋮ menu a notation of its own (#3939, saved with it; the Settings' by default); a state diagram's transition table in
 // it, drawn again when it changes; its arcs' conditions as typed (#4888; the Engineering notation's slash NOTs as bars,
 // #4417), its Properties box and its edit in place text, never an overbar kept; the menu in Portuguese.
@@ -31,20 +31,15 @@ const asm = (() => {
   return JSON.stringify(a, null, 2);
 })();
 
-/** Settings ▸ Boolean Notation (View ▸ in the ISE style interface): its items [label, checked]; `pick` clicked. */
+/** Settings ▸ Boolean Notation: its items [label, checked]; `pick` clicked. */
 async function notationMenu(page, pick) {
   await page.closeMenus();
-  const ise = await page.eval(() => document.documentElement.dataset.ui === 'ise');
-  let items;
-  if (ise) items = await page.openMenu((await page.eval(async () => (await import('/js/i18n.js')).getLanguage())) === 'pt' ? 'Ver' : 'View');
-  else {
-    await page.click('#settings-btn');
-    await page.waitForSelector('body > .menu-popup .mi');
-    items = await page.eval(() => [...document.querySelectorAll('body > .menu-popup:not(.sub) > .mi .lbl')].map((l) => ({ label: l.textContent })));
-  }
+  await page.click('#settings-btn');
+  await page.waitForSelector('body > .menu-popup .mi');
+  const items = await page.eval(() => [...document.querySelectorAll('body > .menu-popup:not(.sub) > .mi .lbl')].map((l) => ({ label: l.textContent })));
   const idx = items.findIndex((x) => /^(Boolean Notation|Notação Booleana)$/.test(x.label));
   assert.ok(idx >= 0, items.map((x) => x.label).join(' | '));
-  await page.hover(await page.point(ise ? 'body > .menu-popup > .mi' : 'body > .menu-popup:not(.sub) > .mi', { index: idx }));
+  await page.hover(await page.point('body > .menu-popup:not(.sub) > .mi', { index: idx }));
   await page.waitForSelector('.menu-popup.sub .mi');
   const subs = await page.eval(() => [...document.querySelectorAll('.menu-popup.sub .mi')].map((r) => [r.querySelector('.lbl').textContent, r.querySelector('.chk')?.textContent === '✓']));
   if (pick) await page.click('.menu-popup.sub .mi', { index: subs.findIndex(([l]) => l === pick) });

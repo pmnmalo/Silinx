@@ -2,7 +2,7 @@
 // GitHub sign-in, Open from GitHub Repository…), not Design, Files, Libraries, Teaching (#4577); Start active, its page only;
 // a project opened brings the others back, on the tab last chosen, and closing it leaves the Start and Collaboration tabs again (the Silinx interface: on its Design page, #1171); an FPGA
 // project and a design and simulation one (#3780); on a narrow screen (the drawer, the Silinx interface's activity bar
-// with its Start icon); the local server and the browser edition; in both interfaces (SILINX_UI_INTERFACE); no warnings.
+// with its Start icon); the local server and the browser edition; no warnings.
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { setupUi, uiTest, makeProject } from './harness.js';
@@ -55,7 +55,7 @@ uiTest('#4257 #4322 #4619 no project: the Start and Collaboration tabs, the Star
   await close(page);
   assert.deepEqual(await side(page), NONE);
   // opened again: on Files, the tab last chosen (the Silinx interface's layout by tasks: its Design page, #1171)
-  const chosen = await page.eval(() => (document.documentElement.dataset.layout === 'tasks' ? 'design' : 'files'));
+  const chosen = 'design';
   await open(page, 'TabsFpga');
   assert.deepEqual(await side(page), { row: true, tabs: all, active: chosen, pages: [chosen] });
   // a design and simulation project (never opened: nothing of its own kept): its tabs too, the same tab

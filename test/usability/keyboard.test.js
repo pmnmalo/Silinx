@@ -6,7 +6,7 @@
 // by its keys (+, -, F), a state renamed and a condition edited in its transition table (Tab, Enter), Check (Tab,
 // Enter), Edit ▸ Undo and Redo; the gates' bench simulated from the menus and its waves read by the keys (↓ a row, → and
 // ← its changes, + zoom, M a marker, F the full view), the values at the cursor the reference simulator's. The console's
-// lines exactly. In both interfaces (SILINX_UI_INTERFACE=ise) and in Portuguese (SILINX_USABILITY_LANG=pt).
+// lines exactly. In Portuguese too (SILINX_USABILITY_LANG=pt).
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { setupUi, uiTest, makeProject, readWs } from '../ui/harness.js';
@@ -160,7 +160,7 @@ uiTest('usability: keyboard: the traffic\'s state diagram: opened from the Desig
 
 // the gates' bench simulated: its Check Syntax, the model built, SSim's lines (the Silinx interface's Simulate: the bench
 // its top first)
-const GATES_SIM = (silinx) => [...(silinx ? ["Top-level simulation module set to 'tb_gates'."] : []), 'Started : "Behavioral Check Syntax".',
+const GATES_SIM = ["Top-level simulation module set to 'tb_gates'.", 'Started : "Behavioral Check Syntax".',
   'Parsing VHDL file "src/gates.vhd" into library work', 'Parsing VHDL file "sim/tb_gates.vhd" into library work', 'Elaborating top module <tb_gates>: 22 signals, 22 processes.',
   'Process "Check Syntax" completed successfully', 'Started : "Simulate Behavioral Model".', "Building simulation model for top 'tb_gates'...",
   'Simulation model ready: 22 signals, 22 processes. Launching SSim view.', 'SSim (Silinx behavioural simulator)', 'Time resolution is 1 ps',
@@ -168,23 +168,16 @@ const GATES_SIM = (silinx) => [...(silinx ? ["Top-level simulation module set to
 
 uiTest('usability: keyboard: the gates\' bench simulated from the menus, its waves read by the keys (a row, its changes, zoom, a marker, the full view); no mouse', E, async (page) => {
   const { K, lines } = await keyProject(page, 'UsabKeyWaves', { template: 'gates' });
-  // the ISE style: View ▸ Simulation, the bench's row (↓), Process ▸ Simulate Behavioral Model; the Silinx interface:
   // the Simulate task's button (Tab, Enter), its panel's Simulate tb_gates
-  if (await page.eval(() => document.documentElement.dataset.layout === 'tasks')) {
-    await K.tabTo('#task-switch .task-btn[data-task="sim"]');
-    await page.key('Enter');
-    const [simL] = await tr(page, ['Simulate tb_gates']);
-    await page.waitFor((l) => [...document.querySelectorAll('#task-sim-panel [role=button]')].some((b) => (b.getAttribute('aria-label') || b.title || b.textContent).trim() === l), [simL], { what: simL });
-    await K.tabTo('#task-sim-panel [role=button]', { text: simL });
-    await page.key('Enter');
-  } else {
-    await K.menuEn('View', 'Simulation');
-    await K.treeTo('tb_gates');
-    await K.menuEn('Process', 'Simulate Behavioral Model');
-  }
+  await K.tabTo('#task-switch .task-btn[data-task="sim"]');
+  await page.key('Enter');
+  const [simL] = await tr(page, ['Simulate tb_gates']);
+  await page.waitFor((l) => [...document.querySelectorAll('#task-sim-panel [role=button]')].some((b) => (b.getAttribute('aria-label') || b.title || b.textContent).trim() === l), [simL], { what: simL });
+  await K.tabTo('#task-sim-panel [role=button]', { text: simL });
+  await page.key('Enter');
   await page.waitFor(() => /^isim:/.test(window.Silinx.active?.id || '') && window.Silinx.active.view && !window.Silinx.active.view.state.running, [], { what: 'the bench simulated', timeout: 60000 });
   await sleep(300);
-  await lines(GATES_SIM(await page.eval(() => document.documentElement.dataset.layout === 'tasks')));
+  await lines(GATES_SIM);
   const files = Object.entries(await diskFiles(env, 'UsabKeyWaves')).map(([path, text]) => ({ path, text }));
   const ref = waveReference(files, 'tb_gates', await page.eval(() => window.Silinx.active.view.state.now ?? window.Silinx.active.view.sim?.now));
   const s = new Session(page, env, { file: FILE, title: 'keyboard: gates: the waves', hdl: false, kit: waveKit(ref) });

@@ -4,7 +4,7 @@
 // its document or, with none yet, its side panel; a new error or warning (the start-up checks') marks the Console
 // button until the console is shown or none is left; the page never scrolls sideways; at 768 px (a tablet in portrait)
 // no bar, the narrow screen's layout.
-// In both interfaces (SILINX_UI_INTERFACE) and in Portuguese.
+// In Portuguese.
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { setupUi, uiTest, makeProject } from './harness.js';
@@ -39,7 +39,6 @@ async function noWarnings(page) {
 for (const [w, h] of [[375, 812], [430, 932]]) {
   uiTest(`#5121 phone ${w}×${h}: one pane at a time, the whole width, switched by taps; a project, a document, the console`, E, async (page) => {
     await page.setViewport(w, h);
-    const silinx = await page.eval(() => document.documentElement.dataset.ui === 'silinx');
     // the Start page: the side panel, the whole width; no document, no console, no drawer button nor splitters. The
     // start-up checks' warnings (no ISE, no programmer here) in the Warnings tab until a project opens (#339): the
     // Console button marked
@@ -79,17 +78,15 @@ for (const [w, h] of [[375, 812], [430, 932]]) {
     assert.ok(await shown(page, '#hier') && !(await shown(page, '#center')));
     await tapPane(page, 'doc');
     assert.equal((await box(page, `${DOC} .se-canvas`)).width, canvas.width);
-    if (silinx) {
-      // Simulate, nothing simulated yet: its side panel, where it starts (#5121's fourth phase: test/ui/phone-sim.test.js);
-      // Design again: the pane kept
-      await page.tap('#task-tabs .task-btn[data-task="sim"]');
-      await page.waitFor(() => document.documentElement.dataset.task === 'sim', [], { what: 'Simulate' });
-      assert.deepEqual(await panes(page), { pane: 'side', buttons: ['Panels', 'Document', 'Console'], pressed: ['side'], news: [], sideScroll: false });
-      await tapPane(page, 'console');
-      await page.tap('#task-tabs .task-btn[data-task="edit"]');
-      await page.waitFor(() => document.documentElement.dataset.task === 'edit', [], { what: 'Design' });
-      assert.deepEqual(await panes(page), { pane: 'console', buttons: ['Panels', 'Document', 'Console'], pressed: ['console'], news: [], sideScroll: false });
-    }
+    // Simulate, nothing simulated yet: its side panel, where it starts (#5121's fourth phase: test/ui/phone-sim.test.js);
+    // Design again: the pane kept
+    await page.tap('#task-tabs .task-btn[data-task="sim"]');
+    await page.waitFor(() => document.documentElement.dataset.task === 'sim', [], { what: 'Simulate' });
+    assert.deepEqual(await panes(page), { pane: 'side', buttons: ['Panels', 'Document', 'Console'], pressed: ['side'], news: [], sideScroll: false });
+    await tapPane(page, 'console');
+    await page.tap('#task-tabs .task-btn[data-task="edit"]');
+    await page.waitFor(() => document.documentElement.dataset.task === 'edit', [], { what: 'Design' });
+    assert.deepEqual(await panes(page), { pane: 'console', buttons: ['Panels', 'Document', 'Console'], pressed: ['console'], news: [], sideScroll: false });
     // a tablet in portrait: no bar, the narrow screen's layout (the document and the console together)
     await page.setViewport(768, 1024);
     await page.waitFor(() => !document.getElementById('phone-panes').getClientRects().length, [], { what: 'the bar hidden' });

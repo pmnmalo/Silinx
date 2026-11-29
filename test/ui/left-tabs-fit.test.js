@@ -1,7 +1,7 @@
 // UI (#4625, web/js/left-tabs-fit.js): the side panel's tabs with no project open, Start and Collaboration (#4619), both
-// whole (their icon and name shown) and sharing the row's width, in both interfaces (SILINX_UI_INTERFACE); a panel too
-// narrow for both names: the tabs as with a project (the Silinx interface: the active one's name alone; the ISE style: the
-// other's name cut), whole again once wide; Collaboration chosen: the same; in Portuguese; a project opened: the tabs as
+// whole (their icon and name shown) and sharing the row's width; a panel too
+// narrow for both names: the tabs as with a project (the Silinx interface: the active one's name alone),
+// whole again once wide; Collaboration chosen: the same; in Portuguese; a project opened: the tabs as
 // they were (none sharing the row), closed: both whole again; no warnings.
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
@@ -45,21 +45,19 @@ uiTest('#4625 no project: the Start and Collaboration tabs both whole, sharing t
   await page.setViewport(1366, 768);
   await page.eval(() => window.SilinxApp.closeProject?.());
   await page.waitFor(() => !window.Silinx.project && document.documentElement.hasAttribute('data-no-project'), [], { what: 'no project' });
-  const silinx = await page.eval(() => document.documentElement.dataset.ui === 'silinx');
   const wide = await page.eval(() => Math.round(document.getElementById('left').getBoundingClientRect().width));
   await both(page, ['Start', 'Collaboration'], 'the default panel');
-  // a panel too narrow for both names (120 px; the ISE style, whose tabs not sharing the row keep their own widths, 90:
-  // both names fitted whole in 120 with Linux's fonts): the tabs as with a project, the active one's name alone (the
-  // other: its icon, the Silinx interface; its name cut, the ISE style)
-  await setWidth(page, silinx ? 120 : 90);
+  // a panel too narrow for both names (120 px): the tabs as with a project, the active one's name alone (the other: its
+  // icon)
+  await setWidth(page, 120);
   await page.waitFor(() => !document.getElementById('left-tabs').hasAttribute('data-fit'), [], { what: 'not sharing the row' });
   const narrow = await row(page);
   assert.deepEqual(narrow.tabs.map((t) => [t.page, t.name]), [['start', 'Start'], ['collab', null]]);
-  if (silinx) assert.ok(narrow.tabs[0].w > narrow.tabs[1].w, `the active one wider (${narrow.tabs.map((t) => t.w)})`);
+  assert.ok(narrow.tabs[0].w > narrow.tabs[1].w, `the active one wider (${narrow.tabs.map((t) => t.w)})`);
   // Collaboration chosen there: its name, the Start tab's icon (the Silinx interface)
   await page.click('#left-tabs .tab[data-page=collab]');
   await page.waitFor(() => !document.querySelector('.left-page[data-page=collab]').hidden, [], { what: 'the Collaboration page' });
-  if (silinx) assert.deepEqual((await row(page)).tabs.map((t) => [t.page, t.name]), [['start', null], ['collab', 'Collaboration']]);
+  assert.deepEqual((await row(page)).tabs.map((t) => [t.page, t.name]), [['start', null], ['collab', 'Collaboration']]);
   // wide again: both whole, the Collaboration tab active
   await page.eval(() => { const l = document.getElementById('left'); l.style.width = ''; l.style.minWidth = ''; });
   await page.waitFor((x) => Math.round(document.getElementById('left').getBoundingClientRect().width) === x, [wide], { what: 'the panel as it was' });

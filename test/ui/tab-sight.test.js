@@ -1,7 +1,7 @@
 // UI (#3304): the tab of the document in use in sight. More tabs than fit in the strip, the split's two sides each with
 // more than fit in its row: a click in a document (the one in front, after its row was scrolled away; the other side's)
 // makes its tab the active one, inside its row's visible part; so does a change of view (the Tasks interface's
-// Simulate / Design / Implement, the ISE style's Implementation / Simulation) and a resize of the window. No warnings.
+// Simulate / Design / Implement) and a resize of the window. No warnings.
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { setupUi, uiTest, makeProject, toggleSplitEditor } from './harness.js';
@@ -56,12 +56,10 @@ uiTest('#3304 the document in use: its tab active and in sight after a click (bo
   }
 
   // the views: away and back, the rows scrolled away
-  const tasks = await page.eval(() => document.documentElement.dataset.layout === 'tasks');
-  const views = tasks ? ['sim', 'edit'] : ['sim', 'impl'];
+  const views = ['sim', 'edit'];
   for (const v of views) {
     await scrollAway(page);
-    if (tasks) await page.click(`.task-btn[data-task="${v}"]`);
-    else await page.click(`input[name=view][value="${v}"]`);
+    await page.click(`.task-btn[data-task="${v}"]`);
     await settle(page);
     // (a view with none of its documents open shows no tabs)
     const s = await state(page);

@@ -1,7 +1,7 @@
 // UI (#5619): the System Emulator's Basys2 push-buttons as the Board Emulator's. It runs once ready, as the Board Emulator
 // (it opened paused, and a button let go, held until the design saw a real press, stayed pressed); BTN0 clicked: lit, then
 // let go (its input back to 0) once the design saw it, its message sent once; at 1/100 of real time the press lasts 100 ms
-// of the user's time, 1 ms of the board's, not 100 ms of the board's (10 s): measured in the board's time. Both interfaces.
+// of the user's time, 1 ms of the board's, not 100 ms of the board's (10 s): measured in the board's time.
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { setupUi, uiTest, makeProject } from './harness.js';
@@ -30,7 +30,7 @@ uiTest('#5619 the System Emulator\'s BTN0: running once ready; clicked, let go o
   await page.openProject('SysButtons');
   await page.waitFor(() => window.SilinxApp.S.project?.name === 'SysButtons' && window.SilinxApp.S.modules?.length, [], { what: 'the project' });
   // (in the Emulate task, as from its tree: a document of another task is not shown, and held, #5276)
-  if (process.env.SILINX_UI_INTERFACE !== 'ise') await page.click('#task-switch .task-btn[data-task="emu"]');
+  await page.click('#task-switch .task-btn[data-task="emu"]');
   // (the FPGA alone, its UART's other end a terminal: BTN0's message there)
   await page.eval(async () => (await import('/js/system-emu-open.js')).openSystemEmulator('uart_avr.sys.json', null, { nodes: ['fpga'] }));
   await page.waitFor((e) => document.querySelector(e)?.getClientRects().length > 0, [EMU], { what: 'the System Emulator shown', timeout: 60000 });

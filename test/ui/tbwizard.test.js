@@ -73,7 +73,7 @@ uiTest('Test Bench Wizard: exhaustive test of a combinational adder, expected va
   assert.match(await page.eval(() => document.querySelector('.dlg-overlay pre').textContent), /Vectors: 32[\s\S]*Expected values: 32 vector/);
   await next(page, null);
   await page.waitNoDialog();
-  await page.waitFor(() => (document.documentElement.dataset.layout === 'tasks' ? window.Silinx.project.simTop === 'tb_adder' : window.Silinx.view === 'sim' && window.Silinx.sel?.module === 'tb_adder') && window.Silinx.project.files.some((f) => f.path === 'sim/tb_adder.vhd' && f.role === 'sim'));
+  await page.waitFor(() => window.Silinx.project.simTop === 'tb_adder' && window.Silinx.project.files.some((f) => f.path === 'sim/tb_adder.vhd' && f.role === 'sim'));
   assert.match(await readWs(env, 'TbwAdd', 'sim/tb_adder.vhd'), /constant VEXP/);
   assert.match(await simulateAll(page, 'tb_adder'), /TEST PASSED: 32 vector/);
 });
@@ -99,7 +99,7 @@ uiTest('Test Bench Wizard: sequential counter (Verilog) with clock and reset, ve
   assert.match(await page.eval(() => document.querySelector('.dlg-overlay pre').textContent), /Clock: clk, 20 ns[\s\S]*Reset: rst, active '1'[\s\S]*Vectors: 4/);
   await next(page, null);
   await page.waitNoDialog();
-  await page.waitFor(() => (document.documentElement.dataset.layout === 'tasks' ? window.Silinx.project.simTop === 'tb_counter' : window.Silinx.view === 'sim' && window.Silinx.sel?.module === 'tb_counter'));
+  await page.waitFor(() => window.Silinx.project.simTop === 'tb_counter');
   const out = await simulateAll(page, 'tb_counter');
   assert.match(out, /vector 2: en=0 -> expected 101, got 010/);
   assert.match(out, /TEST FAILED: 1 of 4/);
@@ -126,11 +126,11 @@ uiTest('New Source ▸ Test Bench in VHDL and in Verilog, Module (HDL) in Verilo
     await page.waitNoDialog();
   };
   await newSource('Test Bench', 'tb_skel', 'vhdl');
-  await page.waitFor(() => (document.documentElement.dataset.layout === 'tasks' ? window.Silinx.project.simTop === 'tb_skel' : window.Silinx.view === 'sim' && window.Silinx.sel?.module === 'tb_skel') && window.Silinx.project.files.some((f) => f.path === 'sim/tb_skel.vhd' && f.role === 'sim'), [], { what: 'tb_skel registered' });
+  await page.waitFor(() => window.Silinx.project.simTop === 'tb_skel' && window.Silinx.project.files.some((f) => f.path === 'sim/tb_skel.vhd' && f.role === 'sim'), [], { what: 'tb_skel registered' });
   const pj = JSON.parse(await readWs(env, 'TbwNs', 'silinx.json'));
   assert.ok(pj.files.some((f) => f.path === 'sim/tb_skel.vhd' && f.role === 'sim'), JSON.stringify(pj.files));
   await newSource('Test Bench', 'tb_skel_v', 'verilog');
-  await page.waitFor(() => (document.documentElement.dataset.layout === 'tasks' ? window.Silinx.project.simTop === 'tb_skel_v' : window.Silinx.view === 'sim' && window.Silinx.sel?.module === 'tb_skel_v') && window.Silinx.project.files.some((f) => f.path === 'sim/tb_skel_v.v' && f.role === 'sim'), [], { what: 'tb_skel_v registered' });
+  await page.waitFor(() => window.Silinx.project.simTop === 'tb_skel_v' && window.Silinx.project.files.some((f) => f.path === 'sim/tb_skel_v.v' && f.role === 'sim'), [], { what: 'tb_skel_v registered' });
   assert.match(await readWs(env, 'TbwNs', 'sim/tb_skel_v.v'), /module tb_skel_v;/);
   await newSource('Module (HDL)', 'blk', 'verilog');
   await page.waitFor(() => window.Silinx.project.files.some((f) => f.path === 'src/blk.v' && f.role === 'design'), [], { what: 'src/blk.v registered' });
@@ -138,18 +138,10 @@ uiTest('New Source ▸ Test Bench in VHDL and in Verilog, Module (HDL) in Verilo
   // no simulation top: the new test bench is selected in the Simulation view (Simulate runs it), and
   // neither the Project menu nor the right-click menu offers a "simulation top" (the Silinx interface: no views, the
   // new test bench the one Simulate runs, #1161)
-  const silinx = await page.eval(() => document.documentElement.dataset.layout === 'tasks');
-  if (silinx) assert.equal(await page.eval(() => window.Silinx.project.simTop), 'tb_skel_v');
-  else assert.equal(await page.eval(() => document.querySelector('#hier .row.sel .lbl')?.textContent), 'tb_skel_v');
+  assert.equal(await page.eval(() => window.Silinx.project.simTop), 'tb_skel_v');
   const simItems = await page.openMenu('Project');
   assert.ok(!simItems.some((i) => /Top/.test(i.label)), simItems.map((i) => i.label).join(' | '));
   await page.key('Escape');
-  if (!silinx) {
-    await page.rightClick('#hier .row.sel');
-    await page.waitForSelector('body > .menu-popup');
-    assert.doesNotMatch(await page.eval(() => document.querySelector('body > .menu-popup').innerText), /Simulation Top|Top Module/);
-    await page.key('Escape');
-  }
   await page.setView('impl');
   // the Project menu has no separate test bench wizard entry any more
   const items = await page.openMenu('Project');
@@ -169,7 +161,7 @@ uiTest('Test Bench Wizard: "No vectors" makes a skeleton (clock, reset, the modu
   assert.match(await page.eval(() => document.querySelector('.dlg-overlay pre').textContent), /Vectors: none/);
   await next(page, null);
   await page.waitNoDialog();
-  await page.waitFor(() => (document.documentElement.dataset.layout === 'tasks' ? window.Silinx.project.simTop === 'tb_counter' : window.Silinx.view === 'sim' && window.Silinx.sel?.module === 'tb_counter'), [], { what: 'tb_counter selected in the Simulation view' });
+  await page.waitFor(() => window.Silinx.project.simTop === 'tb_counter', [], { what: 'tb_counter selected in the Simulation view' });
   const text = await readWs(env, 'TbwNone', 'sim/tb_counter.vhd');
   assert.match(text, /stimulus: set the inputs, wait, check the outputs/);
   assert.doesNotMatch(text, /VIN/);

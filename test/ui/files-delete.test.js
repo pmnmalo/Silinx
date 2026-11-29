@@ -1,9 +1,9 @@
 // UI: the Files page.
 // #1215: Delete File… in a file's menu, in the project or not: asked first (Cancel keeps it), its editor closed, out
 // of the project (the UCF: no constraints file), moved to the workspace's .trash (#3364), said in the console; in
-// Portuguese; both interfaces.
+// Portuguese.
 // #1214: Tasks ▸ Design ▸ Files has Add to Project… (the folder's files not in the project, chosen and added) and
-// Add Copy to Project… (Import Source, #1501) above the list; none in the ISE style interface. No warnings.
+// Add Copy to Project… (Import Source, #1501) above the list. No warnings.
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
@@ -90,7 +90,7 @@ uiTest('#1215 Files: Delete File… moves a file to the workspace\'s .trash (#33
 });
 
 // #1214, #5939: the Files page's Add to Project… (the folder's files not in the project) and Add Copy to Project… in its
-// files' and folders' menus (a bar above the list before #5939, the Silinx interface's only), in both interfaces
+// files' and folders' menus (a bar above the list before #5939)
 uiTest('#1214 #5939 Files: Add to Project… and Add Copy to Project… in a file\'s and a folder\'s menu, no bar; Portuguese', E, async (page) => {
   await makeProject(env, { name: 'AddPj', top: 'a', files: { 'src/a.vhd': A, 'src/b.v': B } });
   await page.setViewport(1366, 768);
@@ -98,7 +98,7 @@ uiTest('#1214 #5939 Files: Add to Project… and Add Copy to Project… in a fil
   await page.leftTab('files');
   await page.waitFor(() => !!document.querySelector('#files-page tr[data-file="src/a.vhd"]'), [], { what: 'the Files page' });
   assert.equal(await page.eval(() => document.getElementById('task-files-bar')), null);
-  const IMPORT = await page.eval(() => (document.documentElement.dataset.layout === 'tasks' ? 'Import Source' : 'Add Copy of Source'));
+  const IMPORT = 'Import Source';   // (#1501)
   // a file's menu: its own items, then Add to Project… and Add Copy to Project…
   const items = await fileMenu(page, 'src/a.vhd');
   await page.closeMenus();
@@ -129,7 +129,7 @@ uiTest('#1214 #5939 Files: Add to Project… and Add Copy to Project… in a fil
   await page.dialogButton('OK');
   await page.waitFor(() => window.Silinx.project.files.some((f) => f.path === 'src/b.v'), [], { what: 'added' });
   await page.waitConsole(/src\/b\.v added to the project\./);
-  // Add Copy to Project…: Import Source (Add Copy of Source in the ISE style, #1501)
+  // Add Copy to Project…: Import Source (#1501)
   await fileMenu(page, 'src/a.vhd', 'Add Copy to Project…');
   assert.equal(await page.waitDialog(IMPORT), IMPORT);
   await page.dialogButton('Cancel');

@@ -1,9 +1,8 @@
-// UI: Verify Equivalence (#3177, web/js/verify.js): a module's right-click Verify Equivalence… (both interfaces; the ISE
-// style's Simulation view has it in its Processes too) asks for the reference module (one named after the module
-// proposed) and the depth; checked in the page's Yosys worker (a structural proof, else ABC's: #3262); a difference: its messages in the console, the
+// UI: Verify Equivalence (#3177, web/js/verify.js): a module's right-click Verify Equivalence… asks
+// for the reference module (one named after the module proposed) and the depth; checked in the page's Yosys worker (a structural proof, else ABC's: #3262); a difference: its messages in the console, the
 // counterexample's test bench written into the project (sim/verify_cnt.vhd, a simulation source) and simulated, SSim
 // showing it, the same difference in its messages; an equivalent reference: proved; Portuguese. No warnings.
-// Verify Assertions (the same menu, the same Processes): the depth asked, the module's assertions proved; one that
+// Verify Assertions (the same menu): the depth asked, the module's assertions proved; one that
 // fails: the counterexample's test bench (the module alone) simulated, SSim reporting the assertion's own message.
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
@@ -13,7 +12,6 @@ let env;
 before(async () => { env = await setupUi(); });
 after(async () => { await env?.teardown?.(); });
 const E = () => env;
-const ISE = process.env.SILINX_UI_INTERFACE === 'ise';
 const noWarnings = (page) => assert.deepEqual(page.console.filter((c) => c.type === 'warning' || c.type === 'warn').map((c) => c.text), []);
 
 const CNT = `library ieee; use ieee.std_logic_1164.all; use ieee.numeric_std.all;
@@ -50,19 +48,9 @@ async function openVerify(page, label = 'Verify Equivalence…', mod = 'cnt') {
 }
 const lines = (page, from) => page.eval((f) => { const l = window.__console().split('\n'); return l.slice(l.lastIndexOf(f)); }, from);
 
-uiTest('#3177 Verify Equivalence: the reference asked, a counterexample simulated in SSim; proved; the ISE style\'s Processes; Portuguese', E, async (page) => {
+uiTest('#3177 Verify Equivalence: the reference asked, a counterexample simulated in SSim; proved; Portuguese', E, async (page) => {
   await makeProject(env, { name: 'VerifyUi', top: 'cnt', files: { 'src/cnt.vhd': CNT, 'sim/cnt_ref.v': REF('cnt_ref', '(c == 9) ? 0 : c + 1'), 'sim/hex.v': REF('hex', 'c + 1') } });
   await page.openProject('VerifyUi');
-  // the ISE style interface: the Simulation view's Processes have it too (the module a root there: no test bench yet)
-  if (ISE) {
-    await page.setView('sim');
-    await page.treeRow('#hier', 'cnt');
-    await page.treeRow('#procs', 'Verify Equivalence…', { dbl: true, exact: true });
-    assert.equal(await page.waitDialog(), 'Verify Equivalence');
-    await page.click('.dlg-buttons .btn', { text: 'Cancel' });
-    await page.waitNoDialog();
-    await page.setView('impl');
-  }
   const dlg = await openVerify(page);
   assert.deepEqual(dlg, { title: 'Verify Equivalence', labels: ['Proves that the module gives the outputs of the reference module for every input sequence, or shows the first clock cycle where they differ.',
     'Reference module:', 'Depth (clock cycles):', 'Time limit (s):'], options: ['cnt_ref', 'hex'], reference: 'cnt_ref', depth: '20', buttons: ['Verify', 'Cancel'] });
@@ -99,18 +87,9 @@ uiTest('#3177 Verify Equivalence: the reference asked, a counterexample simulate
 const ASSERT_CNT = CNT.replace('    if rising_edge(clk) then\n', '    if rising_edge(clk) then\n      assert c /= 9 report "c reached 9" severity error;\n');
 const SAT9 = CNT.replace(/cnt/g, 'sat9').replace("elsif en = '1' then", "elsif en = '1' and c /= 9 then").replace('  q <= std_logic_vector(c);', '  assert c <= 9 report "c above 9" severity error;\n  q <= std_logic_vector(c);');
 
-uiTest('#3177 Verify Assertions: the depth asked, an assertion that fails replayed in SSim, assertions proved; the ISE style\'s Processes; Portuguese', E, async (page) => {
+uiTest('#3177 Verify Assertions: the depth asked, an assertion that fails replayed in SSim, assertions proved; Portuguese', E, async (page) => {
   await makeProject(env, { name: 'AssertUi', top: 'cnt', files: { 'src/cnt.vhd': ASSERT_CNT, 'src/sat9.vhd': SAT9 } });
   await page.openProject('AssertUi');
-  if (ISE) {
-    await page.setView('sim');
-    await page.treeRow('#hier', 'cnt');
-    await page.treeRow('#procs', 'Verify Assertions…', { dbl: true, exact: true });
-    assert.equal(await page.waitDialog(), 'Verify Assertions');
-    await page.click('.dlg-buttons .btn', { text: 'Cancel' });
-    await page.waitNoDialog();
-    await page.setView('impl');
-  }
   const dlg = await openVerify(page, 'Verify Assertions…');
   assert.deepEqual(dlg, { title: 'Verify Assertions', labels: ['Proves that the module\'s assertions hold for every input sequence, or shows the first clock cycle where one fails.',
     'Depth (clock cycles):', 'Time limit (s):'], options: [], depth: '20', buttons: ['Verify', 'Cancel'] });

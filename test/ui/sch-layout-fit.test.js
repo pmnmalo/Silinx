@@ -2,8 +2,7 @@
 // document maximized or restored: the Tasks bar's buttons, a tab's double click, Ctrl/Cmd+Shift+Enter) zooms the
 // schematic in front to Full View: the editor (web/js/sch-editor.js), and the RTL / Technology viewer
 // (web/js/schematic-view.js) mounted alone. The reference: the drawing's own Zoom to Full View at the new size (a fit
-// again changes nothing), the zoom by hand undone. The ISE style interface has no such buttons: the signal itself
-// (web/js/layout-fit.js layoutToggled) does it there. No warnings.
+// again changes nothing), the zoom by hand undone. No warnings.
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { setupUi, uiTest, makeProject } from './harness.js';
@@ -53,37 +52,28 @@ uiTest('#1203 Schematic editor: Full View when the side panel, the messages or t
   await page.openProject('LayoutFit');
   await page.eval(() => window.SilinxApp.openSch('src/fitted.sch.json'));
   await page.waitFor((ed) => document.querySelectorAll(`${ed} svg .sym`).length === 2, [ED], { what: 'drawn' });
-  if (await page.eval(() => document.documentElement.dataset.layout === 'tasks')) {
-    const scale = async () => +(await transform(page)).match(/scale\(([\d.]+)\)/)[1];
-    for (const [what, act] of [['side panel hidden', '#task-view [data-act="side"]'], ['side panel shown', '#task-view [data-act="side"]'],
-      ['messages toggled', '#task-view [data-act="console"]'], ['messages toggled back', '#task-view [data-act="console"]'],
-      ['maximized', '#task-view [data-act="max"]'], ['restored', '#task-view [data-act="max"]']]) {
-      await zoomIn(page);
-      const t = await transform(page);
-      await page.click(act);
-      await waitFitted(page, what, t);
-    }
-    // a tab's double click and Ctrl/Cmd+Shift+Enter: maximized, restored
-    const s0 = await scale();
-    await zoomIn(page);
-    let t = await transform(page);
-    await page.eval(() => document.querySelector('#doc-tabs > .tab.active').dispatchEvent(new MouseEvent('dblclick', { bubbles: true })));
-    await waitFitted(page, 'maximized by the tab', t);
-    assert.equal(await page.eval(() => document.documentElement.dataset.max), 'on');
-    assert.ok(await scale() >= s0, 'more room: as large or larger');
-    await zoomIn(page);
-    t = await transform(page);
-    await page.eval(() => dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', ctrlKey: true, shiftKey: true, bubbles: true })));
-    await waitFitted(page, 'restored by the keys', t);
-    assert.notEqual(await page.eval(() => document.documentElement.dataset.max), 'on');
-  } else {
-    // the ISE style interface: no such buttons; the signal fits the drawing in front
-    assert.equal(await page.eval(() => document.querySelector('#task-bar')), null);
+  const scale = async () => +(await transform(page)).match(/scale\(([\d.]+)\)/)[1];
+  for (const [what, act] of [['side panel hidden', '#task-view [data-act="side"]'], ['side panel shown', '#task-view [data-act="side"]'],
+    ['messages toggled', '#task-view [data-act="console"]'], ['messages toggled back', '#task-view [data-act="console"]'],
+    ['maximized', '#task-view [data-act="max"]'], ['restored', '#task-view [data-act="max"]']]) {
     await zoomIn(page);
     const t = await transform(page);
-    await page.eval(async () => (await import('/js/layout-fit.js')).layoutToggled());
-    await waitFitted(page, 'the signal', t);
+    await page.click(act);
+    await waitFitted(page, what, t);
   }
+  // a tab's double click and Ctrl/Cmd+Shift+Enter: maximized, restored
+  const s0 = await scale();
+  await zoomIn(page);
+  let t = await transform(page);
+  await page.eval(() => document.querySelector('#doc-tabs > .tab.active').dispatchEvent(new MouseEvent('dblclick', { bubbles: true })));
+  await waitFitted(page, 'maximized by the tab', t);
+  assert.equal(await page.eval(() => document.documentElement.dataset.max), 'on');
+  assert.ok(await scale() >= s0, 'more room: as large or larger');
+  await zoomIn(page);
+  t = await transform(page);
+  await page.eval(() => dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', ctrlKey: true, shiftKey: true, bubbles: true })));
+  await waitFitted(page, 'restored by the keys', t);
+  assert.notEqual(await page.eval(() => document.documentElement.dataset.max), 'on');
   // the editor closed: it listens no more (no error on the next toggle)
   await page.eval(() => window.SilinxApp.closeDoc(window.Silinx.active));
   await page.eval(async () => (await import('/js/layout-fit.js')).layoutToggled());

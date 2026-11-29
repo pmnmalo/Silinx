@@ -14,10 +14,7 @@ import { TEXTS, untranslated } from './i18n-check.js';
 import { truthTableFromModule, schematicFromTable } from '../../core/logic.js';
 import { showKmap, groupsOf } from './tt-helpers.js';
 import { netlist, generateHdl } from '../../core/schdoc.js';
-const IMPORT = process.env.SILINX_UI_INTERFACE === 'ise' ? 'Add Copy of Source' : 'Import Source';   // (#1501)
-
-// a module's Create Test Bench (Wizard): the ISE style interface's only (the Tasks interface's test benches on its Test page, #1330)
-const TB = process.env.SILINX_UI_INTERFACE === 'ise' ? ['Create Test Bench (Wizard)…'] : [];
+const IMPORT = 'Import Source';   // (#1501)
 
 let env;
 before(async () => { env = await setupUi(); });
@@ -340,7 +337,7 @@ uiTest('Algebra from Module: a vector adder read into a table (exhaustive simula
   // a module is made from a truth table, not a truth table from a module: the module's menu has none (#220)
   await page.treeRow('#hier', 'add1', { right: true });
   assert.deepEqual(await page.waitFor(() => { const m = [...document.querySelectorAll('body > .menu-popup .mi')].map((i) => i.textContent.trim()); return m.length ? m : null; }), [
-    'Set as Top Module', 'Open', 'Rename…', 'Duplicate…', 'Remove…', 'Check Syntax', 'View RTL Schematic', 'Edit Symbol', 'Verify Equivalence…', 'Verify Assertions…', ...TB,
+    'Set as Top Module', 'Open', 'Rename…', 'Duplicate…', 'Remove…', 'Check Syntax', 'View RTL Schematic', 'Edit Symbol', 'Verify Equivalence…', 'Verify Assertions…',
     'Convert to Schematic (editable)…', 'Convert to State Machine (ASM)…', 'Convert to State Diagram (FSM)…',
     'New Source…', `${IMPORT}…`, 'Source Properties…',
   ]);
