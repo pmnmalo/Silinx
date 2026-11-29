@@ -342,8 +342,8 @@ uiTest('Petri Net Wizard (#208): New Source ▸ Petri Net ▸ Wizard > (#958), t
   await makeProject(env, { name: 'PnWiz', top: '' });
   await page.openProject('PnWiz');
   // New Source: one 'Petri Net' type; the Wizard > button of its File Name and Location page opens the wizard
-  await page.menu('Project', 'New Source…');
-  await page.waitDialog('New Source');
+  await page.menu('Project', 'Add Source…');
+  await page.waitDialog('Add Source');
   assert.deepEqual(await page.eval(() => [...document.querySelectorAll('.dlg-overlay .src-types .st')].map((e) => e.textContent.trim()).filter((t) => /Petri/.test(t))), ['Petri Net']);
   await page.dialogButton('Cancel');
   await page.waitNoDialog();

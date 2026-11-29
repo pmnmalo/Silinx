@@ -80,8 +80,8 @@ const diagRows = (page, file) => page.eval((f) => ['console-errors', 'console-wa
 uiTest('State diagram (FSM): New Source, states and transitions drawn and edited, tables, truth tables, linked HDL following it (read-only, #1176)', E, async (page) => {
   await makeProject(env, { name: 'FsmPj', files: { 'src/det.fsm.json': JSON.stringify(newFsm('det'), null, 2) } });
   await page.openProject('FsmPj');
-  await page.menu('Project', 'New Source…');
-  await page.waitDialog('New Source');
+  await page.menu('Project', 'Add Source…');
+  await page.waitDialog('Add Source');
   const types = await page.eval(() => [...document.querySelectorAll('.dlg-overlay .src-types .st')].map((e) => e.textContent.trim()));
   assert.equal(types.indexOf('Finite State Machine (FSM)') + 1, types.indexOf('Algorithmic State Machine (ASM)'), types.join(' | '));   // FSM listed just before ASM
   await page.dialogButton('Cancel');

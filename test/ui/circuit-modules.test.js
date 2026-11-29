@@ -35,8 +35,8 @@ uiTest('#4216 a circuit one row of the Design pane, its ICs none; the Test Bench
   }
   assert.deepEqual((await rows(page)).filter((r) => /sn74/.test(r)), []);
   // the Test Bench's module to test: the circuits
-  await page.menu('Project', 'New Source…');
-  await page.waitDialog('New Source');
+  await page.menu('Project', 'Add Source…');
+  await page.waitDialog('Add Source');
   await pickSourceType(page, 'Test Bench');
   await page.dialogButton('Next >');
   await waitNewSourcePage(page, 'File Name and Location');

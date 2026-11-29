@@ -53,8 +53,8 @@ uiTest('#4418 an editor adds, renames, removes and deletes sources: the owner\'s
     await ep.waitFor(() => window.Silinx?.project?.name === 'Srcs' && window.Silinx.startupChecked, [], { what: 'the project open', timeout: 30000 });
     await page.waitConsole(/^Rui edits your project "Srcs" with you\.$/m);
     // New Source… at the editor's (a module): on the owner's disk, in its project, in the owner's page
-    await ep.menu('Project', 'New Source…');
-    await ep.waitDialog('New Source');
+    await ep.menu('Project', 'Add Source…');
+    await ep.waitDialog('Add Source');
     await pickSourceType(ep, 'Module (HDL)');
     await ep.dialogButton('Next >');
     await waitNewSourcePage(ep, 'File Name and Location');

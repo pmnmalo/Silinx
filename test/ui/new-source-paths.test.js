@@ -61,8 +61,8 @@ const expectPage = async (page, t, i, what) => {
   if (i === 0) assert.equal(s.selected, t, `${what}: the type selected`);
 };
 const openNewSource = async (page) => {
-  await page.menu('Project', 'New Source…');
-  await page.waitDialog('New Source');
+  await page.menu('Project', 'Add Source…');
+  await page.waitDialog('Add Source');
   await waitNewSourcePage(page, 'Select Source Type');
 };
 const forward = async (page, title) => { await page.dialogButton('Next >'); await waitNewSourcePage(page, title); };

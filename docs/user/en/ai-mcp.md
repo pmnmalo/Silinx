@@ -31,7 +31,7 @@ Desktop, Claude Code, any client of the Model Context Protocol) over stdin / std
 module and the test bench, as *Set as Top Module*; the constraints from the board's pins, as *Update
 Constraints*; `unset_top`, as *Unset as Top Module*), `list_projects`, `project_info`, `read_file`, `write_file` (a drawing's HDL file made again from it, as its editor does),
 `list_devices` (the boards and devices), `set_design_properties` (its `mode`, as Project ▸ Change Mode…, down with `confirm`, [Project modes](modes.md); the board, the device, the synthesis tool, the Preferred Language (`vhdl-93`, `vhdl-2008` or `verilog`), its profile (finer than its mode), as
-*Design Properties*), `set_source_properties` (a drawing's language), `new_source` (every type of *New Source*: a module with its ports, a test
+*Design Properties*), `set_source_properties` (a drawing's language), `new_source` (every type of *Add Source*'s *New Source*: a module with its ports, a test
 bench, a package, a .mem, a C / C++ function, an empty drawing, a microcontroller's sketch, C, C++, assembly or Python file; the
 device's types only, a System's node by `node`), `clock_manager` and `block_memory` (the Clocking Wizard's DCM / PLL, the
 Block Memory wizard's RAM or ROM; a module of theirs made again with other settings), `xadc_wizard` (the XADC Wizard's module on a 7-series device, #5385), `test_bench_wizard` (a self-checking
@@ -51,7 +51,7 @@ a name; those kept on their own, as the project is saved and before every tool t
 version against now, its files and one file's change; the whole project or one file restored, the project before it
 kept as a version; in a project shared live, `follow_project`'s `version` lists the owner's versions and, with an
 editor's link, asks the owner to save or restore one), `import_source` (files of the exchange
-folder copied into a project, as *Import Source* / *Add Copy of Source* / *Import Test Bench*: the device's files only,
+folder copied into a project, as *Add Source*'s *Import Files* / *Add Copy to Project* / *Import Test Bench*: the device's files only,
 a System's node by `node`, in its folder), `find_in_project` (*Find in
 Project*: every source's lines and every drawing's texts; its Replace All), `open_in_editor` (*Open in VS Code*: a file at a
 line, or the project's folder, in the user's editor on this computer), `link` (by `action`: `make` and `open`, a project's

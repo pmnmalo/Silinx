@@ -29,8 +29,8 @@ uiTest('New Source: no Add to project checkbox on any type\'s File Name and Loca
   const setLang = (l) => page.eval(async (x) => { (await import('/js/i18n.js')).setLanguage(x); }, l);
   const missing = [];
   for (const t of TYPES) {
-    await page.menu('Project', 'New Source…');
-    await page.waitDialog('New Source');
+    await page.menu('Project', 'Add Source…');
+    await page.waitDialog('Add Source');
     await pickSourceType(page, t);
     await page.dialogButton('Next >');
     await waitNewSourcePage(page, 'File Name and Location');
@@ -52,8 +52,8 @@ uiTest('New Source: no Add to project checkbox on any type\'s File Name and Loca
   }
   assert.deepEqual(missing, []);
   // a source made through the page: in the project (a drawing, by its HDL file)
-  await page.menu('Project', 'New Source…');
-  await page.waitDialog('New Source');
+  await page.menu('Project', 'Add Source…');
+  await page.waitDialog('Add Source');
   await pickSourceType(page, 'Boolean Algebra');
   await page.dialogButton('Next >');
   await waitNewSourcePage(page, 'File Name and Location');

@@ -98,9 +98,9 @@ export const MENU_PARITY = {
   'View > Skin > Import Skin…': { view: VIEW },
   'View > Skin > Export Skin…': { view: VIEW },
   'View > Skin > Remove Skin…': { view: VIEW },
-  'Project > New Source…': ['new_source', 'clock_manager', 'block_memory', 'test_bench_wizard', 'constraints_wizard'],
+  // (New Source… and Import Source… in one, #6417: its New Source tab's tools, its Import Files tab's import_source)
+  'Project > Add Source…': ['new_source', 'clock_manager', 'block_memory', 'test_bench_wizard', 'constraints_wizard', 'import_source'],
   'Project > Add to Project…': ['add_to_project'],
-  'Project > Import Source…': ['import_source'],
   // (a source's or a file's copy, its modules renamed, #5862: rename_file's copy)
   'Project > Duplicate…': ['rename_file'],
   'Project > Set as Top Module': ['set_top'],

@@ -18,8 +18,8 @@ uiTest('New Source: Location build refused as the MCP refuses it, in English and
   await makeProject(env, { name: 'NsLoc', board: 'basys2' });
   await page.openProject('NsLoc');
   const before = await page.consoleText();
-  await page.menu('Project', 'New Source…');
-  await page.waitDialog('New Source');
+  await page.menu('Project', 'Add Source…');
+  await page.waitDialog('Add Source');
   await pickSourceType(page, 'Memory Initialization File (.mem)');
   await page.dialogButton('Next >');
   await waitNewSourcePage(page, 'File Name and Location');

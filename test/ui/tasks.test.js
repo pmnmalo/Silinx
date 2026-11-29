@@ -1326,7 +1326,7 @@ uiTest('#1309 #1384 #5939 Tasks ▸ Design: no bar under the tree, Close Project
     return { x: Math.round(t.left + 40), y: Math.round((rows.at(-1).getBoundingClientRect().bottom + t.bottom) / 2) }; });
   const menu = () => page.waitFor(() => { const m = [...document.querySelectorAll('body > .menu-popup .mi')].map((i) => i.textContent.trim()); return m.length ? m : null; }, [], { what: 'the context menu' });
   await page.rightClick(empty);
-  assert.deepEqual(await menu(), ['New Source…', 'Import Source…', 'Rename Project…', 'Close Project']);
+  assert.deepEqual(await menu(), ['Add Source…', 'Rename Project…', 'Close Project']);
   await page.closeMenus();
   await page.rightClick('#hier .row .lbl', { text: 'gates' });
   assert.ok((await menu()).includes('Rename…'), 'a module\'s menu');
@@ -1334,7 +1334,7 @@ uiTest('#1309 #1384 #5939 Tasks ▸ Design: no bar under the tree, Close Project
   // in Portuguese
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
   await page.rightClick(empty);
-  assert.deepEqual(await menu(), ['Nova Fonte…', 'Importar Fonte…', 'Mudar o Nome do Projeto…', 'Fechar Projeto']);
+  assert.deepEqual(await menu(), ['Adicionar Fonte…', 'Mudar o Nome do Projeto…', 'Fechar Projeto']);
   await page.closeMenus();
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en'));
   // the project's row's Close Project

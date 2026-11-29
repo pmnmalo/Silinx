@@ -67,7 +67,7 @@ export function renderHierarchy() {
   tree.append(root.li);
   // (the top row from the project's nodes, #5443: a design and simulation project's Design, #3780, its drawings and test
   // benches under it; an FPGA project's device; a System project's System row, its nodes' branches, #4700, #5414)
-  // (the device's row: its own menu, #5878: New Source…, Import Source…, I/O Pin Planning, Check Design, web/js/device-menu.js)
+  // (the device's row: its own menu, #5878: Add Source… (#6417), I/O Pin Planning, Check Design, web/js/device-menu.js)
   const top = topRow(treeItem, select, { dev, menu: e => deviceMenu(e) });
   const sysRow = top.fill ? top : null, devItem = top.item;
   root.ul.append(devItem.li);
@@ -304,7 +304,7 @@ export function treeItem({ label, meta, ico, title = null, open = false, onSelec
     el.addEventListener('contextmenu', e => { e.preventDefault(); e.stopPropagation(); if (inSelection(row)) return selectionMenu(e, row); selectRow(row, key, onSelect); b.context(e); });
     return el;
   });
-  // (a device's row: its [New] and [Import], #5873: New Source and Import Source for that device)
+  // (a device's row: its [Add Source], #5873, #6417: Add Source for that device)
   const acts = tags.map(t => {
     const el = h('button', { type: 'button', class: 'row-tag', tabindex: '-1', title: t.title, 'data-tag': t.id }, t.text);
     el.addEventListener('click', e => { e.stopPropagation(); selectRow(row, key, onSelect); t.run(); });
@@ -460,8 +460,7 @@ function moduleContextMenu(e, mod, file) {
     isSimView ? { label: 'Simulate Behavioral Model', action: () => runSimulation(mod) } : null,
     // (no Share Module… since #5897: Share Project… chooses the module and the view in its window)
     '-',
-    { label: 'New Source…', action: () => wiz.newSourceWizard() },
-    { label: `${wiz.addSourceTitle()}…`, action: () => wiz.addSourceDialog() },
+    { label: 'Add Source…', action: () => wiz.newSourceWizard() },   // (New Source and Import Source in one, #6417)
     '-',
     { label: 'Source Properties…', action: () => wiz.sourceProperties(file) },
   ].filter(Boolean), e.clientX, e.clientY);
@@ -547,8 +546,7 @@ export async function addFromFolderDialog() {
 export function projectContextMenu(e, extra = []) {
   popupMenu([
     ...extra, ...(extra.length ? ['-'] : []),
-    { label: 'New Source…', action: () => wiz.newSourceWizard() },
-    { label: `${wiz.addSourceTitle()}…`, action: () => wiz.addSourceDialog() },
+    { label: 'Add Source…', action: () => wiz.newSourceWizard() },   // (New Source and Import Source in one, #6417)
     projectEditorItem(),   // (its folder in the user's editor, #4017)
     // (Check Design: the top's Check Syntax; a System project's Check System; under the tree before, #5939)
     checkItem({ system: systemTop() ? shownSystem()?.file : null }),

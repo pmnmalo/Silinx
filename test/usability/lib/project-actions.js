@@ -73,7 +73,7 @@ export function projectActions(page, env) {
     /** Project ▸ New Source…: the type, Next >, its file name (and language), Next > through its pages (a module's
      *  ports typed in the blank row; a test bench's unit under test clicked), Finish; the file in the project. */
     async newSource({ type, name, lang, ports = [], uut, file, wizard }) {
-      const [projL, itemL, dlgL, nextL, finishL, fileL, typeL, uutL, wizL, wizardL] = await L(['Project', 'New Source…', 'New Source', 'Next >', 'Finish', 'File Name and Location', type, 'Associate Source', 'Wizard >', wizard || 'Wizard']);
+      const [projL, itemL, dlgL, nextL, finishL, fileL, typeL, uutL, wizL, wizardL] = await L(['Project', 'Add Source…', 'Add Source', 'Next >', 'Finish', 'File Name and Location', type, 'Associate Source', 'Wizard >', wizard || 'Wizard']);
       await page.menu(projL, itemL);
       await page.waitDialog(dlgL);
       await pickSourceType(page, typeL);

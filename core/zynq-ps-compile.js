@@ -109,7 +109,7 @@ export function psProgram(node, files = []) {
   const dir = `${id ? `${id}/` : ''}ps`;
   const sources = files.filter((f) => SOURCE.test(f) && isPsPath(rel(f))).sort();
   const units = sources.filter((f) => UNIT.test(f));
-  if (!units.some((f) => /\.c$/.test(f))) return { error: `${id || 'the project'}: no C in its ${dir}/ (its PS program: a .c, New Source's PS Program)` };
+  if (!units.some((f) => /\.c$/.test(f))) return { error: `${id || 'the project'}: no C in its ${dir}/ (its PS program: a .c, Add Source's PS Program)` };
   const scripts = sources.filter((f) => /\.ld$/.test(f));
   if (scripts.length > 1) return { error: `${id || 'the project'}: two linker scripts in its ${dir}/ (${scripts.join(', ')}): one, or none for Silinx's` };
   const startup = units.find((f) => STARTUP.test(f.split('/').pop())) || null;

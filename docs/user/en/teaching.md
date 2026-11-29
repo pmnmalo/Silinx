@@ -35,7 +35,7 @@ blinky-circuit, stopwatch-circuit, lock-circuit) are drawings only.
 *Project ▸ Guided Labs…* opens a step-by-step tutorial beside the project: each step says what to do, and
 *Check Step* checks it on the project (a file, a module's ports, the warnings, the simulation's values, a pin…).
 Silinx ships labs on gates, traffic, blinky and stopwatch, in English and Portuguese, and a teacher writes new ones
-(*New Source ▸ Guided Lab*).
+(*Add Source ▸ Guided Lab*).
 
 ## Exercises graded automatically
 

@@ -99,7 +99,7 @@ test('#4686 a Board project on a Zynq board: its implicit node\'s PS program its
   assert.deepEqual(psProblems(projectSystem({ ...pj, ps: 'ps/main.c' }).model.nodes[0], ['ps/main.c']), []);
 });
 
-test('#4686 a Board project\'s PS program (New Source\'s PS Program): its starter, the refusals, the first one its `ps`', async () => {
+test('#4686 a Board project\'s PS program (Add Source\'s PS Program): its starter, the refusals, the first one its `ps`', async () => {
   const pj = { name: 'p', board: 'zybo-z7', device: { family: 'zynq', part: 'xc7z020', package: 'clg400', speed: '-1' }, top: 'top', constraints: 'top.xdc' };
   assert.equal(boardPsStarter(pj), psStarter(psOfBoard('zybo-z7'), 'Digilent Zybo Z7'));
   assert.equal(await sourceText('ps', { file: 'main', pj }), boardPsStarter(pj));

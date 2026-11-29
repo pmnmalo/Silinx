@@ -25,8 +25,8 @@ first, with three cards, and a project can move to another mode later with **Pro
   FPGA example, blinky, pong, uart…). A processor board needs no FPGA field, and the project starts with a firmware that
   blinks the board's LED
   (an assembly program for an Arduino, a MicroPython or CircuitPython one for a Pico, MicroPython for an ESP32; the
-  PIC24 starts with none: its row's **New** makes its `main.c`, XC16's starter, an assembly `.s` or a header, and
-  **Import** copies its `.c`, `.h`, `.s`, `.asm` or `.hex`), or from one of its Board Type's examples: the FPGA examples' designs, the same behaviour on the board's own LEDs,
+  PIC24 starts with none: its row's **Add Source** makes its `main.c`, XC16's starter, an assembly `.s` or a header, or
+  imports its `.c`, `.h`, `.s`, `.asm` or `.hex`), or from one of its Board Type's examples: the FPGA examples' designs, the same behaviour on the board's own LEDs,
   buttons and display, named with the board's suffix, so that the hardware and the software solutions of a problem
   compare. The Explorer 16/32 (PIC24) has **blinky-pic24** (the knight rider, its steps on the LCD), **traffic-pic24**
   (the pedestrian crossing), **stopwatch-pic24** (with its laps), **clock-pic24** and **lock-pic24** (the code set with

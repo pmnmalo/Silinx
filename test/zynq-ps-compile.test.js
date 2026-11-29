@@ -60,8 +60,8 @@ test('#4687 the program\'s sources: a System node\'s ps/, a Board project\'s ps/
 test('#4687 the refusals: a board with no PS, no C in ps/, two linker scripts', () => {
   assert.deepEqual(psProgram({ id: 'b3', kind: 'fpga', board: 'basys3' }, ['b3/ps/main.c']), { error: 'b3: its board basys3 has no processing system (a Zynq board\'s: the Zybo Z7, the Arty Z7)' });
   assert.deepEqual(psProgram({ ...board, board: null }, ['ps/main.c']), { error: 'the project: its board (none) has no processing system (a Zynq board\'s: the Zybo Z7, the Arty Z7)' });
-  assert.deepEqual(psProgram(zybo, ['zybo/ps/boot.S', 'zybo/ps/a.h']), { error: 'zybo: no C in its zybo/ps/ (its PS program: a .c, New Source\'s PS Program)' });
-  assert.deepEqual(psProgram(board, []), { error: 'the project: no C in its ps/ (its PS program: a .c, New Source\'s PS Program)' });
+  assert.deepEqual(psProgram(zybo, ['zybo/ps/boot.S', 'zybo/ps/a.h']), { error: 'zybo: no C in its zybo/ps/ (its PS program: a .c, Add Source\'s PS Program)' });
+  assert.deepEqual(psProgram(board, []), { error: 'the project: no C in its ps/ (its PS program: a .c, Add Source\'s PS Program)' });
   assert.deepEqual(psProgram(zybo, ['zybo/ps/main.c', 'zybo/ps/a.ld', 'zybo/ps/b.ld']), { error: 'zybo: two linker scripts in its zybo/ps/ (zybo/ps/a.ld, zybo/ps/b.ld): one, or none for Silinx\'s' });
 });
 

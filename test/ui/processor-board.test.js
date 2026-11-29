@@ -127,8 +127,8 @@ uiTest('#5756 in Portuguese: the Board Type, the Python firmware\'s label, the c
 
 uiTest('#6104 New Project: an Explorer 16/32 alone, no firmware yet: the console\'s line says its row\'s New Source and Compile Firmware make it; Portuguese', E, async (page) => {
   for (const [l, name, line] of [
-    [L.en, 'PicB', 'Board project \'PicB\' made for the Explorer 16/32: no firmware yet: its row\'s New Source makes its program in pic/ (its main.c, XC16\'s starter), and Compile Firmware its .hex (the MCP\'s new_source and run_process firmware).'],
-    [L.pt, 'PicPt', 'Projeto Placa \'PicPt\' criado para a Explorer 16/32: ainda sem firmware: a Nova Fonte da sua linha faz o seu programa em pic/ (o seu main.c, o modelo do XC16), e o Compilar Firmware o seu .hex (o new_source e o run_process firmware do MCP).'],
+    [L.en, 'PicB', 'Board project \'PicB\' made for the Explorer 16/32: no firmware yet: its row\'s Add Source makes its program in pic/ (its main.c, XC16\'s starter), and Compile Firmware its .hex (the MCP\'s new_source and run_process firmware).'],
+    [L.pt, 'PicPt', 'Projeto Placa \'PicPt\' criado para a Explorer 16/32: ainda sem firmware: o Adicionar Fonte da sua linha faz o seu programa em pic/ (o seu main.c, o modelo do XC16), e o Compilar Firmware o seu .hex (o new_source e o run_process firmware do MCP).'],
   ]) {
     if (l === L.pt) await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
     try {

@@ -25,18 +25,18 @@ async function openSystem(page) {
   await systemFitted(page, ED);
 }
 
-uiTest('#4686 a Board project on the Zybo Z7: New Source\'s PS Program, its starter, the project\'s `ps`; the Design pane\'s PS; Portuguese', E, async (page) => {
+uiTest('#4686 a Board project on the Zybo Z7: Add Source\'s PS Program, its starter, the project\'s `ps`; the Design pane\'s PS; Portuguese', E, async (page) => {
   await makeProject(env, { name: 'ZyboPs', template: 'empty', board: 'basys3' });
   await page.openProject('ZyboPs');
-  await page.menu('Project', 'New Source…');
-  await page.waitDialog('New Source');
+  await page.menu('Project', 'Add Source…');
+  await page.waitDialog('Add Source');
   assert.ok(!(await types(page)).includes('PS Program (Zynq)'), 'no PS program on the Basys 3');
   await page.eval(() => document.querySelector('.dlg-overlay .dlg-x').click());
   await makeProject(env, { name: 'ZyboPs2', template: 'empty', board: 'zybo-z7' });
   await page.openProject('ZyboPs2');
   await page.leftTab('design');
-  await page.menu('Project', 'New Source…');
-  await page.waitDialog('New Source');
+  await page.menu('Project', 'Add Source…');
+  await page.waitDialog('Add Source');
   await pickSourceType(page, 'PS Program (Zynq)');
   await page.dialogButton('Next >');
   await waitNewSourcePage(page, 'File Name and Location');
@@ -57,7 +57,7 @@ uiTest('#4686 a Board project on the Zybo Z7: New Source\'s PS Program, its star
   assert.deepEqual(await problems(page), []);
   // in Portuguese: the type in New Source
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
-  await page.menu('Projeto', 'Nova Fonte…');
+  await page.menu('Projeto', 'Adicionar Fonte…');
   await page.waitDialog();
   assert.ok((await types(page)).includes('Programa do PS (Zynq)'));
   await page.eval(() => document.querySelector('.dlg-overlay .dlg-x').click());
@@ -229,17 +229,21 @@ uiTest('#4688 a System\'s Zynq node: its PS–PL register map in its Properties 
 const rowTags = (page) => page.eval(() => Object.fromEntries([...document.querySelectorAll('#hier .row')].filter((r) => r.querySelector('.row-tags'))
   .map((r) => [r.querySelector('.lbl').textContent.trim(), [...r.querySelectorAll('.row-tag')].map((b) => b.textContent)])));
 const clickTag = (page, label, tag) => page.eval((l, t) => [...document.querySelectorAll('#hier .row')].find((r) => r.querySelector('.lbl')?.textContent.trim() === l).querySelector(`.row-tag[data-tag=${t}]`).click(), label, tag);
-// the PS row's [Import]: Import Source's title and the files it takes; cancelled
+// the PS row's [Add Source] ▸ Import Files (#6417): its title, the files it takes, whether it has tabs (a System node's PS
+// imports only); cancelled
 async function psImport(page) {
-  await clickTag(page, 'PS', 'import');
+  await clickTag(page, 'PS', 'add');
   const title = await page.waitFor(() => document.querySelector('.dlg-overlay .dlg-title span')?.textContent, [], { what: 'the dialog' });
+  const tabs = await page.eval(() => !!document.querySelector('.dlg-overlay .add-source-tabs'));
+  if (tabs) await page.click('.dlg-overlay .add-source-tabs [data-tab=import]');
+  await page.waitFor(() => document.querySelector('.dlg-overlay .add-source-import')?.hidden === false, [], { what: 'the Import Files tab' });
   const accept = await page.eval(() => document.querySelector('.dlg-overlay input[type=file]').accept);
   await page.dialogButton('Cancel');
   await page.waitNoDialog();
-  return { title, accept };
+  return { title, accept, tabs };
 }
 
-uiTest('#6100 the PS row\'s [Import] (its program\'s files into ps/) and a Board project\'s [New] (its PS Program); a System\'s Zynq node\'s [Import] only; Portuguese', E, async (page) => {
+uiTest('#6100 #6417 the PS row\'s [Add Source]: a Board project\'s New Source (its PS Program chosen) and Import Files (its program\'s files into ps/); a System\'s Zynq node\'s Import Files only; Portuguese', E, async (page) => {
   await makeProject(env, { name: 'ZyboImport', template: 'empty', board: 'zybo-z7', files: { 'ps/main.c': 'int main(void) { return 0; }\n' } });
   const pj = await env.server.api('GET', '/api/projects/ZyboImport');
   delete pj.fileTree;
@@ -247,15 +251,15 @@ uiTest('#6100 the PS row\'s [Import] (its program\'s files into ps/) and a Board
   await page.openProject('ZyboImport');
   await page.leftTab('design');
   await page.waitFor(() => [...document.querySelectorAll('#hier .row .lbl')].some((l) => l.textContent.trim() === 'PS'), [], { what: 'the PS\'s row' });
-  assert.deepEqual((await rowTags(page)).PS, ['New', 'Import']);
-  assert.deepEqual(await psImport(page), { title: 'Import Source', accept: '.c,.h,.s,.S,.ld' });
-  // its [New]: New Source with its PS Program chosen
-  await clickTag(page, 'PS', 'new');
-  await page.waitDialog('New Source');
+  assert.deepEqual((await rowTags(page)).PS, ['Add Source']);
+  assert.deepEqual(await psImport(page), { title: 'Add Source', accept: '.c,.h,.s,.S,.ld', tabs: true });
+  // its New Source: its PS Program chosen
+  await clickTag(page, 'PS', 'add');
+  await page.waitDialog('Add Source');
   assert.equal(await page.eval(() => document.querySelector('.dlg-overlay .src-types .st.sel, .dlg-overlay .src-types .st[aria-selected=true]')?.lastChild.textContent.trim()), 'PS Program (Zynq)');
   await page.dialogButton('Cancel');
   await page.waitNoDialog();
-  // a System's Zynq node: its PS row's [Import] only (its PS program its Properties')
+  // a System's Zynq node: its PS row's Import Files only (its PS program its Properties')
   await makeProject(env, { name: 'ZynqImport', template: 'uart-fpga', files: { 'zynq.sys.json': SYS, 'zybo/ps/main.c': 'int main(void) { return 0; }\n' } });
   const sp = await env.server.api('GET', '/api/projects/ZynqImport');
   delete sp.fileTree;
@@ -263,13 +267,13 @@ uiTest('#6100 the PS row\'s [Import] (its program\'s files into ps/) and a Board
   await page.openProject('ZynqImport');
   await page.leftTab('design');
   await page.waitFor(() => [...document.querySelectorAll('#hier .row .lbl')].some((l) => l.textContent.trim() === 'PS'), [], { what: 'the node\'s PS row' });
-  assert.deepEqual((await rowTags(page)).PS, ['Import']);
-  assert.equal((await psImport(page)).accept, '.c,.h,.s,.S,.ld');
+  assert.deepEqual((await rowTags(page)).PS, ['Add Source']);
+  assert.deepEqual(await psImport(page), { title: 'Add Source', accept: '.c,.h,.s,.S,.ld', tabs: false });
   // in Portuguese
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
   try {
-    await page.waitFor(() => [...document.querySelectorAll('#hier .row-tag')].some((b) => b.textContent === 'Importar'), [], { what: 'Portuguese' });
-    assert.deepEqual((await rowTags(page)).PS, ['Importar']);
+    await page.waitFor(() => [...document.querySelectorAll('#hier .row-tag')].some((b) => b.textContent === 'Adicionar Fonte'), [], { what: 'Portuguese' });
+    assert.deepEqual((await rowTags(page)).PS, ['Adicionar Fonte']);
   } finally {
     await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en'));
   }

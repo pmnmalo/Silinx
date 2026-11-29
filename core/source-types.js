@@ -96,8 +96,8 @@ export function importRefusal(kind, name, device = null) {
   return ends.length ? `${name}: not a file of ${what(kind)} (${ends.join(', ')})` : `${name}: ${what(kind)} takes no source`;
 }
 
-/** No new source for the kind of device `kind` (a PIC24's): what New Source says. */
-export const noSourcesText = kind => `${what(kind)[0].toUpperCase()}${what(kind).slice(1)} takes no new source: Import Source copies its files.`;
+/** No source for the kind of device `kind`, neither new nor imported (a terminal's): what Add Source says (#6417). */
+export const noSourcesText = kind => `${what(kind)[0].toUpperCase()}${what(kind).slice(1)} takes no source.`;
 
 /** The device a new or imported source of a System `sys` goes to (#5873): the node `id` when it has sources of its own,
  *  else its first FPGA or design node, else its first node that has (a processor board's Board project's one): its place

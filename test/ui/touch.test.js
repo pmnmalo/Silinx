@@ -48,8 +48,8 @@ uiTest('touch (#264): a finger drags a pane splitter and a dialog by its title; 
   assert.equal(await page.eval(() => document.body.classList.contains('resizing-h')), false);
 
   // a dialog by its title: a finger, then the mouse
-  await page.menu('Project', 'New Source…');
-  await page.waitDialog('New Source');
+  await page.menu('Project', 'Add Source…');
+  await page.waitDialog('Add Source');
   const T = '.dlg-overlay .dlg-title';
   assert.equal(await touchAction(page, T), 'none');
   const d0 = await rectOf(page, '.dlg-overlay .dlg');

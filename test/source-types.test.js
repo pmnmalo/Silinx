@@ -65,7 +65,7 @@ test('New Source\'s refusals; a PIC24\'s sources (#6093)', () => {
   assert.equal(sourceTypeRefusal('avr', 'module', 'Module (HDL)'), 'Module (HDL): not a source of an AVR (Arduino)');
   assert.equal(sourceTypeRefusal('esp32', 'sketch', 'Arduino Sketch'), 'Arduino Sketch: not a source of an ESP32');
   assert.equal(sourceTypeRefusal('design', 'c'), 'c: not a source of a design and simulation project');
-  assert.equal(noSourcesText('terminal'), 'This device takes no new source: Import Source copies its files.');
+  assert.equal(noSourcesText('terminal'), 'This device takes no source.');
   assert.equal(sourceTypeRefusal('pic24', 'sketch', 'Arduino Sketch'), 'Arduino Sketch: not a source of a PIC24');
   assert.equal(sourceTypeRefusal('pic24', 'c_source', 'C Source'), null);
 });

@@ -84,5 +84,5 @@ each step checked on the project by *Check Step*:
 | The emulator | **stopwatch-fpga** | the Board Emulator, the test bench, the reset moved to SW7, the emulator again |
 
 They are in English and Portuguese. A link opens a lab with its example:
-`…/Silinx/#open=example:stopwatch&lab=stopwatch-emulator`. A teacher writes labs of their own (*New Source ▸ Guided
+`…/Silinx/#open=example:stopwatch&lab=stopwatch-emulator`. A teacher writes labs of their own (*Add Source ▸ Guided
 Lab*): see [teaching with Silinx](teaching.md#guided-labs) and [the features](features.md#guided-labs).

@@ -19,7 +19,6 @@ import { viewHdl } from '../../core/view-hdl.js';
 import { newModel } from '../../core/asm.js';
 import { newFsm } from '../../core/fsm.js';
 import { newPetri } from '../../core/petri.js';
-const IMPORT = 'Import Source';   // (#1501)
 
 let env;
 before(async () => { env = await setupUi(); });
@@ -53,7 +52,7 @@ const menuLabels = (page) => page.waitFor(() => { const m = [...document.querySe
 // a row's own menu (a right-click on its name)
 const rowMenu = async (page, label) => { await page.treeRow('#hier', label, { right: true, exact: true }); const m = await menuLabels(page); await page.closeMenus(); return m; };
 // a module's menu with its drawing's commands (#2872: before New Source…, no Share Module… since #5897)
-const withDrawing = (menu, ...items) => { const i = menu.indexOf('New Source…'); return [...menu.slice(0, i), ...items, ...menu.slice(i)]; };
+const withDrawing = (menu, ...items) => { const i = menu.indexOf('Add Source…'); return [...menu.slice(0, i), ...items, ...menu.slice(i)]; };
 const badgeMenu = async (page, label, text) => { await badge(page, label, text, { button: 'right' }); const m = await menuLabels(page); await page.closeMenus(); return m; };
 // what the last opening of a project logged about its sources (before its "Project … opened" line):
 // the lines on its files, the warnings and the errors
@@ -170,7 +169,7 @@ uiTest('Design pane (#220, #2872): a badge opens its view; a right-click shows t
   assert.deepEqual(procs.slice(0, 2), ['View/Edit Schematic', 'Design Summary/Reports']);
   assert.ok(!procs.some((p) => /Convert to HDL|as base|Generate HDL/.test(p)), procs.join(' | '));
   // one menu on the name and on every badge (#2872): the module's, the schematic's commands in it
-  const MODULE = ['Set as Top Module', 'Open', 'Rename…', 'Duplicate…', 'Remove…', 'Check Syntax', 'View RTL Schematic', 'Edit Symbol', 'Verify Equivalence…', 'Verify Assertions…', 'New Source…', `${IMPORT}…`, 'Source Properties…'];   // (Remove… after Duplicate…, #5897)
+  const MODULE = ['Set as Top Module', 'Open', 'Rename…', 'Duplicate…', 'Remove…', 'Check Syntax', 'View RTL Schematic', 'Edit Symbol', 'Verify Equivalence…', 'Verify Assertions…', 'Add Source…', 'Source Properties…'];   // (Remove… after Duplicate…, #5897)
   // (gates the top: Unset as Top Module, #1220)
   // (no Export as ISE Schematic (.sch)…, #3313: no drawing commands for a schematic)
   const GATES = ['Unset as Top Module', ...MODULE.slice(1)];
@@ -199,7 +198,7 @@ uiTest('Design pane (#220, #2872): a badge opens its view; a right-click shows t
   for (const b of [null, 'FSM', 'Schematic', 'VHDL-93']) assert.deepEqual(await (b ? badgeMenu(page, 'u_fsm - traffic', b) : rowMenu(page, 'u_fsm - traffic')), TRAFFIC, b);
   for (const b of [null, 'Algebra', 'Schematic', 'VHDL-93']) assert.deepEqual(await (b ? badgeMenu(page, 'u_lamps - lamps', b) : rowMenu(page, 'u_lamps - lamps')), MODULE, b);
   const PLAIN = ['Set as Top Module', 'Open', 'Rename…', 'Duplicate…', 'Remove…', 'Check Syntax', 'View RTL Schematic', 'Edit Symbol', 'Verify Equivalence…', 'Verify Assertions…',
-    'Convert to Schematic (editable)…', 'Convert to State Machine (ASM)…', 'Convert to State Diagram (FSM)…', 'New Source…', `${IMPORT}…`, 'Source Properties…'];
+    'Convert to Schematic (editable)…', 'Convert to State Machine (ASM)…', 'Convert to State Diagram (FSM)…', 'Add Source…', 'Source Properties…'];
   assert.deepEqual(await badgeMenu(page, 'u_timer - timer', 'VHDL-93'), PLAIN);
   assert.deepEqual(await badgeMenu(page, 'u_display - sevenseg', 'Verilog'), PLAIN);
   assert.deepEqual(await badgeMenu(page, 'u_lamps - lamps', 'VHDL-93'), MODULE);
@@ -281,7 +280,7 @@ async function newOrOpen(page, k) {
   if (CHART[k.type]) await page.eval((fn, file) => window.SilinxApp[fn](file), CHART[k.type][1], k.file);
   else {
     await page.eval(async (t) => { (await import('/js/wizards.js')).newSourceWizard({ type: t }); }, k.type);
-    await page.waitDialog('New Source');
+    await page.waitDialog('Add Source');
     await page.dialogButton('Next >');
     await page.fill('.dlg-overlay .wiz-main input[type=text]', k.name);
     await page.dialogButton('Next >');
@@ -316,7 +315,7 @@ uiTest('#2176 #207 New Source of an empty ASM chart or state diagram: no HDL fil
   await page.openProject('H_empty');
   for (const k of KINDS.filter((x) => CHART[x.type])) {
     await page.eval(async (t) => { (await import('/js/wizards.js')).newSourceWizard({ type: t }); }, k.type);
-    await page.waitDialog('New Source');
+    await page.waitDialog('Add Source');
     await page.dialogButton('Next >');
     await page.fill('.dlg-overlay .wiz-main input[type=text]', k.name);
     await page.dialogButton('Next >');

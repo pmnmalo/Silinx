@@ -1,5 +1,5 @@
-// New Source in the UI tests: a source type picked, then its wizard opened by the Wizard button of the File Name and
-// Location page (#958).
+// Add Source in the UI tests (New Source and Import Source in one, #6417): a source type picked, then its wizard opened
+// by the Wizard button of the File Name and Location page (#958); files imported by its Import Files tab.
 
 // click the source type `type` (its label) in New Source's list
 export const pickSourceType = (page, type) => page.eval((t) => {
@@ -14,7 +14,7 @@ export const waitNewSourcePage = (page, title) => page.waitFor((t) => document.q
 // own pages (no page of the name, #2082)
 // (labels: { menu, item, dialog, next, wizard, file } in another language; location, lang: those typed on the page)
 export async function newSourceWizardOf(page, type, name, title, {
-  menu = 'Project', item = 'New Source…', dialog = 'New Source', next = 'Next >', wizard = 'Wizard >', file = 'File Name and Location',
+  menu = 'Project', item = 'Add Source…', dialog = 'Add Source', next = 'Next >', wizard = 'Wizard >', file = 'File Name and Location',
   location = null, lang = null,
 } = {}) {
   await page.menu(menu, item);
@@ -27,6 +27,22 @@ export async function newSourceWizardOf(page, type, name, title, {
   if (lang !== null) await page.fill('.dlg-overlay .wiz-main select', lang);
   await page.dialogButton(wizard);
   await page.waitDialog(title);
+}
+
+// Add Source's Import Files tab chosen in the dialog open (`dialog` its title)
+export async function importTab(page, dialog = 'Add Source') {
+  await page.waitDialog(dialog);
+  await page.click('.dlg-overlay .add-source-tabs [data-tab=import]');
+  await page.waitFor(() => !document.querySelector('.dlg-overlay .add-source-import')?.hidden, [], { what: 'the Import Files tab' });
+}
+
+// Project ▸ Add Source… ▸ Import Files: the files `files` (paths) picked, Finish; `open`: another way to open it (a
+// row's [Add Source]); labels { menu, item, dialog, finish } in another language
+export async function importFiles(page, files, { open = null, menu = 'Project', item = 'Add Source…', dialog = 'Add Source', finish = 'Finish' } = {}) {
+  if (open) await open(); else await page.menu(menu, item);
+  await importTab(page, dialog);
+  await page.setFiles('.dlg-overlay input[type=file]', files);
+  await page.dialogButton(finish);
 }
 
 // a port added to a wizard's port table: Add Port, then its name, direction and width (no quick-add buttons, #2145)

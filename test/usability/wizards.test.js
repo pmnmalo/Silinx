@@ -50,7 +50,7 @@ uiTest('usability: wizards: a source of each kind made with its wizard: in the p
   await makeProject(env, { name: 'UsabWiz', top: '' });
   await page.openProject('UsabWiz');
   if (RUN.lang !== 'en') await page.eval(async (l) => { (await import('/js/i18n.js')).setLanguage(l); }, RUN.lang);
-  const [menuL, itemL, dialogL, nextL, wizardL, fileL, finishL] = await tr(page, ['Project', 'New Source…', 'New Source', 'Next >', 'Wizard >', 'File Name and Location', 'Finish']);
+  const [menuL, itemL, dialogL, nextL, wizardL, fileL, finishL] = await tr(page, ['Project', 'Add Source…', 'Add Source', 'Next >', 'Wizard >', 'File Name and Location', 'Finish']);
   for (const T of TYPES) {
     const [typeL, wizL] = await tr(page, [T.type, T.wizard]);
     await page.menu(menuL, itemL);

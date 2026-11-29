@@ -222,7 +222,7 @@ export const HINTS = [
   {
     id: 'unknown-module', re: /^module\/entity '([^']+)' not found \(instance '([^']+)'\)/,
     en: { explain: "The instance '$2' uses the module / entity '$1', which is not in the project (or it is misspelled, or its file has errors, or its file is only in the Simulation view).",
-      fix: "Check the name against the entity / module declaration, add the file that defines '$1' to the project (Import Source… on the device's row of the Design pane), and fix that file's errors first." },
+      fix: "Check the name against the entity / module declaration, add the file that defines '$1' to the project (Add Source… on the device's row of the Design pane), and fix that file's errors first." },
     pt: { explain: "A instância '$2' usa o módulo / entidade '$1', que não está no projeto (ou o nome está mal escrito, ou o seu ficheiro tem erros, ou o ficheiro só está na vista de Simulação).",
       fix: "Compare o nome com a declaração da entidade / módulo, acrescente ao projeto o ficheiro que define '$1' (Importar Fonte… na linha do dispositivo do painel Projeto) e corrija primeiro os erros desse ficheiro." },
   },

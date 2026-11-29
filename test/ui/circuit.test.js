@@ -103,8 +103,8 @@ uiTest('Circuit editor: New Source ▸ Circuit makes one with its breadboard and
   await makeProject(env, { name: 'CircNew', top: '' });
   await page.setViewport(1440, 900);
   await page.openProject('CircNew');
-  await page.menu('Project', 'New Source…');
-  await page.waitDialog('New Source');
+  await page.menu('Project', 'Add Source…');
+  await page.waitDialog('Add Source');
   await pickSourceType(page, 'Digital Electronic Circuit');
   await page.dialogButton('Next >');
   await waitNewSourcePage(page, 'File Name and Location');

@@ -69,12 +69,12 @@ const closeMenu = async (page) => {
 
 uiTest('#6423 an Arduino\'s new Board project: its board row\'s menu offers Create Assembly (Portuguese too), which makes it; then gone', E, async (page) => {
   await made(page, 'UnoMenu', 'arduino-uno');
-  assert.deepEqual(await rowMenu(page, 'uno'), ['Design Summary/Reports', 'Create Assembly', 'New Source…', 'Import Source…']);
+  assert.deepEqual(await rowMenu(page, 'uno'), ['Design Summary/Reports', 'Create Assembly', 'Add Source…']);
   await closeMenu(page);
   // (in Portuguese)
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
   try {
-    assert.deepEqual(await rowMenu(page, 'uno'), ['Resumo do Projeto/Relatórios', 'Criar Montagem', 'Nova Fonte…', 'Importar Fonte…']);
+    assert.deepEqual(await rowMenu(page, 'uno'), ['Resumo do Projeto/Relatórios', 'Criar Montagem', 'Adicionar Fonte…']);
     await closeMenu(page);
   } finally { await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en')); }
   await rowMenu(page, 'uno');
@@ -83,7 +83,7 @@ uiTest('#6423 an Arduino\'s new Board project: its board row\'s menu offers Crea
   await page.waitConsole(/UnoMenu: an assembly for its Arduino Uno, shield\/shield\.circ\.json: place parts and shields on its bench and wire them to the board's pins; Emulate Node runs the board with it\./);
   await page.waitFor(() => [...document.querySelectorAll('#hier .row .lbl')].some(e => e.textContent === 'Assembly'), [], { what: 'the Assembly' });
   // (no second one)
-  assert.deepEqual(await rowMenu(page, 'uno'), ['Design Summary/Reports', 'New Source…', 'Import Source…']);
+  assert.deepEqual(await rowMenu(page, 'uno'), ['Design Summary/Reports', 'Add Source…']);
   await closeMenu(page);
   assert.deepEqual(await warnings(page), []);
 });

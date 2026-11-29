@@ -1,4 +1,4 @@
-// The Tasks interface's menus of a panel's empty space: Design's tree, New Source…, Import Source… (#1501), Rename Project… (#4641) and
+// The Tasks interface's menus of a panel's empty space: Design's tree, Add Source… (#1501, #6417), Rename Project… (#4641) and
 // Close Project, as the buttons around it (#1384).
 
 import { popupMenu } from './ui.js';
@@ -10,8 +10,7 @@ export function initTreeMenus(app, { on, task }) {
     if (!on() || task() !== 'edit' || !app.S.project || e.defaultPrevented || e.target.closest('.row')) return;
     e.preventDefault();
     popupMenu([
-      { label: 'New Source…', action: wizard('newSourceWizard') },
-      { label: 'Import Source…', action: wizard('addSourceDialog') },
+      { label: 'Add Source…', action: wizard('newSourceWizard') },   // (New Source and Import Source in one, #6417)
       '-',
       { label: 'Rename Project…', action: () => import('./project-rename.js').then(m => m.renameProjectDialog()) },   // (#4641)
       { label: 'Close Project', action: () => app.closeProject() },

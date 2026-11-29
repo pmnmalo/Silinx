@@ -57,8 +57,8 @@ uiTest('#1531 Silinx HLS: a .c file a module of the project (its Design row, its
   await page.waitFor(() => window.SilinxApp.S.modules.some((m) => m.name === 'mac2') && !window.SilinxApp.S.modules.some((m) => m.name === 'mac'), [], { what: 'mac2 made again' });
   assert.ok((await page.eval(() => window.SilinxApp.S.lib.modules.get('mac2').ports.map((p) => p.name))).includes('c'));
   // New Source ▸ C Function (HLS): a .c from the template, a module at once, opened in the editor
-  await page.menu('Project', 'New Source…');
-  await page.waitDialog('New Source');
+  await page.menu('Project', 'Add Source…');
+  await page.waitDialog('Add Source');
   await pickSourceType(page, 'C Function (HLS)');
   await page.dialogButton('Next >');
   await waitNewSourcePage(page, 'File Name and Location');
@@ -72,7 +72,7 @@ uiTest('#1531 Silinx HLS: a .c file a module of the project (its Design row, its
   assert.match(await page.eval(() => window.Silinx.active.editor.getValue()), /void adder4\(ap_uint<4> a, ap_uint<4> b, ap_uint<5> \*sum, bool \*carry\)/);
   // in Portuguese: the type in New Source
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
-  await page.menu('Projeto', 'Nova Fonte…');
+  await page.menu('Projeto', 'Adicionar Fonte…');
   await page.waitDialog();
   assert.ok((await page.eval(() => [...document.querySelectorAll('.dlg-overlay .src-types .st')].map((e) => e.lastChild.textContent.trim()))).includes('Função C (HLS)'));
   await page.eval(() => document.querySelector('.dlg-overlay .dlg-x').click());

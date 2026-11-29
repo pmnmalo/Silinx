@@ -33,7 +33,7 @@ const warningsOf = (text) => text.split('\n').filter((l) => /^(WARNING|AVISO)\b/
 
 /** The Test Bench Wizard on the counter: its pages as a person goes through them. */
 async function testBenchWizard(page, lang) {
-  const L = await tr(page, ['Test Bench', 'Test Bench Wizard', 'Project', 'New Source…', 'New Source', 'Next >', 'Wizard >', 'File Name and Location',
+  const L = await tr(page, ['Test Bench', 'Test Bench Wizard', 'Project', 'Add Source…', 'Add Source', 'Next >', 'Wizard >', 'File Name and Location',
     'Clock and Reset', 'Input Vectors', 'Vectors and Expected Outputs', 'Summary', 'Finish', 'Fill Expected from Current Design']);
   const [tbL, wizL, projL, itemL, dlgL, nextL, wizardL, fileL, clockL, vecL, expL, sumL, finishL, fillL] = L;
   await newSourceWizardOf(page, tbL, 'tb_counter', wizL, { menu: projL, item: itemL, dialog: dlgL, next: nextL, wizard: wizardL, file: fileL });

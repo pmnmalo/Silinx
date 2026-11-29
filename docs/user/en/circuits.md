@@ -11,7 +11,7 @@ detail is in [the reference](circuits-reference.md).
 
 ## A first circuit
 
-- **New Source ▸ Digital Electronic Circuit** makes one, `<name>.circ.json`: a breadboard and its power supply. Its
+- **Add Source ▸ Digital Electronic Circuit** makes one, `<name>.circ.json`: a breadboard and its power supply. Its
   **Wizard >** makes a typical assembly instead, ready to try: switches and LEDs, a 7-segment display and its decoder,
   a counter with its display and a clock, a 4-bit adder, a gate test bench, a shift register.
 - Or start from an example: **breadboard-fpga** (74LS chips counting a button's presses) or, in a Circuit project, the

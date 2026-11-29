@@ -75,7 +75,7 @@ uiTest('#2725 a toolbar\'s informational text at its right end, the truth table\
   // the truth table: its "Not in sync with …" at the right end, after the HDL logic's select (a wide window: room between)
   await page.setViewport(1800, 900);
   await page.menu('Tools', 'Boolean Algebra / Karnaugh Map…');
-  await page.waitDialog('New Source');
+  await page.waitDialog('Add Source');
   await page.dialogButton('Next >');
   await page.fill('.dlg-overlay .wiz-main input[type=text]', 'maj3');
   await page.dialogButton('Next >');

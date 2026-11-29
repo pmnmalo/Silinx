@@ -650,4 +650,4 @@ the inputs, calls `top_step` (or `top_eval`) and reads the outputs, as Silinx's 
 5. C simulation and co-simulation (#1528).
 6. The pragmas (#1529).
 7. HDL and state machines to C (#1530).
-8. The interface: New Source, the C editor, the processes, an example (#1531).
+8. The interface: Add Source, the C editor, the processes, an example (#1531).

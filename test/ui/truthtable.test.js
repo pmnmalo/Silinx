@@ -14,7 +14,6 @@ import { TEXTS, untranslated } from './i18n-check.js';
 import { truthTableFromModule, schematicFromTable } from '../../core/logic.js';
 import { showKmap, groupsOf } from './tt-helpers.js';
 import { netlist, generateHdl } from '../../core/schdoc.js';
-const IMPORT = 'Import Source';   // (#1501)
 
 let env;
 before(async () => { env = await setupUi(); });
@@ -58,7 +57,7 @@ uiTest('Truth Table: new table, cells, K-map and SOP, linked VHDL module followi
   await makeProject(env, { name: 'TtPj', files: { 'src/add1.vhd': ADDER } });
   await page.openProject('TtPj');
   await page.menu('Tools', 'Boolean Algebra / Karnaugh Map…');
-  await page.waitDialog('New Source');
+  await page.waitDialog('Add Source');
   assert.match(await page.eval(() => document.querySelector('.dlg-overlay .src-types .st.sel').textContent), /^\s*Boolean Algebra\s*$/);
   await page.dialogButton('Next >');
   await page.fill('.dlg-overlay .wiz-main input[type=text]', 'maj3');
@@ -339,13 +338,13 @@ uiTest('Algebra from Module: a vector adder read into a table (exhaustive simula
   assert.deepEqual(await page.waitFor(() => { const m = [...document.querySelectorAll('body > .menu-popup .mi')].map((i) => i.textContent.trim()); return m.length ? m : null; }), [
     'Set as Top Module', 'Open', 'Rename…', 'Duplicate…', 'Remove…', 'Check Syntax', 'View RTL Schematic', 'Edit Symbol', 'Verify Equivalence…', 'Verify Assertions…',
     'Convert to Schematic (editable)…', 'Convert to State Machine (ASM)…', 'Convert to State Diagram (FSM)…',
-    'New Source…', `${IMPORT}…`, 'Source Properties…',
+    'Add Source…', 'Source Properties…',
   ]);
   await page.closeMenus();
   // the editor's "Algebra from Module…" on a new table (with its HDL file, #207)
   const T = '.doc:not([hidden]) .tt-editor';
-  await page.menu('Project', 'New Source…');
-  await page.waitDialog('New Source');
+  await page.menu('Project', 'Add Source…');
+  await page.waitDialog('Add Source');
   await page.eval(() => { const r = [...document.querySelectorAll('.dlg-overlay .src-types .st')].find((e) => /Boolean Algebra/.test(e.textContent)); r.scrollIntoView(); r.click(); });
   await page.dialogButton('Next >');
   await page.fill('.dlg-overlay .wiz-main input[type=text]', 'blank');
@@ -399,7 +398,7 @@ uiTest('Truth Table (#196, #2107): input / output names applied on leaving the f
   await makeProject(env, { name: 'TtVlog', preferredLanguage: 'verilog' });
   await page.openProject('TtVlog');
   await page.menu('Tools', 'Boolean Algebra / Karnaugh Map…');
-  await page.waitDialog('New Source');
+  await page.waitDialog('Add Source');
   await page.dialogButton('Next >');
   await page.fill('.dlg-overlay .wiz-main input[type=text]', 'tv');
   await page.dialogButton('Next >');
