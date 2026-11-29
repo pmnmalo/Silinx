@@ -43,7 +43,7 @@ export const noSimModelMessage = (device, model, { silinx = false } = {}) => {
   const made = simModelsOfDevice(device, silinx);
   const names = made.map(m => SIM_MODELS[m].toLowerCase());
   if (vivadoDevice(device) && openFlowDevice(device) && !silinx) return `AMD Vivado's flow makes no ${SIM_MODELS[model].toLowerCase()} simulation model of the ${familyName(deviceFamily(device))} (the Silinx toolchain's makes its post-synthesis and post-place & route ones: toolchain 'silinx', or the project's synthesis tool Silinx): simulate the behavioral model`;
-  return `the ${familyName(deviceFamily(device))} flow makes no ${SIM_MODELS[model].toLowerCase()} simulation model (${made.length ? `only the ${names.join(' and ')} one${made.length > 1 ? 's' : ''}` : 'only the Spartan flows make them'}): simulate the behavioral model${made.length ? ` or the ${names.join(' or the ')} one` : ''}`;
+  return `the ${familyName(deviceFamily(device))} flow makes no ${SIM_MODELS[model].toLowerCase()} simulation model (${made.length ? `only the ${names.join(' and ')} one${made.length > 1 ? 's' : ''}` : 'it makes none'}): simulate the behavioral model${made.length ? ` or the ${names.join(' or the ')} one` : ''}`;
 };
 const STAGE = { postsynth: 'synth', posttrans: 'translate', postmap: 'map', postpar: 'par' };
 

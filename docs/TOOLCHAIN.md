@@ -132,7 +132,7 @@ The plan is in #1953 and #2315. For the open toolchains:
 | Spartan-6 | `synth_xilinx` | nextpnr | Silinx | UCF | Works, browser (#2103, #2288) and local |
 | iCE40 | `synth_ice40` | nextpnr-ice40 | `icepack` | PCF | Works: local server and browser, nextpnr-ice40 downloaded on first use (#2444); its 12 parts in the interface (#2463), the iCEBreaker board (#2517), other boards #2297 |
 | ECP5 | `synth_ecp5` | nextpnr-ecp5 | `ecppack`, Project Trellis | LPF | Works: local server and browser, nextpnr-ecp5 downloaded on first use (30 MB); its 10 parts, the ULX3S board and the examples on it (#2302); its board programmed by the local server's openFPGALoader or the browser over WebUSB (SRAM, #2298) |
-| MachXO2 | `synth_lattice -family xo2` (`xo3` for the MachXO3; `synth_machxo2` is gone from Yosys) | nextpnr-machxo2 | `ecppack`, Project Trellis | LPF | Measured, not a family of Silinx yet (#2302): every example builds on the LCMXO2-1200HC and the LCMXO3LF-6900C, below |
+| MachXO2, MachXO3 | `synth_lattice -family xo2` (`xo3` for the MachXO3; `synth_machxo2` is gone from Yosys) | nextpnr-machxo2 | `ecppack`, Project Trellis | LPF | Works: local server and browser, nextpnr-machxo2 downloaded on first use (38 MB); the parts of its two chip databases (the LCMXO2-640UHC and -1200HC/ZE, the LCMXO3L/LF-4300C and -6900C/E), the STEP-MXO2 V1.1 and Lattice's MachXO3LF Starter Kit and the examples on them (#6184); no simulation models yet; its boards not programmed from Silinx yet (openFPGALoader's) |
 | GateMate | `synth_gatemate -luttree -nomx8` | nextpnr-himbaechel-gatemate | `gmpack`, Project Peppercorn | CCF | Works: local server and browser, downloaded on first use (4 MB); the CCGM1A1 and CCGM1A2, Cologne Chip's evaluation board and the examples on it (#2431); its board not programmed from Silinx (openFPGALoader's); its Post-Synthesis model (Silinx's models of the CC_ cells), no Post-Place & Route one; the CCGM1A2 by router1, slowly, below |
 | Gowin | `synth_gowin` | nextpnr-himbaechel-gowin | `gowin_pack`, Silinx's JavaScript port of Apicula's (`src/fpga/gowin/`) | CST | Works: local server and browser, downloaded on first use (32 MB); the GW1NR-9C, the Tang Nano 9K and the examples on it, their `.fs` Apicula's byte for byte, the rPLL and the oscillator too (#2303); its board programmed by the local server's openFPGALoader or the browser over WebUSB (SRAM, #2298) |
 | Cyclone V | `synth_intel_alm -nodsp` | nextpnr-mistral, `@silinx/nextpnr-mistral` | Mistral's, written by nextpnr-mistral (`.rbf`) | QSF | An experimental family (#5377): local server (beside Intel Quartus Prime), downloaded on first use (66 MB), the browser edition wired but not yet measured (about 2.9 GB of memory); the 5CEBA2 / A4 and the 5CSxA5 / A6, the DE0-CV, the DE1-SoC and the DE10-Nano and the examples on them; no DSP blocks nor PLLs; the `.rbf` not yet checked on a board |
@@ -254,7 +254,36 @@ Vivado's is: it is now, in Vivado's packets (#3876, about 300 KB on the Basys 3,
 | Nexys A7 | micro80 | 157 (+51) | 154 | 307 | 187 / 216 | 96 / 112 | 106 | 123 | 133 | RTSTAT-10 | – |
 <!-- xc7-vivado-comparison: end -->
 
-The MachXO2 (#2302) is measured, not yet a family of Silinx. `scripts/machxo2-measure.mjs` takes each example's flat Verilog
+The MachXO2 and the MachXO3 are families of the Silinx toolchain (#6184, `src/open-flow-machxo2.js`): Yosys's `synth_lattice
+-family xo2` (`xo3`), nextpnr-machxo2 and ecppack from YoWASP's `@yowasp/nextpnr-machxo2` (an optional dependency, downloaded on
+first use, 38 MB), their constraints LPF. Their parts are those of its two chip databases, the 1200 and the 6900 dies, with the
+packages nextpnr-machxo2 takes of each (every part, package and speed tried on 0.11.825): the LCMXO2-640UHC (TG144), the
+-1200HC (SG32, TG100, TG144, MG132) and -1200ZE (UWG25 too); the LCMXO3L/LF-6900C (BG256, BG324, BG400), the LCMXO3LF-6900E
+(MG256, MG324) and the LCMXO3L/LF-4300C (BG400). Two boards: STEP's STEP-MXO2 V1.1 (LCMXO2-1200HC-4MG132C, its 25 MHz on C1; the
+examples' LEDs, 4 switches, buttons, display and UART on its DIP-40 header's GPIOs; isqrt's and micro80's sw<4..7> warned) and
+Lattice's MachXO3LF Starter Kit (LCMXO3LF-6900C-5BG256C, or the MachXO3L kit's LCMXO3L-6900C; the FT2232H's 12 MHz on C8; the
+examples' LEDs, switches, buttons and UART on its header J6, the display on J8), each with a `-vga` board. Every example builds on
+both (`test/examples-machxo2.test.js`, `MACHXO_TARGETS`), seed 1, the board's clock met; no warnings but the STEP-MXO2's switches:
+
+| Example | STEP-MXO2: LUTs of 1280, IOs | MHz (25 asked) | MachXO3LF Starter Kit: LUTs of 6864, IOs | MHz (12 asked) |
+|---|---|---|---|---|
+| gates | 1, 6 | – | 1, 6 | – |
+| breadboard | 8, 11 | 205 | 8, 11 | 236 |
+| traffic | 158, 24 | 62 | 154, 24 | 89 |
+| blinky | 223, 27 | 111 | 221, 27 | 101 |
+| pong | 594, 27 | 82 | 525, 27 | 84 |
+| stopwatch | 946, 26 | 58 | 875, 26 | 85 |
+| clock | 398, 27 | 97 | 368, 27 | 123 |
+| vga | 484, 16 | 69 | 484, 16 | 70 |
+| isqrt | 128, 23 | 117 | 125, 23 | 120 |
+| uart | 242, 24 | 106 | 232, 24 | 122 |
+| micro80 | 322, 29 | 62 | 328, 29 | 67 |
+| lock | 339, 28 | 37 | 330, 28 | 41 |
+
+No simulation models yet (Silinx has no models of the family's cells: CCU2D, DP8KC, OSCH…); the boards not programmed from
+Silinx yet (openFPGALoader -b step-mxo2_v1.1, -b machXO3SK); neither tried on a real board.
+
+It was measured first (#2302): `scripts/machxo2-measure.mjs` takes each example's flat Verilog
 from the Silinx toolchain's synthesis (as a ULX3S project: its clock, 25 MHz) through Yosys's `synth_lattice -family xo2`
 (`xo3`), nextpnr-machxo2 and ecppack, both from YoWASP's `@yowasp/nextpnr-machxo2` 0.11.825 (a development dependency,
 about 170 MB, every part's chip database), and reads each bitstream back with ecpunpack: packed again, the same bytes.

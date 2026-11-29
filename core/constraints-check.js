@@ -65,7 +65,7 @@ export function packagePinError(pin, pkg) {
   if (/^[fmue]\d+$/.test(k)) return /^PIN_[A-Z]{1,2}\d{1,2}$/i.test(p) ? null : `${p} is not a pin of the ${k.toUpperCase()} package (its balls look like PIN_A8, PIN_AA12)`;
   if (k === 'fbga324') return /^IO_[NESW][A-C]_[AB][0-8]$/i.test(p) ? null : `${p} is not a GPIO of the ${k} package (its GPIOs look like IO_SB_A8, IO_EB_B1)`;
   const balls = /^(qn84|cm|cb|bg|ct|uwg|swg|cabga|csfbga|mg|pg|ug|ub)/.test(k);
-  const numbered = !balls && /^(sg|qn|tq|vq|lq|eq|pq|tqfp)(\d+)/.exec(k);
+  const numbered = !balls && /^(sg|qn|tq|tg|vq|lq|eq|pq|tqfp)(\d+)/.exec(k);   // (tg: the MachXO2's TQFPs, #6184)
   if (numbered) return /^\d+$/.test(p) && +p >= 1 && +p <= +numbered[2] ? null : `${p} is not a pin of the ${k} package (1…${numbered[2]})`;
   if (balls) return /^[A-Z]{1,2}\d{1,2}$/i.test(p) ? null : `${p} is not a pin of the ${k} package (its balls look like A1, B12, AA3)`;
   return null;
@@ -136,7 +136,7 @@ function pinDiagnostics(id, model, { device, board, lineOf, iostandards }) {
     if (a.iostandard && keys.iostandard) {
       const std = String(a.iostandard).toUpperCase();
       if (id === 'qsf' && iostandards && !iostandards.some(s => s.toUpperCase() === std)) warn(`${stdText(id, a.iostandard)} of ${net}: not an I/O standard Silinx knows of the ${familyName(deviceFamily(device))} (${iostandards.slice(0, 4).map(s => `"${s}"`).join(', ')}…)`);
-      if (Array.isArray(attrs.iostandard) && !attrs.iostandard.includes(std)) warn(`${keys.iostandard}=${a.iostandard} of ${net}: not an I/O standard Silinx knows of the ${id === 'lpf' ? 'ECP5' : 'Gowin'} (${attrs.iostandard.slice(0, 6).join(', ')}…)`);
+      if (Array.isArray(attrs.iostandard) && !attrs.iostandard.includes(std)) warn(`${keys.iostandard}=${a.iostandard} of ${net}: not an I/O standard Silinx knows of the ${device ? familyName(deviceFamily(device)) : id === 'lpf' ? 'ECP5' : 'Gowin'} (${attrs.iostandard.slice(0, 6).join(', ')}…)`);
     }
     if (a.drive !== undefined && keys.drive && !attrs.drive.includes(String(a.drive))) err(`${keys.drive}=${a.drive} of ${net}: ${attrs.drive.slice(0, -1).join(', ')} or ${attrs.drive.at(-1)} mA`);
     if (a.slew && keys.slew && !attrs.slew.includes(String(a.slew).toLowerCase())) err(`${keys.slew}=${a.slew} of ${net}: ${attrs.slew.map(s => s.toUpperCase()).join(' or ')}`);

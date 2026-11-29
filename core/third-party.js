@@ -184,6 +184,14 @@ export const THIRD_PARTY = [
     "downloaded": true
   },
   {
+    "name": "@yowasp/nextpnr-machxo2",
+    "version": "0.11.825",
+    "license": "ISC",
+    "url": "https://yowasp.org/",
+    "standalone": false,
+    "downloaded": true
+  },
+  {
     "name": "@yowasp/yosys",
     "version": "0.71.1284",
     "license": "ISC",

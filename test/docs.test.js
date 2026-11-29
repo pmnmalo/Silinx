@@ -146,12 +146,13 @@ test('docs: the menu paths they give (File ▸ …, Tools ▸ …) are the inter
 // ---- the Silinx toolchain
 const MODE_LABEL = /\['silinx', '(Silinx toolchain[^']+)'\]/.exec(read('web/js/wizards.js'))[1];
 const boardsOf = pred => BOARDS.flatMap(b => (b.variants || [null]).map(v => {
-  const short = b.name.replace(/^(Digilent|Xilinx|Numato|Radiona) /, '').replace(/ \(.*\)$/, '');
+  const short = b.name.replace(/^(Digilent|Xilinx|Numato|Radiona|Lattice) /, '').replace(/ \(.*\)$/, '');
   return { board: b.id, name: v ? `${short}-${v.id}` : short, device: v?.device || b.device };
 })).filter(x => pred(openStatus(x.device).available));
 const SUPPORTED = boardsOf(a => a);
-// 'Basys2-100 / 250 and Nexys2-500 / 1200' → Basys2-100, Basys2-250, Nexys2-500, Nexys2-1200 (the ULX3S's sizes too, #2302)
-const named = text => [...text.matchAll(/\b(Basys2|Nexys2|Nexys3|Atlys|Zybo Z7|Arty Z7|ULX3S(?: \+ VGA)?)-(\w+)((?: \/ \w+)*)/g)]
+// 'Basys2-100 / 250 and Nexys2-500 / 1200' → Basys2-100, Basys2-250, Nexys2-500, Nexys2-1200 (the ULX3S's sizes too, #2302; the
+// MachXO3LF Starter Kit's kits, #6184)
+const named = text => [...text.matchAll(/\b(Basys2|Nexys2|Nexys3|Atlys|Zybo Z7|Arty Z7|ULX3S(?: \+ VGA)?|MachXO3LF Starter Kit(?: \+ VGA)?)-(\w+)((?: \/ \w+)*)/g)]
   .flatMap(([, b, v, more]) => [v, ...more.split(' / ').slice(1)].map(x => `${b}-${x}`));
 
 test('docs: the Silinx toolchain\'s name and default mode are the code\'s', () => {
@@ -194,9 +195,9 @@ test('docs: the boards the Silinx toolchain supports are the ones the code suppo
   const section = /^\*\*Without ISE \(Silinx toolchain[\s\S]*?(?=^\*\*Recommended)/m.exec(read('docs/user/en/toolchains.md'))?.[0];
   assert.ok(section, 'docs/user/en/toolchains.md: the section on the Silinx toolchain');
   for (const b of SUPPORTED) {
-    // (a board with no variants by its name: the Nexys3, the Atlys; the Terasic boards', a - in it, #5377)
+    // (a board with no variants by its name: the Nexys3, the Atlys; the Terasic boards' and the STEP-MXO2's, a - in it, #5377, #6184)
     const ok = b.board === 's3e-starter' ? /Spartan-3E Starter Kit/.test(section)
-      : b.name.includes('-') && !/^Terasic /.test(b.name) ? named(section).includes(b.name) : new RegExp(`\\b${b.name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`).test(section);   // (a name with a +, #2517)
+      : b.name.includes('-') && !/^(Terasic |STEP-)/.test(b.name) ? named(section).includes(b.name) : new RegExp(`\\b${b.name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`).test(section);   // (a name with a +, #2517)
     assert.ok(ok, `the toolchains' Silinx toolchain section does not name the ${b.name}`);
   }
   // "Basys2 and Nexys2 boards" (Getting Started): every variant of them

@@ -3,9 +3,9 @@ import assert from 'node:assert/strict';
 
 const dev = await import('../server/devices.js');
 
-const FAMILY_IDS = ['spartan3', 'spartan3e', 'spartan3a', 'spartan3adsp', 'spartan6', 'virtex4', 'virtex5', 'virtex6', 'artix7', 'spartan7', 'kintex7', 'zynq', 'ice40', 'ecp5', 'gowin', 'gatemate', 'max10', 'cyclone4e', 'cyclone5'];
-// the open toolchain's own families (#2295, #2302, #2303): not ISE's; AMD Vivado's own (#3895): the Spartan-7
-const OPEN_ONLY = ['ice40', 'ecp5', 'gowin', 'gatemate'];
+const FAMILY_IDS = ['spartan3', 'spartan3e', 'spartan3a', 'spartan3adsp', 'spartan6', 'virtex4', 'virtex5', 'virtex6', 'artix7', 'spartan7', 'kintex7', 'zynq', 'ice40', 'ecp5', 'gowin', 'gatemate', 'machxo2', 'machxo3', 'max10', 'cyclone4e', 'cyclone5'];
+// the open toolchain's own families (#2295, #2302, #2303, #6184): not ISE's; AMD Vivado's own (#3895): the Spartan-7
+const OPEN_ONLY = ['ice40', 'ecp5', 'machxo2', 'machxo3', 'gowin', 'gatemate'];
 const VIVADO_ONLY = ['spartan7'];
 // the Intel families (#5376): no ISE, no flow yet; their speed grades Quartus's (c7, i7, c7g)
 const INTEL = ['max10', 'cyclone4e', 'cyclone5'];

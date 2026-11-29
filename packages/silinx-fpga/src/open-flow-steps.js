@@ -71,6 +71,27 @@ export const GATEMATE_STEPS = [
   { id: 'bitgen', label: 'Generate Programming File - gmpack', needs: ['par'] },
 ];
 
+// (open-flow-machxo2.js)
+/** The MachXO2's and MachXO3's parts nextpnr-machxo2 has a chip database for (YoWASP's package: the 1200 and the 6900 dies), by
+ *  Silinx's names, with the packages it takes for each (#6184: every part, package and speed tried on its 0.11.825); its
+ *  --device is the part, the speed, the package and the grade (LCMXO2-1200HC-4TG100C). */
+export const MACHXO2_PARTS = {
+  'lcmxo2-640uhc': ['tg144'], 'lcmxo2-1200hc': ['sg32', 'tg100', 'tg144', 'mg132'], 'lcmxo2-1200ze': ['uwg25', 'sg32', 'tg100', 'tg144', 'mg132'],
+};
+export const MACHXO3_PARTS = {
+  'lcmxo3l-4300c': ['bg400'], 'lcmxo3lf-4300c': ['bg400'], 'lcmxo3l-6900c': ['bg256', 'bg324', 'bg400'], 'lcmxo3lf-6900c': ['bg256', 'bg324', 'bg400'],
+  'lcmxo3lf-6900e': ['mg256', 'mg324'],
+};
+/** The MachXO2's and MachXO3's steps, as runFlow runs them (the ECP5's: Project Trellis's ecppack packs its bitstream; no
+ *  simulation models yet: Silinx has no models of its cells, CCU2D, DP8KC, OSCH…). */
+export const MACHXO2_STEPS = [
+  { id: 'synth', label: 'Synthesize - Yosys', needs: [] },
+  { id: 'translate', label: 'Translate', needs: ['synth'] },
+  { id: 'par', label: 'Place & Route - nextpnr', needs: ['translate'] },
+  { id: 'trce', label: 'Generate Post-Place & Route Static Timing', needs: ['par'] },
+  { id: 'bitgen', label: 'Generate Programming File - ecppack', needs: ['par'] },
+];
+
 // (open-flow-mistral.js)
 /** The Cyclone V's parts whose routing data @silinx/nextpnr-mistral has (Mistral's e50f: the E A2 / A4; its sx120f: the SE /
  *  SX / ST A5 / A6), by Silinx's part names: the family's openParts (family.js). */

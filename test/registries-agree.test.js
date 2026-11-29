@@ -17,6 +17,7 @@ import { ECP5_PARTS } from '../packages/silinx-fpga/src/open-flow-ecp5.js';
 import { GOWIN_PARTS } from '../packages/silinx-fpga/src/open-flow-gowin.js';
 import { GATEMATE_PARTS } from '../packages/silinx-fpga/src/open-flow-gatemate.js';
 import { MISTRAL_PARTS } from '../packages/silinx-fpga/src/open-flow-mistral.js';
+import { MACHXO2_PARTS, MACHXO3_PARTS } from '../packages/silinx-fpga/src/open-flow-machxo2.js';
 import { MCU_BOARDS, newSystem } from '../core/system-doc.js';
 import { addNode } from '../core/system-edit.js';
 import { systemBuildPlan } from '../core/system-plan.js';
@@ -37,7 +38,8 @@ test('#6053 FAMILIES and FAMILY_INFO: the same families, names, ISE families and
 
 test('#6053 each open back end takes the parts its family\'s profile says, all of them Silinx\'s devices', () => {
   // the back end's own list (the iCE40's without its prefix), a list, an object's keys or a regular expression
-  const BACK_ENDS = { ice40: ICE40_PARTS.map(p => `ice40${p}`), ecp5: Object.keys(ECP5_PARTS), gowin: GOWIN_PARTS, gatemate: Object.keys(GATEMATE_PARTS), cyclone5: MISTRAL_PARTS };
+  const BACK_ENDS = { ice40: ICE40_PARTS.map(p => `ice40${p}`), ecp5: Object.keys(ECP5_PARTS), gowin: GOWIN_PARTS, gatemate: Object.keys(GATEMATE_PARTS), cyclone5: MISTRAL_PARTS,
+    machxo2: Object.keys(MACHXO2_PARTS), machxo3: Object.keys(MACHXO3_PARTS) };
   for (const [family, taken] of Object.entries(BACK_ENDS)) {
     const devices = PARTS.filter(p => p.family === family).map(p => p.part);
     const takes = p => (taken instanceof RegExp ? taken.test(p) : taken.includes(p));
@@ -80,5 +82,11 @@ test('#6053 every microcontroller board has its engine, its System Emulator boar
     assert.deepEqual(emu.map(e => [e.id, e.kind]), [['m', 'mcu']], `${b.id}: its board in the System Emulator`);
     const plan = systemBuildPlan(sys, { files: ['m/main.py', 'm/m.ino', 'm/main.c'], exists: new Set() }).nodes[0];
     assert.ok(PROGRAMMERS.includes(plan.programmer), `${b.id}: its programmer (${plan.programmer}) one of ${PROGRAMMERS.join(', ')}`);
+  }
+});
+
+test('#6184 the MachXO2\'s and MachXO3\'s devices have the packages nextpnr-machxo2 takes of each part, no other', () => {
+  for (const [family, parts] of [['machxo2', MACHXO2_PARTS], ['machxo3', MACHXO3_PARTS]]) {
+    for (const p of PARTS.filter(d => d.family === family)) assert.deepEqual(Object.keys(p.packages), parts[p.part], p.part);
   }
 });

@@ -81,5 +81,6 @@ export function mountAssets(app, root) {
   app.use('/vendor/nextpnr-ecp5', asset(path.join(root, 'node_modules/@yowasp/nextpnr-ecp5')));   // (the ECP5's, #2302)
   app.use('/vendor/nextpnr-himbaechel-gowin', asset(path.join(root, 'node_modules/@yowasp/nextpnr-himbaechel-gowin')));   // (the Gowin's, #2303)
   app.use('/vendor/nextpnr-himbaechel-gatemate', asset(path.join(root, 'node_modules/@yowasp/nextpnr-himbaechel-gatemate')));   // (the GateMate's, #2431)
+  app.use('/vendor/nextpnr-machxo2', asset(path.join(root, 'node_modules/@yowasp/nextpnr-machxo2')));   // (the MachXO2's and MachXO3's, #6184)
   app.use('/vendor/nextpnr-mistral', asset(path.join(root, 'node_modules/@silinx/nextpnr-mistral')));   // (the Cyclone V's, #5377)
 }

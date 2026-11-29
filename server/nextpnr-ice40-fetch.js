@@ -22,6 +22,7 @@ export const OWN_TOOLS = {
   '@yowasp/nextpnr-ecp5': { tools: 'nextpnr-ecp5 and ecppack', mb: 30, dir: 'nextpnr-ecp5' },
   '@yowasp/nextpnr-himbaechel-gowin': { tools: 'nextpnr-himbaechel-gowin and gowin_pack', mb: 32, dir: 'nextpnr-himbaechel-gowin' },
   '@yowasp/nextpnr-himbaechel-gatemate': { tools: 'nextpnr-himbaechel-gatemate and gmpack', mb: 4, dir: 'nextpnr-himbaechel-gatemate' },
+  '@yowasp/nextpnr-machxo2': { tools: 'nextpnr-machxo2 and ecppack', mb: 38, dir: 'nextpnr-machxo2' },
   '@silinx/nextpnr-mistral': { tools: 'nextpnr-mistral', mb: 66, dir: 'nextpnr-mistral' },
   // (the Spartan-6's and the 7-series', #6244: their folders not those of their chip databases, chipdbCacheDir's, #2329)
   '@silinx/nextpnr-himbaechel-spartan6': { tools: 'nextpnr-himbaechel-spartan6', mb: 6, dir: 'nextpnr-spartan6' },

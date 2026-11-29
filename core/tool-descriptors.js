@@ -159,6 +159,14 @@ const GATEMATE_STEPS = [
   step('trce', 'Generate Post-Place & Route Static Timing', ['par']),
   step('bitgen', 'Generate Programming File - gmpack', ['par']),
 ];
+// (the MachXO2's and MachXO3's, open-flow-machxo2.js MACHXO2_STEPS, #6184: no simulation models yet)
+const MACHXO2_STEPS = [
+  step('synth', 'Synthesize - Yosys'),
+  step('translate', 'Translate', ['synth']),
+  step('par', 'Place & Route - nextpnr', ['translate']),
+  step('trce', 'Generate Post-Place & Route Static Timing', ['par']),
+  step('bitgen', 'Generate Programming File - ecppack', ['par']),
+];
 // (the Cyclone V's, open-flow-mistral.js MISTRAL_STEPS, #5377: nextpnr-mistral writes the .rbf)
 const MISTRAL_STEPS = [
   step('synth', 'Synthesize - Yosys'),
@@ -322,6 +330,24 @@ export const SILINX_GATEMATE = {
   tasks: LAB_TASKS,
 };
 
+/** The Silinx toolchain on the MachXO2 and the MachXO3 (#6184), with nextpnr-machxo2 and ecppack (Project Trellis): as the
+ *  ECP5's, its bitstream ecppack's .bit; no simulation models yet (no models of its cells), its boards not programmed from
+ *  Silinx yet (no Configure Target Device); Emulate on the LPF's pins (#3704). */
+export const SILINX_MACHXO2 = {
+  id: 'silinx-machxo2', name: 'Silinx toolchain (MachXO2 / MachXO3)', open: true,
+  steps: withProducts(MACHXO2_STEPS, { synth: ['open/{top}.json', 'open/{top}_stat.txt'], par: ['open/routed.config', 'open/nextpnr-report.json'], trce: ['open/timing.txt', 'open/paths.json'], bitgen: ['{top}.bit'] }),
+  reports: [
+    { id: 'synthesis', label: 'Synthesis Report (Yosys)', step: 'synth', file: 'open/{top}_stat.txt' },
+    { id: 'routed', label: 'Routed Design (Trellis configuration)', step: 'par', file: 'open/routed.config' },
+    { id: 'timing', label: 'Static Timing Report', step: 'trce', file: 'open/timing.txt' },
+  ],
+  constraints: LPF,
+  messages: LOG_MESSAGES,
+  program: null,
+  tree: treeOf(['synth-open', 'map', 'xpwr', 'postsynth', 'posttrans', 'postmap', 'postpar', 'pin2ucf', 'fpgaview', 'tech', 'config', 'capture'], SILINX_CHANGE),
+  tasks: LAB_TASKS,
+};
+
 /** An experimental family's (#3142): its constraints (XDC) and the design's checks, no implementation, no programming yet:
  *  no step, no report, and the tasks without Implement; Emulate, which needs no flow (the HDL on the board's pins, #3704). */
 export const NO_FLOW = {
@@ -419,7 +445,7 @@ const QUARTUS_SVF = { ...QUARTUS, steps: QUARTUS.steps.map(s => (s.id === 'bitge
 
 // (the tools that implement with every task of a lab session: NO_FLOW's, VIVADO's and SILINX_XC7's are some of theirs)
 export const TOOLS = [ISE, SILINX, SILINX_ICE40];
-const OPEN_BY_FAMILY = { ice40: SILINX_ICE40, artix7: SILINX_XC7, ecp5: SILINX_ECP5, gowin: SILINX_GOWIN, gatemate: SILINX_GATEMATE };
+const OPEN_BY_FAMILY = { ice40: SILINX_ICE40, artix7: SILINX_XC7, ecp5: SILINX_ECP5, gowin: SILINX_GOWIN, gatemate: SILINX_GATEMATE, machxo2: SILINX_MACHXO2, machxo3: SILINX_MACHXO2 };
 /** The tool of a project device: a 7-series one's AMD Vivado on the local server (#1649), or the Silinx toolchain there when
  *  `open` (the project's synthesis tool Silinx, #3146), and always in the browser edition (`standalone`, #3143), the Artix-7's
  *  only: a Vivado-only family's (the Spartan-7, the Kintex-7, #3895) none there; another experimental family's

@@ -30,7 +30,7 @@ test('#2570 leaveOutDownloaded: the downloaded packages removed from node_module
 });
 
 test('#2570 the release zip removes them after npm ci, before zipping', () => {
-  assert.deepEqual(DOWNLOADED_PACKAGES, ['@yowasp/nextpnr-ice40', '@yowasp/nextpnr-ecp5', '@yowasp/nextpnr-himbaechel-gowin', '@yowasp/nextpnr-himbaechel-gatemate', '@silinx/nextpnr-mistral',   // (the Cyclone V's, #5377)
+  assert.deepEqual(DOWNLOADED_PACKAGES, ['@yowasp/nextpnr-ice40', '@yowasp/nextpnr-ecp5', '@yowasp/nextpnr-himbaechel-gowin', '@yowasp/nextpnr-himbaechel-gatemate', '@yowasp/nextpnr-machxo2', '@silinx/nextpnr-mistral',   // (the MachXO2's, #6184; the Cyclone V's, #5377)
     '@silinx/nextpnr-himbaechel-spartan6', '@silinx/nextpnr-himbaechel-xc7']);   // (the Spartan-6's and the 7-series', #6244)
   const src = read('scripts/package-release.mjs');
   const at = (re) => { const m = re.exec(src); assert.ok(m, String(re)); return m.index; };

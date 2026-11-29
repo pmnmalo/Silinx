@@ -1,4 +1,4 @@
-// Xilinx device families known to ISE 14.7, and the open toolchains' others (the iCE40, #2295; the ECP5, #2302; the Gowin, #2303; the GateMate, #2431; the Intel FPGAs, #5376) (isomorphic:
+// Xilinx device families known to ISE 14.7, and the open toolchains' others (the iCE40, #2295; the ECP5, #2302; the Gowin, #2303; the GateMate, #2431; the Intel FPGAs, #5376; the MachXO2 and MachXO3, #6184) (isomorphic:
 // used by the server and the browser). An open family's constraints format (constraints) and its bitstream's extension (bitstream).
 // Detection works from the part name alone, so it also covers parts missing from the device DB.
 
@@ -30,6 +30,9 @@ export const FAMILY_INFO = {
   gowin:        { name: 'Gowin GW1N', constraints: 'cst', bitstream: '.fs' },
   // (#2431: Project Peppercorn's, nextpnr-himbaechel-gatemate and gmpack; its constraints Cologne Chip's CCF, its bitstream gmpack's .bit)
   gatemate:     { name: 'GateMate', constraints: 'ccf', bitstream: '.bit' },
+  // (#6184: Project Trellis's, as the ECP5's: nextpnr-machxo2 and ecppack; its constraints LPF, its bitstream ecppack's .bit)
+  machxo2:      { name: 'MachXO2', constraints: 'lpf', bitstream: '.bit' },
+  machxo3:      { name: 'MachXO3', constraints: 'lpf', bitstream: '.bit' },
   // (#5376: the Intel (Altera) FPGAs of Terasic's DE boards, experimental families: their boards and their constraints, QSF
   // (qsf.js, its clocks in an SDC); Intel Quartus Prime their back end on the local server (#5378), none in the browser
   // (next: what the browser edition's message adds); the Silinx toolchain's Cyclone V (#5377: nextpnr-mistral, its openParts: the
@@ -58,6 +61,8 @@ export function familyOfPart(part) {
   if (/^ice40/.test(p)) return 'ice40';
   if (/^lfe5u/.test(p)) return 'ecp5';   // (LFE5U, LFE5UM, LFE5UM5G)
   if (/^gw1n/.test(p)) return 'gowin';   // (GW1N, GW1NR, GW1NS…)
+  if (/^lcmxo2-/.test(p)) return 'machxo2';   // (LCMXO2-1200HC, -1200ZE, -640UHC…)
+  if (/^lcmxo3(l|lf|d)?-/.test(p)) return 'machxo3';   // (LCMXO3L-, LCMXO3LF-6900C…)
   if (/^ccgm1a\d+$/.test(p)) return 'gatemate';   // (Cologne Chip's CCGM1A1, A2, A4…)
   if (/^10m\d+[sd][acf]$/.test(p)) return 'max10';   // (10M50DA: single or dual supply, analog / compact / flash, #5376)
   if (/^ep4ce\d+$/.test(p)) return 'cyclone4e';
@@ -102,7 +107,7 @@ export const noFlowMessage = device => {
   const info = FAMILY_INFO[deviceFamily(device)];
   return `the ${String(device?.part || '').toUpperCase()} (${familyName(deviceFamily(device))}, an experimental family) has no implementation flow yet: its boards and its ${(info?.constraints || 'xdc').toUpperCase()} constraints only${info?.next ? ` (${info.next})` : ''}`;
 };
-/** The format of a project device's constraints: 'pcf' (the iCE40's), 'lpf' (the ECP5's, #2302), 'cst' (the Gowin's, #2303), 'ccf' (the GateMate's, #2431), 'xdc' (the 7-series', #3142), 'qsf' (the Intel families', #5376) or 'ucf'. */
+/** The format of a project device's constraints: 'pcf' (the iCE40's), 'lpf' (the ECP5's, #2302, the MachXO2's and MachXO3's, #6184), 'cst' (the Gowin's, #2303), 'ccf' (the GateMate's, #2431), 'xdc' (the 7-series', #3142), 'qsf' (the Intel families', #5376) or 'ucf'. */
 export const constraintsFormatOf = device => FAMILY_INFO[deviceFamily(device)]?.constraints || 'ucf';
 /** The extension of a project device's constraints file: '.ucf', '.pcf', '.lpf', '.cst', '.ccf', '.xdc' or '.qsf'. */
 export const constraintsExtOf = device => `.${constraintsFormatOf(device)}`;

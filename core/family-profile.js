@@ -3,7 +3,7 @@
 // a new family is an entry here (test/family-conditions.test.js keeps web/js free of family names in conditions).
 // The resources' counts stay in the device resources model (packages/silinx-fpga/src/resources.js, #790): a profile
 // names the resource, the part counts it.
-import { ICE40_STEPS, ICE40_PARTS, ECP5_STEPS, ECP5_PARTS, GOWIN_STEPS, GOWIN_PARTS, GATEMATE_STEPS, GATEMATE_PARTS, MISTRAL_STEPS, MISTRAL_PARTS, XC7_STEPS } from '../packages/silinx-fpga/src/parts.js';
+import { ICE40_STEPS, ICE40_PARTS, ECP5_STEPS, ECP5_PARTS, GOWIN_STEPS, GOWIN_PARTS, GATEMATE_STEPS, GATEMATE_PARTS, MACHXO2_STEPS, MACHXO2_PARTS, MACHXO3_PARTS, MISTRAL_STEPS, MISTRAL_PARTS, XC7_STEPS } from '../packages/silinx-fpga/src/parts.js';
 
 export const FAMILY_PROFILES = {
   spartan3e: {
@@ -50,6 +50,17 @@ export const FAMILY_PROFILES = {
     openFlow: { tools: 'nextpnr-ecp5', packer: 'ecppack', package: '@yowasp/nextpnr-ecp5', mb: 30, layout: 'nextpnrEcp5', parts: new RegExp(`^(${Object.keys(ECP5_PARTS).join('|')})$`), partOf: 'an ECP5 part', steps: ECP5_STEPS },
     // its board programmed: the .bit loaded into the FPGA's SRAM (#2298)
     program: 'sram',
+  },
+  machxo2: {
+    // its own tools (#6184): nextpnr-machxo2 and ecppack (Project Trellis), as the ECP5's; YoWASP's package, downloaded on first
+    // use, the MachXO3's too
+    openFlow: { tools: 'nextpnr-machxo2', packer: 'ecppack', package: '@yowasp/nextpnr-machxo2', mb: 38, layout: 'nextpnrMachxo2',
+      parts: new RegExp(`^(${Object.keys(MACHXO2_PARTS).join('|')})$`), partOf: 'a MachXO2 part', steps: MACHXO2_STEPS },
+  },
+  machxo3: {
+    // the MachXO2's tools (#6184), synth_lattice's xo3
+    openFlow: { tools: 'nextpnr-machxo2', packer: 'ecppack', package: '@yowasp/nextpnr-machxo2', mb: 38, layout: 'nextpnrMachxo2',
+      parts: new RegExp(`^(${Object.keys(MACHXO3_PARTS).join('|')})$`), partOf: 'a MachXO3 part', steps: MACHXO2_STEPS },
   },
   gowin: {
     // its own tools (#2303): nextpnr-himbaechel-gowin (Project Apicula) and gowin_pack, Silinx's port of Apicula's (the

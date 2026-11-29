@@ -360,7 +360,8 @@ tablet and a phone, and the teacher's tools (guided labs, links, VS Code, mergin
   (WebPACK parts); the 7-series, the Spartan-7 too, are AMD Vivado's (#3895, [below](toolchains.md#the-artix-7-boards-with-amd-vivado)), the
   Artix-7's XC7A35T / XC7A100T and the Zynq-7000's XC7Z010 / XC7Z020 the Silinx toolchain's too (#3146, #4680). Full flows verified to a bitstream on Spartan-3E and Spartan-6. Beyond ISE, the
   Lattice iCE40 (LP, HX, Ultra, UltraPlus) builds with the Silinx toolchain's nextpnr-ice40 and icepack, and the Lattice
-  ECP5 (LFE5U, LFE5UM, LFE5UM5G) with nextpnr-ecp5 and ecppack (Project Trellis); the Gowin GW1NR-9C with
+  ECP5 (LFE5U, LFE5UM, LFE5UM5G) with nextpnr-ecp5 and ecppack (Project Trellis), the Lattice MachXO2 (LCMXO2-640UHC, -1200HC / ZE)
+  and MachXO3 (LCMXO3L / LF-4300C, -6900C / E) with nextpnr-machxo2 and ecppack (#6184); the Gowin GW1NR-9C with
   nextpnr-himbaechel-gowin (Project Apicula) and gowin_pack, Silinx's JavaScript port of Apicula's (#2303); the Cologne Chip
   GateMate CCGM1A1 and CCGM1A2 with nextpnr-himbaechel-gatemate and gmpack (Project Peppercorn, #2431).
 - **Boards and I/O Pin Planning**: Digilent Basys2, Nexys2, Nexys3, Atlys, Cmod S6; Xilinx
@@ -368,7 +369,8 @@ tablet and a phone, and the teacher's tools (guided labs, links, VS Code, mergin
   example that drives one puts it on its expansion headers, J18, J20 and FX2 J17, and says each pin, #3872); Numato
   Mimas V2 and Elbert V2; Papilio One; EDGE Spartan 6 (#3873); Digilent Basys 3, Nexys A7, Arty S7, Zybo Z7 (#3895) and Arty Z7 (#4682);
   1BitSquared iCEBreaker (iCE40, its pins written as a PCF; a 1BitSquared iCEBreaker + PmodVGA for VGA); Radiona ULX3S
-  (ECP5, its pins written as an LPF; a Radiona ULX3S + VGA for VGA); Sipeed Tang Nano 9K (Gowin, its pins written as a CST; a
+  (ECP5, its pins written as an LPF; a Radiona ULX3S + VGA for VGA); STEP-MXO2 V1.1 (MachXO2) and Lattice MachXO3LF Starter Kit
+  (MachXO3), their pins written as an LPF, each with a + VGA board; Sipeed Tang Nano 9K (Gowin, its pins written as a CST; a
   Sipeed Tang Nano 9K + VGA for VGA); Cologne Chip GateMate FPGA Evaluation Board (GateMate, its pins written as a CCF; a Cologne
   Chip GateMate FPGA Evaluation Board + VGA for VGA).
   Ports are mapped to board resources by name, the UCF is generated, and pins are checked against

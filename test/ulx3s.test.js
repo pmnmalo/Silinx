@@ -46,7 +46,7 @@ test('the ULX3S in the board data: its LPF\'s pins, its four sizes, the display 
 });
 
 test('the ECP5 in the device database: after the iCE40, every part of nextpnr-ecp5, the data sheet\'s and nextpnr\'s figures', () => {
-  assert.deepEqual(FAMILIES.slice(-7).map(f => f.id), ['ice40', 'ecp5', 'gowin', 'gatemate', 'max10', 'cyclone4e', 'cyclone5']);   // (the Intel families last, #5376)
+  assert.deepEqual(FAMILIES.slice(-9).map(f => f.id), ['ice40', 'ecp5', 'gowin', 'gatemate', 'machxo2', 'machxo3', 'max10', 'cyclone4e', 'cyclone5']);   // (the Intel families last, #5376; the MachXO2's and MachXO3's before them, #6184)
   const ecp5 = partsOfFamily('ecp5');
   assert.deepEqual(ecp5.map(p => p.part).sort(), Object.keys(ECP5_PARTS).sort());
   assert.equal(PARTS.filter(p => p.family === 'ecp5').length, 10);

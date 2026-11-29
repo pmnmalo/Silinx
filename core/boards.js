@@ -4,6 +4,7 @@ import { FAMILY } from './boards-family.js';
 import { ULX3S_BOARDS } from './boards-ulx3s.js';
 import { TANGNANO9K_BOARDS } from './boards-tangnano9k.js';
 import { GATEMATE_BOARDS } from './boards-gatemate.js';
+import { MACHXO_BOARDS } from './boards-machxo.js';
 import { VIVADO_BOARDS } from './boards-vivado.js';
 import { INTEL_BOARDS } from './boards-intel.js';
 
@@ -753,6 +754,8 @@ export const BOARDS = [
   },
   // (#2302) the ECP5's board: the ULX3S (boards-ulx3s.js)
   ...ULX3S_BOARDS,
+  // (#6184) the MachXO2's and MachXO3's boards (boards-machxo.js)
+  ...MACHXO_BOARDS,
   // (#2303) the Gowin's board: the Tang Nano 9K (boards-tangnano9k.js)
   ...TANGNANO9K_BOARDS,
   // (#2431) the GateMate's board: Cologne Chip's evaluation board (boards-gatemate.js)
