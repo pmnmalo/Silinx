@@ -11,8 +11,9 @@ In detail:
   across was one global clock line, through a PLL's input and a BUFH. On seeds 4 and 10 of
   `test/s6-pad-paths-lib.mjs`'s design, q<0> and q<1> fought over it: 11 wires overused for 42 iterations. nextpnr-spartan6
   0.5.3 (pmnmalo/nextpnr-spartan#60) widens such a box to the nearest rows where a general wire crosses, so seed 4's
-  route takes 1.6 s (was 56–100 s). No box on the XC6SLX16 changes. The Atlys case of `test/s6-pad-paths-atlys.test.js`
-  is back on seeds 4 to 6 (#6040 had moved it to 7 to 9). Seed 4's placement is the only one of seeds 1 to 9 to put a
+  route takes 1.6 s (was 56–100 s). No box on the XC6SLX16 changes. The Atlys's Verilog case of
+  `test/s6-pad-paths-atlys.test.js` is back on seeds 4 to 6 (#6040 had moved it to 7 to 9); its VHDL case stays on 7 to 9,
+  whose placements take a third less (both from seed 4 took 590 s of their 600 on GitHub's runners). Seed 4's placement is the only one of seeds 1 to 9 to put a
   port without a LOC on one of #3349's pads (`q<3>` on C11). Measured on one process: placements 45–47 s a seed, routes
   1.6 s (seed 4), 0.3 s and 0.2 s (seeds 5 and 6), 154 s for the file. Its assertions, the warnings among them, are
   unchanged.

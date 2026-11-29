@@ -11,10 +11,11 @@ import path from 'node:path';
 // the others without a LOC, routed by nextpnr on every seed and its bitstream written, in Verilog and in VHDL, on the
 // Nexys3's and the Atlys's parts (no board: a board's ports need their LOC). The placer's seeds: on the XC6SLX16 1 to 3,
 // whose placements put ports without a LOC on the former pads too (seed 1's q<2> on C12, q<3> on A13; seed 3's q<2> on
-// A16). On the XC6SLX45 4 to 6: seed 4's placement is the only one of seeds 1 to 9 with a port without a LOC on a former
-// pad (q<3> on C11), and its route took 60 to 100 s until nextpnr-spartan6 0.5.3 (#6061: router 2's boxes stayed in the
-// rows where no general wire crosses the die's hole, and q<0> and q<1> fought for one global clock line; seeds 7 to 9
-// meanwhile, #6040), under 1 s since.
+// A16). On the XC6SLX45 4 to 6 in Verilog: seed 4's placement is the only one of seeds 1 to 9 with a port without a LOC
+// on a former pad (q<3> on C11), and its route took 60 to 100 s until nextpnr-spartan6 0.5.3 (#6061: router 2's boxes
+// stayed in the rows where no general wire crosses the die's hole, and q<0> and q<1> fought for one global clock line),
+// under 1 s since; 7 to 9 in VHDL (#6040), whose placements take a third less: both from seed 4 took 590 s of the 600
+// on GitHub's runners.
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'silinx-s6-pads-'));
 process.env.SILINX_CONFIG_DIR = path.join(tmp, 'config');
 const SOURCES = {
@@ -25,7 +26,7 @@ const SOURCES = {
     'architecture rtl of top is', '  signal r : std_logic_vector(63 downto 0) := (others => \'0\');', 'begin',
     '  process (clk) begin', '    if rising_edge(clk) then r <= r(62 downto 0) & d; end if;', '  end process;', '  q <= r;', 'end rtl;', ''].join('\n')],
 };
-export const PARTS = [{ board: 'nexys3', part: 'xc6slx16', clk: 'V10', seed: 1 }, { board: 'atlys', part: 'xc6slx45', clk: 'L15', seed: 4 }];
+export const PARTS = [{ board: 'nexys3', part: 'xc6slx16', clk: 'V10', seed: 1 }, { board: 'atlys', part: 'xc6slx45', clk: 'L15', seed: 4, seeds: { vhdl: 7 } }];
 
 /** The Silinx toolchain's flow on a project folder from placement seed `seed`, as the application runs it: the job. */
 async function flow(dir, project, seed) {
@@ -48,11 +49,11 @@ export function padFlowTests(t) {
         const project = { name: 'top', version: 1, device: { family: 'spartan6', part: t.part, package: 'csg324', speed: '-3' },
           top: 'top', files: [{ path: `src/${file}`, lang, role: 'design' }], constraints: 'top.ucf', impl: { engine: 'nextpnr' } };
         fs.writeFileSync(path.join(dir, 'silinx.json'), JSON.stringify(project));
-        const job = await flow(dir, project, t.seed);
+        const seed = t.seeds?.[lang] ?? t.seed, job = await flow(dir, project, seed);
         const lines = job.lines.map(l => (typeof l === 'string' ? l : l.text));
         assert.equal(job.status, 'ok', lines.filter(l => /ERROR|nextpnr, seed/.test(l)).join('\n'));
         assert.deepEqual(lines.filter(l => /^nextpnr, seed/.test(l)).map(l => l.replace(/ [\d.]+ ns/, ' … ns')),
-          [0, 1, 2].map(k => `nextpnr, seed ${t.seed + k}: minimum period … ns.`));
+          [0, 1, 2].map(k => `nextpnr, seed ${seed + k}: minimum period … ns.`));
         assert.deepEqual(lines.filter(l => /warning/i.test(l)), [
           'WARNING: 62 port bit(s) have no LOC constraint (q<2>, q<3>, q<4>, q<5>, q<6>, q<7>, q<8>, q<9>, …): Silinx assigns free I/O pins automatically - do NOT program real hardware with this bitstream']);
         assert.ok(lines.includes('All signals are completely routed.'));
