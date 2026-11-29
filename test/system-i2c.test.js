@@ -21,6 +21,7 @@ import { netlistOf } from '../core/compiled-sim.js';
 import { yosysNode } from '../packages/silinx-fpga/src/synth-open-node.js';
 import { avrAssemble, intelHex } from './avr-asm.mjs';
 import { ROOT } from './examples-lib.mjs';
+import { engineOf } from '../core/system-contract.js';
 
 await loadAvr8js();
 const EX = path.join(ROOT, 'examples/i2c-avr');
@@ -75,7 +76,7 @@ test('#5214 an I²C link run: the example\'s counts written at 100 kHz, the swit
     ['W', 0x42, true, [[1, true]]], ['R', 0x42, true, [[0x5a, false]]], ['W', 0x42, true, [[2, true]]], ['R', 0x42, true, [[0x5a, false]]]]]]);
   assert.ok(rep.lines.includes('i2c (I²C uno → fpga, 100000 Hz): 6 transfer(s): W 42: 00; R 42: 5A NACK; W 42: 01; R 42: 5A NACK; W 42: 02; R 42: 5A NACK'), rep.lines.join('\n'));
   assert.equal(fpga.value('led'), 2);
-  assert.equal(r.sim.nodes.get('uno').cpu.data[0x2b] & 0xfc, 0x58, 'PORTD: the switches on D2..D7');
+  assert.equal(engineOf(r.sim.nodes.get('uno')).cpu.data[0x2b] & 0xfc, 0x58, 'PORTD: the switches on D2..D7');
   assert.deepEqual([rep.warnings, rep.errors], [[], []]);
 });
 

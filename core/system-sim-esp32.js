@@ -22,6 +22,7 @@ import { esp32Buffer, hostLink } from './esp32-link.js';
 import { esp32JspiEngine } from './esp32-engine.js';
 import { isolationProblem } from './cross-origin.js';
 import { Esp32Buses } from './esp32-buses.js';
+import { engineOf } from './system-contract.js';
 
 // the UARTs' default pins in MicroPython's ESP32 port (UART(n) with no tx nor rx)
 const UART_PINS = { 0: { tx: 1, rx: 3 }, 1: { tx: 10, rx: 9 }, 2: { tx: 17, rx: 16 } };
@@ -81,7 +82,7 @@ export async function prepareEsp32(ids, { backend = null } = {}) {
 export const esp32EngineText = (id, backend) => `ESP32 ${id}: MicroPython ${backend === 'jspi' ? 'on this thread (JSPI)' : 'in a Worker (Atomics)'}`;
 
 /** The back ends of a run's ESP32 nodes: { id: 'jspi' | 'worker' }. */
-export const esp32Engines = sim => Object.fromEntries([...sim.nodes].filter(([, a]) => a instanceof Esp32Node).map(([id, a]) => [id, a.backend]));
+export const esp32Engines = sim => Object.fromEntries([...sim.nodes].map(([id, a]) => [id, engineOf(a)]).filter(([, a]) => a instanceof Esp32Node).map(([id, a]) => [id, a.backend]));
 
 const gpOf = name => { const m = /^GPIO(\d+)$/.exec(String(name).toUpperCase()); return m ? Number(m[1]) : null; };
 

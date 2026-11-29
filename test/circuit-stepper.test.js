@@ -15,6 +15,7 @@ import { EXPORTED_PARTS } from '../core/kicad-export.js';
 import { generateCircuit } from '../core/circuit-hdl.js';
 import { compile, elaborate, simulate } from '../core/compile.js';
 import { designChecks } from '../core/lint.js';
+import { engineOf } from '../core/system-contract.js';
 
 const MS = 1e6;   // (ns)
 const HALF = [1, 3, 2, 6, 4, 12, 8, 9], FULL = [1, 2, 4, 8];
@@ -114,7 +115,7 @@ test('#5476 an Arduino stepping the motor on D8..D11, 512 half steps 2 ms apart,
   const inputs = await systemInputs(sys, { firmware: async () => intelHex(avrAssemble(prog)), circuit: async () => JSON.stringify(circ), netlist: () => null });
   const r = systemFromInputs(sys, inputs);
   r.sim.run(1.2e12);
-  assert.deepEqual(r.sim.nodes.get('bench').steppers().M1, { steps: 512, angle: 45, coils: [true, false, false, false] });
+  assert.deepEqual(engineOf(r.sim.nodes.get('bench')).steppers().M1, { steps: 512, angle: 45, coils: [true, false, false, false] });
   const rep = systemReport(r);
   assert.equal(rep.lines.find((l) => l.startsWith('circuit bench: M1')), 'circuit bench: M1 at 512 half steps (45°)');
   assert.deepEqual([rep.warnings, rep.errors], [[], []]);

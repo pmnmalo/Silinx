@@ -16,6 +16,7 @@ import { EXPORTED_PARTS } from '../core/kicad-export.js';
 import { generateCircuit } from '../core/circuit-hdl.js';
 import { compile, elaborate, simulate } from '../core/compile.js';
 import { designChecks } from '../core/lint.js';
+import { engineOf } from '../core/system-contract.js';
 
 const frame = (i, arg) => { const c = [0x40 | i, arg >>> 24, (arg >> 16) & 255, (arg >> 8) & 255, arg & 255]; return [...c, crc7(c)]; };
 
@@ -190,7 +191,7 @@ test('#5477 an Arduino\'s SPI (D10..D13) initialising the card, writing block 5 
   const inputs = await systemInputs(sys, { firmware: async () => intelHex(avrAssemble(prog)), circuit: async () => JSON.stringify(circ), netlist: () => null });
   const r = systemFromInputs(sys, inputs);
   r.sim.run(200e9);
-  const node = r.sim.nodes.get('bench'), data = r.sim.nodes.get('uno').cpu.data;
+  const node = engineOf(r.sim.nodes.get('bench')), data = engineOf(r.sim.nodes.get('uno')).cpu.data;
   assert.deepEqual(node.sds().SD1, { stage: 'ready', written: [5], last: { block: 5, op: 'read' } });
   assert.ok(node.sdBlock('SD1', 5).every((b) => b === 65));
   // (its sum read back: 512 times 'A')

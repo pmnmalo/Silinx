@@ -15,6 +15,7 @@ import { partInfo } from '../core/circuit-part-info.js';
 import { generateCircuit } from '../core/circuit-hdl.js';
 import { compile, elaborate, simulate } from '../core/compile.js';
 import { designChecks } from '../core/lint.js';
+import { engineOf } from '../core/system-contract.js';
 
 const pinX = (name) => LCD_1602.pins.find((p) => p.name === name).dx;
 // the LCD at (0, 0); the supply's + to VDD, its − to VSS and RW; a logic switch over RS, E and each data pin (unless `only`)
@@ -169,7 +170,7 @@ test('#5330 an Arduino writing to the LCD through a System\'s circuit node: 8-bi
   const r = systemFromInputs(sys, inputs);
   r.sim.run(1e9);
   const rep = systemReport(r);
-  assert.deepEqual(r.sim.nodes.get('bench').lcds().LCD1.lines, ['Hi              ', '                ']);
+  assert.deepEqual(engineOf(r.sim.nodes.get('bench')).lcds().LCD1.lines, ['Hi              ', '                ']);
   assert.equal(rep.lines.find((l) => l.startsWith('circuit bench: LCD1')), 'circuit bench: LCD1 |Hi              ||                |');
   assert.deepEqual([rep.warnings, rep.errors], [[], []]);
 });

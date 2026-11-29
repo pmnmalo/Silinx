@@ -17,6 +17,7 @@ import { EXPORTED_PARTS } from '../core/kicad-export.js';
 import { generateCircuit } from '../core/circuit-hdl.js';
 import { compile, elaborate, simulate } from '../core/compile.js';
 import { designChecks } from '../core/lint.js';
+import { engineOf } from '../core/system-contract.js';
 
 const US = 1000;   // (ns)
 
@@ -140,7 +141,7 @@ test('#5456 an Arduino triggering the sensor on D8 and timing its echo on D7 wit
   const inputs = await systemInputs(sys, { firmware: async () => intelHex(avrAssemble(prog)), circuit: async () => JSON.stringify(circ), netlist: () => null });
   const r = systemFromInputs(sys, inputs);
   r.sim.run(10e9);
-  const data = r.sim.nodes.get('uno').cpu.data, counts = data[0x100] | (data[0x101] << 8);
+  const data = engineOf(r.sim.nodes.get('uno')).cpu.data, counts = data[0x100] | (data[0x101] << 8);
   // (2915.45 µs: 5831 counts, give or take the loop's few cycles; 50 cm)
   assert.ok(Math.abs(counts - 5831) <= 2, `${counts} counts`);
   assert.equal(Math.round(counts / 2 / 58.309), 50);

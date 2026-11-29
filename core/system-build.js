@@ -17,18 +17,10 @@ import { mcuBoard, linkEnd } from './system-doc.js';
 import { resolveBoard } from './devices.js';
 import { SystemSim } from './system-sim.js';
 import { lookahead } from './system-links.js';
-import { CompiledNode } from './system-sim-compiled.js';
-import { AvrNode } from './system-sim-avr.js';
-import { pic24Contract } from './system-sim-pic24.js';
-import { rp2040Contract, replOf } from './system-sim-rp2040.js';
-import { BrokerNode } from './system-mqtt.js';
-import { Esp32Node } from './system-sim-esp32.js';
-import { ZynqPsNode } from './system-sim-zynq.js';
 import { nodePs } from './zynq-ps-clocks.js';
 import { psPlPlan } from './system-ps-pl.js';
-import { TerminalNode } from './system-sim-terminal.js';
 import { usbSerialPlan, usbSimNode } from './system-usb-serial.js';
-import { CircuitNode } from './system-sim-circuit.js';
+import { nodeKind, nodeKindOf, createNode } from './system-kinds.js';
 import { circuitNodePins, circuitLatency } from './system-circuit.js';
 
 const CLOCK_NAME = /^(clk|clock|mclk|sys_?clk|clk_?in)$/i;
@@ -192,47 +184,26 @@ export const wireFrames = wires => Object.fromEntries(wires.filter(w => w.kind =
 export function buildSystem(sys, plan, { fpga = {}, firmware = {} } = {}) {
   if (plan.errors.length) throw new Error(plan.errors[0]);
   const sim = new SystemSim();
-  const terminals = new Map();
+  const terminals = new Map(), made = new Map();
+  const ctx = { sys, plan, fpga, firmware };
+  // (each node by its kind, core/system-kinds.js, #6189: an unknown kind or board an error; a microcontroller's terminal
+  // its console's, `<id>.repl`, an RP2040's and an ESP32's, #5494, #5495; a broker's its traffic's, #5500)
   for (const n of sys.nodes) {
-    if (n.kind === 'fpga') {
-      const p = plan.fpga.find(x => x.id === n.id), m = fpga[n.id];
-      if (!m) throw new Error(`${n.id}: its module ${n.module} not compiled`);
-      sim.addNode(n.id, new CompiledNode({ ...m, period: p.clock.period }));
-      // (its PS, its program in a Worker of its own, #4689)
-      for (const q of (plan.ps ?? []).filter(x => x.node === n.id)) sim.addNode(q.id, new ZynqPsNode({ id: q.id, ps: nodePs(n), program: firmware[q.id], pl: q.pl ?? null }));
-    } else if (n.kind === 'mcu') {
-      // (an Arduino's AVR, avr8js's; the Explorer 16/32's PIC24, silinx-pic24's behind the node contract, #5484; a Pico's
-      // RP2040, rp2040js's on MicroPython, its REPL a terminal of its own, `<id>.repl`, #5494; or on CircuitPython, its
-      // program code.py on its drive with its folder's other files, #5697)
-      const arch = mcuBoard(n.board)?.arch;
-      const network = !!mcuBoard(n.board)?.network && n.interfaces.some(f => f.kind === 'mqtt');   // (a Pico W's MQTT, #5500)
-      // (an ESP32's MicroPython in a Worker of its own, #5495: its console a terminal too)
-      const a = sim.addNode(n.id, arch === 'pic24' ? pic24Contract({ board: n.board, firmware: firmware[n.id] })
-        : arch === 'rp2040' ? rp2040Contract({ board: n.board, program: firmware[n.id], runtime: n.runtime, files: firmware[n.id]?.files, network })
-          : arch === 'esp32' ? new Esp32Node({ id: n.id, board: n.board, program: firmware[n.id], files: firmware[n.id]?.files }) : new AvrNode({ board: n.board, firmware: firmware[n.id] }));
-      if (arch === 'rp2040') terminals.set(`${n.id}.repl`, replOf(a));
-      if (arch === 'esp32') terminals.set(`${n.id}.repl`, a);
-    }
-    else if (n.kind === 'broker') {
-      // (an MQTT broker, #5500: a pin pair for each client its links join)
-      const clients = sys.links.filter(l => l.kind === 'mqtt').map(l => [linkEnd(l.a), linkEnd(l.b)]).filter(es => es.some(e => e?.node === n.id)).map(es => es.find(e => e?.node !== n.id)?.node).filter(Boolean);
-      terminals.set(n.id, sim.addNode(n.id, new BrokerNode({ clients })));   // (its traffic's view, a terminal's)
-    } else if (n.kind === 'circuit') {
-      const c = plan.circuits.find(x => x.id === n.id);
-      sim.addNode(n.id, new CircuitNode({ model: c.model, pins: c.pins }));
-    } else {
-      const u = n.interfaces.find(f => f.kind === 'uart');
-      terminals.set(n.id, sim.addNode(n.id, new TerminalNode({ baud: u?.baud ?? 9600, frame: u?.frame ?? '8N1' })));
-    }
+    const k = nodeKindOf(n), r = createNode(n, ctx);
+    sim.addNode(n.id, r.node);
+    made.set(n.id, { k, node: r.node });
+    if (r.terminal) terminals.set(k.repl ? `${n.id}.repl` : n.id, r.terminal);
+    // (a Zynq FPGA node's PS, its program in a Worker of its own, #4689)
+    for (const q of (plan.ps ?? []).filter(x => x.node === n.id)) sim.addNode(q.id, nodeKind('zynq-ps').create(q, ctx).node);
   }
   // (a board's USB serial port, its terminal, #5885)
-  for (const u of plan.usb ?? []) terminals.set(u.id, sim.addNode(usbSimNode(u.node), new TerminalNode({ baud: u.baud, frame: u.frame })));
-  // (a circuit's pin an Arduino's: weak while the AVR's is an input with its pull-up, #5215; a PIC24's while its board or
-  // its port pulls it, #5484; a Pico's while its input's pull-up or pull-down is on, #6072: its engine's, behind the node
-  // contract)
+  for (const u of plan.usb ?? []) { const r = nodeKind('usb-terminal').create(u, ctx); sim.addNode(usbSimNode(u.node), r.node); terminals.set(u.id, r.terminal); }
+  // (a circuit's pin a microcontroller's: weak while its kind says the pin is pulled, an AVR's input with its pull-up,
+  // #5215, a PIC24's its board or its port pulls, #5484, a Pico's input with its pull-up or pull-down, #6072; a set-up
+  // step of the circuit's node, done again after a restore)
   for (const c of plan.circuits ?? []) for (const q of c.pins.filter(x => x.node)) {
-    const node = sim.nodes.get(q.node), pulled = node?.pulled ? p => node.pulled(p) : p => !!node?.node?.engine?.pulled?.(p);
-    sim.nodes.get(c.id).weakWhile(q.name, () => !!pulled(q.nodePin));
+    const m = made.get(q.node), pulled = m?.k.pull ? () => m.k.pull(m.node, q.nodePin) : () => false;
+    made.get(c.id).node.setup(e => e.weakWhile(q.name, () => !!pulled()));
   }
   for (const w of plan.wires) {
     // (an SPI or I²C wire: a sixteenth of its clock's period, the peripheral's answer in time for the master's next edge;

@@ -17,6 +17,7 @@ import { EXPORTED_PARTS } from '../core/kicad-export.js';
 import { generateCircuit } from '../core/circuit-hdl.js';
 import { compile, elaborate, simulate } from '../core/compile.js';
 import { designChecks } from '../core/lint.js';
+import { engineOf } from '../core/system-contract.js';
 
 const MS = 1e6, US = 1e3;   // (ns)
 // an independent decoding: the bytes' bits, the humidity and the temperature as a host reads them
@@ -166,7 +167,7 @@ test('#5470 an Arduino reading a DHT22 on D2 through a System: its start, the 40
   const inputs = await systemInputs(sys, { firmware: async () => intelHex(avrAssemble(prog)), circuit: async () => JSON.stringify(circ), netlist: () => null });
   const r = systemFromInputs(sys, inputs);
   r.sim.run(2.5e12);
-  const data = r.sim.nodes.get('uno').cpu.data, counts = Array.from({ length: 40 }, (_, i) => data[0x100 + i]);
+  const data = engineOf(r.sim.nodes.get('uno')).cpu.data, counts = Array.from({ length: 40 }, (_, i) => data[0x100 + i]);
   // (26 µs: 52 counts, 70 µs: 140, give or take the loops' cycles)
   assert.ok(counts.every((c) => Math.abs(c - 52) <= 3 || Math.abs(c - 140) <= 3), JSON.stringify(counts));
   const bytes = [0, 1, 2, 3, 4].map((k) => parseInt(counts.slice(k * 8, k * 8 + 8).map((c) => (c > 96 ? 1 : 0)).join(''), 2));

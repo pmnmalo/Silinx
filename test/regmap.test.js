@@ -21,6 +21,7 @@ import { designOf } from './compiled-diff.js';
 import { netlistOf } from '../core/compiled-sim.js';
 import { yosysNode } from '../packages/silinx-fpga/src/synth-open-node.js';
 import { avrAssemble, intelHex } from './avr-asm.mjs';
+import { engineOf } from '../core/system-contract.js';
 
 await loadAvr8js();
 // duty (rw, reset 5), count (ro, 12 bits: two bytes), go (wo, 1 bit, its strobe), mode (rw, 3 bits)
@@ -176,7 +177,7 @@ test('#5288 the FPGA side run with an Uno, its SPI and its TWI (the compiled eng
       assert.equal(r.error, undefined);
       r.sim.nodes.get('fpga').setPin('count', 0x123);
       r.sim.run(3e9);
-      const rep = systemReport(r), d = r.sim.nodes.get('uno').cpu.data;
+      const rep = systemReport(r), d = engineOf(r.sim.nodes.get('uno')).cpu.data;
       assert.deepEqual([d[19], d[20], r.sim.nodes.get('fpga').value('duty')], [0xa5, 0x23, 0xa5], `${bus} ${lang}`);
       assert.deepEqual([rep.warnings, rep.errors], [[], []]);
       const ss = bus === 'spi' ? r.sim.links.get('bus_ss').sent : null;

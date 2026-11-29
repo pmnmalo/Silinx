@@ -84,6 +84,18 @@ async function mapTexts(name) {
 }
 
 export async function simulateSystem(name, top, { ms, type = {}, controls = null } = {}) {
+  const r = await systemRun(name, top, { ms, controls });
+  const { file, sys, ready } = r;
+  if (ready.error) throw toolError(`${file}: ${ready.error}`);
+  try { return await runReady(name, file, sys, { ...r, type, controls }); } finally { disposeSystem(ready); }   // (an ESP32's Worker ended, #5495)
+}
+
+/**
+ * A System document of the project built to run, as Simulate System and Emulate System build it (its nodes, pins,
+ * modules, firmware, stimulus; the boards emulated with controls): { file, sys, ready (prepareSystem's: { sim,
+ * terminals… } or { error }), emu, stimulus, set, ms, said, ids }. The caller runs it, then disposeSystem(ready).
+ */
+export async function systemRun(name, top, { ms, controls = null } = {}) {
   if (!systemsOn()) throw toolError(SYSTEMS_OFF);   // (Systems not in a release yet, #5202)
   // (`<file>#a,b`: its nodes a and b alone, #5581; else with controls, Emulate System's: the Emulation Properties' nodes;
   // with none, Simulate System's: the Simulation Properties' nodes, time and stimulus file)
@@ -121,8 +133,7 @@ export async function simulateSystem(name, top, { ms, type = {}, controls = null
   // (a stimulus that sets a board's controls: the boards emulated, their steps set as the run goes, #5581)
   const emu = controls || setsControls(stimulus) ? await emulated(sys, how) : null;
   const ready = emu ? emu.ready : await prepareSystem(sys, how);
-  if (ready.error) throw toolError(`${file}: ${ready.error}`);
-  try { return await runReady(name, file, sys, { ready, emu, stimulus, set, type, controls, ms, said, ids }); } finally { disposeSystem(ready); }   // (an ESP32's Worker ended, #5495)
+  return { file, sys, ready, emu, stimulus, set, ms, said, ids };
 }
 
 // the System built, run and said

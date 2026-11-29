@@ -20,7 +20,7 @@ const ARCH_ALLOWED = new Map([
   ['web/js/circuit-draw-board.js', 1], ['web/js/system-emu-view.js', 3], ['web/js/system-firmware-ui.js', 2],
   ['web/js/system-implement-tree.js', 1], ['web/js/system-side.js', 3], ['core/avr-compile.js', 1],
   ['core/drawing-code.js', 2], ['core/node-main-sync.js', 1], ['core/processor-board.js', 4],
-  ['core/system-build.js', 5], ['core/system-check.js', 1], ['core/system-controls.js', 1], ['core/system-emu.js', 6],
+['core/system-check.js', 1], ['core/system-controls.js', 1], ['core/system-emu.js', 6],
   ['core/system-plan.js', 2], ['core/system-run.js', 2], ['core/system-sim-esp32.js', 1],
   ['core/system-sim-pic24.js', 1], ['core/system-sim-rp2040.js', 1], ['core/xc16-compile.js', 1],
 ]);
@@ -37,7 +37,7 @@ const KIND_ALLOWED = new Map([
   ['core/ftdi-jtag.js', 1], ['core/ila-link.js', 1], ['core/mode-change.js', 7], ['core/processor-shield.js', 3],
   ['core/project-defaults.js', 1], ['core/project-migrations.js', 1], ['core/project-nodes.js', 2],
   ['core/project-profile.js', 1], ['core/serial-line.js', 1], ['core/source-types.js', 3],
-  ['core/system-alone.js', 1], ['core/system-build.js', 18], ['core/system-check-circuit.js', 1],
+  ['core/system-alone.js', 1], ['core/system-build.js', 14], ['core/system-check-circuit.js', 1],
   ['core/system-check.js', 12], ['core/system-circuit.js', 3], ['core/system-constraints.js', 1],
   ['core/system-controls.js', 2], ['core/system-doc.js', 5], ['core/system-edit.js', 29], ['core/system-emu.js', 8],
   ['core/system-host.js', 2], ['core/system-layout.js', 1], ['core/system-models.js', 2], ['core/system-node.js', 1],

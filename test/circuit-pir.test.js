@@ -118,9 +118,9 @@ test('#5463 an Arduino reading the sensor\'s OUT on D2 and lighting its LED (D13
   const PS = 1e12, led = () => r.sim.nodes.get('uno').value('D13');
   r.sim.run(0.5 * PS);
   const seen = [led()];
-  r.sim.nodes.get('bench').setInput('PIR1', true);
+  r.sim.nodes.get('bench').control('setInput', 'PIR1', true);
   r.sim.run(1 * PS); seen.push(led());
-  r.sim.nodes.get('bench').setInput('PIR1', false);
+  r.sim.nodes.get('bench').control('setInput', 'PIR1', false);
   r.sim.run(3.9 * PS); seen.push(led());
   const rep = systemReport(r);
   assert.equal(rep.lines.find((l) => l.startsWith('circuit bench: PIR1')), 'circuit bench: PIR1 sees movement (OUT 1)');

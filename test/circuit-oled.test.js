@@ -16,6 +16,7 @@ import { partInfo } from '../core/circuit-part-info.js';
 import { generateCircuit } from '../core/circuit-hdl.js';
 import { compile, elaborate, simulate } from '../core/compile.js';
 import { designChecks } from '../core/lint.js';
+import { engineOf } from '../core/system-contract.js';
 
 const ctl = (o, ...cmds) => { o.start(); for (const c of cmds) { o.write(0x80); o.write(c); } };   // (each command its own control byte, Co 1)
 const stream = (o, dc, bytes) => { o.start(); o.write(dc ? 0x40 : 0x00); for (const b of bytes) o.write(b); };
@@ -193,7 +194,7 @@ test('#5336 an Arduino\'s TWI writing to the OLED through a System\'s circuit no
   const inputs = await systemInputs(sys, { firmware: async () => intelHex(avrAssemble(prog)), circuit: async () => JSON.stringify(circ), netlist: () => null });
   const r = systemFromInputs(sys, inputs);
   r.sim.run(5e9);
-  const o = r.sim.nodes.get('bench').oleds().OLED1, rep = systemReport(r);
+  const o = engineOf(r.sim.nodes.get('bench')).oleds().OLED1, rep = systemReport(r);
   assert.deepEqual([o.on, o.lit, o.pages], [true, 14, [14, 0, 0, 0, 0, 0, 0, 0]]);
   assert.deepEqual([0, 1, 2, 7].map((y) => o.rows[y].slice(0, 3)), ['110', '100', '101', '110']);
   assert.equal(rep.lines.find((l) => l.startsWith('circuit bench: OLED1')), 'circuit bench: OLED1 on, 14 pixel(s) lit');

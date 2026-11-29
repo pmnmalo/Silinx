@@ -102,13 +102,15 @@ and the port kinds it joins, `lookahead`, `endsProblem`), the contract `core/sys
 `ContractNode`, an engine behind it, its state its inputs, restored by replaying them on a new engine; `StimulusNode`, a
 node's test bench; the fidelity notes, `[{ kind, text }]`, the hook of #5499). Each engine has a factory that puts it
 behind the contract, with its notes: `compiledContract`, `eventContract`, `avrContract`, `circuitContract`,
-`terminalContract`, the PIC24's `pic24Contract` and the RP2040's `rp2040Contract`; a System's run builds its PIC24 and
-RP2040 nodes through theirs and its other nodes as the scheduler's adapters (`core/system-build.js`; every node through
-the contract: the audit #5902's roadmap, wave 4); the node kinds are registered once (`core/system-kinds.js`, #6183:
+`terminalContract`, the PIC24's `pic24Contract` and the RP2040's `rp2040Contract`. A System's run builds every node
+through its kind (`core/system-build.js`, #6189), each kind registered once (`core/system-kinds.js`, #6183:
 `NODE_KIND_LIST`, one kind per node kind or microcontroller architecture, its `create`, what pulls its pins, how its
 state is saved: its inputs replayed, its engine's own, or a refusal, the ESP32's and the Zynq PS's engines in Workers of
-their own; `AdapterNode`, an adapter behind the contract that the scheduler still drives as its adapter, its inputs and
-controls kept for a replay; an unknown kind an error; `test/system-kinds.test.js`); the scheduler puts a node of the contract only behind an adapter
+their own); an unknown kind or board is an error. The PIC24's and the RP2040's nodes are their factories'; the others are
+`AdapterNode`s, an adapter behind the contract that the scheduler still drives as its adapter, its inputs and controls
+(a terminal's typed bytes, a circuit's switches) kept for a replay; a node's views are read through its engine
+(`engineOf`). Every node of the System examples is saved mid-run and restored to the same end
+(`test/system-kinds-examples.test.js`); the scheduler puts a node of the contract only behind an adapter
 (`NodeEngine`), and a node's lookahead bounds its windows as a link's latency does. One conformance test runs every
 engine against it (`test/system-contract-engines.test.js`). The System's check (`core/system-check.js`) makes each node's
 resolved pins its typed ports, each with its level (a board's I/O voltage, an FPGA bank's standard), and checks each

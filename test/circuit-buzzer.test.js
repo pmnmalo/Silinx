@@ -13,6 +13,7 @@ import { partInfo } from '../core/circuit-part-info.js';
 import { generateCircuit } from '../core/circuit-hdl.js';
 import { compile, elaborate, simulate } from '../core/compile.js';
 import { designChecks } from '../core/lint.js';
+import { engineOf } from '../core/system-contract.js';
 
 const MS = 1e6;   // (ns)
 
@@ -108,7 +109,7 @@ test('#5454 an Arduino\'s Timer1 toggling OC1A (D9) at 440 Hz (CTC, prescaler 8)
   const inputs = await systemInputs(sys, { firmware: async () => intelHex(avrAssemble(prog)), circuit: async () => JSON.stringify(circ), netlist: () => null });
   const r = systemFromInputs(sys, inputs);
   r.sim.run(100e9);
-  assert.deepEqual(r.sim.nodes.get('bench').buzzers().BZ1, { sounding: true, hz: 440, how: 'tone' });
+  assert.deepEqual(engineOf(r.sim.nodes.get('bench')).buzzers().BZ1, { sounding: true, hz: 440, how: 'tone' });
   const rep = systemReport(r);
   assert.equal(rep.lines.find((l) => l.startsWith('circuit bench: BZ1')), 'circuit bench: BZ1 sounds at 440 Hz');
   assert.deepEqual([rep.warnings, rep.errors], [[], []]);
