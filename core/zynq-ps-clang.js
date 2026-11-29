@@ -11,7 +11,7 @@ import { PS_CFLAGS, PS_LINKER_SCRIPT, PS_STARTUP, psMessages } from './zynq-ps-c
 /** The LLVM and the picolibc @silinx/clang-arm is built of (pmnmalo/clang-arm's build.sh: YoWASP's llvm-project at this
  *  tag with its WASI patch). */
 export const CLANG_LLVM = 'llvmorg-22.1.0';
-export const CLANG_PICOLIBC = '1.8.12';
+const CLANG_PICOLIBC = '1.8.12';
 // (followed by the monthly Pins workflow, scripts/check-pins.mjs, #5649: the package is built in a repository of its own)
 const UPDATE = 'pmnmalo/clang-arm\'s build.sh (LLVM_REF: YoWASP\'s llvm-project at the new tag with its WASI patch; PICOLIBC_TAG and its commit), '
   + 'a v* tag there (its CI publishes @silinx/clang-arm), then its version in package.json and these constants';

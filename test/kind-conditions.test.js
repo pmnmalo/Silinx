@@ -42,11 +42,11 @@ const KIND_ALLOWED = new Map([
   ['core/system-controls.js', 2], ['core/system-doc.js', 5], ['core/system-edit.js', 29], ['core/system-emu.js', 5],
   ['core/system-host.js', 2], ['core/system-layout.js', 1], ['core/system-models.js', 2], ['core/system-node.js', 1],
   ['core/system-plan.js', 2], ['core/system-program.js', 1], ['core/system-run.js', 3], ['core/system-top.js', 1],
-  ['core/system-usb.js', 5], ['core/xcf.js', 1], ['core/zynq-ps.js', 1], ['server/avr-compile.js', 1],
+  ['core/system-usb.js', 5], ['core/xcf.js', 1], ['core/zynq-ps.js', 1], ['core/zynq-ps-compile.js', 1], ['server/avr-compile.js', 1],
   ['server/mcp-constraints.js', 1], ['server/mcp-link.js', 2], ['server/mcp-new-source.js', 1],
   ['server/mcp-settings.js', 3], ['server/mcp-system-sim.js', 2], ['server/mcp-system.js', 4],
   ['server/serial-monitor.js', 2], ['server/system-implement.js', 1],
-  ['server/system-plan.js', 1], ['server/system-program.js', 1], ['server/zynq-ps-compile.js', 1],
+  ['server/system-plan.js', 1], ['server/system-program.js', 1],
 ]);
 
 // `field` (arch, kind) compared with one of `ids` on either side, or a list of ids tested with includes(field)
