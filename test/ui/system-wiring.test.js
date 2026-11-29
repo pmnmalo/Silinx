@@ -1,4 +1,5 @@
-// UI (#5216): the System editor's Wiring view, in the uart-avr example's project. Wiring shows the serial link pin by
+// UI (#5216): the System editor's Wiring view, in the uart-avr example's project. Wiring shows the serial link (its bench's
+// cable, #6328) pin by
 // pin: the Uno's D1 to the FPGA's rx on J3 (hot: a 5 V output on a 3.3 V input, its warning its tip), the FPGA's tx on A3
 // to the Uno's D0, each arrow towards the input, the levels at each end; its status line the wires and links; read only
 // (the node and link tools and Delete hidden, Del deletes nothing), a click on a wire selects its link (the side panel's);
@@ -48,7 +49,9 @@ uiTest('#5216 Wiring: the uart-avr\'s serial link pin by pin, its 5 V wire hot, 
   await page.waitFor((ed) => document.querySelector(`${ed} .sys-wiring.sel`), [ED], { what: 'the link selected' });
   assert.match(await page.eval((ed) => document.querySelector(`${ed} .sys-selection h3`).textContent, ED), /serial$/);
   await page.eval((ed) => document.querySelector(ed).dispatchEvent(new KeyboardEvent('keydown', { key: 'Delete', bubbles: true })), ED);
-  assert.equal((await page.eval(() => window.Silinx.active.systemEditor.getModel())).links.length, 1);
+  // (the example on its bench, #6328: the serial link a cable of it, selected as one; nothing removed)
+  assert.equal(await page.eval((ed) => document.querySelector(`${ed} .sys-wiring.sel`)?.dataset.kind, ED), 'cable');
+  assert.equal(await page.eval((ed) => document.querySelectorAll(`${ed} .sys-wiring.cable[data-id=serial]`).length, ED), 1);
   // in Portuguese
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
   await page.waitFor((ed) => document.querySelector(`${ed} .sys-wiring-btn`)?.textContent === 'Fios', [ED], { what: 'Portuguese' });
@@ -56,8 +59,8 @@ uiTest('#5216 Wiring: the uart-avr\'s serial link pin by pin, its 5 V wire hot, 
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en'));
   // Wiring again: the System's nodes and links, its tools back
   await page.click(`${ED} .sys-wiring-btn`);
-  await page.waitFor((ed) => document.querySelectorAll(`${ed} .sys-node`).length === 2, [ED], { what: 'the System view' });
-  assert.equal(await status(page), '2 nodes · 1 link');
+  await page.waitFor((ed) => document.querySelectorAll(`${ed} .sys-node`).length === 3, [ED], { what: 'the System view' });
+  assert.equal(await status(page), '3 nodes · 1 link');
   assert.ok((await shownTools(page)).includes('Arduino Uno'));
   assert.deepEqual(page.console.filter((c) => c.type === 'warning' || c.type === 'warn' || c.type === 'error').map((c) => c.text), []);
 });

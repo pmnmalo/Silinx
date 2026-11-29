@@ -1,7 +1,8 @@
 // The MCP server and a bench's communication cables (#6328, core/circuit-cables.js): uart-fpga-esp32 with its UART a
 // cable of a bench (its stored link removed, a bench node with the ESP32 DevKitC and the Basys2 as parts): edit_circuit's
 // cable added (its line), refused (an interface on it already, a project with no System: nothing written); check_system
-// says its wires as the System's, TX crossed with RX on their pins, no error; deleted, its wires gone.
+// says its wires as the System's, TX crossed with RX on their pins, no error; edit_system's remove_node of a board of the
+// bench refused, its bench's; deleted, its wires gone.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -27,12 +28,10 @@ const ok = async (name, args) => { const r = await call(name, args); assert.equa
 const SYS = 'uart_fpga_esp32.sys.json', BENCH = 'bench/bench.circ.json';
 
 test('#6328 edit_circuit\'s cable on a System\'s bench; check_system says its wires; refused; deleted', async () => {
+  // (the example on its bench, #6328: its cable serial deleted, the bench its two boards alone)
   await P.createProject({ name: 'cb', template: 'uart-fpga-esp32' });
-  await ok('edit_system', { project: 'cb', file: SYS, edits: [{ action: 'remove_link', link: 'serial' }] });
-  fs.mkdirSync(path.join(P.projectDir('cb'), 'bench'), { recursive: true });
-  fs.writeFileSync(path.join(P.projectDir('cb'), BENCH), JSON.stringify({ format: 'silinx-circuit', version: 1, name: 'bench', lang: 'vhdl',
-    parts: [{ id: 'E1', type: 'esp32-devkitc', x: 0, y: 0, label: 'esp' }, { id: 'B1', type: 'fpga-basys2', x: 40, y: 0, label: 'fpga' }], wires: [] }, null, 2));
-  await ok('edit_system', { project: 'cb', file: SYS, edits: [{ action: 'add_node', fields: { kind: 'circuit', id: 'bench', circuit: BENCH } }] });
+  await ok('edit_circuit', { project: 'cb', path: BENCH, operations: [{ op: 'delete', id: 'serial' }] });
+  assert.equal('cables' in JSON.parse(fs.readFileSync(path.join(P.projectDir('cb'), BENCH), 'utf8')), false);
   const r = await ok('edit_circuit', { project: 'cb', path: BENCH, operations: [{ op: 'cable', a: 'esp.UART2', b: 'fpga.uart' }] });
   assert.equal(r.text.split('\n')[0], 'c1: a cable from esp.UART2 to fpga.uart');
   assert.deepEqual(JSON.parse(fs.readFileSync(path.join(P.projectDir('cb'), BENCH), 'utf8')).cables, [{ id: 'c1', a: 'esp.UART2', b: 'fpga.uart' }]);
@@ -41,6 +40,10 @@ test('#6328 edit_circuit\'s cable on a System\'s bench; check_system says its wi
   assert.deepEqual(c.data.errors, []);
   const mine = c.data.wires.filter((w) => w.link === 'c1').map((w) => `${w.from.node}.${w.from.pin} -> ${w.to.node}.${w.to.pin}`);
   assert.deepEqual(mine, ['esp.GPIO17 -> fpga.rx', 'fpga.tx -> esp.GPIO16']);
+  // (its node not removed in the System, its bench's: nothing written)
+  const rm = await call('edit_system', { project: 'cb', file: SYS, edits: [{ action: 'remove_node', node: 'esp' }] });
+  assert.deepEqual([rm.error, rm.text], [true, 'edit_system: edit 0 (remove_node): esp is a board of the bench bench/bench.circ.json: delete it there (nothing written)']);
+  assert.ok(JSON.parse(fs.readFileSync(path.join(P.projectDir('cb'), SYS), 'utf8')).nodes.some((n) => n.id === 'esp'));
   // (refused, nothing written: an interface on it already)
   const again = await call('edit_circuit', { project: 'cb', path: BENCH, operations: [{ op: 'cable', a: 'fpga.uart', b: 'esp.UART2' }] });
   assert.deepEqual([again.error, again.text], [true, 'edit_circuit: operation 0 (cable): fpga.uart is on c1 already: an interface joins one cable or link (nothing written)']);

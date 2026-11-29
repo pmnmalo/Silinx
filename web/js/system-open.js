@@ -24,6 +24,7 @@ import { relInNode } from '/core/system-layout.js';
 import { isPsPath, psWrites } from '/core/zynq-ps.js';
 import { systemsOn, SYSTEMS_OFF } from '/core/build-channel.js';
 import { checkSystem, analyzeSystem } from '/core/system-check.js';
+import { benchBoardRefusal } from '/core/system-check-circuit.js';
 import { systemInputs } from '/core/system-run.js';
 import { emulateNodesOf, simulateSettingsOf, runningSystem, runName } from '/core/system-alone.js';
 import { readStimulus } from '/core/system-stimulus.js';
@@ -164,7 +165,7 @@ export async function openSystem(path) {
         // (its text drawn translated, its file's name as it is, as the drawing editors', #6274)
         onMessage: (text, err) => log(err ? `WARNING: ${name}: ${text}` : `${name}: ${text}`, err ? 'warn' : 'info', { draw: () => `${err ? 'WARNING: ' : ''}${name}: ${t(text)}` }),
         check: checkProjectSystem, modules, portsOf, firmwares, circuits, psPrograms, psMaps,
-        cables: projectCables, openCircuit: f => import('./drawings.js').then(m => m.openCircuit(f)),   // (its benches' cables, #6328)
+        cables: projectCables, benchRefusal: (sys, id) => benchBoardRefusal(sys, projectCircuits(sys), id), openCircuit: f => import('./drawings.js').then(m => m.openCircuit(f)),   // (its benches' cables, #6328)
         nodeKinds: profileById(systemRuleProfile(S.project))?.nodes ?? null,   // (the node tools its profile allows, #5910)
         // (a project followed, #3181: read only, the follower's notice at the end of its toolbar; no live editing yet)
         ...(following() ? { readOnly: true, banner: followNotice() } : phoneOnly()),   // (a phone's, #5121)

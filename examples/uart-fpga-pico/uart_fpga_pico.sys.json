@@ -41,14 +41,16 @@
       ],
       "x": 320,
       "y": 0
+    },
+    {
+      "id": "bench",
+      "kind": "circuit",
+      "circuit": "bench/bench.circ.json",
+      "bench": true,
+      "interfaces": [],
+      "x": 160,
+      "y": 260
     }
   ],
-  "links": [
-    {
-      "id": "serial",
-      "kind": "uart",
-      "a": "pico.UART0",
-      "b": "fpga.uart"
-    }
-  ]
+  "links": []
 }

@@ -91,7 +91,8 @@ test('#6252 regression: a link\'s ends read in any case as their node and interf
   const { checkSystem } = await import('../core/system-check.js');
   const { systemPlan } = await import('../core/system-build.js');
   const text = fs.readFileSync(new URL('../examples/uart-avr/uart_avr.sys.json', import.meta.url), 'utf8');
-  const sys = readSystem(text).system, [l] = sys.links;
+  // (a stored link of its UART: its bench's cable, #6328, here a link of the document)
+  const l = { id: 'serial', kind: 'uart', a: 'uno.Serial', b: 'fpga.uart' }, sys = readSystem(JSON.stringify({ ...readSystem(text).system, links: [l] })).system;
   const shout = readSystem(JSON.stringify({ ...sys, links: [{ ...l, a: l.a.toUpperCase(), b: l.b.toUpperCase() }] })).system;
   assert.deepEqual([shout.links[0].a, shout.links[0].b], [l.a, l.b]);
   assert.deepEqual(checkSystem(shout).map(x => x.message), checkSystem(sys).map(x => x.message));

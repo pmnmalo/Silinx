@@ -64,7 +64,7 @@ export function mountCircuitCables({ M, bench, applyEdit, setTool, status }) {
   // the part labelled with it, said in the console
   async function placed(id) {
     const b = ctx();
-    const r = b?.saveSystem ? placeBoard(M(), b.system, id, { defOf: partDef, addNode, freeId }) : null;
+    const r = b?.saveSystem ? placeBoard(M(), b.system, id, { defOf: partDef, addNode, freeId, bench: b.system.nodes.find((n) => n.circuit === b.path)?.id ?? null }) : null;
     if (!r) return;
     if (r.error) { status(r.error, true); return; }
     if (!applyEdit({ model: normalizeCircuit(r.model) }, { kind: 'part', id })) return;

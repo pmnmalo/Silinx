@@ -31,8 +31,9 @@ test('#5414 project_info of a System project: its nodes, each with its board, mo
   const r = await call('project_info', { project: 'ua' });
   assert.deepEqual(r.data.nodes, [{ id: 'uno', kind: 'mcu', board: 'arduino-uno', module: null, lang: 'c', files: ['uno/hello.hex'], folder: 'uno', inFolder: ['uno/hello.asm', 'uno/hello.hex'] },
     { id: 'fpga', kind: 'fpga', board: 'basys2', variant: '250', module: 'uart', lang: 'vhdl', files: ['fpga/uart.ucf'],
-    folder: 'fpga', inFolder: ['fpga/debounce.vhd', 'fpga/sevenseg.vhd', 'fpga/uart.ucf', 'fpga/uart.vhd', 'fpga/uart_rx.vhd', 'fpga/uart_tx.vhd'] }]);
-  assert.ok(r.text.split('\n').includes('  nodes: uno (mcu, arduino-uno: uno/hello.hex; uno/: 2 file(s)); fpga (fpga, basys2: module uart: fpga/uart.ucf; fpga/: 6 file(s))'), r.text);
+    folder: 'fpga', inFolder: ['fpga/debounce.vhd', 'fpga/sevenseg.vhd', 'fpga/uart.ucf', 'fpga/uart.vhd', 'fpga/uart_rx.vhd', 'fpga/uart_tx.vhd'] },
+    { id: 'bench', kind: 'circuit', board: null, module: null, files: ['bench/bench.circ.json'], folder: 'bench', inFolder: ['bench/bench.circ.json'] }]);
+  assert.ok(r.text.split('\n').includes('  nodes: uno (mcu, arduino-uno: uno/hello.hex; uno/: 2 file(s)); fpga (fpga, basys2: module uart: fpga/uart.ucf; fpga/: 6 file(s)); bench (circuit: bench/bench.circ.json; bench/: 1 file(s))'), r.text);
 });
 
 test('#5414 project_info of an FPGA project and of a design project: its one implicit node; no nodes line', async () => {
@@ -78,8 +79,12 @@ test('#6314 project_info\'s assemblies: a circuit holding boards, the devices on
   await P.createProject({ name: 'ap', template: 'adc-pmod' });
   const ap = await call('project_info', { project: 'ap' });
   assert.deepEqual(ap.data.assemblies, [{ node: 'bench', circuit: 'bench/bench.circ.json', devices: ['fpga'] }]);
-  // (a System linked by protocol only, an FPGA project, a design project: none, no line)
-  for (const p of ['ua', 'bl', 'dl']) {
+  // (uart-avr on its bench, #6328: its two boards)
+  const ua = await call('project_info', { project: 'ua' });
+  assert.deepEqual(ua.data.assemblies, [{ node: 'bench', circuit: 'bench/bench.circ.json', devices: ['uno', 'fpga'] }]);
+  assert.ok(ua.text.split('\n').includes('  assemblies: bench/bench.circ.json (bench): uno, fpga'), ua.text);
+  // (an FPGA project, a design project: none, no line)
+  for (const p of ['bl', 'dl']) {
     const r = await call('project_info', { project: p });
     assert.deepEqual(r.data.assemblies, [], p);
     assert.doesNotMatch(r.text, /assemblies:/, p);

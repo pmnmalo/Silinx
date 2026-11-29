@@ -131,6 +131,8 @@ function normalNode(n) {
     if (n.runtime) out.runtime = String(n.runtime);
   } else if (out.kind === 'circuit') {
     out.circuit = n.circuit ?? null;
+    // (the System's bench, #6328: its boards' circuit, run with them, not a node to tick in the runs' properties)
+    if (n.bench === true) out.bench = true;
     // (its SPI parts' clock, #5384: its wires' latency a sixteenth of its period; none: core/system-circuit.js's default)
     if (Number(n.spiHz) > 0) out.spiHz = Number(n.spiHz);
   }
@@ -203,7 +205,7 @@ const BENCH_ID = 'bench';
  *  `bench` false: the System document alone, no node (a processor board's Board project's first step). */
 export function newSystemFiles(name, lang = 'vhdl', { bench: withBench = true } = {}) {
   if (!withBench) return [newSystemFile(name)];
-  const sys = { ...newSystem(name), nodes: [{ id: BENCH_ID, kind: 'circuit', circuit: BENCH_PATH, interfaces: [], x: 0, y: 0 }] };
+  const sys = { ...newSystem(name), nodes: [{ id: BENCH_ID, kind: 'circuit', circuit: BENCH_PATH, bench: true, interfaces: [], x: 0, y: 0 }] };
   const bench = { format: 'silinx-circuit', version: 1, name: BENCH_ID, lang: lang === 'verilog' ? 'verilog' : 'vhdl', parts: [], wires: [] };
   return [{ path: `${name}.sys.json`, text: writeSystem(sys) }, { path: BENCH_PATH, text: `${JSON.stringify(bench, null, 2)}\n` }];
 }

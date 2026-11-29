@@ -20,7 +20,7 @@ import { termsSince } from './system-report-delta.js';
 import { linkTraffic, usText, decodeSpi, spiWarnings, decodeI2c, i2cWarnings, wiredAnd } from './system-decode.js';
 import { regAccesses, accessText } from './regmap-decode.js';
 import { normalizeCircuit } from './circuit.js';
-import { withCableLinks } from './circuit-cables.js';
+import { withCableLinks, withoutBareBenches } from './circuit-cables.js';
 import { partDef } from './circuit-parts.js';
 import { readRegmap } from './regmap.js';
 
@@ -49,7 +49,7 @@ export const runTimeText = ps => (ps >= 1e12 ? `${+(ps / 1e12).toFixed(3)} s` : 
  * files, read with `firmware` into its firmware's `files`, its drive's, #5697).
  */
 export async function systemInputs(sys, { ports = {}, netlist, firmware, regmap = null, circuit = null, nodeFiles = null }) {
-  const circuits = {};
+  let circuits = {};
   for (const n of sys.nodes.filter(x => x.kind === 'circuit' && x.circuit)) {
     try { circuits[n.id] = normalizeCircuit(JSON.parse(await circuit(n.circuit))); } catch (e) { return { error: `${n.id}: its circuit ${n.circuit} cannot be read: ${e.message}` }; }
   }
@@ -63,6 +63,8 @@ export async function systemInputs(sys, { ports = {}, netlist, firmware, regmap 
   }
   // (its benches' cables, the System's links, #6328: core/circuit-cables.js)
   sys = withCableLinks(sys, circuits, { isBoard: (t) => partDef(t)?.kind === 'board' });
+  // (a bench of boards and cables alone: nothing of its own to run, #6328)
+  ({ system: sys, circuits } = withoutBareBenches(sys, circuits, { isBoard: (t) => partDef(t)?.kind === 'board' }));
   const plan = systemPlan(sys, { ports, circuits, psMaps });
   if (plan.errors.length) return { error: plan.errors.join('; ') };
   const netlists = {}, fw = {};

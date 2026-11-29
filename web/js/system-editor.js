@@ -3,7 +3,7 @@
 //
 //   import { mountSystemEditor } from './system-editor.js';
 //   const ed = mountSystemEditor(container, { model, onChange(model), onProblems(diags), onCheck(diags), onMessage(text, isError),
-//     cables(model) -> [{ id, kind, a, b, circuit }] (its benches' cables, drawn as links, #6328), check(model) -> diags, modules() -> [name], portsOf(module) -> [{ name, dir }], firmwares(id) -> [path], circuits(id) -> [path], psPrograms(id) -> [path] (a node's folder's, #5488; a Zynq node's PS's, #4686), psMaps(id) -> [path] (its .regs.json, #4688), readOnly, banner,
+//     cables(model) -> [{ id, kind, a, b, circuit }] (its benches' cables, drawn as links, #6328), benchRefusal(model, id) -> why the node is not removed here (a bench's board, #6328) or null, check(model) -> diags, modules() -> [name], portsOf(module) -> [{ name, dir }], firmwares(id) -> [path], circuits(id) -> [path], psPrograms(id) -> [path] (a node's folder's, #5488; a Zynq node's PS's, #4686), psMaps(id) -> [path] (its .regs.json, #4688), readOnly, banner,
 //     nodeKinds (the node kinds its project's profile allows: the others' tools not offered, #5910),
 //     mountSim(host, { system() }) -> its simulation view (system-sim-view.js), wires(model) -> its wires (#5216) });
 //   ed.getModel(); ed.renames() (its nodes renamed since ed.savedAs(), #5488); ed.setModel(m); ed.undo(); ed.redo(); ed.canUndo(); ed.canRedo(); ed.fit(); ed.check(); ed.select({ kind, id });
@@ -156,6 +156,9 @@ export function mountSystemEditor(container, opts = {}) {
     if (!sel || readOnly || shown === 'wiring') return;
     // (a bench's cable: its bench's, #6328)
     if (sel.kind === 'cable') { const c = (opts.cables?.(M) ?? []).find(x => x.id === sel.id); status(`${sel.id} is a cable of the bench ${c?.circuit ?? ''}: delete it there`, true); return; }
+    // (a board of a bench: its node removed there, #6328)
+    const onBench = sel.kind === 'node' && opts.benchRefusal?.(M, sel.id);
+    if (onBench) { status(onBench, true); return; }
     const i = sel.id.indexOf('.');
     const r = sel.kind === 'node' ? removeNode(M, sel.id) : sel.kind === 'link' ? removeLink(M, sel.id) : removeInterface(M, sel.id.slice(0, i), sel.id.slice(i + 1));
     if (apply(r)) sel = null;
@@ -189,7 +192,7 @@ export function mountSystemEditor(container, opts = {}) {
     if (shown === 'wiring') {
       if (destroyed) return;
       applyView();
-      const c = drawWiring(world, { M, wires: opts.wires(M), sel });
+      const c = drawWiring(world, { M, cables: opts.cables?.(M) ?? [], wires: opts.wires(M), sel });
       renderSide();
       delBtn.disabled = true;
       const k = (n, one, many) => `${n} ${n === 1 ? one : many}`;

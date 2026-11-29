@@ -89,13 +89,13 @@ test('#5755 System → Board: the uart-avr example keeps its FPGA node; the Ardu
   assert.equal(r.error, undefined);
   assert.deepEqual([modeOf(r.project), r.project.kind, r.project.profile, r.project.board, r.project.device.part, r.project.constraints, r.project.top, r.kept, r.down, r.moves, r.write],
     ['board', undefined, 'fpga', 'basys2', 'xc3s250e', 'fpga/uart.ucf', 'uart', 'fpga', true, [], null]);
-  assert.deepEqual(r.lost, ['the node uno (mcu, arduino-uno) leaves the project: its folder uno/ stays on the disk', 'its 1 link (serial)', 'its System document uart_avr.sys.json (it stays in the folder, out of the flow)']);
-  assert.equal(modeChangeText('uart-avr', 'board', r), 'uart-avr: Board now (nothing deleted: what left the project stays on the disk).\n  the node fpga the project\'s (basys2)\nWARNING: lost: the node uno (mcu, arduino-uno) leaves the project: its folder uno/ stays on the disk\nWARNING: lost: its 1 link (serial)\nWARNING: lost: its System document uart_avr.sys.json (it stays in the folder, out of the flow)');
-  assert.equal(confirmText('uart-avr', 'board', r), 'going down to Board loses, in \'uart-avr\': the node uno (mcu, arduino-uno) leaves the project: its folder uno/ stays on the disk; its 1 link (serial); its System document uart_avr.sys.json (it stays in the folder, out of the flow). Give confirm true to do it (nothing is deleted from the disk).');
+  assert.deepEqual(r.lost, ['the node uno (mcu, arduino-uno) leaves the project: its folder uno/ stays on the disk', 'the node bench (circuit) leaves the project: its folder bench/ stays on the disk', 'its System document uart_avr.sys.json (it stays in the folder, out of the flow)']);
+  assert.equal(modeChangeText('uart-avr', 'board', r), 'uart-avr: Board now (nothing deleted: what left the project stays on the disk).\n  the node fpga the project\'s (basys2)\nWARNING: lost: the node uno (mcu, arduino-uno) leaves the project: its folder uno/ stays on the disk\nWARNING: lost: the node bench (circuit) leaves the project: its folder bench/ stays on the disk\nWARNING: lost: its System document uart_avr.sys.json (it stays in the folder, out of the flow)');
+  assert.equal(confirmText('uart-avr', 'board', r), 'going down to Board loses, in \'uart-avr\': the node uno (mcu, arduino-uno) leaves the project: its folder uno/ stays on the disk; the node bench (circuit) leaves the project: its folder bench/ stays on the disk; its System document uart_avr.sys.json (it stays in the folder, out of the flow). Give confirm true to do it (nothing is deleted from the disk).');
   // (the FPGA node's sources stay the project's)
   assert.deepEqual(r.project.files.map(f => f.path), pj.files.map(f => f.path));
   // (a node to keep that is not, or is no FPGA node: refused, named)
-  assert.deepEqual(modeChange(pj, 'board', { files, texts, keep: 'nope' }), { error: 'the System has no node \'nope\' (its nodes: uno, fpga)' });
+  assert.deepEqual(modeChange(pj, 'board', { files, texts, keep: 'nope' }), { error: 'the System has no node \'nope\' (its nodes: uno, fpga, bench)' });
   // (its Arduino kept instead: a processor board's project, #5756: test/processor-board.test.js)
   assert.equal(modeChange(pj, 'board', { files, texts, keep: 'uno' }).project.board, 'arduino-uno');
 });
@@ -185,7 +185,7 @@ test('#6266 System → Board or Circuit: the kept node\'s language the project\'
   assert.equal(r.error, undefined);
   assert.equal(r.project.preferredLanguage, 'verilog');
   assert.equal(modeChangeText('uart-avr', 'board', r).split('\n').slice(0, 3).join('\n'), 'uart-avr: Board now (nothing deleted: what left the project stays on the disk).\n  the node fpga the project\'s (basys2)\n  its Preferred Language Verilog, the node\'s (Verilog)');
-  assert.deepEqual(r.lost, ['the node uno (mcu, arduino-uno) leaves the project: its folder uno/ stays on the disk', 'its 1 link (serial)', 'its System document uart_avr.sys.json (it stays in the folder, out of the flow)']);
+  assert.deepEqual(r.lost, ['the node uno (mcu, arduino-uno) leaves the project: its folder uno/ stays on the disk', 'the node bench (circuit) leaves the project: its folder bench/ stays on the disk', 'its System document uart_avr.sys.json (it stays in the folder, out of the flow)']);
   // (down to Circuit: said too)
   const c = modeChange(pj, 'circuit', { files, texts: verilog });
   assert.deepEqual([c.project.preferredLanguage, c.done], ['verilog', ['the node fpga the project\'s', 'its Preferred Language Verilog, the node\'s (Verilog)']]);

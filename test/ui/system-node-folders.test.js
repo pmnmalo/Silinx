@@ -1,10 +1,15 @@
 // UI (#5488): a System project's nodes as folders in the System editor (web/js/system-folders-ui.js): the uart-avr
 // example's node renamed, its folder renamed with it when the System is saved (its firmware's path too); a node
 // removed, the user asked whether its folder goes: No keeps it, Yes (in Portuguese) deletes it; an old System project
-// (its document of version 1) said when it is opened. The warnings: each save's Check System. Both interfaces.
+// (its document of version 1) said when it is opened (the example as it was, its UART a link of the System, #6328);
+// on its bench (#6328): a node renamed, its board and cable follow; a board of the bench not removed in the System, said
+// (in Portuguese too). The warnings: each save's Check System.
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
 import { setupUi, uiTest, makeProject } from './harness.js';
+import { ROOT } from '../examples-lib.mjs';
 
 let env;
 before(async () => { env = await setupUi(); });
@@ -20,10 +25,13 @@ const selectNode = async (page, id) => {
   await page.waitFor((ed, id) => document.querySelector(`${ed} .sys-selection h3`)?.textContent.endsWith(` ${id}`), [ED, id], { what: `${id}'s properties` });
 };
 const removeSelected = (page) => page.eval((ed) => document.querySelector(ed).dispatchEvent(new KeyboardEvent('keydown', { key: 'Delete', bubbles: true })), ED);
+// (the example as it was, #6328: its UART a link of the System, no bench node: its circuit a design's, its HDL made)
+const EX = JSON.parse(fs.readFileSync(path.join(ROOT, 'examples', 'uart-avr', 'uart_avr.sys.json'), 'utf8'));
+const LINKED = JSON.stringify({ ...EX, nodes: EX.nodes.filter((n) => n.id !== 'bench'), links: [{ id: 'serial', kind: 'uart', a: 'uno.Serial', b: 'fpga.uart' }] }, null, 2);
 const dialogText = (page) => page.eval(() => [...document.querySelectorAll('.dlg-overlay')].pop()?.querySelector('.dlg-body')?.innerText.trim().replace(/^\?\n/, ''));   // (its icon, ?, first)
 
 uiTest('#5488 a node renamed: its folder renamed with it; a node removed: its folder kept (No) or deleted (Yes, in Portuguese)', E, async (page) => {
-  await makeProject(env, { name: 'Folders', template: 'uart-avr' });
+  await makeProject(env, { name: 'Folders', template: 'uart-avr', files: { 'uart_avr.sys.json': LINKED } });
   await page.openProject('Folders');
   await page.leftTab('design');
   await page.treeRow('#hier', 'uart_avr', { exact: true, dbl: true });
@@ -33,7 +41,7 @@ uiTest('#5488 a node renamed: its folder renamed with it; a node removed: its fo
   await page.eval((ed) => { const el = document.querySelector(`${ed} .sys-selection input`); el.value = 'avr'; el.dispatchEvent(new Event('change', { bubbles: true })); }, ED);
   await page.waitFor(async () => (await (await fetch('/api/projects/Folders')).json()).fileTree.includes('avr/hello.hex'), [], { what: 'the folder renamed' });
   await page.waitConsole(/^Folder uno renamed to avr\.$/m);
-  assert.deepEqual(await tree('Folders'), ['avr/hello.asm', 'avr/hello.hex', 'fpga/debounce.vhd', 'fpga/sevenseg.vhd', 'fpga/uart.ucf', 'fpga/uart.vhd', 'fpga/uart_rx.vhd', 'fpga/uart_tx.vhd', 'uart_avr.sys.json']);
+  assert.deepEqual(await tree('Folders'), ['avr/hello.asm', 'avr/hello.hex', 'bench/bench.circ.json', 'bench/bench.vhd', 'fpga/debounce.vhd', 'fpga/sevenseg.vhd', 'fpga/uart.ucf', 'fpga/uart.vhd', 'fpga/uart_rx.vhd', 'fpga/uart_tx.vhd', 'uart_avr.sys.json']);
   await page.waitFor(async () => /"firmware": "avr\/hello\.hex"/.test(await (await fetch('/api/projects/Folders/file?path=uart_avr.sys.json')).text()), [], { what: 'the System saved' });
   // removed: asked; No keeps its folder
   await selectNode(page, 'avr');
@@ -64,6 +72,42 @@ uiTest('#5488 a node renamed: its folder renamed with it; a node removed: its fo
   // (#5591: the last save's Check System, after the folder's deletion, may come after its message: waited for)
   await page.waitFor(() => [...document.querySelectorAll('#console-log .ln')].filter((l) => /^Process "Check System" completed/.test(l.textContent)).length >= 4, [], { what: 'the last save\'s Check System' });
   assert.deepEqual(await errors(page), [HOT, HOT]);
+  assert.deepEqual(page.console.filter((c) => c.type === 'error' || c.type === 'warning' || c.type === 'warn').map((c) => c.text), []);
+});
+
+uiTest('#6328 on its bench: a node renamed, its board and cable follow; a board of the bench not removed in the System, said (in Portuguese too)', E, async (page) => {
+  await makeProject(env, { name: 'OnBench', template: 'uart-avr' });
+  await page.openProject('OnBench');
+  await page.leftTab('design');
+  await page.treeRow('#hier', 'uart_avr', { exact: true, dbl: true });
+  await page.waitFor((ed) => document.querySelectorAll(`${ed} .sys-node`).length === 3, [ED], { what: 'the System editor' });
+  const bench = async () => JSON.parse(await page.eval(async () => (await fetch('/api/projects/OnBench/file?path=bench/bench.circ.json')).text()));
+  // renamed: uno → avr, its folder, its board's label and its cable's end with it once saved
+  await selectNode(page, 'uno');
+  await page.eval((ed) => { const el = document.querySelector(`${ed} .sys-selection input`); el.value = 'avr'; el.dispatchEvent(new Event('change', { bubbles: true })); }, ED);
+  await page.waitConsole(/^bench\/bench\.circ\.json: its boards and cables follow uno → avr$/m);
+  const b = await bench();
+  assert.deepEqual([b.parts.map((p) => [p.id, p.label]), b.cables], [[['M1', 'avr'], ['F1', 'fpga']], [{ id: 'serial', a: 'avr.Serial', b: 'fpga.uart' }]]);
+  assert.deepEqual(await tree('OnBench'), ['avr/hello.asm', 'avr/hello.hex', 'bench/bench.circ.json', 'fpga/debounce.vhd', 'fpga/sevenseg.vhd', 'fpga/uart.ucf', 'fpga/uart.vhd', 'fpga/uart_rx.vhd', 'fpga/uart_tx.vhd', 'uart_avr.sys.json']);
+  await page.waitFor(async () => /"firmware": "avr\/hello\.hex"/.test(await (await fetch('/api/projects/OnBench/file?path=uart_avr.sys.json')).text()), [], { what: 'the System saved' });
+  // removed: refused, its bench's (nothing asked, nothing removed); in Portuguese too
+  await selectNode(page, 'avr');
+  await removeSelected(page);
+  const refused = (id) => `WARNING: uart_avr.sys.json: ${id} is a board of the bench bench/bench.circ.json: delete it there`;
+  await page.waitFor((s) => [...document.querySelectorAll('#console-log .ln')].some((l) => l.textContent === s), [refused('avr')], { what: 'avr refused' });
+  // (in Portuguese)
+  await page.eval(async () => { (await import('/js/i18n.js')).setLanguage('pt'); });
+  await selectNode(page, 'fpga');
+  await removeSelected(page);
+  const recusa = 'WARNING: uart_avr.sys.json: fpga é uma placa da bancada bench/bench.circ.json: apague-a lá';
+  await page.waitFor((s) => [...document.querySelectorAll('#console-log .ln')].some((l) => l.textContent === s), [recusa], { what: 'fpga refused, in Portuguese' });
+  await page.eval(async () => { (await import('/js/i18n.js')).setLanguage('en'); });
+  assert.equal(await page.eval((ed) => document.querySelectorAll(`${ed} .sys-node`).length, ED), 3);
+  assert.equal(JSON.parse(await page.eval(async () => (await fetch('/api/projects/OnBench/file?path=uart_avr.sys.json')).text())).nodes.length, 3);
+  assert.deepEqual((await bench()).parts.map((p) => p.label), ['avr', 'fpga']);
+  // (the save's Check System: the 5 V warning with the Arduino on its cable)
+  await page.waitFor(() => [...document.querySelectorAll('#console-log .ln')].some((l) => /^Process "Check System" completed/.test(l.textContent)), [], { what: 'the save\'s Check System' });
+  assert.deepEqual(await errors(page), ["WARNING: serial: avr's D1, a 5 V output, drives fpga's rx (pin J3), a 3.3 V input of the FPGA (LVCMOS33): a level shifter or a divider on the real boards", refused('avr'), refused('fpga')]);
   assert.deepEqual(page.console.filter((c) => c.type === 'error' || c.type === 'warning' || c.type === 'warn').map((c) => c.text), []);
 });
 

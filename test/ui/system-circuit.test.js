@@ -1,12 +1,15 @@
-// UI (#5215): a circuit as a node of the System, in the uart-avr example's project with a circuit of its own (the Uno,
+// UI (#5215): a circuit as a node of the System, in the uart-avr example's project (as it was, its UART a link, #6328) with a circuit of its own (the Uno,
 // labelled uno, an LED from its D8 to its GND). The System editor's Circuit tool places a circuit node, its circuit the
 // project's .circ.json (its box's second line, its Properties' Circuit); saved: its check's lines; Check: the example's
 // warning only (the Uno joins something); Try it: the Uno shows each byte the FPGA echoes on D8..D13, the LED on D8 lit and dark, its line in the
 // console when the run stops. Portuguese; both interfaces; no other warnings.
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
 import { setupUi, uiTest, makeProject } from './harness.js';
 import { systemFitted } from './system-helpers.js';
+import { ROOT } from '../examples-lib.mjs';
 
 let env;
 before(async () => { env = await setupUi(); });
@@ -16,11 +19,14 @@ const ED = '.doc:not([hidden]) .system-editor';
 const BENCH = { format: 'silinx-circuit', version: 1, name: 'bench', lang: 'vhdl',
   parts: [{ id: 'A1', type: 'arduino-uno', x: 0, y: 0, label: 'uno' }, { id: 'D1', type: 'led', x: 9, y: -4, color: 'green' }],
   wires: [{ id: 'w1', points: [[9, 0], [9, -4]], color: 'blue' }, { id: 'w2', points: [[10, -4], [3, 0]], color: 'black' }] };
+// (the example as it was, #6328: its UART a link of the System, no bench node; its bench's circuit then a design's)
+const EX = JSON.parse(fs.readFileSync(path.join(ROOT, 'examples', 'uart-avr', 'uart_avr.sys.json'), 'utf8'));
+const LINKED = JSON.stringify({ ...EX, nodes: EX.nodes.filter((n) => n.id !== 'bench'), links: [{ id: 'serial', kind: 'uart', a: 'uno.Serial', b: 'fpga.uart' }] }, null, 2);
 const consoleLines = (page) => page.eval(() => [...document.querySelectorAll('#console-log .ln')].map((l) => l.textContent.trim()).filter(Boolean));
 const HOT = 'WARNING: serial: uno\'s D1, a 5 V output, drives fpga\'s rx (pin J3), a 3.3 V input of the FPGA (LVCMOS33): a level shifter or a divider on the real boards';
 
 uiTest('#5215 a circuit node: placed with the project\'s circuit, its Properties (its SPI clock, #5384), checked, tried (the LED on the Uno\'s D8); Portuguese', E, async (page) => {
-  await makeProject(env, { name: 'CoCirc', template: 'uart-avr', files: { 'circuit/bench.circ.json': JSON.stringify(BENCH, null, 2) } });
+  await makeProject(env, { name: 'CoCirc', template: 'uart-avr', files: { 'circuit/bench.circ.json': JSON.stringify(BENCH, null, 2), 'uart_avr.sys.json': LINKED } });
   await page.openProject('CoCirc');
   await page.eval(() => window.SilinxApp.openFile('uart_avr.sys.json'));
   await page.waitFor((ed) => document.querySelector(`${ed} .sys-add-circuit`), [ED], { what: 'the System editor' });

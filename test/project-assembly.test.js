@@ -37,6 +37,8 @@ test('#6314 every example: its assemblies, each circuit node\'s boards as core/s
   const shield = id => [{ node: 'shield', circuit: 'shield/shield.circ.json', devices: [id] }];
   const boards = { arduino: 'uno', esp32: 'esp32', pico: 'pico' };
   const expected = { 'adc-pmod': [{ node: 'bench', circuit: 'bench/bench.circ.json', devices: ['fpga'] }] };
+  // (the examples linked by protocol, on their bench, #6328: the microcontroller, then the FPGA)
+  for (const [name, mcu] of [['uart-avr', 'uno'], ['spi-avr', 'uno'], ['i2c-avr', 'uno'], ['regs-avr', 'uno'], ['uart-fpga-esp32', 'esp'], ['uart-fpga-pic24', 'pic'], ['uart-fpga-pico', 'pico']]) expected[name] = [{ node: 'bench', circuit: 'bench/bench.circ.json', devices: [mcu, 'fpga'] }];
   for (const name of examples) { const m = /^(blinky|clock|lock|stopwatch|traffic|uart)-(arduino|esp32|pico)$/.exec(name); if (m && fs.existsSync(new URL(`../examples/${name}/shield`, import.meta.url))) expected[name] = shield(boards[m[2]]); }
   assert.deepEqual(seen, expected);
   assert.ok(Object.keys(expected).length >= 15, 'the shields\' examples found');

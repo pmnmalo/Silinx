@@ -37,3 +37,21 @@ export async function applyNodeFolders(name, plan, { deleteFolders = false } = {
   }
   return lines;
 }
+
+/** The System `sys`'s benches made to follow its nodes renamed (`renames`, layoutPlan's, #6328): each circuit node's
+ *  circuit, its boards' labels and cables' ends; its lines. */
+export async function followBenches(name, sys, renames) {
+  if (!renames.length) return [];
+  const { renamedInBench } = await import('../core/circuit-cables.js');
+  const { normalizeCircuit } = await import('../core/circuit.js');
+  const lines = [];
+  for (const n of sys.nodes.filter(x => x.circuit)) {
+    let m;
+    try { m = normalizeCircuit(JSON.parse(await P.readFile(name, n.circuit))); } catch { continue; }
+    const r = renamedInBench(m, renames);
+    if (r === m) continue;
+    await P.writeFile(name, n.circuit, `${JSON.stringify(normalizeCircuit(r), null, 2)}\n`);
+    lines.push(`${n.circuit}: its boards and cables follow ${renames.map(x => `${x.from} → ${x.to}`).join(', ')}`);
+  }
+  return lines;
+}

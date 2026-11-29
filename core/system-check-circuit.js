@@ -63,3 +63,10 @@ export function withBenchCables(sys, circuits, { err }) {
 /** The System's benches with no board on them yet (#6328: a new System project's, empty): their node ids, lower case
  *  (`circuits`: { path: its circuit, normalized }). They join nothing yet and are not said to. */
 export const emptyBenches = (sys, circuits) => new Set(sys.nodes.filter((n) => n.circuit && circuits?.[n.circuit] && !circuits[n.circuit].parts.some((p) => isBoard(p.type))).map((n) => lc(n.id)));
+
+/** Why the node `id` of the System `sys` cannot be removed there (#6328): a board of a bench (`circuits`, normalized,
+ *  by their paths), removed on its bench; or null. */
+export function benchBoardRefusal(sys, circuits, id) {
+  const n = sys.nodes.find((x) => x.circuit && lc(x.id) !== lc(id) && circuits?.[x.circuit]?.parts.some((p) => isBoard(p.type) && lc(p.label || p.id) === lc(id)));
+  return n ? `${id} is a board of the bench ${n.circuit}: delete it there` : null;
+}

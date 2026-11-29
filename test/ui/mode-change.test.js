@@ -115,5 +115,5 @@ uiTest('#6266 regression: Change Mode System → Board keeps the FPGA node\'s la
   assert.equal(await page.eval(() => window.Silinx.project.preferredLanguage), 'verilog');
   await page.waitFor(() => /its Preferred Language Verilog, the node's \(Verilog\)/.test(window.__console()), [], { what: 'its line' });
   assert.deepEqual((await warnings(page)).map(l => l.replace(/^.*?(lost:)/, '$1')), ['lost: the node uno (mcu, arduino-uno) leaves the project: its folder uno/ stays on the disk',
-    'lost: its 1 link (serial)', 'lost: its System document uart_avr.sys.json (it stays in the folder, out of the flow)']);
+    'lost: the node bench (circuit) leaves the project: its folder bench/ stays on the disk', 'lost: its System document uart_avr.sys.json (it stays in the folder, out of the flow)']);
 });

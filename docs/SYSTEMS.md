@@ -857,6 +857,19 @@ System (core/circuit-cables.js `placeBoard`: a microcontroller's, its UARTs its 
 part's label when free, else its board's: `uno`, `esp32`, `fpga`…), the part labelled with it, said in the console
 (`uno: a node of the System, its Arduino Uno (A1, labelled uno)`); a part already labelled with its node, nothing.
 
+**The examples on a bench** (#6328's fourth step): the System examples linking boards (uart-avr, spi-avr, i2c-avr,
+regs-avr, uart-fpga-esp32, uart-fpga-pic24, uart-fpga-pico; adc-pmod's bench already) hold their boards on a bench
+(`bench/bench.circ.json`, its node marked `bench: true`), their links its cables (the old links' ids), the System
+document's `links` empty. A bench is a node of its boards: it is not run on its own (no Simulate Node, Emulate Node nor
+a row in the Simulation and Emulation Properties' nodes: core/system-alone.js `runnableNodes`), it runs with its boards,
+and a bench holding boards alone (no wire) is left out of the run (core/circuit-cables.js `withoutBareBenches`).
+`check_system` describes the cables among the links, and the System editor's Wiring view draws them pin by pin (a click
+selects the cable). A node renamed (the System editor, the MCP's `edit_system`
+`change_node`) renames its board's label and its cables' ends on its bench (core/circuit-cables.js `renamedInBench`,
+said: `bench/bench.circ.json: its boards and cables follow uno → avr`); a node that is a board of a bench is not removed
+in the System (`avr is a board of the bench bench/bench.circ.json: delete it there`, core/system-check-circuit.js
+`benchBoardRefusal`), as a cable is not.
+
 ## The System's actions
 
 The parts are developed together: the System gets the project's actions, for all its nodes at once and for each

@@ -16,22 +16,23 @@ const pinText = e => (e.loc ? `${e.pin} · ${e.loc}` : e.pin);
 // an end's tip: what the pin is on its board, its I/O standard
 const pinTip = e => [e.place, e.std].filter(Boolean).join(' · ');
 
-/** The wiring drawn into `world` (cleared first): `M` the System, `wires` its check's, `sel` the selection; its counts. */
-export function drawWiring(world, { M, wires, sel }) {
+/** The wiring drawn into `world` (cleared first): `M` the System, `cables` its benches' (#6328: drawn as its links, a
+ *  click selecting the cable), `wires` its check's, `sel` the selection; its counts. */
+export function drawWiring(world, { M, cables = [], wires, sel }) {
   // (the arrows' heads: a plain wire's, a hot one's)
   const head = (id, cls) => sv('marker', { id, viewBox: '0 0 8 8', refX: 7, refY: 4, markerWidth: 7, markerHeight: 7, orient: 'auto-start-reverse' },
     sv('path', { d: 'M0,0 L8,4 L0,8 z', class: cls }));
   world.replaceChildren(sv('defs', {}, head('sys-wire-arrow', 'sys-wire-head'), head('sys-wire-arrow-hot', 'sys-wire-head hot')));
   const xL = 0, xR = WIRE_BOX + WIRE_GAP;
   let y = 0, shown = 0;
-  for (const l of M.links) {
+  for (const l of [...M.links, ...cables.map(c => ({ ...c, cable: true }))]) {
     const ws = wires.filter(w => w.link === l.id);
     if (!ws.length) continue;
     const a = l.a.split('.')[0], b = l.b.split('.')[0];
     const na = M.nodes.find(n => n.id === a), nb = M.nodes.find(n => n.id === b);
-    const isSel = sel?.kind === 'link' && sel.id === l.id;
+    const what = l.cable ? 'cable' : 'link', isSel = sel?.kind === what && sel.id === l.id;
     const h = WIRE_HEAD + ws.length * WIRE_ROW + 8;
-    const g = sv('g', { class: `sys-wiring ${l.kind}${isSel ? ' sel' : ''}`, 'data-kind': 'link', 'data-id': l.id });
+    const g = sv('g', { class: `sys-wiring ${l.kind}${l.cable ? ' cable' : ''}${isSel ? ' sel' : ''}`, 'data-kind': what, 'data-id': l.id });
     g.append(sv('text', { x: xL, y: y + 12, class: 'sys-wiring-name' }, `${l.id} · ${KIND[l.kind] || l.kind}`));
     for (const [n, x, id] of [[na, xL, a], [nb, xR, b]]) {
       g.append(sv('rect', { x, y: y + 18, width: WIRE_BOX, height: h - 18, rx: 6, class: `sys-box sys-wiring-box ${n?.kind || ''}` }),

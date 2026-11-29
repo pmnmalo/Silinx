@@ -97,7 +97,7 @@ test('#5756 a processor board\'s mode changes: up to System, a System down to it
   const sysText = fs.readFileSync(path.join(dir, 'uart_avr.sys.json'), 'utf8');
   const down = modeChange(pj, 'board', { files: ['uart_avr.sys.json', 'uno/hello.hex', 'fpga/uart.vhd'], texts: { 'uart_avr.sys.json': sysText }, keep: 'uno' });
   assert.deepEqual([modeOf(down.project), down.project.board, down.project.files, down.write.path, readSystem(down.write.text).system.nodes.map(n => n.id), readSystem(down.write.text).system.links], ['board', 'arduino-uno', [], 'uart_avr.sys.json', ['uno'], []]);
-  assert.deepEqual(down.lost, ['the node fpga (fpga, basys2) leaves the project: its folder fpga/ stays on the disk', 'its 1 link (serial)', 'its System document uart_avr.sys.json rewritten with the node alone',
+  assert.deepEqual(down.lost, ['the node fpga (fpga, basys2) leaves the project: its folder fpga/ stays on the disk', 'the node bench (circuit) leaves the project', 'its System document uart_avr.sys.json rewritten with the node alone',
     'the sources of the other nodes leave the project\'s list: fpga/uart_rx.vhd, fpga/uart_tx.vhd, fpga/debounce.vhd, fpga/sevenseg.vhd, fpga/uart.vhd']);
   assert.deepEqual(modeChange(pj, 'circuit', { files: ['uart_avr.sys.json'], texts: { 'uart_avr.sys.json': sysText }, keep: 'uno' }), { error: 'the node uno is a microcontroller: its firmware is no drawing, so it cannot be a Circuit project\'s' });
 });
