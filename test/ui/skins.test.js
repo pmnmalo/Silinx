@@ -54,7 +54,7 @@ uiTest('#6347 View ▸ Skin: a skin on the frame only, in light and dark; No Ski
     return { label: m.label, sub: m.submenu.map((x) => (x === '-' ? '-' : `${x.checked ? '✓ ' : ''}${x.label}`)),
       inView: viewItems.some((x) => x?.label === 'Skin'), inSettings: settingsItems().some((x) => x?.label === 'Skin') };
   });
-  assert.deepEqual(items, { label: 'Skin', sub: ['Automatic (by Date)', '✓ No Skin', '-', 'Winter Holidays', 'New Year'], inView: true, inSettings: true });
+  assert.deepEqual(items, { label: 'Skin', sub: ['Automatic (by Date)', '✓ No Skin', '-', 'Winter Holidays', 'New Year', 'Carnival', 'Easter', 'Summer', 'Autumn'], inView: true, inSettings: true });
 
   // Winter Holidays: the accent on the frame, not on the document or the console; the drawings in their places
   await choose(page, 'Winter Holidays');
@@ -129,7 +129,7 @@ uiTest('#6347 the skin\'s motion only when the system allows it; its labels in P
   // the labels in Portuguese
   const pt = await page.eval(async () => {
     const { LOCALES } = await import('/js/i18n.js');
-    return ['Skin', 'Automatic (by Date)', 'No Skin', 'Winter Holidays', 'New Year'].map((l) => LOCALES.pt.strings[l]);
+    return ['Skin', 'Automatic (by Date)', 'No Skin', 'Winter Holidays', 'New Year', 'Carnival', 'Easter', 'Summer', 'Autumn'].map((l) => LOCALES.pt.strings[l]);
   });
-  assert.deepEqual(pt, ['Aspeto', 'Automático (pela data)', 'Sem aspeto', 'Festas de inverno', 'Ano Novo']);
+  assert.deepEqual(pt, ['Aspeto', 'Automático (pela data)', 'Sem aspeto', 'Festas de inverno', 'Ano Novo', 'Carnaval', 'Páscoa', 'Verão', 'Outono']);
 });
