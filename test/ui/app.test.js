@@ -382,11 +382,11 @@ uiTest('About shows the version and the GitHub link', E, async (page) => {
   assert.match(info.text, new RegExp(`Version ${VERSION.replace(/\./g, '\\.')}`));
   assert.ok(info.links.some((l) => l.href === `https://github.com/${REPOSITORY}` && l.target === '_blank'), JSON.stringify(info.links));
   // copyright, licence and the open-source components (collapsed, then opened)
-  assert.match(info.text, /Digital design platform for Xilinx FPGAs[\s\S]*made for teaching[\s\S]*FSM and ASM state machine editors[\s\S]*Boolean algebra: truth tables, expressions and Karnaugh maps[\s\S]*board emulator/);
-  // what synthesizes and programs (#299): the Silinx toolchain, or ISE; programming from the browser too
-  assert.ok(info.text.includes('a board emulator; synthesis, place & route and bitstreams with the Silinx toolchain (the Basys2, Nexys2, Nexys3, Atlys, iCEBreaker and ULX3S boards) or with ISE 14.7; programming of the FPGA and its Platform Flash, also from the browser over USB.'), info.text);
-  assert.ok(info.text.includes('Synthesis, place & route and bitstream generation use the Silinx toolchain (Yosys, nextpnr, and the bitstream writer of Silinx, icepack for the iCE40 or ecppack for the ECP5) for the Basys2, Nexys2, Nexys3, Atlys, iCEBreaker and ULX3S boards, or the Xilinx ISE 14.7 command-line tools.'), info.text);
-  assert.doesNotMatch(info.text, /device programming with ISE|use the Xilinx ISE 14\.7 command-line tools\./);
+  // what Silinx is (#6329: the README's and the user's guide's words, #6131); Systems in a development build (the tests'
+  // channel; a release's: test/ui/system-release.test.js); what synthesizes: the Silinx toolchain, or ISE, Vivado, Quartus (#299)
+  assert.ok(info.text.includes('A digital and embedded systems lab for teaching, from logic gates on a breadboard to a design on a real board: VHDL and Verilog projects, or design and simulation projects with no FPGA; schematics, FSM and ASM charts, truth tables and Karnaugh maps, Petri nets and breadboard circuits, each tried live and making its HDL; module and test bench wizards; simulation with waveforms; a board emulator; FPGA builds with the Silinx toolchain (Spartan-3E, Spartan-6, iCE40, ECP5, Gowin, GateMate, 7-series and Zynq) or, optionally, with Xilinx ISE 14.7, AMD Vivado and Intel Quartus; processor boards: Arduino, Raspberry Pi Pico, ESP32, PIC24 and the Zynq\'s Cortex-A9; systems of several boards linked, simulated and emulated together; the board programmed from the browser over USB too.'), info.text);
+  assert.ok(info.text.includes('Synthesis, place & route and bitstream generation use the Silinx toolchain (Yosys, nextpnr and Silinx\'s bitstream writers; icepack, ecppack and gmpack for the iCE40, ECP5 and GateMate), or, if installed, Xilinx ISE 14.7, AMD Vivado or Intel Quartus. Xilinx, ISE, ISim, iMPACT, Spartan and Vivado are trademarks of AMD; Quartus is Intel\'s; Silinx is an independent project, not affiliated with or endorsed by AMD or Intel.'), info.text);
+  assert.doesNotMatch(info.text, /Digital design platform|Platform Flash|device programming with ISE/);
   assert.match(info.text, /Copyright 2026 Pedro Maló\. Free software under the GNU Affero General Public License v3\.0/);
   assert.match(info.text, /ABSOLUTELY NO WARRANTY\. Source code: github\.com\//);
   // usage counts: none here (only the published site counts, with GoatCounter)
@@ -410,11 +410,12 @@ uiTest('About shows the version and the GitHub link', E, async (page) => {
     await page.menu('Ajuda', 'Acerca do Silinx');
     await page.waitDialog('Acerca');
     const pt = await page.eval(() => document.querySelector('.dlg-overlay').innerText);
-    assert.ok(pt.includes('um emulador da placa; síntese, place & route e bitstreams com a toolchain Silinx (as placas Basys2, Nexys2, Nexys3, Atlys, iCEBreaker e ULX3S) ou com o ISE 14.7; programação da FPGA e da sua Platform Flash, também a partir do browser por USB.'), pt);
-    assert.ok(pt.includes('A síntese, o place & route e a geração do bitstream usam a toolchain Silinx (o Yosys, o nextpnr, e o gerador de bitstreams do próprio Silinx, o icepack para a iCE40 ou o ecppack para a ECP5) para as placas Basys2, Nexys2, Nexys3, Atlys, iCEBreaker e ULX3S, ou as ferramentas de linha de comandos do Xilinx ISE 14.7.'), pt);
+    assert.ok(pt.includes('Um laboratório de sistemas digitais e embebidos para o ensino, das portas lógicas numa breadboard a um projeto numa placa real: projetos VHDL e Verilog, ou projetos de desenho e simulação sem FPGA; esquemáticos, máquinas de estados FSM e ASM, tabelas de verdade e mapas de Karnaugh, redes de Petri e circuitos numa breadboard, cada um experimentado ao vivo e gerando o seu HDL; assistentes de módulos e de bancadas de teste; simulação com formas de onda; um emulador da placa; implementação em FPGA com a toolchain Silinx (Spartan-3E, Spartan-6, iCE40, ECP5, Gowin, GateMate, série 7 e Zynq) ou, opcionalmente, com o Xilinx ISE 14.7, o AMD Vivado e o Intel Quartus; placas de processador: Arduino, Raspberry Pi Pico, ESP32, PIC24 e o Cortex-A9 do Zynq; sistemas de várias placas ligadas, simulados e emulados em conjunto; a placa programada também a partir do browser por USB.'), pt);
+    assert.ok(pt.includes('A síntese, o place & route e a geração do bitstream usam a toolchain Silinx (o Yosys, o nextpnr e os geradores de bitstreams do próprio Silinx; o icepack, o ecppack e o gmpack para a iCE40, a ECP5 e a GateMate), ou, se estiverem instalados, o Xilinx ISE 14.7, o AMD Vivado ou o Intel Quartus. Xilinx, ISE, ISim, iMPACT, Spartan e Vivado são marcas registadas da AMD; Quartus é da Intel; o Silinx é um projeto independente, sem afiliação nem aprovação da AMD nem da Intel.'), pt);
     await page.key('Enter');
     await page.waitNoDialog();
   } finally { await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en')); }
+  assert.deepEqual(page.console.filter((c) => c.type === 'warning' || c.type === 'warn' || c.type === 'error').map((c) => c.text), []);
 });
 
 uiTest('Check for Updates: newer release, up to date and a GitHub error (fetch stubbed, no network)', E, async (page) => {

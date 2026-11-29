@@ -2,7 +2,7 @@
 // (SILINX_CHANNEL): New Project's System card disabled, the reason said under it (in Portuguese too), the FPGA kind's
 // Start from with no System example; a System project made in a development build: no System row in the Design
 // pane, its .sys.json opened, or emulated, says why in the console (no editor, no emulator); the Circuit editor's Parts
-// panel without its Boards (#5215). Both interfaces. (In the development build:
+// panel without its Boards (#5215); About without the Systems (#6329). Both interfaces. (In the development build:
 // test/ui/system-new-project.test.js.)
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
@@ -66,5 +66,26 @@ uiTest('#5202 a release: a System project\'s System not shown, its .sys.json ope
   await page.eval(async () => (await import('/js/system-emu-open.js')).openSystemEmulator('cd.sys.json'));
   await page.waitConsole(/^ERROR: cannot emulate cd\.sys\.json: Systems are not in this release yet/m);
   assert.equal(await page.eval(() => !!document.querySelector('.sys-emu') || (window.Silinx.active?.id || '').startsWith('sysemu:')), false);
+  assert.deepEqual(page.console.filter((c) => c.type === 'warning' || c.type === 'warn' || c.type === 'error').map((c) => c.text), []);
+});
+
+uiTest('#6329 a release: About says what Silinx is without the Systems; Portuguese', E, async (page) => {
+  const about = async (menu, item, title) => {
+    await page.menu(menu, item);
+    await page.waitDialog(title);
+    const text = await page.eval(() => document.querySelector('.dlg-overlay').innerText);
+    await page.key('Enter');
+    await page.waitNoDialog();
+    return text;
+  };
+  const en = await about('Help', 'About Silinx', 'About');
+  assert.ok(en.includes("processor boards: Arduino, Raspberry Pi Pico, ESP32, PIC24 and the Zynq's Cortex-A9; the board programmed from the browser over USB too."), en);
+  assert.doesNotMatch(en, /systems of several boards/);
+  await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
+  try {
+    const pt = await about('Ajuda', 'Acerca do Silinx', 'Acerca');
+    assert.ok(pt.includes('placas de processador: Arduino, Raspberry Pi Pico, ESP32, PIC24 e o Cortex-A9 do Zynq; a placa programada também a partir do browser por USB.'), pt);
+    assert.doesNotMatch(pt, /sistemas de várias placas/);
+  } finally { await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en')); }
   assert.deepEqual(page.console.filter((c) => c.type === 'warning' || c.type === 'warn' || c.type === 'error').map((c) => c.text), []);
 });
