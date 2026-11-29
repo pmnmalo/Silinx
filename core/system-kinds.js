@@ -11,6 +11,9 @@
 //   create(n, ctx)  { node (the contract's), terminal (its console or traffic as a terminal: { received, send }, or
 //               null) }; ctx: { sys, plan, fpga: { id: { model, pins } }, firmware: { id: { name, data, files } } };
 //               null: a kind that is not simulated in a System (why: its text)
+//   load(nodes, { esp32 })  optional: its engines loaded or made before the run, for these document nodes of its kind
+//               (avr8js; rp2040js and its firmware; an ESP32's MicroPython, `esp32` its back end forced; a Zynq PS's
+//               Worker)
 //   pull(node, pin)  optional: whether the node's pin is pulled up now (a circuit's pin it drives weak while so)
 //   saves       how its state is saved: 'replay' (its inputs replayed on a new engine), 'engine' (its engine's own), or
 //               a refusal's text (an engine in a Worker of its own)
@@ -20,11 +23,11 @@
 import { mcuBoard, linkEnd } from './system-doc.js';
 import { AdapterNode } from './system-contract.js';
 import { CompiledNode, COMPILED_FIDELITY } from './system-sim-compiled.js';
-import { AvrNode, AVR_FIDELITY } from './system-sim-avr.js';
+import { AvrNode, AVR_FIDELITY, loadAvr8js } from './system-sim-avr.js';
 import { pic24Contract } from './system-sim-pic24.js';
-import { rp2040Contract, replOf } from './system-sim-rp2040.js';
-import { Esp32Node } from './system-sim-esp32.js';
-import { ZynqPsNode } from './system-sim-zynq.js';
+import { rp2040Contract, replOf, loadRp2040 } from './system-sim-rp2040.js';
+import { Esp32Node, prepareEsp32 } from './system-sim-esp32.js';
+import { ZynqPsNode, prepareZynqPs } from './system-sim-zynq.js';
 import { nodePs } from './zynq-ps-clocks.js';
 import { BrokerNode } from './system-mqtt.js';
 import { TerminalNode, TERMINAL_FIDELITY } from './system-sim-terminal.js';
@@ -34,6 +37,9 @@ import { CircuitNode, CIRCUIT_FIDELITY } from './system-sim-circuit.js';
 export const ESP32_REFUSAL = 'an ESP32 node\'s state cannot be saved: its MicroPython runs in a Worker of its own (or under JSPI), its engine made once';
 /** Why a Zynq PS's state is not saved. */
 export const PS_REFUSAL = 'a Zynq PS node\'s state cannot be saved: its program runs in a Worker of its own, its engine made once';
+
+/** A Zynq FPGA node's PS, a node of the run of its own (#4689): its name. */
+export const psNodeId = id => `${id}_ps`;
 
 /** A node of the contract's engine as a terminal: { received (its engine's now), send(bytes) (a control, kept for a
  *  replay) }. */
@@ -46,6 +52,8 @@ const program = (n, ctx) => ctx.firmware?.[n.id];
 export const NODE_KIND_LIST = [
   {
     id: 'fpga', kind: 'fpga', saves: 'replay',
+    // (a Zynq's PS's program, in a Worker of its own, #4689)
+    load: async nodes => { const ps = nodes.filter(n => n.ps && nodePs(n)).map(n => psNodeId(n.id)); if (ps.length) await prepareZynqPs(ps); },
     // (its module in Silinx's compiled engine, at its main clock's period)
     create(n, ctx) {
       const p = ctx.plan.fpga.find(x => x.id === n.id), m = ctx.fpga?.[n.id];
@@ -55,6 +63,7 @@ export const NODE_KIND_LIST = [
   },
   {
     id: 'mcu:avr', kind: 'mcu', arch: 'avr', saves: 'replay',
+    load: () => loadAvr8js(),
     create: (n, ctx) => ({ node: new AdapterNode({ make: () => new AvrNode({ board: n.board, firmware: program(n, ctx) }), volts: vio(n), fidelity: AVR_FIDELITY }), terminal: null }),
     pull: (node, pin) => !!node.engine.pulled?.(pin),
   },
@@ -68,6 +77,7 @@ export const NODE_KIND_LIST = [
     // (rp2040js on MicroPython or CircuitPython, its REPL a terminal of its own, `<id>.repl`, #5494, #5697; a Pico W's
     // MQTT, #5500)
     id: 'mcu:rp2040', kind: 'mcu', arch: 'rp2040', saves: 'replay', repl: true,
+    load: nodes => loadRp2040(nodes.map(n => n.runtime || 'micropython')),
     create(n, ctx) {
       const network = !!mcuBoard(n.board)?.network && n.interfaces.some(f => f.kind === 'mqtt');
       const node = rp2040Contract({ board: n.board, program: program(n, ctx), runtime: n.runtime, files: program(n, ctx)?.files, network });
@@ -79,6 +89,8 @@ export const NODE_KIND_LIST = [
   {
     // (MicroPython in a Worker of its own, #5495: its console a terminal too)
     id: 'mcu:esp32', kind: 'mcu', arch: 'esp32', saves: ESP32_REFUSAL, repl: true,
+    // (each made now, before the run, #5495: in a Worker, or on this thread with JSPI, #5658)
+    load: (nodes, { esp32 = null } = {}) => prepareEsp32(nodes.map(n => n.id), { backend: esp32 }),
     create(n, ctx) {
       const node = new AdapterNode({ make: () => new Esp32Node({ id: n.id, board: n.board, program: program(n, ctx), files: program(n, ctx)?.files }), refusal: ESP32_REFUSAL });
       return { node, terminal: terminalView(node) };
@@ -140,6 +152,18 @@ export function nodeKindOf(n) {
   const arch = mcuBoard(n.board)?.arch, k = docKinds.find(x => x.arch === arch);
   if (!k) throw new Error(`${n.id}: no simulation of the board '${n.board}'${arch ? ` (its architecture ${arch})` : ''}`);
   return k;
+}
+
+/** The engines of the System `sys`'s nodes loaded or made here, each kind's `load` with its nodes, in the kinds' order
+ *  (`esp32`: an ESP32's back end forced, 'worker' or 'jspi'). A node of no kind is skipped: its build says why. */
+export async function loadKinds(sys, { esp32 = null } = {}) {
+  const ofKind = new Map();
+  for (const n of sys.nodes) {
+    let k = null;
+    try { k = nodeKindOf(n); } catch { continue; }
+    if (k.load) ofKind.set(k, [...(ofKind.get(k) ?? []), n]);
+  }
+  for (const k of NODE_KIND_LIST) if (ofKind.has(k)) await k.load(ofKind.get(k), { esp32 });
 }
 
 /** A document node made a node of the run: { node, terminal } (its kind's create); an error for a kind not simulated. */

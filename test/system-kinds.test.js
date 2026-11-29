@@ -9,7 +9,7 @@
 // set-up steps applied again after a restore, an engine's own save and restore used when it has them.
 import { test, before } from 'node:test';
 import assert from 'node:assert/strict';
-import { NODE_KIND_LIST, nodeKind, nodeKindOf, createNode, terminalView, ESP32_REFUSAL, PS_REFUSAL } from '../core/system-kinds.js';
+import { NODE_KIND_LIST, nodeKind, nodeKindOf, createNode, terminalView, loadKinds, psNodeId, ESP32_REFUSAL, PS_REFUSAL } from '../core/system-kinds.js';
 import { AdapterNode, contractProblems, fidelityProblem } from '../core/system-contract.js';
 import { NODE_KINDS, MCU_BOARDS } from '../core/system-doc.js';
 import { loadAvr8js, CYCLE_PS } from '../core/system-sim-avr.js';
@@ -205,4 +205,18 @@ test('#6183 AdapterNode: past its limit its inputs are not kept and its state no
   d.dispose();
   assert.equal(disposed, 1);
   new AdapterNode({ make: () => new TerminalNode() }).dispose();   // (an engine with nothing to free)
+});
+
+test('#6197 each kind\'s engines loaded by its load, with its nodes: those of no kind skipped (their build says why), no engine to load for the others', async () => {
+  assert.deepEqual(NODE_KIND_LIST.filter(k => k.load).map(k => k.id), ['fpga', 'mcu:avr', 'mcu:rp2040', 'mcu:esp32']);
+  // (an Arduino's avr8js; an FPGA node with no PS, a terminal, a node of no kind: nothing)
+  await loadKinds(sys([{ id: 'uno', kind: 'mcu', board: 'arduino-uno', interfaces: [] }, { id: 'fpga', kind: 'fpga', interfaces: [] }, { id: 't', kind: 'terminal', interfaces: [] }, { id: 'x', kind: 'robot' }]));
+  // (the kinds' loads called in the registry's order, each with its own nodes)
+  const seen = [], saved = NODE_KIND_LIST.map(k => k.load);
+  try {
+    for (const k of NODE_KIND_LIST) if (k.load) k.load = async (nodes, opts) => { seen.push([k.id, nodes.map(n => n.id), opts.esp32]); };
+    await loadKinds(sys([{ id: 'e', kind: 'mcu', board: 'esp32-devkitc' }, { id: 'a', kind: 'mcu', board: 'arduino-uno' }, { id: 'b', kind: 'mcu', board: 'arduino-nano' }, { id: 'f', kind: 'fpga' }]), { esp32: 'worker' });
+  } finally { NODE_KIND_LIST.forEach((k, i) => { k.load = saved[i]; }); }
+  assert.deepEqual(seen, [['fpga', ['f'], 'worker'], ['mcu:avr', ['a', 'b'], 'worker'], ['mcu:esp32', ['e'], 'worker']]);
+  assert.equal(psNodeId('zybo'), 'zybo_ps');
 });

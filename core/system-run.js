@@ -6,16 +6,12 @@
 // Isomorphic ES module, no DOM.
 import { systemPlan, buildSystem, wireFrames } from './system-build.js';
 import { compiledNodeModel } from './system-sim-compiled.js';
-import { loadAvr8js } from './system-sim-avr.js';
 import { isUsbTerminal, usbSerialOf, usbCaption } from './system-usb-serial.js';
-import { loadRp2040 } from './system-sim-rp2040.js';
 import { BrokerNode, messageText } from './system-mqtt.js';
 import { CircuitNode } from './system-sim-circuit.js';
 import { engineOf } from './system-contract.js';
-import { prepareEsp32, esp32Engines, esp32EngineText } from './system-sim-esp32.js';
-import { prepareZynqPs } from './system-sim-zynq.js';
-import { nodePs } from './zynq-ps-clocks.js';
-import { psNodeId } from './system-build.js';
+import { esp32Engines, esp32EngineText } from './system-sim-esp32.js';
+import { loadKinds } from './system-kinds.js';
 import { mcuBoard } from './system-doc.js';
 import { RUNTIME_NAMES } from './rp2040-firmware.js';
 import { relInNode } from './system-layout.js';
@@ -91,19 +87,10 @@ export function systemFromInputs(sys, { plan, netlists, firmware, regmaps = {} }
   try { return { plan, regmaps, ...buildSystem(sys, plan, { fpga, firmware }) }; } catch (e) { return { error: e.message }; }
 }
 
-/** The microcontrollers' engines of the System `sys` loaded here (avr8js for an Arduino; rp2040js and MicroPython's or
- *  CircuitPython's firmware for a Pico, #5494, #5697); `esp32`: an ESP32's back end forced ('worker', 'jspi', #5658), else the one it has here. */
-export async function loadEngines(sys, { esp32 = null } = {}) {
-  const mcus = sys.nodes.filter(n => n.kind === 'mcu'), arch = new Set(mcus.map(n => mcuBoard(n.board)?.arch));
-  if (arch.has('avr')) await loadAvr8js();
-  if (arch.has('rp2040')) await loadRp2040(mcus.filter(n => mcuBoard(n.board)?.arch === 'rp2040').map(n => n.runtime || 'micropython'));
-  // (an ESP32's MicroPython, each made now, before the run, #5495: in a Worker, or on this thread with JSPI, #5658)
-  const esp = sys.nodes.filter(n => n.kind === 'mcu' && mcuBoard(n.board)?.arch === 'esp32').map(n => n.id);
-  if (esp.length) await prepareEsp32(esp, { backend: esp32 });
-  // (a Zynq's PS's program, in a Worker of its own, #4689)
-  const ps = sys.nodes.filter(n => n.kind === 'fpga' && n.ps && nodePs(n)).map(n => psNodeId(n.id));
-  if (ps.length) await prepareZynqPs(ps);
-}
+/** The engines of the System `sys` loaded here (avr8js for an Arduino; rp2040js and MicroPython's or CircuitPython's
+ *  firmware for a Pico, #5494, #5697; an ESP32's MicroPython, #5495; a Zynq PS's Worker, #4689): each node kind's `load`
+ *  (core/system-kinds.js, #6197); `esp32`: an ESP32's back end forced ('worker', 'jspi', #5658), else the one it has here. */
+export const loadEngines = (sys, opts) => loadKinds(sys, opts);
 
 /** A run's nodes' resources freed (an ESP32's Worker), the run over. */
 export function disposeSystem(run) { for (const n of run?.sim?.nodes?.values() ?? []) n.dispose?.(); }
