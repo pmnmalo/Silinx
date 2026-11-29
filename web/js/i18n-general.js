@@ -384,6 +384,8 @@ export const PT = {
   'Interface': 'Interface',   // (Silinx: a proper name, the same, #2451)
   'The ISE style interface is retired: Silinx opens in the Silinx interface.': 'A interface ao estilo ISE foi retirada: o Silinx abre na interface Silinx.',
   'Theme': 'Tema', 'System': 'Sistema', 'Light': 'Claro', 'Dark': 'Escuro', 'Command Palette…': 'Paleta de Comandos…',
+  // (View ▸ Skin: the window's seasonal look, web/js/skin-pref.js, core/skins.js, #6347)
+  'Skin': 'Aspeto', 'Automatic (by Date)': 'Automático (pela data)', 'No Skin': 'Sem aspeto', 'Winter Holidays': 'Festas de inverno', 'New Year': 'Ano Novo',
   // (the notation of the Boolean expressions shown, #3915)
   'Boolean Notation': 'Notação Booleana', 'Electronics / Engineering': 'Eletrónica / Engenharia', 'Text only': 'Só texto', 'Logic / Set theory': 'Lógica / Teoria de conjuntos',
   // (the standard of the schematics' gates, #4113)
