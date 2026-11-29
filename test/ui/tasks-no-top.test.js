@@ -17,7 +17,7 @@ const OTHER = 'module other(input p, output q); assign q = p; endmodule\n';
 async function tasksInterface(page) {
   await page.eval(() => localStorage.setItem('silinx.ui', 'tasks'));
   await page.reload();
-  await page.waitFor(() => window.SilinxApp && document.querySelector('#menubar .item') && window.Silinx?.startupChecked, [], { what: 'app boot' });
+  await page.booted({ startup: true });
 }
 const note = (page) => page.eval(() => {
   const n = document.querySelector('#procs .task-no-top');

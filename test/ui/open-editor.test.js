@@ -179,7 +179,7 @@ uiTest('#4017 Open in VS Code turned off in config.json: no item', E, async (pag
 
 uiTest('#4017 the browser edition: no Open in VS Code', S, async (page) => {
   await page.goto(`${site.url}index.html`);
-  await page.waitFor(() => window.SilinxApp && document.querySelector('#menubar .item') && window.Silinx?.startupChecked, [], { what: 'site boot', timeout: 60000 });
+  await page.booted({ startup: true, what: 'site boot', timeout: 60000 });
   // File ▸ New Project… from gates
   await page.menu('File', 'New Project…');
   await page.waitDialog('New Project Wizard');

@@ -119,7 +119,7 @@ uiTest('standalone edition (dist build): loads from file://, creates a project f
   assert.doesNotMatch(text, /<script[^>]+src=/, 'no external scripts');
   assert.doesNotMatch(text, /<link[^>]+stylesheet/, 'no external stylesheets');
   await page.goto(pathToFileURL(html).href);
-  await page.waitFor(() => window.SilinxApp && document.querySelector('#menubar .item') && window.Silinx.devices, [], { what: 'standalone boot' });
+  await page.booted({ devices: true, what: 'standalone boot' });
   // the version: a development build's (#135), with its date and time, not its commit (#204)
   assert.match(build?.commit || '', /^[0-9a-f]{7,}$/);
   assert.match(versionLabel(build), /^dev:[0-9a-f]{7,} \(\d{4}-\d\d-\d\d \d\d:\d\d\)$/);
@@ -277,7 +277,7 @@ uiTest('standalone edition (dist build): loads from file://, creates a project f
 
 uiTest('browser edition (the site over HTTP): Generate Programming File runs the Silinx toolchain in the browser', E, async (page) => {
   await page.goto(siteUrl);
-  await page.waitFor(() => window.SilinxApp && document.querySelector('#menubar .item') && window.Silinx.devices, [], { what: 'site boot' });
+  await page.booted({ devices: true, what: 'site boot' });
   // the site's usage counter (GoatCounter on the published site): a stand-in recording the events
   await page.eval(() => { window.goatcounter = { count: (e) => (window.__gc ||= []).push(e.path) }; });
   await page.menu('File', 'New Project…');
@@ -473,7 +473,7 @@ const UNSUPPORTED = 'This browser cannot give a page a folder on the disk (File 
 // process is marked stopped; a run after it works
 uiTest('browser edition: Stop during Generate Programming File stops the flow, and writes nothing of it (#397)', E, async (page) => {
   await page.goto(siteUrl);
-  await page.waitFor(() => window.SilinxApp && document.querySelector('#menubar .item') && window.Silinx.devices, [], { what: 'site boot' });
+  await page.booted({ devices: true, what: 'site boot' });
   await page.menu('File', 'New Project…');
   await page.waitDialog('New Project Wizard');
   await page.dialogButton('Next >');   // (its kind: With an FPGA, #5041)
@@ -506,7 +506,7 @@ uiTest('browser edition: Stop during Generate Programming File stops the flow, a
 // File (to program the board), and the model was "not generated yet" again, though its files were in the build
 uiTest('browser edition: a simulation model stays generated after another run of the flow (#625)', E, async (page) => {
   await page.goto(siteUrl);
-  await page.waitFor(() => window.SilinxApp && document.querySelector('#menubar .item') && window.Silinx.devices, [], { what: 'site boot' });
+  await page.booted({ devices: true, what: 'site boot' });
   await page.menu('File', 'New Project…');
   await page.waitDialog('New Project Wizard');
   await page.dialogButton('Next >');   // (its kind: With an FPGA, #5041)
@@ -546,7 +546,7 @@ uiTest('browser edition: a simulation model stays generated after another run of
 // the build named: --assets-url)
 uiTest('standalone edition (file://): the Board Emulator runs blinky on the compiled engine, Yosys from the site', E, async (page) => {
   await page.goto(pathToFileURL(html).href);
-  await page.waitFor(() => window.SilinxApp && document.querySelector('#menubar .item') && window.Silinx.devices, [], { what: 'standalone boot' });
+  await page.booted({ devices: true, what: 'standalone boot' });
   assert.equal(await page.eval(() => window.SILINX_ASSET_LAYOUT.site), siteUrl, 'the assets from the site the build named');
   await page.menu('File', 'New Project…');
   await page.waitDialog('New Project Wizard');
@@ -577,7 +577,7 @@ uiTest('#3530 regression, standalone edition (file://): Sign in with GitHub… k
   // (GitHub a stand-in inside the page: the made-up token's user)
   const TOKEN = 'github_pat_11FAKEFAKE0_madeupmadeupmadeup';
   const boot = async () => {
-    await page.waitFor(() => window.SilinxApp && document.querySelector('#menubar .item') && window.Silinx.devices, [], { what: 'standalone boot' });
+    await page.booted({ devices: true, what: 'standalone boot' });
     await page.eval((t) => {
       window.SILINX_GITHUB = { api: 'https://fake.github.test' };
       const real = window.fetch;
@@ -640,7 +640,7 @@ uiTest('#3530 regression, standalone edition (file://): Sign in with GitHub… k
 
 uiTest('standalone edition (file://) in a user\'s browser (Chrome without --allow-file-access-from-files, Firefox, WebKit): Generate Programming File and the Board Emulator run in their workers (#512, #556)', PLAIN, async (page) => {
   await page.goto(pathToFileURL(html).href);
-  await page.waitFor(() => window.SilinxApp && document.querySelector('#menubar .item') && window.Silinx.devices, [], { what: 'standalone boot' });
+  await page.booted({ devices: true, what: 'standalone boot' });
   assert.equal(await page.eval(() => location.protocol), 'file:');
   assert.equal(await page.eval(() => window.SILINX_ASSET_LAYOUT.site), siteUrl, 'the assets from the site the build named');
   await page.menu('File', 'New Project…');
@@ -675,7 +675,7 @@ uiTest('standalone edition (file://) in a user\'s browser (Chrome without --allo
 // #418: the Board Emulator in the browser edition compiles the design with the site's Yosys (its assets)
 uiTest('#3227 browser edition: Share Project… hosts the room in the page (its link …#view=<room>.<key>.host.<owner\'s key>), the follower in with no code (#5868)', E, async (page) => {
   await page.goto(siteUrl);
-  await page.waitFor(() => window.SilinxApp && document.querySelector('#menubar .item') && window.Silinx.devices, [], { what: 'site boot' });
+  await page.booted({ devices: true, what: 'site boot' });
   await page.menu('File', 'New Project…');
   await page.waitDialog('New Project Wizard');
   await page.dialogButton('Next >');   // (its kind: With an FPGA, #5041)
@@ -731,7 +731,7 @@ uiTest('#3227 browser edition: Share Project… hosts the room in the page (its 
 
 uiTest('browser edition: the Board Emulator runs blinky on the compiled engine, Yosys from the site\'s assets', E, async (page) => {
   await page.goto(siteUrl);
-  await page.waitFor(() => window.SilinxApp && document.querySelector('#menubar .item') && window.Silinx.devices, [], { what: 'site boot' });
+  await page.booted({ devices: true, what: 'site boot' });
   await page.menu('File', 'New Project…');
   await page.waitDialog('New Project Wizard');
   await page.dialogButton('Next >');   // (its kind: With an FPGA, #5041)
@@ -754,7 +754,7 @@ uiTest('browser edition: the Board Emulator runs blinky on the compiled engine, 
 
 uiTest('#280 browser edition: Generate Programming File again, the design unchanged: the synthesis up to date, not run again', E, async (page) => {
   await page.goto(siteUrl);
-  await page.waitFor(() => window.SilinxApp && document.querySelector('#menubar .item') && window.Silinx.devices, [], { what: 'site boot' });
+  await page.booted({ devices: true, what: 'site boot' });
   await page.menu('File', 'New Project…');
   await page.waitDialog('New Project Wizard');
   await page.dialogButton('Next >');   // (its kind: With an FPGA, #5041)
@@ -792,7 +792,7 @@ uiTest('#967 #4628 browser edition: what Implement needs is downloaded once the 
   const versioned = () => served.filter((p) => /^assets\/(vendor\/(yowasp-yosys|nextpnr-spartan6?)\/[^/]+\/(gen\/(?!bundle\.js)|chipdb\/)|dev-[0-9a-f]+\/(devices|bitdb)\/)/.test(p));
   const boot = async () => {
     await page.goto(siteUrl);
-    await page.waitFor(() => window.SilinxApp && document.querySelector('#menubar .item') && window.Silinx.devices, [], { what: 'site boot' });
+    await page.booted({ devices: true, what: 'site boot' });
   };
   const cached = () => page.eval(async () => (await (await caches.open('silinx-assets')).keys()).map((r) => r.url));
   const run = async () => {
@@ -905,7 +905,7 @@ uiTest('#967 #4628 browser edition: what Implement needs is downloaded once the 
 uiTest('#1051 the site installable as an app: its manifest, icons and service worker; with the site out of reach the page opens and Generate Programming File runs', E, async (page) => {
   const boot = async (url = siteUrl) => {
     await page.goto(url);
-    await page.waitFor(() => window.SilinxApp && document.querySelector('#menubar .item') && window.Silinx.devices, [], { what: `boot of ${url}` });
+    await page.booted({ devices: true, what: `boot of ${url}` });
   };
   await boot();
   // the page links its manifest; the manifest names the edition's folder and its icons, which the site serves at their sizes
@@ -977,7 +977,7 @@ uiTest('#1051 the site installable as an app: its manifest, icons and service wo
 uiTest('#4694 browser edition: a reload reopens the project where it was at once, waiting neither for the toolchain\'s download nor for the network', E, async (page) => {
   const boot = async () => {
     await page.goto(siteUrl);
-    await page.waitFor(() => window.SilinxApp && document.querySelector('#menubar .item') && window.Silinx.devices, [], { what: 'site boot' });
+    await page.booted({ devices: true, what: 'site boot' });
   };
   await boot();
   await page.eval(async () => { await navigator.serviceWorker.ready; });
@@ -1017,7 +1017,7 @@ uiTest('browser edition: File ▸ Open Workspace Folder… keeps the projects in
   const boot = async () => {
     await page.eval(async (url) => window.__fakeRoot && (await import(url)).flushFake(window.__fakeRoot), fakeUrl).catch(() => {});   // the fake folder written
     await page.goto(siteUrl);
-    await page.waitFor(() => window.SilinxApp && document.querySelector('#menubar .item') && window.Silinx.devices && document.getElementById('status-storage').textContent
+    await page.waitFor(() => window.SilinxApp?.S.menus?.length && window.Silinx.devices && document.getElementById('status-storage').textContent
       && document.querySelector('#start-page .start-storage, #hier .lbl'), [], { what: 'site boot' });
   };
   const files = () => page.eval(async (url) => (await import(url)).dump(window.__fakeRoot), fakeUrl);
@@ -1255,7 +1255,7 @@ uiTest('browser edition: File ▸ Open Workspace Folder… keeps the projects in
 uiTest('browser edition without the File System Access API (Firefox, Safari): Open Workspace Folder… disabled, and why', E, async (page) => {
   await page.send('Page.addScriptToEvaluateOnNewDocument', { source: NO_FOLDER_API });
   await page.goto(siteUrl);
-  await page.waitFor(() => window.SilinxApp && document.querySelector('#menubar .item') && document.querySelector('#start-page .start-storage'), [], { what: 'site boot' });
+  await page.waitFor(() => window.SilinxApp?.S.menus?.length && document.querySelector('#start-page .start-storage'), [], { what: 'site boot' });
   await page.waitConsole(/Browser edition: projects are stored in this browser \(File > Export Project \(\.zip\)… to keep a copy\)\. Implement Design/);
   assert.equal(await statusStorage(page), 'Storage: this browser');
   assert.deepEqual(await fileMenu(page), [{ label: 'Open Workspace Folder…', disabled: true, title: UNSUPPORTED }]);
@@ -1272,7 +1272,7 @@ uiTest('browser edition without the File System Access API (Firefox, Safari): Op
 // a new project from an example in the browser edition (the site): the New Project wizard
 async function newSiteProject(page, name, example) {
   await page.goto(siteUrl);
-  await page.waitFor(() => window.SilinxApp && document.querySelector('#menubar .item') && window.Silinx.devices, [], { what: 'site boot' });
+  await page.booted({ devices: true, what: 'site boot' });
   await page.menu('File', 'New Project…');
   await page.waitDialog('New Project Wizard');
   await page.dialogButton('Next >');   // (its kind: With an FPGA, #5041)
@@ -1369,11 +1369,11 @@ uiTest('browser edition: View Technology Schematic of blinky and pong: the netli
 uiTest('the site\'s development edition (dev/): says so, and keeps its projects apart from the stable edition\'s', E, async (page) => {
   // a project in the stable edition's storage (in the one entry of the versions before #4725: moved to its own)
   await page.goto(siteUrl);
-  await page.waitFor(() => window.SilinxApp && document.querySelector('#menubar .item'), [], { what: 'stable boot' });
+  await page.booted({ what: 'stable boot' });
   await page.eval(() => localStorage.setItem('silinx.standalone.fs', JSON.stringify({ Stable: { json: { name: 'Stable', version: 1, device: { family: 'spartan3e', part: 'xc3s250e', package: 'cp132', speed: '-4' }, files: [], top: '' }, files: {} } })));
   // the development edition: its own storage (no Stable), a warning at start-up
   await page.goto(`${siteUrl}dev/`);
-  await page.waitFor(() => window.SilinxApp && document.querySelector('#menubar .item'), [], { what: 'dev boot' });
+  await page.booted({ what: 'dev boot' });
   await page.waitConsole(/Development edition \(built from main, not a release\): its projects are kept apart from the stable edition's, http:\/\/127\.0\.0\.1:\d+\/ /);
   await page.menu('File', 'New Project…');
   await page.waitDialog('New Project Wizard');
@@ -1389,7 +1389,7 @@ uiTest('the site\'s development edition (dev/): says so, and keeps its projects 
   assert.ok(!(await projects('silinx.standalone.project:')).includes('DevOnly'));
   // the stable edition: no warning, its own project only
   await page.goto(siteUrl);
-  await page.waitFor(() => window.SilinxApp && document.querySelector('#menubar .item'), [], { what: 'stable boot again' });
+  await page.booted({ what: 'stable boot again' });
   assert.doesNotMatch(await page.consoleText(), /Development edition/);
   await page.waitFor(() => localStorage.getItem('silinx.standalone.fs') === null, [], { what: 'the old entry moved out' });
   assert.deepEqual(await projects('silinx.standalone.project:'), ['Stable']);
@@ -1413,8 +1413,8 @@ async function subMenu(page, menu, item, sub) {
 uiTest('the site\'s development edition (dev/) keeps its own settings (#1243): its theme and language are not the stable edition\'s', E, async (page) => {
   const boot = async (url, what) => {
     await page.goto(url);
-    await page.waitFor(() => window.SilinxApp && document.querySelector('#menubar .item'), [], { what });
-    return page.eval(() => ({ ui: document.documentElement.dataset.ui, theme: document.documentElement.dataset.theme, menus: [...document.querySelectorAll('#menubar .item')].map((e) => e.textContent.trim()).join(' ') }));
+    await page.booted({ what });
+    return page.eval(() => ({ ui: document.documentElement.dataset.ui, theme: document.documentElement.dataset.theme, lang: document.documentElement.lang }));
   };
   // (the interface is the same, the Silinx one, the only one since #6331: the theme is the setting that differs)
   const first = await boot(siteUrl, 'stable boot');
@@ -1429,14 +1429,14 @@ uiTest('the site\'s development edition (dev/) keeps its own settings (#1243): i
   // the stable edition: the theme it chose, in English
   const stable = await boot(siteUrl, 'stable boot again');
   assert.equal(stable.theme, 'dark');
-  assert.match(stable.menus, /\bView\b/);
+  assert.equal(stable.lang, 'en');
   // each edition's keys: the development edition's under silinx.dev.*
   const keys = await page.eval(() => ({ theme: localStorage.getItem('silinx.theme'), devTheme: localStorage.getItem('silinx.dev.theme'), lang: localStorage.getItem('silinx.lang'), devLang: localStorage.getItem('silinx.dev.lang') }));
   assert.deepEqual(keys, { theme: 'dark', devTheme: null, lang: null, devLang: 'pt' });
   // and back in the development edition: its own again, after a reload
   dev = await boot(`${siteUrl}dev/`, 'dev boot again');
   assert.equal(dev.theme, 'light');
-  assert.doesNotMatch(dev.menus, /\bView\b/);
+  assert.equal(dev.lang, 'pt');
 }, { url: () => 'about:blank' });
 
 uiTest('the site\'s Check for Updates (#198): the page open against the one the site serves (version.json), never GitHub\'s latest release; a newer page served: reload', E, async (page) => {
@@ -1450,7 +1450,7 @@ uiTest('the site\'s Check for Updates (#198): the page open against the one the 
   const s1 = await page.send('Page.addScriptToEvaluateOnNewDocument', { source: stubGitHub });
   try {
     await page.goto(siteUrl);
-    await page.waitFor(() => window.SilinxApp && document.querySelector('#menubar .item') && window.Silinx.devices, [], { what: 'site boot' });
+    await page.booted({ devices: true, what: 'site boot' });
     // the same build: up to date, the development edition said so, no Reload, GitHub not asked
     await page.menu('Help', 'Check for Updates…');
     await page.waitDialog('Check for Updates');
@@ -1473,7 +1473,7 @@ uiTest('the site\'s Check for Updates (#198): the page open against the one the 
     assert.match(text2, new RegExp(`This page is ${label.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}: reload the page to get the new version \\(your projects are kept\\)\\.`));
     await page.eval(() => { window.__before = true; });
     await page.dialogButton('Reload');
-    await page.waitFor(() => !window.__before && window.SilinxApp && document.querySelector('#menubar .item'), [], { what: 'the page reloaded', timeout: 30000 });
+    await page.waitFor(() => !window.__before && window.SilinxApp?.S.menus?.length, [], { what: 'the page reloaded', timeout: 30000 });
     // at start-up (the check on): the newer page served opens the same dialog by itself
     const s2 = await page.send('Page.addScriptToEvaluateOnNewDocument', { source: 'window.SILINX_NO_UPDATE_CHECK = false;' });
     await page.reload();
@@ -1538,7 +1538,7 @@ uiTest('#483 browser edition: a hostile zip (paths leaving the project, a broken
   const zipFile = path.join(env.tmp, 'hostile-silinx.zip');
   await fs.writeFile(zipFile, zip);
   await page.goto(siteUrl);
-  await page.waitFor(() => window.SilinxApp && document.querySelector('#menubar .item') && window.Silinx.devices, [], { what: 'site boot' });
+  await page.booted({ devices: true, what: 'site boot' });
   await openImport(page, 'silinx');
   await page.setFiles(FILE, [zipFile]);
   await page.fill('.dlg-overlay input[type=text]', 'Hostile');
@@ -1586,7 +1586,7 @@ uiTest('#4205 browser edition: a copy imported keeps its origin and ancestor apa
   await fs.writeFile(zipFile, await createZip([{ path: 'silinx.json', data: JSON.stringify(c.copy) }, { path: 'src/top.vhd', data: top }, { path: 'silinx.base.json', data: snapshotText(c.snapshot) }], codec));
   const unzip = async (f) => Object.fromEntries((await readZip(new Uint8Array(await fs.readFile(f)), codec)).map((e) => [e.path, Buffer.from(e.data).toString('utf8')]));
   await page.goto(siteUrl);
-  await page.waitFor(() => window.SilinxApp && document.querySelector('#menubar .item') && window.Silinx.devices, [], { what: 'site boot' });
+  await page.booted({ devices: true, what: 'site boot' });
   await openImport(page, 'silinx');
   await page.setFiles(FILE, [zipFile]);
   await page.fill('.dlg-overlay input[type=text]', 'Student');
@@ -1627,7 +1627,7 @@ uiTest('#4276 browser edition: Export Project (.zip)… to Xilinx ISE with no co
   const src = path.join(env.tmp, 'noucf-silinx.zip');
   await fs.writeFile(src, await createZip([{ path: 'silinx.json', data: JSON.stringify(pj) }, { path: 'src/top.vhd', data: top }], codec));
   await page.goto(siteUrl);
-  await page.waitFor(() => window.SilinxApp && document.querySelector('#menubar .item') && window.Silinx.devices, [], { what: 'site boot' });
+  await page.booted({ devices: true, what: 'site boot' });
   await openImport(page, 'silinx');
   await page.setFiles(FILE, [src]);
   await page.fill('.dlg-overlay input[type=text]', 'NoUcf');
@@ -1661,7 +1661,7 @@ uiTest('#4206 browser edition: Merge Contribution… of a copy changed, three-wa
   const plain = path.join(env.tmp, 'merge-base.zip');
   await fs.writeFile(plain, await createZip([{ path: 'silinx.json', data: JSON.stringify({ name: 'Base', top: 'top', files: [{ path: 'src/top.vhd', lang: 'vhdl', role: 'design' }] }) }, { path: 'src/top.vhd', data: top }], codec));
   await page.goto(siteUrl);
-  await page.waitFor(() => window.SilinxApp && document.querySelector('#menubar .item') && window.Silinx.devices, [], { what: 'site boot' });
+  await page.booted({ devices: true, what: 'site boot' });
   await openImport(page, 'silinx');
   await page.setFiles(FILE, [plain]);
   await page.fill('.dlg-overlay input[type=text]', 'MBase');
@@ -1706,7 +1706,7 @@ uiTest('#3965 browser edition: a Silinx project imported from its folder, its bu
     await fs.writeFile(path.join(dir, f), t);
   }
   await page.goto(siteUrl);
-  await page.waitFor(() => window.SilinxApp && document.querySelector('#menubar .item') && window.Silinx.devices, [], { what: 'site boot' });
+  await page.booted({ devices: true, what: 'site boot' });
   await openImport(page, 'xilinx');
   await setFolder(page, dir);
   // (the folder's software preselected; its name the project's)
@@ -1736,7 +1736,7 @@ uiTest('#3548 browser edition: no project bundle in the File menu (English, Port
     files: { 'src/top.vhd': top, 'notes.txt': 'notes\n', '../escape.txt': 'x', 'build/top.bit': 'bits', 'src/odd.bin': 5 } };
   const file = path.join(env.tmp, 'OldLab.silinx.json');
   await fs.writeFile(file, JSON.stringify(bundle, null, 1));
-  const boot = () => page.waitFor(() => window.SilinxApp && document.querySelector('#menubar .item') && window.Silinx.devices, [], { what: 'site boot' });
+  const boot = () => page.booted({ devices: true, what: 'site boot' });
   // (by its name: the Silinx interface shows no menu bar, #1321; 'Ficheiro' in Portuguese)
   const fileMenu = async (m = 'File') => { const l = (await page.openMenu(m)).map((i) => i.label); await page.closeMenus(); return l; };
   await page.goto(siteUrl);
@@ -1872,7 +1872,7 @@ uiTest('#2320 browser edition: Export Project (.zip)… to Xilinx ISE writes a C
   const zipFile = path.join(env.tmp, 'c-module-silinx.zip');
   await fs.writeFile(zipFile, await createZip([{ path: 'silinx.json', data: JSON.stringify(pj) }, { path: 'src/twice.c', data: 'int twice(int a) {\n  return a + a;\n}\n' }], codec));
   await page.goto(siteUrl);
-  await page.waitFor(() => window.SilinxApp && document.querySelector('#menubar .item') && window.Silinx.devices, [], { what: 'site boot' });
+  await page.booted({ devices: true, what: 'site boot' });
   await openImport(page, 'silinx');
   await page.setFiles(FILE, [zipFile]);
   await page.fill('.dlg-overlay input[type=text]', 'CMod');
@@ -1986,7 +1986,7 @@ uiTest('#487 static editions: a Content-Security-Policy with the inline scripts\
     /Refused to execute a script because its hash, its nonce, or 'unsafe-inline' does not appear in the script-src directive/);
   for (const url of [pathToFileURL(html).href, siteUrl]) {
     await page.goto(url);
-    await page.waitFor(() => window.SilinxApp && document.querySelector('#menubar .item') && window.Silinx.devices, [], { what: `boot of ${url}` });
+    await page.booted({ devices: true, what: `boot of ${url}` });
     assert.equal(await page.eval(() => window.SILINX_ASSET_LAYOUT.site), siteUrl);
     const before = page.errors.length;
     await page.eval(() => { const sc = document.createElement('script'); sc.textContent = 'window.__injected = 1;'; document.body.append(sc); });
@@ -2001,7 +2001,7 @@ uiTest('#487 static editions: a Content-Security-Policy with the inline scripts\
 // one engine since #2137
 uiTest('#2136 browser edition: the nextpnr engine places and routes in the browser', E, async (page) => {
   await page.goto(siteUrl);
-  await page.waitFor(() => window.SilinxApp && document.querySelector('#menubar .item') && window.Silinx.devices, [], { what: 'site boot' });
+  await page.booted({ devices: true, what: 'site boot' });
   await page.menu('File', 'New Project…');
   await page.waitDialog('New Project Wizard');
   await page.dialogButton('Next >');   // (its kind: With an FPGA, #5041)
@@ -2030,7 +2030,7 @@ uiTest('#2136 browser edition: the nextpnr engine places and routes in the brows
 // database from the site's assets (vendor/nextpnr-spartan6/<version>/), the Spartan-6's engine since #2137 (no choice to make)
 uiTest('#2288 browser edition: the nextpnr engine places and routes a design of the Nexys3 in the browser', E, async (page) => {
   await page.goto(siteUrl);
-  await page.waitFor(() => window.SilinxApp && document.querySelector('#menubar .item') && window.Silinx.devices, [], { what: 'site boot' });
+  await page.booted({ devices: true, what: 'site boot' });
   await page.menu('File', 'New Project…');
   await page.waitDialog('New Project Wizard');
   await page.dialogButton('Next >');   // (its kind: With an FPGA, #5041)

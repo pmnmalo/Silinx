@@ -49,7 +49,7 @@ for (const ui of ['silinx', 'tasks']) {
     await page.setViewport(1366, 768);
     await page.eval((u) => localStorage.setItem('silinx.ui', u), ui);
     await page.reload();
-    await page.waitFor(() => window.SilinxApp && document.querySelector('#menubar .item') && window.Silinx?.startupChecked, [], { what: 'app boot' });
+    await page.booted({ startup: true });
     await page.openProject(name);
     await page.eval(() => window.SilinxApp.runSimulation('tb_top'));
     await page.waitFor(() => /^isim:/.test(window.Silinx.active?.id || '') && window.Silinx.active.view && !window.Silinx.active.view.state.running

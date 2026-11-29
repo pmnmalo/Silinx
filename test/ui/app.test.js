@@ -14,7 +14,7 @@ uiTest('the app loads without console errors and shows the Start page', E, async
   await page.waitForSelector('#start-page .start-box');
   const s = await page.eval(() => ({
     title: document.title,
-    menus: [...document.querySelectorAll('#menubar .item')].map((e) => e.textContent),
+    menus: window.SilinxApp.S.menus.map((m) => m.label),
     toolbar: document.querySelectorAll('#toolbar .tb-btn').length,
     start: document.getElementById('start-page').innerText,
     console: window.__console(),
@@ -92,16 +92,18 @@ uiTest('the menu bar hidden: none of its menus shown, in Portuguese too (#1217, 
   await makeProject(env, { name: 'MenuPj', template: 'blinky-fpga' });
   await page.openProject('MenuPj');
   const GONE = ['File', 'Edit', 'View', 'Project', 'Process', 'Tools', 'Window', 'Help'];   // (Window: #1253; File, Edit: #1307; View, Help: no menu bar, #1321)
-  const shownMenus = await page.eval(() => [...document.querySelectorAll('#menubar .item')].filter((e) => e.getClientRects().length).map((e) => e.textContent.trim()));
-  assert.deepEqual(GONE.filter((m) => shownMenus.includes(m)), [], `the menu bar: ${shownMenus}`);
-  // (in Portuguese too: the menus hidden by their name, not their label)
+  // (the header's texts shown: none of them a menu's title, #6410: the menu bar not read, only its absence)
+  const shown = () => page.eval(() => [...document.querySelectorAll('#topbar *')].filter((e) => !e.children.length && e.getClientRects().length).map((e) => e.textContent.trim()).filter(Boolean));
+  const shownMenus = await shown();
+  assert.deepEqual(GONE.filter((m) => shownMenus.includes(m)), [], `the header: ${shownMenus}`);
+  // (in Portuguese too)
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
-  const pt = await page.eval(() => [...document.querySelectorAll('#menubar .item')].filter((e) => e.getClientRects().length).map((e) => e.textContent.trim()));
+  const pt = await shown();
   const PT = ['Ficheiro', 'Editar', 'Ver', 'Projeto', 'Processo', 'Ferramentas', 'Janela', 'Ajuda'];
   assert.deepEqual(PT.filter((m) => pt.includes(m)), [], `in Portuguese: ${pt}`);
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en'));
   // (the Silinx interface: no menu bar, its commands the Start page's, the toolbar's, the header's Settings, #1321)
-  assert.equal(await page.eval(() => document.getElementById('menubar').getClientRects().length > 0), false, 'the menu bar');
+  assert.equal(await page.eval(() => !!document.getElementById('menubar')?.getClientRects().length), false, 'the menu bar');
 });
 
 uiTest('dialogs close with Escape and only the topmost dialog handles Enter / Escape', E, async (page) => {
@@ -217,25 +219,22 @@ uiTest('Toolchain Settings: the SSH mode takes a Docker image on the remote host
   await env.server.api('PUT', '/api/toolchain', { mode: 'local', ssh: { host: '', user: '', image: '' } });
 });
 
-uiTest('the test harness opens a menu even when its first click is lost (as on slow CI machines)', E, async (page) => {
-  // the next press on the menu bar is swallowed before the app sees it
-  await page.eval(() => document.getElementById('menubar').addEventListener('mousedown', (e) => e.stopImmediatePropagation(), { capture: true, once: true }));
-  const items = await page.openMenu('Help');
-  assert.ok(items.some((i) => i.label === 'About Silinx'), JSON.stringify(items));
+uiTest('the test harness opens a menu by its name, in English or as translated, from the menus\' definitions (#6410)', E, async (page) => {
+  const labels = async (m) => (await page.openMenu(m)).map((i) => i.label);
+  assert.ok((await labels('Help')).includes('About Silinx'));
+  assert.ok((await labels('File')).includes('New Project…'));
+  assert.equal(await page.eval(() => document.querySelectorAll('body > .menu-popup:not(.sub)').length), 1, 'its popup');
   await page.closeMenus();
-});
-
-uiTest('the test harness opens the right menu when the menu bar moves under the pointer (as when a project opens)', E, async (page) => {
-  // the first time the pointer reaches the menu bar, the bar shifts by one title: a click at the
-  // position taken before lands on the next menu (on CI: Edit opened instead of File)
-  await page.eval(() => {
-    const bar = document.getElementById('menubar');
-    bar.addEventListener('mousemove', () => { bar.style.paddingLeft = `${bar.querySelector('.item').getBoundingClientRect().width + 4}px`; }, { once: true });
-  });
-  const items = await page.openMenu('File');
-  assert.ok(items.some((i) => i.label === 'New Project…'), JSON.stringify(items.map((i) => i.label)));
-  await page.closeMenus();
-  await page.eval(() => { document.getElementById('menubar').style.paddingLeft = ''; });
+  await assert.rejects(page.openMenu('Nope'), /^Error: no menu 'Nope' \(menus: File, Edit, View, Project, Process, Tools, Window, Help\)$/);
+  await assert.rejects(page.menu('Nope', 'About Silinx'), /^Error: no menu 'Nope' /);
+  await assert.rejects(page.menu('Help', 'Nope'), /^Error: no item 'Nope' in menu 'Help'$/);
+  // in Portuguese: by its translated name or its English one, its items translated
+  await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
+  try {
+    assert.deepEqual(await labels('Ajuda'), await labels('Help'));
+    assert.ok((await labels('Ficheiro')).includes('Novo Projeto…'));
+    await page.closeMenus();
+  } finally { await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en')); }
 });
 
 // Firefox / WebKit: the page ended by the browser itself (WebKit's web process on CI, #237), here its
@@ -386,15 +385,15 @@ uiTest('Portuguese: View ▸ Language switches the UI; menus, dialogs and the ma
   await page.hover(await page.point('body > .menu-popup > .mi', { index: items.findIndex((i) => i.label === 'Language') }));
   await page.waitForSelector('.menu-popup.sub .mi');
   await page.click('.menu-popup.sub .mi', { text: 'Português' });
-  await page.waitFor(() => document.querySelector('#menubar .item').textContent === 'Ficheiro');
-  assert.deepEqual(await page.eval(() => [...document.querySelectorAll('#menubar .item')].map((e) => e.textContent)),
+  await page.waitFor(() => document.documentElement.lang === 'pt');
+  assert.deepEqual(await page.eval(async () => { const { t } = await import('/js/i18n.js'); return window.SilinxApp.S.menus.map((m) => t(m.label)); }),
     ['Ficheiro', 'Editar', 'Ver', 'Projeto', 'Processo', 'Ferramentas', 'Janela', 'Ajuda']);
   assert.equal(await page.eval(() => document.documentElement.lang), 'pt');
   assert.equal(await page.eval(() => localStorage.getItem('silinx.lang')), 'pt');
   // the choice survives a reload; user content (hierarchy names, the tools' output) is not translated, the application's
   // lines are (#5254)
   await page.goto(env.server.url);
-  await page.waitFor(() => document.querySelector('#menubar .item')?.textContent === 'Ficheiro' && window.Silinx?.project?.name === 'LangPj');
+  await page.waitFor(() => document.documentElement.lang === 'pt' && window.Silinx?.project?.name === 'LangPj');
   await page.waitFor(() => document.querySelector('#hier .lbl'));
   assert.ok(await page.eval(() => [...document.querySelectorAll('#hier .lbl')].some((e) => e.textContent === 'top')));
   assert.match(await page.consoleText(), /^Projeto "LangPj" aberto \(xc3s250e-4-cp132\)\.$/m);
@@ -402,7 +401,7 @@ uiTest('Portuguese: View ▸ Language switches the UI; menus, dialogs and the ma
   await page.hover(await page.point('body > .menu-popup > .mi', { index: v.findIndex((i) => i.label === 'Idioma') }));
   await page.waitForSelector('.menu-popup.sub .mi');
   await page.click('.menu-popup.sub .mi', { text: 'English' });
-  await page.waitFor(() => document.querySelector('#menubar .item').textContent === 'File');
+  await page.waitFor(() => document.documentElement.lang === 'en');
 });
 
 // #441: the dialog opens at once, "Checking…", and is filled in when the answer comes; opened only after
@@ -459,7 +458,7 @@ uiTest('at start-up the app checks for updates: a newer release opens the update
       : orig(u, o)); })();`;
   const s1 = await page.send('Page.addScriptToEvaluateOnNewDocument', { source: stub('v99.0.0') });
   await page.reload();
-  await page.waitFor(() => window.SilinxApp && document.querySelector('#menubar .item'), [], { what: 'app boot' });
+  await page.booted();
   await page.waitDialog('Check for Updates');
   await page.waitFor(() => /A new version is available: Silinx 99\.0\.0/.test([...document.querySelectorAll('.dlg-overlay')].pop()?.innerText || ''), [], { what: 'update dialog text' });
   await page.dialogButton('OK');
@@ -470,7 +469,7 @@ uiTest('at start-up the app checks for updates: a newer release opens the update
   const s2 = await page.send('Page.addScriptToEvaluateOnNewDocument', { source: stub(`v${version}`) });
   await page.eval(() => localStorage.removeItem('silinx.updateCheck'));   // (the answer of the first load is kept an hour)
   await page.reload();
-  await page.waitFor(() => window.SilinxApp && document.querySelector('#menubar .item'), [], { what: 'app boot' });
+  await page.booted();
   await page.waitConsole(/is up to date \(latest release on GitHub/);
   assert.equal(await page.dialogCount(), 0);
   // reloaded again within the hour: GitHub is not asked (its rate limit), the kept answer is used
@@ -478,7 +477,7 @@ uiTest('at start-up the app checks for updates: a newer release opens the update
   await page.send('Page.addScriptToEvaluateOnNewDocument', { source: `${stub('v99.0.0')}
     (() => { const f = window.fetch; window.__gh = 0; window.fetch = (u, o) => (String(u).includes('api.github.com') && window.__gh++, f(u, o)); })();` });
   await page.reload();
-  await page.waitFor(() => window.SilinxApp && document.querySelector('#menubar .item'), [], { what: 'app boot' });
+  await page.booted();
   await page.waitConsole(/is up to date \(latest release on GitHub/);
   assert.equal(await page.eval(() => window.__gh), 0);
   assert.equal(await page.dialogCount(), 0);
@@ -522,7 +521,7 @@ uiTest('#488 Help ▸ Check for Updates at Start-up off: no request to GitHub at
   try {
     await page.eval(() => localStorage.removeItem('silinx.updateCheck'));
     await page.reload();
-    await page.waitFor(() => window.SilinxApp && document.querySelector('#menubar .item'), [], { what: 'app boot' });
+    await page.booted();
     await page.waitConsole(/Check for updates at start-up is off \(Help menu\); Help > Check for Updates… checks now\./);
     await page.waitFor(() => window.Silinx.startupChecked, [], { what: 'start-up checks done' });
     assert.equal(await page.eval(() => window.__gh), 0, 'GitHub not asked at start-up');
@@ -550,7 +549,7 @@ uiTest('#488 Help ▸ Check for Updates at Start-up off: no request to GitHub at
     assert.equal(await page.eval(() => localStorage.getItem('silinx.updateCheckOnStart')), 'on');
     await page.eval(() => localStorage.removeItem('silinx.updateCheck'));
     await page.reload();
-    await page.waitFor(() => window.SilinxApp && document.querySelector('#menubar .item'), [], { what: 'app boot' });
+    await page.booted();
     await page.waitDialog('Check for Updates');
     await page.waitFor(() => /A new version is available: Silinx 99\.0\.0/.test([...document.querySelectorAll('.dlg-overlay')].pop()?.innerText || ''), [], { what: 'start-up update dialog' });
     assert.ok(await page.eval(() => window.__gh) >= 1, 'GitHub asked at start-up');
@@ -609,7 +608,7 @@ uiTest('#2492 a project opened while the start-up is still listing the projects 
   })();` });
   await page.reload();
   await page.send('Page.removeScriptToEvaluateOnNewDocument', { identifier: s.identifier });
-  await page.waitFor(() => window.SilinxApp && document.querySelector('#menubar .item') && window.Silinx?.startupChecked, [], { what: 'app boot' });
+  await page.booted({ startup: true });
   await page.openProject('StartAsked');
   await page.waitFor(() => document.documentElement.dataset.starting === undefined, [], { what: 'the start-up done' });
   assert.equal(await page.eval(() => window.__listHeld), true);

@@ -46,7 +46,7 @@ async function importZip(page) {
 
 uiTest('#4592 browser edition, no WebUSB: Program says so first, then the trust refusal with its button; trusted, the WebUSB reason at once', E, async (page) => {
   await page.goto(site.url);
-  await page.waitFor(() => window.SilinxApp && document.querySelector('#menubar .item') && window.Silinx.devices, [], { what: 'site boot' });
+  await page.booted({ devices: true, what: 'site boot' });
   await page.eval(() => Object.defineProperty(navigator, 'usb', { value: undefined, configurable: true }));
   await importZip(page);
   await page.eval(() => window.SilinxApp.openImpact());

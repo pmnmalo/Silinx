@@ -127,7 +127,7 @@ uiTest('Try it on the RTL Schematic in the Tasks interface', E, async (page) => 
   await makeProject(env, { name: 'TryTasks', template: 'gates-fpga' });
   await page.eval(() => localStorage.setItem('silinx.ui', 'tasks'));
   await page.reload();
-  await page.waitFor(() => window.SilinxApp && document.querySelector('#menubar .item') && window.Silinx?.startupChecked, [], { what: 'app boot' });
+  await page.booted({ startup: true });
   try {
     await page.openProject('TryTasks');
     await page.eval(async () => (await import('/js/viewers.js')).openSchematic('gates'));

@@ -57,7 +57,7 @@ async function newPage() {
   const page = await browser.newPage({ viewport: { width: 1400, height: 900 } });
   await page.addInitScript(() => { window.SILINX_NO_UPDATE_CHECK = true; });
   await page.goto(server.url);
-  await page.waitForFunction(() => window.SilinxApp && document.querySelector('#menubar .item'));
+  await page.waitForFunction(() => window.SilinxApp?.S.menus?.length);
   return page;
 }
 async function openProject(page, name) {

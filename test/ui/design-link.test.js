@@ -24,7 +24,7 @@ const linkOpened = (page) => page.waitFor(() => window.Silinx.linkOpened, [], { 
 // the app at a link (a query first: a new page, not a jump in the same one)
 async function openLink(page, hash, query = 'l=1') {
   await page.goto(`${env.server.url}/?${query}#${hash}`);
-  await page.waitFor(() => window.SilinxApp && document.querySelector('#menubar .item'), [], { what: 'app boot' });
+  await page.booted();
 }
 const projects = async () => (await fs.readdir(env.server.workspace)).filter((f) => !f.startsWith('.')).sort();
 const exists = (p) => fs.access(path.join(env.server.workspace, p)).then(() => true, () => false);

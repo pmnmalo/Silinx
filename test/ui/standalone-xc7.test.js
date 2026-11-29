@@ -76,7 +76,7 @@ for (const [example, top, id, issue] of [['blinky-fpga', 'top', 'basys3', 3143],
   const board = BOARDS[id];
   uiTest(`#${issue} browser edition: Generate Programming File of ${example} on the ${board.name.replace('Digilent ', '')} runs the 7-series' flow in the browser, no warnings, the local server's .bit`, E, async (page) => {
     await page.goto(site.url);
-    await page.waitFor(() => window.SilinxApp && document.querySelector('#menubar .item') && window.Silinx.devices, [], { what: 'site boot' });
+    await page.booted({ devices: true, what: 'site boot' });
     await page.eval(() => { window.SILINX_PREPARE_DELAY = 0; });   // (the background download as soon as the page is idle, #4628)
     const name = `Web7${example}${id === 'basys3' ? '' : 'A7'}`, opened = site.served.length, booted = (await page.consoleText()).length;
     await newProject(page, name, example, id);

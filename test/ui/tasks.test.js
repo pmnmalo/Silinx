@@ -27,7 +27,7 @@ const FULL = { ...DEV, since: '15.11.3', changes: [
 async function tasksInterface(page) {
   await page.eval(() => localStorage.setItem('silinx.ui', 'tasks'));
   await page.reload();
-  await page.waitFor(() => window.SilinxApp && document.querySelector('#menubar .item') && window.Silinx?.startupChecked, [], { what: 'app boot' });
+  await page.booted({ startup: true });
 }
 // what is shown: displayed, with a size
 const shown = (page, sel) => page.eval((s) => { const e = document.querySelector(s); return !!e && e.getClientRects().length > 0 && e.getBoundingClientRect().width > 0; }, sel);
@@ -254,7 +254,7 @@ uiTest('Tasks in Portuguese: the switcher, the task\'s bar and its page translat
 uiTest('#839 Tasks in a development build: with the Development menu, in Portuguese at 1280 × 800, the header fits', E, async (page) => {
   await page.setViewport(1440, 900);
   await tasksInterface(page);
-  await page.waitFor(() => [...document.querySelectorAll('#menubar .item')].some((e) => e.textContent.trim() === 'Development'), [], { what: 'the Development menu' });
+  await page.waitFor(() => window.SilinxApp.S.menus.some((m) => m.label === 'Development'), [], { what: 'the Development menu' });
   const fit = () => page.eval(() => {
     const sw = document.getElementById('task-switch'), top = document.getElementById('topbar').getBoundingClientRect();
     const btns = [...sw.querySelectorAll('.task-btn')];
@@ -268,7 +268,7 @@ uiTest('#839 Tasks in a development build: with the Development menu, in Portugu
   assert.deepEqual(await fit(page), { fit: '', labels: ['edit', 'sim', 'emu', 'impl'], inside: true });
   assert.deepEqual(await noOverflow(page), { page: true, over: [] });
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
-  await page.waitFor(() => [...document.querySelectorAll('#menubar .item')].some((e) => e.textContent.trim() === 'Desenvolvimento'), [], { what: 'Portuguese' });
+  await page.waitFor(() => document.documentElement.lang === 'pt', [], { what: 'Portuguese' });
   for (const [w, hgt] of [[1440, 900], [1366, 768], [1280, 800], [1180, 820], [1025, 768]]) {
     await page.setViewport(w, hgt);
     await page.waitFor(() => { const t = document.getElementById('topbar'); return t.scrollWidth <= t.clientWidth; }, [], { what: `the header fits at ${w} px`, timeout: 3000 });
@@ -1133,7 +1133,7 @@ uiTest('Tasks: the message centre: every line\'s source, the filter following th
 uiTest('#1149 #6331 without a development build: no View ▸ Interface (the Silinx interface the only one), its layout by tasks; a stored tasks opens it', E, async (page) => {
   await page.waitFor(() => window.Silinx?.startupChecked && document.querySelector('#start-page .start-box'), [], { what: 'app boot' });
   const items = await page.openMenu('View');
-  assert.ok(!(await page.eval(() => [...document.querySelectorAll('#menubar .item')].some((e) => e.textContent === 'Development'))), 'no Development menu');
+  assert.ok(!(await page.eval(() => window.SilinxApp.S.menus.some((m) => m.label === 'Development'))), 'no Development menu');
   assert.ok(!items.some((x) => x.label === 'Interface'), items.map((x) => x.label).join(' | '));
   await page.closeMenus();
   for (const stored of ['tasks', 'silinx']) {

@@ -310,7 +310,7 @@ uiTest('#3179 the stopwatch lab: the emulator (a step to try), the test bench, t
 
   // a link that opens the example with its lab (the student's project kept: the link's in a project of its own), the lab at its first step
   await page.goto(`${env.server.url}/?l=lab#open=example:stopwatch-fpga&lab=stopwatch-emulator`);
-  await page.waitFor(() => window.SilinxApp && document.querySelector('#menubar .item'), [], { what: 'app boot' });
+  await page.booted();
   await page.waitDialog();
   const as = await page.eval(() => [...document.querySelectorAll('.dlg-overlay .dlg-buttons .btn')].map((b) => b.textContent.trim()).find((t) => t.startsWith('Open as ')));
   await page.dialogButton(as);
@@ -319,7 +319,7 @@ uiTest('#3179 the stopwatch lab: the emulator (a step to try), the test bench, t
   assert.equal(await ticks(page), '·< · · · ·');
   // a lab the project has not: said
   await page.goto(`${env.server.url}/?l=nolab#open=example:isqrt-fpga&lab=nope`);
-  await page.waitFor(() => window.SilinxApp && document.querySelector('#menubar .item'), [], { what: 'app boot' });
+  await page.booted();
   await page.waitConsole(/WARNING: Open from a link: the project has no lab 'nope' \(Project ▸ Guided Labs… lists its labs\)\./, { timeout: 60000 });
 }, { timeout: 240000 });
 

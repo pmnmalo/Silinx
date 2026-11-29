@@ -9,7 +9,7 @@ export function actionKey(label) {
     .replace(/\s+/g, ' ').trim().toLowerCase();
 }
 
-// (run in the page) the actions shown now: the buttons, the toolbars' "more" menus opened, the menu bar's menus and
+// (run in the page) the actions shown now: the buttons, the toolbars' "more" menus opened, the header's Settings and
 // their submenus, the Processes rows; the context menus of the panes' rows and of the editor in front; `where` the
 // place they are reported at
 export function scanPage(where, { menus = true, panes = true, editor = true } = {}) {
@@ -59,12 +59,8 @@ export function scanPage(where, { menus = true, panes = true, editor = true } = 
       add(placeOf(e), label(e));
     }
   } finally { for (const m of mores) m.hidden = true; }
-  // the menu bar's menus (those shown), and the header's Settings
+  // the header's Settings (no menu bar shown, #1321)
   if (menus) {
-    for (const t of document.querySelectorAll('#menubar .item')) {
-      if (!shown(t)) continue;
-      popupAfter(() => { t.dispatchEvent(new MouseEvent('mousedown', { bubbles: true })); t.click(); }, `menu bar ${t.textContent.trim()}`);
-    }
     const s = document.getElementById('settings-btn');
     if (s && shown(s)) popupAfter(() => s.click(), 'Settings');
   }

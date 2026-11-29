@@ -1,7 +1,6 @@
-// UI (#4761): the interface's accessibility. The menu bar (role menubar, its menus menuitems) taken by F10 or Alt alone,
-// ← → between its menus, ↓ opening one on its first entry (role menu, its entries menuitems), Esc back on the bar then
-// back where the focus was; a command run from it acts where the focus was; a context menu (Shift+F10 on the Design
-// tree) entered by ↓, left by Esc. A dialog: role dialog, aria-modal, named by its title, Tab and Shift+Tab kept inside
+// UI (#4761): the interface's accessibility. No menu bar shown (#1321): F10 or Alt alone leave the focus where it is; a
+// command run from a menu acts where the focus was; a context menu (Shift+F10 on the Design tree, role menu, its entries
+// menuitems) entered by ↓, left by Esc. A dialog: role dialog, aria-modal, named by its title, Tab and Shift+Tab kept inside
 // it, Ctrl+P not reaching the document behind, the focus back where it was when it closes. The document tabs (tablist,
 // tab, aria-selected), the Design tree (tree, treeitem, aria-selected, aria-expanded, aria-activedescendant), the
 // console a polite live log, the toasts a live status kept while focused or hovered. Both interfaces; Portuguese.
@@ -29,17 +28,10 @@ const noProblems = (page) => assert.deepEqual(page.console.filter((c) => c.type 
 uiTest('#4761 the menu bar and the menus from the keyboard: F10 or Alt, the arrows, Esc back where the focus was', E, async (page) => {
   await makeProject(env, { name: 'A11yMenu', top: 'top', files: { 'src/top.vhd': TOP } });
   await page.openProject('A11yMenu');
-  const bar = await page.eval(() => {
-    const el = document.getElementById('menubar');
-    const items = [...el.querySelectorAll(':scope > .item')].filter((x) => x.getClientRects().length);
-    return { role: el.getAttribute('role'), items: items.map((x) => [x.textContent, x.getAttribute('role'), x.getAttribute('aria-haspopup'), x.getAttribute('aria-expanded')]) };
-  });
-  assert.equal(bar.role, 'menubar');
+  // (the Silinx interface shows no menu bar, #1321: F10 and Alt leave the focus where it is)
+  assert.equal(await page.eval(() => !!document.getElementById('menubar')?.getClientRects().length), false, 'no menu bar shown');
   await focusTree(page);
-  // (the Silinx interface shows no menu bar: F10 and Alt leave the focus where it is)
-  if (!bar.items.length) {
-    for (const k of ['F10', 'Alt']) { await page.key(k); assert.equal((await focused(page)).tree, true, k); }
-  } else await barKeys(page, bar);
+  for (const k of ['F10', 'Alt']) { await page.key(k); assert.equal((await focused(page)).tree, true, k); }
   // a context menu (Shift+F10 on the tree's row): ↓ takes the keyboard into it, Esc closes it, back in the tree
   await page.key('ArrowDown');
   await page.key('F10', { modifiers: 8 });
@@ -52,40 +44,6 @@ uiTest('#4761 the menu bar and the menus from the keyboard: F10 or Alt, the arro
   assert.equal((await focused(page)).tree, true);
   noProblems(page);
 });
-
-async function barKeys(page, bar) {
-  assert.ok(bar.items.length >= 2, JSON.stringify(bar));
-  for (const [, role, popup, expanded] of bar.items) assert.deepEqual([role, popup, expanded], ['menuitem', 'menu', 'false']);
-  const [first, second] = bar.items.map((x) => x[0]);
-  // F10: the bar's first menu; → the next; ↓ opens it on its first entry
-  await page.key('F10');
-  assert.deepEqual(await focused(page), { tag: 'DIV', role: 'menuitem', text: first, tree: false });
-  await page.key('ArrowRight');
-  assert.equal((await focused(page)).text, second);
-  await page.key('ArrowLeft');
-  await page.key('ArrowDown');
-  assert.deepEqual(await menuOpen(page), { role: 'menu', rows: true });
-  assert.equal(await page.eval((m) => document.querySelector(`#menubar .item[data-menu="${m}"]`).getAttribute('aria-expanded'), first), 'true');
-  const firstEntry = await page.eval(() => document.querySelector('body > .menu-popup > .mi:not(.disabled)').textContent);
-  assert.equal(await page.eval(() => document.activeElement.textContent), firstEntry);
-  await page.key('ArrowDown');
-  assert.notEqual(await page.eval(() => document.activeElement.textContent), firstEntry);
-  // → in an open menu: the next menu of the bar, open on its first entry
-  await page.key('ArrowRight');
-  assert.equal(await page.eval(() => document.querySelector('#menubar .item.open')?.textContent), second);
-  assert.ok(await page.eval(() => document.querySelector('body > .menu-popup').contains(document.activeElement)));
-  // Esc: the menu closed, back on its name in the bar; Esc again: back in the tree
-  await page.key('Escape');
-  assert.equal(await menuOpen(page), null);
-  assert.equal((await focused(page)).text, second);
-  await page.key('Escape');
-  assert.equal((await focused(page)).tree, true);
-  // Alt alone: the bar too
-  await page.key('Alt');
-  assert.equal((await focused(page)).text, first);
-  await page.key('Escape');
-  assert.equal((await focused(page)).tree, true);
-}
 
 uiTest('#4761 a dialog: role dialog, named by its title, Tab kept inside, Ctrl+P not reaching the document, the focus back', E, async (page) => {
   await makeProject(env, { name: 'A11yDlg', top: 'top', files: { 'src/top.vhd': TOP } });

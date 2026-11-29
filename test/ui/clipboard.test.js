@@ -158,7 +158,7 @@ uiTest('Edit ▸ Cut / Copy / Paste / Delete in Portuguese: the menu and the too
   await page.waitFor(() => window.Silinx.active?.editor);
   await page.eval(async () => { (await import('/js/i18n.js')).setLanguage('pt'); });
   try {
-    await page.waitFor(() => [...document.querySelectorAll('#menubar .item')].some((e) => e.textContent.trim() === 'Editar'), [], { what: 'the menus in Portuguese' });
+    await page.waitFor(() => document.documentElement.lang === 'pt', [], { what: 'the menus in Portuguese' });
     const items = Object.keys(await editItems(page, 'Editar'));
     for (const l of ['Cortar', 'Copiar', 'Colar', 'Apagar']) assert.ok(items.includes(l), `${l} in ${items.join(' | ')}`);
     assert.deepEqual(await page.eval(() => ['cut', 'copy', 'paste'].map((c) => document.querySelector(`#toolbar .tb-btn[data-cmd=${c}]`).title)), ['Cortar', 'Copiar', 'Colar']);

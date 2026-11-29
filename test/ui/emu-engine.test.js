@@ -95,7 +95,7 @@ uiTest('Tasks ▸ Emulate on a tablet: the event-driven engine, switched to comp
   await makeProject(env, { name: 'EmuEngineTasks', template: 'blinky-fpga' });
   await page.eval(() => localStorage.setItem('silinx.ui', 'tasks'));
   await page.reload();
-  await page.waitFor(() => window.SilinxApp && document.querySelector('#menubar .item') && window.Silinx?.startupChecked, [], { what: 'app boot' });
+  await page.booted({ startup: true });
   await slowDevice(page);
   await page.openProject('EmuEngineTasks');
   await page.click('#task-switch .task-btn[data-task="emu"]');

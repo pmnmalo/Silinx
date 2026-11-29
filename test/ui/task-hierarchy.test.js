@@ -21,7 +21,7 @@ const FSM = JSON.stringify({ format: 'silinx-fsm', version: 1, name: 'm', inputs
 async function tasksInterface(page) {
   await page.eval(() => localStorage.setItem('silinx.ui', 'tasks'));
   await page.reload();
-  await page.waitFor(() => window.SilinxApp && document.querySelector('#menubar .item') && window.Silinx?.startupChecked, [], { what: 'app boot' });
+  await page.booted({ startup: true });
   await page.setViewport(1680, 1050);
 }
 // a side panel's rows, indented by their depth (shown ones)

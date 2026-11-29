@@ -208,6 +208,21 @@ const KEYS = {
  */
 export class PageGoneError extends Error {}
 
+// (run in the page) the menus' names as the page shows them (#6410: the menu bar not read): translated by i18n.js's t, or,
+// in the single-file editions, which have no modules to import, by the page's own translation of the names added to it
+async function menuNames() {
+  const names = window.SilinxApp.S.menus.map((m) => m.label);
+  if (document.querySelector('script[type="module"][src$="/js/app.js"]')) { const { t } = await import('/js/i18n.js'); return names.map(t); }
+  const box = document.createElement('div');
+  box.hidden = true;
+  box.append(...names.map((n) => Object.assign(document.createElement('span'), { textContent: n })));
+  document.body.append(box);
+  await new Promise((r) => setTimeout(r));
+  const shown = [...box.children].map((s) => s.textContent);
+  box.remove();
+  return shown;
+}
+
 /** What every backend's page offers: the helpers built on eval / mouse / key. */
 class PageBase {
   constructor(env, downloadDir) {
@@ -342,75 +357,35 @@ class PageBase {
   }
 
   // ---- Silinx helpers
-  /** Open a menu of the menu bar and return its item labels. */
+  /** The app's boot waited for, by its own markers (#6410: not the menu bar's): window.SilinxApp and its menus' definitions;
+   *  `devices` the boards' list too (a site's, the standalone's), `startup` the start-up's checks written. */
+  booted({ devices = false, startup = false, what = 'app boot', timeout = 10000 } = {}) {
+    return this.waitFor((d, s) => !!(window.SilinxApp?.S.menus?.length && (!d || window.Silinx.devices) && (!s || window.Silinx.startupChecked)),
+      [devices, startup], { what, timeout });
+  }
+  /** Open a menu and return its item labels. */
   async openMenu(label) {
     debug(`menu ${label}`);
     await this.closeMenus();
-    // a menu the Silinx interface does not show (#1217; no menu bar at all, #1321): its items as its definition has them,
-    // and its popup shown at the window's top left as the menu's would be (its submenus hovered, its items clicked)
-    const def = typeof label === 'string' && await this.eval(async (m) => {
-      const e = [...document.querySelectorAll('#menubar .item')].find((x) => x.textContent.trim() === m);
-      if (!e || e.getClientRects().length) return null;
+    // no menu bar is shown (#1217, #1321; none read, #6410): the menu found in the menus' definitions by its name, in
+    // English or as translated; its items as its definition has them, and its popup shown at the window's top left as the
+    // menu's would be (its submenus hovered, its items clicked)
+    const names = await this.eval(menuNames);
+    const def = await this.eval(async (m, names) => {
       // (the single-file editions have no modules to import, and an import tried there is a console error in Firefox: no
       // popup there, the definition only)
       const mod = (f) => (document.querySelector('script[type="module"][src$="/js/app.js"]') ? import(f) : Promise.reject(new Error('one file')));
       const t = await mod('/js/i18n.js').then((m) => m.t, () => (x) => x);
-      const menu = window.SilinxApp.S.menus.find((x) => x.label === e.dataset.menu);
+      const menus = window.SilinxApp.S.menus;
+      const menu = menus[typeof m === 'number' ? m : menus.findIndex((x, i) => x.label === m || names[i] === m)];
+      if (!menu) return { none: names };
       const all = (typeof menu.items === 'function' ? menu.items() : menu.items).filter(Boolean);
       await mod('/js/ui.js').then((u) => u.popupMenu(all, 8, 56), () => {});
       return all.filter((x) => x !== '-')
         .map((x) => ({ label: t(x.label), disabled: !!(typeof x.disabled === 'function' ? x.disabled() : x.disabled), submenu: !!x.submenu }));
-    }, label);
-    if (def) return def;
-    const items = await this.eval(() => [...document.querySelectorAll('#menubar .item')].map((e) => e.textContent.trim()));
-    const idx = typeof label === 'number' ? label : items.indexOf(label);
-    if (idx < 0) throw new Error(`no menu '${label}' (menus: ${items.join(', ')})`);
-    // this menu's popup: its title is the open one and only one top-level popup is left (a popup of
-    // the menu open before can still be there for a moment, and would be read instead: a CI-only race)
-    const isOpen = (i) => document.querySelectorAll('#menubar .item')[i].classList.contains('open')
-      && document.querySelectorAll('body > .menu-popup:not(.sub)').length === 1;
-    // a click that lands while the menus are still closing (or a dialog going away) can toggle the
-    // menu shut again: on slow CI machines the menu then never opened; so the click is tried again
-    for (let attempt = 1; ; attempt++) {
-      // the title's position, now: the menu bar moves when the header changes (a project opened, its
-      // name shown), and a point taken before that lands on the next menu (Edit opened instead of File)
-      const { x, y } = await this.point('#menubar .item', { index: idx });
-      if (!await this.eval((i, px, py) => document.querySelectorAll('#menubar .item')[i].contains(document.elementFromPoint(px, py)), idx, x, y)) {
-        if (attempt > 50) {
-          // say what is there instead (a dialog, a popup, a toast…): its tag, id and classes, and its ancestors'
-          const over = await this.eval((px, py) => {
-            const name = (e) => `${e.tagName.toLowerCase()}${e.id ? `#${e.id}` : ''}${typeof e.className === 'string' && e.className ? `.${e.className.trim().split(/\s+/).join('.')}` : ''}`;
-            const path = [];
-            for (let e = document.elementFromPoint(px, py); e && e !== document.body && path.length < 4; e = e.parentElement) path.push(name(e));
-            return path.join(' < ') || 'nothing';
-          }, x, y).catch(() => '?');
-          throw new Error(`menu '${label}': its title is not under its own position (covered by ${over})`);
-        }
-        await sleep(100);
-        continue;
-      }
-      await this.mouse('mouseMoved', x, y);
-      // (moving onto a menu title while another menu is open opens it already)
-      if (!await this.eval((i) => document.querySelectorAll('#menubar .item')[i].classList.contains('open'), idx)) {
-        await this.mouse('mousePressed', x, y);
-        await this.mouse('mouseReleased', x, y);
-      }
-      try { await this.waitFor(isOpen, [idx], { what: `menu '${label}' open`, timeout: attempt < 3 ? 3000 : 10000 }); break; }
-      catch (e) {
-        if (attempt >= 3) {
-          // say what was in the way (a dialog over the menu bar, the menus' state)
-          const why = await this.eval(() => ({
-            dialogs: [...document.querySelectorAll('.dlg-overlay .dlg-title')].map((t) => t.textContent.trim()),
-            popups: document.querySelectorAll('body > .menu-popup').length,
-            open: [...document.querySelectorAll('#menubar .item.open')].map((x) => x.textContent.trim()),
-            active: document.activeElement?.tagName + (document.activeElement?.className ? `.${document.activeElement.className}` : ''),
-          })).catch(() => null);
-          throw new Error(`${e.message} (${JSON.stringify(why)})`);
-        }
-        debug(`menu ${label}: not open, clicking again`); await this.closeMenus(); await sleep(200);
-      }
-    }
-    return this.eval(() => [...document.querySelectorAll('body > .menu-popup > .mi')].map((r) => ({ label: r.querySelector('.lbl').textContent, disabled: r.classList.contains('disabled'), submenu: r.querySelector('.sc').textContent === '▸' })));
+    }, label, names);
+    if (def.none) throw new Error(`no menu '${label}' (menus: ${def.none.join(', ')})`);
+    return def;
   }
   /** Close the open menus the way the app does (a mouse press outside them). */
   async closeMenus() {
@@ -418,32 +393,28 @@ class PageBase {
   }
   /** File ▸ Open Project… style: open the menu and click the item. */
   async menu(menuLabel, itemLabel) {
-    // a menu the Silinx interface does not show (Project, Process, Tools: #1217): its command run as a menu click runs
-    // it (runAction), from the menus' definitions (by the menu's name, whatever the language; an item by its label or
-    // its translation)
-    const r = await this.eval(async (m, l) => {
-      const e = [...document.querySelectorAll('#menubar .item')].find((x) => x.textContent.trim() === m);
-      if (!e || e.getClientRects().length) return 'shown';
+    // no menu bar is shown (Project, Process, Tools: #1217; none at all, #1321): the command run as a menu click runs it
+    // (runAction), from the menus' definitions (by the menu's name or its translation; an item by its label or its
+    // translation)
+    const names = await this.eval(menuNames);
+    const r = await this.eval(async (m, l, names) => {
       // (the single-file editions have no modules to import, an import tried there a console error in Firefox: the English
       // labels, the action itself)
       const mod = (f) => (document.querySelector('script[type="module"][src$="/js/app.js"]') ? import(f) : Promise.reject(new Error('one file')));
       const t = await mod('/js/i18n.js').then((m) => m.t, () => (x) => x);
       const runAction = await mod('/js/ui.js').then((m) => m.runAction, () => (lbl, f) => f());
-      const menu = window.SilinxApp.S.menus.find((x) => x.label === e.dataset.menu);
+      const menus = window.SilinxApp.S.menus;
+      const menu = menus.find((x, i) => x.label === m || names[i] === m);
+      if (!menu) return { none: names };
       const it = (typeof menu.items === 'function' ? menu.items() : menu.items).filter((x) => x && x !== '-').find((x) => x.label === l || t(x.label) === l);
       if (!it) return 'missing';
       if (typeof it.disabled === 'function' ? it.disabled() : it.disabled) return 'disabled';
       runAction(it.label, it.action);
       return 'ran';
-    }, menuLabel, itemLabel);
+    }, menuLabel, itemLabel, names);
+    if (r.none) throw new Error(`no menu '${menuLabel}' (menus: ${r.none.join(', ')})`);
     if (r === 'missing') throw new Error(`no item '${itemLabel}' in menu '${menuLabel}'`);
     if (r === 'disabled') throw new Error(`menu item '${menuLabel} ▸ ${itemLabel}' is disabled`);
-    if (r === 'ran') return;
-    const items = await this.openMenu(menuLabel);
-    const idx = items.findIndex((i) => i.label === itemLabel);
-    if (idx < 0) throw new Error(`no item '${itemLabel}' in menu '${menuLabel}' (${items.map((i) => i.label).join(' | ')})`);
-    if (items[idx].disabled) throw new Error(`menu item '${menuLabel} ▸ ${itemLabel}' is disabled`);
-    await this.click('body > .menu-popup > .mi', { index: idx });
   }
   /** Click a button of the topmost dialog by its label. */
   async dialogButton(label) {
@@ -626,7 +597,7 @@ export class Page extends PageBase {
   /** Reload the page and wait for the new one to load and the app to start (not the old page). */
   async reload() {
     await this.navigated(() => this.send('Page.reload', {}));
-    await this.waitFor(() => window.SilinxApp && document.querySelector('#menubar .item') && window.Silinx?.startupChecked, [], { what: 'app boot after reload', timeout: 30000 });   // (a slow CI machine; the page it replaced may still be busy, e.g. the emulator)
+    await this.booted({ startup: true, what: 'app boot after reload', timeout: 30000 });   // (a slow CI machine; the page it replaced may still be busy, e.g. the emulator)
   }
   async goto(url) { await this.navigated(() => this.send('Page.navigate', { url })); }
   /** A navigation and its load event, waited for together (a failed navigation leaves no wait behind, #2497); when the
@@ -787,7 +758,7 @@ export class PwPage extends PageBase {
     const n = this.errors.length;
     await this.page.reload({ timeout: 30000 });
     this.errors.splice(n, Infinity, ...this.errors.slice(n).filter((e) => !loadFailure([e])));
-    await this.waitFor(() => window.SilinxApp && document.querySelector('#menubar .item') && window.Silinx?.startupChecked, [], { what: 'app boot after reload', timeout: 30000 });   // (a slow CI machine; the page it replaced may still be busy, e.g. the emulator)
+    await this.booted({ startup: true, what: 'app boot after reload', timeout: 30000 });   // (a slow CI machine; the page it replaced may still be busy, e.g. the emulator)
   }
   async goto(url) { await this.page.goto(url, { timeout: 30000 }); }
   async mouse(type, x, y, opts = {}) {
@@ -1071,7 +1042,7 @@ export function uiTest(name, envRef, fn, { timeout = 90000, url, skip, build, ta
 async function runUiTest(name, env, fn, url, t, build, tablet, ui) {
   const page = await env.newPage(url ? url(env) : undefined, { build, tablet, ui });
   try {
-    if (!url) await page.waitFor(() => window.SilinxApp && document.querySelector('#menubar .item') && window.Silinx?.startupChecked, [], { what: 'app boot' });
+    if (!url) await page.booted({ startup: true });
     await fn(page, env, t);
     const errs = page.errors.filter((e) => !page.allowErrors.some((re) => re.test(e)));
     if (loadFailure(errs)) throw new PageGoneError(`${BROWSER} failed to load from the local server (${errs.join(' | ')})`);

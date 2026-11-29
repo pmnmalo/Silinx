@@ -33,7 +33,7 @@ const E = () => (site?.skip ? { skip: site.skip } : env);
 
 const loaded = async (page) => {
   await page.goto(`${site.url}index.html`);
-  await page.waitFor(() => window.SilinxApp && document.querySelector('#menubar .item') && window.Silinx?.startupChecked, [], { what: 'site boot', timeout: 60000 });
+  await page.booted({ startup: true, what: 'site boot', timeout: 60000 });
 };
 // (no relay set, no way remembered, no STUN server: this computer's own addresses; the meeting point this browser's)
 const boot = async (page, pt = false) => {

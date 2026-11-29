@@ -31,7 +31,13 @@ const dlg = page => page.eval(() => ({
 const open = async (page, item = 'Change Mode…', menu = 'Project') => { await page.menu(menu, item); await page.waitFor(() => !!document.querySelector('.dlg-overlay .mode-note'), [], { what: 'Change Mode' }); await settled(page); };
 // (its plan read as it is chosen, #6225: waited for, the note busy meanwhile)
 const settled = (page) => page.waitFor(() => { const n = document.querySelector('.dlg-overlay .mode-note'); return !!n && !n.dataset.busy; }, [], { what: 'the plan' });
-const pick = async (page, mode) => { await page.click(`.dlg-overlay .kind-card[data-mode=${mode}] input`); await settled(page); };
+// (a card chosen: its plan's reading begun before it is waited for, two frames after the click: on a loaded machine the
+// note was read before it had begun, its lines the mode's before)
+const pick = async (page, mode) => {
+  await page.click(`.dlg-overlay .kind-card[data-mode=${mode}] input`);
+  await page.eval(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+  await settled(page);
+};
 
 uiTest('#5755 Change Mode: blinky Board → System, its files in fpga/, nothing lost; back to Board, its System document said lost', E, async (page) => {
   await makeProject(env, { name: 'ModeB', template: 'blinky-fpga' });

@@ -29,7 +29,7 @@ const re = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 const boot = async (page, pt = false) => {
   await page.goto(`${site.url}index.html`);
-  await page.waitFor(() => window.SilinxApp && document.querySelector('#menubar .item') && window.Silinx?.startupChecked, [], { what: 'site boot', timeout: 60000 });
+  await page.booted({ startup: true, what: 'site boot', timeout: 60000 });
   // (no STUN server: this computer's own addresses; Portuguese for the follower)
   await page.eval((pt) => { for (const k of ['silinx.collab.stun', 'silinx.dev.collab.stun']) localStorage.setItem(k, '[]'); if (pt) localStorage.setItem('silinx.lang', 'pt'); }, pt);
 };

@@ -30,7 +30,7 @@ const E = () => (site?.skip ? { skip: site.skip } : env);
 
 const boot = async (page) => {
   await page.goto(`${site.url}index.html`);
-  await page.waitFor(() => window.SilinxApp && document.querySelector('#menubar .item') && window.Silinx?.startupChecked, [], { what: 'site boot', timeout: 60000 });
+  await page.booted({ startup: true, what: 'site boot', timeout: 60000 });
   await page.eval((u, id) => { window.SILINX_GITHUB = { api: u, login: u, clientId: id }; }, `${site.url}fake-github`, gh.clientId);
 };
 async function noWarnings(page) {

@@ -28,7 +28,7 @@ const E = () => (site?.skip ? { skip: site.skip } : env);
 
 async function boot(page) {
   await page.goto(site.url);
-  await page.waitFor(() => window.SilinxApp && document.querySelector('#menubar .item') && window.Silinx.devices, [], { what: 'site boot' });
+  await page.booted({ devices: true, what: 'site boot' });
 }
 async function newProject(page, name, template, board) {
   await page.menu('File', 'New Project…');

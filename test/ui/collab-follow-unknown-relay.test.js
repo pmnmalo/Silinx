@@ -21,7 +21,7 @@ const E = () => (site?.skip ? { skip: site.skip } : env);
 
 const boot = async (page, { pt = false, relay = null } = {}) => {
   await page.goto(`${site.url}index.html`);
-  await page.waitFor(() => window.SilinxApp && document.querySelector('#menubar .item') && window.Silinx?.startupChecked, [], { what: 'site boot', timeout: 60000 });
+  await page.booted({ startup: true, what: 'site boot', timeout: 60000 });
   await page.eval((p, r) => {
     for (const k of ['silinx.collab.relay', 'silinx.dev.collab.relay']) { localStorage.removeItem(k); sessionStorage.removeItem(k); }
     if (r) localStorage.setItem('silinx.collab.relay', JSON.stringify({ address: r, key: 'k'.repeat(43) }));

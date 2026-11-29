@@ -88,7 +88,7 @@ uiTest('#4257 #4322 #4619 the browser edition: the Start and Collaboration tabs 
   try {
     await page.setViewport(1366, 768);
     await page.goto(`${site.url}index.html`);
-    await page.waitFor(() => window.SilinxApp && document.querySelector('#menubar .item') && window.Silinx?.startupChecked, [], { what: 'site boot', timeout: 60000 });
+    await page.booted({ startup: true, what: 'site boot', timeout: 60000 });
     assert.deepEqual(await side(page), NONE);
     await startShown(page);
     await page.menu('File', 'New Project…');

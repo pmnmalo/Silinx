@@ -49,7 +49,7 @@ uiTest('#3216 browser edition: the synthesis tests run in the page (the flow\'s 
   assert.deepEqual(server.tests.map((t) => [t.id, t.verdict, t.messages]), [['count', 'AC', []], ['random', 'AC', []], ['bench', 'AC', []], ['impl', 'AC', []], ['tight', 'RL', ['4 flip-flops, at most 2']]]);
 
   await page.goto(site.url);
-  await page.waitFor(() => window.SilinxApp && document.querySelector('#menubar .item') && window.Silinx.devices, [], { what: 'site boot' });
+  await page.booted({ devices: true, what: 'site boot' });
   await openImport(page, 'silinx');
   await page.setFiles(FILE, [zipFile]);
   await page.fill('.dlg-overlay input[type=text]', 'Cnt');

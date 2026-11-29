@@ -16,14 +16,8 @@ const DEV = { commit: 'abc1234', date: '2026-10-23 12:00' };   // (the Tasks int
 // the page and its header and toolbar fit the screen: no sideways scroll, nothing cut off
 const fits = (page) => page.eval(() => ({
   page: document.documentElement.scrollWidth <= innerWidth,
-  over: [...document.querySelectorAll('#topbar, #menubar, #toolbar, #task-tabs')].filter((e) => e.getClientRects().length && e.scrollWidth > e.clientWidth + 1).map((e) => e.id),
+  over: [...document.querySelectorAll('#topbar, #toolbar, #task-tabs')].filter((e) => e.getClientRects().length && e.scrollWidth > e.clientWidth + 1).map((e) => e.id),
 }));
-// a menu's item by taps: its title, then the item (no hover: a finger)
-async function tapMenu(page, menu, item) {
-  await page.tap('#menubar .item', { text: menu });
-  await page.waitFor(() => document.querySelector('body > .menu-popup:not(.sub) .mi'), [], { what: `menu ${menu} open` });
-  await page.tap('body > .menu-popup:not(.sub) > .mi', { text: item });
-}
 // a task by a tap (the Silinx interface, its layout by tasks: the header's switcher, the bottom tab bar on a narrow
 // screen), then its action: the empty page's button, or the task's bar's (#1149)
 async function tapTask(page, task) {
@@ -53,16 +47,15 @@ for (const orientation of ['landscape', 'portrait']) {
     assert.deepEqual(await fits(page), { page: true, over: [] }, 'the Start page');
     // a menu by taps (the header's Settings, no menu bar in the Silinx interface, #1321; else File's), its dialog on the
     // screen (About; File ▸ New Project…), closed by a tap
-    if (await page.eval(() => !!document.getElementById('settings-btn')?.getClientRects().length)) {
-      await page.tap('#settings-btn');
-      await page.waitFor(() => document.querySelector('body > .menu-popup:not(.sub) .mi'), [], { what: 'Settings open' });
-      await page.tap('body > .menu-popup:not(.sub) > .mi .lbl', { text: 'About Silinx' });
-      await page.waitDialog();
-      assert.equal(await onScreen(page, '.dlg-overlay .dlg'), true, 'About on the screen');
-      await page.tap('.dlg-overlay .dlg-buttons .btn', { text: 'OK' });
-      await page.waitNoDialog();
-      await page.tap('#toolbar .tb-btn[data-cmd=newProject]');
-    } else await tapMenu(page, 'File', 'New Project…');
+    assert.equal(await page.eval(() => !!document.getElementById('settings-btn')?.getClientRects().length), true, 'Settings shown');
+    await page.tap('#settings-btn');
+    await page.waitFor(() => document.querySelector('body > .menu-popup:not(.sub) .mi'), [], { what: 'Settings open' });
+    await page.tap('body > .menu-popup:not(.sub) > .mi .lbl', { text: 'About Silinx' });
+    await page.waitDialog();
+    assert.equal(await onScreen(page, '.dlg-overlay .dlg'), true, 'About on the screen');
+    await page.tap('.dlg-overlay .dlg-buttons .btn', { text: 'OK' });
+    await page.waitNoDialog();
+    await page.tap('#toolbar .tb-btn[data-cmd=newProject]');
     await page.waitDialog('New Project');
     assert.equal(await onScreen(page, '.dlg-overlay .dlg'), true, 'the dialog on the screen');
     await page.tap('.dlg-overlay .dlg-buttons .btn', { text: 'Cancel' });
@@ -118,7 +111,7 @@ for (const orientation of ['landscape', 'portrait']) {
   uiTest(`#1130 tablet in ${orientation}: the Tasks interface fits, its tasks by taps`, E, async (page) => {
     await page.eval(() => localStorage.setItem('silinx.ui', 'tasks'));
     await page.reload();
-    await page.waitFor(() => window.SilinxApp && document.querySelector('#menubar .item') && window.Silinx?.startupChecked, [], { what: 'app boot' });
+    await page.booted({ startup: true });
     await makeProject(env, { name: `TabTasks${orientation}`, template: 'blinky-fpga' });
     await page.openProject(`TabTasks${orientation}`);
     assert.deepEqual(await fits(page), { page: true, over: [] });

@@ -63,7 +63,7 @@ uiTest('#3707 #2299 #4362 the Simulation view: no Simulate Post-… Model on a B
 uiTest('#3707 #2299 #4362 the Tasks interface: Simulate\'s model choices, the task\'s bar\'s and SSim\'s toolbar\'s, Behavioral only on a Basys 3 project with Vivado, Post-Synthesis and Post-Place & Route with the Silinx toolchain and on an iCE40 and a Gowin one; in Portuguese', E, async (page) => {
   await page.eval(() => localStorage.setItem('silinx.ui', 'tasks'));
   await page.reload();
-  await page.waitFor(() => window.SilinxApp && document.querySelector('#menubar .item') && window.Silinx?.startupChecked, [], { what: 'app boot' });
+  await page.booted({ startup: true });
   await page.setViewport(1680, 1050);
   const options = (sel) => page.eval((s) => [...document.querySelectorAll(`${s} option`)].map((o) => o.textContent), sel);
   for (const [name, o, models] of PROJECTS) {
