@@ -4,6 +4,7 @@
 // Unit-tested on synthetic data (test/designs-corpus.test.js).
 import { yosysScript, yosysFiles } from '../../packages/silinx-fpga/src/synth-open.js';
 import { portWidth } from '../../core/auto-pins.js';
+import { describeQuality } from '../../packages/silinx-fpga/research/s3e-route/quality.mjs';
 
 /** The stages of a design, in order. Each records 'pass' (the flow: 'complete') or a reason. */
 export const STAGES = ['frontend', 'tb', 'synth', 'diff', 'flow'];
@@ -262,17 +263,9 @@ export const QUALITY_TOLERANCE = { slices: 0.05, luts: 0.05, ffs: 0.05, period: 
 const METRICS = [['slices', 'slices', ''], ['luts', 'LUTs', ''], ['ffs', 'flip-flops', ''], ['period', 'critical path', ' ns']];
 const pct = x => `${x > 0 ? '+' : ''}${(100 * x).toFixed(1)}%`;
 
-/** The quality of a design's circuit for the expectations: { part, slices, luts, ffs, period }
- *  (period: the critical path by Silinx's STA, ns, the worst of the clocks; null without a clock). */
-export function qualityOf(part, packStats, staClocks) {
-  const period = staClocks.length ? Math.max(...staClocks.map(c => c.period)) : null;
-  return { part, slices: packStats.slices, luts: packStats.luts, ffs: packStats.ffs, period: period === null ? null : +period.toFixed(3) };
-}
-
-/** '131 slices, 259 LUTs, 79 FFs, 5.625 ns on the xc3s250ecp132-4' */
-export function describeQuality(q) {
-  return `${q.slices} slices, ${q.luts} LUTs, ${q.ffs} FFs${typeof q.period === 'number' ? `, ${q.period.toFixed(3)} ns` : ''} on the ${q.part}`;
-}
+// (qualityOf and describeQuality: beside the open flow's tool, which writes its --quality with them and ships without
+// test/, #6235)
+export { qualityOf, describeQuality } from '../../packages/silinx-fpga/research/s3e-route/quality.mjs';
 
 /**
  * The quality of each design whose flow completed (results: { design: { quality } }, qualityOf's

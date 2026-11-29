@@ -12,7 +12,7 @@ import fs from 'node:fs';
 import fsp from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { launchersOf, startLauncher } from '../launch.js';
 import { setupUi } from '../ui/harness.js';
@@ -126,6 +126,15 @@ test('release zip: the device measurements left out, the bit database the app re
   // (the guide in it, its pages and their pictures: #4556)
   for (const f of ['docs/user/en/README.md', 'docs/images/hero.webp']) assert.ok(exists(f), f);
   for (const f of ['packages/silinx-fpga/bitdb/s3e-tiles.json', 'packages/silinx-fpga/research/s3e-device/build-measured.mjs']) assert.ok(exists(f), f);
+});
+
+// #6235: the open flow's command-line tool, documented in the guide (docs/user/en/toolchains.md), loads from the unzipped
+// app (it imported test/designs-corpus/lib.mjs, which the zip leaves out: "Cannot find module"); with no arguments, its usage
+test('release zip: the documented open-flow.mjs loads from the unzipped app, its usage without arguments (#6235)', { skip: SKIP }, () => {
+  const r = spawnSync(process.execPath, ['packages/silinx-fpga/research/s3e-route/open-flow.mjs'], { cwd: APP, encoding: 'utf8' });
+  assert.equal(r.status, 2, r.stderr);
+  assert.match(r.stderr, /^usage: open-flow\.mjs <project folder> <out folder> /);
+  assert.doesNotMatch(r.stderr, /Cannot find module|ERR_MODULE_NOT_FOUND/);
 });
 
 test('release zip: nextpnr\'s chip databases and the tests left out, a manifest in their place (#2329)', { skip: SKIP }, () => {
