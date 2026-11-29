@@ -178,7 +178,7 @@ test('#405 design.js: the Design pane, its context menus, Set as Top Module and 
 
 test('#405 menus.js: the menu bar, the toolbar, the command palette, printing and the project zip left app.js', () => {
   const code = read('menus.js');
-  for (const s of ["menuBar($('menubar')", 'function exportProjectZip(']) assert.ok(code.includes(s) && !app.includes(s), s);
+  for (const s of ['function setupMenus(', 'function exportProjectZip(']) assert.ok(code.includes(s) && !app.includes(s), s);
   // app.js's boot still sets them up
   for (const name of ['setupMenus', 'setupToolbar']) assert.match(app, new RegExp(`\\b${name}\\(\\)`), name);
 });

@@ -137,7 +137,7 @@ uiTest('#1052 schematic: a curved stroke by a finger and by a pen between two pi
 uiTest('#1052 Tasks ▸ Design: a stroke by a finger between two pins becomes a routed wire; the Add Wire hint in Portuguese', E, async (page) => {
   await page.eval(() => localStorage.setItem('silinx.ui', 'tasks'));
   await page.reload();
-  await page.waitFor(() => window.SilinxApp && document.querySelector('#menubar .item') && window.Silinx?.startupChecked, [], { what: 'app boot' });
+  await page.booted({ startup: true });
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
   await open(page, 'StrokeTasks');
   await page.hover(await at(page, P(230, 300)));

@@ -48,7 +48,7 @@ async function newProject(page, name, template, board) {
 }
 async function boot(page) {
   await page.goto(site.url);
-  await page.waitFor(() => window.SilinxApp && document.querySelector('#menubar .item') && window.Silinx.devices, [], { what: 'site boot' });
+  await page.booted({ devices: true, what: 'site boot' });
 }
 // the simulated board plugged in (granted: the browser's chooser answered)
 const plug = (page, device) => page.eval(async (url, d) => {

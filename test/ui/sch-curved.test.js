@@ -293,7 +293,7 @@ uiTest('#1144 schematic on a tablet: Curved wires ticked by a tap, a handle drag
 uiTest('#1144 Tasks ▸ Design: Curved wires in Portuguese, a stroke by a finger keeps its shape', E, async (page) => {
   await page.eval(() => localStorage.setItem('silinx.ui', 'tasks'));
   await page.reload();
-  await page.waitFor(() => window.SilinxApp && document.querySelector('#menubar .item') && window.Silinx?.startupChecked, [], { what: 'app boot' });
+  await page.booted({ startup: true });
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
   await open(page, 'CurvedTasks');
   assert.equal(await page.eval((ed) => document.querySelector(`${ed} .se-wires [data-value=curved]`).textContent.replace('✓', '').trim(), ED), 'Curvo');

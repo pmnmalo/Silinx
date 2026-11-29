@@ -131,7 +131,7 @@ uiTest('Truth Table schematic in the Tasks interface: Simulate, the outputs as t
   await makeProject(env, { name: 'TtLiveTasks', files: { 'src/fadd.tt.json': JSON.stringify(ADDER, null, 2) } });
   await page.eval(() => localStorage.setItem('silinx.ui', 'tasks'));
   await page.reload();
-  await page.waitFor(() => window.SilinxApp && document.querySelector('#menubar .item') && window.Silinx?.startupChecked, [], { what: 'app boot' });
+  await page.booted({ startup: true });
   assert.ok(await page.eval(() => !!document.querySelector('#task-switch')), 'the Tasks interface');
   await openTtSch(page, 'TtLiveTasks');
   const before = await simulateTable(page);

@@ -417,7 +417,7 @@ uiTest('#919 ISim stimuli in Tasks ▸ Simulate: a bus expanded, its bits clicke
   await makeProject(env, { name: 'StimBitsTasks', top: 'ctr', files: { 'src/ctr.vhd': CTR } });
   await page.eval(() => localStorage.setItem('silinx.ui', 'tasks'));
   await page.reload();
-  await page.waitFor(() => window.SilinxApp && document.querySelector('#menubar .item') && window.Silinx?.startupChecked, [], { what: 'app boot' });
+  await page.booted({ startup: true });
   await page.openProject('StimBitsTasks');
   await page.click('#task-switch .task-btn[data-task="sim"]');
   // (no test bench: the module and the model chosen in the side panel, #1378)

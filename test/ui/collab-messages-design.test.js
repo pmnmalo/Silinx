@@ -140,10 +140,10 @@ uiTest('#4632 the Collaboration tab\'s messages under Design: Commit…, Push to
 
 uiTest('#4632 the site\'s Check Cloudflare Relay under Design', ES, async (page) => {
   await page.goto(`${site.url}index.html`);
-  await page.waitFor(() => window.SilinxApp && document.querySelector('#menubar .item') && window.Silinx?.startupChecked, [], { what: 'site boot', timeout: 60000 });
+  await page.booted({ startup: true, what: 'site boot', timeout: 60000 });
   await page.eval((r, k) => { for (const key of ['silinx.collab.relay', 'silinx.dev.collab.relay']) localStorage.setItem(key, JSON.stringify({ address: r, key: k })); }, relay.url, KEY);
   await page.goto(`${site.url}index.html`);
-  await page.waitFor(() => window.SilinxApp && document.querySelector('#menubar .item') && window.Silinx?.startupChecked, [], { what: 'site boot', timeout: 60000 });
+  await page.booted({ startup: true, what: 'site boot', timeout: 60000 });
   await afterAProcess(page);
   await page.leftTab('collab');
   await tabCommand(page, 'Check Cloudflare Relay');

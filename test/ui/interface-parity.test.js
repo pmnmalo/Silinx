@@ -52,7 +52,7 @@ const keys = (list) => {
 /** Another page of another interface, booted, its project open. */
 async function otherPage(name, other) {
   const p = await env.newPage(undefined, { ui: other });
-  await p.waitFor(() => window.SilinxApp && document.querySelector('#menubar .item') && window.Silinx?.startupChecked, [], { what: 'app boot' });
+  await p.booted({ startup: true });
   await p.setViewport(1440, 900);
   await p.openProject(name);
   return p;

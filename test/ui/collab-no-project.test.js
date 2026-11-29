@@ -32,7 +32,7 @@ const E = () => (site?.skip ? { skip: site.skip } : env);
 // (a client id that is not one: the sign-in asks for a personal access token, the fake GitHub's)
 const boot = async (page) => {
   await page.goto(`${site.url}index.html`);
-  await page.waitFor(() => window.SilinxApp && document.querySelector('#menubar .item') && window.Silinx?.startupChecked, [], { what: 'site boot', timeout: 60000 });
+  await page.booted({ startup: true, what: 'site boot', timeout: 60000 });
   await page.eval((u) => { window.SILINX_GITHUB = { api: u, login: u, clientId: 'REPLACE-ME-with-the-client-ID-of-Silinx-GitHub-OAuth-App' }; }, `${site.url}fake-github`);
 };
 async function noWarnings(page) {

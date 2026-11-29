@@ -18,7 +18,7 @@ after(async () => { site?.close?.(); await env?.teardown?.(); });
 const E = () => (site?.skip ? { skip: site.skip } : env);
 
 const problems = async (page) => (await page.consoleText()).split('\n').filter((l) => /^(WARNING|ERROR)/.test(l));
-const boot = (page) => page.waitFor(() => window.SilinxApp && document.querySelector('#menubar .item') && window.Silinx.devices, [], { what: 'site boot' });
+const boot = (page) => page.booted({ devices: true, what: 'site boot' });
 // a project made by the New Project wizard (it opens it)
 async function newProject(page, name) {
   await page.menu('File', 'New Project…');

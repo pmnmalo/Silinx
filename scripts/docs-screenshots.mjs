@@ -608,7 +608,7 @@ async function shoot(env, shot, ui, lang) {
     // the light theme, the default notation (the tests' is the text one), the language
     await page.eval((l) => { localStorage.setItem('silinx.theme', 'light'); localStorage.setItem('silinx.notation', 'engineering'); localStorage.setItem('silinx.lang', l); }, lang);
     await page.goto(env.server.url);
-    await page.waitFor(() => window.SilinxApp && document.querySelector('#menubar .item') && window.Silinx?.startupChecked, [], { what: 'app boot', timeout: 30000 });
+    await page.booted({ startup: true, timeout: 30000 });
     await shot.run(page, env, { ui, lang });
     // (a shot whose console shows its run's lines empties it itself before its run)
     if (!shot.keepConsole) await clearConsole(page);

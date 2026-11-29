@@ -65,7 +65,7 @@ const ucfText = (page) => page.eval(async () => {
 
 uiTest('#2103 browser edition: Generate Programming File of blinky on the Nexys3 runs the Silinx toolchain\'s Spartan-6 flow in the browser, no warnings', E, async (page) => {
   await page.goto(site.url);
-  await page.waitFor(() => window.SilinxApp && document.querySelector('#menubar .item') && window.Silinx.devices, [], { what: 'site boot' });
+  await page.booted({ devices: true, what: 'site boot' });
   await newProject(page, 'Web6', 'blinky-fpga', 'nexys3');
   assert.deepEqual(await page.eval(() => window.Silinx.project.device), { family: 'spartan6', part: 'xc6slx16', package: 'csg324', speed: '-3' });
   assert.match(await page.consoleText(), /Browser edition: projects are stored in this browser .*run the Silinx toolchain here \(the Spartan-3E, the Spartan-6 of the Nexys3 and the Atlys, and the Artix-7 of the Basys 3 and the Nexys A7\)/);
@@ -105,7 +105,7 @@ uiTest('#2103 browser edition: Generate Programming File of blinky on the Nexys3
 
 uiTest('#2430 browser edition: a new project from an example on the Nexys2 gets the Nexys2\'s pins; on the Basys2, the example\'s UCF as it is', E, async (page) => {
   await page.goto(site.url);
-  await page.waitFor(() => window.SilinxApp && document.querySelector('#menubar .item') && window.Silinx.devices, [], { what: 'site boot' });
+  await page.booted({ devices: true, what: 'site boot' });
   const example = fs.readFileSync(path.join(ROOT, 'examples/gates-fpga/constraints/gates.ucf'), 'utf8');
   await newProject(page, 'Gates2', 'gates-fpga', 'nexys2');
   await page.waitConsole(/^constraints\/gates\.ucf regenerated for Digilent Nexys2: /m);

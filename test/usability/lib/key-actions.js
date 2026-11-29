@@ -68,19 +68,8 @@ export function keyActions(page) {
       await page.key('Enter');
       await page.waitFor(() => !document.querySelector('.pal-overlay'), [], { what: 'the palette closed' });
     },
-    /** A menu's entry by the keyboard (labels in the page's language): the menu bar's (F10, → to the menu, ↓ into it, ↓
-     *  to the entry, Enter) where it is shown, else the command palette's. */
-    async menu(menu, item) {
-      if (!await page.eval(() => !!document.querySelector('#menubar > .item')?.getClientRects().length)) return k.palette(item, item, menu);
-      await page.key('F10');
-      const bar = () => page.eval(() => document.activeElement?.closest('#menubar .item')?.textContent ?? null);
-      await pressUntil(page, 'ArrowRight', async () => (await bar()) === menu, { max: 12, what: `the menu ${menu}`, where: bar });
-      await page.key('ArrowDown');
-      await page.waitFor(() => document.querySelector('body > .menu-popup')?.contains(document.activeElement), [], { what: `the menu ${menu} open` });
-      await pressUntil(page, 'ArrowDown', () => page.eval((i) => document.activeElement?.querySelector('.lbl')?.textContent === i || document.activeElement?.firstChild?.textContent === i, item),
-        { max: 30, what: `${menu} ▸ ${item}`, where: () => page.eval(() => document.activeElement?.textContent || 'none') });
-      await page.key('Enter');
-    },
+    /** A menu's entry by the keyboard (labels in the page's language): the command palette's (no menu bar shown, #1321). */
+    async menu(menu, item) { return k.palette(item, item, menu); },
     /** As `menu`, its labels in English (translated as the page shows them). */
     async menuEn(menu, item) { const [m, i] = await tr(page, [menu, item]); return k.menu(m, i); },
   };

@@ -21,7 +21,7 @@ const E = () => (site?.skip ? { skip: site.skip } : env);
 
 const problems = async (page) => (await page.consoleText()).split('\n').filter((l) => /^(WARNING|ERROR)/.test(l));
 const rows = (page) => page.waitFor(() => { const r = [...document.querySelectorAll('.dlg-overlay table.versions tbody tr')]; return r.length ? r.map((t) => [...t.cells].filter((_, i) => i !== 1 && i !== 2).map((c) => c.textContent).join(' | ')) : null; }, [], { what: 'the versions' });
-const boot = (page) => page.waitFor(() => window.SilinxApp && document.querySelector('#menubar .item') && window.Silinx.devices, [], { what: 'site boot' });
+const boot = (page) => page.booted({ devices: true, what: 'site boot' });
 
 uiTest('#5740 browser edition: Save Version…, a change, Versions… and Restore Project; kept in IndexedDB across a reload', E, async (page) => {
   await page.goto(site.url);

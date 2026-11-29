@@ -44,6 +44,6 @@ uiTest('#3041 the site in another page\'s frame: the app does not start, a notic
   await page.eval(() => localStorage.removeItem('silinx.lang'));
   // not framed: the app starts
   await page.goto(`${site.url}index.html`);
-  await page.waitFor(() => window.SilinxApp && document.querySelector('#menubar .item') && window.Silinx?.startupChecked, [], { what: 'app boot', timeout: 60000 });
+  await page.booted({ startup: true, timeout: 60000 });
   assert.equal(await page.eval(() => document.querySelector('.framed-notice')), null);
 }, { url: () => 'about:blank', timeout: 180000 });

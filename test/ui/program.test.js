@@ -20,7 +20,7 @@ const DEV = { commit: 'abc1234', date: '2026-10-21 12:00' };
 async function useInterface(page, ui) {
   await page.eval((u) => localStorage.setItem('silinx.ui', u), ui);
   await page.reload();
-  await page.waitFor(() => window.SilinxApp && document.querySelector('#menubar .item') && window.Silinx?.startupChecked, [], { what: 'app boot' });
+  await page.booted({ startup: true });
 }
 // no warnings: the page's console, the Warnings tab
 async function noWarnings(page) {

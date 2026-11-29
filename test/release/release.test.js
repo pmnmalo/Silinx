@@ -212,7 +212,7 @@ test('release zip: a bitstream in the default mode (Silinx toolchain), Synthesiz
 
     await fetch(`${srv.url}/api/projects`, { method: 'POST', headers: srv.headers({ 'content-type': 'application/json' }), body: JSON.stringify({ name: 'OpenSynth', template: 'blinky-fpga' }) });
     page = await env.newPage(srv.open, { updateCheck: true });
-    await page.waitFor(() => window.SilinxApp && document.querySelector('#menubar .item'), [], { what: 'app boot', timeout: 30000 });
+    await page.booted({ timeout: 30000 });
     await page.openProject('OpenSynth');
     // a new installation: the Silinx toolchain, a bitstream with no Xilinx tool (#27)
     assert.equal((await (await fetch(`${srv.url}/api/toolchain`, { headers: srv.headers() })).json()).config.mode, 'silinx');

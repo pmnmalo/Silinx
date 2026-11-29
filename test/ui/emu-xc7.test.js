@@ -98,7 +98,7 @@ uiTest('#3704 a Basys 3 project: Emulate (its RTL model only), the toolbar\'s Em
 uiTest('#3704 the Tasks interface: a Basys 3 project has the Emulate task; Emulate opens the emulator, which reacts; in Portuguese', E, async (page) => {
   await page.eval(() => localStorage.setItem('silinx.ui', 'tasks'));
   await page.reload();
-  await page.waitFor(() => window.SilinxApp && document.querySelector('#menubar .item') && window.Silinx?.startupChecked, [], { what: 'app boot' });
+  await page.booted({ startup: true });
   await page.setViewport(1680, 1050);
   await basys3(page, 'Emu7Tasks');
   assert.deepEqual(await page.eval(() => [...document.querySelectorAll('#task-switch .task-btn')].map((b) => b.dataset.task)), ['edit', 'sim', 'emu', 'impl']);

@@ -177,7 +177,7 @@ uiTest('New Source (#958) in the Tasks interface\'s Edit task: the same buttons,
   await page.eval(() => localStorage.setItem('silinx.ui', 'tasks'));
   try {
     await page.reload();
-    await page.waitFor(() => window.SilinxApp && document.querySelector('#menubar .item') && window.Silinx?.startupChecked, [], { what: 'app boot' });
+    await page.booted({ startup: true });
     await page.openProject('NsTasks');
     assert.equal(await page.eval(() => document.documentElement.dataset.task), 'edit');
     await page.menu('Project', 'New Source…');

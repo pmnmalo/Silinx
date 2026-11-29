@@ -24,7 +24,7 @@ const E = () => (site?.skip ? { skip: site.skip } : env);
 const TOKEN_WAY = 'REPLACE-ME-with-the-client-ID-of-Silinx-GitHub-OAuth-App';   // (the placeholder: a pasted token)
 const boot = async (page, { clientId = gh.clientId } = {}) => {
   await page.goto(`${site.url}index.html`);
-  await page.waitFor(() => window.SilinxApp && document.querySelector('#menubar .item') && window.Silinx?.startupChecked, [], { what: 'site boot', timeout: 60000 });
+  await page.booted({ startup: true, what: 'site boot', timeout: 60000 });
   await page.eval((u, id) => { window.SILINX_GITHUB = { api: u, login: u, clientId: id }; }, `${site.url}fake-github`, clientId);
 };
 // a project made with File ▸ New Project… (the Collaboration tab is a project's: no tabs with none, #4257)

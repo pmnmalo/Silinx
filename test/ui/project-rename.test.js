@@ -139,7 +139,7 @@ uiTest('#4641 Rename Project… refused while an implementation runs: said in th
 
 uiTest('#4641 the browser edition: a project of the browser\'s storage renamed there, kept open, Recent Projects following it', ES, async (page) => {
   await page.goto(site.url);
-  await page.waitFor(() => window.SilinxApp && document.querySelector('#menubar .item') && window.Silinx.devices, [], { what: 'site boot' });
+  await page.booted({ devices: true, what: 'site boot' });
   const codec = { deflate: (d) => zlib.deflateRawSync(d), inflate: (d, l) => zlib.inflateRawSync(d, { maxOutputLength: l }) };
   const pj = { name: 'W', top: 'top', board: 'basys2-250', files: [{ path: SRC, lang: 'vhdl', role: 'design' }], device: { family: 'spartan3e', part: 'xc3s250e', package: 'cp132', speed: '-4' } };
   const file = path.join(env.tmp, 'rename-site.zip');

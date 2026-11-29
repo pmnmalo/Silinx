@@ -65,7 +65,7 @@ end rtl;
 async function themed(page, theme) {
   await page.eval((u, t) => { localStorage.setItem('silinx.ui', u); localStorage.setItem('silinx.theme', t); }, 'silinx', theme);
   await page.reload();
-  await page.waitFor(() => window.SilinxApp && document.querySelector('#menubar .item'), [], { what: 'app boot' });
+  await page.booted();
   // (the drawer of a narrow screen, #266; the Silinx interface's layout by tasks and its arrangement, #1149)
   // (no project open: <html data-no-project>, #4257; the phone's pane, set on every screen, the side panel, #5121)
   assert.deepEqual(await page.eval(() => { const d = { ...document.documentElement.dataset }; if ('noProject' in d === !window.Silinx.project) delete d.noProject; return d; }),
@@ -101,12 +101,6 @@ for (const theme of ['dark', 'light']) {
   uiTest(`${theme} theme: the Start page, the menus, the command palette, the toasts, the Help and Tools dialogs, the New Project wizard`, E, async (page) => {
     const { check, bad } = await themed(page, theme);
     await check('Start page');
-    // (the menus shown: the Silinx interface has no Project, Process and Tools menus, #1217)
-    for (const m of await page.eval(() => [...document.querySelectorAll('#menubar .item')].filter((e) => e.getClientRects().length).map((e) => e.textContent.trim()))) {
-      await page.openMenu(m);
-      await check(`menu ${m}`);
-    }
-    await page.closeMenus();
     // the header's Settings menu (#1314; the menu bar gone, #1321), and View ▸ Theme (#2676)
     await page.click('#settings-btn');
     await page.waitForSelector('body > .menu-popup .mi');

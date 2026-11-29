@@ -15,7 +15,7 @@ const E = () => env;
 // the toolbar's buttons shown (data-cmd; More tools as 'more'), and whether the header or the page is wider than the screen
 const toolbar = (page) => page.eval(() => ({
   shown: [...document.querySelectorAll('#toolbar > .tb-btn')].filter((b) => b.getClientRects().length).map((b) => (b.id === 'phone-more' ? 'more' : b.dataset.cmd)),
-  over: [...document.querySelectorAll('#topbar, #toolbar, #menubar')].filter((e) => e.getClientRects().length && e.scrollWidth > e.clientWidth + 1).map((e) => e.id),
+  over: [...document.querySelectorAll('#topbar, #toolbar')].filter((e) => e.getClientRects().length && e.scrollWidth > e.clientWidth + 1).map((e) => e.id),
   page: document.documentElement.scrollWidth > innerWidth,
 }));
 // the menu open: its items ('-' a separator; a disabled one in brackets), its box, its items' least height

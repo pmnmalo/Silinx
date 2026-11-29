@@ -27,7 +27,7 @@ uiTest('#1444 Check for Updates: anchors only to GitHub\'s URLs; a javascript: p
   try {
     await page.eval(() => localStorage.removeItem('silinx.updateCheck'));
     await page.reload();
-    await page.waitFor(() => window.SilinxApp && document.querySelector('#menubar .item'), [], { what: 'app boot' });
+    await page.booted();
     await page.menu('Help', 'Check for Updates…');
     await page.waitDialog('Check for Updates');
     await page.waitFor(() => /A new version is available: Silinx 99\.0\.0/.test([...document.querySelectorAll('.dlg-overlay')].pop()?.innerText || ''), [], { what: 'update dialog text' });
@@ -59,7 +59,7 @@ uiTest('#2013 Check for Updates: Refresh checks again (GitHub asked anew), the d
   try {
     await page.eval(() => localStorage.removeItem('silinx.updateCheck'));
     await page.reload();
-    await page.waitFor(() => window.SilinxApp && document.querySelector('#menubar .item'), [], { what: 'app boot' });
+    await page.booted();
     await page.menu('Help', 'Check for Updates…');
     await page.waitDialog('Check for Updates');
     await page.waitFor(() => /99\.0\.0/.test([...document.querySelectorAll('.dlg-overlay')].pop()?.innerText || ''), [], { what: 'the answer' });

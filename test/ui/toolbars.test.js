@@ -16,7 +16,7 @@ const E = () => env;
 async function boot(page, { theme = 'light' } = {}) {
   await page.eval((t) => { localStorage.setItem('silinx.ui', 'tasks'); localStorage.setItem('silinx.theme', t); }, theme);
   await page.reload();
-  await page.waitFor(() => window.SilinxApp && document.querySelector('#menubar .item') && window.Silinx?.startupChecked, [], { what: 'app boot' });
+  await page.booted({ startup: true });
 }
 async function noWarnings(page) {
   assert.deepEqual(page.console.filter((c) => c.type === 'warning' || c.type === 'warn').map((c) => c.text), []);

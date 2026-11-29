@@ -15,7 +15,8 @@ const BUILD = { commit: 'abc1234', date: '2026-10-20 12:00', since: '15.11.3', c
   { issue: 30, type: 'feature', title: 'A menu', short: ['**A menu:** with `code` and <img src=x onerror="window.__xss = 1">'], detail: ['**A menu (#30):** the detail.'] },
   { issue: 12, type: 'bugfix', title: 'The router: a net routed at every seed', short: [], detail: ['**The router (#12):** fixed.'] },
 ] };
-const menuTitles = (page) => page.eval(() => [...document.querySelectorAll('#menubar .item')].map((e) => e.textContent.trim()));
+// (the menus' names as translated, from their definitions: #6410)
+const menuTitles = (page) => page.eval(async () => { const { t } = await import('/js/i18n.js'); return window.SilinxApp.S.menus.map((m) => t(m.label)); });
 const rows = (page, sel) => page.eval((s) => [...document.querySelectorAll(`${s} > .mi`)].map((r) => ({ label: r.querySelector('.lbl').textContent, disabled: r.classList.contains('disabled') })), sel);
 
 uiTest('Development menu (#707): after Help; no submenu by type (#3079); all the changes in one window, by type, as text; in Portuguese', E, async (page) => {
