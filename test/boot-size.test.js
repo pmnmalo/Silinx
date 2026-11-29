@@ -78,3 +78,10 @@ test('#5093 why: the static chain from app.js to a module', () => {
   assert.equal(why(graph, 'core/x.js'), null);   // (reached from no chain of the entry's)
   assert.equal(why(graph, 'core/none.js'), null);
 });
+
+test('#6347 the window\'s skin loads after start-up: View ▸ Skin\'s module and the skins\' layer, none at first paint', async () => {
+  const r = await size;
+  for (const late of ['web/js/skin-pref.js', 'web/js/skins.js', 'web/js/skins-user.js', 'core/skins.js', 'core/skin-check.js', 'core/skin-svg.js']) {
+    assert.equal(why(r.graph, late), null, `${late} loads at start-up: ${why(r.graph, late)?.join(' → ')}`);
+  }
+});
