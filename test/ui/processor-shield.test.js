@@ -37,9 +37,9 @@ uiTest('#5898 a Pico\'s Board project: Add Shield, its circuit opened with the P
   // (the Pico drawn as a part of the circuit: its silkscreen)
   await page.waitFor(() => [...document.querySelectorAll('.circ-board-art text')].some(t => t.textContent === 'Raspberry Pi Pico'), [], { what: 'the Pico drawn' });
   await page.waitFor(() => [...document.querySelectorAll('#hier .row .lbl')].some(e => e.textContent === 'shield'), [], { what: 'the shield\'s row' });
-  // (the board's row, its program; the shield's node's row, its circuit's module and its file, as a System's circuit node in
-  // its folder)
-  assert.deepEqual(await rows(page), ['PicoS', 'pico', 'main.py', 'shield', 'shield', 'shield.circ.json']);
+  // (the board's row, its program; the shield's node's row, its circuit one row, its module's: no file row shield.circ.json
+  // besides it, #6158, #6223)
+  assert.deepEqual(await rows(page), ['PicoS', 'pico', 'main.py', 'shield', 'shield']);
   // (no second shield)
   await boardRow(page, 'pico', 'Emulate Node');
   assert.ok(!(await procs(page)).includes('Add Shield'));
