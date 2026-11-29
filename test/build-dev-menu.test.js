@@ -29,11 +29,17 @@ before(async () => {
     modules = cm.slice(0, cm.lastIndexOf(`${path.sep}node_modules${path.sep}`) + `${path.sep}node_modules`.length);
     require.resolve('esbuild');
   } catch { skip = 'esbuild / @codemirror not installed (npm ci)'; return; }
-  // GitHub's API: an issue's labels, every request recorded (its path and its token)
+  // GitHub's GraphQL API: the issues' labels, one alias per issue (#6119), every request recorded (its path, its token
+  // and the issues it asks); an issue it does not know, null
   api = http.createServer((req, res) => {
-    asked.push([req.url, req.headers.authorization]);
-    const n = +/\/issues\/(\d+)$/.exec(req.url)?.[1];
-    res.writeHead(LABELS[n] ? 200 : 404, { 'Content-Type': 'application/json' }).end(JSON.stringify({ number: n, labels: (LABELS[n] || []).map(name => ({ name })) }));
+    let body = '';
+    req.on('data', d => { body += d; });
+    req.on('end', () => {
+      const ns = [...body.matchAll(/i(\d+): issueOrPullRequest/g)].map(m => +m[1]);
+      asked.push([req.url, req.headers.authorization, ns]);
+      const repository = Object.fromEntries(ns.map(n => [`i${n}`, LABELS[n] ? { labels: { nodes: LABELS[n].map(name => ({ name })) } } : null]));
+      res.writeHead(req.method === 'POST' && req.url === '/graphql' ? 200 : 404, { 'Content-Type': 'application/json' }).end(JSON.stringify({ data: { repository } }));
+    });
   });
   await new Promise(ok => api.listen(0, '127.0.0.1', ok));
   // the repository: its scripts and fragments its own, the rest linked
@@ -59,6 +65,8 @@ after(async () => {
 // the build, run asynchronously (a synchronous child would block this process's API server); its single file
 async function build() {
   const env = { ...process.env, GITHUB_TOKEN: TOKEN, GITHUB_API_URL: `http://127.0.0.1:${api.address().port}` };
+  // (GitHub Actions' GraphQL address not inherited: the GraphQL API is GITHUB_API_URL's, served here)
+  delete env.GITHUB_GRAPHQL_URL;
   delete env.GITHUB_REF;
   const out = await new Promise((ok, fail) => {
     const p = spawn(process.execPath, [path.join(root, 'scripts/build-standalone.mjs')], { cwd: root, env });
@@ -79,7 +87,7 @@ test('a development build: its changes since the last release typed by their lab
   assert.match(dev.html, /x\.js/);
   assert.doesNotMatch(dev.html, /<script[^>]+src=/);
   assert.deepEqual(changesOf(dev.html), [[7, 'other'], [6, 'feature'], [5, 'bugfix']]);
-  assert.deepEqual(asked.map(a => a[0]).sort(), ['/repos/pmnmalo/Silinx/issues/5', '/repos/pmnmalo/Silinx/issues/6', '/repos/pmnmalo/Silinx/issues/7']);
+  assert.deepEqual(asked.map(a => [a[0], a[2].sort()]), [['/graphql', [5, 6, 7]]], 'one query for the three issues (#6119)');
   assert.ok(asked.every(a => a[1] === `Bearer ${TOKEN}`));
   assert.ok(!dev.html.includes(TOKEN), 'the token is not in the file');
   assert.match(dev.html, /Development/);

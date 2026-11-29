@@ -148,6 +148,16 @@ test('CI at a release only: the development build and the site\'s dev/ after eve
   assert.match(pages, /github\.event_name != 'workflow_run' \|\| \(github\.event\.workflow_run\.conclusion == 'success'\n/);
 });
 
+// #6119: a view of the release that failed for another reason (the API's rate limit) tried to create it ("a release with
+// the same tag name already exists")
+test('the Development build\'s Publish creates the release only when there is none (#6119)', () => {
+  const yml = read('.github/workflows/dev-release.yml');
+  const publish = yml.slice(yml.indexOf('- name: Publish'));
+  assert.match(publish, /if view=\$\(gh release view dev --json tagName 2>&1\); then\n {12}gh release edit dev [^\n]+\n {12}gh release upload dev out\/\* --clobber\n {10}elif \[\[ "\$view" == \*"release not found"\* \]\]; then\n {12}gh release create dev /);
+  assert.match(publish, /\n {10}else\n {12}echo "::error::gh release view dev: \$view"; exit 1\n {10}fi/);
+  assert.equal(publish.match(/gh release create/g).length, 1);
+});
+
 test('the development builds read their changes\' issue labels (#707): issues: read, the token in the build step\'s env only', () => {
   for (const [f, step] of [['.github/workflows/pages.yml', 'Build the development edition (dev/)'], ['.github/workflows/dev-release.yml', 'Build the single-file edition']]) {
     const yml = read(f);

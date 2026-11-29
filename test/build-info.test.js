@@ -7,7 +7,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
-import { buildInfo, devChanges } from '../scripts/build-info.mjs';
+import { buildInfo, devChanges, labelsQuery, LABELS_BATCH } from '../scripts/build-info.mjs';
 import { VERSION, BUILD, VERSION_LABEL, versionLabel } from '../core/version.js';
 
 Object.defineProperty(globalThis, 'localStorage', { value: { getItem: (k) => (k === 'silinx.lang' ? 'pt' : null), setItem() {}, removeItem() {} }, configurable: true, writable: true });
@@ -48,13 +48,22 @@ test('version label: the version alone, or the development commit (English and P
 test('devChanges: the last release, the changes with their labels; the token only in the requests; offline, every change other (#707)', async () => {
   const files = [{ name: '5-x.md', text: 'In detail:\n\n- **X (#5):** y.\n' }, { name: '6-z.md', text: 'In detail:\n\n- **Z (#6):** w.\n' }];
   const asked = [];
-  const fetch = async (url, o) => { asked.push([url, o.headers.authorization]); const n = +url.split('/').pop(); return { ok: n === 5, json: async () => ({ labels: [{ name: 'bug' }, 'interface'] }) }; };
+  // (GitHub's GraphQL API: issue 5 has labels, 6 is not there: its alias null)
+  const fetch = async (url, o) => {
+    asked.push([url, o.headers.authorization, o.method, JSON.parse(o.body).query]);
+    return { ok: true, json: async () => ({ data: { repository: { i5: { labels: { nodes: [{ name: 'bug' }, { name: 'interface' }] } }, i6: null } }, errors: [{ type: 'NOT_FOUND' }] }) };
+  };
   const r = await devChanges('.', { env: { GITHUB_TOKEN: 'secret-token' }, fetch, files, tags: ['v15.9.0', 'v15.11.3', 'v15.11.2', 'vnope'] });
   assert.equal(r.since, '15.11.3');
   assert.deepEqual(r.changes.map(c => [c.issue, c.type]), [[6, 'other'], [5, 'bugfix']]);
-  assert.deepEqual(asked.map(a => a[0]).sort(), ['https://api.github.com/repos/pmnmalo/Silinx/issues/5', 'https://api.github.com/repos/pmnmalo/Silinx/issues/6']);
+  // one query for both (#6119), to the API's GraphQL address
+  assert.deepEqual(asked.map(a => [a[0], a[2]]), [['https://api.github.com/graphql', 'POST']]);
+  assert.equal(asked[0][3], labelsQuery([5, 6], 'pmnmalo/Silinx'));
   assert.ok(asked.every(a => a[1] === 'Bearer secret-token'));
   assert.doesNotMatch(JSON.stringify(r), /secret-token/);
+  // a request answered with an error (the rate limit's 403): its changes 'other'
+  const limited = await devChanges('.', { env: { GITHUB_TOKEN: 't' }, fetch: async () => ({ ok: false, status: 403, json: async () => ({}) }), files, tags: [] });
+  assert.deepEqual(limited.changes.map(c => c.type), ['other', 'other']);
   // a request that fails: its change 'other'
   const failed = await devChanges('.', { env: { GITHUB_TOKEN: 't' }, fetch: async () => { throw new Error('offline'); }, files, tags: [] });
   assert.deepEqual([failed.since, failed.changes.map(c => c.type)], [null, ['other', 'other']]);
@@ -62,6 +71,24 @@ test('devChanges: the last release, the changes with their labels; the token onl
   let calls = 0;
   const local = await devChanges('.', { env: {}, fetch: async () => { calls++; throw new Error('no'); }, files, tags: ['v1.2.3'] });
   assert.deepEqual([calls, local.since, local.changes.map(c => c.type)], [0, '1.2.3', ['other', 'other']]);
+});
+
+// #6119: one request per issue (507 fragments, two builds per push to main) spent the workflows' hourly API budget
+test('devChanges: the labels asked LABELS_BATCH issues a query, every issue in one of them, GITHUB_GRAPHQL_URL its address (#6119)', async () => {
+  const files = Array.from({ length: 250 }, (_, i) => ({ name: `${1000 + i}-c.md`, text: `In detail:\n\n- **C (#${1000 + i}):** c.\n` }));
+  const asked = [];
+  const fetch = async (url, o) => {
+    const ns = [...JSON.parse(o.body).query.matchAll(/i(\d+): issueOrPullRequest\(number: \1\)/g)].map(m => +m[1]);
+    asked.push([url, ns]);
+    return { ok: true, json: async () => ({ data: { repository: Object.fromEntries(ns.map(n => [`i${n}`, { labels: { nodes: [{ name: n % 2 ? 'bug' : 'enhancement' }] } }])) } }) };
+  };
+  const r = await devChanges('.', { env: { GITHUB_TOKEN: 't', GITHUB_GRAPHQL_URL: 'https://ghe.example/api/graphql', GITHUB_API_URL: 'https://ghe.example/api/v3' }, fetch, files, tags: [] });
+  assert.equal(LABELS_BATCH, 100);
+  assert.deepEqual(asked.map(a => [a[0], a[1].length]), [['https://ghe.example/api/graphql', 100], ['https://ghe.example/api/graphql', 100], ['https://ghe.example/api/graphql', 50]]);
+  assert.deepEqual(asked.flatMap(a => a[1]).sort(), files.map((_, i) => 1000 + i));
+  assert.ok(r.changes.every(c => c.type === (c.issue % 2 ? 'bugfix' : 'feature')));
+  // the query: an issue or a pull request, its labels, the repository's owner and name quoted
+  assert.equal(labelsQuery([7], 'o/n'), 'query { repository(owner: "o", name: "n") { i7: issueOrPullRequest(number: 7) { ... on Issue { labels(first: 20) { nodes { name } } } ... on PullRequest { labels(first: 20) { nodes { name } } } } } }');
 });
 
 test('a release build has no Development menu: the changes only on a development build, version.json without them (#707)', () => {

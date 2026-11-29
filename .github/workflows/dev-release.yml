@@ -69,9 +69,12 @@ jobs:
           else
             gh api -X POST "repos/$GH_REPO/git/refs" -f ref=refs/tags/dev -f sha="$GITHUB_SHA" >/dev/null
           fi
-          if gh release view dev >/dev/null 2>&1; then
+          # (created only when there is none: another failure of the view, the API's rate limit, #6119, is the step's)
+          if view=$(gh release view dev --json tagName 2>&1); then
             gh release edit dev --prerelease --title "Development build" --notes-file notes.md
             gh release upload dev out/* --clobber
-          else
+          elif [[ "$view" == *"release not found"* ]]; then
             gh release create dev out/* --prerelease --title "Development build" --notes-file notes.md
+          else
+            echo "::error::gh release view dev: $view"; exit 1
           fi
