@@ -103,3 +103,5 @@
    document, its status line last */
 .sys-sim-doc { display: flex; flex-direction: column; height: 100%; }
 .sys-sim-doc .sys-sim-host { flex: 1; }
+/* a bench's cable (#6328): drawn as a link, a ribbon's double line, its edits the bench's */
+.system-editor .sys-link.cable .sys-link-line { stroke-width: 4; stroke: color-mix(in srgb, var(--asm-accent) 55%, var(--asm-fg)); }

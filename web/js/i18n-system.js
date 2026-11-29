@@ -95,7 +95,7 @@ export const SYSTEM_PT = {
   'Simulation Properties': 'Propriedades da Simulação', 'The nodes Simulate System runs:': 'Os nós que Simular o Sistema corre:',
   'Run time (ms):': 'Tempo de execução (ms):', 'Stimulus file:': 'Ficheiro de estímulos:',
   // (the Emulate task's tree of a System, #5581: web/js/system-emulate-ui.js)
-  'Create Assembly': 'Criar Montagem', 'View/Edit Assembly': 'Ver/Editar Montagem', 'Emulate Node': 'Emular o Nó', 'Emulation Properties…': 'Propriedades da Emulação…', 'Emulation Properties': 'Propriedades da Emulação',
+  'Open Bench': 'Abrir a Bancada', 'Create Assembly': 'Criar Montagem', 'View/Edit Assembly': 'Ver/Editar Montagem', 'Emulate Node': 'Emular o Nó', 'Emulation Properties…': 'Propriedades da Emulação…', 'Emulation Properties': 'Propriedades da Emulação',
   'The nodes Emulate System runs:': 'Os nós que Emular o Sistema corre:',
   'Emulate System': 'Emular o Sistema',
   'Terminals': 'Terminais', '☰ Terminals': '☰ Terminais', 'Show / hide the terminals panel': 'Mostrar / ocultar o painel dos terminais',
@@ -147,6 +147,8 @@ export const SYSTEM_PT_PATTERNS = [
   [/^'([^']*)' is not a cable's end: node\.interface$/, "'$1' não é uma ponta de cabo: nó.interface"],
   [/^the System has a link named (\S+)$/, 'o Sistema tem uma ligação chamada $1'],
   [/^(\S+): a node of the System, its (.+) \((\S+), labelled (\S+)\)$/, (m, id, title, part, lab) => `${id}: um nó do Sistema, a sua ${t(title)} (${part}, com a etiqueta ${lab})`],
+  [/^(\S+) is a cable of the bench (\S*): delete it there$/, '$1 é um cabo da bancada $2: apague-o lá'],
+  [/^Open the bench (\S+), where the cable is edited$/, 'Abrir a bancada $1, onde o cabo se edita'],
   [/^no node '([^']+)' in the System$/, "nenhum nó '$1' no Sistema"],
   [/^(\S+): no interface '([^']+)'$/, "$1: nenhuma interface '$2'"],
   [/^Cable: from (\S+); now click the other board$/, 'Cabo: de $1; agora clique na outra placa'],

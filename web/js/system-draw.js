@@ -1,7 +1,8 @@
 // The System editor's drawing (#4700, web/js/system-editor.js): a System project's System drawn on its SVG, the
 // nodes as boxes (their id, what they are: an FPGA node's module and board, a microcontroller's board and firmware, a
 // serial terminal), each interface a row with its pin dot on the side of the node it is linked to, the links between
-// the dots (a UART's line, GPIO's dashed), the link being drawn; the view's transform and the status line's counts.
+// the dots (a UART's line, GPIO's dashed; a bench's cable, #6328, as a link, its class cable), the link being drawn; the
+// view's transform and the status line's counts.
 import { mcuBoard } from '/core/system-doc.js';
 import { BOARDS } from '/core/devices.js';
 import { sv } from './dom.js';
@@ -24,14 +25,16 @@ const ifaceText = f => (f.kind === 'mqtt' ? `${f.name} · MQTT` : f.kind === 'ua
 
 /** { applyView, render, toWorld, dotOf } of mountSystemEditor (M(), sel(), linkFrom(), drag(), view(): its values). */
 export function mountSystemDraw(ctx) {
-  const { M, sel, linkFrom, drag, view, svg, world, zoomLbl, info, delBtn, renderSide, destroyed } = ctx;
+  const { M, sel, linkFrom, drag, view, svg, world, zoomLbl, info, delBtn, renderSide, destroyed, cables = () => [] } = ctx;
+  // (the links drawn: the System's own, then its benches' cables, #6328: drawn as links, a cable's own edits the bench's)
+  const links = () => [...M().links, ...cables().filter(c => !M().links.some(l => l.id === c.id)).map(c => ({ ...c, cable: true }))];
   const toWorld = (cx, cy) => { const r = svg.getBoundingClientRect(); return { x: (cx - r.left - view().tx) / view().k, y: (cy - r.top - view().ty) / view().k }; };
   const applyView = () => { world.setAttribute('transform', `translate(${view().tx},${view().ty}) scale(${view().k})`); zoomLbl.textContent = `${Math.round(view().k * 100)}%`; };
   const nodeOf = id => M().nodes.find(n => n.id === id);
   // the other end's node of an interface's link (its dot on that side), or null
   const towards = (n, f) => {
     const end = `${n.id}.${f.name}`;
-    const l = M().links.find(x => x.a === end || x.b === end);
+    const l = links().find(x => x.a === end || x.b === end);
     return l ? nodeOf((l.a === end ? l.b : l.a).split('.')[0]) : null;
   };
   /** An interface's dot ({ x, y }): on the side of the node it is linked to (the right when it is not linked). */
@@ -46,14 +49,14 @@ export function mountSystemDraw(ctx) {
     applyView();
     world.replaceChildren();
     const s = sel();
-    for (const l of M().links) {
+    for (const l of links()) {
       const p = endDot(l.a), q = endDot(l.b);
       if (!p || !q) continue;
       const bend = Math.max(40, Math.abs(q.x - p.x) / 2);
       const d = `M${p.x},${p.y} C${p.x + (p.left ? -bend : bend)},${p.y} ${q.x + (q.left ? -bend : bend)},${q.y} ${q.x},${q.y}`;
-      const isSel = s?.kind === 'link' && s.id === l.id;
+      const isSel = s?.kind === (l.cable ? 'cable' : 'link') && s.id === l.id;
       const mid = { x: (p.x + q.x) / 2, y: (p.y + q.y) / 2 - 6 };
-      world.append(sv('g', { class: `sys-link ${l.kind}${isSel ? ' sel' : ''}`, 'data-kind': 'link', 'data-id': l.id },
+      world.append(sv('g', { class: `sys-link ${l.kind}${l.cable ? ' cable' : ''}${isSel ? ' sel' : ''}`, 'data-kind': l.cable ? 'cable' : 'link', 'data-id': l.id },
         sv('path', { d, class: 'sys-link-hit' }), sv('path', { d, class: 'sys-link-line' }),
         sv('text', { x: mid.x, y: mid.y, 'text-anchor': 'middle', class: 'sys-link-name' }, l.id)));
     }
@@ -80,7 +83,7 @@ export function mountSystemDraw(ctx) {
     renderSide();
     delBtn.disabled = !s;
     const c = (k, one, many) => `${k} ${k === 1 ? one : many}`;
-    info.set([{ text: `${c(M().nodes.length, 'node', 'nodes')} · ${c(M().links.length, 'link', 'links')}`, cls: 'asm-info' }]);
+    info.set([{ text: `${c(M().nodes.length, 'node', 'nodes')} · ${c(links().length, 'link', 'links')}`, cls: 'asm-info' }]);
   }
   return { applyView, render, toWorld, dotOf };
 }

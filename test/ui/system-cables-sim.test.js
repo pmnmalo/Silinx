@@ -37,3 +37,34 @@ uiTest('#6328 Try it on a System whose UART is a bench\'s cable: the cable\'s wi
   assert.equal(caps.length, 2);
   assert.match(caps[0], /^c1_u1: u1\.D1 → u2\.D0 · 9600 8N1 · \d+ B$/);
 });
+
+uiTest('#6328 the System editor draws a bench\'s cable as a link: selected, its ends, Open Bench; Delete says it is the bench\'s; Portuguese', E, async (page) => {
+  await makeProject(env, { name: 'CableView', template: 'uart', files: { 'uart_avr.sys.json': SYS, 'bench/bench.circ.json': BENCH, 'fw/echo.hex': intelHex(echoProgram()) } });
+  const pj = await env.server.api('GET', '/api/projects/CableView');
+  delete pj.fileTree;
+  await env.server.api('PUT', '/api/projects/CableView', { ...pj, profile: 'system', board: null, constraints: null, top: null });
+  await page.openProject('CableView');
+  await page.leftTab('design');
+  await page.waitFor(() => [...document.querySelectorAll('#hier .row .badge')].some((b) => b.textContent === 'System'), [], { what: 'the System\'s row' });
+  await page.click('#hier .row .badge', { text: 'System' });
+  await page.waitFor((ed) => document.querySelector(`${ed} .sys-link.cable[data-id=c1]`), [ED], { what: 'the cable drawn' });
+  assert.deepEqual(await page.eval((ed) => { const g = document.querySelector(`${ed} .sys-link.cable[data-id=c1]`); return [g.dataset.kind, g.classList.contains('uart'), g.querySelector('.sys-link-name').textContent]; }, ED), ['cable', true, 'c1']);
+  assert.match(await page.eval((ed) => document.querySelector(`${ed}`).closest('.doc').querySelector('.asm-info')?.textContent ?? '', ED), /3 nodes · 1 link/);
+  // (selected: its ends, Open Bench)
+  await page.eval(() => window.Silinx.active.systemEditor.select({ kind: 'cable', id: 'c1' }));
+  await page.waitFor((ed) => document.querySelector(`${ed} .asm-side h3`)?.textContent === 'Cable c1', [ED], { what: 'its Properties' });
+  assert.equal(await page.eval((ed) => document.querySelector(`${ed} .sys-ends`).textContent, ED), 'UART: u1.Serial ↔ u2.Serial');
+  // (Delete: the bench's, said; nothing removed)
+  await page.eval((ed) => document.querySelector(ed).focus(), ED);
+  await page.key('Delete');
+  await page.waitConsole(/c1 is a cable of the bench bench\/bench\.circ\.json: delete it there$/m);
+  assert.ok(await page.eval((ed) => !!document.querySelector(`${ed} .sys-link.cable[data-id=c1]`), ED));
+  try {
+    await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
+    await page.waitFor((ed) => [...document.querySelectorAll(`${ed} .asm-side button`)].some((b) => b.textContent.trim() === 'Abrir a Bancada'), [ED], { what: 'Portuguese' });
+  } finally {
+    await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en'));
+  }
+  await page.eval((ed) => [...document.querySelectorAll(`${ed} .asm-side button`)].find((b) => b.textContent.trim() === 'Open Bench').click(), ED);
+  await page.waitFor(() => window.SilinxApp.S.active?.title === 'bench.circ.json', [], { what: 'the bench opened' });
+});
