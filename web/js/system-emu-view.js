@@ -196,7 +196,9 @@ export function mountSystemEmulator(host, opts) {
     if (destroyed) return null;
     if (r.error) { say(`ERROR: Emulate System: ${r.error}`, 'error'); info.set([]); return null; }
     ready = r; boards = emulationBoards(r.system ?? opts.system(), r.inputs); saidLog = 0; clock.now = 0;   // (its nodes' pins read, #5581)
-    say(`Emulate System: ${r.nodes.join(', ')} ready, ${boards.length} board(s).`);
+    // (the System's nodes: not a board's own USB serial terminal, a node of the scheduler, <id>_usb, #5885, #6201)
+    const ids = new Set(((r.system ?? opts.system())?.nodes || []).map(nd => nd.id));
+    say(`Emulate System: ${r.nodes.filter(id => ids.has(id)).join(', ')} ready, ${boards.length} board(s).`);
     for (const [id, b] of Object.entries(r.engines ?? {})) say(`Emulate System: ${esp32EngineText(id, b)}.`);   // (#5658)
     const st = await r.run(0);
     report = st.report; shown = st.boards || {};
