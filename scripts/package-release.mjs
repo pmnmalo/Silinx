@@ -30,9 +30,10 @@ const out = path.resolve(opt('out', path.join(root, 'out')));
 const appOnly = argv.includes('--app-only');
 const run = (cmd, args, cwd) => execFileSync(cmd, args, { cwd, stdio: ['ignore', 'inherit', 'inherit'], shell: process.platform === 'win32' && cmd === 'npm' });
 
-/** The tracked files the app never reads, left out of the zip: the device measurements (#3, #1541), the tests (#2329).
+/** The tracked files the app never reads, left out of the zip: the device measurements (#3, #1541), the tests (#2329), the
+ *  repository's own research (research/: the ink models, the synthesis's measurements, records; nothing reads it, #6232).
  *  (The README's and the guide's pictures stay: the guide read offline, #4556.) */
-const NOT_RELEASED = /^(packages\/silinx-fpga\/research\/s3e-device\/data|test|packages\/silinx-fpga\/test)\//;
+const NOT_RELEASED = /^(packages\/silinx-fpga\/research\/s3e-device\/data|test|packages\/silinx-fpga\/test|research)\//;
 
 const NEXTPNR_PACKAGES = ['@silinx/nextpnr-himbaechel-spartan3e', '@silinx/nextpnr-himbaechel-spartan6', '@silinx/nextpnr-himbaechel-xc7'];
 
