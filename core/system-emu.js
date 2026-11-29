@@ -21,6 +21,7 @@ import { partDef, sensePin } from './circuit-parts.js';
 import { explorerBoard, explorerState, setExplorerInput } from './system-emu-explorer.js';
 import { headerInputs, setHeaderPin } from './system-emu-pins.js';
 import { engineOf } from './system-contract.js';
+import { nodeKindOf } from './system-kinds.js';
 
 // a netlist's top's ports: [{ name, dir, width }]
 function portsOf(netlist) {
@@ -40,49 +41,52 @@ export const pinOf = b => (b.sig.t.w === 1 ? b.port : `${b.port}[${b.pos}]`);
  * (switches, buttons, a DIP switch's levers: `S1`, `DIP1:2`; its clocks tick themselves).
  */
 export function emulationBoards(sys, inputs) {
-  const out = [];
   // (driven by a link, or held at 0, its link cut, #5581: not a switch of its board)
   const driven = new Set([...inputs.plan.wires.map(w => w.to), ...(inputs.plan.idle ?? []).filter(i => i.held).map(i => `${i.node}.${i.pin}`)]);
   // (a wire's either end: not a header pin to drive, #5885)
   const used = new Set([...driven, ...inputs.plan.wires.map(w => w.from)]);
-  for (const n of sys.nodes) {
-    if (n.kind === 'circuit') {
-      const c = inputs.plan.circuits?.find(x => x.id === n.id);
-      if (!c) continue;
-      const ins = c.model.parts.flatMap(p => partInputs(p).filter(x => x.kind !== 'clock').map((x, i, all) => ({ pin: all.length > 1 ? `${p.id}:${x.index + 1}` : p.id, part: p.id, index: x.index, kind: x.kind })));
-      // (a temperature sensor's temperature, #5342: its id, a value in °C)
-      for (const p of c.model.parts.filter(x => x.type === 'lm75')) ins.push({ pin: p.id, part: p.id, index: 0, kind: 'temp' });
-      // (what a part senses, #5456: an ultrasonic sensor's distance, its id, a value in its unit)
-      for (const p of c.model.parts) for (const x of partDef(p.type)?.sense ?? []) ins.push({ pin: sensePin(p, x), part: p.id, index: 0, kind: 'sense', prop: x.prop });
-      out.push({ id: n.id, kind: 'circuit', model: c.model, inputs: ins, outputs: [] });
-      continue;
-    }
-    if (n.kind === 'mcu') {
-      const b = mcuBoard(n.board);
-      // (its header pins no wire uses: inputs, held or floating, #5885; `header`: its pins its only inputs, the Explorer's its buttons too)
-      const ins = b ? headerInputs(n, b, used) : [];
-      // (an Arduino's; an Explorer 16/32's, its LEDs, buttons, potentiometer and LCD: core/system-emu-explorer.js, #5484)
-      if (b?.arch === 'avr') out.push({ id: n.id, kind: 'mcu', board: b, header: true, inputs: ins, outputs: b.pins.filter(p => !/^A[67]$/.test(p)), led: 'D13' });
-      else if (b?.arch === 'pic24') out.push(explorerBoard(n, b, driven, used));
-      // (an ESP32 DevKitC's pins, #5495: no LED of its program's)
-      else if (b?.arch === 'esp32') out.push({ id: n.id, kind: 'mcu', board: b, header: true, inputs: ins, outputs: [...b.pins], led: null });
-      // (a Pico's pins and its LED on GP25; a Pico W's LED is its wireless chip's, not one of its pins, #5909)
-      else if (b?.arch === 'rp2040') out.push({ id: n.id, kind: 'mcu', board: b, header: true, inputs: ins, outputs: [...b.pins], led: b.id === 'pico' ? 'GP25' : null });
-      continue;
-    }
-    if (n.kind !== 'fpga' || !n.board || !inputs.netlists[n.id]) continue;
+  // (each node's board by its kind, core/system-kinds.js, #6197: none for a terminal, a broker)
+  return sys.nodes.map(n => EMU_BOARDS[kindId(n)]?.(n, { inputs, driven, used })).filter(Boolean);
+}
+
+// a node's kind's id, null for one of no kind (its run says why)
+const kindId = n => { try { return nodeKindOf(n).id; } catch { return null; } };
+
+/** Each node kind's emulated board: (node, { inputs, driven, used }) → its board, or null. A microcontroller's header
+ *  pins no wire uses are its inputs, held or floating (#5885: `header`, its pins its only inputs, the Explorer's its
+ *  buttons too). */
+const EMU_BOARDS = {
+  circuit(n, { inputs }) {
+    const c = inputs.plan.circuits?.find(x => x.id === n.id);
+    if (!c) return null;
+    const ins = c.model.parts.flatMap(p => partInputs(p).filter(x => x.kind !== 'clock').map((x, i, all) => ({ pin: all.length > 1 ? `${p.id}:${x.index + 1}` : p.id, part: p.id, index: x.index, kind: x.kind })));
+    // (a temperature sensor's temperature, #5342: its id, a value in °C)
+    for (const p of c.model.parts.filter(x => x.type === 'lm75')) ins.push({ pin: p.id, part: p.id, index: 0, kind: 'temp' });
+    // (what a part senses, #5456: an ultrasonic sensor's distance, its id, a value in its unit)
+    for (const p of c.model.parts) for (const x of partDef(p.type)?.sense ?? []) ins.push({ pin: sensePin(p, x), part: p.id, index: 0, kind: 'sense', prop: x.prop });
+    return { id: n.id, kind: 'circuit', model: c.model, inputs: ins, outputs: [] };
+  },
+  // (an Arduino's)
+  'mcu:avr': (n, { used }) => { const b = mcuBoard(n.board); return { id: n.id, kind: 'mcu', board: b, header: true, inputs: headerInputs(n, b, used), outputs: b.pins.filter(p => !/^A[67]$/.test(p)), led: 'D13' }; },
+  // (an Explorer 16/32's, its LEDs, buttons, potentiometer and LCD: core/system-emu-explorer.js, #5484)
+  'mcu:pic24': (n, { driven, used }) => explorerBoard(n, mcuBoard(n.board), driven, used),
+  // (an ESP32 DevKitC's pins, #5495: no LED of its program's)
+  'mcu:esp32': (n, { used }) => { const b = mcuBoard(n.board); return { id: n.id, kind: 'mcu', board: b, header: true, inputs: headerInputs(n, b, used), outputs: [...b.pins], led: null }; },
+  // (a Pico's pins and its LED on GP25; a Pico W's LED is its wireless chip's, not one of its pins, #5909)
+  'mcu:rp2040': (n, { used }) => { const b = mcuBoard(n.board); return { id: n.id, kind: 'mcu', board: b, header: true, inputs: headerInputs(n, b, used), outputs: [...b.pins], led: b.id === 'pico' ? 'GP25' : null }; },
+  fpga(n, { inputs, driven }) {
+    if (!n.board || !inputs.netlists[n.id]) return null;
     const r = resolveBoard(n.board, { variant: n.variant });
-    if (!r) continue;
+    if (!r) return null;
     const assignments = Object.fromEntries(Object.entries(n.pins || {}).map(([k, loc]) => [k, { loc }]));
     const wiring = boardWiring({ ports: portsOf(inputs.netlists[n.id]).map(portOf), assignments, board: r });
     const ins = wiring.bits.filter(b => b.dir === 'in' && (b.kind === 'sw' || b.kind === 'btn') && !driven.has(`${n.id}.${pinOf(b)}`) && !driven.has(`${n.id}.${b.port}`));
     const outs = wiring.bits.filter(b => b.dir === 'out' && ['led', 'seg', 'dp', 'an'].includes(b.kind));
-    out.push({ id: n.id, kind: 'fpga', board: wiring.board, wiring,
+    return { id: n.id, kind: 'fpga', board: wiring.board, wiring,
       inputs: ins.map(b => ({ pin: pinOf(b), kind: b.kind, res: b.res.name, idx: b.idx, activeLow: !!b.res.extra?.activeLow })),
-      outputs: [...new Set(outs.map(pinOf))] });
-  }
-  return out;
-}
+      outputs: [...new Set(outs.map(pinOf))] };
+  },
+};
 
 /** The inputs with each FPGA board's outputs compiled watched too (systemFromInputs then builds them so). */
 export function withBoards(inputs, boards) {

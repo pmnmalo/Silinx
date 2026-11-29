@@ -20,7 +20,7 @@ import { lookahead } from './system-links.js';
 import { nodePs } from './zynq-ps-clocks.js';
 import { psPlPlan } from './system-ps-pl.js';
 import { usbSerialPlan, usbSimNode } from './system-usb-serial.js';
-import { nodeKind, nodeKindOf, createNode } from './system-kinds.js';
+import { nodeKind, nodeKindOf, createNode, psNodeId } from './system-kinds.js';
 import { circuitNodePins, circuitLatency } from './system-circuit.js';
 
 const CLOCK_NAME = /^(clk|clock|mclk|sys_?clk|clk_?in)$/i;
@@ -47,8 +47,7 @@ export function fpgaClock(node, ports = []) {
   return { port, period, hz: Math.round(1e12 / period) };
 }
 
-/** A Zynq FPGA node's PS, a node of the run of its own (#4689): its name. */
-export const psNodeId = id => `${id}_ps`;
+export { psNodeId } from './system-kinds.js';   // (a Zynq FPGA node's PS, a node of the run of its own, #4689: its name)
 
 // a link's end: its node, its interface and the node's pins for it ({ tx, rx } a UART's; pins a GPIO's)
 function endOf(sys, end) {

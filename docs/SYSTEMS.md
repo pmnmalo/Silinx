@@ -106,7 +106,8 @@ behind the contract, with its notes: `compiledContract`, `eventContract`, `avrCo
 through its kind (`core/system-build.js`, #6189), each kind registered once (`core/system-kinds.js`, #6183:
 `NODE_KIND_LIST`, one kind per node kind or microcontroller architecture, its `create`, what pulls its pins, how its
 state is saved: its inputs replayed, its engine's own, or a refusal, the ESP32's and the Zynq PS's engines in Workers of
-their own); an unknown kind or board is an error. The PIC24's and the RP2040's nodes are their factories'; the others are
+their own; its engines' `load`, #6197; the System Emulator's board of each kind, `core/system-emu.js`); an unknown kind
+or board is an error. The PIC24's and the RP2040's nodes are their factories'; the others are
 `AdapterNode`s, an adapter behind the contract that the scheduler still drives as its adapter, its inputs and controls
 (a terminal's typed bytes, a circuit's switches) kept for a replay; a node's views are read through its engine
 (`engineOf`). Every node of the System examples is saved mid-run and restored to the same end
