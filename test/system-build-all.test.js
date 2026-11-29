@@ -152,7 +152,7 @@ test('#5489 MCP: run_process build (a node, or every one); its refusals; an untr
   assert.deepEqual(r.data.errors, []);
   assert.ok(r.text.includes('Process "build" of <node uno> completed successfully (its nodes\' toolchains).'), r.text);
   assert.ok(r.data.log.includes('Build: 1 node(s) built (uno), 0 failed, 1 left as they were (fpga).'), r.data.log.join('\n'));
-  await assert.rejects(tool('run_process').run({ project: 'mc', process: 'build', node: 'uno', toolchain: 'ise' }), { message: 'toolchain: a System is built by its nodes\' own (the Silinx toolchain, arduino-cli)' });
+  await assert.rejects(tool('run_process').run({ project: 'mc', process: 'build', node: 'uno', toolchain: 'ise' }), { message: 'toolchain: a System is built by its nodes\' own (an FPGA\'s by the Silinx toolchain, a microcontroller\'s firmware by its own compiler: Silinx\'s avr-gcc or arduino-cli, Silinx\'s AVR assembler, XC16, silinx-pic24\'s assembler)' });
   await assert.rejects(tool('run_process').run({ project: 'mc', process: 'build', node: 'nope' }), { message: 'no node \'nope\' to build in the System of \'mc\' (fpga, uno)' });
 
   // (an untrusted project: its compiler not run, said; the node failed)
