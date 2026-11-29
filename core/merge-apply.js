@@ -77,13 +77,18 @@ async function applyLocked(projects, name, contribution, resolve) {
   if (!changes) return { ...p, written: [], removed: [], taken: [], regenerated: [], untrusted: false, unchanged: true };
   // (what the project was, for Undo Merge)
   await projects.backup.set(name, { at: new Date().toISOString(), json: mine.json, files: mine.files });
-  for (const [path, text] of Object.entries(m.write)) await projects.write(name, path, text);
-  for (const path of m.remove) await projects.remove(name, path);
-  if (m.taken.includes('silinx.json')) await projects.saveJson(name, { ...m.json, name: mine.json.name, ...(mine.json.id ? { id: mine.json.id } : {}), ...(mine.json.origin ? { origin: mine.json.origin } : {}) });
-  const regenerated = [];
-  for (const d of m.regenerate) { const r = await projects.regenerate(name, d); for (const f of [r?.written, r?.removed]) if (f) regenerated.push(f); }
+  // (untrusted before its first write, #6239: a merge that stops halfway leaves the contribution's files it wrote in an
+  // untrusted project; marked again once its description, when taken, is written whole)
   const untrusted = m.taken.length > 0;
   if (untrusted) await projects.markMerged(name);
+  for (const [path, text] of Object.entries(m.write)) await projects.write(name, path, text);
+  for (const path of m.remove) await projects.remove(name, path);
+  if (m.taken.includes('silinx.json')) {
+    await projects.saveJson(name, { ...m.json, name: mine.json.name, ...(mine.json.id ? { id: mine.json.id } : {}), ...(mine.json.origin ? { origin: mine.json.origin } : {}) });
+    await projects.markMerged(name);
+  }
+  const regenerated = [];
+  for (const d of m.regenerate) { const r = await projects.regenerate(name, d); for (const f of [r?.written, r?.removed]) if (f) regenerated.push(f); }
   const after = await projects.read(name);
   const b = await projects.backup.get(name);
   await projects.backup.set(name, { ...b, after: await projectRev(after.json, after.files) });
