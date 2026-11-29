@@ -137,8 +137,16 @@ const NODE_BASE = { 'arduino-uno': 'uno', 'arduino-nano': 'nano', 'esp32-devkitc
  */
 export function placeBoard(m, sys, partId, { defOf, addNode, freeId, bench = null }) {
   const p = (m.parts ?? []).find((x) => lc(x.id) === lc(partId)), d = p && defOf(p.type);
-  if (!p || d?.kind !== 'board') return null;
+  if (!p || (d?.kind !== 'board' && d?.kind !== 'node')) return null;
   const named = sys.nodes.find((n) => lc(n.id) === lc(p.label || p.id));
+  // (a Terminal or an MQTT broker, #6433: a node of its kind, its id the label's when free, else term or broker)
+  if (d.kind === 'node') {
+    if (named?.kind === d.node) return null;
+    const x = Math.max(-300, ...sys.nodes.map((n) => n.x ?? 0)) + 300;
+    const r = addNode(sys, { kind: d.node, id: freeId(sys, p.label && !named ? p.label : d.node === 'terminal' ? 'term' : 'broker'), x, y: 0 });
+    if (r.error) return r;
+    return { model: { ...m, parts: m.parts.map((q) => (q === p ? { ...q, label: r.id } : q)) }, system: r.system, id: r.id };
+  }
   if (named && named.board === d.board) return null;
   const mcu = !!mcuBoard(d.board), want = p.label && !named ? p.label : NODE_BASE[d.board] ?? (mcu ? 'mcu' : 'fpga');
   // (beside the System's other nodes in its diagram)

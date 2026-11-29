@@ -22,6 +22,8 @@ import { systemsOn } from '/core/build-channel.js';
 const GROUPS = [['Breadboards', ['breadboard-half', 'breadboard-full']], ['Power', ['supply', 'pull-up', 'pull-down']],
   // (the boards, #5215: an Arduino, an FPGA board, with their real pins)
   ['Boards', PART_ORDER.filter((t) => PARTS[t].kind === 'board')],
+  // (a System's instruments, #6433: a Terminal, an MQTT broker, each a node)
+  ['Instruments', PART_ORDER.filter((t) => PARTS[t].kind === 'node')],
   // (the shields, #6321: placed on a board, its header's pins theirs)
   ['Shields', PART_ORDER.filter((t) => PARTS[t].kind === 'shield')],
   ['Inputs', ['logic-switch', 'button', 'spdt', 'dip-4', 'dip-8', 'keypad-4x4', 'rotary-encoder', 'clock', 'lm75', 'hc-sr04', 'hc-sr501', 'dht11', 'dht22']], ['Outputs', ['led', 'seg7-cc', 'seg7-ca', 'led-bar-10', 'buzzer', 'servo-sg90', 'stepper-28byj48', 'sd-card', 'lcd-1602', 'oled-ssd1306', 'probe']],
@@ -235,7 +237,7 @@ export function mountCircuitParts({ root, tool, setTool, importKicad = null, bro
     const mine = projectParts().map((d) => d.type);
     for (const [title, types] of [...GROUPS, ...(mine.length ? [['KiCad parts (project)', mine]] : [])]) {
       // (the boards, #5215: the Systems', not in a release yet, #5202)
-      const its = types.filter((t) => partDef(t).kind !== 'board' || systemsOn()).filter((t) => !q || foldText(`${t} ${partDef(t).title} ${tr(partDef(t).title)} ${partDef(t).chip || ''} ${partDef(t).kicad?.value || ''} ${partDef(t).kicad?.description || ''} ${partDef(t).kicad ? functionTextOf(kicadFunction(partDef(t))) : ''}`).includes(q));
+      const its = types.filter((t) => !['board', 'node'].includes(partDef(t).kind) || systemsOn()).filter((t) => !q || foldText(`${t} ${partDef(t).title} ${tr(partDef(t).title)} ${partDef(t).chip || ''} ${partDef(t).kicad?.value || ''} ${partDef(t).kicad?.description || ''} ${partDef(t).kicad ? functionTextOf(kicadFunction(partDef(t))) : ''}`).includes(q));
       if (!its.length) continue;
       const open = !folded.has(title) || q;
       rows.push(h('div', { class: `circ-lib-title${open ? ' open' : ''}`, onclick: () => { if (folded.has(title)) folded.delete(title); else folded.add(title); renderParts(); } },

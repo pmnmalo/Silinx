@@ -13,6 +13,8 @@ export { NODE_PROPS, INSTRUMENT_PARTS, partNodeKind, partNodeProps } from './sys
 const lc = (s) => String(s ?? '').toLowerCase();
 // the diagram's place of a node: its part's on the bench, in the System diagram's pixels
 const SCALE = 20;
+/** Whether a part (`d` its definition) is a System's node: a board, or an instrument (a Terminal, an MQTT broker). */
+export const isNodePart = (d) => d?.kind === 'board' || d?.kind === 'node';
 
 /** The node id of a bench at `path`: its folder's name (`bench/bench.circ.json`: bench; a Board project's
  *  `shield/shield.circ.json`: shield), or `bench`. */

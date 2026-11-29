@@ -148,7 +148,7 @@ export const SYSTEM_PT_PATTERNS = [
   [/^(\S+): its board is not on the bench \(a board part labelled (\S+)\)$/, '$1: a sua placa não está na bancada (uma peça placa com a etiqueta $2)'],
   [/^'([^']*)' is not a cable's end: node\.interface$/, "'$1' não é uma ponta de cabo: nó.interface"],
   [/^the System has a link named (\S+)$/, 'o Sistema tem uma ligação chamada $1'],
-  [/^(\S+): a node of the System, its (.+) \((\S+), labelled (\S+)\)$/, (m, id, title, part, lab) => `${id}: um nó do Sistema, a sua ${t(title)} (${part}, com a etiqueta ${lab})`],
+  [/^(\S+): a node of the System, its (.+) \((\S+), labelled (\S+)\)$/, (m, id, title, part, lab) => `${id}: um nó do Sistema, ${/^(Terminal|Broker MQTT)$/.test(t(title)) ? 'o seu' : 'a sua'} ${t(title)} (${part}, com a etiqueta ${lab})`],   // (a Terminal, a broker: #6433)
   [/^(\S+) is a cable of the bench (\S*): delete it there$/, '$1 é um cabo da bancada $2: apague-o lá'],
   [/^(\S+) is a board of the bench (\S*): delete it there$/, '$1 é uma placa da bancada $2: apague-a lá'],
   [/^Open the bench (\S+), where the cable is edited$/, 'Abrir a bancada $1, onde o cabo se edita'],

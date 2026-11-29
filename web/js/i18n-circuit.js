@@ -196,9 +196,15 @@ export const CIRCUIT_PT = {
   'Shows the level of the net its tip touches: H (1), L (0), – (open) or X (unknown). Not a port of the HDL.':
     'Mostra o nível da rede em que a sua ponta toca: H (1), L (0), – (no ar) ou X (desconhecido). Não é uma porta do HDL.',
   'a wire joins two different places': 'um fio liga dois sítios diferentes',   // (#5164)
+  // (a System's instruments, #6433)
+  "A computer's serial terminal, a node of the System: a cable joins its UART to a board's (its baud rate and frame the cable's); what the board sends shows in its window, what you type is sent. Its TX and RX the end of its USB-serial cable.":
+    'O terminal série de um computador, um nó do Sistema: um cabo liga a sua UART à de uma placa (a velocidade e a trama são as do cabo); o que a placa envia aparece na sua janela, o que escreve é enviado. O seu TX e o seu RX são a ponta do seu cabo USB-série.',
+  'An MQTT broker, a node of the System: the boards whose MQTT interface names it publish and subscribe through it, a network (no cable). No pins.':
+    'Um broker MQTT, um nó do Sistema: as placas cuja interface MQTT o nomeia publicam e subscrevem através dele, uma rede (sem cabo). Sem pinos.',
+  Instruments: 'Instrumentos',
 };
 // the parts' titles (core/circuit-parts.js, core/circuit-ics.js)
-const TITLE = { 'Multi-function Shield': 'Shield multifunções', 'Arduino Uno': 'Arduino Uno', 'Arduino Nano': 'Arduino Nano', 'ESP32 DevKitC': 'ESP32 DevKitC', 'Digilent Basys2': 'Digilent Basys2', 'Digilent Nexys2': 'Digilent Nexys2', 'Digilent Zybo Z7': 'Digilent Zybo Z7',
+const TITLE = { 'Multi-function Shield': 'Shield multifunções', 'Arduino Uno': 'Arduino Uno', 'Arduino Nano': 'Arduino Nano', 'ESP32 DevKitC': 'ESP32 DevKitC', 'Digilent Basys2': 'Digilent Basys2', 'Digilent Nexys2': 'Digilent Nexys2', 'Digilent Zybo Z7': 'Digilent Zybo Z7', Terminal: 'Terminal', 'MQTT broker': 'Broker MQTT',
   'Half breadboard': 'Meia placa de ensaio', 'Full breadboard (its rails split in the middle)': 'Placa de ensaio inteira (as linhas de alimentação cortadas ao meio)',
   'Power supply (+5 V, GND)': 'Fonte de alimentação (+5 V, GND)', 'Logic switch': 'Interruptor lógico',
   'Push button (momentary, normally open)': 'Botão de pressão (momentâneo, normalmente aberto)', 'Slide switch (SPDT)': 'Comutador deslizante (SPDT)',

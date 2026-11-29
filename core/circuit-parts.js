@@ -13,7 +13,7 @@ import { SHIFT_ICS } from './circuit-model-shift.js';
 import { DECODER_ICS } from './circuit-model-decoders.js';
 import { MUX_ICS } from './circuit-model-mux.js';
 import { MEMORY_ICS } from './circuit-model-memory.js';
-import { BOARD_PARTS } from './circuit-boards.js';
+import { BOARD_PARTS, INSTRUMENTS } from './circuit-boards.js';
 import { SHIELDS } from './circuit-shields.js';
 import { LCD_1602 } from './circuit-lcd.js';
 import { LM75 } from './circuit-lm75.js';
@@ -131,10 +131,10 @@ const OTHERS = [
 ];
 
 // ------------------------------------------------------------------ the library
-export const PARTS = Object.fromEntries([...OTHERS, ...BOARD_PARTS, ...SHIELDS, ...ICS, ...MSI, ...SEQ, ...MODEL_ICS, ...COUNTER_ICS, ...SHIFT_ICS, ...DECODER_ICS, ...MUX_ICS, ...MEMORY_ICS].map((d) => [d.type, d]));
-/** The order of the library (the side panel's, circuit_parts'): the parts as written, the boards (#5215), the shields (#6321),
- *  then the ICs. */
-export const PART_ORDER = [...OTHERS, ...BOARD_PARTS, ...SHIELDS, ...ICS, ...MSI, ...SEQ, ...MODEL_ICS, ...COUNTER_ICS, ...SHIFT_ICS, ...DECODER_ICS, ...MUX_ICS, ...MEMORY_ICS].map((d) => d.type);
+export const PARTS = Object.fromEntries([...OTHERS, ...BOARD_PARTS, ...INSTRUMENTS, ...SHIELDS, ...ICS, ...MSI, ...SEQ, ...MODEL_ICS, ...COUNTER_ICS, ...SHIFT_ICS, ...DECODER_ICS, ...MUX_ICS, ...MEMORY_ICS].map((d) => [d.type, d]));
+/** The order of the library (the side panel's, circuit_parts'): the parts as written, the boards (#5215), the instruments that
+ *  are a System's nodes (#6433), the shields (#6321), then the ICs. */
+export const PART_ORDER = [...OTHERS, ...BOARD_PARTS, ...INSTRUMENTS, ...SHIELDS, ...ICS, ...MSI, ...SEQ, ...MODEL_ICS, ...COUNTER_ICS, ...SHIFT_ICS, ...DECODER_ICS, ...MUX_ICS, ...MEMORY_ICS].map((d) => d.type);
 export const LED_COLORS = ['red', 'green', 'yellow', 'blue', 'white'];
 export const WIRE_COLORS = ['red', 'black', 'blue', 'green', 'yellow', 'orange', 'white', 'purple'];
 /** A clock's frequency (Hz): the live simulation's, in real time. */
@@ -242,7 +242,7 @@ export function kicadPartFunction(d) {
 
 export function partsList() {
   // (the boards, #5215: the Systems', not in a release yet, #5202)
-  return [...PART_ORDER.map((t) => PARTS[t]).filter((d) => d.kind !== 'board' || systemsOn()), ...projectParts()].map((d) => ({
+  return [...PART_ORDER.map((t) => PARTS[t]).filter((d) => (d.kind !== 'board' && d.kind !== 'node') || systemsOn()), ...projectParts()].map((d) => ({
     type: d.type, title: d.title, kind: d.kind, ...(d.chip ? { chip: d.chip, family: d.family, tpd: d.tpd, ...(d.oc ? { openCollector: true } : {}) } : {}),
     pins: d.pins.map((p) => ({ n: p.n, name: p.name, dir: p.dir, dx: p.dx, dy: p.dy, ...(p.loc ? { loc: p.loc } : {}), ...(p.volts ? { volts: p.volts } : {}) })),
     ...(d.kind === 'board' ? { board: d.board } : {}),

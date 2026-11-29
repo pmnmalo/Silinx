@@ -74,6 +74,9 @@ const ABOUT = {
   'fpga-nexys2': "Its Pmod connectors' pins (JA1…, each its FPGA's package pin): its 3V3 and GND power the breadboard; its other pins are its design's, in a System (alone, they drive nothing).",
   // (#6433: its Pmods along its bottom edge and its right edge's JA; the processing system's JF drawn, not a pin)
   'fpga-zybo-z7': "Its Pmod connectors' pins (JE1…, JD1…, JC1…, the XADC's JA1…, each its FPGA's package pin): its 3V3 and GND power the breadboard; its other pins are its design's, in a System (alone, they drive nothing).",
+  // (a System's instruments, #6433: core/circuit-boards.js INSTRUMENTS)
+  terminal: "A computer's serial terminal, a node of the System: a cable joins its UART to a board's (its baud rate and frame the cable's); what the board sends shows in its window, what you type is sent. Its TX and RX the end of its USB-serial cable.",
+  'mqtt-broker': 'An MQTT broker, a node of the System: the boards whose MQTT interface names it publish and subscribe through it, a network (no cable). No pins.',
 };
 /** A pin's role by its direction. */
 export const PIN_ROLES = { in: 'input', out: 'output', oc: 'open-collector output', vcc: 'supply +5 V', gnd: 'supply GND', nc: 'not connected',

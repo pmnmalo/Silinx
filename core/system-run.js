@@ -23,6 +23,7 @@ import { normalizeCircuit } from './circuit.js';
 import { withCableLinks, withoutBareBenches } from './circuit-cables.js';
 import { partDef } from './circuit-parts.js';
 import { readRegmap } from './regmap.js';
+import { isNodePart } from './bench-system.js';
 
 import { sdText } from './circuit-sd.js';
 import { displayText } from './circuit-shields.js';
@@ -62,9 +63,9 @@ export async function systemInputs(sys, { ports = {}, netlist, firmware, regmap 
     psMaps[n.id] = r.regmap;
   }
   // (its benches' cables, the System's links, #6328: core/circuit-cables.js)
-  sys = withCableLinks(sys, circuits, { isBoard: (t) => partDef(t)?.kind === 'board' });
+  sys = withCableLinks(sys, circuits, { isBoard: (t) => isNodePart(partDef(t)) });
   // (a bench of boards and cables alone: nothing of its own to run, #6328)
-  ({ system: sys, circuits } = withoutBareBenches(sys, circuits, { isBoard: (t) => partDef(t)?.kind === 'board' }));
+  ({ system: sys, circuits } = withoutBareBenches(sys, circuits, { isBoard: (t) => isNodePart(partDef(t)) }));
   const plan = systemPlan(sys, { ports, circuits, psMaps });
   if (plan.errors.length) return { error: plan.errors.join('; ') };
   const netlists = {}, fw = {};

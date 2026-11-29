@@ -13,7 +13,7 @@ import { normalizeCircuit } from '../core/circuit.js';
 import { partDef } from '../core/circuit-parts.js';
 import { BOARD_PARTS } from '../core/circuit-boards.js';
 import { withCableLinks } from '../core/circuit-cables.js';
-import { benchSystem, benchFromSystem, partNodeKind, partNodeProps, benchNodeId, INSTRUMENT_PARTS, NODE_PROPS } from '../core/bench-system.js';
+import { benchSystem, benchFromSystem, partNodeKind, partNodeProps, benchNodeId, isNodePart, INSTRUMENT_PARTS, NODE_PROPS } from '../core/bench-system.js';
 
 const EXAMPLES = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'examples');
 const boardType = (b) => BOARD_PARTS.find((d) => d.board === b)?.type ?? null;
@@ -25,8 +25,9 @@ const nodesOf = (s) => [...s.nodes].map(({ x, y, ...n }) => n).sort((a, b) => (a
 test('a board part is a node of its board\'s kind; an instrument part its own; any other part none', () => {
   assert.equal(partNodeKind({ type: 'arduino-uno' }, partDef('arduino-uno')), 'mcu');
   assert.equal(partNodeKind({ type: 'fpga-basys2' }, partDef('fpga-basys2')), 'fpga');
-  assert.equal(partNodeKind({ type: INSTRUMENT_PARTS.terminal }, null), 'terminal');
-  assert.equal(partNodeKind({ type: INSTRUMENT_PARTS.broker }, null), 'broker');
+  assert.equal(partNodeKind({ type: INSTRUMENT_PARTS.terminal }, partDef(INSTRUMENT_PARTS.terminal)), 'terminal');
+  assert.equal(partNodeKind({ type: INSTRUMENT_PARTS.broker }, partDef(INSTRUMENT_PARTS.broker)), 'broker');
+  assert.deepEqual(['arduino-uno', 'fpga-basys2', 'terminal', 'mqtt-broker', 'led'].map((t) => isNodePart(partDef(t))), [true, true, true, true, false]);
   assert.equal(partNodeKind({ type: 'led' }, partDef('led')), null);
   assert.deepEqual(Object.keys(NODE_PROPS), ['fpga', 'mcu', 'terminal', 'broker']);
 });
@@ -45,7 +46,7 @@ test('the circuit\'s normal form keeps a board part\'s node settings, normalized
   // (a board part with no settings: none written)
   assert.deepEqual(partNodeProps({ id: 'A2', type: 'arduino-uno' }, partDef('arduino-uno')), {});
   // (a broker's MQTT links, an entry with no id or ends dropped)
-  assert.deepEqual(partNodeProps({ type: 'mqtt-broker', links: [{ id: 'l1', a: 'p.mqtt', b: 'mb.mqtt' }, { id: 'l2', a: 'p' }, { a: 'p.mqtt', b: 'mb.mqtt' }] }, null),
+  assert.deepEqual(partNodeProps({ type: 'mqtt-broker', links: [{ id: 'l1', a: 'p.mqtt', b: 'mb.mqtt' }, { id: 'l2', a: 'p' }, { a: 'p.mqtt', b: 'mb.mqtt' }] }, partDef('mqtt-broker')),
     { links: [{ id: 'l1', a: 'p.mqtt', b: 'mb.mqtt' }] });
   // (a bench's SPI clock kept; none or not positive, not written)
   assert.equal(circuit([], { spiHz: 250000 }).spiHz, 250000);

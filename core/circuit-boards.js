@@ -172,3 +172,17 @@ function fpgaBoard(f) {
 
 /** The boards as parts: the Arduinos, the ESP32, the Picos (#5898), the Explorer 16/32 (#5484), then the FPGA boards. */
 export const BOARD_PARTS = [uno(), nano(), esp32(), pico('pico'), pico('pico-w'), explorer(), ...FPGA_BOARDS.map(fpgaBoard)];
+
+// ------------------------------------------------------------------ the System's instruments
+// The bench's instruments that are a System's nodes (#6431, #6433): a Terminal (a computer's serial terminal, its UART
+// joined to a board's by a cable) and an MQTT broker (a network the boards whose MQTT interface names it join: no cable,
+// its `links` its own). Each is a part of kind 'node' (`node` its node kind, core/bench-system.js). The Terminal's TX and
+// RX are its USB-serial cable's end, under its screen, where a cable's wires land (its UART `serial`'s, as the System's
+// wiring names them: `as`); the broker has no pins. Drawn by web/js/circuit-draw-node.js, its size here from its place
+// (its pin 1; the editor's Fit, its body).
+/** A Terminal: a terminal node, its one UART `serial`. */
+export const TERMINAL = { type: 'terminal', title: 'Terminal', kind: 'node', node: 'terminal', prefix: 'T',
+  pins: [{ n: 1, name: 'TX', dir: 'board', dx: 0, dy: 0, as: 'serial.tx' }, { n: 2, name: 'RX', dir: 'board', dx: 1, dy: 0, as: 'serial.rx' }], size: { x0: -1, y0: -7, x1: 7, y1: 0.5 } };
+/** An MQTT broker: a broker node, its interface `mqtt`. */
+export const MQTT_BROKER = { type: 'mqtt-broker', title: 'MQTT broker', kind: 'node', node: 'broker', prefix: 'MB', pins: [], size: { x0: 0, y0: 0, x1: 7, y1: 4.5 } };
+export const INSTRUMENTS = [TERMINAL, MQTT_BROKER];

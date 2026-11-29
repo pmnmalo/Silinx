@@ -103,3 +103,22 @@ test('#6433 edit_circuit places a Zybo Z7 on a System\'s bench: an FPGA node of 
   const parts = await ok('circuit_parts', { type: 'fpga-zybo-z7' });
   assert.match(parts.text, /Digilent Zybo Z7/);
 });
+
+test('#6433 edit_circuit places a Terminal and an MQTT broker on a System\'s bench (their nodes added) and a cable from an Uno to the Terminal', async () => {
+  await ok('new_project', { name: 'instr', mode: 'system' });
+  const dir = P.projectDir('instr');
+  const sysFile = fs.readdirSync(dir).find((f) => f.endsWith('.sys.json'));
+  const r = await ok('edit_circuit', { project: 'instr', path: BENCH, operations: [{ op: 'add', type: 'arduino-uno', at: [0, 0] }, { op: 'add', type: 'terminal', at: [40, 10] },
+    { op: 'add', type: 'mqtt-broker', at: [55, 0] }, { op: 'cable', a: 'uno.Serial', b: 'term.serial' }] });
+  assert.deepEqual(r.text.split('\n').slice(0, 7), ['A1 (arduino-uno) added', 'uno: a node of the System, its Arduino Uno (A1, labelled uno)', 'T1 (terminal) added', 'term: a node of the System, its Terminal (T1, labelled term)',
+    'MB1 (mqtt-broker) added', 'broker: a node of the System, its MQTT broker (MB1, labelled broker)', 'c1: a cable from uno.Serial to term.serial']);
+  const sys = JSON.parse(fs.readFileSync(path.join(dir, sysFile), 'utf8'));
+  assert.deepEqual(sys.nodes.map((n) => [n.id, n.kind]), [['bench', 'circuit'], ['uno', 'mcu'], ['term', 'terminal'], ['broker', 'broker']]);
+  // (the cable a link: the Uno's TX to the Terminal's UART and back)
+  const c = await ok('check_system', { project: 'instr', file: sysFile });
+  assert.deepEqual(c.data.wires.filter((w) => w.link === 'c1').map((w) => `${w.from.node}.${w.from.pin} -> ${w.to.node}.${w.to.pin}`), ['uno.D1 -> term.serial.rx', 'term.serial.tx -> uno.D0']);
+  // (no cable to a broker: a network)
+  const no = await call('edit_circuit', { project: 'instr', path: BENCH, operations: [{ op: 'cable', a: 'uno.Serial', b: 'broker.mqtt' }] });
+  assert.equal(no.error, true);
+  assert.match(no.text, /a cable joins two interfaces of one kind/);
+});

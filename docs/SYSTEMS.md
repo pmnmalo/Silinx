@@ -804,6 +804,13 @@ from `core/boards.js`: the Basys2's JA2 and JA3 its UART's). A board powers the 
 1 and a 0, as the supply's terminals, in Try it, the checks and the HDL. Its other pins drive nothing in the circuit
 alone; a circuit as a System's node gives them to the System's nodes.
 
+
+**A System's instruments as the bench's parts** (#6433, the bench-only design #6431, `core/circuit-boards.js`): the
+Parts panel's Instruments group has the Terminal (a computer's serial terminal: its screen, its USB-serial cable's end, TX
+and RX, where a cable's wires land) and the MQTT broker (a network: no cable, no pins). Each placed on a System's bench is a
+node of its kind (`term`, `broker`, or its label when free), as a board is; the Cable tool and `edit_circuit`'s `cable`
+join a board's UART to the Terminal's. A board part's node settings are its part's properties (`core/bench-system.js`:
+the System made from the bench alone, a System document migrated onto it).
 **A circuit as a System's node** (#5215, `core/system-circuit.js`, `core/system-sim-circuit.js`): a node of kind
 `circuit` names a `.circ.json` of the project (the System editor's Circuit tool, its Properties' Circuit; the MCP's
 `edit_system`). It has no interfaces: its boards are the System's nodes their labels name (an Uno labelled `uno` is the

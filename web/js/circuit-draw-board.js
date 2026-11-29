@@ -78,3 +78,26 @@ function placed(art, q) {
     art.append(s);
   } else if (q.kind === 'power') art.append(sv('rect', { x: x - 8, y, width: 16, height: 36, rx: 2, class: 'circ-bd-sw' }), sv('rect', { x: x - 7, y: y + 2, width: 14, height: 15, rx: 1, class: 'circ-bd-pow-knob' }));
 }
+
+// a bench's instruments that are a System's nodes (#6433, core/circuit-boards.js INSTRUMENTS): a Terminal, a computer's
+// screen on its stand, its prompt, its USB-serial cable's end (TX, RX: its pins) under it; an MQTT broker, a server's
+// case, its name. Each with its node's id (its label) under it.
+const txt = (x, y, s, cls) => sv('text', { x, y, 'text-anchor': 'middle', class: cls, 'data-no-i18n': 'true' }, s);
+/** The body of a Terminal or an MQTT broker (`d` its definition), appended to g. */
+export function drawNodePart(g, p, d) {
+  const ox = (p.x + d.size.x0) * P, oy = (p.y + d.size.y0) * P, w = (d.size.x1 - d.size.x0) * P, ht = (d.size.y1 - d.size.y0) * P, cx = ox + w / 2;
+  if (d.node === 'terminal') {
+    // (its screen and stand over its cable's end, a header of its two pins at its place)
+    const sh = ht - P * 2.5;
+    g.append(sv('rect', { x: ox, y: oy, width: w, height: sh, rx: 4, class: 'circ-node-case' }),
+      sv('rect', { x: ox + P * 0.4, y: oy + P * 0.4, width: w - P * 0.8, height: sh - P * 0.8, rx: 2, class: 'circ-node-screen' }),
+      sv('path', { d: `M${cx - P * 0.5},${oy + sh}h${P}l${P * 0.4},${P * 0.8}h${-P * 1.8}z`, class: 'circ-node-case' }),
+      sv('rect', { x: p.x * P - P * 0.5, y: p.y * P - P * 0.5, width: P * 2, height: P, rx: 2, class: 'circ-node-plug' }),
+      txt(ox + P * 1.4, oy + P * 1.4, '>_', 'circ-node-prompt'));
+  } else {
+    g.append(sv('rect', { x: ox, y: oy, width: w, height: ht, rx: 4, class: 'circ-node-case' }),
+      ...[1, 2, 3].map((k) => sv('rect', { x: ox + P * 0.4, y: oy + k * P * 1.1 - P * 0.6, width: w - P * 0.8, height: P * 0.8, rx: 2, class: 'circ-node-screen' })),
+      txt(cx, oy + ht - P * 0.5, 'MQTT', 'circ-node-name'));
+  }
+  g.append(txt(cx, oy + ht + 14, p.label || p.id, 'circ-label'));
+}
