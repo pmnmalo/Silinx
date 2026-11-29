@@ -3,8 +3,8 @@
 // describes and checks it (its ports at 3.3 V); simulate runs the program with the terminal typing to it: each wire's
 // bytes, its REPL's console as a terminal of its own; with no program, said. Its firmware CircuitPython's (#5697, as its
 // Properties' Firmware): edit_system's runtime, check_system's description, simulate running its code.py with a module of
-// its folder; another firmware refused. The firmware's files from the tests' shared folder (SILINX_RP2040_CACHE:
-// downloaded once).
+// its folder; another firmware refused. Its input's pull-up a weak 1 in its shield's circuit: a button to GND wins
+// (#6072). The firmware's files from the tests' shared folder (SILINX_RP2040_CACHE: downloaded once).
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -100,4 +100,23 @@ test('#6098 regression: a MicroPython Pico\'s program imports its folder\'s othe
   const s = await ok('simulate', { project: 'mods', time_ns: 600e6 });
   assert.deepEqual([s.data.warnings, s.data.errors], [[], []]);
   assert.deepEqual(s.data.terminals, { 'pico.repl': 'hi from helper 3\r\nTrue\r\n>>> ' });
+});
+
+// a Pico's shield: BTN0 from GP14 to GND, the LED LD0 on GP0 (its cathode on GND)
+const BUTTON_TO_GND = { name: 'shield', parts: [{ id: 'RP1', type: 'pico', x: 0, y: 0, label: 'pico' }, { id: 'BTN0', type: 'button', x: 18, y: 6, rot: 1 }, { id: 'LD0', type: 'led', x: 0, y: 6, rot: 1 }],
+  wires: [{ id: 'w1', points: [[18, 0], [18, 6]] }, { id: 'w2', points: [[18, 9], [17, 9], [17, 0]] }, { id: 'w3', points: [[0, 0], [0, 6]] }, { id: 'w4', points: [[0, 7], [0, 8], [2, 8], [2, 0]] }] };
+
+test('#6072 regression: a Pico\'s input with its pull-up is a weak 1 in its shield\'s circuit: a button to GND pressed reads 0, no short', async () => {
+  const p = 'pull6072';
+  await ok('new_project_from_example', { name: p, example: 'blinky-pico' });
+  await ok('write_file', { project: p, path: 'shield/shield.circ.json', text: JSON.stringify(BUTTON_TO_GND) });
+  await ok('write_file', { project: p, path: 'pico/main.py', text: 'from machine import Pin\nimport time\nb = Pin(14, Pin.IN, Pin.PULL_UP)\nled = Pin(0, Pin.OUT)\nwhile True:\n    led.value(1 - b.value())\n    time.sleep_ms(1)\n' });
+  const run = async (controls) => {
+    const s = await ok('simulate', { project: p, top: 'blinky_pico.sys.json', time_ns: 900e6, controls });
+    assert.deepEqual([s.data.warnings, s.data.errors], [[], []], 'a short circuit on the old code');
+    return s.data.boards.shield.leds.LD0;
+  };
+  // (released: the pull-up's 1, LD0 off; pressed once MicroPython runs: GND's 0 wins, LD0 on)
+  assert.equal(await run([]), 'off');
+  assert.equal(await run([{ node: 'shield', control: 'BTN0', on: true, at_ns: 700e6 }]), 'on');
 });
