@@ -18,7 +18,11 @@ const BUILT = fs.existsSync(path.join(DIST, 'manifest.json')) ? false : 'its dis
 test('#5934 @silinx/avr-gcc\'s modules import one another only; its package.json', () => {
   const pj = JSON.parse(fs.readFileSync(path.join(PKG, 'package.json'), 'utf8'));
   assert.equal(pj.name, '@silinx/avr-gcc');
-  assert.deepEqual(pj.files, ['src', 'dist', 'README.md']);
+  assert.deepEqual(pj.files, ['src', 'dist', 'LICENSE', 'README.md']);
+  // its JavaScript's licence (#6279): AGPL-3.0's text, Silinx's LICENSE, in the package
+  assert.match(pj.license, /^AGPL-3\.0-only AND /);
+  assert.equal(fs.readFileSync(path.join(PKG, 'LICENSE'), 'utf8'), fs.readFileSync(path.join(ROOT, 'LICENSE'), 'utf8'));
+  assert.match(fs.readFileSync(path.join(PKG, 'LICENSE'), 'utf8'), /^\s*GNU AFFERO GENERAL PUBLIC LICENSE\n\s*Version 3, 19 November 2007\n/);
   assert.deepEqual(pj.exports, { '.': './src/index.js' });
   assert.equal(pj.publishConfig.provenance, true);
   for (const f of fs.readdirSync(path.join(PKG, 'src'))) {
