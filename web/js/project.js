@@ -263,7 +263,6 @@ export function updateTitle() {
   document.querySelector('#titlebar .app-logo').title = `${PRODUCT} ${VERSION_LABEL}`;
   // (the browser tab: the product and its version, no "Project Navigator", #3224)
   document.title = pj ? `${pj.name} — ${PRODUCT} ${VERSION_LABEL}` : `${PRODUCT} ${VERSION_LABEL}`;
-  $('status-device').textContent = isDesignOnly(pj) ? '' : pj ? `${pj.device.part}${pj.device.speed}-${pj.device.package}${pj.board ? ` · ${pj.board}` : ''}` : '';
 }
 
 function rememberRecent(name) {
@@ -369,14 +368,6 @@ export function storageMenuItems() {
 const storageLine = st => (st.kind === 'folder'
   ? `Projects are now kept in the folder '${st.folder}' on the disk: each project is a folder in the format of the full Silinx application.`
   : 'Projects are now kept in this browser\'s storage.');
-export function updateStorageStatus() {
-  const el = $('status-storage');
-  if (!el || !api.standalone) return;
-  const st = api.storage();
-  el.textContent = st.kind === 'folder' ? `Storage: folder ${st.folder}` : 'Storage: this browser';
-  el.classList.toggle('storage-browser', st.kind !== 'folder');   // (in red: clearing the browser's data loses them, #4957)
-  el.title = st.kind === 'folder' ? 'Projects are kept in a folder on the disk (File > Use Browser Storage to go back)' : 'Projects are kept in the browser\'s storage (File > Open Workspace Folder… keeps them in a folder on the disk)';
-}
 // the open project belongs to the storage left: closed first
 async function switchStorage(what, fn) {
   if (blockedByRun(what)) return;
@@ -385,7 +376,6 @@ async function switchStorage(what, fn) {
   try { st = await fn(); } catch (e) { commandError(what, e.message); return; }
   if (!st) return false;   // the folder picker was cancelled
   log(storageLine(st), 'ok');
-  updateStorageStatus();
   showLeftPage('start');
   return true;
 }

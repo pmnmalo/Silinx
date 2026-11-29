@@ -14,7 +14,7 @@ import { designDiags, lintEnabled, sevWord } from './diaghelp.js';
 import { designSize, hdlCheck } from '/core/hdl-check.js';
 import { checkLive } from './hdl-check-client.js';
 import { S, flushDoc, openFile, openFpgaView, openImpact, openPinPlanner, openSummary,
-  status, viewRoots, withPrimitives } from './app.js';
+  viewRoots, withPrimitives } from './app.js';
 import { logError, logInfo, showProblems, setDiagnostics, startRun, uiLog } from './console.js';
 import { diagLocation } from '/core/message.js';
 import { backAnnotatePins, checkUcfFile, postParTiming, runImpl, stopProcesses,
@@ -477,7 +477,6 @@ export async function checkFileSyntax(path) {
     : cFile ? await cDiagnostics(path, info) : hdlDiagnostics(path, null, info);
   if (cFile) for (const l of info) R.log(l);   // (a C source's top function, its analysis's; an HDL file's modules elaborated: with no error only, #5332)
   const { ne, nw } = checkedLines(R, diags, 'Check Syntax', () => (cFile ? [] : info));
-  status(ne ? `Check Syntax: ${ne} error(s)` : `Check Syntax: ${path.split('/').pop()} OK${nw ? ` (${nw} warning(s))` : ''}`);
   return !ne;
 }
 

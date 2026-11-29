@@ -50,7 +50,7 @@ uiTest('#2763 the text editors\' status line: Ln, Col and the language; Portugue
   await page.waitFor(() => window.Silinx.active?.id === 'file:src/top.vhd');
   await page.eval(() => window.Silinx.active.editor.setCursor({ line: 4, ch: 2 }));
   await page.waitFor(() => document.querySelector('.doc:not([hidden]) .doc-status .pos').textContent === 'Ln 5, Col 3', [], { what: 'the cursor moved' });
-  assert.equal(await page.eval(() => /Ln \d/.test(document.getElementById('statusbar').textContent)), false, 'not in the application\'s status bar');
+  assert.equal(await page.eval(() => document.getElementById('statusbar')), null, 'no application status bar (#6413)');
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
   try {
     await page.waitFor(() => document.querySelector('.doc:not([hidden]) .doc-status .pos').textContent === 'Lin 5, Col 3', [], { what: 'Portuguese' });

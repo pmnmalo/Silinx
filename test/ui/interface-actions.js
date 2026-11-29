@@ -18,7 +18,7 @@ export function scanPage(where, { menus = true, panes = true, editor = true } = 
   const label = (e) => (e.getAttribute('title') || e.getAttribute('aria-label') || e.textContent || '').trim();
   const add = (place, lbl) => { const l = String(lbl || '').trim(); if (l) out.push({ label: l, where: `${where}: ${place}` }); };
   const placeOf = (e) => {
-    const c = e.closest('.doc .editor-bar, .doc [class*=toolbar], .doc, #toolbar, #top-actions, #task-switch, #task-tabs, #task-view, #left, #console-wrap, #statusbar, #titlebar');
+    const c = e.closest('.doc .editor-bar, .doc [class*=toolbar], .doc, #toolbar, #top-actions, #task-switch, #task-tabs, #task-view, #left, #console-wrap, #titlebar');
     if (!c) return 'page';
     return c.id ? `#${c.id}` : c.closest('.doc') && c !== c.closest('.doc') ? 'editor toolbar' : 'editor';
   };

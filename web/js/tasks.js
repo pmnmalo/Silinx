@@ -407,7 +407,7 @@ function build() {
   if ($('task-bar')) return;
   // the toolbar in the header, then the task switch, before its search and Settings (no menu bar: #1321, #6411)
   $('top-actions').before($('toolbar'), h('nav', { id: 'task-switch', class: 'task-switch', 'aria-label': 'Tasks' }, ...TASKS.map(taskButton)));
-  $('statusbar').before(h('nav', { id: 'task-tabs', class: 'task-switch', 'aria-label': 'Tasks' }, ...TASKS.map(taskButton)));
+  $('app').append(h('nav', { id: 'task-tabs', class: 'task-switch', 'aria-label': 'Tasks' }, ...TASKS.map(taskButton)));   // (below the console: no status bar, #6413)
   const tb = (act, title, ico) => h('button', { class: 'tb-btn', type: 'button', 'data-act': act, title, 'aria-label': title, html: ICON[ico] });
   // the side panel, the messages and the document maximized: at the header's right end, after Settings (#1218, #1314)
   $('settings-btn').after(h('div', { id: 'task-view', role: 'group', 'aria-label': 'Layout' },

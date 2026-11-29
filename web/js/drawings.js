@@ -12,10 +12,10 @@ import { writeSystem, isSystemFile } from '/core/system-doc.js';
 import { modulesFromLibrary } from '/core/schdoc.js';
 import { modelRunners } from '/core/circuit-live-model.js';
 import { S, activateDoc, closeDocByPath, compileProject, findDoc, flushDoc, hdlInProject, moduleInfo, openDoc,
-  openFile, setDirty, status } from './app.js';
+  openFile, setDirty } from './app.js';
 import { appLog, commandError, commandWarning, dropRun, log, logError, logWarning, uiLog } from './console.js';
 import { newerDrawing, olderDrawing } from '/core/doc-format.js';
-import { designOnly, hdlStatus, hdlWarning } from './design-only.js';
+import { designOnly, hdlWarning } from './design-only.js';
 import { getNotation } from './notation.js';
 import { editorProblems } from './editor-problems.js';
 import { t } from './i18n.js';
@@ -140,7 +140,6 @@ export function syncDrawingHdl(path) {
       findDoc(`sch:${path}`)?.schEditor?.check();
       refreshSyncBanner(target);
       relink();
-      hdlStatus(`${target.split('/').pop()} not updated: ${path.split('/').pop()} has errors`);
       return r;
     }
     // (its HDL not made in the drawing's language: that file there already)
@@ -153,7 +152,6 @@ export function syncDrawingHdl(path) {
     const src = designState.sources.find(x => x.path === target); if (src) src.text = text;
     refreshOpenEditor(target, text);
     compileProject(); renderHierarchy(); markStale();
-    hdlStatus(`${target} updated from ${path.split('/').pop()}`);
     return r;
   });
 }
@@ -744,7 +742,6 @@ export async function convertToSchematic(mod) {
   if (!info) return;
   if (!await saveAll()) return;
   const { convertModuleToSchematic } = await import('/core/hdl-to-sch.js');
-  status(`Converting ${mod} to a schematic…`);
   try {
     const elk = window.ELK ? new window.ELK() : null;
     // (the drawn sources without an HDL file of their own too: modules of the project, #177)
@@ -781,7 +778,7 @@ export async function convertToSchematic(mod) {
     openSch(target);
   } catch (e) {
     commandError('Convert to Schematic', e.message);
-  } finally { status('Ready'); }
+  }
 }
 
 // A drawing is always the base, its HDL file generated from it (#220). A project made before may

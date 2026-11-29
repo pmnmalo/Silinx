@@ -68,7 +68,7 @@ uiTest('#4962 browser edition, first run: a workspace folder offered in the cons
   await page.eval(() => localStorage.setItem('__cancelPicker', '1'));
   await clickAction(page, 'Choose a Workspace Folder…');
   await page.waitFor(() => [...document.querySelectorAll('#console-log .ln-action')].every((b) => !b.disabled), [], { what: 'the buttons back' });
-  assert.equal(await page.eval(() => window.SilinxApp.S.project === null && document.getElementById('status-storage').textContent), 'Storage: this browser');
+  assert.equal(await page.eval(() => window.SilinxApp.S.project === null && document.querySelector('#start-page .start-storage .entry')?.textContent.trim()), 'In this browser\'s storage.');
   await page.eval(() => localStorage.removeItem('__cancelPicker'));
   // kept: said, the buttons disabled, not offered at the next start-up
   await clickAction(page, 'Keep in This Browser');

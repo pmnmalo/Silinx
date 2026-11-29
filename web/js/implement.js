@@ -11,7 +11,7 @@ import { compile, elaborate } from '/core/compile.js';
 import { primitiveSources } from '/core/unisim.js';
 import { severityOf } from '/core/log-severity.js';
 import { countEvent } from './analytics.js';
-import { S, closeDoc, findDoc, moduleInfo, openDoc, openSummary, projectBoard, refreshSummary, setDirty, status } from './app.js';
+import { S, closeDoc, findDoc, moduleInfo, openDoc, openSummary, projectBoard, refreshSummary, setDirty } from './app.js';
 import { commandInfo, log, logError, logInfo, logLine, setDiagnostics, showConsolePage, showProblems, startRun, uiLog } from './console.js';
 import { showCommandLines } from './messages.js';
 import { reloadProject } from './project.js';
@@ -146,9 +146,8 @@ export async function checkUcfFile(path = S.project?.constraints, { quiet = fals
   if (!quiet) showCommandLines('impl');
   for (const d of diags) R.log(line(d), d.severity === 'error' ? 'err' : 'warn', { diag: false });
   if (ne || !quiet) showProblems(diags);   // (the Errors tab, else the Warnings tab, in front: run again too, #2803)
-  if (ne) { R.log(`\nProcess "Check Constraints" failed (${ne} error(s), ${nw} warning(s))`, 'err', { diag: false }); status(`${path.split('/').pop()}: ${ne} error(s)`); return false; }
+  if (ne) { R.log(`\nProcess "Check Constraints" failed (${ne} error(s), ${nw} warning(s))`, 'err', { diag: false }); return false; }
   if (!quiet) R.log(`\nProcess "Check Constraints" completed successfully${nw ? ` with ${nw} warning(s)` : ''}`, 'ok');
-  status(`Check Constraints: ${path.split('/').pop()} OK${nw ? ` (${nw} warning(s))` : ''}`);
   return true;
 }
 
@@ -283,7 +282,6 @@ async function runImplInner(mod, steps, opts, pjName) {
   const runs = new Set([...(steps.includes('synth') ? ['synth'] : []), ...(steps.includes('translate') ? ['translate', 'impl'] : []), ...(steps.includes('map') ? ['map'] : []), ...(steps.includes('par') ? ['par'] : []), ...(steps.includes('bitgen') ? ['bitgen'] : [])]);
   for (const id of runs) procState.status[id] = null;
   setStatus(procId, 'running');
-  status(`Running ${procId}…`);
   const R = startRun({ process: procName, source: 'impl' });   // (its lines its own, #4749)
   const track = stepTracker(steps, R.line);
   for (const l of ucfWarnings) track.line(l, { diag: false });
@@ -355,7 +353,6 @@ async function runImplInner(mod, steps, opts, pjName) {
     for (const id of IMPL_IDS) if (procState.status[id] === 'running') procState.status[id] = null;
     procState.busy = false;
     runState.currentJob = null;
-    status('Ready');
     renderProcesses();
   }
   return ok;
@@ -390,12 +387,9 @@ export async function synthOpen(mod) {
     const { yosysBrowser } = await import('./yosys-client.js');
     R.log(`Writing <${mod}> as one flat module for Yosys; Yosys (WebAssembly) maps it onto the ${family} cells.`);
     const t0 = performance.now();
-    let shown = -1;
-    const run = Object.assign((args, files, onLine) => yosysBrowser(args, files, onLine, p => { if (p - shown >= 0.1 || p === 1) { shown = p; status(`Loading Yosys… ${Math.round(p * 100)}%`); } }),
-      { parallel: yosysBrowser.parallel });
+    const run = Object.assign((args, files, onLine) => yosysBrowser(args, files, onLine), { parallel: yosysBrowser.parallel });
     const goal = synthGoal(S.project.impl), opts = { family, run, onLine: R.line, effort: synthEffort(S.project.impl) };
     const res = goal === 'area' ? await synthesizeArea(synthesisInput(design), opts) : goal === 'fast' ? await synthesizeFast(synthesisInput(design), opts) : await synthesizeOpen(design, opts);
-    status(`Saving the netlist of ${mod}…`);
     for (const [name, text] of Object.entries(res.files)) await api.writeFile(S.project.name, `build/open/${name}`, text);
     const u = res.util;
     R.log(`\nDevice utilization (open synthesis, ${family}):`);
@@ -414,7 +408,6 @@ export async function synthOpen(mod) {
     setStatus('synth-open', 'err');
   } finally {
     synthOpenRunning = false;
-    status('Ready');
   }
 }
 

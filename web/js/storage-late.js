@@ -9,7 +9,7 @@
 import { api } from './api.js';
 import { appLog as log, logWarning } from './console.js';   // (the application's lines, #4729)
 import { S, showLeftPage } from './app.js';
-import { openProject, updateStorageStatus } from './project.js';
+import { openProject } from './project.js';
 import { restoreStartTask } from './tasks.js';
 import { onSilence } from './silent-answer.js';
 
@@ -29,7 +29,6 @@ export async function reopenWhenGranted(last) {
   const now = await api.useRememberedFolder();
   if (!now) return;
   log(`Projects are kept in the folder '${now.folder}' on the disk (the browser's permission came late).`, 'ok');
-  updateStorageStatus();
   if (!await reopenWaiting()) showLeftPage('start');
 }
 

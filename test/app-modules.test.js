@@ -25,7 +25,7 @@ const PARTS = {
     'consoleMessage', 'renderDiagnosticsSoon', 'diagFixes', 'applyDiagFix', 'lastConsoleDiag'],
   'project.js': ['resetProjectState', 'blockedByRun', 'lifecycle', 'inOrder', 'openProject', 'closeProject', 'openProjectNow',
     'closeProjectNow', 'reloadProject', 'reloadProjectNow', 'updateTitle', 'rememberRecent', 'recent', 'clearRecent',
-    'renderStartPage', 'storageBox', 'storageMenuItems', 'storageLine', 'updateStorageStatus', 'switchStorage',
+    'renderStartPage', 'storageBox', 'storageMenuItems', 'storageLine', 'switchStorage',
     'openWorkspaceFolder', 'reopenWorkspaceFolder', 'useBrowserStorage', 'copyBrowserProjects'],
   'implement.js': ['STEP_PROC', 'RANK', 'worst', 'applyReportWarnings', 'stepTracker', 'ucfDiagnostics', 'checkUcfFile',
     'checkConstraints', 'regenerateUcf', 'runImpl', 'runImplInner', 'synthOpenRunning', 'synthOpen', 'FLOW_UP_TO',

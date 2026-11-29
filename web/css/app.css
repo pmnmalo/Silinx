@@ -124,8 +124,6 @@ html[data-no-project] #left #left-tabs[data-fit] .tab:not(.active, #task-procs-t
 .console-page .diag .loc { color: #0645ad; text-decoration: underline; white-space: nowrap; }
 .console-page .diag .ico { flex: none; }
 
-#statusbar { height: 22px; display: flex; align-items: center; gap: 12px; padding: 0 8px; background: var(--bg); border-top: 1px solid #c8c8c8; color: #333; }
-#statusbar .spacer { flex: 1; }
 
 /* narrow screens (#266, web/js/narrow.js: under 1024 px wide, an iPad in portrait, #1418): the left side is
    a drawer over the workspace, shown and hidden by the header's button; the scrim beside it closes it */
@@ -220,8 +218,7 @@ html[data-starting] #app { visibility: hidden; }   /* (at start-up, the last pro
 .new-project-page .form-grid.wiz-pairs { grid-template-columns: 210px 1fr 70px 1fr; }
 /* the projects kept in the browser's storage (the New Project wizard's notice, the Start page's Where Projects Are Kept,
    the status line's Storage): in red, both interfaces and themes, over their own colours (#4957) */
-html:root .dlg-overlay .wiz-main .hint.storage-browser, html:root #start-page .start-storage .entry.storage-browser,
-html:root #statusbar #status-storage.storage-browser { color: var(--error-fg); }
+html:root .dlg-overlay .wiz-main .hint.storage-browser, html:root #start-page .start-storage .entry.storage-browser { color: var(--error-fg); }
 /* New Project's first page, the project's kind (#5041): one card per kind, the Systems' not chosen yet */
 .kind-cards { display: flex; flex-direction: column; gap: 8px; }
 /* (its radio, its drawing and its words in a row: a dialog's label is a block otherwise, #5754) */
