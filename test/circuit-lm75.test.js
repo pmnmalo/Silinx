@@ -18,6 +18,7 @@ import { setPartProps } from '../core/circuit-edit.js';
 import { generateCircuit } from '../core/circuit-hdl.js';
 import { compile, elaborate, simulate } from '../core/compile.js';
 import { designChecks } from '../core/lint.js';
+import { engineOf } from '../core/system-contract.js';
 
 const reg = (s, ptr) => { s.start(false); s.write(ptr); s.start(true); return [s.read(), s.read()]; };
 
@@ -227,7 +228,7 @@ test('#5342 an Arduino\'s TWI reading the LM75 through a System\'s circuit node:
   const inputs = await systemInputs(sys, { firmware: async () => intelHex(avrAssemble(prog)), circuit: async () => JSON.stringify(circ), netlist: () => null });
   const r = systemFromInputs(sys, inputs);
   r.sim.run(2e9);
-  const cpu = r.sim.nodes.get('uno').cpu;
+  const cpu = engineOf(r.sim.nodes.get('uno')).cpu;
   assert.deepEqual([cpu.data[19], cpu.data[20]], [0x1a, 0x80], '26.5 °C read');
   const rep = systemReport(r);
   assert.equal(rep.lines.find((l) => l.startsWith('circuit bench: U1')), 'circuit bench: U1 26.5 °C, OS inactive');

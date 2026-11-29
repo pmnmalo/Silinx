@@ -19,6 +19,7 @@ import { loadAvr8js } from '../core/system-sim-avr.js';
 import { intelHex, avrAssemble } from './avr-asm.mjs';
 import { uartNetlist } from './system-sim-lib.mjs';
 import { buttonLedHex } from './pic24-node-lib.mjs';
+import { engineOf } from '../core/system-contract.js';
 
 await loadAvr8js();
 
@@ -126,7 +127,7 @@ test('#5215 a circuit node simulated between an AVR and an FPGA: the Uno\'s D2 l
   assert.equal(rep.terminals.term, 'HAello from Silinx!\r\n');
   assert.deepEqual(rep.circuits, { bench: { D1: { on: true, times: 1 }, D2: { on: true, times: 1 } } });
   assert.equal(rep.lines.find((l) => l.startsWith('circuit ')), 'circuit bench: D1 on, lit 1 time(s); D2 on, lit 1 time(s)');
-  const uno = r.sim.nodes.get('uno'), c = r.sim.nodes.get('bench');
+  const uno = engineOf(r.sim.nodes.get('uno')), c = r.sim.nodes.get('bench');
   assert.equal(uno.inVals.get('D8'), 1, 'LD0 (A\'s bit 0) read on D8');
   // the switch's strong 0 against the pull-up's weak 1: 0, no short
   assert.deepEqual([c.value('A1:D3'), uno.inVals.get('D3')], [0, 0]);
@@ -194,7 +195,7 @@ test('#5322 a circuit node emulated: its switch set at 5 ms (the FPGA\'s message
   r.sim.run(55e9);
   const s = boardStates(r.sim, boards, 0, r.sim.now);
   assert.equal(systemReport(r).terminals.term, 'Hello from Silinx!\r\n', 'S1 on: the button held');
-  assert.deepEqual(s.bench.inputs, { S1: true, CK1: r.sim.nodes.get('bench').sim.inputs().CK1 });
+  assert.deepEqual(s.bench.inputs, { S1: true, CK1: engineOf(r.sim.nodes.get('bench')).sim.inputs().CK1 });
   assert.deepEqual(s.bench.leds.D2, 'off', 'LD0: the last byte sent is CR LF\'s LF, its bit 0 a 0');
   assert.ok(systemReport(r).circuits.bench.D3.times >= 2, 'the clock\'s LED lit at 50 Hz');
   assert.ok(Array.isArray(s.bench.lit));

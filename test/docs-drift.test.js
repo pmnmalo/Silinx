@@ -48,10 +48,14 @@ test('#5913 docs/SYSTEMS.md: the format\'s version, the windows\' sizes and the 
   assert.deepEqual([UART_DIV, FINE], [16, 1e6]);
   assert.match(doc, /a sixteenth of a UART bit \(`UART_DIV`\)/);
   assert.doesNotMatch(doc, /a tenth of a UART bit|the microcontrollers run first/);
-  // (the System's run: the PIC24's and the RP2040's nodes through their contract, the others as adapters)
-  const build = read('core/system-build.js');
-  assert.match(build, /pic24Contract\(/);
-  assert.match(build, /rp2040Contract\(/);
-  assert.doesNotMatch(build, /\b(compiledContract|avrContract|circuitContract|terminalContract)\(/);
+  // (the System's run: every node through its kind, behind the contract, #6189: the PIC24's and the RP2040's through
+  // their factories, the others as AdapterNodes; no raw adapter in buildSystem)
+  const build = read('core/system-build.js'), kinds = read('core/system-kinds.js');
+  assert.match(build, /createNode\(/);
+  assert.doesNotMatch(build, /new (CompiledNode|AvrNode|CircuitNode|TerminalNode|BrokerNode|Esp32Node|ZynqPsNode)\(/);
+  assert.match(kinds, /pic24Contract\(/);
+  assert.match(kinds, /rp2040Contract\(/);
+  assert.doesNotMatch(kinds, /\b(compiledContract|avrContract|circuitContract|terminalContract)\(/);
+  assert.doesNotMatch(doc, /its other nodes as the scheduler's adapters/);
   assert.doesNotMatch(doc, /Each engine meets it through its factory/);
 });

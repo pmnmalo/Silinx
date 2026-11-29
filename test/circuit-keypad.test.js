@@ -134,7 +134,7 @@ test('#5364 an Arduino scanning the keypad through a System\'s circuit node: its
   r.sim.run(60e9);
   assert.equal(A(), '1101', 'key 6: row 2, column 3');
   setBoardInput(r.sim, board, 'KP1:7', 0);
-  r.sim.nodes.get('bench').setInput('KP1', true, KEYPAD_KEYS.indexOf('1'));
+  r.sim.nodes.get('bench').control('setInput', 'KP1', true, KEYPAD_KEYS.indexOf('1'));
   r.sim.run(90e9);
   assert.equal(A(), '1111', 'key 1: row 1, not seen in row 2');
   assert.deepEqual([systemReport(r).warnings, systemReport(r).errors], [[], []]);
@@ -186,7 +186,7 @@ end rtl;
   const led = () => { const v = r.sim.nodes.get('fpga').value('led'); return [3, 2, 1, 0].map((b) => (v >> b) & 1).join(''); };
   r.sim.run(2e9);
   assert.equal(led(), '1111', 'no key');
-  r.sim.nodes.get('bench').setInput('KP1', true, KEYPAD_KEYS.indexOf('6'));
+  r.sim.nodes.get('bench').control('setInput', 'KP1', true, KEYPAD_KEYS.indexOf('6'));
   r.sim.run(4e9);
   assert.equal(led(), '1011', 'key 6: row 2, column 3 (cols(2) low)');
   assert.deepEqual([systemReport(r).warnings, systemReport(r).errors], [[], []]);

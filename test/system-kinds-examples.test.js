@@ -1,0 +1,83 @@
+// Every node of the System examples saved, run and restored (#6189, core/system-kinds.js, the node contract): each
+// example built as Simulate System builds it (server/mcp-system-sim.js systemRun: its FPGA modules synthesised, its
+// firmware assembled or read, its circuits), every node through its kind; run to the middle of its simulation time,
+// each node's state saved; run to its end; each node then restored on a new node of its own engine from the middle and
+// given what the run gave it after (its inputs and controls, as the node kept them): its outputs' values and its
+// terminal's bytes the same as the run's at the end. An ESP32's and a Zynq PS's nodes refuse, saying why; the kinds of
+// the nodes each example has, one test per example.
+import { test, before, after } from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import { scratchEnv } from './server-helpers.js';
+import { setBuildChannel } from '../core/build-channel.js';
+import { SYSTEM_EXAMPLES } from '../core/project-kind.js';
+import { ROOT } from './examples-lib.mjs';
+import { AdapterNode, ContractNode, NodeEngine } from '../core/system-contract.js';
+import { nodeKindOf } from '../core/system-kinds.js';
+import { disposeSystem } from '../core/system-run.js';
+
+let tmp;
+before(async () => { tmp = await scratchEnv('silinx-system-kinds-'); setBuildChannel('dev'); });
+after(() => tmp && fs.rmSync(tmp, { recursive: true, force: true }));
+const P = await import('../server/projects.js');
+const { systemRun } = await import('../server/mcp-system-sim.js');
+
+// the node of the contract behind a scheduler's node (a NodeEngine's ContractNode, an AdapterNode itself)
+const contractOf = a => (a instanceof NodeEngine ? a.node : a);
+
+// a new node of `c`'s engine restored to `mid` (its state then), given what `c` was given after it, run to `end`
+function again(c, mid, end) {
+  if (c instanceof AdapterNode) {
+    const b = new AdapterNode({ make: c.make, ports: c.ports, fidelity: c.fidelity });
+    for (const fn of c.setups) b.setup(fn);
+    b.restore(mid);
+    for (const e of end.log.slice(mid.log.length)) {
+      if (e.t > b.now) b.advanceTo(e.t);
+      if (e.call) b.control(e.call, ...e.args); else b.setPin(e.pin, e.value);
+    }
+    if (end.t > b.now) b.advanceTo(end.t);
+    return b;
+  }
+  const b = new ContractNode({ make: c.make, ports: c.ports, lookahead: c.lookahead, fidelity: c.fidelity });
+  b.restore(mid);
+  b.run(end.t, end.events.slice(mid.events.length));
+  return b;
+}
+
+// the kinds of the nodes of each example (the run's own: a Zynq's PS, a board's USB terminal)
+const KINDS = {
+  'uart-avr': ['fpga', 'mcu:avr'], 'spi-avr': ['fpga', 'mcu:avr'], 'i2c-avr': ['fpga', 'mcu:avr'], 'regs-avr': ['fpga', 'mcu:avr'],
+  'uart-fpga-pic24': ['fpga', 'mcu:pic24'], 'adc-pmod': ['fpga', 'circuit'], 'uart-fpga-pico': ['fpga', 'mcu:rp2040'],
+  'uart-fpga-esp32': ['fpga', 'mcu:esp32'], 'uart-zynq': ['fpga', 'terminal'], 'regs-zynq': ['fpga', 'terminal'],
+};
+
+for (const ex of SYSTEM_EXAMPLES) {
+  test(`#6189 ${ex}: every node saved mid-run and restored, the same at the end as the run`, { timeout: 600000 }, async () => {
+    await P.createProject({ name: ex, template: ex });
+    const file = fs.readdirSync(path.join(ROOT, 'examples', ex)).find(f => f.endsWith('.sys.json'));
+    const r = await systemRun(ex, file);
+    assert.equal(r.ready.error, undefined);
+    const { sim } = r.ready;
+    try {
+      assert.deepEqual([...new Set(r.sys.nodes.map(n => nodeKindOf(n).id))].sort(), [...KINDS[ex]].sort());
+      const end = Math.min(r.ms, 20) * 1e9, half = Math.round(end / 2);
+      await sim.runAsync(half);
+      const saved = new Map(), refused = [];
+      for (const [id, a] of sim.nodes) {
+        const c = contractOf(a);
+        if (c.refusal) { assert.throws(() => c.save(), { message: c.refusal }); refused.push(id); continue; }
+        saved.set(id, c.save());
+      }
+      await sim.runAsync(end);
+      for (const [id, mid] of saved) {
+        const c = contractOf(sim.nodes.get(id)), b = again(c, mid, c.save());
+        for (const p of c.ports.filter(q => q.dir !== 'in')) assert.deepEqual(b.value(p.name), c.value(p.name), `${ex} ${id}.${p.name}`);
+        if (c.engine.received) assert.deepEqual(b.engine.received, c.engine.received, `${ex} ${id}: its terminal's bytes`);
+      }
+      const ps = r.sys.nodes.filter(n => n.ps).map(n => `${n.id}_ps`), esp = r.sys.nodes.filter(n => nodeKindOf(n).id === 'mcu:esp32').map(n => n.id);
+      assert.deepEqual(refused.sort(), [...ps, ...esp].sort(), 'the refusals: the engines in Workers of their own');
+      assert.ok(saved.size >= 1);
+    } finally { disposeSystem(r.ready); }
+  });
+}

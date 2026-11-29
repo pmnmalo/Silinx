@@ -20,6 +20,7 @@ import { partInputs } from './circuit-io.js';
 import { partDef, sensePin } from './circuit-parts.js';
 import { explorerBoard, explorerState, setExplorerInput } from './system-emu-explorer.js';
 import { headerInputs, setHeaderPin } from './system-emu-pins.js';
+import { engineOf } from './system-contract.js';
 
 // a netlist's top's ports: [{ name, dir, width }]
 function portsOf(netlist) {
@@ -124,7 +125,7 @@ export function boardStates(sim, boards, t0, t1, prev = {}) {
     const trace = p => sim.watched.get(`${b.id}.${p}`);
     if (b.kind === 'circuit') {
       // (its lamps and its inputs now, #5322)
-      const node = sim.nodes.get(b.id);
+      const node = engineOf(sim.nodes.get(b.id));   // (its engine now, behind the contract, #6189)
       out[b.id] = { leds: node.sim.leds(), lcds: node.sim.lcds(), oleds: node.sim.oleds(), sensors: node.sim.sensors(), servos: node.sim.servos(), buzzers: node.sim.buzzers(), steppers: node.sim.steppers(), sds: node.sim.sds(), sonars: node.sim.sonars(), pirs: node.sim.pirs(), dhts: node.sim.dhts(), inputs: node.sim.inputs(), lit: Object.entries(node.sim.outputs()).filter(([, v]) => v === '1').map(([k]) => k) };
       continue;
     }
@@ -151,9 +152,10 @@ export function setBoardInput(sim, board, pin, value) {
   if (board.kind === 'circuit') {
     const c = board.inputs.find(x => x.pin === pin);
     if (!c) throw new Error(`'${pin}' is not a switch or a button of the circuit ${board.id}`);
-    if (c.kind === 'temp') sim.nodes.get(board.id).setTemp(c.part, Number(value));   // (°C, #5342)
-    else if (c.kind === 'sense') sim.nodes.get(board.id).setSensed(c.part, c.prop, Number(value));   // (#5456)
-    else sim.nodes.get(board.id).setInput(c.part, value, c.index);
+    // (its node's controls, kept for a replay of its run, #6189)
+    if (c.kind === 'temp') sim.nodes.get(board.id).control('setTemp', c.part, Number(value));   // (°C, #5342)
+    else if (c.kind === 'sense') sim.nodes.get(board.id).control('setSensed', c.part, c.prop, Number(value));   // (#5456)
+    else sim.nodes.get(board.id).control('setInput', c.part, value, c.index);
     return;
   }
   // (a processor board's header pin: 0, 1 or null, floating, #5885)

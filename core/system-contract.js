@@ -258,6 +258,10 @@ export class NodeEngine {
 // a value as plain data (a control's arguments kept for a replay: numbers, strings, lists of them)
 const plain = v => (v == null || typeof v !== 'object' ? v : JSON.parse(JSON.stringify(v)));
 
+/** A node of the scheduler's engine (an AdapterNode's, a NodeEngine's ContractNode's; an adapter itself): read its views
+ *  (a circuit's lamps, a broker's traffic) through it now, never kept (a restore makes a new one). */
+export const engineOf = a => a?.engine ?? a?.node?.engine ?? a;
+
 /** The inputs and controls an AdapterNode keeps for a replay at most: past them (a long run, the System Emulator's),
  *  its state is no longer saved, said so. */
 const REPLAY_LIMIT = 1 << 20;

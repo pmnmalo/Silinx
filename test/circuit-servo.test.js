@@ -14,6 +14,7 @@ import { partInfo } from '../core/circuit-part-info.js';
 import { generateCircuit } from '../core/circuit-hdl.js';
 import { compile, elaborate, simulate } from '../core/compile.js';
 import { designChecks } from '../core/lint.js';
+import { engineOf } from '../core/system-contract.js';
 
 const MS = 1e6;   // (ns)
 
@@ -123,7 +124,7 @@ test('#5347 an Arduino\'s Timer1 PWM on D9 (fast PWM, 20 ms, 2 ms pulses) moving
   const inputs = await systemInputs(sys, { firmware: async () => intelHex(avrAssemble(prog)), circuit: async () => JSON.stringify(circ), netlist: () => null });
   const r = systemFromInputs(sys, inputs);
   r.sim.run(200e9);
-  const s = r.sim.nodes.get('bench').servos().M1, rep = systemReport(r);
+  const s = engineOf(r.sim.nodes.get('bench')).servos().M1, rep = systemReport(r);
   // (its pulse 4000 counts at 2 MHz, seen through the circuit node's wires: 2 ms to a microsecond)
   assert.deepEqual([s.target, s.angle, Math.round(s.width * 1000) / 1000, Math.round(s.period * 1000) / 1000], [135, 135, 2, 20]);
   assert.equal(rep.lines.find((l) => l.startsWith('circuit bench: M1')), 'circuit bench: M1 at 135°, its last pulse 2 ms');

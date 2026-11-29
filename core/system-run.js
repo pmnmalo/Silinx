@@ -10,6 +10,8 @@ import { loadAvr8js } from './system-sim-avr.js';
 import { isUsbTerminal, usbSerialOf, usbCaption } from './system-usb-serial.js';
 import { loadRp2040 } from './system-sim-rp2040.js';
 import { BrokerNode, messageText } from './system-mqtt.js';
+import { CircuitNode } from './system-sim-circuit.js';
+import { engineOf } from './system-contract.js';
 import { prepareEsp32, esp32Engines, esp32EngineText } from './system-sim-esp32.js';
 import { prepareZynqPs } from './system-sim-zynq.js';
 import { nodePs } from './zynq-ps-clocks.js';
@@ -135,7 +137,9 @@ export const bytesText = bytes => bytes.map(({ byte: b }) => (b >= 0x20 && b < 0
 export function systemReport({ sim, wires, terminals, regmaps = {} }) {
   // (an MQTT link's wires: their messages are its broker's traffic, #5500)
   const traffic = linkTraffic(sim, { frames: wireFrames(wires) }).map((t, i) => ({ wire: t.link, link: wires[i].link, from: wires[i].from, to: wires[i].to, baud: wires[i].baud ?? null, frame: wires[i].frame ?? null, kind: t.kind, bytes: t.bytes, decoded: t.warnings, changes: t.changes, mqtt: wires[i].kind === 'mqtt' })).filter(t => !t.mqtt).map(({ mqtt, ...t }) => t);
-  const brokers = [...sim.nodes].filter(([, a]) => a instanceof BrokerNode);
+  // (each node's engine now, behind the contract, #6189)
+  const engines = [...sim.nodes].map(([id, a]) => [id, engineOf(a)]);
+  const brokers = engines.filter(([, a]) => a instanceof BrokerNode), parts = engines.filter(([, a]) => a instanceof CircuitNode);
   // (an SPI link's transfers, from its four wires, #5214)
   const spi = spiTraffic(sim, wires), i2c = i2cTraffic(sim, wires);
   // (a link to an FPGA node made from a register map: its accesses, #5288)
@@ -158,27 +162,27 @@ export function systemReport({ sim, wires, terminals, regmaps = {} }) {
   const mqtt = Object.fromEntries(brokers.map(([id, b]) => [id, b.traffic.map(e => ({ t: e.t, client: e.client, dir: e.dir, ...e.message }))]));
   for (const [id, b] of brokers) lines.push(`broker ${id}: ${b.traffic.length} message(s)${b.traffic.length ? `: ${b.traffic.slice(0, 24).map(e => `${usText(e.t)} ${messageText(e)}`).join('; ')}` : ''}`, ...b.unheard().map(u => `broker ${id}: ${u.replace(/^MQTT: /, '')}`));   // (a filter nobody published to so far: said with the run, not warned at each step of it)
   // (a circuit node's lamps: lit now or not, the times each lit, #5215)
-  const circuits = Object.fromEntries([...sim.nodes].filter(([, a]) => a.lamps).map(([id, a]) => [id, a.lamps()]));
+  const circuits = Object.fromEntries(parts.filter(([, a]) => a.lamps).map(([id, a]) => [id, a.lamps()]));
   // (its character LCDs' lines, #5330)
-  for (const [id, a] of [...sim.nodes].filter(([, x]) => x.lcds)) for (const [k, s] of Object.entries(a.lcds())) lines.push(`circuit ${id}: ${k} ${s.on ? s.lines.map((l) => `|${l}|`).join('') : 'off'}`);
+  for (const [id, a] of parts.filter(([, x]) => x.lcds)) for (const [k, s] of Object.entries(a.lcds())) lines.push(`circuit ${id}: ${k} ${s.on ? s.lines.map((l) => `|${l}|`).join('') : 'off'}`);
   // (its graphic OLEDs', #5336)
   // (its buzzers, #5454: sounding, and at what)
-  for (const [id, a] of [...sim.nodes].filter(([, x]) => x.buzzers)) for (const [k, s] of Object.entries(a.buzzers())) lines.push(`circuit ${id}: ${k} ${s.sounding ? `sounds at ${s.hz} Hz` : 'is silent'}`);
+  for (const [id, a] of parts.filter(([, x]) => x.buzzers)) for (const [k, s] of Object.entries(a.buzzers())) lines.push(`circuit ${id}: ${k} ${s.sounding ? `sounds at ${s.hz} Hz` : 'is silent'}`);
   // (its stepper motors, #5476: where their shafts are)
-  for (const [id, a] of [...sim.nodes].filter(([, x]) => x.steppers)) for (const [k, s] of Object.entries(a.steppers())) lines.push(`circuit ${id}: ${k} at ${s.steps} half steps (${s.angle}°)`);
+  for (const [id, a] of parts.filter(([, x]) => x.steppers)) for (const [k, s] of Object.entries(a.steppers())) lines.push(`circuit ${id}: ${k} at ${s.steps} half steps (${s.angle}°)`);
   // (its SD cards, #5477: their state, each block written and its first bytes' text)
-  for (const [id, a] of [...sim.nodes].filter(([, x]) => x.sds)) for (const [k, s] of Object.entries(a.sds())) lines.push(`circuit ${id}: ${k} ${s.stage}${s.written.map((n) => `; block ${n}: ${sdText(a.sdBlock(k, n))}`).join('')}`);
+  for (const [id, a] of parts.filter(([, x]) => x.sds)) for (const [k, s] of Object.entries(a.sds())) lines.push(`circuit ${id}: ${k} ${s.stage}${s.written.map((n) => `; block ${n}: ${sdText(a.sdBlock(k, n))}`).join('')}`);
   // (its ultrasonic sensors, #5456: the distance, the last echo)
-  for (const [id, a] of [...sim.nodes].filter(([, x]) => x.sonars)) for (const [k, s] of Object.entries(a.sonars())) lines.push(`circuit ${id}: ${k} ${s.cm} cm, ${s.echo == null ? 'no echo yet' : `its last echo ${s.echo} µs`}`);
+  for (const [id, a] of parts.filter(([, x]) => x.sonars)) for (const [k, s] of Object.entries(a.sonars())) lines.push(`circuit ${id}: ${k} ${s.cm} cm, ${s.echo == null ? 'no echo yet' : `its last echo ${s.echo} µs`}`);
   // (its motion sensors, #5463: their OUT)
-  for (const [id, a] of [...sim.nodes].filter(([, x]) => x.pirs)) for (const [k, s] of Object.entries(a.pirs())) lines.push(`circuit ${id}: ${k} ${s.out ? 'sees movement (OUT 1)' : s.blind ? 'blind (OUT 0)' : 'sees no movement (OUT 0)'}`);
+  for (const [id, a] of parts.filter(([, x]) => x.pirs)) for (const [k, s] of Object.entries(a.pirs())) lines.push(`circuit ${id}: ${k} ${s.out ? 'sees movement (OUT 1)' : s.blind ? 'blind (OUT 0)' : 'sees no movement (OUT 0)'}`);
   // (its temperature and humidity sensors, #5470: what they sense, their reads answered)
-  for (const [id, a] of [...sim.nodes].filter(([, x]) => x.dhts)) for (const [k, s] of Object.entries(a.dhts())) lines.push(`circuit ${id}: ${k} ${s.temp} °C, ${s.hum} %, ${s.reads} read(s) answered`);
+  for (const [id, a] of parts.filter(([, x]) => x.dhts)) for (const [k, s] of Object.entries(a.dhts())) lines.push(`circuit ${id}: ${k} ${s.temp} °C, ${s.hum} %, ${s.reads} read(s) answered`);
   // (its servos, #5347: where their arms are)
-  for (const [id, a] of [...sim.nodes].filter(([, x]) => x.servos)) for (const [k, s] of Object.entries(a.servos())) lines.push(`circuit ${id}: ${k} at ${Math.round(s.angle)}°${s.width == null ? '' : `, its last pulse ${+s.width.toFixed(2)} ms`}`);
+  for (const [id, a] of parts.filter(([, x]) => x.servos)) for (const [k, s] of Object.entries(a.servos())) lines.push(`circuit ${id}: ${k} at ${Math.round(s.angle)}°${s.width == null ? '' : `, its last pulse ${+s.width.toFixed(2)} ms`}`);
   // (its temperature sensors, #5342)
-  for (const [id, a] of [...sim.nodes].filter(([, x]) => x.sensors)) for (const [k, s] of Object.entries(a.sensors())) lines.push(`circuit ${id}: ${k} ${s.temp.toFixed(1)} °C, OS ${s.os ? 'active' : 'inactive'}`);
-  for (const [id, a] of [...sim.nodes].filter(([, x]) => x.oleds)) for (const [k, s] of Object.entries(a.oleds())) lines.push(`circuit ${id}: ${k} ${s.on ? `on, ${s.lit} pixel(s) lit` : 'off'}`);
+  for (const [id, a] of parts.filter(([, x]) => x.sensors)) for (const [k, s] of Object.entries(a.sensors())) lines.push(`circuit ${id}: ${k} ${s.temp.toFixed(1)} °C, OS ${s.os ? 'active' : 'inactive'}`);
+  for (const [id, a] of parts.filter(([, x]) => x.oleds)) for (const [k, s] of Object.entries(a.oleds())) lines.push(`circuit ${id}: ${k} ${s.on ? `on, ${s.lit} pixel(s) lit` : 'off'}`);
   for (const [id, ls] of Object.entries(circuits)) lines.push(`circuit ${id}: ${Object.entries(ls).map(([k, l]) => `${k} ${l.on ? 'on' : 'off'}${l.times ? `, lit ${l.times} time(s)` : ', never lit'}`).join('; ') || 'no lamps'}`);
   // (an ESP32's back end, #5658: the same run on both)
   for (const [id, b] of Object.entries(esp32Engines(sim))) lines.push(esp32EngineText(id, b));

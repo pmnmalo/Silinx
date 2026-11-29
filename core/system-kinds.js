@@ -7,6 +7,7 @@
 //   kind, arch  the System document's node it makes: its kind (core/system-doc.js NODE_KINDS), its board's architecture
 //               (MCU_BOARDS); `run: true`, a node of the run with no node of its own in the document (a Zynq's PS, a
 //               board's USB serial terminal), made from the plan's entry
+//   repl        its terminal is its console's, `<id>.repl` (else the node's own id)
 //   create(n, ctx)  { node (the contract's), terminal (its console or traffic as a terminal: { received, send }, or
 //               null) }; ctx: { sys, plan, fpga: { id: { model, pins } }, firmware: { id: { name, data, files } } };
 //               null: a kind that is not simulated in a System (why: its text)
@@ -66,16 +67,18 @@ export const NODE_KIND_LIST = [
   {
     // (rp2040js on MicroPython or CircuitPython, its REPL a terminal of its own, `<id>.repl`, #5494, #5697; a Pico W's
     // MQTT, #5500)
-    id: 'mcu:rp2040', kind: 'mcu', arch: 'rp2040', saves: 'replay',
+    id: 'mcu:rp2040', kind: 'mcu', arch: 'rp2040', saves: 'replay', repl: true,
     create(n, ctx) {
       const network = !!mcuBoard(n.board)?.network && n.interfaces.some(f => f.kind === 'mqtt');
       const node = rp2040Contract({ board: n.board, program: program(n, ctx), runtime: n.runtime, files: program(n, ctx)?.files, network });
       return { node, terminal: replOf({ node }) };
     },
+    // (its input's pull-up or pull-down on, #6072)
+    pull: (node, pin) => !!node.engine?.pulled?.(pin),
   },
   {
     // (MicroPython in a Worker of its own, #5495: its console a terminal too)
-    id: 'mcu:esp32', kind: 'mcu', arch: 'esp32', saves: ESP32_REFUSAL,
+    id: 'mcu:esp32', kind: 'mcu', arch: 'esp32', saves: ESP32_REFUSAL, repl: true,
     create(n, ctx) {
       const node = new AdapterNode({ make: () => new Esp32Node({ id: n.id, board: n.board, program: program(n, ctx), files: program(n, ctx)?.files }), refusal: ESP32_REFUSAL });
       return { node, terminal: terminalView(node) };

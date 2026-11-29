@@ -19,6 +19,7 @@ import { netlistOf } from '../core/compiled-sim.js';
 import { yosysNode } from '../packages/silinx-fpga/src/synth-open-node.js';
 import { avrAssemble, intelHex } from './avr-asm.mjs';
 import { ROOT } from './examples-lib.mjs';
+import { engineOf } from '../core/system-contract.js';
 
 await loadAvr8js();
 const SRC = fs.readFileSync(path.join(ROOT, 'examples/spi-avr/fpga/spi_echo.vhd'), 'utf8');
@@ -63,7 +64,7 @@ test('#5214 an SPI link run: the Uno\'s 0x41 0x42 0x43 at 125 kHz, the FPGA\'s a
   const rep = systemReport(r);
   assert.deepEqual(rep.spi.map((s) => [s.link, s.from, s.to, s.hz, s.mode, s.transfers.map((x) => [x.mosi, x.miso])]), [['spi', 'uno', 'fpga', 125000, 0, [[0x41, 0x00], [0x42, 0x42], [0x43, 0x43]]]]);
   assert.equal(r.sim.nodes.get('fpga').value('led'), 0x43);
-  assert.equal(r.sim.nodes.get('uno').cpu.data[19 + 0], 0x43, 'r19: the last byte the Uno read');
+  assert.equal(engineOf(r.sim.nodes.get('uno')).cpu.data[19 + 0], 0x43, 'r19: the last byte the Uno read');
   assert.ok(rep.lines.includes('spi (SPI uno → fpga, 125000 Hz mode 0): 3 transfer(s): MOSI 41 42 43; MISO 00 42 43'), rep.lines.join('\n'));
   assert.deepEqual([rep.warnings, rep.errors], [[], []]);
 });
