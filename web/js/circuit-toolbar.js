@@ -12,6 +12,8 @@ export function mountCircuitToolbar(ctx) {
   const { root, btn, sep, setTool, deleteSelection, rotateSelection, check, toggleSim, zoomBtn, fit, keepBox, insideBox, more } = ctx;
   const tools = {
     select: toolIcon('select', 'select', 'Select and move (drag the background to pan, wheel to zoom)', () => setTool('select'), 'circ-tool'),
+    // (a System project's bench's communication cable, #6328: circuit-cables-ui.js; hidden on another circuit)
+    cable: toolWide('wire', 'Cable', 'Join two boards by a communication cable: click a board and choose its interface (a UART, an SPI, an I²C, a GPIO), then another board and one of that kind (Esc: none)', () => setTool('cable'), 'circ-tool circ-cable-tool'),
     wire: toolWide('wire', 'Wire', 'Draw a wire: click its start on a pin or a hole, then its end (the points between: where it goes through); it is made in the ⋮ menu\'s wire style, routed when Orthogonal (double click or Esc: end it there)', () => setTool('wire'), 'circ-tool'),
   };
   const rotBtn = toolIcon('rotate', 'rotate', 'Turn the selected part a quarter clockwise (R)', () => rotateSelection(), 'circ-edit');

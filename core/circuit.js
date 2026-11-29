@@ -8,6 +8,7 @@ import { isName } from './ident.js';
 import { LM75_TEMP } from './circuit-lm75.js';
 import { PIR_HOLD, PIR_RETRIGGER } from './circuit-pir.js';
 import { wireStyleOf } from './wire-style.js';
+import { normalCables } from './circuit-cables.js';
 import { parseSi, sig3 } from './circuit-analog-parts.js';
 import { scopeSettings } from './circuit-scope.js';
 
@@ -62,6 +63,9 @@ export function normalizeCircuit(m = {}) {
   if (m.description) out.description = String(m.description);
   out.parts = parts;
   out.wires = wires;
+  // (a bench's communication cables, #6328: core/circuit-cables.js; none, not written)
+  const cables = normalCables(m.cables);
+  if (cables.length) out.cables = cables;
   if (m.generatedFile) out.generatedFile = String(m.generatedFile);
   return out;
 }

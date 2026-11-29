@@ -17,7 +17,7 @@ import { NODE_KINDS, LINK_KINDS, INTERFACE_KINDS, FRAME_RE, MCU_BOARDS, mcuBoard
 import { isName } from './ident.js';
 import { resolveBoard } from './devices.js';
 import { BAUDS } from './uart.js';
-import { checkCircuitFields, checkCircuitNodes } from './system-check-circuit.js';
+import { checkCircuitFields, checkCircuitNodes, withBenchCables } from './system-check-circuit.js';
 import { port } from './system-ports.js';
 import { endsProblem } from './system-links.js';
 import { usbError } from './usb-id.js';
@@ -78,6 +78,8 @@ export function analyzeSystem(sys, { modules = null, files = null, circuits = nu
   // (each FPGA node's pins its constraints file's, `constraints` the project's: { path: text }, #5581)
   const pinned = constraints ? withNodePins(sys, constraints) : null;
   if (pinned) sys = pinned.system;
+  // (a bench's cables, #6328: its circuit's links; a cable refused said, left out)
+  if (circuits) sys = withBenchCables(sys, circuits, say);
   const nodes = checkNodes(sys, { modules, files, texts }, say);
   const used = checkLinks(sys, nodes, say, wires);
   for (const id of checkCircuitNodes(sys, { circuits, modules }, wires, say)) used.add(id);

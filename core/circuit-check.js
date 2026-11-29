@@ -33,6 +33,8 @@ export function checkCircuit(m, nets = circuitNets(m), { modules = null, runner 
   }
   checkNets(nets, say);
   const driven = drivenNets(nets, m, say);
+  // (the boards a cable joins, by the node each names, #6328: core/circuit-cables.js)
+  const cabled = new Set((m.cables ?? []).flatMap((c) => [c.a, c.b]).map((e) => String(e).split('.')[0].toLowerCase()));
   for (const p of m.parts) {
     const d = partDef(p.type);
     if (d?.kind === 'ic') checkIc(p, d, nets, driven, say);
@@ -49,7 +51,7 @@ export function checkCircuit(m, nets = circuitNets(m), { modules = null, runner 
     else if (d?.kind === 'sd') checkSd(p, d, nets, driven, say);
     else if (d?.kind === 'dht') checkDht(p, d, nets, say);
     else if (d?.kind === 'oled' || d?.kind === 'sensor') checkOled(p, d, nets, say, (id) => m.parts.find((x) => x.id === id)?.type);
-    else if (d && d.kind !== 'breadboard') checkOther(p, d, nets, say);
+    else if (d && d.kind !== 'breadboard') checkOther(p, d, nets, say, cabled);
   }
   checkModels(m.parts, partDef, modules, say, part, runner);
   // a wire's end that joins nothing
@@ -169,10 +171,12 @@ function checkIc(p, d, nets, { driven, via, typeOf }, { err, warn }) {
   }
 }
 
-// another part: one that joins nothing; an LED or a display that never lights (its anode and cathode joined, the wrong
+// another part (`cabled`: the nodes a bench's cables reach, lower case, #6328): one that joins nothing; an LED or a display that never lights (its anode and cathode joined, the wrong
 // way round, a display's common on the wrong rail)
-function checkOther(p, d, nets, { warn }) {
+function checkOther(p, d, nets, { warn }, cabled = new Set()) {
   const netOf = (n) => nets.nets[nets.pinNet.get(`${p.id}.${n}`)];
+  // (a board on a communication cable joins its other end's, #6328)
+  if (cabled.has(String(p.label || p.id).toLowerCase())) return;
   // (a board's pins joined inside it, its GNDs, #5215: its own pins only)
   const alone = (net) => (d.kind === 'board' ? net.pins.every((q) => q.part === p.id) : net.pins.length < 2) && !net.wires.length;
   if (partPins(p).every((q) => alone(netOf(q.n)))) { warn(`${p.id} (${d.title}) joins nothing`, part(p.id)); return; }

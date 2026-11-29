@@ -831,6 +831,20 @@ that circuit, placed on the board: its pins are the board's header's, joined wit
 
 A System drawn only as a circuit would lose the protocol level: the decoders, the speed and the links' checks.
 
+**A bench's communication cables** (#6328, the assembly model's phase 3, roadmap #6313; `core/circuit-cables.js`): on a
+bench (a circuit node holding boards), a System's link is a **cable**, an object of the bench as a ribbon or a bundle of
+jumpers on the real one: it joins an interface of one board to one of the same kind on another (`uno.Serial` and
+`fpga.uart`), each end `node.interface`, the board the part labelled with that node's id. It is stored in the bench's
+circuit (`cables: [{ id, a, b }]`), its kind and settings its interfaces' (the System's). The bench is the one source
+of truth: its cables are the System's links (`withBenchCables`, the System's check and its wiring), nothing kept in step
+in two documents. Its wires are the link's as the wiring resolves them (TX crossed with RX, an FPGA's port on its package
+pin through its constraints), drawn as a bundle between the two boards, its label the kind and settings (`c1 · UART · 9600
+8N1`). The Circuit editor's **Cable** tool (a System project's bench only) makes one: a click on a board, its interface
+chosen in a menu, then on another board, one of that kind; the MCP's `edit_circuit` `cable { a, b, id }`. The check says
+a cable refused (an end on no board of the bench, no interface, two kinds, an interface on two cables or on a cable and a
+link, an id a link's). Plain wires stay wires, pin to pin. Its simulation, the bench's cables run as the System's links,
+is the phase's next step.
+
 ## The System's actions
 
 The parts are developed together: the System gets the project's actions, for all its nodes at once and for each

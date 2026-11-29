@@ -3,9 +3,13 @@
 // System of that board, by its label) and their pins (an FPGA's on a port of its module, not an inout one; a 5 V
 // Arduino's pin and a 3.3 V FPGA's input on one net; a node's pin both a link's and the circuit's). Isomorphic module.
 import { circuitNodePins } from './system-circuit.js';
+import { partDef } from './circuit-parts.js';
+import { benchLinks, cableRefusal } from './circuit-cables.js';
 
 const node = (id) => ({ kind: 'node', id });
 const up = (s) => String(s).toUpperCase();
+const lc = (s) => String(s ?? '').toLowerCase();
+const isBoard = (type) => partDef(type)?.kind === 'board';
 
 /** A circuit node's fields: its circuit given, a .circ.json, in the project (`files`; null: not checked); no interfaces. */
 export function checkCircuitFields(n, { files }, { err }) {
@@ -35,4 +39,23 @@ export function checkCircuitNodes(sys, { circuits, modules }, wires, { err, warn
     }
   }
   return used;
+}
+
+/**
+ * The System `sys` with its benches' cables among its links (#6328, core/circuit-cables.js): each circuit node's circuit
+ * read (`circuits`: { path: its circuit, normalized }) gives its cables, each a link of its interfaces' kind; a cable
+ * refused (an end on no board of the bench, no interface, two kinds, an interface used twice, an id a link's) said as an
+ * error of its node, and left out.
+ */
+export function withBenchCables(sys, circuits, { err }) {
+  const links = [...(sys.links ?? [])];
+  for (const n of sys.nodes.filter((x) => x.circuit && circuits?.[x.circuit]?.cables?.length)) {
+    const m = circuits[n.circuit];
+    for (const c of m.cables) {
+      const why = links.some((l) => lc(l.id) === lc(c.id)) ? `the System has a link named ${c.id}` : cableRefusal(sys, m, c, { isBoard, except: c.id });
+      if (why) { err(`${n.id}: its cable ${c.id}: ${why}`, node(n.id)); continue; }
+      links.push(...benchLinks(sys, { cables: [c] }));
+    }
+  }
+  return links.length === (sys.links ?? []).length ? sys : { ...sys, links };
 }
