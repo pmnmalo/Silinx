@@ -6,6 +6,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { SHOTS, shotFile, shotFiles, MAX_BYTES } from '../scripts/docs-screenshots.mjs';
+import { INTERFACES } from '../web/js/silinx.js';
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const IMAGES = path.join(ROOT, 'docs', 'images');
@@ -15,10 +16,11 @@ const pictures = () => fs.readdirSync(IMAGES).filter((f) => /\.(webp|png|jpe?g|g
 
 test('docs images: the file of a shot by its interface and language', () => {
   const s = { name: 'hero' };
-  assert.deepEqual([shotFile(s, 'silinx', 'en'), shotFile(s, 'ise', 'en'), shotFile(s, 'silinx', 'pt'), shotFile(s, 'ise', 'pt')],
-    ['hero.webp', 'hero-ise.webp', 'hero-pt.webp', 'hero-ise-pt.webp']);
-  assert.deepEqual(shotFiles([{ name: 'a' }, { name: 'b', ui: ['silinx', 'ise'], lang: ['en', 'pt'] }]),
-    ['a.webp', 'b.webp', 'b-pt.webp', 'b-ise.webp', 'b-ise-pt.webp']);
+  // (another interface's file ends in its id: the ISE style one's -ise, retired, #6335)
+  assert.deepEqual([shotFile(s, 'silinx', 'en'), shotFile(s, 'other', 'en'), shotFile(s, 'silinx', 'pt'), shotFile(s, 'other', 'pt')],
+    ['hero.webp', 'hero-other.webp', 'hero-pt.webp', 'hero-other-pt.webp']);
+  assert.deepEqual(shotFiles([{ name: 'a' }, { name: 'b', ui: ['silinx', 'other'], lang: ['en', 'pt'] }]),
+    ['a.webp', 'b.webp', 'b-pt.webp', 'b-other.webp', 'b-other-pt.webp']);
 });
 
 test('docs images: the shots have distinct names, a description, and their interfaces and languages are known', () => {
@@ -28,7 +30,7 @@ test('docs images: the shots have distinct names, a description, and their inter
     assert.match(s.name, /^[a-z0-9-]+$/, s.name);
     assert.ok(s.about, `${s.name}: no description`);
     assert.equal(typeof s.run, 'function', s.name);
-    for (const ui of s.ui || []) assert.ok(['silinx', 'ise'].includes(ui), `${s.name}: interface ${ui}`);
+    for (const ui of s.ui || []) assert.ok(INTERFACES.includes(ui) && ui !== 'ise', `${s.name}: interface ${ui}`);   // (the ISE style one retired, #6331)
     for (const l of s.lang || []) assert.ok(['en', 'pt'].includes(l), `${s.name}: language ${l}`);
   }
 });

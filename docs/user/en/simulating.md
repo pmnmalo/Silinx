@@ -10,8 +10,7 @@ Silinx has its own simulator, **SSim**, for VHDL and Verilog, in the browser. No
 
 - **Try it**, in a drawing's editor (a schematic, a state diagram, an ASM chart, a circuit): click the inputs, step
   the clock, watch the drawing change. The quickest check, with no test bench.
-- **A test bench**: *Simulate* (the Silinx interface's Simulate task, or *Simulate Behavioral Model* in the ISE style
-  one) runs it and shows the waveforms: zoom, cursors and markers, values in binary, hexadecimal or decimal, the
+- **A test bench**: the *Simulate* task runs it and shows the waveforms: zoom, cursors and markers, values in binary, hexadecimal or decimal, the
   internal signals of any instance added to the window.
 - **The Board Emulator**: the design on a picture of the board, see [The Board Emulator](emulator.md).
 

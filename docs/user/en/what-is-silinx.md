@@ -42,16 +42,16 @@ need nothing else installed. Who started it and why: [the history of Silinx](../
   with the class. See [Teaching with Silinx](teaching.md).
 - **Anyone** who wants to learn digital design, from the first gates to an FPGA board.
 
-## Two interfaces
+## The interface
 
-*Settings ▸ Interface* switches between them, and the projects are the same in both.
+![The Silinx interface](../../images/hero.webp)
 
-| The Silinx interface (the default) | The ISE style interface |
-|---|---|
-| ![The Silinx interface](../../images/hero.webp) | ![The ISE style interface](../../images/hero-ise.webp) |
-| Its tasks (Design, Simulate, Emulate, Implement) in the header, one at a time. | The menus, toolbars and Processes panel of ISE's Project Navigator. |
+Its tasks (*Design*, *Simulate*, *Emulate*, *Implement*) are in the header, one at a time, beside the search (the command
+palette, Ctrl+K / Cmd+K) and *Settings* (⚙). The side panel has the project's tabs (*Start*, *Design*, *Files*,
+*Libraries*, *Teaching*, *Collaboration*), and a right-click on a Design-pane row shows what it can do. It began as ISE's
+Project Navigator; its ISE style interface was retired.
 
-Both are in English and in Portuguese: the browser's language is chosen, and *Settings ▸ Language* changes it.
+It is in English and in Portuguese: the browser's language is chosen, and *Settings ▸ Language* changes it.
 
 ## Where it runs
 

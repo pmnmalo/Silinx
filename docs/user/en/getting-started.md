@@ -27,9 +27,9 @@ https://pmnmalo.github.io/Silinx/dev/, its projects kept apart) and go to step 4
 
 That's all. Things to know:
 
-- The menus named below (**File ▸ …**, **Tools ▸ …**) are the ISE style interface's; in the Silinx interface (the
-  default) the same commands are on the Start page, under the header's **Settings** (⚙), and in the command palette
-  (**Ctrl+K**: type the command's name).
+- The commands named below by their menu (**File ▸ …**, **Project ▸ …**) are on the Start page, under the header's
+  **Settings** (⚙), in the Design pane's right-click menus, and in the command palette (**Ctrl+K** / **Cmd+K**: type
+  the command's name).
 
 - Your projects are saved **inside this browser** on this computer. To keep a copy or move it to
   another computer use **File ▸ Export Project (.zip)…** (and **File ▸ Import Project
@@ -67,15 +67,14 @@ That's all. Things to know:
   without use: keep a copy with **File ▸ Export Project (.zip)…**. A tablet has less
   memory, so a large design may fail in synthesis. The right-click menus open with a **long press**
   (hold a finger still for half a second); two fingers move a drawing and a pinch zooms it. In portrait the side panel (Design) is shown or hidden
-  with the header's side panel button (in the ISE style interface it is a drawer, the button at the left of the header), and the editors' properties open over the drawing (**Properties**).
+  with the header's side panel button, and the editors' properties open over the drawing (**Properties**).
 - **On a phone**: open a project, an example or a link, read the documents (read only there), simulate and run the
   Board Emulator; one pane at a time, switched by the bar at the bottom (*Panels*, *Document*, *Console*). Editing,
   implementing and programming the board need a tablet or a computer (see [Features](features.md#on-a-phone)).
 - **A link for your slides**: right-click the project in the Design pane, **Share Project…** (a copy), then **Generate** (the link made, then
   **Copy**, **Show** or **Show QR Code**): the link opens Silinx on the design, in Try it, the simulation or the board emulator, the whole project inside it (see the README,
   *A design in a link*).
-- The interface opens in Portuguese when the browser is in Portuguese; **Settings (⚙) ▸ Language** changes it (in the
-  ISE style interface, **View ▸ Language**).
+- The interface opens in Portuguese when the browser is in Portuguese; **Settings (⚙) ▸ Language** changes it.
 
 ### Programming the board from the browser on Windows
 
@@ -220,8 +219,7 @@ A black window (the Silinx server) opens and then your browser shows Silinx at
   for one with none (README, "A project on GitHub"); and its Sharing box: Share a Copy…, and live sharing: Share Live…,
   who is in, Stop Sharing.
 - **File ▸ Export Project (.zip)…** starts with the software it goes to: **Xilinx ISE** produces a zip that opens in Xilinx ISE 14.7; **Silinx** saves the whole Silinx project (ASM charts and schematics included), reopened with **File ▸ Import Project…** (which recognises the zip's software); a Silinx project's folder (the one with its silinx.json) imports there too, as an ISE project's does. AMD Vivado and Intel Quartus are shown disabled: Silinx does not read or write their projects yet. An imported project came from outside: it runs Xilinx ISE and programs a board only once you press **Trust Project** in the console, where it says so when the project opens. A design and simulation project (no FPGA) has no software to choose: it is exported as a Silinx project.
-- The interface opens in Portuguese when the browser is in Portuguese; **Settings (⚙) ▸ Language** changes it (in the
-  ISE style interface, **View ▸ Language**).
+- The interface opens in Portuguese when the browser is in Portuguese; **Settings (⚙) ▸ Language** changes it.
 
 ### Updating Silinx
 
@@ -241,8 +239,7 @@ In the browser (Way 1) nothing more is needed for the Basys2 and Nexys2. Running
    display or VGA of its own, so Silinx puts them on its VHDCI connector (as a Digilent VmodBB wires
    them). For the other boards (or the
    processes that need ISE), **Xilinx ISE 14.7** (free WebPACK licence); on any computer it runs
-   inside **Docker**, then choose an ISE mode in *Settings (⚙) ▸ Toolchain Settings (ISE / Programmers)…* (ISE style:
-   *Tools ▸ …*):
+   inside **Docker**, then choose an ISE mode in *Settings (⚙) ▸ Toolchain Settings (ISE / Programmers)…*:
    - install [Docker Desktop](https://www.docker.com/products/docker-desktop/) (on Apple Silicon
      Macs, OrbStack is a faster alternative);
    - download `silinx-docker-kit-<version>.zip` from the release and follow its `ise/README.md`:
@@ -259,7 +256,7 @@ In the browser (Way 1) nothing more is needed for the Basys2 and Nexys2. Running
      `brew install libusb python` and `./scripts/install-adepttool.sh` (needs [Homebrew](https://brew.sh)).
    - **Linux:** Digilent Adept, or openFPGALoader from your package manager.
 
-In Silinx, **Settings (⚙) ▸ Toolchain Settings (ISE / Programmers)…** (ISE style: **Tools ▸ …**) shows what was found.
+In Silinx, **Settings (⚙) ▸ Toolchain Settings (ISE / Programmers)…** shows what was found.
 
 ---
 

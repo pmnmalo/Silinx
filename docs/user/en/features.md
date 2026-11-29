@@ -7,7 +7,7 @@ shows them one subject at a time.
 
 Grouped as the guide is: projects and the interface, HDL, drawings, circuits, wizards, simulating, boards; then a
 tablet and a phone, and the teacher's tools (guided labs, links, VS Code, merging, GitHub). The interface began as the
-**Xilinx ISE 14.x Project Navigator**'s, whose menus the ISE style interface keeps.
+**Xilinx ISE 14.x Project Navigator**'s; its ISE style interface was retired.
 
 ## Projects and the interface
 
@@ -18,10 +18,10 @@ tablet and a phone, and the teacher's tools (guided labs, links, VS Code, mergin
   **Board** (one board: an FPGA design, or a processor board's firmware), **Circuit** (a design and simulation project,
   #5133: no board, no constraints, no HDL shown, its Implementation view called Design, #3891) or **System** (several
   devices linked, not available yet in a release); see [Project modes](modes.md). A new project is empty: its top is added as any module, with New Source (#5786).
-- **Two interfaces** (*View ▸ Interface*): the **Silinx** interface (the default: header with search, activity bar,
-  tabs, labelled design-flow buttons, light and dark themes that follow the system, command palette with
-  Ctrl+K / Cmd+K) and the **ISE style** interface, laid out as ISE's Project Navigator.
-- **Internationalised interface**: English and Portuguese (*View ▸ Language*; the browser language
+- **The interface**: a header with search (the command palette, Ctrl+K / Cmd+K), the tasks (*Design*, *Simulate*,
+  *Emulate*, *Implement*, one at a time) and *Settings* (⚙); the side panel's tabs, document tabs, labelled
+  design-flow buttons, light and dark themes that follow the system.
+- **Internationalised interface**: English and Portuguese (*Settings ▸ Language*; the browser language
   is used by default). Translations live in `web/js/i18n.js`: adding a language is adding a
   dictionary. Code, tool output and design names are never translated.
 - **New Source types**: *Boolean Algebra*, *Digital Electronic Circuit*, *Module (HDL)* (the ISE Define Module page: language, entity/module and
@@ -186,8 +186,8 @@ tablet and a phone, and the teacher's tools (guided labs, links, VS Code, mergin
   *Boolean Algebra (.bool.json)*): name 1–16 inputs (a table of more than 256 rows scrolls in its own box, its rows drawn as they
   come into view; a very long expression shown in part; the divider between the table and its expressions dragged left or right) and any number of outputs, click the cells (0 → 1 → X don't care)
   or type an expression per output (`ab' + c`, `a·b + c`, `/a.b + a./b`, `~a & b`,
-  `(a and not b) or c`, `a ^ b`, `¬a ∧ b`, `a̅·b`…), the expressions shown in the notation of *Settings ▸ Boolean Notation*
-  (*View ▸* in the ISE style interface), or the table's own, chosen in its toolbar's ⋮ menu and saved with it: Electronics / Engineering (`a̅.b + c`, the default; each NOT drawn as a bar over its group, a NOT inside a NOT a bar above the ones under it),
+  `(a and not b) or c`, `a ^ b`, `¬a ∧ b`, `a̅·b`…), the expressions shown in the notation of *Settings ▸ Boolean Notation*,
+  or the table's own, chosen in its toolbar's ⋮ menu and saved with it: Electronics / Engineering (`a̅.b + c`, the default; each NOT drawn as a bar over its group, a NOT inside a NOT a bar above the ones under it),
   text only (`/a.b + c`), logic (`¬a ∧ b ∨ c`), VHDL or Verilog — a state diagram's tables and the conditions a
   conversion writes (an HDL module, an ASM chart or a Petri net made a state diagram or a chart) too. For each output, the results, in this order: the least gates and the least delay (each its function,
   then its terms, literals and gates); the *Karnaugh map*'s simplified
@@ -345,7 +345,7 @@ tablet and a phone, and the teacher's tools (guided labs, links, VS Code, mergin
 - **Implementation** with the **Silinx toolchain** (the Basys2, Nexys2, Nexys3, Atlys, iCEBreaker, ULX3S, Tang Nano 9K and GateMate evaluation
   boards, the default; the Basys 3 and Nexys A7 too, an experimental family, AMD Vivado their default; in the
   browser or locally) or with **Xilinx ISE 14.7** (XST → NGDBuild → MAP → PAR → TRCE → BitGen), run
-  locally, in Docker or over SSH, with live per-step status (✓ / ⚠ / ✗) in the Processes panel
+  locally, in Docker or over SSH, with live per-step status (✓ / ⚠ / ✗) in the Implement task's tree
   (restored when the project is reopened), *Stop*, every warning/error in the Warnings/Errors tabs,
   and utilization/timing reports in the *Design Summary*. Simulation and editing stay available
   while an implementation runs. Ports without a pin constraint get free I/O pins automatically when
@@ -510,7 +510,7 @@ https address that is not of this computer or a local network, the zip's own (a 
 broken link is said in the console, the workspace as it was.
 
 Share Project… includes Silinx as it is when the link is copied (**Include the current view**): the open tabs, the one in
-front, the split and, in the Silinx interface, the task, the side panel, the messages and a maximized document; the
+front, the split, the task, the side panel, the messages and a maximized document; the
 link opens it so, for that page only (the viewer's own layout is not changed).
 
 ## Editing in VS Code
@@ -546,13 +546,13 @@ import does. For a group working at the same time, Share Project's live editing 
 ## A project on GitHub (git, a GitHub Classroom assignment)
 
 On your computer or a Silinx server, a project can live in a GitHub repository, through the system's git. **The
-Collaboration tab** (the side panel's last, after Teaching, in both interfaces; shown beside Start with no project open, for
+Collaboration tab** (the side panel's last, after Teaching; shown beside Start with no project open, for
 the sign-in and Open from GitHub Repository…) gathers its commands in its Git
 Repository box: the project's GitHub repository and branch (the commits to push or to pull, the files in conflict), Commit…, Push, Pull, Changes…
 (how many files changed), History…, the sign-in and the last push's checks; for
 a project with no repository, Store Project in a GitHub Repository… and Open from GitHub Repository…; and its Sharing box: Share a Copy…
 (Share Project…'s copy), and live sharing (Share Live…, who is in, the links, Stop Sharing, Follow, Stop Following). The menus keep the same commands:
-- **Open from GitHub Repository…** (the Collaboration tab, the ISE style's File menu) opens a project from a
+- **Open from GitHub Repository…** (the Collaboration tab) opens a project from a
   GitHub repository, a GitHub Classroom assignment's too. It lists your repositories, the most recently pushed first,
   filtered as you type: a click or the arrow keys pick one, or type any address. The local server lists them through
   GitHub's command line (`gh`, signed in with `gh auth login`); the browser edition after Sign in with GitHub…. A project

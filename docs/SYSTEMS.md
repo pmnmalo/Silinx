@@ -596,8 +596,7 @@ are:
 - The file is in the node's folder, in its board's family's format: `fpga/uart.ucf`, a 7-series' `.xdc`, an iCE40's
   `.pcf`. The node's `constraints` names it; without one, it is `<id>/<module><ext>`. A System may have several FPGA
   nodes, each with its own file.
-- Its **I/O Pin Planning** edits it: in the Emulate task's tree (opened in Emulate) and in Implement's, and on the
-  node's row in the ISE style.
+- Its **I/O Pin Planning** edits it: in the Emulate task's tree (opened in Emulate) and in Implement's.
   - Its Table and Board views show its module's ports on its board, and write the file.
   - Its Text view is the file as text; with no file yet, the table's text, the file made when it is saved.
   - Its Check button checks the file against its module and its board (Check Constraints).
@@ -680,7 +679,7 @@ place of the test benches:
 - each node's row: an FPGA node's test benches (its folder's `sim/`, each simulated as an FPGA project's), and
   **Simulate Node**.
 
-The ISE style's Processes panel has the same on the System's and the nodes' rows. Simulate System and Simulate Node open
+Simulate System and Simulate Node open
 the System's simulation view in a document of its own, `syssim:<file>`, in the Simulate task (`web/js/system-sim-open.js`):
 its tab says which (`Simulate (uart_avr: fpga)`), its status line its time. The run goes on for the run's time.
 
@@ -1086,8 +1085,7 @@ variant, module, pins, firmware or language; its place on the canvas does not co
 in its build's folder (its description and its sources' hashes, taken when it starts), whichever process started it.
 
 An FPGA node's **reports** (#5632, `web/js/system-node-reports.js`, `server/system-implement.js` nodeReports) are its
-build folder's, `build/nodes/<id>/build/reports.json` and its files. In Implement's tree (the Tasks layout's), and in the
-Processes of its Design-pane row (the ISE style), the node has its **Design Summary/Reports**: its own document, with its
+build folder's, `build/nodes/<id>/build/reports.json` and its files. In Implement's tree, the node has its **Design Summary/Reports**: its own document, with its
 module, device and board, its utilization and timing, and its reports' links in its build folder. Its steps' reports
 sit under them: **View Synthesis Report** under Synthesize, **View Static Timing Report** under Implement Design. A
 report not made yet is said in the console. An open node summary is read again after the node's run. The MCP's
@@ -1114,7 +1112,7 @@ report not made yet is said in the console. An open node summary is read again a
   there). Not done: the microcontrollers leaving reset together (each upload resets its own board).
 
 
-**The Implement task** of a System project (#5581's part 4, `web/js/system-implement-tree.js`), in the Silinx interface,
+**The Implement task** of a System project (#5581's part 4, `web/js/system-implement-tree.js`),
 shows the System's tree where it said "No top module is set":
 
 - the System's row: Build Plan, Connected Boards, Build All and Program All;
@@ -1125,7 +1123,7 @@ shows the System's tree where it said "No top module is set":
 - a PIC24 node's firmware (given) and a MicroPython node's Program Node disabled, its tip why (MPLAB IPE, mpremote);
 - the bar: Build All and Program All.
 
-The ISE style's Processes panel has the same on the System's and the nodes' rows. The MCP's: `check_system`'s `plan`
+The MCP's: `check_system`'s `plan`
 (each node's state), `run_process` (`build`, `firmware`, a flow's steps with `node`) and `program_board` with `node`.
 **The boards by their USB id** (#5489's part 2, `core/system-usb.js`). Each FPGA and microcontroller node is matched to
 a board connected to the computer by its USB id:
@@ -1196,7 +1194,7 @@ change is said in the console. The Explorer's are its buttons, and its port pins
 - Each replaced end is a warning in the console:
   `WARNING: Emulate Node fpga: link serial: uno is not run, its end fpga.uart is the terminal serial here (9600 baud, 8N1)`.
 
-**The Emulate task** of a System project, in the Silinx interface, shows the System's tree in its panel
+**The Emulate task** of a System project shows the System's tree in its panel
 (`web/js/system-emulate-ui.js`):
 
 - the System's row: Emulation Properties… and Emulate System;
@@ -1204,7 +1202,7 @@ change is said in the console. The Explorer's are its buttons, and its port pins
   Emulate Node;
 - the bar: Emulate System.
 
-The ISE style's Processes panel has the same on the System's and the nodes' rows. Simulate and Implement have the same
+Simulate and Implement have the same
 kind of tree (#5581's parts 3 and 4). An FPGA node's constraints (a `.ucf` in its folder, its I/O Pin Planning) are part 2.
 
 **Its toolbar** (#5613) has the Board Emulator's controls that a System has, laid out as [UI-GUIDELINES.md](UI-GUIDELINES.md)
@@ -1221,7 +1219,7 @@ says:
 its board's toolchain makes (Post-Synthesis, Post-Translate, Post-Map, Post-Place & Route), as an FPGA project's Emulate on
 Board is.
 
-- Its Emulate Node has them under it, in the Emulate tree and on the ISE style's row.
+- Its Emulate Node has them under it, in the Emulate tree.
 - The Emulation Properties choose each FPGA node's model for Emulate System (`silinx.json`'s `system.emulate.models`).
 - A model is read from its node's build (`build/nodes/<id>/build/reports.json`), made first by the node's flow when it is
   not there. Its netlist runs with the device's primitives in place of the node's RTL.
