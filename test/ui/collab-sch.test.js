@@ -7,6 +7,7 @@
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { setupUi, uiTest, makeProject, readWs } from './harness.js';
+import { waitBound } from './collab-helpers.js';
 import { normalizeDoc, generateHdl } from '../../core/schdoc.js';
 import { readStamp } from '../../core/hdl-cache.js';   // (the HDL files' silinx-sync line aside, #5872)
 
@@ -46,7 +47,7 @@ uiTest('#3183 a schematic edited live by the owner and an editor: a symbol moved
     await ep.waitFor((p) => window.Silinx.active?.path === p && !!window.Silinx.active.schEditor, [F], { what: 'the owner\'s schematic followed' });
     assert.equal(await ep.eval((ed) => !!document.querySelector(`${ed} [data-follow-notice]`), ED), false);
     assert.deepEqual(await model(ep), s0);
-    await sleep(700);   // (both bound: their track)
+    await Promise.all([waitBound(page, 'bound at the owner\'s'), waitBound(ep, 'bound at the editor\'s')]);   // (both bound: their track, #6284)
     // at once: Ana drags the inverter inv_c (S5) down; Rui selects inv_a (S7) and renames it in the properties
     const p5 = await at(page, 'S5'), p7 = await at(ep, 'S7');
     await Promise.all([

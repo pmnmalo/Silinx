@@ -8,6 +8,7 @@
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { setupUi, uiTest, makeProject, readWs } from './harness.js';
+import { waitBound } from './collab-helpers.js';
 import { normalizeFsm, generateFsm } from '../../core/fsm.js';
 import { readStamp } from '../../core/hdl-cache.js';   // (the HDL files' silinx-sync line aside, #5872)
 
@@ -48,7 +49,7 @@ uiTest('#3183 a state diagram edited live by the owner and an editor: both chang
     await ep.waitFor((p) => window.Silinx.active?.path === p && window.Silinx.active.fsmEditor?.fitted(), [FSM], { what: 'the owner\'s diagram followed' });
     assert.deepEqual(await ep.eval((ed) => [!!document.querySelector(`${ed} [data-follow-notice]`), !!document.querySelector(`${ed}.asm-readonly`)], ED), [false, false]);
     assert.deepEqual(await model(ep), disk0);
-    await sleep(700);   // (both bound: their track)
+    await Promise.all([waitBound(page, 'bound at the owner\'s'), waitBound(ep, 'bound at the editor\'s')]);   // (both bound: their track, #6284)
     // at once: Ana drags ALL_RED (s3) down, Rui renames NIGHT (s7) in place
     const a = await statePos(page, 's3'), n = await statePos(ep, 's7');
     await Promise.all([

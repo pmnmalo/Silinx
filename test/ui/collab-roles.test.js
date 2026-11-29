@@ -9,6 +9,7 @@
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { setupUi, uiTest, makeProject, readWs } from './harness.js';
+import { waitBound } from './collab-helpers.js';
 
 let env;
 before(async () => { env = await setupUi(); });
@@ -81,7 +82,7 @@ uiTest('#3997 the Sharing menu: a viewer made an editor, then a viewer again (th
     // (the console lines: one at each side, the one click on the pressed state none)
     assert.deepEqual((await page.consoleText()).split('\n').slice(consoleAt).map((l) => l.trim()).filter(Boolean), ['Rui is an editor now: they edit the project\'s text files and drawings with you.']);
     assert.deepEqual((await rp.consoleText()).split('\n').slice(rConsoleAt).map((l) => l.trim()).filter(Boolean), ['Ana made you an editor: you edit the project\'s text files and drawings with them.']);
-    await new Promise((r) => setTimeout(r, 700));   // (bound by the next round of each)
+    await Promise.all([waitBound(page, 'bound at the owner\'s'), waitBound(rp, 'bound at Rui\'s')]);   // (#6284; his editor editable, above)
     await type(rp, '-- by Rui\n');
     for (let t = Date.now(); Date.now() - t < 8000 && await readWs(env, 'Roles', 'src/top.vhd') !== `-- by Rui\n${TOP}`;) await new Promise((r) => setTimeout(r, 100));
     assert.equal(await readWs(env, 'Roles', 'src/top.vhd'), `-- by Rui\n${TOP}`);
@@ -107,7 +108,7 @@ uiTest('#3997 the Sharing menu: a viewer made an editor, then a viewer again (th
     const op = await join(old, 'Old');
     try {
       await op.waitFor(() => window.Silinx.active?.path === 'src/top.vhd' && window.Silinx.active.editor, [], { what: 'the old link\'s page' });
-      if (!await readOnly(op)) { await new Promise((r) => setTimeout(r, 700)); await type(op, '-- the old link\n'); }
+      if (!await readOnly(op)) { await waitBound(op); await type(op, '-- the old link\n'); }
       await new Promise((r) => setTimeout(r, 1000));
       assert.equal(await readWs(env, 'Roles', 'src/top.vhd'), `-- by Rui\n${TOP}`);
     } finally { await op.close(); }

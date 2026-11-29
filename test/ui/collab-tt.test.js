@@ -7,6 +7,7 @@
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { setupUi, uiTest, makeProject, readWs } from './harness.js';
+import { waitBound } from './collab-helpers.js';
 import { normalizeTable, generateTableHdl } from '../../core/logic.js';
 import { readStamp } from '../../core/hdl-cache.js';   // (the HDL files' silinx-sync line aside, #5872)
 
@@ -45,7 +46,7 @@ uiTest('#3183 a truth table edited live by the owner and an editor: two cells of
     await ep.waitFor((p) => window.Silinx.active?.path === p && !!window.Silinx.active.ttEditor, [TT], { what: 'the owner\'s table followed' });
     assert.equal(await ep.eval((ed) => !!document.querySelector(`${ed} [data-follow-notice]`), ED), false);
     assert.deepEqual(await model(ep), t0);
-    await sleep(700);   // (both bound: their track)
+    await Promise.all([waitBound(page, 'bound at the owner\'s'), waitBound(ep, 'bound at the editor\'s')]);   // (both bound: their track, #6284)
     // at once: Ana clicks car_r's row 14, Rui its row 15 (both don't cares: X -> 0)
     await Promise.all([page.click(cellAt('car_r', 14)), ep.click(cellAt('car_r', 15))]);
     const want = `${t0.table.car_r.slice(0, 14)}00`;

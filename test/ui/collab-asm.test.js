@@ -7,6 +7,7 @@
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { setupUi, uiTest, makeProject, readWs } from './harness.js';
+import { waitBound } from './collab-helpers.js';
 import { normalizeModel, generate } from '../../core/asm.js';
 import { readStamp } from '../../core/hdl-cache.js';   // (the HDL files' silinx-sync line aside, #5872)
 
@@ -47,7 +48,7 @@ uiTest('#3183 an ASM chart edited live by the owner and an editor: a box moved a
     await ep.eval(async () => { window.normalizeAsm = (await import('/core/asm.js')).normalizeModel; });
     assert.deepEqual(await ep.eval((ed) => [!!document.querySelector(`${ed} [data-follow-notice]`), !!document.querySelector(`${ed}.asm-readonly`)], ED), [false, false]);
     assert.deepEqual(await model(ep), a0);
-    await sleep(700);   // (both bound: their track)
+    await Promise.all([waitBound(page, 'bound at the owner\'s'), waitBound(ep, 'bound at the editor\'s')]);   // (both bound: their track, #6284)
     // at once: Ana drags IDLE (s1) to the right; Rui selects WAIT_RELEASE (s2) and renames it in the side panel
     const p1 = await boxAt(page, 's1'), p2 = await boxAt(ep, 's2');
     await Promise.all([

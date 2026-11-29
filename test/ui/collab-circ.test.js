@@ -7,6 +7,7 @@
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { setupUi, uiTest, makeProject, readWs } from './harness.js';
+import { waitBound } from './collab-helpers.js';
 import { normalizeCircuit } from '../../core/circuit.js';
 import { generateCircuit } from '../../core/circuit-hdl.js';
 import { readStamp } from '../../core/hdl-cache.js';   // (the HDL files' silinx-sync line aside, #5872)
@@ -47,7 +48,7 @@ uiTest('#4203 a circuit edited live by the owner and an editor: a wire deleted o
     await ep.waitFor((p) => window.Silinx.active?.path === p && !!window.Silinx.active.circuitEditor, [F], { what: 'the owner\'s circuit followed' });
     assert.equal(await ep.eval((ed) => !!document.querySelector(`${ed} [data-follow-notice]`), ED), false);
     assert.deepEqual(await model(ep), c0);
-    await sleep(700);   // (both bound: their track)
+    await Promise.all([waitBound(page, 'bound at the owner\'s'), waitBound(ep, 'bound at the editor\'s')]);   // (both bound: their track, #6284)
     // at once: Ana deletes the last wire, Rui the one before
     const [wa, wb] = ids(c0).slice(-2).reverse();
     await Promise.all([del(page, wa), del(ep, wb)]);
