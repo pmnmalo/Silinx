@@ -405,6 +405,8 @@ html[data-ui="silinx"] .sch-editor .se-toolbar .se-btn.wide, html[data-ui="silin
 /* the toolbar's menu (#2208): at the right of the first line, its place kept free */
 html[data-ui="silinx"] :is(.sch-editor .se-toolbar, .tt-toolbar, .asm-toolbar.pn-toolbar, .asm-toolbar.fsm-toolbar, .asm-toolbar.asm-chart-toolbar, .emu-bar, .isim-toolbar.has-more) { padding-right: calc(var(--m-tool-h) + 12px); }
 html[data-ui="silinx"] .tb-more { top: 6px; right: 8px; }
+html[data-ui="silinx"] .editor-bar:has(> .tb-more) { padding-right: calc(var(--m-tool-h) + 12px); }   /* (the text editor's ⋮, #6426: its room; its bar lower than a drawing's) */
+html[data-ui="silinx"] .editor-bar .tb-more { top: 2px; }
 html[data-ui="silinx"] .tb-more .tb-more-btn { width: var(--m-tool-h); padding-left: 0; padding-right: 0; }
 html[data-ui="silinx"] .tb-more-menu { padding: 6px; border-radius: 8px; background: var(--m-surface, #fff); }
 html[data-ui="silinx"] .sch-editor .se-more { top: 6px; right: 8px; }

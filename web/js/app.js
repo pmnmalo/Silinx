@@ -550,7 +550,7 @@ export async function openFile(path, line, col, { task } = {}) {
     try { text = await api.readFile(pj, path); }
     catch (e) { logError(`cannot open ${path}: ${e.message}`); return; }
     // (the editor, CodeMirror, loaded when a text file is first opened, not at the page's start: #5093)
-    const { createEditor } = await import('./editor.js');
+    const { createEditor, viewMenu } = await import('./editor.js');
     if (S.project?.name !== pj) return;   // another project opened during the read (or the editor's load): not its file (#1231)
     const cpu = cpuOf(path), lang = /\.(vhd|vhdl)$/i.test(path) ? 'vhdl' : /\.(v|vh|sv)$/i.test(path) ? 'verilog' : /\.ucf$/i.test(path) ? 'ucf' : isC(path) || cpu ? 'c' : 'text';   // (c: Silinx HLS, #1524; C++ too, #1590; a processor's C, its own checks, #6127)
     doc = openDoc({
@@ -593,6 +593,7 @@ export async function openFile(path, line, col, { task } = {}) {
           onFix: () => recheckFile(path),
         });
         el.append(d.editor.status);   // (its status line: the line and column, the language, #2763)
+        bar.append(viewMenu(d.editor).el);   // (its ⋮ menu: indentation, whitespace, guides, wrapping, #6426)
         if (path === 'build/open/timing.txt' || path === `build/${S.project?.top}.twr` || path === `build/${S.project?.top}_timing.rpt`) d.paths = import('./timing-paths.js').then(m => m.mountTimingPaths(d, el, host));   // (its Paths panel, #3178: ISE's and Vivado's too)
         d.editor.setDiagnostics(procState.diags.filter(x => x.file === path));
         let ucfTimer = null;
