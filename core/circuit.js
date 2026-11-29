@@ -11,6 +11,7 @@ import { wireStyleOf } from './wire-style.js';
 import { linkEnd } from './system-doc.js';
 import { parseSi, sig3 } from './circuit-analog-parts.js';
 import { scopeSettings } from './circuit-scope.js';
+import { partNodeProps } from './bench-system.js';
 
 export { portName };
 
@@ -50,6 +51,8 @@ export function normalizeCircuit(m = {}) {
       const hz = Number(p.hz);
       out.hz = Number.isFinite(hz) ? Math.min(CLOCK_HZ.max, Math.max(CLOCK_HZ.min, Math.round(hz * 10) / 10)) : CLOCK_HZ.default;
     }
+    // (a board's or an instrument's node settings, #6431: the System made from the bench, core/bench-system.js)
+    Object.assign(out, partNodeProps(p, d));
     return out;
   });
   const wires = (Array.isArray(m.wires) ? m.wires : []).filter((w) => w && Array.isArray(w.points)).map((w) => ({
@@ -61,6 +64,8 @@ export function normalizeCircuit(m = {}) {
   // (how its wires are drawn, #4064, #4080: core/circuit-wires.js; direct, the default, not written)
   if (wireStyleOf(m, 'direct') !== 'direct') out.wireStyle = m.wireStyle;
   if (m.description) out.description = String(m.description);
+  // (a bench's SPI parts' clock, #6431: its circuit node's, core/system-circuit.js; none, its default)
+  if (Number(m.spiHz) > 0) out.spiHz = Number(m.spiHz);
   out.parts = parts;
   out.wires = wires;
   // (a bench's communication cables, #6328: core/circuit-cables.js; none, not written)
