@@ -15,6 +15,12 @@ on:
   schedule:
     - cron: '0 23 * * 6'      # Saturdays 23:00 UTC (after the nightly ISE tests)
   workflow_dispatch:
+    inputs:
+      goals:
+        description: The Optimizations compared against ISE (by date - Area and Fast, and Speed on a month's first Saturday)
+        type: choice
+        default: by date
+        options: [by date, 'area,fast', 'area,speed,fast', speed]
 permissions:
   contents: read
 concurrency:
@@ -30,6 +36,30 @@ jobs:
       contents: read
     with:
       workflow: quality.yml
+  # the Optimizations the ISE comparison builds (#6514): Area and Fast every week, Speed too on the month's first Saturday (the
+  # Saturday the run is of: GitHub starts a scheduled run hours late), or the goals chosen by hand; the goals not built keep
+  # their earlier results (compare-lib.mjs's carryGoals). All three take about 37 h, Area and Fast about 17 h.
+  goals:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    outputs:
+      goals: ${{ steps.goals.outputs.goals }}
+    steps:
+      - name: The goals
+        id: goals
+        env:
+          INPUT: ${{ github.event.inputs.goals }}
+        run: |
+          goals=$(node -e '
+            const input = process.env.INPUT || "by date";
+            if (input !== "by date") { if (!/^(area|speed|fast)(,(area|speed|fast))*$/.test(input)) process.exit(1); console.log(input); process.exit(0); }
+            const t = new Date(process.env.TODAY || Date.now());
+            const saturday = new Date(t - ((t.getUTCDay() + 1) % 7) * 864e5);
+            console.log(saturday.getUTCDate() <= 7 ? "area,speed,fast" : "area,fast");')
+          echo "goals=$goals" >> "$GITHUB_OUTPUT"
+          echo "::notice::The ISE comparison's goals: $goals"
   # the 7-series' examples on the Basys 3 and the Nexys A7 through the Silinx toolchain and through AMD Vivado (#3834,
   # #3760, #3145): Vivado's own flow from the HDL, Silinx's netlist placed and routed by Vivado (its DRC, timing and
   # utilisation), Silinx's .bit through its write_cfgmem; Vivado ML Standard in its Docker image on the runner, alone
@@ -64,7 +94,7 @@ jobs:
             docs/TOOLCHAIN.md
   compare:
     # (after the 7-series' comparison, whatever its result)
-    needs: [changes, xc7]
+    needs: [changes, xc7, goals]
     if: ${{ !cancelled() && needs.changes.outputs.run == 'true' && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && github.repository_id == '1407836659' && github.ref == 'refs/heads/main' }}
     runs-on: [self-hosted, ise]
     # the comparison took 14h13m on 2026-10-25 and passed 15 hours on 2026-10-31 (#2498); with the three Optimizations
@@ -76,7 +106,9 @@ jobs:
     # (scripts/ise-runner/window.mjs).
     # A whole comparison took about 60 hours (#3297: 7 h of projects, then 402 builds; the runs of 2026-11-11 measured 206
     # of them in 29 h); with the projects kept across commits and ISE's builds keyed by what ISE reads (#6514: an unchanged
-    # design's taken from an earlier week), about 37 hours, Silinx's builds (and trce's check of them). More than a job's 20: the job runs in PARTS, one after another (max-parallel 1), each to its own
+    # design's taken from an earlier week), about 37 hours for all three goals, Silinx's builds (and trce's check of them), so
+    # Speed is built once a month, Area and Fast (about 17 hours) every week (the goals job). More than a job's 20: the job
+    # runs in PARTS, one after another (max-parallel 1), each to its own
     # deadline, each resuming what the parts before it left (the projects' and the builds' marks, #3292, #3342). The first
     # part of a run's attempt picks the commit to compare and writes it to ~/silinx-cache/quality/runs/<run>-<attempt>;
     # the parts after it compare that commit, and skip once it is whole (no pending mark). A part with nothing left takes a
@@ -96,6 +128,7 @@ jobs:
       # (#3292: no build starts after DEADLINE_MINUTES from the job's start; a build stops after BUILD_TIMEOUT_MINUTES)
       DEADLINE_MINUTES: 1050
       BUILD_TIMEOUT_MINUTES: 120
+      GOALS: ${{ needs.goals.outputs.goals }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -175,7 +208,7 @@ jobs:
           START: ${{ steps.what.outputs.start }}
         run: |
           node test/designs-corpus/compare-ise.mjs "$QUALITY_PROJECTS" --jobs 1 --ise-jobs 1 --serial --guard \
-            --cache "$HOME/silinx-cache/quality/builds" --deadline $((START + DEADLINE_MINUTES * 60)) --build-timeout "$BUILD_TIMEOUT_MINUTES"
+            --cache "$HOME/silinx-cache/quality/builds" --deadline $((START + DEADLINE_MINUTES * 60)) --build-timeout "$BUILD_TIMEOUT_MINUTES" --goals "${GOALS:-area,fast}"
       # (each part that compared replaces the artifact: the publish job takes the last one's, #3297)
       - if: always() && steps.what.outputs.skip != 'true'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -271,7 +304,7 @@ jobs:
 
   # a failed job is an issue (#251): .github/workflows/failure-report.yml
   report:
-    needs: [changes, xc7, compare, publish]
+    needs: [changes, goals, xc7, compare, publish]
     if: always() && github.event_name == 'schedule' && (contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled'))
     uses: ./.github/workflows/failure-report.yml
     permissions:

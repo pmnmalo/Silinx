@@ -39,7 +39,8 @@ a self-hosted runner with the ISE Docker image (label `ise`, `.github/workflows/
 already on main runs there, never a pull request's: the runner refuses every other job before its
 first step, is on line only while those workflows need it, and runs as a user of its own with no keys
 or tokens (`scripts/ise-runner/`). The same runner compares the Silinx toolchain
-with ISE on the design corpus every week (`.github/workflows/quality.yml`) and pushes the results
+with ISE on the design corpus every week (`.github/workflows/quality.yml`: the Optimizations Area and Fast every week, Speed
+once a month, on its first Saturday, its results kept in between, #6514) and pushes the results
 ([docs/QUALITY.md](QUALITY.md)) to the branch `quality-results`, merged into main by a maintainer. The scheduled runs (nightly, ISE, weekly comparison) are skipped when
 main has not changed since their last successful run, documentation aside
 (`scripts/changed-since-last-run.mjs`); run by hand, they always run. The usability tests (`test/usability/`, #5148)

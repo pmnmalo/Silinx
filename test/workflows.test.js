@@ -46,7 +46,7 @@ function permissions(lines) {
 }
 
 test('workflows: the jobs parsed', () => {
-  assert.deepEqual(Object.keys(jobs(read('quality.yml'))), ['changes', 'xc7', 'compare', 'publish', 'report']);
+  assert.deepEqual(Object.keys(jobs(read('quality.yml'))), ['changes', 'goals', 'xc7', 'compare', 'publish', 'report']);
   assert.deepEqual(permissions(jobs(read('quality.yml')).report), { actions: 'read', checks: 'read', contents: 'read', issues: 'write' });
 });
 
@@ -206,7 +206,7 @@ test('workflows: the weekly comparisons\' results pushed from GitHub\'s runner, 
   assert.match(xc7, /run: node scripts\/xc7-vivado-compare\.mjs --guard --update$/m);
   assert.match(xc7, /uses: actions\/upload-artifact@.+\n\s+with:\n\s+name: quality-xc7\n\s+path: \|\n\s+test\/xc7-vivado-comparison\.json\n\s+docs\/TOOLCHAIN\.md/);
   assert.match(xc7, /^ {4}timeout-minutes: 360$/m);
-  assert.match(j.compare.join('\n'), /^ {4}needs: \[changes, xc7\]\n {4}if: \$\{\{ !cancelled\(\) && needs\.changes\.outputs\.run == 'true' && /m);
+  assert.match(j.compare.join('\n'), /^ {4}needs: \[changes, xc7, goals\]\n {4}if: \$\{\{ !cancelled\(\) && needs\.changes\.outputs\.run == 'true' && /m);
   assert.match(publish, /^ {4}runs-on: ubuntu-latest$/m);
   assert.deepEqual(permissions(j.publish), { contents: 'write' });
   assert.match(publish, /uses: actions\/download-artifact@.+\n\s+with:\n\s+name: quality-results/);

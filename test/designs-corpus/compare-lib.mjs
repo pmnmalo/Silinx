@@ -37,6 +37,24 @@ export function buildsOf(d, res) {
 /** Whether a run's results (a --filter run's) can be merged into the earlier ones: both of the same Optimizations (goals). */
 export const mergeable = (old, now) => String(old?.goals || '') === String(now?.goals || '') && String(old?.optimizations || '') === String(now?.optimizations || '');
 
+/** A comparison of fewer goals than the earlier one (#6514: Area and Fast every week, Speed once a month) keeps the earlier
+ *  results of the goals it did not build: each design's, the builds they had left (`missing`), and in `carried` when and
+ *  on which commit they were measured (a goal carried twice keeps its first date). The results of every goal, in GOALS' order. */
+export function carryGoals(old, res) {
+  const left = (old?.goals || []).filter(g => res.goals && !res.goals.includes(g));
+  if (!left.length) return res;
+  const goals = [...GOALS.filter(g => res.goals.includes(g) || left.includes(g)), ...res.goals.filter(g => !GOALS.includes(g)), ...left.filter(g => !GOALS.includes(g))];
+  const was = new Map((old.designs || []).map(d => [d.name, d.goals || {}]));
+  const designs = res.designs.map(d => {
+    const o = was.get(d.name) || {};
+    return { ...d, goals: Object.fromEntries(goals.filter(g => (d.goals || {})[g] || o[g]).map(g => [g, (d.goals || {})[g] || o[g]])) };
+  });
+  const names = new Set(res.designs.map(d => d.name));
+  const missing = [...(res.missing || []), ...(old.missing || []).filter(m => left.includes(m.goal) && names.has(m.design))];
+  const carried = Object.fromEntries(left.map(g => [g, old.carried?.[g] || { generatedAt: old.generatedAt, commit: old.commit }]));
+  return { ...res, goals, carried, missing: missing.length ? missing : undefined, designs };
+}
+
 /** The designs built before (no error on a side) that fail now on that side: ['name (Silinx): error', …]; a build not made
  *  (left out) or timed out is not one. */
 export function newFailures(before, now) {
