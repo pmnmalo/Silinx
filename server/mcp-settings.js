@@ -58,18 +58,18 @@ async function systemProperties(name, pj, { nodes, simulation }, others) {
   if (next.error) throw toolError(`emulate_nodes: ${next.error}`);
   if (simulation !== undefined) {
     const s = simulation && typeof simulation === 'object' && !Array.isArray(simulation) ? simulation : null;
-    const bad = s ? Object.keys(s).filter(k => !['nodes', 'ms', 'stimulus'].includes(k)) : ['?'];
-    if (bad.length) throw toolError('simulation: { nodes, ms, stimulus }');
-    next = withSimulateSettings(next, r.system, { ...('nodes' in s ? { nodes: s.nodes?.length ? s.nodes : null } : {}), ...('ms' in s ? { ms: s.ms } : {}), ...('stimulus' in s ? { stimulus: s.stimulus } : {}) }, files);
+    const bad = s ? Object.keys(s).filter(k => !['nodes', 'ms', 'stimulus', 'breakpoints'].includes(k)) : ['?'];
+    if (bad.length) throw toolError('simulation: { nodes, ms, stimulus, breakpoints }');
+    next = withSimulateSettings(next, r.system, { ...('nodes' in s ? { nodes: s.nodes?.length ? s.nodes : null } : {}), ...('ms' in s ? { ms: s.ms } : {}), ...('stimulus' in s ? { stimulus: s.stimulus } : {}), ...('breakpoints' in s ? { breakpoints: s.breakpoints } : {}) }, files);
     if (next.error) throw toolError(`simulation: ${next.error}`);
   }
   await P.updateProject(name, () => next);
   // (what was given said)
   const on = emulateNodesOf(next, r.system), mods = emulateModelsOf(next, r.system), sim = simulateSettingsOf(next, r.system), said = [];
   if (nodes !== undefined) said.push(`Emulate System runs ${on ? on.join(', ') : 'every node'}${Object.entries(mods).map(([id, m]) => `, ${id} on its ${MODEL_NAMES[m]} model`).join('')}`);
-  if (simulation !== undefined) said.push(`Simulate System runs ${sim.nodes ? sim.nodes.join(', ') : 'every node'} for ${sim.ms} ms${sim.stimulus ? `, its stimulus ${sim.stimulus}` : ''}`);
+  if (simulation !== undefined) said.push(`Simulate System runs ${sim.nodes ? sim.nodes.join(', ') : 'every node'} for ${sim.ms} ms${sim.stimulus ? `, its stimulus ${sim.stimulus}` : ''}${sim.breakpoints.length ? `, its breakpoints ${sim.breakpoints.map(b => `${b.file}:${b.line}`).join(', ')}` : ''}`);
   return { text: `${name}: ${said.join('; ')}.`, data: { project: name, ...(nodes !== undefined ? { emulateNodes: on ?? runnableNodes(r.system), emulateModels: mods } : {}),
-    ...(simulation !== undefined ? { simulation: { nodes: sim.nodes ?? runnableNodes(r.system), ms: sim.ms, stimulus: sim.stimulus } } : {}) } };
+    ...(simulation !== undefined ? { simulation: { nodes: sim.nodes ?? runnableNodes(r.system), ms: sim.ms, stimulus: sim.stimulus, ...(sim.breakpoints.length ? { breakpoints: sim.breakpoints } : {}) } } : {}) } };
 }
 
 const devices = () => import('./devices.js');
@@ -293,7 +293,7 @@ export const SETTINGS_TOOLS = [
       s6_map: { type: 'string', enum: S6_MAPS, description: 'A Spartan-6\'s Map: nextpnr (the default) or silinx.' },
       xc7_seeds: { type: 'integer', enum: XC7_SEEDS, description: 'A 7-series\' Place & Route: 1 seed (the default) or the best of 3.' },
       emulate_nodes: { type: 'array', items: { type: 'string' }, description: 'The nodes Emulate System runs (id@model; []: all).' },
-      simulation: { type: 'object', description: 'Simulate System\'s { nodes, ms, stimulus }.' },
+      simulation: { type: 'object', description: 'Simulate System\'s { nodes, ms, stimulus, breakpoints: [{ file, line }] (an assembly program\'s) }.' },
     }, required: ['project'], additionalProperties: false },
     annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true },
     async run({ project: name, optimization, startup_clock: clock, s6_map: map, xc7_seeds: seeds, emulate_nodes: nodes, simulation }) {

@@ -5,8 +5,8 @@
 // the run as it is then (systemReport).
 //
 // The messages, page -> host: init { system, inputs, emulate, stimulus, esp32 } (esp32: an ESP32's back end forced, #5658) (its stimulus file's, #5581: core/system-stimulus.js), run { id, until } (ps), send { node, bytes } (a
-// terminal's line), set { node, pin, value } (a board's switch or button, a circuit's, #5322, a processor board's header pin, #5885: the System Emulator's), waves { id }; host ->
-// page: ready { nodes, wires, terminals, boards, engines } (engines: an ESP32's back end, { id: 'jspi' | 'worker' }, #5658) or failed { error }, state { id, report (what is new since the last state, #6247: core/system-report-delta.js), finished, boards }, waves
+// terminal's line), set { node, pin, value } (a board's switch or button, a circuit's, #5322, a processor board's header pin, #5885: the System Emulator's), resume { step } (#6565), waves { id }; host ->
+// page: ready { nodes, wires, terminals, boards, engines } (engines: an ESP32's back end, { id: 'jspi' | 'worker' }, #5658) or failed { error }, state { id, report (what is new since the last state, #6247: core/system-report-delta.js), finished, stopped (a processor at a breakpoint, #6565), boards }, waves
 // { id, design } (core/system-waves.js), error { id, message }. emulate: the boards emulated too (core/system-emu.js,
 // #5212): `ready`'s boards, each state's what they show since the last.
 //
@@ -45,7 +45,7 @@ export function hostSystemRun(port) {
       const shows = boards ? (prev = boardStates(run.sim, boards, shown, run.sim.now, prev)) : undefined;
       shown = run.sim.now;
       // (what is new since the last state alone, #6247: web/js/system-remote.js merges it)
-      post({ type: 'state', id, report: systemReport(run, { since }), finished: f.finished, boards: shows });
+      post({ type: 'state', id, report: systemReport(run, { since }), finished: f.finished, stopped: f.stopped ?? null, boards: shows });
     },
     set({ node, pin, value }) {
       const b = boards?.find(x => x.id === node);
@@ -53,6 +53,8 @@ export function hostSystemRun(port) {
       if (!b) throw new Error(`no board of an FPGA node, a circuit or a processor board '${node}'`);
       setBoardInput(run.sim, b, pin, value);
     },
+    // (a processor stopped at a breakpoint on again, or one instruction of it then stopped, #6565)
+    resume({ step = false }) { run?.sim.resume({ step }); },
     send({ node, bytes }) {
       const t = run?.terminals.get(node);
       if (!t) throw new Error(`no terminal '${node}'`);

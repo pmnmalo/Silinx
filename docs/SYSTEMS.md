@@ -1258,6 +1258,18 @@ The Board Emulator gets a **system** mode.
   registers are not waves (they change at almost every instruction): the Simulate view shows them when the run stops
   (`Registers of uno at 1 ms`: an AVR's r0..r31, SREG, SP, PC; a PIC24's W0..W15, SR, PC), the MCP's simulate gives them
   (`registers`).
+- **Breakpoints and stepping** (#6565, `core/system-breaks.js`): a click in the gutter left of an assembly program's line
+  numbers (a processor's `.asm` or `.s`, `web/js/editor-breakpoints.js`) sets or clears a breakpoint, a red dot, kept in
+  the Simulation Properties (`system.simulate.breakpoints: [{ file, line }]`; a line with no instruction its next
+  one's). A Simulate run (Simulate Node, Simulate System) stops before its instruction: `Simulate Node uno: uno stopped
+  at uno/blink.asm:9, at 250 ns.` in the console (a link to the line), the registers shown; **Step** runs one instruction
+  of the stopped processor, **Run** goes on to the next stop. The line's address is its instruction's, from the source
+  assembled again and matched with the firmware (the assemblers' `code`). While a processor has breakpoints the
+  scheduler's windows are at most 1 µs (`BREAK_WINDOW`), so a stop ends the run soon after it; the stopped processor
+  waits behind the system's time and catches up when it goes on, its changes at their own times, so its waves are a run's
+  with no stop (a link's delivery may come up to that microsecond late). The MCP: `set_process_properties`' `simulation:
+  { breakpoints }`; `simulate` stops at the first reached (`stopped: { node, file, line, time, pc }`, its registers). An
+  Emulate run has none. A sketch's or a C program's lines (their `.elf`'s line table): a later issue.
 
 **Its core** (#5212, `core/system-emu.js`): each FPGA node's board is the Board Emulator's (`boardWiring`: its module's
 ports on its board's pins, the node's `pins`), each node its own engine in the scheduler. Its switches and buttons are

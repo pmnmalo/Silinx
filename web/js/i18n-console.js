@@ -6,6 +6,8 @@
 import { t } from './i18n.js';   // (read only inside the patterns' functions: no cycle at load time)
 
 export const CONSOLE_PT = {
+  // (a processor's breakpoints and Step, #6565: loaded after start-up as this dictionary)
+  'One instruction of the stopped processor': 'Uma instrução do processador parado', 'Breakpoint (a click clears it)': 'Ponto de paragem (um clique tira-o)',
   'No template made: the exercise has problems.': 'Nenhum modelo feito: o exercício tem problemas.',
   'Expected from the Reference fills a vectors test: select one.': 'Esperado da Referência preenche um teste de vetores: selecione um.',
   'Back-annotate Pin Locations: every port already has a LOC in the UCF (nothing to add).': 'Anotar a Localização dos Pinos: todas as portas já têm um LOC no UCF (nada a acrescentar).',
@@ -32,6 +34,9 @@ const serialPin = p => (p === 'not connected in the UCF' ? 'não ligado no UCF' 
 const DIGITS = 'Cada dígito do mostrador mantém o último padrão que mostrou entre os seus refrescamentos, como o seu olho faz na placa real.';
 
 export const CONSOLE_PT_PATTERNS = [
+  // (a processor at a breakpoint, one not kept, #6565)
+  [/^(\S+) stopped at (\S+), at (.+?)\.$/, '$1 parado em $2, aos $3.'],
+  [/^Breakpoint: (.+)$/, (m, e) => `Ponto de paragem: ${t(e)}`],
   // the project's files and folders (web/js/app.js, design.js, design-remove.js, project.js, storage-offer.js)
   [/^(\S+) saved\.$/, '$1 guardado.'],
   [/^cannot save (.+?): ([\s\S]+)\. Your changes are kept and saved as soon as it is possible again\.$/,

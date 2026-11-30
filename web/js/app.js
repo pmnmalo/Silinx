@@ -591,7 +591,7 @@ export async function openFile(path, line, col, { task } = {}) {
         const host = h('div', { class: 'editor-host' });
         el.append(bar, host);
         d.editor = createEditor(host, {
-          text, lang, path, cpu: cpuOfFile(path), readOnly: generated(), check: cpu ? (t) => cpuDiagnostics(path, t, cpu) : own && !own.async ? (t) => own.check(t) : null,   // (cpu: its processor's, its assembly's language, #6407)
+          text, lang, path, cpu: cpuOfFile(path), readOnly: generated(), breakpoints: !!cpuOfFile(path) && /\.(asm|s)$/i.test(path), check: cpu ? (t) => cpuDiagnostics(path, t, cpu) : own && !own.async ? (t) => own.check(t) : null,   // (cpu: its processor's, its assembly's language, #6407)
           project: () => ({ modules: designState.modules, constraints: lang === 'ucf' ? constraintsData(consTarget) : null, files: filesState.fileTree || [], read: (f) => api.readFile(S.project.name, f) }),   // (a constraints file's words, #6512; files, read: Go to Definition's, #6518)
           onChange: (info) => { setDirty(d, !d.editor.isClean(), info); if (lang === 'ucf') liveUcf(); else if (lang === 'vhdl' || lang === 'verilog') liveHdl(); else if (own?.async) liveOwn(); },
           onSave: () => flushDoc(d),

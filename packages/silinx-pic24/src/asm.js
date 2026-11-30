@@ -389,7 +389,7 @@ export function assemble(lines, { org = 0, symbols = {}, file = '' } = {}) {
   const linker = Object.fromEntries(Object.entries(regs).map(([k, v]) => [`_${k}`, v]));
   const fields = Object.fromEntries(Object.entries(FIELD_NAMES).map(([k, [v]]) => [k, v]));
   const base = { ...REGISTERS, ...BITS, ...SYMBOLS, ...linker, ...fields, ...own };
-  const env = { labels: {}, pass: 1, dataNames: new Set() };
+  const env = { labels: {}, pass: 1, dataNames: new Set(), code: {} };
   const where = {}, errors = [], warnings = [];
   const error = (line, message) => errors.push({ file, line, message });
   let words;
@@ -411,14 +411,16 @@ export function assemble(lines, { org = 0, symbols = {}, file = '' } = {}) {
         s = s.slice(m[0].length);
       }
       if (!s) return;
+      const at = env.pc, text = env.section === 'text';
       try { statement(s, raw, env, put); } catch (e) { if (env.pass === 2) error(i + 1, e.message); }
+      if (env.pass === 2 && text && env.pc > at && !/^\s*\./.test(s)) env.code[i + 1] = at;   // (an instruction's line: its address, a debugger's)
     });
     if (env.pass === 2 && env.dpc > LINK.DATA_END + 1) error(src.length, `the data memory overflowed: .bss reaches 0x${env.dpc.toString(16)}, past 0x${LINK.DATA_END.toString(16)}`);
   }
   // (the data memory's labels, each its bytes to the next one or to .bss's end: a debugger's variables)
   const at0 = [...env.dataNames].map((n) => [n, env.labels[n]]).sort((a, b) => a[1] - b[1]);
   const data = at0.map(([name, addr], i) => ({ name, addr, size: (i + 1 < at0.length ? at0[i + 1][1] : env.dpc) - addr })).filter((v) => v.size > 0);
-  return { words: Uint32Array.from(words), labels: env.labels, data, globals: [...env.globals], config: Object.fromEntries(env.config), errors, warnings, where };
+  return { words: Uint32Array.from(words), labels: env.labels, data, code: env.code, globals: [...env.globals], config: Object.fromEntries(env.config), errors, warnings, where };
 }
 
 /**
@@ -427,7 +429,7 @@ export function assemble(lines, { org = 0, symbols = {}, file = '' } = {}) {
  * (a .global __T1Interrupt…) or of __DefaultInterrupt (a RESET of the linker's, after the program, when the source
  * has none); an older source (no __reset: its own GOTO and vectors) from 0. Its configuration words (config). {
  * words (the flash's, from 0), hex (XC16's Intel HEX), labels, data (its .bss labels: { name, addr, size } each, bytes),
- * config, linked, errors, warnings }.
+ * code (each instruction's line: its address), config, linked, errors, warnings }.
  */
 export function assembleProgram(lines, { file = '', symbols = {} } = {}) {
   const src = Array.isArray(lines) ? lines : String(lines).split('\n');
@@ -457,7 +459,7 @@ export function assembleProgram(lines, { file = '', symbols = {} } = {}) {
   let hex = writeHex(flash).replace(/:00000001FF\n$/, '');
   for (const [addr, v] of Object.entries(r.config).sort((a, b) => a[0] - b[0])) hex += writeHex([v], Number(addr)).replace(/:00000001FF\n$/, '');
   hex += ':00000001FF\n';
-  return { words: flash, hex: errors.length ? null : hex, labels: r.labels, data: r.data, config: r.config, linked: probe, errors, warnings };
+  return { words: flash, hex: errors.length ? null : hex, labels: r.labels, data: r.data, code: r.code, config: r.config, linked: probe, errors, warnings };
 }
 
 /** An error or a warning as a line of text: 'file:line: message' ('line N: message' with no file). */

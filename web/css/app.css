@@ -573,3 +573,9 @@ th.th-expected { background: var(--expected-bg); }   /* … and the expected out
 .ob-bars { stroke: var(--asm-fg, currentColor); stroke-linecap: butt; fill: none; pointer-events: none; }
 /* (a bar's group is not broken across lines: a text wider than its box scrolls) */
 .ob-text { display: inline-block; max-width: 100%; overflow-x: auto; vertical-align: bottom; }
+/* a processor's assembly program's breakpoints (#6565: web/js/editor-breakpoints.js): a gutter left of the line numbers,
+   a red dot on a line that has one */
+.editor-host .xl-editor .cm-bp-gutter .cm-gutterElement { min-width: 14px; cursor: pointer; display: flex; align-items: center; justify-content: center; }
+.editor-host .xl-editor .cm-bp-gutter .cm-gutterElement:hover::after { content: ''; width: 9px; height: 9px; border-radius: 50%; background: color-mix(in srgb, var(--danger) 35%, transparent); }
+.editor-host .xl-editor .cm-bp-dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: var(--danger); }
+.editor-host .xl-editor .cm-bp-gutter .cm-gutterElement:has(.cm-bp-dot):hover::after { content: none; }

@@ -17,6 +17,7 @@ import { normalizeCircuit } from '../core/circuit.js';
 import { runningSystem, emulateNodesOf, runName, simulateSettingsOf, runTimeRefusal, SIMULATE_MS } from '../core/system-alone.js';
 import { readStimulus, setsControls, stimulusSteps, runSteps } from '../core/system-stimulus.js';
 import { nsText } from '../core/system-expect.js';
+import { stopText } from '../core/system-breaks.js';
 import { MODEL_NAMES, emulateModelsOf, nodeModelFile, nodeReportsPath } from '../core/system-models.js';
 import { compile, elaborate } from '../core/compile.js';
 import { primitiveSources } from '../core/unisim.js';
@@ -133,6 +134,7 @@ export async function systemRun(name, top, { ms, controls = null } = {}) {
     circuit: p => P.readFile(name, p),   // (a circuit node's, #5215)
     nodeFiles: async () => P.fileTree(name),   // (a CircuitPython node's drive's: its folder's, #5697)
     regmap: async m => regmapFor(await mapTexts(name), designs[m] ? hierModules(designs[m].top) : [m]),   // (a module made from a register map, or one instancing it: its accesses, #5288)
+    breakpoints: set?.breakpoints ?? [],   // (its processors' programs', #6565: the run stops at the first reached)
   };
   // (a stimulus that sets a board's controls: the boards emulated, their steps set as the run goes, #5581)
   const emu = controls || setsControls(stimulus) ? await emulated(sys, how) : null;
@@ -153,7 +155,10 @@ async function runReady(name, file, sys, { ready, emu, stimulus, set, type, cont
   // (a run that ends: its processors' pins recorded, each once in its waves, #6550)
   recordProcessors(ready.sim, sys);
   const shown = controls ? await runControls(ready.sim, emu.boards, controls, ms * 1e9) : null;
-  if (!controls) await runSteps(ready, steps, ms * 1e9);
+  const end = controls ? null : await runSteps(ready, steps, ms * 1e9);
+  // (a processor stopped at a breakpoint, #6565: the run ends there, said)
+  const stopped = end?.stopped ?? null;
+  if (stopped) said.push(`${runName('Simulate', ids)}: ${stopText(stopped)}`);
   // (an assertion after the run's end: not checked, said, #6555)
   for (const s of steps.filter(x => x.expect)) said.push(`WARNING: ${runName(controls ? 'Emulate' : 'Simulate', ids)}: stimulus: expect[${s.expect.i}] at ${nsText(s.expect.ns)}, after the run's end: not checked`);
   const rep = systemReport(ready);
@@ -161,7 +166,7 @@ async function runReady(name, file, sys, { ready, emu, stimulus, set, type, cont
   await P.writeFile(name, vcd, systemVcd(ready.sim, { name: sys.name }));
   const bytes = t => t.bytes.map(b => ({ t: b.t, byte: b.byte, ...(b.error ? { error: b.error } : {}) }));
   return { text: [...said, ...rep.lines, ...(shown ? boardLines(shown, emu.boards) : []), `The waves: ${vcd}.`].join('\n'), isError: false,
-    data: { project: name, file, ...(stimulus ? { stimulus: set.stimulus } : {}), time: runTimeText(rep.now), traffic: rep.traffic.map(t => ({ wire: t.wire, link: t.link, from: t.from, to: t.to, bytes: bytes(t) })), spi: rep.spi.map(x => ({ link: x.link, from: x.from, to: x.to, hz: x.hz, mode: x.mode, transfers: x.transfers })), i2c: rep.i2c.map(x => ({ link: x.link, from: x.from, to: x.to, hz: x.hz, transfers: x.transfers })), regs: rep.regs.map(x => ({ link: x.link, map: x.map, accesses: x.accesses.map(({ text, ...y }) => y) })), terminals: rep.terminals, ...(rep.mqtt ? { mqtt: rep.mqtt } : {}), ...(Object.keys(rep.circuits).length ? { circuits: rep.circuits } : {}), warnings: [...said, ...rep.warnings], errors: rep.errors, ...(Object.keys(rep.registers).length ? { registers: rep.registers } : {}), ...(stimulus?.expect?.length ? { assertions: { passed: rep.asserts.filter(a => a.ok).map(a => a.text), failed: rep.asserts.filter(a => !a.ok).map(a => a.text) } } : {}), vcd, ...(ids ? { nodes: sys.nodes.map(n => n.id) } : {}), ...(shown ? { boards: shown } : {}) },
+    data: { project: name, file, ...(stimulus ? { stimulus: set.stimulus } : {}), time: runTimeText(rep.now), traffic: rep.traffic.map(t => ({ wire: t.wire, link: t.link, from: t.from, to: t.to, bytes: bytes(t) })), spi: rep.spi.map(x => ({ link: x.link, from: x.from, to: x.to, hz: x.hz, mode: x.mode, transfers: x.transfers })), i2c: rep.i2c.map(x => ({ link: x.link, from: x.from, to: x.to, hz: x.hz, transfers: x.transfers })), regs: rep.regs.map(x => ({ link: x.link, map: x.map, accesses: x.accesses.map(({ text, ...y }) => y) })), terminals: rep.terminals, ...(rep.mqtt ? { mqtt: rep.mqtt } : {}), ...(Object.keys(rep.circuits).length ? { circuits: rep.circuits } : {}), warnings: [...said.filter(l => /^WARNING/.test(l)), ...rep.warnings], errors: rep.errors, ...(stopped ? { stopped: { node: stopped.node, file: stopped.file ?? null, line: stopped.line ?? null, time: nsText(stopped.t / 1e3), pc: stopped.pc } } : {}), ...(Object.keys(rep.registers).length ? { registers: rep.registers } : {}), ...(stimulus?.expect?.length ? { assertions: { passed: rep.asserts.filter(a => a.ok).map(a => a.text), failed: rep.asserts.filter(a => !a.ok).map(a => a.text) } } : {}), vcd, ...(ids ? { nodes: sys.nodes.map(n => n.id) } : {}), ...(shown ? { boards: shown } : {}) },
     untrusted: 'the System\'s names and the bytes its nodes sent' };
 }
 

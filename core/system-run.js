@@ -16,7 +16,8 @@ import { mcuBoard } from './system-doc.js';
 import { RUNTIME_NAMES } from './rp2040-firmware.js';
 import { relInNode } from './system-layout.js';
 import { isNodeFile } from './micropython-files.js';
-import { programVariables } from './program-vars.js';
+import { programDebug } from './program-vars.js';
+import { nodeBreaks } from './system-breaks.js';
 import { termsSince } from './system-report-delta.js';
 import { linkTraffic, usText, decodeSpi, spiWarnings, decodeI2c, i2cWarnings, wiredAnd } from './system-decode.js';
 import { regAccesses, accessText } from './regmap-decode.js';
@@ -48,9 +49,10 @@ export const runTimeText = ps => (ps >= 1e12 ? `${+(ps / 1e12).toFixed(3)} s` : 
  * does not compile, a firmware not read). ports: { module: [{ name, dir, width }] }; regmap(module): the register map
  * the module is made from or instances (core/regmap.js regmapFor), or null (#5288: its link's accesses said); circuit(path):
  * a circuit node's .circ.json's text (#5215); nodeFiles(id): the paths of a node's folder (a CircuitPython node's other
- * files, read with `firmware` into its firmware's `files`, its drive's, #5697).
+ * files, read with `firmware` into its firmware's `files`, its drive's, #5697; an assembly program's source, its
+ * firmware's `vars`, `debug` and `breaks`, #6558, #6565); breakpoints: the Simulation Properties' [{ file, line }].
  */
-export async function systemInputs(sys, { ports = {}, netlist, firmware, regmap = null, circuit = null, nodeFiles = null }) {
+export async function systemInputs(sys, { ports = {}, netlist, firmware, regmap = null, circuit = null, nodeFiles = null, breakpoints = [] }) {
   let circuits = {};
   for (const n of sys.nodes.filter(x => x.kind === 'circuit' && x.circuit)) {
     try { circuits[n.id] = normalizeCircuit(JSON.parse(await circuit(n.circuit))); } catch (e) { return { error: `${n.id}: its circuit ${n.circuit} cannot be read: ${e.message}` }; }
@@ -77,7 +79,9 @@ export async function systemInputs(sys, { ports = {}, netlist, firmware, regmap 
   for (const n of sys.nodes.filter(x => x.kind === 'mcu')) {
     try { fw[n.id] = { name: n.firmware, data: await firmware(n.firmware) }; } catch (e) { return { error: `${n.id}: its firmware ${n.firmware} cannot be read: ${e.message}` }; }
     // (an assembly program's variables, its source's data labels: a Simulate run's waves, #6558)
-    if (nodeFiles && typeof fw[n.id].data === 'string') fw[n.id].vars = await programVariables(n, await nodeFiles(n.id), firmware, fw[n.id].data);
+    // (and its lines' addresses, its breakpoints on them, #6565: core/system-breaks.js)
+    const debug = nodeFiles && typeof fw[n.id].data === 'string' ? await programDebug(n, await nodeFiles(n.id), firmware, fw[n.id].data) : null;
+    if (debug) Object.assign(fw[n.id], { vars: debug.vars, debug: { file: debug.file, code: debug.code }, breaks: nodeBreaks(debug, breakpoints) });
     // (a Python node's other files: CircuitPython's drive's, #5697; MicroPython's file system's, #6098)
     const mine = n.runtime === 'circuitpython' ? p => /\.(py|toml|txt|json|csv)$/i.test(p) && !/^build\//i.test(p) : mcuBoard(n.board)?.langs?.includes('micropython') ? isNodeFile : null;
     if (mine && nodeFiles) {

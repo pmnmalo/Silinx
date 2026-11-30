@@ -36,6 +36,8 @@ export function startSystemRun(system, inputs, { emulate = false, stimulus = nul
           // (each state's report what is new since the last, merged into the run's, #6247)
           run: (until) => ask({ type: 'run', until }).then((m) => ({ ...m, report: (report = mergeReport(report, m.report)) })), waves: () => ask({ type: 'waves' }),
           send: (node, bytes) => w.postMessage({ type: 'send', node, bytes }), set: (node, pin, value) => w.postMessage({ type: 'set', node, pin, value }),
+          // (a processor stopped at a breakpoint on again, or one instruction of it, #6565)
+          resume: (step = false) => w.postMessage({ type: 'resume', step }),
           close: () => w.terminate() };
         resolve(ready);
         return;

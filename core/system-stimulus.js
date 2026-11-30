@@ -41,18 +41,17 @@ export function stimulusSteps(s, { boards = [], terminals = [], nodes = new Map(
 export function runSteps(run, steps, until) {
   if (run.sim.async) return runStepsAsync(run, steps, until);
   while (steps.length && steps[0].t <= until) {
-    const s = steps.shift();
-    if (s.t > run.sim.now) run.sim.run(s.t);
-    step(run, s);
+    // (a processor stopped on the way, #6565: the step left for the run that goes on)
+    if (steps[0].t > run.sim.now) { const r = run.sim.run(steps[0].t); if (r.stopped) return r; }
+    step(run, steps.shift());
   }
   return run.sim.run(until);
 }
 
 async function runStepsAsync(run, steps, until) {
   while (steps.length && steps[0].t <= until) {
-    const s = steps.shift();
-    if (s.t > run.sim.now) await run.sim.runAsync(s.t);
-    step(run, s);
+    if (steps[0].t > run.sim.now) { const r = await run.sim.runAsync(steps[0].t); if (r.stopped) return r; }
+    step(run, steps.shift());
   }
   return run.sim.runAsync(until);
 }

@@ -10,24 +10,29 @@
 //   const v = mountSystemSim(host, { system: () => model, prepare(model) -> run (startSystemRun's) | { error }, onMessage(text, level),
 //     openWaves(design, now, name), ms() (its run's time, #5581), name() (Simulate System, Simulate Node <id>), status (a
 //     document's status line, its time there) });
-//   v.restart(); v.runFor(ps); v.pause(); v.state(); v.destroy();
+//   v.restart(); v.runFor(ps); v.step(); v.pause(); v.state(); v.destroy();
 import { h } from './ui.js';
 import { t as tr } from './i18n.js';
 import { bytesText, runTimeText, termCaption, esp32EngineText } from '/core/system-run.js';
 import { usText, byteText } from '/core/system-decode.js';
 import { unsaid } from '/core/system-said.js';
+import { stopText } from '/core/system-breaks.js';
+import { nsText } from '/core/system-expect.js';
 
 const SLICE = 5e9;        // a slice of the run between two frames (ps): 5 ms
 const SHOWN = 200;        // a wire's last bytes shown
 
 export function mountSystemSim(host, opts) {
-  let ready = null, report = null, preparing = null, target = 0, timer = null, destroyed = false, said = new Map(), saidDecoded = new Set();
+  let ready = null, report = null, preparing = null, target = 0, timer = null, destroyed = false, said = new Map(), saidDecoded = new Set(), stopped = null;
   const btn = (label, title, onclick, cls = '') => h('button', { type: 'button', class: `asm-btn ${cls}`, title, onclick }, label);
   const runBtn = btn('▶ Run', 'Run the System until Pause', () => (timer ? pause() : runFor(Infinity)), 'sys-run');
   // (its run's time the Simulation Properties', 100 ms by default, #5581; `name` what the run is called: Simulate System,
   // Simulate Node <id>)
   const ms = () => opts.ms?.() ?? 100, NAME = () => opts.name?.() ?? 'Simulate System';
   const stepBtn = btn(`Run ${ms()} ms`, `Run the System for ${ms()} ms`, () => runFor(ms() * 1e9), 'sys-run-for');
+  // (one instruction of the processor stopped at a breakpoint, #6565: shown only while one is)
+  const stepOneBtn = btn('Step', 'One instruction of the stopped processor', () => step(), 'sys-step');
+  stepOneBtn.hidden = true;
   const resetBtn = btn('Restart', 'Restart the System from time 0 (its modules compiled again)', () => restart(), 'sys-restart');
   const wavesBtn = btn('Waves', 'Show the System\'s waves in the waveform viewer', async () => { if (!ready) return; const w = await ready.waves(); opts.openWaves?.(w.design, w.now, opts.system().name); }, 'sys-waves');
   const timeEl = h('span', { class: 'sys-sim-time' }, '');
@@ -37,7 +42,7 @@ export function mountSystemSim(host, opts) {
   const terms = h('div', { class: 'sys-terms' });
   const wires = h('div', { class: 'sys-wires' });
   const regs = h('div', { class: 'sys-regs' });   // (each processor's registers when the run stops, #6558)
-  host.replaceChildren(h('div', { class: 'sys-sim-bar' }, runBtn, stepBtn, resetBtn, wavesBtn, timeEl), h('div', { class: 'sys-sim-body' }, terms, wires, regs));
+  host.replaceChildren(h('div', { class: 'sys-sim-bar' }, runBtn, stepBtn, stepOneBtn, resetBtn, wavesBtn, timeEl), h('div', { class: 'sys-sim-body' }, terms, wires, regs));
   const say = (text, level = 'info') => opts.onMessage?.(text, level);
 
   // the System made ready (once, again after Restart): its terminals' and wires' places
@@ -86,8 +91,10 @@ export function mountSystemSim(host, opts) {
   }
 
   /** Run for `ps` from now (Infinity: until Pause), in slices. */
-  async function runFor(ps) {
+  async function runFor(ps, { step = false } = {}) {
     if (timer || !(await prepare())) return;
+    // (on from a breakpoint, or one instruction, #6565)
+    if (stopped) { ready.resume(step); stopped = null; stepOneBtn.hidden = true; }
     target = report.now + ps;
     runBtn.textContent = '⏸ Pause';
     const run = ready;
@@ -98,10 +105,13 @@ export function mountSystemSim(host, opts) {
       if (ready !== run) return;
       report = st.report;
       refresh();
+      if (st.stopped) { stopped = st.stopped; break; }
       if (st.finished || report.now >= target) break;
     }
     if (ready === run) stop();
   }
+  // one instruction of the processor stopped at its breakpoint, then stopped again
+  const step = () => (stopped && !timer ? runFor(Infinity, { step: true }) : null);
   // (a run stopped: each SPI and I²C link's transfers and a register map's accesses, the MCP's lines, #5288; a circuit
   // node's lamps, #5215)
   const busLines = rep => rep.lines.filter(l => l.startsWith('circuit ') || [...(rep.spi || []), ...(rep.i2c || []), ...(rep.regs || [])].some(x => l.startsWith(`${x.link} (`)));
@@ -109,22 +119,25 @@ export function mountSystemSim(host, opts) {
     timer = null; runBtn.textContent = '▶ Run';
     if (!report) return;
     for (const l of busLines(report)) say(`${NAME()}: ${l}`);
-    say(`${NAME()}: paused at ${runTimeText(report.now)}.`);
+    // (a processor at a breakpoint, #6565: said, Step offered)
+    // (its line a link of the console's, to the source: the view stays in front)
+    if (stopped) { say(`${NAME()}: ${stopText(stopped)}.`); stepOneBtn.hidden = false; }
+    else say(`${NAME()}: paused at ${runTimeText(report.now)}.`);
     showRegisters(report);
   }
   // each processor's registers as the run stopped, a register's value in hexadecimal (#6558)
   function showRegisters(rep) {
     const hex = (k, v) => `0x${v.toString(16).toUpperCase().padStart(v > 0xffff ? 6 : /^(W|SP|PC|SR$)/.test(k) ? 4 : 2, '0')}`;
     regs.replaceChildren(...Object.entries(rep.registers || {}).map(([id, r]) => h('section', { class: 'sys-reg', 'data-node': id },
-      h('div', { class: 'sys-reg-cap' }, `Registers of ${id} at ${runTimeText(rep.now)}`),
+      h('div', { class: 'sys-reg-cap' }, `Registers of ${id} at ${nsText(rep.now / 1e3)}`),
       h('div', { class: 'sys-reg-grid' }, ...Object.entries(r).map(([k, v]) => h('span', { class: 'sys-reg-v', 'data-reg': k, 'data-no-i18n': true }, h('b', {}, k), ` ${hex(k, v)}`))))));
   }
   function pause() { if (timer) timer = null; }
-  async function restart() { pause(); ready?.close(); ready = null; report = null; terms.replaceChildren(); wires.replaceChildren(); regs.replaceChildren(); setTime(''); runBtn.textContent = '▶ Run'; await prepare(); }
+  async function restart() { pause(); ready?.close(); ready = null; report = null; terms.replaceChildren(); wires.replaceChildren(); regs.replaceChildren(); stopped = null; stepOneBtn.hidden = true; setTime(''); runBtn.textContent = '▶ Run'; await prepare(); }
 
   return {
-    runFor, pause, restart, refresh,
-    state: () => (report ? { ...report, running: !!timer } : null),
+    runFor, pause, restart, refresh, step,
+    state: () => (report ? { ...report, running: !!timer, stopped } : null),
     destroy() { destroyed = true; timer = null; ready?.close(); host.replaceChildren(); },
   };
 }

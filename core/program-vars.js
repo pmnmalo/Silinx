@@ -21,28 +21,36 @@ const sameWords = (a, b) => a.length === b.length && a.every((w, i) => w === b[i
  *  assembly source (`files` the project's paths, `read(path)` a file's text): [{ name, addr, size }], [] when it has
  *  none or its source does not make that firmware. */
 export async function programVariables(node, files, read, hex) {
-  if (!mcuBoard(node?.board) || !/\.hex$/i.test(String(node.firmware ?? '')) || typeof hex !== 'string') return [];
-  let r;
+  return (await programDebug(node, files, read, hex))?.vars ?? [];
+}
+
+/** What a debugger knows of the node's program (programVariables' source, matched with its firmware): { file (its
+ *  source's path), vars, code (each instruction's line: its address, the CPU's PC there, #6565) }, or null. */
+export async function programDebug(node, files, read, hex) {
+  if (!mcuBoard(node?.board) || !/\.hex$/i.test(String(node.firmware ?? '')) || typeof hex !== 'string') return null;
+  let r, file;
   try {
     if (isPic24(node)) {
       const prog = nodePic24Assembly(node, files);
-      if (!prog || prog.error || prog.hex !== node.firmware) return [];
+      if (!prog || prog.error || prog.hex !== node.firmware) return null;
+      file = prog.main;
       const { assembleProgram } = await import('../packages/silinx-pic24/src/asm.js');
       r = assembleProgram(await read(prog.main), { file: prog.main });
-      if (r.errors.length || !r.hex) return [];
+      if (r.errors.length || !r.hex) return null;
       const { parseHex } = await import('../packages/silinx-pic24/src/hex.js');
       const [a, b] = [parseHex(r.hex), parseHex(hex)];
-      if (!sameWords([...a.program], [...b.program]) || a.config.size !== b.config.size) return [];
+      if (!sameWords([...a.program], [...b.program]) || a.config.size !== b.config.size) return null;
     } else {
       const asm = nodeAssembly(node, files);
-      if (!asm || asm.hex !== node.firmware) return [];
+      if (!asm || asm.hex !== node.firmware) return null;
+      file = asm.main;
       const { avrAssemble } = await import('./avr-asm.js');
       r = avrAssemble(await read(asm.main), { file: asm.main });
-      if (r.errors.length || !r.hex) return [];
+      if (r.errors.length || !r.hex) return null;
       const [a, b] = [readFirmware('a.hex', r.hex), readFirmware('b.hex', hex)];
-      if (a.error || b.error || !sameWords([...a.program], [...b.program])) return [];
+      if (a.error || b.error || !sameWords([...a.program], [...b.program])) return null;
     }
-  } catch { return []; }
-  return (r.data ?? []).filter(v => v.size <= VAR_MAX);
+  } catch { return null; }
+  return { file, vars: (r.data ?? []).filter(v => v.size <= VAR_MAX), code: r.code ?? {} };
 }
 
