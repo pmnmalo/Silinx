@@ -43,6 +43,7 @@ export function setExplorerInput(sim, b, pin, value) {
   if (i.kind === 'button') {
     b.held[pin] = !!value;
     sim.nodes.get(b.id).setPin(i.nodePin, value ? 0 : 1);
+    sim.hold?.(b.id, i.nodePin, value ? 0 : 1);   // (its pin's wave in a Simulate run, #6550)
     return;
   }
   const v = Math.max(i.min, Math.min(i.max, Number(value)));

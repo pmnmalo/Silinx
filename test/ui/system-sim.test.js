@@ -72,7 +72,8 @@ uiTest('#4701 Simulate System: an AVR and the FPGA by UART, their bytes in the l
   // (in the Simulate task, as a module's waves, #5337)
   assert.equal(await page.eval(() => document.documentElement.dataset.task ?? null), 'sim');
   const rows = await page.eval(() => window.SilinxApp.findDoc('syswaves:CoSim').view.getState().rows.map((r) => r.path));
-  assert.deepEqual(rows, ['uart_avr.uno.D1', 'uart_avr.uno.D0', 'uart_avr.fpga.rx', 'uart_avr.fpga.tx', 'uart_avr.links.serial_uno', 'uart_avr.links.serial_fpga']);
+  // (the Uno's pins each once, its program's too, not only its links', #6550)
+  assert.deepEqual(rows, ['uart_avr.uno.D0', 'uart_avr.uno.D1', ...['D2', 'D7', 'D8', 'D9', 'D10', 'D11', 'D12', 'D13'].map((p) => `uart_avr.uno.${p}`), 'uart_avr.fpga.rx', 'uart_avr.fpga.tx', 'uart_avr.links.serial_uno', 'uart_avr.links.serial_fpga']);
   // in Portuguese
   await page.click('.doc-tab', { text: 'uart_avr.sys.json' }).catch(() => page.eval(() => window.SilinxApp.activateDoc(window.SilinxApp.findDoc('sys:bench/bench.circ.json'))));
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));

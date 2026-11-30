@@ -1216,7 +1216,13 @@ The Board Emulator gets a **system** mode.
 - **A serial terminal per UART**, and per microcontroller's console.
 - **The peripherals are set while running**: a potentiometer turned, a sensor's temperature changed.
 - **A link inspector** (a foldable side panel) shows each link's decoded traffic with its time.
-- **The system's waves**: one VCD with every node's signals and the links' named signals, in the waveform viewer.
+- **The system's waves**: one VCD with every node's signals and the links' named signals, in the waveform viewer. A
+  Simulate run records every pin of its processors (#6550: `core/system-waves.js` `recordProcessors`, the scheduler's
+  `record` and `hold`): each pin once, its level on the board (what the node drives; an input, or one it only pulls up,
+  what reaches it: a link, a header pin or a button held by the stimulus or a click), its unlinked pins too, those that
+  were ever 0 or 1. An Emulate run, which has no end, records none. The stimulus file's `controls` hold a processor's
+  free header pin (`{ "node": "uno", "control": "D2", "value": 1, "at_ns": 1000000 }`, 0, 1 or `"z"`, as the Board
+  Emulator's click, #5885).
 
 **Its core** (#5212, `core/system-emu.js`): each FPGA node's board is the Board Emulator's (`boardWiring`: its module's
 ports on its board's pins, the node's `pins`), each node its own engine in the scheduler. Its switches and buttons are
