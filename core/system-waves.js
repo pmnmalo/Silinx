@@ -25,6 +25,17 @@ function signal(name, changes) {
   return { name, kind: 'signal', net: 'wire', t: { kind: 'logic', w: 1, s: false, scalar: true }, wave, val: wave.v.at(-1) ?? X };
 }
 
+// a signal of `w` bits from changes [t, value…] (a variable's, #6558)
+function wide(name, w, changes) {
+  const wave = { t: [], v: [] };
+  for (let i = 0; i + 1 < changes.length; i += 2) {
+    const v = V.mk(w, BigInt(changes[i + 1]));
+    if (wave.t.length && changes[i] === wave.t.at(-1)) { wave.v[wave.v.length - 1] = v; continue; }
+    wave.t.push(changes[i]); wave.v.push(v);
+  }
+  return { name, kind: 'signal', net: 'reg', t: { kind: 'logic', w, s: false, left: w - 1, right: 0, desc: true, scalar: false }, wave, val: wave.v.at(-1) ?? V.allX(w) };
+}
+
 // a scope (an instance, as the simulator's: its path, its signals' too, `top.node.pin`, as the waveform viewer names them)
 const scope = (name, signals, parent = null) => {
   const inst = { name, path: parent ? `${parent}.${name}` : name, ports: [], signals, children: [] };
@@ -83,8 +94,13 @@ export function systemWaves(sys, { name = 'system' } = {}) {
     if (changes.some((v, i) => i % 2 && v != null)) pins.get(key.slice(0, key.lastIndexOf('.'))).push(signal(key.slice(key.lastIndexOf('.') + 1), changes));
   }
   const children = [...pins].map(([n, s]) => scope(n, s, name));
+  // (a recorded processor's variables, a scope `vars` under its node's, each its bytes' width, #6558)
+  for (const c of children) {
+    const vs = [...(sys.vars ?? new Map())].filter(([k]) => k.slice(0, k.lastIndexOf('.')) === c.name);
+    if (vs.length) c.children.push(scope('vars', vs.map(([k, v]) => wide(k.slice(k.lastIndexOf('.') + 1), v.size * 8, v.changes)), c.path));
+  }
   const top = { ...scope(name, []), children: [...children, scope('links', links, name)] };
-  const signals = [...children.flatMap((c) => c.signals), ...links];
+  const signals = [...children.flatMap((c) => [...c.signals, ...c.children.flatMap((v) => v.signals)]), ...links];
   signals.forEach((g, i) => { g.id = i; });
   return { design: { top, signals } };
 }

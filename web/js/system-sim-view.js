@@ -3,7 +3,8 @@
 // then run in its Web Worker (web/js/system-remote.js) in slices (Run, Pause, Run 100 ms, Restart), its time in the
 // panel's bar; a
 // serial terminal for each terminal node (its text received, a line typed sent with Enter), the link inspector (each
-// wire's decoded bytes with their times) and the System's waves in the waveform viewer (`openWaves`). The nodes' and the
+// wire's decoded bytes with their times), each processor's registers when the run stops (#6558) and the System's waves in
+// the waveform viewer (`openWaves`). The nodes' and the
 // decoders' warnings go to the console (`onMessage`), never into the panel (docs/UI-GUIDELINES.md).
 //
 //   const v = mountSystemSim(host, { system: () => model, prepare(model) -> run (startSystemRun's) | { error }, onMessage(text, level),
@@ -35,7 +36,8 @@ export function mountSystemSim(host, opts) {
   if (opts.status) timeEl.hidden = true;
   const terms = h('div', { class: 'sys-terms' });
   const wires = h('div', { class: 'sys-wires' });
-  host.replaceChildren(h('div', { class: 'sys-sim-bar' }, runBtn, stepBtn, resetBtn, wavesBtn, timeEl), h('div', { class: 'sys-sim-body' }, terms, wires));
+  const regs = h('div', { class: 'sys-regs' });   // (each processor's registers when the run stops, #6558)
+  host.replaceChildren(h('div', { class: 'sys-sim-bar' }, runBtn, stepBtn, resetBtn, wavesBtn, timeEl), h('div', { class: 'sys-sim-body' }, terms, wires, regs));
   const say = (text, level = 'info') => opts.onMessage?.(text, level);
 
   // the System made ready (once, again after Restart): its terminals' and wires' places
@@ -108,9 +110,17 @@ export function mountSystemSim(host, opts) {
     if (!report) return;
     for (const l of busLines(report)) say(`${NAME()}: ${l}`);
     say(`${NAME()}: paused at ${runTimeText(report.now)}.`);
+    showRegisters(report);
+  }
+  // each processor's registers as the run stopped, a register's value in hexadecimal (#6558)
+  function showRegisters(rep) {
+    const hex = (k, v) => `0x${v.toString(16).toUpperCase().padStart(v > 0xffff ? 6 : /^(W|SP|PC|SR$)/.test(k) ? 4 : 2, '0')}`;
+    regs.replaceChildren(...Object.entries(rep.registers || {}).map(([id, r]) => h('section', { class: 'sys-reg', 'data-node': id },
+      h('div', { class: 'sys-reg-cap' }, `Registers of ${id} at ${runTimeText(rep.now)}`),
+      h('div', { class: 'sys-reg-grid' }, ...Object.entries(r).map(([k, v]) => h('span', { class: 'sys-reg-v', 'data-reg': k, 'data-no-i18n': true }, h('b', {}, k), ` ${hex(k, v)}`))))));
   }
   function pause() { if (timer) timer = null; }
-  async function restart() { pause(); ready?.close(); ready = null; report = null; terms.replaceChildren(); wires.replaceChildren(); setTime(''); runBtn.textContent = '▶ Run'; await prepare(); }
+  async function restart() { pause(); ready?.close(); ready = null; report = null; terms.replaceChildren(); wires.replaceChildren(); regs.replaceChildren(); setTime(''); runBtn.textContent = '▶ Run'; await prepare(); }
 
   return {
     runFor, pause, restart, refresh,

@@ -78,6 +78,7 @@ export class SystemSim {
     this.outLinks = new Map();   // 'node.pin' (an output) -> its link
     this.watched = new Map();   // 'node.pin' (an output no link reads, watched: a board's LED) -> [t, value, …] (#5212)
     this.recorded = new Map();   // 'node.pin' (a recorded node's output, #6550) -> [t, value, weak, …] (weak: a pull-up)
+    this.vars = new Map();   // 'node.name' (a recorded processor's variable, #6558) -> { size (bytes), changes: [t, value, …] }
     this.held = new Map();   // 'node.pin' (a recorded node's input set from outside: a header pin, a button, #6550) -> [t, value, …]
     this.now = 0;
     this.pending = [];           // the changes to deliver: { t, link, value }
@@ -199,6 +200,11 @@ export class SystemSim {
     if (!a) throw new Error(`no node '${node}'`);
     const e = engineOf(a);
     for (const p of a.outputs) this.recorded.set(`${node}.${p}`, [this.now, a.value(p), !!e.pulled?.(p)]);
+    // (its program's variables too, each change at its time, #6558: an assembly program's, core/program-vars.js)
+    if (e.vars?.length && e.watchVars) {
+      for (const v of e.vars) this.vars.set(`${node}.${v.name}`, { size: v.size, changes: [] });
+      e.watchVars((name, t, x) => this.vars.get(`${node}.${name}`)?.changes.push(t, x));
+    }
   }
 
   /** A recorded node's input `pin` set from outside now (a board's header pin or button held, #6550: not through a link),

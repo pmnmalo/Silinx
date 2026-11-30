@@ -250,9 +250,9 @@ const INCLUDES = /^"?(m328p?def\.inc|atmega328p?\.inc)"?$/i;
  */
 export function avrAssemble(lines, { file = '' } = {}) {
   const src = Array.isArray(lines) ? lines : String(lines).split(/\r?\n/);
-  const errors = [], warnings = [], where = {}, labels = {};
+  const errors = [], warnings = [], where = {}, labels = {}, dataNames = new Set();
   const at = (list, line, message) => list.push({ file, line, message });
-  let flash, eeprom, used;
+  let flash, eeprom, used, dataEnd = 0;
   for (let pass = 1; pass <= 2; pass++) {
     const symbols = {}, defs = { ...DEFS };
     flash = new Map(); eeprom = new Map(); used = new Map();
@@ -281,7 +281,7 @@ export function avrAssemble(lines, { file = '' } = {}) {
           if (pass === 1) {
             if (/^pc$/i.test(m[1])) at(errors, line, `'${m[1]}' is the program counter's name (PC), not a label's`);
             else if (m[1] in where) at(errors, line, `the label '${m[1]}' is defined twice: at line ${where[m[1]]} and at line ${line}`);
-            else { where[m[1]] = line; labels[m[1]] = seg[cur]; }
+            else { where[m[1]] = line; labels[m[1]] = seg[cur]; if (cur === 'dseg') dataNames.add(m[1]); }
           }
           s = s.slice(m[0].length);
         }
@@ -334,6 +334,7 @@ export function avrAssemble(lines, { file = '' } = {}) {
         for (const w of enc(c)) put(w);
       } catch (e) { if (pass === 2) at(errors, line, e.message); }
     });
+    dataEnd = seg.dseg;
   }
   const size = flash.size ? Math.max(...flash.keys()) + 1 : 0;
   const words = new Uint16Array(size).fill(0xffff);
@@ -341,7 +342,10 @@ export function avrAssemble(lines, { file = '' } = {}) {
   const eSize = eeprom.size ? Math.max(...eeprom.keys()) + 1 : 0;
   const ee = eSize ? new Uint8Array(eSize).fill(0xff) : null;
   for (const [a, b] of eeprom) ee[a] = b;
-  return { words, size, eeprom: ee, labels, errors, warnings, hex: avrHex(flashRuns(flash)) };
+  // (its data memory's labels, each its bytes to the next one: a Simulate run's variables, #6558)
+  const at0 = [...dataNames].map(n => [n, labels[n]]).sort((a, b) => a[1] - b[1]);
+  const data = at0.map(([name, addr], i) => ({ name, addr, size: (i + 1 < at0.length ? at0[i + 1][1] : dataEnd) - addr })).filter(v => v.size > 0);
+  return { words, size, eeprom: ee, labels, data, errors, warnings, hex: avrHex(flashRuns(flash)) };
 }
 
 /** An error or a warning as the console's line text: 'file:line: message' ('line N: message' with no file). */

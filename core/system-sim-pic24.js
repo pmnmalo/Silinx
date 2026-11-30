@@ -48,6 +48,7 @@ export class Pic24Board {
       node = new Pic24Node({ program: [], primaryHz: 8e6 });
     }
     this.pic = node;
+    this.vars = firmware?.vars ?? [];   // (its assembly program's variables, #6558: core/program-vars.js)
     this.explorer = new Explorer1632(node.device);
     this.inputs = [...b.pins];
     this.outputs = [...b.pins];
@@ -64,6 +65,30 @@ export class Pic24Board {
     const ports = this.pic.device.ports, p = Ports.parse(pin);
     if (!p || ports.driven(pin) != null) return false;
     return BOARD_PULLED.has(pin) || !!(((ports.reg(p.port, 'IOCPU') | ports.reg(p.port, 'IOCPD')) >> p.bit) & 1);
+  }
+
+  // a variable's value now: its bytes in the data memory (16-bit words), little-endian
+  varValue(v) { const m = this.pic.cpu.mem; let x = 0; for (let k = v.size - 1; k >= 0; k--) { const a = v.addr + k; x = x * 256 + ((m[a >> 1] >> ((a & 1) * 8)) & 0xff); } return x; }
+
+  /** Its variables' changes from now on (a Simulate run's waves, #6558): `on(name, t, value)` each, from its value now;
+   *  the program then run instruction by instruction, each checked after it. */
+  watchVars(on) {
+    const last = this.vars.map(v => this.varValue(v)), mcu = this.pic.mcu;
+    this.vars.forEach((v, i) => on(v.name, this.now, last[i]));
+    if (!this.vars.length) return;
+    this.pic.runTo = t => {
+      while (mcu.time < t) {
+        mcu.cpu.step();
+        for (let i = 0; i < this.vars.length; i++) { const x = this.varValue(this.vars[i]); if (x !== last[i]) { last[i] = x; on(this.vars[i].name, mcu.time, x); } }
+      }
+    };
+  }
+
+  /** Its registers now (#6558: Simulate's when the run stops): W0..W15, SR, PC. */
+  registers() {
+    const c = this.pic.cpu, out = {};
+    for (let i = 0; i < 16; i++) out[`W${i}`] = c.mem[i];
+    return { ...out, SR: c.sr, PC: c.pc };
   }
 
   run(t1, inputEvents = []) {

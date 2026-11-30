@@ -106,3 +106,9 @@
 .sys-sim-doc .sys-sim-host { flex: 1; }
 /* a bench's cable (#6328): drawn as a link, a ribbon's double line, its edits the bench's */
 .system-editor .sys-link.cable .sys-link-line { stroke-width: 4; stroke: color-mix(in srgb, var(--asm-accent) 55%, var(--asm-fg)); }
+/* a processor's registers when its run stops (#6558: web/js/system-sim-view.js) */
+.sys-regs { display: contents; }
+.sys-reg { border: 1px solid var(--asm-border, color-mix(in srgb, var(--asm-fg) 20%, transparent)); border-radius: 4px; padding: 4px 6px; min-width: 260px; flex: 1 1 260px; }
+.sys-reg-cap { font: 600 12px system-ui, -apple-system, "Segoe UI", sans-serif; margin-bottom: 4px; }
+.sys-reg-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 2px 8px; font: 12px ui-monospace, SFMono-Regular, Menlo, monospace; }
+.sys-reg-v b { font-weight: 600; }

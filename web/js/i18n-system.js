@@ -262,6 +262,7 @@ export const SYSTEM_PT_PATTERNS = [
   [/^stimulus: expect\[(\d+)\]: (\S+) is (\S+) at (.+), not (\S+)$/, 'estímulo: expect[$1]: $2 está a $3 aos $4, não a $5'],
   [/^stimulus: expect\[(\d+)\]: terminal (\S+) has received (".*") by (.+), as expected$/, 'estímulo: expect[$1]: o terminal $2 recebeu $3 até aos $4, como esperado'],
   [/^stimulus: expect\[(\d+)\]: terminal (\S+) has not received (".*") by (.+) \(it has (".*")\)$/, 'estímulo: expect[$1]: o terminal $2 não recebeu $3 até aos $4 (tem $5)'],
+  [/^Registers of (\S+) at (.+)$/, 'Registos de $1 aos $2'],   // (a processor's registers when its run stops, #6558)
   // (a System run's own lines, its views' console, #6274: the run's name, then its line; the general one last, its line
   // translated by the patterns above, an engine's text as it is)
   [/^(Emulate System|Simulate System|Emulate Node \S+|Simulate Node \S+): paused at (.+)\.$/, (m, n, at) => `${runName(n)}: em pausa a ${at}.`],
