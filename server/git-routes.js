@@ -36,8 +36,10 @@ export function registerGitRoutes(api) {
   // (whether git is there: the interface shows its menu)
   api.get('/git', (req, res) => res.json({ enabled: Git.gitEnabled() }));
   // (a project of the name: opened, replaced or both kept, as ifExists says; else a 409 with what to ask, #4618)
+  // (the project it replaces held as a request on it is, #6403: what it writes there not told to the page that asked)
   api.post('/git/clone', route(async req => (await import('./git-clone.js')).gitCloneChoosing({ url: body(req).url, name: body(req).name || null,
-    ifExists: body(req).ifExists || 'error', discardChanges: body(req).discardChanges === true })));
+    ifExists: body(req).ifExists || 'error', discardChanges: body(req).discardChanges === true,
+    hold: async name => req.app.locals.watcher?.acquire(name, req.get('X-Silinx-Client')) ?? (() => {}) })));
   // (the user's repositories: Open from GitHub Repository…'s list, #4653)
   api.get('/git/repositories', route(async () => (await import('./git-repos.js')).gitRepositories()));
   api.get('/projects/:p/git/status', route(req => B().gitStatus(req.params.p)));

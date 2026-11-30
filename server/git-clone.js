@@ -16,15 +16,19 @@ function names(remote) {
 }
 
 /** Clone a GitHub repository as a project: { url, name, ifExists ('error' | 'open' | 'replace' | 'rename'),
- *  discardChanges, madeBy } -> the result of cloneOrChoose. */
-export function gitCloneChoosing({ url, name = null, ifExists = 'error', discardChanges = false, madeBy = null }) {
+ *  discardChanges, madeBy, hold } -> the result of cloneOrChoose. hold(name) -> Promise<release>: the project replaced
+ *  or removed held while this server writes it (the project watcher's acquire, #6403: its files, the old project's gone
+ *  and the clone's come, this server's own, not told to the page that asked as changed outside Silinx). */
+export function gitCloneChoosing({ url, name = null, ifExists = 'error', discardChanges = false, madeBy = null, hold = async () => () => {} }) {
   const B = GH.githubBackend() ? GH : Git;
+  const held = async (n, fn) => { const release = await hold(n); try { return await fn(); } finally { release(); } };
   return cloneOrChoose({
     GitError: Git.GitError, checkUrl: Git.checkUrl, nameFromRepo: Git.nameFromRepo,
     exists: async n => fs.existsSync(P.projectDir(n)),
     status: n => B.gitStatus(n),
-    remove: async n => { await P.deleteProject(n); return true; },
-    clone: ({ url: u, name: n, replace }) => B.gitClone({ url: u, name: n, madeBy, replace }),
+    remove: n => held(n, async () => { await P.deleteProject(n); return true; }),
+    // (a replace: held from the clone's start to the new folder in place, the old one's removal within it)
+    clone: ({ url: u, name: n, replace }) => (replace ? held(n, () => B.gitClone({ url: u, name: n, madeBy, replace })) : B.gitClone({ url: u, name: n, madeBy, replace })),
     sameRepository: (have, remote) => !!have && names(remote).includes(String(have).toLowerCase()),
   }, { url, name, ifExists, discardChanges });
 }
