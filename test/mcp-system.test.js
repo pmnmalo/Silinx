@@ -89,7 +89,7 @@ test('check_system: a valid System, no warnings; an Arduino at 5 V, its warning;
 
 test('check_system: not a System document, not in the project, not a System\'s text', async () => {
   const err = async (args, message) => { const r = await call('check_system', args); assert.equal(r.isError, true); assert.equal(r.text, `check_system: ${message}`); };
-  await err({ project: 'u', file: 'src/uart.vhd' }, '\'src/uart.vhd\' is not a System document (.sys.json)');
+  await err({ project: 'u', file: 'src/uart.vhd' }, '\'src/uart.vhd\' is not a System document (.sys.json) nor a bench-only project\'s bench');
   await err({ project: 'u', file: 'none.sys.json' }, 'no System \'none.sys.json\' in the project \'u\'');
   await write('x.sys.json', '{"format":"silinx-schematic","version":1}');
   await err({ project: 'u', file: 'x.sys.json' }, 'x.sys.json: not a System document (its format is not \'silinx-system\')');
