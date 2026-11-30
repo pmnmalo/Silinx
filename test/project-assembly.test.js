@@ -4,6 +4,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import path from 'node:path';
 import { projectAssemblies } from '../core/project-assembly.js';
 import { projectNodes } from '../core/project-nodes.js';
 import { circuitNodePins } from '../core/system-circuit.js';
@@ -15,10 +16,17 @@ const examples = fs.readdirSync(new URL('../examples/', import.meta.url));
 const example = name => {
   const dir = new URL(`../examples/${name}/`, import.meta.url);
   const pj = JSON.parse(fs.readFileSync(new URL('silinx.json', dir), 'utf8'));
-  const files = fs.readdirSync(dir, { recursive: true }).map(String).filter(f => fs.statSync(new URL(f, dir)).isFile());
+  // (a project's paths with /, as its file tree gives them: readdirSync's are the system's, \ on Windows, #6447)
+  const files = fs.readdirSync(dir, { recursive: true }).map(f => String(f).split(path.sep).join('/')).filter(f => fs.statSync(new URL(f, dir)).isFile());
   const texts = Object.fromEntries(files.filter(f => /\.(sys|circ)\.json$/.test(f)).map(f => [f, fs.readFileSync(new URL(f, dir), 'utf8')]));
   return { pj, files, texts };
 };
+
+test('#6447 the examples\' paths as a project\'s file tree gives them: with /, never \\ (Windows)', () => {
+  const { files, texts } = example('uart-avr');
+  assert.ok(files.includes('bench/bench.circ.json') && 'bench/bench.circ.json' in texts, files.join(', '));
+  assert.deepEqual(files.filter(f => f.includes('\\')), []);
+});
 
 test('#6314 every example: its assemblies, each circuit node\'s boards as core/system-circuit.js reads them', () => {
   const seen = {};
