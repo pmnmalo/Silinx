@@ -145,8 +145,8 @@ the code and the lessons learnt.
   (Actions ▸ CI ▸ Run workflow): the unit tests on Linux, macOS and Windows (the toolchain's heaviest, `HEAVY` in
   `scripts/test-shard.mjs`, on Linux only, #3124), the UI tests in each
   interface (the Silinx one), Firefox / WebKit, the operating systems' smoke tests, WebKit memory, the standalone build,
-  the release zip; the tags' runs one at a time. The unit tests run in parts of about the same time (six on Linux, four
-  on macOS and Windows, #5314), and the UI tests in five parts
+  the release zip; the tags' runs one at a time. The unit tests run in parts of about the same time (six on Linux and
+  Windows, four on macOS, #5314, #6456), and the UI tests in five parts
   per interface, one file at a time (`scripts/test-shard.mjs`, `--ui` for the UI tests, by
   `test/timings.json`; refresh it after a release with `node scripts/update-test-timings.mjs <run id>`). A test file
   takes at most 15 minutes (its tests run one after another and set its part's time): a longer one is split. The
