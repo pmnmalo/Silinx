@@ -118,7 +118,7 @@ uiTest('#6394 the Part editor\'s bits and tests: an LED and a switch placed by t
   await page.eval((p) => window.SilinxApp.openFile(p), MOD);
   await page.waitFor((d) => document.querySelector(`${d} .part-pin`), [D], { what: 'the Part editor' });
   // the toolbar: the select arrow first, then each bit's tool
-  assert.deepEqual(await page.eval((d) => [...document.querySelectorAll(`${d} .part-tool`)].map((b) => b.dataset.tool ?? b.dataset.act), D), ['select', 'led', 'seg7', 'switch', 'button', 'text', 'pot']);
+  assert.deepEqual(await page.eval((d) => [...document.querySelectorAll(`${d} .part-tool`)].map((b) => b.dataset.tool ?? b.dataset.act), D), ['select', 'led', 'seg7', 'switch', 'button', 'text', 'pot', 'serial']);
   // a click with the LED's tool: an LED placed there, selected, its fields in the panel; the tool back to select
   const canvasAt = (fx, fy) => page.eval((d, x, y) => { const r = document.querySelector(`${d} .part-canvas`).getBoundingClientRect(); return { x: r.left + r.width * x, y: r.top + r.height * y }; }, D, fx, fy);
   await page.click(`${D} .part-tool[data-tool=led]`);
@@ -162,8 +162,17 @@ uiTest('#6394 the Part editor\'s bits and tests: an LED and a switch placed by t
   // in Portuguese
   await page.eval(async () => { (await import('/js/i18n.js')).setLanguage('pt'); });
   await page.waitFor((d) => document.querySelector(`${d} .part-tool[data-tool=switch]`).textContent === 'Interruptor deslizante', [D], { what: 'Portuguese' });
-  assert.deepEqual(await page.eval((d) => [...document.querySelectorAll(`${d} .part-tool[data-tool]`)].map((b) => b.textContent), D), ['LED', 'Mostrador', 'Interruptor deslizante', 'Botão', 'Texto', 'Potenciómetro']);
+  assert.deepEqual(await page.eval((d) => [...document.querySelectorAll(`${d} .part-tool[data-tool]`)].map((b) => b.textContent), D), ['LED', 'Mostrador', 'Interruptor deslizante', 'Botão', 'Texto', 'Potenciómetro', 'Mostrador série']);
   assert.equal(await page.eval((d) => document.querySelector(`${d} .part-tests h3`).textContent, D), 'Testes');
+  // a serial display (#6504): placed on the first input, its fields (its pin, baud rate, lines, columns) in Portuguese
+  await page.click(`${D} .part-tool[data-tool=serial]`);
+  await page.click(await canvasAt(0.5, 0.1));
+  await page.waitFor((d) => document.querySelector(`${d} .part-bit[data-bit=term1]`), [D], { what: 'the serial display placed' });
+  assert.deepEqual(await page.eval((d) => [...document.querySelectorAll(`${d} .part-bit-section .asm-field > span`)].map((x) => x.textContent), D), ['Nome', 'Pino', 'Débito (baud)', 'Linhas', 'Colunas']);
+  assert.deepEqual(await page.eval((d) => [document.querySelector(`${d} .part-bit-baud`).value, [...document.querySelector(`${d} .part-bit-baud`).options].map((o) => o.value).join(' '), document.querySelector(`${d} .part-bit-rows`).value, document.querySelector(`${d} .part-bit-cols`).value], D),
+    ['9600', '1200 2400 4800 9600 19200 38400 57600 115200', '2', '16']);
+  await setField(page, '.part-bit-baud', '115200');
+  await page.waitFor(() => window.Silinx.active.partEditor.getModel().bits.at(-1).baud === 115200, [], { what: 'its baud rate set' });
   await page.eval(async () => { (await import('/js/i18n.js')).setLanguage('en'); });
   assert.deepEqual(page.console.filter((c2) => c2.type === 'warning' || c2.type === 'warn' || c2.type === 'error').map((c2) => c2.text), []);
 }, { timeout: 180000 });

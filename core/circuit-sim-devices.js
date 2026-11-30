@@ -1,7 +1,7 @@
 // The devices of a circuit's live simulation (#5357, moved from core/circuit-sim.js's createCircuitSim as they were):
 // the parts whose behaviour is a model of their own, not gates nor a module: a character LCD (#5330), a graphic OLED on
 // I²C (#5336), a servo (#5347), a temperature sensor on I²C (#5342), a buzzer (#5454), an ultrasonic range sensor (#5456:
-// its echo timed by its own wake-ups). Each set up as its part is read (its nets, its
+// its echo timed by its own wake-ups), a part package's serial display (#6504). Each set up as its part is read (its nets, its
 // drivers), evaluated as a net it reads changes, and seen through the simulation's API (lcds, oleds, servos, sensors…).
 // Isomorphic module.
 import { createLcd } from './circuit-lcd.js';
@@ -16,6 +16,7 @@ import { createSdSpi } from './circuit-sd.js';
 import { createSonar } from './circuit-sonar.js';
 import { createPir } from './circuit-pir.js';
 import { createDht } from './circuit-dht.js';
+import { createUartRx } from './circuit-uart.js';
 import { onStep } from './circuit-parts.js';
 import { createDac121, createAd7476, dacOutput } from './circuit-pmod.js';
 
@@ -101,12 +102,21 @@ export function setupDevice(p, d, { at, addDriver, level }) {
         { onStart: (read) => lm75.start(read), onByte: (b) => lm75.write(b), onRead: () => lm75.read() }), was: false };
     return { ic, reads: [ic.vcc, ic.gnd, ic.scl, ic.sda] };
   }
+  // (a part package's serial text displays, #6504: each its pin read as a UART's, sampled at its own wake-ups)
+  if (d.serials) {
+    const ic = { part: p, def: d, serial: d.serials.map((s) => ({ name: s.name, net: at(d.pins.find((q) => q.n === s.pin).name), rx: createUartRx(s) })) };
+    return { ic, reads: ic.serial.map((s) => s.net) };
+  }
   return null;
 }
 
 /** A device evaluated (true), or not one (false). powered(ic), level(net), now() (ns), drive(driver, value), wake(at): the
  *  device evaluated again at its own time (#5456); input(k): its part's input k (#5463). */
 export function evaluateDevice(ic, { powered, level, now, drive, wake, input, analog }) {
+  if (ic.serial) {   // (each line's level now: a frame started, or a bit sampled at its middle)
+    for (const s of ic.serial) { const at = s.rx.step(level(s.net), now()); if (at != null) wake(at); }
+    return true;
+  }
   if (ic.da2) {   // (unpowered: its outputs at 0 V; a word's 16th bit an output updated, the levels read again now)
     const on = powered(ic), lv = (net) => (level(net) === '1' ? '1' : '0');
     ic.da2.forEach((dac, k) => {
@@ -227,6 +237,8 @@ export function deviceViews(ics, { now, evaluate, update }) {
     oleds: () => Object.fromEntries(ics.filter((x) => x.oled).map((x) => [x.part.id, x.oled.state()])),
     /** each servo's state now: { angle, target, width, period } (#5347), and what it said (once each) */
     servos: () => Object.fromEntries(ics.filter((x) => x.servo).map((x) => [x.part.id, x.servo.state(now())])),
+    /** each part package's serial text displays (#6504): { part: { bit: { lines, received, errors } } } */
+    serials: () => Object.fromEntries(ics.filter((x) => x.serial).map((x) => [x.part.id, Object.fromEntries(x.serial.map((s) => [s.name, s.rx.state()]))])),
     /** each Pmod DA2's DACs and Pmod AD1's ADCs (#5384): { code, pd, writes } and { code, samples } */
     pmods: () => Object.fromEntries(ics.filter((x) => x.da2 || x.ad1).map((x) => [x.part.id, (x.da2 ?? x.ad1).map((c) => c.state())])),
     servoWarnings: () => ics.filter((x) => x.servo || x.buzzer || x.mfs || x.sonar || x.dht || x.stepper || x.sd?.card).flatMap((x) => (x.servo || x.buzzer || x.mfs?.buzzer || x.sonar || x.dht || x.stepper || x.sd.card).warnings.map((w) => `${x.part.id}: ${w.text}`)),

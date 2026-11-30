@@ -4,7 +4,8 @@
 // of the grid from pin 1), as the library's parts are drawn and with their looks (web/css/circuit-editor.css): an LED
 // lit or not in its colour, a display's segments, a switch's lever (a click while trying it: data-input switch, or dip
 // and its lever for one of several), a button's cap (held while the mouse is down), a text display's text for its pins'
-// levels (#6503: its first text while not trying it; shown as text). Drawn unturned: the part's group turns them with it.
+// levels (#6503: its first text while not trying it; shown as text), a serial display's lines (#6504: what it received while
+// trying it, as text; empty while not). Drawn unturned: the part's group turns them with it.
 import { sv } from './dom.js';
 import { bitText } from '/core/part-text.js';
 
@@ -16,9 +17,10 @@ const state = (s) => (s === 'on' ? ' lit' : s === 'x' ? ' unknown' : '');
 
 /**
  * A part package's bits drawn into g: `d` its description (d.pkgBits), `p` the part (its place), `lamps` its lamps'
- * states (one, or a list: 'on', 'off', 'x'; none while not trying it), `ins` its inputs' levels (one, or a list).
+ * states (one, or a list: 'on', 'off', 'x'; none while not trying it), `ins` its inputs' levels (one, or a list), `serial`
+ * its serial displays' states by name (sim.serials()'s: { lines }; none while not trying it).
  */
-export function drawPkgBits(g, p, d, { lamps = null, ins = null, level = null, sensed = null } = {}) {
+export function drawPkgBits(g, p, d, { lamps = null, ins = null, level = null, serial = null, sensed = null } = {}) {
   const ls = lamps == null ? [] : Array.isArray(lamps) ? lamps : [lamps];
   const is = ins == null ? [] : Array.isArray(ins) ? ins : [ins];
   const many = (d.inputs?.length ?? 0) > 1;
@@ -38,6 +40,13 @@ export function drawPkgBits(g, p, d, { lamps = null, ins = null, level = null, s
       const w = P * 0.4 + 7 * Math.max(1, text.length);
       g.append(sv('rect', { x: x - P * 0.2, y: y - P * 0.45, width: w, height: P * 0.9, rx: 2, class: 'circ-pkg-text-body', 'data-bit': b.name }),
         sv('text', { x: x - P * 0.2 + w / 2, y: y + 4, 'text-anchor': 'middle', class: `circ-pkg-text${level ? '' : ' idle'}`, 'data-no-i18n': 'true', 'data-text': b.name }, text));
+    } else if (b.kind === 'serial') {
+      // (a serial text display, #6504: its rows of cols characters, a monospaced line each; its lines as text)
+      const w = P * 0.4 + 7.2 * b.cols, hl = P * 0.7, lines = serial?.[b.name]?.lines ?? [];
+      const screen = sv('g', { class: 'circ-pkg-serial', 'data-bit': b.name });
+      screen.append(sv('rect', { x: x - P * 0.2, y: y - P * 0.5, width: w, height: hl * b.rows + P * 0.3, rx: 2, class: 'circ-pkg-serial-body' }));
+      for (let r = 0; r < b.rows; r++) screen.append(sv('text', { x, y: y + r * hl + 3, class: 'circ-pkg-serial-line', 'data-no-i18n': 'true', 'data-row': String(r) }, lines[r] ?? ''));
+      g.append(screen);
     } else if (b.kind === 'pot') {
       // (a potentiometer, #6513: its knob turned from −135° (0 %) to 135° (100 %), its position between its − and +,
       // each a click while trying it: data-input sense-down / sense-up, data-lever its sensed value's index)

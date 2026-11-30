@@ -130,7 +130,7 @@ export function boardStates(sim, boards, t0, t1, prev = {}) {
     if (b.kind === 'circuit') {
       // (its lamps and its inputs now, #5322)
       const node = engineOf(sim.nodes.get(b.id));   // (its engine now, behind the contract, #6189)
-      out[b.id] = { leds: node.sim.leds(), lcds: node.sim.lcds(), oleds: node.sim.oleds(), sensors: node.sim.sensors(), servos: node.sim.servos(), buzzers: node.sim.buzzers(), shields: node.sim.shields?.(), steppers: node.sim.steppers(), sds: node.sim.sds(), sonars: node.sim.sonars(), pirs: node.sim.pirs(), dhts: node.sim.dhts(), inputs: node.sim.inputs(), lit: Object.entries(node.sim.outputs()).filter(([, v]) => v === '1').map(([k]) => k) };
+      out[b.id] = { leds: node.sim.leds(), lcds: node.sim.lcds(), oleds: node.sim.oleds(), sensors: node.sim.sensors(), servos: node.sim.servos(), buzzers: node.sim.buzzers(), shields: node.sim.shields?.(), steppers: node.sim.steppers(), sds: node.sim.sds(), sonars: node.sim.sonars(), pirs: node.sim.pirs(), dhts: node.sim.dhts(), serials: node.sim.serials?.(), inputs: node.sim.inputs(), lit: Object.entries(node.sim.outputs()).filter(([, v]) => v === '1').map(([k]) => k) };
       continue;
     }
     if (b.kind === 'fpga') {

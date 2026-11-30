@@ -67,6 +67,8 @@ export class CircuitNode {
   shields() { return this.sim.shields(); }
   /** Its temperature and humidity sensors' states (#5470). */
   dhts() { return this.sim.dhts(); }
+  /** Its part packages' serial text displays (#6504). */
+  serials() { return this.sim.serials(); }
   /** Its motion sensors' states (#5463). */
   pirs() { return this.sim.pirs(); }
   /** Its ultrasonic sensors' states (#5456). */

@@ -13,13 +13,16 @@
 //                                                                        the text of its pins' levels (#6503)
 //     { "kind": "pot", "name": "knob", "ends": ["VCC", "GND"], "wiper": "OUT", "ohms": 10000, "at": [1, -2] }
 //                                         a potentiometer, an analog input: its position in Try it's − and + (#6513)
+//     { "kind": "serial", "name": "term", "pin": "RX", "baud": 9600, "rows": 2, "cols": 16, "at": [0, -3] }
+//                                         a serial text display: the characters it receives on its pin, 8N1 (#6504)
 //   "tests": [{ "set": { "A": "1", "B": "0" }, "expect": { "Y": "1" } }, …]   steps, one after another (a clock's too)
 // An LED or a display reads its pins (lit while its anode is 1 and its cathode 0); a switch or a button drives its pin,
 // one of the part's outputs, so a part drawn only (a chip's outputs are its behaviour's). At most 16 bits and 256 test
 // steps; a bit's place (at) in steps of the 0.1-inch grid from pin 1, as its pins. No Node or DOM API.
+import { BAUDS } from './uart.js';
 
 const BIT_LIMITS = Object.freeze({ bits: 16, tests: 256 });
-const BIT_KINDS = ['led', 'seg7', 'switch', 'button', 'text', 'pot'];
+const BIT_KINDS = ['led', 'seg7', 'switch', 'button', 'text', 'pot', 'serial'];
 const TEXT_MAX = 16;
 // (a text shown on one line: no control, line or paragraph separator, nor a direction override)
 // eslint-disable-next-line no-control-regex
@@ -97,6 +100,16 @@ export function bitsOf(list, pins, drawn) {
       if (new Set([...ends, wiper]).size !== 3) fail(`bit ${b.name}'s ends and wiper are not each a pin of its own`);
       if (typeof b.ohms !== 'number' || !Number.isFinite(b.ohms) || b.ohms < 100 || b.ohms > 1e6) fail(`bit ${b.name}'s "ohms" is not a resistance from 100 to 1000000 Ω`);
       return { kind: 'pot', name: b.name, ends, wiper, ohms: b.ohms, at };
+    }
+    if (b.kind === 'serial') {
+      // (a serial text display, #6504: the characters its pin receives as a UART's, 8N1 at its baud rate, on its lines)
+      only(b, ['kind', 'name', 'pin', 'baud', 'rows', 'cols', 'at'], `bit ${b.name}`);
+      const p = pinOf(pins, b.pin, `bit ${b.name}'s pin`);
+      if (p.dir !== 'in') fail(`bit ${b.name}'s pin ${p.name} is ${p.dir}, not in: a serial display reads it`);
+      if (!BAUDS.includes(b.baud)) fail(`bit ${b.name}'s "baud" is not one of ${BAUDS.join(', ')}`);
+      if (b.rows !== 1 && b.rows !== 2) fail(`bit ${b.name}'s "rows" is not 1 or 2 lines`);
+      if (!Number.isInteger(b.cols) || b.cols < 8 || b.cols > 20) fail(`bit ${b.name}'s "cols" is not 8 to 20 characters a line`);
+      return { kind: 'serial', name: b.name, pin: p.name, baud: b.baud, rows: b.rows, cols: b.cols, at };
     }
     only(b, ['kind', 'name', 'pin', 'at'], `bit ${b.name}`);
     const p = pinOf(pins, b.pin, `bit ${b.name}'s pin`);

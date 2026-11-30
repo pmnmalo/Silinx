@@ -106,6 +106,8 @@ export async function systemRun(name, top, { ms, controls = null } = {}) {
   const r = readSystem(await projectText(name, at, `no System '${file}' in the project '${name}'`), { path: at, project: name });
   if (r.error) throw toolError(`${at}: ${r.error}`);
   const pj = await P.readProject(name), set = controls ? null : simulateSettingsOf(pj, r.system);
+  // (its circuit nodes' own parts, #6559: its part packages and KiCad parts, as simulate_drawing reads them)
+  await (await import('../core/circuit-kicad.js')).useProjectParts(P, name);
   ms ??= set?.ms ?? SIMULATE_MS;
   if (runTimeRefusal(ms)) throw toolError(`time_ns: ${runTimeRefusal(ms)}`);   // (Simulation Properties' check, #6257)
   const ids = only != null ? only.split(',').map(x => x.trim()).filter(Boolean) : controls ? emulateNodesOf(pj, r.system) : set.nodes;

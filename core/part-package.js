@@ -85,9 +85,9 @@ export function partDefOf(path, part, { sha256 = null } = {}) {
   const look = { ...(d ? { dip: d } : {}), ...(part.drawing ? { drawing: part.drawing } : {}), ...bitsDef(part) };
   if (part.behaviour.kind === 'drawn') {
     // (its bits' pins, #6394 phase 3, as the library's parts': a switch's or a button's driven (out), an LED's or a
-    // display's read (in); the others none, driving nothing)
-    const bits = part.bits ?? [], driven = new Set(bits.filter((b) => b.pin).map((b) => b.pin));
-    const read = new Set(bits.flatMap((b) => (b.kind === 'led' ? [b.anode, b.cathode] : b.kind === 'seg7' ? [...b.segments, b.common, ...(b.dp ? [b.dp] : [])] : [])));
+    // display's or a serial display's read (in, #6504); the others none, driving nothing)
+    const bits = part.bits ?? [], driven = new Set(bits.filter((b) => b.kind === 'switch' || b.kind === 'button').map((b) => b.pin));
+    const read = new Set(bits.flatMap((b) => (b.kind === 'led' ? [b.anode, b.cathode] : b.kind === 'seg7' ? [...b.segments, b.common, ...(b.dp ? [b.dp] : [])] : b.kind === 'serial' ? [b.pin] : [])));
     const dir = (p) => (driven.has(p.name) ? 'out' : read.has(p.name) ? 'in' : 'none');
     return { type: path, title, kind: 'drawn', pins: part.pins.map((p) => ({ n: p.n, name: p.name, dir: dir(p), pinDir: p.dir, ...at(p.n) })), ...origin, behaves: null, ...look };
   }

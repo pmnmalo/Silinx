@@ -225,3 +225,38 @@ uiTest('#6513 a part package\'s potentiometer: its knob and − + on its body; i
   await page.key('Escape');
   assert.deepEqual(page.console.filter((c) => c.type === 'warning' || c.type === 'warn' || c.type === 'error').map((c) => c.text), []);
 }, { timeout: 120000 });
+
+// a switch on OUT and a serial display on RX, OUT wired to RX (#6504)
+const TERM = { format: 'silinx-part', version: 1, id: 'term', name: 'A switch and a serial display', number: 'SWS', footprint: 'PinHeader_1x03_P2.54mm', behaviour: { kind: 'drawn' },
+  pins: [{ n: 1, name: 'GND', dir: 'gnd' }, { n: 2, name: 'OUT', dir: 'out' }, { n: 3, name: 'RX', dir: 'in' }],
+  bits: [{ kind: 'switch', name: 'sw', pin: 'OUT', at: [0, -1.5] }, { kind: 'serial', name: 'term', pin: 'RX', baud: 9600, rows: 2, cols: 16, at: [-1, -4] }] };
+
+uiTest('#6504 a part package\'s serial display: its lines on its body, empty; in Try it, the frames its pin receives shown as text', E, async (page) => {
+  const m = newCircuit('st', 'vhdl', { breadboard: false });
+  m.parts.push({ id: 'M1', type: 'parts/term.silinx-part.json', x: 10, y: 10 }, { id: 'P1', type: 'supply', x: 2, y: 10 });
+  m.wires.push({ id: 'w1', points: [[2, 11], [10, 10]] }, { id: 'w2', points: [[11, 10], [11, 12], [12, 12], [12, 10]] });
+  await makeProject(env, { name: 'CircSerial', top: '', files: { 'src/st.circ.json': JSON.stringify(m, null, 2), 'parts/term.silinx-part.json': JSON.stringify(TERM, null, 2) } });
+  await page.setViewport(1440, 900);
+  await page.openProject('CircSerial');
+  await page.eval(() => window.SilinxApp.openFile('src/st.circ.json'));
+  await page.waitFor((ed) => document.querySelector(`${ed} [data-id=M1] [data-bit=term]`), [ED], { what: 'its serial display drawn' });
+  const shown = () => page.eval((ed) => [...document.querySelectorAll(`${ed} [data-id=M1] .circ-pkg-serial-line`)].map((t) => [t.textContent, t.children.length]), ED);
+  assert.deepEqual(await shown(), [['', 0], ['', 0]], 'its two lines, empty while not trying it');
+  // Try it: the switch on (the line idle), then "Hi<" sent a bit at a time (9600 baud), its last stop bit the switch's click
+  await page.click(`${ED} .circ-sim-btn`);
+  await page.waitFor((ed) => document.querySelector(ed).classList.contains('circ-simulating'), [ED], { what: 'trying it' });
+  await page.click(await centre(page, `${ED} [data-id=M1] .circ-sw-slot[data-bit=sw]`));
+  await page.waitFor(() => window.Silinx.active.circuitEditor.sim().inputs().M1 === true, [], { what: 'the line idle' });
+  await page.eval(() => {
+    const sim = window.Silinx.active.circuitEditor.sim(), bit = 1e9 / 9600;
+    const levels = [...'Hi<'].flatMap((c) => [0, ...Array.from({ length: 8 }, (_, k) => (c.charCodeAt(0) >> k) & 1), 1]);
+    sim.advance(5 * bit);
+    for (const v of levels.slice(0, -1)) { sim.set('M1', v === 1, 0); sim.advance(bit); }
+  });
+  await page.click(await centre(page, `${ED} [data-id=M1] .circ-sw-slot[data-bit=sw]`));
+  await page.waitFor((ed) => document.querySelector(`${ed} [data-id=M1] .circ-pkg-serial-line[data-row="0"]`).textContent === 'Hi<', [ED], { what: 'its characters shown' });
+  assert.deepEqual(await shown(), [['Hi<', 0], ['', 0]], 'shown as text');
+  assert.deepEqual(await page.eval(() => window.Silinx.active.circuitEditor.sim().serials()), { M1: { term: { lines: ['Hi<'], received: 3, errors: 0 } } });
+  await page.key('Escape');
+  assert.deepEqual(page.console.filter((c) => c.type === 'warning' || c.type === 'warn' || c.type === 'error').map((c) => c.text), []);
+}, { timeout: 120000 });

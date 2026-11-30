@@ -15,16 +15,17 @@ test('#6394 a bit of each kind added: its name, its pins guessed; the draft pass
   let d = drawn();
   const names = [];
   for (const [k, kind] of BIT_KINDS.entries()) { const r = addBit(d, kind, [k * 1.3, -1.74]); d = r.draft; names.push(r.name); }
-  assert.deepEqual(names, ['led1', 'disp1', 'sw1', 'btn1', 'txt1', 'pot1']);
+  assert.deepEqual(names, ['led1', 'disp1', 'sw1', 'btn1', 'txt1', 'pot1', 'term1']);
   // (the switch and the button on one pin: the check says so)
   assert.deepEqual(draftProblems(d), [{ severity: 'error', message: 'bit btn1\'s pin OUT is driven by another bit' }]);
   d = setBit(d, 'btn1', { kind: 'button', pin: 'OUT' });
   d = removeBit(d, 'btn1');
   assert.deepEqual(draftProblems(d), []);
-  assert.deepEqual(d.bits.map((b) => [b.name, b.at]), [['led1', [0, -1.5]], ['disp1', [1.5, -1.5]], ['sw1', [2.5, -1.5]], ['txt1', [5, -1.5]], ['pot1', [6.5, -1.5]]], 'their places in half steps');
+  assert.deepEqual(d.bits.map((b) => [b.name, b.at]), [['led1', [0, -1.5]], ['disp1', [1.5, -1.5]], ['sw1', [2.5, -1.5]], ['txt1', [5, -1.5]], ['pot1', [6.5, -1.5]], ['term1', [8, -1.5]]], 'their places in half steps');
   assert.deepEqual(d.bits[0], { kind: 'led', name: 'led1', anode: 'OUT', cathode: 'GND', color: 'red', at: [0, -1.5] });
   assert.deepEqual(d.bits[1].segments, ['A', 'B', 'C', 'D', 'E', 'F', 'G']);
   assert.deepEqual(d.bits[4], { kind: 'pot', name: 'pot1', ends: ['GND', 'VCC'], wiper: 'OUT', ohms: 10000, at: [6.5, -1.5] });
+  assert.deepEqual(d.bits[5], { kind: 'serial', name: 'term1', pin: 'A', baud: 9600, rows: 2, cols: 16, at: [8, -1.5] }, 'a serial display: on the first input, 9600 baud, 2 × 16 (#6504)');
   assert.equal(addBit(d, 'led', [0, 0]).name, 'led2', 'the next free name');
   assert.throws(() => addBit(d, 'buzzer', [0, 0]), { message: 'no bit buzzer' });
 });

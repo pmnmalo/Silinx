@@ -7,8 +7,8 @@
 // may be incomplete while it is edited: the check says what it lacks. Isomorphic module.
 
 const clone = (x) => JSON.parse(JSON.stringify(x));
-export const BIT_KINDS = Object.freeze(['led', 'seg7', 'switch', 'button', 'text', 'pot']);
-const PREFIX = { led: 'led', seg7: 'disp', switch: 'sw', button: 'btn', text: 'txt', pot: 'pot' };
+export const BIT_KINDS = Object.freeze(['led', 'seg7', 'switch', 'button', 'text', 'pot', 'serial']);
+const PREFIX = { led: 'led', seg7: 'disp', switch: 'sw', button: 'btn', text: 'txt', pot: 'pot', serial: 'term' };
 
 // a pin's name of a direction (the first one), else the part's first pin's
 const pinOf = (draft, dirs, skip = []) => {
@@ -32,6 +32,7 @@ export function addBit(draft, kind, at) {
     button: { kind, name, pin: out, at: place },
     text: { kind, name, pins: [out], texts: { 0: 'OFF', 1: 'ON' }, at: place },
     pot: { kind, name, ends: [gnd, vcc], wiper: out, ohms: 10000, at: place },
+    serial: { kind, name, pin: pinOf(d, ['in']), baud: 9600, rows: 2, cols: 16, at: place },
   }[kind];
   return { draft: { ...d, bits: [...bits, bit] }, name };
 }
