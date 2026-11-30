@@ -693,6 +693,16 @@ there or for 1 000 000 cycles: its cycles (the RET's or RETURN's in), the regist
 memory it changed (its stack's left out; by its `.dseg` / `.bss` label), the board's pins it changed. The MCP's
 `try_routine` (the `system` set) does the same.
 
+**Try it a C function of an Arduino's sketch** (#6592, #6541's phase 3b, `core/try-c.js`, `core/try-c-build.js`): the
+editor of a sketch's `.ino`, `.c` or `.cpp` offers its file's functions of scalar parameters and result, their arguments
+(`200, 100`). The sketch is built by Silinx's avr-gcc as its Build builds it (in the page's worker, or the local server's
+for the MCP), its objects' `setup` and `loop` renamed (objcopy) and a generated caller in their place, which calls the
+function after the core's `init()`; the ELF's symbols give the function's address and the globals'. The program runs on
+the emulated ATmega328P to the function's entry, then to its return (its return address from the stack): its result
+(avr-gcc's registers: r24, r25:r24, r25..r22; a float's), the globals it changed by their names, the pins, its cycles from
+entry to return. `try_routine` with a C file and `arguments` does the same (a trusted project's). A PIC24's C (XC16) is not
+yet.
+
 **The Simulate task** of a System project (#5581's part 3, `web/js/system-simulate-ui.js`) shows the System's tree in
 place of the test benches:
 
