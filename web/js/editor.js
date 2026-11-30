@@ -223,7 +223,10 @@ const syntaxFor = (path, lang, cpu) => { const s = editorLangOf(path, { cpu }); 
 
 // a language's highlighting (#6407): its own once loaded with its first file (web/js/editor-modes.js), the legacy one (or
 // none) until then
-function highlightingOf(syntax, lang) {
+// (a file over 1 MB: none, a plain editor staying fast, #6543)
+const LARGE = 1_000_000;
+function highlightingOf(syntax, lang, size = 0) {
+  if (size > LARGE) return [];
   const now = syntaxNow(syntax);
   if (now || !hasSyntax(syntax)) return now ?? languageOf(lang);
   const c = new Compartment();
@@ -345,7 +348,7 @@ export function createEditor(container, { text = '', lang = 'verilog', path = ''
         lineNumbers(), foldGutter(), indentFold, highlightActiveLineGutter(),
         history(), drawSelection(), highlightActiveLine(), bracketMatching(), closeBrackets(),
         highlightSelectionMatches({ wholeWords: true }), search({ top: true }), flashField, pathField, peersField, peerSelField,
-        highlightingOf(status.syntax, lang), typingOf(lang), syntaxHighlighting(highlighter), EditorView.editorAttributes.of({ class: 'xl-editor' }),
+        highlightingOf(status.syntax, lang, text.length), typingOf(lang), syntaxHighlighting(highlighter), EditorView.editorAttributes.of({ class: 'xl-editor' }), EditorView.contentAttributes.of({ 'aria-label': `${path.split('/').pop() || t('Text')}, ${t(editorLangName(status.syntax))}` }),
         viewSettings.extensions, readOnliness.of(EditorState.readOnly.of(readOnly)), phrasing.of(EditorState.phrases.of(phrases())),
         lang === 'vhdl' || lang === 'verilog' ? autocompletion({ override: [ctx => (ro() ? null : completions(ctx))], icons: false, maxRenderedOptions: 200, addToOptions: [{ render: renderKind, position: 20 }] }) : wordsCompletion(status.syntax, cpu, renderKind, project),   // (the others', #6488)
         keymap.of([...keys, ...closeBracketsKeymap, ...completionKeymap, ...searchKeymap, ...historyKeymap, ...defaultKeymap]),

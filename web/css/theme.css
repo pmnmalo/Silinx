@@ -1,5 +1,9 @@
 /* Silinx theme — modelled on the Xilinx ISE 14.x Project Navigator (Windows ISE style look). */
 :root {
+  /* the text editor's highlighting (web/js/editor.js's tok-* classes, #6543: one variable each, set by the theme; a
+     skin never: it is the window's frame's, never a document's, #6347) */
+  --tok-keyword: #0000ff; --tok-type: #2b91af; --tok-atom: #a31515; --tok-number: #a31515; --tok-string: #a31515;
+  --tok-comment: #008000; --tok-meta: #7f007f; --tok-def: #000; --tok-variable2: #800080;
   --font: "Segoe UI", Tahoma, "Lucida Grande", Verdana, Arial, sans-serif;
   --mono: Consolas, "Courier New", Menlo, monospace;
   --fs: 12px;
