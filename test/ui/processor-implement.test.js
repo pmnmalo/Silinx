@@ -36,8 +36,9 @@ uiTest('#6542 a processor\'s Implement: Build, View Memory Report under it, Prog
   await create(page, 'UnoImpl', 'arduino-uno');
   await page.click('#task-switch .task-btn[data-task="impl"]');
   await page.waitFor(() => [...document.querySelectorAll('#procs .lbl')].some((l) => l.textContent === 'View Memory Report'), [], { what: 'the Uno\'s Implement' });
-  // (the Design pane's rows, #6537: the project, its Bench, the board on it; its Build Plan and Connected Boards under its top)
-  assert.deepEqual(await rows(page), ['UnoImpl', '  Bench (bench.circ.json)', '    Build Plan', '    Connected Boards', '    uno (Arduino Uno)', '      Build', '        View Memory Report', '      Program']);
+  // (the Design pane's rows, #6537: the project, its board, its bench holding the board alone no row of its own, #6569; its
+  // Build Plan and Connected Boards under its top)
+  assert.deepEqual(await rows(page), ['UnoImpl', '  uno (Arduino Uno)', '    Build Plan', '    Connected Boards', '    Build', '      View Memory Report', '    Program']);
   // (its report before any Build: said)
   await run(page, 'View Memory Report');
   await page.waitConsole(/^ERROR: View Memory Report: no report yet for System node uno: run its Build first$/m);
@@ -61,7 +62,7 @@ uiTest('#6542 a processor\'s Implement: Build, View Memory Report under it, Prog
   await create(page, 'PicoImpl', 'pico');
   await page.click('#task-switch .task-btn[data-task="impl"]');
   await page.waitFor(() => [...document.querySelectorAll('#procs .lbl')].some((l) => l.textContent === 'pico (Raspberry Pi Pico)'), [], { what: 'the Pico\'s Implement' });
-  assert.deepEqual((await rows(page)).slice(4), ['    pico (Raspberry Pi Pico)', '      Build', '        View Memory Report', '      Program (off)']);
+  assert.deepEqual((await rows(page)).slice(4), ['    Build', '      View Memory Report', '    Program (off)']);
   assert.equal(await tip(page, 'Program'), 'pico: a MicroPython node is not programmed by Silinx yet: copy its .py files with mpremote');
   await run(page, 'Build');
   await page.waitConsole(/^Process "Build \(System node pico\)" completed successfully$/m, { timeout: 60000 });
@@ -74,11 +75,11 @@ uiTest('#6542 a processor\'s Implement: Build, View Memory Report under it, Prog
   // Portuguese
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
   await page.waitFor(() => [...document.querySelectorAll('#procs .lbl')].some((l) => l.textContent === 'Construir'), [], { what: 'Portuguese' });
-  assert.deepEqual((await rows(page)).slice(4), ['    pico (Raspberry Pi Pico)', '      Construir', '        Ver Relatório de Memória', '      Programar (off)']);
+  assert.deepEqual((await rows(page)).slice(4), ['    Construir', '      Ver Relatório de Memória', '    Programar (off)']);
   await page.openProject('UnoImpl');
   await page.click('#task-switch .task-btn[data-task="impl"]');
   await page.waitFor(() => [...document.querySelectorAll('#procs .lbl')].some((l) => l.textContent === 'uno (Arduino Uno)'), [], { what: 'the Uno again' });
-  assert.deepEqual(await rows(page), ['UnoImpl', '  Bancada (bench.circ.json)', '    Plano de Construção', '    Placas Ligadas', '    uno (Arduino Uno)', '      Construir', '        Ver Relatório de Memória', '      Programar']);
+  assert.deepEqual(await rows(page), ['UnoImpl', '  uno (Arduino Uno)', '    Plano de Construção', '    Placas Ligadas', '    Construir', '      Ver Relatório de Memória', '    Programar']);
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en'));
   assert.deepEqual(await warnings(page), ['ERROR: View Memory Report: no report yet for System node uno: run its Build first']);
   assert.deepEqual(page.console.filter((c) => c.type === 'error' || c.type === 'warning' || c.type === 'warn').map((c) => c.text), []);
