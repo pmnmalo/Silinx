@@ -18,10 +18,13 @@ const D = '.doc:not([hidden])';
 
 const INV = 'library ieee;\nuse ieee.std_logic_1164.all;\n\nentity inv is\n  port (a : in std_logic; y : out std_logic);\nend inv;\n\narchitecture rtl of inv is\nbegin\n  y <= not a;\nend rtl;\n';
 
+// the bar's ⋮ menu's button: its view's settings, a read-only file's too (#6426)
+const M = 'Indentation, whitespace and wrapping';
 const banner = (page) => page.eval((d) => { const b = document.querySelector(`${d} [data-sync-banner]`); return b && !b.hidden ? b.textContent : null; }, D);
 // the bar's buttons shown (their titles), in order: rendered, not only without the hidden attribute (#1636)
 const barButtons = (page) => page.eval((d) => {
-  const bs = [...document.querySelectorAll(`${d} .editor-bar button`)];
+  // (not the items of its ⋮ menu, closed: rendered when it is open, #6426)
+  const bs = [...document.querySelectorAll(`${d} .editor-bar button`)].filter((b) => !b.closest('.tb-more-menu'));
   if (bs.some((b) => b.hidden !== !b.getClientRects().length)) return 'a button hidden but rendered, or the reverse';
   return bs.filter((b) => b.getClientRects().length).map((b) => b.title);
 }, D);
@@ -57,7 +60,7 @@ uiTest('#1176 the HDL generated from a schematic opens read-only: nothing typed 
 
   // the bar: read-only, generated from the schematic; Find and Check Syntax, no Undo / Redo / Templates ▾
   assert.equal(await banner(page), 'Read-only, generated from gates.sch.json');
-  assert.deepEqual(await barButtons(page), ['Find (Ctrl+F)', 'Check Syntax of this file']);
+  assert.deepEqual(await barButtons(page), ['Find (Ctrl+F)', 'Check Syntax of this file', M]);
   assert.equal(await hiddenShown(page), 0);
 
   // nothing typed reaches it, nor the file
@@ -97,7 +100,7 @@ uiTest('#1176 a module written in HDL stays editable; converted to a schematic w
   await page.waitFor(() => window.Silinx.active?.id === 'file:src/inv.vhd' && window.Silinx.active.editor, [], { what: 'the HDL editor' });
   assert.equal(await page.eval(() => window.Silinx.active.editor.readOnly()), false);
   assert.equal(await banner(page), null);
-  assert.deepEqual(await barButtons(page), ['Find (Ctrl+F)', 'Language Templates', 'Check Syntax of this file']);   // (no Undo / Redo of its own, #2514)
+  assert.deepEqual(await barButtons(page), ['Find (Ctrl+F)', 'Language Templates', 'Check Syntax of this file', M]);   // (no Undo / Redo of its own, #2514)
   assert.deepEqual(await editorMenu(page), ['Undo', 'Redo', 'Cut', 'Copy', 'Paste', 'Select All', 'Toggle Comment', 'Find…', 'Rename Symbol…F2', 'Quick Fix…Ctrl+.',
     'Language Templates▸', 'Device Primitives▸', 'Instantiate module▸', 'Check Syntax']);
   // typed, then saved
@@ -114,7 +117,7 @@ uiTest('#1176 a module written in HDL stays editable; converted to a schematic w
   await page.eval(() => window.SilinxApp.openFile('src/inv.vhd'));
   await page.waitFor(() => window.Silinx.active?.id === 'file:src/inv.vhd' && window.Silinx.active.editor.readOnly(), [], { what: 'the HDL editor read-only' });
   assert.equal(await banner(page), 'Read-only, generated from inv.sch.json');
-  assert.deepEqual(await barButtons(page), ['Find (Ctrl+F)', 'Check Syntax of this file']);
+  assert.deepEqual(await barButtons(page), ['Find (Ctrl+F)', 'Check Syntax of this file', M]);
   assert.equal(await page.eval(() => window.Silinx.active.editor.getValue()), await readWs(env, 'HdlRw', 'src/inv.vhd'));
   const [was, now] = await tryEdits(page);
   assert.equal(now, was);
@@ -133,7 +136,7 @@ uiTest('#1176 Tasks interface: the HDL generated from a schematic is read-only t
     await page.waitFor(() => window.Silinx.active?.id === 'file:src/gates.vhd' && window.Silinx.active.editor, [], { what: 'the HDL editor' });
     assert.equal(await page.eval(() => window.Silinx.active.editor.readOnly()), true);
     assert.equal(await banner(page), 'Read-only, generated from gates.sch.json');
-    assert.deepEqual(await barButtons(page), ['Find (Ctrl+F)', 'Check Syntax of this file']);
+    assert.deepEqual(await barButtons(page), ['Find (Ctrl+F)', 'Check Syntax of this file', M]);
     assert.equal(await hiddenShown(page), 0);
     const [was, now] = await tryEdits(page);
     assert.equal(now, was);
