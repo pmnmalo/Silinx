@@ -554,6 +554,10 @@ export async function openFile(path, line, col, { task } = {}) {
     if (S.project?.name !== pj) return;   // another project opened during the read (or the editor's load): not its file (#1231)
     // (an assembly program, a JSON or TOML file: checked as it is typed, by its own checker, #6465, #6475)
     const own = await ownChecker(path);
+    // (its Language Templates: an HDL's and Silinx HLS's, else its own: a processor's C and assembly, Python, constraints…,
+    // core/source-templates.js, #6532)
+    const cpuNow = cpuOf(path), hdlTemplates = !/\.ucf$/i.test(path) && !cpuNow ? snippetsFor(/\.(vhd|vhdl)$/i.test(path) ? 'vhdl' : /\.(v|vh|sv)$/i.test(path) ? 'verilog' : isC(path) ? 'c' : '', path) : null;
+    const templates = hdlTemplates ?? (await import('/core/source-templates.js')).templatesOf(path, cpuOfFile(path));
     const cpu = cpuOf(path), lang = /\.(vhd|vhdl)$/i.test(path) ? 'vhdl' : /\.(v|vh|sv)$/i.test(path) ? 'verilog' : isConstraintsFile(path) ? 'ucf' : isC(path) || cpu ? 'c' : 'text';   // (ucf: every family's constraints file, its check, #6475; c: Silinx HLS, #1524; C++ too, #1590; a processor's C, its own checks, #6127)
     doc = openDoc({
       id, path, task, title: path.split('/').pop(), tooltip: path, icon: /\.ucf$/i.test(path) ? 'ucf' : (await import('./file-kind-icons.js')).fileKind(path).icon,   // (its kind's, #6126)
@@ -567,19 +571,20 @@ export async function openFile(path, line, col, { task } = {}) {
         const editing = [];
         const bar = h('div', { class: 'editor-bar' },
           h('button', { class: 'tb-btn', title: 'Find (Ctrl+F)', html: icons.find, onclick: () => d.editor.exec('findToggle') }),   // (again: closed, #1328)
-          snippetsFor(lang, path) && lang !== 'ucf' && !cpu ? tplBtn : null,   // (C / C++ too, #1855; HLS's: not a processor's)
+          templates ? tplBtn : null,   // (C / C++ too, #1855; HLS's: not a processor's; every language's own, #6532)
           ...(lang === 'c' && !cpu ? cRunButtons(path) : []),   // (C Simulation, C/RTL Co-simulation: #1528; HLS's)
           (lang === 'vhdl' || lang === 'verilog' || lang === 'ucf' || lang === 'c' || own || isLabFile(path)) ? h('button', { class: 'btn', style: { minWidth: '0' }, title: 'Check Syntax of this file',   // (a guided lab's: #3179)
             onclick: () => (lang === 'ucf' ? checkUcfFile(path) : isLabFile(path) ? import('./lab-view.js').then(m => m.checkLabFile(path)) : checkFileSyntax(path)) }, h('span', { class: 'ico-inline', html: icons.ok }), ' Check Syntax') : null,
           syncBanner(path), followNotice(path), phone);
-        if (lang === 'vhdl' || lang === 'verilog' || lang === 'c') editing.push(tplBtn);
+        editing.push(tplBtn);
+        const hdlLang = lang === 'vhdl' || lang === 'verilog';
         tplBtn.addEventListener('click', e => {
           const r = tplBtn.getBoundingClientRect();
           popupMenu([
-            ...snippetsFor(lang, path).map(s => ({ label: s.name, action: () => d.editor.insertText(s.text) })),
-            lang === 'c' ? null : '-',
-            lang === 'c' ? null : primTemplatesMenu(d, lang),
-            lang === 'c' ? null : { label: 'Instantiate module', submenu: designState.modules.filter(m => m.file !== path).map(m => ({ label: m.name, action: () => d.editor.insertText(instTemplate(m, lang) + '$0') })) },
+            ...templates.map(s => ({ label: s.name, action: () => d.editor.insertText(s.text) })),
+            hdlLang ? '-' : null,
+            hdlLang ? primTemplatesMenu(d, lang) : null,
+            hdlLang ? { label: 'Instantiate module', submenu: designState.modules.filter(m => m.file !== path).map(m => ({ label: m.name, action: () => d.editor.insertText(instTemplate(m, lang) + '$0') })) } : null,
           ], r.left, r.bottom);
         });
         const host = h('div', { class: 'editor-host' });
@@ -653,7 +658,7 @@ export async function openFile(path, line, col, { task } = {}) {
             edit ? { label: 'Rename Symbol…', shortcut: 'F2', action: () => { if (!hasSel) ed.setCursor(at); renameSymbolIn(d, lang, path); } } : null,
             edit ? { label: 'Quick Fix…', shortcut: 'Ctrl+.', action: () => { ed.setCursor(at); d.editor.showFixMenu(at.line); }, disabled: !d.editor.fixesOnLine(at.line).length } : null,
             edit ? '-' : null,
-            edit || lang === 'c' ? { label: 'Language Templates', submenu: snippetsFor(lang, path).map(sn => ({ label: sn.name, action: () => d.editor.insertText(sn.text) })) } : null,
+            templates && !sch ? { label: 'Language Templates', submenu: templates.map(sn => ({ label: sn.name, action: () => d.editor.insertText(sn.text) })) } : null,   // (every language's own, #6532)
             edit ? primTemplatesMenu(d, lang) : null,
             edit ? { label: 'Instantiate module', submenu: designState.modules.filter(m => m.file !== path).map(m => ({ label: m.name, action: () => d.editor.insertText(instTemplate(m, lang) + '$0') })) } : null,
             hdl ? '-' : null,

@@ -24,7 +24,7 @@ uiTest('#6479 a Python program checked as typed by MicroPython\'s compiler: its 
   await page.openProject('PyCheck');
   await page.showMessages();
   await open(page, 'pico/main.py');
-  assert.deepEqual(await bar(page), ['Check Syntax']);
+  assert.deepEqual(await bar(page), ['Templates ▾', 'Check Syntax']);   // (its own Language Templates, #6532)
   await page.click('.doc:not([hidden]) .editor-bar .btn', { text: 'Check Syntax' });
   await page.waitConsole(/Process "Check Syntax" (completed successfully|failed)[^\n]*$/);
   assert.deepEqual(await lastCheck(page), ['Analyzing Python file "pico/main.py"', 'Process "Check Syntax" completed successfully']);
