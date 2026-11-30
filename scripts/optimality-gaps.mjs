@@ -260,6 +260,9 @@ export function assemble(dir = DIR) {
 \\usepackage{longtable,array}
 \\usepackage[hidelinks]{hyperref}
 \\usepackage{url}
+\\usepackage{xurl}
+\\usepackage{microtype}
+\\setlength{\\emergencystretch}{3em}
 \\usepackage{newunicodechar}
 % symbols Latin Modern's text fonts lack
 \\newunicodechar{≤}{\\ensuremath{\\leq}}
