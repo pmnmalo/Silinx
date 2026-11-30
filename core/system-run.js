@@ -154,6 +154,9 @@ export function systemReport({ sim, wires, terminals, regmaps = {} }, { since = 
   const regs = regTraffic(sim, wires, regmaps, spi, i2c);
   const warnings = [...sim.messages('warning'), ...traffic.flatMap(t => t.decoded), ...spi.flatMap(s => s.decoded), ...i2c.flatMap(s => s.decoded), ...regs.flatMap(r => r.warnings)];
   const errors = sim.messages('error');
+  // (the stimulus's assertions in the order they were checked, #6555: core/system-expect.js; those that did not hold are
+  // errors too, the run's)
+  const asserts = sim.log.filter(m => m.node === 'stimulus' && (m.kind === 'assert' || m.kind === 'error')).map(m => ({ ok: m.kind === 'assert', text: `stimulus: ${m.text}` }));
   const term = since ? Object.fromEntries(Object.entries(termsSince(terminals, since)).map(([id, x]) => [id, { text: bytesText(x.bytes), reset: x.reset }]))
     : Object.fromEntries([...terminals].map(([id, n]) => [id, bytesText(n.received)]));
   const lines = [`Simulate System: ${runTimeText(sim.now)} simulated${sim.finished ? `, stopped by ${sim.finished.node} (${sim.finished.why})` : ''}.`];
@@ -199,8 +202,9 @@ export function systemReport({ sim, wires, terminals, regmaps = {} }, { since = 
   // (an ESP32's back end, #5658: the same run on both)
   for (const [id, b] of Object.entries(esp32Engines(sim))) lines.push(esp32EngineText(id, b));
   for (const w of warnings) lines.push(`WARNING: ${w}`);
-  for (const e of errors) lines.push(`ERROR: ${e}`);
-  return { now: sim.now, traffic, spi, i2c, regs, terminals: term, circuits, ...(brokers.length ? { mqtt } : {}), warnings, errors, lines };
+  for (const e of errors) if (!asserts.some(a => a.text === e)) lines.push(`ERROR: ${e}`);
+  for (const a of asserts) lines.push(`${a.ok ? '' : 'ERROR: '}${a.text}`);
+  return { now: sim.now, traffic, spi, i2c, regs, terminals: term, circuits, ...(brokers.length ? { mqtt } : {}), warnings, errors, asserts, lines };
 }
 
 const hexByte = b => b.toString(16).toUpperCase().padStart(2, '0');

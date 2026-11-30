@@ -5,20 +5,23 @@
 //
 //   { format: 'silinx-stimulus', version: 1,
 //     controls: [{ node, control, on | value, at_ns }],
-//     type: [{ terminal, text, at_ns }] }
+//     type: [{ terminal, text, at_ns }],
+//     expect: [{ node, pin, value, at_ns } | { terminal, text, at_ns }] }   (its assertions, #6555: core/system-expect.js)
 //
 // Its steps are set in the run as it goes (runSteps): the run to each step's time, the step, then on. Isomorphic module.
 import { controlSteps } from './system-controls.js';
 import { setBoardInput } from './system-emu.js';
+import { checkExpect, expectSteps } from './system-expect.js';
 
 export { STIMULUS_FORMAT, isStimulusFile, newStimulus, readStimulus, setsControls } from './system-stimulus-file.js';
 
 /**
- * The stimulus's steps by time: [{ t (ps), set: { b, pin, on } } | { t, type: { node, bytes } }]. `boards` the run's
- * emulated boards (emulationBoards'; none: no control may be set), `terminals` its terminals' ids, `end` the run's time
- * (ps; Infinity: none). Throws an Error naming the step that cannot be.
+ * The stimulus's steps by time: [{ t (ps), set: { b, pin, on } } | { t, type: { node, bytes } } | { t, expect } (#6555)].
+ * `boards` the run's emulated boards (emulationBoards'; none: no control may be set), `terminals` its terminals' ids,
+ * `nodes` its scheduler's nodes (the pins an assertion names), `end` the run's time (ps; Infinity: none). Throws an
+ * Error naming the step that cannot be.
  */
-export function stimulusSteps(s, { boards = [], terminals = [], end = Infinity } = {}) {
+export function stimulusSteps(s, { boards = [], terminals = [], nodes = new Map(), end = Infinity } = {}) {
   const sets = controlSteps(boards, s?.controls, end).map(c => ({ t: c.t, set: { b: c.b, pin: c.pin, on: c.on } }));
   const types = (s?.type || []).map((x, i) => {
     if (!terminals.includes(x?.terminal)) throw new Error(`type[${i}]: no terminal '${x?.terminal}' in the System (${terminals.join(', ') || 'none'})`);
@@ -27,7 +30,9 @@ export function stimulusSteps(s, { boards = [], terminals = [], end = Infinity }
     if (!(t >= 0) || t > end) throw new Error(`type[${i}]: at_ns from 0 to the run's time`);
     return { t, type: { node: x.terminal, bytes: [...new TextEncoder().encode(x.text)] } };
   });
-  return [...sets, ...types].sort((a, b) => a.t - b.t);
+  // (its assertions after the controls and the text of their time: what those did is what they check)
+  const expects = expectSteps(s?.expect, { nodes, terminals, end });
+  return [...sets, ...types, ...expects].sort((a, b) => a.t - b.t);
 }
 
 /** The run (systemFromInputs's: { sim, terminals }) to `until` (ps), the steps due on the way set at their times (each
@@ -38,8 +43,7 @@ export function runSteps(run, steps, until) {
   while (steps.length && steps[0].t <= until) {
     const s = steps.shift();
     if (s.t > run.sim.now) run.sim.run(s.t);
-    if (s.set) setBoardInput(run.sim, s.set.b, s.set.pin, s.set.on);
-    else run.terminals.get(s.type.node).send(s.type.bytes);
+    step(run, s);
   }
   return run.sim.run(until);
 }
@@ -48,8 +52,14 @@ async function runStepsAsync(run, steps, until) {
   while (steps.length && steps[0].t <= until) {
     const s = steps.shift();
     if (s.t > run.sim.now) await run.sim.runAsync(s.t);
-    if (s.set) setBoardInput(run.sim, s.set.b, s.set.pin, s.set.on);
-    else run.terminals.get(s.type.node).send(s.type.bytes);
+    step(run, s);
   }
   return run.sim.runAsync(until);
+}
+
+// a step done now: a control set, a terminal's text typed, an assertion checked
+function step(run, s) {
+  if (s.set) setBoardInput(run.sim, s.set.b, s.set.pin, s.set.on);
+  else if (s.type) run.terminals.get(s.type.node).send(s.type.bytes);
+  else checkExpect(run, s.expect);
 }

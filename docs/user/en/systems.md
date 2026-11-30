@@ -123,6 +123,25 @@ The nodes' warnings (an AVR's byte lost, a framing error) are in the console. Th
 MCP server's `edit_system`, `check_system` and `simulate` (a System project's System; its waves written to
 `build/<name>.vcd`).
 
+## Simulate: a stimulus and its assertions
+
+In the **Simulate** task, **Simulation Properties…** names a **stimulus file** (`<name>.stim.json`): what happens at
+given times (a switch, a button or a free header pin set, text typed into a terminal) and what the run must show then,
+its `expect` list:
+
+```json
+{ "format": "silinx-stimulus", "version": 1,
+  "controls": [{ "node": "uno", "control": "D2", "value": 1, "at_ns": 100000 }],
+  "expect": [{ "node": "uno", "pin": "D13", "value": 1, "at_ns": 500000 },
+             { "terminal": "pc", "text": "Hello", "at_ns": 20000000 }] }
+```
+
+Each assertion is checked when the run reaches its time: a pin's level on the board (0, 1 or `"z"`, floating), or the
+text a terminal has received by then. One that holds is a line in the console (`stimulus: expect[0]: uno.D13 is 1 at
+500 µs, as expected`); one that does not is an error that says what it was (`… is 0 at 500 µs, not 1`). Simulate Node
+and Simulate System run them, and so does the AI assistant's `simulate`, the same way: a program is checked as a test
+bench checks a design.
+
 ## Emulate
 
 **Emulate** in the System editor's toolbar (or **Emulate System** in the System row's menu in the Design pane) opens

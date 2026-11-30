@@ -73,7 +73,7 @@ uiTest('#5581 a System\'s Simulate: its tree, a node simulated alone in a docume
   await page.waitConsole(/^Simulation Properties: Simulate System runs fpga for 30 ms, its stimulus uart_avr\.stim\.json$/m);
   assert.ok((await lines(page)).includes('Simulation Properties: uart_avr.stim.json made, the System\'s stimulus file (its controls and the text typed, at their times).'));
   const ws = (f) => path.join(env.server.workspace, 'SysSim', f);
-  assert.deepEqual(JSON.parse(fs.readFileSync(ws('uart_avr.stim.json'), 'utf8')), { format: 'silinx-stimulus', version: 1, controls: [], type: [] });
+  assert.deepEqual(JSON.parse(fs.readFileSync(ws('uart_avr.stim.json'), 'utf8')), { format: 'silinx-stimulus', version: 1, controls: [], type: [], expect: [] });
   for (let k = 0; k < 50 && !JSON.parse(fs.readFileSync(ws('silinx.json'), 'utf8')).system; k++) await new Promise((r) => setTimeout(r, 100));
   assert.deepEqual(JSON.parse(fs.readFileSync(ws('silinx.json'), 'utf8')).system, { simulate: { nodes: ['fpga'], ms: 30, stimulus: 'uart_avr.stim.json' } });
   // a line typed at 2 ms; Simulate System: the FPGA alone for 30 ms, the line echoed

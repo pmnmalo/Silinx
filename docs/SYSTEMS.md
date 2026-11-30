@@ -702,10 +702,17 @@ its tab says which (`Simulate (uart_avr: fpga)`), its status line its time. The 
   - its stimulus file.
 - **The stimulus file** (`<name>.stim.json`, `core/system-stimulus.js`) makes a run repeatable:
   `{ "format": "silinx-stimulus", "version": 1, "controls": [{ "node", "control", "on" | "value", "at_ns" }], "type": [{
-  "terminal", "text", "at_ns" }] }`.
+  "terminal", "text", "at_ns" }], "expect": [{ "node", "pin", "value", "at_ns" } | { "terminal", "text", "at_ns" }] }`.
   - Its controls are the MCP simulate's: a board's switch or button, a circuit's part, an Explorer 16/32's button or R6
-    (`core/system-controls.js`).
+    (`core/system-controls.js`), a processor board's free header pin (0, 1 or `"z"`).
   - Its typed text goes into a terminal at its time.
+  - **Its assertions** (`expect`, #6555, `core/system-expect.js`) are checked at their times, after the controls and the
+    text of the same time: a pin's level on the board (0, 1 or `"z"`: what its node drives, else what reaches it, as its
+    wave shows it), or the text a terminal has received by then. One that holds is a line of the console
+    (`Simulate Node uno: stimulus: expect[0]: uno.D13 is 1 at 500 µs, as expected`); one that does not, an ERROR with
+    what it was (`… uno.D13 is 1 at 600 µs, not 0`). The MCP's simulate says the same lines and gives `assertions: {
+    passed, failed }`. One naming no node, pin or terminal is refused; one after the run's end is not checked (the MCP's
+    simulate warns).
   - The run sets each step as it reaches it (`runSteps`, in the worker's host too).
   - Simulation Properties… makes a new one (`New: <name>.stim.json`) and opens it.
 - **The MCP:** `simulate` of a System with no `controls` runs its Simulation Properties: the nodes (unless `#a,b`), the

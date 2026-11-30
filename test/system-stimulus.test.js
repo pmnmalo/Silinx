@@ -31,9 +31,9 @@ async function ready() {
 }
 
 test('#5581 a stimulus file read: its format, its version, its lists; a new one\'s text', () => {
-  assert.deepEqual(readStimulus(newStimulus()), { stimulus: { controls: [], type: [] } });
+  assert.deepEqual(readStimulus(newStimulus()), { stimulus: { controls: [], type: [], expect: [] } });
   assert.equal(JSON.parse(newStimulus()).format, STIMULUS_FORMAT);
-  assert.deepEqual(readStimulus('{"format":"silinx-stimulus","version":1}'), { stimulus: { controls: [], type: [] } });
+  assert.deepEqual(readStimulus('{"format":"silinx-stimulus","version":1}'), { stimulus: { controls: [], type: [], expect: [] } });
   assert.match(readStimulus('{').error, /^not JSON: /);
   assert.deepEqual(readStimulus('{"format":"silinx-system","version":1}'), { error: 'not a stimulus file (its format is not \'silinx-stimulus\')' });
   assert.deepEqual(readStimulus('{"format":"silinx-stimulus","version":2}'), { error: 'a stimulus file of version 2: this Silinx reads version 1' });

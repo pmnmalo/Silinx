@@ -29,7 +29,7 @@ export function hostSystemRun(port) {
       boards = emulate || setsControls(stimulus) ? emulationBoards(system, inputs) : null;
       const r = systemFromInputs(system, boards ? withBoards(inputs, boards) : inputs);
       if (r.error) { run = null; post({ type: 'failed', error: r.error }); return; }
-      try { steps = stimulus ? stimulusSteps(stimulus, { boards: boards || [], terminals: [...r.terminals.keys()] }) : []; }
+      try { steps = stimulus ? stimulusSteps(stimulus, { boards: boards || [], terminals: [...r.terminals.keys()], nodes: r.sim.nodes }) : []; }
       catch (e) { run = null; post({ type: 'failed', error: `its stimulus file: ${e.message}` }); return; }
       run = r; name = system.name; shown = 0; prev = {}; since = reportState();
       if (boards) watchBoards(r.sim, boards);
