@@ -235,14 +235,15 @@ uiTest('#3534 #4619 Store Project in a GitHub Repository… in the Collaboration
   await page.waitDialog('Store Project in a GitHub Repository');
   await page.dialogButton('Cancel');
   await page.waitNoDialog();
-  // the project's row: after Share Project…, before Git (the device's none: its own menu, #5878)
+  // the project's row: after Share Project… and the versions' Save Version… and Versions… (#6529), before Git (the device's
+  // none: its own menu, #5878)
   await page.leftTab('design');
   await page.waitFor(() => document.querySelectorAll('#hier .row .lbl').length >= 2, [], { what: 'the Design tree' });
   assert.ok(!(await treeItems(page, 1)).includes('Store Project in a GitHub Repository…'), 'the device\'s');
   for (const row of [0]) {
     const items = await treeItems(page, row);
     const at = items.indexOf('Store Project in a GitHub Repository…');
-    assert.ok(at > 0 && /^Share Project…/.test(items[at - 1]) && items[at + 1] === 'Git', `row ${row}: ${items.join(' | ')}`);
+    assert.ok(at > 2 && /^Share Project…/.test(items[at - 3]) && items[at - 2] === 'Save Version…' && items[at - 1] === 'Versions…' && items[at + 1] === 'Git', `row ${row}: ${items.join(' | ')}`);
     assert.ok(!items.some((c) => c.startsWith('Sign in with GitHub')), items.join(' | '));
   }
   // in Portuguese
