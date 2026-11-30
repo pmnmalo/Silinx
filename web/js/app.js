@@ -586,9 +586,9 @@ export async function openFile(path, line, col, { task } = {}) {
         const host = h('div', { class: 'editor-host' });
         el.append(bar, host);
         d.editor = createEditor(host, {
-          text, lang, path, cpu: cpuOfFile(path), readOnly: generated(), check: cpu ? (t) => cpuDiagnostics(path, t, cpu) : own ? (t) => own.check(t) : null,   // (cpu: its processor's, its assembly's language, #6407)
+          text, lang, path, cpu: cpuOfFile(path), readOnly: generated(), check: cpu ? (t) => cpuDiagnostics(path, t, cpu) : own && !own.async ? (t) => own.check(t) : null,   // (cpu: its processor's, its assembly's language, #6407)
           project: () => ({ modules: designState.modules }),
-          onChange: (info) => { setDirty(d, !d.editor.isClean(), info); if (lang === 'ucf') liveUcf(); else if (lang === 'vhdl' || lang === 'verilog') liveHdl(); },
+          onChange: (info) => { setDirty(d, !d.editor.isClean(), info); if (lang === 'ucf') liveUcf(); else if (lang === 'vhdl' || lang === 'verilog') liveHdl(); else if (own?.async) liveOwn(); },
           onSave: () => flushDoc(d),
           onGotoDefinition: ({ file, line: ln }) => openFile(file, ln),
           onCursor: (l, c) => { clearTimeout(d.cursorTimer); d.cursorTimer = setTimeout(() => keepCursor(S.project?.name, path, { line: l - 1, ch: c - 1 }), 300); },
@@ -602,6 +602,10 @@ export async function openFile(path, line, col, { task } = {}) {
         let ucfTimer = null;
         const liveUcf = () => { clearTimeout(ucfTimer); ucfTimer = setTimeout(async () => { if (d.editor) d.editor.setDiagnostics(await ucfDiagnostics(d.editor.getValue(), path)); }, 400); };
         if (lang === 'ucf') liveUcf();
+        // (a Python program's: its checker asynchronous, MicroPython's compiler, #6479; none where it cannot be loaded)
+        let ownTimer = null;
+        const liveOwn = () => { clearTimeout(ownTimer); ownTimer = setTimeout(async () => { const ds = d.editor && await own.check(d.editor.getValue()); if (ds && d.editor) d.editor.setDiagnostics(ds); }, 400); };
+        if (own?.async) liveOwn();
         // HDL: full check (parse + elaboration against the rest of the project) as you type
         let hdlTimer = null;
         const liveHdl = () => {
@@ -612,7 +616,7 @@ export async function openFile(path, line, col, { task } = {}) {
           }, 600);
         };
         if (lang === 'vhdl' || lang === 'verilog') liveHdl();
-        d.liveCheck = lang === 'ucf' ? liveUcf : (lang === 'vhdl' || lang === 'verilog') ? liveHdl : null;
+        d.liveCheck = lang === 'ucf' ? liveUcf : (lang === 'vhdl' || lang === 'verilog') ? liveHdl : own?.async ? liveOwn : null;
         // (a file linked to a drawing, or no longer, while open: read-only or editable again, after a reload)
         d.applyReadOnly = () => {
           const ro = generated();
