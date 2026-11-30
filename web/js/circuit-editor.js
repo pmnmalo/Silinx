@@ -2,7 +2,7 @@
 //
 //   import { mountCircuitEditor } from './circuit-editor.js';
 //   const ed = mountCircuitEditor(container, { model, onChange(model), onProblems(diags), onCheck(diags),
-//     onMessage(text, isError), readOnly, banner, importKicad(), browseKicad(), importCatalogue(id), kicadExport });   (the Parts panel's Import KiCad Part…, #4281,
+//     onMessage(text, isError), readOnly, banner, importKicad(), browseKicad(), importCatalogue(id), kicadExport, packages });   (the Parts panel's Import KiCad Part…, #4281,
 //     Browse KiCad Libraries…, #4285, its KiCad catalogue's parts, #4305; its ⋮ menu's KiCad exports, { ics(m), pkg() }, #4282;
 //     hdl(): the project's { modules, runner }, a KiCad part modelled by one of them checked and run live, #4283, #4284;
 //     bench(): a System project's bench, { path, system, texts }: its communication cables, the Cable tool, #6328)
@@ -82,7 +82,9 @@ export function mountCircuitEditor(container, opts = {}) {
   // the parts on the left (#4062: circuit-parts-panel.js), the selection's and the circuit's properties on the right
   // (Import KiCad Part…, #4281: not in a read-only editor)
   const kicad = (f) => (readOnly || !f ? null : async (...a) => { const r = await f(...a); if (r) { problems(); render(); } return r; });
-  const parts = mountCircuitParts({ root, tool: () => tool, setTool, importKicad: kicad(opts.importKicad), browseKicad: kicad(opts.browseKicad), importCatalogue: kicad(opts.importCatalogue) });
+  // (part packages, #6394: their actions, the project's parts read again after each)
+  const packages = readOnly || !opts.packages ? null : { run: async (name, ...a) => { const r = await opts.packages.run(name, ...a); if (r && name !== 'libraryParts') { problems(); render(); } return r; } };
+  const parts = mountCircuitParts({ root, tool: () => tool, setTool, importKicad: kicad(opts.importKicad), browseKicad: kicad(opts.browseKicad), importCatalogue: kicad(opts.importCatalogue), packages });
   const side = h('aside', { class: 'asm-side' }, h('div', { class: 'asm-cap' }, 'Properties'), selSection,
     h('section', { class: 'asm-section circ-circuit' }, h('h3', {}, 'Circuit'), circBody));
   mountSideFold({ root, side, key: 'silinx.circuit.props.folded' });

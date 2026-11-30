@@ -110,7 +110,9 @@ export function partInfo(type) {
   // (a project's KiCad part, #4280: its file, its symbol and its source; the library part it behaves as, or none)
   if (d.kicad) {
     info.kicad = d.kicad;
-    info.about = d.behaves ? `Behaves as the ${PARTS[d.behaves]?.kind === 'ic' ? d.behaves : PARTS[d.behaves]?.title ?? d.behaves} of the library (by its ${d.how}).` : d.kind === 'model' ? `Simulated by the project's module ${d.module}, in Try it and in the HDL.`
+    // (a part package, #6394: its package's id, revision and SHA-256; by its truth table, or drawn only)
+    if (d.pkg) info.pkg = { ...d.pkg };
+    info.about = d.pkg?.behaviour === 'table' ? 'Simulated by its truth table, in Try it and in the HDL.' : d.behaves ? `Behaves as the ${PARTS[d.behaves]?.kind === 'ic' ? d.behaves : PARTS[d.behaves]?.title ?? d.behaves} of the library (by its ${d.how}).` : d.kind === 'model' ? `Simulated by the project's module ${d.module}, in Try it and in the HDL.`
       : 'Drawn only: not simulated, its pins drive nothing.';
   }
   // (a board's pins, #5215: a 3V3 its supply's; an FPGA board's its package pin)

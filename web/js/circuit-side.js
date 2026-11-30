@@ -23,16 +23,19 @@ function infoBlock(info) {
     ['Typical delay', info.delay && v(`${info.delay} ns`)], ['Outputs', info.openCollector && 'Open collector'],
     ['An input left open', info.openInput && (info.openInput === '1' ? 'Reads 1 (a TTL input)' : 'Reads X (unknown): connect every CMOS input')],
     // (a project's KiCad part, #4281: its file and symbol, its part number, where it comes from)
-    ...kicadRows(info.kicad, v)].filter(([, x]) => x);
+    ...kicadRows(info.kicad, v, info.pkg)].filter(([, x]) => x);
   const pins = !info.chip && info.pins.length ? h('table', { class: 'circ-info-pins' }, ...info.pins.map((q) => h('tr', {}, h('td', { class: 'n' }, String(q.n)), h('td', { 'data-no-i18n': 'true' }, q.name), h('td', {}, q.role)))) : null;
   return h('div', { class: 'circ-info' }, h('div', { class: 'circ-lib-title' }, 'Part info'), info.about ? h('div', { class: 'circ-note' }, info.about) : null,
     rows.length ? h('table', { class: 'circ-info-rows' }, ...rows.map(([k, x]) => h('tr', {}, h('th', {}, k), h('td', {}, x)))) : null, pins);
 }
 
-function kicadRows(k, v) {
+// (a part package's, #6394: its package, its revision and its file's SHA-256 instead of a KiCad symbol)
+function kicadRows(k, v, pkg = null) {
   if (!k) return [];
   const link = /^https?:\/\//i.test(k.datasheet || '') ? h('a', { href: k.datasheet, target: '_blank', rel: 'noopener noreferrer', 'data-no-i18n': 'true' }, k.datasheet) : k.datasheet && v(k.datasheet);
-  return [['KiCad symbol', v(`${k.symbol} (${k.library})`)], ['Part number', v(k.value)], ['HDL module', k.hdl && v(k.hdl)], ['Datasheet', link], ['Footprint', k.footprint && v(k.footprint)],
+  const origin = pkg ? [['Part package', v(`${pkg.id} (${k.library})`)], ['Revision', pkg.revision && v(pkg.revision)], ['SHA-256', pkg.sha256 && v(pkg.sha256)]]
+    : [['KiCad symbol', v(`${k.symbol} (${k.library})`)]];
+  return [...origin, ['Part number', v(k.value)], ['HDL module', k.hdl && v(k.hdl)], ['Datasheet', link], ['Footprint', k.footprint && v(k.footprint)],
     ['Source', k.source && v(k.source)], ['Author', k.author && v(k.author)], ['Licence', k.licence && v(k.licence)]];
 }
 
