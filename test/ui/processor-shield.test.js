@@ -33,7 +33,7 @@ async function boardRow(page, node, has) {
 uiTest('#5898 #6322 a Pico\'s Board project: Add Bench, its circuit opened with the Pico drawn, the Bench the top row, the board under it (#6314); Emulate Node runs both', E, async (page) => {
   await made(page, 'PicoS', 'pico');
   await boardRow(page, 'pico', 'Add Bench');
-  assert.deepEqual(await procs(page), ['Program Node', 'Add Bench', 'Simulate Node', 'Emulate Node']);   // (no View/Edit System, #6322)
+  assert.deepEqual(await procs(page), ['Build', 'View Memory Report', 'Program', 'Add Bench', 'Simulate Node', 'Emulate Node']);   // (no View/Edit System, #6322)
   await page.treeRow('#procs', 'Add Bench', { exact: true, dbl: true });
   await page.waitFor(() => [...document.querySelectorAll('.tab, .doc-tab')].some(t => /bench\.circ\.json/.test(t.textContent)), [], { what: 'the shield open' });
   await page.waitConsole(/PicoS: a bench for its Raspberry Pi Pico, bench\/bench\.circ\.json: place parts and shields on it and wire them to the board's pins; Emulate Node runs the board with it\./);

@@ -43,5 +43,5 @@ test('#5632 a node\'s reports: none before its build, said; after it its Design 
   // (refusals: a node that is no FPGA node, a report not known)
   assert.deepEqual([(await call('get_report', { project: 'nr', node: 'term' })).text], ['get_report: no FPGA node \'term\' in the System of \'nr\' (zybo)']);
   const bogus = await call('get_report', { project: 'nr', node: 'zybo', report: 'bogus' });
-  assert.deepEqual([bogus.isError, bogus.text], [true, 'get_report: report: one of summary, power, timing, synthesis, map, par, pins, drc']);
+  assert.deepEqual([bogus.isError, bogus.text], [true, 'get_report: report: one of summary, power, timing, synthesis, map, par, pins, drc, memory']);
 });

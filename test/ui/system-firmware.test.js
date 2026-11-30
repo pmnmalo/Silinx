@@ -1,6 +1,6 @@
 // UI (#5503): a System's Arduino node's firmware compiled from the Design pane, by the local server's arduino-cli (a
 // stand-in for it: test/fixtures/arduino-cli-stub, config.json's path): the uart-avr example's uno node's row has
-// Compile Firmware; run, its lines in the console, its .hex in the node's folder, no warning; a sketch with a warning
+// Build; run, its lines in the console, its .hex in the node's folder, no warning; a sketch with a warning
 // and an error: their exact lines in the console, by file and line, in the Errors and Warnings tabs' rows; in
 // Portuguese (Silinx's own avr-gcc, the browser edition's too: test/ui/system-firmware-sketch, #5934). Both interfaces.
 import { before, after } from 'node:test';
@@ -22,7 +22,7 @@ const procs = (page) => page.eval(() => [...document.querySelectorAll('#procs .r
 const lines = (page) => page.eval(() => [...document.querySelectorAll('#console-log .ln')].map((l) => l.textContent));
 const said = async (page) => (await lines(page)).filter((l) => /^(WARNING|ERROR)/.test(l));
 
-uiTest('#5503 an Arduino node\'s Compile Firmware from its row: its .hex in its folder, its errors and warnings in the console; Portuguese', E, async (page) => {
+uiTest('#5503 an Arduino node\'s Build from its row: its .hex in its folder, its errors and warnings in the console; Portuguese', E, async (page) => {
   if (process.platform === 'win32') return;   // (the stand-in for arduino-cli is a script run by its #! line)
   await makeProject(env, { name: 'NodeFw', template: 'uart-avr' });
   const dir = path.join(env.server.workspace, 'NodeFw');
@@ -31,10 +31,10 @@ uiTest('#5503 an Arduino node\'s Compile Firmware from its row: its .hex in its 
   await page.leftTab('design');
   await page.waitFor(() => [...document.querySelectorAll('#hier .row .lbl')].some((l) => l.textContent.trim() === 'uno'), [], { what: 'the nodes' });
   await page.treeRow('#hier', 'uno', { exact: true });
-  await page.waitFor(() => [...document.querySelectorAll('#procs .row .lbl')].some((l) => l.textContent.trim() === 'Compile Firmware'), [], { what: 'the node\'s processes' });
-  assert.deepEqual(await procs(page), ['View/Edit System', 'Compile Firmware', 'Program Node', 'Simulate Node', 'Emulate Node']);
-  await page.treeRow('#procs', 'Compile Firmware', { exact: true, dbl: true });
-  await page.waitConsole(/^Process "Compile Firmware \(System node uno\)" completed successfully$/m, { timeout: 60000 });
+  await page.waitFor(() => [...document.querySelectorAll('#procs .row .lbl')].some((l) => l.textContent.trim() === 'Build'), [], { what: 'the node\'s processes' });
+  assert.deepEqual(await procs(page), ['View/Edit System', 'Build', 'View Memory Report', 'Program', 'Simulate Node', 'Emulate Node']);
+  await page.treeRow('#procs', 'Build', { exact: true, dbl: true });
+  await page.waitConsole(/^Process "Build \(System node uno\)" completed successfully$/m, { timeout: 60000 });
   const all = await lines(page);
   for (const l of ['System node uno: its sketch uno/hello.ino (1 file(s) of uno/) for arduino-uno (arduino:avr:uno), by arduino-cli, in build/nodes/uno/firmware/.',
     'System node uno: its firmware uno/hello.hex, 2 bytes of the flash.']) assert.ok(all.includes(l), all.join('\n'));
@@ -42,7 +42,7 @@ uiTest('#5503 an Arduino node\'s Compile Firmware from its row: its .hex in its 
   assert.deepEqual(await said(page), [], 'no warning');
   // a warning and an error: their lines, by file and line, the Errors and Warnings tabs' rows
   fs.writeFileSync(path.join(dir, 'uno/hello.ino'), '#warning check the baud\nvoid setup() {\n  #error no setup yet\n}\n');
-  await page.treeRow('#procs', 'Compile Firmware', { exact: true, dbl: true });
+  await page.treeRow('#procs', 'Build', { exact: true, dbl: true });
   await page.waitConsole(/^Process failed: the System node\(s\) uno failed$/m, { timeout: 60000 });
   assert.deepEqual(await said(page), [
     'ERROR: uno/hello.ino:3:4: #error no setup yet',
@@ -57,7 +57,7 @@ uiTest('#5503 an Arduino node\'s Compile Firmware from its row: its .hex in its 
   await page.waitFor(() => window.Silinx.active?.path === 'uno/hello.ino' && window.Silinx.active.editor?.getCursor().line === 2, [], { what: 'hello.ino at line 3' });
   // Portuguese
   await page.eval(async () => { (await import('/js/i18n.js')).setLanguage('pt'); });
-  await page.waitFor(() => [...document.querySelectorAll('#procs .row .lbl')].some((l) => l.textContent.trim() === 'Compilar Firmware'), [], { what: 'Portuguese' });
+  await page.waitFor(() => [...document.querySelectorAll('#procs .row .lbl')].some((l) => l.textContent.trim() === 'Construir'), [], { what: 'Portuguese' });
   await page.eval(async () => { (await import('/js/i18n.js')).setLanguage('en'); });
   assert.deepEqual(page.console.filter((c) => c.type === 'error' || c.type === 'warning' || c.type === 'warn').map((c) => c.text), []);
 }, { timeout: 180000 });

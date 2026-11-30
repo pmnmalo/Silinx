@@ -183,10 +183,10 @@ export const BOARD_TOOLS = [
       const armGcc = { available: g.available, via: g.via, version: g.version, reason: said(g.reason), local: said(g.local.reason), remote: said(g.remote.reason) };
       return { text: [`ISE: mode ${ise.mode}, ${ise.available ? 'available' : 'not available'}: ${ise.reason}.`,
         `AMD Vivado: ${vivado.available ? 'available' : 'not available'}${vivado.reason ? `: ${vivado.reason}` : ''}.`,
-        `Arduino (Compile Firmware): ${arduino.available ? 'available' : 'not available'}: ${arduino.reason}.`,
-        `Arduino assembly (Compile Firmware of an .asm): available: Silinx's AVR assembler, built in.`,
-        `XC16${xc16.version ? ` ${xc16.version}` : ''} (a PIC24's Compile Firmware): ${xc16.available ? `available, ${WHERE[xc16.via]}` : 'not available'}: ${xc16.reason}.`,
-        `PIC24 assembly (Compile Firmware of a .s / .asm): available: silinx-pic24's assembler, built in.`,
+        `Arduino (Build): ${arduino.available ? 'available' : 'not available'}: ${arduino.reason}.`,
+        `Arduino assembly (Build of an .asm): available: Silinx's AVR assembler, built in.`,
+        `XC16${xc16.version ? ` ${xc16.version}` : ''} (a PIC24's Build): ${xc16.available ? `available, ${WHERE[xc16.via]}` : 'not available'}: ${xc16.reason}.`,
+        `PIC24 assembly (Build of a .s / .asm): available: silinx-pic24's assembler, built in.`,
         `arm-none-eabi-gcc${armGcc.version ? ` ${armGcc.version}` : ''} (a Zynq's Compile PS Program): ${armGcc.available ? `available, ${WHERE[armGcc.via]}` : 'not available'}: ${armGcc.reason}.`,
         `OpenOCD${openocd.version ? ` ${openocd.version}` : ''} (a Zynq's Run PS Program): ${openocd.available ? 'available' : 'not available'}: ${openocd.reason}.`].join('\n'), data: { ise, vivado, arduino, avrAsm, xc16, pic24Asm: { available: true, builtin: true }, armGcc, openocd } };
     },

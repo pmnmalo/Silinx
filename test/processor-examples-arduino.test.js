@@ -135,6 +135,17 @@ const compile = async (n) => {
 };
 const byCli = n => `System node uno: its sketch uno/${design(n)}.ino (1 file(s) of uno/) for arduino-uno (arduino:avr:uno), by arduino-cli, in build/nodes/uno/firmware/.`;
 const flash = (n, size) => `System node uno: its firmware uno/${design(n)}.hex, ${size} bytes of the flash.`;
+// its memory report's lines (#6542): its flash, and the static data its build said (`ram`: checked against the report's
+// file and the ATmega328P's 2048 bytes by memoryOf)
+const memory = (size, ram) => ['Memory of System node uno (ATmega328P, Arduino Uno):', `  Flash: ${size} of 32256 bytes (${Math.round(100 * size / 32256)}%)`,
+  `  RAM: ${ram} of 2048 bytes (${Math.round(100 * ram / 2048)}%), its static data (its global variables)`];
+// the static data the job's lines say, the same as its memory report's file, a sketch's (some globals, far from full)
+const memoryOf = async (p, j) => {
+  const ram = Number(/^ {2}RAM: (\d+) of 2048/m.exec(j.lines.join('\n'))?.[1]);
+  assert.ok(ram > 0 && ram < 1536, `its static data (${ram} bytes)`);
+  assert.match(await P.readFile(p.name, 'build/nodes/uno/memory.txt'), new RegExp(`^RAM: ${ram} of 2048 bytes`, 'm'));
+  return ram;
+};
 
 test('#6165 arduino-cli named, avr-gcc never downloaded (none kept here, no network): the lines arduino-cli\'s alone, no download said, no warning', { skip: process.platform === 'win32' && 'the stand-in for arduino-cli is a script run by its #! line, not on Windows' }, async () => {
   const was = process.env.SILINX_AVR_GCC_DIR, fetchWas = globalThis.fetch;
@@ -146,7 +157,7 @@ test('#6165 arduino-cli named, avr-gcc never downloaded (none kept here, no netw
       const { j } = await compile(n);
       assert.equal(j.status, 'ok', j.lines.join('\n'));
       // (the stand-in's .hex: one word, 2 bytes)
-      assert.deepEqual(j.lines, [byCli(n), flash(n, 2)], n);
+      assert.deepEqual(j.lines, [byCli(n), flash(n, 2), ...memory(2, 0)], n);
     }
     assert.equal(fs.readdirSync(process.env.SILINX_AVR_GCC_DIR).length, 0, 'nothing downloaded');
   } finally {
@@ -166,7 +177,7 @@ test('#5874 #6165 the real arduino-cli: each example\'s sketch compiled by Compi
       assert.equal(j.status, 'ok', j.lines.join('\n'));
       const fw = readFirmware('x.hex', await P.readFile(p.name, `uno/${design(n)}.hex`));
       assert.ok(!fw.error && fw.size > 2000, `${n}: a program of the flash (${fw.size} bytes)`);
-      assert.deepEqual(j.lines, [byCli(n), flash(n, fw.size)], n);
+      assert.deepEqual(j.lines, [byCli(n), flash(n, fw.size), ...memory(fw.size, await memoryOf(p, j))], n);
     }
   } finally { await writeConfig({ mode: 'silinx' }); }
 });
@@ -188,6 +199,7 @@ test('#5934 #6165 Silinx\'s avr-gcc: each example\'s sketch compiled by Compile 
           `avr-gcc: @silinx/avr-gcc ${AVR_GCC.version} kept in ${avrGccDir()}.`] : [],
         `System node uno: its sketch uno/${design(n)}.ino (1 file(s) of uno/) for arduino-uno, by ${AVR_GCC_NAME}.`,
         flash(n, fw.size),
+        ...memory(fw.size, await memoryOf(p, j)),
       ], n);
     }
   } finally { if (was === undefined) delete process.env.SILINX_AVR_GCC_DIR; else process.env.SILINX_AVR_GCC_DIR = was; }

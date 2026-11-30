@@ -210,7 +210,7 @@ The ports' pins (`core/reactive-c-pins.js`) are the user's, the others the next 
 and D1 are the USB serial port's, and a port given them is warned about. A port named as a word of C or of the Arduino
 API (`delay`, `int`) is renamed (`delay_v`) with a warning. The tests compile each drawing's sketch with the computer's
 C compiler, as C and as C++, against a mock of the Arduino API (`test/fixtures/arduino-mock`), and run it tick by tick
-against the model; on the local server, the node's Compile Firmware compiles the sketch to the `.hex` the AVR runs
+against the model; on the local server, the node's Build (Implement's, #6542) compiles the sketch to the `.hex` the AVR runs
 (#5503, below). With arduino-cli and its AVR core (CI's Linux unit tests have them), `test/reactive-avr.test.js`
 compiles every drawing's unit for the Uno, as C and as C++, with no compiler warning, and runs the `.hex` on avr8js tick
 by tick against the model; and a node's sketch of two drawings, its ticks timed by `millis()`.
@@ -682,7 +682,7 @@ in the System's order; a processor board's Board project its Bench (or its board
 no row of its shield. One description makes them all (`core/project-nodes.js` `systemTree`, the MCP's `project_info`'s
 `tree` too). Each task puts its own runs under those rows; a node with none in a task (a terminal, a circuit in Implement)
 keeps its row, disabled, its tip why. A Board project keeps under its top only Simulation Properties…, Build Plan and
-Connected Boards: its board's own Simulate Node, Emulate Node, build and Program Node run the whole project with its bench.
+Connected Boards: its board's own Simulate Node, Emulate Node, Build and Program run the whole project with its bench.
 
 **The Simulate task** of a System project (#5581's part 3, `web/js/system-simulate-ui.js`) shows the System's tree in
 place of the test benches:
@@ -920,7 +920,7 @@ Each action says its nodes' results in the console, one line a node; the MCP ser
 
 ### Compiling an Arduino node's firmware
 
-An Arduino node's row in the Design pane has **Compile Firmware** (#5503, `server/avr-compile.js`,
+An Arduino node's row in the Design pane has Implement's **Build** (Compile Firmware before #6542; #5503, `server/avr-compile.js`,
 `core/avr-compile.js`). Its sketch is built by **Silinx's avr-gcc** (#5934): Arduino's own toolchain (avr-gcc 7.3.0 with
 Atmel's patches, binutils 2.26, the Arduino AVR core 1.8.8 with Wire and SPI) compiled to WebAssembly, the package
 `@silinx/avr-gcc` (`packages/silinx-avr-gcc`). Nothing to install: the local server, or the browser edition's page, downloads it
@@ -952,7 +952,7 @@ server uses it when config.json names it (`paths["arduino-cli"]`), its Arduino A
 
 ### Compiling a PIC24 node's firmware
 
-A PIC24 node's row (the Explorer 16/32's PIC24FJ1024GB610) has **Compile Firmware** too. A node whose folder holds
+A PIC24 node's row (the Explorer 16/32's PIC24FJ1024GB610) has **Build** too. A node whose folder holds
 assembly alone (`.s` or `.asm`, no C) is built by **silinx-pic24's own assembler** (#5932, `core/pic24-asm-node.js`), with no
 XC16, on the local server and in the browser edition alike: xc16-as's syntax (`.include "p24FJ1024GB610.inc"`, `.global
 __reset`, `config __FWDT, FWDTEN_OFF`, the registers and bits by name), linked as XC16's linker places it (the reset vector,
@@ -1153,10 +1153,10 @@ report not made yet is said in the console. An open node summary is read again a
   `fpga: out of date (fpga/uart.vhd changed since its last build); built by the Silinx toolchain to build/nodes/fpga/build/uart.bit, programmed over JTAG`.
 - **Build All** builds the nodes that are not up to date, in the plan's order, each said (`System node fpga: built,
   build/nodes/fpga/build/uart.bit.`), then a summary line. A node that fails is said and the next goes on. A node's own
-  Generate Programming File and Compile Firmware are its build.
+  Generate Programming File and a processor's Build are its build.
 - The MCP's `run_process` process `build` (a node's id, built whatever its state; `*` Build All) and `check_system`'s
   `plan`.
-- **Program All** (the System row) and **Program Node** (an FPGA's or an Arduino's row) program the nodes in the plan's
+- **Program All** (the System row), **Program Node** (an FPGA's row) and **Program** (a processor's row, #6542) program the nodes in the plan's
   order (#5489's part 3, #5447, `core/system-program.js`, `server/system-program.js`), only on the user's action and a
   trusted project's: an FPGA node's bitstream over JTAG by its board's programmer, its board picked by its serial
   number where the tool can (djtgcfg's `-d SN:<serial>`, openFPGALoader's `--ftdi-serial`; else the first board the
@@ -1170,6 +1170,24 @@ report not made yet is said in the console. An open node summary is read again a
   there). Not done: the microcontrollers leaving reset together (each upload resets its own board).
 
 
+**A processor node's memory report** (#6542, `core/mcu-memory.js`): every Build says, after its firmware's line, what the
+program takes of the device's memories, as an FPGA's utilisation, and writes it in `build/nodes/<id>/memory.txt` (View
+Memory Report opens it; the MCP's `get_report` `memory`):
+
+```
+Memory of System node uno (ATmega328P, Arduino Uno):
+  Flash: 924 of 32256 bytes (3%)
+  RAM: 9 of 2048 bytes (0%), its static data (its global variables)
+```
+
+The flash is an AVR's bytes (32256 on an Uno, 30720 on a Nano: Arduino's bootloader's room left out, as arduino-cli
+counts them) or a PIC24's program words (352256); the RAM what the build knows: avr-gcc's or arduino-cli's static data,
+XC16's linker map (its data memory); an assembly program's is not known (what it uses at run time). A MicroPython or
+CircuitPython node's Build checks its `.py` by MicroPython's own compiler and reports its files against its firmware's
+file system (the Pico's 1408 KiB, the Pico W's 848 KiB, CircuitPython's CIRCUITPY 1 MiB, the ESP32's 2 MiB); its RAM is
+MicroPython's heap at run time. A memory past its size is warned, and an AVR's static data past three quarters of its
+2048 bytes (little left for the stack).
+
 **The Implement task** of a System project (#5581's part 4, `web/js/system-implement-tree.js`),
 shows the System's tree where it said "No top module is set":
 
@@ -1177,8 +1195,10 @@ shows the System's tree where it said "No top module is set":
 - a row per node, in the Design pane's order (the Build Plan says the build's, the FPGA nodes first), its plan's state its mark (✓ up to date or given, ! out of date) and
   its plan's line its tip;
 - an FPGA node's I/O Pin Planning, Synthesize, Implement Design, Generate Programming File (its build) and Program Node;
-- an Arduino node's Compile Firmware (its build; its firmware, when it is given) and Program Node;
-- a PIC24 node's firmware (given) and a MicroPython node's Program Node disabled, its tip why (MPLAB IPE, mpremote);
+- a processor node's Implement (#6542, `web/js/system-implement-tree.js`, the FPGA's shape): its **Build** (an Arduino's or
+  a PIC24's program to its `.hex`; a Python node's program checked by MicroPython's compiler; its firmware, when it is
+  given and has no sources) with its **View Memory Report** under it, and its **Program** (a PIC24's and a MicroPython
+  node's disabled, its tip why: MPLAB IPE, mpremote);
 - the bar: Build All and Program All.
 
 The MCP's: `check_system`'s `plan`
@@ -1262,7 +1282,7 @@ change is said in the console. The Explorer's are its buttons, and its port pins
 (`web/js/system-emulate-ui.js`):
 
 - the System's row: Emulation Properties… and Emulate System;
-- each node's row: its processes (an Arduino's or a PIC24's firmware and Compile Firmware, a circuit's circuit) and
+- each node's row: its processes (an Arduino's or a PIC24's firmware and Build, a circuit's circuit) and
   Emulate Node;
 - the bar: Emulate System.
 
@@ -1318,7 +1338,7 @@ Arduino's USB ids, `MCU_USB`; every port for an FPGA board, whose USB-UART is an
 shows the board's bytes as the simulation's text (`bytesText`), so a class compares the simulation, the emulation and the
 board, and the line typed goes to the board; Disconnect, or the board unplugged (said), gives it back to the emulation.
 The local server does the same for the MCP's `serial_terminal` (`server/serial-monitor.js`) through arduino-cli's monitor
-(no serial library of Silinx's): a node's board matched by its USB id as Program Node's, or a port given.
+(no serial library of Silinx's): a node's board matched by its USB id as Program Node's and Program's, or a port given.
 
 **Hardware in the loop.** Each node is either simulated or real.
 

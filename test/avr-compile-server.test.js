@@ -42,7 +42,7 @@ test('#5503 the compiler found: arduino-cli\'s version and its AVR core\'s; with
   try {
     assert.deepEqual(await detectAvrCompiler(), { available: false, path: STUB, version: '1.6.0', core: null, reason: 'arduino-cli 1.6.0 found, without its Arduino AVR core (arduino-cli core install arduino:avr)' });
     const name = await project();
-    await assert.rejects(startFirmwareCompile(name, { node: 'uno' }), { message: 'Compile Firmware needs arduino-cli on the local server: arduino-cli 1.6.0 found, without its Arduino AVR core (arduino-cli core install arduino:avr)' });
+    await assert.rejects(startFirmwareCompile(name, { node: 'uno' }), { message: 'Build needs arduino-cli on the local server: arduino-cli 1.6.0 found, without its Arduino AVR core (arduino-cli core install arduino:avr)' });
   } finally { delete process.env.STUB_NO_CORE; }
   assert.deepEqual(await detectAvrCompiler({ paths: { 'arduino-cli': path.join(tmp, 'none') } }),
     { available: false, path: null, version: null, core: null, reason: 'arduino-cli not found (install it and its Arduino AVR core: arduino-cli core install arduino:avr)' });
@@ -55,7 +55,12 @@ test('#5503 the uno node\'s sketch compiled: its .hex the node\'s firmware, its 
   assert.deepEqual(j.lines, [
     'System node uno: its sketch uno/hello.ino (1 file(s) of uno/) for arduino-uno (arduino:avr:uno), by arduino-cli, in build/nodes/uno/firmware/.',
     'System node uno: its firmware uno/hello.hex, 2 bytes of the flash.',
+    // (its memory report, #6542: the static data arduino-cli's compile says)
+    'Memory of System node uno (ATmega328P, Arduino Uno):',
+    '  Flash: 2 of 32256 bytes (0%)',
+    '  RAM: 0 of 2048 bytes (0%), its static data (its global variables)',
   ]);
+  assert.equal(hexOf(name, 'build/nodes/uno/memory.txt').split('\n')[3], 'Flash: 2 of 32256 bytes (0%)');
   assert.equal(hexOf(name, 'uno/hello.hex'), ':02000000FFCF30\n:00000001FF\n', 'the example\'s hello.hex replaced by the sketch\'s');
   assert.deepEqual([...readFirmware('uno/hello.hex', hexOf(name, 'uno/hello.hex')).program.slice(0, 1)], [0xcfff]);
   const dir = path.join(P.projectDir(name), 'build/nodes/uno/firmware');
@@ -93,7 +98,8 @@ test('#5503 a node with no firmware gets the one made: its System document writt
   await P.writeFile(name, file, writeSystem(sys));
   const j = await run(name);
   assert.equal(j.status, 'ok', j.lines.join('\n'));
-  assert.deepEqual(j.lines.slice(-2), ['System node uno: its firmware uno/blink.hex, 2 bytes of the flash.', 'System node uno: its firmware set to uno/blink.hex in uart_avr.sys.json.']);
+  assert.deepEqual(j.lines.slice(-5), ['System node uno: its firmware uno/blink.hex, 2 bytes of the flash.', 'Memory of System node uno (ATmega328P, Arduino Uno):',
+    '  Flash: 2 of 32256 bytes (0%)', '  RAM: 0 of 2048 bytes (0%), its static data (its global variables)', 'System node uno: its firmware set to uno/blink.hex in uart_avr.sys.json.']);
   assert.equal(readSystem(await P.readFile(name, file)).system.nodes.find(n => n.id === 'uno').firmware, 'uno/blink.hex');
 });
 
@@ -118,7 +124,8 @@ test('#5933 an assembly program (its folder\'s .asm, no sketch) assembled by Sil
     fs.rmSync(path.join(P.projectDir(name), 'uno/hello.hex'));
     const j = await run(name);
     assert.equal(j.status, 'ok', j.lines.join('\n'));
-    assert.deepEqual(j.lines, ['System node uno: its program uno/hello.asm for arduino-uno, by Silinx\'s AVR assembler.', 'System node uno: its firmware uno/hello.hex, 148 bytes of the flash.']);
+    assert.deepEqual(j.lines, ['System node uno: its program uno/hello.asm for arduino-uno, by Silinx\'s AVR assembler.', 'System node uno: its firmware uno/hello.hex, 148 bytes of the flash.',
+      'Memory of System node uno (ATmega328P, Arduino Uno):', '  Flash: 148 of 32256 bytes (0%)', '  RAM: not known (2048 bytes): an assembly program\'s is what it uses at run time']);
     assert.equal(hexOf(name, 'uno/hello.hex'), shipped);   // (the example's .hex, byte for byte)
     // (what it was built from: the System's plan sees it up to date)
     const rec = JSON.parse(hexOf(name, 'build/nodes/uno/firmware/built-from.json'));
@@ -161,9 +168,9 @@ test('#5503 MCP: run_process firmware, its errors, warnings and locations as the
   await refused({ node: 'uno', toolchain: 'ise' }, 'toolchain: a firmware is compiled by its node\'s own compiler (an Arduino\'s sketch by Silinx\'s avr-gcc, or arduino-cli when config.json names it, its .asm by Silinx\'s AVR assembler; a PIC24\'s C by XC16, its assembly by silinx-pic24\'s assembler): no toolchain to choose');
   await refused({ node: 'fpga' }, 'fpga: a firmware is compiled for a microcontroller node (this one is fpga)');
   const t = await tool('toolchain_info').run({});
-  assert.equal(t.text.split('\n')[2], 'Arduino (Compile Firmware): available: arduino-cli 1.6.0 with the Arduino AVR core 1.8.6.');
+  assert.equal(t.text.split('\n')[2], 'Arduino (Build): available: arduino-cli 1.6.0 with the Arduino AVR core 1.8.6.');
   // (an assembly program's, #5933: Silinx's own, always there)
-  assert.equal(t.text.split('\n')[3], 'Arduino assembly (Compile Firmware of an .asm): available: Silinx\'s AVR assembler, built in.');
+  assert.equal(t.text.split('\n')[3], 'Arduino assembly (Build of an .asm): available: Silinx\'s AVR assembler, built in.');
   assert.deepEqual(t.data.avrAsm, { available: true, builtin: true });
   assert.deepEqual(t.data.arduino, { compiler: 'arduino-cli', available: true, version: '1.6.0', core: '1.8.6', reason: 'arduino-cli 1.6.0 with the Arduino AVR core 1.8.6' });
 });

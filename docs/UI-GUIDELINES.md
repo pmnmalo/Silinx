@@ -63,6 +63,26 @@ answer here.
   runs (`.try-it-body`, `--try-it-body`; `test/ui/try-it-body.test.js`). The console's messages and the MCP tool keep the
   process's name (the System's: Simulate System, `simulate`).
 
+## The four steps of the development flow
+
+Every device goes through the same four steps, each answering one question, so that the process reads the same on an
+FPGA, a processor and a System's bench (#6541). A step's name means the same everywhere; a new tool goes under the step
+whose question it answers, never under a name of its own.
+
+| Step | The question | FPGA | Processor (Arduino, PIC24, Pico, ESP32) |
+|---|---|---|---|
+| **Try it** | Does this piece do what I think? (instant, nothing to set up) | a component: its inputs set by hand, its outputs shown | a function or routine called with its arguments: its result, the registers and the pins it changed |
+| **Simulate** | How does it behave over time, reproducibly, under a stimulus I wrote? | a test bench, its waves | the whole program on the emulated CPU under a written stimulus, the pins' waves; breakpoints |
+| **Emulate** | What does it look like on the real board? (interactive, real time) | the virtual board | the board drawn, its LEDs, buttons, display and serial terminal |
+| **Implement** | Put it on the hardware | Synthesize, Implement Design, Generate Programming File, then program; its reports | **Build** (compile or assemble to its .hex; a Python program checked), then **Program** (flash, upload); its reports: the **Memory Report** (flash and RAM, as the FPGA's utilisation) |
+
+- A processor's Implement has the FPGA's shape (#6542): its **Build** and its **Program** rows, its reports under the step
+  that makes them (**View Memory Report** under Build, as View Synthesis Report under Synthesize), the build's messages
+  in the console, its warnings by file and line. A step a device does not have is not shown; one Silinx cannot do there
+  yet is disabled, its tip why.
+- On a System's bench the four are the bench's: Try it a node alone, Simulate every node and cable on one time scale,
+  Emulate the bench, Implement Build All and Program All.
+
 ## The status line
 
 Every editor and viewer has one status line, its last line, the Schematic editor's (`statusLine()` of

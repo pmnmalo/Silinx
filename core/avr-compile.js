@@ -101,7 +101,8 @@ export function nodeAssembly(node, files) {
 /**
  * The node's .asm (`asm`: nodeAssembly's, its text `text`) assembled by Silinx's AVR assembler, in the browser and on the
  * server alike: { ok, hex (its Intel HEX text, or null), size (the flash's bytes), lines (the console's: what it does, its
- * ERROR and WARNING lines by file and line, the firmware made), errors, warnings (their counts) }.
+ * ERROR and WARNING lines by file and line, the firmware made), errors, warnings (their counts) }; its memory report
+ * its callers' (core/mcu-memory.js withMemory: this module is the page's start's, #6542).
  */
 export function assembleNode(node, asm, text) {
   const r = avrAssemble(text, { file: asm.main });

@@ -56,7 +56,7 @@ uiTest('#6127 a PIC24\'s C with <xc.h>: XC16\'s C, no HLS lint, buttons or templ
   await page.click('.doc:not([hidden]) .editor-bar .btn', { text: 'Verificar Sintaxe' });
   await page.waitConsole(/Process "Check Syntax" failed \(1 error\(s\), 1 warning\(s\)\)$/);
   assert.deepEqual(await lastCheck(page), ['Analyzing XC16 C file "pic/bad.c"',
-    'WARNING:SilinxC - "pic/bad.c" Line 1: the header \'dsp.h\' is not one of XC16\'s that Silinx knows: Compile Firmware says whether XC16 has it',
+    'WARNING:SilinxC - "pic/bad.c" Line 1: the header \'dsp.h\' is not one of XC16\'s that Silinx knows: Build says whether XC16 has it',
     'ERROR:SilinxC - "pic/bad.c" Line 2: the \'{\' is not closed',
     'Process "Check Syntax" failed (1 error(s), 1 warning(s))']);
   // (no help of HLS's: its header's hint is a circuit's)

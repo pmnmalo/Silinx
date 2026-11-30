@@ -267,8 +267,8 @@ export const WIZARDS_PT_PATTERNS = [
   // (a processor board's project, #5756: core/processor-board.js processorProjectText)
   [/^Board project '(.+)' made for the (.+): its firmware (\S+), which blinks its LED\.$/, "Projeto Placa '$1' criado para a $2: o seu firmware $3, que faz piscar o seu LED."],
   // (an Explorer 16/32's: its sources Add Source's, #6093, #6104)
-  [/^Board project '(.+)' made for the (.+): no firmware yet: its row's Add Source makes its program in (\S+) \(its main\.c, XC16's starter\), and Compile Firmware its \.hex \(the MCP's new_source and run_process firmware\)\.$/,
-    "Projeto Placa '$1' criado para a $2: ainda sem firmware: o Adicionar Fonte da sua linha faz o seu programa em $3 (o seu main.c, o modelo do XC16), e o Compilar Firmware o seu .hex (o new_source e o run_process firmware do MCP)."],
+  [/^Board project '(.+)' made for the (.+): no firmware yet: its row's Add Source makes its program in (\S+) \(its main\.c, XC16's starter\), and Implement's Build its \.hex \(the MCP's new_source and run_process firmware\)\.$/,
+    "Projeto Placa '$1' criado para a $2: ainda sem firmware: o Adicionar Fonte da sua linha faz o seu programa em $3 (o seu main.c, o modelo do XC16), e o Construir da Implementação o seu .hex (o new_source e o run_process firmware do MCP)."],
   // (from a processor board's example, #5874: core/processor-board.js processorExampleText)
   [/^Board project '(.+)' made from the example (\S+) for the (.+): its firmware (\S+)\.$/, "Projeto Placa '$1' criado a partir do exemplo $2 para a $3: o seu firmware $4."],
 ];

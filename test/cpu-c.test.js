@@ -83,10 +83,10 @@ test('#6127 a processor\'s C\'s errors: brackets, a comment, a string, the prepr
   const files = ['pic/lcd.h', 'common/util.h'];
   assert.deepEqual(msgs(checkCpuC(inc, 'pic/main.c', 'pic24', { files })), [
     [3, 1, 'error', "the header 'gone.h' is not in the project"],
-    [4, 1, 'warning', "the header 'dsp.h' is not one of XC16's that Silinx knows: Compile Firmware says whether XC16 has it"],
-    [5, 1, 'warning', "the header 'vector' is not one of XC16's that Silinx knows: Compile Firmware says whether XC16 has it"],
-    [6, 1, 'warning', "the header 'xil_io.h' is not one of XC16's that Silinx knows: Compile Firmware says whether XC16 has it"]]);
-  assert.deepEqual(msgs(checkCpuC('#include <xc.h>\n', 'uno/a.c', 'avr')), [[1, 1, 'warning', "the header 'xc.h' is not one of avr-gcc's that Silinx knows: Compile Firmware says whether avr-gcc has it"]]);
+    [4, 1, 'warning', "the header 'dsp.h' is not one of XC16's that Silinx knows: Build says whether XC16 has it"],
+    [5, 1, 'warning', "the header 'vector' is not one of XC16's that Silinx knows: Build says whether XC16 has it"],
+    [6, 1, 'warning', "the header 'xil_io.h' is not one of XC16's that Silinx knows: Build says whether XC16 has it"]]);
+  assert.deepEqual(msgs(checkCpuC('#include <xc.h>\n', 'uno/a.c', 'avr')), [[1, 1, 'warning', "the header 'xc.h' is not one of avr-gcc's that Silinx knows: Build says whether avr-gcc has it"]]);
   assert.deepEqual(msgs(checkCpuC('#include <Arduino.h>\n', 'ps/main.c', 'ps')), [[1, 1, 'warning', "the header 'Arduino.h' is not one of arm-none-eabi-gcc's that Silinx knows: Compile PS Program says whether arm-none-eabi-gcc has it"]]);
   // (a header guard, a continued line, a comment over lines, brackets in strings and characters: none)
   const ok = '#ifndef A_H\n#define A_H\n#define M(x) \\\n  ((x) + 1)\n/* a\n b */ int a[2] = { M(1), \'{\' };\nconst char *s = "(";\n#endif\n#\n';

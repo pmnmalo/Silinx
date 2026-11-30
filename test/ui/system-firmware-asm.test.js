@@ -1,4 +1,4 @@
-// UI (#5933): an Arduino node's assembly program (its folder's .asm, no sketch) built by Compile Firmware with Silinx's AVR
+// UI (#5933): an Arduino node's assembly program (its folder's .asm, no sketch) built by Build with Silinx's AVR
 // assembler, no arduino-cli (config.json's path to it a missing file): the uart-avr example's uno node assembled from its
 // row, its lines in the console, its .hex the example's, byte for byte, no warning; an error and a warning: their exact
 // lines, by file and line, the Errors and Warnings tabs' rows; the browser edition assembles it in the page (its .hex
@@ -19,12 +19,12 @@ after(async () => { await env?.teardown?.(); });
 const E = () => env;
 const lines = (page) => page.eval(() => [...document.querySelectorAll('#console-log .ln')].map((l) => l.textContent));
 const said = async (page) => (await lines(page)).filter((l) => /^(WARNING|ERROR)/.test(l));
-const compile = (page) => page.treeRow('#procs', 'Compile Firmware', { exact: true, dbl: true });
+const compile = (page) => page.treeRow('#procs', 'Build', { exact: true, dbl: true });
 // (the console keeps every run's lines: the n-th time a line is written)
 const nth = (page, text, n) => page.waitFor((t, k) => [...document.querySelectorAll('#console-log .ln')].filter((l) => l.textContent === t).length >= k, [text, n], { what: `${text} (${n})`, timeout: 60000 });
-const DONE = 'Process "Compile Firmware (System node uno)" completed successfully';
+const DONE = 'Process "Build (System node uno)" completed successfully';
 
-uiTest('#5933 an Arduino node\'s .asm assembled by Compile Firmware, no arduino-cli: its .hex, its errors and warnings by line; the browser edition; Portuguese', E, async (page) => {
+uiTest('#5933 an Arduino node\'s .asm assembled by Build, no arduino-cli: its .hex, its errors and warnings by line; the browser edition; Portuguese', E, async (page) => {
   await makeProject(env, { name: 'AsmFw', template: 'uart-avr' });
   const dir = path.join(env.server.workspace, 'AsmFw');
   const shipped = fs.readFileSync(path.join(dir, 'uno/hello.hex'), 'utf8');
@@ -33,9 +33,9 @@ uiTest('#5933 an Arduino node\'s .asm assembled by Compile Firmware, no arduino-
   await page.leftTab('design');
   await page.waitFor(() => [...document.querySelectorAll('#hier .row .lbl')].some((l) => l.textContent.trim() === 'uno'), [], { what: 'the nodes' });
   await page.treeRow('#hier', 'uno', { exact: true });
-  await page.waitFor(() => [...document.querySelectorAll('#procs .row .lbl')].some((l) => l.textContent.trim() === 'Compile Firmware'), [], { what: 'the node\'s processes' });
+  await page.waitFor(() => [...document.querySelectorAll('#procs .row .lbl')].some((l) => l.textContent.trim() === 'Build'), [], { what: 'the node\'s processes' });
   await compile(page);
-  await page.waitConsole(/^Process "Compile Firmware \(System node uno\)" completed successfully$/m, { timeout: 60000 });
+  await page.waitConsole(/^Process "Build \(System node uno\)" completed successfully$/m, { timeout: 60000 });
   const all = await lines(page);
   for (const l of ['System node uno: its program uno/hello.asm for arduino-uno, by Silinx\'s AVR assembler.', 'System node uno: its firmware uno/hello.hex, 148 bytes of the flash.']) assert.ok(all.includes(l), all.join('\n'));
   assert.equal(fs.readFileSync(path.join(dir, 'uno/hello.hex'), 'utf8'), shipped);
@@ -65,11 +65,11 @@ uiTest('#5933 an Arduino node\'s .asm assembled by Compile Firmware, no arduino-
     fs.rmSync(path.join(dir, 'uno/hello.asm'));
     await page.eval(async () => { await (await import('/js/project.js')).reloadProject(); });
     await compile(page);
-    await page.waitConsole(/^ERROR: Compile Firmware: the node has no sketch \(an \.ino\) nor assembly program \(an \.asm\) in its folder uno\/: write one, or give the node a \.hex made elsewhere$/m);
+    await page.waitConsole(/^ERROR: Build: the node has no sketch \(an \.ino\) nor assembly program \(an \.asm\) in its folder uno\/: write one, or give the node a \.hex made elsewhere$/m);
     // (the language changed with the server's api: the page redrawn as it is)
     await page.eval(async () => { const { api } = await import('/js/api.js'); delete api.standalone; (await import('/js/i18n.js')).setLanguage('pt'); api.standalone = true; });
-    await page.waitFor(() => [...document.querySelectorAll('#procs .row .lbl')].some((l) => l.textContent.trim() === 'Compilar Firmware'), [], { what: 'Portuguese' });
-    await page.treeRow('#procs', 'Compilar Firmware', { exact: true, dbl: true });
+    await page.waitFor(() => [...document.querySelectorAll('#procs .row .lbl')].some((l) => l.textContent.trim() === 'Construir'), [], { what: 'Portuguese' });
+    await page.treeRow('#procs', 'Construir', { exact: true, dbl: true });
     await page.waitConsole(/^ERROR: .+: o nó não tem sketch \(um \.ino\) nem programa em assembly \(um \.asm\) na sua pasta uno\/: escreva um, ou dê ao nó um \.hex feito noutro lado$/m);
   } finally {
     await page.eval(async () => { delete (await import('/js/api.js')).api.standalone; (await import('/js/i18n.js')).setLanguage('en'); });

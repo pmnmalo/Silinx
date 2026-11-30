@@ -52,7 +52,7 @@ uiTest('#5414 a System project\'s nodes as the Design pane\'s branches, each wit
   assert.deepEqual(await procs(page), ['View/Edit System', 'Check System', 'Simulate System', 'Simulation Properties…', 'Emulate System', 'Emulation Properties…', 'Implement System', 'Build Plan', 'Build All', 'Connected Boards', 'Program All']);   // (Implement System, #5446; Build Plan, Build All, #5489)
   await page.treeRow('#hier', 'uno', { exact: true });
   await page.waitFor(() => ![...document.querySelectorAll('#procs .row .lbl')].some((l) => l.textContent.trim() === 'Check System'), [], { what: 'the node\'s processes' });
-  assert.deepEqual(await procs(page), ['View/Edit System', 'Compile Firmware', 'Program Node', 'Simulate Node', 'Emulate Node']);   // (its sketch's, #5503)
+  assert.deepEqual(await procs(page), ['View/Edit System', 'Build', 'View Memory Report', 'Program', 'Simulate Node', 'Emulate Node']);   // (its sketch's, #5503)
   await page.treeRow('#hier', 'fpga', { exact: true });
   await page.waitFor(() => [...document.querySelectorAll('#procs .row .lbl')].some((l) => l.textContent.trim() === 'Check Syntax'), [], { what: 'the FPGA node\'s processes' });
   assert.deepEqual(await procs(page), ['View/Edit System', 'I/O Pin Planning', 'Check Syntax', 'View RTL Schematic', 'Synthesize', 'View Synthesis Report', 'Implement Design', 'View Static Timing Report', 'Generate Programming File', 'Program Node', 'Simulate Node', 'Emulate Node', 'Emulate Behavioral Model (RTL)', 'Emulate Post-Synthesis Model', 'Emulate Post-Translate Model', 'Emulate Post-Map Model', 'Emulate Post-Place & Route Model']);   // (on its own board, #5446)
