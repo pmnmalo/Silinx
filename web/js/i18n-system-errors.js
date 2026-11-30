@@ -25,6 +25,9 @@ export const SYSTEM_ERRORS_PT_PATTERNS = [
   [/^a (System document|stimulus file) of version (\d+): this Silinx reads version (\d+)$/,
     (m, w, v, r) => `${w === 'System document' ? 'um documento System' : 'um ficheiro de estímulos'} da versão ${v}: este Silinx lê a versão ${r}`],
   [/^node ([A-Za-z]\w*): ([\s\S]+)$/, (m, id, e) => `nó ${id}: ${t(e)}`],
+  // (a System document migrated onto its bench, #6433: core/system-doc.js benchFromSystem)
+  [/^(\S+): a circuit of no board, not on the bench \((.+)\)$/, '$1: um circuito sem placa, fora da bancada ($2)'],
+  [/^(\S+): its board (\S+) has no part to place on the bench$/, '$1: a sua placa $2 não tem peça para pôr na bancada'],
   [/^(an FPGA node|a design node|a microcontroller node|a terminal node|a circuit node|a \S+ node) has no base language$/, (m, k) => `${kind(k)} não tem linguagem de base`],
   [/^'(.+)' is not (an FPGA node|a design node|a microcontroller node|a terminal node|a circuit node|a \S+ node)'s base language: (.+)$/,
     (m, l, k, ls) => `'${l}' não é a linguagem de base de ${kind(k)}: ${ls}`],
