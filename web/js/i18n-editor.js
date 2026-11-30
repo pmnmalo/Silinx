@@ -12,6 +12,9 @@ const kindPt = k => KIND_PT[k] || k;
 const places = (n, w) => `${n} ${{ place: 'sítio', places: 'sítios', file: 'ficheiro', files: 'ficheiros' }[w]}`;
 
 export const EDITOR_PT = {
+  // the text editor's navigation (web/js/editor-nav.js, #6518)
+  'Go to Definition': 'Ir para a Definição', 'Go to Symbol…': 'Ir para um Símbolo…', 'Go to a symbol of this file': 'Ir para um símbolo deste ficheiro',
+  'No symbol in this file': 'Nenhum símbolo neste ficheiro', 'No symbol of that name': 'Nenhum símbolo com esse nome',
   // the text editor's ⋮ menu and status line (web/js/editor-view.js, #6426)
   'Indentation': 'Indentação', 'Spaces: 2': 'Espaços: 2', 'Spaces: 4': 'Espaços: 4', 'Tabs': 'Tabulações', 'Show Whitespace': 'Mostrar os Espaços',
   'Indent Guides': 'Guias de Indentação', 'Word Wrap': 'Quebra de Linha', 'Indentation, whitespace and wrapping': 'Indentação, espaços e quebra de linha',
