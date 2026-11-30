@@ -88,7 +88,7 @@ Two lessons recur. First, the honest baseline for recipe search is not `resyn2` 
 
 | Work | Venue | Method | Benchmark | Baseline | Result (fetched location) | Artifacts |
 |---|---|---|---|---|---|---|
-| AutoDSE [@sohrabizadeh2021autodse] | FPGA 2021 (DOI 10.1145/3431920.3439464) | bottleneck-guided search, no ML | Merlin kernels | expert, BO, GA | **[unverified: not fetched]** | code |
+| AutoDSE [@sohrabizadeh2021autodse] | FPGA 2021 (DOI 10.1145/3431920.3439464) | bottleneck-guided coordinate search, no ML | MachSuite, Rodinia (Merlin) | manual Merlin pragmas; S2FA, lattice-traversing DSE, GP-based BO | 19.9× over one CPU core and 0.93× the manual designs (geomean, 1.1 h) [@sohrabizadeh2021autodse, p. 18]; 3.6× / 4.3× / 17.9× over S2FA / lattice / BO [@sohrabizadeh2021autodse, p. 19, Table 5] | code |
 | GNN-DSE [@sohrabizadeh2022gnndse] | DAC 2022 (DOI 10.1145/3489517.3530409) | GNN + MLP surrogate on a program graph, then search; database seeded by AutoDSE | MachSuite / Polybench | AutoDSE | DSE speedups of 18×/26×/350× on gesummv/bicg/2mm, kernels not in the training set (arXiv:2111.08848, Sec. 5, l. 663 and Fig. 11) | code |
 | Ferretti et al. [@ferretti2022gnnhls] | TODAES 2022 | GNN for HLS DSE | MachSuite (23 functions, db4hls) | DeepSets | MAPE 2.7 % vs 15.4 % (arXiv:2111.14767 v1, p. 8); fine-tuned ADRS 0.20 vs 0.45 (p. 9) | — |
 | HLSyn [@bai2023hlsyn] | NeurIPS Datasets & Benchmarks 2023 | benchmark | — | — | **[unverified: not fetched]** | data |

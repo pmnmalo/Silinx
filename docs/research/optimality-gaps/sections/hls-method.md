@@ -39,7 +39,7 @@ Snowballing: references of [@oppermann2019exact] §3 (related work), [@dai2018sd
 - Full texts read (PDF, pdftotext): 10 — Dai et al. 2018 (SDS), Dai & Zhang 2019 (SDS+), Oppermann et al. 2016
   (CASES) and 2019 (TRETS), Guo et al. 2021 (AutoBridge), Ye et al. 2024 (ISDC), Ye et al. 2022 (ScaleHLS, arXiv),
   Cheng et al. 2020, Josipović et al. 2021 (CSM), Xu et al. 2026 (arXiv). Copies in `fetched-hls/`. Second pass: TAPA 2023
-  (arXiv:2209.02663 v1).
+  (arXiv:2209.02663 v1). Third pass (local PDF): chi2021tapa (arXiv:2009.11389 v2).
 - Metadata only (paywalled or not retrieved): the remaining 32, including Paulin & Knight 1989, Hwang et al. 1991,
   Cong & Zhang 2006, Canis et al. 2014, Huang et al. 1990, Kurdahi & Parker 1987, Rau 1996, Eichenberger & Davidson
   1997, Altman & Gao 1998, Kuchcinski 2003, Tan et al. 2015, Zheng et al. 2014, Li et al. 2015, Sittel et al. 2018,
