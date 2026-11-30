@@ -29,3 +29,5 @@ Inclusion: FPGA routing algorithms, exact formulations, convergence/quality stud
 ## Counts
 - Records identified: ~80; screened: 52; included: 42 bib entries.
 - Numbers from full text with section/table: 6 papers; from fetched abstracts: 7; from secondary snippets (flagged): VTR 8, RWRoute, Zhou 2020.
+
+- Added after review: Fraisse et al., FPGA 2016 (DOI 10.1145/2847263.2847342, Crossref); the ACM page refused (403) and no open copy or abstract was found, so it is cited without numbers [unverified]. PathFinder's figures (2.1/4.7 %, 4.6/12.6 %, 3.5 %) re-read in a fresh fetch of the course copy: Sec. 4.1–4.2, Tables 1–3, printed p. 116.

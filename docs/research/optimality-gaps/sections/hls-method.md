@@ -54,3 +54,5 @@ Snowballing: references of [@oppermann2019exact] §3 (related work), [@dai2018sd
 ## Threats to validity
 Single reviewer; English only; search-engine coverage; the gap numbers rest on a few groups' benchmark suites
 (CHStone, MachSuite) and academic flows (LegUp, Nymble, XLS); no commercial-tool gap measurement exists to compare.
+
+- Added after review: Zhang and Liu, ICCAD 2013 (Crossref, DOI 10.1109/ICCAD.2013.6691121); IEEE Xplore gave no abstract and no open copy was found [unverified]. Locators of dai2018sds, lahti2019there and dai2018fast converted to printed pages; Modulo SDC's −32 % re-read: circuit wall-clock time, cycles × period (canis2014modulosdc p. 6).

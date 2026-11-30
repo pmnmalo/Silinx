@@ -36,3 +36,5 @@ Third pass (local PDF): cong2007optimality read in full again; its page locators
 ## Unreadable
 - Farrahi (IEEE, paywalled).
 - Kojevnikov et al., SAT 2009: the author PDF did not download. The paper was dropped from the bib.
+
+- Added after review: ROVER (Coward, Drane, Constantinides, TCAD 2024; Crossref): arXiv:2406.12421 fetched, its abstract used. Cong and Minkovich's locators converted to printed pages (TCAD 26(2), pp. 230-240).
