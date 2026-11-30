@@ -129,6 +129,14 @@ The nodes' warnings (an AVR's byte lost, a framing error) are in the console. Th
 MCP server's `edit_system`, `check_system` and `simulate` (a System project's System; its waves written to
 `build/<name>.vcd`).
 
+## Try it a routine
+
+In the code editor of an Arduino's or a PIC24's assembly program, **Try it** (its toolbar) opens the green Try it
+panel under the code: choose a routine (one of the program's labels), type its input registers (`r24=200 r22=100`, a
+PIC24's `W0=5 W1=0x1F`) and **Call**. The routine is called on the emulated processor until it returns, nothing else to
+set up, and the panel says what it did: its cycles, the registers and flags it changed, the memory it wrote (by its
+label), the pins it changed. The AI assistant does the same with the MCP server's `try_routine`.
+
 ## Simulate: a stimulus and its assertions
 
 In the **Simulate** task, **Simulation Properties…** names a **stimulus file** (`<name>.stim.json`): what happens at
