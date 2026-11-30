@@ -603,6 +603,7 @@ export async function openFile(path, line, col, { task } = {}) {
         // (its ⋮ menu: indentation, whitespace, guides, wrapping, #6426; after its tools, before its notices, the read-only
         // notice its bar's last element as in every toolbar, the ⋮ drawn at its right end by the CSS, #6524)
         const tools = [...bar.children].filter(e => e.tagName === 'BUTTON'), more = viewMenu(d.editor).el;
+        editing.push(more.querySelector('[data-format]'));   // (Format Document: hidden on a read-only file, #6536)
         if (tools.length) tools.at(-1).after(more); else bar.prepend(more);
         if (path === 'build/open/timing.txt' || path === `build/${S.project?.top}.twr` || path === `build/${S.project?.top}_timing.rpt`) d.paths = import('./timing-paths.js').then(m => m.mountTimingPaths(d, el, host));   // (its Paths panel, #3178: ISE's and Vivado's too)
         d.editor.setDiagnostics(procState.diags.filter(x => x.file === path));
@@ -652,6 +653,7 @@ export async function openFile(path, line, col, { task } = {}) {
             '-',
             edit || (!sch && ed.view.state.languageDataAt('commentTokens', 0).length) ? { label: 'Toggle Comment', action: () => ed.exec('toggleComment') } : null,   // (every language with comments, #6407)
             { label: 'Find…', action: () => ed.exec('findPersistent') },
+            sch || ed.readOnly() ? null : { label: 'Format Document', shortcut: 'Shift+Alt+F', action: () => ed.exec('formatDocument') },   // (#6536)
             // (C's, an assembly's, Python's, #6518)
             ed.symbols ? { label: 'Go to Definition', shortcut: 'F12', action: () => { ed.setCursor(at); ed.exec('gotoDefinition'); } } : null,
             ed.symbols ? { label: 'Go to Symbol…', shortcut: 'Ctrl+Shift+O', action: () => ed.exec('goToSymbol') } : null,

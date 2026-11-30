@@ -15,6 +15,7 @@ import { indentUnit } from '@codemirror/language';
 import { EDITOR_LANGS } from '/core/editor-langs.js';
 import { prefKey } from './prefs.js';
 import { scrollMarks } from './editor-marks.js';
+import { formatSource } from '/core/format-source.js';
 import { toolbarMenu, menuChoice, menuCheck } from './toolbar-menu.js';
 import { h } from './ui.js';
 
@@ -78,6 +79,13 @@ export function mountView(syntax) {
   return {
     extensions: [
       EditorState.allowMultipleSelections.of(true), rectangularSelection(), crosshairCursor(), scrollMarks,
+      // (Format Document's Shift+Alt+F by its key, not its character: a Mac's Option+Shift+F types one, #6536)
+      EditorView.domEventHandlers({ keydown: (e, v) => {
+        if (e.code !== 'KeyF' || !e.altKey || !e.shiftKey || e.ctrlKey || e.metaKey) return false;
+        e.preventDefault();
+        formatDocument(v, syntax, now.indent);
+        return true;
+      } }),
       ...KEYS.map((k) => parts[k].of(PARTS[k](now))),
     ],
     attach(v) { view = v; },
@@ -94,6 +102,23 @@ export function mountView(syntax) {
   };
 }
 
+/** Format Document (#6536, core/format-source.js, the MCP's format_file's): the editor's text (`view`, its language
+ *  `syntax`, its indentation `indent`) formatted in one undoable edit, line by line where its lines stay (the cursor
+ *  where it was); whether it changed. */
+export function formatDocument(view, syntax, indent) {
+  if (view.state.readOnly) return false;
+  const doc = view.state.doc, text = doc.toString(), out = formatSource(text, syntax, { indent });
+  if (out === text) return false;
+  const lines = out.replace(/\r?\n$/, '').split(/\r?\n/);
+  const same = lines.length === doc.lines || (lines.length === doc.lines - 1 && !doc.line(doc.lines).length);
+  const changes = same ? lines.flatMap((l, i) => (doc.line(i + 1).text === l ? [] : [{ from: doc.line(i + 1).from, to: doc.line(i + 1).to, insert: l }]))
+    : [{ from: 0, to: doc.length, insert: out }];
+  // (line by line: the file's last line end, when it had none)
+  if (same && !/\n$/.test(text) && /\n$/.test(out)) changes.push({ from: doc.length, insert: /\r\n$/.test(out) ? '\r\n' : '\n' });
+  view.dispatch({ changes, userEvent: 'input.format', scrollIntoView: true });
+  return true;
+}
+
 /** The text editor's ⋮ menu: its view's settings (editor: createEditor's, its viewSettings). */
 export function viewMenu(editor) {
   const s = editor.viewSettings, v = s.get();
@@ -106,5 +131,7 @@ export function viewMenu(editor) {
     menuCheck('Word Wrap', { checked: v.wrap, onChange: (wrap) => s.set({ wrap }) }),
     // (Go to Symbol…: C's, an assembly's, Python's, #6518)
     ...(editor.symbols ? [h('button', { type: 'button', class: 'tb-menu-item', onclick: () => editor.exec('goToSymbol') }, 'Go to Symbol…')] : []),
+    // (Format Document, #6536: not a read-only file's)
+    h('button', { type: 'button', class: 'tb-menu-item', 'data-format': '', onclick: () => editor.exec('formatDocument') }, 'Format Document'),
   ], { title: 'Indentation, whitespace and wrapping', btnClass: 'tb-btn' });
 }

@@ -28,7 +28,7 @@ import { exprShort, typeText } from '/core/type-text.js';
 import { genChain } from '/core/util.js';
 import { statusLine } from './status-line.js';
 import { editorLangOf, editorLangName } from '/core/editor-langs.js';
-import { mountView } from './editor-view.js';
+import { mountView, formatDocument } from './editor-view.js';
 import { wordsCompletion } from './editor-words.js';
 import { mountNav } from './editor-nav.js';
 import { hasSymbols } from '/core/source-symbols.js';
@@ -445,7 +445,8 @@ export function createEditor(container, { text = '', lang = 'verilog', path = ''
   // the editor's commands, by the names of the menus and buttons
   // (findToggle: the Find buttons, a second click closing the find bar, #1328)
   const COMMANDS = { undo, redo, selectAll, findPersistent: openSearchPanel, findToggle: v => (searchPanelOpen(v.state) ? closeSearchPanel(v) : openSearchPanel(v)),
-    replace: openSearchPanel, jumpToLine: gotoLinePanel, toggleComment, goToSymbol: () => nav.goToSymbol(), gotoDefinition: () => gotoDef(getCursor()) };
+    replace: openSearchPanel, jumpToLine: gotoLinePanel, toggleComment, goToSymbol: () => nav.goToSymbol(), gotoDefinition: () => gotoDef(getCursor()),
+    formatDocument: v => formatDocument(v, status.syntax, viewSettings.get().indent) };   // (#6536)
 
   return {
     view,

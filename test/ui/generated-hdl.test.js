@@ -101,7 +101,7 @@ uiTest('#1176 a module written in HDL stays editable; converted to a schematic w
   assert.equal(await page.eval(() => window.Silinx.active.editor.readOnly()), false);
   assert.equal(await banner(page), null);
   assert.deepEqual(await barButtons(page), ['Find (Ctrl+F)', 'Language Templates', 'Check Syntax of this file', M]);   // (no Undo / Redo of its own, #2514)
-  assert.deepEqual(await editorMenu(page), ['Undo', 'Redo', 'Cut', 'Copy', 'Paste', 'Select All', 'Toggle Comment', 'Find…', 'Rename Symbol…F2', 'Quick Fix…Ctrl+.',
+  assert.deepEqual(await editorMenu(page), ['Undo', 'Redo', 'Cut', 'Copy', 'Paste', 'Select All', 'Toggle Comment', 'Find…', 'Format DocumentShift+Alt+F', 'Rename Symbol…F2', 'Quick Fix…Ctrl+.',
     'Language Templates▸', 'Device Primitives▸', 'Instantiate module▸', 'Check Syntax']);
   // typed, then saved
   await page.click(`${D} .cm-content`);
