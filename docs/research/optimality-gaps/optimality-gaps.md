@@ -827,7 +827,7 @@ At the RTL/netlist level, the ASIC literature leads: Barboza et al. [@barboza201
 
 ### 6.8 Congestion and routability prediction
 
-From HLS: Zhao et al. [@zhao2019congestion] trace post-route congestion back to IR operations and predict vertical and horizontal congestion with **6.71 % and 10.05 % error** (abstract) using GBRT; the body reports MAE of 9.59 % / 14.54 % / 9.70 % (vertical / horizontal / average) after filtering, on a different evaluation set **[T, arXiv:1905.03852 Table IV]** — the two pairs of numbers are not explained as the same metric in the text we read, enabling source-level hotspot feedback. From placement: Maarouf et al. [@maarouf2018congestion] and Martin et al. [@martin2021effective] predict FPGA routing utilisation during placement with classical ML; Yu and Zhang [@yu2019painting] and Alawieh et al. [@alawieh2020gan] treat placement as an image and forecast congestion maps with conditional GANs; Yu and Zhang report per-pixel accuracy of 43.3–74.9 % on unseen designs (VTR-type designs of 419–9,503 LUTs, Vivado) **[T, arXiv:1904.07077 Table 2]** — far from the ~10 % errors of scalar predictors, because a map is a much harder target; Alawieh et al.'s numbers are **[unverified]**; Goswami and Bhatia [@goswami2021congestion] use regression. Pistorius and Hutton [@pistorius2003placement] measure Rent exponents of placed FPGA designs to evaluate architectures. The MLCAD 2023 FPGA macro-placement contest made routability prediction the scoring loop of a placer **[unverified]**.
+From HLS: Zhao et al. [@zhao2019congestion] trace post-route congestion back to IR operations and predict vertical and horizontal congestion with **6.71 % and 10.05 % error** using GBRT — the abstract's figures are the *median* absolute errors of the filtered GBRT model; its mean absolute errors are 9.59 % / 14.54 % / 9.70 % (vertical / horizontal / average) [@zhao2019congestion, p. 4, Table IV] — enabling source-level hotspot feedback. From placement: Maarouf et al. [@maarouf2018congestion] and Martin et al. [@martin2021effective] predict FPGA routing utilisation during placement with classical ML; Yu and Zhang [@yu2019painting] and Alawieh et al. [@alawieh2020gan] treat placement as an image and forecast congestion maps with conditional GANs; Yu and Zhang report per-pixel accuracy of 43.3–74.9 % on unseen designs (VTR-type designs of 419–9,503 LUTs, Vivado) [@yu2019painting, p. 4, Table 2] — far from the ~10 % errors of scalar predictors, because a map is a much harder target; Alawieh et al.'s numbers are **[unverified]**; Goswami and Bhatia [@goswami2021congestion] use regression. Pistorius and Hutton [@pistorius2003placement] measure Rent exponents of placed FPGA designs to evaluate architectures. The MLCAD 2023 FPGA macro-placement contest made routability prediction the scoring loop of a placer **[unverified]**.
 
 ### 6.9 A-priori wirelength: Rent's rule
 
@@ -839,7 +839,7 @@ The theory predates ML by decades. Rent's rule (T = t·g^p) [@landman1971rent] r
 |---|---|---|---|---|---|---|---|
 | Dai et al. [@dai2018fast] | 2018 | LUT, FF, DSP, BRAM, clock | HLS report → post-impl. | Lasso/ANN/XGBoost, 87 features | 1,300 samples, 65 designs; Z-7020, A7-100T, K7-160T, V7-585T | HLS: 141.2 % LUT RAE (Z-7020); XGB: 3.7 % **[T, Tab. III]** | dataset released **[A]** |
 | Pyramid [@makrani2019pyramid] | 2019 | throughput, area, Fmax | HLS report → post-impl. | stacked ensemble | 90 benchmarks; A7/K7/V7, Vivado 2017.2 | 3.5–6.3 %; HLS 88.4–112.5 % res., 17.2–28.1 % timing **[T, Tab. I]** | none found |
-| Zhao et al. [@zhao2019congestion] | 2019 | routing congestion | HLS IR → post-route | GBRT, LR, ANN | Vivado HLS kernels | 6.71 % V / 10.05 % H (abstract); MAE 9.59/14.54 % **[T, Tab. IV]** | none found |
+| Zhao et al. [@zhao2019congestion] | 2019 | routing congestion | HLS IR → post-route | GBRT, LR, ANN | Vivado HLS kernels | MedAE 6.71 % V / 10.05 % H; MAE 9.59/14.54 % [@zhao2019congestion, p. 4, Table IV] | none found |
 | Ustun et al. [@ustun2020delay] | 2020 | operator delay | HLS IR → post-route | GNN (D-SAGE) | DSP-heavy datapaths | −72 % RMSE vs Vivado HLS **[A]** | code [unverified] |
 | IronMan [@wu2021ironman] | 2021 | resources, timing | IR → post-impl. | GNN + RL DSE | synthetic DFGs [unverified] | LUT MAPE 7.4–9.2 % vs HLS 92.2–122.4 % **[T]** | code |
 | Wu et al. [@wu2022gnnhls] | 2022 | resources, timing | IR → post-impl. | GNN benchmarking | synthetic + real DFG/CDFG | PNA-R LUT 4.02 % (DFG), 10.27 % (CDFG) **[T]** | dataset + code |
@@ -850,7 +850,7 @@ The theory predates ML by decades. Rent's rule (T = t·g^p) [@landman1971rent] r
 | PowerGear [@lin2022powergear] | 2022 | power | HLS graph + activity → on-board power | edge-centric GNN | PolyBench kernels | 3.60 % total, 8.81 % dynamic; Vivado 21.82 % **[T]** | code **[T, p. 1]** |
 | Maarouf et al. [@maarouf2018congestion] | 2018 | routing util. | placement → route | ML regression | UltraScale (ISPD 2016 set) [unverified] | [unverified] | none found |
 | Alawieh et al. [@alawieh2020gan] | 2020 | congestion map | placement → route | cGAN | large Xilinx FPGAs | [unverified] | none found |
-| Yu & Zhang [@yu2019painting] | 2019 | congestion map | placement → route | cGAN | 8 designs, 200 placements each, Vivado | per-pixel acc. 43.3–74.9 % (unseen design) **[T, Tab. 2]** | none found |
+| Yu & Zhang [@yu2019painting] | 2019 | congestion map | placement → route | cGAN | 8 designs, 200 placements each, Vivado | per-pixel acc. 43.3–74.9 % (unseen design) [@yu2019painting, p. 4, Table 2] | none found |
 | Fang [@fang2008rent] | 2008 | routing demand | architecture parameters → channel width | empirical analytic model | VPR/MCNC benchmarks | MAPE 6.2 % training, 5.8 % validation (fully flexible routing) **[T, p. 50, Tables 4.2–4.3]** | — |
 | LAMDA [@ustun2019lamda] | 2019 | timing | early stages → post-route | ML | Vivado | [unverified] | — |
 | DB4HLS [@ferretti2021db4hls] | 2021 | dataset | — | exhaustive DSE | >100,000 points, 39 MachSuite functions **[T, p. 1]**; Vivado HLS 2018.2, xczu9eg @10 ns **[A]** | — | MySQL DB |
@@ -870,7 +870,7 @@ Almost every work reports a point estimate and a mean error. Ensembles (Pyramid)
 1. HLS tools' resource reports are wrong by ~100 % RAE for LUT and FF and ~10–20 % for DSP and BRAM on 7-series parts [@dai2018fast] **[T]**; their timing estimates are wrong by 17–28 % [@makrani2019pyramid] **[T]**.
 2. Non-linear learned corrections from report features cut LUT/FF RAE to a few percent in-distribution [@dai2018fast] **[T]**.
 3. GNNs on the program graph can predict without running HLS, at 4–11 % MAPE in-distribution [@wu2022gnnhls; @gao2024hierarchical] **[T]**.
-4. Congestion is predictable from IR with ~7–15 % error [@zhao2019congestion] **[T]** and from placement images with GANs.
+4. Congestion is predictable from IR with ~7–15 % error [@zhao2019congestion, p. 4, Table IV] and from placement images with GANs.
 5. Rent's-rule models give principled a-priori wirelength distributions but not per-design accurate values.
 6. Errors are self-reported on the authors' own splits; we found no independent reproduction of any headline number above.
 
@@ -979,7 +979,7 @@ Two lessons recur. First, the honest baseline for recipe search is not `resyn2` 
 
 | Work | Venue | Method | Benchmark | Baseline | Result (fetched location) | Artifacts |
 |---|---|---|---|---|---|---|
-| AutoDSE [@sohrabizadeh2021autodse] | FPGA 2021 (DOI 10.1145/3431920.3439464) | bottleneck-guided search, no ML | Merlin kernels | expert, BO, GA | **[unverified: not fetched]** | code |
+| AutoDSE [@sohrabizadeh2021autodse] | FPGA 2021 (DOI 10.1145/3431920.3439464) | bottleneck-guided coordinate search, no ML | MachSuite, Rodinia (Merlin) | manual Merlin pragmas; S2FA, lattice-traversing DSE, GP-based BO | 19.9× over one CPU core and 0.93× the manual designs (geomean, 1.1 h) [@sohrabizadeh2021autodse, p. 18]; 3.6× / 4.3× / 17.9× over S2FA / lattice / BO [@sohrabizadeh2021autodse, p. 19, Table 5] | code |
 | GNN-DSE [@sohrabizadeh2022gnndse] | DAC 2022 (DOI 10.1145/3489517.3530409) | GNN + MLP surrogate on a program graph, then search; database seeded by AutoDSE | MachSuite / Polybench | AutoDSE | DSE speedups of 18×/26×/350× on gesummv/bicg/2mm, kernels not in the training set (arXiv:2111.08848, Sec. 5, l. 663 and Fig. 11) | code |
 | Ferretti et al. [@ferretti2022gnnhls] | TODAES 2022 | GNN for HLS DSE | MachSuite (23 functions, db4hls) | DeepSets | MAPE 2.7 % vs 15.4 % (arXiv:2111.14767 v1, p. 8); fine-tuned ADRS 0.20 vs 0.45 (p. 9) | — |
 | HLSyn [@bai2023hlsyn] | NeurIPS Datasets & Benchmarks 2023 | benchmark | — | — | **[unverified: not fetched]** | data |
@@ -1410,7 +1410,7 @@ Snowballing: references of [@oppermann2019exact] §3 (related work), [@dai2018sd
 - Full texts read (PDF, pdftotext): 10 — Dai et al. 2018 (SDS), Dai & Zhang 2019 (SDS+), Oppermann et al. 2016
   (CASES) and 2019 (TRETS), Guo et al. 2021 (AutoBridge), Ye et al. 2024 (ISDC), Ye et al. 2022 (ScaleHLS, arXiv),
   Cheng et al. 2020, Josipović et al. 2021 (CSM), Xu et al. 2026 (arXiv). Copies in `fetched-hls/`. Second pass: TAPA 2023
-  (arXiv:2209.02663 v1).
+  (arXiv:2209.02663 v1). Third pass (local PDF): chi2021tapa (arXiv:2009.11389 v2).
 - Metadata only (paywalled or not retrieved): the remaining 32, including Paulin & Knight 1989, Hwang et al. 1991,
   Cong & Zhang 2006, Canis et al. 2014, Huang et al. 1990, Kurdahi & Parker 1987, Rau 1996, Eichenberger & Davidson
   1997, Altman & Gao 1998, Kuchcinski 2003, Tan et al. 2015, Zheng et al. 2014, Li et al. 2015, Sittel et al. 2018,
@@ -1553,7 +1553,7 @@ Inclusion: FPGA routing algorithms, exact formulations, convergence/quality stud
 
 **No independent reproduction** of any headline number was found.
 
-**Third pass (local PDFs):** read in full: makrani2019pyramid, lin2022powergear, fang2008rent (a University of Toronto MASc thesis by Wei Mark Fang, not an FPGA 2008 paper: bib corrected). The PDF supplied for amd2024vitis was another paper (HLSPilot), so its wording stays [unverified].
+**Third pass (local PDFs):** read in full: makrani2019pyramid, lin2022powergear, zhao2019congestion (arXiv:1905.03852 v1; the abstract's 6.71 % / 10.05 % are Table IV's MedAE), yu2019painting (arXiv:1904.07077 v1), sohrabizadeh2021autodse (arXiv:2009.14381 v2, the extended version; the FPGA 2021 metadata not checked against it), fang2008rent (a University of Toronto MASc thesis by Wei Mark Fang, not an FPGA 2008 paper: bib corrected). The PDF supplied for amd2024vitis was another paper (HLSPilot), so its wording stays [unverified].
 
 ### A.6 Machine learning applied to EDA optimisation: claims, baselines and optimality gaps (§7)
 
@@ -1566,8 +1566,8 @@ Inclusion: FPGA routing algorithms, exact formulations, convergence/quality stud
 - Full texts: 28 arXiv PDFs in fetched-ml/, converted with `pdftotext -layout` and read with grep and sed. Each number in ml.md cites the arXiv ID and its section, table or line in that text.
 - Unreachable (left [unverified] with the reason): the Nature 2021 article and the 2024 addendum (paywall; the arXiv preprint was used instead); RLPlace, Yu 2018, LSOracle, HARP (paywalled, no preprint found); AutoDSE, HLSyn (not fetched); the MLCAD contest and Vivado's ML strategies (not fetched); the press coverage.
 - Fetched but not transcribed: the per-design tables of Cheng et al., BOiLS, ProgSG, RTLCoder, CodeV, CodeV-R1, RTLRewriter and HLSPilot.
-- Counts: 49 references; 20 marked [unverified] or [not transcribed]; about 30 quantitative or quoted claims anchored to a fetched location.
-- Read in full (second pass, local PDFs): chowdhury2023bullseye (arXiv:2204.02368 v1), neto2022flowtune (arXiv:2202.07721 v2), ferretti2022gnnhls (arXiv:2111.14767 v1), geng2024efficientplace (ICML 2024), lu2024rtllm (arXiv:2308.05345 v3). The PDFs supplied for amd2023ug904 and nyt2022google were other documents (a thesis; Markov's arXiv paper), so those stay [unverified]; markov2024cacm's PDF is the arXiv version, so the CACM metadata is not checked.
+- Counts: 49 references; 19 marked [unverified] or [not transcribed]; about 30 quantitative or quoted claims anchored to a fetched location.
+- Read in full (second pass, local PDFs): chowdhury2023bullseye (arXiv:2204.02368 v1), neto2022flowtune (arXiv:2202.07721 v2), ferretti2022gnnhls (arXiv:2111.14767 v1), geng2024efficientplace (ICML 2024), lu2024rtllm (arXiv:2308.05345 v3), sohrabizadeh2021autodse (arXiv:2009.14381 v2, the extended version of the FPGA 2021 paper). The PDFs supplied for amd2023ug904 and nyt2022google were other documents (a thesis; Markov's arXiv paper), so those stay [unverified]; markov2024cacm's PDF is the arXiv version, so the CACM metadata is not checked.
 
 ### A.7 Equivalence and correctness of optimisations: the cost of proving aggressive transformations correct (§8)
 
