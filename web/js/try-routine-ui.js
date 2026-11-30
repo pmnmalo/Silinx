@@ -13,9 +13,9 @@ import { parseRegisters, routinesOf, tryRoutine } from '/core/try-routine.js';
 // the processor board of the file `path`'s node (its folder's), or null
 const boardOf = path => shownSystem()?.system?.nodes.find(n => mcuBoard(n.board) && relInNode(path, n.id) != null)?.board ?? null;
 
-// the Try it panel of the editor document `d` (its element `el`, its file `path`) opened, or closed when it is; `btn` its
-// button
-async function toggleTryRoutine(d, el, path, btn) {
+/** The Try it panel of the editor document `d` (its element `el`, its file `path`) opened, or closed when it is; `btn` its
+ *  button (web/js/try-routine-button.js). */
+export async function toggleTryRoutine(d, el, path, btn) {
   if (d.tryPanel) { d.tryPanel.remove(); d.tryPanel = null; btn?.classList.remove('active'); return; }
   const board = boardOf(path);
   if (!board) { logError(`Try it: ${path} is in no processor node's folder`); return; }
@@ -58,6 +58,3 @@ async function toggleTryRoutine(d, el, path, btn) {
   pick.focus();
 }
 
-/** The code editor's Try it button of the document `d` (its element `el`, its file `path`): its panel opened or closed. */
-export const tryButton = (d, el, path) => h('button', { class: 'btn try-routine-btn', style: { minWidth: '0' }, title: 'Try it: call a routine of this program with its input registers, see what it did',
-  onclick: e => toggleTryRoutine(d, el, path, e.currentTarget) }, 'Try it');
