@@ -16,13 +16,15 @@
 //     "behaviour": { "kind": "drawn" }                                  drawn only, or
 //     "behaviour": { "kind": "table", "delay": 20, "inputs": ["A", "B", "C"], "outputs": ["Y"],
 //                    "rows": [["11-", "1"], ["1-1", "1"], ["-11", "1"], ["0-0", "0"], ["00-", "0"], ["-00", "0"]] } }
+//     or a state machine ("kind": "fsm") or a module of HDL ("kind": "hdl"), #6394 phase 2: core/part-check-logic.js
 // Nothing else: a key not listed is refused by its name, each value matched to its grammar, the drawing rebuilt from an
 // allow-list (core/skin-svg.js, as a skin's), the sizes bounded. A truth table covers every combination of its inputs
-// (- in a row: either level), once: two rows that overlap give the same outputs. A part with a table is a chip: a DIP,
-// one VCC and one GND pin, its family said. No Node or DOM API.
+// (- in a row: either level), once: two rows that overlap give the same outputs. A part that behaves (a table, a state
+// machine, a module of HDL) is a chip: a DIP, one VCC and one GND pin, an output, its family said. No Node or DOM API.
 
 import { cleanSvg, SkinSvgError } from './skin-svg.js';
 import { breaksHdl } from './reserved.js';
+import { fsmOf, hdlOf, LogicError } from './part-check-logic.js';
 
 export const PART_FORMAT = 'silinx-part';
 export const PART_VERSION = 1;
@@ -32,7 +34,9 @@ export const PART_EXT = '.silinx-part.json';
 export const PART_LIMITS = Object.freeze({ bytes: 65536, pins: 64, name: 60, number: 32, text: 300, category: 30, inputs: 10, outputs: 16, rows: 1024, delay: 1000 });
 const PIN_DIRS = Object.freeze(['in', 'out', 'inout', 'vcc', 'gnd', 'passive', 'nc']);
 const FAMILIES = Object.freeze(['ttl', 'cmos']);
-const BEHAVIOURS = Object.freeze(['drawn', 'table']);
+const BEHAVIOURS = Object.freeze(['drawn', 'table', 'fsm', 'hdl']);
+// (what a behaving part is called in the reasons)
+const WHAT = { table: 'a table', fsm: 'a state machine', hdl: 'a module of HDL' };
 
 export class PartError extends Error {}
 const fail = (msg) => { throw new PartError(msg); };
@@ -101,9 +105,8 @@ function pinsOf(list, fp) {
 // a row's inputs as the combinations they match: [mask of its 0 and 1 places, their levels]
 const matchOf = (s) => [...s].reduce(([m, v], c, k) => (c === '-' ? [m, v] : [m | (1 << k), v | (c === '1' ? 1 << k : 0)]), [0, 0]);
 
-function tableOf(b, pins, family) {
+function tableOf(b, pins) {
   only(b, ['kind', 'delay', 'inputs', 'outputs', 'rows'], '"behaviour"');
-  if (!family) fail('a part with a table says its "family" (ttl or cmos): how its inputs read a floating pin');
   if (!Number.isInteger(b.delay) || b.delay < 0 || b.delay > PART_LIMITS.delay) fail(`"behaviour.delay" is not a whole number of nanoseconds from 0 to ${PART_LIMITS.delay}`);
   const byName = new Map(pins.map((p) => [p.name, p]));
   const names = (list, dir, max, where) => {
@@ -185,14 +188,21 @@ export function checkPart(m) {
   if (!plainObject(b) || !BEHAVIOURS.includes(b.kind)) fail(`"behaviour" is not an object whose "kind" is one of ${BEHAVIOURS.join(', ')}`);
   if (b.kind === 'drawn') { only(b, ['kind'], '"behaviour"'); part.behaviour = { kind: 'drawn' }; }
   else {
-    if (fp.kind !== 'dip') fail('a part with a table is a chip: its footprint a DIP');
-    for (const dir of ['vcc', 'gnd']) if (part.pins.filter((p) => p.dir === dir).length !== 1) fail(`a part with a table has one ${dir} pin`);
+    // (a part that behaves is a chip, #6394: a DIP, powered, its pins its ports)
+    const what = WHAT[b.kind];
+    if (fp.kind !== 'dip') fail(`a part with ${what} is a chip: its footprint a DIP`);
+    for (const dir of ['vcc', 'gnd']) if (part.pins.filter((p) => p.dir === dir).length !== 1) fail(`a part with ${what} has one ${dir} pin`);
     const io = part.pins.find((p) => p.dir === 'inout');
-    if (io) fail(`a part with a table has no inout pin (its pin ${io.n}, ${io.name})`);
+    if (io) fail(`a part with ${what} has no inout pin (its pin ${io.n}, ${io.name})`);
     // (its ports, by its pins' names: none a reserved word of VHDL or Verilog, #4770)
     const bad = part.pins.find((p) => (p.dir === 'in' || p.dir === 'out' || p.dir === 'vcc' || p.dir === 'gnd') && (breaksHdl(pinPortName(p.name), 'vhdl') || breaksHdl(pinPortName(p.name), 'verilog')));
     if (bad) fail(`pin ${bad.n}'s name ${bad.name} is a reserved word of VHDL or Verilog`);
-    part.behaviour = tableOf(b, part.pins, part.family);
+    if (!part.family) fail(`a part with ${what} says its "family" (ttl or cmos): how its inputs read a floating pin`);
+    if (!part.pins.some((p) => p.dir === 'out')) fail(`a part with ${what} has an output pin`);
+    if (b.kind === 'table') part.behaviour = tableOf(b, part.pins);
+    else {
+      try { part.behaviour = b.kind === 'fsm' ? fsmOf(b, part.pins, PART_LIMITS.delay) : hdlOf(b, PART_LIMITS.delay); } catch (e) { if (e instanceof LogicError) fail(e.message); throw e; }
+    }
   }
   return deepFreeze(part);
 }
@@ -214,18 +224,23 @@ export function manifestOf(part) {
   m.pins = part.pins.map((p) => ({ n: p.n, name: p.name, dir: p.dir }));
   if (part.drawing) m.drawing = part.drawing;
   const b = part.behaviour;
-  m.behaviour = b.kind === 'drawn' ? { kind: 'drawn' } : { kind: 'table', delay: b.delay, inputs: [...b.inputs], outputs: [...b.outputs], rows: b.rows.map((r) => [...r]) };
+  // (only what the check wrote back: a copy of its plain values)
+  m.behaviour = JSON.parse(JSON.stringify(b));
   return m;
 }
 
-/** A checked part's file: its package as JSON (a key a line, a pin and a row of its table a line each), and its
- *  file's name. */
+// a value on one line, JSON's with a space after each comma and colon of its own (not those in its strings)
+const inline = (v) => (Array.isArray(v) ? `[${v.map(inline).join(', ')}]` : v && typeof v === 'object'
+  ? (Object.keys(v).length ? `{ ${Object.entries(v).map(([k, x]) => `${JSON.stringify(k)}: ${inline(x)}`).join(', ')} }` : '{}') : JSON.stringify(v));
+/** A checked part's file: its package as JSON (a key a line, a pin, a row of its table, a state and a transition a line
+ *  each), and its file's name. */
 export function partFile(part) {
   const m = manifestOf(part), J = JSON.stringify;
+  const list = (v, ind) => `[\n${v.map((x) => `${ind}  ${inline(x)}`).join(',\n')}\n${ind}]`;
   const value = (k, v) => {
-    if (k === 'pins') return `[\n${v.map((p) => `    ${J(p).replace(/,"/g, ', "').replace(/":/g, '": ').replace(/^\{/, '{ ').replace(/\}$/, ' }')}`).join(',\n')}\n  ]`;
+    if (k === 'pins') return list(v, '  ');
     if (k !== 'behaviour') return J(v);
-    const b = Object.entries(v).map(([bk, bv]) => `    ${J(bk)}: ${bk === 'rows' ? `[\n${bv.map((r) => `      ${J(r).replace(',', ', ')}`).join(',\n')}\n    ]` : Array.isArray(bv) ? J(bv).replace(/,/g, ', ') : J(bv)}`);
+    const b = Object.entries(v).map(([bk, bv]) => `    ${J(bk)}: ${['rows', 'states', 'transitions'].includes(bk) ? list(bv, '    ') : inline(bv)}`);
     return `{\n${b.join(',\n')}\n  }`;
   };
   return { name: `${part.id}${PART_EXT}`, text: `{\n${Object.entries(m).map(([k, v]) => `  ${J(k)}: ${value(k, v)}`).join(',\n')}\n}\n` };

@@ -20,12 +20,17 @@ function levelOf(v) {
   return v.v & 1n ? '1' : '0';
 }
 
+/** A part package's module's budgets (#6394): each run's time (ms: the simulator's deadline, checked in a process
+ *  that does not wait) and its events (a clock of its own, a process that never settles). */
+export const PACKAGE_BUDGET = Object.freeze({ ms: 50, steps: 100_000 });
+
 /**
  * The module `name` of the compiled library `lib` as a live model: { run(inputs) → outputs } ({ port: level }, the
  * ports in lower case), or { reason } when it cannot run (its elaboration's first error, a failure or a stop as it
- * starts). Each call makes a copy of its own.
+ * starts). Each call makes a copy of its own. `budget` ({ ms, steps }: a part package's, #6394): each run bounded, one
+ * past it stopped (its outputs X from then on, stopped() its reason).
  */
-export function liveModel(lib, name) {
+export function liveModel(lib, name, budget = null) {
   let design;
   try { design = elaborate(lib, name); } catch (e) { return { reason: e.message }; }
   const bad = (design.diags || []).find((d) => (d.severity || 'error') === 'error');
@@ -38,17 +43,27 @@ export function liveModel(lib, name) {
     const err = sim.log.filter((l) => l.kind === 'error' || l.kind === 'failure').map((l) => l.text);
     return err.length ? err.join('; ') : `its simulation stopped (${sim.finished})`;
   };
-  try { sim.run(MODEL_STEP_PS); } catch (e) { return { reason: e.message }; }
+  // (a run bounded by the budget: its deadline; past its events, the simulation stopped with the reason)
+  let over = null;
+  const step = (until) => {
+    if (!budget) return sim.run(until);
+    sim.deadline = Date.now() + budget.ms;
+    const r = sim.run(until, { maxSteps: budget.steps });
+    if (!sim.finished && sim.now < until) { over = `more than ${budget.steps} events in one step of ${MODEL_STEP_PS / 1000} ns`; sim.finished = 'budget'; }
+    return r;
+  };
+  try { step(MODEL_STEP_PS); } catch (e) { return { reason: e.message }; }
+  if (over) return { reason: over };
   if (failed()) return { reason: failed() };
   return {
     run(inputs) {
       for (const [port, level] of Object.entries(inputs)) { const p = ports.get(port); if (p?.dir === 'in') sim.force(p.sig, VAL[level] ?? VAL.X); }
-      if (!sim.finished) sim.run(sim.now + MODEL_STEP_PS);
+      if (!sim.finished) { try { step(sim.now + MODEL_STEP_PS); } catch (e) { over = e.message; sim.finished = 'budget'; } }
       const out = {};
       for (const [port, p] of ports) if (p.dir === 'out') out[port] = sim.finished ? 'X' : levelOf(p.sig.val);
       return out;
     },
-    stopped: failed,
+    stopped: () => over ?? failed(),
   };
 }
 
@@ -69,6 +84,9 @@ export function modelRunners(lib) {
 const cores = new Map();
 /** An IC written once in VHDL (#4397), its core run live: a part's own copy, { run(inputs) → outputs } or { reason }. */
 export function coreModel(d) {
-  if (!cores.has(d.type)) cores.set(d.type, compile([{ path: `${d.core.entity}.vhd`, text: d.core.vhdl }]));
-  return liveModel(cores.get(d.type), d.core.entity);
+  // (a part package's, #6394: its own type's text, compiled again when it changed; run within its budget)
+  const key = d.pkg ? `${d.type}:${d.pkg.sha256 ?? d.core.vhdl}` : d.type;
+  // (a package's core runs in its own language, #6394: d.core.live)
+  if (!cores.has(key)) cores.set(key, compile([{ path: `${d.core.entity}.${d.core.live === 'verilog' ? 'v' : 'vhd'}`, text: d.core.live ? d.core[d.core.live] : d.core.vhdl }]));
+  return liveModel(cores.get(key), d.core.entity, d.pkg ? PACKAGE_BUDGET : null);
 }

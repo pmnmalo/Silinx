@@ -106,7 +106,7 @@ test('#6394 a truth table: a chip (DIP, VCC, GND, family), its inputs and output
   refused({ ...base(), pins: [...base().pins, { n: 7, name: 'VDD', dir: 'vcc' }] }, 'a part with a table has one vcc pin');
   refused({ ...base(), pins: [...base().pins, { n: 6, name: 'IO', dir: 'inout' }] }, 'a part with a table has no inout pin (its pin 6, IO)');
   refused({ ...base(), family: undefined }, 'a part with a table says its "family" (ttl or cmos): how its inputs read a floating pin');
-  refused({ ...base(), behaviour: { kind: 'fsm' } }, '"behaviour" is not an object whose "kind" is one of drawn, table');
+  refused({ ...base(), behaviour: { kind: 'script' } }, '"behaviour" is not an object whose "kind" is one of drawn, table, fsm, hdl');
   refused({ ...base(), behaviour: { kind: 'drawn', rows: [] } }, '"behaviour" has "rows", which a part may not have');
   refused(T({ delay: -1 }), '"behaviour.delay" is not a whole number of nanoseconds from 0 to 1000');
   refused(T({ delay: 2.5 }), '"behaviour.delay" is not a whole number of nanoseconds from 0 to 1000');

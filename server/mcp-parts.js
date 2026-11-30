@@ -106,7 +106,7 @@ const INTO = { type: 'string', enum: ['project', 'library'], description: 'Into 
 export const PART_TOOLS = [
   {
     name: 'new_part', title: 'New part package',
-    description: 'Make a new circuit part with its own behaviour, as the circuit editor\'s New Part…: a part package (data only, never code: drawn only, or a truth table that is simulated and in the circuit\'s HDL), checked and written into the project\'s parts/<id>.silinx-part.json or your library. An id there already is refused (edit_part changes it).',
+    description: 'Make a new circuit part with its own behaviour, as the circuit editor\'s New Part…: a part package (data, never the page\'s code: drawn only, a truth table, a state machine or a module of HDL run in Silinx\'s simulator), checked and written into the project\'s parts/<id>.silinx-part.json or your library. An id there already is refused (edit_part changes it).',
     inputSchema: { type: 'object', properties: { project: PROJECT, into: INTO, package: PACKAGE }, required: ['package'], additionalProperties: false },
     annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false },
     async run({ project: name, into: i, package: pkg }) {

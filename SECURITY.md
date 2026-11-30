@@ -426,11 +426,23 @@ comes from: a file the user picks, the user's library, a project's `parts/` fold
 
 What a part cannot do:
 
-- **Run code:** it holds no script, no expression and no module of code. Its behaviour is one of a closed set: drawn
-  only (its pins drive nothing), or a truth table of 0s and 1s (`-` for either), at most 10 inputs and 1024 rows,
-  covering every combination once. Silinx simulates the table by looking it up (`core/part-package.js`) and writes the
-  circuit's VHDL and Verilog for it from those 0s and 1s, so no text of the package reaches the generated HDL but its
-  pins' names, which must be plain names (letters, digits, single underscores; no reserved word of VHDL or Verilog).
+- **Run code on the computer:** it holds no script and no code of the page's or the server's. Its behaviour is one of a
+  closed set: drawn only (its pins drive nothing); a truth table of 0s and 1s (`-` for either), at most 10 inputs and
+  1024 rows, covering every combination once, which Silinx looks up (`core/part-package.js`) and writes the circuit's
+  VHDL and Verilog for from those 0s and 1s; a state machine, whose conditions are parsed and written again by Silinx's
+  FSM generator, never copied; or a module of HDL, which runs only in Silinx's own HDL simulator
+  (`packages/silinx-hdl`): no file system, no network, no host (`core/part-check-logic.js`, `core/part-logic.js`). Its
+  pins' and states' names must be plain names (letters, digits, single underscores; no reserved word of VHDL or
+  Verilog).
+- **Reach outside from its HDL, or hang the page or the server:** its source is read before it is compiled: a system
+  task but `$signed`, `$unsigned`, `$clog2` and `$bits` (`$system`, `$readmemh`, `$fopen`, `$finish`…), a directive but
+  `` `timescale `` (`` `include ``), VHDL's `file`, `textio` and `std.env`, a library but `ieee`, `std` and `work`, a
+  control or direction-override character refuse it, with the line. The simulator has no file but those it is given
+  (none) and no host call. Its module is compiled, its ports matched to the pins, then run through every combination
+  of its inputs before it is used, each step within a budget (`core/circuit-live-model.js` `PACKAGE_BUDGET`: 50 ms, the
+  simulator's deadline in a process that does not wait; 100 000 events, a clock of its own; the simulator's own limits
+  on loop iterations and delta cycles), the trial in 2 s: one that does not compile, settle or stop as a part's is
+  refused with its reason. In Try it, a step past the budget stops that part (its outputs X), not the page.
 - **Carry markup or reach another host:**
   - only the keys of the format are accepted (a key it has not, `__proto__` too, refuses the whole package), and each
     value must match its grammar;
@@ -455,7 +467,9 @@ link; either is checked again on every read. A part's drawing is shown as an ima
 and texts as text, and the console's lines that quote them take no button from them. The MCP's results that
 hold a package's texts are labelled untrusted (#6241).
 
-`test/part-check.test.js` tries hostile packages (a script, an event handler, `url()`, an entity, `foreignObject`, a
+`test/part-logic.test.js` tries hostile modules (`$system`, `$readmemh`, `$fopen`, `$finish`, `` `include ``, `textio`,
+`file`, `std.env`, another library, a loop that never ends, one under one combination of the inputs, a zero-delay loop, a
+clock of its own past the budget) and modules whose ports are not the pins; `test/part-check.test.js` tries hostile packages (a script, an event handler, `url()`, an entity, `foreignObject`, a
 link, an image, a style, a name that is HTML, a datasheet that is not `https:`, a key the format has not, a huge file, a
 table that overlaps itself or leaves a combination out), each refused with its exact reason;
 `test/part-library.test.js` and `test/mcp-parts.test.js` check that a refused part writes nothing.

@@ -26,6 +26,7 @@ const renamed = (text, from, to) => text.replace(new RegExp(`\\b${from}\\b`, 'g'
 // (each core translated once: its Verilog, its header's comment lines left out)
 const translated = new Map();
 function coreVerilog(d) {
+  if (d.core.verilog) return d.core.verilog;   // (a part package's, #6394: its own, or translated as it was read)
   if (!translated.has(d.type)) {
     const r = translateSource(d.core.vhdl, { path: `${d.core.entity}.vhd`, to: 'verilog' });
     if (!r.ok) throw new Error(`${d.type}'s core cannot be translated to Verilog: ${r.errors.map((e) => `line ${e.line}: ${e.message}`).join('; ')}`);
