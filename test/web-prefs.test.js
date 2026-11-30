@@ -71,6 +71,7 @@ test('the constants that name the settings\' keys are made by prefKey', () => {
   assert.match(src('ui.js'), /setItem\(prefKey\(storageKey\),/);
   assert.match(src('viewers.js'), /getItem\(prefKey\(ENGINE_KEY\)\)/);
   assert.match(src('view-state.js'), /const VIEW_KEY = name => prefKey\(`silinx\.view\.\$\{name\}`\);/);
+  assert.match(src('editor-view.js'), /const EDITOR_VIEW_KEY = syntax => prefKey\(`silinx\.editor\.\$\{syntax\}\.view`\);/);   // (the text editor's view, #6468)
   assert.match(src('doc-cursor.js'), /const CURSOR_KEY = project => prefKey\(`silinx\.cursor\.\$\{project\}`\);/);   // (#1299)
   // index.html's early script: the interface, the theme and the drawer under the same keys
   const html = fs.readFileSync(path.join(ROOT, 'web/index.html'), 'utf8');
