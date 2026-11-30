@@ -48,7 +48,7 @@ export function shownTexts(parts, defOf, level) {
 }
 
 // a step's outputs from the levels of its inputs (by pin name and bit name): a function of the part's behaviour
-function stepper(part, core) {
+export function stepper(part, core) {
   const b = part.behaviour, ins = part.pins.filter((p) => p.dir === 'in'), outs = part.pins.filter((p) => p.dir === 'out');
   if (b.kind === 'table') return (lv) => { const o = tableOutputs(b, b.inputs.map((x) => lv[x] ?? '0')); return Object.fromEntries(b.outputs.map((x, k) => [x, o[k]])); };
   if (b.kind === 'drawn') return (lv) => Object.fromEntries((part.bits ?? []).filter((x) => x.pin).map((x) => [x.pin, lv[x.name] ?? '0']));

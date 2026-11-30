@@ -51,7 +51,7 @@ test('#6394 the table\'s rows and delay; drawn only and a table again; the footp
   assert.deepEqual(draftProblems(drawn), []);
   const again = setBehaviourKind(drawn, 'table');
   assert.deepEqual(again.behaviour, { kind: 'table', delay: 10, inputs: ['A', 'B'], outputs: ['Y'], rows: [['--', '0']] });
-  assert.throws(() => setBehaviourKind(d, 'fsm'), { message: 'no behaviour fsm in the editor yet' });
+  assert.throws(() => setBehaviourKind(d, 'spice'), { message: 'no behaviour spice' });
   const small = setFootprint(d, 'DIP-4_W7.62mm');
   assert.deepEqual(small.pins.map((p) => p.n), [1, 2, 4]);
   assert.deepEqual(small.behaviour.outputs, [], 'its output pin 5 gone: no output');

@@ -130,7 +130,7 @@ test('#3539 the label scan reaches toasts, dialogs, plain elements, textContent 
 
 test('every UI label in the web/js sources has a Portuguese translation', () => {
   // the same in both languages: names, codes, abbreviations
-  const SAME = new Set(['work', 'iMPACT', 'OK', 'Footprint', 'MSB', 'LSB', 'Bitstream', 'labels', 'Slew', 'Pull', 'Case', 'Flip-Flops', 'VHDL', 'Verilog', 'ISim', 'Bidir',
+  const SAME = new Set(['work', 'iMPACT', 'OK', 'Footprint', 'Reset', 'MSB', 'LSB', 'Bitstream', 'labels', 'Slew', 'Pull', 'Case', 'Flip-Flops', 'VHDL', 'Verilog', 'ISim', 'Bidir',
     'schematic' /* default architecture name */, 'iMPACT — Boundary Scan', 'Interface' /* the same word in Portuguese */, 'Silinx' /* the Silinx interface: a proper name, #2451 */, 'AMD Vivado' /* a product's name, #1649 */,
     'bypass' /* iMPACT's device in bypass, as ISE writes it */, 'Quine-McCluskey' /* an algorithm's name, #3939 */, 'Web Serial…' /* the browser's API's name, #5448 */]);
   const labels = sourceLabels();

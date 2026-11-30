@@ -6,6 +6,8 @@
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 import { setupUi, uiTest, makeProject, readWs } from './harness.js';
 import { newCircuit } from '../../core/circuit.js';
 
@@ -164,4 +166,73 @@ uiTest('#6394 the Part editor\'s bits and tests: an LED and a switch placed by t
   assert.equal(await page.eval((d) => document.querySelector(`${d} .part-tests h3`).textContent, D), 'Testes');
   await page.eval(async () => { (await import('/js/i18n.js')).setLanguage('en'); });
   assert.deepEqual(page.console.filter((c2) => c2.type === 'warning' || c2.type === 'warn' || c2.type === 'error').map((c2) => c2.text), []);
+}, { timeout: 180000 });
+
+// a chip of a toggle's pins (#6394 phase 4c): CLK, RST, T in; Q out
+const CHIP = { format: 'silinx-part', version: 1, id: 'tg', name: 'Toggle', number: 'TG1', footprint: 'DIP-8_W7.62mm', family: 'ttl',
+  pins: [{ n: 1, name: 'CLK', dir: 'in' }, { n: 2, name: 'RST', dir: 'in' }, { n: 3, name: 'T', dir: 'in' }, { n: 4, name: 'GND', dir: 'gnd' }, { n: 5, name: 'Q', dir: 'out' }, { n: 8, name: 'VCC', dir: 'vcc' }],
+  behaviour: { kind: 'drawn' } };
+const TG = 'parts/tg.silinx-part.json';
+
+uiTest('#6394 the Part editor\'s state machine and module of HDL: built, its deeper check, tried; a drawing imported; Portuguese', E, async (page) => {
+  await makeProject(env, { name: 'PartLogic', top: '', files: { [TG]: JSON.stringify(CHIP, null, 2) } });
+  await page.setViewport(1440, 900);
+  await page.openProject('PartLogic');
+  await page.eval((p) => window.SilinxApp.openFile(p), TG);
+  await page.waitFor((d) => document.querySelector(`${d} .part-pin`), [D], { what: 'the Part editor' });
+  // a state machine: its clock and reset found by their names, two states; the toggle built
+  await setField(page, '.part-kind', 'fsm');
+  assert.deepEqual(await page.eval((d) => [document.querySelector(`${d} .part-fsm-clock`).value, document.querySelector(`${d} .part-fsm-reset`).value, [...document.querySelectorAll(`${d} .part-state-name`)].map((i) => i.value)], D), ['CLK', 'RST', ['S0', 'S1']]);
+  await setField(page, '.part-state[data-state="1"] .part-state-out', 'Q=1');
+  await page.click(`${D} .part-tr-add`);
+  await setField(page, '.part-transition[data-transition="0"] .part-tr-cond', 'T');
+  await page.click(`${D} .part-tr-add`);
+  await setField(page, '.part-transition[data-transition="1"] .part-tr-from', 'S1');
+  await setField(page, '.part-transition[data-transition="1"] .part-tr-to', 'S0');
+  await setField(page, '.part-transition[data-transition="1"] .part-tr-cond', 'T');
+  assert.deepEqual(await page.eval(() => window.Silinx.active.partEditor.getModel().behaviour.transitions), [{ from: 'S0', to: 'S1', cond: 'T' }, { from: 'S1', to: 'S0', cond: 'T' }]);
+  // a condition that names no input: the deeper check's error (its FSM's) in the console
+  await setField(page, '.part-transition[data-transition="0"] .part-tr-cond', 'T & NOPE');
+  await page.waitFor(() => /its state machine: /.test(window.__console()), [], { what: 'the deeper check\'s error' });
+  await setField(page, '.part-transition[data-transition="0"] .part-tr-cond', 'T');
+  // Try it: T high, the clock clicked low then high: Q toggles; the reset first
+  const level = (n) => page.eval((d, x) => (/lv-(\w)/.exec(document.querySelector(`${d} .part-pin[data-pin="${x}"]`).getAttribute('class')) ?? [])[1] ?? null, D, n);
+  const clickPin = async (n) => { await page.click(`${D} .part-pin[data-pin="${n}"] circle`); };
+  await page.click(`${D} .part-try`);
+  await page.waitFor((d) => document.querySelector(d).classList.contains('part-trying'), [D], { what: 'trying it' });
+  assert.deepEqual([await level(1), await level(5)], ['0', '0']);
+  await clickPin(2); await clickPin(1); await clickPin(1); await clickPin(2);   // (reset: a clock with RST high)
+  await clickPin(3);   // (T high)
+  await clickPin(1);   // (the clock high: toggled)
+  await page.waitFor((d) => /lv-1/.test(document.querySelector(`${d} .part-pin[data-pin="5"]`).getAttribute('class')), [D], { what: 'Q toggled to 1' });
+  await page.click(`${D} .part-try`);
+  // a module of HDL: its source made of the pins, checked and run
+  await setField(page, '.part-kind', 'hdl');
+  assert.match(await page.eval((d) => document.querySelector(`${d} .part-hdl-source`).value, D), /^module tg\(input clk, input rst, input t, output q\);$/m);
+  await setField(page, '.part-hdl-source', 'module tg(input clk, input rst, input t, output q);\n  assign q = t;\nendmodule\n');
+  await page.click(`${D} .part-try`);
+  await page.waitFor((d) => document.querySelector(d).classList.contains('part-trying'), [D], { what: 'trying the module' });
+  await clickPin(3);
+  await page.waitFor((d) => /lv-1/.test(document.querySelector(`${d} .part-pin[data-pin="5"]`).getAttribute('class')), [D], { what: 'Q follows T' });
+  await page.click(`${D} .part-try`);
+  // a module that calls $system: refused by the check, said
+  await setField(page, '.part-hdl-source', 'module tg(input clk, input rst, input t, output q);\n  initial $system("x");\n  assign q = t;\nendmodule\n');
+  await page.waitFor(() => /its line 2 calls \$system/.test(window.__console()), [], { what: 'the refusal said' });
+  // a drawing imported: rebuilt, shown as an image; a hostile one refused
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'silinx-part-draw-'));
+  const put = (name, text) => { const f = path.join(dir, name); fs.writeFileSync(f, text); return f; };
+  await setField(page, '.part-hdl-source', 'module tg(input clk, input rst, input t, output q);\n  assign q = t;\nendmodule\n');
+  await page.setFiles(`${D} input[data-field=part-drawing-file]`, [put('body.svg', '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 20"><rect width="40" height="20" fill="#224466"/></svg>')]);
+  await page.waitFor((d) => document.querySelector(`${d} image.part-drawing`), [D], { what: 'the drawing shown' });
+  assert.match(await page.eval((d) => document.querySelector(`${d} image.part-drawing`).getAttribute('href'), D), /^data:image\/svg\+xml,%3Csvg/);
+  await page.setFiles(`${D} input[data-field=part-drawing-file]`, [put('evil.svg', '<svg xmlns="http://www.w3.org/2000/svg" onload="window.__pwned=1"/>')]);
+  await page.waitFor(() => /"drawing": <svg> has an attribute onload/.test(window.__console()), [], { what: 'the hostile drawing refused' });
+  assert.equal(await page.eval((d) => document.querySelectorAll(`${d} image.part-drawing`).length, D), 0, 'not shown');
+  assert.equal(await page.eval(() => window.__pwned ?? null), null);
+  fs.rmSync(dir, { recursive: true, force: true });
+  // in Portuguese
+  await page.eval(async () => { (await import('/js/i18n.js')).setLanguage('pt'); });
+  await page.waitFor((d) => [...document.querySelectorAll(`${d} .part-kind option`)].some((o) => o.textContent === 'Máquina de estados'), [D], { what: 'Portuguese' });
+  await page.eval(async () => { (await import('/js/i18n.js')).setLanguage('en'); });
+  assert.deepEqual(page.console.filter((c) => c.type === 'warning' || c.type === 'warn' || c.type === 'error').map((c) => c.text), []);
 }, { timeout: 180000 });

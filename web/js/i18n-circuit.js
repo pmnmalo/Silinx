@@ -84,6 +84,16 @@ export const CIRCUIT_PT = {
   'Part package': 'Pacote da peça', 'Revision': 'Revisão',
   // the Part editor (#6394 phase 4)
   'Identity': 'Identificação', 'Category': 'Categoria',
+  // the Part editor's state machine, module, drawing, Try it (#6394 phase 4c)
+  'Reset active': 'Reset ativo', 'Reset is': 'O reset é',
+  'State machine': 'Máquina de estados', 'Module of HDL': 'Módulo de HDL', 'Enumeration': 'Enumeração', 'Synchronous': 'Síncrono', 'Asynchronous': 'Assíncrono', 'Low': 'Baixo',
+  '+ Transition': '+ Transição', 'Import Drawing…': 'Importar desenho…', 'Remove Drawing': 'Remover desenho',
+  'Try the part alone: click an input pin to change its level, its outputs show theirs': 'Experimentar a peça sozinha: clique num pino de entrada para mudar o seu nível; as saídas mostram o seu',
+  'Its body seen from above: an SVG of shapes only (no text, image, script or link), at most 16 KB': 'O seu corpo visto de cima: um SVG só de formas (sem texto, imagem, script nem ligação), no máximo 16 KB',
+  'Its body drawn plain again': 'O seu corpo desenhado simples outra vez', 'Remove this state and its transitions': 'Remover este estado e as suas transições',
+  'Remove this transition': 'Remover esta transição', 'Add a state, its outputs as the first one\'s': 'Acrescentar um estado, com as saídas do primeiro',
+  'Add a transition from the first state to the second': 'Acrescentar uma transição do primeiro estado para o segundo',
+  'The module\'s text: its ports the pins\' names in lower case, one bit each': 'O texto do módulo: as suas portas são os nomes dos pinos em minúsculas, um bit cada',
   // the Part editor's bits and tests (#6394 phase 4b)
   'Remove this bit from the part': 'Remover este bit da peça', 'Remove this step': 'Remover este passo', 'Remove Bit': 'Remover bit',
   'Add a step: the inputs it sets, then the outputs it expects (A=1 B=0)': 'Acrescentar um passo: as entradas que põe e as saídas que espera (A=1 B=0)',
@@ -395,6 +405,9 @@ export const CIRCUIT_PT_PATTERNS = [
   // (the Part editor, #6394 phase 4)
   [/^Pin (\d+)$/, 'Pino $1'],
   [/^Segment ([a-g])$/, 'Segmento $1'],
+  [/^(\w+\.silinx-part\.json): it cannot be tried: (.+)$/s, '$1: não pode ser experimentada: $2'],
+  [/^(\w+\.silinx-part\.json): it stopped: (.+)$/s, '$1: parou: $2'],
+  [/^(\w+\.silinx-part\.json): the drawing '(.+)' is over 16 KB$/, "$1: o desenho '$2' tem mais de 16 KB"],
   [/^Add (an LED|a display|a slide switch|a button|a text|a potentiometer): click its place on the part$/, (m, w) => `Acrescentar ${{ 'an LED': 'um LED', 'a display': 'um mostrador', 'a slide switch': 'um interruptor deslizante', 'a button': 'um botão', 'a text': 'um texto', 'a potentiometer': 'um potenciómetro' }[w]}: clique no seu lugar na peça`],
   [/^The project has a part (\w+) already\.$/, 'O projeto já tem uma peça $1.'],
   [/^The part was not made: (.+)\.$/s, 'A peça não foi criada: $1.'],
