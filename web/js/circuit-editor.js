@@ -48,6 +48,7 @@ export function mountCircuitEditor(container, opts = {}) {
   let tool = 'select';                  // select | wire | cable | place:<type>
   let view = { tx: 60, ty: 120, k: 1 };
   let drag = null, draft = null, ghost = null, fitted = false, destroyed = false, cables = null;   // (cables: circuit-cables-ui.js's)
+  let comp = null;   // (the component view, #6590: { mod (circuit-components.js), box }, null: the parts and wires)
   const readOnly = !!opts.readOnly;
   const hist = [JSON.stringify(M)];
   let hi = 0, shared = null;
@@ -61,9 +62,9 @@ export function mountCircuitEditor(container, opts = {}) {
 
   // the toolbar's options (Keep connections, Show inside) and its ⋮ menu (Wires, Wire crossings): circuit-options.js
   const { keepBox, insideBox, more, keep, inside, hops, sync, style: wireStyle, setStyle: setWireStyle, setOwn: ownWireStyle } = mountCircuitOptions({ M: () => M, readOnly, applyEdit: (...a) => applyEdit(...a), render: () => render(), kicadExport: opts.kicadExport || null });
-  const { tools, delBtn, rotBtn, simBtn, zoomLbl, info, toolbar } = mountCircuitToolbar({ keepBox, insideBox, more,
+  const { tools, delBtn, rotBtn, simBtn, compBtn, zoomLbl, info, toolbar } = mountCircuitToolbar({ keepBox, insideBox, more,
     root, btn, sep, setTool, deleteSelection, rotateSelection, check: () => opts.onCheck?.(checkCircuit(M, undefined, opts.hdl?.() ?? {})),
-    toggleSim, zoomBtn, fit: () => fit(),
+    toggleSim, toggleComponents: () => toggleComponents(), zoomBtn, fit: () => fit(),
   });
   // the Try it bar (#4067, as the schematic's): above the canvas while trying it, its Reset (from time 0) and Stop (Esc);
   // its time in the status line
@@ -103,6 +104,12 @@ export function mountCircuitEditor(container, opts = {}) {
   // (a System project's bench: its cables drawn, the Cable tool, #6328: circuit-cables-ui.js)
   cables = mountCircuitCables({ M: () => M, bench: opts.bench, applyEdit: (...a) => applyEdit(...a), setTool: (...a) => setTool(...a), status });
   tools.cable.hidden = readOnly || !cables.available();
+  // (the component view, #6590: a System project's bench's, its default there; its module loaded on first use)
+  for (const e of [compBtn.parentElement, compBtn.parentElement.nextElementSibling]) e.hidden = !cables.available();
+  async function toggleComponents(on = !comp) {
+    if (tryIt.sim()) stopSim();
+    comp = on ? comp ?? { mod: await import('./circuit-components.js'), box: null } : null; setTool('select'); fit();
+  }
   const { renderSide } = mountCircuitSide({ M: () => M, setM: (m) => { M = m; }, sel: () => sel, commit, status, selSection, circBody, readOnly, trying: () => trying(), cableLabel: (id) => cables?.cables()?.find((c) => c.cable === id)?.label ?? null, benchPath: () => opts.bench?.()?.path });
 
   // ---------------------------------------------------------------- edits, history
@@ -154,7 +161,9 @@ export function mountCircuitEditor(container, opts = {}) {
     if (destroyed) return;
     const sim = tryIt.sim();
     applyView();
-    world.replaceChildren(drawCircuit({ ...M, wireStyle: wireStyle() }, { sel, draft, ghost, inside: inside(), hops: hops(), handles: !readOnly && !sim, levels: sim ? (id, n) => sim.pin(id, n) : null, leds: sim?.leds(), lcds: sim?.lcds(), oleds: sim?.oleds(), sensors: sim?.sensors(), servos: sim?.servos(), buzzers: sim?.buzzers(), shields: sim?.shields?.(), cables: cables?.cables(), steppers: sim?.steppers(), sds: sim?.sds(), sonars: sim?.sonars(), pirs: sim?.pirs(), dhts: sim?.dhts(), serials: sim?.serials(), analog: sim ? { volts: sim.meters(), mA: sim.lampMeans(), sensed: (id, prop) => sim.sensed(id, prop), pmods: sim.pmods() } : null, scopes: tryIt.scopes(), inputs: sim?.inputs(), encoders: tryIt.detents() }));
+    const cv = comp && !sim ? comp.mod.drawComponents(comp.mod.componentsOf(M, { path: opts.bench?.()?.path, labels: Object.fromEntries((cables?.cables() ?? []).map((c) => [c.cable, c.label])) }), { sel }) : null;
+    if (cv) { comp.box = cv.box; world.replaceChildren(cv.g); }
+    else world.replaceChildren(drawCircuit({ ...M, wireStyle: wireStyle() }, { sel, draft, ghost, inside: inside(), hops: hops(), handles: !readOnly && !sim, levels: sim ? (id, n) => sim.pin(id, n) : null, leds: sim?.leds(), lcds: sim?.lcds(), oleds: sim?.oleds(), sensors: sim?.sensors(), servos: sim?.servos(), buzzers: sim?.buzzers(), shields: sim?.shields?.(), cables: cables?.cables(), steppers: sim?.steppers(), sds: sim?.sds(), sonars: sim?.sonars(), pirs: sim?.pirs(), dhts: sim?.dhts(), serials: sim?.serials(), analog: sim ? { volts: sim.meters(), mA: sim.lampMeans(), sensed: (id, prop) => sim.sensed(id, prop), pmods: sim.pmods() } : null, scopes: tryIt.scopes(), inputs: sim?.inputs(), encoders: tryIt.detents() }));
     sync();   // (the Wires' ✓: an undo, a model set)
     for (const b of [delBtn]) b.disabled = !sel || !!sim;
     rotBtn.disabled = sel?.kind !== 'part' || !!sim;
@@ -163,7 +172,9 @@ export function mountCircuitEditor(container, opts = {}) {
     simBar.querySelector('.circ-ngspice').hidden = !sim?.analog || !opts.ngspice;   // (an analog circuit, on the local server: #5386)
     root.classList.toggle('circ-simulating', !!sim);
     side.classList.toggle('try-it-body', !!sim);   // (tried out: its Properties the Try it's body, a lighter green, #3924)
-    info.set([circuitCounts(M), sim ? { text: `t = ${sim.time} ns`, cls: 'circ-time', noI18n: true } : null].filter(Boolean));
+    compBtn.classList.toggle('active', !!cv);
+    tools.wire.disabled = simBtn.disabled = !!cv; if (cv) rotBtn.disabled = true;   // (the parts' tools: the parts view's)
+    info.set(cv ? cv.counts : [circuitCounts(M), sim ? { text: `t = ${sim.time} ns`, cls: 'circ-time', noI18n: true } : null].filter(Boolean));
     renderSide();
     if (!readOnly) parts.renderParts();
   }
@@ -267,6 +278,7 @@ export function mountCircuitEditor(container, opts = {}) {
   mountCircuitKeys({ root, readOnly, sel: () => sel, sim: tryIt.sim, tool: () => tool, draft: () => draft, clip, undo, redo, deleteSelection, stopSim, endWire, setTool, rotateSelection, zoomBtn, fit });
 
   function bounds() {
+    if (comp?.box) return comp.box;   // (the component view's, #6590)
     const xs = [], ys = [];
     for (const p of M.parts) for (const q of [...partPins(p), ...partHoles(p)]) { xs.push(q.x); ys.push(q.y); }
     // (a board's, an LCD's body larger than its pins, #5330)
@@ -298,6 +310,7 @@ export function mountCircuitEditor(container, opts = {}) {
   setTool('select');
   problems();
   requestAnimationFrame(initialFit);
+  if (opts.componentView && cables.available()) toggleComponents(true);   // (a System project's bench: its default view, #6590)
   // (its drawing's words in the interface's language again: an SD card's state, #5477)
   const offLang = onLanguageChange(() => { if (!root.isConnected) offLang(); else render(); });
   // (a board's drawing loaded when first drawn, #6433: drawn again)

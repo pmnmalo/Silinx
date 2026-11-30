@@ -850,6 +850,15 @@ held down while pressed; the MCP's `simulate` takes its switches and buttons as 
 says which of its lamps are lit.
 
 
+**The component view** (#6590, the bench-only design's phase 3; Pedro's decision: the System goes altogether, and the
+bench gets a view of its components): the Circuit editor's toolbar's Components, on a System project's bench, flips
+between its parts and wires and its components (web/js/circuit-components.js). Each board and instrument part is a block
+where its part is, its label (the node's id), its board or kind and its key setting (an FPGA's top module, a
+microcontroller's firmware, a Zynq's PS program), its interfaces its ports; each cable is a link between two ports, its
+label on it; an MQTT link to its broker dashed; the other parts are not drawn, the status line counts them. A click
+selects the block's part or the link's cable, the Properties the same; the Cable tool joins two blocks. It is a System
+project's bench's first view; a Board project's bench and any other circuit open on their parts and wires.
+
 **A bench-only System project** (#6433): a System project with no System document; its System is its bench's
 (`bench/bench.circ.json`, `core/system-doc.js` `readSystem` of a bench, `systemFileOf`): each board part a node, its
 settings its part's properties, a Terminal and an MQTT broker their nodes, the bench's cables its links. Its Design pane,
