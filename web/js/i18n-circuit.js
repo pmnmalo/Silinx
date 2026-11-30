@@ -82,6 +82,7 @@ export const CIRCUIT_PT = {
   'Pick a part package (.silinx-part.json): a part with its own behaviour, as data. It is checked, then copied.': 'Escolha um pacote de peça (.silinx-part.json): uma peça com o seu próprio comportamento, como dados. É verificado e depois copiado.',
   'The part\'s package, as in its .silinx-part.json: its pins, its footprint, its behaviour (drawn only, or a truth table). It is checked when it is saved.': 'O pacote da peça, como no seu .silinx-part.json: os pinos, o footprint, o comportamento (só desenhada, ou uma tabela de verdade). É verificado ao guardar.',
   'Part package': 'Pacote da peça', 'Revision': 'Revisão',
+  'Drawn: its LEDs, displays, switches and buttons work in Try it; it has no other logic.': 'Desenhada: os seus LEDs, mostradores, interruptores e botões funcionam no Experimentar; não tem outra lógica.',
   'Simulated by its truth table, in Try it and in the HDL.': 'Simulada pela sua tabela de verdade, no Experimentar e no HDL.',
   'Simulated by its state machine, in Try it and in the HDL.': 'Simulada pela sua máquina de estados, no Experimentar e no HDL.',
   'Simulated by its module of HDL, in Try it and in the HDL.': 'Simulada pelo seu módulo de HDL, no Experimentar e no HDL.',

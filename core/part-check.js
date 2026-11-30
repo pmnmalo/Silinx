@@ -25,6 +25,7 @@
 import { cleanSvg, SkinSvgError } from './skin-svg.js';
 import { breaksHdl } from './reserved.js';
 import { fsmOf, hdlOf, LogicError } from './part-check-logic.js';
+import { bitsOf, testsOf, BitError } from './part-check-bits.js';
 
 export const PART_FORMAT = 'silinx-part';
 export const PART_VERSION = 1;
@@ -156,7 +157,7 @@ export function tableOutputs(t, levels) {
 /** A part package checked: the part as Silinx uses it, every text trimmed, its drawing rebuilt; throws PartError with
  *  the first reason it is refused. */
 export function checkPart(m) {
-  only(m, ['format', 'version', 'id', 'name', 'number', 'description', 'category', 'revision', 'source', 'author', 'licence', 'datasheet', 'footprint', 'family', 'pins', 'drawing', 'behaviour'], 'the part');
+  only(m, ['format', 'version', 'id', 'name', 'number', 'description', 'category', 'revision', 'source', 'author', 'licence', 'datasheet', 'footprint', 'family', 'pins', 'drawing', 'behaviour', 'bits', 'tests'], 'the part');
   if (m.format !== PART_FORMAT) fail(`the part's "format" is not "${PART_FORMAT}"`);
   if (m.version !== PART_VERSION) fail(`the part's "version" is not ${PART_VERSION}`);
   if (typeof m.id !== 'string' || m.id.length < 2 || m.id.length > 32 || !ID.test(m.id)) fail('the part\'s "id" is not 2 to 32 lower-case letters, digits and single underscores, starting with a letter');
@@ -204,6 +205,14 @@ export function checkPart(m) {
       try { part.behaviour = b.kind === 'fsm' ? fsmOf(b, part.pins, PART_LIMITS.delay) : hdlOf(b, PART_LIMITS.delay); } catch (e) { if (e instanceof LogicError) fail(e.message); throw e; }
     }
   }
+  // (its interactive bits and its test vectors, #6394 phase 3: core/part-check-bits.js)
+  try {
+    if (m.bits !== undefined) part.bits = bitsOf(m.bits, part.pins, part.behaviour.kind === 'drawn');
+    if (m.tests !== undefined) {
+      const bits = (part.bits ?? []).filter((x) => x.kind === 'switch' || x.kind === 'button');
+      part.tests = testsOf(m.tests, [...part.pins.filter((p) => p.dir === 'in').map((p) => p.name), ...bits.map((x) => x.name)], part.pins.filter((p) => p.dir === 'out').map((p) => p.name));
+    }
+  } catch (e) { if (e instanceof BitError) fail(e.message); throw e; }
   return deepFreeze(part);
 }
 const deepFreeze = (o) => { for (const v of Object.values(o)) if (v && typeof v === 'object') deepFreeze(v); return Object.freeze(o); };
@@ -226,6 +235,8 @@ export function manifestOf(part) {
   const b = part.behaviour;
   // (only what the check wrote back: a copy of its plain values)
   m.behaviour = JSON.parse(JSON.stringify(b));
+  if (part.bits) m.bits = JSON.parse(JSON.stringify(part.bits));
+  if (part.tests) m.tests = JSON.parse(JSON.stringify(part.tests));
   return m;
 }
 
@@ -238,7 +249,7 @@ export function partFile(part) {
   const m = manifestOf(part), J = JSON.stringify;
   const list = (v, ind) => `[\n${v.map((x) => `${ind}  ${inline(x)}`).join(',\n')}\n${ind}]`;
   const value = (k, v) => {
-    if (k === 'pins') return list(v, '  ');
+    if (k === 'pins' || k === 'bits' || k === 'tests') return list(v, '  ');
     if (k !== 'behaviour') return J(v);
     const b = Object.entries(v).map(([bk, bv]) => `    ${J(bk)}: ${['rows', 'states', 'transitions'].includes(bk) ? list(bv, '    ') : inline(bv)}`);
     return `{\n${b.join(',\n')}\n  }`;

@@ -15,7 +15,7 @@ import { appLog } from './console.js';
 import { kicadStore, loadCircuitParts } from './circuit-kicad-import.js';
 import { filesState } from './state-files.js';
 import { checkPartText, partFile, PartError, PART_LIMITS } from '/core/part-check.js';
-import { importPartText, isPartPackageFile, partDefOf, partSummary, partWarnings } from '/core/part-package.js';
+import { importPartText, isPartPackageFile, partDefOf, partSummary, partWarnings, partTests, testSummary, testWarnings } from '/core/part-package.js';
 import { readLibrary, libraryPart, addToLibrary, removeFromLibrary } from '/core/part-library.js';
 
 // a file's name as the console says it: its last part, at most 60 characters
@@ -94,8 +94,9 @@ async function toLibrary(text, part, from = '') {
     say(`ERROR: The part was not added to your library: this browser did not keep it (${e.message}).`, 'err');
     return null;
   }
-  say(`${part.id} ${had ? 'replaced in' : 'added to'} your library${from}: ${part.number}, ${part.name}: ${partSummary(part)}`, 'ok');
-  for (const w of partWarnings(part)) say(`WARNING: ${part.id}: ${w}`, 'warn');
+  const t = partTests(part);   // (its test vectors, #6394 phase 3)
+  say(`${part.id} ${had ? 'replaced in' : 'added to'} your library${from}: ${part.number}, ${part.name}: ${partSummary(part)}${testSummary(t)}`, 'ok');
+  for (const w of [...partWarnings(part), ...testWarnings(t)]) say(`WARNING: ${part.id}: ${w}`, 'warn');
   await libraryParts();
   return true;
 }

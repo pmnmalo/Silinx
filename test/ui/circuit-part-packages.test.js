@@ -144,3 +144,52 @@ uiTest('#6394 part packages: the panel, placed and drawn, Part info; hostile fil
   fs.rmSync(dir, { recursive: true, force: true });
   assert.deepEqual(page.console.filter((c) => c.type === 'warning' || c.type === 'warn' || c.type === 'error').map((c) => c.text), []);
 }, { timeout: 180000 });
+
+// a module drawn only with a switch on S, a button on B, an LED from S to GND, a display on its segments (#6394 phase 3)
+const BOARD = { format: 'silinx-part', version: 1, id: 'board', name: 'A play board', number: 'PB1', footprint: 'PinHeader_1x11_P2.54mm', behaviour: { kind: 'drawn' },
+  pins: [{ n: 1, name: 'GND', dir: 'gnd' }, { n: 2, name: 'S', dir: 'out' }, { n: 3, name: 'B', dir: 'out' }, ...'ABCDEFG'.split('').map((c, i) => ({ n: 4 + i, name: `S${c}`, dir: 'in' })), { n: 11, name: 'COM', dir: 'in' }],
+  bits: [{ kind: 'switch', name: 'sw', pin: 'S', at: [1, -1.5] }, { kind: 'button', name: 'go', pin: 'B', at: [3, -1.5] }, { kind: 'led', name: 'on', anode: 'S', cathode: 'GND', color: 'green', at: [-1, -1.5] },
+    { kind: 'seg7', name: 'd', segments: ['SA', 'SB', 'SC', 'SD', 'SE', 'SF', 'SG'], common: 'COM', type: 'cathode', at: [6, -3] }],
+  tests: [{ set: { sw: '1' }, expect: { S: '1' } }, { set: { go: '1' }, expect: { B: '1' } }] };
+
+uiTest('#6394 a part package\'s bits: drawn on its body, played in Try it (a switch lights its LED, a button its segment); Part info\'s tests; Portuguese', E, async (page) => {
+  const m = newCircuit('pb', 'vhdl', { breadboard: false });
+  m.parts.push({ id: 'M1', type: 'parts/board.silinx-part.json', x: 10, y: 10, label: 'brd' }, { id: 'P1', type: 'supply', x: 2, y: 10 });
+  // (GND and COM on the supply's −, B on the segment a's pin)
+  m.wires.push({ id: 'w1', points: [[2, 11], [10, 10]] }, { id: 'w2', points: [[2, 11], [20, 11], [20, 10]] }, { id: 'w3', points: [[12, 10], [12, 12], [13, 12], [13, 10]] });
+  await makeProject(env, { name: 'CircBits', top: '', files: { 'src/pb.circ.json': JSON.stringify(m, null, 2), 'parts/board.silinx-part.json': JSON.stringify(BOARD, null, 2) } });
+  await page.setViewport(1440, 900);
+  await page.openProject('CircBits');
+  await page.eval(() => window.SilinxApp.openFile('src/pb.circ.json'));
+  await page.waitFor((ed) => document.querySelector(`${ed} [data-id=M1] [data-bit=sw]`), [ED], { what: 'its bits drawn' });
+  assert.deepEqual(await page.eval((ed) => [...document.querySelectorAll(`${ed} [data-id=M1] [data-bit]`)].map((x) => x.dataset.bit), ED), ['sw', 'go', 'on', 'd']);
+  // its Part info: its tests' outcome
+  await page.click(await centre(page, `${ED} [data-id=M1] .circ-drawn-body`));
+  await page.waitFor((ed) => document.querySelector(`${ed} .circ-selection .circ-info`), [ED], { what: 'M1 selected' });
+  const rows = await page.eval((ed) => Object.fromEntries([...document.querySelectorAll(`${ed} .circ-selection .circ-info-rows tr`)].map((r) => [r.querySelector('th').textContent, r.querySelector('td').textContent])), ED);
+  assert.equal(rows.Tests, '2 step(s) pass');
+  assert.equal(await page.eval((ed) => document.querySelector(`${ed} .circ-selection .circ-note`).textContent, ED), 'Drawn: its LEDs, displays, switches and buttons work in Try it; it has no other logic.');
+  // Try it: the switch lights its LED; the button, held, lights the segment a
+  await page.click(`${ED} .circ-sim-btn`);
+  await page.waitFor((ed) => document.querySelector(ed).classList.contains('circ-simulating'), [ED], { what: 'trying it' });
+  const lit = () => page.eval((ed) => [...document.querySelectorAll(`${ed} [data-id=M1] .lit`)].map((x) => x.dataset.bit ?? x.dataset.seg), ED);
+  assert.deepEqual(await lit(), []);
+  await page.click(await centre(page, `${ED} [data-id=M1] .circ-sw-slot[data-bit=sw]`));
+  await page.waitFor((ed) => document.querySelector(`${ed} [data-id=M1] [data-bit=on].lit`), [ED], { what: 'its LED lit' });
+  const at = await centre(page, `${ED} [data-id=M1] [data-bit=go]`);
+  await page.mouse('mouseMoved', at.x, at.y);
+  await page.mouse('mousePressed', at.x, at.y, { button: 'left', clickCount: 1 });
+  await page.waitFor((ed) => document.querySelector(`${ed} [data-id=M1] [data-seg=a].lit`), [ED], { what: 'segment a lit while the button is held' });
+  await page.mouse('mouseReleased', at.x, at.y, { button: 'left', clickCount: 1 });
+  await page.waitFor((ed) => !document.querySelector(`${ed} [data-id=M1] [data-seg=a].lit`), [ED], { what: 'released' });
+  assert.deepEqual(await lit(), ['on']);
+  await page.key('Escape');
+  // in Portuguese
+  await page.eval(async () => { (await import('/js/i18n.js')).setLanguage('pt'); });
+  await page.click(await centre(page, `${ED} [data-id=M1] .circ-drawn-body`));
+  await page.waitFor((ed) => document.querySelector(`${ed} .circ-selection .circ-note`)?.textContent.startsWith('Desenhada'), [ED], { what: 'Portuguese' });
+  assert.equal(await page.eval((ed) => document.querySelector(`${ed} .circ-selection .circ-note`).textContent, ED), 'Desenhada: os seus LEDs, mostradores, interruptores e botões funcionam no Experimentar; não tem outra lógica.');
+  assert.ok(await page.eval((ed) => [...document.querySelectorAll(`${ed} .circ-selection .circ-info-rows th`)].some((t) => t.textContent === 'Testes'), ED));
+  await page.eval(async () => { (await import('/js/i18n.js')).setLanguage('en'); });
+  assert.deepEqual(page.console.filter((c) => c.type === 'warning' || c.type === 'warn' || c.type === 'error').map((c) => c.text), []);
+}, { timeout: 120000 });

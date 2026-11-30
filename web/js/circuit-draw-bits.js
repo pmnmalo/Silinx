@@ -1,0 +1,46 @@
+// Copyright 2026 Pedro Maló
+// SPDX-License-Identifier: AGPL-3.0-only
+// A part package's interactive bits drawn on its body (#6394, phase 3; core/part-bits.js): each at its place (in steps
+// of the grid from pin 1), as the library's parts are drawn and with their looks (web/css/circuit-editor.css): an LED
+// lit or not in its colour, a display's segments, a switch's lever (a click while trying it: data-input switch, or dip
+// and its lever for one of several), a button's cap (held while the mouse is down). Drawn unturned: the part's group
+// turns them with it.
+import { sv } from './dom.js';
+
+const P = 20;
+const px = (v) => v * P;
+// (a display's segments a to g: their ends in a cell of 0.8 × 1.4 steps, from its top left)
+const SEG = [[[0.1, 0], [0.7, 0]], [[0.8, 0.05], [0.8, 0.65]], [[0.8, 0.75], [0.8, 1.35]], [[0.1, 1.4], [0.7, 1.4]], [[0, 0.75], [0, 1.35]], [[0, 0.05], [0, 0.65]], [[0.1, 0.7], [0.7, 0.7]]];
+const state = (s) => (s === 'on' ? ' lit' : s === 'x' ? ' unknown' : '');
+
+/**
+ * A part package's bits drawn into g: `d` its description (d.pkgBits), `p` the part (its place), `lamps` its lamps'
+ * states (one, or a list: 'on', 'off', 'x'; none while not trying it), `ins` its inputs' levels (one, or a list).
+ */
+export function drawPkgBits(g, p, d, { lamps = null, ins = null } = {}) {
+  const ls = lamps == null ? [] : Array.isArray(lamps) ? lamps : [lamps];
+  const is = ins == null ? [] : Array.isArray(ins) ? ins : [ins];
+  const many = (d.inputs?.length ?? 0) > 1;
+  let lamp = 0, input = 0;
+  for (const b of d.pkgBits) {
+    const x = px(p.x + b.at[0]), y = px(p.y + b.at[1]);
+    if (b.kind === 'led') g.append(sv('circle', { cx: x, cy: y, r: P * 0.3, class: `circ-led circ-led-${b.color}${state(ls[lamp++])}`, 'data-bit': b.name }));
+    else if (b.kind === 'seg7') {
+      const cell = sv('g', { class: 'circ-pkg-seg7', 'data-bit': b.name });
+      cell.append(sv('rect', { x: x - P * 0.2, y: y - P * 0.2, width: P * 1.3, height: P * 1.8, rx: 2, class: 'circ-seg-body' }));
+      SEG.forEach(([[x1, y1], [x2, y2]], i) => cell.append(sv('line', { x1: x + px(x1), y1: y + px(y1), x2: x + px(x2), y2: y + px(y2), 'stroke-width': 3, 'stroke-linecap': 'round', stroke: 'currentColor', class: `circ-seg circ-led-red${state(ls[lamp + i])}`, 'data-seg': 'abcdefg'[i] })));
+      lamp += 7;
+      if (b.dp) cell.append(sv('circle', { cx: x + P * 0.95, cy: y + P * 1.4, r: 2, class: `circ-seg circ-led-red${state(ls[lamp++])}`, 'data-seg': 'dp' }));
+      g.append(cell);
+    } else if (b.kind === 'switch') {
+      const on = !!is[input];
+      g.append(sv('rect', { x: x - P * 0.5, y: y - P * 0.3, width: P, height: P * 0.6, rx: 2, class: 'circ-sw-slot', 'data-input': many ? 'dip' : 'switch', 'data-lever': String(input), 'data-bit': b.name }),
+        sv('rect', { x: x + (on ? 0 : -P * 0.45), y: y - P * 0.25, width: P * 0.45, height: P * 0.5, rx: 2, class: `circ-sw-knob${on ? ' on' : ''}`, 'data-input': many ? 'dip' : 'switch', 'data-lever': String(input) }));
+      input++;
+    } else {
+      const down = !!is[input];
+      g.append(sv('circle', { cx: x, cy: y, r: P * 0.4, class: `circ-btn-cap${down ? ' down' : ''}`, 'data-input': 'press', 'data-lever': String(input), 'data-bit': b.name }));
+      input++;
+    }
+  }
+}

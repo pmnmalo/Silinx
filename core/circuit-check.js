@@ -40,7 +40,8 @@ export function checkCircuit(m, nets = circuitNets(m), { modules = null, runner 
     if (d?.kind === 'ic') checkIc(p, d, nets, driven, say);
     // (a project's KiCad part with no logic, #4280: drawn only)
     else if (d?.kind === 'model') continue;   // (checkModels, below)
-    else if (d?.kind === 'drawn') say.warn(`${p.id} (${d.kicad.value}) is drawn only: it is not simulated and its pins drive nothing`, part(p.id));
+    // (a part package's bits work, #6394: its switches drive their pins, its LEDs light)
+    else if (d?.kind === 'drawn' && !d.pkgBits?.length) say.warn(`${p.id} (${d.kicad.value}) is drawn only: it is not simulated and its pins drive nothing`, part(p.id));
     else if (d?.kind === 'shield') { const off = shieldOffBoard(p, d, nets, defOf); if (off) say.warn(off, part(p.id)); }   // (#6321)
     else if (d?.kind === 'lcd') checkLcd(p, d, nets, say);
     else if (d?.kind === 'servo') checkServo(p, d, nets, driven, say);

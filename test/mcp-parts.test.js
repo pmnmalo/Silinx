@@ -149,3 +149,23 @@ test('#6394 phase 2: a state machine\'s and a module of HDL\'s package through n
   assert.match(v, /^module c2_p_inv1_core\(input a, output y\);$/m);
   assert.match(v, /^ {2}assign y = ~a;$/m);
 });
+
+test('#6394 phase 3: a package with bits and tests through new_part and into the library; its bits the circuit\'s ports in simulate_drawing', async () => {
+  const board = { format: 'silinx-part', version: 1, id: 'sw_led', name: 'A switch and its LED', number: 'SWL', footprint: 'PinHeader_1x02_P2.54mm', behaviour: { kind: 'drawn' },
+    pins: [{ n: 1, name: 'GND', dir: 'gnd' }, { n: 2, name: 'OUT', dir: 'out' }],
+    bits: [{ kind: 'switch', name: 'sw', pin: 'OUT', at: [0, -1] }, { kind: 'led', name: 'on', anode: 'OUT', cathode: 'GND', color: 'red', at: [1, -1] }],
+    tests: [{ set: { sw: '1' }, expect: { OUT: '1' } }, { set: { sw: '0' }, expect: { OUT: '1' } }] };
+  await ok('new_project', { name: 'ph3' });
+  assert.deepEqual(body(await ok('new_part', { project: 'ph3', package: board })).split('\n'), ['parts/sw_led.silinx-part.json written: SWL, A switch and its LED: drawn only: not simulated; 1 of its 2 test step(s) fail',
+    'WARNING: sw_led: its test step 2: OUT is 0, not 1']);
+  assert.equal(body(await ok('edit_part', { project: 'ph3', id: 'sw_led', package: { ...board, tests: [board.tests[0]] } })), 'parts/sw_led.silinx-part.json replaced: SWL, A switch and its LED: drawn only: not simulated; its 1 test step(s) pass');
+  assert.equal(body(await ok('new_part', { into: 'library', package: board })).split('\n')[0], 'sw_led added to your library: SWL, A switch and its LED: drawn only: not simulated; 1 of its 2 test step(s) fail');
+  await fails('new_part', { project: 'ph3', package: { ...board, id: 'x2', bits: [{ kind: 'switch', name: 'sw', pin: 'GND', at: [0, 0] }] } }, 'bit sw\'s pin GND is gnd, not out: a switch drives it');
+  // placed: its switch an input and its LED an output of the circuit, stepped by simulate_drawing
+  await ok('new_source', { project: 'ph3', type: 'circuit', name: 'c3', language: 'vhdl' });
+  const added = await ok('edit_circuit', { project: 'ph3', path: 'src/c3.circ.json', operations: [{ op: 'add', type: 'parts/sw_led.silinx-part.json', at: [40, 20], label: 'm' }] });
+  const id = /^(\w+) \(parts\/sw_led/.exec(added.text)[1];
+  await ok('edit_circuit', { project: 'ph3', path: 'src/c3.circ.json', operations: [{ op: 'wire', from: `${id}.1`, to: 'BB1.tn29' }] });
+  const r = await ok('simulate_drawing', { project: 'ph3', file: 'src/c3.circ.json', cycles: [{ m_sw: 1 }, { m_sw: 0 }] });
+  assert.deepEqual(r.data.steps.map((x) => [x.inputs.m_sw, x.leds.m_on]), [[1, 1], [0, 0]], 'its switch lights its LED');
+});

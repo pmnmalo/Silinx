@@ -47,7 +47,7 @@ const EXAMPLES = {
   '${f.name} exported: the part ${p.part.id} (${p.part.number}).': 'maj3.silinx-part.json exported: the part maj3 (MAJ3).',
   '${type} removed.': 'parts/maj3.silinx-part.json removed.',
   'Remove ${type} from the project? A circuit that uses it will lack it.': 'Remove parts/maj3.silinx-part.json from the project? A circuit that uses it will lack it.',
-  "${part.id} ${had ? 'replaced in' : 'added to'} your library${from}: ${part.number}, ${part.name}: ${partSummary(part)}": "maj3 added to your library from 'maj3.silinx-part.json': MAJ3, Majority of three: drawn only: not simulated",
+  "${part.id} ${had ? 'replaced in' : 'added to'} your library${from}: ${part.number}, ${part.name}: ${partSummary(part)}${testSummary(t)}": "maj3 added to your library from 'maj3.silinx-part.json': MAJ3, Majority of three: drawn only: not simulated; its 2 test step(s) pass",
   'ERROR: Your library has no part ${id}.': 'ERROR: Your library has no part maj3.',
   '${id} removed from your library.': 'maj3 removed from your library.',
   // (appLog's, #6274: a wizard's title and states, a link's action, the product and its version)
