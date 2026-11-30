@@ -5,6 +5,7 @@
 // it uses. Isomorphic module (browser + Node).
 import { projectSystem } from './project-system.js';
 import { nodeFilesOf } from './system-layout.js';
+import { BENCH_PATH } from './system-doc.js';
 
 /** A System node's own files (the project's: its firmware, its circuit; an FPGA node's constraints, an implicit one's
  *  and a System's, #5581), none for the others. */
@@ -55,6 +56,8 @@ export function systemTree({ name = '', nodes = [], assemblies = [], board = nul
     const b = benches.get(n.id);
     if (b) { if (b !== top) top.children.push(b); continue; }
     if (top.kind === 'node' && n.id === single) continue;
+    // (a Board project's bench holding its board alone, no assembly yet: no row, #6477)
+    if (single && n.files?.includes(BENCH_PATH)) continue;
     (benches.get(benchOf.get(n.id)) ?? top).children.push({ kind: 'node', node: n.id, children: [] });
   }
   return top;

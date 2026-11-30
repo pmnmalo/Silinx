@@ -35,6 +35,8 @@ test('#6537 a Board project: its bench the top, its board under it; no bench, it
   // (a shield not read yet, or holding no board: the board the top, the circuit under it)
   assert.deepEqual(text(systemTree({ name: 'b', nodes, board: 'arduino-uno' })), ['uno', '  shield']);
   assert.deepEqual(text(systemTree({ name: 'b', nodes: [N('pico', 'mcu')], board: 'pico' })), ['pico']);
+  // (its bench holding its board alone, no assembly yet: no row, #6477; a shield or another circuit its row still)
+  assert.deepEqual(text(systemTree({ name: 'b', nodes: [N('pico', 'mcu'), { ...N('bench', 'circuit'), files: ['bench/bench.circ.json'] }], board: 'pico' })), ['pico']);
   // (two microcontrollers, or an FPGA beside it: a System's tree, as the Design pane's)
   assert.deepEqual(text(systemTree({ name: 'b', nodes: [N('uno', 'mcu'), N('fpga', 'fpga')], board: 'arduino-uno' })), ['b (System)', '  uno', '  fpga']);
   assert.deepEqual(text(systemTree({ name: 'b', nodes: [N('a', 'mcu'), N('b', 'mcu')], board: 'arduino-uno' })), ['b (System)', '  a', '  b']);

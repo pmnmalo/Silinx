@@ -78,7 +78,7 @@ async function systemOf(name, pj) {
   const nodes = projectNodes(pj, { files, texts }).nodes;
   // (its benches, #6314, #6466: its circuit nodes' circuits read, those holding boards)
   for (const f of nodes.flatMap(n => n.files).filter(f => /\.circ\.json$/i.test(f))) texts[f] = await P.readFile(name, f).catch(() => '');
-  const model = projectSystem(pj, { files, texts }).model, benches = projectAssemblies(nodes, texts);
+  const model = projectSystem(pj, { files, texts }).model, benches = projectAssemblies(nodes, texts, { board: processorBoardOf(pj) });
   // (its rows as every view of the interface draws them, #6537: a System project's, a Board project's)
   const tree = isSystemProject(pj) && model ? systemTree({ name: model.name, nodes, assemblies: benches, board: processorBoardOf(pj) }) : null;
   return { system: model, nodes, benches, tree };

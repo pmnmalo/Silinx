@@ -10,7 +10,7 @@ import { designState } from './state-design.js';
 import { filesState } from './state-files.js';
 import { isSystemProject } from '/core/project-kind.js';
 import { systemsOn } from '/core/build-channel.js';
-import { mcuBoard } from '/core/system-doc.js';
+import { mcuBoard, BENCH_PATH } from '/core/system-doc.js';
 import { projectSystem } from '/core/project-system.js';
 import { nodeOfPath, nodeFilesOf, LANG_NAMES, relInNode } from '/core/system-layout.js';
 import { devicePlace, deviceKind, sourceTypesOf, importsOf } from '/core/source-types.js';
@@ -95,8 +95,9 @@ export function shownSystem() {
  *  again then). */
 function shownTree(nodes = shownNodes().nodes) {
   if (!assembliesOf) loadAssemblies();
-  const assemblies = assembliesOf ? assembliesOf(nodes, designState.viewTexts || {}) : [];
-  return { tree: systemTree({ name: shownModel()?.name ?? '', nodes, assemblies, board: processorBoardOf(S.project) }), assemblies };
+  const board = processorBoardOf(S.project);
+  const assemblies = assembliesOf ? assembliesOf(nodes, designState.viewTexts || {}, { board }) : [];
+  return { tree: systemTree({ name: shownModel()?.name ?? '', nodes, assemblies, board }), assemblies };
 }
 
 /** The Design pane's top row of any project (#5443, #5416's phase 5: one path, from its nodes): a System's row with its
@@ -168,6 +169,8 @@ function systemRow(treeItem, select) {
   // row, its board's, no System row, its shield's Bench its top, #5898, #6314; a bench, a circuit node holding boards, its
   // devices' rows under its own, core/project-assembly.js)
   const { tree: rows, assemblies } = shownTree(nodes);
+  // (a Board project's bench holding its board alone, no row of its own, #6477: its files and module not drawn elsewhere)
+  const lone = rows.kind === 'node' ? nodes.filter(n => n.files?.includes(BENCH_PATH) && !assemblies.some(a => a.node === n.id)).flatMap(n => n.files) : [];
   const single = rows.board ? nodes.find(n => n.id === rows.board) : null;
   // (a Board project's board opens its program, not the System, #6314: its first row's, a source before its firmware)
   const nodeRow = (n, cls) => { const it = treeItem({ label: n.id, meta: n.board ? `(${boardName(n)})` : '', ico: NODE_ICON[n.kind] || 'system', open: true, key: `node:${f}:${n.id}`, cls, tags: sourceTags(n, n.id),
@@ -200,6 +203,7 @@ function systemRow(treeItem, select) {
         branches.set(n.id, asm);
         continue;
       }
+      if (n.files?.some(f => lone.includes(f))) continue;   // (a Board project's lone bench: no row, #6477)
       const it = n === single && !singleAssembly ? item : nodeRow(n, n === single ? 'top-mod' : '');
       if (it !== item) under('node', n.id).ul.append(it.li);
       branches.set(n.id, it);
@@ -227,7 +231,7 @@ function systemRow(treeItem, select) {
       }
     }
     // (the root modules in no node's folder, none a node's own (its module, its circuit's): under the System)
-    const theirs = new Set([...nodes.map(n => n.module), ...owned.map(moduleOf), ...owned.map(p => designState.viewModule?.[p])].filter(Boolean));
+    const theirs = new Set([...nodes.map(n => n.module), ...[...owned, ...lone].map(moduleOf), ...[...owned, ...lone].map(p => designState.viewModule?.[p])].filter(Boolean));
     for (const m of roots.filter(r => !theirs.has(r) && nodeOfPath(moduleFile(r), ids) == null)) addModule(item.ul, m, null, 0, m);
   };
   const ulOf = path => branches.get(nodeOfPath(path, ids))?.ul ?? null;
@@ -236,7 +240,7 @@ function systemRow(treeItem, select) {
   const tops = new Set(nodes.filter(n => n.kind === 'fpga' && n.module).map(n => String(n.module).toLowerCase()));
   // (a Zynq node's PS's files: its PS row's, #4686)
   const psFiles = nodes.filter(n => n.kind === 'fpga').flatMap(n => tree.filter(p => isPsPath(relInNode(p, n.id))));
-  return { item, owned: [...owned, ...nodes.flatMap(sources), ...psFiles], fill, ulOf, finish, tops };
+  return { item, owned: [...owned, ...nodes.flatMap(sources), ...psFiles, ...lone], fill, ulOf, finish, tops };
 }
 
 // a module's file (its drawing's, when it is drawn), or null
