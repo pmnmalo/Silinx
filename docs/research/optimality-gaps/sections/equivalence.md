@@ -116,7 +116,9 @@ fuzzing).
 
 ## 4. What is known
 
-**4.1 CEC of synthesis output is cheap; size is the only limit.** Simulation plus SAT sweeping checks
+### 4.1 CEC of synthesis output is cheap; size is the only limit
+
+Simulation plus SAT sweeping checks
 structurally similar netlists far faster than the transformations that produced them. Mishchenko et al.'s
 improved engine is 4.62× faster on average than the earlier CSAT checker on their benchmarks, which go up to
 113K AND nodes [@mishchenko2006cec, p. 6, Table 6]. Its authors also report it as orders of
@@ -128,7 +130,9 @@ architecture defeat sweeping, and computer-algebra methods were developed for th
 @ritirc2017column; @kaufmann2019verifying; @kaufmann2020incremental]. FPGA designs are far smaller than this.
 For them, a CEC of the LUT netlist against the AIG before mapping is a minor cost.
 
-**4.2 SEC is tractable only when the optimiser stays close to the original.** Induction on signal
+### 4.2 SEC is tractable only when the optimiser stays close to the original
+
+Induction on signal
 correspondence works when most registers of one design match registers of the other
 [@vaneijk2000sequential; @case2007automated]. Mishchenko et al. turn this into a design rule: synthesise
 only by merging sequentially equivalent nodes, so that "state-encoding, scan chains, and test vectors are
@@ -144,18 +148,24 @@ space. Other ways to keep sequential checking cheap are recording the synthesis 
 observability don't-cares still builds on the same SAT-and-induction sweeping [@marakkalage2024scalable,
 p. 1].
 
-**4.3 IC3/PDR improved the typical case, not the worst case.** Een et al. found PDR stronger than
+### 4.3 IC3/PDR improved the typical case, not the worst case
+
+Een et al. found PDR stronger than
 interpolation on industrial problems and on the HWMCC'10 benchmarks [@een2011efficient, p. 1; Fig. 11,
 p. 7]. It is the engine behind ABC's `pdr`, which SymbiYosys can use. Its runtime is set by the size of the
 inductive invariant it must find. After retiming and resynthesis, that invariant has to relate the two state
 encodings, so the hard instances described in §1 stay hard.
 
-**4.4 Retiming verification has its own initial-state problem.** A register moved forward needs a new initial
+### 4.4 Retiming verification has its own initial-state problem
+
+A register moved forward needs a new initial
 value. A register moved backward may have no equivalent initial state [@touati1993computing;
 @even1996retiming]. A checker must therefore state which equivalence it proves (from reset, after alignment,
 or safe replacement) before its answer means anything [@pixley1992theory; @singhal2001theory].
 
-**4.5 The price of a verified HLS tool, measured.** Vericert is the first HLS tool proved correct in Coq. On
+### 4.5 The price of a verified HLS tool, measured
+
+Vericert is the first HLS tool proved correct in Coq. On
 PolyBench/C its hardware is 27× slower than LegUp's, or 2× slower once the single-cycle division is replaced,
 at 1.1× the area [@herklotz2021formal, p. 3]. Its designs take 4.5× as many cycles. The authors attribute
 about 2× of that to LLVM's optimisations and another 2× to operation chaining [@herklotz2021formal, p. 21].
@@ -170,7 +180,8 @@ it has not yet proved. Each one costs proof effort comparable to the tool itself
 co-simulation, which covers only the test bench's vectors [@amd2024ug1399]. Commercial C-to-RTL equivalence
 checking exists [@koelbl2009solver], but its own soundness is in question (§4.6).
 
-**4.6 Every stage of the flow has shipped wrong results, and so have the checkers.**
+### 4.6 Every stage of the flow has shipped wrong results, and so have the checkers
+
 
 - **Synthesis.** Verismith reported 11 test cases: 7 mis-synthesis bugs (4 in Yosys, 3 in Vivado) and
   3 crashes [@herklotz2020finding, p. 2].
@@ -192,7 +203,9 @@ A per-run check is therefore only as trustworthy as the checker. Proof-producing
 resolution and DRAT certificates can be checked independently [@zhang2003validating;
 @wetzler2014drattrim].
 
-**4.7 Below the netlist, verification is thin.** Packing and P&R-time optimisation change logic, as the Vivado
+### 4.7 Below the netlist, verification is thin
+
+Packing and P&R-time optimisation change logic, as the Vivado
 bugs show, and bitstream generation is trusted without checks. Netlist reconstruction from bitstreams
 [@benz2012bil] and open bitstream databases [@f4pga2019prjxray] make a check after bitstream generation
 possible. Bitstream equivalence checking is now emerging [@sohanghpurwala2025pvbit]. We found no verified P&R
@@ -212,7 +225,7 @@ or bitgen for a commercial FPGA. The closest correct-by-construction work stops 
    logging there has not been measured.
 3. **Which optimisations cost most to verify in HLS.** Vericert's gap breaks down by optimisation: LLVM
    optimisations, operation chaining, scheduling, resource sharing [@herklotz2021formal, p. 21;
-   @herklotz2024hyperblock, p. 21]. No study compares the cost of verifying a tool once against validating
+   @herklotz2024hyperblock, p. 21]. No study in the corpus searched (Appendix A) compares the cost of verifying a tool once against validating
    each run, for pipelining or memory partitioning.
 4. **P&R and bitstream generation.** Fuzzing found bugs in Vivado's P&R, but Quartus and nextpnr were hard to
    check because of implicit connections [@cosgrove2026finding, pp. 5–6]. There is neither a verified P&R

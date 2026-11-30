@@ -57,8 +57,8 @@ difference constraints, solves them as an LP (integral by total unimodularity), 
 heuristically by adding ordering edges between operations of the same type chosen by a priority. It is the scheduler
 of LegUp [@canis2011legup], of Vivado/Vitis HLS's ancestry (AutoPilot, per [@cong2011hls]), and of Google XLS
 [@ye2024isdc]. Its weakness is precisely the resource constraint: "SDC can simply pick one particular linear ordering
-heuristically and without knowledge of whether it is optimal" [@dai2018sds, p. 2]. *Modulo SDC* [@canis2014modulosdc]
-extends SDC to pipelining with a backtracking mechanism over the modulo reservation table and recurrence
+heuristically and without knowledge of whether it is optimal" [@dai2018sds, p. 138]. Zhang and Liu apply SDC to modulo scheduling for pipeline
+synthesis [@zhang2013sdcmodulo] [unverified]; *Modulo SDC* [@canis2014modulosdc] extends SDC to pipelining with a backtracking mechanism over the modulo reservation table and recurrence
 minimisation by associative restructuring. *Non-iterative SDC modulo scheduling* [@desouzarosa2021nisdc] removes the
 II iteration [abstract]. SDC has been extended to physical concerns: mapping-aware scheduling that accounts for LUT
 packing of chained logic [@tan2015mappingaware], placement- and routing-directed scheduling/binding
@@ -102,7 +102,7 @@ Learning enters HLS in two places: (a) as a scheduler policy — a deep-reinforc
 both rely on: QoR estimation from HLS reports [@dai2018fast] and GNN-predicted operator delays after mapping
 [@ustun2020delay]. Design-space exploration of pragmas (unroll, pipeline, partition) over a front-end IR is the
 domain of ScaleHLS [@ye2022scalehls; @ye2022scalehlsdac], HeteroCL [@lai2019heterocl] and polyhedral approaches
-[@pouchet2013polyhedral]; it is outside the scheduling core but dominates end-to-end QoR (§4.4).
+[@pouchet2013polyhedral]; it is outside the scheduling core but can move end-to-end QoR far more than the scheduler does (§4.4).
 
 ### 2.5 HLS–physical co-optimisation
 
@@ -130,28 +130,28 @@ Legend: *Gap / QoR* is as reported by the authors; "opt." = proven optimal; [abs
 | Eichenberger & Davidson [@eichenberger1997efficient] | 1997 | Modulo scheduling | ILP (structured) | VLIW loops | — | exact | — |
 | Altman & Gao [@altman1998enumeration] | 1998 | Modulo scheduling | Enumeration | VLIW loops | — | exact | — |
 | Kuchcinski [@kuchcinski2003constraints] | 2003 | Scheduling + assignment | CP (finite domain) | [unverified] | — | exact or anytime [unverified] | JaCoP [unverified] |
-| Cong & Zhang, SDC [@cong2006sdc] | 2006 | Scheduling with chaining, latency, timing | LP on difference constraints; resources by heuristic orderings | — | — | optimal for difference constraints only; resource part heuristic [@dai2018sds, p. 2] | in LegUp/XLS |
+| Cong & Zhang, SDC [@cong2006sdc] | 2006 | Scheduling with chaining, latency, timing | LP on difference constraints; resources by heuristic orderings | — | — | optimal for difference constraints only; resource part heuristic [@dai2018sds, p. 138] | in LegUp/XLS |
 | LegUp [@canis2011legup] | 2011 | Full HLS | SDC + binding heuristics | CHStone | — | — | open (historical) |
-| Canis et al., Modulo SDC [@canis2014modulosdc] | 2014 | Modulo scheduling | SDC + backtracking | benchmark suite (abstract) | prior modulo schedulers, a commercial tool | geomean wall-clock time −32 % vs prior work, −29 % vs a commercial tool (abstract, p. 1); heuristic, see Moovac rows | in LegUp |
+| Canis et al., Modulo SDC [@canis2014modulosdc] | 2014 | Modulo scheduling | SDC + backtracking | benchmark suite (abstract) | prior modulo schedulers, a commercial tool | geomean circuit wall-clock time (cycles × clock period, not tool run time) −32 % vs prior work, −29 % vs a commercial tool (p. 1; defined p. 6); heuristic, see Moovac rows | in LegUp |
 | Tan et al. [@tan2015mappingaware] | 2015 | Scheduling w/ LUT mapping | Mapping-aware SDC | kernels + real-life applications (Sec. 5, pp. 197–198) | commercial HLS tool | up to 60 % lower latency, timing met (Sec. 5.2, p. 197) | — |
 | Zheng et al. [@zheng2014prhls] | 2014 | Scheduling/binding w/ P&R feedback | Iterative | [unverified] | HLS w/o feedback | [unverified] | — |
 | Li et al. [@li2015resourceaware] | 2015 | Throughput under resources | Optimisation (pipelining+sharing) | [unverified] | — | [unverified] | — |
 | Oppermann et al., Moovac [@oppermann2016moovac] | 2016 | Modulo scheduling | ILP (overlap vars) | CHStone, MachSuite loops; e.g. adpcm 30 loops, avg 94 ops (p. 8) | Modulo SDC, Eichenberger ILP | 85 % of loops at the lower-bound II; "Modulo SDC … finding optimal schedules for the majority of loops" (p. 8) | — |
 | Oppermann et al. [@oppermann2019exact] | 2019 | Modulo scheduling, II + length | ILP (Moovac-S, Moovac-I) | 188 distinct loops, 19–2654 ops (median 54), up to 221 res.-limited ops (Table 4, 8:17) | Modulo SDC, Eichenberger | proven-optimal II for 179/188 (abstract p. 1); Modulo SDC misses best-known IIs by ≥ 77 in total over 20 loops (8:19); fastest exact config 15.7 min for all 188 (8:19); Gurobi 8.0 | — |
 | Sittel et al. [@sittel2018regmin] | 2018 | Modulo sched. + binding, min. registers | ILP | 368 graphs from CHStone, MachSuite, Origami HLS (p. 270) | minimum-lifetime approaches | 30.4 % fewer registers on average (abstract, p. 265) | HatScheT [unverified] |
-| Dai, Liu, Zhang, SDS [@dai2018sds] | 2018 | RC scheduling (latency) | SDC + SAT, conflict-driven learning | 44–857 ops (Table 1, p. 8); CHStone 279–2255 ops (Table 3, p. 9) | ILP (CPLEX, CBC); LegUp SDC | optimal latency vs LegUp's SDC: e.g. HONDA 27 vs 33, ARAI 8 vs 9, CHEM 85 vs 89, U5ML 261 vs 264 cycles (Table 1); 11–2080× faster than CPLEX; CHEM: CPLEX/CBC timeout at 300 s, SDS 1.42 s; CHStone: states reduced only in ADPCM, AES, BLOWFISH (Table 3), more under 1 port/1 multiplier (Table 4) | integrated in LegUp |
+| Dai, Liu, Zhang, SDS [@dai2018sds] | 2018 | RC scheduling (latency) | SDC + SAT, conflict-driven learning | 44–857 ops (Table 1, p. 144); CHStone 279–2255 ops (Table 3, p. 145) | ILP (CPLEX, CBC); LegUp SDC | optimal latency vs LegUp's SDC: e.g. HONDA 27 vs 33, ARAI 8 vs 9, CHEM 85 vs 89, U5ML 261 vs 264 cycles (Table 1); 11–2080× faster than CPLEX; CHEM: CPLEX/CBC timeout at 300 s, SDS 1.42 s; CHStone: states reduced only in ADPCM, AES, BLOWFISH (Table 3), more under 1 port/1 multiplier (Table 4) | integrated in LegUp |
 | Dai & Zhang, SDS+ [@dai2019sdsp] | 2019 | Modulo scheduling (exact) | SDC + SAT + SCC graph reduction | 350 loops of CHStone+MachSuite, classified trivial/easy/challenging (p. 5); e.g. DFSIN1 2651 ops / 74 res.-constrained (Table 1, p. 6) | ILP (Eichenberger formulation, CPLEX) | same optimal II; > 2 orders of magnitude faster on the hardest loops; DFSIN1 ILP timeout, SDS+ 606 s (Table 1) | — |
 | de Souza Rosa et al. [@desouzarosa2021nisdc] | 2021 | Modulo scheduling | Non-iterative SDC | two loop benchmark sets (p. 6) | Modulo SDC | 2.46× shorter design-space exploration (geomean) (abstract, p. 1) | — |
 | Josipović et al., Dynamatic [@josipovic2018dss; @josipovic2021csm] | 2018/21 | Dynamic scheduling | Elastic dataflow circuits; MILP buffer placement ([@josipovic2021csm] p. 10) | small kernels (FIR, MatVec, Matrix Power, Newton-Raphson…; [@josipovic2021csm] p. 17, Fig. 15) | Vivado HLS (static) | faster on irregular code at area cost; the 2021 survey only plots it, normalised (p. 17, Fig. 15), no numbers in the text | open (github.com/EPFL-LAP/dynamatic, [@xu2026mlir] p. 1) |
 | Cheng et al. [@cheng2020dss] | 2020 | Static/dynamic hybrid | Static islands in dataflow circuit | "a range of applications" | pure dynamic / pure static | 74 % of the area savings of going static, 135 % of the performance benefit of going dynamic (p. 1) | open (p. 2) |
 | Chen & Shen [@chen2019drl] | 2019 | RC scheduling | Deep RL (list priority) | random DAGs of ≤ 50 nodes for training (p. 5) | ASAP, ILP | up to 74 % less resource than ASAP, gap to the ILP optimum "very small" (p. 1) | — |
 | Ustun et al. [@ustun2020delay] | 2020 | Delay estimation | GNN | microbenchmarks + MachSuite (Sec. 4) | Vivado HLS delay estimates | 72 % lower RMSE of operation delay (Sec. 1, p. 2) | — |
-| Dai et al. [@dai2018fast] | 2018 | QoR estimation | ML on HLS reports | 1,300 samples, 65 designs, four 7-series devices (p. 2) | HLS reports | HLS LUT RAE 99.6–141.2 %, XGBoost 2.6–6.2 % (Table III, p. 3) | — |
+| Dai et al. [@dai2018fast] | 2018 | QoR estimation | ML on HLS reports | 1,300 samples, 65 designs, four 7-series devices (p. 130) | HLS reports | HLS LUT RAE 99.6–141.2 %, XGBoost 2.6–6.2 % (Table III, p. 131) | — |
 | Ye et al., ScaleHLS [@ye2022scalehls] | 2022 | Directive DSE / IR | MLIR multi-level + DSE | kernels and DNNs | Vivado HLS baseline | "up to 768.1×" (kernels), "up to 3825.0×" (DNNs) better performance than unoptimised baseline (p. 1) | open |
 | Guo et al., AutoBridge [@guo2021autobridge] | 2021 | HLS + floorplanning + pipelining | ILP bipartitioning, latency balancing | 43 design configurations (p. 1) | Vitis HLS + Vivado default | avg. 147 → 297 MHz (+102 %), no throughput loss; 16 unroutable designs reach 274 MHz avg. (p. 1) | open (TAPA) |
 | Chi/Guo et al., TAPA [@chi2021tapa; @guo2023tapa] | 2021/23 | Task-parallel HLS + floorplanning | framework + AutoBridge | 43 designs [@guo2023tapa, p. 1] | Vitis | avg. frequency 147 → 297 MHz (+102 %), no throughput loss; 16 unroutable designs reach 274 MHz avg. [@guo2023tapa, p. 1] | open |
 | Ye et al., ISDC [@ye2024isdc] | 2024 | Scheduling with logic-synthesis feedback | Iterative SDC with subgraph extraction | XLS benchmarks incl. sha256 (p. 4) | XLS SDC | −28.5 % registers avg., at 40.8× scheduling time; sha256 54.7 min vs 4.7 min; uses 39.1 % extra slack (p. 4) | open (google/xls) |
-| Lahti et al. [@lahti2019there] | 2019 | HLS vs hand RTL | Literature study + case study | 46 papers, 118 applications (p. 1) | hand RTL | RTL QoR still better on average; HLS ≈ ⅓ development time, > 4× productivity (p. 1); HLS uses 41 % more basic FPGA resources (p. 4) | — |
+| Lahti et al. [@lahti2019there] | 2019 | HLS vs hand RTL | Literature study + case study | 46 papers, 118 applications (p. 898) | hand RTL | RTL QoR still better on average; HLS ≈ ⅓ development time, > 4× productivity (p. 898); HLS uses 41 % more basic FPGA resources (p. 901) | — |
 | Nane et al. [@nane2016survey] | 2016 | Tool comparison | Survey + evaluation of 4 tools | CHStone (Sec. IV) | — | one commercial and three academic tools compared on common C benchmarks (abstract, p. 1591) | — |
 
 ## 4. What is known about the optimality gaps
@@ -159,12 +159,12 @@ Legend: *Gap / QoR* is as reported by the authors; "opt." = proven optimal; [abs
 ### 4.1 Non-pipelined resource-constrained scheduling: the gap exists, it is small on average, and it is visible only when resources bind
 
 The cleanest measurement is SDS [@dai2018sds]. On nine DSP/control DFGs of 44 to 857 operations under tight
-resource constraints, the exact optimum is 1 to 6 cycles shorter than LegUp's SDC heuristic (Table 1, p. 8): ARAI 8
+resource constraints, the exact optimum is 1 to 6 cycles shorter than LegUp's SDC heuristic (Table 1, p. 144): ARAI 8
 vs 9, PR 12 vs 14, WANG 12 vs 14, LEE 12 vs 14, MCM 15 vs 16, DIR 14 vs 15, HONDA 27 vs 33, CHEM 85 vs 89, U5ML 261
 vs 264 — that is a heuristic excess of 1 % (U5ML) to 22 % (HONDA) in latency. On CHStone in LegUp with its default
 constraints, however, the exact scheduler reduces the number of states only in ADPCM (58 → 54 in one function), AES
-(46 → 42) and BLOWFISH (74 → 70) and leaves the rest unchanged (Table 3, p. 9); the clock period moves by a few
-percent either way, attributed by the authors to inaccurate delay estimation (p. 9). Under tightened constraints (one
+(46 → 42) and BLOWFISH (74 → 70) and leaves the rest unchanged (Table 3, p. 145); the clock period moves by a few
+percent either way, attributed by the authors to inaccurate delay estimation (p. 145). Under tightened constraints (one
 memory port, one multiplier) the gap widens (Table 4: ADPCM 64 → 60, BLOWFISH 118 → 108, DFMUL 7 → 6). The lesson
 is that the scheduling gap is *instance-dependent*: real programs are rarely dominated by resource constraints at
 default settings, so the average gap is small, but the gap reappears exactly in the area-constrained regime that
@@ -194,15 +194,17 @@ best ILP, solving DFSIN1 (2651 operations) in 606 s where the ILP timed out (Tab
 
 Note the benchmark bias: all of these studies use CHStone and MachSuite loops scheduled by an academic front end
 (LegUp or Nymble), with simple resource models (one load/store port per memory, small FP unit counts: Table 3 of
-[@oppermann2019exact]). No study measures the II gap of a commercial tool (Vitis HLS, Catapult, Stratus) against a
+[@oppermann2019exact]). No study in the corpus searched (Appendix A) measures the II gap of a commercial tool (Vitis HLS, Catapult, Stratus) against a
 proven optimum on the same loops.
 
-### 4.3 The model–reality gap dominates the model-optimality gap
+### 4.3 The model–reality gap: a hypothesis
 
-Several results show that the delay and area model, not the search, is the binding limitation:
+Several results suggest that the delay and area model, not the search, may be the binding limitation. They come from
+unrelated experiments (different designs, flows and metrics), so they support a hypothesis to be tested on the same
+designs, not a measured comparison:
 
 - In SDS's CHStone experiment the achieved clock period exceeds the 10 ns target for several benchmarks "regardless
-  of the scheduling approach", attributed to "inaccurate delay estimation in HLS tools" [@dai2018sds, p. 9].
+  of the scheduling approach", attributed to "inaccurate delay estimation in HLS tools" [@dai2018sds, p. 145].
 - ISDC [@ye2024isdc] keeps the SDC algorithm and only corrects its delays with feedback from downstream logic
   synthesis; that alone removes 28.5 % of the pipeline registers on average (p. 4), more than the exact schedulers
   gain over SDC on CHStone. The price is a 40.8× longer scheduling time.
@@ -213,15 +215,15 @@ Several results show that the delay and area model, not the search, is the bindi
   297 MHz) and makes 16 unroutable ones routable (274 MHz), without changing the schedule's throughput (p. 1). No
   scheduling-optimality improvement reported in the literature comes close to this factor on large designs.
 
-Hence the most consequential "gap" in HLS today is between what the scheduler optimises and what the implementation
-delivers. An exact scheduler on an inexact model is exact only in name.
+Hence the most consequential "gap" in HLS today may well be between what the scheduler optimises and what the
+implementation delivers; no study has measured both gaps on the same designs (open problem 2 of §9). An exact scheduler on an inexact model is exact only in name.
 
 ### 4.4 The end-to-end gap to hand RTL
 
 Lahti et al. [@lahti2019there] surveyed 46 papers and 118 applications and conclude that hand RTL still has better
-QoR on average while HLS takes about a third of the development time [@lahti2019there, p. 1]; per metric, HLS is clearly
+QoR on average while HLS takes about a third of the development time [@lahti2019there, p. 898]; per metric, HLS is clearly
 inferior in performance and execution time, less so in latency and maximum frequency, and uses 41 % more basic FPGA
-resources than RTL on average [@lahti2019there, p. 4]. ScaleHLS's speedups of up to 768.1× and
+resources than RTL on average [@lahti2019there, p. 901]. ScaleHLS's speedups of up to 768.1× and
 3825.0× (p. 1) are relative to an *unoptimised* HLS baseline and measure the value of directive/loop transformation,
 not a gap to an optimum. Cheng et al. [@cheng2020dss, p. 1] quantify the static–dynamic trade-off (74 % of the area
 savings and 135 % of the performance benefit), showing that the scheduling *paradigm* moves QoR far more than
@@ -240,7 +242,7 @@ from the classical ASIC objective (functional-unit count), and classical binding
 
 1. **Exact scheduling on a post-mapping cost model.** The table's exact methods (Moovac, SDS, SDS+) optimise
    cycle counts on pre-characterised delays; the largest QoR wins (ISDC −28.5 % registers, AutoBridge +102 % Fmax)
-   come from better models or physical coupling, not search. An exact or bounded-gap scheduler whose objective is the
+   come from better models or physical coupling, not search (in unrelated experiments: a hypothesis, §4.3). An exact or bounded-gap scheduler whose objective is the
    post-LUT-mapping delay and area (a joint scheduling/technology-mapping formulation in the spirit of
    [@tan2015mappingaware]) is open.
 2. **Lower bounds for the hard tail.** Exact modulo scheduling now proves optimality for ≈ 95 % of benchmark loops

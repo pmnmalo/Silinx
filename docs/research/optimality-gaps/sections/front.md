@@ -14,9 +14,12 @@ seven fronts: HLS scheduling, pipelining and binding; logic synthesis and techno
 routing; predictability of quality of results (QoR); machine learning applied to EDA optimisation; and the
 equivalence and correctness of aggressive optimisations. FPGAs are the core; ASIC work is included where it is the
 reference for a technique. The review finds that optimality gaps are well characterised only where a benchmark with
-a known optimum was built (LEKO/LEKU for mapping, PEKO for placement, ILP-solved loops for modulo scheduling), and
-that these benchmarks use academic architectures, date from 2003–2019 and were never rerun on current tools. No
-published work certifies a routed-delay lower bound, an end-to-end gap from C to the final clock period, or a
+a known optimum or a known upper bound was built (LEKO for mapping, PEKO and T-PEKO for placement, ILP-solved loops
+for modulo scheduling; LEKU's upper bounds give lower bounds on the gap), and that these benchmarks are synthetic
+instances (ASIC standard cells for PEKO, plain 4-LUTs for LEKO/LEKU, a simplified delay model for T-PEKO), date from
+2003–2019 and were measured with tools of their time; where they were revisited, the gap moved quickly (PEKO's 2× in
+2003 was roughly 20 % by 2005–06). No published work found certifies a congestion-aware routed-delay lower bound, or
+any routed-delay bound on current benchmarks or devices, an end-to-end gap from C to the final clock period, or a
 calibrated confidence interval for early QoR predictions on a real device. These gaps motivate the research line of
 the Silinx open toolchain (issue #6091).
 
@@ -77,13 +80,13 @@ publication. Each front's queries, sources, inclusion and exclusion criteria and
 
 | Front | Section | Words | References | Full texts read |
 |---|---|---|---|---|
-| High-level synthesis | §2 | 3,944 | 42 | 10 |
-| Logic synthesis and mapping | §3 | 3,290 | 48 | 28 |
-| Packing and placement | §4 | 3,535 | 50 | 6 + nextpnr source |
-| Routing | §5 | 3,349 | 42 | 6 + nextpnr source |
-| Predictability | §6 | 3,604 | 64 | 13 |
-| Machine learning for EDA | §7 | 3,068 | 49 | 28 |
-| Equivalence and correctness | §8 | 2,888 | 64 | 16 |
+| High-level synthesis | §2 | 4,276 | 43 | 25 |
+| Logic synthesis and mapping | §3 | 3,533 | 49 | 28 |
+| Packing and placement | §4 | 3,955 | 56 | 24 + nextpnr source |
+| Routing | §5 | 3,557 | 42 | 13 + nextpnr source |
+| Predictability | §6 | 3,715 | 59 | 24 |
+| Machine learning for EDA | §7 | 3,431 | 51 | 36 |
+| Equivalence and correctness | §8 | 2,909 | 64 | 18 |
 
-The merged bibliography has 336 distinct works cited (some fronts cite the same work). The marks *[abstract]* and
+The merged bibliography has 331 distinct works cited (some fronts cite the same work). The marks *[abstract]* and
 *[unverified]* that remain are listed per front in Appendix A.
