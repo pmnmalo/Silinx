@@ -5,14 +5,20 @@
 // Properties panel); its Properties panel: the selected pin, the part (name, number, footprint, family, where it comes
 // from) and its behaviour (drawn only, or a truth table: its rows, its delay), each edit a pure one of
 // core/part-edit.js. No hint line: its counts in its status line; its problems (core/part-edit.js draftProblems, after
-// every change) and Check's go to the console (#2718). ⋮ ▸ Edit as JSON… opens the package's text.
+// every change) and Check's go to the console (#2718). ⋮ ▸ Edit as JSON… opens the package's text. Its bit tools (#6394
+// phase 4b: an LED, a display, a switch, a button, a text, a potentiometer) place a bit with a click on the canvas,
+// dragged then to its place, its fields in the panel (web/js/part-editor-bits.js); its Tests section its steps and
+// what each got (the part run as an import runs it).
 //
-//   const ed = mountPartEditor(container, { model, onChange(model), onProblems(diags), onCheck(diags), onJson(), readOnly, banner });
+//   const ed = mountPartEditor(container, { model, onChange(model), onProblems(diags), onCheck(diags), onJson(), onMessage(text), readOnly, banner });
 //   ed.getModel(); ed.setModel(m); ed.undo(); ed.redo(); ed.canUndo(); ed.canRedo(); ed.check(); ed.selectPin(n); ed.destroy();
 import { h } from './ui.js';
 import { sv } from './dom.js';
 import { statusLine } from './status-line.js';
-import { toolWide } from './editor-icons.js';
+import { toolWide, toolIcon } from './editor-icons.js';
+import { pressTool } from './editor-tools.js';
+import { bitMark, bitSection, testsSection } from './part-editor-bits.js';
+import { addBit, moveBit } from '/core/part-edit-bits.js';
 import { mountSideFold } from './side-fold.js';
 import { toolbarMenu } from './toolbar-menu.js';
 import { pinPlaces, FOOTPRINTS, newDraft, setIdentity, setFootprint, setPin, setBehaviourKind, setRow, setDelay, draftProblems, draftCounts } from '/core/part-edit.js';
@@ -23,7 +29,8 @@ const IDENTITY = [['name', 'Name'], ['number', 'Part number'], ['description', '
 
 export function mountPartEditor(container, opts = {}) {
   let M = JSON.parse(JSON.stringify(opts.model || newDraft()));
-  let sel = M.pins?.[0]?.n ?? 1;
+  let sel = M.pins?.[0]?.n ?? 1, selBit = null, tool = 'select', drag = null;
+  let results = null, resultsOf = null;   // (the tests' outcome, and the draft it is of)
   const readOnly = !!opts.readOnly;
   const hist = [JSON.stringify(M)];
   let hi = 0, destroyed = false;
@@ -33,7 +40,12 @@ export function mountPartEditor(container, opts = {}) {
   container.append(root);
   // ---------------------------------------------------------------- toolbar
   const more = toolbarMenu([h('button', { type: 'button', class: 'asm-btn part-json', title: 'The part\'s package as its .silinx-part.json holds it, to read or change as text', onclick: () => opts.onJson?.() }, 'Edit as JSON…')], { title: 'More', btnClass: 'asm-btn' });
+  // (the select arrow first, the default; each bit's add tool, #3971)
+  const BIT_TOOLS = [['led', 'LED'], ['seg7', 'Display'], ['switch', 'Slide switch'], ['button', 'Button'], ['text', 'Text'], ['pot', 'Potentiometer']];
+  const tools = { select: toolIcon('select', 'select', 'Select a pin or a bit, drag a bit to move it', () => setTool('select'), 'part-tool'),
+    ...Object.fromEntries(BIT_TOOLS.map(([k, l]) => [k, h('button', { type: 'button', class: 'asm-btn asm-wide part-tool', 'data-tool': k, title: `Add ${l === 'LED' ? 'an LED' : `a ${l.toLowerCase()}`}: click its place on the part`, onclick: () => setTool(k) }, l)])) };
   const toolbar = h('div', { class: 'asm-toolbar' },
+    ...(readOnly ? [] : [...Object.values(tools), h('span', { class: 'asm-sep' })]),
     toolWide('check', 'Check', 'Check the part: its pins, its footprint, its behaviour, as an import checks it', () => opts.onCheck?.(check()), 'part-check'),
     h('span', { class: 'asm-spacer' }), ...(readOnly ? [] : [more.el]), ...(opts.banner ? [opts.banner] : []));
   // ---------------------------------------------------------------- canvas and side panel
@@ -70,21 +82,27 @@ export function mountPartEditor(container, opts = {}) {
     // (its body: a DIP's between its rows, a header's round its pins)
     g.append(places.dip ? sv('rect', { x: (x0 - 0.45) * P, y: (y0 + 0.35) * P, width: (x1 - x0 + 0.9) * P, height: (y1 - y0 - 0.7) * P, rx: 3, class: 'part-body' })
       : sv('rect', { x: (x0 - 0.5) * P, y: (y0 - 0.5) * P, width: (x1 - x0 + 1) * P, height: (y1 - y0 + 1) * P, rx: 3, class: 'part-body header' }));
-    g.append(sv('text', { x: ((x0 + x1) / 2) * P, y: ((y0 + y1) / 2) * P + 5, 'text-anchor': 'middle', class: 'part-number', 'data-no-i18n': 'true' }, M.number ?? ''));
+    // (its number on a DIP's body; above a header's, its pins on its body)
+    g.append(sv('text', { x: ((x0 + x1) / 2) * P, y: places.dip ? ((y0 + y1) / 2) * P + 5 : (y0 - 0.75) * P, 'text-anchor': 'middle', class: `part-number${places.dip ? '' : ' above'}`, 'data-no-i18n': 'true' }, M.number ?? ''));
     for (const q of all) {
       const p = M.pins?.find((x) => x.n === q.n);
       // (a DIP's lower row, pin 1's, its numbers and names below it; its upper row's above; a header's below)
       const below = places.dip ? q.dy === y1 : true;
-      const pin = sv('g', { class: `part-pin${q.n === sel ? ' sel' : ''}${p ? ` dir-${p.dir}` : ' nc'}`, 'data-pin': String(q.n) },
+      const pin = sv('g', { class: `part-pin${q.n === sel && !selBit ? ' sel' : ''}${p ? ` dir-${p.dir}` : ' nc'}`, 'data-pin': String(q.n) },
         sv('circle', { cx: q.dx * P, cy: q.dy * P, r: P * 0.28 }),
         sv('text', { x: q.dx * P, y: q.dy * P + (below ? P * 0.95 : -P * 0.6), 'text-anchor': 'middle', class: 'part-pin-n', 'data-no-i18n': 'true' }, String(q.n)),
         sv('text', { x: q.dx * P, y: q.dy * P + (below ? P * 1.45 : -P * 1.1), 'text-anchor': 'middle', class: 'part-pin-name', 'data-no-i18n': 'true' }, p?.name ?? ''));
       pin.addEventListener('click', () => selectPin(q.n));   // (a listener: sv sets attributes, and the page runs no inline handler)
       g.append(pin);
     }
+    // (its bits, at their places)
+    for (const b of M.bits ?? []) if (Array.isArray(b.at)) g.append(bitMark(b, P, b.name === selBit));
     svg.append(g);
-    // (at its own size, centred: not enlarged to the window)
-    const [w, hh] = [(x1 - x0 + 3) * P, (y1 - y0 + 3.6) * P];
+    // (at its own size, centred: not enlarged to the window; its bits' places within)
+    const bx = (M.bits ?? []).filter((b) => Array.isArray(b.at)).map((b) => b.at[0]), by = (M.bits ?? []).filter((b) => Array.isArray(b.at)).map((b) => b.at[1]);
+    const [lx, ly] = [Math.min(x0, ...bx), Math.min(y0, ...by)];
+    g.setAttribute('transform', `translate(${(1.5 - lx) * P},${(1.8 - ly) * P})`);
+    const [w, hh] = [(Math.max(x1, ...bx) - lx + 3) * P, (Math.max(y1, ...by) - ly + 3.6) * P];
     svg.setAttribute('viewBox', `0 0 ${w} ${hh}`);
     svg.setAttribute('width', String(w));
     svg.setAttribute('height', String(hh));
@@ -112,10 +130,15 @@ export function mountPartEditor(container, opts = {}) {
         ...(b.rows ?? []).map(row)),
       readOnly ? null : h('button', { type: 'button', class: 'asm-btn asm-wide part-row-add', title: 'Add a row: its inputs (0, 1, - for either), its outputs (0, 1)', onclick: () => edit(setRow(M, (b.rows ?? []).length, ['-'.repeat((b.inputs ?? []).length), '0'.repeat((b.outputs ?? []).length)])) }, '+ Row'));
     }
+    const ui = { field, text, select, readOnly };
+    const bit = selBit && (M.bits ?? []).find((x) => x.name === selBit);
     props.replaceChildren(
-      h('section', { class: 'asm-section part-pin-section' }, h('h3', {}, `Pin ${sel}`), field('Name', pinName), field('Direction', pinDir)),
+      bit ? bitSection(bit, { M: () => M, edit: (next, keep) => { selBit = keep; edit(next); }, ui })
+        : h('section', { class: 'asm-section part-pin-section' }, h('h3', {}, `Pin ${sel}`), field('Name', pinName), field('Direction', pinDir)),
       h('section', { class: 'asm-section part-identity' }, h('h3', {}, 'Identity'), ...ident, field('Footprint', fp), field('Family', family)),
-      h('section', { class: 'asm-section part-behaviour' }, h('h3', {}, 'Behaviour'), ...behaviour.filter(Boolean)));
+      h('section', { class: 'asm-section part-behaviour' }, h('h3', {}, 'Behaviour'), ...behaviour.filter(Boolean)),
+      testsSection({ M: () => M, edit, ui, results: resultsOf === JSON.stringify(M) ? results : null, onBad: (why) => opts.onMessage?.(why) }));
+    runTests();
     // (its id, its file's name: shown, not edited)
     props.querySelector('.part-identity h3').title = `${M.id}.silinx-part.json`;
   }
@@ -127,7 +150,48 @@ export function mountPartEditor(container, opts = {}) {
     const c = draftCounts(M);
     setStatus([{ text: `${c.pins} pin(s) · ${c.inputs} input(s) · ${c.outputs} output(s)${M.behaviour?.kind === 'table' ? ` · ${c.rows} row(s)` : ''}`, cls: 'asm-info' }]);
   }
-  function selectPin(n) { sel = n; render(); }
+  function selectPin(n) { sel = n; selBit = null; props.scrollTop = side.scrollTop = 0; render(); }
+  function setTool(t) { tool = t; pressTool(tools, t, svg, 'part-adding'); }
+  // the tests run (a draft that passes the check: as an import runs them; core/part-package.js loaded then), their
+  // outcome shown in the Tests section
+  function runTests() {
+    const key = JSON.stringify(M);
+    if (!M.tests?.length || resultsOf === key || check().some((d) => d.severity === 'error')) return;
+    resultsOf = key; results = null;
+    Promise.all([import('/core/part-check.js'), import('/core/part-package.js')]).then(([C, K]) => {
+      if (resultsOf !== key || destroyed) return;
+      try { results = K.partTests(C.checkPart(JSON.parse(key))) ?? { failed: [] }; } catch (e) { results = { failed: [`step 1: it cannot run: ${e.message}`] }; }
+      drawProps();
+    });
+  }
+  // a pointer's place on the canvas in steps of the grid from pin 1
+  const gridAt = (e) => {
+    const g = svg.firstChild, pt = svg.createSVGPoint();
+    pt.x = e.clientX; pt.y = e.clientY;
+    const q = pt.matrixTransform(g.getScreenCTM().inverse());
+    return [q.x / P, q.y / P];
+  };
+  svg.addEventListener('pointerdown', (e) => {
+    if (readOnly || !svg.firstChild) return;
+    if (tool !== 'select') { const r = addBit(M, tool, gridAt(e)); selBit = r.name; props.scrollTop = side.scrollTop = 0; setTool('select'); edit(r.draft); return; }
+    const b = e.target.closest?.('[data-bit]');
+    if (!b) return;
+    if (selBit !== b.dataset.bit) props.scrollTop = side.scrollTop = 0;   // (its section at the panel's top, in sight)
+    selBit = b.dataset.bit;
+    drag = { name: selBit, from: gridAt(e), at: [...(M.bits.find((x) => x.name === selBit).at)], moved: false };
+    try { svg.setPointerCapture(e.pointerId); } catch { /* not an active pointer */ }
+    render();
+  });
+  svg.addEventListener('pointermove', (e) => {
+    if (!drag) return;
+    const [x, y] = gridAt(e);
+    const at = [drag.at[0] + x - drag.from[0], drag.at[1] + y - drag.from[1]];
+    drag.moved = true;
+    drag.last = moveBit(M, drag.name, at);
+    const g = svg.querySelector(`[data-bit="${CSS.escape(drag.name)}"]`), b = drag.last.bits.find((x2) => x2.name === drag.name);
+    g?.setAttribute('transform', `translate(${(b.at[0] - drag.at[0]) * P},${(b.at[1] - drag.at[1]) * P})`);
+  });
+  svg.addEventListener('pointerup', () => { const d = drag; drag = null; if (d?.moved && d.last) edit(d.last); });
   const check = () => draftProblems(M);
   function edit(next) {
     if (readOnly) return;

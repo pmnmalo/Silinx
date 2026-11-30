@@ -396,6 +396,7 @@ html[data-theme="dark"] .circuit-editor .circ-sim-badge { color: var(--m-success
 .part-editor .part-body { fill: #1b1b1b; stroke: var(--asm-border); }
 .part-editor .part-body.header { fill: #1f6b3a; }
 .part-editor .part-number { fill: #e8e8e8; font: bold 13px var(--mono); }
+.part-editor .part-number.above { fill: var(--asm-fg); }
 .part-editor .part-pin { cursor: pointer; }
 .part-editor .part-pin circle { fill: #c9c9c9; stroke: #6f6f6f; stroke-width: 1.5; }
 .part-editor .part-pin.dir-in circle { fill: #4f8fe8; }
@@ -410,3 +411,19 @@ html[data-theme="dark"] .circuit-editor .circ-sim-badge { color: var(--m-success
 .part-editor .part-table td { padding: 1px 2px; }
 .part-editor .part-table input { width: 100%; box-sizing: border-box; }
 
+/* the Part editor's bits and tests (#6394 phase 4b) */
+.part-editor .part-canvas.part-adding { cursor: crosshair; }
+.part-editor .part-bit { cursor: move; }
+.part-editor .part-bit-box { fill: #2a2a2a; stroke: #8a8f98; }
+.part-editor .part-bit-knob { fill: #d9d9d9; stroke: #6f6f6f; }
+.part-editor .part-bit-line { stroke: #f0f0f0; stroke-width: 2; }
+.part-editor .part-bit-label { fill: #7dfca0; font: bold 11px var(--mono); }
+.part-editor .part-bit-led { stroke: rgba(0, 0, 0, .35); }
+.part-editor .part-bit-led.circ-led-red { fill: #ff3b30; }
+.part-editor .part-bit-led.circ-led-green { fill: #34c759; }
+.part-editor .part-bit-led.circ-led-yellow { fill: #ffcc00; }
+.part-editor .part-bit-led.circ-led-blue { fill: #2f80ff; }
+.part-editor .part-bit-led.circ-led-white { fill: #f5f5f5; }
+.part-editor .part-bit.sel :is(circle, rect) { stroke: var(--asm-accent); stroke-width: 3; }
+.part-editor .part-test-run.pass { color: var(--m-success, #2e7d32); }
+.part-editor .part-test-run.fail { color: var(--m-danger, #c62828); cursor: help; }

@@ -84,7 +84,7 @@ uiTest('#6394 the Part editor: pins on the footprint, named and directed, the ta
   // in Portuguese
   await page.eval(async () => { (await import('/js/i18n.js')).setLanguage('pt'); });
   await page.waitFor((d) => document.querySelector(`${d} .part-behaviour h3`).textContent === 'Comportamento', [D], { what: 'Portuguese' });
-  assert.deepEqual(await page.eval((d) => [...document.querySelectorAll(`${d} .asm-section h3`)].map((x) => x.textContent), D), ['Pino 1', 'Identificação', 'Comportamento']);
+  assert.deepEqual(await page.eval((d) => [...document.querySelectorAll(`${d} .asm-section h3`)].map((x) => x.textContent), D), ['Pino 1', 'Identificação', 'Comportamento', 'Testes']);
   assert.deepEqual((await panel(page)).status, ['7 pino(s) · 3 entrada(s) · 2 saída(s) · 6 linha(s)']);
   await page.eval(async () => { (await import('/js/i18n.js')).setLanguage('en'); });
   // the Parts panel's New Part…: its id asked, the part made and opened here
@@ -102,4 +102,66 @@ uiTest('#6394 the Part editor: pins on the footprint, named and directed, the ta
   await page.waitConsole(/^parts\/and2\.silinx-part\.json written: AND2, My part: a truth table of 2 input\(s\) and 1 output\(s\), its delay 10 ns$/m);
   await page.waitFor(() => window.Silinx.active?.path === 'parts/and2.silinx-part.json' && document.querySelector('.doc:not([hidden]) .part-editor .part-pin'), [], { what: 'the new part in the Part editor' });
   assert.deepEqual(page.console.filter((c) => c.type === 'warning' || c.type === 'warn' || c.type === 'error').map((c) => c.text), []);
+}, { timeout: 180000 });
+
+// a module drawn only: its supply, its ground, an output (#6394 phase 4b)
+const MODULE = { format: 'silinx-part', version: 1, id: 'mod', name: 'A module', number: 'MOD', footprint: 'PinHeader_1x03_P2.54mm', behaviour: { kind: 'drawn' },
+  pins: [{ n: 1, name: 'VCC', dir: 'vcc' }, { n: 2, name: 'GND', dir: 'gnd' }, { n: 3, name: 'OUT', dir: 'out' }] };
+const MOD = 'parts/mod.silinx-part.json';
+
+uiTest('#6394 the Part editor\'s bits and tests: an LED and a switch placed by their tools, set, dragged; test steps run, their outcome; saved; Portuguese', E, async (page) => {
+  await makeProject(env, { name: 'PartBits', top: '', files: { [MOD]: JSON.stringify(MODULE, null, 2) } });
+  await page.setViewport(1440, 900);
+  await page.openProject('PartBits');
+  await page.eval((p) => window.SilinxApp.openFile(p), MOD);
+  await page.waitFor((d) => document.querySelector(`${d} .part-pin`), [D], { what: 'the Part editor' });
+  // the toolbar: the select arrow first, then each bit's tool
+  assert.deepEqual(await page.eval((d) => [...document.querySelectorAll(`${d} .part-tool`)].map((b) => b.dataset.tool ?? b.dataset.act), D), ['select', 'led', 'seg7', 'switch', 'button', 'text', 'pot']);
+  // a click with the LED's tool: an LED placed there, selected, its fields in the panel; the tool back to select
+  const canvasAt = (fx, fy) => page.eval((d, x, y) => { const r = document.querySelector(`${d} .part-canvas`).getBoundingClientRect(); return { x: r.left + r.width * x, y: r.top + r.height * y }; }, D, fx, fy);
+  await page.click(`${D} .part-tool[data-tool=led]`);
+  await page.click(await canvasAt(0.2, 0.15));
+  await page.waitFor((d) => document.querySelector(`${d} .part-bit[data-bit=led1]`), [D], { what: 'the LED placed' });
+  assert.equal(await page.eval((d) => document.querySelector(`${d} .part-bit-section h3`).textContent, D), 'Bit led1');
+  assert.deepEqual(await page.eval((d) => [document.querySelector(`${d} .part-bit-anode`).value, document.querySelector(`${d} .part-bit-cathode`).value, document.querySelector(`${d} .part-bit-color`).value], D), ['OUT', 'GND', 'red']);
+  assert.equal(await page.eval((d) => document.querySelector(`${d} .part-tool.active`).dataset.act, D), 'select');
+  await setField(page, '.part-bit-color', 'green');
+  assert.match(await page.eval((d) => document.querySelector(`${d} .part-bit[data-bit=led1] circle`).getAttribute('class'), D), /circ-led-green/);
+  // dragged: its place changed
+  const before = await page.eval(() => JSON.stringify(window.Silinx.active.partEditor.getModel().bits[0].at));
+  const c = await page.eval((d) => { const r = document.querySelector(`${d} .part-bit[data-bit=led1] circle`).getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; }, D);
+  await page.mouse('mouseMoved', c.x, c.y);
+  await page.mouse('mousePressed', c.x, c.y, { button: 'left', clickCount: 1 });
+  await page.mouse('mouseMoved', c.x + 60, c.y + 5, { buttons: 1 });
+  await page.mouse('mouseReleased', c.x + 60, c.y + 5, { button: 'left', clickCount: 1 });
+  await page.waitFor((b) => JSON.stringify(window.Silinx.active.partEditor.getModel().bits[0].at) !== b, [before], { what: 'the LED moved' });
+  // a switch on OUT
+  await page.click(`${D} .part-tool[data-tool=switch]`);
+  await page.click(await canvasAt(0.8, 0.15));
+  await page.waitFor((d) => document.querySelector(`${d} .part-bit[data-bit=sw1]`), [D], { what: 'the switch placed' });
+  assert.equal(await page.eval((d) => document.querySelector(`${d} .part-bit-pin`).value, D), 'OUT');
+  // a test step: the switch on, OUT high: ✓; OUT expected low: ✗, what it got in its tip
+  await page.click(`${D} .part-test-add`);
+  await setField(page, '.part-test[data-step="0"] td:nth-child(2) input', 'sw1=1');
+  await setField(page, '.part-test[data-step="0"] td:nth-child(3) input', 'OUT=1');
+  await page.waitFor((d) => document.querySelector(`${d} .part-test[data-step="0"] .part-test-run`)?.textContent === '✓', [D], { what: 'the step passes' });
+  await setField(page, '.part-test[data-step="0"] td:nth-child(3) input', 'OUT=0');
+  await page.waitFor((d) => document.querySelector(`${d} .part-test[data-step="0"] .part-test-run`)?.textContent === '✗', [D], { what: 'the step fails' });
+  assert.equal(await page.eval((d) => document.querySelector(`${d} .part-test[data-step="0"] .part-test-run`).title, D), 'step 1: OUT is 1, not 0');
+  // a level that is not one: said in the console, nothing changed
+  await setField(page, '.part-test[data-step="0"] td:nth-child(3) input', 'OUT=2');
+  await page.waitFor(() => window.__console().includes('\'OUT=2\' is not a name=0 or a name=1'), [], { what: 'the wrong level said' });
+  await setField(page, '.part-test[data-step="0"] td:nth-child(3) input', 'OUT=1');
+  // saved: its bits and its test
+  await page.eval(() => window.SilinxApp.saveAll());
+  await page.waitConsole(/^parts\/mod\.silinx-part\.json replaced: MOD, A module: drawn only: not simulated; its 1 test step\(s\) pass$/m);
+  const saved = JSON.parse(await readWs(env, 'PartBits', MOD));
+  assert.deepEqual([saved.bits.map((b) => [b.kind, b.name]), saved.bits[0].color, saved.tests], [[['led', 'led1'], ['switch', 'sw1']], 'green', [{ set: { sw1: '1' }, expect: { OUT: '1' } }]]);
+  // in Portuguese
+  await page.eval(async () => { (await import('/js/i18n.js')).setLanguage('pt'); });
+  await page.waitFor((d) => document.querySelector(`${d} .part-tool[data-tool=switch]`).textContent === 'Interruptor deslizante', [D], { what: 'Portuguese' });
+  assert.deepEqual(await page.eval((d) => [...document.querySelectorAll(`${d} .part-tool[data-tool]`)].map((b) => b.textContent), D), ['LED', 'Mostrador', 'Interruptor deslizante', 'Botão', 'Texto', 'Potenciómetro']);
+  assert.equal(await page.eval((d) => document.querySelector(`${d} .part-tests h3`).textContent, D), 'Testes');
+  await page.eval(async () => { (await import('/js/i18n.js')).setLanguage('en'); });
+  assert.deepEqual(page.console.filter((c2) => c2.type === 'warning' || c2.type === 'warn' || c2.type === 'error').map((c2) => c2.text), []);
 }, { timeout: 180000 });

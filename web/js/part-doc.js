@@ -35,6 +35,7 @@ export async function openPart(path) {
         onChange: () => setDirty(d, true),
         onProblems: (diags) => problems.set(diags),
         onCheck: (diags) => problems.log(diags),
+        onMessage: (text) => logError(`${path.split('/').pop()}: ${text}`),   // (a test step's levels that are not levels, #6394 phase 4b)
         onJson: async () => {
           if (d.dirty && !(await save())) return;
           if (await P.editPartJson(path)) { ed.setModel(JSON.parse(await api.readFile(S.project.name, path))); setDirty(d, false); }
