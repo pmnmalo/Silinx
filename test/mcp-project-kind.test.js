@@ -51,23 +51,23 @@ test('new_project profile: logic, fpga (its default); kind and design_only its d
   assert.ok(k8.text.split('\n').includes('WARNING: kind is deprecated (#5440): give profile (design is profile logic, fpga and system the same).'), k8.text);
 });
 
-test('#4702 #5440 new_project profile system or embedded: an empty System project, its System document, no board; refused with a board; its description says the profiles', async () => {
+test('#4702 #5440 #6477 new_project profile system or embedded: an empty System project, its bench, no board; refused with a board; its description says the profiles', async () => {
   const r = await call('new_project', { name: 'c1', profile: 'system' });
   assert.equal(r.isError, false, r.text);
-  assert.match(r.text, /^Empty System project 'c1' made: its System c1\.sys\.json, its one node its bench bench\/bench\.circ\.json \(#6328\)\. Place its boards on the bench \(edit_circuit add: each a node of the System\), join them with cables \(edit_circuit cable\), write their modules and firmware \(write_file\), then edit_system\./);
+  assert.match(r.text, /^Empty System project 'c1' made: its System its bench bench\/bench\.circ\.json \(#6477\)\. Place its boards on the bench \(edit_circuit add: each a node of the System\)/);
   const pj = await P.readProject('c1');
   assert.deepEqual([pj.kind, pj.profile, pj.board, pj.constraints, pj.top], [undefined, 'system', null, null, '']);   // (its profile, #5440)
-  const sys = await call('check_system', { project: 'c1', file: 'c1.sys.json' });
+  const sys = await call('check_system', { project: 'c1', file: 'bench/bench.circ.json' });
   assert.equal(sys.text.split('\n')[0], 'System c1: 1 node, 0 links');   // (its bench, #6328)
   assert.deepEqual(sys.data.warnings, []);
-  await fails('new_project', { name: 'c2', profile: 'system', board: 'basys2' }, 'a System project (profile system or embedded) has no board nor top document: its System (edit_system) names each FPGA node\'s board');
+  await fails('new_project', { name: 'c2', profile: 'system', board: 'basys2' }, 'a System project (profile system or embedded) has no board nor top document: its bench\'s boards are its nodes (edit_circuit add)');
   assert.ok(!(await P.listProjects()).some(p => p.name === 'c2'), 'no project made');
   const tools = (await handle({ jsonrpc: '2.0', id: ++id, method: 'tools/list', params: {} })).result.tools;
   const np = tools.find(t => t.name === 'new_project');
   assert.deepEqual(np.inputSchema.properties.profile.enum, ['logic', 'fpga', 'embedded', 'system']);
-  // (Embedded / SoC: a System project of that profile, its System document made)
+  // (Embedded / SoC: a System project of that profile, its bench made, #6477)
   const e = await ok('new_project', { name: 'e1', profile: 'embedded' });
-  assert.deepEqual([e.data.profile, (await P.readProject('e1')).profile, fs.existsSync(path.join(P.projectDir('e1'), 'e1.sys.json'))], ['embedded', 'embedded', true]);
+  assert.deepEqual([e.data.profile, (await P.readProject('e1')).profile, fs.existsSync(path.join(P.projectDir('e1'), 'bench/bench.circ.json'))], ['embedded', 'embedded', true]);
   // (the profiles in few words, finer than the modes, #5754: the MCP's size limits, #4752, #5097)
   assert.equal(np.inputSchema.properties.profile.description, 'Its profile, finer than its mode: logic (Digital Logic: drawings, no board, no HDL), fpga (FPGA: the default), embedded (Embedded / SoC: FPGA and MCU nodes), system (System: and terminals).');
   assert.match(np.description, / mode circuit \(profile logic, Digital Logic\): /);
@@ -138,7 +138,7 @@ test('#5754 new_project mode: circuit, board, system, each its profile and its k
   const b = await ok('new_project', { name: 'm2', mode: 'board', board: 'nexys2' });
   assert.deepEqual([b.data.mode, (await P.readProject('m2')).kind, (await P.readProject('m2')).profile, (await P.readProject('m2')).board], ['board', undefined, 'fpga', 'nexys2']);
   const s = await ok('new_project', { name: 'm3', mode: 'system' });
-  assert.deepEqual([s.data.mode, s.data.profile, (await P.readProject('m3')).profile, fs.existsSync(path.join(P.projectDir('m3'), 'm3.sys.json'))], ['system', 'system', 'system', true]);
+  assert.deepEqual([s.data.mode, s.data.profile, (await P.readProject('m3')).profile, fs.existsSync(path.join(P.projectDir('m3'), 'bench/bench.circ.json'))], ['system', 'system', 'system', true]);
   const e = await ok('new_project', { name: 'm4', mode: 'system', profile: 'embedded' });
   assert.deepEqual([e.data.mode, (await P.readProject('m4')).profile], ['system', 'embedded']);
   // (refused: a profile of another mode, a mode not of the three, a board in Circuit, a System top in Board; nothing made)
@@ -146,7 +146,7 @@ test('#5754 new_project mode: circuit, board, system, each its profile and its k
   await fails('new_project', { name: 'm6', mode: 'fpga' }, 'mode: one of circuit, board, system');
   await fails('new_project', { name: 'm7', mode: 'circuit', board: 'basys2' }, 'a Digital Logic project (profile logic) has no board: give profile logic or a board, not both');
   await fails('new_project', { name: 'm8', mode: 'board', top_source_type: 'system' }, 'unknown top_source_type');   // (#5786)
-  await fails('new_project', { name: 'm9', mode: 'system', board: 'basys2' }, 'a System project (profile system or embedded) has no board nor top document: its System (edit_system) names each FPGA node\'s board');
+  await fails('new_project', { name: 'm9', mode: 'system', board: 'basys2' }, 'a System project (profile system or embedded) has no board nor top document: its bench\'s boards are its nodes (edit_circuit add)');
   const names = (await P.listProjects()).map(p => p.name);
   for (const n of ['m5', 'm6', 'm7', 'm8', 'm9']) assert.ok(!names.includes(n), `${n} not made`);
   // (each project's mode, read from what it is: its old kind, its profile; its silinx.json as it was)

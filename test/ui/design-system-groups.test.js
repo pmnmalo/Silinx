@@ -57,8 +57,10 @@ uiTest('#5488 the Design pane grouped by node: each node\'s folder\'s rows under
   // New Source: the first FPGA node's folder by default (nothing of a node selected), then the selected node's in its language
   await page.treeRow('#hier', 'misc', { exact: true });
   assert.deepEqual(await newSourcePlace(page), ['fpga', 'vhdl']);
-  await env.server.api('PUT', `/api/projects/Groups/file?path=${encodeURIComponent('uart_avr.sys.json')}`,
-    (await env.server.api('GET', `/api/projects/Groups/file?path=${encodeURIComponent('uart_avr.sys.json')}`, undefined, { text: true })).replace('"lang": "vhdl"', '"lang": "verilog"'));
+  // (the FPGA node's language its board part's on the bench, #6477)
+  const bench = JSON.parse(await env.server.api('GET', `/api/projects/Groups/file?path=${encodeURIComponent('bench/bench.circ.json')}`, undefined, { text: true }));
+  bench.parts.find((x) => x.label === 'fpga').lang = 'verilog';
+  await env.server.api('PUT', `/api/projects/Groups/file?path=${encodeURIComponent('bench/bench.circ.json')}`, JSON.stringify(bench, null, 2));
   await page.openProject('Groups');
   await page.leftTab('design');
   await page.treeRow('#hier', 'fpga', { exact: true });

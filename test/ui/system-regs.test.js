@@ -15,7 +15,7 @@ const ED = '.doc:not([hidden]) .system-editor';
 uiTest('#5288 regs-avr tried: its register accesses in the run and in the console', E, async (page) => {
   await makeProject(env, { name: 'CoRegs', template: 'regs-avr' });
   await page.openProject('CoRegs');
-  await page.eval(() => window.SilinxApp.openFile('regs_avr.sys.json'));
+  await page.eval(() => import('/js/system-open.js').then((m) => m.openSystem('bench/bench.circ.json')));
   await page.waitFor((ed) => document.querySelector(ed), [ED], { what: 'the System editor' });
   await page.click(`${ED} .sys-sim-btn`);
   await page.waitFor((ed) => document.querySelector(`${ed} .sys-sim-panel:not([hidden]) .sys-run-for`), [ED], { what: 'Try it' });

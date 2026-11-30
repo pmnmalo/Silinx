@@ -51,8 +51,9 @@ const trafficOf = (d) => (d.traffic ?? []).map((t) => `${t.link} ${t.from} ${t.t
 test('#6433 a project\'s System file: its System document, else its bench; a bench part read without the parts\' library', () => {
   assert.equal(systemFileOf(['a.sys.json', BENCH_PATH, 'x.vhd']), 'a.sys.json');
   assert.equal(systemFileOf([BENCH_PATH, 'x.vhd']), BENCH_PATH);
-  assert.equal(systemFileOf(['shield/shield.circ.json', 'x.vhd']), null);
-  assert.deepEqual([isSystemSource('a.sys.json'), isSystemSource(BENCH_PATH), isSystemSource('b/c.circ.json')], [true, true, false]);
+  assert.equal(systemFileOf(['shield/shield.circ.json', 'x.vhd']), 'shield/shield.circ.json');   // (a Board project's assembly, #6477)
+  assert.equal(systemFileOf(['other/o.circ.json', 'x.vhd']), null);
+  assert.deepEqual([isSystemSource('a.sys.json'), isSystemSource(BENCH_PATH), isSystemSource('shield/shield.circ.json'), isSystemSource('b/c.circ.json')], [true, true, true, false]);
   // (the light definition agrees with the library's on every node part)
   for (const d of Object.values(BOARD_PARTS)) assert.deepEqual(benchPartDef(d.type), { kind: 'board', board: d.board }, d.type);
   assert.deepEqual([benchPartDef('terminal'), benchPartDef('mqtt-broker'), benchPartDef('led'), benchPartDef('7400')],

@@ -55,9 +55,9 @@ uiTest('#6433 a bench-only System project: its nodes from its bench, Check Syste
   await page.openProject('BenchOnly');
   await page.leftTab('design');
   await page.waitFor(() => [...document.querySelectorAll('#hier .row .lbl')].some((l) => l.textContent.trim() === 'uno'), [], { what: 'its nodes' });
-  // (the same rows, but the project's and its System's names: its System named after the project)
+  // (the same rows: its System's name its document's, kept on its bench, #6477)
   const got = await rows(page);
-  assert.deepEqual([got[0], got[1]], ['BenchOnly', '  BenchOnly']);
+  assert.deepEqual([got[0], got[1]], ['BenchOnly', '  uart_avr']);
   assert.deepEqual(got.slice(2), want.slice(2), got.join('\n'));
   // Check System (its row's menu: the Processes pane is not the Silinx interface's, #6331): its lines as the document's,
   // but its file
@@ -128,8 +128,8 @@ uiTest('#6433 a bench-only project\'s board: its node settings in the Circuit ed
   await select('F1');
   await page.waitFor((ed) => document.querySelector(`${ed} .circ-selection .circ-node-in[data-prop=module]`), [ED], { what: 'the FPGA\'s node settings' });
   assert.deepEqual((await fields()).map(([k]) => k), ['module', 'variant', 'constraints', 'lang']);
-  // (its interfaces shown: uart-avr's UART on its module's ports tx and rx, as its document had it)
-  assert.deepEqual(await page.eval((ed) => [...document.querySelectorAll(`${ed} .circ-selection .circ-node-iface`)].map((e) => e.value), ED), ['uart: UART, tx tx, rx rx']);
+  // (its interfaces shown: uart-avr's UART on its board's pins JA2 and JA3, migrated from its module's ports, #6477)
+  assert.deepEqual(await page.eval((ed) => [...document.querySelectorAll(`${ed} .circ-selection .circ-node-iface`)].map((e) => e.value), ED), ['uart: UART, tx JA2, rx JA3']);
   // in Portuguese: its fields' names
   try {
     await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));

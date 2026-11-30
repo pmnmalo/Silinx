@@ -13,7 +13,7 @@ import * as P from './projects.js';
 import { createJob, getJob, capture, runCommand } from './jobs.js';
 import { loadConfig, which } from './toolchain.js';
 import { projectSystem } from '../core/project-system.js';
-import { systemFileOf, readSystem, writeSystem } from '../core/system-doc.js';
+import { systemFileOf, readSystem, systemFileText } from '../core/system-doc.js';
 import { changeNode } from '../core/system-edit.js';
 import { buildNodeSketch } from '../core/avr-sketch-build.js';
 import { AVR_GCC_NAME } from '../core/avr-gcc-pin.js';
@@ -178,10 +178,10 @@ export async function setMadeFirmwares(j, name, sys, made) {
   const unset = made.filter(m => m.set);
   if (!unset.length || !sys.file || j.cancelled) return;
   // (read again: the document as it is now, an edit during the compile kept)
-  let m = readSystem(await P.readFile(name, sys.file).catch(() => sys.text), { path: sys.file }).system;
+  let m = readSystem(await P.readFile(name, sys.file).catch(() => sys.text), { path: sys.file, project: name }).system;
   for (const u of m ? unset : []) { const r = changeNode(m, u.node, { firmware: u.hex }); if (!r.error) m = r.system; }
   if (m) {
-    await P.writeFile(name, sys.file, writeSystem(m));
+    await P.writeFile(name, sys.file, systemFileText(sys.file, m, await P.readFile(name, sys.file).catch(() => '')));   // (a bench-only project's: its bench, #6477)
     for (const u of unset) j.log(`System node ${u.node}: its firmware set to ${u.hex} in ${sys.file}.`);
   }
 }

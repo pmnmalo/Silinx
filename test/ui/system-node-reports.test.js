@@ -42,7 +42,7 @@ uiTest('#5632 a System\'s FPGA node\'s Design Summary and its steps\' reports in
     const cell = (t) => [...p.querySelectorAll('th')].find((th) => th.textContent === t)?.nextElementSibling?.textContent ?? null;
     return { file: cell('System File:'), module: cell('Module Name:'), device: cell('Target Device:'), board: cell('Board:'), tab: window.Silinx.active.title };
   });
-  assert.deepEqual(summary, { file: 'NodeReports/uart_zynq.sys.json', module: 'leds', device: 'xc7z020-1-clg400', board: 'Digilent Zybo Z7', tab: 'Design Summary (zybo)' });
+  assert.deepEqual(summary, { file: 'NodeReports/bench/bench.circ.json', module: 'leds', device: 'xc7z020-1-clg400', board: 'Digilent Zybo Z7', tab: 'Design Summary (zybo)' });
   // (its reports' links: its build folder's)
   await page.eval(() => [...document.querySelectorAll('.doc:not([hidden]) .page a')].find((a) => a.closest('tr').firstChild.textContent === 'Static Timing Report').click());
   await page.waitFor(() => window.Silinx.active?.id === 'file:build/nodes/zybo/build/open/timing.txt', [], { what: 'the link' });

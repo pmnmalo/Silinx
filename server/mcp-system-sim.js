@@ -3,7 +3,7 @@
 // microcontroller's firmware read, the terminals' text typed at the start, run for a time; each wire's decoded bytes, the
 // terminals' text, the warnings, and the System's waves written as a VCD (build/<name>.vcd).
 import * as P from './projects.js';
-import { toolError, projectText, elaborateView } from './mcp-util.js';
+import { toolError, projectText, elaborateView, systemFileArg } from './mcp-util.js';
 import { readSystem, isSystemSource } from '../core/system-doc.js';
 import { systemsOn, SYSTEMS_OFF } from '../core/build-channel.js';
 import { prepareSystem, systemReport, runTimeText, systemInputs, systemFromInputs, loadEngines, disposeSystem } from '../core/system-run.js';
@@ -101,8 +101,9 @@ export async function systemRun(name, top, { ms, controls = null } = {}) {
   // with none, Simulate System's: the Simulation Properties' nodes, time and stimulus file)
   const [file, only] = String(top).split('#');
   if (!isSystemSource(file)) throw toolError(`'${file}' is not a System document (.sys.json) nor a bench-only project's bench`);
-  const r = readSystem(await projectText(name, file, `no System '${file}' in the project '${name}'`), { path: file });
-  if (r.error) throw toolError(`${file}: ${r.error}`);
+  const at = await systemFileArg(name, file);   // (a System project of before migrated onto its bench first: its bench's, #6477)
+  const r = readSystem(await projectText(name, at, `no System '${file}' in the project '${name}'`), { path: at, project: name });
+  if (r.error) throw toolError(`${at}: ${r.error}`);
   const pj = await P.readProject(name), set = controls ? null : simulateSettingsOf(pj, r.system);
   ms ??= set?.ms ?? SIMULATE_MS;
   if (runTimeRefusal(ms)) throw toolError(`time_ns: ${runTimeRefusal(ms)}`);   // (Simulation Properties' check, #6257)
@@ -133,7 +134,7 @@ export async function systemRun(name, top, { ms, controls = null } = {}) {
   // (a stimulus that sets a board's controls: the boards emulated, their steps set as the run goes, #5581)
   const emu = controls || setsControls(stimulus) ? await emulated(sys, how) : null;
   const ready = emu ? emu.ready : await prepareSystem(sys, how);
-  return { file, sys, ready, emu, stimulus, set, ms, said, ids };
+  return { file: at, sys, ready, emu, stimulus, set, ms, said, ids };
 }
 
 // the System built, run and said

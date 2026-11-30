@@ -9,6 +9,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { setupUi, uiTest, makeProject } from './harness.js';
+import { benchSaved } from './system-helpers.js';
 import { ROOT } from '../examples-lib.mjs';
 
 let env;
@@ -31,7 +32,11 @@ const LINKED = JSON.stringify({ ...EX, nodes: EX.nodes.filter((n) => n.id !== 'b
 const dialogText = (page) => page.eval(() => [...document.querySelectorAll('.dlg-overlay')].pop()?.querySelector('.dlg-body')?.innerText.trim().replace(/^\?\n/, ''));   // (its icon, ?, first)
 
 uiTest('#5488 a node renamed: its folder renamed with it; a node removed: its folder kept (No) or deleted (Yes, in Portuguese)', E, async (page) => {
-  await makeProject(env, { name: 'Folders', template: 'uart-avr', files: { 'uart_avr.sys.json': LINKED } });
+  // (a project imported, not trusted: its System document left as it is, not moved onto its bench, #6477)
+  await env.server.api('POST', '/api/projects', { name: 'Folders', template: 'uart-avr' });
+  const dir = path.join(env.server.workspace, 'Folders');
+  fs.writeFileSync(path.join(dir, 'silinx.json'), JSON.stringify({ ...JSON.parse(fs.readFileSync(path.join(dir, 'silinx.json'), 'utf8')), trusted: false }, null, 2));
+  fs.writeFileSync(path.join(dir, 'uart_avr.sys.json'), LINKED);
   await page.openProject('Folders');
   await page.leftTab('design');
   await page.treeRow('#hier', 'uart_avr', { exact: true, dbl: true });
@@ -88,22 +93,23 @@ uiTest('#6328 on its bench: a node renamed, its board and cable follow; a board 
   await page.waitConsole(/^bench\/bench\.circ\.json: its boards and cables follow uno → avr$/m);
   const b = await bench();
   assert.deepEqual([b.parts.map((p) => [p.id, p.label]), b.cables], [[['M1', 'avr'], ['F1', 'fpga']], [{ id: 'serial', a: 'avr.Serial', b: 'fpga.uart' }]]);
-  assert.deepEqual(await tree('OnBench'), ['avr/hello.asm', 'avr/hello.hex', 'bench/bench.circ.json', 'fpga/debounce.vhd', 'fpga/sevenseg.vhd', 'fpga/uart.ucf', 'fpga/uart.vhd', 'fpga/uart_rx.vhd', 'fpga/uart_tx.vhd', 'uart_avr.sys.json']);
-  await page.waitFor(async () => /"firmware": "avr\/hello\.hex"/.test(await (await fetch('/api/projects/OnBench/file?path=uart_avr.sys.json')).text()), [], { what: 'the System saved' });
+  assert.deepEqual(await tree('OnBench'), ['avr/hello.asm', 'avr/hello.hex', 'bench/bench.circ.json', 'fpga/debounce.vhd', 'fpga/sevenseg.vhd', 'fpga/uart.ucf', 'fpga/uart.vhd', 'fpga/uart_rx.vhd', 'fpga/uart_tx.vhd']);
+  // (its System its bench's, #6477: the board's firmware its part's)
+  assert.equal(b.parts.find((p) => p.label === 'avr').firmware, 'avr/hello.hex');
   // removed: refused, its bench's (nothing asked, nothing removed); in Portuguese too
   await selectNode(page, 'avr');
   await removeSelected(page);
-  const refused = (id) => `WARNING: uart_avr.sys.json: ${id} is a board of the bench bench/bench.circ.json: delete it there`;
+  const refused = (id) => `WARNING: bench.circ.json: ${id} is a board of the bench bench/bench.circ.json: delete it there`;
   await page.waitFor((s) => [...document.querySelectorAll('#console-log .ln')].some((l) => l.textContent === s), [refused('avr')], { what: 'avr refused' });
   // (in Portuguese)
   await page.eval(async () => { (await import('/js/i18n.js')).setLanguage('pt'); });
   await selectNode(page, 'fpga');
   await removeSelected(page);
-  const recusa = 'WARNING: uart_avr.sys.json: fpga é uma placa da bancada bench/bench.circ.json: apague-a lá';
+  const recusa = 'WARNING: bench.circ.json: fpga é uma placa da bancada bench/bench.circ.json: apague-a lá';
   await page.waitFor((s) => [...document.querySelectorAll('#console-log .ln')].some((l) => l.textContent === s), [recusa], { what: 'fpga refused, in Portuguese' });
   await page.eval(async () => { (await import('/js/i18n.js')).setLanguage('en'); });
   assert.equal(await page.eval((ed) => document.querySelectorAll(`${ed} .sys-node`).length, ED), 3);
-  assert.equal(JSON.parse(await page.eval(async () => (await fetch('/api/projects/OnBench/file?path=uart_avr.sys.json')).text())).nodes.length, 3);
+  assert.equal((await benchSaved(JSON.stringify(await bench()))).nodes.length, 3);
   assert.deepEqual((await bench()).parts.map((p) => p.label), ['avr', 'fpga']);
   // (the save's Check System: the 5 V warning with the Arduino on its cable)
   await page.waitFor(() => [...document.querySelectorAll('#console-log .ln')].some((l) => /^Process "Check System" completed/.test(l.textContent)), [], { what: 'the save\'s Check System' });

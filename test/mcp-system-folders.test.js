@@ -1,8 +1,8 @@
-// A System project's nodes as folders through the MCP server's edit_system (#5488, server/system-folders.js,
-// core/system-layout.js): the uart-avr example's files in its nodes' folders; a node renamed renames its folder (its
-// firmware's path and silinx.json's entries with it), a removed node's folder kept or moved to the trash
-// (delete_folders); a folder that cannot be renamed writes nothing; ids and files that would leave a node's folder
-// refused.
+// A System project's nodes as folders (#5488, server/system-folders.js, core/system-layout.js), on its bench (#6477: its
+// System document migrated onto it, edit_circuit): the uart-avr example's files in its nodes' folders; a board's label
+// renamed renames its node and its folder (its firmware's path and silinx.json's entries with it), a deleted board's
+// node's folder kept or moved to the trash (delete_folders); a folder that cannot be renamed writes nothing; ids and files
+// that would leave a node's folder refused.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -23,8 +23,10 @@ async function call(name, args = {}) {
 }
 const ok = async (name, args) => { const r = await call(name, args); assert.equal(r.isError, false, r.text); return r; };
 const tree = async p => (await P.fileTree(p)).filter(f => f !== 'silinx.json');
-const doc = async p => JSON.parse(await P.readFile(p, 'uart_avr.sys.json'));
-const edit = (project, edits, more = {}) => call('edit_system', { project, file: 'uart_avr.sys.json', edits, ...more });
+const BENCH = 'bench/bench.circ.json';
+const doc = async p => JSON.parse(await P.readFile(p, 'uart_avr.sys.json'));   // (before its migration onto its bench, #6477)
+const bench = async p => JSON.parse(await P.readFile(p, BENCH));
+const circ = (project, operations, more = {}) => call('edit_circuit', { project, path: BENCH, operations, ...more });
 const WARN = "serial: uno's D1, a 5 V output, drives fpga's rx (pin J3), a 3.3 V input of the FPGA (LVCMOS33): a level shifter or a divider on the real boards";
 
 test('#5488 the uart-avr example: its System at the root, each node\'s files in its folder', async () => {
@@ -34,73 +36,71 @@ test('#5488 the uart-avr example: its System at the root, each node\'s files in 
   assert.deepEqual([s.version, s.nodes.map(n => [n.id, n.lang, n.firmware ?? n.module])], [2, [['uno', 'c', 'uno/hello.hex'], ['fpga', 'vhdl', 'uart'], ['bench', undefined, undefined]]]);
 });
 
-test('#5488 a node renamed: its folder renamed, its firmware\'s path and silinx.json\'s entries with it; checked as before', async () => {
-  const r = await edit('ua', [{ action: 'change_node', node: 'uno', fields: { id: 'avr' } }, { action: 'change_node', node: 'fpga', fields: { id: 'board' } }]);
+test('#5488 #6477 a board\'s label its node\'s id: renamed, its folder renamed, its firmware\'s path and silinx.json\'s entries with it; checked as before', async () => {
+  // (its System document migrated onto its bench when the MCP opened it, #6477)
+  await ok('project_info', { project: 'ua' });
+  assert.ok(!(await tree('ua')).includes('uart_avr.sys.json'));
+  const r = await circ('ua', [{ op: 'set', id: 'M1', label: 'avr' }, { op: 'set', id: 'F1', label: 'board' }]);
   assert.equal(r.isError, false, r.text);
-  const warn = WARN.replace("uno's", "avr's").replace("fpga's", "board's");
-  assert.deepEqual(r.text.split('\n'), ['change_node avr', 'change_node board', 'folder uno/ renamed avr/', 'folder fpga/ renamed board/', 'bench/bench.circ.json: its boards and cables follow uno → avr, fpga → board',   // (its bench's, #6328)
-   
-    `WARNING: ${warn}`, 'Process "Check System" of uart_avr.sys.json completed successfully with 1 warning(s).']);
-  assert.deepEqual(await tree('ua'), ['avr/hello.asm', 'avr/hello.hex', 'bench/bench.circ.json', 'board/debounce.vhd', 'board/sevenseg.vhd', 'board/uart.ucf', 'board/uart.vhd', 'board/uart_rx.vhd', 'board/uart_tx.vhd', 'uart_avr.sys.json']);
-  // (its constraints file's path too, #5581)
-  assert.deepEqual((await doc('ua')).nodes.map(n => [n.id, n.firmware ?? n.module, n.constraints ?? null]), [['avr', 'avr/hello.hex', null], ['board', 'uart', 'board/uart.ucf'], ['bench', undefined, null]]);
+  assert.deepEqual(r.text.split('\n').slice(0, 4), ['M1: its node uno renamed avr', 'F1: its node fpga renamed board', 'folder uno/ renamed avr/', 'folder fpga/ renamed board/']);
+  assert.deepEqual(await tree('ua'), ['avr/hello.asm', 'avr/hello.hex', 'bench/bench.circ.json', 'board/debounce.vhd', 'board/sevenseg.vhd', 'board/uart.ucf', 'board/uart.vhd', 'board/uart_rx.vhd', 'board/uart_tx.vhd']);
+  // (its constraints file's path too, #5581; its cable's ends)
+  const b = await bench('ua');
+  assert.deepEqual(b.parts.filter(p => p.label).map(p => [p.label, p.firmware ?? p.module, p.constraints ?? null]), [['avr', 'avr/hello.hex', null], ['board', 'uart', 'board/uart.ucf']]);
+  assert.deepEqual(b.cables, [{ id: 'serial', a: 'avr.Serial', b: 'board.uart' }]);
   assert.deepEqual((await P.readProject('ua')).files.map(f => f.path).sort(), ['board/debounce.vhd', 'board/sevenseg.vhd', 'board/uart.vhd', 'board/uart_rx.vhd', 'board/uart_tx.vhd']);
+  const warn = WARN.replace("uno's", "avr's").replace("fpga's", "board's");
+  assert.deepEqual((await ok('check_system', { project: 'ua', file: BENCH })).data.warnings.map(w => w.message), [warn]);
   // (renamed back and forth in one call: nothing moved)
-  const same = await edit('ua', [{ action: 'change_node', node: 'avr', fields: { id: 'x' } }, { action: 'change_node', node: 'x', fields: { id: 'avr' } }]);
-  assert.deepEqual(same.text.split('\n').slice(0, 3), ['change_node x', 'change_node avr', `WARNING: ${warn}`]);
+  const same = await circ('ua', [{ op: 'set', id: 'M1', label: 'x' }, { op: 'set', id: 'M1', label: 'avr' }]);
+  assert.deepEqual(same.text.split('\n').slice(0, 3), ['M1: its node avr renamed x', 'M1: its node x renamed avr', 'Process "Check Circuit" of bench.circ.json completed successfully.']);
 });
 
-test('#5488 a folder that cannot be renamed (one of that name there): an error, nothing written', async () => {
+test('#5488 #6477 a folder that cannot be renamed (one of that name there): an error, nothing written', async () => {
   await ok('write_file', { project: 'ua', path: 'mcu/notes.txt', text: 'mine' });
-  const before = await P.readFile('ua', 'uart_avr.sys.json');
-  const r = await edit('ua', [{ action: 'change_node', node: 'avr', fields: { id: 'mcu' } }]);
-  assert.deepEqual([r.isError, r.text], [true, "edit_system: 'mcu' already exists"]);
-  assert.equal(await P.readFile('ua', 'uart_avr.sys.json'), before);
+  const before = await P.readFile('ua', BENCH);
+  const r = await circ('ua', [{ op: 'set', id: 'M1', label: 'mcu' }]);
+  assert.deepEqual([r.isError, r.text], [true, "edit_circuit: 'mcu' already exists (the bench not written)"]);
+  assert.equal(await P.readFile('ua', BENCH), before);
   assert.deepEqual((await tree('ua')).filter(f => /^(avr|mcu)\//.test(f)), ['avr/hello.asm', 'avr/hello.hex', 'mcu/notes.txt']);
 });
 
-test('#5488 a node removed: its folder kept and said, or moved to the trash (delete_folders)', async () => {
-  // (a board of the bench, #6328: not removed in the System; its board and cable deleted on the bench first)
-  const onBench = await edit('ua', [{ action: 'remove_node', node: 'avr' }]);
-  assert.deepEqual([onBench.isError, onBench.text], [true, 'edit_system: edit 0 (remove_node): avr is a board of the bench bench/bench.circ.json: delete it there (nothing written)']);
-  const offBench = async (project) => ok('edit_circuit', { project, path: 'bench/bench.circ.json', operations: [{ op: 'delete', id: 'serial' }, { op: 'delete', id: 'M1' }] });
-  await offBench('ua');
-  const kept = await edit('ua', [{ action: 'remove_node', node: 'avr' }]);
+test('#5488 #6477 a board deleted: its node removed, its folder kept and said, or moved to the trash (delete_folders)', async () => {
+  const kept = await circ('ua', [{ op: 'delete', id: 'serial' }, { op: 'delete', id: 'M1' }]);
   assert.equal(kept.isError, false, kept.text);
-  assert.deepEqual(kept.text.split('\n').slice(0, 2), ['remove_node avr', 'folder avr/ of the removed node avr kept (delete_folders moves it to the trash)']);
+  assert.ok(kept.text.split('\n').includes('folder avr/ of the removed node avr kept (delete_folders moves it to the trash)'), kept.text);
   assert.ok((await tree('ua')).includes('avr/hello.hex'));
   await P.createProject({ name: 'ub', template: 'uart-avr' });
-  await offBench('ub');
-  const gone = await edit('ub', [{ action: 'remove_node', node: 'uno' }], { delete_folders: true });
+  await ok('project_info', { project: 'ub' });
+  const gone = await circ('ub', [{ op: 'delete', id: 'serial' }, { op: 'delete', id: 'M1' }], { delete_folders: true });
   assert.equal(gone.isError, false, gone.text);
-  const [, line] = gone.text.split('\n');
+  const line = gone.text.split('\n').find(l => l.startsWith('folder uno/'));
   assert.match(line, /^folder uno\/ moved to the trash \(\.trash\/ub-\d+\/uno\)$/);
-  assert.deepEqual((await tree('ub')).filter(f => !f.startsWith('fpga/')), ['bench/bench.circ.json', 'uart_avr.sys.json']);
+  assert.deepEqual((await tree('ub')).filter(f => !f.startsWith('fpga/')), ['bench/bench.circ.json']);
   assert.ok(fs.existsSync(path.join(P.workspaceDir(), line.match(/\((.+)\)$/)[1], 'hello.hex')), 'in the trash, to be moved back by hand');
 });
 
-test('#5488 ids and files that would leave a node\'s folder refused, nothing written', async () => {
-  const before = await P.readFile('ub', 'uart_avr.sys.json');
-  const refused = async (e, why) => { const r = await edit('ub', [e]); assert.deepEqual([r.isError, r.text], [true, `edit_system: edit 0 (${e.action}): ${why} (nothing written)`]); };
-  for (const bad of ['..', '../x', 'a/b', 'a\\b', '.git', '']) {
-    await refused({ action: 'change_node', node: 'fpga', fields: { id: bad } }, `'${bad}' is not an id: a letter, then letters, digits and _`);
-    await refused({ action: 'add_node', fields: { kind: 'mcu', id: bad } }, `'${bad}' is not an id: a letter, then letters, digits and _`);
-  }
-  await ok('edit_system', { project: 'ub', file: 'uart_avr.sys.json', edits: [{ action: 'add_node', fields: { kind: 'mcu', id: 'm' } }] });
+test('#5488 #6477 ids and files that would leave a node\'s folder refused, nothing written', async () => {
+  const before = await P.readFile('ub', BENCH);
+  const refused = async (op, why) => { const r = await circ('ub', [op]); assert.deepEqual([r.isError, r.text], [true, `edit_circuit: operation 0 (${op.op}): ${why} (nothing written)`]); };
+  for (const bad of ['..', '../x', 'a/b', 'a\\b', '.git']) await refused({ op: 'set', id: 'F1', label: bad }, `'${bad}' is not an id: a letter, then letters, digits and _`);
+  await ok('edit_circuit', { project: 'ub', path: BENCH, operations: [{ op: 'add', type: 'arduino-uno', at: [0, 40], label: 'm' }] });
+  const m = (await bench('ub')).parts.find(p => p.label === 'm').id;
   for (const fw of ['../../../etc/passwd', 'm/../fpga/uart.vhd', '/m/a.hex', 'fpga/uart.vhd', 'a.hex', 'M2/a.hex']) {
-    await refused({ action: 'change_node', node: 'm', fields: { firmware: fw } }, `m: its firmware '${fw}' is not in its folder m/`);
+    await refused({ op: 'set', id: m, firmware: fw }, `m: its firmware '${fw}' is not in its folder m/`);
   }
-  await refused({ action: 'add_node', fields: { kind: 'circuit', id: 'c', circuit: 'c/../x.circ.json' } }, "c: its circuit 'c/../x.circ.json' is not in its folder c/");
-  assert.notEqual(await P.readFile('ub', 'uart_avr.sys.json'), before, 'm added');
-  assert.deepEqual((await doc('ub')).nodes.find(n => n.id === 'm').firmware, null);
+  assert.notEqual(await P.readFile('ub', BENCH), before, 'm added');
+  assert.equal((await bench('ub')).parts.find(p => p.label === 'm').firmware, undefined);
 });
 
-test('#5488 the regs-avr example\'s FPGA node renamed: its register map\'s link to its HDL follows the folder', async () => {
+test('#5488 #6477 the regs-avr example\'s FPGA board relabelled: its register map\'s link to its HDL follows the folder', async () => {
   await P.createProject({ name: 'ra', template: 'regs-avr' });
   assert.equal(JSON.parse(await P.readFile('ra', 'fpga/pwm_regs.regs.json')).generatedFile, 'fpga/pwm_regs.vhd');
-  const r = await call('edit_system', { project: 'ra', file: 'regs_avr.sys.json', edits: [{ action: 'change_node', node: 'fpga', fields: { id: 'pl' } }] });
+  await ok('project_info', { project: 'ra' });
+  const f = (await bench('ra')).parts.find(p => p.label === 'fpga').id;
+  const r = await circ('ra', [{ op: 'set', id: f, label: 'pl' }]);
   assert.equal(r.isError, false, r.text);
-  assert.deepEqual(r.text.split('\n').slice(0, 2), ['change_node pl', 'folder fpga/ renamed pl/']);
+  assert.deepEqual(r.text.split('\n').slice(0, 2), [`${f}: its node fpga renamed pl`, 'folder fpga/ renamed pl/']);
   assert.equal(JSON.parse(await P.readFile('ra', 'pl/pwm_regs.regs.json')).generatedFile, 'pl/pwm_regs.vhd');
   assert.deepEqual((await ok('check_drawing', { project: 'ra', file: 'pl/pwm_regs.regs.json' })).isError, false);
 });
@@ -109,7 +109,7 @@ test('#5488 new_source in a System project: the first FPGA node\'s folder, its b
   await P.createProject({ name: 'ns', template: 'uart-avr' });
   const made = async (args) => (await ok('new_source', { project: 'ns', type: 'module', ...args })).data.path;
   assert.equal(await made({ name: 'blink' }), 'fpga/blink.vhd');
-  await ok('edit_system', { project: 'ns', file: 'uart_avr.sys.json', edits: [{ action: 'change_node', node: 'fpga', fields: { lang: 'verilog' } }] });
+  await ok('edit_circuit', { project: 'ns', path: BENCH, operations: [{ op: 'set', id: 'F1', lang: 'verilog' }] });   // (its board part's language, #6477)
   assert.equal(await made({ name: 'count' }), 'fpga/count.v');
   assert.equal(await made({ name: 'shift', location: 'fpga/sub' }), 'fpga/sub/shift.v');
   assert.equal(await made({ name: 'tb_count', type: 'test_bench', module: 'count' }), 'fpga/sim/tb_count.v');

@@ -6,7 +6,7 @@
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { setupUi, uiTest, makeProject, readWs } from './harness.js';
-import { systemFitted } from './system-helpers.js';
+import { systemFitted, benchSaved } from './system-helpers.js';
 import { avrAssemble, intelHex } from '../avr-asm.mjs';
 
 let env;
@@ -31,7 +31,7 @@ uiTest('#5213 a GPIO link drawn: + GPIO on the FPGA\'s BTN0 and the Uno\'s D2, l
   delete pj.fileTree;
   await env.server.api('PUT', '/api/projects/CoGpio', { ...pj, profile: 'system', board: null, constraints: null, top: null });
   await page.openProject('CoGpio');
-  await page.eval(() => window.SilinxApp.openFile('g.sys.json'));
+  await page.eval(() => import('/js/system-open.js').then((m) => m.openSystem('bench/bench.circ.json')));
   await page.waitFor((ed) => document.querySelector(ed), [ED], { what: 'the System editor' });
   await systemFitted(page, ED);
   // the FPGA's GPIO: its BTN0 port, an input
@@ -45,16 +45,16 @@ uiTest('#5213 a GPIO link drawn: + GPIO on the FPGA\'s BTN0 and the Uno\'s D2, l
   }
   const m0 = await model(page);
   const gpio = (id) => `${id}.${m0.nodes.find((n) => n.id === id).interfaces.find((f) => f.kind === 'gpio').name}`;
-  assert.deepEqual(m0.nodes.map((n) => n.interfaces.filter((f) => f.kind === 'gpio').map((f) => [f.pins, f.dir])), [[[['btn'], 'in']], [[['D2'], 'out']], []]);
+  assert.deepEqual(m0.nodes.filter((n) => !n.bench).map((n) => n.interfaces.filter((f) => f.kind === 'gpio').map((f) => [f.pins, f.dir])), [[[['btn'], 'in']], [[['D2'], 'out']], []]);
   await page.click(`${ED} .sys-tool`, { text: 'Link' });
   await page.click(await ifaceRow(page, gpio('uno')));
   await page.click(await ifaceRow(page, gpio('fpga')));
-  await page.waitFor((ed) => document.querySelector(`${ed} .doc-status`)?.textContent === '3 nodes · 2 links', [ED], { what: 'the GPIO link' });
+  await page.waitFor((ed) => document.querySelector(`${ed} .doc-status`)?.textContent === '4 nodes · 2 links', [ED], { what: 'the GPIO link' });
   const m = await model(page);
   assert.deepEqual(m.links.at(-1), { id: 'wires', kind: 'gpio', a: gpio('uno'), b: gpio('fpga') });
   // (saved, as the format has it)
-  for (let t = Date.now(); Date.now() - t < 15000;) { if (JSON.parse(await readWs(env, 'CoGpio', 'g.sys.json')).links.length === 2) break; await new Promise((r) => setTimeout(r, 100)); }
-  assert.deepEqual(JSON.parse(await readWs(env, 'CoGpio', 'g.sys.json')).links, m.links);
+  for (let t = Date.now(); Date.now() - t < 15000;) { if ((await benchSaved(await readWs(env, 'CoGpio', 'bench/bench.circ.json'))).links.length === 2) break; await new Promise((r) => setTimeout(r, 100)); }
+  assert.deepEqual((await benchSaved(await readWs(env, 'CoGpio', 'bench/bench.circ.json'))).links, m.links);
   await page.waitFor((w) => window.SilinxApp.S.diags.some((d) => d.tool === 'System' && d.message === w), [W5], { what: 'the 5 V warning' });
   assert.deepEqual(await page.eval(() => window.SilinxApp.S.diags.filter((d) => d.tool === 'System').map((d) => `${d.severity}: ${d.message}`)), [`warning: ${W5}`]);
   // Try it: D2 high presses BTN0, the FPGA's message to the terminal; the wire in the link inspector

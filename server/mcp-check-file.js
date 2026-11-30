@@ -4,6 +4,7 @@
 // blackboxes it calls); an AVR's or a PIC24's assembly program by the assembler Compile Firmware uses (core/asm-check.js,
 // #6465); a JSON or TOML file by core/data-check.js (#6475); a Python program by MicroPython's compiler (core/py-check.js,
 // #6479). Its lines and messages as the Console's.
+import { systemFileOf } from '../core/system-doc.js';
 import * as P from './projects.js';
 import { toolError, readProject, projectText, diagLine, diagJson, diagMessage } from './mcp-util.js';
 import { makeMessage, messageData } from '../core/message.js';
@@ -18,7 +19,7 @@ export async function checkFile(name, rel) {
   const { cpuOfSources, cpuC, checkCpuC, isCpuSource } = await import('../core/cpu-c.js');
   const tree = await P.fileTree(name);
   const texts = {};
-  for (const f of tree.filter(f => /\.sys\.json$/i.test(f))) { try { texts[f] = await P.readFile(name, f); } catch { /* unreadable */ } }
+  for (const f of [systemFileOf(tree)].filter(Boolean)) { try { texts[f] = await P.readFile(name, f); } catch { /* unreadable */ } }
   const cpu = isCpuSource(rel) ? cpuOfSources(pj, { files: tree, texts })(rel) : null;
   const { asmOf, asmName, checkAsm } = await import('../core/asm-check.js');
   const { dataOf, dataName, checkData } = await import('../core/data-check.js');

@@ -12,16 +12,20 @@ import { isNodePart } from '../core/bench-system.js';
 async function projectSystemOf(name) {
   const { readSystem, systemFileOf } = await import('../core/system-doc.js');
   const f = systemFileOf(await P.fileTree(name));
-  const system = f ? readSystem(await P.readFile(name, f).catch(() => ''), { path: f }).system ?? null : null;
+  const system = f ? readSystem(await P.readFile(name, f).catch(() => ''), { path: f, project: name }).system ?? null : null;
   return system ? { file: f, system } : null;
 }
 
 // a board added on a System's bench (#6328's third step): its node added to the System, the part labelled with it
 // (core/circuit-cables.js placeBoard, as the Circuit editor's); { model, system, line } or null
-async function boardNode(m, sys, partId, bench = null) {
-  const [{ placeBoard, boardNodeText }, { partDef }, { addNode, freeId }] = await Promise.all([import('../core/circuit-cables.js'), import('../core/circuit-parts.js'), import('../core/system-edit.js')]);
+async function boardNode(m, sys, partId, bench = null, profile = null) {
+  const [{ placeBoard, boardNodeText }, { partDef }, { addNode, freeId }, { nodeKindRefusal }] = await Promise.all([import('../core/circuit-cables.js'), import('../core/circuit-parts.js'),
+    import('../core/system-edit.js'), import('../core/project-profile.js')]);
   const r = placeBoard(m, sys, partId, { defOf: partDef, addNode, freeId, bench });
   if (!r || r.error) return r;
+  // (a node kind its project's profile does not allow refused, as edit_system's, #5910, #6477: an Embedded / SoC's Terminal)
+  const why = profile && nodeKindRefusal(profile, r.system.nodes.find((n) => n.id === r.id)?.kind);
+  if (why) return { error: why };
   const p = r.model.parts.find((x) => x.id === partId);
   return { ...r, line: boardNodeText(r.id, partDef(p.type).title, partId) };
 }
@@ -137,9 +141,10 @@ export const CIRCUIT_TOOLS = [
     inputSchema: { type: 'object', properties: {
       project: PROJECT, path: STR('The circuit: a .circ.json file of the project.'),
       operations: { type: 'array', maxItems: 200, items: { type: 'object', properties: { op: { type: 'string', enum: OPS }, at: POINT, from: POINT, to: POINT } }, description: 'rot, rotate\'s by: quarter turns clockwise; copy\'s by: [dx, dy]; set: a switch\'s on (a DIP\'s a list or { lever, on }), a clock\'s hz, a colour (red, black, blue, green, yellow, orange, white, purple; a wire\'s default red to VCC, black to GND, or blue).' },
+      delete_folders: { type: 'boolean', description: 'A bench-only System\'s board deleted: its node\'s folder to the trash (else kept).' },
     }, required: ['project', 'path', 'operations'], additionalProperties: false },
     annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false },
-    async run({ project: name, path: rel, operations }) {
+    async run({ project: name, path: rel, operations, delete_folders: deleteFolders = false }) {
       await readProject(name);
       if (!/\.circ\.json$/i.test(rel)) throw toolError(`${rel}: not a circuit (.circ.json)`);
       if (!Array.isArray(operations) || !operations.length) throw toolError('operations: a list of { op, … }');
@@ -152,24 +157,45 @@ export const CIRCUIT_TOOLS = [
       const lines = [];
       // (the project's System, a cable's ends its nodes' interfaces, #6328; a bench's board added its node, its System
       // written with the circuit)
-      const S = operations.some((op) => ['cable', 'add'].includes(op?.op)) ? await projectSystemOf(name) : null;
+      const S = operations.some((op) => ['cable', 'add', 'set', 'delete'].includes(op?.op)) ? await projectSystemOf(name) : null;
       let sys = S?.system ?? null;
       const bench = !!sys?.nodes.some((n) => n.circuit === rel), before = sys;
+      const profile = bench ? (await import('../core/project-profile.js')).systemRuleProfile(await readProject(name)) : null;
+      const D = await import('../core/system-doc.js');
+      // (a bench-only project's, #6477: a board's label its node's id, renamed with its folder; a board deleted, its node)
+      const benchOnly = bench && S.file === rel && !D.isSystemFile(S.file), renames = [];
       for (const [k, op] of operations.entries()) {
         const had = new Set(m.parts.map((p) => p.id));
+        const part = benchOnly && op?.op === 'set' && 'label' in op ? m.parts.find((p) => p.id.toLowerCase() === String(op.id).toLowerCase()) : null;
+        if (part && D.partNodeKind(part, (await import('../core/circuit-parts.js')).partDef(part.type))) {
+          const { renameNode } = await import('../core/bench-node.js');
+          const rn = renameNode(m, op.id, op.label, { path: rel });
+          if (rn.error) throw toolError(`operation ${k} (set): ${rn.error} (nothing written)`);
+          m = C.normalizeCircuit(rn.model);
+          if (rn.rename) { renames.push(rn.rename); lines.push(`${op.id}: its node ${rn.rename.from} renamed ${rn.rename.to}`); }
+          const rest = Object.fromEntries(Object.entries(op).filter(([x]) => x !== 'label'));
+          if (Object.keys(rest).length <= 2) continue;   // (op and id alone)
+          Object.assign(op, rest); delete op.label;
+        }
         const r = await apply(E, m, op?.op === 'set' ? { ...op, path: rel } : op, sys);
         if (r.error) throw toolError(`operation ${k} (${op?.op ?? '?'}): ${r.error} (nothing written)`);
         m = r.model;
         lines.push(r.line);
         for (const p of bench && op.op === 'add' ? m.parts.filter((x) => !had.has(x.id)) : []) {
-          const b = await boardNode(m, sys, p.id, sys.nodes.find((n) => n.circuit === rel)?.id ?? null);
+          const b = await boardNode(m, sys, p.id, sys.nodes.find((n) => n.circuit === rel)?.id ?? null, profile);
           if (b?.error) throw toolError(`operation ${k} (add): ${b.error} (nothing written)`);
           if (b) { m = C.normalizeCircuit(b.model); sys = b.system; lines.push(b.line); }
         }
       }
       // (a bench-only project's System its bench's, #6433: its new board's node the part itself, nothing else written)
-      const D = await import('../core/system-doc.js');
       if (sys !== before && D.isSystemFile(S.file)) await P.writeFile(name, S.file, D.writeSystem(sys));
+      // (its nodes' folders first, #5488, #6477: a node renamed its folder renamed, one deleted its folder kept or trashed; one
+      // that cannot be renamed, the bench not written)
+      if (benchOnly) {
+        const { layoutPlan } = await import('../core/system-layout.js');
+        const plan = layoutPlan(D.readSystem(text, { path: rel }).system, D.readSystem(JSON.stringify(m), { path: rel }).system, renames);
+        try { lines.push(...await (await import('./system-folders.js')).applyNodeFolders(name, plan, { deleteFolders })); } catch (e) { throw toolError(`${e.message} (the bench not written)`); }
+      }
       await P.writeFile(name, rel, JSON.stringify(m, null, 2));
       const { syncDrawing } = await import('./drawing-sync.js');
       const sync = await syncDrawing(P, name, rel);

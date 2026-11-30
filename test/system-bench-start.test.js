@@ -1,5 +1,6 @@
 // A System project starts on a bench (#6328's third step, core/system-doc.js newSystemFiles, core/circuit-cables.js
-// placeBoard): its files, the System's one node the bench, the bench empty; a board placed on it, its node added to the
+// placeBoard): its files, its bench alone (#6477: no System document, its System its bench's, its one node the bench), the
+// bench empty; a board placed on it, its node added to the
 // System (a microcontroller's with its UART, an FPGA's), the part labelled with it; a board already a node's, nothing; a
 // label of the part's own its node's id when free; the ids not taken twice; a part that is no board, nothing.
 import { test } from 'node:test';
@@ -13,16 +14,18 @@ import { checkSystem } from '../core/system-check.js';
 import { checkCircuit } from '../core/circuit-check.js';
 
 const ctx = { defOf: partDef, addNode, freeId };
-const start = () => { const [s, b] = newSystemFiles('lab'); return { sys: readSystem(s.text).system, m: normalizeCircuit(JSON.parse(b.text)) }; };
+const start = () => { const [b] = newSystemFiles('lab'); return { sys: readSystem(b.text, { path: b.path }).system, m: normalizeCircuit(JSON.parse(b.text)) }; };
 
-test('#6328 a new System project\'s files: its System, the bench its one node; the bench empty; no problem', () => {
+test('#6328 #6477 a new System project\'s files: its bench alone, its System\'s one node; the bench empty; no problem', () => {
   const f = newSystemFiles('lab', 'verilog');
-  assert.deepEqual(f.map((x) => x.path), ['lab.sys.json', BENCH_PATH]);
-  const { system, error } = readSystem(f[0].text);
+  assert.deepEqual(f.map((x) => x.path), [BENCH_PATH]);
+  const { system, error } = readSystem(f[0].text, { path: f[0].path });
   assert.equal(error, undefined);
-  assert.deepEqual(system.nodes.map((n) => [n.id, n.kind, n.circuit]), [['bench', 'circuit', 'bench/bench.circ.json']]);
+  assert.deepEqual(system.nodes.map((n) => [n.id, n.kind, n.circuit, n.bench]), [['bench', 'circuit', 'bench/bench.circ.json', true]]);
   assert.deepEqual(system.links, []);
-  const m = normalizeCircuit(JSON.parse(f[1].text));
+  // (a processor board's Board project's first step: a System document alone)
+  assert.deepEqual(newSystemFiles('lab', 'vhdl', { bench: false }).map((x) => x.path), ['lab.sys.json']);
+  const m = normalizeCircuit(JSON.parse(f[0].text));
   assert.deepEqual([m.name, m.lang, m.parts, m.wires], ['bench', 'verilog', [], []]);
   assert.deepEqual(checkSystem(system, { circuits: { [BENCH_PATH]: m } }), []);
   assert.deepEqual(checkCircuit(m), []);

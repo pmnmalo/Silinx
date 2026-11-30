@@ -50,20 +50,22 @@ uiTest('#5755 Change Mode: blinky Board → System, its files in fpga/, nothing 
   await page.dialogButton('Change Mode');
   await page.waitNoDialog();
   await page.waitFor(() => window.Silinx.project?.profile === 'system', [], { what: 'a System project' });
-  assert.deepEqual([there('ModeB', 'fpga/src/top.vhd'), there('ModeB', 'src'), there('ModeB', 'ModeB.sys.json')], [true, false, true]);
+  // (its System document written, then moved onto its bench as the System project opened again, #6477)
+  await page.waitFor(() => window.SilinxApp.S.fileTree.includes('bench/bench.circ.json'), [], { what: 'its bench' });
+  assert.deepEqual([there('ModeB', 'fpga/src/top.vhd'), there('ModeB', 'src'), there('ModeB', 'ModeB.sys.json'), there('ModeB', 'bench/bench.circ.json')], [true, false, false, true]);
   assert.deepEqual(await warnings(page), []);
   // (down: the System document said lost before and after, a WARNING; the board, top and constraints back)
   await open(page);
   await pick(page, 'board');
-  assert.deepEqual((await dlg(page)).note, ['Going down loses (nothing is deleted from the disk):', 'its System document ModeB.sys.json (it stays in the folder, out of the flow)']);
+  assert.deepEqual((await dlg(page)).note, ['Going down loses (nothing is deleted from the disk):', 'its bench bench/bench.circ.json (it stays in the folder, out of the flow)']);
   assert.equal((await dlg(page)).down, true);
   await page.dialogButton('Change Mode');
   await page.waitNoDialog();
   await page.waitFor(() => window.Silinx.project?.board === 'basys2' && window.Silinx.project.profile === 'fpga', [], { what: 'a Board project again' });   // (its profile written, #5907)
   const pj = await page.eval(() => window.Silinx.project);
   assert.deepEqual([pj.top, pj.constraints], ['top', 'fpga/constraints/top.ucf']);
-  await page.waitFor(() => /lost: its System document/.test(window.__console()), [], { what: 'its warning' });
-  assert.deepEqual((await warnings(page)).map(l => l.replace(/^.*?(lost:)/, '$1')), ['lost: its System document ModeB.sys.json (it stays in the folder, out of the flow)']);
+  await page.waitFor(() => /lost: its bench/.test(window.__console()), [], { what: 'its warning' });
+  assert.deepEqual((await warnings(page)).map(l => l.replace(/^.*?(lost:)/, '$1')), ['lost: its bench bench/bench.circ.json (it stays in the folder, out of the flow)']);
 });
 
 uiTest('#5755 Change Mode: a Circuit project given a board, its constraints from the board\'s pins, no warning', E, async (page) => {
@@ -121,5 +123,5 @@ uiTest('#6266 regression: Change Mode System → Board keeps the FPGA node\'s la
   assert.equal(await page.eval(() => window.Silinx.project.preferredLanguage), 'verilog');
   await page.waitFor(() => /its Preferred Language Verilog, the node's \(Verilog\)/.test(window.__console()), [], { what: 'its line' });
   assert.deepEqual((await warnings(page)).map(l => l.replace(/^.*?(lost:)/, '$1')), ['lost: the node uno (mcu, arduino-uno) leaves the project: its folder uno/ stays on the disk',
-    'lost: the node bench (circuit) leaves the project: its folder bench/ stays on the disk', 'lost: its System document uart_avr.sys.json (it stays in the folder, out of the flow)']);
+    'lost: its bench bench/bench.circ.json (it stays in the folder, out of the flow)']);
 });

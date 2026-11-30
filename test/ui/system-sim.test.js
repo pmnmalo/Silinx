@@ -74,7 +74,7 @@ uiTest('#4701 Simulate System: an AVR and the FPGA by UART, their bytes in the l
   const rows = await page.eval(() => window.SilinxApp.findDoc('syswaves:CoSim').view.getState().rows.map((r) => r.path));
   assert.deepEqual(rows, ['uart_avr.uno.D1', 'uart_avr.uno.D0', 'uart_avr.fpga.rx', 'uart_avr.fpga.tx', 'uart_avr.links.serial_uno', 'uart_avr.links.serial_fpga']);
   // in Portuguese
-  await page.click('.doc-tab', { text: 'uart_avr.sys.json' }).catch(() => page.eval(() => window.SilinxApp.activateDoc(window.SilinxApp.findDoc('sys:uart_avr.sys.json'))));
+  await page.click('.doc-tab', { text: 'uart_avr.sys.json' }).catch(() => page.eval(() => window.SilinxApp.activateDoc(window.SilinxApp.findDoc('sys:bench/bench.circ.json'))));
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
   await page.waitFor((ed) => document.querySelector(`${ed} .sys-run-for`)?.textContent === 'Correr 100 ms' && document.querySelector(`${ed} .sys-waves`)?.textContent === 'Ondas', [ED], { what: 'Portuguese' });
   assert.deepEqual(await page.eval((ed) => [document.querySelector(`${ed} .sys-sim-btn`).textContent.trim(), document.querySelector(`${ed} .sys-sim-btn`).title, document.querySelector(`${ed} .sys-sim-panel .asm-code-title`).textContent], ED),

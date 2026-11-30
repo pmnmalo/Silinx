@@ -71,7 +71,7 @@ test('a bench\'s System: its boards and instruments, its own circuit node, its b
   assert.equal(pico.lang, 'micropython');
   assert.deepEqual(term.interfaces, [{ name: 'serial', kind: 'uart', baud: 9600, frame: '8N1' }]);
   assert.deepEqual(mb.interfaces, [{ name: 'mqtt', kind: 'mqtt' }]);
-  assert.deepEqual(bench, { id: 'bench', kind: 'circuit', circuit: 'bench/bench.circ.json', bench: true, interfaces: [], x: 0, y: 0 });
+  assert.deepEqual(bench, { id: 'bench', kind: 'circuit', circuit: 'bench/bench.circ.json', bench: true, interfaces: [], x: 0, y: 260 });   // (below its parts' nodes in the block view)
   // (a cable to an interface of no node left out, as the run does)
   assert.deepEqual(s.links, [{ id: 'net', kind: 'mqtt', a: 'pico.mqtt', b: 'mb.mqtt' }]);
   // (its cables the bench's, links as the run takes them: one to an interface of no node left out)

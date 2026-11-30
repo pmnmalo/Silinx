@@ -3,6 +3,7 @@
 // replayed on the HDL made from it, core/c-cosim.js), View C Synthesis Report (core/c-report.js), and the HDL and the
 // state machine (an ASM chart) made from it; scheduled for the board's clock, the device's delays and multiplier
 // blocks, the project's RTL blackboxes, as in the interface. Their messages as the Console's.
+import { systemFileOf } from '../core/system-doc.js';
 import * as P from './projects.js';
 import { actionTool } from './mcp-actions.js';
 import { toolError, readProject, STR, PROJECT, projectText } from './mcp-util.js';
@@ -19,7 +20,7 @@ async function cContext(name, rel) {
   // (a System's CPU node's C: its board's program, not Silinx HLS's, #5486)
   const [{ inCpuNode, hlsRefusal }, tree0] = await Promise.all([import('../core/drawing-code.js'), P.fileTree(name)]);
   const texts = {};
-  for (const f of tree0.filter(f => /\.sys\.json$/i.test(f))) { try { texts[f] = await P.readFile(name, f); } catch { /* unreadable */ } }
+  for (const f of [systemFileOf(tree0)].filter(Boolean)) { try { texts[f] = await P.readFile(name, f); } catch { /* unreadable */ } }
   const refusal = hlsRefusal(rel, inCpuNode(pj, { files: tree0, texts }));
   if (refusal) throw toolError(refusal);
   const { hlsClockOf, hlsFamilyOf, hlsMultsOf } = await import('../core/c-report.js');

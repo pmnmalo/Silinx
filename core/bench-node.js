@@ -6,6 +6,7 @@
 // benchSystem), then written back onto the part: the Circuit editor's Properties panel and edit_circuit's set. A node's
 // id is its part's label, its board its part's type, its place its part's: not set here. Isomorphic module.
 import { benchSystem, partNodeKind, NODE_PROPS, BENCH_PATH } from './system-doc.js';
+import { renamedInBench } from './circuit-cables.js';
 import { changeNode, addInterface } from './system-edit.js';
 import { partDef } from './circuit-parts.js';
 const lc = (s) => String(s ?? '').toLowerCase();
@@ -40,4 +41,23 @@ export function setNodeProps(m, id, fields = {}, { path = BENCH_PATH } = {}) {
   // (the settings given, and those the part had, as the node has them now: a default not written)
   for (const k of allowed.filter((x) => x in fields || x in p)) { if (n[k] == null || (typeof n[k] === 'object' && !Object.keys(n[k]).length)) delete out[k]; else out[k] = n[k]; }
   return { model: { ...m, parts: m.parts.map((x, k) => (k === i ? out : x)) }, node: n };
+}
+
+/**
+ * The bench `m` at `path` with its part `id`'s node renamed `to` (its part's label, #6477): checked as the System editor's
+ * rename (core/system-edit.js changeNode: an identifier, free), its files' paths in its folder renamed with it (its firmware,
+ * its constraints, its PS program and map), its cables' ends: { model, rename: { from, to } } or { error }. The folder itself
+ * is the caller's to rename (server/system-folders.js applyNodeFolders).
+ */
+export function renameNode(m, id, to, { path = BENCH_PATH } = {}) {
+  const p = (m.parts ?? []).find((x) => lc(x.id) === lc(id));
+  if (!p) return { error: `no part ${id} in the circuit` };
+  const kind = partNodeKind(p, partDef(p.type)), from = String(p.label || p.id);
+  if (!kind) return { error: `${p.id} (${p.type}) is no node of the System: a board, a Terminal or an MQTT broker is` };
+  if (String(to) === from) return { model: m, rename: null };
+  const r = changeNode(benchSystem(m, { path, defOf: partDef }), from, { id: String(to) });
+  if (r.error) return { error: r.error };
+  const n = r.system.nodes.find((x) => x.id === r.id), keys = NODE_FIELDS[kind].filter((k) => k in p);
+  const renamed = renamedInBench(m, [{ from, to: r.id }]);
+  return { model: { ...renamed, parts: renamed.parts.map((x) => (x.id === p.id ? { ...x, label: r.id, ...Object.fromEntries(keys.map((k) => [k, n[k]])) } : x)) }, rename: { from, to: r.id } };
 }

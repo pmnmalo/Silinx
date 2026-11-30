@@ -114,7 +114,7 @@ test('#5489 Build All: the FPGA node first, then the Arduino\'s sketch; built ag
   ]);
 
   // MCP: check_system's plan, Build Plan's lines in its data
-  const c = await tool('check_system').run({ project: 'ua', file: 'uart_avr.sys.json' });
+  const c = await tool('check_system').run({ project: 'ua', file: 'bench/bench.circ.json' })   // (migrated onto its bench when the MCP opened it, #6477);
   assert.deepEqual(c.data.plan.nodes.map(e => [e.id, e.state]), [['fpga', 'out of date'], ['uno', 'up to date']]);
   assert.deepEqual(c.data.plan.lines, ['Build plan (the FPGA nodes first, then the microcontrollers):',
     '  fpga: out of date (fpga/uart.ucf changed since its last build); built by the Silinx toolchain to build/nodes/fpga/build/uart.bit, programmed over JTAG',
@@ -128,7 +128,7 @@ test('#6123 the plan names the compiler of a sketch that builds it: Silinx\'s av
   await P.writeFile('sc', 'uno/hello.ino', SKETCH);
   const { sketchCompiler } = await import('../server/avr-compile.js');
   const uno = async () => (await lines('sc'))[1];
-  const checked = async () => (await tool('check_system').run({ project: 'sc', file: 'uart_avr.sys.json' })).data.plan;
+  const checked = async () => (await tool('check_system').run({ project: 'sc', file: 'bench/bench.circ.json' })).data.plan;
   try {
     await writeConfig({ mode: 'silinx' });
     assert.equal((await sketchCompiler()).kind, 'avr-gcc');

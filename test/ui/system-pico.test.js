@@ -11,7 +11,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { newSystem } from '../../core/system-doc.js';
 import { setupUi, uiTest, makeProject, readWs } from './harness.js';
-import { systemFitted } from './system-helpers.js';
+import { systemFitted, benchSaved } from './system-helpers.js';
 
 process.env.SILINX_RP2040_CACHE ??= path.join(os.tmpdir(), 'silinx-rp2040');
 let env;
@@ -19,7 +19,8 @@ before(async () => { env = await setupUi(); });
 after(async () => { await env?.teardown?.(); });
 const E = () => env;
 const ED = '.doc:not([hidden]) .system-editor';
-const FILE = 'pico.sys.json';
+// (its System document migrated onto its bench when it opens, #6477: the System as the bench saves it)
+const DOC = 'pico.sys.json', FILE = 'bench/bench.circ.json';
 const PY = ['from machine import UART, Pin', 'import time', 'u = UART(0, 9600, tx=Pin(0), rx=Pin(1))', 'u.write(b">")', 'print("ready")',
   'while True:', '    if u.any():', '        u.write(u.read(1).upper())', '    time.sleep_ms(1)', ''].join('\n');
 
@@ -28,7 +29,7 @@ async function untilSavedIn(project, ok, what, timeout = 15000) {
   const t0 = Date.now();
   let m;
   for (;;) {
-    try { m = JSON.parse(await readWs(env, project, FILE)); if (ok(m)) return m; } catch { /* not yet */ }
+    try { m = await benchSaved(await readWs(env, project, FILE)); if (ok(m)) return m; } catch { /* not yet */ }
     if (Date.now() - t0 > timeout) throw new Error(`timed out waiting for ${FILE}: ${what} (last: ${JSON.stringify(m)})`);
     await new Promise((r) => setTimeout(r, 100));
   }
@@ -41,7 +42,7 @@ const setField = (page, sel, value) => page.eval((ed, sel, value) => {
 const term = (page, id) => page.eval((ed, id) => document.querySelector(`${ed} .sys-term-out[data-term="${id}"]`)?.textContent ?? null, ED, id);
 
 uiTest('#5494 the Pico in the System editor: placed, its .py, linked to a terminal; Try it runs it on MicroPython, its REPL a terminal; Portuguese', E, async (page) => {
-  await makeProject(env, { name: 'PicoSys', template: 'uart-fpga', files: { [FILE]: JSON.stringify(newSystem('pico'), null, 2), 'mcu/main.py': PY, 'mcu/old.hex': ':00000001FF\n' } });
+  await makeProject(env, { name: 'PicoSys', template: 'uart-fpga', files: { [DOC]: JSON.stringify(newSystem('pico'), null, 2), 'mcu/main.py': PY, 'mcu/old.hex': ':00000001FF\n' } });
   const pj = await env.server.api('GET', '/api/projects/PicoSys');
   delete pj.fileTree;
   await env.server.api('PUT', '/api/projects/PicoSys', { ...pj, profile: 'system', board: null, constraints: null, top: null });
@@ -58,7 +59,8 @@ uiTest('#5494 the Pico in the System editor: placed, its .py, linked to a termin
   await page.click({ x: canvas.x + canvas.w * 0.25, y: canvas.y + canvas.h * 0.3 });
   await page.click(`${ED} .sys-tool`, { text: 'Terminal' });
   await page.click({ x: canvas.x + canvas.w * 0.7, y: canvas.y + canvas.h * 0.6 });
-  await page.waitFor((ed) => document.querySelector(`${ed} .doc-status`)?.textContent === '2 nodes · 0 links', [ED], { what: 'two nodes' });
+  // (and its bench's own, #6477)
+  await page.waitFor((ed) => document.querySelector(`${ed} .doc-status`)?.textContent === '3 nodes · 0 links', [ED], { what: 'two nodes' });
   // its properties: the board, its program (its folder's .py only), no SPI nor I²C yet
   await page.click(`${ED} .sys-node[data-id="mcu"] .sys-head`);
   await page.waitFor((ed) => document.querySelector(`${ed} .sys-selection h3`)?.textContent === 'Microcontroller mcu', [ED], { what: 'its properties' });
@@ -78,7 +80,7 @@ uiTest('#5494 the Pico in the System editor: placed, its .py, linked to a termin
   await page.click(`${ED} .sys-tool`, { text: 'Link' });
   await page.click(await ifaceRow(page, 'mcu.UART0'));
   await page.click(await ifaceRow(page, 'term.serial'));
-  await page.waitFor((ed) => document.querySelector(`${ed} .doc-status`)?.textContent === '2 nodes · 1 link', [ED], { what: 'the link' });
+  await page.waitFor((ed) => document.querySelector(`${ed} .doc-status`)?.textContent === '3 nodes · 1 link', [ED], { what: 'the link' });
   const m = await untilSaved((x) => x.links.length === 1 && x.nodes[0]?.firmware, 'the node and its link');
   assert.deepEqual(m.nodes[0], { id: 'mcu', kind: 'mcu', board: 'pico', firmware: 'mcu/main.py', lang: 'micropython',
     interfaces: [{ name: 'UART0', kind: 'uart', baud: 9600, frame: '8N1' }, { name: 'UART1', kind: 'uart', baud: 9600, frame: '8N1' }], x: m.nodes[0].x, y: m.nodes[0].y });
@@ -111,7 +113,7 @@ uiTest('#5697 the Pico\'s firmware CircuitPython in its Properties: saved, its h
     { id: 'mcu', kind: 'mcu', board: 'pico', firmware: 'mcu/main.py', lang: 'micropython', interfaces: [{ name: 'UART0', kind: 'uart', baud: 9600, frame: '8N1' }], x: 0, y: 0 },
     { id: 'term', kind: 'terminal', interfaces: [{ name: 'serial', kind: 'uart', baud: 9600, frame: '8N1' }], x: 300, y: 0 }],
   links: [{ id: 'serial', kind: 'uart', a: 'mcu.UART0', b: 'term.serial' }] };
-  await makeProject(env, { name: 'CircuitSys', template: 'uart-fpga', files: { [FILE]: JSON.stringify(sys, null, 2), 'mcu/main.py': CP, 'mcu/lib/helper.py': 'WHO = "lib"\n' } });
+  await makeProject(env, { name: 'CircuitSys', template: 'uart-fpga', files: { [DOC]: JSON.stringify(sys, null, 2), 'mcu/main.py': CP, 'mcu/lib/helper.py': 'WHO = "lib"\n' } });
   const pj = await env.server.api('GET', '/api/projects/CircuitSys');
   delete pj.fileTree;
   await env.server.api('PUT', '/api/projects/CircuitSys', { ...pj, profile: 'system', board: null, constraints: null, top: null });
@@ -131,7 +133,8 @@ uiTest('#5697 the Pico\'s firmware CircuitPython in its Properties: saved, its h
   assert.deepEqual(await field(page), { label: 'Firmware', value: 'micropython', options: [['micropython', 'MicroPython'], ['circuitpython', 'CircuitPython']], hint: 'the Python firmware the Pico runs', program: 'a .py of the project, run by MicroPython' });
   await setField(page, '.sys-runtime', 'circuitpython');
   const m = await untilSavedIn('CircuitSys', (x) => x.nodes[0]?.runtime === 'circuitpython', 'its firmware');
-  assert.deepEqual(m.nodes[0], { ...sys.nodes[0], runtime: 'circuitpython' });
+  const { x, y, ...was } = sys.nodes[0], { x: x1, y: y1, ...now } = m.nodes[0];   // (its place its part's on the bench, #6477)
+  assert.deepEqual(now, { ...was, runtime: 'circuitpython' });
   await page.waitFor((ed) => document.querySelector(`${ed} .asm-side .sys-runtime`)?.value === 'circuitpython', [ED], { what: 'CircuitPython chosen' });
   assert.equal((await field(page)).program, 'a .py of the project, run by CircuitPython as its code.py');
   // in Portuguese
@@ -169,12 +172,12 @@ uiTest('#5909 regression: Emulate draws a Pico and a Pico W, each pad its level 
   const sys = JSON.stringify({ format: 'silinx-system', version: 2, name: 'pico', nodes: [
     { id: 'pico', kind: 'mcu', board: 'pico', lang: 'micropython', firmware: 'pico/main.py', interfaces: [], x: 0, y: 0 },
     { id: 'picow', kind: 'mcu', board: 'pico-w', lang: 'micropython', firmware: 'picow/main.py', interfaces: [], x: 0, y: 200 }], links: [] }, null, 2);
-  await makeProject(env, { name: 'PicoEmu', template: 'uart-fpga', files: { [FILE]: sys, 'pico/main.py': BLINK, 'picow/main.py': BLINK } });
+  await makeProject(env, { name: 'PicoEmu', template: 'uart-fpga', files: { [DOC]: sys, 'pico/main.py': BLINK, 'picow/main.py': BLINK } });
   const pj = await env.server.api('GET', '/api/projects/PicoEmu');
   delete pj.fileTree;
   await env.server.api('PUT', '/api/projects/PicoEmu', { ...pj, profile: 'system', board: null, constraints: null, top: null });
   await page.openProject('PicoEmu');
-  await page.eval((f) => window.SilinxApp.openFile(f), FILE);
+  await page.eval((f) => import('/js/system-open.js').then((m) => m.openSystem(f)), FILE);
   await page.waitFor((ed) => document.querySelector(ed), [ED], { what: 'the System editor' });
   await systemFitted(page, ED);
   await page.click(`${ED} .sys-emu-btn`);
@@ -185,9 +188,9 @@ uiTest('#5909 regression: Emulate draws a Pico and a Pico W, each pad its level 
   if (await page.eval((e) => document.querySelector(`${e} .sysemu-run`)?.textContent !== '⏸ Pause', EMU)) await page.click(`${EMU} .sysemu-run`);
   // (its pads' levels and its LED, painted from the run)
   await page.waitFor((e) => ['pico', 'picow'].every((n) => { const pin = (p) => document.querySelector(`${e} [data-node=${n}] .sys-pin[data-pin=${p}]`).classList; return pin('GP2').contains('high') && pin('GP3').contains('low'); }), [EMU], { what: 'GP2 high, GP3 low', timeout: 120000 });
-  await page.waitFor(() => window.SilinxApp.findDoc('sysemu:pico.sys.json').emulator.state()?.boards.pico.led > 0.9, [], { what: 'the LED lit', timeout: 60000 });
+  await page.waitFor(() => window.SilinxApp.findDoc('sysemu:bench/bench.circ.json').emulator.state()?.boards.pico.led > 0.9, [], { what: 'the LED lit', timeout: 60000 });
   await page.waitFor((e) => getComputedStyle(document.querySelector(`${e} [data-node=pico] .sys-pico-led`)).boxShadow !== 'none', [EMU], { what: 'the LED drawn lit', timeout: 30000 });
-  const s = await page.eval(() => window.SilinxApp.findDoc('sysemu:pico.sys.json').emulator.state());
+  const s = await page.eval(() => window.SilinxApp.findDoc('sysemu:bench/bench.circ.json').emulator.state());
   assert.deepEqual([Object.keys(s.boards.pico), Object.keys(s.boards.picow), s.warnings, s.errors], [['pins', 'led'], ['pins'], [], []]);
   await page.click(`${EMU} .sysemu-run`);
   // in Portuguese

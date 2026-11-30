@@ -167,11 +167,11 @@ export const nodeIdError = id => `'${id}' is not a node's id: a letter, then let
 
 /** A System document's text read: { system } or { error } (not JSON, not a System, a newer version, a node's id that is
  *  no identifier). */
-export function readSystem(text, { path = BENCH_PATH } = {}) {
+export function readSystem(text, { path = BENCH_PATH, project = null } = {}) {
   let m;
   try { m = JSON.parse(text); } catch (e) { return { error: `not a System document: ${e.message}` }; }
   // (a bench-only project's System: its bench's, #6433)
-  if (m?.format === 'silinx-circuit' && Array.isArray(m.parts)) return readBench(m, path);
+  if (m?.format === 'silinx-circuit' && Array.isArray(m.parts)) return readBench(m, path, project);
   if (!m || typeof m !== 'object' || Array.isArray(m) || m.format !== SYSTEM_FORMAT) return { error: `not a System document (its format is not '${SYSTEM_FORMAT}')` };
   if (!Number.isInteger(m.version) || m.version < 1) return { error: 'not a System document (no version)' };
   if (m.version < SYSTEM_VERSION) return { error: OLD_SYSTEM };
@@ -202,14 +202,14 @@ export const newSystemFile = name => ({ path: `${name}.sys.json`, text: writeSys
 /** A new System project's bench's circuit (#6328's third step, the assembly model), its node's id `bench`. */
 export const BENCH_PATH = 'bench/bench.circ.json';
 const BENCH_ID = 'bench';
-/** A new System project's files (#6328): its System document, its one node the bench (a circuit node, its circuit
- *  `bench/bench.circ.json`), and the bench, empty, its boards placed on it by the user (each a node of the System);
+/** A new System project's files (#6328, #6477): its bench, `bench/bench.circ.json`, empty, its System its bench's (no
+ *  System document), its boards placed on it by the user (each a node of the System);
  *  `bench` false: the System document alone, no node (a processor board's Board project's first step). */
 export function newSystemFiles(name, lang = 'vhdl', { bench: withBench = true } = {}) {
   if (!withBench) return [newSystemFile(name)];
-  const sys = { ...newSystem(name), nodes: [{ id: BENCH_ID, kind: 'circuit', circuit: BENCH_PATH, bench: true, interfaces: [], x: 0, y: 0 }] };
+  // (its bench alone, #6477: a bench-only project, its System its bench's)
   const bench = { format: 'silinx-circuit', version: 1, name: BENCH_ID, lang: lang === 'verilog' ? 'verilog' : 'vhdl', parts: [], wires: [] };
-  return [{ path: `${name}.sys.json`, text: writeSystem(sys) }, { path: BENCH_PATH, text: `${JSON.stringify(bench, null, 2)}\n` }];
+  return [{ path: BENCH_PATH, text: `${JSON.stringify(bench, null, 2)}\n` }];
 }
 
 // ------------------------------------------------------------------ a bench's part as a node (#6431)
@@ -292,7 +292,9 @@ export function benchSystem(m, { path = BENCH_PATH, name = 'system', defOf }) {
     if (links) mqtt.push(...links.map((l) => ({ id: l.id, kind: 'mqtt', a: l.a, b: l.b })));
   }
   // (a System's bench, `bench/bench.circ.json`, marked so, #6328: run with its boards; a Board project's assembly not)
-  nodes.push({ id: benchNodeId(path), kind: 'circuit', circuit: path, ...(path === BENCH_PATH ? { bench: true } : {}), ...(m?.spiHz ? { spiHz: m.spiHz } : {}), interfaces: [], x: 0, y: 0 });
+  nodes.push({ id: benchNodeId(path), kind: 'circuit', circuit: path, ...(path === BENCH_PATH ? { bench: true } : {}), ...(m?.spiHz ? { spiHz: m.spiHz } : {}), interfaces: [],
+    // (in the block view below its parts' nodes)
+    x: 0, y: nodes.length ? Math.max(...nodes.map((n) => n.y)) + 200 : 0 });
   return normalizeSystem({ name, nodes, links: mqtt });
 }
 
@@ -360,8 +362,10 @@ export function benchPartDef(type) {
 }
 
 // a bench's System, read as a System document's (its node ids identifiers)
-function readBench(m, path) {
-  const system = benchSystem(m, { path, name: String(m.name ?? benchNodeId(path)), defOf: benchPartDef });
+function readBench(m, path, project) {
+  // (its System's name its own, `system`, a migrated document's; else after its project when it is known, as a new System
+  // project's document was)
+  const system = benchSystem(m, { path, name: m.system ? String(m.system) : project ? String(project).replace(/\W/g, '_') : String(m.name ?? benchNodeId(path)), defOf: benchPartDef });
   const bad = system.nodes.find((n) => !isName(n.id));
   return bad ? { error: nodeIdError(bad.id) } : { system };
 }
@@ -370,8 +374,42 @@ function readBench(m, path) {
 export const BENCH_ONLY_EDIT = 'a bench-only project\'s System is its bench: its nodes are its parts, their settings the parts\' properties (edit_circuit, the Circuit editor)';
 
 /** Whether `path` is a System's source: a System document, or a bench-only project's bench (#6433). */
-export const isSystemSource = (path) => isSystemFile(path) || path === BENCH_PATH;
+export const isSystemSource = (path) => isSystemFile(path) || path === BENCH_PATH || path === ASSEMBLY_PATH;
+// a processor board's Board project's assembly (core/processor-shield.js SHIELD_PATH, #5898): its bench (#6477)
+const ASSEMBLY_PATH = 'shield/shield.circ.json';
 
 /** The System document's file of a project (`files` its paths): its `.sys.json`, else its bench (`bench/bench.circ.json`):
- *  a bench-only project's System is its bench's (#6431, #6433); null when it has neither. */
-export const systemFileOf = (files = []) => files.find(isSystemFile) ?? (files.includes(BENCH_PATH) ? BENCH_PATH : null);
+ *  a bench-only project's System is its bench's (#6431, #6433), a processor board's Board project's its assembly's
+ *  (`shield/shield.circ.json`, #6477); null when it has neither. */
+export const systemFileOf = (files = []) => files.find(isSystemFile) ?? [BENCH_PATH, ASSEMBLY_PATH].find((p) => files.includes(p)) ?? null;
+
+/** A System's text as written to its file `path` (#6477): a System document's (writeSystem), or a bench-only project's
+ *  bench's (`text` the bench's now; the System editor's save on it till it is retired): each node's settings written onto
+ *  its part (its part's of before replaced), a new node's part placed, a removed node's part gone, a new link a cable, a
+ *  broker's MQTT links its part's; the bench's other parts, wires and cables as they are. `defOf`: a part's definition
+ *  (core/circuit-parts.js partDef: a new part placed by its size; the light one by default); `cables`: the System's links
+ *  are all of the bench's cables (the System editor's model), a cable none of them is gone. */
+export function systemFileText(path, system, text = '', { defOf = benchPartDef, cables = false } = {}) {
+  if (!/\.circ\.json$/i.test(String(path ?? ''))) return writeSystem(system);
+  const m0 = JSON.parse(text || 'null') ?? { format: 'silinx-circuit', version: 1, name: benchNodeId(path), parts: [], wires: [] };
+  const id = benchNodeId(path), sys0 = normalizeSystem(system);
+  const sys = sys0.nodes.some((n) => n.circuit === path) ? sys0 : { ...sys0, nodes: [...sys0.nodes, { id, kind: 'circuit', circuit: path, interfaces: [] }] };
+  const r = benchFromSystem(sys, { [id]: m0 }, { defOf, boardType: (b) => (mcuBoard(b) ? b : b ? `fpga-${b}` : null) });
+  if (r.error) throw new Error(r.error);
+  const KEYS = new Set(Object.values(NODE_PROPS).flat()), ids = new Set(sys.nodes.map((n) => lc(n.id)));
+  const parts = r.model.parts.filter((p) => !partNodeKind(p, benchPartDef(p.type)) || ids.has(lc(p.label || p.id))).map((p) => {
+    const kind = partNodeKind(p, benchPartDef(p.type)), n = kind && sys.nodes.find((x) => x.kind === kind && lc(x.id) === lc(p.label || p.id));
+    if (!n) return p;
+    const out = Object.fromEntries(Object.entries(p).filter(([k]) => !KEYS.has(k)));
+    for (const k of NODE_PROPS[kind]) {
+      if (k === 'links') { const ls = sys.links.filter((l) => l.kind === 'mqtt' && [l.a, l.b].some((e) => lc(linkEnd(e)?.node) === lc(n.id))).map(({ id: lid, a, b }) => ({ id: lid, a, b })); if (ls.length) out.links = ls; }
+      else if (n[k] != null && !(typeof n[k] === 'object' && !Array.isArray(n[k]) && !Object.keys(n[k]).length)) out[k] = n[k];
+    }
+    return out;
+  });
+  // (its links all of its cables, the System editor's: a cable its link is no more, gone)
+  const kept = cables ? (r.model.cables ?? []).filter((c) => sys.links.some((l) => lc(l.id) === lc(c.id))) : r.model.cables;
+  const out = { ...r.model, parts, ...(kept?.length ? { cables: kept } : {}) };
+  if (!kept?.length) delete out.cables;
+  return `${JSON.stringify(out, null, 2)}\n`;
+}

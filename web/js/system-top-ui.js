@@ -7,7 +7,7 @@ import { api } from './api.js';
 import { appLog, commandError } from './console.js';
 import { filesState } from './state-files.js';
 import { designState } from './state-design.js';
-import { systemFileOf, readSystem, writeSystem } from '/core/system-doc.js';
+import { systemFileOf, readSystem, writeSystem, isSystemFile, systemFileText } from '/core/system-doc.js';
 import { systemTopRefusal, toSystemTop, nodeTop } from '/core/system-top.js';
 
 const what = 'Set as Top Module';
@@ -38,15 +38,18 @@ export async function makeNodeTop(mod, file) {
   if (!sysFile) return commandError(what, `the System project '${pj.name}' has no System document (.sys.json)`);
   const doc = findDoc(`sys:${sysFile}`);
   if (doc?.dirty) return commandError(what, `${sysFile} has unsaved changes: save it first`);
-  const r0 = readSystem(designState.viewTexts?.[sysFile] ?? await api.readFile(pj.name, sysFile).catch(() => ''));
+  const old = designState.viewTexts?.[sysFile] ?? await api.readFile(pj.name, sysFile).catch(() => '');
+  const r0 = readSystem(old, { path: sysFile, project: pj.name });
   if (r0.error) return commandError(what, `${sysFile}: ${r0.error}`);
   const r = nodeTop(r0.system, mod, file);
   if (r.error) return commandError(what, r.error);
   if (r.system) {
-    const text = writeSystem(r.system);
+    // (a bench-only project's: its FPGA part's module, #6477)
+    const text = isSystemFile(sysFile) ? writeSystem(r.system) : systemFileText(sysFile, r.system, old);
     try { await api.writeFile(pj.name, sysFile, text); } catch (e) { return commandError(what, e.message); }
     designState.viewTexts = { ...designState.viewTexts, [sysFile]: text };
-    if (doc?.systemEditor) { doc.systemEditor.setModel(r.system); doc.systemEditor.savedAs(); setDirty(doc, false); }
+    // (a bench's cables its editor's links: kept)
+    if (doc?.systemEditor) { doc.systemEditor.setModel({ ...r.system, links: doc.systemEditor.getModel().links }); doc.systemEditor.savedAs(); setDirty(doc, false); }
     app.renderHierarchy();
     app.renderProcesses();
   }

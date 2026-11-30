@@ -1,0 +1,82 @@
+// Silinx - Copyright 2026 Pedro Maló - AGPL-3.0-only
+// A project's System document migrated onto its bench (#6477, core/bench-migrate.js): every example with a System
+// document, migrated, read from its bench alone (core/project-system.js), has the System its document had (the reference),
+// its FPGA nodes' interfaces on their board's pins giving back their ports through their constraints, its links its
+// document's and its bench's cables; a board with no bench part refused, the project kept.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { migrateToBench, interfacePins, benchOnly } from '../core/bench-migrate.js';
+import { projectSystem } from '../core/project-system.js';
+import { withNodePins } from '../core/system-constraints.js';
+import { withCableLinks } from '../core/circuit-cables.js';
+import { isNodePart } from '../core/system-doc.js';
+import { partDef } from '../core/circuit-parts.js';
+import { normalizeCircuit } from '../core/circuit.js';
+
+const EX = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'examples');
+const read = (name) => {
+  const dir = path.join(EX, name), pj = JSON.parse(fs.readFileSync(path.join(dir, 'silinx.json'), 'utf8'));
+  const files = fs.readdirSync(dir, { recursive: true }).map((f) => String(f).split(path.sep).join('/')).filter((f) => fs.statSync(path.join(dir, f)).isFile());
+  const texts = Object.fromEntries(files.filter((f) => /\.(json|ucf|xdc|pcf|lpf|cst)$/.test(f)).map((f) => [f, fs.readFileSync(path.join(dir, f), 'utf8')]));
+  return { pj, files, texts };
+};
+// a System as its run takes it: each FPGA node's pins and interfaces' ports from its constraints, its bench's cables
+// among its links; but its nodes' places and their order
+const asRun = (model, texts) => {
+  const s = withNodePins(model, texts).system;
+  const circuits = Object.fromEntries(s.nodes.filter((n) => n.circuit && texts[n.circuit]).map((n) => [n.id, normalizeCircuit(JSON.parse(texts[n.circuit]))]));
+  const run = withCableLinks(s, circuits, { isBoard: (t) => isNodePart(partDef(t)) });
+  return { nodes: run.nodes.map(({ x, y, ...n }) => n).sort((a, b) => (a.id < b.id ? -1 : 1)), links: run.links.map((l) => JSON.stringify(l)).sort() };
+};
+
+test('#6477 every example\'s System document migrated onto its bench: the System its run takes as its document\'s', () => {
+  let n = 0;
+  for (const name of fs.readdirSync(EX).sort()) {
+    const { pj, files, texts } = read(name);
+    const r = migrateToBench(files, texts);
+    if (!r) continue;
+    assert.ok(!r.error, `${name}: ${r.error}`);
+    assert.deepEqual(r.warnings, [], name);
+    const after = files.filter((f) => !r.removes.includes(f));
+    for (const w of r.writes) if (!after.includes(w.path)) after.push(w.path);
+    const texts2 = { ...texts, ...Object.fromEntries(r.writes.map((w) => [w.path, w.text])) };
+    for (const f of r.removes) delete texts2[f];
+    assert.equal(benchOnly(after), true, name);
+    const was = projectSystem(pj, { files, texts }), now = projectSystem(pj, { files: after, texts: texts2 });
+    assert.ok(now.model, `${name}: ${now.error}`);
+    // (a System with no bench gets its bench node; its name the project's)
+    const want = asRun(was.model, texts), got = asRun(now.model, texts2);
+    const benchNode = got.nodes.find((x) => x.circuit === 'bench/bench.circ.json');
+    if (!was.model.nodes.some((x) => x.circuit)) want.nodes = [...want.nodes, benchNode].sort((a, b) => (a.id < b.id ? -1 : 1));
+    assert.deepEqual(got.nodes, want.nodes, name);
+    assert.deepEqual(got.links, want.links, name);
+    n++;
+  }
+  assert.ok(n >= 33, `${n} examples`);
+});
+
+test('#6477 an FPGA node\'s interfaces on its board\'s pins: each port on a connector\'s pin named by it; any other kept', () => {
+  const n = { id: 'fpga', board: 'basys2', interfaces: [{ name: 'uart', kind: 'uart', tx: 'tx', rx: 'rx' }, { name: 'bus', kind: 'i2c', scl: 'scl', sda: 'sda' }, { name: 'leds', kind: 'gpio', pins: ['led<0>'], dir: 'out' }] };
+  assert.deepEqual(interfacePins(n, { tx: 'A3', rx: 'J3', scl: 'B2', 'led<0>': 'M5' }), [{ name: 'uart', kind: 'uart', tx: 'JA2', rx: 'JA3' }, { name: 'bus', kind: 'i2c', scl: 'JA1', sda: 'sda' },
+    { name: 'leds', kind: 'gpio', pins: ['led<0>'], dir: 'out' }]);
+});
+
+test('#6477 refused and kept: a board with no bench part, a bench elsewhere, a circuit of no board, a document that cannot be read; nothing to do with no document', () => {
+  const doc = (nodes) => ({ 'a.sys.json': JSON.stringify({ format: 'silinx-system', version: 2, name: 'a', nodes, links: [] }) });
+  assert.deepEqual(migrateToBench(['a.sys.json'], doc([{ id: 'f', kind: 'fpga', board: 'arty-s7', module: 'top', interfaces: [] }])),
+    { error: 'a.sys.json: f: its board arty-s7 has no part to place on the bench: kept as it is' });
+  assert.deepEqual(migrateToBench(['a.sys.json'], { 'a.sys.json': 'nope' }).error.startsWith('a.sys.json: not a System document'), true);
+  // (a bench elsewhere, src/bench.circ.json: its System not found there once written, kept as it is)
+  const at = { ...doc([{ id: 'uno', kind: 'mcu', board: 'arduino-uno', interfaces: [] }, { id: 'bench', kind: 'circuit', circuit: 'src/bench.circ.json', interfaces: [] }]),
+    'src/bench.circ.json': JSON.stringify({ format: 'silinx-circuit', version: 1, name: 'bench', parts: [{ id: 'A1', type: 'arduino-uno', x: 0, y: 0, label: 'uno' }], wires: [] }) };
+  assert.deepEqual(migrateToBench(['a.sys.json', 'src/bench.circ.json'], at), { error: 'a.sys.json: its bench src/bench.circ.json is not a System project\'s (bench/bench.circ.json): kept as it is' });
+  // (a circuit of no board, left out of a bench: its System would lose it, kept as it is)
+  const lone = { ...doc([{ id: 'term', kind: 'terminal', interfaces: [{ name: 'serial', kind: 'uart', baud: 9600, frame: '8N1' }] }, { id: 'bench', kind: 'circuit', circuit: 'src/temp.circ.json', interfaces: [] }]),
+    'src/temp.circ.json': JSON.stringify({ format: 'silinx-circuit', version: 1, name: 'temp', parts: [{ id: 'U1', type: 'lm75', x: 0, y: 0 }], wires: [] }) };
+  assert.deepEqual(migrateToBench(['a.sys.json', 'src/temp.circ.json'], lone), { error: 'a.sys.json: bench: a circuit of no board, not on the bench (src/temp.circ.json): kept as it is' });
+  assert.equal(migrateToBench(['bench/bench.circ.json'], {}), null);
+  assert.deepEqual([benchOnly(['bench/bench.circ.json']), benchOnly(['a.sys.json', 'bench/bench.circ.json']), benchOnly(['shield/shield.circ.json']), benchOnly(['x.vhd'])], [true, false, true, false]);
+});

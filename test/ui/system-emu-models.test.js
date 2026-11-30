@@ -47,7 +47,7 @@ uiTest('#5612 an FPGA node emulated on its models: listed under its Emulate Node
   await page.click(`${EMU} .sys-term-in`);
   await page.type('A');
   await page.key('Enter');
-  await page.waitFor(() => window.SilinxApp.findDoc('sysemu:uart_avr.sys.json').emulator.state()?.boards?.fpga?.leds?.join() === '0,1,0,1,0,0,0,0', [], { what: 'LF on its LEDs', timeout: 120000 });
+  await page.waitFor(() => window.SilinxApp.findDoc('sysemu:bench/bench.circ.json').emulator.state()?.boards?.fpga?.leds?.join() === '0,1,0,1,0,0,0,0', [], { what: 'LF on its LEDs', timeout: 120000 });
   await page.waitFor((e) => document.querySelector(`${e} .sys-term-out`)?.textContent === 'A\n', [EMU], { what: 'the echo', timeout: 60000 });
   await page.click(`${EMU} .sysemu-run`);
   // the Emulation Properties: its Post-Map model

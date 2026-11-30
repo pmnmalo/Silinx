@@ -31,7 +31,7 @@ uiTest('#5500 the MQTT broker: its tool, a Pico W\'s + MQTT, linked; Try it: b\'
   delete pj.fileTree;
   await env.server.api('PUT', '/api/projects/NetSys', { ...pj, profile: 'system', board: null, constraints: null, top: null, system: { simulate: { ms: 1500 } } });
   await page.openProject('NetSys');
-  await page.eval(() => window.SilinxApp.openFile('net.sys.json'));
+  await page.eval(() => import('/js/system-open.js').then((m) => m.openSystem('bench/bench.circ.json')));
   await page.waitFor((ed) => document.querySelector(ed), [ED], { what: 'the System editor' });
   await systemFitted(page, ED);
   assert.deepEqual(await page.eval((ed) => { const b = document.querySelector(`${ed} .sys-add-broker`); return [b.textContent.trim(), b.title]; }, ED),
@@ -47,8 +47,8 @@ uiTest('#5500 the MQTT broker: its tool, a Pico W\'s + MQTT, linked; Try it: b\'
   await page.click(`${ED} .sys-tool`, { text: 'Link' });
   await page.click(await row('b.mqtt'));
   await page.click(await row('broker.mqtt'));
-  await page.waitFor((ed) => document.querySelector(`${ed} .doc-status`)?.textContent === '3 nodes · 2 links', [ED], { what: 'the second link' });
-  assert.deepEqual(await page.eval(() => window.SilinxApp.findDoc('sys:net.sys.json').systemEditor.getModel().links), [{ id: 'wa', kind: 'mqtt', a: 'a.mqtt', b: 'broker.mqtt' }, { id: 'mqtt', kind: 'mqtt', a: 'b.mqtt', b: 'broker.mqtt' }]);
+  await page.waitFor((ed) => document.querySelector(`${ed} .doc-status`)?.textContent === '4 nodes · 2 links', [ED], { what: 'the second link' });
+  assert.deepEqual(await page.eval(() => window.SilinxApp.findDoc('sys:bench/bench.circ.json').systemEditor.getModel().links), [{ id: 'wa', kind: 'mqtt', a: 'a.mqtt', b: 'broker.mqtt' }, { id: 'mqtt', kind: 'mqtt', a: 'b.mqtt', b: 'broker.mqtt' }]);
   assert.equal(await page.eval((ed) => document.querySelector(`${ed} .sys-node[data-id="broker"]`).textContent.includes('MQTT broker'), ED), true);
   // Portuguese
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));

@@ -22,7 +22,7 @@ export async function openSystemSimulation(path, { nodes } = {}) {
   let sys = ed?.getModel();
   if (!sys) {
     let r;
-    try { r = readSystem(await api.readFile(pj, path), { path }); } catch (e) { logError(`${runName('Simulate', nodes)}: ${path}: ${e.message}`); return null; }
+    try { r = readSystem(await api.readFile(pj, path), { path, project: pj }); } catch (e) { logError(`${runName('Simulate', nodes)}: ${path}: ${e.message}`); return null; }
     if (r.error) { logError(`${runName('Simulate', nodes)}: ${path}: ${r.error}`); return null; }
     sys = r.system;
   }

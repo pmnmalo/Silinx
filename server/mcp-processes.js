@@ -174,7 +174,7 @@ async function nodeReport(name, report, node) {
     const { nodeProject } = await import('../core/system-node.js');
     const { readSystem, systemFileOf } = await import('../core/system-doc.js');
     const files = await P.fileTree(name), sys = systemFileOf(files);
-    const n = readSystem(await P.readFile(name, sys), { path: sys }).system.nodes.find((x) => x.id === r.node);
+    const n = readSystem(await P.readFile(name, sys), { path: sys, project: name }).system.nodes.find((x) => x.id === r.node);
     const device = nodeProject(pj, n, '').device;
     const { findPart } = await import('./devices.js');
     r.designSummary = { utilization: designUtilization(r, findPart(device.part) || null, device.package) };

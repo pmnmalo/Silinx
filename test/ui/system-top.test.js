@@ -54,7 +54,8 @@ uiTest('#5402 a System as the project\'s top: the Files view\'s Set as Top Modul
 
 // a module's row of the Design pane: whether it is marked as a top (the top module's icon and class)
 const marked = (page, name) => page.eval((n) => document.querySelector(`#hier .row[data-module="${n}"]`)?.classList.contains('top-mod') ?? null, name);
-const nodeModule = () => JSON.parse(fs.readFileSync(path.join(env.server.workspace, 'SysNodeTop/uart_avr.sys.json'), 'utf8')).nodes.find((n) => n.id === 'fpga').module;
+// (its node's settings its board part's on its bench, #6477)
+const nodeModule = () => JSON.parse(fs.readFileSync(path.join(env.server.workspace, 'SysNodeTop/bench/bench.circ.json'), 'utf8')).parts.find((p) => p.label === 'fpga').module;
 
 uiTest('#5583 Set as Top Module on a module of an FPGA node\'s folder: that node\'s top module, the System still the project\'s top; marked in the Design pane; Portuguese', E, async (page) => {
   await makeProject(env, { name: 'SysNodeTop', template: 'uart-avr', files: { 'fpga/other.vhd': BLINK.replace(/blink/g, 'other') } });
@@ -75,15 +76,15 @@ uiTest('#5583 Set as Top Module on a module of an FPGA node\'s folder: that node
   await page.waitFor(() => [...document.querySelectorAll('#hier .row.top-mod[data-module]')].map((r) => r.dataset.module).join() === 'other', [], { what: 'other marked, uart not' });
   assert.ok(await page.eval(() => [...document.querySelectorAll('#hier .badge')].some((b) => b.textContent === 'System')), 'the System row');
   // the System editor open: its model follows
-  await page.eval(() => window.SilinxApp.openFile('uart_avr.sys.json'));
-  await page.waitFor(() => window.SilinxApp.findDoc('sys:uart_avr.sys.json')?.systemEditor, [], { what: 'the System editor' });
+  await page.eval(() => import('/js/system-open.js').then((m) => m.openSystem('bench/bench.circ.json')));
+  await page.waitFor(() => window.SilinxApp.findDoc('sys:bench/bench.circ.json')?.systemEditor, [], { what: 'the System editor' });
   // in Portuguese: uart its top again
   await page.eval(async () => { (await import('/js/i18n.js')).setLanguage('pt'); });
   await page.eval(() => window.SilinxApp.setTop('uart', false));
   await page.waitConsole(/^Definir como Módulo de Topo: 'uart' é agora o módulo de topo de fpga \(o Sistema uart_avr continua o topo do projeto\)\.$/m);
   assert.equal(nodeModule(), 'uart');
-  assert.equal(await page.eval(() => window.SilinxApp.findDoc('sys:uart_avr.sys.json').systemEditor.getModel().nodes.find((n) => n.id === 'fpga').module), 'uart');
-  assert.equal(await page.eval(() => window.SilinxApp.findDoc('sys:uart_avr.sys.json').dirty), false);
+  assert.equal(await page.eval(() => window.SilinxApp.findDoc('sys:bench/bench.circ.json').systemEditor.getModel().nodes.find((n) => n.id === 'fpga').module), 'uart');
+  assert.equal(await page.eval(() => window.SilinxApp.findDoc('sys:bench/bench.circ.json').dirty), false);
   await page.eval(() => window.SilinxApp.setTop('uart', false));
   await page.waitConsole(/^Definir como Módulo de Topo: 'uart' já é o módulo de topo de fpga\.$/m);
   await page.eval(async () => { (await import('/js/i18n.js')).setLanguage('en'); });

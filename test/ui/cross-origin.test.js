@@ -28,7 +28,7 @@ uiTest('#5648 the page cross-origin isolated: SharedArrayBuffer and Atomics.wait
   // the app's System worker under COEP: the uart-avr example tried
   await makeProject(env, { name: 'Coi', template: 'uart-avr' });
   await page.openProject('Coi');
-  await page.eval(() => window.SilinxApp.openFile('uart_avr.sys.json'));
+  await page.eval(() => import('/js/system-open.js').then((m) => m.openSystem('bench/bench.circ.json')));
   await page.waitFor((ed) => document.querySelector(`${ed} .sys-sim-btn`), [ED], { what: 'the System editor' });
   await page.click(`${ED} .sys-sim-btn`);
   await page.waitFor((ed) => document.querySelector(`${ed} .sys-sim-panel:not([hidden]) .sys-run-for`), [ED], { what: 'the simulation view' });

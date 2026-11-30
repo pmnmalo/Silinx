@@ -132,6 +132,8 @@ export async function projectText(name, rel, missing) {
 
 export async function readProject(name) {
   if (typeof name !== 'string' || !name) throw toolError('project: the name of a project of the workspace (list_projects)');
+  // (a System project of before: onto its bench first, #6477)
+  await (await import('./bench-migrate.js')).migrateOnOpen(P, name).catch(() => null);
   try { return await P.readProject(name); } catch (e) { throw toolError(e.status === 404 || /not found|ENOENT/.test(e.message) ? `no project '${name}' in the workspace` : e.message); }
 }
 
@@ -259,4 +261,15 @@ export async function boardDevice(board, variant) {
   if (!r) throw toolError(`unknown board '${board}' (list_devices)`);
   if (variant && r.variant?.id !== variant) throw toolError(`the ${r.board.name} has no variant '${variant}'`);
   return { board: r.board.id, device: { family: r.device.family || 'spartan3e', part: r.device.part, package: r.device.package, speed: r.device.speed } };
+}
+
+/** The System file a tool's `file` names in the project `name`, the project migrated onto its bench first (#6477): the
+ *  file itself, or, the System document its migration removed, the project's bench (its System's, as the document's was). */
+export async function systemFileArg(name, file) {
+  await readProject(name);
+  const { isSystemFile, systemFileOf } = await import('../core/system-doc.js');
+  if (!isSystemFile(file)) return file;
+  const tree = await P.fileTree(name);
+  if (tree.includes(file) || !(await (await import('./bench-migrate.js')).migratedFrom(P, name)).includes(file)) return file;
+  return systemFileOf(tree) ?? file;
 }

@@ -3,7 +3,7 @@
 // its files (the firmware), each message as the console says it, after the System described (core/system-edit.js); edit_system, its
 // nodes, interfaces and links edited as the System editor does (core/system-edit.js, #4700), then checked.
 import * as P from './projects.js';
-import { toolError, STR, PROJECT, projectText, readProject, elaborateView } from './mcp-util.js';
+import { toolError, STR, PROJECT, projectText, readProject, elaborateView, systemFileArg } from './mcp-util.js';
 import { readSystem, writeSystem, isSystemFile, isSystemSource, BENCH_ONLY_EDIT } from '../core/system-doc.js';
 import { systemsOn, SYSTEMS_OFF } from '../core/build-channel.js';
 import { editSystem, describeSystem, EDIT_ACTIONS } from '../core/system-edit.js';
@@ -56,7 +56,7 @@ async function projectModules(name, sys) {
 // a System's Check (its text, `file` its path in the project `name`): { lines, errors, warnings: { message, item }, wires,
 // ports (each node's typed ports, #5485) }
 async function checkSystemFile(name, file, text) {
-  const r = readSystem(text, { path: file });
+  const r = readSystem(text, { path: file, project: name });
   if (r.error) throw toolError(`${file}: ${r.error}`);
   await readProject(name);
   const files = await P.fileTree(name);
@@ -83,10 +83,11 @@ async function pinsToFiles(name, sys, said) {
 async function readSystemFile(name, file) {
   if (!systemsOn()) throw toolError(SYSTEMS_OFF);   // (Systems not in a release yet, #5202)
   if (!isSystemSource(file)) throw toolError(`'${file}' is not a System document (.sys.json) nor a bench-only project's bench`);
+  file = await systemFileArg(name, file);   // (a System project of before migrated onto its bench first, #6477)
   const text = await projectText(name, file, `no System '${file}' in the project '${name}'`);
-  const r = readSystem(text, { path: file });
+  const r = readSystem(text, { path: file, project: name });
   if (r.error) throw toolError(`${file}: ${r.error}`);
-  return { text, system: r.system };
+  return { text, system: r.system, file };
 }
 
 const SYS_FILE = STR('The System document (.sys.json).');
@@ -108,7 +109,8 @@ export const SYSTEM_TOOLS = [
     async run({ project: name, file, edits, delete_folders: deleteFolders = false }) {
       // (a bench-only project's System is its bench's, #6433: its nodes are its parts, edited there)
       if (!isSystemFile(file) && isSystemSource(file)) throw toolError(`${file}: ${BENCH_ONLY_EDIT}`);
-      let { system, text: read } = await readSystemFile(name, file);
+      let { system, text: read, file: at } = await readSystemFile(name, file);
+      if (at !== file) throw toolError(`${at}: ${BENCH_ONLY_EDIT}`);   // (its document migrated onto its bench, #6477)
       const profile = systemRuleProfile(await readProject(name));   // (a node kind its profile does not allow refused, #5910)
       const before = system, renames = [];
       if (!Array.isArray(edits) || !edits.length) throw toolError('edits: a list of { action, … }');
@@ -161,7 +163,8 @@ export const SYSTEM_TOOLS = [
     inputSchema: { type: 'object', properties: { project: PROJECT, file: SYS_FILE, boards: { type: 'boolean' } }, required: ['project', 'file'], additionalProperties: false },
     annotations: { readOnlyHint: true },
     async run({ project: name, file, boards = false }) {
-      const { text, system: doc } = await readSystemFile(name, file);
+      const { text, system: doc, file: at } = await readSystemFile(name, file);
+      file = at;   // (its document migrated onto its bench: the bench's, #6477)
       const { lines, errors, warnings, wires, ports } = await checkSystemFile(name, file, text);
       // (described with its FPGA nodes' pins, their constraints files', #5581)
       const system = withNodePins(doc, await constraintsTexts(name, doc, await P.fileTree(name))).system;
