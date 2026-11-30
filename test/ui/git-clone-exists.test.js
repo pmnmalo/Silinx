@@ -4,7 +4,8 @@
 // lose; the free name); Cancel; Open and Pull; Open; Keep Both (a name taken said beside its field); Replace with nothing
 // to lose (no second question, the old project in .trash); Replace with a change (the second question naming it:
 // cancelled, the change kept; then confirmed, replaced); another repository onto the name (no Open and Pull); in
-// Portuguese. Each step's console lines exact; no warnings. Both interfaces.
+// Portuguese; a project of many files replaced while its old stream of changes still listens (#6403). Each step's console
+// lines exact; no warnings. Both interfaces.
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -15,13 +16,14 @@ import { setupUi, uiTest, readWs, ROOT } from './harness.js';
 
 let env, tmp, remotes;
 const sh = (cwd, ...args) => execFileSync('git', args, { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
-function bare(name) {
+function bare(name, more = 0) {
   const dir = path.join(remotes, `${name}.git`);
   fs.mkdirSync(dir, { recursive: true });
   sh(dir, 'init', '--quiet', '--bare');
   sh(dir, 'symbolic-ref', 'HEAD', 'refs/heads/main');
   const seed = path.join(tmp, 'seed', name);
   fs.cpSync(path.join(ROOT, 'examples', 'blinky-fpga'), seed, { recursive: true });
+  for (let i = 0; i < more; i++) fs.writeFileSync(path.join(seed, 'src', `m${i}.v`), `module m${i}; endmodule\n`);   // (a project of many files, #6403)
   sh(seed, 'init', '--quiet');
   sh(seed, 'symbolic-ref', 'HEAD', 'refs/heads/main');
   sh(seed, 'add', '-A');
@@ -217,6 +219,41 @@ uiTest('#4618 another repository onto the name: not the same one (no Open and Pu
   await page.waitNoDialog();
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en'));
   assert.equal(await readWs(env, 'lab2', 'src/counter.v'), '// mine\n');
+  assert.ok(!/WARNING|ERROR/.test(await page.consoleText()), 'no warning nor error in the console');
+  assert.deepEqual(warnings(page), []);
+}, { timeout: 120000 });
+
+// #6403: Replace writes the open project's folder (its old files to .trash, the clone's in their place): Silinx's own
+// writes, never "Changed outside Silinx". The project closed first, its stream of changes may still listen a while (a
+// loaded machine: the flaky case); here one kept listening through the replace, to the page's own handling of changes
+uiTest('#6403 Replace of an open project of many files: no file of it said changed outside Silinx, its old stream still listening', E, async (page) => {
+  bare('lab3', 60);
+  await openRepo(page, 'https://github.com/test/lab3');
+  await page.waitNoDialog();
+  await page.waitFor(() => window.Silinx.project?.name === 'lab3', [], { what: 'lab3 open' });
+  await page.waitConsole(/Project "lab3" opened \(/);
+  for (const i of [0, 30, 59]) await writeFile(page, `src/m${i}.v`, `// mine ${i}\n`);
+  // (a stream of the project's changes that outlives its closing, as the page's own may)
+  await page.eval(async () => {
+    const [{ api }, { applyChanges }] = await Promise.all([import('/js/api.js'), import('/js/project-watch.js')]);
+    window.__lingering = new AbortController();
+    api.events('lab3', (ev) => applyChanges(ev), window.__lingering.signal).catch(() => {});
+  });
+  const n = await openRepo(page, 'https://github.com/test/lab3');
+  await page.waitDialog('Project Already Exists');
+  await page.dialogButton('Replace');
+  await page.waitDialog('Replace Project');
+  await page.dialogButton('Replace');
+  await page.waitNoDialog();
+  await page.waitFor(() => window.Silinx.project?.name === 'lab3', [], { what: 'lab3 open again' });
+  // (its changes: the three files written, and one Silinx made on opening it)
+  assert.deepEqual(await linesSince(page, n, /Project "lab3" opened \(/), ['Cloning https://github.com/test/lab3…',
+    'Project \'lab3\' replaced (the old one is in the workspace .trash folder): it had 4 uncommitted change(s).', 'Project \'lab3\' opened from the GitHub repository test/lab3.', OPENED('lab3')]);
+  assert.equal(await readWs(env, 'lab3', 'src/m30.v'), 'module m30; endmodule\n');
+  // (the watcher's looks, two of them at least, after the replace: a change would have been told by now)
+  await new Promise((r) => setTimeout(r, 1500));
+  await page.eval(() => window.__lingering.abort());
+  assert.deepEqual((await page.consoleText()).slice(n).split('\n').filter((l) => /^Changed |reloaded: changed/.test(l)), []);
   assert.ok(!/WARNING|ERROR/.test(await page.consoleText()), 'no warning nor error in the console');
   assert.deepEqual(warnings(page), []);
 }, { timeout: 120000 });

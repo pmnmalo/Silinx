@@ -448,6 +448,31 @@ test('the routes: status, commit, push, log, show; a failure\'s message and hint
   } finally { await app.close(); }
 });
 
+// #6403: Open from GitHub Repository…'s Replace writes the project of the name (the old one to .trash, the clone in its
+// place): this server's own writes, as a request on the project's are. Not told to the page that asked as changed outside
+// Silinx (a flaky UI test saw a replaced file so, its old stream still listening); told to another tab of it, as such
+test('#6403 a clone replacing an open project of many files: not told to the page that asked, told to another tab', async () => {
+  const many = bareWith('many6403', dir => { gates(dir); for (let i = 0; i < 40; i++) write(path.join(dir, 'src', `m${i}.v`), `module m${i}; endmodule\n`); });
+  await G.gitClone({ url: many, name: 'many6403' });
+  for (let i = 0; i < 40; i++) write(path.join(ws, 'many6403', 'src', `m${i}.v`), `// mine ${i}\n`);   // (every file other than the repository's)
+  const app = await startApp();
+  const { watcher } = app.app.locals;
+  const told = { a: [], b: [] };
+  const offs = ['a', 'b'].map(c => watcher.subscribe('many6403', ev => told[c].push(ev), { client: `page-${c}` }));
+  try {
+    await watcher.check('many6403');
+    const r = await app.call('POST', '/git/clone', { url: many, name: 'many6403', ifExists: 'replace', discardChanges: true }, { 'X-Silinx-Client': 'page-a' });
+    assert.equal(r.status, 200, JSON.stringify(r.body));
+    assert.equal(read(path.join(ws, 'many6403', 'src', 'm7.v')), 'module m7; endmodule\n');
+    for (let i = 0; i < 3; i++) await watcher.check('many6403');
+    assert.deepEqual(told.a, []);
+    const b = told.b.flatMap(ev => ev.changes.map(c => `${c.path} ${c.kind}`));
+    assert.ok(told.b.length && told.b.every(ev => ev.tab === true), JSON.stringify(told.b));
+    // (changed, or deleted and created where a look fell between the old folder's going and the clone's coming)
+    assert.ok(b.includes('src/m7.v changed') || (b.includes('src/m7.v deleted') && b.includes('src/m7.v created')), b.join(', '));
+  } finally { offs.forEach(off => off()); await app.close(); }
+});
+
 // #3523: a repository's own configuration can name programs git runs (a filter, a driver, a helper), files to include
 // and addresses rewritten: git runs in no such repository; every URL of the remote is checked
 test('a repository whose own configuration names a program, an included file or a rewritten address: no git command runs in it; every push URL checked', async () => {
