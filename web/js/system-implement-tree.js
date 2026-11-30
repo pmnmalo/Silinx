@@ -8,7 +8,7 @@
 // server's (GET /projects/:p/build-plan), asked again once the design or a build changed it.
 import { S, app } from './app.js';
 import { api } from './api.js';
-import { shownSystem } from './design-system.js';
+import { nodeLabel, shownSystem, systemTaskTree } from './design-system.js';
 import { nodeConstraintsProcs } from './system-constraints-ui.js';
 import { mcuBoard } from '/core/system-doc.js';
 import { PLAN_KINDS, planLine } from '/core/system-plan.js';
@@ -45,8 +45,6 @@ function entries() {
 
 // a plan's state as its node's mark (#5581: ✓ up to date, ! out of date)
 const MARK = { 'up to date': 'ok', given: 'ok', 'out of date': 'stale' };
-// a node as its row says it: its id and its board's name
-const boardName = n => (n.kind === 'mcu' ? mcuBoard(n.board)?.name : S.devices?.boards?.find(b => b.id === n.board)?.name) || n.board;
 
 // what a microcontroller node is programmed by: its plan's entry's programmer, else its board's and language's
 const programmerOf = (n, e) => e?.programmer || (n.runtime === 'circuitpython' ? 'circuitpy' : n.lang === 'micropython' || ['rp2040', 'esp32'].includes(mcuBoard(n.board)?.arch) ? 'repl' : mcuBoard(n.board)?.arch === 'pic24' ? 'pickit' : 'avrdude');
@@ -73,27 +71,26 @@ function nodeProcesses(file, n, e) {
       : ['avrdude', 'pickit'].includes(by) && !firmwareRefusal(n) ? [{ id: `impl-firmware-${id}`, label: 'Compile Firmware', ico: 'process', run: async () => (await import('./system-firmware-ui.js')).runNodeFirmware(id, file, n.board) }] : []),
     { id: `impl-program-${id}`, label: 'Program Node', ico: 'board', ...(refused ? { disabled: true, title: refused } : { run: program(id) }) },
   ];
-  const board = n.board ? boardName(n) : null;
   // (its device's menu, as an FPGA project's device's row, #5878: web/js/device-menu.js)
-  return { id: `impl-n-${id}`, label: board ? `${id} (${board})` : id, ico: n.kind === 'fpga' ? 'chip' : 'board', children: kids,
+  return { id: `impl-n-${id}`, label: nodeLabel(n), ico: n.kind === 'fpga' ? 'chip' : 'board', children: kids,
     menu: ev => import('./device-menu.js').then(m => m.deviceMenu(ev, { node: n })),
     ...(e ? { status: MARK[e.state] || null, title: planLine(e) } : {}) };
 }
 
-/** The Implement panel's tree of the open System project, or null (no System read). */
+/** The Implement panel's tree of the open System project, or null (no System read): the Design pane's rows, in its order
+ *  (#6537, web/js/system-task-tree.js: the Build Plan says the build's, the FPGAs first); a Board project's Build Plan and
+ *  Connected Boards under its top (its board's Build Node and Program Node the whole project's). */
 export function systemImplementProcesses() {
   const s = shownSystem();
   if (!s?.system) return null;
-  const sys = s.system, plan = entries();
+  const plan = entries();
+  const info = [{ id: 'impl-plan', label: 'Build Plan', ico: 'process', run: async () => (await build()).runBuildPlan() },
+    { id: 'impl-boards', label: 'Connected Boards', ico: 'board', run: async () => (await build()).runConnectedBoards() }];
   // (its menu: Build All and Program All, the bar's above the tree before #5939)
-  return [{ id: 'impl-system', label: `${sys.name} (System)`, ico: 'system', menu: e => import('./device-menu.js').then(m => m.systemTaskMenu(e, 'impl')), children: [
-    { id: 'impl-plan', label: 'Build Plan', ico: 'process', run: async () => (await build()).runBuildPlan() },
-    { id: 'impl-boards', label: 'Connected Boards', ico: 'board', run: async () => (await build()).runConnectedBoards() },
+  return systemTaskTree('impl', { menu: e => import('./device-menu.js').then(m => m.systemTaskMenu(e, 'impl')), boardRuns: info, runs: [...info,
     { id: 'impl-build', label: 'Build All', ico: 'process', run: () => buildAll(s.file) },   // (the project read again after it: its plan too)
     { id: 'impl-program', label: 'Program All', ico: 'board', run: () => programAll() },
-    // (in the plan's order: the FPGA nodes first, then the microcontrollers)
-    ...PLAN_KINDS.flatMap(k => sys.nodes.filter(n => n.kind === k)).map(n => nodeProcesses(s.file, n, plan[n.id])),
-  ] }];
+  ], node: n => (PLAN_KINDS.includes(n.kind) ? nodeProcesses(s.file, n, plan[n.id]) : 'has nothing to implement') });
 }
 
 /** Build All: every node not up to date, the FPGAs first (the Implement bar's and the tree's). */

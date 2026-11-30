@@ -204,8 +204,11 @@ export const SYSTEM_PT_PATTERNS = [
     (m, d, n, how, f) => `${d}: ${n}: os seus pinos ${how === 'written to' ? 'escritos no' : 'definidos no'} seu ficheiro de restrições ${f} (os pinos de um Sistema estão agora nos ficheiros de restrições dos seus nós FPGA).`],
   [/^(\S+): its module's ports are on no pin of its board \(its I\/O Pin Planning\)$/, '$1: as portas do seu módulo não estão em nenhum pino da sua placa (o seu Planeamento de Pinos de E/S)'],
   // (the Emulate task's tree, #5581: a node's firmware and circuit, the System's row, a terminal's; what runs)
-  [/^(\S+) \(System\)$/, '$1 (Sistema)'], [/^(\S+) \(terminal\)$/, '$1 (terminal)'],
+  [/^(\S+) \(System\)$/, '$1 (Sistema)'],
   [/^(\S+) runs with the nodes it is linked to$/, '$1 corre com os nós a que está ligado'],
+  // (a task's tree's rows as the Design pane's, #6537: a bench's, a node with nothing to run in that task)
+  [/^Bench \((\S+\.circ\.json)\)$/, 'Bancada ($1)'],
+  [/^(\S+) has nothing to (simulate|emulate|implement)$/, (m, id, t) => `${id} não tem nada a ${{ simulate: 'simular', emulate: 'emular', implement: 'implementar' }[t]}`],
   // (the Implement task's tree, #5581's part 4: a firmware given, a node Silinx does not program yet)
   [/^Firmware: (\S+)$/, 'Programa (firmware): $1'], [/^(\S+): its firmware (\S+), made outside Silinx: nothing to build$/, '$1: o seu firmware $2, feito fora do Silinx: nada a construir'],
   [/^(\S+): a PIC24 is not programmed by Silinx yet: load its (\S+) with MPLAB IPE$/, '$1: um PIC24 ainda não é programado pelo Silinx: carregue o seu $2 com o MPLAB IPE'],

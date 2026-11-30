@@ -7,18 +7,15 @@
 import { S } from './app.js';
 import { h, dialog } from './ui.js';
 import { logError, log } from './console.js';
-import { shownSystem } from './design-system.js';
+import { nodeLabel, shownSystem, systemTaskTree } from './design-system.js';
 import { saveProjectJson } from './design.js';
 import { nodeConstraintsProcs } from './system-constraints-ui.js';
 import { deviceMenu, pinsTags } from './device-menu.js';
-import { mcuBoard } from '/core/system-doc.js';
 import { runnableNodes, emulateNodesOf, withEmulateNodes, runRefusal } from '/core/system-alone.js';
 import { MODEL_NAMES, nodeModels, emulateModelsOf, withEmulateModels } from '/core/system-models.js';
 import { withShield } from '/core/processor-shield.js';
 
 const emulate = async (file, nodes, models) => (await import('./system-emu-open.js')).openSystemEmulator(file, null, { nodes, models });
-// a node as its row says it: its id and its board's name
-const boardName = n => (n.kind === 'mcu' ? mcuBoard(n.board)?.name : S.devices?.boards?.find(b => b.id === n.board)?.name) || n.board;
 
 /** Emulate System: the nodes the Emulation Properties tick (every node when none is ticked off). */
 export function emulateSystem() {
@@ -39,24 +36,22 @@ function nodeProcesses(file, n) {
   // that one; Emulate Node, on the Emulation Properties')
   const models = n.kind === 'fpga' ? nodeModelProcs(file, n) : [];
   const kids = [...(n.kind === 'fpga' ? [nodeConstraintsProcs(n, 'emu')] : []), { id: `emu-node-${n.id}`, label: 'Emulate Node', ico: 'emulate', run: () => emulate(file, withShield(shownSystem()?.system ?? { nodes: [] }, n.id)), ...(models.length ? { children: models } : {}) }];
-  const board = n.board ? boardName(n) : null;
   // (its device's menu and its [I/O Pins], as an FPGA project's device's row, #5878)
-  return { id: `emu-n-${n.id}`, label: board ? `${n.id} (${board})` : n.id, ico: n.kind === 'fpga' ? 'chip' : n.kind === 'circuit' ? 'circuit' : 'board', children: kids,
+  return { id: `emu-n-${n.id}`, label: nodeLabel(n), ico: n.kind === 'fpga' ? 'chip' : n.kind === 'circuit' ? 'circuit' : 'board', children: kids,
     menu: e => deviceMenu(e, { node: n, task: 'emu' }), tags: pinsTags({ node: n, task: 'emu' }) };
 }
 
-/** The Emulate panel's tree of the open System project, or null (no System read). */
+/** The Emulate panel's tree of the open System project, or null (no System read): the Design pane's rows (#6537,
+ *  web/js/system-task-tree.js); a Board project's none of the System's (its board's Emulate Node runs it with its bench). */
 export function systemEmulateProcesses() {
   const s = shownSystem();
   if (!s?.system) return null;
-  const sys = s.system, run = runnableNodes(sys);
+  const run = runnableNodes(s.system);
   // (its menu: Emulate System, the bar's above the tree before #5939)
-  return [{ id: 'emu-system', label: `${sys.name} (System)`, ico: 'system', menu: e => import('./device-menu.js').then(m => m.systemTaskMenu(e, 'emu')), children: [
+  return systemTaskTree('emu', { menu: e => import('./device-menu.js').then(m => m.systemTaskMenu(e, 'emu')), runs: [
     { id: 'emu-props', label: 'Emulation Properties…', ico: 'process', run: () => emulationProperties() },
     { id: 'emu-system-run', label: 'Emulate System', ico: 'emulate', run: () => emulateSystem() },
-    ...sys.nodes.filter(n => run.includes(n.id)).map(n => nodeProcesses(s.file, n)),
-    ...sys.nodes.filter(n => n.kind === 'terminal').map(n => ({ id: `emu-n-${n.id}`, label: `${n.id} (terminal)`, ico: 'system', disabled: true, title: `${n.id} runs with the nodes it is linked to` })),
-  ] }];
+  ], node: n => (run.includes(n.id) ? nodeProcesses(s.file, n) : n.kind === 'terminal' ? 'runs with the nodes it is linked to' : 'has nothing to emulate') });
 }
 
 /** Emulation Properties…: the nodes Emulate System runs, a check box each; saved in the project (silinx.json). */

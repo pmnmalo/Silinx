@@ -11,7 +11,6 @@ import { filesState } from './state-files.js';
 import { isSystemProject } from '/core/project-kind.js';
 import { systemsOn } from '/core/build-channel.js';
 import { mcuBoard } from '/core/system-doc.js';
-import { projectNodes } from '/core/project-nodes.js';
 import { projectSystem } from '/core/project-system.js';
 import { nodeOfPath, nodeFilesOf, LANG_NAMES, relInNode } from '/core/system-layout.js';
 import { devicePlace, deviceKind, sourceTypesOf, importsOf } from '/core/source-types.js';
@@ -22,6 +21,8 @@ import { processorBoardOf } from '/core/processor-board.js';
 import { psOfBoard, isPsPath } from '/core/zynq-ps.js';
 import { onLanguageChange, treeName } from './i18n.js';
 import { CONSTRAINTS_FILE } from '/core/flow-files.js';
+import { withMenus } from './device-menu-rows.js';
+import { projectNodes, systemTree } from '/core/project-nodes.js';
 
 // the System's editor, its simulation and its run (web/js/system-open.js) loaded when one is first opened, not at the page's
 // start (#5093)
@@ -33,7 +34,7 @@ const circuitMenu = async (e, f) => (await import('./drawings.js')).circuitConte
 // (a System's benches, #6314: core/project-assembly.js loaded with the first System project, outside the page's start-up,
 // #5093; the tree drawn again once it is)
 let assembliesOf = null, assembliesLoading = null;
-const loadAssemblies = () => (assembliesLoading ??= import('/core/project-assembly.js').then(m => { assembliesOf = m.projectAssemblies; import('./design.js').then(d => d.renderHierarchy()); }));
+const loadAssemblies = () => (assembliesLoading ??= import('/core/project-assembly.js').then(m => { assembliesOf = m.projectAssemblies; import('./design.js').then(d => d.renderHierarchy()); import('./processes.js').then(p => p.renderProcesses()); }));   // (the task trees' benches too, #6537)
 // (the Bench's row named again in the new language, #6314)
 onLanguageChange(() => { if (systemProject()) import('./design.js').then(m => m.renderHierarchy()); });
 
@@ -87,6 +88,15 @@ export const systemTop = () => systemProject() && !!shownNodes().system;
 export function shownSystem() {
   const f = systemProject() ? shownNodes().system : null;
   return f ? { file: f, system: shownModel() } : null;
+}
+
+/** The open System project's rows as every view draws them (#6537, core/project-nodes.js systemTree): { tree, assemblies }, its nodes
+ *  `nodes` (core/project-nodes.js's, the shown ones by default). Its benches once their module is loaded (the tree drawn
+ *  again then). */
+function shownTree(nodes = shownNodes().nodes) {
+  if (!assembliesOf) loadAssemblies();
+  const assemblies = assembliesOf ? assembliesOf(nodes, designState.viewTexts || {}) : [];
+  return { tree: systemTree({ name: shownModel()?.name ?? '', nodes, assemblies, board: processorBoardOf(S.project) }), assemblies };
 }
 
 /** The Design pane's top row of any project (#5443, #5416's phase 5: one path, from its nodes): a System's row with its
@@ -154,14 +164,11 @@ function systemRow(treeItem, select) {
     const extra = p.rowMenuProcesses(nodeSel(f, n));
     return single ? (await import('./ui.js')).popupMenu(m.deviceItems({ node: n, extra }), e.clientX, e.clientY) : systemContextMenu(e, f, m.deviceItems({ node: n, extra }));
   });
-  // (a processor board's Board project, #5756: its one node the top row, its board's; no System row; its shield's row under
-  // it, #5898: core/processor-shield.js)
-  const mcus = nodes.filter(n => n.kind === 'mcu');
-  const single = processorBoardOf(S.project) && mcus.length === 1 && nodes.every(n => n.kind === 'mcu' || n.kind === 'circuit') ? mcus[0] : null;
-  // (the benches, #6314: a circuit node holding boards, its devices' rows under its own; core/project-assembly.js)
-  if (!assembliesOf) loadAssemblies();
-  const assemblies = assembliesOf ? assembliesOf(nodes, designState.viewTexts || {}) : [];
-  const assemblyOf = new Map(assemblies.flatMap(a => a.devices.map(d => [d, a])));
+  // (its rows as every view's, #6537: core/project-nodes.js systemTree; a processor board's Board project, #5756: its one node the top
+  // row, its board's, no System row, its shield's Bench its top, #5898, #6314; a bench, a circuit node holding boards, its
+  // devices' rows under its own, core/project-assembly.js)
+  const { tree: rows, assemblies } = shownTree(nodes);
+  const single = rows.board ? nodes.find(n => n.id === rows.board) : null;
   // (a Board project's board opens its program, not the System, #6314: its first row's, a source before its firmware)
   const nodeRow = (n, cls) => { const it = treeItem({ label: n.id, meta: n.board ? `(${boardName(n)})` : '', ico: NODE_ICON[n.kind] || 'system', open: true, key: `node:${f}:${n.id}`, cls, tags: sourceTags(n, n.id),
     onSelect: () => select(nodeSel(f, n)),
@@ -170,7 +177,7 @@ function systemRow(treeItem, select) {
   const assemblyRow = (a, cls) => treeItem({ label: treeName('Bench'), meta: `(${a.circuit.split('/').pop()})`, ico: 'circuit', open: true, key: `asm:${a.circuit}`, cls,
     badges: [{ text: 'Circuit', base: true, title: 'Open', open: () => openCircuit(a.circuit), context: e => circuitMenu(e, a.circuit) }], source: { file: a.circuit, pair: true },
     onSelect: () => select({ type: 'circ', file: a.circuit, node: a.node }), onOpen: () => openCircuit(a.circuit), onContext: e => circuitMenu(e, a.circuit) });
-  const singleAssembly = single ? assemblyOf.get(single.id) : null;
+  const singleAssembly = rows.kind === 'bench' ? assemblies.find(a => a.node === rows.node) : null;
   const item = singleAssembly ? assemblyRow(singleAssembly, 'top-mod') : single ? nodeRow(single, 'top-mod') : treeItem({ label: sys?.name || f.split('/').pop(), ico: 'system', open: true, key: `sys:${f}`, cls: 'top-mod',
     badges: [{ text: 'System', base: true, title: 'Open', open: () => openSystem(f), context: menu }],
     onSelect: () => select({ type: 'file', file: f, system: true }), onOpen: () => openSystem(f), onContext: menu });
@@ -182,15 +189,19 @@ function systemRow(treeItem, select) {
   const fill = (addModule, fileRow, moduleOf, roots = [], drawingRow = null) => {
     // (a bench's row where its circuit node's would be, its devices' rows under it, #6314; a Board project's its top)
     const asmRows = new Map(assemblies.map(a => [a.node, a === singleAssembly ? item : assemblyRow(a)]));
+    // (each row under its parent in the tree: the top's, a bench's)
+    const parentOf = new Map(), walk = r => r.children.forEach(c => { parentOf.set(`${c.kind}:${c.node}`, r); walk(c); });
+    walk(rows);
+    const under = (kind, id) => { const p = parentOf.get(`${kind}:${id}`); return !p || p === rows ? item : p.kind === 'bench' ? asmRows.get(p.node) : branches.get(p.node); };
     for (const n of nodes) {
-      const at = assemblyOf.get(n.id), asm = asmRows.get(n.id);
+      const asm = asmRows.get(n.id);
       if (asm) {
-        if (asm !== item) item.ul.append(asm.li);
+        if (asm !== item) under('bench', n.id).ul.append(asm.li);
         branches.set(n.id, asm);
         continue;
       }
       const it = n === single && !singleAssembly ? item : nodeRow(n, n === single ? 'top-mod' : '');
-      if (it !== item) (at ? asmRows.get(at.node) : item).ul.append(it.li);
+      if (it !== item) under('node', n.id).ul.append(it.li);
       branches.set(n.id, it);
       // (a CPU node's drawings: rows as an FPGA node's, their last badge its base language's, #5488: [Py] MicroPython's,
       // #5487)
@@ -230,3 +241,36 @@ function systemRow(treeItem, select) {
 
 // a module's file (its drawing's, when it is drawn), or null
 const moduleFile = name => designState.modules?.find(m => m.name === name)?.file ?? null;
+
+// The tree of a System project's Simulate, Emulate and Implement panels, and a processor board's Board project's (#6537):
+// the Design pane's rows (shownTree: the System, or a Board project's Bench or board; its benches; its nodes, in the same
+// order and nesting) under the project's row, each with the task's own runs: the System's under its row (a Board
+// project's, those that are not the whole System's, under its top: its board's own run it with its bench), a node's under
+// its row, a bench's circuit's under its Bench in a System project. A node with nothing to run in the task keeps its row,
+// disabled, its tip why. web/js/processes.js draws it.
+/** A node's label in a task's tree: its id, then its board's name (the Design pane's row's name and meta). */
+export const nodeLabel = n => (n.board ? `${n.id} (${boardName(n)})` : n.id);
+
+/**
+ * The tree of the task `task` ('sim', 'emu', 'impl') of the open project, or null (no System read): `runs` the System
+ * row's own, `boardRuns` those a Board project keeps under its top, `menu` the System row's menu; `node(n)` a node's def
+ * ({ children, menu, tags, status, title }: its runs) or a string, why it has nothing to run in this task.
+ */
+export function systemTaskTree(task, { runs = [], boardRuns = [], menu = null, node }) {
+  const s = shownSystem();
+  if (!s?.system) return null;
+  const sys = s.system, { tree } = shownTree();
+  const byId = new Map(sys.nodes.map(n => [n.id, n]));
+  const nodeDef = n => (n ? node(n) : 'not in the System');
+  const def = r => {
+    const own = r === tree && r.kind !== 'system' ? boardRuns : [], kids = r.children.map(def);
+    if (r.kind === 'system') return { id: `${task}-system`, label: `${sys.name} (System)`, ico: 'system', ...(menu ? { menu } : {}), children: [...runs, ...kids] };
+    // (a bench's circuit's own runs in a System project; a Board project's bench runs with its board's)
+    const d = nodeDef(byId.get(r.node)), mine = r.kind === 'bench' && !tree.board && typeof d === 'object' ? d.children || [] : [];
+    if (r.kind === 'bench') return { id: `${task}-bench-${r.node}`, label: `Bench (${r.circuit.split('/').pop()})`, ico: 'circuit', children: [...own, ...mine, ...kids] };
+    const n = byId.get(r.node), base = { id: `${task}-n-${r.node}`, label: n ? nodeLabel(n) : r.node, ico: NODE_ICON[n?.kind] || 'system' };
+    if (typeof d === 'string') return { ...base, disabled: !own.length && !kids.length, title: `${r.node} ${d}`, children: [...own, ...kids] };
+    return { ...base, ...d, children: [...own, ...(d.children || []), ...kids] };
+  };
+  return withMenus([{ id: `${task}-project`, label: S.project.name, ico: 'project', raw: true, children: [def(tree)] }], task);
+}

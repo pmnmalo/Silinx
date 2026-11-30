@@ -43,6 +43,8 @@ const sampled = (tpl) => SAMPLES.some((s) => [0, 1].some((k) => { const x = fill
 
 // a template whose samples do not fit its translation (a closed set of values, a name's form): a real text of it
 const EXAMPLES = {
+  // (a task's tree's Bench, #6537: its circuit's file)
+  "Bench (${r.circuit.split('/').pop()})": 'Bench (bench.circ.json)',
   // (part packages', #6394: a package's file, its id, its number)
   "${path.split('/').pop()}: not saved: ${r}": 'maj3.silinx-part.json: not saved: "name" is not a text of 1 to 60 characters on one line',
   '${f.name} exported: the part ${p.part.id} (${p.part.number}).': 'maj3.silinx-part.json exported: the part maj3 (MAJ3).',
@@ -186,7 +188,7 @@ const EXAMPLES = {
 // the console translates the message (appText, #6274), its own pattern's
 const PASSED_ON = (tpl) => /^(?:(?:ERROR|WARNING|INFO): )?\$\{[^{}]*\}(?:: \$\{[^{}]*\})*$/.test(tpl);
 const SAME = new Set(['kmap:${n}',   // (truthtable.js note()'s key, not its text: its text is the second argument)
-  "WARNING:${d.tool} - \"${d.file}\" Line ${d.line}: ${d.message}", '${n.id} (terminal)', '${b} baud', 'LED ${d} (${pin})', 'Cursor: ${fmtTime(st.cursor)}', 'FPGA (${top})', '${filename}.png: ${p.width} × ${p.height} px',
+  "WARNING:${d.tool} - \"${d.file}\" Line ${d.line}: ${d.message}", '${b} baud', 'LED ${d} (${pin})', 'Cursor: ${fmtTime(st.cursor)}', 'FPGA (${top})', '${filename}.png: ${p.width} × ${p.height} px',
   // (Print's summary and the Design Summary's bitstream: a file and its size; the rest of Print's line is translated with it)
   "${n} page${n > 1 ? 's' : ''} (${L.cols} across × ${L.rows} down), ${paper.value} ${L.land ? 'landscape' : 'portrait'}; ",
   'build/${pj.top}${bitstreamExtOf(pj.device)} (${Math.round(rep.bit.size / 1024)} KB)', 'build/${pj.top}.bit (${Math.round(rep.bit.size / 1024)} KB)',

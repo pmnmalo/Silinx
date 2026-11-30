@@ -22,7 +22,7 @@ import { flowFiles } from '../core/flow-files.js';
 import { topRefusal } from '../core/project-entries.js';
 import { makeSystemTop, makeNodeTop } from './mcp-system-top.js';
 import { isSystemFile, systemFileOf, BENCH_PATH } from '../core/system-doc.js';
-import { projectNodes } from '../core/project-nodes.js';
+import { projectNodes, systemTree, treeText } from '../core/project-nodes.js';
 import { projectAssemblies } from '../core/project-assembly.js';
 import { projectSystem } from '../core/project-system.js';
 import { toolError, clip, projectPath, readProject, cpuRefusal, viewSourcesOf, STR, PROJECT, deviceName, boardDevice, redactor } from './mcp-util.js';
@@ -78,8 +78,13 @@ async function systemOf(name, pj) {
   const nodes = projectNodes(pj, { files, texts }).nodes;
   // (its benches, #6314, #6466: its circuit nodes' circuits read, those holding boards)
   for (const f of nodes.flatMap(n => n.files).filter(f => /\.circ\.json$/i.test(f))) texts[f] = await P.readFile(name, f).catch(() => '');
-  return { system: projectSystem(pj, { files, texts }).model, nodes, benches: projectAssemblies(nodes, texts) };
+  const model = projectSystem(pj, { files, texts }).model, benches = projectAssemblies(nodes, texts);
+  // (its rows as every view of the interface draws them, #6537: a System project's, a Board project's)
+  const tree = isSystemProject(pj) && model ? systemTree({ name: model.name, nodes, assemblies: benches, board: processorBoardOf(pj) }) : null;
+  return { system: model, nodes, benches, tree };
 }
+// a row of a System's tree, as its views name it (core/project-nodes.js systemTree)
+const treeLabel = r => (r.kind === 'system' ? `${r.name} (System)` : r.kind === 'bench' ? `Bench (${r.circuit.split('/').pop()})` : r.node);
 const benchText = a => `${a.circuit} (${a.node}): ${a.devices.join(', ')}`;
 const nodeText = n => `${n.id} (${[n.kind, n.board].filter(Boolean).join(', ')}${n.module ? `: module ${n.module}` : ''}${n.files.length ? `: ${n.files.join(', ')}` : ''}${n.folder ? `; ${n.folder}/: ${n.inFolder.length} file(s)` : ''})`;
 
@@ -229,7 +234,7 @@ export const PROJECT_TOOLS = [
   },
   {
     name: 'project_info', title: 'A project\'s settings and files',
-    description: 'Where a project is stored (stored) and its last back-up (lastBackup: { at, how: export or github }, or null); its nodes and System, its benches (a circuit holding boards: { node, circuit, devices }), top module, test bench, device, board, constraints file, files (path, language, role: design, sim or impl), the roots of its Implementation and Simulation hierarchies as the Design pane lists them, and the files the implementation and the Board Emulator read beside the HDL (flowFiles: constraints, then memory images); shared live (share_project): sharing, its mode and followers (p2p or relay); documents: its documents\' formats (newer: read only; older: migrated on the next save).',
+    description: 'Where a project is stored (stored) and its last back-up (lastBackup: { at, how: export or github }, or null); its nodes and System, its benches (a circuit holding boards: { node, circuit, devices }), its tree, top module, test bench, device, board, constraints file, files (path, language, role: design, sim or impl), the roots of its Implementation and Simulation hierarchies as the Design pane lists them, and the files the implementation and the Board Emulator read beside the HDL (flowFiles: constraints, then memory images); shared live (share_project): sharing, its mode and followers (p2p or relay); documents: its documents\' formats (newer: read only; older: migrated on the next save).',
     inputSchema: { type: 'object', properties: { project: PROJECT }, required: ['project'], additionalProperties: false },
     annotations: { readOnlyHint: true },
     async run({ project: name }) {
@@ -241,7 +246,7 @@ export const PROJECT_TOOLS = [
       // (its nodes, #5414, #5416: one, implicit, for an FPGA or a design project; a System's, each with its files; and its
       // System, the model of a System document, implicit for those: #5416's phase 3)
       // (its benches, #6314, #6466: a circuit holding its boards, the devices on it)
-      const { system, nodes, benches } = await systemOf(name, pj);
+      const { system, nodes, benches, tree } = await systemOf(name, pj);
       if (isDesignOnly(pj)) { const r = designProjectInfo(name, pj, await P.fileTree(name)); Object.assign(r.data, { mode: modeOf(pj), nodes, system, benches }); return shared(r); }
       const files = (pj.files || []).map(f => ({ path: f.path, lang: f.lang, role: f.role || 'design' }));
       const all = (await P.fileTree(name)).filter(f => !/^build\//.test(f));
@@ -250,13 +255,14 @@ export const PROJECT_TOOLS = [
       const flow = flowFiles(pj, all);
       // (a processor board's Board project, #6110: its board and its microcontroller, no FPGA device, top nor constraints)
       const mcu = mcuBoard(processorBoardOf(pj));
-      const data = { mode: modeOf(pj), nodes, system, benches, project: name, top: pj.top || null, simTop: pj.simTop || null, device: mcu ? null : pj.device || null, board: pj.board || null, constraints: pj.constraints || null, synthTool: pj.synthTool || null, files, otherFiles: all.filter(f => !files.some(x => x.path === f) && f !== 'silinx.json'), hierarchy, flowFiles: flow };
+      const data = { mode: modeOf(pj), nodes, system, benches, ...(tree ? { tree } : {}), project: name, top: pj.top || null, simTop: pj.simTop || null, device: mcu ? null : pj.device || null, board: pj.board || null, constraints: pj.constraints || null, synthTool: pj.synthTool || null, files, otherFiles: all.filter(f => !files.some(x => x.path === f) && f !== 'silinx.json'), hierarchy, flowFiles: flow };
       return shared({ text: [mcu ? `${name}: a Board project on the ${mcu.name} (${mcu.mcu})` : `${name}: top ${data.top || '(none)'}, test bench ${data.simTop || '(none)'}, ${data.board || 'no board'} (${data.device ? `${data.device.part}${data.device.package}${data.device.speed}` : 'no device'}), constraints ${data.constraints || '(none)'}`,
         ...files.map(f => `  ${f.path} (${f.lang}, ${f.role})`), ...(data.otherFiles.length ? [`  other files: ${data.otherFiles.join(', ')}`] : []),
         ...Object.entries(hierarchy).filter(([, r]) => r.length).map(([v, r]) => `  ${v} hierarchy: ${r.join(', ')}`),
         ...(flow.length ? [`  implementation and emulation files: ${flow.map(f => `${f.path} (${f.kind})`).join(', ')}`] : []),
         ...(isSystemProject(pj) ? [`  nodes: ${nodes.map(nodeText).join('; ') || '(none)'}`] : []),
-        ...(benches.length ? [`  benches: ${benches.map(benchText).join('; ')}`] : [])].join('\n'), data,
+        ...(benches.length ? [`  benches: ${benches.map(benchText).join('; ')}`] : []),
+        ...(tree ? ['  tree (the rows of the Design pane and of Simulate, Emulate and Implement):', ...treeText(tree, treeLabel).map(l => `    ${l}`)] : [])].join('\n'), data,
       // (its silinx.json's fields and its files' names: the project's own text, #3528)
       untrusted: 'the project\'s settings and files\' names' });
     },

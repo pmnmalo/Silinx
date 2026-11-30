@@ -1,5 +1,5 @@
 // The hierarchy the Tasks interface's Implement, Emulate and Simulate side panels show above their own rows (#5789), as
-// the Design pane shows it: the project, its device (none in a Circuit project: its drawings simulated with no board),
+// the Design pane shows it: the project, its device (a Circuit project's Design: its drawings simulated with no board, #6537),
 // then the task's own rows: Implement's and Emulate's, the top module (no source's badge) and its processes; Simulate's,
 // each test bench with its objects under it (its unit under test, their submodules down the hierarchy, what the bench
 // instantiates). The hierarchy's rows are names (not translated) and run nothing. The ISE style interface keeps ISE's
@@ -17,10 +17,11 @@ import { isDesignOnly } from '../../core/project-kind.js';
 const deviceName = d => `${d.part}${d.speed}-${d.package}`;
 const row = (id, label, ico, children) => ({ id, label, ico, children, raw: true });
 
-/** The project's row, its device's under it (none in a Circuit project), `rows` under that; `task` keeps each task's
- *  rows folded apart (their ids). */
+/** The project's row, its device's under it (a Circuit project's Design, as the Design pane's, #6537), `rows` under that;
+ *  `task` keeps each task's rows folded apart (their ids). */
 export function hierarchyDefs(pj, rows, task) {
-  const under = isDesignOnly(pj) || !pj.device?.part ? rows : [row(`${task}-device`, deviceName(pj.device), 'chip', rows)];
+  const under = isDesignOnly(pj) ? [row(`${task}-device`, 'Design', 'chip', rows)]
+    : !pj.device?.part ? rows : [row(`${task}-device`, deviceName(pj.device), 'chip', rows)];
   return [row(`${task}-project`, pj.name, 'project', under)];
 }
 /** The top module `top`'s row (no source's badge), its processes `procs` under it. */
@@ -54,6 +55,6 @@ export function hierarchyTree(defs, folded = new Set(), path = '') {
       tw.textContent = sub.hidden ? '▸' : '▾';
     });
     d.row?.(r);
-    return h('li', { class: d.li || null, ...(d.data || {}) }, r, sub);   // (its list even empty: rows may be put in it)
+    return h('li', { class: d.li || null, 'data-proc': d.id || null, ...(d.data || {}) }, r, sub);   // (its id, as a process tree's row's, #6537)   // (its list even empty: rows may be put in it)
   });
 }

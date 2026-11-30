@@ -1,5 +1,5 @@
 // UI (#5789): the Tasks interface's Implement, Emulate and Simulate side panels, one layout (web/js/task-hierarchy.js):
-// the project, its device (none in a Circuit project), then the task's own rows: Implement's and Emulate's, the top
+// the project, its device (a Circuit project's Design, #6537), then the task's own rows: Implement's and Emulate's, the top
 // module (no source's badge) and its processes; Simulate's, each test bench with its objects under it (its unit under
 // test, their submodules), or with none the module and model prompts under the device. The hierarchy's names not
 // translated, no process's menu on them; in Portuguese. No warnings. (Emulate's own: test/ui/tasks-emu-procs.test.js.)
@@ -70,7 +70,7 @@ uiTest('#5789 Implement and Simulate: the project, its device, the top (no badge
   await noWarnings(page);
 });
 
-uiTest('#5789 Simulate with no test bench: the project and its device, the prompts under it; a Circuit project: no device row', E, async (page) => {
+uiTest('#5789 Simulate with no test bench: the project and its device, the prompts under it; a Circuit project: its Design row (#6537), no device', E, async (page) => {
   await makeProject(env, { name: 'HierNoTb', board: 'basys2', top: 'top', files: { 'src/top.v': TOP, 'src/inv.v': INV } });
   await tasksInterface(page);
   await page.openProject('HierNoTb');
@@ -82,13 +82,14 @@ uiTest('#5789 Simulate with no test bench: the project and its device, the promp
   assert.ok(r.slice(2).every((x) => x.startsWith('    ')), `the prompts under the device: ${r}`);
   // (what to do: the page beside it, not a hint line)
   assert.match(await page.eval(() => document.querySelector('#task-empty p').textContent), /no test bench yet/);
-  // a Circuit project: no device
+  // a Circuit project: its Design, no device
   await makeProject(env, { name: 'HierCircuit', kind: 'design', files: { 'src/m.fsm.json': FSM }, top: 'm' });
   await page.openProject('HierCircuit');
   await task(page, 'sim');
   await page.waitFor(() => document.querySelector('#task-sim-panel .task-sim-benches li')?.getClientRects().length > 0, [], { what: 'Simulate\'s tree' });
   const c = await rows(page, '#task-sim-panel .task-sim-benches');
-  assert.equal(c[0], 'HierCircuit');
-  assert.ok(c.slice(1).every((x) => x.startsWith('  ') && !x.includes('xc')), `no device: ${c}`);
+  // (its Design row, as the Design pane's, #6537: no device)
+  assert.deepEqual(c.slice(0, 2), ['HierCircuit', '  Design']);
+  assert.ok(c.slice(2).every((x) => x.startsWith('    ') && !x.includes('xc')), `no device: ${c}`);
   await noWarnings(page);
 });

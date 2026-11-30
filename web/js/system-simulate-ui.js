@@ -7,19 +7,16 @@
 import { S, app } from './app.js';
 import { h, dialog } from './ui.js';
 import { logError, log, uiLog } from './console.js';
-import { shownSystem } from './design-system.js';
+import { nodeLabel, shownSystem, systemTaskTree } from './design-system.js';
 import { saveProjectJson } from './design.js';
 import { designState } from './state-design.js';
 import { filesState } from './state-files.js';
 import { api } from './api.js';
-import { mcuBoard } from '/core/system-doc.js';
 import { relInNode } from '/core/system-layout.js';
 import { runnableNodes, simulateSettingsOf, withSimulateSettings, runRefusal, runTimeRefusal } from '/core/system-alone.js';
 import { isStimulusFile, newStimulus } from '/core/system-stimulus-file.js';
 import { withShield } from '/core/processor-shield.js';
 
-// a node as its row says it: its id and its board's name
-const boardName = n => (n.kind === 'mcu' ? mcuBoard(n.board)?.name : S.devices?.boards?.find(b => b.id === n.board)?.name) || n.board;
 
 // the System `file` simulated in a document of its own (web/js/system-sim-open.js), for its time: the nodes `nodes`
 // (undefined: the Simulation Properties')
@@ -52,23 +49,22 @@ function nodeProcesses(file, n) {
       run: async () => { await app.setTop(b, true); return app.runSimulation(b); } })) : []),
     { id: `sim-node-${n.id}`, label: 'Simulate Node', ico: 'sim', run: () => simulateNode(file, n.id) },
   ];
-  const board = n.board ? boardName(n) : null;
   // (its device's menu, an FPGA node's test benches its own: New Test Bench… and Import Test Bench… in its folder, #5939)
-  return { id: `sim-n-${n.id}`, label: board ? `${n.id} (${board})` : n.id, ico: n.kind === 'fpga' ? 'chip' : n.kind === 'circuit' ? 'circuit' : 'board', children: kids,
+  return { id: `sim-n-${n.id}`, label: nodeLabel(n), ico: n.kind === 'fpga' ? 'chip' : n.kind === 'circuit' ? 'circuit' : 'board', children: kids,
     menu: e => import('./device-menu.js').then(m => m.deviceMenu(e, { node: n, extra: n.kind === 'fpga' ? m.taskItems('sim', { node: n }) : [] })) };
 }
 
-/** The Simulate panel's tree of the open System project, or null (no System read). */
+/** The Simulate panel's tree of the open System project, or null (no System read): the Design pane's rows (#6537,
+ *  web/js/system-task-tree.js), a Board project's Simulation Properties… under its top (its board's Simulate Node runs
+ *  it with its bench). */
 export function systemSimulateProcesses() {
   const s = shownSystem();
   if (!s?.system) return null;
-  const sys = s.system, run = runnableNodes(sys);
+  const run = runnableNodes(s.system);
+  const props = { id: 'sim-props', label: 'Simulation Properties…', ico: 'process', run: () => simulationProperties() };
   // (a test bench a node's: New Test Bench… and Import Test Bench… its row's menu, #5939)
-  return [{ id: 'sim-system', label: `${sys.name} (System)`, ico: 'system', children: [
-    { id: 'sim-props', label: 'Simulation Properties…', ico: 'process', run: () => simulationProperties() },
-    { id: 'sim-system-run', label: 'Simulate System', ico: 'sim', run: () => simulateSystem() },
-    ...sys.nodes.filter(n => run.includes(n.id)).map(n => nodeProcesses(s.file, n)),
-  ] }];
+  return systemTaskTree('sim', { runs: [props, { id: 'sim-system-run', label: 'Simulate System', ico: 'sim', run: () => simulateSystem() }], boardRuns: [props],
+    node: n => (run.includes(n.id) ? nodeProcesses(s.file, n) : n.kind === 'terminal' ? 'runs with the nodes it is linked to' : 'has nothing to simulate') });
 }
 
 /** Simulation Properties…: the nodes Simulate System runs, its run's time, its stimulus file (one of the project's, none,
