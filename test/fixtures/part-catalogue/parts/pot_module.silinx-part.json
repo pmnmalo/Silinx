@@ -1,0 +1,24 @@
+{
+  "format": "silinx-part",
+  "version": 1,
+  "id": "pot_module",
+  "name": "Potentiometer module",
+  "number": "POT10K",
+  "description": "A 10 kΩ potentiometer on a three-pin header: its wiper between GND and VCC",
+  "category": "Analog",
+  "revision": "1.0",
+  "author": "Silinx",
+  "licence": "CC-BY-4.0",
+  "footprint": "PinHeader_1x03_P2.54mm",
+  "pins": [
+    { "n": 1, "name": "GND", "dir": "gnd" },
+    { "n": 2, "name": "OUT", "dir": "out" },
+    { "n": 3, "name": "VCC", "dir": "vcc" }
+  ],
+  "behaviour": {
+    "kind": "drawn"
+  },
+  "bits": [
+    { "kind": "pot", "name": "knob", "ends": ["GND", "VCC"], "wiper": "OUT", "ohms": 10000, "at": [1, -2] }
+  ]
+}

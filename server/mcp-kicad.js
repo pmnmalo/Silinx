@@ -7,7 +7,7 @@ import path from 'node:path';
 import * as P from './projects.js';
 import { toolError, readProject, STR, PROJECT, clip } from './mcp-util.js';
 import { exchangePath } from './mcp-transfer.js';
-import { isPackageName, importPackage, exportPackage, userLibrary } from './mcp-parts.js';
+import { isPackageName, importPackage, exportPackage, userLibrary, catalogueLibrary } from './mcp-parts.js';
 
 const MAX_DIR_FILES = 5000;
 // a package's zip or a .kicad_symdir folder of the exchange folder, imported as a library of part_libraries is
@@ -49,9 +49,14 @@ export const KICAD_TOOLS = [
     inputSchema: { type: 'object', properties: { query: STR('Words to find in the libraries\' names, identifiers, descriptions and authors (with catalogue: the parts\' numbers, titles and functions).'), library: STR('One library\'s identifier: what it holds.'),
       catalogue: { type: 'boolean', description: 'The KiCad catalogue\'s parts instead (as the Parts panel\'s): each one\'s id (import_part\'s part), part number, function, library and licence.' },
       user: { type: 'boolean', description: 'Your library\'s part packages instead (#6394, ~/.silinx/parts): each one\'s id (import_part\'s user_part), number, name and behaviour.' },
+      packages: { type: 'boolean', description: 'Silinx\'s online catalogue of part packages instead (#6563, pinned, its SHA-256 checked): each one\'s id (import_part\'s catalogue_part), number, name, behaviour and licence.' },
       refresh: { type: 'boolean', description: 'The index fetched again (default: the one kept, under a day old).' } }, additionalProperties: false },
     annotations: { readOnlyHint: true, openWorldHint: true },
-    async run({ query, library, refresh = false, catalogue = false, user = false } = {}) {
+    async run({ query, library, refresh = false, catalogue = false, user = false, packages = false } = {}) {
+      if (packages) {
+        if (library != null || catalogue || user) throw toolError('packages: alone (no library, catalogue nor user)');
+        return catalogueLibrary(query);
+      }
       if (user) {
         if (library != null || catalogue) throw toolError('user: alone (no library nor catalogue)');
         return userLibrary(query);
@@ -92,6 +97,7 @@ export const KICAD_TOOLS = [
       part: STR('A part of the KiCad catalogue (its id, kicad-74xx/74HC00), instead of a file: its symbol and footprint fetched, checked and imported into parts/<library>.kicad_symdir/.'),
       user_part: STR('A part package of your library (part_libraries user: true), by its id, instead of a file: copied into parts/.'),
       link: STR('A part\'s link (an address with #part=…, export_part link), instead of a file: its part checked, into parts/ or your library.'),
+      catalogue_part: STR('A part of Silinx\'s online catalogue of part packages (part_libraries packages: true), by its id, instead of a file: fetched, its SHA-256 checked, into parts/ or your library.'),
       into: { type: 'string', enum: ['project', 'library'], description: 'A .silinx-part.json into the project\'s parts/ (default) or your library (no project).' },
       library: STR('A library of part_libraries, by its identifier, instead of a file: fetched by the server, its SHA-256 checked.'),
       libraries: { type: 'array', items: { type: 'string' }, maxItems: 200, description: 'With library, a .zip or a .kicad_symdir: its symbol libraries to import, by name (default: all).' },
@@ -103,13 +109,13 @@ export const KICAD_TOOLS = [
       replace: { type: 'boolean', description: 'Replace a file of parts/ of that name (default: refused).' },
     }, additionalProperties: false },
     annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true },
-    async run({ project: name, file, library, part, user_part: userPart, link, into, libraries, name: as, symbols, source, author, licence, replace = false }) {
+    async run({ project: name, file, library, part, user_part: userPart, link, catalogue_part: cataloguePart, into, libraries, name: as, symbols, source, author, licence, replace = false }) {
       // (a part package, #6394: server/mcp-parts.js; a part's link, #6394 phase 5)
-      if (userPart != null || isPackageName(file) || into != null || link != null) {
-        if (library != null || part != null || libraries || symbols || as != null || source != null || author != null || licence != null) throw toolError('file (a .silinx-part.json) or user_part: with project, into and replace only');
-        if ([file, userPart, link].filter((x) => x != null).length !== 1) throw toolError('file (a .silinx-part.json), user_part or link: one of them');
+      if (userPart != null || isPackageName(file) || into != null || link != null || cataloguePart != null) {
+        if (library != null || part != null || libraries || symbols || as != null || source != null || author != null || licence != null) throw toolError('file (a .silinx-part.json), user_part, link or catalogue_part: with project, into and replace only');
+        if ([file, userPart, link, cataloguePart].filter((x) => x != null).length !== 1) throw toolError('file (a .silinx-part.json), user_part, link or catalogue_part: one of them');
         if (file != null && !isPackageName(file)) throw toolError(`into: a part package's (.silinx-part.json) only`);
-        return importPackage({ project: name, file, userPart, link, into, replace });
+        return importPackage({ project: name, file, userPart, link, cataloguePart, into, replace });
       }
       await readProject(name);
       if (part != null) {

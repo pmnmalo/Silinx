@@ -474,6 +474,17 @@ library or the open project, with their choice; nothing of it runs, and a link t
 check refuses is said in the console, nothing kept. `test/part-link.test.js` and `test/ui/part-link.test.js` try broken
 and hostile links.
 
+Silinx's online catalogue of parts (#6563, `core/part-catalogue.js`) is a repository of its own (pmnmalo/silinx-parts):
+its parts' files and an index of each one's size and SHA-256. Silinx pins that index at a commit and its SHA-256, so it
+reads the index only when its bytes are the pinned ones, then a part's file only when its size and SHA-256 are the
+index's, then reads it as any import (an index entry's keys, names and file's path have their grammar too; a file
+outside `parts/<id>.silinx-part.json` is never asked for). The browser fetches them from GitHub's raw files at that
+commit, the local server from its allowed hosts over HTTPS (server/kicad-libraries.js `pinnedFile`, kept by their
+SHA-256 for offline use). A new part reaches Silinx only with a release whose pin moves; the catalogue's own CI reads
+every part with Silinx's reader and runs its tests (`scripts/part-catalogue.mjs`) before it is in the index.
+`test/part-catalogue.test.js`, `test/mcp-part-catalogue.test.js` and `test/ui/circuit-part-catalogue.test.js` try
+changed and hostile files.
+
 The user's library is kept, for the MCP server, in the configuration folder (`~/.silinx/parts/`, one file a part,
 readable by the user alone, `server/part-library.js`; a link, a folder or a file of another name there is left out),
 and, for the page, in that browser's storage (`web/js/circuit-part-packages.js`), never in a project, a share or a

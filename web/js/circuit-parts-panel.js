@@ -252,7 +252,8 @@ export function mountCircuitParts({ root, tool, setTool, importKicad = null, bro
   const pkgRun = async (name, ...a) => { const r = await packages.run(name, ...a); await readLibrary(); renderParts(); return r; };
   const pkgTools = packages && h('div', { class: 'circ-pkg-tools' },
     h('button', { type: 'button', class: 'circ-import-part', title: 'Import a part package (.silinx-part.json) into the project or your library', onclick: () => pkgRun('importPartDialog') }, 'Import Part…'),
-    h('button', { type: 'button', class: 'circ-new-part', title: 'Make a new part with its own behaviour in the project\'s parts/ folder', onclick: () => pkgRun('newPartDialog') }, 'New Part…'));
+    h('button', { type: 'button', class: 'circ-new-part', title: 'Make a new part with its own behaviour in the project\'s parts/ folder', onclick: () => pkgRun('newPartDialog') }, 'New Part…'),
+    h('button', { type: 'button', class: 'circ-part-catalogue', title: 'Silinx\'s online catalogue of parts: add one to the project or your library', onclick: () => pkgRun('catalogueParts') }, 'Parts Catalogue…'));
   if (packages) readLibrary().then((changed) => { if (changed) renderParts(); }, () => {});
   // a part's ⋮ menu: the project's part package's, or your library's
   const pkgMenu = (e, items) => { e.stopPropagation(); e.preventDefault(); const r = e.currentTarget.getBoundingClientRect(); popupMenu(items, r.left, r.bottom); };

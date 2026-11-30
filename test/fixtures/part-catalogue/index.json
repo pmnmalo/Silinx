@@ -1,0 +1,10 @@
+{
+  "format": "silinx-part-catalogue",
+  "version": 1,
+  "parts": [
+    {"id":"button_led","name":"Button and LED module","number":"BTNLED","category":"Input","revision":"1.0","author":"Silinx","licence":"CC-BY-4.0","description":"A push button driving OUT (1 while pressed) and an LED lit by IN","behaviour":"drawn","file":"parts/button_led.silinx-part.json","bytes":859,"sha256":"35caee1bb8ccafbce7000e58bba4c2bba3663075fd1c7667cceae5ee2e1d5c68"},
+    {"id":"maj3","name":"Majority of three","number":"MAJ3","category":"Logic","revision":"1.0","author":"Silinx","licence":"CC-BY-4.0","description":"High when two or more of its three inputs are high","behaviour":"table","file":"parts/maj3.silinx-part.json","bytes":854,"sha256":"de235ca57c374d97414cd4aa5124e9dd3233cbdd6dbc570bd61db005ebaf337d"},
+    {"id":"pot_module","name":"Potentiometer module","number":"POT10K","category":"Analog","revision":"1.0","author":"Silinx","licence":"CC-BY-4.0","description":"A 10 kΩ potentiometer on a three-pin header: its wiper between GND and VCC","behaviour":"drawn","file":"parts/pot_module.silinx-part.json","bytes":672,"sha256":"15f4f997a9a2a1637da255eff2005b3073b8ba0f33e0a06b99deccea8d89678b"},
+    {"id":"toggle","name":"Toggle","number":"TGL1","category":"Sequential","author":"Silinx","licence":"CC-BY-4.0","description":"Its output changes at each clock while T is high","behaviour":"fsm","file":"parts/toggle.silinx-part.json","bytes":992,"sha256":"c76ba3597fe3bf99cfac23f99e165182d1ddb29469ea57494be843764344a62b"}
+  ]
+}

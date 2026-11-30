@@ -111,6 +111,20 @@ export const kicadOrigin = (lib) => ({ source: `${lib.identifier} ${lib.version}
 export const kicadContents = async (pkg) => (await import('../core/kicad-import.js')).packageContents(pkg);
 
 /**
+ * A file at a pinned URL whose SHA-256 is known (the parts catalogue's, #6563, core/part-catalogue.js), fetched once and
+ * kept, by its SHA-256, only when its bytes are those: its text.
+ */
+export async function pinnedFile(url, sha256, { maxBytes = 1 << 20 } = {}) {
+  const name = `${String(sha256).toLowerCase()}.pinned`;
+  const kept = await readCache(name);
+  if (kept) { await checkSha256(kept.bytes, sha256, `${url} (kept)`); return new TextDecoder().decode(kept.bytes); }
+  const bytes = await fetchAllowed(url, { maxBytes });
+  await checkSha256(bytes, sha256, url);
+  await writeCache(name, bytes);
+  return new TextDecoder().decode(bytes);
+}
+
+/**
  * A file of the KiCad catalogue (#4305, core/kicad-catalogue.js): its text, fetched once (its SHA-256 checked), then kept;
  * a URL that is not one of the catalogue's refused (the server fetches no other for it).
  */

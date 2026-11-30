@@ -64,9 +64,9 @@ test('#6394 import_part refuses a hostile package with its reason, nothing writt
   fs.writeFileSync(path.join(ex, 'big.silinx-part.json'), ' '.repeat(70000));
   await fails('import_part', { project: 'pp', file: 'big.silinx-part.json' }, 'file: \'big.silinx-part.json\' is over 64 KB');
   await fails('import_part', { project: 'pp', file: '../x.silinx-part.json' }, 'file: \'../x.silinx-part.json\' is outside the exchange folder (SILINX_MCP_FOLDER sets another)');
-  await fails('import_part', { project: 'pp', file: 'maj3.silinx-part.json', symbols: {} }, 'file (a .silinx-part.json) or user_part: with project, into and replace only');
+  await fails('import_part', { project: 'pp', file: 'maj3.silinx-part.json', symbols: {} }, 'file (a .silinx-part.json), user_part, link or catalogue_part: with project, into and replace only');
   await fails('import_part', { project: 'pp', file: 'x.kicad_sym', into: 'library' }, 'into: a part package\'s (.silinx-part.json) only');
-  await fails('import_part', { project: 'pp', into: 'project' }, 'file (a .silinx-part.json), user_part or link: one of them');
+  await fails('import_part', { project: 'pp', into: 'project' }, 'file (a .silinx-part.json), user_part, link or catalogue_part: one of them');
   await fails('import_part', { file: 'maj3.silinx-part.json' }, 'project: the name of a project of the workspace (list_projects)');
 });
 
@@ -246,5 +246,5 @@ test('#6394 phase 5: a part\'s link made by export_part (link), opened by import
   assert.equal(fs.readFileSync(path.join(tmp, 'ws', 'ph5b', 'parts', 'maj3.silinx-part.json'), 'utf8'), TEXT);
   assert.match(body(await ok('import_part', { into: 'library', link: r.data.link, replace: true })), /^maj3 (added to|replaced in) your library: /);
   await fails('import_part', { project: 'ph5b', link: '#design=abc' }, 'link: it is not a part\'s link (#part=…)');
-  await fails('import_part', { project: 'ph5b', link: r.data.link, file: 'maj3.silinx-part.json' }, 'file (a .silinx-part.json), user_part or link: one of them');
+  await fails('import_part', { project: 'ph5b', link: r.data.link, file: 'maj3.silinx-part.json' }, 'file (a .silinx-part.json), user_part, link or catalogue_part: one of them');
 });

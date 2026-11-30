@@ -82,6 +82,12 @@ export const CIRCUIT_PT = {
   'Pick a part package (.silinx-part.json): a part with its own behaviour, as data. It is checked, then copied.': 'Escolha um pacote de peça (.silinx-part.json): uma peça com o seu próprio comportamento, como dados. É verificado e depois copiado.',
   'The part\'s package, as in its .silinx-part.json: its pins, its footprint, its behaviour (drawn only, or a truth table). It is checked when it is saved.': 'O pacote da peça, como no seu .silinx-part.json: os pinos, o footprint, o comportamento (só desenhada, ou uma tabela de verdade). É verificado ao guardar.',
   'Part package': 'Pacote da peça', 'Revision': 'Revisão',
+  // the parts catalogue (#6563)
+  'Parts Catalogue…': 'Catálogo de peças…', 'Parts Catalogue': 'Catálogo de peças',
+  'Silinx\'s online catalogue of parts: add one to the project or your library': 'O catálogo online de peças do Silinx: acrescente uma ao projeto ou à sua biblioteca',
+  'Search: number, name, category…': 'Pesquisar: referência, nome, categoria…', 'Search the catalogue': 'Pesquisar no catálogo',
+  'Pick a part: its info, then add it to the project or save it to your library.': 'Escolha uma peça: a sua informação; depois acrescente-a ao projeto ou guarde-a na sua biblioteca.',
+  'Reading the part…': 'A ler a peça…', 'No part matches the search.': 'Nenhuma peça corresponde à pesquisa.',
   // the Part editor (#6394 phase 4)
   'Identity': 'Identificação', 'Category': 'Categoria',
   // the Part editor's state machine, module, drawing, Try it (#6394 phase 4c)
@@ -416,6 +422,8 @@ export const CIRCUIT_PT_PATTERNS = [
   [/^The link of the part (\w+) \((.+?)\), copied: (\S+)$/, 'A ligação da peça $1 ($2), copiada: $3'],
   [/^The part's link was not made: (.+)\.$/s, 'A ligação da peça não foi feita: $1.'],
   [/^The part was not imported: (.+)\.$/s, 'A peça não foi importada: $1.'],
+  [/^The parts catalogue was not read: (.+)\.$/s, 'O catálogo de peças não foi lido: $1.'],
+  [/^The catalogue's part (\S+) was not read: (.+)\.$/s, 'A peça $1 do catálogo não foi lida: $2.'],
   [/^Open a part's link: (.+)\.$/s, 'Abrir a ligação de uma peça: $1.'],
   [/^Add (an LED|a display|a slide switch|a button|a text|a potentiometer|a serial display): click its place on the part$/, (m, w) => `Acrescentar ${{ 'an LED': 'um LED', 'a display': 'um mostrador', 'a slide switch': 'um interruptor deslizante', 'a button': 'um botão', 'a text': 'um texto', 'a potentiometer': 'um potenciómetro', 'a serial display': 'um mostrador série' }[w]}: clique no seu lugar na peça`],
   [/^The project has a part (\w+) already\.$/, 'O projeto já tem uma peça $1.'],
