@@ -12,7 +12,7 @@ import { migrateToBench, interfacePins, benchOnly } from '../core/bench-migrate.
 import { projectSystem } from '../core/project-system.js';
 import { withNodePins } from '../core/system-constraints.js';
 import { withCableLinks } from '../core/circuit-cables.js';
-import { isNodePart } from '../core/system-doc.js';
+import { isNodePart, NODE_PROPS, writeSystem } from '../core/system-doc.js';
 import { partDef } from '../core/circuit-parts.js';
 import { normalizeCircuit } from '../core/circuit.js';
 
@@ -32,27 +32,33 @@ const asRun = (model, texts) => {
   return { nodes: run.nodes.map(({ x, y, ...n }) => n).sort((a, b) => (a.id < b.id ? -1 : 1)), links: run.links.map((l) => JSON.stringify(l)).sort() };
 };
 
-test('#6477 every example\'s System document migrated onto its bench: the System its run takes as its document\'s', () => {
+// an example's System as a System document of before #6477: its FPGA nodes' interfaces on their ports, no pins; its board
+// parts without their node settings, its bench without its System's name
+function asDocument(pj, files, texts) {
+  const sys = projectSystem(pj, { files, texts });
+  const ported = withNodePins(sys.model, texts).system;
+  const nodes = ported.nodes.map(({ pins, implicit, bench, ...n }) => n);   // (its bench a circuit node, as the documents had it)
+  const doc = `${pj.name ?? 'example'}.sys.json`.replace(/\W(?=.*\.sys\.json$)/g, '_');
+  const bench = JSON.parse(texts[sys.system]);
+  const keys = new Set(Object.values(NODE_PROPS).flat());
+  bench.parts = bench.parts.map((p) => Object.fromEntries(Object.entries(p).filter(([k]) => !keys.has(k))));
+  delete bench.system;
+  return { doc, files: [...files, doc], texts: { ...texts, [doc]: writeSystem({ ...sys.model, nodes, links: sys.model.links }), [sys.system]: JSON.stringify(bench) }, was: sys };
+}
+
+test('#6477 every System example bench-only; its System made a document of before and migrated again: the System its run takes', () => {
   let n = 0;
   for (const name of fs.readdirSync(EX).sort()) {
     const { pj, files, texts } = read(name);
-    const r = migrateToBench(files, texts);
-    if (!r) continue;
-    assert.ok(!r.error, `${name}: ${r.error}`);
-    assert.deepEqual(r.warnings, [], name);
-    const after = files.filter((f) => !r.removes.includes(f));
-    for (const w of r.writes) if (!after.includes(w.path)) after.push(w.path);
-    const texts2 = { ...texts, ...Object.fromEntries(r.writes.map((w) => [w.path, w.text])) };
+    if (!benchOnly(files)) { assert.ok(!files.some((f) => f.endsWith('.sys.json')), `${name}: a System document left`); continue; }
+    const old = asDocument(pj, files, texts);
+    const r = migrateToBench(old.files, old.texts);
+    assert.ok(r && !r.error, `${name}: ${r?.error}`);
+    const texts2 = { ...old.texts, ...Object.fromEntries(r.writes.map((w) => [w.path, w.text])) };
     for (const f of r.removes) delete texts2[f];
-    assert.equal(benchOnly(after), true, name);
-    const was = projectSystem(pj, { files, texts }), now = projectSystem(pj, { files: after, texts: texts2 });
+    const now = projectSystem(pj, { files, texts: texts2 });
     assert.ok(now.model, `${name}: ${now.error}`);
-    // (a System with no bench gets its bench node; its name the project's)
-    const want = asRun(was.model, texts), got = asRun(now.model, texts2);
-    const benchNode = got.nodes.find((x) => x.circuit === 'bench/bench.circ.json');
-    if (!was.model.nodes.some((x) => x.circuit)) want.nodes = [...want.nodes, benchNode].sort((a, b) => (a.id < b.id ? -1 : 1));
-    assert.deepEqual(got.nodes, want.nodes, name);
-    assert.deepEqual(got.links, want.links, name);
+    assert.deepEqual(asRun(now.model, texts2), asRun(old.was.model, texts), name);
     n++;
   }
   assert.ok(n >= 33, `${n} examples`);

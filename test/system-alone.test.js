@@ -10,8 +10,14 @@ import { readSystem } from '../core/system-doc.js';
 import { normalizeCircuit } from '../core/circuit.js';
 import { checkSystem } from '../core/system-check.js';
 import { ROOT } from './examples-lib.mjs';
+import { exampleSystemText } from './example-system.mjs';
 
-const uartAvr = () => readSystem(fs.readFileSync(path.join(ROOT, 'examples/uart-avr/uart_avr.sys.json'), 'utf8')).system;
+// (its System document as it was, #6477: its bench node the System's bench, as the document marked it, #6328)
+const uartAvr = () => {
+  const doc = JSON.parse(exampleSystemText('uart-avr'));
+  for (const n of doc.nodes) if (n.circuit === 'bench/bench.circ.json') n.bench = true;
+  return readSystem(JSON.stringify(doc)).system;
+};
 // (its bench, its UART a cable of it, #6328: the circuits a run is given)
 const BENCH = { circuits: { 'bench/bench.circ.json': normalizeCircuit(JSON.parse(fs.readFileSync(path.join(ROOT, 'examples/uart-avr/bench/bench.circ.json'), 'utf8'))) } };
 

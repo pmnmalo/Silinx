@@ -12,10 +12,12 @@ import { psPlPlan, sigPins } from '../core/system-ps-pl.js';
 import { systemPlan } from '../core/system-build.js';
 import { readSystem } from '../core/system-doc.js';
 import { readRegmap } from '../core/regmap.js';
+import { normalizeCircuit } from '../core/circuit.js';
+import { exampleSystemText } from './example-system.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const EX = path.join(ROOT, 'examples/regs-zynq');
-const SYS = readSystem(fs.readFileSync(path.join(EX, 'regs_zynq.sys.json'), 'utf8')).system;
+const SYS = readSystem(exampleSystemText('regs-zynq')).system;
 const MAP = readRegmap(fs.readFileSync(path.join(EX, 'zybo/cnt_regs.regs.json'), 'utf8')).regmap;
 const PORTS = [['clk', 'in', 1], ['enable', 'in', 1], ['period', 'in', 32], ['clear', 'in', 1], ['clear_wr', 'in', 1], ['count', 'out', 16], ['led', 'out', 4]]
   .map(([name, dir, width]) => ({ name, dir, width }));
@@ -39,15 +41,16 @@ test('#4689 the PS–PL registers\' wires: the written ones\' bits and the strob
 });
 
 test('#4689 systemPlan with the node\'s map read: its registers\' wires, its PS\'s pl, the module\'s clk at FCLK0\'s 20 ns; without it, as before', () => {
-  const ports = { counter: PORTS };
-  const p = systemPlan(SYS, { ports, psMaps: { zybo: MAP } });
+  // (its bench a node of its System, #6477: its circuit read)
+  const ports = { counter: PORTS }, circuits = { bench: normalizeCircuit(JSON.parse(fs.readFileSync(path.join(EX, 'bench/bench.circ.json'), 'utf8'))) };
+  const p = systemPlan(SYS, { ports, circuits, psMaps: { zybo: MAP } });
   assert.deepEqual(p.errors, []);
   assert.deepEqual(p.fpga[0].clock, { port: 'clk', period: 20000, hz: 50e6 });
   assert.deepEqual(p.ps, [{ id: 'zybo_ps', node: 'zybo', program: 'zybo/ps/main.c', pl: { regs: MAP.registers, fclkHz: 50e6 } }]);
   assert.equal(p.wires.filter((w) => w.link === 'zybo.regs').length, 51);
   // (the module's count bits watched: read by their wires)
   assert.ok(sigPins('count', 16).every((b) => p.fpga[0].pins.includes(b)));
-  const before = systemPlan(SYS, { ports });
+  const before = systemPlan(SYS, { ports, circuits });
   assert.deepEqual([before.errors, before.fpga[0].clock.period, before.ps[0].pl, before.wires.filter((w) => w.link === 'zybo.regs')], [[], 8000, undefined, []]);
   // (no PS program: no PS node, no registers' wires)
   const none = systemPlan({ ...SYS, nodes: [{ ...SYS.nodes[0], ps: undefined }, SYS.nodes[1]] }, { ports, psMaps: { zybo: MAP } });

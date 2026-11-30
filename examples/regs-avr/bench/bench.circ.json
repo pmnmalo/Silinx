@@ -3,20 +3,47 @@
   "version": 1,
   "name": "bench",
   "lang": "vhdl",
+  "system": "regs_avr",
   "parts": [
     {
       "id": "M1",
       "type": "arduino-uno",
       "x": 0,
       "y": 0,
-      "label": "uno"
+      "label": "uno",
+      "firmware": "uno/regs.hex",
+      "lang": "c",
+      "interfaces": [
+        {
+          "name": "SPI",
+          "kind": "spi",
+          "hz": 125000,
+          "mode": 0
+        }
+      ]
     },
     {
       "id": "F1",
       "type": "fpga-basys2",
       "x": 40,
       "y": 0,
-      "label": "fpga"
+      "label": "fpga",
+      "module": "pwm_top",
+      "variant": "250",
+      "constraints": "fpga/pwm_top.ucf",
+      "lang": "vhdl",
+      "interfaces": [
+        {
+          "name": "bus",
+          "kind": "spi",
+          "sck": "JA1",
+          "mosi": "JA2",
+          "miso": "JA3",
+          "ss": "JA4",
+          "hz": 125000,
+          "mode": 0
+        }
+      ]
     }
   ],
   "wires": [],

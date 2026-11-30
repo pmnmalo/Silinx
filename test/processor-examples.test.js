@@ -16,7 +16,8 @@ import { Pic24Node, Explorer1632, assembleProgram } from '../packages/silinx-pic
 import { PROCESSOR_EXAMPLES, PROCESSOR_ORDER, exampleBoardType, exampleModes, orderExamples } from '../core/examples.js';
 import { createRefusal } from '../core/project-kind.js';
 import { modeOf } from '../core/project-mode.js';
-import { BOARD_TYPES, boardType, exampleOnBoard, processorBoardOf, processorExampleText } from '../core/processor-board.js';
+import { BOARD_TYPES, boardType, processorBoardOf, processorExampleText } from '../core/processor-board.js';
+import { exampleOnBoard } from '../core/processor-example.js';
 import { readSystem, isSystemFile, writeSystem } from '../core/system-doc.js';
 
 let tmp;
@@ -34,8 +35,8 @@ const ok = async (name, args) => { const r = await call(name, args); assert.equa
 const fails = async (name, args, message) => { const r = await call(name, args); assert.equal(r.isError, true, r.text); assert.equal(r.text.split('\n')[0], `${name}: ${message}`); };
 const lines = t => t.split('\n').filter(l => l && !/^\[End of untrusted/.test(l));
 const EX = name => path.join(ROOT, 'examples', name);
-const sysOf = name => fs.readdirSync(EX(name)).find(isSystemFile);
-const firmwareOf = name => readSystem(fs.readFileSync(path.join(EX(name), sysOf(name)), 'utf8')).system.nodes[0].firmware;
+const sysOf = () => 'bench/bench.circ.json';   // (the examples bench-only, #6477: the System their bench's)
+const firmwareOf = name => readSystem(fs.readFileSync(path.join(EX(name), sysOf(name)), 'utf8'), { path: sysOf(name) }).system.nodes[0].firmware;
 // a project made from the example, its System's file
 async function made(example) {
   const name = `${example.replace(/-/g, '_')}_${++id}`;
@@ -89,8 +90,8 @@ test('#5874 each example: a Board project of its board alone (its System of one 
   for (const n of PIC) {
     const pj = JSON.parse(fs.readFileSync(path.join(EX(n), 'silinx.json'), 'utf8'));
     assert.deepEqual([pj.name, modeOf(pj), processorBoardOf(pj), boardType(pj.board), pj.top, pj.constraints], [n, 'board', 'explorer-1632', 'pic24', '', null], n);
-    const r = readSystem(fs.readFileSync(path.join(EX(n), sysOf(n)), 'utf8'));
-    assert.deepEqual([sysOf(n), r.system.name, r.system.links, r.system.nodes.map(x => [x.id, x.kind, x.board, x.firmware])], [`${n.replace(/-/g, '_')}.sys.json`, n.replace(/-/g, '_'), [], [['pic', 'mcu', 'explorer-1632', `pic/${n.replace(/-pic24$/, '')}.hex`]]], n);
+    const r = readSystem(fs.readFileSync(path.join(EX(n), sysOf(n)), 'utf8'), { path: sysOf(n) });
+    assert.deepEqual([fs.readdirSync(EX(n)).filter(isSystemFile), r.system.name, r.system.links, r.system.nodes.map(x => [x.id, x.kind, x.board, x.firmware])], [[], n.replace(/-/g, '_'), [], [['pic', 'mcu', 'explorer-1632', `pic/${n.replace(/-pic24$/, '')}.hex`], ['bench', 'circuit', undefined, undefined]]], n);
     const src = firmwareOf(n).replace(/\.hex$/, '.asm'), built = assembleProgram(fs.readFileSync(path.join(EX(n), src), 'utf8'), { file: src.split('/').pop() });
     assert.deepEqual([built.errors, built.warnings, built.linked], [[], [], true], n);
     assert.equal(fs.readFileSync(path.join(EX(n), firmwareOf(n)), 'utf8'), built.hex, n);
@@ -119,16 +120,16 @@ test('#5874 list_examples: each one\'s Board Type; filtered by mode and Board Ty
   const by = async args => (await ok('list_examples', args)).data.examples.map(e => e.name);
   assert.deepEqual(await by({ board_type: 'fpga' }), ['gates-fpga', 'breadboard-fpga', 'traffic-fpga', 'blinky-fpga', 'pong-fpga', 'stopwatch-fpga', 'clock-fpga', 'vga-fpga', 'isqrt-fpga', 'uart-fpga', 'micro80-fpga', 'lock-fpga']);
   assert.deepEqual(await by({ mode: 'circuit' }), ['gates-fpga', 'breadboard-fpga', 'traffic-circuit', 'blinky-circuit', 'stopwatch-circuit', 'lock-circuit']);
-  assert.deepEqual(lines((await ok('list_examples', { board_type: 'avr' })).text), PROCESSOR_EXAMPLES.avr.map(n => `${n}: an Arduino example (Board Type avr) for the Arduino Uno, ${n === 'uart-arduino' ? 5 : 4} file(s)`));   // (uart's stimulus file too)
+  assert.deepEqual(lines((await ok('list_examples', { board_type: 'avr' })).text), PROCESSOR_EXAMPLES.avr.map(n => `${n}: an Arduino example (Board Type avr) for the Arduino Uno, ${n === 'uart-arduino' ? 4 : 3} file(s)`));   // (uart's stimulus file too)
   assert.deepEqual(lines((await ok('list_examples', { mode: 'circuit', board_type: 'avr' })).text), ['No example of that mode and Board Type.']);
 });
 
 test('#5874 new_project_from_example: a processor board\'s example made; the refusals, nothing made', async () => {
   const a = await ok('new_project_from_example', { name: 'n1', example: 'clock-pic24' });
   assert.deepEqual(lines(a.text), ['Board project \'n1\' made from the example clock-pic24 for the Explorer 16/32: its firmware pic/clock.hex.']);
-  assert.deepEqual(a.data, { project: 'n1', mode: 'board', board: 'explorer-1632', node: 'pic', firmware: 'pic/clock.hex', system: 'clock_pic24.sys.json', trusted: false });
+  assert.deepEqual(a.data, { project: 'n1', mode: 'board', board: 'explorer-1632', node: 'pic', firmware: 'pic/clock.hex', system: 'bench/bench.circ.json', trusted: false });
   const info = (await ok('project_info', { project: 'n1' })).data;
-  assert.deepEqual([info.mode, info.board, info.nodes.map(n => [n.id, n.board])], ['board', 'explorer-1632', [['pic', 'explorer-1632']]]);
+  assert.deepEqual([info.mode, info.board, info.nodes.map(n => [n.id, n.board])], ['board', 'explorer-1632', [['pic', 'explorer-1632'], ['bench', null]]]);
   await fails('new_project_from_example', { name: 'r1', example: 'clock-pic24', board: 'pico' }, 'board: \'pico\' is not a board of its type, PIC24 (explorer-1632)');
   await fails('new_project_from_example', { name: 'r2', example: 'blinky-pic24', mode: 'system' }, 'blinky-pic24 is not a system example (its modes: board)');
   await fails('new_project_from_example', { name: 'r3', example: 'blinky-pic24', mode: 'circuit' }, 'blinky-pic24 is not a circuit example (its modes: board)');
@@ -137,11 +138,11 @@ test('#5874 new_project_from_example: a processor board\'s example made; the ref
   for (const n of ['r1', 'r2', 'r3', 'r4']) assert.ok(!names.includes(n), `${n} not made`);
 });
 
-test('#5874 every example checked: its one node, no warning', async () => {
+test('#5874 every example checked: its one node and its bench, no warning', async () => {
   for (const n of PIC) {
     const p = await made(n);
     const c = await ok('check_system', { project: p.name, file: p.sys });
-    assert.deepEqual([lines(c.text)[0], c.data.errors, c.data.warnings], [`System ${n.replace(/-/g, '_')}: 1 node, 0 links`, [], []], n);
+    assert.deepEqual([lines(c.text)[0], c.data.errors, c.data.warnings], [`System ${n.replace(/-/g, '_')}: 2 nodes, 0 links`, [], []], n);
   }
 });
 

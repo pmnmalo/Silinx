@@ -123,7 +123,10 @@ test('folder: a project from each example is the server\'s, file for file', asyn
   assert.deepEqual(Object.keys(EXAMPLES).sort(), ['blinky-fpga', 'breadboard-fpga', 'clock-fpga', 'gates-fpga', 'i2c-avr', 'isqrt-fpga', 'lock-fpga', 'micro80-fpga', 'pong-fpga', 'regs-avr', 'spi-avr', 'stopwatch-fpga', 'traffic-fpga', 'uart-fpga', 'uart-avr', 'uart-fpga-pic24', 'vga-fpga', 'adc-pmod', 'uart-fpga-pico', 'uart-fpga-esp32', 'uart-zynq', 'regs-zynq', 'traffic-circuit', 'blinky-circuit', 'stopwatch-circuit', 'lock-circuit', 'blinky-arduino', 'traffic-arduino', 'stopwatch-arduino', 'clock-arduino', 'lock-arduino', 'uart-arduino', 'blinky-pic24', 'traffic-pic24', 'stopwatch-pic24', 'clock-pic24', 'lock-pic24', 'blinky-pico', 'traffic-pico', 'stopwatch-pico', 'clock-pico', 'lock-pico', 'uart-pico', 'blinky-esp32', 'traffic-esp32', 'stopwatch-esp32', 'clock-esp32', 'lock-esp32', 'uart-esp32'].sort());   // (the Circuit versions, #5779)
   // (an example's old name, #5894: the browser edition's store makes the renamed one)
   await ops.create({ name: 'Ex_old', template: 'uart-pic24' });
-  assert.ok(Object.keys(under(await dump(root), 'Ex_old')).includes('uart_fpga_pic24.sys.json'));
+  // (its System on its bench, #6477: the renamed example's name)
+  const old = under(await dump(root), 'Ex_old');
+  assert.ok(Object.keys(old).includes('pic/lcd_uart.asm'));
+  assert.equal(JSON.parse(old['bench/bench.circ.json']).system, 'uart_fpga_pic24');
 });
 
 // (#3710) an example made for another board (the Mimas V2: 100 MHz, its buttons and switches active low): its top's

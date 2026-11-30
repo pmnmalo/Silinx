@@ -17,6 +17,11 @@ import { TerminalNode } from '../core/system-sim-terminal.js';
 import { systemPlan, psNodeId } from '../core/system-build.js';
 import { readSystem } from '../core/system-doc.js';
 import { fidelityProblem } from '../core/system-contract.js';
+import { normalizeCircuit } from '../core/circuit.js';
+import { withCableLinks } from '../core/circuit-cables.js';
+import { partDef } from '../core/circuit-parts.js';
+import { isNodePart } from '../core/bench-system.js';
+import { exampleSystemText } from './example-system.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const PS = psOfBoard('zybo-z7', '20');
@@ -83,9 +88,11 @@ test('#4689 the PS\'s program\'s end and errors: returned (info), an address wit
 });
 
 test('#4689 the plan: a Zynq node with a PS program, its PS a node of its own (<id>_ps), its UART\'s wires to the terminal; with none, no PS, no wires', () => {
-  const sys = readSystem(fs.readFileSync(path.join(ROOT, 'examples/uart-zynq/uart_zynq.sys.json'), 'utf8')).system;
+  // (its bench a node of its System, #6477: its circuit read, its cables its links as the run takes them, core/system-run.js)
+  const circuits = { bench: normalizeCircuit(JSON.parse(fs.readFileSync(path.join(ROOT, 'examples/uart-zynq/bench/bench.circ.json'), 'utf8'))) };
+  const sys = withCableLinks(readSystem(exampleSystemText('uart-zynq')).system, circuits, { isBoard: (t) => isNodePart(partDef(t)) });
   const ports = { leds: [{ name: 'clk', dir: 'in', width: 1 }, { name: 'sw', dir: 'in', width: 3 }, { name: 'led', dir: 'out', width: 4 }] };
-  const p = systemPlan(sys, { ports });
+  const p = systemPlan(sys, { ports, circuits });
   assert.equal(psNodeId('zybo'), 'zybo_ps');
   assert.deepEqual([p.errors, p.ps], [[], [{ id: 'zybo_ps', node: 'zybo', program: 'zybo/ps/main.c' }]]);
   assert.deepEqual(p.wires.map((w) => [w.from, w.to, w.kind, w.baud]), [['zybo_ps.tx', 'term.rx', 'uart', 115200], ['term.tx', 'zybo_ps.rx', 'uart', 115200]]);

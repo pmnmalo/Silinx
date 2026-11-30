@@ -3,20 +3,45 @@
   "version": 1,
   "name": "bench",
   "lang": "vhdl",
+  "system": "uart_fpga_pic24",
   "parts": [
     {
       "id": "M1",
       "type": "explorer-1632",
       "x": 0,
       "y": 0,
-      "label": "pic"
+      "label": "pic",
+      "firmware": "pic/lcd_uart.hex",
+      "lang": "c",
+      "interfaces": [
+        {
+          "name": "UART",
+          "kind": "uart",
+          "baud": 9600,
+          "frame": "8N1"
+        }
+      ]
     },
     {
       "id": "F1",
       "type": "fpga-basys2",
       "x": 40,
       "y": 0,
-      "label": "fpga"
+      "label": "fpga",
+      "module": "uart",
+      "variant": "250",
+      "constraints": "fpga/uart.ucf",
+      "lang": "vhdl",
+      "interfaces": [
+        {
+          "name": "uart",
+          "kind": "uart",
+          "tx": "JA2",
+          "rx": "JA3",
+          "baud": 9600,
+          "frame": "8N1"
+        }
+      ]
     }
   ],
   "wires": [],

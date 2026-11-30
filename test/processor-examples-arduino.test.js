@@ -20,6 +20,7 @@ import { normalizeCircuit } from '../core/circuit.js';
 import { readFirmware } from '../core/avr-firmware.js';
 import { AVR_GCC, AVR_GCC_NAME } from '../core/avr-gcc-pin.js';
 import { avrGccDir, avrGccPresent } from '../server/avr-gcc.js';
+import { exampleSystem } from './example-system.mjs';
 
 let tmp;
 before(async () => { tmp = await scratchEnv('silinx-processor-examples-arduino-'); await writeConfig({ mode: 'silinx' }); });
@@ -35,7 +36,8 @@ const ok = async (name, args) => { const r = await call(name, args); assert.equa
 const lines = t => t.split('\n').filter(l => l && !/^\[End of untrusted/.test(l));
 const EX = name => path.join(ROOT, 'examples', name);
 const UNO = PROCESSOR_EXAMPLES.avr;
-const sysName = n => `${n.replace(/-/g, '_')}.sys.json`;
+// (its System file: its shield's or its bench's, #6477)
+const sysName = n => exampleSystem(n).file;
 async function made(example) {
   const name = `${example.replace(/-/g, '_')}_${++id}`;
   await ok('new_project_from_example', { name, example });
@@ -61,7 +63,7 @@ test('#5874 the Arduino\'s examples: Board projects of the Uno with its shield (
   for (const n of UNO) {
     const pj = JSON.parse(fs.readFileSync(path.join(EX(n), 'silinx.json'), 'utf8'));
     assert.deepEqual([pj.name, modeOf(pj), pj.board, pj.top], [n, 'board', 'arduino-uno', ''], n);
-    const sys = readSystem(fs.readFileSync(path.join(EX(n), sysName(n)), 'utf8')).system;
+    const sys = readSystem(fs.readFileSync(path.join(EX(n), sysName(n)), 'utf8'), { path: sysName(n) }).system;
     assert.deepEqual(sys.nodes.map(x => [x.id, x.kind, x.board ?? x.circuit, x.firmware ?? null]), [['uno', 'mcu', 'arduino-uno', `uno/${design(n)}.hex`], ['shield', 'circuit', 'shield/shield.circ.json', null]], n);
     assert.deepEqual(fs.readdirSync(path.join(EX(n), 'uno')).sort(), [`${design(n)}.hex`, `${design(n)}.ino`], n);
     const fw = readFirmware(`uno/${design(n)}.hex`, fs.readFileSync(path.join(EX(n), 'uno', `${design(n)}.hex`), 'utf8'));
@@ -73,7 +75,9 @@ test('#5874 the Arduino\'s examples: Board projects of the Uno with its shield (
     const c = await ok('check_system', { project: p.name, file: p.sys });
     assert.deepEqual([lines(c.text)[0], c.data.errors, c.data.warnings], [`System ${n.replace(/-/g, '_')}: 2 nodes, 0 links`, [], []], n);
   }
-  assert.equal(fs.readFileSync(path.join(EX('blinky-arduino'), 'shield/shield.circ.json'), 'utf8'), fs.readFileSync(path.join(EX('lock-arduino'), 'shield/shield.circ.json'), 'utf8'), 'one shield for all');
+  // (but its System's name and its board's own settings, its part's since #6477)
+  const shield = (x) => { const c = JSON.parse(fs.readFileSync(path.join(EX(x), 'shield/shield.circ.json'), 'utf8')); delete c.system; c.parts = c.parts.map(({ firmware, lang, runtime, interfaces, ...q }) => q); return c; };
+  assert.deepEqual(shield('blinky-arduino'), shield('lock-arduino'), 'one shield for all');
 });
 
 test('#5874 blinky-arduino: the knight rider on LD0..LD7, a step every 400 ms, counted on the LCD; SW1 the binary counter; BTN1 faster', async () => {

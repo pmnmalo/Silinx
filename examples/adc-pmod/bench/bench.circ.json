@@ -3,13 +3,19 @@
   "version": 1,
   "name": "bench",
   "lang": "vhdl",
+  "system": "adc_pmod",
   "parts": [
     {
       "id": "F1",
       "type": "fpga-basys2",
       "x": 0,
       "y": 30,
-      "label": "fpga"
+      "label": "fpga",
+      "module": "adc_display",
+      "variant": "250",
+      "constraints": "fpga/adc_display.ucf",
+      "lang": "vhdl",
+      "interfaces": []
     },
     {
       "id": "AD1",

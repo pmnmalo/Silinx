@@ -12,6 +12,7 @@ import path from 'node:path';
 import { scratchEnv, makeFakes, isolatedPath, writeConfig, makeBit, waitJob, ROOT, POSIX_ONLY } from './server-helpers.js';
 import { setBuildChannel } from '../core/build-channel.js';
 import { fpgaSources } from '../core/system-plan.js';
+import { readSystem } from '../core/system-doc.js';
 
 const USB = path.join(ROOT, 'test/fixtures/usb-devices-stub/usb-devices');
 const CLI = path.join(ROOT, 'test/fixtures/arduino-cli-stub/arduino-cli');
@@ -49,7 +50,8 @@ async function built(name, opts = {}) {
   fs.mkdirSync(dir, { recursive: true });
   fs.writeFileSync(path.join(dir, 'uart.bit'), makeBit({ design: 'uart.ncd;UserID=0xFFFFFFFF' }));
   const { takeBuildRecord, writeBuildRecord } = await import('../server/system-plan.js');
-  const sys = JSON.parse(fs.readFileSync(path.join(P.projectDir(name), 'uart_avr.sys.json'), 'utf8'));
+  // (its System its bench's, #6477)
+  const sys = readSystem(fs.readFileSync(path.join(P.projectDir(name), 'bench', 'bench.circ.json'), 'utf8'), { path: 'bench/bench.circ.json' }).system;
   const node = sys.nodes.find(n => n.id === 'fpga');
   await writeBuildRecord(name, node, await takeBuildRecord(name, node, fpgaSources(await P.fileTree(name), 'fpga')));
 }
@@ -152,7 +154,7 @@ test('#5581 the Implement tree\'s, by the MCP: each node\'s plan state (its mark
   await P.createProject({ name: 'pic', template: 'uart-fpga-pic24' });
   // (its PIC24's .hex given: no .asm to assemble, #5932, the programming this test is about)
   await P.deleteFile('pic', 'pic/lcd_uart.asm');
-  const sys = await TOOLS.find(t => t.name === 'check_system').run({ project: 'pic', file: 'uart_fpga_pic24.sys.json' });
+  const sys = await TOOLS.find(t => t.name === 'check_system').run({ project: 'pic', file: 'bench/bench.circ.json' });
   assert.deepEqual(sys.data.plan.nodes.map(e => [e.id, e.state]), [['fpga', 'not built'], ['pic', 'given']]);
   boards([ADEPT], []);
   const r = await TOOLS.find(t => t.name === 'program_board').run({ project: 'pic', node: 'pic' });

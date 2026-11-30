@@ -4,7 +4,7 @@
 // hidden (a Pico's Python firmware shown), the summary says its firmware, and Finish makes a Board project of that board
 // alone, its starter firmware opened; or, from one of its type's examples (#5874: core/examples.js PROCESSOR_EXAMPLES), that
 // example on the board chosen, its program opened.
-import { PROCESSOR_BOARDS, boardType, boardsOfType, isProcessorBoard, processorProject, processorProjectText, processorNodeId, processorNodeOf, starterFiles, exampleOnBoard, processorExampleText } from '/core/processor-board.js';
+import { PROCESSOR_BOARDS, boardType, boardsOfType, isProcessorBoard, processorProject, processorProjectText, processorNodeId, processorNodeOf, starterFiles, processorExampleText } from '/core/processor-board.js';
 import { systemFileOf, mcuBoard, readSystem } from '/core/system-doc.js';
 import { RUNTIME_NAMES } from '/core/rp2040-firmware.js';
 import { systemsOn } from '/core/build-channel.js';
@@ -66,11 +66,13 @@ async function createFromExample(name, board, template) {
   const pj = await api.project(name), files = pj.fileTree || [];
   delete pj.fileTree;
   const sys = systemFileOf(files);
+  // (loaded on first use, #6477: the start-up's budget)
+  const { exampleOnBoard } = await import('/core/processor-example.js');
   const r = exampleOnBoard(pj, { path: sys, text: await api.readFile(name, sys) }, board);
   if (r.error) throw new Error(r.error);
   for (const w of r.writes) await api.writeFile(name, w.path, w.text);
   if (r.writes.length) await api.saveProject(name, r.project);
-  const node = processorNodeOf(readSystem(r.writes[0]?.text ?? await api.readFile(name, sys)).system);
+  const node = processorNodeOf(readSystem(r.writes[0]?.text ?? await api.readFile(name, sys), { path: sys, project: name }).system);
   await app.openProject(name);
   if (node?.firmware) await app.openFile(sourceOf(node.firmware, files));
   appLog(processorExampleText(name, template, board, node?.firmware), 'info');

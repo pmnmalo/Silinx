@@ -12,6 +12,7 @@ import path from 'node:path';
 import { setupUi, uiTest, makeProject } from './harness.js';
 import { ROOT } from '../examples-lib.mjs';
 import { nodePinsOf } from '../../core/system-constraints.js';
+import { exampleSystemText } from '../example-system.mjs';
 
 let env;
 before(async () => { env = await setupUi(); });
@@ -20,7 +21,7 @@ const E = () => env;
 const DEV = { commit: 'abc1234', date: '2026-10-24 12:00' };
 const EX = path.join(ROOT, 'examples/uart-avr');
 const UCF = fs.readFileSync(path.join(EX, 'fpga/uart.ucf'), 'utf8');
-const DOC = JSON.parse(fs.readFileSync(path.join(EX, 'uart_avr.sys.json'), 'utf8'));
+const DOC = JSON.parse(exampleSystemText('uart-avr'));
 const file = (pj, f) => path.join(env.server.workspace, pj, f);
 const lines = (page) => page.eval(() => [...document.querySelectorAll('#console-log .ln')].map((l) => l.textContent));
 const problems = async (page) => (await lines(page)).filter((l) => /^(WARNING|ERROR)/.test(l));

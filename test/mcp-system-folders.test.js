@@ -1,5 +1,5 @@
 // A System project's nodes as folders (#5488, server/system-folders.js, core/system-layout.js), on its bench (#6477: its
-// System document migrated onto it, edit_circuit): the uart-avr example's files in its nodes' folders; a board's label
+// System its bench's, edit_circuit): the uart-avr example's files in its nodes' folders; a board's label
 // renamed renames its node and its folder (its firmware's path and silinx.json's entries with it), a deleted board's
 // node's folder kept or moved to the trash (delete_folders); a folder that cannot be renamed writes nothing; ids and files
 // that would leave a node's folder refused.
@@ -9,6 +9,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { scratchEnv } from './server-helpers.js';
 import { unlabelled } from './mcp-label.js';
+import { readSystem } from '../core/system-doc.js';
 
 let tmp;
 before(async () => { tmp = await scratchEnv('silinx-mcp-system-folders-'); });
@@ -24,20 +25,20 @@ async function call(name, args = {}) {
 const ok = async (name, args) => { const r = await call(name, args); assert.equal(r.isError, false, r.text); return r; };
 const tree = async p => (await P.fileTree(p)).filter(f => f !== 'silinx.json');
 const BENCH = 'bench/bench.circ.json';
-const doc = async p => JSON.parse(await P.readFile(p, 'uart_avr.sys.json'));   // (before its migration onto its bench, #6477)
+const doc = async p => readSystem(await P.readFile(p, BENCH), { path: BENCH }).system;   // (its System its bench's, #6477)
 const bench = async p => JSON.parse(await P.readFile(p, BENCH));
 const circ = (project, operations, more = {}) => call('edit_circuit', { project, path: BENCH, operations, ...more });
 const WARN = "serial: uno's D1, a 5 V output, drives fpga's rx (pin J3), a 3.3 V input of the FPGA (LVCMOS33): a level shifter or a divider on the real boards";
 
 test('#5488 the uart-avr example: its System at the root, each node\'s files in its folder', async () => {
   await P.createProject({ name: 'ua', template: 'uart-avr' });
-  assert.deepEqual(await tree('ua'), ['bench/bench.circ.json', 'fpga/debounce.vhd', 'fpga/sevenseg.vhd', 'fpga/uart.ucf', 'fpga/uart.vhd', 'fpga/uart_rx.vhd', 'fpga/uart_tx.vhd', 'uart_avr.sys.json', 'uno/hello.asm', 'uno/hello.hex']);
+  assert.deepEqual(await tree('ua'), ['bench/bench.circ.json', 'fpga/debounce.vhd', 'fpga/sevenseg.vhd', 'fpga/uart.ucf', 'fpga/uart.vhd', 'fpga/uart_rx.vhd', 'fpga/uart_tx.vhd', 'uno/hello.asm', 'uno/hello.hex']);
   const s = await doc('ua');
   assert.deepEqual([s.version, s.nodes.map(n => [n.id, n.lang, n.firmware ?? n.module])], [2, [['uno', 'c', 'uno/hello.hex'], ['fpga', 'vhdl', 'uart'], ['bench', undefined, undefined]]]);
 });
 
 test('#5488 #6477 a board\'s label its node\'s id: renamed, its folder renamed, its firmware\'s path and silinx.json\'s entries with it; checked as before', async () => {
-  // (its System document migrated onto its bench when the MCP opened it, #6477)
+  // (bench-only from the example, #6477: no System document)
   await ok('project_info', { project: 'ua' });
   assert.ok(!(await tree('ua')).includes('uart_avr.sys.json'));
   const r = await circ('ua', [{ op: 'set', id: 'M1', label: 'avr' }, { op: 'set', id: 'F1', label: 'board' }]);

@@ -12,13 +12,14 @@ import { deleteItem } from '../core/circuit-edit.js';
 import { partDef, partPins } from '../core/circuit-parts.js';
 import { readSystem } from '../core/system-doc.js';
 import { analyzeSystem } from '../core/system-check.js';
+import { exampleSystemText } from './example-system.mjs';
 
 const ex = (f) => fs.readFileSync(new URL(`../examples/uart-fpga-esp32/${f}`, import.meta.url), 'utf8');
 const isBoard = (t) => partDef(t)?.kind === 'board';
 const CONS = { 'fpga/uart.ucf': ex('fpga/uart.ucf') };
 // the System with a bench node and no stored link; the bench its two boards, a cable when given
 function setup(cables = []) {
-  const s = readSystem(ex('uart_fpga_esp32.sys.json')).system;
+  const s = readSystem(exampleSystemText('uart-fpga-esp32')).system;
   // (the example's own bench left out, #6328: this one's in its place)
   const sys = { ...s, links: [], nodes: [...s.nodes.filter((n) => !n.circuit), { id: 'bench', kind: 'circuit', circuit: 'bench/bench.circ.json', interfaces: [], x: 0, y: 300 }] };
   const m = normalizeCircuit({ name: 'bench', parts: [{ id: 'E1', type: 'esp32-devkitc', x: 0, y: 0, label: 'esp' }, { id: 'B1', type: 'fpga-basys2', x: 40, y: 0, label: 'fpga' }], wires: [], cables });

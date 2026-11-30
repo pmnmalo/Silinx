@@ -608,7 +608,7 @@ are:
 - Implement uses the file as it is. It is one of the node's folder's sources, so a change to it puts the node out of
   date.
 - A System document of before, with its FPGA nodes' `pins` in it, has them moved into the files when its project opens.
-  The console says so: `uart_avr.sys.json: fpga: its pins written to its constraints file fpga/uart.ucf (…)`.
+  The console says so: `bench/bench.circ.json: fpga: its pins written to its constraints file fpga/uart.ucf (…)`.
 - The MCP's `edit_system` with a node's `pins` sets them in its file, and says so. `check_constraints` with a node's file
   checks it against that node's module and board.
 

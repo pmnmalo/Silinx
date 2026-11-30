@@ -3,13 +3,24 @@
   "version": 1,
   "name": "shield",
   "lang": "vhdl",
+  "system": "lock_arduino",
   "parts": [
     {
       "id": "A1",
       "type": "arduino-uno",
       "x": 0,
       "y": 0,
-      "label": "uno"
+      "label": "uno",
+      "firmware": "uno/lock.hex",
+      "lang": "c",
+      "interfaces": [
+        {
+          "name": "Serial",
+          "kind": "uart",
+          "baud": 9600,
+          "frame": "8N1"
+        }
+      ]
     },
     {
       "id": "U1",

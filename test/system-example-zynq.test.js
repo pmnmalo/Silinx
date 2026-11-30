@@ -10,11 +10,13 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { scratchEnv, writeConfig, ROOT } from './server-helpers.js';
 import { unlabelled } from './mcp-label.js';
-import { readSystem } from '../core/system-doc.js';
+import { withNodePins } from '../core/system-constraints.js';
 import { nodeConstraints } from '../core/system-node.js';
 import { psOfBoard, psStarter } from '../core/zynq-ps.js';
+import { exampleFiles, exampleSystem, exampleSystemText } from './example-system.mjs';
 
 const EX = path.join(ROOT, 'examples/uart-zynq');
+const BENCH = 'bench/bench.circ.json';   // (its System its bench's, #6477)
 const GCC = path.join(ROOT, 'test/fixtures/arm-gcc-stub/arm-none-eabi-gcc');
 let tmp;
 before(async () => { tmp = await scratchEnv('silinx-uart-zynq-'); await writeConfig({ mode: 'silinx', paths: { 'arm-none-eabi-gcc': GCC } }); });
@@ -29,7 +31,8 @@ async function call(name, args = {}) {
 const ok = async (name, args) => { const r = await call(name, args); assert.equal(r.isError, false, r.text); return r; };
 
 test('#4687 uart-zynq\'s files as Silinx makes them: the node\'s XDC (nodeConstraints), its PS program (the starter)', () => {
-  const n = readSystem(fs.readFileSync(path.join(EX, 'uart_zynq.sys.json'), 'utf8')).system.nodes[0];
+  // (its Zybo's node, its pins its constraints file's)
+  const n = withNodePins(exampleSystem('uart-zynq').system, exampleFiles('uart-zynq').texts).system.nodes[0];
   const ports = [{ name: 'clk', dir: 'in', width: 1, msb: null, lsb: null }, { name: 'sw', dir: 'in', width: 3, msb: 2, lsb: 0 }, { name: 'led', dir: 'out', width: 4, msb: 3, lsb: 0 }];
   assert.equal(fs.readFileSync(path.join(EX, 'zybo/leds.xdc'), 'utf8'), nodeConstraints(n, ports).text);
   assert.equal(fs.readFileSync(path.join(EX, 'zybo/ps/main.c'), 'utf8'), psStarter(psOfBoard('zybo-z7', '20'), 'Digilent Zybo Z7'));
@@ -39,12 +42,13 @@ test('#4687 uart-zynq made with the MCP server: checked (no warning), simulated 
   const ex = await ok('list_examples', {});
   assert.equal(ex.text.split('\n').at(-2), 'uart-zynq: a System example (FPGA and microcontroller nodes in a System), 1 file(s)');
   await ok('new_project_from_example', { name: 'uz', example: 'uart-zynq' });
-  const c = await ok('check_system', { project: 'uz', file: 'uart_zynq.sys.json' });
-  assert.deepEqual(c.text.split('\n'), ['System uart_zynq: 2 nodes, 1 link',
+  const c = await ok('check_system', { project: 'uz', file: BENCH });
+  // (the bench a node, the link its cable)
+  assert.deepEqual(c.text.split('\n'), ['System uart_zynq: 3 nodes, 1 link',
     'node zybo: FPGA, module leds on zybo-z7-20, in VHDL; its PS\'s program zybo/ps/main.c: the Cortex-A9 at 666.7 MHz, UART1 on MIO 48 (TX) and 49 (RX), FCLK0 50 MHz',
     '  PS_UART1: UART 115200 baud 8N1, its PS\'s UART1: TX MIO 48, RX MIO 49, the board\'s USB serial port',
-    'node term: Serial terminal', '  serial: UART 115200 baud 8N1', 'link serial: UART zybo.PS_UART1 ↔ term.serial', 'No wires: no link joins two resolved interfaces.',
-    'Process "Check System" of uart_zynq.sys.json completed successfully.']);
+    'node term: Serial terminal', '  serial: UART 115200 baud 8N1', 'node bench: the bench, circuit bench/bench.circ.json', 'link serial: UART zybo.PS_UART1 ↔ term.serial',
+    'No wires: no link joins two resolved interfaces.', 'Process "Check System" of bench.circ.json completed successfully.']);
   const s = await ok('simulate', { project: 'uz', time_ns: 5e6 });
   // (its PS's program run, #4689: its hello on the terminal, 46 bytes at 115200 baud in 4 ms)
   assert.deepEqual([s.data.warnings, s.data.errors, s.data.terminals], [[], [], { term: 'Hello from the Cortex-A9 of Digilent Zybo Z7\r\n' }]);
@@ -59,9 +63,14 @@ test('#4687 uart-zynq made with the MCP server: checked (no warning), simulated 
 
 test('#4687 MCP: edit_system adds a Zynq node\'s PS UART (fields.ps), its link to a terminal; refused on another board', async () => {
   await ok('new_project_from_example', { name: 'ue', example: 'uart-zynq' });
-  const sys = JSON.parse(fs.readFileSync(path.join(P.projectDir('ue'), 'uart_zynq.sys.json'), 'utf8'));
-  sys.nodes[0].interfaces = []; sys.links = [];
+  // (a bench-only project's System is edited on its bench, edit_system refusing it (#6433): its System as the System
+  // document it had, #6477, an MCP-made project's (untrusted, not migrated), its Zybo's PS UART and its link taken off)
+  const sys = JSON.parse(exampleSystemText('uart-zynq'));
+  sys.nodes = sys.nodes.filter((n) => n.kind !== 'circuit'); sys.nodes[0].interfaces = []; sys.links = [];
+  sys.nodes[0].pins = withNodePins(exampleSystem('uart-zynq').system, exampleFiles('uart-zynq').texts).system.nodes[0].pins;   // (as the document had them)
   await ok('write_file', { project: 'ue', path: 'uart_zynq.sys.json', text: JSON.stringify(sys, null, 2) });
+  const refused = await call('edit_system', { project: 'ue', file: BENCH, edits: [{ action: 'add_interface', node: 'zybo', fields: { kind: 'uart', ps: true } }] });
+  assert.deepEqual([refused.isError, refused.text.split('\n')[0]], [true, 'edit_system: bench/bench.circ.json: a bench-only project\'s System is its bench: its nodes are its parts, their settings the parts\' properties (edit_circuit, the Circuit editor)']);
   const e = await ok('edit_system', { project: 'ue', file: 'uart_zynq.sys.json', edits: [{ action: 'add_interface', node: 'zybo', fields: { kind: 'uart', ps: true } },
     { action: 'add_link', fields: { a: 'zybo.PS_UART1', b: 'term.serial' } }] });
   assert.deepEqual(e.text.split('\n'), ['add_interface zybo.PS_UART1', 'add_link serial', 'zybo: its pins set in its constraints file zybo/leds.xdc',

@@ -1,13 +1,17 @@
 {
-  "format": "silinx-system",
-  "version": 2,
-  "name": "uart_zynq",
-  "nodes": [
+  "format": "silinx-circuit",
+  "version": 1,
+  "name": "bench",
+  "lang": "vhdl",
+  "system": "uart_zynq",
+  "parts": [
     {
-      "id": "zybo",
-      "kind": "fpga",
+      "id": "F1",
+      "type": "fpga-zybo-z7",
+      "x": 8,
+      "y": 29,
+      "label": "zybo",
       "module": "leds",
-      "board": "zybo-z7",
       "variant": "20",
       "constraints": "zybo/leds.xdc",
       "pins": {
@@ -30,13 +34,14 @@
           "baud": 115200,
           "frame": "8N1"
         }
-      ],
-      "x": 0,
-      "y": 0
+      ]
     },
     {
-      "id": "term",
-      "kind": "terminal",
+      "id": "T1",
+      "type": "terminal",
+      "x": 53,
+      "y": 0,
+      "label": "term",
       "interfaces": [
         {
           "name": "serial",
@@ -44,15 +49,13 @@
           "baud": 115200,
           "frame": "8N1"
         }
-      ],
-      "x": 320,
-      "y": 0
+      ]
     }
   ],
-  "links": [
+  "wires": [],
+  "cables": [
     {
       "id": "serial",
-      "kind": "uart",
       "a": "zybo.PS_UART1",
       "b": "term.serial"
     }

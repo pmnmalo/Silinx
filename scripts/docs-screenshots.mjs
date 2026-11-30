@@ -294,14 +294,14 @@ export const SHOTS = [
     name: 'system-editor',
     about: 'The System editor: the uart-fpga-pico example, a Basys2 and a Raspberry Pi Pico linked by a UART',
     async run(page, env) {
-      await system(page, env, 'uart-fpga-pico', 'uart_fpga_pico.sys.json');
+      await system(page, env, 'uart-fpga-pico');
     },
   },
   {
     name: 'system-wiring',
     about: 'The System editor\'s Wiring: the i2c-avr example pin by pin, its 5 V wire on a 3.3 V input marked',
     async run(page, env) {
-      await system(page, env, 'i2c-avr', 'i2c_avr.sys.json');
+      await system(page, env, 'i2c-avr');
       await page.click(`${SYS_ED} .sys-wiring-btn`);
       await page.waitFor((ed) => document.querySelector(`${ed} .sys-wire-row`), [SYS_ED], { what: 'the wiring' });
       await sleep(800);
@@ -311,7 +311,7 @@ export const SHOTS = [
     name: 'system-try',
     about: 'Try it of a System: the uart-avr example run 100 ms, the link inspector\'s bytes',
     async run(page, env) {
-      await system(page, env, 'uart-avr', 'uart_avr.sys.json');
+      await system(page, env, 'uart-avr');
       await page.click(`${SYS_ED} .sys-sim-btn`);
       await page.waitFor((ed) => document.querySelector(`${ed} .sys-sim-panel:not([hidden]) .sys-run-for`), [SYS_ED], { what: 'Try it' });
       await page.click(`${SYS_ED} .sys-run-for`);
@@ -323,7 +323,7 @@ export const SHOTS = [
     name: 'system-emulator',
     about: 'The System Emulator: the uart-avr example, the Basys2 and the Arduino Uno side by side, running',
     async run(page, env) {
-      await system(page, env, 'uart-avr', 'uart_avr.sys.json');
+      await system(page, env, 'uart-avr');
       await emulateSystem(page);
       await zoomOut(page, 0.7);
       await sleep(3000);
@@ -333,7 +333,7 @@ export const SHOTS = [
     name: 'zynq',
     about: 'A Zynq-7000: the uart-zynq example on a Zybo Z7, its PS\'s program and its PL, run, the PS\'s hello on the terminal',
     async run(page, env) {
-      await system(page, env, 'uart-zynq', 'uart_zynq.sys.json');
+      await system(page, env, 'uart-zynq');
       await page.click(`${SYS_ED} .sys-sim-btn`);
       await page.waitFor((ed) => document.querySelector(`${ed} .sys-sim-panel:not([hidden]) .sys-run-for`), [SYS_ED], { what: 'Try it' });
       await page.click(`${SYS_ED} .sys-run-for`);
@@ -346,7 +346,7 @@ export const SHOTS = [
     name: 'pic24-board',
     about: 'A processor board emulated: the traffic-pic24 example on the Explorer 16/32, its LCD',
     async run(page, env) {
-      await system(page, env, 'traffic-pic24', 'traffic_pic24.sys.json');
+      await system(page, env, 'traffic-pic24');
       await emulateSystem(page);
       await page.waitFor((e) => [...document.querySelectorAll(`${e} .sys-exp-lcd-row`)].some((r) => r.textContent.trim()), [SYS_EMU], { what: 'the LCD written', timeout: 60000 });
       await sleep(2500);
@@ -356,7 +356,7 @@ export const SHOTS = [
     name: 'pico-shield',
     about: 'A Raspberry Pi Pico with its shield emulated: the blinky-pico example',
     async run(page, env) {
-      await system(page, env, 'blinky-pico', 'blinky_pico.sys.json');
+      await system(page, env, 'blinky-pico');
       await emulateSystem(page);
       await page.waitFor(() => !!document.querySelector('.sys-emu-circuit[data-node="shield"]'), [], { what: 'the shield emulated', timeout: 60000 });
       await zoomOut(page, 0.7);
@@ -572,10 +572,11 @@ endmodule
 /** The System editor and the System Emulator of the active document. */
 const SYS_ED = '.doc:not([hidden]) .system-editor', SYS_EMU = '.doc:not([hidden]) .sys-emu';
 /** A System example's project made, opened, its System document open in the System editor. */
-async function system(page, env, name, file) {
+async function system(page, env, name) {
   await example(page, env, name, name);
   await task(page, 'edit');
-  await page.eval((f) => window.SilinxApp.openFile(f), file);
+  // (its System its bench's, #6477: the project's System file, opened in the System editor)
+  await page.eval(async () => { const { systemFileOf } = await import('/core/system-doc.js'); (await import('/js/system-open.js')).openSystem(systemFileOf(window.SilinxApp.S.fileTree)); });
   await page.waitFor((ed) => document.querySelector(ed), [SYS_ED], { what: 'the System editor', timeout: 30000 });
   await panels(page, { console: false });
   await sleep(800);

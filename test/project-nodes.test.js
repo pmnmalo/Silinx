@@ -11,7 +11,8 @@ const example = name => {
   const dir = new URL(`../examples/${name}/`, import.meta.url);
   const pj = JSON.parse(fs.readFileSync(new URL('silinx.json', dir), 'utf8'));
   const files = fs.readdirSync(dir, { recursive: true }).map(String).filter(f => fs.statSync(new URL(f, dir)).isFile());
-  const texts = Object.fromEntries(files.filter(f => f.endsWith('.sys.json')).map(f => [f, fs.readFileSync(new URL(f, dir), 'utf8')]));
+  // (its System its bench's, #6477: its circuits' texts too)
+  const texts = Object.fromEntries(files.filter(f => /\.(sys|circ)\.json$/.test(f)).map(f => [f, fs.readFileSync(new URL(f, dir), 'utf8')]));
   return projectNodes(pj, { files, texts });
 };
 const short = r => r.nodes.map(n => [n.id, n.kind, n.board, n.module, n.files]);

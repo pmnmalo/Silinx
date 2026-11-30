@@ -6,13 +6,16 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import path from 'node:path';
 import { checkCpuC, cpuC, cpuOfSources, isCpuSource } from '../core/cpu-c.js';
 import { checkC } from '../core/c-check.js';
+import { systemFileOf } from '../core/system-doc.js';
 
 const ex = (d) => new URL(`../examples/${d}/`, import.meta.url);
 function cpuOfExample(d) {
   const pj = JSON.parse(fs.readFileSync(new URL('silinx.json', ex(d)), 'utf8'));
-  const sys = fs.readdirSync(ex(d)).find((f) => f.endsWith('.sys.json'));
+  // (its System its bench's, #6477)
+  const sys = systemFileOf(fs.readdirSync(ex(d), { recursive: true }).map((f) => String(f).split(path.sep).join('/')));
   const texts = sys ? { [sys]: fs.readFileSync(new URL(sys, ex(d)), 'utf8') } : {};
   return cpuOfSources(pj, { files: sys ? [sys] : [], texts });
 }

@@ -3,13 +3,30 @@
   "version": 1,
   "name": "shield",
   "lang": "vhdl",
+  "system": "lock_pico",
   "parts": [
     {
       "id": "RP1",
       "type": "pico",
       "x": 0,
       "y": 0,
-      "label": "pico"
+      "label": "pico",
+      "firmware": "pico/main.py",
+      "lang": "micropython",
+      "interfaces": [
+        {
+          "name": "UART0",
+          "kind": "uart",
+          "baud": 9600,
+          "frame": "8N1"
+        },
+        {
+          "name": "UART1",
+          "kind": "uart",
+          "baud": 9600,
+          "frame": "8N1"
+        }
+      ]
     },
     {
       "id": "LD0",

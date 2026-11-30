@@ -17,6 +17,7 @@ import { readSystem } from '../core/system-doc.js';
 import { constraintsPaths } from '../core/system-constraints.js';
 import { normalizeCircuit } from '../core/circuit.js';
 import { processorBoardOf } from '../core/processor-board.js';
+import { exampleSystemText } from './example-system.mjs';
 
 const ROOT = path.resolve(import.meta.dirname, '..');
 const DESCRIPTIONS = execFileSync('git', ['ls-files', '*silinx.json'], { cwd: ROOT, encoding: 'utf8' }).trim().split('\n');
@@ -25,12 +26,13 @@ const XISE = execFileSync('git', ['ls-files', '*.xise'], { cwd: ROOT, encoding: 
 // a path as the stores give it, `/` between its folders: readdirSync's are the system's (`\\` on Windows, #5685)
 const storePath = (f, sep = path.sep) => String(f).split(sep).join('/');
 const filesOf = dir => fs.readdirSync(dir, { recursive: true }).map(f => storePath(f)).filter(f => fs.statSync(path.join(dir, f)).isFile()).sort();
-// a project read as the stores give it to projectSystem: its silinx.json, its files, its System documents' texts
+// a project read as the stores give it to projectSystem: its silinx.json, its files, its System documents' and benches'
+// texts (a bench-only project's System its bench's, #6477) and its constraints'
 function project(rel) {
   const dir = path.join(ROOT, path.dirname(rel));
   const pj = JSON.parse(fs.readFileSync(path.join(ROOT, rel), 'utf8'));
   const files = filesOf(dir);
-  const texts = Object.fromEntries(files.filter(f => f.endsWith('.sys.json')).map(f => [f, fs.readFileSync(path.join(dir, f), 'utf8')]));
+  const texts = Object.fromEntries(files.filter(f => /\.(sys\.json|circ\.json|ucf|xdc|pcf|lpf|cst)$/.test(f)).map(f => [f, fs.readFileSync(path.join(dir, f), 'utf8')]));
   return { dir, pj, files, texts };
 }
 // every file of the corpus's folders, its bytes' digest
@@ -52,7 +54,7 @@ test('#5685 the corpus\'s files as the stores give them: a Windows path\'s folde
   assert.equal(storePath('fpga/uart.ucf', '/'), 'fpga/uart.ucf');
   // (a System's FPGA node's constraints file found among them on any system)
   const files = ['uart_avr.sys.json', 'fpga\\uart.ucf', 'uno\\hello.hex'].map(f => storePath(f, '\\'));
-  const model = readSystem(fs.readFileSync(path.join(ROOT, 'examples/uart-avr/uart_avr.sys.json'), 'utf8')).system;
+  const model = readSystem(exampleSystemText('uart-avr')).system;
   assert.deepEqual(constraintsPaths(model).filter(f => files.includes(f)), ['fpga/uart.ucf']);
 });
 
@@ -93,14 +95,16 @@ test('#5416 phase 3: every project of the corpus its System; one node as silinx.
       assert.deepEqual(checkSystem(r.model).map(said), expectedFpga(pj), rel);
     } else {
       systems++;
-      // (a processor board's example, #5874: its System its microcontroller node, its board silinx.json's, and its shield's
-      // circuit node if it has one, #5898)
+      // (a processor board's example, #5874: its System its microcontroller node, its board silinx.json's, and its bench's
+      // or its shield's circuit node, #5898, #6477)
       if (processorBoardOf(pj)) {
         processors++;
-        assert.deepEqual(r.model.nodes.map(n => [n.kind, n.board ?? n.circuit]), [['mcu', pj.board], ...(r.model.nodes.length > 1 ? [['circuit', 'shield/shield.circ.json']] : [])], rel);
+        // (its bench the System's, #6477: a bench, or a shield's)
+        assert.match(r.system, /^(bench\/bench|shield\/shield)\.circ\.json$/, rel);
+        assert.deepEqual(r.model.nodes.map(n => [n.kind, n.board ?? n.circuit]), [['mcu', pj.board], ['circuit', r.system]], rel);
       }
       // (a System project: its System document as it reads; its check's warnings the 5 V outputs on 3.3 V inputs, no error)
-      assert.deepEqual(r.model, readSystem(texts[r.system]).system, rel);
+      assert.deepEqual(r.model, readSystem(texts[r.system], { path: r.system, project: pj }).system, rel);
       // (its FPGA nodes' pins their constraints files', #5581)
       const constraints = Object.fromEntries(constraintsPaths(r.model).filter(f => files.includes(f)).map(f => [f, fs.readFileSync(path.join(ROOT, path.dirname(rel), f), 'utf8')]));
       assert.deepEqual(Object.keys(constraints).length, r.model.nodes.filter(n => n.kind === 'fpga').length, rel);

@@ -10,7 +10,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { scratchEnv, waitJob, writeConfig, makeFakes, isolatedPath, ROOT } from './server-helpers.js';
-import { readSystem, writeSystem } from '../core/system-doc.js';
+import { readSystem } from '../core/system-doc.js';
 import { parseHex } from '../packages/silinx-pic24/src/hex.js';
 
 const STUB = path.join(ROOT, 'test/fixtures/xc16-stub/v2.10/bin');
@@ -142,14 +142,19 @@ test('#5482 XC16\'s errors and warnings: gcc\'s, the assembler\'s, the linker\'s
 
 test('#5482 a node with no firmware gets the one made, <id>/<id>.hex: its System document written', { skip: WIN }, async () => {
   const name = await project();
-  const file = 'uart_fpga_pic24.sys.json';
-  const sys = readSystem(await P.readFile(name, file)).system;
-  sys.nodes.find(n => n.id === 'pic').firmware = null;
-  await P.writeFile(name, file, writeSystem(sys));
+  // (its System its bench's, #6477: the node's firmware its part's property)
+  const file = 'bench/bench.circ.json';
+  const bench = JSON.parse(await P.readFile(name, file));
+  delete bench.parts.find(p => p.label === 'pic').firmware;
+  await P.writeFile(name, file, `${JSON.stringify(bench, null, 2)}\n`);
+  assert.equal(readSystem(await P.readFile(name, file), { path: file }).system.nodes.find(n => n.id === 'pic').firmware ?? null, null);
   const j = await run(name);
   assert.equal(j.status, 'ok', j.lines.join('\n'));
-  assert.deepEqual(j.lines.slice(-5), [`System node pic: its firmware pic/pic.hex, ${WORDS} program word(s).`, ...MEMORY, 'System node pic: its firmware set to pic/pic.hex in uart_fpga_pic24.sys.json.']);
-  assert.equal(readSystem(await P.readFile(name, file)).system.nodes.find(n => n.id === 'pic').firmware, 'pic/pic.hex');
+  assert.deepEqual(j.lines.slice(-5), [`System node pic: its firmware pic/pic.hex, ${WORDS} program word(s).`, ...MEMORY, 'System node pic: its firmware set to pic/pic.hex in bench/bench.circ.json.']);
+  const after = JSON.parse(await P.readFile(name, file));
+  assert.equal(after.format, 'silinx-circuit', 'still a circuit');
+  assert.equal(after.parts.find(p => p.label === 'pic').firmware, 'pic/pic.hex');
+  assert.equal(readSystem(await P.readFile(name, file), { path: file }).system.nodes.find(n => n.id === 'pic').firmware, 'pic/pic.hex');
   // (the build plan: up to date, compiled by XC16)
   const c = await tool('check_system').run({ project: name, file });
   assert.equal(c.data.plan.lines.find(l => /^ {2}pic:/.test(l)), '  pic: up to date; compiled by XC16 to pic/pic.hex, programmed by a PICkit (MPLAB IPE)');

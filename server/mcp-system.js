@@ -4,7 +4,7 @@
 // nodes, interfaces and links edited as the System editor does (core/system-edit.js, #4700), then checked.
 import * as P from './projects.js';
 import { toolError, STR, PROJECT, projectText, readProject, elaborateView, systemFileArg } from './mcp-util.js';
-import { readSystem, writeSystem, isSystemFile, isSystemSource, BENCH_ONLY_EDIT } from '../core/system-doc.js';
+import { readSystem, writeSystem, isSystemFile, isSystemSource, isNodePart, BENCH_ONLY_EDIT } from '../core/system-doc.js';
 import { systemsOn, SYSTEMS_OFF } from '../core/build-channel.js';
 import { editSystem, describeSystem, EDIT_ACTIONS } from '../core/system-edit.js';
 import { systemRuleProfile } from '../core/project-profile.js';
@@ -111,7 +111,8 @@ export const SYSTEM_TOOLS = [
       // core/processor-shield.js; add_assembly and add_shield its deprecated names, said)
       const asm = Array.isArray(edits) ? edits.find(e => e?.action === 'add_bench' || BENCH_ALIASES.includes(e?.action))?.action : undefined;
       // (a bench-only project's System is its bench's, #6433: its nodes are its parts, edited there; its bench holding its
-      // board alone completed by add_bench, #6539)
+      // board alone completed by add_bench, #6539; in a release, Systems not in it said first, #5202)
+      if (!systemsOn()) throw toolError(SYSTEMS_OFF);
       if (!asm && !isSystemFile(file) && isSystemSource(file)) throw toolError(`${file}: ${BENCH_ONLY_EDIT}`);
       let { system, text: read, file: at } = await readSystemFile(name, file);
       if (at !== file) throw toolError(`${at}: ${BENCH_ONLY_EDIT}`);   // (its document migrated onto its bench, #6477)
@@ -183,7 +184,7 @@ export const SYSTEM_TOOLS = [
       const files = await P.fileTree(name), byPath = await projectCircuits(name, system, files);
       const { withCableLinks } = await import('../core/circuit-cables.js');
       const { partDef } = await import('../core/circuit-parts.js');
-      const ran = withCableLinks(system, Object.fromEntries(system.nodes.filter(n => n.circuit && byPath[n.circuit]).map(n => [n.id, byPath[n.circuit]])), { isBoard: t => partDef(t)?.kind === 'board' });
+      const ran = withCableLinks(system, Object.fromEntries(system.nodes.filter(n => n.circuit && byPath[n.circuit]).map(n => [n.id, byPath[n.circuit]])), { isBoard: t => isNodePart(partDef(t)) });   // (a Terminal's and a broker's parts too, #6477)
       // (its wires: the editor's Wiring view, a line each, after the System described, #5216)
       return { text: [...describeSystem(ran), ...wiringLines(wires), ...lines].join('\n'),
         data: { project: name, file, system, ok: !errors.length, errors, warnings, wires, ports, plan: { ...plan, lines: planLines(plan) }, ...(usb ? { boards: usb } : {}) }, isError: false,

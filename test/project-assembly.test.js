@@ -46,17 +46,21 @@ test('#6314 every example: its assemblies, each circuit node\'s boards as core/s
     const got = projectAssemblies(nodes, texts);
     if (got.length) seen[name] = got;
     // (the reference: the System's check's boards of each circuit node, in the circuit's order)
-    const sys = system ? readSystem(texts[system]).system : null;
+    const sys = system ? readSystem(texts[system], { path: system }).system : null;   // (a bench's or a shield's, #6477)
     const want = (sys?.nodes ?? []).filter(n => n.kind === 'circuit').map(n => ({ node: n.id, circuit: n.circuit,
       devices: [...new Set(circuitNodePins(sys, n, normalizeCircuit(JSON.parse(texts[n.circuit]))).boards.map(b => b.node))] })).filter(a => a.devices.length);
     assert.deepEqual(got, want, name);
   }
-  // (every processor board's shield, and adc-pmod's bench; the Explorer 16/32's none)
+  // (every processor board's shield, and adc-pmod's bench; the Explorer 16/32's its bench)
   const shield = id => [{ node: 'shield', circuit: 'shield/shield.circ.json', devices: [id] }];
   const boards = { arduino: 'uno', esp32: 'esp32', pico: 'pico' };
   const expected = { 'adc-pmod': [{ node: 'bench', circuit: 'bench/bench.circ.json', devices: ['fpga'] }] };
   // (the examples linked by protocol, on their bench, #6328: the microcontroller, then the FPGA)
   for (const [name, mcu] of [['uart-avr', 'uno'], ['spi-avr', 'uno'], ['i2c-avr', 'uno'], ['regs-avr', 'uno'], ['uart-fpga-esp32', 'esp'], ['uart-fpga-pic24', 'pic'], ['uart-fpga-pico', 'pico']]) expected[name] = [{ node: 'bench', circuit: 'bench/bench.circ.json', devices: [mcu, 'fpga'] }];
+  // (the Zynq examples: the Zybo on its bench, #6477)
+  for (const name of ['regs-zynq', 'uart-zynq']) expected[name] = [{ node: 'bench', circuit: 'bench/bench.circ.json', devices: ['zybo'] }];
+  // (the Explorer 16/32's examples: no shield, the board alone on its bench, #6477)
+  for (const name of examples) if (/^(blinky|clock|lock|stopwatch|traffic)-pic24$/.test(name)) expected[name] = [{ node: 'bench', circuit: 'bench/bench.circ.json', devices: ['pic'] }];
   for (const name of examples) { const m = /^(blinky|clock|lock|stopwatch|traffic|uart)-(arduino|esp32|pico)$/.exec(name); if (m && fs.existsSync(new URL(`../examples/${name}/shield`, import.meta.url))) expected[name] = shield(boards[m[2]]); }
   assert.deepEqual(seen, expected);
   assert.ok(Object.keys(expected).length >= 15, 'the shields\' examples found');

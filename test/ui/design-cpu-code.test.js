@@ -8,6 +8,7 @@ import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { setupUi, uiTest, makeProject } from './harness.js';
+import { exampleSystemText } from '../example-system.mjs';
 
 let env;
 before(async () => { env = await setupUi(); });
@@ -56,7 +57,7 @@ uiTest('#5486 a CPU node\'s drawing: its row, [FSM] then [C] (its generated C, o
   assert.deepEqual(page.console.filter((c) => c.type === 'error' || c.type === 'warning' || c.type === 'warn').map((c) => c.text), []);
 });
 
-const SYS = JSON.parse(fs.readFileSync(new URL('../../examples/uart-avr/uart_avr.sys.json', import.meta.url), 'utf8'));
+const SYS = JSON.parse(exampleSystemText('uart-avr'));
 const pyFile = (p) => env.server.api('GET', `/api/projects/CpuPy/file?path=${encodeURIComponent(p)}`, undefined, { text: true }).then((t) => t, () => null);
 const PY_SYS = JSON.stringify({ ...SYS, nodes: SYS.nodes.map((n) => (n.id === 'uno' ? { ...n, lang: 'micropython' } : n)) }, null, 2);
 

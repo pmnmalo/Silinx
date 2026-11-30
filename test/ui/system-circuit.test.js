@@ -10,6 +10,7 @@ import path from 'node:path';
 import { setupUi, uiTest, makeProject } from './harness.js';
 import { systemFitted } from './system-helpers.js';
 import { ROOT } from '../examples-lib.mjs';
+import { exampleSystemText } from '../example-system.mjs';
 
 let env;
 before(async () => { env = await setupUi(); });
@@ -20,7 +21,7 @@ const BENCH = { format: 'silinx-circuit', version: 1, name: 'probe', lang: 'vhdl
   parts: [{ id: 'A1', type: 'arduino-uno', x: 0, y: 0, label: 'uno' }, { id: 'D1', type: 'led', x: 9, y: -4, color: 'green' }],
   wires: [{ id: 'w1', points: [[9, 0], [9, -4]], color: 'blue' }, { id: 'w2', points: [[10, -4], [3, 0]], color: 'black' }] };
 // (the example as it was, #6328: its UART a link of the System, no bench node; its bench's circuit then a design's)
-const EX = JSON.parse(fs.readFileSync(path.join(ROOT, 'examples', 'uart-avr', 'uart_avr.sys.json'), 'utf8'));
+const EX = JSON.parse(exampleSystemText('uart-avr'));
 const LINKED = JSON.stringify({ ...EX, nodes: EX.nodes.filter((n) => n.id !== 'bench'), links: [{ id: 'serial', kind: 'uart', a: 'uno.Serial', b: 'fpga.uart' }] }, null, 2);
 const consoleLines = (page) => page.eval(() => [...document.querySelectorAll('#console-log .ln')].map((l) => l.textContent.trim()).filter(Boolean));
 const HOT = 'WARNING: serial: uno\'s D1, a 5 V output, drives fpga\'s rx (pin J3), a 3.3 V input of the FPGA (LVCMOS33): a level shifter or a divider on the real boards';

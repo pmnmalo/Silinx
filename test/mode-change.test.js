@@ -17,15 +17,18 @@ import { setBuildChannel, SYSTEMS_OFF } from '../core/build-channel.js';
 setBuildChannel('dev');
 after(() => setBuildChannel('dev'));
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
-// an example: its silinx.json, its file tree, its System document's text
+// an example: its silinx.json, its file tree, its bench's and constraints files' texts (its System its bench's, #6477)
+const BENCH = 'bench/bench.circ.json';
 function example(name) {
   const dir = path.join(ROOT, 'examples', name);
   const files = [];
   const walk = (d, rel) => { for (const e of fs.readdirSync(d, { withFileTypes: true })) { const r = rel ? `${rel}/${e.name}` : e.name; if (e.isDirectory()) walk(path.join(d, e.name), r); else files.push(r); } };
   walk(dir, '');
-  const texts = Object.fromEntries(files.filter(f => f.endsWith('.sys.json')).map(f => [f, fs.readFileSync(path.join(dir, f), 'utf8')]));
+  const texts = Object.fromEntries(files.filter(f => /\.(sys\.json|circ\.json|ucf|xdc|pcf|lpf|cst)$/.test(f)).map(f => [f, fs.readFileSync(path.join(dir, f), 'utf8')]));
   return { pj: JSON.parse(fs.readFileSync(path.join(dir, 'silinx.json'), 'utf8')), files: files.sort(), texts };
 }
+// the example's texts, its bench's board parts (its nodes) changed by `f`
+const withParts = (texts, f) => ({ ...texts, [BENCH]: JSON.stringify({ ...JSON.parse(texts[BENCH]), parts: JSON.parse(texts[BENCH]).parts.map(f) }) });
 const CIRCUIT = { name: 'c', kind: 'design', board: null, constraints: null, device: { family: 'spartan3e', part: 'xc3s250e', package: 'cp132', speed: '-4' }, top: 'adder', files: [{ path: 'src/adder.sch.json', lang: 'schematic', role: 'design' }, { path: 'src/adder.vhd', lang: 'vhdl', role: 'design' }] };
 
 test('#5755 up or down: Circuit < Board < System', () => {
@@ -89,9 +92,9 @@ test('#5755 System → Board: the uart-avr example keeps its FPGA node; the Ardu
   assert.equal(r.error, undefined);
   assert.deepEqual([modeOf(r.project), r.project.kind, r.project.profile, r.project.board, r.project.device.part, r.project.constraints, r.project.top, r.kept, r.down, r.moves, r.write],
     ['board', undefined, 'fpga', 'basys2', 'xc3s250e', 'fpga/uart.ucf', 'uart', 'fpga', true, [], null]);
-  assert.deepEqual(r.lost, ['the node uno (mcu, arduino-uno) leaves the project: its folder uno/ stays on the disk', 'the node bench (circuit) leaves the project: its folder bench/ stays on the disk', 'its System document uart_avr.sys.json (it stays in the folder, out of the flow)']);
-  assert.equal(modeChangeText('uart-avr', 'board', r), 'uart-avr: Board now (nothing deleted: what left the project stays on the disk).\n  the node fpga the project\'s (basys2)\nWARNING: lost: the node uno (mcu, arduino-uno) leaves the project: its folder uno/ stays on the disk\nWARNING: lost: the node bench (circuit) leaves the project: its folder bench/ stays on the disk\nWARNING: lost: its System document uart_avr.sys.json (it stays in the folder, out of the flow)');
-  assert.equal(confirmText('uart-avr', 'board', r), 'going down to Board loses, in \'uart-avr\': the node uno (mcu, arduino-uno) leaves the project: its folder uno/ stays on the disk; the node bench (circuit) leaves the project: its folder bench/ stays on the disk; its System document uart_avr.sys.json (it stays in the folder, out of the flow). Give confirm true to do it (nothing is deleted from the disk).');
+  assert.deepEqual(r.lost, ['the node uno (mcu, arduino-uno) leaves the project: its folder uno/ stays on the disk', 'its bench bench/bench.circ.json (it stays in the folder, out of the flow)']);
+  assert.equal(modeChangeText('uart-avr', 'board', r), 'uart-avr: Board now (nothing deleted: what left the project stays on the disk).\n  the node fpga the project\'s (basys2)\nWARNING: lost: the node uno (mcu, arduino-uno) leaves the project: its folder uno/ stays on the disk\nWARNING: lost: its bench bench/bench.circ.json (it stays in the folder, out of the flow)');
+  assert.equal(confirmText('uart-avr', 'board', r), 'going down to Board loses, in \'uart-avr\': the node uno (mcu, arduino-uno) leaves the project: its folder uno/ stays on the disk; its bench bench/bench.circ.json (it stays in the folder, out of the flow). Give confirm true to do it (nothing is deleted from the disk).');
   // (the FPGA node's sources stay the project's)
   assert.deepEqual(r.project.files.map(f => f.path), pj.files.map(f => f.path));
   // (a node to keep that is not, or is no FPGA node: refused, named)
@@ -130,8 +133,8 @@ test('#5755 System → Circuit: the FPGA node kept, then made a Circuit: both lo
   const { pj, files, texts } = example('uart-avr');
   const r = modeChange(pj, 'circuit', { files, texts });
   assert.deepEqual([modeOf(r.project), r.project.board, r.kept], ['circuit', null, 'fpga']);
-  assert.equal(r.lost.length, 3 + 4);   // (System → Board's three, Board → Circuit's four)
-  assert.match(r.lost[3], /^its board, basys2$/);
+  assert.equal(r.lost.length, 2 + 4);   // (System → Board's two, Board → Circuit's four)
+  assert.match(r.lost[2], /^its board, basys2$/);
 });
 
 test('#5755 refused: the same mode, no such mode, a board not going to Board, a node kept with no System, Systems off', () => {
@@ -149,8 +152,8 @@ const afterMoves = (files, moves, add = [], drop = []) => [...files.filter(f => 
 
 test('#6265 regression: a Zynq board\'s PS program follows Change Mode: System → Board moves its node\'s ps/ to the root\'s, its clocks kept, its PS–PL map said lost; Board → System moves it back into the node\'s folder; the round trip the same', () => {
   const { pj, files, texts } = example('regs-zynq');
-  const sys = readSystem(Object.values(texts)[0]).system, zybo = sys.nodes.find(n => n.id === 'zybo');
-  const withClocks = { [Object.keys(texts)[0]]: JSON.stringify({ ...sys, nodes: sys.nodes.map(n => (n.id === 'zybo' ? { ...n, psClocks: { cpu: 500e6 } } : n)) }) };
+  const sys = readSystem(texts[BENCH], { path: BENCH }).system, zybo = sys.nodes.find(n => n.id === 'zybo');
+  const withClocks = withParts(texts, p => (p.label === 'zybo' ? { ...p, psClocks: { cpu: 500e6 } } : p));
   const down = modeChange(pj, 'board', { files, texts: withClocks });
   assert.equal(down.error, undefined);
   assert.deepEqual([down.moves, down.relink, down.project.ps, down.project.psClocks, down.project.top, down.project.board], [[{ from: 'zybo/ps', to: 'ps' }], true, 'ps/main.c', { cpu: 500e6 }, zybo.module, 'zybo-z7']);
@@ -179,13 +182,12 @@ test('#6265 regression: a Zynq board\'s PS program follows Change Mode: System �
 
 test('#6266 System → Board or Circuit: the kept node\'s language the project\'s Preferred Language, said', () => {
   const { pj, files, texts } = example('uart-avr');
-  const [sys] = Object.keys(texts);
-  const verilog = { [sys]: JSON.stringify({ ...JSON.parse(texts[sys]), nodes: JSON.parse(texts[sys]).nodes.map(n => (n.id === 'fpga' ? { ...n, lang: 'verilog' } : n)) }) };
+  const verilog = withParts(texts, p => (p.label === 'fpga' ? { ...p, lang: 'verilog' } : p));
   const r = modeChange(pj, 'board', { files, texts: verilog });
   assert.equal(r.error, undefined);
   assert.equal(r.project.preferredLanguage, 'verilog');
   assert.equal(modeChangeText('uart-avr', 'board', r).split('\n').slice(0, 3).join('\n'), 'uart-avr: Board now (nothing deleted: what left the project stays on the disk).\n  the node fpga the project\'s (basys2)\n  its Preferred Language Verilog, the node\'s (Verilog)');
-  assert.deepEqual(r.lost, ['the node uno (mcu, arduino-uno) leaves the project: its folder uno/ stays on the disk', 'the node bench (circuit) leaves the project: its folder bench/ stays on the disk', 'its System document uart_avr.sys.json (it stays in the folder, out of the flow)']);
+  assert.deepEqual(r.lost, ['the node uno (mcu, arduino-uno) leaves the project: its folder uno/ stays on the disk', 'its bench bench/bench.circ.json (it stays in the folder, out of the flow)']);
   // (down to Circuit: said too)
   const c = modeChange(pj, 'circuit', { files, texts: verilog });
   assert.deepEqual([c.project.preferredLanguage, c.done], ['verilog', ['the node fpga the project\'s', 'its Preferred Language Verilog, the node\'s (Verilog)']]);
@@ -202,8 +204,7 @@ test('#6266 System → Board or Circuit: the kept node\'s language the project\'
 
 test('#6416 System → Board: a project with no Preferred Language and a node with none of its own: VHDL-93, the default', () => {
   const { pj, files, texts } = example('uart-avr');
-  const [sys] = Object.keys(texts);
-  const none = { [sys]: JSON.stringify({ ...JSON.parse(texts[sys]), nodes: JSON.parse(texts[sys]).nodes.map(n => { const { lang, ...rest } = n; return rest; }) }) };
+  const none = withParts(texts, ({ lang, ...rest }) => rest);
   const bare = { ...pj }; delete bare.preferredLanguage; delete bare.vhdlStandard;
   const r = modeChange(bare, 'board', { files, texts: none });
   assert.equal(r.error, undefined);
