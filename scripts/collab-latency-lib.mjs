@@ -11,7 +11,9 @@
 // (a simulation's time), a large paste and a large file added. Each sample is timed from the owner's action to the
 // follower's document (or awareness, or activity) having it; `stages()` times what each one costs on its own (the Yjs
 // update, sealing and opening it, signing and checking an editor's, splitting it in parts, applying it).
-//   measure({ path, rtt, cases, n, pace }) -> { [case]: { n, median, p95, max } }      stages() -> { [case]: {…} }
+// The delay's holds are timers, which a platform's clock (Windows' 15.6 ms) or a loaded machine fires late: each case
+// also says how late they fired (`late`, their 95th percentile), so the latency can be told from the delay (#6460).
+//   measure({ path, rtt, cases, n, pace, timer }) -> { [case]: { n, median, p95, max, late } }   stages() -> { [case]: {…} }
 import http from 'node:http';
 import { WebSocket } from 'ws';
 import * as Y from 'yjs';
@@ -49,13 +51,18 @@ export function summary(xs, digits = 1) {
   return { n: s.length, median: r(at(0.5)), p95: r(at(0.95)), max: r(s[s.length - 1]) };
 }
 
-// ---- the delay: a WebSocket whose messages go and come `ms` later (their order kept), the open and the end too
-export function delayed(WS, ms) {
+// ---- the delay: `f` held `ms`, by `timer` (setTimeout's; another for the tests), how late it fired told to `held`
+function holder(ms, { timer = setTimeout, held = () => {} } = {}) {
+  return f => { const due = now() + ms; timer(() => { held(Math.max(0, now() - due)); f(); }, ms); };
+}
+
+// a WebSocket whose messages go and come `ms` later (their order kept), the open and the end too; `hold`: holder's
+export function delayed(WS, ms, hold) {
   if (!ms) return WS;
   return function DelayedSocket(url, protocols) {
     const ws = new WS(url, protocols);
     const out = new EventTarget();
-    const later = f => setTimeout(f, ms);
+    const later = holder(ms, hold);
     const fire = (type, props = {}) => later(() => out.dispatchEvent(Object.assign(new Event(type), props)));
     let state = 0;
     ws.addEventListener('open', () => later(() => { state = 1; out.dispatchEvent(new Event('open')); }));
@@ -72,10 +79,10 @@ export function delayed(WS, ms) {
 }
 
 // ---- p2p: a data channel's two ends, `ms` one way: the follower's (as a WebSocket) and the room's (a room's socket)
-function channelPair(ms) {
+function channelPair(ms, hold) {
   const ws = new EventTarget(), end = { readyState: 1, onmessage: () => {}, onclose: () => {} };
   let open = 0, closed = false;
-  const later = ms ? f => setTimeout(f, ms) : f => setImmediate(f);   // (no delay: the next turn, as a channel's message)
+  const later = ms ? holder(ms, hold) : f => setImmediate(f);   // (no delay: the next turn, as a channel's message)
   const toRoom = frameJoiner(FOLLOWER_JOIN), toFollower = frameJoiner(16 << 20);
   const parts = d => splitFrame(d).map(p => p.slice());   // (a message per part, as a data channel's)
   Object.defineProperty(ws, 'readyState', { get: () => (closed ? 3 : open) });
@@ -99,11 +106,11 @@ function channelPair(ms) {
 }
 
 // ---- the paths: { owner: shareRoom's options, follower: followRoom's, close() }
-async function pathOf(path, rtt) {
+async function pathOf(path, rtt, hold) {
   const half = rtt / 2;
   if (path === 'p2p') {
     const h = hostedRooms();
-    const Follower = function ChannelSocket() { const { ws, end } = channelPair(half); h.follower(end); return ws; };
+    const Follower = function ChannelSocket() { const { ws, end } = channelPair(half, hold); h.follower(end); return ws; };
     return { owner: { url: 'silinx-host:', WebSocket: h.owner }, follower: { url: 'silinx-host:', WebSocket: Follower, reconnect: false }, close: async () => {} };
   }
   if (path === 'node') {
@@ -111,12 +118,12 @@ async function pathOf(path, rtt) {
     const relay = attachRelay(s);
     await new Promise(r => s.listen(0, '127.0.0.1', r));
     const at = role => `ws://127.0.0.1:${s.address().port}/api/collab/${role}`;
-    return { owner: { url: at('share'), WebSocket: delayed(WebSocket, half) }, follower: { url: at('follow'), WebSocket: delayed(WebSocket, half) }, close: async () => { relay.close(); await new Promise(r => s.close(r)); } };
+    return { owner: { url: at('share'), WebSocket: delayed(WebSocket, half, hold) }, follower: { url: at('follow'), WebSocket: delayed(WebSocket, half, hold) }, close: async () => { relay.close(); await new Promise(r => s.close(r)); } };
   }
   if (path === 'cloudflare') {
     const KEY = 'a-benchmark-key-of-24-characters-or-more';
     const relay = await serveWorker({ worker, env: { RELAY_KEY: KEY, ORIGINS: '' }, objects: { ROOMS: ctx => new RelayRoom(ctx, {}, { limits: RELAY_LIMITS }) } });
-    return { owner: { url: relayUrl(relay.url, 'share'), token: KEY, WebSocket: delayed(WebSocket, half) }, follower: { url: relayUrl(relay.url, 'follow'), WebSocket: delayed(WebSocket, half) }, close: () => relay.close() };
+    return { owner: { url: relayUrl(relay.url, 'share'), token: KEY, WebSocket: delayed(WebSocket, half, hold) }, follower: { url: relayUrl(relay.url, 'follow'), WebSocket: delayed(WebSocket, half, hold) }, close: () => relay.close() };
   }
   throw new Error(`no such path: ${path} (${PATHS.join(', ')})`);
 }
@@ -217,9 +224,12 @@ const PACED = {
   },
 };
 
-/** The latency of each case on `path` with `rtt` ms added: { [case]: summary }. `pace`: PACES' (the page's). */
-export async function measure({ path = 'node', rtt = 0, cases = CASES, n = 30, pace = PACES.now } = {}) {
-  const p = await pathOf(path, rtt);
+/** The latency of each case on `path` with `rtt` ms added: { [case]: summary and `late` }. `pace`: PACES' (the page's);
+ *  `late`: how late the delay's holds fired meanwhile (ms, their 95th percentile; 0 with no delay). `timer`: the holds'
+ *  (setTimeout's; a late one for the tests). */
+export async function measure({ path = 'node', rtt = 0, cases = CASES, n = 30, pace = PACES.now, timer = setTimeout } = {}) {
+  let lates = [];
+  const p = await pathOf(path, rtt, { timer, held: x => lates.push(x) });
   const events = new Set();
   const owner = await shareRoom({ ...p.owner, doc: ownedDoc(), user: { name: 'Ana' }, editors: true, viewMs: pace.owner });
   const fol = await followRoom({ ...p.follower, room: owner.room, key: owner.key, owner: owner.ownerKey, user: { name: 'Rui' }, viewMs: pace.view, onEvent: e => { if (e.type === 'activity') for (const f of events) f(); } });
@@ -229,12 +239,14 @@ export async function measure({ path = 'node', rtt = 0, cases = CASES, n = 30, p
   const ctx = { owner, fol, ed };
   const out = {};
   try {
+    const late = () => { const l = lates.length ? summary(lates).p95 : 0; lates = []; return l; };
     for (const c of cases) {
-      if (PACED[c]) { out[c] = summary(await PACED[c](ctx, n, pace, events)); continue; }
+      late();
+      if (PACED[c]) { out[c] = { ...summary(await PACED[c](ctx, n, pace, events)), late: late() }; continue; }
       const k = ['paste', 'file'].includes(c) ? Math.max(3, Math.round(n / 5)) : n;
       const xs = [];
       for (let i = 0; i < k; i++) { xs.push(await CASE[c](ctx, i)); await sleep(5); }
-      out[c] = summary(xs);
+      out[c] = { ...summary(xs), late: late() };
     }
   } finally {
     await ed?.close();
