@@ -82,7 +82,17 @@ shapes only) and its source, author and licence, and its behaviour:
 - **drawn only:** placed and wired, its pins driving nothing;
 - **a truth table:** a chip (a DIP with one `vcc` and one `gnd` pin, its `family` `ttl` or `cmos`), its outputs after
   its `delay` (ns) for every combination of its inputs (`-` in a row for either level, at most 10 inputs). It is
-  simulated in Try it and Simulate, and the circuit's VHDL and Verilog instantiate an entity written from its table.
+  simulated in Try it and Simulate, and the circuit's VHDL and Verilog instantiate an entity written from its table;
+- **a state machine** (`"kind": "fsm"`): a chip too, its `clock` and `reset` pins named, its `states` (each one's
+  outputs), its `transitions` (from, to, a condition on its input pins: `T & !STOP`) and its `initial` state.
+  Silinx's FSM generator writes its VHDL and Verilog, as for a state diagram;
+- **a module of HDL** (`"kind": "hdl"`): a chip whose `source` is a VHDL entity or a Verilog module (`language`,
+  `module`), its ports its pins' names in lower case, one bit each. It runs in Silinx's own HDL simulator in Try it,
+  and the circuit's VHDL or Verilog holds it (translated into the other language when needed). It reads nothing but
+  its ports: no system task but `$signed`, `$unsigned`, `$clog2` and `$bits`, no directive but `` `timescale ``, no
+  file, no library but `ieee`. Before it is used, it is compiled and run through every combination of its inputs,
+  each step within a budget (50 ms, 100 000 events): one that does not compile, fit its pins or settle is refused,
+  with the reason.
 
 ```json
 {

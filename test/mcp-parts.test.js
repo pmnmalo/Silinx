@@ -128,3 +128,24 @@ test('#6394 new_part and edit_part: made, changed (its id kept), removed; each r
   await fails('edit_part', { into: 'library', id: 'zzz', package: { ...pkg, id: 'zzz' } }, 'id: your library has no part \'zzz\' (new_part makes one)');
   await fails('new_part', { into: 'elsewhere', package: pkg }, 'into: one of project, library');
 });
+
+test('#6394 phase 2: a state machine\'s and a module of HDL\'s package through new_part, run in the circuit\'s HDL; a hostile module refused', async () => {
+  const toggle = JSON.parse(fs.readFileSync(new URL('./fixtures/parts/toggle.silinx-part.json', import.meta.url), 'utf8'));
+  await ok('new_project', { name: 'ph2' });
+  assert.equal(body(await ok('new_part', { project: 'ph2', package: toggle })), 'parts/toggle.silinx-part.json written: TGL1, Toggle: a state machine of 2 state(s) and 2 transition(s), its delay 15 ns');
+  const src = 'module inv1(input a, output y);\n  assign y = ~a;\nendmodule\n';
+  const pins = [{ n: 1, name: 'A', dir: 'in' }, { n: 4, name: 'GND', dir: 'gnd' }, { n: 5, name: 'Y', dir: 'out' }, { n: 8, name: 'VCC', dir: 'vcc' }];
+  const inv = { ...toggle, id: 'inv1', name: 'An inverter', number: 'INV1', pins, behaviour: { kind: 'hdl', delay: 8, language: 'verilog', module: 'inv1', source: src } };
+  assert.equal(body(await ok('new_part', { project: 'ph2', package: inv })), 'parts/inv1.silinx-part.json written: INV1, An inverter: a Verilog module inv1, its delay 8 ns');
+  await fails('new_part', { project: 'ph2', package: { ...inv, id: 'evil', behaviour: { ...inv.behaviour, source: src.replace('assign', 'initial $system("touch /tmp/x");\n  assign') } } },
+    '"behaviour.source": its line 2 calls $system: a part\'s module calls no system task but $signed, $unsigned, $clog2, $bits');
+  await fails('new_part', { project: 'ph2', package: { ...inv, id: 'evil', behaviour: { ...inv.behaviour, source: src.replace('assign y = ~a;', 'reg r;\n  assign y = r;\n  always @* begin r = 0; if (a) while (1) r = ~r; end') } } },
+    'its module inv1 stops with A=1: the simulation\'s time limit was reached in a process that does not wait (in inv1/always_4)');
+  assert.equal(fs.existsSync(path.join(tmp, 'ws', 'ph2', 'parts', 'evil.silinx-part.json')), false);
+  // placed: the circuit's HDL holds its module, under the chip's name
+  await ok('new_source', { project: 'ph2', type: 'circuit', name: 'c2', language: 'verilog' });
+  await ok('edit_circuit', { project: 'ph2', path: 'src/c2.circ.json', operations: [{ op: 'add', type: 'parts/inv1.silinx-part.json', at: [40, 20] }, { op: 'wire', from: 'U1.8', to: 'BB1.tp30' }, { op: 'wire', from: 'U1.4', to: 'BB1.tn29' }] });
+  const v = fs.readFileSync(path.join(tmp, 'ws', 'ph2', 'src', 'c2.v'), 'utf8');
+  assert.match(v, /^module c2_p_inv1_core\(input a, output y\);$/m);
+  assert.match(v, /^ {2}assign y = ~a;$/m);
+});

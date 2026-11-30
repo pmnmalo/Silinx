@@ -13,6 +13,7 @@
 import { checkPartText, partFile, PART_EXT, footprintOf, pinPortName, PartError } from './part-check.js';
 import { dip } from './circuit-ics.js';
 import { gateFile } from './import-gate.js';
+import { logicCore, logicProblem, compileProblem } from './part-logic.js';
 
 const FILE_RE = /^parts\/([a-z][a-z0-9_]*)\.silinx-part\.json$/;
 /** Whether a project's file is one of its part packages (parts/<id>.silinx-part.json). */
@@ -94,13 +95,29 @@ export function partDefOf(path, part, { sha256 = null } = {}) {
     return { n: p.n, name: p.name, dir: p.dir, port: pinPortName(p.name), ...at(p.n) };
   });
   const t = part.behaviour;
-  return { type: path, title, kind: 'ic', family: part.family, chip: `p_${part.id}`, tpd: t.delay, pins, model: tableModel(t), ...tableHdl(t), ...origin, behaves: null, ...look };
+  const base = { type: path, title, kind: 'ic', family: part.family, chip: `p_${part.id}`, tpd: t.delay, pins, ...origin, behaves: null, ...look };
+  // (a state machine, a module of HDL, #6394: its chip's core, core/part-logic.js)
+  if (t.kind === 'fsm' || t.kind === 'hdl') return { ...base, core: logicCore(part) };
+  return { ...base, model: tableModel(t), ...tableHdl(t) };
+}
+
+/** Why a checked part may not be used (its state machine's error, its module's: compiled, its ports, run within its
+ *  budget), or null: a table's and a drawing's always may. */
+export function partProblem(part) {
+  const t = part.behaviour.kind;
+  if (t !== 'fsm' && t !== 'hdl') return null;
+  if (t === 'hdl') { const why = compileProblem(part.behaviour); if (why) return why; }
+  let core;
+  try { core = logicCore(part); } catch (e) { return e.message; }
+  return logicProblem(part, core);
 }
 
 /** What a part's import says of it: its behaviour in a few words. */
 export function partSummary(part) {
   const t = part.behaviour;
   if (t.kind === 'drawn') return 'drawn only: not simulated';
+  if (t.kind === 'fsm') return `a state machine of ${t.states.length} state(s) and ${t.transitions.length} transition(s), its delay ${t.delay} ns`;
+  if (t.kind === 'hdl') return `a ${t.language === 'vhdl' ? 'VHDL' : 'Verilog'} module ${t.module}, its delay ${t.delay} ns`;
   return `a truth table of ${t.inputs.length} input(s) and ${t.outputs.length} output(s), its delay ${t.delay} ns`;
 }
 
@@ -131,6 +148,8 @@ export async function partPackagesOf(files = {}) {
     let part;
     try { part = checkPartText(text); } catch (e) { if (!(e instanceof PartError)) throw e; errors.push(`${path}: ${e.message}`); continue; }
     if (part.id !== m[1]) { errors.push(`${path}: its id "${part.id}" is not its file's name`); continue; }
+    const why = partProblem(part);
+    if (why) { errors.push(`${path}: ${why}`); continue; }
     defs.push(partDefOf(path, part, { sha256: await sha256Of(text) }));
     notes.push(...partWarnings(part).map((w) => `${path}: ${w}`));
   }
@@ -145,6 +164,8 @@ export async function partPackagesOf(files = {}) {
  */
 export async function importPartText(P, name, text, { replace = false } = {}) {
   const part = checkPartText(text);
+  const why = partProblem(part);
+  if (why) throw new PartError(why);
   const path = partPackagePath(part.id), had = (await P.fileTree(name)).includes(path);
   if (had && !replace) throw new PartError(`${path}: the project has a part ${part.id} already (replace: true replaces it)`);
   const out = partFile(part).text;

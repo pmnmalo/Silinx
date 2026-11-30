@@ -9,6 +9,7 @@
 // left out with its reason. At most MAX_LIBRARY_PARTS. The store: { list() → [{ id, text }], write(id, text),
 // remove(id) }. Isomorphic module.
 import { checkPartText, partFile, PartError } from './part-check.js';
+import { partProblem } from './part-package.js';
 
 export const MAX_LIBRARY_PARTS = 200;
 
@@ -40,6 +41,8 @@ export async function libraryPart(store, id) {
  */
 export async function addToLibrary(store, text, { replace = false } = {}) {
   const part = checkPartText(text);
+  const why = partProblem(part);
+  if (why) throw new PartError(why);
   const { parts } = await readLibrary(store);
   const had = parts.some((x) => x.part.id === part.id);
   if (had && !replace) throw new PartError(`your library has a part ${part.id} already (replace: true replaces it)`);
