@@ -18,10 +18,10 @@ test('#6059 core/system-stimulus.js gives the file\'s names as before, the same 
 
 test('#6059 a stimulus file: its name, a new one read back, the files refused', () => {
   assert.deepEqual(['sim/a.stim.json', 'A.STIM.JSON', 'a.json', 'stim.json.bak', ''].map(file.isStimulusFile), [true, true, false, false, false]);
-  assert.equal(file.newStimulus(), '{\n  "format": "silinx-stimulus",\n  "version": 1,\n  "controls": [],\n  "type": []\n}\n');
-  assert.deepEqual(file.readStimulus(file.newStimulus()), { stimulus: { controls: [], type: [] } });
+  assert.equal(file.newStimulus(), '{\n  "format": "silinx-stimulus",\n  "version": 1,\n  "controls": [],\n  "type": [],\n  "expect": []\n}\n');
+  assert.deepEqual(file.readStimulus(file.newStimulus()), { stimulus: { controls: [], type: [], expect: [] } });
   const step = { node: 'fpga', control: 'BTN0', on: true, at_ns: 1e6 };
-  assert.deepEqual(file.readStimulus(JSON.stringify({ format: 'silinx-stimulus', version: 1, controls: [step] })), { stimulus: { controls: [step], type: [] } });
+  assert.deepEqual(file.readStimulus(JSON.stringify({ format: 'silinx-stimulus', version: 1, controls: [step] })), { stimulus: { controls: [step], type: [], expect: [] } });
   assert.match(file.readStimulus('').error, /^not JSON: /);
   assert.deepEqual(file.readStimulus('null'), { error: 'not a stimulus file (its format is not \'silinx-stimulus\')' });
   assert.deepEqual(file.readStimulus('{"format":"silinx-stimulus","version":1,"controls":3}'), { error: 'controls: a list' });

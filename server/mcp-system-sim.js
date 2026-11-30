@@ -16,6 +16,7 @@ import { ucfPort } from '../core/board-constraints.js';
 import { normalizeCircuit } from '../core/circuit.js';
 import { runningSystem, emulateNodesOf, runName, simulateSettingsOf, runTimeRefusal, SIMULATE_MS } from '../core/system-alone.js';
 import { readStimulus, setsControls, stimulusSteps, runSteps } from '../core/system-stimulus.js';
+import { nsText } from '../core/system-expect.js';
 import { MODEL_NAMES, emulateModelsOf, nodeModelFile, nodeReportsPath } from '../core/system-models.js';
 import { compile, elaborate } from '../core/compile.js';
 import { primitiveSources } from '../core/unisim.js';
@@ -140,7 +141,7 @@ export async function systemRun(name, top, { ms, controls = null } = {}) {
 // the System built, run and said
 async function runReady(name, file, sys, { ready, emu, stimulus, set, type, controls, ms, said, ids }) {
   let steps = [];   // (a step after the run's end: not reached)
-  try { steps = stimulus ? stimulusSteps(stimulus, { boards: emu?.boards ?? [], terminals: [...ready.terminals.keys()] }) : []; }
+  try { steps = stimulus ? stimulusSteps(stimulus, { boards: emu?.boards ?? [], terminals: [...ready.terminals.keys()], nodes: ready.sim.nodes }) : []; }
   catch (e) { throw toolError(`${set.stimulus}: ${e.message}`); }
   for (const [id, text] of Object.entries(type || {})) {
     const t = ready.terminals.get(id);
@@ -151,12 +152,14 @@ async function runReady(name, file, sys, { ready, emu, stimulus, set, type, cont
   recordProcessors(ready.sim, sys);
   const shown = controls ? await runControls(ready.sim, emu.boards, controls, ms * 1e9) : null;
   if (!controls) await runSteps(ready, steps, ms * 1e9);
+  // (an assertion after the run's end: not checked, said, #6555)
+  for (const s of steps.filter(x => x.expect)) said.push(`WARNING: ${runName(controls ? 'Emulate' : 'Simulate', ids)}: stimulus: expect[${s.expect.i}] at ${nsText(s.expect.ns)}, after the run's end: not checked`);
   const rep = systemReport(ready);
   const vcd = `build/${sys.name}.vcd`;
   await P.writeFile(name, vcd, systemVcd(ready.sim, { name: sys.name }));
   const bytes = t => t.bytes.map(b => ({ t: b.t, byte: b.byte, ...(b.error ? { error: b.error } : {}) }));
   return { text: [...said, ...rep.lines, ...(shown ? boardLines(shown, emu.boards) : []), `The waves: ${vcd}.`].join('\n'), isError: false,
-    data: { project: name, file, ...(stimulus ? { stimulus: set.stimulus } : {}), time: runTimeText(rep.now), traffic: rep.traffic.map(t => ({ wire: t.wire, link: t.link, from: t.from, to: t.to, bytes: bytes(t) })), spi: rep.spi.map(x => ({ link: x.link, from: x.from, to: x.to, hz: x.hz, mode: x.mode, transfers: x.transfers })), i2c: rep.i2c.map(x => ({ link: x.link, from: x.from, to: x.to, hz: x.hz, transfers: x.transfers })), regs: rep.regs.map(x => ({ link: x.link, map: x.map, accesses: x.accesses.map(({ text, ...y }) => y) })), terminals: rep.terminals, ...(rep.mqtt ? { mqtt: rep.mqtt } : {}), ...(Object.keys(rep.circuits).length ? { circuits: rep.circuits } : {}), warnings: [...said, ...rep.warnings], errors: rep.errors, vcd, ...(ids ? { nodes: sys.nodes.map(n => n.id) } : {}), ...(shown ? { boards: shown } : {}) },
+    data: { project: name, file, ...(stimulus ? { stimulus: set.stimulus } : {}), time: runTimeText(rep.now), traffic: rep.traffic.map(t => ({ wire: t.wire, link: t.link, from: t.from, to: t.to, bytes: bytes(t) })), spi: rep.spi.map(x => ({ link: x.link, from: x.from, to: x.to, hz: x.hz, mode: x.mode, transfers: x.transfers })), i2c: rep.i2c.map(x => ({ link: x.link, from: x.from, to: x.to, hz: x.hz, transfers: x.transfers })), regs: rep.regs.map(x => ({ link: x.link, map: x.map, accesses: x.accesses.map(({ text, ...y }) => y) })), terminals: rep.terminals, ...(rep.mqtt ? { mqtt: rep.mqtt } : {}), ...(Object.keys(rep.circuits).length ? { circuits: rep.circuits } : {}), warnings: [...said, ...rep.warnings], errors: rep.errors, ...(stimulus?.expect?.length ? { assertions: { passed: rep.asserts.filter(a => a.ok).map(a => a.text), failed: rep.asserts.filter(a => !a.ok).map(a => a.text) } } : {}), vcd, ...(ids ? { nodes: sys.nodes.map(n => n.id) } : {}), ...(shown ? { boards: shown } : {}) },
     untrusted: 'the System\'s names and the bytes its nodes sent' };
 }
 

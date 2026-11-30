@@ -76,8 +76,10 @@ export function mountSystemSim(host, opts) {
       t.kind === 'uart' ? h('div', { class: 'sys-wire-text' }, bytesText(t.bytes.slice(-SHOWN))) : null,
       t.kind === 'uart' ? h('div', { class: 'sys-wire-bytes' }, ...t.bytes.slice(-SHOWN).map(b => h('span', { class: `sys-byte${b.error ? ' err' : ''}`, title: `${usText(b.t)}${b.error ? `: a ${b.error} error` : ''}` }, byteText(b.byte)))) : null)));
     // (the nodes' errors and warnings, each once, wherever the rebuilt lists have them, #6248; then the decoders' once each)
-    const lines = [...rep.errors.map(e => ['ERROR', e, 'error']), ...rep.warnings.filter(w => !rep.traffic.some(t => t.decoded.includes(w))).map(w => ['WARNING', w, 'warn'])];
-    for (const [tag, text, level] of unsaid(lines, said)) say(`${tag}: ${NAME()}: ${text}`, level);
+    // (the stimulus's assertions in the order they were checked, #6555: one that did not hold an ERROR, not twice)
+    const asserts = rep.asserts || [];
+    const lines = [...rep.errors.filter(e => !asserts.some(a => a.text === e)).map(e => ['ERROR', e, 'error']), ...rep.warnings.filter(w => !rep.traffic.some(t => t.decoded.includes(w))).map(w => ['WARNING', w, 'warn']), ...asserts.map(a => (a.ok ? ['', a.text, 'info'] : ['ERROR', a.text, 'error']))];
+    for (const [tag, text, level] of unsaid(lines, said)) say(`${tag ? `${tag}: ` : ''}${NAME()}: ${text}`, level);
     for (const w of rep.traffic.flatMap(t => t.decoded)) if (!saidDecoded.has(w)) { saidDecoded.add(w); say(`WARNING: ${NAME()}: ${w}`, 'warn'); }
   }
 
