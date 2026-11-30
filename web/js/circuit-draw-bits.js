@@ -3,9 +3,10 @@
 // A part package's interactive bits drawn on its body (#6394, phase 3; core/part-bits.js): each at its place (in steps
 // of the grid from pin 1), as the library's parts are drawn and with their looks (web/css/circuit-editor.css): an LED
 // lit or not in its colour, a display's segments, a switch's lever (a click while trying it: data-input switch, or dip
-// and its lever for one of several), a button's cap (held while the mouse is down). Drawn unturned: the part's group
-// turns them with it.
+// and its lever for one of several), a button's cap (held while the mouse is down), a text display's text for its pins'
+// levels (#6503: its first text while not trying it; shown as text). Drawn unturned: the part's group turns them with it.
 import { sv } from './dom.js';
+import { bitText } from '/core/part-text.js';
 
 const P = 20;
 const px = (v) => v * P;
@@ -17,7 +18,7 @@ const state = (s) => (s === 'on' ? ' lit' : s === 'x' ? ' unknown' : '');
  * A part package's bits drawn into g: `d` its description (d.pkgBits), `p` the part (its place), `lamps` its lamps'
  * states (one, or a list: 'on', 'off', 'x'; none while not trying it), `ins` its inputs' levels (one, or a list).
  */
-export function drawPkgBits(g, p, d, { lamps = null, ins = null } = {}) {
+export function drawPkgBits(g, p, d, { lamps = null, ins = null, level = null } = {}) {
   const ls = lamps == null ? [] : Array.isArray(lamps) ? lamps : [lamps];
   const is = ins == null ? [] : Array.isArray(ins) ? ins : [ins];
   const many = (d.inputs?.length ?? 0) > 1;
@@ -32,6 +33,11 @@ export function drawPkgBits(g, p, d, { lamps = null, ins = null } = {}) {
       lamp += 7;
       if (b.dp) cell.append(sv('circle', { cx: x + P * 0.95, cy: y + P * 1.4, r: 2, class: `circ-seg circ-led-red${state(ls[lamp++])}`, 'data-seg': 'dp' }));
       g.append(cell);
+    } else if (b.kind === 'text') {
+      const text = level ? bitText(b, (name) => level(d.pins.find((q) => q.name === name).n)) : Object.values(b.texts)[0];
+      const w = P * 0.4 + 7 * Math.max(1, text.length);
+      g.append(sv('rect', { x: x - P * 0.2, y: y - P * 0.45, width: w, height: P * 0.9, rx: 2, class: 'circ-pkg-text-body', 'data-bit': b.name }),
+        sv('text', { x: x - P * 0.2 + w / 2, y: y + 4, 'text-anchor': 'middle', class: `circ-pkg-text${level ? '' : ' idle'}`, 'data-no-i18n': 'true', 'data-text': b.name }, text));
     } else if (b.kind === 'switch') {
       const on = !!is[input];
       g.append(sv('rect', { x: x - P * 0.5, y: y - P * 0.3, width: P, height: P * 0.6, rx: 2, class: 'circ-sw-slot', 'data-input': many ? 'dip' : 'switch', 'data-lever': String(input), 'data-bit': b.name }),

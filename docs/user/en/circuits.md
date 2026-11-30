@@ -131,7 +131,9 @@ shapes only) and its source, author and licence, and its behaviour:
 A package may add **interactive bits** (`"bits"`), at most 16, each at its place on the body (`"at"`: steps of the
 grid from pin 1), bound to its pins with no code: an **LED** (`led`: its anode and cathode pins, its colour), a
 **seven-segment display** (`seg7`: its segments' pins a to g, a dot, its common pin, cathode or anode), a **switch** and
-a **button** (`switch`, `button`: the pin they drive, one of a part drawn only's outputs: 1 while on or pressed). They
+a **button** (`switch`, `button`: the pin they drive, one of a part drawn only's outputs: 1 while on or pressed), a
+**text display** (`text`: one to three pins, and a text of at most 16 characters for each combination of their levels,
+`"texts": { "0": "CLOSED", "1": "OPEN" }`, the first pin first; `?` while one of them is unknown). They
 are the library's own kinds of parts: clicked in Try it and the Board Emulator, lit by their pins, and the circuit's
 inputs and outputs in its HDL (`<label>_<bit>`). A package may also say the **tests** it passes (`"tests"`: at most 256
 steps, each setting inputs and bits, `"set"`, then checking outputs, `"expect"`): they run when it is imported and when

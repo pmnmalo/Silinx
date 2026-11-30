@@ -41,7 +41,7 @@ test('#6394 bits: written back; the library\'s lamps, inputs and sources; the gr
   assert.deepEqual(d.sources, [{ pin: 2, input: 0 }, { pin: 3, input: 1 }]);
   assert.deepEqual(d.lamps, [{ name: 'on', a: 2, k: 1 }, ...'abcdefg'.split('').map((s, i) => ({ name: `d_${s}`, a: 4 + i, k: 11 }))]);
   const B = (bits) => ({ ...BOARD, bits, tests: undefined });
-  refused(B([{ kind: 'buzzer', name: 'x', at: [0, 0] }]), 'bit 1 is not an object whose "kind" is one of led, seg7, switch, button');
+  refused(B([{ kind: 'buzzer', name: 'x', at: [0, 0] }]), 'bit 1 is not an object whose "kind" is one of led, seg7, switch, button, text');
   refused(B([{ kind: 'led', name: 'X', anode: 'S', cathode: 'GND', color: 'red', at: [0, 0] }]), 'bit 1\'s "name" is not 1 to 8 lower-case letters and digits, starting with a letter');
   refused(B([{ kind: 'led', name: 'a', anode: 'S', cathode: 'GND', color: 'pink', at: [0, 0] }]), 'bit a\'s "color" is not one of red, green, yellow, blue, white');
   refused(B([{ kind: 'led', name: 'a', anode: 'S', cathode: 'S', color: 'red', at: [0, 0] }]), 'bit a\'s anode and cathode are one pin');
@@ -135,4 +135,42 @@ test('#6394 a chip\'s LED on its output: lit by its table in the engine', async 
   const sim = createCircuitSim(normalizeCircuit(m));
   sim.run(); sim.run();
   assert.equal(sim.leds().U1, 'on', 'A and B high (C floating, a TTL input: high): its output and its LED lit');
+});
+
+test('#6503 a text display: the text of its pins\' levels, ? while one is unknown; its grammar; in a circuit, shownTexts', async () => {
+  const { shownTexts } = await import('../core/part-bits.js');
+  const { bitText } = await import('../core/part-text.js');
+  const B = (bits) => ({ ...BOARD, bits, tests: undefined });
+  const st = { kind: 'text', name: 'st', pins: ['S', 'B'], texts: { '00': 'IDLE', '10': 'ON', '11': 'BOTH' }, at: [0, -3] };
+  const p = checkPart(B([{ kind: 'switch', name: 'sw', pin: 'S', at: [1, -1] }, { kind: 'button', name: 'go', pin: 'B', at: [2, -1] }, st]));
+  assert.deepEqual(p.bits[2], st);
+  const lv = (o) => (name) => o[name];
+  assert.equal(bitText(st, lv({ S: '1', B: '0' })), 'ON');
+  assert.equal(bitText(st, lv({ S: '0', B: '1' })), '', 'a combination with no text: none');
+  assert.equal(bitText(st, lv({ S: 'Z', B: '0' })), '?');
+  assert.equal(bitText(st, lv({ S: 'X', B: '0' })), '?');
+  refused(B([{ ...st, pins: [] }]), 'bit st\'s "pins" is not a list of 1 to 3 pins\' names');
+  refused(B([{ ...st, pins: ['S', 'S'] }]), 'bit st\'s pins are not each a pin of its own');
+  refused(B([{ ...st, texts: {} }]), 'bit st\'s "texts" is not an object of its pins\' levels and their texts');
+  refused(B([{ ...st, texts: { 1: 'x' } }]), 'bit st\'s "texts" has "1", not the levels of its 2 pin(s) (0 and 1)');
+  refused(B([{ ...st, texts: { '00': 'x'.repeat(17) } }]), 'bit st\'s text for 00 is not a text of 1 to 16 characters on one line');
+  refused(B([{ ...st, texts: { '00': 'a\nb' } }]), 'bit st\'s text for 00 is not a text of 1 to 16 characters on one line');
+  refused(B([{ ...st, texts: { '00': 'evil\u202egnp' } }]), 'bit st\'s text for 00 is not a text of 1 to 16 characters on one line');
+  refused(B([{ ...st, color: 'red' }]), 'bit st has "color", which a part may not have');
+  // a name that is HTML: a text, kept as written
+  assert.equal(checkPart(B([{ ...st, texts: { '00': '<b onclick=x>' } }])).bits[0].texts['00'], '<b onclick=x>');
+  // in a circuit: its text follows the switch
+  const path = 'parts/board.silinx-part.json';
+  await useProjectParts(store({ [path]: partFile(p).text }), 'p');
+  const m = newCircuit('tx', 'vhdl', { breadboard: false });
+  m.parts.push({ id: 'M1', type: path, x: 0, y: 0 }, { id: 'P1', type: 'supply', x: -10, y: 0 });
+  m.wires.push({ id: 'w1', points: [[-10, 1], [0, 0]] });   // (its GND, pin 1, on the supply's −)
+  const c = normalizeCircuit(m), sim = createCircuitSim(c);
+  sim.run();
+  const shown = () => shownTexts(c.parts, partDef, (id, n) => sim.pin(id, n));
+  assert.deepEqual(shown(), { 'M1.st': 'IDLE' });
+  sim.set('M1', true, 0); sim.run();
+  assert.deepEqual(shown(), { 'M1.st': 'ON' });
+  sim.set('M1', true, 1); sim.run();
+  assert.deepEqual(shown(), { 'M1.st': 'BOTH' });
 });

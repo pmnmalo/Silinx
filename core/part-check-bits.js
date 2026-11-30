@@ -8,14 +8,20 @@
 //     { "kind": "led", "name": "pwr", "anode": "OUT", "cathode": "GND", "color": "red", "at": [1, -1] },
 //     { "kind": "seg7", "name": "d", "segments": ["SA", "SB", "SC", "SD", "SE", "SF", "SG"], "dp": "DP", "common": "COM", "type": "cathode", "at": [2, -1] },
 //     { "kind": "switch", "name": "s", "pin": "OUT", "at": [0, -1] },     a level: the pin 1 while on, 0 while off
-//     { "kind": "button", "name": "b", "pin": "OUT", "at": [0, -1] } ]   momentary: the pin 1 while pressed
+//     { "kind": "button", "name": "b", "pin": "OUT", "at": [0, -1] },     momentary: the pin 1 while pressed
+//     { "kind": "text", "name": "st", "pins": ["OPEN"], "texts": { "0": "CLOSED", "1": "OPEN" }, "at": [0, -2] } ]
+//                                                                        the text of its pins' levels (#6503)
 //   "tests": [{ "set": { "A": "1", "B": "0" }, "expect": { "Y": "1" } }, …]   steps, one after another (a clock's too)
 // An LED or a display reads its pins (lit while its anode is 1 and its cathode 0); a switch or a button drives its pin,
 // one of the part's outputs, so a part drawn only (a chip's outputs are its behaviour's). At most 16 bits and 256 test
 // steps; a bit's place (at) in steps of the 0.1-inch grid from pin 1, as its pins. No Node or DOM API.
 
 const BIT_LIMITS = Object.freeze({ bits: 16, tests: 256 });
-const BIT_KINDS = ['led', 'seg7', 'switch', 'button'];
+const BIT_KINDS = ['led', 'seg7', 'switch', 'button', 'text'];
+const TEXT_MAX = 16;
+// (a text shown on one line: no control, line or paragraph separator, nor a direction override)
+// eslint-disable-next-line no-control-regex
+const UNSAFE = /[\u0000-\u001f\u007f-\u009f\u2028\u2029\u202a-\u202e\u2066-\u2069]/;
 const COLORS = ['red', 'green', 'yellow', 'blue', 'white'];
 const NAME = /^[a-z][a-z0-9]{0,7}$/;
 
@@ -64,6 +70,21 @@ export function bitsOf(list, pins, drawn) {
       if (new Set([...segs, ...(dp ? [dp] : []), common]).size !== segs.length + (dp ? 1 : 0) + 1) fail(`bit ${b.name}'s segments and common are not each a pin of its own`);
       if (b.type !== 'cathode' && b.type !== 'anode') fail(`bit ${b.name}'s "type" is not cathode or anode (its common)`);
       return { kind: 'seg7', name: b.name, segments: segs, ...(dp ? { dp } : {}), common, type: b.type, at };
+    }
+    if (b.kind === 'text') {
+      // (a text display, #6503: the text of its pins' levels, the first pin's first; one line each, shown as text)
+      only(b, ['kind', 'name', 'pins', 'texts', 'at'], `bit ${b.name}`);
+      if (!Array.isArray(b.pins) || !b.pins.length || b.pins.length > 3) fail(`bit ${b.name}'s "pins" is not a list of 1 to 3 pins' names`);
+      const ps = b.pins.map((x, k) => pinOf(pins, x, `bit ${b.name}'s pin ${k + 1}`).name);
+      if (new Set(ps).size !== ps.length) fail(`bit ${b.name}'s pins are not each a pin of its own`);
+      if (!plainObject(b.texts) || !Object.keys(b.texts).length) fail(`bit ${b.name}'s "texts" is not an object of its pins' levels and their texts`);
+      const KEY = new RegExp(`^[01]{${ps.length}}$`), texts = {};
+      for (const [k, v] of Object.entries(b.texts)) {
+        if (!KEY.test(k)) fail(`bit ${b.name}'s "texts" has "${k.slice(0, 8)}", not the levels of its ${ps.length} pin(s) (0 and 1)`);
+        if (typeof v !== 'string' || !v.trim() || v.length > TEXT_MAX || UNSAFE.test(v)) fail(`bit ${b.name}'s text for ${k} is not a text of 1 to ${TEXT_MAX} characters on one line`);
+        texts[k] = v;
+      }
+      return { kind: 'text', name: b.name, pins: ps, texts, at };
     }
     only(b, ['kind', 'name', 'pin', 'at'], `bit ${b.name}`);
     const p = pinOf(pins, b.pin, `bit ${b.name}'s pin`);

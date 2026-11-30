@@ -141,6 +141,10 @@
 .circuit-editor .circ-lib-part:hover { background: color-mix(in srgb, var(--asm-accent) 12%, transparent); }
 .circuit-editor .circ-lib-part.active { background: var(--asm-accent); color: #fff; }
 .circuit-editor .circ-lib-part .nm { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* a part package's text display (#6503): a small dark screen, its text lit; dim while not trying it */
+.circuit-editor .circ-pkg-text-body { fill: #10261a; stroke: var(--circ-plastic-edge); }
+.circuit-editor .circ-pkg-text { fill: #7dfca0; font: bold 11px var(--mono); pointer-events: none; }
+.circuit-editor .circ-pkg-text.idle { opacity: .45; }
 /* a part package's row (#6394): its ⋮ menu beside it, shown on hover or focus, clear of an overlay scrollbar */
 .circuit-editor .circ-pkg-row { display: flex; align-items: center; }
 .circuit-editor .circ-pkg-row > .circ-lib-part { flex: 1; min-width: 0; }
