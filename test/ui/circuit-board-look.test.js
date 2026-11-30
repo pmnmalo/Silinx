@@ -95,3 +95,27 @@ uiTest('#5366 Circuit editor: the boards drawn as the emulators draw them, their
   assert.deepEqual((await warnings(page)).map((l) => l.replace('WARNING:Circuit - "src/boards.circ.json": ', 'WARNING: ')).filter((l) => !said.includes(l)), [], 'no other since');
   assert.deepEqual(page.console.filter((c) => c.type === 'error' || c.type === 'warning' || c.type === 'warn').map((c) => c.text), []);
 }, { timeout: 180000 });
+
+// #6568: the Explorer 16/32's drawing, whose colours are CSS variables, has them in the circuit too (they were the
+// System Emulator's alone: its board all black), its board's own colours in light and dark, as the emulator's
+uiTest('#6568 the Explorer 16/32 in a circuit: its PCB, its edge, its silkscreen and its LCD the emulator\'s colours, in light and dark', E, async (page) => {
+  await makeProject(env, { name: 'CircExplorer', top: '', files: { 'src/ex.circ.json': JSON.stringify({ ...newCircuit('ex'), parts: [{ id: 'X1', type: 'explorer-1632', x: 0, y: 0 }], wires: [] }, null, 2) } });
+  await page.setViewport(1440, 900);
+  await page.openProject('CircExplorer');
+  await page.eval(() => window.SilinxApp.openFile('src/ex.circ.json'));
+  await page.waitFor((ed) => document.querySelector(`${ed} [data-id=X1] .circ-board-art svg`), [ED], { what: 'the Explorer drawn' });
+  // (its PCB: the drawing's first rectangle; its silkscreen's EXPLORER 16/32; a rectangle of each colour of the LCD)
+  const colours = () => page.eval((ed) => {
+    const a = document.querySelector(`${ed} [data-id=X1] .circ-board-art`), cs = (e) => getComputedStyle(e);
+    const pcb = a.querySelector('svg rect'), name = [...a.querySelectorAll('text')].find((t) => t.textContent === 'EXPLORER 16/32');
+    const fills = new Set([...a.querySelectorAll('svg rect')].map((r) => cs(r).fill));
+    return { pcb: cs(pcb).fill, edge: cs(pcb).stroke, silk: cs(name).fill, lcd: fills.has('rgb(198, 205, 189)'), frame: fills.has('rgb(38, 49, 92)'), black: fills.has('rgb(21, 21, 21)') };
+  }, ED);
+  const want = { pcb: 'rgb(42, 122, 63)', edge: 'rgb(27, 90, 43)', silk: 'rgb(242, 245, 239)', lcd: true, frame: true, black: true };
+  for (const theme of ['light', 'dark']) {
+    await page.eval(async (t) => (await import('/js/silinx.js')).setTheme(t), theme);
+    assert.deepEqual(await colours(), want, theme);
+  }
+  await page.eval(async () => (await import('/js/silinx.js')).setTheme('light'));
+  assert.deepEqual(page.console.filter((c) => c.type === 'error' || c.type === 'warning' || c.type === 'warn').map((c) => c.text), []);
+}, { timeout: 120000 });
