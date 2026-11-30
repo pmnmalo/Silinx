@@ -10,6 +10,7 @@ import { shownDiag } from './design-only.js';
 import { isTrusted, refusedProject } from '/core/trust.js';
 import { needsWinUsb, WINUSB_GUIDE } from '/core/webusb-support.js';
 import { severityOf } from '/core/log-severity.js';
+import { escRegExp } from '/core/escape.js';
 import { lineMessage, entryOf, messageTime } from '/core/message.js';
 import { messagePaths } from '/core/message-location.js';
 import { lineSource, isShown, shownSourcesNow, showCommandLines } from './messages.js';
@@ -337,7 +338,7 @@ function actionButton(d) {
 // (the tabs list the entries of the sources the console's filter shows, #4749: an entry of the console's lines its
 // line's source; the checks' and the editors' entries, of no source, always)
 // a run's message as its editor says it on its line: without the file and line its text starts with (its console's line's)
-const atLine = d => (d.inText ? { ...d, message: d.message.replace(new RegExp(`^${d.file.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}:${d.line}(?::\\d+)?:\\s*`), '') } : d);
+const atLine = d => (d.inText ? { ...d, message: d.message.replace(new RegExp(`^${escRegExp(d.file)}:${d.line}(?::\\d+)?:\\s*`), '') } : d);
 export function renderDiagnostics({ quiet = false } = {}) {
   const diags = procState.diags;
   // (a run's messages by file and line, Compile Firmware's, a synthesis's: on their lines in the open editors, #6465)
