@@ -13,7 +13,7 @@ import * as P from './projects.js';
 import { createJob, getJob, capture, runCommand } from './jobs.js';
 import { loadConfig, which } from './toolchain.js';
 import { projectSystem } from '../core/project-system.js';
-import { isSystemFile, readSystem, writeSystem } from '../core/system-doc.js';
+import { systemFileOf, readSystem, writeSystem } from '../core/system-doc.js';
 import { changeNode } from '../core/system-edit.js';
 import { buildNodeSketch } from '../core/avr-sketch-build.js';
 import { AVR_GCC_NAME } from '../core/avr-gcc-pin.js';
@@ -85,7 +85,7 @@ async function systemOf(name) {
   // a PIC24's by XC16 too, #5482)
   if (!isTrusted(pj)) throw new P.HttpError(403, untrustedMessage(name, 'arduino-cli', pj));
   const files = await P.fileTree(name);
-  const file = files.find(isSystemFile);
+  const file = systemFileOf(files);
   const text = file ? await P.readFile(name, file).catch(() => '') : '';
   const r = projectSystem(pj, { files, texts: file ? { [file]: text } : {} });
   if (r.error) throw new P.HttpError(400, `${r.system}: ${r.error}`);
@@ -178,7 +178,7 @@ export async function setMadeFirmwares(j, name, sys, made) {
   const unset = made.filter(m => m.set);
   if (!unset.length || !sys.file || j.cancelled) return;
   // (read again: the document as it is now, an edit during the compile kept)
-  let m = readSystem(await P.readFile(name, sys.file).catch(() => sys.text)).system;
+  let m = readSystem(await P.readFile(name, sys.file).catch(() => sys.text), { path: sys.file }).system;
   for (const u of m ? unset : []) { const r = changeNode(m, u.node, { firmware: u.hex }); if (!r.error) m = r.system; }
   if (m) {
     await P.writeFile(name, sys.file, writeSystem(m));

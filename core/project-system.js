@@ -6,7 +6,7 @@
 // (kind design: drawings simulated, no board) its top module. core/project-nodes.js reads its nodes from here.
 // Isomorphic module (browser + Node).
 import { isDesignOnly, isSystemProject } from './project-kind.js';
-import { SYSTEM_FORMAT, SYSTEM_VERSION, isSystemFile, readSystem } from './system-doc.js';
+import { SYSTEM_FORMAT, SYSTEM_VERSION, isSystemFile, systemFileOf, readSystem } from './system-doc.js';
 import { resolveBoard } from './devices.js';
 import { baseLang } from './system-layout.js';
 
@@ -38,8 +38,11 @@ export function projectSystem(pj, { files = [], texts = {} } = {}) {
     return { model: { format: SYSTEM_FORMAT, version: SYSTEM_VERSION, name: String(p.name ?? 'system'), nodes: [implicitNode(p)], links: [] },
       implicit: true, system: null, error: null };
   }
-  const system = files.find(isSystemFile) || null;
+  const system = systemFileOf(files) || null;
   if (!system) return { model: null, implicit: false, system: null, error: null };
-  const r = readSystem(texts[system] ?? '');
-  return r.error ? { model: null, implicit: false, system, error: r.error } : { model: r.system, implicit: false, system, error: null };
+  const r = readSystem(texts[system] ?? '', { path: system });
+  if (r.error) return { model: null, implicit: false, system, error: r.error };
+  // (a bench-only project's System, its bench's, #6433: named as a new System project's document, after the project)
+  const model = isSystemFile(system) ? r.system : { ...r.system, name: String(p.name ?? r.system.name).replace(/\W/g, '_') };
+  return { model, implicit: false, system, error: null };
 }

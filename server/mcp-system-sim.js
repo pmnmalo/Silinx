@@ -4,7 +4,7 @@
 // terminals' text, the warnings, and the System's waves written as a VCD (build/<name>.vcd).
 import * as P from './projects.js';
 import { toolError, projectText, elaborateView } from './mcp-util.js';
-import { readSystem, isSystemFile } from '../core/system-doc.js';
+import { readSystem, isSystemSource } from '../core/system-doc.js';
 import { systemsOn, SYSTEMS_OFF } from '../core/build-channel.js';
 import { prepareSystem, systemReport, runTimeText, systemInputs, systemFromInputs, loadEngines, disposeSystem } from '../core/system-run.js';
 import './rp2040-firmware.js';   // (a Pico's firmware read from the local server's copy, #5494)
@@ -100,8 +100,8 @@ export async function systemRun(name, top, { ms, controls = null } = {}) {
   // (`<file>#a,b`: its nodes a and b alone, #5581; else with controls, Emulate System's: the Emulation Properties' nodes;
   // with none, Simulate System's: the Simulation Properties' nodes, time and stimulus file)
   const [file, only] = String(top).split('#');
-  if (!isSystemFile(file)) throw toolError(`'${file}' is not a System document (.sys.json)`);
-  const r = readSystem(await projectText(name, file, `no System '${file}' in the project '${name}'`));
+  if (!isSystemSource(file)) throw toolError(`'${file}' is not a System document (.sys.json) nor a bench-only project's bench`);
+  const r = readSystem(await projectText(name, file, `no System '${file}' in the project '${name}'`), { path: file });
   if (r.error) throw toolError(`${file}: ${r.error}`);
   const pj = await P.readProject(name), set = controls ? null : simulateSettingsOf(pj, r.system);
   ms ??= set?.ms ?? SIMULATE_MS;

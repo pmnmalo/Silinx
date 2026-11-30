@@ -6,7 +6,7 @@
 // project saved and opened again, each line in the console (a loss a WARNING). A version is kept first (#5740: its label).
 import { MODES, modeById, modeOf, modeOn } from '/core/project-mode.js';
 import { modeChange, modeChangeText, relinked } from '/core/mode-change.js';
-import { isSystemFile, readSystem } from '/core/system-doc.js';
+import { systemFileOf, readSystem } from '/core/system-doc.js';
 import { VIEW_RE } from '/core/view-hdl.js';
 import { SYSTEMS_OFF } from '/core/build-channel.js';
 import { art } from './project-kind-step.js';
@@ -23,7 +23,7 @@ import { appLog } from './console.js';
 async function context() {
   const tree = (await api.project(S.project.name).catch(() => null))?.fileTree ?? filesState.fileTree;
   const files = (tree || []).filter(f => !/^build\//.test(f));
-  const sys = files.find(isSystemFile);
+  const sys = systemFileOf(files);
   const texts = sys ? { [sys]: await api.readFile(S.project.name, sys).catch(() => '') } : {};
   return { files, texts, generated: Object.keys(designState.hdlToSch || {}) };
 }

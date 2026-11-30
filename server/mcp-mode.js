@@ -9,7 +9,7 @@ import * as P from './projects.js';
 import { toolError, readProject, boardDevice } from './mcp-util.js';
 import { modeOf } from '../core/project-mode.js';
 import { modeChange, modeChangeText, confirmText, relinked } from '../core/mode-change.js';
-import { isSystemFile } from '../core/system-doc.js';
+import { systemFileOf } from '../core/system-doc.js';
 import { VIEW_RE } from '../core/view-hdl.js';
 import { generatedFiles } from './mcp-design-only.js';
 import { fixMissingTops } from './mcp-sources.js';
@@ -19,7 +19,7 @@ import { fixMissingTops } from './mcp-sources.js';
 async function changeMode(name, to, { board, variant, keep, confirm = false } = {}) {
   const pj = await readProject(name);
   const files = (await P.fileTree(name)).filter(f => !/^build\//.test(f));
-  const system = files.find(isSystemFile);
+  const system = systemFileOf(files);
   const texts = system ? { [system]: await P.readFile(name, system).catch(() => '') } : {};
   let device = null, ext = '.ucf';
   if (board || variant) {

@@ -21,7 +21,7 @@ import { mcuBoard } from '../core/system-doc.js';
 import { flowFiles } from '../core/flow-files.js';
 import { topRefusal } from '../core/project-entries.js';
 import { makeSystemTop, makeNodeTop } from './mcp-system-top.js';
-import { isSystemFile, BENCH_PATH } from '../core/system-doc.js';
+import { isSystemFile, systemFileOf, BENCH_PATH } from '../core/system-doc.js';
 import { projectNodes } from '../core/project-nodes.js';
 import { projectAssemblies } from '../core/project-assembly.js';
 import { projectSystem } from '../core/project-system.js';
@@ -73,7 +73,7 @@ const PROFILE_SHORT = { logic: 'drawings, no board, no HDL', fpga: 'the default'
 // (core/project-nodes.js, #5414): its System document's text read; each node as project_info says it
 async function systemOf(name, pj) {
   const files = (await P.fileTree(name)).filter(f => !/^build\//.test(f));
-  const system = isSystemProject(pj) ? files.find(isSystemFile) : null;
+  const system = isSystemProject(pj) ? systemFileOf(files) : null;
   const texts = system ? { [system]: await P.readFile(name, system).catch(() => '') } : {};
   const nodes = projectNodes(pj, { files, texts }).nodes;
   // (its assemblies, #6314: its circuit nodes' circuits read, those holding boards)

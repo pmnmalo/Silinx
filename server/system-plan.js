@@ -7,7 +7,7 @@ import fs from 'node:fs/promises';
 import crypto from 'node:crypto';
 import * as P from './projects.js';
 import { projectSystem } from '../core/project-system.js';
-import { isSystemFile } from '../core/system-doc.js';
+import { systemFileOf } from '../core/system-doc.js';
 import { buildRecord, systemBuildPlan } from '../core/system-plan.js';
 import { withNodePins } from '../core/system-constraints.js';
 import { constraintsTexts } from './system-constraints.js';
@@ -45,7 +45,7 @@ async function readRecord(name, node) {
 export async function projectSystemOf(name) {
   const pj = await P.readProject(name);
   const files = await P.fileTree(name);
-  const file = files.find(isSystemFile);
+  const file = systemFileOf(files);
   const text = file ? await P.readFile(name, file).catch(() => '') : '';
   const r = projectSystem(pj, { files, texts: file ? { [file]: text } : {} });
   if (r.error) throw new P.HttpError(400, `${r.system}: ${r.error}`);

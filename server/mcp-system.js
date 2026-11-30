@@ -4,7 +4,7 @@
 // nodes, interfaces and links edited as the System editor does (core/system-edit.js, #4700), then checked.
 import * as P from './projects.js';
 import { toolError, STR, PROJECT, projectText, readProject, elaborateView } from './mcp-util.js';
-import { readSystem, writeSystem, isSystemFile } from '../core/system-doc.js';
+import { readSystem, writeSystem, isSystemFile, isSystemSource, BENCH_ONLY_EDIT } from '../core/system-doc.js';
 import { systemsOn, SYSTEMS_OFF } from '../core/build-channel.js';
 import { editSystem, describeSystem, EDIT_ACTIONS } from '../core/system-edit.js';
 import { systemRuleProfile } from '../core/project-profile.js';
@@ -56,7 +56,7 @@ async function projectModules(name, sys) {
 // a System's Check (its text, `file` its path in the project `name`): { lines, errors, warnings: { message, item }, wires,
 // ports (each node's typed ports, #5485) }
 async function checkSystemFile(name, file, text) {
-  const r = readSystem(text);
+  const r = readSystem(text, { path: file });
   if (r.error) throw toolError(`${file}: ${r.error}`);
   await readProject(name);
   const files = await P.fileTree(name);
@@ -82,9 +82,9 @@ async function pinsToFiles(name, sys, said) {
 // a System document of the project read: { text, system }, or the tool's error (not a System, unreadable)
 async function readSystemFile(name, file) {
   if (!systemsOn()) throw toolError(SYSTEMS_OFF);   // (Systems not in a release yet, #5202)
-  if (!isSystemFile(file)) throw toolError(`'${file}' is not a System document (.sys.json)`);
+  if (!isSystemSource(file)) throw toolError(`'${file}' is not a System document (.sys.json) nor a bench-only project's bench`);
   const text = await projectText(name, file, `no System '${file}' in the project '${name}'`);
-  const r = readSystem(text);
+  const r = readSystem(text, { path: file });
   if (r.error) throw toolError(`${file}: ${r.error}`);
   return { text, system: r.system };
 }
@@ -104,6 +104,8 @@ export const SYSTEM_TOOLS = [
       delete_folders: { type: 'boolean' } }, required: ['project', 'file', 'edits'], additionalProperties: false },
     annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: false },
     async run({ project: name, file, edits, delete_folders: deleteFolders = false }) {
+      // (a bench-only project's System is its bench's, #6433: its nodes are its parts, edited there)
+      if (!isSystemFile(file) && isSystemSource(file)) throw toolError(`${file}: ${BENCH_ONLY_EDIT}`);
       let { system, text: read } = await readSystemFile(name, file);
       const profile = systemRuleProfile(await readProject(name));   // (a node kind its profile does not allow refused, #5910)
       const before = system, renames = [];

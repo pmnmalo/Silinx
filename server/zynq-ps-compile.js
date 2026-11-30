@@ -13,7 +13,7 @@ import path from 'node:path';
 import * as P from './projects.js';
 import { createJob, getJob, capture, runCommand } from './jobs.js';
 import { loadConfig, which } from './toolchain.js';
-import { isSystemFile } from '../core/system-doc.js';
+import { systemFileOf } from '../core/system-doc.js';
 import { ARM_GCC_IMAGE, PS_LINKER_SCRIPT, PS_STARTUP, psBuildDir, psCommand, psDoneLine, psElf, psFileOf, psMessages, psNodeOfProject, psProgram, psScript, psStartLine } from '../core/zynq-ps-compile.js';
 import { localImage, runInImage, runInLocalImage } from './image-remote.js';
 
@@ -76,7 +76,7 @@ export async function detectArmGcc(cfg = null, opts = {}) {
 export async function psNodeOf(name, node, tool = GCC) {
   const pj = await P.readProject(name);
   const files = await P.fileTree(name);
-  const file = files.find(isSystemFile);
+  const file = systemFileOf(files);
   const text = file ? await P.readFile(name, file).catch(() => '') : '';
   const r = psNodeOfProject(name, pj, files, file ? { [file]: text } : {}, node, tool);
   if (r.error) throw new P.HttpError(r.status, r.error);

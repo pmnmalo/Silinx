@@ -5,7 +5,7 @@
 // alone, its starter firmware opened; or, from one of its type's examples (#5874: core/examples.js PROCESSOR_EXAMPLES), that
 // example on the board chosen, its program opened.
 import { PROCESSOR_BOARDS, boardType, boardsOfType, isProcessorBoard, processorProject, processorProjectText, processorNodeId, processorNodeOf, starterFiles, exampleOnBoard, processorExampleText } from '/core/processor-board.js';
-import { isSystemFile, mcuBoard, readSystem } from '/core/system-doc.js';
+import { systemFileOf, mcuBoard, readSystem } from '/core/system-doc.js';
 import { RUNTIME_NAMES } from '/core/rp2040-firmware.js';
 import { systemsOn } from '/core/build-channel.js';
 import { api } from './api.js';
@@ -65,7 +65,7 @@ async function createFromExample(name, board, template) {
   await api.createProject({ name, template });
   const pj = await api.project(name), files = pj.fileTree || [];
   delete pj.fileTree;
-  const sys = files.find(isSystemFile);
+  const sys = systemFileOf(files);
   const r = exampleOnBoard(pj, { path: sys, text: await api.readFile(name, sys) }, board);
   if (r.error) throw new Error(r.error);
   for (const w of r.writes) await api.writeFile(name, w.path, w.text);

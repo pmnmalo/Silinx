@@ -13,7 +13,7 @@ import { NAME_RE, sourceBase, fileNameRefusal, newSourceRefusal, sourceLocation 
 import { CIRCUIT_TEMPLATES } from '../core/circuit-templates.js';
 import { FSM_TEMPLATES } from '../core/chart-templates.js';
 import { projectSystem } from '../core/project-system.js';
-import { isSystemFile } from '../core/system-doc.js';
+import { systemFileOf } from '../core/system-doc.js';
 import { nodeOfPath } from '../core/system-layout.js';
 import { deviceKind, devicePlace, sourceTypeRefusal, sourceExtOf } from '../core/source-types.js';
 import { isDesignOnly } from '../core/project-kind.js';
@@ -25,7 +25,7 @@ import { hdlLanguageOf } from '../core/preferred-language.js';
  *  node's folder), kind (its kind of device), device (an FPGA's: silinx.json's, a System node's board's, #6096) }. New
  *  Source's and Import Source's. */
 export async function sourceDevice(name, pj, { node = null, dir = 'src', location = null } = {}) {
-  const files = await P.fileTree(name), doc = files.find(isSystemFile);
+  const files = await P.fileTree(name), doc = systemFileOf(files);
   const texts = doc ? { [doc]: await P.readFile(name, doc).catch(() => '') } : {};
   const { model, implicit } = projectSystem(pj, { files, texts });
   if (!model || implicit) {

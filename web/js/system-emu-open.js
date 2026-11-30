@@ -59,7 +59,7 @@ export async function openSystemEmulator(path, model = null, { nodes = null, mod
   let sys = model?.();
   if (!sys) {
     let r;
-    try { r = readSystem(await api.readFile(pj, path)); } catch (e) { logError(`cannot emulate ${path}: ${e.message}`); return; }
+    try { r = readSystem(await api.readFile(pj, path), { path }); } catch (e) { logError(`cannot emulate ${path}: ${e.message}`); return; }
     if (r.error) { logError(`cannot emulate ${path}: ${r.error}`); return; }
     sys = r.system;
   }

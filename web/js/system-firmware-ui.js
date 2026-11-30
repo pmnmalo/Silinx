@@ -70,7 +70,7 @@ export async function runNodeFirmware(node, file, board = null) {
 // the node `id` of the System `file` and its program in the browser edition: { node, sys, asm } (its .asm, #5933) or
 // { node, sys, sketch } (its sketch, #5934), { node, sys, pic } (a PIC24's assembly, #5932), { error }, or null (none)
 async function browserProgram(id, file) {
-  const sys = readSystem(await api.readFile(S.project.name, file).catch(() => '')).system;
+  const sys = readSystem(await api.readFile(S.project.name, file).catch(() => ''), { path: file }).system;
   const node = sys?.nodes?.find(n => n.id === id);
   if (!node) return null;
   const files = filesState.diskTree || [];
