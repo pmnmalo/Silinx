@@ -111,6 +111,14 @@ export async function ucfDiagnostics(text, file, target = null) {
   return constraintsFileDiagnostics(file, text, { top: pj.top || null, ports, lang, device: pj.device, board: projectBoard(pj), iostandards });
 }
 
+/** A System's FPGA node's target for the constraints file `path`, as Check Constraints and the MCP's check it: { top,
+ *  board, device }, or null (not a node's file); its module (core/system-constraints.js) loaded on first use (#6476). */
+export async function constraintsTargetOf(path) {
+  const [{ nodeConstraintsTarget }, { projectSystem }] = await Promise.all([import('/core/system-constraints.js'), import('/core/project-system.js')]);
+  const { model, implicit } = projectSystem(S.project, { files: filesState.fileTree || [], texts: designState.viewTexts || {} });
+  return implicit ? null : nodeConstraintsTarget(model, path);
+}
+
 // (constraintsData's last: made again when the design, the top, the board or the device changed)
 let lastData = null;
 /** What a constraints file names, as its check reads it: { ports (the top's, ucfPort's), resources (its board's),
