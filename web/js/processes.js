@@ -88,7 +88,7 @@ function processDefs(sel, view) {
   return defs.some(p => p.id === 'summary') ? defs : [SUMMARY_PROC, ...defs.filter(p => p.id !== 'none')];
 }
 // a row's processes that no task's tree shows (#6423): the Silinx interface offers them in the row's menu (a board's
-// Create Assembly, a Zynq's PS program's, an FPGA node's Check Syntax and View RTL Schematic, the System's Implement System;
+// Add Bench, a Zynq's PS program's, an FPGA node's Check Syntax and View RTL Schematic, the System's Implement System;
 // the Design Summary of a System with no FPGA node, whose Implement shows none)
 const MENU_PROCS = new Set(['node-shield', 'check', 'rtl', 'ps-compile', 'ps-run', 'sys-impl']);
 // (no node with a module to implement: its Implement shows no Design Summary)

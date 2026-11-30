@@ -259,7 +259,7 @@ tablet and a phone, and the teacher's tools (guided labs, links, VS Code, mergin
 
 ## Circuits
 
-- **Digital circuits** (*Add Source ▸ Digital Electronic Circuit*, its wizard's typical assemblies; a new project's top, [docs/CIRCUITS.md](circuits.md)): real ICs (74LS gates, open collector
+- **Digital circuits** (*Add Source ▸ Digital Electronic Circuit*, its wizard's typical setups; a new project's top, [docs/CIRCUITS.md](circuits.md)): real ICs (74LS gates, open collector
   ones too, and 4000 gates; the MSI ICs, 7447 / 7448, 74138 / 74139, 74151 / 74153 / 74157, 7483 / 74283, 7485; the
   sequential ones, 7474, 7476, 74112, counters 7490 to 74193 and 4017, shift registers 74164 to 74595, the 4511, #3900:
   their datasheets' pinouts), switches (logic, slide, DIP), push buttons, a clock, pull-ups, LEDs,

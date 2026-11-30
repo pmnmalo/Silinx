@@ -1,7 +1,7 @@
 In short:
 
-- A processor board's Board project with a shield shows what it builds: the Design pane's top row is its Assembly (the
-  shield's circuit, the bench), the board under it and the board's program under the board. A double-click on the board
+- A processor board's Board project with a shield shows what it builds: the Design pane's top row is its Bench (the
+  shield's circuit, #6466), the board under it and the board's program under the board. A double-click on the board
   opens its program, not the System editor.
 
 In detail:

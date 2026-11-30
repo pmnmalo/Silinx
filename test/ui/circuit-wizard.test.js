@@ -41,7 +41,7 @@ uiTest('#4061 the Digital Electronic Circuit Wizard: switches and LEDs, a parame
   await page.dialogButton('Next >');
   await page.waitFor(() => document.querySelector('.dlg-overlay .wiz-main h3')?.textContent === 'Summary', [], { what: 'the summary' });
   assert.match(await page.eval(() => document.querySelector('.dlg-overlay .mw-summary').textContent),
-    /^The wizard will create the digital electronic circuit src\/panel\.circ\.json and open it in the circuit editor\.\n\nModule: panel[^\n]*\nAssembly: Switches and LEDs\nParts: 7 \(0 IC\(s\) · 2 input\(s\) · 3 display\(s\) · 7 wire\(s\)\)$/);
+    /^The wizard will create the digital electronic circuit src\/panel\.circ\.json and open it in the circuit editor\.\n\nModule: panel[^\n]*\nSetup: Switches and LEDs\nParts: 7 \(0 IC\(s\) · 2 input\(s\) · 3 display\(s\) · 7 wire\(s\)\)$/);
   await page.dialogButton('Finish');
   await page.waitNoDialog();
   await page.waitFor((ed) => window.Silinx.active?.id === 'circ:src/panel.circ.json' && document.querySelector(ed), [ED], { what: 'opened' });
@@ -69,7 +69,7 @@ uiTest('#4061 the Digital Electronic Circuit Wizard: switches and LEDs, a parame
   await page.fill('.dlg-overlay .tp-hz', '5');
   await page.dialogButton('Next >');
   await page.waitFor(() => document.querySelector('.dlg-overlay .wiz-main h3')?.textContent === 'Summary', [], { what: 'the summary' });
-  assert.match(await page.eval(() => document.querySelector('.dlg-overlay .mw-summary').textContent), /\nAssembly: Counter with display\nParts: 15 \(2 IC\(s\) · 2 input\(s\) · 1 display\(s\) · 37 wire\(s\)\)$/);
+  assert.match(await page.eval(() => document.querySelector('.dlg-overlay .mw-summary').textContent), /\nSetup: Counter with display\nParts: 15 \(2 IC\(s\) · 2 input\(s\) · 1 display\(s\) · 37 wire\(s\)\)$/);
   await page.dialogButton('Finish');
   await page.waitNoDialog();
   await page.waitFor((ed) => window.Silinx.active?.id === 'circ:src/count.circ.json' && document.querySelector(ed), [ED], { what: 'opened' });

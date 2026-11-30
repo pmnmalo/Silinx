@@ -73,22 +73,22 @@ test('#5416 project_info\'s system: a System project\'s document, an FPGA projec
   assert.equal(sx.data.system, null);
 });
 
-test('#6314 project_info\'s assemblies: a circuit holding boards, the devices on it; a line of them; none for the others', async () => {
+test('#6314 project_info\'s benches (#6466): a circuit holding boards, the devices on it; a line of them; none for the others', async () => {
   await P.createProject({ name: 'ca', template: 'clock-arduino' });
   const ca = await call('project_info', { project: 'ca' });
-  assert.deepEqual(ca.data.assemblies, [{ node: 'shield', circuit: 'shield/shield.circ.json', devices: ['uno'] }]);
-  assert.ok(ca.text.split('\n').includes('  assemblies: shield/shield.circ.json (shield): uno'), ca.text);
+  assert.deepEqual(ca.data.benches, [{ node: 'shield', circuit: 'shield/shield.circ.json', devices: ['uno'] }]);
+  assert.ok(ca.text.split('\n').includes('  benches: shield/shield.circ.json (shield): uno'), ca.text);
   await P.createProject({ name: 'ap', template: 'adc-pmod' });
   const ap = await call('project_info', { project: 'ap' });
-  assert.deepEqual(ap.data.assemblies, [{ node: 'bench', circuit: 'bench/bench.circ.json', devices: ['fpga'] }]);
+  assert.deepEqual(ap.data.benches, [{ node: 'bench', circuit: 'bench/bench.circ.json', devices: ['fpga'] }]);
   // (uart-avr on its bench, #6328: its two boards)
   const ua = await call('project_info', { project: 'ua' });
-  assert.deepEqual(ua.data.assemblies, [{ node: 'bench', circuit: 'bench/bench.circ.json', devices: ['uno', 'fpga'] }]);
-  assert.ok(ua.text.split('\n').includes('  assemblies: bench/bench.circ.json (bench): uno, fpga'), ua.text);
+  assert.deepEqual(ua.data.benches, [{ node: 'bench', circuit: 'bench/bench.circ.json', devices: ['uno', 'fpga'] }]);
+  assert.ok(ua.text.split('\n').includes('  benches: bench/bench.circ.json (bench): uno, fpga'), ua.text);
   // (an FPGA project, a design project: none, no line)
   for (const p of ['bl', 'dl']) {
     const r = await call('project_info', { project: p });
-    assert.deepEqual(r.data.assemblies, [], p);
-    assert.doesNotMatch(r.text, /assemblies:/, p);
+    assert.deepEqual(r.data.benches, [], p);
+    assert.doesNotMatch(r.text, /benches:/, p);
   }
 });

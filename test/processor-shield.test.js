@@ -3,7 +3,8 @@
 // node's id; the Explorer 16/32 none; the refusals. The Pico and Pico W as a circuit's parts (core/circuit-boards.js):
 // their 40 pins, their supply pins. A Pico and an ESP32 on a shield, run with the MCP server as Emulate Node runs them: a
 // switch read by the program, an LED lit by it (the System's check of a circuit took an Arduino's part only before);
-// edit_system's add_shield; the mode changes keep the shield. No warning.
+// edit_system's add_bench (#6466; add_assembly and add_shield its deprecated names, warned); the mode changes keep the
+// shield. No warning but the deprecations'.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -53,13 +54,13 @@ test('#5898 a shield for each processor board with a part: its circuit (a half b
 
 test('#5898 the refusals: the Explorer 16/32 (its own buttons and display), an FPGA project, a second shield; whether a board has one', () => {
   const x = fresh('explorer-1632');
-  assert.deepEqual(addShield(x.pj, x.sys), { error: 't: the Explorer 16/32 has its own buttons and display, and no assembly' });
+  assert.deepEqual(addShield(x.pj, x.sys), { error: 't: the Explorer 16/32 has its own buttons and display, and no bench' });
   const f = newProjectJson('f', { board: 'basys2' });
-  assert.equal(shieldRefusal(f, { nodes: [] }), 'f: an assembly is a processor board\'s Board project\'s (an Arduino, a Raspberry Pi Pico or an ESP32 alone)');
+  assert.equal(shieldRefusal(f, { nodes: [] }), 'f: a bench is a processor board\'s Board project\'s (an Arduino, a Raspberry Pi Pico or an ESP32 alone)');
   const { pj, sys } = fresh('pico'), once = addShield(pj, sys);
-  assert.deepEqual(addShield(pj, once.writes[1]), { error: 't has an assembly already: shield/shield.circ.json' });
+  assert.deepEqual(addShield(pj, once.writes[1]), { error: 't has a bench already: shield/shield.circ.json' });
   assert.deepEqual(['arduino-uno', 'arduino-nano', 'pico', 'pico-w', 'esp32-devkitc', 'explorer-1632', 'basys2'].map(shieldable), [true, true, true, true, true, false, false]);
-  assert.equal(shieldText('t', 'pico', SHIELD_PATH), 't: an assembly for its Raspberry Pi Pico, shield/shield.circ.json: place parts and shields on its bench and wire them to the board\'s pins; Emulate Node runs the board with it.');
+  assert.equal(shieldText('t', 'pico', SHIELD_PATH), 't: a bench for its Raspberry Pi Pico, shield/shield.circ.json: place parts and shields on it and wire them to the board\'s pins; Emulate Node runs the board with it.');
 });
 
 test('#5898 the Pico as a circuit\'s part: its 40 pins as the board\'s (1–20 along its bottom, 21–40 back along its top, 0.7 inch above), its supplies, its GPIOs the node\'s', () => {
@@ -88,7 +89,7 @@ test('#5898 a circuit\'s ESP32 and Pico are their nodes\' boards (an Arduino\'s 
 // level); simulate run as Emulate Node runs it (controls), the switch on at 100 ms or not
 async function wired(name, board, inPin, outPin, py) {
   await ok('new_project', { name, board });
-  const s = await ok('edit_system', { project: name, file: `${name}.sys.json`, edits: [{ action: 'add_assembly' }] });   // (add_shield's new name, #6322)
+  const s = await ok('edit_system', { project: name, file: `${name}.sys.json`, edits: [{ action: 'add_bench' }] });   // (add_assembly's and add_shield's new name, #6466)
   const c = JSON.parse(await P.readFile(name, SHIELD_PATH)), B = c.parts.find(p => p.type === board), d = partDef(board);
   const at = n => { const q = d.pins.find(x => x.name === n); return [B.x + q.dx, B.y + q.dy]; };
   const [ix, iy] = at(inPin), [ox, oy] = at(outPin), [gx, gy] = at('GND');
@@ -107,8 +108,8 @@ const run = async (name, on) => {
 
 test('#5898 a Pico on its shield (MicroPython on its own firmware): the switch on GP6 read, GP7 lighting the LED; checked, no warning', async () => {
   const s = await wired('pk', 'pico', 'GP6', 'GP7', 'from machine import Pin\nimport time\nb = Pin(6, Pin.IN)\nled = Pin(7, Pin.OUT)\nwhile True:\n    led.value(b.value())\n    time.sleep_ms(1)\n');
-  assert.deepEqual(lines(s.text).slice(0, 1), ['pk: an assembly for its Raspberry Pi Pico, shield/shield.circ.json: place parts and shields on its bench and wire them to the board\'s pins; Emulate Node runs the board with it.']);
-  assert.deepEqual([s.data.edits, s.data.errors, s.data.warnings], [['add_assembly shield'], [], []]);
+  assert.deepEqual(lines(s.text).slice(0, 1), ['pk: a bench for its Raspberry Pi Pico, shield/shield.circ.json: place parts and shields on it and wire them to the board\'s pins; Emulate Node runs the board with it.']);
+  assert.deepEqual([s.data.edits, s.data.errors, s.data.warnings], [['add_bench shield'], [], []]);
   assert.equal((await ok('project_info', { project: 'pk' })).data.mode, 'board');
   assert.deepEqual(await run('pk', false), [{ S1: false }, { D1: 'off' }]);
   assert.deepEqual(await run('pk', true), [{ S1: true }, { D1: 'on' }]);
@@ -119,17 +120,34 @@ test('#5898 an ESP32 on its shield: the switch on GPIO4 read, GPIO2 lighting the
   assert.deepEqual(await run('ek', false), [{ S1: false }, { D1: 'off' }]);
   assert.deepEqual(await run('ek', true), [{ S1: true }, { D1: 'on' }]);
   const again = await call('edit_system', { project: 'ek', file: 'ek.sys.json', edits: [{ action: 'add_shield' }] });
-  assert.deepEqual([again.isError, lines(again.text)[0]], [true, 'edit_system: add_shield: ek has an assembly already: shield/shield.circ.json (nothing written)']);
+  assert.deepEqual([again.isError, lines(again.text)[0]], [true, 'edit_system: add_shield: ek has a bench already: shield/shield.circ.json (nothing written)']);
   const two = await call('edit_system', { project: 'ek', file: 'ek.sys.json', edits: [{ action: 'add_shield' }, { action: 'remove_node', node: 'shield' }] });
   assert.deepEqual([two.isError, lines(two.text)[0]], [true, 'edit_system: add_shield: an edit alone (nothing written)']);
   await ok('new_project', { name: 'xk', board: 'explorer-1632' });
   const x = await call('edit_system', { project: 'xk', file: 'xk.sys.json', edits: [{ action: 'add_shield' }] });
-  assert.deepEqual([x.isError, lines(x.text)[0]], [true, 'edit_system: add_shield: xk: the Explorer 16/32 has its own buttons and display, and no assembly (nothing written)']);
+  assert.deepEqual([x.isError, lines(x.text)[0]], [true, 'edit_system: add_shield: xk: the Explorer 16/32 has its own buttons and display, and no bench (nothing written)']);
+});
+
+test('#6466 edit_system\'s add_assembly, add_bench\'s deprecated name: the bench made, its warning; the description names add_bench', async () => {
+  await ok('new_project', { name: 'ak', board: 'arduino-uno' });
+  const r = await ok('edit_system', { project: 'ak', file: 'ak.sys.json', edits: [{ action: 'add_assembly' }] });
+  assert.equal(lines(r.text)[0], 'ak: a bench for its Arduino Uno, shield/shield.circ.json: place parts and shields on it and wire them to the board\'s pins; Emulate Node runs the board with it.');
+  assert.deepEqual([r.data.edits, r.data.errors, r.data.warnings], [['add_bench shield'], [], ['WARNING: add_assembly is deprecated (#6466): give add_bench.']]);
+  assert.equal(lines(r.text).at(-1), 'WARNING: add_assembly is deprecated (#6466): give add_bench.');
+  assert.equal(shieldOf(readSystem(await P.readFile('ak', 'ak.sys.json')).system)?.circuit, SHIELD_PATH);
+  const again = await call('edit_system', { project: 'ak', file: 'ak.sys.json', edits: [{ action: 'add_bench' }] });
+  assert.deepEqual([again.isError, lines(again.text)[0]], [true, 'edit_system: add_bench: ak has a bench already: shield/shield.circ.json (nothing written)']);
+  const { SYSTEM_TOOLS } = await import('../server/mcp-system.js');
+  const tool = SYSTEM_TOOLS.find(t => t.name === 'edit_system');
+  assert.match(tool.description, /add_bench \(alone; add_assembly, add_shield its deprecated names\): a processor board\\?'s Board project\\?'s bench/);
+  assert.deepEqual(tool.inputSchema.properties.edits.items.properties.action.enum.slice(-3), ['add_bench', 'add_assembly', 'add_shield']);
 });
 
 test('#5898 the mode changes keep the shield: up to System, its circuit node; down to Board keeping the board, its shield with it', async () => {
   await ok('new_project', { name: 'mk', board: 'arduino-uno' });
-  await ok('edit_system', { project: 'mk', file: 'mk.sys.json', edits: [{ action: 'add_shield' }] });
+  const old = await ok('edit_system', { project: 'mk', file: 'mk.sys.json', edits: [{ action: 'add_shield' }] });
+  assert.deepEqual([old.data.edits, old.data.errors, old.data.warnings], [['add_bench shield'], [], ['WARNING: add_shield is deprecated (#6466): give add_bench.']]);
+  assert.equal(lines(old.text).at(-1), 'WARNING: add_shield is deprecated (#6466): give add_bench.');
   const nodes = async () => (await ok('project_info', { project: 'mk' })).data.nodes.map(n => [n.id, n.kind]);
   assert.deepEqual(lines((await ok('set_design_properties', { project: 'mk', mode: 'system' })).text), ['mk: System now (nothing lost).', '  its board the System\'s first node, uno (arduino-uno), its files in its folder already']);
   assert.deepEqual([(await ok('project_info', { project: 'mk' })).data.mode, await nodes()], ['system', [['uno', 'mcu'], ['shield', 'circuit']]]);

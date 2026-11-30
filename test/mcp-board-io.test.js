@@ -50,7 +50,7 @@ test('#5885 an Arduino Uno alone: its Serial the terminal uno.usb, a line typed 
 
 test('#6172 an Arduino Uno with its shield: its Serial the terminal uno.usb still, a line typed echoed; no warning', async () => {
   await ok('new_project', { name: 'usio', board: 'arduino-uno' });
-  await ok('edit_system', { project: 'usio', file: 'usio.sys.json', edits: [{ action: 'add_shield' }] });
+  await ok('edit_system', { project: 'usio', file: 'usio.sys.json', edits: [{ action: 'add_bench' }] });
   await ok('write_file', { project: 'usio', path: 'uno/blink.hex', text: intelHex(echoProgram()) });
   const s = await ok('simulate', { project: 'usio', top: 'usio.sys.json', time_ns: 20e6, type: { 'uno.usb': 'ab' } });
   assert.deepEqual([s.data.terminals, s.data.warnings, s.data.errors], [{ 'uno.usb': 'Hibc' }, [], []]);

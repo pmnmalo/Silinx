@@ -97,7 +97,7 @@ export const SYSTEM_PT = {
   'Simulation Properties': 'Propriedades da Simulação', 'The nodes Simulate System runs:': 'Os nós que Simular o Sistema corre:',
   'Run time (ms):': 'Tempo de execução (ms):', 'Stimulus file:': 'Ficheiro de estímulos:',
   // (the Emulate task's tree of a System, #5581: web/js/system-emulate-ui.js)
-  'Open Bench': 'Abrir a Bancada', 'Create Assembly': 'Criar Montagem', 'View/Edit Assembly': 'Ver/Editar Montagem', 'Emulate Node': 'Emular o Nó', 'Emulation Properties…': 'Propriedades da Emulação…', 'Emulation Properties': 'Propriedades da Emulação',
+  'Open Bench': 'Abrir a Bancada', 'Add Bench': 'Criar Bancada', 'Emulate Node': 'Emular o Nó', 'Emulation Properties…': 'Propriedades da Emulação…', 'Emulation Properties': 'Propriedades da Emulação',
   'The nodes Emulate System runs:': 'Os nós que Emular o Sistema corre:',
   'Emulate System': 'Emular o Sistema',
   'Terminals': 'Terminais', '☰ Terminals': '☰ Terminais', 'Show / hide the terminals panel': 'Mostrar / ocultar o painel dos terminais',
@@ -246,12 +246,12 @@ export const SYSTEM_PT_PATTERNS = [
   [/^(\S+): (\S+): the PS's starter program written$/, '$1: $2: o programa inicial do PS escrito'],
   [/^a PS program is a Zynq board's \(the Zybo Z7, the Arty Z7\): this project's board is (\S+)$/, 'um programa do PS é de uma placa Zynq (a Zybo Z7, a Arty Z7): a placa deste projeto é $1'],
   [/^a PS program is a Zynq board's \(the Zybo Z7, the Arty Z7\): this project's board is none \(a System's FPGA node: its PS program in its Properties\)$/, 'um programa do PS é de uma placa Zynq (a Zybo Z7, a Arty Z7): este projeto não tem placa (num nó FPGA de um Sistema: o seu programa do PS nas suas Propriedades)'],
-  // (a processor board's assembly, #5898, #6322: core/processor-shield.js)
-  [/^(.+): an assembly for its (.+), (\S+): place parts and shields on its bench and wire them to the board's pins; Emulate Node runs the board with it\.$/,
-    "$1: uma montagem para a sua $2, $3: coloque peças e shields na bancada e ligue-os aos pinos da placa; o Emular o Nó corre a placa com ela."],
-  [/^(.+): an assembly is a processor board's Board project's \(an Arduino, a Raspberry Pi Pico or an ESP32 alone\)$/, "$1: uma montagem é de um projeto Placa de uma placa de processador (um Arduino, um Raspberry Pi Pico ou um ESP32 sozinho)"],
-  [/^(.+): the (.+) has its own buttons and display, and no assembly$/, '$1: a $2 tem os seus próprios botões e mostrador, e nenhuma montagem'],
-  [/^(.+) has an assembly already: (\S+)$/, '$1 já tem uma montagem: $2'],
+  // (a processor board's bench, #5898, #6322, #6466: core/processor-shield.js)
+  [/^(.+): a bench for its (.+), (\S+): place parts and shields on it and wire them to the board's pins; Emulate Node runs the board with it\.$/,
+    "$1: uma bancada para a sua $2, $3: coloque peças e shields nela e ligue-os aos pinos da placa; o Emular o Nó corre a placa com ela."],
+  [/^(.+): a bench is a processor board's Board project's \(an Arduino, a Raspberry Pi Pico or an ESP32 alone\)$/, "$1: uma bancada é de um projeto Placa de uma placa de processador (um Arduino, um Raspberry Pi Pico ou um ESP32 sozinho)"],
+  [/^(.+): the (.+) has its own buttons and display, and no bench$/, '$1: a $2 tem os seus próprios botões e mostrador, e nenhuma bancada'],
+  [/^(.+) has a bench already: (\S+)$/, '$1 já tem uma bancada: $2'],
   [/^(.+): its System has no node of its board$/, '$1: o seu Sistema não tem nenhum nó da sua placa'],
   // (a System run's own lines, its views' console, #6274: the run's name, then its line; the general one last, its line
   // translated by the patterns above, an engine's text as it is)

@@ -1,6 +1,6 @@
-// UI (#6328's third step, the assembly model): a new System project starts on a bench, its one node; an Arduino Uno
+// UI (#6328's third step, the bench model): a new System project starts on a bench, its one node; an Arduino Uno
 // placed on the bench from the Circuit editor's Parts panel adds its node to the System (`uno`, the part labelled with
-// it), said in the console, the Design pane drawing it on the bench, the bench its Assembly; a second Uno `uno2`; the
+// it), said in the console, the Design pane drawing it on the bench, the bench its Bench; a second Uno `uno2`; the
 // Cable tool joins them. In Portuguese: the console's line. No warning once the cable joins them.
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
@@ -29,7 +29,7 @@ uiTest('#6328 a new System project on its bench: an Uno placed on it adds its no
   await page.waitFor((ed) => document.querySelector(`${ed} .circ-canvas`), [ED], { what: 'the bench open' });
   await placeUno(page, 0.3, 0.4);
   await page.waitConsole(/^bench\.circ\.json: uno: a node of the System, its Arduino Uno \(A1, labelled uno\)$/m);
-  await page.waitFor(() => [...document.querySelectorAll('#hier .row .lbl')].some((l) => l.textContent.trim() === 'Assembly'), [], { what: 'the bench its Assembly' });
+  await page.waitFor(() => [...document.querySelectorAll('#hier .row .lbl')].some((l) => l.textContent.trim() === 'Bench'), [], { what: 'the bench its Bench' });
   assert.ok((await rows(page)).includes('uno'), (await rows(page)).join(', '));
   assert.equal((await page.eval(() => window.Silinx.active.circuitEditor.getModel())).parts.find((p) => p.id === 'A1').label, 'uno');
   await page.eval(() => window.Silinx.active.circuitEditor.fit());

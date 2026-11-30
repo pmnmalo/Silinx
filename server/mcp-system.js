@@ -90,8 +90,10 @@ async function readSystemFile(name, file) {
 }
 
 const SYS_FILE = STR('The System document (.sys.json).');
+// (add_bench's deprecated names, #6466: add_shield, #5898, then add_assembly, #6322)
+const BENCH_ALIASES = ['add_assembly', 'add_shield'];
 const EDIT = { type: 'object', properties: {
-  action: { type: 'string', enum: [...EDIT_ACTIONS, 'add_assembly', 'add_shield'] },
+  action: { type: 'string', enum: [...EDIT_ACTIONS, 'add_bench', ...BENCH_ALIASES] },
   node: { type: 'string' }, interface: { type: 'string' }, link: { type: 'string' },
   fields: { type: 'object', description: 'kind id board module variant pins firmware runtime circuit spiHz (circuit SPI clock) ps (Zynq <id>/ps/*.c, made if new; add_interface: PS UART) psClocks (Hz: cpu fclk0) psMap (.regs.json) lang usb x y; name, its kind\'s fields; a b (node.interface)' },
 }, required: ['action'], additionalProperties: false };
@@ -99,7 +101,7 @@ const EDIT = { type: 'object', properties: {
 export const SYSTEM_TOOLS = [
   {
     name: 'edit_system', title: 'Edit a System',
-    description: 'Edit a System project\'s System in order (one refused: none): add_, change_, remove_ a node (fpga, mcu, terminal, circuit, broker: those its profile allows), interface (uart, gpio, spi, i2c), link; checked. Files in <id>/. add_assembly (alone; add_shield, its old name): a processor board\'s Board project\'s assembly, the bench around its board.',
+    description: 'Edit a System project\'s System in order (one refused: none): add_, change_, remove_ a node (fpga, mcu, terminal, circuit, broker: those its profile allows), interface (uart, gpio, spi, i2c), link; checked. Files in <id>/. add_bench (alone; add_assembly, add_shield its deprecated names): a processor board\'s Board project\'s bench, a breadboard around its board.',
     inputSchema: { type: 'object', properties: { project: PROJECT, file: SYS_FILE, edits: { type: 'array', maxItems: 100, items: EDIT },
       delete_folders: { type: 'boolean' } }, required: ['project', 'file', 'edits'], additionalProperties: false },
     annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: false },
@@ -110,14 +112,15 @@ export const SYSTEM_TOOLS = [
       const profile = systemRuleProfile(await readProject(name));   // (a node kind its profile does not allow refused, #5910)
       const before = system, renames = [];
       if (!Array.isArray(edits) || !edits.length) throw toolError('edits: a list of { action, … }');
-      // (a processor board's assembly, #5898, #6322: its circuit written, the System's circuit node added;
-      // core/processor-shield.js; add_shield its old name)
-      const asm = edits.find(e => e?.action === 'add_assembly' || e?.action === 'add_shield')?.action;
+      // (a processor board's bench, #5898, #6322, #6466: its circuit written, the System's circuit node added;
+      // core/processor-shield.js; add_assembly and add_shield its deprecated names, said)
+      const asm = edits.find(e => e?.action === 'add_bench' || BENCH_ALIASES.includes(e?.action))?.action;
       if (asm) {
         if (edits.length > 1) throw toolError(`${asm}: an edit alone (nothing written)`);
         const said = await (await import('./mcp-processor.js')).addShieldTo(name, file, asm);
-        const { lines, errors, warnings } = await checkSystemFile(name, file, await P.readFile(name, file));
-        return { text: [said, ...lines].join('\n'), data: { project: name, file, edits: [`${asm} shield`], ok: !errors.length, errors, warnings }, isError: false,
+        const { lines, errors, warnings: found } = await checkSystemFile(name, file, await P.readFile(name, file));
+        const old = asm === 'add_bench' ? [] : [`WARNING: ${asm} is deprecated (#6466): give add_bench.`];
+        return { text: [said, ...lines, ...old].join('\n'), data: { project: name, file, edits: ['add_bench shield'], ok: !errors.length, errors, warnings: [...old, ...found] }, isError: false,
           untrusted: 'the System\'s names and its problems, which quote them' };
       }
       const said = [];

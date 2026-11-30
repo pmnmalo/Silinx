@@ -1,8 +1,8 @@
 // UI (#6423): every process of a Design pane's row is reachable in the Silinx interface, whose Processes pane (#procs, the
 // ISE-style interface's, #6331) is not shown: in a task's tree (Simulate, Emulate, Implement), in the row's menu
-// (web/js/processes.js rowMenuProcesses: a board's Create Assembly, a Zynq's PS program's, an FPGA node's Check Syntax
+// (web/js/processes.js rowMenuProcesses: a board's Add Bench, a Zynq's PS program's, an FPGA node's Check Syntax
 // and View RTL Schematic, a System's Implement System, a System's with no FPGA node Design Summary), or by the row's
-// double-click (its View/Edit …: the drawing, the System, the assembly opened); the project's Design Summary, on every
+// double-click (its View/Edit … or Open Bench, #6466: the drawing, the System, the bench opened); the project's Design Summary, on every
 // row, by one of them. Swept over every row of an FPGA example,
 // the System examples (with an Arduino and an FPGA, with a Zynq and a terminal), the processor boards' examples and an
 // Arduino's new Board project. No warnings.
@@ -44,7 +44,7 @@ async function unreachable(page, name) {
     const menu = await page.eval(() => [...document.querySelectorAll('body > .menu-popup .mi')].map((x) => x.textContent.trim()));
     await page.closeMenus();
     for (const m of menu) menus.add(m);
-    rows.push({ label, lost: procs.filter((p) => !tasks.has(p) && !menu.includes(p) && !/^View\/Edit /.test(p)) });
+    rows.push({ label, lost: procs.filter((p) => !tasks.has(p) && !menu.includes(p) && !/^(View\/Edit |Open Bench$)/.test(p)) });   // (the double-click's: a View/Edit …, the Bench's Open Bench, #6466)
   }
   // (the Design Summary is the project's, on every row: one row's menu offering it is enough)
   const PROJECT = 'Design Summary/Reports';
