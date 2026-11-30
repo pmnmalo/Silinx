@@ -852,7 +852,9 @@ alone (#5756) may have one circuit around its board, its shield: the circuit nod
 `shield/shield.circ.json`, whose board part is the project's board labelled with its node's id (the board's row's Add
 Bench, #6466, Create Assembly and Add Shield before, #6322; the MCP's `edit_system` `add_bench`, `add_assembly` and
 `add_shield` its deprecated names: a half breadboard,
-its supply and the board below it). The project stays a Board project, its System its storage: none of its rows offers
+its supply and the board below it). A new Board project opens on its bench, its board alone on it (`bench/bench.circ.json`,
+#6494): Add Bench completes that bench, its half breadboard and supply around the board, the board's part and its
+settings kept (#6539). The project stays a Board project, its System its storage: none of its rows offers
 View/Edit System nor the System's menu (#6322), its Bench's row has its bench (Open Bench) and the board's
 Simulate Node and Emulate Node, and the Simulate and Emulate pages' Simulate Node and Emulate Node of the board run it
 with its bench too; the Design pane's top row is its Bench (#6314: the shield's circuit, the bench), the board under it and

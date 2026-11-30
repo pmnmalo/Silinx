@@ -25,31 +25,51 @@ export const shieldOf = sys => sys?.nodes?.find(n => n.kind === 'circuit') ?? nu
  *  none (the Explorer's, #5484: a System's circuit's, its buttons and display its own). */
 export const shieldable = board => !!mcuBoard(board) && partDef(board)?.kind === 'board' && partDef(board).shield !== false;
 
+/** A bench-only Board project's bench that holds its board alone (#6539: its System moved onto it when it opened, #6494):
+ *  its model, or null. `path` and `text` its System's file (a bench-only project's: its bench) and its text. */
+export function bareBench(sys, { path, text } = {}) {
+  if (!/\.circ\.json$/i.test(String(path ?? ''))) return null;
+  let m = null;
+  try { m = JSON.parse(text ?? ''); } catch { return null; }
+  const parts = Array.isArray(m?.parts) ? m.parts : [];
+  return parts.length === 1 && !m.wires?.length && parts[0].type === boardNodeOf(sys)?.board ? m : null;
+}
+
 /** Why the Board project `pj` (its silinx.json) cannot have its bench made (its shield, #6322: Add Bench, #6466), its
- *  System `sys` read, or null. */
-export function shieldRefusal(pj, sys) {
+ *  System `sys` read, or null. `bare`: its bench holding its board alone (bareBench), completed rather than refused. */
+export function shieldRefusal(pj, sys, bare = null) {
   const board = processorBoardOf(pj);
   if (!board) return `${pj?.name}: a bench is a processor board's Board project's (an Arduino, a Raspberry Pi Pico or an ESP32 alone)`;
   if (!shieldable(board)) return `${pj.name}: the ${mcuBoard(board).name} has its own buttons and display, and no bench`;
   if (!boardNodeOf(sys)) return `${pj.name}: its System has no node of its board`;
-  if (shieldOf(sys)) return `${pj.name} has a bench already: ${shieldOf(sys).circuit}`;
+  if (shieldOf(sys) && !bare) return `${pj.name} has a bench already: ${shieldOf(sys).circuit}`;
   return null;
 }
 
 /**
  * A shield added to the Board project `pj` (its silinx.json), its System document `{ path, text }`: { writes ([{ path,
  * text }]: its circuit, a half breadboard with its supply and the board's part below it, labelled with its node's id,
- * then the System with its circuit node), node (the board's node's id), circuit (the circuit's path) } or { error }.
+ * then the System with its circuit node), node (the board's node's id), circuit (the circuit's path) } or { error }. A
+ * bench-only project's bench holding its board alone (#6539): that bench completed, its board's part (its node's
+ * settings) moved below the breadboard, the one file written; its System is its bench's (no System document).
  */
 export function addShield(pj, { path, text }) {
-  const r = readSystem(text);
+  const r = readSystem(text, { path });
   if (r.error) return { error: `${path}: ${r.error}` };
-  const why = shieldRefusal(pj, r.system);
+  const bare = bareBench(r.system, { path, text });
+  const why = shieldRefusal(pj, r.system, bare);
   if (why) return { error: why };
   const mcu = boardNodeOf(r.system), def = partDef(mcu.board);
   const c = newCircuit('shield', hdlLanguageOf(pj));
   // (the board's part below the breadboard and its bottom rails: its body's top 2 rows under them)
-  const m = normalizeCircuit({ ...c, parts: [...c.parts, { id: newId(c, mcu.board), type: mcu.board, x: 0, y: Math.ceil(17 - def.size.y0), label: mcu.id }] });
+  const y = Math.ceil(17 - def.size.y0);
+  if (bare) {
+    const [board] = bare.parts, ids = new Set(c.parts.map(p => p.id));
+    const own = ids.has(board.id) ? { ...board, id: newId(c, mcu.board) } : board;
+    const m = { ...bare, parts: [...c.parts, { ...own, x: 0, y }], wires: c.wires };
+    return { writes: [{ path, text: `${JSON.stringify(m, null, 2)}\n` }], node: mcu.id, circuit: path };
+  }
+  const m = normalizeCircuit({ ...c, parts: [...c.parts, { id: newId(c, mcu.board), type: mcu.board, x: 0, y, label: mcu.id }] });
   const a = addNode(r.system, { kind: 'circuit', id: SHIELD_ID, circuit: SHIELD_PATH, x: 320, y: 0 });
   if (a.error) return { error: a.error };
   return { writes: [{ path: SHIELD_PATH, text: `${JSON.stringify(m, null, 2)}\n` }, { path, text: writeSystem(a.system) }], node: mcu.id, circuit: SHIELD_PATH };
