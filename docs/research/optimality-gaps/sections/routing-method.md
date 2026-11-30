@@ -17,7 +17,7 @@ Date: 2026-11-28. Reviewer: one agent session; time-boxed, so the search is targ
 - Moctar–Lemieux–Brisk TCAD 2015: abstract.
 - nextpnr `common/route/router2.cc` header (raw GitHub); nextpnr FAQ.
 - Abstracts / pages: AIR, CRoute, RWRoute (first half), VTR 8 (first half) via Semantic Scholar; Zang et al. and DiffRouter on arXiv; FPGA'24 contest results and scoring; Wu–Tsukiyama–Marek-Sadowska abstract (UCSB lab page).
-- Read in full (third pass, local PDFs): murray2020air (ASP-DAC 2020), alawieh2020high (ASP-DAC 2020).
+- Read in full (third pass, local PDFs): murray2020air (ASP-DAC 2020), alawieh2020high (ASP-DAC 2020). Fourth pass: rubin2011timing (FPGA 2011), murray2020vtr (TRETS 2020, Article 9; the snippet tag removed), gort2010deterministic, gort2012accelerating, maarouf2018machine, lee2002timing (ISPD 2002; it relaxes the timing constraints, not exclusivity: corrected).
 - Not retrieved: Gort–Anderson FPL'11 and TVLSI'13 (author host refused or timed out, three tries with --max-time 120), VTR 8 author PDF (connection refused), RWRoute full text (ACM 403; no arXiv copy found), Zhou et al. 2020, ML congestion papers other than Alawieh et al. Their numbers stay marked as snippets in the text.
 
 ## Metadata checks

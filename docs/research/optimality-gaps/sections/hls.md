@@ -99,7 +99,7 @@ dynamic circuit. Here "optimality" moves from the schedule to buffer placement a
 
 Learning enters HLS in two places: (a) as a scheduler policy — a deep-reinforcement-learning list scheduler
 [@chen2019drl] — and (b) as a cost model that replaces the delay/area estimates the exact and heuristic schedulers
-both rely on: QoR estimation from HLS reports [@dai2018qor] and GNN-predicted operator delays after mapping
+both rely on: QoR estimation from HLS reports [@dai2018fast] and GNN-predicted operator delays after mapping
 [@ustun2020delay]. Design-space exploration of pragmas (unroll, pipeline, partition) over a front-end IR is the
 domain of ScaleHLS [@ye2022scalehls; @ye2022scalehlsdac], HeteroCL [@lai2019heterocl] and polyhedral approaches
 [@pouchet2013polyhedral]; it is outside the scheduling core but dominates end-to-end QoR (§4.4).
@@ -126,33 +126,33 @@ Legend: *Gap / QoR* is as reported by the authors; "opt." = proven optimal; [abs
 | Balakrishnan & Marwedel [@balakrishnan1989integrated] | 1989 | Joint scheduling+binding | ILP | small [unverified] | — | exact [unverified] | — |
 | Kurdahi & Parker [@kurdahi1987real] | 1987 | Register binding | Left-edge | straight-line code | — | optimal register count on interval graphs (theory) | — |
 | Huang et al. [@huang1990bipartite] | 1990 | FU/register binding | Weighted bipartite matching | small [unverified] | prior binders | [unverified] | — |
-| Rau [@rau1996ims] | 1996 | Modulo scheduling | Iterative modulo scheduling | VLIW loops | — | — [unverified] | — |
+| Rau [@rau1996ims] | 1996 | Modulo scheduling | Iterative modulo scheduling | 1327 loops (Perfect Club, SPEC, Livermore) | MII lower bound | MII achieved for 96 % of loops (p. 49, Table V) | — |
 | Eichenberger & Davidson [@eichenberger1997efficient] | 1997 | Modulo scheduling | ILP (structured) | VLIW loops | — | exact | — |
 | Altman & Gao [@altman1998enumeration] | 1998 | Modulo scheduling | Enumeration | VLIW loops | — | exact | — |
 | Kuchcinski [@kuchcinski2003constraints] | 2003 | Scheduling + assignment | CP (finite domain) | [unverified] | — | exact or anytime [unverified] | JaCoP [unverified] |
 | Cong & Zhang, SDC [@cong2006sdc] | 2006 | Scheduling with chaining, latency, timing | LP on difference constraints; resources by heuristic orderings | — | — | optimal for difference constraints only; resource part heuristic [@dai2018sds, p. 2] | in LegUp/XLS |
 | LegUp [@canis2011legup] | 2011 | Full HLS | SDC + binding heuristics | CHStone | — | — | open (historical) |
-| Canis et al., Modulo SDC [@canis2014modulosdc] | 2014 | Modulo scheduling | SDC + backtracking | HLS loops | ILP | heuristic; see Moovac rows | in LegUp |
-| Tan et al. [@tan2015mappingaware] | 2015 | Scheduling w/ LUT mapping | Mapping-aware SDC | [unverified] | SDC | [unverified] | — |
+| Canis et al., Modulo SDC [@canis2014modulosdc] | 2014 | Modulo scheduling | SDC + backtracking | benchmark suite (abstract) | prior modulo schedulers, a commercial tool | geomean wall-clock time −32 % vs prior work, −29 % vs a commercial tool (abstract, p. 1); heuristic, see Moovac rows | in LegUp |
+| Tan et al. [@tan2015mappingaware] | 2015 | Scheduling w/ LUT mapping | Mapping-aware SDC | kernels + real-life applications (Sec. 5, pp. 197–198) | commercial HLS tool | up to 60 % lower latency, timing met (Sec. 5.2, p. 197) | — |
 | Zheng et al. [@zheng2014prhls] | 2014 | Scheduling/binding w/ P&R feedback | Iterative | [unverified] | HLS w/o feedback | [unverified] | — |
 | Li et al. [@li2015resourceaware] | 2015 | Throughput under resources | Optimisation (pipelining+sharing) | [unverified] | — | [unverified] | — |
 | Oppermann et al., Moovac [@oppermann2016moovac] | 2016 | Modulo scheduling | ILP (overlap vars) | CHStone, MachSuite loops; e.g. adpcm 30 loops, avg 94 ops (p. 8) | Modulo SDC, Eichenberger ILP | 85 % of loops at the lower-bound II; "Modulo SDC … finding optimal schedules for the majority of loops" (p. 8) | — |
-| Oppermann et al. [@oppermann2019exact] | 2019 | Modulo scheduling, II + length | ILP (Moovac-S, Moovac-I) | 188 distinct loops, 19–2654 ops (median 54), up to 221 res.-limited ops (Table 4, 8:18) | Modulo SDC, Eichenberger | proven-optimal II for 179/188 (abstract p. 1); Modulo SDC misses best-known IIs by ≥ 77 in total over 20 loops (8:20); fastest exact config 15.7 min for all 188 (8:19); Gurobi 8.0 | — |
-| Sittel et al. [@sittel2018regmin] | 2018 | Modulo sched. + binding, min. registers | ILP | [unverified] | [unverified] | [unverified] | HatScheT [unverified] |
+| Oppermann et al. [@oppermann2019exact] | 2019 | Modulo scheduling, II + length | ILP (Moovac-S, Moovac-I) | 188 distinct loops, 19–2654 ops (median 54), up to 221 res.-limited ops (Table 4, 8:17) | Modulo SDC, Eichenberger | proven-optimal II for 179/188 (abstract p. 1); Modulo SDC misses best-known IIs by ≥ 77 in total over 20 loops (8:19); fastest exact config 15.7 min for all 188 (8:19); Gurobi 8.0 | — |
+| Sittel et al. [@sittel2018regmin] | 2018 | Modulo sched. + binding, min. registers | ILP | 368 graphs from CHStone, MachSuite, Origami HLS (p. 270) | minimum-lifetime approaches | 30.4 % fewer registers on average (abstract, p. 265) | HatScheT [unverified] |
 | Dai, Liu, Zhang, SDS [@dai2018sds] | 2018 | RC scheduling (latency) | SDC + SAT, conflict-driven learning | 44–857 ops (Table 1, p. 8); CHStone 279–2255 ops (Table 3, p. 9) | ILP (CPLEX, CBC); LegUp SDC | optimal latency vs LegUp's SDC: e.g. HONDA 27 vs 33, ARAI 8 vs 9, CHEM 85 vs 89, U5ML 261 vs 264 cycles (Table 1); 11–2080× faster than CPLEX; CHEM: CPLEX/CBC timeout at 300 s, SDS 1.42 s; CHStone: states reduced only in ADPCM, AES, BLOWFISH (Table 3), more under 1 port/1 multiplier (Table 4) | integrated in LegUp |
 | Dai & Zhang, SDS+ [@dai2019sdsp] | 2019 | Modulo scheduling (exact) | SDC + SAT + SCC graph reduction | 350 loops of CHStone+MachSuite, classified trivial/easy/challenging (p. 5); e.g. DFSIN1 2651 ops / 74 res.-constrained (Table 1, p. 6) | ILP (Eichenberger formulation, CPLEX) | same optimal II; > 2 orders of magnitude faster on the hardest loops; DFSIN1 ILP timeout, SDS+ 606 s (Table 1) | — |
-| de Souza Rosa et al. [@desouzarosa2021nisdc] | 2021 | Modulo scheduling | Non-iterative SDC | [abstract] | Modulo SDC | [abstract] | — |
+| de Souza Rosa et al. [@desouzarosa2021nisdc] | 2021 | Modulo scheduling | Non-iterative SDC | two loop benchmark sets (p. 6) | Modulo SDC | 2.46× shorter design-space exploration (geomean) (abstract, p. 1) | — |
 | Josipović et al., Dynamatic [@josipovic2018dss; @josipovic2021csm] | 2018/21 | Dynamic scheduling | Elastic dataflow circuits; MILP buffer placement ([@josipovic2021csm] p. 10) | small kernels (FIR, MatVec, Matrix Power, Newton-Raphson…; [@josipovic2021csm] p. 17, Fig. 15) | Vivado HLS (static) | faster on irregular code at area cost; the 2021 survey only plots it, normalised (p. 17, Fig. 15), no numbers in the text | open (github.com/EPFL-LAP/dynamatic, [@xu2026mlir] p. 1) |
-| Cheng et al. [@cheng2020dss] | 2020 | Static/dynamic hybrid | Static islands in dataflow circuit | "a range of applications" | pure dynamic / pure static | 74 % of the area savings of going static, 135 % of the performance benefit of going dynamic (p. 1) | open [unverified] |
+| Cheng et al. [@cheng2020dss] | 2020 | Static/dynamic hybrid | Static islands in dataflow circuit | "a range of applications" | pure dynamic / pure static | 74 % of the area savings of going static, 135 % of the performance benefit of going dynamic (p. 1) | open (p. 2) |
 | Chen & Shen [@chen2019drl] | 2019 | RC scheduling | Deep RL (list priority) | random DAGs of ≤ 50 nodes for training (p. 5) | ASAP, ILP | up to 74 % less resource than ASAP, gap to the ILP optimum "very small" (p. 1) | — |
-| Ustun et al. [@ustun2020delay] | 2020 | Delay estimation | GNN | [unverified] | HLS delay library | [unverified] | — |
-| Dai et al. [@dai2018qor] | 2018 | QoR estimation | ML on HLS reports | [unverified] | HLS reports | [unverified] | — |
+| Ustun et al. [@ustun2020delay] | 2020 | Delay estimation | GNN | microbenchmarks + MachSuite (Sec. 4) | Vivado HLS delay estimates | 72 % lower RMSE of operation delay (Sec. 1, p. 2) | — |
+| Dai et al. [@dai2018fast] | 2018 | QoR estimation | ML on HLS reports | 1,300 samples, 65 designs, four 7-series devices (p. 2) | HLS reports | HLS LUT RAE 99.6–141.2 %, XGBoost 2.6–6.2 % (Table III, p. 3) | — |
 | Ye et al., ScaleHLS [@ye2022scalehls] | 2022 | Directive DSE / IR | MLIR multi-level + DSE | kernels and DNNs | Vivado HLS baseline | "up to 768.1×" (kernels), "up to 3825.0×" (DNNs) better performance than unoptimised baseline (p. 1) | open |
 | Guo et al., AutoBridge [@guo2021autobridge] | 2021 | HLS + floorplanning + pipelining | ILP bipartitioning, latency balancing | 43 design configurations (p. 1) | Vitis HLS + Vivado default | avg. 147 → 297 MHz (+102 %), no throughput loss; 16 unroutable designs reach 274 MHz avg. (p. 1) | open (TAPA) |
 | Chi/Guo et al., TAPA [@chi2021tapa; @guo2023tapa] | 2021/23 | Task-parallel HLS + floorplanning | framework + AutoBridge | 43 designs [@guo2023tapa, p. 1] | Vitis | avg. frequency 147 → 297 MHz (+102 %), no throughput loss; 16 unroutable designs reach 274 MHz avg. [@guo2023tapa, p. 1] | open |
 | Ye et al., ISDC [@ye2024isdc] | 2024 | Scheduling with logic-synthesis feedback | Iterative SDC with subgraph extraction | XLS benchmarks incl. sha256 (p. 4) | XLS SDC | −28.5 % registers avg., at 40.8× scheduling time; sha256 54.7 min vs 4.7 min; uses 39.1 % extra slack (p. 4) | open (google/xls) |
 | Lahti et al. [@lahti2019there] | 2019 | HLS vs hand RTL | Literature study + case study | 46 papers, 118 applications (p. 1) | hand RTL | RTL QoR still better on average; HLS ≈ ⅓ development time, > 4× productivity (p. 1); HLS uses 41 % more basic FPGA resources (p. 4) | — |
-| Nane et al. [@nane2016survey] | 2016 | Tool comparison | Survey + evaluation of 4 tools | CHStone [unverified] | — | [unverified] | — |
+| Nane et al. [@nane2016survey] | 2016 | Tool comparison | Survey + evaluation of 4 tools | CHStone (Sec. IV) | — | one commercial and three academic tools compared on common C benchmarks (abstract, p. 1591) | — |
 
 ## 4. What is known about the optimality gaps
 
@@ -178,10 +178,10 @@ faster than CPLEX, and CHEM (349 ops) in 1.42 s where CPLEX and CBC timed out at
 Moovac's two studies give the best-documented answer for loop pipelining. On CHStone and MachSuite, 85 % of loops
 are scheduled at the lower-bound II and "the state-of-the-art Modulo SDC heuristic is actually finding optimal
 schedules for the majority of loops" [@oppermann2016moovac, p. 8]. The journal study [@oppermann2019exact] scaled
-this to 188 distinct loops (from 354, after removing 166 isomorphic ones; 19–2654 operations, Table 4, 8:18) with
+this to 188 distinct loops (from 354, after removing 166 isomorphic ones; 19–2654 operations, Table 4, 8:17) with
 four time limits and three schedule-length bounds: the exact Moovac-I proves the optimal II for 179 loops (abstract)
 and schedules all 188 in 15.7 min in its fastest configuration (8:19), while Modulo SDC "lacks the capability to prove
-optimality of its solutions, and misses the best-known IIs by at least 77, spread over 20 instances" (8:20) — i.e.
+optimality of its solutions, and misses the best-known IIs by at least 77, spread over 20 instances" (8:19) — i.e.
 ≈ 11 % of loops are scheduled at a worse II by the heuristic, and since throughput is inversely proportional to II,
 the throughput loss on those loops can be large even when the average gap is small. Conversely, on a few large loops
 (CHStone adpcm, MachSuite aes) the ILP times out and the heuristic is better within the budget
@@ -208,7 +208,7 @@ Several results show that the delay and area model, not the search, is the bindi
   gain over SDC on CHStone. The price is a 40.8× longer scheduling time.
 - Mapping-aware scheduling [@tan2015mappingaware], P&R-directed HLS [@zheng2014prhls] and GNN delay prediction
   [@ustun2020delay] are all motivated by the mismatch between pre-characterised operator delays and the post-mapping
-  LUT depth [abstract-level].
+  LUT depth (Sec. 1 of each).
 - At the system level, AutoBridge [@guo2021autobridge] doubles the average frequency of 43 dataflow designs (147 →
   297 MHz) and makes 16 unroutable ones routable (274 MHz), without changing the schedule's throughput (p. 1). No
   scheduling-optimality improvement reported in the literature comes close to this factor on large designs.
@@ -259,7 +259,7 @@ from the classical ASIC objective (functional-unit count), and classical binding
    optimality guarantee; buffer placement in dataflow circuits is solved by MILP on a throughput model whose own gap to
    the measured circuit is not quantified.
 6. **Learned components with guarantees.** Learned schedulers and cost models [@chen2019drl; @ustun2020delay;
-   @dai2018qor] report accuracy or average QoR, never a gap to a proven optimum; a learned model inside an exact
+   @dai2018fast] report accuracy or average QoR, never a gap to a proven optimum; a learned model inside an exact
    solver (e.g. learned bounds or branching) is unexplored in HLS.
 7. **Floorplan-aware scheduling below the task level.** AutoBridge works at dataflow-task granularity on multi-die
    devices; for small single-die devices (the teaching boards of this project) the analogous question — whether

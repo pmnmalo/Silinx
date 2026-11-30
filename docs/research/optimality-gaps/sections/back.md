@@ -12,7 +12,7 @@ recur across stages. The references are those of §§2–8.
 | Placement | ILP/SAT on small windows; ILP for I/O placement | PEKO (2003, academic architecture) | 1.43–2.12× wirelength on average on PEKO (2004 tools) [@chang2004optimality, p. 537]; academic timing-driven placers 10–18 % above the optimal delay, a commercial one 8 % [@cong2003timing, p. 1] | relaxations that ignore legality |
 | Routing | SAT routability and unroutability proofs on small arrays (1999) [@nam1999satisfiability] | none | PathFinder 2.1–4.6 % above a delay bound on ≤512-block devices (1995) [@mcmurchie1995pathfinder] | none at realistic scale |
 | Predictability | — | — | HLS tools' own LUT estimates off by ~90–140 %; learned models 4–10 % | none |
-| ML for EDA | — | — | no learned optimiser shown better than tuned annealing at equal compute [@cheng2023assessment] | — |
+| ML for EDA | — | — | tuned SA beat Circuit Training's proxy cost on 17/17 ICCAD04 and 4/6 modern testcases [@cheng2023assessment, pp. 164–165]; its authors answer that pre-training and full compute are required [@goldie2024addendum, p. E10] | — |
 | Equivalence | CEC routine; SEC under retiming + resynthesis PSPACE-complete [@jiang2006retiming] | — | bugs found by fuzzing in commercial P&R and checkers | — |
 
 ## Recurring open problems

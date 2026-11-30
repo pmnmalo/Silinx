@@ -66,6 +66,9 @@ The ones that matter most: `jiang2006retiming`, `jiang2007inductive`, `liveris20
 `marakkalage2024scalable`, `sohanghpurwala2025pvbit`, `kaufmann2020incremental`. The bibliography now has 64
 entries, all cited.
 
+## Read in full (local PDFs)
+- kundu2010translation (TCAD 2010), loow2021lutsig (CPP 2021).
+
 ## What remains unverified
 - The bibliographic metadata of every DOI entry was checked against Crossref. The full text was read for 16
   entries (marked `note = {read: ...}` in the bib).

@@ -40,13 +40,15 @@ Snowballing: references of [@oppermann2019exact] §3 (related work), [@dai2018sd
   (CASES) and 2019 (TRETS), Guo et al. 2021 (AutoBridge), Ye et al. 2024 (ISDC), Ye et al. 2022 (ScaleHLS, arXiv),
   Cheng et al. 2020, Josipović et al. 2021 (CSM), Xu et al. 2026 (arXiv). Copies in `fetched-hls/`. Second pass: TAPA 2023
   (arXiv:2209.02663 v1). Third pass (local PDF): chi2021tapa (arXiv:2009.11389 v2). Fourth pass (local PDFs, read in
-  full): lahti2019there (TCAD 2019), chen2019drl (ICCAD 2019), josipovic2021csm.
+  full): lahti2019there (TCAD 2019), chen2019drl (ICCAD 2019), josipovic2021csm. Fifth pass (local PDFs, read in
+  full): rau1996ims, cong2006sdc, tan2015mappingaware, nane2016survey, josipovic2018dss, dai2018fast (the duplicate key
+  dai2018qor unified on it), sittel2018regmin, ustun2020delay, desouzarosa2021nisdc, canis2014modulosdc; Oppermann 2019's
+  locators corrected (Table 4 is on 8:17, the 77-II quote on 8:19).
 - Metadata only (paywalled or not retrieved): the remaining 32, including Paulin & Knight 1989, Hwang et al. 1991,
-  Cong & Zhang 2006, Canis et al. 2014, Huang et al. 1990, Kurdahi & Parker 1987, Rau 1996, Eichenberger & Davidson
-  1997, Altman & Gao 1998, Kuchcinski 2003, Tan et al. 2015, Zheng et al. 2014, Li et al. 2015, Sittel et al. 2018,
-  Ustun et al. 2020, Dai et al. 2018 (QoR), LegUp 2011, Bambu 2021, Nane et al. 2016, TAPA 2021,
-  de Souza Rosa et al. 2021, Josipović et al. 2018, Calyx 2021.
-- Could not read: Canis et al. 2014 (IEEE, no author copy found); dblp and
+  Huang et al. 1990, Kurdahi & Parker 1987, Eichenberger & Davidson
+  1997, Altman & Gao 1998, Kuchcinski 2003, Zheng et al. 2014, Li et al. 2015,
+  LegUp 2011, Bambu 2021, TAPA 2021, Calyx 2021.
+- Could not read: dblp and
   Semantic Scholar APIs refused automated access (bot wall, rate limit), so Crossref was the only metadata source.
 
 ## Threats to validity
