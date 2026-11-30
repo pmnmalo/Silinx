@@ -91,6 +91,7 @@ export const KICAD_TOOLS = [
       project: PROJECT, file: STR('The library or footprint: a .kicad_sym or .kicad_mod file of the exchange folder; or a PCM package\'s .zip, a .kicad_symdir folder (or library).'),
       part: STR('A part of the KiCad catalogue (its id, kicad-74xx/74HC00), instead of a file: its symbol and footprint fetched, checked and imported into parts/<library>.kicad_symdir/.'),
       user_part: STR('A part package of your library (part_libraries user: true), by its id, instead of a file: copied into parts/.'),
+      link: STR('A part\'s link (an address with #part=…, export_part link), instead of a file: its part checked, into parts/ or your library.'),
       into: { type: 'string', enum: ['project', 'library'], description: 'A .silinx-part.json into the project\'s parts/ (default) or your library (no project).' },
       library: STR('A library of part_libraries, by its identifier, instead of a file: fetched by the server, its SHA-256 checked.'),
       libraries: { type: 'array', items: { type: 'string' }, maxItems: 200, description: 'With library, a .zip or a .kicad_symdir: its symbol libraries to import, by name (default: all).' },
@@ -102,13 +103,13 @@ export const KICAD_TOOLS = [
       replace: { type: 'boolean', description: 'Replace a file of parts/ of that name (default: refused).' },
     }, additionalProperties: false },
     annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true },
-    async run({ project: name, file, library, part, user_part: userPart, into, libraries, name: as, symbols, source, author, licence, replace = false }) {
-      // (a part package, #6394: server/mcp-parts.js)
-      if (userPart != null || isPackageName(file) || into != null) {
+    async run({ project: name, file, library, part, user_part: userPart, link, into, libraries, name: as, symbols, source, author, licence, replace = false }) {
+      // (a part package, #6394: server/mcp-parts.js; a part's link, #6394 phase 5)
+      if (userPart != null || isPackageName(file) || into != null || link != null) {
         if (library != null || part != null || libraries || symbols || as != null || source != null || author != null || licence != null) throw toolError('file (a .silinx-part.json) or user_part: with project, into and replace only');
-        if ((file == null) === (userPart == null)) throw toolError('file (a .silinx-part.json) or user_part: one of them');
+        if ([file, userPart, link].filter((x) => x != null).length !== 1) throw toolError('file (a .silinx-part.json), user_part or link: one of them');
         if (file != null && !isPackageName(file)) throw toolError(`into: a part package's (.silinx-part.json) only`);
-        return importPackage({ project: name, file, userPart, into, replace });
+        return importPackage({ project: name, file, userPart, link, into, replace });
       }
       await readProject(name);
       if (part != null) {
@@ -152,7 +153,8 @@ export const KICAD_TOOLS = [
     description: 'Write a part package (.silinx-part.json, part: its id) of the project or your library into the exchange folder. Write Silinx\'s parts in KiCad\'s formats into the exchange folder (as the circuit editor\'s ⋮ Export…): a .kicad_sym of the library\'s ICs (a unit per gate, DIP footprints, behaviour in Silinx.Model and Silinx.Family, read back as that IC); or a .zip, a KiCad PCM package of a project\'s KiCad parts and/or the library\'s parts, with its metadata. A file there already is refused unless replace.',
     inputSchema: { type: 'object', properties: {
       file: STR('The file to write in the exchange folder: a .silinx-part.json (a part package), a .kicad_sym (the ICs) or a .zip (a project\'s package).'),
-      part: STR('With a .silinx-part.json: the part package\'s id, of the project (project) or of your library (no project).'),
+      part: STR('With a .silinx-part.json or link: the part package\'s id, of the project (project) or of your library (no project).'),
+      link: { type: 'boolean', description: 'The part\'s link instead of a file (#part=…: the package in the address, opened by Silinx and import_part link).' },
       ics: { type: 'array', items: { type: 'string' }, maxItems: 200, description: 'The library\'s ICs, by their types (7400, 74161…; circuit_parts); default for a .kicad_sym: all of them.' },
       parts: { type: 'array', items: { type: 'string' }, maxItems: 300, description: 'With a .zip: the library\'s parts, ICs or not, by their types (led, seg7-cc, 7400…), with their footprints.' },
       all_parts: { type: 'boolean', description: 'With a .zip: every part of the library with pins (as parts listing them all).' },
@@ -161,11 +163,15 @@ export const KICAD_TOOLS = [
       description: STR('With a .zip: what it holds (at most 150 characters).'), author: STR('With a .zip: its author.'), licence: STR('With a .zip: its licence (SPDX: CC-BY-SA-4.0…).'),
       version: STR('With a .zip: its version (1.0.0).'),
       replace: { type: 'boolean', description: 'Replace a file of the exchange folder of that name (default: refused).' },
-    }, required: ['file'], additionalProperties: false },
+    }, additionalProperties: false },
     annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true },
-    async run({ file, ics, parts, all_parts: allParts = false, project: name, part, identifier, name: title, description, author, licence, version, replace = false }) {
+    async run({ file, ics, parts, all_parts: allParts = false, project: name, part, link = false, identifier, name: title, description, author, licence, version, replace = false }) {
+      if (link) {
+        if (file != null) throw toolError('link: no file (the link is the result)');
+        return exportPackage({ part, project: name, link: true });
+      }
       if (isPackageName(file) || part != null) {
-        if (!isPackageName(file)) throw toolError('part: a .silinx-part.json\'s only');
+        if (!isPackageName(file)) throw toolError('part: a .silinx-part.json\'s or a link\'s only');
         if (ics != null || parts != null || allParts || identifier != null || title != null || description != null || author != null || licence != null || version != null) throw toolError('file (a .silinx-part.json): with part, project and replace only');
         return exportPackage({ file, part, project: name, replace });
       }

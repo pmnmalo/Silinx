@@ -256,7 +256,7 @@ export function mountCircuitParts({ root, tool, setTool, importKicad = null, bro
   if (packages) readLibrary().then((changed) => { if (changed) renderParts(); }, () => {});
   // a part's ⋮ menu: the project's part package's, or your library's
   const pkgMenu = (e, items) => { e.stopPropagation(); e.preventDefault(); const r = e.currentTarget.getBoundingClientRect(); popupMenu(items, r.left, r.bottom); };
-  const projectMenu = (t) => [{ label: 'Edit Part…', action: () => pkgRun('editPartDialog', t) }, { label: 'Export Part…', action: () => pkgRun('exportPart', t) },
+  const projectMenu = (t) => [{ label: 'Edit Part…', action: () => pkgRun('editPartDialog', t) }, { label: 'Export Part…', action: () => pkgRun('exportPart', t) }, { label: 'Copy Part Link', action: () => pkgRun('copyPartLink', t) },
     { label: 'Save to Your Library', action: () => pkgRun('saveToLibrary', t) }, '-', { label: 'Remove…', action: () => pkgRun('removePart', t) }];
   const pkgRow = (row, items) => {
     const more = h('button', { type: 'button', class: 'circ-pkg-more', title: 'More actions on this part', 'aria-label': 'More actions on this part', onclick: (e) => pkgMenu(e, items) }, '⋮');
@@ -313,7 +313,7 @@ export function mountCircuitParts({ root, tool, setTool, importKicad = null, bro
           title: `${d.kicad.value}, ${d.title}: click it to copy it into the project and place it`,
           onclick: async () => { const type = await pkgRun('useLibraryPart', id); if (type && partDef(type)) setTool(`place:${type}`); renderParts(); } },
         libraryPreview(d), numbered(d.kicad.value, { text: d.title, silinx: false }));
-        rows.push(pkgRow(row, [{ label: 'Remove from Your Library…', action: () => pkgRun('removeLibraryPart', id) }]));
+        rows.push(pkgRow(row, [{ label: 'Copy Part Link', action: () => pkgRun('copyLibraryPartLink', id) }, '-', { label: 'Remove from Your Library…', action: () => pkgRun('removeLibraryPart', id) }]));
       }
     }
     // the KiCad catalogue's parts (#4305): a click imports one into the project, then places it

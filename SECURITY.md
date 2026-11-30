@@ -465,6 +465,13 @@ What a part cannot do:
 - **Escape a project's trust:** a project imported with parts stays untrusted (#2830) until the user trusts it; its
   parts, like the rest of it, are simulated (Try it, Simulate) but nothing of it is built or programmed until then.
 
+A part's link (`#part=…`, #6551) carries its package in the address: it is read as a design's link is, untrusted, its
+length capped and its text inflated no more than a package may weigh (a compressed bomb is stopped), then checked as an
+import checks it (`core/part-link.js`). Opened in Silinx, it only shows the part as text and offers it to the user's
+library or the open project, with their choice; nothing of it runs, and a link that does not decode or whose part the
+check refuses is said in the console, nothing kept. `test/part-link.test.js` and `test/ui/part-link.test.js` try broken
+and hostile links.
+
 The user's library is kept, for the MCP server, in the configuration folder (`~/.silinx/parts/`, one file a part,
 readable by the user alone, `server/part-library.js`; a link, a folder or a file of another name there is left out),
 and, for the page, in that browser's storage (`web/js/circuit-part-packages.js`), never in a project, a share or a

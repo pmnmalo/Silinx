@@ -47,12 +47,16 @@ async function put(into, name, text, replace) {
 
 /** import_part's package: a .silinx-part.json of the exchange folder, or a part of the user's library (`userPart`),
  *  into the project's parts/ or the library. */
-export async function importPackage({ project: name, file, userPart, into: i, replace }) {
+export async function importPackage({ project: name, file, userPart, link, into: i, replace }) {
   const into = intoOf(i);
   await projectFor(into, name);
   const M = await mods();
   let text;
-  if (userPart != null) {
+  if (link != null) {
+    // (a part's link, #6394 phase 5: its package read and checked, core/part-link.js)
+    const { readPartLink } = await import('../core/part-link.js');
+    try { text = (await readPartLink(String(link))).text; } catch (e) { if (e.linkError) throw toolError(`link: ${e.message}`); throw e; }
+  } else if (userPart != null) {
     if (into === 'library') throw toolError('user_part: into a project (it is in your library)');
     const x = await checked(() => M.libraryPart(M.libraryStore(), String(userPart)));
     if (!x) throw toolError(`user_part: your library has no part '${String(userPart).slice(0, 40)}' (part_libraries with user: true lists them)`);
@@ -69,11 +73,11 @@ export async function importPackage({ project: name, file, userPart, into: i, re
 }
 
 /** export_part's package: the project's (or, no project, the library's) part `id` written into the exchange folder. */
-export async function exportPackage({ file, part: id, project: name, replace }) {
+export async function exportPackage({ file, part: id, project: name, replace, link = false }) {
   const M = await mods();
   if (typeof id !== 'string' || !id) throw toolError('part: the id of the part package to export');
-  const full = await exchangePath(file, 'file');
-  if (!replace) { try { await fsp.stat(full); throw toolError(`file: '${file}' is in the exchange folder already (replace: true replaces it)`); } catch (e) { if (e.toolError) throw e; } }
+  const full = link ? null : await exchangePath(file, 'file');
+  if (!link && !replace) { try { await fsp.stat(full); throw toolError(`file: '${file}' is in the exchange folder already (replace: true replaces it)`); } catch (e) { if (e.toolError) throw e; } }
   let part;
   if (name != null) {
     await readProject(name);
@@ -84,6 +88,13 @@ export async function exportPackage({ file, part: id, project: name, replace }) 
     const x = await checked(() => M.libraryPart(M.libraryStore(), id));
     if (!x) throw toolError(`part: your library has no part '${id.slice(0, 40)}'`);
     part = x.part;
+  }
+  if (link) {
+    // (its link, #6394 phase 5: the package in the address, the Pages site's, as Share Project… makes a design's)
+    const [{ partLink }, { SITE_URL }] = await Promise.all([import('../core/part-link.js'), import('../core/design-link.js')]);
+    let url;
+    try { url = await partLink(SITE_URL, part); } catch (e) { throw toolError(e.message); }
+    return { text: `The link of the part ${part.id} (${part.number}) of ${name ?? 'your library'}: ${url}`, data: { link: url, id: part.id, length: url.length } };
   }
   const out = M.partFile(part).text;
   await fsp.writeFile(full, out);
