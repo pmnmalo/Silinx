@@ -3,13 +3,12 @@
 // Serial (D1, D0: its ATmega16U2's, its FT232RL's or its CH340's USB serial port) and the Explorer 16/32's USB-UART
 // (the MCP2221A, RF5 and RF4: the UART its program maps there through PPS) are a terminal of their own, `<id>.usb`, when
 // the board is alone in its System (a Board project's, #5756), or with its shield (#5898, #6172: the Board project's circuit
-// around it, core/processor-shield.js withShield), no link takes the UART and no other wire uses its pins: what the program sends shows there, a line typed reaches the
+// around it, its bench, #6477), no link takes the UART and no other wire uses its pins: what the program sends shows there, a line typed reaches the
 // program, at the node's UART's baud and frame when it declares one, else 9600 8N1 (a wrong baud gives garbage, as on a
 // real terminal). A Raspberry Pi Pico's and an ESP32's USB console is their REPL's (`<id>.repl`, core/system-build.js).
 // The terminal is a node of the scheduler, `<id>_usb`, its two wires the plan's (core/system-build.js systemPlan).
 // Isomorphic module (browser + Node).
 import { mcuBoard } from './system-doc.js';
-import { withShield } from './processor-shield.js';
 
 /** The UART behind each processor's USB serial port, by its board's arch. */
 const USB_UARTS = { avr: 'Serial', pic24: 'UART' };
@@ -39,7 +38,8 @@ export function usbSerialPlan(sys, wires, held = []) {
   const used = new Set([...wires.flatMap(w => [w.from, w.to]), ...held]), out = [];
   for (const n of sys.nodes || []) {
     const u = usbSerialOf(sys, n);
-    if (!u || withShield(sys, n.id).length !== sys.nodes.length || used.has(`${n.id}.${u.tx}`) || used.has(`${n.id}.${u.rx}`)) continue;
+    // (a board alone, or with its shield or its bench, #6477: no other node but circuits)
+    if (!u || sys.nodes.some(x => x.id !== n.id && !x.circuit) || used.has(`${n.id}.${u.tx}`) || used.has(`${n.id}.${u.rx}`)) continue;
     const t = usbSimNode(n.id), uart = { kind: 'uart', link: u.id, baud: u.baud, frame: u.frame };
     wires.push({ name: `${t}_rx`, ...uart, from: `${n.id}.${u.tx}`, to: `${t}.rx` }, { name: `${t}_tx`, ...uart, from: `${t}.tx`, to: `${n.id}.${u.rx}` });
     out.push(u);
