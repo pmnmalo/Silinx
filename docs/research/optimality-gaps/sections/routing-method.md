@@ -17,7 +17,8 @@ Date: 2026-11-28. Reviewer: one agent session; time-boxed, so the search is targ
 - Moctar–Lemieux–Brisk TCAD 2015: abstract.
 - nextpnr `common/route/router2.cc` header (raw GitHub); nextpnr FAQ.
 - Abstracts / pages: AIR, CRoute, RWRoute (first half), VTR 8 (first half) via Semantic Scholar; Zang et al. and DiffRouter on arXiv; FPGA'24 contest results and scoring; Wu–Tsukiyama–Marek-Sadowska abstract (UCSB lab page).
-- Not retrieved: Gort–Anderson FPL'11 and TVLSI'13 (author host refused or timed out, three tries with --max-time 120), VTR 8 author PDF (connection refused), RWRoute full text (ACM 403; no arXiv copy found), Zhou et al. 2020, ML congestion papers. Their numbers stay marked as snippets in the text.
+- Read in full (third pass, local PDFs): murray2020air (ASP-DAC 2020), alawieh2020high (ASP-DAC 2020).
+- Not retrieved: Gort–Anderson FPL'11 and TVLSI'13 (author host refused or timed out, three tries with --max-time 120), VTR 8 author PDF (connection refused), RWRoute full text (ACM 403; no arXiv copy found), Zhou et al. 2020, ML congestion papers other than Alawieh et al. Their numbers stay marked as snippets in the text.
 
 ## Metadata checks
 All 42 entries with a DOI checked against Crossref (search and works API) or Semantic Scholar batch; three wrong recalled DOIs corrected (Rubin–DeHon, Fung et al., Lee–Wong is ISPD 2002 not TCAD 2003); Gort–Anderson "combined" is TVLSI 2013. dblp blocked the client (bot check).

@@ -46,7 +46,7 @@ Gort and Anderson's combined architecture/algorithm approach [@gort2013combined]
 
 ## 5. Production-grade routers: VTR, nextpnr, RWRoute, parallel and GPU
 
-VTR 8 [@murray2020vtr] reports, against VTR 7 on the VTR benchmarks, reductions of 15% in minimum routable channel width, 41% in wirelength and 12% in critical-path delay, 5.3× faster run time and 3.3× lower memory [@murray2020vtr, abstract and contributions, via authors' PDF snippet] **[secondary snippet]**. The router component, AIR [@murray2020air, abstract], is 7.1× faster than the VPR 7 router with 15% less wirelength and 18% lower critical-path delay. The fact that a mature, 20-year-old router could be improved by 15% W_min and 18% delay is itself a measure of the previous gap.
+VTR 8 [@murray2020vtr] reports, against VTR 7 on the VTR benchmarks, reductions of 15% in minimum routable channel width, 41% in wirelength and 12% in critical-path delay, 5.3× faster run time and 3.3× lower memory [@murray2020vtr, abstract and contributions, via authors' PDF snippet] **[secondary snippet]**. The router component, AIR [@murray2020air, p. 1], is 7.1× faster than the VPR 7 router with 15% less wirelength and 18% lower critical-path delay. The fact that a mature, 20-year-old router could be improved by 15% W_min and 18% delay is itself a measure of the previous gap.
 
 Connection-based routing. CRoute [@vercruyce2019croute] reroutes only congested connections; on Titan23 (Stratix IV model) it improves wirelength and Fmax over VPR 7.0.7 while reducing run time (abstract; numbers truncated in the fetched abstract). nextpnr's router2 states in its source header that its "core routing algorithm [is] based on CRoute", "optimised for real-world FPGA architectures in particular ECP5 and Xilinx UltraScale+" [@yosyshq2024router2]; router1 is the older net-based A* rip-up router **[router1 description from source, not a paper]**. nextpnr's routers have no published QoR study against vendor tools.
 
@@ -62,7 +62,7 @@ Contests. The FPGA'24 Runtime-First Interchange Routing Contest scored each benc
 
 ## 6. Routability prediction and the timing–routing–placement circle
 
-Placement needs routed delays and congestion to decide; routing needs a placement. Every flow cuts the circle with estimates: Chan et al. [@chan1993routability] predicted routability from placement statistics; ML congestion estimators [@maarouf2018machine; @pui2017clock; @alawieh2020high] predict Vivado's congestion maps (Alawieh et al. treat it as image translation, "high-definition" maps) **[numbers not fetched]**. Pui et al. used ML routability prediction to win the ISPD 2017 clock-aware placement contest **[unverified]**. Timing-driven routers re-run static timing between iterations (criticalities lag one iteration), so the circle also exists inside routing; Rubin–DeHon's noise [@rubin2011timing] is one symptom. No work quantifies the optimality loss of the decomposition itself (e.g. joint place-and-route optimum versus sequential) except on toy instances.
+Placement needs routed delays and congestion to decide; routing needs a placement. Every flow cuts the circle with estimates: Chan et al. [@chan1993routability] predicted routability from placement statistics; ML congestion estimators [@maarouf2018machine; @pui2017clock; @alawieh2020high] predict Vivado's congestion maps (Alawieh et al. treat it as image translation, "high-definition" maps, and gain up to 7 % routed wirelength on the most congested ISPD 2016 design [@alawieh2020high, p. 1]; the others' numbers **[not fetched]**). Pui et al. used ML routability prediction to win the ISPD 2017 clock-aware placement contest **[unverified]**. Timing-driven routers re-run static timing between iterations (criticalities lag one iteration), so the circle also exists inside routing; Rubin–DeHon's noise [@rubin2011timing] is one symptom. No work quantifies the optimality loss of the decomposition itself (e.g. joint place-and-route optimum versus sequential) except on toy instances.
 
 ## 7. Comparison table
 
@@ -78,14 +78,14 @@ Placement needs routed delays and congestion to decide; routing needs a placemen
 | Corolla [@shen2017corolla; @shen2019exploring] | 2017–19 | GPU routing | subgraph expansion | VTR/MCNC | VPR 7.0 serial | ~21.53× avg; subgraph +2.7% WL (abstract, Fig. 9) | — |
 | ParaDRo [@hoo2018paradro] | 2018 | deterministic parallel | spatial partition, scheduling | VTR, Titan (Tab. 1) | VPR | 5.4× on 8 threads, minimal QoR impact (abstract, Figs. 15–19) | — |
 | CRoute [@vercruyce2019croute] | 2019 | timing-driven routing | connection-based | Titan23 | VPR 7.0.7 | better WL and Fmax, less runtime (abstract, numbers truncated) | Java, GitHub |
-| VTR 8 / AIR [@murray2020vtr; @murray2020air] | 2020 | full flow / router | adaptive incremental, lookahead | VTR, Titan | VTR 7 / VPR 7 | AIR: 7.1× faster, −15% WL, −18% CPD (abstract); VTR 8: −15% W_min, −41% WL, −12% CPD, 5.3× (snippet) | open |
+| VTR 8 / AIR [@murray2020vtr; @murray2020air] | 2020 | full flow / router | adaptive incremental, lookahead | VTR, Titan | VTR 7 / VPR 7 | AIR: 7.1× faster, −15% WL, −18% CPD (p. 1); VTR 8: −15% W_min, −41% WL, −12% CPD, 5.3× (snippet) | open |
 | Zhou et al. [@zhou2020accelerating] | 2020 | parallel connection-based | connection-aware bounding box | Titan | VPR 7.0.7 | 6.1× on 8 threads (snippet) | — |
 | RWRoute [@zhou2022rwroute] | 2022 | UltraScale+ timing-driven | PathFinder, connection-based | 665 synthetic + 6 real | Vivado | 4.9× faster, ~10% QoR loss; delay model within 2% (snippet) | RapidWright, open |
 | nextpnr router2 [@yosyshq2024router2] | 2020– | ECP5, iCE40, Xilinx… | CRoute-derived, threaded | — | — | no published QoR | open |
 | FPGA'24 contest [@xilinx2024contest] | 2024 | runtime-first routing | various (parallel PathFinder) | contest benchmarks (UltraScale+) | RWRoute | score 0.9·runtime + 0.1·CPWL; GRoute 1st | open entries |
 | Zang et al. (CUFR) [@zang2024open] | 2024 | parallel routing | partitioned parallel | FPGA'24 benchmarks | RWRoute, Vivado | 2× vs RWRoute; −31% CPWL vs Vivado (abstract) | open |
 | DiffRouter [@gao2026diffrouter] | 2026 | global+detailed routing | differentiable, Lagrangian, GPU | FPGA'24 benchmarks | RWRoute, Vivado, Potter | >5× vs RWRoute, 2× vs Vivado, ~18% vs Potter, competitive CPWL (abstract) | — |
-| ML congestion [@maarouf2018machine; @pui2017clock; @alawieh2020high] | 2017–20 | routability prediction | regression / CNN | ISPD'16/'17 | Vivado maps | not fetched | — |
+| ML congestion [@maarouf2018machine; @pui2017clock; @alawieh2020high] | 2017–20 | routability prediction | regression / CNN | ISPD'16/'17 | Vivado maps | Alawieh: up to −7 % routed WL (p. 1); others not fetched | — |
 
 ## 8. What is known about optimality
 
