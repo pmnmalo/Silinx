@@ -3,7 +3,7 @@
 // own, circuit-draw.js, scaled down; an IC's, the schematic editor's symbol of what it is: a gate IC's gate, an MSI's
 // block, as its Symbols panel draws them) and its name; a click on a part, then on the drawing, places it (Esc: done).
 // Foldable to a strip (side-fold.js) and, on a narrow screen, over the canvas behind the toolbar's ☰ Parts.
-import { h } from './ui.js';
+import { h, popupMenu } from './ui.js';
 import { sv } from './dom.js';
 import { mountSideFold } from './side-fold.js';
 import { PARTS, PART_ORDER, partDef, projectParts, kicadPartFunction } from '/core/circuit-parts.js';
@@ -91,7 +91,7 @@ const previews = new Map();
 function preview(type) {
   const d = partDef(type);
   // (a project's KiCad part, #4281: by what it is, its file read again may change it)
-  const id = d?.kicad ? `${type}:${d.behaves ?? d.kind}:${d.pins.length}` : type;
+  const id = d?.kicad ? `${type}:${d.behaves ?? d.kind}:${d.pins.length}${d.pkg ? `:${d.pkg.sha256}` : ''}` : type;   // (a package's, #6394: its file's hash)
   const key = symbolOfPart(type) ? `${getSymbolStandard()}:${id}` : id;
   if (previews.has(key)) return previews.get(key).cloneNode(true);
   if (symbolOfPart(type)) { previews.set(key, symbolPreviewOf(symbolOfPart(type), partInfo(type).qualifier)); return previews.get(key).cloneNode(true); }
@@ -177,6 +177,12 @@ function cataloguePreview(e) {
   return d ? fitted(drawnPartSvg(d), key) : sv('svg', { class: 'circ-pv', viewBox: `0 0 ${W} ${H}`, width: W, height: H }, sv('rect', { x: 8, y: 9, width: W - 16, height: H - 18, rx: 2, class: 'circ-pv-cat' }));
 }
 
+// a part of your library's preview (#6394): drawn as it will be once placed
+function libraryPreview(d) {
+  const key = `library:${d.kicad.symbol}:${d.pkg.behaviour}:${d.pins.map((q) => `${q.n}${q.dir}`).join()}:${d.drawing ?? ''}`;
+  return previews.has(key) ? previews.get(key).cloneNode(true) : fitted(drawnPartSvg(d), key);
+}
+
 // a function in the interface's language (#4495): Silinx's title as the interface translates it, KiCad's function in
 // Portuguese by its vocabulary or, with none, in English (its element says so: lang="en")
 function functionText(f) {
@@ -197,6 +203,8 @@ const kicadFunction = (d) => { const f = kicadPartFunction(d); return { ...f, pt
 function rowOf(t) {
   const d = partDef(t), k = d.kicad;
   if (!k) return { name: d.chip ? `${t} ${d.title}` : d.title, tip: `${d.title}: click it, then the drawing (Esc: done)`, noI18n: false };
+  // (a part package, #6394: by its truth table, or drawn only)
+  if (d.pkg) return { name: numbered(k.value, kicadFunction(d)), noI18n: true, tip: `${k.value}, ${d.pkg.behaviour === 'table' ? 'by its truth table' : 'drawn only (not simulated)'}: click it, then the drawing (Esc: done)` };
   return { name: numbered(k.value, kicadFunction(d)), noI18n: true,
     // (an LED, a switch, a button of the library's, #4349: its title)
     tip: d.behaves ? `${k.value}, as the ${d.kind === 'ic' ? d.behaves : `${PARTS[d.behaves].title} of the library`}: click it, then the drawing (Esc: done)` : d.kind === 'model' ? `${k.value}, by its module ${d.module}: click it, then the drawing (Esc: done)`
@@ -211,9 +219,10 @@ const tipped = (row, type, info) => {
 };
 
 /** { side, renderParts } of mountCircuitEditor (tool(): its current tool; setTool(t); importKicad(): Import KiCad Part…,
- *  browseKicad(): Browse KiCad Libraries…, importCatalogue(id): a catalogue's part imported, its type; none in a
+ *  browseKicad(): Browse KiCad Libraries…, importCatalogue(id): a catalogue's part imported, its type; packages: the
+ *  part packages' actions, #6394 (web/js/circuit-part-packages.js, loaded on first use: run(name, …args)); none in a
  *  read-only editor). */
-export function mountCircuitParts({ root, tool, setTool, importKicad = null, browseKicad = null, importCatalogue = null }) {
+export function mountCircuitParts({ root, tool, setTool, importKicad = null, browseKicad = null, importCatalogue = null, packages = null }) {
   const search = h('input', { type: 'search', class: 'circ-search', placeholder: 'Search parts…', spellcheck: 'false' });
   const list = h('div', { class: 'circ-lib' });
   // (a project's KiCad parts, #4281: its parts/ folder's libraries)
@@ -224,7 +233,23 @@ export function mountCircuitParts({ root, tool, setTool, importKicad = null, bro
   const kicadTools = (imp || browse) && h('div', { class: 'circ-cat-tools' }, imp || null, browse || null);
   const side = h('aside', { class: 'circ-parts-side' }, h('div', { class: 'asm-cap' }, 'Parts'), h('div', { class: 'circ-lefttools' }, search), list);
   mountSideFold({ root, side, key: 'silinx.circuit.parts.folded', titles: { fold: 'Collapse the Parts panel', unfold: 'Expand the Parts panel' }, cls: 'parts-folded', toward: 'left' });
-  const CAT = 'KiCad catalogue';
+  const CAT = 'KiCad catalogue', MINE = 'Project parts', LIB = 'Your library';
+  // (part packages, #6394: the project's, with Import Part… and New Part…; your library's, this browser's)
+  let library = [];
+  const pkgRun = async (name, ...a) => { const r = await packages.run(name, ...a); library = await packages.run('libraryParts'); renderParts(); return r; };
+  const pkgTools = packages && h('div', { class: 'circ-pkg-tools' },
+    h('button', { type: 'button', class: 'circ-import-part', title: 'Import a part package (.silinx-part.json) into the project or your library', onclick: () => pkgRun('importPartDialog') }, 'Import Part…'),
+    h('button', { type: 'button', class: 'circ-new-part', title: 'Make a new part with its own behaviour in the project\'s parts/ folder', onclick: () => pkgRun('newPartDialog') }, 'New Part…'));
+  if (packages) packages.run('libraryParts').then((l) => { library = l; renderParts(); }, () => {});
+  // a part's ⋮ menu: the project's part package's, or your library's
+  const pkgMenu = (e, items) => { e.stopPropagation(); e.preventDefault(); const r = e.currentTarget.getBoundingClientRect(); popupMenu(items, r.left, r.bottom); };
+  const projectMenu = (t) => [{ label: 'Edit Part…', action: () => pkgRun('editPartDialog', t) }, { label: 'Export Part…', action: () => pkgRun('exportPart', t) },
+    { label: 'Save to Your Library', action: () => pkgRun('saveToLibrary', t) }, '-', { label: 'Remove…', action: () => pkgRun('removePart', t) }];
+  const pkgRow = (row, items) => {
+    const more = h('button', { type: 'button', class: 'circ-pkg-more', title: 'More actions on this part', 'aria-label': 'More actions on this part', onclick: (e) => pkgMenu(e, items) }, '⋮');
+    row.addEventListener('contextmenu', (e) => pkgMenu(e, items));
+    return h('div', { class: 'circ-pkg-row' }, row, more);
+  };
   const folded = new Set([CAT]);   // (the catalogue folded at first: its parts found by a search, or opened, #4305)
   search.addEventListener('input', () => renderParts());
   // (the functions in the interface's language, #4495)
@@ -234,21 +259,37 @@ export function mountCircuitParts({ root, tool, setTool, importKicad = null, bro
     const q = foldText(search.value.trim());
     const rows = [];
     hideSymbolTip();
-    const mine = projectParts().map((d) => d.type);
-    for (const [title, types] of [...GROUPS, ...(mine.length ? [['KiCad parts (project)', mine]] : [])]) {
+    const mine = projectParts().filter((d) => !d.pkg).map((d) => d.type), pkgs = projectParts().filter((d) => d.pkg).map((d) => d.type);
+    for (const [title, types] of [...GROUPS, ...(mine.length ? [['KiCad parts (project)', mine]] : []), ...(pkgs.length || pkgTools ? [[MINE, pkgs]] : [])]) {
       // (the boards, #5215: the Systems', not in a release yet, #5202)
       const its = types.filter((t) => !['board', 'node'].includes(partDef(t).kind) || systemsOn()).filter((t) => !q || foldText(`${t} ${partDef(t).title} ${tr(partDef(t).title)} ${partDef(t).chip || ''} ${partDef(t).kicad?.value || ''} ${partDef(t).kicad?.description || ''} ${partDef(t).kicad ? functionTextOf(kicadFunction(partDef(t))) : ''}`).includes(q));
-      if (!its.length) continue;
+      if (!its.length && title !== MINE) continue;
       const open = !folded.has(title) || q;
       rows.push(h('div', { class: `circ-lib-title${open ? ' open' : ''}`, onclick: () => { if (folded.has(title)) folded.delete(title); else folded.add(title); renderParts(); } },
         h('span', {}, title), h('span', { class: 'circ-lib-n', 'data-no-i18n': 'true' }, ` (${its.length})`)));
+      if (title === MINE && pkgTools) rows.push(pkgTools);
       if (!open) continue;
       for (const t of its) {
         const r = rowOf(t);
-        // (its tip a card: its drawing larger, what it does, how it is drawn, #4524)
-        rows.push(tipped(h('button', { type: 'button', class: `circ-lib-part${tool() === `place:${t}` ? ' active' : ''}${partDef(t).kind === 'drawn' ? ' drawn' : ''}`, 'data-part': t, 'data-group': title,
+        // (its tip a card: its drawing larger, what it does, how it is drawn, #4524; a package's, its ⋮ menu, #6394)
+        const wrap = (row) => (title === MINE && packages ? pkgRow(row, projectMenu(t)) : row);
+        rows.push(wrap(tipped(h('button', { type: 'button', class: `circ-lib-part${tool() === `place:${t}` ? ' active' : ''}${partDef(t).kind === 'drawn' ? ' drawn' : ''}`, 'data-part': t, 'data-group': title,
           title: r.tip, onclick: () => setTool(tool() === `place:${t}` ? 'select' : `place:${t}`) },
-        preview(t), typeof r.name === 'string' ? h('span', { class: 'nm', ...(r.noI18n ? { 'data-no-i18n': 'true' } : {}) }, r.name) : r.name), t, () => partInfo(t)));
+        preview(t), typeof r.name === 'string' ? h('span', { class: 'nm', ...(r.noI18n ? { 'data-no-i18n': 'true' } : {}) }, r.name) : r.name), t, () => partInfo(t))));
+      }
+    }
+    // your library's parts (#6394): a click copies one into the project, then places it
+    const lib = library.filter(({ def: d }) => !q || foldText(`${d.kicad.value} ${d.title} ${d.kicad.description ?? ''} ${d.pkg.category ?? ''}`).includes(q));
+    if (packages && lib.length) {
+      const open = !folded.has(LIB) || q;
+      rows.push(h('div', { class: `circ-lib-title${open ? ' open' : ''}`, onclick: () => { if (folded.has(LIB)) folded.delete(LIB); else folded.add(LIB); renderParts(); } },
+        h('span', {}, LIB), h('span', { class: 'circ-lib-n', 'data-no-i18n': 'true' }, ` (${lib.length})`)));
+      if (open) for (const { id, def: d } of lib) {
+        const row = h('button', { type: 'button', class: `circ-lib-part circ-lib-mine${d.kind === 'drawn' ? ' drawn' : ''}`, 'data-library-part': id, 'data-group': LIB,
+          title: `${d.kicad.value}, ${d.title}: click it to copy it into the project and place it`,
+          onclick: async () => { const type = await pkgRun('useLibraryPart', id); if (type && partDef(type)) setTool(`place:${type}`); renderParts(); } },
+        libraryPreview(d), numbered(d.kicad.value, { text: d.title, silinx: false }));
+        rows.push(pkgRow(row, [{ label: 'Remove from Your Library…', action: () => pkgRun('removeLibraryPart', id) }]));
       }
     }
     // the KiCad catalogue's parts (#4305): a click imports one into the project, then places it

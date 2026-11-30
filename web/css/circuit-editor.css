@@ -128,7 +128,7 @@
 .circuit-editor .circ-parts-side[hidden] { display: none; }
 .circuit-editor .circ-lefttools { padding: 4px 5px; border-bottom: 1px solid var(--asm-border); }
 /* the KiCad catalogue's actions, under its heading (#4534) */
-.circuit-editor .circ-cat-tools { display: flex; flex-wrap: wrap; gap: 4px; padding: 4px 5px 4px 18px; }
+.circuit-editor .circ-cat-tools, .circuit-editor .circ-pkg-tools { display: flex; flex-wrap: wrap; gap: 4px; padding: 4px 5px 4px 18px; }
 .circuit-editor .circ-search { width: 100%; height: 21px; box-sizing: border-box; border: 1px solid var(--field-border, #aaa); background: var(--field-bg, #fff); color: inherit; padding: 0 3px; }
 .circuit-editor .circ-lib { flex: 1; overflow: auto; min-height: 0; padding-bottom: 6px; }
 .circuit-editor .circ-lib-title {
@@ -141,6 +141,12 @@
 .circuit-editor .circ-lib-part:hover { background: color-mix(in srgb, var(--asm-accent) 12%, transparent); }
 .circuit-editor .circ-lib-part.active { background: var(--asm-accent); color: #fff; }
 .circuit-editor .circ-lib-part .nm { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* a part package's row (#6394): its ⋮ menu beside it, shown on hover or focus, clear of an overlay scrollbar */
+.circuit-editor .circ-pkg-row { display: flex; align-items: center; }
+.circuit-editor .circ-pkg-row > .circ-lib-part { flex: 1; min-width: 0; }
+.circuit-editor .circ-pkg-more { flex: none; width: 18px; height: 20px; margin-right: 12px; padding: 0; border: 0; background: none; color: var(--asm-muted); font: inherit; cursor: default; opacity: .5; }
+.circuit-editor .circ-pkg-row:hover .circ-pkg-more, .circuit-editor .circ-pkg-more:focus-visible { opacity: 1; }
+.circuit-editor .circ-pkg-more:hover { background: color-mix(in srgb, var(--asm-accent) 12%, transparent); }
 /* a KiCad part's number in bold, what it is after it, on a second line when the panel is narrow (#4495) */
 .circuit-editor .circ-lib-part .nm.fn2 { white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; line-height: 1.2; overflow-wrap: anywhere; }
 .circuit-editor .circ-lib-part .nm .fn { color: var(--asm-muted); }

@@ -142,6 +142,9 @@ function handlesSvg(w) {
 // modelled. Its name and part number over the body when they fit, else above it; both in its tip. One that behaves as
 // the library's LED, slide switch or button (#4349): its outline whole, an LED's body lit or not in its colour (lamp:
 // on, off, x), a switch's lever toward A or B and a button's cap (on: its input), each a click while trying it.
+// (a part package's drawing, #6394: its body seen from above, rebuilt from an allow-list by core/part-check.js, shown as
+// an image, data:image/svg+xml, where a browser runs no script and loads nothing; over its body's box)
+const pkgDrawing = (d, body) => (d.drawing ? sv('image', { href: `data:image/svg+xml,${encodeURIComponent(d.drawing)}`, ...body, preserveAspectRatio: 'xMidYMid meet', class: 'circ-pkg-drawing' }) : null);
 function kicadBody(g, p, d, box, { lamp = null, on = false } = {}) {
   const acts = d.kind === 'input' || d.kind === 'output';
   const cls = d.kind === 'model' ? 'circ-model-body' : acts ? 'circ-kicad-body' : 'circ-drawn-body', name = `${acts ? portName(p) : p.id}  ${d.kicad.value}`;
@@ -169,6 +172,8 @@ function kicadBody(g, p, d, box, { lamp = null, on = false } = {}) {
     body = dipRows ? { x: box.x0 - P * 0.4, y: box.y0 + P * 0.35, width: box.x1 - box.x0 + P * 0.8, height: box.y1 - box.y0 - P * 0.7 }
       : { x: box.x0 - P * 0.5, y: box.y0 - P * 0.5, width: box.x1 - box.x0 + P, height: box.y1 - box.y0 + P };
     g.append(sv('rect', { ...body, rx: 2, class: `${cls}${ledCls}` }));
+    const img = pkgDrawing(d, body);
+    if (img) g.append(img);
   }
   if (d.inputs) {
     // (its input: a slide switch's lever between its common and A (off) or B (on); a button's cap, down while pressed)
@@ -207,7 +212,10 @@ function partSvg(turned, selected, { levels, leds, lcds = null, oleds = null, se
   else if (drawAnalog(g, p, box, analog)) { /* (the analog parts, #5382: circuit-draw-analog.js) */ }
   else if (drawBench(g, p, box, analog)) { /* (a generator, the Pmods, #5384: circuit-draw-bench.js) */ }
   else if (d.kind === 'ic' || (d.comparators && !inside)) {   // (an LM393 too, #5384)
-    g.append(sv('rect', { x: box.x0 - P * 0.4, y: box.y0 + P * 0.35, width: box.x1 - box.x0 + P * 0.8, height: box.y1 - box.y0 - P * 0.7, rx: 2, class: 'circ-ic-body' }));
+    const icBox = { x: box.x0 - P * 0.4, y: box.y0 + P * 0.35, width: box.x1 - box.x0 + P * 0.8, height: box.y1 - box.y0 - P * 0.7 };
+    g.append(sv('rect', { ...icBox, rx: 2, class: 'circ-ic-body' }));
+    const img = pkgDrawing(d, icBox);   // (a part package's, #6394)
+    if (img) g.append(img);
     // its notch on pin 1's short side, its name and chip
     const p1 = pins[0], p14 = pins[pins.length - 1];
     const nx = (px(p1.x) + px(p14.x)) / 2 - (p1.x === p14.x ? 0 : 0), ny = (px(p1.y) + px(p14.y)) / 2;

@@ -445,6 +445,7 @@ export async function openCircuit(path) {
         ngspice: api.standalone ? null : (netlist) => api.ngspice(netlist),   // (ngspice, #5386: the local server's)
         importKicad: K.importKicadDialog, browseKicad: KB.canBrowseKicad() ? KB.browseKicadDialog : null, importCatalogue: KC.importCatalogue, kicadExport: { ics: KX.exportIcsDialog, pkg: KX.exportPackageDialog },   // (Import KiCad Part…, #4281;
         // Browse KiCad Libraries…, #4285; the KiCad catalogue, #4305; the ⋮ menu's KiCad exports, #4282)
+        packages: { run: async (name, ...a) => (await import('./circuit-part-packages.js')).PART_ACTIONS[name](...a) },   // (part packages, #6394: loaded on first use)
         ...followOnly(path, model),
       });
       d.circuitEditor = ed;

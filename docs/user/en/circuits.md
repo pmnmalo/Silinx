@@ -118,9 +118,13 @@ shapes only) and its source, author and licence, and its behaviour:
 }
 ```
 
-A project's packages are in its `parts/` folder (`parts/maj3.silinx-part.json`), beside its KiCad parts; your own
-library keeps them outside the projects, for any of them (the local server's configuration folder,
-`~/.silinx/parts/`). A part a circuit uses is copied into its project, so the project stays whole. A package that does
+A project's packages are in its `parts/` folder (`parts/maj3.silinx-part.json`), beside its KiCad parts, and in the
+Parts panel's **Project parts**: **Import Part…** copies a package into the project or into your library, **New
+Part…** writes one from a small example (its JSON, checked when it is saved), and a part's **⋮** menu has **Edit
+Part…**, **Export Part…**, **Save to Your Library** and **Remove…**. **Your library** keeps parts outside the projects,
+for any of them: in the page, this browser's storage; for an AI assistant, the configuration folder
+(`~/.silinx/parts/`). A click on one of its parts copies it into the project and places it, so the project stays
+whole. A part's info says how it behaves, its package and its file's SHA-256. A package that does
 not pass the check is refused with its reason, and one changed outside Silinx is left out, its reason in the console.
 How Silinx keeps a part from outside safe: [SECURITY.md](../../../SECURITY.md#a-part-from-outside-6394).
 

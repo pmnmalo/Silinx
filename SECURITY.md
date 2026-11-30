@@ -448,8 +448,11 @@ What a part cannot do:
 - **Escape a project's trust:** a project imported with parts stays untrusted (#2830) until the user trusts it; its
   parts, like the rest of it, are simulated (Try it, Simulate) but nothing of it is built or programmed until then.
 
-The user's library is kept in the configuration folder (`~/.silinx/parts/`, one file a part, readable by the user
-alone, `server/part-library.js`); a link, a folder or a file of another name there is left out. The MCP's results that
+The user's library is kept, for the MCP server, in the configuration folder (`~/.silinx/parts/`, one file a part,
+readable by the user alone, `server/part-library.js`; a link, a folder or a file of another name there is left out),
+and, for the page, in that browser's storage (`web/js/circuit-part-packages.js`), never in a project, a share or a
+link; either is checked again on every read. A part's drawing is shown as an image (`data:image/svg+xml`), its names
+and texts as text, and the console's lines that quote them take no button from them. The MCP's results that
 hold a package's texts are labelled untrusted (#6241).
 
 `test/part-check.test.js` tries hostile packages (a script, an event handler, `url()`, an entity, `foreignObject`, a
