@@ -38,7 +38,8 @@ uiTest('#6426 the text editor: multiple cursors, the scrollbar\'s marks, its ⋮
   await page.eval(() => { for (const k of Object.keys(localStorage)) if (/editor\..*\.view$/.test(k)) localStorage.removeItem(k); });
   await open(page, 'src/top.vhd');
   // its ⋮ menu, at the bar's right end, its defaults
-  assert.equal(await page.eval(() => document.querySelector('.doc:not([hidden]) .editor-bar').lastElementChild.classList.contains('tb-more')), true);
+  // (after the bar's tools, before its notices: drawn at its right end, the read-only notice its last element, #6524)
+  assert.equal(await page.eval(() => { const b = document.querySelector('.doc:not([hidden]) .editor-bar'); return [...b.children].filter((e) => e.tagName === 'BUTTON').at(-1).nextElementSibling?.classList.contains('tb-more'); }), true);
   assert.deepEqual(await menu(page), ['Indentation', 'Spaces: 2 ✓', 'Spaces: 4', 'Tabs', 'Show Whitespace', 'Indent Guides ✓', 'Word Wrap']);
   assert.deepEqual(await fields(page), ['Ln 1, Col 1', 'Spaces: 2', 'VHDL']);
   // Ctrl+D / Cmd+D: the next 'a'; both typed over; the status line's 2 selections; the scrollbar's marks of the word
