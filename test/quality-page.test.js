@@ -244,7 +244,9 @@ test('ISE comparison: each Optimization against ISE at the same goal, per goal i
   assert.deepEqual(GOAL_IMPL.fast, { optMode: 'Speed', optLevel: 1 });
   const src = fs.readFileSync(path.join(ROOT, 'test/designs-corpus/compare-ise.mjs'), 'utf8');
   // ISE's project takes the goal's Process Properties, as Silinx's (map packing as tightly as it can in both)
-  assert.match(src, /async function iseRun\(name, goal\) \{[^]*?project\.impl = \{ \.\.\.\(project\.impl \|\| \{\}\), \.\.\.GOAL_IMPL\[goal\], mapPackFactor: 1 \};/);
+  // (the project at the goal made by iseProject, #6514: the ISE build's and its key's)
+  assert.match(src, /function iseProject\(name, goal, folder\) \{[^]*?project\.impl = \{ \.\.\.\(project\.impl \|\| \{\}\), \.\.\.GOAL_IMPL\[goal\], mapPackFactor: 1 \};/);
+  assert.match(src, /async function iseRun\(name, goal\) \{\n\s+const \{ project, projectDir \} = iseProject\(name, goal, `ise-\$\{goal\}`\);/);
   // (each goal's ISE project its own name: the ISE host's folder, two goals of a design at once)
   assert.match(src, /project\.name = `\$\{project\.name \|\| name\}-\$\{goal\}`;/);
   assert.match(src, /silinxRun\(n, g\)/);

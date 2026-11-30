@@ -8,7 +8,9 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { execFileSync, spawnSync } from 'node:child_process';
-import { hashTree, hashFiles, cacheKey, cacheGet, cachePut, cachePrune, cacheTouch, buildOrder, mayStart, markPending, buildsText, runSummary, runBuilds, CACHE_VERSION, doneDesigns, markDesignDone } from './designs-corpus/quality-cache.mjs';
+import { hashTree, hashFiles, cacheKey, cacheGet, cachePut, cachePrune, cacheTouch, buildOrder, mayStart, markPending, buildsText, runSummary, runBuilds, CACHE_VERSION, doneDesigns, markDesignDone, iseReaderCode, iseKeyParts, projectsKey, reuseProjects, PROJECT_SHAPERS } from './designs-corpus/quality-cache.mjs';
+import { generateBuild } from '../server/ise.js';
+import { GOAL_IMPL } from '../packages/silinx-fpga/src/synth-open.js';
 import { newFailures, GOALS } from './designs-corpus/compare-lib.mjs';
 import { qualityPage } from './designs-corpus/quality-page.mjs';
 
@@ -185,7 +187,7 @@ test('Quality workflow: the builds kept on the runner, a deadline and a build\'s
   assert.match(wf, /P="\$HOME\/silinx-cache\/quality\/builds\/pending"/);
   assert.match(wf, /git merge-base --is-ancestor "\$c" HEAD 2>\/dev\/null; then\n\s+git checkout -q --detach "\$c"/);
   assert.equal(wf.match(/git checkout /g).length, 1, 'no other switch');
-  assert.match(wf, /projects\/\$\(git rev-parse HEAD\)/);
+  assert.match(wf, /projects\/\$\(node test\/designs-corpus\/quality-cache\.mjs --projects-key\)/);
   assert.match(src, /markPending\(CACHE, commit, true\)/, 'marked before the builds: a run killed by the job\'s timeout is resumed');
   assert.match(src, /markPending\(CACHE, commit, missing\.length > 0\)/);
   // the Silinx toolchain in a process of its own, killed at the time limit (WebAssembly: a job's cancel does not stop it)
@@ -329,4 +331,113 @@ test('#3297 Quality workflow: the compare job in parts, one after another, every
   // one concurrency group for the whole run: no ISE job between its parts (#3292's group, workflow-level)
   assert.match(wf, /^concurrency:\n {2}group: ise +#.*\n {2}cancel-in-progress: false$/m);
   assert.doesNotMatch(compare, /concurrency:/);
+});
+
+// #6514: an ISE build keyed by what ISE reads (the build folder generateBuild writes, the ISE image, the code reading its
+// reports), not by the commit nor the whole of server/ise.js: an unchanged design's ISE results taken from an earlier week
+const V = 'module top(input clk, input d, output reg q);\n  always @(posedge clk) q <= d;\nendmodule\n';
+const UCF = 'NET "clk" LOC = "C9";\nNET "clk" TNM_NET = "clk";\nTIMESPEC "TS_clk" = PERIOD "clk" 5 ns HIGH 50%;\nNET "d" LOC = "L13";\nNET "q" LOC = "F12";\n';
+function corpusProject(root, { v = V, ucf = UCF } = {}) {
+  fs.mkdirSync(path.join(root, 'src'), { recursive: true });
+  fs.writeFileSync(path.join(root, 'src', 'top.v'), v);
+  fs.writeFileSync(path.join(root, 'top.ucf'), ucf);
+  const project = { name: 'b01', version: 1, device: { family: 'spartan3e', part: 'xc3s1200e', package: 'fg320', speed: '-4' }, top: 'top',
+    files: [{ path: 'src/top.v', lang: 'verilog', role: 'design' }], impl: { startupClk: 'JtagClk' }, constraints: 'top.ucf' };
+  fs.writeFileSync(path.join(root, 'silinx.json'), `${JSON.stringify(project, null, 2)}\n`);
+  return project;
+}
+// the ISE key of a design at a goal, as compare-ise.mjs makes it: the project at the goal, its build folder written and hashed
+async function iseKey(root, goal, { image = 'xilinx/ise:14.7', reader = 'r1', ...p } = {}) {
+  const dir = path.join(root, `${goal}-${Math.random().toString(36).slice(2)}`);
+  const project = corpusProject(dir, p);
+  project.impl = { ...project.impl, ...GOAL_IMPL[goal], mapPackFactor: 1 };
+  const gen = await generateBuild(project, dir, { steps: ['synth', 'translate', 'map', 'par', 'trce', 'bitgen'] });
+  assert.deepEqual(gen.warnings, [], 'no warnings: every port has its LOC');
+  const inputs = hashTree(path.join(dir, 'build'));
+  return cacheKey(iseKeyParts({ design: 'b01', goal, impl: GOAL_IMPL[goal], inputs, steps: ['synth'], device: 'xc3s1200efg320-4', period: 5, image, reader }));
+}
+
+test('#6514 an ISE build\'s key: the same for an unchanged design in another folder or commit; another for its HDL, constraints, goal, image', async () => {
+  const d = tmp();
+  try {
+    const k = await iseKey(d, 'area');
+    assert.equal(await iseKey(d, 'area'), k, 'the same design, written again in another folder (another week\'s commit)');
+    assert.notEqual(await iseKey(d, 'area', { v: V.replace('q <= d', 'q <= ~d') }), k, 'its HDL');
+    assert.notEqual(await iseKey(d, 'area', { ucf: UCF.replace('"F12"', '"E12"') }), k, 'its constraints');
+    assert.notEqual(await iseKey(d, 'area', { ucf: UCF.replace('PERIOD "clk" 5 ns', 'PERIOD "clk" 4 ns') }), k, 'its PERIOD');
+    assert.notEqual(await iseKey(d, 'speed'), k, 'the goal');
+    assert.notEqual(await iseKey(d, 'area', { image: 'xilinx/ise:14.7-2' }), k, 'the ISE image');
+    assert.notEqual(await iseKey(d, 'area', { reader: 'r2' }), k, 'the code reading its reports');
+  } finally { fs.rmSync(d, { recursive: true, force: true }); }
+  // no commit, no hash of the whole of server/ise.js in its parts
+  const parts = iseKeyParts({ design: 'b01', goal: 'area', commit: 'c1', code: 'x' });
+  assert.deepEqual(Object.keys(parts).sort(), ['design', 'device', 'goal', 'image', 'impl', 'inputs', 'period', 'reader', 'side', 'steps']);
+  // the report parsing of server/ise.js: a change before it (the build's running) does not change it, one in it does
+  const ise = fs.readFileSync(path.join(ROOT, 'server', 'ise.js'), 'utf8');
+  const code = iseReaderCode(ise);
+  assert.ok(code.length < ise.length / 3 && /export function parseSyr/.test(code) && /function utilLines/.test(code) && /export async function collectReports/.test(code));
+  assert.doesNotMatch(code, /export async function generateBuild/);
+  assert.equal(iseReaderCode(ise.replace('export function shQuote', 'export function shQuote2')), code);
+  assert.notEqual(iseReaderCode(ise.replace('export function parseSyr', 'export function parseSyr2')), code);
+  assert.equal(iseReaderCode('no section'), 'no section', 'not found: the whole text');
+  const src = fs.readFileSync(path.join(ROOT, 'test/designs-corpus/compare-ise.mjs'), 'utf8');
+  assert.match(src, /iseKeyParts\(\{ design: name, goal, impl: GOAL_IMPL\[goal\], inputs: await iseInputs\(name, goal\)/);
+  assert.match(src, /await generateBuild\(project, projectDir, \{ steps: STEPS \}\); return hashTree\(path\.join\(projectDir, 'build'\)\)/);
+  assert.doesNotMatch(src, /hashFiles\(\['server\/ise\.js'/, 'not the whole of server/ise.js any more');
+});
+
+test('#6514 a run takes an ISE build from an earlier week\'s cache when its key is unchanged (an async key)', async () => {
+  const cache = tmp();
+  try {
+    const builds = buildOrder(['b01'], ['area']).filter(b => b.side === 'ise');
+    const made = [];
+    const run = commit => runBuilds({ builds, cache, keyParts: async b => iseKeyParts({ design: b.name, goal: b.goal, inputs: 'h1', image: 'i' }), build: async b => { made.push(commit); return { slices: 6, seconds: 50 }; } });
+    const a = await run('week1'), b = await run('week2');
+    assert.deepEqual(made, ['week1'], 'built once');
+    assert.equal(a.account.measured.length, 1); assert.equal(b.account.cached.length, 1);
+    assert.deepEqual(b.results[0], { slices: 6, seconds: 50 });
+  } finally { fs.rmSync(cache, { recursive: true, force: true }); }
+});
+
+test('#6514 the projects kept across commits: keyed by what shapes them; another commit retries only the designs with no project', () => {
+  const d = tmp();
+  try {
+    for (const f of [...PROJECT_SHAPERS, 'server/ise.js', 'test/designs-corpus/wrappers/w.v']) { fs.mkdirSync(path.dirname(path.join(d, f)), { recursive: true }); fs.writeFileSync(path.join(d, f), f); }
+    const k = projectsKey(d);
+    assert.match(k, /^[0-9a-f]{64}$/);
+    fs.writeFileSync(path.join(d, 'server/ise.js'), 'changed');
+    assert.equal(projectsKey(d), k, 'the rest of Silinx does not change it');
+    for (const f of [...PROJECT_SHAPERS, 'test/designs-corpus/wrappers/w.v']) {
+      const was = fs.readFileSync(path.join(d, f), 'utf8');
+      fs.writeFileSync(path.join(d, f), `${was}!`);
+      assert.notEqual(projectsKey(d), k, f);
+      fs.writeFileSync(path.join(d, f), was);
+    }
+    assert.equal(projectsKey(d), k);
+    // the checkout's own key: every shaper there
+    assert.match(projectsKey(ROOT), /^[0-9a-f]{64}$/);
+  } finally { fs.rmSync(d, { recursive: true, force: true }); }
+  const p = tmp();
+  try {
+    fs.mkdirSync(path.join(p, 'b01')); fs.writeFileSync(path.join(p, 'b01', 'silinx.json'), '{}');
+    markDesignDone(p, 'b01'); markDesignDone(p, 'cannot');
+    fs.writeFileSync(path.join(p, '.done', '.all'), '');
+    assert.deepEqual(reuseProjects(p, 'c1'), ['cannot'], 'made by no known commit: the design with no project retried');
+    assert.deepEqual([...doneDesigns(p)], ['b01']);
+    assert.equal(fs.existsSync(path.join(p, '.done', '.all')), false, 'the step runs again (only what is unmarked)');
+    markDesignDone(p, 'cannot'); fs.writeFileSync(path.join(p, '.done', '.all'), '');
+    assert.deepEqual(reuseProjects(p, 'c1'), [], 'the same commit (a later part): kept as it is');
+    assert.equal(fs.existsSync(path.join(p, '.done', '.all')), true);
+    assert.deepEqual(reuseProjects(p, 'c2'), ['cannot'], 'another commit');
+    assert.equal(fs.readFileSync(path.join(p, '.commit'), 'utf8'), 'c2\n');
+    // the command line, as the workflow runs it ('cannot' processed again by c2's run, still with no project)
+    markDesignDone(p, 'cannot');
+    const cli = path.join(ROOT, 'test/designs-corpus/quality-cache.mjs');
+    assert.equal(execFileSync(process.execPath, [cli, '--projects-key'], { encoding: 'utf8' }).trim(), projectsKey(ROOT));
+    assert.match(execFileSync(process.execPath, [cli, '--reuse-projects', p, 'c3'], { encoding: 'utf8' }), /1 designs with no project retried/);
+    assert.equal(spawnSync(process.execPath, [cli]).status, 2);
+  } finally { fs.rmSync(p, { recursive: true, force: true }); }
+  const wf = fs.readFileSync(path.join(ROOT, '.github/workflows/quality.yml'), 'utf8');
+  assert.match(wf, /node test\/designs-corpus\/quality-cache\.mjs --reuse-projects "\$P" "\$\(git rev-parse HEAD\)"\n\s+if \[ -f "\$P\/\.done\/\.all" \]/);
+  assert.match(wf, /for m in "\$C"\/\*\/\.made; do \[ -n "\$\(find "\$m" -mtime \+28 2>\/dev\/null\)" \] && rm -rf "\$\(dirname "\$m"\)"; done/, 'made again every 28 days');
 });
