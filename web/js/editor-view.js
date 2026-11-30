@@ -20,19 +20,19 @@ import { toolbarMenu, menuChoice, menuCheck } from './toolbar-menu.js';
 const KEYS = ['indent', 'whitespace', 'guides', 'wrap'];
 /** A language's default settings. */
 const viewDefaults = (syntax) => ({ indent: (EDITOR_LANGS[syntax] ?? EDITOR_LANGS.text).indent, whitespace: false, guides: true, wrap: false });
-const keyOf = (syntax) => prefKey(`silinx.editor.${syntax}.view`);
+const EDITOR_VIEW_KEY = syntax => prefKey(`silinx.editor.${syntax}.view`);
 const valid = { indent: (v) => v === 2 || v === 4 || v === 'tab', whitespace: (v) => typeof v === 'boolean', guides: (v) => typeof v === 'boolean', wrap: (v) => typeof v === 'boolean' };
 
 /** The settings remembered for a language (its defaults where none, or one not valid). */
 function readView(syntax) {
   const out = viewDefaults(syntax);
   let saved = null;
-  try { saved = JSON.parse(localStorage.getItem(keyOf(syntax)) || 'null'); } catch { /* none */ }
+  try { saved = JSON.parse(localStorage.getItem(EDITOR_VIEW_KEY(syntax)) || 'null'); } catch { /* none */ }
   for (const k of KEYS) if (saved && valid[k](saved[k])) out[k] = saved[k];
   return out;
 }
 function saveView(syntax, v) {
-  try { localStorage.setItem(keyOf(syntax), JSON.stringify(v)); } catch { /* not kept: a private window */ }
+  try { localStorage.setItem(EDITOR_VIEW_KEY(syntax), JSON.stringify(v)); } catch { /* not kept: a private window */ }
 }
 
 // ------------------------------------------------------------------ indent guides
