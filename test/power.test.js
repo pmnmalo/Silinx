@@ -1,7 +1,7 @@
 // The Silinx toolchain's estimated power (packages/silinx-fpga/src/power.js, #123): the switching activity of a LUT against
 // a simulation of its inputs; the clocks, rates and power of a routed design; the report as XPower's
 // text report (its summary read by server/ise.js parsePwr); and the estimate on the examples against
-// XPower 14.7's (test/fixtures/power/xpower-examples.json, scripts/measure-power.mjs), within
+// XPower 14.7's (scripts/data/xpower-examples.json, scripts/measure-power.mjs), within
 // ESTIMATE_ERROR_PERCENT; the model's coefficients are the fit of those reports.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -132,7 +132,7 @@ test('powerReport: an estimate said as such, laid out as XPower\'s text report (
   assert.match(powerReport(estimatePower(parseXdl(XDL), { device: 'xc3s250e', periods: [{ net: 'clk', period: 20 }] }), { top: 'top', part: 'p' }), /4\.  Warnings\n\(none\)\n$/);
 });
 
-test('the model\'s coefficients are the fit of XPower\'s reports of the examples (test/fixtures/power/xpower-examples.json)', () => {
+test('the model\'s coefficients are the fit of XPower\'s reports of the examples (scripts/data/xpower-examples.json)', () => {
   const { tool, runs } = JSON.parse(fs.readFileSync(FIXTURE, 'utf8'));
   assert.match(tool, /^XPower 14\.7/);
   assert.equal(runs.length, 28);   // the seven examples on the four devices

@@ -1,8 +1,8 @@
 // The Silinx toolchain's estimated power (packages/silinx-fpga/src/power.js, #123) against Xilinx XPower: ISE implements
 // each example on each device of the Silinx toolchain and XPower 14.7 reports its power (xpwr -v, its
 // default activity rates, no simulation); the numbers of each report are kept in
-// test/fixtures/power/xpower-examples.json (never the reports themselves: ISE's outputs are not
-// committed), which test/power.test.js compares the estimate with, and from which the model's
+// scripts/data/xpower-examples.json (beside the tool, which runs from a release zip, #6371; never the reports
+// themselves: ISE's outputs are not committed), which test/power.test.js compares the estimate with, and from which the model's
 // coefficients (packages/silinx-fpga/src/power.js COEFFICIENTS, DEVICES) are fitted.
 //
 //   SILINX_ISE_HOST=user@host node scripts/measure-power.mjs        ISE over ssh (the host only from the
@@ -21,7 +21,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
-export const FIXTURE = path.join(ROOT, 'test/fixtures/power/xpower-examples.json');
+export const FIXTURE = path.join(ROOT, 'scripts/data/xpower-examples.json');
 
 /** The numbers of XPower 14.7's verbose text report (xpwr -v): its summary, supplies and per-element tables. */
 function parseXpower(text) {
@@ -141,7 +141,7 @@ export function fit(runs) {
  */
 export async function silinxEstimate(example, target, { placements } = {}) {
   const zlib = await import('node:zlib');
-  const { exampleProject } = await import('../test/examples-lib.mjs');
+  const { exampleProject } = await import('./example-project.mjs');
   const { runOpenFlow } = await import('../core/flow-ide.js');
   const { loadDevice, dbFileNames, dbFilesFrom, makeBitDb, yosysNode, nextpnrNode, shippedDevicePath, estimatePower, parseXdl, parseUcf } = await import('../packages/silinx-fpga/src/node.js');
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'silinx-estimate-'));
@@ -179,7 +179,8 @@ async function measure() {
   fs.writeFileSync(path.join(process.env.SILINX_CONFIG_DIR, 'config.json'), JSON.stringify(host
     ? { mode: 'ssh', ssh: { host: host[2], user: host[1] || '', remoteDir: 'silinx-measure-power', image, settings } }
     : { mode: 'docker', docker: { image, platform: 'linux/amd64', settings } }));
-  const { EXAMPLES, S3E_TARGETS: TARGETS, exampleProject } = await import('../test/examples-lib.mjs');
+  const { S3E_TARGETS: TARGETS, exampleProject } = await import('./example-project.mjs');
+  const { EXAMPLE_ORDER: EXAMPLES } = await import('../core/examples.js');
   const only = process.argv.includes('--only') ? process.argv[process.argv.indexOf('--only') + 1].split(',') : null;
   const unknown = (only || []).filter(e => !EXAMPLES.includes(e));
   if (unknown.length) { console.error(`not an example: ${unknown.join(', ')}`); process.exit(2); }

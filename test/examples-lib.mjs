@@ -1,36 +1,25 @@
 // The example projects (examples/*): their sources, and the UCF Silinx's board pin assignment writes
 // for them on a board (what the New Project wizard and Update Constraints do), for every device the
 // examples run on.
-import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { compile, elaborate } from '../core/compile.js';
-import { boardAutoAssign } from '../packages/silinx-fpga/src/ucf.js';
-import { boardConstraintsText } from '../packages/silinx-fpga/src/board-constraints.js';
-import { constraintsExtOf } from '../packages/silinx-fpga/src/family.js';
-import { resolveBoard } from '../server/devices.js';
 import { EXAMPLE_ORDER } from '../core/examples.js';
-import { isCSource, viewHdl } from '../core/view-hdl.js';
-import { topForBoard } from '../core/board-generics.js';
-import { synthesisSources } from '../core/translate-off.js';
+import { S3E_TARGETS, example } from '../scripts/example-project.mjs';
+
+// (an example's project, its constraints and its targets' names: the tools' too, outside test/, #6371)
+export { S3E_TARGETS, targetName, example, exampleUcf, exampleProject } from '../scripts/example-project.mjs';
 
 export const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 export const EXAMPLES = EXAMPLE_ORDER;   // gates-fpga, breadboard-fpga, traffic-fpga, blinky-fpga, pong-fpga, stopwatch-fpga, clock-fpga, vga-fpga, isqrt-fpga, uart-fpga, micro80-fpga, lock-fpga
 // the examples of the ISE records made before isqrt (#1966): the Spartan-6's night 1 (packages/silinx-fpga/research/s6/
-// measured), XPower's fit (test/fixtures/power); isqrt, uart (#2537), micro80 (#2544) and breadboard (#3901) are checked against
+// measured), XPower's fit (scripts/data/xpower-examples.json); isqrt, uart (#2537), micro80 (#2544) and breadboard (#3901) are checked against
 // ISE in test/ise/examples.test.js (lock, #5111, too)
 // the examples whose HDL is generated from a digital circuit (#3901): the circuit is their drawing, their modules
 // (an entity per IC, two models each) no schematic's; Convert to Schematic of a circuit is #3901's phase 4c
 export const CIRCUIT_EXAMPLES = ['breadboard-fpga'];
 export const HDL_EXAMPLES = EXAMPLES.filter(n => !CIRCUIT_EXAMPLES.includes(n));
 export const ISE_RECORDED = EXAMPLES.filter(n => n !== 'breadboard-fpga' && n !== 'isqrt-fpga' && n !== 'uart-fpga' && n !== 'micro80-fpga' && n !== 'lock-fpga');
-// the boards (and variants) of the devices of the Silinx toolchain: the examples run on all of them; the Spartan-3E's
-// also through ISE (test/ise/examples.test.js, the power estimates), the Spartan-6's (#732, no variants; the Atlys's
-// seven-segment display and VGA on its VHDCI connector) checked against ISE in packages/silinx-fpga/research/s6 so far
-export const S3E_TARGETS = [
-  { board: 'basys2', variant: '100' }, { board: 'basys2', variant: '250' },
-  { board: 'nexys2', variant: '500' }, { board: 'nexys2', variant: '1200' },
-];
 export const S6_TARGETS = [{ board: 'nexys3' }, { board: 'atlys' }];
 export const TARGETS = [...S3E_TARGETS, ...S6_TARGETS];
 // the examples the Spartan-6 builds: all of them since micro80's (its ALU's carry chain, #2638; the post-synthesis model of
@@ -74,43 +63,6 @@ export const MISTRAL_TARGETS = [{ board: 'de0-cv' }, { board: 'de1-soc' }, { boa
 /** The board an example runs on for a target: vga on the iCEBreaker with its PmodVGA, on the ULX3S with its VGA. */
 const VGA_BOARDS = { icebreaker: 'icebreaker-vga', ulx3s: 'ulx3s-vga', tangnano9k: 'tangnano9k-vga', 'gatemate-evb': 'gatemate-evb-vga', 'machxo3-sk': 'machxo3-sk-vga', 'step-mxo2': 'step-mxo2-vga' };
 export const exampleBoard = (name, t) => (name === 'vga-fpga' && VGA_BOARDS[t.board] ? { ...t, board: VGA_BOARDS[t.board] } : t);
-/** A target's name: 'basys2-250', 'nexys3'. */
-export const targetName = t => t.variant ? `${t.board}-${t.variant}` : t.board;
-
-export function example(name) {
-  const dir = path.join(ROOT, 'examples', name);
-  const project = JSON.parse(fs.readFileSync(path.join(dir, 'silinx.json'), 'utf8'));
-  const sources = project.files.map(f => ({ ...f, text: fs.readFileSync(path.join(dir, f.path), 'utf8') }));
-  // a C function's module (isqrt): its HDL made from the C, as the application makes it (core/view-hdl.js), no file of its own
-  // (a System example has no src/: its nodes' folders, #5488; a microcontroller's C is its firmware, not HLS)
-  const src = path.join(dir, 'src');
-  for (const f of (fs.existsSync(src) ? fs.readdirSync(src) : []).filter(isCSource)) {
-    const r = viewHdl(`src/${f}`, fs.readFileSync(path.join(src, f), 'utf8'), { lang: project.preferredLanguage });
-    if (r.errors.length) throw new Error(r.errors.join('; '));
-    sources.unshift({ path: `src/${f}.${r.lang === 'vhdl' ? 'vhd' : 'v'}`, lang: r.lang, role: 'design', text: r.text });
-  }
-  // (design: the sources as synthesis reads them, no translate_off region, as the flow's front end compiles them: a
-  // digital circuit's digital model, its simulation's model behind the fence, #3901; sources: as the simulation reads them)
-  return { dir, project, sources, design: synthesisSources(sources.filter(s => s.role === 'design')), sim: sources.filter(s => s.role === 'sim') };
-}
-
-const ucfPort = p => {
-  const t = p.sig.t, bus = t.w > 1 || (t.kind === 'logic' && !t.scalar);
-  return { name: p.name, dir: p.dir, width: t.w, msb: bus ? t.left : null, lsb: bus ? t.right : null };
-};
-
-/** The constraints of an example's top on a board (a UCF, a PCF on the iCE40, an LPF on the ECP5, a CST on the Gowin): { text, board: resolved, unmatched }. */
-export function exampleUcf(name, { board, variant }) {
-  const ex = example(name);
-  const r = resolveBoard(board, { variant });
-  const b = { name: `${r.board.name}${r.variant ? ` ${r.variant.name || r.variant.id}` : ''}`, device: r.device, resources: r.resources };
-  const design = elaborate(compile(ex.design), ex.project.top);
-  const ports = design.top.ports.map(ucfPort);
-  const { assignments, clocks, unmatched } = boardAutoAssign(ports, b);
-  const text = boardConstraintsText({ device: r.device, board: { ...r.board, resources: r.resources }, ports, assignments, clocks, header: `UCF for top '${ex.project.top}' on ${r.board.name} (${r.device.part}${r.device.speed}-${r.device.package}), generated by Silinx` });
-  return { text, device: r.device, unmatched };
-}
-
 // the simulated time an example's testbench may take (ps; 5 ms if not here): vga's looks at two whole frames
 const SIM_TIME = { 'vga-fpga': 30e9 };
 
@@ -140,29 +92,6 @@ export async function runTestbench(name, { until = SIM_TIME[name] || 5e9, edit =
 }
 
 /** An example as a project folder for a target (its board's device and UCF), in `into`. */
-export function exampleProject(name, target, into) {
-  const ex = example(name);
-  const dir = path.join(into, `${name}-${targetName(target)}`);
-  fs.rmSync(dir, { recursive: true, force: true });
-  fs.cpSync(ex.dir, dir, { recursive: true, filter: f => !/[\\/]build$/.test(f) });
-  const { text, device } = exampleUcf(name, target);
-  const project = { ...ex.project, device, board: target.board, boardVariant: target.variant };
-  // (another board than the example's: its clock and its inputs' levels as the top's generics, as New Project does, #3710)
-  if (target.board !== ex.project.board) {
-    const top = topForBoard(ex.design, ex.project.top, resolveBoard(target.board, { variant: target.variant }));
-    if (top) fs.writeFileSync(path.join(dir, top.path), top.text);
-  }
-  // (the iCE40's constraints are a PCF, #2517; the ECP5's an LPF, #2302; the 7-series' an XDC, #3142: the example's UCF not kept)
-  const ext = constraintsExtOf(device);
-  if (!project.constraints.endsWith(ext)) {
-    fs.rmSync(path.join(dir, project.constraints), { force: true });
-    project.constraints = project.constraints.replace(/\.ucf$/, ext);
-  }
-  fs.writeFileSync(path.join(dir, project.constraints), text);
-  fs.writeFileSync(path.join(dir, 'silinx.json'), `${JSON.stringify(project, null, 2)}\n`);
-  return { dir, project };
-}
-
 /** The Silinx toolchain's whole flow on a project folder, as the application runs it: the job. */
 export async function silinxFlow(dir, project, steps = ['synth', 'translate', 'map', 'par', 'trce', 'bitgen']) {
   const { createJob } = await import('../server/jobs.js');
