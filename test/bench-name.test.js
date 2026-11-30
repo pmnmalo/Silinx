@@ -17,8 +17,8 @@ await lateDictionaries;
 const PT = LOCALES.pt;
 
 // "assembly" said of the language: a source type's label or id, its processor's, its files (.asm, .s), the assembler,
-// a program or files in it, C with it
-const LANGUAGE = /^(Assembly|assembly|Código Assembly)$|\b(AVR|PIC24|ARM|C|sketch|programa em|ficheiros de|conditional|in)\b[^.;]*assembl|assembl\w*\s+(program|file|AVR|PIC24|ARM)|\.(asm|s)\b|assembler|\bassembl(e|es|ed|a)\b/i;
+// a program, files, a routine, source or code in it (Try it's, #6577, #6599), C with it
+const LANGUAGE = /^(Assembly|assembly|Código Assembly)$|\b(AVR|PIC24|ARM|C|sketch|programa em|ficheiros de|conditional|in)\b[^.;]*assembl|assembl\w*\s+(program|file|routine|source|code|AVR|PIC24|ARM)|\.(asm|s)\b|assembler|\bassembl(e|es|ed|a)\b/i;
 // (the word, not WebAssembly nor a module's path: core/project-assembly.js, core/circuit-assemblies.js)
 const ASSEMBLY = /(?<![\w/-])assembl(y|ies)\b(?!\.js)/i;
 const isLanguage = s => !ASSEMBLY.test(s) || LANGUAGE.test(s);
@@ -34,10 +34,11 @@ function literals(dir) {
 test('#6466 the rule: the language\'s texts pass, the bench\'s of before fail', () => {
   for (const s of ['Assembly', 'Código Assembly', 'AVR Assembly (GNU)', 'Assembly PIC24', '; blink.asm: an AVR assembly program (avra).',
     'System node uno: its program hello.asm for Arduino Uno, by Silinx\'s AVR assembler.', 'no C or assembly in its folder pic/', '(#pragma config JTAGEN = OFF; in assembly config __FICD, JTAGEN_OFF)',
-    '$1: o nó não tem sketch (um .ino) nem programa em assembly (um .asm)', 'WebAssembly', '/core/project-assembly.js']) assert.ok(isLanguage(s), s);
+    '$1: o nó não tem sketch (um .ino) nem programa em assembly (um .asm)', 'WebAssembly', '/core/project-assembly.js',
+    'Try it an assembly routine', 'a processor\'s assembly routine tried', 'its assembly source', 'the assembly code of the routine']) assert.ok(isLanguage(s), s);
   for (const s of ['Create Assembly', 'View/Edit Assembly', 'pk: an assembly for its Raspberry Pi Pico, shield/shield.circ.json',
     'xk: the Explorer 16/32 has its own buttons and display, and no assembly', 'pk has an assembly already: shield/shield.circ.json',
-    'its assemblies (a circuit holding boards)', 'a typical assembly: breadboards']) assert.ok(!isLanguage(s), s);
+    'its assemblies (a circuit holding boards)', 'a typical assembly: breadboards', 'the processor\'s assembly: its shield']) assert.ok(!isLanguage(s), s);
 });
 
 test('#6466 the interface\'s labels and lines (web/js), the console\'s and the MCP\'s (core/, server/): "assembly" only for the language, no "montagem"', () => {
