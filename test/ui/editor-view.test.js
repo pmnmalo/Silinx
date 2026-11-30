@@ -40,7 +40,7 @@ uiTest('#6426 the text editor: multiple cursors, the scrollbar\'s marks, its ⋮
   // its ⋮ menu, at the bar's right end, its defaults
   // (after the bar's tools, before its notices: drawn at its right end, the read-only notice its last element, #6524)
   assert.equal(await page.eval(() => { const b = document.querySelector('.doc:not([hidden]) .editor-bar'); return [...b.children].filter((e) => e.tagName === 'BUTTON').at(-1).nextElementSibling?.classList.contains('tb-more'); }), true);
-  assert.deepEqual(await menu(page), ['Indentation', 'Spaces: 2 ✓', 'Spaces: 4', 'Tabs', 'Show Whitespace', 'Indent Guides ✓', 'Word Wrap']);
+  assert.deepEqual(await menu(page), ['Indentation', 'Spaces: 2 ✓', 'Spaces: 4', 'Tabs', 'Show Whitespace', 'Indent Guides ✓', 'Word Wrap', 'Format Document']);
   assert.deepEqual(await fields(page), ['Ln 1, Col 1', 'Spaces: 2', 'VHDL']);
   // Ctrl+D / Cmd+D: the next 'a'; both typed over; the status line's 2 selections; the scrollbar's marks of the word
   const mod = await page.eval(() => (/Mac|iPhone|iPad/.test(navigator.platform) ? 4 : 2));
@@ -87,24 +87,24 @@ uiTest('#6426 the text editor: multiple cursors, the scrollbar\'s marks, its ⋮
   assert.equal(await has(page, '.cm-indent-guide'), false);
   await choose(page, 'Word Wrap');
   assert.equal(await has(page, '.cm-content.cm-lineWrapping'), true);
-  assert.deepEqual(await menu(page), ['Indentation', 'Spaces: 2', 'Spaces: 4', 'Tabs ✓', 'Show Whitespace ✓', 'Indent Guides', 'Word Wrap ✓']);
+  assert.deepEqual(await menu(page), ['Indentation', 'Spaces: 2', 'Spaces: 4', 'Tabs ✓', 'Show Whitespace ✓', 'Indent Guides', 'Word Wrap ✓', 'Format Document']);
   // the next VHDL editor: the last settings; changed there, the first editor's unchanged
   await open(page, 'src/other.vhd');
-  assert.deepEqual(await menu(page), ['Indentation', 'Spaces: 2', 'Spaces: 4', 'Tabs ✓', 'Show Whitespace ✓', 'Indent Guides', 'Word Wrap ✓']);
+  assert.deepEqual(await menu(page), ['Indentation', 'Spaces: 2', 'Spaces: 4', 'Tabs ✓', 'Show Whitespace ✓', 'Indent Guides', 'Word Wrap ✓', 'Format Document']);
   await choose(page, 'Word Wrap');
   assert.equal(await has(page, '.cm-content.cm-lineWrapping'), false);
   await open(page, 'src/top.vhd');
   assert.equal(await has(page, '.cm-content.cm-lineWrapping'), true);
-  assert.deepEqual(await menu(page), ['Indentation', 'Spaces: 2', 'Spaces: 4', 'Tabs ✓', 'Show Whitespace ✓', 'Indent Guides', 'Word Wrap ✓']);
+  assert.deepEqual(await menu(page), ['Indentation', 'Spaces: 2', 'Spaces: 4', 'Tabs ✓', 'Show Whitespace ✓', 'Indent Guides', 'Word Wrap ✓', 'Format Document']);
   // Python: its own language's settings, 4 spaces
   await open(page, 'main.py');
   // (and Go to Symbol…, #6518)
-  assert.deepEqual(await menu(page), ['Indentation', 'Spaces: 2', 'Spaces: 4 ✓', 'Tabs', 'Show Whitespace', 'Indent Guides ✓', 'Word Wrap', 'Go to Symbol…']);
+  assert.deepEqual(await menu(page), ['Indentation', 'Spaces: 2', 'Spaces: 4 ✓', 'Tabs', 'Show Whitespace', 'Indent Guides ✓', 'Word Wrap', 'Go to Symbol…', 'Format Document']);
   // Portuguese
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
   try {
     await page.waitFor(() => [...document.querySelectorAll('.doc:not([hidden]) .doc-status .ds-f')].some((f) => f.textContent === 'Espaços: 4'), [], { what: 'Espaços: 4' });
-    assert.deepEqual(await menu(page), ['Indentação', 'Espaços: 2', 'Espaços: 4 ✓', 'Tabulações', 'Mostrar os Espaços', 'Guias de Indentação ✓', 'Quebra de Linha', 'Ir para um Símbolo…']);
+    assert.deepEqual(await menu(page), ['Indentação', 'Espaços: 2', 'Espaços: 4 ✓', 'Tabulações', 'Mostrar os Espaços', 'Guias de Indentação ✓', 'Quebra de Linha', 'Ir para um Símbolo…', 'Formatar o Documento']);
     await open(page, 'src/top.vhd');
     await page.waitFor(() => [...document.querySelectorAll('.doc:not([hidden]) .doc-status .ds-f')].some((f) => f.textContent === 'Tabulações'), [], { what: 'Tabulações' });
   } finally { await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en')); }

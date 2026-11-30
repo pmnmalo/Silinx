@@ -23,6 +23,8 @@ export const EDITOR_PT = {
   'pin (NET LOC)': 'pino (NET LOC)', 'clock (PERIOD)': 'relógio (PERIOD)', 'pin (set_io)': 'pino (set_io)', 'pin (PACKAGE_PIN)': 'pino (PACKAGE_PIN)',
   'clock (create_clock)': 'relógio (create_clock)', 'pin (LOCATE COMP)': 'pino (LOCATE COMP)', 'pin (IO_LOC)': 'pino (IO_LOC)', 'pin (Net Loc)': 'pino (Net Loc)',
   'pin (set_location_assignment)': 'pino (set_location_assignment)', 'Wi-Fi (CIRCUITPY_WIFI_SSID)': 'Wi-Fi (CIRCUITPY_WIFI_SSID)',
+  // Format Document (web/js/editor-view.js, #6536)
+  'Format Document': 'Formatar o Documento',
   // the text editor's navigation (web/js/editor-nav.js, #6518)
   'Go to Definition': 'Ir para a Definição', 'Go to Symbol…': 'Ir para um Símbolo…', 'Go to a symbol of this file': 'Ir para um símbolo deste ficheiro',
   'No symbol in this file': 'Nenhum símbolo neste ficheiro', 'No symbol of that name': 'Nenhum símbolo com esse nome',
