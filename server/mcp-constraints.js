@@ -9,8 +9,7 @@ import { boardOfProject, ucfPort } from '../core/board-constraints.js';
 import { constraintsFileDiagnostics } from '../core/constraints-diagnostics.js';
 import { isSystemProject } from '../core/project-kind.js';
 import { systemFileOf, readSystem } from '../core/system-doc.js';
-import { nodeBoard } from '../core/system-node.js';
-import { nodeConstraintsPath } from '../core/system-constraints.js';
+import { nodeConstraintsTarget } from '../core/system-constraints.js';
 import { CONSTRAINTS_FILE } from '../core/flow-files.js';
 import { CONSTRAINTS_EXTS } from '../packages/silinx-fpga/src/parts.js';
 
@@ -33,9 +32,8 @@ async function nodeTarget(name, pj, path) {
   if (!path || !isSystemProject(pj)) return null;
   const f = systemFileOf(await P.fileTree(name));
   const sys = f ? readSystem(await P.readFile(name, f).catch(() => ''), { path: f, project: name }).system : null;
-  const n = sys?.nodes.find(x => x.kind === 'fpga' && nodeConstraintsPath(x) === path);
-  const board = n && nodeBoard(n);
-  return board ? { ...pj, top: n.module, board: n.board, device: board.device } : null;
+  const target = nodeConstraintsTarget(sys, path);   // (core/system-constraints.js: the editor's too, #6476)
+  return target ? { ...pj, ...target } : null;
 }
 
 export const CONSTRAINTS_TOOLS = [

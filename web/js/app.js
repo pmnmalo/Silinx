@@ -39,7 +39,7 @@ import { renderTeachingPage } from './teaching-page.js';
 import { renderCollabPage } from './collab-tab.js';
 import { persistBrowserStorage } from './storage-persist.js';
 import { openProject, closeProject, projectRequested, reloadProject, updateTitle, renderStartPage, refreshBlackboxes } from './project.js';
-import { boardUcf, checkUcfFile, constraintsData, regenerateUcf, stepTracker, ucfDiagnostics } from './implement.js';
+import { boardUcf, checkUcfFile, constraintsData, constraintsTargetOf, regenerateUcf, stepTracker, ucfDiagnostics } from './implement.js';
 import { adoptDrawnHdl, drawnHdlClashes, freshHdl, openAsm, openFsm, openPetri, openSch,
   openTt, openTtSchematic, openView, projectPart, refreshSyncBanner, schModules, staleHdl, syncBanner, viewTitle } from './drawings.js';
 import { checkFileSyntax, ownChecker, hdlDiagnostics, liveHdlDiagnostics, markStale, openMode, renderProcesses, saveAll, projectTool } from './processes.js';
@@ -554,6 +554,7 @@ export async function openFile(path, line, col, { task } = {}) {
     if (S.project?.name !== pj) return;   // another project opened during the read (or the editor's load): not its file (#1231)
     // (an assembly program, a JSON or TOML file: checked as it is typed, by its own checker, #6465, #6475)
     const own = await ownChecker(path);
+    let consTarget = null;   // (a System's FPGA node's constraints file's target, #6476: liveUcf's)
     // (its Language Templates: an HDL's and Silinx HLS's, else its own: a processor's C and assembly, Python, constraints…,
     // core/source-templates.js, #6532)
     const cpuNow = cpuOf(path), hdlTemplates = !/\.ucf$/i.test(path) && !cpuNow ? snippetsFor(/\.(vhd|vhdl)$/i.test(path) ? 'vhdl' : /\.(v|vh|sv)$/i.test(path) ? 'verilog' : isC(path) ? 'c' : '', path) : null;
@@ -574,7 +575,7 @@ export async function openFile(path, line, col, { task } = {}) {
           templates ? tplBtn : null,   // (C / C++ too, #1855; HLS's: not a processor's; every language's own, #6532)
           ...(lang === 'c' && !cpu ? cRunButtons(path) : []),   // (C Simulation, C/RTL Co-simulation: #1528; HLS's)
           (lang === 'vhdl' || lang === 'verilog' || lang === 'ucf' || lang === 'c' || own || isLabFile(path)) ? h('button', { class: 'btn', style: { minWidth: '0' }, title: 'Check Syntax of this file',   // (a guided lab's: #3179)
-            onclick: () => (lang === 'ucf' ? checkUcfFile(path) : isLabFile(path) ? import('./lab-view.js').then(m => m.checkLabFile(path)) : checkFileSyntax(path)) }, h('span', { class: 'ico-inline', html: icons.ok }), ' Check Syntax') : null,
+            onclick: () => (lang === 'ucf' ? constraintsTargetOf(path).then(t => checkUcfFile(path, t ? { target: t } : {})) : isLabFile(path) ? import('./lab-view.js').then(m => m.checkLabFile(path)) : checkFileSyntax(path)) }, h('span', { class: 'ico-inline', html: icons.ok }), ' Check Syntax') : null,
           syncBanner(path), followNotice(path), phone);
         editing.push(tplBtn);
         const hdlLang = lang === 'vhdl' || lang === 'verilog';
@@ -591,7 +592,7 @@ export async function openFile(path, line, col, { task } = {}) {
         el.append(bar, host);
         d.editor = createEditor(host, {
           text, lang, path, cpu: cpuOfFile(path), readOnly: generated(), check: cpu ? (t) => cpuDiagnostics(path, t, cpu) : own && !own.async ? (t) => own.check(t) : null,   // (cpu: its processor's, its assembly's language, #6407)
-          project: () => ({ modules: designState.modules, constraints: lang === 'ucf' ? constraintsData() : null, files: filesState.fileTree || [], read: (f) => api.readFile(S.project.name, f) }),   // (a constraints file's words, #6512; files, read: Go to Definition's, #6518)
+          project: () => ({ modules: designState.modules, constraints: lang === 'ucf' ? constraintsData(consTarget) : null, files: filesState.fileTree || [], read: (f) => api.readFile(S.project.name, f) }),   // (a constraints file's words, #6512; files, read: Go to Definition's, #6518)
           onChange: (info) => { setDirty(d, !d.editor.isClean(), info); if (lang === 'ucf') liveUcf(); else if (lang === 'vhdl' || lang === 'verilog') liveHdl(); else if (own?.async) liveOwn(); },
           onSave: () => flushDoc(d),
           onGotoDefinition: ({ file, line: ln }) => openFile(file, ln),
@@ -608,7 +609,8 @@ export async function openFile(path, line, col, { task } = {}) {
         if (path === 'build/open/timing.txt' || path === `build/${S.project?.top}.twr` || path === `build/${S.project?.top}_timing.rpt`) d.paths = import('./timing-paths.js').then(m => m.mountTimingPaths(d, el, host));   // (its Paths panel, #3178: ISE's and Vivado's too)
         d.editor.setDiagnostics(procState.diags.filter(x => x.file === path));
         let ucfTimer = null;
-        const liveUcf = () => { clearTimeout(ucfTimer); ucfTimer = setTimeout(async () => { if (d.editor) d.editor.setDiagnostics(await ucfDiagnostics(d.editor.getValue(), path)); }, 400); };
+        // (a System's FPGA node's file: its node's top, board and device, as Check Constraints checks it, #6476)
+        const liveUcf = () => { clearTimeout(ucfTimer); ucfTimer = setTimeout(async () => { consTarget = await constraintsTargetOf(path); if (d.editor) d.editor.setDiagnostics(await ucfDiagnostics(d.editor.getValue(), path, consTarget)); }, 400); };
         if (lang === 'ucf') liveUcf();
         // (a Python program's: its checker asynchronous, MicroPython's compiler, #6479; none where it cannot be loaded)
         let ownTimer = null;
@@ -667,7 +669,7 @@ export async function openFile(path, line, col, { task } = {}) {
             hdl ? { label: 'Check Syntax', action: () => checkFileSyntax(path) } : null,
             lang === 'c' ? { label: 'Check Syntax', action: () => checkFileSyntax(path) } : null,   // (Silinx HLS, #1524)
             lang === 'ucf' ? '-' : null,
-            lang === 'ucf' ? { label: 'Check Syntax', action: () => checkUcfFile(path) } : null,
+            lang === 'ucf' ? { label: 'Check Syntax', action: () => constraintsTargetOf(path).then(t => checkUcfFile(path, t ? { target: t } : {})) } : null,
             lang === 'ucf' ? { label: 'I/O Pin Planning', action: () => openPinPlanner() } : null,
             sch ? { label: `Open ${viewTitle(sch)}`, action: () => openView(sch) } : null,
           ].filter(Boolean), e.clientX, e.clientY);

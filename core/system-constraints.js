@@ -19,6 +19,15 @@ export function nodeConstraintsPath(n) {
   return `${n.id}/${n.module || n.id}${d ? constraintsExtOf(d) : '.ucf'}`;
 }
 
+/** The target a System's FPGA node checks its constraints file `path` against: { top (its module), board, device (its
+ *  board's) }, or null (no node's file). `sys`: the System (readSystem's). Check Constraints' (the MCP's), the editor's
+ *  live check and completion (#6476). */
+export function nodeConstraintsTarget(sys, path) {
+  const n = (sys?.nodes || []).find(x => isFpga(x) && nodeConstraintsPath(x) === path);
+  const board = n && nodeBoard(n);
+  return board ? { top: n.module, board: n.board, device: board.device } : null;
+}
+
 /** The pins ({ port: package pin }) of the constraints text `text` of the FPGA node `n` (its board's format), or
  *  { error } when it cannot be read. */
 export function nodePinsOf(n, text) {
