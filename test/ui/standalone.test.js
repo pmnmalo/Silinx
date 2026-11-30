@@ -531,8 +531,12 @@ uiTest('browser edition: a simulation model stays generated after another run of
   await page.treeRow('#procs', 'Emulate Post-Synthesis Model', { dbl: true, exact: true });
   await page.waitFor(() => window.Silinx.active?.title === 'Board Emulator (top, Post-Synthesis)' && window.Silinx.active.view?.outputs && window.Silinx.active.view.sim.now > 0, [], { timeout: 180000, what: 'the emulator again' });
   assert.equal(await page.dialogCount(), 0);
+  // (its line waited for: the first run's emulator, still open with the same title, may meet the wait above before the
+  // second run has said it, #6454)
+  const said = "The board runs the post-synthesis model with the design's own generics (build/netgen/synthesis/top_synthesis_board.vhd); the simulation's has the test bench 'tb_top''s.";
+  await page.waitFor((s0, t) => window.__console().slice(s0).includes(t), [start, said], { timeout: 180000, what: 'the second run\'s line' });
   const lines = (await page.consoleText()).slice(start).split('\n').map((l) => l.trim()).filter(Boolean);
-  assert.ok(lines.includes("The board runs the post-synthesis model with the design's own generics (build/netgen/synthesis/top_synthesis_board.vhd); the simulation's has the test bench 'tb_top''s."), lines.join('\n'));
+  assert.ok(lines.includes(said), lines.join('\n'));
   assert.deepEqual(lines.filter((l) => /^(WARNING|ERROR)/i.test(l)), []);
 }, { url: () => 'about:blank', timeout: 400000 });
 
