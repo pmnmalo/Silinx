@@ -16,5 +16,6 @@ In detail:
   within its budget (`core/circuit-live-model.js` liveModel's optional budget, PACKAGE_BUDGET: 50 ms and 100 000
   events a step; past it, the part stops, its outputs X), the trial in 2 s; refused with its reason otherwise. Clocked
   lines noted for the circuit's lint (data-as-clock: the pins read as the chip reads them). Docs: circuits; SECURITY.md.
-  Tests: part-logic (a toggle's state machine and a 2-bit counter in Verilog and in VHDL, in Try it's engine and the
-  circuit's HDL in both languages, no warnings; the hostile modules; the grammar's refusals), mcp-parts, part-check.
+  The Parts panel's tip, Part info and the circuit's HDL header say how such a part behaves (by its state machine, by
+  its module of HDL), in Portuguese too. Tests: part-logic (a toggle's state machine and a 2-bit counter in Verilog and in VHDL, in Try it's engine and the
+  circuit's HDL in both languages, no warnings; the hostile modules; the grammar's refusals), mcp-parts, part-check, UI circuit-part-packages.

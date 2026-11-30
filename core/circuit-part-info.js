@@ -84,6 +84,9 @@ export const PIN_ROLES = { in: 'input', out: 'output', oc: 'open-collector outpu
 const FAMILY = { ttl: '74LS (TTL)', cmos: '4000 (CMOS)' };
 const FN = { and: 'AND', or: 'OR', nand: 'NAND', nor: 'NOR', xor: 'XOR', xnor: 'XNOR', not: 'NOT', buf: 'BUF' };
 
+// (how a part package behaves, #6394: its table, its state machine, its module of HDL)
+const PKG_ABOUT = { table: 'Simulated by its truth table, in Try it and in the HDL.', fsm: 'Simulated by its state machine, in Try it and in the HDL.',
+  hdl: 'Simulated by its module of HDL, in Try it and in the HDL.' };
 /**
  * The details of the part `type`, or null: { type, title, about? (a part that is not an IC), chip?, family?, package?,
  * power? ('VCC 14, GND 7'), logic? (a gate IC's: '1Y = NAND(1A, 1B)', …), delay? (ns), openCollector?, openInput? (how an
@@ -112,7 +115,7 @@ export function partInfo(type) {
     info.kicad = d.kicad;
     // (a part package, #6394: its package's id, revision and SHA-256; by its truth table, or drawn only)
     if (d.pkg) info.pkg = { ...d.pkg };
-    info.about = d.pkg?.behaviour === 'table' ? 'Simulated by its truth table, in Try it and in the HDL.' : d.behaves ? `Behaves as the ${PARTS[d.behaves]?.kind === 'ic' ? d.behaves : PARTS[d.behaves]?.title ?? d.behaves} of the library (by its ${d.how}).` : d.kind === 'model' ? `Simulated by the project's module ${d.module}, in Try it and in the HDL.`
+    info.about = d.pkg && PKG_ABOUT[d.pkg.behaviour] ? PKG_ABOUT[d.pkg.behaviour] : d.behaves ? `Behaves as the ${PARTS[d.behaves]?.kind === 'ic' ? d.behaves : PARTS[d.behaves]?.title ?? d.behaves} of the library (by its ${d.how}).` : d.kind === 'model' ? `Simulated by the project's module ${d.module}, in Try it and in the HDL.`
       : 'Drawn only: not simulated, its pins drive nothing.';
   }
   // (a board's pins, #5215: a 3V3 its supply's; an FPGA board's its package pin)

@@ -12,6 +12,7 @@ import { partProblem, partDefOf, partPackagesOf, importPartText, partSummary } f
 import { hdlProblem, LOGIC_LIMITS } from '../core/part-check-logic.js';
 import { useProjectParts } from '../core/circuit-kicad.js';
 import { setProjectParts } from '../core/circuit-parts.js';
+import { partInfo } from '../core/circuit-part-info.js';
 import { checkCircuit } from '../core/circuit-check.js';
 import { createCircuitSim } from '../core/circuit-sim.js';
 import { generateCircuit } from '../core/circuit-hdl.js';
@@ -60,6 +61,7 @@ test('#6394 a state machine\'s part: a chip whose core is Silinx\'s FSM; Try it 
   assert.equal(partSummary(p), 'a state machine of 2 state(s) and 2 transition(s), its delay 15 ns');
   const r = await useProjectParts(store({ 'parts/toggle.silinx-part.json': TOGGLE }), 'p');
   assert.deepEqual([r.errors, r.notes], [[], []]);
+  assert.equal(partInfo('parts/toggle.silinx-part.json').about, 'Simulated by its state machine, in Try it and in the HDL.');
   const m = msiBench('parts/toggle.silinx-part.json', { name: 'tg' });
   assert.deepEqual(checkCircuit(m), []);
   // (T high on cycles 1, 2 and 4: Q 1, 0, 0, 1 after them)
@@ -69,6 +71,7 @@ test('#6394 a state machine\'s part: a chip whose core is Silinx\'s FSM; Try it 
   for (const lang of LANGS) {
     const code = generateCircuit(m, lang).code;
     assert.match(code, lang === 'vhdl' ? /^entity tg_p_toggle_core is$/m : /^module tg_p_toggle_core\b/m, lang);
+    assert.match(code, /Parts {7}: U1 \(TGL1, by its state machine\)/, lang);
     assert.deepEqual(hdlDiags(lang, code, 'tg'), [], `${lang}: no warnings`);
     assert.deepEqual(hdlRun(m, lang, v), want, lang);
   }
@@ -84,6 +87,7 @@ test('#6394 a module of HDL\'s part, in Verilog and in VHDL: compiled, its ports
     assert.equal(d.core[lang].split('\n').filter((l) => !/silinx: ignore data-as-clock/.test(l)).join('\n'), COUNTER[lang].trim(), 'its own text in its own language, its clocked lines noted');
     assert.equal(d.core.live, lang);
     await useProjectParts(store({ [path]: partFile(p).text }), 'p');
+    assert.equal(partInfo(path).about, 'Simulated by its module of HDL, in Try it and in the HDL.');
     const m = msiBench(path, { name: 'cn' });
     assert.deepEqual(checkCircuit(m), [], lang);
     const v = cycles(5);
