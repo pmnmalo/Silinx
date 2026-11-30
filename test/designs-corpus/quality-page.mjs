@@ -279,6 +279,9 @@ function goalsPage(res, epfl) {
     '`test/designs-corpus/compare-ise.mjs`. Each design is built at each of Silinx\'s Optimizations (Process Properties',
     'of *Synthesize*), and by ISE at the same goal:', '');
   for (const g of res.goals) L.push(`- **${goalName(g)}** ${ABOUT[g] || ''}, against ISE at ${XST_OF(g)}${ABOUT_ISE[g] || ''};`);
+  // (the goals the last run did not build, kept from an earlier one: Speed, measured once a month, #6514)
+  const carried = Object.entries(res.carried || {});
+  if (carried.length) L.push('', `Area and Fast are measured every week, Speed once a month (the month's first Saturday); ${carried.map(([g, c]) => `${goalName(g)}'s results are of ${String(c.generatedAt || '').slice(0, 10) || 'an earlier run'}${c.commit ? ` (commit ${c.commit.slice(0, 9)})` : ''}`).join(', ')}.`);
   L.push('', 'ISE\'s map and par are the same for every goal, its best chance: map packs the slices as tightly as it can',
     `(\`-c 1\`, as nextpnr packs them) and the clock constraint is tightened to ${res.isePeriodNs ?? 5} ns, so that its place`,
     'and route works for speed (ISE stops improving once a constraint is met). nextpnr places and routes for speed',

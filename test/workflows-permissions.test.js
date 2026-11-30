@@ -47,7 +47,7 @@ test('quality.yml: one job writes, contents only, on GitHub\'s runner; the self-
     const m = /^ {2}([\w-]+):\n([\s\S]*)$/.exec(part);
     if (m) jobs[m[1]] = m[2].split('\n').filter(l => /^ {4}/.test(l)).join('\n') + '\n';
   }
-  assert.deepEqual(Object.keys(jobs), ['changes', 'xc7', 'compare', 'publish', 'report']);
+  assert.deepEqual(Object.keys(jobs), ['changes', 'goals', 'xc7', 'compare', 'publish', 'report']);
   const writes = {};
   for (const [name, body] of Object.entries(jobs)) {
     const p = /\n    permissions:\n((?: {6}.*\n)+)/.exec('\n' + body);

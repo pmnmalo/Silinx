@@ -14,7 +14,8 @@
 // Of each critical path, trce's breakdown (#646): its levels of logic, its LUT, carry, flip-flop and other
 // logic delays and its routing delay (`path`), to tell a synthesis's loss from a place and route's.
 // Each design is built at three of Silinx's Optimizations (#2470, #2941), the results' `goals`: Area (a new project's
-// default), Speed and Fast; and ISE at the same goal (#3070), by the same Process Properties (GOAL_IMPL: XST's opt_mode
+// default), Speed and Fast (--goals: the weekly run builds Area and Fast, the month's first Speed too, #6514; the goals not
+// built keep their earlier results, carryGoals); and ISE at the same goal (#3070), by the same Process Properties (GOAL_IMPL: XST's opt_mode
 // and opt_level; Fast's, Speed at level 1, is XST's default): a design's `goals.<goal>.silinx` and `.ise`.
 //
 //   node test/designs-corpus/run.mjs --stages frontend,synth,flow --sizes <dir>     (the projects)
@@ -42,7 +43,7 @@ import { execFileSync, spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { qualityPage } from './quality-page.mjs';
 import { DOCKER_ISOLATION } from '../../server/ise.js';
-import { lastError, newFailures, parseClocks, constrainedPeriod, criticalPath, remoteWork, mergeable, GOALS } from './compare-lib.mjs';
+import { lastError, newFailures, parseClocks, constrainedPeriod, criticalPath, remoteWork, mergeable, carryGoals, GOALS } from './compare-lib.mjs';
 import { GOAL_IMPL } from '../../packages/silinx-fpga/src/synth-open.js';
 import { hashTree, cachePrune, iseReaderCode, iseKeyParts, buildOrder, runBuilds, markPending, runSummary } from './quality-cache.mjs';
 
@@ -347,7 +348,8 @@ let all = res;
 if (filter && fs.existsSync(RESULTS)) {
   const old = JSON.parse(fs.readFileSync(RESULTS, 'utf8'));
   all = { ...res, notBuilt: old.notBuilt, designs: [...old.designs.filter(d => !names.includes(d.name)), ...res.designs].sort((a, b) => a.name.localeCompare(b.name)) };
-}
+// (a comparison of fewer goals, the weekly one of Area and Fast: the other goals' earlier results kept, #6514)
+} else if (fs.existsSync(RESULTS)) all = carryGoals(JSON.parse(fs.readFileSync(RESULTS, 'utf8')), res);
 // the guard: a design built before that fails now (on either side) is a problem of this run or a
 // regression, not a result to publish (a build not made or timed out is not a failure: the page says so)
 if (GUARD && fs.existsSync(RESULTS)) {

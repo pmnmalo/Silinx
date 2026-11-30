@@ -7,9 +7,10 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { qualityPage } from './designs-corpus/quality-page.mjs';
-import { lastError, newFailures, parseClocks, constrainedPeriod, trcePaths, criticalPath, remoteWork, silinxSides, mergeable, OPTIMIZATIONS, GOALS, buildsOf } from './designs-corpus/compare-lib.mjs';
+import { lastError, newFailures, parseClocks, constrainedPeriod, trcePaths, criticalPath, remoteWork, silinxSides, mergeable, carryGoals, OPTIMIZATIONS, GOALS, buildsOf } from './designs-corpus/compare-lib.mjs';
 import { GOAL_IMPL, synthGoal } from '../packages/silinx-fpga/src/synth-open.js';
 import os from 'node:os';
+import { spawnSync } from 'node:child_process';
 import { iseWorkBase } from '../server/toolchain.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -296,4 +297,63 @@ test('ISE comparison: each Optimization against ISE at the same goal, per goal i
   assert.deepEqual(Object.keys(buildsOf(d, {})), ['normal', 'high']);
   // the guard across the change of form: the old results' builds by goal (their one ISE run on both)
   assert.deepEqual(newFailures({ optimizations: ['area', 'speed'], designs: [{ name: 'a', ...d }] }, now), ['a (Silinx, Area): x', 'a (ISE, Speed): y']);
+});
+
+// #6514 (Pedro's choice C): Area and Fast every week, Speed once a month. A comparison of fewer goals keeps the other goals'
+// earlier results (carryGoals), and the page says of when; the workflow's goals job picks them by the run's Saturday.
+test('#6514 the weekly comparison of Area and Fast keeps Speed\'s monthly results, and the page says of when', () => {
+  const b = (slices, periodNs) => ({ luts: slices * 2, slices, ffs: 4, srl16: 0, bram: 0, mult: 0, periodNs, seconds: 10 });
+  const all = (s, t) => ({ area: { silinx: b(s, t), ise: b(s + 1, t) }, speed: { silinx: b(s + 2, t - 1), ise: b(s + 3, t - 1) }, fast: { silinx: b(s, t), ise: b(s, t) } });
+  const month = { generatedAt: '2026-12-06T10:00:00Z', commit: 'c0ffee1234567', silinxVersion: 'x', goals: GOALS, designs: [{ name: 'a', goals: all(10, 8) }, { name: 'gone', goals: all(5, 5) }],
+    missing: [{ design: 'a', goal: 'speed', side: 'ise' }, { design: 'gone', goal: 'speed', side: 'ise' }, { design: 'a', goal: 'area', side: 'ise' }] };
+  const week = { generatedAt: '2026-12-13T10:00:00Z', commit: 'beef', silinxVersion: 'y', goals: ['area', 'fast'],
+    designs: [{ name: 'a', goals: { area: { silinx: b(9, 8), ise: b(11, 8) }, fast: { silinx: b(9, 9), ise: b(9, 9) } } }, { name: 'new', goals: { area: { silinx: b(3, 3), ise: b(3, 3) }, fast: { silinx: b(3, 3), ise: b(3, 3) } } }] };
+  const r = carryGoals(month, week);
+  assert.deepEqual(r.goals, ['area', 'speed', 'fast'], 'every goal, in their order');
+  assert.deepEqual(r.carried, { speed: { generatedAt: '2026-12-06T10:00:00Z', commit: 'c0ffee1234567' } });
+  assert.deepEqual(Object.keys(r.designs[0].goals), ['area', 'speed', 'fast']);
+  assert.deepEqual(r.designs[0].goals.speed, month.designs[0].goals.speed, 'Speed\'s of the month');
+  assert.deepEqual(r.designs[0].goals.area, week.designs[0].goals.area, 'Area\'s of the week');
+  assert.deepEqual(Object.keys(r.designs[1].goals), ['area', 'fast'], 'a design new since the month: no Speed yet');
+  assert.deepEqual(r.designs.map(d => d.name), ['a', 'new'], 'a design no longer compared: gone');
+  assert.deepEqual(r.missing, [{ design: 'a', goal: 'speed', side: 'ise' }], 'the month\'s Speed builds left, still missing; not its Area');
+  assert.equal(r.generatedAt, week.generatedAt);
+  // the next week: Speed still of the month's run
+  assert.deepEqual(carryGoals(r, { ...week, generatedAt: '2026-12-20T10:00:00Z' }).carried, r.carried);
+  // the month's run (every goal): nothing carried
+  assert.equal(carryGoals(r, month), month);
+  assert.equal(carryGoals(null, week), week, 'no earlier results');
+  // the guard: Speed's carried results are no failure
+  assert.deepEqual(newFailures(month, r), []);
+  const page = qualityPage(r);
+  assert.match(page, /^Area and Fast are measured every week, Speed once a month \(the month's first Saturday\); Speed's results are of 2026-12-06 \(commit c0ffee123\)\.$/m);
+  assert.match(page, /^## Speed: Silinx at Optimization Speed/m);
+  assert.doesNotMatch(qualityPage(month), /once a month/, 'a run of every goal: no such line');
+  // compare-ise.mjs: a whole run (no --filter) keeps the other goals'
+  const src = fs.readFileSync(path.join(ROOT, 'test/designs-corpus/compare-ise.mjs'), 'utf8');
+  assert.match(src, /\} else if \(fs\.existsSync\(RESULTS\)\) all = carryGoals\(JSON\.parse\(fs\.readFileSync\(RESULTS, 'utf8'\)\), res\);/);
+});
+
+test('#6514 Quality workflow: the goals by the run\'s Saturday (Speed on the month\'s first), or chosen by hand', () => {
+  const wf = fs.readFileSync(path.join(ROOT, '.github/workflows/quality.yml'), 'utf8');
+  const script = /goals=\$\(node -e '\n([\s\S]*?)'\)\n/.exec(wf)[1];
+  const goals = (env) => { const r = spawnSync(process.execPath, ['-e', script], { env: { PATH: process.env.PATH, ...env }, encoding: 'utf8' }); return r.status ? `exit ${r.status}` : r.stdout.trim(); };
+  for (const [today, want] of [
+    ['2026-12-05T23:00:00Z', 'area,speed,fast'],   // the month's first Saturday
+    ['2026-12-06T08:13:00Z', 'area,speed,fast'],   // its run started late, on the Sunday
+    ['2026-11-01T02:00:00Z', 'area,fast'],         // a Sunday the 1st: the run of Saturday 31 October
+    ['2026-12-12T23:00:00Z', 'area,fast'],
+    ['2026-11-07T23:00:00Z', 'area,speed,fast'],
+    ['2026-11-28T23:00:00Z', 'area,fast'],
+  ]) assert.equal(goals({ TODAY: today }), want, today);
+  assert.equal(goals({ TODAY: '2026-12-12T23:00:00Z', INPUT: 'by date' }), 'area,fast');
+  assert.equal(goals({ TODAY: '2026-12-12T23:00:00Z', INPUT: 'speed' }), 'speed', 'by hand');
+  assert.equal(goals({ INPUT: 'area,speed,fast' }), 'area,speed,fast');
+  assert.equal(goals({ INPUT: 'area; rm -rf /' }), 'exit 1', 'only goals');
+  assert.match(wf, /options: \[by date, 'area,fast', 'area,speed,fast', speed\]/);
+  assert.match(wf, /INPUT: \$\{\{ github\.event\.inputs\.goals \}\}/);
+  // the compare job builds them (area,fast if the goals job said nothing)
+  assert.match(wf, /GOALS: \$\{\{ needs\.goals\.outputs\.goals \}\}/);
+  assert.match(wf, /--build-timeout "\$BUILD_TIMEOUT_MINUTES" --goals "\$\{GOALS:-area,fast\}"\n/);
+  for (const g of ['area,fast', 'area,speed,fast', 'speed']) for (const x of g.split(',')) assert.ok(GOAL_IMPL[x], x);
 });
