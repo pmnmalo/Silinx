@@ -49,7 +49,7 @@ uiTest('#6394 part packages: the panel, placed and drawn, Part info; hostile fil
     [M3, 'MAJ3 High when two or more of its three inputs are high', 'MAJ3, by its truth table: click it, then the drawing (Esc: done)'],
     [SN, 'SENSOR Part sensor', 'SENSOR, drawn only (not simulated): click it, then the drawing (Esc: done)'],
     [TG, 'TGL1 Its output changes at each clock while T is high', 'TGL1, by its state machine: click it, then the drawing (Esc: done)']]);   // (#6394 phase 2)
-  assert.deepEqual(await page.eval((ed) => [...document.querySelectorAll(`${ed} .circ-pkg-tools button`)].map((b) => b.textContent), ED), ['Import Part…', 'New Part…']);
+  assert.deepEqual(await page.eval((ed) => [...document.querySelectorAll(`${ed} .circ-pkg-tools button`)].map((b) => b.textContent), ED), ['Import Part…', 'New Part…', 'Parts Catalogue…']);
   // on the canvas: the chip named by its number; the sensor's drawing an image of data:, over its body
   assert.deepEqual(await page.eval((ed) => [...document.querySelectorAll(`${ed} .circ-canvas .circ-ic-text`)].map((t) => t.textContent), ED), ['U1  MAJ3']);
   const img = await page.eval((ed) => document.querySelector(`${ed} [data-id=M1] image.circ-pkg-drawing`)?.getAttribute('href'), ED);
@@ -129,7 +129,7 @@ uiTest('#6394 part packages: the panel, placed and drawn, Part info; hostile fil
   // in Portuguese
   await page.eval(async () => { (await import('/js/i18n.js')).setLanguage('pt'); });
   await page.waitFor((ed) => document.querySelector(`${ed} .circ-import-part`).textContent === 'Importar peça…', [ED], { what: 'Portuguese' });
-  assert.deepEqual(await page.eval((ed) => [...document.querySelectorAll(`${ed} .circ-pkg-tools button`)].map((b) => b.textContent), ED), ['Importar peça…', 'Nova peça…']);
+  assert.deepEqual(await page.eval((ed) => [...document.querySelectorAll(`${ed} .circ-pkg-tools button`)].map((b) => b.textContent), ED), ['Importar peça…', 'Nova peça…', 'Catálogo de peças…']);
   const titles = await page.eval((ed) => [...document.querySelectorAll(`${ed} .circ-lib-title > span:first-child`)].map((x) => x.textContent), ED);
   assert.ok(titles.includes('Peças do projeto') && titles.includes('A sua biblioteca'), titles.join());
   assert.equal(await page.eval((ed) => document.querySelector(`${ed} .circ-lib-part[data-part="${'parts/maj3.silinx-part.json'}"]`).title, ED), 'MAJ3, pela sua tabela de verdade: clique nela e depois no desenho (Esc: terminar)');

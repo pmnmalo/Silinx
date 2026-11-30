@@ -47,7 +47,7 @@ async function put(into, name, text, replace) {
 
 /** import_part's package: a .silinx-part.json of the exchange folder, or a part of the user's library (`userPart`),
  *  into the project's parts/ or the library. */
-export async function importPackage({ project: name, file, userPart, link, into: i, replace }) {
+export async function importPackage({ project: name, file, userPart, link, cataloguePart, into: i, replace }) {
   const into = intoOf(i);
   await projectFor(into, name);
   const M = await mods();
@@ -56,6 +56,12 @@ export async function importPackage({ project: name, file, userPart, link, into:
     // (a part's link, #6394 phase 5: its package read and checked, core/part-link.js)
     const { readPartLink } = await import('../core/part-link.js');
     try { text = (await readPartLink(String(link))).text; } catch (e) { if (e.linkError) throw toolError(`link: ${e.message}`); throw e; }
+  } else if (cataloguePart != null) {
+    // (a part of the online catalogue, #6563: its pinned index, then its file, each one's SHA-256 checked)
+    const cat = await catalogueOf();
+    const e = cat.parts.find((x) => x.id === String(cataloguePart));
+    if (!e) throw toolError(`catalogue_part: the catalogue has no part '${String(cataloguePart).slice(0, 40)}' (part_libraries with packages: true lists them)`);
+    text = (await fromCatalogue((C, get) => C.cataloguePart(get, e))).text;
   } else if (userPart != null) {
     if (into === 'library') throw toolError('user_part: into a project (it is in your library)');
     const x = await checked(() => M.libraryPart(M.libraryStore(), String(userPart)));
@@ -99,6 +105,22 @@ export async function exportPackage({ file, part: id, project: name, replace, li
   const out = M.partFile(part).text;
   await fsp.writeFile(full, out);
   return { text: `${path.basename(full)} written: the part ${part.id} (${part.number}) of ${name ?? 'your library'}`, data: { file: path.basename(full), bytes: Buffer.byteLength(out), id: part.id } };
+}
+
+// (the online catalogue, #6563: core/part-catalogue.js, its files fetched by the server from its allowed hosts, kept)
+async function fromCatalogue(fn) {
+  const [C, { pinnedFile }] = await Promise.all([import('../core/part-catalogue.js'), import('./kicad-libraries.js')]);
+  try { return await fn(C, pinnedFile); } catch (e) { throw toolError(`the parts catalogue: ${e.message}`); }
+}
+const catalogueOf = () => fromCatalogue((C, get) => C.readCatalogue(get));
+
+/** part_libraries' online catalogue of part packages (#6563): its parts matching the query. */
+export async function catalogueLibrary(query) {
+  const [{ searchCatalogue, CATALOGUE_PIN }, cat] = await Promise.all([import('../core/part-catalogue.js'), catalogueOf()]);
+  const found = searchCatalogue(cat, query);
+  const lines = [...found.map((p) => `${p.id}: ${p.number}, ${p.name}${p.category ? ` [${p.category}]` : ''}${p.revision ? ` ${p.revision}` : ''} — ${p.behaviour}${p.licence ? ` (${p.licence})` : ''}`),
+    ...(found.length ? [] : [`No part of the catalogue matches '${query}'.`])];
+  return { text: clip(lines.join('\n')), data: { commit: CATALOGUE_PIN.commit, parts: found.map(({ file, bytes, sha256, ...p }) => p) }, untrusted: PART_UNTRUSTED };
 }
 
 /** part_libraries' user's library: its parts (each checked again), those left out and why. */

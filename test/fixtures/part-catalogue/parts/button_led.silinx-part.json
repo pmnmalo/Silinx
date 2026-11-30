@@ -1,0 +1,29 @@
+{
+  "format": "silinx-part",
+  "version": 1,
+  "id": "button_led",
+  "name": "Button and LED module",
+  "number": "BTNLED",
+  "description": "A push button driving OUT (1 while pressed) and an LED lit by IN",
+  "category": "Input",
+  "revision": "1.0",
+  "author": "Silinx",
+  "licence": "CC-BY-4.0",
+  "footprint": "PinHeader_1x03_P2.54mm",
+  "pins": [
+    { "n": 1, "name": "GND", "dir": "gnd" },
+    { "n": 2, "name": "OUT", "dir": "out" },
+    { "n": 3, "name": "IN", "dir": "in" }
+  ],
+  "behaviour": {
+    "kind": "drawn"
+  },
+  "bits": [
+    { "kind": "button", "name": "btn", "pin": "OUT", "at": [0, -1.5] },
+    { "kind": "led", "name": "led", "anode": "IN", "cathode": "GND", "color": "green", "at": [2, -1.5] }
+  ],
+  "tests": [
+    { "set": { "btn": "1" }, "expect": { "OUT": "1" } },
+    { "set": { "btn": "0" }, "expect": { "OUT": "0" } }
+  ]
+}

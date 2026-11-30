@@ -436,3 +436,16 @@ html[data-theme="dark"] .circuit-editor .circ-sim-badge { color: var(--m-success
 .part-editor .part-pin.lv-x circle, .part-editor .part-pin.lv-z circle { fill: #ff9f0a; }
 .part-editor .part-drawing { pointer-events: none; }
 .part-editor .part-hdl-source { width: 100%; box-sizing: border-box; font-size: 11px; }
+/* the Parts panel's Parts Catalogue… (#6563, web/js/part-catalogue-dialog.js): its search, its parts, the one picked's info */
+.part-cat-search { width: 100%; box-sizing: border-box; margin-bottom: 8px; }
+.part-cat-panes { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; height: 300px; }
+.part-cat-list { overflow: auto; border: 1px solid var(--border); }
+.part-cat-row { display: grid; grid-template-columns: auto 1fr; gap: 0 8px; padding: 4px 6px; cursor: pointer; border-bottom: 1px solid var(--border-light); }
+.part-cat-row:hover { background: var(--hover); }
+.part-cat-row.sel { outline: 2px solid var(--accent); outline-offset: -2px; }
+.part-cat-number { font: 12px var(--mono); }
+.part-cat-meta { grid-column: 1 / -1; color: var(--muted); font-size: 11px; }
+.part-cat-info { overflow: auto; }
+.part-cat-title { font-weight: 600; margin-bottom: 4px; }
+.part-cat-desc { margin-bottom: 6px; }
+@media (max-width: 600px) { .part-cat-panes { grid-template-columns: 1fr; height: auto; } .part-cat-list { max-height: 200px; } }

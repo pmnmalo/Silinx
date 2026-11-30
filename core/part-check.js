@@ -71,6 +71,24 @@ function link(v, where) {
   return u.href;
 }
 
+/** A part's identity checked (its id, name, number, and its texts: description, category, revision, source, author,
+ *  licence): written back with only what passed, as checkPart reads them; the catalogue's index too (#6563). */
+export function checkIdentity(m) {
+  if (typeof m.id !== 'string' || m.id.length < 2 || m.id.length > 32 || !ID.test(m.id)) fail('the part\'s "id" is not 2 to 32 lower-case letters, digits and single underscores, starting with a letter');
+  const part = { id: m.id, name: text(m.name, '"name"', PART_LIMITS.name, { required: true }) };
+  if (typeof m.number !== 'string' || m.number.length > PART_LIMITS.number || !NUMBER.test(m.number.trim())) fail(`"number" is not a part number of 1 to ${PART_LIMITS.number} letters, digits and . _ + / -`);
+  part.number = m.number.trim();
+  for (const [k, max] of [['description', PART_LIMITS.text], ['category', PART_LIMITS.category], ['source', PART_LIMITS.text], ['author', PART_LIMITS.text], ['licence', PART_LIMITS.number]]) {
+    const v = text(m[k], `"${k}"`, max);
+    if (v !== undefined) part[k] = v;
+  }
+  if (m.revision !== undefined) {
+    if (typeof m.revision !== 'string' || !REVISION.test(m.revision)) fail('"revision" is not 1 to 16 letters, digits and . + -');
+    part.revision = m.revision;
+  }
+  return part;
+}
+
 /** A footprint's name read: { kind: 'dip', pins, rows } or { kind: 'header', rows, cols }; null when it is neither
  *  a DIP of 7.62 or 15.24 mm nor a 2.54 mm pin header of one or two rows. */
 export function footprintOf(name) {
@@ -160,18 +178,7 @@ export function checkPart(m) {
   only(m, ['format', 'version', 'id', 'name', 'number', 'description', 'category', 'revision', 'source', 'author', 'licence', 'datasheet', 'footprint', 'family', 'pins', 'drawing', 'behaviour', 'bits', 'tests'], 'the part');
   if (m.format !== PART_FORMAT) fail(`the part's "format" is not "${PART_FORMAT}"`);
   if (m.version !== PART_VERSION) fail(`the part's "version" is not ${PART_VERSION}`);
-  if (typeof m.id !== 'string' || m.id.length < 2 || m.id.length > 32 || !ID.test(m.id)) fail('the part\'s "id" is not 2 to 32 lower-case letters, digits and single underscores, starting with a letter');
-  const part = { id: m.id, name: text(m.name, '"name"', PART_LIMITS.name, { required: true }) };
-  if (typeof m.number !== 'string' || m.number.length > PART_LIMITS.number || !NUMBER.test(m.number.trim())) fail(`"number" is not a part number of 1 to ${PART_LIMITS.number} letters, digits and . _ + / -`);
-  part.number = m.number.trim();
-  for (const [k, max] of [['description', PART_LIMITS.text], ['category', PART_LIMITS.category], ['source', PART_LIMITS.text], ['author', PART_LIMITS.text], ['licence', PART_LIMITS.number]]) {
-    const v = text(m[k], `"${k}"`, max);
-    if (v !== undefined) part[k] = v;
-  }
-  if (m.revision !== undefined) {
-    if (typeof m.revision !== 'string' || !REVISION.test(m.revision)) fail('"revision" is not 1 to 16 letters, digits and . + -');
-    part.revision = m.revision;
-  }
+  const part = checkIdentity(m);
   const ds = link(m.datasheet, '"datasheet"');
   if (ds) part.datasheet = ds;
   const fp = typeof m.footprint === 'string' ? footprintOf(m.footprint) : null;

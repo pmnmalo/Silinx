@@ -1,7 +1,7 @@
 // Copyright 2026 Pedro Maló
 // SPDX-License-Identifier: AGPL-3.0-only
 // The circuit editor's part packages (#6394, core/part-check.js, core/part-package.js, core/part-library.js): the Parts
-// panel's Import Part… and New Part…, and on a part's ⋮ menu Edit Part…, Export Part…, Save to Your Library and
+// panel's Import Part…, New Part… and Parts Catalogue… (#6563), and on a part's ⋮ menu Edit Part…, Export Part…, Save to Your Library and
 // Remove…; a part of your library placed (copied into the project's parts/ first, so the project stays whole). A
 // package comes in only from the file the user picks or the JSON the user writes, as data: checked, written back from
 // what passed (the MCP's import_part, new_part, edit_part and export_part, through the same functions and messages).
@@ -254,16 +254,23 @@ async function copyLibraryPartLink(id) {
   if (!x) { say(`ERROR: Your library has no part ${id}.`, 'err'); return null; }
   return copyLink(x.part);
 }
-/** A part from a link (web/js/part-link-open.js), its text checked: added to your library or the open project (`into`),
- *  one of the same id replaced once confirmed; true, or null. */
-export async function addLinkedPart(text, part, into) {
-  if (into === 'library') return toLibrary(text, part, ' from a link');
+/** A part from a link (web/js/part-link-open.js) or the parts catalogue, its text checked: added to your library or the
+ *  open project (`into`), one of the same id replaced once confirmed; true, or null. `from`: where it comes from. */
+export async function addLinkedPart(text, part, into, from = 'a link') {
+  if (into === 'library') return toLibrary(text, part, ` from ${from}`);
   if (!S.project) return null;
   const had = takenIds().includes(part.id);
   if (had && !(await confirmDlg('Import Part', `The project has a part ${part.id} already. Replace it?`, { yes: 'Replace', no: 'Cancel' }))) return null;
-  const r = await write(text, { replace: had, from: ' (from a link)' });
+  const r = await write(text, { replace: had, from: ` (from ${from})` });
   if (r !== true) { say(`ERROR: The part was not imported: ${r}.`, 'err'); return null; }
   return true;
 }
 
-export const PART_ACTIONS = { importPartDialog, newPartDialog, editPartDialog, exportPart, saveToLibrary, removePart, useLibraryPart, removeLibraryPart, libraryParts, copyPartLink, copyLibraryPartLink };
+/** Parts Catalogue… (#6563, web/js/part-catalogue-dialog.js, loaded on first use): a part of Silinx's online catalogue
+ *  added to the project or your library; true, or null. */
+async function catalogueParts() {
+  const r = await (await import('./part-catalogue-dialog.js')).catalogueDialog();
+  return r ? addLinkedPart(r.text, r.part, r.into, 'the parts catalogue') : null;
+}
+
+export const PART_ACTIONS = { catalogueParts, importPartDialog, newPartDialog, editPartDialog, exportPart, saveToLibrary, removePart, useLibraryPart, removeLibraryPart, libraryParts, copyPartLink, copyLibraryPartLink };

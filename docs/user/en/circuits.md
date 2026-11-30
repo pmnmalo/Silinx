@@ -149,7 +149,10 @@ Parts panel's **Project parts**: **Import Part…** copies a package into the pr
 Part…** makes one (its id asked: an AND of two to start from) and opens it in the **Part editor**, and a part's **⋮**
 menu has **Edit Part…**, **Export Part…**, **Copy Part Link**, **Save to Your Library** and **Remove…**. A part's link
 (`#part=…`, its package in the address, as a design's link) opens Silinx on it: the part is shown, and added to your
-library or the open project if you choose so. The Part editor (a package's file
+library or the open project if you choose so. **Parts Catalogue…** lists Silinx's online catalogue of parts
+([pmnmalo/silinx-parts](https://github.com/pmnmalo/silinx-parts), where anyone may propose one): search it, pick a part
+to see its info, then **Add to Project** or **Save to Your Library**. The catalogue is pinned by each Silinx release, and
+each part's file is checked against its index before it is read as any package. The Part editor (a package's file
 opened, or Edit Part…) draws its footprint and its pins: a click on a pin selects it, its name and direction in the
 Properties panel, with the part's identity (name, number, footprint, family, where it comes from) and its behaviour
 (drawn only, or a truth table whose rows are edited, its columns following the pins). **Check** says in the console
@@ -172,7 +175,7 @@ How Silinx keeps a part from outside safe: [SECURITY.md](../../../SECURITY.md#a-
 ## For an AI assistant
 
 The MCP server's `circuit_parts`, `edit_circuit` (parts placed, wired, set), `simulate_drawing` (a circuit stepped: its
-switches, its LEDs, each voltmeter and oscilloscope) and `check_drawing` do the same; `import_part`, `export_part`, `part_libraries` (`user: true`: your library), `new_part`
+switches, its LEDs, each voltmeter and oscilloscope) and `check_drawing` do the same; `import_part`, `export_part`, `part_libraries` (`user: true`: your library; `packages: true`: the parts catalogue), `new_part`
 and `edit_part` import, export, make, change and remove part packages (a part's link too: `export_part` with `link`,
-`import_part` with `link`)
+`import_part` with `link`; a catalogue's part: `import_part` with `catalogue_part`)
 ([Silinx for an AI assistant](ai-mcp.md)).

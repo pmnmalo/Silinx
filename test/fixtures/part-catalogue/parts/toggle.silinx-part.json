@@ -1,0 +1,36 @@
+{
+  "format": "silinx-part",
+  "version": 1,
+  "id": "toggle",
+  "name": "Toggle",
+  "number": "TGL1",
+  "description": "Its output changes at each clock while T is high",
+  "category": "Sequential",
+  "author": "Silinx",
+  "licence": "CC-BY-4.0",
+  "footprint": "DIP-8_W7.62mm",
+  "family": "ttl",
+  "pins": [
+    { "n": 1, "name": "CLK", "dir": "in" },
+    { "n": 2, "name": "RST", "dir": "in" },
+    { "n": 3, "name": "T", "dir": "in" },
+    { "n": 4, "name": "GND", "dir": "gnd" },
+    { "n": 5, "name": "Q", "dir": "out" },
+    { "n": 8, "name": "VCC", "dir": "vcc" }
+  ],
+  "behaviour": {
+    "kind": "fsm",
+    "delay": 15,
+    "clock": "CLK",
+    "reset": { "pin": "RST", "active": "high", "sync": true },
+    "states": [
+      { "name": "OFF", "outputs": { "Q": "0" } },
+      { "name": "LIT", "outputs": { "Q": "1" } }
+    ],
+    "initial": "OFF",
+    "transitions": [
+      { "from": "OFF", "to": "LIT", "cond": "T" },
+      { "from": "LIT", "to": "OFF", "cond": "T" }
+    ]
+  }
+}
