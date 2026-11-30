@@ -33,7 +33,9 @@ function infoBlock(info) {
 function kicadRows(k, v, pkg = null) {
   if (!k) return [];
   const link = /^https?:\/\//i.test(k.datasheet || '') ? h('a', { href: k.datasheet, target: '_blank', rel: 'noopener noreferrer', 'data-no-i18n': 'true' }, k.datasheet) : k.datasheet && v(k.datasheet);
-  const origin = pkg ? [['Part package', v(`${pkg.id} (${k.library})`)], ['Revision', pkg.revision && v(pkg.revision)], ['SHA-256', pkg.sha256 && v(pkg.sha256)]]
+  // (its test vectors' outcome, #6394 phase 3: how many pass, the first that fails)
+  const tests = pkg?.tests && (pkg.tests.failed ? `${pkg.tests.failed} of ${pkg.tests.total} step(s) fail: ${pkg.tests.first}` : `${pkg.tests.total} step(s) pass`);
+  const origin = pkg ? [['Part package', v(`${pkg.id} (${k.library})`)], ['Revision', pkg.revision && v(pkg.revision)], ['SHA-256', pkg.sha256 && v(pkg.sha256)], ['Tests', tests && h('span', { 'data-no-i18n': 'true' }, tests)]]
     : [['KiCad symbol', v(`${k.symbol} (${k.library})`)]];
   return [...origin, ['Part number', v(k.value)], ['HDL module', k.hdl && v(k.hdl)], ['Datasheet', link], ['Footprint', k.footprint && v(k.footprint)],
     ['Source', k.source && v(k.source)], ['Author', k.author && v(k.author)], ['Licence', k.licence && v(k.licence)]];

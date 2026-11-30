@@ -8,6 +8,7 @@ import { sv } from './dom.js';
 import { partDef, partPins, partHoles, BB_COLS, BB_ROWS, BB_RAILS } from '/core/circuit-parts.js';
 import { portName } from '/core/circuit.js';
 import { drawPart2 } from './circuit-draw-parts.js';
+import { drawPkgBits } from './circuit-draw-bits.js';
 import { drawBoard, drawNodePart } from './circuit-draw-board.js';
 import { drawShield } from './circuit-draw-shield.js';
 import { drawCables } from './circuit-draw-cables.js';
@@ -151,7 +152,7 @@ function kicadBody(g, p, d, box, { lamp = null, on = false } = {}) {
   const how = d.kind === 'model' ? `its module ${d.module}` : acts ? `as the ${partDef(d.behaves).title} of the library` : 'drawn only, not simulated';
   g.append(sv('title', {}, `${name}: ${how}`));
   // (an LED of the library's: lit or not; drawn only, its colour as it is)
-  const ledCls = d.lamps ? ` circ-led circ-led-${d.color}${lamp === 'on' ? ' lit' : lamp === 'x' ? ' unknown' : ''}` : (() => { const c = ledColour(d.kicad); return c ? ` circ-led-${c}` : ''; })();
+  const ledCls = d.lamps && !d.pkg ? ` circ-led circ-led-${d.color}${lamp === 'on' ? ' lit' : lamp === 'x' ? ' unknown' : ''}` : (() => { const c = ledColour(d.kicad); return c ? ` circ-led-${c}` : ''; })();
   let body;
   if (d.look) {
     const pt = ([x, y]) => [px(p.x + x), px(p.y + y)];
@@ -175,7 +176,7 @@ function kicadBody(g, p, d, box, { lamp = null, on = false } = {}) {
     const img = pkgDrawing(d, body);
     if (img) g.append(img);
   }
-  if (d.inputs) {
+  if (d.inputs && !d.pkg) {
     // (its input: a slide switch's lever between its common and A (off) or B (on); a button's cap, down while pressed)
     const at = (nm) => { const q = d.pins.find((x) => x.name === nm); return [px(p.x + q.dx), px(p.y + q.dy)]; };
     g.dataset.input = d.inputs[0].kind === 'momentary' ? 'button' : 'switch';
@@ -226,9 +227,11 @@ function partSvg(turned, selected, { levels, leds, lcds = null, oleds = null, se
     const chip = d.kicad?.value ?? d.chip ?? d.marking;   // (an LM393's, #5384)
     if (inside) { g.append(sv('title', {}, `${p.id}  ${chip}`)); icInside(g, d, pins, box, undefined, { hops }); }
     else g.append(sv('text', { x: (box.x0 + box.x1) / 2, y: (box.y0 + box.y1) / 2 + 4, 'text-anchor': 'middle', class: 'circ-ic-text', 'data-no-i18n': 'true' }, `${p.id}  ${chip}`));
+    if (d.pkgBits) drawPkgBits(g, p, d, { lamps: leds?.[p.id], ins: inputs ? inputs[p.id] : p.on });   // (a part package's bits, #6394)
   } else if (d.kicad) {
     // (a project's KiCad part not an IC, #4281, #4283, #4349)
     kicadBody(g, p, d, box, { lamp: leds?.[p.id], on: inputs ? inputs[p.id] : d.inputs?.[0].kind === 'momentary' ? false : p.on });
+    if (d.pkgBits) drawPkgBits(g, p, d, { lamps: leds?.[p.id], ins: inputs ? inputs[p.id] : p.on });   // (a part package's bits, #6394)
   } else if (d.type === 'logic-switch') {
     const on = inputs ? inputs[p.id] : p.on;
     g.dataset.input = 'switch';

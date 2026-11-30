@@ -37,7 +37,8 @@ async function put(into, name, text, replace) {
   const M = await mods();
   if (into === 'library') {
     const r = await checked(() => M.addToLibrary(M.libraryStore(), text, { replace }));
-    return { text: [`${r.part.id} ${r.replaced ? 'replaced in' : 'added to'} your library: ${r.part.number}, ${r.part.name}: ${M.partSummary(r.part)}`, ...M.partWarnings(r.part).map((w) => `WARNING: ${r.part.id}: ${w}`)].join('\n'),
+    const t = M.partTests(r.part);   // (its test vectors, #6394 phase 3)
+    return { text: [`${r.part.id} ${r.replaced ? 'replaced in' : 'added to'} your library: ${r.part.number}, ${r.part.name}: ${M.partSummary(r.part)}${M.testSummary(t)}`, ...[...M.partWarnings(r.part), ...M.testWarnings(t)].map((w) => `WARNING: ${r.part.id}: ${w}`)].join('\n'),
       data: { into, id: r.part.id, replaced: r.replaced, part: M.manifestOf(r.part) }, untrusted: PART_UNTRUSTED };
   }
   const r = await checked(() => M.importPartText(P, name, text, { replace }));

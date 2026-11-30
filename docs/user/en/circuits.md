@@ -128,6 +128,15 @@ shapes only) and its source, author and licence, and its behaviour:
 }
 ```
 
+A package may add **interactive bits** (`"bits"`), at most 16, each at its place on the body (`"at"`: steps of the
+grid from pin 1), bound to its pins with no code: an **LED** (`led`: its anode and cathode pins, its colour), a
+**seven-segment display** (`seg7`: its segments' pins a to g, a dot, its common pin, cathode or anode), a **switch** and
+a **button** (`switch`, `button`: the pin they drive, one of a part drawn only's outputs: 1 while on or pressed). They
+are the library's own kinds of parts: clicked in Try it and the Board Emulator, lit by their pins, and the circuit's
+inputs and outputs in its HDL (`<label>_<bit>`). A package may also say the **tests** it passes (`"tests"`: at most 256
+steps, each setting inputs and bits, `"set"`, then checking outputs, `"expect"`): they run when it is imported and when
+the project's parts are read, a step that fails a warning, and its Part info says how many pass.
+
 A project's packages are in its `parts/` folder (`parts/maj3.silinx-part.json`), beside its KiCad parts, and in the
 Parts panel's **Project parts**: **Import Part…** copies a package into the project or into your library, **New
 Part…** writes one from a small example (its JSON, checked when it is saved), and a part's **⋮** menu has **Edit

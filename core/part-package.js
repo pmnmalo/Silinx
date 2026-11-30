@@ -14,6 +14,7 @@ import { checkPartText, partFile, PART_EXT, footprintOf, pinPortName, PartError 
 import { dip } from './circuit-ics.js';
 import { gateFile } from './import-gate.js';
 import { logicCore, logicProblem, compileProblem } from './part-logic.js';
+import { bitsDef, runPartTests } from './part-bits.js';
 
 const FILE_RE = /^parts\/([a-z][a-z0-9_]*)\.silinx-part\.json$/;
 /** Whether a project's file is one of its part packages (parts/<id>.silinx-part.json). */
@@ -83,9 +84,15 @@ function originOf(path, part, sha256) {
 export function partDefOf(path, part, { sha256 = null } = {}) {
   const { at, dip: d, count } = placesOf(part.footprint);
   const origin = originOf(path, part, sha256), title = part.name;
-  const look = { ...(d ? { dip: d } : {}), ...(part.drawing ? { drawing: part.drawing } : {}) };
+  // (its interactive bits, #6394 phase 3: lamps, inputs and sources, as the library's parts are made)
+  const look = { ...(d ? { dip: d } : {}), ...(part.drawing ? { drawing: part.drawing } : {}), ...bitsDef(part) };
   if (part.behaviour.kind === 'drawn') {
-    return { type: path, title, kind: 'drawn', pins: part.pins.map((p) => ({ n: p.n, name: p.name, dir: 'none', pinDir: p.dir, ...at(p.n) })), ...origin, behaves: null, ...look };
+    // (its bits' pins, #6394 phase 3, as the library's parts': a switch's or a button's driven (out), an LED's or a
+    // display's read (in); the others none, driving nothing)
+    const bits = part.bits ?? [], driven = new Set(bits.filter((b) => b.pin).map((b) => b.pin));
+    const read = new Set(bits.flatMap((b) => (b.kind === 'led' ? [b.anode, b.cathode] : b.kind === 'seg7' ? [...b.segments, b.common, ...(b.dp ? [b.dp] : [])] : [])));
+    const dir = (p) => (driven.has(p.name) ? 'out' : read.has(p.name) ? 'in' : 'none');
+    return { type: path, title, kind: 'drawn', pins: part.pins.map((p) => ({ n: p.n, name: p.name, dir: dir(p), pinDir: p.dir, ...at(p.n) })), ...origin, behaves: null, ...look };
   }
   // (a chip: every pin of its DIP, those it does not list not connected)
   const mine = new Map(part.pins.map((p) => [p.n, p]));
@@ -150,8 +157,12 @@ export async function partPackagesOf(files = {}) {
     if (part.id !== m[1]) { errors.push(`${path}: its id "${part.id}" is not its file's name`); continue; }
     const why = partProblem(part);
     if (why) { errors.push(`${path}: ${why}`); continue; }
-    defs.push(partDefOf(path, part, { sha256: await sha256Of(text) }));
-    notes.push(...partWarnings(part).map((w) => `${path}: ${w}`));
+    const def = partDefOf(path, part, { sha256: await sha256Of(text) });
+    // (its test vectors, run: their outcome in its info, a failing step a warning)
+    const r = runPartTests(part, def.core);
+    if (r) def.pkg.tests = { total: r.total, failed: r.failed.length, ...(r.failed.length ? { first: r.failed[0] } : {}) };
+    defs.push(def);
+    notes.push(...partWarnings(part).map((w) => `${path}: ${w}`), ...testWarnings(r).map((w) => `${path}: ${w}`));
   }
   return { defs, notes, errors };
 }
@@ -171,6 +182,17 @@ export async function importPartText(P, name, text, { replace = false } = {}) {
   const out = partFile(part).text;
   gateFile(path, out);   // (the import gate's rules on its name and size, #2830)
   await P.writeFile(name, path, out);
-  const warnings = partWarnings(part);
-  return { path, part, replaced: had, warnings, lines: [`${path} ${had ? 'replaced' : 'written'}: ${part.number}, ${part.name}: ${partSummary(part)}`, ...warnings.map((w) => `WARNING: ${part.id}: ${w}`)] };
+  const r = partTests(part);
+  const warnings = [...partWarnings(part), ...testWarnings(r)];
+  return { path, part, replaced: had, warnings, tests: r, lines: [`${path} ${had ? 'replaced' : 'written'}: ${part.number}, ${part.name}: ${partSummary(part)}${testSummary(r)}`, ...warnings.map((w) => `WARNING: ${part.id}: ${w}`)] };
+}
+
+/** A checked part's test vectors run (core/part-bits.js runPartTests), its core made when it has one. */
+export const partTests = (part) => runPartTests(part, part.behaviour.kind === 'fsm' || part.behaviour.kind === 'hdl' ? logicCore(part) : null);
+/** What a part's tests say after its summary: '; its N test step(s) pass', or of how many one fails (none: ''). */
+export const testSummary = (r) => (!r ? '' : r.failed.length ? `; ${r.failed.length} of its ${r.total} test step(s) fail` : `; its ${r.total} test step(s) pass`);
+/** The warnings of a part's tests: the first three steps that fail, and how many more. */
+export function testWarnings(r) {
+  if (!r?.failed.length) return [];
+  return [...r.failed.slice(0, 3).map((f) => `its test ${f}`), ...(r.failed.length > 3 ? [`its tests: ${r.failed.length - 3} more step(s) fail`] : [])];
 }
