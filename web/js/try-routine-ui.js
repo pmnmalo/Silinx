@@ -1,50 +1,94 @@
-// Try it an assembly routine in the code editor (#6577, #6541's phase 3a): a processor's .asm or .s, its editor's Try it
-// opening the green Try it panel under the code (as the drawings' Try it): its routine chosen among the program's code
-// labels, its input registers typed (r24=200, r22=100; a PIC24's W0=5), Call; the routine called on the emulated CPU
-// (core/try-routine.js tryRoutine, the MCP's try_routine too) and what it did shown in the panel: its cycles, the
-// registers and flags it changed, the memory, the pins; its line said in the console.
+// Try it in the code editor of a processor's program (#6577, #6592, #6541's phase 3): its editor's Try it opening the green
+// Try it panel under the code (as the drawings' Try it). An assembly program's (.asm, .s): a routine chosen among its code
+// labels, its input registers typed (r24=200, r22=100; a PIC24's W0=5), Call: the routine called on the emulated CPU
+// (core/try-routine.js tryRoutine). An Arduino's sketch's (.ino, .c, .cpp): a function chosen among its file's, its
+// arguments typed (3, 200), Call: the sketch built with a caller by Silinx's avr-gcc in the page's worker
+// (web/js/avr-gcc-browser.js buildTry) and run (core/try-c.js tryCFunction). The MCP's try_routine does the same; what it
+// did shown in the panel, its line said in the console.
 import { h } from './ui.js';
+import { api } from './api.js';
+import { S } from './app.js';
 import { logError, uiLog } from './console.js';
 import { shownSystem } from './design-system.js';
+import { filesState } from './state-files.js';
 import { relInNode } from '/core/system-layout.js';
 import { mcuBoard } from '/core/system-doc.js';
+import { nodeSketch } from '/core/avr-compile.js';   // (the page's start's already: a dynamic import would make it a namespace there)
 import { parseRegisters, routinesOf, tryRoutine } from '/core/try-routine.js';
 
-// the processor board of the file `path`'s node (its folder's), or null
-const boardOf = path => shownSystem()?.system?.nodes.find(n => mcuBoard(n.board) && relInNode(path, n.id) != null)?.board ?? null;
+// the processor node of the file `path` (its folder's), or null
+const nodeOf = path => shownSystem()?.system?.nodes.find(n => mcuBoard(n.board) && relInNode(path, n.id) != null) ?? null;
+
+// an assembly program's: its routines, its registers, a routine called
+const ASM = {
+  title: ['The routine called: one of the program\'s labels', 'Its input registers, as name=value', 'Call the routine with these registers, until it returns'],
+  async list(d, node, path) { const r = await routinesOf(node.board, d.editor.getValue(), path); return r.error ? r : { names: r.routines, example: () => r.example }; },
+  async call(d, node, path, name, text) {
+    const p = parseRegisters(text);
+    return p.error ? p : tryRoutine({ board: node.board, source: d.editor.getValue(), file: path, label: name, regs: p.regs });
+  },
+};
+
+// a sketch's C or C++: its file's functions, their arguments, one called (its program built in the page's worker)
+const C = {
+  title: ['The function called: one of this file\'s', 'Its arguments, separated by commas', 'Build the sketch with a caller and call the function'],
+  async list(d, node, path) {
+    const { cFunctions } = await import('/core/try-c.js');
+    const fns = cFunctions(d.editor.getValue(), path);
+    return { names: fns.map(f => f.name), example: n => fns.find(f => f.name === n)?.params.map(p => p.name).join(', ') ?? '' };
+  },
+  async call(d, node, path, name, text) {
+    const { parseArguments, tryCFunction } = await import('/core/try-c.js');
+    const { browserAvrGcc } = await import('./avr-gcc-browser.js');
+    const a = parseArguments(text);
+    if (a.error) return a;
+    const sketch = nodeSketch(node, filesState.diskTree || filesState.fileTree || []);
+    if (sketch.error) return sketch;
+    // (its files as the editors have them: this one's text, the others' saved)
+    const files = {};
+    for (const f of sketch.sources) files[relInNode(f, node.id)] = f === path ? d.editor.getValue() : await api.readFile(S.project.name, f);
+    const gcc = browserAvrGcc({ log: l => uiLog(l) });
+    return tryCFunction({ build: o => gcc.buildTry(o), board: node.board, files, main: relInNode(sketch.main, node.id), file: relInNode(path, node.id), fn: name, args: a.args });
+  },
+};
 
 /** The Try it panel of the editor document `d` (its element `el`, its file `path`) opened, or closed when it is; `btn` its
  *  button (web/js/try-routine-button.js). */
 export async function toggleTryRoutine(d, el, path, btn) {
   if (d.tryPanel) { d.tryPanel.remove(); d.tryPanel = null; btn?.classList.remove('active'); return; }
-  const board = boardOf(path);
-  if (!board) { logError(`Try it: ${path} is in no processor node's folder`); return; }
-  const pick = h('select', { class: 'try-routine-pick', title: 'The routine called: one of the program\'s labels', 'data-no-i18n': true });
-  const regs = h('input', { type: 'text', class: 'try-routine-regs', spellcheck: 'false', title: 'Its input registers, as name=value' });
+  const node = nodeOf(path);
+  if (!node) { logError(`Try it: ${path} is in no processor node's folder`); return; }
+  const kind = /\.(asm|s)$/i.test(path) ? ASM : C;
+  const pick = h('select', { class: 'try-routine-pick', title: kind.title[0], 'data-no-i18n': true });
+  const regs = h('input', { type: 'text', class: 'try-routine-regs', spellcheck: 'false', title: kind.title[1] });
   const out = h('div', { class: 'try-routine-out' });
-  const call = h('button', { type: 'button', class: 'btn try-routine-call', title: 'Call the routine with these registers, until it returns' }, 'Call');
+  const call = h('button', { type: 'button', class: 'btn try-routine-call', title: kind.title[2] }, 'Call');
   const close = h('button', { type: 'button', class: 'tb-btn try-routine-close', title: 'Close Try it' }, '✕');
   const panel = h('div', { class: 'try-routine try-it' },
     h('div', { class: 'try-routine-bar' }, h('span', { class: 'try-routine-title' }, 'Try it'), pick, regs, call, close), out);
-  // (the program's routines as its text is now, again at each Call)
+  // (the program's routines or functions as its text is now, again at each Call)
+  let example = () => '';
   const refresh = async () => {
-    const r = await routinesOf(board, d.editor.getValue(), path);
+    const r = await kind.list(d, node, path);
     if (r.error) { pick.replaceChildren(); return r; }
     const was = pick.value;
-    pick.replaceChildren(...r.routines.map(n => h('option', { value: n }, n)));
-    regs.placeholder = r.example;
-    if (r.routines.includes(was)) pick.value = was;
+    pick.replaceChildren(...r.names.map(n => h('option', { value: n }, n)));
+    if (r.names.includes(was)) pick.value = was;
+    example = r.example;
+    regs.placeholder = example(pick.value);
     return r;
   };
+  pick.addEventListener('change', () => { regs.placeholder = example(pick.value); });
   call.onclick = async () => {
     const r = await refresh();
     if (r.error) { logError(`Try it: ${r.error}`); return; }
-    const p = parseRegisters(regs.value);
-    if (p.error) { logError(`Try it: ${p.error}`); return; }
-    const t = await tryRoutine({ board, source: d.editor.getValue(), file: path, label: pick.value, regs: p.regs });
-    if (t.error) { logError(`Try it: ${t.error}`); return; }
-    out.replaceChildren(...t.lines.map(l => h('div', { class: 'try-routine-line' }, l)));
-    uiLog(`Try it ${path}: ${t.lines[0]}`);   // (in the interface's language, #6274)
+    call.disabled = true;
+    try {
+      const t = await kind.call(d, node, path, pick.value, regs.value);
+      if (t.error) { logError(`Try it: ${t.error}`); return; }
+      out.replaceChildren(...t.lines.map(l => h('div', { class: 'try-routine-line' }, l)));
+      uiLog(`Try it ${path}: ${t.lines[0]}`);   // (in the interface's language, #6274)
+    } catch (e) { logError(`Try it: ${e.message}`); } finally { call.disabled = false; }
   };
   regs.addEventListener('keydown', e => { if (e.key === 'Enter') call.click(); });
   close.onclick = () => toggleTryRoutine(d, el, path, btn);
@@ -57,4 +101,3 @@ export async function toggleTryRoutine(d, el, path, btn) {
   btn?.classList.add('active');
   pick.focus();
 }
-

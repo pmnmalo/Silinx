@@ -11,7 +11,9 @@ export const CONSOLE_PT = {
   // (Try it a processor's routine, #6577: web/js/try-routine-ui.js, loaded after start-up as this dictionary)
   'Call': 'Chamar', 'Close Try it': 'Fechar Experimentar', 'The routine called: one of the program\'s labels': 'A rotina chamada: um dos rótulos do programa',
   'Its input registers, as name=value': 'Os seus registos de entrada, como nome=valor', 'Call the routine with these registers, until it returns': 'Chamar a rotina com estes registos, até retornar',
-  'Try it: call a routine of this program with its input registers, see what it did': 'Experimentar: chamar uma rotina deste programa com os seus registos de entrada, ver o que fez',
+  'The function called: one of this file\'s': 'A função chamada: uma deste ficheiro', 'Its arguments, separated by commas': 'Os seus argumentos, separados por vírgulas',   // (#6592)
+  'Build the sketch with a caller and call the function': 'Construir o sketch com uma chamada e chamar a função',
+  'Try it: call a routine or a function of this program, see what it did': 'Experimentar: chamar uma rotina ou uma função deste programa, ver o que fez',
   'No template made: the exercise has problems.': 'Nenhum modelo feito: o exercício tem problemas.',
   'Expected from the Reference fills a vectors test: select one.': 'Esperado da Referência preenche um teste de vetores: selecione um.',
   'Back-annotate Pin Locations: every port already has a LOC in the UCF (nothing to add).': 'Anotar a Localização dos Pinos: todas as portas já têm um LOC no UCF (nada a acrescentar).',
@@ -42,8 +44,10 @@ export const CONSOLE_PT_PATTERNS = [
   [/^(\S+) stopped at (\S+), at (.+?)\.$/, '$1 parado em $2, aos $3.'],
   [/^Breakpoint: (.+)$/, (m, e) => `Ponto de paragem: ${t(e)}`],
   // (a routine tried, #6577: core/try-routine.js tryLines; web/js/try-routine-ui.js)
-  [/^(\S+) returned after (\d+) cycle\(s\)\.$/, '$1 retornou ao fim de $2 ciclo(s).'],
-  [/^(\S+) did not return within (\d+) cycles: stopped\.$/, '$1 não retornou em $2 ciclos: parado.'],
+  [/^(.+?) returned after (\d+) cycle\(s\)\.$/, '$1 retornou ao fim de $2 ciclo(s).'],
+  [/^(\S+\(.*\)) returned (\S+) after (\d+) cycle\(s\)\.$/, '$1 retornou $2 ao fim de $3 ciclo(s).'],   // (a C function's, #6592)
+  [/^(.+?) did not return within (\d+) cycles: stopped\.$/, '$1 não retornou em $2 ciclos: parado.'],
+  [/^Globals changed: none\.$/, 'Variáveis globais alteradas: nenhuma.'], [/^Globals changed: (.+)$/, 'Variáveis globais alteradas: $1'],
   [/^Registers changed: none\.$/, 'Registos alterados: nenhum.'], [/^Registers changed: (.+)$/, 'Registos alterados: $1'],
   [/^Flags: (.+)$/, 'Flags: $1'],
   [/^Memory changed: none\.$/, 'Memória alterada: nenhuma.'], [/^Memory changed: (.+)$/, 'Memória alterada: $1'],

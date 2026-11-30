@@ -6,6 +6,7 @@
 import { checkIntegrity, untgz } from '/core/tgz.js';
 import { AVR_GCC } from '/core/avr-gcc-pin.js';
 import { createAvrGcc } from '/packages/silinx-avr-gcc/src/index.js';
+import { buildTryProgram } from '/core/try-c-build.js';   // (Try it's program, #6592: bundled in the single-file edition's worker)
 
 const AVR_GCC_CACHE = 'silinx-avr-gcc';
 const openCache = async () => { try { return globalThis.caches ? await caches.open(AVR_GCC_CACHE) : null; } catch { return null; } };   // (an opaque origin throws)
@@ -39,10 +40,11 @@ function workerAvrGcc({ log = () => {}, fetchFn = fetch } = {}) {
 }
 
 // a build asked for: { id, files, main, board } -> { id, result } (buildSketch's), { id, line } for each line of the download,
-// { id, error }
-self.onmessage = async ({ data: { id, files, main, board } }) => {
+// { id, error }; with a harness, Try it's program (#6592: core/try-c-build.js, its ELF)
+self.onmessage = async ({ data: { id, files, main, board, harness } }) => {
   try {
     const gcc = await workerAvrGcc({ log: (line) => self.postMessage({ id, line }) });
-    self.postMessage({ id, result: await gcc.buildSketch({ files, main, board }) });
+    const result = harness ? await buildTryProgram(gcc, { files, main, board, harness }) : await gcc.buildSketch({ files, main, board });
+    self.postMessage({ id, result });
   } catch (e) { self.postMessage({ id, error: e.message }); }
 };

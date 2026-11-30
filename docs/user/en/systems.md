@@ -137,6 +137,11 @@ PIC24's `W0=5 W1=0x1F`) and **Call**. The routine is called on the emulated proc
 set up, and the panel says what it did: its cycles, the registers and flags it changed, the memory it wrote (by its
 label), the pins it changed. The AI assistant does the same with the MCP server's `try_routine`.
 
+In an Arduino's sketch (.ino, .c, .cpp), **Try it** offers the file's functions instead (those whose parameters and result
+are numbers: char, int, long, their unsigned forms, bool, byte, float): type its arguments (`200, 100`) and **Call**. The
+sketch is built with a caller in place of its `setup()` and `loop()` (they are not run) and the function called after the
+Arduino core's start: its result, the global variables and the pins it changed, its cycles. A PIC24's C is not yet.
+
 ## Simulate: a stimulus and its assertions
 
 In the **Simulate** task, **Simulation Properties…** names a **stimulus file** (`<name>.stim.json`): what happens at

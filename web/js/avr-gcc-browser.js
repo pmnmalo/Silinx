@@ -17,14 +17,14 @@ function start() {
   return w;
 }
 
-/** The page's toolchain: { buildSketch({ files, main, board }) } run in the worker; log(line) says the download. */
+/** The page's toolchain: { buildSketch({ files, main, board }), buildTry({ files, main, board, harness }) (Try it's program,
+ *  #6592: core/try-c-build.js) } run in the worker; log(line) says the download. */
 export function browserAvrGcc({ log = () => {} } = {}) {
-  return {
-    buildSketch: (o) => new Promise((resolve, reject) => {
-      worker ??= start();
-      const id = ++next;
-      waiting.set(id, { resolve, reject, log });
-      worker.postMessage({ id, ...o });
-    }),
-  };
+  const ask = (o) => new Promise((resolve, reject) => {
+    worker ??= start();
+    const id = ++next;
+    waiting.set(id, { resolve, reject, log });
+    worker.postMessage({ id, ...o });
+  });
+  return { buildSketch: ask, buildTry: ask };
 }
