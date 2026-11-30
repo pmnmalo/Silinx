@@ -8,6 +8,7 @@ import { viewHdl, drawnHdlPath, drawnHdlClash } from '/core/view-hdl.js';
 import { inCpuNode } from '/core/drawing-code.js';
 import { deviceViews } from '/core/source-types.js';
 import { fileDevices, shownSystem } from './design-system.js';
+import { modeOf } from '/core/project-mode.js';
 import { writeSystem, isSystemFile } from '/core/system-doc.js';
 import { nodeKindRefusal, systemRuleProfile } from '/core/project-profile.js';
 import { modulesFromLibrary } from '/core/schdoc.js';
@@ -436,6 +437,8 @@ export async function openCircuit(path) {
         onMessage: (text, err) => log(err ? `WARNING: ${path.split('/').pop()}: ${t(text)}` : `${path.split('/').pop()}: ${t(text)}`, err ? 'warn' : 'info'),   // (in the page's language, #5164)
         hdl: circuitModules,   // (a KiCad part modelled by a module of the project, #4283, #4284)
         // (a System's bench: its cables; a board placed on it, its node written in the System, #6328)
+        // (a System project's bench: drawn as its components at first, #6590)
+        componentView: modeOf(S.project) === 'system' && shownSystem()?.file === path,
         bench: () => ({ path, system: shownSystem()?.system ?? null, texts: designState.viewTexts,
           nodeRefusal: (kind) => nodeKindRefusal(systemRuleProfile(S.project), kind),   // (its profile's node kinds, #5910, #6477)
           saveSystem: async (sys) => { const s = shownSystem(); if (!s) return;

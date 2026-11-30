@@ -449,3 +449,20 @@ html[data-theme="dark"] .circuit-editor .circ-sim-badge { color: var(--m-success
 .part-cat-title { font-weight: 600; margin-bottom: 4px; }
 .part-cat-desc { margin-bottom: 6px; }
 @media (max-width: 600px) { .part-cat-panes { grid-template-columns: 1fr; height: auto; } .part-cat-list { max-height: 200px; } }
+
+/* the component view (#6590, web/js/circuit-components.js): a System project's bench as its components */
+.circuit-editor .circ-comp-box { fill: var(--panel, #fff); stroke: var(--fg, #222); stroke-width: 1.4; }
+.circuit-editor .circ-comp-fpga .circ-comp-box { stroke: #2e86c1; }
+.circuit-editor .circ-comp-mcu .circ-comp-box { stroke: #229954; }
+.circuit-editor .circ-comp-terminal .circ-comp-box, .circuit-editor .circ-comp-broker .circ-comp-box { stroke: #8e44ad; stroke-dasharray: 5 3; }
+.circuit-editor .circ-comp { cursor: pointer; }
+.circuit-editor .circ-comp.circ-sel .circ-comp-box { stroke: var(--asm-accent); stroke-width: 3; }
+.circuit-editor .circ-comp-id { font: 700 13px sans-serif; fill: var(--fg, #222); }
+.circuit-editor .circ-comp-kind { font: 11px sans-serif; fill: var(--fg, #222); }
+.circuit-editor .circ-comp-key { font: 11px var(--mono, monospace); fill: var(--fg, #222); opacity: .75; }
+.circuit-editor .circ-comp-rule { stroke: var(--fg, #222); stroke-opacity: .25; }
+.circuit-editor .circ-comp-port { font: 600 11px var(--mono, monospace); fill: var(--fg, #222); }
+.circuit-editor .circ-comp-none { font: italic 11px sans-serif; fill: var(--fg, #222); opacity: .6; }
+.circuit-editor .circ-comp-wire { fill: none; stroke: #2e86c1; stroke-width: 2.4; pointer-events: none; }
+.circuit-editor .circ-comp-mqtt .circ-comp-wire { stroke: #8e44ad; stroke-dasharray: 6 4; }
+.circuit-editor .circ-comp-link.circ-sel .circ-cable-hit { stroke: var(--asm-accent); stroke-opacity: .35; }

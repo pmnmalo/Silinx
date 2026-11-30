@@ -1,15 +1,16 @@
 // The circuit editor's toolbar (#3897, docs/UI-GUIDELINES.md): the tools (select, wire), Rotate, Delete, the zoom, Keep
 // connections (#4059, as the schematic's: remembered, on by default), Show inside (#4060, remembered), Check,
-// Try it (its Reset and Stop on the Try it bar, #4067), the ☰ Properties toggle (no Print of its own: the main toolbar's prints it); the
+// Try it (its Reset and Stop on the Try it bar, #4067), Components (a System project's bench drawn as its components,
+// #6590), the ☰ Properties toggle (no Print of its own: the main toolbar's prints it); the
 // status line of its counts and, while simulating, its time; the ⋮ menu (#4064, #4080: Wires, Wire crossings).
 import { h } from './ui.js';
 import { toolIcon, toolWide, zoomTools } from './editor-icons.js';
 import { panelToggle, PROPS_KEY, CIRCUIT_PARTS_KEY } from './narrow.js';
 import { statusLine } from './status-line.js';
 
-/** { tools, delBtn, rotBtn, checkBtn, simBtn, zoomLbl, info, toolbar } of mountCircuitEditor. */
+/** { tools, delBtn, rotBtn, checkBtn, simBtn, compBtn, zoomLbl, info, toolbar } of mountCircuitEditor. */
 export function mountCircuitToolbar(ctx) {
-  const { root, btn, sep, setTool, deleteSelection, rotateSelection, check, toggleSim, zoomBtn, fit, keepBox, insideBox, more } = ctx;
+  const { root, btn, sep, setTool, deleteSelection, rotateSelection, check, toggleSim, toggleComponents, zoomBtn, fit, keepBox, insideBox, more } = ctx;
   const tools = {
     select: toolIcon('select', 'select', 'Select and move (drag the background to pan, wheel to zoom)', () => setTool('select'), 'circ-tool'),
     // (a System project's bench's communication cable, #6328: circuit-cables-ui.js; hidden on another circuit)
@@ -20,10 +21,13 @@ export function mountCircuitToolbar(ctx) {
   const delBtn = toolIcon('delete', 'del', 'Delete the selection (Del)', () => deleteSelection(), 'asm-danger');
   const checkBtn = toolWide('check', 'Check', 'Check the circuit: short circuits, unpowered ICs, floating inputs, parts and wires that join nothing', () => check(), 'circ-check');
   const simBtn = toolWide('sim', 'Try it', 'Try it: click a switch to flip it, press a button to hold it; the LEDs and each pin\'s level show the circuit working', () => toggleSim(), 'circ-sim-btn try-btn');
+  // (the view's flip, #6590: parts and wires, or the components; shown on a System project's bench)
+  const compBtn = toolWide('module', 'Components', 'The bench as its boards and instruments, joined by their cables (again: its parts and wires)', () => toggleComponents(), 'circ-comp-btn');
   const zoomLbl = h('span', { class: 'asm-zoom', title: 'Zoom level' }, '100%');
   const info = statusLine();
   const toolbar = h('div', { class: 'asm-toolbar circ-toolbar' },
     h('div', { class: 'asm-group' }, ...Object.values(tools)), sep(),
+    h('div', { class: 'asm-group circ-comp-group' }, compBtn), sep(),
     h('div', { class: 'asm-group' }, rotBtn, delBtn), sep(),
     h('div', { class: 'asm-group' }, ...zoomTools((f) => zoomBtn(f), () => fit()), zoomLbl), sep(),
     h('div', { class: 'asm-group circ-keep-group' }, h('label', { class: 'circ-opt circ-keep', title: 'Moving or turning a part: its wires\' ends follow its pins and holes, or stay where they are (a breadboard always carries the parts on it)' },
@@ -38,5 +42,5 @@ export function mountCircuitToolbar(ctx) {
     h('div', { class: 'asm-group' }, panelToggle(root, btn('☰ Parts', 'Show / hide the parts panel', null, 'circ-parts-btn'), { cls: 'parts-open', key: CIRCUIT_PARTS_KEY }),
       panelToggle(root, btn('☰ Properties', 'Show / hide the properties panel'), { key: PROPS_KEY })),
     more.el);
-  return { tools, delBtn, rotBtn, checkBtn, simBtn, zoomLbl, info, toolbar };
+  return { tools, delBtn, rotBtn, checkBtn, simBtn, compBtn, zoomLbl, info, toolbar };
 }

@@ -1,5 +1,8 @@
 // Portuguese strings of the digital circuit editor (web/js/circuit-editor.js, #3897; merged into the dictionary of i18n.js).
 export const CIRCUIT_PT = {
+  // (the component view, #6590: web/js/circuit-components.js)
+  'Components': 'Componentes', 'The bench as its boards and instruments, joined by their cables (again: its parts and wires)': 'A bancada como as suas placas e instrumentos, unidos pelos seus cabos (de novo: as suas peças e fios)',
+  'Microcontroller': 'Microcontrolador', 'no top module yet': 'ainda sem módulo de topo', 'no firmware yet': 'ainda sem firmware',
   // New Source, the Design pane
   'Circuit': 'Circuito', 'Digital Electronic Circuit': 'Circuito Eletrónico Digital',
   // its schematic in the Design pane (#4069)
@@ -383,6 +386,8 @@ const OTHER = { LED: 'o LED', 'Slide switch (SPDT)': 'o comutador deslizante (SP
 const OTHERS = `(${Object.keys(OTHER).map((t) => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|')})`;
 const BY = { symbol: 'pelo seu símbolo', 'Silinx.Model': 'pelo seu Silinx.Model' };
 export const CIRCUIT_PT_PATTERNS = [
+  [/^(\d+) component\(s\) · (\d+) link\(s\)$/, '$1 componente(s) · $2 ligação(ões)'],   // (the component view's status line, #6590)
+  [/^(\d+) other part\(s\): Components again shows them$/, '$1 outra(s) peça(s): Componentes de novo mostra-as'],
   [/^Node (\S+)$/, 'Nó $1'],   // (a board's node settings' title, #6433)
   // (ngspice, #5386: Try it's console lines, core/circuit-spice.js)
   [/^ngspice: one way — the digital outputs, as Silinx simulated them, drive ngspice's analog circuit; ngspice's waveforms change nothing of the digital side$/, 'ngspice: num só sentido — as saídas digitais, como o Silinx as simulou, comandam o circuito analógico do ngspice; as formas de onda do ngspice não mudam nada do lado digital'],
