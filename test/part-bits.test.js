@@ -41,7 +41,7 @@ test('#6394 bits: written back; the library\'s lamps, inputs and sources; the gr
   assert.deepEqual(d.sources, [{ pin: 2, input: 0 }, { pin: 3, input: 1 }]);
   assert.deepEqual(d.lamps, [{ name: 'on', a: 2, k: 1 }, ...'abcdefg'.split('').map((s, i) => ({ name: `d_${s}`, a: 4 + i, k: 11 }))]);
   const B = (bits) => ({ ...BOARD, bits, tests: undefined });
-  refused(B([{ kind: 'buzzer', name: 'x', at: [0, 0] }]), 'bit 1 is not an object whose "kind" is one of led, seg7, switch, button, text, pot');
+  refused(B([{ kind: 'buzzer', name: 'x', at: [0, 0] }]), 'bit 1 is not an object whose "kind" is one of led, seg7, switch, button, text, pot, serial');
   refused(B([{ kind: 'led', name: 'X', anode: 'S', cathode: 'GND', color: 'red', at: [0, 0] }]), 'bit 1\'s "name" is not 1 to 8 lower-case letters and digits, starting with a letter');
   refused(B([{ kind: 'led', name: 'a', anode: 'S', cathode: 'GND', color: 'pink', at: [0, 0] }]), 'bit a\'s "color" is not one of red, green, yellow, blue, white');
   refused(B([{ kind: 'led', name: 'a', anode: 'S', cathode: 'S', color: 'red', at: [0, 0] }]), 'bit a\'s anode and cathode are one pin');

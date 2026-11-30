@@ -40,7 +40,7 @@ const px = (v) => v * P;
 
 /** The circuit drawn: a <g> of its breadboards, wires and parts. `levels(partId, pin)`: a pin's level while simulating;
  *  `inside`: the ICs' gates or pin names and the breadboards' strips shown (#4060); `hops`: the wires' hop-overs (#4064). */
-export function drawCircuit(m, { sel = null, levels = null, leds = null, lcds = null, oleds = null, sensors = null, servos = null, buzzers = null, shields = null, cables = null, steppers = null, sds = null, sonars = null, pirs = null, dhts = null, analog = null, scopes = null, inputs = null, encoders = null, draft = null, ghost = null, inside = false, hops = false, handles = false } = {}) {
+export function drawCircuit(m, { sel = null, levels = null, leds = null, lcds = null, oleds = null, sensors = null, servos = null, buzzers = null, shields = null, cables = null, steppers = null, sds = null, sonars = null, pirs = null, dhts = null, serials = null, analog = null, scopes = null, inputs = null, encoders = null, draft = null, ghost = null, inside = false, hops = false, handles = false } = {}) {
   const g = sv('g', { class: `circ-drawing${inside ? ' circ-inside' : ''}` });
   const isSel = (id) => sel?.id === id;
   for (const p of m.parts) if (partDef(p.type)?.kind === 'breadboard') g.append(breadboardSvg(p, isSel(p.id), inside));
@@ -51,7 +51,7 @@ export function drawCircuit(m, { sel = null, levels = null, leds = null, lcds = 
   for (const w of m.wires) g.append(wireSvg(w, isSel(w.id), d[w.id]));
   // (a bench's communication cables, #6328: over the wires, under the parts)
   drawCables(g, cables, sel);
-  for (const p of m.parts) if (partDef(p.type) && !['breadboard', 'board'].includes(partDef(p.type).kind)) g.append(partSvg(p, isSel(p.id), { levels, leds, lcds, oleds, sensors, servos, buzzers, shields, steppers, sds, sonars, pirs, dhts, analog, scopes, inputs, encoders, inside, hops }));
+  for (const p of m.parts) if (partDef(p.type) && !['breadboard', 'board'].includes(partDef(p.type).kind)) g.append(partSvg(p, isSel(p.id), { levels, leds, lcds, oleds, sensors, servos, buzzers, shields, steppers, sds, sonars, pirs, dhts, serials, analog, scopes, inputs, encoders, inside, hops }));
   // (the selected wire's handles while editing, #4930, #4931: over the parts, an end on a pin)
   const hw = handles && sel?.kind === 'wire' ? m.wires.find((w) => w.id === sel.id) : null;
   if (hw) g.append(handlesSvg(hw));
@@ -203,7 +203,7 @@ export function drawnPartSvg(d) {
 }
 
 // (turned, #4114: drawn unturned, then turned whole about its place)
-function partSvg(turned, selected, { levels, leds, lcds = null, oleds = null, sensors = null, servos = null, buzzers = null, shields = null, steppers = null, sds = null, sonars = null, pirs = null, dhts = null, analog = null, scopes = null, inputs, encoders = null, inside = false, hops = false }) {
+function partSvg(turned, selected, { levels, leds, lcds = null, oleds = null, sensors = null, servos = null, buzzers = null, shields = null, steppers = null, sds = null, sonars = null, pirs = null, dhts = null, serials = null, analog = null, scopes = null, inputs, encoders = null, inside = false, hops = false }) {
   const p = { ...turned, rot: 0 }, d = partDef(p.type);
   const pins = partPins(p);
   const g = sv('g', { class: `circ-part circ-${d.kind}${selected ? ' circ-sel' : ''}`, 'data-kind': 'part', 'data-id': p.id });
@@ -227,11 +227,11 @@ function partSvg(turned, selected, { levels, leds, lcds = null, oleds = null, se
     const chip = d.kicad?.value ?? d.chip ?? d.marking;   // (an LM393's, #5384)
     if (inside) { g.append(sv('title', {}, `${p.id}  ${chip}`)); icInside(g, d, pins, box, undefined, { hops }); }
     else g.append(sv('text', { x: (box.x0 + box.x1) / 2, y: (box.y0 + box.y1) / 2 + 4, 'text-anchor': 'middle', class: 'circ-ic-text', 'data-no-i18n': 'true' }, `${p.id}  ${chip}`));
-    if (d.pkgBits) drawPkgBits(g, p, d, { lamps: leds?.[p.id], ins: inputs ? inputs[p.id] : p.on, level: levels ? (n) => levels(p.id, n) : null, sensed: analog?.sensed ? (prop) => analog.sensed(p.id, prop) : null });   // (a part package's bits, #6394)
+    if (d.pkgBits) drawPkgBits(g, p, d, { lamps: leds?.[p.id], ins: inputs ? inputs[p.id] : p.on, level: levels ? (n) => levels(p.id, n) : null, serial: serials?.[p.id] ?? null, sensed: analog?.sensed ? (prop) => analog.sensed(p.id, prop) : null });   // (a part package's bits, #6394)
   } else if (d.kicad) {
     // (a project's KiCad part not an IC, #4281, #4283, #4349)
     kicadBody(g, p, d, box, { lamp: leds?.[p.id], on: inputs ? inputs[p.id] : d.inputs?.[0].kind === 'momentary' ? false : p.on });
-    if (d.pkgBits) drawPkgBits(g, p, d, { lamps: leds?.[p.id], ins: inputs ? inputs[p.id] : p.on, level: levels ? (n) => levels(p.id, n) : null, sensed: analog?.sensed ? (prop) => analog.sensed(p.id, prop) : null });   // (a part package's bits, #6394)
+    if (d.pkgBits) drawPkgBits(g, p, d, { lamps: leds?.[p.id], ins: inputs ? inputs[p.id] : p.on, level: levels ? (n) => levels(p.id, n) : null, serial: serials?.[p.id] ?? null, sensed: analog?.sensed ? (prop) => analog.sensed(p.id, prop) : null });   // (a part package's bits, #6394)
   } else if (d.type === 'logic-switch') {
     const on = inputs ? inputs[p.id] : p.on;
     g.dataset.input = 'switch';

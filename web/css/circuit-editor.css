@@ -145,6 +145,8 @@
 .circuit-editor .circ-pkg-text-body { fill: #10261a; stroke: var(--circ-plastic-edge); }
 .circuit-editor .circ-pkg-text { fill: #7dfca0; font: bold 11px var(--mono); pointer-events: none; }
 .circuit-editor .circ-pkg-text.idle { opacity: .45; }
+.circuit-editor .circ-pkg-serial-body { fill: #0c1f2e; stroke: var(--circ-plastic-edge); }
+.circuit-editor .circ-pkg-serial-line { fill: #9fe8ff; font: 11px var(--mono); white-space: pre; pointer-events: none; }
 /* a part package's row (#6394): its ⋮ menu beside it, shown on hover or focus, clear of an overlay scrollbar */
 .circuit-editor .circ-pkg-row { display: flex; align-items: center; }
 .circuit-editor .circ-pkg-row > .circ-lib-part { flex: 1; min-width: 0; }

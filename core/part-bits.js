@@ -13,12 +13,12 @@ import { liveModel, PACKAGE_BUDGET } from './circuit-live-model.js';
 
 const SEGS = 'abcdefg';
 
-/** A checked part's bits as a part's description: { lamps, inputs, sources, pkgBits } (none: {}). */
+/** A checked part's bits as a part's description: { lamps, inputs, sources, pots, serials, pkgBits } (none: {}). */
 export function bitsDef(part) {
   const bits = part.bits ?? [];
   if (!bits.length) return {};
   const n = (name) => part.pins.find((p) => p.name === name).n;
-  const lamps = [], inputs = [], sources = [], pots = [], sense = [];
+  const lamps = [], inputs = [], sources = [], pots = [], sense = [], serials = [];
   for (const b of bits) {
     if (b.kind === 'led') lamps.push({ name: b.name, a: n(b.anode), k: n(b.cathode) });
     else if (b.kind === 'seg7') {
@@ -28,12 +28,13 @@ export function bitsDef(part) {
       // (a potentiometer, #6513: the analog solver's, its position what the part senses, Try it's − and +)
       pots.push({ name: b.name, a: n(b.ends[0]), w: n(b.wiper), b: n(b.ends[1]), ohms: b.ohms });
       sense.push({ prop: b.name, label: 'Position (%)', unit: '%', min: 0, max: 100, step: 1, default: 50, nudge: 10 });
-    } else if (b.kind === 'switch' || b.kind === 'button') {
+    } else if (b.kind === 'serial') serials.push({ name: b.name, pin: n(b.pin), baud: b.baud, rows: b.rows, cols: b.cols });   // (#6504)
+    else if (b.kind === 'switch' || b.kind === 'button') {
       sources.push({ pin: n(b.pin), input: inputs.length });
       inputs.push({ k: b.name, kind: b.kind === 'button' ? 'momentary' : 'level' });
     }
   }
-  return { ...(lamps.length ? { lamps } : {}), ...(inputs.length ? { inputs, sources } : {}), ...(pots.length ? { pots, sense, analog: true } : {}), pkgBits: bits.map((b) => ({ ...b })) };
+  return { ...(lamps.length ? { lamps } : {}), ...(inputs.length ? { inputs, sources } : {}), ...(pots.length ? { pots, sense, analog: true } : {}), ...(serials.length ? { serials } : {}), pkgBits: bits.map((b) => ({ ...b })) };
 }
 
 /** The texts a circuit's part packages show (`parts`: its parts; `defOf(type)`; `level(id, n)`: a pin's level): {
@@ -51,7 +52,7 @@ export function shownTexts(parts, defOf, level) {
 export function stepper(part, core) {
   const b = part.behaviour, ins = part.pins.filter((p) => p.dir === 'in'), outs = part.pins.filter((p) => p.dir === 'out');
   if (b.kind === 'table') return (lv) => { const o = tableOutputs(b, b.inputs.map((x) => lv[x] ?? '0')); return Object.fromEntries(b.outputs.map((x, k) => [x, o[k]])); };
-  if (b.kind === 'drawn') return (lv) => Object.fromEntries((part.bits ?? []).filter((x) => x.pin).map((x) => [x.pin, lv[x.name] ?? '0']));
+  if (b.kind === 'drawn') return (lv) => Object.fromEntries((part.bits ?? []).filter((x) => x.kind === 'switch' || x.kind === 'button').map((x) => [x.pin, lv[x.name] ?? '0']));
   const lib = compile([{ path: `${core.entity}.${core.live === 'verilog' ? 'v' : 'vhd'}`, text: core[core.live] }]);
   const m = liveModel(lib, core.entity, PACKAGE_BUDGET);
   if (m.reason) throw new Error(m.reason);

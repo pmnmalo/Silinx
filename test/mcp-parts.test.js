@@ -184,6 +184,40 @@ test('#6503 a text display\'s text in simulate_drawing: its line and its data, a
   assert.match(r.text, new RegExp(`^step 0: inputs m_sw=1; .*; ${id}\\.st "OPEN"$`, 'm'));
 });
 
+test('#6504 a serial text display in simulate_drawing: the frames its switch sends, bit by bit (after_us), its lines and its data', async () => {
+  const term = { format: 'silinx-part', version: 1, id: 'sw_term', name: 'A switch and a serial display', number: 'SWS', footprint: 'PinHeader_1x03_P2.54mm', behaviour: { kind: 'drawn' },
+    pins: [{ n: 1, name: 'GND', dir: 'gnd' }, { n: 2, name: 'OUT', dir: 'out' }, { n: 3, name: 'RX', dir: 'in' }],
+    bits: [{ kind: 'switch', name: 'sw', pin: 'OUT', at: [0, -1] }, { kind: 'serial', name: 'term', pin: 'RX', baud: 9600, rows: 1, cols: 8, at: [1, -2] }] };
+  await ok('new_project', { name: 'ph3s' });
+  await ok('new_part', { project: 'ph3s', package: term });
+  await ok('new_source', { project: 'ph3s', type: 'circuit', name: 'cs', language: 'vhdl' });
+  const added = await ok('edit_circuit', { project: 'ph3s', path: 'src/cs.circ.json', operations: [{ op: 'add', type: 'parts/sw_term.silinx-part.json', at: [40, 20], label: 'm' }] });
+  const id = /^(\w+) \(parts\/sw_term/.exec(added.text)[1];
+  await ok('edit_circuit', { project: 'ph3s', path: 'src/cs.circ.json', operations: [{ op: 'wire', from: `${id}.2`, to: `${id}.3` }] });
+  // (each character's frame: its start bit, its eight bits from the least significant, its stop bit; a step a bit, 104 µs
+  // at 9600 baud: 0.2 % fast, as a sender may be)
+  const bitUs = 104, frame = (c) => [0, ...Array.from({ length: 8 }, (_, k) => (c.charCodeAt(0) >> k) & 1), 1];
+  const cycles = [{ m_sw: 1 }, ...[...'Hi'].flatMap(frame).map((v) => ({ after_us: bitUs, m_sw: v })), { after_us: 2 * bitUs }];
+  const r = await ok('simulate_drawing', { project: 'ph3s', file: 'src/cs.circ.json', cycles });
+  assert.deepEqual(r.data.steps.at(-1).serials, { [`${id}.term`]: ['Hi'] });
+  assert.deepEqual(r.data.steps[0].serials, { [`${id}.term`]: [''] }, 'nothing received yet');
+  assert.match(r.text, new RegExp(`^step ${cycles.length - 1}: inputs m_sw=1; .*; ${id}\\.term \\|Hi\\|$`, 'm'));
+});
+
+test('#6504, #6559 a serial display on an Arduino\'s TX in a System: uart-arduino\'s message (BTN0) on it; the project\'s parts read by simulate', { timeout: 120000 }, async () => {
+  const term = { format: 'silinx-part', version: 1, id: 'term', name: 'A serial display', number: 'TRM', footprint: 'PinHeader_1x02_P2.54mm', behaviour: { kind: 'drawn' },
+    pins: [{ n: 1, name: 'GND', dir: 'gnd' }, { n: 2, name: 'RX', dir: 'in' }], bits: [{ kind: 'serial', name: 'term', pin: 'RX', baud: 9600, rows: 2, cols: 20, at: [0, -2] }] };
+  await ok('new_project_from_example', { name: 'ph3sys', example: 'uart-arduino' });
+  await ok('new_part', { project: 'ph3sys', package: term });
+  const added = await ok('edit_circuit', { project: 'ph3sys', path: 'shield/shield.circ.json', operations: [{ op: 'add', type: 'parts/term.silinx-part.json', at: [60, 60] }] });
+  const id = /^(\w+) \(parts\/term/.exec(added.text)[1];
+  await ok('edit_circuit', { project: 'ph3sys', path: 'shield/shield.circ.json', operations: [{ op: 'wire', from: `${id}.2`, to: 'A1.17' }] });
+  const s = await ok('simulate', { project: 'ph3sys', top: 'uart_arduino.sys.json', time_ns: 400e6, controls: [{ node: 'shield', control: 'BTN0', on: true, at_ns: 100e6 }, { node: 'shield', control: 'BTN0', on: false, at_ns: 200e6 }] });
+  // (its CR LF: the line's start, then a new line, empty)
+  assert.ok(s.text.split('\n').includes(`circuit shield: ${id}.term |Hello from Silinx!|||`), s.text);
+  assert.deepEqual([s.data.warnings, s.data.errors], [[], []]);
+});
+
 test('#6513 a part package\'s potentiometer: its position set by simulate_drawing as a sensed value, the wiper\'s volts', async () => {
   const knob = { format: 'silinx-part', version: 1, id: 'knob', name: 'A knob', number: 'KNB', footprint: 'PinHeader_1x03_P2.54mm', behaviour: { kind: 'drawn' },
     pins: [{ n: 1, name: 'VCC', dir: 'vcc' }, { n: 2, name: 'OUT', dir: 'out' }, { n: 3, name: 'GND', dir: 'gnd' }],

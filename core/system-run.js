@@ -175,6 +175,8 @@ export function systemReport({ sim, wires, terminals, regmaps = {} }, { since = 
   const circuits = Object.fromEntries(parts.filter(([, a]) => a.lamps).map(([id, a]) => [id, a.lamps()]));
   // (its character LCDs' lines, #5330)
   for (const [id, a] of parts.filter(([, x]) => x.lcds)) for (const [k, s] of Object.entries(a.lcds())) lines.push(`circuit ${id}: ${k} ${s.on ? s.lines.map((l) => `|${l}|`).join('') : 'off'}`);
+  // (its part packages' serial text displays, #6504)
+  for (const [id, a] of parts.filter(([, x]) => x.serials)) for (const [k, o] of Object.entries(a.serials())) for (const [b, s] of Object.entries(o)) lines.push(`circuit ${id}: ${k}.${b} ${s.lines.map((l) => `|${l}|`).join('')}`);
   // (its graphic OLEDs', #5336)
   // (its buzzers, #5454: sounding, and at what)
   for (const [id, a] of parts.filter(([, x]) => x.buzzers)) for (const [k, s] of Object.entries(a.buzzers())) lines.push(`circuit ${id}: ${k} ${s.sounding ? `sounds at ${s.hz} Hz` : 'is silent'}`);

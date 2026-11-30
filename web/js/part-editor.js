@@ -59,7 +59,7 @@ export function mountPartEditor(container, opts = {}) {
     item('Import Drawing…', 'Its body seen from above: an SVG of shapes only (no text, image, script or link), at most 16 KB', () => pick.click(), 'part-drawing-import'),
     item('Remove Drawing', 'Its body drawn plain again', () => edit(setDrawing(M, null)), 'part-drawing-remove')], { title: 'More', btnClass: 'asm-btn' });
   // (the select arrow first, the default; each bit's add tool, #3971)
-  const BIT_TOOLS = [['led', 'LED'], ['seg7', 'Display'], ['switch', 'Slide switch'], ['button', 'Button'], ['text', 'Text'], ['pot', 'Potentiometer']];
+  const BIT_TOOLS = [['led', 'LED'], ['seg7', 'Display'], ['switch', 'Slide switch'], ['button', 'Button'], ['text', 'Text'], ['pot', 'Potentiometer'], ['serial', 'Serial display']];
   const tools = { select: toolIcon('select', 'select', 'Select a pin or a bit, drag a bit to move it', () => setTool('select'), 'part-tool'),
     ...Object.fromEntries(BIT_TOOLS.map(([k, l]) => [k, h('button', { type: 'button', class: 'asm-btn asm-wide part-tool', 'data-tool': k, title: `Add ${l === 'LED' ? 'an LED' : `a ${l.toLowerCase()}`}: click its place on the part`, onclick: () => setTool(k) }, l)])) };
   const toolbar = h('div', { class: 'asm-toolbar' },

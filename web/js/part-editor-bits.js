@@ -2,12 +2,13 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // The Part editor's bits and tests (#6394, phase 4b; web/js/part-editor.js mounts them): a bit drawn on the canvas as
 // a small mark of its kind at its place (an LED's dot in its colour, a display's digit, a switch's lever, a button's
-// cap, a text's screen, a potentiometer's knob), its section of the Properties panel (its name, its pins chosen among
-// the part's, its colour, its texts, its resistance), and the Tests section (a step a row: its inputs set, its outputs
+// cap, a text's screen, a potentiometer's knob, a serial display's screen), its section of the Properties panel (its name, its pins chosen among
+// the part's, its colour, its texts, its resistance, a serial display's baud rate and size), and the Tests section (a step a row: its inputs set, its outputs
 // expected, "A=1 B=0", and what it got when the part was run: core/part-bits.js runPartTests).
 import { h } from './ui.js';
 import { sv } from './dom.js';
 import { setBit, removeBit, parseLevels, formatLevels, setTestStep } from '/core/part-edit-bits.js';
+import { BAUDS } from '/core/uart.js';
 
 const COLORS = [['red', 'Red'], ['green', 'Green'], ['yellow', 'Yellow'], ['blue', 'Blue'], ['white', 'White']];
 const SEGS = 'abcdefg';
@@ -22,6 +23,7 @@ export function bitMark(b, P, selected) {
   else if (b.kind === 'switch') g.append(sv('rect', { x: x - r * 1.3, y: y - r * 0.6, width: 2.6 * r, height: 1.2 * r, rx: 2, class: 'part-bit-box' }), sv('rect', { x: x - r * 1.2, y: y - r * 0.5, width: r, height: r, rx: 1, class: 'part-bit-knob' }));
   else if (b.kind === 'button') g.append(sv('circle', { cx: x, cy: y, r, class: 'part-bit-knob' }));
   else if (b.kind === 'text') g.append(sv('rect', { x: x - r * 1.6, y: y - r * 0.7, width: 3.2 * r, height: 1.4 * r, rx: 2, class: 'part-bit-box' }), sv('text', { x, y: y + 4, 'text-anchor': 'middle', class: 'part-bit-label', 'data-no-i18n': 'true' }, 'Aa'));
+  else if (b.kind === 'serial') g.append(sv('rect', { x: x - r * 2.4, y: y - r * 0.9, width: 4.8 * r, height: 1.8 * r, rx: 2, class: 'part-bit-box' }), sv('text', { x, y: y + 4, 'text-anchor': 'middle', class: 'part-bit-label', 'data-no-i18n': 'true' }, '>_'));
   else g.append(sv('circle', { cx: x, cy: y, r, class: 'part-bit-box' }), sv('path', { d: `M${x},${y}L${x + r * 0.7},${y - r * 0.7}`, class: 'part-bit-line' }));
   g.append(sv('text', { x, y: y - r * 1.7, 'text-anchor': 'middle', class: 'part-pin-n', 'data-no-i18n': 'true' }, b.name));
   return g;
@@ -49,6 +51,12 @@ export function bitSection(b, { M, edit, ui }) {
     area.value = Object.entries(b.texts ?? {}).map(([k, v]) => `${k}=${v}`).join('\n');
     area.addEventListener('change', () => set({ texts: Object.fromEntries(area.value.split('\n').map((l) => l.trim()).filter(Boolean).map((l) => { const i = l.indexOf('='); return i < 0 ? [l, ''] : [l.slice(0, i).trim(), l.slice(i + 1).trim()]; })) }));
     fields.push(field('Texts', area));
+  } else if (b.kind === 'serial') {
+    // (a serial display, #6504: its pin, its baud rate, its lines and columns)
+    fields.push(field('Pin', pinSel(b.pin, (v) => set({ pin: v }), 'part-bit-pin')),
+      field('Baud rate', select(BAUDS.map((v) => [String(v), String(v)]), String(b.baud), (v) => set({ baud: Number(v) }), 'part-bit-baud')),
+      field('Lines', select([['1', '1'], ['2', '2']], String(b.rows), (v) => set({ rows: Number(v) }), 'part-bit-rows')),
+      field('Columns', text(String(b.cols ?? ''), (v) => set({ cols: Number(v) }), 'part-bit-cols')));
   } else {
     fields.push(field('End 1', pinSel(b.ends?.[0], (v) => set({ ends: [v, b.ends?.[1] ?? ''] }), 'part-bit-end1')), field('Wiper', pinSel(b.wiper, (v) => set({ wiper: v }), 'part-bit-wiper')),
       field('End 2', pinSel(b.ends?.[1], (v) => set({ ends: [b.ends?.[0] ?? '', v] }), 'part-bit-end2')),

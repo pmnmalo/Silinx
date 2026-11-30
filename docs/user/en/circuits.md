@@ -135,7 +135,10 @@ a **button** (`switch`, `button`: the pin they drive, one of a part drawn only's
 **text display** (`text`: one to three pins, and a text of at most 16 characters for each combination of their levels,
 `"texts": { "0": "CLOSED", "1": "OPEN" }`, the first pin first; `?` while one of them is unknown), a **potentiometer** (`pot`: its two ends' pins, its wiper's and
 its resistance, 100 Ω to 1 MΩ: an analog input, solved as the library's potentiometer, its position from 0 to 100 %
-set by its − and + in Try it and by `simulate_drawing`). They
+set by its − and + in Try it and by `simulate_drawing`), a **serial display** (`serial`: the input pin it reads as a
+UART's, 8N1 at its baud rate, 1200 to 115200, and its size, one or two lines of 8 to 20 characters: what it receives
+shown as a small terminal, a line feed a new line, a carriage return the line's start, a form feed a clear screen; from
+an Arduino's TX in a System, or from `simulate_drawing`'s steps a bit at a time, and in its result). They
 are the library's own kinds of parts: clicked in Try it and the Board Emulator, lit by their pins, and the circuit's
 inputs and outputs in its HDL (`<label>_<bit>`). A package may also say the **tests** it passes (`"tests"`: at most 256
 steps, each setting inputs and bits, `"set"`, then checking outputs, `"expect"`): they run when it is imported and when
