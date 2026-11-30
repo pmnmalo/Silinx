@@ -18,7 +18,6 @@ import { EDITOR_PT, EDITOR_PT_PATTERNS } from './i18n-editor.js';
 import { FSM_PT, FSM_PT_PATTERNS } from './i18n-fsm.js';
 import { PETRI_PT, PETRI_PT_PATTERNS } from './i18n-petri.js';
 import { SYSTEM_PT, SYSTEM_PT_PATTERNS } from './i18n-system.js';
-import { CIRCUIT_PT, CIRCUIT_PT_PATTERNS } from './i18n-circuit.js';
 import { SYMBOL_PT, SYMBOL_PT_PATTERNS } from './i18n-symbol.js';
 import { FPGA_PT, FPGA_PT_PATTERNS } from './i18n-fpga.js';
 import { SCH_PT, SCH_PT_PATTERNS } from './i18n-schematic.js';
@@ -493,7 +492,9 @@ const keep = (strings, patterns = []) => { for (const [k, v] of Object.entries(s
 keep(FSM_PT, FSM_PT_PATTERNS);   // FSM state diagram editor (existing translations kept)
 keep(PETRI_PT, PETRI_PT_PATTERNS);   // Petri net editor
 keep(SYSTEM_PT, SYSTEM_PT_PATTERNS);   // System editor (#4700)
-keep(CIRCUIT_PT, CIRCUIT_PT_PATTERNS);   // digital circuit editor (#3897)
+// (the digital circuit editor's, #3897: loaded after start-up, #6596, and merged where it was: its labels but those
+// translated before it, its patterns behind the ones that come after it, ahead of the ones before)
+const circuitBefore = new Set(Object.keys(PT)), circuitTail = PT_PATTERNS.length;
 keep(SYMBOL_PT, SYMBOL_PT_PATTERNS);   // Symbol Editor (#3755)
 keep(FPGA_PT, FPGA_PT_PATTERNS);   // View Implemented Design (FPGA)
 keep(SCH_PT, SCH_PT_PATTERNS);   // schematic editor, RTL / Technology Schematic (#130)
@@ -635,10 +636,12 @@ export const treeName = text => (lang === 'pt' && TREE_PT[text]) || text;
 export function onLanguageChange(fn) { langListeners.add(fn); return () => langListeners.delete(fn); }
 
 /** The dictionaries loaded after start-up (#6274: a System's error texts and the console's own lines, out of the page's
- *  start, #5093), merged when they come, after every other module's patterns (the console's catch-alls, "Board
+ *  start, #5093; the circuit editor's, #6596, where it was), merged when they come, after every other module's patterns (the console's catch-alls, "Board
  *  Emulator: …", "… saved.", last); the page's texts and the console's lines drawn again then. Resolves once merged (the
  *  tests wait for it). */
-export const lateDictionaries = Promise.all([import('./i18n-system-errors.js'), import('./i18n-console.js')]).then(([e, c]) => {
+export const lateDictionaries = Promise.all([import('./i18n-system-errors.js'), import('./i18n-console.js'), import('./i18n-circuit.js')]).then(([e, c, circ]) => {
+  for (const [k, v] of Object.entries(circ.CIRCUIT_PT)) if (!circuitBefore.has(k)) PT[k] = v;
+  PT_PATTERNS.splice(PT_PATTERNS.length - circuitTail, 0, ...circ.CIRCUIT_PT_PATTERNS);
   for (const [strings, patterns] of [[e.SYSTEM_ERRORS_PT, e.SYSTEM_ERRORS_PT_PATTERNS], [c.CONSOLE_PT, c.CONSOLE_PT_PATTERNS]]) {
     for (const [k, v] of Object.entries(strings)) if (!(k in PT)) PT[k] = v;
     PT_PATTERNS.push(...patterns);
