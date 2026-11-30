@@ -8,6 +8,7 @@
 import { readPins, writePins } from './constraints-format.js';
 import { constraintsExtOf } from '../packages/silinx-fpga/src/parts.js';
 import { nodeBoard, nodeConstraints } from './system-node.js';
+import { BOARD_PARTS } from './circuit-boards.js';
 
 const isFpga = n => n?.kind === 'fpga';
 
@@ -47,9 +48,47 @@ export function withNodePins(sys, texts = {}) {
     }
     const r = nodePinsOf(n, text);
     if (r.error) problems.push({ node: n.id, severity: 'error', message: `${n.id}: its constraints file ${path} cannot be read: ${r.error}` });
-    return { ...n, pins: r.pins || {} };
+    // (its interfaces' signals on its board's pins, #6433: each the port its constraints put there)
+    const f = interfacePorts(n, r.pins || {});
+    problems.push(...f.problems);
+    return { ...n, pins: r.pins || {}, interfaces: f.interfaces };
   });
   return { system: { ...sys, nodes }, problems };
+}
+
+// an interface's signals, by its kind (a GPIO's its pins)
+const SIGNALS = { uart: ['tx', 'rx'], spi: ['sck', 'mosi', 'miso', 'ss'], i2c: ['scl', 'sda'] };
+/** A board's pins on its connectors as its bench part names them (core/circuit-boards.js: JA1…, each with its package
+ *  pin): { name: package pin }, upper case; none for a board with no bench part. */
+export function boardPinLocs(board) {
+  const d = BOARD_PARTS.find((x) => x.type === `fpga-${board}`);
+  return new Map((d?.pins ?? []).filter((q) => q.loc).map((q) => [String(q.name).toUpperCase(), String(q.loc).toUpperCase()]));
+}
+
+/**
+ * The FPGA node `n`'s interfaces with each signal named by a pin of its board (an interface of its bench part, #6433, the
+ * bench-only design: a UART's tx on JA2) named by the port its constraints put on that pin's package pin (`pins`: { port:
+ * package pin }); a signal named by a port, as a System document's, kept: { interfaces, problems } (a pin no port is on,
+ * a warning, the signal left as it is).
+ */
+export function interfacePorts(n, pins) {
+  const locs = boardPinLocs(n.board), problems = [];
+  if (!locs.size || !(n.interfaces ?? []).length) return { interfaces: n.interfaces ?? [], problems };
+  const portAt = new Map(Object.entries(pins).map(([port, loc]) => [String(loc).toUpperCase(), port]));
+  const port = (f, sig, v) => {
+    const loc = locs.get(String(v ?? '').toUpperCase());
+    if (!loc || Object.hasOwn(pins, v)) return v;
+    const p = portAt.get(loc);
+    if (!p) problems.push({ node: n.id, severity: 'warning', message: `${n.id}: its ${f.name}'s ${sig} on ${v} (${loc}): no port of its module is there (its constraints file)` });
+    return p ?? v;
+  };
+  const interfaces = n.interfaces.map((f) => {
+    if (f.kind === 'gpio') return { ...f, pins: (f.pins ?? []).map((v) => port(f, 'pin', v)) };
+    const out = { ...f };
+    for (const sig of SIGNALS[f.kind] ?? []) if (f[sig] != null) out[sig] = port(f, sig, f[sig]);
+    return out;
+  });
+  return { interfaces, problems };
 }
 
 /** The paths of the FPGA nodes' constraints files of `sys` (the texts withNodePins reads). */

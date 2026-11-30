@@ -2,8 +2,8 @@
 // The circuit editor's Properties of a bench part that is a System's node (#6433, the bench-only design #6431): its node's
 // settings as the part's properties: an FPGA board's top module, variant and constraints file, a Zynq's PS program and
 // register map, its language; a microcontroller board's firmware, its language and, a Pico's, its Python firmware. Each
-// set through core/bench-node.js setNodeProps (the System's checks and words: a refusal in the console). Its pins, PS
-// clocks and USB id: edit_circuit's set alone.
+// set through core/bench-node.js setNodeProps (the System's checks and words: a refusal in the console); an FPGA's
+// interfaces shown, its signals on its board's pins. Its interfaces, pins, PS clocks and USB id: edit_circuit's set.
 import { h } from './ui.js';
 import { partNodeKind, mcuBoard } from '/core/system-doc.js';
 import { nodeLangs, LANG_NAMES } from '/core/system-layout.js';
@@ -11,6 +11,8 @@ import { RUNTIME_NAMES } from '/core/rp2040-firmware.js';
 import { BOARDS } from '/core/boards.js';
 
 // each field: its setting, its label, its choices (none: a text)
+// the node kinds whose part's interfaces are shown (an FPGA's, its signals on its board's pins)
+const SHOWN_IFACES = { fpga: true };
 const FIELDS = {
   fpga: [['module', 'Top module'], ['variant', 'Variant', (b) => (BOARDS.find((x) => x.id === b)?.variants ?? []).map((v) => [v.id, v.id])], ['constraints', 'Constraints file'],
     ['ps', 'PS program'], ['psMap', 'PS register map'], ['lang', 'Base language', () => nodeLangs('fpga').map((l) => [l, LANG_NAMES[l]])]],
@@ -31,6 +33,12 @@ export function nodeFields(p, d, set, field) {
       : h('input', { type: 'text', class: 'circ-node-in', 'data-prop': k, value: p[k] ?? '', spellcheck: 'false', 'data-no-i18n': 'true' });
     input.addEventListener('change', () => set({ [k]: input.value.trim() }));
     out.push(field(label, input));
+  }
+  // (an FPGA's interfaces, its signals on its board's pins, #6433: shown; set by edit_circuit's set)
+  const SIG = { uart: ['tx', 'rx'], spi: ['sck', 'mosi', 'miso', 'ss'], i2c: ['scl', 'sda'] };
+  for (const f of SHOWN_IFACES[kind] ? p.interfaces ?? [] : []) {
+    const sigs = f.kind === 'gpio' ? (f.pins ?? []).join(', ') : (SIG[f.kind] ?? []).filter((k) => f[k]).map((k) => `${k} ${f[k]}`).join(', ');
+    out.push(field('Interface', h('input', { type: 'text', class: 'circ-node-iface', value: `${f.name}: ${f.kind.toUpperCase()}${sigs ? `, ${sigs}` : ''}`, readOnly: true, 'data-no-i18n': 'true' })));
   }
   return out.length ? [h('div', { class: 'circ-lib-title' }, `Node ${p.label || p.id}`), ...out] : [];
 }

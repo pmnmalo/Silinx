@@ -11,8 +11,8 @@ import { partDef } from '../core/circuit-parts.js';
 const bench = () => normalizeCircuit({ name: 'bench', parts: [{ id: 'A1', type: 'pico', label: 'pico' }, { id: 'F1', type: 'fpga-zybo-z7', label: 'zybo', module: 'top' },
   { id: 'T1', type: 'terminal', label: 'term' }, { id: 'D1', type: 'led' }], wires: [] });
 
-test('the node settings a part takes: its kind\'s, but its interfaces and a broker\'s links', () => {
-  assert.deepEqual(NODE_FIELDS, { fpga: ['module', 'variant', 'constraints', 'pins', 'ps', 'psClocks', 'psMap', 'lang', 'usb'], mcu: ['firmware', 'runtime', 'lang', 'usb'], terminal: [], broker: [] });
+test('the node settings a part takes: its kind\'s, an FPGA\'s interfaces too, but a broker\'s links', () => {
+  assert.deepEqual(NODE_FIELDS, { fpga: ['module', 'variant', 'constraints', 'pins', 'ps', 'psClocks', 'psMap', 'lang', 'usb', 'interfaces'], mcu: ['firmware', 'runtime', 'lang', 'usb'], terminal: [], broker: [] });
 });
 
 test('a microcontroller\'s firmware and Python firmware, an FPGA\'s variant, PS program and its module removed: on the part, the System\'s', () => {
@@ -38,4 +38,12 @@ test('refused, as the System\'s checks say it: a setting of another kind, a valu
   assert.deepEqual(setNodeProps(bench(), 'T1', { module: 'x' }), { error: "T1 (term) has no node setting 'module' (none)" });
   assert.deepEqual(setNodeProps(bench(), 'D1', { module: 'x' }), { error: 'D1 (led) is no node of the System: a board, a Terminal or an MQTT broker is' });
   assert.deepEqual(setNodeProps(bench(), 'X9', {}), { error: 'no part X9 in the circuit' });
+});
+
+test('an FPGA\'s interfaces set on its part, each checked as Add Interface checks it; a list refused whole', () => {
+  const r = setNodeProps(bench(), 'F1', { interfaces: [{ name: 'uart', kind: 'uart', tx: 'JE1', rx: 'JE2' }, { name: 'bus', kind: 'i2c', scl: 'JE3', sda: 'JE4' }] });
+  assert.deepEqual(r.model.parts[1].interfaces, [{ name: 'uart', kind: 'uart', tx: 'JE1', rx: 'JE2', baud: 9600, frame: '8N1' }, { name: 'bus', kind: 'i2c', scl: 'JE3', sda: 'JE4', hz: 100000 }]);
+  assert.deepEqual(setNodeProps(bench(), 'F1', { interfaces: [{ name: 'u', kind: 'uart' }, { name: 'u', kind: 'uart' }] }), { error: "zybo: an interface named 'u' is there already" });
+  assert.deepEqual(setNodeProps(bench(), 'F1', { interfaces: 'uart' }), { error: 'zybo: interfaces: a list of { name, kind, … }' });
+  assert.deepEqual(setNodeProps(bench(), 'A1', { interfaces: [] }), { error: "A1 (pico) has no node setting 'interfaces' (firmware, runtime, lang, usb)" });
 });

@@ -84,3 +84,19 @@ test('#5581 a System\'s pins moved into its nodes\' constraints files: written o
   const same = pinsToConstraints(SYS);   // (the example's: no pin in its document)
   assert.deepEqual([same.writes, same.lines, same.system.nodes], [[], [], SYS.nodes]);
 });
+
+test('#6433 an FPGA board\'s pins on its connectors (its bench part\'s), and an interface\'s signals on them named by the ports its constraints put there', async () => {
+  const { boardPinLocs, interfacePorts } = await import('../core/system-constraints.js');
+  const basys2 = boardPinLocs('basys2');
+  // (the Basys2's JA: JA1 and JA4 its JA resource's, JA2 and JA3 its UART's, core/boards.js)
+  assert.deepEqual(['JA1', 'JA2', 'JA3', 'JA4'].map((p) => basys2.get(p)), ['B2', 'A3', 'J3', 'B5']);
+  assert.equal(boardPinLocs('arty-s7').size, 0);   // (no bench part yet: none)
+  const n = { id: 'fpga', kind: 'fpga', board: 'basys2', interfaces: [{ name: 'uart', kind: 'uart', tx: 'JA2', rx: 'ja3' }, { name: 'bus', kind: 'spi', sck: 'JA1', mosi: 'mosi', miso: 'JB1', ss: 'JA4' },
+    { name: 'leds', kind: 'gpio', pins: ['JA1', 'led<0>'], dir: 'out' }] };
+  const r = interfacePorts(n, { tx: 'A3', rx: 'J3', sck: 'B2', ss: 'B5', 'led<0>': 'M5' });
+  assert.deepEqual(r.interfaces, [{ name: 'uart', kind: 'uart', tx: 'tx', rx: 'rx' }, { name: 'bus', kind: 'spi', sck: 'sck', mosi: 'mosi', miso: 'JB1', ss: 'ss' },
+    { name: 'leds', kind: 'gpio', pins: ['sck', 'led<0>'], dir: 'out' }]);
+  assert.deepEqual(r.problems, [{ node: 'fpga', severity: 'warning', message: "fpga: its bus's miso on JB1 (C6): no port of its module is there (its constraints file)" }]);
+  // (a board with no bench part, an FPGA with no interface: as they are)
+  assert.deepEqual(interfacePorts({ ...n, board: 'arty-s7' }, {}), { interfaces: n.interfaces, problems: [] });
+});
