@@ -850,6 +850,13 @@ held down while pressed; the MCP's `simulate` takes its switches and buttons as 
 says which of its lamps are lit.
 
 
+**The modes as what a project's circuits may hold** (#6590, step 2; Pedro: the modes are mainly what the user is able
+to see and use; core/mode-parts.js): a Circuit project's circuits hold no board, shield nor instrument; a Board
+project's one board (its shields and the parts around it), no instrument; a System project's several boards, the Terminal
+and the MQTT broker, and the cables between them. The Parts panel offers what the mode allows; edit_circuit refuses the
+rest with the same words. Going up is always possible; going down from a System is refused while its bench holds what
+the lower mode hides, each thing said ("take them off its bench first"): nothing is deleted, nothing is changed.
+
 **The component view** (#6590, the bench-only design's phase 3; Pedro's decision: the System goes altogether, and the
 bench gets a view of its components): the Circuit editor's toolbar's Components, on a System project's bench, flips
 between its parts and wires and its components (web/js/circuit-components.js). Each board and instrument part is a block

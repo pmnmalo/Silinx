@@ -20,6 +20,7 @@ import { VIEW_RE } from './view-hdl.js';
 import { SYSTEMS_OFF } from './build-channel.js';
 import { mcuBoard, writeSystem as systemText, systemFileText } from './system-doc.js';
 import { SHIELD_ID, shieldable } from './processor-shield.js';
+import { downRefusal } from './mode-parts.js';
 
 const RANK = Object.fromEntries(MODES.map((m, i) => [m.id, i]));
 /** Whether going from the mode `from` to `to` goes down (a warning: something is lost). */
@@ -193,6 +194,9 @@ export function modeChange(pj, to, { files = [], texts = {}, generated = [], boa
     return { ...base, ...r, relink: r.moves.length > 0 };
   }
   if (from === 'system') {
+    // (refused while it holds what the lower mode hides, #6590: Pedro's modes, what the user sees and uses)
+    const why = systemDownRefusal(pj, to, files, texts);
+    if (why) return { error: why };
     const r = fromSystem(pj, files, texts, keep);
     if (r.error) return r;
     if (r.write && to === 'circuit') return { error: `the node ${r.kept} is a microcontroller: its firmware is no drawing, so it cannot be a Circuit project's` };
@@ -211,6 +215,15 @@ export function modeChange(pj, to, { files = [], texts = {}, generated = [], boa
   }
   const c = toCircuit(pj, generated);
   return { ...base, project: c.project, lost: c.lost };
+}
+
+// why a System project cannot go down to `to`: core/mode-parts.js downRefusal of its System and its bench's cables
+function systemDownRefusal(pj, to, files, texts) {
+  const r = projectSystem(pj, { files, texts });
+  if (!r.model) return null;
+  let cables = [];
+  try { cables = isSystemFile(r.system) ? [] : JSON.parse(texts[r.system] ?? '{}').cables ?? []; } catch { /* unread: none */ }
+  return downRefusal(pj.name, to, r.model, cables);
 }
 
 // a processor board's project's node (its System's one node), or null

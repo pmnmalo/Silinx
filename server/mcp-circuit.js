@@ -177,6 +177,11 @@ export const CIRCUIT_TOOLS = [
           if (Object.keys(rest).length <= 2) continue;   // (op and id alone)
           Object.assign(op, rest); delete op.label;
         }
+        // (a board, a shield or an instrument its project's mode does not allow, #6590: the Parts panel's rule)
+        if (op?.op === 'add' && op.type) {
+          const why = (await import('../core/mode-parts.js')).partModeRefusal((await import('../core/project-mode.js')).modeOf(await readProject(name)), op.type, m);
+          if (why) throw toolError(`operation ${k} (add): ${why} (nothing written)`);
+        }
         const r = await apply(E, m, op?.op === 'set' ? { ...op, path: rel } : op, sys);
         if (r.error) throw toolError(`operation ${k} (${op?.op ?? '?'}): ${r.error} (nothing written)`);
         m = r.model;

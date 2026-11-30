@@ -69,12 +69,14 @@ test('#5755 set_design_properties mode: blinky Board → System → Board, its b
   assert.deepEqual(v.data.versions.map(x => x.reason).filter(x => x === 'before-mode').length, 2);
 });
 
-test('#5755 set_design_properties mode: the uart-avr System down to Board, the Arduino node and the link said lost; to Circuit, its own HDL too', async () => {
+test('#5755 #6590 set_design_properties mode: the uart-avr System down to Board refused while its bench holds the Uno and the cable; then its FPGA kept; to Circuit, its own HDL too', async () => {
   await ok('new_project_from_example', { name: 's1', example: 'uart-avr' });
-  await fails('set_design_properties', { project: 's1', mode: 'board', keep: 'nope', confirm: true }, 'the System has no node \'nope\' (its nodes: uno, fpga, bench)');
+  await fails('set_design_properties', { project: 's1', mode: 'board', confirm: true }, "the project 's1' cannot go down to Board: it holds 2 boards (uno, fpga): a Board project holds one, 1 link (serial), which a Board project has not; take them off its bench first (nothing is changed)");
+  // (the Uno and the cable off its bench: its FPGA alone, down to Board)
+  await ok('edit_circuit', { project: 's1', path: 'bench/bench.circ.json', operations: [{ op: 'delete', id: 'serial' }, { op: 'delete', id: 'M1' }] });
+  await fails('set_design_properties', { project: 's1', mode: 'board', keep: 'nope', confirm: true }, 'the System has no node \'nope\' (its nodes: fpga, bench)');
   const d = await ok('set_design_properties', { project: 's1', mode: 'board', confirm: true });
   assert.deepEqual(lines(d.text).filter(l => l.startsWith('WARNING')), [
-    'WARNING: lost: the node uno (mcu, arduino-uno) leaves the project: its folder uno/ stays on the disk',
     'WARNING: lost: its bench bench/bench.circ.json (it stays in the folder, out of the flow)']);
   assert.deepEqual([d.data.kept, there('s1', 'uno/hello.hex'), (await P.readProject('s1')).board], ['fpga', true, 'basys2']);
   await fails('set_design_properties', { project: 's1', mode: 'circuit' }, 'going down to Circuit loses, in \'s1\': its board, basys2; its constraints file fpga/uart.ucf (it stays on the disk); its HDL and C sources no drawing makes leave the project (they stay on the disk): fpga/uart_rx.vhd, fpga/uart_tx.vhd, fpga/debounce.vhd, fpga/sevenseg.vhd, fpga/uart.vhd; its implementation, emulation and programming. Give confirm true to do it (nothing is deleted from the disk).');

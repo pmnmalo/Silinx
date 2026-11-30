@@ -170,6 +170,13 @@ const MODE_LINES = [
 ];
 const modeLine = l => { const m = MODE_LINES.find(([re]) => re.test(l)); return m ? l.replace(m[0], m[1]) : l; };
 export const WIZARDS_PT_PATTERNS = [
+  // (Change Mode down refused while the project holds what the lower mode hides, #6590: core/mode-parts.js downRefusal)
+  [/^the project '(.+)' cannot go down to (Board|Circuit): it holds (.+), which a (?:Board|Circuit) project has not; take (them|it) off its bench first \(nothing is changed\)$/, (m, p, to, what, them) => {
+    const M = { Board: 'Placa', Circuit: 'Circuito' };
+    const w = what.replace(/(\d+) boards? \(([^)]*)\)/g, (x, n, ids) => `${n} placa(s) (${ids})`).replace(/: a Board project holds one/, ': um projeto de Placa tem uma')
+      .replace(/(\d+) instruments? \(([^)]*)\)/g, (x, n, ids) => `${n} instrumento(s) (${ids})`).replace(/(\d+) links? \(([^)]*)\)/g, (x, n, ids) => `${n} ligação(ões) (${ids})`);
+    return `o projeto '${p}' não pode descer para ${M[to]}: tem ${w}, que um projeto de ${M[to]} não tem; tire-${them === 'them' ? 'os' : 'o'} da sua bancada primeiro (nada é alterado)`;
+  }],
   // (the console's lines of the wizards and of New Project, Design Properties, Toolchain Settings, Check for Updates…, #6274)
   [/^XADC Wizard: (wrote again|created) (\S+), the module (\S+): (.+)\.$/, (m, w, p, mod, ch) => `Assistente do XADC: ${w === 'created' ? 'criado' : 'escrito de novo'} ${p}, o módulo ${mod}: ${ch}.`],
   [/^The previous project '(.+)' was restored\.$/, "O projeto anterior '$1' foi reposto."],
