@@ -1,0 +1,130 @@
+// The MCP server's part packages (#6394, server/mcp-parts.js, server/mcp-kicad.js): import_part of a .silinx-part.json
+// into a project's parts/ and into the user's library, a library part copied into a project (user_part); export_part
+// of one; part_libraries with user: true; new_part and edit_part (changed, removed); circuit_parts and check_drawing
+// with a table part; every result holding a package's texts labelled untrusted; what each refuses, with its reason.
+import { test, before, after } from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import { scratchEnv } from './server-helpers.js';
+
+let tmp, ex;
+const FIX = new URL('./fixtures/parts/maj3.silinx-part.json', import.meta.url);
+const TEXT = fs.readFileSync(FIX, 'utf8');
+before(async () => {
+  tmp = fs.realpathSync(await scratchEnv('silinx-mcp-parts-'));
+  ex = path.join(tmp, 'exchange');
+  process.env.SILINX_MCP_FOLDER = ex;
+  fs.mkdirSync(ex, { recursive: true });
+  fs.writeFileSync(path.join(ex, 'maj3.silinx-part.json'), TEXT);
+  fs.writeFileSync(path.join(ex, 'evil.silinx-part.json'), TEXT.replace('"behaviour": {', '"drawing": "<svg xmlns=\\"http://www.w3.org/2000/svg\\" onload=\\"alert(1)\\"/>",\n  "behaviour": {'));
+});
+after(() => fs.rmSync(tmp, { recursive: true, force: true }));
+
+const { handle } = await import('../server/mcp.js');
+let id = 0;
+async function call(name, args = {}) {
+  const r = (await handle({ jsonrpc: '2.0', id: ++id, method: 'tools/call', params: { name, arguments: args } })).result;
+  return { text: r.content[0].text, data: r.structuredContent, isError: r.isError };
+}
+const ok = async (name, args) => { const r = await call(name, args); assert.equal(r.isError, false, r.text); return r; };
+const fails = async (name, args, text) => { const r = await call(name, args); assert.equal(r.isError, true, r.text); assert.equal(r.text, `${name}: ${text}`); return r; };
+const body = (r) => r.text.replace(/\n\[End of untrusted content [\s\S]*$/, '');
+const read = (rel) => fs.readFileSync(path.join(tmp, 'ws', 'pp', rel), 'utf8');
+const libFile = (id) => path.join(process.env.SILINX_CONFIG_DIR, 'parts', `${id}.silinx-part.json`);
+const PKG = JSON.parse(TEXT);
+
+test('#6394 import_part: a package into parts/, written back; replaced only when asked; circuit_parts, edit_circuit and its HDL with it', async () => {
+  await ok('new_project', { name: 'pp' });
+  await ok('new_source', { project: 'pp', type: 'circuit', name: 'pc', language: 'vhdl' });
+  const r = await ok('import_part', { project: 'pp', file: 'maj3.silinx-part.json' });
+  assert.equal(body(r), 'parts/maj3.silinx-part.json written: MAJ3, Majority of three: a truth table of 3 input(s) and 1 output(s), its delay 20 ns');
+  assert.equal(r.data.untrusted.content, 'the part package\'s names and texts');
+  assert.deepEqual([r.data.path, r.data.id, r.data.replaced], ['parts/maj3.silinx-part.json', 'maj3', false]);
+  assert.equal(read('parts/maj3.silinx-part.json'), TEXT);
+  await fails('import_part', { project: 'pp', file: 'maj3.silinx-part.json' }, 'parts/maj3.silinx-part.json: the project has a part maj3 already (replace: true replaces it)');
+  assert.match(body(await ok('import_part', { project: 'pp', file: 'maj3.silinx-part.json', replace: true })), /^parts\/maj3\.silinx-part\.json replaced: /);
+  // the circuits' parts
+  const list = await ok('circuit_parts', { project: 'pp' });
+  const p = list.data.parts.find((x) => x.type === 'parts/maj3.silinx-part.json');
+  assert.equal(p.kind, 'ic');
+  assert.equal(p.kicad.value, 'MAJ3');
+  // placed, powered, its HDL file generated with its entity (the table's case), checked
+  const T = 'parts/maj3.silinx-part.json';
+  const e = await ok('edit_circuit', { project: 'pp', path: 'src/pc.circ.json', operations: [{ op: 'add', type: T, at: [40, 20] }, { op: 'wire', from: 'U1.8', to: 'BB1.tp30' }, { op: 'wire', from: 'U1.4', to: 'BB1.tn29' }] });
+  assert.deepEqual(e.text.split('\n'), [`U1 (${T}) added`, 'w5 wired from "U1.8" to "BB1.tp30"', 'w6 wired from "U1.4" to "BB1.tn29"', 'Process "Check Circuit" of pc.circ.json completed successfully.', 'src/pc.vhd updated from src/pc.circ.json']);
+  assert.match(read('src/pc.vhd'), /^-- Parts {7}: U1 \(MAJ3, by its truth table\)$/m);
+  assert.match(read('src/pc.vhd'), /^entity pc_p_maj3 is$/m);
+  assert.match(read('src/pc.vhd'), /^ {6}case slv3'\(i_a & i_b & i_c\) is$/m);
+});
+
+test('#6394 import_part refuses a hostile package with its reason, nothing written; a package\'s arguments not mixed with KiCad\'s', async () => {
+  await fails('import_part', { project: 'pp', file: 'evil.silinx-part.json' }, '"drawing": <svg> has an attribute onload, which a part\'s drawing may not have');
+  assert.equal(fs.readdirSync(path.join(tmp, 'ws', 'pp', 'parts')).join(), 'maj3.silinx-part.json');
+  fs.writeFileSync(path.join(ex, 'big.silinx-part.json'), ' '.repeat(70000));
+  await fails('import_part', { project: 'pp', file: 'big.silinx-part.json' }, 'file: \'big.silinx-part.json\' is over 64 KB');
+  await fails('import_part', { project: 'pp', file: '../x.silinx-part.json' }, 'file: \'../x.silinx-part.json\' is outside the exchange folder (SILINX_MCP_FOLDER sets another)');
+  await fails('import_part', { project: 'pp', file: 'maj3.silinx-part.json', symbols: {} }, 'file (a .silinx-part.json) or user_part: with project, into and replace only');
+  await fails('import_part', { project: 'pp', file: 'x.kicad_sym', into: 'library' }, 'into: a part package\'s (.silinx-part.json) only');
+  await fails('import_part', { project: 'pp', into: 'project' }, 'file (a .silinx-part.json) or user_part: one of them');
+  await fails('import_part', { file: 'maj3.silinx-part.json' }, 'project: the name of a project of the workspace (list_projects)');
+});
+
+test('#6394 the library: import_part into it, part_libraries user, user_part into a project, export_part, edit_part remove', async () => {
+  const r = await ok('import_part', { file: 'maj3.silinx-part.json', into: 'library' });
+  assert.equal(body(r), 'maj3 added to your library: MAJ3, Majority of three: a truth table of 3 input(s) and 1 output(s), its delay 20 ns');
+  assert.equal(fs.readFileSync(libFile('maj3'), 'utf8'), TEXT);
+  await fails('import_part', { project: 'pp', file: 'maj3.silinx-part.json', into: 'library' }, 'project: not with into library (your library is outside the projects)');
+  const l = await ok('part_libraries', { user: true });
+  assert.equal(body(l), 'maj3: MAJ3, Majority of three [Logic] 1.0 — a truth table of 3 input(s) and 1 output(s), its delay 20 ns (CC-BY-4.0)');
+  assert.deepEqual(l.data.parts, [{ id: 'maj3', name: 'Majority of three', number: 'MAJ3', behaviour: 'table', category: 'Logic', licence: 'CC-BY-4.0' }]);
+  assert.equal(l.data.untrusted.content, 'the part package\'s names and texts');
+  assert.equal(body(await ok('part_libraries', { user: true, query: 'nothing' })), 'No part of your library matches \'nothing\'.');
+  await fails('part_libraries', { user: true, catalogue: true }, 'user: alone (no library nor catalogue)');
+  // one changed outside Silinx: left out, said
+  fs.writeFileSync(libFile('broken'), '{');
+  assert.match(body(await ok('part_libraries', { user: true })), /\nWARNING: left out: broken: the part's file is not JSON/);
+  fs.rmSync(libFile('broken'));
+  // into another project
+  await ok('new_project', { name: 'pq' });
+  assert.equal(body(await ok('import_part', { project: 'pq', user_part: 'maj3' })), 'parts/maj3.silinx-part.json written: MAJ3, Majority of three: a truth table of 3 input(s) and 1 output(s), its delay 20 ns');
+  await fails('import_part', { project: 'pq', user_part: 'nope' }, 'user_part: your library has no part \'nope\' (part_libraries with user: true lists them)');
+  // exported: the project's, the library's
+  assert.equal(body(await ok('export_part', { file: 'out.silinx-part.json', part: 'maj3', project: 'pq' })), 'out.silinx-part.json written: the part maj3 (MAJ3) of pq');
+  assert.equal(fs.readFileSync(path.join(ex, 'out.silinx-part.json'), 'utf8'), TEXT);
+  await fails('export_part', { file: 'out.silinx-part.json', part: 'maj3' }, 'file: \'out.silinx-part.json\' is in the exchange folder already (replace: true replaces it)');
+  assert.equal(body(await ok('export_part', { file: 'out.silinx-part.json', part: 'maj3', replace: true })), 'out.silinx-part.json written: the part maj3 (MAJ3) of your library');
+  await fails('export_part', { file: 'x.silinx-part.json', part: 'nope', project: 'pq' }, 'part: no part package \'nope\' in pq\'s parts/');
+  await fails('export_part', { file: 'x.zip', part: 'maj3' }, 'part: a .silinx-part.json\'s only');
+  await fails('export_part', { file: 'x.silinx-part.json', part: 'maj3', ics: ['7400'] }, 'file (a .silinx-part.json): with part, project and replace only');
+  // removed from the library
+  assert.equal(body(await ok('edit_part', { into: 'library', id: 'maj3', remove: true })), 'maj3 removed from your library');
+  assert.equal(fs.existsSync(libFile('maj3')), false);
+  await fails('edit_part', { into: 'library', id: 'maj3', remove: true }, 'your library has no part maj3');
+});
+
+test('#6394 new_part and edit_part: made, changed (its id kept), removed; each refused with its reason', async () => {
+  const pkg = { ...PKG, id: 'and2', name: 'AND of two', number: 'AND2', pins: PKG.pins.filter((p) => p.name !== 'C'),
+    behaviour: { kind: 'table', delay: 10, inputs: ['A', 'B'], outputs: ['Y'], rows: [['11', '1'], ['0-', '0'], ['-0', '0']] } };
+  const r = await ok('new_part', { project: 'pp', package: pkg });
+  assert.equal(body(r), 'parts/and2.silinx-part.json written: AND2, AND of two: a truth table of 2 input(s) and 1 output(s), its delay 10 ns');
+  assert.equal(r.data.untrusted.content, 'the part package\'s names and texts');
+  await fails('new_part', { project: 'pp', package: pkg }, 'parts/and2.silinx-part.json: the project has a part and2 already (replace: true replaces it)');
+  await fails('new_part', { project: 'pp', package: { ...pkg, id: 'x2', onload: 'alert(1)' } }, 'the part has "onload", which a part may not have');
+  // changed: its delay, a warning for an input it reads not
+  const e = await ok('edit_part', { project: 'pp', id: 'and2', package: { ...pkg, behaviour: { ...pkg.behaviour, delay: 12, rows: [['-1', '1'], ['-0', '0']] } } });
+  assert.deepEqual(body(e).split('\n'), ['parts/and2.silinx-part.json replaced: AND2, AND of two: a truth table of 2 input(s) and 1 output(s), its delay 12 ns',
+    'WARNING: and2: its table\'s input A is - in every row: no output depends on it']);
+  assert.match(read('parts/and2.silinx-part.json'), /"delay": 12/);
+  await fails('edit_part', { project: 'pp', id: 'and2', package: { ...pkg, id: 'other' } }, 'package: its id is not \'and2\' (a part keeps its id: new_part makes another)');
+  await fails('edit_part', { project: 'pp', id: 'nope', package: pkg }, 'id: no part package \'nope\' in pp\'s parts/ (new_part makes one)');
+  await fails('edit_part', { project: 'pp', id: 'and2' }, 'package or remove: one of them');
+  await fails('edit_part', { project: 'pp', id: 'and2', package: pkg, remove: true }, 'package or remove: one of them');
+  assert.equal(body(await ok('edit_part', { project: 'pp', id: 'and2', remove: true })), 'parts/and2.silinx-part.json removed');
+  assert.equal(fs.existsSync(path.join(tmp, 'ws', 'pp', 'parts', 'and2.silinx-part.json')), false);
+  // into the library
+  assert.equal(body(await ok('new_part', { into: 'library', package: pkg })), 'and2 added to your library: AND2, AND of two: a truth table of 2 input(s) and 1 output(s), its delay 10 ns');
+  assert.match(body(await ok('edit_part', { into: 'library', id: 'and2', package: { ...pkg, name: 'AND gate' } })), /^and2 replaced in your library: AND2, AND gate: /);
+  await fails('edit_part', { into: 'library', id: 'zzz', package: { ...pkg, id: 'zzz' } }, 'id: your library has no part \'zzz\' (new_part makes one)');
+  await fails('new_part', { into: 'elsewhere', package: pkg }, 'into: one of project, library');
+});

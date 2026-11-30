@@ -29,8 +29,10 @@ import { vhdlDht, verilogDht, dhtEntity } from './circuit-hdl-dht.js';
 
 // (a KiCad part modelled by a module of the project, #4283: that module)
 const entityOf = (m, d) => (d.kind === 'model' ? d.module : `${m.name}_${d.chip.toLowerCase()}`);
-// (a part as the header names it: an IC's chip; a project's KiCad part's number, #4280, and its library IC's)
-const partLabel = (d) => (!d.kicad ? d.chip : d.behaves ? `${d.kicad.value}, as the ${d.chip}` : d.kind === 'model' ? `${d.kicad.value}, by its module ${d.module}` : `${d.kicad.value}, drawn only`);
+// (a part as the header names it: an IC's chip; a project's KiCad part's number, #4280, and its library IC's; a part
+// package's, by its truth table, #6394)
+const partLabel = (d) => (!d.kicad ? d.chip : d.behaves ? `${d.kicad.value}, as the ${d.chip}` : d.kind === 'model' ? `${d.kicad.value}, by its module ${d.module}`
+  : d.kind === 'ic' ? `${d.kicad.value}, by its truth table` : `${d.kicad.value}, drawn only`);
 const isSupply = (q) => !!q.supply || q.name === '+' || q.name === '-';   // (a board's 5V and GND too, #5215)
 const WHILE = { level: 'on', momentary: 'pressed', clock: 'high' };
 // (a character LCD's entity, #5330; another part: none)

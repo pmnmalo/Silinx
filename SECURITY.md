@@ -417,6 +417,46 @@ What a skin cannot do:
 manifests and files, each refused with its reason. `test/ui/skins.test.js` imports hostile files in the page, and
 checks that nothing is kept or shown, nothing runs, no button is added and no request goes to another host.
 
+### A part from outside (#6394)
+
+A user may import a part package (`.silinx-part.json`) that someone else made: a new part of the circuits, with its
+own behaviour. A package is a JSON object of data only, read by one strict check (`core/part-check.js`) wherever it
+comes from: a file the user picks, the user's library, a project's `parts/` folder, the MCP's `import_part`,
+`new_part` and `edit_part`.
+
+What a part cannot do:
+
+- **Run code:** it holds no script, no expression and no module of code. Its behaviour is one of a closed set: drawn
+  only (its pins drive nothing), or a truth table of 0s and 1s (`-` for either), at most 10 inputs and 1024 rows,
+  covering every combination once. Silinx simulates the table by looking it up (`core/part-package.js`) and writes the
+  circuit's VHDL and Verilog for it from those 0s and 1s, so no text of the package reaches the generated HDL but its
+  pins' names, which must be plain names (letters, digits, single underscores; no reserved word of VHDL or Verilog).
+- **Carry markup or reach another host:**
+  - only the keys of the format are accepted (a key it has not, `__proto__` too, refuses the whole package), and each
+    value must match its grammar;
+  - its drawing goes through the skins' SVG reader (`core/skin-svg.js`): rebuilt from an allow-list, no script, event
+    handler, link, style, image, `foreignObject`, `use`, DOCTYPE, entity or `url()` but a gradient of the drawing;
+  - its name, part number, description, source, author and licence are shown as text only, on one line (no control
+    or direction-override character); its datasheet link is accepted only as `https:`, with no user name or password.
+- **Exhaust the browser or the server:** a file over 64 KB is refused unread; a part has at most 64 pins; a drawing is
+  at most 16 KB; a table is checked in one pass over at most 1024 combinations; a library holds at most 200 parts.
+- **Arrive by itself or replace another silently:** a part comes in only by the user's own act (Import Part…, New
+  Part…, or an assistant's MCP call the user allowed). A part of the same id in the project or the library is replaced
+  only when asked (`replace`). What is kept is the package written back from what passed, never the file's text, and
+  it is checked again each time it is read: one changed outside Silinx that no longer passes is left out, with its
+  reason. Its file's SHA-256 is part of its info.
+- **Escape a project's trust:** a project imported with parts stays untrusted (#2830) until the user trusts it; its
+  parts, like the rest of it, are simulated (Try it, Simulate) but nothing of it is built or programmed until then.
+
+The user's library is kept in the configuration folder (`~/.silinx/parts/`, one file a part, readable by the user
+alone, `server/part-library.js`); a link, a folder or a file of another name there is left out. The MCP's results that
+hold a package's texts are labelled untrusted (#6241).
+
+`test/part-check.test.js` tries hostile packages (a script, an event handler, `url()`, an entity, `foreignObject`, a
+link, an image, a style, a name that is HTML, a datasheet that is not `https:`, a key the format has not, a huge file, a
+table that overlaps itself or leaves a combination out), each refused with its exact reason;
+`test/part-library.test.js` and `test/mcp-parts.test.js` check that a refused part writes nothing.
+
 ### Live sharing (#3181, #3182, #3227, #3361)
 
 Share Project… (and the MCP's `share_project`) shares the open project live; anyone with its link follows it.

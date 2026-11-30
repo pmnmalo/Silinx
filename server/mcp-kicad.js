@@ -7,6 +7,7 @@ import path from 'node:path';
 import * as P from './projects.js';
 import { toolError, readProject, STR, PROJECT, clip } from './mcp-util.js';
 import { exchangePath } from './mcp-transfer.js';
+import { isPackageName, importPackage, exportPackage, userLibrary } from './mcp-parts.js';
 
 const MAX_DIR_FILES = 5000;
 // a package's zip or a .kicad_symdir folder of the exchange folder, imported as a library of part_libraries is
@@ -47,9 +48,14 @@ export const KICAD_TOOLS = [
     description: 'The KiCad libraries for a circuit\'s parts (as the circuit editor\'s Browse KiCad Libraries…): KiCad\'s own symbol libraries (74xx, 4xxx: behaving as Silinx\'s ICs) and the KiCad Plugin and Content Manager\'s packages, each one\'s identifier, name, version, licence, author, size and description. Given a library: fetched (SHA-256 checked, kept offline) and its parts said: those behaving as library ICs (which), drawn only, or no part. import_part with library imports it. A package\'s licence is its own.',
     inputSchema: { type: 'object', properties: { query: STR('Words to find in the libraries\' names, identifiers, descriptions and authors (with catalogue: the parts\' numbers, titles and functions).'), library: STR('One library\'s identifier: what it holds.'),
       catalogue: { type: 'boolean', description: 'The KiCad catalogue\'s parts instead (as the Parts panel\'s): each one\'s id (import_part\'s part), part number, function, library and licence.' },
+      user: { type: 'boolean', description: 'Your library\'s part packages instead (#6394, ~/.silinx/parts): each one\'s id (import_part\'s user_part), number, name and behaviour.' },
       refresh: { type: 'boolean', description: 'The index fetched again (default: the one kept, under a day old).' } }, additionalProperties: false },
     annotations: { readOnlyHint: true, openWorldHint: true },
-    async run({ query, library, refresh = false, catalogue = false } = {}) {
+    async run({ query, library, refresh = false, catalogue = false, user = false } = {}) {
+      if (user) {
+        if (library != null || catalogue) throw toolError('user: alone (no library nor catalogue)');
+        return userLibrary(query);
+      }
       if (catalogue) {
         if (library != null) throw toolError('library: not with catalogue');
         const C = await import('../core/kicad-catalogue.js');
@@ -79,11 +85,13 @@ export const KICAD_TOOLS = [
     },
   },
   {
-    name: 'import_part', title: 'Import a KiCad part',
-    description: 'Copy a KiCad symbol library (.kicad_sym) or footprint (.kicad_mod) of the exchange folder into parts/; or a KiCad PCM package (.zip, .kicad_symdir), a part_libraries library or a catalogue part, with the footprints its symbols name. Its symbols become parts of the project\'s circuits (type parts/<library>.kicad_sym#<symbol>). A symbol is a library IC when its part number is one (SN74LS00N: the 7400) or model names one; any other is drawn only, its pins by its footprint; one with no through-hole footprint is no part. What is given goes in its properties (Silinx.Model…). Each symbol\'s outcome is said.',
+    name: 'import_part', title: 'Import a KiCad part or a part package',
+    description: 'A part package (.silinx-part.json) into parts/ or your library (into), or a library one (user_part) into parts/. Copy a KiCad symbol library (.kicad_sym) or footprint (.kicad_mod) of the exchange folder into parts/; or a KiCad PCM package (.zip, .kicad_symdir), a part_libraries library or a catalogue part, with its symbols\' footprints. Its symbols become the circuits\' parts (type parts/<library>.kicad_sym#<symbol>). A symbol is a library IC when its part number is one (SN74LS00N: the 7400) or model names one; any other is drawn only, its pins by its footprint; one with no through-hole footprint is no part. Given values go in its properties (Silinx.Model…). Each symbol\'s outcome is said.',
     inputSchema: { type: 'object', properties: {
       project: PROJECT, file: STR('The library or footprint: a .kicad_sym or .kicad_mod file of the exchange folder; or a PCM package\'s .zip, a .kicad_symdir folder (or library).'),
       part: STR('A part of the KiCad catalogue (its id, kicad-74xx/74HC00), instead of a file: its symbol and footprint fetched, checked and imported into parts/<library>.kicad_symdir/.'),
+      user_part: STR('A part package of your library (part_libraries user: true), by its id, instead of a file: copied into parts/.'),
+      into: { type: 'string', enum: ['project', 'library'], description: 'A .silinx-part.json into the project\'s parts/ (default) or your library (no project).' },
       library: STR('A library of part_libraries, by its identifier, instead of a file: fetched by the server, its SHA-256 checked.'),
       libraries: { type: 'array', items: { type: 'string' }, maxItems: 200, description: 'With library, a .zip or a .kicad_symdir: its symbol libraries to import, by name (default: all).' },
       name: STR('Its file\'s name in parts/ (default: its own).'),
@@ -92,9 +100,16 @@ export const KICAD_TOOLS = [
         ports: STR('With hdl: the pins\' ports where their names are no HDL names: "1=a, 2=y".') }, additionalProperties: false }, description: 'Per symbol (by its name), what to write in its properties.' },
       source: STR('Where it comes from (a URL, a library\'s name).'), author: STR('Its author.'), licence: STR('Its licence (an SPDX identifier: CC-BY-SA-4.0, CC-BY-4.0…).'),
       replace: { type: 'boolean', description: 'Replace a file of parts/ of that name (default: refused).' },
-    }, required: ['project'], additionalProperties: false },
+    }, additionalProperties: false },
     annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true },
-    async run({ project: name, file, library, part, libraries, name: as, symbols, source, author, licence, replace = false }) {
+    async run({ project: name, file, library, part, user_part: userPart, into, libraries, name: as, symbols, source, author, licence, replace = false }) {
+      // (a part package, #6394: server/mcp-parts.js)
+      if (userPart != null || isPackageName(file) || into != null) {
+        if (library != null || part != null || libraries || symbols || as != null || source != null || author != null || licence != null) throw toolError('file (a .silinx-part.json) or user_part: with project, into and replace only');
+        if ((file == null) === (userPart == null)) throw toolError('file (a .silinx-part.json) or user_part: one of them');
+        if (file != null && !isPackageName(file)) throw toolError(`into: a part package's (.silinx-part.json) only`);
+        return importPackage({ project: name, file, userPart, into, replace });
+      }
       await readProject(name);
       if (part != null) {
         if (file != null || library != null || libraries || symbols || as != null) throw toolError('part: alone (no file, library, libraries, symbols nor name)');
@@ -134,9 +149,10 @@ export const KICAD_TOOLS = [
   },
   {
     name: 'export_part', title: 'Export parts in KiCad\'s formats',
-    description: 'Write Silinx\'s parts in KiCad\'s formats into the exchange folder (as the circuit editor\'s ⋮ Export…): a .kicad_sym of the library\'s ICs (a unit per gate, DIP footprints, behaviour in Silinx.Model and Silinx.Family, read back as that IC); or a .zip, a KiCad PCM package of a project\'s KiCad parts and/or the library\'s parts, with its metadata. A file there already is refused unless replace.',
+    description: 'Write a part package (.silinx-part.json, part: its id) of the project or your library into the exchange folder. Write Silinx\'s parts in KiCad\'s formats into the exchange folder (as the circuit editor\'s ⋮ Export…): a .kicad_sym of the library\'s ICs (a unit per gate, DIP footprints, behaviour in Silinx.Model and Silinx.Family, read back as that IC); or a .zip, a KiCad PCM package of a project\'s KiCad parts and/or the library\'s parts, with its metadata. A file there already is refused unless replace.',
     inputSchema: { type: 'object', properties: {
-      file: STR('The file to write in the exchange folder: a .kicad_sym (the ICs) or a .zip (a project\'s package).'),
+      file: STR('The file to write in the exchange folder: a .silinx-part.json (a part package), a .kicad_sym (the ICs) or a .zip (a project\'s package).'),
+      part: STR('With a .silinx-part.json: the part package\'s id, of the project (project) or of your library (no project).'),
       ics: { type: 'array', items: { type: 'string' }, maxItems: 200, description: 'The library\'s ICs, by their types (7400, 74161…; circuit_parts); default for a .kicad_sym: all of them.' },
       parts: { type: 'array', items: { type: 'string' }, maxItems: 300, description: 'With a .zip: the library\'s parts, ICs or not, by their types (led, seg7-cc, 7400…), with their footprints.' },
       all_parts: { type: 'boolean', description: 'With a .zip: every part of the library with pins (as parts listing them all).' },
@@ -147,7 +163,12 @@ export const KICAD_TOOLS = [
       replace: { type: 'boolean', description: 'Replace a file of the exchange folder of that name (default: refused).' },
     }, required: ['file'], additionalProperties: false },
     annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true },
-    async run({ file, ics, parts, all_parts: allParts = false, project: name, identifier, name: title, description, author, licence, version, replace = false }) {
+    async run({ file, ics, parts, all_parts: allParts = false, project: name, part, identifier, name: title, description, author, licence, version, replace = false }) {
+      if (isPackageName(file) || part != null) {
+        if (!isPackageName(file)) throw toolError('part: a .silinx-part.json\'s only');
+        if (ics != null || parts != null || allParts || identifier != null || title != null || description != null || author != null || licence != null || version != null) throw toolError('file (a .silinx-part.json): with part, project and replace only');
+        return exportPackage({ file, part, project: name, replace });
+      }
       const X = await import('../core/kicad-export.js');
       const full = await exchangePath(file, 'file');
       const zip = /\.zip$/i.test(full);

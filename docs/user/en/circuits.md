@@ -71,8 +71,62 @@ A project's own parts can be KiCad's: the symbol libraries of its `parts/` folde
 same number, or as a module of the project. **Browse KiCad Libraries…** finds parts in KiCad's libraries, and the
 library's chips can be exported to KiCad ([KiCad parts](circuits-reference.md#kicad-parts)).
 
+## Parts of your own
+
+A part the library lacks, with its own behaviour, is a **part package**: a small file of data
+(`<id>.silinx-part.json`), never code, that Silinx checks before it uses anything of it. It says the part's name and
+number, its footprint (a DIP, `DIP-8_W7.62mm`, or a 2.54 mm pin header, `PinHeader_1x04_P2.54mm`), its pins (at
+most 64, each `in`, `out`, `inout`, `vcc`, `gnd`, `passive` or `nc`), optionally a drawing of its body (an SVG of
+shapes only) and its source, author and licence, and its behaviour:
+
+- **drawn only:** placed and wired, its pins driving nothing;
+- **a truth table:** a chip (a DIP with one `vcc` and one `gnd` pin, its `family` `ttl` or `cmos`), its outputs after
+  its `delay` (ns) for every combination of its inputs (`-` in a row for either level, at most 10 inputs). It is
+  simulated in Try it and Simulate, and the circuit's VHDL and Verilog instantiate an entity written from its table.
+
+```json
+{
+  "format": "silinx-part",
+  "version": 1,
+  "id": "maj3",
+  "name": "Majority of three",
+  "number": "MAJ3",
+  "footprint": "DIP-8_W7.62mm",
+  "family": "ttl",
+  "pins": [
+    { "n": 1, "name": "A", "dir": "in" },
+    { "n": 2, "name": "B", "dir": "in" },
+    { "n": 3, "name": "C", "dir": "in" },
+    { "n": 4, "name": "GND", "dir": "gnd" },
+    { "n": 5, "name": "Y", "dir": "out" },
+    { "n": 8, "name": "VCC", "dir": "vcc" }
+  ],
+  "behaviour": {
+    "kind": "table",
+    "delay": 20,
+    "inputs": ["A", "B", "C"],
+    "outputs": ["Y"],
+    "rows": [
+      ["11-", "1"],
+      ["1-1", "1"],
+      ["-11", "1"],
+      ["00-", "0"],
+      ["0-0", "0"],
+      ["-00", "0"]
+    ]
+  }
+}
+```
+
+A project's packages are in its `parts/` folder (`parts/maj3.silinx-part.json`), beside its KiCad parts; your own
+library keeps them outside the projects, for any of them (the local server's configuration folder,
+`~/.silinx/parts/`). A part a circuit uses is copied into its project, so the project stays whole. A package that does
+not pass the check is refused with its reason, and one changed outside Silinx is left out, its reason in the console.
+How Silinx keeps a part from outside safe: [SECURITY.md](../../../SECURITY.md#a-part-from-outside-6394).
+
 ## For an AI assistant
 
 The MCP server's `circuit_parts`, `edit_circuit` (parts placed, wired, set), `simulate_drawing` (a circuit stepped: its
-switches, its LEDs, each voltmeter and oscilloscope) and `check_drawing` do the same
+switches, its LEDs, each voltmeter and oscilloscope) and `check_drawing` do the same; `import_part`, `export_part`, `part_libraries` (`user: true`: your library), `new_part`
+and `edit_part` import, export, make, change and remove part packages
 ([Silinx for an AI assistant](ai-mcp.md)).
