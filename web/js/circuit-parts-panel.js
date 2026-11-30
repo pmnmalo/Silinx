@@ -268,7 +268,16 @@ export function mountCircuitParts({ root, tool, setTool, importKicad = null, bro
   // (the functions in the interface's language, #4495)
   const off = onLanguageChange(() => { if (!root.isConnected) off(); else renderParts(); });
 
+  // (what the panel shows depends on, #6526: drawn again only when one of them changed, so that a redraw of the editor
+  // keeps the panel's rows, and a click on one of them, when nothing it shows changed)
+  let shown = null;
+  const shownKey = () => JSON.stringify([search.value, [...folded].sort(), tool(), getSymbolStandard(), getLanguage(), systemsOn(),
+    PART_ORDER.filter((t) => PARTS[t].kind === 'node').map((t) => nodeAllowed(PARTS[t].node)),
+    projectParts().map((d) => [d.type, d.kind, d.title, d.behaves ?? null, d.kicad?.value ?? null, d.kicad?.description ?? null, d.pkg?.sha256 ?? null, d.pins.length]), keyOf(library)]);
   function renderParts() {
+    const key = shownKey();
+    if (key === shown && list.childElementCount) return;
+    shown = key;
     const q = foldText(search.value.trim());
     const rows = [];
     hideSymbolTip();
