@@ -18,7 +18,8 @@ after(async () => { await env?.teardown?.(); });
 const E = () => env;
 const ED = '.doc:not([hidden]) .circuit-editor';
 const MAJ3 = fs.readFileSync(new URL('../fixtures/parts/maj3.silinx-part.json', import.meta.url), 'utf8');
-const M3 = 'parts/maj3.silinx-part.json', SN = 'parts/sensor.silinx-part.json';
+const M3 = 'parts/maj3.silinx-part.json', SN = 'parts/sensor.silinx-part.json', TG = 'parts/toggle.silinx-part.json';
+const TOGGLE = fs.readFileSync(new URL('../fixtures/parts/toggle.silinx-part.json', import.meta.url), 'utf8');
 const SVG = '<svg xmlns=\\"http://www.w3.org/2000/svg\\" viewBox=\\"0 0 40 10\\"><rect x=\\"1\\" y=\\"1\\" width=\\"38\\" height=\\"8\\" fill=\\"#2255aa\\"/></svg>';
 const pkg = (id, over = '') => `{ "format": "silinx-part", "version": 1, "id": "${id}", "name": "Part ${id}", "number": "${id.toUpperCase()}", "footprint": "PinHeader_1x03_P2.54mm",
   "pins": [{ "n": 1, "name": "VCC", "dir": "vcc" }, { "n": 2, "name": "GND", "dir": "gnd" }, { "n": 3, "name": "OUT", "dir": "out" }], ${over}"behaviour": { "kind": "drawn" } }`;
@@ -37,7 +38,7 @@ async function importPart(page, file, into = 'project') {
 uiTest('#6394 part packages: the panel, placed and drawn, Part info; hostile files refused; your library; New Part…; ⋮ Remove…; Portuguese', E, async (page) => {
   const m = newCircuit('pk', 'vhdl');
   m.parts.push({ id: 'U1', type: M3, x: 40, y: 20 }, { id: 'M1', type: SN, x: 40, y: 30 });
-  await makeProject(env, { name: 'CircPkg', top: '', files: { 'src/pk.circ.json': JSON.stringify(m, null, 2), [M3]: MAJ3, [SN]: pkg('sensor', `"drawing": "${SVG}", `) } });
+  await makeProject(env, { name: 'CircPkg', top: '', files: { 'src/pk.circ.json': JSON.stringify(m, null, 2), [M3]: MAJ3, [SN]: pkg('sensor', `"drawing": "${SVG}", `), [TG]: TOGGLE } });
   await page.setViewport(1440, 900);
   await page.eval(() => localStorage.removeItem('silinx.parts.library'));
   await page.openProject('CircPkg');
@@ -46,7 +47,8 @@ uiTest('#6394 part packages: the panel, placed and drawn, Part info; hostile fil
   // the panel: Project parts, its actions under its heading, each part its number and name, how it behaves
   assert.deepEqual(await rows(page, 'Project parts'), [
     [M3, 'MAJ3 High when two or more of its three inputs are high', 'MAJ3, by its truth table: click it, then the drawing (Esc: done)'],
-    [SN, 'SENSOR Part sensor', 'SENSOR, drawn only (not simulated): click it, then the drawing (Esc: done)']]);
+    [SN, 'SENSOR Part sensor', 'SENSOR, drawn only (not simulated): click it, then the drawing (Esc: done)'],
+    [TG, 'TGL1 Its output changes at each clock while T is high', 'TGL1, by its state machine: click it, then the drawing (Esc: done)']]);   // (#6394 phase 2)
   assert.deepEqual(await page.eval((ed) => [...document.querySelectorAll(`${ed} .circ-pkg-tools button`)].map((b) => b.textContent), ED), ['Import Part…', 'New Part…']);
   // on the canvas: the chip named by its number; the sensor's drawing an image of data:, over its body
   assert.deepEqual(await page.eval((ed) => [...document.querySelectorAll(`${ed} .circ-canvas .circ-ic-text`)].map((t) => t.textContent), ED), ['U1  MAJ3']);

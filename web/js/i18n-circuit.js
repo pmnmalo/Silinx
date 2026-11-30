@@ -83,6 +83,8 @@ export const CIRCUIT_PT = {
   'The part\'s package, as in its .silinx-part.json: its pins, its footprint, its behaviour (drawn only, or a truth table). It is checked when it is saved.': 'O pacote da peça, como no seu .silinx-part.json: os pinos, o footprint, o comportamento (só desenhada, ou uma tabela de verdade). É verificado ao guardar.',
   'Part package': 'Pacote da peça', 'Revision': 'Revisão',
   'Simulated by its truth table, in Try it and in the HDL.': 'Simulada pela sua tabela de verdade, no Experimentar e no HDL.',
+  'Simulated by its state machine, in Try it and in the HDL.': 'Simulada pela sua máquina de estados, no Experimentar e no HDL.',
+  'Simulated by its module of HDL, in Try it and in the HDL.': 'Simulada pelo seu módulo de HDL, no Experimentar e no HDL.',
   'Part info': 'Informação da peça', 'Chip': 'Circuito integrado', 'Family': 'Família', 'Package': 'Encapsulamento', 'Supply': 'Alimentação', 'Logic': 'Lógica',
   'Typical delay': 'Atraso típico', 'Open collector': 'Coletor aberto', 'An input left open': 'Uma entrada deixada no ar',
   'Reads 1 (a TTL input)': 'Lê 1 (uma entrada TTL)', 'Reads X (unknown): connect every CMOS input': 'Lê X (desconhecido): ligue todas as entradas CMOS',
@@ -374,6 +376,8 @@ export const CIRCUIT_PT_PATTERNS = [
   [/^(.+), as the (\d{4,5}): click it, then the drawing \(Esc: done\)$/, '$1, como o $2: clique nela e depois no desenho (Esc: terminar)'],
   // (a part package's, #6394)
   [/^(.+), by its truth table: click it, then the drawing \(Esc: done\)$/, '$1, pela sua tabela de verdade: clique nela e depois no desenho (Esc: terminar)'],
+  [/^(.+), by its state machine: click it, then the drawing \(Esc: done\)$/, '$1, pela sua máquina de estados: clique nela e depois no desenho (Esc: terminar)'],
+  [/^(.+), by its module of HDL: click it, then the drawing \(Esc: done\)$/, '$1, pelo seu módulo de HDL: clique nela e depois no desenho (Esc: terminar)'],
   [/^(.+): click it to copy it into the project and place it$/, '$1: clique nela para a copiar para o projeto e a colocar'],
   [/^The project has a part (\w+) already$/, 'O projeto já tem uma peça $1'],
   [/^Your library has a part (\w+) already$/, 'A sua biblioteca já tem uma peça $1'],

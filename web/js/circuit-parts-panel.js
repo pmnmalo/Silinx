@@ -199,12 +199,14 @@ const numbered = (value, f) => {
 // a project's KiCad part's function (#4495), its Portuguese
 const kicadFunction = (d) => { const f = kicadPartFunction(d); return { ...f, pt: f.silinx ? null : functionPt(f.text) }; };
 
+// (how a part package behaves, #6394)
+const PKG_HOW = { table: 'by its truth table', fsm: 'by its state machine', hdl: 'by its module of HDL' };
 // a row's name and tip: a library part's, or a project's KiCad part's (its part number and what it does, #4281)
 function rowOf(t) {
   const d = partDef(t), k = d.kicad;
   if (!k) return { name: d.chip ? `${t} ${d.title}` : d.title, tip: `${d.title}: click it, then the drawing (Esc: done)`, noI18n: false };
   // (a part package, #6394: by its truth table, or drawn only)
-  if (d.pkg) return { name: numbered(k.value, kicadFunction(d)), noI18n: true, tip: `${k.value}, ${d.pkg.behaviour === 'table' ? 'by its truth table' : 'drawn only (not simulated)'}: click it, then the drawing (Esc: done)` };
+  if (d.pkg) return { name: numbered(k.value, kicadFunction(d)), noI18n: true, tip: `${k.value}, ${PKG_HOW[d.pkg.behaviour] ?? 'drawn only (not simulated)'}: click it, then the drawing (Esc: done)` };
   return { name: numbered(k.value, kicadFunction(d)), noI18n: true,
     // (an LED, a switch, a button of the library's, #4349: its title)
     tip: d.behaves ? `${k.value}, as the ${d.kind === 'ic' ? d.behaves : `${PARTS[d.behaves].title} of the library`}: click it, then the drawing (Esc: done)` : d.kind === 'model' ? `${k.value}, by its module ${d.module}: click it, then the drawing (Esc: done)`
