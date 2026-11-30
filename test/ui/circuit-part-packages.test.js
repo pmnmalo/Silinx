@@ -100,17 +100,15 @@ uiTest('#6394 part packages: the panel, placed and drawn, Part info; hostile fil
   assert.equal(await readWs(env, 'CircPkg', 'parts/lamp.silinx-part.json'), JSON.parse(await page.eval(() => localStorage.getItem('silinx.parts.library'))).lamp);
   await page.key('Escape');
 
-  // New Part…: its JSON checked when saved, its reason beside it; then saved
+  // New Part… (#6394 phase 4): its id asked, the part made (an AND of two) and opened in the Part editor; the circuit's panel lists it
   await page.click(`${ED} .circ-new-part`);
   await page.waitDialog('New Part');
-  assert.match(await page.eval(() => document.querySelector('.dlg-overlay textarea[data-field=part-json]').value), /"id": "my_part"/);
-  await page.eval(() => { const a = document.querySelector('.dlg-overlay textarea[data-field=part-json]'); a.value = a.value.replace('"ttl"', '"ecl"'); });
-  await page.dialogButton('Save');
-  assert.equal(await page.eval(() => document.querySelector('.dlg-overlay [data-field=part-why]').textContent), 'Not saved: "family" is not one of ttl, cmos.');
-  await page.eval(() => { const a = document.querySelector('.dlg-overlay textarea[data-field=part-json]'); a.value = a.value.replace('"ecl"', '"cmos"'); });
-  await page.dialogButton('Save');
+  assert.equal(await page.eval(() => document.querySelector('.dlg-overlay [data-field=part-id]').value), 'my_part');
+  await page.dialogButton('Create');
   await page.waitNoDialog();
-  await page.waitConsole(/^parts\/my_part\.silinx-part\.json written: MY1, My part: a truth table of 2 input\(s\) and 1 output\(s\), its delay 10 ns$/m);
+  await page.waitConsole(/^parts\/my_part\.silinx-part\.json written: MY-PART, My part: a truth table of 2 input\(s\) and 1 output\(s\), its delay 10 ns$/m);
+  await page.waitFor(() => window.Silinx.active?.path === 'parts/my_part.silinx-part.json', [], { what: 'the Part editor' });
+  await page.eval(() => window.SilinxApp.openFile('src/pk.circ.json'));
   await page.waitFor((ed) => document.querySelector(`${ed} .circ-lib-part[data-part="parts/my_part.silinx-part.json"]`), [ED], { what: 'its row' });
 
   // its ⋮ menu: Edit Part…, Export Part…, Save to Your Library, Remove… (clicked as a user does: clear of an overlay scrollbar)

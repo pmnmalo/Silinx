@@ -44,6 +44,7 @@ const sampled = (tpl) => SAMPLES.some((s) => [0, 1].some((k) => { const x = fill
 // a template whose samples do not fit its translation (a closed set of values, a name's form): a real text of it
 const EXAMPLES = {
   // (part packages', #6394: a package's file, its id, its number)
+  "${path.split('/').pop()}: not saved: ${r}": 'maj3.silinx-part.json: not saved: "name" is not a text of 1 to 60 characters on one line',
   '${f.name} exported: the part ${p.part.id} (${p.part.number}).': 'maj3.silinx-part.json exported: the part maj3 (MAJ3).',
   '${type} removed.': 'parts/maj3.silinx-part.json removed.',
   'Remove ${type} from the project? A circuit that uses it will lack it.': 'Remove parts/maj3.silinx-part.json from the project? A circuit that uses it will lack it.',

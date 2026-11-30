@@ -129,30 +129,55 @@ async function partJsonDialog(title, text, editing = null) {
   return true;
 }
 
-/** New Part…'s starting text: a small part, a truth table's chip (an AND of two), its id not one of `taken`. */
-function partTemplate(taken = []) {
-  let id = 'my_part', n = 2;
-  while (taken.includes(id)) id = `my_part${n++}`;
-  return partFile(checkPartText(JSON.stringify({
-    format: 'silinx-part', version: 1, id, name: 'My part', number: 'MY1', footprint: 'DIP-8_W7.62mm', family: 'ttl',
-    pins: [{ n: 1, name: 'A', dir: 'in' }, { n: 2, name: 'B', dir: 'in' }, { n: 4, name: 'GND', dir: 'gnd' }, { n: 5, name: 'Y', dir: 'out' }, { n: 8, name: 'VCC', dir: 'vcc' }],
-    behaviour: { kind: 'table', delay: 10, inputs: ['A', 'B'], outputs: ['Y'], rows: [['11', '1'], ['0-', '0'], ['-0', '0']] },
-  }))).text;
+/** New Part… (#6394 phase 4): its id asked (the next my_part free by default), a small part (an AND of two,
+ *  core/part-edit.js newDraft) written into the project, then opened in the Part editor; true, or null. */
+async function newPartDialog() {
+  if (!S.project) return null;
+  let def = 'my_part', n = 2;
+  while (takenIds().includes(def)) def = `my_part${n++}`;
+  const id = h('input', { type: 'text', class: 'mono', 'data-field': 'part-id', value: def, spellcheck: 'false' });
+  const info = h('div', { class: 'hint', 'data-field': 'part-why', 'data-no-i18n': '', style: { minHeight: '16px', marginTop: '6px' } });
+  const ID = /^[a-z][a-z0-9]*(?:_[a-z0-9]+)*$/;
+  const check = () => {
+    const v = id.value.trim();
+    if (v.length < 2 || v.length > 32 || !ID.test(v)) { info.textContent = 'Its id: 2 to 32 lower-case letters, digits and single underscores, starting with a letter.'; return false; }
+    if (takenIds().includes(v)) { info.textContent = `The project has a part ${v} already.`; return false; }
+    return true;
+  };
+  const ok = await dialog({
+    title: 'New Part', width: 460,
+    body: h('div', {}, h('div', { class: 'hint' }, 'A new part with its own behaviour, in the project\'s parts/ folder: its id is its file\'s name. It opens in the Part editor.'),
+      h('label', { style: { display: 'block', marginTop: '8px' } }, h('span', {}, 'Id:'), ' ', id), info),
+    buttons: [{ label: 'Create', primary: true, value: true, validate: check }, { label: 'Cancel', value: null }],
+  });
+  if (!ok) return null;
+  const { newDraft } = await import('/core/part-edit.js');
+  const r = await write(JSON.stringify(newDraft(id.value.trim())));
+  if (r !== true) { say(`ERROR: The part was not made: ${r}.`, 'err'); return null; }
+  await (await import('./app.js')).openFile(`parts/${id.value.trim()}.silinx-part.json`);
+  return true;
 }
-
-/** New Part…: a part's package written from a small example, into the project. */
-const newPartDialog = () => (S.project ? partJsonDialog('New Part', partTemplate(takenIds())) : null);
 
 // a project's part package by its type (its path), checked again: the part and its text, or null (said)
 async function projectPart(type) {
   try { const text = await api.readFile(S.project.name, type); return { part: checkPartText(text), text }; } catch (e) { say(`ERROR: ${type}: ${e.message}`, 'err'); return null; }
 }
 
-/** Edit Part…: a project's part package's JSON, edited. */
+/** Edit Part… (#6394 phase 4): a project's part package opened in the Part editor. */
 async function editPartDialog(type) {
+  if (!S.project || !isPartPackageFile(type)) return null;
+  await (await import('./app.js')).openFile(type);
+  return true;
+}
+
+/** The Part editor's ⋮ ▸ Edit as JSON…: a project's part package's JSON, edited (its id kept); true once saved. */
+export async function editPartJson(type) {
   const p = S.project && await projectPart(type);
   return p ? partJsonDialog('Edit Part', partFile(p.part).text, p.part.id) : null;
 }
+
+/** A Part editor's draft saved (#6394 phase 4): checked as an import, written over its file; true, or the reason. */
+export const savePartDraft = (draft) => write(JSON.stringify(draft), { replace: true });
 
 /** Export Part…: a project's part package downloaded as <id>.silinx-part.json (written back from what passed). */
 async function exportPart(type) {
