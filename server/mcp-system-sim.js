@@ -11,7 +11,7 @@ import './rp2040-firmware.js';   // (a Pico's firmware read from the local serve
 import './esp32-spawn.js';   // (an ESP32's MicroPython in a Node Worker, #5495)
 import './zynq-ps-spawn.js';   // (a Zynq PS's program in a Node Worker, #4689)
 import { emulationBoards, withBoards, watchBoards, boardStates, setBoardInput } from '../core/system-emu.js';
-import { systemVcd } from '../core/system-waves.js';
+import { recordProcessors, systemVcd } from '../core/system-waves.js';
 import { ucfPort } from '../core/board-constraints.js';
 import { normalizeCircuit } from '../core/circuit.js';
 import { runningSystem, emulateNodesOf, runName, simulateSettingsOf, runTimeRefusal, SIMULATE_MS } from '../core/system-alone.js';
@@ -147,6 +147,8 @@ async function runReady(name, file, sys, { ready, emu, stimulus, set, type, cont
     if (!t) throw toolError(`type: no terminal '${id}' in the System`);
     t.send([...new TextEncoder().encode(String(text))]);
   }
+  // (a run that ends: its processors' pins recorded, each once in its waves, #6550)
+  recordProcessors(ready.sim, sys);
   const shown = controls ? await runControls(ready.sim, emu.boards, controls, ms * 1e9) : null;
   if (!controls) await runSteps(ready, steps, ms * 1e9);
   const rep = systemReport(ready);

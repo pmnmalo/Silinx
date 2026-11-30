@@ -26,4 +26,5 @@ export function setHeaderPin(sim, b, pin, value) {
   b.pinsIn ??= {};
   if (v == null) delete b.pinsIn[pin]; else b.pinsIn[pin] = v;
   sim.nodes.get(b.id).setPin(pin, v);
+  sim.hold?.(b.id, pin, v);   // (its wave in a Simulate run, #6550)
 }

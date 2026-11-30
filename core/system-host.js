@@ -13,7 +13,7 @@
 // Isomorphic ES module, no DOM.
 import { systemFromInputs, systemReport, loadEngines, disposeSystem } from './system-run.js';
 import { reportState } from './system-report-delta.js';
-import { systemWaves } from './system-waves.js';
+import { recordProcessors, systemWaves } from './system-waves.js';
 import { esp32Engines } from './system-sim-esp32.js';
 import { emulationBoards, withBoards, watchBoards, boardStates, setBoardInput } from './system-emu.js';
 import { setsControls, stimulusSteps, runSteps } from './system-stimulus.js';
@@ -33,6 +33,8 @@ export function hostSystemRun(port) {
       catch (e) { run = null; post({ type: 'failed', error: `its stimulus file: ${e.message}` }); return; }
       run = r; name = system.name; shown = 0; prev = {}; since = reportState();
       if (boards) watchBoards(r.sim, boards);
+      // (a Simulate run, which ends: its processors' pins recorded, each once in its waves, #6550; an Emulate run has no end)
+      if (!emulate) recordProcessors(r.sim, system);
       post({ type: 'ready', nodes: [...r.sim.nodes.keys()], wires: r.wires, terminals: [...r.terminals.keys()], engines: esp32Engines(r.sim),
         boards: boards && boards.map(b => (b.kind === 'circuit' ? { id: b.id, kind: b.kind, inputs: b.inputs, outputs: [] }
           : { id: b.id, kind: b.kind, board: b.kind === 'fpga' ? b.board.board.id : b.board.id, variant: b.board.variant?.id ?? null, inputs: b.inputs ?? [], outputs: b.outputs })) });

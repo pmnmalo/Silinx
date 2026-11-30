@@ -115,7 +115,9 @@ clock, the Arduino's firmware run by avr8js at 16 MHz, everything in a Web Worke
 - **the link inspector**: each wire of each link (a UART link is two: one each way) with its decoded bytes, their text
   and, on each byte, its time;
 - **a terminal** for each terminal node: what it received, and a line typed there sent with Enter;
-- **Waves**: the whole System's waves in the waveform viewer, a scope a node and one for the links.
+- **Waves**: the whole System's waves in the waveform viewer, a scope a node and one for the links. A processor's pins
+  are there each once, as they are on the board (what the program drives, else what reaches the pin: a button, a link,
+  the stimulus), its unlinked pins too, those its program drove (an Arduino alone shows its LED's D13).
 
 The nodes' warnings (an AVR's byte lost, a framing error) are in the console. The AI assistant does the same with the
 MCP server's `edit_system`, `check_system` and `simulate` (a System project's System; its waves written to
@@ -158,6 +160,7 @@ now); with the local server, **Program Node** of an Arduino whose board it does 
    `uno/hello.hex`) linked by `serial` to `fpga` (the `uart` module on a Basys2).
 2. **Try it**, then **Run 100 ms**. In the link inspector, `serial_uno` (the Arduino's TX to the FPGA's RX) shows
    `Hello from Arduino!` and `serial_fpga` (the FPGA's TX back) the same text: the FPGA echoes each byte.
-3. **Waves**: the Arduino's D1 and D0, the FPGA's rx and tx, and the two wires, over the 100 ms.
+3. **Waves**: the Arduino's pins (D0 and D1, and D8 to D13, the port B its program writes), the FPGA's rx and tx, and the
+   two wires, over the 100 ms.
 
 The firmware's source is `uno/hello.asm`: it sends its greeting, then shows each byte it receives on port B.

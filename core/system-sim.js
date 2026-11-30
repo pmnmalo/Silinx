@@ -34,7 +34,7 @@
 // The node contract (core/system-contract.js, #5485) is these adapters' run(t1, inputEvents): ContractNode puts one
 // behind it; a node of the contract only is put behind an adapter here (NodeEngine), and its lookahead bounds the
 // windows as a link's latency does (the links' lookahead by their protocols: core/system-links.js).
-import { NodeEngine } from './system-contract.js';
+import { NodeEngine, engineOf } from './system-contract.js';
 
 /** The wide quantum by default (ps): 100 µs. */
 export const WIDE = 100e6;
@@ -77,6 +77,8 @@ export class SystemSim {
     this.drivenBy = new Map();   // 'node.pin' (an input) -> its link
     this.outLinks = new Map();   // 'node.pin' (an output) -> its link
     this.watched = new Map();   // 'node.pin' (an output no link reads, watched: a board's LED) -> [t, value, …] (#5212)
+    this.recorded = new Map();   // 'node.pin' (a recorded node's output, #6550) -> [t, value, weak, …] (weak: a pull-up)
+    this.held = new Map();   // 'node.pin' (a recorded node's input set from outside: a header pin, a button, #6550) -> [t, value, …]
     this.now = 0;
     this.pending = [];           // the changes to deliver: { t, link, value }
     this.events = [];            // the system's own: { t, fn }
@@ -189,6 +191,25 @@ export class SystemSim {
     }
   }
 
+  /** Record every output of the node `node` (a Simulate run's processor, its pins in the waves, #6550: core/system-waves.js):
+   *  each change kept in `recorded` ('node.pin' -> [t, value, weak, …], from the value at the start), whole (a run that
+   *  ends: an Emulate run's, which has none, records nothing); weak: the node only pulls the pin up (its pulled()). */
+  record(node) {
+    const a = this.nodes.get(node);
+    if (!a) throw new Error(`no node '${node}'`);
+    const e = engineOf(a);
+    for (const p of a.outputs) this.recorded.set(`${node}.${p}`, [this.now, a.value(p), !!e.pulled?.(p)]);
+  }
+
+  /** A recorded node's input `pin` set from outside now (a board's header pin or button held, #6550: not through a link),
+   *  kept for its pin's wave; nothing for a node not recorded. */
+  hold(node, pin, value) {
+    if (!this.recorded.has(`${node}.${pin}`)) return;
+    const h = this.held.get(`${node}.${pin}`) ?? [];
+    h.push(this.now, value);
+    this.held.set(`${node}.${pin}`, h);
+  }
+
   // a node's output changes seen at the window's end T, to deliver at their time plus their link's lag (a watched
   // pin's kept at its time)
   route(name, changes, T) {
@@ -196,6 +217,8 @@ export class SystemSim {
       const l = this.outLinks.get(`${name}.${pin}`), value = v ?? l?.pull ?? null;
       const w = this.watched.get(`${name}.${pin}`);
       if (w && w.at(-1) !== value) w.push(t, value);
+      const r = this.recorded.get(`${name}.${pin}`);
+      if (r) r.push(t, v ?? null, !!engineOf(this.nodes.get(name)).pulled?.(pin));
       if (!l || value === l.level) continue;
       l.level = value;
       l.sent.push(t, value);
