@@ -18,9 +18,11 @@ import { S, app } from './app.js';
 import { dialog, h } from './ui.js';
 import { appLog } from './console.js';
 
-// the project's files, its System document's text, the paths its drawings generate
+// the project's files (the disk's, read now: the file tree of a project just changed may not show its System document
+// yet, #6446), its System document's text, the paths its drawings generate
 async function context() {
-  const files = (filesState.fileTree || []).filter(f => !/^build\//.test(f));
+  const tree = (await api.project(S.project.name).catch(() => null))?.fileTree ?? filesState.fileTree;
+  const files = (tree || []).filter(f => !/^build\//.test(f));
   const sys = files.find(isSystemFile);
   const texts = sys ? { [sys]: await api.readFile(S.project.name, sys).catch(() => '') } : {};
   return { files, texts, generated: Object.keys(designState.hdlToSch || {}) };
