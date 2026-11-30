@@ -82,6 +82,15 @@ export const CIRCUIT_PT = {
   'Pick a part package (.silinx-part.json): a part with its own behaviour, as data. It is checked, then copied.': 'Escolha um pacote de peça (.silinx-part.json): uma peça com o seu próprio comportamento, como dados. É verificado e depois copiado.',
   'The part\'s package, as in its .silinx-part.json: its pins, its footprint, its behaviour (drawn only, or a truth table). It is checked when it is saved.': 'O pacote da peça, como no seu .silinx-part.json: os pinos, o footprint, o comportamento (só desenhada, ou uma tabela de verdade). É verificado ao guardar.',
   'Part package': 'Pacote da peça', 'Revision': 'Revisão',
+  // the Part editor (#6394 phase 4)
+  'Identity': 'Identificação', 'Category': 'Categoria', 'More': 'Mais', 'Edit as JSON…': 'Editar como JSON…', 'Behaviour': 'Comportamento', 'Delay (ns)': 'Atraso (ns)', '+ Row': '+ Linha', 'Remove this row': 'Remover esta linha',
+  'Add a row: its inputs (0, 1, - for either), its outputs (0, 1)': 'Acrescentar uma linha: as suas entradas (0, 1, - para qualquer um), as suas saídas (0, 1)',
+  'Id:': 'Identificador:', 'Create': 'Criar', 'Drawn only': 'Só desenhada', 'Truth table': 'Tabela de verdade',
+  'Input and output': 'Entrada e saída', 'Supply (VCC)': 'Alimentação (VCC)', 'Ground (GND)': 'Massa (GND)', 'Passive': 'Passivo', 'Not connected': 'Não ligado',
+  'Its id: 2 to 32 lower-case letters, digits and single underscores, starting with a letter.': 'O seu identificador: 2 a 32 letras minúsculas, algarismos e sublinhados simples, a começar por uma letra.',
+  'A new part with its own behaviour, in the project\'s parts/ folder: its id is its file\'s name. It opens in the Part editor.': 'Uma peça nova, com o seu próprio comportamento, na pasta parts/ do projeto: o seu identificador é o nome do seu ficheiro. Abre no editor de peças.',
+  'Check the part: its pins, its footprint, its behaviour, as an import checks it': 'Verificar a peça: os seus pinos, o seu footprint, o seu comportamento, como a importação a verifica',
+  'The part\'s package as its .silinx-part.json holds it, to read or change as text': 'O pacote da peça tal como o seu .silinx-part.json o guarda, para ler ou mudar como texto',
   'Drawn: its LEDs, displays, switches, buttons, texts and potentiometers work in Try it; it has no other logic.': 'Desenhada: os seus LEDs, mostradores, interruptores, botões, textos e potenciómetros funcionam no Experimentar; não tem outra lógica.',
   'Simulated by its truth table, in Try it and in the HDL.': 'Simulada pela sua tabela de verdade, no Experimentar e no HDL.',
   'Simulated by its state machine, in Try it and in the HDL.': 'Simulada pela sua máquina de estados, no Experimentar e no HDL.',
@@ -376,6 +385,12 @@ export const CIRCUIT_PT_PATTERNS = [
   // a project's KiCad parts (#4281): their tips, what they behave as, a pinout
   [/^(.+), as the (\d{4,5}): click it, then the drawing \(Esc: done\)$/, '$1, como o $2: clique nela e depois no desenho (Esc: terminar)'],
   // (a part package's, #6394)
+  // (the Part editor, #6394 phase 4)
+  [/^Pin (\d+)$/, 'Pino $1'],
+  [/^The project has a part (\w+) already\.$/, 'O projeto já tem uma peça $1.'],
+  [/^The part was not made: (.+)\.$/s, 'A peça não foi criada: $1.'],
+  [/^(\w+\.silinx-part\.json): not saved: (.+)$/s, '$1: não guardada: $2'],
+  [/^(\d+) pin\(s\) · (\d+) input\(s\) · (\d+) output\(s\)(?: · (\d+) row\(s\))?$/, (m, p, i, o, r) => `${p} pino(s) · ${i} entrada(s) · ${o} saída(s)${r ? ` · ${r} linha(s)` : ''}`],
   [/^(.+), by its truth table: click it, then the drawing \(Esc: done\)$/, '$1, pela sua tabela de verdade: clique nela e depois no desenho (Esc: terminar)'],
   [/^(.+), by its state machine: click it, then the drawing \(Esc: done\)$/, '$1, pela sua máquina de estados: clique nela e depois no desenho (Esc: terminar)'],
   [/^(.+), by its module of HDL: click it, then the drawing \(Esc: done\)$/, '$1, pelo seu módulo de HDL: clique nela e depois no desenho (Esc: terminar)'],

@@ -143,8 +143,13 @@ the project's parts are read, a step that fails a warning, and its Part info say
 
 A project's packages are in its `parts/` folder (`parts/maj3.silinx-part.json`), beside its KiCad parts, and in the
 Parts panel's **Project parts**: **Import Part…** copies a package into the project or into your library, **New
-Part…** writes one from a small example (its JSON, checked when it is saved), and a part's **⋮** menu has **Edit
-Part…**, **Export Part…**, **Save to Your Library** and **Remove…**. **Your library** keeps parts outside the projects,
+Part…** makes one (its id asked: an AND of two to start from) and opens it in the **Part editor**, and a part's **⋮**
+menu has **Edit Part…**, **Export Part…**, **Save to Your Library** and **Remove…**. The Part editor (a package's file
+opened, or Edit Part…) draws its footprint and its pins: a click on a pin selects it, its name and direction in the
+Properties panel, with the part's identity (name, number, footprint, family, where it comes from) and its behaviour
+(drawn only, or a truth table whose rows are edited, its columns following the pins). **Check** says in the console
+what the part lacks; a part is saved only when it passes, as an import checks it. **⋮ ▸ Edit as JSON…** edits its
+text. **Your library** keeps parts outside the projects,
 for any of them: in the page, this browser's storage; for an AI assistant, the configuration folder
 (`~/.silinx/parts/`). A click on one of its parts copies it into the project and places it, so the project stays
 whole. A part's info says how it behaves, its package and its file's SHA-256. A package that does

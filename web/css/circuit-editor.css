@@ -389,3 +389,24 @@ html[data-theme="dark"] .circuit-editor .circ-sim-badge { color: var(--m-success
 .circuit-editor .circ-cable-hit { fill: none; stroke: transparent; stroke-width: 12; cursor: pointer; }
 .circuit-editor .circ-cable.circ-sel .circ-cable-hit { stroke: var(--asm-accent); stroke-opacity: .35; }
 .circuit-editor .circ-cable-label { font: 600 11px var(--mono, monospace); fill: var(--fg, #222); paint-order: stroke; stroke: var(--bg, #fff); stroke-width: 3px; }
+
+/* the Part editor (#6394 phase 4, web/js/part-editor.js): the footprint seen from above, its pins by their direction */
+.part-editor .asm-canvas-wrap { display: flex; align-items: center; justify-content: center; }
+.part-editor .part-canvas { max-width: 100%; max-height: 100%; }
+.part-editor .part-body { fill: #1b1b1b; stroke: var(--asm-border); }
+.part-editor .part-body.header { fill: #1f6b3a; }
+.part-editor .part-number { fill: #e8e8e8; font: bold 13px var(--mono); }
+.part-editor .part-pin { cursor: pointer; }
+.part-editor .part-pin circle { fill: #c9c9c9; stroke: #6f6f6f; stroke-width: 1.5; }
+.part-editor .part-pin.dir-in circle { fill: #4f8fe8; }
+.part-editor .part-pin.dir-out circle { fill: #e8894f; }
+.part-editor .part-pin.dir-vcc circle { fill: #e04a4a; }
+.part-editor .part-pin.dir-gnd circle { fill: #333; }
+.part-editor .part-pin.sel circle { stroke: var(--asm-accent); stroke-width: 3; }
+.part-editor .part-pin-n { fill: var(--asm-muted); font: 10px var(--mono); }
+.part-editor .part-pin-name { fill: var(--asm-fg); font: bold 11px var(--mono); }
+.part-editor .part-table { border-collapse: collapse; margin: 4px 0; width: 100%; }
+.part-editor .part-table th { text-align: left; font: 11px var(--mono); color: var(--asm-muted); padding: 2px 4px; }
+.part-editor .part-table td { padding: 1px 2px; }
+.part-editor .part-table input { width: 100%; box-sizing: border-box; }
+

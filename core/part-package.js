@@ -10,11 +10,13 @@
 // Nothing of the package is run: the model is Silinx's own table lookup, the HDL Silinx writes from 0s and 1s. Its
 // names, number and texts are only shown as texts. The circuit editor's Import Part… and the MCP's import_part write a
 // package into parts/ through importPartText, with the same checks and messages. Isomorphic module.
-import { checkPartText, partFile, PART_EXT, footprintOf, pinPortName, PartError } from './part-check.js';
-import { dip } from './circuit-ics.js';
+import { checkPartText, partFile, PART_EXT, pinPortName, PartError } from './part-check.js';
+import { pinPlaces, partWarnings } from './part-edit.js';
 import { gateFile } from './import-gate.js';
 import { logicCore, logicProblem, compileProblem } from './part-logic.js';
 import { bitsDef, runPartTests } from './part-bits.js';
+
+export { partWarnings };
 
 const FILE_RE = /^parts\/([a-z][a-z0-9_]*)\.silinx-part\.json$/;
 /** Whether a project's file is one of its part packages (parts/<id>.silinx-part.json). */
@@ -24,11 +26,6 @@ export const partPackagePath = (id) => `parts/${id}${PART_EXT}`;
 
 // ------------------------------------------------------------------ the places of its pins
 // (a DIP as the library's lie, pin 1 at the lower left; a pin header's pins along the breadboard, as a KiCad part's)
-function placesOf(footprint) {
-  const fp = footprintOf(footprint);
-  if (fp.kind === 'dip') return { at: dip(fp.pins, fp.rows), dip: fp.pins, count: fp.pins };
-  return { at: (k) => (fp.rows === 1 ? { dx: k - 1, dy: 0 } : { dx: Math.floor((k - 1) / 2), dy: -((k - 1) % 2) || 0 }), count: fp.pins };
-}
 
 // ------------------------------------------------------------------ a truth table's model and HDL
 const vecV = (ports) => (ports.length === 1 ? `i_${ports[0]}` : `slv${ports.length}'(${ports.map((p) => `i_${p}`).join(' & ')})`);
@@ -82,7 +79,7 @@ function originOf(path, part, sha256) {
 /** A checked part (core/part-check.js) as a part of the project's circuits, its type `path`: its description
  *  (setProjectParts'). `sha256`: its file's, for its info. */
 export function partDefOf(path, part, { sha256 = null } = {}) {
-  const { at, dip: d, count } = placesOf(part.footprint);
+  const { at, dip: d, count } = pinPlaces(part.footprint);
   const origin = originOf(path, part, sha256), title = part.name;
   // (its interactive bits, #6394 phase 3: lamps, inputs and sources, as the library's parts are made)
   const look = { ...(d ? { dip: d } : {}), ...(part.drawing ? { drawing: part.drawing } : {}), ...bitsDef(part) };
@@ -128,16 +125,6 @@ export function partSummary(part) {
   return `a truth table of ${t.inputs.length} input(s) and ${t.outputs.length} output(s), its delay ${t.delay} ns`;
 }
 
-/** What a checked part's reader warns of: an input pin its table reads not, a table's input that no row tells apart. */
-export function partWarnings(part) {
-  const t = part.behaviour, out = [];
-  if (t.kind !== 'table') return out;
-  for (const p of part.pins) if (p.dir === 'in' && !t.inputs.includes(p.name)) out.push(`its input pin ${p.n} (${p.name}) is not one of its table's inputs: it reads it not`);
-  t.inputs.forEach((x, k) => {
-    if (t.rows.every(([i]) => i[k] === '-')) out.push(`its table's input ${x} is - in every row: no output depends on it`);
-  });
-  return out;
-}
 
 const hex = (b) => [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, '0')).join('');
 /** A text's SHA-256, in hexadecimal. */
