@@ -1250,6 +1250,14 @@ The Board Emulator gets a **system** mode.
   were ever 0 or 1. An Emulate run, which has no end, records none. The stimulus file's `controls` hold a processor's
   free header pin (`{ "node": "uno", "control": "D2", "value": 1, "at_ns": 1000000 }`, 0, 1 or `"z"`, as the Board
   Emulator's click, #5885).
+- **A processor's variables and registers** (#6558): an assembly program's named data (an AVR's `.dseg` labels, a PIC24's
+  `.bss` ones, each its bytes to the next label) are waves of their own under the node's `vars` scope, of 8, 16 or 32
+  bits (a buffer over 4 bytes left out), each change kept at its instruction's time (the adapters' `watchVars`). Its
+  source is assembled again when the run is made and matched with the firmware it runs (`core/program-vars.js`): a source
+  edited since its Build, or a sketch's or C program's firmware, has none (their `.elf`'s symbols: a later issue). Its
+  registers are not waves (they change at almost every instruction): the Simulate view shows them when the run stops
+  (`Registers of uno at 1 ms`: an AVR's r0..r31, SREG, SP, PC; a PIC24's W0..W15, SR, PC), the MCP's simulate gives them
+  (`registers`).
 
 **Its core** (#5212, `core/system-emu.js`): each FPGA node's board is the Board Emulator's (`boardWiring`: its module's
 ports on its board's pins, the node's `pins`), each node its own engine in the scheduler. Its switches and buttons are

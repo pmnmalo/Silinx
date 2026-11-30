@@ -16,6 +16,7 @@ import { mcuBoard } from './system-doc.js';
 import { RUNTIME_NAMES } from './rp2040-firmware.js';
 import { relInNode } from './system-layout.js';
 import { isNodeFile } from './micropython-files.js';
+import { programVariables } from './program-vars.js';
 import { termsSince } from './system-report-delta.js';
 import { linkTraffic, usText, decodeSpi, spiWarnings, decodeI2c, i2cWarnings, wiredAnd } from './system-decode.js';
 import { regAccesses, accessText } from './regmap-decode.js';
@@ -75,6 +76,8 @@ export async function systemInputs(sys, { ports = {}, netlist, firmware, regmap 
   }
   for (const n of sys.nodes.filter(x => x.kind === 'mcu')) {
     try { fw[n.id] = { name: n.firmware, data: await firmware(n.firmware) }; } catch (e) { return { error: `${n.id}: its firmware ${n.firmware} cannot be read: ${e.message}` }; }
+    // (an assembly program's variables, its source's data labels: a Simulate run's waves, #6558)
+    if (nodeFiles && typeof fw[n.id].data === 'string') fw[n.id].vars = await programVariables(n, await nodeFiles(n.id), firmware, fw[n.id].data);
     // (a Python node's other files: CircuitPython's drive's, #5697; MicroPython's file system's, #6098)
     const mine = n.runtime === 'circuitpython' ? p => /\.(py|toml|txt|json|csv)$/i.test(p) && !/^build\//i.test(p) : mcuBoard(n.board)?.langs?.includes('micropython') ? isNodeFile : null;
     if (mine && nodeFiles) {
@@ -206,7 +209,9 @@ export function systemReport({ sim, wires, terminals, regmaps = {} }, { since = 
   for (const w of warnings) lines.push(`WARNING: ${w}`);
   for (const e of errors) if (!asserts.some(a => a.text === e)) lines.push(`ERROR: ${e}`);
   for (const a of asserts) lines.push(`${a.ok ? '' : 'ERROR: '}${a.text}`);
-  return { now: sim.now, traffic, spi, i2c, regs, terminals: term, circuits, ...(brokers.length ? { mqtt } : {}), warnings, errors, asserts, lines };
+  // (each processor's registers now, #6558: Simulate's when its run stops)
+  const registers = Object.fromEntries([...sim.nodes].map(([id, a]) => [id, engineOf(a)?.registers?.()]).filter(([, r]) => r));
+  return { now: sim.now, traffic, spi, i2c, regs, terminals: term, circuits, ...(brokers.length ? { mqtt } : {}), registers, warnings, errors, asserts, lines };
 }
 
 const hexByte = b => b.toString(16).toUpperCase().padStart(2, '0');

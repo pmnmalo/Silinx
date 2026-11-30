@@ -57,6 +57,8 @@ export class AvrNode {
     const b = mcuBoard(board);
     if (!b) throw new Error(`no microcontroller board '${board}'`);
     this.board = b;
+    this.vars = firmware?.vars ?? [];   // (its assembly program's variables, #6558: core/program-vars.js)
+    this.onVar = null;
     this.log = [];
     this.logN = 0;
     this.finished = null;
@@ -224,7 +226,33 @@ export class AvrNode {
   run(t) {
     const end = t / CYCLE_PS, cpu = this.cpu;
     if (this.finished) { cpu.cycles = Math.max(cpu.cycles, Math.floor(end)); return; }
+    if (this.onVar) { while (cpu.cycles < end) { avrInstruction(cpu); cpu.tick(); this.checkVars(); } return; }
     while (cpu.cycles < end) { avrInstruction(cpu); cpu.tick(); }
+  }
+
+  // a variable's value now: its bytes in the data memory, little-endian
+  varValue(v) { let x = 0; for (let k = v.size - 1; k >= 0; k--) x = x * 256 + this.cpu.data[v.addr + k]; return x; }
+
+  /** Its variables' changes from now on (a Simulate run's waves, #6558): `on(name, t, value)` each, from its value now. */
+  watchVars(on) {
+    this.varLast = this.vars.map(v => this.varValue(v));
+    this.vars.forEach((v, i) => on(v.name, this.now, this.varLast[i]));
+    this.onVar = on;
+  }
+
+  // its variables after an instruction: each that changed said at its time
+  checkVars() {
+    for (let i = 0; i < this.vars.length; i++) {
+      const x = this.varValue(this.vars[i]);
+      if (x !== this.varLast[i]) { this.varLast[i] = x; this.onVar(this.vars[i].name, this.time, x); }
+    }
+  }
+
+  /** Its registers now (#6558: Simulate's when the run stops): r0..r31, SREG, SP, PC (a word's address). */
+  registers() {
+    const d = this.cpu.data, out = {};
+    for (let i = 0; i < 32; i++) out[`r${i}`] = d[i];
+    return { ...out, SREG: d[0x5f], SP: d[0x5d] | (d[0x5e] << 8), PC: this.cpu.pc };
   }
 
   advanceTo(t) {

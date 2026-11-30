@@ -389,7 +389,7 @@ export function assemble(lines, { org = 0, symbols = {}, file = '' } = {}) {
   const linker = Object.fromEntries(Object.entries(regs).map(([k, v]) => [`_${k}`, v]));
   const fields = Object.fromEntries(Object.entries(FIELD_NAMES).map(([k, [v]]) => [k, v]));
   const base = { ...REGISTERS, ...BITS, ...SYMBOLS, ...linker, ...fields, ...own };
-  const env = { labels: {}, pass: 1 };
+  const env = { labels: {}, pass: 1, dataNames: new Set() };
   const where = {}, errors = [], warnings = [];
   const error = (line, message) => errors.push({ file, line, message });
   let words;
@@ -406,7 +406,7 @@ export function assemble(lines, { org = 0, symbols = {}, file = '' } = {}) {
       while ((m = /^([A-Za-z_.$][\w.$]*):\s*/.exec(s))) {
         if (env.pass === 1) {
           if (m[1] in where) error(i + 1, `the label '${m[1]}' is defined twice: at line ${where[m[1]]} and at line ${i + 1}`);
-          else { where[m[1]] = i + 1; env.labels[m[1]] = env.section === 'text' ? env.pc : env.dpc; }
+          else { where[m[1]] = i + 1; env.labels[m[1]] = env.section === 'text' ? env.pc : env.dpc; if (env.section !== 'text') env.dataNames.add(m[1]); }
         }
         s = s.slice(m[0].length);
       }
@@ -415,7 +415,10 @@ export function assemble(lines, { org = 0, symbols = {}, file = '' } = {}) {
     });
     if (env.pass === 2 && env.dpc > LINK.DATA_END + 1) error(src.length, `the data memory overflowed: .bss reaches 0x${env.dpc.toString(16)}, past 0x${LINK.DATA_END.toString(16)}`);
   }
-  return { words: Uint32Array.from(words), labels: env.labels, globals: [...env.globals], config: Object.fromEntries(env.config), errors, warnings, where };
+  // (the data memory's labels, each its bytes to the next one or to .bss's end: a debugger's variables)
+  const at0 = [...env.dataNames].map((n) => [n, env.labels[n]]).sort((a, b) => a[1] - b[1]);
+  const data = at0.map(([name, addr], i) => ({ name, addr, size: (i + 1 < at0.length ? at0[i + 1][1] : env.dpc) - addr })).filter((v) => v.size > 0);
+  return { words: Uint32Array.from(words), labels: env.labels, data, globals: [...env.globals], config: Object.fromEntries(env.config), errors, warnings, where };
 }
 
 /**
@@ -423,7 +426,8 @@ export function assemble(lines, { org = 0, symbols = {}, file = '' } = {}) {
  * code's start (0x200, after the vector table), the reset vector a GOTO __reset, each vector the address of its handler
  * (a .global __T1Interrupt…) or of __DefaultInterrupt (a RESET of the linker's, after the program, when the source
  * has none); an older source (no __reset: its own GOTO and vectors) from 0. Its configuration words (config). {
- * words (the flash's, from 0), hex (XC16's Intel HEX), labels, config, linked, errors, warnings }.
+ * words (the flash's, from 0), hex (XC16's Intel HEX), labels, data (its .bss labels: { name, addr, size } each, bytes),
+ * config, linked, errors, warnings }.
  */
 export function assembleProgram(lines, { file = '', symbols = {} } = {}) {
   const src = Array.isArray(lines) ? lines : String(lines).split('\n');
@@ -453,7 +457,7 @@ export function assembleProgram(lines, { file = '', symbols = {} } = {}) {
   let hex = writeHex(flash).replace(/:00000001FF\n$/, '');
   for (const [addr, v] of Object.entries(r.config).sort((a, b) => a[0] - b[0])) hex += writeHex([v], Number(addr)).replace(/:00000001FF\n$/, '');
   hex += ':00000001FF\n';
-  return { words: flash, hex: errors.length ? null : hex, labels: r.labels, config: r.config, linked: probe, errors, warnings };
+  return { words: flash, hex: errors.length ? null : hex, labels: r.labels, data: r.data, config: r.config, linked: probe, errors, warnings };
 }
 
 /** An error or a warning as a line of text: 'file:line: message' ('line N: message' with no file). */
