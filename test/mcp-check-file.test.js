@@ -1,7 +1,8 @@
 // check_syntax of one C or C++ source (#6130, server/mcp-check-file.js), as the interface's Check Syntax of that file: a
 // PIC24's XC16 program with <xc.h> (#6127), an Arduino's sketch (#6128) and a Zynq PS program (#6129) checked as their
 // processor's C, with no error and no warning, never by Silinx HLS; a processor's C's error and warning said; an FPGA's C
-// by Silinx HLS as before (its top function; <xc.h> refused); an HDL file or a missing one refused.
+// by Silinx HLS as before (its top function; <xc.h> refused); an HDL file or a missing one refused; an AVR's and a PIC24's
+// assembly program by its assembler (#6465), an Arduino's .S refused.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -66,4 +67,29 @@ test('#6130 an FPGA\'s C by Silinx HLS as before: its top function, <xc.h> refus
   assert.match(v.text, /file: a C or C\+\+ source .*not 'src\/isqrt_top\.vhd'; the HDL is checked with its design/);
   const m = await call('check_syntax', { project: 'hls', file: 'src/none.c' });
   assert.deepEqual([m.isError, /no file 'src\/none\.c' in the project 'hls'/.test(m.text)], [true, true]);
+});
+
+test('#6465 check_syntax of an AVR\'s and a PIC24\'s assembly program: their assembler\'s, clean; its errors and warning said', async () => {
+  await ok('new_project_from_example', { name: 'avrasm', example: 'uart-avr' });
+  const a = await ok('check_syntax', { project: 'avrasm', file: 'uno/hello.asm' });
+  assert.deepEqual([a.data.checker, a.data.ok, a.data.errors, a.data.warnings], ['AVR assembly', true, [], []]);
+  assert.deepEqual(a.text.split('\n'), ['Analyzing AVR assembly file "uno/hello.asm"', 'Process "Check Syntax" of uno/hello.asm completed successfully']);
+  await ok('write_file', { project: 'avrasm', path: 'uno/bad.asm', text: 'reset:\n  rjmp nowhere\n  .db 1, 2, 3\n' });
+  const b = await ok('check_syntax', { project: 'avrasm', file: 'uno/bad.asm' });
+  assert.deepEqual(b.text.split('\n'), ['Analyzing AVR assembly file "uno/bad.asm"',
+    'ERROR:SilinxAsm - "uno/bad.asm" Line 2: unknown name: nowhere',
+    'WARNING:SilinxAsm - "uno/bad.asm" Line 3: .db with an odd number of bytes (3): a 0 byte is added to fill its last word',
+    'Process "Check Syntax" of uno/bad.asm failed (1 error(s), 1 warning(s))']);
+  await ok('new_project_from_example', { name: 'picasm', example: 'blinky-pic24' });
+  const p = await ok('check_syntax', { project: 'picasm', file: 'pic/blinky.asm' });
+  assert.deepEqual([p.data.checker, p.data.ok, p.data.errors, p.data.warnings], ['PIC24 assembly', true, [], []]);
+  await ok('write_file', { project: 'picasm', path: 'pic/bad.s', text: '__reset:\n    frob W1\n' });
+  const q = await ok('check_syntax', { project: 'picasm', file: 'pic/bad.s' });
+  assert.deepEqual([q.data.ok, q.data.errors.length, q.data.warnings.map(d => d.message)], [false, 1, ['__reset is not .global: XC16\'s linker would not see the entry']]);
+  assert.match(q.data.errors[0].message, /^no instruction FROB/);
+  // (an Arduino's .S is avr-gcc's: not one Silinx checks)
+  await ok('write_file', { project: 'avrasm', path: 'uno/isr.S', text: '.global x\n' });
+  const s = await call('check_syntax', { project: 'avrasm', file: 'uno/isr.S' });
+  assert.equal(s.isError, true);
+  assert.match(s.text, /or an AVR's or a PIC24's assembly program, not 'uno\/isr\.S'/);
 });

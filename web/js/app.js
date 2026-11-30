@@ -552,6 +552,8 @@ export async function openFile(path, line, col, { task } = {}) {
     // (the editor, CodeMirror, loaded when a text file is first opened, not at the page's start: #5093)
     const { createEditor, viewMenu } = await import('./editor.js');
     if (S.project?.name !== pj) return;   // another project opened during the read (or the editor's load): not its file (#1231)
+    // (an AVR's or a PIC24's assembly: checked as it is typed, by its assembler, core/asm-check.js, #6465)
+    const asmAt = cpuOfFile(path), asmCheck = /\.(asm|s)$/i.test(path) && asmAt ? await import('/core/asm-check.js') : null, asm = asmCheck?.asmOf(path, asmAt) ?? null;
     const cpu = cpuOf(path), lang = /\.(vhd|vhdl)$/i.test(path) ? 'vhdl' : /\.(v|vh|sv)$/i.test(path) ? 'verilog' : /\.ucf$/i.test(path) ? 'ucf' : isC(path) || cpu ? 'c' : 'text';   // (c: Silinx HLS, #1524; C++ too, #1590; a processor's C, its own checks, #6127)
     doc = openDoc({
       id, path, task, title: path.split('/').pop(), tooltip: path, icon: lang === 'ucf' ? 'ucf' : (await import('./file-kind-icons.js')).fileKind(path).icon,   // (its kind's, #6126)
@@ -567,7 +569,7 @@ export async function openFile(path, line, col, { task } = {}) {
           h('button', { class: 'tb-btn', title: 'Find (Ctrl+F)', html: icons.find, onclick: () => d.editor.exec('findToggle') }),   // (again: closed, #1328)
           snippetsFor(lang, path) && lang !== 'ucf' && !cpu ? tplBtn : null,   // (C / C++ too, #1855; HLS's: not a processor's)
           ...(lang === 'c' && !cpu ? cRunButtons(path) : []),   // (C Simulation, C/RTL Co-simulation: #1528; HLS's)
-          (lang === 'vhdl' || lang === 'verilog' || lang === 'ucf' || lang === 'c' || isLabFile(path)) ? h('button', { class: 'btn', style: { minWidth: '0' }, title: 'Check Syntax of this file',   // (a guided lab's: #3179)
+          (lang === 'vhdl' || lang === 'verilog' || lang === 'ucf' || lang === 'c' || asm || isLabFile(path)) ? h('button', { class: 'btn', style: { minWidth: '0' }, title: 'Check Syntax of this file',   // (a guided lab's: #3179)
             onclick: () => (lang === 'ucf' ? checkUcfFile(path) : isLabFile(path) ? import('./lab-view.js').then(m => m.checkLabFile(path)) : checkFileSyntax(path)) }, h('span', { class: 'ico-inline', html: icons.ok }), ' Check Syntax') : null,
           syncBanner(path), followNotice(path), phone);
         if (lang === 'vhdl' || lang === 'verilog' || lang === 'c') editing.push(tplBtn);
@@ -583,7 +585,7 @@ export async function openFile(path, line, col, { task } = {}) {
         const host = h('div', { class: 'editor-host' });
         el.append(bar, host);
         d.editor = createEditor(host, {
-          text, lang, path, cpu: cpuOfFile(path), readOnly: generated(), check: cpu ? (t) => cpuDiagnostics(path, t, cpu) : null,   // (cpu: its processor's, its assembly's language, #6407)
+          text, lang, path, cpu: cpuOfFile(path), readOnly: generated(), check: cpu ? (t) => cpuDiagnostics(path, t, cpu) : asm ? (t) => asmCheck.checkAsm(t, path, asm) : null,   // (cpu: its processor's, its assembly's language, #6407)
           project: () => ({ modules: designState.modules }),
           onChange: (info) => { setDirty(d, !d.editor.isClean(), info); if (lang === 'ucf') liveUcf(); else if (lang === 'vhdl' || lang === 'verilog') liveHdl(); },
           onSave: () => flushDoc(d),
