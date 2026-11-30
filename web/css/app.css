@@ -372,6 +372,11 @@ html[data-ui] .menu-popup .mi:has(> .sc > .collab-roles):hover { background: non
 .xl-hint-kind.k-type { background: #16a085; } .xl-hint-kind.k-function, .xl-hint-kind.k-task { background: #c0392b; }
 .xl-hint-kind.k-module { background: #27ae60; } .xl-hint-kind.k-keyword { background: #34495e; } .xl-hint-kind.k-snippet { background: #e67e22; }
 .xl-hint-kind.k-system { background: #8e44ad; }
+/* (the other languages' words, web/js/editor-words.js, #6488) */
+.editor-host .xl-editor .cm-tooltip.cm-tooltip-hover { background: var(--menu-bg); color: var(--fg); border: 1px solid var(--border); border-radius: 3px; }
+.editor-host .xl-editor .xl-word-tip { padding: 2px 6px; font: 12px var(--mono); }
+.xl-hint-kind.k-instruction { background: #34495e; } .xl-hint-kind.k-directive { background: #7f8c8d; } .xl-hint-kind.k-register { background: #2b6fd1; }
+.xl-hint-kind.k-bit { background: #5a8fd6; } .xl-hint-kind.k-vector { background: #c0392b; }
 .editor-host .xl-editor .cm-completionLabel { flex: none; }
 .editor-host .xl-editor .cm-completionDetail { color: #888; font-size: 11px; font-style: normal; margin-left: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .editor-host .xl-editor li[aria-selected] .cm-completionDetail { color: #dde; }

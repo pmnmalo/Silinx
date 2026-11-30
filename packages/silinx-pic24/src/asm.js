@@ -299,6 +299,8 @@ const TABLE = {
     'NOP', 'NOPR', 'RESET', 'CLRWDT', 'BOOTSWP', 'PWRSAV'].map((m) => [m, flow])),
   ...Object.fromEntries(['SE', 'ZE', 'FBCL', 'FF1L', 'FF1R', 'SWAP', 'EXCH', 'DAW', 'TBLRDL', 'TBLRDH', 'TBLWTL', 'TBLWTH', 'MUL', 'DIV'].map((m) => [m, misc])),
 };
+/** The mnemonics the assembler knows (upper case, as xc16-as takes them in any case), for an editor's completion (#6488). */
+export const MNEMONICS = Object.keys(TABLE).sort();
 
 function split(rest) {
   const out = [];
