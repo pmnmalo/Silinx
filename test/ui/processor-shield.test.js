@@ -1,4 +1,5 @@
-// UI: a processor board's shield (#5898, web/js/processor-shield-ui.js, core/processor-shield.js): a Pico's Board project's
+// UI: a processor board's shield (#5898; a new Board project's starts on its bench, which Add Bench completes: its
+// half breadboard and supply around its board, bench/bench.circ.json, #6539, web/js/processor-shield-ui.js, core/processor-shield.js): a Pico's Board project's
 // board row offers Add Bench (#6322: Add Shield before); run, its circuit written and opened in the Circuit editor, the Pico drawn on it, the line in
 // the console; an Arduino's board row's menu offers it too (#6423: the Silinx interface's way, its Processes pane not
 // shown), Portuguese; the Design pane's top row the shield's Bench, the board and its program under it (#6314); Add Bench gone;
@@ -34,8 +35,8 @@ uiTest('#5898 #6322 a Pico\'s Board project: Add Bench, its circuit opened with 
   await boardRow(page, 'pico', 'Add Bench');
   assert.deepEqual(await procs(page), ['Program Node', 'Add Bench', 'Simulate Node', 'Emulate Node']);   // (no View/Edit System, #6322)
   await page.treeRow('#procs', 'Add Bench', { exact: true, dbl: true });
-  await page.waitFor(() => [...document.querySelectorAll('.tab, .doc-tab')].some(t => /shield\.circ\.json/.test(t.textContent)), [], { what: 'the shield open' });
-  await page.waitConsole(/PicoS: a bench for its Raspberry Pi Pico, shield\/shield\.circ\.json: place parts and shields on it and wire them to the board's pins; Emulate Node runs the board with it\./);
+  await page.waitFor(() => [...document.querySelectorAll('.tab, .doc-tab')].some(t => /bench\.circ\.json/.test(t.textContent)), [], { what: 'the shield open' });
+  await page.waitConsole(/PicoS: a bench for its Raspberry Pi Pico, bench\/bench\.circ\.json: place parts and shields on it and wire them to the board's pins; Emulate Node runs the board with it\./);
   // (the Pico drawn as a part of the circuit: its silkscreen)
   await page.waitFor(() => [...document.querySelectorAll('.circ-board-art text')].some(t => t.textContent === 'Raspberry Pi Pico'), [], { what: 'the Pico drawn' });
   await page.waitFor(() => [...document.querySelectorAll('#hier .row .lbl')].some(e => e.textContent === 'Bench'), [], { what: 'the shield\'s Bench' });
@@ -52,7 +53,7 @@ uiTest('#5898 #6322 a Pico\'s Board project: Add Bench, its circuit opened with 
   await boardRow(page, 'pico', 'Emulate Node');
   // (Emulate Node: the board with its shield, the circuit drawn in the System Emulator)
   await page.treeRow('#procs', 'Emulate Node', { exact: true, dbl: true });
-  await page.waitFor(() => !!document.querySelector('.sys-emu-circuit[data-node="shield"]'), [], { what: 'the shield emulated', timeout: 60000 });
+  await page.waitFor(() => !!document.querySelector('.sys-emu-circuit[data-node="bench"]'), [], { what: 'the shield emulated', timeout: 60000 });
   assert.deepEqual(await warnings(page), []);
 });
 
@@ -79,8 +80,8 @@ uiTest('#6423 an Arduino\'s new Board project: its board row\'s menu offers Add 
   } finally { await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en')); }
   await rowMenu(page, 'uno');
   await page.click('body > .menu-popup .mi', { text: 'Add Bench' });
-  await page.waitFor(() => [...document.querySelectorAll('.tab, .doc-tab')].some(t => /shield\.circ\.json/.test(t.textContent)), [], { what: 'the shield open' });
-  await page.waitConsole(/UnoMenu: a bench for its Arduino Uno, shield\/shield\.circ\.json: place parts and shields on it and wire them to the board's pins; Emulate Node runs the board with it\./);
+  await page.waitFor(() => [...document.querySelectorAll('.tab, .doc-tab')].some(t => /bench\.circ\.json/.test(t.textContent)), [], { what: 'the shield open' });
+  await page.waitConsole(/UnoMenu: a bench for its Arduino Uno, bench\/bench\.circ\.json: place parts and shields on it and wire them to the board's pins; Emulate Node runs the board with it\./);
   await page.waitFor(() => [...document.querySelectorAll('#hier .row .lbl')].some(e => e.textContent === 'Bench'), [], { what: 'the Bench' });
   // (no second one)
   assert.deepEqual(await rowMenu(page, 'uno'), ['Design Summary/Reports', 'Add Source…']);
@@ -101,10 +102,10 @@ uiTest('#5898 #6322 #6466 in Portuguese: an Arduino\'s Add Bench (Criar Bancada)
     await made(page, 'UnoPt', 'arduino-uno');
     await boardRow(page, 'uno', 'Criar Bancada');
     await page.treeRow('#procs', 'Criar Bancada', { exact: true, dbl: true });
-    await page.waitFor(() => /UnoPt: uma bancada para a sua Arduino Uno, shield\/shield\.circ\.json: coloque peças e shields nela e ligue-os aos pinos da placa; o Emular o Nó corre a placa com ela\./.test(window.__console()), [], { what: 'its line' });
+    await page.waitFor(() => /UnoPt: uma bancada para a sua Arduino Uno, bench\/bench\.circ\.json: coloque peças e shields nela e ligue-os aos pinos da placa; o Emular o Nó corre a placa com ela\./.test(window.__console()), [], { what: 'its line' });
     // (its circuit opened; the Bench the top row, the board under it, #6466: Bancada, never Montagem)
-    const shieldTabs = () => page.eval(() => [...document.querySelectorAll('.tab, .doc-tab')].filter(t => /shield\.circ\.json/.test(t.textContent)).length);
-    await page.waitFor(() => [...document.querySelectorAll('.tab, .doc-tab')].some(t => /shield\.circ\.json/.test(t.textContent)), [], { what: 'the bench open' });
+    const shieldTabs = () => page.eval(() => [...document.querySelectorAll('.tab, .doc-tab')].filter(t => /bench\.circ\.json/.test(t.textContent)).length);
+    await page.waitFor(() => [...document.querySelectorAll('.tab, .doc-tab')].some(t => /bench\.circ\.json/.test(t.textContent)), [], { what: 'the bench open' });
     await page.waitFor(() => [...document.querySelectorAll('#hier .row .lbl')].some(e => e.textContent === 'Bancada'), [], { what: 'the Bancada row' });
     assert.deepEqual((await rows(page)).slice(0, 3), ['UnoPt', 'Bancada', 'uno']);
     assert.ok(!(await rows(page)).some(r => /Montagem|Assembly/.test(r)));
@@ -131,6 +132,6 @@ uiTest('#6322 the Emulate page\'s Emulate Node of a board with its bench: the bo
   await page.click('#task-switch .task-btn[data-task="emu"]');
   await page.waitFor(() => [...document.querySelectorAll('.row')].some(r => r.querySelector('.lbl')?.textContent.trim() === 'pico (Raspberry Pi Pico)'), [], { what: 'the Emulate page' });
   await page.eval(() => { const node = [...document.querySelectorAll('li')].find(li => li.querySelector(':scope > .row .lbl')?.textContent.trim() === 'pico (Raspberry Pi Pico)'); node.querySelector(':scope > ul .row').dispatchEvent(new MouseEvent('dblclick', { bubbles: true })); });
-  await page.waitConsole(/Emulate System: pico, shield ready, 2 board\(s\)\./, { timeout: 60000 });
+  await page.waitFor(() => !!document.querySelector('.sys-emu-circuit[data-node="bench"]'), [], { what: 'the bench emulated', timeout: 60000 });
   assert.deepEqual(await warnings(page), []);
 });

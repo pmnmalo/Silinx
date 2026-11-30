@@ -6,13 +6,16 @@ import { S, app } from './app.js';
 import { api } from './api.js';
 import { appLog, commandError } from './console.js';
 import { shownSystem } from './design-system.js';
-import { addShield, shieldOf, shieldText, shieldable } from '/core/processor-shield.js';
+import { addShield, bareBench, shieldOf, shieldText, shieldable } from '/core/processor-shield.js';
+import { designState } from './state-design.js';
 import { processorBoardOf } from '/core/processor-board.js';
 
-/** Whether the board's row (its node `id`) offers Add Bench: a processor board's Board project's board, with none. */
+/** Whether the board's row (its node `id`) offers Add Bench: a processor board's Board project's board, with none, or on
+ *  a bench that holds it alone (#6539: completed). */
 export function canAddShield(id) {
-  const board = processorBoardOf(S.project), sys = shownSystem()?.system;
-  return !!board && shieldable(board) && !!sys && !shieldOf(sys) && sys.nodes.some(n => n.id === id && n.kind === 'mcu');
+  const board = processorBoardOf(S.project), s = shownSystem(), sys = s?.system;
+  const bare = sys && bareBench(sys, { path: s.file, text: designState.viewTexts?.[s.file] });
+  return !!board && shieldable(board) && !!sys && (!shieldOf(sys) || !!bare) && sys.nodes.some(n => n.id === id && n.kind === 'mcu');
 }
 
 /** Add Bench: its circuit and the System written, the project read again, the circuit opened. */

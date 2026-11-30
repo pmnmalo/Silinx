@@ -107,16 +107,17 @@ export const SYSTEM_TOOLS = [
       delete_folders: { type: 'boolean' } }, required: ['project', 'file', 'edits'], additionalProperties: false },
     annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: false },
     async run({ project: name, file, edits, delete_folders: deleteFolders = false }) {
-      // (a bench-only project's System is its bench's, #6433: its nodes are its parts, edited there)
-      if (!isSystemFile(file) && isSystemSource(file)) throw toolError(`${file}: ${BENCH_ONLY_EDIT}`);
+      // (a processor board's bench, #5898, #6322, #6466: its circuit written, the System's circuit node added;
+      // core/processor-shield.js; add_assembly and add_shield its deprecated names, said)
+      const asm = Array.isArray(edits) ? edits.find(e => e?.action === 'add_bench' || BENCH_ALIASES.includes(e?.action))?.action : undefined;
+      // (a bench-only project's System is its bench's, #6433: its nodes are its parts, edited there; its bench holding its
+      // board alone completed by add_bench, #6539)
+      if (!asm && !isSystemFile(file) && isSystemSource(file)) throw toolError(`${file}: ${BENCH_ONLY_EDIT}`);
       let { system, text: read, file: at } = await readSystemFile(name, file);
       if (at !== file) throw toolError(`${at}: ${BENCH_ONLY_EDIT}`);   // (its document migrated onto its bench, #6477)
       const profile = systemRuleProfile(await readProject(name));   // (a node kind its profile does not allow refused, #5910)
       const before = system, renames = [];
       if (!Array.isArray(edits) || !edits.length) throw toolError('edits: a list of { action, … }');
-      // (a processor board's bench, #5898, #6322, #6466: its circuit written, the System's circuit node added;
-      // core/processor-shield.js; add_assembly and add_shield its deprecated names, said)
-      const asm = edits.find(e => e?.action === 'add_bench' || BENCH_ALIASES.includes(e?.action))?.action;
       if (asm) {
         if (edits.length > 1) throw toolError(`${asm}: an edit alone (nothing written)`);
         const said = await (await import('./mcp-processor.js')).addShieldTo(name, file, asm);

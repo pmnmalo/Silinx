@@ -4,7 +4,7 @@
 // their 40 pins, their supply pins. A Pico and an ESP32 on a shield, run with the MCP server as Emulate Node runs them: a
 // switch read by the program, an LED lit by it (the System's check of a circuit took an Arduino's part only before);
 // edit_system's add_bench (#6466; add_assembly and add_shield its deprecated names, warned); the mode changes keep the
-// shield. No warning but the deprecations'.
+// shield. A bench-only Board project's bench holding its board alone (#6539): completed by Add Bench, not refused. No warning but the deprecations'.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -12,10 +12,10 @@ import os from 'node:os';
 import path from 'node:path';
 import { scratchEnv } from './server-helpers.js';
 import { unlabelled } from './mcp-label.js';
-import { addShield, shieldOf, shieldRefusal, shieldable, shieldText, withShield, SHIELD_PATH } from '../core/processor-shield.js';
+import { addShield, bareBench, shieldOf, shieldRefusal, shieldable, shieldText, withShield, SHIELD_PATH } from '../core/processor-shield.js';
 import { processorProject } from '../core/processor-board.js';
 import { newProjectJson } from '../core/project-defaults.js';
-import { readSystem } from '../core/system-doc.js';
+import { readSystem, systemFileText, BENCH_PATH } from '../core/system-doc.js';
 import { checkSystem } from '../core/system-check.js';
 import { partDef } from '../core/circuit-parts.js';
 import { circuitNodePins } from '../core/system-circuit.js';
@@ -105,6 +105,57 @@ const run = async (name, on) => {
   assert.deepEqual([r.data.warnings, r.data.errors], [[], []], r.text);
   return [r.data.boards.shield.inputs, r.data.boards.shield.leds];
 };
+
+// a new Board project of `board` moved onto its bench (#6494: a bench-only project, its System its bench's), its board alone
+// on it: { pj, sys ({ path, text }: the bench) }
+const onBench = board => { const { pj, sys } = fresh(board); return { pj, sys: { path: BENCH_PATH, text: systemFileText(BENCH_PATH, readSystem(sys.text).system) } }; };
+
+test('#6539 a bench-only Board project\'s bench holding its board alone: Add Bench completes it (its breadboard and supply, the board below, its node\'s settings kept); then refused', () => {
+  for (const board of ['arduino-uno', 'pico', 'esp32-devkitc']) {
+    const { pj, sys } = onBench(board), before = readSystem(sys.text, { path: BENCH_PATH }).system;
+    assert.ok(bareBench(before, sys), board);
+    assert.equal(shieldRefusal(pj, before, bareBench(before, sys)), null, board);
+    const r = addShield(pj, sys);
+    assert.equal(r.error, undefined, `${board}: ${r.error}`);
+    // (one file, the bench: no System document written over it)
+    assert.deepEqual(r.writes.map(w => w.path), [BENCH_PATH], board);
+    assert.deepEqual([r.node, r.circuit], [before.nodes.find(n => n.kind === 'mcu').id, BENCH_PATH], board);
+    const m = JSON.parse(r.writes[0].text), was = JSON.parse(sys.text);
+    assert.deepEqual(m.parts.map(p => p.type), ['breadboard-half', 'supply', board], board);
+    assert.equal(m.wires.length, 4, board);
+    // (the board's part as it was, below the breadboard; the bench's own fields kept)
+    const { x, y, ...rest } = m.parts[2], { x: x0, y: y0, ...rest0 } = was.parts[0];
+    assert.deepEqual([rest, x, y], [rest0, 0, Math.ceil(17 - partDef(board).size.y0)], board);
+    assert.deepEqual(Object.keys(m), Object.keys(was), board);
+    // (its System the same nodes, the board's settings kept; their places the parts', moved)
+    const after = readSystem(r.writes[0].text, { path: BENCH_PATH }).system, place = ns => ns.map(({ x, y, ...n }) => n);
+    assert.deepEqual(place(after.nodes), place(before.nodes), board);
+    assert.equal(bareBench(after, r.writes[0]), null, board);
+    assert.deepEqual(addShield(pj, r.writes[0]), { error: `t has a bench already: ${BENCH_PATH}` }, board);
+  }
+  // (a bench with something else on it, or a System document: not bare)
+  const { pj, sys } = onBench('pico'), m = JSON.parse(sys.text);
+  const more = { path: BENCH_PATH, text: JSON.stringify({ ...m, parts: [...m.parts, { id: 'D1', type: 'led', x: 2, y: 2 }] }) };
+  assert.equal(bareBench(readSystem(more.text, { path: BENCH_PATH }).system, more), null);
+  assert.deepEqual(addShield(pj, more), { error: `t has a bench already: ${BENCH_PATH}` });
+  const doc = fresh('pico').sys;
+  assert.equal(bareBench(readSystem(doc.text).system, doc), null);
+  assert.equal(bareBench({ nodes: [] }, { path: BENCH_PATH, text: '{' }), null);
+});
+
+test('#6539 edit_system\'s add_bench on a bench-only Board project (its board alone on its bench): its bench completed, the one file; a second refused', async () => {
+  await ok('new_project', { name: 'bo', board: 'arduino-uno' });
+  // (moved onto its bench as the interface moves it when it opens, #6494: its System document gone)
+  const doc = await P.readFile('bo', 'bo.sys.json');
+  await P.writeFile('bo', BENCH_PATH, systemFileText(BENCH_PATH, readSystem(doc).system));
+  await P.deleteFile('bo', 'bo.sys.json');
+  const r = await ok('edit_system', { project: 'bo', file: BENCH_PATH, edits: [{ action: 'add_bench' }] });
+  assert.ok(lines(r.text).includes('bo: a bench for its Arduino Uno, bench/bench.circ.json: place parts and shields on it and wire them to the board\'s pins; Emulate Node runs the board with it.'), r.text);
+  assert.deepEqual(JSON.parse(await P.readFile('bo', BENCH_PATH)).parts.map(p => p.type), ['breadboard-half', 'supply', 'arduino-uno']);
+  assert.deepEqual((await P.fileTree('bo')).filter(f => /\.(sys|circ)\.json$/.test(f)), [BENCH_PATH]);
+  const again = await call('edit_system', { project: 'bo', file: BENCH_PATH, edits: [{ action: 'add_bench' }] });
+  assert.deepEqual([again.isError, lines(again.text)[0]], [true, `edit_system: add_bench: bo has a bench already: ${BENCH_PATH} (nothing written)`]);
+});
 
 test('#5898 a Pico on its shield (MicroPython on its own firmware): the switch on GP6 read, GP7 lighting the LED; checked, no warning', async () => {
   const s = await wired('pk', 'pico', 'GP6', 'GP7', 'from machine import Pin\nimport time\nb = Pin(6, Pin.IN)\nled = Pin(7, Pin.OUT)\nwhile True:\n    led.value(b.value())\n    time.sleep_ms(1)\n');
