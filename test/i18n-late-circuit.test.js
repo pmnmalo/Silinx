@@ -1,0 +1,35 @@
+// Silinx - Copyright 2026 Pedro Maló - AGPL-3.0-only
+// The circuit editor's dictionary loaded after start-up (#6596: the start-up's budget, #5093): web/js/i18n.js imports
+// it only in lateDictionaries, and merges it where it was (#3897's place among the editors' dictionaries): its labels but
+// those translated before its turn (the FSM's, the Petri net's, the System's win), its patterns behind those of the
+// dictionaries after it and ahead of those before it.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+
+Object.defineProperty(globalThis, 'localStorage', { value: { getItem: (k) => (k === 'silinx.lang' ? 'pt' : null), setItem() {}, removeItem() {} }, configurable: true, writable: true });
+const I = await import('../web/js/i18n.js');
+const { CIRCUIT_PT, CIRCUIT_PT_PATTERNS } = await import('../web/js/i18n-circuit.js');
+const { SYSTEM_PT_PATTERNS } = await import('../web/js/i18n-system.js');
+const { SYMBOL_PT_PATTERNS } = await import('../web/js/i18n-symbol.js');
+
+test('#6596 the circuit editor\'s dictionary is no start-up import of i18n.js: loaded by lateDictionaries', () => {
+  const src = fs.readFileSync(new URL('../web/js/i18n.js', import.meta.url), 'utf8');
+  assert.equal(/^import .* from '\.\/i18n-circuit\.js';$/m.test(src), false);
+  assert.match(src, /import\('\.\/i18n-circuit\.js'\)/);
+});
+
+test('#6596 merged where it was: its labels, its patterns after the Symbol Editor\'s and before the System editor\'s', async () => {
+  await I.lateDictionaries;
+  const PT = I.LOCALES.pt;
+  assert.equal(I.t('Components'), 'Componentes');
+  assert.equal(I.t('3 component(s) · 1 link(s)'), '3 componente(s) · 1 ligação(ões)');
+  const at = (re) => PT.patterns.findIndex(([r]) => String(r) === String(re));
+  const c0 = at(CIRCUIT_PT_PATTERNS[0][0]), cN = at(CIRCUIT_PT_PATTERNS.at(-1)[0]);
+  assert.ok(c0 >= 0 && cN === c0 + CIRCUIT_PT_PATTERNS.length - 1, 'its patterns together, in their order');
+  assert.ok(at(SYMBOL_PT_PATTERNS.at(-1)[0]) < c0, 'behind the Symbol Editor\'s (after it)');
+  assert.ok(at(SYSTEM_PT_PATTERNS[0][0]) > cN, 'ahead of the System editor\'s (before it)');
+  // (a label of its own translated as it says, unless an earlier dictionary had it)
+  const own = Object.keys(CIRCUIT_PT).find((k) => PT.strings[k] === CIRCUIT_PT[k]);
+  assert.ok(own, 'its own labels');
+});
