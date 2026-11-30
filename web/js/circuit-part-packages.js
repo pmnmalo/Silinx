@@ -14,6 +14,7 @@ import { S } from './app.js';
 import { appLog } from './console.js';
 import { kicadStore, loadCircuitParts } from './circuit-kicad-import.js';
 import { filesState } from './state-files.js';
+import { LIBRARY_KEY } from './part-library-key.js';
 import { checkPartText, partFile, PartError, PART_LIMITS } from '/core/part-check.js';
 import { importPartText, isPartPackageFile, partDefOf, partSummary, partWarnings, partTests, testSummary, testWarnings } from '/core/part-package.js';
 import { readLibrary, libraryPart, addToLibrary, removeFromLibrary } from '/core/part-library.js';
@@ -25,7 +26,7 @@ const takenIds = () => (filesState.fileTree || []).filter(isPartPackageFile).map
 const refusal = (e) => (e instanceof PartError || e?.name === 'GateError' ? e.message : null);
 
 // ------------------------------------------------------------------ your library: this browser's storage
-const KEY = 'silinx.parts.library';
+const KEY = LIBRARY_KEY;
 const kept = () => {
   let o = null;
   try { o = JSON.parse(globalThis.localStorage?.getItem(KEY) ?? 'null'); } catch { /* storage unavailable, or not JSON */ }

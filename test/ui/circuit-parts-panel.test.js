@@ -28,6 +28,11 @@ uiTest('Circuit editor: the Parts panel on the left, its drawings, search, categ
   await page.eval(() => { try { localStorage.removeItem('silinx.circuit.parts.folded'); } catch { /* none */ } });
   await page.eval(() => window.SilinxApp.openFile('src/half_adder.circ.json'));
   await page.waitFor((ed) => document.querySelector(`${ed} .circ-lib-part`), [ED], { what: 'the parts' });
+  // (#6526) no part in your library: the panel reads none and is not drawn again later on its own (a redraw under a click
+  // loses it: its rows the same elements a while after)
+  await page.eval((ed) => { window.__firstRow = document.querySelector(`${ed} .circ-lib-title`); }, ED);
+  await page.eval(() => new Promise((r) => setTimeout(r, 2000)));
+  assert.equal(await page.eval(() => window.__firstRow.isConnected), true, 'not drawn again');
   // on the left of the canvas; the Properties on its right, no parts in them
   const sides = await page.eval((ed) => {
     const x = (s) => document.querySelector(`${ed} ${s}`).getBoundingClientRect();

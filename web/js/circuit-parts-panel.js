@@ -18,6 +18,7 @@ import { fitQualifier, iecQualifier, ieeeGate } from '/core/symbol-standard.js';
 import { qualifierOf } from '/core/circuit-inside-blocks.js';
 import { attachSymbolTip, hideSymbolTip, TIP_W, TIP_H } from './symbol-tip.js';
 import { systemsOn } from '/core/build-channel.js';
+import { hasLibraryParts } from './part-library-key.js';
 
 const GROUPS = [['Breadboards', ['breadboard-half', 'breadboard-full']], ['Power', ['supply', 'pull-up', 'pull-down']],
   // (the boards, #5215: an Arduino, an FPGA board, with their real pins)
@@ -238,11 +239,21 @@ export function mountCircuitParts({ root, tool, setTool, importKicad = null, bro
   const CAT = 'KiCad catalogue', MINE = 'Project parts', LIB = 'Your library';
   // (part packages, #6394: the project's, with Import Part… and New Part…; your library's, this browser's)
   let library = [];
-  const pkgRun = async (name, ...a) => { const r = await packages.run(name, ...a); library = await packages.run('libraryParts'); renderParts(); return r; };
+  // (your library read only when this browser keeps a part, and the panel drawn again only when its list changed, #6526:
+  // its modules not loaded for an empty one, no redraw under a click)
+  const keyOf = (l) => JSON.stringify(l.map((x) => [x.id, x.def.title, x.def.kicad, x.def.pkg, x.def.pins, x.def.pkgBits ?? null, x.def.drawing ?? null]));
+  const sameLibrary = (l) => keyOf(l) === keyOf(library);
+  const readLibrary = async () => {
+    const l = hasLibraryParts() ? await packages.run('libraryParts') : [];
+    if (sameLibrary(l)) return false;
+    library = l;
+    return true;
+  };
+  const pkgRun = async (name, ...a) => { const r = await packages.run(name, ...a); await readLibrary(); renderParts(); return r; };
   const pkgTools = packages && h('div', { class: 'circ-pkg-tools' },
     h('button', { type: 'button', class: 'circ-import-part', title: 'Import a part package (.silinx-part.json) into the project or your library', onclick: () => pkgRun('importPartDialog') }, 'Import Part…'),
     h('button', { type: 'button', class: 'circ-new-part', title: 'Make a new part with its own behaviour in the project\'s parts/ folder', onclick: () => pkgRun('newPartDialog') }, 'New Part…'));
-  if (packages) packages.run('libraryParts').then((l) => { library = l; renderParts(); }, () => {});
+  if (packages) readLibrary().then((changed) => { if (changed) renderParts(); }, () => {});
   // a part's ⋮ menu: the project's part package's, or your library's
   const pkgMenu = (e, items) => { e.stopPropagation(); e.preventDefault(); const r = e.currentTarget.getBoundingClientRect(); popupMenu(items, r.left, r.bottom); };
   const projectMenu = (t) => [{ label: 'Edit Part…', action: () => pkgRun('editPartDialog', t) }, { label: 'Export Part…', action: () => pkgRun('exportPart', t) },
