@@ -18,6 +18,8 @@
 ## Full texts read (pdftotext, grepped for every number; in sota/fetched-logic/)
 cong2007 (eScholarship), dac06_rwr, tcad06_map, iccad05_map, iccad07_map, trets09_wmap, date12_lut, aspdac18_satlut, tcad24_acd, tcad25_resub, date05_satdc, fpga09_mfs, tech05_fraigs, iwls20_sim/arXiv 2007.02579, date20_rwr, riener22, tcad20_exact (two copies), iccad17_eds, fiser09, drills, boils, flowtune, openabc, arXiv 2310.07846 (DAG orchestration), arXiv 1804.05714 (Yu et al.), eSLIM (LIPIcs), AAAI'23 QBF, EPFL README and best_results.
 
+Third pass (local PDF): cong2007optimality read in full again; its page locators corrected (Table III p. 7, LEKU p. 2 and p. 9). neto2019lsoracle read in full (local PDF).
+
 **Total: 28 full texts and 2 benchmark pages.**
 
 ## Counts
@@ -26,8 +28,8 @@ cong2007 (eScholarship), dac06_rwr, tcad06_map, iccad05_map, iccad07_map, trets0
   - Software and repository citations (Yosys, the EPFL best-results page): 2.
 - **Numbers verified against a page of the full text:** every figure in logic.md except the following.
   - **Abstract only:** Ling 2005 (67%; the full text was not reachable: the Toronto host refused the connection, and ACM is closed); Haaswijk DAC'18 (61%; EPFL record abstract). The 63.43% is confirmed in the TCAD'20 full text (p.11).
-  - **As cited in another paper:** FlowMap is polynomial, and area mapping is NP-hard (Farrahi), both via Calvino 2025 p.1 and Mishchenko 2006 p.7; DAOmap's 29% fewer LUTs, via Cong 2007 p.8.
-- **Cited for the technique only, no number taken (full text not read):** cong1995cutmap, cong1999cutenum, chen2004daomap, manohararajah2006heuristics, safarpour2006efficient, lin2022novelrewrite, possani2018unlocking, riener2019onthefly, haaswijk2018deep, zhu2020exploring, neto2019lsoracle, kabanets2000circuit, brayton1984logic, brayton2010abc, farrahi1994complexity, cong1992flowmap.
+  - **As cited in another paper:** FlowMap is polynomial, and area mapping is NP-hard (Farrahi), both via Calvino 2025 p.1 and Mishchenko 2006 p.7; DAOmap's 29% fewer LUTs, via Cong 2007 p.7.
+- **Cited for the technique only, no number taken (full text not read):** cong1995cutmap, cong1999cutenum, chen2004daomap, manohararajah2006heuristics, safarpour2006efficient, lin2022novelrewrite, possani2018unlocking, riener2019onthefly, haaswijk2018deep, zhu2020exploring, kabanets2000circuit, brayton1984logic, brayton2010abc, farrahi1994complexity, cong1992flowmap.
 
 ## Unreadable
 - Ling, Singh and Brown, DAC 2005 (Toronto server refused; ACM is paywalled).

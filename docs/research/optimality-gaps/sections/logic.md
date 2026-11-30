@@ -63,7 +63,7 @@ The gap of an end-to-end flow on real designs therefore cannot be computed direc
   - LUT-network resubstitution "improv[es] 11 out of 23 best-known results in the EPFL synthesis competition" and gives "a 3.46% area reduction compared to the state-of-the-art" (p. 1) [@costamagna2025area].
   - FRAIGs unify SAT sweeping with synthesis [@mishchenko2005fraigs].
 - **Depth-optimal mapping with area recovery.** This is the FlowMap lineage [@cong1992flowmap]: CutMap [@cong1995cutmap], cut ranking and pruning [@cong1999cutenum], DAOmap [@chen2004daomap] and the area heuristics of Manohararajah et al. [@manohararajah2006heuristics].
-  - Cong and Minkovich report that DAOmap is depth-optimal like FlowMap "but uses 29% less LUTs on average", and the ABC mapper "uses 7% less LUTs than DAOmap on average" (p. 8) [@cong2007optimality].
+  - Cong and Minkovich report that DAOmap is depth-optimal like FlowMap "but uses 29% less LUTs on average", and the ABC mapper "uses 7% less LUTs than DAOmap on average" (p. 7) [@cong2007optimality].
 - **Cut-enumeration mapping (ABC `if`).**
   - Mishchenko et al.'s area recovery gives mappings "on average 6% smaller than the previous best work [DAOmap]" at optimal depth (p. 1, p. 12).
   - Structural choices reduce delay by 6% and area by 12%. Five iterations with choices give 10% and 19% (p. 1) [@mishchenko2006improvements].
@@ -97,12 +97,12 @@ Choosing which transforms to apply, and in what order, is itself an optimisation
 |---|---|---|---|---|---|---|---|
 | FlowMap [@cong1992flowmap] | 1992/94 | depth-opt. K-LUT map | max-flow labelling | MCNC | – | depth-optimal in polynomial time (as cited in [@calvino2025enhancing] p.1) | – |
 | Farrahi & Sarrafzadeh [@farrahi1994complexity] | 1994 | area-opt. LUT map | complexity | – | – | NP-hard (as cited in [@calvino2025enhancing] p.1) | – |
-| DAOmap [@chen2004daomap] | 2004 | depth-opt. + area | cut enum. | MCNC | FlowMap | 29% fewer LUTs than FlowMap (as cited in [@cong2007optimality] p.8) | – |
-| Ling, Singh & Brown [@ling2005optimality] | 2005 | area gap of mappers | SAT re-mapping of cones ≤10 inputs | MCNC/ITC | contemporary mappers | up to 67% area on some circuits (abstract); "could not be easily improved" in general (as read by [@cong2007optimality] p.3) | – |
+| DAOmap [@chen2004daomap] | 2004 | depth-opt. + area | cut enum. | MCNC | FlowMap | 29% fewer LUTs than FlowMap (as cited in [@cong2007optimality] p.7) | – |
+| Ling, Singh & Brown [@ling2005optimality] | 2005 | area gap of mappers | SAT re-mapping of cones ≤10 inputs | MCNC/ITC | contemporary mappers | up to 67% area on some circuits (abstract); "could not be easily improved" in general (as read by [@cong2007optimality] p.2) | – |
 | Chatterjee et al. [@chatterjee2006reducing] | 2005/06 | structural bias | choices / supergates | MCNC | own baseline | −32% delay (p.7) | ABC |
 | Mishchenko et al. [@mishchenko2006improvements] | 2006/07 | depth + area map | cuts, area flow, exact area, choices | MCNC | DAOmap | −6% area at opt. depth (p.1, p.12); choices −6% delay, −12% area; ×5: −10%, −19% (p.1) | ABC `if` |
 | DAG-aware rewriting [@mishchenko2006dag] | 2006 | AIG size | NPN-4 (222 classes) rewriting | MCNC, industrial | SIS, MVSIS | comparable or better QoR, orders of magnitude faster (p.1) | ABC |
-| Cong & Minkovich [@cong2007optimality] | 2007 | end-to-end gap | LEKO/LEKU known-optimal construction | LEKO, LEKU | DAOmap, ABC, Quartus, ISE | LEKO: 3% (Quartus) to 22% (DAOmap), avg 15% (Table III, p.8–9); LEKU: ~70× avg, up to 500× (p.2, p.10) | suites public |
+| Cong & Minkovich [@cong2007optimality] | 2007 | end-to-end gap | LEKO/LEKU known-optimal construction | LEKO, LEKU | DAOmap, ABC, Quartus, ISE | LEKO: 3% (Quartus) to 22% (DAOmap), avg 15% (Table III, p.7–8); LEKU: ~70× avg, up to 500× (p.2, p.9) | suites public |
 | Priority cuts [@mishchenko2007priority] | 2007 | scalable mapping | C cuts/node | industrial | full enumeration | depth optimal for 95% of designs (p.4); sequential −18–22% depth, +3–5% LUTs (p.1) | ABC |
 | WireMap [@jang2009wiremap] | 2009 | routability | edge flow | ISCAS/MCNC/ITC + 20 industrial | ABC `if` | −9.3% edges, −8.5% WL, −2.3% delay (p.1) | ABC |
 | Fišer & Schmidt [@fiser2009leku] | 2009 | LEKU revisited | collapse, re-decompose | LEKU | [@cong2007optimality] | "a way to obtain reasonable results was discovered" (p.1) | – |
@@ -124,12 +124,12 @@ Choosing which transforms to apply, and in what order, is itself an optimisation
 
 ## 4. What is known about optimality gaps
 
-**On a given structure, the mapper is near optimal.** On LEKO, where logic optimisation is not needed, tools land 3% (Quartus) to 22% (DAOmap) above optimum, 15% on average (Table III, p. 8–9) [@cong2007optimality]. Two later results bound the remaining local slack:
+**On a given structure, the mapper is near optimal.** On LEKO, where logic optimisation is not needed, tools land 3% (Quartus) to 22% (DAOmap) above optimum, 15% on average (Table III, p. 7–8) [@cong2007optimality]. Two later results bound the remaining local slack:
 
 - SAT-based area recovery on top of ABC's mapper finds only about 3.5% more area (p. 4) [@schmitt2018sat].
 - Exact delay databases show that heuristic delay synthesis misses the minimum for more than 40% of 4-input functions, but by at most 3 delay units (p. 1) [@amaru2017enabling].
 
-The earliest SAT re-mapping study reported up to 67% area improvement on some circuits (abstract) [@ling2005optimality]. Cong and Minkovich read the same work as suggesting mappers "could not be easily improved", because the search was limited to cones of up to ten inputs (p. 3) [@cong2007optimality]. Mapping gaps of a few percent to roughly 20% are thus the established range.
+The earliest SAT re-mapping study reported up to 67% area improvement on some circuits (abstract) [@ling2005optimality]. Cong and Minkovich read the same work as suggesting mappers "could not be easily improved", because the search was limited to cones of up to ten inputs (p. 2) [@cong2007optimality]. Mapping gaps of a few percent to roughly 20% are thus the established range.
 
 **The structural gap dominates.** On LEKU, which hides an optimal structure behind collapsing and re-decomposition, the best academic and industrial flows were "around 70 times larger in terms of area on average and, in some cases, as much as 500 times larger" (p. 2) [@cong2007optimality].
 
@@ -159,11 +159,11 @@ These deltas are not optimality gaps, since the originals are unoptimised. Recor
 3. **Exact synthesis is limited to small windows.** It is practical up to about 5–6 inputs and for 2-input gates [@haaswijk2020sat; @amaru2017enabling]. Native K-LUT and carry-chain exact encodings, and their use at scale, are only beginning (eSLIM's partitioning, p. 1) [@reichl2024eslim].
 4. **Delay and routing gaps are unmeasured.** Ling et al. excluded timing (abstract) [@ling2005optimality]. The exact-delay result covers gate delay without interconnect [@amaru2017enabling]. WireMap shows that mapping choices change wirelength by 8.5% (p. 1) [@jang2009wiremap], but no study bounds the delay gap after place and route.
 5. **No common reference for recipe search.** Learned and bandit methods report against different baselines (`resyn2`, expert scripts, default flows) on different suites [@hosny2020drills; @grosnit2022boils; @neto2023flowtune]. There is no "optimal recipe" reference for any benchmark.
-6. **FPGA primitives are missing from optimality studies.** LEKO and LEKU target plain 4-LUTs (p. 8) [@cong2007optimality]. Carry chains, fracturable LUTs and DSPs are absent from every optimality study found.
+6. **FPGA primitives are missing from optimality studies.** LEKO and LEKU target plain 4-LUTs (p. 2, p. 7) [@cong2007optimality]. Carry chains, fracturable LUTs and DSPs are absent from every optimality study found.
 
 ## 6. Where Silinx fits
 
-Silinx's open flow (Yosys WASM, ABC LUT mapping, then pack, place and route) uses exactly the heuristic stack above: ABC rewriting, priority-cut mapping with area recovery, and a fixed script [@yosyshq2026yosys; @mishchenko2007priority]. Its target, the Spartan-3E LUT4, matches the K=4 of LEKO/LEKU (p. 8) [@cong2007optimality]. That makes two cheap, rigorous measurements possible:
+Silinx's open flow (Yosys WASM, ABC LUT mapping, then pack, place and route) uses exactly the heuristic stack above: ABC rewriting, priority-cut mapping with area recovery, and a fixed script [@yosyshq2026yosys; @mishchenko2007priority]. Its target, the Spartan-3E LUT4, matches the K=4 of LEKO/LEKU (p. 2, p. 7) [@cong2007optimality]. That makes two cheap, rigorous measurements possible:
 
 - **The mapping gap.** Run the public LEKO suite through Silinx's Yosys script, which compares the flow against known optima.
 - **Local slack on the course examples.** Run windowed SAT re-mapping (`&satlut`) or eSLIM-style exact resynthesis [@schmitt2018sat; @reichl2024eslim]; K=4 keeps exact windows tractable.

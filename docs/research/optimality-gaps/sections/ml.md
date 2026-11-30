@@ -61,7 +61,7 @@ Most of these works report HPWL proxies on ISPD 2005-style benchmarks rather tha
 
 FPGA placement uses a discrete, heterogeneous grid, and its classic baselines are strong and open: VPR's annealer, and analytical placers.
 
-- **RLPlace** (Elgammal, Murray, Betz, *IEEE TCAD* 2022, DOI 10.1109/TCAD.2021.3109863) [@elgammal2021rlplace] learns, inside VPR's annealer, which perturbation (move type) to propose. Its baseline is the tuned annealer itself, which makes it one of the few honest comparisons in this area **[unverified: paper paywalled, quantitative gains not checked]**.
+- **RLPlace** (Elgammal, Murray, Betz, *IEEE TCAD* 2022, DOI 10.1109/TCAD.2021.3109863) [@elgammal2022rlplace] learns, inside VPR's annealer, which perturbation (move type) to propose. Its baseline is the tuned annealer itself, which makes it one of the few honest comparisons in this area: on Titan23 it cuts CPU time 2.5× at quality comparable to VTR 8, or improves wirelength by 8 % (high CPU budget) to 26 % (low budget) at equal CPU time [@elgammal2022rlplace, p. 2532].
 - **DREAMPlaceFPGA** (ASP-DAC 2022, DOI 10.1109/ASP-DAC52403.2022.9712562) [@rajarathnam2022dreamplacefpga] uses a deep-learning *toolkit* (GPU autodiff) for analytical placement, not learning. It is listed because it is often mistaken for ML placement.
 - The **MLCAD 2023 FPGA macro-placement contest** [@mlcad2023contest] and Vivado's ML-based implementation strategies [@amd2023ug904] **[unverified: contest results and the vendor documentation were not fetched]**.
 
@@ -74,7 +74,7 @@ ABC optimises an And-Inverter Graph (AIG) through a sequence of transformations 
 | Work | Venue | Method | Benchmark | Baseline | Reported result (fetched location) | Artifacts |
 |---|---|---|---|---|---|---|
 | Yu et al. [@yu2018developing] | DAC 2018 | CNN classifier over random flows | — | random flows | **[unverified: paywalled]** | — |
-| LSOracle [@neto2019lsoracle] | ICCAD 2019 | classifier chooses AIG/MIG per partition | EPFL | ABC | **[unverified: paywalled]** | code |
+| LSOracle [@neto2019lsoracle] | ICCAD 2019 | classifier chooses AIG/MIG per partition | EPFL | ABC | ASIC (ASAP 7 nm) area-delay product −6.87 % on average (up to −10.26 %) vs AIG and −2.70 % (up to −6.27 %) vs MIG [@neto2019lsoracle, p. 1] | code |
 | DRiLLS [@hosny2020drills] | ASP-DAC 2020 | A2C agent over ABC transforms; area under a delay constraint | EPFL | exploration methods incl. expert scripts | QoR improved "by an average of 13%" (arXiv:1911.04021, abstract, l. 25-29) | code |
 | OpenABC-D [@chowdhury2021openabcd] | dataset 2021 | 870,000 AIGs from 1500 synthesis runs of 29 open designs | — | — | arXiv:2110.11292, abstract l. 29-30, Sec. 1 l. 72 | data, code |
 | BOiLS [@grosnit2022boils] | DATE 2022 | Bayesian optimisation over sequences | EPFL | RL (DRiLLS), GA | **[numbers not transcribed; arXiv:2111.06178 fetched]** | code |
@@ -92,7 +92,7 @@ Two lessons recur. First, the honest baseline for recipe search is not `resyn2` 
 | GNN-DSE [@sohrabizadeh2022gnndse] | DAC 2022 (DOI 10.1145/3489517.3530409) | GNN + MLP surrogate on a program graph, then search; database seeded by AutoDSE | MachSuite / Polybench | AutoDSE | DSE speedups of 18×/26×/350× on gesummv/bicg/2mm, kernels not in the training set (arXiv:2111.08848, Sec. 5, l. 663 and Fig. 11) | code |
 | Ferretti et al. [@ferretti2022gnnhls] | TODAES 2022 | GNN for HLS DSE | MachSuite (23 functions, db4hls) | DeepSets | MAPE 2.7 % vs 15.4 % (arXiv:2111.14767 v1, p. 8); fine-tuned ADRS 0.20 vs 0.45 (p. 9) | — |
 | HLSyn [@bai2023hlsyn] | NeurIPS Datasets & Benchmarks 2023 | benchmark | — | — | **[unverified: not fetched]** | data |
-| HARP [@sohrabizadeh2023harp] | ICCAD 2023 (DOI 10.1109/ICCAD57390.2023.10323853) | hierarchical graph + transfer | HLSyn | GNN-DSE | **[unverified: no preprint found]** | code |
+| HARP [@sohrabizadeh2023harp] | ICCAD 2023 (DOI 10.1109/ICCAD57390.2023.10323853) | hierarchical graph + transfer | HLSyn | GNN-DSE | prediction loss −12–34 % vs GNN-DSE (p. 2); best design 1.23× / 1.05× (geomean, v1 / v2 kernels) AutoDSE's 25 h result in 1 h, vs 0.99× / 0.79× for GNN-DSE [@sohrabizadeh2023harp, p. 8, Table III] | code |
 | ProgSG [@qin2024progsg] | 2024 | code-LLM + GNN surrogate | HLSyn | HARP | **[numbers not transcribed; arXiv:2406.09606 fetched]** | — |
 
 Generalisation is measured explicitly here (held-out kernels), and it is the field's weak point: surrogates are only as good as the HLS-tool runs that confirm them. The honest baseline is non-ML search (AutoDSE, BO) at the same number of HLS-tool calls; time to reach a fixed QoR against it is rarely reported. All results are HLS-report estimates (Merlin/Vitis HLS), not post-implementation QoR.

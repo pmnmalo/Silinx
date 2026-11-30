@@ -28,3 +28,5 @@
 **No independent reproduction** of any headline number was found.
 
 **Third pass (local PDFs):** read in full: makrani2019pyramid, lin2022powergear, zhao2019congestion (arXiv:1905.03852 v1; the abstract's 6.71 % / 10.05 % are Table IV's MedAE), yu2019painting (arXiv:1904.07077 v1), sohrabizadeh2021autodse (arXiv:2009.14381 v2, the extended version; the FPGA 2021 metadata not checked against it), fang2008rent (a University of Toronto MASc thesis by Wei Mark Fang, not an FPGA 2008 paper: bib corrected). The PDF supplied for amd2024vitis was another paper (HLSPilot), so its wording stays [unverified].
+
+**Fourth pass (local PDFs):** read in full: sohrabizadeh2023harp (ICCAD 2023), ustun2019lamda (FCCM 2019; its tool is Intel Quartus Pro, not Vivado: corrected), alawieh2020high (ASP-DAC 2020; the duplicate key alawieh2020gan unified on it; its map-accuracy tables not transcribed), martin2021effective (MLCAD 2021). maarouf2018congestion unified on maarouf2018machine (same work).

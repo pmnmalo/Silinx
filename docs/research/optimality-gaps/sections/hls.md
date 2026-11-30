@@ -93,7 +93,7 @@ Dynamatic [@josipovic2018dss; @josipovic2021csm; @xu2026mlir] avoids the static 
 fire on handshake tokens (elastic/dataflow circuits), which wins when control flow or memory dependences are
 unpredictable, at the cost of area. Hybrid static/dynamic scheduling [@cheng2020dss] keeps static islands inside a
 dynamic circuit. Here "optimality" moves from the schedule to buffer placement and sizing, typically an MILP
-[@josipovic2021csm].
+[@josipovic2021csm, p. 10].
 
 ### 2.4 Learned and data-driven methods
 
@@ -142,16 +142,16 @@ Legend: *Gap / QoR* is as reported by the authors; "opt." = proven optimal; [abs
 | Dai, Liu, Zhang, SDS [@dai2018sds] | 2018 | RC scheduling (latency) | SDC + SAT, conflict-driven learning | 44–857 ops (Table 1, p. 8); CHStone 279–2255 ops (Table 3, p. 9) | ILP (CPLEX, CBC); LegUp SDC | optimal latency vs LegUp's SDC: e.g. HONDA 27 vs 33, ARAI 8 vs 9, CHEM 85 vs 89, U5ML 261 vs 264 cycles (Table 1); 11–2080× faster than CPLEX; CHEM: CPLEX/CBC timeout at 300 s, SDS 1.42 s; CHStone: states reduced only in ADPCM, AES, BLOWFISH (Table 3), more under 1 port/1 multiplier (Table 4) | integrated in LegUp |
 | Dai & Zhang, SDS+ [@dai2019sdsp] | 2019 | Modulo scheduling (exact) | SDC + SAT + SCC graph reduction | 350 loops of CHStone+MachSuite, classified trivial/easy/challenging (p. 5); e.g. DFSIN1 2651 ops / 74 res.-constrained (Table 1, p. 6) | ILP (Eichenberger formulation, CPLEX) | same optimal II; > 2 orders of magnitude faster on the hardest loops; DFSIN1 ILP timeout, SDS+ 606 s (Table 1) | — |
 | de Souza Rosa et al. [@desouzarosa2021nisdc] | 2021 | Modulo scheduling | Non-iterative SDC | [abstract] | Modulo SDC | [abstract] | — |
-| Josipović et al., Dynamatic [@josipovic2018dss; @josipovic2021csm] | 2018/21 | Dynamic scheduling | Elastic dataflow circuits; MILP buffer placement | [unverified] | Vivado HLS (static) | faster on irregular code at area cost [unverified numbers] | open (github.com/EPFL-LAP/dynamatic, [@xu2026mlir] p. 1) |
+| Josipović et al., Dynamatic [@josipovic2018dss; @josipovic2021csm] | 2018/21 | Dynamic scheduling | Elastic dataflow circuits; MILP buffer placement ([@josipovic2021csm] p. 10) | small kernels (FIR, MatVec, Matrix Power, Newton-Raphson…; [@josipovic2021csm] p. 17, Fig. 15) | Vivado HLS (static) | faster on irregular code at area cost; the 2021 survey only plots it, normalised (p. 17, Fig. 15), no numbers in the text | open (github.com/EPFL-LAP/dynamatic, [@xu2026mlir] p. 1) |
 | Cheng et al. [@cheng2020dss] | 2020 | Static/dynamic hybrid | Static islands in dataflow circuit | "a range of applications" | pure dynamic / pure static | 74 % of the area savings of going static, 135 % of the performance benefit of going dynamic (p. 1) | open [unverified] |
-| Chen & Shen [@chen2019drl] | 2019 | RC scheduling | Deep RL (list priority) | [unverified] | list sched., ILP | [unverified] | — |
+| Chen & Shen [@chen2019drl] | 2019 | RC scheduling | Deep RL (list priority) | random DAGs of ≤ 50 nodes for training (p. 5) | ASAP, ILP | up to 74 % less resource than ASAP, gap to the ILP optimum "very small" (p. 1) | — |
 | Ustun et al. [@ustun2020delay] | 2020 | Delay estimation | GNN | [unverified] | HLS delay library | [unverified] | — |
 | Dai et al. [@dai2018qor] | 2018 | QoR estimation | ML on HLS reports | [unverified] | HLS reports | [unverified] | — |
 | Ye et al., ScaleHLS [@ye2022scalehls] | 2022 | Directive DSE / IR | MLIR multi-level + DSE | kernels and DNNs | Vivado HLS baseline | "up to 768.1×" (kernels), "up to 3825.0×" (DNNs) better performance than unoptimised baseline (p. 1) | open |
 | Guo et al., AutoBridge [@guo2021autobridge] | 2021 | HLS + floorplanning + pipelining | ILP bipartitioning, latency balancing | 43 design configurations (p. 1) | Vitis HLS + Vivado default | avg. 147 → 297 MHz (+102 %), no throughput loss; 16 unroutable designs reach 274 MHz avg. (p. 1) | open (TAPA) |
 | Chi/Guo et al., TAPA [@chi2021tapa; @guo2023tapa] | 2021/23 | Task-parallel HLS + floorplanning | framework + AutoBridge | 43 designs [@guo2023tapa, p. 1] | Vitis | avg. frequency 147 → 297 MHz (+102 %), no throughput loss; 16 unroutable designs reach 274 MHz avg. [@guo2023tapa, p. 1] | open |
 | Ye et al., ISDC [@ye2024isdc] | 2024 | Scheduling with logic-synthesis feedback | Iterative SDC with subgraph extraction | XLS benchmarks incl. sha256 (p. 4) | XLS SDC | −28.5 % registers avg., at 40.8× scheduling time; sha256 54.7 min vs 4.7 min; uses 39.1 % extra slack (p. 4) | open (google/xls) |
-| Lahti et al. [@lahti2019there] | 2019 | HLS vs hand RTL | Literature study + case study | 46 papers, 118 applications [abstract] | hand RTL | RTL QoR still better on average; HLS ≈ ⅓ development time, > 4× productivity [abstract] | — |
+| Lahti et al. [@lahti2019there] | 2019 | HLS vs hand RTL | Literature study + case study | 46 papers, 118 applications (p. 1) | hand RTL | RTL QoR still better on average; HLS ≈ ⅓ development time, > 4× productivity (p. 1); HLS uses 41 % more basic FPGA resources (p. 4) | — |
 | Nane et al. [@nane2016survey] | 2016 | Tool comparison | Survey + evaluation of 4 tools | CHStone [unverified] | — | [unverified] | — |
 
 ## 4. What is known about the optimality gaps
@@ -219,8 +219,9 @@ delivers. An exact scheduler on an inexact model is exact only in name.
 ### 4.4 The end-to-end gap to hand RTL
 
 Lahti et al. [@lahti2019there] surveyed 46 papers and 118 applications and conclude that hand RTL still has better
-QoR on average while HLS takes about a third of the development time [abstract]; the per-metric figures were not read
-in the full text (paywalled; author copy blocked) and remain [unverified]. ScaleHLS's speedups of up to 768.1× and
+QoR on average while HLS takes about a third of the development time [@lahti2019there, p. 1]; per metric, HLS is clearly
+inferior in performance and execution time, less so in latency and maximum frequency, and uses 41 % more basic FPGA
+resources than RTL on average [@lahti2019there, p. 4]. ScaleHLS's speedups of up to 768.1× and
 3825.0× (p. 1) are relative to an *unoptimised* HLS baseline and measure the value of directive/loop transformation,
 not a gap to an optimum. Cheng et al. [@cheng2020dss, p. 1] quantify the static–dynamic trade-off (74 % of the area
 savings and 135 % of the performance benefit), showing that the scheduling *paradigm* moves QoR far more than
