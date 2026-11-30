@@ -1,6 +1,6 @@
 // The MCP's tools of a project's versions (#5740, phase 2 of #5743: core/versions.js on server/versions.js, as the
 // version routes and the Project menu's Save Version… / Versions… do): save_version (one by hand, with a name),
-// list_versions (the versions kept, newest first: what made each, its author, what it changed), version_diff (what
+// list_versions (the versions kept, newest first: what made each, its author, what it changed; a file's, #6529), version_diff (what
 // differs between a version and the project now: its files; one file's change, #5741) and restore_version (the
 // whole project, or one file, as a version had it: the project kept as a version first, so that a restore can be
 // undone by restoring that one). The versions are kept in the project's hidden folder, never shared nor exported.
@@ -49,16 +49,18 @@ const VERSION_ACTIONS = [
   },
   {
     name: 'list_versions', title: 'Versions',
-    description: 'The versions of a project kept (newest first), as the Project menu\'s Versions… lists them: each one\'s number, time, author, name, what made it (saved on its own, saved by hand, before a risky command, restored) and the files it added (+), changed (~) and removed (-) against the version before. Changes nothing.',
-    inputSchema: { type: 'object', properties: { project: PROJECT }, required: ['project'], additionalProperties: false },
+    description: 'The versions of a project kept (newest first), as the Design pane\'s Versions… lists them: each one\'s number, time, author, name, what made it (saved on its own, saved by hand, before a risky command, restored) and the files it added (+), changed (~) and removed (-) against the version before; with path, as a source\'s Versions… on its row: only the versions that changed that file, each with what it did to it (added, changed, removed). Changes nothing.',
+    inputSchema: { type: 'object', properties: { project: PROJECT, path: STR('One file of the project (its path): the versions that changed it.') }, required: ['project'], additionalProperties: false },
     annotations: { readOnlyHint: true },
-    async run({ project: name }) {
+    async run({ project: name, path = null }) {
       await readProject(name);
-      const list = await serverVersions(P).list(name);
+      const list = await serverVersions(P).list(name, { path });
       // (a damaged index's repair said first, as the History's console says it, #5908)
       const warning = await serverVersions(P).warning(name);
-      const text = [...(warning ? [`WARNING: ${warning}`] : []), list.length ? [`${list.length} version(s) of '${name}', newest first:`, ...list.map(v => `  ${versionLine(v)}`)].join('\n') : `No versions of '${name}' yet (versions save keeps one).`].join('\n');
-      return { text, data: { project: name, versions: list, ...(warning ? { warning } : {}) }, untrusted: list.length ? UNTRUSTED : undefined };
+      const head = path ? `${list.length} version(s) of '${name}' changed ${path}, newest first:` : `${list.length} version(s) of '${name}', newest first:`;
+      const none = path ? `No version of '${name}' changed ${path}.` : `No versions of '${name}' yet (versions save keeps one).`;
+      const text = [...(warning ? [`WARNING: ${warning}`] : []), list.length ? [head, ...list.map(v => `  ${versionLine(v)}${path ? `  [${path} ${v.state}]` : ''}`)].join('\n') : none].join('\n');
+      return { text, data: { project: name, ...(path ? { path } : {}), versions: list, ...(warning ? { warning } : {}) }, untrusted: list.length || path ? UNTRUSTED : undefined };
     },
   },
   {
@@ -105,7 +107,7 @@ const VERSION_ACTIONS = [
 const ACTION = Object.fromEntries(VERSION_ACTIONS.map(t => [t.name, t]));
 export const VERSION_TOOLS = [actionTool({
   name: 'versions', title: 'The project\'s versions (Save Version…, Versions…)',
-  description: 'The project\'s versions, kept in its hidden folder (never shared, exported or committed), made by hand, as it is saved (one every 10 minutes at most) and before risky commands (a merge, a removal, a conversion, an import, a git pull, merge or switch, a restore). action: save (the whole project now, with a name), list (newest first: number, time, author, name, why, files added +, changed ~, removed -), diff (a version against now; path: that file\'s change, a drawing by its objects), restore (a version put back, its silinx.json\'s id, name and trust kept; path: that file only; the project as it was kept first, to undo it).',
+  description: 'The project\'s versions, kept in its hidden folder (never shared, exported or committed), made by hand, as it is saved (one every 10 minutes at most) and before risky commands (a merge, a removal, a conversion, an import, a git pull, merge or switch, a restore). action: save (the whole project now, with a name), list (newest first: number, time, author, name, why, files added +, changed ~, removed -; path: only the versions that changed that file), diff (a version against now; path: that file\'s change, a drawing by its objects), restore (a version put back, its silinx.json\'s id, name and trust kept; path: that file only; the project as it was kept first, to undo it).',
   actions: { save: ACTION.save_version, list: ACTION.list_versions, diff: ACTION.version_diff, restore: ACTION.restore_version },
-  properties: { path: STR('One file of the project (its path): diff\'s change of it, restore\'s file (default: the whole project).') },
+  properties: { path: STR('One file of the project (its path): list\'s versions that changed it, diff\'s change of it, restore\'s file (default: the whole project).') },
 })];

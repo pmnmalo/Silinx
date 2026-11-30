@@ -36,18 +36,25 @@ schematics too. An imported project came from outside: it runs Xilinx ISE and pr
 Silinx keeps versions of the project as you work, to go back to when something went wrong: each one the whole project,
 its text files and its settings, at a time.
 
-- **By hand**: *Project ▸ Save Version…* keeps one now, with a name if you give it one ("before the lab", "handed
+- **By hand**: **Save Version…**, in the menu of the project's row in the Design pane (right-click the project's
+  name), keeps one now, with a name if you give it one ("before the lab", "handed
   in"). A version with a name is never dropped.
 - **On their own**: one as the project is saved, once it is quiet (at most one every ten minutes, and none when
   nothing changed), and one just before each command that replaces or removes files: Remove from Project, Delete, a
   conversion, an import, Merge Contribution, a git pull or merge, Change Mode. These are kept all for an hour, then
   one an hour for a day, one a day for a month.
 
-*Project ▸ Versions…* lists them, the newest first: when each was made, its author, what made it, its name and how
+**Versions…**, in the same menu, lists them, the newest first: when each was made, its author, what made it, its name and how
 many files it added, changed and removed. The one selected shows its files that differ from now: **Open** opens a file
 as the version had it, read only; **Compare** shows it beside the project now (a drawing by its objects, any other file
 by its lines); **Restore** puts that one file back. **Restore Project** puts the whole version back; the project as it
 was is first kept as a version, so a restore can be undone too.
+
+**A source's history**: **Versions…** in the menu of a source's row (a module in the Design pane, any file on the Files
+page) lists only the versions that changed that file, the newest first, each saying whether it added, changed or
+removed it, with **Open**, **Compare** (with the file now) and **Restore** (that file alone, the project kept as a
+version first). A module drawn as a schematic, a state machine or another drawing shows its drawing's history: its HDL
+is made from it.
 
 ![The versions of a project, kept by hand](../../images/versions.webp)
 

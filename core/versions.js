@@ -26,6 +26,7 @@
 //   await restoreVersion(storage, versions, name, id, { path, author }) -> { written, removed, json, version, before }
 //   autoVersions(save, { quiet }) -> changed(name)                    a save once the project is quiet
 //   versionChanges(target, now) -> { files: [{ path, state }], json }    what differs between a version and now (#5741)
+//   fileVersions(entries, path) -> [{ id, state }]                   the versions that changed one file (#6529)
 
 export const VERSION_LIMITS = Object.freeze({ max: 200, bytes: 64 << 20, all: 3600e3, hourly: 86400e3, daily: 30 * 86400e3, saveGap: 10 * 60e3 });
 /** What made a version, as the History says it. */
@@ -182,8 +183,14 @@ export function versionStore(backend, { limits = VERSION_LIMITS, lock = null } =
   }
   return {
     save,
-    /** The versions, newest first (their rows: no texts). */
-    list: async name => (await index(name)).versions.map(row).reverse(),
+    /** The versions, newest first (their rows: no texts); with `path`, those that changed that file (#6529), each row's
+     *  `state` what the version did to it (added, changed, removed). */
+    async list(name, { path = null } = {}) {
+      const vs = (await index(name)).versions;
+      if (path === null) return vs.map(row).reverse();
+      const byId = new Map(vs.map(v => [v.id, v]));
+      return fileVersions(vs, path).map(({ id, state }) => ({ ...row(byId.get(id)), state })).reverse();
+    },
     /** What a repair of the index would say (#5908: the History and list_versions say it), or null: read only. */
     warning: async name => indexWarning(name, await check(name)),
     /** A version's project: { version (its row), json, files }; an Error (404) for one not kept. */
@@ -273,6 +280,23 @@ export function versionChanges(target, now) {
     else if (!was && is) files.push({ path: p, state: 'added' });
   }
   return { files: files.sort((a, b) => (a.path < b.path ? -1 : a.path > b.path ? 1 : 0)), json: !!restorePlan(target, now).json };
+}
+
+/** The versions (`entries`, oldest first) that changed the file `path` (#6529: a source's Versions… on its Design row,
+ *  the MCP's versions list with path), oldest first: [{ id, state }] (state: 'added', 'changed' or 'removed', against the
+ *  version kept before it). By the versions' own hashes, not their `changed` lists, which name versions since thinned
+ *  out: the first version kept that holds the file counts as adding it. */
+export function fileVersions(entries, path) {
+  const out = [];
+  let was;   // (its hash in the version before: undefined, none kept yet; null, not in it)
+  for (const v of entries) {
+    const is = Object.hasOwn(v.files, path) ? v.files[path] : null;
+    if (is !== null && (was === undefined || was === null)) out.push({ id: v.id, state: 'added' });
+    else if (is !== null && is !== was) out.push({ id: v.id, state: 'changed' });
+    else if (is === null && was) out.push({ id: v.id, state: 'removed' });
+    was = is;
+  }
+  return out;
 }
 
 /** A version's line, as the History and the MCP say it: "12  2026-11-26 17:40  Ana  saved by hand: before the lab". */

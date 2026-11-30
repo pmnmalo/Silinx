@@ -1,4 +1,4 @@
-// Portuguese of a project's versions (#5740, web/js/versions.js): Project ▸ Save Version… and Versions…, what made each
+// Portuguese of a project's versions (#5740, web/js/versions.js): the project row's Save Version… and Versions…, a source's (#6529), what made each
 // version, and the console's lines of a version saved or restored; merged into the dictionary of i18n.js.
 import { t } from './i18n.js';
 export const VERSIONS_PT = {
@@ -8,6 +8,8 @@ export const VERSIONS_PT = {
   'added in it': 'acrescentado nela', 'changed in it': 'alterado nela', 'removed in it': 'removido nela', 'added since': 'acrescentado desde então', 'removed since': 'removido desde então',
   'Version name (optional):': 'Nome da versão (opcional):', 'Restore Version': 'Restaurar Versão', 'Versions': 'Versões', 'Time': 'Hora', 'Made': 'Feita',
   'No versions of this project yet: Save Version… keeps one, and one is kept as you work.': 'Ainda não há versões deste projeto: Guardar Versão… guarda uma, e é guardada uma à medida que trabalha.',
+  // (a source's Versions… on its Design row, #6529)
+  'No version has this file yet: Save Version… on the project\'s row keeps one, and one is kept as you work.': 'Ainda nenhuma versão tem este ficheiro: Guardar Versão… na linha do projeto guarda uma, e é guardada uma à medida que trabalha.',
   // (what made a version: core/versions.js REASONS)
   'saved on its own': 'guardada automaticamente', 'saved by hand': 'guardada à mão', 'before Merge Contribution': 'antes de Juntar Contribuição',
   'before Remove from Project': 'antes de Remover do Projeto', 'before Delete': 'antes de Apagar', 'before a conversion': 'antes de uma conversão',

@@ -238,8 +238,8 @@ export const api = {
   mergeContribution: async (name, zip, resolve = {}, label = '') => req('POST', `/api/projects/${enc(name)}/merge`, { zip: await base64Of(zip), resolve, label }),
   undoMerge: name => req('POST', `/api/projects/${enc(name)}/undo-merge`),
   // the project's versions (#5740): listed ({ versions }), one kept ({ label, author, reason }), read, restored ({ path,
-  // author }: its writes told to the page as another process's)
-  listVersions: name => req('GET', `/api/projects/${enc(name)}/versions`),
+  // author }: its writes told to the page as another process's); a file's versions ({ path }, #6529)
+  listVersions: (name, { path = null } = {}) => req('GET', `/api/projects/${enc(name)}/versions${path ? `?path=${encodeURIComponent(path)}` : ''}`),
   saveVersion: (name, opts = {}) => req('POST', `/api/projects/${enc(name)}/versions`, opts),
   readVersion: (name, id) => req('GET', `/api/projects/${enc(name)}/versions/${enc(id)}`),
   versionDiff: (name, id) => req('GET', `/api/projects/${enc(name)}/versions/${enc(id)}/diff`),   // (#5741)

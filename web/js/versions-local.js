@@ -77,7 +77,7 @@ export function localVersions({ store, ops, snapshots }) {
   const storage = localMergeStorage({ store, ops, snapshots });
   const changed = autoVersions(async name => versions.save(name, await storage.read(name), { reason: 'save' }));
   return {
-    list: name => versions.list(name),
+    list: (name, opts) => versions.list(name, opts),   // (opts.path: a file's versions, #6529)
     warning: name => versions.warning(name),
     // (json: silinx.json as stored before its migration, #5907)
     save: async (name, { json = null, ...opts } = {}) => { const now = await storage.read(name); return versions.save(name, json ? { ...now, json } : now, opts); },
