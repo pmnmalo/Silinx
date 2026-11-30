@@ -2,7 +2,7 @@
 // button, web/js/processes.js checkFileSyntax): a processor's C, C++ or sketch (a PIC24's, an Arduino's, a Zynq PS
 // program's) by its own checks (core/cpu-c.js, #6127), an FPGA's by Silinx HLS's (core/c-check.js, with the RTL
 // blackboxes it calls); an AVR's or a PIC24's assembly program by the assembler Compile Firmware uses (core/asm-check.js,
-// #6465). Its lines and messages as the Console's.
+// #6465); a JSON or TOML file by core/data-check.js (#6475). Its lines and messages as the Console's.
 import * as P from './projects.js';
 import { toolError, readProject, projectText, diagLine, diagJson, diagMessage } from './mcp-util.js';
 import { makeMessage, messageData } from '../core/message.js';
@@ -20,15 +20,16 @@ export async function checkFile(name, rel) {
   for (const f of tree.filter(f => /\.sys\.json$/i.test(f))) { try { texts[f] = await P.readFile(name, f); } catch { /* unreadable */ } }
   const cpu = isCpuSource(rel) ? cpuOfSources(pj, { files: tree, texts })(rel) : null;
   const { asmOf, asmName, checkAsm } = await import('../core/asm-check.js');
-  const asm = asmOf(rel, cpuOfSources(pj, { files: tree, texts })(rel));
-  if (!cpu && !asm && !IS_C.test(String(rel))) throw toolError(`file: a C or C++ source (an FPGA's: Silinx HLS's; a processor's: its C, C++ or sketch) or an AVR's or a PIC24's assembly program, not '${rel}'; the HDL is checked with its design (check_syntax with no file)`);
+  const { dataOf, dataName, checkData } = await import('../core/data-check.js');
+  const asm = asmOf(rel, cpuOfSources(pj, { files: tree, texts })(rel)), data = dataOf(rel);
+  if (!cpu && !asm && !data && !IS_C.test(String(rel))) throw toolError(`file: a C or C++ source (an FPGA's: Silinx HLS's; a processor's: its C, C++ or sketch) an AVR's or a PIC24's assembly program, or a JSON or TOML file, not '${rel}'; the HDL is checked with its design (check_syntax with no file)`);
   const text = await projectText(name, rel, `no file '${rel}' in the project '${name}'`);
   const lines = [], info = [];
   let diags, checker = cpu ? cpuC(cpu).name : 'Silinx HLS';
-  if (asm) {
-    checker = asmName(asm);
+  if (asm || data) {
+    checker = asm ? asmName(asm) : dataName(data);
     lines.push(`Analyzing ${checker} file "${rel}"`);
-    diags = checkAsm(text, rel, asm);
+    diags = asm ? checkAsm(text, rel, asm) : checkData(text, rel, data);
   } else if (cpu) {
     lines.push(`Analyzing ${cpuC(cpu).name} file "${rel}"`);
     diags = checkCpuC(text, rel, cpu, { files: tree }).diagnostics;
@@ -41,7 +42,7 @@ export async function checkFile(name, rel) {
     const hls = r.ok ? await blackboxesIn(tree, f => P.readFile(name, f)).catch(() => null) : null;
     diags = [...r.diagnostics.map(d => ({ ...d, file: rel })), ...(hls ? blackboxChecks(r, hls) : [])];
   }
-  diags = diags.map(d => ({ ...d, tool: asm ? 'SilinxAsm' : 'SilinxC' }));
+  diags = diags.map(d => ({ ...d, tool: asm ? 'SilinxAsm' : data ? 'SilinxData' : 'SilinxC' }));
   const errors = diags.filter(d => d.severity === 'error'), warnings = diags.filter(d => d.severity !== 'error');
   const ok = !errors.length;
   const end = ok ? `Process "Check Syntax" of ${rel} completed successfully${warnings.length ? ` with ${warnings.length} warning(s)` : ''}`

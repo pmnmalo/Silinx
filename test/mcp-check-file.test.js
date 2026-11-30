@@ -91,5 +91,23 @@ test('#6465 check_syntax of an AVR\'s and a PIC24\'s assembly program: their ass
   await ok('write_file', { project: 'avrasm', path: 'uno/isr.S', text: '.global x\n' });
   const s = await call('check_syntax', { project: 'avrasm', file: 'uno/isr.S' });
   assert.equal(s.isError, true);
-  assert.match(s.text, /or an AVR's or a PIC24's assembly program, not 'uno\/isr\.S'/);
+  assert.match(s.text, /an AVR's or a PIC24's assembly program, or a JSON or TOML file, not 'uno\/isr\.S'/);
+});
+
+test('#6475 check_syntax of a JSON and a TOML file: their errors and warnings said; a constraints file is check_constraints\'s', async () => {
+  await ok('new_project_from_example', { name: 'data', example: 'blinky' });
+  await ok('write_file', { project: 'data', path: 'cfg/data.json', text: '{\n  "a": 1,\n  "a": 2,\n}\n' });
+  const j = await ok('check_syntax', { project: 'data', file: 'cfg/data.json' });
+  assert.deepEqual(j.text.split('\n'), ['Analyzing JSON file "cfg/data.json"',
+    'ERROR:SilinxData - "cfg/data.json" Line 4: a \',\' before \'}\': JSON has no trailing comma',
+    'WARNING:SilinxData - "cfg/data.json" Line 3: the key \'a\' set twice (first at line 2): the last one is read',
+    'Process "Check Syntax" of cfg/data.json failed (1 error(s), 1 warning(s))']);
+  assert.equal(j.data.checker, 'JSON');
+  await ok('write_file', { project: 'data', path: 'cfg/settings.toml', text: 'CIRCUITPY_WEB_API_PORT = 80\n' });
+  const t = await ok('check_syntax', { project: 'data', file: 'cfg/settings.toml' });
+  assert.deepEqual([t.data.checker, t.data.ok, t.data.errors, t.data.warnings], ['TOML', true, [], []]);
+  assert.deepEqual(t.text.split('\n'), ['Analyzing TOML file "cfg/settings.toml"', 'Process "Check Syntax" of cfg/settings.toml completed successfully']);
+  const u = await call('check_syntax', { project: 'data', file: 'src/blinky.ucf' });
+  assert.equal(u.isError, true);
+  assert.match(u.text, /or a JSON or TOML file, not 'src\/blinky\.ucf'/);
 });
