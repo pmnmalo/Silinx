@@ -336,8 +336,12 @@ function actionButton(d) {
 
 // (the tabs list the entries of the sources the console's filter shows, #4749: an entry of the console's lines its
 // line's source; the checks' and the editors' entries, of no source, always)
+// a run's message as its editor says it on its line: without the file and line its text starts with (its console's line's)
+const atLine = d => (d.inText ? { ...d, message: d.message.replace(new RegExp(`^${d.file.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}:${d.line}(?::\\d+)?:\\s*`), '') } : d);
 export function renderDiagnostics({ quiet = false } = {}) {
   const diags = procState.diags;
+  // (a run's messages by file and line, Compile Firmware's, a synthesis's: on their lines in the open editors, #6465)
+  for (const doc of docsState.docs) doc.editor?.setRunDiagnostics?.(diags.filter(d => d.source === 'console' && d.file === doc.path && d.line > 0).map(atLine));
   const errs = diags.filter(d => d.severity === 'error'), warns = diags.filter(d => d.severity !== 'error');
   const set = shownSourcesNow(), shown = d => !d.src || isShown(set, d.src);
   const fill = (el, list, ico) => {

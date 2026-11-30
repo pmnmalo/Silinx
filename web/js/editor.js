@@ -245,7 +245,7 @@ function cursorStatus(path, lang, cpu) {
 export function createEditor(container, { text = '', lang = 'verilog', path = '', cpu = null, readOnly = false, check = null, project = () => null, onChange, onSave, onGotoDefinition, onCursor, onRename, onFix } = {}) {
   // (onChange({ user }): user says whether the change was the user's own in the editor, #534)
   let parsed = { units: [], errors: [] }, syms = new Map(), parsedDoc = null;   // (parsedDoc: the text parsed)
-  let externalDiags = [];
+  let externalDiags = [], runDiags = [];   // (runDiags: the console's, its runs', #6465)
   let anns = [];   // the lint annotations shown (with their diagnostic: d), their lines 0-based
   let view = null;
 
@@ -264,7 +264,7 @@ export function createEditor(container, { text = '', lang = 'verilog', path = ''
   const lineAtY = y => view.state.doc.lineAt(view.lineBlockAtHeight(y - view.documentTop).from).number - 1;
 
   const reparse = () => {
-    if (lang !== 'vhdl' && lang !== 'verilog' && lang !== 'c') return;
+    if (lang !== 'vhdl' && lang !== 'verilog' && lang !== 'c' && !check) return;   // (check: an assembly's too, #6465)
     parsedDoc = view.state.doc;
     parsed = parseSource(lang, parsedDoc.toString(), path, check);
     syms = symbolsOf(parsed, lang);
@@ -285,7 +285,7 @@ export function createEditor(container, { text = '', lang = 'verilog', path = ''
       out.push({ from, to, line, message: `${src}${d.message}${hintTooltip(d)}`, severity: d.severity === 'warning' ? 'warning' : 'error', diag: d });
     };
     const seen = new Set();
-    for (const d of [...(parsed.errors || []), ...externalDiags]) {
+    for (const d of [...(parsed.errors || []), ...externalDiags, ...runDiags]) {
       const k = `${d.line}:${d.message}`;
       if (seen.has(k)) continue;
       seen.add(k); mk(d, '');
@@ -329,7 +329,7 @@ export function createEditor(container, { text = '', lang = 'verilog', path = ''
     { key: 'Tab', run: v => (v.state.selection.ranges.some(r => !r.empty) ? indentMore(v) : insertSoftTab(v)), shift: indentLess },
   ];
 
-  const lints = lang === 'vhdl' || lang === 'verilog' || lang === 'ucf' || lang === 'c';
+  const lints = status.syntax !== 'text';   // (every language's: the compilers' messages on their lines, #6465)
   const phrasing = new Compartment(), readOnliness = new Compartment();
   view = new EditorView({
     parent: container,
@@ -457,6 +457,7 @@ export function createEditor(container, { text = '', lang = 'verilog', path = ''
       view.focus();
     },
     setDiagnostics(diags) { externalDiags = diags || []; lintNow(); },
+    setRunDiagnostics(diags) { const k = JSON.stringify((diags || []).map(d => [d.line, d.col, d.severity, d.message])); if (k !== runDiags.key) { runDiags = Object.assign([...(diags || [])], { key: k }); lintNow(); } },
     /** Lint the text again now (the parser's errors and the diagnostics of setDiagnostics). */
     lintNow,
     insertText(s) { if (ro()) return; const at = view.state.selection.main.head; insertSnippet(s, at, at); view.focus(); },
