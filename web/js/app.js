@@ -595,7 +595,10 @@ export async function openFile(path, line, col, { task } = {}) {
           onFix: () => recheckFile(path),
         });
         el.append(d.editor.status);   // (its status line: the line and column, the language, #2763)
-        bar.append(viewMenu(d.editor).el);   // (its ⋮ menu: indentation, whitespace, guides, wrapping, #6426)
+        // (its ⋮ menu: indentation, whitespace, guides, wrapping, #6426; after its tools, before its notices, the read-only
+        // notice its bar's last element as in every toolbar, the ⋮ drawn at its right end by the CSS, #6524)
+        const tools = [...bar.children].filter(e => e.tagName === 'BUTTON'), more = viewMenu(d.editor).el;
+        if (tools.length) tools.at(-1).after(more); else bar.prepend(more);
         if (path === 'build/open/timing.txt' || path === `build/${S.project?.top}.twr` || path === `build/${S.project?.top}_timing.rpt`) d.paths = import('./timing-paths.js').then(m => m.mountTimingPaths(d, el, host));   // (its Paths panel, #3178: ISE's and Vivado's too)
         d.editor.setDiagnostics(procState.diags.filter(x => x.file === path));
         let ucfTimer = null;
