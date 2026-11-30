@@ -202,6 +202,9 @@ export const CIRCUIT_PT = {
   'An MQTT broker, a node of the System: the boards whose MQTT interface names it publish and subscribe through it, a network (no cable). No pins.':
     'Um broker MQTT, um nó do Sistema: as placas cuja interface MQTT o nomeia publicam e subscrevem através dele, uma rede (sem cabo). Sem pinos.',
   Instruments: 'Instrumentos',
+  // (a board's node settings in its Properties, #6433)
+  'Top module': 'Módulo de topo', 'Variant': 'Variante', 'Constraints file': 'Ficheiro de restrições', 'PS program': 'Programa do PS',
+  'PS register map': 'Mapa de registos do PS', 'Firmware': 'Firmware', 'Python firmware': 'Firmware Python', '(default)': '(predefinido)', 'Base language': 'Linguagem de base',
 };
 // the parts' titles (core/circuit-parts.js, core/circuit-ics.js)
 const TITLE = { 'Multi-function Shield': 'Shield multifunções', 'Arduino Uno': 'Arduino Uno', 'Arduino Nano': 'Arduino Nano', 'ESP32 DevKitC': 'ESP32 DevKitC', 'Digilent Basys2': 'Digilent Basys2', 'Digilent Nexys2': 'Digilent Nexys2', 'Digilent Zybo Z7': 'Digilent Zybo Z7', Terminal: 'Terminal', 'MQTT broker': 'Broker MQTT',
@@ -329,6 +332,7 @@ const OTHER = { LED: 'o LED', 'Slide switch (SPDT)': 'o comutador deslizante (SP
 const OTHERS = `(${Object.keys(OTHER).map((t) => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|')})`;
 const BY = { symbol: 'pelo seu símbolo', 'Silinx.Model': 'pelo seu Silinx.Model' };
 export const CIRCUIT_PT_PATTERNS = [
+  [/^Node (\S+)$/, 'Nó $1'],   // (a board's node settings' title, #6433)
   // (ngspice, #5386: Try it's console lines, core/circuit-spice.js)
   [/^ngspice: one way — the digital outputs, as Silinx simulated them, drive ngspice's analog circuit; ngspice's waveforms change nothing of the digital side$/, 'ngspice: num só sentido — as saídas digitais, como o Silinx as simulou, comandam o circuito analógico do ngspice; as formas de onda do ngspice não mudam nada do lado digital'],
   [/^ngspice: running (.+)'s ([\d.]+ m?s)…$/, 'ngspice: a simular $2 de $1…'],

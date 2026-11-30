@@ -83,3 +83,22 @@ for (const [example, ns] of [['uart-avr', 30e6], ['spi-avr', 30e6], ['uart-fpga-
     assert.deepEqual([no.error, no.text], [true, `edit_system: ${BENCH_PATH}: ${BENCH_ONLY_EDIT}`]);
   });
 }
+
+test('#6433 a bench-only project\'s node settings set by edit_circuit on its part: the System, its check and project_info have them', { timeout: 120000 }, async () => {
+  await ok('new_project_from_example', { name: 'set_node', example: 'uart-avr' });
+  benchOnly('set_node');
+  const r = await ok('edit_circuit', { project: 'set_node', path: BENCH_PATH, operations: [{ op: 'set', id: 'M1', firmware: 'uno/other.hex' }] });
+  assert.match(r.text, /^M1 \(node uno\): firmware "uno\/other\.hex"$/m);
+  const bench = JSON.parse(fs.readFileSync(path.join(P.projectDir('set_node'), BENCH_PATH), 'utf8'));
+  assert.equal(bench.parts.find((p) => p.label === 'uno').firmware, 'uno/other.hex');
+  assert.equal((await ok('project_info', { project: 'set_node' })).data.nodes.find((n) => n.id === 'uno').files.includes('uno/other.hex'), true);   // (its firmware among its files, as a document's node's)
+  const c = await ok('check_system', { project: 'set_node', file: BENCH_PATH });
+  assert.ok(c.data.errors.some((e) => /other\.hex/.test(e.message)), JSON.stringify(c.data.errors));
+  // (refused as the System's check says it, nothing written)
+  const no = await call('edit_circuit', { project: 'set_node', path: BENCH_PATH, operations: [{ op: 'set', id: 'M1', firmware: 'fpga/x.hex' }] });
+  assert.deepEqual([no.error, no.text], [true, "edit_circuit: operation 0 (set): uno: its firmware 'fpga/x.hex' is not in its folder uno/ (nothing written)"]);
+  // (a board placed on its bench: its node the part, no System document written)
+  await ok('edit_circuit', { project: 'set_node', path: BENCH_PATH, operations: [{ op: 'add', type: 'terminal', at: [80, 0] }] });
+  assert.deepEqual(fs.readdirSync(P.projectDir('set_node')).filter((f) => f.endsWith('.sys.json')), []);
+  assert.ok((await ok('project_info', { project: 'set_node' })).data.nodes.some((n) => n.kind === 'terminal'));
+});

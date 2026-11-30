@@ -68,6 +68,13 @@ async function apply(E, m, op, sys = null) {
       return r.error ? r : { model: r.model, line: `${op.id} reshaped: ${JSON.stringify(r.model.wires.find((w) => w.id.toLowerCase() === String(op.id).toLowerCase()).points)}` };
     }
     case 'set': {
+      // (a board's or an instrument's node settings, #6433: core/bench-node.js, as its Properties' Node fields)
+      const { setNodeProps, NODE_FIELDS } = await import('../core/bench-node.js');
+      const nodeKeys = [...new Set(Object.values(NODE_FIELDS).flat())].filter((k) => k in op);
+      if (nodeKeys.length) {
+        const r = setNodeProps(m, op.id, Object.fromEntries(nodeKeys.map((k) => [k, op[k]])), { path: op.path });
+        return r.error ? r : { model: r.model, line: `${op.id} (node ${r.node.id}): ${nodeKeys.map((k) => `${k} ${JSON.stringify(op[k])}`).join(', ')}` };
+      }
       const props = Object.fromEntries(['label', 'color', 'on', 'hz', 'temp', 'hum', 'cm', 'hold', 'retrigger', 'ohms', 'farads', 'pos', 'lux', 'tdiv', 'vdiv', 'source', 'level', 'edge', 'mode', 'vhigh', 'vlow', 'duty', 'wave'].filter((k) => k in op).map((k) => [k, op[k]]));
       const r = E.setProps(m, op.id, props);   // (a part's, or a wire's colour, #4121)
       return r.error ? r : { model: r.model, line: `${op.id}: ${Object.entries(props).map(([k, v]) => `${k} ${JSON.stringify(v)}`).join(', ')}` };
@@ -129,7 +136,7 @@ export const CIRCUIT_TOOLS = [
     description: 'Edit a circuit (.circ.json) as its editor does, operations in order (one refused: none written): add { type, at, rot, label, id } (pin 1 there; a breadboard: hole a1); move { id, at, keep }; rotate { id, by, keep } (wire ends follow unless keep); copy { id, by }; delete { id } (its wires stay); wires { style: direct | orthogonal | curved }; wire { from, to, via, color, id }; cable { a, b, id } (a bench\'s: node.interface ends); reconnect { id, end, at } (a wire\'s end); reshape { id, via } (its bends); set { id, label, color, on, hz, hold, retrigger, temp, and circuit_parts\' values, sense, choices, settings (ohms as "4k7") }. Written, its HDL made again, its check\'s messages returned.',
     inputSchema: { type: 'object', properties: {
       project: PROJECT, path: STR('The circuit: a .circ.json file of the project.'),
-      operations: { type: 'array', maxItems: 200, items: { type: 'object', properties: { op: { type: 'string', enum: OPS }, at: POINT, from: POINT, to: POINT } }, description: 'rot, rotate\'s by: quarter turns clockwise; copy\'s by: [dx, dy]; set: a switch\'s on (a DIP\'s a list or { lever, on }), a clock\'s hz, a colour (red, black, blue, green, yellow, orange, white, purple; a wire\'s default red to VCC, black to GND, or blue).' },
+      operations: { type: 'array', maxItems: 200, items: { type: 'object', properties: { op: { type: 'string', enum: OPS }, at: POINT, from: POINT, to: POINT } }, description: 'rot, rotate\'s by: quarter turns clockwise; copy\'s by: [dx, dy]; set: a switch\'s on (a DIP\'s a list or { lever, on }), a clock\'s hz, a board\'s node settings (an FPGA\'s module, variant, constraints, pins, ps, psClocks, psMap, lang, usb; a microcontroller\'s firmware, runtime, lang, usb), a colour (red, black, blue, green, yellow, orange, white, purple; a wire\'s default red to VCC, black to GND, or blue).' },
     }, required: ['project', 'path', 'operations'], additionalProperties: false },
     annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false },
     async run({ project: name, path: rel, operations }) {
@@ -150,7 +157,7 @@ export const CIRCUIT_TOOLS = [
       const bench = !!sys?.nodes.some((n) => n.circuit === rel), before = sys;
       for (const [k, op] of operations.entries()) {
         const had = new Set(m.parts.map((p) => p.id));
-        const r = await apply(E, m, op, sys);
+        const r = await apply(E, m, op?.op === 'set' ? { ...op, path: rel } : op, sys);
         if (r.error) throw toolError(`operation ${k} (${op?.op ?? '?'}): ${r.error} (nothing written)`);
         m = r.model;
         lines.push(r.line);
@@ -160,7 +167,9 @@ export const CIRCUIT_TOOLS = [
           if (b) { m = C.normalizeCircuit(b.model); sys = b.system; lines.push(b.line); }
         }
       }
-      if (sys !== before) await P.writeFile(name, S.file, (await import('../core/system-doc.js')).writeSystem(sys));
+      // (a bench-only project's System its bench's, #6433: its new board's node the part itself, nothing else written)
+      const D = await import('../core/system-doc.js');
+      if (sys !== before && D.isSystemFile(S.file)) await P.writeFile(name, S.file, D.writeSystem(sys));
       await P.writeFile(name, rel, JSON.stringify(m, null, 2));
       const { syncDrawing } = await import('./drawing-sync.js');
       const sync = await syncDrawing(P, name, rel);

@@ -99,3 +99,42 @@ uiTest('#6433 a bench-only System project: its nodes from its bench, Check Syste
   assert.deepEqual((await problems(page)).filter((l) => !/^(WARNING|AVISO): serial: /.test(l)), []);
   assert.deepEqual(page.console.filter((c) => c.type === 'error' || c.type === 'warning' || c.type === 'warn').map((c) => c.text), []);
 }, { timeout: 300000 });
+
+uiTest('#6433 a bench-only project\'s board: its node settings in the Circuit editor\'s Properties, set on its part; refused with the System\'s words; Portuguese', E, async (page) => {
+  await makeProject(env, { name: 'BenchProps', template: 'uart-avr', files: { [BENCH_PATH]: benchOf() } });
+  const tree = (await env.server.api('GET', '/api/projects/BenchProps')).fileTree;
+  for (const f of tree.filter((x) => x.endsWith('.sys.json'))) await env.server.api('DELETE', `/api/projects/BenchProps/file?path=${encodeURIComponent(f)}`);
+  await page.setViewport(1440, 900);
+  await page.openProject('BenchProps');
+  await page.eval((f) => window.SilinxApp.openFile(f), BENCH_PATH);
+  const ED = '.doc:not([hidden]) .circuit-editor';
+  await page.waitFor((ed) => document.querySelector(`${ed} .circ-canvas [data-id=M1]`), [ED], { what: 'the bench' });
+  const select = (id) => page.eval((ed, i) => { const g = document.querySelector(`${ed} .circ-canvas [data-id="${i}"] .circ-board-body`) ?? document.querySelector(`${ed} .circ-canvas [data-id="${i}"]`), r = g.getBoundingClientRect(); g.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, button: 0, clientX: r.left + r.width * 0.3, clientY: r.top + r.height * 0.3 })); window.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, button: 0 })); }, ED, id);
+  const fields = () => page.eval((ed) => [...document.querySelectorAll(`${ed} .circ-selection .circ-node-in`)].map((e) => [e.dataset.prop, e.value]), ED);
+  // the Uno: its firmware, its language
+  await select('M1');
+  await page.waitFor((ed) => document.querySelector(`${ed} .circ-selection .circ-node-in`), [ED], { what: 'the Uno\'s node settings' });
+  assert.deepEqual(await fields(), [['firmware', 'uno/hello.hex'], ['lang', 'c']]);
+  assert.ok(await page.eval((ed) => [...document.querySelectorAll(`${ed} .circ-selection .circ-lib-title`)].some((t) => t.textContent === 'Node uno'), ED));
+  await page.fill(`${ED} .circ-selection .circ-node-in[data-prop=firmware]`, 'uno/other.hex');
+  await page.eval((ed) => document.querySelector(`${ed} .circ-selection .circ-node-in[data-prop=firmware]`).dispatchEvent(new Event('change', { bubbles: true })), ED);
+  await page.waitFor(() => window.Silinx.active.circuitEditor.getModel().parts.find((p) => p.id === 'M1').firmware === 'uno/other.hex', [], { what: 'its firmware set' });
+  // (refused: its firmware out of its folder, the System's words in the console, the part as it was)
+  await page.fill(`${ED} .circ-selection .circ-node-in[data-prop=firmware]`, 'fpga/x.hex');
+  await page.eval((ed) => document.querySelector(`${ed} .circ-selection .circ-node-in[data-prop=firmware]`).dispatchEvent(new Event('change', { bubbles: true })), ED);
+  await page.waitFor(() => /uno: its firmware 'fpga\/x\.hex' is not in its folder uno\//.test(window.__console()), [], { what: 'its refusal' });
+  assert.equal(await page.eval(() => window.Silinx.active.circuitEditor.getModel().parts.find((p) => p.id === 'M1').firmware), 'uno/other.hex');
+  // the Basys2: its top module, its variant, its constraints file, its language
+  await select('F1');
+  await page.waitFor((ed) => document.querySelector(`${ed} .circ-selection .circ-node-in[data-prop=module]`), [ED], { what: 'the FPGA\'s node settings' });
+  assert.deepEqual((await fields()).map(([k]) => k), ['module', 'variant', 'constraints', 'lang']);
+  // in Portuguese: its fields' names
+  try {
+    await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
+    await page.waitFor((ed) => [...document.querySelectorAll(`${ed} .circ-selection label span`)].some((s) => s.textContent === 'Módulo de topo'), [ED], { what: 'Portuguese' });
+    assert.ok(await page.eval((ed) => [...document.querySelectorAll(`${ed} .circ-selection .circ-lib-title`)].some((t) => t.textContent === 'Nó fpga'), ED));
+  } finally {
+    await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en'));
+  }
+  assert.deepEqual(page.console.filter((c) => c.type === 'error').map((c) => c.text), []);
+}, { timeout: 180000 });
