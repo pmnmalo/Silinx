@@ -98,12 +98,13 @@ uiTest('#6426 the text editor: multiple cursors, the scrollbar\'s marks, its ⋮
   assert.deepEqual(await menu(page), ['Indentation', 'Spaces: 2', 'Spaces: 4', 'Tabs ✓', 'Show Whitespace ✓', 'Indent Guides', 'Word Wrap ✓']);
   // Python: its own language's settings, 4 spaces
   await open(page, 'main.py');
-  assert.deepEqual(await menu(page), ['Indentation', 'Spaces: 2', 'Spaces: 4 ✓', 'Tabs', 'Show Whitespace', 'Indent Guides ✓', 'Word Wrap']);
+  // (and Go to Symbol…, #6518)
+  assert.deepEqual(await menu(page), ['Indentation', 'Spaces: 2', 'Spaces: 4 ✓', 'Tabs', 'Show Whitespace', 'Indent Guides ✓', 'Word Wrap', 'Go to Symbol…']);
   // Portuguese
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
   try {
     await page.waitFor(() => [...document.querySelectorAll('.doc:not([hidden]) .doc-status .ds-f')].some((f) => f.textContent === 'Espaços: 4'), [], { what: 'Espaços: 4' });
-    assert.deepEqual(await menu(page), ['Indentação', 'Espaços: 2', 'Espaços: 4 ✓', 'Tabulações', 'Mostrar os Espaços', 'Guias de Indentação ✓', 'Quebra de Linha']);
+    assert.deepEqual(await menu(page), ['Indentação', 'Espaços: 2', 'Espaços: 4 ✓', 'Tabulações', 'Mostrar os Espaços', 'Guias de Indentação ✓', 'Quebra de Linha', 'Ir para um Símbolo…']);
     await open(page, 'src/top.vhd');
     await page.waitFor(() => [...document.querySelectorAll('.doc:not([hidden]) .doc-status .ds-f')].some((f) => f.textContent === 'Tabulações'), [], { what: 'Tabulações' });
   } finally { await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en')); }

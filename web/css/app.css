@@ -366,6 +366,15 @@ html[data-ui] .menu-popup .mi:has(> .sc > .collab-roles):hover { background: non
 .xl-hint-kind.k-type { background: #16a085; } .xl-hint-kind.k-function, .xl-hint-kind.k-task { background: #c0392b; }
 .xl-hint-kind.k-module { background: #27ae60; } .xl-hint-kind.k-keyword { background: #34495e; } .xl-hint-kind.k-snippet { background: #e67e22; }
 .xl-hint-kind.k-system { background: #8e44ad; }
+/* the text editor's Go to Symbol… (web/js/editor-nav.js, #6518): a window over the code */
+.editor-host .xl-editor .xl-symbols { position: absolute; top: 8px; left: 50%; transform: translateX(-50%); width: min(380px, 92%); z-index: 20; background: var(--menu-bg); color: var(--fg); border: 1px solid var(--border); border-radius: 6px; box-shadow: 0 6px 20px rgba(0, 0, 0, .25); font: 12px var(--font); }
+.editor-host .xl-editor .xl-symbols-input { width: 100%; box-sizing: border-box; border: 0; border-bottom: 1px solid var(--border); background: transparent; color: var(--fg); padding: 6px 8px; font: 12px var(--mono); outline: none; }
+.editor-host .xl-editor .xl-symbols-list { max-height: 260px; overflow-y: auto; }
+.editor-host .xl-editor .xl-symbol { display: flex; gap: 4px; padding: 3px 8px; cursor: pointer; font-family: var(--mono); }
+.editor-host .xl-editor .xl-symbol.on { background: var(--hover); }
+.editor-host .xl-editor .xl-symbol.none { color: var(--muted); cursor: default; font-family: var(--font); }
+.editor-host .xl-editor .xl-symbol-kind { width: 14px; color: var(--muted); }
+.editor-host .xl-editor .xl-symbol-line { margin-left: auto; color: var(--muted); }
 /* (the other languages' words, web/js/editor-words.js, #6488) */
 .editor-host .xl-editor .cm-tooltip.cm-tooltip-hover { background: var(--menu-bg); color: var(--fg); border: 1px solid var(--border); border-radius: 3px; }
 .editor-host .xl-editor .xl-word-tip { padding: 2px 6px; font: 12px var(--mono); white-space: pre-wrap; max-width: 420px; }

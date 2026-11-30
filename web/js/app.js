@@ -586,7 +586,7 @@ export async function openFile(path, line, col, { task } = {}) {
         el.append(bar, host);
         d.editor = createEditor(host, {
           text, lang, path, cpu: cpuOfFile(path), readOnly: generated(), check: cpu ? (t) => cpuDiagnostics(path, t, cpu) : own && !own.async ? (t) => own.check(t) : null,   // (cpu: its processor's, its assembly's language, #6407)
-          project: () => ({ modules: designState.modules, constraints: lang === 'ucf' ? constraintsData() : null }),   // (a constraints file's words, #6512)
+          project: () => ({ modules: designState.modules, constraints: lang === 'ucf' ? constraintsData() : null, files: filesState.fileTree || [], read: (f) => api.readFile(S.project.name, f) }),   // (a constraints file's words, #6512; files, read: Go to Definition's, #6518)
           onChange: (info) => { setDirty(d, !d.editor.isClean(), info); if (lang === 'ucf') liveUcf(); else if (lang === 'vhdl' || lang === 'verilog') liveHdl(); else if (own?.async) liveOwn(); },
           onSave: () => flushDoc(d),
           onGotoDefinition: ({ file, line: ln }) => openFile(file, ln),
@@ -647,6 +647,9 @@ export async function openFile(path, line, col, { task } = {}) {
             '-',
             edit || (!sch && ed.view.state.languageDataAt('commentTokens', 0).length) ? { label: 'Toggle Comment', action: () => ed.exec('toggleComment') } : null,   // (every language with comments, #6407)
             { label: 'Find…', action: () => ed.exec('findPersistent') },
+            // (C's, an assembly's, Python's, #6518)
+            ed.symbols ? { label: 'Go to Definition', shortcut: 'F12', action: () => { ed.setCursor(at); ed.exec('gotoDefinition'); } } : null,
+            ed.symbols ? { label: 'Go to Symbol…', shortcut: 'Ctrl+Shift+O', action: () => ed.exec('goToSymbol') } : null,
             edit ? { label: 'Rename Symbol…', shortcut: 'F2', action: () => { if (!hasSel) ed.setCursor(at); renameSymbolIn(d, lang, path); } } : null,
             edit ? { label: 'Quick Fix…', shortcut: 'Ctrl+.', action: () => { ed.setCursor(at); d.editor.showFixMenu(at.line); }, disabled: !d.editor.fixesOnLine(at.line).length } : null,
             edit ? '-' : null,

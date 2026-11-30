@@ -16,6 +16,7 @@ import { EDITOR_LANGS } from '/core/editor-langs.js';
 import { prefKey } from './prefs.js';
 import { scrollMarks } from './editor-marks.js';
 import { toolbarMenu, menuChoice, menuCheck } from './toolbar-menu.js';
+import { h } from './ui.js';
 
 const KEYS = ['indent', 'whitespace', 'guides', 'wrap'];
 /** A language's default settings. */
@@ -103,5 +104,7 @@ export function viewMenu(editor) {
     menuCheck('Show Whitespace', { checked: v.whitespace, onChange: (whitespace) => s.set({ whitespace }) }),
     menuCheck('Indent Guides', { checked: v.guides, onChange: (guides) => s.set({ guides }) }),
     menuCheck('Word Wrap', { checked: v.wrap, onChange: (wrap) => s.set({ wrap }) }),
+    // (Go to Symbol…: C's, an assembly's, Python's, #6518)
+    ...(editor.symbols ? [h('button', { type: 'button', class: 'tb-menu-item', onclick: () => editor.exec('goToSymbol') }, 'Go to Symbol…')] : []),
   ], { title: 'Indentation, whitespace and wrapping', btnClass: 'tb-btn' });
 }

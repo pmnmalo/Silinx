@@ -30,6 +30,8 @@ import { statusLine } from './status-line.js';
 import { editorLangOf, editorLangName } from '/core/editor-langs.js';
 import { mountView } from './editor-view.js';
 import { wordsCompletion } from './editor-words.js';
+import { mountNav } from './editor-nav.js';
+import { hasSymbols } from '/core/source-symbols.js';
 import { syntaxOf, syntaxNow, hasSyntax } from './editor-modes.js';
 import { peersField, peerSetter } from './editor-peers.js';
 import { peerSelField, peerSelSetter, textSelection } from './editor-peer-sel.js';
@@ -258,6 +260,7 @@ export function createEditor(container, { text = '', lang = 'verilog', path = ''
   };
   const lineText = line => (line >= 0 && line < view.state.doc.lines ? view.state.doc.line(line + 1).text : '');
   const getCursor = () => posOf(view.state.selection.main.head);
+  const nav = mountNav({ view: () => view, syntax: syntaxFor(path, lang, cpu), path, project, onGotoDefinition: (...a) => onGotoDefinition?.(...a) });   // (C's, an assembly's, Python's, #6518)
   const status = cursorStatus(path, lang, cpu), viewSettings = mountView(status.syntax);   // (its view: cursors, settings, marks, #6426)
   const showPos = () => status.show(getCursor(), view.state.selection.ranges.length, viewSettings.get().indent);   // (the caller puts it under the editor)
   const setCursor = pos => view.dispatch({ selection: { anchor: offsetOf(pos) }, scrollIntoView: true });
@@ -324,7 +327,7 @@ export function createEditor(container, { text = '', lang = 'verilog', path = ''
     { key: 'Ctrl-q', run: foldCode },
     { key: 'Mod-f', run: openSearchPanel }, { key: 'Mod-Alt-f', run: openSearchPanel }, { key: 'Ctrl-h', run: openSearchPanel },
     { key: 'Cmd-g', run: findNext }, { key: 'Ctrl-g', run: gotoLinePanel },
-    { key: 'F12', run: v => { gotoDef(getCursor()); return true; } },
+    { key: 'F12', run: v => { gotoDef(getCursor()); return true; } }, { key: 'Mod-Shift-o', run: () => { if (hasSymbols(status.syntax)) nav.goToSymbol(); return hasSymbols(status.syntax); } },
     { key: 'F2', run: () => { if (!ro()) onRename?.(); return true; } },
     { key: 'Mod-.', run: () => { if (!ro()) showFixMenu(); return true; } },
     { key: 'Tab', run: v => (v.state.selection.ranges.some(r => !r.empty) ? indentMore(v) : insertSoftTab(v)), shift: indentLess },
@@ -432,6 +435,7 @@ export function createEditor(container, { text = '', lang = 'verilog', path = ''
   function gotoDef(pos) {
     const word = wordAt(pos);
     if (!word) return;
+    if (hasSymbols(status.syntax)) return void nav.gotoDefinition(word);   // (C's, an assembly's, Python's, #6518)
     const info = lookupSym(word);
     if (!info) return;
     if (info.module) onGotoDefinition?.({ file: info.module.file, line: info.module.line || 1 });
@@ -441,7 +445,7 @@ export function createEditor(container, { text = '', lang = 'verilog', path = ''
   // the editor's commands, by the names of the menus and buttons
   // (findToggle: the Find buttons, a second click closing the find bar, #1328)
   const COMMANDS = { undo, redo, selectAll, findPersistent: openSearchPanel, findToggle: v => (searchPanelOpen(v.state) ? closeSearchPanel(v) : openSearchPanel(v)),
-    replace: openSearchPanel, jumpToLine: gotoLinePanel, toggleComment };
+    replace: openSearchPanel, jumpToLine: gotoLinePanel, toggleComment, goToSymbol: () => nav.goToSymbol(), gotoDefinition: () => gotoDef(getCursor()) };
 
   return {
     view,
@@ -467,7 +471,8 @@ export function createEditor(container, { text = '', lang = 'verilog', path = ''
     readOnly: ro,
     markClean: () => { cleanDoc = view.state.doc; },
     isClean: () => view.state.doc.eq(cleanDoc),
-    destroy() { offLang(); tip.remove(); hideLintTip(); view.destroy(); },
+    destroy() { offLang(); tip.remove(); hideLintTip(); nav.close(); view.destroy(); },
+    symbols: hasSymbols(status.syntax),   // (Go to Definition and Go to Symbol… of its own, #6518)
     /** The quick fixes of a diagnostic of this file (on the editor's text), and applying one. */
     quickFixes: d => fixesOf(d),
     applyFix, fixesOnLine, showFixMenu,
