@@ -47,6 +47,7 @@ import { cpuBadges, cpuModule } from './design-cpu.js';
 import { isSystemFile } from '/core/system-doc.js';
 import { systemsOn } from '/core/build-channel.js';
 import { CONSTRAINTS_FILE } from '/core/flow-files.js';
+import { following } from './collab-state.js';
 const $ = id => document.getElementById(id);
 // the Silinx interface (#799): one tree, no views: the design (as the Implementation view shows it); the test
 // benches Simulate's (its Simulation, #1161); no constraints (#1250: the Files page, Implement's and Emulate's Files
@@ -462,9 +463,13 @@ function moduleContextMenu(e, mod, file) {
     '-',
     { label: 'Add Source…', action: () => wiz.newSourceWizard() },   // (New Source and Import Source in one, #6417)
     '-',
+    // (its file's versions, #6529: a drawn module's are its drawing's, its HDL made from it)
+    versionsItem(designState.hdlToSch?.[file] || file),
     { label: 'Source Properties…', action: () => wiz.sourceProperties(file) },
   ].filter(Boolean), e.clientX, e.clientY);
 }
+// a source's Versions… (#6529): the versions that changed its file (none on a follower's page: the owner keeps them)
+const versionsItem = file => (following() ? null : { label: 'Versions…', action: () => import('./versions.js').then(m => m.fileVersionsDialog(file)) });
 // a file the user's editor opens as text (#4017): not a drawing, a symbol, an image, a design project's HDL
 const textFile = file => !/\.(json|png|jpe?g|gif|bmp|svg|pdf|zip|bit|bin|wcfg|xise)$/i.test(file) && !(designOnly() && hdlSideFile(file));
 // the Files page's: Add to Project… (the folder's files not in the project) and Add Copy to Project…, its bar's before
@@ -496,6 +501,7 @@ export function fileContextMenu(e, file, { files = false } = {}) {
     /\.(vhdl?|v|sv|c)$/i.test(file) && !designOnly() ? { label: 'Check Syntax', action: () => checkFileSyntax(file) } : null,   // (.c: Silinx HLS, #1524)
     CONSTRAINTS_FILE.test(file) ? { label: 'Check Syntax', action: () => checkUcfFile(file) } : null,
     { label: 'Delete File…', action: () => deleteFile(file) },
+    versionsItem(file),   // (#6529)
     { label: 'Source Properties…', action: () => wiz.sourceProperties(file), disabled: !S.project.files.some(f => f.path === file) && designState.viewTexts?.[file] === undefined },
     ...(files ? filesPageItems() : []),
   ].filter(Boolean), e.clientX, e.clientY);
@@ -553,6 +559,9 @@ export function projectContextMenu(e, extra = []) {
     '-',
     { label: 'Design Properties…', action: () => wiz.projectProperties() },
     { label: 'Share Project…', action: () => import('./share-how.js').then(m => m.shareDialog()) },   // (a copy, #2826, or live, #3479: chosen in its window, #3698)
+    // (the project's versions, #6529: the ISE style's Project menu's before, #5740)
+    { label: 'Save Version…', action: () => import('./versions.js').then(m => m.saveVersionDialog()) },
+    { label: 'Versions…', action: () => import('./versions.js').then(m => m.versionsDialog()) },
     // (Store Project in a GitHub Repository…, Sign in with GitHub…: where they apply, before the Git submenu that has them too, #3534)
     ...gitStartItems().map(({ label, action }) => ({ label, action })),
     // (git, the server editions: here in both interfaces, the Silinx one having no File menu, #3195)

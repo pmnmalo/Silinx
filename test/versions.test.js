@@ -8,7 +8,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
-import { versionStore, pruneVersions, restorePlan, restoreVersion, autoVersions, versionLine, versionChanges, VERSION_LIMITS, REASONS } from '../core/versions.js';
+import { versionStore, pruneVersions, restorePlan, restoreVersion, autoVersions, versionLine, versionChanges, fileVersions, VERSION_LIMITS, REASONS } from '../core/versions.js';
 
 const ROOT = path.join(import.meta.dirname, '..', 'examples', 'traffic-fpga');
 const walk = (rel = '') => fs.readdirSync(path.join(ROOT, rel), { withFileTypes: true }).flatMap(e => (e.name.startsWith('.') ? [] : e.isDirectory() ? walk(path.posix.join(rel, e.name)) : [path.posix.join(rel, e.name)]));
@@ -195,4 +195,32 @@ test('#5741 what differs between a version and now: the files changed, added and
   // (the project's own id, name and trust are no change; its top is)
   assert.equal(versionChanges(v, { ...v, json: { ...v.json, id: 'x', name: 'Other', trusted: false } }).json, false);
   assert.equal(versionChanges(v, { ...v, json: { ...v.json, top: 'timer' } }).json, true);
+});
+
+// #6529: a file's versions (a source's Versions… on its Design row, the MCP's versions list with path)
+test('fileVersions: the versions that changed one file, by their hashes (a version thinned out hides no change)', () => {
+  const e = (id, files) => ({ id, files });
+  const list = [e('1', { a: 'h1', b: 'x' }), e('2', { a: 'h1', b: 'y' }), e('3', { a: 'h2', b: 'y' }), e('4', { b: 'y' }), e('5', { b: 'y' }), e('6', { a: 'h2', b: 'y' }), e('7', { a: 'h2', b: 'z' })];
+  assert.deepEqual(fileVersions(list, 'a'), [{ id: '1', state: 'added' }, { id: '3', state: 'changed' }, { id: '4', state: 'removed' }, { id: '6', state: 'added' }]);
+  assert.deepEqual(fileVersions(list, 'b'), [{ id: '1', state: 'added' }, { id: '2', state: 'changed' }, { id: '7', state: 'changed' }]);
+  assert.deepEqual(fileVersions(list, 'c'), [], 'a file no version has');
+  assert.deepEqual(fileVersions([], 'a'), []);
+  // the first version kept that holds it counts as adding it (the ones before it pruned)
+  assert.deepEqual(fileVersions(list.slice(2), 'a'), [{ id: '3', state: 'added' }, { id: '4', state: 'removed' }, { id: '6', state: 'added' }]);
+  // its `changed` lists are not read (they name the versions before, which pruning drops)
+  assert.deepEqual(fileVersions([{ id: '9', files: { a: 'h' }, changed: { added: [], changed: [], removed: [] } }], 'a'), [{ id: '9', state: 'added' }]);
+});
+
+test('a store\'s list with path: the versions that changed the file, newest first, each row with its state', async () => {
+  const V = versionStore(memory());
+  const p = traffic();
+  const t0 = Date.parse('2026-11-26T10:00:00Z');
+  await V.save('P', p, { reason: 'manual', at: t0 });
+  await V.save('P', { ...p, files: { ...p.files, 'src/x.vhd': '-- x\n' } }, { reason: 'manual', label: 'x', at: t0 + 1 });
+  await V.save('P', { ...p, files: { ...p.files, [T]: '-- t\n' } }, { reason: 'manual', at: t0 + 2 });
+  assert.deepEqual((await V.list('P', { path: T })).map(v => [v.id, v.state, v.label]), [['3', 'changed', ''], ['1', 'added', '']]);
+  assert.deepEqual((await V.list('P', { path: 'src/x.vhd' })).map(v => [v.id, v.state, v.reason]), [['3', 'removed', 'manual'], ['2', 'added', 'manual']]);
+  assert.deepEqual(await V.list('P', { path: 'none' }), []);
+  assert.deepEqual((await V.list('P')).map(v => v.id), ['3', '2', '1'], 'without path: every version');
+  assert.equal((await V.list('P')).some(v => 'state' in v), false);
 });

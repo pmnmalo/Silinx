@@ -1,9 +1,11 @@
 // A project's versions in the interface (#5740, phase 2 of #5743; core/versions.js, kept by the server or the browser:
-// api.listVersions…): Project ▸ Save Version… (one kept by hand, with a name), Project ▸ Versions… (the versions kept,
+// api.listVersions…), on the Design pane's project row (#6529): Save Version… (one kept by hand, with a name), Versions… (the versions kept,
 // newest first: what made each, its author, what it changed; the one selected's files that differ from now, each opened
 // as it was, compared with now or restored alone, #5741; Restore Project puts the one selected back, the project as
 // it was kept first as a version, so that a restore can be undone), and the version kept before each of the page's
 // risky commands (versionBefore: Remove from Project, Delete, a conversion, an import, a merge, a git pull or merge).
+// A source's row has its file's Versions… (#6529: fileVersionsDialog): the versions that changed it, each opened,
+// compared with now or restored.
 // What they do is said in the console; the MCP's save_version, list_versions, version_diff and restore_version do the same.
 import { api } from './api.js';
 import { h, dialog, promptDlg } from './ui.js';
@@ -136,6 +138,37 @@ export async function versionsDialog() {
   });
   if (act) return act();
   return r === null ? null : restore(r);
+}
+
+// what a version did to a file (core/versions.js fileVersions), as the file's Versions… says it
+const DID = { added: 'added in it', changed: 'changed in it', removed: 'removed in it' };
+
+/** A source's Versions… on its Design row (#6529): the versions that changed `path`, newest first, each with what it
+ *  did to it, opened as it had it (read only), compared with now, or restored (that file alone; the project kept as a
+ *  version first, so that the restore can be undone). */
+export async function fileVersionsDialog(path) {
+  if (!S.project || !path) return null;
+  const name = S.project.name;
+  let list;
+  try { const r = await api.listVersions(name, { path }); list = r.versions; if (r.warning) logWarning(r.warning); } catch (e) { logError(`Versions: ${e.message}`); return null; }
+  let act = null, close = null;
+  const link = (label, cls, fn) => h('a', { href: '#', class: cls, onclick: e => { e.preventDefault(); act = fn; close?.(); } }, label);
+  const rows = list.map(v => h('tr', { 'data-version': v.id },
+    h('td', {}, v.id), h('td', {}, when(v)), h('td', {}, v.author), h('td', {}, what(v)), h('td', { 'data-no-i18n': '' }, v.label),
+    h('td', { class: 'version-state' }, DID[v.state]),
+    h('td', {}, v.state !== 'removed' ? link('Open', 'version-open', () => openVersion(v.id, path)) : null, ' ',
+      link('Compare', 'version-compare', () => compareVersion(v.id, path)), ' ',
+      link('Restore', 'version-restore', () => restore(v.id, { path })))));
+  const body = list.length
+    ? h('div', { style: { maxHeight: '50vh', overflow: 'auto' } }, h('table', { class: 'grid versions file-versions', style: { width: '100%' } },
+      h('thead', {}, h('tr', {}, ...['Version', 'Time', 'Author', 'Made', 'Name', 'File', ''].map(t => h('th', {}, t)))), h('tbody', {}, ...rows)))
+    : h('p', {}, 'No version has this file yet: Save Version… on the project\'s row keeps one, and one is kept as you work.');
+  await dialog({
+    title: `Versions of ${path}`, width: 720, body,
+    buttons: [{ label: 'Close', value: null }],
+    onOpen: ({ close: c }) => { close = () => c(null); },
+  });
+  return act ? act() : null;
 }
 
 const openVersion = (id, path) => import('./versions-files.js').then(m => m.openVersionFile(id, path));

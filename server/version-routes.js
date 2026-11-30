@@ -1,5 +1,6 @@
 // A project's versions' routes (#5740: core/versions.js on server/versions.js, as the MCP's version tools):
-//   GET  /projects/:p/versions                   -> { versions } (newest first: their rows, no texts)
+//   GET  /projects/:p/versions                   -> { versions } (newest first: their rows, no texts); ?path=: those
+//                                                   that changed that file, each with its state (#6529)
 //   POST /projects/:p/versions                   (JSON: { label, author, reason }) -> { version, saved }
 //   GET  /projects/:p/versions/:id               -> { version, json, files } (a version's project)
 //   GET  /projects/:p/versions/:id/diff          -> { version, files: [{ path, state }], json } (what differs from now, #5741)
@@ -19,7 +20,8 @@ export function mountVersionRoutes({ P, api, wrap, bad }) {
     await P.readProject(req.params.p);
     // (a damaged index's repair said, #5908: the History's console)
     const v = serverVersions(P), warning = await v.warning(req.params.p);
-    return { versions: await v.list(req.params.p), ...(warning ? { warning } : {}) };
+    const path = str(req.query?.path, 'path') || null;
+    return { versions: await v.list(req.params.p, { path }), ...(warning ? { warning } : {}) };
   }));
   api.post('/projects/:p/versions', json, wrap(async req => {
     await P.readProject(req.params.p);

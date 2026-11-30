@@ -69,7 +69,7 @@ what the change does before anything is done:
   console.
 
 Nothing is ever deleted: what leaves the project stays in its folder on the disk, and a version of the project is kept
-just before the change (**Project ▸ Versions…** restores it). A Board → System → Board round trip gives back the same
+just before the change (**Versions…** in the menu of the project's row restores it). A Board → System → Board round trip gives back the same
 board, top module and constraints.
 
 A processor board's firmware is no drawing, so its project does not go down to Circuit.

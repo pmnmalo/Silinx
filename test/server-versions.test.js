@@ -1,6 +1,6 @@
 // A server's projects' versions (#5740: server/versions.js on core/versions.js): kept in the project's hidden folder
 // (never among its files, nor in its export); the MCP's save_version, list_versions and restore_version (the whole
-// project, one file, a restore undone by restoring the version before it); a version kept before a tool that replaces
+// project, one file, a restore undone by restoring the version before it; a file's versions, #6529); a version kept before a tool that replaces
 // or removes files (delete_file, remove_from_project…), none before the others; the routes the page uses (a version by
 // hand, the reasons it may give, a restore); the automatic versions, a save once the project is quiet. On the traffic
 // example, in a scratch workspace; the exact texts of the tools.
@@ -48,6 +48,15 @@ test('save_version, list_versions, restore_version: the whole project, one file;
     '  1  TIME  MCP  saved by hand: before the lab  (+9)',
   ].join('\n'));
   assert.deepEqual(l.data.versions.map(v => v.reason), ['restore', 'before-restore', 'manual']);
+  // (#6529) a file's versions: those that changed it, each with what it did to it; none for a file no version has
+  const fx = await call('versions', { action: 'list', project: 'tv', path: 'src/extra.vhd' });
+  assert.equal(plain(fx.text), [
+    "2 version(s) of 'tv' changed src/extra.vhd, newest first:",
+    '  3  TIME  MCP  restored version 1  (~1 -1)  [src/extra.vhd removed]',
+    '  2  TIME  MCP  before a restore  (+1 ~1)  [src/extra.vhd added]',
+  ].join('\n'));
+  assert.deepEqual([fx.data.path, fx.data.versions.map(v => [v.id, v.state])], ['src/extra.vhd', [['3', 'removed'], ['2', 'added']]]);
+  assert.equal(plain((await call('versions', { action: 'list', project: 'tv', path: 'src/none.vhd' })).text), "No version of 'tv' changed src/none.vhd.");
   // undone: version 2 restored, one file of it
   const one = await call('versions', { action: 'restore', project: 'tv', version: '2', path: T });
   assert.equal(plain(one.text), "Restored src/timer.vhd of 'tv' as version 2 had it: 1 file(s) written, 0 removed; the project before it kept as version 3.\n  written src/timer.vhd");
@@ -100,6 +109,9 @@ test('the routes: listed, one by hand (the page\'s reasons only), read, restored
     const r1 = await app.call('GET', '/projects/rt/versions/1');
     assert.equal(r1.body.files[T], fs.readFileSync(path.join(import.meta.dirname, '..', 'examples', 'traffic-fpga', T), 'utf8'));
     assert.equal((await app.call('GET', '/projects/rt/versions/7')).status, 404);
+    // (#6529) a file's versions
+    assert.deepEqual((await app.call('GET', `/projects/rt/versions?path=${encodeURIComponent(T)}`)).body.versions.map(v => [v.id, v.state]), [['2', 'changed'], ['1', 'added']]);
+    assert.deepEqual((await app.call('GET', '/projects/rt/versions?path=src%2Fnone.vhd')).body, { versions: [] });
     // (#5741) what differs from now
     assert.deepEqual((await app.call('GET', '/projects/rt/versions/1/diff')).body.files, [{ path: T, state: 'changed' }]);
     assert.equal((await app.call('GET', '/projects/rt/versions/7/diff')).status, 404);
