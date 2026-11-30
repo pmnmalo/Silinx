@@ -27,3 +27,46 @@ export function projectNodes(pj, { files = [], texts = {} } = {}) {
   const nodes = (model?.nodes ?? []).map(n => shown(n, files));
   return { system, nodes, owned: [...new Set(nodes.flatMap(n => n.files))], error };
 }
+
+// The rows of a System project's hierarchy, as every view draws them (#6537): the Design pane (web/js/design-system.js),
+// the Simulate, Emulate and Implement panels (web/js/system-task-tree.js) and the MCP's project_info (`tree`), from one
+// description, so that they cannot drift apart. A System project's top is its System; a processor board's Board project's
+// (#5756) its board's bench (#6314, #6466: a shield, #5898), else its board. Under it each bench (a circuit node holding
+// boards, core/project-assembly.js) where its circuit node is, its devices under it; the other nodes under the top, in
+// the System's order. A node with nothing to do in a view is still its row (a terminal, a circuit in Implement).
+
+/**
+ * The tree of a System's nodes `nodes` ([{ id, kind }], in the System's order), its benches `assemblies`
+ * (core/project-assembly.js's: [{ node, circuit, devices }]), `board` the Board project's processor board (its silinx.json's,
+ * core/processor-board.js processorBoardOf), or null: its top row, { kind: 'system', name, children }, { kind: 'bench',
+ * node (its circuit node's id), circuit, children } or { kind: 'node', node (its id), children }; a Board project's top
+ * also says its board's node (`board`).
+ */
+export function systemTree({ name = '', nodes = [], assemblies = [], board = null } = {}) {
+  // (a Board project: its one microcontroller, the others its bench's circuits)
+  const mcus = nodes.filter(n => n.kind === 'mcu');
+  const single = board && mcus.length === 1 && nodes.every(n => n.kind === 'mcu' || n.kind === 'circuit') ? mcus[0].id : null;
+  const benches = new Map(assemblies.map(a => [a.node, { kind: 'bench', node: a.node, circuit: a.circuit, children: [] }]));
+  const benchOf = new Map(assemblies.flatMap(a => a.devices.map(d => [d, a.node])));
+  const top = !single ? { kind: 'system', name, children: [] }
+    : { ...(benches.get(benchOf.get(single)) ?? { kind: 'node', node: single, children: [] }), board: single };
+  if (top.kind === 'bench') benches.set(top.node, top);
+  for (const n of nodes) {
+    const b = benches.get(n.id);
+    if (b) { if (b !== top) top.children.push(b); continue; }
+    if (top.kind === 'node' && n.id === single) continue;
+    (benches.get(benchOf.get(n.id)) ?? top).children.push({ kind: 'node', node: n.id, children: [] });
+  }
+  return top;
+}
+
+/** The rows of the tree `top`, each with its depth, in the order they are drawn: [{ row, depth, parent }]. */
+export function treeRows(top) {
+  const out = [];
+  const walk = (row, depth, parent) => { out.push({ row, depth, parent }); for (const c of row.children) walk(c, depth + 1, row); };
+  walk(top, 0, null);
+  return out;
+}
+
+/** The tree `top` said, a row a line, indented by its depth (project_info's text): `label(row)` names a row. */
+export const treeText = (top, label) => treeRows(top).map(({ row, depth }) => `${'  '.repeat(depth)}${label(row)}`);

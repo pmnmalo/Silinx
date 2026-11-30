@@ -33,8 +33,9 @@ const run = (page, label, k = 0) => page.eval((b, l, i) => {
 const lines = (page) => page.eval(() => [...document.querySelectorAll('#console-log .ln')].map((l) => l.textContent));
 const nodes = (page) => page.eval((e) => [...document.querySelectorAll(`${e} [data-node]`)].map((n) => n.dataset.node), EMU);
 const title = (page) => page.eval(() => window.SilinxApp.findDoc('sysemu:bench/bench.circ.json')?.title ?? null);
-const EN = ['uart_avr (System)', '  Emulation Properties…', '  Emulate System', '  uno (Arduino Uno)', '    Emulate Node',
-  '  fpga (Digilent Basys2)', '    I/O Pin Planning', '    Emulate Node', '      Emulate Behavioral Model (RTL)', '      Emulate Post-Synthesis Model', '      Emulate Post-Translate Model', '      Emulate Post-Map Model', '      Emulate Post-Place & Route Model'];
+// (the Design pane's rows, #6537: the project, its System, its Bench, its boards on it)
+const EN = ['SysEmuTree', '  uart_avr (System)', '    Emulation Properties…', '    Emulate System', '    Bench (bench.circ.json)', '      uno (Arduino Uno)', '        Emulate Node',
+  '      fpga (Digilent Basys2)', '        I/O Pin Planning', '        Emulate Node', '          Emulate Behavioral Model (RTL)', '          Emulate Post-Synthesis Model', '          Emulate Post-Translate Model', '          Emulate Post-Map Model', '          Emulate Post-Place & Route Model'];
 
 uiTest('#5581 a System\'s Emulate: its tree, a node emulated alone (its link\'s other end a terminal, said), the System, the Emulation Properties\' nodes; Portuguese', E, async (page) => {
   await makeProject(env, { name: 'SysEmuTree', template: 'uart-avr' });
@@ -44,7 +45,7 @@ uiTest('#5581 a System\'s Emulate: its tree, a node emulated alone (its link\'s 
   await page.waitFor(() => window.SilinxApp && window.Silinx?.startupChecked, [], { what: 'app boot' });
   await page.openProject('SysEmuTree');
   await page.click('#task-switch .task-btn[data-task="emu"]');
-  await page.waitFor((b) => document.querySelectorAll(`${b} .task-emu-tree li`).length > 0, [BOX], { what: 'the tree' });
+  await page.waitFor((b) => [...document.querySelectorAll(`${b} .task-emu-tree .lbl`)].some((l) => l.textContent === 'Bench (bench.circ.json)'), [BOX], { what: 'the tree, its Bench' });
   assert.deepEqual(await rows(page), EN);
   // (the Emulate rows' icon its own, #5597: not the Uno's board's)
   assert.deepEqual(await page.eval((b) => [...document.querySelectorAll(`${b} .task-emu-tree .row`)].map((r) => `${r.querySelector('.lbl').textContent}:${r.querySelector('.ico')?.dataset.ico}`)
@@ -87,9 +88,9 @@ uiTest('#5581 a System\'s Emulate: its tree, a node emulated alone (its link\'s 
   // Portuguese
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
   await page.click('#task-switch .task-btn[data-task="emu"]');
-  await page.waitFor((b) => document.querySelector(`${b} .task-emu-tree .lbl`)?.textContent === 'uart_avr (Sistema)', [BOX], { what: 'Portuguese' });
-  assert.deepEqual(await rows(page), ['uart_avr (Sistema)', '  Propriedades da Emulação…', '  Emular o Sistema', '  uno (Arduino Uno)', '    Emular o Nó',
-    '  fpga (Digilent Basys2)', '    Planeamento de Pinos de E/S', '    Emular o Nó', '      Emular Modelo Comportamental (RTL)', '      Emular Modelo Pós-Síntese', '      Emular Modelo Pós-Translate', '      Emular Modelo Pós-Map', '      Emular Modelo Pós-Place & Route']);
+  await page.waitFor((b) => [...document.querySelectorAll(`${b} .task-emu-tree .lbl`)].some((l) => l.textContent === 'uart_avr (Sistema)'), [BOX], { what: 'Portuguese' });
+  assert.deepEqual(await rows(page), ['SysEmuTree', '  uart_avr (Sistema)', '    Propriedades da Emulação…', '    Emular o Sistema', '    Bancada (bench.circ.json)', '      uno (Arduino Uno)', '        Emular o Nó',
+    '      fpga (Digilent Basys2)', '        Planeamento de Pinos de E/S', '        Emular o Nó', '          Emular Modelo Comportamental (RTL)', '          Emular Modelo Pós-Síntese', '          Emular Modelo Pós-Translate', '          Emular Modelo Pós-Map', '          Emular Modelo Pós-Place & Route']);
   assert.deepEqual(await rowItems(page, BOX, 'uart_avr (Sistema)'), ['Emular o Sistema']);
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en'));
   assert.deepEqual(page.console.filter((c) => c.type === 'error' || c.type === 'warning' || c.type === 'warn').map((c) => c.text), []);

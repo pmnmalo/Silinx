@@ -676,6 +676,14 @@ run what is new since the last (each wire's bytes decoded since, each terminal's
 `core/system-report-delta.js`), and the page keeps each wire's last 200 bytes and each terminal's last 20 000
 characters, so a long run (the System Emulator has no end) costs the same at each frame.
 
+**The Simulate, Emulate and Implement tasks draw the Design pane's rows** (#6537): the project, its System, each bench
+(**Bench**, its circuit's file beside it) where its circuit node is, its boards under it, the other nodes under the System,
+in the System's order; a processor board's Board project its Bench (or its board) under the project, with no System row and
+no row of its shield. One description makes them all (`core/project-nodes.js` `systemTree`, the MCP's `project_info`'s
+`tree` too). Each task puts its own runs under those rows; a node with none in a task (a terminal, a circuit in Implement)
+keeps its row, disabled, its tip why. A Board project keeps under its top only Simulation Properties…, Build Plan and
+Connected Boards: its board's own Simulate Node, Emulate Node, build and Program Node run the whole project with its bench.
+
 **The Simulate task** of a System project (#5581's part 3, `web/js/system-simulate-ui.js`) shows the System's tree in
 place of the test benches:
 
@@ -1164,7 +1172,7 @@ report not made yet is said in the console. An open node summary is read again a
 shows the System's tree where it said "No top module is set":
 
 - the System's row: Build Plan, Connected Boards, Build All and Program All;
-- a row per node of the plan, the FPGA nodes first, its plan's state its mark (✓ up to date or given, ! out of date) and
+- a row per node, in the Design pane's order (the Build Plan says the build's, the FPGA nodes first), its plan's state its mark (✓ up to date or given, ! out of date) and
   its plan's line its tip;
 - an FPGA node's I/O Pin Planning, Synthesize, Implement Design, Generate Programming File (its build) and Program Node;
 - an Arduino node's Compile Firmware (its build; its firmware, when it is given) and Program Node;

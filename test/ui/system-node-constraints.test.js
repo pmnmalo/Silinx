@@ -58,11 +58,12 @@ uiTest('#5581 #5642 an FPGA node\'s constraints file: a document of before moved
   assert.deepEqual([fp.constraints, fp.pins ?? null], ['fpga/uart.ucf', null]);
   // its I/O Pin Planning: in the Emulate tree (the Silinx interface)
   await page.click('#task-switch .task-btn[data-task="emu"]');
-  await page.waitFor((b) => document.querySelectorAll(`${b} .task-emu-tree li`).length > 5, [BOX], { what: 'the tree' });
+  await page.waitFor((b) => [...document.querySelectorAll(`${b} .task-emu-tree .lbl`)].some((l) => l.textContent === 'Bench (bench.circ.json)'), [BOX], { what: 'the tree, its Bench' });
   const rows = await page.eval((b) => { const depth = (li) => { let d = 0; for (let p = li.parentElement.closest('li'); p; p = p.parentElement.closest('li')) d++; return d; };
     return [...document.querySelectorAll(`${b} .task-emu-tree li`)].map((li) => `${'  '.repeat(depth(li))}${li.querySelector(':scope > .row .lbl').textContent}`); }, BOX);
-  const at = rows.indexOf('  fpga (Digilent Basys2)');   // (the node's rows: its Emulate Node's models may be drawn after it)
-  assert.deepEqual(rows.slice(at, at + 3), ['  fpga (Digilent Basys2)', '    I/O Pin Planning', '    Emulate Node']);
+  // (the node's rows, on its Bench as the Design pane's, #6537: its Emulate Node's models may be drawn after it)
+  const at = rows.indexOf('      fpga (Digilent Basys2)');
+  assert.deepEqual(rows.slice(at, at + 3), ['      fpga (Digilent Basys2)', '        I/O Pin Planning', '        Emulate Node']);
   // I/O Pin Planning: its board, its module, its file (in Emulate, the Silinx interface's, #5642)
   await run(page, 'I/O Pin Planning');
   await page.waitFor(() => window.SilinxApp.S.active?.id === 'pins:fpga' && document.querySelector('.doc:not([hidden]) .pin-planner .pp-table'), [], { what: 'the node\'s pin planner' });
