@@ -39,7 +39,7 @@ import { renderTeachingPage } from './teaching-page.js';
 import { renderCollabPage } from './collab-tab.js';
 import { persistBrowserStorage } from './storage-persist.js';
 import { openProject, closeProject, projectRequested, reloadProject, updateTitle, renderStartPage, refreshBlackboxes } from './project.js';
-import { boardUcf, checkUcfFile, regenerateUcf, stepTracker, ucfDiagnostics } from './implement.js';
+import { boardUcf, checkUcfFile, constraintsData, regenerateUcf, stepTracker, ucfDiagnostics } from './implement.js';
 import { adoptDrawnHdl, drawnHdlClashes, freshHdl, openAsm, openFsm, openPetri, openSch,
   openTt, openTtSchematic, openView, projectPart, refreshSyncBanner, schModules, staleHdl, syncBanner, viewTitle } from './drawings.js';
 import { checkFileSyntax, ownChecker, hdlDiagnostics, liveHdlDiagnostics, markStale, openMode, renderProcesses, saveAll, projectTool } from './processes.js';
@@ -585,7 +585,7 @@ export async function openFile(path, line, col, { task } = {}) {
         el.append(bar, host);
         d.editor = createEditor(host, {
           text, lang, path, cpu: cpuOfFile(path), readOnly: generated(), check: cpu ? (t) => cpuDiagnostics(path, t, cpu) : own && !own.async ? (t) => own.check(t) : null,   // (cpu: its processor's, its assembly's language, #6407)
-          project: () => ({ modules: designState.modules }),
+          project: () => ({ modules: designState.modules, constraints: lang === 'ucf' ? constraintsData() : null }),   // (a constraints file's words, #6512)
           onChange: (info) => { setDirty(d, !d.editor.isClean(), info); if (lang === 'ucf') liveUcf(); else if (lang === 'vhdl' || lang === 'verilog') liveHdl(); else if (own?.async) liveOwn(); },
           onSave: () => flushDoc(d),
           onGotoDefinition: ({ file, line: ln }) => openFile(file, ln),

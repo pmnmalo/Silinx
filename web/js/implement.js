@@ -105,20 +105,32 @@ export function stepTracker(steps, out = logLine) {
 // (`target`: a System's FPGA node's top, device and board, #5581; else the project's)
 export async function ucfDiagnostics(text, file, target = null) {
   const pj = target ? { ...S.project, ...target } : S.project;
-  let ports = [], lang = 'vhdl';
+  const { ports, iostandards } = constraintsData(target), lang = moduleInfo(pj.top)?.lang || 'vhdl';
+  // (the top, its package's pins, its board's pins and their banks, #2296; core/constraints-diagnostics.js, the MCP's
+  // check_constraints's, #4732)
+  return constraintsFileDiagnostics(file, text, { top: pj.top || null, ports, lang, device: pj.device, board: projectBoard(pj), iostandards });
+}
+
+// (constraintsData's last: made again when the design, the top, the board or the device changed)
+let lastData = null;
+/** What a constraints file names, as its check reads it: { ports (the top's, ucfPort's), resources (its board's),
+ *  iostandards (its family's) } (`target`: a System's FPGA node's, #5581); the editor's completion's too (#6512). */
+export function constraintsData(target = null) {
+  const pj = target ? { ...S.project, ...target } : S.project;
+  const key = [designState.lib, pj.top, pj.board, pj.device?.part, pj.device?.family, S.devices];
+  if (lastData && key.every((x, i) => x === lastData.key[i])) return lastData.data;
+  let ports = [];
   if (pj.top && designState.lib) {
     try {
       const design = elaborate(designState.lib, pj.top);
       if (design.top) ports = design.top.ports.map(ucfPort);
-      lang = moduleInfo(pj.top)?.lang || 'vhdl';
     } catch { /* no port data */ }
   }
-  // (the top, its package's pins, its board's pins and their banks, #2296; core/constraints-diagnostics.js, the MCP's
-  // check_constraints's, #4732)
   const db = S.devices;
   const famId = db?.parts?.find(x => x.part === pj.device?.part)?.family || pj.device?.family;
-  const iostandards = db?.families?.find(f => f.id === famId)?.ioStandards || null;
-  return constraintsFileDiagnostics(file, text, { top: pj.top || null, ports, lang, device: pj.device, board: projectBoard(pj), iostandards });
+  const data = { ports, resources: projectBoard(pj)?.resources ?? [], iostandards: db?.families?.find(f => f.id === famId)?.ioStandards || null };
+  lastData = { key, data };
+  return data;
 }
 
 // (warnings: in quiet mode, an array that gets the warning lines instead of the console when there is
