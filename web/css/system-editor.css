@@ -66,8 +66,9 @@
 .sys-emu .sys-pin.sys-pin-btn.pressed { transform: scale(0.85); }
 .sys-emu .asm-side { width: 300px; }
 /* an Explorer 16/32 (#5484): its board's colours (its own, the same in every theme, #5575: web/js/emulator-explorer.js reads
-   them), its LCD's rows, its buttons, its potentiometer and temperature sensor */
-.sys-emu { --exp-pcb: #2a7a3f; --exp-edge: #1b5a2b; --exp-trace: #3a8f4f; --exp-metal: #c3c7c9; --exp-metal-edge: #7d8286;
+   them; the circuits' drawing of it too, web/js/circuit-draw-board.js, #6568), its LCD's rows, its buttons, its
+   potentiometer and temperature sensor */
+.sys-emu, .circ-board-art { --exp-pcb: #2a7a3f; --exp-edge: #1b5a2b; --exp-trace: #3a8f4f; --exp-metal: #c3c7c9; --exp-metal-edge: #7d8286;
   --exp-black: #151515; --exp-gold: #c9a54a; --exp-silk: #f2f5ef; --exp-lcd: #c6cdbd; --exp-lcd-frame: #26315c; --exp-pim: #1d6a33;
   --exp-slider: #3a3a3a; }
 .sys-emu .sys-exp-lcd { width: 270px; color: #1c2a08; font: bold 20px/26px var(--asm-mono, monospace); white-space: pre; letter-spacing: 1px; }
