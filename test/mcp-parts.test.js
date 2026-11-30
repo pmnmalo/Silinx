@@ -169,3 +169,17 @@ test('#6394 phase 3: a package with bits and tests through new_part and into the
   const r = await ok('simulate_drawing', { project: 'ph3', file: 'src/c3.circ.json', cycles: [{ m_sw: 1 }, { m_sw: 0 }] });
   assert.deepEqual(r.data.steps.map((x) => [x.inputs.m_sw, x.leds.m_on]), [[1, 1], [0, 0]], 'its switch lights its LED');
 });
+
+test('#6503 a text display\'s text in simulate_drawing: its line and its data, as the switch changes it', async () => {
+  const board = { format: 'silinx-part', version: 1, id: 'sw_text', name: 'A switch and its text', number: 'SWT', footprint: 'PinHeader_1x02_P2.54mm', behaviour: { kind: 'drawn' },
+    pins: [{ n: 1, name: 'GND', dir: 'gnd' }, { n: 2, name: 'OUT', dir: 'out' }],
+    bits: [{ kind: 'switch', name: 'sw', pin: 'OUT', at: [0, -1] }, { kind: 'text', name: 'st', pins: ['OUT'], texts: { 0: 'CLOSED', 1: 'OPEN' }, at: [1, -1] }] };
+  await ok('new_project', { name: 'ph3t' });
+  await ok('new_part', { project: 'ph3t', package: board });
+  await ok('new_source', { project: 'ph3t', type: 'circuit', name: 'ct', language: 'vhdl' });
+  const added = await ok('edit_circuit', { project: 'ph3t', path: 'src/ct.circ.json', operations: [{ op: 'add', type: 'parts/sw_text.silinx-part.json', at: [40, 20], label: 'm' }] });
+  const id = /^(\w+) \(parts\/sw_text/.exec(added.text)[1];
+  const r = await ok('simulate_drawing', { project: 'ph3t', file: 'src/ct.circ.json', cycles: [{ m_sw: 1 }, { m_sw: 0 }] });
+  assert.deepEqual(r.data.steps.map((x) => x.texts), [{ [`${id}.st`]: 'OPEN' }, { [`${id}.st`]: 'CLOSED' }]);
+  assert.match(r.text, new RegExp(`^step 0: inputs m_sw=1; .*; ${id}\\.st "OPEN"$`, 'm'));
+});

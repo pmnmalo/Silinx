@@ -227,11 +227,11 @@ function partSvg(turned, selected, { levels, leds, lcds = null, oleds = null, se
     const chip = d.kicad?.value ?? d.chip ?? d.marking;   // (an LM393's, #5384)
     if (inside) { g.append(sv('title', {}, `${p.id}  ${chip}`)); icInside(g, d, pins, box, undefined, { hops }); }
     else g.append(sv('text', { x: (box.x0 + box.x1) / 2, y: (box.y0 + box.y1) / 2 + 4, 'text-anchor': 'middle', class: 'circ-ic-text', 'data-no-i18n': 'true' }, `${p.id}  ${chip}`));
-    if (d.pkgBits) drawPkgBits(g, p, d, { lamps: leds?.[p.id], ins: inputs ? inputs[p.id] : p.on });   // (a part package's bits, #6394)
+    if (d.pkgBits) drawPkgBits(g, p, d, { lamps: leds?.[p.id], ins: inputs ? inputs[p.id] : p.on, level: levels ? (n) => levels(p.id, n) : null });   // (a part package's bits, #6394)
   } else if (d.kicad) {
     // (a project's KiCad part not an IC, #4281, #4283, #4349)
     kicadBody(g, p, d, box, { lamp: leds?.[p.id], on: inputs ? inputs[p.id] : d.inputs?.[0].kind === 'momentary' ? false : p.on });
-    if (d.pkgBits) drawPkgBits(g, p, d, { lamps: leds?.[p.id], ins: inputs ? inputs[p.id] : p.on });   // (a part package's bits, #6394)
+    if (d.pkgBits) drawPkgBits(g, p, d, { lamps: leds?.[p.id], ins: inputs ? inputs[p.id] : p.on, level: levels ? (n) => levels(p.id, n) : null });   // (a part package's bits, #6394)
   } else if (d.type === 'logic-switch') {
     const on = inputs ? inputs[p.id] : p.on;
     g.dataset.input = 'switch';

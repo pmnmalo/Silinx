@@ -149,7 +149,8 @@ uiTest('#6394 part packages: the panel, placed and drawn, Part info; hostile fil
 const BOARD = { format: 'silinx-part', version: 1, id: 'board', name: 'A play board', number: 'PB1', footprint: 'PinHeader_1x11_P2.54mm', behaviour: { kind: 'drawn' },
   pins: [{ n: 1, name: 'GND', dir: 'gnd' }, { n: 2, name: 'S', dir: 'out' }, { n: 3, name: 'B', dir: 'out' }, ...'ABCDEFG'.split('').map((c, i) => ({ n: 4 + i, name: `S${c}`, dir: 'in' })), { n: 11, name: 'COM', dir: 'in' }],
   bits: [{ kind: 'switch', name: 'sw', pin: 'S', at: [1, -1.5] }, { kind: 'button', name: 'go', pin: 'B', at: [3, -1.5] }, { kind: 'led', name: 'on', anode: 'S', cathode: 'GND', color: 'green', at: [-1, -1.5] },
-    { kind: 'seg7', name: 'd', segments: ['SA', 'SB', 'SC', 'SD', 'SE', 'SF', 'SG'], common: 'COM', type: 'cathode', at: [6, -3] }],
+    { kind: 'seg7', name: 'd', segments: ['SA', 'SB', 'SC', 'SD', 'SE', 'SF', 'SG'], common: 'COM', type: 'cathode', at: [6, -3] },
+    { kind: 'text', name: 'st', pins: ['S'], texts: { 0: 'OFF', 1: '<b>ON</b>' }, at: [-2, 1.5] }],
   tests: [{ set: { sw: '1' }, expect: { S: '1' } }, { set: { go: '1' }, expect: { B: '1' } }] };
 
 uiTest('#6394 a part package\'s bits: drawn on its body, played in Try it (a switch lights its LED, a button its segment); Part info\'s tests; Portuguese', E, async (page) => {
@@ -162,7 +163,10 @@ uiTest('#6394 a part package\'s bits: drawn on its body, played in Try it (a swi
   await page.openProject('CircBits');
   await page.eval(() => window.SilinxApp.openFile('src/pb.circ.json'));
   await page.waitFor((ed) => document.querySelector(`${ed} [data-id=M1] [data-bit=sw]`), [ED], { what: 'its bits drawn' });
-  assert.deepEqual(await page.eval((ed) => [...document.querySelectorAll(`${ed} [data-id=M1] [data-bit]`)].map((x) => x.dataset.bit), ED), ['sw', 'go', 'on', 'd']);
+  assert.deepEqual(await page.eval((ed) => [...new Set([...document.querySelectorAll(`${ed} [data-id=M1] [data-bit]`)].map((x) => x.dataset.bit))], ED), ['sw', 'go', 'on', 'd', 'st']);
+  // its text display (#6503): its first text, dim, while not trying it
+  const shownText = () => page.eval((ed) => { const t = document.querySelector(`${ed} [data-id=M1] [data-text=st]`); return [t.textContent, t.classList.contains('idle'), t.children.length]; }, ED);
+  assert.deepEqual(await shownText(), ['OFF', true, 0]);
   // its Part info: its tests' outcome
   await page.click(await centre(page, `${ED} [data-id=M1] .circ-drawn-body`));
   await page.waitFor((ed) => document.querySelector(`${ed} .circ-selection .circ-info`), [ED], { what: 'M1 selected' });
@@ -176,6 +180,8 @@ uiTest('#6394 a part package\'s bits: drawn on its body, played in Try it (a swi
   assert.deepEqual(await lit(), []);
   await page.click(await centre(page, `${ED} [data-id=M1] .circ-sw-slot[data-bit=sw]`));
   await page.waitFor((ed) => document.querySelector(`${ed} [data-id=M1] [data-bit=on].lit`), [ED], { what: 'its LED lit' });
+  // its text follows its pin, as a text (its HTML-like text not markup)
+  assert.deepEqual(await shownText(), ['<b>ON</b>', false, 0]);
   const at = await centre(page, `${ED} [data-id=M1] [data-bit=go]`);
   await page.mouse('mouseMoved', at.x, at.y);
   await page.mouse('mousePressed', at.x, at.y, { button: 'left', clickCount: 1 });

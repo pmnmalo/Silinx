@@ -7,6 +7,7 @@
 // vectors run, before it is used: its steps one after another, on its table, its state machine's or module's core
 // (within its budget) or its switches; their outcome is said, and shown in its info. Isomorphic module.
 import { tableOutputs } from './part-check.js';
+import { bitText } from './part-text.js';
 import { compile } from './compile.js';
 import { liveModel, PACKAGE_BUDGET } from './circuit-live-model.js';
 
@@ -23,12 +24,23 @@ export function bitsDef(part) {
     else if (b.kind === 'seg7') {
       const segs = [...b.segments.map((s, i) => [SEGS[i], s]), ...(b.dp ? [['dp', b.dp]] : [])];
       for (const [seg, pin] of segs) lamps.push({ name: `${b.name}_${seg}`, a: n(b.type === 'cathode' ? pin : b.common), k: n(b.type === 'cathode' ? b.common : pin) });
-    } else {
+    } else if (b.kind === 'switch' || b.kind === 'button') {
       sources.push({ pin: n(b.pin), input: inputs.length });
       inputs.push({ k: b.name, kind: b.kind === 'button' ? 'momentary' : 'level' });
     }
   }
   return { ...(lamps.length ? { lamps } : {}), ...(inputs.length ? { inputs, sources } : {}), pkgBits: bits.map((b) => ({ ...b })) };
+}
+
+/** The texts a circuit's part packages show (`parts`: its parts; `defOf(type)`; `level(id, n)`: a pin's level): {
+ *  '<part>.<bit>': text } (none: {}). */
+export function shownTexts(parts, defOf, level) {
+  const out = {};
+  for (const p of parts) {
+    const d = defOf(p.type);
+    for (const b of (d?.pkgBits ?? []).filter((x) => x.kind === 'text')) out[`${p.id}.${b.name}`] = bitText(b, (name) => level(p.id, d.pins.find((q) => q.name === name).n));
+  }
+  return out;
 }
 
 // a step's outputs from the levels of its inputs (by pin name and bit name): a function of the part's behaviour

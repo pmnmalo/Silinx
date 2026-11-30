@@ -79,8 +79,12 @@ export async function simulateCircuitFile(m0, steps, base, hdl = {}, { ngspice =
   const encoderText = () => Object.entries(detents).map(([id, n]) => `; ${id} at detent ${n}`).join('');
   // (a character LCD's lines, #5330: off, or its two lines as it shows them)
   const oledText = () => Object.entries(sim.oleds()).map(([id, s]) => `; ${id} ${s.on ? `on, ${s.lit} pixel(s) lit` : 'off'}`).join('');
+  // (a part package's text displays, #6503: each one's text, as the circuit editor shows it)
+  const { shownTexts } = await import('../core/part-bits.js');
+  const texts = () => shownTexts(m.parts, partDef, (id, n) => sim.pin(id, n));
+  const textText = () => Object.entries(texts()).map(([k, v]) => `; ${k} "${v}"`).join('');
   const lcdText = () => Object.entries(sim.lcds()).map(([id, s]) => `; ${id} ${s.on ? s.lines.map((l) => `|${l}|`).join('') : 'off'}`).join('');
-  lines.push(`start: t = ${first.time} ns; LEDs ${Object.entries(leds()).map(([k, v]) => `${k}=${v}`).join(' ') || 'none'}${probeText()}`, ...note(first));
+  lines.push(`start: t = ${first.time} ns; LEDs ${Object.entries(leds()).map(([k, v]) => `${k}=${v}`).join(' ') || 'none'}${probeText()}${textText()}`, ...note(first));
   for (const [k, step] of steps.entries()) {
     if (!step || typeof step !== 'object' || Array.isArray(step)) throw toolError(`step ${k}: an object of inputs ({ name: 0 | 1 })`);
     if ('after_us' in step) {
@@ -112,10 +116,10 @@ export async function simulateCircuitFile(m0, steps, base, hdl = {}, { ngspice =
     }
     const r = sim.run();
     const outs = leds();
-    lines.push(`step ${k}: inputs ${inputs.map((i) => `${i.name}=${at(i)}`).join(' ') || 'none'}; t = ${r.time} ns${r.quiet ? '' : ' (still changing)'}; LEDs ${Object.entries(outs).map(([a, b]) => `${a}=${b}`).join(' ') || 'none'}${probeText()}`, ...note(r));
+    lines.push(`step ${k}: inputs ${inputs.map((i) => `${i.name}=${at(i)}`).join(' ') || 'none'}; t = ${r.time} ns${r.quiet ? '' : ' (still changing)'}; LEDs ${Object.entries(outs).map(([a, b]) => `${a}=${b}`).join(' ') || 'none'}${probeText()}${textText()}`, ...note(r));
     const lcds = Object.fromEntries(Object.entries(sim.lcds()).map(([id, s]) => [id, s.on ? s.lines : null]));
     const oleds = Object.fromEntries(Object.entries(sim.oleds()).map(([id, s]) => [id, s.on ? { lit: s.lit, rows: s.rows } : null]));
-    rows.push({ step: k, time: r.time, quiet: r.quiet, inputs: Object.fromEntries(inputs.map((i) => [i.name, at(i)])), leds: Object.fromEntries(Object.entries(outs).map(([a, b]) => [a, Number(b)])), ...(probeName.size ? { probes: probes() } : {}), ...(Object.keys(meters()).length ? { volts: meters() } : {}), ...(rec.scopes.length ? { scopes: scopeData() } : {}), ...(sim.analog ? { mA: Object.fromEntries(Object.entries(sim.lampCurrents()).map(([id, v]) => [id, mA(v)])) } : {}), ...(Object.keys(lcds).length ? { lcds } : {}), ...(Object.keys(oleds).length ? { oleds } : {}) });
+    rows.push({ step: k, time: r.time, quiet: r.quiet, inputs: Object.fromEntries(inputs.map((i) => [i.name, at(i)])), leds: Object.fromEntries(Object.entries(outs).map(([a, b]) => [a, Number(b)])), ...(probeName.size ? { probes: probes() } : {}), ...(Object.keys(meters()).length ? { volts: meters() } : {}), ...(rec.scopes.length ? { scopes: scopeData() } : {}), ...(sim.analog ? { mA: Object.fromEntries(Object.entries(sim.lampCurrents()).map(([id, v]) => [id, mA(v)])) } : {}), ...(Object.keys(lcds).length ? { lcds } : {}), ...(Object.keys(oleds).length ? { oleds } : {}), ...(Object.keys(texts()).length ? { texts: texts() } : {}) });
   }
   // (ngspice, #5386: the run's analog side again, one way, the digital outputs as Silinx simulated them)
   let spice = null;
