@@ -1,6 +1,6 @@
 # Silinx: the user's guide
 
-Silinx is a digital systems lab for teaching, in the browser. These pages follow a course's path: from the first
+Silinx is a digital and embedded systems lab for teaching, in the browser. These pages follow a course's path: from the first
 gates on a breadboard to a design on a real board, and the teacher's tools around it.
 
 **Start**
@@ -26,7 +26,13 @@ gates on a breadboard to a design on a real board, and the teacher's tools aroun
 
 - [The Board Emulator](emulator.md): the design running on a picture of the board.
 - [Boards and toolchains](boards.md): building for a real board and programming it.
-- [Systems](systems.md): several devices linked, drawn, simulated, emulated and programmed together.
+
+**Microcontrollers and systems**
+
+- [Processor boards](processor-boards.md): an Arduino, a PIC24, a Raspberry Pi Pico or an ESP32 alone, its program
+  built, emulated with its shield and loaded.
+- [Systems](systems.md): FPGAs and microcontrollers linked by UART, SPI, I²C, GPIO or MQTT, and a Zynq's processor and
+  logic, drawn, simulated, emulated and programmed together.
 
 **Teaching**
 

@@ -1,7 +1,7 @@
 {
   "name": "silinx",
   "version": "15.30.0",
-  "description": "Silinx: a digital systems lab for teaching, in the browser: circuits on a breadboard (digital and analog), schematics, state machines, VHDL, Verilog and C, simulation, an emulated board, and its own open FPGA toolchain (or Xilinx ISE 14.7 and AMD Vivado) to build and program real boards",
+  "description": "Silinx: a digital and embedded systems lab for teaching, in the browser: circuits on a breadboard (digital and analog), schematics, state machines, VHDL, Verilog, C and MicroPython, simulation, emulated boards, its own open FPGA toolchain (or Xilinx ISE 14.7 and AMD Vivado), microcontrollers (Arduino, PIC24, Raspberry Pi Pico, ESP32) and systems that link them",
   "type": "module",
   "bin": {
     "silinx": "bin/silinx.js"
