@@ -55,7 +55,7 @@ uiTest('#6475 a PCF checked as typed, as a UCF: a port that is not the top\'s ma
   await page.openProject('PcfCheck');
   await page.showMessages();
   await open(page, 'blink.pcf');
-  assert.deepEqual(await bar(page), ['Check Syntax']);
+  assert.deepEqual(await bar(page), ['Templates ▾', 'Check Syntax']);   // (its own Language Templates, #6532)
   assert.equal(await page.eval(() => [...document.querySelectorAll('.doc:not([hidden]) .doc-status .ds-f')].at(-1).textContent), 'PCF');
   await append(page, 'set_io no_such_port 11\n');
   await page.waitFor(() => window.Silinx.active.editor.diagnostics().some((d) => /the top has no such port/.test(d.message)), [], { what: 'the PCF\'s mark', timeout: 8000 });

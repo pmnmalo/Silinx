@@ -29,7 +29,7 @@ uiTest('#6465 an AVR\'s assembly checked as typed, its Check Syntax; a compiler\
   await page.showMessages();
   // the example's program: clean
   await open(page, 'uno/hello.asm');
-  assert.deepEqual(await bar(page), ['Check Syntax']);
+  assert.deepEqual(await bar(page), ['Templates ▾', 'Check Syntax']);   // (its own Language Templates, #6532)
   await page.click('.doc:not([hidden]) .editor-bar .btn', { text: 'Check Syntax' });
   await page.waitConsole(/Process "Check Syntax" (completed successfully|failed)[^\n]*$/);
   assert.deepEqual(await lastCheck(page), ['Analyzing AVR assembly file "uno/hello.asm"', 'Process "Check Syntax" completed successfully']);

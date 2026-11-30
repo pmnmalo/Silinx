@@ -1,6 +1,6 @@
 // UI (#6127, #6128, #6129): a processor's C in the editor is its processor's, not Silinx HLS's: a PIC24's XC16 program
 // with <xc.h>, its SFRs and its interrupt's attribute opens with C's highlighting, no lint mark, no HLS button (C
-// Simulation, C/RTL Co-simulation) nor HLS's Language Templates; Check Syntax analyzes it as XC16 C with no error and
+// Simulation, C/RTL Co-simulation) nor HLS's Language Templates (its own, #6532); Check Syntax analyzes it as XC16 C with no error and
 // no warning; a file with an unclosed brace and a header Silinx does not know: its error and its warning, exactly,
 // marked in the editor; an Arduino's sketch (.ino) checked as Arduino C/C++; an FPGA's C still Silinx HLS's. Portuguese
 // (the button Verificar Sintaxe); both interfaces.
@@ -43,7 +43,7 @@ uiTest('#6127 a PIC24\'s C with <xc.h>: XC16\'s C, no HLS lint, buttons or templ
   await page.showMessages();
   await open(page, 'pic/main.c');
   await page.waitFor(() => document.querySelectorAll('.doc:not([hidden]) .cm-content .tok-keyword, .doc:not([hidden]) .cm-content .tok-type').length > 0, [], { what: 'C highlighting' });
-  assert.deepEqual(await bar(page), ['Check Syntax']);
+  assert.deepEqual(await bar(page), ['Templates ▾', 'Check Syntax']);   // (its own Language Templates, #6532)
   await page.click('.doc:not([hidden]) .editor-bar .btn', { text: 'Check Syntax' });
   await page.waitConsole(/Process "Check Syntax" (completed successfully|failed)[^\n]*$/);
   assert.deepEqual(await lastCheck(page), ['Analyzing XC16 C file "pic/main.c"', 'Process "Check Syntax" completed successfully']);
@@ -70,7 +70,7 @@ uiTest('#6128 an Arduino\'s sketch: Arduino C/C++, Check Syntax clean; an FPGA\'
   await page.openProject('AvrC');
   await page.showMessages();
   await open(page, 'uno/blink.ino');
-  assert.deepEqual(await bar(page), ['Check Syntax']);
+  assert.deepEqual(await bar(page), ['Templates ▾', 'Check Syntax']);   // (its own Language Templates, #6532)
   await page.click('.doc:not([hidden]) .editor-bar .btn', { text: 'Check Syntax' });
   await page.waitConsole(/Process "Check Syntax" (completed successfully|failed)[^\n]*$/);
   assert.deepEqual(await lastCheck(page), ['Analyzing Arduino C/C++ file "uno/blink.ino"', 'Process "Check Syntax" completed successfully']);

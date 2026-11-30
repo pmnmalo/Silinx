@@ -12,6 +12,17 @@ const kindPt = k => KIND_PT[k] || k;
 const places = (n, w) => `${n} ${{ place: 'sítio', places: 'sítios', file: 'ficheiro', files: 'ficheiros' }[w]}`;
 
 export const EDITOR_PT = {
+  // the Language Templates of a processor's C and assembly, Python, constraints (core/source-templates.js, #6532)
+  'sketch (setup and loop)': 'sketch (setup e loop)', 'blink without delay (millis)': 'piscar sem delay (millis)',
+  'button (INPUT_PULLUP)': 'botão (INPUT_PULLUP)', 'interrupt (attachInterrupt)': 'interrupção (attachInterrupt)', 'serial echo': 'eco na porta série',
+  'main (avr-libc)': 'main (avr-libc)', 'interrupt (ISR)': 'interrupção (ISR)', 'main (XC16)': 'main (XC16)', 'Timer1 interrupt': 'interrupção do Timer1',
+  'program (reset and loop)': 'programa (reset e ciclo)', 'delay loop': 'ciclo de espera', 'program (__reset)': 'programa (__reset)',
+  'MicroPython: blink (Pin)': 'MicroPython: piscar (Pin)', 'MicroPython: button (Pin.PULL_UP)': 'MicroPython: botão (Pin.PULL_UP)',
+  'MicroPython: timer (callback)': 'MicroPython: temporizador (callback)', 'MicroPython: PWM': 'MicroPython: PWM',
+  'CircuitPython: blink (digitalio)': 'CircuitPython: piscar (digitalio)', 'CircuitPython: button (Pull.UP)': 'CircuitPython: botão (Pull.UP)',
+  'pin (NET LOC)': 'pino (NET LOC)', 'clock (PERIOD)': 'relógio (PERIOD)', 'pin (set_io)': 'pino (set_io)', 'pin (PACKAGE_PIN)': 'pino (PACKAGE_PIN)',
+  'clock (create_clock)': 'relógio (create_clock)', 'pin (LOCATE COMP)': 'pino (LOCATE COMP)', 'pin (IO_LOC)': 'pino (IO_LOC)', 'pin (Net Loc)': 'pino (Net Loc)',
+  'pin (set_location_assignment)': 'pino (set_location_assignment)', 'Wi-Fi (CIRCUITPY_WIFI_SSID)': 'Wi-Fi (CIRCUITPY_WIFI_SSID)',
   // the text editor's navigation (web/js/editor-nav.js, #6518)
   'Go to Definition': 'Ir para a Definição', 'Go to Symbol…': 'Ir para um Símbolo…', 'Go to a symbol of this file': 'Ir para um símbolo deste ficheiro',
   'No symbol in this file': 'Nenhum símbolo neste ficheiro', 'No symbol of that name': 'Nenhum símbolo com esse nome',
