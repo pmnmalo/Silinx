@@ -100,7 +100,7 @@ export function mountCircuitEditor(container, opts = {}) {
   // (a System project's bench: its cables drawn, the Cable tool, #6328: circuit-cables-ui.js)
   cables = mountCircuitCables({ M: () => M, bench: opts.bench, applyEdit: (...a) => applyEdit(...a), setTool: (...a) => setTool(...a), status });
   tools.cable.hidden = readOnly || !cables.available();
-  const { renderSide } = mountCircuitSide({ M: () => M, setM: (m) => { M = m; }, sel: () => sel, commit, status, selSection, circBody, readOnly, trying: () => trying(), cableLabel: (id) => cables?.cables()?.find((c) => c.cable === id)?.label ?? null });
+  const { renderSide } = mountCircuitSide({ M: () => M, setM: (m) => { M = m; }, sel: () => sel, commit, status, selSection, circBody, readOnly, trying: () => trying(), cableLabel: (id) => cables?.cables()?.find((c) => c.cable === id)?.label ?? null, benchPath: () => opts.bench?.()?.path });
 
   // ---------------------------------------------------------------- edits, history
   function commit() {

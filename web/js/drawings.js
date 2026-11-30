@@ -8,7 +8,7 @@ import { viewHdl, drawnHdlPath, drawnHdlClash } from '/core/view-hdl.js';
 import { inCpuNode } from '/core/drawing-code.js';
 import { deviceViews } from '/core/source-types.js';
 import { fileDevices, shownSystem } from './design-system.js';
-import { writeSystem } from '/core/system-doc.js';
+import { writeSystem, isSystemFile } from '/core/system-doc.js';
 import { modulesFromLibrary } from '/core/schdoc.js';
 import { modelRunners } from '/core/circuit-live-model.js';
 import { S, activateDoc, closeDocByPath, compileProject, findDoc, flushDoc, hdlInProject, moduleInfo, openDoc,
@@ -438,7 +438,10 @@ export async function openCircuit(path) {
         hdl: circuitModules,   // (a KiCad part modelled by a module of the project, #4283, #4284)
         // (a System's bench: its cables; a board placed on it, its node written in the System, #6328)
         bench: () => ({ path, system: shownSystem()?.system ?? null, texts: designState.viewTexts,
-          saveSystem: async (sys) => { const s = shownSystem(); if (!s) return; await api.writeFile(S.project.name, s.file, writeSystem(sys)); await (await import('./project.js')).reloadProject(); } }),
+          saveSystem: async (sys) => { const s = shownSystem(); if (!s) return;
+            // (a bench-only project's System its bench's, #6433: the board placed is its node, nothing else written)
+            if (isSystemFile(s.file)) await api.writeFile(S.project.name, s.file, writeSystem(sys));
+            await (await import('./project.js')).reloadProject(); } }),
         ngspice: api.standalone ? null : (netlist) => api.ngspice(netlist),   // (ngspice, #5386: the local server's)
         importKicad: K.importKicadDialog, browseKicad: KB.canBrowseKicad() ? KB.browseKicadDialog : null, importCatalogue: KC.importCatalogue, kicadExport: { ics: KX.exportIcsDialog, pkg: KX.exportPackageDialog },   // (Import KiCad Part…, #4281;
         // Browse KiCad Libraries…, #4285; the KiCad catalogue, #4305; the ⋮ menu's KiCad exports, #4282)
