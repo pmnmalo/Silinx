@@ -37,6 +37,27 @@ test('exportProjectZip: a C source goes out as its HDL', async () => {
   assert.ok(n.includes('fir.xise') && n.some(f => /\.c\.vhd$/.test(f)) && !n.some(f => /\.c$/.test(f)), n.join());
 });
 
+// #6567: what test/ise/xise-interop.test.js expects of lock-fpga's round trip, without ISE: its C and C++ sources go out
+// as their HDL only (#2320), which the import takes back as design sources of their own, the C left behind
+test('#6567 exportProjectZip: lock-fpga\'s HLS sources as their HDL; imported back, that HDL a design source, no C', async () => {
+  await P.createProject({ name: 'lock', template: 'lock-fpga' });
+  const project = await P.readProject('lock');
+  const x = await exportProjectZip(P, 'lock');
+  // (the export's notes: the schematic's blocks that are the project's own modules, as the ISE test expects them)
+  assert.deepEqual(x.warnings, ['digit_ok', 'lock', 'alarm', 'timer'].map(m => `src/control.sch: '${m}': project module — ISE uses its HDL source and the ${m}.sym symbol (or regenerate it with Create Schematic Symbol)`));
+  const n = await names(x.zip);
+  assert.ok(n.includes('src/penalty.c.vhd') && n.includes('src/typed.cpp.vhd'), n.join());
+  assert.ok(!n.includes('src/penalty.c') && !n.includes('src/typed.cpp'), n.join());
+  const xml = Buffer.from((await readZip(x.zip, NODE_CODEC)).find(e => e.path === 'lock.xise').data).toString('utf8');
+  for (const f of ['src/penalty.c.vhd', 'src/typed.cpp.vhd']) assert.match(xml, new RegExp(`<file xil_pn:name="${f.replace(/\./g, '\\.')}" xil_pn:type="FILE_VHDL">`), f);
+  const b = await importProjectEntries(P, 'lock_x', await gateZip(x.zip, NODE_CODEC), m => new Error(m));
+  assert.deepEqual([b.project.top, b.missing, b.warnings], [project.top, [], []]);
+  const list = files => files.map(f => `${f.path} ${f.lang} ${f.role}`).sort();
+  assert.deepEqual(list(b.project.files), list([...project.files, ...['src/penalty.c.vhd', 'src/typed.cpp.vhd'].map(p => ({ path: p, lang: 'vhdl', role: 'design' }))]));
+  const tree = await P.fileTree('lock_x');
+  assert.ok(!tree.includes('src/penalty.c') && !tree.includes('src/typed.cpp'), tree.join());
+});
+
 test('importProjectEntries: the two exports back as projects; no project in the entries: bad()', async () => {
   const back = async (from, to, kind) => importProjectEntries(P, to, await gateZip((await exportProjectZip(P, from, kind)).zip, NODE_CODEC), m => new Error(m));
   const x = await back('gates', 'gates_x', 'xilinx');

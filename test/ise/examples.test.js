@@ -110,8 +110,8 @@ for (const name of EXAMPLES) {
 
 // (#3709) the clock example on the Numato Mimas V2, an XC6SLX9 the Silinx toolchain has no device description for: ISE
 // builds it from the board's UCF (its display's seg a..g, dp and an on Numato's pins; an<3>, 3 digits, on a header pin)
-test('ISE builds example clock for the mimas-v2, with the expected warnings', { skip, timeout: 30 * 60000 }, async () => {
-  const job = await iseBuild('clock', { board: 'mimas-v2' }, MIMAS_V2_CLOCK_WARNINGS);
+test('ISE builds example clock-fpga for the mimas-v2, with the expected warnings', { skip, timeout: 30 * 60000 }, async () => {
+  const job = await iseBuild('clock-fpga', { board: 'mimas-v2' }, MIMAS_V2_CLOCK_WARNINGS);
   // (Silinx's own: an<3> on a header pin, the board having no 4th digit)
   assert.deepEqual(job.lines.filter(l => /^WARNING: /.test(l)), ['WARNING: an<3>: the mimas-v2 has no pin for it; it is on the header pin io_p6<0> (the board\'s constraints)']);
   // (#3711) the PROM bitstream as a .bin too, for MimasV2Config, and the log's last line says so
@@ -122,8 +122,8 @@ test('ISE builds example clock for the mimas-v2, with the expected warnings', { 
 
 // (#3741, #3847) the clock example on the Numato Elbert V2, an XC3S50A (a Spartan-3A, ISE only): its display's seg
 // a..g, dp and an on Numato's pins, an<0> the rightmost digit (an<3>, 3 digits, on a header pin), its 12 MHz clock
-test('ISE builds example clock for the elbert-v2, with the expected warnings', { skip, timeout: 30 * 60000 }, async () => {
-  const job = await iseBuild('clock', { board: 'elbert-v2' }, ELBERT_V2_CLOCK_WARNINGS);
+test('ISE builds example clock-fpga for the elbert-v2, with the expected warnings', { skip, timeout: 30 * 60000 }, async () => {
+  const job = await iseBuild('clock-fpga', { board: 'elbert-v2' }, ELBERT_V2_CLOCK_WARNINGS);
   assert.deepEqual(job.lines.filter(l => /^WARNING: /.test(l)), ['WARNING: an<3>: the elbert-v2 has no pin for it; it is on the header pin io_p1<0> (the board\'s constraints)']);
   const ucf = fs.readFileSync(path.join(job.result.buildDir, 'digital_clock.ucf'), 'utf8');
   for (const [net, loc] of [['seg<0>', 'P117'], ['seg<6>', 'P110'], ['dp', 'P114'], ['an<0>', 'P124'], ['an<2>', 'P120']]) assert.match(ucf, new RegExp(`^NET "${net}"\\s+LOC = "${loc}"`, 'm'), net);
@@ -131,8 +131,8 @@ test('ISE builds example clock for the elbert-v2, with the expected warnings', {
 
 // (#3869) the clock on the Spartan-3 Starter Board, an XC3S200 (a Spartan-3, ISE only): its bitgen takes the .ut's
 // options (its ConfigRate from 3 MHz; the Elbert V2's, a Spartan-3A, has no DCMShutdown: the test above), no warning
-test('ISE builds example clock for the s3-starter, with the expected warnings', { skip, timeout: 30 * 60000 }, async () => {
-  const job = await iseBuild('clock', { board: 's3-starter' }, []);
+test('ISE builds example clock-fpga for the s3-starter, with the expected warnings', { skip, timeout: 30 * 60000 }, async () => {
+  const job = await iseBuild('clock-fpga', { board: 's3-starter' }, []);
   assert.deepEqual(job.lines.filter(l => /^WARNING: /.test(l)), []);
 });
 

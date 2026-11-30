@@ -32,6 +32,8 @@ const expectedWarnings = (example, t) => (WARNINGS[t.board][example] || []).slic
 // ISE builds them from their HDL sources, with the .sym symbols the export writes for them
 const projectModule = (sch, m) => `${sch}: '${m}': project module — ISE uses its HDL source and the ${m}.sym symbol (or regenerate it with Create Schematic Symbol)`;
 const EXPORT_NOTES = { 'lock-fpga': ['digit_ok', 'lock', 'alarm', 'timer'].map(m => projectModule('src/control.sch', m)) };
+// the HDL the export makes of the HLS sources (ISE reads no C, #2320), which the import takes back as design sources (#6567)
+const GENERATED = { 'isqrt-fpga': ['src/isqrt.c.vhd'], 'lock-fpga': ['src/penalty.c.vhd', 'src/typed.cpp.vhd'] };
 
 const RUN_SH = '[ -n "$ISE_SETTINGS" ] && . "$ISE_SETTINGS" > /dev/null\nxtclsh interop.tcl\n';
 const interopTcl = xise => `project open ${xise}
@@ -133,8 +135,8 @@ for (const example of EXAMPLES) {
       assert.equal(back.simTop, project.simTop);
       assert.equal(back.constraints, project.constraints);
       assert.deepEqual([back.device.part, back.device.package, back.device.speed], [project.device.part, project.device.package, project.device.speed].map(String));
-      // (a C function's module comes back as the HDL file it was exported as: #2320)
-      const generated = example === 'isqrt-fpga' ? [{ path: 'src/isqrt.c.vhd', lang: 'vhdl', role: 'design' }] : [];
+      // (a C / C++ function's module comes back as the HDL file it was exported as, the C left behind: #2320, #6567)
+      const generated = (GENERATED[example] || []).map(p => ({ path: p, lang: 'vhdl', role: 'design' }));
       assert.deepEqual(fileList(back), fileList({ files: [...project.files, ...generated] }));
     });
   }
