@@ -38,7 +38,7 @@ import { peerSelField, peerSelSetter, textSelection } from './editor-peer-sel.js
 
 export { SNIPPETS, snippetsFor, instTemplate } from './editor-templates.js';
 export { viewMenu } from './editor-view.js';   // (its toolbar's ⋮ menu, #6426: loaded with the editor)
-export { tryButton } from './try-routine-ui.js';   // (a processor's assembly program's Try it, #6577: loaded with the editor)
+export { tryButton } from './try-routine-button.js';   // (a processor's assembly program's Try it, #6577: loaded with the editor)
 
 // ------------------------------------------------------------------ type text helpers (core/type-text.js, #2674)
 export { typeText };
