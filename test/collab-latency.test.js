@@ -3,7 +3,7 @@
 // no delay: a keystroke and a drawing's edit a few ms (no timer between the owner's change and the follower's
 // document), the owner's cursor moved and its activity within a frame and the owner's pace (they waited for the
 // page's look every 300 ms and a view every 250 ms: 140 ms and more, 300 ms at worst); with 40 ms of round trip, the
-// delay on top, once per hop. And each stage's cost, on its own, measured.
+// delay on top, once per hop, however late its timers fired (#6460). And each stage's cost, on its own, measured.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { WebSocketServer, WebSocket } from 'ws';
@@ -54,16 +54,36 @@ test('on each path, no delay: a keystroke, a drawing\'s edit and an editor\'s ke
   }
 });
 
+// the latency with `rtt` of round trip, against what the delay's holds took: `hops` each of rtt / 2 and their lateness
+// (`late`: a platform's clock, Windows' 15.6 ms, or a loaded machine fires them late: 123 ms on a loaded Windows runner,
+// the relay's two holds of 20 ms 40 late each, #6460), and the work's own few ms, as with no delay (a tick more on
+// Windows, #4938). An update that waited for a round trip more would take two holds more.
+function perHop(r, hops, rtt) {
+  const tick = process.platform === 'win32' ? 16 : 0;
+  const { median, late } = r.keystroke;
+  assert.ok(median >= hops * rtt / 2, JSON.stringify(r));
+  assert.ok(median < hops * (rtt / 2 + late) + 20 + tick, JSON.stringify(r));
+}
+
 test('with 40 ms of round trip: once per hop (p2p: one, a relay: two)', async () => {
   const p2p = await measure({ path: 'p2p', rtt: 40, cases: ['keystroke'], n: 5 });
   const relay = await measure({ path: 'node', rtt: 40, cases: ['keystroke'], n: 5 });
-  // (Windows' timers tick every 15.6 ms: each hop's setTimeout of 20 ms takes up to 31; the scheduled CI's 68.8 ms, #4819;
-  // a loaded Windows runner a tick more on the one hop, 61 ms, #6226: two ticks there, and the relay's two hops still
-  // longer than the one)
-  const tick = process.platform === 'win32' ? 16 : 0;
-  assert.ok(p2p.keystroke.median >= 20 && p2p.keystroke.median < 40 + 2 * tick, JSON.stringify(p2p));
-  assert.ok(relay.keystroke.median >= 40 && relay.keystroke.median < 60 + 2 * tick, JSON.stringify(relay));
+  perHop(p2p, 1, 40);
+  perHop(relay, 2, 40);
   assert.ok(relay.keystroke.median > p2p.keystroke.median, JSON.stringify({ p2p, relay }));
+});
+
+test('the delay\'s holds fired late (a loaded machine, #6460): told in `late`, the latency still once per hop', async () => {
+  const lateTimer = (f, ms) => setTimeout(f, ms + 40);
+  const p2p = await measure({ path: 'p2p', rtt: 40, cases: ['keystroke'], n: 5, timer: lateTimer });
+  const relay = await measure({ path: 'node', rtt: 40, cases: ['keystroke'], n: 5, timer: lateTimer });
+  for (const r of [p2p, relay]) assert.ok(r.keystroke.late >= 39 && r.keystroke.late < 120, JSON.stringify(r));
+  assert.ok(relay.keystroke.median >= 2 * 60, JSON.stringify(relay));
+  perHop(p2p, 1, 40);
+  perHop(relay, 2, 40);
+  // (no delay: no holds, none late)
+  const none = await measure({ path: 'node', rtt: 0, cases: ['keystroke'], n: 3, timer: lateTimer });
+  assert.equal(none.keystroke.late, 0);
 });
 
 test('the pace before #4647: the cursor waited for the page\'s look', async () => {
