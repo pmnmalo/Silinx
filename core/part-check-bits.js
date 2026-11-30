@@ -11,13 +11,15 @@
 //     { "kind": "button", "name": "b", "pin": "OUT", "at": [0, -1] },     momentary: the pin 1 while pressed
 //     { "kind": "text", "name": "st", "pins": ["OPEN"], "texts": { "0": "CLOSED", "1": "OPEN" }, "at": [0, -2] } ]
 //                                                                        the text of its pins' levels (#6503)
+//     { "kind": "pot", "name": "knob", "ends": ["VCC", "GND"], "wiper": "OUT", "ohms": 10000, "at": [1, -2] }
+//                                         a potentiometer, an analog input: its position in Try it's − and + (#6513)
 //   "tests": [{ "set": { "A": "1", "B": "0" }, "expect": { "Y": "1" } }, …]   steps, one after another (a clock's too)
 // An LED or a display reads its pins (lit while its anode is 1 and its cathode 0); a switch or a button drives its pin,
 // one of the part's outputs, so a part drawn only (a chip's outputs are its behaviour's). At most 16 bits and 256 test
 // steps; a bit's place (at) in steps of the 0.1-inch grid from pin 1, as its pins. No Node or DOM API.
 
 const BIT_LIMITS = Object.freeze({ bits: 16, tests: 256 });
-const BIT_KINDS = ['led', 'seg7', 'switch', 'button', 'text'];
+const BIT_KINDS = ['led', 'seg7', 'switch', 'button', 'text', 'pot'];
 const TEXT_MAX = 16;
 // (a text shown on one line: no control, line or paragraph separator, nor a direction override)
 // eslint-disable-next-line no-control-regex
@@ -85,6 +87,16 @@ export function bitsOf(list, pins, drawn) {
         texts[k] = v;
       }
       return { kind: 'text', name: b.name, pins: ps, texts, at };
+    }
+    if (b.kind === 'pot') {
+      // (a potentiometer, #6513: its ends and its wiper three pins of its own, its resistance; a part drawn only's)
+      only(b, ['kind', 'name', 'ends', 'wiper', 'ohms', 'at'], `bit ${b.name}`);
+      if (!drawn) fail(`bit ${b.name}: a pot is a part drawn only's (a chip's pins are its behaviour's)`);
+      if (!Array.isArray(b.ends) || b.ends.length !== 2) fail(`bit ${b.name}'s "ends" is not its two ends' pins`);
+      const ends = b.ends.map((x, k) => pinOf(pins, x, `bit ${b.name}'s end ${k + 1}`).name), wiper = pinOf(pins, b.wiper, `bit ${b.name}'s wiper`).name;
+      if (new Set([...ends, wiper]).size !== 3) fail(`bit ${b.name}'s ends and wiper are not each a pin of its own`);
+      if (typeof b.ohms !== 'number' || !Number.isFinite(b.ohms) || b.ohms < 100 || b.ohms > 1e6) fail(`bit ${b.name}'s "ohms" is not a resistance from 100 to 1000000 Ω`);
+      return { kind: 'pot', name: b.name, ends, wiper, ohms: b.ohms, at };
     }
     only(b, ['kind', 'name', 'pin', 'at'], `bit ${b.name}`);
     const p = pinOf(pins, b.pin, `bit ${b.name}'s pin`);

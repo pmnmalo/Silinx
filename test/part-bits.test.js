@@ -41,7 +41,7 @@ test('#6394 bits: written back; the library\'s lamps, inputs and sources; the gr
   assert.deepEqual(d.sources, [{ pin: 2, input: 0 }, { pin: 3, input: 1 }]);
   assert.deepEqual(d.lamps, [{ name: 'on', a: 2, k: 1 }, ...'abcdefg'.split('').map((s, i) => ({ name: `d_${s}`, a: 4 + i, k: 11 }))]);
   const B = (bits) => ({ ...BOARD, bits, tests: undefined });
-  refused(B([{ kind: 'buzzer', name: 'x', at: [0, 0] }]), 'bit 1 is not an object whose "kind" is one of led, seg7, switch, button, text');
+  refused(B([{ kind: 'buzzer', name: 'x', at: [0, 0] }]), 'bit 1 is not an object whose "kind" is one of led, seg7, switch, button, text, pot');
   refused(B([{ kind: 'led', name: 'X', anode: 'S', cathode: 'GND', color: 'red', at: [0, 0] }]), 'bit 1\'s "name" is not 1 to 8 lower-case letters and digits, starting with a letter');
   refused(B([{ kind: 'led', name: 'a', anode: 'S', cathode: 'GND', color: 'pink', at: [0, 0] }]), 'bit a\'s "color" is not one of red, green, yellow, blue, white');
   refused(B([{ kind: 'led', name: 'a', anode: 'S', cathode: 'S', color: 'red', at: [0, 0] }]), 'bit a\'s anode and cathode are one pin');
@@ -93,7 +93,7 @@ test('#6394 a module\'s bits in a circuit: played in Try it\'s engine, the circu
   assert.deepEqual(sim.leds().M1.slice(1, 3), ['on', 'on'], 'the button drives the segments a and b');
   for (const lang of LANGS) assert.deepEqual(hdlDiags(lang, generateCircuit(c, lang).code, 'pb'), [], `${lang}: no warnings`);
   const info = partInfo(path);
-  assert.equal(info.about, 'Drawn: its LEDs, displays, switches and buttons work in Try it; it has no other logic.');
+  assert.equal(info.about, 'Drawn: its LEDs, displays, switches, buttons, texts and potentiometers work in Try it; it has no other logic.');
   assert.deepEqual(info.pkg.tests, { total: 3, failed: 0 });
 });
 
@@ -173,4 +173,38 @@ test('#6503 a text display: the text of its pins\' levels, ? while one is unknow
   assert.deepEqual(shown(), { 'M1.st': 'ON' });
   sim.set('M1', true, 1); sim.run();
   assert.deepEqual(shown(), { 'M1.st': 'BOTH' });
+});
+
+test('#6513 a potentiometer: its grammar; solved by the analog side, its position what it senses (0 % to 100 %: its wiper from one end to the other)', async () => {
+  const PINS3 = [{ n: 1, name: 'VCC', dir: 'vcc' }, { n: 2, name: 'OUT', dir: 'out' }, { n: 3, name: 'GND', dir: 'gnd' }];
+  const pot = { kind: 'pot', name: 'knob', ends: ['GND', 'VCC'], wiper: 'OUT', ohms: 10000, at: [1, -2] };
+  const P3 = (bits) => ({ format: 'silinx-part', version: 1, id: 'joy', name: 'A knob', number: 'KNB', footprint: 'PinHeader_1x03_P2.54mm', pins: PINS3, behaviour: { kind: 'drawn' }, bits });
+  const p = checkPart(P3([pot]));
+  assert.deepEqual(p.bits[0], pot);
+  const d = partDefOf('parts/joy.silinx-part.json', p);
+  assert.deepEqual([d.pots, d.analog, d.sense.map((x) => [x.prop, x.min, x.max, x.default])], [[{ name: 'knob', a: 3, w: 2, b: 1, ohms: 10000 }], true, [['knob', 0, 100, 50]]]);
+  refused(P3([{ ...pot, ends: ['GND'] }]), 'bit knob\'s "ends" is not its two ends\' pins');
+  refused(P3([{ ...pot, wiper: 'GND' }]), 'bit knob\'s ends and wiper are not each a pin of its own');
+  refused(P3([{ ...pot, ohms: 5 }]), 'bit knob\'s "ohms" is not a resistance from 100 to 1000000 Ω');
+  refused(P3([{ ...pot, ohms: '1e4' }]), 'bit knob\'s "ohms" is not a resistance from 100 to 1000000 Ω');
+  refused(P3([{ ...pot, wiper: 'NOPE' }]), 'bit knob\'s wiper "NOPE" is no pin\'s name');
+  refused({ ...JSON.parse(MAJ3), bits: [{ ...pot, ends: ['A', 'B'], wiper: 'C' }] }, 'bit knob: a pot is a part drawn only\'s (a chip\'s pins are its behaviour\'s)');
+  // in a circuit: its ends on the supply, its wiper on a voltmeter
+  const path = 'parts/joy.silinx-part.json';
+  await useProjectParts(store({ [path]: partFile(p).text }), 'p');
+  const m = newCircuit('kn', 'vhdl', { breadboard: false });
+  m.parts.push({ id: 'M1', type: path, x: 0, y: 0 }, { id: 'P1', type: 'supply', x: -10, y: 0 }, { id: 'VM1', type: 'voltmeter', x: 1, y: 4 });
+  m.wires.push({ id: 'w1', points: [[-10, 0], [0, 0]] }, { id: 'w2', points: [[-10, 1], [-10, 3], [2, 3], [2, 0]] }, { id: 'w3', points: [[1, 0], [1, 4]] }, { id: 'w4', points: [[2, 4], [2, 6], [-10, 6], [-10, 1]] });
+  const c = normalizeCircuit(m);
+  assert.deepEqual(checkCircuit(c).map((x) => x.message), [], 'no "drawn only" warning: its pot works');
+  const sim = createCircuitSim(c);
+  sim.run();
+  const volts = () => Math.round(sim.meters().VM1 * 100) / 100;
+  assert.equal(volts(), 2.5, 'at 50 %: half the supply');
+  assert.equal(sim.sensed('M1', 'knob'), 50);
+  sim.setSensed('M1', 'knob', 100); sim.run();
+  assert.equal(volts(), 5);
+  sim.setSensed('M1', 'knob', 20); sim.run();
+  assert.equal(volts(), 1);
+  assert.throws(() => sim.setSensed('M1', 'knob', 150), { message: 'M1\'s knob: from 0 to 100 %' });
 });

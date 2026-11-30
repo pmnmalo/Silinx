@@ -183,3 +183,19 @@ test('#6503 a text display\'s text in simulate_drawing: its line and its data, a
   assert.deepEqual(r.data.steps.map((x) => x.texts), [{ [`${id}.st`]: 'OPEN' }, { [`${id}.st`]: 'CLOSED' }]);
   assert.match(r.text, new RegExp(`^step 0: inputs m_sw=1; .*; ${id}\\.st "OPEN"$`, 'm'));
 });
+
+test('#6513 a part package\'s potentiometer: its position set by simulate_drawing as a sensed value, the wiper\'s volts', async () => {
+  const knob = { format: 'silinx-part', version: 1, id: 'knob', name: 'A knob', number: 'KNB', footprint: 'PinHeader_1x03_P2.54mm', behaviour: { kind: 'drawn' },
+    pins: [{ n: 1, name: 'VCC', dir: 'vcc' }, { n: 2, name: 'OUT', dir: 'out' }, { n: 3, name: 'GND', dir: 'gnd' }],
+    bits: [{ kind: 'pot', name: 'pos', ends: ['GND', 'VCC'], wiper: 'OUT', ohms: 10000, at: [1, -2] }] };
+  await ok('new_project', { name: 'ph3p' });
+  assert.equal(body(await ok('new_part', { project: 'ph3p', package: knob })), 'parts/knob.silinx-part.json written: KNB, A knob: drawn only: not simulated');
+  await ok('new_source', { project: 'ph3p', type: 'circuit', name: 'cp', language: 'vhdl' });
+  const added = await ok('edit_circuit', { project: 'ph3p', path: 'src/cp.circ.json', operations: [{ op: 'add', type: 'parts/knob.silinx-part.json', at: [40, 20] }, { op: 'add', type: 'voltmeter', at: [50, 20] }] });
+  const [id, vm] = [/^(\w+) \(parts\/knob/m.exec(added.text)[1], /^(\w+) \(voltmeter\)/m.exec(added.text)[1]];
+  await ok('edit_circuit', { project: 'ph3p', path: 'src/cp.circ.json', operations: [{ op: 'wire', from: `${id}.1`, to: 'BB1.tp30' }, { op: 'wire', from: `${id}.3`, to: 'BB1.tn29' },
+    { op: 'wire', from: `${id}.2`, to: `${vm}.1` }, { op: 'wire', from: `${vm}.2`, to: 'BB1.tn28' }] });
+  const r = await ok('simulate_drawing', { project: 'ph3p', file: 'src/cp.circ.json', cycles: [{ [id]: 0 }, { [id]: 100 }, { [id]: 30 }] });
+  assert.deepEqual(r.data.steps.map((x) => Math.round(x.volts[vm] * 10) / 10), [0, 5, 1.5]);
+  await fails('simulate_drawing', { project: 'ph3p', file: 'src/cp.circ.json', cycles: [{ [id]: 101 }] }, `step 0: ${id} = 101: position (%) from 0 to 100`);
+});

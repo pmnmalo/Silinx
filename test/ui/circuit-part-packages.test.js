@@ -172,7 +172,7 @@ uiTest('#6394 a part package\'s bits: drawn on its body, played in Try it (a swi
   await page.waitFor((ed) => document.querySelector(`${ed} .circ-selection .circ-info`), [ED], { what: 'M1 selected' });
   const rows = await page.eval((ed) => Object.fromEntries([...document.querySelectorAll(`${ed} .circ-selection .circ-info-rows tr`)].map((r) => [r.querySelector('th').textContent, r.querySelector('td').textContent])), ED);
   assert.equal(rows.Tests, '2 step(s) pass');
-  assert.equal(await page.eval((ed) => document.querySelector(`${ed} .circ-selection .circ-note`).textContent, ED), 'Drawn: its LEDs, displays, switches and buttons work in Try it; it has no other logic.');
+  assert.equal(await page.eval((ed) => document.querySelector(`${ed} .circ-selection .circ-note`).textContent, ED), 'Drawn: its LEDs, displays, switches, buttons, texts and potentiometers work in Try it; it has no other logic.');
   // Try it: the switch lights its LED; the button, held, lights the segment a
   await page.click(`${ED} .circ-sim-btn`);
   await page.waitFor((ed) => document.querySelector(ed).classList.contains('circ-simulating'), [ED], { what: 'trying it' });
@@ -194,8 +194,36 @@ uiTest('#6394 a part package\'s bits: drawn on its body, played in Try it (a swi
   await page.eval(async () => { (await import('/js/i18n.js')).setLanguage('pt'); });
   await page.click(await centre(page, `${ED} [data-id=M1] .circ-drawn-body`));
   await page.waitFor((ed) => document.querySelector(`${ed} .circ-selection .circ-note`)?.textContent.startsWith('Desenhada'), [ED], { what: 'Portuguese' });
-  assert.equal(await page.eval((ed) => document.querySelector(`${ed} .circ-selection .circ-note`).textContent, ED), 'Desenhada: os seus LEDs, mostradores, interruptores e botões funcionam no Experimentar; não tem outra lógica.');
+  assert.equal(await page.eval((ed) => document.querySelector(`${ed} .circ-selection .circ-note`).textContent, ED), 'Desenhada: os seus LEDs, mostradores, interruptores, botões, textos e potenciómetros funcionam no Experimentar; não tem outra lógica.');
   assert.ok(await page.eval((ed) => [...document.querySelectorAll(`${ed} .circ-selection .circ-info-rows th`)].some((t) => t.textContent === 'Testes'), ED));
   await page.eval(async () => { (await import('/js/i18n.js')).setLanguage('en'); });
+  assert.deepEqual(page.console.filter((c) => c.type === 'warning' || c.type === 'warn' || c.type === 'error').map((c) => c.text), []);
+}, { timeout: 120000 });
+
+// a knob drawn only: its ends on the supply, its wiper on a voltmeter (#6513)
+const KNOB = { format: 'silinx-part', version: 1, id: 'knob', name: 'A knob', number: 'KNB', footprint: 'PinHeader_1x03_P2.54mm', behaviour: { kind: 'drawn' },
+  pins: [{ n: 1, name: 'VCC', dir: 'vcc' }, { n: 2, name: 'OUT', dir: 'out' }, { n: 3, name: 'GND', dir: 'gnd' }],
+  bits: [{ kind: 'pot', name: 'pos', ends: ['GND', 'VCC'], wiper: 'OUT', ohms: 10000, at: [1, -2] }] };
+
+uiTest('#6513 a part package\'s potentiometer: its knob and − + on its body; in Try it, + turns it and the voltmeter on its wiper follows', E, async (page) => {
+  const m = newCircuit('kn', 'vhdl', { breadboard: false });
+  m.parts.push({ id: 'M1', type: 'parts/knob.silinx-part.json', x: 10, y: 10 }, { id: 'P1', type: 'supply', x: 2, y: 10 }, { id: 'VM1', type: 'voltmeter', x: 11, y: 14 });
+  m.wires.push({ id: 'w1', points: [[2, 10], [10, 10]] }, { id: 'w2', points: [[2, 11], [2, 13], [12, 13], [12, 10]] }, { id: 'w3', points: [[11, 10], [11, 14]] }, { id: 'w4', points: [[12, 14], [12, 16], [2, 16], [2, 11]] });
+  await makeProject(env, { name: 'CircKnob', top: '', files: { 'src/kn.circ.json': JSON.stringify(m, null, 2), 'parts/knob.silinx-part.json': JSON.stringify(KNOB, null, 2) } });
+  await page.setViewport(1440, 900);
+  await page.openProject('CircKnob');
+  await page.eval(() => window.SilinxApp.openFile('src/kn.circ.json'));
+  await page.waitFor((ed) => document.querySelector(`${ed} [data-id=M1] [data-bit=pos]`), [ED], { what: 'its knob drawn' });
+  const val = () => page.eval((ed) => document.querySelector(`${ed} [data-id=M1] .circ-an-val[data-prop=pos]`).textContent, ED);
+  assert.equal(await val(), '50 %');
+  await page.click(`${ED} .circ-sim-btn`);
+  await page.waitFor((ed) => document.querySelector(ed).classList.contains('circ-simulating'), [ED], { what: 'trying it' });
+  const meter = () => page.eval((ed) => document.querySelector(`${ed} [data-id=VM1] .circ-meter-text`)?.textContent ?? null, ED);
+  await page.waitFor((ed) => /^2\.5 V$/.test(document.querySelector(`${ed} [data-id=VM1] .circ-meter-text`)?.textContent ?? ''), [ED], { what: 'the voltmeter at 2.5 V' });
+  await page.click(await centre(page, `${ED} [data-id=M1] .circ-an-btn[data-input=sense-up]`));
+  await page.waitFor((ed) => document.querySelector(`${ed} [data-id=M1] .circ-an-val[data-prop=pos]`).textContent === '60 %', [ED], { what: 'its knob at 60 %' });
+  await page.waitFor((ed) => /^3 V$/.test(document.querySelector(`${ed} [data-id=VM1] .circ-meter-text`)?.textContent ?? ''), [ED], { what: 'the voltmeter at 3 V' });
+  assert.equal(await meter(), '3 V');
+  await page.key('Escape');
   assert.deepEqual(page.console.filter((c) => c.type === 'warning' || c.type === 'warn' || c.type === 'error').map((c) => c.text), []);
 }, { timeout: 120000 });

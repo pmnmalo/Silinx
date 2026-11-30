@@ -19,7 +19,7 @@ const DV_STEP = 0.05;                                   // (V) the change a step
 const SETTLED = 1e-3;                                   // (V/s) slower than this, the circuit is still
 
 /** Whether a circuit is solved as a circuit too: it has an analog part. */
-export const isAnalogCircuit = (m) => m.parts.some((p) => partDef(p.type)?.kind === 'analog');
+export const isAnalogCircuit = (m) => m.parts.some((p) => partDef(p.type)?.kind === 'analog' || partDef(p.type)?.analog);   // (a part package's pot, #6513)
 
 /**
  * The analog side of a circuit's simulation: m, nets (circuitNets), byNet (the digital drivers on each net: { value,
@@ -64,6 +64,11 @@ export function createCircuitAnalog(m, nets, { byNet }) {
       // (a 74LS input sources its current: open, it floats high)
       for (const q of d.pins.filter((x) => x.dir === 'in')) els.push({ kind: 'VR', na: at(q.n), nb: null, volts: INPUT_SPEC.ttl.src.volts, ohms: INPUT_SPEC.ttl.src.ohms, input: true });
     }
+    // (a part package's potentiometers, #6513: as the library's, each its position by its name, saved as p.sensed's)
+    for (const x of d.pots ?? []) {
+      els.push({ kind: 'R', na: at(x.a), nb: at(x.w), ohms: 1, pot: 'a', potProp: x.name, total: x.ohms }, { kind: 'R', na: at(x.w), nb: at(x.b), ohms: 1, pot: 'b', potProp: x.name, total: x.ohms });
+      values.set(p.id, { ...values.get(p.id), [x.name]: p.sensed?.[x.name] ?? 50 });
+    }
     if (els.length) parts.push({ part: p, def: d, els });
   }
   // the nets an analog part or an LED touches (a 74LS input does not make its net analog)
@@ -82,7 +87,7 @@ export function createCircuitAnalog(m, nets, { byNet }) {
   }
   const sensedOhms = (x, e) => {
     const s = values.get(x.part.id);
-    if (e.pot) { const f = Math.min(1, Math.max(0, s.pos / 100)); return Math.max(0.5, s.total * (e.pot === 'a' ? f : 1 - f)); }
+    if (e.pot) { const f = Math.min(1, Math.max(0, (e.potProp ? s[e.potProp] : s.pos) / 100)); return Math.max(0.5, (e.total ?? s.total) * (e.pot === 'a' ? f : 1 - f)); }
     if (e.ldr) return ldrOhms(s.lux);
     if (e.ntc) return ntcOhms(s.temp);
     return e.ohms;

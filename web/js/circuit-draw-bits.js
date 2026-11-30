@@ -18,11 +18,11 @@ const state = (s) => (s === 'on' ? ' lit' : s === 'x' ? ' unknown' : '');
  * A part package's bits drawn into g: `d` its description (d.pkgBits), `p` the part (its place), `lamps` its lamps'
  * states (one, or a list: 'on', 'off', 'x'; none while not trying it), `ins` its inputs' levels (one, or a list).
  */
-export function drawPkgBits(g, p, d, { lamps = null, ins = null, level = null } = {}) {
+export function drawPkgBits(g, p, d, { lamps = null, ins = null, level = null, sensed = null } = {}) {
   const ls = lamps == null ? [] : Array.isArray(lamps) ? lamps : [lamps];
   const is = ins == null ? [] : Array.isArray(ins) ? ins : [ins];
   const many = (d.inputs?.length ?? 0) > 1;
-  let lamp = 0, input = 0;
+  let lamp = 0, input = 0, pot = 0;
   for (const b of d.pkgBits) {
     const x = px(p.x + b.at[0]), y = px(p.y + b.at[1]);
     if (b.kind === 'led') g.append(sv('circle', { cx: x, cy: y, r: P * 0.3, class: `circ-led circ-led-${b.color}${state(ls[lamp++])}`, 'data-bit': b.name }));
@@ -38,6 +38,16 @@ export function drawPkgBits(g, p, d, { lamps = null, ins = null, level = null } 
       const w = P * 0.4 + 7 * Math.max(1, text.length);
       g.append(sv('rect', { x: x - P * 0.2, y: y - P * 0.45, width: w, height: P * 0.9, rx: 2, class: 'circ-pkg-text-body', 'data-bit': b.name }),
         sv('text', { x: x - P * 0.2 + w / 2, y: y + 4, 'text-anchor': 'middle', class: `circ-pkg-text${level ? '' : ' idle'}`, 'data-no-i18n': 'true', 'data-text': b.name }, text));
+    } else if (b.kind === 'pot') {
+      // (a potentiometer, #6513: its knob turned from −135° (0 %) to 135° (100 %), its position between its − and +,
+      // each a click while trying it: data-input sense-down / sense-up, data-lever its sensed value's index)
+      const v = sensed ? sensed(b.name) : p.sensed?.[b.name] ?? 50, a = (-135 + 2.7 * v) * Math.PI / 180, r = P * 0.45, k = String(pot++);
+      const btn = (dx, t, input) => sv('g', { class: 'circ-temp-btn circ-an-btn', 'data-input': input, 'data-lever': k },
+        sv('rect', { x: x + dx - P * 0.35, y: y - P * 0.35, width: P * 0.7, height: P * 0.7, rx: 2 }), sv('text', { x: x + dx, y: y + 4, 'text-anchor': 'middle', 'data-no-i18n': 'true' }, t));
+      g.append(sv('circle', { cx: x, cy: y, r, class: 'circ-pot-knob', 'data-bit': b.name }),
+        sv('path', { d: `M${x - Math.sin(a) * r * 0.9},${y + Math.cos(a) * r * 0.9}L${x + Math.sin(a) * r * 0.9},${y - Math.cos(a) * r * 0.9}`, class: 'circ-pot-slot' }),
+        btn(-P * 1.2, '−', 'sense-down'), btn(P * 1.2, '+', 'sense-up'),
+        sv('text', { x, y: y - P * 0.7, 'text-anchor': 'middle', class: 'circ-an-val', 'data-prop': b.name, 'data-no-i18n': 'true' }, `${Math.round(v)} %`));
     } else if (b.kind === 'switch') {
       const on = !!is[input];
       g.append(sv('rect', { x: x - P * 0.5, y: y - P * 0.3, width: P, height: P * 0.6, rx: 2, class: 'circ-sw-slot', 'data-input': many ? 'dip' : 'switch', 'data-lever': String(input), 'data-bit': b.name }),

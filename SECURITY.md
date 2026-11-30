@@ -434,7 +434,7 @@ What a part cannot do:
   (`packages/silinx-hdl`): no file system, no network, no host (`core/part-check-logic.js`, `core/part-logic.js`). Its
   pins' and states' names must be plain names (letters, digits, single underscores; no reserved word of VHDL or
   Verilog).
-- **Act through its interactive bits:** an LED, a display, a switch, a button or a text display is one of a closed set, bound to the
+- **Act through its interactive bits:** an LED, a display, a switch, a button, a text display or a potentiometer is one of a closed set, bound to the
   part's pins by name, at a place of numbers; each becomes what the library's parts are made of (lamps, inputs and
   sources), so it lights, drives a pin or takes a click as theirs do, and nothing else. A text display's texts are
   checked as the part's names (one line, at most 16 characters) and shown as text only. Its test vectors are levels
