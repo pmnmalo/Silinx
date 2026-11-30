@@ -491,14 +491,10 @@ html[data-ui="silinx"] .sch-view .sch-tip hr { border-color: var(--m-border); }
 html[data-theme="dark"] .editor-host .cm-editor { background: var(--m-surface); color: #d6dae0; }
 html[data-theme="dark"] .xl-editor .cm-cursor { border-left-color: #e4e7eb; }
 html[data-theme="dark"] .xl-editor .cm-selectionBackground, html[data-theme="dark"] .xl-editor.cm-focused .cm-selectionBackground { background: rgba(91, 141, 239, .28); }
-html[data-theme="dark"] .xl-editor .tok-keyword { color: #c792ea; }
-html[data-theme="dark"] .xl-editor .tok-builtin, html[data-theme="dark"] .xl-editor .tok-type { color: #4fc1c9; }
-html[data-theme="dark"] .xl-editor .tok-atom, html[data-theme="dark"] .xl-editor .tok-number { color: #f4a46a; }
-html[data-theme="dark"] .xl-editor .tok-string { color: #a5d6a7; }
-html[data-theme="dark"] .xl-editor .tok-comment { color: #7d8794; }
-html[data-theme="dark"] .xl-editor .tok-meta { color: #f07dc4; }
-html[data-theme="dark"] .xl-editor .tok-def { color: #82aaff; }
-html[data-theme="dark"] .xl-editor .tok-variable2 { color: #e5c07b; }
+html[data-theme="dark"] {   /* the text editor's highlighting (web/css/theme.css's variables) */
+  --tok-keyword: #c792ea; --tok-type: #4fc1c9; --tok-atom: #f4a46a; --tok-number: #f4a46a; --tok-string: #a5d6a7;
+  --tok-comment: #7d8794; --tok-meta: #f07dc4; --tok-def: #82aaff; --tok-variable2: #e5c07b;
+}
 html[data-theme="dark"] .xl-editor .cm-selectionMatch { background: rgba(255, 255, 255, .08); }
 html[data-theme="dark"] .xl-editor .cm-matchingBracket { background: rgba(76, 192, 107, .2); outline-color: #4cc06b; }
 html[data-theme="dark"] .xl-flash-line { background: rgba(227, 179, 65, .3) !important; }

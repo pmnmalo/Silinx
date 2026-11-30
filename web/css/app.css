@@ -329,15 +329,16 @@ html[data-ui] .menu-popup .mi:has(> .sc > .collab-roles):hover { background: non
 .editor-host .xl-editor .cm-gutters { background: #f4f4f4; border-right: 1px solid #ddd; color: #2b91af; }
 .editor-host .xl-editor .cm-activeLine { background: #fffbe0; }
 .editor-host .xl-editor .cm-activeLineGutter { background: #ececec; }
-.editor-host .xl-editor .tok-keyword { color: #0000ff; }
-.editor-host .xl-editor .tok-builtin, .editor-host .xl-editor .tok-type { color: #2b91af; }
-.editor-host .xl-editor .tok-atom { color: #a31515; }
-.editor-host .xl-editor .tok-number { color: #a31515; }
-.editor-host .xl-editor .tok-string { color: #a31515; }
-.editor-host .xl-editor .tok-comment { color: #008000; font-style: normal; }
-.editor-host .xl-editor .tok-meta { color: #7f007f; }
-.editor-host .xl-editor .tok-def { color: #000; font-weight: bold; }
-.editor-host .xl-editor .tok-variable2 { color: #800080; }
+/* (their colours the theme's variables, web/css/theme.css, silinx.css's dark theme) */
+.editor-host .xl-editor .tok-keyword { color: var(--tok-keyword); }
+.editor-host .xl-editor .tok-builtin, .editor-host .xl-editor .tok-type { color: var(--tok-type); }
+.editor-host .xl-editor .tok-atom { color: var(--tok-atom); }
+.editor-host .xl-editor .tok-number { color: var(--tok-number); }
+.editor-host .xl-editor .tok-string { color: var(--tok-string); }
+.editor-host .xl-editor .tok-comment { color: var(--tok-comment); font-style: normal; }
+.editor-host .xl-editor .tok-meta { color: var(--tok-meta); }
+.editor-host .xl-editor .tok-def { color: var(--tok-def); font-weight: bold; }
+.editor-host .xl-editor .tok-variable2 { color: var(--tok-variable2); }
 .editor-host .xl-editor .cm-selectionMatch { background: #e2f0ff; }
 .editor-host .xl-editor .cm-matchingBracket, .editor-host .xl-editor.cm-focused .cm-matchingBracket { background: #d8f0d8; color: inherit; outline: 1px solid #9c9; }
 .editor-host .xl-editor .cm-panels { font-family: var(--font); font-size: 12px; }
@@ -366,6 +367,12 @@ html[data-ui] .menu-popup .mi:has(> .sc > .collab-roles):hover { background: non
 .xl-hint-kind.k-type { background: #16a085; } .xl-hint-kind.k-function, .xl-hint-kind.k-task { background: #c0392b; }
 .xl-hint-kind.k-module { background: #27ae60; } .xl-hint-kind.k-keyword { background: #34495e; } .xl-hint-kind.k-snippet { background: #e67e22; }
 .xl-hint-kind.k-system { background: #8e44ad; }
+/* the text editor on a touch screen (a coarse pointer, #6543): its lines and its gutters' markers taller, for a finger */
+@media (pointer: coarse) {
+  .editor-host .xl-editor .cm-scroller { line-height: 1.8; }
+  .editor-host .xl-editor .cm-foldGutter .cm-gutterElement, .editor-host .xl-editor .cm-gutter-lint .cm-gutterElement { min-width: 22px; }
+  .editor-host .xl-editor .cm-foldGutter span { display: inline-block; padding: 0 5px; }
+}
 /* the text editor's Go to Symbol… (web/js/editor-nav.js, #6518): a window over the code */
 .editor-host .xl-editor .xl-symbols { position: absolute; top: 8px; left: 50%; transform: translateX(-50%); width: min(380px, 92%); z-index: 20; background: var(--menu-bg); color: var(--fg); border: 1px solid var(--border); border-radius: 6px; box-shadow: 0 6px 20px rgba(0, 0, 0, .25); font: 12px var(--font); }
 .editor-host .xl-editor .xl-symbols-input { width: 100%; box-sizing: border-box; border: 0; border-bottom: 1px solid var(--border); background: transparent; color: var(--fg); padding: 6px 8px; font: 12px var(--mono); outline: none; }
