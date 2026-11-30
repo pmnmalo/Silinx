@@ -77,18 +77,22 @@ uiTest('#5885 an Arduino Uno alone: its Serial a USB terminal, a line typed echo
   assert.deepEqual(page.console.filter(c => c.type === 'warning' || c.type === 'warn' || c.type === 'error').map(c => c.text), []);
 });
 
-uiTest('#6172 an Arduino Uno on its bench (#6477: no Add Bench): its Serial a USB terminal still, a line typed echoed', E, async (page) => {
+uiTest('#6172 an Arduino Uno on its bench, Add Bench completing it (#6322, #6539): its Serial a USB terminal still, a line typed echoed', E, async (page) => {
   await page.eval(async (n, b) => (await import('/js/processor-new.js')).createProcessorProject(n, b, 'micropython'), 'UnoShield', 'arduino-uno');
   await page.leftTab('design');
   await page.waitFor(n => window.Silinx.project?.name === n && document.querySelector('#hier .row'), ['UnoShield'], { what: 'UnoShield open' });
   await env.server.api('PUT', `/api/projects/UnoShield/file?path=${encodeURIComponent('uno/blink.hex')}`, intelHex(echoProgram()));
+  // (its board alone on its bench: no Bench row, #6569; Add Bench completes it, #6539)
+  assert.equal(await page.eval(() => [...document.querySelectorAll('#hier .row .lbl')].some(e => e.textContent === 'Bench')), false);
   await page.treeRow('#hier', 'uno', { exact: true });
-  // (its board on its bench, its Bench's row, #6314: no Add Bench)
-  await page.waitFor(() => [...document.querySelectorAll('#hier .row .lbl')].some(e => e.textContent === 'Bench'), [], { what: 'its bench\'s row' });
+  await page.waitFor(() => [...document.querySelectorAll('#procs .row .lbl')].some(l => ['Add Bench', 'Criar Bancada'].includes(l.textContent.trim())), [], { what: 'Add Bench' });
+  await page.eval(() => [...document.querySelectorAll('#procs .row')].find(r => ['Add Bench', 'Criar Bancada'].includes(r.querySelector('.lbl')?.textContent.trim())).dispatchEvent(new MouseEvent('dblclick', { bubbles: true })));
+  await page.waitConsole(/UnoShield: a bench for its Arduino Uno, bench\/bench\.circ\.json/);
+  await page.waitFor(() => [...document.querySelectorAll('#hier .row .lbl')].some(e => e.textContent === 'Bench'), [], { what: 'its Bench\'s row (#6314)' });
+  await page.treeRow('#hier', 'uno', { exact: true });
   await page.waitFor(() => [...document.querySelectorAll('#procs .row .lbl')].some(l => ['Emulate Node', 'Emular Nó'].includes(l.textContent.trim())), [], { what: 'its processes' });
-  assert.equal(await page.eval(() => [...document.querySelectorAll('#procs .row .lbl')].some(l => l.textContent.trim() === 'Add Bench')), false);
   await page.eval(() => [...document.querySelectorAll('#procs .row')].find(r => ['Emulate Node', 'Emular Nó'].includes(r.querySelector('.lbl')?.textContent.trim())).dispatchEvent(new MouseEvent('dblclick', { bubbles: true })));
-  await page.waitFor(e => document.querySelector(`${e} .sysemu-run`)?.textContent.includes('⏸') && document.querySelector(`${e} [data-node="uno"]`), [EMU], { what: 'the board running (its bench, its board alone, not drawn: core/circuit-cables.js withoutBareBenches)', timeout: 60000 });
+  await page.waitFor(e => document.querySelector(`${e} .sysemu-run`)?.textContent.includes('⏸') && document.querySelector(`${e} .sys-emu-circuit[data-node="bench"]`), [EMU], { what: 'the board and its bench running', timeout: 60000 });
   const term = `${EMU} .sys-term-out[data-term="uno.usb"]`;
   assert.deepEqual(await page.eval(e => [...document.querySelectorAll(`${e} .sys-term-out`)].map(t => t.dataset.term), EMU), ['uno.usb']);
   assert.equal(await page.eval(t => document.querySelector(t).closest('.sys-term').querySelector('.sys-term-cap span').textContent, term), 'uno · Serial (USB) · 9600 8N1');

@@ -68,6 +68,13 @@ test('#6172 a board with its shield (a Board project\'s, #5898): its terminal, u
   assert.deepEqual(usbSerialPlan(sysOf([mcu('uno', 'arduino-uno'), mcu('nano', 'arduino-nano'), shield]), []), []);
 });
 
+test('#6477 a board on its bench (a bench-only Board project\'s, its bench completed by Add Bench, #6539): its terminal, as with its shield', () => {
+  const bench = { id: 'bench', kind: 'circuit', circuit: 'bench/bench.circ.json', bench: true, interfaces: [], x: 0, y: 200 };
+  assert.deepEqual(usbSerialPlan(sysOf([mcu('uno', 'arduino-uno'), bench]), []).map(u => u.id), ['uno.usb']);
+  // (a System's bench with another board: none)
+  assert.deepEqual(usbSerialPlan(sysOf([mcu('uno', 'arduino-uno'), { id: 'f', kind: 'fpga', interfaces: [] }, bench]), []), []);
+});
+
 test('#5885 an Arduino\'s echo firmware through its USB serial terminal: its hello, a line typed echoed plus one; its caption, its real board\'s peer', async () => {
   await loadAvr8js();
   const s = sysOf([mcu('uno', 'arduino-uno')]);
