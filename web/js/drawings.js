@@ -439,8 +439,10 @@ export async function openCircuit(path) {
         bench: () => ({ path, system: shownSystem()?.system ?? null, texts: designState.viewTexts,
           nodeRefusal: (kind) => nodeKindRefusal(systemRuleProfile(S.project), kind),   // (its profile's node kinds, #5910, #6477)
           saveSystem: async (sys) => { const s = shownSystem(); if (!s) return;
-            // (a bench-only project's System its bench's, #6433: the board placed is its node, nothing else written)
+            // (a bench-only project's System its bench's, #6433: the board placed is its node, the bench saved now, as a
+            // System document was written, so the Design pane has it, #6477)
             if (isSystemFile(s.file)) await api.writeFile(S.project.name, s.file, writeSystem(sys));
+            else if (s.file === path) { await api.writeFile(S.project.name, path, JSON.stringify(ed.getModel(), null, 2)); setDirty(d, false); }
             await (await import('./project.js')).reloadProject(); } }),
         ngspice: api.standalone ? null : (netlist) => api.ngspice(netlist),   // (ngspice, #5386: the local server's)
         importKicad: K.importKicadDialog, browseKicad: KB.canBrowseKicad() ? KB.browseKicadDialog : null, importCatalogue: KC.importCatalogue, kicadExport: { ics: KX.exportIcsDialog, pkg: KX.exportPackageDialog },   // (Import KiCad Part…, #4281;
