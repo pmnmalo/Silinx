@@ -5,7 +5,7 @@ import fsp from 'node:fs/promises';
 import path from 'node:path';
 import * as P from './projects.js';
 import { toolError, projectPath, readProject, deviceName } from './mcp-util.js';
-import { isSystemFile, readSystem, writeSystem } from '../core/system-doc.js';
+import { isSystemFile, readSystem, writeSystem, systemFileText, BENCH_PATH } from '../core/system-doc.js';
 import { profileOf } from '../core/project-profile.js';
 import { systemTopRefusal, toSystemTop, nodeTop } from '../core/system-top.js';
 
@@ -16,6 +16,8 @@ async function projectSystem(name) {
     const f = files.find(e => e.isFile() && isSystemFile(e.name));
     if (f) return dir ? `${dir}/${f.name}` : f.name;
   }
+  // (else its bench, a bench-only project's System, #6477: core/system-doc.js systemFileOf)
+  for (const f of [BENCH_PATH, 'shield/shield.circ.json']) if (await fsp.stat(path.join(P.projectDir(name), f)).catch(() => null)) return f;
   return null;
 }
 
@@ -40,10 +42,12 @@ export async function makeSystemTop(name, file = null) {
 export async function makeNodeTop(name, mod, file) {
   const sys = await projectSystem(name);
   if (!sys) throw toolError(`the System project '${name}' has no System document (.sys.json)`);
-  const r0 = readSystem(await fsp.readFile(await projectPath(name, sys), 'utf8'));
+  const old = await fsp.readFile(await projectPath(name, sys), 'utf8');
+  const r0 = readSystem(old, { path: sys, project: name });
   if (r0.error) throw toolError(`${sys}: ${r0.error}`);
   const r = nodeTop(r0.system, mod, file);
   if (r.error) throw toolError(r.error);
-  if (r.system) await fsp.writeFile(await projectPath(name, sys, 'write'), writeSystem(r.system));
+  // (a bench-only project's: its FPGA part's module, #6477)
+  if (r.system) await fsp.writeFile(await projectPath(name, sys, 'write'), isSystemFile(sys) ? writeSystem(r.system) : systemFileText(sys, r.system, old));
   return { text: `${name}: ${r.text}.`, data: { project: name, top: sys, node: r.node, nodeTop: mod, changed: !!r.system } };
 }

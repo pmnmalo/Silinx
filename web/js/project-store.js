@@ -676,7 +676,18 @@ export function projectOps(getStore, examples = {}, { beforeMigrate = null } = {
       return clone(clean);
     },
     project: async name => {
-      const p = await loaded(name, { fresh: true });
+      let p = await loaded(name, { fresh: true });
+      // (a System project of before: onto its bench first, its version kept, #6477: as the server's, server/bench-migrate.js)
+      if (p && p.json?.trusted !== false && Object.keys(p.files).some((f) => /\.sys\.json$/i.test(f))) {
+        const [{ isSystemProject }, { migrateToBench }] = await Promise.all([import('../../core/project-kind.js'), import('../../core/bench-migrate.js')]);
+        const r = isSystemProject(p.json) ? migrateToBench(Object.keys(p.files), p.files) : null;
+        if (r && !r.error) {
+          if (beforeMigrate) await Promise.resolve().then(() => beforeMigrate(name)).catch(() => {});
+          for (const w of r.writes) await S().writeFile(name, w.path, w.text);
+          for (const f of r.removes) await S().removePath(name, f);
+          p = await loaded(name, { fresh: true });
+        }
+      }
       return { ...clone(p.json), fileTree: Object.keys(p.files).sort() };
     },
     saveProject: async (name, pj) => {

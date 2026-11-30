@@ -25,7 +25,7 @@ const SYS = JSON.stringify({ format: 'silinx-system', version: 2, name: 'emu', n
   { id: 'uno', kind: 'mcu', board: 'arduino-uno', firmware: 'fw/l.hex', interfaces: [], x: 0, y: 200 },
 ], links: [{ id: 'console', kind: 'uart', a: 'term.serial', b: 'fpga.uart' }] }, null, 2);
 const BLINK = ['ldi r16, 0x20', 'out 0x04, r16', 'out 0x05, r16', 'loop:', 'rjmp loop'];
-const emu = (page) => page.eval(() => window.SilinxApp.findDoc('sysemu:emu.sys.json')?.emulator?.state() ?? null);
+const emu = (page) => page.eval(() => window.SilinxApp.findDoc('sysemu:bench/bench.circ.json')?.emulator?.state() ?? null);
 
 uiTest('#5212 Emulate: the System\'s boards side by side, the terminal\'s line on the FPGA\'s LEDs, BTN0 clicked sends its message, the Uno\'s LED L; Portuguese', E, async (page) => {
   await makeProject(env, { name: 'CoEmu', template: 'uart-fpga', files: { 'emu.sys.json': SYS, 'fw/l.hex': intelHex(avrAssemble(BLINK)) } });
@@ -33,7 +33,7 @@ uiTest('#5212 Emulate: the System\'s boards side by side, the terminal\'s line o
   delete pj.fileTree;
   await env.server.api('PUT', '/api/projects/CoEmu', { ...pj, profile: 'system', board: null, constraints: null, top: null });
   await page.openProject('CoEmu');
-  await page.eval(() => window.SilinxApp.openFile('emu.sys.json'));
+  await page.eval(() => import('/js/system-open.js').then((m) => m.openSystem('bench/bench.circ.json')));
   await page.waitFor((ed) => document.querySelector(ed), [ED], { what: 'the System editor' });
   assert.equal(await page.eval((ed) => document.querySelector(`${ed} .sys-emu-btn`).textContent.trim(), ED), 'Emulate');
   // (the compile said in the console, never in the panel nor its status line, #6256)
@@ -41,7 +41,7 @@ uiTest('#5212 Emulate: the System\'s boards side by side, the terminal\'s line o
   await page.click(`${ED} .sys-emu-btn`);
   // its document: the Basys2 drawn as the Board Emulator's, the Uno's pins, the terminal
   await page.waitFor((e) => document.querySelector(`${e} [data-node=fpga] .emu-pcb`) && document.querySelector(`${e} [data-node=uno] .sys-pin`) && document.querySelector(`${e} .sys-term-in`), [EMU], { what: 'the boards', timeout: 60000 });
-  assert.equal(await page.eval(() => window.Silinx.active.id), 'sysemu:emu.sys.json');
+  assert.equal(await page.eval(() => window.Silinx.active.id), 'sysemu:bench/bench.circ.json');
   // (in the Emulate task, as the Board Emulator, #5337)
   assert.equal(await page.eval(() => document.documentElement.dataset.task ?? null), 'emu');
   assert.deepEqual(await page.eval((e) => [document.querySelectorAll(`${e} [data-node=fpga] .emu-led`).length, document.querySelectorAll(`${e} [data-node=uno] .sys-pin`).length], EMU), [8, 20]);
@@ -50,7 +50,7 @@ uiTest('#5212 Emulate: the System\'s boards side by side, the terminal\'s line o
   await page.type('A');
   await page.key('Enter');
   // (the line and its end sent: the LEDs the last byte, LF, 0x0A; the terminal A and LF echoed)
-  await page.waitFor(() => { const s = window.SilinxApp.findDoc('sysemu:emu.sys.json').emulator.state(); return s?.boards.fpga?.leds.join() === '0,1,0,1,0,0,0,0'; }, [], { what: 'LF on the LEDs', timeout: 60000 });
+  await page.waitFor(() => { const s = window.SilinxApp.findDoc('sysemu:bench/bench.circ.json').emulator.state(); return s?.boards.fpga?.leds.join() === '0,1,0,1,0,0,0,0'; }, [], { what: 'LF on the LEDs', timeout: 60000 });
   await page.waitFor((e) => document.querySelector(`${e} .sys-term-out`)?.textContent === 'A\n', [EMU], { what: 'the echo' });
   // BTN0 clicked on the drawn board: held down until the design saw a real press, its message in the terminal
   await page.eval((e) => { const b = [...document.querySelectorAll(`${e} [data-node=fpga] .emu-btn`)].find((x) => /^BTN0:/.test(x.title)); b.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, pointerId: 1 })); b.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, pointerId: 1 })); }, EMU);
@@ -60,12 +60,12 @@ uiTest('#5212 Emulate: the System\'s boards side by side, the terminal\'s line o
   assert.equal(await page.eval((e) => document.querySelector(`${e} [data-node=uno] .sys-pin[data-pin=D13]`).classList.contains('high'), EMU), true);
   assert.deepEqual([s.warnings, s.errors], [[], []]);
   await page.click(`${EMU} .sysemu-run`);
-  await page.waitFor(() => !window.SilinxApp.findDoc('sysemu:emu.sys.json').emulator.state().running, [], { what: 'paused' });
+  await page.waitFor(() => !window.SilinxApp.findDoc('sysemu:bench/bench.circ.json').emulator.state().running, [], { what: 'paused' });
   // (said once the frame in flight landed, at its time, #6254)
   await page.waitFor(() => [...document.querySelectorAll('#console-log .ln')].some((l) => /^Emulate System: paused at \d/.test(l.textContent.trim())), [], { what: 'the pause said' });
   const lines = await page.eval(() => [...document.querySelectorAll('#console-log .ln')].map((l) => l.textContent.trim()));
-  assert.ok(lines.includes('Emulate System: fpga, term, uno ready, 2 board(s).'), lines.join('\n'));
-  assert.ok(lines.indexOf('Emulate System: compiling…') >= 0 && lines.indexOf('Emulate System: compiling…') < lines.indexOf('Emulate System: fpga, term, uno ready, 2 board(s).'), lines.join('\n'));
+  assert.ok(lines.includes('Emulate System: fpga, uno, term ready, 2 board(s).'), lines.join('\n'));
+  assert.ok(lines.indexOf('Emulate System: compiling…') >= 0 && lines.indexOf('Emulate System: compiling…') < lines.indexOf('Emulate System: fpga, uno, term ready, 2 board(s).'), lines.join('\n'));
   assert.equal(await page.eval(() => window.__sawCompiling), false);
   assert.ok(lines.some((l) => /^Emulate System: paused at \d/.test(l)), lines.join('\n'));
   // in Portuguese
@@ -74,7 +74,7 @@ uiTest('#5212 Emulate: the System\'s boards side by side, the terminal\'s line o
   assert.deepEqual(await page.eval((e) => [document.querySelector(`${e} .asm-side .asm-cap`).textContent.replace(/\s+$/, ''), [...document.querySelectorAll('.tlabel')].map((t) => t.textContent).find((t) => /^Emul/.test(t))], EMU), ['Terminais', 'Emular (emu)']);
   // (the run's console lines drawn in Portuguese too, #6274: before, its views logged them as they came, in English)
   const pt = await page.eval(() => [...document.querySelectorAll('#console-log .ln')].map((l) => l.textContent.trim()));
-  assert.ok(pt.includes('Emular o Sistema: fpga, term, uno pronto(s), 2 placa(s).'), pt.join('\n'));
+  assert.ok(pt.includes('Emular o Sistema: fpga, uno, term pronto(s), 2 placa(s).'), pt.join('\n'));
   assert.ok(pt.some((l) => /^Emular o Sistema: em pausa a \d/.test(l)), pt.join('\n'));
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en'));
   assert.deepEqual(page.console.filter((c) => c.type === 'warning' || c.type === 'warn' || c.type === 'error').map((c) => c.text), []);
@@ -94,12 +94,12 @@ uiTest('#5276 Emulate: held behind another document tab and while the page is hi
   delete pj.fileTree;
   await env.server.api('PUT', '/api/projects/CoEmuHid', { ...pj, profile: 'system', board: null, constraints: null, top: null });
   await page.openProject('CoEmuHid');
-  await page.eval(() => window.SilinxApp.openFile('emu.sys.json'));
+  await page.eval(() => import('/js/system-open.js').then((m) => m.openSystem('bench/bench.circ.json')));
   await page.waitFor((ed) => document.querySelector(ed), [ED], { what: 'the System editor' });
   const sysDoc = await page.eval(() => window.Silinx.active.id);
   await page.click(`${ED} .sys-emu-btn`);
   await page.waitFor((e) => document.querySelector(`${e} [data-node=fpga] .emu-pcb`), [EMU], { what: 'the boards', timeout: 60000 });
-  const view = 'sysemu:emu.sys.json';
+  const view = 'sysemu:bench/bench.circ.json';
   const now = async () => (await emu(page)).now;
   const advances = async (what) => { const t = await now(); await page.waitFor((v, t0) => window.SilinxApp.findDoc(v).emulator.state().now > t0 + 20e9, [view, t], { what, timeout: 30000 }); };
   const held = () => page.eval((v) => window.SilinxApp.findDoc(v).emulator.held(), view);

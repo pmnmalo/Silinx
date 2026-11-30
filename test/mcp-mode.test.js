@@ -137,8 +137,8 @@ test('#6268 regression: a Circuit project given a board, by mode board or by boa
 
 test('#6266 regression: a System\'s Verilog FPGA node kept going to Board: a Verilog project, said; the next module a .v', async () => {
   await ok('new_project', { name: 'sv', mode: 'system' });
-  const sys = (await ok('project_info', { project: 'sv' })).data.systems?.[0] ?? 'sv.sys.json';
-  await ok('edit_system', { project: 'sv', file: sys, edits: [{ action: 'add_node', fields: { kind: 'fpga', id: 'f', board: 'basys2', lang: 'verilog' } }] });
+  // (its FPGA a board placed on its bench, its language its part's, #6477)
+  await ok('edit_circuit', { project: 'sv', path: 'bench/bench.circ.json', operations: [{ op: 'add', type: 'fpga-basys2', at: [0, 0], label: 'f' }, { op: 'set', id: 'F1', lang: 'verilog' }] });
   await ok('new_source', { project: 'sv', type: 'module', name: 'm', node: 'f' });
   const r = await ok('set_design_properties', { project: 'sv', mode: 'board', confirm: true });
   assert.ok(lines(r.text).includes('  its Preferred Language Verilog, the node\'s (Verilog)'), r.text);

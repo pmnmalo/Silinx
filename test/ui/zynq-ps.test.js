@@ -8,7 +8,7 @@ import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { setupUi, uiTest, makeProject, readWs } from './harness.js';
 import { pickSourceType, waitNewSourcePage } from './new-source-helpers.js';
-import { systemFitted } from './system-helpers.js';
+import { systemFitted, benchSaved } from './system-helpers.js';
 
 let env;
 before(async () => { env = await setupUi(); });
@@ -100,16 +100,16 @@ uiTest('#4686 a System\'s Zynq node: its PS program in its Properties, New PS Pr
   await page.waitFor((ed) => document.querySelector(`${ed} .asm-side .sys-ps`)?.value === 'zybo/ps/main.c', [ED], { what: 'its PS program named' });
   assert.equal((await side(page)).add, null);
   await page.eval(() => window.SilinxApp.saveAll());
-  await page.waitConsole(/^zynq\.sys\.json: zybo\/ps\/main\.c: the PS's starter program written$/m);
+  await page.waitConsole(/^bench\/bench\.circ\.json: zybo\/ps\/main\.c: the PS's starter program written$/m);
   await page.waitFor(() => window.SilinxApp.S.fileTree.includes('zybo/ps/main.c'), [], { what: 'the starter in the project' });
-  assert.equal(JSON.parse(await readWs(env, 'ZynqSys', 'zynq.sys.json')).nodes[0].ps, 'zybo/ps/main.c');
+  assert.equal((await benchSaved(await readWs(env, 'ZynqSys', 'bench/bench.circ.json'))).nodes.find((n) => n.id === 'zybo').ps, 'zybo/ps/main.c');
   assert.match(await readWs(env, 'ZynqSys', 'zybo/ps/main.c'), /Hello from the Cortex-A9 of Digilent Zybo Z7/);
   // (the node's row: its PS, its program under it; no HLS module of it)
   await page.waitFor(() => [...document.querySelectorAll('#hier .row .lbl')].some((l) => l.textContent.trim() === 'PS'), [], { what: 'the node\'s PS row' });
   const r = await rows(page);
   assert.ok(r.includes('main.c') && !r.includes('main'), r.join(', '));
-  // (the System's check: its nodes unlinked and with no pins yet, no PS problem)
-  assert.deepEqual(await problems(page), ['WARNING: zybo joins nothing: no link reaches it', 'WARNING: b2 joins nothing: no link reaches it',
+  // (the System's check: its nodes with no pins yet, no PS problem; unlinked but on its bench, #6477: none joins nothing)
+  assert.deepEqual(await problems(page), [
     'WARNING: zybo: no constraints file zybo/uart.xdc yet: its module\'s ports are on no pin of its board (its I/O Pin Planning)',
     'WARNING: b2: no constraints file b2/uart.ucf yet: its module\'s ports are on no pin of its board (its I/O Pin Planning)']);
   assert.deepEqual(page.console.filter((c) => c.type === 'warning' || c.type === 'warn' || c.type === 'error').map((c) => c.text), []);
@@ -148,8 +148,8 @@ uiTest('#4687 a System\'s Zynq node: + PS UART, its properties (its MIO pins), s
   assert.equal(await addButton(), null);
   await page.eval(() => window.SilinxApp.saveAll());
   let m = null;
-  for (let i = 0; i < 100 && !m?.nodes?.[0]?.interfaces?.length; i++) { m = JSON.parse(await readWs(env, 'ZynqUart', 'zynq.sys.json')); await new Promise((r) => setTimeout(r, 100)); }
-  assert.deepEqual(m.nodes[0].interfaces, [{ name: 'PS_UART1', kind: 'uart', ps: true, baud: 115200, frame: '8N1' }]);
+  for (let i = 0; i < 100 && !m?.nodes?.find((n) => n.id === 'zybo')?.interfaces?.length; i++) { m = (await benchSaved(await readWs(env, 'ZynqUart', 'bench/bench.circ.json'))); await new Promise((r) => setTimeout(r, 100)); }
+  assert.deepEqual(m.nodes.find((n) => n.id === 'zybo').interfaces, [{ name: 'PS_UART1', kind: 'uart', ps: true, baud: 115200, frame: '8N1' }]);
   assert.deepEqual(page.console.filter((c) => c.type === 'warning' || c.type === 'warn' || c.type === 'error').map((c) => c.text), []);
 });
 
@@ -183,8 +183,8 @@ uiTest('#5896 a System\'s Zynq node: its CPU clock and FCLK0 in its Properties, 
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en'));
   await page.eval(() => window.SilinxApp.saveAll());
   let m = null;
-  for (let i = 0; i < 100 && !m?.nodes?.[0]?.psClocks; i++) { m = JSON.parse(await readWs(env, 'ZynqClk', 'zynq.sys.json')); await new Promise((r) => setTimeout(r, 100)); }
-  assert.deepEqual(m.nodes[0].psClocks, { fclk0: 100e6 });
+  for (let i = 0; i < 100 && !m?.nodes?.find((n) => n.id === 'zybo')?.psClocks; i++) { m = (await benchSaved(await readWs(env, 'ZynqClk', 'bench/bench.circ.json'))); await new Promise((r) => setTimeout(r, 100)); }
+  assert.deepEqual(m.nodes.find((n) => n.id === 'zybo').psClocks, { fclk0: 100e6 });
   assert.deepEqual(page.console.filter((c) => c.type === 'warning' || c.type === 'warn' || c.type === 'error').map((c) => c.text), []);
 });
 
@@ -213,8 +213,8 @@ uiTest('#4688 a System\'s Zynq node: its PS–PL register map in its Properties 
   await page.eval((ed) => { const el = document.querySelector(`${ed} .asm-side .sys-ps-map`); el.value = 'zybo/cnt_regs.regs.json'; el.dispatchEvent(new Event('change', { bubbles: true })); }, ED);
   await page.waitFor((ed) => document.querySelector(`${ed} .asm-side .sys-ps-map`)?.value === 'zybo/cnt_regs.regs.json', [ED], { what: 'its map chosen' });
   await page.eval(() => window.SilinxApp.saveAll());
-  for (let i = 0; i < 100 && !(await readWs(env, 'ZynqMap', 'zynq.sys.json')).includes('psMap'); i++) await new Promise((r) => setTimeout(r, 100));
-  assert.equal(JSON.parse(await readWs(env, 'ZynqMap', 'zynq.sys.json')).nodes[0].psMap, 'zybo/cnt_regs.regs.json');
+  for (let i = 0; i < 100 && !(await readWs(env, 'ZynqMap', 'bench/bench.circ.json')).includes('psMap'); i++) await new Promise((r) => setTimeout(r, 100));
+  assert.equal((await benchSaved(await readWs(env, 'ZynqMap', 'bench/bench.circ.json'))).nodes.find((n) => n.id === 'zybo').psMap, 'zybo/cnt_regs.regs.json');
   // in Portuguese
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
   await page.waitFor((ed) => document.querySelector(`${ed} .asm-side .sys-ps-map`)?.closest('.asm-field').querySelector('.asm-label').textContent === 'Mapa de registos PS–PL', [ED], { what: 'Portuguese' });

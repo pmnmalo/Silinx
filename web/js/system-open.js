@@ -19,7 +19,7 @@ import { compile, elaborate } from '/core/compile.js';
 import { primitiveSources } from '/core/unisim.js';
 import { ucfPort } from '/core/board-constraints.js';
 import { normalizeCircuit } from '/core/circuit.js';
-import { readSystem, writeSystem } from '/core/system-doc.js';
+import { isSystemFile, readSystem, writeSystem, systemFileText } from '/core/system-doc.js';
 import { relInNode } from '/core/system-layout.js';
 import { isPsPath, psWrites } from '/core/zynq-ps.js';
 import { systemsOn, SYSTEMS_OFF } from '/core/build-channel.js';
@@ -124,7 +124,8 @@ function projectCircuits(sys) {
 }
 // its benches' cables as links (#6328: core/circuit-cables.js benchLinks), each with its bench's circuit: the System
 // editor draws them as links
-const projectCables = sys => sys.nodes.filter(n => n.circuit).flatMap(n => { const m = projectCircuits(sys)[n.circuit]; return m ? benchLinks(sys, m).map(l => ({ ...l, circuit: n.circuit })) : []; });
+// (a bench-only project's cables its editor's links already, #6477: not drawn twice)
+const projectCables = sys => sys.nodes.filter(n => n.circuit).flatMap(n => { const m = projectCircuits(sys)[n.circuit]; return m ? benchLinks(sys, m).filter(l => !sys.links.some(x => x.id.toLowerCase() === l.id.toLowerCase())).map(l => ({ ...l, circuit: n.circuit })) : []; });
 /** Its wires, pin by pin (the Wiring view's, #5216: the MCP's check_system wiring). */
 const projectWires = sys => analyzeSystem(sys, { modules: projectModules(sys), files: filesState.fileTree || [], circuits: projectCircuits(sys), constraints: constraintsHere(sys) }).wires;
 // the editor's lists: the project's design modules (the roots of its hierarchy first: a new FPGA node's), a module's
@@ -145,8 +146,11 @@ export async function openSystem(path) {
   if (findDoc(id)) return activateDoc(findDoc(id));
   const pj = S.project.name;
   let r, tag;
-  try { const text = await api.readFile(pj, path); tag = textTag(text); r = readSystem(text, { path }); }
-  catch (e) { logError(`cannot open ${path}: ${e.message}`); return; }
+  try {
+    const text = await api.readFile(pj, path); tag = textTag(text); r = readSystem(text, { path, project: pj });
+    // (a bench-only project's System, #6477: its cables its links in the editor, written back as its cables)
+    if (r.system && !isSystemFile(path)) r = { system: { ...r.system, links: [...(await import('/core/circuit-cables.js')).benchLinks(r.system, JSON.parse(text)), ...r.system.links] } };
+  } catch (e) { logError(`cannot open ${path}: ${e.message}`); return; }
   if (r.error) { logError(`cannot open ${path}: ${r.error}`); return; }
   const { mountSystemEditor } = await import('./system-editor.js');
   if (S.project?.name !== pj) return;   // another project opened meanwhile: not its System (#1231)
@@ -191,7 +195,11 @@ export async function openSystem(path) {
           if (changed) { tag = textTag(now); logError(changed); return; }
           // (the nodes' folders first, #5488: one that cannot be renamed, the System not written)
           await saveNodeFolders(saved, model, ed.renames());
-          const text = writeSystem(model);
+          // (a bench-only project's System written onto its bench's parts, #6477: its bench read again, its boards and
+          // cables renamed with their nodes just now by the folders' step)
+          let base = now;
+          if (!isSystemFile(path)) { base = await api.readFile(S.project.name, path).catch(() => now); if (base !== now) tag = textTag(base); }
+          const text = isSystemFile(path) ? writeSystem(model) : systemFileText(path, model, base ?? '', { defOf: (await import('/core/circuit-parts.js')).partDef, cables: true });
           // (over the System it read only, #5915: changed meanwhile by edit_system or another tab, not written over and
           // said, still to save; saved again, the user's own written over it, as the message says)
           try { await api.writeFile(S.project.name, path, text, { ifMatch: tag }); } catch (e) {

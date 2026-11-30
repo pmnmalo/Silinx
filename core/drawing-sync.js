@@ -6,6 +6,7 @@
 // in that language and the other one removed (drawings.js drawnHdlLanguage); the project's Preferred Language and a
 // drawing's own (Source Properties) put the drawings in it (drawings-lang.js, #1477, #2254). A drawing made from its
 // HDL (base 'hdl') is a view of it, not its base: none of this.
+import { systemFileOf } from './system-doc.js';
 import { compile } from './compile.js';
 import { circuitPartModules } from './circuit-modules.js';
 import { attachSymbols, isSymbolFile, modulesFromLibrary } from './schdoc.js';
@@ -79,7 +80,7 @@ const noHdlNode = at => !!at && !isCpuLang(at.lang) && !deviceViews(deviceKind(a
 export async function nodeOfDrawing(P, name, path) {
   const tree = await P.fileTree(name);
   const texts = {};
-  for (const f of tree.filter(f => /\.sys\.json$/i.test(f))) { try { texts[f] = await P.readFile(name, f); } catch { /* unreadable: no System */ } }
+  for (const f of [systemFileOf(tree)].filter(Boolean)) { try { texts[f] = await P.readFile(name, f); } catch { /* unreadable: no System */ } }
   return drawingNode(await P.readProject(name), path, { files: tree, texts });
 }
 

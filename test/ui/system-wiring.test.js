@@ -24,7 +24,7 @@ const rows = (page) => page.eval((ed) => [...document.querySelectorAll(`${ed} .s
 uiTest('#5216 Wiring: the uart-avr\'s serial link pin by pin, its 5 V wire hot, read only, a wire selects its link; Portuguese', E, async (page) => {
   await makeProject(env, { name: 'CoWire', template: 'uart-avr' });
   await page.openProject('CoWire');
-  await page.eval(() => window.SilinxApp.openFile('uart_avr.sys.json'));
+  await page.eval(() => import('/js/system-open.js').then((m) => m.openSystem('bench/bench.circ.json')));
   await page.waitFor((ed) => document.querySelector(ed), [ED], { what: 'the System editor' });
   assert.ok((await shownTools(page)).includes('Wiring'));
   await page.click(`${ED} .sys-wiring-btn`);
@@ -49,9 +49,10 @@ uiTest('#5216 Wiring: the uart-avr\'s serial link pin by pin, its 5 V wire hot, 
   await page.waitFor((ed) => document.querySelector(`${ed} .sys-wiring.sel`), [ED], { what: 'the link selected' });
   assert.match(await page.eval((ed) => document.querySelector(`${ed} .sys-selection h3`).textContent, ED), /serial$/);
   await page.eval((ed) => document.querySelector(ed).dispatchEvent(new KeyboardEvent('keydown', { key: 'Delete', bubbles: true })), ED);
-  // (the example on its bench, #6328: the serial link a cable of it, selected as one; nothing removed)
-  assert.equal(await page.eval((ed) => document.querySelector(`${ed} .sys-wiring.sel`)?.dataset.kind, ED), 'cable');
-  assert.equal(await page.eval((ed) => document.querySelectorAll(`${ed} .sys-wiring.cable[data-id=serial]`).length, ED), 1);
+  // (the example on its bench, #6328: the serial link a cable of it, the System's link in its editor, #6477, drawn once;
+  // nothing removed)
+  assert.equal(await page.eval((ed) => document.querySelector(`${ed} .sys-wiring.sel`)?.dataset.kind, ED), 'link');
+  assert.equal(await page.eval((ed) => document.querySelectorAll(`${ed} .sys-wiring[data-id=serial]`).length, ED), 1);
   // in Portuguese
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
   await page.waitFor((ed) => document.querySelector(`${ed} .sys-wiring-btn`)?.textContent === 'Fios', [ED], { what: 'Portuguese' });

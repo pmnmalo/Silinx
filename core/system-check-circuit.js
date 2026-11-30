@@ -55,7 +55,10 @@ export function withBenchCables(sys, circuits, { err }) {
   for (const n of sys.nodes.filter((x) => x.circuit && circuits?.[x.circuit]?.cables?.length)) {
     const m = circuits[n.circuit];
     for (const c of m.cables) {
-      const why = links.some((l) => lc(l.id) === lc(c.id)) ? `the System has a link named ${c.id}` : cableRefusal(sys, m, c, { isBoard: isNode, except: c.id });
+      // (the System's link that is this cable, its ends the same: a bench-only project's System read with its cables, #6477)
+      const same = links.find((l) => lc(l.id) === lc(c.id));
+      if (same && [same.a, same.b].sort().join() === [c.a, c.b].sort().join()) continue;
+      const why = same ? `the System has a link named ${c.id}` : cableRefusal(sys, m, c, { isBoard: isNode, except: c.id });
       if (why) { err(`${n.id}: its cable ${c.id}: ${why}`, node(n.id)); continue; }
       links.push(...benchLinks(sys, { cables: [c] }));
     }

@@ -84,7 +84,8 @@ export function mountCircuitEditor(container, opts = {}) {
   const kicad = (f) => (readOnly || !f ? null : async (...a) => { const r = await f(...a); if (r) { problems(); render(); } return r; });
   // (part packages, #6394: their actions, the project's parts read again after each)
   const packages = readOnly || !opts.packages ? null : { run: async (name, ...a) => { const r = await opts.packages.run(name, ...a); if (r && name !== 'libraryParts') { problems(); render(); } return r; } };
-  const parts = mountCircuitParts({ root, tool: () => tool, setTool, importKicad: kicad(opts.importKicad), browseKicad: kicad(opts.browseKicad), importCatalogue: kicad(opts.importCatalogue), packages });
+  const parts = mountCircuitParts({ root, tool: () => tool, setTool, importKicad: kicad(opts.importKicad), browseKicad: kicad(opts.browseKicad), importCatalogue: kicad(opts.importCatalogue), packages,
+    nodeAllowed: (kind) => !opts.bench?.()?.nodeRefusal?.(kind) });
   const side = h('aside', { class: 'asm-side' }, h('div', { class: 'asm-cap' }, 'Properties'), selSection,
     h('section', { class: 'asm-section circ-circuit' }, h('h3', {}, 'Circuit'), circBody));
   mountSideFold({ root, side, key: 'silinx.circuit.props.folded' });

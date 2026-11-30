@@ -95,7 +95,7 @@ test('check_system: not a System document, not in the project, not a System\'s t
   await err({ project: 'u', file: 'x.sys.json' }, 'x.sys.json: not a System document (its format is not \'silinx-system\')');
   await write('x.sys.json', '{"format":"silinx-system","version":9}');
   await err({ project: 'u', file: 'x.sys.json' }, 'x.sys.json: a System document of version 9: this Silinx reads version 2');
-  await err({ project: 'nope', file: 'x.sys.json' }, 'no System \'x.sys.json\' in the project \'nope\'');
+  await err({ project: 'nope', file: 'x.sys.json' }, 'no project \'nope\' in the workspace');   // (the project read first: migrated onto its bench, #6477)
 });
 
 test('#4700 edit_system: edits applied in order, written, checked (its warnings); one refused writes nothing', async () => {

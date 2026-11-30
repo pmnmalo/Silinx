@@ -297,7 +297,7 @@ test('#5552 a drawing in the pic node: its C and the node\'s main.c made (MCP wr
   assert.ok(r.text.includes('System node pic: its program (2 C and assembly file(s) of pic/) for the PIC24FJ1024GB610 (Explorer 16/32), by XC16 2.10 on this computer, -O1 (XC16\'s free licence: -O0 to -O2), in build/nodes/pic/firmware/.'), r.text);
   const args = JSON.parse(fs.readFileSync(path.join(P.projectDir(name), 'build/nodes/pic/firmware/xc16-gcc.json'), 'utf8'));
   assert.deepEqual(args.filter(a => a.startsWith('src/')), ['src/lock.c', 'src/main.c']);
-  const c = await tool('check_system').run({ project: name, file: 'uart_fpga_pic24.sys.json' });
+  const c = await tool('check_system').run({ project: name, file: 'bench/bench.circ.json' })   // (migrated onto its bench when the MCP opened it, #6477);
   assert.deepEqual(c.data.plan.nodes.find(e => e.id === 'pic').sources, ['pic/lock.c', 'pic/lock.fsm.json', 'pic/main.c']);
   assert.equal(c.data.plan.lines.find(l => /^ {2}pic:/.test(l)), '  pic: up to date; compiled by XC16 to pic/lcd_uart.hex, programmed by a PICkit (MPLAB IPE)');
   // (the drawing deleted: its C no longer called, the node's main.c removed before the compile, nothing left to compile)

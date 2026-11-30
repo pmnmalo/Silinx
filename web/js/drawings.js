@@ -9,6 +9,7 @@ import { inCpuNode } from '/core/drawing-code.js';
 import { deviceViews } from '/core/source-types.js';
 import { fileDevices, shownSystem } from './design-system.js';
 import { writeSystem, isSystemFile } from '/core/system-doc.js';
+import { nodeKindRefusal, systemRuleProfile } from '/core/project-profile.js';
 import { modulesFromLibrary } from '/core/schdoc.js';
 import { modelRunners } from '/core/circuit-live-model.js';
 import { S, activateDoc, closeDocByPath, compileProject, findDoc, flushDoc, hdlInProject, moduleInfo, openDoc,
@@ -436,6 +437,7 @@ export async function openCircuit(path) {
         hdl: circuitModules,   // (a KiCad part modelled by a module of the project, #4283, #4284)
         // (a System's bench: its cables; a board placed on it, its node written in the System, #6328)
         bench: () => ({ path, system: shownSystem()?.system ?? null, texts: designState.viewTexts,
+          nodeRefusal: (kind) => nodeKindRefusal(systemRuleProfile(S.project), kind),   // (its profile's node kinds, #5910, #6477)
           saveSystem: async (sys) => { const s = shownSystem(); if (!s) return;
             // (a bench-only project's System its bench's, #6433: the board placed is its node, nothing else written)
             if (isSystemFile(s.file)) await api.writeFile(S.project.name, s.file, writeSystem(sys));

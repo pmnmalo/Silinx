@@ -832,6 +832,13 @@ settings its part's properties, a Terminal and an MQTT broker their nodes, the b
 Check System, Simulate and Emulate System, its build and `project_info`, `check_system` and `simulate` read it as they read
 a System document, its System named after the project. Its System is not edited as a document: `edit_system` refuses it
 (its nodes are its parts, edited in the Circuit editor and by `edit_circuit`).
+Every System project is one since #6477: New Project's System makes a bench and no System document, and an older
+project's System document is moved onto its bench when the project opens (`core/bench-migrate.js` `migrateToBench`,
+`server/bench-migrate.js`; a version "before-migrate" kept first; its System's name kept, the bench's `system`; an FPGA
+node's interfaces on its board's pins, found through its constraints; a project not trusted, or with a board no bench part
+draws, left as it is). A processor board's Board project's System is read from its assembly, `shield/shield.circ.json`.
+The System editor still opens on a bench and writes its edits through to its parts (`systemFileText`); a board part's
+label is its node's id (`edit_circuit` renames its node and its folder).
 **A processor board's shield** (#5898, `core/processor-shield.js`): a Board project of an Arduino, a Pico or an ESP32
 alone (#5756) may have one circuit around its board, its shield: the circuit node `shield` of its System, its circuit
 `shield/shield.circ.json`, whose board part is the project's board labelled with its node's id (the board's row's Add

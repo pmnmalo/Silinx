@@ -50,7 +50,7 @@ const KINDS = {
   // (the examples on a bench, #6328: its circuit node, the run leaving out a bench of boards alone)
   'uart-avr': ['fpga', 'mcu:avr', 'circuit'], 'spi-avr': ['fpga', 'mcu:avr', 'circuit'], 'i2c-avr': ['fpga', 'mcu:avr', 'circuit'], 'regs-avr': ['fpga', 'mcu:avr', 'circuit'],
   'uart-fpga-pic24': ['fpga', 'mcu:pic24', 'circuit'], 'adc-pmod': ['fpga', 'circuit'], 'uart-fpga-pico': ['fpga', 'mcu:rp2040', 'circuit'],
-  'uart-fpga-esp32': ['fpga', 'mcu:esp32', 'circuit'], 'uart-zynq': ['fpga', 'terminal'], 'regs-zynq': ['fpga', 'terminal'],
+  'uart-fpga-esp32': ['fpga', 'mcu:esp32', 'circuit'], 'uart-zynq': ['fpga', 'terminal', 'circuit'], 'regs-zynq': ['fpga', 'terminal', 'circuit'],   // (migrated onto a bench of their own, #6477)
 };
 
 for (const ex of SYSTEM_EXAMPLES) {

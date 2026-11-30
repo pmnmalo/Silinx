@@ -49,8 +49,7 @@ test('#5414 project_info of an FPGA project and of a design project: its one imp
 
 test('#5414 project_info of a System project with no System document nor bench: no node, said', async () => {
   await P.createProject({ name: 'sx', kind: 'system' });
-  // (with its bench, a bench-only project: its System its bench's, #6433, test/mcp-bench-only.test.js)
-  fs.rmSync(path.join(P.projectDir('sx'), 'sx.sys.json'));
+  // (a new one's its bench alone, #6477: removed, none)
   fs.rmSync(path.join(P.projectDir('sx'), 'bench'), { recursive: true });
   const r = await call('project_info', { project: 'sx' });
   assert.deepEqual(r.data.nodes, []);
@@ -59,7 +58,8 @@ test('#5414 project_info of a System project with no System document nor bench: 
 
 test('#5416 project_info\'s system: a System project\'s document, an FPGA project\'s and a design project\'s implicit; nothing written', async () => {
   const ua = await call('project_info', { project: 'ua' });
-  assert.deepEqual(ua.data.system, JSON.parse(fs.readFileSync(path.join(P.projectDir('ua'), 'uart_avr.sys.json'), 'utf8')));
+  // (its System document migrated onto its bench when the MCP opened it, #6477: its System its bench's, its name its document's kept)
+  assert.deepEqual([ua.data.system.name, ua.data.system.nodes.map((n) => n.id)], ['uart_avr', ['uno', 'fpga', 'bench']]);
   const before = fs.readdirSync(P.projectDir('bl'), { recursive: true }).sort();
   const desc = fs.readFileSync(path.join(P.projectDir('bl'), 'silinx.json'), 'utf8');
   const bl = await call('project_info', { project: 'bl' });

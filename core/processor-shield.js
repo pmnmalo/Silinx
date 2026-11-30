@@ -62,5 +62,6 @@ export const shieldText = (name, board, circuit) => `${name}: a bench for its ${
  *  what is around it; any other node alone. */
 export function withShield(sys, id) {
   const s = shieldOf(sys), mcu = boardNodeOf(sys);
-  return s && mcu?.id === id && sys.nodes.filter(n => n.kind === 'mcu').length === 1 ? [id, s.id] : [id];
+  // (a bench, #6477: no node that runs, but with its boards)
+  return s && !s.bench && mcu?.id === id && sys.nodes.filter(n => n.kind === 'mcu').length === 1 ? [id, s.id] : [id];
 }

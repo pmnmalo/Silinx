@@ -75,13 +75,14 @@ test('#5489 Connected Boards: the uart-avr System\'s nodes matched, their lines;
   assert.deepEqual(r.nodes.map(n => [n.id, n.device?.serial ?? null, n.message]), [['fpga', 'D1', null], ['uno', 'A1', null]]);
   // the Arduino unplugged: said
   ports([]);
-  const c = await tool('check_system').run({ project: 'ua', file: 'uart_avr.sys.json', boards: true });
+  const c = await tool('check_system').run({ project: 'ua', file: 'bench/bench.circ.json', boards: true });
   assert.deepEqual(c.data.boards.lines.slice(-2), ['  fpga: USB 1443:0007, serial D1 (Digilent USB Device)',
     'WARNING: uno: no board connected for it (Arduino Uno, USB 2341:0043 or 2341:0001 or 2341:0243 or 2a03:0043 or 1a86:7523)']);
   assert.deepEqual(c.data.boards.nodes.map(n => n.id), ['fpga', 'uno']);
-  assert.equal((await tool('check_system').run({ project: 'ua', file: 'uart_avr.sys.json' })).data.boards, undefined, 'not listed unless asked');
-  // (its serial number, by edit_system: its own board)
-  await tool('edit_system').run({ project: 'ua', file: 'uart_avr.sys.json', edits: [{ action: 'change_node', node: 'uno', fields: { usb: { serial: 'B2' } } }] });
+  assert.equal((await tool('check_system').run({ project: 'ua', file: 'bench/bench.circ.json' })).data.boards, undefined, 'not listed unless asked');
+  // (its serial number, its board part's (the project migrated onto its bench when the MCP opened it, #6477): its own board)
+  const set = await tool('edit_circuit').run({ project: 'ua', path: 'bench/bench.circ.json', operations: [{ op: 'set', id: 'M1', usb: { serial: 'B2' } }] });
+  assert.ok(!set.isError, set.content?.[0]?.text);
   ports([{ port: { address: '/dev/cu.usbmodem101', properties: { vid: '0x2341', pid: '0x0043', serialNumber: 'A1' } } }, { port: { address: '/dev/cu.usbmodem102', properties: { vid: '0x2341', pid: '0x0043', serialNumber: 'B2' } } }]);
   const s = await connectedBoards('ua');
   assert.equal(s.nodes.find(n => n.id === 'uno').device.port, '/dev/cu.usbmodem102');

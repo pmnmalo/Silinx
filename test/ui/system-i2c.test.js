@@ -6,7 +6,7 @@
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { setupUi, uiTest, makeProject, readWs } from './harness.js';
-import { systemFitted } from './system-helpers.js';
+import { systemFitted, benchSaved } from './system-helpers.js';
 
 let env;
 before(async () => { env = await setupUi(); });
@@ -26,7 +26,7 @@ const labels = (page) => page.eval((ed) => [...document.querySelectorAll(`${ed} 
 uiTest('#5214 an I²C link drawn: + I²C on the Uno and the FPGA, linked, saved, its 5 V warnings; Try it: the counts written, the switches read; Portuguese', E, async (page) => {
   await makeProject(env, { name: 'CoI2c', template: 'i2c-avr', files: { 'i2c_avr.sys.json': SYS } });
   await page.openProject('CoI2c');
-  await page.eval(() => window.SilinxApp.openFile('i2c_avr.sys.json'));
+  await page.eval(() => import('/js/system-open.js').then((m) => m.openSystem('bench/bench.circ.json')));
   await page.waitFor((ed) => document.querySelector(ed), [ED], { what: 'the System editor' });
   await systemFitted(page, ED);
   for (const node of ['uno', 'fpga']) {
@@ -37,19 +37,19 @@ uiTest('#5214 an I²C link drawn: + I²C on the Uno and the FPGA, linked, saved,
   }
   // the FPGA's ports found by their names; the Uno's its board's
   const m0 = await model(page);
-  assert.deepEqual(m0.nodes.map((n) => n.interfaces), [[{ name: 'Wire', kind: 'i2c', hz: 100000 }], [{ name: 'i2c1', kind: 'i2c', scl: 'scl', sda: 'sda', hz: 100000 }]]);
+  assert.deepEqual(m0.nodes.filter((n) => !n.bench).map((n) => n.interfaces), [[{ name: 'Wire', kind: 'i2c', hz: 100000 }], [{ name: 'i2c1', kind: 'i2c', scl: 'scl', sda: 'sda', hz: 100000 }]]);
   assert.deepEqual(await labels(page), ['Name', 'SCL (an input of the module)', 'SDA (an inout port)', 'SCL rate (Hz)']);
   // (SDA's choice: the module's inout ports only)
   assert.deepEqual(await page.eval((ed) => [...document.querySelectorAll(`${ed} .sys-selection .sys-sda option`)].map((o) => o.value), ED), ['', 'sda']);
   await page.click(`${ED} .sys-tool`, { text: 'Link' });
   await page.click(await ifaceRow(page, 'uno.Wire'));
   await page.click(await ifaceRow(page, 'fpga.i2c1'));
-  await page.waitFor((ed) => document.querySelector(`${ed} .doc-status`)?.textContent === '2 nodes · 1 link', [ED], { what: 'the I²C link' });
+  await page.waitFor((ed) => document.querySelector(`${ed} .doc-status`)?.textContent === '3 nodes · 1 link', [ED], { what: 'the I²C link' });
   const m = await model(page);
   assert.deepEqual(m.links, [{ id: 'i2c', kind: 'i2c', a: 'uno.Wire', b: 'fpga.i2c1' }]);
   assert.equal(await page.eval((ed) => document.querySelector(`${ed} .sys-link.i2c`) != null, ED), true, 'drawn as an I²C link');
-  for (let t = Date.now(); Date.now() - t < 15000;) { if (JSON.parse(await readWs(env, 'CoI2c', 'i2c_avr.sys.json')).links.length === 1) break; await new Promise((r) => setTimeout(r, 100)); }
-  assert.deepEqual(JSON.parse(await readWs(env, 'CoI2c', 'i2c_avr.sys.json')).links, m.links);
+  for (let t = Date.now(); Date.now() - t < 15000;) { if ((await benchSaved(await readWs(env, 'CoI2c', 'bench/bench.circ.json'))).links.length === 1) break; await new Promise((r) => setTimeout(r, 100)); }
+  assert.deepEqual((await benchSaved(await readWs(env, 'CoI2c', 'bench/bench.circ.json'))).links, m.links);
   const W = [W5('A5', 'scl', 'B2'), W5('A4', 'sda', 'A3')];
   await page.waitFor((w) => w.every((x) => window.SilinxApp.S.diags.some((d) => d.tool === 'System' && d.message === x)), [W], { what: 'the 5 V warnings' });
   assert.deepEqual(await page.eval(() => window.SilinxApp.S.diags.filter((d) => d.tool === 'System').map((d) => d.message)), W);

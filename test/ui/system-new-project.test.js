@@ -21,7 +21,7 @@ const openWizard = async (page) => {
 };
 // (Start from's options: the page's first select, the device's after it, #6143)
 const startFrom = page => page.eval(() => [...document.querySelector('.dlg-overlay .wiz-main select').options].filter(o => !o.hidden).map(o => o.value));
-// New Project ▸ System: its name, its Start from (`template`), Finish; the System open
+// New Project ▸ System: its name, its Start from (`template`), Finish; its bench open, then its System
 async function newSystemProject(page, name, template) {
   await openWizard(page);
   await page.click('.dlg-overlay .kind-card[data-kind=system] input');
@@ -37,12 +37,15 @@ async function newSystemProject(page, name, template) {
   await page.waitFor(() => /Mode: {9}System/.test(document.querySelector('.dlg-overlay pre.code-box')?.textContent || ''), [], { what: 'the summary' });
   await page.dialogButton('Finish');
   await page.waitNoDialog();
+  // (its bench open, #6477: a System project's System its bench's; then its System editor on it)
+  await page.waitFor(() => window.Silinx.active?.id === 'circ:bench/bench.circ.json', [], { what: 'its bench open' });
+  await page.eval(() => import('/js/system-open.js').then((m) => m.openSystem('bench/bench.circ.json')));
   await page.waitFor((ed) => window.Silinx.active?.id?.startsWith('sys:') && document.querySelector(ed), [ED], { what: 'the System open' });
 }
 
 uiTest('#4702 New Project ▸ System from uart-avr: its System open, its Design row, simulated: the Arduino\'s hello echoed', E, async (page) => {
   await newSystemProject(page, 'CoNew', 'uart-avr');
-  assert.equal(await page.eval(() => window.Silinx.active.id), 'sys:uart_avr.sys.json');
+  assert.equal(await page.eval(() => window.Silinx.active.id), 'sys:bench/bench.circ.json');
   assert.equal(await page.eval(() => window.SilinxApp.S.project.profile), 'system');   // (its profile, #5907)
   await page.waitFor(() => ['uart_avr', 'uart'].every(n => [...document.querySelectorAll('#hier .row .lbl')].some(l => l.textContent.trim() === n)), [], { what: 'its Design rows' });
   await page.click(`${ED} .sys-sim-btn`);
@@ -62,9 +65,9 @@ uiTest('#4702 New Project ▸ System from uart-avr: its System open, its Design 
   assert.deepEqual(page.console.filter((c) => c.type === 'warning' || c.type === 'warn' || c.type === 'error').map((c) => c.text), []);
 });
 
-uiTest('#4702 New Project ▸ System, empty: its System document, its one node the bench (#6328); the FPGA kind has no System example; Portuguese', E, async (page) => {
+uiTest('#4702 New Project ▸ System, empty: its bench (#6477), its one node (#6328); the FPGA kind has no System example; Portuguese', E, async (page) => {
   await newSystemProject(page, 'CoEmpty', 'empty');
-  assert.equal(await page.eval(() => window.Silinx.active.id), 'sys:CoEmpty.sys.json');
+  assert.equal(await page.eval(() => window.Silinx.active.id), 'sys:bench/bench.circ.json');
   // (its one node the bench it starts on, #6328)
   assert.equal(await page.eval((ed) => document.querySelector(`${ed} .doc-status`).textContent, ED), '1 node · 0 links');
   // the FPGA kind's Start from: the examples but uart-avr

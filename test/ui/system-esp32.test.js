@@ -12,7 +12,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { newSystem } from '../../core/system-doc.js';
 import { setupUi, uiTest, makeProject, readWs } from './harness.js';
-import { systemFitted } from './system-helpers.js';
+import { systemFitted, benchSaved } from './system-helpers.js';
 
 // (Silinx's MicroPython build for the JSPI back end, #5658: downloaded once into the tests' shared folder)
 process.env.SILINX_MICROPYTHON_JSPI_CACHE ??= path.join(os.tmpdir(), 'silinx-micropython-jspi');
@@ -22,7 +22,9 @@ before(async () => { env = await setupUi(); });
 after(async () => { await env?.teardown?.(); });
 const E = () => env;
 const ED = '.doc:not([hidden]) .system-editor';
-const FILE = 'esp.sys.json';
+// (its System document migrated onto its bench when it opens, #6477: the System as the bench saves it; the other projects
+// made from that bench)
+const DOC = 'esp.sys.json', FILE = 'bench/bench.circ.json';
 const PY = ['from machine import UART, Pin', 'import time', 'u = UART(2, 9600)', 'u.write(b">")', 'print("ready")',
   'while True:', '    if u.any():', '        u.write(u.read(1).upper())', '    time.sleep_ms(1)', ''].join('\n');
 
@@ -30,7 +32,7 @@ async function untilSaved(ok, what, timeout = 15000) {
   const t0 = Date.now();
   let m;
   for (;;) {
-    try { m = JSON.parse(await readWs(env, 'EspSys', FILE)); if (ok(m)) return m; } catch { /* not yet */ }
+    try { m = await benchSaved(await readWs(env, 'EspSys', FILE)); if (ok(m)) return m; } catch { /* not yet */ }
     if (Date.now() - t0 > timeout) throw new Error(`timed out waiting for ${FILE}: ${what} (last: ${JSON.stringify(m)})`);
     await new Promise((r) => setTimeout(r, 100));
   }
@@ -43,7 +45,7 @@ const setField = (page, sel, value) => page.eval((ed, sel, value) => {
 const term = (page, id) => page.eval((ed, id) => document.querySelector(`${ed} .sys-term-out[data-term="${id}"]`)?.textContent ?? null, ED, id);
 
 uiTest('#5495 #5658 the ESP32 in the System editor: placed, its .py, linked to a terminal; Try it runs it on JSPI, its console a terminal; Portuguese', E, async (page) => {
-  await makeProject(env, { name: 'EspSys', template: 'uart-fpga', files: { [FILE]: JSON.stringify(newSystem('esp'), null, 2), 'mcu/main.py': PY, 'mcu/old.hex': ':00000001FF\n' } });
+  await makeProject(env, { name: 'EspSys', template: 'uart-fpga', files: { [DOC]: JSON.stringify(newSystem('esp'), null, 2), 'mcu/main.py': PY, 'mcu/old.hex': ':00000001FF\n' } });
   const pj = await env.server.api('GET', '/api/projects/EspSys');
   delete pj.fileTree;
   await env.server.api('PUT', '/api/projects/EspSys', { ...pj, profile: 'system', board: null, constraints: null, top: null });
@@ -60,7 +62,7 @@ uiTest('#5495 #5658 the ESP32 in the System editor: placed, its .py, linked to a
   await page.click({ x: canvas.x + canvas.w * 0.25, y: canvas.y + canvas.h * 0.3 });
   await page.click(`${ED} .sys-tool`, { text: 'Terminal' });
   await page.click({ x: canvas.x + canvas.w * 0.7, y: canvas.y + canvas.h * 0.6 });
-  await page.waitFor((ed) => document.querySelector(`${ed} .doc-status`)?.textContent === '2 nodes · 0 links', [ED], { what: 'two nodes' });
+  await page.waitFor((ed) => document.querySelector(`${ed} .doc-status`)?.textContent === '3 nodes · 0 links', [ED], { what: 'two nodes' });   // (and its bench's own, #6477)
   // its properties: the board, its program (its folder's .py only), its board's SPI and I²C buses (#5495)
   await page.click(`${ED} .sys-node[data-id="mcu"] .sys-head`);
   await page.waitFor((ed) => document.querySelector(`${ed} .sys-selection h3`)?.textContent === 'Microcontroller mcu', [ED], { what: 'its properties' });
@@ -85,7 +87,7 @@ uiTest('#5495 #5658 the ESP32 in the System editor: placed, its .py, linked to a
   await page.click(`${ED} .sys-tool`, { text: 'Link' });
   await page.click(await ifaceRow(page, 'mcu.UART2'));
   await page.click(await ifaceRow(page, 'term.serial'));
-  await page.waitFor((ed) => document.querySelector(`${ed} .doc-status`)?.textContent === '2 nodes · 1 link', [ED], { what: 'the link' });
+  await page.waitFor((ed) => document.querySelector(`${ed} .doc-status`)?.textContent === '3 nodes · 1 link', [ED], { what: 'the link' });
   const m = await untilSaved((x) => x.links.length === 1 && x.nodes[0]?.firmware, 'the node and its link');
   assert.deepEqual(m.nodes[0], { id: 'mcu', kind: 'mcu', board: 'esp32-devkitc', firmware: 'mcu/main.py', lang: 'micropython',
     interfaces: [{ name: 'UART2', kind: 'uart', baud: 9600, frame: '8N1' }], x: m.nodes[0].x, y: m.nodes[0].y });
@@ -192,7 +194,7 @@ uiTest('#5881 #5884 regression: Try it, an ESP32 asking input(): a line typed in
   delete pj.fileTree;
   await env.server.api('PUT', '/api/projects/EspAsk', { ...pj, profile: 'system', board: null, constraints: null, top: null });
   await page.openProject('EspAsk');
-  await page.eval((f) => window.SilinxApp.openFile(f), FILE);
+  await page.eval((f) => import('/js/system-open.js').then((m) => m.openSystem(f)), FILE);
   await page.waitFor((ed) => document.querySelector(ed), [ED], { what: 'the System editor' });
   await systemFitted(page, ED);
   for (const backend of [null, 'worker']) {
@@ -246,7 +248,7 @@ uiTest('#5495 Emulate: the ESP32 DevKitC drawn, its headers\' pins each its leve
   delete pj.fileTree;
   await env.server.api('PUT', '/api/projects/EspEmu', { ...pj, profile: 'system', board: null, constraints: null, top: null });
   await page.openProject('EspEmu');
-  await page.eval((f) => window.SilinxApp.openFile(f), FILE);
+  await page.eval((f) => import('/js/system-open.js').then((m) => m.openSystem(f)), FILE);
   await page.waitFor((ed) => document.querySelector(ed), [ED], { what: 'the System editor' });
   await systemFitted(page, ED);
   await page.click(`${ED} .sys-emu-btn`);
@@ -281,7 +283,7 @@ uiTest('#6323 regression: an ESP32\'s program reaches none of the page\'s JavaSc
   delete pj.fileTree;
   await env.server.api('PUT', '/api/projects/EspReach', { ...pj, profile: 'system', board: null, constraints: null, top: null });
   await page.openProject('EspReach');
-  await page.eval((f) => window.SilinxApp.openFile(f), FILE);
+  await page.eval((f) => import('/js/system-open.js').then((m) => m.openSystem(f)), FILE);
   await page.waitFor((ed) => document.querySelector(ed), [ED], { what: 'the System editor' });
   await systemFitted(page, ED);
   const refused = "an ESP32 node's program reaches no JavaScript but its node's (machine, time): js and jsffi give it nothing to call";

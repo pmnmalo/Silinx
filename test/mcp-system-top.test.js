@@ -66,9 +66,22 @@ test('#5583 set_top / unset_top in a System project: a module of an FPGA node\'s
   await fails('set_top', { project: 's2', top: 'none.sys.json' }, 'none.sys.json: no such file in the project \'s2\'');
 });
 
+test('#6477 set_top in a bench-only System project: its FPGA board part\'s module, its bench still a circuit', async () => {
+  await ok('new_project_from_example', { name: 'sb', example: 'uart-avr' });
+  await P.updateProject('sb', pj => ({ ...pj, trusted: true }));   // (trusted by its user: opened, its System document moved onto its bench)
+  await ok('project_info', { project: 'sb' });
+  const ent = n => `library ieee;\nuse ieee.std_logic_1164.all;\nentity ${n} is\n  port (clk : in std_logic; led : out std_logic);\nend ${n};\narchitecture rtl of ${n} is\nbegin\n  led <= clk;\nend rtl;\n`;
+  await ok('write_file', { project: 'sb', path: 'fpga/other.vhd', text: ent('other') });
+  const r = await ok('set_top', { project: 'sb', top: 'other' });
+  assert.deepEqual([r.text.split('\n')[0], r.data.top, r.data.changed], ['sb: \'other\' is now fpga\'s top module (the System uart_avr stays the project\'s top).', 'bench/bench.circ.json', true]);
+  const bench = JSON.parse(fs.readFileSync(path.join(P.projectDir('sb'), 'bench/bench.circ.json'), 'utf8'));
+  assert.deepEqual([bench.format, bench.parts.find(x => x.label === 'fpga').module, bench.cables.map(c => c.id)], ['silinx-circuit', 'other', ['serial']]);
+  assert.deepEqual(fs.readdirSync(P.projectDir('sb')).filter(f => f.endsWith('.sys.json')), []);
+});
+
 test('#5402 #5786 new_project mode system: a System project, its System its top; refused in a release', async () => {
   const r = await ok('new_project', { name: 's3', mode: 'system' });
-  assert.deepEqual([r.data.kind, r.data.system], ['system', 's3.sys.json']);
+  assert.deepEqual([r.data.kind, r.data.system], ['system', 'bench/bench.circ.json']);   // (its System its bench's, #6477)
   assert.equal('topSourceType' in await P.readProject('s3'), false);
   setBuildChannel('release');
   try {

@@ -13,7 +13,7 @@ import { filesState } from './state-files.js';
 import { following } from './collab-state.js';
 import { elaborate } from '/core/compile.js';
 import { ucfPort } from '/core/board-constraints.js';
-import { systemFileOf, readSystem, writeSystem } from '/core/system-doc.js';
+import { systemFileOf, readSystem, systemFileText } from '/core/system-doc.js';
 import { changeNode } from '/core/system-edit.js';
 import { nodeBoard } from '/core/system-node.js';
 import { constraintsPaths, nodeConstraintsPath, pinsToConstraints, withNodePins } from '/core/system-constraints.js';
@@ -31,7 +31,7 @@ function portsOf(mod) {
 // the System document of the open project: { file, system } (its text as last read), or null
 function projectSystemDoc() {
   const file = systemFileOf(filesState.fileTree || []);
-  const r = file ? readSystem(designState.viewTexts?.[file] ?? '', { path: file }) : null;
+  const r = file ? readSystem(designState.viewTexts?.[file] ?? '', { path: file, project: S.project?.name }) : null;
   return r?.system ? { file, system: r.system } : null;
 }
 
@@ -39,7 +39,7 @@ function projectSystemDoc() {
 async function writeSystemDoc(file, system, title) {
   const doc = findDoc(`sys:${file}`);
   if (doc?.dirty) { commandError(title, `${file} has unsaved changes: save it first`); return false; }
-  const text = writeSystem(system);
+  const text = systemFileText(file, system, designState.viewTexts?.[file] ?? '');   // (a bench-only project's: its bench, #6477)
   await api.writeFile(S.project.name, file, text);
   designState.viewTexts = { ...designState.viewTexts, [file]: text };
   if (doc?.systemEditor) { doc.systemEditor.setModel(system); doc.systemEditor.savedAs(); setDirty(doc, false); }
@@ -89,7 +89,7 @@ export async function movePinsOnOpen() {
   const r = pinsToConstraints(s.system, { texts: constraintsHere(s.system), portsOf });
   if (!r.writes.length) return false;
   for (const w of r.writes) await api.writeFile(S.project.name, w.path, w.text);
-  const text = writeSystem(r.system);
+  const text = systemFileText(s.file, r.system, designState.viewTexts?.[s.file] ?? '');
   await api.writeFile(S.project.name, s.file, text);
   designState.viewTexts = { ...designState.viewTexts, [s.file]: text, ...Object.fromEntries(r.writes.map(w => [w.path, w.text])) };
   for (const l of r.lines) appLog(`${s.file}: ${l} (a System's pins are in its FPGA nodes' constraints files now).`, 'info');

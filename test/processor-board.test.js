@@ -11,7 +11,8 @@ import { fileURLToPath } from 'node:url';
 import { processorProject, processorProjectText, processorBoardOf, processorNodeOf, AVR_BLINK_HEX, PROCESSOR_BOARDS } from '../core/processor-board.js';
 import { modeOf } from '../core/project-mode.js';
 import { modeChange } from '../core/mode-change.js';
-import { readSystem } from '../core/system-doc.js';
+import { readSystem, BENCH_PATH } from '../core/system-doc.js';
+import { migrateToBench } from '../core/bench-migrate.js';
 import { projectNodes } from '../core/project-nodes.js';
 import { newProjectJson } from '../core/project-defaults.js';
 import { setBuildChannel } from '../core/build-channel.js';
@@ -100,4 +101,21 @@ test('#5756 a processor board\'s mode changes: up to System, a System down to it
   assert.deepEqual(down.lost, ['the node fpga (fpga, basys2) leaves the project: its folder fpga/ stays on the disk', 'the node bench (circuit) leaves the project', 'its System document uart_avr.sys.json rewritten with the node alone',
     'the sources of the other nodes leave the project\'s list: fpga/uart_rx.vhd, fpga/uart_tx.vhd, fpga/debounce.vhd, fpga/sevenseg.vhd, fpga/uart.vhd']);
   assert.deepEqual(modeChange(pj, 'circuit', { files: ['uart_avr.sys.json'], texts: { 'uart_avr.sys.json': sysText }, keep: 'uno' }), { error: 'the node uno is a microcontroller: its firmware is no drawing, so it cannot be a Circuit project\'s' });
+});
+
+test('#6477 a bench-only System kept to its Arduino: its bench rewritten with the Uno alone (no System document written into it), said', () => {
+  const dir = path.join(ROOT, 'examples', 'uart-avr');
+  const pj = JSON.parse(fs.readFileSync(path.join(dir, 'silinx.json'), 'utf8'));
+  const files = fs.readdirSync(dir, { recursive: true }).map(String).filter(f => fs.statSync(path.join(dir, f)).isFile());
+  const texts = Object.fromEntries(files.filter(f => /\.(json|ucf)$/.test(f)).map(f => [f, fs.readFileSync(path.join(dir, f), 'utf8')]));
+  const m = migrateToBench(files, texts);
+  for (const w of m.writes) texts[w.path] = w.text;
+  const now = [...files.filter(f => !m.removes.includes(f)), ...m.writes.map(w => w.path)];
+  const down = modeChange(pj, 'board', { files: now, texts, keep: 'uno' });
+  assert.equal(down.write.path, BENCH_PATH);
+  const bench = JSON.parse(down.write.text);
+  assert.equal(bench.format, 'silinx-circuit');
+  assert.deepEqual([bench.parts.filter(p => p.label).map(p => [p.label, p.type]), readSystem(down.write.text, { path: BENCH_PATH }).system.nodes.map(n => n.id)], [[['uno', 'arduino-uno']], ['uno', 'bench']]);
+  assert.ok(down.lost.includes(`its bench ${BENCH_PATH} rewritten with the node alone`), down.lost.join('\n'));
+  assert.equal(modeOf(down.project), 'board');
 });

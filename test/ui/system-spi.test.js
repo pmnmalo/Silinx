@@ -5,7 +5,7 @@
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { setupUi, uiTest, makeProject, readWs } from './harness.js';
-import { systemFitted } from './system-helpers.js';
+import { systemFitted, benchSaved } from './system-helpers.js';
 
 let env;
 before(async () => { env = await setupUi(); });
@@ -25,7 +25,7 @@ const W5 = (pin, port, loc) => `spi: uno's ${pin}, a 5 V output, drives fpga's $
 uiTest('#5214 an SPI link drawn: + SPI on the Uno and the FPGA, linked, saved, its 5 V warnings; Try it: the counts answered; Portuguese', E, async (page) => {
   await makeProject(env, { name: 'CoSpi', template: 'spi-avr', files: { 'spi_avr.sys.json': SYS } });
   await page.openProject('CoSpi');
-  await page.eval(() => window.SilinxApp.openFile('spi_avr.sys.json'));
+  await page.eval(() => import('/js/system-open.js').then((m) => m.openSystem('bench/bench.circ.json')));
   await page.waitFor((ed) => document.querySelector(ed), [ED], { what: 'the System editor' });
   await systemFitted(page, ED);
   for (const node of ['uno', 'fpga']) {
@@ -36,16 +36,16 @@ uiTest('#5214 an SPI link drawn: + SPI on the Uno and the FPGA, linked, saved, i
   }
   // the FPGA's ports found by their names; the Uno's its board's
   const m0 = await model(page);
-  assert.deepEqual(m0.nodes.map((n) => n.interfaces.filter((f) => f.kind === 'spi')), [[{ name: 'SPI', kind: 'spi', hz: 125000, mode: 0 }], [{ name: 'spi1', kind: 'spi', sck: 'sck', mosi: 'mosi', miso: 'miso', ss: 'ss', hz: 125000, mode: 0 }]]);
+  assert.deepEqual(m0.nodes.filter((n) => !n.bench).map((n) => n.interfaces.filter((f) => f.kind === 'spi')), [[{ name: 'SPI', kind: 'spi', hz: 125000, mode: 0 }], [{ name: 'spi1', kind: 'spi', sck: 'sck', mosi: 'mosi', miso: 'miso', ss: 'ss', hz: 125000, mode: 0 }]]);
   assert.deepEqual(await page.eval((ed) => [...document.querySelectorAll(`${ed} .sys-selection .asm-label`)].map((l) => l.textContent), ED), ['Name', 'SCK (an input of the module)', 'MOSI (an input)', 'MISO (an output)', 'SS (an input)', 'SCK rate (Hz)', 'Mode']);
   await page.click(`${ED} .sys-tool`, { text: 'Link' });
   await page.click(await ifaceRow(page, 'uno.SPI'));
   await page.click(await ifaceRow(page, 'fpga.spi1'));
-  await page.waitFor((ed) => document.querySelector(`${ed} .doc-status`)?.textContent === '2 nodes · 1 link', [ED], { what: 'the SPI link' });
+  await page.waitFor((ed) => document.querySelector(`${ed} .doc-status`)?.textContent === '3 nodes · 1 link', [ED], { what: 'the SPI link' });
   const m = await model(page);
   assert.deepEqual(m.links, [{ id: 'spi', kind: 'spi', a: 'uno.SPI', b: 'fpga.spi1' }]);
-  for (let t = Date.now(); Date.now() - t < 15000;) { if (JSON.parse(await readWs(env, 'CoSpi', 'spi_avr.sys.json')).links.length === 1) break; await new Promise((r) => setTimeout(r, 100)); }
-  assert.deepEqual(JSON.parse(await readWs(env, 'CoSpi', 'spi_avr.sys.json')).links, m.links);
+  for (let t = Date.now(); Date.now() - t < 15000;) { if ((await benchSaved(await readWs(env, 'CoSpi', 'bench/bench.circ.json'))).links.length === 1) break; await new Promise((r) => setTimeout(r, 100)); }
+  assert.deepEqual((await benchSaved(await readWs(env, 'CoSpi', 'bench/bench.circ.json'))).links, m.links);
   const W = [W5('D13', 'sck', 'B2'), W5('D11', 'mosi', 'A3'), W5('D10', 'ss', 'B5')];
   await page.waitFor((w) => w.every((x) => window.SilinxApp.S.diags.some((d) => d.tool === 'System' && d.message === x)), [W], { what: 'the 5 V warnings' });
   assert.deepEqual(await page.eval(() => window.SilinxApp.S.diags.filter((d) => d.tool === 'System').map((d) => d.message)), W);

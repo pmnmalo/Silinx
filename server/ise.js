@@ -11,6 +11,7 @@
 // runImplementation() runs run.sh in the configured toolchain mode (local/docker/ssh) inside a
 // job, then parses the reports into build/reports.json.
 
+import { systemFileOf } from '../core/system-doc.js';
 import fs from 'node:fs/promises';
 import fss from 'node:fs';
 import path from 'node:path';
@@ -364,7 +365,7 @@ import { modulesFromLibrary } from '../core/schdoc.js';
 // read from the disk
 async function cpuNodeOf(project, projectDir, disk) {
   const texts = {};
-  for (const f of disk.filter(f => /\.sys\.json$/i.test(f))) { try { texts[f] = await fs.readFile(path.join(projectDir, f), 'utf8'); } catch { /* unreadable */ } }
+  for (const f of [systemFileOf(disk)].filter(Boolean)) { try { texts[f] = await fs.readFile(path.join(projectDir, f), 'utf8'); } catch { /* unreadable */ } }
   return inCpuNode(project, { files: disk, texts });
 }
 

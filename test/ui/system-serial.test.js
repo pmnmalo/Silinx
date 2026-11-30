@@ -38,7 +38,7 @@ uiTest('#5449 a System terminal on a real board over Web Serial: its link\'s set
   delete pj.fileTree;
   await env.server.api('PUT', '/api/projects/CoSer', { ...pj, profile: 'system', board: null, constraints: null, top: null });
   await page.openProject('CoSer');
-  await page.eval(() => window.SilinxApp.openFile('ser.sys.json'));
+  await page.eval(() => import('/js/system-open.js').then((m) => m.openSystem('bench/bench.circ.json')));
   await page.waitFor(() => document.querySelector('.doc:not([hidden]) .system-editor .sys-emu-btn'), [], { what: 'the System editor' });
   await page.click('.doc:not([hidden]) .system-editor .sys-emu-btn');
   await page.waitFor(e => document.querySelector(`${e} .sys-term-real`), [EMU], { what: 'the terminal', timeout: 60000 });

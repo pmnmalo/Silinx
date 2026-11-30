@@ -101,7 +101,7 @@ test('#6111 a new System (Embedded / SoC, a processor board\'s Board project\'s 
     await P.createProject({ name, kind });
     const server = diskTree(P.projectDir(name));
     assert.deepEqual(under(await dump(root), name), sorted(server));
-    assert.deepEqual(Object.keys(server).sort(), [`${name}.sys.json`, 'bench/', 'bench/bench.circ.json', 'silinx.json'], kind);   // (its bench, #6328)
+    assert.deepEqual(Object.keys(server).sort(), ['bench/', 'bench/bench.circ.json', 'silinx.json'], kind);   // (its bench, #6328; its bench alone, its System, #6477)
   }
   // (a processor board's Board project's first step: no bench, its own System written next, #6328)
   const { root, ops } = folder();

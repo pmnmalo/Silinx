@@ -38,9 +38,10 @@ const system = (lang, over = {}) => ({ format: 'silinx-system', version: 2, name
 async function project(name, lang, over) {
   await P.createProject({ name, template: 'uart-avr' });
   const ext = lang === 'vhdl' ? 'vhd' : 'v';
-  await ok('write_file', { project: name, path: `zybo/counter.${ext}`, text: COUNTER[lang] });
-  await ok('write_file', { project: name, path: 'zybo/cnt_regs.regs.json', text: JSON.stringify(MAP, null, 2) });
-  await ok('write_file', { project: name, path: 'uart_avr.sys.json', text: JSON.stringify(system(lang, over), null, 2) });
+  // (its files written as they are, its System document then migrated onto its bench by the first tool, #6477)
+  await P.writeFile(name, `zybo/counter.${ext}`, COUNTER[lang]);
+  await P.writeFile(name, 'zybo/cnt_regs.regs.json', JSON.stringify(MAP, null, 2));
+  await P.writeFile(name, 'uart_avr.sys.json', JSON.stringify(system(lang, over), null, 2));
 }
 
 test('#4688 a node\'s PS–PL map: its place, its problems, its summary', () => {
@@ -58,27 +59,31 @@ test('#4688 a node\'s PS–PL map: its place, its problems, its summary', () => 
   assert.equal(psMapSummary({ ...n, psMap: undefined }), null);
 });
 
-test('#4688 edit_system: a Zynq node\'s psMap set and removed; refused on a board with no PS, out of its folder, not a map; check_system says it', async () => {
+test('#4688 #6477 a Zynq board\'s psMap set and removed on its part (edit_circuit set); refused on a board with no PS, out of its folder, not a map; check_system says it', async () => {
   await project('m', 'vhdl');
-  const set = (node, psMap) => call('edit_system', { project: 'm', file: 'uart_avr.sys.json', edits: [{ action: 'change_node', node, fields: { psMap } }] });
-  assert.equal((await set('b2', 'b2/x.regs.json')).text.includes('b2: the board basys2 has no processing system'), true);
-  assert.match((await set('zybo', 'b2/x.regs.json')).text, /zybo: its PS–PL register map b2\/x\.regs\.json is not in zybo\//);
-  assert.match((await set('zybo', 'zybo/counter.vhd')).text, /zybo: its PS–PL register map zybo\/counter\.vhd is not a register map \(\.regs\.json\)/);
-  await ok('edit_system', { project: 'm', file: 'uart_avr.sys.json', edits: [{ action: 'change_node', node: 'zybo', fields: { psMap: 'zybo/cnt_regs.regs.json' } }] });
-  assert.equal(JSON.parse((await ok('read_file', { project: 'm', path: 'uart_avr.sys.json' })).text).nodes[0].psMap, 'zybo/cnt_regs.regs.json');
-  const c = await ok('check_system', { project: 'm', file: 'uart_avr.sys.json' });
+  const BENCH = 'bench/bench.circ.json';
+  await ok('project_info', { project: 'm' });   // (its System document migrated onto its bench, #6477)
+  const part = (node) => JSON.parse(fs.readFileSync(path.join(P.projectDir('m'), BENCH), 'utf8')).parts.find((p) => p.label === node);
+  const [ZY, B2] = [part('zybo').id, part('b2').id];
+  const set = (pid, psMap) => call('edit_circuit', { project: 'm', path: BENCH, operations: [{ op: 'set', id: pid, psMap }] });
+  assert.equal((await set(B2, 'b2/x.regs.json')).text.includes('b2: the board basys2 has no processing system'), true);
+  assert.match((await set(ZY, 'b2/x.regs.json')).text, /zybo: its PS–PL register map b2\/x\.regs\.json is not in zybo\//);
+  assert.match((await set(ZY, 'zybo/counter.vhd')).text, /zybo: its PS–PL register map zybo\/counter\.vhd is not a register map \(\.regs\.json\)/);
+  await ok('edit_circuit', { project: 'm', path: BENCH, operations: [{ op: 'set', id: ZY, psMap: 'zybo/cnt_regs.regs.json' }] });
+  assert.equal(part('zybo').psMap, 'zybo/cnt_regs.regs.json');
+  const c = await ok('check_system', { project: 'm', file: BENCH });
   assert.match(c.text, /its PL built as counter_zynq: the PS7, its M_AXI_GP0 on the registers of zybo\/cnt_regs\.regs\.json, and counter/);
   assert.deepEqual(c.data.errors.filter((x) => /register map/.test(x.message)), []);
   // (the map on SPI: the check says it; deleted: missing)
   await ok('write_file', { project: 'm', path: 'zybo/cnt_regs.regs.json', text: JSON.stringify({ ...MAP, bus: 'spi', registers: MAP.registers.map((r, i) => ({ ...r, addr: i })) }) });
-  assert.deepEqual((await ok('check_system', { project: 'm', file: 'uart_avr.sys.json' })).data.errors.filter((x) => /register map/.test(x.message)).map((x) => [x.message, x.item]),
+  assert.deepEqual((await ok('check_system', { project: 'm', file: BENCH })).data.errors.filter((x) => /register map/.test(x.message)).map((x) => [x.message, x.item]),
     [['zybo: its PS–PL register map zybo/cnt_regs.regs.json is on SPI, not AXI4-Lite', 'zybo']]);
   await ok('delete_file', { project: 'm', path: 'zybo/cnt_regs.regs.json' });
-  assert.deepEqual((await ok('check_system', { project: 'm', file: 'uart_avr.sys.json' })).data.errors.filter((x) => /register map/.test(x.message)).map((x) => x.message),
+  assert.deepEqual((await ok('check_system', { project: 'm', file: BENCH })).data.errors.filter((x) => /register map/.test(x.message)).map((x) => x.message),
     ['zybo: no register map zybo/cnt_regs.regs.json in the project']);
   // (removed: '' none)
-  await ok('edit_system', { project: 'm', file: 'uart_avr.sys.json', edits: [{ action: 'change_node', node: 'zybo', fields: { psMap: '' } }] });
-  assert.equal(JSON.parse((await ok('read_file', { project: 'm', path: 'uart_avr.sys.json' })).text).nodes[0].psMap, undefined);
+  await ok('edit_circuit', { project: 'm', path: BENCH, operations: [{ op: 'set', id: ZY, psMap: '' }] });
+  assert.equal(part('zybo').psMap, undefined);
 });
 
 for (const lang of ['vhdl', 'verilog']) {

@@ -13,7 +13,7 @@ after(async () => { await env?.teardown?.(); });
 const E = () => env;
 const DEV = { commit: 'abc1234', date: '2026-10-24 12:00' };
 const EMU = '.doc:not([hidden]) .sys-emu';
-const emu = (page) => page.eval(() => window.SilinxApp.findDoc('sysemu:uart_avr.sys.json').emulator.state()?.now ?? null);
+const emu = (page) => page.eval(() => window.SilinxApp.findDoc('sysemu:bench/bench.circ.json').emulator.state()?.now ?? null);
 const status = (page) => page.eval((e) => [...document.querySelectorAll(`${e} .doc-status > *`)].map((x) => x.textContent).filter(Boolean), EMU);
 
 uiTest('#5613 the System Emulator\'s toolbar: Run, Step (one FPGA clock), Power cycle, its rate, its ⋮ menu; its status line the time and the FPGA node\'s model; the guidelines\' layout; Portuguese', E, async (page) => {
@@ -27,7 +27,7 @@ uiTest('#5613 the System Emulator\'s toolbar: Run, Step (one FPGA clock), Power 
   await page.waitFor((e) => document.querySelector(`${e} .sysemu-run`)?.textContent === '⏸ Pause', [EMU], { what: 'running once ready', timeout: 60000 });
   await page.click(`${EMU} .sysemu-run`);
   await page.click(`${EMU} .sysemu-restart`);
-  await page.waitFor(() => { const s = window.SilinxApp.findDoc('sysemu:uart_avr.sys.json').emulator.state(); return s?.now === 0 && !s.running; }, [], { what: 'paused at 0', timeout: 60000 });
+  await page.waitFor(() => { const s = window.SilinxApp.findDoc('sysemu:bench/bench.circ.json').emulator.state(); return s?.now === 0 && !s.running; }, [], { what: 'paused at 0', timeout: 60000 });
   // its layout: the toolbar its first line, the status line its last; the ⋮ menu at its right end; no Undo, Redo, Print
   assert.deepEqual(await page.eval((e) => { const r = document.querySelector(e); return [r.firstElementChild.classList.contains('asm-toolbar'), r.lastElementChild.classList.contains('doc-status')]; }, EMU), [true, true]);
   assert.deepEqual(await page.eval((e) => [...document.querySelectorAll(`${e} .asm-toolbar button`)].filter((b) => b.getClientRects().length).map((b) => b.textContent.trim() || b.getAttribute('aria-label')), EMU),
@@ -36,23 +36,23 @@ uiTest('#5613 the System Emulator\'s toolbar: Run, Step (one FPGA clock), Power 
   assert.deepEqual(await page.eval((e) => [...document.querySelector(`${e} .sysemu-speed`).options].map((o) => o.textContent), EMU), ['Real time', '1/10 of real time', '1/100 of real time', '1/1000 of real time']);
   // Step: one clock cycle of its one FPGA node (the Basys2's 50 MHz: 20 ns), twice
   await page.click(`${EMU} .sysemu-step`);
-  await page.waitFor(() => window.SilinxApp.findDoc('sysemu:uart_avr.sys.json').emulator.state()?.now === 20000, [], { what: 'one step' });
+  await page.waitFor(() => window.SilinxApp.findDoc('sysemu:bench/bench.circ.json').emulator.state()?.now === 20000, [], { what: 'one step' });
   await page.click(`${EMU} .sysemu-step`);
-  await page.waitFor(() => window.SilinxApp.findDoc('sysemu:uart_avr.sys.json').emulator.state()?.now === 40000, [], { what: 'two steps' });
+  await page.waitFor(() => window.SilinxApp.findDoc('sysemu:bench/bench.circ.json').emulator.state()?.now === 40000, [], { what: 'two steps' });
   assert.deepEqual(await status(page), ['t = 0 ms', 'fpga: Behavioral (RTL)']);   // (40 ns: 0.000 ms)
   // its rate: 1/100 of real time: run until 10 ms of the board's time, never faster than 1/100 of the time it took
   // (a loaded machine runs slower, never faster: no time limit on its progress, #6286)
   await page.eval((e) => { const s = document.querySelector(`${e} .sysemu-speed`); s.value = '0.01'; s.dispatchEvent(new Event('change')); }, EMU);
   const t0 = Date.now();
   await page.click(`${EMU} .sysemu-run`);
-  await page.waitFor(() => window.SilinxApp.findDoc('sysemu:uart_avr.sys.json').emulator.state()?.now >= 10e9, [], { what: '10 ms at 1/100', timeout: 30000 });
+  await page.waitFor(() => window.SilinxApp.findDoc('sysemu:bench/bench.circ.json').emulator.state()?.now >= 10e9, [], { what: '10 ms at 1/100', timeout: 30000 });
   await page.click(`${EMU} .sysemu-run`);
   const t = await emu(page), took = Date.now() - t0;
   // (ps: at 1/100, took ms of the user's are took / 100 ms of the board's, 1e7 ps a ms; a run in flight's 50 ms more)
   assert.ok(t >= 10e9 && t <= (took / 100 + 50) * 1e9, `at 1/100: ${t / 1e9} ms of the board's in ${took} ms`);
   // Power cycle: from time 0 again
   await page.click(`${EMU} .sysemu-restart`);
-  await page.waitFor(() => window.SilinxApp.findDoc('sysemu:uart_avr.sys.json').emulator.state()?.now === 0, [], { what: 'power-cycled', timeout: 60000 });
+  await page.waitFor(() => window.SilinxApp.findDoc('sysemu:bench/bench.circ.json').emulator.state()?.now === 0, [], { what: 'power-cycled', timeout: 60000 });
   // its ⋮ menu: When hidden, Pause or Keep running
   await page.click(`${EMU} .tb-more-btn`);
   assert.deepEqual(await page.eval((e) => [...document.querySelectorAll(`${e} .tb-more-menu [role^=menuitem]`)].map((b) => b.textContent.replace(/^✓\s*/, '').trim()), EMU), ['Pause', 'Keep running']);

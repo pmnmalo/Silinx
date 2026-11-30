@@ -224,7 +224,7 @@ const tipped = (row, type, info) => {
  *  browseKicad(): Browse KiCad Libraries…, importCatalogue(id): a catalogue's part imported, its type; packages: the
  *  part packages' actions, #6394 (web/js/circuit-part-packages.js, loaded on first use: run(name, …args)); none in a
  *  read-only editor). */
-export function mountCircuitParts({ root, tool, setTool, importKicad = null, browseKicad = null, importCatalogue = null, packages = null }) {
+export function mountCircuitParts({ root, tool, setTool, importKicad = null, browseKicad = null, importCatalogue = null, packages = null, nodeAllowed = () => true }) {
   const search = h('input', { type: 'search', class: 'circ-search', placeholder: 'Search parts…', spellcheck: 'false' });
   const list = h('div', { class: 'circ-lib' });
   // (a project's KiCad parts, #4281: its parts/ folder's libraries)
@@ -263,8 +263,10 @@ export function mountCircuitParts({ root, tool, setTool, importKicad = null, bro
     hideSymbolTip();
     const mine = projectParts().filter((d) => !d.pkg).map((d) => d.type), pkgs = projectParts().filter((d) => d.pkg).map((d) => d.type);
     for (const [title, types] of [...GROUPS, ...(mine.length ? [['KiCad parts (project)', mine]] : []), ...(pkgs.length || pkgTools ? [[MINE, pkgs]] : [])]) {
-      // (the boards, #5215: the Systems', not in a release yet, #5202)
-      const its = types.filter((t) => !['board', 'node'].includes(partDef(t).kind) || systemsOn()).filter((t) => !q || foldText(`${t} ${partDef(t).title} ${tr(partDef(t).title)} ${partDef(t).chip || ''} ${partDef(t).kicad?.value || ''} ${partDef(t).kicad?.description || ''} ${partDef(t).kicad ? functionTextOf(kicadFunction(partDef(t))) : ''}`).includes(q));
+      // (the boards, #5215: the Systems', not in a release yet, #5202; a System's instruments those its profile allows, #5910,
+      // #6477: an Embedded / SoC project's none)
+      const its = types.filter((t) => !['board', 'node'].includes(partDef(t).kind) || systemsOn()).filter((t) => partDef(t).kind !== 'node' || nodeAllowed(partDef(t).node))
+        .filter((t) => !q || foldText(`${t} ${partDef(t).title} ${tr(partDef(t).title)} ${partDef(t).chip || ''} ${partDef(t).kicad?.value || ''} ${partDef(t).kicad?.description || ''} ${partDef(t).kicad ? functionTextOf(kicadFunction(partDef(t))) : ''}`).includes(q));
       if (!its.length && title !== MINE) continue;
       const open = !folded.has(title) || q;
       rows.push(h('div', { class: `circ-lib-title${open ? ' open' : ''}`, onclick: () => { if (folded.has(title)) folded.delete(title); else folded.add(title); renderParts(); } },

@@ -9,7 +9,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { setupUi, uiTest, makeProject, readWs } from './harness.js';
-import { systemFitted } from './system-helpers.js';
+import { systemFitted, benchSaved } from './system-helpers.js';
 import { ROOT } from '../server-helpers.js';
 
 const STUB = path.join(ROOT, 'test/fixtures/usb-devices-stub/usb-devices');
@@ -62,7 +62,7 @@ uiTest('#5489 Connected Boards: the System\'s nodes and their boards by USB id; 
   const t0 = Date.now();
   let m;
   for (;;) {
-    m = JSON.parse(await readWs(env, 'SysBoards', 'uart_avr.sys.json'));
+    m = (await benchSaved(await readWs(env, 'SysBoards', 'bench/bench.circ.json')));
     if (m.nodes.find((n) => n.id === 'uno').usb?.serial === 'B2' || Date.now() - t0 > 15000) break;
     await new Promise((r) => setTimeout(r, 100));
   }

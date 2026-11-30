@@ -71,7 +71,7 @@ uiTest('#5874 New Project from clock-pic24: its summary, the project on the Expl
     + 'Project:\n  Project Name: ClockEx\n  Template:     clock-pic24\n  Mode:         Board\n\nBoard:\n  Board:        Explorer 16/32\n  Processor:    PIC24FJ1024GB610');
   assert.deepEqual([r.project.board, r.project.profile], ['explorer-1632', 'embedded']);
   // (its source before the firmware made from it, #6314)
-  await page.waitFor(() => [...document.querySelectorAll('#hier .row .lbl')].map(e => e.textContent).join() === 'ClockEx,pic,clock.asm,clock.hex', [], { what: 'its rows' });
+  await page.waitFor(() => [...document.querySelectorAll('#hier .row .lbl')].map(e => e.textContent).join() === 'ClockEx,Bench,pic,clock.asm,clock.hex', [], { what: 'its rows' });   // (its board on its bench, #6477: its Bench)
   assert.ok((await page.consoleText()).includes('Board project \'ClockEx\' made from the example clock-pic24 for the Explorer 16/32: its firmware pic/clock.hex.'));
   assert.deepEqual(await warnings(page), []);
 });
@@ -123,12 +123,12 @@ uiTest('#6171 #6172 New Project from uart-arduino: the Uno with its shield, its 
   await page.waitFor((e, t) => document.querySelector(`${e} .sysemu-run`)?.textContent.includes('⏸') && document.querySelector(t), [EMU, term], { what: 'running, its terminal', timeout: 60000 });
   assert.equal(await page.eval(t => document.querySelector(t).closest('.sys-term').querySelector('.sys-term-cap span').textContent, term), 'uno · Serial (USB) · 9600 8N1');
   // (once its setup() is done, Serial begun: the LCD's first row; what comes before is lost, as on the board)
-  await page.waitFor(() => window.SilinxApp.findDoc('sysemu:uart_arduino.sys.json')?.emulator?.state()?.boards?.shield?.lcds?.LCD1?.lines[0] === 'Received 00     ', [], { what: 'its LCD', timeout: 30000 });
+  await page.waitFor(() => window.SilinxApp.findDoc('sysemu:shield/shield.circ.json')?.emulator?.state()?.boards?.shield?.lcds?.LCD1?.lines[0] === 'Received 00     ', [], { what: 'its LCD', timeout: 30000 });
   await page.eval(t => { const i = document.querySelector(t).closest('.sys-term').querySelector('.sys-term-in'); i.value = 'ab'; i.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })); }, term);
   await page.waitFor(t => document.querySelector(t)?.textContent.startsWith('ab'), [term], { what: 'the echo', timeout: 30000 });
   // ('\n' the last character, 0x0A: LD1, LD3)
-  await page.waitFor(() => { const s = window.SilinxApp.findDoc('sysemu:uart_arduino.sys.json')?.emulator?.state(); const l = s?.boards?.shield?.leds; return l && Object.keys(l).filter(k => l[k] === 'on').join() === 'LD1,LD3'; }, [], { what: 'LD1, LD3', timeout: 30000 });
-  const s = await page.eval(() => window.SilinxApp.findDoc('sysemu:uart_arduino.sys.json').emulator.state());
+  await page.waitFor(() => { const s = window.SilinxApp.findDoc('sysemu:shield/shield.circ.json')?.emulator?.state(); const l = s?.boards?.shield?.leds; return l && Object.keys(l).filter(k => l[k] === 'on').join() === 'LD1,LD3'; }, [], { what: 'LD1, LD3', timeout: 30000 });
+  const s = await page.eval(() => window.SilinxApp.findDoc('sysemu:shield/shield.circ.json').emulator.state());
   assert.deepEqual([s.warnings, s.errors], [[], []]);
   assert.deepEqual(await warnings(page), []);
 });

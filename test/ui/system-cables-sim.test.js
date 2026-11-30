@@ -42,7 +42,8 @@ uiTest('#6328 the System editor draws a bench\'s cable as a link: selected, its 
   await makeProject(env, { name: 'CableView', template: 'uart-fpga', files: { 'uart_avr.sys.json': SYS, 'bench/bench.circ.json': BENCH, 'fw/echo.hex': intelHex(echoProgram()) } });
   const pj = await env.server.api('GET', '/api/projects/CableView');
   delete pj.fileTree;
-  await env.server.api('PUT', '/api/projects/CableView', { ...pj, profile: 'system', board: null, constraints: null, top: null });
+  // (imported, not trusted: its System document left as it is, not moved onto its bench, #6477)
+  await env.server.api('PUT', '/api/projects/CableView', { ...pj, profile: 'system', board: null, constraints: null, top: null, trusted: false });
   await page.openProject('CableView');
   await page.leftTab('design');
   await page.waitFor(() => [...document.querySelectorAll('#hier .row .badge')].some((b) => b.textContent === 'System'), [], { what: 'the System\'s row' });

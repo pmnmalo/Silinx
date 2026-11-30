@@ -48,7 +48,7 @@ async function systemProperties(name, pj, { nodes, simulation }, others) {
   if (!isSystemProject(pj)) throw toolError(`${what}: the project '${name}' is not a System project`);
   if (Object.values(others).some(v => v !== undefined)) throw toolError(`${what}: a System's, given alone (its FPGA nodes' properties are not the project's)`);
   const files = await P.fileTree(name), f = systemFileOf(files);
-  const r = f ? readSystem(await P.readFile(name, f), { path: f }) : { error: 'no System document (.sys.json)' };
+  const r = f ? readSystem(await P.readFile(name, f), { path: f, project: name }) : { error: 'no System document (.sys.json)' };
   if (r.error) throw toolError(`${what}: ${f || name}: ${r.error}`);
   let next = pj;
   // (fpga@postsynth: the node and its model, #5612; a node named alone: its RTL)

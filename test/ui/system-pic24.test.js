@@ -7,7 +7,7 @@ import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { newSystem } from '../../core/system-doc.js';
 import { setupUi, uiTest, makeProject, readWs } from './harness.js';
-import { systemFitted } from './system-helpers.js';
+import { systemFitted, benchSaved } from './system-helpers.js';
 import { echoHex } from '../pic24-node-lib.mjs';
 
 let env;
@@ -15,13 +15,14 @@ before(async () => { env = await setupUi(); });
 after(async () => { await env?.teardown?.(); });
 const E = () => env;
 const ED = '.doc:not([hidden]) .system-editor';
-const FILE = 'pic.sys.json';
+// (its System document migrated onto its bench when it opens, #6477: the System as the bench saves it)
+const DOC = 'pic.sys.json', FILE = 'bench/bench.circ.json';
 
 async function untilSaved(ok, what, timeout = 15000) {
   const t0 = Date.now();
   let m;
   for (;;) {
-    try { m = JSON.parse(await readWs(env, 'PicSys', FILE)); if (ok(m)) return m; } catch { /* not yet */ }
+    try { m = await benchSaved(await readWs(env, 'PicSys', FILE)); if (ok(m)) return m; } catch { /* not yet */ }
     if (Date.now() - t0 > timeout) throw new Error(`timed out waiting for ${FILE}: ${what} (last: ${JSON.stringify(m)})`);
     await new Promise((r) => setTimeout(r, 100));
   }
@@ -33,7 +34,7 @@ const setField = (page, sel, value) => page.eval((ed, sel, value) => {
 }, ED, sel, value);
 
 uiTest('#5484 the Explorer 16/32 in the System editor: placed, its .hex, linked to a terminal; Try it echoes what is typed; Portuguese', E, async (page) => {
-  await makeProject(env, { name: 'PicSys', template: 'uart-fpga', files: { [FILE]: JSON.stringify(newSystem('pic'), null, 2), 'mcu/echo.hex': echoHex(), 'mcu/old.elf': 'x' } });
+  await makeProject(env, { name: 'PicSys', template: 'uart-fpga', files: { [DOC]: JSON.stringify(newSystem('pic'), null, 2), 'mcu/echo.hex': echoHex(), 'mcu/old.elf': 'x' } });
   const pj = await env.server.api('GET', '/api/projects/PicSys');
   delete pj.fileTree;
   await env.server.api('PUT', '/api/projects/PicSys', { ...pj, profile: 'system', board: null, constraints: null, top: null });
@@ -50,7 +51,7 @@ uiTest('#5484 the Explorer 16/32 in the System editor: placed, its .hex, linked 
   await place('.sys-add-explorer', 0.25, 0.3);
   await page.click(`${ED} .sys-tool`, { text: 'Terminal' });
   await page.click({ x: canvas.x + canvas.w * 0.7, y: canvas.y + canvas.h * 0.6 });
-  await page.waitFor((ed) => document.querySelector(`${ed} .doc-status`)?.textContent === '2 nodes · 0 links', [ED], { what: 'two nodes' });
+  await page.waitFor((ed) => document.querySelector(`${ed} .doc-status`)?.textContent === '3 nodes · 0 links', [ED], { what: 'two nodes' });   // (and its bench's own, #6477)
   // its properties: the board, its firmware (its folder's .hex only), its buttons (GPIO, its board's SPI and I²C)
   await page.click(`${ED} .sys-node[data-id="mcu"] .sys-head`);
   await page.waitFor((ed) => document.querySelector(`${ed} .sys-selection h3`)?.textContent === 'Microcontroller mcu', [ED], { what: 'its properties' });
@@ -79,7 +80,7 @@ uiTest('#5484 the Explorer 16/32 in the System editor: placed, its .hex, linked 
   await page.click(`${ED} .sys-tool`, { text: 'Link' });
   await page.click(await ifaceRow(page, 'mcu.UART'));
   await page.click(await ifaceRow(page, 'term.serial'));
-  await page.waitFor((ed) => document.querySelector(`${ed} .doc-status`)?.textContent === '2 nodes · 1 link', [ED], { what: 'the link' });
+  await page.waitFor((ed) => document.querySelector(`${ed} .doc-status`)?.textContent === '3 nodes · 1 link', [ED], { what: 'the link' });
   const m = await untilSaved((x) => x.links.length === 1 && x.nodes[0]?.firmware, 'the node and its link');
   assert.deepEqual(m.nodes[0], { id: 'mcu', kind: 'mcu', board: 'explorer-1632', firmware: 'mcu/echo.hex', lang: 'c', interfaces: [{ name: 'UART', kind: 'uart', baud: 9600, frame: '8N1' }], x: m.nodes[0].x, y: m.nodes[0].y });
   assert.deepEqual(m.links, [{ id: 'serial', kind: 'uart', a: 'mcu.UART', b: 'term.serial' }]);
