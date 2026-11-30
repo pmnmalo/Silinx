@@ -21,10 +21,8 @@ function documentedTools() {
 }
 
 // the documented tools that still need the repository, each with its issue; it only shrinks
-const NEEDS_REPOSITORY = {
-  // its data are ISE's XPower figures in test/fixtures/power/, its projects test/examples-lib.mjs's
-  'scripts/measure-power.mjs': '#6371',
-};
+// (measure-power.mjs, #6371: its XPower figures now in scripts/data/, its projects scripts/example-project.mjs's)
+const NEEDS_REPOSITORY = {};
 
 const IMPORTS = /(?:\bimport\s[^;]*?from\s*|\bexport\s[^;]*?from\s*|\bimport\s*\(\s*)['"]([^'"]+)['"]/g;
 
@@ -55,7 +53,27 @@ test('#6235 the documented tools import nothing the release zip leaves out', () 
     assert.deepEqual(out, [], `${tool} imports what the release leaves out`);
     const missing = Object.keys(by).filter((m) => !fs.existsSync(path.join(ROOT, m)));
     assert.deepEqual(missing, [], `${tool} imports modules that are not there`);
+    const data = Object.keys(by).filter((m) => !NOT_RELEASED.test(m)).flatMap(readsOf);
+    assert.deepEqual(data.filter((d) => NOT_RELEASED.test(d)), [], `${tool} reads what the release leaves out`);
   }
+});
+
+// the repository's files a module reads by their path (`path.join(ROOT, 'scripts/data/…')`), its data (#6371)
+const readsIn = (text) => [...text.matchAll(/\bpath\.(?:join|resolve)\(ROOT,\s*'([^']+)'/g)].map((x) => x[1]);
+const readsOf = (m) => readsIn(rd(m));
+
+test('#6371 measure-power.mjs runs from a release: its XPower figures and its example projects outside test/', () => {
+  const by = closure('scripts/measure-power.mjs');
+  assert.equal(by['scripts/example-project.mjs'], 'scripts/measure-power.mjs');
+  assert.deepEqual(Object.keys(by).filter((m) => NOT_RELEASED.test(m)), []);
+  assert.deepEqual(readsOf('scripts/measure-power.mjs'), ['scripts/data/xpower-examples.json', 'packages/silinx-fpga/bitdb']);
+  assert.ok(fs.existsSync(path.join(ROOT, 'scripts/data/xpower-examples.json')));
+  // (the tests' examples-lib re-exports what moved)
+  assert.match(rd('test/examples-lib.mjs'), /\nexport \{ S3E_TARGETS, targetName, example, exampleUcf, exampleProject \} from '\.\.\/scripts\/example-project\.mjs';\n/);
+  // (the old one's read of test/ is seen: from a release, "no such file")
+  const old = readsIn("export const FIXTURE = path.join(ROOT, 'test/fixtures/power/xpower-examples.json');");
+  assert.deepEqual(old, ['test/fixtures/power/xpower-examples.json']);
+  assert.ok(NOT_RELEASED.test(old[0]));
 });
 
 test('#6235 the exceptions are documented tools that still reach what the release leaves out', () => {

@@ -227,7 +227,7 @@ export function designActivity(design, clocks, rates = DEFAULT_RATES) {
 
 // ------------------------------------------------------------------ the model
 // Fitted to XPower 14.7's reports of the examples (scripts/measure-power.mjs --fit; test/power.test.js
-// checks they are the fit of test/fixtures/power/xpower-examples.json): mW per unit.
+// checks they are the fit of scripts/data/xpower-examples.json): mW per unit.
 export const COEFFICIENTS = {
   bufgPerMhz: 0.012,           // a global clock buffer (BUFGMUX), per MHz of its clock
   lutPerRate: 2.531e-4,        // a LUT (or F5 / FX multiplexer), per Mtr/s of its output
