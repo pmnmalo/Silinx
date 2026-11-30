@@ -438,14 +438,26 @@ function hdlJob(path, text) {
 }
 const plainSource = ({ path, lang, role, text }) => ({ path, lang, role, text });
 
+/** A file's own checker, its Check Syntax's and its editor's (loaded on first use): an AVR's or a PIC24's assembly
+ *  program's (core/asm-check.js, #6465), a JSON or TOML file's (core/data-check.js, #6475): { name (Check Syntax's
+ *  "Analyzing … file"), tool, check(text) (its diagnostics) }, or null (none of those). */
+export async function ownChecker(path) {
+  if (/\.(json|toml)$/i.test(path)) {
+    const D = await import('/core/data-check.js'), kind = D.dataOf(path);
+    return { name: D.dataName(kind), tool: 'SilinxData', check: (t) => D.checkData(t, path, kind) };
+  }
+  const cpu = /\.(asm|s)$/i.test(path) ? cpuOfFile(path) : null, A = cpu ? await import('/core/asm-check.js') : null, kind = A?.asmOf(path, cpu);
+  return kind ? { name: A.asmName(kind), tool: 'SilinxAsm', check: (t) => A.checkAsm(t, path, kind) } : null;
+}
+
 export async function checkFileSyntax(path) {
   if (!await saveAll()) return false;
   const R = startRun({ process: 'Check Syntax', source: 'check', of: ` of ${path}` });   // (its lines its own, #4749)
-  // (an AVR's or a PIC24's assembly: its assembler's, core/asm-check.js, #6465)
-  const A = /\.(asm|s)$/i.test(path) && cpuOfFile(path) ? await import('/core/asm-check.js') : null, asm = A?.asmOf(path, cpuOfFile(path));
-  if (asm) {
-    R.log(`Analyzing ${A.asmName(asm)} file "${path}"`);
-    const { ne, nw } = checkedLines(R, A.checkAsm(await api.readFile(S.project.name, path), path, asm).map(d => ({ ...d, tool: 'SilinxAsm' })), 'Check Syntax', () => []);
+  // (an assembly program, a JSON or TOML file: its own checker's, #6465, #6475)
+  const own = await ownChecker(path);
+  if (own) {
+    R.log(`Analyzing ${own.name} file "${path}"`);
+    const { ne, nw } = checkedLines(R, own.check(await api.readFile(S.project.name, path)).map(d => ({ ...d, tool: own.tool })), 'Check Syntax', () => []);
     status(ne ? `Check Syntax: ${ne} error(s)` : `Check Syntax: ${path.split('/').pop()} OK${nw ? ` (${nw} warning(s))` : ''}`);
     return !ne;
   }
