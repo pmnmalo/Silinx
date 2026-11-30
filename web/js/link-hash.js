@@ -34,6 +34,8 @@ export function watchLinks(target = window, seen) {
 /** The address's hash now handled as a link (false: none, or not opened). Exported for tests. */
 async function linkChanged(hash = location.hash) {
   if (hash.length <= 1 || TOKEN.test(hash)) return false;
+  // (a part's link, #6394: its part offered, nothing saved nor replaced: web/js/part-link-open.js)
+  if (/^#part=/.test(hash)) return (await import('./part-link-open.js')).openPartLink(hash);
   const what = FOLLOW.test(hash) ? 'Follow a shared project' : 'Open from a link';
   if (procState.busy || runState.currentJob) { appLog(`ERROR: ${what}: an implementation is running: stop it (or wait for it to finish), then open the link again.`, 'err'); return false; }
   // (a shared project's link: collab-follow.js followPasted, which loads the page again, but not in the page that shares

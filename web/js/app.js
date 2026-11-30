@@ -856,7 +856,9 @@ async function boot() {
   // (a project opened meanwhile, e.g. from the Start page: kept, not replaced by the last one, #2492)
   const asked = projectRequested();
   // a design's link: its project, not the last (#2826); a shared project's, given meanwhile, not one (#4234: at the end)
-  const link = location.hash.length > 1 && !/^#(view|follow|edit)=/.test(location.hash) && (await import('./link-open.js')).linkOptions();
+  // (a part's link, #6394: its part offered once the project is open, not a project of its own)
+  const partHash = /^#part=/.test(location.hash) ? location.hash : null;
+  const link = location.hash.length > 1 && !/^#(view|follow|edit|part)=/.test(location.hash) && (await import('./link-open.js')).linkOptions();
   // (a workspace folder waiting for its permission: its last project is not the browser's one of that name)
   if (followed) { await openProject(followed); await (await import('./collab-follow.js')).openFollowedTop(); }   // (a module's link: on it, #3631)
   else if (!asked && !link && last && projects.some(p => p.name === last) && !(api.standalone && api.storage().needsPermission)) {
@@ -872,6 +874,7 @@ async function boot() {
   // (a workspace folder on the disk offered at the first run, where the browser can give one, #4962: one console line)
   if (api.standalone && !followed && !link) import('./storage-offer.js').then(m => m.offerFolder()).catch(() => {});
   delete document.documentElement.dataset.starting;   // (no project reopened: the app shown at once, #1403)
+  if (partHash) import('./part-link-open.js').then(m => m.openPartLink(partHash)).catch(e => app.log(`ERROR: Open a part's link: ${e.message}.`, 'err'));   // (its dialog, not the start-up's wait)
   if (link) await (await import('./link-open.js')).openFromLink(link).finally(() => { startState.linkOpened = true; });   // (the UI tests wait for it)
   (await import('./link-hash.js')).watchLinks(window, seen);   // a link given to the running app: opened as at start-up (#3316)
   startState.linksWatched = true;   // (the UI tests wait for it before they change the hash, #3331)

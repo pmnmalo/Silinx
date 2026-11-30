@@ -144,7 +144,9 @@ the project's parts are read, a step that fails a warning, and its Part info say
 A project's packages are in its `parts/` folder (`parts/maj3.silinx-part.json`), beside its KiCad parts, and in the
 Parts panel's **Project parts**: **Import Part…** copies a package into the project or into your library, **New
 Part…** makes one (its id asked: an AND of two to start from) and opens it in the **Part editor**, and a part's **⋮**
-menu has **Edit Part…**, **Export Part…**, **Save to Your Library** and **Remove…**. The Part editor (a package's file
+menu has **Edit Part…**, **Export Part…**, **Copy Part Link**, **Save to Your Library** and **Remove…**. A part's link
+(`#part=…`, its package in the address, as a design's link) opens Silinx on it: the part is shown, and added to your
+library or the open project if you choose so. The Part editor (a package's file
 opened, or Edit Part…) draws its footprint and its pins: a click on a pin selects it, its name and direction in the
 Properties panel, with the part's identity (name, number, footprint, family, where it comes from) and its behaviour
 (drawn only, or a truth table whose rows are edited, its columns following the pins). **Check** says in the console
@@ -168,5 +170,6 @@ How Silinx keeps a part from outside safe: [SECURITY.md](../../../SECURITY.md#a-
 
 The MCP server's `circuit_parts`, `edit_circuit` (parts placed, wired, set), `simulate_drawing` (a circuit stepped: its
 switches, its LEDs, each voltmeter and oscilloscope) and `check_drawing` do the same; `import_part`, `export_part`, `part_libraries` (`user: true`: your library), `new_part`
-and `edit_part` import, export, make, change and remove part packages
+and `edit_part` import, export, make, change and remove part packages (a part's link too: `export_part` with `link`,
+`import_part` with `link`)
 ([Silinx for an AI assistant](ai-mcp.md)).

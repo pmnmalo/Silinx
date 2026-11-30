@@ -94,6 +94,10 @@ export const CIRCUIT_PT = {
   'Remove this transition': 'Remover esta transição', 'Add a state, its outputs as the first one\'s': 'Acrescentar um estado, com as saídas do primeiro',
   'Add a transition from the first state to the second': 'Acrescentar uma transição do primeiro estado para o segundo',
   'The module\'s text: its ports the pins\' names in lower case, one bit each': 'O texto do módulo: as suas portas são os nomes dos pinos em minúsculas, um bit cada',
+  // a part's link (#6394 phase 5)
+  'Copy Part Link': 'Copiar ligação da peça', 'Add to Your Library': 'Acrescentar à sua biblioteca', 'Add to the Project': 'Acrescentar ao projeto', 'A Part from a Link': 'Uma peça de uma ligação',
+  'This link gives a part with its own behaviour, as data: it was checked as an import checks it. Add it to your library, or to the open project?': 'Esta ligação dá uma peça com o seu próprio comportamento, como dados: foi verificada como uma importação a verifica. Acrescentá-la à sua biblioteca ou ao projeto aberto?',
+  'Open a part\'s link: cancelled.': 'Abrir a ligação de uma peça: cancelado.',
   // the Part editor's bits and tests (#6394 phase 4b)
   'Remove this bit from the part': 'Remover este bit da peça', 'Remove this step': 'Remover este passo', 'Remove Bit': 'Remover bit',
   'Add a step: the inputs it sets, then the outputs it expects (A=1 B=0)': 'Acrescentar um passo: as entradas que põe e as saídas que espera (A=1 B=0)',
@@ -408,6 +412,10 @@ export const CIRCUIT_PT_PATTERNS = [
   [/^(\w+\.silinx-part\.json): it cannot be tried: (.+)$/s, '$1: não pode ser experimentada: $2'],
   [/^(\w+\.silinx-part\.json): it stopped: (.+)$/s, '$1: parou: $2'],
   [/^(\w+\.silinx-part\.json): the drawing '(.+)' is over 16 KB$/, "$1: o desenho '$2' tem mais de 16 KB"],
+  [/^The link of the part (\w+) \((.+?)\), copied: (\S+)$/, 'A ligação da peça $1 ($2), copiada: $3'],
+  [/^The part's link was not made: (.+)\.$/s, 'A ligação da peça não foi feita: $1.'],
+  [/^The part was not imported: (.+)\.$/s, 'A peça não foi importada: $1.'],
+  [/^Open a part's link: (.+)\.$/s, 'Abrir a ligação de uma peça: $1.'],
   [/^Add (an LED|a display|a slide switch|a button|a text|a potentiometer): click its place on the part$/, (m, w) => `Acrescentar ${{ 'an LED': 'um LED', 'a display': 'um mostrador', 'a slide switch': 'um interruptor deslizante', 'a button': 'um botão', 'a text': 'um texto', 'a potentiometer': 'um potenciómetro' }[w]}: clique no seu lugar na peça`],
   [/^The project has a part (\w+) already\.$/, 'O projeto já tem uma peça $1.'],
   [/^The part was not made: (.+)\.$/s, 'A peça não foi criada: $1.'],

@@ -66,7 +66,7 @@ test('#6394 import_part refuses a hostile package with its reason, nothing writt
   await fails('import_part', { project: 'pp', file: '../x.silinx-part.json' }, 'file: \'../x.silinx-part.json\' is outside the exchange folder (SILINX_MCP_FOLDER sets another)');
   await fails('import_part', { project: 'pp', file: 'maj3.silinx-part.json', symbols: {} }, 'file (a .silinx-part.json) or user_part: with project, into and replace only');
   await fails('import_part', { project: 'pp', file: 'x.kicad_sym', into: 'library' }, 'into: a part package\'s (.silinx-part.json) only');
-  await fails('import_part', { project: 'pp', into: 'project' }, 'file (a .silinx-part.json) or user_part: one of them');
+  await fails('import_part', { project: 'pp', into: 'project' }, 'file (a .silinx-part.json), user_part or link: one of them');
   await fails('import_part', { file: 'maj3.silinx-part.json' }, 'project: the name of a project of the workspace (list_projects)');
 });
 
@@ -95,7 +95,7 @@ test('#6394 the library: import_part into it, part_libraries user, user_part int
   await fails('export_part', { file: 'out.silinx-part.json', part: 'maj3' }, 'file: \'out.silinx-part.json\' is in the exchange folder already (replace: true replaces it)');
   assert.equal(body(await ok('export_part', { file: 'out.silinx-part.json', part: 'maj3', replace: true })), 'out.silinx-part.json written: the part maj3 (MAJ3) of your library');
   await fails('export_part', { file: 'x.silinx-part.json', part: 'nope', project: 'pq' }, 'part: no part package \'nope\' in pq\'s parts/');
-  await fails('export_part', { file: 'x.zip', part: 'maj3' }, 'part: a .silinx-part.json\'s only');
+  await fails('export_part', { file: 'x.zip', part: 'maj3' }, 'part: a .silinx-part.json\'s or a link\'s only');
   await fails('export_part', { file: 'x.silinx-part.json', part: 'maj3', ics: ['7400'] }, 'file (a .silinx-part.json): with part, project and replace only');
   // removed from the library
   assert.equal(body(await ok('edit_part', { into: 'library', id: 'maj3', remove: true })), 'maj3 removed from your library');
@@ -198,4 +198,19 @@ test('#6513 a part package\'s potentiometer: its position set by simulate_drawin
   const r = await ok('simulate_drawing', { project: 'ph3p', file: 'src/cp.circ.json', cycles: [{ [id]: 0 }, { [id]: 100 }, { [id]: 30 }] });
   assert.deepEqual(r.data.steps.map((x) => Math.round(x.volts[vm] * 10) / 10), [0, 5, 1.5]);
   await fails('simulate_drawing', { project: 'ph3p', file: 'src/cp.circ.json', cycles: [{ [id]: 101 }] }, `step 0: ${id} = 101: position (%) from 0 to 100`);
+});
+
+test('#6394 phase 5: a part\'s link made by export_part (link), opened by import_part (link) into a project and the library; a hostile one refused', async () => {
+  await ok('new_project', { name: 'ph5' });
+  await ok('import_part', { project: 'ph5', file: 'maj3.silinx-part.json' });
+  const r = await ok('export_part', { part: 'maj3', project: 'ph5', link: true });
+  assert.match(r.data.link, /^https:\/\/pmnmalo\.github\.io\/Silinx\/#part=[A-Za-z0-9_-]+$/);
+  assert.equal(body(r), `The link of the part maj3 (MAJ3) of ph5: ${r.data.link}`);
+  await fails('export_part', { part: 'maj3', link: true, file: 'x.silinx-part.json' }, 'link: no file (the link is the result)');
+  await ok('new_project', { name: 'ph5b' });
+  assert.equal(body(await ok('import_part', { project: 'ph5b', link: r.data.link })), 'parts/maj3.silinx-part.json written: MAJ3, Majority of three: a truth table of 3 input(s) and 1 output(s), its delay 20 ns');
+  assert.equal(fs.readFileSync(path.join(tmp, 'ws', 'ph5b', 'parts', 'maj3.silinx-part.json'), 'utf8'), TEXT);
+  assert.match(body(await ok('import_part', { into: 'library', link: r.data.link, replace: true })), /^maj3 (added to|replaced in) your library: /);
+  await fails('import_part', { project: 'ph5b', link: '#design=abc' }, 'link: it is not a part\'s link (#part=…)');
+  await fails('import_part', { project: 'ph5b', link: r.data.link, file: 'maj3.silinx-part.json' }, 'file (a .silinx-part.json), user_part or link: one of them');
 });

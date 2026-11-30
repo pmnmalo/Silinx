@@ -114,7 +114,7 @@ uiTest('#6394 part packages: the panel, placed and drawn, Part info; hostile fil
   // its ⋮ menu: Edit Part…, Export Part…, Save to Your Library, Remove… (clicked as a user does: clear of an overlay scrollbar)
   await page.eval((ed) => document.querySelector(`${ed} .circ-lib-part[data-part="parts/my_part.silinx-part.json"] + .circ-pkg-more`).scrollIntoView({ block: 'center' }), ED);
   await page.click(`${ED} .circ-lib-part[data-part="parts/my_part.silinx-part.json"] + .circ-pkg-more`);
-  assert.deepEqual(await page.eval(() => [...document.querySelectorAll('.menu-popup .mi .lbl')].map((l) => l.textContent)), ['Edit Part…', 'Export Part…', 'Save to Your Library', 'Remove…']);
+  assert.deepEqual(await page.eval(() => [...document.querySelectorAll('.menu-popup .mi .lbl')].map((l) => l.textContent)), ['Edit Part…', 'Export Part…', 'Copy Part Link', 'Save to Your Library', 'Remove…']);
   await page.eval(() => [...document.querySelectorAll('.menu-popup .mi')].find((x) => x.textContent.includes('Remove…')).click());
   await page.waitDialog('Remove Part');
   await page.dialogButton('Remove');
@@ -135,7 +135,7 @@ uiTest('#6394 part packages: the panel, placed and drawn, Part info; hostile fil
   assert.equal(await page.eval((ed) => document.querySelector(`${ed} .circ-lib-part[data-part="${'parts/maj3.silinx-part.json'}"]`).title, ED), 'MAJ3, pela sua tabela de verdade: clique nela e depois no desenho (Esc: terminar)');
   await page.eval((ed) => document.querySelector(`${ed} .circ-lib-part[data-part="parts/lamp.silinx-part.json"] + .circ-pkg-more`).scrollIntoView({ block: 'center' }), ED);
   await page.click(`${ED} .circ-lib-part[data-part="parts/lamp.silinx-part.json"] + .circ-pkg-more`);
-  assert.deepEqual(await page.eval(() => [...document.querySelectorAll('.menu-popup .mi .lbl')].map((l) => l.textContent)), ['Editar peça…', 'Exportar peça…', 'Guardar na sua biblioteca', 'Remover…']);
+  assert.deepEqual(await page.eval(() => [...document.querySelectorAll('.menu-popup .mi .lbl')].map((l) => l.textContent)), ['Editar peça…', 'Exportar peça…', 'Copiar ligação da peça', 'Guardar na sua biblioteca', 'Remover…']);
   await page.key('Escape');
   await page.eval(async () => { (await import('/js/i18n.js')).setLanguage('en'); });
   await page.eval(() => localStorage.removeItem('silinx.parts.library'));

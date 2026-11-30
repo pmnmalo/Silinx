@@ -236,4 +236,34 @@ async function removeLibraryPart(id) {
 }
 
 /** The Parts panel's actions, by name (web/js/drawings.js runs them, this module loaded on first use). */
-export const PART_ACTIONS = { importPartDialog, newPartDialog, editPartDialog, exportPart, saveToLibrary, removePart, useLibraryPart, removeLibraryPart, libraryParts };
+// ------------------------------------------------------------------ a part's link (#6394 phase 5, core/part-link.js)
+// a link copied: to the clipboard, and said in the console (as text: its address the reader's to use)
+async function copyLink(part) {
+  const { partLink } = await import('/core/part-link.js');
+  let link;
+  try { link = await partLink(location.href, part); } catch (e) { say(`ERROR: The part's link was not made: ${e.message}.`, 'err'); return null; }
+  try { await navigator.clipboard.writeText(link); } catch { /* no clipboard: the console's line */ }
+  say(`The link of the part ${part.id} (${part.number}), copied: ${link}`);
+  return link;
+}
+/** Copy Part Link: a project's part package's link. */
+async function copyPartLink(type) { const p = S.project && await projectPart(type); return p ? copyLink(p.part) : null; }
+/** Copy Part Link: a part of your library's link. */
+async function copyLibraryPartLink(id) {
+  const x = await libraryPart(browserLibrary(), id);
+  if (!x) { say(`ERROR: Your library has no part ${id}.`, 'err'); return null; }
+  return copyLink(x.part);
+}
+/** A part from a link (web/js/part-link-open.js), its text checked: added to your library or the open project (`into`),
+ *  one of the same id replaced once confirmed; true, or null. */
+export async function addLinkedPart(text, part, into) {
+  if (into === 'library') return toLibrary(text, part, ' from a link');
+  if (!S.project) return null;
+  const had = takenIds().includes(part.id);
+  if (had && !(await confirmDlg('Import Part', `The project has a part ${part.id} already. Replace it?`, { yes: 'Replace', no: 'Cancel' }))) return null;
+  const r = await write(text, { replace: had, from: ' (from a link)' });
+  if (r !== true) { say(`ERROR: The part was not imported: ${r}.`, 'err'); return null; }
+  return true;
+}
+
+export const PART_ACTIONS = { importPartDialog, newPartDialog, editPartDialog, exportPart, saveToLibrary, removePart, useLibraryPart, removeLibraryPart, libraryParts, copyPartLink, copyLibraryPartLink };
