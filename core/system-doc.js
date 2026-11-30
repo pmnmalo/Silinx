@@ -167,9 +167,11 @@ export const nodeIdError = id => `'${id}' is not a node's id: a letter, then let
 
 /** A System document's text read: { system } or { error } (not JSON, not a System, a newer version, a node's id that is
  *  no identifier). */
-export function readSystem(text) {
+export function readSystem(text, { path = BENCH_PATH } = {}) {
   let m;
   try { m = JSON.parse(text); } catch (e) { return { error: `not a System document: ${e.message}` }; }
+  // (a bench-only project's System: its bench's, #6433)
+  if (m?.format === 'silinx-circuit' && Array.isArray(m.parts)) return readBench(m, path);
   if (!m || typeof m !== 'object' || Array.isArray(m) || m.format !== SYSTEM_FORMAT) return { error: `not a System document (its format is not '${SYSTEM_FORMAT}')` };
   if (!Number.isInteger(m.version) || m.version < 1) return { error: 'not a System document (no version)' };
   if (m.version < SYSTEM_VERSION) return { error: OLD_SYSTEM };
@@ -273,8 +275,9 @@ export const benchNodeId = (path) => /^([^/]+)\//.exec(String(path ?? ''))?.[1] 
 /**
  * The System of a bench `m` (a circuit, normalized) at `path`, named `name`: core/system-doc.js's model (normalized),
  * made from the bench alone. Its nodes: each board part's and instrument part's, in the bench's order, then the bench's
- * own (a circuit node, `bench: true` at `bench/bench.circ.json`); its links: its cables (each of its interfaces' kind; one whose ends name no interface of the
- * System left out, as core/circuit-cables.js benchLinks), then its brokers' MQTT links. `defOf(type)`: a part's definition.
+ * own (a circuit node, `bench: true` at `bench/bench.circ.json`); its links: its brokers' MQTT links. Its cables stay
+ * the bench's, the System's links as the run and the check take a bench's (core/circuit-cables.js withCableLinks,
+ * core/system-check-circuit.js withBenchCables). `defOf(type)`: a part's definition.
  */
 export function benchSystem(m, { path = BENCH_PATH, name = 'system', defOf }) {
   const nodes = [], mqtt = [];
@@ -290,9 +293,7 @@ export function benchSystem(m, { path = BENCH_PATH, name = 'system', defOf }) {
   }
   // (a System's bench, `bench/bench.circ.json`, marked so, #6328: run with its boards; a Board project's assembly not)
   nodes.push({ id: benchNodeId(path), kind: 'circuit', circuit: path, ...(path === BENCH_PATH ? { bench: true } : {}), ...(m?.spiHz ? { spiHz: m.spiHz } : {}), interfaces: [], x: 0, y: 0 });
-  const iface = (e) => { const x = linkEnd(e); return nodes.find((n) => lc(n.id) === lc(x?.node))?.interfaces?.find((i) => i.name === x?.iface) ?? null; };
-  const links = (m?.cables ?? []).filter((c) => iface(c.a) && iface(c.b)).map((c) => ({ id: c.id, kind: iface(c.a).kind, a: c.a, b: c.b }));
-  return normalizeSystem({ name, nodes, links: [...links, ...mqtt] });
+  return normalizeSystem({ name, nodes, links: mqtt });
 }
 
 // the circuit node of a System that is its bench: the one at BENCH_PATH, else the first whose circuit holds a board part
@@ -344,3 +345,33 @@ export function benchFromSystem(sys, circuits = {}, { defOf, boardType, lang = '
   if (!m.cables.length) delete m.cables;
   return { path, model: m, warnings };
 }
+
+// ------------------------------------------------------------------ a bench-only project's System (#6433)
+/** A bench part's definition as a System reads it, without the parts' library (core/circuit-parts.js, out of the page's
+ *  start-up): a microcontroller's board part (its type its board's id), an FPGA board's (`fpga-<board>`), an instrument's
+ *  (a Terminal, an MQTT broker); null for any other part. */
+export function benchPartDef(type) {
+  const t = String(type ?? '');
+  if (mcuBoard(t)) return { kind: 'board', board: t };
+  const f = /^fpga-(.+)$/.exec(t);
+  if (f) return { kind: 'board', board: f[1] };
+  const node = Object.keys(INSTRUMENT_PARTS).find((k) => INSTRUMENT_PARTS[k] === t);
+  return node ? { kind: 'node', node, prefix: PART_KINDS[node].prefix } : null;
+}
+
+// a bench's System, read as a System document's (its node ids identifiers)
+function readBench(m, path) {
+  const system = benchSystem(m, { path, name: String(m.name ?? benchNodeId(path)), defOf: benchPartDef });
+  const bad = system.nodes.find((n) => !isName(n.id));
+  return bad ? { error: nodeIdError(bad.id) } : { system };
+}
+
+/** Why a bench-only project's System is not edited as a System document (the System editor's and edit_system's words). */
+export const BENCH_ONLY_EDIT = 'a bench-only project\'s System is its bench: its nodes are its parts, their settings the parts\' properties (edit_circuit, the Circuit editor)';
+
+/** Whether `path` is a System's source: a System document, or a bench-only project's bench (#6433). */
+export const isSystemSource = (path) => isSystemFile(path) || path === BENCH_PATH;
+
+/** The System document's file of a project (`files` its paths): its `.sys.json`, else its bench (`bench/bench.circ.json`):
+ *  a bench-only project's System is its bench's (#6431, #6433); null when it has neither. */
+export const systemFileOf = (files = []) => files.find(isSystemFile) ?? (files.includes(BENCH_PATH) ? BENCH_PATH : null);

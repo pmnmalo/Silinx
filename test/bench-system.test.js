@@ -53,14 +53,14 @@ test('the circuit\'s normal form keeps a board part\'s node settings, normalized
   assert.equal('spiHz' in circuit([], { spiHz: -1 }), false);
 });
 
-test('a bench\'s System: its boards and instruments, its own circuit node, its cables as links', () => {
+test('a bench\'s System: its boards and instruments, its own circuit node, its brokers\' links; its cables the run\'s links', () => {
   const m = circuit([
     { id: 'A1', type: 'arduino-uno', x: 2, y: 3, label: 'uno', firmware: 'uno/a.hex' },
     { id: 'P1', type: 'pico-w', x: 40, label: 'pico' },
     { id: 'D1', type: 'led', x: 1, y: 30 },
     { id: 'T1', type: 'terminal', label: 'term' },
     { id: 'MB1', type: 'mqtt-broker', label: 'mb', links: [{ id: 'net', a: 'pico.mqtt', b: 'mb.mqtt' }] },
-  ], { cables: [{ id: 'c1', a: 'uno.Serial', b: 'term.serial' }, { id: 'c2', a: 'uno.Serial', b: 'nobody.serial' }] });
+  ], { cables: [{ id: 'c1', a: 'uno.Serial', b: 'term.serial' }, { id: 'c2', a: 'pico.UART0', b: 'nobody.serial' }] });
   const s = benchSystem(m, { path: 'bench/bench.circ.json', name: 'lab', defOf: partDef });
   assert.equal(s.name, 'lab');
   assert.deepEqual(s.nodes.map((n) => `${n.id}:${n.kind}`), ['uno:mcu', 'pico:mcu', 'term:terminal', 'mb:broker', 'bench:circuit']);
@@ -73,7 +73,9 @@ test('a bench\'s System: its boards and instruments, its own circuit node, its c
   assert.deepEqual(mb.interfaces, [{ name: 'mqtt', kind: 'mqtt' }]);
   assert.deepEqual(bench, { id: 'bench', kind: 'circuit', circuit: 'bench/bench.circ.json', bench: true, interfaces: [], x: 0, y: 0 });
   // (a cable to an interface of no node left out, as the run does)
-  assert.deepEqual(s.links, [{ id: 'c1', kind: 'uart', a: 'uno.Serial', b: 'term.serial' }, { id: 'net', kind: 'mqtt', a: 'pico.mqtt', b: 'mb.mqtt' }]);
+  assert.deepEqual(s.links, [{ id: 'net', kind: 'mqtt', a: 'pico.mqtt', b: 'mb.mqtt' }]);
+  // (its cables the bench's, links as the run takes them: one to an interface of no node left out)
+  assert.deepEqual(withCableLinks(s, { bench: m }, { isBoard: (t) => isNodePart(partDef(t)) }).links.map((l) => l.id), ['net', 'c1']);
   // (a Board project's bench: its folder's name its node's id; its SPI clock its node's)
   const shield = benchSystem(circuit([], { spiHz: 1e6 }), { path: 'shield/shield.circ.json', defOf: partDef });
   assert.deepEqual(shield.nodes, [{ id: 'shield', kind: 'circuit', circuit: 'shield/shield.circ.json', spiHz: 1e6, interfaces: [], x: 0, y: 0 }]);
@@ -98,7 +100,8 @@ test('every example\'s System document, migrated onto its bench then derived fro
     const want = had ? sys : { ...sys, nodes: [...sys.nodes, { id: 'bench', kind: 'circuit', circuit: 'bench/bench.circ.json', bench: true, interfaces: [], x: 0, y: 0 }] };
     assert.deepEqual(nodesOf(back), nodesOf(want), ex);
     // (its links and its bench's cables, as the run takes them: core/circuit-cables.js withCableLinks, #6328)
-    assert.deepEqual(back.links, withCableLinks(sys, circuits, { isBoard: (t) => partDef(t)?.kind === 'board' }).links, ex);
+    const runLinks = (s, c) => withCableLinks(s, c, { isBoard: (t) => isNodePart(partDef(t)) }).links.map((l) => JSON.stringify(l)).sort();
+    assert.deepEqual(runLinks(back, { [benchNodeId(r.path)]: m }), runLinks(sys, circuits), ex);
     // (migrating the migrated bench again changes nothing)
     const again = benchFromSystem(back, { [benchNodeId(r.path)]: m }, opts);
     assert.deepEqual(normalizeCircuit(again.model), m, ex);
@@ -132,7 +135,7 @@ test('a migration: a board on the bench given its settings, the others placed be
   assert.deepEqual(m.parts[4].links, [{ id: 'n1', a: 'pw.mqtt', b: 'mb.mqtt' }]);
   assert.deepEqual(m.cables, [{ id: 's1', a: 'uno.Serial', b: 'term.serial' }]);
   const back = benchSystem(m, { path: r.path, name: 's', defOf: partDef });
-  assert.deepEqual(back.links, sys.links);
+  assert.deepEqual(withCableLinks(back, { bench: m }, { isBoard: (t) => isNodePart(partDef(t)) }).links.map((l) => l.id).sort(), sys.links.map((l) => l.id).sort());
   assert.deepEqual(nodesOf(back), nodesOf({ nodes: sys.nodes.filter((n) => n.id !== 'leds') }));
 });
 

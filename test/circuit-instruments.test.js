@@ -10,7 +10,7 @@ import { PARTS, PART_ORDER, partDef, partsList } from '../core/circuit-parts.js'
 import { partInfo } from '../core/circuit-part-info.js';
 import { addPart } from '../core/circuit-edit.js';
 import { newCircuit, normalizeCircuit } from '../core/circuit.js';
-import { placeBoard, addCable, cableRefusal } from '../core/circuit-cables.js';
+import { placeBoard, addCable, cableRefusal, withCableLinks } from '../core/circuit-cables.js';
 import { addNode, freeId } from '../core/system-edit.js';
 import { newSystem } from '../core/system-doc.js';
 import { benchSystem, isNodePart } from '../core/bench-system.js';
@@ -67,5 +67,6 @@ test('placed on a bench, a Terminal is a terminal node and a broker a broker nod
   // (the System made from that bench: the Terminal's and the broker's nodes, the cable its link)
   const s = benchSystem(c.model, { path: 'bench/bench.circ.json', name: 's', defOf: partDef });
   assert.deepEqual(s.nodes.map((n) => `${n.id}:${n.kind}`), ['uno:mcu', 'term:terminal', 'cloud:broker', 'bench:circuit']);
-  assert.deepEqual(s.links, [{ id: 'c1', kind: 'uart', a: 'uno.Serial', b: 'term.serial' }]);
+  assert.deepEqual(s.links, []);
+  assert.deepEqual(withCableLinks(s, { bench: c.model }, { isBoard }).links, [{ id: 'c1', kind: 'uart', a: 'uno.Serial', b: 'term.serial' }]);
 });

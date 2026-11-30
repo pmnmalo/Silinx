@@ -13,7 +13,7 @@ import { filesState } from './state-files.js';
 import { following } from './collab-state.js';
 import { elaborate } from '/core/compile.js';
 import { ucfPort } from '/core/board-constraints.js';
-import { isSystemFile, readSystem, writeSystem } from '/core/system-doc.js';
+import { systemFileOf, readSystem, writeSystem } from '/core/system-doc.js';
 import { changeNode } from '/core/system-edit.js';
 import { nodeBoard } from '/core/system-node.js';
 import { constraintsPaths, nodeConstraintsPath, pinsToConstraints, withNodePins } from '/core/system-constraints.js';
@@ -30,8 +30,8 @@ function portsOf(mod) {
 
 // the System document of the open project: { file, system } (its text as last read), or null
 function projectSystemDoc() {
-  const file = (filesState.fileTree || []).find(isSystemFile);
-  const r = file ? readSystem(designState.viewTexts?.[file] ?? '') : null;
+  const file = systemFileOf(filesState.fileTree || []);
+  const r = file ? readSystem(designState.viewTexts?.[file] ?? '', { path: file }) : null;
   return r?.system ? { file, system: r.system } : null;
 }
 

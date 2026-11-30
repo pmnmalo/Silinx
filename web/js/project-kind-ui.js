@@ -3,7 +3,7 @@
 // its first page (web/js/project-kind-step.js, #5041, #5754). Design Properties' mode is Change Mode…'s
 // (web/js/mode-change-ui.js modeField, #6182).
 import { exampleModes, exampleBoardType } from '/core/examples.js';
-import { isSystemFile } from '/core/system-doc.js';
+import { systemFileOf } from '/core/system-doc.js';
 import { api } from './api.js';
 import { app } from './app.js';
 
@@ -35,6 +35,6 @@ export function syncTemplates(tplSel, mode, type = 'fpga') {
 
 /** A new System project's System opened in its editor (#4702): its top. */
 export async function openNewSystem(name) {
-  const f = ((await api.project(name)).fileTree || []).find(isSystemFile);
+  const f = systemFileOf((await api.project(name)).fileTree || []);
   if (f) await app.openFile(f);
 }

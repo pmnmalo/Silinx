@@ -11,7 +11,7 @@ import { createJob, getJob } from './jobs.js';
 import { runOpenImplementation, openSteps } from './open-flow.js';
 import { openFamilyOf, deviceFamily } from '../packages/silinx-fpga/src/parts.js';
 import { projectSystem } from '../core/project-system.js';
-import { isSystemFile } from '../core/system-doc.js';
+import { systemFileOf } from '../core/system-doc.js';
 import { nodeConstraints, nodeProject, nodeRefusal } from '../core/system-node.js';
 import { ucfPort } from '../core/board-constraints.js';
 import { relInNode } from '../core/system-layout.js';
@@ -39,7 +39,7 @@ function nodeDir(name, id) {
 async function systemOf(name) {
   const pj = await P.readProject(name);
   const files = await P.fileTree(name);
-  const system = files.find(isSystemFile);
+  const system = systemFileOf(files);
   const texts = system ? { [system]: await P.readFile(name, system).catch(() => '') } : {};
   const r = projectSystem(pj, { files, texts });
   if (r.error) throw new P.HttpError(400, `${r.system}: ${r.error}`);

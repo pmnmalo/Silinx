@@ -10,8 +10,9 @@ import { designState } from './state-design.js';
 import { filesState } from './state-files.js';
 import { isSystemProject } from '/core/project-kind.js';
 import { systemsOn } from '/core/build-channel.js';
-import { mcuBoard, readSystem } from '/core/system-doc.js';
+import { mcuBoard } from '/core/system-doc.js';
 import { projectNodes } from '/core/project-nodes.js';
+import { projectSystem } from '/core/project-system.js';
 import { nodeOfPath, nodeFilesOf, LANG_NAMES, relInNode } from '/core/system-layout.js';
 import { devicePlace, deviceKind, sourceTypesOf, importsOf } from '/core/source-types.js';
 import { panes } from './state-panes.js';
@@ -41,6 +42,8 @@ export const systemProject = () => isSystemProject(S.project) && systemsOn();
 
 /** The open project's nodes (core/project-nodes.js), its System document's text the view's. */
 const shownNodes = () => projectNodes(S.project, { files: filesState.fileTree || [], texts: designState.viewTexts || {} });
+// the open System project's System, as its project reads it (a bench-only project's named after it, #6433), or null
+const shownModel = () => projectSystem(S.project, { files: filesState.fileTree || [], texts: designState.viewTexts || {} }).model;
 
 const NODE_ICON = { fpga: 'chip', mcu: 'board', circuit: 'circuit', terminal: 'system' };
 // a node's board, as the user knows it (its name, else its id)
@@ -65,7 +68,7 @@ export const mcuFolder = () => (systemProject() ? shownNodes().nodes.find(n => n
 export function newSourcePlace(dir, node = null) {
   if (!systemProject()) return null;
   const { system: f, nodes } = shownNodes();
-  const sys = f ? readSystem(designState.viewTexts?.[f] || '').system : null;
+  const sys = f ? shownModel() : null;
   const sel = panes.sel, id = node ?? sel?.node ?? nodeOfPath(sel?.file, nodes.map(n => n.id));
   return devicePlace(sys, { id, dir, preferred: S.project?.preferredLanguage });
 }
@@ -83,7 +86,7 @@ export const systemTop = () => systemProject() && !!shownNodes().system;
 /** The open System project's System: { file, system } (system null when it is not read), or null (no System). */
 export function shownSystem() {
   const f = systemProject() ? shownNodes().system : null;
-  return f ? { file: f, system: readSystem(designState.viewTexts?.[f] || '').system } : null;
+  return f ? { file: f, system: shownModel() } : null;
 }
 
 /** The Design pane's top row of any project (#5443, #5416's phase 5: one path, from its nodes): a System's row with its
@@ -141,7 +144,7 @@ const nodeSel = (f, n) => ({ type: 'node', file: f, node: n.id, kind: n.kind, mo
 function systemRow(treeItem, select) {
   const { system: f, nodes, owned } = shownNodes();
   if (!f) return null;
-  const sys = readSystem(designState.viewTexts?.[f] || '').system;
+  const sys = shownModel();
   // (its processes no task's tree shows first, #6423: Implement System)
   const menu = e => import('./processes.js').then(p => systemContextMenu(e, f, p.rowMenuProcesses({ type: 'file', file: f, system: true })));
   // (a node's row: its device's items first, #5878: Add Source… (#6417), an FPGA node's I/O Pin Planning)

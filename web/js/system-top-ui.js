@@ -7,7 +7,7 @@ import { api } from './api.js';
 import { appLog, commandError } from './console.js';
 import { filesState } from './state-files.js';
 import { designState } from './state-design.js';
-import { isSystemFile, readSystem, writeSystem } from '/core/system-doc.js';
+import { systemFileOf, readSystem, writeSystem } from '/core/system-doc.js';
 import { systemTopRefusal, toSystemTop, nodeTop } from '/core/system-top.js';
 
 const what = 'Set as Top Module';
@@ -17,7 +17,7 @@ export async function makeSystemTop(file = null, title = what) {
   const pj = S.project;
   const why = systemTopRefusal(pj);
   if (why) return commandError(title, why);
-  const sys = file || (filesState.fileTree || []).find(isSystemFile) || null;
+  const sys = file || systemFileOf(filesState.fileTree || []) || null;
   const r = toSystemTop(pj, sys);
   try {
     if (r.write) await api.writeFile(pj.name, r.write.path, r.write.text);
@@ -34,7 +34,7 @@ export async function makeSystemTop(file = null, title = what) {
  *  stays the project's top. */
 export async function makeNodeTop(mod, file) {
   const pj = S.project;
-  const sysFile = (filesState.fileTree || []).find(isSystemFile);
+  const sysFile = systemFileOf(filesState.fileTree || []);
   if (!sysFile) return commandError(what, `the System project '${pj.name}' has no System document (.sys.json)`);
   const doc = findDoc(`sys:${sysFile}`);
   if (doc?.dirty) return commandError(what, `${sysFile} has unsaved changes: save it first`);

@@ -17,14 +17,16 @@ import { simModelsOf, toolOf } from '../core/tool-descriptors.js';
 
 const SIM_MODELS = { postsynth: 'Post-Synthesis', posttrans: 'Post-Translate', postmap: 'Post-Map', postpar: 'Post-Place & Route' };
 // the process that makes each model (run_process), and the stage it comes after
-// the System document `simulate` runs (#4701): `top` a .sys.json, or a System project's with no top given
+// the System document `simulate` runs (#4701): `top` a .sys.json (a bench-only System project's bench, #6433), or a System
+// project's with no top given
 async function systemOf(name, top) {
-  const { isSystemFile } = await import('../core/system-doc.js');
-  // (#a,b: its nodes a and b alone, #5581; the project's System's when no file is named)
-  if (top && !top.startsWith('#')) return isSystemFile(top.replace(/#.*$/, '')) ? top : null;
+  const { isSystemFile, isSystemSource, systemFileOf } = await import('../core/system-doc.js');
   const pj = await P.readProject(name).catch(() => null);
+  // (#a,b: its nodes a and b alone, #5581; the project's System's when no file is named; a System project's bench, its
+  // System when it has no System document, #6433)
+  if (top && !top.startsWith('#')) { const f = top.replace(/#.*$/, ''); return isSystemFile(f) || (isSystemSource(f) && isSystemProject(pj)) ? top : null; }
   if (!isSystemProject(pj)) { if (top) throw toolError(`top: ${top}: the project '${name}' is not a System project`); return null; }
-  const f = (await P.fileTree(name)).find(isSystemFile);
+  const f = systemFileOf(await P.fileTree(name));
   if (!f) throw toolError(`the System project '${name}' has no System document (.sys.json)`);
   return f + (top || '');
 }

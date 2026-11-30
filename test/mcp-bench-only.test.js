@@ -1,0 +1,85 @@
+// Silinx - Copyright 2026 Pedro Maló - AGPL-3.0-only
+// A bench-only System project (#6433, the bench-only design #6431's phase 1): a System project with no System document,
+// its System its bench's (core/system-doc.js readSystem of a bench, systemFileOf). The System examples made bench-only (their
+// System document migrated onto their bench, benchFromSystem, then deleted) check, simulate and show their nodes as
+// they do from their System document (the reference): project_info's nodes, check_system's wires, errors and warnings,
+// simulate's traffic, errors and warnings. Their System is not edited as a document: edit_system refuses the bench.
+import { test, before, after } from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import { scratchEnv } from './server-helpers.js';
+import { setBuildChannel } from '../core/build-channel.js';
+import { readSystem, benchFromSystem, BENCH_PATH, BENCH_ONLY_EDIT, systemFileOf, isSystemSource, benchPartDef } from '../core/system-doc.js';
+import { normalizeCircuit } from '../core/circuit.js';
+import { partDef } from '../core/circuit-parts.js';
+import { BOARD_PARTS } from '../core/circuit-boards.js';
+
+let tmp;
+before(async () => {
+  tmp = await scratchEnv('silinx-mcp-bench-only-');
+  setBuildChannel('dev');
+});
+after(() => fs.rmSync(tmp, { recursive: true, force: true }));
+
+const { handle } = await import('../server/mcp.js');
+const P = await import('../server/projects.js');
+let id = 0;
+async function call(name, args = {}) {
+  const r = (await handle({ jsonrpc: '2.0', id: ++id, method: 'tools/call', params: { name, arguments: args } })).result;
+  return { error: r.isError, text: r.content[0].text, data: r.structuredContent };
+}
+const ok = async (name, args) => { const r = await call(name, args); assert.equal(r.error, false, r.text); return r; };
+const boardType = (b) => BOARD_PARTS.find((d) => d.board === b)?.type ?? null;
+
+// the project `name` made bench-only: its System document onto its bench, then deleted
+function benchOnly(name) {
+  const dir = P.projectDir(name), sysFile = fs.readdirSync(dir).find((f) => f.endsWith('.sys.json'));
+  const sys = readSystem(fs.readFileSync(path.join(dir, sysFile), 'utf8')).system;
+  const circuits = Object.fromEntries(sys.nodes.filter((n) => n.circuit).map((n) => [n.id, normalizeCircuit(JSON.parse(fs.readFileSync(path.join(dir, n.circuit), 'utf8')))]));
+  const r = benchFromSystem(sys, circuits, { defOf: partDef, boardType });
+  assert.equal(r.path, BENCH_PATH);
+  fs.writeFileSync(path.join(dir, r.path), `${JSON.stringify(normalizeCircuit(r.model), null, 2)}\n`);
+  fs.rmSync(path.join(dir, sysFile));
+  return sysFile;
+}
+// what a System's check and run say, the parts compared
+const nodesOf = (d) => d.nodes.map((n) => `${n.id}:${n.kind}`).sort();
+const wiresOf = (d) => d.wires.map((w) => `${w.link} ${w.from.node}.${w.from.pin} -> ${w.to.node}.${w.to.pin}`).sort();
+const trafficOf = (d) => (d.traffic ?? []).map((t) => `${t.link} ${t.from} ${t.to} ${(t.bytes ?? []).map((b) => b.byte).join(',')}`);
+
+test('#6433 a project\'s System file: its System document, else its bench; a bench part read without the parts\' library', () => {
+  assert.equal(systemFileOf(['a.sys.json', BENCH_PATH, 'x.vhd']), 'a.sys.json');
+  assert.equal(systemFileOf([BENCH_PATH, 'x.vhd']), BENCH_PATH);
+  assert.equal(systemFileOf(['shield/shield.circ.json', 'x.vhd']), null);
+  assert.deepEqual([isSystemSource('a.sys.json'), isSystemSource(BENCH_PATH), isSystemSource('b/c.circ.json')], [true, true, false]);
+  // (the light definition agrees with the library's on every node part)
+  for (const d of Object.values(BOARD_PARTS)) assert.deepEqual(benchPartDef(d.type), { kind: 'board', board: d.board }, d.type);
+  assert.deepEqual([benchPartDef('terminal'), benchPartDef('mqtt-broker'), benchPartDef('led'), benchPartDef('7400')],
+    [{ kind: 'node', node: 'terminal', prefix: 'T' }, { kind: 'node', node: 'broker', prefix: 'MB' }, null, null]);
+  // (a bench read as a System; a node id that is no identifier refused, as a System document's)
+  const bench = (label) => JSON.stringify({ format: 'silinx-circuit', version: 1, name: 'bench', parts: [{ id: 'A1', type: 'arduino-uno', x: 0, y: 0, label, firmware: 'uno/a.hex' }], wires: [] });
+  assert.deepEqual(readSystem(bench('uno')).system.nodes.map((n) => [n.id, n.kind, n.firmware ?? null]), [['uno', 'mcu', 'uno/a.hex'], ['bench', 'circuit', null]]);
+  assert.deepEqual(readSystem(bench('2uno')), { error: "'2uno' is not a node's id: a letter, then letters, digits and _" });
+});
+
+for (const [example, ns] of [['uart-avr', 30e6], ['spi-avr', 30e6], ['uart-fpga-esp32', 20e6]]) {
+  test(`#6433 ${example} bench-only: its nodes, its check and its run as from its System document`, { timeout: 300000 }, async () => {
+    const name = example.replace(/-/g, '_');
+    await ok('new_project_from_example', { name, example });
+    const sysFile = fs.readdirSync(P.projectDir(name)).find((f) => f.endsWith('.sys.json'));
+    const info0 = await ok('project_info', { project: name }), check0 = await ok('check_system', { project: name, file: sysFile });
+    const run0 = await ok('simulate', { project: name, time_ns: ns });
+    benchOnly(name);
+    const info = await ok('project_info', { project: name });
+    assert.deepEqual(nodesOf(info.data), nodesOf(info0.data));
+    const check = await ok('check_system', { project: name, file: BENCH_PATH });
+    assert.deepEqual([wiresOf(check.data), check.data.errors, check.data.warnings], [wiresOf(check0.data), check0.data.errors, check0.data.warnings]);
+    const run = await ok('simulate', { project: name, time_ns: ns });
+    assert.deepEqual([trafficOf(run.data), run.data.errors, run.data.warnings], [trafficOf(run0.data), run0.data.errors, run0.data.warnings]);
+    assert.ok(trafficOf(run.data).length, 'its links carried something');
+    // (its System not edited as a document: its bench's parts are)
+    const no = await call('edit_system', { project: name, file: BENCH_PATH, edits: [{ action: 'remove_link', link: 'x' }] });
+    assert.deepEqual([no.error, no.text], [true, `edit_system: ${BENCH_PATH}: ${BENCH_ONLY_EDIT}`]);
+  });
+}

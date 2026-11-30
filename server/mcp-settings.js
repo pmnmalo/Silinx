@@ -13,7 +13,7 @@ import { toolError, readProject, viewSourcesOf, STR, PROJECT, deviceName } from 
 import { DESIGN_KIND, DESIGN_ONLY_MESSAGES, isDesignOnly, isSystemProject } from '../core/project-kind.js';
 import { PROFILES, profileById, profileChangedText, profileOf, systemProfile } from '../core/project-profile.js';
 import { changeProfile } from '../core/profile-change.js';
-import { isSystemFile, readSystem, mcuBoard } from '../core/system-doc.js';
+import { systemFileOf, readSystem, mcuBoard } from '../core/system-doc.js';
 import { processorBoardOf } from '../core/processor-board.js';
 import { runnableNodes, emulateNodesOf, withEmulateNodes, simulateSettingsOf, withSimulateSettings } from '../core/system-alone.js';
 import { MODEL_NAMES, emulateModelsOf, withEmulateModels } from '../core/system-models.js';
@@ -29,7 +29,7 @@ const withLanguageIf = (pj, language) => (language ? withLanguage(pj, language) 
 // interface's message, or written; nothing else changes
 async function changeProfileOf(name, pj, to) {
   const files = (await P.fileTree(name)).filter(f => !/^build\//.test(f));
-  const system = files.find(isSystemFile);
+  const system = systemFileOf(files);
   const ctx = { files, texts: system ? { [system]: await P.readFile(name, system).catch(() => '') } : {} };
   const r = changeProfile(pj, to, ctx);
   if (r.error) throw toolError(r.error);
@@ -47,8 +47,8 @@ async function systemProperties(name, pj, { nodes, simulation }, others) {
   const what = nodes !== undefined ? 'emulate_nodes' : 'simulation';
   if (!isSystemProject(pj)) throw toolError(`${what}: the project '${name}' is not a System project`);
   if (Object.values(others).some(v => v !== undefined)) throw toolError(`${what}: a System's, given alone (its FPGA nodes' properties are not the project's)`);
-  const files = await P.fileTree(name), f = files.find(isSystemFile);
-  const r = f ? readSystem(await P.readFile(name, f)) : { error: 'no System document (.sys.json)' };
+  const files = await P.fileTree(name), f = systemFileOf(files);
+  const r = f ? readSystem(await P.readFile(name, f), { path: f }) : { error: 'no System document (.sys.json)' };
   if (r.error) throw toolError(`${what}: ${f || name}: ${r.error}`);
   let next = pj;
   // (fpga@postsynth: the node and its model, #5612; a node named alone: its RTL)

@@ -172,9 +172,9 @@ async function nodeReport(name, report, node) {
   if (report === 'summary') {
     const pj = await readProject(name);
     const { nodeProject } = await import('../core/system-node.js');
-    const { readSystem, isSystemFile } = await import('../core/system-doc.js');
-    const files = await P.fileTree(name), sys = files.find(isSystemFile);
-    const n = readSystem(await P.readFile(name, sys)).system.nodes.find((x) => x.id === r.node);
+    const { readSystem, systemFileOf } = await import('../core/system-doc.js');
+    const files = await P.fileTree(name), sys = systemFileOf(files);
+    const n = readSystem(await P.readFile(name, sys), { path: sys }).system.nodes.find((x) => x.id === r.node);
     const device = nodeProject(pj, n, '').device;
     const { findPart } = await import('./devices.js');
     r.designSummary = { utilization: designUtilization(r, findPart(device.part) || null, device.package) };

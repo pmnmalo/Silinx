@@ -145,7 +145,7 @@ export async function openSystem(path) {
   if (findDoc(id)) return activateDoc(findDoc(id));
   const pj = S.project.name;
   let r, tag;
-  try { const text = await api.readFile(pj, path); tag = textTag(text); r = readSystem(text); }
+  try { const text = await api.readFile(pj, path); tag = textTag(text); r = readSystem(text, { path }); }
   catch (e) { logError(`cannot open ${path}: ${e.message}`); return; }
   if (r.error) { logError(`cannot open ${path}: ${r.error}`); return; }
   const { mountSystemEditor } = await import('./system-editor.js');

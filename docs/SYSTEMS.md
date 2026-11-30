@@ -825,6 +825,13 @@ editor draws it (#5322): its LEDs lit from the run, a click on a switch or a DIP
 held down while pressed; the MCP's `simulate` takes its switches and buttons as controls (`S1`, a lever `DIP1:2`) and
 says which of its lamps are lit.
 
+
+**A bench-only System project** (#6433): a System project with no System document; its System is its bench's
+(`bench/bench.circ.json`, `core/system-doc.js` `readSystem` of a bench, `systemFileOf`): each board part a node, its
+settings its part's properties, a Terminal and an MQTT broker their nodes, the bench's cables its links. Its Design pane,
+Check System, Simulate and Emulate System, its build and `project_info`, `check_system` and `simulate` read it as they read
+a System document, its System named after the project. Its System is not edited as a document: `edit_system` refuses it
+(its nodes are its parts, edited in the Circuit editor and by `edit_circuit`).
 **A processor board's shield** (#5898, `core/processor-shield.js`): a Board project of an Arduino, a Pico or an ESP32
 alone (#5756) may have one circuit around its board, its shield: the circuit node `shield` of its System, its circuit
 `shield/shield.circ.json`, whose board part is the project's board labelled with its node's id (the board's row's Create

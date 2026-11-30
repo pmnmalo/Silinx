@@ -141,9 +141,9 @@ export async function readProject(name) {
  *  (null: a node that is no device, a circuit, a processor board's shield), a file in no node's folder an FPGA's; a
  *  project of one device its own ('design', else 'fpga'). */
 async function fileDeviceKind(name, rel) {
-  const [{ projectSystem }, { isSystemFile }, { nodeOfPath }, { deviceKind }, { isDesignOnly }] = await Promise.all([import('../core/project-system.js'),
+  const [{ projectSystem }, { systemFileOf }, { nodeOfPath }, { deviceKind }, { isDesignOnly }] = await Promise.all([import('../core/project-system.js'),
     import('../core/system-doc.js'), import('../core/system-layout.js'), import('../core/source-types.js'), import('../core/project-kind.js')]);
-  const pj = await P.readProject(name), files = await P.fileTree(name), doc = files.find(isSystemFile);
+  const pj = await P.readProject(name), files = await P.fileTree(name), doc = systemFileOf(files);
   const { model, implicit } = projectSystem(pj, { files, texts: doc ? { [doc]: await P.readFile(name, doc).catch(() => '') } : {} });
   if (!model || implicit) return isDesignOnly(pj) ? 'design' : 'fpga';
   const id = nodeOfPath(rel, model.nodes.map(n => n.id));

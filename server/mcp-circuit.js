@@ -10,9 +10,9 @@ import { isNodePart } from '../core/bench-system.js';
 
 // a System project's System (its .sys.json read, #6328): { file, system }, or null
 async function projectSystemOf(name) {
-  const { isSystemFile, readSystem } = await import('../core/system-doc.js');
-  const f = (await P.fileTree(name)).find(isSystemFile);
-  const system = f ? readSystem(await P.readFile(name, f).catch(() => '')).system ?? null : null;
+  const { readSystem, systemFileOf } = await import('../core/system-doc.js');
+  const f = systemFileOf(await P.fileTree(name));
+  const system = f ? readSystem(await P.readFile(name, f).catch(() => ''), { path: f }).system ?? null : null;
   return system ? { file: f, system } : null;
 }
 
