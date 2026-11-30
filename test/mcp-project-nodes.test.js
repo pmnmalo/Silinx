@@ -47,9 +47,11 @@ test('#5414 project_info of an FPGA project and of a design project: its one imp
   assert.doesNotMatch(d.text, /nodes:/);
 });
 
-test('#5414 project_info of a System project with no System document: no node, said', async () => {
+test('#5414 project_info of a System project with no System document nor bench: no node, said', async () => {
   await P.createProject({ name: 'sx', kind: 'system' });
+  // (with its bench, a bench-only project: its System its bench's, #6433, test/mcp-bench-only.test.js)
   fs.rmSync(path.join(P.projectDir('sx'), 'sx.sys.json'));
+  fs.rmSync(path.join(P.projectDir('sx'), 'bench'), { recursive: true });
   const r = await call('project_info', { project: 'sx' });
   assert.deepEqual(r.data.nodes, []);
   assert.ok(r.text.split('\n').includes('  nodes: (none)'), r.text);
