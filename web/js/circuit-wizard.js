@@ -22,8 +22,8 @@ export async function circuitWizard({ name = '', location = 'src', lang = null, 
   const L = lang || hdlLanguageOf(S.project);
   const p1 = namePage({
     title: 'Name and Language', name, lang: L, loc: location, guard, ext: '.circ.json', nameLabel: 'Circuit (module) name:',
-    hint: designOnly() ? 'The wizard creates a digital electronic circuit from a typical assembly: breadboards, their supply, switches and LEDs ready for your chips, or chips already wired to their switches, LEDs and display.'   // (no HDL, #3891)
-      : 'The wizard creates a digital electronic circuit from a typical assembly: breadboards, their supply, switches and LEDs ready for your chips, or chips already wired to their switches, LEDs and display; its HDL is generated from it.',
+    hint: designOnly() ? 'The wizard creates a digital electronic circuit from a typical setup: breadboards, their supply, switches and LEDs ready for your chips, or chips already wired to their switches, LEDs and display.'   // (no HDL, #3891)
+      : 'The wizard creates a digital electronic circuit from a typical setup: breadboards, their supply, switches and LEDs ready for your chips, or chips already wired to their switches, LEDs and display; its HDL is generated from it.',
   });
   const tpl = templatePage('circuit', CIRCUIT_TEMPLATES, () => {});
   const made = () => circuitTemplate(tpl.id(), tpl.params(), { name: p1.name(), lang: p1.lang() });
@@ -37,7 +37,7 @@ export async function circuitWizard({ name = '', location = 'src', lang = null, 
         `The wizard will create the digital electronic circuit ${p1.path()} and open it in the circuit editor.`,
         '',
         `Module: ${m.name}${langNote(m.lang)}`,
-        `Assembly: ${tpl.label()}`,
+        `Setup: ${tpl.label()}`,
         `Parts: ${m.parts.length} (${circuitCounts(m)})`,
       ].join('\n');
     },

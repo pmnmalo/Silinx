@@ -25,14 +25,14 @@ export const shieldOf = sys => sys?.nodes?.find(n => n.kind === 'circuit') ?? nu
  *  none (the Explorer's, #5484: a System's circuit's, its buttons and display its own). */
 export const shieldable = board => !!mcuBoard(board) && partDef(board)?.kind === 'board' && partDef(board).shield !== false;
 
-/** Why the Board project `pj` (its silinx.json) cannot have its assembly made (its shield, #6322: Create Assembly), its
+/** Why the Board project `pj` (its silinx.json) cannot have its bench made (its shield, #6322: Add Bench, #6466), its
  *  System `sys` read, or null. */
 export function shieldRefusal(pj, sys) {
   const board = processorBoardOf(pj);
-  if (!board) return `${pj?.name}: an assembly is a processor board's Board project's (an Arduino, a Raspberry Pi Pico or an ESP32 alone)`;
-  if (!shieldable(board)) return `${pj.name}: the ${mcuBoard(board).name} has its own buttons and display, and no assembly`;
+  if (!board) return `${pj?.name}: a bench is a processor board's Board project's (an Arduino, a Raspberry Pi Pico or an ESP32 alone)`;
+  if (!shieldable(board)) return `${pj.name}: the ${mcuBoard(board).name} has its own buttons and display, and no bench`;
   if (!boardNodeOf(sys)) return `${pj.name}: its System has no node of its board`;
-  if (shieldOf(sys)) return `${pj.name} has an assembly already: ${shieldOf(sys).circuit}`;
+  if (shieldOf(sys)) return `${pj.name} has a bench already: ${shieldOf(sys).circuit}`;
   return null;
 }
 
@@ -55,8 +55,8 @@ export function addShield(pj, { path, text }) {
   return { writes: [{ path: SHIELD_PATH, text: `${JSON.stringify(m, null, 2)}\n` }, { path, text: writeSystem(a.system) }], node: mcu.id, circuit: SHIELD_PATH };
 }
 
-/** What an assembly made is, said (Create Assembly's line, the MCP's add_assembly's text, #6322). */
-export const shieldText = (name, board, circuit) => `${name}: an assembly for its ${mcuBoard(board).name}, ${circuit}: place parts and shields on its bench and wire them to the board's pins; Emulate Node runs the board with it.`;
+/** What a bench made is, said (Add Bench's line, the MCP's add_bench's text, #6322, #6466). */
+export const shieldText = (name, board, circuit) => `${name}: a bench for its ${mcuBoard(board).name}, ${circuit}: place parts and shields on it and wire them to the board's pins; Emulate Node runs the board with it.`;
 
 /** The nodes a node's Emulate Node and Simulate Node run (#5898): a processor board's with its shield, as the board and
  *  what is around it; any other node alone. */

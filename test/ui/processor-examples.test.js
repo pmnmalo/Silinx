@@ -100,15 +100,15 @@ uiTest('#5874 in Portuguese: Start from\'s examples, the summary\'s template, th
   assert.deepEqual(await warnings(page), []);
 });
 
-uiTest('#5874 New Project from uart-pico: the Pico with its shield (its Assembly the top row, the board under it, #6314), its main.py opened, the console\'s line', E, async (page) => {
+uiTest('#5874 New Project from uart-pico: the Pico with its shield (its Bench the top row, the board under it, #6314), its main.py opened, the console\'s line', E, async (page) => {
   const r = await make(page, { name: 'UartPico', example: 'uart-pico', tab: 'main.py', type: 'rp2040' });
   assert.deepEqual([r.project.board, r.project.system], ['pico', { simulate: { stimulus: 'uart.stim.json', ms: 1200 } }]);
   assert.ok(!r.summary.includes('Python:'), r.summary);
-  await page.waitFor(() => [...document.querySelectorAll('#hier .row .lbl')].some(e => e.textContent === 'Assembly'), [], { what: 'the shield\'s Assembly' });
-  // (its rows: the shield's Assembly, its circuit one row, the board's node under it and its program: no shield folder
+  await page.waitFor(() => [...document.querySelectorAll('#hier .row .lbl')].some(e => e.textContent === 'Bench'), [], { what: 'the shield\'s Bench' });
+  // (its rows: the shield's Bench, its circuit one row, the board's node under it and its program: no shield folder
   // row, no file row shield.circ.json, #6158, #6212, #6314)
   const rows = await page.eval(() => [...document.querySelectorAll('#hier .row')].map(r => `${r.querySelector('.lbl')?.textContent.trim()} ${r.querySelector('.meta')?.textContent.trim() || ''}`.trim()));
-  assert.deepEqual(rows, ['UartPico', 'Assembly (shield.circ.json)', 'pico (Raspberry Pi Pico)', 'main.py']);
+  assert.deepEqual(rows, ['UartPico', 'Bench (shield.circ.json)', 'pico (Raspberry Pi Pico)', 'main.py']);
   assert.ok((await page.consoleText()).includes('Board project \'UartPico\' made from the example uart-pico for the Raspberry Pi Pico: its firmware pico/main.py.'));
   assert.deepEqual(await warnings(page), []);
 });

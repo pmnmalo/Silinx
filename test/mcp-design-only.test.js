@@ -69,7 +69,7 @@ test('a design project: its drawings, Check Syntax, the Test Bench Wizard and th
   assert.deepEqual(info.data, { project: 'd1', kind: 'design', top: 'traffic', simTop: 'tb_traffic', device: null, board: null, constraints: null, files: ['src/traffic.fsm.json'], untrusted: info.data.untrusted, mode: 'circuit',   // (its mode, #5754)
     nodes: [{ id: 'design', kind: 'design', implicit: true, board: null, device: null, module: 'traffic', lang: 'vhdl', files: [] }],   // (its one node, implicit, #5414)
     system: { format: 'silinx-system', version: 2, name: 'd1', links: [], nodes: [{ id: 'design', kind: 'design', module: 'traffic', board: null, device: null, constraints: null, lang: 'vhdl', pins: {}, interfaces: [], x: 0, y: 0, implicit: true }] },   // (its System, implicit, #5416)
-    assemblies: [],   // (none: no circuit holding boards, #6314)
+    benches: [],   // (none: no circuit holding boards, #6314, #6466)
     stored: { kind: 'folder', folder: '<workspace>/d1' }, lastBackup: null });
 });
 

@@ -1,7 +1,7 @@
 In short:
 
-- A processor board's Board project no longer shows the System's plumbing: its board's Add Shield is now **Create
-  Assembly**, no row offers View/Edit System, and the Assembly's row has the bench and the board's Simulate Node and
+- A processor board's Board project no longer shows the System's plumbing: its board's Add Shield is now **Add
+  Bench** (#6466), no row offers View/Edit System, and the Bench's row has Open Bench and the board's Simulate Node and
   Emulate Node.
 
 In detail:

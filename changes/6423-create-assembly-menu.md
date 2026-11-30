@@ -1,6 +1,6 @@
 In short:
 
-- Every process of a row of the Design pane can be run in the Silinx interface: a processor board's Create Assembly, a
+- Every process of a row of the Design pane can be run in the Silinx interface: a processor board's Add Bench (#6466), a
   Zynq's Compile PS Program and Run PS Program, an FPGA node's Check Syntax and View RTL Schematic, a System's Implement
   System, and the Design Summary of a project without an FPGA are in the row's menu (a right-click on it).
 

@@ -627,8 +627,8 @@ export function startI18n() {
 const langListeners = new Set();
 /** Call fn(lang) after every language change; returns the function that removes the listener. */
 // a name a tree gives a row of its own (#6314), its labels never translated as text (#hier .lbl: the user's names): the
-// Design pane's Assembly, a bench (not the Assembly language's source, 'Código Assembly')
-const TREE_PT = { Assembly: 'Montagem' };
+// Design pane's Bench (#6466; not a test bench, 'Bancada de Teste')
+const TREE_PT = { Bench: 'Bancada' };
 /** A tree's own row name in the current language. */
 export const treeName = text => (lang === 'pt' && TREE_PT[text]) || text;
 
