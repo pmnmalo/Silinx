@@ -2,15 +2,19 @@
 // design by one flow at one goal) to <dir> as soon as it is measured, under a key of what decides it, and a later run takes
 // it from there instead of building it again: a run stopped by its deadline or its job's timeout, run again, measures only
 // what is missing. A Silinx build's key holds the commit compared (the toolchain's code, Yosys's and nextpnr's versions in
-// its package-lock), an ISE build's the ISE image, the build scripts Silinx writes for it (server/ise.js) and the
-// comparison's own code, not the commit: XST, map and par of the same project at the same goal give the same result.
-// Both hold the project (its files' hash), the goal and its Process Properties, the device and, for ISE, the PERIOD.
+// its package-lock), the project (its files' hash), the goal and its Process Properties and the device. An ISE build's
+// holds what ISE reads (#6514), not the commit nor the whole of server/ise.js, which change every week: the build folder
+// server/ise.js's generateBuild writes for the design at its goal (the sources as copied, .prj, .xst, .ut, run.sh with
+// map's and par's options, the UCF with its PERIOD), the ISE image, and the code that reads ISE's reports into the
+// results (iseReaderCode): XST, map and par of the same inputs give the same result, so an unchanged design takes an
+// earlier week's.
 //
 // <dir>/pending: the commit of a comparison left partial, which the next run of .github/workflows/quality.yml resumes
 // (on that commit, its Silinx builds in the cache) rather than starting main's latest from nothing.
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 // (a new version: every entry built again)
 export const CACHE_VERSION = 1;
@@ -33,6 +37,18 @@ export function hashTree(dir) {
 
 /** The hash of files' contents (the comparison's code in an ISE build's key). */
 export const hashFiles = files => sha(files.map(f => `${path.basename(f)}\0${fs.readFileSync(f, 'utf8')}`).join('\0'));
+
+/** The report parsing of server/ise.js's text (from its "Report parsing" section to its end, #6514), the part of it an ISE
+ *  build's result depends on besides the build folder; the whole text when the section is not found. */
+export function iseReaderCode(iseText) {
+  const k = iseText.indexOf('\n// Report parsing\n');
+  return k >= 0 ? iseText.slice(k) : iseText;
+}
+
+/** An ISE build's key parts (#6514): what ISE reads (`inputs`, the hash of the build folder generateBuild wrote), the goal
+ *  and its Process Properties, the steps run, the device, the PERIOD, the ISE image and the code reading its reports. */
+export const iseKeyParts = ({ design, goal, impl, inputs, steps, device, period, image, reader }) =>
+  ({ side: 'ise', design, goal, impl, inputs, steps, device, period, image, reader });
 
 /** A build's key: what decides its result ({ side, design, project, goal, … }), in a stable order. */
 export function cacheKey(parts) {
@@ -91,7 +107,7 @@ export async function runBuilds({ builds, cache = null, keyParts, build, deadlin
   const account = { measured: [], cached: [], timedOut: [], missing: [] };
   const results = new Array(builds.length);
   async function one(b) {
-    const parts = keyParts(b), key = cache && cacheKey(parts);
+    const parts = cache && await keyParts(b), key = cache && cacheKey(parts);
     const hit = cache && cacheGet(cache, key);
     if (hit) { cacheTouch(cache, key); account.cached.push(b); log(b, hit, true); return hit; }
     if (!mayStart(deadline, now())) { account.missing.push(b); return undefined; }
@@ -154,4 +170,40 @@ export const doneDesigns = dir => new Set(fs.existsSync(doneDir(dir)) ? fs.readd
 export function markDesignDone(dir, name) {
   fs.mkdirSync(doneDir(dir), { recursive: true });
   fs.writeFileSync(path.join(doneDir(dir), name), '');
+}
+
+// The projects kept across commits (#6514): a project holds the corpus's sources, the I/O wrapper and the UCF, shaped by the
+// corpus's manifest (its pinned commits), its fetch and run.mjs's writing of them, not by the rest of Silinx; its folder is
+// keyed by these (projectsKey), and a commit other than the one that made it retries only the designs with no project.
+export const PROJECT_SHAPERS = ['test/designs-corpus/manifest.json', 'test/designs-corpus/run.mjs', 'test/designs-corpus/lib.mjs', 'scripts/fetch-design-corpus.mjs'];
+/** The key of a comparison's projects: the hash of PROJECT_SHAPERS and the wrappers' folder (paths from root). */
+export function projectsKey(root, { files = PROJECT_SHAPERS, trees = ['test/designs-corpus/wrappers'] } = {}) {
+  const h = crypto.createHash('sha256');
+  for (const f of files) h.update(`${f}\0`).update(fs.readFileSync(path.join(root, f))).update('\0');
+  for (const t of trees) h.update(`${t}\0${fs.existsSync(path.join(root, t)) ? hashTree(path.join(root, t)) : ''}\0`);
+  return h.digest('hex');
+}
+/** Projects made by another commit (<dir>/.commit): the designs with no project unmarked (retried) and the whole step's
+ *  mark removed; the commit written. Returns the designs unmarked. */
+export function reuseProjects(dir, commit) {
+  const f = path.join(dir, '.commit');
+  const was = fs.existsSync(f) ? fs.readFileSync(f, 'utf8').trim() : null;
+  if (was === commit) return [];
+  const retried = [...doneDesigns(dir)].filter(n => !fs.existsSync(path.join(dir, n, 'silinx.json')));
+  for (const n of retried) fs.rmSync(path.join(doneDir(dir), n), { force: true });
+  fs.rmSync(path.join(doneDir(dir), '.all'), { force: true });
+  fs.mkdirSync(dir, { recursive: true });
+  fs.writeFileSync(f, `${commit}\n`);
+  return retried;
+}
+
+// node test/designs-corpus/quality-cache.mjs --projects-key            (the key, from the checkout's root)
+// node test/designs-corpus/quality-cache.mjs --reuse-projects <dir> <commit>
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  const [cmd, a, b] = process.argv.slice(2);
+  if (cmd === '--projects-key') console.log(projectsKey(path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..')));
+  else if (cmd === '--reuse-projects' && a && b) {
+    const r = reuseProjects(a, b);
+    console.log(`projects of ${path.basename(a)} for ${b}${r.length ? `: ${r.length} designs with no project retried` : ''}`);
+  } else { console.error('usage: quality-cache.mjs --projects-key | --reuse-projects <dir> <commit>'); process.exit(2); }
 }

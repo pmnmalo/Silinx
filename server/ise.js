@@ -777,6 +777,8 @@ export function runPipe(job, [cmdA, argsA], [cmdB, argsB]) {
 // ---------------------------------------------------------------------------------------------
 // Report parsing
 // ---------------------------------------------------------------------------------------------
+// (the Quality comparison's key of an ISE build holds this file's text from the line above to its end, #6514: keep the
+// report parsing here, at the end)
 
 const num = s => (s === undefined || s === null ? null : Number(String(s).replace(/,/g, '')));
 

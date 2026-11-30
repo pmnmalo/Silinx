@@ -74,8 +74,9 @@ jobs:
     # is measured (compare-ise.mjs --cache), the partial results are published, and the next run resumes the comparison
     # (the same commit, what is kept taken again). The runner's window does not close while a job runs
     # (scripts/ise-runner/window.mjs).
-    # A whole comparison takes about 60 hours (#3297: 7 h of projects, then 402 builds; the runs of 2026-11-11 measured 206
-    # of them in 29 h), more than a job's 20: the job runs in PARTS, one after another (max-parallel 1), each to its own
+    # A whole comparison took about 60 hours (#3297: 7 h of projects, then 402 builds; the runs of 2026-11-11 measured 206
+    # of them in 29 h); with the projects kept across commits and ISE's builds keyed by what ISE reads (#6514: an unchanged
+    # design's taken from an earlier week), about 37 hours, Silinx's builds (and trce's check of them). More than a job's 20: the job runs in PARTS, one after another (max-parallel 1), each to its own
     # deadline, each resuming what the parts before it left (the projects' and the builds' marks, #3292, #3342). The first
     # part of a run's attempt picks the commit to compare and writes it to ~/silinx-cache/quality/runs/<run>-<attempt>;
     # the parts after it compare that commit, and skip once it is whole (no pending mark). A part with nothing left takes a
@@ -144,17 +145,22 @@ jobs:
           mkdir -p "$HOME/silinx-cache/designs-corpus" .cache
           ln -sfn "$HOME/silinx-cache/designs-corpus" .cache/designs-corpus
           npm run fetch:designs
-      # the projects of the commit compared, kept for a run that resumes it, design by design (they take hours: #3292, #3342)
+      # the projects, kept across commits by what shapes them (#6514: the corpus's manifest and fetch, run.mjs's writing of
+      # them; quality-cache.mjs --projects-key), made again when that changes and every 28 days; on another commit only the
+      # designs with no project are retried (--reuse-projects); made design by design (they take hours: #3292, #3342)
       - name: A Silinx project per design
         if: steps.what.outputs.skip != 'true'
         run: |
-          C="$HOME/silinx-cache/quality/projects" P="$HOME/silinx-cache/quality/projects/$(git rev-parse HEAD)"
+          C="$HOME/silinx-cache/quality/projects" P="$HOME/silinx-cache/quality/projects/$(node test/designs-corpus/quality-cache.mjs --projects-key)"
           mkdir -p "$C"
           find "$C" -mindepth 1 -maxdepth 1 ! -path "$P" -exec rm -rf {} +
+          for m in "$C"/*/.made; do [ -n "$(find "$m" -mtime +28 2>/dev/null)" ] && rm -rf "$(dirname "$m")"; done
+          mkdir -p "$P" && { [ -f "$P/.made" ] || touch "$P/.made"; }
           [ -f "$P/.done" ] && rm -f "$P/.done"   # (a whole step's mark before #3342)
+          node test/designs-corpus/quality-cache.mjs --reuse-projects "$P" "$(git rev-parse HEAD)"
           if [ -f "$P/.done/.all" ]; then echo "the projects of an earlier run of this commit"; else
             # (the nightly checks the corpus's expectations: here only the projects are needed; --resume: the designs an
-            # earlier run of this commit processed kept, each marked as it is done, #3342)
+            # earlier run processed kept, each marked as it is done, #3342)
             node test/designs-corpus/run.mjs --stages frontend,synth,flow --sizes "$P" --sizes-only --resume --jobs 1 || true
             mkdir -p "$P/.done" && touch "$P/.done/.all"
           fi

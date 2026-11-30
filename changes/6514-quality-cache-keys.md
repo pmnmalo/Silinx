@@ -1,0 +1,3 @@
+In detail:
+
+- The weekly Quality comparison against ISE takes about 37 hours instead of 60 (#6514): an ISE build is kept by what ISE reads (the build folder Silinx writes for the design at its goal, the ISE image and the code reading ISE's reports), no longer by the whole of `server/ise.js` and the comparison's code, which changed every week, so an unchanged design takes an earlier week's ISE results; the designs' projects are kept across commits by what shapes them (the corpus's manifest and fetch, `run.mjs`, `lib.mjs`, the wrappers), made again every 28 days, a new commit retrying only the designs with no project, instead of 7 hours for every commit.

@@ -34,6 +34,7 @@
 //
 // Results (numbers only, never ISE's own files): test/designs-corpus/ise-comparison.json, and the
 // page for users, docs/QUALITY.md.
+import crypto from 'node:crypto';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -43,7 +44,7 @@ import { qualityPage } from './quality-page.mjs';
 import { DOCKER_ISOLATION } from '../../server/ise.js';
 import { lastError, newFailures, parseClocks, constrainedPeriod, criticalPath, remoteWork, mergeable, GOALS } from './compare-lib.mjs';
 import { GOAL_IMPL } from '../../packages/silinx-fpga/src/synth-open.js';
-import { hashTree, hashFiles, cachePrune, buildOrder, runBuilds, markPending, runSummary } from './quality-cache.mjs';
+import { hashTree, cachePrune, iseReaderCode, iseKeyParts, buildOrder, runBuilds, markPending, runSummary } from './quality-cache.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.join(HERE, '..', '..');
@@ -145,7 +146,7 @@ const work = fs.mkdtempSync(path.join(os.tmpdir(), 'silinx-compare-'));
 process.env.SILINX_CONFIG_DIR = path.join(work, 'config');
 fs.mkdirSync(process.env.SILINX_CONFIG_DIR, { recursive: true });
 fs.writeFileSync(path.join(process.env.SILINX_CONFIG_DIR, 'config.json'), JSON.stringify({ ...userCfg, mode: LOCAL ? 'docker' : 'ssh' }));
-const { runImplementation } = await import('../../server/ise.js');
+const { runImplementation, generateBuild } = await import('../../server/ise.js');
 const { iseWorkBase } = await import('../../server/toolchain.js');
 
 const copyProject = (name, side) => {
@@ -180,21 +181,29 @@ const logicLuts = (map, mu) => item(mu, /used as logic/i)
   ?? ((used(map?.summary?.luts) ?? 0) - (item(mu, /route-thru/i) ?? 0) - (item(mu, /Shift registers/i) ?? 0) - (item(mu, /RAMs?$/i) ?? 0));
 
 // ISE at the same goal (#3070): XST's opt_mode and opt_level of the goal's Process Properties (GOAL_IMPL); map and par the same
-// for every goal (map -c 1, the PERIOD tightened)
-async function iseRun(name, goal) {
-  const projectDir = copyProject(name, `ise-${goal}`);
+// for every goal (map -c 1, the PERIOD tightened). The project as ISE builds it, copied to <work>/<folder>/<name>.
+function iseProject(name, goal, folder) {
+  const projectDir = copyProject(name, folder);
   const project = JSON.parse(fs.readFileSync(path.join(projectDir, 'silinx.json'), 'utf8'));
   project.impl = { ...(project.impl || {}), ...GOAL_IMPL[goal], mapPackFactor: 1 };
   // (a name of the goal's own: the ISE host's folder is the project's name, and two goals of a design may run at once)
   project.name = `${project.name || name}-${goal}`;
   const ucf = project.constraints && path.join(projectDir, project.constraints);
   if (ucf && fs.existsSync(ucf)) fs.writeFileSync(ucf, fs.readFileSync(ucf, 'utf8').replace(/PERIOD "(\w+)" [\d.]+ ns/g, `PERIOD "$1" ${PERIOD} ns`));
+  return { project, projectDir };
+}
+async function iseRun(name, goal) {
+  const { project, projectDir } = iseProject(name, goal, `ise-${goal}`);
   const { job, ms } = await runJobTimed(j => runImplementation(j, { project, projectDir, steps: STEPS }));
   if (job.timedOut) return { error: `timed out after ${BUILD_MIN} min (--build-timeout)`, timedOut: true, seconds: +(ms / 1000).toFixed(1) };
+  return iseResult(job, projectDir, project.top, ms);
+}
+// (an ISE build's result from its job's reports; its code is in the ISE builds' key, #6514)
+function iseResult(job, projectDir, top, ms) {
   const r = job.result?.reports || {};
   const mu = r.map?.utilization;
   const periodNs = r.timing?.minPeriodNs ?? r.trce?.minPeriodNs ?? null;
-  const twr = path.join(projectDir, 'build', `${project.top}.twr`);
+  const twr = path.join(projectDir, 'build', `${top}.twr`);
   return {
     slices: used(r.map?.summary?.slices), luts: mu ? logicLuts(r.map, mu) : null, ffs: used(r.map?.summary?.ffs) ?? (mu ? item(mu, /Flip Flops/i) : null),
     srl16: mu ? item(mu, /used as Shift registers/i) ?? 0 : null, bram: mu ? used(r.map?.summary?.bram) ?? 0 : null, mult: mu ? used(r.map?.summary?.mult) ?? 0 : null,
@@ -273,12 +282,21 @@ async function silinxRun(name, goal) {
 const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
 let commit = process.env.GITHUB_SHA || null;
 try { commit = execFileSync('git', ['rev-parse', 'HEAD'], { cwd: ROOT, encoding: 'utf8' }).trim(); } catch { /* not a checkout */ }
-// (an ISE build's key: the build scripts Silinx writes for it and this comparison's code)
-const iseCode = hashFiles(['server/ise.js', 'test/designs-corpus/compare-ise.mjs', 'test/designs-corpus/compare-lib.mjs'].map(f => path.join(ROOT, f)));
+// (an ISE build's key, #6514: what ISE reads, the build folder generateBuild writes for the design at the goal, and the code
+// reading its reports into the results, server/ise.js's report parsing and this file's; not the commit)
+const iseReader = crypto.createHash('sha256').update(iseReaderCode(fs.readFileSync(path.join(ROOT, 'server', 'ise.js'), 'utf8')))
+  .update(String(iseResult)).update(String(logicLuts)).update(String(criticalPath)).update(String(lastError)).digest('hex');
+async function iseInputs(name, goal) {
+  const { project, projectDir } = iseProject(name, goal, `ise-key-${goal}`);
+  try { await generateBuild(project, projectDir, { steps: STEPS }); return hashTree(path.join(projectDir, 'build')); }
+  // (ISE would fail on it too: a failed build is not kept)
+  catch (e) { return `error: ${e.message}`; }
+  finally { fs.rmSync(projectDir, { recursive: true, force: true }); }
+}
 const projectHash = Object.fromEntries(names.map(n => [n, hashTree(path.join(dir, n))]));
-const keyParts = ({ name, goal, side }) => (side === 'silinx'
+const keyParts = async ({ name, goal, side }) => (side === 'silinx'
   ? { side, design: name, project: projectHash[name], goal, impl: GOAL_IMPL[goal], device: 'xc3s1200efg320-4', steps: STEPS, commit, trceImage: image }
-  : { side, design: name, project: projectHash[name], goal, impl: GOAL_IMPL[goal], device: 'xc3s1200efg320-4', steps: STEPS, period: PERIOD, image, code: iseCode });
+  : iseKeyParts({ design: name, goal, impl: GOAL_IMPL[goal], inputs: await iseInputs(name, goal), steps: STEPS, device: 'xc3s1200efg320-4', period: PERIOD, image, reader: iseReader }));
 if (CACHE) {
   const pruned = cachePrune(CACHE, 30);
   if (pruned) console.log(`cache: ${pruned} entries unused for 30 days removed`);
