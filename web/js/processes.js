@@ -459,14 +459,13 @@ export async function ownChecker(path) {
 export async function checkFileSyntax(path) {
   if (!await saveAll()) return false;
   const R = startRun({ process: 'Check Syntax', source: 'check', of: ` of ${path}` });   // (its lines its own, #4749)
-  // (an assembly program, a JSON or TOML file: its own checker's, #6465, #6475)
+  // (an assembly program, a JSON or TOML file, a Python program: its own checker's, #6465, #6475, #6479; no status, #6508)
   const own = await ownChecker(path);
   if (own) {
     R.log(`Analyzing ${own.name} file "${path}"`);
     const diags = await own.check(await api.readFile(S.project.name, path));
     if (!diags) R.log('WARNING: a Python program is checked by MicroPython\'s compiler, which the local server serves: not checked here', 'warn');
-    const { ne, nw } = checkedLines(R, (diags ?? []).map(d => ({ ...d, tool: own.tool })), 'Check Syntax', () => []);
-    status(ne ? `Check Syntax: ${ne} error(s)` : `Check Syntax: ${path.split('/').pop()} OK${nw ? ` (${nw} warning(s))` : ''}`);
+    const { ne } = checkedLines(R, (diags ?? []).map(d => ({ ...d, tool: own.tool })), 'Check Syntax', () => []);
     return !ne;
   }
   // (a processor's C: its own checks, not Silinx HLS's, core/cpu-c.js, #6127)
