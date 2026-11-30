@@ -14,7 +14,7 @@ import { checkPartText, partFile, PART_EXT, pinPortName, PartError } from './par
 import { pinPlaces, partWarnings } from './part-edit.js';
 import { gateFile } from './import-gate.js';
 import { logicCore, logicProblem, compileProblem } from './part-logic.js';
-import { bitsDef, runPartTests } from './part-bits.js';
+import { bitsDef, runPartTests, stepper } from './part-bits.js';
 
 export { partWarnings };
 
@@ -175,6 +175,9 @@ export async function importPartText(P, name, text, { replace = false } = {}) {
 }
 
 /** A checked part's test vectors run (core/part-bits.js runPartTests), its core made when it has one. */
+/** A checked part run step by step (Try it in the Part editor, #6394 phase 4c): step(levels by pin and bit name) → its
+ *  outputs' levels by pin name; throws, its reason, when it cannot run or it stops. */
+export const partStepper = (part) => stepper(part, part.behaviour.kind === 'fsm' || part.behaviour.kind === 'hdl' ? logicCore(part) : null);
 export const partTests = (part) => runPartTests(part, part.behaviour.kind === 'fsm' || part.behaviour.kind === 'hdl' ? logicCore(part) : null);
 /** What a part's tests say after its summary: '; its N test step(s) pass', or of how many one fails (none: ''). */
 export const testSummary = (r) => (!r ? '' : r.failed.length ? `; ${r.failed.length} of its ${r.total} test step(s) fail` : `; its ${r.total} test step(s) pass`);

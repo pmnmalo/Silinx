@@ -427,3 +427,10 @@ html[data-theme="dark"] .circuit-editor .circ-sim-badge { color: var(--m-success
 .part-editor .part-bit.sel :is(circle, rect) { stroke: var(--asm-accent); stroke-width: 3; }
 .part-editor .part-test-run.pass { color: var(--m-success, #2e7d32); }
 .part-editor .part-test-run.fail { color: var(--m-danger, #c62828); cursor: help; }
+/* the Part editor's Try it (#6394 phase 4c): a pin's level, an input's set and an output's got */
+.part-editor.part-trying .part-pin.dir-in { cursor: pointer; }
+.part-editor .part-pin.lv-1 circle { fill: #34c759; }
+.part-editor .part-pin.lv-0 circle { fill: #3a3a3c; }
+.part-editor .part-pin.lv-x circle, .part-editor .part-pin.lv-z circle { fill: #ff9f0a; }
+.part-editor .part-drawing { pointer-events: none; }
+.part-editor .part-hdl-source { width: 100%; box-sizing: border-box; font-size: 11px; }

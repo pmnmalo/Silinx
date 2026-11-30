@@ -9,6 +9,7 @@
 // (core/part-package.js). Isomorphic module.
 import { checkPart, footprintOf, PartError, PART_FORMAT, PART_VERSION } from './part-check.js';
 import { dip } from './circuit-ics.js';
+import { fsmOf, hdlOf } from './part-edit-logic.js';
 
 const clone = (x) => JSON.parse(JSON.stringify(x));
 
@@ -84,12 +85,14 @@ export function setPin(draft, n, pin) {
   return followPins(d);
 }
 
-/** The draft with its behaviour's kind: drawn only, or a truth table of its pins (one row of every input -, its
- *  outputs 0, to start from). */
+/** The draft with its behaviour's kind: drawn only, a truth table of its pins (one row of every input -, its outputs
+ *  0, to start from), a state machine or a module of HDL (core/part-edit-logic.js's to start from). */
 export function setBehaviourKind(draft, kind) {
   const d = clone(draft);
   if (kind === 'drawn') return { ...d, behaviour: { kind: 'drawn' } };
-  if (kind !== 'table') throw new Error(`no behaviour ${kind} in the editor yet`);
+  // (a state machine, a module of HDL to start from, #6394 phase 4c: core/part-edit-logic.js; a chip: its family said)
+  if (kind === 'fsm' || kind === 'hdl') return d.behaviour?.kind === kind ? d : { ...d, family: d.family ?? 'ttl', behaviour: kind === 'fsm' ? fsmOf(d) : hdlOf(d) };
+  if (kind !== 'table') throw new Error(`no behaviour ${kind}`);
   if (d.behaviour?.kind === 'table') return d;
   return followPins({ ...d, family: d.family ?? 'ttl', behaviour: { kind: 'table', delay: 10, inputs: [], outputs: [], rows: [['', '']] } });
 }

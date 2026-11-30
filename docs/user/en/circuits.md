@@ -151,7 +151,12 @@ Properties panel, with the part's identity (name, number, footprint, family, whe
 what the part lacks; a part is saved only when it passes, as an import checks it. Its toolbar's bit tools (LED,
 Display, Slide switch, Button, Text, Potentiometer) place a bit with a click on the part, dragged then to its place, its
 fields (its name, its pins, its colour, its texts, its resistance) in the Properties panel; its **Tests** section lists
-the steps (`A=1 B=0` set, then expected) with what each got, ✓ or ✗ (the step's outcome in its tip). **⋮ ▸ Edit as
+the steps (`A=1 B=0` set, then expected) with what each got, ✓ or ✗ (the step's outcome in its tip). Its behaviour
+may also be a **state machine** (its clock and reset pins, encoding, initial state; its states, each its outputs; its
+transitions, each its condition on the input pins) or a **module of HDL** (Verilog or VHDL, its source), each made of
+the part's pins to start from and checked as an import checks it (compiled, its ports, run within its budget). **⋮ ▸
+Import Drawing…** gives its body an SVG of shapes (rebuilt by the reader; one with a script, a link or text refused).
+**Try it** runs the part alone: a click on an input pin changes its level, its outputs show theirs. **⋮ ▸ Edit as
 JSON…** edits its text. **Your library** keeps parts outside the projects,
 for any of them: in the page, this browser's storage; for an AI assistant, the configuration folder
 (`~/.silinx/parts/`). A click on one of its parts copies it into the project and places it, so the project stays

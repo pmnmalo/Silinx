@@ -8,7 +8,10 @@
 // every change) and Check's go to the console (#2718). ⋮ ▸ Edit as JSON… opens the package's text. Its bit tools (#6394
 // phase 4b: an LED, a display, a switch, a button, a text, a potentiometer) place a bit with a click on the canvas,
 // dragged then to its place, its fields in the panel (web/js/part-editor-bits.js); its Tests section its steps and
-// what each got (the part run as an import runs it).
+// what each got (the part run as an import runs it). Its behaviour may be a state machine or a module of HDL (#6394 phase
+// 4c: web/js/part-editor-logic.js), checked as an import checks it (compiled, run within its budget: core/part-package.js
+// partProblem, once the draft passes the reader); its drawing imported (⋮ ▸ Import Drawing…: an SVG, rebuilt by the
+// reader); Try it runs the part alone: a click on an input pin changes its level, its outputs shown.
 //
 //   const ed = mountPartEditor(container, { model, onChange(model), onProblems(diags), onCheck(diags), onJson(), onMessage(text), readOnly, banner });
 //   ed.getModel(); ed.setModel(m); ed.undo(); ed.redo(); ed.canUndo(); ed.canRedo(); ed.check(); ed.selectPin(n); ed.destroy();
@@ -19,6 +22,9 @@ import { toolWide, toolIcon } from './editor-icons.js';
 import { pressTool } from './editor-tools.js';
 import { bitMark, bitSection, testsSection } from './part-editor-bits.js';
 import { addBit, moveBit } from '/core/part-edit-bits.js';
+import { fsmFields, hdlFields } from './part-editor-logic.js';
+import { setDrawing } from '/core/part-edit-logic.js';
+import { cleanSvg } from '/core/skin-svg.js';
 import { mountSideFold } from './side-fold.js';
 import { toolbarMenu } from './toolbar-menu.js';
 import { pinPlaces, FOOTPRINTS, newDraft, setIdentity, setFootprint, setPin, setBehaviourKind, setRow, setDelay, draftProblems, draftCounts } from '/core/part-edit.js';
@@ -39,15 +45,28 @@ export function mountPartEditor(container, opts = {}) {
   const root = h('div', { class: 'asm-editor part-editor', tabindex: '0' });
   container.append(root);
   // ---------------------------------------------------------------- toolbar
-  const more = toolbarMenu([h('button', { type: 'button', class: 'asm-btn part-json', title: 'The part\'s package as its .silinx-part.json holds it, to read or change as text', onclick: () => opts.onJson?.() }, 'Edit as JSON…')], { title: 'More', btnClass: 'asm-btn' });
+  // (its drawing, #6394 phase 4c: an SVG file picked, its text the draft's, rebuilt by the reader when it is checked and shown)
+  const pick = h('input', { type: 'file', accept: '.svg,image/svg+xml', hidden: true, 'data-field': 'part-drawing-file' });
+  pick.addEventListener('change', async () => {
+    const f = pick.files?.[0];
+    pick.value = '';
+    if (!f) return;
+    if (f.size > 16384) { opts.onMessage?.(`the drawing '${f.name.slice(0, 60)}' is over 16 KB`); return; }
+    edit(setDrawing(M, await f.text()));
+  });
+  const item = (label, title, onclick, cls) => h('button', { type: 'button', class: `asm-btn ${cls}`, title, onclick }, label);
+  const more = toolbarMenu([item('Edit as JSON…', 'The part\'s package as its .silinx-part.json holds it, to read or change as text', () => opts.onJson?.(), 'part-json'),
+    item('Import Drawing…', 'Its body seen from above: an SVG of shapes only (no text, image, script or link), at most 16 KB', () => pick.click(), 'part-drawing-import'),
+    item('Remove Drawing', 'Its body drawn plain again', () => edit(setDrawing(M, null)), 'part-drawing-remove')], { title: 'More', btnClass: 'asm-btn' });
   // (the select arrow first, the default; each bit's add tool, #3971)
   const BIT_TOOLS = [['led', 'LED'], ['seg7', 'Display'], ['switch', 'Slide switch'], ['button', 'Button'], ['text', 'Text'], ['pot', 'Potentiometer']];
   const tools = { select: toolIcon('select', 'select', 'Select a pin or a bit, drag a bit to move it', () => setTool('select'), 'part-tool'),
     ...Object.fromEntries(BIT_TOOLS.map(([k, l]) => [k, h('button', { type: 'button', class: 'asm-btn asm-wide part-tool', 'data-tool': k, title: `Add ${l === 'LED' ? 'an LED' : `a ${l.toLowerCase()}`}: click its place on the part`, onclick: () => setTool(k) }, l)])) };
   const toolbar = h('div', { class: 'asm-toolbar' },
     ...(readOnly ? [] : [...Object.values(tools), h('span', { class: 'asm-sep' })]),
+    toolWide('sim', 'Try it', 'Try the part alone: click an input pin to change its level, its outputs show theirs', () => toggleTry(), 'part-try'),
     toolWide('check', 'Check', 'Check the part: its pins, its footprint, its behaviour, as an import checks it', () => opts.onCheck?.(check()), 'part-check'),
-    h('span', { class: 'asm-spacer' }), ...(readOnly ? [] : [more.el]), ...(opts.banner ? [opts.banner] : []));
+    h('span', { class: 'asm-spacer' }), ...(readOnly ? [] : [more.el, pick]), ...(opts.banner ? [opts.banner] : []));
   // ---------------------------------------------------------------- canvas and side panel
   const svg = sv('svg', { class: 'asm-canvas part-canvas' });
   const canvas = h('div', { class: 'asm-main' }, h('div', { class: 'asm-canvas-wrap' }, svg));
@@ -82,13 +101,22 @@ export function mountPartEditor(container, opts = {}) {
     // (its body: a DIP's between its rows, a header's round its pins)
     g.append(places.dip ? sv('rect', { x: (x0 - 0.45) * P, y: (y0 + 0.35) * P, width: (x1 - x0 + 0.9) * P, height: (y1 - y0 - 0.7) * P, rx: 3, class: 'part-body' })
       : sv('rect', { x: (x0 - 0.5) * P, y: (y0 - 0.5) * P, width: (x1 - x0 + 1) * P, height: (y1 - y0 + 1) * P, rx: 3, class: 'part-body header' }));
+    // (its drawing over its body: only what the reader rebuilt, as an image, #6394)
+    let art = null;
+    try { art = M.drawing ? cleanSvg(M.drawing, { what: 'a part\'s drawing' }).svg : null; } catch { /* refused: the check says why */ }
+    if (art) {
+      const box = places.dip ? { x: (x0 - 0.45) * P, y: (y0 + 0.35) * P, width: (x1 - x0 + 0.9) * P, height: (y1 - y0 - 0.7) * P } : { x: (x0 - 0.5) * P, y: (y0 - 0.5) * P, width: (x1 - x0 + 1) * P, height: (y1 - y0 + 1) * P };
+      g.append(sv('image', { href: `data:image/svg+xml,${encodeURIComponent(art)}`, ...box, preserveAspectRatio: 'xMidYMid meet', class: 'part-drawing' }));
+    }
     // (its number on a DIP's body; above a header's, its pins on its body)
     g.append(sv('text', { x: ((x0 + x1) / 2) * P, y: places.dip ? ((y0 + y1) / 2) * P + 5 : (y0 - 0.75) * P, 'text-anchor': 'middle', class: `part-number${places.dip ? '' : ' above'}`, 'data-no-i18n': 'true' }, M.number ?? ''));
     for (const q of all) {
       const p = M.pins?.find((x) => x.n === q.n);
       // (a DIP's lower row, pin 1's, its numbers and names below it; its upper row's above; a header's below)
       const below = places.dip ? q.dy === y1 : true;
-      const pin = sv('g', { class: `part-pin${q.n === sel && !selBit ? ' sel' : ''}${p ? ` dir-${p.dir}` : ' nc'}`, 'data-pin': String(q.n) },
+      // (while trying it: its level, an input's set, an output's got)
+      const lv = trying && p ? (p.dir === 'in' ? trying.levels[p.name] : p.dir === 'out' ? trying.outs?.[p.name] : null) : null;
+      const pin = sv('g', { class: `part-pin${q.n === sel && !selBit && !trying ? ' sel' : ''}${p ? ` dir-${p.dir}` : ' nc'}${lv ? ` lv-${lv.toLowerCase()}` : ''}`, 'data-pin': String(q.n) },
         sv('circle', { cx: q.dx * P, cy: q.dy * P, r: P * 0.28 }),
         sv('text', { x: q.dx * P, y: q.dy * P + (below ? P * 0.95 : -P * 0.6), 'text-anchor': 'middle', class: 'part-pin-n', 'data-no-i18n': 'true' }, String(q.n)),
         sv('text', { x: q.dx * P, y: q.dy * P + (below ? P * 1.45 : -P * 1.1), 'text-anchor': 'middle', class: 'part-pin-name', 'data-no-i18n': 'true' }, p?.name ?? ''));
@@ -116,8 +144,11 @@ export function mountPartEditor(container, opts = {}) {
     const fp = select(FOOTPRINTS.map((f) => [f, f]), M.footprint, (v) => edit(setFootprint(M, v)), 'part-footprint');
     const family = select([['', '—'], ['ttl', '74LS (TTL)'], ['cmos', '4000 (CMOS)']], M.family ?? '', (v) => edit(setIdentity(M, { family: v })), 'part-family');
     const b = M.behaviour ?? { kind: 'drawn' };
-    const kind = select([['drawn', 'Drawn only'], ['table', 'Truth table']], b.kind, (v) => edit(setBehaviourKind(M, v)), 'part-kind');
+    const kind = select([['drawn', 'Drawn only'], ['table', 'Truth table'], ['fsm', 'State machine'], ['hdl', 'Module of HDL']], b.kind, (v) => edit(setBehaviourKind(M, v)), 'part-kind');
     const behaviour = [field('Behaviour', kind)];
+    // (a state machine's, a module's fields, #6394 phase 4c)
+    if (b.kind === 'fsm') behaviour.push(...fsmFields({ M: () => M, edit, ui: { field, text, select, readOnly }, onBad: (why) => opts.onMessage?.(why) }));
+    if (b.kind === 'hdl') behaviour.push(...hdlFields({ M: () => M, edit, ui: { field, text, select, readOnly } }));
     if (b.kind === 'table') {
       const delay = text(String(b.delay ?? ''), (v) => edit(setDelay(M, Number(v))), 'part-delay');
       behaviour.push(field('Delay (ns)', delay));
@@ -148,9 +179,44 @@ export function mountPartEditor(container, opts = {}) {
     drawCanvas();
     drawProps();
     const c = draftCounts(M);
-    setStatus([{ text: `${c.pins} pin(s) · ${c.inputs} input(s) · ${c.outputs} output(s)${M.behaviour?.kind === 'table' ? ` · ${c.rows} row(s)` : ''}`, cls: 'asm-info' }]);
+    setStatus([{ text: `${c.pins} pin(s) · ${c.inputs} input(s) · ${c.outputs} output(s)${M.behaviour?.kind === 'table' ? ` · ${c.rows} row(s)` : ''}`, cls: 'asm-info' },
+      ...(trying ? [{ text: 'Trying it', cls: 'asm-info part-trying-note' }] : [])]);
+    root.classList.toggle('part-trying', !!trying);
+    deepCheck();
   }
-  function selectPin(n) { sel = n; selBit = null; props.scrollTop = side.scrollTop = 0; render(); }
+  // ---- Try it (#6394 phase 4c): the part run alone, its inputs' levels set by clicks (0 at first), its outputs shown
+  let trying = null;
+  async function toggleTry() {
+    if (trying) { trying = null; render(); return; }
+    const why = check().find((d) => d.severity === 'error');
+    if (why) { opts.onMessage?.(`it cannot be tried: ${why.message}`); return; }
+    const [C, K] = await Promise.all([import('/core/part-check.js'), import('/core/part-package.js')]);
+    let step;
+    try { step = K.partStepper(C.checkPart(M)); } catch (e) { opts.onMessage?.(`it cannot be tried: ${e.message}`); return; }
+    trying = { step, levels: Object.fromEntries((M.pins ?? []).filter((p) => p.dir === 'in').map((p) => [p.name, '0'])) };
+    stepTry();
+  }
+  function stepTry() {
+    try { trying.outs = trying.step(trying.levels); } catch (e) { opts.onMessage?.(`it stopped: ${e.message}`); trying = null; }
+    render();
+  }
+  // ---- the deeper check of a state machine or a module (#6394 phase 4c): compiled, its ports, run within its budget
+  let deep = { key: null, why: null };
+  function deepCheck() {
+    const key = JSON.stringify(M), k = M.behaviour?.kind;
+    if ((k !== 'fsm' && k !== 'hdl') || deep.key === key || draftProblems(M).some((d) => d.severity === 'error')) return;
+    deep = { key, why: null };
+    Promise.all([import('/core/part-check.js'), import('/core/part-package.js')]).then(([C, K]) => {
+      if (deep.key !== key || destroyed) return;
+      deep.why = K.partProblem(C.checkPart(JSON.parse(key)));
+      if (deep.why) opts.onProblems?.(check());
+    });
+  }
+  function selectPin(n) {
+    // (while trying it: an input's level changed)
+    if (trying) { const p = M.pins?.find((x) => x.n === n); if (p?.dir === 'in') { trying.levels[p.name] = trying.levels[p.name] === '1' ? '0' : '1'; stepTry(); } return; }
+    sel = n; selBit = null; props.scrollTop = side.scrollTop = 0; render();
+  }
   function setTool(t) { tool = t; pressTool(tools, t, svg, 'part-adding'); }
   // the tests run (a draft that passes the check: as an import runs them; core/part-package.js loaded then), their
   // outcome shown in the Tests section
@@ -172,7 +238,7 @@ export function mountPartEditor(container, opts = {}) {
     return [q.x / P, q.y / P];
   };
   svg.addEventListener('pointerdown', (e) => {
-    if (readOnly || !svg.firstChild) return;
+    if (readOnly || !svg.firstChild || trying) return;
     if (tool !== 'select') { const r = addBit(M, tool, gridAt(e)); selBit = r.name; props.scrollTop = side.scrollTop = 0; setTool('select'); edit(r.draft); return; }
     const b = e.target.closest?.('[data-bit]');
     if (!b) return;
@@ -192,9 +258,10 @@ export function mountPartEditor(container, opts = {}) {
     g?.setAttribute('transform', `translate(${(b.at[0] - drag.at[0]) * P},${(b.at[1] - drag.at[1]) * P})`);
   });
   svg.addEventListener('pointerup', () => { const d = drag; drag = null; if (d?.moved && d.last) edit(d.last); });
-  const check = () => draftProblems(M);
+  const check = () => { const d = draftProblems(M); return deep.key === JSON.stringify(M) && deep.why ? [...d, { severity: 'error', message: deep.why }] : d; };
   function edit(next) {
     if (readOnly) return;
+    trying = null;   // (an edit ends trying it)
     M = next;
     hist.splice(hi + 1);
     hist.push(JSON.stringify(M));
