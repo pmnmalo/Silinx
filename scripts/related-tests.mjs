@@ -283,6 +283,7 @@ export const REPO_WIDE = [
   'test/url-pathname.test.js',          // 0.3 s: the tests' and research's paths, no file URL's pathname (#3732)
   'test/web-i18n.test.js',              // 1.3 s: web/js's labels translated
   'test/web-markup-interpolations.test.js', // 0.2 s: web/js's markup templates, each value escaped (#3728)
+  'test/web-prefs.test.js',             // 0.3 s: web/js's localStorage keys, each made by prefKey (#1243): a module's new key (#6468)
   'test/workflows-permissions.test.js', // 0.2 s: every workflow's token and install (#479)
   'test/workflows.test.js',             // 0.2 s: every workflow's hardening
 ];
