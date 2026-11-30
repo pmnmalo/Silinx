@@ -579,3 +579,11 @@ th.th-expected { background: var(--expected-bg); }   /* … and the expected out
 .editor-host .xl-editor .cm-bp-gutter .cm-gutterElement:hover::after { content: ''; width: 9px; height: 9px; border-radius: 50%; background: color-mix(in srgb, var(--danger) 35%, transparent); }
 .editor-host .xl-editor .cm-bp-dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: var(--danger); }
 .editor-host .xl-editor .cm-bp-gutter .cm-gutterElement:has(.cm-bp-dot):hover::after { content: none; }
+/* a processor's assembly routine tried (#6577: web/js/try-routine-ui.js): the green Try it panel under the code */
+.try-routine { flex: none; display: flex; flex-direction: column; border-top: 1px solid var(--try-it-line); background: var(--try-it-body); max-height: 40%; min-height: 0; }
+.try-routine-bar { display: flex; align-items: center; gap: 6px; padding: 3px 6px; background: var(--try-it-bar); border-bottom: 1px solid var(--try-it-line); font-size: 12px; }
+.try-routine-title { font-weight: 600; }
+.try-routine-regs { flex: 1 1 160px; min-width: 0; font: 12px ui-monospace, SFMono-Regular, Menlo, monospace; }
+.try-routine-close { margin-left: auto; }
+.try-routine-out { overflow: auto; padding: 4px 8px; font: 12px ui-monospace, SFMono-Regular, Menlo, monospace; white-space: pre-wrap; }
+.try-routine-btn.active { background: var(--try-it-bar); border-color: var(--try-it-line); }

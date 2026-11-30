@@ -8,6 +8,10 @@ import { t } from './i18n.js';   // (read only inside the patterns' functions: n
 export const CONSOLE_PT = {
   // (a processor's breakpoints and Step, #6565: loaded after start-up as this dictionary)
   'One instruction of the stopped processor': 'Uma instrução do processador parado', 'Breakpoint (a click clears it)': 'Ponto de paragem (um clique tira-o)',
+  // (Try it a processor's routine, #6577: web/js/try-routine-ui.js, loaded after start-up as this dictionary)
+  'Call': 'Chamar', 'Close Try it': 'Fechar Experimentar', 'The routine called: one of the program\'s labels': 'A rotina chamada: um dos rótulos do programa',
+  'Its input registers, as name=value': 'Os seus registos de entrada, como nome=valor', 'Call the routine with these registers, until it returns': 'Chamar a rotina com estes registos, até retornar',
+  'Try it: call a routine of this program with its input registers, see what it did': 'Experimentar: chamar uma rotina deste programa com os seus registos de entrada, ver o que fez',
   'No template made: the exercise has problems.': 'Nenhum modelo feito: o exercício tem problemas.',
   'Expected from the Reference fills a vectors test: select one.': 'Esperado da Referência preenche um teste de vetores: selecione um.',
   'Back-annotate Pin Locations: every port already has a LOC in the UCF (nothing to add).': 'Anotar a Localização dos Pinos: todas as portas já têm um LOC no UCF (nada a acrescentar).',
@@ -37,6 +41,14 @@ export const CONSOLE_PT_PATTERNS = [
   // (a processor at a breakpoint, one not kept, #6565)
   [/^(\S+) stopped at (\S+), at (.+?)\.$/, '$1 parado em $2, aos $3.'],
   [/^Breakpoint: (.+)$/, (m, e) => `Ponto de paragem: ${t(e)}`],
+  // (a routine tried, #6577: core/try-routine.js tryLines; web/js/try-routine-ui.js)
+  [/^(\S+) returned after (\d+) cycle\(s\)\.$/, '$1 retornou ao fim de $2 ciclo(s).'],
+  [/^(\S+) did not return within (\d+) cycles: stopped\.$/, '$1 não retornou em $2 ciclos: parado.'],
+  [/^Registers changed: none\.$/, 'Registos alterados: nenhum.'], [/^Registers changed: (.+)$/, 'Registos alterados: $1'],
+  [/^Flags: (.+)$/, 'Flags: $1'],
+  [/^Memory changed: none\.$/, 'Memória alterada: nenhuma.'], [/^Memory changed: (.+)$/, 'Memória alterada: $1'],
+  [/^Pins changed: none\.$/, 'Pinos alterados: nenhum.'], [/^Pins changed: (.+)$/, 'Pinos alterados: $1'],
+  [/^Try it (\S+): (.+)$/, (m, f, l) => `Experimentar ${f}: ${t(l)}`],
   // the project's files and folders (web/js/app.js, design.js, design-remove.js, project.js, storage-offer.js)
   [/^(\S+) saved\.$/, '$1 guardado.'],
   [/^cannot save (.+?): ([\s\S]+)\. Your changes are kept and saved as soon as it is possible again\.$/,

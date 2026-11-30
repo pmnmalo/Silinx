@@ -684,6 +684,15 @@ no row of its shield. One description makes them all (`core/project-nodes.js` `s
 keeps its row, disabled, its tip why. A Board project keeps under its top only Simulation Properties…, Build Plan and
 Connected Boards: its board's own Simulate Node, Emulate Node, Build and Program run the whole project with its bench.
 
+**Try it a processor's routine** (#6577, #6541's phase 3a, `core/try-routine.js`, `web/js/try-routine-ui.js`): the code
+editor of an Arduino's `.asm` or a PIC24's `.s` / `.asm` has **Try it**, the green Try it panel under the code: a routine
+(the program's code labels), its input registers (an AVR's r0..r31, a PIC24's W0..W14), **Call**. The program is
+assembled as it is in the editor and the routine called on the emulated CPU as a CALL from the harness's (its return
+address a branch to itself past the program; an AVR's stack at the RAM's end, a PIC24's at 0x7000), run until it returns
+there or for 1 000 000 cycles: its cycles (the RET's or RETURN's in), the registers it changed, its flags, the data
+memory it changed (its stack's left out; by its `.dseg` / `.bss` label), the board's pins it changed. The MCP's
+`try_routine` (the `system` set) does the same.
+
 **The Simulate task** of a System project (#5581's part 3, `web/js/system-simulate-ui.js`) shows the System's tree in
 place of the test benches:
 

@@ -1,0 +1,172 @@
+// Silinx - Copyright 2026 Pedro Maló - AGPL-3.0-only
+// Try it an assembly routine (#6577, #6541's phase 3a: "does this piece do what I think?"): a processor's assembly
+// program (an AVR's .asm: core/avr-asm.js; a PIC24's .s / .asm: silinx-pic24's assembler) assembled, the routine at one of
+// its labels called on the emulated CPU as a CALL from the harness calls it (its return address the harness's, a branch
+// to itself past the program), its input registers set; run until it returns there, or to a limit of cycles. What it
+// did: its registers and flags after (those it changed), the data memory's bytes it changed (its stack's left out; by
+// their label where one names them), the board's pins it changed, its cycles (the RET's or RETURN's in). The editor's Try
+// it panel (web/js/try-routine-ui.js) and the MCP's try_routine say the same lines. Isomorphic module, no DOM.
+import { mcuBoard } from './system-doc.js';
+
+/** The most cycles a routine runs before the harness stops it (it did not return). */
+export const TRY_CYCLES = 1e6;
+
+const hex = (v, d) => `0x${v.toString(16).toUpperCase().padStart(d, '0')}`;
+
+// an AVR's: its registers r0..r31 and SREG's flags, its RAM, its stack at the RAM's end
+const AVR = {
+  regs: Array.from({ length: 32 }, (_, i) => `r${i}`), max: 0xff, digits: 2, example: 'r24=200 r22=100',
+  flags: ['I', 'T', 'H', 'S', 'V', 'N', 'Z', 'C'],   // (SREG's bits 7..0)
+  ram: [0x100, 0x8ff],
+};
+// a PIC24's: its working registers W0..W14 (W15 the stack's), SR's flags; its stack from 0x7000, its RAM to 0x87FF
+const PIC24 = {
+  regs: Array.from({ length: 15 }, (_, i) => `W${i}`), max: 0xffff, digits: 4, example: 'W0=5 W1=0x1F',
+  flags: ['DC', 'N', 'OV', 'Z', 'C'],   // (SR's bits 8, 3, 2, 1, 0)
+  ram: [0x800, 0x87ff], stack: 0x7000,
+};
+
+/** The routine `label` of the assembly program `source` (`file` its name) of a processor board `board` called with the
+ *  registers `regs` ({ r16: 5 } | { W0: 5 }): { label, cycles, returned, regs: { name: [before, after] }, changed
+ *  (registers), flags: { name: 0 | 1 }, memory: [{ addr, name, before, after }], pins: [{ pin, before, after }], lines }
+ *  or { error }. */
+export async function tryRoutine({ board, source, file = '', label, regs = {}, maxCycles = TRY_CYCLES }) {
+  const b = mcuBoard(board);
+  const cpu = CPUS[b?.arch];
+  if (!cpu) return { error: `a routine is tried on an Arduino's or a PIC24's assembly program (not ${board})` };
+  const r = await cpu.program(source, file);
+  if (r.error) return r;
+  const routines = codeLabels(r);
+  if (!routines.includes(label)) return { error: `no routine '${label}' in ${file || 'the program'} (its labels: ${routines.join(', ') || 'none'})` };
+  const spec = cpu.spec;
+  for (const [k, v] of Object.entries(regs)) {
+    if (!spec.regs.includes(k)) return { error: `${k}: not an input register (${spec.regs[0]}..${spec.regs.at(-1)})` };
+    if (!Number.isInteger(v) || v < 0 || v > spec.max) return { error: `${k}: from 0 to ${spec.max}` };
+  }
+  const run = await cpu.call(r, b, label, regs, maxCycles);
+  return { label, ...run, lines: tryLines(label, run, spec.digits, r.data ?? []) };
+}
+
+// a program's code labels (not its data's), in their addresses' order
+const codeLabels = r => { const data = new Set((r.data ?? []).map(v => v.name)); return Object.keys(r.labels).filter(n => !data.has(n) && r.isCode(n)).sort((a, b) => r.labels[a] - r.labels[b]); };
+
+/** The routines Try it offers in the assembly program `source` of the board `board`: its code labels, or { error }. */
+export async function routinesOf(board, source, file = '') {
+  const cpu = CPUS[mcuBoard(board)?.arch];
+  if (!cpu) return { error: `not an Arduino's or a PIC24's (${board})` };
+  const r = await cpu.program(source, file);
+  return r.error ? r : { routines: codeLabels(r), registers: cpu.spec.regs, example: cpu.spec.example };
+}
+
+/** Input registers as typed ('r24=200, r22=0x64'): { regs } or { error }. */
+export function parseRegisters(text) {
+  const regs = {};
+  for (const part of String(text ?? '').split(/[\s,;]+/).filter(Boolean)) {
+    const m = /^([rRwW]\d{1,2})=(0x[0-9a-f]+|0b[01]+|\d+)$/i.exec(part);
+    if (!m) return { error: `${part}: a register and its value (r24=200, W0=0x1F)` };
+    regs[m[1][0] === 'r' || m[1][0] === 'R' ? `r${m[1].slice(1)}` : `W${m[1].slice(1)}`] = Number(m[2]);
+  }
+  return { regs };
+}
+
+// an AVR's program assembled: its words, its labels, a code label's test
+async function avrProgram(source, file) {
+  const { avrAssemble } = await import('./avr-asm.js');
+  const r = avrAssemble(source, { file });
+  if (r.errors.length) return { error: `${file || 'the program'} does not assemble: ${r.errors.length} error(s), the first: line ${r.errors[0].line}: ${r.errors[0].message}` };
+  // (a code label: its word's address within the program)
+  return { ...r, isCode: n => r.labels[n] < r.words.length };
+}
+
+// a PIC24's program assembled and linked as XC16's linker places it
+async function pic24Program(source, file) {
+  const { assembleProgram } = await import('../packages/silinx-pic24/src/asm.js');
+  const r = assembleProgram(source, { file });
+  if (r.errors.length) return { error: `${file || 'the program'} does not assemble: ${r.errors.length} error(s), the first: line ${r.errors[0].line}: ${r.errors[0].message}` };
+  return { ...r, isCode: n => r.labels[n] < 2 * r.words.length && r.labels[n] >= 0x200 };
+}
+
+// the board's pins' levels now (`level(pin)`; a pin the CPU has no port bit of, a Nano's A6 and A7, left out)
+const levels = (b, level) => Object.fromEntries(b.pins.flatMap(p => { try { return [[p, level(p)]]; } catch { return []; } }));
+const pinChanges = (before, after) => Object.keys(before).filter(p => before[p] !== after[p]).map(p => ({ pin: p, before: before[p], after: after[p] }));
+
+// the routine called on an AVR (avr8js, core/system-sim-avr.js's node: its ports), its return address past the program
+async function callAvr(r, b, label, regs, maxCycles) {
+  const { AvrNode, loadAvr8js } = await import('./system-sim-avr.js');
+  const lib = await loadAvr8js();
+  const halt = r.words.length, words = new Uint16Array(halt + 1);
+  words.set(r.words);
+  words[halt] = 0xcfff;   // (rjmp .: the harness's, where the routine returns)
+  const node = new AvrNode({ board: b.id, firmware: { program: words } });
+  const cpu = node.cpu, d = cpu.data;
+  const sp = AVR.ram[1];
+  // (a CALL's: the return address pushed, its low byte first, at the RAM's end)
+  d[sp] = halt & 0xff; d[sp - 1] = (halt >> 8) & 0xff;
+  cpu.dataView.setUint16(0x5d, sp - 2, true);
+  for (const [k, v] of Object.entries(regs)) d[Number(k.slice(1))] = v;
+  cpu.pc = r.labels[label];
+  const regsBefore = AVR.regs.map((_, i) => d[i]), ram = d.slice(AVR.ram[0], AVR.ram[1] + 1), pins = levels(b, p => node.value(p));
+  const c0 = cpu.cycles;
+  let low = sp - 2;
+  while (cpu.pc !== halt && cpu.cycles - c0 < maxCycles) {
+    lib.avrInstruction(cpu); cpu.tick();
+    low = Math.min(low, cpu.dataView.getUint16(0x5d, true));
+  }
+  const memory = [];
+  for (let a = AVR.ram[0]; a <= AVR.ram[1]; a++) if (a <= low && d[a] !== ram[a - AVR.ram[0]]) memory.push({ addr: a, before: ram[a - AVR.ram[0]], after: d[a] });
+  return {
+    cycles: cpu.cycles - c0, returned: cpu.pc === halt,
+    regs: Object.fromEntries(AVR.regs.map((n, i) => [n, [regsBefore[i], d[i]]])),
+    flags: Object.fromEntries(AVR.flags.map((f, i) => [f, (d[0x5f] >> (7 - i)) & 1])),
+    memory, pins: pinChanges(pins, levels(b, p => node.value(p))),
+  };
+}
+
+// the routine called on a PIC24 (silinx-pic24), its return address past the program
+async function callPic24(r, b, label, regs, maxCycles) {
+  const { Pic24Node } = await import('../packages/silinx-pic24/src/index.js');
+  const halt = 2 * r.words.length;
+  const node = new Pic24Node({ program: [...r.words, 0x37ffff], primaryHz: 8e6 });   // (bra .: the harness's)
+  const cpu = node.cpu, m = cpu.mem;
+  const { Explorer1632 } = await import('../packages/silinx-pic24/src/index.js');
+  const ports = new Explorer1632(node.device) && node.device.ports;
+  m[15] = PIC24.stack; m[0x20 >> 1] = PIC24.ram[1] - 1;   // (W15 its stack, SPLIM its RAM's end)
+  cpu.winit = 0xffff;   // (every W register taken as written: a pointer in one given is the routine's)
+  cpu.push(halt & 0xffff); cpu.push((halt >> 16) & 0x7f);   // (a CALL's: PC<15:0>, then PC<22:16>)
+  for (const [k, v] of Object.entries(regs)) m[Number(k.slice(1))] = v;
+  cpu.pc = r.labels[label];
+  const byte = a => (m[a >> 1] >> ((a & 1) * 8)) & 0xff;
+  const regsBefore = PIC24.regs.map((_, i) => m[i]), ram = [];
+  for (let a = PIC24.ram[0]; a <= PIC24.ram[1]; a++) ram.push(byte(a));
+  const pins = levels(b, p => ports.level(p));
+  const c0 = cpu.cycles;
+  let high = m[15];
+  while (cpu.pc !== halt && cpu.cycles - c0 < maxCycles) { cpu.step(); high = Math.max(high, m[15]); }
+  const memory = [];
+  for (let a = PIC24.ram[0]; a <= PIC24.ram[1]; a++) if (!(a >= PIC24.stack - 4 && a < high) && byte(a) !== ram[a - PIC24.ram[0]]) memory.push({ addr: a, before: ram[a - PIC24.ram[0]], after: byte(a) });
+  const sr = cpu.sr;
+  return {
+    cycles: cpu.cycles - c0, returned: cpu.pc === halt,
+    regs: Object.fromEntries(PIC24.regs.map((n, i) => [n, [regsBefore[i], m[i]]])),
+    flags: { DC: (sr >> 8) & 1, N: (sr >> 3) & 1, OV: (sr >> 2) & 1, Z: (sr >> 1) & 1, C: sr & 1 },
+    memory, pins: pinChanges(pins, levels(b, p => ports.level(p))),
+  };
+}
+
+// a routine's call as the console says it: what it changed (its registers, its flags, its memory by its label, the
+// pins), its cycles; `w` a register's hexadecimal digits; `data` the program's data labels ({ name, addr, size })
+function tryLines(label, run, w, data = []) {
+  const named = a => { const v = data.find(x => a >= x.addr && a < x.addr + x.size); return v ? (v.size > 1 ? `${v.name}+${a - v.addr}` : v.name) : hex(a, 4); };
+  const changed = Object.entries(run.regs).filter(([, [a, b]]) => a !== b);
+  const lv = v => (v == null ? 'z' : String(v));
+  return [
+    run.returned ? `${label} returned after ${run.cycles} cycle(s).` : `${label} did not return within ${run.cycles} cycles: stopped.`,
+    `Registers changed: ${changed.map(([n, [a, b]]) => `${n} ${hex(a, w)} → ${hex(b, w)}`).join(', ') || 'none'}.`,
+    `Flags: ${Object.entries(run.flags).map(([f, v]) => `${f}=${v}`).join(' ')}.`,
+    `Memory changed: ${run.memory.map(x => `${named(x.addr)} ${hex(x.before, 2)} → ${hex(x.after, 2)}`).join(', ') || 'none'}.`,
+    `Pins changed: ${run.pins.map(p => `${p.pin} ${lv(p.before)} → ${lv(p.after)}`).join(', ') || 'none'}.`,
+  ];
+}
+
+// each processor's: its registers' description, its program assembled, the routine called (by its board's architecture)
+const CPUS = { avr: { spec: AVR, program: avrProgram, call: callAvr }, pic24: { spec: PIC24, program: pic24Program, call: callPic24 } };
