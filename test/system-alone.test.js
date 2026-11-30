@@ -159,11 +159,11 @@ test('#5581 a GPIO input held at 0, its link cut: in the engine, the Uno\'s D4 (
 
 test('#5581 the Simulation Properties in silinx.json: the nodes, the run\'s time, the stimulus file; left out at their defaults; refusals', () => {
   const sys = uartAvr(), pj = { name: 'ua' };
-  assert.deepEqual(simulateSettingsOf(pj, sys), { nodes: null, ms: SIMULATE_MS, stimulus: null });
+  assert.deepEqual(simulateSettingsOf(pj, sys), { nodes: null, ms: SIMULATE_MS, stimulus: null, breakpoints: [] });
   assert.equal(SIMULATE_MS, 100);
   const set = withSimulateSettings(pj, sys, { nodes: ['fpga'], ms: 20, stimulus: 'ua.stim.json' }, ['ua.stim.json']);
   assert.deepEqual(set, { name: 'ua', system: { simulate: { nodes: ['fpga'], ms: 20, stimulus: 'ua.stim.json' } } });
-  assert.deepEqual(simulateSettingsOf(set, sys), { nodes: ['fpga'], ms: 20, stimulus: 'ua.stim.json' });
+  assert.deepEqual(simulateSettingsOf(set, sys), { nodes: ['fpga'], ms: 20, stimulus: 'ua.stim.json', breakpoints: [] });
   // (the Emulation Properties kept; only what is given changed; the defaults left out)
   const both = withEmulateNodes(set, sys, ['uno']);
   assert.deepEqual(withSimulateSettings(both, sys, { ms: 100 }).system, { simulate: { nodes: ['fpga'], stimulus: 'ua.stim.json' }, emulate: { nodes: ['uno'] } });
@@ -177,7 +177,7 @@ test('#5581 the Simulation Properties in silinx.json: the nodes, the run\'s time
   no({ stimulus: 'a.json' }, 'a.json: a stimulus file is a .stim.json');
   no({ stimulus: 'b.stim.json' }, 'b.stim.json: no such file in the project');
   // (a node removed since: not run; a time not a number: the default's)
-  assert.deepEqual(simulateSettingsOf({ system: { simulate: { nodes: ['old', 'fpga'], ms: 'x' } } }, sys), { nodes: ['fpga'], ms: 100, stimulus: null });
+  assert.deepEqual(simulateSettingsOf({ system: { simulate: { nodes: ['old', 'fpga'], ms: 'x' } } }, sys), { nodes: ['fpga'], ms: 100, stimulus: null, breakpoints: [] });
 });
 
 test('#6257 a System\'s run time: one check (Simulation Properties\', its dialog\'s, the MCP simulate\'s): more than 0, at most 10 s', () => {

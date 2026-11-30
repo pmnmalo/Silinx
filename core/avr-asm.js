@@ -250,7 +250,7 @@ const INCLUDES = /^"?(m328p?def\.inc|atmega328p?\.inc)"?$/i;
  */
 export function avrAssemble(lines, { file = '' } = {}) {
   const src = Array.isArray(lines) ? lines : String(lines).split(/\r?\n/);
-  const errors = [], warnings = [], where = {}, labels = {}, dataNames = new Set();
+  const errors = [], warnings = [], where = {}, labels = {}, dataNames = new Set(), code = {};
   const at = (list, line, message) => list.push({ file, line, message });
   let flash, eeprom, used, dataEnd = 0;
   for (let pass = 1; pass <= 2; pass++) {
@@ -331,6 +331,7 @@ export function avrAssemble(lines, { file = '' } = {}) {
           fail(`no directive .${d}`);
         }
         const enc = TABLE[lowHead] ?? fail(`no instruction ${head}`);
+        if (pass === 2 && cur === 'cseg') code[line] = seg.cseg;   // (its instruction's address, a breakpoint's, #6565)
         for (const w of enc(c)) put(w);
       } catch (e) { if (pass === 2) at(errors, line, e.message); }
     });
@@ -345,7 +346,7 @@ export function avrAssemble(lines, { file = '' } = {}) {
   // (its data memory's labels, each its bytes to the next one: a Simulate run's variables, #6558)
   const at0 = [...dataNames].map(n => [n, labels[n]]).sort((a, b) => a[1] - b[1]);
   const data = at0.map(([name, addr], i) => ({ name, addr, size: (i + 1 < at0.length ? at0[i + 1][1] : dataEnd) - addr })).filter(v => v.size > 0);
-  return { words, size, eeprom: ee, labels, data, errors, warnings, hex: avrHex(flashRuns(flash)) };
+  return { words, size, eeprom: ee, labels, data, code, errors, warnings, hex: avrHex(flashRuns(flash)) };
 }
 
 /** An error or a warning as the console's line text: 'file:line: message' ('line N: message' with no file). */

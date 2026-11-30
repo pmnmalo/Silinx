@@ -14,6 +14,7 @@
 import { Pic24Node, Explorer1632, EXPLORER_1632, Ports } from '../packages/silinx-pic24/src/index.js';
 import { ContractNode } from './system-contract.js';
 import { mcuBoard } from './system-doc.js';
+import { debugOf } from './system-breaks.js';
 
 const BOARD = 'explorer-1632';
 // the pins the board pulls up: its buttons' (20 kΩ, S3-S6) and its EEPROM's CS (5.1 kΩ), its schematic's
@@ -49,6 +50,11 @@ export class Pic24Board {
     }
     this.pic = node;
     this.vars = firmware?.vars ?? [];   // (its assembly program's variables, #6558: core/program-vars.js)
+    this.onVar = null;
+    // (its breakpoints and its instructions' lines, #6565: core/system-breaks.js; its program run by runProgram)
+    Object.assign(this, debugOf(firmware));
+    const plain = this.pic.runTo.bind(this.pic);
+    this.pic.runTo = t => (this.onVar || this.breaks.size || this.stepping || this.halted ? this.runProgram(t) : plain(t));
     this.explorer = new Explorer1632(node.device);
     this.inputs = [...b.pins];
     this.outputs = [...b.pins];
@@ -71,18 +77,35 @@ export class Pic24Board {
   varValue(v) { const m = this.pic.cpu.mem; let x = 0; for (let k = v.size - 1; k >= 0; k--) { const a = v.addr + k; x = x * 256 + ((m[a >> 1] >> ((a & 1) * 8)) & 0xff); } return x; }
 
   /** Its variables' changes from now on (a Simulate run's waves, #6558): `on(name, t, value)` each, from its value now;
-   *  the program then run instruction by instruction, each checked after it. */
+   *  the program then run instruction by instruction, each checked after it (runProgram). */
   watchVars(on) {
-    const last = this.vars.map(v => this.varValue(v)), mcu = this.pic.mcu;
-    this.vars.forEach((v, i) => on(v.name, this.now, last[i]));
-    if (!this.vars.length) return;
-    this.pic.runTo = t => {
-      while (mcu.time < t) {
-        mcu.cpu.step();
-        for (let i = 0; i < this.vars.length; i++) { const x = this.varValue(this.vars[i]); if (x !== last[i]) { last[i] = x; on(this.vars[i].name, mcu.time, x); } }
-      }
-    };
+    this.varLast = this.vars.map(v => this.varValue(v));
+    this.vars.forEach((v, i) => on(v.name, this.now, this.varLast[i]));
+    if (this.vars.length) this.onVar = on;
   }
+
+  // the program run instruction by instruction to t: its variables checked after each (#6558), a breakpoint before one
+  // (#6565), a step after one; stopped, it waits (it catches up once resumed)
+  runProgram(t) {
+    const mcu = this.pic.mcu;
+    if (this.halted) return;
+    while (mcu.time < t) {
+      if (!this.skip && this.breaks.has(mcu.cpu.pc)) { this.halt(this.breaks.get(mcu.cpu.pc)); return; }
+      this.skip = false;
+      mcu.cpu.step();
+      if (this.onVar) for (let i = 0; i < this.vars.length; i++) { const x = this.varValue(this.vars[i]); if (x !== this.varLast[i]) { this.varLast[i] = x; this.onVar(this.vars[i].name, mcu.time, x); } }
+      if (this.stepping) { this.stepping = false; this.halt(this.lineOf.get(mcu.cpu.pc) ?? {}); return; }
+    }
+  }
+
+  // stopped before the instruction at PC (`where`: its file and line, when known)
+  halt(where) { this.halted = true; this.hit = { pc: this.pic.cpu.pc, t: this.pic.mcu.time, ...where }; }
+
+  /** The stop since the last call ({ pc, t (ps), file, line }), or null: the scheduler's (core/system-sim.js). */
+  takeBreak() { const h = this.hit; this.hit = null; return h; }
+
+  /** Run again after a stop: on (its breakpoint passed), or one instruction then stopped again (`step`). */
+  resume({ step = false } = {}) { this.halted = false; this.skip = true; this.stepping = !!step; }
 
   /** Its registers now (#6558: Simulate's when the run stops): W0..W15, SR, PC. */
   registers() {
@@ -93,6 +116,7 @@ export class Pic24Board {
 
   run(t1, inputEvents = []) {
     if (this.finished) return { outputs: [], t: Math.max(t1, this.pic.time) };
+    // (stopped at a breakpoint before t1, #6565: its time the program's, behind t1, its changes at their own times)
     return this.pic.run(t1, inputEvents);
   }
 

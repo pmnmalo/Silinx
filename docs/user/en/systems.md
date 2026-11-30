@@ -119,8 +119,11 @@ clock, the Arduino's firmware run by avr8js at 16 MHz, everything in a Web Worke
   are there each once, as they are on the board (what the program drives, else what reaches the pin: a button, a link,
   the stimulus), its unlinked pins too, those its program drove (an Arduino alone shows its LED's D13). An assembly program's
   named data (`.dseg` labels on an Arduino, `.bss` ones on the PIC24) are there too, under the processor's `vars`;
-- **the registers** of each processor when the run stops (Pause, or the end of Run 100 ms): an Arduino's r0..r31, SREG,
-  SP and PC, a PIC24's W0..W15, SR and PC, in hexadecimal.
+- **the registers** of each processor when the run stops (Pause, the end of Run 100 ms, or a breakpoint): an Arduino's
+  r0..r31, SREG, SP and PC, a PIC24's W0..W15, SR and PC, in hexadecimal;
+- **breakpoints**: in an Arduino's or a PIC24's assembly program, a click left of a line's number sets a breakpoint (a
+  red dot; a second click clears it). The run stops before that line's instruction, the console says where and when (a
+  click there opens the line), the registers show; **Step** runs one instruction, **Run** goes on to the next stop.
 
 The nodes' warnings (an AVR's byte lost, a framing error) are in the console. The AI assistant does the same with the
 MCP server's `edit_system`, `check_system` and `simulate` (a System project's System; its waves written to

@@ -248,7 +248,7 @@ function cursorStatus(path, lang, cpu) {
   return { el: st.el, syntax, show: (p, n = 1, indent = 2) => st.set([{ text: `Ln ${p.line + 1}, Col ${p.ch + 1}`, cls: 'pos' }, n > 1 ? `${n} selections` : '', indentText(indent), name]) };
 }
 
-export function createEditor(container, { text = '', lang = 'verilog', path = '', cpu = null, readOnly = false, check = null, project = () => null, onChange, onSave, onGotoDefinition, onCursor, onRename, onFix } = {}) {
+export function createEditor(container, { text = '', lang = 'verilog', path = '', cpu = null, readOnly = false, check = null, project = () => null, breakpoints = false, onChange, onSave, onGotoDefinition, onCursor, onRename, onFix } = {}) {
   // (onChange({ user }): user says whether the change was the user's own in the editor, #534)
   let parsed = { units: [], errors: [] }, syms = new Map(), parsedDoc = null;   // (parsedDoc: the text parsed)
   let externalDiags = [], runDiags = [];   // (runDiags: the console's, its runs', #6465)
@@ -337,7 +337,7 @@ export function createEditor(container, { text = '', lang = 'verilog', path = ''
   ];
 
   const lints = status.syntax !== 'text';   // (every language's: the compilers' messages on their lines, #6465)
-  const phrasing = new Compartment(), readOnliness = new Compartment();
+  const phrasing = new Compartment(), readOnliness = new Compartment(), breaking = new Compartment();
   view = new EditorView({
     parent: container,
     state: EditorState.create({
@@ -345,7 +345,7 @@ export function createEditor(container, { text = '', lang = 'verilog', path = ''
       extensions: [
         // (the tooltips are the editor's own, below: they stay while the pointer is on them, for their fixes)
         lints ? [linter(() => lintAnnotations(), { delay: 400, tooltipFilter: () => [] }), lintGutter({ tooltipFilter: () => [] })] : [],
-        lineNumbers(), foldGutter(), indentFold, highlightActiveLineGutter(),
+        breaking.of([]), lineNumbers(), foldGutter(), indentFold, highlightActiveLineGutter(),
         history(), drawSelection(), highlightActiveLine(), bracketMatching(), closeBrackets(),
         highlightSelectionMatches({ wholeWords: true }), search({ top: true }), flashField, pathField, peersField, peerSelField,
         highlightingOf(status.syntax, lang, text.length), typingOf(lang), syntaxHighlighting(highlighter), EditorView.editorAttributes.of({ class: 'xl-editor' }), EditorView.contentAttributes.of({ 'aria-label': `${path.split('/').pop() || t('Text')}, ${t(editorLangName(status.syntax))}` }),
@@ -369,6 +369,8 @@ export function createEditor(container, { text = '', lang = 'verilog', path = ''
   let changeTimer = null;
   let cleanDoc = view.state.doc;
   reparse(); viewSettings.attach(view); showPos();
+  // (a processor's assembly program's breakpoints, its gutter loaded on first use, #6565: web/js/editor-breakpoints.js)
+  if (breakpoints) import('./editor-breakpoints.js').then(m => view.dispatch({ effects: breaking.reconfigure(m.breakpointGutter(path)) }));
   // another language: the editor's own texts, and the help of the lint messages
   const offLang = onLanguageChange(() => { view.dispatch({ effects: phrasing.reconfigure(EditorState.phrases.of(phrases())) }); lintNow(); });
 

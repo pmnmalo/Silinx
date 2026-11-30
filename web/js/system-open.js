@@ -50,7 +50,7 @@ function projectModules(sys) {
 // the System made ready to run (core/system-run.js systemInputs): its FPGA nodes' modules compiled by Yosys (the Board
 // Emulator's: the page's workers, the browser edition's own), its firmware read (a .hex's text, an .elf's bytes, #5198:
 // as the MCP's simulate of a System); then run in its Web Worker (system-remote.js), where the compiled engine may make its code
-export async function prepareHere(sys, { emulate = false, stimulus = null, models = null } = {}) {
+export async function prepareHere(sys, { emulate = false, stimulus = null, models = null, breakpoints = [] } = {}) {
   sys = nodePinsHere(sys).system;   // (each FPGA node's pins its constraints file's, #5581)
   const lib = designState.lib;
   if (!lib) return { error: 'the project does not compile: Check Syntax says why' };
@@ -69,6 +69,7 @@ export async function prepareHere(sys, { emulate = false, stimulus = null, model
     circuit: p => designState.viewTexts?.[p] ?? api.readFile(S.project.name, p),   // (a circuit node's, #5215)
     nodeFiles: id => (filesState.fileTree || []).filter(f => relInNode(f, id) != null),   // (a CircuitPython node's drive's, #5697)
     regmap: m => regmapFor(designState.viewTexts, designs[m] ? hierModules(designs[m].top) : [m]),   // (a module made from a register map, or one instancing it: its accesses, #5288)
+    breakpoints,   // (a Simulate run's: its processors' programs', #6565)
   });
   if (inputs.error) return inputs;
   sys = inputs.system;   // (its benches' cables among its links, #6328)
@@ -91,7 +92,7 @@ export function mountSimulation(host, o) {
       if (c.error) return c;
       for (const w of c.warnings) uiLog(`WARNING: ${name()}: ${w}`, 'warn');
       const st = await stimulusHere(settings().stimulus);
-      return st.error ? st : prepareHere(s, { stimulus: st.stimulus });
+      return st.error ? st : prepareHere(s, { stimulus: st.stimulus, breakpoints: settings().breakpoints });
     },
     onMessage: (text, level) => uiLog(text, level), openWaves: openSystemWaves });   // (in the interface's language, #6274)
 }

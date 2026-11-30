@@ -40,6 +40,8 @@ import { NodeEngine, engineOf } from './system-contract.js';
 export const WIDE = 100e6;
 /** A wire's fine quantum by default (ps): 1 µs. */
 export const FINE = 1e6;
+// the longest window while a processor has breakpoints (ps: 1 µs, #6565): how far past a stop the system's time goes
+const BREAK_WINDOW = 1e6;
 /** A UART link's fine quantum: a sixteenth of its bit. */
 export const UART_DIV = 16;
 
@@ -85,6 +87,7 @@ export class SystemSim {
     this.events = [];            // the system's own: { t, fn }
     this.log = [];
     this.finished = null;
+    this.stopped = null;   // (a processor stopped at a breakpoint or a step, #6565: { node, pc, t, file, line })
     this.started = false;
     this.stats = { windows: 0, changes: 0, late: 0 };
   }
@@ -250,6 +253,9 @@ export class SystemSim {
       const e = a.nextEventTime();
       if (e > this.now) end = Math.min(end, e);
       if (a.lookahead >= 1) end = Math.min(end, this.now + a.lookahead);   // (a node's own lookahead, the contract's)
+      // (a processor with breakpoints, or a step to take, #6565: narrow windows, so that a stop ends the run soon after it)
+      const g = engineOf(a);
+      if (g?.breaks?.size || g?.stepping) end = Math.min(end, this.now + BREAK_WINDOW);
     }
     return end;
   }
@@ -277,7 +283,7 @@ export class SystemSim {
   *windows(until) {
     if (typeof until !== 'number' || Number.isNaN(until)) throw new Error('run(until): a time in ps');
     if (!this.started) this.start();
-    while (!this.finished) {
+    while (!this.finished && !this.stopped) {
       this.due();
       if (this.now >= until) break;
       const end = this.windowEnd(until);
@@ -287,9 +293,20 @@ export class SystemSim {
       for (const [name, a] of this.nodes) {
         for (const m of a.messages()) this.log.push({ node: name, ...m });
         if (a.finished && !this.finished) this.finished = { node: name, why: a.finished };
+        // (a processor stopped at a breakpoint or after a step, #6565: the run ends with this window)
+        const hit = engineOf(a).takeBreak?.();
+        if (hit && !this.stopped) this.stopped = { node: name, ...hit };
       }
     }
-    return { now: this.now, finished: this.finished };
+    return { now: this.now, finished: this.finished, ...(this.stopped ? { stopped: this.stopped } : {}) };
+  }
+
+  /** The run on again after a stop (#6565): the stopped processor on, or one instruction of it then stopped again
+   *  (`step`). */
+  resume({ step = false } = {}) {
+    const s = this.stopped;
+    this.stopped = null;
+    if (s) engineOf(this.nodes.get(s.node))?.resume?.({ step });
   }
 
   /** The messages of a kind (warning, error…) the nodes said, as 'node: text'. */
