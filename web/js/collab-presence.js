@@ -42,12 +42,18 @@ export function renderPresence({ label = '', me = null, peers = [], mode = null 
   shown = { label, mode, all: [...(me ? [me] : []), ...peers].sort((a, b) => (a.role === 'owner' ? -1 : b.role === 'owner' ? 1 : 0)) };
   dispatchEvent(new CustomEvent('silinx:collab-presence'));   // (the Collaboration tab's Live box drawn again, #4215)
   if (!collab.role) { box?.remove(); box = null; return; }
-  if (!box) box = h('div', { class: 'collab-presence', role: 'group', 'aria-label': 'Shared project' });
+  // (its badges and its button made once, updated in place: a button made again at each change of who is in lost the
+  // click whose press and release fell on two of them, #6443; its menu the participants as they are when it is clicked)
+  if (!box) {
+    box = h('div', { class: 'collab-presence', role: 'group', 'aria-label': 'Shared project' });
+    const btn = h('button', { class: 'tb-btn collab-btn', title: 'Shared project: who is in it, and its commands', 'aria-haspopup': 'menu' });
+    btn.addEventListener('click', () => { const r = btn.getBoundingClientRect(); menu = popupMenu(menuItems(shown.all), r.left, r.bottom + 2); });
+    box.append(h('span', { class: 'collab-badges' }), btn);
+  }
   place();
-  const { all } = shown;
-  const btn = h('button', { class: 'tb-btn collab-btn', title: 'Shared project: who is in it, and its commands', 'aria-haspopup': 'menu' }, label);
-  btn.addEventListener('click', () => { const r = btn.getBoundingClientRect(); menu = popupMenu(menuItems(all), r.left, r.bottom + 2); });
-  box.replaceChildren(h('span', { class: 'collab-badges' }, ...all.map(badge)), btn);
+  const [badges, btn] = box.children;
+  badges.replaceChildren(...shown.all.map(badge));
+  if (btn.dataset.label !== label) { btn.dataset.label = label; btn.replaceChildren(label); }
   redrawSwitches();
 }
 

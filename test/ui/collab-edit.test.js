@@ -74,6 +74,14 @@ uiTest('#3182 an editor edits a text file live with the owner: the same text on 
     await ep.waitFor(() => window.SilinxApp.S.fileTree.includes('src/pass2.vhd'), [], { what: 'the renamed file at the editor\'s' });
     // the owner's presence, in Portuguese: the editor's Viewer | Editor (#4849), Show Sharing Link… (#4851) among its (no Add a User…, #5868)
     // commands (no role command: the Collaboration tab's Viewer | Editor, #4646)
+    // (#6443: the button kept as the presence is drawn again, its label and its menu as they are: a click whose press and
+    // release fell on two buttons opened nothing)
+    assert.ok(await page.eval(async () => {
+      const before = document.querySelector('.collab-presence .collab-btn');
+      const m = await import('/js/collab-presence.js'), p = m.presence();
+      m.renderPresence({ label: p.label, me: p.all.find((x) => x.me), peers: p.all.filter((x) => !x.me), mode: p.mode });
+      return document.querySelector('.collab-presence .collab-btn') === before && before.textContent === p.label && document.querySelectorAll('.collab-presence .collab-badge').length === p.all.length;
+    }), 'the same button, its label, a badge per participant');
     await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
     await page.click('.collab-presence .collab-btn');
     await page.waitForSelector('body > .menu-popup');
