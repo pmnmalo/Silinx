@@ -39,9 +39,10 @@ test('#5932 assembled: its lines, its words; the watchdog left on warned; errors
   const prog = { main: 'pic/blink.s', hex: 'pic/blink.hex' };
   const ok = assemblePic24Node(NODE, prog, XC16(['loop: bra loop']));
   assert.deepEqual([ok.ok, ok.errors, ok.warnings], [true, 0, 0]);   // no warnings
-  assert.deepEqual(ok.lines, ['System node pic: its program pic/blink.s for the PIC24FJ1024GB610 (Explorer 16/32), by silinx-pic24\'s assembler.', `System node pic: its firmware pic/blink.hex, ${ok.words} program word(s).`]);
+  assert.deepEqual(ok.lines, ['System node pic: its program pic/blink.s for the PIC24FJ1024GB610 (Explorer 16/32), by silinx-pic24\'s assembler.', `System node pic: its firmware pic/blink.hex, ${ok.words} program word(s).`,
+    'Memory of System node pic (PIC24FJ1024GB610, Explorer 16/32):', `  Flash: ${ok.words} of 352256 program words (0%)`, '  RAM: not known (32768 bytes): an assembly program\'s is what it uses at run time']);
   const wd = assemblePic24Node(NODE, prog, XC16(['loop: bra loop']).replace('    config __FWDT, FWDTEN_OFF\n', ''));
-  assert.deepEqual(wd.lines.slice(1, -1), ['WARNING: pic/blink.s: the watchdog is on (its configuration word erased): it resets a program that does not clear it (config __FWDT, FWDTEN_OFF turns it off)']);
+  assert.deepEqual(wd.lines.slice(1, -4), ['WARNING: pic/blink.s: the watchdog is on (its configuration word erased): it resets a program that does not clear it (config __FWDT, FWDTEN_OFF turns it off)']);
   const bad = assemblePic24Node(NODE, prog, XC16(['frob w0', 'loop: bra loop', '__T1Interrupt: retfie']));
   assert.equal(bad.ok, false);
   assert.deepEqual(bad.lines.slice(1), ['ERROR: pic/blink.s:6: no instruction FROB: frob w0', 'WARNING: pic/blink.s:8: __T1Interrupt is not .global: XC16\'s linker would leave its vector to __DefaultInterrupt']);
@@ -56,7 +57,8 @@ test('#5932 on the server, no XC16 anywhere: the example\'s program assembled to
   const j = await waitJob(jobs, (await startFirmwareCompile(name, { node: 'pic' })).id);
   assert.equal(j.status, 'ok', j.lines.join('\n'));
   const words = assemblePic24Node(NODE, { main: 'pic/lcd_uart.asm', hex: 'pic/lcd_uart.hex' }, fs.readFileSync(path.join(ROOT, 'examples/uart-fpga-pic24/pic/lcd_uart.asm'), 'utf8')).words;
-  assert.deepEqual(j.lines, ['System node pic: its program pic/lcd_uart.asm for the PIC24FJ1024GB610 (Explorer 16/32), by silinx-pic24\'s assembler.', `System node pic: its firmware pic/lcd_uart.hex, ${words} program word(s).`]);
+  assert.deepEqual(j.lines, ['System node pic: its program pic/lcd_uart.asm for the PIC24FJ1024GB610 (Explorer 16/32), by silinx-pic24\'s assembler.', `System node pic: its firmware pic/lcd_uart.hex, ${words} program word(s).`,
+    'Memory of System node pic (PIC24FJ1024GB610, Explorer 16/32):', `  Flash: ${words} of 352256 program words (0%)`, '  RAM: not known (32768 bytes): an assembly program\'s is what it uses at run time']);
   assert.equal(hexOf(name, 'pic/lcd_uart.hex'), shipped, 'the example\'s .hex, byte for byte');
   // (the plan: up to date once built)
   const c = await tool('check_system').run({ project: name, file: 'uart_fpga_pic24.sys.json' });
@@ -75,7 +77,7 @@ test('#5932 on the server, no XC16 anywhere: the example\'s program assembled to
   assert.ok(b.lines.includes('System node pic: built, pic/lcd_uart.hex.'), b.lines.join('\n'));
   // (toolchain_info: built in)
   const t = await tool('toolchain_info').run({});
-  assert.ok(t.text.split('\n').includes('PIC24 assembly (Compile Firmware of a .s / .asm): available: silinx-pic24\'s assembler, built in.'), t.text);
+  assert.ok(t.text.split('\n').includes('PIC24 assembly (Build of a .s / .asm): available: silinx-pic24\'s assembler, built in.'), t.text);
   assert.deepEqual(t.data.pic24Asm, { available: true, builtin: true });
 });
 

@@ -30,6 +30,8 @@ import { pic24PlanSources } from '../core/system-plan.js';
 import { syncNodeMain } from '../core/node-main-sync.js';
 import { nodePic24Assembly, assemblePic24Node } from '../core/pic24-asm-node.js';
 import { baseLang } from '../core/system-layout.js';
+import { firmwareMemory, memoryLines, xc16Ram } from '../core/mcu-memory.js';
+import { writeMemoryReport } from './mcu-memory.js';
 
 /** Where XC16's installers put it: <folder>/<version>/bin. */
 const XC16_DIRS = ['/Applications/microchip/xc16', '/opt/microchip/xc16'];
@@ -125,6 +127,7 @@ async function assembleOne(job, name, node, asm, files) {
   await fs.rm(dir, { recursive: true, force: true });
   await fs.mkdir(dir, { recursive: true });
   await writeBuildRecord(name, node, record);
+  await writeMemoryReport(name, r.memory);
   return { node: node.id, hex: asm.hex, size: r.words, warnings: r.warnings, set: !node.firmware };
 }
 
@@ -187,5 +190,10 @@ export async function xc16Build(job, name, node, files, tool) {
   await P.writeFile(name, prog.hex, hex);
   await writeBuildRecord(name, node, record);
   job.log(`System node ${node.id}: its firmware ${prog.hex}, ${words} program word(s).`);
-  return { node: node.id, hex: prog.hex, size: words, warnings: warnings.length, set: !node.firmware };
+  // (its memory report: its program words, and the data memory its linker's map says, #6542)
+  const map = await fs.readFile(path.join(root, 'out', `${node.id}.map`), 'utf8').catch(() => '');
+  const memory = firmwareMemory(node, { flash: words, ram: xc16Ram(map) });
+  for (const l of memoryLines(memory)) job.log(l);
+  await writeMemoryReport(name, memory);
+  return { node: node.id, hex: prog.hex, size: words, warnings: warnings.length + memory.warnings.length, set: !node.firmware };
 }

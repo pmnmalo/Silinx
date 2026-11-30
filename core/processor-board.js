@@ -2,7 +2,7 @@
 // A Board project for a processor board alone (roadmap #5753, its phase 3 #5756): an Arduino (Uno, Nano), the Explorer
 // 16/32 (PIC24), a Raspberry Pi Pico (W) or an ESP32, its firmware built, emulated and programmed as a System's node is
 // (core/system-*.js), with nothing else in the project. Kept as a System of that one microcontroller node (its System
-// document, `<project>.sys.json`, the machinery's: Compile Firmware, Emulate Node, Program Node, the MCP's simulate) with
+// document, `<project>.sys.json`, the machinery's: Implement's Build and Program, Emulate Node, the MCP's simulate) with
 // its board named in silinx.json's `board`, which no other System project has (theirs is null): that makes it a Board
 // project (core/project-mode.js modeOf), its Design pane's top row the board (web/js/design-system.js), no System row.
 // It starts with a firmware that blinks the board's LED (the PIC24 none: no compiler for it here; its .hex is MPLAB X's).
@@ -36,7 +36,7 @@ export const processorNodeId = id => NODE_ID[id] ?? 'mcu';
 
 // the starters: an AVR's LED L (D13, PB5) toggled every quarter second, assembled (its .hex the .asm's, as avra makes it)
 const AVR_ASM = `; blink.asm: the starter firmware of an Arduino's project (an ATmega328P at 16 MHz): its LED L (D13, PB5) on and
-; off about every quarter second. Its .hex is made from it (avra blink.asm), or write a sketch and Compile Firmware.
+; off about every quarter second. Its .hex is made from it (avra blink.asm), or write a sketch and Build it.
     ldi r16, 0x20          ; DDRB: D13 an output
     out 0x04, r16
     ldi r18, 0
@@ -110,7 +110,7 @@ export function processorProject(pj, board, { runtime = null } = {}) {
 }
 
 /** What a new processor board's project is, said (New Project's console line, the MCP's new_project's text). */
-export const processorProjectText = (name, board, firmware) => `Board project '${name}' made for the ${mcuBoard(board).name}: ${firmware ? `its firmware ${firmware}, which blinks its LED` : `no firmware yet: its row's Add Source makes its program in ${processorNodeId(board)}/ (its main.c, XC16's starter), and Compile Firmware its .hex (the MCP's new_source and run_process firmware)`}.`;
+export const processorProjectText = (name, board, firmware) => `Board project '${name}' made for the ${mcuBoard(board).name}: ${firmware ? `its firmware ${firmware}, which blinks its LED` : `no firmware yet: its row's Add Source makes its program in ${processorNodeId(board)}/ (its main.c, XC16's starter), and Implement's Build its .hex (the MCP's new_source and run_process firmware)`}.`;
 
 /**
  * A processor board's example (#5874: core/examples.js PROCESSOR_EXAMPLES), its project `pj` (its silinx.json) and its

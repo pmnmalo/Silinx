@@ -1,10 +1,11 @@
 // A System's Arduino node's firmware compiled, from the interface (#5503, roadmap #4695's phase 5), a PIC24's (XC16,
-// #5482): its node's row's Compile Firmware, the local server's job (server/avr-compile.js: Silinx's avr-gcc or the
+// #5482), a Python node's program checked (#6542): its node's Implement's Build, the local server's job (server/avr-compile.js: Silinx's avr-gcc or the
 // arduino-cli config.json names; server/xc16-compile.js, XC16: POST /projects/:p/firmware with
 // { node }), its errors and warnings in the console as a run of its own, by file and line; its .hex in the node's folder,
 // the node's firmware, which Emulate System runs. The browser edition builds an Arduino's program itself: its .asm by
 // Silinx's AVR assembler (#5933), its sketch by Arduino's avr-gcc in WebAssembly (#5934), as the server does; a PIC24's C
-// it cannot: it says so.
+// it cannot: it says so; a Python node's it checks itself (core/python-build.js). A build says its memory report
+// (core/mcu-memory.js, #6542), in the console and in build/nodes/<id>/memory.txt (View Memory Report's).
 import { S, findDoc, closeDoc, activateDoc } from './app.js';
 import { api, followJob } from './api.js';
 import { logError, startRun } from './console.js';
@@ -19,6 +20,8 @@ import { assembleNode, nodeAssembly, nodeSketch } from '/core/avr-compile.js';
 import { buildNodeSketch } from '/core/avr-sketch-build.js';
 import { nodePic24Assembly } from '/core/pic24-asm-program.js';   // (its assembler loaded on first use, #6302)
 import { isPic24 } from '/core/xc16-compile.js';
+import { buildPythonNode, isPythonNode } from '/core/python-build.js';
+import { firmwareMemory, memoryReportPath, memoryReportText, withMemory } from '/core/mcu-memory.js';
 import { browserAvrGcc } from './avr-gcc-browser.js';
 import { filesState } from './state-files.js';
 
@@ -27,7 +30,7 @@ const cls = line => (/^ERROR/.test(line) ? 'err' : /^WARNING/.test(line) ? 'warn
 /** The firmware of the node `node` (its id, its board `board`) compiled, its System document `file`; whether it ended
  *  well. One run at a time, as an implementation. */
 export async function runNodeFirmware(node, file, board = null) {
-  const name = 'Compile Firmware';
+  const name = 'Build';
   if (procState.busy) { logError('A process is already running (use Stop to cancel it)'); return false; }
   if (api.standalone) {
     // (an Arduino's assembly program assembled here, #5933: Silinx's AVR assembler, as the local server does)
@@ -44,7 +47,7 @@ export async function runNodeFirmware(node, file, board = null) {
   // (the sketch as the editor shows it: saved first)
   if (!await saveAll()) return false;
   procState.busy = true;
-  const what = `${name} (System node ${node})`;
+  const what = `${name} (System node ${node})`;   // (Implement's Build, #6542: Compile Firmware before)
   const R = startRun({ process: what, source: 'impl' });
   let ok = false;
   try {
@@ -68,12 +71,14 @@ export async function runNodeFirmware(node, file, board = null) {
 }
 
 // the node `id` of the System `file` and its program in the browser edition: { node, sys, asm } (its .asm, #5933) or
-// { node, sys, sketch } (its sketch, #5934), { node, sys, pic } (a PIC24's assembly, #5932), { error }, or null (none)
+// { node, sys, sketch } (its sketch, #5934), { node, sys, pic } (a PIC24's assembly, #5932), { node, sys, py } (a Python
+// node's, #6542: the project's files), { error }, or null (none)
 async function browserProgram(id, file) {
   const sys = readSystem(await api.readFile(S.project.name, file).catch(() => ''), { path: file, project: S.project.name }).system;
   const node = sys?.nodes?.find(n => n.id === id);
   if (!node) return null;
   const files = filesState.diskTree || [];
+  if (isPythonNode(node)) return { node, sys, py: files };   // (its program checked here, #6542)
   if (isPic24(node)) {
     const pic = nodePic24Assembly(node, files);
     return pic?.error ? { error: pic.error } : pic ? { node, sys, pic } : null;
@@ -84,29 +89,53 @@ async function browserProgram(id, file) {
   return sketch.error ? null : { node, sys, sketch };
 }
 
+// an AVR's assembly program's result with its memory report (#6542)
+const assembledWithMemory = (node, r) => (r.ok ? withMemory(r, firmwareMemory(node, { flash: r.size, assembly: true })) : r);
+
 // the program built in the page (core/avr-compile.js assembleNode, core/avr-sketch-build.js buildNodeSketch: the local
 // server's too): a run of the console, its .hex written, the node's firmware set when it had none
-async function buildHere({ node, sys, asm, sketch, pic }, file) {
+async function buildHere({ node, sys, asm, sketch, pic, py }, file) {
   if (procState.busy) { logError('A process is already running (use Stop to cancel it)'); return false; }
   if (!await saveAll()) return false;
-  const what = `Compile Firmware (System node ${node.id})`;
+  const what = `Build (System node ${node.id})`;
+  if (py) return checkHere(node, py, what);
   const R = startRun({ process: what, source: 'impl' });
   procState.busy = true;
   try {
     const read = f => api.readFile(S.project.name, f);
     const r = pic ? (await import('/core/pic24-asm-node.js')).assemblePic24Node(node, pic, await read(pic.main))
-      : asm ? assembleNode(node, asm, await read(asm.main))
+      : asm ? assembledWithMemory(node, assembleNode(node, asm, await read(asm.main)))
         : await buildNodeSketch(browserAvrGcc({ log: l => R.log(l) }), node, sketch, read);
     const hex = (pic || asm || sketch).hex;
     for (const l of r.lines) R.log(l, cls(l));
     if (!r.ok) { R.log(`ERROR: System node ${node.id}: ${r.error}`, 'err'); R.log(`\nProcess failed: the System node(s) ${node.id} failed`, 'err', { diag: true }); return false; }
     await api.writeFile(S.project.name, hex, r.hex);
+    await api.writeFile(S.project.name, memoryReportPath(node.id), memoryReportText(r.memory));
     if (!node.firmware) {
       const c = changeNode(sys, node.id, { firmware: hex });
       if (!c.error) { await api.writeFile(S.project.name, file, systemFileText(file, c.system, await api.readFile(S.project.name, file).catch(() => ''))); R.log(`System node ${node.id}: its firmware set to ${hex} in ${file}.`); }
     }
     R.log(`\nProcess "${what}" completed successfully`, 'ok');
     await refreshSystem(file);
+    return true;
+  } catch (e) {
+    R.log(`Process "${what}" failed: ${e.message}`, 'err');
+    return false;
+  } finally { procState.busy = false; }
+}
+
+// a Python node's Build in the page (core/python-build.js, as the local server's): its .py checked by MicroPython's
+// compiler (when this page has it), its files measured; a run of the console, its memory report written
+async function checkHere(node, files, what) {
+  const R = startRun({ process: what, source: 'impl' });
+  procState.busy = true;
+  try {
+    const { checkPython } = await import('/core/py-check.js');
+    const r = await buildPythonNode(node, files, f => api.readFile(S.project.name, f), (t, f) => checkPython(t, f).catch(() => null));
+    for (const l of r.lines) R.log(l, cls(l));
+    if (!r.ok) { R.log(`ERROR: System node ${node.id}: ${r.error}`, 'err'); R.log(`\nProcess failed: the System node(s) ${node.id} failed`, 'err', { diag: true }); return false; }
+    await api.writeFile(S.project.name, memoryReportPath(node.id), memoryReportText(r.memory));
+    R.log(`\nProcess "${what}" completed successfully`, 'ok');
     return true;
   } catch (e) {
     R.log(`Process "${what}" failed: ${e.message}`, 'err');

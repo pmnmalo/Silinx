@@ -37,7 +37,7 @@ test('#6127 check_syntax of a PIC24\'s C with <xc.h>: XC16\'s C, no error, no wa
   await ok('write_file', { project: 'pic', path: 'pic/bad.c', text: '#include <dsp.h>\nint main(void) { while (1) { }\n' });
   const b = await ok('check_syntax', { project: 'pic', file: 'pic/bad.c' });
   assert.deepEqual(b.text.split('\n'), ['Analyzing XC16 C file "pic/bad.c"',
-    'WARNING:SilinxC - "pic/bad.c" Line 1: the header \'dsp.h\' is not one of XC16\'s that Silinx knows: Compile Firmware says whether XC16 has it',
+    'WARNING:SilinxC - "pic/bad.c" Line 1: the header \'dsp.h\' is not one of XC16\'s that Silinx knows: Build says whether XC16 has it',
     'ERROR:SilinxC - "pic/bad.c" Line 2: the \'{\' is not closed',
     'Process "Check Syntax" of pic/bad.c failed (1 error(s), 1 warning(s))']);
   assert.deepEqual([b.data.ok, b.data.errors.map(d => [d.line, d.col]), b.data.warnings.map(d => [d.line, d.col])], [false, [[2, 16]], [[1, 1]]]);

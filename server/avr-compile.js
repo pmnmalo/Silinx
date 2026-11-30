@@ -19,6 +19,9 @@ import { buildNodeSketch } from '../core/avr-sketch-build.js';
 import { AVR_GCC_NAME } from '../core/avr-gcc-pin.js';
 import { AVR_CORE, AVR_FQBN, assembleNode, compilerMessages, firmwareRefusal, nodeAssembly, nodeSketch, sketchFileOf } from '../core/avr-compile.js';
 import { readFirmware } from '../core/avr-firmware.js';
+import { arduinoRam, firmwareMemory, memoryLines, withMemory } from '../core/mcu-memory.js';
+import { writeMemoryReport } from './mcu-memory.js';
+import { buildPythonNode, isPythonNode } from '../core/python-build.js';
 import { syncNodeMain } from '../core/node-main-sync.js';
 import { baseLang } from '../core/system-layout.js';
 import { isTrusted, untrustedMessage } from '../core/trust.js';
@@ -130,6 +133,7 @@ export async function compileOne(job, name, sys, node, bin) {
     await fs.rm(dir, { recursive: true, force: true });
     await fs.mkdir(dir, { recursive: true });
     await writeBuildRecord(name, node, record);
+    await writeMemoryReport(name, r.memory);
     return { node: node.id, hex: sketch.hex, size: r.size, warnings: r.warnings, set: !node.firmware };
   }
   const { root, dir } = await sketchDir(name, node, sketch);
@@ -155,13 +159,19 @@ export async function compileOne(job, name, sys, node, bin) {
   await P.writeFile(name, sketch.hex, hex);
   await writeBuildRecord(name, node, record);
   job.log(`System node ${node.id}: its firmware ${sketch.hex}, ${fw.size} bytes of the flash.`);
-  return { node: node.id, hex: sketch.hex, size: fw.size, warnings: warnings.length, set: !node.firmware };
+  // (its memory report: its flash, and the static data arduino-cli's compile says, #6542)
+  const memory = firmwareMemory(node, { flash: fw.size, ram: arduinoRam(text.join('\n')) });
+  for (const l of memoryLines(memory)) job.log(l);
+  await writeMemoryReport(name, memory);
+  return { node: node.id, hex: sketch.hex, size: fw.size, warnings: warnings.length + memory.warnings.length, set: !node.firmware };
 }
 
 // the node's .asm assembled (core/avr-compile.js assembleNode, as the browser edition does): its lines logged, its .hex written
 async function assembleOne(job, name, node, asm, files) {
   const record = await takeBuildRecord(name, { ...node, firmware: node.firmware || asm.hex }, asmSources(files, node.id));
-  const r = assembleNode(node, asm, await P.readFile(name, asm.main));
+  const a = assembleNode(node, asm, await P.readFile(name, asm.main));
+  // (its memory report, #6542)
+  const r = a.ok ? withMemory(a, firmwareMemory(node, { flash: a.size, assembly: true })) : a;
   for (const l of r.lines) job.log(l);
   if (!r.ok) throw new Error(r.error);
   await P.writeFile(name, asm.hex, r.hex);
@@ -170,6 +180,7 @@ async function assembleOne(job, name, node, asm, files) {
   await fs.rm(dir, { recursive: true, force: true });
   await fs.mkdir(dir, { recursive: true });
   await writeBuildRecord(name, node, record);
+  await writeMemoryReport(name, r.memory);
   return { node: node.id, hex: asm.hex, size: r.size, warnings: r.warnings, set: !node.firmware };
 }
 
@@ -198,19 +209,21 @@ export async function startFirmwareCompile(name, { node } = {}) {
   const chosen = node === '*' ? mcus.filter(n => !firmwareRefusal(n)) : sys.nodes.filter(n => n.id === node);
   if (node !== '*' && !chosen.length) throw new P.HttpError(400, `no node '${node}' in the System of '${name}' (its microcontroller nodes: ${mcus.map(n => n.id).join(', ') || 'none'})`);
   if (!chosen.length) throw new P.HttpError(400, `the System of '${name}' has no Arduino or PIC24 node`);
+  // (a Python node's Build: its program checked and measured, nothing compiled, #6542)
+  if (node !== '*' && isPythonNode(chosen[0])) return startPythonBuild(name, sys, chosen[0]);
   const why = node !== '*' && firmwareRefusal(chosen[0]);
   if (why) throw new P.HttpError(400, why);
   const { isPic24 } = await import('../core/xc16-compile.js');
   const pics = chosen.filter(isPic24), avrs = chosen.filter(n => !isPic24(n));
   // (a sketch's compiler: Silinx's avr-gcc, or the arduino-cli config.json names, #5934; an assembly program Silinx's assembler, #5933)
   const tool = avrs.some(n => !nodeAssembly(n, sys.files)) ? await sketchCompiler() : null;
-  if (tool && !tool.available) throw new P.HttpError(400, `Compile Firmware needs arduino-cli on the local server: ${tool.reason}`);
+  if (tool && !tool.available) throw new P.HttpError(400, `Build needs arduino-cli on the local server: ${tool.reason}`);
   const X = pics.length ? await import('./xc16-compile.js') : null;
   // (XC16 for the PIC24s' C only: an assembly program is silinx-pic24's assembler's, #5932)
   const { nodePic24Assembly } = await import('../core/pic24-asm-node.js');
   const needXc16 = pics.some(n => !nodePic24Assembly(n, sys.files));
   const xc16 = needXc16 ? await X.detectXc16() : null;
-  if (xc16 && !xc16.available) throw new P.HttpError(400, `Compile Firmware needs XC16 on the local server or the ISE machine: ${xc16.reason}`);
+  if (xc16 && !xc16.available) throw new P.HttpError(400, `Build needs XC16 on the local server or the ISE machine: ${xc16.reason}`);
   const key = name.toLowerCase();
   const was = running.get(key);
   if (was && getJob(was)?.status === 'running') throw new P.HttpError(409, `a firmware of '${name}' is already being compiled (job ${was}); wait for it or cancel it`);
@@ -224,6 +237,23 @@ export async function startFirmwareCompile(name, { node } = {}) {
     if (failed.length) throw new Error(`the System node(s) ${failed.join(', ')} failed`);
     return { nodes: made };
   }, { meta: { project: name, node, toolchain: !pics.length ? (!tool ? 'avr-asm' : tool.kind === 'avr-gcc' ? 'avr-gcc' : 'arduino') : !avrs.length ? (xc16 ? 'xc16' : 'pic24-asm') : 'arduino+xc16' } });
+  running.set(key, job.id);
+  return job;
+}
+
+// a Python node's Build (core/python-build.js, as the browser edition's): its .py checked by MicroPython's compiler, its
+// files measured against its file system, its memory report written; one build of a project at a time
+function startPythonBuild(name, sys, n) {
+  const key = name.toLowerCase(), was = running.get(key);
+  if (was && getJob(was)?.status === 'running') throw new P.HttpError(409, `a firmware of '${name}' is already being compiled (job ${was}); wait for it or cancel it`);
+  const job = createJob('firmware', async j => {
+    const { checkPython } = await import('../core/py-check.js');
+    const r = await buildPythonNode(n, sys.files, f => P.readFile(name, f), checkPython);
+    for (const l of r.lines) j.log(l);
+    if (!r.ok) throw new Error(r.error);
+    await writeMemoryReport(name, r.memory);
+    return { nodes: [] };
+  }, { meta: { project: name, node: n.id, toolchain: 'micropython' } });
   running.set(key, job.id);
   return job;
 }

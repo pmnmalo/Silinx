@@ -1,9 +1,9 @@
 // The Processes pane of a System project's rows (#5414, #5416's phase 2): its System's row (View/Edit, Check, Emulate
 // System, as the row's menu) and each node's (its node in the System editor; an FPGA node's module checked and its RTL
 // schematic; its Synthesize, Implement Design and Generate Programming File on its own board, #5446), and its FPGA nodes'
-// modules' (#5443: the same, no flow on the project's default device); the System's Implement System; an Arduino node's
-// Compile Firmware (#5503: its sketch to its .hex by the local server's arduino-cli); the System's Build Plan and Build All
-// (#5489: the nodes not up to date built, the FPGAs first), Connected Boards and Program All; an FPGA or Arduino node's
+// modules' (#5443: the same, no flow on the project's default device); the System's Implement System; a processor node's
+// Build, View Memory Report and Program (#5503, #6542: web/js/system-implement-tree.js's); the System's Build Plan and Build All
+// (#5489: the nodes not up to date built, the FPGAs first), Connected Boards and Program All; an FPGA node's
 // Program Node (#5489's part 3, #5447: on its board, matched by its USB id). Emulate System runs the nodes its Emulation
 // Properties tick, a node's Emulate Node that node alone (#5581), a processor board's with its bench (#5898). A Board
 // project's rows have no View/Edit System (#6322: its System is its storage), its Bench's row its bench and the board's
@@ -11,11 +11,10 @@
 import { S, findDoc } from './app.js';
 import { systemTop, shownSystem } from './design-system.js';
 import { openView } from './drawings.js';
-import { firmwareRefusal } from '/core/avr-compile.js';
 import { RUN_KINDS } from '/core/system-alone.js';
 import { nodeConstraintsProcs } from './system-constraints-ui.js';
 import { nodeModelProcs } from './system-emulate-ui.js';
-import { unprogrammed } from './system-implement-tree.js';
+import { buildRow, canBuild, programRow, unprogrammed } from './system-implement-tree.js';
 import { psProcesses } from './zynq-ps-ui.js';
 import { nodeStepReports, nodeSummaryRow } from './system-node-reports.js';
 import { withShield } from '/core/processor-shield.js';
@@ -97,18 +96,12 @@ export function systemProcesses(sel, view, { check, rtl }) {
     ] : []),
     // (a Zynq node's PS program, #4687: web/js/zynq-ps-ui.js)
     ...psProcesses(sel),
-    // (an Arduino node's C or C++, #5503, a PIC24's C and assembly, #5482: web/js/system-firmware-ui.js)
-    ...(sel.kind === 'mcu' && !firmwareRefusal({ id: sel.node, kind: sel.kind, board: sel.board, lang: sel.lang }) ? [
-      { id: 'node-firmware', label: 'Compile Firmware', ico: 'process', run: async () => (await import('./system-firmware-ui.js')).runNodeFirmware(sel.node, sel.file, sel.board) },
-    ] : []),
-    // (an Arduino's .hex by arduino-cli upload on its board, #5489)
-    ...(sel.kind === 'mcu' && !firmwareRefusal({ id: sel.node, kind: sel.kind, board: sel.board, lang: sel.lang }) && !unprogrammed(nodeOf(sel)) ? [
-      { id: 'node-program', label: 'Program Node', ico: 'board', run: program(sel.node) },
-    ] : []),
-    // (a CircuitPython node's program copied to its Pico's CIRCUITPY drive, #5697)
-    ...(sel.kind === 'mcu' && nodeOf(sel)?.runtime === 'circuitpython' ? [{ id: 'node-program', label: 'Program Node', ico: 'board', run: program(sel.node) }] : []),
-    // (a PIC24's or a MicroPython node's: not programmed by Silinx yet, said why, #5581's part 4)
-    ...(sel.kind === 'mcu' && unprogrammed(nodeOf(sel)) ? [{ id: 'node-program', label: 'Program Node', ico: 'board', disabled: true, title: unprogrammed(nodeOf(sel)) }] : []),
+    // (a processor's Implement, #6542: its Build (an Arduino's C, C++ or assembly, #5503; a PIC24's, #5482; a Python node's
+    // program checked) with its View Memory Report under it, and its Program (an Arduino's .hex by arduino-cli upload,
+    // #5489; a CircuitPython node's copied to its CIRCUITPY drive, #5697; a PIC24's or a MicroPython node's not programmed
+    // by Silinx yet, disabled, said why, #5581's part 4): web/js/system-implement-tree.js's rows)
+    ...(sel.kind === 'mcu' && canBuild(nodeOf(sel)) ? [buildRow(nodeOf(sel), sel.file, { id: 'node-firmware', report: 'node-memrep' })] : []),
+    ...(sel.kind === 'mcu' ? [programRow(sel.node, 'node-program', unprogrammed(nodeOf(sel)))] : []),
     // (a processor board's bench, #5898, #6322, #6466: web/js/processor-shield-ui.js)
     ...(sel.kind === 'mcu' && canAddShield(sel.node) ? [{ id: 'node-shield', label: 'Add Bench', ico: 'circuit', run: addShieldUi }] : []),
     ...runProcs(sel),

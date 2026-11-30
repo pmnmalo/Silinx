@@ -98,12 +98,16 @@ test('#5934 a node\'s sketch built: the messages at the project\'s files and lin
   const seen = [];
   const gcc = (r) => ({ buildSketch: async (o) => { seen.push(o); return r; } });
   const read = async (f) => `// ${f}`;
-  const ok = await buildNodeSketch(gcc({ ok: true, hex: ':00000001FF\n', size: 1154, log: 'blink.ino:3:2: warning: #warning check [-Wcpp]\n #warning check\n  ^~~~~~~\nSketch uses 1154 bytes (4%) of program storage space. Maximum is 32256 bytes.\n' }), node, sketch, read);
+  const ok = await buildNodeSketch(gcc({ ok: true, hex: ':00000001FF\n', size: 1154, data: 9, log: 'blink.ino:3:2: warning: #warning check [-Wcpp]\n #warning check\n  ^~~~~~~\nSketch uses 1154 bytes (4%) of program storage space. Maximum is 32256 bytes.\n' }), node, sketch, read);
   assert.deepEqual(seen[0], { files: { 'blink.ino': '// uno/blink.ino', 'util.h': '// uno/util.h' }, main: 'blink.ino', board: 'arduino-uno' });
-  assert.deepEqual(ok, { ok: true, hex: ':00000001FF\n', size: 1154, errors: 0, warnings: 1, lines: [
+  const { memory, ...rest } = ok;
+  assert.deepEqual(rest, { ok: true, hex: ':00000001FF\n', size: 1154, errors: 0, warnings: 1, lines: [
     `System node uno: its sketch uno/blink.ino (2 file(s) of uno/) for arduino-uno, by ${AVR_GCC_NAME}.`,
     'WARNING: uno/blink.ino:3:2: #warning check [-Wcpp]',
-    'System node uno: its firmware uno/blink.hex, 1154 bytes of the flash.'] });
+    'System node uno: its firmware uno/blink.hex, 1154 bytes of the flash.',
+    // (its memory report, #6542: the flash and the static data the package's link says)
+    'Memory of System node uno (ATmega328P, Arduino Uno):', '  Flash: 1154 of 32256 bytes (4%)', '  RAM: 9 of 2048 bytes (0%), its static data (its global variables)'] });
+  assert.deepEqual(memory.rows.map(r => [r.name, r.used]), [['Flash', 1154], ['RAM', 9]]);
   const bad = await buildNodeSketch(gcc({ ok: false, hex: null, size: 0, log: 'In file included from blink.ino.cpp:1:0:\nblink.ino:2:3: error: \'digitalWrit\' was not declared in this scope\n/arduino/core/Arduino.h:9:1: warning: odd\n' }), node, sketch, read);
   assert.deepEqual([bad.ok, bad.errors, bad.warnings, bad.error], [false, 1, 1, 'uno: its sketch did not compile (1 error(s), 1 warning(s))']);
   assert.deepEqual(bad.lines.slice(1), ['ERROR: uno/blink.ino:2:3: \'digitalWrit\' was not declared in this scope', 'WARNING: Arduino.h:9:1: odd']);

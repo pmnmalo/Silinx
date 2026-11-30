@@ -2,9 +2,9 @@
 // it said "No top module is set": its row's Build Plan, Connected Boards, Build All and Program All; a row per node of
 // the plan, the FPGA nodes first, its plan's state its mark (✓ up to date or given, ! out of date) and its plan's line its
 // tip: the FPGA's I/O Pin Planning (alone, #5642), Synthesize, Implement Design, Generate Programming File and Program Node, the Uno's
-// firmware given (uno/hello.hex: no Compile Firmware) and Program Node; its bar's Build All and Program All the System's
+// firmware given (uno/hello.hex: no Build) and Program (#6542); its bar's Build All and Program All the System's
 // (each run said, the server's answer stubbed in the page); Build Plan in the console, one line a node; the uart-fpga-pic24
-// example's PIC24: its firmware given and its Program Node disabled, its tip why (MPLAB IPE), said on a double-click;
+// example's PIC24: its firmware given and its Program disabled, its tip why (MPLAB IPE), said on a double-click;
 // Portuguese. No warnings.
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
@@ -37,7 +37,7 @@ const PIC_TIP = 'pic: a PIC24 is not programmed by Silinx yet: load its pic/lcd_
 const FPGA_ROWS = ['  fpga (Digilent Basys2)', '    Design Summary/Reports', '    I/O Pin Planning',
   '    Synthesize', '      View Synthesis Report', '    Implement Design', '      View Static Timing Report', '    Generate Programming File', '    Program Node'];
 
-uiTest('#5581 a System\'s Implement: its tree, each node\'s plan state its mark, its bar\'s Build All and Program All, Build Plan; a PIC24\'s Program Node off, said why; Portuguese', E, async (page) => {
+uiTest('#5581 a System\'s Implement: its tree, each node\'s plan state its mark, its bar\'s Build All and Program All, Build Plan; a PIC24\'s Program off, said why; Portuguese', E, async (page) => {
   await makeProject(env, { name: 'SysImplTree', template: 'uart-avr' });
   // (its Uno's firmware given: its .asm, which Silinx assembles (#5933, test/ui/system-firmware-asm), left out)
   fs.rmSync(path.join(env.server.workspace, 'SysImplTree/uno/hello.asm'));
@@ -60,7 +60,7 @@ uiTest('#5581 a System\'s Implement: its tree, each node\'s plan state its mark,
   // (the Design pane's rows, in its order, #6537: the project, its System, its Bench, its boards on it; the Build Plan says
   // the build's order)
   assert.deepEqual(await rows(page), ['SysImplTree', '  uart_avr (System)', '    Build Plan', '    Connected Boards', '    Build All', '    Program All', '    Bench (bench.circ.json)',
-    '      uno (Arduino Uno) [ok]', '        Firmware: hello.hex (off)', '        Program Node', ...FPGA_ROWS.map((r, i) => `    ${r}${i ? '' : ' [stale]'}`)]);
+    '      uno (Arduino Uno) [ok]', '        Firmware: hello.hex (off)', '        Program', ...FPGA_ROWS.map((r, i) => `    ${r}${i ? '' : ' [stale]'}`)]);
   assert.deepEqual([await tip(page, 'fpga (Digilent Basys2)'), await tip(page, 'uno (Arduino Uno)'), await tip(page, 'Firmware: hello.hex')],
     [FPGA_TIP, UNO_TIP, 'uno: its firmware uno/hello.hex, made outside Silinx: nothing to build']);
   assert.equal(await page.eval(() => document.querySelector('#procs .task-no-top')), null, 'no "No top module is set"');
@@ -85,18 +85,18 @@ uiTest('#5581 a System\'s Implement: its tree, each node\'s plan state its mark,
   await page.waitFor(() => [...document.querySelectorAll('#procs .row')].some((r) => r.querySelector('.lbl').textContent === 'pic (Explorer 16/32)' && r.querySelector('.status').dataset.status), [], { what: 'the PIC24\'s plan read' });
   const pic = await rows(page);
   // (the PIC24 first, as its System says it and the Design pane draws it, #6537)
-  assert.deepEqual(pic.slice(pic.findIndex((r) => r.startsWith('      pic ')), pic.findIndex((r) => r.startsWith('      fpga '))), ['      pic (Explorer 16/32) [ok]', '        Firmware: lcd_uart.hex (off)', '        Program Node (off)']);
-  assert.equal(await tip(page, 'Program Node'), PIC_TIP);
-  assert.equal(await page.eval(() => [...document.querySelectorAll('#procs .row')].filter((r) => r.querySelector('.lbl').textContent === 'Program Node')[1].title), '', 'the FPGA\'s Program Node enabled');
-  await page.eval(() => [...document.querySelectorAll('#procs .row')].filter((r) => r.querySelector('.lbl').textContent === 'Program Node')[0].dispatchEvent(new MouseEvent('dblclick', { bubbles: true })));
+  assert.deepEqual(pic.slice(pic.findIndex((r) => r.startsWith('      pic ')), pic.findIndex((r) => r.startsWith('      fpga '))), ['      pic (Explorer 16/32) [ok]', '        Firmware: lcd_uart.hex (off)', '        Program (off)']);
+  assert.equal(await tip(page, 'Program'), PIC_TIP);
+  assert.equal(await page.eval(() => [...document.querySelectorAll('#procs .row')].filter((r) => r.querySelector('.lbl').textContent === 'Program Node')[0].title), '', 'the FPGA\'s Program Node enabled');
+  await page.eval(() => [...document.querySelectorAll('#procs .row')].filter((r) => r.querySelector('.lbl').textContent === 'Program')[0].dispatchEvent(new MouseEvent('dblclick', { bubbles: true })));
   await page.waitConsole(/^INFO: pic: a PIC24 is not programmed by Silinx yet: load its pic\/lcd_uart\.hex with MPLAB IPE$/m);
   // Portuguese
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
   await page.waitFor(() => [...document.querySelectorAll('#procs .lbl')].some((l) => l.textContent === 'uart_fpga_pic24 (Sistema)'), [], { what: 'Portuguese' });
   const pt = await rows(page);
   assert.deepEqual(pt.slice(0, 8), ['SysImplPic', '  uart_fpga_pic24 (Sistema)', '    Plano de Construção', '    Placas Ligadas', '    Construir Tudo', '    Programar Tudo', '    Bancada (bench.circ.json)', '      pic (Explorer 16/32) [ok]']);
-  assert.deepEqual(pt.slice(8, 10), ['        Programa (firmware): lcd_uart.hex (off)', '        Programar Nó (off)']);
-  assert.equal(await page.eval(() => [...document.querySelectorAll('#procs .row')].filter((r) => r.querySelector('.lbl').textContent === 'Programar Nó')[0].title),
+  assert.deepEqual(pt.slice(8, 10), ['        Programa (firmware): lcd_uart.hex (off)', '        Programar (off)']);
+  assert.equal(await page.eval(() => [...document.querySelectorAll('#procs .row')].filter((r) => r.querySelector('.lbl').textContent === 'Programar')[0].title),
     'pic: um PIC24 ainda não é programado pelo Silinx: carregue o seu pic/lcd_uart.hex com o MPLAB IPE');
   assert.deepEqual(await rowItems(page, '#procs', 'uart_fpga_pic24 (Sistema)'), ['Construir Tudo', 'Programar Tudo']);
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en'));

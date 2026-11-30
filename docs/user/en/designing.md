@@ -61,4 +61,20 @@ the project has no top). The side panels of Implement, Emulate and Simulate star
 hierarchy: the project, its device (none in a Circuit project), then Implement's and Emulate's top module with their
 processes under it, or Simulate's test benches, each with its objects (the unit under test, its submodules) under it.
 
+## The four steps: Try it, Simulate, Emulate, Implement
+
+Every device, an FPGA board, a processor board or a System's bench, goes through the same four steps, and each answers
+one question:
+
+- **Try it**: does this piece do what I think? A drawing's component tried at once, its inputs set by hand.
+- **Simulate**: how does it behave over time, under a stimulus I wrote? An FPGA's test bench and its waves.
+- **Emulate**: what does it look like on the real board? The board drawn, running, its buttons and switches clicked.
+- **Implement**: put it on the hardware. An FPGA's Synthesize, Implement Design and Generate Programming File, then the
+  board programmed, with their reports. A processor's (an Arduino's, the Explorer 16/32's PIC24, a Pico's, an ESP32's)
+  **Build**, its program compiled or assembled to its `.hex` (a MicroPython or CircuitPython program is not compiled:
+  Build checks it with MicroPython's own compiler), then **Program**, written on the board. Its **View Memory Report**,
+  under Build, says what the program takes of the device: the flash (an Arduino's bytes, a PIC24's program words) and
+  the RAM its build knows (a sketch's global variables), or, for a Python program, its files against the board's file
+  system; a program too big for its device is warned. The build's console says the same lines.
+
 Next: [Simulating](simulating.md). Every editor in detail: [the features](features.md).

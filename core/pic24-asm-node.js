@@ -5,13 +5,15 @@
 import { assembleProgram, asmMessage } from '../packages/silinx-pic24/src/asm.js';
 import { parseHex } from '../packages/silinx-pic24/src/hex.js';
 import { CONFIG_WORDS } from '../packages/silinx-pic24/src/device.js';
+import { firmwareMemory, memoryLines } from './mcu-memory.js';
 
 export { nodePic24Assembly } from './pic24-asm-program.js';   // (#6302: its own module, the page's start without the assembler)
 
 /**
  * The node's .s / .asm (`prog`: nodePic24Assembly's, its text `text`) assembled and linked: { ok, hex (its Intel HEX, or
  * null), words (the program words it holds), lines (the console's: what it does, its ERROR and WARNING lines by file and
- * line, the firmware made), errors, warnings (their counts), error (why it failed) }. A program that leaves the watchdog on
+ * line, the firmware made, its memory), errors, warnings (their counts), error (why it failed), memory (its memory
+ * report, core/mcu-memory.js) }. A program that leaves the watchdog on
  * (no `config __FWDT, FWDTEN_OFF`) is warned: its erased word enables it, and it resets a program that does not clear it.
  */
 export function assemblePic24Node(node, prog, text) {
@@ -24,5 +26,8 @@ export function assemblePic24Node(node, prog, text) {
   if (r.errors.length) return { ok: false, hex: null, words: 0, lines, errors: r.errors.length, warnings: warnings.length, error: `${node.id}: its program did not assemble (${counts})` };
   const words = parseHex(r.hex).words;
   lines.push(`System node ${node.id}: its firmware ${prog.hex}, ${words} program word(s).`);
-  return { ok: true, hex: r.hex, words, lines, errors: 0, warnings: warnings.length };
+  // (its memory report, #6542)
+  const memory = firmwareMemory(node, { flash: words, assembly: true });
+  lines.push(...memoryLines(memory));
+  return { ok: true, hex: r.hex, words, lines, errors: 0, warnings: warnings.length + memory.warnings.length, memory };
 }

@@ -1,6 +1,6 @@
 // UI (#5482): a System's PIC24 node's firmware compiled from the Design pane, by XC16 on the local server (a stand-in for
 // it: test/fixtures/xc16-stub, config.json's paths.xc16): the uart-fpga-pic24 example's pic node, given a C program, has
-// Compile Firmware (its Program Node still MPLAB IPE's, disabled); run, its lines in the console, its .hex the node's
+// Build (its Program still MPLAB IPE's, disabled); run, its lines in the console, its .hex the node's
 // firmware, no warning; a program with a warning and an error: their exact lines in the console, by file and line, in the
 // Errors and Warnings tabs' rows; in Portuguese; the browser edition says XC16 compiles its C, in Portuguese too, and assembles
 // its assembly alone in the page (#5932: silinx-pic24's assembler, the example's .hex). Both
@@ -25,7 +25,7 @@ const procs = (page) => page.eval(() => [...document.querySelectorAll('#procs .r
 const lines = (page) => page.eval(() => [...document.querySelectorAll('#console-log .ln')].map((l) => l.textContent));
 const said = async (page) => (await lines(page)).filter((l) => /^(WARNING|ERROR)/.test(l));
 
-uiTest('#5482 a PIC24 node\'s Compile Firmware from its row: XC16, its .hex the node\'s firmware, its errors and warnings in the console; Portuguese; the browser edition', E, async (page) => {
+uiTest('#5482 a PIC24 node\'s Build from its row: XC16, its .hex the node\'s firmware, its errors and warnings in the console; Portuguese; the browser edition', E, async (page) => {
   if (process.platform === 'win32') return;   // (the stand-in for XC16 is a script run by its #! line)
   await makeProject(env, { name: 'PicFw', template: 'uart-fpga-pic24' });
   const dir = path.join(env.server.workspace, 'PicFw');
@@ -35,10 +35,10 @@ uiTest('#5482 a PIC24 node\'s Compile Firmware from its row: XC16, its .hex the 
   await page.leftTab('design');
   await page.waitFor(() => [...document.querySelectorAll('#hier .row .lbl')].some((l) => l.textContent.trim() === 'pic'), [], { what: 'the nodes' });
   await page.treeRow('#hier', 'pic', { exact: true });
-  await page.waitFor(() => [...document.querySelectorAll('#procs .row .lbl')].some((l) => l.textContent.trim() === 'Compile Firmware'), [], { what: 'the node\'s processes' });
-  assert.deepEqual(await procs(page), ['View/Edit System', 'Compile Firmware', 'Program Node', 'Simulate Node', 'Emulate Node']);
-  await page.treeRow('#procs', 'Compile Firmware', { exact: true, dbl: true });
-  await page.waitConsole(/^Process "Compile Firmware \(System node pic\)" completed successfully$/m, { timeout: 60000 });
+  await page.waitFor(() => [...document.querySelectorAll('#procs .row .lbl')].some((l) => l.textContent.trim() === 'Build'), [], { what: 'the node\'s processes' });
+  assert.deepEqual(await procs(page), ['View/Edit System', 'Build', 'View Memory Report', 'Program', 'Simulate Node', 'Emulate Node']);
+  await page.treeRow('#procs', 'Build', { exact: true, dbl: true });
+  await page.waitConsole(/^Process "Build \(System node pic\)" completed successfully$/m, { timeout: 60000 });
   const all = await lines(page);
   for (const l of ['System node pic: its program (1 C and assembly file(s) of pic/) for the PIC24FJ1024GB610 (Explorer 16/32), by XC16 2.10 on this computer, -O1 (XC16\'s free licence: -O0 to -O2), in build/nodes/pic/firmware/.',
     'System node pic: its firmware pic/lcd_uart.hex, 394 program word(s).']) assert.ok(all.includes(l), all.join('\n'));
@@ -46,7 +46,7 @@ uiTest('#5482 a PIC24 node\'s Compile Firmware from its row: XC16, its .hex the 
   assert.deepEqual(await said(page), [], 'no warning');
   // a warning and an error: their lines, by file and line, the Errors and Warnings tabs' rows
   fs.writeFileSync(path.join(dir, 'pic/main.c'), '#warning check the baud\nint main(void) {\n  #error no main yet\n}\n');
-  await page.treeRow('#procs', 'Compile Firmware', { exact: true, dbl: true });
+  await page.treeRow('#procs', 'Build', { exact: true, dbl: true });
   await page.waitConsole(/^Process failed: the System node\(s\) pic failed$/m, { timeout: 60000 });
   assert.deepEqual(await said(page), [
     'ERROR: pic/main.c:3:4: #error no main yet',
@@ -61,22 +61,22 @@ uiTest('#5482 a PIC24 node\'s Compile Firmware from its row: XC16, its .hex the 
   await page.waitFor(() => window.Silinx.active?.path === 'pic/main.c' && window.Silinx.active.editor?.getCursor().line === 2, [], { what: 'main.c at line 3' });
   // Portuguese; the browser edition: no compiler, said (in Portuguese too)
   await page.eval(async () => { (await import('/js/i18n.js')).setLanguage('pt'); });
-  await page.waitFor(() => [...document.querySelectorAll('#procs .row .lbl')].some((l) => l.textContent.trim() === 'Compilar Firmware'), [], { what: 'Portuguese' });
+  await page.waitFor(() => [...document.querySelectorAll('#procs .row .lbl')].some((l) => l.textContent.trim() === 'Construir'), [], { what: 'Portuguese' });
   await page.eval(async () => { (await import('/js/api.js')).api.standalone = true; });
-  await page.treeRow('#procs', 'Compilar Firmware', { exact: true, dbl: true });
-  await page.waitConsole(/^ERROR: Compile Firmware: o C de um nó PIC24 é compilado pelo XC16, no servidor local ou na sua máquina do ISE \(a edição do browser só assembla o seu \.s ou \.asm\): dê ao nó o \.hex que o MPLAB X construiu$/m);
+  await page.treeRow('#procs', 'Construir', { exact: true, dbl: true });
+  await page.waitConsole(/^ERROR: Build: o C de um nó PIC24 é compilado pelo XC16, no servidor local ou na sua máquina do ISE \(a edição do browser só assembla o seu \.s ou \.asm\): dê ao nó o \.hex que o MPLAB X construiu$/m);
   // (the language changed in the server's edition: the collaboration tab redrawn with its calls)
   await page.eval(async () => { delete (await import('/js/api.js')).api.standalone; (await import('/js/i18n.js')).setLanguage('en'); (await import('/js/api.js')).api.standalone = true; });
-  await page.treeRow('#procs', 'Compile Firmware', { exact: true, dbl: true });
-  await page.waitConsole(/^ERROR: Compile Firmware: a PIC24 node's C is compiled by XC16, on the local server or its ISE machine \(the browser edition assembles its \.s or \.asm only\): give the node the \.hex MPLAB X built$/m);
+  await page.treeRow('#procs', 'Build', { exact: true, dbl: true });
+  await page.waitConsole(/^ERROR: Build: a PIC24 node's C is compiled by XC16, on the local server or its ISE machine \(the browser edition assembles its \.s or \.asm only\): give the node the \.hex MPLAB X built$/m);
   // its assembly alone (#5932): assembled in the page by silinx-pic24's assembler, its .hex the example's, no warning
   await page.eval(async () => { delete (await import('/js/api.js')).api.standalone; });
   fs.rmSync(path.join(dir, 'pic/main.c'));
   fs.writeFileSync(path.join(dir, 'pic/lcd_uart.hex'), ':00000001FF\n');
   await page.eval(async () => { await (await import('/js/project.js')).reloadProject(); const { api } = await import('/js/api.js'); api.standalone = true; api.githubSignedIn = () => false; });
-  const before = (await lines(page)).filter((l) => l === 'Process "Compile Firmware (System node pic)" completed successfully').length;
-  await page.treeRow('#procs', 'Compile Firmware', { exact: true, dbl: true });
-  await page.waitFor((k) => [...document.querySelectorAll('#console-log .ln')].filter((l) => l.textContent === 'Process "Compile Firmware (System node pic)" completed successfully').length > k, [before], { what: 'assembled in the page', timeout: 60000 });
+  const before = (await lines(page)).filter((l) => l === 'Process "Build (System node pic)" completed successfully').length;
+  await page.treeRow('#procs', 'Build', { exact: true, dbl: true });
+  await page.waitFor((k) => [...document.querySelectorAll('#console-log .ln')].filter((l) => l.textContent === 'Process "Build (System node pic)" completed successfully').length > k, [before], { what: 'assembled in the page', timeout: 60000 });
   assert.ok((await lines(page)).includes('System node pic: its program pic/lcd_uart.asm for the PIC24FJ1024GB610 (Explorer 16/32), by silinx-pic24\'s assembler.'));
   assert.equal(fs.readFileSync(path.join(dir, 'pic/lcd_uart.hex'), 'utf8'), LCD_HEX);
   await page.eval(async () => { const { api } = await import('/js/api.js'); delete api.standalone; delete api.githubSignedIn; });
@@ -86,7 +86,7 @@ uiTest('#5482 a PIC24 node\'s Compile Firmware from its row: XC16, its .hex the 
 const LOCK = (() => { const d = JSON.parse(fs.readFileSync(path.join(ROOT, 'examples/lock-fpga/src/lock.fsm.json'), 'utf8')); delete d.generatedFile; return d; })();
 const badges = (page, label) => page.eval((l) => [...[...document.querySelectorAll('#hier .row')].find((r) => r.querySelector('.lbl')?.textContent.trim() === l).querySelectorAll('.badge')].map((b) => [b.textContent, b.title, b.classList.contains('warn')]), label);
 
-uiTest('#5552 a drawing in a PIC24 node: its C on the PIC24\'s registers and the node\'s main.c made on opening, its row [FSM] [C]; Compile Firmware builds them; Portuguese', E, async (page) => {
+uiTest('#5552 a drawing in a PIC24 node: its C on the PIC24\'s registers and the node\'s main.c made on opening, its row [FSM] [C]; Build builds them; Portuguese', E, async (page) => {
   if (process.platform === 'win32') return;   // (the stand-in for XC16 is a script run by its #! line)
   await makeProject(env, { name: 'PicDraw', template: 'uart-fpga-pic24', files: { 'pic/lock.fsm.json': JSON.stringify(LOCK, null, 2) } });
   const dir = path.join(env.server.workspace, 'PicDraw');
@@ -100,11 +100,11 @@ uiTest('#5552 a drawing in a PIC24 node: its C on the PIC24\'s registers and the
   assert.ok(c.includes('#include <xc.h>') && !c.includes('Arduino'), 'the PIC24\'s C');
   assert.match(fs.readFileSync(path.join(dir, 'pic/main.c'), 'utf8'), /\n {2}lock_init\(\);\n[^]*\n {6}lock_tick\(\);\n/);
   assert.deepEqual(await badges(page, 'lock'), [['FSM', 'Open', false], ['C', 'Generated from the state diagram', false]]);
-  // (Compile Firmware on the node's row: the drawing's C and main.c compiled)
+  // (Build on the node's row: the drawing's C and main.c compiled)
   await page.treeRow('#hier', 'pic', { exact: true });
-  await page.waitFor(() => [...document.querySelectorAll('#procs .row .lbl')].some((l) => l.textContent.trim() === 'Compile Firmware'), [], { what: 'the node\'s processes' });
-  await page.treeRow('#procs', 'Compile Firmware', { exact: true, dbl: true });
-  await page.waitConsole(/^Process "Compile Firmware \(System node pic\)" completed successfully$/m, { timeout: 60000 });
+  await page.waitFor(() => [...document.querySelectorAll('#procs .row .lbl')].some((l) => l.textContent.trim() === 'Build'), [], { what: 'the node\'s processes' });
+  await page.treeRow('#procs', 'Build', { exact: true, dbl: true });
+  await page.waitConsole(/^Process "Build \(System node pic\)" completed successfully$/m, { timeout: 60000 });
   assert.ok((await lines(page)).includes('System node pic: its program (2 C and assembly file(s) of pic/) for the PIC24FJ1024GB610 (Explorer 16/32), by XC16 2.10 on this computer, -O1 (XC16\'s free licence: -O0 to -O2), in build/nodes/pic/firmware/.'));
   assert.deepEqual(JSON.parse(fs.readFileSync(path.join(dir, 'build/nodes/pic/firmware/xc16-gcc.json'), 'utf8')).filter((a) => a.startsWith('src/')), ['src/lock.c', 'src/main.c']);
   assert.deepEqual(await said(page), [], 'no warning');

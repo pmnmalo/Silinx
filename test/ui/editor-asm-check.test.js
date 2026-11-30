@@ -1,4 +1,4 @@
-// UI (#6465): an AVR's and a PIC24's assembly program checked as it is typed, by the assembler Compile Firmware uses
+// UI (#6465): an AVR's and a PIC24's assembly program checked as it is typed, by the assembler Build uses
 // (core/asm-check.js): its errors and warnings marked on their lines; its toolbar's Check Syntax ("Analyzing AVR assembly
 // file …", its lines exactly; Portuguese: Verificar Sintaxe); a compiler's message in the console marked on its line in
 // any language's editor (an Arduino's .S, avr-gcc's). No error in the page's console.

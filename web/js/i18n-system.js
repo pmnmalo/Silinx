@@ -43,7 +43,7 @@ export const SYSTEM_PT = {
   "Write the program's header of the map (its addresses, a read and a write for each register): an Arduino's in its node's folder, a Zynq PS's in its ps/": 'Escrever o cabeçalho do programa do mapa (os seus endereços, uma leitura e uma escrita por registo): o de um Arduino na pasta do seu nó, o do PS de um Zynq na sua ps/',
   'View Synthesis Report': 'Ver o Relatório de Síntese', 'View Static Timing Report': 'Ver o Relatório de Temporização Estática', 'System File:': 'Ficheiro do Sistema:',   // (a node's reports, #5632)
   'Compile PS Program': 'Compilar o Programa do PS', 'Run PS Program': 'Correr o Programa do PS',   // (a Zynq's, #4687)
-  'Compile Firmware': 'Compilar Firmware', 'A process is already running (use Stop to cancel it)': 'Já está um processo em curso (use Parar para o cancelar)',   // (an Arduino node's sketch to its .hex, #5503)
+  'Build': 'Construir', 'View Memory Report': 'Ver Relatório de Memória', 'A process is already running (use Stop to cancel it)': 'Já está um processo em curso (use Parar para o cancelar)',   // (a processor node's Implement: its program to its .hex, #5503, #6542)
   'Id': 'Identificador', 'Module': 'Módulo', 'Board': 'Placa', 'Variant': 'Variante', "(the board's)": '(a da placa)',
   'Firmware': 'Programa (firmware)', 'a .hex or an .elf of the project': 'um .hex ou um .elf do projeto', "a .hex of the project (XC16's)": 'um .hex do projeto (do XC16)', '(none)': '(nenhum)',
   '+ UART': '+ UART', '+ GPIO': '+ GPIO',
@@ -230,6 +230,7 @@ export const SYSTEM_PT_PATTERNS = [
     '$1: $2: $3 ficheiros de assembly na sua pasta $4/ ($5): o assembler do Silinx constrói um, o que tem o nome do programa (firmware) do nó (o seu .hex)'],
   [/^PS UART (\S+)$/, 'UART do PS $1'],
   [/^System node (\S+) Status$/, 'Estado do nó $1 do Sistema'], [/^Design Summary \((\S+)\)$/, 'Resumo do Projeto ($1)'],   // (a node's Design Summary, #5632)
+  [/^View Memory Report: no report yet for System node (\S+): run its Build first$/, 'Ver Relatório de Memória: ainda não há relatório do nó $1 do Sistema: corra primeiro o seu Construir'],   // (#6542)
   [/^(.+): no report yet for System node (\S+): run its Implement Design first$/, '$1: ainda não há relatório do nó $2 do Sistema: corra primeiro o seu Implementar Projeto'],   // (a Zynq's PS UART's properties, #4687)
   // (a Zynq's PS program in the browser edition, #4687: compiled there since #5904, loaded and started by the local server)
   [/^(.+): a Zynq's PS program is loaded and started by the local server's OpenOCD for now \(the browser edition compiles it, it does not load it\): run Silinx's server$/,

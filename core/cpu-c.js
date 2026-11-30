@@ -18,8 +18,8 @@ const C_LIB = ['assert.h', 'ctype.h', 'errno.h', 'float.h', 'inttypes.h', 'iso64
 /** Each processor's C: its name (Check Syntax's "Analyzing XC16 C file"), its compiler, the process that builds it, its own headers (names, or
  *  patterns: a PIC24's device header, avr-libc's avr/ and util/). */
 const CPU_C = {
-  pic24: { name: 'XC16 C', compiler: 'XC16', build: 'Compile Firmware', headers: ['xc.h', 'libpic30.h', /^p24\w+\.h$/i] },
-  avr: { name: 'Arduino C/C++', compiler: 'avr-gcc', build: 'Compile Firmware',
+  pic24: { name: 'XC16 C', compiler: 'XC16', build: 'Build', headers: ['xc.h', 'libpic30.h', /^p24\w+\.h$/i] },
+  avr: { name: 'Arduino C/C++', compiler: 'avr-gcc', build: 'Build',
     headers: ['Arduino.h', 'HardwareSerial.h', 'Print.h', 'Stream.h', 'WString.h', 'pins_arduino.h', 'Wire.h', 'SPI.h', 'EEPROM.h', 'SoftwareSerial.h',
       /^avr\/\w+\.h$/, /^util\/\w+\.h$/] },
   ps: { name: 'Zynq PS C', compiler: 'arm-none-eabi-gcc', build: 'Compile PS Program', headers: ['arm_acle.h'] },

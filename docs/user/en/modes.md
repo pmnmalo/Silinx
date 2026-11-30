@@ -37,11 +37,12 @@ first, with three cards, and a project can move to another mode later with **Pro
   display, the same names and the same behaviour. The ESP32 DevKitC has the same six (blinky-esp32 … uart-esp32) on its
   shield; its uart echoes a line at a time, as its MicroPython reads its console. The Arduino Uno has the same six (blinky-arduino …
   uart-arduino) as Arduino sketches on its shield, its LEDs on a 74HC595 shift register; each sketch's `.hex` comes with
-  it, and **Compile Firmware** makes it again with Silinx's avr-gcc (downloaded on first use; arduino-cli when Toolchain
+  it, and Implement's **Build** makes it again with Silinx's avr-gcc (downloaded on first use; arduino-cli when Toolchain
   Settings name it). Its uart runs on its USB serial port's terminal.
 
   Select the board's row in the Design pane for its **Emulate Node**,
-  **Simulate Node** and **Program Node**. An Arduino, a Pico or an ESP32 has no buttons, switches or display of its own:
+  **Simulate Node**, and Implement's **Build** (its **View Memory Report** under it: its flash and RAM against the
+  device's) and **Program** ([the four steps](designing.md#the-four-steps-try-it-simulate-emulate-implement)). An Arduino, a Pico or an ESP32 has no buttons, switches or display of its own:
   its row's menu's **Add Bench** (a right-click on the board's row) puts a bench around it (`shield/shield.circ.json`: a breadboard, its supply and the
   board), the Design pane's **Bench**, where its buttons, switches, 7-segment displays, LCD and LEDs are wired to its
   pins, or a shield placed on it (the Multi-function Shield on an Uno); its row's and the Bench's Emulate Node and

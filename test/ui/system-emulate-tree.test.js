@@ -1,6 +1,6 @@
 // UI (#5581): a System project's Emulate. The Silinx interface's Emulate task shows the System's tree (its row:
 // Emulation Properties… and Emulate System; a row per node, its emulation's options and runs only (#5597: no source
-// file, no Compile Firmware; the Emulate rows' icon not an Arduino's board): the Uno's Emulate Node, the
+// file, no Build; the Emulate rows' icon not an Arduino's board): the Uno's Emulate Node, the
 // FPGA's Emulate Node), Emulate System above it (I/O Pin Planning off: a node's), where it said "No top module is set";
 // the FPGA's Emulate Node runs it alone in the System Emulator, the Uno's end of their link a terminal (its warning
 // exact, a byte typed echoed); Emulate System runs both again, no warning; Emulation Properties… ticks the FPGA alone

@@ -58,7 +58,7 @@ uiTest('#5489 Program All and Program Node: the FPGA, then the Uno on the board 
   await page.leftTab('design');
   await page.waitFor(() => [...document.querySelectorAll('#hier .row .lbl')].some((l) => l.textContent.trim() === 'uart_avr'), [], { what: 'the System' });
   // (a node's Program Node before its Emulate Node, #5581)
-  for (const [row, last, tail] of [['fpga', 'Program Node', ['Program Node', 'Simulate Node', 'Emulate Node', 'Emulate Behavioral Model (RTL)', 'Emulate Post-Synthesis Model', 'Emulate Post-Translate Model', 'Emulate Post-Map Model', 'Emulate Post-Place & Route Model']], ['uno', 'Program Node', ['Program Node', 'Simulate Node', 'Emulate Node']], ['uart_avr', 'Program All', ['Program All']]]) {
+  for (const [row, last, tail] of [['fpga', 'Program Node', ['Program Node', 'Simulate Node', 'Emulate Node', 'Emulate Behavioral Model (RTL)', 'Emulate Post-Synthesis Model', 'Emulate Post-Translate Model', 'Emulate Post-Map Model', 'Emulate Post-Place & Route Model']], ['uno', 'Program', ['Program', 'Simulate Node', 'Emulate Node']], ['uart_avr', 'Program All', ['Program All']]]) {
     await page.treeRow('#hier', row, { exact: true });
     await page.waitFor((last) => [...document.querySelectorAll('#procs .row .lbl')].some((l) => l.textContent.trim() === last), [last], { what: `${row}'s processes` });
     assert.deepEqual((await procs(page)).slice(-tail.length), tail, row);
@@ -82,8 +82,8 @@ uiTest('#5489 Program All and Program Node: the FPGA, then the Uno on the board 
   assert.equal(JSON.parse(fs.readFileSync(path.join(dir, 'uploads.json'), 'utf8')).at(-1)[4], '/dev/cu.usbmodem102');
   // Program Node of the Uno, Skip: not programmed
   await page.treeRow('#hier', 'uno', { exact: true });
-  await page.waitFor(() => [...document.querySelectorAll('#procs .row .lbl')].some((l) => l.textContent.trim() === 'Program Node'), [], { what: 'the Uno\'s processes' });
-  await page.treeRow('#procs', 'Program Node', { exact: true, dbl: true });
+  await page.waitFor(() => [...document.querySelectorAll('#procs .row .lbl')].some((l) => l.textContent.trim() === 'Program'), [], { what: 'the Uno\'s processes' });
+  await page.treeRow('#procs', 'Program', { exact: true, dbl: true });
   await dlg(page);
   await press(page, 'Skip');
   await page.waitConsole(/^Process failed: the System node\(s\) uno not programmed$/m, { timeout: 30000 });
@@ -122,8 +122,8 @@ uiTest('#5448 Program Node of an Uno the local server does not see: Web Serial c
   await page.eval(FAKE_SERIAL);
   await page.eval(async () => { (await import('/js/i18n.js')).setLanguage('pt'); });
   await page.treeRow('#hier', 'uno', { exact: true });
-  await page.waitFor(() => [...document.querySelectorAll('#procs .row .lbl')].some((l) => l.textContent.trim() === 'Programar Nó'), [], { what: 'the Uno\'s processes' });
-  await page.treeRow('#procs', 'Programar Nó', { exact: true, dbl: true });
+  await page.waitFor(() => [...document.querySelectorAll('#procs .row .lbl')].some((l) => l.textContent.trim() === 'Programar'), [], { what: 'the Uno\'s processes' });
+  await page.treeRow('#procs', 'Programar', { exact: true, dbl: true });
   await page.waitFor(() => document.querySelector('.dlg .dlg-title span')?.textContent === 'Escolher a Placa', [], { what: 'Escolher a Placa' });
   assert.deepEqual(await page.eval(() => [...document.querySelectorAll('.dlg .dlg-buttons button')].map((b) => b.textContent)), ['Web Serial…', 'Saltar']);
   assert.equal(await page.eval(() => document.querySelector('.dlg p:last-child').textContent), 'O servidor local não encontrou nenhuma placa ligada.');
@@ -136,7 +136,7 @@ uiTest('#5448 Program Node of an Uno the local server does not see: Web Serial c
   assert.deepEqual(await page.eval(() => [window.__boot.started, [...window.__boot.flash.subarray(0, window.__fw.size)].join() === [...window.__fw.bytes].join(), window.__asked.filters.length]), [1, true, 5]);
   // (a board that answers nothing: said, the run failed)
   await page.eval(() => { window.__boot.reset = () => {}; window.__boot.running = false; window.__port.closed = 0; });
-  await page.treeRow('#procs', 'Program Node', { exact: true, dbl: true });
+  await page.treeRow('#procs', 'Program', { exact: true, dbl: true });
   await dlg(page);
   await press(page, 'Web Serial…');
   await page.waitConsole(/^Process failed: the System node\(s\) uno not programmed$/m, { timeout: 60000 });
@@ -163,10 +163,10 @@ uiTest('#6236 an untrusted project\'s Program Node and Program All refused befor
   const errorRows = (page) => page.eval(() => [...document.querySelectorAll('#console-errors .diag')].map((r) => [r.querySelector('span[data-no-i18n]').textContent, r.querySelector('.ln-trust')?.textContent ?? null]));
   // the local server's Program Node of an Uno it does not see (Web Serial offered to an untrusted project before #6236)
   await page.treeRow('#hier', 'uno', { exact: true });
-  await page.waitFor(() => [...document.querySelectorAll('#procs .row .lbl')].some((l) => l.textContent.trim() === 'Program Node'), [], { what: 'the Uno\'s processes' });
-  await page.treeRow('#procs', 'Program Node', { exact: true, dbl: true });
-  await page.waitConsole(/^ERROR: Program Node \(System node uno\): project 'SysTrust'/m, { timeout: 30000 });
-  assert.deepEqual(await errs(page), [`ERROR: Program Node (System node uno): ${refusal}`]);
+  await page.waitFor(() => [...document.querySelectorAll('#procs .row .lbl')].some((l) => l.textContent.trim() === 'Program'), [], { what: 'the Uno\'s processes' });
+  await page.treeRow('#procs', 'Program', { exact: true, dbl: true });
+  await page.waitConsole(/^ERROR: Program \(System node uno\): project 'SysTrust'/m, { timeout: 30000 });
+  assert.deepEqual(await errs(page), [`ERROR: Program (System node uno): ${refusal}`]);
   // the browser edition's Program All (the browser edition's GitHub sign-in a stand-in: the project's git status, read
   // since it opened, may come back meanwhile and draw the Collaboration tab's menu)
   await page.eval(async () => { const { api } = await import('/js/api.js'); Object.assign(api, { standalone: true, githubSignedIn: () => false }); });
@@ -176,9 +176,9 @@ uiTest('#6236 an untrusted project\'s Program Node and Program All refused befor
   await page.waitConsole(/^ERROR: Program All: project 'SysTrust'/m, { timeout: 30000 });
   await page.eval(async () => { const { api } = await import('/js/api.js'); delete api.standalone; delete api.githubSignedIn; });
   // (the first refusal, right after the project's notice, shares its button, #4583; the second, after the first, its own)
-  assert.deepEqual(await errs(page), [`ERROR: Program Node (System node uno): ${refusal}`, `ERROR: Program All: ${refusal} Trust Project`]);
+  assert.deepEqual(await errs(page), [`ERROR: Program (System node uno): ${refusal}`, `ERROR: Program All: ${refusal} Trust Project`]);
   await page.waitFor(() => document.querySelectorAll('#console-errors .diag').length === 2, [], { what: 'the Errors tab\'s rows' });
-  assert.deepEqual(await errorRows(page), [[`Program Node (System node uno): ${refusal}`, 'Trust Project'], [`Program All: ${refusal}`, 'Trust Project']]);
+  assert.deepEqual(await errorRows(page), [[`Program (System node uno): ${refusal}`, 'Trust Project'], [`Program All: ${refusal}`, 'Trust Project']]);
   // no dialog, no port asked for, the bootloader never reached
   assert.deepEqual(await page.eval(() => [!!document.querySelector('.dlg'), window.__asked ?? null, window.__boot.started]), [false, null, 0]);
   // in Portuguese: the button's label

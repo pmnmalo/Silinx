@@ -1,4 +1,4 @@
-// UI (#5934): an Arduino node's sketch built by Compile Firmware with Silinx's avr-gcc (Arduino's toolchain in WebAssembly,
+// UI (#5934): an Arduino node's sketch built by Build with Silinx's avr-gcc (Arduino's toolchain in WebAssembly,
 // @silinx/avr-gcc), with no arduino-cli (config.json names none): the uart-avr example's uno node with a sketch, its lines in
 // the console (the compiler said, its warning by file and line, its firmware), its .hex in its folder; an error at its file
 // and line, the Errors tab's row; the browser edition builds it in the page (the package downloaded by the page from npm's
@@ -22,9 +22,9 @@ after(async () => { await env?.teardown?.(); });
 const E = () => env;
 const lines = (page) => page.eval(() => [...document.querySelectorAll('#console-log .ln')].map((l) => l.textContent));
 const said = async (page) => (await lines(page)).filter((l) => /^(WARNING|ERROR)/.test(l));
-const compile = (page) => page.treeRow('#procs', 'Compile Firmware', { exact: true, dbl: true });
+const compile = (page) => page.treeRow('#procs', 'Build', { exact: true, dbl: true });
 const nth = (page, text, n) => page.waitFor((t, k) => [...document.querySelectorAll('#console-log .ln')].filter((l) => l.textContent === t).length >= k, [text, n], { what: `${text} (${n})`, timeout: 240000 });
-const DONE = 'Process "Compile Firmware (System node uno)" completed successfully';
+const DONE = 'Process "Build (System node uno)" completed successfully';
 const BY = 'System node uno: its sketch uno/hello.ino (1 file(s) of uno/) for arduino-uno, by Silinx\'s avr-gcc 7.3.0 (Arduino\'s toolchain in WebAssembly, @silinx/avr-gcc 0.1.0).';
 
 uiTest('#5934 an Arduino node\'s sketch built by Silinx\'s avr-gcc, no arduino-cli: its .hex, its warning and error by line; the browser edition builds it; Portuguese', E, async (page) => {
@@ -37,7 +37,7 @@ uiTest('#5934 an Arduino node\'s sketch built by Silinx\'s avr-gcc, no arduino-c
   await page.leftTab('design');
   await page.waitFor(() => [...document.querySelectorAll('#hier .row .lbl')].some((l) => l.textContent.trim() === 'uno'), [], { what: 'the nodes' });
   await page.treeRow('#hier', 'uno', { exact: true });
-  await page.waitFor(() => [...document.querySelectorAll('#procs .row .lbl')].some((l) => l.textContent.trim() === 'Compile Firmware'), [], { what: 'the node\'s processes' });
+  await page.waitFor(() => [...document.querySelectorAll('#procs .row .lbl')].some((l) => l.textContent.trim() === 'Build'), [], { what: 'the node\'s processes' });
   await compile(page);
   await nth(page, DONE, 1);
   const all = await lines(page);
@@ -65,7 +65,7 @@ uiTest('#5934 an Arduino node\'s sketch built by Silinx\'s avr-gcc, no arduino-c
     assert.match(fs.readFileSync(path.join(dir, 'uno/hello.hex'), 'utf8'), /^:100000000C94[\s\S]*:00000001FF\r?\n$/);
     // Portuguese
     await page.eval(async () => { const { api } = await import('/js/api.js'); delete api.standalone; delete api.githubSignedIn; (await import('/js/i18n.js')).setLanguage('pt'); });
-    await page.waitFor(() => [...document.querySelectorAll('#procs .row .lbl')].some((l) => l.textContent.trim() === 'Compilar Firmware'), [], { what: 'Portuguese' });
+    await page.waitFor(() => [...document.querySelectorAll('#procs .row .lbl')].some((l) => l.textContent.trim() === 'Construir'), [], { what: 'Portuguese' });
   } finally {
     await page.eval(async () => { const { api } = await import('/js/api.js'); delete api.standalone; delete api.githubSignedIn; (await import('/js/i18n.js')).setLanguage('en'); });
   }

@@ -2,10 +2,10 @@
 // (web/js/processes.js draws it, as Emulate's and Simulate's): the System's row, its Build Plan, Connected Boards, Build
 // All and Program All (#5489: the FPGA nodes first, then the microcontrollers); a row per node of the plan, its build
 // plan's state its mark (✓ up to date or given, ! out of date) and its plan's line its tip; an FPGA node's User
-// Constraints, Synthesize, Implement Design and Generate Programming File (its Build Node, #5446) and Program Node; an
-// Arduino node's Compile Firmware (its Build Node, #5503) and Program Node; a PIC24 node's firmware (given) and a
-// MicroPython node's program, their Program Node disabled, its tip why (MPLAB IPE, mpremote). The plan is the local
-// server's (GET /projects/:p/build-plan), asked again once the design or a build changed it.
+// Constraints, Synthesize, Implement Design and Generate Programming File (its Build Node, #5446) and Program Node; a
+// processor node's Build (#5503, #6542: an Arduino's or a PIC24's program to its .hex, a Python node's checked), its View
+// Memory Report under it, and Program (a PIC24's and a MicroPython node's disabled, its tip why: MPLAB IPE, mpremote).
+// The plan is the local server's (GET /projects/:p/build-plan), asked again once the design or a build changed it.
 import { S, app } from './app.js';
 import { api } from './api.js';
 import { nodeLabel, shownSystem, systemTaskTree } from './design-system.js';
@@ -49,6 +49,19 @@ const MARK = { 'up to date': 'ok', given: 'ok', 'out of date': 'stale' };
 // what a microcontroller node is programmed by: its plan's entry's programmer, else its board's and language's
 const programmerOf = (n, e) => e?.programmer || (n.runtime === 'circuitpython' ? 'circuitpy' : n.lang === 'micropython' || ['rp2040', 'esp32'].includes(mcuBoard(n.board)?.arch) ? 'repl' : mcuBoard(n.board)?.arch === 'pic24' ? 'pickit' : 'avrdude');
 
+/** Whether the node `n` has a processor's Build (#6542: on a processor board): an Arduino's or a PIC24's program
+ *  compiled, a Python node's checked. */
+export const canBuild = n => !!mcuBoard(n?.board) && (['repl', 'circuitpy'].includes(programmerOf(n)) || !firmwareRefusal(n));
+/** A processor node's Build row (#6542: the FPGA's shape; `n` the node, `file` its System document, `id` the row's,
+ *  `report` its View Memory Report's, under it: web/js/memory-report-ui.js, loaded on first use). */
+export const buildRow = (n, file, { id, report }) => ({ id, label: 'Build', ico: 'process',
+  run: async () => (await import('./system-firmware-ui.js')).runNodeFirmware(n.id, file, n.board),
+  children: [{ id: report, label: 'View Memory Report', ico: 'summary', run: async () => (await import('./memory-report-ui.js')).openMemoryReport(n.id) }] });
+/** A processor node's Program row (`node` its id, `id` the row's): disabled, its tip `refused`, when Silinx does not
+ *  program it yet. */
+export const programRow = (node, id, refused = null) => ({ id, label: 'Program', ico: 'board',
+  ...(refused ? { disabled: true, title: refused } : { run: async () => (await import('./system-program-ui.js')).runProgramNodes(node, 'Program') }) });
+
 /** Why Silinx does not program the node `n` yet (a PIC24's, a MicroPython node's: core/system-program.js), its plan's
  *  entry `e` if known, or null: its Program Node disabled, its tip this. */
 export function unprogrammed(n, e) {
@@ -67,9 +80,11 @@ function nodeProcesses(file, n, e) {
     // (its Design Summary and its steps' reports under them, #5632: web/js/system-node-reports.js)
     ...(n.kind === 'fpga' ? [...(n.module ? [nodeSummaryRow(id)] : []), nodeConstraintsProcs(n), ...(n.module ? FLOW.map(([step, label, steps]) => ({ id: `impl-${step}-${id}`, label, ico: 'process', run: impl(id, steps, label), children: nodeStepReports(id, step) })) : [])] : []),
     // (a firmware given, made outside Silinx: nothing to build, its file said; else an Arduino's sketch compiled, a PIC24's C, #5482)
+    // (a processor's Build and Program, its View Memory Report under Build, #6542)
     ...(given ? [{ id: `impl-given-${id}`, label: `Firmware: ${given.split('/').pop()}`, ico: 'process', disabled: true, title: `${id}: its firmware ${given}, made outside Silinx: nothing to build` }]
-      : ['avrdude', 'pickit'].includes(by) && !firmwareRefusal(n) ? [{ id: `impl-firmware-${id}`, label: 'Compile Firmware', ico: 'process', run: async () => (await import('./system-firmware-ui.js')).runNodeFirmware(id, file, n.board) }] : []),
-    { id: `impl-program-${id}`, label: 'Program Node', ico: 'board', ...(refused ? { disabled: true, title: refused } : { run: program(id) }) },
+      : canBuild(n) ? [buildRow(n, file, { id: `impl-firmware-${id}`, report: `impl-memrep-${id}` })] : []),
+    mcuBoard(n.board) ? programRow(id, `impl-program-${id}`, refused)
+      : { id: `impl-program-${id}`, label: 'Program Node', ico: 'board', ...(refused ? { disabled: true, title: refused } : { run: program(id) }) },
   ];
   // (its device's menu, as an FPGA project's device's row, #5878: web/js/device-menu.js)
   return { id: `impl-n-${id}`, label: nodeLabel(n), ico: n.kind === 'fpga' ? 'chip' : 'board', children: kids,

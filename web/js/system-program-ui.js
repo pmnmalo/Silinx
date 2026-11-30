@@ -77,9 +77,9 @@ async function inBrowser(name, node) {
 }
 
 /** The node `node` (its id), or every node of the System ('*'), programmed on its board; whether it ended well. One run
- *  at a time, as an implementation. */
-export async function runProgramNodes(node = '*') {
-  const name = node === '*' ? 'Program All' : `Program Node (System node ${node})`;
+ *  at a time, as an implementation. `label`: the process's name (an FPGA node's Program Node, a processor's Program, #6542). */
+export async function runProgramNodes(node = '*', label = 'Program Node') {
+  const name = node === '*' ? 'Program All' : `${label} (System node ${node})`;
   if (procState.busy) { logError('A process is already running (use Stop to cancel it)'); return false; }
   // (an untrusted project's refused before any board or port is asked for, Web Serial's too, #6236: its Trust Project button)
   if (!isTrusted(S.project)) { logError(`${name}: ${untrustedMessage(S.project.name, 'programming the boards', S.project)}`); return false; }

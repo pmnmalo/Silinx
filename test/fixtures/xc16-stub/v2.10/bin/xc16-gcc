@@ -5,7 +5,7 @@
 // of an assembly file as the assembler does (file:line: Error: X), a `//stub-link-error` line as the linker's Link
 // Error; exit 1 on an error, else the .elf (a stand-in: the uart-fpga-pic24 example's .hex, for xc16-bin2hex; with a
 // `//stub-jtag-on` line, its FICD word left out, the JTAG port on, #6027; a `//stub-crash` line, two lines no parser
-// knows and exit 3, #6262). Its arguments are written to xc16-gcc.json in
+// knows and exit 3, #6262); the linker's map (-Map=, its data memory's total as xc16-ld writes it, #6542). Its arguments are written to xc16-gcc.json in
 // its folder.
 import fs from 'node:fs';
 import path from 'node:path';
@@ -36,3 +36,6 @@ if (link) { console.error('/opt/microchip/xc16/v2.10/bin/bin/elf-ld: Link Error:
 const hex = path.join(path.dirname(fileURLToPath(import.meta.url)), '../../../../../examples/uart-fpga-pic24/pic/lcd_uart.hex');
 const text = fs.readFileSync(hex, 'utf8');
 fs.writeFileSync(opt('-o'), jtagOn ? text.replace(/^:047E5000[0-9A-F]+\n/m, '') : text);
+// (the linker's map: its memory usage's totals, as xc16-ld writes them)
+const map = /-Map=([^,]+)/.exec(a.find(x => /-Map=/.test(x)) || '')?.[1];
+if (map) fs.writeFileSync(map, 'Total program memory used (bytes):          0x5a3 (1443) <1%\n\nTotal data memory used (bytes):           0x210 (528) 1%\n');
