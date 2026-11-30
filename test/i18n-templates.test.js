@@ -43,6 +43,13 @@ const sampled = (tpl) => SAMPLES.some((s) => [0, 1].some((k) => { const x = fill
 
 // a template whose samples do not fit its translation (a closed set of values, a name's form): a real text of it
 const EXAMPLES = {
+  // (part packages', #6394: a package's file, its id, its number)
+  '${f.name} exported: the part ${p.part.id} (${p.part.number}).': 'maj3.silinx-part.json exported: the part maj3 (MAJ3).',
+  '${type} removed.': 'parts/maj3.silinx-part.json removed.',
+  'Remove ${type} from the project? A circuit that uses it will lack it.': 'Remove parts/maj3.silinx-part.json from the project? A circuit that uses it will lack it.',
+  "${part.id} ${had ? 'replaced in' : 'added to'} your library${from}: ${part.number}, ${part.name}: ${partSummary(part)}": "maj3 added to your library from 'maj3.silinx-part.json': MAJ3, Majority of three: drawn only: not simulated",
+  'ERROR: Your library has no part ${id}.': 'ERROR: Your library has no part maj3.',
+  '${id} removed from your library.': 'maj3 removed from your library.',
   // (appLog's, #6274: a wizard's title and states, a link's action, the product and its version)
   '${title}: created ${path} with ${model.inputs.length} input(s), ${model.outputs.length} output(s) and ${what}.': 'FSM Wizard: created src/fsm.fsm.json with 2 input(s), 1 output(s) and 3 state(s).',
   'ERROR: ${what}: an implementation is running: stop it (or wait for it to finish), then open the link again.': 'ERROR: Open from a link: an implementation is running: stop it (or wait for it to finish), then open the link again.',

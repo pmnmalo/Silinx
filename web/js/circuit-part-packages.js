@@ -202,7 +202,7 @@ async function useLibraryPart(id) {
 /** Remove from Your Library…: once confirmed. */
 async function removeLibraryPart(id) {
   if (!(await confirmDlg('Your Library', `Remove ${id} from your library?`, { yes: 'Remove', no: 'Cancel' }))) return null;
-  try { await removeFromLibrary(browserLibrary(), id); } catch (e) { if (refusal(e)) { say(`ERROR: ${refusal(e)}.`, 'err'); return null; } throw e; }
+  try { await removeFromLibrary(browserLibrary(), id); } catch (e) { if (refusal(e)) { say(`ERROR: The part ${id} was not removed from your library: ${refusal(e)}.`, 'err'); return null; } throw e; }
   say(`${id} removed from your library.`);
   await libraryParts();
   return true;
