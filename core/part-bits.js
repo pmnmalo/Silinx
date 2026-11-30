@@ -18,18 +18,22 @@ export function bitsDef(part) {
   const bits = part.bits ?? [];
   if (!bits.length) return {};
   const n = (name) => part.pins.find((p) => p.name === name).n;
-  const lamps = [], inputs = [], sources = [];
+  const lamps = [], inputs = [], sources = [], pots = [], sense = [];
   for (const b of bits) {
     if (b.kind === 'led') lamps.push({ name: b.name, a: n(b.anode), k: n(b.cathode) });
     else if (b.kind === 'seg7') {
       const segs = [...b.segments.map((s, i) => [SEGS[i], s]), ...(b.dp ? [['dp', b.dp]] : [])];
       for (const [seg, pin] of segs) lamps.push({ name: `${b.name}_${seg}`, a: n(b.type === 'cathode' ? pin : b.common), k: n(b.type === 'cathode' ? b.common : pin) });
+    } else if (b.kind === 'pot') {
+      // (a potentiometer, #6513: the analog solver's, its position what the part senses, Try it's − and +)
+      pots.push({ name: b.name, a: n(b.ends[0]), w: n(b.wiper), b: n(b.ends[1]), ohms: b.ohms });
+      sense.push({ prop: b.name, label: 'Position (%)', unit: '%', min: 0, max: 100, step: 1, default: 50, nudge: 10 });
     } else if (b.kind === 'switch' || b.kind === 'button') {
       sources.push({ pin: n(b.pin), input: inputs.length });
       inputs.push({ k: b.name, kind: b.kind === 'button' ? 'momentary' : 'level' });
     }
   }
-  return { ...(lamps.length ? { lamps } : {}), ...(inputs.length ? { inputs, sources } : {}), pkgBits: bits.map((b) => ({ ...b })) };
+  return { ...(lamps.length ? { lamps } : {}), ...(inputs.length ? { inputs, sources } : {}), ...(pots.length ? { pots, sense, analog: true } : {}), pkgBits: bits.map((b) => ({ ...b })) };
 }
 
 /** The texts a circuit's part packages show (`parts`: its parts; `defOf(type)`; `level(id, n)`: a pin's level): {
