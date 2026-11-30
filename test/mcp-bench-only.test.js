@@ -1,7 +1,7 @@
 // Silinx - Copyright 2026 Pedro Maló - AGPL-3.0-only
 // A bench-only System project (#6433, the bench-only design #6431's phase 1): a System project with no System document,
 // its System its bench's (core/system-doc.js readSystem of a bench, systemFileOf). The System examples made bench-only (their
-// System document migrated onto their bench, benchFromSystem, then deleted) check, simulate and show their nodes as
+// System documents moved onto their bench, #6477; the reference their System as a document again) check, simulate and show their nodes as
 // they do from their System document (the reference): project_info's nodes, check_system's wires, errors and warnings,
 // simulate's traffic, errors and warnings. Their System is not edited as a document: edit_system refuses the bench.
 import { test, before, after } from 'node:test';
@@ -9,10 +9,9 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { scratchEnv } from './server-helpers.js';
+import { exampleSystemText } from './example-system.mjs';
 import { setBuildChannel } from '../core/build-channel.js';
-import { readSystem, benchFromSystem, BENCH_PATH, BENCH_ONLY_EDIT, systemFileOf, isSystemSource, benchPartDef } from '../core/system-doc.js';
-import { normalizeCircuit } from '../core/circuit.js';
-import { partDef } from '../core/circuit-parts.js';
+import { readSystem, BENCH_PATH, BENCH_ONLY_EDIT, systemFileOf, isSystemSource, benchPartDef } from '../core/system-doc.js';
 import { BOARD_PARTS } from '../core/circuit-boards.js';
 
 let tmp;
@@ -30,19 +29,16 @@ async function call(name, args = {}) {
   return { error: r.isError, text: r.content[0].text, data: r.structuredContent };
 }
 const ok = async (name, args) => { const r = await call(name, args); assert.equal(r.error, false, r.text); return r; };
-const boardType = (b) => BOARD_PARTS.find((d) => d.board === b)?.type ?? null;
 
-// the project `name` made bench-only: its System document onto its bench, then deleted
-function benchOnly(name) {
-  const dir = P.projectDir(name), sysFile = fs.readdirSync(dir).find((f) => f.endsWith('.sys.json'));
-  const sys = readSystem(fs.readFileSync(path.join(dir, sysFile), 'utf8')).system;
-  const circuits = Object.fromEntries(sys.nodes.filter((n) => n.circuit).map((n) => [n.id, normalizeCircuit(JSON.parse(fs.readFileSync(path.join(dir, n.circuit), 'utf8')))]));
-  const r = benchFromSystem(sys, circuits, { defOf: partDef, boardType });
-  assert.equal(r.path, BENCH_PATH);
-  fs.writeFileSync(path.join(dir, r.path), `${JSON.stringify(normalizeCircuit(r.model), null, 2)}\n`);
-  fs.rmSync(path.join(dir, sysFile));
-  return sysFile;
+// the project `name` (made from `example`, bench-only since #6477) with its System as a document again, as before #6477:
+// the reference its bench-only runs are compared with; benchOnly() removes it
+function withDocument(name, example) {
+  const file = `${example.replace(/-/g, '_')}.sys.json`;
+  fs.writeFileSync(path.join(P.projectDir(name), file), exampleSystemText(example));
+  return file;
 }
+const benchOnly = (name) => { for (const f of fs.readdirSync(P.projectDir(name)).filter((x) => x.endsWith('.sys.json'))) fs.rmSync(path.join(P.projectDir(name), f)); };
+
 // what a System's check and run say, the parts compared
 const nodesOf = (d) => d.nodes.map((n) => `${n.id}:${n.kind}`).sort();
 const wiresOf = (d) => d.wires.map((w) => `${w.link} ${w.from.node}.${w.from.pin} -> ${w.to.node}.${w.to.pin}`).sort();
@@ -68,7 +64,7 @@ for (const [example, ns] of [['uart-avr', 30e6], ['spi-avr', 30e6], ['uart-fpga-
   test(`#6433 ${example} bench-only: its nodes, its check and its run as from its System document`, { timeout: 300000 }, async () => {
     const name = example.replace(/-/g, '_');
     await ok('new_project_from_example', { name, example });
-    const sysFile = fs.readdirSync(P.projectDir(name)).find((f) => f.endsWith('.sys.json'));
+    const sysFile = withDocument(name, example);
     const info0 = await ok('project_info', { project: name }), check0 = await ok('check_system', { project: name, file: sysFile });
     const run0 = await ok('simulate', { project: name, time_ns: ns });
     benchOnly(name);
@@ -106,7 +102,7 @@ test('#6433 a bench-only project\'s node settings set by edit_circuit on its par
 
 test('#6433 an FPGA board\'s interfaces on its pins: uart-avr\'s UART on JA2 and JA3, its ports found by its constraints; the same check and run', { timeout: 300000 }, async () => {
   await ok('new_project_from_example', { name: 'ua_pins', example: 'uart-avr' });
-  const sysFile = fs.readdirSync(P.projectDir('ua_pins')).find((f) => f.endsWith('.sys.json'));
+  const sysFile = withDocument('ua_pins', 'uart-avr');
   const check0 = await ok('check_system', { project: 'ua_pins', file: sysFile }), run0 = await ok('simulate', { project: 'ua_pins', time_ns: 30e6 });
   benchOnly('ua_pins');
   const r = await ok('edit_circuit', { project: 'ua_pins', path: BENCH_PATH, operations: [{ op: 'set', id: 'F1', interfaces: [{ name: 'uart', kind: 'uart', tx: 'JA2', rx: 'JA3', baud: 9600, frame: '8N1' }] }] });

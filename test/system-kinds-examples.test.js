@@ -16,6 +16,7 @@ import { ROOT } from './examples-lib.mjs';
 import { AdapterNode, ContractNode, NodeEngine } from '../core/system-contract.js';
 import { nodeKindOf } from '../core/system-kinds.js';
 import { disposeSystem } from '../core/system-run.js';
+import { exampleSystem } from './example-system.mjs';
 
 let tmp;
 before(async () => { tmp = await scratchEnv('silinx-system-kinds-'); setBuildChannel('dev'); });
@@ -56,7 +57,7 @@ const KINDS = {
 for (const ex of SYSTEM_EXAMPLES) {
   test(`#6189 ${ex}: every node saved mid-run and restored, the same at the end as the run`, { timeout: 600000 }, async () => {
     await P.createProject({ name: ex, template: ex });
-    const file = fs.readdirSync(path.join(ROOT, 'examples', ex)).find(f => f.endsWith('.sys.json'));
+    const file = exampleSystem(ex).file;   // (its bench, #6477)
     const r = await systemRun(ex, file);
     assert.equal(r.ready.error, undefined);
     const { sim } = r.ready;

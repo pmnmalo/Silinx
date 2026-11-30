@@ -14,6 +14,7 @@ import { PROCESSOR_EXAMPLES } from '../core/examples.js';
 import { modeOf } from '../core/project-mode.js';
 import { readSystem } from '../core/system-doc.js';
 import { normalizeCircuit } from '../core/circuit.js';
+import { exampleSystem } from './example-system.mjs';
 
 process.env.SILINX_RP2040_CACHE ??= path.join(os.tmpdir(), 'silinx-rp2040');
 let tmp;
@@ -30,7 +31,8 @@ const ok = async (name, args) => { const r = await call(name, args); assert.equa
 const lines = t => t.split('\n').filter(l => l && !/^\[End of untrusted/.test(l));
 const EX = name => path.join(ROOT, 'examples', name);
 const PICO = PROCESSOR_EXAMPLES.rp2040;
-const sysName = n => `${n.replace(/-/g, '_')}.sys.json`;
+// (its System file: its shield's or its bench's, #6477)
+const sysName = n => exampleSystem(n).file;
 async function made(example) {
   const name = `${example.replace(/-/g, '_')}_${++id}`;
   await ok('new_project_from_example', { name, example });
@@ -52,7 +54,7 @@ test('#5874 the Pico\'s examples: Board projects of the Pico with its shield (th
   for (const n of PICO) {
     const pj = JSON.parse(fs.readFileSync(path.join(EX(n), 'silinx.json'), 'utf8'));
     assert.deepEqual([pj.name, modeOf(pj), pj.board, pj.top], [n, 'board', 'pico', ''], n);
-    const sys = readSystem(fs.readFileSync(path.join(EX(n), sysName(n)), 'utf8')).system;
+    const sys = readSystem(fs.readFileSync(path.join(EX(n), sysName(n)), 'utf8'), { path: sysName(n) }).system;
     assert.deepEqual(sys.nodes.map(x => [x.id, x.kind, x.board ?? x.circuit, x.firmware ?? null]), [['pico', 'mcu', 'pico', 'pico/main.py'], ['shield', 'circuit', 'shield/shield.circ.json', null]], n);
     const m = normalizeCircuit(JSON.parse(fs.readFileSync(path.join(EX(n), 'shield/shield.circ.json'), 'utf8')));
     assert.deepEqual(m.parts.map(p => p.id), ['RP1', ...[...Array(8).keys()].map(i => `LD${i}`), ...[0, 1, 2, 3].flatMap(i => [`BTN${i}`, `RB${i}`]), 'SW0', 'SW1', 'SW2', 'SW3', 'LCD1'], n);
@@ -61,7 +63,9 @@ test('#5874 the Pico\'s examples: Board projects of the Pico with its shield (th
     const c = await ok('check_system', { project: p.name, file: p.sys });
     assert.deepEqual([lines(c.text)[0], c.data.errors, c.data.warnings], [`System ${n.replace(/-/g, '_')}: 2 nodes, 0 links`, [], []], n);
   }
-  assert.equal(fs.readFileSync(path.join(EX('blinky-pico'), 'shield/shield.circ.json'), 'utf8'), fs.readFileSync(path.join(EX('lock-pico'), 'shield/shield.circ.json'), 'utf8'), 'one shield for all');
+  // (but its System's name and its board's own settings, its part's since #6477)
+  const shield = (x) => { const c = JSON.parse(fs.readFileSync(path.join(EX(x), 'shield/shield.circ.json'), 'utf8')); delete c.system; c.parts = c.parts.map(({ firmware, lang, runtime, interfaces, ...q }) => q); return c; };
+  assert.deepEqual(shield('blinky-pico'), shield('lock-pico'), 'one shield for all');
 });
 
 test('#5874 blinky-pico: the knight rider on LD0..LD7, a step every 400 ms, counted on the LCD; SW1 the binary counter; BTN1 faster', async () => {

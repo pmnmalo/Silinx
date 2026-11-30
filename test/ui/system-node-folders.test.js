@@ -11,6 +11,7 @@ import path from 'node:path';
 import { setupUi, uiTest, makeProject } from './harness.js';
 import { benchSaved } from './system-helpers.js';
 import { ROOT } from '../examples-lib.mjs';
+import { exampleSystemText } from '../example-system.mjs';
 
 let env;
 before(async () => { env = await setupUi(); });
@@ -27,7 +28,7 @@ const selectNode = async (page, id) => {
 };
 const removeSelected = (page) => page.eval((ed) => document.querySelector(ed).dispatchEvent(new KeyboardEvent('keydown', { key: 'Delete', bubbles: true })), ED);
 // (the example as it was, #6328: its UART a link of the System, no bench node: its circuit a design's, its HDL made)
-const EX = JSON.parse(fs.readFileSync(path.join(ROOT, 'examples', 'uart-avr', 'uart_avr.sys.json'), 'utf8'));
+const EX = JSON.parse(exampleSystemText('uart-avr'));
 const LINKED = JSON.stringify({ ...EX, nodes: EX.nodes.filter((n) => n.id !== 'bench'), links: [{ id: 'serial', kind: 'uart', a: 'uno.Serial', b: 'fpga.uart' }] }, null, 2);
 const dialogText = (page) => page.eval(() => [...document.querySelectorAll('.dlg-overlay')].pop()?.querySelector('.dlg-body')?.innerText.trim().replace(/^\?\n/, ''));   // (its icon, ?, first)
 

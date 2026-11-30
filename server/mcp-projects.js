@@ -21,7 +21,7 @@ import { mcuBoard } from '../core/system-doc.js';
 import { flowFiles } from '../core/flow-files.js';
 import { topRefusal } from '../core/project-entries.js';
 import { makeSystemTop, makeNodeTop } from './mcp-system-top.js';
-import { isSystemFile, systemFileOf, BENCH_PATH } from '../core/system-doc.js';
+import { isSystemSource, systemFileOf, BENCH_PATH } from '../core/system-doc.js';
 import { projectNodes, systemTree, treeText } from '../core/project-nodes.js';
 import { projectAssemblies } from '../core/project-assembly.js';
 import { projectSystem } from '../core/project-system.js';
@@ -200,14 +200,14 @@ export const PROJECT_TOOLS = [
   },
   {
     name: 'set_top', title: 'Set the top module and the test bench',
-    description: 'Choose a project\'s top module (what run_process builds) and / or its test bench (what simulate runs), as Set as Top Module does: any module of its view, even one with errors; a System (.sys.json): a System project then (a node\'s module: its node\'s top). update_constraints: as Update Constraints does.',
+    description: 'Choose a project\'s top module (what run_process builds) and / or its test bench (what simulate runs), as Set as Top Module does: any module of its view, even one with errors; a System (.sys.json, or its bench): a System project then (a node\'s module: its node\'s top). update_constraints: as Update Constraints does.',
     inputSchema: { type: 'object', properties: { project: PROJECT, top: STR('The top module (an entity or module of the project\'s design sources).'), sim_top: STR('The test bench (a simulation source\'s entity or module).'), update_constraints: { type: 'boolean', description: 'Write the constraints file again from the board\'s pins (default false).' } }, required: ['project'], additionalProperties: false },
     annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: true },
     async run({ project: name, top, sim_top: simTop, update_constraints: constraints = false }) {
       const before = await readProject(name);
       if (!top && !simTop) throw toolError('give top, sim_top or both');
       // (a System: the project made a System project, it its top, #5402)
-      if (top && isSystemFile(top)) { if (simTop) throw toolError('a System as the top: give no sim_top with it'); return makeSystemTop(name, top); }
+      if (top && isSystemSource(top)) { if (simTop) throw toolError('a System as the top: give no sim_top with it'); return makeSystemTop(name, top); }
       // each a module of its view, even one with errors (core/project-entries.js topRefusal, the interface's rule, #4733:
       // check_syntax says its errors); a C source's or a drawing's module not made for now too (#2995)
       let topFile = null;   // (the top's file: a System project's node is the one whose folder holds it, #5583)

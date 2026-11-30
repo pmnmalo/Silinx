@@ -47,9 +47,9 @@ async function call(name, args = {}) {
 }
 const ok = async (name, args) => { const r = await call(name, args); assert.equal(r.isError, false, r.text); return r; };
 const tree = async p => (await P.fileTree(p)).filter(f => f !== 'silinx.json' && f !== '.gitignore').sort();
-const UA = ['bench/bench.circ.json', 'fpga/debounce.vhd', 'fpga/sevenseg.vhd', 'fpga/uart.ucf', 'fpga/uart.vhd', 'fpga/uart_rx.vhd', 'fpga/uart_tx.vhd', 'uart_avr.sys.json', 'uno/hello.asm', 'uno/hello.hex'];
+const UA = ['bench/bench.circ.json', 'fpga/debounce.vhd', 'fpga/sevenseg.vhd', 'fpga/uart.ucf', 'fpga/uart.vhd', 'fpga/uart_rx.vhd', 'fpga/uart_tx.vhd', 'uno/hello.asm', 'uno/hello.hex'];
 const WARN = "WARNING: serial: uno's D1, a 5 V output, drives fpga's rx (pin J3), a 3.3 V input of the FPGA (LVCMOS33): a level shifter or a divider on the real boards";
-const checked = async (project) => (await ok('check_system', { project, file: 'uart_avr.sys.json' })).text.split('\n').filter(l => /^(WARNING|ERROR)/.test(l));
+const checked = async (project) => (await ok('check_system', { project, file: 'bench/bench.circ.json' })).text.split('\n').filter(l => /^(WARNING|ERROR)/.test(l));
 const nodes = async (project) => (await ok('project_info', { project })).data.nodes.map(n => [n.id, n.folder, n.inFolder]);
 const NODES = [['uno', 'uno', ['uno/hello.asm', 'uno/hello.hex']], ['fpga', 'fpga', ['fpga/debounce.vhd', 'fpga/sevenseg.vhd', 'fpga/uart.ucf', 'fpga/uart.vhd', 'fpga/uart_rx.vhd', 'fpga/uart_tx.vhd']], ['bench', 'bench', ['bench/bench.circ.json']]];
 
@@ -58,7 +58,7 @@ test('#5488 a System project exported as a zip and imported: its files in the sa
   await ok('export_project', { project: 'ua', kind: 'silinx', path: path.join(tmp, 'exchange', 'ua.zip') });
   await ok('import_project', { name: 'ub', from: path.join(tmp, 'exchange', 'ua.zip') });
   assert.deepEqual([await tree('ua'), await tree('ub')], [UA, UA]);
-  assert.equal(await P.readFile('ub', 'uart_avr.sys.json'), await P.readFile('ua', 'uart_avr.sys.json'));
+  assert.equal(await P.readFile('ub', 'bench/bench.circ.json'), await P.readFile('ua', 'bench/bench.circ.json'));
   assert.equal((await P.readProject('ub')).profile, 'system');   // (its kind of before, read as its profile, #5907)
   assert.deepEqual(await nodes('ub'), NODES);
   assert.deepEqual(await checked('ub'), [WARN]);
@@ -99,7 +99,10 @@ test('#5488 a System project shared and followed: the follower sees each node\'s
   assert.deepEqual(f.data.files.filter(x => x !== 'silinx.json').sort(), UA);
   // (each node's text files read through the import gate, as the interface's follower reads them: the Arduino's program
   // too, an .asm a text file of the gate, #5535)
-  for (const p of ['uno/hello.asm', 'uno/hello.hex', 'uart_avr.sys.json', 'fpga/uart.vhd']) assert.equal((await ok('follow_project', { link, path: p })).data.text, await P.readFile('ua', p), p);
+  for (const p of ['uno/hello.asm', 'uno/hello.hex', 'fpga/uart.vhd']) assert.equal((await ok('follow_project', { link, path: p })).data.text, await P.readFile('ua', p), p);
+  // (its System its bench's, #6477: a drawing, shared by its objects, read as the owner has it)
+  const BENCH = 'bench/bench.circ.json';
+  assert.deepEqual(JSON.parse((await ok('follow_project', { link, path: BENCH })).data.text), JSON.parse(await P.readFile('ua', BENCH)));
   assert.equal((await ok('follow_project', { link, stop: true })).text, 'Stopped following.');
   await ok('share_project', { project: 'ua', action: 'stop' });
 });

@@ -15,9 +15,10 @@ import { generateMicroPython } from '../core/reactive-py.js';
 import { viewHdl } from '../core/view-hdl.js';
 import { port, portsProblems } from '../core/system-ports.js';
 import { ROOT } from './reactive-lib.mjs';
+import { exampleSystemText } from './example-system.mjs';
 
 const TRAFFIC = fs.readFileSync(path.join(ROOT, 'examples/traffic-fpga/src/traffic.fsm.json'), 'utf8');
-const SYS = fs.readFileSync(path.join(ROOT, 'examples/uart-avr/uart_avr.sys.json'), 'utf8');
+const SYS = exampleSystemText('uart-avr');
 const PJ = JSON.parse(fs.readFileSync(path.join(ROOT, 'examples/uart-avr/silinx.json'), 'utf8'));
 const files = ['uart_avr.sys.json', 'uno/traffic.fsm.json', 'fpga/traffic.fsm.json', 'fpga/uart.vhd'];
 const texts = { 'uart_avr.sys.json': SYS };

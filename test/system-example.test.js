@@ -14,9 +14,10 @@ import { ROOT } from './examples-lib.mjs';
 import { avrAssemble, intelHex } from './avr-asm.mjs';
 import { createRefusal, boardRefusal, asSystemProject, isSystemProject, SYSTEM_EXAMPLES } from '../core/project-kind.js';
 import { newProjectJson } from '../core/project-defaults.js';
-import { newSystemFile, readSystem } from '../core/system-doc.js';
+import { newSystemFile, readSystem, BENCH_ONLY_EDIT } from '../core/system-doc.js';
 import { benchLinks } from '../core/circuit-cables.js';
 import { normalizeCircuit } from '../core/circuit.js';
+import { exampleSystemText } from './example-system.mjs';
 
 const EX = path.join(ROOT, 'examples/uart-avr');
 // a System example's links: its document's and its bench's cables (#6328: its links cables of its bench)
@@ -40,7 +41,7 @@ test('#4702 uart-avr: its FPGA module the uart example\'s sources, its firmware 
   assert.equal(fs.readFileSync(path.join(EX, 'uno/hello.hex'), 'utf8'), intelHex(avrAssemble(asm)));
   const pj = JSON.parse(fs.readFileSync(path.join(EX, 'silinx.json'), 'utf8'));
   assert.deepEqual([pj.kind, pj.board, pj.constraints, pj.top], ['system', null, null, '']);   // (the example's own silinx.json: a kind of before #5440, read as the System profile)
-  const sys = readSystem(fs.readFileSync(path.join(EX, 'uart_avr.sys.json'), 'utf8'));
+  const sys = readSystem(exampleSystemText('uart-avr'));
   assert.deepEqual([sys.system.links, linksOf(EX, sys.system)], [[], [{ id: 'serial', kind: 'uart', a: 'uno.Serial', b: 'fpga.uart' }]]);   // (a cable of its bench, #6328)
   assert.deepEqual(SYSTEM_EXAMPLES, ['uart-avr', 'spi-avr', 'i2c-avr', 'regs-avr', 'uart-fpga-pic24', 'adc-pmod', 'uart-fpga-pico', 'uart-fpga-esp32', 'uart-zynq', 'regs-zynq']);
 });
@@ -72,11 +73,11 @@ test('#4702 uart-avr made with the MCP server: its System checked (the 5 V warni
   assert.deepEqual(ex.data.examples.at(-10), { name: 'uart-avr', kind: 'system', modes: ['system'], boardType: null, top: null, simTop: null, board: null, device: null, files: 5 });
   await ok('new_project_from_example', { name: 'ua', example: 'uart-avr' });
   const warn = "serial: uno's D1, a 5 V output, drives fpga's rx (pin J3), a 3.3 V input of the FPGA (LVCMOS33): a level shifter or a divider on the real boards";
-  const c = await ok('check_system', { project: 'ua', file: 'uart_avr.sys.json' });
+  const c = await ok('check_system', { project: 'ua', file: 'bench/bench.circ.json' });
   assert.deepEqual(c.text.split('\n'), ['System uart_avr: 3 nodes, 1 link', 'node uno: Arduino Uno, firmware uno/hello.hex, in C', '  Serial: UART 9600 baud 8N1, TX D1, RX D0',
     'node fpga: FPGA, module uart on basys2-250, in VHDL', '  uart: UART 9600 baud 8N1, TX tx (A3), RX rx (J3)', 'node bench: the bench, circuit bench/bench.circ.json', 'link serial: UART uno.Serial ↔ fpga.uart',
     'serial TX: uno D1 → fpga rx (pin J3), 5 V → 3.3 V', 'serial TX: fpga tx (pin A3) → uno D0',   // (its wiring, #5216)
-    `WARNING: ${warn}`, 'Process "Check System" of uart_avr.sys.json completed successfully with 1 warning(s).']);
+    `WARNING: ${warn}`, 'Process "Check System" of bench.circ.json completed successfully with 1 warning(s).']);
   const s = await ok('simulate', { project: 'ua', time_ns: 30e6 });
   const text = w => String.fromCharCode(...s.data.traffic.find(t => t.wire === w).bytes.map(b => b.byte));
   assert.equal(text('serial_uno'), 'Hello from Arduino!\r\n');
@@ -95,39 +96,41 @@ test('#4702 uart-avr made with the MCP server: its System checked (the 5 V warni
 test('#5214 spi-avr: its firmware spi.asm assembled; made with the MCP server, its System checked (its 5 V warnings) and simulated (the counts sent, each answered with the one before plus one)', async () => {
   const SPI = path.join(ROOT, 'examples/spi-avr');
   assert.equal(fs.readFileSync(path.join(SPI, 'uno/spi.hex'), 'utf8'), intelHex(avrAssemble(fs.readFileSync(path.join(SPI, 'uno/spi.asm'), 'utf8').split('\n'))));
-  assert.deepEqual(linksOf(SPI, readSystem(fs.readFileSync(path.join(SPI, 'spi_avr.sys.json'), 'utf8')).system), [{ id: 'spi', kind: 'spi', a: 'uno.SPI', b: 'fpga.bus' }]);
+  assert.deepEqual(linksOf(SPI, readSystem(exampleSystemText('spi-avr')).system), [{ id: 'spi', kind: 'spi', a: 'uno.SPI', b: 'fpga.bus' }]);
   await ok('new_project_from_example', { name: 'sa', example: 'spi-avr' });
   const W = (pin, port, loc) => `WARNING: spi: uno's ${pin}, a 5 V output, drives fpga's ${port} (pin ${loc}), a 3.3 V input of the FPGA (LVCMOS33): a level shifter or a divider on the real boards`;
-  const c = await ok('check_system', { project: 'sa', file: 'spi_avr.sys.json' });
+  const c = await ok('check_system', { project: 'sa', file: 'bench/bench.circ.json' });
   assert.deepEqual(c.text.split('\n'), ['System spi_avr: 3 nodes, 1 link', 'node uno: Arduino Uno, firmware uno/spi.hex, in C', '  Serial: UART 9600 baud 8N1, TX D1, RX D0',
     '  SPI: SPI 125000 Hz mode 0, SCK D13, MOSI D11, MISO D12, SS D10', 'node fpga: FPGA, module spi_echo on basys2-250, in VHDL',
     '  bus: SPI 125000 Hz mode 0, SCK sck (B2), MOSI mosi (A3), MISO miso (J3), SS ss (B5)', 'node bench: the bench, circuit bench/bench.circ.json', 'link spi: SPI uno.SPI ↔ fpga.bus',
     'spi SCK: uno D13 → fpga sck (pin B2), 5 V → 3.3 V', 'spi MOSI: uno D11 → fpga mosi (pin A3), 5 V → 3.3 V', 'spi MISO: fpga miso (pin J3) → uno D12',
     'spi SS: uno D10 → fpga ss (pin B5), 5 V → 3.3 V',   // (its wiring, #5216)
-    W('D13', 'sck', 'B2'), W('D11', 'mosi', 'A3'), W('D10', 'ss', 'B5'), 'Process "Check System" of spi_avr.sys.json completed successfully with 3 warning(s).']);
+    W('D13', 'sck', 'B2'), W('D11', 'mosi', 'A3'), W('D10', 'ss', 'B5'), 'Process "Check System" of bench.circ.json completed successfully with 3 warning(s).']);
   // three transfers in 120 ms (one every 47 ms or so): 00 01 02 sent, 00 01 02 answered (the first 0x00, then each the one before plus one)
   const s = await ok('simulate', { project: 'sa', time_ns: 120e6 });
   assert.deepEqual(s.data.spi.map((x) => x.transfers.map((t) => [t.mosi, t.miso])), [[[0, 0], [1, 1], [2, 2]]]);
   assert.deepEqual([s.data.warnings, s.data.errors], [[], []]);
-  // edit_system as the editor: the FPGA's SPI removed and added back (its ports), the bench's cable spi on it again (#6328)
-  const e = await ok('edit_system', { project: 'sa', file: 'spi_avr.sys.json', edits: [{ action: 'remove_interface', node: 'fpga', interface: 'bus' },
-    { action: 'add_interface', node: 'fpga', fields: { kind: 'spi', name: 'bus', sck: 'sck', mosi: 'mosi', miso: 'miso', ss: 'ss' } }] });
-  const sys = readSystem(fs.readFileSync(path.join(tmp, 'ws', 'sa', 'spi_avr.sys.json'), 'utf8')).system;
-  assert.deepEqual([linksOf(path.join(tmp, 'ws', 'sa'), sys), sys.nodes[1].interfaces], [[{ id: 'spi', kind: 'spi', a: 'uno.SPI', b: 'fpga.bus' }], [{ name: 'bus', kind: 'spi', sck: 'sck', mosi: 'mosi', miso: 'miso', ss: 'ss', hz: 125000, mode: 0 }]]);
-  assert.deepEqual(e.text.split('\n').slice(0, 2), ['remove_interface fpga.bus', 'add_interface fpga.bus']);
+  // edited as the editor: the FPGA's SPI removed and added back (its board's pins), the bench's cable spi on it again
+  // (#6328); a bench-only project's System its bench's, edit_system refused (#6477: its parts' properties, edit_circuit)
+  const r = await call('edit_system', { project: 'sa', file: 'bench/bench.circ.json', edits: [{ action: 'remove_interface', node: 'fpga', interface: 'bus' }] });
+  assert.deepEqual([r.isError, r.text], [true, `edit_system: bench/bench.circ.json: ${BENCH_ONLY_EDIT}`]);
+  await ok('edit_circuit', { project: 'sa', path: 'bench/bench.circ.json', operations: [{ op: 'set', id: 'F1', interfaces: [] },
+    { op: 'set', id: 'F1', interfaces: [{ kind: 'spi', name: 'bus', sck: 'JA1', mosi: 'JA2', miso: 'JA3', ss: 'JA4' }] }] });
+  const sys = readSystem(fs.readFileSync(path.join(tmp, 'ws', 'sa', 'bench', 'bench.circ.json'), 'utf8'), { path: 'bench/bench.circ.json' }).system;
+  assert.deepEqual([linksOf(path.join(tmp, 'ws', 'sa'), sys), sys.nodes.find((n) => n.id === 'fpga').interfaces], [[{ id: 'spi', kind: 'spi', a: 'uno.SPI', b: 'fpga.bus' }], [{ name: 'bus', kind: 'spi', sck: 'JA1', mosi: 'JA2', miso: 'JA3', ss: 'JA4', hz: 125000, mode: 0 }]]);
 });
 
 test('#5214 i2c-avr: its firmware i2c.asm assembled; made with the MCP server, its System checked (its 5 V warnings), simulated (the counts written, the switches read) and emulated (SW1, SW3 and SW6 on: the Uno\'s D3 and D6)', async () => {
   const I2C = path.join(ROOT, 'examples/i2c-avr');
   assert.equal(fs.readFileSync(path.join(I2C, 'uno/i2c.hex'), 'utf8'), intelHex(avrAssemble(fs.readFileSync(path.join(I2C, 'uno/i2c.asm'), 'utf8').split('\n'))));
-  assert.deepEqual(linksOf(I2C, readSystem(fs.readFileSync(path.join(I2C, 'i2c_avr.sys.json'), 'utf8')).system), [{ id: 'i2c', kind: 'i2c', a: 'uno.Wire', b: 'fpga.bus' }]);
+  assert.deepEqual(linksOf(I2C, readSystem(exampleSystemText('i2c-avr')).system), [{ id: 'i2c', kind: 'i2c', a: 'uno.Wire', b: 'fpga.bus' }]);
   await ok('new_project_from_example', { name: 'ia', example: 'i2c-avr' });
   const W = (pin, port, loc) => `WARNING: i2c: uno's ${pin}, a 5 V output, drives fpga's ${port} (pin ${loc}), a 3.3 V input of the FPGA (LVCMOS33): a level shifter or a divider on the real boards`;
-  const c = await ok('check_system', { project: 'ia', file: 'i2c_avr.sys.json' });
+  const c = await ok('check_system', { project: 'ia', file: 'bench/bench.circ.json' });
   assert.deepEqual(c.text.split('\n'), ['System i2c_avr: 3 nodes, 1 link', 'node uno: Arduino Uno, firmware uno/i2c.hex, in C', '  Wire: I²C 100000 Hz, SCL A5, SDA A4',
     'node fpga: FPGA, module i2c_leds on basys2-250, in VHDL', '  bus: I²C 100000 Hz, SCL scl (B2), SDA sda (A3)', 'node bench: the bench, circuit bench/bench.circ.json', 'link i2c: I²C uno.Wire ↔ fpga.bus',
     'i2c SCL: uno A5 → fpga scl (pin B2), 5 V → 3.3 V', 'i2c SDA: uno A4 → fpga sda (pin A3), 5 V → 3.3 V',   // (its wiring, #5216)
-    W('A5', 'scl', 'B2'), W('A4', 'sda', 'A3'), 'Process "Check System" of i2c_avr.sys.json completed successfully with 2 warning(s).']);
+    W('A5', 'scl', 'B2'), W('A4', 'sda', 'A3'), 'Process "Check System" of bench.circ.json completed successfully with 2 warning(s).']);
   // two counts in 60 ms (one every 47 ms or so): 00 then 01 written, the switches (all off: 00) read after each
   const s = await ok('simulate', { project: 'ia', time_ns: 60e6 });
   assert.deepEqual(s.data.i2c.map((x) => [x.link, x.hz, x.transfers.map((t) => [t.read, t.addr, t.data.map((d) => d.byte)])]), [['i2c', 100000, [[false, 0x42, [0]], [true, 0x42, [0]], [false, 0x42, [1]], [true, 0x42, [0]]]]]);
@@ -137,12 +140,12 @@ test('#5214 i2c-avr: its firmware i2c.asm assembled; made with the MCP server, i
   const e = await ok('simulate', { project: 'ia', time_ns: 60e6, controls: [1, 3, 6].map((k) => ({ node: 'fpga', control: `sw${k}`, on: true, at_ns: 0 })) });
   assert.deepEqual(['D2', 'D3', 'D4', 'D5', 'D6', 'D7'].map((p) => e.data.boards.uno.pins[p]), [0, 1, 0, 0, 1, 0]);
   assert.deepEqual(e.data.boards.fpga.leds, [1, 0, 0, 0, 0, 0, 0, 0]);
-  // edit_system as the editor: the FPGA's I²C removed and added back (its ports), the bench's cable i2c on it again (#6328)
-  const ed = await ok('edit_system', { project: 'ia', file: 'i2c_avr.sys.json', edits: [{ action: 'remove_interface', node: 'fpga', interface: 'bus' },
-    { action: 'add_interface', node: 'fpga', fields: { kind: 'i2c', name: 'bus', scl: 'scl', sda: 'sda' } }] });
-  const sys = readSystem(fs.readFileSync(path.join(tmp, 'ws', 'ia', 'i2c_avr.sys.json'), 'utf8')).system;
-  assert.deepEqual([linksOf(path.join(tmp, 'ws', 'ia'), sys), sys.nodes[1].interfaces], [[{ id: 'i2c', kind: 'i2c', a: 'uno.Wire', b: 'fpga.bus' }], [{ name: 'bus', kind: 'i2c', scl: 'scl', sda: 'sda', hz: 100000 }]]);
-  assert.deepEqual(ed.text.split('\n').slice(0, 2), ['remove_interface fpga.bus', 'add_interface fpga.bus']);
+  // edited as the editor: the FPGA's I²C removed and added back (its board's pins), the bench's cable i2c on it again
+  // (#6328; edit_circuit, a bench-only project's, #6477)
+  await ok('edit_circuit', { project: 'ia', path: 'bench/bench.circ.json', operations: [{ op: 'set', id: 'F1', interfaces: [] },
+    { op: 'set', id: 'F1', interfaces: [{ kind: 'i2c', name: 'bus', scl: 'JA1', sda: 'JA2' }] }] });
+  const sys = readSystem(fs.readFileSync(path.join(tmp, 'ws', 'ia', 'bench', 'bench.circ.json'), 'utf8'), { path: 'bench/bench.circ.json' }).system;
+  assert.deepEqual([linksOf(path.join(tmp, 'ws', 'ia'), sys), sys.nodes.find((n) => n.id === 'fpga').interfaces], [[{ id: 'i2c', kind: 'i2c', a: 'uno.Wire', b: 'fpga.bus' }], [{ name: 'bus', kind: 'i2c', scl: 'JA1', sda: 'JA2', hz: 100000 }]]);
 });
 
 test('#5288 regs-avr: its map\'s slave generated from it, its firmware regs.asm assembled; made with the MCP server, checked, simulated (the register accesses: clear, duty written, count read) and emulated (its LEDs the duty)', async () => {
@@ -154,12 +157,12 @@ test('#5288 regs-avr: its map\'s slave generated from it, its firmware regs.asm 
   assert.equal(fs.readFileSync(path.join(RA, 'uno/regs.hex'), 'utf8'), intelHex(avrAssemble(fs.readFileSync(path.join(RA, 'uno/regs.asm'), 'utf8').split('\n'))));
   await ok('new_project_from_example', { name: 'ra', example: 'regs-avr' });
   const W = (pin, port, loc) => `WARNING: spi: uno's ${pin}, a 5 V output, drives fpga's ${port} (pin ${loc}), a 3.3 V input of the FPGA (LVCMOS33): a level shifter or a divider on the real boards`;
-  const c = await ok('check_system', { project: 'ra', file: 'regs_avr.sys.json' });
+  const c = await ok('check_system', { project: 'ra', file: 'bench/bench.circ.json' });
   assert.deepEqual(c.text.split('\n'), ['System regs_avr: 3 nodes, 1 link', 'node uno: Arduino Uno, firmware uno/regs.hex, in C', '  SPI: SPI 125000 Hz mode 0, SCK D13, MOSI D11, MISO D12, SS D10',
     'node fpga: FPGA, module pwm_top on basys2-250, in VHDL', '  bus: SPI 125000 Hz mode 0, SCK sck (B2), MOSI mosi (A3), MISO miso (J3), SS ss (B5)', 'node bench: the bench, circuit bench/bench.circ.json', 'link spi: SPI uno.SPI ↔ fpga.bus',
     // (its wires, the Wiring view's, #5216, #5320)
     'spi SCK: uno D13 → fpga sck (pin B2), 5 V → 3.3 V', 'spi MOSI: uno D11 → fpga mosi (pin A3), 5 V → 3.3 V', 'spi MISO: fpga miso (pin J3) → uno D12', 'spi SS: uno D10 → fpga ss (pin B5), 5 V → 3.3 V',
-    W('D13', 'sck', 'B2'), W('D11', 'mosi', 'A3'), W('D10', 'ss', 'B5'), 'Process "Check System" of regs_avr.sys.json completed successfully with 3 warning(s).']);
+    W('D13', 'sck', 'B2'), W('D11', 'mosi', 'A3'), W('D10', 'ss', 'B5'), 'Process "Check System" of bench.circ.json completed successfully with 3 warning(s).']);
   assert.equal((await ok('check_drawing', { project: 'ra', file: 'fpga/pwm_regs.regs.json' })).text, 'Process "Check Register Map" of pwm_regs.regs.json completed successfully.');
   assert.match((await ok('check_syntax', { project: 'ra', top: 'pwm_top' })).text, /^Process "Check Syntax" of <pwm_top> completed successfully \(\d+ signals, \d+ process(es)?\)\.$/);
   // 100 ms: clear written, then twice duty written (0, then 1) and count read (the milliseconds since the clear)
@@ -188,10 +191,10 @@ test('#5484 uart-fpga-pic24: its firmware lcd_uart.asm assembled, its FPGA modul
   const ex = await ok('list_examples', {});
   assert.equal(ex.text.split('\n').at(-6), 'uart-fpga-pic24: a System example (FPGA and microcontroller nodes in a System), 5 file(s)');
   await ok('new_project_from_example', { name: 'up', example: 'uart-fpga-pic24' });
-  const c = await ok('check_system', { project: 'up', file: 'uart_fpga_pic24.sys.json' });
+  const c = await ok('check_system', { project: 'up', file: 'bench/bench.circ.json' });
   assert.deepEqual(c.text.split('\n'), ['System uart_fpga_pic24: 3 nodes, 1 link', 'node pic: Explorer 16/32, firmware pic/lcd_uart.hex, in C', '  UART: UART 9600 baud 8N1, TX RF5, RX RF4',
     'node fpga: FPGA, module uart on basys2-250, in VHDL', '  uart: UART 9600 baud 8N1, TX tx (A3), RX rx (J3)', 'node bench: the bench, circuit bench/bench.circ.json', 'link serial: UART pic.UART ↔ fpga.uart',
-    'serial TX: pic RF5 → fpga rx (pin J3)', 'serial TX: fpga tx (pin A3) → pic RF4', 'Process "Check System" of uart_fpga_pic24.sys.json completed successfully.']);
+    'serial TX: pic RF5 → fpga rx (pin J3)', 'serial TX: fpga tx (pin A3) → pic RF4', 'Process "Check System" of bench.circ.json completed successfully.']);
   const s = await ok('simulate', { project: 'up', time_ns: 40e6 });
   const text = w => String.fromCharCode(...s.data.traffic.find(t => t.wire === w).bytes.map(b => b.byte));
   assert.deepEqual([text('serial_pic'), text('serial_fpga')], ['Hi from PIC24!\r\n', 'Hi from PIC24!\r\n']);
@@ -212,10 +215,10 @@ test('#5495 uart-fpga-esp32: its FPGA module uart-avr\'s; made with the MCP serv
   const ex = await ok('list_examples', {});
   assert.equal(ex.text.split('\n').at(-3), 'uart-fpga-esp32: a System example (FPGA and microcontroller nodes in a System), 5 file(s)');
   await ok('new_project_from_example', { name: 'ue', example: 'uart-fpga-esp32' });
-  const c = await ok('check_system', { project: 'ue', file: 'uart_fpga_esp32.sys.json' });
+  const c = await ok('check_system', { project: 'ue', file: 'bench/bench.circ.json' });
   assert.deepEqual(c.text.split('\n'), ['System uart_fpga_esp32: 3 nodes, 1 link', 'node esp: ESP32 DevKitC, program esp/main.py, in MicroPython', '  UART2: UART 9600 baud 8N1, TX GPIO17, RX GPIO16',
     'node fpga: FPGA, module uart on basys2-250, in VHDL', '  uart: UART 9600 baud 8N1, TX tx (A3), RX rx (J3)', 'node bench: the bench, circuit bench/bench.circ.json', 'link serial: UART esp.UART2 ↔ fpga.uart',
-    'serial TX: esp GPIO17 → fpga rx (pin J3)', 'serial TX: fpga tx (pin A3) → esp GPIO16', 'Process "Check System" of uart_fpga_esp32.sys.json completed successfully.']);
+    'serial TX: esp GPIO17 → fpga rx (pin J3)', 'serial TX: fpga tx (pin A3) → esp GPIO16', 'Process "Check System" of bench.circ.json completed successfully.']);
   // (its hello from its 4th line, 4 µs; each byte echoed, printed as it comes)
   const s = await ok('simulate', { project: 'ue', time_ns: 40e6 });
   assert.deepEqual([s.data.terminals, s.data.warnings, s.data.errors], [{ 'esp.repl': 'Hello from ESP32!\r\n' }, [], []]);
@@ -233,7 +236,7 @@ test('#5581 uart-avr\'s nodes run alone with the MCP server: the FPGA with a ter
   assert.deepEqual([f.data.nodes, f.data.terminals, f.data.warnings, f.data.errors], [['fpga', 'serial'], { serial: 'A' }, [`WARNING: Simulate Node fpga: ${warnF}`], []]);
   assert.equal(f.text.split('\n')[0], `WARNING: Simulate Node fpga: ${warnF}`);
   // (the document named, the same)
-  const g = await ok('simulate', { project: 'un', top: 'uart_avr.sys.json#fpga', time_ns: 5e6, type: { serial: 'A' } });
+  const g = await ok('simulate', { project: 'un', top: 'bench/bench.circ.json#fpga', time_ns: 5e6, type: { serial: 'A' } });
   assert.deepEqual(g.data.terminals, { serial: 'A' });
   const u = await ok('simulate', { project: 'un', top: '#uno', time_ns: 30e6 });
   assert.deepEqual([u.data.nodes, u.data.terminals, u.data.warnings], [['uno', 'serial'], { serial: 'Hello from Arduino!\r\n' }, ['WARNING: Simulate Node uno: link serial: fpga is not run, its end uno.Serial is the terminal serial here (9600 baud, 8N1)']]);
@@ -335,10 +338,10 @@ test('#5697 uart-fpga-pico: uart-avr\'s System with a Pico on CircuitPython; mad
   const ex = await ok('list_examples', {});
   assert.equal(ex.text.split('\n').at(-4), 'uart-fpga-pico: a System example (FPGA and microcontroller nodes in a System), 5 file(s)');
   await ok('new_project_from_example', { name: 'upi', example: 'uart-fpga-pico' });
-  const c = await ok('check_system', { project: 'upi', file: 'uart_fpga_pico.sys.json' });
+  const c = await ok('check_system', { project: 'upi', file: 'bench/bench.circ.json' });
   assert.deepEqual(c.text.split('\n'), ['System uart_fpga_pico: 3 nodes, 1 link', 'node pico: Raspberry Pi Pico, CircuitPython, program pico/code.py', '  UART0: UART 9600 baud 8N1, TX GP0, RX GP1',
     'node fpga: FPGA, module uart on basys2-250, in VHDL', '  uart: UART 9600 baud 8N1, TX tx (A3), RX rx (J3)', 'node bench: the bench, circuit bench/bench.circ.json', 'link serial: UART pico.UART0 ↔ fpga.uart',
-    'serial TX: pico GP0 → fpga rx (pin J3)', 'serial TX: fpga tx (pin A3) → pico GP1', 'Process "Check System" of uart_fpga_pico.sys.json completed successfully.']);
+    'serial TX: pico GP0 → fpga rx (pin J3)', 'serial TX: fpga tx (pin A3) → pico GP1', 'Process "Check System" of bench.circ.json completed successfully.']);
   const s = await ok('simulate', { project: 'upi', time_ns: 400e6 });
   const text = w => String.fromCharCode(...s.data.traffic.find(t => t.wire === w).bytes.map(b => b.byte));
   // (the FPGA's first byte the one it read while the Pico booted, its TX held low by the RP2040's pull-down at reset:
@@ -364,18 +367,18 @@ test('#5894 the System examples renamed uart-fpga-<board>: their old names still
   const P = await import('../server/projects.js');
   // (the MCP's new_project_from_example, by an old name: its System the new one's)
   await ok('new_project_from_example', { name: 'old_pic24', example: 'uart-pic24' });
-  assert.ok(fs.existsSync(path.join(P.projectDir('old_pic24'), 'uart_fpga_pic24.sys.json')));
+  assert.ok(fs.existsSync(path.join(P.projectDir('old_pic24'), 'bench', 'bench.circ.json')));
   // (uart-pico, uart-esp32: the Pico's and the ESP32's Board examples)
   await ok('new_project_from_example', { name: 'board_esp32', example: 'uart-esp32' });
-  assert.ok(fs.existsSync(path.join(P.projectDir('board_esp32'), 'uart_esp32.sys.json')));
+  assert.ok(fs.existsSync(path.join(P.projectDir('board_esp32'), 'shield', 'shield.circ.json')));
   await ok('new_project_from_example', { name: 'board_pico', example: 'uart-pico' });
-  assert.ok(fs.existsSync(path.join(P.projectDir('board_pico'), 'uart_pico.sys.json')));
+  assert.ok(fs.existsSync(path.join(P.projectDir('board_pico'), 'shield', 'shield.circ.json')));
   // (a link to an old name)
   const o = await ok('link', { action: 'open', link: '#open=example:uart-pic24', name: 'old_pic_link' });
-  assert.ok(fs.existsSync(path.join(P.projectDir('old_pic_link'), 'uart_fpga_pic24.sys.json')), o.text);
+  assert.ok(fs.existsSync(path.join(P.projectDir('old_pic_link'), 'bench', 'bench.circ.json')), o.text);
   // (the server's store, its example's files)
   await P.createProject({ name: 'old_pic', template: 'uart-pic24' });
-  assert.ok(fs.existsSync(path.join(P.projectDir('old_pic'), 'uart_fpga_pic24.sys.json')));
+  assert.ok(fs.existsSync(path.join(P.projectDir('old_pic'), 'bench', 'bench.circ.json')));
   assert.ok(P.exampleFiles('uart-pic24').files['pic/lcd_uart.asm'].includes('uart-fpga-pic24 example'));
   await assert.rejects(P.createProject({ name: 'nope', template: 'uart-nothere' }), { message: 'unknown template \'uart-nothere\'' });
 });

@@ -9,6 +9,9 @@ import path from 'node:path';
 import { scratchEnv } from './server-helpers.js';
 import { setBuildChannel, SYSTEMS_OFF } from '../core/build-channel.js';
 import { unlabelled } from './mcp-label.js';
+import { readSystem } from '../core/system-doc.js';
+
+const BENCH = 'bench/bench.circ.json';
 
 let tmp;
 before(async () => {
@@ -40,10 +43,11 @@ test('#5583 set_top / unset_top in a System project: a module of an FPGA node\'s
   await ok('new_project_from_example', { name: 's2', example: 'uart-avr' });
   const ent = n => `library ieee;\nuse ieee.std_logic_1164.all;\nentity ${n} is\n  port (clk : in std_logic; led : out std_logic);\nend ${n};\narchitecture rtl of ${n} is\nbegin\n  led <= clk;\nend rtl;\n`;
   await ok('write_file', { project: 's2', path: 'fpga/other.vhd', text: ent('other') });
-  const sysText = () => JSON.parse(fs.readFileSync(path.join(P.projectDir('s2'), 'uart_avr.sys.json'), 'utf8'));
+  // (its System its bench's, #6477: its nodes its parts', then the bench)
+  const sysText = () => readSystem(fs.readFileSync(path.join(P.projectDir('s2'), BENCH), 'utf8'), { path: BENCH }).system;
   // (before #5583: the project made an FPGA project, its System gone from its top)
   const r = await ok('set_top', { project: 's2', top: 'other' });
-  assert.deepEqual([r.text.split('\n')[0], unlabelled(r.data)], ['s2: \'other\' is now fpga\'s top module (the System uart_avr stays the project\'s top).', { project: 's2', top: 'uart_avr.sys.json', node: 'fpga', nodeTop: 'other', changed: true }]);
+  assert.deepEqual([r.text.split('\n')[0], unlabelled(r.data)], ['s2: \'other\' is now fpga\'s top module (the System uart_avr stays the project\'s top).', { project: 's2', top: BENCH, node: 'fpga', nodeTop: 'other', changed: true }]);
   let pj = await P.readProject('s2');
   assert.deepEqual([pj.profile, pj.board, pj.top || ''], ['system', null, '']);   // (the example's: a System project, as it was)
   assert.deepEqual(sysText().nodes.map(n => [n.id, n.module ?? null]), [['uno', null], ['fpga', 'other'], ['bench', null]]);
@@ -60,9 +64,10 @@ test('#5583 set_top / unset_top in a System project: a module of an FPGA node\'s
   assert.equal(u.text, 'The project \'s2\' has no test bench: nothing to unset.');
   pj = await P.readProject('s2');
   assert.deepEqual([pj.profile, pj.top || '', sysText().nodes[1].module], ['system', '', 'uart']);
-  // (its System its top: as it is)
-  const b = await ok('set_top', { project: 's2', top: 'uart_avr.sys.json' });
-  assert.deepEqual([b.data.kind, b.data.system, b.data.made], ['system', 'uart_avr.sys.json', false]);
+  // (its System its top: as it is; its System its bench's, #6477)
+  const b = await ok('set_top', { project: 's2', top: 'bench/bench.circ.json' });
+  assert.deepEqual([b.data.kind, b.data.system, b.data.made], ['system', 'bench/bench.circ.json', false]);
+  await fails('set_top', { project: 's2', top: 'x/other.circ.json' }, 'no entity or module \'x/other.circ.json\' in the project\'s design sources');
   await fails('set_top', { project: 's2', top: 'none.sys.json' }, 'none.sys.json: no such file in the project \'s2\'');
 });
 
@@ -106,9 +111,10 @@ test('#5446 run_process node: a System\'s FPGA node synthesized on its own board
 
 test('#5446 run_process node: a System whose node\'s id is no identifier refused (its file and the id said)', async () => {
   await ok('new_project_from_example', { name: 'rp3', example: 'uart-avr' });
-  const f = path.join(P.projectDir('rp3'), 'uart_avr.sys.json'), sys = JSON.parse(fs.readFileSync(f, 'utf8'));
-  sys.nodes.find((n) => n.kind === 'fpga').id = '../x';
-  fs.writeFileSync(f, JSON.stringify(sys, null, 2));
-  await fails('run_process', { project: 'rp3', process: 'synthesize', node: '../x' }, 'uart_avr.sys.json: \'../x\' is not a node\'s id: a letter, then letters, digits and _');
+  // (its System its bench's, #6477: a node's id its board part's label)
+  const f = path.join(P.projectDir('rp3'), BENCH), bench = JSON.parse(fs.readFileSync(f, 'utf8'));
+  bench.parts.find((p) => p.label === 'fpga').label = '../x';
+  fs.writeFileSync(f, JSON.stringify(bench, null, 2));
+  await fails('run_process', { project: 'rp3', process: 'synthesize', node: '../x' }, `${BENCH}: '../x' is not a node's id: a letter, then letters, digits and _`);
   assert.equal(fs.existsSync(path.join(P.projectDir('rp3'), 'build')), false, 'nothing built');
 });

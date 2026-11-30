@@ -17,6 +17,7 @@ import { generateUnit } from '../core/reactive-c.js';
 import { nodeMain } from '../core/reactive-c-main.js';
 import { generateMicroPython } from '../core/reactive-py.js';
 import { ROOT } from './reactive-lib.mjs';
+import { exampleSystemText } from './example-system.mjs';
 
 let tmp;
 before(async () => { tmp = await scratchEnv('silinx-mcp-cpu-drawing-'); });
@@ -32,7 +33,7 @@ const ok = async (name, args) => { const r = await call(name, args); assert.equa
 // (the example's drawing copied: its HDL file not linked)
 const unlinked = (p) => { const m = JSON.parse(fs.readFileSync(path.join(ROOT, p), 'utf8')); delete m.generatedFile; return JSON.stringify(m, null, 2); };
 const TRAFFIC = unlinked('examples/traffic-fpga/src/traffic.fsm.json');
-const SYS = JSON.parse(fs.readFileSync(path.join(ROOT, 'examples/uart-avr/uart_avr.sys.json'), 'utf8'));
+const SYS = JSON.parse(exampleSystemText('uart-avr'));
 const write = (p, text) => call('write_file', { project: 'r', path: p, text: typeof text === 'string' ? text : JSON.stringify(text, null, 2) });
 const read = async (p) => (await import('../server/projects.js')).readFile('r', p);
 /** The System with its Arduino's base language and interfaces changed. */

@@ -8,6 +8,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { setupUi, uiTest, makeProject, ROOT } from './harness.js';
+import { exampleSystemText } from '../example-system.mjs';
 
 let env;
 before(async () => { env = await setupUi(); });
@@ -108,7 +109,7 @@ uiTest('#5755 Change Mode in Portuguese: its title, its words, its cards, its no
 });
 
 uiTest('#6266 regression: Change Mode System → Board keeps the FPGA node\'s language: a Verilog node a Verilog project, said in the console', E, async (page) => {
-  const sys = JSON.parse(fs.readFileSync(path.join(ROOT, 'examples/uart-avr/uart_avr.sys.json'), 'utf8'));
+  const sys = JSON.parse(exampleSystemText('uart-avr'));
   sys.nodes = sys.nodes.map(n => (n.id === 'fpga' ? { ...n, lang: 'verilog' } : n));
   await makeProject(env, { name: 'ModeV', template: 'uart-avr', files: { 'uart_avr.sys.json': JSON.stringify(sys, null, 2) } });
   await page.openProject('ModeV');

@@ -5,7 +5,7 @@ import fsp from 'node:fs/promises';
 import path from 'node:path';
 import * as P from './projects.js';
 import { toolError, projectPath, readProject, deviceName } from './mcp-util.js';
-import { isSystemFile, readSystem, writeSystem, systemFileText, BENCH_PATH } from '../core/system-doc.js';
+import { isSystemFile, isSystemSource, readSystem, writeSystem, systemFileText, BENCH_PATH } from '../core/system-doc.js';
 import { profileOf } from '../core/project-profile.js';
 import { systemTopRefusal, toSystemTop, nodeTop } from '../core/system-top.js';
 
@@ -27,7 +27,7 @@ export async function makeSystemTop(name, file = null) {
   const why = systemTopRefusal(pj);
   if (why) throw toolError(why);
   if (file) {
-    if (!isSystemFile(file)) throw toolError(`${file}: a System document is a .sys.json`);
+    if (!isSystemSource(file)) throw toolError(`${file}: a System is a .sys.json or a bench (${BENCH_PATH})`);   // (a bench, #6477)
     await fsp.access(await projectPath(name, file)).catch(() => { throw toolError(`${file}: no such file in the project '${name}'`); });
   }
   const r = toSystemTop(pj, file || await projectSystem(name));

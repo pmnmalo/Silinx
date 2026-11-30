@@ -14,7 +14,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { scratchEnv, waitJob, writeConfig, ROOT } from './server-helpers.js';
 import { assertThere, compilersConfig, skipWithout } from './compilers-lib.mjs';
-import { readSystem } from '../core/system-doc.js';
+import { readSystem, systemFileOf } from '../core/system-doc.js';
 import { psOfBoard } from '../core/zynq-ps.js';
 import { isPic24 } from '../core/xc16-compile.js';
 import { Explorer1632, Pic24Node } from '../packages/silinx-pic24/src/index.js';
@@ -30,8 +30,11 @@ const { detectXc16, xc16Build } = await import('../server/xc16-compile.js');
 
 // the examples' System nodes: [example, node]
 const EX = path.join(ROOT, 'examples');
-const NODES = fs.readdirSync(EX).sort().flatMap((ex) => fs.readdirSync(path.join(EX, ex)).filter((f) => f.endsWith('.sys.json'))
-  .flatMap((f) => readSystem(fs.readFileSync(path.join(EX, ex, f), 'utf8')).system.nodes.map((n) => [ex, n])));
+// (each System example's nodes, from its bench, #6477)
+const NODES = fs.readdirSync(EX).sort().flatMap((ex) => {
+  const f = systemFileOf(fs.readdirSync(path.join(EX, ex), { recursive: true }).map((x) => String(x).split(path.sep).join('/')));
+  return f ? readSystem(fs.readFileSync(path.join(EX, ex, f), 'utf8'), { path: f }).system.nodes.map((n) => [ex, n]) : [];
+});
 const ZYNQ = NODES.filter(([, n]) => n.kind === 'fpga' && psOfBoard(n.board, n.variant) && n.ps);
 const PIC24 = NODES.filter(([, n]) => isPic24(n));
 // (found before the first test: a test started by a later top-level await would see after()'s clean-up)

@@ -1,7 +1,7 @@
 // Silinx - Copyright 2026 Pedro Maló - AGPL-3.0-only
 // The System made from its bench alone (#6431, core/bench-system.js): a board part's node settings as its properties,
 // the circuit's normal form keeping them, the System derived from the bench, and a System document migrated onto it:
-// every example's System document, migrated then derived, gives back its System (the reference), but its diagram's
+// every example's System as a document (its bench's, #6477), migrated then derived, gives back its System (the reference), but its diagram's
 // places and the bench a System with none gets.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -9,6 +9,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { readSystem } from '../core/system-doc.js';
+import { benchOnly } from '../core/bench-migrate.js';
+import { exampleFiles, exampleSystemText } from './example-system.mjs';
 import { normalizeCircuit } from '../core/circuit.js';
 import { partDef } from '../core/circuit-parts.js';
 import { BOARD_PARTS } from '../core/circuit-boards.js';
@@ -82,12 +84,13 @@ test('a bench\'s System: its boards and instruments, its own circuit node, its b
   assert.equal(benchNodeId('x.circ.json'), 'bench');
 });
 
-test('every example\'s System document, migrated onto its bench then derived from it, is its System', () => {
+test('every example\'s System as a document, migrated onto its bench then derived from it, is its System', () => {
   let n = 0;
   for (const ex of fs.readdirSync(EXAMPLES).sort()) {
-    const dir = path.join(EXAMPLES, ex), f = fs.readdirSync(dir).find((x) => x.endsWith('.sys.json'));
-    if (!f) continue;
-    const sys = readSystem(fs.readFileSync(path.join(dir, f), 'utf8')).system;
+    const dir = path.join(EXAMPLES, ex);
+    if (!fs.statSync(dir).isDirectory() || !benchOnly(exampleFiles(ex).files)) continue;
+    // (its System as the document it had, #6477: the examples bench-only)
+    const sys = readSystem(exampleSystemText(ex)).system;
     const circuits = Object.fromEntries(sys.nodes.filter((x) => x.circuit).map((x) => [x.id, normalizeCircuit(JSON.parse(fs.readFileSync(path.join(dir, x.circuit), 'utf8')))]));
     const r = benchFromSystem(sys, circuits, opts);
     assert.ok(!r.error, `${ex}: ${r.error}`);

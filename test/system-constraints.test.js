@@ -11,9 +11,10 @@ import { nodeConstraintsPath, nodePinsOf, withNodePins, constraintsPaths, pinsTe
 import { readSystem } from '../core/system-doc.js';
 import { nodeConstraints } from '../core/system-node.js';
 import { ROOT } from './examples-lib.mjs';
+import { exampleSystemText } from './example-system.mjs';
 
 const EX = path.join(ROOT, 'examples/uart-avr');
-const SYS = readSystem(fs.readFileSync(path.join(EX, 'uart_avr.sys.json'), 'utf8')).system;
+const SYS = readSystem(exampleSystemText('uart-avr')).system;
 const UCF = fs.readFileSync(path.join(EX, 'fpga/uart.ucf'), 'utf8');
 const FPGA = { id: 'f', kind: 'fpga', module: 'top', board: 'basys2', variant: '250', lang: 'vhdl', interfaces: [], x: 0, y: 0 };
 const PORTS = [{ name: 'clk', dir: 'in', width: 1, msb: null }, { name: 'tx', dir: 'out', width: 1, msb: null }, { name: 'led', dir: 'out', width: 2, msb: 1, lsb: 0 }];

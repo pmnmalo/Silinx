@@ -7,7 +7,7 @@ import fs from 'node:fs/promises';
 import crypto from 'node:crypto';
 import * as P from './projects.js';
 import { projectSystem } from '../core/project-system.js';
-import { systemFileOf } from '../core/system-doc.js';
+import { systemFileOf, isSystemFile, isNodePart } from '../core/system-doc.js';
 import { buildRecord, systemBuildPlan } from '../core/system-plan.js';
 import { withNodePins } from '../core/system-constraints.js';
 import { constraintsTexts } from './system-constraints.js';
@@ -51,7 +51,14 @@ export async function projectSystemOf(name) {
   if (r.error) throw new P.HttpError(400, `${r.system}: ${r.error}`);
   if (!r.model || r.implicit) throw new P.HttpError(400, `the project '${name}' has no System as its top: a build plan is a System's`);
   // (each FPGA node's pins its constraints file's, #5581)
-  const model = withNodePins(r.model, await constraintsTexts(name, r.model, files)).system;
+  const pinned = withNodePins(r.model, await constraintsTexts(name, r.model, files)).system;
+  // (a bench-only project's: its bench's cables among its links, as it runs, #6477)
+  let model = pinned;
+  if (file && !isSystemFile(file)) {
+    const [{ withCableLinks }, { normalizeCircuit }, { partDef }] = await Promise.all([import('../core/circuit-cables.js'), import('../core/circuit.js'), import('../core/circuit-parts.js')]);
+    const bench = pinned.nodes.find(n => n.circuit === file);
+    if (bench) model = withCableLinks(pinned, { [bench.id]: normalizeCircuit(JSON.parse(text)) }, { isBoard: t => isNodePart(partDef(t)) });
+  }
   return { pj, files, file, text, model };
 }
 

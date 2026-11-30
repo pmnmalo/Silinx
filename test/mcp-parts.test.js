@@ -212,7 +212,7 @@ test('#6504, #6559 a serial display on an Arduino\'s TX in a System: uart-arduin
   const added = await ok('edit_circuit', { project: 'ph3sys', path: 'shield/shield.circ.json', operations: [{ op: 'add', type: 'parts/term.silinx-part.json', at: [60, 60] }] });
   const id = /^(\w+) \(parts\/term/.exec(added.text)[1];
   await ok('edit_circuit', { project: 'ph3sys', path: 'shield/shield.circ.json', operations: [{ op: 'wire', from: `${id}.2`, to: 'A1.17' }] });
-  const s = await ok('simulate', { project: 'ph3sys', top: 'uart_arduino.sys.json', time_ns: 400e6, controls: [{ node: 'shield', control: 'BTN0', on: true, at_ns: 100e6 }, { node: 'shield', control: 'BTN0', on: false, at_ns: 200e6 }] });
+  const s = await ok('simulate', { project: 'ph3sys', top: 'shield/shield.circ.json', time_ns: 400e6, controls: [{ node: 'shield', control: 'BTN0', on: true, at_ns: 100e6 }, { node: 'shield', control: 'BTN0', on: false, at_ns: 200e6 }] });
   // (its CR LF: the line's start, then a new line, empty)
   assert.ok(s.text.split('\n').includes(`circuit shield: ${id}.term |Hello from Silinx!|||`), s.text);
   assert.deepEqual([s.data.warnings, s.data.errors], [[], []]);

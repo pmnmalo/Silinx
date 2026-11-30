@@ -10,6 +10,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { setupUi, uiTest, makeProject } from './harness.js';
+import { exampleSystemText } from '../example-system.mjs';
 
 let env;
 before(async () => { env = await setupUi(); });
@@ -17,7 +18,7 @@ after(async () => { await env?.teardown?.(); });
 const E = () => env;
 const ED = '.doc:not([hidden]) .circuit-editor';
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
-const SYS = JSON.parse(fs.readFileSync(path.join(ROOT, 'examples/uart-fpga-esp32/uart_fpga_esp32.sys.json'), 'utf8'));
+const SYS = JSON.parse(exampleSystemText('uart-fpga-esp32'));
 SYS.links = [];
 SYS.nodes.push({ id: 'bench', kind: 'circuit', circuit: 'bench/bench.circ.json', interfaces: [], x: 0, y: 300 });
 const BENCH = { format: 'silinx-circuit', version: 1, name: 'bench', lang: 'vhdl',

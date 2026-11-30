@@ -11,7 +11,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { AVR_GCC } from '../core/avr-gcc-pin.js';
 import { scratchEnv, waitJob, writeConfig, ROOT } from './server-helpers.js';
-import { readSystem, writeSystem } from '../core/system-doc.js';
+import { readSystem, systemFileText } from '../core/system-doc.js';
 import { readFirmware } from '../core/avr-firmware.js';
 
 const STUB = path.join(ROOT, 'test/fixtures/arduino-cli-stub/arduino-cli');
@@ -92,15 +92,16 @@ test('#5503 the compiler\'s errors and warnings: the job\'s ERROR and WARNING li
 
 test('#5503 a node with no firmware gets the one made: its System document written', { skip: WIN }, async () => {
   const name = await project({ 'uno/blink.ino': SKETCH });
-  const file = 'uart_avr.sys.json';
-  const sys = readSystem(await P.readFile(name, file)).system;
+  const file = 'bench/bench.circ.json';
+  const old = await P.readFile(name, file);
+  const sys = readSystem(old, { path: file }).system;
   sys.nodes.find(n => n.id === 'uno').firmware = null;
-  await P.writeFile(name, file, writeSystem(sys));
+  await P.writeFile(name, file, systemFileText(file, sys, old));
   const j = await run(name);
   assert.equal(j.status, 'ok', j.lines.join('\n'));
   assert.deepEqual(j.lines.slice(-5), ['System node uno: its firmware uno/blink.hex, 2 bytes of the flash.', 'Memory of System node uno (ATmega328P, Arduino Uno):',
-    '  Flash: 2 of 32256 bytes (0%)', '  RAM: 0 of 2048 bytes (0%), its static data (its global variables)', 'System node uno: its firmware set to uno/blink.hex in uart_avr.sys.json.']);
-  assert.equal(readSystem(await P.readFile(name, file)).system.nodes.find(n => n.id === 'uno').firmware, 'uno/blink.hex');
+    '  Flash: 2 of 32256 bytes (0%)', '  RAM: 0 of 2048 bytes (0%), its static data (its global variables)', 'System node uno: its firmware set to uno/blink.hex in bench/bench.circ.json.']);
+  assert.equal(readSystem(await P.readFile(name, file), { path: file }).system.nodes.find(n => n.id === 'uno').firmware, 'uno/blink.hex');
 });
 
 test('#5503 the refusals: an FPGA node, no such node, no sketch, a project with no System as its top', { skip: WIN }, async () => {

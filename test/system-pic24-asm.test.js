@@ -61,7 +61,7 @@ test('#5932 on the server, no XC16 anywhere: the example\'s program assembled to
     'Memory of System node pic (PIC24FJ1024GB610, Explorer 16/32):', `  Flash: ${words} of 352256 program words (0%)`, '  RAM: not known (32768 bytes): an assembly program\'s is what it uses at run time']);
   assert.equal(hexOf(name, 'pic/lcd_uart.hex'), shipped, 'the example\'s .hex, byte for byte');
   // (the plan: up to date once built)
-  const c = await tool('check_system').run({ project: name, file: 'uart_fpga_pic24.sys.json' });
+  const c = await tool('check_system').run({ project: name, file: 'bench/bench.circ.json' });
   assert.equal(c.data.plan.lines.find((l) => /^ {2}pic:/.test(l)), '  pic: up to date; assembled by silinx-pic24\'s assembler to pic/lcd_uart.hex, programmed by a PICkit (MPLAB IPE)');
   // (an error: by file and line; MCP run_process firmware, its toolchain, its locations)
   fs.writeFileSync(path.join(P.projectDir(name), 'pic/lcd_uart.asm'), XC16(['frob w0', 'loop: bra loop']));

@@ -3,20 +3,43 @@
   "version": 1,
   "name": "bench",
   "lang": "vhdl",
+  "system": "i2c_avr",
   "parts": [
     {
       "id": "M1",
       "type": "arduino-uno",
       "x": 0,
       "y": 0,
-      "label": "uno"
+      "label": "uno",
+      "firmware": "uno/i2c.hex",
+      "lang": "c",
+      "interfaces": [
+        {
+          "name": "Wire",
+          "kind": "i2c",
+          "hz": 100000
+        }
+      ]
     },
     {
       "id": "F1",
       "type": "fpga-basys2",
       "x": 40,
       "y": 0,
-      "label": "fpga"
+      "label": "fpga",
+      "module": "i2c_leds",
+      "variant": "250",
+      "constraints": "fpga/i2c_leds.ucf",
+      "lang": "vhdl",
+      "interfaces": [
+        {
+          "name": "bus",
+          "kind": "i2c",
+          "scl": "JA1",
+          "sda": "JA2",
+          "hz": 100000
+        }
+      ]
     }
   ],
   "wires": [],

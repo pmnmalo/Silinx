@@ -1,0 +1,27 @@
+{
+  "format": "silinx-circuit",
+  "version": 1,
+  "name": "bench",
+  "lang": "vhdl",
+  "system": "stopwatch_pic24",
+  "parts": [
+    {
+      "id": "X1",
+      "type": "explorer-1632",
+      "x": 44,
+      "y": 40,
+      "label": "pic",
+      "firmware": "pic/stopwatch.hex",
+      "lang": "c",
+      "interfaces": [
+        {
+          "name": "UART",
+          "kind": "uart",
+          "baud": 9600,
+          "frame": "8N1"
+        }
+      ]
+    }
+  ],
+  "wires": []
+}

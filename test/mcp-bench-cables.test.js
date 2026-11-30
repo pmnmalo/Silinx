@@ -39,13 +39,13 @@ test('#6328 edit_circuit\'s cable on a System\'s bench; check_system says its wi
   assert.equal(r.text.split('\n')[0], 'c1: a cable from esp.UART2 to fpga.uart');
   assert.deepEqual(JSON.parse(fs.readFileSync(path.join(P.projectDir('cb'), BENCH), 'utf8')).cables, [{ id: 'c1', a: 'esp.UART2', b: 'fpga.uart' }]);
   assert.equal(r.data.cables, 1);
-  // (its System document migrated onto its bench when the MCP opened it, #6477: its old name read as the bench)
-  const c = await ok('check_system', { project: 'cb', file: SYS });
+  // (the example bench-only, #6477: its System its bench's)
+  const c = await ok('check_system', { project: 'cb', file: BENCH });
   assert.deepEqual(c.data.errors, []);
   const mine = c.data.wires.filter((w) => w.link === 'c1').map((w) => `${w.from.node}.${w.from.pin} -> ${w.to.node}.${w.to.pin}`);
   assert.deepEqual(mine, ['esp.GPIO17 -> fpga.rx', 'fpga.tx -> esp.GPIO16']);
   // (its System not edited as a document: its bench's parts are, #6477)
-  const rm = await call('edit_system', { project: 'cb', file: SYS, edits: [{ action: 'remove_node', node: 'esp' }] });
+  const rm = await call('edit_system', { project: 'cb', file: BENCH, edits: [{ action: 'remove_node', node: 'esp' }] });
   assert.deepEqual([rm.error, rm.text], [true, `edit_system: ${BENCH}: ${BENCH_ONLY_EDIT}`]);
   assert.equal(fs.existsSync(path.join(P.projectDir('cb'), SYS)), false);
   // (refused, nothing written: an interface on it already)
@@ -53,7 +53,7 @@ test('#6328 edit_circuit\'s cable on a System\'s bench; check_system says its wi
   assert.deepEqual([again.error, again.text], [true, 'edit_circuit: operation 0 (cable): fpga.uart is on c1 already: an interface joins one cable or link (nothing written)']);
   // (deleted: no wires of it)
   await ok('edit_circuit', { project: 'cb', path: BENCH, operations: [{ op: 'delete', id: 'c1' }] });
-  assert.deepEqual((await ok('check_system', { project: 'cb', file: SYS })).data.wires.filter((w) => w.link === 'c1'), []);
+  assert.deepEqual((await ok('check_system', { project: 'cb', file: BENCH })).data.wires.filter((w) => w.link === 'c1'), []);
   // (a project with no System)
   await P.createProject({ name: 'nosys', template: 'gates-fpga' });
   fs.writeFileSync(path.join(P.projectDir('nosys'), 'c.circ.json'), JSON.stringify({ format: 'silinx-circuit', version: 1, name: 'c', parts: [], wires: [] }));

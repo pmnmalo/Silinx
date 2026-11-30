@@ -1,30 +1,15 @@
-// UI (#6433, the bench-only design #6431's phase 1): a bench-only System project, uart-avr with its System document
-// migrated onto its bench (core/system-doc.js benchFromSystem) and deleted. The Design pane shows its System from its bench
-// (its rows as from its document, its System named after the project), Check System says what it says from its document,
+// UI (#6433, the bench-only design #6431's phase 1): a bench-only System project, uart-avr (its System on its bench since
+// #6477). The Design pane shows its System from its bench (its rows as from its document, its System's name kept), Check System says what it says from its document,
 // Emulate System runs its boards. Portuguese: Check System's line. Its warning the document's (the Uno's 5 V into the FPGA).
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import fs from 'node:fs';
-import path from 'node:path';
-import { fileURLToPath } from 'node:url';
 import { setupUi, uiTest, makeProject } from './harness.js';
-import { readSystem, benchFromSystem, BENCH_PATH } from '../../core/system-doc.js';
-import { normalizeCircuit } from '../../core/circuit.js';
-import { partDef } from '../../core/circuit-parts.js';
-import { BOARD_PARTS } from '../../core/circuit-boards.js';
+import { BENCH_PATH } from '../../core/system-doc.js';
 
 let env;
 before(async () => { env = await setupUi(); });
 after(async () => { await env?.teardown?.(); });
 const E = () => env;
-const EX = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..', 'examples', 'uart-avr');
-// uart-avr's bench with its System document's nodes on its parts
-const benchOf = () => {
-  const sys = readSystem(fs.readFileSync(path.join(EX, 'uart_avr.sys.json'), 'utf8')).system;
-  const r = benchFromSystem(sys, { bench: normalizeCircuit(JSON.parse(fs.readFileSync(path.join(EX, BENCH_PATH), 'utf8'))) },
-    { defOf: partDef, boardType: (b) => BOARD_PARTS.find((d) => d.board === b)?.type ?? null });
-  return `${JSON.stringify(normalizeCircuit(r.model), null, 2)}\n`;
-};
 const WARN = "WARNING: serial: uno's D1, a 5 V output, drives fpga's rx (pin J3), a 3.3 V input of the FPGA (LVCMOS33): a level shifter or a divider on the real boards";
 const problems = (page) => page.eval(() => [...document.querySelectorAll('#console-log .ln')].map((l) => l.textContent).filter((l) => /^(WARNING|ERROR|AVISO|ERRO)/.test(l)));
 // the item `item` of the row `label`'s menu run (test/ui/device-menu.test.js's)
@@ -47,7 +32,7 @@ uiTest('#6433 a bench-only System project: its nodes from its bench, Check Syste
   await page.leftTab('design');
   await page.waitFor(() => [...document.querySelectorAll('#hier .row .lbl')].some((l) => l.textContent.trim() === 'uno'), [], { what: 'its nodes' });
   const want = await rows(page);
-  await makeProject(env, { name: 'BenchOnly', template: 'uart-avr', files: { [BENCH_PATH]: benchOf() } });
+  await makeProject(env, { name: 'BenchOnly', template: 'uart-avr' });   // (its bench its System's, #6477)
   await env.server.api('DELETE', `/api/projects/BenchOnly/file?path=${encodeURIComponent('BenchOnly.sys.json')}`).catch(() => null);
   const tree = (await env.server.api('GET', '/api/projects/BenchOnly')).fileTree;
   for (const f of tree.filter((x) => x.endsWith('.sys.json'))) await env.server.api('DELETE', `/api/projects/BenchOnly/file?path=${encodeURIComponent(f)}`);
@@ -101,7 +86,7 @@ uiTest('#6433 a bench-only System project: its nodes from its bench, Check Syste
 }, { timeout: 300000 });
 
 uiTest('#6433 a bench-only project\'s board: its node settings in the Circuit editor\'s Properties, set on its part; refused with the System\'s words; Portuguese', E, async (page) => {
-  await makeProject(env, { name: 'BenchProps', template: 'uart-avr', files: { [BENCH_PATH]: benchOf() } });
+  await makeProject(env, { name: 'BenchProps', template: 'uart-avr' });   // (its bench its System's, #6477)
   const tree = (await env.server.api('GET', '/api/projects/BenchProps')).fileTree;
   for (const f of tree.filter((x) => x.endsWith('.sys.json'))) await env.server.api('DELETE', `/api/projects/BenchProps/file?path=${encodeURIComponent(f)}`);
   await page.setViewport(1440, 900);

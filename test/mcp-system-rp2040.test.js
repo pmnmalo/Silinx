@@ -103,7 +103,8 @@ test('#6098 regression: a MicroPython Pico\'s program imports its folder\'s othe
 });
 
 // a Pico's shield: BTN0 from GP14 to GND, the LED LD0 on GP0 (its cathode on GND)
-const BUTTON_TO_GND = { name: 'shield', parts: [{ id: 'RP1', type: 'pico', x: 0, y: 0, label: 'pico' }, { id: 'BTN0', type: 'button', x: 18, y: 6, rot: 1 }, { id: 'LD0', type: 'led', x: 0, y: 6, rot: 1 }],
+// (its System the shield's, #6477: the Pico's node settings its part's)
+const BUTTON_TO_GND = { format: 'silinx-circuit', version: 1, name: 'shield', system: 'blinky_pico', parts: [{ id: 'RP1', type: 'pico', x: 0, y: 0, label: 'pico', firmware: 'pico/main.py', lang: 'micropython' }, { id: 'BTN0', type: 'button', x: 18, y: 6, rot: 1 }, { id: 'LD0', type: 'led', x: 0, y: 6, rot: 1 }],
   wires: [{ id: 'w1', points: [[18, 0], [18, 6]] }, { id: 'w2', points: [[18, 9], [17, 9], [17, 0]] }, { id: 'w3', points: [[0, 0], [0, 6]] }, { id: 'w4', points: [[0, 7], [0, 8], [2, 8], [2, 0]] }] };
 
 test('#6072 regression: a Pico\'s input with its pull-up is a weak 1 in its shield\'s circuit: a button to GND pressed reads 0, no short', async () => {
@@ -112,7 +113,7 @@ test('#6072 regression: a Pico\'s input with its pull-up is a weak 1 in its shie
   await ok('write_file', { project: p, path: 'shield/shield.circ.json', text: JSON.stringify(BUTTON_TO_GND) });
   await ok('write_file', { project: p, path: 'pico/main.py', text: 'from machine import Pin\nimport time\nb = Pin(14, Pin.IN, Pin.PULL_UP)\nled = Pin(0, Pin.OUT)\nwhile True:\n    led.value(1 - b.value())\n    time.sleep_ms(1)\n' });
   const run = async (controls) => {
-    const s = await ok('simulate', { project: p, top: 'blinky_pico.sys.json', time_ns: 900e6, controls });
+    const s = await ok('simulate', { project: p, top: 'shield/shield.circ.json', time_ns: 900e6, controls });
     assert.deepEqual([s.data.warnings, s.data.errors], [[], []], 'a short circuit on the old code');
     return s.data.boards.shield.leds.LD0;
   };

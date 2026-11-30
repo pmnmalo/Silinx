@@ -3,6 +3,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readSystem, writeSystem, newSystem, normalizeSystem, isSystemFile, linkEnd, mcuBoard, MCU_BOARDS, SYSTEM_FORMAT, SYSTEM_VERSION, OLD_SYSTEM } from '../core/system-doc.js';
+import { exampleSystemText } from './example-system.mjs';
 
 const UART_AVR = {
   format: 'silinx-system', version: 2, name: 'uart_avr',
@@ -90,7 +91,7 @@ test('#6252 regression: a link\'s ends read in any case as their node and interf
   const fs = await import('node:fs');
   const { checkSystem } = await import('../core/system-check.js');
   const { systemPlan } = await import('../core/system-build.js');
-  const text = fs.readFileSync(new URL('../examples/uart-avr/uart_avr.sys.json', import.meta.url), 'utf8');
+  const text = exampleSystemText('uart-avr');
   // (a stored link of its UART: its bench's cable, #6328, here a link of the document)
   const l = { id: 'serial', kind: 'uart', a: 'uno.Serial', b: 'fpga.uart' }, sys = readSystem(JSON.stringify({ ...readSystem(text).system, links: [l] })).system;
   const shout = readSystem(JSON.stringify({ ...sys, links: [{ ...l, a: l.a.toUpperCase(), b: l.b.toUpperCase() }] })).system;

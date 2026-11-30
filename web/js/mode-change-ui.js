@@ -45,7 +45,8 @@ async function apply(name, plan) {
 
 // a System's nodes one may keep going down (the FPGA, design and microcontroller nodes; a microcontroller: a processor
 // board's project, #5756)
-const nodesOf = ctx => { const sys = Object.values(ctx.texts)[0]; return sys ? (readSystem(sys).system?.nodes ?? []).filter(n => ['fpga', 'design', 'mcu'].includes(n.kind)) : []; };
+// (its System file's text, read at its path: a bench's or a shield's too, #6477)
+const nodesOf = ctx => { const [path, sys] = Object.entries(ctx.texts)[0] ?? []; return sys ? (readSystem(sys, { path }).system?.nodes ?? []).filter(n => ['fpga', 'design', 'mcu'].includes(n.kind)) : []; };
 
 /** A mode change's plan (core/mode-change.js) from the choices: the project `pj`, the mode `to`, its context, the board
  *  chosen (Circuit → Board) and the node kept (System down). */

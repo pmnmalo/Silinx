@@ -16,11 +16,13 @@ import { netlistOf } from '../core/compiled-sim.js';
 import { yosysNode } from '../packages/silinx-fpga/src/synth-open-node.js';
 import { designOf } from './compiled-diff.js';
 import { ROOT } from './examples-lib.mjs';
+import { exampleSystemText } from './example-system.mjs';
 
 const DIR = path.join(ROOT, 'examples/adc-pmod');
 const read = (f) => fs.readFileSync(path.join(DIR, f), 'utf8');
 const UCF = 'fpga/adc_display.ucf', CIRC = 'bench/bench.circ.json';
-const { system: SYS, problems } = withNodePins(normalizeSystem(JSON.parse(read('adc_pmod.sys.json'))), { [UCF]: read(UCF) });
+// (its System its bench's, #6477, as the System document it had)
+const { system: SYS, problems } = withNodePins(normalizeSystem(JSON.parse(exampleSystemText('adc-pmod'))), { [UCF]: read(UCF) });
 const PORTS = { adc_display: [['clk', 'in', 1], ['cs', 'out', 1], ['sck', 'out', 1], ['d0', 'in', 1], ['led', 'out', 8], ['seg', 'out', 7], ['dp', 'out', 1], ['an', 'out', 4]].map(([name, dir, width]) => ({ name, dir, width })) };
 const netlist = await netlistOf(designOf([{ path: 'fpga/adc_display.vhd', lang: 'vhdl', role: 'design', text: read('fpga/adc_display.vhd') }], 'adc_display'), { run: yosysNode });
 // the displays' segments (seg(0) a … seg(6) g, lit at 0) of each hexadecimal digit, seg(6) first

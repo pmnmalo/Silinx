@@ -12,8 +12,9 @@ before(async () => { env = await setupUi(); });
 after(async () => { await env?.teardown?.(); });
 const E = () => env;
 const ED = '.doc:not([hidden]) .circuit-editor';
-const CIRC = { format: 'silinx-circuit', version: 1, name: 'shield', lang: 'vhdl',
-  parts: [{ id: 'A1', type: 'arduino-uno', x: 0, y: 0, label: 'uno' }, { id: 'SH1', type: 'mfs', x: 0, y: 0 }], wires: [] };
+// (the shield the System of the Board project, #6477: the Uno's node settings on its part, as the example's)
+const CIRC = { format: 'silinx-circuit', version: 1, name: 'shield', lang: 'vhdl', system: 'blinky_arduino',
+  parts: [{ id: 'A1', type: 'arduino-uno', x: 0, y: 0, label: 'uno', firmware: 'uno/blinky.hex', lang: 'c', interfaces: [{ name: 'Serial', kind: 'uart', baud: 9600, frame: '8N1' }] }, { id: 'SH1', type: 'mfs', x: 0, y: 0 }], wires: [] };
 const problems = (page) => page.eval(() => [...document.querySelectorAll('#console-log .ln')].map((l) => l.textContent).filter((l) => /^(WARNING|ERROR|AVISO|ERRO)/.test(l)));
 async function open(page, name) {
   await makeProject(env, { name, template: 'blinky-arduino', files: { 'shield/shield.circ.json': JSON.stringify(CIRC, null, 2) } });

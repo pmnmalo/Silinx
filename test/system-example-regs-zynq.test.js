@@ -19,6 +19,8 @@ import { generateRegmap } from '../core/regmap-hdl.js';
 import { zynqPlTop, GP0 } from '../core/zynq-pl-top.js';
 import { compile, elaborate, simulate } from '../core/compile.js';
 import { otherPs7Ports } from './ps7-standin.mjs';
+import { withNodePins } from '../core/system-constraints.js';
+import { exampleFiles, exampleSystem } from './example-system.mjs';
 
 const EX = path.join(ROOT, 'examples/regs-zynq');
 const GCC = path.join(ROOT, 'test/fixtures/arm-gcc-stub/arm-none-eabi-gcc');
@@ -33,7 +35,9 @@ async function call(name, args = {}) {
   return { text: r.content[0].text, data: unlabelled(r.structuredContent), isError: r.isError };
 }
 const MAP = readRegmap(fs.readFileSync(path.join(EX, 'zybo/cnt_regs.regs.json'), 'utf8')).regmap;
-const PINS = JSON.parse(fs.readFileSync(path.join(EX, 'regs_zynq.sys.json'), 'utf8')).nodes[0].pins;
+// (its System its bench's, #6477: its Zybo's node, its pins its constraints file's)
+const ZYBO = withNodePins(exampleSystem('regs-zynq').system, exampleFiles('regs-zynq').texts).system.nodes[0];
+const PINS = ZYBO.pins;
 const ok = async (name, args) => { const r = await call(name, args); assert.equal(r.isError, false, r.text); return r; };
 
 test('#4688 regs-zynq: its PS program\'s register offsets are its map\'s', () => {
@@ -44,7 +48,7 @@ test('#4688 regs-zynq: its PS program\'s register offsets are its map\'s', () =>
 });
 
 test('#4688 regs-zynq\'s node\'s XDC as Silinx makes it (nodeConstraints): its LEDs\' pins only, its registers and clk the top\'s', () => {
-  const n = readSystem(fs.readFileSync(path.join(EX, 'regs_zynq.sys.json'), 'utf8')).system.nodes[0];
+  const n = ZYBO;
   const ports = MODULE.ports.map((p) => ({ ...p, msb: p.width > 1 ? p.width - 1 : null, lsb: p.width > 1 ? 0 : null }));
   assert.equal(fs.readFileSync(path.join(EX, 'zybo/counter.xdc'), 'utf8'), nodeConstraints(n, ports).text);
 });
@@ -125,12 +129,13 @@ test('#4688 regs-zynq made with the MCP server: checked (no warning), simulated 
   const ex = await ok('list_examples', {});
   assert.equal(ex.text.split('\n').at(-1), 'regs-zynq: a System example (FPGA and microcontroller nodes in a System), 1 file(s)');
   await ok('new_project_from_example', { name: 'rz', example: 'regs-zynq' });
-  const c = await ok('check_system', { project: 'rz', file: 'regs_zynq.sys.json' });
-  assert.deepEqual(c.text.split('\n'), ['System regs_zynq: 2 nodes, 1 link',
+  const c = await ok('check_system', { project: 'rz', file: 'bench/bench.circ.json' });
+  // (its System its bench's, #6477: the bench a node, the link its cable)
+  assert.deepEqual(c.text.split('\n'), ['System regs_zynq: 3 nodes, 1 link',
     'node zybo: FPGA, module counter on zybo-z7-20, in VHDL; its PS\'s program zybo/ps/main.c: the Cortex-A9 at 666.7 MHz, UART1 on MIO 48 (TX) and 49 (RX), FCLK0 50 MHz; its PL built as counter_zynq: the PS7, its M_AXI_GP0 on the registers of zybo/cnt_regs.regs.json, and counter',
     '  PS_UART1: UART 115200 baud 8N1, its PS\'s UART1: TX MIO 48, RX MIO 49, the board\'s USB serial port',
-    'node term: Serial terminal', '  serial: UART 115200 baud 8N1', 'link serial: UART zybo.PS_UART1 ↔ term.serial', 'No wires: no link joins two resolved interfaces.',
-    'Process "Check System" of regs_zynq.sys.json completed successfully.']);
+    'node term: Serial terminal', '  serial: UART 115200 baud 8N1', 'node bench: the bench, circuit bench/bench.circ.json', 'link serial: UART zybo.PS_UART1 ↔ term.serial',
+    'No wires: no link joins two resolved interfaces.', 'Process "Check System" of bench.circ.json completed successfully.']);
   const s = await ok('simulate', { project: 'rz', time_ns: 7e6 });
   // (its PS's program run, #4689: its first line on the terminal, 63 bytes in 5.5 ms; its counts after its delay)
   assert.deepEqual([s.data.warnings, s.data.errors, s.data.terminals], [[], [], { term: 'The PL\'s counter, driven by the Cortex-A9 of Digilent Zybo Z7\r\n' }]);

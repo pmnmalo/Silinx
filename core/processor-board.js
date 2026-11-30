@@ -7,7 +7,7 @@
 // project (core/project-mode.js modeOf), its Design pane's top row the board (web/js/design-system.js), no System row.
 // It starts with a firmware that blinks the board's LED (the PIC24 none: no compiler for it here; its .hex is MPLAB X's).
 // Isomorphic module (browser + Node).
-import { MCU_BOARDS, mcuBoard, newSystem, readSystem, writeSystem } from './system-doc.js';
+import { MCU_BOARDS, mcuBoard, newSystem, writeSystem } from './system-doc.js';
 import { addNode } from './system-edit.js';
 import { withProfile } from './project-profile.js';
 import { isSystemProject } from './project-kind.js';
@@ -112,24 +112,6 @@ export function processorProject(pj, board, { runtime = null } = {}) {
 /** What a new processor board's project is, said (New Project's console line, the MCP's new_project's text). */
 export const processorProjectText = (name, board, firmware) => `Board project '${name}' made for the ${mcuBoard(board).name}: ${firmware ? `its firmware ${firmware}, which blinks its LED` : `no firmware yet: its row's Add Source makes its program in ${processorNodeId(board)}/ (its main.c, XC16's starter), and Implement's Build its .hex (the MCP's new_source and run_process firmware)`}.`;
 
-/**
- * A processor board's example (#5874: core/examples.js PROCESSOR_EXAMPLES), its project `pj` (its silinx.json) and its
- * System document (`path`, `text`), made on the board `board` of its type (an Arduino's on the Uno or the Nano, a Pico's
- * on the Pico or the Pico W; New Project's board, the MCP's new_project_from_example's): { project, writes ([{ path,
- * text }]: its System document, its node's board changed; none on its own board) } or { error }. Its node keeps its id
- * and its folder.
- */
-export function exampleOnBoard(pj, { path, text }, board) {
-  const from = mcuBoard(pj?.board), to = mcuBoard(board);
-  if (!from) return { error: `${pj?.name}: not a processor board's project` };
-  const type = BOARD_TYPES.find(t => t.id === from.arch).label;
-  if (!to || to.arch !== from.arch) return { error: `'${board}' is not a board of its type, ${type} (${boardsOfType(from.arch).map(b => b.id).join(', ')})` };
-  if (board === pj.board) return { project: pj, writes: [] };
-  const r = readSystem(text);
-  if (r.error) return { error: `${path}: ${r.error}` };
-  const system = { ...r.system, nodes: r.system.nodes.map(n => (isProcessorBoard(n.board) && n.board === pj.board ? { ...n, board } : n)) };
-  return { project: { ...pj, board }, writes: [{ path, text: writeSystem(system) }] };
-}
 
 /** What a new project from a processor board's example is, said (New Project's console line, the MCP's
  *  new_project_from_example's text, #5874). */

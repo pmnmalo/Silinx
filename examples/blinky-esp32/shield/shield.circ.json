@@ -3,13 +3,24 @@
   "version": 1,
   "name": "shield",
   "lang": "vhdl",
+  "system": "blinky_esp32",
   "parts": [
     {
       "id": "E1",
       "type": "esp32-devkitc",
       "x": 0,
       "y": 0,
-      "label": "esp32"
+      "label": "esp32",
+      "firmware": "esp32/main.py",
+      "lang": "micropython",
+      "interfaces": [
+        {
+          "name": "UART2",
+          "kind": "uart",
+          "baud": 9600,
+          "frame": "8N1"
+        }
+      ]
     },
     {
       "id": "LD0",

@@ -7,9 +7,10 @@ import fs from 'node:fs';
 import path from 'node:path';
 import * as P from './projects.js';
 import { toolError, readProject } from './mcp-util.js';
-import { processorProject, processorProjectText, processorBoardOf, processorNodeOf, exampleOnBoard, processorExampleText } from '../core/processor-board.js';
+import { processorProject, processorProjectText, processorBoardOf, processorNodeOf, processorExampleText } from '../core/processor-board.js';
+import { exampleOnBoard } from '../core/processor-example.js';
 import { addShield, shieldText } from '../core/processor-shield.js';
-import { isSystemFile, readSystem } from '../core/system-doc.js';
+import { systemFileOf, readSystem } from '../core/system-doc.js';
 import { systemsOn, SYSTEMS_OFF } from '../core/build-channel.js';
 
 /** A new Board project `name` for the processor board `board` (`runtime`: a Pico's Python firmware): its result. */
@@ -45,13 +46,13 @@ export async function newProcessorExampleProject(name, example, { board, variant
   if (variant !== undefined) throw toolError('variant: a processor board has none');
   const dir = path.join(P.EXAMPLES_DIR, example);
   const ex = JSON.parse(fs.readFileSync(path.join(dir, 'silinx.json'), 'utf8'));
-  const sys = fs.readdirSync(dir).find(isSystemFile);
+  const sys = systemFileOf(fs.readdirSync(dir, { recursive: true }).map(f => String(f).split(path.sep).join('/')));   // (its bench, #6477)
   // (checked before anything is made: the board, one of the example's type)
   const on = exampleOnBoard(ex, { path: sys, text: fs.readFileSync(path.join(dir, sys), 'utf8') }, board ?? ex.board);
   if (on.error) throw toolError(`board: ${on.error}`);
   try { await P.createProject({ name, template: example, madeBy: 'mcp' }); } catch (e) { throw toolError(e.message); }
   for (const w of on.writes) await P.writeFile(name, w.path, w.text);
   if (on.writes.length) await P.updateProject(name, pj => ({ ...pj, board: on.project.board }));
-  const node = processorNodeOf(readSystem(await P.readFile(name, sys)).system);
+  const node = processorNodeOf(readSystem(await P.readFile(name, sys), { path: sys, project: name }).system);
   return { text: processorExampleText(name, example, on.project.board, node.firmware), data: { project: name, mode: 'board', board: on.project.board, node: node.id, firmware: node.firmware, system: sys, trusted: false } };
 }

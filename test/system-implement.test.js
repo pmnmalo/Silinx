@@ -14,6 +14,7 @@ import { withNodePins } from '../core/system-constraints.js';
 import { compile, elaborate } from '../core/compile.js';
 import { ucfPort } from '../core/board-constraints.js';
 import { setBuildChannel } from '../core/build-channel.js';
+import { exampleSystemText } from './example-system.mjs';
 
 let tmp;
 before(async () => { tmp = await scratchEnv('silinx-system-implement-'); setBuildChannel('dev'); });
@@ -26,7 +27,7 @@ const { startImplementation } = await import('../server/impl-routes.js');
 const EX = path.join(ROOT, 'examples/uart-avr');
 // (its pins its constraints file's, #5581)
 const UCF = fs.readFileSync(path.join(EX, 'fpga/uart.ucf'), 'utf8');
-const NODE = withNodePins(readSystem(fs.readFileSync(path.join(EX, 'uart_avr.sys.json'), 'utf8')).system, { 'fpga/uart.ucf': UCF }).system.nodes.find(n => n.kind === 'fpga');
+const NODE = withNodePins(readSystem(exampleSystemText('uart-avr')).system, { 'fpga/uart.ucf': UCF }).system.nodes.find(n => n.kind === 'fpga');
 const PORTS = (() => {
   const srcs = fs.readdirSync(path.join(EX, 'fpga')).filter(f => f.endsWith('.vhd')).map(f => ({ path: `fpga/${f}`, lang: 'vhdl', text: fs.readFileSync(path.join(EX, 'fpga', f), 'utf8') }));
   return elaborate(compile(srcs), 'uart').top.ports.map(ucfPort);
@@ -110,15 +111,16 @@ test('#5446 a System whose node\'s id would leave build/nodes: Implement refuses
   for (const [k, id] of BAD_IDS.entries()) {
     const name = `bad${k}`;
     await P.createProject({ name, template: 'uart-avr' });
-    const dir = P.projectDir(name), sysFile = path.join(dir, 'uart_avr.sys.json');
-    const sys = JSON.parse(fs.readFileSync(sysFile, 'utf8'));
-    sys.nodes.find((n) => n.kind === 'fpga').id = id;
-    fs.writeFileSync(sysFile, JSON.stringify(sys, null, 2));
+    // (its System its bench's, #6477: the FPGA node's id its part's label)
+    const dir = P.projectDir(name), sysFile = path.join(dir, 'bench', 'bench.circ.json');
+    const bench = JSON.parse(fs.readFileSync(sysFile, 'utf8'));
+    bench.parts.find((p) => p.label === 'fpga').label = id;
+    fs.writeFileSync(sysFile, JSON.stringify(bench, null, 2));
     // (sentinels: in the project, in build/, beside the workspace)
     fs.mkdirSync(path.join(dir, 'build'), { recursive: true });
     const sentinels = [path.join(dir, 'keep.txt'), path.join(dir, 'build', 'keep.txt'), path.join(path.dirname(dir), `keep-${k}.txt`)];
     for (const f of sentinels) fs.writeFileSync(f, 'keep');
-    for (const node of ['*', id]) await assert.rejects(startNodeImplementation(name, { node }), { status: 400, message: `uart_avr.sys.json: ${idError(id)}` }, `${id} ${node}`);
+    for (const node of ['*', id]) await assert.rejects(startNodeImplementation(name, { node }), { status: 400, message: `bench/bench.circ.json: ${idError(id)}` }, `${id} ${node}`);
     for (const f of sentinels) assert.equal(fs.readFileSync(f, 'utf8'), 'keep', f);
     assert.deepEqual(fs.readdirSync(path.join(dir, 'build')), ['keep.txt'], `${id}: nothing written in build/`);
   }
