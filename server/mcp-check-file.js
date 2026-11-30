@@ -2,7 +2,8 @@
 // button, web/js/processes.js checkFileSyntax): a processor's C, C++ or sketch (a PIC24's, an Arduino's, a Zynq PS
 // program's) by its own checks (core/cpu-c.js, #6127), an FPGA's by Silinx HLS's (core/c-check.js, with the RTL
 // blackboxes it calls); an AVR's or a PIC24's assembly program by the assembler Compile Firmware uses (core/asm-check.js,
-// #6465); a JSON or TOML file by core/data-check.js (#6475). Its lines and messages as the Console's.
+// #6465); a JSON or TOML file by core/data-check.js (#6475); a Python program by MicroPython's compiler (core/py-check.js,
+// #6479). Its lines and messages as the Console's.
 import * as P from './projects.js';
 import { toolError, readProject, projectText, diagLine, diagJson, diagMessage } from './mcp-util.js';
 import { makeMessage, messageData } from '../core/message.js';
@@ -21,12 +22,18 @@ export async function checkFile(name, rel) {
   const cpu = isCpuSource(rel) ? cpuOfSources(pj, { files: tree, texts })(rel) : null;
   const { asmOf, asmName, checkAsm } = await import('../core/asm-check.js');
   const { dataOf, dataName, checkData } = await import('../core/data-check.js');
-  const asm = asmOf(rel, cpuOfSources(pj, { files: tree, texts })(rel)), data = dataOf(rel);
-  if (!cpu && !asm && !data && !IS_C.test(String(rel))) throw toolError(`file: a C or C++ source (an FPGA's: Silinx HLS's; a processor's: its C, C++ or sketch) an AVR's or a PIC24's assembly program, or a JSON or TOML file, not '${rel}'; the HDL is checked with its design (check_syntax with no file)`);
+  const asm = asmOf(rel, cpuOfSources(pj, { files: tree, texts })(rel)), data = dataOf(rel), py = /\.py$/i.test(String(rel));
+  if (!cpu && !asm && !data && !py && !IS_C.test(String(rel))) throw toolError(`file: a C or C++ source (an FPGA's: Silinx HLS's; a processor's: its C, C++ or sketch) an AVR's or a PIC24's assembly program, a Python program, or a JSON or TOML file, not '${rel}'; the HDL is checked with its design (check_syntax with no file)`);
   const text = await projectText(name, rel, `no file '${rel}' in the project '${name}'`);
   const lines = [], info = [];
   let diags, checker = cpu ? cpuC(cpu).name : 'Silinx HLS';
-  if (asm || data) {
+  if (py) {
+    checker = 'Python';
+    lines.push(`Analyzing ${checker} file "${rel}"`);
+    const { checkPython } = await import('../core/py-check.js');
+    diags = await checkPython(text, rel);
+    if (!diags) throw toolError('MicroPython\'s compiler could not be loaded here: the Python program is not checked');
+  } else if (asm || data) {
     checker = asm ? asmName(asm) : dataName(data);
     lines.push(`Analyzing ${checker} file "${rel}"`);
     diags = asm ? checkAsm(text, rel, asm) : checkData(text, rel, data);
@@ -42,7 +49,7 @@ export async function checkFile(name, rel) {
     const hls = r.ok ? await blackboxesIn(tree, f => P.readFile(name, f)).catch(() => null) : null;
     diags = [...r.diagnostics.map(d => ({ ...d, file: rel })), ...(hls ? blackboxChecks(r, hls) : [])];
   }
-  diags = diags.map(d => ({ ...d, tool: asm ? 'SilinxAsm' : data ? 'SilinxData' : 'SilinxC' }));
+  diags = diags.map(d => ({ ...d, tool: py ? 'MicroPython' : asm ? 'SilinxAsm' : data ? 'SilinxData' : 'SilinxC' }));
   const errors = diags.filter(d => d.severity === 'error'), warnings = diags.filter(d => d.severity !== 'error');
   const ok = !errors.length;
   const end = ok ? `Process "Check Syntax" of ${rel} completed successfully${warnings.length ? ` with ${warnings.length} warning(s)` : ''}`

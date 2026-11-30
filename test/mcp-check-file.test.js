@@ -91,7 +91,7 @@ test('#6465 check_syntax of an AVR\'s and a PIC24\'s assembly program: their ass
   await ok('write_file', { project: 'avrasm', path: 'uno/isr.S', text: '.global x\n' });
   const s = await call('check_syntax', { project: 'avrasm', file: 'uno/isr.S' });
   assert.equal(s.isError, true);
-  assert.match(s.text, /an AVR's or a PIC24's assembly program, or a JSON or TOML file, not 'uno\/isr\.S'/);
+  assert.match(s.text, /an AVR's or a PIC24's assembly program, a Python program, or a JSON or TOML file, not 'uno\/isr\.S'/);
 });
 
 test('#6475 check_syntax of a JSON and a TOML file: their errors and warnings said; a constraints file is check_constraints\'s', async () => {
@@ -110,4 +110,16 @@ test('#6475 check_syntax of a JSON and a TOML file: their errors and warnings sa
   const u = await call('check_syntax', { project: 'data', file: 'src/blinky.ucf' });
   assert.equal(u.isError, true);
   assert.match(u.text, /or a JSON or TOML file, not 'src\/blinky\.ucf'/);
+});
+
+test('#6479 check_syntax of a Python program: MicroPython\'s compiler, clean; its error with its hint', async () => {
+  await ok('new_project_from_example', { name: 'py', example: 'blinky-pico' });
+  const c = await ok('check_syntax', { project: 'py', file: 'pico/main.py' });
+  assert.deepEqual([c.data.checker, c.data.ok, c.data.errors, c.data.warnings], ['Python', true, [], []]);
+  assert.deepEqual(c.text.split('\n'), ['Analyzing Python file "pico/main.py"', 'Process "Check Syntax" of pico/main.py completed successfully']);
+  await ok('write_file', { project: 'py', path: 'pico/bad.py', text: 'from machine import Pin\nwhile True\n    pass\n' });
+  const b = await ok('check_syntax', { project: 'py', file: 'pico/bad.py' });
+  assert.deepEqual(b.text.split('\n'), ['Analyzing Python file "pico/bad.py"',
+    'ERROR:MicroPython - "pico/bad.py" Line 2: SyntaxError: invalid syntax (a \':\' missing at the end of the line?)',
+    'Process "Check Syntax" of pico/bad.py failed (1 error(s), 0 warning(s))']);
 });
