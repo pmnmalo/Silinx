@@ -6,12 +6,13 @@
 // benchSystem), then written back onto the part: the Circuit editor's Properties panel and edit_circuit's set. A node's
 // id is its part's label, its board its part's type, its place its part's: not set here. Isomorphic module.
 import { benchSystem, partNodeKind, NODE_PROPS, BENCH_PATH } from './system-doc.js';
-import { changeNode } from './system-edit.js';
+import { changeNode, addInterface } from './system-edit.js';
 import { partDef } from './circuit-parts.js';
 const lc = (s) => String(s ?? '').toLowerCase();
 
-/** The node settings a part of each node kind takes here (its NODE_PROPS but its interfaces and a broker's links). */
-export const NODE_FIELDS = Object.fromEntries(Object.entries(NODE_PROPS).map(([k, ps]) => [k, ps.filter((p) => p !== 'interfaces' && p !== 'links')]));
+/** The node settings a part of each node kind takes here (its NODE_PROPS but a broker's links; an FPGA's interfaces, its
+ *  signals on its board's pins, #6433: a microcontroller's are its board's, a terminal's and a broker's their own). */
+export const NODE_FIELDS = Object.fromEntries(Object.entries(NODE_PROPS).map(([k, ps]) => [k, ps.filter((p) => p !== 'links' && (p !== 'interfaces' || k === 'fpga'))]));
 
 /**
  * The bench `m` (a circuit, normalized) at `path` with its part `id`'s node settings `fields` set: { model, node (its
@@ -25,8 +26,15 @@ export function setNodeProps(m, id, fields = {}, { path = BENCH_PATH } = {}) {
   if (!kind) return { error: `${p.id} (${p.type}) is no node of the System: a board, a Terminal or an MQTT broker is` };
   const node = String(p.label || p.id), allowed = NODE_FIELDS[kind];
   for (const k of Object.keys(fields)) if (!allowed.includes(k)) return { error: `${p.id} (${node}) has no node setting '${k}' (${allowed.join(', ') || 'none'})` };
-  const r = changeNode(benchSystem(m, { path, defOf: partDef }), node, fields);
+  const { interfaces, ...rest } = fields;
+  let r = changeNode(benchSystem(m, { path, defOf: partDef }), node, rest);
   if (r.error) return { error: r.error };
+  // (its interfaces, each added as the System editor's Add Interface checks it: its name, its kind, its signals)
+  if (interfaces !== undefined) {
+    if (!Array.isArray(interfaces)) return { error: `${node}: interfaces: a list of { name, kind, … }` };
+    r.system.nodes.find((x) => lc(x.id) === lc(node)).interfaces = [];
+    for (const f of interfaces) { const a = addInterface(r.system, node, f ?? {}); if (a.error) return { error: a.error }; r.system = a.system; }
+  }
   const n = r.system.nodes.find((x) => lc(x.id) === lc(node));
   const out = { ...p };
   // (the settings given, and those the part had, as the node has them now: a default not written)

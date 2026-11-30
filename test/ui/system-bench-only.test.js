@@ -128,6 +128,8 @@ uiTest('#6433 a bench-only project\'s board: its node settings in the Circuit ed
   await select('F1');
   await page.waitFor((ed) => document.querySelector(`${ed} .circ-selection .circ-node-in[data-prop=module]`), [ED], { what: 'the FPGA\'s node settings' });
   assert.deepEqual((await fields()).map(([k]) => k), ['module', 'variant', 'constraints', 'lang']);
+  // (its interfaces shown: uart-avr's UART on its module's ports tx and rx, as its document had it)
+  assert.deepEqual(await page.eval((ed) => [...document.querySelectorAll(`${ed} .circ-selection .circ-node-iface`)].map((e) => e.value), ED), ['uart: UART, tx tx, rx rx']);
   // in Portuguese: its fields' names
   try {
     await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
