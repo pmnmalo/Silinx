@@ -8,7 +8,6 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { setupUi, uiTest, makeProject, ROOT } from './harness.js';
-import { exampleSystemText } from '../example-system.mjs';
 
 let env;
 before(async () => { env = await setupUi(); });
@@ -109,9 +108,10 @@ uiTest('#5755 Change Mode in Portuguese: its title, its words, its cards, its no
 });
 
 uiTest('#6266 regression: Change Mode System → Board keeps the FPGA node\'s language: a Verilog node a Verilog project, said in the console', E, async (page) => {
-  const sys = JSON.parse(exampleSystemText('uart-avr'));
-  sys.nodes = sys.nodes.map(n => (n.id === 'fpga' ? { ...n, lang: 'verilog' } : n));
-  await makeProject(env, { name: 'ModeV', template: 'uart-avr', files: { 'uart_avr.sys.json': JSON.stringify(sys, null, 2) } });
+  // (its FPGA alone on its bench, in Verilog: the Uno and the cable taken off, #6590: a System holding them is refused)
+  const bench = JSON.parse(fs.readFileSync(path.join(ROOT, 'examples/uart-avr/bench/bench.circ.json'), 'utf8'));
+  bench.parts = bench.parts.filter(p => p.label !== 'uno').map(p => (p.label === 'fpga' ? { ...p, lang: 'verilog' } : p)); bench.cables = [];
+  await makeProject(env, { name: 'ModeV', template: 'uart-avr', files: { 'bench/bench.circ.json': JSON.stringify(bench, null, 2) } });
   await page.openProject('ModeV');
   await open(page);
   await pick(page, 'board');
@@ -123,6 +123,5 @@ uiTest('#6266 regression: Change Mode System → Board keeps the FPGA node\'s la
   await page.waitFor(() => window.Silinx.project?.profile === 'fpga', [], { what: 'a Board project' });
   assert.equal(await page.eval(() => window.Silinx.project.preferredLanguage), 'verilog');
   await page.waitFor(() => /its Preferred Language Verilog, the node's \(Verilog\)/.test(window.__console()), [], { what: 'its line' });
-  assert.deepEqual((await warnings(page)).map(l => l.replace(/^.*?(lost:)/, '$1')), ['lost: the node uno (mcu, arduino-uno) leaves the project: its folder uno/ stays on the disk',
-    'lost: its bench bench/bench.circ.json (it stays in the folder, out of the flow)']);
+  assert.deepEqual((await warnings(page)).map(l => l.replace(/^.*?(lost:)/, '$1')), ['lost: its bench bench/bench.circ.json (it stays in the folder, out of the flow)']);
 });
