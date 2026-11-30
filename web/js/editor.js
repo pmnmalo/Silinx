@@ -29,6 +29,7 @@ import { genChain } from '/core/util.js';
 import { statusLine } from './status-line.js';
 import { editorLangOf, editorLangName } from '/core/editor-langs.js';
 import { mountView } from './editor-view.js';
+import { wordsCompletion } from './editor-words.js';
 import { syntaxOf, syntaxNow, hasSyntax } from './editor-modes.js';
 import { peersField, peerSetter } from './editor-peers.js';
 import { peerSelField, peerSelSetter, textSelection } from './editor-peer-sel.js';
@@ -343,7 +344,7 @@ export function createEditor(container, { text = '', lang = 'verilog', path = ''
         highlightSelectionMatches({ wholeWords: true }), search({ top: true }), flashField, pathField, peersField, peerSelField,
         highlightingOf(status.syntax, lang), typingOf(lang), syntaxHighlighting(highlighter), EditorView.editorAttributes.of({ class: 'xl-editor' }),
         viewSettings.extensions, readOnliness.of(EditorState.readOnly.of(readOnly)), phrasing.of(EditorState.phrases.of(phrases())),
-        lang === 'vhdl' || lang === 'verilog' ? autocompletion({ override: [ctx => (ro() ? null : completions(ctx))], icons: false, maxRenderedOptions: 200, addToOptions: [{ render: renderKind, position: 20 }] }) : [],
+        lang === 'vhdl' || lang === 'verilog' ? autocompletion({ override: [ctx => (ro() ? null : completions(ctx))], icons: false, maxRenderedOptions: 200, addToOptions: [{ render: renderKind, position: 20 }] }) : wordsCompletion(status.syntax, cpu, renderKind),   // (the others', #6488)
         keymap.of([...keys, ...closeBracketsKeymap, ...completionKeymap, ...searchKeymap, ...historyKeymap, ...defaultKeymap]),
         EditorView.updateListener.of(u => {
           if (u.docChanged) {

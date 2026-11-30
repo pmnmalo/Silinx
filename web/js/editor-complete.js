@@ -82,7 +82,8 @@ export function mountCompletion(ctx) {
     return { from, to, options: list.slice(0, 200), filter: false };
   }
 
-  const KIND_LETTER = { port: 'P', signal: 'S', variable: 'V', constant: 'C', generic: 'G', enum: 'E', type: 'T', function: 'f', task: 't', module: 'M', process: 'p', instance: 'I', keyword: 'k', system: '$', library: 'L', snippet: '❏', genvar: 'g' };
+  // (the other languages' words too, editor-words.js, #6488: instruction, directive, register, bit, vector, word)
+  const KIND_LETTER = { instruction: 'i', directive: 'd', register: 'R', bit: 'b', vector: 'v', text: 'w', port: 'P', signal: 'S', variable: 'V', constant: 'C', generic: 'G', enum: 'E', type: 'T', function: 'f', task: 't', module: 'M', process: 'p', instance: 'I', keyword: 'k', system: '$', library: 'L', snippet: '❏', genvar: 'g' };
   function renderKind(c) {
     const k = document.createElement('span');
     k.className = `xl-hint-kind k-${c.type}`;
