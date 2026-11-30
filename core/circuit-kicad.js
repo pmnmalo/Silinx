@@ -245,13 +245,24 @@ export function kicadPartsOf(files = {}) {
 }
 
 /**
- * A project's KiCad parts read and set (setProjectParts), the project's files read through `P` (the server's
- * projects or the browser's store: fileTree, readFile): kicadPartsOf's result.
+ * A project's KiCad parts and part packages (#6394) read and set (setProjectParts), the project's files read through
+ * `P` (the server's projects or the browser's store: fileTree, readFile): kicadPartsOf's result, the packages' parts,
+ * notes and errors added.
  */
 export async function useProjectParts(P, name) {
-  const files = {};
-  for (const f of (await P.fileTree(name)).filter(isKicadPartFile)) { try { files[f] = await P.readFile(name, f); } catch { /* unreadable */ } }
+  const files = {}, packages = {}, tree = await P.fileTree(name);
+  for (const f of tree.filter(isKicadPartFile)) { try { files[f] = await P.readFile(name, f); } catch { /* unreadable */ } }
+  // (its part packages, #6394: core/part-package.js, loaded when it has one)
+  const pkgFiles = tree.filter((f) => PACKAGE_RE.test(f));
+  for (const f of pkgFiles) { try { packages[f] = await P.readFile(name, f); } catch { /* unreadable */ } }
   const r = kicadPartsOf(files);
+  if (pkgFiles.length) {
+    const k = await (await import('./part-package.js')).partPackagesOf(packages);
+    r.defs.push(...k.defs);
+    r.notes.push(...k.notes);
+    r.errors.push(...k.errors);
+  }
   setProjectParts(r.defs);
   return r;
 }
+const PACKAGE_RE = /^parts\/[a-z][a-z0-9_]*\.silinx-part\.json$/;

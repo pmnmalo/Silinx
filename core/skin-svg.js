@@ -70,14 +70,14 @@ const ESC = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'" };
 const unescape = s => s.replace(/&(?:(amp|lt|gt|quot|apos)|#(\d{1,7})|#x([0-9a-fA-F]{1,6}));/g, (m, n, d, x) => (n ? ESC[n] : String.fromCodePoint(Number(d ?? `0x${x}`))));
 
 /** The SVG's tree, read strictly: [{ name, attrs: [[name, value]…], children }]; throws SkinSvgError. */
-function read(text) {
+function read(text, what) {
   let p = 0, count = 0;
   const n = text.length, stack = [], root = { name: null, children: [] };
   const top = () => stack[stack.length - 1] || root;
   while (p < n) {
     const lt = text.indexOf('<', p);
     const between = text.slice(p, lt < 0 ? n : lt);
-    if (between.trim()) fail(`the SVG has text ("${between.trim().slice(0, 20)}"): a skin's drawing has shapes only`);
+    if (between.trim()) fail(`the SVG has text ("${between.trim().slice(0, 20)}"): ${what} has shapes only`);
     if (lt < 0) break;
     const c = text[lt + 1];
     if (c === '!') fail(text.startsWith('<!--', lt) ? 'the SVG has a comment' : 'the SVG has a DOCTYPE, an entity or a CDATA section');
@@ -97,7 +97,7 @@ function read(text) {
     const m = /^([A-Za-z][\w:.-]*)/.exec(body);
     if (!m) fail('the SVG has a tag with no name');
     const name = m[1];
-    if (!Object.hasOwn(ELEMENTS, name)) fail(`the SVG has an element <${name}>, which a skin's drawing may not have`);
+    if (!Object.hasOwn(ELEMENTS, name)) fail(`the SVG has an element <${name}>, which ${what} may not have`);
     const parent = top().name;
     if (!(PARENTS[name] || SHAPE_PARENTS).includes(parent)) fail(parent ? `<${name}> may not be inside <${parent}>` : `the SVG starts with <${name}>, not <svg>`);
     if (++count > SVG_LIMITS.elements) fail(`the SVG has more than ${SVG_LIMITS.elements} elements`);
@@ -128,11 +128,12 @@ function read(text) {
 }
 
 /** A skin's drawing checked and written back with only what was checked: { svg, width, height } (its size from width
- *  and height, else from viewBox); throws SkinSvgError with the reason it is refused. */
-export function cleanSvg(text) {
+ *  and height, else from viewBox); throws SkinSvgError with the reason it is refused. `what`: the drawing as the
+ *  reasons name it (a part's, #6394). */
+export function cleanSvg(text, { what = "a skin's drawing" } = {}) {
   if (typeof text !== 'string') fail('the drawing is not a text');
   if (new TextEncoder().encode(text).length > SVG_LIMITS.bytes) fail(`the SVG is over ${SVG_LIMITS.bytes / 1024} KB`);
-  const tree = read(text.trim());
+  const tree = read(text.trim(), what);
   const ids = new Set(), refs = [];
   const walk = el => {
     const allowed = ELEMENTS[el.name];
@@ -144,7 +145,7 @@ export function cleanSvg(text) {
         ids.add(v);
         continue;
       }
-      if (!Object.hasOwn(allowed, an)) fail(`<${el.name}> has an attribute ${an}, which a skin's drawing may not have`);
+      if (!Object.hasOwn(allowed, an)) fail(`<${el.name}> has an attribute ${an}, which ${what} may not have`);
       if (!allowed[an](v, refs)) fail(`<${el.name}>'s ${an} "${v.slice(0, 40)}" is not a value it may have`);
     }
     el.children.forEach(walk);
