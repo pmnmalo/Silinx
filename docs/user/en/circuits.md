@@ -148,8 +148,11 @@ menu has **Edit Part…**, **Export Part…**, **Save to Your Library** and **Re
 opened, or Edit Part…) draws its footprint and its pins: a click on a pin selects it, its name and direction in the
 Properties panel, with the part's identity (name, number, footprint, family, where it comes from) and its behaviour
 (drawn only, or a truth table whose rows are edited, its columns following the pins). **Check** says in the console
-what the part lacks; a part is saved only when it passes, as an import checks it. **⋮ ▸ Edit as JSON…** edits its
-text. **Your library** keeps parts outside the projects,
+what the part lacks; a part is saved only when it passes, as an import checks it. Its toolbar's bit tools (LED,
+Display, Slide switch, Button, Text, Potentiometer) place a bit with a click on the part, dragged then to its place, its
+fields (its name, its pins, its colour, its texts, its resistance) in the Properties panel; its **Tests** section lists
+the steps (`A=1 B=0` set, then expected) with what each got, ✓ or ✗ (the step's outcome in its tip). **⋮ ▸ Edit as
+JSON…** edits its text. **Your library** keeps parts outside the projects,
 for any of them: in the page, this browser's storage; for an AI assistant, the configuration folder
 (`~/.silinx/parts/`). A click on one of its parts copies it into the project and places it, so the project stays
 whole. A part's info says how it behaves, its package and its file's SHA-256. A package that does

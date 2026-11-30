@@ -83,7 +83,14 @@ export const CIRCUIT_PT = {
   'The part\'s package, as in its .silinx-part.json: its pins, its footprint, its behaviour (drawn only, or a truth table). It is checked when it is saved.': 'O pacote da peça, como no seu .silinx-part.json: os pinos, o footprint, o comportamento (só desenhada, ou uma tabela de verdade). É verificado ao guardar.',
   'Part package': 'Pacote da peça', 'Revision': 'Revisão',
   // the Part editor (#6394 phase 4)
-  'Identity': 'Identificação', 'Category': 'Categoria', 'More': 'Mais', 'Edit as JSON…': 'Editar como JSON…', 'Behaviour': 'Comportamento', 'Delay (ns)': 'Atraso (ns)', '+ Row': '+ Linha', 'Remove this row': 'Remover esta linha',
+  'Identity': 'Identificação', 'Category': 'Categoria',
+  // the Part editor's bits and tests (#6394 phase 4b)
+  'Remove this bit from the part': 'Remover este bit da peça', 'Remove this step': 'Remover este passo', 'Remove Bit': 'Remover bit',
+  'Add a step: the inputs it sets, then the outputs it expects (A=1 B=0)': 'Acrescentar um passo: as entradas que põe e as saídas que espera (A=1 B=0)',
+  'Anode': 'Ânodo', 'Cathode': 'Cátodo', 'Common': 'Comum', 'Common to': 'Comum a', 'Texts': 'Textos', 'End 1': 'Ponta 1', 'Wiper': 'Cursor', 'End 2': 'Ponta 2', 'Expect': 'Espera',
+  'Set': 'Põe', '+ Step': '+ Passo', 'Pins': 'Pinos', 'Slide switch': 'Interruptor deslizante', 'Button': 'Botão', 'Red': 'Vermelho', 'Green': 'Verde', 'Yellow': 'Amarelo', 'Blue': 'Azul', 'White': 'Branco',
+  'Select a pin or a bit, drag a bit to move it': 'Selecionar um pino ou um bit; arrastar um bit para o mover',
+  'A line each: its pins\' levels, = and its text (01=OPEN)': 'Uma linha cada: os níveis dos pinos, = e o seu texto (01=ABERTO)', 'More': 'Mais', 'Edit as JSON…': 'Editar como JSON…', 'Behaviour': 'Comportamento', 'Delay (ns)': 'Atraso (ns)', '+ Row': '+ Linha', 'Remove this row': 'Remover esta linha',
   'Add a row: its inputs (0, 1, - for either), its outputs (0, 1)': 'Acrescentar uma linha: as suas entradas (0, 1, - para qualquer um), as suas saídas (0, 1)',
   'Id:': 'Identificador:', 'Create': 'Criar', 'Drawn only': 'Só desenhada', 'Truth table': 'Tabela de verdade',
   'Input and output': 'Entrada e saída', 'Supply (VCC)': 'Alimentação (VCC)', 'Ground (GND)': 'Massa (GND)', 'Passive': 'Passivo', 'Not connected': 'Não ligado',
@@ -387,6 +394,8 @@ export const CIRCUIT_PT_PATTERNS = [
   // (a part package's, #6394)
   // (the Part editor, #6394 phase 4)
   [/^Pin (\d+)$/, 'Pino $1'],
+  [/^Segment ([a-g])$/, 'Segmento $1'],
+  [/^Add (an LED|a display|a slide switch|a button|a text|a potentiometer): click its place on the part$/, (m, w) => `Acrescentar ${{ 'an LED': 'um LED', 'a display': 'um mostrador', 'a slide switch': 'um interruptor deslizante', 'a button': 'um botão', 'a text': 'um texto', 'a potentiometer': 'um potenciómetro' }[w]}: clique no seu lugar na peça`],
   [/^The project has a part (\w+) already\.$/, 'O projeto já tem uma peça $1.'],
   [/^The part was not made: (.+)\.$/s, 'A peça não foi criada: $1.'],
   [/^(\w+\.silinx-part\.json): not saved: (.+)$/s, '$1: não guardada: $2'],
