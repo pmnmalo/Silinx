@@ -103,7 +103,7 @@ fuzzing).
 | Mishchenko et al. [@mishchenko2008scalable] | 2008 | Sequential synthesis that can be verified | Induction finds and merges sequentially equivalent nodes; independent inductive prover | 20 industrial designs up to 26K registers and 53K 6-LUTs | registers −12.9%, area −13.1%, delay −1.4%; verification about 2× slower than synthesis (p. 1) | ABC `scorr`, `dsec` |
 | Een et al. [@een2011efficient] | 2011 | Safety model checking | PDR (IC3) | HWMCC'10 | stronger than interpolation on industrial problems (p. 1; Fig. 11, p. 7) | ABC `pdr` |
 | Baumgartner et al. [@baumgartner2006scalable] | 2006 | SEC | Transformation-based verification | IBM designs | SEC across arbitrary transformations (title/abstract) | SixthSense (proprietary) |
-| Kundu, Lerner, Gupta [@kundu2010translation] | 2010 | HLS | Translation validation | SPARK | each pass validated per run (abstract) | — |
+| Kundu, Lerner, Gupta [@kundu2010translation] | 2010 | HLS | Translation validation | SPARK | each pass validated per run (p. 566) | — |
 | Herklotz et al., Vericert [@herklotz2021formal] | 2021 | Verified HLS | Coq, CompCert front end, Verilog semantics | PolyBench/C, 27 of 30 programs | 27× slower than LegUp (2× without division), 1.1× the area (p. 3); 4.5× the cycles (p. 21) | Vericert |
 | Pardalos et al. [@pardalos2022resource] | 2022 | Verified HLS | Verified resource sharing of functions | PolyBench/C | 0.8× Vericert's area on average; Bambu still smaller (p. 1, p. 4) | Vericert-Fun |
 | Herklotz & Wickerson [@herklotz2024hyperblock] | 2024 | Verified HLS | Verified hyperblock scheduling | PolyBench/C | 2.1× faster than Vericert (p. 1); 3.6× Bambu-default's time and 1.57× Bambu-no-opt's (p. 21); proof 3× larger (p. 18) | Vericert |
@@ -111,7 +111,7 @@ fuzzing).
 | Herklotz et al. [@herklotz2021empirical] | 2021 | HLS bugs | Modified Csmith; co-simulation against GCC | LegUp, Vivado HLS, Intel HLS, Bambu | 1191 programs failed in at least one tool; at least 8 unique bugs; all four tools crash or miscompile (p. 1, p. 4) | scripts |
 | Cosgrove et al., FuzNet [@cosgrove2026finding] | 2026 | P&R bugs | Random netlists, pre- vs post-P&R EC | Vivado 2024 (57,316 netlists) | about 3.3% failed EC; 2 functional bugs in Vivado's P&R-time logic optimisation, one fixed in Vivado 2025 (pp. 1, 10) | FuzNet |
 | Pardalos et al., Equifuzz [@pardalos2024who] | 2024 | Bugs in EC tools | SystemC generator with trivially equivalent RTL | three commercial C-to-RTL equivalence checkers | 7 unsoundness and 5 incompleteness bugs, all confirmed (abstract, p. 1); later counts differ (p. 2: 16 bugs, 9 unsound) | Equifuzz |
-| Lööw, Lutsig [@loow2021lutsig] | 2021 | Verified synthesis | HOL4 Verilog compiler to netlists | — | correct-by-construction path (abstract) | Lutsig |
+| Lööw, Lutsig [@loow2021lutsig] | 2021 | Verified synthesis | HOL4 Verilog compiler to netlists | — | correct-by-construction path: technology-mapped FPGA netlists, verified in HOL4 (p. 1) | Lutsig |
 | YosysHQ, EQY [@yosyshq2020eqy] | 2020– | RTL vs netlist EC | Partitioned EC driving Yosys/SBY | open designs | open-source driver (README) | EQY (ISC) |
 
 ## 4. What is known

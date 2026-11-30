@@ -16,7 +16,7 @@ FPGA logic synthesis turns an elaborated Boolean network into a network of K-inp
 
 The complexity of the parts is well established:
 
-- **Depth-optimal mapping of a fixed subject graph is polynomial.** FlowMap computes it by network flow [@cong1992flowmap]. Calvino et al. restate the result: depth-optimal mapping "for a fixed subject graph is feasible in polynomial time" (p. 1) [@calvino2025enhancing].
+- **Depth-optimal mapping of a fixed subject graph is polynomial.** FlowMap computes it by network flow, "in polynomial time" (p. 48) [@cong1992flowmap]. Calvino et al. restate the result: depth-optimal mapping "for a fixed subject graph is feasible in polynomial time" (p. 1) [@calvino2025enhancing].
 - **Area-optimal mapping is NP-hard** [@farrahi1994complexity] (as cited in [@calvino2025enhancing] p. 1 and [@mishchenko2006improvements] p. 7, where area-optimal mapping of DAGs is "NP-hard [12]"). Cong and Minkovich likewise recall that "both logic-optimization and technology-mapping problems are NP-hard" when area is the objective (p. 2) [@cong2007optimality].
 - **Minimum circuit size in general** (the Minimum Circuit Size Problem) is a classical problem of unknown complexity [@kabanets2000circuit]. The flow-level problem is Σ₂ᵖ-hard, as the OpenABC-D paper's introduction notes (p. 1) [@chowdhury2021openabc].
 - **Exact delay synthesis is intractable too.** With given input arrival times, it "relates to computing the communication complexity of a Boolean function, which is an intractable problem" (p. 1) [@amaru2017enabling].
@@ -35,7 +35,7 @@ The gap of an end-to-end flow on real designs therefore cannot be computed direc
 ### 2.1 Exact methods
 
 - **SAT-based exact synthesis.** Exact synthesis fixes a gate count *r*, encodes "is there an *r*-gate chain computing *f*?" as SAT, and increases *r* until the instance is satisfiable.
-  - Haaswijk et al. add DAG-topology families. Per the DAC'18 abstract, these cut runtime by up to 63.43% and timeouts by up to 61% (abstract) [@haaswijk2018sat].
+  - Haaswijk et al. add DAG-topology families. These cut runtime by up to 63.43% and timeouts by up to 61% (p. 1) [@haaswijk2018sat].
   - The TCAD'20 version compares encodings. The best SSV encoding is "30% and 47% faster" than alternatives (p. 7). Parallel implementations reach "up to 9.5 and 68× faster than the single-thread baseline" (p. 12). The implementation is open source as *percy* [@haaswijk2020sat].
 - **NPN databases.** ABC's DAG-aware rewriting precomputes good AIG subgraphs for the "222 NPN classes" of 4-input functions (p. 2) [@mishchenko2006dag].
   - Exact delay databases cover "all Boolean functions up to 5 variables and all possible arrival time patterns" (p. 1) [@amaru2017enabling].
@@ -44,7 +44,7 @@ The gap of an end-to-end flow on real designs therefore cannot be computed direc
   - Reichl, Slivovsky and Szeider encode the resynthesis of multi-output subcircuits under don't-cares first in QBF (AAAI'23; Table 2, p. 6, reports average gate reductions per size group) [@reichl2023circuit], then purely in SAT (eSLIM) [@reichl2024eslim].
   - eSLIM's window partitioning "enables the application of exact synthesis to some of the largest circuits in the EPFL suite, leading to improvements over the current best implementation for several instances" (p. 1). It placed second in the IWLS 2023 contest (p. 1).
 - **Exact and SAT-based LUT mapping.**
-  - Ling, Singh and Brown re-map small subcircuits by SAT (abstract) [@ling2005optimality].
+  - Ling, Singh and Brown re-map small subcircuits by SAT (p. 427) [@ling2005optimality].
   - Safarpour et al. make SAT-based Boolean matching efficient [@safarpour2006efficient] (metadata only).
   - Schmitt et al. use SAT for area recovery after a structural mapper (`&satlut`). They report an average area reduction of 3.5% (p. 4) and "additional average area reduction of 3-4%" over the best results at the time (p. 1) [@schmitt2018sat].
 - **Exact two-level minimisation.** Quine–McCluskey and Espresso-exact remain the exact core reused inside multilevel tools [@brayton1984logic].
@@ -95,12 +95,12 @@ Choosing which transforms to apply, and in what order, is itself an optimisation
 
 | Work | Year | Problem | Method | Instances | Baseline | Reported gap / QoR (location) | Artifacts |
 |---|---|---|---|---|---|---|---|
-| FlowMap [@cong1992flowmap] | 1992/94 | depth-opt. K-LUT map | max-flow labelling | MCNC | – | depth-optimal in polynomial time (as cited in [@calvino2025enhancing] p.1) | – |
+| FlowMap [@cong1992flowmap] | 1992/94 | depth-opt. K-LUT map | max-flow labelling | MCNC | – | depth-optimal in polynomial time (p. 48) | – |
 | Farrahi & Sarrafzadeh [@farrahi1994complexity] | 1994 | area-opt. LUT map | complexity | – | – | NP-hard (as cited in [@calvino2025enhancing] p.1) | – |
-| DAOmap [@chen2004daomap] | 2004 | depth-opt. + area | cut enum. | MCNC | FlowMap | 29% fewer LUTs than FlowMap (as cited in [@cong2007optimality] p.7) | – |
-| Ling, Singh & Brown [@ling2005optimality] | 2005 | area gap of mappers | SAT re-mapping of cones ≤10 inputs | MCNC/ITC | contemporary mappers | up to 67% area on some circuits (abstract); "could not be easily improved" in general (as read by [@cong2007optimality] p.2) | – |
+| DAOmap [@chen2004daomap] | 2004 | depth-opt. + area | cut enum. | MCNC | FlowMap | 29% fewer LUTs than FlowMap (as cited in [@cong2007optimality] p.7); 16.02% less area than CutMap, 24.2× faster (p. 752) | – |
+| Ling, Singh & Brown [@ling2005optimality] | 2005 | area gap of mappers | SAT re-mapping of cones ≤10 inputs | MCNC/ITC | ZMap | 4% fewer LUTs in total after ZMap, at most >9% (s38584.1) (Table 1, p. 431); up to 67% on small building blocks (abstract p. 427; Table 2); "could not be easily improved" in general (as read by [@cong2007optimality] p.2) | – |
 | Chatterjee et al. [@chatterjee2006reducing] | 2005/06 | structural bias | choices / supergates | MCNC | own baseline | −32% delay (p.7) | ABC |
-| Mishchenko et al. [@mishchenko2006improvements] | 2006/07 | depth + area map | cuts, area flow, exact area, choices | MCNC | DAOmap | −6% area at opt. depth (p.1, p.12); choices −6% delay, −12% area; ×5: −10%, −19% (p.1) | ABC `if` |
+| Mishchenko et al. [@mishchenko2006improvements] | 2006/07 | depth + area map | cuts, area flow, exact area, choices | MCNC | DAOmap | −6% area at opt. depth (p.1, p.12); choices −6% delay, −12% area; ×5: −10%, −19% (p.1, TCAD'07); FPGA'06 version: −7% area, choices −7% delay, −14% area vs DAOmap (p. 1) | ABC `if` |
 | DAG-aware rewriting [@mishchenko2006dag] | 2006 | AIG size | NPN-4 (222 classes) rewriting | MCNC, industrial | SIS, MVSIS | comparable or better QoR, orders of magnitude faster (p.1) | ABC |
 | Cong & Minkovich [@cong2007optimality] | 2007 | end-to-end gap | LEKO/LEKU known-optimal construction | LEKO, LEKU | DAOmap, ABC, Quartus, ISE | LEKO: 3% (Quartus) to 22% (DAOmap), avg 15% (Table III, p.7–8); LEKU: ~70× avg, up to 500× (p.2, p.9) | suites public |
 | Priority cuts [@mishchenko2007priority] | 2007 | scalable mapping | C cuts/node | industrial | full enumeration | depth optimal for 95% of designs (p.4); sequential −18–22% depth, +3–5% LUTs (p.1) | ABC |
@@ -129,7 +129,7 @@ Choosing which transforms to apply, and in what order, is itself an optimisation
 - SAT-based area recovery on top of ABC's mapper finds only about 3.5% more area (p. 4) [@schmitt2018sat].
 - Exact delay databases show that heuristic delay synthesis misses the minimum for more than 40% of 4-input functions, but by at most 3 delay units (p. 1) [@amaru2017enabling].
 
-The earliest SAT re-mapping study reported up to 67% area improvement on some circuits (abstract) [@ling2005optimality]. Cong and Minkovich read the same work as suggesting mappers "could not be easily improved", because the search was limited to cones of up to ten inputs (p. 2) [@cong2007optimality]. Mapping gaps of a few percent to roughly 20% are thus the established range.
+The earliest SAT re-mapping study found 4% fewer LUTs in total on MCNC and ITC'99 circuits mapped by ZMap, at most more than 9% (s38584.1), and up to 67% (26% on average) on small hand-written building blocks (Tables 1 and 2, p. 431) [@ling2005optimality]. Cong and Minkovich read the same work as suggesting mappers "could not be easily improved", because the search was limited to cones of up to ten inputs (p. 2) [@cong2007optimality]. Mapping gaps of a few percent to roughly 20% are thus the established range.
 
 **The structural gap dominates.** On LEKU, which hides an optimal structure behind collapsing and re-decomposition, the best academic and industrial flows were "around 70 times larger in terms of area on average and, in some cases, as much as 500 times larger" (p. 2) [@cong2007optimality].
 
@@ -157,7 +157,7 @@ These deltas are not optimality gaps, since the originals are unoptimised. Recor
 1. **No lower bounds on realistic designs.** All proven bounds in the table are local: depth on a fixed structure, small windows, 4–5-input databases, or constructed suites. A scalable lower bound on LUT count (LP or SAT relaxations over choice networks) would turn "best known" into "gap ≤ x%".
 2. **LEKO/LEKU have not been rerun.** The only quantified structural gap (70×/500×) dates from 2007 tools (p. 2) [@cong2007optimality]. Rerunning both suites on current ABC (choices, `mfs`, window rewriting), Yosys and vendor tools is overdue.
 3. **Exact synthesis is limited to small windows.** It is practical up to about 5–6 inputs and for 2-input gates [@haaswijk2020sat; @amaru2017enabling]. Native K-LUT and carry-chain exact encodings, and their use at scale, are only beginning (eSLIM's partitioning, p. 1) [@reichl2024eslim].
-4. **Delay and routing gaps are unmeasured.** Ling et al. excluded timing (abstract) [@ling2005optimality]. The exact-delay result covers gate delay without interconnect [@amaru2017enabling]. WireMap shows that mapping choices change wirelength by 8.5% (p. 1) [@jang2009wiremap], but no study bounds the delay gap after place and route.
+4. **Delay and routing gaps are unmeasured.** Ling et al. excluded timing (p. 427) [@ling2005optimality]. The exact-delay result covers gate delay without interconnect [@amaru2017enabling]. WireMap shows that mapping choices change wirelength by 8.5% (p. 1) [@jang2009wiremap], but no study bounds the delay gap after place and route.
 5. **No common reference for recipe search.** Learned and bandit methods report against different baselines (`resyn2`, expert scripts, default flows) on different suites [@hosny2020drills; @grosnit2022boils; @neto2023flowtune]. There is no "optimal recipe" reference for any benchmark.
 6. **FPGA primitives are missing from optimality studies.** LEKO and LEKU target plain 4-LUTs (p. 2, p. 7) [@cong2007optimality]. Carry chains, fracturable LUTs and DSPs are absent from every optimality study found.
 
