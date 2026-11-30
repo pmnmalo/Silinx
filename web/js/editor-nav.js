@@ -46,7 +46,16 @@ export function mountNav({ view, syntax, path, project, onGotoDefinition }) {
 
   // ---- Go to Symbol…: a window over the code
   let win = null;
-  function close() { win?.remove(); win = null; }
+  // (closed by Esc, Enter, a symbol chosen or a click outside it: not by its input's blur, which an editor's focus given
+  // late, its tab just shown, would take, #6518)
+  const outside = (e) => { if (win && !win.contains(e.target)) close(); };
+  // (while it is open the keys are its own: the editor's focus, given late, given back to its input)
+  const keep = () => { if (win) win.querySelector('input')?.focus(); };
+  function close() {
+    win?.remove(); win = null;
+    document.removeEventListener('mousedown', outside, true);
+    view().contentDOM.removeEventListener('focus', keep);
+  }
   function goToSymbol() {
     close();
     const list = symbolsOf(view().state.doc.toString(), syntax);
@@ -81,7 +90,8 @@ export function mountNav({ view, syntax, path, project, onGotoDefinition }) {
       else if (e.key === 'Enter') { e.preventDefault(); choose(at); }
       else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); close(); view().focus(); }
     });
-    input.addEventListener('blur', () => setTimeout(() => { if (win && !win.contains(document.activeElement)) close(); }, 0));
+    document.addEventListener('mousedown', outside, true);
+    view().contentDOM.addEventListener('focus', keep);
     view().dom.append(win);
     draw();
     input.focus();
