@@ -31,7 +31,7 @@ async function boardNode(m, sys, partId, bench = null, profile = null) {
 }
 
 const POINT = { description: 'A place: a grid point [x, y] (0.1 inch steps), a breadboard\'s hole (BB1.f10, BB1.tp3) or a part\'s pin (U1.3, S1.out, D1.A).' };
-const OPS = ['add', 'move', 'rotate', 'copy', 'delete', 'wire', 'cable', 'reconnect', 'reshape', 'set', 'wires'];
+const OPS = ['add', 'move', 'rotate', 'copy', 'delete', 'wire', 'cable', 'reconnect', 'reshape', 'set', 'interface', 'wires'];
 
 /** One operation applied: { model, line } or { error }. `sys`: the project's System (a cable's, #6328), or null. */
 async function apply(E, m, op, sys = null) {
@@ -88,6 +88,11 @@ async function apply(E, m, op, sys = null) {
       const r = E.setProps(m, op.id, props);   // (a part's, or a wire's colour, #4121)
       return r.error ? r : { model: r.model, line: `${op.id}: ${Object.entries(props).map(([k, v]) => `${k} ${JSON.stringify(v)}`).join(', ')}` };
     }
+    // (a board's interface added, changed or removed, #6656: core/bench-node.js, as its Properties' Interfaces)
+    case 'interface': {
+      const r = (await import('../core/bench-node.js')).editInterface(m, op.id, op, { path: op.path });
+      return r.error ? r : { model: r.model, line: `${op.id} (node ${r.node.id}): ${r.id} ${op.add ? 'added' : op.remove != null ? 'removed' : `changed: ${Object.entries(op.fields ?? {}).map(([k, v]) => `${k} ${JSON.stringify(v)}`).join(', ')}`}` };
+    }
     // (the editor's ⋮ Wires, #4064, #4080)
     case 'wires': { const r = E.setWireStyle(m, op.style); return r.error ? r : { model: r.model, line: `the wires drawn ${op.style}` }; }
     default: return { error: `op: one of ${OPS.join(', ')}` };
@@ -142,10 +147,10 @@ export const CIRCUIT_TOOLS = [
   },
   {
     name: 'edit_circuit', title: 'Edit a digital circuit',
-    description: 'Edit a circuit (.circ.json) as its editor does, operations in order (one refused: none written): add { type, at, rot, label, id } (pin 1 there; a breadboard: hole a1); move { id, at, keep }; rotate { id, by, keep } (wire ends follow unless keep); copy { id, by }; delete { id } (wires stay); wires { style: direct | orthogonal | curved }; wire { from, to, via, color, id }; cable { a, b, id } (node.interface ends); reconnect { id, end, at } (a wire\'s end); reshape { id, via }; set { id, label, color, on, hz, hold, retrigger, temp, circuit_parts\' values, sense, choices, settings (ohms "4k7"), a board\'s node settings (firmware, module…) }. Written, its HDL made again, its check returned.',
+    description: 'Edit a circuit (.circ.json) as its editor does, operations in order (one refused: none done): add { type, at, rot, label, id } (pin 1 there; a breadboard: hole a1); move { id, at, keep }; rotate { id, by, keep } (wire ends follow unless keep); copy { id, by }; delete { id } (wires stay); wires { style: direct | orthogonal | curved }; wire { from, to, via, color, id }; cable { a, b, id } (node.interface ends); reconnect { id, end, at } (a wire\'s end); reshape { id, via }; set { id, label, color, on, hz, hold, retrigger, temp, circuit_parts\' values, sense, choices, settings (ohms "4k7"), a board\'s settings: firmware, module… }; interface (see op). Written, its HDL remade, its check returned.',
     inputSchema: { type: 'object', properties: {
       project: PROJECT, path: STR('The circuit: a .circ.json file of the project.'),
-      operations: { type: 'array', maxItems: 200, items: { type: 'object', properties: { op: { type: 'string', enum: OPS }, at: POINT, from: POINT, to: POINT, spiHz: { type: ['number', 'null'], description: 'set with no id: a System bench\'s SPI clock, Hz (null: 3.125 MHz)' } } }, description: 'rot, rotate\'s by: quarter turns clockwise; copy\'s by: [dx, dy]; set: a switch\'s on (a DIP\'s a list or { lever, on }), a clock\'s hz, a colour (red, black, blue, green, yellow, orange, white, purple; a wire\'s default red to VCC, black to GND, or blue).' },
+      operations: { type: 'array', maxItems: 200, items: { type: 'object', properties: { op: { type: 'string', enum: OPS, description: 'interface { id, add: { kind, name… } | change: name, fields | remove: name }: a board\'s interface added, changed or removed, as its Properties do.' }, at: POINT, from: POINT, to: POINT, spiHz: { type: ['number', 'null'], description: 'set with no id: a System bench\'s SPI clock, Hz (null: 3.125 MHz)' } } }, description: 'rot, rotate\'s by: quarter turns clockwise; copy\'s by: [dx, dy]; set: a switch\'s on (a DIP\'s a list or { lever, on }), a clock\'s hz, a colour (red, black, blue, green, yellow, orange, white, purple; a wire\'s default red to VCC, black to GND, or blue).' },
       delete_folders: { type: 'boolean', description: 'A bench-only System\'s board deleted: its node\'s folder to the trash (else kept).' },
     }, required: ['project', 'path', 'operations'], additionalProperties: false },
     annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false },
@@ -187,7 +192,7 @@ export const CIRCUIT_TOOLS = [
           const why = (await import('../core/mode-parts.js')).partModeRefusal((await import('../core/project-mode.js')).modeOf(await readProject(name)), op.type, m);
           if (why) throw toolError(`operation ${k} (add): ${why} (nothing written)`);
         }
-        const r = await apply(E, m, op?.op === 'set' ? { ...op, path: rel } : op, sys);
+        const r = await apply(E, m, ['set', 'interface'].includes(op?.op) ? { ...op, path: rel } : op, sys);
         if (r.error) throw toolError(`operation ${k} (${op?.op ?? '?'}): ${r.error} (nothing written)`);
         m = r.model;
         lines.push(r.line);

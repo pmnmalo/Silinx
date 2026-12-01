@@ -123,7 +123,8 @@ export function mountCircuitSide(ctx) {
       if (d?.dip && d.kind !== 'input' && d.pins.length === d.dip) kids.push(h('div', { class: 'circ-pinout' }, h('div', { class: 'circ-lib-title' }, `${d.kicad?.value ?? (d.chip || d.title)}: pinout`),
         h('table', {}, ...Array.from({ length: d.dip / 2 }, (_, i) => { const a = d.pins[i], b = d.pins[d.dip - 1 - i]; return h('tr', {}, h('td', { 'data-no-i18n': '' }, a.name), h('td', { class: 'n' }, String(a.n)), h('td', { class: 'n' }, String(b.n)), h('td', { 'data-no-i18n': '' }, b.name)); }))));
       // (a board's node settings, #6433: the System made from its bench)
-      kids.push(...nodeFields(p, d, async (fields) => apply((await import('/core/bench-node.js')).setNodeProps(M(), p.id, fields, { path: benchPath() })), field));
+      kids.push(...nodeFields(p, d, async (fields) => apply((await import('/core/bench-node.js')).setNodeProps(M(), p.id, fields, { path: benchPath() })), field,
+        async (op) => apply((await import('/core/bench-node.js')).editInterface(M(), p.id, op, { path: benchPath() }))));
       if (d) kids.push(infoBlock(partInfo(p.type)));
       if (d?.inputs || d?.lamps) kids.push(h('div', { class: 'circ-note' }, `${d.inputs ? 'Input' : 'Output'} ${portName(p)}${(d.inputs || d.lamps).length > 1 ? '_…' : ''} of the HDL`));
       selSection.replaceChildren(...kids.filter(Boolean));

@@ -116,3 +116,22 @@ test('#6433 an FPGA board\'s interfaces on its pins: uart-avr\'s UART on JA2 and
   const c2 = await ok('check_system', { project: 'ua_pins', file: BENCH_PATH });
   assert.ok(c2.data.warnings.some((w) => w.message === 'fpga: its uart\'s tx on JB1 (C6): no port of its module is there (its constraints file)'), JSON.stringify(c2.data.warnings));
 });
+
+test('#6656 a board\'s interfaces edited one at a time, as its Properties do: added, changed (its cable\'s end renamed), removed; refused with the System\'s words', async () => {
+  await ok('new_project_from_example', { name: 'ua_ifaces', example: 'uart-avr' });
+  benchOnly('ua_ifaces');
+  const edit = (operations) => call('edit_circuit', { project: 'ua_ifaces', path: BENCH_PATH, operations });
+  const r = await edit([{ op: 'interface', id: 'M1', add: { kind: 'gpio' } }, { op: 'interface', id: 'M1', change: 'gpio1', fields: { pins: ['D2'], dir: 'out' } },
+    { op: 'interface', id: 'F1', change: 'uart', fields: { name: 'serial' } }, { op: 'interface', id: 'F1', add: { kind: 'spi' } }, { op: 'interface', id: 'F1', remove: 'spi1' }]);
+  assert.equal(r.error, false, r.text);
+  assert.deepEqual(r.text.split('\n').slice(0, 5), ['M1 (node uno): uno.gpio1 added', 'M1 (node uno): uno.gpio1 changed: pins ["D2"], dir "out"', 'F1 (node fpga): fpga.serial changed: name "serial"',
+    'F1 (node fpga): fpga.spi1 added', 'F1 (node fpga): fpga.spi1 removed']);
+  const bench = JSON.parse(fs.readFileSync(path.join(P.projectDir('ua_ifaces'), BENCH_PATH), 'utf8'));
+  assert.deepEqual(bench.parts.find((p) => p.id === 'M1').interfaces.at(-1), { name: 'gpio1', kind: 'gpio', pins: ['D2'], dir: 'out' });
+  assert.deepEqual(bench.parts.find((p) => p.id === 'F1').interfaces.map((f) => f.name), ['serial']);
+  assert.ok(bench.cables.some((c) => [c.a, c.b].includes('fpga.serial')), JSON.stringify(bench.cables));
+  // (refused: nothing written)
+  const no = await edit([{ op: 'interface', id: 'M1', remove: 'gpio1' }, { op: 'interface', id: 'M1', remove: 'Serial' }]);
+  assert.deepEqual([no.error, no.text], [true, "edit_circuit: operation 1 (interface): uno.Serial: the board's UART stays (remove the node instead) (nothing written)"]);
+  assert.deepEqual(JSON.parse(fs.readFileSync(path.join(P.projectDir('ua_ifaces'), BENCH_PATH), 'utf8')).parts, bench.parts);
+});

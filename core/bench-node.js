@@ -5,9 +5,9 @@
 // the System editor's and edit_system's checks and words), on the System made from the bench (core/system-doc.js
 // benchSystem), then written back onto the part: the Circuit editor's Properties panel and edit_circuit's set. A node's
 // id is its part's label, its board its part's type, its place its part's: not set here. Isomorphic module.
-import { benchSystem, partNodeKind, NODE_PROPS, BENCH_PATH } from './system-doc.js';
+import { benchSystem, partNodeKind, NODE_PROPS, BENCH_PATH, linkEnd } from './system-doc.js';
 import { renamedInBench } from './circuit-cables.js';
-import { changeNode, addInterface } from './system-edit.js';
+import { changeNode, addInterface, changeInterface, removeInterface } from './system-edit.js';
 import { partDef } from './circuit-parts.js';
 const lc = (s) => String(s ?? '').toLowerCase();
 
@@ -60,4 +60,33 @@ export function renameNode(m, id, to, { path = BENCH_PATH } = {}) {
   const n = r.system.nodes.find((x) => x.id === r.id), keys = NODE_FIELDS[kind].filter((k) => k in p);
   const renamed = renamedInBench(m, [{ from, to: r.id }]);
   return { model: { ...renamed, parts: renamed.parts.map((x) => (x.id === p.id ? { ...x, label: r.id, ...Object.fromEntries(keys.map((k) => [k, n[k]])) } : x)) }, rename: { from, to: r.id } };
+}
+
+/**
+ * The bench `m` at `path` with its part `id`'s node's interfaces edited as the System editor's side panel did (#6656, the
+ * Circuit editor's Properties and edit_circuit's interface): `op` { add: { kind, name?, ps?, … } } (core/system-edit.js
+ * addInterface), { change: name, fields } (changeInterface) or { remove: name } (removeInterface), each with its checks
+ * and words; written back onto the part (its node kind's interfaces by default: none written), its new name in the
+ * cables' and the brokers' links' ends, those that reach an interface removed gone: { model, id (node.iface), node } or
+ * { error }.
+ */
+export function editInterface(m, id, op = {}, { path = BENCH_PATH } = {}) {
+  const i = (m.parts ?? []).findIndex((p) => lc(p.id) === lc(id));
+  if (i < 0) return { error: `no part ${id} in the circuit` };
+  const p = m.parts[i], kind = partNodeKind(p, partDef(p.type));
+  if (!kind) return { error: `${p.id} (${p.type}) is no node of the System: a board, a Terminal or an MQTT broker is` };
+  const node = String(p.label || p.id), sys = benchSystem(m, { path, defOf: partDef });
+  const r = op.add ? addInterface(sys, node, op.add) : op.change != null ? changeInterface(sys, node, String(op.change), op.fields ?? {})
+    : op.remove != null ? removeInterface(sys, node, String(op.remove)) : { error: `${node}: an interface's edit is add, change or remove` };
+  if (r.error) return { error: r.error };
+  const n = r.system.nodes.find((x) => lc(x.id) === lc(node));
+  // (its node kind's interfaces when its part says none: not written)
+  const { interfaces: _, ...bare } = p, def = benchSystem({ parts: [bare] }, { path, defOf: partDef }).nodes[0].interfaces;
+  const out = { ...bare, ...(JSON.stringify(n.interfaces) === JSON.stringify(def) ? {} : { interfaces: n.interfaces }) };
+  // (its ends: renamed with it, or gone with it)
+  const from = op.change != null ? `${lc(node)}.${lc(op.change)}` : op.remove != null ? `${lc(node)}.${lc(op.remove)}` : null;
+  const to = op.change != null ? r.id : null, hit = (e) => { const x = linkEnd(e); return !!x && `${lc(x.node)}.${lc(x.iface)}` === from; };
+  const ends = (list) => (from ? list.filter((c) => to || (!hit(c.a) && !hit(c.b))).map((c) => (to && (hit(c.a) || hit(c.b)) ? { ...c, a: hit(c.a) ? to : c.a, b: hit(c.b) ? to : c.b } : c)) : list);
+  const parts = m.parts.map((x, k) => (k === i ? out : x)).map((x) => (Array.isArray(x.links) && from ? { ...x, links: ends(x.links) } : x));
+  return { model: { ...m, parts, ...(m.cables ? { cables: ends(m.cables) } : {}) }, id: r.id, node: n };
 }

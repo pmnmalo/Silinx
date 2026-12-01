@@ -113,8 +113,9 @@ uiTest('#6433 a bench-only project\'s board: its node settings in the Circuit ed
   await select('F1');
   await page.waitFor((ed) => document.querySelector(`${ed} .circ-selection .circ-node-in[data-prop=module]`), [ED], { what: 'the FPGA\'s node settings' });
   assert.deepEqual((await fields()).map(([k]) => k), ['module', 'variant', 'constraints', 'lang']);
-  // (its interfaces shown: uart-avr's UART on its board's pins JA2 and JA3, migrated from its module's ports, #6477)
-  assert.deepEqual(await page.eval((ed) => [...document.querySelectorAll(`${ed} .circ-selection .circ-node-iface`)].map((e) => e.value), ED), ['uart: UART, tx JA2, rx JA3']);
+  // (its interfaces, edited there since #6656: uart-avr's UART on its board's pins JA2 and JA3, migrated from its module's ports, #6477)
+  assert.deepEqual(await page.eval((ed) => [...document.querySelectorAll(`${ed} .circ-selection .circ-iface-in[data-iface=uart]`)].map((e) => `${e.dataset.field} ${e.value}`), ED),
+    ['name uart', 'tx JA2', 'rx JA3', 'baud 9600', 'frame 8N1']);
   // in Portuguese: its fields' names
   try {
     await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
