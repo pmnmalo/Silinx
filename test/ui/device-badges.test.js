@@ -43,7 +43,7 @@ uiTest('#6157 #6158 an Arduino\'s Board project: its shield [Circuit] alone (Ope
   await open(page, { name: 'BadgesUno', template: 'blinky-arduino', files: { 'uno/ctl.fsm.json': FSM } }, 'Bench (bench.circ.json)');
   assert.deepEqual(await badges(page, ['Bench (bench.circ.json)', 'ctl (ctl.fsm.json)']), {
     'Bench (bench.circ.json)': [['Circuit', 'Open']], 'ctl (ctl.fsm.json)': [['FSM', 'Open'], ['C', 'Generated from the state diagram']] });
-  assert.ok(!(await labels(page)).includes('shield.circ.json'), 'its drawing one row');
+  assert.ok(!(await labels(page)).includes('bench.circ.json'), 'its drawing one row');
   // (no HDL file of the shield written when the project opens, nor said, #6160)
   await page.waitFor(() => document.querySelectorAll('#console-log .ln').length > 0, [], { what: 'the console' });
   assert.ok(!(await page.eval(() => window.SilinxApp.S.fileTree)).includes('bench/bench.vhd'));
@@ -58,7 +58,7 @@ uiTest('#6157 #6158 an Arduino\'s Board project: its shield [Circuit] alone (Ope
 uiTest('#6157 #6158 a Pico\'s Board project: its shield [Circuit] alone, one row', E, async (page) => {
   await open(page, { name: 'BadgesPico', template: 'blinky-pico' }, 'Bench (bench.circ.json)');
   assert.deepEqual(await badges(page, ['Bench (bench.circ.json)']), { 'Bench (bench.circ.json)': [['Circuit', 'Open']] });
-  assert.ok(!(await labels(page)).includes('shield.circ.json'));
+  assert.ok(!(await labels(page)).includes('bench.circ.json'));
   assert.deepEqual(await problems(page), []);
 });
 

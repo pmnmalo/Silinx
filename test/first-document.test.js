@@ -50,7 +50,7 @@ async function call(name, args = {}) {
 }
 
 test('new_project_from_example says the document New Project opens it on: a System\'s bench, a Board project\'s, an FPGA example\'s circuit, none', async () => {
-  const cases = [[{ name: 'f1', example: 'adc-pmod' }, 'bench/bench.circ.json'], [{ name: 'f2', example: 'clock-arduino' }, 'shield/shield.circ.json'],
+  const cases = [[{ name: 'f1', example: 'adc-pmod' }, 'bench/bench.circ.json'], [{ name: 'f2', example: 'clock-arduino' }, 'bench/bench.circ.json'],
     [{ name: 'f3', example: 'breadboard-fpga' }, 'src/breadboard.circ.json'], [{ name: 'f4', example: 'lock-circuit' }, 'src/sync.circ.json'],
     [{ name: 'f5', example: 'blinky-fpga' }, null]];
   for (const [args, opens] of cases) {

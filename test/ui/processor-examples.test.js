@@ -106,7 +106,7 @@ uiTest('#5874 New Project from uart-pico: the Pico with its shield (its Bench th
   assert.ok(!r.summary.includes('Python:'), r.summary);
   await page.waitFor(() => [...document.querySelectorAll('#hier .row .lbl')].some(e => e.textContent === 'Bench'), [], { what: 'the shield\'s Bench' });
   // (its rows: the shield's Bench, its circuit one row, the board's node under it and its program: no shield folder
-  // row, no file row shield.circ.json, #6158, #6212, #6314)
+  // row, no file row bench.circ.json, #6158, #6212, #6314)
   const rows = await page.eval(() => [...document.querySelectorAll('#hier .row')].map(r => `${r.querySelector('.lbl')?.textContent.trim()} ${r.querySelector('.meta')?.textContent.trim() || ''}`.trim()));
   assert.deepEqual(rows, ['UartPico', 'Bench (bench.circ.json)', 'pico (Raspberry Pi Pico)', 'main.py']);
   assert.ok((await page.consoleText()).includes('Board project \'UartPico\' made from the example uart-pico for the Raspberry Pi Pico: its firmware pico/main.py.'));
