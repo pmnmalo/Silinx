@@ -144,7 +144,8 @@ test('docs: the menu paths they give (File ▸ …, Tools ▸ …) are the inter
 });
 
 // ---- the Silinx toolchain
-const MODE_LABEL = /\['silinx', '(Silinx toolchain[^']+)'\]/.exec(read('web/js/wizards.js'))[1];
+// (the toolchain's name, the project's device's since #6800: Toolchain Settings' TOOLCHAIN_NAMES)
+const MODE_LABEL = /\bsilinx: '(Silinx toolchain[^']*)'/.exec(read('web/js/toolchain-dialog.js'))[1];
 const boardsOf = pred => BOARDS.flatMap(b => (b.variants || [null]).map(v => {
   const short = b.name.replace(/^(Digilent|Xilinx|Numato|Radiona|Lattice) /, '').replace(/ \(.*\)$/, '');
   return { board: b.id, name: v ? `${short}-${v.id}` : short, device: v?.device || b.device };
@@ -156,7 +157,7 @@ const named = text => [...text.matchAll(/\b(Basys2|Nexys2|Nexys3|Atlys|Zybo Z7|A
   .flatMap(([, b, v, more]) => [v, ...more.split(' / ').slice(1)].map(x => `${b}-${x}`));
 
 test('docs: the Silinx toolchain\'s name and default mode are the code\'s', () => {
-  assert.equal(MODE_LABEL, 'Silinx toolchain (no ISE)');
+  assert.equal(MODE_LABEL, 'Silinx toolchain');
   for (const f of DOCS) assert.doesNotMatch(read(f), /Open toolchain \(experimental/, f);
   // a production toolchain (#675): neither the docs nor the interface's labels call it experimental (the bit
   // database's experiments are another word)
@@ -169,7 +170,7 @@ test('docs: the Silinx toolchain\'s name and default mode are the code\'s', () =
   const readme = read('README.md');
   assert.ok(readme.includes(`*${MODE_LABEL}*`), 'README names the mode by its label');
   // "the default mode" exactly when it is
-  const isDefault = DEFAULT_CONFIG.mode === 'silinx';
+  const isDefault = DEFAULT_CONFIG.legacy.toolchain === 'silinx';   // (#6800: the projects' with none of their own)
   for (const [f, says] of [['README.md', /\bthe default mode\b/], ['docs/user/en/getting-started.md', /\bthe default mode\b/]])
     assert.equal(says.test(read(f)), isDefault, `${f}: the Silinx toolchain is ${isDefault ? '' : 'not '}the default`);
 });

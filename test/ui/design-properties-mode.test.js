@@ -37,7 +37,7 @@ const ABOUT = {
   board: 'One board, with its flow, its emulator and its programming: an FPGA\'s HDL and drawings synthesized and programmed, or a processor board\'s firmware built and run; or emulated.',
 };
 const LOST = ['its board, basys2', 'its constraints file constraints/top.ucf (it stays on the disk)', 'its implementation, emulation and programming'];
-const FPGA_FIELDS = ['Name:', MODE, BOARD, 'Family:', 'Device:', 'Package:', 'Speed:', 'Synthesis Tool:', 'Preferred Language:'];
+const FPGA_FIELDS = ['Name:', MODE, BOARD, 'Family:', 'Device:', 'Package:', 'Speed:', 'Toolchain:', 'Preferred Language:'];
 
 uiTest('#6182 Design Properties: Project Mode, New Project\'s three modes (no Project Kind); a Board project down to Circuit: what it loses said, done; back up to Board with a board', E, async (page) => {
   await makeProject(env, { name: 'ModeBoard', board: 'basys2', files: { 'src/traffic.fsm.json': FSM }, top: 'traffic' });

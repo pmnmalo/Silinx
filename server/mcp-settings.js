@@ -25,6 +25,28 @@ import { LANGUAGE_IDS, SOURCE_LANGUAGE_VALUES, fileLanguage, languageName, langu
 // a project with its Preferred Language, if one is given (#6147)
 const withLanguageIf = (pj, language) => (language ? withLanguage(pj, language) : pj);
 
+// a project's programmer (#6800, Toolchain Settings' This project): a tool of its board's or its family's
+// (core/family-profile.js programmersFor), its cable; both empty: the board's default
+async function setProgrammer(name, pj, { tool, cable }) {
+  if (!pj.device?.part || isDesignOnly(pj) || isSystemProject(pj)) throw toolError(`the project '${name}' has no FPGA of its own: no programmer to choose`);
+  const { programmersFor } = await import('../core/family-profile.js');
+  const { VALUE } = await import('./programmer-values.js');
+  const board = pj.board ? (await devices()).resolveBoard(pj.board)?.board || null : null;
+  const tools = programmersFor(board, pj.device);
+  const own = { ...(pj.programmer || {}) };
+  if (tool !== undefined) {
+    if (tool && !tools.includes(tool)) throw toolError(`programmer_tool: one of ${tools.join(', ')} for the ${board ? board.name : deviceName(pj.device)} (or empty: the board's default)`);
+    if (tool) own.tool = tool; else delete own.tool;
+  }
+  if (cable !== undefined) {
+    if (cable && !VALUE.test(cable)) throw toolError(`cable: invalid characters in '${cable}'`);
+    if (cable) own.cable = cable; else delete own.cable;
+  }
+  await P.updateProject(name, p => { const { programmer, ...rest } = p; return Object.keys(own).length ? { ...rest, programmer: own } : rest; });
+  const data = { project: name, programmer: { tool: own.tool || null, cable: own.cable || null }, tools };
+  return { text: `${name}: programmer ${own.tool || 'the board\'s default'}${own.cable ? `, cable ${own.cable}` : ''}.`, data };
+}
+
 // the project `name` (`pj`) given the profile `to` (#5440): its System's nodes read, the change refused with the
 // interface's message, or written; nothing else changes
 async function changeProfileOf(name, pj, to) {
@@ -158,6 +180,7 @@ export const SETTINGS_TOOLS = [
       project: PROJECT, board: STR('The board (list_devices), or none for no board.'), variant: STR('The board\'s variant (default: the board\'s default).'),
       part: STR('The device, e.g. xc3s500e; with no board.'), package: STR('The package, e.g. fg320.'), speed: STR('The speed grade, e.g. -4.'),
       synth_tool: { type: 'string', enum: SYNTH_TOOLS, description: 'The synthesis tool.' },
+      toolchain: { type: 'string', enum: ['silinx', 'ise', 'vivado', 'quartus'], description: 'The project\'s toolchain, its device\'s (#6800): synth_tool\'s other name (ise: xst).' },
       preferred_language: { type: 'string', enum: [...LANGUAGE_IDS, 'vhdl'], description: 'vhdl-93 (or vhdl), vhdl-2008 or verilog: the drawings\' HDL made again in its HDL (those with no language of their own); the VHDL standard the project\'s (its badges, Vivado, ISE).' },
       update_constraints: { type: 'boolean', description: 'With a new board: write its pins into the constraints file (default false).' },
       profile: { type: 'string', enum: PROFILES.map(p => p.id), description: 'Its profile, finer than its mode (the MCP\'s alone, #6182): logic (Digital Logic: no board, HDL hidden; refused with HDL or C of its own), fpga (with a board or a device), embedded, system (narrower refused while a node is not allowed).' },
@@ -169,7 +192,11 @@ export const SETTINGS_TOOLS = [
       // (its mode, #5755: Project ▸ Change Mode…, server/mcp-mode.js)
       if (args.mode !== undefined) return setMode(args);
       if (args.keep !== undefined || args.confirm !== undefined) throw toolError('keep, confirm: given with mode only');
-      const { project: name, board, variant, part, package: pkg, speed, synth_tool: synthTool, update_constraints: constraints = false } = args;
+      const { project: name, board, variant, part, package: pkg, speed, update_constraints: constraints = false } = args;
+      // (toolchain: synth_tool's other name, #6800)
+      const chain = args.toolchain === 'ise' ? 'xst' : args.toolchain;
+      if (chain !== undefined && args.synth_tool !== undefined && chain !== args.synth_tool) throw toolError(`toolchain ${args.toolchain} and synth_tool ${args.synth_tool}: give one`);
+      const synthTool = args.synth_tool ?? chain;
       const language = args.preferred_language === undefined ? undefined : parseLanguage(args.preferred_language) ?? args.preferred_language;
       let pj = await readProject(name);
       // (the project's kind, #3780, #4103: kind (design_only, its deprecated name: server/mcp-aliases.js); a design and
@@ -197,13 +224,13 @@ export const SETTINGS_TOOLS = [
       // constraints written from the board's pins, the same result as mode board; its device, synthesis tool and
       // language then given as a Board project's)
       if (fromDesign) {
-        const later = ['part', 'package', 'speed', 'synth_tool', 'preferred_language'].filter(k => args[k] !== undefined);
+        const later = ['part', 'package', 'speed', 'synth_tool', 'toolchain', 'preferred_language'].filter(k => args[k] !== undefined);
         if (kind !== 'fpga' && !(board && board !== 'none') && !part) throw toolError(DESIGN_ONLY_MESSAGES.flow(name));
         if (later.length) throw toolError(`${later.join(', ')}: the project '${name}' is a Circuit project: give mode board first (with its board, or none for a device), then ${later.length > 1 ? 'these' : 'it'}`);
         return setMode({ project: name, mode: 'board', ...(board && board !== 'none' ? { board } : {}), ...(variant !== undefined ? { variant } : {}) });
       }
       const D = await devices(), R = await parts();
-      if (kind === undefined && board === undefined && variant === undefined && part === undefined && pkg === undefined && speed === undefined && synthTool === undefined && language === undefined) throw toolError('give board, part, package, speed, synth_tool or preferred_language');
+      if (kind === undefined && board === undefined && variant === undefined && part === undefined && pkg === undefined && speed === undefined && synthTool === undefined && language === undefined) throw toolError('give board, part, package, speed, toolchain (synth_tool) or preferred_language');
       if (language !== undefined && !LANGUAGE_IDS.includes(language)) throw toolError('preferred_language: vhdl-93, vhdl-2008 or verilog');
       if (board && board !== 'none' && (part || pkg || speed)) throw toolError('give a board or a device (part, package, speed), not both: a board\'s device is its own');
       let nextBoard = pj.board || null, next = { ...pj.device };
@@ -252,10 +279,14 @@ export const SETTINGS_TOOLS = [
       // (#3895: the Spartan-7, the Kintex-7: AMD Vivado's alone, as the dialog locks it; the Zynq-7000's PL the Silinx toolchain's too, #4680)
       const vivadoOnly = vivado && !R.openFlowDevice(next);
       if (vivadoOnly && synthTool === 'silinx') throw toolError(`${R.noOpenFlowMessage(next)}: no Silinx synthesis tool`);
+      // (#6800: a family of ISE's the Silinx toolchain does not implement, the Spartan-3, the Virtex-5…: XST alone, as the dialog locks it)
+      const { toolchainsFor } = await import('../core/family-profile.js');
+      const xstOnly = toolchainsFor(next).ids.join() === 'xst';
+      if (xstOnly && synthTool === 'silinx') throw toolError(`the Silinx toolchain does not implement the ${next.part.toUpperCase()}: XST (Xilinx ISE) only`);
       // (#3146) the Artix-7's synthesis tool: the one given, else the project's when it was one of the Artix-7's, else AMD Vivado;
       // a Vivado-only family's Vivado; another family's never Vivado (the project's, from an Artix-7: Silinx)
       const synthOf = () => (quartus ? { synthTool: openIntel && (synthTool || pj.synthTool) === 'silinx' && (synthTool || R.quartusDevice(pj.device)) ? 'silinx' : 'quartus' } : vivadoOnly ? { synthTool: 'vivado' } : vivado ? { synthTool: synthTool || (R.vivadoDevice(pj.device) && R.openFlowDevice(pj.device) && ['vivado', 'silinx'].includes(pj.synthTool) ? pj.synthTool : 'vivado') }
-        : R.openOnlyDevice(next) || experimental ? { synthTool: 'silinx' } : synthTool ? { synthTool } : pj.synthTool === 'vivado' ? { synthTool: 'silinx' } : {});
+        : R.openOnlyDevice(next) || experimental ? { synthTool: 'silinx' } : xstOnly ? { synthTool: 'xst' } : synthTool ? { synthTool } : pj.synthTool === 'vivado' ? { synthTool: 'silinx' } : {});
       const warnings = [];
       const deviceChanged = next.part !== pj.device?.part || next.package !== pj.device?.package;
       if (deviceChanged) for (const m of await deviceChangeMessages(name, pj, next)) warnings.push(`WARNING: ${next.part.toUpperCase()}: ${m}`);
@@ -298,23 +329,29 @@ export const SETTINGS_TOOLS = [
   },
   {
     name: 'set_process_properties', title: 'Process Properties',
-    description: 'Change a project\'s Process Properties: the Optimization (fast; area: smallest; speed: fastest, several placements tried), the FPGA start-up clock (jtag; cclk: from the PROM or flash; user); a Spartan-6\'s Map (s6_map); a 7-series\' Place & Route seeds (xc7_seeds: 1, or the best Fmax of seeds 1-3); a System\'s (emulate_nodes, simulation).',
+    description: 'Change a project\'s Process Properties: the Optimization (fast; area: smallest; speed: fastest, several placements tried), the FPGA start-up clock (jtag; cclk: from the PROM or flash; user); a Spartan-6\'s Map (s6_map); a 7-series\' Place & Route seeds (xc7_seeds: 1, or the best Fmax of seeds 1-3); its programmer (programmer_tool, cable: the board\'s when empty, #6800); a System\'s (emulate_nodes, simulation).',
     inputSchema: { type: 'object', properties: {
       project: PROJECT,
       optimization: { type: 'string', enum: OPTIMIZATIONS, description: 'The Optimization.' },
       startup_clock: { type: 'string', enum: Object.keys(STARTUP_CLOCKS), description: 'The FPGA start-up clock.' },
       s6_map: { type: 'string', enum: S6_MAPS, description: 'A Spartan-6\'s Map: nextpnr (the default) or silinx.' },
       xc7_seeds: { type: 'integer', enum: XC7_SEEDS, description: 'A 7-series\' Place & Route: 1 seed (the default) or the best of 3.' },
+      programmer_tool: STR('The programmer of its board or device (toolchain_info with project lists them; empty: the board\'s default).'),
+      cable: STR('The programmer\'s cable (empty: the board\'s default).'),
       emulate_nodes: { type: 'array', items: { type: 'string' }, description: 'The nodes Emulate Bench runs (id@model; []: all).' },
       simulation: { type: 'object', description: 'Simulate Bench\'s { nodes, ms, stimulus, breakpoints: [{ file, line }] (a processor\'s program\'s) }; another project\'s Simulate { breakpoints } (its VHDL and Verilog lines\').' },
     }, required: ['project'], additionalProperties: false },
     annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true },
-    async run({ project: name, optimization, startup_clock: clock, s6_map: map, xc7_seeds: seeds, emulate_nodes: nodes, simulation }) {
+    async run({ project: name, optimization, startup_clock: clock, s6_map: map, xc7_seeds: seeds, programmer_tool: tool, cable, emulate_nodes: nodes, simulation }) {
       const pj = await readProject(name);
       // (a System project's Emulation and Simulation Properties, #5581: the nodes Emulate Bench runs; Simulate Bench's
       // nodes, time and stimulus file)
       if (nodes !== undefined || simulation !== undefined) return systemProperties(name, pj, { nodes, simulation }, { optimization, clock, map, seeds });
-      if (!optimization && !clock && !map && seeds === undefined) throw toolError('give optimization, startup_clock, s6_map, xc7_seeds or emulate_nodes');
+      if (tool !== undefined || cable !== undefined) {
+        if (optimization || clock || map || seeds !== undefined) throw toolError('programmer_tool, cable: give them alone');
+        return setProgrammer(name, pj, { tool, cable });
+      }
+      if (!optimization && !clock && !map && seeds === undefined) throw toolError('give optimization, startup_clock, s6_map, xc7_seeds, programmer_tool, cable or emulate_nodes');
       const { familyProfile } = await import('../core/family-profile.js');
       const s6 = !!familyProfile((await parts()).deviceFamily(pj.device)).mapChoice;   // (a Spartan-6's Map, as Process Properties shows it)
       if (map && !S6_MAPS.includes(map)) throw toolError(`s6_map: one of ${S6_MAPS.join(', ')}`);

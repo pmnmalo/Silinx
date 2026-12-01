@@ -24,9 +24,11 @@ unchanged). For the **Basys2-100 and Basys2-250
 Silinx also places and routes (nextpnr) and writes the bitstream: the device descriptions ship with
 Silinx, and the bitstreams it writes for the tested designs are byte for byte those ISE's bitgen writes for the same routing (ISE's DRC finds no error in them). The same holds in the
 local server for the Spartan-6 boards, the **Nexys3 and the Atlys** (XC6SLX16 / XC6SLX45-CSG324; the Atlys's
-seven-segment display and VGA on its VHDCI connector), and in the browser edition (#2103). It is the
-default execution mode of a new installation, so students need nothing else for these boards; for
-the other boards choose an ISE mode in *Tools ▸ Toolchain Settings ▸ Execution mode*. The
+seven-segment display and VGA on its VHDCI connector), and in the browser edition (#2103). The toolchain
+is the project's: its device offers the toolchains that implement it (*Project ▸ Design Properties ▸ Toolchain*, or
+*This project* in *Tools ▸ Toolchain Settings*, with the project's programmer and cable), and the Silinx toolchain is a new
+project's on these boards, so students need nothing else for them; a device the Silinx toolchain does not implement (the
+Spartan-3, the Virtex-5…) has Xilinx ISE alone. A project from before the choice keeps the toolchain it built with. The
 usual processes then run Silinx's own flow on this machine: *Synthesize - Yosys* (Yosys),
 *Translate* and *Map* (the netlist and the constraints read, then packed into slices and I/O
 sites: by nextpnr on the Spartan-3E, by Silinx on the Spartan-6), *Place & Route* (nextpnr's placement and routing, checked against
@@ -152,7 +154,8 @@ Silinx. The image keeps only what a command-line flow needs (ISE drops from ~18 
 device families kept); `--full` keeps the complete install and `--families "spartan3e spartan6"`
 keeps only some families.
 
-Other execution modes (*Tools ▸ Toolchain Settings*):
+How ISE runs on this computer (*Tools ▸ Toolchain Settings ▸ Installed tools ▸ Xilinx ISE runs*), for the projects
+whose toolchain is Xilinx ISE:
 
 | Mode | Description |
 |---|---|

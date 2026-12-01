@@ -56,8 +56,8 @@ const REVIEWED = {
   'web/js/symbol-info.js': 2,         // HDL through highlightHdl; the symbol's drawing escaped as sch-svg.js
   'web/js/tasks.js': 1,               // a constant icon
   'web/js/toolbar-menu.js': 1,        // a constant icon
+  'web/js/toolchain-dialog.js': 1,    // a constant status icon (wizards.js's, moved with Toolchain Settings, #6800)
   'web/js/truthtable.js': 1,          // a constant icon and the menu's own label
-  'web/js/wizards.js': 1,             // a constant status icon
 };
 
 const files = () => {

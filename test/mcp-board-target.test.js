@@ -49,7 +49,7 @@ test('#4751 the new tools: program_prom destructive, the others read only; their
   assert.deepEqual(t.program_prom.inputSchema.required, ['project', 'op']);
   assert.deepEqual(t.program_prom.inputSchema.properties.op.enum, ['program', 'verify', 'read', 'erase', 'reconfigure']);
   for (const n of ['jtag_scan', 'bitstream_info', 'toolchain_info']) assert.equal(t[n].annotations.readOnlyHint, true, n);
-  assert.deepEqual(Object.keys(t.toolchain_info.inputSchema.properties), []);
+  assert.deepEqual(Object.keys(t.toolchain_info.inputSchema.properties), ['project']);   // (a project's device's toolchains, #6800)
 });
 
 test('#4751 program_prom: program (verified), verify, read a backup, erase, reconfigure, as iMPACT\'s window', { skip: POSIX_ONLY }, async () => {

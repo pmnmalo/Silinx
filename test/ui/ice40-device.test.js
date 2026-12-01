@@ -25,7 +25,7 @@ uiTest('#2463 Design Properties: an iCE40 part has no speed grade, its synthesis
   const state = (family) => page.eval((f) => {
     const sel = (l) => [...document.querySelectorAll('.dlg-overlay label')].find((x) => x.textContent === l).nextElementSibling;
     const fam = sel('Family:'); fam.value = f; fam.dispatchEvent(new Event('change'));
-    return { part: sel('Device:').value, speeds: sel('Speed:').options.length, speedOff: sel('Speed:').disabled, synth: sel('Synthesis Tool:').value, synthOff: sel('Synthesis Tool:').disabled };
+    return { part: sel('Device:').value, speeds: sel('Speed:').options.length, speedOff: sel('Speed:').disabled, synth: sel('Toolchain:').value, synthOff: sel('Toolchain:').disabled };
   }, family);
   assert.deepEqual(await state('ice40'), { part: 'ice40lp384', speeds: 0, speedOff: true, synth: 'silinx', synthOff: true });
   const back = await state('spartan3e');

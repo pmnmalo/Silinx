@@ -35,7 +35,7 @@ uiTest('#3142 #1649 Design Properties: the Basys 3, experimental; the pins as an
   const chosen = await page.eval(() => {
     const sel = l => [...document.querySelectorAll('.dlg-overlay label')].find(x => x.textContent === l).nextElementSibling;
     const b = sel('Evaluation Development Board:'); b.value = 'basys3'; b.dispatchEvent(new Event('change'));
-    return { part: sel('Device:').value, pkg: sel('Package:').value, speed: sel('Speed:').value, synth: sel('Synthesis Tool:').value, synthOff: sel('Synthesis Tool:').disabled };
+    return { part: sel('Device:').value, pkg: sel('Package:').value, speed: sel('Speed:').value, synth: sel('Toolchain:').value, synthOff: sel('Toolchain:').disabled };
   });
   assert.deepEqual(chosen, { part: 'xc7a35t', pkg: 'cpg236', speed: '-1', synth: 'vivado', synthOff: false });   // (AMD Vivado, or the Silinx toolchain's experimental back end, #3146)
   await page.dialogButton('OK');
@@ -110,7 +110,7 @@ uiTest('#3142 #1649 in Portuguese: the boards and the family marked experimental
     const r = await page.eval(() => {
       const labels = [...document.querySelectorAll('.dlg-overlay label')].map(x => x.textContent);
       const sel = l => [...document.querySelectorAll('.dlg-overlay label')].find(x => x.textContent === l)?.nextElementSibling;
-      return { labels, board: sel('Placa de Desenvolvimento:')?.selectedOptions[0]?.textContent, family: sel('Família:')?.selectedOptions[0]?.textContent, synthOff: sel('Ferramenta de Síntese:')?.disabled };
+      return { labels, board: sel('Placa de Desenvolvimento:')?.selectedOptions[0]?.textContent, family: sel('Família:')?.selectedOptions[0]?.textContent, synthOff: sel('Cadeia de ferramentas:')?.disabled };
     });
     assert.ok(r.labels.includes('Placa de Desenvolvimento:') && r.labels.includes('Família:'), String(r.labels));
     assert.deepEqual([r.board, r.family, r.synthOff], ['Digilent Basys 3 (experimental)', 'Artix-7 (experimental)', false]);

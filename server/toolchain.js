@@ -7,10 +7,9 @@
 //   ssh    - build/ is streamed (tar over ssh) to another machine, run there (with ISE installed
 //            on it, or in a docker image on it: ssh.image, e.g. an Intel Mac) and the results
 //            are streamed back
-//   open   - no ISE: the Silinx toolchain runs on this machine (server/open-flow.js:
-//            Yosys + Silinx's pack, place, route and bitgen) for the devices with a device
-//            description and a bit database. ISE is still used (open.iseMode: local / docker / ssh,
-//            with the settings of that mode) to build the description of another device.
+// Which toolchain implements a design is the project's (its synthesis tool, project.synthTool, offered by its device:
+// core/family-profile.js toolchainsFor, #6800): the Silinx toolchain (server/open-flow.js, no ISE), ISE, Vivado or Quartus; a project with
+// none of its own takes legacy.toolchain, what the old global mode chose (migrateConfig).
 // AMD Vivado (the 7-series' back end, #1649, server/vivado.js) and Intel Quartus Prime (the Intel FPGAs', #5378, server/quartus.js,
 // quartus.mode / image / path) run each in a mode of its own, vivado.mode (docker, ssh or
 // local: ISE's ways, with ISE's docker command and ssh host), in its own image (vivado.image).
@@ -26,14 +25,57 @@ import { TOOLS as PROGRAMMER_TOOLS, VALUE as PROGRAMMER_VALUE } from './programm
 const ISE_TOOLS = ['xst', 'ngdbuild', 'map', 'par', 'trce', 'bitgen'];
 const PROGRAMMERS = ['openFPGALoader', 'xc3sprog', 'djtgcfg', 'impact'];
 export const DEFAULT_SETTINGS = '/opt/Xilinx/14.7/ISE_DS/settings64.sh';
-// the ways of running ISE, and the Silinx toolchain (no ISE)
+// the ways of running ISE (mode, #6800: how ISE runs on this computer; the toolchain is the project's device's)
 const ISE_MODES = ['local', 'docker', 'ssh'];
-const MODES = [...ISE_MODES, 'silinx'];
-/** A saved configuration from before #28 says 'open' for the Silinx toolchain. */
-const modeAlias = cfg => (cfg.mode === 'open' ? { ...cfg, mode: 'silinx' } : cfg);
+// the toolchain of a project with none of its own (legacy.toolchain, #6800): the one it built with before, Silinx or ISE
+const LEGACY_TOOLCHAINS = ['silinx', 'ise'];
 
-/** The ISE mode used for the tasks that need ISE (in the Silinx toolchain mode: open.iseMode, e.g. building a device description). */
-export const iseModeOf = cfg => (ISE_MODES.includes(cfg.mode) ? cfg.mode : cfg.open?.iseMode || 'local');
+/** The ISE mode used for the tasks that need ISE (a device description built, the ISE flow). */
+export const iseModeOf = cfg => (ISE_MODES.includes(cfg.mode) ? cfg.mode : 'docker');
+
+/**
+ * A saved configuration from before #6800 in its new form: mode said both the toolchain (silinx, or 'open' before #28)
+ * and how ISE ran (local, docker, ssh; open.iseMode with the Silinx toolchain). Now mode is how ISE runs alone, and what
+ * the old mode chose, with the old global programmer, is legacy: { toolchain, programmer }, the defaults of the projects
+ * with none of their own. A file in the new form (with legacy) is returned as it is.
+ */
+export function migrateConfig(raw) {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return raw;
+  const { open, ...out } = raw;
+  if (raw.legacy === undefined) {
+    const pg = raw.programmer && typeof raw.programmer === 'object' ? raw.programmer : {};
+    out.legacy = { toolchain: ISE_MODES.includes(raw.mode) ? 'ise' : 'silinx', programmer: { tool: pg.tool || '', cable: pg.cable || '' } };
+  }
+  if (out.programmer && typeof out.programmer === 'object') {
+    const { tool, cable, ...rest } = out.programmer;
+    if (Object.keys(rest).length) out.programmer = rest; else delete out.programmer;
+  }
+  if (!ISE_MODES.includes(raw.mode)) {
+    if (ISE_MODES.includes(open?.iseMode)) out.mode = open.iseMode;
+    else delete out.mode;
+  }
+  return out;
+}
+
+/** A change asked in the old form (#6800): mode silinx (or open) is legacy.toolchain silinx; an ISE mode is how ISE runs
+ *  and, with no legacy of its own, legacy.toolchain ise (what it chose before); open.iseMode is mode; programmer.tool and
+ *  .cable are legacy.programmer's. */
+function partialOf(partial) {
+  const { open, ...out } = partial;
+  const legacy = partial.legacy && typeof partial.legacy === 'object' ? { ...partial.legacy } : null;
+  const mode = partial.mode === 'open' ? 'silinx' : partial.mode;
+  const toolchain = mode === 'silinx' ? 'silinx' : ISE_MODES.includes(mode) ? 'ise' : undefined;
+  if (mode === 'silinx') delete out.mode;
+  if (open?.iseMode !== undefined && out.mode === undefined) out.mode = open.iseMode;
+  const pg = partial.programmer && typeof partial.programmer === 'object' ? partial.programmer : null;
+  if (pg) {
+    const { tool, cable, ...rest } = pg;
+    if (Object.keys(rest).length) out.programmer = rest; else delete out.programmer;
+    if (tool !== undefined || cable !== undefined) out.legacy = { ...(out.legacy || {}), programmer: { ...(legacy?.programmer || {}), ...(tool !== undefined ? { tool } : {}), ...(cable !== undefined ? { cable } : {}) } };
+  }
+  if (toolchain && legacy?.toolchain === undefined) out.legacy = { ...(out.legacy || {}), toolchain };
+  return out;
+}
 
 export function configDir() {
   return process.env.SILINX_CONFIG_DIR || path.join(os.homedir(), '.silinx');
@@ -81,14 +123,15 @@ export function iseWorkBase(fallback, env = process.env) {
 }
 
 export const DEFAULT_CONFIG = Object.freeze({
-  mode: 'silinx',                               // the Silinx toolchain: no ISE to install for the supported boards (#27)
+  mode: 'docker',                               // how ISE runs (#6800: the toolchain is the project's): local|docker|ssh
   local: { settings: '' },                      // '' = auto-detect
   docker: { command: 'docker', image: '', platform: 'linux/amd64', settings: DEFAULT_SETTINGS, extraArgs: [], memory: '' },   // memory: docker run --memory (8g; '' = no limit, #1435)
   ssh: { host: '', user: '', port: 22, identity: '', remoteDir: 'silinx-build', settings: DEFAULT_SETTINGS, image: '', sshArgs: [], earlierDirs: [] },   // image: docker image on the host ('' = ISE installed there); earlierDirs: remoteDir's earlier values (#3407)
-  open: { iseMode: 'docker' },                  // Silinx toolchain mode: the ISE that builds device descriptions (developers) (local|docker|ssh)
   vivado: { mode: 'docker', image: '', settings: '' },   // AMD Vivado (7-series): its mode (local|docker|ssh), image, settings64.sh ('' = found)
   quartus: { mode: 'local', image: '', path: '' },      // Intel Quartus Prime (#5378: the Intel FPGAs): its mode (local|docker|ssh), image, quartus/bin ('' = found)
-  programmer: { tool: '', cable: '' },          // global defaults (board defaults take precedence when empty)
+  // the projects with no toolchain or programmer of their own (#6800): what they built and programmed with before, the Silinx
+  // toolchain on a new installation (#27); the board's programmer before legacy.programmer's
+  legacy: { toolchain: 'silinx', programmer: { tool: '', cable: '' } },
   paths: {},                                    // explicit binary paths, e.g. { djtgcfg: '/usr/local/bin/djtgcfg' }
   relay: { origins: [], key: '', relays: [] },  // shared projects (#3227): the sites whose pages use this relay, the key that opens a room; the other relays this server's pages use
   mcp: { remotes: [] },                         // the GitHub repositories the MCP server may make a project's remote (#3363): "owner/repo", "owner/*"
@@ -124,17 +167,20 @@ function merge(base, over) {
 }
 
 export async function loadConfig() {
-  try { return modeAlias(merge(DEFAULT_CONFIG, JSON.parse(await fs.readFile(configPath(), 'utf8')))); }
+  try { return merge(DEFAULT_CONFIG, migrateConfig(JSON.parse(await fs.readFile(configPath(), 'utf8')))); }
   catch { return merge(DEFAULT_CONFIG, {}); }
 }
 
 // (the settings with no default, known all the same: the programmer's device, as a request's, #1433)
 const OPTIONAL = ['programmer.device'];
+// (the old form's, #6800: partialOf makes them legacy's)
+const OLD_FORM = ['open', 'programmer.tool', 'programmer.cable'];
 // the settings of partial that are none of DEFAULT_CONFIG's (a section's keys, or FILE_ONLY's), as "ssh.hots"
 function unknownSettings(partial) {
   const out = [];
   for (const [k, v] of Object.entries(partial)) {
-    if (FILE_ONLY.includes(k)) continue;
+    if (FILE_ONLY.includes(k) || OLD_FORM.includes(k)) continue;
+    if (k === 'programmer') { for (const s of Object.keys(v || {})) if (!OPTIONAL.includes(`${k}.${s}`) && !OLD_FORM.includes(`${k}.${s}`)) out.push(`${k}.${s}`); continue; }
     if (!Object.hasOwn(DEFAULT_CONFIG, k)) { out.push(k); continue; }
     const d = DEFAULT_CONFIG[k];
     if (d && typeof d === 'object' && !Array.isArray(d) && v && typeof v === 'object' && !Array.isArray(v))
@@ -170,6 +216,12 @@ const DOCKER_PLATFORM = /^[a-z0-9]+\/[a-z0-9]+(\/[a-z0-9]+)?$/;
 const at = (o, key) => key.split('.').reduce((v, k) => (v && typeof v === 'object' ? v[k] : undefined), o);
 const same = (a, b) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
 const bad = msg => Object.assign(new Error(msg), { status: 400 });
+// a programmer's settings go into the tools' command lines, as a request's values do (#1433)
+function checkProgrammer(pg, key) {
+  if (!pg || typeof pg !== 'object') return;
+  if (pg.tool && !PROGRAMMER_TOOLS.includes(pg.tool)) throw bad(`${key}.tool must be one of ${PROGRAMMER_TOOLS.join(', ')} or empty`);
+  for (const k of ['cable', 'device']) if (pg[k] != null && pg[k] !== '' && (typeof pg[k] !== 'string' || !PROGRAMMER_VALUE.test(pg[k]))) throw bad(`${key}.${k} contains invalid characters`);
+}
 
 /** This computer's settings script, set through the API: an existing file outside the workspace
  *  (whose files the API writes), owned by root or this user and writable by nobody else, its folders too. Its real path, the one to keep: a link could be changed after this check. */
@@ -268,7 +320,10 @@ export async function saveConfig(partial, { fromApi = false } = {}) {
     const vs = at(partial, 'vivado.settings');
     if (vs && !/(^|\/)settings64\.sh$/.test(String(vs))) throw bad("vivado.settings must be Vivado's settings64.sh");
   }
-  const cfg = modeAlias(merge(current, partial));
+  // the old form's programmer checked as before (#1433), then the change in the new form (#6800)
+  checkProgrammer(partial.programmer, 'programmer');
+  partial = partialOf(partial);
+  const cfg = merge(current, partial);
   // a build folder left: remembered, its files are no settings script's (#3407); the API forgets none of them
   if (buildBase(cfg.ssh.remoteDir) !== buildBase(current.ssh.remoteDir)) {
     const dirs = [...new Set([...(Array.isArray(current.ssh.earlierDirs) ? current.ssh.earlierDirs : []), String(current.ssh.remoteDir || 'silinx-build')])];
@@ -293,17 +348,16 @@ export async function saveConfig(partial, { fromApi = false } = {}) {
   if (cfg.docker.memory && !DOCKER_MEMORY.test(String(cfg.docker.memory))) throw Object.assign(new Error('docker.memory must be a size (8g, 512m) or empty'), { status: 400 });
   if (cfg.docker.platform && !DOCKER_PLATFORM.test(String(cfg.docker.platform))) throw bad('docker.platform must be os/arch (linux/amd64) or empty');
   // the programmer's defaults go into the tools' command lines, as a request's values do (#1433)
-  const pg = cfg.programmer || {};
-  if (pg.tool && !PROGRAMMER_TOOLS.includes(pg.tool)) throw bad(`programmer.tool must be one of ${PROGRAMMER_TOOLS.join(', ')} or empty`);
-  for (const k of ['cable', 'device']) if (pg[k] != null && pg[k] !== '' && (typeof pg[k] !== 'string' || !PROGRAMMER_VALUE.test(pg[k]))) throw bad(`programmer.${k} contains invalid characters`);
-  if (!MODES.includes(cfg.mode)) throw Object.assign(new Error(`invalid mode '${cfg.mode}' (${MODES.join('|')})`), { status: 400 });
+  checkProgrammer(cfg.programmer, 'programmer');
+  checkProgrammer(cfg.legacy?.programmer, 'legacy.programmer');
+  if (!LEGACY_TOOLCHAINS.includes(cfg.legacy?.toolchain)) throw bad(`invalid legacy.toolchain '${cfg.legacy?.toolchain}' (${LEGACY_TOOLCHAINS.join('|')})`);
+  if (!ISE_MODES.includes(cfg.mode)) throw Object.assign(new Error(`invalid mode '${cfg.mode}' (${[...ISE_MODES, 'silinx'].join('|')})`), { status: 400 });
   if (!ISE_MODES.includes(cfg.vivado?.mode)) throw bad(`invalid vivado.mode '${cfg.vivado?.mode}' (${ISE_MODES.join('|')})`);
   if (cfg.vivado.image && !IMAGE.test(cfg.vivado.image)) throw bad('vivado.image contains invalid characters');
   if (cfg.vivado.settings && (typeof cfg.vivado.settings !== 'string' || /[\x00-\x1f]/.test(cfg.vivado.settings))) throw bad('vivado.settings must be a path');
   if (!ISE_MODES.includes(cfg.quartus?.mode)) throw bad(`invalid quartus.mode '${cfg.quartus?.mode}' (${ISE_MODES.join('|')})`);
   if (cfg.quartus.image && !IMAGE.test(cfg.quartus.image)) throw bad('quartus.image contains invalid characters');
   if (cfg.quartus.path && (typeof cfg.quartus.path !== 'string' || /[\x00-\x1f]/.test(cfg.quartus.path) || !cfg.quartus.path.startsWith('/') && !/^[A-Za-z]:[\\/]/.test(cfg.quartus.path))) throw bad('quartus.path must be an absolute path (Quartus\'s quartus/bin)');
-  if (!ISE_MODES.includes(cfg.open.iseMode)) throw Object.assign(new Error(`invalid open.iseMode '${cfg.open.iseMode}' (${ISE_MODES.join('|')})`), { status: 400 });
   for (const k of ['extraArgs']) if (!Array.isArray(cfg.docker[k])) throw Object.assign(new Error(`docker.${k} must be an array of strings`), { status: 400 });
   if (!Array.isArray(cfg.ssh.sshArgs)) throw Object.assign(new Error('ssh.sshArgs must be an array of strings'), { status: 400 });
   if (cfg.ssh.host && !/^[A-Za-z0-9._@:\-[\]]+$/.test(cfg.ssh.host)) throw Object.assign(new Error('ssh.host contains invalid characters'), { status: 400 });
@@ -432,15 +486,18 @@ export async function detectToolchain() {
     dockerImage = { image: cfg.docker.image, present: r.code === 0, detail: r.code === 0 ? r.out.trim() : (r.error || r.out.trim().slice(0, 200)) };
   }
   const status = iseStatus(cfg, { ise, helpers, dockerImage });
-  // Silinx toolchain mode: can ISE still build device descriptions (with the settings of open.iseMode)?
-  const builder = cfg.mode === 'silinx' ? iseStatus({ ...cfg, mode: iseModeOf(cfg) }, { ise, helpers, dockerImage }) : status;
+  // the projects with no toolchain of their own (legacy.toolchain silinx, #6800): ise is the Silinx toolchain's status, as the
+  // old mode silinx's; iseRun is how ISE runs (mode: Toolchain Settings' Installed tools, a device description built)
+  const iseRun = status;
+  const builder = status;
   const { detectVivadoToolchain } = await import('./vivado.js');
   const { detectQuartusToolchain } = await import('./quartus.js');
   return {
     platform: process.platform,
     config: cfg,
     configPath: configPath(),
-    ise: { ...ise, ...status },
+    ise: { ...ise, ...(cfg.legacy.toolchain === 'silinx' ? iseStatus({ ...cfg, mode: 'silinx' }, { ise, helpers, dockerImage }) : status) },
+    iseRun,
     vivado: await detectVivadoToolchain(cfg, helpers),
     quartus: await detectQuartusToolchain(cfg, helpers, { capture }),
     deviceBuilder: { mode: iseModeOf(cfg), available: builder.available, reason: builder.reason },

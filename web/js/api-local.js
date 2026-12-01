@@ -416,7 +416,7 @@ export const api = {
   devices: async () => getDeviceDb(),
   toolchain: async () => ({
     platform: 'browser', configPath: '(browser edition)',
-    config: { mode: 'silinx', local: { settings: '' }, docker: { image: '', settings: '' }, ssh: { host: '', user: '', port: 22, remoteDir: '', settings: '' }, programmer: { tool: '', cable: '' }, open: { iseMode: 'docker' } },
+    config: { mode: 'docker', local: { settings: '' }, docker: { image: '', settings: '' }, ssh: { host: '', user: '', port: 22, remoteDir: '', settings: '' }, legacy: { toolchain: 'silinx', programmer: { tool: '', cable: '' } } },
     // the Silinx toolchain runs in the browser (Spartan-3E); XST (Xilinx ISE) does not
     ise: { mode: 'silinx', available: true, reason: 'the Silinx toolchain, in the browser (no Xilinx tool)', help: NEED_ISE.join(' ') },
     programmers: {}, helpers: {},

@@ -25,8 +25,8 @@ const pick = (page, { fam = null, part = null, labels }) => page.eval((fam, part
   return { families: opts(sel(L.family)), family: sel(L.family).selectedOptions[0]?.textContent, parts: opts(sel(L.device)), part: sel(L.device).value,
     packages: [...sel(L.pkg).options].map(o => o.value), speeds: opts(sel(L.speed)), ...(sel(L.synth) ? { synth: opts(sel(L.synth)), synthValue: sel(L.synth).value, synthOff: sel(L.synth).disabled } : {}) };
 }, fam, part, labels);
-const EN = { family: 'Family:', device: 'Device:', pkg: 'Package:', speed: 'Speed:', synth: 'Synthesis Tool:' };
-const PT = { family: 'Família:', device: 'Dispositivo:', pkg: 'Encapsulamento:', speed: 'Velocidade:', synth: 'Ferramenta de Síntese:' };
+const EN = { family: 'Family:', device: 'Device:', pkg: 'Package:', speed: 'Speed:', synth: 'Toolchain:' };
+const PT = { family: 'Família:', device: 'Dispositivo:', pkg: 'Encapsulamento:', speed: 'Velocidade:', synth: 'Cadeia de ferramentas:' };
 const warnings = async page => (await page.consoleText()).split('\n').filter(l => /WARNING|ERROR/.test(l));
 
 uiTest('#3895 New Project: the Spartan-7, the Kintex-7 and the Zynq-7000, experimental; their parts; AMD Vivado the Spartan-7\'s tool, the project\'s', E, async (page) => {
@@ -52,7 +52,7 @@ uiTest('#3895 New Project: the Spartan-7, the Kintex-7 and the Zynq-7000, experi
   await page.dialogButton('Next >');
   await page.waitFor(() => document.querySelector('.dlg-overlay .wiz-main h3')?.textContent === 'Project Summary');
   // (the Spartan-7's tool: Vivado, the device's first, not in the summary since #6176: the project's, below)
-  assert.ok(!(await page.eval(() => document.querySelector('.dlg-overlay .wiz-main pre').textContent)).includes('Synthesis Tool:'));
+  assert.ok(!(await page.eval(() => document.querySelector('.dlg-overlay .wiz-main pre').textContent)).includes('Toolchain:'));
   await page.dialogButton('Finish');
   await page.waitNoDialog();
   await page.waitFor(() => window.Silinx.project?.name === 'S7New', [], { what: 'project S7New open' });
@@ -138,7 +138,7 @@ uiTest('#3895 Design Properties: the Arty S7 and the Zybo Z7, experimental; the 
     const sel = l => [...document.querySelectorAll('.dlg-overlay label')].find(x => x.textContent === l).nextElementSibling;
     const b = sel('Evaluation Development Board:'), boards = [...b.options].map(o => o.textContent);
     b.value = 'arty-s7'; b.dispatchEvent(new Event('change'));
-    return { boards, part: sel('Device:').value, pkg: sel('Package:').value, speed: sel('Speed:').value, synth: [...sel('Synthesis Tool:').options].map(o => o.value), synthOff: sel('Synthesis Tool:').disabled };
+    return { boards, part: sel('Device:').value, pkg: sel('Package:').value, speed: sel('Speed:').value, synth: [...sel('Toolchain:').options].map(o => o.value), synthOff: sel('Toolchain:').disabled };
   });
   assert.deepEqual(r.boards.filter(b => /^Digilent.*experimental/.test(b)), ['Digilent Basys 3 (experimental)', 'Digilent Nexys A7 (experimental)', 'Digilent Arty A7 (experimental)', 'Digilent Cmod A7 (experimental)', 'Digilent Arty S7 (experimental)', 'Digilent Zybo Z7 (experimental)', 'Digilent Arty Z7 (experimental)']);
   assert.deepEqual([r.part, r.pkg, r.speed, r.synth, r.synthOff], ['xc7s50', 'csga324', '-1', ['vivado'], true]);
@@ -162,7 +162,7 @@ uiTest('#4682 Design Properties: the Arty Z7 chosen: its XC7Z020, Vivado or the 
     const sel = l => [...document.querySelectorAll('.dlg-overlay label')].find(x => x.textContent === l).nextElementSibling;
     const b = sel('Evaluation Development Board:');
     b.value = 'arty-z7'; b.dispatchEvent(new Event('change'));
-    return { part: sel('Device:').value, pkg: sel('Package:').value, speed: sel('Speed:').value, synth: [...sel('Synthesis Tool:').options].map(o => o.value), synthOff: sel('Synthesis Tool:').disabled };
+    return { part: sel('Device:').value, pkg: sel('Package:').value, speed: sel('Speed:').value, synth: [...sel('Toolchain:').options].map(o => o.value), synthOff: sel('Toolchain:').disabled };
   });
   assert.deepEqual([r.part, r.pkg, r.speed, r.synth, r.synthOff], ['xc7z020', 'clg400', '-1', ['vivado', 'silinx'], false]);
   await page.dialogButton('OK');

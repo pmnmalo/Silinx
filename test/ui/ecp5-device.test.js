@@ -23,7 +23,7 @@ uiTest('#2302 Design Properties: an ECP5 part has its speed grades, its synthesi
   const state = (family) => page.eval((f) => {
     const sel = (l) => [...document.querySelectorAll('.dlg-overlay label')].find((x) => x.textContent === l).nextElementSibling;
     const fam = sel('Family:'); fam.value = f; fam.dispatchEvent(new Event('change'));
-    return { part: sel('Device:').value, speeds: [...sel('Speed:').options].map((o) => o.value), synth: sel('Synthesis Tool:').value, synthOff: sel('Synthesis Tool:').disabled,
+    return { part: sel('Device:').value, speeds: [...sel('Speed:').options].map((o) => o.value), synth: sel('Toolchain:').value, synthOff: sel('Toolchain:').disabled,
       ecp5: [...fam.options].some((o) => o.value === 'ecp5' && o.textContent === 'ECP5') };
   }, family);
   const ecp5 = await state('ecp5');

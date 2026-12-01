@@ -133,17 +133,18 @@ test('openSteps: the chain up to the last step; an unknown step is refused', asy
 });
 
 test('toolchain configuration: the Silinx toolchain mode, its ISE for device descriptions, the status', async () => {
-  // a configuration saved before the rename (#28) says 'open': read and saved as 'silinx'
+  // a configuration saved before the rename (#28) says 'open': the Silinx toolchain, the projects' with none of their own
+  // since #6800 (legacy.toolchain), mode how ISE runs
   await fs.mkdir(tc.configDir(), { recursive: true });
   await fs.writeFile(tc.configPath(), JSON.stringify({ mode: 'open' }));
-  assert.equal((await tc.loadConfig()).mode, 'silinx');
-  assert.equal((await tc.saveConfig({ mode: 'open' })).mode, 'silinx');
+  assert.deepEqual([(await tc.loadConfig()).mode, (await tc.loadConfig()).legacy.toolchain], ['docker', 'silinx']);
+  assert.equal((await tc.saveConfig({ mode: 'open' })).legacy.toolchain, 'silinx');
   const cfg = await tc.saveConfig({ mode: 'silinx', open: { iseMode: 'ssh' } });
-  assert.equal(cfg.mode, 'silinx');
+  assert.deepEqual([cfg.mode, cfg.legacy.toolchain, cfg.open], ['ssh', 'silinx', undefined]);
   assert.equal(tc.iseModeOf(cfg), 'ssh');
-  assert.equal(tc.iseModeOf({ mode: 'docker', open: { iseMode: 'ssh' } }), 'docker');
-  await assert.rejects(tc.saveConfig({ open: { iseMode: 'cloud' } }), /invalid open.iseMode 'cloud' \(local\|docker\|ssh\)/);
-  const st = tc.iseStatus(cfg, { ise: {}, helpers: {} });
+  assert.equal(tc.iseModeOf({ mode: 'silinx' }), 'docker');
+  await assert.rejects(tc.saveConfig({ open: { iseMode: 'cloud' } }), /invalid mode 'cloud' \(local\|docker\|ssh\|silinx\)/);
+  const st = tc.iseStatus({ ...cfg, mode: 'silinx' }, { ise: {}, helpers: {} });
   assert.equal(st.available, true);
   assert.match(st.reason, /^Silinx toolchain \(no ISE\)/);
   assert.match(st.help, /needs no Xilinx tool/);

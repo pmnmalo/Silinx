@@ -516,10 +516,13 @@ test('toolchain config save/validate', async () => {
   }
   assert.equal((await tc.loadConfig()).docker.platform, 'linux/amd64', 'nothing saved');
   const ok = await tc.saveConfig({ docker: { platform: 'linux/arm64/v8' }, programmer: { tool: 'xc3sprog', cable: 'ftdi', device: 'Nexys2 rev.A:0' } }, { fromApi: true });
-  assert.deepEqual([ok.docker.platform, ok.programmer], ['linux/arm64/v8', { tool: 'xc3sprog', cable: 'ftdi', device: 'Nexys2 rev.A:0' }]);
-  assert.deepEqual((await tc.loadConfig()).programmer, { tool: 'xc3sprog', cable: 'ftdi', device: 'Nexys2 rev.A:0' }, 'saved');
+  // (the old form's tool and cable: the projects' with none of their own since #6800, legacy.programmer)
+  assert.deepEqual([ok.docker.platform, ok.programmer, ok.legacy.programmer], ['linux/arm64/v8', { device: 'Nexys2 rev.A:0' }, { tool: 'xc3sprog', cable: 'ftdi' }]);
+  assert.deepEqual([(await tc.loadConfig()).programmer, (await tc.loadConfig()).legacy.programmer], [{ device: 'Nexys2 rev.A:0' }, { tool: 'xc3sprog', cable: 'ftdi' }], 'saved');
+  await assert.rejects(tc.saveConfig({ legacy: { programmer: { tool: 'rm' } } }), e => e.status === 400 && e.message === 'legacy.programmer.tool must be one of openFPGALoader, xc3sprog, djtgcfg, impact, adepttool or empty');
+  await assert.rejects(tc.saveConfig({ legacy: { toolchain: 'vivado' } }), e => e.status === 400 && e.message === "invalid legacy.toolchain 'vivado' (silinx|ise)");
   const empty = await tc.saveConfig({ docker: { platform: '' }, programmer: { tool: '', cable: '', device: '' } });
-  assert.deepEqual([empty.docker.platform, empty.programmer], ['', { tool: '', cable: '', device: '' }]);
+  assert.deepEqual([empty.docker.platform, empty.programmer, empty.legacy.programmer], ['', { device: '' }, { tool: '', cable: '' }]);
   await tc.saveConfig({ docker: { platform: 'linux/amd64' } });
   const st = tc.iseStatus({ ...cfg, mode: 'docker' }, { ise: {}, helpers: { docker: null } });
   assert.equal(st.available, false);

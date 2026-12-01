@@ -93,7 +93,7 @@ test('set_design_properties: a new device checked against the design (its I/O pa
 
 test('set_design_properties: the errors', async () => {
   await ok('new_project_from_example', { name: 'b4', example: 'gates-fpga' });
-  await fails('set_design_properties', { project: 'b4' }, 'give board, part, package, speed, synth_tool or preferred_language');
+  await fails('set_design_properties', { project: 'b4' }, 'give board, part, package, speed, toolchain (synth_tool) or preferred_language');
   await fails('set_design_properties', { project: 'b4', board: 'basys2', part: 'xc3s100e' }, 'give a board or a device (part, package, speed), not both: a board\'s device is its own');
   await fails('set_design_properties', { project: 'b4', part: 'xc3s100e' }, 'the project\'s device is its board\'s (basys2): give board none to choose a device');
   await fails('set_design_properties', { project: 'b4', board: 'nosuch' }, 'unknown board \'nosuch\' (list_devices)');
@@ -123,7 +123,7 @@ test('set_process_properties: the Optimization, the start-up clock; no place and
   assert.deepEqual((await P.readProject('p1')).impl, { optMode: 'Speed', optLevel: 2, startupClk: 'CCLK' });
   const f = await ok('set_process_properties', { project: 'p1', optimization: 'fast', startup_clock: 'jtag' });
   assert.equal(f.text, 'p1: Optimization fast, FPGA start-up clock jtag.');
-  await fails('set_process_properties', { project: 'p1' }, 'give optimization, startup_clock, s6_map, xc7_seeds or emulate_nodes');
+  await fails('set_process_properties', { project: 'p1' }, 'give optimization, startup_clock, s6_map, xc7_seeds, programmer_tool, cable or emulate_nodes');
   await fails('set_process_properties', { project: 'p1', optimization: 'tiny' }, 'optimization: one of fast, area, speed');
   await fails('set_process_properties', { project: 'p1', startup_clock: 'JtagClk' }, 'startup_clock: one of jtag, cclk, user');
   await fails('set_process_properties', { project: 'p1', pr_engine: 'silinx' }, 'unknown pr_engine');

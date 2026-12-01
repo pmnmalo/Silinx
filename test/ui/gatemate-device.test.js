@@ -24,8 +24,8 @@ uiTest('#2431 Design Properties: the GateMate, its CCGM1A1 and CCGM1A2, its synt
   const state = await page.eval(() => {
     const sel = (l) => [...document.querySelectorAll('.dlg-overlay label')].find((x) => x.textContent === l).nextElementSibling;
     const fam = sel('Family:'); fam.value = 'gatemate'; fam.dispatchEvent(new Event('change'));
-    return { part: sel('Device:').value, parts: [...sel('Device:').options].map((o) => o.value), pkg: sel('Package:').value, synth: sel('Synthesis Tool:').value,
-      synthOff: sel('Synthesis Tool:').disabled, family: fam.selectedOptions[0].textContent, last: [...fam.options].at(-1).textContent };
+    return { part: sel('Device:').value, parts: [...sel('Device:').options].map((o) => o.value), pkg: sel('Package:').value, synth: sel('Toolchain:').value,
+      synthOff: sel('Toolchain:').disabled, family: fam.selectedOptions[0].textContent, last: [...fam.options].at(-1).textContent };
   });
   assert.deepEqual(state, { part: 'ccgm1a1', parts: ['ccgm1a1', 'ccgm1a2'], pkg: 'fbga324', synth: 'silinx', synthOff: true, family: 'GateMate', last: 'Cyclone V (experimental)' });
   await page.dialogButton('Cancel');

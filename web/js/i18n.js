@@ -190,10 +190,7 @@ Object.assign(PT, {
   'F12 or Ctrl/Cmd+Click': 'F12 ou Ctrl/Cmd+Clique',
   // the Silinx toolchain (Toolchain Settings, Processes, Design Summary)
   'Silinx toolchain (no ISE)': 'Toolchain Silinx (sem ISE)', 'Synthesize - Yosys': 'Sintetizar - Yosys',
-  'Silinx toolchain (no ISE): selected': 'Toolchain Silinx (sem ISE): selecionada',
   'Needs Xilinx ISE: not available with the Silinx toolchain (choose an ISE mode in Toolchain Settings)': 'Requer o Xilinx ISE: não disponível com a toolchain Silinx (escolha um modo ISE nas Definições da Toolchain)',
-  'Silinx toolchain: open a project to see whether its device is supported': 'Toolchain Silinx: abra um projeto para ver se o seu dispositivo é suportado',
-  'Supported now: the Spartan-3E XC3S100E, XC3S250E (Basys2), XC3S500E and XC3S1200E (Nexys2).': 'Suportado agora: o Spartan-3E XC3S100E, XC3S250E (Basys2), XC3S500E e XC3S1200E (Nexys2).',
   'Device Utilization Summary (Silinx toolchain)': 'Resumo da Utilização do Dispositivo (toolchain Silinx)',
   'Device Utilization Summary (after synthesis)': 'Resumo da Utilização do Dispositivo (após a síntese)',
   'Timing (post Place & Route, Silinx toolchain estimate)': 'Temporização (após Posicionar e Encaminhar, estimativa da toolchain Silinx)',

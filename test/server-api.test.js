@@ -386,7 +386,8 @@ test('devices DB and toolchain configuration', async () => {
 
   let r = await call('GET', '/toolchain');
   assert.equal(r.status, 200);
-  assert.equal(r.body.config.mode, 'silinx');   // a new installation: the Silinx toolchain (#27)
+  // a new installation: the Silinx toolchain (#27) the projects' with none of their own, ISE run in Docker (#6800)
+  assert.deepEqual([r.body.config.mode, r.body.config.legacy.toolchain], ['docker', 'silinx']);
   assert.equal(r.body.configPath, path.join(process.env.SILINX_CONFIG_DIR, 'config.json'));
   assert.equal(r.body.platform, process.platform);
   assert.ok('openFPGALoader' in r.body.programmers && 'adepttool' in r.body.programmers);
@@ -397,6 +398,7 @@ test('devices DB and toolchain configuration', async () => {
   assert.deepEqual(r.body.redact.filter(([, l]) => l === '<ISE host>'), [[['me', 'box.lan'].join('@'), '<ISE host>'], ['box.lan', '<ISE host>']]);   // (its login, as the PUT sent it)
   assert.equal(r.status, 200);
   assert.equal(r.body.config.mode, 'ssh');
+  assert.equal(r.body.config.legacy.toolchain, 'ise');   // (an ISE mode in the old form: the ISE toolchain too, #6800)
   assert.equal(r.body.config.ssh.port, 22);   // merged over the defaults
   assert.equal(JSON.parse(await fs.readFile(path.join(process.env.SILINX_CONFIG_DIR, 'config.json'), 'utf8')).ssh.host, 'box.lan');
   for (const [body, re] of [

@@ -136,6 +136,14 @@ export const WIZARDS_PT = {
   'Assign from Board': 'Atribuir pela Placa', 'e.g. P4': 'p. ex. P4', 'The project has no design module.': 'O projeto não tem módulos de desenho.',
   'No board selected (Project ▸ Design Properties): type the package pin of each bit of the module\'s ports.':
     'Nenhuma placa escolhida (Projeto ▸ Propriedades do Desenho): escreva o pino do encapsulamento de cada bit dos portos do módulo.',
+  // Toolchain Settings (#6800): the project's device's toolchain and programmer, this computer's installed tools
+  'Toolchain:': 'Cadeia de ferramentas:', 'This project': 'Este projeto', 'Installed tools (this computer)': 'Ferramentas instaladas (este computador)',
+  'Supported devices': 'Dispositivos suportados', 'Xilinx ISE runs:': 'O Xilinx ISE corre:',
+  'Open a project to choose its toolchain and programmer.': 'Abra um projeto para escolher a sua cadeia de ferramentas e o seu programador.',
+  'This project has no FPGA of its own (a Circuit or System project): no toolchain to choose.': 'Este projeto não tem FPGA própria (um projeto de Circuito ou de Sistema): não há cadeia de ferramentas a escolher.',
+  'The browser edition runs the Silinx toolchain alone: Xilinx ISE, AMD Vivado and Intel Quartus Prime run in the Silinx application (npm start; File > Export Project (.zip)… moves a project there).':
+    'A edição no navegador corre só a toolchain Silinx: o Xilinx ISE, o AMD Vivado e o Intel Quartus Prime correm na aplicação Silinx (npm start; Ficheiro > Exportar Projeto (.zip)… leva um projeto para lá).',
+  'Silinx toolchain:': 'Toolchain Silinx:',
 };
 
 // a parameter's label in a message (its field's, without the colon)
@@ -172,6 +180,10 @@ const MODE_LINES = [
 ];
 const modeLine = l => { const m = MODE_LINES.find(([re]) => re.test(l)); return m ? l.replace(m[0], m[1]) : l; };
 export const WIZARDS_PT_PATTERNS = [
+  // (Toolchain Settings, #6800: a toolchain's status, the project's toolchain saved)
+  [/^(Xilinx ISE 14\.7|AMD Vivado|Intel Quartus Prime): (available|not available)$/, (m, n, a) => `${n}: ${a === 'available' ? 'disponível' : 'não disponível'}`],
+  [/^Toolchain of (.+): (Silinx toolchain|Xilinx ISE 14\.7|AMD Vivado|Intel Quartus Prime)(?:; programmer: (.+?)(?:, cable (.+))?)?\.$/,
+    (m, p, n, g, c) => `Cadeia de ferramentas de ${p}: ${n === 'Silinx toolchain' ? 'toolchain Silinx' : n}${g ? `; programador: ${g === 'the board\'s default' ? 'o da placa' : g}${c ? `, cabo ${c}` : ''}` : ''}.`],
   // (Change Mode down refused while the project holds what the lower mode hides, #6590: core/mode-parts.js downRefusal)
   [/^the project '(.+)' cannot go down to (Board|Circuit): it holds (.+), which a (?:Board|Circuit) project has not; take (them|it) off its bench first \(nothing is changed\)$/, (m, p, to, what, them) => {
     const M = { Board: 'Placa', Circuit: 'Circuito' };

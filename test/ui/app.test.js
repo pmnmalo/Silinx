@@ -147,7 +147,7 @@ uiTest('Toolchain Settings opens at once, filled in when the detection answers: 
   // the answer fills it in, Save enabled
   await page.eval(() => window.__releaseToolchain());
   await page.waitFor(() => !document.querySelector('.dlg-overlay .tc-detecting'), [], { what: 'toolchain detected' });
-  assert.equal(await page.eval(() => document.querySelector('.dlg-overlay .form-grid label').textContent), 'Execution mode:');
+  assert.equal(await page.eval(() => document.querySelector('.dlg-overlay .form-grid label').textContent), 'Xilinx ISE runs:');   // (no project: this computer's, #6800)
   assert.equal(await page.eval(() => document.querySelector('.dlg-overlay .dlg-buttons .btn.primary').disabled), false);
   await page.dialogButton('Cancel');
   await page.waitNoDialog();
@@ -171,11 +171,13 @@ uiTest('Toolchain Settings opens at once, filled in when the detection answers: 
 });
 
 uiTest('Toolchain Settings: the SSH mode takes a Docker image on the remote host (e.g. an Intel Mac)', E, async (page) => {
+  const was = (await env.server.api('GET', '/api/toolchain')).config.legacy.toolchain;
   await page.menu('Tools', 'Toolchain Settings (ISE / Programmers)…');
   await page.waitDialog('Toolchain Settings');
   await page.waitFor(() => !document.querySelector('.dlg-overlay .tc-detecting'), [], { what: 'toolchain detected' });
+  // (how ISE runs alone: the toolchain is the project's device's, #6800)
   assert.deepEqual(await page.eval(() => [...document.querySelector('.dlg-overlay select').options].map((o) => o.textContent)),
-    ['Silinx toolchain (no ISE)', 'Local (Xilinx ISE installed locally)', 'Docker image with Xilinx ISE', 'Remote host with Xilinx ISE via SSH']);   // (the Silinx toolchain first, #1347)
+    ['Local (Xilinx ISE installed locally)', 'Docker image with Xilinx ISE', 'Remote host with Xilinx ISE via SSH']);
   await page.eval(() => { const s = document.querySelector('.dlg-overlay select'); s.value = 'ssh'; s.dispatchEvent(new Event('change')); });
   const labels = await page.eval(() => [...document.querySelectorAll('.dlg-overlay .form-grid label')].map((l) => l.textContent));
   assert.deepEqual(labels.slice(1, 7), ['Host:', 'User:', 'Port:', 'Remote build dir:', 'Docker image on the remote host:', 'Remote settings64.sh:']);
@@ -188,6 +190,7 @@ uiTest('Toolchain Settings: the SSH mode takes a Docker image on the remote host
   await page.waitConsole(/Toolchain settings saved \(ssh: remote host dev@mini \(docker image xilinx\/ise:14\.7\)\)/);
   const tc = await env.server.api('GET', '/api/toolchain');
   assert.equal(tc.config.mode, 'ssh');
+  assert.equal(tc.config.legacy.toolchain, was, 'the old projects\' toolchain as it was');
   assert.equal(tc.config.ssh.image, 'xilinx/ise:14.7');
   // reopened, the dialog shows it; emptied, the host's own ISE is used again
   await page.menu('Tools', 'Toolchain Settings (ISE / Programmers)…');

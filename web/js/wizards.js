@@ -1,5 +1,5 @@
 // Wizards and dialogs modelled on ISE (New Project Wizard, New Source, properties...).
-import { boardOptions, devicePicker, noFlowWarning } from './device-picker.js';
+import { SYNTH_TOOLS, boardOptions, devicePicker, noFlowWarning } from './device-picker.js';
 import { constraintsForDevice } from './constraints-format.js';
 import { api } from './api.js';
 import { PRODUCT, PRODUCT_FULL, VERSION, VERSION_LABEL, BUILD, REPOSITORY, compareVersions, versionLabel } from '/core/version.js';
@@ -20,6 +20,7 @@ import { SYSTEM_NOTE, kindFields, openNewSystem, syncTemplates } from './project
 import { kindStep } from './project-kind-step.js';
 import { addProcessorBoards, processorFields, processorSummary, createProcessorProject } from './processor-new.js';
 import { deviceLabel } from '/packages/silinx-fpga/src/parts.js';
+import { projectToolchain } from '/core/family-profile.js';
 import { DESIGN_KIND, DESIGN_ONLY_LABEL, isDesignOnly, isSystemProject } from '/core/project-kind.js';
 import { placeLines, placeText } from '/core/project-place.js';
 import { designOnly, refusedHere } from './design-only.js';
@@ -164,8 +165,6 @@ async function removeExistingProject(name) {
   appLog(`Project '${pname}' replaced${deletesProjects() ? '' : ' (the old one is in the workspace .trash folder)'}.`, 'info');
 }
 
-// the synthesis tools of a project (Silinx: the Silinx toolchain's whole flow, no ISE; XST: Xilinx ISE)
-const SYNTH_TOOLS = [['silinx', 'Silinx (VHDL/Verilog; no ISE needed)'], ['xst', 'XST (VHDL/Verilog; Xilinx ISE)']];
 
 export async function newProjectWizard({ template = 'empty' } = {}) {
   const db = S.devices || await api.devices();
@@ -528,8 +527,8 @@ export async function projectProperties() {
   const dp = devicePicker(db, pj.device);
   dp.disable(!!pj.board);
   const lang = select(LANGUAGES, languageOf(pj));   // (#6147)
-  // a project from before the setting follows Toolchain Settings
-  const synth = select(SYNTH_TOOLS, pj.synthTool || (S.toolchain?.config?.mode === 'silinx' ? 'silinx' : 'xst'));
+  // a project from before the setting: the toolchain it built with (legacy.toolchain, Toolchain Settings' old mode, #6800)
+  const synth = select(SYNTH_TOOLS, pj.synthTool || projectToolchain(pj, { standalone: api.standalone, legacy: S.toolchain?.config?.legacy?.toolchain || (api.standalone ? 'silinx' : 'ise') }));
   dp.lockSynth(synth, pj.synthTool);
   // (a Board project's fields; another mode chosen: none, but Circuit → Board's board, the one it takes)
   const fields = [boardSel, dp.famSel, dp.partSel, dp.pkgSel, dp.spdSel, synth, lang];
@@ -555,7 +554,8 @@ export async function projectProperties() {
       ...field('Family:', dp.famSel),
       ...field('Device:', dp.partSel), ...field('Package:', dp.pkgSel), ...field('Speed:', dp.spdSel),
       // (no Top Module row: Set as Top Module chooses it, #4105; no Top-Level Source Type, #5786)
-      ...field('Synthesis Tool:', synth),
+      // (the project's toolchain, its device's, #6800: Toolchain Settings' This project too)
+      ...field('Toolchain:', synth),
       ...field('Preferred Language:', lang)),
     onOpen: () => syncMode(),
   });
@@ -635,88 +635,8 @@ export async function implProperties() {
 }
 
 // ------------------------------------------------------------------ toolchain
-export async function toolchainDialog() {
-  // the dialog at once, filled in when the detection answers (it runs the programmers for their versions:
-  // seconds on a slow machine, and the dialog opened after it came over whatever was done meanwhile, the
-  // menu bar's next menu: #495); Save once it is filled in
-  const body = h('div', { class: 'tc-detecting' }, h('p', {}, 'Detecting the toolchain (Xilinx ISE, the device programmers)…'));
-  const save = { label: 'Save', primary: true, value: true, disabled: true };
-  const answer = dialog({ title: 'Toolchain Settings', width: 640, body, buttons: [save, { label: 'Cancel', value: null }] });
-  let tc;
-  const pjName = S.project?.name || null;
-  try { tc = await api.toolchain(pjName); } catch (e) {
-    body.replaceChildren(h('div', { class: 'msg msg-error' }, h('div', { class: 'msg-icon' }, '✖'), h('div', { class: 'msg-text' }, e.message)));
-    body.classList.remove('tc-detecting');
-    return answer;
-  }
-  const cfg = JSON.parse(JSON.stringify(tc.config));
-  const ISE_OPTS = [['local', 'Local (Xilinx ISE installed locally)'], ['docker', 'Docker image with Xilinx ISE'], ['ssh', 'Remote host with Xilinx ISE via SSH']];
-  const mode = select([['silinx', 'Silinx toolchain (no ISE)'], ...ISE_OPTS], cfg.mode);   // (the Silinx toolchain first, #1347)
-  const inputs = {
-    'local.settings': h('input', { type: 'text', value: cfg.local.settings || '', placeholder: 'auto-detect (…/14.7/ISE_DS/settings64.sh)' }),
-    'docker.image': h('input', { type: 'text', value: cfg.docker.image || '', placeholder: 'e.g. my-ise:14.7' }),
-    'docker.settings': h('input', { type: 'text', value: cfg.docker.settings || '' }),
-    'ssh.host': h('input', { type: 'text', value: cfg.ssh.host || '' }),
-    'ssh.user': h('input', { type: 'text', value: cfg.ssh.user || '' }),
-    'ssh.port': h('input', { type: 'text', value: String(cfg.ssh.port || 22) }),
-    'ssh.remoteDir': h('input', { type: 'text', value: cfg.ssh.remoteDir || '' }),
-    'ssh.settings': h('input', { type: 'text', value: cfg.ssh.settings || '' }),
-    'ssh.image': h('input', { type: 'text', value: cfg.ssh.image || '', placeholder: 'none: ISE installed on the host' }),
-    'programmer.tool': select([['', 'Board default'], 'impact', 'djtgcfg', 'adepttool', 'xc3sprog', 'openFPGALoader'], cfg.programmer.tool || ''),
-    'programmer.cable': h('input', { type: 'text', value: cfg.programmer.cable || '', placeholder: 'board default' }),
-  };
-  const groups = {
-    local: ['local.settings'], docker: ['docker.image', 'docker.settings'], ssh: ['ssh.host', 'ssh.user', 'ssh.port', 'ssh.remoteDir', 'ssh.image', 'ssh.settings'],
-  };
-  const labels = {
-    'local.settings': 'ISE settings64.sh:', 'docker.image': 'Docker image:', 'docker.settings': 'settings64.sh in image:',
-    'ssh.host': 'Host:', 'ssh.user': 'User:', 'ssh.port': 'Port:', 'ssh.remoteDir': 'Remote build dir:', 'ssh.image': 'Docker image on the remote host:', 'ssh.settings': 'Remote settings64.sh:',
-    'programmer.tool': 'Programmer tool:', 'programmer.cable': 'Cable:',
-  };
-  const modeBox = h('div', { class: 'form-grid' });
-  // the Silinx toolchain and the project's device: available, or why not
-  const os = tc.open;
-  const openBox = h('div', { class: `msg open-status ${os?.available ? '' : 'msg-warn'}`, style: { marginBottom: '10px' } }, h('div', { class: 'msg-icon' }, os?.available ? '✓' : '!'),
-    h('div', { class: 'msg-text' }, h('b', {}, os ? `Silinx toolchain for ${os.part || S.project?.device?.part || 'this device'}: ${os.available ? 'available' : 'not available'}` : 'Silinx toolchain: open a project to see whether its device is supported'),
-      os ? h('div', {}, os.reason) : null,
-      h('div', { style: { color: 'var(--grey-3)', marginTop: '4px' } }, 'Supported now: the Spartan-3E XC3S100E, XC3S250E (Basys2), XC3S500E and XC3S1200E (Nexys2).')));
-  const renderMode = () => {
-    modeBox.innerHTML = '';
-    const open = mode.value === 'silinx';
-    // open mode: no ISE (the supported devices' descriptions ship with Silinx); the ISE modes' settings are kept
-    for (const k of open ? [] : groups[mode.value]) modeBox.append(h('label', {}, labels[k]), inputs[k]);
-    openBox.style.display = open ? '' : 'none';
-  };
-  mode.addEventListener('change', renderMode);
-  renderMode();
-  const st = tc.ise;
-  const progRows = Object.entries(tc.programmers).map(([k, v]) => h('tr', {}, h('td', {}, k), h('td', { html: v.found ? icons.ok : icons.err }), h('td', {}, v.found ? `${v.path}${v.version ? ` (${v.version})` : ''}` : 'not found')));
-  body.replaceChildren(
-    h('div', { class: `msg ${st.available ? '' : 'msg-warn'}`, style: { marginBottom: '10px' } }, h('div', { class: 'msg-icon' }, st.available ? '✓' : '!'),
-      h('div', { class: 'msg-text' }, h('b', {}, st.mode === 'silinx' ? 'Silinx toolchain (no ISE): selected' : `Xilinx ISE 14.7: ${st.available ? 'available' : 'not available'}`), `\n${st.reason}\n\n`, h('span', { style: { color: 'var(--grey-3)' } }, st.help),
-        st.available ? null : h('div', { style: { marginTop: '8px' } }, h('b', {}, 'Easiest setup on any OS: '), 'build the private Docker image with the Silinx kit (docker/ise/README.md): ',
-          h('code', {}, 'docker/ise/build-ise-image.sh --installer <Xilinx_ISE_DS_Lin_14.7_1015_1.tar> --license <Xilinx.lic>'), ' (Windows: build-ise-image.ps1). It configures Silinx automatically.'))),
-    h('div', { class: 'form-grid' }, h('label', {}, 'Execution mode:'), mode),
-    h('div', { style: { margin: '6px 0 10px' } }, modeBox),
-    openBox,
-    h('div', { style: { fontWeight: 'bold', margin: '8px 0 4px' } }, 'Device programmers'),
-    h('table', { class: 'grid' }, h('tr', {}, h('th', {}, 'Tool'), h('th', {}, ''), h('th', {}, 'Location')), ...progRows),
-    h('div', { class: 'form-grid', style: { marginTop: '8px' } }, h('label', {}, labels['programmer.tool']), inputs['programmer.tool'], h('label', {}, labels['programmer.cable']), inputs['programmer.cable']),
-    h('div', { style: { color: 'var(--grey-5)', marginTop: '8px' } }, `Settings file: ${tc.configPath}`));
-  body.classList.remove('tc-detecting');
-  save.el.disabled = false;
-  if (!await answer) return;
-  const out = { mode: mode.value, local: {}, docker: {}, ssh: {}, programmer: {}, open: { iseMode: cfg.open?.iseMode || 'docker' } };
-  for (const [k, el] of Object.entries(inputs)) {
-    const [g, f] = k.split('.');
-    out[g][f] = f === 'port' ? (+el.value || 22) : el.value.trim();
-  }
-  try {
-    S.toolchain = await api.saveToolchain(out);
-    appLog(`Toolchain settings saved (${S.toolchain.ise.mode}: ${S.toolchain.ise.reason}).`, S.toolchain.ise.available ? 'ok' : 'warn');
-    app.renderProcesses();
-  } catch (e) { commandError('Toolchain Settings', e.message); }
-}
+// (Toolchain Settings: web/js/toolchain-dialog.js, #6800, loaded on first use: the start-up's module budget)
+export const toolchainDialog = (...a) => import('./toolchain-dialog.js').then(m => m.toolchainDialog(...a));
 
 const link = (href, text) => h('a', { href, target: '_blank', rel: 'noopener' }, text);
 // a link from GitHub's release object (#1444: an answer of api.github.com, kept in localStorage): only to GitHub's own

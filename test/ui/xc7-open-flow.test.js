@@ -21,7 +21,7 @@ ${['U16', 'E19', 'U19', 'V19', 'W18', 'U15', 'U14', 'V14'].map((p, i) => `set_pr
 create_clock -add -name clk -period 10.000 -waveform {0.000 5.000} [get_ports {clk}]
 `;
 // the Design Properties dialog's synthesis tool: its choices, the one chosen, whether it is locked
-const synthField = (page, label = 'Synthesis Tool:') => page.eval(l => {
+const synthField = (page, label = 'Toolchain:') => page.eval(l => {
   const s = [...document.querySelectorAll('.dlg-overlay label')].find(x => x.textContent === l).nextElementSibling;
   return { options: [...s.options].map(o => [o.value, o.textContent]), value: s.value, disabled: s.disabled };
 }, label);
@@ -35,7 +35,7 @@ uiTest('#3146 Design Properties: the Basys 3\'s synthesis tool, Vivado or Silinx
   const f = await synthField(page);
   assert.deepEqual(f, { options: [['vivado', 'Vivado (VHDL/Verilog; AMD Vivado 2025.2)'], ['silinx', 'Silinx (VHDL/Verilog; no Vivado needed; on trial)']], value: 'vivado', disabled: false });
   await page.eval(() => {
-    const s = [...document.querySelectorAll('.dlg-overlay label')].find(x => x.textContent === 'Synthesis Tool:').nextElementSibling;
+    const s = [...document.querySelectorAll('.dlg-overlay label')].find(x => x.textContent === 'Toolchain:').nextElementSibling;
     s.value = 'silinx'; s.dispatchEvent(new Event('change'));
   });
   await page.dialogButton('OK');
@@ -110,7 +110,7 @@ uiTest('#3146 in Portuguese: the Artix-7\'s synthesis tools translated, a new pr
     await page.openProject('Xc7OpenPt');
     await page.menu('Projeto', 'Propriedades do Projeto…');
     await page.waitDialog('Propriedades do Projeto');
-    const f = await synthField(page, 'Ferramenta de Síntese:');
+    const f = await synthField(page, 'Cadeia de ferramentas:');
     assert.deepEqual(f, { options: [['vivado', 'Vivado (VHDL/Verilog; AMD Vivado 2025.2)'], ['silinx', 'Silinx (VHDL/Verilog; sem o Vivado; em ensaio)']], value: 'vivado', disabled: false });
     await page.dialogButton('Cancelar');
   } finally {
