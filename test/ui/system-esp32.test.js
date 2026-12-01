@@ -1,18 +1,21 @@
 // UI (#5495): a System's ESP32 node in the local server's page (cross-origin isolated, #5648): on JSPI where the browser
-// has it (#5658, Silinx's MicroPython build), else in a Worker through Atomics; the page's ?esp32=worker forces the latter. In a System project's System editor: the ESP32 tool places an ESP32 DevKitC (in MicroPython, its UART2), its
-// properties (its program a .py of its folder; + SPI and + I²C, its board's buses), linked to a terminal, saved as the format has it; Try
-// it runs its .py on MicroPython's WebAssembly port (the console says which back end): the program's bytes in the terminal, its
-// console a terminal of its own, a line typed to the terminal echoed back in upper case; no warnings. Portuguese; both
-// interfaces. Emulate: the ESP32 DevKitC drawn (#5495), each of its pins' level. #5658: the same System on both back ends, the same run (each wire's bytes at the same times, the consoles); a
-// program with a Timer, a PWM, an SPI read and an I²C write no one acknowledges the same on both (#5495). The uart-fpga-esp32
-// example: its hello echoed by the FPGA into the ESP32's console; + SPI gives its node SPI1.
+// has it (#5658, Silinx's MicroPython build), else in a Worker through Atomics; the page's ?esp32=worker forces the latter. On a
+// System project's bench (the Circuit editor, #6590): an ESP32 DevKitC placed from the Parts panel's Boards (a node of the
+// System, esp32, in MicroPython, its UART2) and a Terminal; its Properties (its program a .py of its folder; + SPI and
+// + I²C, its board's buses), cabled to the terminal by the Cable tool, saved as the format has it; Simulate Bench runs its
+// .py on MicroPython's WebAssembly port (the console says which back end): the program's bytes in the terminal, its
+// console a terminal of its own, a line typed to the terminal echoed back in upper case; no warnings. Portuguese. Emulate
+// Bench: the ESP32 DevKitC drawn (#5495), each of its pins' level. #5658: the same System on both back ends, the same run
+// (each wire's bytes at the same times, the consoles); a program with a Timer, a PWM, an SPI read and an I²C write no one
+// acknowledges the same on both (#5495). The uart-fpga-esp32 example: its hello echoed by the FPGA into the ESP32's
+// console; + SPI in its Properties gives its node SPI1.
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import os from 'node:os';
 import path from 'node:path';
 import { newSystem } from '../../core/system-doc.js';
 import { setupUi, uiTest, makeProject, readWs } from './harness.js';
-import { systemFitted, benchSaved } from './system-helpers.js';
+import { benchSaved } from './system-helpers.js';
 
 // (Silinx's MicroPython build for the JSPI back end, #5658: downloaded once into the tests' shared folder)
 process.env.SILINX_MICROPYTHON_JSPI_CACHE ??= path.join(os.tmpdir(), 'silinx-micropython-jspi');
@@ -21,7 +24,7 @@ let env;
 before(async () => { env = await setupUi(); });
 after(async () => { await env?.teardown?.(); });
 const E = () => env;
-const ED = '.doc:not([hidden]) .system-editor';
+const ED = '.doc:not([hidden]) .circuit-editor', SIM = '.doc:not([hidden])';
 // (its System document migrated onto its bench when it opens, #6477: the System as the bench saves it; the other projects
 // made from that bench)
 const DOC = 'esp.sys.json', FILE = 'bench/bench.circ.json';
@@ -37,78 +40,109 @@ async function untilSaved(ok, what, timeout = 15000) {
     await new Promise((r) => setTimeout(r, 100));
   }
 }
-const ifaceRow = (page, id) => page.eval((ed, id) => { const r = document.querySelector(`${ed} .sys-iface[data-id="${id}"] .sys-iface-row`).getBoundingClientRect(); return { x: r.x + r.width / 3, y: r.y + r.height / 2 }; }, ED, id);
-const setField = (page, sel, value) => page.eval((ed, sel, value) => {
-  const el = document.querySelector(`${ed} .asm-side ${sel}`);
-  el.value = value; el.dispatchEvent(new Event('change', { bubbles: true }));
-}, ED, sel, value);
-const term = (page, id) => page.eval((ed, id) => document.querySelector(`${ed} .sys-term-out[data-term="${id}"]`)?.textContent ?? null, ED, id);
-
-uiTest('#5495 #5658 the ESP32 in the System editor: placed, its .py, linked to a terminal; Try it runs it on JSPI, its console a terminal; Portuguese', E, async (page) => {
-  await makeProject(env, { name: 'EspSys', template: 'uart-fpga', files: { [DOC]: JSON.stringify(newSystem('esp'), null, 2), 'mcu/main.py': PY, 'mcu/old.hex': ':00000001FF\n' } });
-  const pj = await env.server.api('GET', '/api/projects/EspSys');
+// a System project of the uart-fpga example's files and these (a System document migrated onto its bench when it opens)
+async function systemProject(name, files) {
+  await makeProject(env, { name, template: 'uart-fpga', files });
+  const pj = await env.server.api('GET', `/api/projects/${name}`);
   delete pj.fileTree;
-  await env.server.api('PUT', '/api/projects/EspSys', { ...pj, profile: 'system', board: null, constraints: null, top: null });
+  await env.server.api('PUT', `/api/projects/${name}`, { ...pj, profile: 'system', board: null, constraints: null, top: null });
+}
+// the bench in the Circuit editor
+async function openBench(page) {
+  await page.eval((f) => window.SilinxApp.openFile(f), FILE);
+  await page.waitFor((ed) => document.querySelector(`${ed} .circ-cable-tool`) && !document.querySelector(`${ed} .circ-cable-tool`).hidden, [ED], { what: 'the bench in the Circuit editor' });
+}
+// the grid's point (x, y) on the screen
+const at = (page, x, y) => page.eval((ed, gx, gy) => { const m = document.querySelector(`${ed} .circ-world`).getScreenCTM(); return { x: m.a * gx * 20 + m.e, y: m.d * gy * 20 + m.f }; }, ED, x, y);
+// a part of the Parts panel's placed at (x, y), once its node's label is given (a node of the System)
+async function place(page, type, x, y) {
+  await page.eval((ed, t) => document.querySelector(`${ed} .circ-lib-part[data-part="${t}"]`).scrollIntoView({ block: 'center' }), ED, type);
+  await page.click(`${ED} .circ-lib-part[data-part="${type}"]`);
+  await page.click(await at(page, x, y));
+  await page.waitFor((t) => window.Silinx.active.circuitEditor.getModel().parts.find((p) => p.type === t)?.label, [type], { what: `the ${type} placed` });
+  await page.key('Escape');
+  return page.eval((t) => window.Silinx.active.circuitEditor.getModel().parts.find((p) => p.type === t), type);
+}
+// a pointer press on a part of the canvas (the Cable tool's click), its menu, a choice in it
+const pressPart = (page, id) => page.eval((ed, i) => { const g = document.querySelector(`${ed} .circ-canvas [data-id="${i}"]`), r = g.getBoundingClientRect(); g.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, button: 0, clientX: r.left + r.width / 2, clientY: r.top + r.height / 2 })); }, ED, id);
+const menu = (page) => page.waitFor(() => { const m = document.querySelector('body > .menu-popup'); return m && [...m.querySelectorAll('.mi')].map((x) => [x.textContent.trim(), x.classList.contains('disabled')]); }, [], { what: 'the menu' });
+const choose = (page, label) => page.eval((l) => [...document.querySelectorAll('body > .menu-popup .mi')].find((x) => x.textContent.trim() === l).click(), label);
+// Simulate Bench: its simulation in a document of its own (syssim:bench/bench.circ.json), its state
+async function simulateBench(page) {
+  await page.eval((f) => import('/js/system-sim-open.js').then((m) => { m.openSystemSimulation(f); }), FILE);
+  await page.waitFor((d) => window.Silinx.active?.id === 'syssim:bench/bench.circ.json' && document.querySelector(`${d} .sys-run-for`), [SIM], { what: 'the simulation view' });
+}
+const simState = (page) => page.eval(() => window.SilinxApp.findDoc('syssim:bench/bench.circ.json')?.sim?.state() ?? null);
+const term = (page, id) => page.eval((d, id) => document.querySelector(`${d} .sys-term-out[data-term="${id}"]`)?.textContent ?? null, SIM, id);
+
+uiTest('#5495 #5658 the ESP32 on a System\'s bench: placed from the Parts panel, its .py in its Properties, cabled to a terminal; Simulate Bench runs it on JSPI, its console a terminal; Portuguese', E, async (page) => {
+  await systemProject('EspSys', { [DOC]: JSON.stringify(newSystem('esp'), null, 2), 'esp32/main.py': PY });
+  await page.setViewport(1440, 900);
   await page.openProject('EspSys');
-  await page.leftTab('design');
-  // (the System editor opened as it is till it goes, #6633: the Design pane has no System row)
-  await page.eval((f) => import('/js/system-open.js').then((m) => m.openSystem(f)), 'bench/bench.circ.json');
-  await page.waitFor((ed) => document.querySelector(ed), [ED], { what: 'the System editor' });
-  await systemFitted(page, ED);
-  assert.deepEqual(await page.eval((ed) => { const b = document.querySelector(`${ed} .sys-add-esp32`); return [b.textContent.trim(), b.title]; }, ED),
-    ['ESP32', 'Click the canvas to add an ESP32 DevKitC: MicroPython, behavioural, its program a .py']);
-  const canvas = await page.eval((ed) => { const r = document.querySelector(`${ed} .sys-canvas`).getBoundingClientRect(); return { x: r.x, y: r.y, w: r.width, h: r.height }; }, ED);
-  await page.click(`${ED} .sys-add-esp32`);
-  await page.click({ x: canvas.x + canvas.w * 0.25, y: canvas.y + canvas.h * 0.3 });
-  await page.click(`${ED} .sys-tool`, { text: 'Terminal' });
-  await page.click({ x: canvas.x + canvas.w * 0.7, y: canvas.y + canvas.h * 0.6 });
-  await page.waitFor((ed) => document.querySelector(`${ed} .doc-status`)?.textContent === '3 nodes · 0 links', [ED], { what: 'two nodes' });   // (and its bench's own, #6477)
-  // its properties: the board, its program (its folder's .py only), its board's SPI and I²C buses (#5495)
-  await page.click(`${ED} .sys-node[data-id="mcu"] .sys-head`);
-  await page.waitFor((ed) => document.querySelector(`${ed} .sys-selection h3`)?.textContent === 'Microcontroller mcu', [ED], { what: 'its properties' });
-  const side = await page.eval((ed) => {
-    const s = document.querySelector(`${ed} .asm-side`), fw = s.querySelector('.sys-firmware'), f = fw.closest('.asm-field');
-    return { board: s.querySelector('.sys-board').value, program: [...fw.options].map((o) => o.value), hint: f.querySelector('.asm-fhint').textContent,
-      adds: [...s.querySelectorAll('.asm-small')].filter((b) => b.textContent.trim().startsWith('+')).map((b) => [b.textContent.trim(), b.title]) };
+  await openBench(page);
+  await page.waitFor((ed) => document.querySelector(`${ed} .circ-lib-part[data-part="esp32-devkitc"]`), [ED], { what: 'the Boards' });
+  assert.equal(await page.eval((ed) => document.querySelector(`${ed} .circ-lib-part[data-part="esp32-devkitc"]`).title, ED), 'ESP32 DevKitC: click it, then the drawing (Esc: done)');
+  // placed: each a node of the System (an ESP32 DevKitC in MicroPython, its UART2; a terminal)
+  const esp = await place(page, 'esp32-devkitc', 0, 0);
+  const tm = await place(page, 'terminal', 0, 12);
+  assert.deepEqual([esp.label, tm.label], ['esp32', 'term']);
+  // its Properties: its program, its language, its board's SPI and I²C buses (#5495)
+  await page.eval((i) => window.Silinx.active.circuitEditor.select({ id: i }), esp.id);
+  await page.waitFor((ed) => [...document.querySelectorAll(`${ed} .circ-selection .circ-lib-title`)].some((t) => t.textContent === 'Node esp32'), [ED], { what: 'its properties' });
+  const props = () => page.eval((ed) => {
+    const s = document.querySelector(`${ed} .circ-selection`);
+    return { fields: [...s.querySelectorAll('.circ-node-in')].map((i) => [i.closest('.asm-field').querySelector('span').textContent, i.dataset.prop, i.tagName === 'SELECT' ? [...i.options].map((o) => o.textContent) : i.value]),
+      ifaces: [...s.querySelectorAll('.circ-iface')].map((t) => t.textContent), adds: [...s.querySelectorAll('.circ-add-iface')].map((b) => [b.textContent.trim(), b.title]) };
   }, ED);
-  assert.deepEqual(side, { board: 'esp32-devkitc', program: ['', 'mcu/main.py'], hint: 'a .py of the project, run by MicroPython', adds: [['+ GPIO', 'Add GPIO wires: the board\'s pins and their direction'],
-    ['+ SPI', 'Add one of the board\'s SPI buses, the master: SPI1 (SCK GPIO14, MOSI GPIO13, MISO GPIO12, SS GPIO15) or SPI2 (GPIO18, GPIO23, GPIO19, GPIO5)'],
-    ['+ I²C', 'Add one of the board\'s I²C buses, the master: I2C0 (SCL GPIO18, SDA GPIO19) or I2C1 (GPIO25, GPIO26)']] });
+  assert.deepEqual(await props(), { fields: [['Firmware', 'firmware', ''], ['Base language', 'lang', ['(default)', 'MicroPython']]], ifaces: ['UART UART2'],
+    adds: [['+ GPIO', 'Add GPIO wires: the board\'s pins and their direction'],
+      ['+ SPI', 'Add one of the board\'s SPI buses, the master: SPI1 (SCK GPIO14, MOSI GPIO13, MISO GPIO12, SS GPIO15) or SPI2 (GPIO18, GPIO23, GPIO19, GPIO5)'],
+      ['+ I²C', 'Add one of the board\'s I²C buses, the master: I2C0 (SCL GPIO18, SDA GPIO19) or I2C1 (GPIO25, GPIO26)']] });
   // in Portuguese
-  await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
-  await page.waitFor((ed) => document.querySelector(`${ed} .sys-add-esp32`)?.title.startsWith('Clique') && document.querySelector(`${ed} .asm-side .sys-firmware`), [ED], { what: 'Portuguese' });
-  assert.deepEqual(await page.eval((ed) => [document.querySelector(`${ed} .sys-add-esp32`).title, document.querySelector(`${ed} .asm-side .sys-firmware`).closest('.asm-field').querySelector('.asm-fhint').textContent,
-    document.querySelector(`${ed} .asm-side .sys-add-spi`).title, document.querySelector(`${ed} .asm-side .sys-add-i2c`).title], ED),
-  ['Clique na tela para acrescentar uma ESP32 DevKitC: MicroPython, comportamental, o seu programa um .py', 'um .py do projeto, corrido pelo MicroPython',
-    'Acrescentar um dos barramentos SPI da placa, o mestre: SPI1 (SCK GPIO14, MOSI GPIO13, MISO GPIO12, SS GPIO15) ou SPI2 (GPIO18, GPIO23, GPIO19, GPIO5)',
-    'Acrescentar um dos barramentos I²C da placa, o mestre: I2C0 (SCL GPIO18, SDA GPIO19) ou I2C1 (GPIO25, GPIO26)']);
-  await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en'));
-  await setField(page, '.sys-firmware', 'mcu/main.py');
-  await page.click(`${ED} .sys-tool`, { text: 'Link' });
-  await page.click(await ifaceRow(page, 'mcu.UART2'));
-  await page.click(await ifaceRow(page, 'term.serial'));
-  await page.waitFor((ed) => document.querySelector(`${ed} .doc-status`)?.textContent === '3 nodes · 1 link', [ED], { what: 'the link' });
-  const m = await untilSaved((x) => x.links.length === 1 && x.nodes[0]?.firmware, 'the node and its link');
-  assert.deepEqual(m.nodes[0], { id: 'mcu', kind: 'mcu', board: 'esp32-devkitc', firmware: 'mcu/main.py', lang: 'micropython',
-    interfaces: [{ name: 'UART2', kind: 'uart', baud: 9600, frame: '8N1' }], x: m.nodes[0].x, y: m.nodes[0].y });
-  assert.deepEqual(m.links, [{ id: 'serial', kind: 'uart', a: 'mcu.UART2', b: 'term.serial' }]);
-  // Try it: the program's > on the terminal, its print on its console; a line typed, echoed
-  await page.click(`${ED} .sys-sim-btn`);
-  await page.waitFor((ed) => document.querySelector(`${ed} .sys-sim-panel:not([hidden]) .sys-run-for`), [ED], { what: 'the simulation view' });
-  await page.click(`${ED} .sys-run-for`);
-  await page.waitFor((ed) => document.querySelector(`${ed} .sys-term-out[data-term="term"]`)?.textContent === '>' && !window.Silinx.active.systemEditor.sim.state()?.running, [ED], { what: 'its prompt', timeout: 120000 });
-  assert.equal(await term(page, 'mcu.repl'), 'ready\n');
-  assert.deepEqual(await page.eval((ed) => [...document.querySelectorAll(`${ed} .sys-term-cap`)].map((c) => c.textContent), ED), ['mcu · MicroPython REPL (USB)', 'term · 9600 8N1']);
-  await page.click(`${ED} .sys-term:has([data-term="term"]) .sys-term-in`);
+  try {
+    await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
+    await page.waitFor((ed) => [...document.querySelectorAll(`${ed} .circ-selection .circ-lib-title`)].some((t) => t.textContent === 'Nó esp32'), [ED], { what: 'Portuguese' });
+    assert.deepEqual(await page.eval((ed) => [document.querySelector(`${ed} .circ-lib-part[data-part="esp32-devkitc"]`).title, ...[...document.querySelectorAll(`${ed} .circ-selection .circ-node-in`)].map((i) => i.closest('.asm-field').querySelector('span').textContent),
+      ...[...document.querySelectorAll(`${ed} .circ-selection .circ-add-iface`)].slice(1).map((b) => b.title)], ED),
+    ['ESP32 DevKitC: clique nela e depois no desenho (Esc: terminar)', 'Programa (firmware)', 'Linguagem de base',
+      'Acrescentar um dos barramentos SPI da placa, o mestre: SPI1 (SCK GPIO14, MOSI GPIO13, MISO GPIO12, SS GPIO15) ou SPI2 (GPIO18, GPIO23, GPIO19, GPIO5)',
+      'Acrescentar um dos barramentos I²C da placa, o mestre: I2C0 (SCL GPIO18, SDA GPIO19) ou I2C1 (GPIO25, GPIO26)']);
+  } finally {
+    await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en'));
+  }
+  await page.eval((ed) => { const el = document.querySelector(`${ed} .circ-selection .circ-node-in[data-prop=firmware]`); el.value = 'esp32/main.py'; el.dispatchEvent(new Event('change', { bubbles: true })); }, ED);
+  await untilSaved((x) => x.nodes.find((n) => n.id === 'esp32')?.firmware, 'its program');
+  // the Cable tool: its UART2 to the terminal's serial
+  await page.click(`${ED} .circ-cable-tool`);
+  await pressPart(page, esp.id);
+  assert.deepEqual(await menu(page), [['UART2 (UART)', false]]);
+  await choose(page, 'UART2 (UART)');
+  await pressPart(page, tm.id);
+  assert.deepEqual(await menu(page), [['serial (UART)', false]]);
+  await choose(page, 'serial (UART)');
+  await page.waitFor(() => (window.Silinx.active.circuitEditor.getModel().cables ?? []).length === 1, [], { what: 'the cable' });
+  await page.eval(() => window.SilinxApp.saveAll());
+  const m = await untilSaved((x) => x.links.length === 1, 'the node and its cable');
+  const node = m.nodes.find((n) => n.id === 'esp32');
+  assert.deepEqual(node, { id: 'esp32', kind: 'mcu', board: 'esp32-devkitc', firmware: 'esp32/main.py', lang: 'micropython',
+    interfaces: [{ name: 'UART2', kind: 'uart', baud: 9600, frame: '8N1' }], x: node.x, y: node.y });
+  assert.deepEqual(m.links, [{ id: 'c1', kind: 'uart', a: 'esp32.UART2', b: 'term.serial' }]);
+  // Simulate Bench: the program's > on the terminal, its print on its console; a line typed, echoed
+  await simulateBench(page);
+  await page.click(`${SIM} .sys-run-for`);
+  await page.waitFor((d) => document.querySelector(`${d} .sys-term-out[data-term="term"]`)?.textContent === '>' && !window.SilinxApp.findDoc('syssim:bench/bench.circ.json').sim.state()?.running, [SIM], { what: 'its prompt', timeout: 120000 });
+  assert.equal(await term(page, 'esp32.repl'), 'ready\n');
+  assert.deepEqual(await page.eval((d) => [...document.querySelectorAll(`${d} .sys-term-cap`)].map((c) => c.textContent), SIM), ['esp32 · MicroPython REPL (USB)', 'term · 9600 8N1']);
+  await page.click(`${SIM} .sys-term:has([data-term="term"]) .sys-term-in`);
   await page.type('hi');
   await page.key('Enter');
-  await page.waitFor((ed) => document.querySelector(`${ed} .sys-term-out[data-term="term"]`)?.textContent === '>HI\n', [ED], { what: 'the echo', timeout: 120000 });
-  await page.waitFor(() => !window.Silinx.active.systemEditor.sim.state()?.running, [], { what: 'the run ended', timeout: 120000 });
-  const s = await page.eval(() => window.Silinx.active.systemEditor.sim.state());
-  assert.deepEqual([s.warnings, s.errors, s.traffic.map((t) => [t.wire, t.from, t.to])], [[], [], [['serial_mcu', 'mcu.GPIO17', 'term.rx'], ['serial_term', 'term.tx', 'mcu.GPIO16']]]);
+  await page.waitFor((d) => document.querySelector(`${d} .sys-term-out[data-term="term"]`)?.textContent === '>HI\n', [SIM], { what: 'the echo', timeout: 120000 });
+  await page.waitFor(() => !window.SilinxApp.findDoc('syssim:bench/bench.circ.json').sim.state()?.running, [], { what: 'the run ended', timeout: 120000 });
+  const s = await simState(page);
+  assert.deepEqual([s.warnings, s.errors, s.traffic.map((t) => [t.wire, t.from, t.to])], [[], [], [['c1_esp32', 'esp32.GPIO17', 'term.rx'], ['c1_term', 'term.tx', 'esp32.GPIO16']]]);
   const lines = await page.eval(() => [...document.querySelectorAll('#console-log .ln')].map((l) => l.textContent.trim()).filter(Boolean));
   assert.deepEqual(lines.filter((l) => /^(ERROR|WARNING)/.test(l)), []);
-  assert.ok(lines.includes('Simulate Bench: ESP32 mcu: MicroPython on this thread (JSPI).'), lines.join('\n'));
+  assert.ok(lines.includes('Simulate Bench: ESP32 esp32: MicroPython on this thread (JSPI).'), lines.join('\n'));
   assert.deepEqual(page.console.filter((c) => c.type === 'warning' || c.type === 'warn' || c.type === 'error').map((c) => c.text), []);
 }, { timeout: 300000 });
 
@@ -116,39 +150,35 @@ uiTest('#5495 #5658 the ESP32 in the System editor: placed, its .py, linked to a
 const TICKS = ['from machine import UART, Pin', 'import time', 'u = UART(2, 9600)', 'led = Pin(2, Pin.OUT)', 'for i in range(4):',
   '    led.value(i % 2)', '    u.write(str(i))', '    print("tick", i)', '    time.sleep_ms(3)', 'print("done")', ''].join('\n');
 
-// Try it to its end on the back end the page's address chooses: what the run said (each wire's bytes with their times, the
-// terminals) and the console's line of its back end
-async function runOn(page, backend) {
+// Simulate Bench to its end on the back end the page's address chooses (Restart once its document is open): what the run
+// said (each wire's bytes with their times, the terminals) and the console's line of its back end; till its terminal `until.term`
+// is `until.is`, ends with `until.end` or has `until.has`
+async function runOn(page, backend, until = { term: 'esp32.repl', end: 'done\n' }) {
   await page.eval((b) => history.replaceState(null, '', `${location.pathname}${b ? `?esp32=${b}` : ''}${location.hash}`), backend);
   const before = await page.eval(() => document.querySelectorAll('#console-log .ln').length);
-  if (await page.eval((ed) => !!document.querySelector(`${ed} .sys-sim-panel:not([hidden]) .sys-restart`), ED)) await page.click(`${ED} .sys-restart`);
-  else await page.click(`${ED} .sys-sim-btn`);
-  await page.waitFor((ed) => document.querySelector(`${ed} .sys-sim-panel:not([hidden]) .sys-run-for`), [ED], { what: 'the simulation view' });
-  await page.click(`${ED} .sys-run-for`);
-  await page.waitFor(() => { const s = window.Silinx.active.systemEditor.sim.state(); return s && !s.running && s.terminals['mcu.repl']?.endsWith('done\n'); }, [], { what: `the run on ${backend ?? 'JSPI'}`, timeout: 120000 });
-  const s = await page.eval(() => window.Silinx.active.systemEditor.sim.state());
+  if (await page.eval((d) => window.Silinx.active?.id === 'syssim:bench/bench.circ.json' && !!document.querySelector(`${d} .sys-restart`), SIM)) await page.click(`${SIM} .sys-restart`);
+  else await simulateBench(page);
+  await page.waitFor((d) => document.querySelector(`${d} .sys-run-for`), [SIM], { what: 'the simulation view' });
+  await page.click(`${SIM} .sys-run-for`);
+  await page.waitFor((u) => { const s = window.SilinxApp.findDoc('syssim:bench/bench.circ.json')?.sim?.state(), t = s?.terminals[u.term]; return s && !s.running && t != null && (u.is != null ? t === u.is : u.end != null ? t.endsWith(u.end) : t.includes(u.has)); }, [until], { what: `the run on ${backend ?? 'JSPI'}`, timeout: 120000 });
+  const s = await simState(page);
   const said = await page.eval((n) => [...document.querySelectorAll('#console-log .ln')].slice(n).map((l) => l.textContent.trim()).filter((l) => l.includes('ESP32')), before);
   return { run: { traffic: s.traffic.map((t) => ({ wire: t.wire, bytes: t.bytes })), terminals: s.terminals, warnings: s.warnings, errors: s.errors }, said };
 }
+// a project of the first test's bench (its ESP32 esp32 cabled to a terminal) and this program
+async function benchProject(page, name, program) {
+  await systemProject(name, { [FILE]: await readWs(env, 'EspSys', FILE), 'esp32/main.py': program });
+  await page.openProject(name);
+}
 
 uiTest('#5658 the same ESP32 on JSPI and in a Worker through Atomics: the same run, each wire\'s bytes at the same times; the console says which', E, async (page) => {
-  const sys = await readWs(env, 'EspSys', FILE);
-  await makeProject(env, { name: 'EspTwo', template: 'uart-fpga', files: { [FILE]: sys, 'mcu/main.py': TICKS } });
-  const pj = await env.server.api('GET', '/api/projects/EspTwo');
-  delete pj.fileTree;
-  await env.server.api('PUT', '/api/projects/EspTwo', { ...pj, profile: 'system', board: null, constraints: null, top: null });
-  await page.openProject('EspTwo');
-  await page.leftTab('design');
-  // (the System editor opened as it is till it goes, #6633: the Design pane has no System row)
-  await page.eval((f) => import('/js/system-open.js').then((m) => m.openSystem(f)), 'bench/bench.circ.json');
-  await page.waitFor((ed) => document.querySelector(ed), [ED], { what: 'the System editor' });
-  await systemFitted(page, ED);
+  await benchProject(page, 'EspTwo', TICKS);
   const jspi = await runOn(page, null);
   const worker = await runOn(page, 'worker');
-  assert.deepEqual(jspi.said, ['Simulate Bench: ESP32 mcu: MicroPython on this thread (JSPI).']);
-  assert.deepEqual(worker.said, ['Simulate Bench: ESP32 mcu: MicroPython in a Worker (Atomics).']);
+  assert.deepEqual(jspi.said, ['Simulate Bench: ESP32 esp32: MicroPython on this thread (JSPI).']);
+  assert.deepEqual(worker.said, ['Simulate Bench: ESP32 esp32: MicroPython in a Worker (Atomics).']);
   assert.equal(jspi.run.terminals.term, '0123');
-  assert.equal(jspi.run.terminals['mcu.repl'], 'tick 0\ntick 1\ntick 2\ntick 3\ndone\n');
+  assert.equal(jspi.run.terminals['esp32.repl'], 'tick 0\ntick 1\ntick 2\ntick 3\ndone\n');
   assert.deepEqual([jspi.run.warnings, jspi.run.errors], [[], []]);
   assert.deepEqual(worker.run, jspi.run);
   await page.eval(() => history.replaceState(null, '', `${location.pathname}${location.hash}`));
@@ -162,111 +192,83 @@ const MACHINE = ['from machine import SPI, I2C, Timer, PWM, Pin', 'import time',
   '    i2c.writeto(0x42, b"x")', 'except OSError as e:', '    print("i2c", e, time.ticks_us())', 'time.sleep_ms(3)', 't.deinit()', 'print("timer", n)', 'print("done")', ''].join('\n');
 
 uiTest('#5495 #5658 an ESP32\'s Timer, PWM, SPI and I²C on JSPI and in a Worker: the same run (each bus step\'s end, its result; the Timer\'s times)', E, async (page) => {
-  const sys = await readWs(env, 'EspSys', FILE);
-  await makeProject(env, { name: 'EspBus', template: 'uart-fpga', files: { [FILE]: sys, 'mcu/main.py': MACHINE } });
-  const pj = await env.server.api('GET', '/api/projects/EspBus');
-  delete pj.fileTree;
-  await env.server.api('PUT', '/api/projects/EspBus', { ...pj, profile: 'system', board: null, constraints: null, top: null });
-  await page.openProject('EspBus');
-  await page.leftTab('design');
-  // (the System editor opened as it is till it goes, #6633: the Design pane has no System row)
-  await page.eval((f) => import('/js/system-open.js').then((m) => m.openSystem(f)), 'bench/bench.circ.json');
-  await page.waitFor((ed) => document.querySelector(ed), [ED], { what: 'the System editor' });
-  await systemFitted(page, ED);
+  await benchProject(page, 'EspBus', MACHINE);
   const jspi = await runOn(page, null);
   const worker = await runOn(page, 'worker');
-  assert.deepEqual([jspi.said, worker.said], [['Simulate Bench: ESP32 mcu: MicroPython on this thread (JSPI).'], ['Simulate Bench: ESP32 mcu: MicroPython in a Worker (Atomics).']]);
+  assert.deepEqual([jspi.said, worker.said], [['Simulate Bench: ESP32 esp32: MicroPython on this thread (JSPI).'], ['Simulate Bench: ESP32 esp32: MicroPython in a Worker (Atomics).']]);
   // (the SPI read from its 7th line, 160 µs; the I²C START, address and STOP, 110 µs; the Timer's each ms, its callback's line 1 µs)
-  assert.equal(jspi.run.terminals['mcu.repl'], "spi b'\\xff\\xff' 167\ni2c [Errno 19] ENODEV 282\ntimer [1005, 2005, 3005]\ndone\n");
+  assert.equal(jspi.run.terminals['esp32.repl'], "spi b'\\xff\\xff' 167\ni2c [Errno 19] ENODEV 282\ntimer [1005, 2005, 3005]\ndone\n");
   assert.deepEqual([jspi.run.warnings, jspi.run.errors], [[], []]);
   assert.deepEqual(worker.run, jspi.run);
   await page.eval(() => history.replaceState(null, '', `${location.pathname}${location.hash}`));
   assert.deepEqual(page.console.filter((c) => c.type === 'warning' || c.type === 'warn' || c.type === 'error').map((c) => c.text), []);
 }, { timeout: 300000 });
 
+// (a System of its own: the ESP32 mcu alone, its console its REPL's; a System document migrated onto its bench)
+const alone = () => JSON.stringify({ format: 'silinx-system', version: 2, name: 'esp', nodes: [{ id: 'mcu', kind: 'mcu', board: 'esp32-devkitc', lang: 'micropython', firmware: 'mcu/main.py', interfaces: [], x: 0, y: 0 }], links: [] }, null, 2);
+
 // a program that asks input() (#5884: it stalled 30 s) and reads an output back (#5881: it read 0), on JSPI and in a Worker
 const ASK = ['from machine import Pin', 'led = Pin(2, Pin.OUT)', 'name = input("name? ")', 'led.value(not led.value())', 'print("hi", name, led.value())', 'print("done")', ''].join('\n');
-uiTest('#5881 #5884 regression: Try it, an ESP32 asking input(): a line typed into its console read by it, its LED read back; on JSPI and in a Worker', E, async (page) => {
-  // (a System of its own: the ESP32 alone, its console its REPL's)
-  const sys = JSON.stringify({ format: 'silinx-system', version: 2, name: 'esp', nodes: [{ id: 'mcu', kind: 'mcu', board: 'esp32-devkitc', lang: 'micropython', firmware: 'mcu/main.py', interfaces: [], x: 0, y: 0 }], links: [] }, null, 2);
-  await makeProject(env, { name: 'EspAsk', template: 'uart-fpga', files: { [FILE]: sys, 'mcu/main.py': ASK } });
-  const pj = await env.server.api('GET', '/api/projects/EspAsk');
-  delete pj.fileTree;
-  await env.server.api('PUT', '/api/projects/EspAsk', { ...pj, profile: 'system', board: null, constraints: null, top: null });
+uiTest('#5881 #5884 regression: Simulate Bench, an ESP32 asking input(): a line typed into its console read by it, its LED read back; on JSPI and in a Worker', E, async (page) => {
+  await systemProject('EspAsk', { [DOC]: alone(), 'mcu/main.py': ASK });
   await page.openProject('EspAsk');
-  await page.eval((f) => import('/js/system-open.js').then((m) => m.openSystem(f)), FILE);
-  await page.waitFor((ed) => document.querySelector(ed), [ED], { what: 'the System editor' });
-  await systemFitted(page, ED);
   for (const backend of [null, 'worker']) {
-    await page.eval((b) => history.replaceState(null, '', `${location.pathname}${b ? `?esp32=${b}` : ''}${location.hash}`), backend);
-    if (await page.eval((ed) => !!document.querySelector(`${ed} .sys-sim-panel:not([hidden]) .sys-restart`), ED)) await page.click(`${ED} .sys-restart`);
-    else await page.click(`${ED} .sys-sim-btn`);
-    await page.waitFor((ed) => document.querySelector(`${ed} .sys-sim-panel:not([hidden]) .sys-run-for`), [ED], { what: 'the simulation view' });
-    await page.click(`${ED} .sys-run-for`);
-    await page.waitFor(() => { const s = window.Silinx.active.systemEditor.sim.state(); return s && !s.running && s.terminals['mcu.repl'] === 'name? '; }, [], { what: `its question on ${backend ?? 'JSPI'}`, timeout: 120000 });
-    await page.click(`${ED} .sys-term:has([data-term="mcu.repl"]) .sys-term-in`);
+    await runOn(page, backend, { term: 'mcu.repl', is: 'name? ' });
+    await page.click(`${SIM} .sys-term:has([data-term="mcu.repl"]) .sys-term-in`);
     await page.type('pedro');
     await page.key('Enter');
-    await page.waitFor((ed) => document.querySelector(`${ed} .sys-term-out[data-term="mcu.repl"]`)?.textContent === 'name? pedro\nhi pedro 1\ndone\n', [ED], { what: `the answer on ${backend ?? 'JSPI'}`, timeout: 120000 });
-    await page.waitFor(() => !window.Silinx.active.systemEditor.sim.state()?.running, [], { what: 'the run ended', timeout: 60000 });
-    const s = await page.eval(() => window.Silinx.active.systemEditor.sim.state());
+    await page.waitFor((d) => document.querySelector(`${d} .sys-term-out[data-term="mcu.repl"]`)?.textContent === 'name? pedro\nhi pedro 1\ndone\n', [SIM], { what: `the answer on ${backend ?? 'JSPI'}`, timeout: 120000 });
+    await page.waitFor(() => !window.SilinxApp.findDoc('syssim:bench/bench.circ.json').sim.state()?.running, [], { what: 'the run ended', timeout: 60000 });
+    const s = await simState(page);
     assert.deepEqual([s.warnings, s.errors], [[], []], backend ?? 'JSPI');
   }
   await page.eval(() => history.replaceState(null, '', `${location.pathname}${location.hash}`));
   assert.deepEqual(page.console.filter((c) => c.type === 'warning' || c.type === 'warn' || c.type === 'error').map((c) => c.text), []);
 }, { timeout: 300000 });
 
-uiTest('#5495 the uart-fpga-esp32 example: Try it, its hello echoed by the FPGA into the ESP32\'s console; + SPI gives its node SPI1', E, async (page) => {
+uiTest('#5495 the uart-fpga-esp32 example: Simulate Bench, its hello echoed by the FPGA into the ESP32\'s console; + SPI in its Properties gives its node SPI1', E, async (page) => {
   await makeProject(env, { name: 'UartEsp', template: 'uart-fpga-esp32' });
+  await page.setViewport(1440, 900);
   await page.openProject('UartEsp');
-  await page.leftTab('design');
-  // (the System editor opened as it is till it goes, #6633: the Design pane has no System row)
-  await page.eval((f) => import('/js/system-open.js').then((m) => m.openSystem(f)), 'bench/bench.circ.json');
-  await page.waitFor((ed) => document.querySelector(ed), [ED], { what: 'the System editor' });
-  await systemFitted(page, ED);
-  await page.click(`${ED} .sys-sim-btn`);
-  await page.waitFor((ed) => document.querySelector(`${ed} .sys-sim-panel:not([hidden]) .sys-run-for`), [ED], { what: 'the simulation view' });
-  await page.click(`${ED} .sys-run-for`);
-  await page.waitFor((ed) => document.querySelector(`${ed} .sys-term-out[data-term="esp.repl"]`)?.textContent === 'Hello from ESP32!\r\n' && !window.Silinx.active.systemEditor.sim.state()?.running, [ED], { what: 'the echo', timeout: 240000 });
-  const s = await page.eval(() => window.Silinx.active.systemEditor.sim.state());
+  await simulateBench(page);
+  await page.click(`${SIM} .sys-run-for`);
+  await page.waitFor((d) => document.querySelector(`${d} .sys-term-out[data-term="esp.repl"]`)?.textContent === 'Hello from ESP32!\r\n' && !window.SilinxApp.findDoc('syssim:bench/bench.circ.json').sim.state()?.running, [SIM], { what: 'the echo', timeout: 240000 });
+  const s = await simState(page);
   assert.deepEqual([s.warnings, s.errors, s.traffic.map((t) => [t.wire, String.fromCharCode(...t.bytes.map((b) => b.byte))])], [[], [], [['serial_esp', 'Hello from ESP32!\r\n'], ['serial_fpga', 'Hello from ESP32!\r\n']]]);
   const lines = await page.eval(() => [...document.querySelectorAll('#console-log .ln')].map((l) => l.textContent.trim()).filter(Boolean));
   assert.deepEqual(lines.filter((l) => /^(ERROR|WARNING)/.test(l)), []);
-  // + SPI: the board's first SPI bus, its master's pins said
-  await page.click(`${ED} .sys-node[data-id="esp"] .sys-head`);
-  await page.waitFor((ed) => document.querySelector(`${ed} .sys-selection h3`)?.textContent === 'Microcontroller esp', [ED], { what: 'its properties' });
-  await page.click(`${ED} .asm-side .sys-add-spi`);
-  await page.waitFor((ed) => document.querySelector(`${ed} .sys-iface[data-id="esp.SPI1"]`), [ED], { what: 'its SPI1' });
+  // + SPI in its part's Properties: the board's first SPI bus, its master's pins said
+  await openBench(page);
+  const id = await page.eval(() => window.Silinx.active.circuitEditor.getModel().parts.find((p) => p.label === 'esp').id);
+  await page.eval((i) => window.Silinx.active.circuitEditor.select({ id: i }), id);
+  await page.waitFor((ed) => [...document.querySelectorAll(`${ed} .circ-selection .circ-lib-title`)].some((t) => t.textContent === 'Node esp'), [ED], { what: 'its properties' });
+  await page.eval((ed) => document.querySelector(`${ed} .circ-selection .circ-add-spi`).scrollIntoView({ block: 'center' }), ED);
+  await page.click(`${ED} .circ-selection .circ-add-spi`);
+  await page.waitFor((ed) => document.querySelector(`${ed} .circ-selection .circ-iface[data-iface="SPI1"]`), [ED], { what: 'its SPI1' });
+  assert.deepEqual(await page.eval((i) => window.Silinx.active.circuitEditor.getModel().parts.find((p) => p.id === i).interfaces.map((f) => `${f.name} ${f.kind}`), id), ['UART2 uart', 'SPI1 spi']);
   assert.deepEqual(page.console.filter((c) => c.type === 'warning' || c.type === 'warn' || c.type === 'error').map((c) => c.text), []);
 }, { timeout: 300000 });
 
-uiTest('#5495 Emulate: the ESP32 DevKitC drawn, its headers\' pins each its level (its program\'s GPIO2 high, its UART\'s TX idle high), its power LED; Portuguese', E, async (page) => {
+uiTest('#5495 Emulate Bench: the ESP32 DevKitC drawn, its headers\' pins each its level (its program\'s GPIO2 high, its UART\'s TX idle high), its power LED; Portuguese', E, async (page) => {
   const EMU = '.doc:not([hidden]) .sys-emu';
-  const sys = await readWs(env, 'EspSys', FILE);
-  await makeProject(env, { name: 'EspEmu', template: 'uart-fpga', files: { [FILE]: sys, 'mcu/main.py': ['from machine import Pin, UART', 'import time', 'u = UART(2, 9600)', 'Pin(2, Pin.OUT).value(1)', 'Pin(4, Pin.OUT).value(0)', 'while True:', '    time.sleep_ms(1)', '    u.any()', ''].join('\n') } });
-  const pj = await env.server.api('GET', '/api/projects/EspEmu');
-  delete pj.fileTree;
-  await env.server.api('PUT', '/api/projects/EspEmu', { ...pj, profile: 'system', board: null, constraints: null, top: null });
-  await page.openProject('EspEmu');
-  await page.eval((f) => import('/js/system-open.js').then((m) => m.openSystem(f)), FILE);
-  await page.waitFor((ed) => document.querySelector(ed), [ED], { what: 'the System editor' });
-  await systemFitted(page, ED);
-  await page.click(`${ED} .sys-emu-btn`);
-  await page.waitFor((e) => document.querySelector(`${e} [data-node=mcu] .emu-pcb`) && document.querySelector(`${e} .sys-term-in`), [EMU], { what: 'the board', timeout: 60000 });
-  assert.deepEqual(await page.eval((e) => { const b = document.querySelector(`${e} [data-node=mcu]`), r = b.querySelector('.emu-pcb').getBoundingClientRect(), svg = b.querySelector('.emu-pcb svg').innerHTML;
+  await benchProject(page, 'EspEmu', ['from machine import Pin, UART', 'import time', 'u = UART(2, 9600)', 'Pin(2, Pin.OUT).value(1)', 'Pin(4, Pin.OUT).value(0)', 'while True:', '    time.sleep_ms(1)', '    u.any()', ''].join('\n'));
+  await page.eval(async () => (await import('/js/system-emulate-ui.js')).emulateSystem());
+  await page.waitFor((e) => document.querySelector(`${e} [data-node=esp32] .emu-pcb`) && document.querySelector(`${e} .sys-term-in`), [EMU], { what: 'the board', timeout: 60000 });
+  assert.equal(await page.eval(() => window.Silinx.active.id), 'sysemu:bench/bench.circ.json');
+  assert.deepEqual(await page.eval((e) => { const b = document.querySelector(`${e} [data-node=esp32]`), r = b.querySelector('.emu-pcb').getBoundingClientRect(), svg = b.querySelector('.emu-pcb svg').innerHTML;
     return [b.querySelectorAll('.sys-pin').length, Math.round(r.width), Math.round(r.height), b.querySelector('.emu-board-note').textContent, !!b.querySelector('.sys-esp-power'),
       ['ESP32-WROOM-32', 'ESP32-DevKitC V4', 'EN', 'BOOT', '>VP<', '>TX<', '>CLK<'].filter((t) => !svg.includes(t.startsWith('>') ? t : `>${t}<`))]; }, EMU),
-  [26, 514, 264, 'ESP32 DevKitC — mcu · ESP32-WROOM-32, MicroPython (behavioural)', true, []]);
-  await page.waitFor((e) => ['GPIO2', 'GPIO17'].every((p) => document.querySelector(`${e} [data-node=mcu] .sys-pin[data-pin=${p}]`)?.classList.contains('high'))
-    && document.querySelector(`${e} [data-node=mcu] .sys-pin[data-pin=GPIO4]`)?.classList.contains('low'), [EMU], { what: 'its pins\' levels', timeout: 60000 });
-  const s = await page.eval(() => window.Silinx.active.emulator.state());
-  assert.deepEqual([s.boards.mcu.pins.GPIO2, s.boards.mcu.pins.GPIO4, s.boards.mcu.pins.GPIO5, s.boards.mcu.led, s.warnings, s.errors], [1, 0, null, undefined, [], []]);
+  [26, 514, 264, 'ESP32 DevKitC — esp32 · ESP32-WROOM-32, MicroPython (behavioural)', true, []]);
+  await page.waitFor((e) => ['GPIO2', 'GPIO17'].every((p) => document.querySelector(`${e} [data-node=esp32] .sys-pin[data-pin=${p}]`)?.classList.contains('high'))
+    && document.querySelector(`${e} [data-node=esp32] .sys-pin[data-pin=GPIO4]`)?.classList.contains('low'), [EMU], { what: 'its pins\' levels', timeout: 60000 });
+  const s = await page.eval(() => window.SilinxApp.findDoc('sysemu:bench/bench.circ.json').emulator.state());
+  assert.deepEqual([s.boards.esp32.pins.GPIO2, s.boards.esp32.pins.GPIO4, s.boards.esp32.pins.GPIO5, s.boards.esp32.led, s.warnings, s.errors], [1, 0, null, undefined, [], []]);
   // (a pin's dot under its header's pad: GPIO2 the 15th of J3, along the top edge)
-  assert.deepEqual(await page.eval((e) => { const b = document.querySelector(`${e} [data-node=mcu] .emu-pcb`).getBoundingClientRect(), d = document.querySelector(`${e} [data-node=mcu] .sys-pin[data-pin=GPIO2]`).getBoundingClientRect();
+  assert.deepEqual(await page.eval((e) => { const b = document.querySelector(`${e} [data-node=esp32] .emu-pcb`).getBoundingClientRect(), d = document.querySelector(`${e} [data-node=esp32] .sys-pin[data-pin=GPIO2]`).getBoundingClientRect();
     return [Math.round(d.x + d.width / 2 - b.x), Math.round(d.y + d.height / 2 - b.y)]; }, EMU), [41 + 14 * 24, 12]);
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
-  await page.waitFor((e) => /comportamental/.test(document.querySelector(`${e} [data-node=mcu] .emu-board-note`)?.textContent || ''), [EMU], { what: 'Portuguese' });
-  assert.equal(await page.eval((e) => document.querySelector(`${e} [data-node=mcu] .emu-board-note`).textContent, EMU), 'ESP32 DevKitC — mcu · ESP32-WROOM-32, MicroPython (comportamental)');
+  await page.waitFor((e) => /comportamental/.test(document.querySelector(`${e} [data-node=esp32] .emu-board-note`)?.textContent || ''), [EMU], { what: 'Portuguese' });
+  assert.equal(await page.eval((e) => document.querySelector(`${e} [data-node=esp32] .emu-board-note`).textContent, EMU), 'ESP32 DevKitC — esp32 · ESP32-WROOM-32, MicroPython (comportamental)');
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en'));
   assert.deepEqual(page.console.filter((c) => c.type === 'warning' || c.type === 'warn' || c.type === 'error').map((c) => c.text), []);
 }, { timeout: 300000 });
@@ -277,30 +279,15 @@ const REACH = ['import js, _silinx', 'def probe(name):', '    try:', '        ge
   'for n in ("globalThis", "document", "window", "self", "caches", "indexedDB", "fetch", "postMessage", "localStorage", "Silinx"):', '    probe(n)', 'print("done")',
   '_silinx.line.constructor("globalThis.silinxReached = 1")()', ''].join('\n');
 uiTest('#6323 regression: an ESP32\'s program reaches none of the page\'s JavaScript (js, its bridge\'s constructor), on JSPI and in a Worker: refused, nothing set', E, async (page) => {
-  const sys = JSON.stringify({ format: 'silinx-system', version: 2, name: 'esp', nodes: [{ id: 'mcu', kind: 'mcu', board: 'esp32-devkitc', lang: 'micropython', firmware: 'mcu/main.py', interfaces: [], x: 0, y: 0 }], links: [] }, null, 2);
-  await makeProject(env, { name: 'EspReach', template: 'uart-fpga', files: { [FILE]: sys, 'mcu/main.py': REACH } });
-  const pj = await env.server.api('GET', '/api/projects/EspReach');
-  delete pj.fileTree;
-  await env.server.api('PUT', '/api/projects/EspReach', { ...pj, profile: 'system', board: null, constraints: null, top: null });
+  await systemProject('EspReach', { [DOC]: alone(), 'mcu/main.py': REACH });
   await page.openProject('EspReach');
-  await page.eval((f) => import('/js/system-open.js').then((m) => m.openSystem(f)), FILE);
-  await page.waitFor((ed) => document.querySelector(ed), [ED], { what: 'the System editor' });
-  await systemFitted(page, ED);
   const refused = "an ESP32 node's program reaches no JavaScript but its node's (machine, time): js and jsffi give it nothing to call";
   const names = ['globalThis', 'document', 'window', 'self', 'caches', 'indexedDB', 'fetch', 'postMessage', 'localStorage', 'Silinx'];
   for (const backend of [null, 'worker']) {
-    await page.eval((b) => history.replaceState(null, '', `${location.pathname}${b ? `?esp32=${b}` : ''}${location.hash}`), backend);
-    const before = await page.eval(() => document.querySelectorAll('#console-log .ln').length);
-    if (await page.eval((ed) => !!document.querySelector(`${ed} .sys-sim-panel:not([hidden]) .sys-restart`), ED)) await page.click(`${ED} .sys-restart`);
-    else await page.click(`${ED} .sys-sim-btn`);
-    await page.waitFor((ed) => document.querySelector(`${ed} .sys-sim-panel:not([hidden]) .sys-run-for`), [ED], { what: 'the simulation view' });
-    await page.click(`${ED} .sys-run-for`);
-    await page.waitFor(() => { const s = window.Silinx.active.systemEditor.sim.state(); return s && !s.running && s.terminals['mcu.repl']?.includes('done\n'); }, [], { what: `the run on ${backend ?? 'JSPI'}`, timeout: 120000 });
-    assert.ok((await page.eval((n) => [...document.querySelectorAll('#console-log .ln')].slice(n).map((l) => l.textContent.trim()), before))
-      .includes(`Simulate Bench: ESP32 mcu: MicroPython ${backend ? 'in a Worker (Atomics)' : 'on this thread (JSPI)'}.`), backend ?? 'JSPI');
-    const s = await page.eval(() => window.Silinx.active.systemEditor.sim.state());
-    assert.equal(s.terminals['mcu.repl'], `${names.map((n) => `${n} nothing\n`).join('')}done\n${refused}\n`, backend ?? 'JSPI');
-    assert.deepEqual([s.warnings, s.errors], [[], [`mcu: its program: ${refused}`]], backend ?? 'JSPI');
+    const { said, run } = await runOn(page, backend, { term: 'mcu.repl', has: 'done\n' });
+    assert.ok(said.includes(`Simulate Bench: ESP32 mcu: MicroPython ${backend ? 'in a Worker (Atomics)' : 'on this thread (JSPI)'}.`), backend ?? 'JSPI');
+    assert.equal(run.terminals['mcu.repl'], `${names.map((n) => `${n} nothing\n`).join('')}done\n${refused}\n`, backend ?? 'JSPI');
+    assert.deepEqual([run.warnings, run.errors], [[], [`mcu: its program: ${refused}`]], backend ?? 'JSPI');
     assert.equal(await page.eval(() => typeof globalThis.silinxReached), 'undefined');
   }
   await page.eval(() => history.replaceState(null, '', `${location.pathname}${location.hash}`));
