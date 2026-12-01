@@ -39,21 +39,22 @@ export function icestickLayout({ board, title, h, mkDigit, mkLed, mkSwitch, mkBu
   const port = (res, k, x, y, cls = '') => putAt(h('span', { class: `emu-port${bitFor(res, k) ? '' : ' nc'}` }, portLabel(res, k)), x, y, cls);
   putPlaces(icestickPlaces(board), { h, put, silk: 'emu-silk ist-silk', mkLed, mkButton, mkPower, portLabel, bitFor });
   // J1's breadboard: SW0..SW7, each over its pin
-  pinsOf(board, 'sw').forEach((p, k) => {
-    const x = headerX(ICESTICK_J1, p);
+  for (let i = 0; i < 8; i++) {
+    const k = 7 - i, x = headerX(ICESTICK_J1, pinsOf(board, 'sw')[k]);
     part(putAt(mkSwitch(k, 'emu-sw icb-sw'), x, SW_Y - 24), `sw${k}`);
     silk(`SW${k}`, x, SW_Y + 28);
     port('sw', k, x, SW_Y + 40, 'ist-vport');
-  });
+  }
   // J3's breadboard: BTN0..BTN3, each under its pin; the 4-digit display (AN3..AN0), when the board has it
-  pinsOf(board, 'btn').forEach((p, k) => {
-    const x = headerX(ICESTICK_J3, p);
+  for (let i = 0; i < 4; i++) {
+    const k = 3 - i, x = headerX(ICESTICK_J3, pinsOf(board, 'btn')[k]);
     part(putAt(mkButton(k, 'emu-btn ist-btn'), x, BTN_Y - 12), `btn${k}`);
     silk(`BTN${k}`, x, BTN_Y + 20);
     port('btn', k, x, BTN_Y + 32, 'ist-vport');
-  });
-  for (let i = 0; hasDisp && i < 4; i++) {
+  }
+  for (let i = 0; i < 4; i++) {
     const k = 3 - i, x = DIG_X(i);
+    if (!hasDisp) break;
     part(putAt(mkDigit(k), x, DIG_Y - 27), `an${k}`);
     silk(`AN${k}`, x, DIG_Y + 36);
     port('an', k, x, DIG_Y + 48);
@@ -89,7 +90,7 @@ function icestickArt() {
 }
 
 /** Its own parts' places, on the board: the power switch, LED D1..D5 (led[0..4]: D1..D4 red, D5 green). */
-function icestickPlaces(board) {
+export function icestickPlaces(board) {
   const out = [], at = (kind, x, y, more = {}) => out.push({ kind, x, y, ...more });
   at('power', POWER[0], POWER[1] - 18, { cls: ['emu-power-v', 'ist-power'] });
   const n = ledNumbers(board);

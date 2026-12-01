@@ -86,7 +86,7 @@ uiTest('#6637 the iCEstick drawn as the real board: a USB stick, its parts where
   // SW0..SW7 over the board, left to right (J1's pins 3..10); BTN0..BTN3 under it, then the display AN3..AN0
   const sws = range(8, (k) => `sw${k}`), btns = range(4, (k) => `btn${k}`);
   assert.ok(leftToRight(g, sws) && sws.every((n) => g[n].y < T) && leftToRight(g, [...btns, 'an3', 'an2', 'an1', 'an0']) && [...btns, 'an0'].every((n) => g[n].y > T + BH));
-  assert.deepEqual(await silkOf(page, 'ist-silk'), [...range(8, (k) => `SW${k}`), ...range(4, (k) => `BTN${k}`), 'AN3', 'AN2', 'AN1', 'AN0']);
+  assert.deepEqual(await silkOf(page, 'ist-silk'), [...range(8, (k) => `SW${7 - k}`), ...range(4, (k) => `BTN${3 - k}`), 'AN3', 'AN2', 'AN1', 'AN0']);
   // the LEDs' colours: D1..D4 red, D5 green (lit to be seen: SW0 and the buttons, held)
   await page.click('[data-part="sw0"] .emu-sw');
   for (const k of [0, 1, 2, 3]) await page.click(`[data-part="btn${k}"] .emu-btn`, { modifiers: 8 });
