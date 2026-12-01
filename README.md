@@ -75,7 +75,7 @@ through nextpnr-mistral), and programmed with openFPGALoader. A project is a **C
 - **Synthesis and bitstreams need no Xilinx tool** for the **Basys2-100 / 250, Nexys2-500 / 1200, Nexys3, Atlys,
   iCEBreaker, ULX3S, STEP-MXO2, MachXO3LF Starter Kit, Tang Nano 9K and GateMate evaluation board** (and, each an experimental family, the 7-series' Basys 3, Nexys A7,
   Arty A7, Zybo Z7 and Arty Z7, and the Cyclone V's DE0-CV, DE1-SoC and DE10-Nano): the
-  *Silinx toolchain (no ISE)*, the default mode, synthesizes (Yosys), places and routes (nextpnr) and writes the bitstream, in the
+  *Silinx toolchain*, the default mode (the project's device's toolchain: Design Properties' *Toolchain*), synthesizes (Yosys), places and routes (nextpnr) and writes the bitstream, in the
   browser or locally.
 - **On your computer:** download `silinx-<version>.zip` from the
   [latest release](https://github.com/pmnmalo/Silinx/releases/latest), unzip it and start it with Node.js: your

@@ -43,7 +43,7 @@ uiTest('#5376 Design Properties: the DE boards, experimental; the DE0-CV\'s pins
   const chosen = await page.eval(() => {
     const sel = l => [...document.querySelectorAll('.dlg-overlay label')].find(x => x.textContent === l).nextElementSibling;
     const b = sel('Evaluation Development Board:'); b.value = 'de0-cv'; b.dispatchEvent(new Event('change'));
-    const s = sel('Synthesis Tool:');
+    const s = sel('Toolchain:');
     return { part: sel('Device:').value, pkg: sel('Package:').value, speed: sel('Speed:').value, synth: s.value, synthOff: s.disabled, tools: [...s.options].map(o => o.textContent) };
   });
   // (Intel Quartus Prime, #5378, the default; the 5CEBA4 a part of nextpnr-mistral's, the Silinx toolchain the other, #5377)
@@ -53,7 +53,7 @@ uiTest('#5376 Design Properties: the DE boards, experimental; the DE0-CV\'s pins
   const ep4 = await page.eval(() => {
     const sel = l => [...document.querySelectorAll('.dlg-overlay label')].find(x => x.textContent === l).nextElementSibling;
     const b = sel('Evaluation Development Board:'); b.value = 'de0-nano'; b.dispatchEvent(new Event('change'));
-    const s = sel('Synthesis Tool:'), tools = [...s.options].map(o => o.textContent), off = s.disabled;
+    const s = sel('Toolchain:'), tools = [...s.options].map(o => o.textContent), off = s.disabled;
     b.value = 'de0-cv'; b.dispatchEvent(new Event('change'));
     return { tools, off };
   });
@@ -223,10 +223,10 @@ uiTest('#5376 in Portuguese: the DE boards and the Intel families marked experim
     const f = await fields(page);
     const r = await page.eval(() => {
       const sel = l => [...document.querySelectorAll('.dlg-overlay label')].find(x => x.textContent === l)?.nextElementSibling;
-      return { board: sel('Placa de Desenvolvimento:')?.selectedOptions[0]?.textContent, family: sel('Família:')?.selectedOptions[0]?.textContent, synthOff: sel('Ferramenta de Síntese:')?.disabled };
+      return { board: sel('Placa de Desenvolvimento:')?.selectedOptions[0]?.textContent, family: sel('Família:')?.selectedOptions[0]?.textContent, synthOff: sel('Cadeia de ferramentas:')?.disabled };
     });
     assert.deepEqual([r.board, r.family, r.synthOff], ['Terasic DE10-Lite (experimental)', 'MAX 10 (experimental)', true]);
-    assert.equal(await page.eval(() => [...document.querySelectorAll('.dlg-overlay label')].find(x => x.textContent === 'Ferramenta de Síntese:').nextElementSibling.selectedOptions[0].textContent), 'Quartus (VHDL/Verilog; Intel Quartus Prime Lite)');
+    assert.equal(await page.eval(() => [...document.querySelectorAll('.dlg-overlay label')].find(x => x.textContent === 'Cadeia de ferramentas:').nextElementSibling.selectedOptions[0].textContent), 'Quartus (VHDL/Verilog; Intel Quartus Prime Lite)');
     for (const b of BOARDS) assert.ok(f.boards.includes(b), `${b}: ${f.boards}`);
     await page.dialogButton('Cancelar');
   } finally { await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en')); }

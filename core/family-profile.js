@@ -4,7 +4,7 @@
 // The resources' counts stay in the device resources model (packages/silinx-fpga/src/resources.js, #790): a profile
 // names the resource, the part counts it.
 import { ICE40_STEPS, ICE40_PARTS, ECP5_STEPS, ECP5_PARTS, GOWIN_STEPS, GOWIN_PARTS, GATEMATE_STEPS, GATEMATE_PARTS, MACHXO2_STEPS, MACHXO2_PARTS, MACHXO3_PARTS, MISTRAL_STEPS, MISTRAL_PARTS, XC7_STEPS } from '../packages/silinx-fpga/src/parts.js';
-import { experimentalDevice, openFlowDevice, openOnlyDevice, quartusDevice, vivadoDevice } from '../packages/silinx-fpga/src/parts.js';
+import { deviceFamily, experimentalDevice, isIseFamily, openFamilyOf, openFlowDevice, openOnlyDevice, quartusDevice, vivadoDevice } from '../packages/silinx-fpga/src/parts.js';
 
 export const FAMILY_PROFILES = {
   spartan3e: {
@@ -99,6 +99,14 @@ export const familyProfile = family => FAMILY_PROFILES[family] || NONE;
 // the MCP tools ask one place; here, not in a module of its own: the start-up's module budget). A project's toolchain is its
 // synthesis tool (project.synthTool): silinx (the Silinx toolchain, no vendor tool), xst (Xilinx ISE), vivado (AMD Vivado),
 // quartus (Intel Quartus Prime).
+/** Does the Silinx toolchain implement this device: a part of its family's back end (core/family-profile.js openFlow.parts;
+ *  the Zynq-7000's the 7-series')? */
+export function silinxImplements(device) {
+  const part = String(device?.part || '').toLowerCase();
+  const parts = familyProfile(openFamilyOf(deviceFamily({ part }))).openFlow?.parts;
+  return !!part && parts instanceof RegExp && parts.test(part);
+}
+
 /** Every toolchain's id. */
 export const TOOLCHAIN_IDS = ['silinx', 'xst', 'vivado', 'quartus'];
 
@@ -108,12 +116,57 @@ export const TOOLCHAIN_IDS = ['silinx', 'xst', 'vivado', 'quartus'];
  * first; locked: no other choice (the list shown, its choice fixed); only: that choice, when it is not the list's first.
  * An Intel or a 7-series device on the local server: its vendor's tool, and the Silinx toolchain on trial when it implements
  * the part (#5377, #3146; a Vivado-only family's, #3895, its vendor's alone); the others (and every device in the browser
- * edition): Silinx and XST, Silinx alone for a family ISE does not implement or an experimental one (#3142).
+ * edition): Silinx and XST, Silinx alone for a family ISE does not implement or an experimental one (#3142), XST alone on the
+ * local server for a family of ISE's the Silinx toolchain does not implement (the Spartan-3, the Virtex-5…, #6800).
  */
 export function toolchainsFor(device, { standalone = false } = {}) {
   const d = { part: device?.part };
   if (!standalone && quartusDevice(d)) { const only = !openFlowDevice(d); return { kind: 'quartus', ids: only ? ['quartus'] : ['quartus', 'silinx'], locked: only, only: null }; }
   if (!standalone && vivadoDevice(d)) { const only = !openFlowDevice(d); return { kind: 'vivado', ids: only ? ['vivado'] : ['vivado', 'silinx'], locked: only, only: null }; }
+  if (!standalone && isIseFamily(deviceFamily(d)) && !silinxImplements(d)) return { kind: 'ise', ids: ['xst'], locked: true, only: null };
   const locked = !!(openOnlyDevice(d) || experimentalDevice(d));
   return { kind: 'ise', ids: ['silinx', 'xst'], locked, only: locked ? 'silinx' : null };
+}
+
+/** The toolchain a project builds with (#6800): its own (project.synthTool) when its device offers it, else the one it built
+ *  with before (legacy: 'silinx' or 'ise', Toolchain Settings' old mode) when offered (Silinx or XST), else its device's default. */
+export function projectToolchain(pj, { standalone = false, legacy = 'silinx' } = {}) {
+  const t = toolchainsFor(pj?.device, { standalone });
+  const offered = id => (t.locked ? (t.only || t.ids[0]) === id : t.ids.includes(id));
+  if (pj?.synthTool && offered(pj.synthTool)) return pj.synthTool;
+  const old = legacy === 'ise' ? 'xst' : 'silinx';
+  // (the old mode chose between the Silinx toolchain and ISE: a Vivado or Quartus device's first is its vendor's, as before)
+  return !pj?.synthTool && t.kind === 'ise' && offered(old) ? old : t.only || t.ids[0];
+}
+
+// the JTAG cables' tools of the Xilinx families (iMPACT ISE's, for its families)
+const JTAG_TOOLS = ['openFPGALoader', 'djtgcfg', 'xc3sprog'];
+
+/** The programmers that program a project's FPGA (#6800): its board's tools, else its family's (a Xilinx part's JTAG tools,
+ *  iMPACT for ISE's families; openFPGALoader for the others); none for no device. */
+export function programmersFor(board, device) {
+  const own = Object.keys(board?.programmer?.tools || {});
+  if (own.length) return own;
+  const d = { part: device?.part };
+  if (!d.part) return [];
+  if (vivadoDevice(d)) return JTAG_TOOLS.slice(0, 2);
+  if (isIseFamily(deviceFamily(d))) return ['impact', ...JTAG_TOOLS];
+  return ['openFPGALoader'];
+}
+
+/** The families each toolchain implements, by their names (Toolchain Settings' supported devices, #6800), from the device
+ *  database ({ families: [{ id, name, displayName }], parts: [{ part, family }] }): the Silinx toolchain's (a part it
+ *  implements), ISE's, Vivado's, Quartus's. */
+export function supportedFamilies(db) {
+  const out = { silinx: [], xst: [], vivado: [], quartus: [] };
+  for (const f of db?.families || []) {
+    const parts = (db.parts || []).filter(p => p.family === f.id).map(p => ({ part: p.part }));
+    if (!parts.length) continue;
+    const name = f.displayName || f.name || f.id;
+    if (parts.some(silinxImplements)) out.silinx.push(name);
+    if (isIseFamily(f.id) && !parts.some(vivadoDevice)) out.xst.push(name);
+    if (parts.some(vivadoDevice)) out.vivado.push(name);
+    if (parts.some(quartusDevice)) out.quartus.push(name);
+  }
+  return out;
 }

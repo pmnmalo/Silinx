@@ -37,7 +37,7 @@ const DONE = (name) => new RegExp(`Process "${name.replace(/[()]/g, '\\$&')}" (c
 uiTest('a new installation starts in the Silinx toolchain: Implement Design and Generate Programming File need no ISE (#27)', E, async (page) => {
   await fs.promises.rm(path.join(env.server.configDir, 'config.json'));
   const tc = await env.server.api('GET', '/api/toolchain');
-  assert.equal(tc.config.mode, 'silinx');
+  assert.deepEqual([tc.config.mode, tc.config.legacy.toolchain], ['docker', 'silinx']);   // (the projects' with none of their own, #6800)
   assert.equal(tc.ise.available, true);
   await makeProject(env, { name: 'OpenDefault', template: 'blinky-fpga' });
   await page.openProject('OpenDefault');
@@ -48,43 +48,39 @@ uiTest('a new installation starts in the Silinx toolchain: Implement Design and 
   await env.server.api('PUT', '/api/toolchain', { mode: 'local' });
 });
 
-uiTest('Toolchain Settings: the open mode, the status of the project\'s device, no ISE setting; Portuguese', E, async (page) => {
-  // an ISE for device descriptions set before (#8 removed it from the interface): kept on Save
-  await env.server.api('PUT', '/api/toolchain', { open: { iseMode: 'ssh' } });
+uiTest('Toolchain Settings: the project\'s device\'s toolchain, the Silinx toolchain\'s status of its device; Portuguese (#6800)', E, async (page) => {
+  // a project from before #6800 (no toolchain of its own) under the old mode local: ISE, the one it built with
+  await env.server.api('PUT', '/api/toolchain', { mode: 'local' });
   await makeProject(env, { name: 'OpenSet', template: 'blinky-fpga' });
   await page.openProject('OpenSet');
+  await reloadToolchain(page);
   await page.menu('Tools', 'Toolchain Settings (ISE / Programmers)…');
   await page.waitDialog('Toolchain Settings');
   await page.waitFor(() => !document.querySelector('.dlg-overlay .tc-detecting'), [], { what: 'toolchain detected' });
-  const modeSel = '.dlg-overlay .form-grid select';
-  assert.equal(await page.eval((s) => [...document.querySelector(s).options][0].textContent, modeSel), 'Silinx toolchain (no ISE)');   // (first, #1347)
-  // not in open mode: no open status
-  assert.equal(await page.eval(() => document.querySelector('.dlg-overlay .open-status').style.display), 'none');
-  await page.eval((s) => { const m = document.querySelector(s); m.value = 'silinx'; m.dispatchEvent(new Event('change')); }, modeSel);
-  const labels = await page.eval(() => [...document.querySelectorAll('.dlg-overlay .form-grid label')].map((l) => l.textContent));
-  // the supported devices' descriptions ship with Silinx: no ISE in open mode (#8)
-  assert.deepEqual(labels, ['Execution mode:', 'Programmer tool:', 'Cable:']);
-  assert.deepEqual(await page.eval(() => [...document.querySelectorAll('.dlg-overlay .dlg-buttons .btn')].map((b) => b.textContent)), ['Save', 'Cancel']);
-  const status = await page.eval(() => document.querySelector('.dlg-overlay .open-status').innerText);
+  assert.deepEqual(await page.eval(() => { const s = [...document.querySelectorAll('.dlg-overlay label')].find((x) => x.textContent === 'Toolchain:').nextElementSibling; return [[...s.options].map((o) => o.textContent), s.value, s.disabled]; }),
+    [['Silinx (VHDL/Verilog; no ISE needed)', 'XST (VHDL/Verilog; Xilinx ISE)'], 'xst', false]);
+  await page.eval(() => { const s = [...document.querySelectorAll('.dlg-overlay label')].find((x) => x.textContent === 'Toolchain:').nextElementSibling; s.value = 'silinx'; s.dispatchEvent(new Event('change')); });
+  const status = await page.eval(() => document.querySelector('.dlg-overlay .msg').innerText);
   assert.match(status, /Silinx toolchain for xc3s250ecp132-4: available/);
   assert.match(status, /xc3s250ecp132-4: device description \(shipped with Silinx\) and bit database/);
   assert.doesNotMatch(status, /Build Device Description|xdl -report/);
-  // Portuguese: the dialog in open mode has no untranslated text (server data apart)
+  // Portuguese: no untranslated text (server data apart)
   await page.eval(TEXTS);
   const tc = await env.server.api('GET', '/api/toolchain?project=OpenSet');
-  const data = new Set([tc.ise.help, tc.ise.reason, 'impact', 'djtgcfg', 'adepttool', 'xc3sprog', 'openFPGALoader']);
+  const data = new Set([tc.ise.help, tc.ise.reason, tc.iseRun.help, tc.iseRun.reason, 'impact', 'djtgcfg', 'adepttool', 'xc3sprog', 'openFPGALoader']);
   const setLang = (l) => page.eval(async (x) => { (await import('/js/i18n.js')).setLanguage(x); }, l);
   await setLang('en'); const en = await page.eval(() => window.__uiTexts(document.querySelector('.dlg-overlay')));
   await setLang('pt'); const pt = await page.eval(() => window.__uiTexts(document.querySelector('.dlg-overlay')));
-  assert.deepEqual(untranslated(en, pt, [/^\(.*\)$/, { test: (s) => data.has(s) || /^Settings file:|^Ficheiro de definições:|^\/|not found$/.test(s) }]), []);
+  assert.deepEqual(untranslated(en, pt, [/^\(.*\)$/, /^(Xilinx ISE 14\.7|AMD Vivado|Intel Quartus Prime):$/, { test: (x) => data.has(x) || /^Settings file:|^Ficheiro de definições:|^\/|not found$|^: OpenSet, | \.$|^ [A-Z].*\.$/.test(x) }]), []);
   assert.ok(pt.includes('Toolchain Silinx para xc3s250ecp132-4: disponível'), pt.join(' | '));
   await setLang('en');
   await page.dialogButton('Save');
   await page.waitNoDialog();
-  await page.waitConsole(/Toolchain settings saved \(silinx: Silinx toolchain \(no ISE\)/);
+  await page.waitConsole(/Toolchain of OpenSet: Silinx toolchain; programmer: the board's default\./);
+  // the project's, this computer's settings as they were (how ISE runs, the old projects' toolchain)
+  assert.equal(JSON.parse(await readWs(env, 'OpenSet', 'silinx.json')).synthTool, 'silinx');
   const cfg = (await env.server.api('GET', '/api/toolchain')).config;
-  assert.equal(cfg.mode, 'silinx');
-  assert.equal(cfg.open.iseMode, 'ssh');
+  assert.deepEqual([cfg.mode, cfg.legacy.toolchain], ['local', 'ise']);
   // the Processes follow at once: Synthesize is the open synthesis; no process needs ISE (the simulation models:
   // the Silinx toolchain's own, Post-Synthesis since #120, Post-Translate and Post-Map since #121, Post-Place &
   // Route since #122)
@@ -100,7 +96,6 @@ uiTest('Toolchain Settings: the open mode, the status of the project\'s device, 
   assert.ok(ptProcs.some((p) => p.label === 'Sintetizar - Yosys'));
   assert.ok(ptProcs.some((p) => p.label === 'Gerar Relatório de Consumo (Texto)' && !p.disabled));
   await setLang('en');
-  await env.server.api('PUT', '/api/toolchain', { mode: 'local' });
 });
 
 uiTest('open mode: Generate Programming File of blinky without ISE; the Design Summary, the FPGA view', E, async (page) => {

@@ -743,15 +743,28 @@ test('pure helpers: resolveOptions fallbacks, command builders, scan parsing, ex
   process.env.PATH = isolatedPath(fakes.prog);
   assert.equal(prog.resolveOptions({}, cfg, 'basys2').tool, 'djtgcfg');
   assert.equal(prog.toolAvailable('xc3sprog', cfg), true);
-  // global config defaults
-  const g = prog.resolveOptions({}, { programmer: { tool: 'xc3sprog', cable: 'ftdi' } }, null);
+  // the old global defaults (legacy.programmer since #6800): a project's with none of its own, after the board's
+  const legacy = { legacy: { programmer: { tool: 'xc3sprog', cable: 'ftdi' } } };
+  const g = prog.resolveOptions({}, legacy, null);
   assert.deepEqual([g.tool, g.cable, g.position, g.board, g.fromBoard], ['xc3sprog', 'ftdi', 0, null, false]);
+  assert.equal(prog.resolveOptions({}, { ...cfg, ...legacy }, 'nexys2').tool, 'djtgcfg');
+  // the project's programmer (#6800): before the board's, after the request's; its cable with its tool, or alone with the
+  // board's tool; the old global one not read then
+  const own = (o, req = {}, board = 'nexys2') => { const r = prog.resolveOptions(req, { ...cfg, ...legacy }, board, o); return [r.tool, r.cable, r.fromBoard]; };
+  assert.deepEqual(own({ tool: 'xc3sprog', cable: 'nexys2' }), ['xc3sprog', 'nexys2', false]);
+  assert.deepEqual(own({ tool: 'openFPGALoader' }), ['openFPGALoader', prog.resolveOptions({ tool: 'openFPGALoader' }, cfg, 'nexys2').cable, false]);
+  assert.deepEqual(own({ cable: 'Nexys2b' }), ['djtgcfg', 'Nexys2b', true]);
+  assert.deepEqual(own({ tool: 'xc3sprog', cable: 'nexys2' }, { tool: 'impact' }), ['impact', 'auto', false]);
+  assert.deepEqual(own({ tool: 'xc3sprog' }, {}, null), ['xc3sprog', '', false]);
+  assert.deepEqual(own({}, {}, null), ['openFPGALoader', '', false]);
+  assert.deepEqual(prog.resolveOptions({ own: { tool: 'impact' } }, {}, null).tool, 'impact');
+  for (const bad of [{ tool: 'rm' }, { cable: '-c evil' }]) assert.throws(() => prog.resolveOptions({}, {}, null, bad), e => e.status === 400 && /^invalid programmer of the project: /.test(e.message));
   assert.equal(prog.resolveOptions({}, {}, null).tool, 'openFPGALoader');
   assert.equal(prog.resolveOptions({ tool: 'impact' }, {}, null).cable, 'auto');
   assert.equal(prog.resolveOptions({ tool: 'impact', position: 3 }, {}, 'nexys2').position, 3);
   assert.equal(prog.resolveOptions({ tool: 'djtgcfg' }, {}, 'nexys2').fromBoard, true);
   assert.equal(prog.resolveOptions({ tool: 'impact' }, {}, 'nexys2').fromBoard, false);
-  assert.throws(() => prog.resolveOptions({}, { programmer: { tool: 'magic' } }, null), e => e.status === 400 && /unknown programming tool 'magic'/.test(e.message));
+  assert.throws(() => prog.resolveOptions({}, { legacy: { programmer: { tool: 'magic' } } }, null), e => e.status === 400 && /unknown programming tool 'magic'/.test(e.message));
 
   assert.deepEqual(prog.buildCommands('scan', { tool: 'openFPGALoader' }), [{ cmd: 'openFPGALoader', args: ['--detect'] }]);
   assert.deepEqual(prog.buildCommands('program', { tool: 'openFPGALoader', bitfile: '/b.bit' }), [{ cmd: 'openFPGALoader', args: ['/b.bit'] }]);

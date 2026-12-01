@@ -27,6 +27,7 @@ import { mountVersionRoutes } from './version-routes.js';
 import { mountKicadRoutes } from './kicad-routes.js';
 import { IDENT } from './ident.js';
 import { isTrusted, untrustedMessage } from '../core/trust.js';
+import { projectToolchain } from '../core/family-profile.js';
 import { normalizePath } from '../core/import-gate.js';
 import { foldName } from '../core/fold-name.js';
 import { familyProfile } from '../core/family-profile.js';
@@ -106,7 +107,8 @@ export async function startProgramming(b = {}) {
   if (board && !resolveBoard(board)) throw bad(`unknown board '${board}'`);
   // the device the bitstream must be built for: the project's, else the board's, never the request's (#3040); a
   // mismatch refused unless the request says force
-  const opts = { tool: b.tool, cable: b.cable, device: b.device, position: b.position, board, bitfile, expectDevice: expectedDevice(project, board), force: b.force === true };
+  // (the project's programmer, #6800: its tool and cable before the board's)
+  const opts = { tool: b.tool, cable: b.cable, device: b.device, position: b.position, board, bitfile, expectDevice: expectedDevice(project, board), force: b.force === true, own: project?.programmer || null };
   // (a family of the Silinx toolchain whose board Silinx does not program: the GateMate's, #2431, openFPGALoader's)
   const fam = deviceFamily(opts.expectDevice);
   if (familyProfile(fam).openFlow?.package && !familyProfile(fam).program) {
@@ -222,7 +224,7 @@ export async function startImplementation(name, body = {}) {
     implJobs.set(key, job.id);
     return job;
   }
-  const open = openOnlyDevice(project.device) || (choice ? ['silinx', 'open'].includes(choice) : (await loadConfig()).mode === 'silinx');
+  const open = openOnlyDevice(project.device) || (choice ? ['silinx', 'open'].includes(choice) : projectToolchain(project, { legacy: (await loadConfig()).legacy.toolchain }) === 'silinx');
   // (the synthesis up to date, #280: the run starts at Translate from its netlist)
   const synthUpToDate = !!body.synthUpToDate;
   if (open) { try { steps = openSteps(body.steps, { synthUpToDate, family: openFamilyOf(deviceFamily(project.device)) }); } catch (e) { throw bad(e.message); } }

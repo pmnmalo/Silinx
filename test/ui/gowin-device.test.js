@@ -23,7 +23,7 @@ uiTest('#2303 Design Properties: the Gowin GW1N, its part and speed grade, its s
   const state = await page.eval(() => {
     const sel = (l) => [...document.querySelectorAll('.dlg-overlay label')].find((x) => x.textContent === l).nextElementSibling;
     const fam = sel('Family:'); fam.value = 'gowin'; fam.dispatchEvent(new Event('change'));
-    return { part: sel('Device:').value, speeds: [...sel('Speed:').options].map((o) => o.value), synth: sel('Synthesis Tool:').value, synthOff: sel('Synthesis Tool:').disabled,
+    return { part: sel('Device:').value, speeds: [...sel('Speed:').options].map((o) => o.value), synth: sel('Toolchain:').value, synthOff: sel('Toolchain:').disabled,
       family: fam.selectedOptions[0].textContent, last: [...fam.options].at(-1).textContent };
   });
   assert.deepEqual(state, { part: 'gw1nr-9c', speeds: ['-6'], synth: 'silinx', synthOff: true, family: 'Gowin GW1N', last: 'Cyclone V (experimental)' });

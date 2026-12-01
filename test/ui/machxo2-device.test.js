@@ -24,7 +24,7 @@ uiTest('#6184 Design Properties: the MachXO2 and the MachXO3, their parts, packa
     const fam = sel('Family:'); fam.value = f; fam.dispatchEvent(new Event('change'));
     if (p) { const d = sel('Device:'); d.value = p; d.dispatchEvent(new Event('change')); }
     return { name: fam.selectedOptions[0].textContent, parts: [...sel('Device:').options].map((o) => o.value), part: sel('Device:').value,
-      packages: [...sel('Package:').options].map((o) => o.value), speeds: [...sel('Speed:').options].map((o) => o.value), synth: sel('Synthesis Tool:').value, synthOff: sel('Synthesis Tool:').disabled };
+      packages: [...sel('Package:').options].map((o) => o.value), speeds: [...sel('Speed:').options].map((o) => o.value), synth: sel('Toolchain:').value, synthOff: sel('Toolchain:').disabled };
   }, family, part);
   assert.deepEqual(await state('machxo2', 'lcmxo2-1200ze'), { name: 'MachXO2', parts: ['lcmxo2-640uhc', 'lcmxo2-1200hc', 'lcmxo2-1200ze'], part: 'lcmxo2-1200ze',
     packages: ['uwg25', 'sg32', 'tg100', 'tg144', 'mg132'], speeds: ['-1', '-2', '-3'], synth: 'silinx', synthOff: true });

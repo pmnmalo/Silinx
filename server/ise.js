@@ -592,7 +592,7 @@ export async function runImplementation(job, { project, projectDir, steps, gener
   // the ISE flow also when Toolchain Settings is in the Silinx toolchain mode (a project whose
   // synthesis tool is XST): its ISE mode (local, docker or ssh)
   const cfg0 = await loadConfig();
-  const cfg = cfg0.mode === 'silinx' ? { ...cfg0, mode: iseModeOf(cfg0) } : cfg0;
+  const cfg = { ...cfg0, mode: iseModeOf(cfg0) };
   const det = { ise: detectIse(cfg), helpers: { bash: which('bash'), docker: which(cfg.docker.command || 'docker'), ssh: which('ssh'), rsync: which('rsync'), scp: which('scp'), tar: which('tar') } };
   const status = iseStatus(cfg, det);
   result.mode = cfg.mode;

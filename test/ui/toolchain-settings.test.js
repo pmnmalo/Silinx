@@ -1,0 +1,162 @@
+// UI: Toolchain Settings, the project's device's toolchain and programmer (#6800). This project: the toolchains its device
+// has (an iCE40's the Silinx toolchain alone, a Spartan-3's Xilinx ISE alone), its board's programmers, saved into the
+// project (no warning); no project: a hint; Installed tools: how ISE runs, this computer's; the families each toolchain
+// implements; Design Properties' Toolchain the same list; the browser edition's; Portuguese.
+import { before, after } from 'node:test';
+import assert from 'node:assert/strict';
+import { setupUi, uiTest, makeProject, readWs } from './harness.js';
+
+let env;
+before(async () => { env = await setupUi(); });
+after(async () => { await env?.teardown?.(); });
+const E = () => env;
+
+const open = async (page) => {
+  await page.menu('Tools', 'Toolchain Settings (ISE / Programmers)…');
+  await page.waitDialog('Toolchain Settings');
+  await page.waitFor(() => !document.querySelector('.dlg-overlay .tc-detecting'), [], { what: 'toolchain detected' });
+};
+// a field of the dialog by its label: its options, its value, whether it is disabled
+const field = (page, label) => page.eval((l) => {
+  const el = [...document.querySelectorAll('.dlg-overlay label')].find((x) => x.textContent === l)?.nextElementSibling;
+  return el ? { options: el.options ? [...el.options].map((o) => o.value) : null, value: el.value, disabled: el.disabled } : null;
+}, label);
+const set = (page, label, v) => page.eval((l, val) => {
+  const el = [...document.querySelectorAll('.dlg-overlay label')].find((x) => x.textContent === l).nextElementSibling;
+  el.value = val; el.dispatchEvent(new Event('change'));
+}, label, v);
+const headings = (page) => page.eval(() => [...document.querySelectorAll('.dlg-overlay .tc-heading')].map((x) => x.textContent));
+const warnings = async (page) => (await page.consoleText()).split('\n').filter((l) => /WARNING|ERROR/.test(l));
+
+uiTest('Toolchain Settings with no project: a hint, this computer\'s tools, the families each toolchain implements', E, async (page) => {
+  await open(page);
+  const text = await page.eval(() => document.querySelector('.dlg-overlay .dlg-body').innerText);
+  assert.match(text, /^Open a project to choose its toolchain and programmer\.\n/);
+  assert.equal(await field(page, 'Toolchain:'), null);
+  assert.equal(await field(page, 'Programmer tool:'), null);
+  assert.deepEqual(await headings(page), ['Installed tools (this computer)', 'Device programmers', 'Supported devices']);
+  assert.deepEqual((await field(page, 'Xilinx ISE runs:')).options, ['local', 'docker', 'ssh']);
+  const supported = await page.eval(() => [...document.querySelectorAll('.dlg-overlay .tc-supported')].map((x) => x.textContent));
+  assert.deepEqual(supported, [
+    'Silinx toolchain: Spartan-3E, Spartan-6, Artix-7, Zynq-7000, iCE40, ECP5, Gowin GW1N, GateMate, MachXO2, MachXO3, Cyclone V.',
+    'Xilinx ISE 14.7: Spartan-3, Spartan-3E, Spartan-3A / 3AN, Spartan-3A DSP, Spartan-6, Virtex-4, Virtex-5, Virtex-6.',
+    'AMD Vivado: Artix-7, Spartan-7, Kintex-7, Zynq-7000.',
+    'Intel Quartus Prime: MAX 10, Cyclone IV E, Cyclone V.']);
+  // in Portuguese
+  await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
+  try {
+    await page.waitFor(() => document.querySelector('.dlg-overlay .dlg-body').innerText.startsWith('Abra um projeto para escolher a sua cadeia de ferramentas e o seu programador.'), [], { what: 'Portuguese' });
+    assert.deepEqual(await headings(page), ['Ferramentas instaladas (este computador)', 'Programadores de dispositivos', 'Dispositivos suportados']);
+    assert.ok((await field(page, 'O Xilinx ISE corre:')), 'its label');
+    assert.match(await page.eval(() => document.querySelector('.dlg-overlay .tc-supported').textContent), /^Toolchain Silinx: Spartan-3E, /);
+  } finally { await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en')); }
+  await page.dialogButton('Cancel');
+  await page.waitNoDialog();
+});
+
+uiTest('Toolchain Settings: a Basys2 project\'s toolchain and programmer saved into it; Design Properties\' Toolchain the same', E, async (page) => {
+  await makeProject(env, { name: 'TcB2', template: 'blinky-fpga', board: 'basys2' });
+  await page.openProject('TcB2');
+  await open(page);
+  // (no toolchain of its own: the one it built with before, the harness's ISE mode's ISE)
+  assert.deepEqual(await field(page, 'Toolchain:'), { options: ['silinx', 'xst'], value: (await env.server.api('GET', '/api/toolchain')).config.legacy.toolchain === 'ise' ? 'xst' : 'silinx', disabled: false });
+  await set(page, 'Toolchain:', 'silinx');
+  assert.deepEqual(await field(page, 'Programmer tool:'), { options: ['', 'adepttool', 'djtgcfg', 'impact', 'xc3sprog', 'openFPGALoader'], value: '', disabled: false });
+  assert.match(await page.eval(() => document.querySelector('.dlg-overlay .tc-project').textContent), /^This project: TcB2, xc3s250e-4-cp132 \(Digilent Basys2/);
+  assert.deepEqual(await headings(page), ['Installed tools (this computer)', 'Device programmers', 'Supported devices']);
+  // XST: its status is ISE's on this computer
+  await set(page, 'Toolchain:', 'xst');
+  assert.match(await page.eval(() => document.querySelector('.dlg-overlay .msg b').textContent), /^Xilinx ISE 14\.7: (available|not available)$/);
+  await set(page, 'Programmer tool:', 'xc3sprog');
+  await page.eval(() => { const el = [...document.querySelectorAll('.dlg-overlay label')].find((x) => x.textContent === 'Cable:').nextElementSibling; el.value = ' nexys2 '; });
+  const before = await warnings(page);
+  await page.dialogButton('Save');
+  await page.waitNoDialog();
+  await page.waitConsole(/Toolchain of TcB2: Xilinx ISE 14\.7; programmer: xc3sprog, cable nexys2\./);
+  assert.deepEqual(await warnings(page), before, 'no warning');
+  const pj = JSON.parse(await readWs(env, 'TcB2', 'silinx.json'));
+  assert.deepEqual([pj.synthTool, pj.programmer], ['xst', { tool: 'xc3sprog', cable: 'nexys2' }]);
+  // the Processes follow: XST's synthesis
+  assert.ok(await page.eval(() => [...document.querySelectorAll('#procs .row .lbl')].some((l) => l.textContent === 'Synthesize - XST')));
+  // reopened: as saved; Design Properties' Toolchain says the same
+  await open(page);
+  assert.deepEqual([(await field(page, 'Toolchain:')).value, (await field(page, 'Programmer tool:')).value], ['xst', 'xc3sprog']);
+  await page.dialogButton('Cancel');
+  await page.waitNoDialog();
+  await page.menu('Project', 'Design Properties…');
+  await page.waitDialog('Design Properties');
+  assert.deepEqual(await field(page, 'Toolchain:'), { options: ['silinx', 'xst'], value: 'xst', disabled: false });
+  await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
+  try {
+    assert.ok(await field(page, 'Cadeia de ferramentas:'), 'Portuguese');
+  } finally { await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en')); }
+  await page.dialogButton('Cancel');
+  await page.waitNoDialog();
+  // the programmer back to the board's: no programmer of its own
+  await open(page);
+  await set(page, 'Programmer tool:', '');
+  await page.eval(() => { const el = [...document.querySelectorAll('.dlg-overlay label')].find((x) => x.textContent === 'Cable:').nextElementSibling; el.value = ''; });
+  await page.dialogButton('Save');
+  await page.waitNoDialog();
+  await page.waitConsole(/Toolchain of TcB2: Xilinx ISE 14\.7; programmer: the board's default\./);
+  assert.equal(JSON.parse(await readWs(env, 'TcB2', 'silinx.json')).programmer, undefined);
+});
+
+uiTest('Toolchain Settings: an iCE40\'s the Silinx toolchain alone, its board\'s programmer; a Spartan-3\'s Xilinx ISE alone', E, async (page) => {
+  await makeProject(env, { name: 'TcStick', board: 'icestick' });
+  await page.openProject('TcStick');
+  await open(page);
+  assert.deepEqual(await field(page, 'Toolchain:'), { options: ['silinx', 'xst'], value: 'silinx', disabled: true });
+  assert.deepEqual((await field(page, 'Programmer tool:')).options, ['', 'openFPGALoader']);
+  assert.match(await page.eval(() => document.querySelector('.dlg-overlay .msg b').textContent), /^Silinx toolchain for \S+: available$/);
+  await page.dialogButton('Cancel');
+  await page.waitNoDialog();
+  await makeProject(env, { name: 'TcS3', device: { family: 'spartan3', part: 'xc3s200', package: 'ft256', speed: '-4' } });
+  await page.openProject('TcS3');
+  await open(page);
+  assert.deepEqual(await field(page, 'Toolchain:'), { options: ['xst'], value: 'xst', disabled: true });
+  assert.deepEqual((await field(page, 'Programmer tool:')).options, ['', 'impact', 'openFPGALoader', 'djtgcfg', 'xc3sprog']);
+  await page.dialogButton('Cancel');
+  await page.waitNoDialog();
+  await page.menu('Project', 'Design Properties…');
+  await page.waitDialog('Design Properties');
+  assert.deepEqual(await field(page, 'Toolchain:'), { options: ['xst'], value: 'xst', disabled: true });
+  await page.dialogButton('Cancel');
+  await page.waitNoDialog();
+});
+
+uiTest('Toolchain Settings in the browser edition: the Silinx toolchain alone, no programmer to choose nor ISE setting', E, async (page) => {
+  await makeProject(env, { name: 'TcWeb', template: 'blinky-fpga', board: 'basys2' });
+  await page.openProject('TcWeb');
+  // (the browser edition's api, as web/js/api-local.js answers)
+  await page.eval(async () => {
+    const { api } = await import('/js/api.js');
+    window.__tcApi = { standalone: api.standalone, toolchain: api.toolchain, githubSignedIn: api.githubSignedIn };
+    api.standalone = true;
+    api.githubSignedIn = async () => false;   // (the browser edition's, asked by the File menu while it is standalone)
+    api.toolchain = async () => ({ platform: 'browser', configPath: '(browser edition)', config: { mode: 'docker', legacy: { toolchain: 'silinx', programmer: { tool: '', cable: '' } } },
+      ise: { mode: 'silinx', available: true, reason: 'the Silinx toolchain, in the browser (no Xilinx tool)', help: 'This project synthesizes with XST, which needs Xilinx ISE 14.7.' },
+      open: { available: true, part: 'xc3s250ecp132-4', reason: 'in the browser' }, programmers: {}, helpers: {} });
+  });
+  try {
+    await open(page);
+    assert.deepEqual(await field(page, 'Toolchain:'), { options: ['silinx', 'xst'], value: 'silinx', disabled: false });
+    assert.equal(await field(page, 'Programmer tool:'), null);
+    assert.equal(await field(page, 'Xilinx ISE runs:'), null);
+    const text = await page.eval(() => document.querySelector('.dlg-overlay .dlg-body').innerText);
+    assert.match(text, /The browser edition runs the Silinx toolchain alone: Xilinx ISE, AMD Vivado and Intel Quartus Prime run in the Silinx application/);
+    assert.deepEqual(await page.eval(() => [...document.querySelectorAll('.dlg-overlay .tc-supported b')].map((x) => x.textContent)), ['Silinx toolchain:']);
+    await set(page, 'Toolchain:', 'xst');
+    assert.deepEqual(await page.eval(() => [document.querySelector('.dlg-overlay .msg b').textContent, document.querySelector('.dlg-overlay .msg-text div').textContent]),
+      ['Xilinx ISE 14.7: not available', 'This project synthesizes with XST, which needs Xilinx ISE 14.7.']);
+    await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
+    try {
+      assert.match(await page.eval(() => document.querySelector('.dlg-overlay .dlg-body').innerText), /A edição no navegador corre só a toolchain Silinx/);
+      assert.equal(await page.eval(() => document.querySelector('.dlg-overlay .msg b').textContent), 'Xilinx ISE 14.7: não disponível');
+    } finally { await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en')); }
+    await page.dialogButton('Cancel');
+    await page.waitNoDialog();
+  } finally {
+    await page.eval(async () => { const { api } = await import('/js/api.js'); Object.assign(api, window.__tcApi); });
+  }
+});

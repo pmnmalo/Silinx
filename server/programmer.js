@@ -199,26 +199,32 @@ export function toolPosition(tool, position) {
 }
 
 /**
- * Merge request options with board defaults and the global config.
- * Precedence: explicit request > board programmer defaults > config.programmer.
+ * Merge request options with the project's programmer, the board's defaults and the old global one.
+ * Precedence: explicit request > the project's (project.programmer, #6800) > board programmer defaults > config.legacy.programmer
+ * (the global one of before #6800, a project with none of its own's).
  */
-export function resolveOptions(req, cfg, boardId) {
+export function resolveOptions(req, cfg, boardId, own = req.own) {
   // a cable or a device the page names is a value of the tool's option, never an option of its own (#1236)
   for (const k of ['cable', 'device', 'fpgaBoard', 'ftdiSerial'])
     if (req[k] != null && req[k] !== '' && !VALUE.test(String(req[k]))) throw Object.assign(new Error(`invalid ${k} '${req[k]}'`), { status: 400 });
+  // (the project's too: its file may come from anyone)
+  if (own && (own.tool && !TOOLS.includes(own.tool) || own.cable && !VALUE.test(String(own.cable)))) throw Object.assign(new Error(`invalid programmer of the project: ${own.tool && !TOOLS.includes(own.tool) ? `tool '${own.tool}'` : `cable '${own.cable}'`}`), { status: 400 });
   const b = boardId ? findBoard(boardId) : null;
-  let tool = req.tool || (b?.programmer?.preferred) || cfg?.programmer?.tool || 'openFPGALoader';
+  const legacy = own ? null : cfg?.legacy?.programmer;
+  let tool = req.tool || own?.tool || (b?.programmer?.preferred) || legacy?.tool || 'openFPGALoader';
   // Board default not installed: fall back to another installed tool that can use the board's own USB.
-  if (!req.tool && b?.programmer?.tools && !toolAvailable(tool, cfg)) {
+  if (!req.tool && !own?.tool && b?.programmer?.tools && !toolAvailable(tool, cfg)) {
     const alt = Object.keys(b.programmer.tools).find(t => t !== tool && toolAvailable(t, cfg) && b.programmer.tools[t].onboard === true);
     if (alt) tool = alt;
   }
   if (!TOOLS.includes(tool)) throw Object.assign(new Error(`unknown programming tool '${tool}'`), { status: 400 });
   const bd = b?.programmer?.tools?.[tool] || {};
-  const sameTool = !req.tool || req.tool === (b?.programmer?.preferred);
+  const sameTool = (req.tool || own?.tool || b?.programmer?.preferred) === (b?.programmer?.preferred);
+  // (the project's cable: with its tool, or the board's default tool when it names none)
+  const ownCable = own?.cable && (!own.tool || own.tool === tool) ? own.cable : '';
   return {
     tool,
-    cable: req.cable || bd.cable || (cfg?.programmer?.tool === tool ? cfg.programmer.cable : '') || (tool === 'impact' ? 'auto' : ''),
+    cable: req.cable || ownCable || bd.cable || (legacy?.tool === tool ? legacy.cable : '') || (tool === 'impact' ? 'auto' : ''),
     device: req.device || bd.device || '',
     fpgaBoard: req.fpgaBoard || bd.board || '',
     ftdiSerial: req.ftdiSerial || '',

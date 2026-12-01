@@ -95,11 +95,11 @@ uiTest('New Project wizard: the synthesis tool, Silinx by default (no ISE), its 
   await page.fill('.dlg-overlay .wiz-main input[type=text]', 'SynthTool');
   await page.fill('.dlg-overlay .wiz-main select', 'blinky-fpga', { index: 0 });
   // (not asked by the wizard, #6143: the device's first, said by the summary)
-  assert.ok(!await page.eval(() => [...document.querySelectorAll('.dlg-overlay .wiz-main label')].some((x) => x.textContent === 'Synthesis Tool:')));
+  assert.ok(!await page.eval(() => [...document.querySelectorAll('.dlg-overlay .wiz-main label')].some((x) => x.textContent === 'Toolchain:')));
   await page.dialogButton('Next >');
   await page.waitFor(() => document.querySelector('.dlg-overlay .wiz-main h3')?.textContent === 'Project Summary');
   // (nor in the summary since #6176: the device's, Silinx, the project's below)
-  assert.doesNotMatch(await page.eval(() => document.querySelector('.dlg-overlay .wiz-main pre').textContent), /Synthesis Tool:|Simulator:/);
+  assert.doesNotMatch(await page.eval(() => document.querySelector('.dlg-overlay .wiz-main pre').textContent), /Toolchain:|Simulator:/);
   await page.dialogButton('Finish');
   await page.waitNoDialog();
   await page.waitFor(() => window.Silinx.project?.name === 'SynthTool', [], { what: 'project open' });
@@ -112,12 +112,12 @@ uiTest('New Project wizard: the synthesis tool, Silinx by default (no ISE), its 
   await page.menu('Project', 'Design Properties…');
   await page.waitDialog('Design Properties');
   const tool = await page.eval(() => {
-    const sel = [...document.querySelectorAll('.dlg-overlay label')].find((x) => x.textContent === 'Synthesis Tool:').nextElementSibling;
+    const sel = [...document.querySelectorAll('.dlg-overlay label')].find((x) => x.textContent === 'Toolchain:').nextElementSibling;
     return { value: sel.value, options: [...sel.options].map((o) => o.textContent) };
   });
   assert.deepEqual(tool, { value: 'silinx', options: ['Silinx (VHDL/Verilog; no ISE needed)', 'XST (VHDL/Verilog; Xilinx ISE)'] });
   await page.eval(() => {
-    const l = [...document.querySelectorAll('.dlg-overlay label')].find((x) => x.textContent === 'Synthesis Tool:');
+    const l = [...document.querySelectorAll('.dlg-overlay label')].find((x) => x.textContent === 'Toolchain:');
     l.nextElementSibling.value = 'xst'; l.nextElementSibling.dispatchEvent(new Event('change'));
   });
   await page.dialogButton('OK');

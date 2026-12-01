@@ -60,6 +60,29 @@ async function runPsProgram(name, { node, tool, position, connected }, signal) {
   return { text: [head, ...lines].join('\n'), isError: !ok, data: { ok, lines, ...(job.result || {}) } };
 }
 
+const TOOLCHAIN_NAMES = { silinx: 'the Silinx toolchain', xst: 'Xilinx ISE 14.7', vivado: 'AMD Vivado', quartus: 'Intel Quartus Prime' };
+
+// a project's device's toolchains (#6800: Toolchain Settings' This project): the ones offered, its own and whether it runs
+// (the Silinx toolchain's by the device's status, the others' by this computer's), its programmer and the ones it may have
+async function projectToolchainInfo(name, pj, t, F, D, st) {
+  const K = await import('../core/project-kind.js');
+  if (!pj.device?.part || K.isDesignOnly(pj) || K.isSystemProject(pj)) throw toolError(`the project '${name}' has no FPGA of its own: no toolchain`);
+  const offered = F.toolchainsFor(pj.device);
+  const toolchain = F.projectToolchain(pj, { legacy: t.config?.legacy?.toolchain });
+  const open = toolchain === 'silinx' ? (await import('./open-flow.js')).openStatus(pj.device) : null;
+  const run = open ? st.clean({ available: open.available, reason: open.reason }) : { xst: st.iseRun, vivado: st.vivado, quartus: st.quartus }[toolchain];
+  const board = pj.board ? D.resolveBoard(pj.board)?.board || null : null;
+  return { name, device: pj.device.part, toolchains: offered.locked ? [offered.only || offered.ids[0]] : offered.ids, toolchain, own: !!pj.synthTool,
+    available: !!run?.available, reason: run?.reason || '', programmer: { tool: pj.programmer?.tool || null, cable: pj.programmer?.cable || null }, programmers: F.programmersFor(board, pj.device) };
+}
+
+function toolchainLines(supported, own) {
+  const lines = Object.entries(supported).filter(([, f]) => f.length).map(([id, f]) => `${TOOLCHAIN_NAMES[id]} implements: ${f.join(', ')}.`);
+  if (own) lines.push(`${own.name} (${own.device}): toolchain ${TOOLCHAIN_NAMES[own.toolchain]}${own.own ? '' : ' (none of its own: the one it built with before)'}, ${own.available ? 'available' : 'not available'}${own.reason ? `: ${own.reason}` : ''}; offered: ${own.toolchains.map(id => TOOLCHAIN_NAMES[id]).join(', ')}.`,
+    `${own.name}: programmer ${own.programmer.tool || 'the board\'s default'}${own.programmer.cable ? `, cable ${own.programmer.cable}` : ''} (${own.programmers.join(', ') || 'none'}).`);
+  return lines;
+}
+
 export const BOARD_TOOLS = [
   {
     name: 'program_board', title: 'Program the board',
@@ -155,10 +178,11 @@ export const BOARD_TOOLS = [
   },
   {
     name: 'toolchain_info', title: 'What Toolchain Settings found',
-    description: 'Toolchain Settings\' state, read only: the ISE mode (silinx: the Silinx toolchain, no ISE; local, docker, ssh), whether ISE 14.7, Vivado, arduino-cli, XC16, arm-none-eabi-gcc and OpenOCD can run, and why not. No host, user or path is shown; the settings are changed only in the interface (Toolchain Settings, the gear in the toolbar): this computer\'s.',
-    inputSchema: { type: 'object', properties: {}, additionalProperties: false },
+    description: 'Toolchain Settings\' state, read only: the ISE mode (silinx: the Silinx toolchain, no ISE; local, docker, ssh), whether ISE 14.7, Vivado, arduino-cli, XC16, arm-none-eabi-gcc and OpenOCD can run, and why not; the families each toolchain implements; with project, its device\'s toolchains, its own and whether it runs, its programmer (#6800: set_design_properties toolchain, set_process_properties programmer_tool). No host, user or path is shown; how ISE runs is changed only in the interface (Toolchain Settings, the gear in the toolbar): this computer\'s.',
+    inputSchema: { type: 'object', properties: { project: { ...PROJECT, description: 'A project: its device\'s toolchains and programmer.' } }, additionalProperties: false },
     annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
-    async run() {
+    async run({ project } = {}) {
+      const pj = project ? await readProject(project) : null;
       const { detectToolchain } = await import('./toolchain.js');
       const t = await detectToolchain(), redact = await redactor();
       const clean = st => ({ mode: st?.mode ?? null, available: !!st?.available,
@@ -182,6 +206,11 @@ export const BOARD_TOOLS = [
       const o = await (await import('./zynq-ps-run.js')).detectOpenocd();
       const openocd = { available: o.available, version: o.version, reason: said(o.reason) };
       const armGcc = { available: g.available, via: g.via, version: g.version, reason: said(g.reason), local: said(g.local.reason), remote: said(g.remote.reason) };
+      // (#6800: how ISE runs, the families each toolchain implements, the project's device's toolchains and programmer)
+      const iseRun = clean(t.iseRun);
+      const F = await import('../core/family-profile.js'), D = await import('./devices.js');
+      const supported = F.supportedFamilies({ families: D.FAMILIES, parts: D.PARTS });
+      const own = pj ? await projectToolchainInfo(project, pj, t, F, D, { clean, quartus: clean(t.quartus), vivado, iseRun }) : null;
       return { text: [`ISE: mode ${ise.mode}, ${ise.available ? 'available' : 'not available'}: ${ise.reason}.`,
         `AMD Vivado: ${vivado.available ? 'available' : 'not available'}${vivado.reason ? `: ${vivado.reason}` : ''}.`,
         `Arduino (Build): ${arduino.available ? 'available' : 'not available'}: ${arduino.reason}.`,
@@ -189,7 +218,8 @@ export const BOARD_TOOLS = [
         `XC16${xc16.version ? ` ${xc16.version}` : ''} (a PIC24's Build): ${xc16.available ? `available, ${WHERE[xc16.via]}` : 'not available'}: ${xc16.reason}.`,
         `PIC24 assembly (Build of a .s / .asm): available: silinx-pic24's assembler, built in.`,
         `arm-none-eabi-gcc${armGcc.version ? ` ${armGcc.version}` : ''} (a Zynq's Compile PS Program): ${armGcc.available ? `available, ${WHERE[armGcc.via]}` : 'not available'}: ${armGcc.reason}.`,
-        `OpenOCD${openocd.version ? ` ${openocd.version}` : ''} (a Zynq's Run PS Program): ${openocd.available ? 'available' : 'not available'}: ${openocd.reason}.`].join('\n'), data: { ise, vivado, arduino, avrAsm, xc16, pic24Asm: { available: true, builtin: true }, armGcc, openocd } };
+        `OpenOCD${openocd.version ? ` ${openocd.version}` : ''} (a Zynq's Run PS Program): ${openocd.available ? 'available' : 'not available'}: ${openocd.reason}.`,
+        ...toolchainLines(supported, own)].join('\n'), data: { ise, vivado, arduino, avrAsm, xc16, pic24Asm: { available: true, builtin: true }, armGcc, openocd, iseRun, supported, ...(own ? { project: own } : {}) } };
     },
   },
   {

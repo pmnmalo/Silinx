@@ -21,6 +21,16 @@ export const noFlowWarning = device => (experimentalDevice(device) && !vivadoDev
  *  toolchain's too, on trial. */
 const QUARTUS_TOOLS = [['quartus', 'Quartus (VHDL/Verilog; Intel Quartus Prime Lite)'], ['silinx', 'Silinx (VHDL/Verilog; no Quartus needed; on trial)']];
 const VIVADO_TOOLS = [['vivado', 'Vivado (VHDL/Verilog; AMD Vivado 2025.2)'], ['silinx', 'Silinx (VHDL/Verilog; no Vivado needed; on trial)']];
+/** The synthesis tools of the other families (Silinx: the Silinx toolchain's whole flow, no ISE; XST: Xilinx ISE). */
+export const SYNTH_TOOLS = [['silinx', 'Silinx (VHDL/Verilog; no ISE needed)'], ['xst', 'XST (VHDL/Verilog; Xilinx ISE)']];
+
+/** A device's toolchains (core/family-profile.js toolchainsFor, #6800) with their labels: { kind, ids, locked, only, options }
+ *  (Design Properties' Toolchain and Toolchain Settings' This project say the same). */
+export function toolchainOptions(device) {
+  const t = toolchainsFor(device, { standalone: api.standalone });
+  const labels = { quartus: QUARTUS_TOOLS, vivado: VIVADO_TOOLS }[t.kind] || SYNTH_TOOLS;
+  return { ...t, options: t.ids.map(id => labels.find(o => o[0] === id)) };
+}
 
 // Cascading Family -> Device -> Package -> Speed selectors over the device database.
 export function devicePicker(db, device) {
@@ -74,9 +84,9 @@ export function devicePicker(db, device) {
       };
       (fitSynth = () => {
         // (the device's toolchains, core/family-profile.js toolchainsFor, #6800)
-        const t = toolchainsFor({ part: partSel.value }, { standalone: api.standalone });
-        const labels = { quartus: QUARTUS_TOOLS, vivado: VIVADO_TOOLS }[t.kind];
-        fill(labels ? t.ids.map(id => labels.find(o => o[0] === id)) : own);
+        // (XST alone for a family of ISE's the Silinx toolchain does not implement)
+        const t = toolchainOptions({ part: partSel.value });
+        fill(t.kind === 'ise' && t.ids.length === 2 ? own : t.options);
         if (t.only) sel.value = t.only;
         sel.disabled = t.locked;
       })();
