@@ -27,7 +27,7 @@ export const MAX_ZOOM = 1.5, MIN_ZOOM = 0.3;
 // web/js/emulator-touch.js; the pane scrolls down)
 export const PHONE_MIN_ZOOM = 0.3;
 // (a zoom of the user's own, #6816: Zoom In and Zoom Out by these steps, within these bounds)
-export const USER_ZOOM = { min: 0.3, max: 3, step: 1.25 };
+const USER_ZOOM = { min: 0.3, max: 3, step: 1.25 };
 
 /** The user's zoom after Zoom In (dir 1) or Zoom Out (-1) from `z`: a step, to the hundredth, within USER_ZOOM. */
 export function zoomStep(z, dir) {
