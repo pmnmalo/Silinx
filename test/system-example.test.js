@@ -14,7 +14,7 @@ import { ROOT } from './examples-lib.mjs';
 import { avrAssemble, intelHex } from './avr-asm.mjs';
 import { createRefusal, boardRefusal, asSystemProject, isSystemProject, SYSTEM_EXAMPLES } from '../core/project-kind.js';
 import { newProjectJson } from '../core/project-defaults.js';
-import { newSystemFile, readSystem, BENCH_ONLY_EDIT } from '../core/system-doc.js';
+import { newSystemFile, readSystem } from '../core/system-doc.js';
 import { benchLinks } from '../core/circuit-cables.js';
 import { normalizeCircuit } from '../core/circuit.js';
 import { exampleSystemText } from './example-system.mjs';
@@ -111,9 +111,7 @@ test('#5214 spi-avr: its firmware spi.asm assembled; made with the MCP server, i
   assert.deepEqual(s.data.spi.map((x) => x.transfers.map((t) => [t.mosi, t.miso])), [[[0, 0], [1, 1], [2, 2]]]);
   assert.deepEqual([s.data.warnings, s.data.errors], [[], []]);
   // edited as the editor: the FPGA's SPI removed and added back (its board's pins), the bench's cable spi on it again
-  // (#6328); a bench-only project's System its bench's, edit_system refused (#6477: its parts' properties, edit_circuit)
-  const r = await call('edit_system', { project: 'sa', file: 'bench/bench.circ.json', edits: [{ action: 'remove_interface', node: 'fpga', interface: 'bus' }] });
-  assert.deepEqual([r.isError, r.text], [true, `edit_system: bench/bench.circ.json: ${BENCH_ONLY_EDIT}`]);
+  // (#6328); a bench-only project's System its bench's (#6477: its parts' properties, edit_circuit)
   await ok('edit_circuit', { project: 'sa', path: 'bench/bench.circ.json', operations: [{ op: 'set', id: 'F1', interfaces: [] },
     { op: 'set', id: 'F1', interfaces: [{ kind: 'spi', name: 'bus', sck: 'JA1', mosi: 'JA2', miso: 'JA3', ss: 'JA4' }] }] });
   const sys = readSystem(fs.readFileSync(path.join(tmp, 'ws', 'sa', 'bench', 'bench.circ.json'), 'utf8'), { path: 'bench/bench.circ.json' }).system;

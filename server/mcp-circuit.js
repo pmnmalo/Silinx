@@ -23,7 +23,7 @@ async function boardNode(m, sys, partId, bench = null, profile = null) {
     import('../core/system-edit.js'), import('../core/project-profile.js')]);
   const r = placeBoard(m, sys, partId, { defOf: partDef, addNode, freeId, bench });
   if (!r || r.error) return r;
-  // (a node kind its project's profile does not allow refused, as edit_system's, #5910, #6477: an Embedded / SoC's Terminal)
+  // (a node kind its project's profile does not allow refused, as the System editor's was, #5910, #6477: an Embedded / SoC's Terminal)
   const why = profile && nodeKindRefusal(profile, r.system.nodes.find((n) => n.id === r.id)?.kind);
   if (why) return { error: why };
   const p = r.model.parts.find((x) => x.id === partId);
@@ -175,6 +175,9 @@ export const CIRCUIT_TOOLS = [
       // (a bench-only project's, #6477: a board's label its node's id, renamed with its folder; a board deleted, its node)
       const benchOnly = bench && S.file === rel && !D.isSystemFile(S.file), renames = [];
       for (const [k, op] of operations.entries()) {
+        // (a bench-only project's System its bench's as edited so far: an interface added or a node renamed by an operation
+        // before, a cable's end, #6590)
+        if (benchOnly && k) sys = D.readSystem(JSON.stringify(m), { path: rel, project: name }).system ?? sys;
         const had = new Set(m.parts.map((p) => p.id));
         const part = benchOnly && op?.op === 'set' && 'label' in op ? m.parts.find((p) => p.id.toLowerCase() === String(op.id).toLowerCase()) : null;
         if (part && D.partNodeKind(part, (await import('../core/circuit-parts.js')).partDef(part.type))) {
@@ -212,6 +215,11 @@ export const CIRCUIT_TOOLS = [
         try { lines.push(...await (await import('./system-folders.js')).applyNodeFolders(name, plan, { deleteFolders })); } catch (e) { throw toolError(`${e.message} (the bench not written)`); }
       }
       await P.writeFile(name, rel, JSON.stringify(m, null, 2));
+      // (a Zynq node's PS program named and not in the project: its starter, as the bench's save writes it, #6674, #6590)
+      if (bench) {
+        const now = benchOnly ? D.readSystem(JSON.stringify(m), { path: rel }).system : sys;
+        for (const w of (await import('../core/zynq-ps.js')).psWrites(now, await P.fileTree(name))) { await P.writeFile(name, w.path, w.text); lines.push(`${w.path}: the PS's starter program written`); }
+      }
       const { syncDrawing } = await import('./drawing-sync.js');
       const sync = await syncDrawing(P, name, rel);
       const { checkDrawing } = await import('./mcp-check.js');

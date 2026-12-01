@@ -3,15 +3,16 @@
 // its System its bench's (core/system-doc.js readSystem of a bench, systemFileOf). The System examples made bench-only (their
 // System documents moved onto their bench, #6477; the reference their System as a document again) check, simulate and show their nodes as
 // they do from their System document (the reference): project_info's nodes, check_system's wires, errors and warnings,
-// simulate's traffic, errors and warnings. Their System is not edited as a document: edit_system refuses the bench.
+// simulate's traffic, errors and warnings. Their System is not edited as a document: edit_system is gone (#6590).
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { scratchEnv } from './server-helpers.js';
 import { exampleSystemText } from './example-system.mjs';
+import { EDIT_SYSTEM_GONE } from '../server/mcp-system.js';
 import { setBuildChannel } from '../core/build-channel.js';
-import { readSystem, BENCH_PATH, BENCH_ONLY_EDIT, systemFileOf, isSystemSource, benchPartDef } from '../core/system-doc.js';
+import { readSystem, BENCH_PATH, systemFileOf, isSystemSource, benchPartDef } from '../core/system-doc.js';
 import { BOARD_PARTS } from '../core/circuit-boards.js';
 
 let tmp;
@@ -75,9 +76,9 @@ for (const [example, ns] of [['uart-avr', 30e6], ['spi-avr', 30e6], ['uart-fpga-
     const run = await ok('simulate', { project: name, time_ns: ns });
     assert.deepEqual([trafficOf(run.data), run.data.errors, run.data.warnings], [trafficOf(run0.data), run0.data.errors, run0.data.warnings]);
     assert.ok(trafficOf(run.data).length, 'its links carried something');
-    // (its System not edited as a document: its bench's parts are)
+    // (its System not edited as a document: its bench's parts are; edit_system gone, #6590)
     const no = await call('edit_system', { project: name, file: BENCH_PATH, edits: [{ action: 'remove_link', link: 'x' }] });
-    assert.deepEqual([no.error, no.text], [true, `edit_system: ${BENCH_PATH}: ${BENCH_ONLY_EDIT}`]);
+    assert.deepEqual([no.error, no.text], [true, `edit_system: ${EDIT_SYSTEM_GONE}`]);
   });
 }
 

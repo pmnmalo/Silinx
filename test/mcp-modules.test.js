@@ -74,7 +74,7 @@ test('the tools: those of the areas, the ones of before the split in their order
   assert.deepEqual(names(NOTATION_TOOLS), ['set_notation', 'set_schematic_symbols']);   // (the Boolean notation, #3915; the gates' standard, #4113)
   assert.deepEqual(names(CHECK_TOOLS), ['check_drawing']);
   assert.deepEqual(names(SET_TOOLS), ['tool_sets']);   // (the tool sets, #5520)
-  assert.deepEqual(names(SYSTEM_TOOLS), ['edit_system', 'check_system']);
+  assert.deepEqual(names(SYSTEM_TOOLS), ['edit_system', 'check_system']);   // (edit_system gone, its call an error; check_system deprecated, #6590)
   assert.deepEqual(names(FSM_TOOLS), ['set_fsm', 'edit_fsm']);
   assert.deepEqual(Object.keys(FSM_TOOLS[0].actions), ['outputs', 'look', 'condition', 'encoding']);   // (a state's or a transition's outputs, #3814; its look, #3883; a transition's condition, #4489; the encoding, #4908)
   assert.deepEqual(names(CIRCUIT_TOOLS), ['circuit_parts', 'edit_circuit']);   // (a digital circuit's parts and edits, #3897)
@@ -122,7 +122,7 @@ test('the tools: those of the areas, the ones of before the split in their order
 });
 
 test('the processes: run_process\'s choices, and a report for each of the two toolchains', () => {
-  assert.deepEqual(PROCESS_TOOLS.find(t => t.name === 'run_process').inputSchema.properties.process.enum, [...Object.keys(PROCESSES), 'firmware', 'ps', 'build']);   // (firmware: an Arduino node's, #5503; ps: a Zynq's PS program, #4687; build: a System's, #5489)
+  assert.deepEqual(PROCESS_TOOLS.find(t => t.name === 'run_process').inputSchema.properties.process.enum, [...Object.keys(PROCESSES), 'firmware', 'ps', 'build', 'add_bench']);   // (firmware: an Arduino node's, #5503; ps: a Zynq's PS program, #4687; build: a System's, #5489; add_bench: a processor board's bench, #6590)
   assert.deepEqual(PROCESSES.implement, ['synth', 'translate', 'map', 'par']);
   // (#4751: the interface's tree's, core/tool-descriptors.js processSteps: as they were written here before)
   assert.deepEqual(PROCESSES, { synthesize: ['synth'], implement: ['synth', 'translate', 'map', 'par'], bitstream: ['synth', 'translate', 'map', 'par', 'bitgen'],

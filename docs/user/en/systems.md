@@ -140,7 +140,7 @@ clock, the Arduino's firmware run by avr8js at 16 MHz, everything in a Web Worke
   steps; **Run** goes on in real time. Its call stack holds what was called since Pause.
 
 The nodes' warnings (an AVR's byte lost, a framing error) are in the console. The AI assistant does the same with the
-MCP server's `edit_system`, `check_drawing` on the bench and `simulate` (a System project's System; its waves written to
+MCP server's `edit_circuit` and `check_drawing` on the bench and `simulate` (a System project's System; its waves written to
 `build/<name>.vcd`).
 
 ## Try it a routine

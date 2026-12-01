@@ -235,12 +235,26 @@ async function waitFor(job, proc, { timeoutS, signal, progress }) {
 // run_process's bounds (#3408): how long it waits (then the process is stopped), the lines of the log returned
 const PROCESS_LIMITS = Object.freeze({ timeoutS: 7200, logLines: 1000 });
 
+// a processor board's Board project's bench made (#6590: edit_system's add_bench of before, #5898, #6322, #6466), as its
+// row's Add Bench (server/mcp-processor.js addShieldTo), then checked: run_process add_bench's result
+async function addBench(name, { toolchain, node }) {
+  if (toolchain !== undefined || node !== undefined) throw toolError(`${toolchain !== undefined ? 'toolchain' : 'node'}: add_bench makes a processor board's bench (no toolchain, no node)`);
+  await readProject(name);
+  const { systemFileOf } = await import('../core/system-doc.js');
+  const file = systemFileOf(await P.fileTree(name));
+  if (!file) throw toolError(`add_bench: the project '${name}' is not a processor board's Board project`);
+  const said = await (await import('./mcp-processor.js')).addShieldTo(name, file);
+  const { lines, errors, warnings } = await (await import('./mcp-system.js')).systemCheck(name, systemFileOf(await P.fileTree(name)));
+  return { text: [said, ...lines].join('\n'), data: { project: name, process: 'add_bench', ok: !errors.length, errors, warnings }, isError: false,
+    untrusted: 'the System\'s names and its problems, which quote them' };
+}
+
 export const PROCESS_TOOLS = [
   {
     name: 'run_process', title: 'Run a process',
-    description: 'Run a process and wait: synthesize, implement, bitstream (Generate Programming File), timing, power, pins (Back-annotate Pin Locations), post_synthesis_model / post_translate_model / post_map_model / post_par_model (then simulate with model); firmware: a processor\'s Build (its .hex; a .py checked); ps: a Zynq PS\'s C (arm-none-eabi-gcc); build: a System\'s out-of-date nodes, by its plan. The Silinx toolchain by default; toolchain ise (Xilinx ISE, when configured) or vivado (AMD Vivado, 7-series; no simulation models; the Artix-7 and Zynq-7000 logic also silinx, on trial). Returns the errors, the warnings (with files and lines) and the log\'s end.',
+    description: 'Run a process and wait: synthesize, implement, bitstream (Generate Programming File), timing, power, pins (Back-annotate Pin Locations), post_synthesis_model / post_translate_model / post_map_model / post_par_model (then simulate with model); firmware: a processor\'s Build (its .hex; a .py checked); ps: a Zynq PS\'s C (arm-none-eabi-gcc); build: a System\'s out-of-date nodes, by its plan; add_bench: a processor board\'s bench. The Silinx toolchain by default; toolchain ise (Xilinx ISE, when configured) or vivado (AMD Vivado, 7-series; no simulation models; the Artix-7 and Zynq-7000 logic also silinx, on trial). Returns the errors, the warnings (with files and lines) and the log\'s end.',
     inputSchema: { type: 'object', properties: {
-      project: PROJECT, process: { type: 'string', enum: [...Object.keys(PROCESSES), 'firmware', 'ps', 'build'], description: 'The process.' },
+      project: PROJECT, process: { type: 'string', enum: [...Object.keys(PROCESSES), 'firmware', 'ps', 'build', 'add_bench'], description: 'The process.' },
       toolchain: { type: 'string', enum: ['silinx', 'ise', 'vivado', 'quartus'], description: 'The toolchain (default: the project\'s synthesis tool, else Toolchain Settings).' },
       node: STR('A System node\'s id (* all): an FPGA\'s; firmware: a processor\'s (* every Arduino and PIC24); ps: a Zynq\'s; build: any.'),
       log_lines: { type: 'integer', description: `The lines of the end of the log returned (default 40; from 1 to ${PROCESS_LIMITS.logLines}).` },
@@ -250,6 +264,7 @@ export const PROCESS_TOOLS = [
     async run({ project: name, process: proc, toolchain, node, log_lines: logLines = 40, timeout_s: timeoutS = 1800 }, { signal, progress } = {}) {
       if (!Number.isInteger(logLines) || logLines < 1 || logLines > PROCESS_LIMITS.logLines) throw toolError(`log_lines: from 1 to ${PROCESS_LIMITS.logLines}`);
       if (!Number.isInteger(timeoutS) || timeoutS < 1 || timeoutS > PROCESS_LIMITS.timeoutS) throw toolError(`timeout_s: from 1 to ${PROCESS_LIMITS.timeoutS} s`);
+      if (proc === 'add_bench') return addBench(name, { toolchain, node });
       const { top, lines, errors, warnings, locations, paths, ok, toolchain: tc } = await runProcess(name, proc, { toolchain, node, timeoutS, signal, progress });
       // (a project shared live: its followers see the run, #4002)
       await (await import('./mcp-collab.js')).sharedRun(name, { steps: PROCESSES[proc] || [proc], ok, warnings, lines }).catch(() => {});

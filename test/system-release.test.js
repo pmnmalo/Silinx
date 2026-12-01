@@ -1,13 +1,14 @@
 // Systems off in a release until it is stable (#5202, core/build-channel.js): one switch, by the build's channel. In
 // 'release': New Project's kind and the System example refused with one message (the server's and the browser
 // edition's stores, the MCP server's new_project and new_project_from_example), the example not offered (/templates,
-// list_examples), the MCP's System tools (edit_system, check_system, simulate of a System) refused; in 'dev' as before.
+// list_examples), the MCP's System tools (check_system, simulate of a System) refused (edit_system gone, #6590); in 'dev' as before.
 // The channel: the environment's (SILINX_CHANNEL; the tests' 'dev'), else the build's (scripts/build-info.mjs); the
 // local server's page told by /build-channel.js.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { scratchEnv, startApp } from './server-helpers.js';
+import { EDIT_SYSTEM_GONE } from '../server/mcp-system.js';
 import { unlabelled } from './mcp-label.js';
 import { buildChannel, setBuildChannel, systemsOn, channelFromEnv, SYSTEMS_IN_RELEASE, SYSTEMS_OFF } from '../core/build-channel.js';
 import { createRefusal, offeredExamples, SYSTEM_EXAMPLES } from '../core/project-kind.js';
@@ -74,7 +75,7 @@ test('#5202 the local server in a release: /templates without the System example
   } finally { setBuildChannel('dev'); }
 });
 
-test('#5202 the MCP server in a release: new_project kind system, the System example, edit_system, check_system, simulate of a System refused; as before in the development build', async () => {
+test('#5202 the MCP server in a release: new_project kind system, the System example, check_system, simulate of a System refused (edit_system gone); as before in the development build', async () => {
   const made = await call('new_project_from_example', { name: 'ua', example: 'uart-avr' });
   assert.equal(made.isError, false, made.text);
   setBuildChannel('release');
@@ -83,8 +84,9 @@ test('#5202 the MCP server in a release: new_project kind system, the System exa
     await refused('new_project', { name: 'c1', profile: 'system' });
     await refused('new_project_from_example', { name: 'c2', example: 'uart-avr' });
     await refused('check_drawing', { project: 'ua', file: 'bench/bench.circ.json' });
-    // (its bench too: the release's refusal said first, #6477)
-    await refused('edit_system', { project: 'ua', file: 'bench/bench.circ.json', edits: [{ action: 'remove_link', link: 'serial' }] });
+    // (edit_system gone, #6590: its error, in a release too)
+    const gone = await call('edit_system', { project: 'ua', file: 'bench/bench.circ.json', edits: [{ action: 'remove_link', link: 'serial' }] });
+    assert.deepEqual([gone.isError, gone.text], [true, `edit_system: ${EDIT_SYSTEM_GONE}`]);
     await refused('simulate', { project: 'ua' });
     await refused('simulate', { project: 'ua', top: 'bench/bench.circ.json' });
     const ex = await call('list_examples');

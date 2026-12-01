@@ -299,7 +299,7 @@ A Raspberry Pi Pico (`board: 'pico'`, #5494, `core/system-sim-rp2040.js`) is a m
 
 #### CircuitPython (#5697)
 
-A Pico's **firmware** (`runtime`, its Properties' Firmware, MCP `edit_system`'s field) is MicroPython (the default, not
+A Pico's **firmware** (`runtime`, its Properties' Firmware, MCP `edit_circuit`'s `set` of its part) is MicroPython (the default, not
 written) or `circuitpython`: Adafruit's CircuitPython (10.3.2, MIT), pinned and downloaded as MicroPython's is (its
 `.uf2` in `RP2040_FILES`; both followed by the Pins workflow, `PINNED`: their tags and SHA-256).
 
@@ -499,7 +499,7 @@ board, device, top module and constraints) and no link. The MCP's `project_info`
   paths, the traversals refused, what mixes in a node: VHDL with Verilog, C with C++ and assembly).
 - **A node is a folder** (#5488, the document's version 2): its files (an FPGA node's modules, a microcontroller's
   firmware, a circuit) in `<id>/`, the System document at the project's root; the edits refuse a firmware or a circuit
-  outside its node's folder. A node renamed renames its folder (the MCP's `edit_system` and `edit_circuit`, its files' entries and the drawings'
+  outside its node's folder. A node renamed renames its folder (the MCP's `edit_circuit`, its files' entries and the drawings'
   links following; on the bench's Properties, #6683); a node removed asks whether its folder
   goes (to the workspace's `.trash`; the MCP's `delete_folders`), else it is kept. A folder is a path's, in every store
   (git's and a zip's too): a new node has none until its first file. An FPGA node is built from its folder alone
@@ -609,7 +609,7 @@ are:
   date.
 - A System document of before, with its FPGA nodes' `pins` in it, has them moved into the files when its project opens.
   The console says so: `bench/bench.circ.json: fpga: its pins written to its constraints file fpga/uart.ucf (…)`.
-- The MCP's `edit_system` with a node's `pins` sets them in its file, and says so. `check_constraints` with a node's file
+- The MCP's `edit_system` with a node's `pins` set them in its file, and said so (gone, #6590: #6700). `check_constraints` with a node's file
   checks it against that node's module and board.
 
 **A register map** is the advanced interface. The student declares the registers once: name, address, width,
@@ -650,7 +650,7 @@ A register the module has no port for, or the wrong direction or width, is said.
 simulated against stand-ins of the PS7. Vivado's build with the real PS7 is #5985.
 
 A Zynq node uses the top when it has a **PS–PL register map** (#4688, part 2b, `core/zynq-ps-map.js`). Its `psMap` is
-an AXI4-Lite `.regs.json` of its folder, chosen in the node's Properties (the MCP's `edit_system` `change_node`
+an AXI4-Lite `.regs.json` of its folder, chosen in the node's Properties (the MCP's `edit_circuit` `set` of its part
 `psMap`). The System's Check refuses it on a board with no PS, out of the node's folder, missing, or on another bus.
 The node's Implement (`server/system-implement.js`) writes the top, `<module>_zynq`, into its build folder
 (`build/nodes/<id>/<id>/`, never the project) for the Silinx toolchain (no fixed IO), and builds that in place of the
@@ -691,7 +691,7 @@ assembled as it is in the editor and the routine called on the emulated CPU as a
 address a branch to itself past the program; an AVR's stack at the RAM's end, a PIC24's at 0x7000), run until it returns
 there or for 1 000 000 cycles: its cycles (the RET's or RETURN's in), the registers it changed, its flags, the data
 memory it changed (its stack's left out; by its `.dseg` / `.bss` label), the board's pins it changed. The MCP's
-`try_routine` (the `system` set) does the same.
+`try_routine` (the `verify` set; the `system` set before #6590) does the same.
 
 **Try it a C function of an Arduino's sketch** (#6592, #6541's phase 3b, `core/try-c.js`, `core/try-c-build.js`): the
 editor of a sketch's `.ino`, `.c` or `.cpp` offers its file's functions of scalar parameters and result, their arguments
@@ -870,7 +870,7 @@ a refusal is said in the console. The MCP's `edit_circuit` does the same with it
 A Zynq board's PS clocks (CPU clock and FCLK0, in MHz) and a board's USB id and serial number are in its Properties too
 (#6675), as the System editor's side panel had them, with its checks; the MCP's `edit_circuit` sets them with its `set`.
 **A circuit as a System's node** (#5215, `core/system-circuit.js`, `core/system-sim-circuit.js`): a node of kind
-`circuit` names a `.circ.json` of the project (its bench, the Parts panel's boards on it; the MCP's `edit_system`). It has no interfaces: its boards are the System's nodes their labels name (an Uno labelled `uno` is the
+`circuit` names a `.circ.json` of the project (its bench, the Parts panel's boards on it; the MCP's `edit_circuit`). It has no interfaces: its boards are the System's nodes their labels name (an Uno labelled `uno` is the
 node uno; no label, its id), and each board pin the circuit wires to something is a link. A microcontroller's pin (an
 Arduino's, an ESP32's, a Pico's, #5898) goes both ways (the AVR's pin is an input or an output as its program says; an input with its pull-up drives the circuit weakly);
 an FPGA board's pin is the port of the node's module on that package pin, its direction the port's (an inout port is
@@ -903,7 +903,7 @@ project's bench's first view; a Board project's bench and any other circuit open
 (`bench/bench.circ.json`, `core/system-doc.js` `readSystem` of a bench, `systemFileOf`): each board part a node, its
 settings its part's properties, a Terminal and an MQTT broker their nodes, the bench's cables its links. Its Design pane,
 Check Bench, Simulate and Emulate Bench, its build and `project_info`, `check_drawing` and `simulate` read it as they read
-a System document, its System named after the project. Its System is not edited as a document: `edit_system` refuses it
+a System document, its System named after the project. Its System is not edited as a document (`edit_system`, which did, is gone, #6590)
 (its nodes are its parts, edited in the Circuit editor and by `edit_circuit`).
 Every System project is one since #6477: New Project's System makes a bench and no System document, and an older
 project's System document is moved onto its bench when the project opens (`core/bench-migrate.js` `migrateToBench`,
@@ -918,8 +918,7 @@ console saying in one line why it is not a bench (`web/js/system-doc-note.js`: t
 **A processor board's shield** (#5898, `core/processor-shield.js`): a Board project of an Arduino, a Pico or an ESP32
 alone (#5756) may have one circuit around its board, its shield: the circuit node `shield` of its System, its circuit
 `shield/shield.circ.json`, whose board part is the project's board labelled with its node's id (the board's row's Add
-Bench, #6466, Create Assembly and Add Shield before, #6322; the MCP's `edit_system` `add_bench`, `add_assembly` and
-`add_shield` its deprecated names: a half breadboard,
+Bench, #6466, Create Assembly and Add Shield before, #6322; the MCP's `run_process` `add_bench`, #6590, `edit_system`'s `add_bench` before: a half breadboard,
 its supply and the board below it). A new Board project opens on its bench, its board alone on it (`bench/bench.circ.json`,
 #6494): Add Bench completes that bench, its half breadboard and supply around the board, the board's part and its
 settings kept (#6539). The project stays a Board project, its System its storage: none of its rows offers
@@ -964,8 +963,8 @@ document's `links` empty. A bench is a node of its boards: it is not run on its 
 a row in the Simulation and Emulation Properties' nodes: core/system-alone.js `runnableNodes`), it runs with its boards,
 and a bench holding boards alone (no wire) is left out of the run (core/circuit-cables.js `withoutBareBenches`).
 `check_drawing` describes the cables among the links, and a selected cable's Properties draw its wiring pin by pin
-(#6657). A node renamed (the MCP's `edit_system`
-`change_node`) renames its board's label and its cables' ends on its bench (core/circuit-cables.js `renamedInBench`,
+(#6657). A node renamed (the MCP's `edit_circuit`
+`set` of its part's `label`) renames its board's label and its cables' ends on its bench (core/circuit-cables.js `renamedInBench`,
 said: `bench/bench.circ.json: its boards and cables follow uno → avr`); a node that is a board of a bench is not removed
 in the System (`avr is a board of the bench bench/bench.circ.json: delete it there`, core/system-check-circuit.js
 `benchBoardRefusal`), as a cable is not.
@@ -1126,7 +1125,7 @@ sticky error and is said. The tests run it on a simulated Zybo Z7 chain (`test/f
 
 **The PS's clocks** are its board's (core/boards-vivado.js `ps`) unless the node sets its own, `psClocks: { cpu,
 fclk0 }` in Hz (#5896, `core/zynq-ps-clocks.js`; a Board project's silinx.json the same). They are set in the node's
-Properties (CPU clock and FCLK0, in MHz) or through the MCP's `edit_system` (`fields.psClocks`). The PLLs stay the
+Properties (CPU clock and FCLK0, in MHz) or through the MCP's `edit_circuit` (`set` of its part's `psClocks`). The PLLs stay the
 board's, so the CPU's clock is the ARM PLL divided by 1 to 63, at most the -1 speed grade's 667 MHz, and FCLK0 is the IO
 PLL divided by two divisors of 1 to 63. A frequency within 100 ppm of one they make is that one (142.857 MHz: 1000 / 7);
 another is refused with the nearest ones. ps7_init, the description and Run PS Program use the node's clocks. The tests
@@ -1137,7 +1136,7 @@ preset 5 x 4, Silinx's rule). A PL design that takes FCLK0 as its clock is for l
 **The PS's UART** is the node's interface `{ name: 'PS_UART1', kind: 'uart', ps: true, baud: 115200, frame: '8N1' }`
 (the Zybo Z7's UART1; the Arty Z7's `PS_UART0`): no ports of the module, its pins its board's MIO (48 and 49 on the Zybo
 Z7), which reach the board's USB serial port only. It is added by **+ PS UART** in the board part's
-Properties, or by the MCP's `edit_system` (`add_interface` with `fields.ps`); one a node. It links to a serial terminal
+Properties, or by the MCP's `edit_circuit` (`interface` `add` with `ps`); one a node. It links to a serial terminal
 only (to another node's UART: refused), with no wires. Simulate and Emulate run the PS's program (#4689, below), its
 UART's frames on that link; a node with no PS program leaves the link out, which the check says. On the board, the
 terminal's Real Board reaches it (#4687, part 4).
@@ -1278,7 +1277,7 @@ a board connected to the computer by its USB id:
   (2341:0043, 2341:0001, 2341:0243, 2a03:0043) and its clones' CH340 (1a86:7523); a Nano's FT232RL (0403:6001) and
   CH340; the Explorer 16/32's debugger, a Microchip device (04d8);
 - a node may give its own (`usb`: `{ vendor, product, serial }`, a board part's **USB id** in its Properties, the
-  MCP's `edit_system`): its board's serial number tells it apart from another of the same kind; the check refuses an
+  MCP's `edit_circuit`): its board's serial number tells it apart from another of the same kind; the check refuses an
   id that is not 4 hexadecimal digits and two nodes with one serial number;
 - a node with a serial number takes its board; the others a board of their ids that no other node could take (a Nano
   that can only be the CH340 leaves the Uno its ATmega16U2);
@@ -1568,7 +1567,8 @@ Every action is a tool (#2674), through the same functions as the interface:
 
 | Tool | What it does |
 |---|---|
-| `edit_system` | adds, changes or removes a node, an interface or a link (#4700) |
+| `edit_circuit` on the bench (`edit_system`, #4700, gone since #6590: its call names it) | adds, changes or removes a board, its interfaces, a cable |
+| `run_process` `add_bench` | a processor board's bench made, as Add Bench (#6590) |
 | `check_drawing` on the bench (`check_system`, #4700, its deprecated alias since #6590) | describes the system and runs the check, as Check Bench |
 | `simulate` (a System) | the existing tool: `top` a System document (a System project's by default) runs it for a time and returns each wire's bytes, the terminals' text and the warnings; the VCD in `build/<name>.vcd` (#4701); `#a,b` its nodes a and b alone, and with `controls` the Emulation Properties' nodes (#5581) |
 | `set_process_properties` `emulate_nodes` | the nodes Emulate Bench runs, the Emulation Properties (#5581) |
@@ -1645,7 +1645,7 @@ The existing `program_board` and `capture` serve the FPGA nodes.
    - a Zynq board as a co-design node (roadmap #5412; #4686, part 2): no node kind of its own (Pedro's model) but an
      FPGA node on a board with a `ps` (the Zybo Z7, the Arty Z7), its PL built as any FPGA board's, its processing
      system's program its `ps`, a C file of its folder's `ps/` (`core/zynq-ps.js`: its place, its checks, its starter
-     program, its description; the PL's build leaves `ps/` out), set by edit_system's `ps` (its starter written when the
+     program, its description; the PL's build leaves `ps/` out), set by edit_circuit's `set` of its part's `ps` (its starter written when the
      project has none); a Board project on a Zynq board the same, its silinx.json's `ps` at the root (`ps/main.c`);
      in the interface (part 2b) the node's Properties' PS program and New PS Program (its starter written when the
      System is saved), New Source's PS Program (Zynq) in a Board project (the MCP's new_source `ps`), the Design pane's
@@ -1675,7 +1675,7 @@ The general model's phases (roadmap #5479, which generalises this one, #4695):
 Systems are off in a release until it is stable (#5202): the site's root, the release's zip and its local server (a
 release's checkout, its tag's commit) hide New Project's System (its card disabled, the reason said), the System examples,
 the processor boards' Board Types, the Design pane's System row and its runs (a `.sys.json` opens as a text file, the console saying so), and the MCP
-server refuses `new_project` kind system, `edit_system`, `check_drawing` and `simulate` of a System with the same
+server refuses `new_project` kind system, `check_drawing` and `simulate` of a System with the same
 message. The development build (the site's `dev/`) and a checkout's local server (`npm start` at any other commit) have
 it, and so do the tests (`node --test`: core/build-channel.js `channelFromEnv`; `SILINX_CHANNEL=release` tests a
 release, `SILINX_CHANNEL=dev` runs a release's server with it).

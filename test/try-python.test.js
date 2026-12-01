@@ -89,7 +89,7 @@ test('#6603 the MCP\'s try_routine with a MicroPython function and its arguments
   const P = await import('../server/projects.js');
   let id = 0;
   const call = async (name, args) => (await handle({ jsonrpc: '2.0', id: ++id, method: 'tools/call', params: { name, arguments: args } })).result;
-  await call('tool_sets', { enable: ['system'] });
+  await call('tool_sets', { enable: ['verify'] });
   assert.equal((await call('new_project', { name: 'tp', board: 'esp32-devkitc' })).isError, false);
   const main = (await P.fileTree('tp')).find(f => /\.py$/.test(f));
   await P.writeFile('tp', main, PY(2));

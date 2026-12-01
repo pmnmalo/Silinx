@@ -74,7 +74,7 @@ test('#6577 the MCP\'s try_routine: a Board project\'s program, its routine, its
   const P = await import('../server/projects.js');
   let id = 0;
   const call = async (name, args) => (await handle({ jsonrpc: '2.0', id: ++id, method: 'tools/call', params: { name, arguments: args } })).result;
-  await call('tool_sets', { enable: ['system'] });
+  await call('tool_sets', { enable: ['verify'] });
   assert.equal((await call('new_project', { name: 'tr', board: 'arduino-uno' })).isError, false);
   await P.writeFile('tr', 'uno/blink.asm', AVR);
   const r = await call('try_routine', { project: 'tr', file: 'uno/blink.asm', routine: 'add2', registers: { r24: 200, r22: 100 } });
