@@ -46,6 +46,9 @@ uiTest('#5213 a GPIO link: the Uno\'s D2 and the FPGA\'s BTN0 joined by the Cabl
   await page.eval(() => window.Silinx.active.circuitEditor.fit());
   // the Cable tool: the Uno's GPIO, then the FPGA's (the UARTs not of its kind)
   await page.click(`${CED} .circ-cable-tool`);
+  // (its component view drawn, its module loaded: the tool chosen meanwhile kept, #6676)
+  await page.waitFor((ed) => document.querySelector(`${ed} .circ-comp-group .active`) && document.querySelector(`${ed} .circ-canvas .circ-comp-box`), [CED], { what: 'the component view' });
+  assert.equal(await page.eval((ed) => document.querySelector(`${ed} .circ-cable-tool`).classList.contains('active'), CED), true, 'the Cable tool still chosen');
   await pressPart(page, await partOf(page, 'uno'));
   assert.deepEqual(await menu(page), [['Serial (UART)', false], ['gpio1 (GPIO)', false]]);
   await choose(page, 'gpio1 (GPIO)');

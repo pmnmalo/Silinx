@@ -12,20 +12,32 @@ const KIND_NAMES = { uart: 'UART', gpio: 'GPIO', spi: 'SPI', i2c: 'I²C', mqtt: 
 const SIGNALS = { uart: [['tx', 'TX (an output of the module)'], ['rx', 'RX (an input of the module)']],
   spi: [['sck', 'SCK (an input of the module)'], ['mosi', 'MOSI (an input)'], ['miso', 'MISO (an output)'], ['ss', 'SS (an input)']],
   i2c: [['scl', 'SCL (an input of the module)'], ['sda', 'SDA (an inout port)']] };
+// the node kinds whose board part's Properties edit its interfaces (#6656): an FPGA's are its module's ports, a
+// microcontroller's its board's pins and buses (core/system-doc.js's node kinds)
+const IFACE_KINDS = { fpga: 'module', mcu: 'board' };
+// a microcontroller board's buses, the master, by its architecture (core/system-doc.js MCU_BOARDS' arch): [kind, label, title]
+const BUSES = {
+  esp32: [['spi', '+ SPI', 'Add one of the board\'s SPI buses, the master: SPI1 (SCK GPIO14, MOSI GPIO13, MISO GPIO12, SS GPIO15) or SPI2 (GPIO18, GPIO23, GPIO19, GPIO5)'],
+    ['i2c', '+ I²C', 'Add one of the board\'s I²C buses, the master: I2C0 (SCL GPIO18, SDA GPIO19) or I2C1 (GPIO25, GPIO26)']],
+  pic24: [['spi', '+ SPI', 'Add one of the board\'s SPI buses, the master: mikroBUS_A (SCK RG6, MOSI RG8, MISO RG7, SS RG9) or mikroBUS_B (RB0, RF8, RD2, RB2), where the program maps an SPI module'],
+    ['i2c', '+ I²C', 'Add the board\'s I²C bus (I2C1), the master: SCL RA14, SDA RA15']],
+  rp2040: [],
+  avr: [['spi', '+ SPI', 'Add the board\'s SPI bus, the master: SCK D13, MOSI D11, MISO D12, SS D10'], ['i2c', '+ I²C', 'Add the board\'s I²C bus (Wire), the master: SCL A5, SDA A4']],
+};
 const isZynq = (board) => /zybo|arty-z7|zynq/i.test(board ?? '');
 
 /** The interfaces' fields of the board part `p` (`d` its definition), each edit made by `edit(op)` (op: { add }, { change,
  *  fields }, { remove }, core/bench-node.js editInterface's); none for a part that is no FPGA's or microcontroller's board. */
 export function interfaceFields(p, d, edit, field) {
   const kind = partNodeKind(p, d);
-  if (kind !== 'fpga' && kind !== 'mcu') return [];
+  if (!IFACE_KINDS[kind]) return [];
   const n = benchSystem({ parts: [p] }, { defOf: partDef }).nodes[0];
   const btn = (label, title, onClick, cls) => { const b = h('button', { type: 'button', class: `asm-small ${cls}`, title }, label); b.addEventListener('click', onClick); return b; };
   const add = (label, title, f, cls) => btn(label, title, () => edit({ add: f }), `circ-add-iface ${cls}`);
   const out = [];
   for (const f of n.interfaces) out.push(...ifaceFields(n, f, edit, field, btn));
-  const b = mcuBoard(n.board), arch = b?.arch, pic = arch === 'pic24', py = arch === 'rp2040' || arch === 'esp32';
-  const adds = kind === 'fpga' ? [
+  const b = mcuBoard(n.board), buses = BUSES[b?.arch] ?? BUSES.avr;
+  const adds = IFACE_KINDS[kind] === 'module' ? [
     add('+ UART', 'Add a UART interface: its TX and RX ports', { kind: 'uart' }, 'circ-add-uart'),
     add('+ GPIO', 'Add GPIO wires: their ports and direction', { kind: 'gpio' }, 'circ-add-gpio'),
     add('+ SPI', 'Add an SPI bus, the peripheral: its SCK, MOSI, MISO and SS ports', { kind: 'spi' }, 'circ-add-spi'),
@@ -36,13 +48,9 @@ export function interfaceFields(p, d, edit, field) {
     add('+ GPIO', 'Add GPIO wires: the board\'s pins and their direction', { kind: 'gpio' }, 'circ-add-gpio'),
     // (a Pico W's network: its MQTT interface, #5500)
     ...(b?.network && !n.interfaces.some((f) => f.kind === 'mqtt') ? [add('+ MQTT', 'Add its MQTT interface: its link to a broker', { kind: 'mqtt', name: 'mqtt' }, 'circ-add-mqtt')] : []),
-    // (the board's buses, the master: an ESP32's two of each, #5495; the Explorer 16/32's mikroBUS, #6074; an Arduino's)
-    ...(arch === 'esp32' ? [add('+ SPI', 'Add one of the board\'s SPI buses, the master: SPI1 (SCK GPIO14, MOSI GPIO13, MISO GPIO12, SS GPIO15) or SPI2 (GPIO18, GPIO23, GPIO19, GPIO5)', { kind: 'spi' }, 'circ-add-spi'),
-      add('+ I²C', 'Add one of the board\'s I²C buses, the master: I2C0 (SCL GPIO18, SDA GPIO19) or I2C1 (GPIO25, GPIO26)', { kind: 'i2c' }, 'circ-add-i2c')] : []),
-    ...(pic ? [add('+ SPI', 'Add one of the board\'s SPI buses, the master: mikroBUS_A (SCK RG6, MOSI RG8, MISO RG7, SS RG9) or mikroBUS_B (RB0, RF8, RD2, RB2), where the program maps an SPI module', { kind: 'spi' }, 'circ-add-spi'),
-      add('+ I²C', 'Add the board\'s I²C bus (I2C1), the master: SCL RA14, SDA RA15', { kind: 'i2c' }, 'circ-add-i2c')] : []),
-    ...(pic || py ? [] : [add('+ SPI', 'Add the board\'s SPI bus, the master: SCK D13, MOSI D11, MISO D12, SS D10', { kind: 'spi' }, 'circ-add-spi'),
-      add('+ I²C', 'Add the board\'s I²C bus (Wire), the master: SCL A5, SDA A4', { kind: 'i2c' }, 'circ-add-i2c')]),
+    // (the board's buses, the master: an ESP32's two of each, #5495; the Explorer 16/32's mikroBUS, #6074; an Arduino's;
+    // a Pico's none here)
+    ...buses.map(([k, label, title]) => add(label, title, { kind: k }, `circ-add-${k}`)),
   ];
   return [...out, h('div', { class: 'asm-row circ-iface-adds' }, ...adds)];
 }
@@ -50,7 +58,7 @@ export function interfaceFields(p, d, edit, field) {
 // an interface's fields, as the System editor's (its name an FPGA's or a GPIO's; a UART's signals, baud and frame; an
 // SPI bus's signals, rate and mode; an I²C bus's signals and rate; GPIO's pins and direction), and its Remove
 function ifaceFields(n, f, edit, field, btn) {
-  const change = (fields) => edit({ change: f.name, fields }), fpga = n.kind === 'fpga';
+  const change = (fields) => edit({ change: f.name, fields }), fpga = IFACE_KINDS[n.kind] === 'module';
   const text = (k, value, onChange) => { const i = h('input', { type: 'text', class: `circ-iface-in mono`, 'data-iface': f.name, 'data-field': k, value: value ?? '', spellcheck: 'false', 'data-no-i18n': 'true' }); i.addEventListener('change', () => onChange(i.value.trim())); return i; };
   const num = (k) => { const i = h('input', { type: 'number', class: 'circ-iface-in', 'data-iface': f.name, 'data-field': k, value: String(f[k]), min: '1' }); i.addEventListener('change', () => change({ [k]: Math.round(+i.value) })); return i; };
   const choose = (k, options) => {
