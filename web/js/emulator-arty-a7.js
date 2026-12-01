@@ -9,30 +9,34 @@ import { BOARD_ART, ARTY_A7_PMODS } from '/core/circuit-boards.js';
 
 // (its size and its Pmods' pins where the circuit's Arty A7 has them: core/circuit-boards.js)
 const A = BOARD_ART['arty-a7'], { w: W, h: H } = A;
+// its ink (the silkscreen, the connectors) and its parts' grey
+const INK = '#141414', GREY = '#8a8e94';
 const pinsOf = (board, res) => board.resources.find((r) => r.name === res)?.pins ?? [];
 const has = (board, res) => board.resources.some((r) => r.name === res);
-const silk = (x, y, t, size = 9, more = {}) => text(x, y, t, { size, fill: '#141414', ...more });
+const silk = (x, y, t, size = 9, more = {}) => text(x, y, t, { size, fill: INK, ...more });
 // a Pmod (2 x 6 right-angle header) on the top edge, its pins on the board under it, on the circuit's grid (pmodPads:
 // pins 1–6 left to right in the outer row); its name right of it
 const pmodTop = (id, name) => {
   const at = ARTY_A7_PMODS[id], xc = gridXY(A, at.dx, at.dy)[0] + 2.5 * A.pitch;
-  return `<rect x="${xc - 66}" y="0" width="132" height="66" rx="2" fill="#141414"/>` + pmodPads(A, at)
+  return `<rect x="${xc - 66}" y="0" width="132" height="66" rx="2" fill="${INK}"/>` + pmodPads(A, at)
     + silk(xc + 74, 16, name, 10, { anchor: 'start' }) + silk(xc + 20, 128, 'GND VCC', 6);
 };
-// a shield header: n sockets by rows
-const header = (x, y, n, rows = 1) => `<rect x="${x}" y="${y}" width="${n * 15 + 6}" height="${rows * 15 + 6}" rx="1" fill="#141414"/>`
-  + Array.from({ length: n * rows }, (_, i) => `<rect x="${x + 6 + (i % n) * 15}" y="${y + 6 + Math.floor(i / n) * 15}" width="5" height="5" fill="#555"/>`).join('');
+// a header: n sockets by rows, at the board's 0.1 inch (its pitch)
+const header = (x, y, n, rows = 1, p = A.pitch) => `<rect x="${x}" y="${y}" width="${n * p}" height="${rows * p}" rx="1" fill="${INK}"/>`
+  + Array.from({ length: n * rows }, (_, i) => `<rect x="${x + p / 2 - 3 + (i % n) * p}" y="${y + p / 2 - 3 + Math.floor(i / n) * p}" width="6" height="6" fill="#555"/>`).join('');
+// a small part (an inductor, a regulator): grey, its name by it
+const chip = (x, y, w, h, name, fill = GREY) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="2" fill="${fill}"/>${silk(x + w / 2, y + h + 10, name, 6)}`;
 // a red tact button of the board's own (PROG: drawn, not wired)
-const tact = (x, y) => `<rect x="${x - 16}" y="${y - 16}" width="32" height="32" rx="2" fill="#d5d7da" stroke="#8a8e94"/><circle cx="${x}" cy="${y}" r="8" fill="#c8302a"/>`;
+const tact = (x, y) => `<rect x="${x - 16}" y="${y - 16}" width="32" height="32" rx="2" fill="#d5d7da" stroke="${GREY}"/><circle cx="${x}" cy="${y}" r="8" fill="#c8302a"/>`;
 // a blue jumper, its name under it
 const jumper = (x, y, name) => `<rect x="${x - 12}" y="${y - 10}" width="24" height="20" rx="2" fill="#2a6fd1"/>${silk(x, y + 22, name, 7)}`;
 
 // where the parts are (their centres), as on the board's photo
 const POWER = [160, 535];
-const SW_X = (i) => 327 + i * 66.7, SW_Y = 652;          // SW3 (left) .. SW0: upright
-const BTN_X = (i) => 614 + i * 74.7, BTN_Y = 655;        // BTN3 (left) .. BTN0
-const LED_X = (i) => 71 + i * 57.3, LED_Y = 628;         // LD7 (left) .. LD4, the RGB LEDs LD3 .. LD0 under them
-const RGB_Y = 672, RESET = [851, 36];
+const SW_X = (i) => 335 + i * 64.7, SW_Y = 642;          // SW3 (left) .. SW0: upright
+const BTN_X = (i) => 630 + i * 68, BTN_Y = 651;          // BTN3 (left) .. BTN0
+const LED_X = (i) => 80 + i * 57.5, LED_Y = 628;         // LD7 (left) .. LD4, the RGB LEDs LD3 .. LD0 under them
+const RGB_Y = 668, PROG = [58, 52], RESET = [842, 52];
 
 /** Digilent Arty A7: white PCB, its names black. The top edge: the red PROG button (left corner, the DONE LED LD8 under it),
  *  the Pmods JA, JB, JC and JD, the red RESET button (right corner, the MODE jumper JP1 under it); the left edge: the PROG /
@@ -70,24 +74,28 @@ export function artyA7Art(board) {
     <defs><linearGradient id="aa7pcb" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fbfbf8"/><stop offset="1" stop-color="#eeeeea"/></linearGradient></defs>
     <rect x="4" y="4" width="${W - 8}" height="${H - 8}" rx="8" fill="url(#aa7pcb) #fbfbf8" stroke="#b9bab4" stroke-width="3"/>
     ${holes4(W, H)}
-    ${tact(52, 36)}${silk(52, 14, 'PROG', 7)}${silk(52, 64, 'DONE', 7)}<rect x="66" y="76" width="10" height="7" fill="#3cb043"/>${silk(40, 84, 'LD8', 7)}
+    ${tact(...PROG)}${silk(PROG[0], 28, 'PROG', 7)}${silk(PROG[0], 80, 'DONE', 7)}<rect x="24" y="90" width="10" height="7" fill="#3cb043"/>${silk(29, 108, 'LD8', 7)}
     ${pmodTop('ja', 'JA')}${pmodTop('jb', 'JB')}${pmodTop('jc', 'JC')}${pmodTop('jd', 'JD')}
-    <rect x="${RESET[0] - 16}" y="${RESET[1] - 16}" width="32" height="32" rx="2" fill="#d5d7da" stroke="#8a8e94"/>${silk(RESET[0], 14, 'RESET', 7)}${jumper(846, 104, 'MODE')}
-    <rect x="0" y="146" width="34" height="64" rx="3" fill="#c3c7cd" stroke="#6b7079"/><rect x="0" y="158" width="20" height="40" rx="2" fill="#55595f"/>${silk(44, 140, 'J10', 7, { anchor: 'start' })}
-    <rect x="46" y="214" width="10" height="7" fill="#d18a1a"/><rect x="66" y="214" width="10" height="7" fill="#d18a1a"/>${silk(51, 234, 'TX', 7)}${silk(71, 234, 'RX', 7)}
-    ${ic(90, 150, 62, 62, ['FTDI'], 7)}
-    <rect x="0" y="271" width="214" height="162" rx="3" fill="#c3c7cd" stroke="#6b7079"/><rect x="0" y="295" width="176" height="114" fill="#9aa0a7"/>${silk(224, 290, 'J9', 7, { anchor: 'start' })}
-    ${jumper(44, 462, '5V SELECT')}
-    <rect x="0" y="490" width="109" height="89" rx="4" fill="#141414"/><circle cx="44" cy="534" r="16" fill="#2e2e2e"/>${silk(118, 520, 'J12', 7, { anchor: 'start' })}${silk(118, 534, '7-15V', 7, { anchor: 'start' })}
-    ${silk(26, 610, 'POWER', 7)}
-    ${header(462, 154, 26, 2)}${silk(452, 170, 'J2', 7, { anchor: 'end' })}
-    ${header(530, 546, 10, 2)}${header(716, 546, 9, 2)}${silk(520, 562, 'J7', 7, { anchor: 'end' })}
-    ${header(832, 326, 2, 3)}${silk(860, 316, 'J6', 7)}${jumper(849, 251, 'CK RST')}
-    <g transform="rotate(45 554 352)">${ic(491, 289, 126, 126, ['ARTIX-7', part], 10)}</g>
-    ${ic(708, 308, 98, 125, ['DDR3L'], 8)}
-    ${silk(684, 278, 'DIGILENT', 22)}${silk(433, 432, 'ARTY', 30, { weight: 'bold' })}
+    <rect x="${RESET[0] - 16}" y="${RESET[1] - 16}" width="32" height="32" rx="2" fill="#d5d7da" stroke="${GREY}"/>${silk(RESET[0], 28, 'RESET', 7)}${jumper(836, 108, 'MODE')}
+    <rect x="0" y="190" width="44" height="34" rx="3" fill="#c3c7cd" stroke="#6b7079"/><rect x="0" y="200" width="26" height="14" rx="2" fill="#55595f"/>${silk(22, 182, 'J10', 7)}
+    <rect x="34" y="232" width="10" height="7" fill="#d18a1a"/><rect x="34" y="248" width="10" height="7" fill="#d18a1a"/>${silk(52, 238, 'LD9', 7, { anchor: 'start' })}${silk(52, 254, 'LD10', 7, { anchor: 'start' })}
+    ${ic(87, 160, 68, 68, ['FTDI'], 7)}${ic(218, 156, 56, 78, [], 7)}${silk(246, 246, 'IC3', 6)}
+    ${chip(369, 159, 44, 40, 'L5')}${ic(373, 217, 34, 34, [], 6)}
+    <rect x="0" y="277" width="222" height="150" rx="3" fill="#c3c7cd" stroke="#6b7079"/><rect x="0" y="297" width="180" height="110" fill="#9aa0a7"/>${silk(232, 290, 'J9', 7, { anchor: 'start' })}
+    ${ic(252, 309, 54, 58, [], 6)}${silk(279, 378, 'IC6', 6)}
+    ${jumper(58, 458, '5V SELECT')}
+    <rect x="0" y="492" width="117" height="76" rx="4" fill="${INK}"/><circle cx="44" cy="530" r="16" fill="#2e2e2e"/>${silk(126, 516, 'J12', 7, { anchor: 'start' })}${silk(126, 530, '7-15V', 7, { anchor: 'start' })}
+    ${chip(189, 516, 28, 28, 'L3', '#3a3a3a')}${chip(189, 560, 28, 28, 'L4', '#3a3a3a')}${ic(252, 497, 58, 62, [], 6)}${chip(354, 468, 44, 43, 'L1')}
+    ${silk(39, 600, 'POWER', 7)}
+    ${header(461, 166, 10, 2)}${silk(452, 182, 'J2', 7, { anchor: 'end' })}${header(680, 166, 8, 2)}${silk(856, 182, 'J4', 7, { anchor: 'start' })}
+    ${header(533, 553, 4, 1)}${silk(524, 566, 'J7', 7, { anchor: 'end' })}${header(621, 532, 4, 2)}${silk(663, 524, 'J5', 7)}${header(718, 532, 6, 2)}
+    ${header(820, 340, 2, 3)}${silk(841, 330, 'J6', 7)}${silk(872, 374, 'SPI', 6, { anchor: 'start' })}${jumper(849, 258, 'CK RST')}
+    <g transform="rotate(45 545 366)">${ic(485, 306, 120, 120, ['ARTIX-7', part], 10)}</g>
+    ${ic(703, 323, 83, 111, ['DDR3L'], 8)}${silk(745, 446, 'IC7', 6)}
+    <path d="M 604 290 l 12 -22 l 12 22 z" fill="none" stroke="${INK}" stroke-width="3"/>${silk(740, 288, 'DIGILENT', 22, { weight: 'bold' })}
+    <rect x="378" y="413" width="112" height="26" fill="${INK}"/>${silk(434, 434, 'ARTY', 22, { weight: 'bold', fill: '#fbfbf8' })}
     ${Array.from({ length: 4 }, (_, i) => `<rect x="${SW_X(i) - 25}" y="${SW_Y - 49}" width="50" height="98" rx="2" fill="#1c1c1c"/>`).join('')}
-    ${Array.from({ length: 4 }, (_, i) => `<rect x="${BTN_X(i) - 22}" y="${BTN_Y - 22}" width="44" height="44" rx="2" fill="#d5d7da" stroke="#8a8e94"/>`).join('')}
+    ${Array.from({ length: 4 }, (_, i) => `<rect x="${BTN_X(i) - 22}" y="${BTN_Y - 22}" width="44" height="44" rx="2" fill="#d5d7da" stroke="${GREY}"/>`).join('')}
     ${Array.from({ length: 4 }, (_, i) => `<rect x="${LED_X(i) - 13}" y="${RGB_Y - 13}" width="26" height="26" rx="3" fill="#f6f6f2" stroke="#9a9a96"/>${silk(LED_X(i), RGB_Y + 28, `LD${3 - i}`, 8)}`).join('')}`;
 }
 
@@ -127,7 +135,7 @@ export function artyA7Places(board) {
 // LEDs; the switches are the Basys2's (emulator-basys2.js), the buttons the Nexys2's (emulator-nexys2.js)
 artyA7Layout.css = `${POWER_V_CSS}
 .aa7-power .emu-power-led { left: 34px; top: 4px; width: 10px; height: 7px; border-radius: 0; }
-.aa7-silk { color: #141414; font-size: 8px; }
+.aa7-silk { color: ${INK}; font-size: 8px; }
 .emu-port.aa7-port { color: #8a5a00; }
 .emu-port.aa7-port.nc { color: #6a78a8; }
 .aa7-sw { width: 34px; height: 62px; }

@@ -82,7 +82,7 @@ uiTest('#6635 the Arty A7 drawn as the real board: white, JA..JD along the top, 
   for (const t of ['LD4(H5)', 'LD7(T10)', 'SW0(A8)', 'SW3(A10)', 'BTN0(D9)', 'BTN3(B8)']) assert.ok(silk.includes(t), t);
   // the connectors: PROG, JA..JD and RESET along the top, left to right; J10 (USB), J9 (Ethernet), 5V SELECT and J12 down the left edge
   const xs = await artTexts(page);
-  for (const t of ['ARTY', 'DIGILENT', 'ARTIX-7', 'XC7A35T', 'DDR3L', 'DONE', 'LD8', 'MODE', 'CK RST', 'J2', 'J6', 'J7', '7-15V', 'POWER', 'TX', 'RX', 'LD0', 'LD3']) assert.ok(t in xs, t);
+  for (const t of ['ARTY', 'DIGILENT', 'ARTIX-7', 'XC7A35T', 'DDR3L', 'DONE', 'LD8', 'MODE', 'CK RST', 'J2', 'J4', 'J5', 'J6', 'J7', '7-15V', 'POWER', 'LD9', 'LD10', 'IC3', 'IC6', 'IC7', 'L5', 'LD0', 'LD3']) assert.ok(t in xs, t);
   assert.ok(['PROG', 'JA', 'JB', 'JC', 'JD', 'RESET'].every((t, i, a) => xs[t][1] < g.H * 0.1 && (!i || xs[a[i - 1]][0] < xs[t][0])), JSON.stringify(xs));
   assert.ok(['J10', 'J9', '5V SELECT', 'J12'].every((t, i, a) => xs[t][0] < g.W * 0.3 && (!i || xs[a[i - 1]][1] < xs[t][1])));
   assert.deepEqual(Object.keys(xs).filter((t) => MAKERS.test(t)), []);
