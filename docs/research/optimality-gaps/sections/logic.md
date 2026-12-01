@@ -151,12 +151,29 @@ Most 2026 size records are now held by SAT-based exact synthesis of subcircuits 
 
 These deltas are not optimality gaps, since the originals are unoptimised. Records still falling after a decade of competition, however, show that even best-known results are not known to be optimal. No lower bound is published for any EPFL circuit.
 
+**Rerun on today's tools (2026, this study, #6566).** LEKO and LEKU were rerun on YoWASP Yosys 0.71 with its ABC, and on Xilinx XST 14.7 (area mode, xc3s1600e), with the circuits at the authors' public commit (`scripts/leko-leku.mjs`). LUT4 counts, ratio to the optimum (LEKO) or the upper bound (LEKU):
+
+| Circuit | Bound | Best 2005 | ABC `if -K 4` | Yosys `abc -lut 4` | ABC `&satlut` | Silinx DEPTH_ABC2 | ABC `collapse` | XST 14.7 |
+|---|---|---|---|---|---|---|---|---|
+| LEKO(G25) | 70 | 72 (1.03) | 81 (1.16) | 86 (1.23) | **72 (1.03)** | 84 (1.20) | – | 84 (1.20) |
+| LEKO(G125) | 525 | 561 (1.07) | 609 (1.16) | 646 (1.23) | **539 (1.03)** | 643 (1.22) | failed | 606 (1.15) |
+| LEKO(G625) | 3500 | 3737 (1.07) | 4080 (1.17) | 4290 (1.23) | **3615 (1.03)** | 4287 (1.22) | – | 3949 (1.13) |
+| LEKO(G36) | 120 | 121 (1.01) | 143 (1.19) | 127 (1.06) | 137 (1.14) | 130 (1.08) | failed | **122 (1.02)** |
+| LEKO(G216) | 1080 | 1078 (1.00) | 1329 (1.23) | 1212 (1.12) | 1236 (1.14) | 1225 (1.13) | failed | **1114 (1.03)** |
+| LEKO(G1296) | 8640 | 8626 (1.00) | 10886 (1.26) | 10025 (1.16) | 9977 (1.15) | 9823 (1.14) | failed | **8942 (1.03)** |
+| LEKU-CB | 70 | 191 (2.7) | 336 (4.8) | 103 (1.47) | 335 (4.8) | **86 (1.23)** | 98 (1.40) | 273 (3.9) |
+| LEKU-CD' | 70 | 5005 (72) | 62870 (898) | 14838 (212) | – | 10659 (152) | **324 (4.6)** | running |
+
+"Best 2005" is the best of DAOmap, ABC, Quartus 5.0 and ISE 7.1i (Tables 1–2 of the project page). LEKU-CD' is LEKU-CD split per output into 25 parts, its LUTs their sum; LEKU-CD whole (43 MB of BLIF) fails in every flow of Yosys WASM.
+
+Three findings follow. First, the mapping gap has not closed in twenty years: on LEKO today's best flow is still 2–3% above the optimum, and which flow is best depends on the circuit (SAT area recovery on the G5 family, XST on the G6 family), as in 2005. Second, the structural gap has narrowed for ABC's resynthesis scripts but not for plain mapping: on LEKU-CB Silinx's DEPTH_ABC2 script is 1.23× the bound against 2.7× in 2005, while XST barely changed (280 → 273). Third, on LEKU-CD' collapsing to BDDs, as Fišer and Schmidt proposed [@fiser2009leku], is 16 to 46 times better than every rewriting flow (4.6× the bound against 152–212×): local rewriting still does not rediscover a global structure.
+
 **Recipe choice is a gap of its own.** Different recipes change QoR by double-digit percentages: 13% average for DRiLLS (p. 1) [@hosny2020drills] and ~30% area on some designs for FlowTune (p. 10) [@neto2023flowtune]. A fixed default script, such as the one an open flow runs, therefore sits at a design-dependent distance from the best reachable recipe. That distance is itself only bounded empirically.
 
 ## 5. Open problems
 
 1. **No lower bounds on realistic designs.** All proven bounds in the table are local: depth on a fixed structure, small windows, 4–5-input databases, or constructed suites. A scalable lower bound on LUT count (LP or SAT relaxations over choice networks) would turn "best known" into "gap ≤ x%".
-2. **LEKO/LEKU have not been rerun on current tools.** The only quantified structural gap (70×/500×) dates from 2007 tools (p. 231) [@cong2007optimality]; Fišer and Schmidt's 2009 study [@fiser2009leku] revisited LEKU with a new method, but no rerun of both suites on current tools was found in the corpus searched (Appendix A). Rerunning both suites on current ABC (choices, `mfs`, window rewriting), Yosys and vendor tools is overdue.
+2. **LEKU's structural gap is still open.** The rerun above (2026) shows the 2007 gaps on current tools: 2–3% on LEKO at best, 1.2× on LEKU-CB, and 4.6× on LEKU-CD' only by collapsing, 150× or more by rewriting. No flow finds the bound, and no current tool picks between collapsing and rewriting by itself.
 3. **Exact synthesis is limited to small windows.** It is practical up to about 5–6 inputs and for 2-input gates [@haaswijk2020sat; @amaru2017enabling]. Native K-LUT and carry-chain exact encodings, and their use at scale, are only beginning (eSLIM's partitioning, p. 1) [@reichl2024eslim].
 4. **Delay and routing gaps are unmeasured.** Ling et al. excluded timing (p. 427) [@ling2005optimality]. The exact-delay result covers gate delay without interconnect [@amaru2017enabling]. WireMap shows that mapping choices change wirelength by 8.5% (p. 1) [@jang2009wiremap], but no study bounds the delay gap after place and route.
 5. **No common reference for recipe search.** Learned and bandit methods report against different baselines (`resyn2`, expert scripts, default flows) on different suites [@hosny2020drills; @grosnit2022boils; @neto2023flowtune]. There is no "optimal recipe" reference for any benchmark.
@@ -166,7 +183,7 @@ These deltas are not optimality gaps, since the originals are unoptimised. Recor
 
 Silinx's open flow (Yosys WASM, ABC LUT mapping, then pack, place and route) uses exactly the heuristic stack above: ABC rewriting, priority-cut mapping with area recovery, and a fixed script [@yosyshq2026yosys; @mishchenko2007priority]. Its target, the Spartan-3E LUT4, matches the K=4 of LEKO/LEKU (pp. 231, 236) [@cong2007optimality]. That makes two cheap, rigorous measurements possible:
 
-- **The mapping gap.** Run the public LEKO suite through Silinx's Yosys script, which compares the flow against known optima.
+- **The mapping gap.** Measured (§4): Silinx's scripts are 6–23% above LEKO's optima, where `&satlut` reaches 3% on the G5 family; that is the slack a SAT area-recovery pass could take.
 - **Local slack on the course examples.** Run windowed SAT re-mapping (`&satlut`) or eSLIM-style exact resynthesis [@schmitt2018sat; @reichl2024eslim]; K=4 keeps exact windows tractable.
 
 The existing comparison with XST measures a gap against a commercial flow, not against an optimum.
