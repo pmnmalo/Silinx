@@ -24,12 +24,12 @@ const fails = async (name, args, message) => { const r = await call(name, args);
 test('list_devices: the Basys 3 and the Nexys A7, Artix-7 and its XC7A35T, marked experimental; the others not', async () => {
   const all = await ok('list_devices');
   // (the 7-series' flow AMD Vivado's, #1649, #3895)
-  assert.match(all.text, /\n {2}basys3: Digilent Basys 3 \(xc7a35tcpg236-1\) \[experimental: AMD Vivado's flow\]\n {2}nexys-a7: Digilent Nexys A7 \(xc7a100tcsg324-1\) \[experimental: AMD Vivado's flow\]\n/);
+  assert.match(all.text, /\n {2}basys3: Digilent Basys 3 \(xc7a35tcpg236-1\) \[experimental: AMD Vivado's flow\]\n {2}nexys-a7: Digilent Nexys A7 \(xc7a100tcsg324-1\) \[experimental: AMD Vivado's flow\]\n {2}arty-a7: Digilent Arty A7 \(35 xc7a35tcsg324-1, the default; 100 xc7a100tcsg324-1\) \[experimental: AMD Vivado's flow\]\n {2}arty-s7: /);
   assert.match(all.text, /\n {2}Artix-7 \(artix7\) \[experimental: AMD Vivado's flow\]:\n {4}xc7a35t: cpg236 -1 -2 -3, csg324 -1 -2 -3\n {4}xc7a100t: /);
   assert.match(all.text, /\n {2}Spartan-7 \(spartan7\) \[experimental: AMD Vivado's flow\]:\n {4}xc7s6: cpga196 -1 -2, csga225 -1 -2, ftgb196 -1 -2\n/);
   assert.match(all.text, /\n {2}Virtex-6 \(virtex6\):\n/);
   assert.deepEqual(all.data.boards.find(b => b.id === 'basys3'), { id: 'basys3', name: 'Digilent Basys 3', device: 'xc7a35tcpg236-1', experimental: true, variants: [] });
-  assert.deepEqual(all.data.boards.filter(b => b.experimental && !/^de/.test(b.id)).map(b => b.id), ['basys3', 'nexys-a7', 'arty-s7', 'zybo-z7', 'arty-z7']);   // (#3895: Vivado's other 7-series)
+  assert.deepEqual(all.data.boards.filter(b => b.experimental && !/^de/.test(b.id)).map(b => b.id), ['basys3', 'nexys-a7', 'arty-a7', 'arty-s7', 'zybo-z7', 'arty-z7']);   // (#3895: Vivado's other 7-series)
   assert.deepEqual(all.data.families.filter(f => f.experimental && !['max10', 'cyclone4e', 'cyclone5'].includes(f.id)).map(f => f.id), ['artix7', 'spartan7', 'kintex7', 'zynq']);
   assert.ok(!/basys2.*experimental|Spartan-3E.*experimental/.test(all.text));
   const a7 = await ok('list_devices', { family: 'artix7' });
@@ -195,7 +195,7 @@ test('#3895 set_design_properties and run_process on the Spartan-7, the Kintex-7
 test('#3895 the Arty S7 and the Zybo Z7: list_devices, new_project_from_example, set_design_properties with a variant; Vivado alone', async () => {
   const all = await ok('list_devices');
   assert.match(all.text, /\n {2}arty-s7: Digilent Arty S7 \(50 xc7s50csga324-1, the default; 25 xc7s25csga324-1\) \[experimental: AMD Vivado's flow\]\n {2}zybo-z7: Digilent Zybo Z7 \(20 xc7z020clg400-1, the default; 10 xc7z010clg400-1\) \[experimental: AMD Vivado's flow\]\n {2}arty-z7: Digilent Arty Z7 \(20 xc7z020clg400-1, the default; 10 xc7z010clg400-1\) \[experimental: AMD Vivado's flow\]\n/);
-  assert.deepEqual(all.data.boards.filter(b => b.experimental && !/^de/.test(b.id)).map(b => b.id), ['basys3', 'nexys-a7', 'arty-s7', 'zybo-z7', 'arty-z7']);
+  assert.deepEqual(all.data.boards.filter(b => b.experimental && !/^de/.test(b.id)).map(b => b.id), ['basys3', 'nexys-a7', 'arty-a7', 'arty-s7', 'zybo-z7', 'arty-z7']);
   const e = await ok('new_project_from_example', { name: 'a7s', example: 'blinky-fpga', board: 'arty-s7' });
   const pj = await P.readProject('a7s');
   // (no synthesis tool written: the device's, AMD Vivado, as the Basys 3's)
@@ -214,6 +214,37 @@ test('#3895 the Arty S7 and the Zybo Z7: list_devices, new_project_from_example,
   assert.doesNotMatch(zx, /CFGBVS|current_design/);
   // (#4680: the XC7Z010's programmable logic the Silinx toolchain's too, on trial: the synthesis tool Silinx taken)
   assert.equal((await ok('set_design_properties', { project: 'a7s', synth_tool: 'silinx' })).data.synthTool, 'silinx');
+});
+
+// (#6635) the Arty A7: list_devices with its two variants, new_project on it (its -35, the default), an example on its -100
+// (its pins), set_design_properties to the other variant; built by the Silinx toolchain, no warning (its .bit compressed,
+// Digilent's BITSTREAM.GENERAL.COMPRESS)
+test('#6635 the Arty A7: list_devices, new_project, new_project_from_example and set_design_properties with a variant; run_process with the Silinx toolchain to its .bit, no warning', async () => {
+  const all = await ok('list_devices');
+  assert.deepEqual(all.data.boards.find(b => b.id === 'arty-a7'), { id: 'arty-a7', name: 'Digilent Arty A7', device: 'xc7a35tcsg324-1', experimental: true,
+    variants: [{ id: '35', label: 'Arty A7-35 (XC7A35T)', device: 'xc7a35tcsg324-1', default: true }, { id: '100', label: 'Arty A7-100 (XC7A100T)', device: 'xc7a100tcsg324-1' }] });
+  const e = await ok('new_project', { name: 'aa7', board: 'arty-a7' });
+  assert.match(e.text, /^Empty project 'aa7' made: arty-a7 \(xc7a35tcsg324-1\)\. /);
+  assert.deepEqual([(await P.readProject('aa7')).device, (await P.readProject('aa7')).constraints], [{ family: 'artix7', part: 'xc7a35t', package: 'csg324', speed: '-1' }, 'constraints/top.xdc']);
+  const x = await ok('new_project_from_example', { name: 'aa7s', example: 'stopwatch-fpga', board: 'arty-a7', variant: '100' });
+  assert.ok(!/WARNING/.test(x.text), x.text);
+  const pj = await P.readProject('aa7s');
+  assert.deepEqual([pj.device, pj.board], [{ family: 'artix7', part: 'xc7a100t', package: 'csg324', speed: '-1' }, 'arty-a7']);
+  const xdc = fs.readFileSync(path.join(P.projectDir('aa7s'), 'constraints/top.xdc'), 'utf8');
+  assert.match(xdc, /^# XDC for top 'stopwatch' on Digilent Arty A7 \(xc7a100t-1-csg324\), generated by Silinx\n/);
+  // (its clock, LD4, BTN0, the LEDs past LD7 on its Pmod JA; Digilent's configuration properties. The display by direction
+  // on the RGB LEDs first, as the interface's: #6660)
+  for (const [pin, port] of [['E3', 'clk'], ['H5', 'led\\[0\\]'], ['T10', 'led\\[3\\]'], ['D9', 'btn\\[0\\]'], ['A8', 'sw\\[0\\]'], ['G13', 'led\\[4\\]'], ['D12', 'led\\[7\\]']]) {
+    assert.match(xdc, new RegExp(`set_property -dict \\{ PACKAGE_PIN ${pin} IOSTANDARD LVCMOS33 \\} \\[get_ports \\{${port}\\}\\]\\n`), `${pin} ${port}`);
+  }
+  assert.match(xdc, /\nset_property CFGBVS VCCO \[current_design\]\n/);
+  // the -35: the variant's device, its pins the same
+  const v = await ok('set_design_properties', { project: 'aa7s', board: 'arty-a7', variant: '35' });
+  assert.match(v.text, /Device set to xc7a35t-1-csg324 \(board arty-a7\)/);
+  assert.deepEqual((await P.readProject('aa7s')).device, { family: 'artix7', part: 'xc7a35t', package: 'csg324', speed: '-1' });
+  const r = await ok('run_process', { project: 'aa7s', process: 'bitstream', toolchain: 'silinx' });
+  assert.deepEqual([r.data.toolchain, r.data.ok, r.data.errors, r.data.warnings], ['silinx', true, [], []]);
+  assert.ok(r.data.log.some(l => /^Bitstream: build\/stopwatch\.bit \(\d+ bytes, compressed, from nextpnr's FASM on Project X-Ray's database\)$/.test(l)), r.data.log.join('\n'));
 });
 
 // (#4682) the Arty Z7: an example's project on its Z7-10, its pins the board's (an XDC with no configuration property), built by

@@ -277,6 +277,10 @@ test('#5366 the boards\' bodies are their drawings\' (the emulators\'): their si
   assert.deepEqual(pins('fpga-basys3', 'JA1', 'JA4', 'JA7', 'JXADC1', 'JXADC7', 'JB1', 'JB7', 'JC1', 'JC4'), [[0, 0], [0, 3], [1, 0], [0, 11], [1, 11], [43, 0], [42, 0], [43, 11], [43, 14]]);
   assert.deepEqual(pins('fpga-nexys-a7', 'JA1', 'JA7', 'JB1', 'JC1', 'JC7', 'JD1', 'JD10'), [[0, 0], [-1, 0], [0, 10], [-43, 10], [-42, 10], [-43, 0], [-42, 3]]);
   assert.deepEqual(pins('fpga-arty-z7', 'JA1', 'JA4', 'JA7', 'JB1', 'JB10'), [[0, 0], [3, 0], [0, 1], [10, 0], [13, 1]]);
+  // (#6635: the Arty A7's JA..JD along its top edge, 0.9 inch apart, their second row under the first; each pin its Pmod's
+  // package pin, Digilent's XDC's)
+  assert.deepEqual(pins('fpga-arty-a7', 'JA1', 'JA4', 'JA7', 'JB1', 'JC1', 'JD10'), [[0, 0], [3, 0], [0, 1], [9, 0], [18, 0], [30, 1]]);
+  assert.deepEqual(['JA1', 'JA10', 'JB1', 'JC1', 'JD1', 'JD10'].map((n) => PARTS['fpga-arty-a7'].pins.find((p) => p.name === n).loc), ['G13', 'K16', 'E15', 'U12', 'D4', 'G2']);
   assert.deepEqual(['basys3', 'nexys-a7', 'arty-z7'].map((id) => PARTS[`fpga-${id}`].size), [{ x0: -3.56, y0: -5.22, x1: 46.44, y1: 28.11 }, { x0: -46.56, y0: -20.61, x1: 3.44, y1: 24.94 }, { x0: -29, y0: -5.11, x1: 21, y1: 32.39 }]);
   // (#6607: the Nexys3's Pmods along its top edge, 1 inch apart, their second row under the first; the Atlys's one along
   // its bottom edge, its second row over the first)
@@ -327,7 +331,7 @@ test('#6750 the Arty S7\'s Pmods along its top edge, the EDGE Spartan 6\'s J5 up
 });
 
 test('#5215 the boards in the library: after the parts, before the ICs; their details, their ids; not exported to KiCad', () => {
-  assert.deepEqual(PART_ORDER.filter((t) => PARTS[t].kind === 'board'), ['arduino-uno', 'arduino-nano', 'esp32-devkitc', 'pico', 'pico-w', 'explorer-1632', 'fpga-basys2', 'fpga-nexys2', 'fpga-zybo-z7', 'fpga-basys3', 'fpga-nexys-a7', 'fpga-arty-z7', 'fpga-nexys3', 'fpga-atlys', 'fpga-s3a-starter',
+  assert.deepEqual(PART_ORDER.filter((t) => PARTS[t].kind === 'board'), ['arduino-uno', 'arduino-nano', 'esp32-devkitc', 'pico', 'pico-w', 'explorer-1632', 'fpga-basys2', 'fpga-nexys2', 'fpga-zybo-z7', 'fpga-basys3', 'fpga-nexys-a7', 'fpga-arty-z7', 'fpga-arty-a7', 'fpga-nexys3', 'fpga-atlys', 'fpga-s3a-starter',
     'fpga-s3e-starter', 'fpga-s3-starter', 'fpga-elbert-v2', 'fpga-mimas-v2', 'fpga-cmod-s6', 'fpga-papilio-one',
     'fpga-icebreaker', 'fpga-ulx3s', 'fpga-step-mxo2', 'fpga-machxo3-sk', 'fpga-tangnano9k', 'fpga-gatemate-evb', 'fpga-de10-lite', 'fpga-de0-cv', 'fpga-de0-nano', 'fpga-upduino', 'fpga-de1-soc', 'fpga-de10-nano', 'fpga-de2-115', 'fpga-arty-s7', 'fpga-edge-spartan6',
     'fpga-icebreaker-vga', 'fpga-ulx3s-vga', 'fpga-step-mxo2-vga', 'fpga-machxo3-sk-vga', 'fpga-tangnano9k-vga']);   // (the UPduino v3, #6638)   // (the + VGA boards, #6753)   // (the GateMate Evaluation Board, #6748; the Arty S7 and the EDGE Spartan 6, #6750; the Picos, #5898; the Explorer 16/32, #5484; the Zybo Z7, #6433; the Digilent 7-series, #6602; the Nexys3 and the Atlys, #6607; the Spartan-3 boards, #6610; the Mimas V2 and the Cmod S6, #6612)
@@ -409,7 +413,7 @@ test('#5215 #5202 the boards are the Systems\': in a release not listed nor adde
     assert.equal(partsList().some((x) => x.kind === 'board'), false);
     assert.deepEqual(addPart(m, { type: 'arduino-uno', at: [0, 30] }), { error: `arduino-uno: ${SYSTEMS_OFF}` });
   } finally { setBuildChannel('dev'); }
-  assert.equal(partsList().filter((x) => x.kind === 'board').length, 41);   // (the UPduino v3, #6638)   // (the Terasic boards, #6755)   // (the + VGA boards, #6753)   // (the GateMate Evaluation Board, #6748; the Arty S7 and the EDGE Spartan 6, #6750; the Picos, #5898; the Explorer 16/32, #5484; the Zybo Z7, #6433; the Digilent 7-series, #6602; the Nexys3 and the Atlys, #6607; the Spartan-3 boards, #6610; the Mimas V2 and the Cmod S6, #6612; the Lattice and Gowin boards, #6617)
+  assert.equal(partsList().filter((x) => x.kind === 'board').length, 42);   // (the Arty A7, #6635)   // (the UPduino v3, #6638)   // (the Terasic boards, #6755)   // (the + VGA boards, #6753)   // (the GateMate Evaluation Board, #6748; the Arty S7 and the EDGE Spartan 6, #6750; the Picos, #5898; the Explorer 16/32, #5484; the Zybo Z7, #6433; the Digilent 7-series, #6602; the Nexys3 and the Atlys, #6607; the Spartan-3 boards, #6610; the Mimas V2 and the Cmod S6, #6612; the Lattice and Gowin boards, #6617)
   const r = addPart(m, { type: 'arduino-uno', at: [0, 30] });
   assert.deepEqual([r.id, r.model.parts.at(-1)], ['A1', { id: 'A1', type: 'arduino-uno', x: 0, y: 30 }]);
 });

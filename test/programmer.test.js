@@ -404,6 +404,8 @@ test('#4940 toolPosition and the command lines: iMPACT\'s position 1, 2, 3 as ea
   // the Basys 3's one FPGA (openFPGALoader -b basys3): position 1, index 0, as with none given
   assert.deepEqual(cmd('openFPGALoader', 'basys3', 1), ['-b', 'basys3', '--index-chain', '0', '/p/top.bit']);
   assert.deepEqual(cmd('openFPGALoader', 'basys3'), ['-b', 'basys3', '--index-chain', '0', '/p/top.bit']);
+  // (#6635: the Arty A7's one FPGA, its on-board FT2232H as the Basys 3's: openFPGALoader -b arty_a7_35t)
+  assert.deepEqual(cmd('openFPGALoader', 'arty-a7'), ['-b', 'arty_a7_35t', '--index-chain', '0', '/p/top.bit']);
   // the Nexys2's FPGA, its PROM, its CPLD (the Nexys2-500's chain): positions 1, 2, 3
   for (const [pos, i] of [[1, '0'], [2, '1'], [3, '2']]) {
     assert.deepEqual(cmd('djtgcfg', 'nexys2', pos), ['prog', '-d', 'Nexys2', '-i', i, '-f', '/p/top.bit'], `djtgcfg ${pos}`);

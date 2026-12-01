@@ -15,7 +15,8 @@ import { constraintsFormatOf } from '../packages/silinx-fpga/src/family.js';
 
 const { readPins } = await import('../web/js/constraints-format.js');
 
-const BOARDS = [...XC7_TARGETS, ...ECP5_TARGETS, ...GOWIN_TARGETS, ...GATEMATE_TARGETS].map((t) => t.board);
+// (a board once: the Arty A7's two variants one board, #6635)
+const BOARDS = [...new Set([...XC7_TARGETS, ...ECP5_TARGETS, ...GOWIN_TARGETS, ...GATEMATE_TARGETS].map((t) => t.board))];
 // the ports with no pin on the board, as the wizard warns them (exampleUcf's unmatched, the wiring's unmapped): the ULX3S's
 // four switches (sw<4..7> of isqrt and micro80); none elsewhere
 const UNMAPPED = { 'ulx3s isqrt-fpga': ['sw<7>', 'sw<6>', 'sw<5>', 'sw<4>'], 'ulx3s micro80-fpga': ['sw<7>', 'sw<6>', 'sw<5>', 'sw<4>'] };
@@ -62,7 +63,7 @@ for (const board of BOARDS) {
   });
 }
 
-for (const board of XC7_TARGETS.map((t) => t.board)) {
+for (const board of new Set(XC7_TARGETS.map((t) => t.board))) {
   test(`#3704 stopwatch on the ${board}: its 100 MHz clock; BTN0 starts and stops it on the display, SW0 resets it`, async () => {
     const b = await emulated('stopwatch-fpga', board, { CS: 20, STABLE: 4, REFRESH: 4 });
     assert.deepEqual([b.unmatched, b.wiring.unmapped, b.diags], [[], [], []]);

@@ -26,6 +26,7 @@ const ELBERTV2_UCF = 'Numato Lab Elbertv2.ucf (numato/samplecode)';
 // (#3142) the 7-series' boards: Digilent's master XDCs, github.com/Digilent/digilent-xdc (commit c8644a9, MIT)
 const BASYS3_XDC = 'Digilent Basys-3-Master.xdc (rev B board)';
 const NEXYSA7_XDC = 'Digilent Nexys-A7-100T-Master.xdc';
+const ARTYA7_XDC = 'Digilent Arty-A7-35-Master.xdc (Rev. D / E; the Arty-A7-100-Master.xdc\'s pins are the same)';
 // pinned: {"kind": "commit", "name": "Digilent's master XDCs (the 7-series' boards)", "repo": "Digilent/digilent-xdc", "match": "digilent-xdc/blob/(?<commit>[0-9a-f]{40})/", "update": "the commit here and in core/boards-vivado.js, each board's pins compared with its new master XDC"}
 const DIGILENT_XDC = 'https://github.com/Digilent/digilent-xdc/blob/c8644a9fe31cc803789643124545d56b3bef4600/';
 // the configuration's properties both master XDCs give "for all designs" (Vivado's DRC CFGBVS-1 without the first two)
@@ -818,6 +819,53 @@ export const BOARDS = [
       { name: 'jb', label: 'Pmod JB (JB1-4, JB7-10)', pins: ['D14', 'F16', 'G16', 'H14', 'E16', 'F13', 'G13', 'H16'], dir: 'inout', iostandard: 'LVCMOS33', group: 'Pmod' },
       { name: 'jc', label: 'Pmod JC (JC1-4, JC7-10)', pins: ['K1', 'F6', 'J2', 'G6', 'E7', 'J3', 'J4', 'E6'], dir: 'inout', iostandard: 'LVCMOS33', group: 'Pmod' },
       { name: 'jd', label: 'Pmod JD (JD1-4, JD7-10)', pins: ['H4', 'H1', 'G1', 'G3', 'H2', 'G4', 'G2', 'F3'], dir: 'inout', iostandard: 'LVCMOS33', group: 'Pmod' },
+    ],
+  },
+  {
+    // (#6635) the Arty A7 (Rev. D / E), its -35 and -100 the same board and pins (Digilent's two master XDCs). No
+    // seven-segment display, VGA or 8 LEDs: the examples' ports with no pin on the board on its Pmods, then its shield
+    // header (group 'Headers', #3709), as the Arty S7's; its LD0..LD3 the RGB LEDs, LD4..LD7 the green ones.
+    id: 'arty-a7',
+    name: 'Digilent Arty A7',
+    vendor: 'Digilent',
+    device: { family: 'artix7', part: 'xc7a35t', package: 'csg324', speed: '-1' },
+    variants: [
+      { id: '35', label: 'Arty A7-35 (XC7A35T)', device: { family: 'artix7', part: 'xc7a35t', package: 'csg324', speed: '-1' }, default: true },
+      { id: '100', label: 'Arty A7-100 (XC7A100T)', device: { family: 'artix7', part: 'xc7a100t', package: 'csg324', speed: '-1' } },
+    ],
+    deviceNotes: 'The Arty A7 (Rev. D / E). Its DDR3L (bank 34, SSTL135), Ethernet PHY and quad-SPI flash are not resources here.',
+    jtagChain: [{ name: 'xc7a35t/xc7a100t', role: 'fpga' }],
+    flash: { type: 'spi', part: 'Quad-SPI flash, 128 Mbit', sizeMbit: 128, xcf: false, verified: false, note: 'The quad-SPI flash the FPGA loads at power-up (JP1 on); written by Vivado\'s hardware manager or openFPGALoader.' },
+    programmer: {
+      preferred: 'openFPGALoader',
+      tools: {
+        openFPGALoader: { board: 'arty_a7_35t', usb: 'FT2232H', webusb: 'digilent', onboard: true, verified: false, note: 'The on-board USB-JTAG (FTDI FT2232HQ); openFPGALoader\'s arty_a7_100t for the A7-100.' },
+      },
+    },
+    source: ARTYA7_XDC,
+    sourceUrl: `${DIGILENT_XDC}Arty-A7-35-Master.xdc`,
+    xdc: { config: DIGILENT_XDC_CONFIG },
+    resources: [
+      { name: 'clk', label: '100 MHz oscillator (CLK100MHZ)', pins: ['E3'], dir: 'in', iostandard: 'LVCMOS33', group: 'Clock', extra: { period: '10 ns' } },
+      { name: 'led', label: 'LEDs LD4..LD7', pins: ['H5', 'J5', 'T9', 'T10'], dir: 'out', iostandard: 'LVCMOS33', group: 'LEDs', extra: { activeHigh: true } },
+      { name: 'led0_rgb', label: 'RGB LED LD0 (red, green, blue)', pins: ['G6', 'F6', 'E1'], dir: 'out', iostandard: 'LVCMOS33', group: 'LEDs', extra: { activeHigh: true } },
+      { name: 'led1_rgb', label: 'RGB LED LD1 (red, green, blue)', pins: ['G3', 'J4', 'G4'], dir: 'out', iostandard: 'LVCMOS33', group: 'LEDs', extra: { activeHigh: true } },
+      { name: 'led2_rgb', label: 'RGB LED LD2 (red, green, blue)', pins: ['J3', 'J2', 'H4'], dir: 'out', iostandard: 'LVCMOS33', group: 'LEDs', extra: { activeHigh: true } },
+      { name: 'led3_rgb', label: 'RGB LED LD3 (red, green, blue)', pins: ['K1', 'H6', 'K2'], dir: 'out', iostandard: 'LVCMOS33', group: 'LEDs', extra: { activeHigh: true } },
+      { name: 'sw', label: 'Slide switches SW0..SW3', pins: ['A8', 'C11', 'C10', 'A10'], dir: 'in', iostandard: 'LVCMOS33', group: 'Switches' },
+      { name: 'btn', label: 'Push buttons BTN0..BTN3', pins: ['D9', 'C9', 'B9', 'B8'], dir: 'in', iostandard: 'LVCMOS33', group: 'Buttons', extra: { activeHigh: true } },
+      { name: 'ck_rst', label: 'RESET button (ck_rst, active low; the shield\'s reset too)', pins: ['C2'], dir: 'in', iostandard: 'LVCMOS33', group: 'Buttons', extra: { activeLow: true } },
+      { name: 'uart_rx', label: 'USB-UART RXD (uart_txd_in, into the FPGA)', pins: ['A9'], dir: 'in', iostandard: 'LVCMOS33', group: 'USB-UART' },
+      { name: 'uart_tx', label: 'USB-UART TXD (uart_rxd_out, from the FPGA)', pins: ['D10'], dir: 'out', iostandard: 'LVCMOS33', group: 'USB-UART' },
+      { name: 'ja', label: 'Pmod JA (JA1-4, JA7-10)', pins: ['G13', 'B11', 'A11', 'D12', 'D13', 'B18', 'A18', 'K16'], dir: 'inout', iostandard: 'LVCMOS33', group: 'Headers' },
+      { name: 'jb', label: 'Pmod JB (JB1-4, JB7-10)', pins: ['E15', 'E16', 'D15', 'C15', 'J17', 'J18', 'K15', 'J15'], dir: 'inout', iostandard: 'LVCMOS33', group: 'Headers' },
+      { name: 'jc', label: 'Pmod JC (JC1-4, JC7-10)', pins: ['U12', 'V12', 'V10', 'V11', 'U14', 'V14', 'T13', 'U13'], dir: 'inout', iostandard: 'LVCMOS33', group: 'Headers' },
+      { name: 'jd', label: 'Pmod JD (JD1-4, JD7-10)', pins: ['D4', 'D3', 'F4', 'F3', 'E2', 'D2', 'H2', 'G2'], dir: 'inout', iostandard: 'LVCMOS33', group: 'Headers' },
+      { name: 'ck_io', label: 'Shield header IO0..IO13 (ck_io0-13, the outer digital header)', pins: ['V15', 'U16', 'P14', 'T11', 'R12', 'T14', 'T15', 'T16', 'N15', 'M16', 'V17', 'U18', 'R17', 'P17'], dir: 'inout', iostandard: 'LVCMOS33', group: 'Headers' },
+      { name: 'ck_io_inner', label: 'Shield header IO26..IO41 (ck_io26-41, the inner digital header)', pins: ['U11', 'V16', 'M13', 'R10', 'R11', 'R13', 'R15', 'P15', 'R16', 'N16', 'N14', 'U17', 'T18', 'R18', 'P18', 'N17'], dir: 'inout', iostandard: 'LVCMOS33', group: 'Headers' },
+      { name: 'ck_a', label: 'Shield header A0..A11 as digital I/O (ck_a0-11, the analog headers)', pins: ['F5', 'D8', 'C7', 'E7', 'D7', 'D5', 'B7', 'B6', 'E6', 'E5', 'A4', 'A3'], dir: 'inout', iostandard: 'LVCMOS33', group: 'Headers' },
+      { name: 'ck_spi', label: 'Shield SPI header MISO, MOSI, SCK, SS (ck_miso, ck_mosi, ck_sck, ck_ss)', pins: ['G1', 'H1', 'F1', 'C1'], dir: 'inout', iostandard: 'LVCMOS33', group: 'Shield' },
+      { name: 'ck_i2c', label: 'Shield I2C SCL, SDA (ck_scl, ck_sda)', pins: ['L18', 'M18'], dir: 'inout', iostandard: 'LVCMOS33', group: 'Shield' },
     ],
   },
   // (#3895) the Spartan-7's and the Zynq-7000's: the Arty S7, the Zybo Z7 (boards-vivado.js)

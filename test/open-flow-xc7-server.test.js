@@ -39,7 +39,7 @@ test('openStatus: the xc7a35t (Basys 3) and the xc7a100t (Nexys A7) are availabl
   // (another package of the xc7a100t: no bit database)
   const ftg = openStatus({ family: 'artix7', part: 'xc7a100t', package: 'ftg256', speed: '-1' });
   assert.equal(ftg.available, false);
-  assert.equal(ftg.reason, 'no 7-series bit database for the xc7a100tftg256-1 yet (only xc7a100tcsg324-1, xc7a35tcpg236-1, xc7z010clg400-1, xc7z020clg400-1): use AMD Vivado for this device');
+  assert.equal(ftg.reason, 'no 7-series bit database for the xc7a100tftg256-1 yet (only xc7a100tcsg324-1, xc7a35tcpg236-1, xc7a35tcsg324-1, xc7z010clg400-1, xc7z020clg400-1): use AMD Vivado for this device');
 });
 
 test('#4680 openStatus: the Zynq-7000\'s XC7Z010 and XC7Z020 (the Zybo Z7\'s) are the 7-series\'; its other parts AMD Vivado\'s alone', () => {
@@ -50,7 +50,7 @@ test('#4680 openStatus: the Zynq-7000\'s XC7Z010 and XC7Z020 (the Zybo Z7\'s) ar
     assert.equal(st.reason, `${part}clg400-1: nextpnr-himbaechel (xilinx) and Project X-Ray's bit database (the 7-series, an experimental family, #3146)`);
   }
   // (the XC7Z020's other package: no bit database; the XC7Z030: no open flow of its family's)
-  assert.equal(openStatus({ family: 'zynq', part: 'xc7z020', package: 'clg484', speed: '-1' }).reason, 'no 7-series bit database for the xc7z020clg484-1 yet (only xc7a100tcsg324-1, xc7a35tcpg236-1, xc7z010clg400-1, xc7z020clg400-1): use AMD Vivado for this device');
+  assert.equal(openStatus({ family: 'zynq', part: 'xc7z020', package: 'clg484', speed: '-1' }).reason, 'no 7-series bit database for the xc7z020clg484-1 yet (only xc7a100tcsg324-1, xc7a35tcpg236-1, xc7a35tcsg324-1, xc7z010clg400-1, xc7z020clg400-1): use AMD Vivado for this device');
   const z30 = openStatus({ family: 'zynq', part: 'xc7z030', package: 'sbg485', speed: '-1' });
   assert.deepEqual([z30.available, z30.reason], [false, 'the Silinx toolchain has no back end for the XC7Z030 (Zynq-7000): AMD Vivado implements it (Synthesis Tool: Vivado, on the local server)']);
   assert.deepEqual(openSteps(undefined, { family: 'artix7' }), ['synth', 'translate', 'par', 'trce', 'bitgen']);
@@ -100,7 +100,8 @@ const QUALITY = {
     'isqrt-fpga': [67, 87, 178.03], 'uart-fpga': [103, 142, 154.68], 'micro80-fpga': [153, 187, 109.37], 'lock-fpga': [107, 179, 145.31] },
 };
 
-xc7ExampleTests(XC7_TARGETS, { parts: PARTS, quality: QUALITY });
+// (the Arty A7's variants in a file of their own, for its time: test/open-flow-arty-a7-server.test.js, #6635)
+xc7ExampleTests(XC7_TARGETS.filter(t => t.board !== 'arty-a7'), { parts: PARTS, quality: QUALITY });
 
 test('the 7-series\' failure in the server: a pin the package does not have, Place & Route\'s error, no bitstream', async () => {
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'silinx-xc7-'));

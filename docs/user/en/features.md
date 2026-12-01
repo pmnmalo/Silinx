@@ -372,7 +372,7 @@ tablet and a phone, and the teacher's tools (guided labs, links, VS Code, mergin
 - **Boards and I/O Pin Planning**: Digilent Basys2, Nexys2, Nexys3, Atlys, Cmod S6; Xilinx
   Spartan-3E / Spartan-3A / Spartan-3 starter kits (the Spartan-3A's has no 7-segment display: ISE's build of an
   example that drives one puts it on its expansion headers, J18, J20 and FX2 J17, and says each pin, #3872); Numato
-  Mimas V2 and Elbert V2; Papilio One; EDGE Spartan 6 (#3873); Digilent Basys 3, Nexys A7, Arty S7, Zybo Z7 (#3895) and Arty Z7 (#4682);
+  Mimas V2 and Elbert V2; Papilio One; EDGE Spartan 6 (#3873); Digilent Basys 3, Nexys A7, Arty A7 (#6635), Arty S7, Zybo Z7 (#3895) and Arty Z7 (#4682);
   1BitSquared iCEBreaker (iCE40, its pins written as a PCF; a 1BitSquared iCEBreaker + PmodVGA for VGA); Lattice iCEstick
   (iCE40HX1K, a PCF; a Lattice iCEstick + VGA for VGA); tinyVision.ai UPduino v3 (iCE40, a DIP module on a breadboard, #6638);
   Radiona ULX3S
@@ -393,7 +393,7 @@ tablet and a phone, and the teacher's tools (guided labs, links, VS Code, mergin
   and their routing, the clock network; selecting a module in the Design hierarchy shows it on
   the chip and the other way round.
 - **Board emulator** (*Emulate ▸ Emulate Behavioral Model (RTL)*): the design runs on a drawing of the real kit
-  (Digilent Basys2, Nexys2, Nexys3, Atlys, Basys 3, Nexys A7, Zybo Z7 and Arty Z7, Spartan-3E Starter Kit, 1BitSquared
+  (Digilent Basys2, Nexys2, Nexys3, Atlys, Basys 3, Nexys A7, Arty A7, Zybo Z7 and Arty Z7, Spartan-3E Starter Kit, 1BitSquared
   iCEBreaker, the ULX3S, the Tang Nano 9K, the GateMate evaluation board, Terasic's boards…; a generic panel for the other boards),
   wired by the constraints (UCF, XDC, PCF, LPF or CST): click the slide switches, press the buttons, watch the LEDs and the
   multiplexed 7-segment display (persistence of vision), at a chosen clock rate, with a watch list

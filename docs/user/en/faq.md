@@ -7,7 +7,7 @@ design to programming the board. Installing it ([Getting started](getting-starte
 folders, Xilinx ISE and AMD Vivado, and the installed programming tools.
 
 **Do I need Xilinx ISE?** Not for the Basys2, Nexys2, Nexys3, Atlys, iCEBreaker, ULX3S, STEP-MXO2, MachXO3LF Starter Kit, Tang Nano 9K and GateMate evaluation boards: the
-Silinx toolchain builds for them (and for the Basys 3, Nexys A7, Zybo Z7, Arty Z7, DE0-CV, DE1-SoC and DE10-Nano, each an
+Silinx toolchain builds for them (and for the Basys 3, Nexys A7, Arty A7, Zybo Z7, Arty Z7, DE0-CV, DE1-SoC and DE10-Nano, each an
 experimental family). ISE 14.7 adds the other boards of its families. See
 [Boards and toolchains](boards.md).
 

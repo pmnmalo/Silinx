@@ -76,8 +76,8 @@ v3.1, the same iCE40UP5K-SG48 on a DIP-48 module for a breadboard, #6638): its R
 its OSC jumper is shorted) and its FT232H's UART; the examples' LEDs, switches and buttons on its headers, a breadboard. It has
 no room for the four-digit display beside them: gates-fpga and breadboard-fpga run on it, the examples with a display (or
 vga) do not. Its SPI flash is programmed over its FT232H, as the iCEBreaker's.
-On the 7-series, an experimental family (#3146), it takes **the Digilent Basys 3** (XC7A35T-CPG236) and **the Digilent
-Nexys A7** (XC7A100T-CSG324, #3145): in the local server when Silinx is the project's synthesis tool (AMD Vivado is the
+On the 7-series, an experimental family (#3146), it takes **the Digilent Basys 3** (XC7A35T-CPG236), **the Digilent
+Nexys A7** (XC7A100T-CSG324, #3145) and **the Digilent Arty A7-35 / 100** (XC7A35T / XC7A100T-CSG324, #6635): in the local server when Silinx is the project's synthesis tool (AMD Vivado is the
 default there), and in the browser edition (#3143: about 6.5 MB downloaded on the first run, then kept; the Basys 3's `.bit`
 the local server's byte for byte): Yosys's `synth_xilinx`, nextpnr-himbaechel's xilinx
 micro-architecture, and the `.bit` written from nextpnr's FASM on Project X-Ray's database; its timing is nextpnr's estimate,
@@ -166,7 +166,7 @@ mount is needed for command-line builds. Without ISE, the implementation process
 
 ## The Artix-7 boards with AMD Vivado
 
-The Basys 3 and the Nexys A7 (Artix-7, an experimental family) are synthesized, implemented and made into a bitstream by
+The Basys 3, the Nexys A7 and the Arty A7 (Artix-7, an experimental family) are synthesized, implemented and made into a bitstream by
 **AMD Vivado ML Standard 2025.2** (free for these parts), as ISE does for the Spartan-3E: a batch Tcl flow
 (`build/run.tcl`: `synth_design`, `opt_design`, `place_design`, `route_design`, `write_bitstream`) with the board's
 XDC, its utilization, timing summary and design rule check in the Design Summary, its warnings in the console. It runs

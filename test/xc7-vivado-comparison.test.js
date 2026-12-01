@@ -174,7 +174,9 @@ test('guardFailures (--guard, #3834): a build that passed in the recorded result
 
 const results = JSON.parse(fs.readFileSync(RESULTS, 'utf8'));
 // Silinx's netlist in Vivado: Vivado's warnings on it (none, a netlist of Xilinx's own cells, its XDC Silinx's, but gates')
-const NETLIST_WARNINGS = Object.fromEntries(XC7_TARGETS.map(({ board }) => [`${board}/gates-fpga`,
+// (the boards of the recorded comparison: the Basys 3 and the Nexys A7; the Arty A7's not compared yet, #6661)
+const COMPARED = XC7_TARGETS.filter(t => t.board !== 'arty-a7');
+const NETLIST_WARNINGS = Object.fromEntries(COMPARED.map(({ board }) => [`${board}/gates-fpga`,
   // (gates: no clock, nothing to time)
   ['WARNING: [Place 46-29] Timing had been disabled during Placer and, therefore, physical synthesis in Placer will be skipped.']]));
 // the bounds the open flow is held to against Vivado (a design over one is a regression of Silinx's synthesis or of
@@ -193,7 +195,7 @@ const NETLIST_DRC = (name) => (name === 'gates-fpga' ? [] : name === 'stopwatch-
   ? [['DPIP-1', 'Warning', 3], ['DPOP-1', 'Warning', 18], ['DPOP-2', 'Warning', 18], ['RTSTAT-10', 'Warning', 1], ['AVAL-4', 'Advisory', 3]]
   : [['RTSTAT-10', 'Warning', 1]]);
 
-for (const { board } of XC7_TARGETS) test(`the recorded comparison with Vivado on the ${board}: every example, Vivado's builds clean, Silinx's netlist through Vivado's DRC, the open flow within its bounds`, () => {
+for (const { board } of COMPARED) test(`the recorded comparison with Vivado on the ${board}: every example, Vivado's builds clean, Silinx's netlist through Vivado's DRC, the open flow within its bounds`, () => {
   const ex = results.boards[board];
   // (lock, #5111: not recorded yet, until the next run of the comparison with Vivado)
   assert.deepEqual(Object.keys(ex), EXAMPLES.filter(n => n !== 'lock-fpga'));
