@@ -83,7 +83,7 @@ async function fetchFile(dir, file) {
 }
 
 /** A circuit through a flow: its LUTs (the sum of its parts') and seconds. */
-export async function runCircuit(c, flow, dir) {
+async function runCircuit(c, flow, dir) {
   let luts = 0, seconds = 0;
   for (const f of c.files) {
     const r = await lutsOf(await fetchFile(dir, f), FLOWS[flow].cmd);
