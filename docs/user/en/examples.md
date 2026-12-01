@@ -65,7 +65,7 @@ LEDs and the 4-digit display are the design's.
 
 They run on every board of the Silinx toolchain: the Basys2-100 / 250 and Nexys2-500 / 1200 (Spartan-3E), the Nexys3
 and the Atlys (Spartan-6), the iCEBreaker, the ULX3S, the STEP-MXO2 and the MachXO3LF Starter Kit, the Tang Nano 9K, the GateMate evaluation board, the Basys 3 and
-the Nexys A7, the Zybo Z7 and the Arty Z7 ([boards and toolchains](boards.md)). What a board lacks (a display,
+the Nexys A7, the Arty A7, the Zybo Z7 and the Arty Z7 ([boards and toolchains](boards.md)). What a board lacks (a display,
 switches) is on its Pmods or its headers, as the constraints say; vga needs a VGA connector (on the iCEBreaker, a PmodVGA). The
 UPduino v3, a DIP module on a breadboard, has room for the LEDs, switches and buttons only: gates-fpga and breadboard-fpga run on
 it, not the examples with a display or vga. On the

@@ -79,6 +79,8 @@ const ABOUT = {
   'fpga-basys3': "Its Pmod connectors' pins (JA1…, JB1…, JC1…, the XADC's JXADC1…, each its FPGA's package pin): its 3V3 and GND power the breadboard; its other pins are its design's, in a System (alone, they drive nothing).",
   'fpga-nexys-a7': "Its Pmod connectors' pins (JA1…, JB1…, JC1…, JD1…, each its FPGA's package pin): its 3V3 and GND power the breadboard; its other pins are its design's, in a System (alone, they drive nothing).",
   'fpga-arty-z7': "Its Pmod connectors' pins (JA1…, JB1…, each its FPGA's package pin): its 3V3 and GND power the breadboard; its other pins are its design's, in a System (alone, they drive nothing).",
+  // (#6635: the Arty A7's four along its top edge; its shield headers drawn, not pins of the part)
+  'fpga-arty-a7': "Its Pmod connectors' pins (JA1…, JB1…, JC1…, JD1…, each its FPGA's package pin): its 3V3 and GND power the breadboard; its other pins are its design's, in a System (alone, they drive nothing).",
   // (#6607: the Nexys3's Pmods along its top edge; the Atlys's one along its bottom edge, JB on its silkscreen)
   'fpga-nexys3': "Its Pmod connectors' pins (JA1…, JB1…, JC1…, JD1…, each its FPGA's package pin): its 3V3 and GND power the breadboard; its other pins are its design's, in a System (alone, they drive nothing).",
   'fpga-atlys': "Its Pmod connector's pins (JA1…, its silkscreen's JB, each its FPGA's package pin): its 3V3 and GND power the breadboard; its other pins are its design's, in a System (alone, they drive nothing).",

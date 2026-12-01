@@ -177,7 +177,7 @@ test('#1443 the scanner: the context of an interpolation and the shapes it accep
   ok("[N, S, WEST, EAST].map(tact).join('')"); ok("Array.from({ length: 8 }, (_, i) => text(i, 0, `LD${7 - i}`)).join('')");
   ok("[[a + 1, b], [c, d]].map(([x, y]) => `<circle cx=\"${x}\" cy=\"${y}\"/>`).join('')"); ok('DIG_X(1) + 33', 'attr:cx');
   // #3728: the boards drawn as the real ones (#3706, #3745): their connectors' helpers, a shift in a coordinate
-  ok("pmodSide(false, 140, 'JA')"); ok("tag(63, 134, 'USB HOST', 8)"); ok("jack(231, '#1a1a1a', 'HPH OUT')"); ok("RGB.map(([x, y, name]) => rgbAt(x, y, name)).join('')"); ok('unit(4)'); ok("expTop(76, 344, 'A1')"); ok('pins(140, 406, 1, 2)'); ok("header40(364, 228, 'J2')");
+  ok("silk(52, 14, 'PROG', 7)"); ok("jumper(846, 104, 'MODE')"); ok("pmodSide(false, 140, 'JA')"); ok("tag(63, 134, 'USB HOST', 8)"); ok("jack(231, '#1a1a1a', 'HPH OUT')"); ok("RGB.map(([x, y, name]) => rgbAt(x, y, name)).join('')"); ok('unit(4)'); ok("expTop(76, 344, 'A1')"); ok('pins(140, 406, 1, 2)'); ok("header40(364, 228, 'J2')");
   ok('86 + (i >> 1) * 23', 'attr:x'); ok('PIN_X(i)', 'attr:cx'); ok('dip'); ok('anWires'); ok("pinNames(J7, J7_Y + 26)"); bad('PIN_X(i)'); ok('x + 4 + (i >> 1) * 9.8', 'attr:x'); bad('i >> 1'); bad('a > b', 'attr:x'); bad('pinsOf(x)');
   bad('ICON[f(x)]'); bad('icon[name]'); bad("segs.map((s) => s.name).join('')"); bad("segs.map((s) => f(s)).join('')"); bad('DIG_X(1) + 33'); bad('textOf(x)');
   // an injection the context rule would miss if it read the attribute wrong

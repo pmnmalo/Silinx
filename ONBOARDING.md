@@ -1,7 +1,7 @@
 # Onboarding: programming Silinx with Claude Code
 
 Silinx is an ISE-like FPGA IDE for teaching digital systems (Spartan-3E: Basys2, Nexys2; Spartan-6: Nexys3, Atlys; iCE40:
-iCEBreaker; ECP5: ULX3S; Gowin: Tang Nano 9K; the 7-series, an experimental family: Basys 3, Nexys A7; and through
+iCEBreaker; ECP5: ULX3S; Gowin: Tang Nano 9K; the 7-series, an experimental family: Basys 3, Nexys A7, Arty A7; and through
 AMD Vivado only, Arty S7, Zybo Z7, #3895). It runs in
 the browser (the site, the standalone `Silinx.html`) or as a local Node server, with its own open
 toolchain (Yosys WebAssembly, then nextpnr's pack, place and route — the fork pmnmalo/nextpnr-spartan — and Silinx's

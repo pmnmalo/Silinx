@@ -100,7 +100,7 @@ test('an example\'s project on the Basys 3: its constraints the board\'s XDC, th
 });
 
 test('the examples\' test projects on the 7-series (test/examples-lib.mjs, Vivado\'s, #1649): an XDC with every pin\'s standard and the clock', () => {
-  assert.deepEqual(XC7_TARGETS, [{ board: 'basys3' }, { board: 'nexys-a7' }]);
+  assert.deepEqual(XC7_TARGETS, [{ board: 'basys3' }, { board: 'nexys-a7' }, { board: 'arty-a7', variant: '35' }, { board: 'arty-a7', variant: '100' }]);
   for (const t of XC7_TARGETS) for (const name of ['blinky-fpga', 'vga-fpga']) {
     const { dir, project } = exampleProject(name, t, tmp);
     assert.equal(project.constraints, 'constraints/top.xdc', `${name} ${t.board}`);
@@ -109,5 +109,64 @@ test('the examples\' test projects on the 7-series (test/examples-lib.mjs, Vivad
     assert.ok(Object.values(m.assignments).every(a => a.loc && a.iostandard === 'LVCMOS33'), `${name} ${t.board}`);
     assert.deepEqual(m.clocks.map(c => [c.net, c.period]), [['clk', 10]], `${name} ${t.board}`);
     assert.equal(m.config.CFGBVS, 'VCCO');
+  }
+});
+
+// (#6635) the Arty A7: Digilent's Arty-A7-35-Master.xdc's and Arty-A7-100-Master.xdc's ports (the same pins), by their names there
+const ARTY_A7_XDC = {
+  CLK100MHZ: 'E3', 'sw[0]': 'A8', 'sw[3]': 'A10', led0_r: 'G6', led0_g: 'F6', led0_b: 'E1', led3_r: 'K1', led3_g: 'H6', led3_b: 'K2',
+  'led[0]': 'H5', 'led[3]': 'T10', 'btn[0]': 'D9', 'btn[3]': 'B8', 'ja[0]': 'G13', 'ja[7]': 'K16', 'jb[0]': 'E15', 'jc[7]': 'U13', 'jd[0]': 'D4',
+  'jd[7]': 'G2', uart_rxd_out: 'D10', uart_txd_in: 'A9', ck_io0: 'V15', ck_io13: 'P17', ck_io26: 'U11', ck_io41: 'N17', ck_a0: 'F5', ck_a11: 'A3',
+  ck_miso: 'G1', ck_ss: 'C1', ck_scl: 'L18', ck_sda: 'M18', ck_rst: 'C2',
+};
+
+test('#6635 the Arty A7: its -35 and -100 variants, their devices in the database, its pins Digilent\'s XDC\'s, programmed over its FT2232', () => {
+  const b = board('arty-a7');
+  assert.deepEqual([b.name, b.vendor, b.device], ['Digilent Arty A7', 'Digilent', { family: 'artix7', part: 'xc7a35t', package: 'csg324', speed: '-1' }]);
+  assert.deepEqual(b.variants.map(v => [v.id, v.label, v.device.part, v.device.package, !!v.default]), [['35', 'Arty A7-35 (XC7A35T)', 'xc7a35t', 'csg324', true], ['100', 'Arty A7-100 (XC7A100T)', 'xc7a100t', 'csg324', false]]);
+  for (const v of b.variants) {
+    assert.deepEqual(dev.validateDevice(v.device), [], v.id);
+    assert.equal(experimentalDevice(v.device), true, v.id);
+    assert.deepEqual(dev.resolveBoard('arty-a7', { variant: v.id }).device, v.device);
+    assert.deepEqual(dev.resolveBoard('arty-a7', { part: v.device.part }).device, v.device);
+  }
+  assert.match(b.sourceUrl, /^https:\/\/github\.com\/Digilent\/digilent-xdc\/blob\/c8644a9fe31cc803789643124545d56b3bef4600\/Arty-A7-35-Master\.xdc$/);
+  assert.deepEqual(b.xdc.config, board('basys3').xdc.config);
+  assert.deepEqual([b.programmer.preferred, b.programmer.tools.openFPGALoader], ['openFPGALoader',
+    { board: 'arty_a7_35t', usb: 'FT2232H', webusb: 'digilent', onboard: true, verified: false, note: 'The on-board USB-JTAG (FTDI FT2232HQ); openFPGALoader\'s arty_a7_100t for the A7-100.' }]);
+  assert.deepEqual([b.flash.type, b.flash.sizeMbit, b.jtagChain], ['spi', 128, [{ name: 'xc7a35t/xc7a100t', role: 'fpga' }]]);
+  // its resources: 4 LEDs (LD4..LD7), 4 RGB LEDs (LD0..LD3), 4 switches, 4 buttons and RESET, the clock, the USB-UART, the
+  // Pmods JA..JD and the shield header (the Pmods, then the shield, the free pins of the examples' ports, #3709)
+  assert.deepEqual(b.resources.map(r => [r.name, r.group, r.pins.length]), [['clk', 'Clock', 1], ['led', 'LEDs', 4], ['led0_rgb', 'LEDs', 3], ['led1_rgb', 'LEDs', 3],
+    ['led2_rgb', 'LEDs', 3], ['led3_rgb', 'LEDs', 3], ['sw', 'Switches', 4], ['btn', 'Buttons', 4], ['ck_rst', 'Buttons', 1], ['uart_rx', 'USB-UART', 1],
+    ['uart_tx', 'USB-UART', 1], ['ja', 'Headers', 8], ['jb', 'Headers', 8], ['jc', 'Headers', 8], ['jd', 'Headers', 8], ['ck_io', 'Headers', 14],
+    ['ck_io_inner', 'Headers', 16], ['ck_a', 'Headers', 12], ['ck_spi', 'Shield', 4], ['ck_i2c', 'Shield', 2]]);
+  const at = (name, i) => pins(b, name)[i];
+  assert.deepEqual([at('clk', 0), at('sw', 0), at('sw', 3), ...pins(b, 'led0_rgb'), ...pins(b, 'led3_rgb'), at('led', 0), at('led', 3), at('btn', 0), at('btn', 3),
+    at('ja', 0), at('ja', 7), at('jb', 0), at('jc', 7), at('jd', 0), at('jd', 7), at('uart_tx', 0), at('uart_rx', 0), at('ck_io', 0), at('ck_io', 13),
+    at('ck_io_inner', 0), at('ck_io_inner', 15), at('ck_a', 0), at('ck_a', 11), at('ck_spi', 0), at('ck_spi', 3), ...pins(b, 'ck_i2c'), at('ck_rst', 0)], Object.values(ARTY_A7_XDC));
+  const all = b.resources.flatMap(r => r.pins);
+  assert.equal(new Set(all).size, all.length, 'a pin twice');
+  assert.ok(b.resources.every(r => r.iostandard === 'LVCMOS33' && r.pins.every(p => /^[A-V]\d{1,2}$/.test(p))));
+  assert.deepEqual([b.resources[0].extra.period, b.resources.find(r => r.name === 'ck_rst').extra], ['10 ns', { activeLow: true }]);
+});
+
+test('#6635 the Arty A7\'s constraints: an XDC on each variant, the examples\' ports on its pins, its Pmods', () => {
+  const bit = (name, width) => ({ name, dir: /^(led|seg|dp|an|vga_|tx)/.test(name) ? 'out' : 'in', width, msb: width > 1 ? width - 1 : null, lsb: width > 1 ? 0 : null });
+  const ports = [bit('clk', 1), bit('sw', 8), bit('btn', 4), bit('led', 8), bit('seg', 7), bit('dp', 1), bit('an', 4),
+    bit('vga_red', 3), bit('vga_green', 3), bit('vga_blue', 2), bit('vga_hsync', 1), bit('vga_vsync', 1), bit('rx', 1), bit('tx', 1)];
+  for (const variant of ['35', '100']) {
+    const r = dev.resolveBoard('arty-a7', { variant }), b = { ...r.board, resources: r.resources };
+    const { assignments, clocks, unmatched, onHeaders } = boardAutoAssign(ports, { ...b, device: r.device });
+    assert.deepEqual(unmatched, [], variant);
+    // (the board's own: clk, SW0..SW3, BTN0..BTN3, LD4..LD7, the USB-UART; the rest on JA, JB, JC and JD: the VGA's last on JD)
+    assert.deepEqual(onHeaders.map(h => h.port), ['sw', 'led', 'seg', 'dp', 'an', 'vga_red', 'vga_green', 'vga_blue', 'vga_hsync', 'vga_vsync'], variant);
+    assert.deepEqual([assignments['sw<4>'].loc, assignments['led<4>'].loc, assignments['seg<0>'].loc, assignments['vga_vsync'].loc], ['G13', 'D13', 'E15', 'D2'], variant);
+    assert.deepEqual([assignments['sw<4>'].pull, assignments.rx.loc, assignments.tx.loc], ['down', 'A9', 'D10']);
+    const text = boardConstraintsText({ device: r.device, board: b, ports, assignments, clocks, header: `UCF for top 'top' on ${b.name}` });
+    const m = XDC.read(text);
+    assert.equal(Object.keys(m.assignments).length, 45, variant);
+    assert.deepEqual(m.clocks, [{ net: 'clk', period: 10, duty: 50, name: 'clk' }], variant);
+    assert.deepEqual(m.config, b.xdc.config, variant);
   }
 });

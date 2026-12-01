@@ -1,6 +1,7 @@
 // Silinx - Board Emulator: the boards drawn as the real ones, by board id (#405, #2478: out of emulator.js); a board
 // without a layout is drawn as rows of parts (emulator-board.js).
 import { artyS7Layout } from './emulator-arty-s7.js';
+import { artyA7Layout } from './emulator-arty-a7.js';
 import { artyZ7Layout } from './emulator-arty-z7.js';
 import { atlysLayout } from './emulator-atlys.js';
 import { basys2Layout } from './emulator-basys2.js';
@@ -42,4 +43,5 @@ export const BOARD_LAYOUTS = { basys2: basys2Layout, nexys2: nexys2Layout, 's3e-
   'gatemate-evb': gatemateEvbLayout,
   'arty-s7': artyS7Layout, 'edge-spartan6': edgeSpartan6Layout,
   'de10-lite': de10LiteLayout, 'de0-cv': de0CvLayout, 'de0-nano': de0NanoLayout,
-  'de1-soc': de1SocLayout, 'de10-nano': de10NanoLayout, 'de2-115': de2115Layout };
+  'de1-soc': de1SocLayout, 'de10-nano': de10NanoLayout, 'de2-115': de2115Layout,
+  'arty-a7': artyA7Layout };

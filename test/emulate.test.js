@@ -338,3 +338,18 @@ architecture rtl of simple is begin process (CLK) begin if rising_edge(CLK) then
   sim.force(sig('D'), V.ZERO); sim.run(3e6);
   assert.equal(V.toBin(sig('Q').val), '1', 'D changed, no new edge');
 });
+
+test('#6635 a board\'s reset button is a button: the Arty A7\'s RESET (ck_rst), the Nexys A7\'s CPU RESET (cpu_resetn), active low', () => {
+  const src = `library ieee; use ieee.std_logic_1164.all;
+entity top is port(ck_rst, cpu_resetn : in std_logic; led : out std_logic_vector(1 downto 0)); end top;
+architecture rtl of top is begin led <= ck_rst & cpu_resetn; end rtl;`;
+  const d = elaborate(compile([{ path: 'top.vhd', lang: 'vhdl', text: src }]), 'top');
+  for (const id of ['arty-a7', 'nexys-a7']) {
+    const board = BOARDS.find((b) => b.id === id), r = board.resources.find((x) => /^(ck_rst|cpu_resetn)$/.test(x.name));
+    const port = r.name, other = port === 'ck_rst' ? 'cpu_resetn' : 'ck_rst';
+    const w = boardWiring({ ports: d.top.ports, assignments: { [port]: { loc: r.pins[0] }, 'led<0>': { loc: board.resources.find((x) => x.name === 'led').pins[0] } }, board });
+    assert.deepEqual(w.bits.map((b) => [b.port, b.kind, b.res.name]), [[port, 'btn', port], ['led', 'led', 'led']], id);
+    assert.deepEqual(w.unmapped.map((u) => u.bit), [other, 'led<1>'], id);
+    assert.equal(r.extra.activeLow, true);
+  }
+});

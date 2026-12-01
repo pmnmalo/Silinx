@@ -32,6 +32,8 @@ function kindOf(res) {
   // a module on a board's headers (core/emulate-headers.js, #5641): its switches and buttons
   if (res.extra?.module && res.group === 'Switches' && res.dir === 'in') return 'sw';
   if (res.extra?.module && res.group === 'Buttons' && res.dir === 'in') return 'btn';
+  // a board's own button of another name, its reset (the Arty A7's RESET ck_rst, the Nexys A7's CPU RESET cpu_resetn, #6635)
+  if (res.group === 'Buttons' && res.dir === 'in' && /reset|rst/i.test(res.name)) return 'btn';
   return KIND[res.name] || 'other';
 }
 /** The number of each LED resource's first LED among the board's LEDs: led's from 0, then the others (the iCEBreaker's
