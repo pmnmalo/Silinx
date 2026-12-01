@@ -16,30 +16,30 @@ import { generateModule, schematicFromPorts, checkPorts, identError, guessClockR
 import { SCH_TEMPLATES } from '/core/chart-templates.js';
 import { schematicTemplatePorts, schematicFromTemplate, templatePortsError } from '/core/sch-templates.js';
 import { templatePage } from './template-page.js';
-import { wizard, field, select, replaceGuard, closeBeforeReplace, moduleElsewhere, drawnHdlTaken } from './wizards.js';
+import { wizard, field, select, replaceGuard, closeBeforeReplace, moduleElsewhere, drawnHdlTaken, hdlOfChoice, languageSelect } from './wizards.js';
 import { S, app } from './app.js';
 import { appLog } from './console.js';
 import { cleanLoc, portText, namedPages } from './wizard-util.js';
 import { designOnly } from './design-only.js';
 
 import { hdlLanguageOf } from '/core/preferred-language.js';
-const LANGS = [['vhdl', 'VHDL'], ['verilog', 'Verilog']];
 const extOf = (lang, sch) => (sch ? '.sch.json' : lang === 'verilog' ? '.v' : '.vhd');
 
 // ---------------------------------------------------------------- page 1: name, language, description
 /** The first page: the name, the language, the location (the file), a description. Also the Petri Net Wizard's (web/js/petri-wizard.js: ext, hint, nameLabel). */
-export function namePage({ title, name, lang, loc, sch, withArch, guard, ext = null, hint = null, nameLabel = null }) {
+export function namePage({ title, name, lang, choice = null, loc, sch, withArch, guard, ext = null, hint = null, nameLabel = null }) {
   const nameIn = h('input', { type: 'text', class: 'mw-name', value: name || '' });
-  const langSel = select(LANGS, lang);
+  // (the four choices, #6801: the HDL written the choice's)
+  const langSel = languageSelect(choice ?? lang), hdl = () => hdlOfChoice(langSel.value);
   const archIn = h('input', { type: 'text', class: 'mw-arch', value: 'rtl' });
   const archLbl = h('label', {}, 'Architecture name:');
   const desc = h('textarea', { class: 'mw-desc', rows: 3, style: { width: '100%', boxSizing: 'border-box', fontFamily: 'inherit' }, placeholder: 'What the module does (it goes into the header comment)' });
   const fileHint = h('span', { class: 'mw-file', 'data-no-i18n': '' });
   const locIn = h('input', { type: 'text', class: 'mw-loc', value: cleanLoc(loc) });
-  const path = () => `${cleanLoc(locIn.value)}/${nameIn.value.trim()}${ext ?? extOf(langSel.value, sch)}`;
+  const path = () => `${cleanLoc(locIn.value)}/${nameIn.value.trim()}${ext ?? extOf(hdl(), sch)}`;
   const sync = () => {
     fileHint.textContent = path();
-    if (withArch) archLbl.style.display = archIn.style.display = langSel.value === 'vhdl' ? '' : 'none';
+    if (withArch) archLbl.style.display = archIn.style.display = hdl() === 'vhdl' ? '' : 'none';
   };
   nameIn.addEventListener('input', sync);
   locIn.addEventListener('input', sync);
@@ -59,13 +59,13 @@ export function namePage({ title, name, lang, loc, sch, withArch, guard, ext = n
     onShow: sync,
     validate: () => {
       const n = nameIn.value.trim();
-      const e = identError(n, langSel.value);
+      const e = identError(n, hdl());
       if (e) return `Name: ${e}.`;
       if (!/^[A-Za-z0-9_/-]+$/.test(locIn.value.trim())) return 'Invalid location.';
-      if (withArch && langSel.value === 'vhdl') { const a = identError(archIn.value.trim(), 'vhdl'); if (a) return `Architecture name: ${a}.`; }
+      if (withArch && hdl() === 'vhdl') { const a = identError(archIn.value.trim(), 'vhdl'); if (a) return `Architecture name: ${a}.`; }
       const other = moduleElsewhere(n, path());
       if (other) return `A module named '${n}' already exists.`;
-      const taken = drawnHdlTaken(path(), n, langSel.value);   // (a drawing: its HDL file free, #230)
+      const taken = drawnHdlTaken(path(), n, hdl());   // (a drawing: its HDL file free, #230)
       if (taken) return taken;
       return guard(path());
     },
@@ -75,7 +75,7 @@ export function namePage({ title, name, lang, loc, sch, withArch, guard, ext = n
   const tail = () => h('div', { style: { marginTop: '10px' } },
     withArch ? h('div', { class: 'form-grid' }, archLbl, archIn) : '',
     h('label', { style: { display: 'block', marginTop: '10px' } }, 'Description (optional):'), desc);
-  return { page, tail, nameIn, langSel, archIn, desc, path, lang: () => langSel.value, name: () => nameIn.value.trim() };
+  return { page, tail, nameIn, langSel, archIn, desc, path, lang: hdl, choice: () => langSel.value, name: () => nameIn.value.trim() };
 }
 
 // ---------------------------------------------------------------- the friendly port table
@@ -132,11 +132,11 @@ export function portEditor(ports, { lang, onChange = () => {}, dirs = ['in', 'ou
 }
 
 // ---------------------------------------------------------------- Module Wizard
-export async function moduleWizard({ name = '', location = 'src', lang = null, named = false, back = null } = {}) {
+export async function moduleWizard({ name = '', location = 'src', lang = null, choice = null, named = false, back = null } = {}) {
   const guard = replaceGuard('Module Wizard');
   if (!S.project) return;
   const L = lang || hdlLanguageOf(S.project);
-  const p1 = namePage({ title: 'Name and Language', name, lang: L, loc: location, withArch: true, guard });
+  const p1 = namePage({ title: 'Name and Language', name, lang: L, choice, loc: location, withArch: true, guard });
   const ports = [];
   const pe = portEditor(ports, { lang: p1.lang });
   const p2 = {
@@ -281,17 +281,18 @@ export async function moduleWizard({ name = '', location = 'src', lang = null, n
   await closeBeforeReplace(path);
   await api.writeFile(S.project.name, path, code);   // registers the new file in silinx.json
   await app.reloadProject();
+  await (await import('./drawings-lang.js')).keepLanguage(path, p1.choice());   // (its Language's choice kept, #6801)
   appLog(`Module Wizard: created ${path} (${p1.lang() === 'vhdl' ? 'VHDL' : 'Verilog'}, ${st.kind === 'seq' ? 'sequential' : 'combinational'}). Fill in the TODO comments with the logic.`, 'ok');
   toast(`Module ${p1.name()} created`, 'ok');
   app.openFile(path);
 }
 
 // ---------------------------------------------------------------- Schematic Wizard
-export async function schematicWizard({ name = '', location = 'src', lang = null, named = false, back = null } = {}) {
+export async function schematicWizard({ name = '', location = 'src', lang = null, choice = null, named = false, back = null } = {}) {
   const guard = replaceGuard('Schematic Wizard');
   if (!S.project) return;
   const L = lang || hdlLanguageOf(S.project);
-  const p1 = namePage({ title: 'Name and Language', name, lang: L, loc: location, sch: true, guard });
+  const p1 = namePage({ title: 'Name and Language', name, lang: L, choice, loc: location, sch: true, guard });
   // the table starts empty, no suggested ports (#950); no ports at all is a schematic with no markers yet
   const ports = [];
   const pe = portEditor(ports, { lang: p1.lang });
@@ -343,6 +344,7 @@ export async function schematicWizard({ name = '', location = 'src', lang = null
   await closeBeforeReplace(path);
   await api.writeFile(S.project.name, path, JSON.stringify(d, null, 1));
   await app.reloadProject();
+  await (await import('./drawings-lang.js')).keepLanguage(path, p1.choice());   // (its Language's choice kept, #6801)
   appLog(`Schematic Wizard: created ${path} with ${d.ports.length} I/O marker(s).`, 'ok');
   toast(`Schematic ${d.name} created`, 'ok');
   app.openSch(path);

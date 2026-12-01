@@ -16,6 +16,7 @@ import { isCSource, viewHdl } from './view-hdl.js';
 import { escXml } from './escape.js';
 import { escRegExp } from './escape.js';
 import { definesUnit } from './hdl-defines.js';
+import { usesVhdl2008 } from './preferred-language.js';
 
 const XML_HEADER = '<?xml version="1.0" encoding="UTF-8" standalone="no" ?>';
 
@@ -124,8 +125,9 @@ export function exportXise(project, { sources, schematics = [], extraFiles = [],
     ['Synthesis Tool', 'XST (VHDL/Verilog)'],
     ['Simulator', 'ISim (VHDL/Verilog)'],
     ['Preferred Language', prefLang],
-    // (ISE's VHDL standard, the project's, #6147: written for VHDL-2008 alone, ISE's default VHDL-93 the projects' before)
-    ...(project.vhdlStandard === '2008' ? [['VHDL Source Analysis Standard', 'VHDL-200X']] : []),
+    // (ISE's VHDL standard, the project's, #6147: written for VHDL-2008 alone, ISE's default VHDL-93 the projects' before;
+    // also for a source's own VHDL-2008, #6801: ISE's is the project's, VHDL-93's sources analysed in it too)
+    ...(usesVhdl2008(project) ? [['VHDL Source Analysis Standard', 'VHDL-200X']] : []),
     ['Optimization Goal', /^area$/i.test(impl.optMode || '') ? 'Area' : 'Speed'],
     ['Optimization Effort', String(impl.optLevel) === '2' ? 'High' : 'Normal'],
     ['FPGA Start-Up Clock', STARTUP[impl.startupClk] || 'JTAG Clock'],

@@ -19,8 +19,11 @@ answer here.
   change the document on the left (add, delete), then zoom, then the document's settings; a spacer; the
   Properties toggle; the toolbar's ⋮ menu (`web/js/toolbar-menu.js`) at the right end of its first line for the
   commands used now and then (layout, conversion, export, analysis), its place kept free whatever wraps (#2208,
-  #2331). No ⋮ menu has a drawing's HDL language: its Source Properties choose it (Project Preferred Language, VHDL,
-  Verilog), as an HDL file's; #4063 had put it in the drawings' ⋮ menus, taken out since (#4159, #4168, #4240).
+  #2331). No ⋮ menu has a drawing's HDL language: its Source Properties choose it, as an HDL file's; #4063 had put it in the drawings' ⋮ menus, taken out since (#4159, #4168, #4240).
+- **A source's language is one of four, everywhere** (#6801): Project Preferred Language, VHDL-93, VHDL-2008, Verilog,
+  in that order, from `SOURCE_LANGUAGES` of `core/preferred-language.js` (Source Properties, a drawing's Properties, New
+  Source, every wizard, the MCP's tools); never a list of a dialog's own. A VHDL file written by hand shows Verilog
+  disabled (its standard alone). New Project and Design Properties choose the project's own: the three after the first.
 - **A drawing editor's tools** (#3971): its select arrow is the toolbar's first tool and the default one; an add tool
   stays on (pressed, a crosshair) and adds at each click until another tool, the arrow or Esc (`web/js/editor-tools.js`,
   the state diagram's, the ASM chart's and the Petri net's).

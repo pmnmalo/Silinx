@@ -53,3 +53,85 @@ export function setLanguage(pj, id) {
   if (!('vhdlStandard' in next)) delete pj.vhdlStandard;
   return Object.assign(pj, next);
 }
+
+// A source's language (#6801): the four choices of every place that chooses one source's (Source Properties, a
+// drawing's Properties, New Source and the wizards, the MCP's tools), the project's Preferred Language first. A
+// drawing's own is the project's sourceLanguage: { drawing: id } (an old 'vhdl', from before #6147: VHDL in the
+// project's standard), its HDL file's standard too; a VHDL file written by hand has its own standard in its files
+// entry, vhdlStandard: '93' | '2008' (none: the project's). Its badge says it, and the tools read it (Vivado's
+// read_vhdl -vhdl2008 per file, ISE's VHDL-200X).
+
+/** '' : the project's Preferred Language, followed. */
+export const PROJECT_LANGUAGE = '';
+/** The four choices, in their order. */
+export const SOURCE_LANGUAGES = [[PROJECT_LANGUAGE, 'Project Preferred Language'], ...LANGUAGES];
+export const SOURCE_LANGUAGE_IDS = SOURCE_LANGUAGES.map(([id]) => id);
+/** The values a tool takes for them: project, LANGUAGE_IDS, and vhdl (VHDL-93, as parseLanguage). */
+export const SOURCE_LANGUAGE_VALUES = ['project', ...LANGUAGE_IDS, 'vhdl'];
+
+/** A source's language read from a user or a tool: '' for '' or 'project', else parseLanguage's; null if none. */
+export function parseSourceLanguage(v) {
+  const s = String(v ?? '').trim().toLowerCase();
+  return s === '' || s === 'project' ? PROJECT_LANGUAGE : parseLanguage(s);
+}
+
+/** A choice from a language given as before (an HDL, 'vhdl' or 'verilog': a wizard's, a System node's): '' when it is
+ *  the project's HDL, else that HDL (a VHDL one in the project's standard); a choice as it is. */
+export function asSourceChoice(pj, l) {
+  if (l === 'vhdl' || l === 'verilog') return l === hdlLanguageOf(pj) ? PROJECT_LANGUAGE : l === 'verilog' ? 'verilog' : `vhdl-${vhdlStandard(pj)}`;
+  return parseSourceLanguage(l) ?? PROJECT_LANGUAGE;
+}
+
+/** The HDL of a language id: 'vhdl' or 'verilog'. */
+export const hdlOf = id => (id === 'verilog' ? 'verilog' : 'vhdl');
+
+/** The language a source's choice gives in the project `pj` (LANGUAGE_IDS): its own, else the project's. */
+export const sourceLanguageIn = (pj, choice) => (!choice ? languageOf(pj) : choice === 'vhdl' ? `vhdl-${vhdlStandard(pj)}` : choice);
+
+/** A drawing's own language in `pj` (its sourceLanguage): one of LANGUAGE_IDS, or '' when it follows the project's. */
+export function ownLanguage(pj, drawing) {
+  const v = drawing ? pj?.sourceLanguage?.[drawing] : null;
+  return v === 'vhdl' ? `vhdl-${vhdlStandard(pj)}` : LANGUAGE_IDS.includes(v) ? v : PROJECT_LANGUAGE;
+}
+
+const entryOf = (pj, path) => (pj?.files || []).find(f => f && f.path === path);
+
+/** A VHDL file written by hand's own choice: 'vhdl-93' or 'vhdl-2008', '' when it follows the project's standard. */
+export function fileLanguage(pj, path) {
+  const s = entryOf(pj, path)?.vhdlStandard;
+  return s === '2008' || s === '93' ? `vhdl-${s}` : PROJECT_LANGUAGE;
+}
+
+/** An HDL file's VHDL standard, '93' or '2008': its drawing's (`drawing`: the drawing it is generated from) own, else the
+ *  file's own, else the project's. */
+export function fileStandard(pj, path, drawing = null) {
+  const own = ownLanguage(pj, drawing);
+  if (own && own !== 'verilog') return own.slice(5);
+  const f = fileLanguage(pj, path);
+  return f ? f.slice(5) : vhdlStandard(pj);
+}
+
+/** A files entry with the choice `id`'s standard: a VHDL file's own ('vhdl-93', 'vhdl-2008'); none for '' or Verilog. */
+export function withFileLanguage(entry, id) {
+  const out = { ...entry };
+  if (entry.lang === 'vhdl' && (id === 'vhdl-93' || id === 'vhdl-2008')) out.vhdlStandard = id.slice(5);
+  else delete out.vhdlStandard;
+  return out;
+}
+
+/** The project `pj` with the choice `id` recorded for the HDL file `path` (withFileLanguage). Returns a copy. */
+export const withFileChoice = (pj, path, id) => ({ ...pj, files: (pj.files || []).map(f => (f && f.path === path ? withFileLanguage(f, id) : f)) });
+
+/** Whether a VHDL source of the project `pj` is VHDL-2008: the project's standard, a file's own or a drawing's own
+ *  (ISE's VHDL-200X is the project's: VHDL-93's sources analysed in it too). */
+export const usesVhdl2008 = pj => vhdlStandard(pj) === '2008' || (pj?.files || []).some(f => f?.lang === 'vhdl' && f.vhdlStandard === '2008')
+  || Object.keys(pj?.sourceLanguage || {}).some(d => ownLanguage(pj, d) === 'vhdl-2008');
+
+/** A drawing's choice now (Source Properties' and its Properties' value): its own when it is in it, else '' when its
+ *  HDL `now` ('vhdl' | 'verilog', the drawing's model's) is the project's, else what its editor put it in. */
+export function drawingChoice(pj, drawing, now) {
+  const own = ownLanguage(pj, drawing);
+  if (own && hdlOf(own) === now) return own;
+  if (now === hdlLanguageOf(pj)) return PROJECT_LANGUAGE;
+  return now === 'verilog' ? 'verilog' : `vhdl-${vhdlStandard(pj)}`;
+}

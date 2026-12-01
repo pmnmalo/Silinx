@@ -77,7 +77,7 @@ const str = (v, dflt = '') => (typeof v === 'string' ? v : dflt);
 /**
  * An imported project description (a zip's or a bundle's silinx.json) in the shape the app relies
  * on, as normalizeDoc / normalizeModel do for the drawings (#483): `files` an array of
- * { path, lang, role } with paths inside the project, strings for `top` / `simTop` / `constraints`,
+ * { path, lang, role, vhdlStandard? } with paths inside the project, strings for `top` / `simTop` / `constraints`,
  * the known `device` fields, objects for `stimuli` / `impl`. Anything else is dropped, and what the
  * user would miss (a file, the constraints) is said in `warnings`. Returns { json, warnings }.
  */
@@ -98,7 +98,8 @@ export function normalizeProjectJson(saved, name) {
     if (seen.has(path)) continue;
     seen.add(path);
     const lang = ['vhdl', 'verilog', 'ucf', 'text'].includes(f.lang) ? f.lang : langOf(path);
-    json.files.push({ path, lang, role: f.role === 'sim' ? 'sim' : 'design' });
+    // (a VHDL file's own standard, #6801: none, the project's)
+    json.files.push({ path, lang, role: f.role === 'sim' ? 'sim' : 'design', ...(lang === 'vhdl' && (f.vhdlStandard === '93' || f.vhdlStandard === '2008') ? { vhdlStandard: f.vhdlStandard } : {}) });
   }
   if (saved.constraints == null || saved.constraints === '') json.constraints = null;
   else {

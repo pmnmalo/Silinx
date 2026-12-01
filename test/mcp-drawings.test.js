@@ -128,15 +128,61 @@ test('set_source_properties: a drawing in Verilog (its HDL file with it), back t
   assert.equal(p.text, 'Preferred Language: VHDL-93 (1 drawing(s) now in it, their HDL made again in it).\nsrc/lamps.bool.json: its HDL is now in VHDL, src/lamps.vhd (src/lamps.v removed)\nDevice set to xc3s250e-4-cp132 (board basys2); synthesis tool of Toolchain Settings.');
   assert.ok(fs.existsSync(path.join(P.projectDir('s'), 'src/traffic.v')));
   const back = await ok('set_source_properties', { project: 's', path: 'src/traffic.fsm.json', language: 'project' });
-  assert.equal(back.text, 'src/traffic.fsm.json: its HDL is now in VHDL, src/traffic.vhd (src/traffic.v removed)\nsrc/traffic.fsm.json: VHDL (the project\'s Preferred Language).');
+  assert.equal(back.text, 'src/traffic.fsm.json: its HDL is now in VHDL, src/traffic.vhd (src/traffic.v removed)\nsrc/traffic.fsm.json: VHDL-93 (the project\'s Preferred Language).');
   for (const [args, message] of [
-    [{ path: 'src/top.vhd', language: 'verilog' }, '\'src/top.vhd\' has no language to choose: HDL written by hand, or a drawing made from its HDL'],
+    [{ path: 'src/top.vhd', language: 'verilog' }, '\'src/top.vhd\' is VHDL written by hand: its standard only (project, vhdl-93 or vhdl-2008)'],
     [{ path: 'src/none.fsm.json', language: 'verilog' }, 'no file \'src/none.fsm.json\' in the project \'s\''],
-    [{ path: 'src/traffic.fsm.json', language: 'c' }, 'language: one of vhdl, verilog, project']]) {
+    [{ path: 'src/traffic.fsm.json', language: 'c' }, 'language: one of project, vhdl-93, vhdl-2008, verilog, vhdl']]) {
     const r = await call('set_source_properties', { project: 's', ...args });
     assert.equal(r.isError, true);
     assert.equal(r.text, `set_source_properties: ${message}`);
   }
+});
+
+// #6801: the four choices of a source; the drawing's HDL generated in each, checked and simulated (its test bench
+// VHDL-93, its own HDL file VHDL-93, VHDL-2008 or Verilog); a VHDL file written by hand its standard alone; ISE's
+// VHDL-200X with a VHDL-2008 source
+test('#6801 set_source_properties: the four choices, the HDL generated in each checked and simulated; a VHDL file by hand its standard', async () => {
+  const { exportXise } = await import('../core/xise.js');
+  const { fileStandard } = await import('../core/preferred-language.js');
+  await ok('new_project_from_example', { name: 'f4', example: 'gates-fpga' });
+  const vhdl93 = read('f4', 'src/gates.vhd'), D = 'src/gates.sch.json';
+  const stdOf = async (file) => fileStandard(await P.readProject('f4'), file, D);
+  for (const [language, file, text, own, std] of [
+    ['vhdl-2008', 'src/gates.vhd', `${D}: VHDL-2008.`, 'vhdl-2008', '2008'],
+    ['vhdl-93', 'src/gates.vhd', `${D}: VHDL-93.`, 'vhdl-93', '93'],
+    ['verilog', 'src/gates.v', `${D}: its HDL is now in Verilog, src/gates.v (src/gates.vhd removed)\n${D}: Verilog.`, 'verilog', null],
+    ['vhdl-2008', 'src/gates.vhd', `${D}: its HDL is now in VHDL, src/gates.vhd (src/gates.v removed)\n${D}: VHDL-2008.`, 'vhdl-2008', '2008'],
+    ['project', 'src/gates.vhd', `${D}: VHDL-93 (the project's Preferred Language).`, null, '93'],
+  ]) {
+    const r = await ok('set_source_properties', { project: 'f4', path: D, language });
+    assert.equal(r.text, text, language);
+    assert.deepEqual([r.data.id, r.data.own], [own ?? 'vhdl-93', !!own]);
+    assert.equal((await P.readProject('f4')).sourceLanguage?.[D] ?? null, own);
+    assert.ok((await P.readProject('f4')).files.some(f => f.path === file), file);
+    if (std) assert.equal(await stdOf(file), std);
+    // (VHDL-93 and VHDL-2008: the same HDL, valid in both; its standard the tools')
+    if (std) assert.equal(read('f4', file), vhdl93);
+    const xise = exportXise(await P.readProject('f4'), { sources: {} });
+    assert.equal(/"VHDL Source Analysis Standard" xil_pn:value="VHDL-200X"/.test(xise), std === '2008' && !!own, language);
+    const c = await ok('check_syntax', { project: 'f4', simulation: true });
+    assert.match(c.text, /^Process "Check Syntax" of <tb_gates> completed successfully \(\d+ signals, \d+ processes\)\.$/);
+    await passes('f4', ['Simulation finished OK']);
+  }
+  assert.equal('sourceLanguage' in await P.readProject('f4'), false);
+  // the same again: as it was
+  assert.equal((await ok('set_source_properties', { project: 'f4', path: D, language: 'project' })).text, `${D}: VHDL-93 (the project's Preferred Language), as it was.`);
+  // a VHDL file written by hand: its standard, kept in its entry; Verilog refused
+  const tb = await ok('set_source_properties', { project: 'f4', path: 'sim/tb_gates.vhd', language: 'vhdl-2008' });
+  assert.equal(tb.text, 'sim/tb_gates.vhd: VHDL-2008.');
+  assert.deepEqual([tb.data.file, tb.data.language, tb.data.id, tb.data.own, tb.data.changed], ['sim/tb_gates.vhd', 'vhdl', 'vhdl-2008', true, true]);
+  assert.equal((await P.readProject('f4')).files.find(f => f.path === 'sim/tb_gates.vhd').vhdlStandard, '2008');
+  await passes('f4', ['Simulation finished OK']);
+  assert.equal((await ok('set_source_properties', { project: 'f4', path: 'sim/tb_gates.vhd', language: 'vhdl-2008' })).text, 'sim/tb_gates.vhd: VHDL-2008, as it was.');
+  const v = await call('set_source_properties', { project: 'f4', path: 'sim/tb_gates.vhd', language: 'verilog' });
+  assert.deepEqual([v.isError, v.text], [true, 'set_source_properties: \'sim/tb_gates.vhd\' is VHDL written by hand: its standard only (project, vhdl-93 or vhdl-2008)']);
+  assert.equal((await ok('set_source_properties', { project: 'f4', path: 'sim/tb_gates.vhd', language: 'project' })).text, 'sim/tb_gates.vhd: VHDL-93 (the project\'s Preferred Language).');
+  assert.equal('vhdlStandard' in (await P.readProject('f4')).files.find(f => f.path === 'sim/tb_gates.vhd'), false);
 });
 
 test('set_design_properties preferred_language: the drawings\' HDL in Verilog, the test benches pass in both languages', async () => {

@@ -76,7 +76,7 @@ uiTest('#4240 no HDL Language in any drawing\'s ⋮ menu; a schematic, a state d
   try {
     await page.waitFor((h) => window.Silinx.hdlToSch?.[h], ['src/m.vhd'], { what: 'src/m.vhd linked' });
     await page.eval(() => { import('/js/wizards.js').then((w) => w.sourceProperties('src/m.vhd')); });
-    await page.waitFor(() => [...document.querySelectorAll('.dlg-overlay option')].map((o) => o.textContent).join() === 'Linguagem Preferida do Projeto,VHDL,Verilog', [], { what: 'in Portuguese' });
+    await page.waitFor(() => [...document.querySelectorAll('.dlg-overlay option')].map((o) => o.textContent).join() === 'Linguagem Preferida do Projeto,VHDL-93,VHDL-2008,Verilog', [], { what: 'in Portuguese' });
     await page.dialogButton('Cancelar');
     await page.waitNoDialog();
     await open(page, 'src/m.fsm.json');

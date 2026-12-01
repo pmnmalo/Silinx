@@ -51,6 +51,7 @@ uiTest('#405 schematic Properties: the sheet, a gate (inputs, inverted inputs, a
     // nothing selected: the sheet's; its language, the HDL generated in it
     props.renderProps();
     r.sheet = fields();
+    r.langs = [...field('Language').options].map((o) => [o.value, o.textContent]);   // (the four, #6801)
     set(field('Language'), 'verilog');
     r.lang = [doc().lang, genLang()];
     calls.splice(0);
@@ -86,6 +87,7 @@ uiTest('#405 schematic Properties: the sheet, a gate (inputs, inverted inputs, a
     return r;
   });
   assert.deepEqual(out.sheet.slice(0, 4), ['Module name', 'Language', 'Description', 'Sheet size']);
+  assert.deepEqual(out.langs, [['', 'Project Preferred Language'], ['vhdl-93', 'VHDL-93'], ['vhdl-2008', 'VHDL-2008'], ['verilog', 'Verilog']]);
   assert.deepEqual(out.lang, ['verilog', 'verilog']);
   assert.equal(out.title, 'AND2');
   // (Pins per bit since #2079)

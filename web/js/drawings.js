@@ -4,7 +4,8 @@
 import { api } from './api.js';
 import { h, confirmDlg, popupMenu } from './ui.js';
 import { elaborate } from '/core/compile.js';
-import { viewHdl, drawnHdlPath, drawnHdlClash } from '/core/view-hdl.js';
+import { viewHdl, drawnHdlPath, drawnHdlClash, modelLanguage } from '/core/view-hdl.js';
+import { drawingChoice } from '/core/preferred-language.js';
 import { inCpuNode } from '/core/drawing-code.js';
 import { deviceViews } from '/core/source-types.js';
 import { fileDevices, shownSystem } from './design-system.js';
@@ -574,6 +575,9 @@ export async function openSch(path) {
         // (a palette symbol built of others: its composition, its values the symbol's in a Try it, #4808)
         onOpenComposition: s => import('./sch-composition.js').then(m => m.openComposition(s, s.symId ? { editor: ed, symId: s.symId, instance: s.instance, docName: path.split('/').pop().replace(/\.sch\.json$/i, '') } : null)),
         onLiveUpdate: () => import('./sch-composition.js').then(m => m.liveUpdated(ed)),
+        // (its Language, Source Properties' four choices, #6801)
+        sourceLanguage: { value: m => drawingChoice(S.project, path, modelLanguage(m)),
+          set: v => import('./drawings-lang.js').then(x => x.setSourceLanguage(path, v)).then(() => reloadProject(false)) },
         // (its tools' messages: the markers a rectangle added, #4000)
         onMessage: text => { const w = /^WARNING: (.*)$/s.exec(text); log(w ? `WARNING: ${path.split('/').pop()}: ${t(w[1])}` : `${path.split('/').pop()}: ${t(text)}`, w ? 'warn' : 'info'); },
       });

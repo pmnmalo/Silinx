@@ -1,0 +1,177 @@
+// UI: a source's language, the same four choices everywhere (#6801, core/preferred-language.js SOURCE_LANGUAGES): Source
+// Properties (a drawing's HDL file; a VHDL file written by hand, Verilog disabled), the Schematic editor's Properties
+// (Schematic sheet ▸ Language), New Source's File Name and Location page, the Module, Schematic, Test Bench, Clocking and
+// Block Memory wizards; a choice applied: the drawing's own language and its badge, a VHDL file's own standard and its
+// badge, a new module's; in Portuguese.
+import { before, after } from 'node:test';
+import assert from 'node:assert/strict';
+import { setupUi, uiTest, makeProject } from './harness.js';
+import { pickSourceType, waitNewSourcePage } from './new-source-helpers.js';
+
+let env;
+before(async () => { env = await setupUi(); });
+after(async () => { await env?.teardown?.(); });
+const E = () => env;
+
+const FOUR = ['Project Preferred Language', 'VHDL-93', 'VHDL-2008', 'Verilog'];
+const FOUR_PT = ['Linguagem Preferida do Projeto', 'VHDL-93', 'VHDL-2008', 'Verilog'];
+const VALUES = ['', 'vhdl-93', 'vhdl-2008', 'verilog'];
+const PT_TITLE = 'Propriedades da Fonte';
+// the dialog's Language field (its label's next element): its value, its options' texts, values and disabled ones
+const langField = (page) => page.eval(() => {
+  const l = [...document.querySelectorAll('.dlg-overlay label')].find((x) => /^(Language|Linguagem):$/.test(x.textContent.trim()));
+  const e = l?.nextElementSibling;
+  if (!e || e.tagName !== 'SELECT') return null;
+  return { value: e.value, options: [...e.options].map((o) => o.textContent), values: [...e.options].map((o) => o.value), disabled: [...e.options].filter((o) => o.disabled).map((o) => o.value) };
+});
+const setLang = (page, v) => page.eval((x) => {
+  const e = [...document.querySelectorAll('.dlg-overlay label')].find((l) => /^(Language|Linguagem):$/.test(l.textContent.trim())).nextElementSibling;
+  e.value = x; e.dispatchEvent(new Event('change', { bubbles: true }));
+}, v);
+const sourceProperties = async (page, file, title = 'Source Properties') => {
+  await page.eval((f) => { import('/js/wizards.js').then((w) => w.sourceProperties(f)); }, file);
+  await page.waitDialog(`${title} - ${file}`);
+};
+const settle = (page) => page.eval(async () => { let c; do { c = window.Silinx.reloadChain; await c; } while (c !== window.Silinx.reloadChain); });
+// a Design row's badges, as "name [badge] [badge]"
+const badges = (page, name) => page.eval((n) => {
+  const r = [...document.querySelectorAll('#hier .row')].find((x) => x.querySelector('.lbl')?.textContent === n);
+  return r ? [...r.querySelectorAll('.badge')].map((b) => b.textContent) : null;
+}, name);
+const waitBadges = (page, name, want) => page.waitFor((n, w) => {
+  const r = [...document.querySelectorAll('#hier .row')].find((x) => x.querySelector('.lbl')?.textContent === n);
+  return r && [...r.querySelectorAll('.badge')].map((b) => b.textContent).join('|') === w.join('|');
+}, [name, want], { what: `${name}: ${want.join(' ')}` });
+const cancel = async (page, label = 'Cancel') => { await page.dialogButton(label); await page.waitNoDialog(); };
+
+uiTest('#6801 Source Properties: the four choices; a drawing in VHDL-2008 of its own, its badge; a VHDL file by hand its standard, Verilog disabled', E, async (page) => {
+  await makeProject(env, { name: 'Lang4', template: 'gates-fpga' });
+  await page.openProject('Lang4');
+  await page.waitFor(() => window.Silinx.hdlToSch?.['src/gates.vhd'], [], { what: 'gates linked' });
+  await settle(page);
+  assert.deepEqual(await badges(page, 'gates'), ['Schematic', 'VHDL-93']);
+  // a drawing's HDL file: the four, the project's chosen
+  await sourceProperties(page, 'src/gates.vhd');
+  assert.deepEqual(await langField(page), { value: '', options: FOUR, values: VALUES, disabled: [] });
+  await setLang(page, 'vhdl-2008');
+  await page.dialogButton('OK');
+  await page.waitNoDialog();
+  await page.waitFor(() => window.Silinx.project.sourceLanguage?.['src/gates.sch.json'] === 'vhdl-2008', [], { what: 'its own language' });
+  await waitBadges(page, 'gates', ['Schematic', 'VHDL-2008']);
+  await settle(page);
+  await sourceProperties(page, 'src/gates.sch.json');
+  assert.equal((await langField(page)).value, 'vhdl-2008');
+  await cancel(page);
+  // a test bench written by hand: its standard alone (Verilog shown, disabled, its tip why)
+  await sourceProperties(page, 'sim/tb_gates.vhd');
+  assert.deepEqual(await langField(page), { value: '', options: FOUR, values: VALUES, disabled: ['verilog'] });
+  assert.equal(await page.eval(() => document.querySelector('.dlg-overlay option[value="verilog"]').title), 'A VHDL file written by hand: its VHDL standard only');
+  await setLang(page, 'vhdl-2008');
+  await page.dialogButton('OK');
+  await page.waitNoDialog();
+  await page.waitFor(() => window.Silinx.project.files.find((f) => f.path === 'sim/tb_gates.vhd')?.vhdlStandard === '2008', [], { what: 'its own standard' });
+  await settle(page);
+  // (its badge, the Simulation view's row's)
+  assert.equal(await page.eval(async () => (await import('/js/design-only.js')).hdlBadge('vhdl', 'sim/tb_gates.vhd')), 'VHDL-2008');
+  // back to the project's, both
+  await sourceProperties(page, 'sim/tb_gates.vhd');
+  await setLang(page, '');
+  await page.dialogButton('OK');
+  await page.waitNoDialog();
+  await sourceProperties(page, 'src/gates.vhd');
+  await setLang(page, '');
+  await page.dialogButton('OK');
+  await page.waitNoDialog();
+  await page.waitFor(() => !window.Silinx.project.sourceLanguage && !('vhdlStandard' in window.Silinx.project.files.find((f) => f.path === 'sim/tb_gates.vhd')), [], { what: 'the project\'s again' });
+  await waitBadges(page, 'gates', ['Schematic', 'VHDL-93']);
+  await settle(page);
+  assert.equal(await page.eval(async () => (await import('/js/design-only.js')).hdlBadge('vhdl', 'sim/tb_gates.vhd')), 'VHDL-93');
+  // in Portuguese
+  await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
+  try {
+    await sourceProperties(page, 'src/gates.vhd', PT_TITLE);
+    await page.waitFor((o) => [...document.querySelectorAll('.dlg-overlay option')].map((x) => x.textContent).join('|') === o.join('|'), [FOUR_PT], { what: 'in Portuguese' });
+    assert.equal(await page.eval(() => document.querySelector('.dlg-overlay option[value="verilog"]').title), '');
+    await cancel(page, 'Cancelar');
+    await sourceProperties(page, 'sim/tb_gates.vhd', PT_TITLE);
+    await page.waitFor(() => document.querySelector('.dlg-overlay option[value="verilog"]')?.title === 'Um ficheiro VHDL escrito à mão: só a sua norma de VHDL', [], { what: 'its tip in Portuguese' });
+    await cancel(page, 'Cancelar');
+  } finally { await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en')); }
+  assert.deepEqual(await page.eval(() => (window.Silinx.lib?.errors || []).filter((e) => e.severity === 'error' || e.severity === 'warning').map((e) => e.message)), []);
+});
+
+uiTest('#6801 the Schematic editor\'s Properties: Schematic sheet ▸ Language, the four choices; VHDL-2008 there is Source Properties\' choice', E, async (page) => {
+  await makeProject(env, { name: 'Lang4Sch', template: 'gates-fpga' });
+  await page.openProject('Lang4Sch');
+  await page.waitFor(() => window.Silinx.hdlToSch?.['src/gates.vhd'], [], { what: 'gates linked' });
+  await page.eval(async () => (await import('/js/drawings.js')).openSch('src/gates.sch.json'));
+  await page.waitFor(() => window.Silinx.active?.schEditor, [], { what: 'the schematic editor' });
+  const sheetLang = () => page.eval(() => {
+    const f = [...document.querySelectorAll('.doc:not([hidden]) .se-field')].find((x) => ['Language', 'Idioma'].includes(x.querySelector('label')?.textContent));
+    const s = f?.querySelector('select');
+    return s ? { value: s.value, options: [...s.options].map((o) => o.textContent) } : null;
+  });
+  await page.waitFor(() => document.querySelector('.doc:not([hidden]) .se-field select'), [], { what: 'the sheet\'s properties' });
+  assert.deepEqual(await sheetLang(), { value: '', options: FOUR });
+  await page.eval(() => {
+    const s = [...document.querySelectorAll('.doc:not([hidden]) .se-field')].find((x) => x.querySelector('label')?.textContent === 'Language').querySelector('select');
+    s.value = 'vhdl-2008'; s.dispatchEvent(new Event('change'));
+  });
+  await page.waitFor(() => window.Silinx.project.sourceLanguage?.['src/gates.sch.json'] === 'vhdl-2008', [], { what: 'its own language' });
+  await waitBadges(page, 'gates', ['Schematic', 'VHDL-2008']);
+  await settle(page);
+  await page.waitFor(() => [...document.querySelectorAll('.doc:not([hidden]) .se-field select')].some((s) => s.value === 'vhdl-2008'), [], { what: 'the panel says it' });
+  // Verilog there: its HDL file made again in it
+  await page.eval(() => {
+    const s = [...document.querySelectorAll('.doc:not([hidden]) .se-field')].find((x) => x.querySelector('label')?.textContent === 'Language').querySelector('select');
+    s.value = 'verilog'; s.dispatchEvent(new Event('change'));
+  });
+  await page.waitFor(() => window.Silinx.hdlToSch?.['src/gates.v'], [], { what: 'its Verilog' });
+  await waitBadges(page, 'gates', ['Schematic', 'Verilog']);
+  await settle(page);
+  await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
+  try {
+    await page.waitFor((o) => [...document.querySelectorAll('.doc:not([hidden]) .se-field select option')].some((x) => x.textContent === o), [FOUR_PT[0]], { what: 'in Portuguese' });
+    assert.deepEqual((await sheetLang()).options, FOUR_PT);
+  } finally { await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en')); }
+});
+
+uiTest('#6801 New Source and the wizards: the four choices; a module in VHDL-2008 of its own, its badge', E, async (page) => {
+  await makeProject(env, { name: 'Lang4New', board: 'basys2' });
+  await page.openProject('Lang4New');
+  // New Source's File Name and Location page
+  await page.menu('Project', 'Add Source…');
+  await page.waitDialog('Add Source');
+  await pickSourceType(page, 'Module (HDL)');
+  await page.dialogButton('Next >');
+  await waitNewSourcePage(page, 'File Name and Location');
+  assert.deepEqual(await langField(page), { value: '', options: FOUR, values: VALUES, disabled: [] });
+  await page.fill('.dlg-overlay .wiz-main input[type=text]', 'm08');
+  await setLang(page, 'vhdl-2008');
+  await page.dialogButton('Next >');
+  await page.waitFor(() => document.querySelector('.dlg-overlay .wiz-main h3')?.textContent === 'Define Module', [], { what: 'Define Module' });
+  await page.dialogButton('Next >');
+  await page.waitFor(() => document.querySelector('.dlg-overlay .wiz-main h3')?.textContent === 'Summary', [], { what: 'Summary' });
+  assert.match(await page.eval(() => document.querySelector('.dlg-overlay .code-box').textContent), /Source Type: Module \(HDL\) \(VHDL-2008\)\nSource Name: m08\.vhd\n/);
+  await page.dialogButton('Finish');
+  await page.waitNoDialog();
+  await page.waitConsole(/Created Module \(HDL\) \(VHDL-2008\) 'src\/m08\.vhd'\./);
+  await page.waitFor(() => window.Silinx.project.files.find((f) => f.path === 'src/m08.vhd')?.vhdlStandard === '2008', [], { what: 'its own standard' });
+  await waitBadges(page, 'm08', ['VHDL-2008']);
+  await settle(page);
+  // the wizards' first pages, opened alone: each its Language, the four
+  for (const [mod, fn, title] of [['modwizard', 'moduleWizard', 'Module Wizard'], ['modwizard', 'schematicWizard', 'Schematic Wizard'], ['tbwizard', 'testBenchWizard', 'Test Bench Wizard'],
+    ['clock-wizard', 'clockWizard', 'Clocking Wizard'], ['bram-wizard', 'blockMemoryWizard', 'Block Memory'], ['chart-wizards', 'fsmWizard', 'FSM Wizard'], ['petri-wizard', 'petriWizard', 'Petri Net Wizard']]) {
+    await page.eval((m, f) => { import(`/js/${m}.js`).then((x) => x[f]()); }, mod, fn);
+    await page.waitDialog(title);
+    assert.deepEqual(await langField(page), { value: '', options: FOUR, values: VALUES, disabled: [] }, title);
+    await cancel(page);
+  }
+  // in Portuguese
+  await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
+  try {
+    await page.eval(() => { import('/js/modwizard.js').then((x) => x.moduleWizard()); });
+    await page.waitFor((o) => (() => { const l = [...document.querySelectorAll('.dlg-overlay label')].find((x) => x.textContent.trim() === 'Linguagem:'); return l && [...l.nextElementSibling.options].map((x) => x.textContent).join('|') === o.join('|'); })(), [FOUR_PT], { what: 'in Portuguese' });
+    await cancel(page, 'Cancelar');
+  } finally { await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en')); }
+});

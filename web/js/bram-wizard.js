@@ -11,14 +11,13 @@ import { memoryModule, planMemory, readInitFile, MEMORY_FAMILIES } from '/core/b
 import { resourceCount } from '/packages/silinx-fpga/src/parts.js';
 import { familyProfile } from '/core/family-profile.js';
 import { identError } from '/core/modgen.js';
-import { wizard, field, select, replaceGuard, closeBeforeReplace, moduleElsewhere } from './wizards.js';
+import { wizard, field, select, replaceGuard, closeBeforeReplace, moduleElsewhere, hdlOfChoice, languageNow, languageSelect } from './wizards.js';
 import { S, app } from './app.js';
 import { cleanLoc, namedPages } from './wizard-util.js';
 import { filesState } from './state-files.js';
 import { designState } from './state-design.js';
 
 import { hdlLanguageOf } from '/core/preferred-language.js';
-const LANGS = [['vhdl', 'VHDL'], ['verilog', 'Verilog']];
 const INIT_RE = /\.(mem|coe)$/i;
 
 // the block RAMs of the project's device, in the plan's unit (the family's profile, #2310): RAMB16s (Spartan-3E), 9 Kbit
@@ -47,7 +46,7 @@ async function contentsOf(spec) {
  * The wizard: a new module (location, lang), or the module of `path` again (spec: its settings, from its header).
  * Returns the path written, or undefined when cancelled.
  */
-export async function blockMemoryWizard({ name = '', location = 'src', lang = null, path: editPath = null, spec: old = null, named = false, back = null } = {}) {
+export async function blockMemoryWizard({ name = '', location = 'src', lang = null, choice = null, path: editPath = null, spec: old = null, named = false, back = null } = {}) {
   if (!S.project) return;
   const pj = S.project;
   const family = old?.family || pj.device.family;
@@ -65,10 +64,11 @@ export async function blockMemoryWizard({ name = '', location = 'src', lang = nu
   const edited = editPath && await (async () => (designState.sources || []).find(s => s.path === editPath)?.text !== memoryModule(old, (await contentsOf(old)).words).code)();
   // ------------------------------------------------------------ page 1: name, language, location
   const nameIn = h('input', { type: 'text', class: 'bw-name', value: spec.name });
-  const langSel = select(LANGS, spec.lang);
+  // (the four choices, #6801: the HDL written the choice's)
+  const langSel = languageSelect(editPath ? languageNow(editPath, spec.lang) : choice ?? lang ?? ''), hdl = () => hdlOfChoice(langSel.value);
   const locIn = h('input', { type: 'text', class: 'bw-loc', value: editPath ? editPath.replace(/\/[^/]*$/, '') : cleanLoc(location) });
   const fileHint = h('span', { class: 'bw-file', 'data-no-i18n': '' });
-  const path = () => editPath || `${cleanLoc(locIn.value)}/${nameIn.value.trim()}${langSel.value === 'verilog' ? '.v' : '.vhd'}`;
+  const path = () => editPath || `${cleanLoc(locIn.value)}/${nameIn.value.trim()}${hdl() === 'verilog' ? '.v' : '.vhd'}`;
   const syncFile = () => { fileHint.textContent = path(); };
   [nameIn, locIn].forEach(e => e.addEventListener('input', syncFile));
   langSel.addEventListener('change', syncFile);
@@ -88,7 +88,7 @@ export async function blockMemoryWizard({ name = '', location = 'src', lang = nu
     validate: async () => {
       if (have === 0) return 'This device has no block RAM.';
       const n = nameIn.value.trim();
-      const e = identError(n, langSel.value);
+      const e = identError(n, hdl());
       if (e) return `Name: ${e}.`;
       if (!/^[A-Za-z0-9_/-]+$/.test(locIn.value.trim())) return 'Invalid location.';
       if (moduleElsewhere(n, path())) return `A module named '${n}' already exists.`;
@@ -147,7 +147,7 @@ export async function blockMemoryWizard({ name = '', location = 'src', lang = nu
     title: 'Summary',
     render: () => summary,
     onShow: () => {
-      spec.name = nameIn.value.trim(); spec.lang = langSel.value;
+      spec.name = nameIn.value.trim(); spec.lang = hdl();
       const plan = planMemory(spec);
       summary.textContent = [
         `The wizard will ${editPath ? 'write again' : 'create'} ${path()} (${spec.lang === 'vhdl' ? 'VHDL' : 'Verilog'}): the module ${spec.name}.`,
@@ -163,7 +163,7 @@ export async function blockMemoryWizard({ name = '', location = 'src', lang = nu
   // (from New Source: the count under the memory, #2082)
   let code, plan;
   const ok = await wizard('Block Memory', namedPages(p1, [p1, p2, pSum], named, countNote), { width: 820, back, finish: async () => {
-    spec.name = nameIn.value.trim(); spec.lang = langSel.value;
+    spec.name = nameIn.value.trim(); spec.lang = hdl();
     const c = await contentsOf(spec);
     ({ code, plan } = memoryModule(spec, c.words));
     return !code || c.errors.length ? [...plan.errors, ...c.errors].join(' ') : null;
@@ -173,6 +173,7 @@ export async function blockMemoryWizard({ name = '', location = 'src', lang = nu
   await closeBeforeReplace(p);
   await api.writeFile(pj.name, p, code);
   await app.reloadProject();
+  if (!editPath) await (await import('./drawings-lang.js')).keepLanguage(p, langSel.value);   // (its Language's choice kept, #6801)
   appLog(`Block Memory: ${editPath ? 'wrote again' : 'created'} ${p}, the module ${spec.name}: ${spec.depth} x ${spec.width}, ${spec.style === 'inferred' ? 'inferable HDL' : `${plan.blocks} ${plan.primName}`}.`, 'ok');
   toast(`Memory module ${spec.name} ${editPath ? 'updated' : 'created'}`, 'ok');
   return p;

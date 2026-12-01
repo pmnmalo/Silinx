@@ -24,6 +24,7 @@ import { arrayName, arrayOf, arrayWidth, withArrayWidth, sharedPins } from '/cor
 import { graphicProps } from './sch-graphics.js';
 import { isFreeStyle } from '/core/wire-style.js';
 import { hasComposition } from '/core/symlib.js';
+import { SOURCE_LANGUAGES, hdlOf } from '/core/preferred-language.js';
 
 /** A schematic editor's Push into a palette symbol built of others (#4808, web/js/sch-composition.js): its composition
  *  opened by the host (opts.onOpenComposition), during a Try it with the symbol's values; and, in a composition's Try
@@ -136,7 +137,7 @@ export function mountProps(ctx) {
   function sheetProps() {
     propBody.append(h('div', { class: 'se-ptitle', text: 'Schematic sheet' }));
     propBody.append(field('Module name', moduleNameInput(doc().name)));   // (renamed by the Design pane's Rename… only, #5718)
-    if (!designKind()) propBody.append(field('Language', selBox(doc().lang, [['vhdl', 'VHDL'], ['verilog', 'Verilog']], v => { doc().lang = v; setGenLang(v); })));
+    if (!designKind()) propBody.append(field('Language', languageBox({ opts, doc, edit, setGenLang })));
     propBody.append(field('Description', ta(doc().description || '', v => { if (String(v).trim()) doc().description = v; else delete doc().description; }, 2), designKind() ? 'shown on the sheet' : 'shown on the sheet and as a comment in the HDL'));   // (a design project's: no HDL, #3891)
     propBody.append(field('Sheet size', h('div', { class: 'se-row' },
       inp(doc().sheet.w, v => { doc().sheet.w = Math.max(400, +v || 1700); }, { type: 'number', step: 100 }),
@@ -396,4 +397,15 @@ function sharedPinsField(s, def, { field, edit }) {
     box.append(h('label', { class: 'se-tick', 'data-no-i18n': '' }, el, ` ${p.name}`));
   }
   return [field('Shared pins', box, 'ticked: one pin for every copy, its net as wide as the pin')];
+}
+
+// the sheet's language, the four choices of Source Properties (#6801): a project's drawing's through its Source
+// Properties (opts.sourceLanguage: { value(doc), set(choice) }: its HDL file made again, its own kept); a sheet alone's
+// its HDL only, an edit of it
+function languageBox({ opts, doc, edit, setGenLang }) {
+  const own = opts.sourceLanguage, el = h('select', {}, ...SOURCE_LANGUAGES.map(([v, text]) => h('option', { value: v, text })));
+  el.value = own ? own.value(doc()) : doc().lang === 'verilog' ? 'verilog' : 'vhdl-93';
+  if (own) el.addEventListener('change', () => own.set(el.value));
+  else el.addEventListener('change', () => edit(() => { const v = el.value ? hdlOf(el.value) : 'vhdl'; doc().lang = v; setGenLang(v); }));
+  return el;
 }

@@ -32,7 +32,7 @@ const DEVICE = 'xc3s250e-4-cp132';
 // each New Source: its type, its kind (the model's), its name, what its pages are given, the console's lines it adds
 const made = (f, d) => `${f} generated from ${d} (every source has its HDL)`;
 const SOURCES = [
-  { type: 'Module (HDL)', kind: 'vhdl', name: 'alu', lang: 'vhdl', ports: [['a', 'in'], ['y', 'out']], lines: ["Created Module (HDL) (VHDL) 'src/alu.vhd'."] },
+  { type: 'Module (HDL)', kind: 'vhdl', name: 'alu', lang: 'vhdl', ports: [['a', 'in'], ['y', 'out']], lines: ["Created Module (HDL) (VHDL-93) 'src/alu.vhd'."] },
   { type: 'Module (HDL)', kind: 'verilog', name: 'cnt', lang: 'verilog', ports: [['q', 'out']], lines: ["Created Module (HDL) (Verilog) 'src/cnt.v'."] },
   { type: 'Schematic', kind: 'sch', name: 'sheet', lines: [made('src/sheet.vhd', 'src/sheet.sch.json'), "Created Schematic 'src/sheet.sch.json'."] },
   { type: 'Finite State Machine (FSM)', kind: 'fsm', name: 'ctl', lines: ["Created Finite State Machine (FSM) 'src/ctl.fsm.json'."] },
@@ -41,7 +41,7 @@ const SOURCES = [
   { type: 'Petri Net', kind: 'pn', name: 'net', lines: [made('src/net.vhd', 'src/net.pn.json'), "Created Petri Net 'src/net.pn.json'."] },
   { type: 'Digital Electronic Circuit', kind: 'circ', name: 'board', lines: [made('src/board.vhd', 'src/board.circ.json'), "Created Digital Electronic Circuit 'src/board.circ.json'."] },
   // (the bench simulated)
-  { type: 'Test Bench', kind: 'tb', name: 'tb_alu', lang: 'vhdl', uut: 'alu', lines: ["Created Test Bench (VHDL) 'sim/tb_alu.vhd'.", "Top-level simulation module set to 'tb_alu'."] },
+  { type: 'Test Bench', kind: 'tb', name: 'tb_alu', lang: 'vhdl', uut: 'alu', lines: ["Created Test Bench (VHDL-93) 'sim/tb_alu.vhd'.", "Top-level simulation module set to 'tb_alu'."] },
   { type: 'Memory Initialization File (.mem)', kind: 'mem', name: 'rom', lines: ["Created Memory Initialization File (.mem) 'src/rom.mem'."] },
   { type: 'C Function (HLS)', kind: 'c', name: 'add', lines: ["Created C Function (HLS) 'src/add.c'."] },
   { type: 'C++ Function (HLS)', kind: 'cpp', name: 'mul', lines: ["Created C++ Function (HLS) 'src/mul.cpp'."] },

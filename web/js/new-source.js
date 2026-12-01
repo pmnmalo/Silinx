@@ -11,7 +11,7 @@ import { S, app } from './app.js';
 import { appLog, commandError } from './console.js';
 import { isView } from '/core/view-hdl.js';
 import { reservedError } from '/core/reserved.js';
-import { wizard, field, select, replaceGuard, closeBeforeReplace, moduleElsewhere, drawnHdlTaken, importSources } from './wizards.js';
+import { wizard, field, select, replaceGuard, closeBeforeReplace, moduleElsewhere, drawnHdlTaken, importSources, hdlOfChoice, languageSelect } from './wizards.js';
 import { NAME_RE, sourceBase, newSourceRefusal } from '/core/ident.js';
 import { designOnly } from './design-only.js';
 import { panes } from './state-panes.js';
@@ -20,7 +20,7 @@ import { systemsOn } from '/core/build-channel.js';
 import { newSourcePlace } from './design-system.js';
 import { psOfBoard, boardPsRefusal, withBoardPs, PS_IMPORTS } from '/core/zynq-ps.js';
 import { sourceTypesOf, noSourcesText, sourceExtOf, importsOf, importAcceptOf } from '/core/source-types.js';
-import { hdlLanguageOf } from '/core/preferred-language.js';
+import { languageName, sourceLanguageIn } from '/core/preferred-language.js';
 export { cTemplate, cppTemplate } from './c-templates.js';
 
 const SOURCE_TYPES = [
@@ -72,7 +72,7 @@ const KIND_OF = { hdl: 'module', 'vhdl-pkg': 'package', tb: 'test_bench', mem: '
 /** Add Source (`node`: a System's node, an [Add Source] tag's, #5873: else the selected one, else the project's first;
  *  `tab` 'import': its Import Files tab first; `ps`: a Zynq's PS row's, #6100: its files imported into its ps/, a System
  *  node's PS imported only). */
-export async function newSourceWizard({ type, name = '', location = null, lang = null, atFile = false, node = null, tab = 'new', ps = false } = {}) {
+export async function newSourceWizard({ type, name = '', location = null, lang = null, choice = null, atFile = false, node = null, tab = 'new', ps = false } = {}) {
   if (!S.project) return;
   // old type ids (vhdl, verilog, vhdl-tb, verilog-tb) still accepted: they preset the language; the old wizard types
   // (modwiz, schwiz, pnwiz, tbwiz) select the type whose Wizard button opens that wizard (#958)
@@ -94,8 +94,9 @@ export async function newSourceWizard({ type, name = '', location = null, lang =
   // (a System project's: in the node's folder, in its base language, #5488)
   const placeOf = t => (t ? newSourcePlace(t.dir, at?.node ?? null) : null);   // (none: an import only, #6417)
   const hdl = l => (l === 'vhdl' || l === 'verilog' ? l : null);
-  const langSel = select([['vhdl', 'VHDL'], ['verilog', 'Verilog']], lang || LEGACY[type]?.[1] || hdl(placeOf(st)?.lang) || hdlLanguageOf(S.project));
-  const extOf = t => sourceExtOf(device, KIND_OF[t.id], t.ext) ?? (langSel.value === 'verilog' ? '.v' : '.vhd');
+  // (the four choices, #6801: the project's Preferred Language by default; L() the HDL the choice writes)
+  const langSel = languageSelect(choice ?? (lang || LEGACY[type]?.[1] || hdl(placeOf(st)?.lang) || '')), L = () => hdlOfChoice(langSel.value);
+  const extOf = t => sourceExtOf(device, KIND_OF[t.id], t.ext) ?? (L() === 'verilog' ? '.v' : '.vhd');
   const guard = replaceGuard('Add Source');
   const fname = h('input', { type: 'text', placeholder: 'file name', value: name });
   const dirOf = t => placeOf(t)?.location ?? t?.dir ?? '';
@@ -165,7 +166,7 @@ export async function newSourceWizard({ type, name = '', location = null, lang =
       if (isView(p)) {
         const mod = n.split('/').pop().replace(/[^A-Za-z0-9_]/g, '_');
         if (moduleElsewhere(mod, p)) return `A module named '${mod}' already exists.`;
-        const taken = drawnHdlTaken(p, mod, langSel.value);
+        const taken = drawnHdlTaken(p, mod, L());
         if (taken) return taken;
       }
       const r = await guard(p);
@@ -183,7 +184,7 @@ export async function newSourceWizard({ type, name = '', location = null, lang =
     if (r) return `${r}: choose another name.`;
     const p = `${loc.value.trim().replace(/\/+$/, '')}/${nameOf()}${extOf(st)}`;
     if (moduleElsewhere(mod, p)) return `A module named '${mod}' already exists.`;
-    return isView(p) ? drawnHdlTaken(p, mod, langSel.value) : null;
+    return isView(p) ? drawnHdlTaken(p, mod, L()) : null;
   };
   // ports page (modules)
   const ports = [{ name: 'clk', dir: 'in', bus: false, msb: '', lsb: '' }, { name: 'rst', dir: 'in', bus: false, msb: '', lsb: '' }];
@@ -213,7 +214,7 @@ export async function newSourceWizard({ type, name = '', location = null, lang =
     });
   };
   const archLbl = h('label', {}, 'Architecture name:');
-  const syncArch = () => { const v = langSel.value === 'vhdl'; archLbl.style.display = archName.style.display = v ? '' : 'none'; };
+  const syncArch = () => { const v = L() === 'vhdl'; archLbl.style.display = archName.style.display = v ? '' : 'none'; };
   langSel.addEventListener('change', syncArch);
   const p2 = {
     title: 'Define Module',
@@ -259,9 +260,9 @@ export async function newSourceWizard({ type, name = '', location = null, lang =
     render: () => summary,
     onShow: () => {
       const n = nameOf();
-      const lg = langSel.value === 'verilog' ? 'Verilog' : 'VHDL';
+      const lg = languageName(sourceLanguageIn(S.project, langSel.value));
       summary.textContent = `Project Navigator will create a new skeleton source with the following specifications.\n\nAdd to Project: Yes\nSource Directory: ${loc.value}\nSource Type: ${st.label}${st.ext ? '' : ` (${lg})`}\nSource Name: ${n}${extOf(st)}\n` +
-        (st.id === 'hdl' ? `\nEntity name: ${entName.value}\n${langSel.value === 'vhdl' ? `Architecture name: ${archName.value}\n` : ''}\nPort Definitions:\n${ports.map(p => `    ${p.name.padEnd(12)} ${p.bus ? `Bus[${p.msb}:${p.lsb}]` : 'Pin'.padEnd(8)}  ${p.dir}`).join('\n')}` : '') +
+        (st.id === 'hdl' ? `\nEntity name: ${entName.value}\n${L() === 'vhdl' ? `Architecture name: ${archName.value}\n` : ''}\nPort Definitions:\n${ports.map(p => `    ${p.name.padEnd(12)} ${p.bus ? `Bus[${p.msb}:${p.lsb}]` : 'Pin'.padEnd(8)}  ${p.dir}`).join('\n')}` : '') +
         (st.id === 'tb' ? `\nAssociated Source: ${uutName}` : '');
     },
   };
@@ -281,8 +282,8 @@ export async function newSourceWizard({ type, name = '', location = null, lang =
   });
   if (!ok) return;
   if (mode === 'import') return importSources([...files.files], { node, ps });
-  if (ok === 'wizard') return openWizard(st.wiz, { name: nameOf(), location: loc.value.trim().replace(/\/+$/, ''), lang: langSel.value, ext: st.ext,
-    back: () => newSourceWizard({ type: st.id, name: fname.value.trim(), location: loc.value.trim(), lang: langSel.value, atFile: true }) });
+  if (ok === 'wizard') return openWizard(st.wiz, { name: nameOf(), location: loc.value.trim().replace(/\/+$/, ''), lang: L(), choice: langSel.value, ext: st.ext,
+    back: () => newSourceWizard({ type: st.id, name: fname.value.trim(), location: loc.value.trim(), choice: langSel.value, atFile: true }) });
   const n = nameOf();
   const path = `${loc.value.trim().replace(/\/+$/, '')}/${n}${extOf(st)}`;
   const pj = S.project;
@@ -290,7 +291,7 @@ export async function newSourceWizard({ type, name = '', location = null, lang =
   const kind = KIND_OF[st.id];
   const { sourceText } = await import('/core/new-source-text.js');
   const text = await sourceText(kind, {
-    file: n, lang: langSel.value, pj, device,
+    file: n, lang: L(), pj, device,
     ...(kind === 'module' ? { entity: entName.value.trim(), arch: archName.value.trim(), ports } : {}),
     ...(kind === 'test_bench' ? { uut: uutInfo(designState.modules.find(x => x.name === uutName)) } : {}),
   });
@@ -298,10 +299,11 @@ export async function newSourceWizard({ type, name = '', location = null, lang =
   await api.writeFile(pj.name, path, text);   // registers the new file in silinx.json
   // reload first: saving the project settings from the old copy would drop that registration
   await app.reloadProject();
+  if (device === 'fpga') await (await import('./drawings-lang.js')).keepLanguage(path, langSel.value);   // (its Language's choice kept, #6801)
   // (a Zynq board's PS program: the project's first its PS's, #4686)
   if (st.id === 'ps' && !S.project.ps) { Object.assign(S.project, withBoardPs(S.project, path)); await app.saveProjectJson(); await app.reloadProject(); }
   if (st.id === 'tb') app.showInSim(n);   // selected in the Simulation view, ready to simulate
-  appLog(`Created ${st.label}${st.ext ? '' : ` (${langSel.value === 'verilog' ? 'Verilog' : 'VHDL'})`} '${path}'.`, 'ok');
+  appLog(`Created ${st.label}${st.ext ? '' : ` (${languageName(sourceLanguageIn(S.project, langSel.value))})`} '${path}'.`, 'ok');
   if (st.id === 'fsm') { app.openFsm(path); return; }
   if (st.id === 'petri') { app.openPetri(path); return; }
   if (st.id === 'asm') app.openAsm(path); else if (st.id === 'tt') app.openTt(path); else if (st.id === 'sch') app.openSch(path); else app.openFile(path);
@@ -313,8 +315,8 @@ const identOf = name => name.replace(/[^A-Za-z0-9_]/g, '_').replace(/_+/g, '_').
 // the wizard of a source type (New Source ▸ Wizard >, #958) with the file name, the location and the language typed:
 // it opens at its own pages, without its page of the name (named, #2082)
 // (< Back on its first page: New Source again, `back`)
-async function openWizard(wiz, { name, location, lang, ext, back }) {
-  const o = { name: identOf(name), location, lang, named: true, back };
+async function openWizard(wiz, { name, location, lang, choice, ext, back }) {
+  const o = { name: identOf(name), location, lang, choice, named: true, back };
   switch (wiz) {
     case 'module': return (await import('./modwizard.js')).moduleWizard(o);
     case 'schematic': return (await import('./modwizard.js')).schematicWizard(o);
@@ -322,8 +324,8 @@ async function openWizard(wiz, { name, location, lang, ext, back }) {
     case 'circuit': return (await import('./circuit-wizard.js')).circuitWizard(o);
     case 'fsm': return (await import('./chart-wizards.js')).fsmWizard(o);
     case 'asm': return (await import('./chart-wizards.js')).asmWizard(o);
-    case 'boolean': return (await import('./tt-wizard.js')).booleanWizard({ path: `${location}/${name}${ext}`, name: o.name, lang, back });
-    case 'testbench': return (await import('./tbwizard.js')).testBenchWizard({ module: panes.sel?.module, name: name || null, location, lang, back });
+    case 'boolean': return (await import('./tt-wizard.js')).booleanWizard({ path: `${location}/${name}${ext}`, name: o.name, lang, choice, back });
+    case 'testbench': return (await import('./tbwizard.js')).testBenchWizard({ module: panes.sel?.module, name: name || null, location, choice, back });
     case 'clock': return (await import('./clock-wizard.js')).clockWizard(o);
     case 'memory': return (await import('./bram-wizard.js')).blockMemoryWizard(o);
     case 'xadc': return (await import('./xadc-wizard.js')).xadcWizard(o);

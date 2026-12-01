@@ -9,13 +9,12 @@ import { appLog, commandError } from './console.js';
 import { xadcModule, planXadc, XADC_CHANNELS } from '/core/xadc-wizard.js';
 import { periodNs } from '/packages/silinx-fpga/src/parts.js';
 import { identError } from '/core/modgen.js';
-import { wizard, field, select, replaceGuard, closeBeforeReplace, moduleElsewhere } from './wizards.js';
+import { wizard, field, replaceGuard, closeBeforeReplace, moduleElsewhere, hdlOfChoice, languageNow, languageSelect } from './wizards.js';
 import { S, app } from './app.js';
 import { cleanLoc, namedPages } from './wizard-util.js';
 import { designState } from './state-design.js';
 
 import { hdlLanguageOf } from '/core/preferred-language.js';
-const LANGS = [['vhdl', 'VHDL'], ['verilog', 'Verilog']];
 
 // the board's oscillator, else 100 MHz
 function boardMHz() {
@@ -28,7 +27,7 @@ function boardMHz() {
 const hasXadc = () => !!S.devices?.parts?.find(p => p.part === S.project?.device?.part)?.xadc || /^(artix7|kintex7|spartan7|zynq)/.test(S.project?.device?.family || '');
 
 /** The wizard: a new module, or the module of `path` again (spec: its settings). Returns the path written, or undefined. */
-export async function xadcWizard({ name = '', location = 'src', lang = null, path: editPath = null, spec: old = null, named = false, back = null } = {}) {
+export async function xadcWizard({ name = '', location = 'src', lang = null, choice = null, path: editPath = null, spec: old = null, named = false, back = null } = {}) {
   if (!S.project) return;
   const pj = S.project;
   if (!hasXadc()) return commandError('XADC Wizard', 'The XADC Wizard makes a module for the XADC of the 7-series devices (Artix-7, Spartan-7, Kintex-7, Zynq-7000): choose one as the target device (Design Properties).');
@@ -39,10 +38,11 @@ export async function xadcWizard({ name = '', location = 'src', lang = null, pat
   const guard = replaceGuard('XADC Wizard');
   // ------------------------------------------------------------ page 1: name, language, location
   const nameIn = h('input', { type: 'text', class: 'xw-name', value: spec.name });
-  const langSel = select(LANGS, spec.lang);
+  // (the four choices, #6801: the HDL written the choice's)
+  const langSel = languageSelect(editPath ? languageNow(editPath, spec.lang) : choice ?? lang ?? ''), hdl = () => hdlOfChoice(langSel.value);
   const locIn = h('input', { type: 'text', class: 'xw-loc', value: editPath ? editPath.replace(/\/[^/]*$/, '') : cleanLoc(location) });
   const fileHint = h('span', { class: 'xw-file', 'data-no-i18n': '' });
-  const path = () => editPath || `${cleanLoc(locIn.value)}/${nameIn.value.trim()}${langSel.value === 'verilog' ? '.v' : '.vhd'}`;
+  const path = () => editPath || `${cleanLoc(locIn.value)}/${nameIn.value.trim()}${hdl() === 'verilog' ? '.v' : '.vhd'}`;
   const syncFile = () => { fileHint.textContent = path(); };
   [nameIn, locIn].forEach(e => e.addEventListener('input', syncFile));
   langSel.addEventListener('change', syncFile);
@@ -56,7 +56,7 @@ export async function xadcWizard({ name = '', location = 'src', lang = null, pat
       edited ? h('div', { class: 'hint xw-edited', style: { marginTop: '10px', color: 'var(--danger)' } }, 'This module was changed by hand since the wizard wrote it: Finish writes it again from the wizard\'s settings, and the changes are lost.') : null),
     onShow: syncFile,
     validate: async () => {
-      const n = nameIn.value.trim(), e = identError(n, langSel.value);
+      const n = nameIn.value.trim(), e = identError(n, hdl());
       if (e) return `Name: ${e}.`;
       if (!/^[A-Za-z0-9_/-]+$/.test(locIn.value.trim())) return 'Invalid location.';
       if (moduleElsewhere(n, path())) return `A module named '${n}' already exists.`;
@@ -99,7 +99,7 @@ export async function xadcWizard({ name = '', location = 'src', lang = null, pat
     validate: () => {
       const plan = sync();
       if (plan.errors.length) return plan.errors[0];
-      const err = (label, n) => { const e = identError(n, langSel.value); return e ? `${label}: ${e}.` : null; };
+      const err = (label, n) => { const e = identError(n, hdl()); return e ? `${label}: ${e}.` : null; };
       const e = err('DCLK port', spec.dclk) || (spec.reset && err('Reset input', spec.reset)) || (spec.eos && err('EOS output', spec.eos)) || spec.channels.map((c) => err(`Output of ${c.id}`, c.port)).find(Boolean);
       if (e) return e;
       const names = [spec.dclk, spec.reset, spec.eos, ...spec.channels.flatMap((c) => (/^vaux/.test(c.id) ? [c.port, `${c.port}_p`, `${c.port}_n`] : c.id === 'vpvn' ? [c.port, 'vp', 'vn'] : [c.port]))].filter(Boolean);
@@ -112,7 +112,7 @@ export async function xadcWizard({ name = '', location = 'src', lang = null, pat
     title: 'Summary',
     render: () => summary,
     onShow: () => {
-      spec.name = nameIn.value.trim(); spec.lang = langSel.value;
+      spec.name = nameIn.value.trim(); spec.lang = hdl();
       const plan = planXadc(spec);
       summary.textContent = [`The wizard will ${editPath ? 'write again' : 'create'} ${path()} (${spec.lang === 'vhdl' ? 'VHDL' : 'Verilog'}): the module ${spec.name}, an XADC reading ${spec.channels.length} channel(s).`, '',
         `DCLK: ${spec.dclk}, ${spec.dclkMHz} MHz`, ...spec.channels.map((c) => `${c.port}: ${XADC_CHANNELS.find((x) => x.id === c.id).label}`), ...(spec.reset ? [`Reset: ${spec.reset}`] : []), ...(spec.eos ? [`EOS: ${spec.eos}`] : []), ...plan.notes].join('\n');
@@ -121,7 +121,7 @@ export async function xadcWizard({ name = '', location = 'src', lang = null, pat
   };
   let code, plan;
   const ok = await wizard('XADC Wizard', namedPages(p1, [p1, p2, pSum], named), { width: 820, back, finish: () => {
-    spec.name = nameIn.value.trim(); spec.lang = langSel.value;
+    spec.name = nameIn.value.trim(); spec.lang = hdl();
     ({ code, plan } = xadcModule(spec));
     return code ? null : plan.errors.join(' ');
   } });
@@ -130,6 +130,7 @@ export async function xadcWizard({ name = '', location = 'src', lang = null, pat
   await closeBeforeReplace(p);
   await api.writeFile(pj.name, p, code);
   await app.reloadProject();
+  if (!editPath) await (await import('./drawings-lang.js')).keepLanguage(p, langSel.value);   // (its Language's choice kept, #6801)
   appLog(`XADC Wizard: ${editPath ? 'wrote again' : 'created'} ${p}, the module ${spec.name}: ${spec.channels.map((c) => c.port).join(', ')}.`, 'ok');
   toast(`XADC module ${spec.name} ${editPath ? 'updated' : 'created'}`, 'ok');
   return p;

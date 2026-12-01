@@ -3,15 +3,15 @@
 // its HDL file, generated from it, made again in it and the file in the other language removed (drawings.js syncDrawingHdl);
 // a drawing with errors gets the language, its HDL made in it once it has none. The HDL files written by hand stay
 // as they are. A drawing given its own language in Source Properties (#2254, the project's sourceLanguage: { drawing:
-// 'vhdl' | 'verilog' }) keeps it.
+// 'vhdl-93' | 'vhdl-2008' | 'verilog' }, #6801) keeps it.
 import { api } from './api.js';
-import { drawingInLanguage, modelLanguage } from '/core/view-hdl.js';
+import { drawingInLanguage, isView, modelLanguage } from '/core/view-hdl.js';
 import { S, findDoc, flushDoc } from './app.js';
 import { saveProjectJson } from './design.js';
 import { syncDrawingHdl, viewKind } from './drawings.js';
 import { designState } from './state-design.js';
 
-import { hdlLanguageOf } from '/core/preferred-language.js';
+import { drawingChoice, fileLanguage, hdlLanguageOf, hdlOf, sourceLanguageIn, withFileChoice } from '/core/preferred-language.js';
 // Returns the drawings it changed.
 export async function drawingsInLanguage(lang) {
   const changed = [];
@@ -44,26 +44,45 @@ async function drawingToLanguage(f, lang) {
 
 const preferred = () => hdlLanguageOf(S.project);
 
-// What Source Properties offers for `path` (a drawing or its HDL file): { drawing, choice: '' (the project's) | 'vhdl' |
-// 'verilog' }; null for a source with no choice (HDL written by hand, a drawing made from its HDL).
+// What Source Properties offers for `path` (a drawing, its HDL file, or a VHDL file written by hand), one of the four
+// choices (#6801, core/preferred-language.js SOURCE_LANGUAGES): { drawing, choice: '' (the project's) | 'vhdl-93' |
+// 'vhdl-2008' | 'verilog' }, a VHDL file's { file, choice, vhdlOnly: its standard alone }; null for a source with no
+// choice (Verilog written by hand, a drawing made from its HDL).
 export async function sourceLanguageChoice(path) {
   const drawing = designState.hdlToSch?.[path] || (designState.viewTexts?.[path] !== undefined ? path : null);
-  if (!drawing) return null;
+  if (!drawing) return S.project.files?.find(f => f.path === path)?.lang === 'vhdl' ? { file: path, choice: fileLanguage(S.project, path), vhdlOnly: true } : null;
   const d = findDoc(`${viewKind(drawing)}:${drawing}`);
   if (d) await flushDoc(d);
   let m;
   try { m = JSON.parse(await api.readFile(S.project.name, drawing)); } catch { return null; }
   if (m.base === 'hdl') return null;
-  const now = modelLanguage(m);
-  // (what the drawing is in now, should its own editor have changed it)
-  return { drawing, choice: S.project.sourceLanguage?.[drawing] === now || now !== preferred() ? now : '' };
+  return { drawing, choice: drawingChoice(S.project, drawing, modelLanguage(m)) };
 }
 
-// Source Properties' choice: the drawing in that language, or, '', in the project's and following it.
+// Source Properties' choice (#6801): the drawing in that language, or, '', in the project's and following it (a VHDL
+// one's standard its HDL file's: core/preferred-language.js fileStandard).
 export async function setSourceLanguage(drawing, choice) {
   const pj = S.project, own = { ...pj.sourceLanguage };
   if (choice) own[drawing] = choice; else delete own[drawing];
   if (Object.keys(own).length) pj.sourceLanguage = own; else delete pj.sourceLanguage;
   await saveProjectJson();
-  await drawingToLanguage(drawing, choice || preferred());
+  await drawingToLanguage(drawing, hdlOf(sourceLanguageIn(S.project, choice)));
+}
+
+// A VHDL file's standard (Source Properties, #6801): its own ('vhdl-93', 'vhdl-2008'), or none ('') to follow the
+// project's.
+export async function setFileLanguage(file, choice) {
+  const pj = S.project, next = withFileChoice(pj, file, choice);
+  if (fileLanguage(next, file) === fileLanguage(pj, file)) return;
+  pj.files = next.files;
+  await saveProjectJson();
+}
+
+// A new source's Language kept (New Source's and the wizards', #6801), once written and the project reloaded: a
+// drawing's own language, a VHDL file's own standard, the project reloaded again; nothing for the project's ('').
+export async function keepLanguage(path, choice) {
+  if (!choice || !S.project) return;
+  if (isView(path)) await setSourceLanguage(path, choice);
+  else await setFileLanguage(path, choice);
+  await (await import('./project.js')).reloadProject();
 }

@@ -20,7 +20,7 @@ import { MODEL_NAMES, emulateModelsOf, withEmulateModels } from '../core/system-
 import { makeDesignProject } from './mcp-design-only.js';
 import { setMode } from './mcp-mode.js';
 import { MODES } from '../core/project-mode.js';
-import { LANGUAGE_IDS, languageName, languageOf, parseLanguage, withLanguage, hdlLanguageOf } from '../core/preferred-language.js';
+import { LANGUAGE_IDS, SOURCE_LANGUAGE_VALUES, fileLanguage, languageName, languageOf, parseLanguage, parseSourceLanguage, sourceLanguageIn, withFileChoice, withLanguage, hdlLanguageOf } from '../core/preferred-language.js';
 
 // a project with its Preferred Language, if one is given (#6147)
 const withLanguageIf = (pj, language) => (language ? withLanguage(pj, language) : pj);
@@ -340,12 +340,13 @@ export const SETTINGS_TOOLS = [
   },
   {
     name: 'set_source_properties', title: 'Source Properties',
-    description: 'Choose a drawing\'s language, as Source Properties does: vhdl or verilog (its own, kept when the Preferred Language changes), or project (following the Preferred Language). Its HDL file is made again in it, the other removed. HDL written by hand, or a drawing made from its HDL, has no choice.',
-    inputSchema: { type: 'object', properties: { project: PROJECT, path: STR('The drawing (e.g. src/traffic.fsm.json) or its HDL file.'), language: { type: 'string', enum: ['vhdl', 'verilog', 'project'], description: 'Its language, or project (the Preferred Language).' } }, required: ['project', 'path', 'language'], additionalProperties: false },
+    description: 'Choose a source\'s language, as Source Properties does, one of four (#6801): project (following the Preferred Language), vhdl-93, vhdl-2008 or verilog (its own, kept when the Preferred Language changes; vhdl: VHDL-93). A drawing\'s HDL file is made again in it, the other removed; a VHDL file written by hand takes its standard (project, vhdl-93 or vhdl-2008). A Verilog file written by hand, or a drawing made from its HDL, has no choice.',
+    inputSchema: { type: 'object', properties: { project: PROJECT, path: STR('The drawing (e.g. src/traffic.fsm.json), its HDL file, or a VHDL file.'), language: { type: 'string', enum: SOURCE_LANGUAGE_VALUES, description: 'Its language: project (the Preferred Language), vhdl-93, vhdl-2008 or verilog.' } }, required: ['project', 'path', 'language'], additionalProperties: false },
     annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: true },
     async run({ project: name, path: rel, language }) {
-      await readProject(name);
-      if (!['vhdl', 'verilog', 'project'].includes(language)) throw toolError('language: vhdl, verilog or project');
+      const pj = await readProject(name);
+      const choice = parseSourceLanguage(language);
+      if (choice === null) throw toolError('language: project, vhdl-93, vhdl-2008 or verilog');
       const S = await import('./drawing-sync.js');
       // the drawing, or the drawing of an HDL file (its generatedFile)
       const tree = await P.fileTree(name);
@@ -354,10 +355,19 @@ export const SETTINGS_TOOLS = [
       else for (const f of tree.filter(f => /\.(sch|asm|tt|bool|fsm|pn|circ|regs)\.json$/i.test(f))) {
         try { if (JSON.parse(await P.readFile(name, f)).generatedFile === rel && await S.drawingLanguage(P, name, f)) { drawing = f; break; } } catch { /* not a drawing */ }
       }
-      if (!drawing) throw toolError(tree.includes(rel) ? `'${rel}' has no language to choose: HDL written by hand, or a drawing made from its HDL` : `no file '${rel}' in the project '${name}'`);
-      const r = await S.setSourceLanguage(P, name, drawing, language === 'project' ? '' : language);
-      const L = r.language === 'verilog' ? 'Verilog' : 'VHDL';
-      return { text: [...r.messages, `${drawing}: ${L}${language === 'project' ? ' (the project\'s Preferred Language)' : ''}${r.changed ? '' : ', as it was'}.`].join('\n'), data: { project: name, drawing, language: r.language, own: language !== 'project', changed: r.changed, messages: r.messages } };
+      const said = (path, id) => `${path}: ${languageName(id)}${choice ? '' : ' (the project\'s Preferred Language)'}`;
+      // a VHDL file written by hand: its standard (#6801)
+      const entry = !drawing && (pj.files || []).find(f => f.path === rel);
+      if (entry?.lang === 'vhdl') {
+        if (choice === 'verilog') throw toolError(`'${rel}' is VHDL written by hand: its standard only (project, vhdl-93 or vhdl-2008)`);
+        const was = fileLanguage(pj, rel);
+        if (was !== choice) await P.updateProject(name, p => withFileChoice(p, rel, choice));
+        const id = sourceLanguageIn(pj, choice);
+        return { text: `${said(rel, id)}${was !== choice ? '' : ', as it was'}.`, data: { project: name, file: rel, language: 'vhdl', id, own: !!choice, changed: was !== choice, messages: [] } };
+      }
+      if (!drawing) throw toolError(tree.includes(rel) ? `'${rel}' has no language to choose: Verilog written by hand, or a drawing made from its HDL` : `no file '${rel}' in the project '${name}'`);
+      const r = await S.setSourceLanguage(P, name, drawing, choice);
+      return { text: [...r.messages, `${said(drawing, r.id)}${r.changed ? '' : ', as it was'}.`].join('\n'), data: { project: name, drawing, language: r.language, id: r.id, own: !!choice, changed: r.changed, messages: r.messages } };
     },
   },
 ];

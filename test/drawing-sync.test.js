@@ -61,8 +61,8 @@ test('drawingsInLanguage / setSourceLanguage: the drawings in Verilog, their HDL
   await P.createProject({ name: 'tl', template: 'traffic-fpga' });
   assert.equal(await D.drawingLanguage(P, 'tl', 'src/traffic.fsm.json'), 'vhdl');
   const own = await D.setSourceLanguage(P, 'tl', 'src/lamps.bool.json', 'vhdl');
-  assert.deepEqual(own, { changed: false, language: 'vhdl', messages: [] });
-  assert.deepEqual((await P.readProject('tl')).sourceLanguage, { 'src/lamps.bool.json': 'vhdl' });
+  assert.deepEqual(own, { changed: false, language: 'vhdl', id: 'vhdl-93', messages: [] });
+  assert.deepEqual((await P.readProject('tl')).sourceLanguage, { 'src/lamps.bool.json': 'vhdl-93' });
   await P.updateProject('tl', p => ({ ...p, preferredLanguage: 'verilog' }));
   const r = await D.drawingsInLanguage(P, 'tl', 'verilog');
   assert.deepEqual(r, { changed: ['src/traffic.fsm.json'], messages: ['src/traffic.fsm.json: its HDL is now in Verilog, src/traffic.v (src/traffic.vhd removed)'] });
@@ -71,7 +71,7 @@ test('drawingsInLanguage / setSourceLanguage: the drawings in Verilog, their HDL
   assert.match(read('tl', 'src/traffic.v'), /^\s*module traffic/m);
   // its own back to the project's: Verilog now
   const back = await D.setSourceLanguage(P, 'tl', 'src/lamps.bool.json', '');
-  assert.deepEqual(back, { changed: true, language: 'verilog', messages: ['src/lamps.bool.json: its HDL is now in Verilog, src/lamps.v (src/lamps.vhd removed)'] });
+  assert.deepEqual(back, { changed: true, language: 'verilog', id: 'verilog', messages: ['src/lamps.bool.json: its HDL is now in Verilog, src/lamps.v (src/lamps.vhd removed)'] });
   assert.equal((await P.readProject('tl')).sourceLanguage, undefined);
 });
 

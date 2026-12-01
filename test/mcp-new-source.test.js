@@ -31,9 +31,41 @@ before(async () => {
 // new_source's types (#5873: no constraints file; a microcontroller's program's)
 const TYPES = 'module, test_bench, package, mem, c, cpp, ps, schematic, fsm, asm, petri, boolean, circuit, regmap, lab, sketch, c_source, cpp_source, assembly, c_header, python';
 
+// #6801: New Source's four choices: the project's (none kept), VHDL-93 or VHDL-2008 (a VHDL file's own standard),
+// Verilog (a drawing's own language); each compiled and simulated
+test('#6801 new_source: the four choices of its language; the choice kept as the source\'s own; compiled and simulated', async () => {
+  await ok('new_project', { name: 'p4', board: 'basys2', language: 'vhdl-2008' });
+  const entry = async (f) => (await P.readProject('p4')).files.find(x => x.path === f);
+  const ports = [{ name: 'a', dir: 'in' }, { name: 'y', dir: 'out' }];
+  for (const [language, n, L, file, std] of [['project', 'm_p', 'VHDL-2008', 'src/m_p.vhd', undefined], ['vhdl-93', 'm_93', 'VHDL-93', 'src/m_93.vhd', '93'],
+    ['vhdl-2008', 'm_08', 'VHDL-2008', 'src/m_08.vhd', '2008'], ['verilog', 'm_v', 'Verilog', 'src/m_v.v', undefined], [undefined, 'm_d', 'VHDL-2008', 'src/m_d.vhd', undefined]]) {
+    const m = await ok('new_source', { project: 'p4', type: 'module', name: n, ports, ...(language ? { language } : {}) });
+    assert.equal(m.text, `Created Module (HDL) (${L}) '${file}'.`);
+    assert.equal((await entry(file)).vhdlStandard, std, file);
+  }
+  // a drawing: its own language kept (a VHDL-93 one in a VHDL-2008 project, a Verilog one), the project's none
+  for (const [language, n, own, hdl] of [['vhdl-93', 'd_93', 'vhdl-93', 'src/d_93.vhd'], ['verilog', 'd_v', 'verilog', 'src/d_v.v'], ['project', 'd_p', undefined, 'src/d_p.vhd']]) {
+    const r = await ok('new_source', { project: 'p4', type: 'boolean', name: n, language });
+    assert.equal(r.data.hdl, hdl, n);
+    assert.equal((await P.readProject('p4')).sourceLanguage?.[`src/${n}.bool.json`], own);
+  }
+  const { fileStandard } = await import('../core/preferred-language.js');
+  const pj = await P.readProject('p4');
+  assert.deepEqual([fileStandard(pj, 'src/d_93.vhd', 'src/d_93.bool.json'), fileStandard(pj, 'src/d_p.vhd', 'src/d_p.bool.json')], ['93', '2008']);
+  // the test bench of the VHDL-2008 module, VHDL-93 of its own: checked and simulated
+  const t = await ok('new_source', { project: 'p4', type: 'test_bench', name: 'tb_m_08', language: 'vhdl-93', module: 'm_08' });
+  assert.equal(t.text, 'Created Test Bench (VHDL-93) \'sim/tb_m_08.vhd\'.');
+  assert.equal((await entry('sim/tb_m_08.vhd')).vhdlStandard, '93');
+  assert.match((await ok('check_syntax', { project: 'p4', top: 'tb_m_08', simulation: true })).text, /^Process "Check Syntax" of <tb_m_08> completed successfully/);
+  const sim = await ok('simulate', { project: 'p4', top: 'tb_m_08', time_ns: 1000, signals: [] });
+  assert.deepEqual([sim.data.failed, sim.data.warnings], [false, []]);
+  const p = await call('new_source', { project: 'p4', type: 'package', name: 'pk', language: 'verilog' });
+  assert.deepEqual([p.isError, p.text], [true, 'new_source: a package is VHDL\'s']);
+});
+
 test('new_source: a module with its ports and its test bench, in VHDL and in Verilog: compiled, elaborated, simulated', async () => {
   const ports = [{ name: 'clk', dir: 'in' }, { name: 'rst', dir: 'in' }, { name: 'q', dir: 'out', msb: 7, lsb: 0 }];
-  for (const [lang, L, ext] of [['vhdl', 'VHDL', 'vhd'], ['verilog', 'Verilog', 'v']]) {
+  for (const [lang, L, ext] of [['vhdl', 'VHDL-93', 'vhd'], ['verilog', 'Verilog', 'v']]) {
     const m = await ok('new_source', { project: 'p', type: 'module', name: `cnt_${ext}`, language: lang, ports });
     assert.equal(m.text, `Created Module (HDL) (${L}) 'src/cnt_${ext}.${ext}'.`);
     assert.deepEqual([m.data.path, m.data.role], [`src/cnt_${ext}.${ext}`, 'design']);

@@ -16,12 +16,12 @@ import { namedPages } from './wizard-util.js';
 import { designOnly, langNote } from './design-only.js';
 
 import { hdlLanguageOf } from '/core/preferred-language.js';
-export async function circuitWizard({ name = '', location = 'src', lang = null, named = false, back = null } = {}) {
+export async function circuitWizard({ name = '', location = 'src', lang = null, choice = null, named = false, back = null } = {}) {
   const guard = replaceGuard('Digital Electronic Circuit Wizard');
   if (!S.project) return;
   const L = lang || hdlLanguageOf(S.project);
   const p1 = namePage({
-    title: 'Name and Language', name, lang: L, loc: location, guard, ext: '.circ.json', nameLabel: 'Circuit (module) name:',
+    title: 'Name and Language', name, lang: L, choice, loc: location, guard, ext: '.circ.json', nameLabel: 'Circuit (module) name:',
     hint: designOnly() ? 'The wizard creates a digital electronic circuit from a typical setup: breadboards, their supply, switches and LEDs ready for your chips, or chips already wired to their switches, LEDs and display.'   // (no HDL, #3891)
       : 'The wizard creates a digital electronic circuit from a typical setup: breadboards, their supply, switches and LEDs ready for your chips, or chips already wired to their switches, LEDs and display; its HDL is generated from it.',
   });
@@ -51,6 +51,7 @@ export async function circuitWizard({ name = '', location = 'src', lang = null, 
   await closeBeforeReplace(path);
   await api.writeFile(S.project.name, path, JSON.stringify(m, null, 2));
   await app.reloadProject();
+  await (await import('./drawings-lang.js')).keepLanguage(path, p1.choice());   // (its Language's choice kept, #6801)
   appLog(`Digital Electronic Circuit Wizard: created ${path} (${tpl.label()}, ${m.parts.length} part(s), ${m.wires.length} wire(s)).`, 'ok');
   toast(`Circuit ${m.name} created`, 'ok');
   app.openFile(path);   // (the circuit editor)

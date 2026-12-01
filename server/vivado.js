@@ -28,6 +28,7 @@ import { IDENT } from './ident.js';
 import { hiddenIn, within } from './paths.js';
 import { parseUtilization, utilizationSummary, summaryRows, parseRouteStatus, parseTimingSummary, parseDrc, parsePower, logMessages, logCommands } from './vivado-reports.js';
 import { escRegExp } from '../core/escape.js';
+import { fileStandard } from '../core/preferred-language.js';
 
 const VIVADO_VERSION = '2025.2';
 /** Is a device's family one Vivado implements (the Artix-7, the Spartan-7, the Kintex-7, the Zynq-7000: its back end in FAMILY_INFO,
@@ -81,14 +82,14 @@ const tclPath = p => { if (/[{}\\\r\n]/.test(p)) throw Object.assign(new Error(`
 
 /**
  * run.tcl: the flow of the steps given on its command line (-tclargs; none: the default flow).
- * o: { top, part, sources: [{ lang, buildPath }], includeDirs, xdc (the file's name, or null), xdcText, goal ('fast' |
+ * o: { top, part, sources: [{ lang, buildPath, vhdl2008: a VHDL file's own standard VHDL-2008, #6801 }], includeDirs, xdc (the file's name, or null), xdcText, goal ('fast' |
  * 'area' | 'speed'), board (its config), vhdl2008 (the project's VHDL standard VHDL-2008: read_vhdl -vhdl2008, #6147) }.
  */
 export function vivadoTcl({ top, part, sources, includeDirs = [], xdc = null, xdcText = '', goal = 'speed', board = null, vhdl2008 = false }) {
   if (!IDENT.test(top)) throw Object.assign(new Error(`invalid top module name '${top}'`), { status: 400 });
   const synthDirective = { fast: 'RuntimeOptimized', area: 'AreaOptimized_high' }[goal] || 'Default';
   const implDirective = goal === 'fast' ? 'RuntimeOptimized' : 'Default';
-  const read = sources.map(s => (s.lang === 'vhdl' ? `read_vhdl ${vhdl2008 ? '-vhdl2008 ' : ''}-library work ${tclPath(s.buildPath)}`
+  const read = sources.map(s => (s.lang === 'vhdl' ? `read_vhdl ${s.vhdl2008 ?? vhdl2008 ? '-vhdl2008 ' : ''}-library work ${tclPath(s.buildPath)}`
     : `read_verilog ${/\.sv$/i.test(s.buildPath) ? '-sv ' : ''}${tclPath(s.buildPath)}`));
   const inc = includeDirs.length ? ` -include_dirs [list ${includeDirs.map(tclPath).join(' ')}]` : '';
   // (a Zynq-7000's PL, #3895: configured by its processing system or over JTAG, none of an FPGA's configuration properties)
@@ -176,6 +177,18 @@ exec vivado -mode batch -nojournal -notrace -log vivado.log -source run.tcl -tcl
 `;
 }
 
+// the VHDL sources' standards (#6801): an HDL file's (its drawing's own, else its own, else the project's); a drawing's
+// HDL made for the build alone, its drawing's. { buildPath: true when VHDL-2008 }
+async function vhdl2008Of(project, projectDir, sources) {
+  const drawingOf = {};
+  for (const d of Object.keys(project.sourceLanguage || {})) {
+    const full = path.resolve(projectDir, d);
+    if (!within(projectDir, full) || hiddenIn(projectDir, full)) continue;
+    try { const g = JSON.parse(await fs.readFile(full, 'utf8')).generatedFile; if (typeof g === 'string') drawingOf[g] = d; } catch { /* not a drawing */ }
+  }
+  return sources.map(s => ({ ...s, vhdl2008: fileStandard(project, s.path, s.generated ? s.path : drawingOf[s.path] ?? null) === '2008' }));
+}
+
 /** The build folder for Vivado: the sources (ise.js), the constraints as <top>.xdc, run.tcl and run.sh. */
 export async function generateVivadoBuild(project, projectDir, { board = null } = {}) {
   const part = vivadoPart(project.device);
@@ -196,7 +209,7 @@ export async function generateVivadoBuild(project, projectDir, { board = null } 
   const includeDirs = [...new Set(gen.sources.filter(s => s.lang === 'verilog').map(s => path.posix.dirname(s.buildPath)))].sort();
   const { synthGoal } = await import('../packages/silinx-fpga/src/index.js');
   const files = {
-    'run.tcl': vivadoTcl({ top, part, sources: gen.sources, includeDirs, xdc: xdcText ? `${top}.xdc` : null, xdcText, goal: synthGoal(project.impl || {}), board, vhdl2008: project.vhdlStandard === '2008' }),
+    'run.tcl': vivadoTcl({ top, part, sources: await vhdl2008Of(project, projectDir, gen.sources), includeDirs, xdc: xdcText ? `${top}.xdc` : null, xdcText, goal: synthGoal(project.impl || {}), board, vhdl2008: project.vhdlStandard === '2008' }),
     'run.sh': vivadoRunSh({ top, part }),
   };
   for (const [name, text] of Object.entries(files)) await fs.writeFile(path.join(buildDir, name), text);

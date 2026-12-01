@@ -1,5 +1,5 @@
 // UI: Source Properties (#2254, #2255): a drawn source's language chosen there, its HDL file made again in it, kept
-// when the project's Preferred Language changes; HDL written by hand keeps its own; no View Association; the Petri net
+// when the project's Preferred Language changes; HDL written by hand keeps its own (a VHDL file its standard, #6801); no View Association; the Petri net
 // editor without a language selector; in Portuguese.
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
@@ -37,7 +37,7 @@ uiTest('#2254 #2255 Source Properties: a drawn source\'s language: its own kept 
   await page.openProject('SrcLang');
   const exists = (rel) => fs.existsSync(path.join(env.server.workspace, 'SrcLang', rel));
   await linked(page, 'src/traffic.vhd');
-  const OPTIONS = ['Project Preferred Language', 'VHDL', 'Verilog'];
+  const OPTIONS = ['Project Preferred Language', 'VHDL-93', 'VHDL-2008', 'Verilog'];   // (the four, #6801)
   // a drawing's HDL file: the choice, following the project
   await open(page, 'src/traffic.vhd');
   await page.waitDialog('Source Properties - src/traffic.vhd');
@@ -45,11 +45,12 @@ uiTest('#2254 #2255 Source Properties: a drawn source\'s language: its own kept 
   assert.deepEqual(await langField(page), { value: '', options: OPTIONS });
   await page.dialogButton('OK');
   await page.waitNoDialog();
-  // HDL written by hand: its file's language, no choice, no View Association
+  // VHDL written by hand: its standard alone (#6801: Verilog not chosen), no View Association
   await open(page, 'src/top.vhd');
   await page.waitDialog('Source Properties - src/top.vhd');
   assert.deepEqual(await labels(page), ['File:', 'Language:']);
-  assert.deepEqual(await langField(page), { text: 'vhdl' });
+  assert.deepEqual(await langField(page), { value: '', options: OPTIONS });
+  assert.equal(await page.eval(() => document.querySelector('.dlg-overlay option[value="verilog"]').disabled), true);
   await page.dialogButton('OK');
   await page.waitNoDialog();
   // Verilog: its HDL made again, the other drawing as it is
@@ -66,7 +67,7 @@ uiTest('#2254 #2255 Source Properties: a drawn source\'s language: its own kept 
   assert.deepEqual(await langField(page), { value: 'verilog', options: OPTIONS });
   await page.dialogButton('OK');
   await page.waitNoDialog();
-  await choose(page, 'src/traffic.v', 'vhdl');
+  await choose(page, 'src/traffic.v', 'vhdl-93');
   await linked(page, 'src/traffic.vhd');
   await page.menu('Project', 'Design Properties…');
   await page.waitDialog('Design Properties');

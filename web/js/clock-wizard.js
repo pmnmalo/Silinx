@@ -11,13 +11,12 @@ import { clockModule, planClock, fxChoices, dvChoices, DCM_PINS, PLL_OUTPUTS } f
 import { resourceCount, periodNs } from '/packages/silinx-fpga/src/parts.js';
 import { familyProfile } from '/core/family-profile.js';
 import { identError } from '/core/modgen.js';
-import { wizard, field, select, replaceGuard, closeBeforeReplace, moduleElsewhere } from './wizards.js';
+import { wizard, field, replaceGuard, closeBeforeReplace, moduleElsewhere, hdlOfChoice, languageNow, languageSelect } from './wizards.js';
 import { S, app } from './app.js';
 import { cleanLoc, namedPages } from './wizard-util.js';
 import { designState } from './state-design.js';
 
 import { hdlLanguageOf } from '/core/preferred-language.js';
-const LANGS = [['vhdl', 'VHDL'], ['verilog', 'Verilog']];
 const mhzText = x => `${(+x).toFixed(3).replace(/\.?0+$/, '')} MHz`;
 
 // the board's oscillator (its Clock resource with a period), else 50 MHz
@@ -39,7 +38,7 @@ function defaultSpec(family, fin, lang) {
  * The wizard: a new module (location, lang), or the module of `path` again (spec: its settings, from its header).
  * Returns the path written, or undefined when cancelled.
  */
-export async function clockWizard({ name = '', location = 'src', lang = null, path: editPath = null, spec: old = null, named = false, back = null } = {}) {
+export async function clockWizard({ name = '', location = 'src', lang = null, choice = null, path: editPath = null, spec: old = null, named = false, back = null } = {}) {
   if (!S.project) return;
   const pj = S.project;
   const family = old?.family || pj.device.family;
@@ -59,10 +58,11 @@ export async function clockWizard({ name = '', location = 'src', lang = null, pa
   const guard = replaceGuard('Clocking Wizard');
   // ------------------------------------------------------------ page 1: name, language, location
   const nameIn = h('input', { type: 'text', class: 'cw-name', value: spec.name });
-  const langSel = select(LANGS, spec.lang);
+  // (the four choices, #6801: the HDL written the choice's)
+  const langSel = languageSelect(editPath ? languageNow(editPath, spec.lang) : choice ?? lang ?? ''), hdl = () => hdlOfChoice(langSel.value);
   const locIn = h('input', { type: 'text', class: 'cw-loc', value: editPath ? editPath.replace(/\/[^/]*$/, '') : cleanLoc(location) });
   const fileHint = h('span', { class: 'cw-file', 'data-no-i18n': '' });
-  const path = () => editPath || `${cleanLoc(locIn.value)}/${nameIn.value.trim()}${langSel.value === 'verilog' ? '.v' : '.vhd'}`;
+  const path = () => editPath || `${cleanLoc(locIn.value)}/${nameIn.value.trim()}${hdl() === 'verilog' ? '.v' : '.vhd'}`;
   const syncFile = () => { fileHint.textContent = path(); };
   [nameIn, locIn].forEach(e => e.addEventListener('input', syncFile));
   langSel.addEventListener('change', syncFile);
@@ -84,7 +84,7 @@ export async function clockWizard({ name = '', location = 'src', lang = null, pa
     validate: async () => {
       if (count === 0) return pll ? 'This device has no PLL.' : 'This device has no DCM.';
       const n = nameIn.value.trim();
-      const e = identError(n, langSel.value);
+      const e = identError(n, hdl());
       if (e) return `Name: ${e}.`;
       if (!/^[A-Za-z0-9_/-]+$/.test(locIn.value.trim())) return 'Invalid location.';
       if (moduleElsewhere(n, path())) return `A module named '${n}' already exists.`;
@@ -120,7 +120,7 @@ export async function clockWizard({ name = '', location = 'src', lang = null, pa
   };
   [finIn, inputIn, rstIn, lkIn, phaseIn].forEach(e => e.addEventListener('input', syncIn));
   [ibufgChk, rstChk, lkChk, div2Chk].forEach(e => e.addEventListener('change', syncIn));
-  const portErr = (label, n) => { const e = identError(n, langSel.value); return e ? `${label}: ${e}.` : null; };
+  const portErr = (label, n) => { const e = identError(n, hdl()); return e ? `${label}: ${e}.` : null; };
   const p2 = {
     title: 'Input Clock',
     render: () => h('div', {},
@@ -228,7 +228,7 @@ export async function clockWizard({ name = '', location = 'src', lang = null, pa
     title: 'Summary',
     render: () => summary,
     onShow: () => {
-      spec.name = nameIn.value.trim(); spec.lang = langSel.value;
+      spec.name = nameIn.value.trim(); spec.lang = hdl();
       const plan = planClock(spec);
       summary.textContent = [
         `The wizard will ${editPath ? 'write again' : 'create'} ${path()} (${spec.lang === 'vhdl' ? 'VHDL' : 'Verilog'}): the module ${spec.name}, a ${plan.primitive} and ${plan.outputs.length} global buffer(s).`,
@@ -244,7 +244,7 @@ export async function clockWizard({ name = '', location = 'src', lang = null, pa
   // (from New Source: the count under the input clock, #2082)
   let code, plan;
   const ok = await wizard('Clocking Wizard', namedPages(p1, [p1, p2, p3, pSum], named, countNote), { width: 900, back, finish: () => {
-    spec.name = nameIn.value.trim(); spec.lang = langSel.value;
+    spec.name = nameIn.value.trim(); spec.lang = hdl();
     ({ code, plan } = clockModule(spec));
     return code ? null : plan.errors.join(' ');
   } });
@@ -253,6 +253,7 @@ export async function clockWizard({ name = '', location = 'src', lang = null, pa
   await closeBeforeReplace(p);
   await api.writeFile(pj.name, p, code);
   await app.reloadProject();
+  if (!editPath) await (await import('./drawings-lang.js')).keepLanguage(p, langSel.value);   // (its Language's choice kept, #6801)
   appLog(`Clocking Wizard: ${editPath ? 'wrote again' : 'created'} ${p}, the module ${spec.name}: ${plan.outputs.map(o => `${o.port} ${mhzText(o.mhz)}`).join(', ')}.`, 'ok');
   toast(`Clock module ${spec.name} ${editPath ? 'updated' : 'created'}`, 'ok');
   return p;

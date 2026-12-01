@@ -11,7 +11,7 @@ import { compile, elaborate } from '/core/compile.js';
 import { clocksOf } from '/core/schematic.js';
 import { reservedError } from '/core/reserved.js';
 import { tbPorts, guessClockReset, makeVectors, showValue, generateTestbench, generateSkeleton, MAX_VECTORS } from '/core/testbench.js';
-import { wizard, field, select, replaceGuard, closeBeforeReplace, moduleElsewhere } from './wizards.js';
+import { wizard, field, select, replaceGuard, closeBeforeReplace, moduleElsewhere, hdlOfChoice, languageSelect } from './wizards.js';
 import { S, app } from './app.js';
 import { mountVectorsPage } from './tbwizard-vectors.js';
 import { NAME_RE } from '/core/ident.js';
@@ -21,7 +21,7 @@ import { designState } from './state-design.js';
 
 export const designSources = () => designState.sources.filter(s => s.role === 'design' && (s.lang === 'vhdl' || s.lang === 'verilog'));
 
-export async function testBenchWizard({ module, name = null, location = null, lang: langPick = null, task = null, back = null } = {}) {
+export async function testBenchWizard({ module, name = null, location = null, lang: langPick = null, choice = null, task = null, back = null } = {}) {
   if (!S.project) return;
   await app.saveAll?.();
   const guard = replaceGuard('Test Bench Wizard');
@@ -65,7 +65,8 @@ export async function testBenchWizard({ module, name = null, location = null, la
   // ---------------------------------------------------------------- page 1: unit under test
   const modSel = select(mods.map(m => [m.name, `${m.name} (${(designOnly() && designState.hdlToSch?.[m.file]) || m.file})`]), uut.name);   // (a design project's: its drawing, #3780)
   const tbName = h('input', { type: 'text', value: name || `tb_${uut.name}` });
-  const lang = select([['vhdl', 'VHDL'], ['verilog', 'Verilog']], langPick || S.project.preferredLanguage || uut.lang || 'vhdl');
+  // (the four choices, #6801: the project's Preferred Language by default; lang.value the HDL it writes)
+  const langSel = languageSelect(choice ?? langPick ?? ''), lang = { get value() { return hdlOfChoice(langSel.value); } };
   const loc = h('input', { type: 'text', value: location || 'sim' });
   modSel.addEventListener('change', () => {
     const was = `tb_${uut.name}`;
@@ -78,7 +79,7 @@ export async function testBenchWizard({ module, name = null, location = null, la
     render: () => h('div', {},
       h('div', { class: 'hint' }, 'The wizard writes a self-checking test bench: it applies input vectors to the module and compares its outputs with the expected values, reporting each mismatch and TEST PASSED / TEST FAILED at the end.'),
       h('div', { class: 'form-grid', style: { marginTop: '10px' } },
-        ...field('Module to test:', modSel), ...field('Test bench name:', tbName), ...(designOnly() ? [] : field('Language:', lang)), ...field('Location:', loc))),
+        ...field('Module to test:', modSel), ...field('Test bench name:', tbName), ...(designOnly() ? [] : field('Language:', langSel)), ...field('Location:', loc))),
     validate: async () => {
       if (!NAME_RE.test(tbName.value.trim())) return 'Enter a valid test bench name (a letter, then letters, digits and _).';
       const r = reservedError(tbName.value.trim());
@@ -246,6 +247,7 @@ export async function testBenchWizard({ module, name = null, location = null, la
   await closeBeforeReplace(path());
   await api.writeFile(pj.name, path(), text);   // registers the file (role: simulation)
   await app.reloadProject();
+  await (await import('./drawings-lang.js')).keepLanguage(path(), langSel.value);   // (a VHDL one's own standard, #6801)
   app.showInSim(tbName.value.trim());
   appLog(st.mode === 'none' ? `Test Bench Wizard: created the test bench skeleton ${path()} for '${uut.name}' (selected in the Simulation view): write the stimulus, then Simulate Behavioral Model.`
     : `Test Bench Wizard: created ${designOnly() ? `the test bench ${tbName.value.trim()}` : path()} (${rows.length} vector(s)) for '${uut.name}' (selected in the Simulation view). Run Simulate Behavioral Model to check the design.`, 'ok');
