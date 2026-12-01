@@ -151,7 +151,9 @@ const MODE_LINES = [
   [/^its constraints file (\S+), to be written$/, 'o seu ficheiro de restrições $1, a escrever'],
   [/^its (board|drawings) the System's first node, (\S+)( \(\S+\))?$/, (_, w, n, b) => `${w === 'board' ? 'a sua placa' : 'os seus desenhos'} o primeiro nó do Sistema, ${n}${b || ''}`],
   [/^its files moved into the node's folder, (\S+) \((.+)\)$/, 'os seus ficheiros movidos para a pasta do nó, $1 ($2)'],
-  [/^its System document (\S+) written$/, 'o seu documento de Sistema $1 escrito'],
+  [/^its System document (\S+) written, no bench: its board (\S+) has no bench part yet$/, 'o seu documento de Sistema $1 escrito, sem bancada: a sua placa $2 ainda não tem peça de bancada'],   // (#6714)
+  [/^its System document (\S+) written, no bench: it has no board yet$/, 'o seu documento de Sistema $1 escrito, sem bancada: ainda não tem placa'],
+  [/^its bench (\S+) made, its board on it as the node (\S+)$/, 'a sua bancada $1 feita, a sua placa nela como o nó $2'],
   [/^the node (\S+) the project's( \(\S+\))?$/, (_, n, b) => `o nó ${n} o do projeto${b || ''}`],
   [/^its Preferred Language (\S+), the node's \((\S+)\)$/, 'a sua Linguagem Preferida $1, a do nó ($2)'],   // (#6266)
   [/^the node (\S+) \((.+)\) leaves the project: its folder (\S+) stays on the disk$/, 'o nó $1 ($2) sai do projeto: a sua pasta $3 fica no disco'],
@@ -177,6 +179,9 @@ export const WIZARDS_PT_PATTERNS = [
       .replace(/(\d+) instruments? \(([^)]*)\)/g, (x, n, ids) => `${n} instrumento(s) (${ids})`).replace(/(\d+) links? \(([^)]*)\)/g, (x, n, ids) => `${n} ligação(ões) (${ids})`);
     return `o projeto '${p}' não pode descer para ${M[to]}: tem ${w}, que um projeto de ${M[to]} não tem; tire-${them === 'them' ? 'os' : 'o'} da sua bancada primeiro (nada é alterado)`;
   }],
+  // (Change Mode up to System refused, #6714: core/mode-change.js: a Circuit project's drawings)
+  [/^the project '(.+)' is a Circuit project: a System's bench holds boards, not drawings; go up to Board first \(its drawings then its FPGA board's\), then to System$/,
+    "o projeto '$1' é um projeto de Circuito: a bancada de um Sistema tem placas, não desenhos; suba primeiro para Placa (os seus desenhos passam a ser os da sua placa FPGA), depois para Sistema"],
   // (the console's lines of the wizards and of New Project, Design Properties, Toolchain Settings, Check for Updates…, #6274)
   [/^XADC Wizard: (wrote again|created) (\S+), the module (\S+): (.+)\.$/, (m, w, p, mod, ch) => `Assistente do XADC: ${w === 'created' ? 'criado' : 'escrito de novo'} ${p}, o módulo ${mod}: ${ch}.`],
   [/^The previous project '(.+)' was restored\.$/, "O projeto anterior '$1' foi reposto."],
@@ -188,7 +193,11 @@ export const WIZARDS_PT_PATTERNS = [
   [/^Silinx (.+) is the version this site serves\.$/, 'O Silinx $1 é a versão que este site serve.'],
   [/^Silinx (.+) is up to date \(latest release on GitHub: (.+)\)\.$/, 'O Silinx $1 está atualizado (última versão no GitHub: $2).'],
   // (a System as the top, #5402: web/js/system-top-ui.js)
-  [/^(\S+): a System project now, its System (\S+) its top \(its board kept\)\.$/, '$1: agora um projeto de Sistema, o seu Sistema $2 é o topo (a placa fica guardada).'],
+  [/^(\S+): its System (\S+) its top\.$/, '$1: o seu Sistema $2 é o topo.'],
+  [/^the System project '(.+)' has no bench \((\S+)\)$/, "o projeto de Sistema '$1' não tem bancada ($2)"],
+  // (Set as Top Module on a System document of a project that is no System project, refused, #6714: core/system-top.js)
+  [/^the project '(.+)' is no System project: a System project's top is its bench \((\S+)\), made with it by Design Properties' Project Mode, System \(the MCP's set_design_properties mode system\)$/,
+    "o projeto '$1' não é um projeto de Sistema: o topo de um projeto de Sistema é a sua bancada ($2), feita com ele pelo Modo do Projeto das Propriedades do Projeto, Sistema (o modo system do set_design_properties do MCP)"],
   // (a module of a System project: its FPGA node's top, #5583)
   [/^(Set as Top Module: )?'(.+)' is now (\S+)'s top module \(the System (\S+) stays the project's top\)\.?$/,
     (m, p, mod, n, sys) => `${p ? 'Definir como Módulo de Topo: ' : ''}'${mod}' é agora o módulo de topo de ${n} (o Sistema ${sys} continua o topo do projeto)${m.endsWith('.') ? '.' : ''}`],

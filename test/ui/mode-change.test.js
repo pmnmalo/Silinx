@@ -1,8 +1,8 @@
 // UI: Project ▸ Change Mode… (#5755, web/js/mode-change-ui.js on core/mode-change.js, as the MCP's set_design_properties mode): the three
 // modes as New Project's cards, the project's checked; what a change does said as it is chosen (up: nothing lost; down: a
-// warning with each loss); blinky Board → System (its files in fpga/, its System document) → Board (the System document
-// said lost, a WARNING in the console); a Circuit project given a board (its constraints written from the board's pins);
-// in Portuguese. Both interfaces.
+// warning with each loss); blinky Board → System (its files in fpga/, its bench made with its board on it and no System
+// document, #6714) → Board (its bench said lost, a WARNING in the console); a Circuit project refused going to System
+// (#6714) and given a board (its constraints written from the board's pins); in Portuguese.
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -39,20 +39,22 @@ const pick = async (page, mode) => {
   await settled(page);
 };
 
-uiTest('#5755 Change Mode: blinky Board → System, its files in fpga/, nothing lost; back to Board, its System document said lost', E, async (page) => {
+uiTest('#5755 #6714 Change Mode: blinky Board → System, its files in fpga/, its bench made, nothing lost; back to Board, its bench said lost', E, async (page) => {
   await makeProject(env, { name: 'ModeB', template: 'blinky-fpga' });
   await page.openProject('ModeB');
   await open(page);
   assert.deepEqual(await dlg(page), { cards: [['circuit', 'Circuit', false], ['board', 'Board', true], ['system', 'System', false]], note: [], down: false, ok: false });
   await pick(page, 'system');
   assert.deepEqual(await dlg(page), { cards: [['circuit', 'Circuit', false], ['board', 'Board', false], ['system', 'System', true]],
-    note: ['Nothing is lost:', 'its board the System\'s first node, fpga (basys2)', 'its files moved into the node\'s folder, fpga/ (constraints, sim, src)', 'its System document ModeB.sys.json written'], down: false, ok: true });
+    note: ['Nothing is lost:', 'its board the System\'s first node, fpga (basys2)', 'its files moved into the node\'s folder, fpga/ (constraints, sim, src)', 'its bench bench/bench.circ.json made, its board on it as the node fpga'], down: false, ok: true });
   await page.dialogButton('Change Mode');
   await page.waitNoDialog();
   await page.waitFor(() => window.Silinx.project?.profile === 'system', [], { what: 'a System project' });
-  // (its System document written, then moved onto its bench as the System project opened again, #6477)
+  // (#6714 regression: its bench written at once, its board's part labelled with the node's id; no System document)
   await page.waitFor(() => window.SilinxApp.S.fileTree.includes('bench/bench.circ.json'), [], { what: 'its bench' });
-  assert.deepEqual([there('ModeB', 'fpga/src/top.vhd'), there('ModeB', 'src'), there('ModeB', 'ModeB.sys.json'), there('ModeB', 'bench/bench.circ.json')], [true, false, false, true]);
+  assert.deepEqual([there('ModeB', 'fpga/src/top.vhd'), there('ModeB', 'src'), there('ModeB', 'bench/bench.circ.json'), fs.readdirSync(path.join(env.server.workspace, 'ModeB')).filter(f => f.endsWith('.sys.json'))], [true, false, true, []]);
+  assert.deepEqual(JSON.parse(fs.readFileSync(path.join(env.server.workspace, 'ModeB/bench/bench.circ.json'), 'utf8')).parts.map(p => [p.type, p.label, p.module]), [['fpga-basys2', 'fpga', 'top']]);
+  await page.waitFor(() => /its bench bench\/bench\.circ\.json made, its board on it as the node fpga/.test(window.__console()), [], { what: 'its line' });
   assert.deepEqual(await warnings(page), []);
   // (down: the System document said lost before and after, a WARNING; the board, top and constraints back)
   await open(page);
@@ -74,6 +76,10 @@ uiTest('#5755 Change Mode: a Circuit project given a board, its constraints from
   await page.waitFor(() => window.Silinx.hdlToSch?.['src/traffic.vhd'], [], { what: 'its HDL' });
   await open(page);
   assert.deepEqual((await dlg(page)).cards.map(c => c[2]), [true, false, false]);
+  // (to System: refused, Board first, #6714)
+  await pick(page, 'system');
+  assert.deepEqual([await page.eval(() => document.querySelector('.dlg-overlay .mode-note').textContent), (await dlg(page)).ok],
+    ['the project \'ModeC\' is a Circuit project: a System\'s bench holds boards, not drawings; go up to Board first (its drawings then its FPGA board\'s), then to System', false]);
   await pick(page, 'board');
   assert.equal(await page.eval(() => document.querySelector('.dlg-overlay .mode-board').style.display), '');
   await page.fill('.dlg-overlay .mode-board select', 'basys2');
@@ -88,7 +94,7 @@ uiTest('#5755 Change Mode: a Circuit project given a board, its constraints from
   assert.deepEqual(await warnings(page), []);
 });
 
-uiTest('#5755 Change Mode in Portuguese: its title, its words, its cards, its note', E, async (page) => {
+uiTest('#5755 #6714 Change Mode in Portuguese: its title, its words, its cards, its note (down, and up to System: its bench)', E, async (page) => {
   await makeProject(env, { name: 'ModeP', template: 'blinky-fpga' });
   await page.openProject('ModeP');
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
@@ -99,6 +105,8 @@ uiTest('#5755 Change Mode in Portuguese: its title, its words, its cards, its no
     await pick(page, 'circuit');
     const d = await dlg(page);
     assert.deepEqual([d.cards.map(c => c[1]), d.note[0], d.note.at(-1)], [['Circuito', 'Placa', 'Sistema'], 'Descer perde (nada é apagado do disco):', 'a sua implementação, emulação e programação']);
+    await pick(page, 'system');
+    assert.deepEqual((await dlg(page)).note.slice(1), ['a sua placa o primeiro nó do Sistema, fpga (basys2)', 'os seus ficheiros movidos para a pasta do nó, fpga/ (constraints, sim, src)', 'a sua bancada bench/bench.circ.json feita, a sua placa nela como o nó fpga']);
     await page.dialogButton('Cancelar');
     await page.waitNoDialog();
   } finally {

@@ -1,6 +1,7 @@
 // The MCP's set_design_properties mode (#5755, roadmap #5753: server/mcp-mode.js on core/mode-change.js; a field of set_design_properties, tools/list's budget, #5520), on projects made from the examples:
 // Circuit → Board with a board (its constraints file written from the board's pins); Board → System (the blinky example's
-// files moved into fpga/, its ASM chart's HDL path followed, its System document written and checked by check_system);
+// files moved into fpga/, its ASM chart's HDL path followed, its bench made with its board on it and no System document,
+// #6714, checked by check_drawing); Circuit → System refused (Board first, #6714);
 // System → Board refused unless confirm, then done with each loss a WARNING; Board → Circuit; a version kept before each;
 // the files never deleted.
 import { test, before, after } from 'node:test';
@@ -22,6 +23,7 @@ async function call(name, args = {}) {
 }
 const ok = async (name, args) => { const r = await call(name, args); assert.equal(r.isError, false, r.text); return r; };
 const fails = async (name, args, message) => { const r = await call(name, args); assert.equal(r.isError, true, r.text); assert.equal(r.text, `${name}: ${message}`); };
+const BENCH = 'bench/bench.circ.json';
 const there = (p, f) => fs.existsSync(path.join(P.projectDir(p), f));
 // (the text before the untrusted content's end, the lines of the tool alone)
 const lines = t => t.split('\n').filter(l => !/^\[End of untrusted/.test(l) && l);
@@ -42,23 +44,33 @@ test('#5755 set_design_properties mode: Circuit → Board with a board, its cons
   await fails('set_design_properties', { project: 'c1', mode: 'fpga' }, 'mode: one of circuit, board, system');
 });
 
+test('#6714 set_design_properties mode: Circuit → System refused, Board first; nothing changed', async () => {
+  await ok('new_project', { name: 'c2', mode: 'circuit' });
+  await fails('set_design_properties', { project: 'c2', mode: 'system' }, 'the project \'c2\' is a Circuit project: a System\'s bench holds boards, not drawings; go up to Board first (its drawings then its FPGA board\'s), then to System');
+  assert.deepEqual([(await ok('project_info', { project: 'c2' })).data.mode, there('c2', BENCH)], ['circuit', false]);
+});
+
 test('#5755 set_design_properties mode: blinky Board → System → Board, its board the first node and back, its files moved and kept', async () => {
   await ok('new_project_from_example', { name: 'b1', example: 'blinky-fpga' });
   const r = await ok('set_design_properties', { project: 'b1', mode: 'system' });
-  assert.deepEqual(lines(r.text), ['b1: System now (nothing lost).', '  its board the System\'s first node, fpga (basys2)', '  its files moved into the node\'s folder, fpga/ (constraints, sim, src)', '  its System document b1.sys.json written']);
-  assert.deepEqual([there('b1', 'src'), there('b1', 'fpga/src/top.vhd'), there('b1', 'fpga/constraints/top.ucf'), there('b1', 'b1.sys.json')], [false, true, true, true]);
+  assert.deepEqual(lines(r.text), ['b1: System now (nothing lost).', '  its board the System\'s first node, fpga (basys2)', '  its files moved into the node\'s folder, fpga/ (constraints, sim, src)', '  its bench bench/bench.circ.json made, its board on it as the node fpga']);
+  // (#6714 regression: its bench written, no System document; its board's part labelled with the node's id, its settings on it)
+  assert.deepEqual([there('b1', 'src'), there('b1', 'fpga/src/top.vhd'), there('b1', 'fpga/constraints/top.ucf'), there('b1', BENCH), fs.readdirSync(P.projectDir('b1')).filter(f => f.endsWith('.sys.json'))], [false, true, true, true, []]);
+  assert.deepEqual(JSON.parse(fs.readFileSync(path.join(P.projectDir('b1'), BENCH), 'utf8')).parts.map(p => [p.type, p.label, p.module, p.variant, p.constraints, p.interfaces]), [['fpga-basys2', 'fpga', 'top', '250', 'fpga/constraints/top.ucf', []]]);
+  assert.equal(r.data.system, BENCH);
   // (its ASM chart's HDL followed it)
   assert.equal(JSON.parse(fs.readFileSync(path.join(P.projectDir('b1'), 'fpga/src/speed_ctrl.asm.json'), 'utf8')).generatedFile, 'fpga/src/speed_ctrl.vhd');
   const info = (await ok('project_info', { project: 'b1' })).data;
-  assert.deepEqual([info.mode, info.nodes.map(n => [n.id, n.kind, n.board, n.module])], ['system', [['fpga', 'fpga', 'basys2', 'top']]]);
-  assert.equal(lines((await ok('check_drawing', { project: 'b1', file: 'b1.sys.json' })).text)[0], 'System b1: 1 node, 0 links');
+  assert.deepEqual([info.mode, info.nodes.map(n => [n.id, n.kind, n.board, n.module])], ['system', [['fpga', 'fpga', 'basys2', 'top'], ['bench', 'circuit', null, null]]]);   // (its bench's nodes, #6714)
+  assert.deepEqual(lines((await ok('check_drawing', { project: 'b1', file: BENCH })).text), ['System b1: 2 nodes, 0 links', 'node fpga: FPGA, module top on basys2-250, in VHDL',
+    'node bench: the bench, circuit bench/bench.circ.json', 'No wires: no link joins two resolved interfaces.', 'Process "Check Bench" of bench.circ.json completed successfully.']);   // (no warning)
   // (down: refused unless confirmed, what would be lost said; then done, each loss a WARNING; the System document kept)
-  await fails('set_design_properties', { project: 'b1', mode: 'board' }, 'going down to Board loses, in \'b1\': its System document b1.sys.json (it stays in the folder, out of the flow). Give confirm true to do it (nothing is deleted from the disk).');
+  await fails('set_design_properties', { project: 'b1', mode: 'board' }, 'going down to Board loses, in \'b1\': its bench bench/bench.circ.json (it stays in the folder, out of the flow). Give confirm true to do it (nothing is deleted from the disk).');
   assert.equal((await ok('project_info', { project: 'b1' })).data.mode, 'system', 'not changed');
   const d = await ok('set_design_properties', { project: 'b1', mode: 'board', confirm: true });
-  assert.deepEqual(lines(d.text), ['b1: Board now (nothing deleted: what left the project stays on the disk).', '  the node fpga the project\'s (basys2)', 'WARNING: lost: its System document b1.sys.json (it stays in the folder, out of the flow)']);
+  assert.deepEqual(lines(d.text), ['b1: Board now (nothing deleted: what left the project stays on the disk).', '  the node fpga the project\'s (basys2)', 'WARNING: lost: its bench bench/bench.circ.json (it stays in the folder, out of the flow)']);
   const pj = await P.readProject('b1');
-  assert.deepEqual([pj.board, pj.top, pj.constraints, pj.simTop, pj.profile, there('b1', 'b1.sys.json')], ['basys2', 'top', 'fpga/constraints/top.ucf', 'tb_top', 'fpga', true]);
+  assert.deepEqual([pj.board, pj.top, pj.constraints, pj.simTop, pj.profile, there('b1', BENCH)], ['basys2', 'top', 'fpga/constraints/top.ucf', 'tb_top', 'fpga', true]);
   assert.ok(pj.files.every(f => f.path.startsWith('fpga/')), JSON.stringify(pj.files));
   // (its HDL still checks, at its new paths)
   const chk = await call('check_syntax', { project: 'b1' });
@@ -95,7 +107,7 @@ test('#6265 regression: a Zybo Z7 Board project\'s PS program follows set_design
   const up = await ok('set_design_properties', { project: 'zps', mode: 'system' });
   assert.ok(lines(up.text).includes('  its files moved into the node\'s folder, fpga/ (ps, src)'), up.text);
   assert.deepEqual([there('zps', 'fpga/ps/main.c'), there('zps', 'ps/main.c'), (await P.readProject('zps')).ps], [true, false, undefined]);
-  const chk = await ok('check_drawing', { project: 'zps', file: 'zps.sys.json' });
+  const chk = await ok('check_drawing', { project: 'zps', file: BENCH });
   assert.ok(lines(chk.text).some(l => /its PS's program fpga\/ps\/main\.c: the Cortex-A9/.test(l)), chk.text);
   assert.deepEqual(lines(chk.text).filter(l => /^ERROR/.test(l)), []);
   const down = await ok('set_design_properties', { project: 'zps', mode: 'board', confirm: true });

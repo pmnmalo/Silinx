@@ -1,5 +1,6 @@
 // A System as the project's top in the interface (#5402, core/system-top.js): Set as Top Module on a System document
-// (its file's menu in an FPGA project) makes the project a System project, its System its top (the project saved and opened again); Set as Top Module on a module of a System
+// (its file's menu in an FPGA project) refused, said (#6714: a System project is made by Design Properties' Project Mode,
+// its bench with it); Set as Top Module on a module of a System
 // project sets the top module of the FPGA node whose folder holds it, the System staying the project's top (#5583).
 // A line in the console.
 import { S, app } from './app.js';
@@ -12,21 +13,22 @@ import { systemTopRefusal, toSystemTop, nodeTop } from '/core/system-top.js';
 
 const what = 'Set as Top Module';
 
-/** The project made a System project, the System `file` its top (none: the project's System, else a new one). */
+/** The System project's top its System `file` again (none: the project's System); refused in a project that is no System
+ *  project (#6714). */
 export async function makeSystemTop(file = null, title = what) {
   const pj = S.project;
   const why = systemTopRefusal(pj);
   if (why) return commandError(title, why);
   const sys = file || systemFileOf(filesState.fileTree || []) || null;
+  if (!sys) return commandError(title, `the System project '${pj.name}' has no bench (bench/bench.circ.json)`);
   const r = toSystemTop(pj, sys);
   try {
-    if (r.write) await api.writeFile(pj.name, r.write.path, r.write.text);
     const saved = { ...r.pj };
     delete saved.fileTree;
     await api.saveProject(pj.name, saved);
     await app.openProject(pj.name);
   } catch (e) { return commandError(title, e.message); }
-  appLog(`${pj.name}: a System project now, its System ${r.file} its top (its board kept).`, 'info');
+  appLog(`${pj.name}: its System ${r.file} its top.`, 'info');
 }
 
 /** Set as Top Module of the module `mod` (its file `file`) in a System project (#5583): the top module of the FPGA node

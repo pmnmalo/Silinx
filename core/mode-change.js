@@ -1,9 +1,11 @@
 // Silinx - Copyright 2026 Pedro Maló - AGPL-3.0-only
 // A project's mode changed (roadmap #5753, its phase 2 #5755: core/project-mode.js), the plan of it, one for Project ▸
 // Change Mode… and the MCP's set_design_properties mode. Going up loses nothing: Circuit → Board gives it a board (or a device), as Design
-// Properties' board does; Board (or Circuit) → System makes its one node the System's first: its files moved into the
-// node's folder (a System builds each node from its own folder, #5488), its System document written with that node (its
-// board, device, top module, constraints). Going down is allowed with a warning that says what is lost, each item: System
+// Properties' board does; Board → System makes its board the System's first node: its files moved into the node's folder
+// (a System builds each node from its own folder, #5488), its bench (bench/bench.circ.json, the System's, #6590) made
+// with its board's part on it, labelled with the node's id and carrying its settings (top module, constraints…); no
+// System document written (#6714), but for a board with no bench part yet (its System document then, as before). Circuit
+// → System is refused: a bench holds boards, not a Circuit project's drawings (Board first). Going down is allowed with a warning that says what is lost, each item: System
 // → Board keeps one FPGA node (its board, top module, constraints) and the others, the links and the System document leave
 // the project; Board → Circuit drops the board, the constraints file and the HDL and C sources no drawing makes. Nothing
 // is deleted: what leaves the project stays on the disk. Isomorphic module (browser + Node).
@@ -13,6 +15,7 @@ import { asDesignProject, asFpgaProject, ownSources } from './project-kind.js';
 import { renameEntries } from './project-entries.js';
 import { projectSystem } from './project-system.js';
 import { isSystemFile, writeSystem, newSystem } from './system-doc.js';
+import { migrateToBench } from './bench-migrate.js';
 import { relInNode, baseLang, LANG_NAMES } from './system-layout.js';
 import { withLanguage, vhdlStandard, languageOf, languageName } from './preferred-language.js';
 import { resolveBoard } from './devices.js';
@@ -71,22 +74,27 @@ function systemPath(name, files) {
   for (let i = 1; ; i++) { const p = `${name}${i > 1 ? `_${i}` : ''}.sys.json`; if (!taken.has(p.toLowerCase())) return p; }
 }
 
-// up to System: the project's one node the first of its System, its files in the node's folder
+// up to System: the project's board the first node of its System, its files in the node's folder; its System made its
+// bench (core/bench-migrate.js, as an old project's document is when it opens, #6714), else (a board with no bench part)
+// its System document
 function toSystem(pj, files) {
   const node = projectSystem(pj).model.nodes[0];
   const id = node.id, moves = nodeMoves(files, id, ownedOf(pj, files));
   const first = { ...node, constraints: node.constraints ? moved(node.constraints, moves) : null, ...(node.ps ? { ps: moved(node.ps, moves) } : {}) };
   for (const k of ['implicit', 'pins', 'device']) delete first[k];
-  if (first.kind === 'design') delete first.constraints;
   const path = systemPath(pj.name, files);
-  const sys = { ...newSystem(pj.name), nodes: [first] };
+  const doc = writeSystem({ ...newSystem(pj.name), nodes: [first] });
+  const bench = migrateToBench([path], { [path]: doc });
+  const write = bench.error ? { path, text: doc } : bench.writes[0];
   let out = structuredClone(pj);
   for (const m of moves) out = renameEntries(out, m.from, m.to);
   out = { ...withProfile(out, profileOf(pj) === 'embedded' ? 'embedded' : 'system'), board: null, constraints: null, top: '' };
-  delete out.ps; delete out.psClocks;   // (the node's now, in the System document, #6265)
-  const lines = [`its ${node.kind === 'fpga' ? 'board' : 'drawings'} the System's first node, ${id}${node.board ? ` (${node.board})` : ''}`,
-    moves.length ? `its files moved into the node's folder, ${id}/ (${moves.map(m => m.from).join(', ')})` : null, `its System document ${path} written`].filter(Boolean);
-  return { project: out, moves, write: { path, text: writeSystem(sys) }, done: lines, lost: [] };
+  delete out.ps; delete out.psClocks;   // (the node's now, its board part's, #6265)
+  const lines = [`its board the System's first node, ${id}${node.board ? ` (${node.board})` : ''}`,
+    moves.length ? `its files moved into the node's folder, ${id}/ (${moves.map(m => m.from).join(', ')})` : null,
+    bench.error ? `its System document ${path} written, no bench: ${node.board ? `its board ${node.board} has no bench part yet` : 'it has no board yet'}`
+      : `its bench ${write.path} made, its board on it as the node ${id}`].filter(Boolean);
+  return { project: out, moves, write, done: lines, lost: [] };
 }
 
 // down from System: the node `keep` (an FPGA node, else a design node) the project's; the others, the links and the System
@@ -168,7 +176,8 @@ function toCircuit(pj, generated) {
 
 /**
  * The plan of the project `pj` (its silinx.json) changed to the mode `to`: { project (its silinx.json after), moves
- * ([{ from, to }], the files moved, in order), write ({ path, text }: a System document, or null), relink (true: the
+ * ([{ from, to }], the files moved, in order), write ({ path, text }: up to System its bench, or its System document for
+ * a board with no bench part; down to a processor board its System rewritten; or null), relink (true: the
  * drawings' HDL paths to follow the moves, `relinked`), down (true: something is lost), lost (what is lost, each said),
  * done (what is done, each said), kept (System → Board: the node kept) } or { error }. `files`: its paths (its file tree);
  * `texts`: its System document's text; `generated`: the paths its drawings generate; `board`, `device`, `ext`: Circuit →
@@ -189,7 +198,8 @@ export function modeChange(pj, to, { files = [], texts = {}, generated = [], boa
   if (proc && to === 'circuit') return { error: `the project '${pj.name}' is a processor board's (${mcuBoard(proc).name}): its firmware is no drawing, so it cannot be a Circuit project` };
   if (mcuBoard(board)) return { error: `${board} is a processor board: a Circuit project's drawings go to an FPGA board (a processor board's project: New Project ▸ Board)` };
   if (to === 'system') {
-    // (Circuit: its drawings the design node; Board: its board the FPGA node)
+    // (a Circuit project's drawings: no part of a bench, whose nodes are boards, #6714; Board: its board the FPGA node)
+    if (from === 'circuit') return { error: `the project '${pj.name}' is a Circuit project: a System's bench holds boards, not drawings; go up to Board first (its drawings then its FPGA board's), then to System` };
     const r = toSystem(pj, files);
     return { ...base, ...r, relink: r.moves.length > 0 };
   }

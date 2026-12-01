@@ -34,7 +34,7 @@ const KIND_ALLOWED = new Map([
   ['web/js/system-open.js', 3], ['web/js/system-processes.js', 6], ['web/js/system-program-ui.js', 2],
   ['web/js/system-simulate-ui.js', 4], ['web/js/zynq-ps-ui.js', 1],
   ['core/adept.js', 1], ['core/avr-compile.js', 1], ['core/drawing-code.js', 1],
-  ['core/ftdi-jtag.js', 1], ['core/ila-link.js', 1], ['core/lattice-sram.js', 1], ['core/mode-change.js', 7],
+  ['core/ftdi-jtag.js', 1], ['core/ila-link.js', 1], ['core/lattice-sram.js', 1], ['core/mode-change.js', 5],
   ['core/processor-shield.js', 3],
   ['core/project-defaults.js', 1], ['core/project-migrations.js', 1], ['core/project-nodes.js', 4],
   ['core/project-profile.js', 1], ['core/serial-line.js', 1], ['core/source-types.js', 3],
