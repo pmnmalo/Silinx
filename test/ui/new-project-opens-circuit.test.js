@@ -46,7 +46,7 @@ for (const [lang, l] of Object.entries(L)) {
     const sfx = lang === 'pt' ? 'Pt' : '';
     try {
       assert.deepEqual((await make(page, l, { mode: 'system', example: 'adc-pmod', name: `OpSys${sfx}` }))[0], 'circ:bench/bench.circ.json');
-      assert.deepEqual((await make(page, l, { mode: 'board', type: 'avr', example: 'clock-arduino', name: `OpUno${sfx}` }))[0], 'circ:shield/shield.circ.json');
+      assert.deepEqual((await make(page, l, { mode: 'board', type: 'avr', example: 'clock-arduino', name: `OpUno${sfx}` }))[0], 'circ:bench/bench.circ.json');
       // (its program open behind it)
       assert.ok(await page.eval(() => window.SilinxApp.findDoc('file:uno/clock.ino') != null));
       assert.deepEqual((await make(page, l, { mode: 'board', example: 'breadboard-fpga', name: `OpBb${sfx}` }))[0], 'circ:src/breadboard.circ.json');

@@ -41,7 +41,7 @@ uiTest('#5898 #6322 a Pico\'s Board project: Add Bench, its circuit opened with 
   await page.waitFor(() => [...document.querySelectorAll('.circ-board-art text')].some(t => t.textContent === 'Raspberry Pi Pico'), [], { what: 'the Pico drawn' });
   await page.waitFor(() => [...document.querySelectorAll('#hier .row .lbl')].some(e => e.textContent === 'Bench'), [], { what: 'the shield\'s Bench' });
   // (the shield's Bench, its circuit one row, the board under it and its program under the board: no shield folder
-  // row, no file row shield.circ.json, #6158, #6223, #6314)
+  // row, no file row bench.circ.json, #6158, #6223, #6314)
   assert.deepEqual(await rows(page), ['PicoS', 'Bench', 'pico', 'main.py']);
   // (no second shield)
   await boardRow(page, 'pico', 'Emulate Node');
