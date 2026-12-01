@@ -25,10 +25,10 @@ const unmatched = (page, id) => page.eval((ed, pid) => {
 }, ED, id);
 
 uiTest('#6748 Circuit editor: the GateMate Evaluation Board drawn alone as the Board Emulator draws it, its Pmods\' pins on the drawing\'s; Portuguese', E, async (page) => {
-  await makeProject(env, { name: 'CircGateMate', top: '', files: { 'src/gm.circ.json': JSON.stringify(CIRC, null, 2) } });
+  await makeProject(env, { name: 'CircGateMate', top: '', files: { 'bench/bench.circ.json': JSON.stringify(CIRC, null, 2) } });
   await page.setViewport(1440, 900);
   await page.openProject('CircGateMate');
-  await page.eval(() => window.SilinxApp.openFile('src/gm.circ.json'));
+  await page.eval(() => window.SilinxApp.openFile('bench/bench.circ.json'));
   // (its drawing loaded when first drawn: its outline till then)
   await page.waitFor((ed) => document.querySelectorAll(`${ed} .circ-canvas .circ-board-art`).length === 1, [ED], { what: 'the board drawn' });
   await page.eval(() => window.Silinx.active.circuitEditor.fit());
@@ -66,6 +66,6 @@ uiTest('#6748 Circuit editor: the GateMate Evaluation Board drawn alone as the B
   // (the board's silkscreen is data: as it is)
   assert.deepEqual(await look(), [[true, true, true, true, true, true, true, true, true, true, false], 8, 1, 1, 0]);
   await page.eval(async () => { (await import('/js/i18n.js')).setLanguage('en'); });
-  assert.deepEqual((await warnings(page)).map((l) => l.replace('WARNING:Circuit - "src/gm.circ.json": ', 'WARNING: ')).filter((l) => !said.includes(l)), [], 'no other since');
+  assert.deepEqual((await warnings(page)).map((l) => l.replace('WARNING:Circuit - "bench/bench.circ.json": ', 'WARNING: ')).filter((l) => !said.includes(l)), [], 'no other since');
   assert.deepEqual(page.console.filter((c) => c.type === 'error' || c.type === 'warning' || c.type === 'warn').map((c) => c.text), []);
 }, { timeout: 180000 });

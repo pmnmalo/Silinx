@@ -130,10 +130,10 @@ const CIRC = { ...base, parts: [...base.parts.filter((p) => p.type !== 'supply')
     { id: 'l1', points: [[28, -4], [28, 0]], color: 'red' }, { id: 'l2', points: [[29, 0], [29, -3]], color: 'black' }] };
 
 uiTest('#6636 Circuit editor: the Cmod A7 across a breadboard\'s channel, drawn as the Board Emulator draws it, its 48 DIP pins; Check clean; Part info in Portuguese', E, async (page) => {
-  await makeProject(env, { name: 'CircCmodA7', top: '', files: { 'src/cmod.circ.json': JSON.stringify(CIRC, null, 2) } });
+  await makeProject(env, { name: 'CircCmodA7', top: '', files: { 'bench/bench.circ.json': JSON.stringify(CIRC, null, 2) } });
   await page.setViewport(1440, 900);
   await page.openProject('CircCmodA7');
-  await page.eval(() => window.SilinxApp.openFile('src/cmod.circ.json'));
+  await page.eval(() => window.SilinxApp.openFile('bench/bench.circ.json'));
   await page.waitFor((ed) => document.querySelectorAll(`${ed} .circ-canvas .circ-board-art`).length === 1, [ED], { what: 'the board drawn' });
   await page.eval(() => window.Silinx.active.circuitEditor.fit());
   // its drawing: its name, its LEDs and buttons where the emulator puts them, its 48 pins

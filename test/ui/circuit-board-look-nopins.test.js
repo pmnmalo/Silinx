@@ -15,10 +15,10 @@ const CIRC = { ...newCircuit('np'), parts: [{ id: 'F1', type: 'fpga-mimas-v2', x
 const warnings = (page) => page.eval(() => [...document.querySelectorAll('#console-log .ln')].map((l) => l.textContent).filter((l) => /^(WARNING|ERROR)/.test(l)));
 
 uiTest('#6612 Circuit editor: the Mimas V2 and the Cmod S6 drawn as the Board Emulator draws them, with no pins; Portuguese', E, async (page) => {
-  await makeProject(env, { name: 'CircNoPins', top: '', files: { 'src/np.circ.json': JSON.stringify(CIRC, null, 2) } });
+  await makeProject(env, { name: 'CircNoPins', top: '', files: { 'bench/bench.circ.json': JSON.stringify(CIRC, null, 2) } });
   await page.setViewport(1440, 900);
   await page.openProject('CircNoPins');
-  await page.eval(() => window.SilinxApp.openFile('src/np.circ.json'));
+  await page.eval(() => window.SilinxApp.openFile('bench/bench.circ.json'));
   await page.waitFor((ed) => document.querySelectorAll(`${ed} .circ-canvas .circ-board-art`).length === 2, [ED], { what: 'the boards drawn' });
   await page.eval(() => window.Silinx.active.circuitEditor.fit());
   const said = ['F1 (Numato Mimas V2)', 'F2 (Digilent Cmod S6)'].map((b) => `WARNING: ${b} joins nothing`);
@@ -41,6 +41,6 @@ uiTest('#6612 Circuit editor: the Mimas V2 and the Cmod S6 drawn as the Board Em
   await page.waitFor((ed) => /^Os seus pinos DIP/.test(document.querySelector(`${ed} .circ-selection .circ-info .circ-note`)?.textContent), [ED], { what: 'Portuguese' });
   assert.equal(await note(), 'Os seus pinos DIP desenhados, não pinos da peça (a sua descrição não os tem): uma placa da bancada, com o seu próprio projeto.');
   await page.eval(async () => { (await import('/js/i18n.js')).setLanguage('en'); });
-  assert.deepEqual((await warnings(page)).map((l) => l.replace('WARNING:Circuit - "src/np.circ.json": ', 'WARNING: ')).filter((l) => !said.includes(l)), [], 'no other since');
+  assert.deepEqual((await warnings(page)).map((l) => l.replace('WARNING:Circuit - "bench/bench.circ.json": ', 'WARNING: ')).filter((l) => !said.includes(l)), [], 'no other since');
   assert.deepEqual(page.console.filter((c) => c.type === 'error' || c.type === 'warning' || c.type === 'warn').map((c) => c.text), []);
 }, { timeout: 180000 });
