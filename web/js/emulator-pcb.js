@@ -46,7 +46,8 @@ export function boardFrame({ h, W, H, art, board, title, clockNote }) {
 /** A board's parts put on it at their places (emulator-basys2.js basys2Places): its LEDs, switches, buttons, digits and
  *  power switch (the emulator's widgets), its silkscreen, the design's ports (portCls a class of their labels, #6602); a
  *  button's or a switch's `res` its resource when not `btn` or `sw` (the Nexys A7's CPU RESET, the Elbert V2's DIP
- *  switch, #6610); a place's `wrap` a class of the widget's wrapper. */
+ *  switch, #6610); a place's `wrap` a class of the widget's wrapper; an LED's `num` its number when not k and `colour`,
+ *  a widget's `part` its name when not its resource's and k (the boards' own LEDs and buttons of led_n, btn_n, #6617). */
 export function putPlaces(places, { h, put, silk, portCls = '', mkDigit, mkLed, mkSwitch, mkButton, mkPower, portLabel, bitFor }) {
   const part = (w, name) => { w.dataset.part = name; return w; };
   for (const q of places) {
@@ -54,10 +55,14 @@ export function putPlaces(places, { h, put, silk, portCls = '', mkDigit, mkLed, 
     if (q.kind === 'silk') at(h('span', { class: silk }, q.text));
     else if (q.kind === 'port') at(h('span', { class: `emu-port${portCls ? ` ${portCls}` : ''}${bitFor(q.res, q.k) ? '' : ' nc'}` }, portLabel(q.res, q.k)));
     else if (q.kind === 'power') part(at(mkPower()), 'power').firstChild.classList.add(...q.cls);
-    else if (q.kind === 'led') part(at(mkLed(q.k, q.cls)), `led${q.k}`);
-    else if (q.kind === 'sw') part(at(mkSwitch(q.k, q.cls, ...(q.res ? [q.res] : []))), `${q.res ?? 'sw'}${q.k}`);
+    else if (q.kind === 'led') {
+      const l = mkLed(q.num ?? q.k, q.cls);
+      if (q.colour) l.dataset.colour = q.colour;
+      part(at(l), q.part ?? `led${q.k}`);
+    }
+    else if (q.kind === 'sw') part(at(mkSwitch(q.k, q.cls, ...(q.res ? [q.res] : []))), q.part ?? `${q.res ?? 'sw'}${q.k}`);
     else if (q.kind === 'digit') part(at(mkDigit(q.k)), `an${q.k}`);
-    else if (q.kind === 'btn') part(at(mkButton(q.k, q.cls, ...(q.res ? [q.res] : []))), q.res ?? `btn${q.k}`);
+    else if (q.kind === 'btn') part(at(mkButton(q.k, q.cls, ...(q.res ? [q.res] : []))), q.part ?? q.res ?? `btn${q.k}`);
   }
 }
 

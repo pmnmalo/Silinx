@@ -52,6 +52,14 @@ export const BOARD_ART = {
   // (#6612: the Mimas V2's headers 0.1 inch a 19.5 pixels, the Cmod S6's DIP pins a 36; no pins either)
   'mimas-v2': { w: 900, h: 600, pitch: 19.5, pin1: [0, 0] },
   'cmod-s6': { w: 936, h: 252, pitch: 36, pin1: [0, 0] },
+  // (#6617: the boards alone, their breadboard kits not drawn; the Tang Nano 9K's pin 1 J7's 1, its headers 0.1 inch a
+  // 37.9 pixels; the STEP-MXO2's P1's 1 (its GND), a 50.8; the MachXO3LF Starter Kit's J6's 1, a 25.4; the ULX3S's J1's
+  // GP0, a 25.4; the iCEBreaker's P1A1, a 31)
+  tangnano9k: { w: 1100, h: 380, pitch: 37.9, pin1: [44, 18] },
+  'step-mxo2': { w: 1040, h: 360, pitch: 50.8, pin1: [38, 28] },
+  'machxo3-sk': { w: 762, h: 762, pitch: 25.4, pin1: [600, 657] },
+  ulx3s: { w: 940, h: 508, pitch: 25.4, pin1: [13, 62.8] },
+  icebreaker: { w: 1010, h: 493, pitch: 31, pin1: [98, 50] },
 };
 // a board's body on the grid: its drawing's, from its pin 1
 const r2 = (v) => Math.round(v * 100) / 100 || 0;   // (no -0: a board whose pin 1 is its corner, #6610)
@@ -242,8 +250,62 @@ function papilio() {
     pins, bridges: power(pins) };
 }
 
+// the headers of the boards whose description has none (#6617): the Board Emulator's drawings wire their breadboard kits
+// to them (web/js/emulator-tangnano9k.js, emulator-step-mxo2.js, emulator-machxo3-sk.js, emulator-ulx3s.js,
+// emulator-icebreaker.js) and their bench parts have their pins; each header's pins in order, an FPGA pin (its ball or
+// number) or a supply's name
+/** The Tang Nano 9K's J7 (its top edge) and J6 (its bottom edge), 24 pins each, left to right (its maker's wiki). */
+export const TANG_J7 = ['63', '86', '85', '84', '83', '82', '81', '80', '79', '77', '76', '75', '74', '73', '72', '71', '70', '5V', '48', '49', '31', '32', 'GND', '3V3'];
+export const TANG_J6 = ['38', '37', '36', '39', '25', '26', '27', '28', '29', '30', '33', '34', '40', '35', '41', '42', '51', '53', '54', '55', '56', '57', '68', '69'];
+
+/** The STEP-MXO2's DIP-40 rows: P1 left to right along the top, P2 right to left along the bottom (its pin 1 bottom
+ *  right), each pin's silkscreen and ball. */
+export const STEP_P1 = [['GND'], ['SI', 'P13'], ['SO', 'N4'], ['CLK', 'M4'], ['SN', 'N12'], ['CS', 'P3'], ['1', 'N3'], ['2', 'P2'], ['3', 'N2'], ['4', 'M1'], ['5', 'K1'],
+  ['6', 'J1'], ['7', 'H1'], ['8', 'F1'], ['9', 'E1'], ['10', 'D1'], ['11', 'C2'], ['12', 'B1'], ['13', 'B2'], ['3.3V']];
+export const STEP_P2 = [['GND'], ['SDA', 'B8'], ['SCL', 'C8'], ['14', 'A10'], ['15', 'A11'], ['16', 'A12'], ['17', 'B14'], ['18', 'C14'], ['19', 'E14'], ['20', 'F14'],
+  ['21', 'G14'], ['22', 'J14'], ['23', 'K14'], ['24', 'L14'], ['25', 'M13'], ['26', 'M14'], ['27', 'N13'], ['28', 'N14'], ['29', 'P12'], ['3.3V']];
+
+/** The MachXO3LF Starter Kit's J6 and J8, pin 1 first: the balls its user guide's tables give (EB95 Tables 6 and 7), ''
+ *  where they give none. */
+export const MACHXO3_J6 = ['', '', 'T12', 'T14', 'R11', 'R13', 'T11', 'M11', 'P11', 'N10', '', '', 'T10', 'P10', 'R9', 'R10', 'T9', 'N9', 'P9', 'M8', '', '', 'T8', 'L8', 'P8', 'M6', 'R7', 'R8'];
+export const MACHXO3_J8 = ['', '', 'H6', 'N3', 'M2', 'M1', 'L2', 'L1', 'L3', 'L5', '', '', 'K4', 'J1', 'K1', 'J2'];
+
+/** The ULX3S's gp[n] and gn[n], n 0..27 (its constraints file, ulx3s_v20.lpf): 0..13 on J1, 14..27 on J2. */
+const ULX3S_GP = ['B11', 'A10', 'A9', 'B9', 'A7', 'C8', 'C6', 'A6', 'A4', 'A2', 'C4', 'F4', 'G3', 'H4', 'U18', 'N17', 'N16', 'L16', 'H18', 'F17', 'D18', 'C18', 'B15', 'B17', 'C16', 'D14', 'B13', 'D13'];
+const ULX3S_GN = ['C11', 'A11', 'B10', 'C10', 'A8', 'B8', 'C7', 'B6', 'A5', 'B1', 'B4', 'E3', 'F3', 'G5', 'U17', 'P16', 'M17', 'L17', 'H17', 'G18', 'E17', 'D17', 'C15', 'C17', 'D16', 'E14', 'C13', 'E13'];
+
+/** The iCEBreaker's PMOD1A and PMOD1B: pins 1–4 and 7–10, their FPGA pins (its PCF's P1A1…, P1B1…). */
+const ICEBREAKER_PMOD1A = ['4', '2', '47', '45', '3', '48', '46', '44'];
+const ICEBREAKER_PMOD1B = ['43', '38', '34', '31', '42', '36', '32', '28'];
+
+// those boards alone (their breadboard kits the emulator's): their headers' pins from the tables above, each its FPGA pin at 3.3 V or a supply (5V, 3V3, GND joined inside the board)
+const SUPPLY = { GND: ['gnd'], '3V3': ['vcc', 3.3], '3.3V': ['vcc', 3.3], '5V': ['vcc', 5] };
+function kitBoard(id, title, list) {
+  const pins = list.map(([name, dx, dy, loc], i) => {
+    const sup = SUPPLY[loc];
+    return sup ? pin(i + 1, loc === '3.3V' ? '3V3' : loc, sup[0], dx, dy, { supply: true, ...(sup[1] ? { volts: sup[1] } : {}) })
+      : pin(i + 1, name, 'board', dx, dy, { loc, volts: 3.3 });
+  });
+  return { type: `fpga-${id}`, title, kind: 'board', board: id, vio: 3.3, prefix: 'F', size: artSize(id), pins, bridges: power(pins) };
+}
+// (the ULX3S's J1: GP n on its outer column, GN n on its inner one, on row n + 2 (n < 7) or n + 4: the rows between its
+// supplies', drawn, not pins (their places not in its documents), as its J2)
+const ULX3S_ROW = (n) => n + (n < 7 ? 0 : 2);
+// (the MachXO3LF Starter Kit's strips: pin n at its right end's column less (n - 1) / 2, the odd pins on its upper row; J8
+// two rows under J6)
+const MACHXO3_PIN = (n) => [-Math.floor((n - 1) / 2), (n - 1) % 2];
+const KIT_BOARDS = [
+  kitBoard('icebreaker', '1BitSquared iCEBreaker', [[ICEBREAKER_PMOD1A, '1A', 0], [ICEBREAKER_PMOD1B, '1B', 10]].flatMap(([locs, P, dx]) =>
+    [0, 1].flatMap((row) => [0, 1, 2, 3, 4, 5].map((i) => [`P${P}${row * 6 + i + 1}`, ...pmodPlace({ dx, dy: 0, dir: 'h' }, row, i), i < 4 ? locs[row * 4 + i] : i === 4 ? 'GND' : '3V3'])))),
+  kitBoard('ulx3s', 'Radiona ULX3S', Array.from({ length: 14 }, (_, n) => [[`GP${n}`, 0, ULX3S_ROW(n), ULX3S_GP[n]], [`GN${n}`, 1, ULX3S_ROW(n), ULX3S_GN[n]]]).flat()),
+  kitBoard('step-mxo2', 'STEP-MXO2 V1.1', [...STEP_P1.map(([t, b], j) => [`P1_${j + 1}`, j, 0, b ?? t]), ...STEP_P2.map(([t, b], j) => [`P2_${j + 1}`, 19 - j, 6, b ?? t])]),
+  kitBoard('machxo3-sk', 'Lattice MachXO3LF Starter Kit', [['J6', MACHXO3_J6, 0], ['J8', MACHXO3_J8, 2]].flatMap(([J, balls, dy]) =>
+    balls.map((b, i) => b && [`${J}_${i + 1}`, MACHXO3_PIN(i + 1)[0], MACHXO3_PIN(i + 1)[1] + dy, b]).filter(Boolean))),
+  kitBoard('tangnano9k', 'Sipeed Tang Nano 9K', [[TANG_J7, 'J7', 0], [TANG_J6, 'J6', 9]].flatMap(([row, J, dy]) => row.map((p, j) => [`${J}_${j + 1}`, j, dy, p]))),
+];
+
 /** The boards as parts: the Arduinos, the ESP32, the Picos (#5898), the Explorer 16/32 (#5484), then the FPGA boards. */
-export const BOARD_PARTS = [uno(), nano(), esp32(), pico('pico'), pico('pico-w'), explorer(), ...FPGA_BOARDS.map(fpgaBoard), papilio()];
+export const BOARD_PARTS = [uno(), nano(), esp32(), pico('pico'), pico('pico-w'), explorer(), ...FPGA_BOARDS.map(fpgaBoard), papilio(), ...KIT_BOARDS];
 
 // ------------------------------------------------------------------ the System's instruments
 // The bench's instruments that are a System's nodes (#6431, #6433): a Terminal (a computer's serial terminal, its UART

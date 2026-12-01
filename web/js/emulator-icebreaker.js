@@ -3,16 +3,17 @@
 // snap-off Pmod part plugged into PMOD2 on its right), with its silkscreen names.
 import { ledNumbers } from '/core/emulate.js';
 import { esc } from './dom.js';
-import { holes4, boardFrame, svgText as text, ic, POWER_V_CSS } from './emulator-pcb.js';
+import { holes4, boardFrame, svgText as text, ic, POWER_V_CSS, putPlaces } from './emulator-pcb.js';
 
 const W = 1010, BH = 493, MW = 712;                      // the drawing: the main board (MW x BH), the snap-off part
 const TOP = 190;                                          // the room over PMOD1A / PMOD1B for the modules on them
 const pinsOf = (board, res) => board.resources.find((r) => r.name === res)?.pins ?? [];
-// a 2 x 6 Pmod header seen from above: its 12 holes, along the edge (`down`: upright, on the main board's right edge)
+// a 2 x 6 Pmod header seen from above: its 12 holes 0.1 inch apart, along the edge (`down`: upright, on the main board's
+// right edge); PMOD1A's and PMOD1B's pins 1–6 on the inner row, where the circuit's iCEBreaker has them (#6617)
 const header12 = (x, y, down = false) => `<rect x="${x}" y="${y}" width="${down ? 54 : 190}" height="${down ? 190 : 54}" rx="3" fill="#13254d" stroke="#d8c67e" stroke-width="1.5"/>`
   + Array.from({ length: 12 }, (_, i) => {
     const [a, b] = [i % 6, Math.floor(i / 6)];
-    const [cx, cy] = down ? [x + 15 + b * 24, y + 18 + a * 31] : [x + 18 + a * 31, y + 15 + b * 24];
+    const [cx, cy] = down ? [x + 15 + b * 31, y + 18 + a * 31] : [x + 18 + a * 31, y + 15 + b * 31];
     return `<circle cx="${cx}" cy="${cy}" r="8" fill="#d8c67e"/><circle cx="${cx}" cy="${cy}" r="4" fill="#0c1733"/>`;
   }).join('');
 const tact = (x, y, s = 48) => `<rect x="${x - s / 2}" y="${y - s / 2}" width="${s}" height="${s}" rx="3" fill="#c9ccd1" stroke="#7b8088"/>`;
@@ -34,17 +35,45 @@ const SW_X = (i) => 446 + i * 40, SW_Y = 92;              // SW3 (left) .. SW0, 
  *  in the middle of LED2..LED5 (green) in a cross, Button 1..3 in a column. The board has no power switch (the USB
  *  powers it): the emulator's is drawn by the USB, its LED the PWR LED. */
 export function icebreakerLayout({ board, title, h, mkDigit, mkLed, mkSwitch, mkButton, portLabel, bitFor, clockNote, mkPower }) {
-  const pin = (res, k = 0) => pinsOf(board, res)[k] ?? '';
   const has = (res) => board.resources.some((r) => r.name === res);
   // (the modules over the board when it has their resources: the board drawn TOP lower)
   const hasDisp = has('an'), hasSw = has('sw'), hasVga = has('vga_hsync'), Y0 = hasDisp || hasSw || hasVga ? TOP : 0, H = BH + Y0;
-  const art = `${modules(board, hasDisp, hasSw, hasVga)}<g transform="translate(0 ${Y0})">
+  const art = `${modules(board, hasDisp, hasSw, hasVga)}<g transform="translate(0 ${Y0})">` + icebreakerArt(board) + '</g>';
+  const { pcb, put: putAt, wrap } = boardFrame({ h, W, H, art, board, title, clockNote });
+  if (Y0) pcb.dataset.moduleRoom = Y0;   // (#2522)
+  const mod = (w, id) => { w.dataset.module = id; return w; };
+  const put = (el, x, y, cls) => putAt(el, x, y + Y0, cls);   // (on the board, under the modules)
+  const part = (w, name) => { w.dataset.part = name; return w; };
+  const port = (res, k, x, y) => put(h('span', { class: `emu-port${bitFor(res, k) ? '' : ' nc'}` }, portLabel(res, k)), x, y);
+  putPlaces(icebreakerPlaces(board), { h, put, silk: 'emu-silk icb-silk', mkLed, mkButton, mkPower, portLabel, bitFor });
+  // the 4-digit display (AN3..AN0) on the breadboard, the switches SW3..SW0 on their module (drawn when the board has them)
+  for (let i = 0; i < 4; i++) {
+    const k = 3 - i, x = DIG_X(i);
+    if (!hasDisp) break;
+    mod(part(putAt(mkDigit(k), x, DIG_Y - 27), `an${k}`), 'display');
+    mod(putAt(h('span', { class: 'emu-silk icb-silk icb-dark' }, `AN${k}`), x, DIG_Y + 36), 'display');
+    mod(port('an', k, x, DIG_Y + 48 - Y0), 'display');
+  }
+  for (let i = 0; i < 4; i++) {
+    const k = 3 - i, x = SW_X(i);
+    if (!hasSw) break;
+    mod(part(putAt(mkSwitch(k, 'emu-sw icb-sw'), x, SW_Y - 24), `sw${k}`), 'switches');
+    mod(putAt(h('span', { class: 'emu-silk icb-silk' }, `SW${k}`), x, SW_Y + 28), 'switches');
+    mod(port('sw', k, x, SW_Y + 40 - Y0), 'switches');
+  }
+  return wrap;
+}
+
+/** Its drawing alone, its breadboard kit not drawn (the circuit editor's iCEBreaker too, #6617: web/js/circuit-draw-board.js),
+ *  its headers' pins where the circuit's part has them. */
+export function icebreakerArt(board) {
+  return `
     <defs><linearGradient id="icbpcb" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1d3a7a"/><stop offset="1" stop-color="#152d63"/></linearGradient></defs>
     <rect x="4" y="4" width="${MW - 8}" height="${BH - 8}" rx="18" fill="url(#icbpcb) #1d3a7a" stroke="#0b1a40" stroke-width="3"/>
     ${holes4(MW, BH)}
     ${header12(80, 4)}${text(180, 78, 'PMOD1A', { size: 12 })}${text(70, 26, '7', { size: 9 })}${text(70, 50, '1', { size: 9 })}
     <rect x="330" y="8" width="28" height="48" rx="3" fill="#13254d" stroke="#d8c67e" stroke-width="1.5"/><circle cx="344" cy="20" r="7" fill="#d8c67e"/><circle cx="344" cy="44" r="7" fill="#d8c67e"/>${text(344, 78, '+5V', { size: 10 })}
-    ${header12(400, 4)}${text(500, 78, 'PMOD1B', { size: 12 })}
+    ${header12(390, 4)}${text(490, 78, 'PMOD1B', { size: 12 })}
     ${header12(620, 141, true)}${text(606, 253, 'PMOD2', { size: 12, rotate: true })}
     <rect x="0" y="189" width="56" height="80" rx="4" fill="#c3c7cd" stroke="#6b7079"/><rect x="0" y="212" width="30" height="34" rx="3" fill="#55595f"/>${text(64, 234, 'USB', { size: 9, anchor: 'start' })}
     ${text(48, 156, 'PWR', { size: 8, anchor: 'start' })}${text(POWER[0], 70, 'ON', { size: 7 })}
@@ -65,52 +94,36 @@ export function icebreakerLayout({ board, title, h, mkDigit, mkLed, mkSwitch, mk
     ${[[740, 129], [740, 353]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="7" fill="#d8c67e"/><circle cx="${x}" cy="${y}" r="3.5" fill="#1b1b1b"/>`).join('')}
     <rect x="756" y="141" width="44" height="190" rx="3" fill="#141414"/>${Array.from({ length: 12 }, (_, i) => `<rect x="${764 + Math.floor(i / 6) * 20}" y="${152 + (i % 6) * 31}" width="8" height="8" fill="#c9a94a"/>`).join('')}
     ${text(820, 135, 'PMOD', { size: 9 })}
-    ${[0, 1, 2].map((i) => tact(BTN_X, BTN_Y(i))).join('')}</g>`;
-  const { pcb, put: putAt, wrap } = boardFrame({ h, W, H, art, board, title, clockNote });
-  if (Y0) pcb.dataset.moduleRoom = Y0;   // (#2522)
-  const mod = (w, id) => { w.dataset.module = id; return w; };
-  const put = (el, x, y, cls) => putAt(el, x, y + Y0, cls);   // (on the board, under the modules)
-  const part = (w, name) => { w.dataset.part = name; return w; };
-  const silkText = (t, x, y) => put(h('span', { class: 'emu-silk icb-silk' }, t), x, y);
-  const port = (res, k, x, y) => put(h('span', { class: `emu-port${bitFor(res, k) ? '' : ' nc'}` }, portLabel(res, k)), x, y);
+    ${[0, 1, 2].map((i) => tact(BTN_X, BTN_Y(i))).join('')}`;
+}
+
+/** Its own parts' places, on the board (emulator-basys2.js basys2Places's form): the power switch, BTN_N, LEDG_N and LEDR_N,
+ *  the snap-off part's LEDs and buttons. */
+export function icebreakerPlaces(board) {
+  const out = [], at = (kind, x, y, more = {}) => out.push({ kind, x, y, ...more });
+  const pin = (res, k = 0) => pinsOf(board, res)[k] ?? '';
   // the power (the USB): a switch by the USB, ON up, its LED the board's PWR LED
-  const power = part(put(mkPower(), POWER[0], POWER[1] - 18), 'power');
-  power.firstChild.classList.add('emu-power-v', 'icb-power');
+  at('power', POWER[0], POWER[1] - 18, { cls: ['emu-power-v', 'icb-power'] });
   // the user button BTN_N
-  part(put(mkButton(0, 'emu-btn icb-btn', 'btn_n'), UBUTTON[0], UBUTTON[1] - 15), 'btn_n');
-  port('btn_n', 0, UBUTTON[0], UBUTTON[1] + 24);
+  at('btn', UBUTTON[0], UBUTTON[1] - 15, { k: 0, res: 'btn_n', cls: 'emu-btn icb-btn', w: 30, h: 30, look: 'grey' });
+  at('port', UBUTTON[0], UBUTTON[1] + 24, { res: 'btn_n', k: 0 });
   // the green and red LEDs (LEDG_N, LEDR_N: numbered after LED1..LED5, #2511) beside it
-  const n = ledNumbers(board), red = (l) => { l.dataset.colour = 'red'; return l; };
-  part(put(mkLed(n.ledg_n, 'emu-led icb-led'), 106, 342), 'ledg_n');
-  part(put(red(mkLed(n.ledr_n, 'emu-led icb-led')), 106, 366), 'ledr_n');
+  const n = ledNumbers(board);
+  at('led', 106, 342, { k: 0, num: n.ledg_n, part: 'ledg_n', cls: 'emu-led icb-led', w: 12, h: 12 });
+  at('led', 106, 366, { k: 0, num: n.ledr_n, part: 'ledr_n', colour: 'red', cls: 'emu-led icb-led', w: 12, h: 12 });
   // the snap-off part: LED1 (red) and LED2..LED5 in a cross, Button 1..3 in a column, each named with its FPGA pin
   for (let i = 0; i < 5; i++) {
     const k = 4 - i, [x, y] = LED_AT[k];
-    part(put(k ? mkLed(k, 'emu-led icb-led') : red(mkLed(k, 'emu-led icb-led')), x, y - 6), `led${k}`);
+    at('led', x, y - 6, { k, ...(k ? {} : { colour: 'red' }), cls: 'emu-led icb-led', w: 12, h: 12 });
   }
-  silkText(`LED1 (${pin('led', 0)})`, 848, 302);
+  at('silk', 848, 302, { text: `LED1 (${pin('led', 0)})` });
   for (let i = 0; i < 3; i++) {
     const k = 2 - i, y = BTN_Y(k);
-    silkText(`Button ${k + 1}`, BTN_X, y - 38);
-    part(put(mkButton(k, 'emu-btn icb-btn'), BTN_X, y - 15), `btn${k}`);
-    port('btn', k, BTN_X, y + 26);
+    at('silk', BTN_X, y - 38, { text: `Button ${k + 1}` });
+    at('btn', BTN_X, y - 15, { k, cls: 'emu-btn icb-btn', w: 30, h: 30, look: 'grey' });
+    at('port', BTN_X, y + 26, { res: 'btn', k });
   }
-  // the 4-digit display (AN3..AN0) on the breadboard, the switches SW3..SW0 on their module (drawn when the board has them)
-  for (let i = 0; i < 4; i++) {
-    const k = 3 - i, x = DIG_X(i);
-    if (!hasDisp) break;
-    mod(part(putAt(mkDigit(k), x, DIG_Y - 27), `an${k}`), 'display');
-    mod(putAt(h('span', { class: 'emu-silk icb-silk icb-dark' }, `AN${k}`), x, DIG_Y + 36), 'display');
-    mod(port('an', k, x, DIG_Y + 48 - Y0), 'display');
-  }
-  for (let i = 0; i < 4; i++) {
-    const k = 3 - i, x = SW_X(i);
-    if (!hasSw) break;
-    mod(part(putAt(mkSwitch(k, 'emu-sw icb-sw'), x, SW_Y - 24), `sw${k}`), 'switches');
-    mod(putAt(h('span', { class: 'emu-silk icb-silk' }, `SW${k}`), x, SW_Y + 28), 'switches');
-    mod(port('sw', k, x, SW_Y + 40 - Y0), 'switches');
-  }
-  return wrap;
+  return out;
 }
 
 /** The modules over PMOD1A / PMOD1B (#2297), each when the board has its resources: a breadboard with the 4-digit

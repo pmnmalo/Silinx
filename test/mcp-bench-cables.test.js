@@ -142,6 +142,15 @@ test('#6612 edit_circuit places a Mimas V2 and a Cmod S6 on a System\'s bench: F
   assert.deepEqual(await nodesOf('nopins'), [['fpga', 'fpga', 'mimas-v2'], ['fpga2', 'fpga', 'cmod-s6'], ['bench', 'circuit', null]]);
 });
 
+test('#6617 edit_circuit places a Tang Nano 9K and an iCEBreaker on a System\'s bench: FPGA nodes of their boards, their headers\' pins', async () => {
+  await ok('new_project', { name: 'kits', mode: 'system' });
+  const r = await ok('edit_circuit', { project: 'kits', path: BENCH, operations: [{ op: 'add', type: 'fpga-tangnano9k', at: [2, 2] }, { op: 'add', type: 'fpga-icebreaker', at: [10, 30] }] });
+  assert.deepEqual(r.text.split('\n').slice(0, 4), ['F1 (fpga-tangnano9k) added', 'fpga: a node of the System, its Sipeed Tang Nano 9K (F1, labelled fpga)',
+    'F2 (fpga-icebreaker) added', 'fpga2: a node of the System, its 1BitSquared iCEBreaker (F2, labelled fpga2)']);
+  assert.deepEqual(await nodesOf('kits'), [['fpga', 'fpga', 'tangnano9k'], ['fpga2', 'fpga', 'icebreaker'], ['bench', 'circuit', null]]);
+  assert.match((await ok('circuit_parts', { type: 'fpga-tangnano9k' })).text, /J7_1…J7_24/);
+});
+
 test('#6433 edit_circuit places a Terminal and an MQTT broker on a System\'s bench (their nodes added) and a cable from an Uno to the Terminal', async () => {
   await ok('new_project', { name: 'instr', mode: 'system' });
   const r = await ok('edit_circuit', { project: 'instr', path: BENCH, operations: [{ op: 'add', type: 'arduino-uno', at: [0, 0] }, { op: 'add', type: 'terminal', at: [40, 10] },
