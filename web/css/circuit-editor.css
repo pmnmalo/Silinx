@@ -469,3 +469,9 @@ html[data-theme="dark"] .circuit-editor .circ-sim-badge { color: var(--m-success
 .circuit-editor .circ-comp-wire { fill: none; stroke: #2e86c1; stroke-width: 2.4; pointer-events: none; }
 .circuit-editor .circ-comp-mqtt .circ-comp-wire { stroke: #8e44ad; stroke-dasharray: 6 4; }
 .circuit-editor .circ-comp-link.circ-sel .circ-cable-hit { stroke: var(--asm-accent); stroke-opacity: .35; }
+/* a selected cable's wiring, pin by pin (#6657: web/js/circuit-cable-wiring.js): its pins in the mono font, the levels
+   muted, a hot wire (a 5 V output on a 3.3 V input) in the warning's colour */
+.circuit-editor .circ-cable-wiring td.pin, .circuit-editor .circ-cable-wiring td.sig { font-family: var(--asm-mono, monospace); white-space: nowrap; }
+.circuit-editor .circ-cable-wiring td.volts { color: var(--asm-muted); white-space: nowrap; }
+.circuit-editor .circ-cable-wiring td.dir { text-align: center; white-space: nowrap; }
+.circuit-editor .circ-cable-wiring tr.hot td.dir, .circuit-editor .circ-cable-wiring tr.hot td.pin { color: var(--warning); }
