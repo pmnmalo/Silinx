@@ -132,3 +132,31 @@ test('#5764 adoptDrawing: a drawing whose generatedFile is missing gets its HDL 
     messages: ['WARNING: src/bad.bool.json has no HDL file yet: it has errors: a truth table has at least 1 output'] });
   assert.ok(!(await P.fileTree('lost')).includes('src/bad.vhd'));
 });
+
+test('#6836 checkDrawings: a VHDL-2008 project\'s drawings from before #6820 put in VHDL-2008, process(all); its VHDL-93 one, its Verilog one kept', async () => {
+  await P.createProject({ name: 'tl08', template: 'traffic-fpga' });
+  // (a project made VHDL-2008 before #6820: its standard, its drawings' models without it, their HDL with lists)
+  await P.updateProject('tl08', p => ({ ...p, vhdlStandard: '2008' }));
+  const lists = t => t.split('\n').filter(l => /\bprocess\s*\(/.test(l) && !/^\s*--/.test(l)).map(l => l.replace(/^.*?process\s*/, '').trim());
+  assert.ok(!lists(read('tl08', 'src/traffic.vhd')).includes('(all)'));
+  const r = await D.checkDrawings(P, 'tl08');
+  assert.deepEqual(r.messages, ['src/traffic.fsm.json is in VHDL-2008, its project\'s: its HDL made in it (process(all))', 'src/traffic.vhd updated from src/traffic.fsm.json']);
+  assert.deepEqual(r.written, ['src/lamps.bool.json', 'src/traffic.fsm.json', 'src/traffic.vhd']);
+  assert.equal(JSON.parse(read('tl08', 'src/traffic.fsm.json')).vhdlStandard, '2008');
+  assert.deepEqual(lists(read('tl08', 'src/traffic.vhd')).filter(l => l === '(all)').length, 2);
+  // (the Boolean equations have no process: in VHDL-2008, nothing said, their HDL the same; a second check: nothing)
+  assert.equal(JSON.parse(read('tl08', 'src/lamps.bool.json')).vhdlStandard, '2008');
+  assert.deepEqual(await D.checkDrawings(P, 'tl08'), { results: [], written: [], messages: [] });
+  // one of its own in VHDL-93 kept; the project in VHDL-93 with a drawing of its own in VHDL-2008: that one
+  await P.createProject({ name: 'tl93', template: 'traffic-fpga' });
+  await P.updateProject('tl93', p => ({ ...p, sourceLanguage: { 'src/traffic.fsm.json': 'vhdl-2008' } }));
+  assert.deepEqual((await D.checkDrawings(P, 'tl93')).messages, ['src/traffic.fsm.json is in VHDL-2008, its own: its HDL made in it (process(all))', 'src/traffic.vhd updated from src/traffic.fsm.json']);
+  await P.updateProject('tl08', p => ({ ...p, sourceLanguage: { 'src/traffic.fsm.json': 'vhdl-93' } }));
+  const t = read('tl08', 'src/traffic.fsm.json');
+  fs.writeFileSync(path.join(P.projectDir('tl08'), 'src/traffic.fsm.json'), JSON.stringify({ ...JSON.parse(t), vhdlStandard: undefined }, null, 2));
+  assert.ok(!(await D.checkDrawings(P, 'tl08')).messages.some(m => /is in VHDL-2008/.test(m)));
+  // a Verilog project with a legacy 'vhdl' drawing of its own: VHDL-93 (the project's standard), kept
+  await P.createProject({ name: 'tlv', template: 'traffic-fpga' });
+  await P.updateProject('tlv', p => ({ ...p, preferredLanguage: 'verilog', sourceLanguage: { 'src/traffic.fsm.json': 'vhdl' } }));
+  assert.deepEqual((await D.checkDrawings(P, 'tlv')).results, []);
+});

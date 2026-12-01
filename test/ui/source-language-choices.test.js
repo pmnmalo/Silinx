@@ -5,7 +5,7 @@
 // badge, a new module's; in Portuguese.
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { setupUi, uiTest, makeProject, readWs } from './harness.js';
+import { setupUi, uiTest, makeProject, readWs, writeWs } from './harness.js';
 import { pickSourceType, waitNewSourcePage } from './new-source-helpers.js';
 import { viewHdl } from '../../core/view-hdl.js';
 
@@ -242,3 +242,28 @@ uiTest('#6801 a VHDL-2008 drawing generates process(all): Source Properties, Des
   assert.deepEqual(r.text.split('\n').filter((l) => /_logic : process \(/.test(l)).map((l) => l.trim()), ['next_state_logic : process (all)']);
   assert.deepEqual(await page.eval(() => (window.Silinx.lib?.errors || []).filter((e) => e.severity === 'error' || e.severity === 'warning').map((e) => e.message)), []);
 });
+
+// a project VHDL-2008 before #6820 (#6836): its drawings' models without the standard, their HDL with lists; opened, they
+// are put in it, process(all), said in the console (in Portuguese too)
+for (const [lang, said] of [['en', "src/traffic.fsm.json is in VHDL-2008, its project's: its HDL made in it (process(all))"],
+  ['pt', 'src/traffic.fsm.json está em VHDL-2008, a do seu projeto: o seu HDL feito nela (process(all))']]) {
+  uiTest(`#6836 an old VHDL-2008 project's drawings made process(all) as it is opened (${lang})`, E, async (page) => {
+    const name = `Old2008${lang}`;
+    await makeProject(env, { name, template: 'traffic-fpga' });
+    const pj = JSON.parse(await readWs(env, name, 'silinx.json'));
+    await writeWs(env, name, 'silinx.json', JSON.stringify({ ...pj, vhdlStandard: '2008' }, null, 2));
+    const procs = async () => (await readWs(env, name, 'src/traffic.vhd')).split('\n').filter((l) => /: process \(/.test(l)).map((l) => l.trim());
+    assert.deepEqual(await procs(), ['state_register : process (clk)', 'next_state_logic : process (state_reg, req, done, night)', 'output_logic : process (state_reg)']);
+    await page.eval(async (l) => (await import('/js/i18n.js')).setLanguage(l), lang);
+    try {
+      await page.openProject(name);
+      await page.waitFor((s) => window.__console().includes(s), [said], { what: 'the drawing put in VHDL-2008, said' });
+      await settle(page);
+      assert.deepEqual(await procs(), ['state_register : process (clk)', 'next_state_logic : process (all)', 'output_logic : process (all)']);
+      assert.equal(JSON.parse(await readWs(env, name, 'src/traffic.fsm.json')).vhdlStandard, '2008');
+      // (no warning: the console's warnings none)
+      assert.deepEqual((await page.consoleText()).split('\n').filter((l) => /WARNING|AVISO/.test(l)), []);
+      assert.deepEqual(await badges(page, 'u_fsm - traffic'), ['FSM', lang === 'pt' ? 'Esquemático' : 'Schematic', 'VHDL-2008']);
+    } finally { await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en')); }
+  });
+}

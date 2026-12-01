@@ -20,7 +20,7 @@ import { cacheState, drawingHash, readStamp, stampHdl } from './hdl-cache.js';
 import { deviceKind, deviceViews } from './source-types.js';
 import { checkSymbols } from './symbol-sync.js';
 
-import { hdlOf, parseSourceLanguage, sourceLanguageIn, withFileChoice } from './preferred-language.js';
+import { hdlOf, ownLanguage, parseSourceLanguage, sourceLanguageIn, withFileChoice } from './preferred-language.js';
 const kindOf = path => VIEW_RE.exec(path)?.[1].toLowerCase();
 const indent = path => (kindOf(path) === 'sch' ? 1 : 2);
 const isVerilog = file => /\.s?v$/i.test(file);
@@ -157,6 +157,11 @@ export async function checkDrawings(P, name, { only = null } = {}) {
     .sort((a, b) => (kindOf(a) === 'sch') - (kindOf(b) === 'sch') || a.localeCompare(b));
   const out = { results: [], written: [], messages: [] };
   const changed = [];
+  for (const r of await toVhdl2008(P, name, drawings)) {
+    out.results.push(r);
+    for (const w of [r.path, r.written, r.removed]) if (w && !out.written.includes(w)) out.written.push(w);
+    out.messages.push(...r.messages);
+  }
   for (const f of drawings) {
     const r = await syncDrawing(P, name, f, null, { fast: true, outside: true });
     if (!r || (!r.written && !r.removed && !r.messages.length)) continue;
@@ -171,6 +176,28 @@ export async function checkDrawings(P, name, { only = null } = {}) {
     for (const f of s.written) { out.written.push(f); out.results.push({ path: f, target: f, written: f, removed: null, stale: null, messages: s.messages.filter(m => m.startsWith(`${f} `)) }); }
     for (const x of s.stale) out.results.push({ path: x.path, target: null, written: null, removed: null, stale: null, instances: { module: x.module, ids: x.instances }, messages: s.messages.filter(m => m.startsWith(`WARNING: ${x.path}: `) && m.includes(` of ${x.module} `)) });
     out.messages.push(...s.messages);
+  }
+  return out;
+}
+
+// The drawings in VHDL-2008 (the project's standard or their own) whose model does not say it, from before #6820 (its
+// HDL VHDL-93's, its combinational processes' lists): put in it, their HDL made again, process(all) (#6836); not those
+// in Verilog, made from their HDL, or in a processor's node (its C); said when their HDL changed (a truth table's has no
+// process). [{ path, ...syncDrawing's, messages }]
+async function toVhdl2008(P, name, drawings) {
+  const pj = await P.readProject(name), out = [];
+  for (const f of drawings) {
+    if (sourceLanguageIn(pj, ownLanguage(pj, f)) !== 'vhdl-2008') continue;
+    let m;
+    try { m = JSON.parse(await P.readFile(name, f)); } catch { continue; }
+    if (m.base === 'hdl' || modelLanguage(m) !== 'vhdl' || m.vhdlStandard === '2008' || isCpuLang((await nodeOfDrawing(P, name, f))?.lang)) continue;
+    let r;
+    try { r = drawingInLanguage(f, JSON.stringify(m), 'vhdl-2008'); } catch { continue; }
+    if (!r) continue;
+    await P.writeFile(name, f, JSON.stringify({ ...r.model, generatedFile: r.from || undefined }, null, indent(f)));
+    const s = r.from ? await syncDrawing(P, name, f) : null;
+    out.push({ target: s?.target ?? null, written: s?.written ?? null, removed: s?.removed ?? null, stale: s?.stale ?? null, path: f,
+      messages: s?.written ? [`${f} is in VHDL-2008, ${ownLanguage(pj, f) ? 'its own' : "its project's"}: its HDL made in it (process(all))`, ...s.messages] : s?.messages || [] });
   }
   return out;
 }
