@@ -373,7 +373,8 @@ tablet and a phone, and the teacher's tools (guided labs, links, VS Code, mergin
   Spartan-3E / Spartan-3A / Spartan-3 starter kits (the Spartan-3A's has no 7-segment display: ISE's build of an
   example that drives one puts it on its expansion headers, J18, J20 and FX2 J17, and says each pin, #3872); Numato
   Mimas V2 and Elbert V2; Papilio One; EDGE Spartan 6 (#3873); Digilent Basys 3, Nexys A7, Arty S7, Zybo Z7 (#3895) and Arty Z7 (#4682);
-  1BitSquared iCEBreaker (iCE40, its pins written as a PCF; a 1BitSquared iCEBreaker + PmodVGA for VGA); Radiona ULX3S
+  1BitSquared iCEBreaker (iCE40, its pins written as a PCF; a 1BitSquared iCEBreaker + PmodVGA for VGA); Lattice iCEstick
+  (iCE40HX1K, a PCF; a Lattice iCEstick + VGA for VGA); Radiona ULX3S
   (ECP5, its pins written as an LPF; a Radiona ULX3S + VGA for VGA); STEP-MXO2 V1.1 (MachXO2) and Lattice MachXO3LF Starter Kit
   (MachXO3), their pins written as an LPF, each with a + VGA board; Sipeed Tang Nano 9K (Gowin, its pins written as a CST; a
   Sipeed Tang Nano 9K + VGA for VGA); Cologne Chip GateMate FPGA Evaluation Board (GateMate, its pins written as a CCF; a Cologne
