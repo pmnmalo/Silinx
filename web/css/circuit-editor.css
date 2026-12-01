@@ -112,6 +112,8 @@
 /* (the EDGE Spartan 6's blue caps on their dark bases, #6750) */
 .circuit-editor .circ-bd-btn-blue { fill: #3a3c3e; stroke: #1d1e1f; }
 .circuit-editor .circ-bd-cap-blue { fill: #2f6fd6; }
+/* (the Terasic boards' red power button, #6758) */
+.circuit-editor .circ-bd-pow-red { fill: #c8302a; stroke: #b9bcc0; stroke-width: 2; }
 .circuit-editor .circ-label, .circuit-editor .circ-supply-text { font: 10px var(--asm-mono, monospace); fill: var(--asm-fg); }
 .circuit-editor .circ-supply-text { fill: var(--circ-silk); font-weight: bold; }
 /* a 5 mm LED: its dome and rim in its colour, see-through while dark, its legs, its shine (#5367) */

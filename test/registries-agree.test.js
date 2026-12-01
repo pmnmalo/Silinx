@@ -55,8 +55,8 @@ test('#6053 each open back end takes the parts its family\'s profile says, all o
 const LAYOUTS = [...read('web/js/emulator-layouts.js').match(/BOARD_LAYOUTS = \{([\s\S]*?)\};/)[1].matchAll(/(?:'([\w-]+)'|\b(\w+)\b)\s*:/g)].map(m => m[1] || m[2]);
 // the boards drawn as rows of their parts, no drawing of their own yet (#5636: a board as faithful as it can be); the
 // list only shrinks (the GateMate Evaluation Board drawn, #6748; the Arty S7 and the EDGE Spartan 6, #6750; the DE10-Lite, the
-// DE0-CV and the DE0-Nano, #6755)
-const ROWS = ['gatemate-evb-vga', 'de1-soc', 'de10-nano', 'de2-115'];
+// DE0-CV and the DE0-Nano, #6755; the DE1-SoC, the DE10-Nano and the DE2-115, #6758)
+const ROWS = ['gatemate-evb-vga'];
 
 test('#6053 every FPGA board has its Board Emulator drawing, but those drawn as rows (listed); no drawing of no board', () => {
   const ids = BOARDS.map(b => b.id);

@@ -10,6 +10,9 @@ import { edgeSpartan6Layout } from './emulator-edge-spartan6.js';
 import { de0CvLayout } from './emulator-de0-cv.js';
 import { de0NanoLayout } from './emulator-de0-nano.js';
 import { de10LiteLayout } from './emulator-de10-lite.js';
+import { de10NanoLayout } from './emulator-de10-nano.js';
+import { de1SocLayout } from './emulator-de1-soc.js';
+import { de2115Layout } from './emulator-de2-115.js';
 import { elbertV2Layout } from './emulator-elbert-v2.js';
 import { gatemateEvbLayout } from './emulator-gatemate-evb.js';
 import { icebreakerLayout } from './emulator-icebreaker.js';
@@ -36,4 +39,5 @@ export const BOARD_LAYOUTS = { basys2: basys2Layout, nexys2: nexys2Layout, 's3e-
   'papilio-one': papilioOneLayout, 'elbert-v2': elbertV2Layout, 'zybo-z7': zyboZ7Layout, 'arty-z7': artyZ7Layout,
   'gatemate-evb': gatemateEvbLayout,
   'arty-s7': artyS7Layout, 'edge-spartan6': edgeSpartan6Layout,
-  'de10-lite': de10LiteLayout, 'de0-cv': de0CvLayout, 'de0-nano': de0NanoLayout };
+  'de10-lite': de10LiteLayout, 'de0-cv': de0CvLayout, 'de0-nano': de0NanoLayout,
+  'de1-soc': de1SocLayout, 'de10-nano': de10NanoLayout, 'de2-115': de2115Layout };
