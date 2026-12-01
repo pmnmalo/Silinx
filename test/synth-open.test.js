@@ -410,9 +410,10 @@ test('logic depth: the estimated critical path of a netlist (flip-flop to flip-f
   // FF -> LUT -> LUT -> FF: clock-to-out, two connections and LUTs, the setup through the last LUT
   const two = { f1: cell('FDRE', { C: 2, D: 3, CE: '1', R: '0' }, { Q: 10 }), l1: cell('LUT2', { I0: 10, I1: 10 }, { O: 11 }), l2: cell('LUT1', { I0: 11 }, { O: 12 }), f2: cell('FDRE', { C: 2, D: 12, CE: '1', R: '0' }, { Q: 13 }) };
   close(criticalDelay(netlistOf(two), 't'), 0.59 + 0.45 + 0.70 + 0.45 + 0.70 + 0.13);
-  // a LUT into its carry stage (inside the slice), the carry out to another slice's flip-flop
+  // a LUT into its carry stage (inside the slice), the carry out to another slice's flip-flop (leaving the chain, #5698:
+  // test/synth-carry-delay.test.js)
   const cy = { f1: cell('FDRE', { C: 2, D: 3, CE: '1', R: '0' }, { Q: 10 }), l1: cell('LUT2', { I0: 10, I1: 10 }, { O: 11 }), m: cell('MUXCY', { S: 11, DI: '0', CI: '1' }, { O: 12 }), f2: cell('FDRE', { C: 2, D: 12, CE: '1', R: '0' }, { Q: 13 }) };
-  close(criticalDelay(netlistOf(cy), 't'), 0.59 + 0.45 + 0.70 + 0.25 + 0.45 + 0.13);
+  close(criticalDelay(netlistOf(cy), 't'), 0.59 + 0.45 + 0.70 + 0.40 + 0.44 + 0.45 + 0.13);
   // the clock enable is an end too
   const ce = { f1: cell('FDRE', { C: 2, D: 3, CE: '1', R: '0' }, { Q: 10 }), l1: cell('LUT1', { I0: 10 }, { O: 11 }), f2: cell('FDRE', { C: 2, D: 3, CE: 11, R: '0' }, { Q: 13 }) };
   close(criticalDelay(netlistOf(ce), 't'), 0.59 + 0.45 + 0.70 + 0.45 + 0.55);
