@@ -1,6 +1,6 @@
 // A System simulated in the Simulate task (#5581's part 3): Simulate Bench and Simulate Node open the System's simulation
-// view (web/js/system-sim-view.js, the System editor's Try it panel's) in a document of its own, `syssim:<file>` (as the
-// System Emulator's `sysemu:<file>`), its System as saved (or as its open editor has it), cut to the nodes that run (the
+// view (web/js/system-sim-view.js) in a document of its own, `syssim:<file>` (as the
+// System Emulator's `sysemu:<file>`), its System as saved, cut to the nodes that run (the
 // Simulation Properties', or the node's: system-open.js mountSimulation); a second run of another choice restarts it.
 // Systems not in a release yet (#5202): said in the console, nothing opened.
 import { api } from './api.js';
@@ -18,14 +18,10 @@ const docTitle = (sys, nodes) => (nodes?.length === 1 ? `Simulate (${sys.name}: 
 export async function openSystemSimulation(path, { nodes } = {}) {
   if (!systemsOn()) { logError(`cannot simulate ${path}: ${SYSTEMS_OFF}`); return null; }
   const id = `syssim:${path}`, pj = S.project.name;
-  const ed = findDoc(`sys:${path}`)?.systemEditor;
-  let sys = ed?.getModel();
-  if (!sys) {
-    let r;
-    try { r = readSystem(await api.readFile(pj, path), { path, project: pj }); } catch (e) { logError(`${runName('Simulate', nodes)}: ${path}: ${e.message}`); return null; }
-    if (r.error) { logError(`${runName('Simulate', nodes)}: ${path}: ${r.error}`); return null; }
-    sys = r.system;
-  }
+  let r;
+  try { r = readSystem(await api.readFile(pj, path), { path, project: pj }); } catch (e) { logError(`${runName('Simulate', nodes)}: ${path}: ${e.message}`); return null; }
+  if (r.error) { logError(`${runName('Simulate', nodes)}: ${path}: ${r.error}`); return null; }
+  const sys = r.system;
   const { mountSimulation } = await import('./system-open.js');
   if (S.project?.name !== pj) return null;   // another project opened meanwhile (#1231)
   const mount = d => {

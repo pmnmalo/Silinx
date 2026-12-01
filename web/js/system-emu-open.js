@@ -1,6 +1,6 @@
 // The System Emulator opened (#5212): a System project's System emulated in a document of its own, `sysemu:<file>`
-// (the Board Emulator's is its one 'emulator'), from the System editor's Emulate (its System as it is there) or the
-// System row's Emulate Bench (as saved). One emulator runs every node, or the nodes chosen (#5581: the Emulation
+// (the Board Emulator's is its one 'emulator'), from the
+// System row's Emulate Bench (its System as saved). One emulator runs every node, or the nodes chosen (#5581: the Emulation
 // Properties' ticked ones, a node's Emulate Node), the System cut to them (core/system-alone.js runningSystem), each
 // link's open end said in the console; a second run of another choice restarts it with that one. Systems not in a release
 // yet (#5202): said in the console, nothing opened.
@@ -52,7 +52,7 @@ async function modelNetlists(sys, models, name) {
   return out;
 }
 
-/** The System of `path` emulated (`model()`: the System as its editor has it; else as saved); `nodes`: the ids of the
+/** The System of `path` emulated (`model()`: the System to run; else as saved); `nodes`: the ids of the
  *  nodes that run (null: every node). */
 export async function openSystemEmulator(path, model = null, { nodes = null, models = null } = {}) {
   if (!systemsOn()) { logError(`cannot emulate ${path}: ${SYSTEMS_OFF}`); return; }

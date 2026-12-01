@@ -2,7 +2,7 @@
 // (core/project-nodes.js systemTree, web/js/design-system.js shownTree and systemTaskTree, web/js/task-hierarchy.js): an
 // FPGA project's project and device; a Circuit project's project and Design; a processor board's Board project's
 // project, its Bench (its shield) and its board, no System row and no shield row; a System project's project, its
-// System, its Bench and its boards on it, in the System's order. Each task's own rows under them. In Portuguese too.
+// Bench (its top, no System row, #6633) and its boards on it, in the System's order. Each task's own rows under them. In Portuguese too.
 // No warnings.
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
@@ -58,14 +58,14 @@ async function everyMode(page, pt) {
   await page.waitFor(() => window.SilinxApp && window.Silinx?.startupChecked, [], { what: 'app boot' });
   if (pt) await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
   // (Design a name, as the Design pane's row's: not translated)
-  const S = pt ? 'Sistema' : 'System', B = pt ? 'Bancada' : 'Bench', D = 'Design';
+  const B = pt ? 'Bancada' : 'Bench', D = 'Design';
   const p = (n) => `${n}${pt ? 'P' : ''}`;
   await sameTrees(page, { name: p('VtFpga'), template: 'traffic-fpga', want: [p('VtFpga'), '  xc3s250e-4-cp132'], tasks: ['sim', 'emu', 'impl'] });
   await sameTrees(page, { name: p('VtCircuit'), template: 'traffic-circuit', want: [p('VtCircuit'), `  ${D}`], tasks: ['sim'] });
   // (a Board project: its shield its Bench, the board under it; no System row, no shield row)
   await sameTrees(page, { name: p('VtBoard'), template: 'blinky-arduino', want: [p('VtBoard'), `  ${B} (shield.circ.json)`, '    uno (Arduino Uno)'], tasks: ['sim', 'emu', 'impl'] });
-  // (a System: its Bench, its boards on it in its order, the Pico first)
-  await sameTrees(page, { name: p('VtSystem'), template: 'uart-fpga-pico', want: [p('VtSystem'), `  uart_fpga_pico (${S})`, `    ${B} (bench.circ.json)`, '      pico (Raspberry Pi Pico)', '      fpga (Digilent Basys2)'], tasks: ['sim', 'emu', 'impl'] });
+  // (a System: its Bench the top, no System row (#6633), its boards on it in its order, the Pico first)
+  await sameTrees(page, { name: p('VtSystem'), template: 'uart-fpga-pico', want: [p('VtSystem'), `  ${B} (bench.circ.json)`, '    pico (Raspberry Pi Pico)', '    fpga (Digilent Basys2)'], tasks: ['sim', 'emu', 'impl'] });
   assert.ok(!(await allLabels(page)).some((l) => /^shield\b/.test(l)), 'no shield row');
 }
 
@@ -74,7 +74,7 @@ uiTest('#6537 every mode\'s project: Simulate, Emulate and Implement draw the De
   assert.deepEqual(await warnings(page), []);
 });
 
-uiTest('#6537 in Portuguese: the same rows, the System and the Bench translated as the Design pane\'s', E, async (page) => {
+uiTest('#6537 in Portuguese: the same rows, the Bench translated as the Design pane\'s', E, async (page) => {
   try { await everyMode(page, true); } finally { await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en')); }
   assert.deepEqual(await warnings(page), []);
 });

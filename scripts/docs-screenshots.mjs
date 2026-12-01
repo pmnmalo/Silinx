@@ -292,30 +292,19 @@ export const SHOTS = [
   },
   {
     name: 'system-editor',
-    about: 'The System editor: the uart-fpga-pico example, a Basys2 and a Raspberry Pi Pico linked by a UART',
+    about: 'A System project\'s bench in the Circuit editor: the uart-fpga-pico example, a Basys2 and a Raspberry Pi Pico cabled by a UART',
     async run(page, env) {
       await system(page, env, 'uart-fpga-pico');
     },
   },
   {
-    name: 'system-wiring',
-    about: 'The System editor\'s Wiring: the i2c-avr example pin by pin, its 5 V wire on a 3.3 V input marked',
-    async run(page, env) {
-      await system(page, env, 'i2c-avr');
-      await page.click(`${SYS_ED} .sys-wiring-btn`);
-      await page.waitFor((ed) => document.querySelector(`${ed} .sys-wire-row`), [SYS_ED], { what: 'the wiring' });
-      await sleep(800);
-    },
-  },
-  {
     name: 'system-try',
-    about: 'Try it of a System: the uart-avr example run 100 ms, the link inspector\'s bytes',
+    about: 'Simulate Bench: the uart-avr example run 100 ms, the link inspector\'s bytes',
     async run(page, env) {
       await system(page, env, 'uart-avr');
-      await page.click(`${SYS_ED} .sys-sim-btn`);
-      await page.waitFor((ed) => document.querySelector(`${ed} .sys-sim-panel:not([hidden]) .sys-run-for`), [SYS_ED], { what: 'Try it' });
-      await page.click(`${SYS_ED} .sys-run-for`);
-      await page.waitFor(() => { const s = window.Silinx.active.systemEditor.sim?.state(); return s && !s.running && s.now >= 100e9; }, [], { what: '100 ms run', timeout: 120000 });
+      await simulateSystem(page);
+      await page.click(`${SYS_SIM} .sys-run-for`);
+      await page.waitFor(() => { const s = window.Silinx.active.sim?.state(); return s && !s.running && s.now >= 100e9; }, [], { what: '100 ms run', timeout: 120000 });
       await sleep(800);
     },
   },
@@ -334,11 +323,10 @@ export const SHOTS = [
     about: 'A Zynq-7000: the uart-zynq example on a Zybo Z7, its PS\'s program and its PL, run, the PS\'s hello on the terminal',
     async run(page, env) {
       await system(page, env, 'uart-zynq');
-      await page.click(`${SYS_ED} .sys-sim-btn`);
-      await page.waitFor((ed) => document.querySelector(`${ed} .sys-sim-panel:not([hidden]) .sys-run-for`), [SYS_ED], { what: 'Try it' });
-      await page.click(`${SYS_ED} .sys-run-for`);
-      await page.waitFor((ed) => /Hello from the Cortex-A9/.test(document.querySelector(`${ed} .sys-term-out[data-term="term"]`)?.textContent || '') && !window.Silinx.active.systemEditor.sim.state()?.running,
-        [SYS_ED], { what: 'the hello', timeout: 300000 });
+      await simulateSystem(page);
+      await page.click(`${SYS_SIM} .sys-run-for`);
+      await page.waitFor((ed) => /Hello from the Cortex-A9/.test(document.querySelector(`${ed} .sys-term-out[data-term="term"]`)?.textContent || '') && !window.Silinx.active.sim.state()?.running,
+        [SYS_SIM], { what: 'the hello', timeout: 300000 });
       await sleep(800);
     },
   },
@@ -569,15 +557,14 @@ const CNT_REF = `module cnt_ref (input clk, rst, en, output [3:0] q);
   always @(posedge clk) if (rst) c <= 0; else if (en) c <= (c == 9) ? 0 : c + 1;
 endmodule
 `;
-/** The System editor and the System Emulator of the active document. */
-const SYS_ED = '.doc:not([hidden]) .system-editor', SYS_EMU = '.doc:not([hidden]) .sys-emu';
-/** A System example's project made, opened, its System document open in the System editor. */
+/** The Circuit editor (a System's bench), a System's simulation and the System Emulator of the active document. */
+const BENCH_ED = '.doc:not([hidden]) .circuit-editor', SYS_SIM = '.doc:not([hidden]) .sys-sim-doc', SYS_EMU = '.doc:not([hidden]) .sys-emu';
+/** A System example's project made, opened, its bench open in the Circuit editor (the System editor gone, #6678). */
 async function system(page, env, name) {
   await example(page, env, name, name);
   await task(page, 'edit');
-  // (its System its bench's, #6477: the project's System file, opened in the System editor)
-  await page.eval(async () => { const { systemFileOf } = await import('/core/system-doc.js'); (await import('/js/system-open.js')).openSystem(systemFileOf(window.SilinxApp.S.fileTree)); });
-  await page.waitFor((ed) => document.querySelector(ed), [SYS_ED], { what: 'the System editor', timeout: 30000 });
+  await page.eval(async () => { const { systemFileOf } = await import('/core/system-doc.js'); (await import('/js/app.js')).openFile(systemFileOf(window.SilinxApp.S.fileTree)); });
+  await page.waitFor((ed) => document.querySelector(ed), [BENCH_ED], { what: 'the bench', timeout: 30000 });
   await panels(page, { console: false });
   await sleep(800);
 }
@@ -587,9 +574,14 @@ async function zoomOut(page, z) {
   await page.eval(() => dispatchEvent(new Event('resize')));
   await sleep(1000);
 }
-/** The active System's Emulate: its boards in the System Emulator, running. */
+/** The open System's Simulate Bench: its simulation in a document of its own, ready to run. */
+async function simulateSystem(page) {
+  await page.eval(async () => (await import('/js/system-simulate-ui.js')).simulateSystem());
+  await page.waitFor((ed) => document.querySelector(`${ed} .sys-run-for`), [SYS_SIM], { what: 'Simulate Bench', timeout: 60000 });
+}
+/** The open System's Emulate Bench: its boards in the System Emulator, running. */
 async function emulateSystem(page) {
-  await page.click(`${SYS_ED} .sys-emu-btn`);
+  await page.eval(async () => (await import('/js/system-emulate-ui.js')).emulateSystem());
   await page.waitFor((e) => document.querySelector(`${e} .sysemu-run`)?.textContent === '⏸ Pause', [SYS_EMU], { what: 'the System Emulator running', timeout: 120000 });
   await panels(page, { side: false, console: false });
   await sleep(1500);

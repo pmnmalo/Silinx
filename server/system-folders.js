@@ -2,7 +2,7 @@
 // A System project's nodes' folders as its System is saved (#5488, core/system-layout.js layoutPlan): a renamed node's
 // folder renamed with it (its files' entries in silinx.json with them, server/projects.js renameFile), a removed node's
 // moved to the workspace's trash when the user says so (deleteFile's trash, as Delete Folder), else kept and said. The
-// MCP server's edit_system's; the interface does the same through its store (web/js/system-folders-ui.js).
+// MCP server's edit_system's (the interface's System editor did it through its store until #6678; the bench's, #6683).
 import * as P from './projects.js';
 import { nodeDir } from '../core/system-layout.js';
 import { VIEW_RE } from '../core/view-hdl.js';

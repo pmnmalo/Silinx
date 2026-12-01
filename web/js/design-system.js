@@ -5,7 +5,7 @@
 // module's) and its folder's other modules and drawings, a microcontroller its firmware and its folder's sources, a
 // circuit its drawing, a terminal none; the rows in no node's folder under the System. A project with one node (an FPGA or a design project) is drawn as before: its node implicit, no branch.
 // Its text is read with the project's drawings (project.js's viewTexts).
-import { S } from './app.js';
+import { S, openFile } from './app.js';
 import { designState } from './state-design.js';
 import { filesState } from './state-files.js';
 import { isSystemProject } from '/core/project-kind.js';
@@ -24,11 +24,18 @@ import { CONSTRAINTS_FILE } from '/core/flow-files.js';
 import { withMenus } from './device-menu-rows.js';
 import { projectNodes, systemTree } from '/core/project-nodes.js';
 
-// the System's editor, its simulation and its run (web/js/system-open.js) loaded when one is first opened, not at the page's
-// start (#5093)
-// (a System project's bench opened, #6633: its System's storage; an old System document's, not migrated yet, its editor)
-const openBench = async f => (isSystemFile(f) ? (await import('./system-open.js')).openSystem(f) : openCircuit(f));
-const systemContextMenu = async (...a) => (await import('./system-open.js')).systemContextMenu(...a);
+// (a System project's bench opened, #6633: its System's storage; an old System document's, not migrated yet, as a text
+// file, #6678)
+const openBench = f => (isSystemFile(f) ? openFile(f) : openCircuit(f));
+// the System's row's menu: Open (its bench), Check Bench (its lines in the Console), Emulate Bench; a node's row's
+// (`items`, its device's: web/js/device-menu.js, #5878) before them (its check and run, web/js/system-open.js, loaded
+// when first used, #5093)
+const systemContextMenu = async (e, file, items = []) => (await import('./ui.js')).popupMenu([
+  ...items, ...(items.length ? ['-'] : []),
+  { label: 'Open', action: () => openBench(file) },
+  { label: 'Check Bench', action: async () => (await import('./system-open.js')).checkBench(file) },
+  { label: 'Emulate Bench', action: async () => (await import('./system-emulate-ui.js')).emulateSystem() },
+], e.clientX, e.clientY);
 // (a bench's circuit, #6314: drawings.js's, loaded when first used)
 const openCircuit = async f => (await import('./drawings.js')).openCircuit(f);
 const circuitMenu = async (e, f) => (await import('./drawings.js')).circuitContextMenu(e, f);

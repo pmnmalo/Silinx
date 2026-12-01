@@ -3,8 +3,8 @@
 // example's, line for line); the node's I/O Pin Planning (the Silinx interface's Emulate tree, opened in Emulate;
 // alone since #5642, no User Constraints folder): its board, its module's ports, a pin changed written
 // to its file; its Check, Check Constraints (its module, its board); its Text view (the file; a node with none: the
-// table's text, the file made by its Check, the node told it; Edit Constraints (Text) of before); the System editor's
-// side panel names the file; in Portuguese. The warnings asserted.
+// table's text, the file made by its Check, the node told it; Edit Constraints (Text) of before); its board part's
+// Properties on the bench name the file (the System editor gone, #6678); in Portuguese. The warnings asserted.
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -45,7 +45,7 @@ const tasks = async (page) => {
   await page.waitFor(() => window.SilinxApp && window.Silinx?.startupChecked, [], { what: 'app boot' });
 };
 
-uiTest('#5581 #5642 an FPGA node\'s constraints file: a document of before moved into it; its I/O Pin Planning (in Emulate), its Check, the System editor\'s field; Portuguese', E, async (page) => {
+uiTest('#5581 #5642 an FPGA node\'s constraints file: a document of before moved into it; its I/O Pin Planning (in Emulate), its Check, its board part\'s field; Portuguese', E, async (page) => {
   await makeProject(env, { name: 'SysPins', template: 'uart-avr', files: { 'uart_avr.sys.json': oldDoc() } });
   fs.rmSync(file('SysPins', 'fpga/uart.ucf'));
   await page.setViewport(1680, 1050);
@@ -85,12 +85,11 @@ uiTest('#5581 #5642 an FPGA node\'s constraints file: a document of before moved
   for (let k = 0; k < 50 && !/NET "tx" +LOC = "B4"/.test(fs.readFileSync(file('SysPins', 'fpga/uart.ucf'), 'utf8')); k++) await new Promise((r) => setTimeout(r, 100));
   assert.match(fs.readFileSync(file('SysPins', 'fpga/uart.ucf'), 'utf8'), /^NET "tx" +LOC = "B4" ;$/m);
   assert.equal(nodePinsOf(DOC.nodes[1], fs.readFileSync(file('SysPins', 'fpga/uart.ucf'), 'utf8')).pins.rx, 'J3', 'the others kept');
-  // the System editor: its side panel names the node's file
-  await page.eval(() => import('/js/system-open.js').then((m) => m.openSystem('bench/bench.circ.json')));
-  await page.waitFor(() => window.SilinxApp.findDoc('sys:bench/bench.circ.json')?.systemEditor, [], { what: 'the System editor' });
-  await page.eval(() => window.SilinxApp.findDoc('sys:bench/bench.circ.json').systemEditor.select({ kind: 'node', id: 'fpga' }));
-  await page.waitFor(() => document.querySelector('.doc:not([hidden]) .sys-constraints')?.textContent === 'fpga/uart.ucf', [], { what: 'its file named' });
-  assert.deepEqual(await page.eval(() => [...document.querySelectorAll('.doc:not([hidden]) .sys-pins, .doc:not([hidden]) .sys-edit-constraints')].map((b) => b.textContent)), ['I/O Pin Planning']);
+  // the bench: its FPGA board part's Properties name the node's file
+  await page.eval(() => window.SilinxApp.openFile('bench/bench.circ.json'));
+  await page.waitFor(() => window.SilinxApp.findDoc('circ:bench/bench.circ.json')?.circuitEditor, [], { what: 'the bench' });
+  await page.eval(() => { const ed = window.SilinxApp.findDoc('circ:bench/bench.circ.json').circuitEditor; ed.select({ kind: 'part', id: ed.getModel().parts.find((p) => p.label === 'fpga').id }); });
+  await page.waitFor(() => document.querySelector('.doc:not([hidden]) .circ-selection .circ-node-in[data-prop=constraints]')?.value === 'fpga/uart.ucf', [], { what: 'its file named' });
   // in Portuguese
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
   await page.click('#task-switch .task-btn[data-task="emu"]');

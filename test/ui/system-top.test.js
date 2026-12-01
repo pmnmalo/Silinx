@@ -76,16 +76,16 @@ uiTest('#5583 Set as Top Module on a module of an FPGA node\'s folder: that node
   await page.waitFor(() => [...document.querySelectorAll('#hier .row.top-mod[data-module]')].map((r) => r.dataset.module).join() === 'other', [], { what: 'other marked, uart not' });
   // (its Bench its top row, #6633: no System row)
   assert.ok(await page.eval(() => [...document.querySelectorAll('#hier .badge')].every((b) => b.textContent !== 'System')), 'no System row');
-  // the System editor open: its model follows
-  await page.eval(() => import('/js/system-open.js').then((m) => m.openSystem('bench/bench.circ.json')));
-  await page.waitFor(() => window.SilinxApp.findDoc('sys:bench/bench.circ.json')?.systemEditor, [], { what: 'the System editor' });
+  // its bench open in the Circuit editor (the System editor gone, #6678): opened again on what is written
+  await page.eval(() => window.SilinxApp.openFile('bench/bench.circ.json'));
+  await page.waitFor(() => window.SilinxApp.findDoc('circ:bench/bench.circ.json')?.circuitEditor, [], { what: 'the bench' });
   // in Portuguese: uart its top again
   await page.eval(async () => { (await import('/js/i18n.js')).setLanguage('pt'); });
   await page.eval(() => window.SilinxApp.setTop('uart', false));
   await page.waitConsole(/^Definir como Módulo de Topo: 'uart' é agora o módulo de topo de fpga \(o Sistema uart_avr continua o topo do projeto\)\.$/m);
   assert.equal(nodeModule(), 'uart');
-  assert.equal(await page.eval(() => window.SilinxApp.findDoc('sys:bench/bench.circ.json').systemEditor.getModel().nodes.find((n) => n.id === 'fpga').module), 'uart');
-  assert.equal(await page.eval(() => window.SilinxApp.findDoc('sys:bench/bench.circ.json').dirty), false);
+  await page.waitFor(() => window.SilinxApp.findDoc('circ:bench/bench.circ.json')?.circuitEditor?.getModel().parts.find((p) => p.label === 'fpga')?.module === 'uart', [], { what: 'the bench open on it' });
+  assert.equal(await page.eval(() => !!window.SilinxApp.findDoc('circ:bench/bench.circ.json').dirty), false);
   await page.eval(() => window.SilinxApp.setTop('uart', false));
   await page.waitConsole(/^Definir como Módulo de Topo: 'uart' já é o módulo de topo de fpga\.$/m);
   await page.eval(async () => { (await import('/js/i18n.js')).setLanguage('en'); });

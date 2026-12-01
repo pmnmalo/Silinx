@@ -429,7 +429,7 @@ extension list `ucf|pcf|lpf|cst|ccf|xdc|qsf` is written by hand in at least 16 p
 
 `arch === 'avr' | 'pic24' | 'rp2040' | 'esp32'` chains appear in ~15 files (`core/system-build.js:181-185`,
 `core/system-run.js:74-82`, `core/system-plan.js:86-110`, `core/system-emu.js:56-63`, `core/processor-board.js:83-86`,
-`web/js/system-side.js:77-90`…), AVR being the implicit `else`. Nothing checks the chains are exhaustive: the
+web/js/system-side.js:77-90 (removed since, #6678)…), AVR being the implicit `else`. Nothing checks the chains are exhaustive: the
 `rp2040` branch is missing from `core/system-emu.js` (section 10).
 
 ### 4.6 Schemas and validation — needs work (low)
@@ -631,7 +631,7 @@ dispatched by `s.kind`/`s.programmer` checks (`server/system-program.js:62-63`).
   nodes is right for teaching; an `analog` port carrying volts with a sample-rate lookahead is the extension point.
 - **No node-kind registry — risk.** About 223 per-kind or per-arch condition sites in 64 files: 115 in 22 `core/system*`
   files, 65 in 16 `web/js` files, 18 in 11 `server` files (worst: `core/system-edit.js`, `core/system-build.js`,
-  `core/system-check.js`, `web/js/system-side.js`). `systemReport` finds circuit features by duck typing over 11
+  `core/system-check.js`, web/js/system-side.js (removed since, #6678)). `systemReport` finds circuit features by duck typing over 11
   properties (`core/system-run.js:130-152`); the AVR's pull-up reaches into a circuit node by `avr?.pulled?.()`
   (`core/system-build.js:197-201`).
 - The MCP reuses the same core functions (`server/mcp-system-sim.js:9-26`): parity holds.
@@ -721,7 +721,7 @@ Git history confirms the cost: Intel (#5376) took 12 commits over 145 files, fou
 (mostly tests listing families by hand); ESP32 (#5495) touched 94 files, RP2040 (#5494) 66.
 
 **Coupling hot spots**, in order: `core/system-edit.js`, `core/system-build.js`, `core/system-check.js`,
-`core/system-run.js`, `core/system-emu.js` (node and link kinds); `web/js/system-side.js`, `web/js/drawings.js`,
+`core/system-run.js`, `core/system-emu.js` (node and link kinds); web/js/system-side.js (removed since, #6678), `web/js/drawings.js`,
 `web/js/design.js`, `web/js/processes.js`, `web/js/new-source.js` (kinds and modes in the page);
 `server/impl-routes.js` and `server/programmer.js` (toolchains and programmers); `core/tool-descriptors.js`'s `toolOf`;
 and the 16 constraints extension lists.

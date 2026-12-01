@@ -6,12 +6,11 @@
 // Silinx's AVR assembler (#5933), its sketch by Arduino's avr-gcc in WebAssembly (#5934), as the server does; a PIC24's C
 // it cannot: it says so; a Python node's it checks itself (core/python-build.js). A build says its memory report
 // (core/mcu-memory.js, #6542), in the console and in build/nodes/<id>/memory.txt (View Memory Report's).
-import { S, findDoc, closeDoc, activateDoc } from './app.js';
+import { S } from './app.js';
 import { api, followJob } from './api.js';
 import { logError, startRun } from './console.js';
 import { runState } from './state-run.js';
 import { procState } from './state-proc.js';
-import { docsState } from './state-docs.js';
 import { saveAll } from './processes.js';
 import { reloadProject } from './project.js';
 import { mcuBoard, readSystem, systemFileText } from '/core/system-doc.js';
@@ -146,13 +145,8 @@ async function checkHere(node, files, what) {
 }
 
 /** The project read again after a build (its .hex a file of it now, the System's firmware set when it had none): the open
- *  System `file` reopened unless it has unsaved edits. */
+ *  bench `file` opened again unless it has unsaved edits (#6678). */
 export async function refreshSystem(file) {
   await reloadProject();
-  const d = findDoc(`sys:${file}`);
-  if (!d || d.dirty) return;
-  const front = docsState.active === d ? null : docsState.active;
-  await closeDoc(d);
-  await (await import('./system-open.js')).openSystem(file);
-  if (front && docsState.docs.includes(front)) activateDoc(front);
+  await (await import('./system-doc-open.js')).reopenSystemDoc(file);
 }

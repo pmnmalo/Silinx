@@ -5,7 +5,7 @@
 // has one. The nodes' constraints files are read with the project's drawings
 // (web/js/project.js, designState.viewTexts): the System's check and its runs read each node's pins from them
 // (nodePinsHere). A System document of before, its pins in it, has them moved into the files when the project opens.
-import { S, app, findDoc, openDoc, closeDoc, setDirty } from './app.js';
+import { S, app, findDoc, openDoc, closeDoc } from './app.js';
 import { api } from './api.js';
 import { appLog, commandError } from './console.js';
 import { designState } from './state-design.js';
@@ -35,14 +35,15 @@ function projectSystemDoc() {
   return r?.system ? { file, system: r.system } : null;
 }
 
-// the System document written (`system`), its open editor's model too (refused while it has unsaved changes); whether done
+// the System document written (`system`), its open bench opened again on it (refused while it has unsaved changes); whether done
 async function writeSystemDoc(file, system, title) {
-  const doc = findDoc(`sys:${file}`);
+  const { systemDocOf, reopenSystemDoc } = await import('./system-doc-open.js');   // (its open document: the bench's, #6678)
+  const doc = systemDocOf(file);
   if (doc?.dirty) { commandError(title, `${file} has unsaved changes: save it first`); return false; }
   const text = systemFileText(file, system, designState.viewTexts?.[file] ?? '');   // (a bench-only project's: its bench, #6477)
   await api.writeFile(S.project.name, file, text);
   designState.viewTexts = { ...designState.viewTexts, [file]: text };
-  if (doc?.systemEditor) { doc.systemEditor.setModel(system); doc.systemEditor.savedAs(); setDirty(doc, false); }
+  await reopenSystemDoc(file);   // (its open bench on what was written, #6678)
   return true;
 }
 

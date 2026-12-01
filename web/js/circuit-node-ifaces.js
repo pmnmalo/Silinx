@@ -1,6 +1,6 @@
 // Silinx - Copyright 2026 Pedro Maló - AGPL-3.0-only
 // The circuit editor's Properties of a bench board part: its node's interfaces edited (#6656, the bench-only design #6431),
-// as the System editor's side panel did (web/js/system-side.js): one of each kind added (+ UART, + GPIO, + SPI, + I²C, a
+// as the System editor's side panel did (the editor gone since, #6678): one of each kind added (+ UART, + GPIO, + SPI, + I²C, a
 // Zynq's + PS UART, a networked board's + MQTT), its fields changed, one removed. Each an edit of core/bench-node.js
 // editInterface (core/system-edit.js's checks and words: a refusal in the console), edit_circuit's interface op's.
 import { h } from './ui.js';
