@@ -7,7 +7,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { scratchEnv } from './server-helpers.js';
 import { resolveBoard, findBoard, validateDevice } from '../server/devices.js';
-import { ICESTICK_PMOD, ICESTICK_J1, ICESTICK_J3 } from '../core/boards-icestick.js';
+import { ICESTICK_PMOD, ICESTICK_J1, ICESTICK_J3 } from '../core/boards.js';
 import { boardAutoAssign, boardConstraintsText, PCF, runFlow, nextpnrIce40Node, yosysNode } from '../packages/silinx-fpga/src/node.js';
 
 let tmp;
