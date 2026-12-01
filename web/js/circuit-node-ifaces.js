@@ -9,9 +9,9 @@ import { partDef } from '/core/circuit-parts.js';
 
 const KIND_NAMES = { uart: 'UART', gpio: 'GPIO', spi: 'SPI', i2c: 'I²C', mqtt: 'MQTT' };
 // an FPGA's interface's signals (its module's ports, or its board's pins, #6477), each its field's label
-const SIGNALS = { uart: [['tx', 'TX (an output of the module)'], ['rx', 'RX (an input of the module)']],
-  spi: [['sck', 'SCK (an input of the module)'], ['mosi', 'MOSI (an input)'], ['miso', 'MISO (an output)'], ['ss', 'SS (an input)']],
-  i2c: [['scl', 'SCL (an input of the module)'], ['sda', 'SDA (an inout port)']] };
+const SIGNALS = { uart: [['tx', 'TX (a pin of the board, or an output of the module)'], ['rx', 'RX (a pin of the board, or an input of the module)']],
+  spi: [['sck', 'SCK (a pin of the board, or an input of the module)'], ['mosi', 'MOSI (a pin of the board, or an input)'], ['miso', 'MISO (a pin of the board, or an output)'], ['ss', 'SS (a pin of the board, or an input)']],
+  i2c: [['scl', 'SCL (a pin of the board, or an input of the module)'], ['sda', 'SDA (a pin of the board, or an inout port)']] };
 // the node kinds whose board part's Properties edit its interfaces (#6656): an FPGA's are its module's ports, a
 // microcontroller's its board's pins and buses (core/system-doc.js's node kinds)
 const IFACE_KINDS = { fpga: 'module', mcu: 'board' };
