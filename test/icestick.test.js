@@ -113,6 +113,6 @@ test('the Board Emulator\'s iCEstick: its own parts\' places, the power switch a
   const q = icestickPlaces(findBoard('icestick'));
   assert.deepEqual(q.map(p => [p.kind, p.k, p.num, p.colour]), [['power', undefined, undefined, undefined],
     ...[0, 1, 2, 3].map(k => ['led', k, k, 'red']), ['led', 4, 4, undefined]]);
-  const [d1, d2, d3, d4, d5] = q.slice(1);
-  assert.ok(d1.x > d5.x && d3.x < d5.x && d2.y < d5.y && d4.y > d5.y && d1.y === d5.y && d2.x === d5.x);
+  const [d1, d2, d3, d4, d5] = q.slice(1);   // (as on the board: D1 over D5, D2 right of it, D3 under, D4 left)
+  assert.ok(d1.y < d5.y && d2.x > d5.x && d3.y > d5.y && d4.x < d5.x && d1.x === d5.x && d3.x === d5.x && d2.y === d5.y && d4.y === d5.y);
 });

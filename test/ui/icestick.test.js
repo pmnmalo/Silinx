@@ -52,7 +52,7 @@ const range = (n, f) => Array.from({ length: n }, (_, k) => f(k));
 const MAKERS = /lattice|ftdi|micron|vishay|digilent/i;
 
 // each board: its drawing's size, its LEDs, switches, buttons and digits; each control what is at its centre
-for (const [board, size, parts] of [['icestick', [1000, 710], [5, 8, 4, 4]], ['icestick-vga', [1000, 710], [5, 8, 4, 0]]]) {
+for (const [board, size, parts] of [['icestick', [1000, 676], [5, 8, 4, 4]], ['icestick-vga', [1000, 676], [5, 8, 4, 0]]]) {
   uiTest(`#6637 the ${board} drawn: its PCB, LEDs, switches, buttons and digits; each control what is at its centre`, E, async (page) => {
     await emulatorOn(page, board, `Emu-${board}`);
     assert.deepEqual(await page.eval(() => {
@@ -71,20 +71,20 @@ for (const [board, size, parts] of [['icestick', [1000, 710], [5, 8, 4, 4]], ['i
 
 uiTest('#6637 the iCEstick drawn as the real board: a USB stick, its parts where they are, the breadboards on J1, J3 and the Pmod', E, async (page) => {
   await emulatorOn(page, 'icestick', 'Emu-stick-real');
-  const g = await geometry(page), T = 190, BH = 270;
-  assert.deepEqual([g.W, g.H], [1000, T + BH + 250]);   // (the stick 1000 x 270, J1's breadboard over it, J3's under it)
-  // no power switch on the board: the emulator's by the USB plug (left end), upright, its LED right of it
+  const g = await geometry(page), T = 190, BH = 236;
+  assert.deepEqual([g.W, g.H], [1000, T + BH + 250]);   // (the stick 1000 x 236, J1's breadboard over it, J3's under it)
+  // no power switch on the board: the emulator's on the USB plug (left end), upright, its LED right of it
   const sw = await page.eval(() => { const s = document.querySelector('.emu-power-sw').getBoundingClientRect(), l = document.querySelector('.emu-power-led').getBoundingClientRect();
     return { upright: s.height > 2 * s.width, ledRight: l.left > s.right }; });
   assert.deepEqual(sw, { upright: true, ledRight: true });
   assert.ok(g.power.x < 200 && g.power.y > T && g.power.y < T + BH, JSON.stringify(g.power));
-  // LED D5 (led4) in the middle of D1..D4: D1 right, D2 over, D3 left, D4 under it
+  // LED D5 (led4) in the middle of D1..D4, as on the board: D1 over, D2 right, D3 under, D4 left of it; upright
   const [d1, d2, d3, d4, d5] = range(5, (k) => g[`led${k}`]);
-  assert.ok(d1.x > d5.x && d3.x < d5.x && Math.abs(d1.y - d5.y) < 1 && Math.abs(d3.y - d5.y) < 1, 'D1, D3 beside D5');
-  assert.ok(d2.y < d5.y && d4.y > d5.y && Math.abs(d2.x - d5.x) < 1 && Math.abs(d4.x - d5.x) < 1, 'D2, D4 over and under D5');
-  assert.ok([d1, d5].every((d) => d.y > T && d.y < T + BH && d.x > 600 && d.x < 800));
-  // SW0..SW7 over the board, left to right (J1's pins 3..10); BTN0..BTN3 under it, then the display AN3..AN0
-  const sws = range(8, (k) => `sw${k}`), btns = range(4, (k) => `btn${k}`);
+  assert.ok(d2.x > d5.x && d4.x < d5.x && Math.abs(d2.y - d5.y) < 1 && Math.abs(d4.y - d5.y) < 1, 'D2, D4 beside D5');
+  assert.ok(d1.y < d5.y && d3.y > d5.y && Math.abs(d1.x - d5.x) < 1 && Math.abs(d3.x - d5.x) < 1, 'D1, D3 over and under D5');
+  assert.ok([d1, d2, d3, d4, d5].every((d) => d.y > T && d.y < T + BH && d.x > 750 && d.x < 880 && d.h > d.w));
+  // SW7..SW0 over the board, left to right (J1's pins 10..3, its pin 1 on the right); BTN3..BTN0 under it, then the display AN3..AN0
+  const sws = range(8, (k) => `sw${7 - k}`), btns = range(4, (k) => `btn${3 - k}`);
   assert.ok(leftToRight(g, sws) && sws.every((n) => g[n].y < T) && leftToRight(g, [...btns, 'an3', 'an2', 'an1', 'an0']) && [...btns, 'an0'].every((n) => g[n].y > T + BH));
   assert.deepEqual(await silkOf(page, 'ist-silk'), [...range(8, (k) => `SW${7 - k}`), ...range(4, (k) => `BTN${3 - k}`), 'AN3', 'AN2', 'AN1', 'AN0']);
   // the LEDs' colours: D1..D4 red, D5 green (lit to be seen: SW0 and the buttons, held)
@@ -97,9 +97,9 @@ uiTest('#6637 the iCEstick drawn as the real board: a USB stick, its parts where
   }));
   assert.deepEqual(colours, ['red', 'red', 'red', 'red', 'green']);
   const xs = await artTexts(page);
-  for (const t of ['iCEstick', 'iCE40HX1K', 'TQ144', 'FT2232H', 'FLASH', '12MHz', 'USB', 'IrDA', 'J1', 'J2  PMOD', 'J3', 'D1', 'D5', '3V3', 'GND', '112', '44', 'BREADBOARD', 'CA(78)', 'DP(91)'])
+  for (const t of ['iCE40HX1K', 'TQ144', 'FT2232H', 'FLASH', 'U1', 'U2', 'U3', 'U4', 'U6', 'X1', 'J1', 'J2', 'J3', 'J4', 'D1', 'D5', 'D6', '119-112,GND,3.3V', '44,45,47,48,56,60-62,GND,3.3V', 'TP1 3.3V', 'BREADBOARD', 'CA(78)', 'DP(91)'])
     assert.ok(t in xs, t);
-  assert.ok(xs.USB[0] < xs.FT2232H[0] && xs.FT2232H[0] < xs.iCE40HX1K[0] && xs.iCE40HX1K[0] < xs.IrDA[0] && xs.IrDA[0] < xs['J2  PMOD'][0] && xs.J1[1] < xs.J3[1]);
+  assert.ok(xs.J4[0] < xs.FT2232H[0] && xs.FT2232H[0] < xs.iCE40HX1K[0] && xs.iCE40HX1K[0] < xs.D1[0] && xs.D1[0] < xs.J2[0] && xs.J2[0] < xs.U4[0] && xs.J1[1] < xs.J3[1]);
   assert.deepEqual(Object.keys(xs).filter((t) => MAKERS.test(t) && t !== 'FT2232H'), []);
   noWarnings(page);
 });
