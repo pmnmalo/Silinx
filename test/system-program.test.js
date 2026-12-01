@@ -4,7 +4,7 @@
 // chosen by hand), their exact lines; a programmer's option that picks the board by its serial number.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { programSteps, stepLine, toolBoard, deviceByKey, programRefusal } from '../core/system-program.js';
+import { programSteps, stepLine, toolBoard, deviceByKey, programRefusal, summaryLines } from '../core/system-program.js';
 import { matchBoards } from '../core/system-usb.js';
 
 const FPGA = { id: 'fpga', kind: 'fpga', module: 'uart', board: 'basys2', variant: '250', pins: { tx: 'A3' }, interfaces: [] };
@@ -75,4 +75,18 @@ test('#5489 the programmer\'s option that picks a board by its serial number', (
   assert.deepEqual(toolBoard('openFPGALoader', { vendor: '0403', product: '6010', serial: '210183A' }), { ftdiSerial: '210183A' });
   assert.equal(toolBoard('adepttool', ADEPT), null);
   assert.equal(toolBoard('djtgcfg', { vendor: '1443', product: '0007' }), null, 'no serial number: the tool\'s first board');
+});
+
+test('#6651 Program All\'s summary: a line a node, programmed, failed or not programmed, its image, programmer and board', () => {
+  assert.deepEqual(summaryLines([
+    { id: 'fpga', status: 'programmed', image: 'build/nodes/fpga/build/uart.bit', programmer: 'djtgcfg', board: 'USB 1443:0007, serial D1', error: null },
+    { id: 'uno', status: 'failed', image: 'uno/hello.hex', programmer: 'arduino-cli upload', board: null, error: 'arduino-cli upload failed (exit code 1)' },
+    { id: 'pic', status: 'refused', image: null, programmer: null, board: null, error: 'a PIC24 is not programmed by Silinx yet' },
+  ]), [
+    'Program summary (each board in turn):',
+    '  fpga: programmed, build/nodes/fpga/build/uart.bit by djtgcfg on USB 1443:0007, serial D1',
+    '  uno: failed, uno/hello.hex by arduino-cli upload: arduino-cli upload failed (exit code 1)',
+    '  pic: not programmed: a PIC24 is not programmed by Silinx yet',
+  ]);
+  assert.deepEqual(summaryLines([]), []);
 });

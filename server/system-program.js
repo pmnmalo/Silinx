@@ -5,7 +5,8 @@
 // first, each node's bitstream over JTAG by the board's programmer (server/programmer.js programJob, its board picked by
 // its serial number where the tool can), then the Arduinos, each .hex by arduino-cli upload (avrdude) on its board's
 // serial port; a CircuitPython node's program copied to the Pico's CIRCUITPY drive (server/circuitpy-copy.js, #5697).
-// Only on the user's action, a trusted project's; a node refused or failed is said, the next goes on.
+// Only on the user's action, a trusted project's; a node refused or failed is said, the next goes on; each programmer's
+// own lines in the log (arduino-cli's too, #6651), then a summary a node (its board, its programmer, its outcome).
 import * as P from './projects.js';
 import { createJob, getJob, runCommand } from './jobs.js';
 import { loadConfig } from './toolchain.js';
@@ -13,9 +14,13 @@ import { isTrusted, untrustedMessage } from '../core/trust.js';
 import { planOf, projectSystemOf } from './system-plan.js';
 import { listUsbDevices } from './usb-devices.js';
 import { matchBoards } from '../core/system-usb.js';
-import { programSteps, stepLine, toolBoard } from '../core/system-program.js';
+import { programSteps, stepLine, toolBoard, summaryLines } from '../core/system-program.js';
 import { nodeBoard } from '../core/system-node.js';
 import { AVR_FQBN } from '../core/avr-compile.js';
+import { deviceText } from '../core/system-usb.js';
+
+// a failed step's programmer by the plan's (its own name when the step said none, #6651)
+const PROGRAMMERS = { jtag: 'the board\'s JTAG programmer', avrdude: 'arduino-cli upload', circuitpy: 'a copy to CIRCUITPY' };
 
 const running = new Map();   // project -> job id
 
@@ -33,14 +38,16 @@ export async function programPlan(name, { node = '*', chosen = {} } = {}) {
   return { sys, devices, steps: programSteps(plan, matchBoards(sys.model, devices), devices, { node, chosen }) };
 }
 
-// an FPGA node's bitstream over JTAG, on its board
-async function programFpga(j, name, n, s) {
+// an FPGA node's bitstream over JTAG, on its board (`r`: its outcome, its programmer's name set before it runs, #6651)
+async function programFpga(j, name, n, s, r) {
   const { programJob, resolveOptions } = await import('./programmer.js');
   const board = nodeBoard(n);
   const tool = resolveOptions({}, await loadConfig(), n.board).tool;
+  r.programmer = tool;
   const pick = toolBoard(tool, s.device);
   if (!pick) j.log(`NOTE: ${n.id}: ${tool} cannot pick a board by its serial number: it programs the first ${board.name} it finds.`);
   await programJob(j, { board: n.board, bitfile: P.safeJoin(P.projectDir(name), s.image), expectDevice: board.device, ...(pick || {}) });
+  return tool;
 }
 
 // an Arduino's .hex by arduino-cli upload (avrdude) on its board's serial port, verified
@@ -51,9 +58,11 @@ async function uploadMcu(j, name, n, s) {
   const args = ['upload', '--fqbn', AVR_FQBN[n.board], '--port', s.device.port, '--input-file', P.safeJoin(P.projectDir(name), s.image), '--verify'];
   const text = [];
   const quiet = { get cancelled() { return j.cancelled; }, procs: j.procs, log: () => {} };
-  const code = await runCommand(quiet, tool.path, args, { echo: false, onLine: l => text.push(l) });
+  // (what it says in the log as it says it, #6651: avrdude's verify, or why it failed)
+  const code = await runCommand(quiet, tool.path, args, { echo: false, onLine: l => { text.push(l); if (l.trim()) j.log(l.replace(/^(ERROR|WARNING)\b/, '$1 (arduino-cli)')); } });
   j.checkCancelled();
   if (code !== 0) throw new Error(`arduino-cli upload failed (exit code ${code}): ${text.filter(l => l.trim()).slice(-3).join(' ').slice(0, 300) || 'no message'}`);
+  return 'arduino-cli upload';
 }
 
 // a CircuitPython node's program as code.py, and its folder's other .py files, onto the Pico's CIRCUITPY drive (#5697)
@@ -68,12 +77,18 @@ async function copyCircuitpy(j, name, n, s) {
   for (const f of others) files.push({ name: relInNode(f, n.id), data: await P.readFileBytes(name, f) });
   const wrote = copyToDrive(drives[0], { program: { data: await P.readFileBytes(name, s.image) }, files });
   j.log(`System node ${s.id}: ${wrote.join(', ')} written on ${drives[0]}: CircuitPython runs code.py again.`);
+  return 'a copy to CIRCUITPY';
 }
+
+// the job `j` whose lines are also kept in `said` (a node's programmer's, #6651: what it said, in Program All's result)
+const teed = (j, said) => new Proxy(j, { get: (t, k) => (k === 'log' ? (l, ...a) => { said.push(l); return t.log(l, ...a); } : typeof t[k] === 'function' ? t[k].bind(t) : t[k]) });
 
 /**
  * A job programming the System of the project `name`: every node (`node` '*', Program All) or the node `node`, on its
- * board (`chosen`: the boards picked by hand). Its result: { programmed: [ids], failed: [ids], refused: [ids] }; the
- * job fails when a node failed or was refused.
+ * board (`chosen`: the boards picked by hand), each in turn, then the summary (a line a node). Its result: { programmed:
+ * [ids], failed: [ids], refused: [ids], nodes: [{ id, status ('programmed' | 'failed' | 'refused'), image, programmer,
+ * board, said (what its programmer printed), error }] (#6651) }; the job fails when a node failed or was refused, its
+ * result kept.
  */
 export async function startSystemProgram(name, { node = '*', chosen = {} } = {}) {
   const { sys, steps } = await programPlan(name, { node, chosen });
@@ -82,27 +97,34 @@ export async function startSystemProgram(name, { node = '*', chosen = {} } = {})
   const job = createJob('program', async j => {
     j.log('Program plan (the FPGA nodes first, then the microcontrollers):');
     for (const s of steps) j.log(`  ${stepLine(s)}`);
-    const programmed = [], failed = [], refused = [];
+    const programmed = [], failed = [], refused = [], nodes = [];
     for (const s of steps) {
-      if (s.refused) { refused.push(s.id); j.log(`ERROR: System node ${s.id}: not programmed: ${s.refused}`); continue; }
+      // (each node's outcome, its board and what its programmer said, #6651: the summary's, the result's `nodes`)
+      const r = { id: s.id, status: null, image: s.image ?? null, programmer: null, board: s.device ? deviceText(s.device) : null, said: [], error: null };
+      nodes.push(r);
+      if (s.refused) { refused.push(s.id); Object.assign(r, { status: 'refused', error: s.refused }); j.log(`ERROR: System node ${s.id}: not programmed: ${s.refused}`); continue; }
       if (s.warning) j.log(`WARNING: System node ${s.id}: ${s.warning}`);
       const n = sys.model.nodes.find(x => x.id === s.id);
       j.log(`System node ${s.id}: programming ${s.image}.`);
       try {
-        if (s.kind === 'fpga') await programFpga(j, name, n, s);
-        else if (s.programmer === 'circuitpy') await copyCircuitpy(j, name, n, s);
-        else await uploadMcu(j, name, n, s);
+        const t = teed(j, r.said);
+        r.programmer = s.kind === 'fpga' ? await programFpga(t, name, n, s, r) : s.programmer === 'circuitpy' ? await copyCircuitpy(t, name, n, s) : await uploadMcu(t, name, n, s);
         programmed.push(s.id);
+        r.status = 'programmed';
         j.log(`System node ${s.id}: programmed.`);
       } catch (e) {
         if (e?.name === 'JobCancelled') throw e;
         failed.push(s.id);
+        Object.assign(r, { status: 'failed', error: e.message, programmer: r.programmer ?? PROGRAMMERS[s.programmer] ?? s.programmer });
         j.log(`ERROR: System node ${s.id}: ${e.message}`);
       }
     }
+    for (const l of summaryLines(nodes)) j.log(l);
     j.log(`Program: ${programmed.length} node(s) programmed${programmed.length ? ` (${programmed.join(', ')})` : ''}, ${failed.length} failed${failed.length ? ` (${failed.join(', ')})` : ''}, ${refused.length} not programmed${refused.length ? ` (${refused.join(', ')})` : ''}.`);
-    if (failed.length || refused.length) throw new Error(`the System node(s) ${[...failed, ...refused].join(', ')} not programmed`);
-    return { programmed, failed, refused };
+    const result = { programmed, failed, refused, nodes };
+    // (a node not programmed: the job fails, its result kept, #6651: what each programmer said)
+    if (failed.length || refused.length) throw Object.assign(new Error(`the System node(s) ${[...failed, ...refused].join(', ')} not programmed`), { result });
+    return result;
   }, { meta: { project: name, node } });
   running.set(name.toLowerCase(), job.id);
   return job;

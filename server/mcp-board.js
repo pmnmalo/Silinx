@@ -21,7 +21,8 @@ async function programNodes(name, { node, connected, tool, position, force }, si
   const warnings = lines.filter(l => /^WARNING: /.test(l)).map(l => l.slice(9)), errors = lines.filter(l => /^ERROR: /.test(l)).map(l => l.slice(7));
   const head = ok ? `Programmed ${node === '*' ? 'the System' : `the System node ${node}`}: ${lines.filter(l => /^Program: /.test(l)).pop()?.slice(9) || ''}` : `Programming failed: ${redact(job.error || 'see the log')}`;
   return { text: [head, ...warnings.map(w => `WARNING: ${w}`), '', ...lines.slice(-40)].join('\n'), isError: !ok,
-    data: { project: name, node, ok, programmed: r.programmed || [], errors, warnings, log: lines },
+    // (each node's outcome, its board and what its programmer said, #6651: Program All's summary)
+    data: { project: name, node, ok, programmed: r.programmed || [], nodes: (r.nodes || []).map(x => ({ ...x, said: x.said.map(redact), error: x.error && redact(x.error) })), errors, warnings, log: lines },
     untrusted: 'the programmers\' log, which quotes the project\'s file names' };
 }
 
@@ -62,7 +63,7 @@ async function runPsProgram(name, { node, tool, position, connected }, signal) {
 export const BOARD_TOOLS = [
   {
     name: 'program_board', title: 'Program the board',
-    description: 'Program the project\'s board (Configure Target Device) with the file run_process bitstream made: a .bit into the FPGA\'s SRAM (Spartan-3E / 6, 7-series, the ULX3S\'s ECP5), a Gowin\'s .fs into its SRAM, an iCE40\'s .bin into the board\'s SPI flash, by its programmer (openFPGALoader, djtgcfg, adepttool, xc3sprog, iMPACT: tool). Another device\'s file is refused unless force. node: a System\'s, each on its board by USB id (Program All / Program Node), an FPGA over JTAG, an Arduino by arduino-cli upload. A trusted project only. Returns the log.',
+    description: 'Program the project\'s board (Configure Target Device) with the file run_process bitstream made: a .bit into the FPGA\'s SRAM (Spartan-3E / 6, 7-series, the ULX3S\'s ECP5), a Gowin\'s .fs into its SRAM, an iCE40\'s .bin into the board\'s SPI flash, by its programmer (openFPGALoader, djtgcfg, adepttool, xc3sprog, iMPACT: tool). Another device\'s file is refused unless force. node: a System\'s, each on its board by USB id (Program All / Program Node), an FPGA over JTAG, an Arduino by arduino-cli upload; each node\'s outcome, its board and what its programmer said (data.nodes). A trusted project only. Returns the log.',
     inputSchema: { type: 'object', properties: {
       project: PROJECT,
       tool: { type: 'string', enum: TOOLS, description: 'The programmer (default: the board\'s, else Toolchain Settings\').' },

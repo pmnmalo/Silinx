@@ -15,7 +15,7 @@ import { procState } from './state-proc.js';
 import { filesState } from './state-files.js';
 import { dialog, h } from './ui.js';
 import { deviceText } from '/core/system-usb.js';
-import { programRefusal } from '/core/system-program.js';
+import { programRefusal, summaryLines } from '/core/system-program.js';
 import { systemBuildPlan } from '/core/system-plan.js';
 import { shownSystem } from './design-system.js';
 import { hasWebSerial, programOverWebSerial } from './system-serial-program.js';
@@ -46,11 +46,17 @@ async function overWebSerial(name, ids, images, refused = {}) {
   const R = startRun({ process: name, source: 'impl' });
   try {
     const done = [], failed = [], log = (l, c) => R.log(l, c ?? cls(l));
+    // (each node's outcome, the summary's, #6651: core/system-program.js summaryLines)
+    const nodes = Object.entries(refused).map(([id, error]) => ({ id, status: 'refused', error }));
     for (const [id, why] of Object.entries(refused)) log(`ERROR: System node ${id}: not programmed: ${why}`);
     for (const id of ids) {
-      const node = sys?.nodes.find(n => n.id === id);
-      if (node && await programOverWebSerial({ project: S.project.name, node, image: images[id], log })) done.push(id); else failed.push(id);
+      const node = sys?.nodes.find(n => n.id === id), r = { id, status: 'failed', image: images[id], programmer: 'Web Serial (its bootloader)', board: null, error: 'no such node' };
+      nodes.push(r);
+      // (its error, as it said it)
+      const said = (l, c) => { const m = new RegExp(`^ERROR: System node ${id}: (.*)$`).exec(l); if (m) r.error = m[1]; log(l, c); };
+      if (node && await programOverWebSerial({ project: S.project.name, node, image: images[id], log: said })) { done.push(id); r.status = 'programmed'; } else failed.push(id);
     }
+    for (const l of summaryLines(nodes)) log(l);
     const no = [...failed, ...Object.keys(refused)];
     log(`Program: ${done.length} node(s) programmed${done.length ? ` (${done.join(', ')})` : ''}, ${failed.length} failed${failed.length ? ` (${failed.join(', ')})` : ''}, ${Object.keys(refused).length} not programmed${Object.keys(refused).length ? ` (${Object.keys(refused).join(', ')})` : ''}.`);
     if (!no.length) { R.log(`\nProcess "${name}" completed successfully`, 'ok'); return true; }
