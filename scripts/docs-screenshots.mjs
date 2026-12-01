@@ -291,10 +291,20 @@ export const SHOTS = [
     },
   },
   {
-    name: 'system-editor',
-    about: 'A System project\'s bench in the Circuit editor: the uart-fpga-pico example, a Basys2 and a Raspberry Pi Pico cabled by a UART',
+    name: 'system-bench',
+    about: 'A System project\'s bench in its component view: the uart-avr example, an Arduino Uno and a Basys2 cabled by a UART, the FPGA board\'s Properties',
     async run(page, env) {
-      await system(page, env, 'uart-fpga-pico');
+      await system(page, env, 'uart-avr');
+      await benchShown(page, { part: 'fpga' });
+    },
+  },
+  {
+    name: 'system-cable',
+    about: 'A System project\'s bench in parts and wires: the uart-avr example\'s UART cable selected, its wiring pin by pin in its Properties',
+    async run(page, env) {
+      await system(page, env, 'uart-avr');
+      await page.click(`${BENCH_ED} .circ-comp-btn`);
+      await benchShown(page, { cable: 'serial' });
     },
   },
   {
@@ -566,6 +576,17 @@ async function system(page, env, name) {
   await page.eval(async () => { const { systemFileOf } = await import('/core/system-doc.js'); (await import('/js/app.js')).openFile(systemFileOf(window.SilinxApp.S.fileTree)); });
   await page.waitFor((ed) => document.querySelector(ed), [BENCH_ED], { what: 'the bench', timeout: 30000 });
   await panels(page, { console: false });
+  await sleep(800);
+}
+/** The open bench with its Parts panel folded, the part labelled `part` (a node) or the cable `cable` selected, fitted. */
+async function benchShown(page, { part, cable }) {
+  await page.eval((ed) => document.querySelector(`${ed} .circ-parts-side .asm-fold`)?.click(), BENCH_ED);
+  await page.eval(([p, c]) => {
+    const ed = window.Silinx.active.circuitEditor, m = ed.getModel();
+    ed.select(c ? { kind: 'cable', id: c } : { kind: 'part', id: m.parts.find((x) => x.label === p)?.id });
+    ed.fit();
+  }, [part, cable]);
+  await page.waitFor((ed) => document.querySelector(`${ed} .circ-selection`)?.textContent.trim(), [BENCH_ED], { what: 'its Properties' });
   await sleep(800);
 }
 /** The page seen as the browser's zoom `z` shows it (0.7: 70 %), the picture still SIZE: what a System's boards need. */
