@@ -17,6 +17,7 @@ import { circuitXstNames, isCircuitXstWarning, circuitXstNote } from '../core/ci
 import { leaveOutCircuitWarnings, circuitsOf } from '../server/ise.js';
 import { createJob, runCommand } from '../server/jobs.js';
 import { micro80S3eWarnings } from './ise-micro80-warnings.mjs';
+import { lockS3eProjectFlowWarnings } from './ise-lock-warnings.mjs';
 import { msiBench, circuitBench } from './circuit-helpers.mjs';
 
 const LANGS = ['vhdl', 'verilog'];
@@ -130,4 +131,19 @@ test('#4020 the ISE run\'s log: the circuit\'s chips\' warnings left out and cou
     assert.deepEqual(plain.job.lines, lines);
     assert.deepEqual(plain.leftOut, []);
   } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+});
+
+// (#6622) the lock example's warnings in ISE's project flow, which the nightly expects there: its sync circuit's 74175
+// instanced on the line they name with those outputs open, and Silinx's ISE flow leaves out every one (so ISE's build of
+// lock-fpga by Silinx expects no warning, test/ise/examples.test.js)
+test('#6622 lock-fpga\'s Xst:753 in ISE\'s project flow: its circuit chip\'s open outputs on the line named, each left out by Silinx\'s flow', () => {
+  const text = fs.readFileSync(path.join(import.meta.dirname, '../examples/lock-fpga/src/sync.vhd'), 'utf8');
+  const line = text.split('\n').findIndex(l => /^ {2}d_U1 : entity work\.sync_sn74ls175 port map/.test(l)) + 1;
+  const warnings = lockS3eProjectFlowWarnings('/work/src', line);
+  assert.deepEqual(warnings, lockS3eProjectFlowWarnings('/work/src'), `the chip's instance moved to line ${line}`);
+  const inst = text.split('\n')[line - 1];
+  for (const port of ['q1_n', 'q2_n', 'q3_n', 'q4_n']) assert.match(inst, new RegExp(`\\b${port} => open\\b`), port);
+  assert.equal((inst.match(/=> open\b/g) || []).length, 4, 'no other open output');
+  const circuits = [circuitXstNames(text)];
+  for (const l of warnings) assert.equal(isCircuitXstWarning(l, circuits), true, l);
 });
