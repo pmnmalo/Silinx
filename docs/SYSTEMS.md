@@ -1361,6 +1361,13 @@ The Board Emulator gets a **system** mode.
   are its program's (its firmware `.py`'s) lines, the editor's gutter on an ESP32's `.py`; one on a line with no code
   never stops, Run to Cursor's line is its own. A `while` loop's header stops at its first check only. A Pico's MicroPython
   (its real firmware, on rp2040js) has no settrace: not yet.
+- **Emulate's Pause** (#6627, #6541's phase 4d, `web/js/system-emu-debug.js`, the panels `web/js/system-debug-view.js`
+  shared with Simulate's view): the System Emulator's Pause stops its boards and its first processor with a source to
+  debug where it runs (a window of 1 ms at most: it stops before its next instruction or line), says the stop and its
+  call stack in the console and shows its **Debugger** in the side panel (its registers, its call stack, its memory or
+  its variables) with its steps (Step Into, Step Over, Step Out, Run to Cursor), each run in real time until it stops
+  again; **Run** goes on. An Emulate run keeps no calls while it runs (at full speed): its call stack is what was called
+  since its Pause (an ESP32's whole, from its frames). The MCP: `simulate` with `controls` takes `pause` and `debug` too.
 
 **Its core** (#5212, `core/system-emu.js`): each FPGA node's board is the Board Emulator's (`boardWiring`: its module's
 ports on its board's pins, the node's `pins`), each node its own engine in the scheduler. Its switches and buttons are

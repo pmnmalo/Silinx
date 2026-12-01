@@ -193,6 +193,12 @@ test('#6609 the MCP\'s simulate: its steps after a breakpoint, each stop and its
   assert.deepEqual([bad.isError, bad.content[0].text], [true, 'simulate: debug: \'sideways\' is none of continue, into, over, out, cursor:N (N a line)']);
   const far = await call('simulate', { project: 'dbg', time_ns: 1e5, pause: true, debug: ['cursor:99'] });
   assert.deepEqual([far.isError, far.content[0].text], [true, 'simulate: debug: uno/blink.asm: no instruction at line 99 or after it']);
+  // (an Emulate run, with controls, #6627: paused at its end, a step; its call stack from its Pause, the start-up's calls
+  // all kept by the MCP's run)
+  const emu = await call('simulate', { project: 'dbg', time_ns: 1e5, controls: [], pause: true, debug: ['into'] });
+  assert.equal(emu.isError, false, emu.content[0].text);
+  assert.equal(emu.content[0].text.split('\n').filter(l => /^Emulate System: uno stopped at uno\/blink\.asm:\d+, at /.test(l)).length, 2, emu.content[0].text);
+  assert.equal(emu.structuredContent.stops.length, 2);
   const none = await call('simulate', { project: 'dbg', time_ns: 1e5, debug: ['into'] });
   assert.deepEqual(none.structuredContent.warnings, ['WARNING: Simulate System: debug: no processor stopped, the steps from \'into\' on not taken']);
 });

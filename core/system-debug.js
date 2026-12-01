@@ -76,7 +76,8 @@ export class ProgramDebug {
     if (kind === 'cursor' && !to) return { error: `${f ?? 'its program'}: no instruction at line ${line} or after it` };
     this.halted = false;
     this.skip = true;
-    if (kind === 'continue') { this.mode = null; return null; }
+    // (a run whose calls are not kept, an Emulate run's, #6627: its call stack from its next Pause on)
+    if (kind === 'continue') { this.mode = null; if (!this.track) this.frames = []; return null; }
     if (kind === 'cursor') { this.mode = { kind, to: to.addr }; return null; }
     if (!['into', 'over', 'out'].includes(kind)) throw new Error(`no step '${kind}'`);
     this.mode = { kind, depth: this.frames.length, ran: false, pc, at: pc == null ? null : this.lineAt(pc) };
@@ -84,7 +85,7 @@ export class ProgramDebug {
   }
 
   /** Stop before its next instruction (Pause, while it runs). */
-  pause() { if (!this.halted) this.mode = { kind: 'pause' }; }
+  pause() { if (!this.halted) { this.mode = { kind: 'pause' }; if (!this.track) this.frames = []; } }
 
   // the routine whose code holds `pc` (the nearest label at or before it), or null
   routineOf(pc) { let r = null; for (const x of this.routines) { if (x.addr > pc) break; r = x; } return r?.name ?? null; }

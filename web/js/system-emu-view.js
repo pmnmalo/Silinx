@@ -6,9 +6,13 @@
 // side panel; a circuit node's circuit as the Circuit editor draws it (#5322: its LEDs lit from the run, a click on a
 // switch or a DIP switch's lever turning it, a button held down while pressed). its toolbar the Board Emulator's controls a System has (#5613: Run / Pause, Step, Power cycle, its rate against real time;
 // its ⋮ menu what it does while hidden); its status line the time, the rate against real time and each FPGA node's model; the
-// nodes' and the decoders' messages in the console (`onMessage`), never in the view (docs/UI-GUIDELINES.md).
+// nodes' and the decoders' messages in the console (`onMessage`), never in the view (docs/UI-GUIDELINES.md). Pause stops
+// its processor where it runs too (#6627, #6541's phase 4d: the first one with a source to debug), its debugger's panels in
+// the side panel (web/js/system-debug-view.js: its registers, its call stack since Pause, its memory or its variables) and
+// its steps offered (Step Into, Step Over, Step Out, Run to Cursor: run in real time until it stops again).
 //
-//   const v = mountSystemEmulator(host, { system, prepare(system) -> { run, inputs } | { error }, onMessage(text, level), models() });
+//   const v = mountSystemEmulator(host, { system, prepare(system) -> { run, inputs } | { error }, onMessage(text, level), models(),
+//     cursor(file) (its editor's cursor's line, #6627) });
 //   v.run(); v.pause(); v.step(); v.restart(); v.rate(f); v.press(node, res, idx, on); v.pin(node, pin, mode); v.state(); v.held(); v.destroy();
 // While it is not seen (another browser tab, another document tab) it is held, as the Board Emulator (#5276:
 // web/js/when-hidden.js, its When hidden setting), and on in real time when seen again, the time held not caught up.
@@ -35,6 +39,7 @@ import { encoderTurn } from '/core/circuit-encoder.js';
 import { partDef, nudged, sensePin } from '/core/circuit-parts.js';
 import { realBoardControl } from './system-serial-ui.js';
 import { headerPins } from './system-emu-pins.js';
+import { mountEmuDebugger } from './system-emu-debug.js';
 
 const MAX_STEP = 50e9;     // the most one run goes ahead (ps): 50 ms
 const STEP_PS = 100e6;     // Step in a System of several FPGA nodes or none: one step of its scheduler (ps), 100 µs
@@ -54,7 +59,7 @@ export function mountSystemEmulator(host, opts) {
   const btn = (label, title, onclick, cls = '') => h('button', { type: 'button', class: `asm-btn ${cls}`, title, onclick }, label);
   // (its toolbar, the Board Emulator's controls that a System has, #5613: Run / Pause, Step, Power cycle, its rate against
   // real time; its menu: what it does while hidden; each FPGA node's model in its status line)
-  const runBtn = btn('▶ Run', 'Run the System at its rate until Pause', () => (running ? pause() : run()), 'sysemu-run');
+  const runBtn = btn('▶ Run', 'Run the System at its rate until Pause', () => (running ? D.pauseHere() : run()), 'sysemu-run');
   const stepBtn = btn('⏭ Step', 'Advance one clock cycle of its FPGA node (a System of several: one step of its scheduler, 100 µs)', () => step(), 'sysemu-step');
   const resetBtn = btn('⟲ Power cycle', 'Power-cycle the boards: restart the System from time 0 (its modules compiled again)', () => restart(), 'sysemu-restart');
   const speedSel = h('select', { class: 'sysemu-speed', title: 'The emulation\'s rate against real time', onchange: e => setFactor(Number(e.target.value)) },
@@ -67,9 +72,12 @@ export function mountSystemEmulator(host, opts) {
   const root = h('div', { class: 'asm-editor sys-emu' });
   const boardsEl = h('div', { class: 'sys-emu-boards' });
   const terms = h('div', { class: 'sys-terms' });
-  const side = h('aside', { class: 'asm-side' }, h('div', { class: 'asm-cap' }, 'Terminals'), terms);
+  // (its processor's debugger, #6627: web/js/system-emu-debug.js; its steps and panels shown while it is stopped)
+  const D = mountEmuDebugger({ btn, say, opts, get: () => ({ ready, report, busy, running, flight }), set: o => ({ report, shown, busy } = { report, shown, busy, ...o }),
+    pause: () => pause(), run: () => run(), paint: () => paint(), boards: () => shown, clock });
+  const side = h('aside', { class: 'asm-side' }, h('div', { class: 'asm-cap' }, 'Terminals'), terms, D.cap, D.el);
   const info = statusLine();
-  root.append(h('div', { class: 'asm-toolbar' }, h('div', { class: 'asm-group' }, runBtn, stepBtn, resetBtn), h('div', { class: 'asm-group' }, 'Rate:', speedSel),
+  root.append(h('div', { class: 'asm-toolbar' }, h('div', { class: 'asm-group' }, runBtn, stepBtn, resetBtn), h('div', { class: 'asm-group' }, ...D.steps), h('div', { class: 'asm-group' }, 'Rate:', speedSel),
     h('div', { class: 'asm-spacer' }), h('div', { class: 'asm-group' }, panelToggle(root, btn('☰ Terminals', 'Show / hide the terminals panel'), { key: PROPS_KEY }), more.el)),
   h('div', { class: 'asm-body' }, h('div', { class: 'asm-main sys-emu-main' }, boardsEl), side), info.el);
   host.replaceChildren(root);
@@ -230,6 +238,8 @@ export function mountSystemEmulator(host, opts) {
     if (destroyed) return;
     report = st.report; shown = st.boards || shown; clock.now = report.now;
     holds.tick(clock.now, { settled: true });
+    // (its processor stopped, a step's end, #6627: paused there, its panels shown)
+    if (st.stopped) { pause(); D.showStop(st.stopped); return; }
     // (paused while it ran, #6254: its time and boards shown, the next Step from there, the pause said at it)
     if (!running) { paint(); if (pausedSay) { pausedSay = false; say(`Emulate System: paused at ${runTimeText(report.now)}.`); } return; }
     const wall = performance.now();
@@ -240,6 +250,8 @@ export function mountSystemEmulator(host, opts) {
   }
   async function run() {
     if (running || !(await prepare())) return;
+    // (on from a stopped processor, #6627)
+    if (D.stopped()) { await ready.resume({ mode: 'continue' }); D.hideStop(); }
     running = true; runBtn.textContent = '⏸ Pause';
     wall0 = performance.now(); sim0 = report.now; rateAt = { wall: wall0, sim: sim0 }; rate = null;
     schedule();
@@ -276,7 +288,7 @@ export function mountSystemEmulator(host, opts) {
   async function restart() {
     const was = running;
     // (a run in flight on the old worker never answers: not busy with it any more)
-    pause(); holds.flush(); ready?.close(); ready = null; report = null; shown = {}; busy = false; clock.busy = false; boardsEl.replaceChildren(); terms.replaceChildren(); closeReals();
+    pause(); D.hideStop(); holds.flush(); ready?.close(); ready = null; report = null; shown = {}; busy = false; clock.busy = false; boardsEl.replaceChildren(); terms.replaceChildren(); closeReals();
     if (await prepare() && was && !destroyed) run();
   }
   // (running once ready, as the Board Emulator: a button let go is held until the design saw a real press, and paused it
@@ -285,6 +297,8 @@ export function mountSystemEmulator(host, opts) {
 
   return {
     run, pause, step, restart, rate: f => { speedSel.value = String(f); setFactor(f); },
+    /** Pause with its processor stopped where it runs, its panels shown (#6627); a step of it. */
+    pauseHere: () => D.pauseHere(), stepDebug: mode => D.stepDebug(mode),
     /** A board's switch or button set as its click does (res, idx: its resource and index; on: pressed or on). */
     press(node, res, idx, on) {
       const b = boards.find(x => x.id === node && x.kind === 'fpga'), x = b?.wiring.bits.find(y => y.res.name === res && y.idx === idx);
@@ -293,7 +307,7 @@ export function mountSystemEmulator(host, opts) {
     },
     /** A processor board's header pin driven as its menu does (#5885: float, low, high, press-low, press-high). */
     pin(node, pin, mode) { const p = pinsOf.get(node); if (!p) throw new Error(`no header pins to drive on ${node}`); p.mode(pin, mode); },
-    state: () => (report ? { now: report.now, running, boards: shown, terminals: report.terminals, warnings: report.warnings, errors: report.errors } : null),
+    state: () => (report ? { now: report.now, running, boards: shown, terminals: report.terminals, warnings: report.warnings, errors: report.errors, stopped: D.stopped() } : null),
     /** Held while not seen (#5276). */
     held: () => running && seen.held(),
     destroy() { destroyed = true; running = false; next?.(); seen.destroy(); ready?.close(); closeReals(); host.replaceChildren(); },

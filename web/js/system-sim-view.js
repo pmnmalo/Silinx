@@ -20,7 +20,7 @@ import { usText, byteText } from '/core/system-decode.js';
 import { unsaid } from '/core/system-said.js';
 import { stopText } from '/core/system-breaks.js';
 import { stackText } from '/core/system-debug.js';
-import { nsText } from '/core/system-expect.js';
+import { stepButtons, registerSections, debugSections } from './system-debug-view.js';
 
 const SLICE = 5e9;        // a slice of the run between two frames (ps): 5 ms
 const SHOWN = 200;        // a wire's last bytes shown
@@ -33,15 +33,8 @@ export function mountSystemSim(host, opts) {
   // Simulate Node <id>)
   const ms = () => opts.ms?.() ?? 100, NAME = () => opts.name?.() ?? 'Simulate System';
   const stepBtn = btn(`Run ${ms()} ms`, `Run the System for ${ms()} ms`, () => runFor(ms() * 1e9), 'sys-run-for');
-  // (the stopped processor's steps, #6565, #6609: shown only while one is stopped)
-  const steps = [
-    btn('Step Into', 'To the next line, into a call', () => step('into'), 'sys-step'),
-    btn('Step Over', 'To the next line, a call run through', () => step('over'), 'sys-step-over'),
-    btn('Step Out', 'Until the routine returns', () => step('out'), 'sys-step-out'),
-    btn('Run to Cursor', 'Run to the line of the editor\'s cursor', () => step('cursor'), 'sys-run-cursor'),
-  ];
-  const showSteps = on => steps.forEach(b => { b.hidden = !on; });
-  showSteps(false);
+  // (the stopped processor's steps, #6565, #6609: shown only while one is stopped; web/js/system-debug-view.js)
+  const { buttons: steps, show: showSteps } = stepButtons(btn, mode => step(mode));
   const resetBtn = btn('Restart', 'Restart the System from time 0 (its modules compiled again)', () => restart(), 'sys-restart');
   const wavesBtn = btn('Waves', 'Show the System\'s waves in the waveform viewer', async () => { if (!ready) return; const w = await ready.waves(); opts.openWaves?.(w.design, w.now, opts.system().name); }, 'sys-waves');
   const timeEl = h('span', { class: 'sys-sim-time' }, '');
@@ -152,27 +145,9 @@ export function mountSystemSim(host, opts) {
     showRegisters(report);
     showDebug(report.debug);
   }
-  // the stopped processor's call stack (its routines, innermost first) and its memory's rows (#6609)
-  function showDebug(d) {
-    if (!d?.stack) { dbg.replaceChildren(); return; }
-    const hex2 = b => (b == null ? '--' : b.toString(16).toUpperCase().padStart(2, '0'));
-    dbg.replaceChildren(
-      h('section', { class: 'sys-reg sys-stack', 'data-node': d.node }, h('div', { class: 'sys-reg-cap' }, `Call stack of ${d.node}`),
-        ...d.stack.map(f => h('div', { class: 'sys-frame', 'data-no-i18n': true }, h('b', {}, f.routine ?? `0x${f.pc.toString(16)}`), f.file ? ` ${f.file}:${f.line}` : ''))),
-      // (a MicroPython program's: its globals, as Python prints them, #6619; a processor's: its memory)
-      d.vars ? h('section', { class: 'sys-reg sys-vars', 'data-node': d.node }, h('div', { class: 'sys-reg-cap' }, `Variables of ${d.node}`),
-        ...d.vars.map(v => h('div', { class: 'sys-var', 'data-no-i18n': true, 'data-var': v.name }, h('b', {}, v.name), ` = ${v.value}`)))
-        : h('section', { class: 'sys-reg sys-mem', 'data-node': d.node }, h('div', { class: 'sys-reg-cap' }, `Memory of ${d.node}`),
-          ...(d.memory ?? []).map(r => h('div', { class: 'sys-mem-row', 'data-no-i18n': true, 'data-addr': r.addr },
-            h('b', {}, `0x${r.addr.toString(16).toUpperCase().padStart(4, '0')}`), ` ${r.bytes.map(hex2).join(' ')}`, r.labels.length ? h('span', { class: 'sys-mem-labels' }, ` ${r.labels.map(l => `${l.name}+${l.at}`).join(' ')}`) : ''))));
-  }
-  // each processor's registers as the run stopped, a register's value in hexadecimal (#6558)
-  function showRegisters(rep) {
-    const hex = (k, v) => `0x${v.toString(16).toUpperCase().padStart(v > 0xffff ? 6 : /^(W|SP|PC|SR$)/.test(k) ? 4 : 2, '0')}`;
-    regs.replaceChildren(...Object.entries(rep.registers || {}).map(([id, r]) => h('section', { class: 'sys-reg', 'data-node': id },
-      h('div', { class: 'sys-reg-cap' }, `Registers of ${id} at ${nsText(rep.now / 1e3)}`),
-      h('div', { class: 'sys-reg-grid' }, ...Object.entries(r).map(([k, v]) => h('span', { class: 'sys-reg-v', 'data-reg': k, 'data-no-i18n': true }, h('b', {}, k), ` ${hex(k, v)}`))))));
-  }
+  // the stopped processor's call stack and memory, or its variables (#6609, #6619); each processor's registers (#6558)
+  const showDebug = d => dbg.replaceChildren(...debugSections(d));
+  const showRegisters = rep => regs.replaceChildren(...registerSections(rep));
   function pause() { if (timer) timer = null; }
   async function restart() { pause(); ready?.close(); ready = null; report = null; terms.replaceChildren(); wires.replaceChildren(); regs.replaceChildren(); dbg.replaceChildren(); stopped = null; showSteps(false); setTime(''); runBtn.textContent = '▶ Run'; await prepare(); }
 
