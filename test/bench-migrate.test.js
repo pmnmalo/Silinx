@@ -72,8 +72,8 @@ test('#6477 an FPGA node\'s interfaces on its board\'s pins: each port on a conn
 
 test('#6477 refused and kept: a board with no bench part, a bench elsewhere, a circuit of no board, a document that cannot be read; nothing to do with no document', () => {
   const doc = (nodes) => ({ 'a.sys.json': JSON.stringify({ format: 'silinx-system', version: 2, name: 'a', nodes, links: [] }) });
-  assert.deepEqual(migrateToBench(['a.sys.json'], doc([{ id: 'f', kind: 'fpga', board: 'de10-lite', module: 'top', interfaces: [] }])),
-    { error: 'a.sys.json: f: its board de10-lite has no part to place on the bench: kept as it is' });
+  assert.deepEqual(migrateToBench(['a.sys.json'], doc([{ id: 'f', kind: 'fpga', board: 'gatemate-evb-vga', module: 'top', interfaces: [] }])),
+    { error: 'a.sys.json: f: its board gatemate-evb-vga has no part to place on the bench: kept as it is' });
   assert.deepEqual(migrateToBench(['a.sys.json'], { 'a.sys.json': 'nope' }).error.startsWith('a.sys.json: not a System document'), true);
   // (a bench elsewhere, src/bench.circ.json: its System not found there once written, kept as it is)
   const at = { ...doc([{ id: 'uno', kind: 'mcu', board: 'arduino-uno', interfaces: [] }, { id: 'bench', kind: 'circuit', circuit: 'src/bench.circ.json', interfaces: [] }]),

@@ -11,9 +11,9 @@ before(async () => { env = await setupUi(); });
 after(async () => { await env?.teardown?.(); });
 const E = () => env;
 const BLINK = 'library ieee;\nuse ieee.std_logic_1164.all;\nentity blink is port (sw : in std_logic; led : out std_logic); end blink;\narchitecture r of blink is begin led <= sw; end r;\n';
-const SYS = JSON.stringify({ format: 'silinx-system', version: 2, name: 'lab', nodes: [{ id: 'fpga', kind: 'fpga', module: 'blink', board: 'de10-lite', interfaces: [], x: 0, y: 0 }], links: [] }, null, 2);
-const LINE = 'WARNING: lab.sys.json: opened as a text file, not migrated onto a bench: fpga: its board de10-lite has no part to place on the bench';
-const PT = 'WARNING: lab.sys.json: aberto como ficheiro de texto, não migrado para uma bancada: fpga: a sua placa de10-lite não tem peça para pôr na bancada';
+const SYS = JSON.stringify({ format: 'silinx-system', version: 2, name: 'lab', nodes: [{ id: 'fpga', kind: 'fpga', module: 'blink', board: 'gatemate-evb-vga', interfaces: [], x: 0, y: 0 }], links: [] }, null, 2);
+const LINE = 'WARNING: lab.sys.json: opened as a text file, not migrated onto a bench: fpga: its board gatemate-evb-vga has no part to place on the bench';
+const PT = 'WARNING: lab.sys.json: aberto como ficheiro de texto, não migrado para uma bancada: fpga: a sua placa gatemate-evb-vga não tem peça para pôr na bancada';
 const lines = (page) => page.eval(() => [...document.querySelectorAll('#console-log .ln')].map((l) => l.textContent.trim()).filter((l) => /^(WARNING|AVISO|ERROR|ERRO)/.test(l)));
 
 uiTest('#6678 a System document its migration refused: its Design row opens it as a text file, the console says why; Portuguese', E, async (page) => {

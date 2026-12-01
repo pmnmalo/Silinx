@@ -47,8 +47,8 @@ const NUMERIC_FNS = /^(?:Math\.\w+|Number|parseInt|parseFloat|mm|r1|snap|textW|D
 // put through text, #3728; the ULX3S's, Tang Nano 9K's and Papilio One's headers, pins, holes, breadboards and wings, #3745;
 // the Zybo Z7's and the Arty Z7's names on black, Pmods on the bottom edge, audio jacks and RGB LEDs, #4684; the modules
 // on a board's Pmods, #5641; the STEP-MXO2's rows and the MachXO3LF Starter Kit's strips, #6184; the GateMate Evaluation Board's headers, jumpers,
-// silkscreen's boxes and lines, footprints and its drawing's parts, #6748; the Arty S7's and the EDGE Spartan 6's names, sockets, jumpers, LEDs, switches and buttons' bases, #6750)
-const BOARD = 'text|ic|microUsb|hdmiTop|audio|pmodTop|pmod12Top|dsub|dsubLeft|header6|header12|tact|modules|holes|wire|pmodSide|unit|expTop|pins|header40|header|pins2|headerRow|pinNames|holeRows|breadboard|topBreadboard|bottomBreadboard|wing|tag|pmodBottom|jack|rgbAt|pmodBlockArt|strip|row|dark|silk|smd|smdLed|sockets|jumper|jumper3|tactBase|slide|column|pins01|silkBox|usb|lines|sma|jc|leftArt|rightArt';
+// silkscreen's boxes and lines, footprints and its drawing's parts, #6748; the Arty S7's and the EDGE Spartan 6's names, sockets, jumpers, LEDs, switches and buttons' bases, #6750; the Terasic boards' holes, silkscreen, headers, displays, connectors and keys, #6755)
+const BOARD = 'text|ic|microUsb|hdmiTop|audio|pmodTop|pmod12Top|dsub|dsubLeft|header6|header12|tact|modules|holes|wire|pmodSide|unit|expTop|pins|header40|header|pins2|headerRow|pinNames|holeRows|breadboard|topBreadboard|bottomBreadboard|wing|tag|pmodBottom|jack|rgbAt|pmodBlockArt|strip|row|dark|silk|smd|smdLed|sockets|jumper|jumper3|tactBase|slide|column|pins01|silkBox|usb|lines|sma|jc|leftArt|rightArt|mount|hdr|rings|seg7|usbB|tsw|pads|box|diode';
 const SAFE = [
   // escaped: esc(…) around the whole expression, or every item of a list escaped
   [/^esc\(.*\)$/s, 'esc'],

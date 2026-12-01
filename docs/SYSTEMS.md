@@ -907,7 +907,9 @@ Tang Nano 9K (#6617: the boards alone, their breadboard kits the emulator's, the
 connectors, 1.27 mm apart, drawn, not pins), the Arty S7 (#6750: its JA..JD along its top edge, its shield headers drawn,
 not pins) and the EDGE Spartan 6 (its expansion header J5 upright on its right edge: its 5V, 3V3, GND and GPIO0..15,
 `EDGE_J5`), their + VGA boards (#6753: their base board's drawing with their VGA module, the PmodVGA or a
-VGA board, over the header pins it covers, those not the part's: `VGA_OVER`), each as large as the board and with its real pins, drawn as
+VGA board, over the header pins it covers, those not the part's: `VGA_OVER`), the Terasic DE10-Lite, DE0-CV and DE0-Nano (#6755: their 2 x 20 GPIO headers' pins, JP1_1…,
+each with its FPGA pin, their 5V, 3V3 and GND; the DE10-Lite's Arduino header's D0…D13, SCL, SDA and RESET; the
+DE0-Nano's 2 x 13 JP3, its analog inputs drawn, not pins), each as large as the board and with its real pins, drawn as
 the emulators draw it (#5366: the Board Emulator's Basys2, Nexys2, Zybo Z7, Basys 3, Nexys A7, Arty Z7, Nexys3, Atlys, the Spartan-3 boards', the GateMate Evaluation Board, the Arty S7 and the EDGE Spartan 6, their LEDs, switches, buttons and digits where it
 puts them; the System Emulator's Uno, Nano and DevKitC; `BOARD_ART` gives each drawing's size, pitch and pin 1, the part's body
 on the grid; the Pmods 0.9 inch apart, the Uno's headers where the real ones are). An

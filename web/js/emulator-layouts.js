@@ -7,6 +7,9 @@ import { basys2Layout } from './emulator-basys2.js';
 import { basys3Layout } from './emulator-basys3.js';
 import { cmodS6Layout } from './emulator-cmod-s6.js';
 import { edgeSpartan6Layout } from './emulator-edge-spartan6.js';
+import { de0CvLayout } from './emulator-de0-cv.js';
+import { de0NanoLayout } from './emulator-de0-nano.js';
+import { de10LiteLayout } from './emulator-de10-lite.js';
 import { elbertV2Layout } from './emulator-elbert-v2.js';
 import { gatemateEvbLayout } from './emulator-gatemate-evb.js';
 import { icebreakerLayout } from './emulator-icebreaker.js';
@@ -32,4 +35,5 @@ export const BOARD_LAYOUTS = { basys2: basys2Layout, nexys2: nexys2Layout, 's3e-
   'step-mxo2': stepMxo2Layout, 'step-mxo2-vga': stepMxo2Layout, 'machxo3-sk': machxo3SkLayout, 'machxo3-sk-vga': machxo3SkLayout,
   'papilio-one': papilioOneLayout, 'elbert-v2': elbertV2Layout, 'zybo-z7': zyboZ7Layout, 'arty-z7': artyZ7Layout,
   'gatemate-evb': gatemateEvbLayout,
-  'arty-s7': artyS7Layout, 'edge-spartan6': edgeSpartan6Layout };
+  'arty-s7': artyS7Layout, 'edge-spartan6': edgeSpartan6Layout,
+  'de10-lite': de10LiteLayout, 'de0-cv': de0CvLayout, 'de0-nano': de0NanoLayout };

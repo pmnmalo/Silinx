@@ -68,6 +68,13 @@ export const BOARD_ART = {
   // 131 x 100 mm: a pitch 18)
   'arty-s7': { w: 860, h: 692, pitch: 20, pin1: [108, 77] },
   'edge-spartan6': { w: 928, h: 710, pitch: 18, pin1: [872, 372] },
+  // (#6755, the Terasic boards, their 2 x 20 GPIO headers 0.1 inch apart: the DE10-Lite 97.5 x 80 mm a 9 pixels, its pin 1
+  // JP1's 1, the left of its top edge's inner row; the DE0-CV 121 x 94 mm a 7.5, its GPIO 0's (JP1) 1, the top of its left
+  // column, GPIO 1 (JP2) 0.8 inch right of it; the DE0-Nano 75.2 x 49 mm a 12, its JP1's 1, the left of its top edge's
+  // inner row)
+  'de10-lite': { w: 878, h: 720, pitch: 22.86, pin1: [190, 64] },
+  'de0-cv': { w: 908, h: 705, pitch: 19.05, pin1: [718, 210] },
+  'de0-nano': { w: 902, h: 588, pitch: 30.48, pin1: [196, 56] },
 };
 // a board's body on the grid: its drawing's, from its pin 1
 const r2 = (v) => Math.round(v * 100) / 100 || 0;   // (no -0: a board whose pin 1 is its corner, #6610)
@@ -310,6 +317,29 @@ const ULX3S_ROW = (n) => n + (n < 7 ? 0 : 2);
 // (the MachXO3LF Starter Kit's strips: pin n at its right end's column less (n - 1) / 2, the odd pins on its upper row; J8
 // two rows under J6)
 const MACHXO3_PIN = (n) => [-Math.floor((n - 1) / 2), (n - 1) % 2];
+// the Terasic boards (#6755): their headers' pins from their user manuals' figures, each named by its header and its
+// number there (JP1_1…), its FPGA pin (core/boards-intel.js) or a supply
+const resPins = (id, res) => BOARDS.find((b) => b.id === id).resources.find((r) => r.name === res).pins;
+/** A Terasic 2 x 20 GPIO header's pins 1–40 (its 36 signals `sig` in order): 5V at 11, 3V3 at 29, GND at 12 and 30. */
+export const terasicGpio40 = (sig) => { const s = [...sig]; return Array.from({ length: 40 }, (_, i) => ({ 10: '5V', 11: 'GND', 28: '3V3', 29: 'GND' })[i] ?? s.shift()); };
+/** The DE10-Lite's Arduino Uno R3 header (its manual's Figure 3-19), as the Uno's (`uno()` above), from JP1's pin 1: its
+ *  digital row 0.2 inch under JP1 (SCL, SDA: its Arduino_IO15, IO14; D13…D0), its power and analog row 1.9 inch under it;
+ *  its AREF (not connected), NC and analog inputs (the MAX 10's ADC, not its I/O) drawn, not pins. */
+export const DE10_ARDUINO = { top: ['SCL', 'SDA', null, 'GND', 'D13', 'D12', 'D11', 'D10', 'D9', 'D8', null, 'D7', 'D6', 'D5', 'D4', 'D3', 'D2', 'D1', 'D0'],
+  bottom: [null, null, null, null, null, '3V3', 'RESET', '3V3', '5V', 'GND', 'GND', '5V'], dx: 1, dy: 2, rows: 19 };
+function de10Arduino() {
+  const io = resPins('de10-lite', 'arduino_io'), loc = (s) => (s === 'SCL' ? io[15] : s === 'SDA' ? io[14] : s === 'RESET' ? resPins('de10-lite', 'arduino_reset_n')[0] : /^D\d+$/.test(s) ? io[+s.slice(1)] : s);
+  const A = DE10_ARDUINO;
+  return [...A.top.map((s, i) => s && [s, A.dx + i, A.dy, loc(s)]), ...A.bottom.map((s, i) => s && [s, A.dx + i, A.dy + A.rows, loc(s)])].filter(Boolean);
+}
+/** The DE0-Nano's 2 x 13 header JP3 (its manual's Figure 3-9), pins 1–26: its GPIO_2_IN0..2, GPIO_20..212, its analog
+ *  inputs (the ADC's, not the FPGA's: '' drawn, not pins), 3V3 at 1, GND at 26. */
+const de0NanoJp3 = () => { const ins = resPins('de0-nano', 'gpio_2_in'), io = resPins('de0-nano', 'gpio_2');
+  return ['3V3', ins[0], ins[1], ins[2], ...io, '', '', '', '', '', '', '', '', 'GND']; };
+const de0NanoGpio = (k) => { const ins = resPins('de0-nano', `gpio_${k}_in`), io = resPins('de0-nano', `gpio_${k}`); return [ins[0], io[0], ins[1], ...io.slice(1)]; };
+// a header's pins as kitBoard's list: pin n (1…) at xy(n), its FPGA pin or supply; '' none (drawn)
+const header = (J, locs, xy) => locs.map((loc, i) => loc && [`${J}_${i + 1}`, ...xy(i + 1), loc]).filter(Boolean);
+const odd = (n) => n % 2, col = (n) => Math.floor((n - 1) / 2);
 const KIT_BOARDS = [
   kitBoard('icebreaker', '1BitSquared iCEBreaker', [[ICEBREAKER_PMOD1A, '1A', 0], [ICEBREAKER_PMOD1B, '1B', 10]].flatMap(([locs, P, dx]) =>
     [0, 1].flatMap((row) => [0, 1, 2, 3, 4, 5].map((i) => [`P${P}${row * 6 + i + 1}`, ...pmodPlace({ dx, dy: 0, dir: 'h' }, row, i), i < 4 ? locs[row * 4 + i] : i === 4 ? 'GND' : '3V3'])))),
@@ -322,6 +352,15 @@ const KIT_BOARDS = [
   // VPMOD at 3.3 V, its jumper JP14's place for a Pmod)
   kitBoard('gatemate-evb', 'Cologne Chip GateMate FPGA Evaluation Board', [[GATEMATE_J17A, 'J17A', 0], [GATEMATE_J17B, 'J17B', PMOD_W]].flatMap(([locs, J, dx]) =>
     [0, 1].flatMap((row) => [0, 1, 2, 3, 4, 5].map((i) => [`${J}_${row * 6 + i + 1}`, ...pmodPlace({ dx, dy: 0, dir: 'h' }, row, i), i < 4 ? locs[row * 4 + i] : i === 4 ? 'GND' : '3V3'])))),
+  // (#6755: the DE10-Lite's JP1 along its top edge, its odd pins on the inner row, and its Arduino header; the DE0-CV's JP1
+  // and JP2 upright on its right, their odd pins on the left column; the DE0-Nano's JP1 along its top edge and JP2 along its
+  // bottom edge, their odd pins on the inner rows, and JP3 upright on its right edge)
+  kitBoard('de10-lite', 'Terasic DE10-Lite', [...header('JP1', terasicGpio40(resPins('de10-lite', 'gpio')), (n) => [col(n), odd(n) ? 0 : -1]), ...de10Arduino()]),
+  kitBoard('de0-cv', 'Terasic DE0-CV', [['JP1', 'gpio_0', 0], ['JP2', 'gpio_1', 8]].flatMap(([J, res, dx]) =>
+    header(J, terasicGpio40(resPins('de0-cv', res)), (n) => [dx + (odd(n) ? 0 : 1), col(n)]))),
+  kitBoard('de0-nano', 'Terasic DE0-Nano', [...header('JP1', terasicGpio40(de0NanoGpio(0)), (n) => [col(n), odd(n) ? 0 : -1]),
+    ...header('JP2', terasicGpio40(de0NanoGpio(1)), (n) => [col(n), odd(n) ? 16 : 17]),
+    ...header('JP3', de0NanoJp3(), (n) => [21 + (odd(n) ? 0 : 1), 2 + col(n)])]),
 ];
 
 // (#6750) the Arty S7: its Pmods JA..JD along its top edge (its shield headers drawn, not in its description: no pins);

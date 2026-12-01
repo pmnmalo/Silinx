@@ -178,6 +178,17 @@ test('#6750 edit_circuit places an Arty S7 and an EDGE Spartan 6 on a System\'s 
   assert.match((await ok('circuit_parts', { type: 'fpga-edge-spartan6' })).text, /J5_5…J5_20/);
 });
 
+test('#6755 edit_circuit places a DE10-Lite, a DE0-CV and a DE0-Nano on a System\'s bench: FPGA nodes of their boards, their headers\' pins', async () => {
+  await ok('new_project', { name: 'terasic', mode: 'system' });
+  const r = await ok('edit_circuit', { project: 'terasic', path: BENCH, operations: [{ op: 'add', type: 'fpga-de10-lite', at: [10, 5] },
+    { op: 'add', type: 'fpga-de0-cv', at: [90, 13] }, { op: 'add', type: 'fpga-de0-nano', at: [10, 45] }] });
+  assert.deepEqual(r.text.split('\n').slice(0, 6), ['F1 (fpga-de10-lite) added', 'fpga: on the bench, its Terasic DE10-Lite (F1, labelled fpga)',
+    'F2 (fpga-de0-cv) added', 'fpga2: on the bench, its Terasic DE0-CV (F2, labelled fpga2)', 'F3 (fpga-de0-nano) added', 'fpga3: on the bench, its Terasic DE0-Nano (F3, labelled fpga3)']);
+  assert.deepEqual(await nodesOf('terasic'), [['fpga', 'fpga', 'de10-lite'], ['fpga2', 'fpga', 'de0-cv'], ['fpga3', 'fpga', 'de0-nano'], ['bench', 'circuit', null]]);
+  assert.match((await ok('circuit_parts', { type: 'fpga-de10-lite' })).text, /JP1_1…JP1_40\) and its Arduino header's \(D0…D13/);
+  assert.match((await ok('circuit_parts', { type: 'fpga-de0-nano' })).text, /JP3_1…JP3_26/);
+});
+
 test('#6658 edit_circuit sets a System bench\'s SPI clock (set with no id): written, said; null its default; a refusal said', async () => {
   await ok('new_project', { name: 'spiclk', mode: 'system' });
   const r = await ok('edit_circuit', { project: 'spiclk', path: BENCH, operations: [{ op: 'set', spiHz: 1000000 }] });

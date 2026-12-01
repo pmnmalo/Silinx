@@ -86,7 +86,7 @@ uiTest('#2478 the board layouts in a module of their own: emulator.js exports th
   assert.deepEqual(await page.eval(async () => {
     const [a, b] = await Promise.all([import('/js/emulator.js'), import('/js/emulator-layouts.js')]);
     return [a.BOARD_LAYOUTS === b.BOARD_LAYOUTS, Object.keys(b.BOARD_LAYOUTS), Object.entries(b.BOARD_LAYOUTS).filter(([, f]) => f.lcd).map(([id]) => id)];
-  }), [true, ['basys2', 'nexys2', 's3e-starter', 'nexys3', 'atlys', 'icebreaker', 'basys3', 'nexys-a7', 's3a-starter', 'mimas-v2', 's3-starter', 'cmod-s6', 'icebreaker-vga', 'ulx3s', 'ulx3s-vga', 'tangnano9k', 'tangnano9k-vga', 'step-mxo2', 'step-mxo2-vga', 'machxo3-sk', 'machxo3-sk-vga', 'papilio-one', 'elbert-v2', 'zybo-z7', 'arty-z7', 'gatemate-evb', 'arty-s7', 'edge-spartan6'], ['s3e-starter', 's3a-starter']]);   // (the Arty S7 and the EDGE Spartan 6, #6750)
+  }), [true, ['basys2', 'nexys2', 's3e-starter', 'nexys3', 'atlys', 'icebreaker', 'basys3', 'nexys-a7', 's3a-starter', 'mimas-v2', 's3-starter', 'cmod-s6', 'icebreaker-vga', 'ulx3s', 'ulx3s-vga', 'tangnano9k', 'tangnano9k-vga', 'step-mxo2', 'step-mxo2-vga', 'machxo3-sk', 'machxo3-sk-vga', 'papilio-one', 'elbert-v2', 'zybo-z7', 'arty-z7', 'gatemate-evb', 'arty-s7', 'edge-spartan6', 'de10-lite', 'de0-cv', 'de0-nano'], ['s3e-starter', 's3a-starter']]);   // (the Arty S7 and the EDGE Spartan 6, #6750)
 });
 
 for (const [board, size, parts] of [['basys2', [840, 556], [8, 8, 4, 4]], ['nexys2', [860, 720], [8, 8, 4, 4]], ['s3e-starter', [860, 736], [8, 4, 5, 0]],
@@ -95,7 +95,8 @@ for (const [board, size, parts] of [['basys2', [840, 556], [8, 8, 4, 4]], ['nexy
   ['cmod-s6', [936, 252], [4, 0, 2, 0]], ['icebreaker-vga', [1010, 683], [7, 0, 4, 0]],
   ['ulx3s', [1240, 508], [8, 4, 7, 4]], ['ulx3s-vga', [1240, 508], [8, 4, 7, 0]],
   ['tangnano9k', [1100, 830], [14, 8, 6, 4]], ['tangnano9k-vga', [1100, 830], [14, 8, 6, 0]],
-  ['papilio-one', [800, 782], [0, 0, 0, 0]], ['elbert-v2', [900, 650], [8, 8, 6, 3]], ['gatemate-evb', [1120, 1130], [16, 8, 5, 4]], ['edge-spartan6', [928, 710], [8, 16, 5, 4]]]) {   // (the EDGE Spartan 6, #6750)
+  ['papilio-one', [800, 782], [0, 0, 0, 0]], ['elbert-v2', [900, 650], [8, 8, 6, 3]], ['gatemate-evb', [1120, 1130], [16, 8, 5, 4]], ['edge-spartan6', [928, 710], [8, 16, 5, 4]],
+  ['de10-lite', [878, 756], [10, 10, 2, 0]], ['de0-cv', [908, 741], [10, 10, 4, 0]], ['de0-nano', [902, 644], [8, 4, 2, 0]]]) {
   uiTest(`#2478 the ${board} drawn: its PCB, LEDs, switches, buttons and digits`, E, async (page) => {
     await emulatorOn(page, board, `Emu-${board}`);
     assert.deepEqual(await page.eval(() => {
@@ -655,10 +656,10 @@ uiTest('#3745 the Papilio One drawn as the real board: its wings with the design
   noWarnings(page);
 });
 
-uiTest('#3706 #3745 the Basys 3, the Nexys A7, the Spartan-3A Starter Kit, the Mimas V2, the Spartan-3 Starter Board, the Cmod S6, the ULX3S, the Tang Nano 9K, the Elbert V2 and the GateMate Evaluation Board in Portuguese: the controls\' tips translated, the silkscreen as on the board', E, async (page) => {
+uiTest('#3706 #3745 the Basys 3, the Nexys A7, the Spartan-3A Starter Kit, the Mimas V2, the Spartan-3 Starter Board, the Cmod S6, the ULX3S, the Tang Nano 9K, the Elbert V2, the GateMate Evaluation Board and the Terasic boards in Portuguese: the controls\' tips translated, the silkscreen as on the board', E, async (page) => {
   const setLang = (l) => page.eval(async (x) => { (await import('/js/i18n.js')).setLanguage(x); }, l);
   await page.eval(TEXTS);
-  for (const [board, cls] of [['basys3', 'b3-silk'], ['nexys-a7', 'nxa7-silk'], ['s3a-starter', 's3a-silk'], ['mimas-v2', 'mv2-silk'], ['s3-starter', 's3sb-silk'], ['cmod-s6', 'cs6-silk'], ['ulx3s', 'ulx-silk'], ['tangnano9k', 'tn9-silk'], ['elbert-v2', 'elb-silk'], ['gatemate-evb', 'gm-silk']]) {
+  for (const [board, cls] of [['basys3', 'b3-silk'], ['nexys-a7', 'nxa7-silk'], ['s3a-starter', 's3a-silk'], ['mimas-v2', 'mv2-silk'], ['s3-starter', 's3sb-silk'], ['cmod-s6', 'cs6-silk'], ['ulx3s', 'ulx-silk'], ['tangnano9k', 'tn9-silk'], ['elbert-v2', 'elb-silk'], ['gatemate-evb', 'gm-silk'], ['de10-lite', 'tsc-silk'], ['de0-cv', 'tsc-silk'], ['de0-nano', 'tsc-silk']]) {
     await emulatorOn(page, board, `Emu-pt-${board}`);
     await setLang('en');
     const en = await page.eval(() => window.__uiTexts(document.querySelector('.doc:not([hidden]) .emu-pcb')));
@@ -676,7 +677,7 @@ uiTest('#3706 #3745 the Basys 3, the Nexys A7, the Spartan-3A Starter Kit, the M
 
 // on every board drawn: the pointer aims at each control, what is at its centre is that control (no label, no other
 // part over it)
-for (const board of ['basys2', 'nexys2', 's3e-starter', 'nexys3', 'atlys', 'basys3', 'nexys-a7', 's3a-starter', 'mimas-v2', 's3-starter', 'cmod-s6', 'icebreaker-vga', 'ulx3s', 'ulx3s-vga', 'tangnano9k', 'tangnano9k-vga', 'papilio-one', 'elbert-v2', 'gatemate-evb']) {
+for (const board of ['basys2', 'nexys2', 's3e-starter', 'nexys3', 'atlys', 'basys3', 'nexys-a7', 's3a-starter', 'mimas-v2', 's3-starter', 'cmod-s6', 'icebreaker-vga', 'ulx3s', 'ulx3s-vga', 'tangnano9k', 'tangnano9k-vga', 'papilio-one', 'elbert-v2', 'de10-lite', 'de0-cv', 'de0-nano', 'gatemate-evb']) {
   uiTest(`#2481 the ${board}'s controls: each one is what is at its centre`, E, async (page) => {
     await emulatorOn(page, board, `Emu-aim-${board}`);
     assert.deepEqual(await page.eval(() => [...document.querySelectorAll('.emu-pcb .emu-btn, .emu-pcb .emu-sw, .emu-pcb .emu-rot-btn, .emu-pcb .emu-power')].filter((c) => {
@@ -687,6 +688,62 @@ for (const board of ['basys2', 'nexys2', 's3e-starter', 'nexys3', 'atlys', 'basy
   });
 }
 
+
+uiTest('#6755 the DE10-Lite, the DE0-CV and the DE0-Nano drawn as the real boards: their parts where they are, their silkscreen, no maker\'s logo', E, async (page) => {
+  const xs0 = {};
+  // the DE10-Lite: LEDR9..LEDR0 over SW9..SW0 along the bottom edge, right of HEX5..HEX0; KEY0 over KEY1 on the right edge;
+  // no power switch on the board: the emulator's by the USB-Blaster port (the left edge), upright, its LED right of it
+  await emulatorOn(page, 'de10-lite', 'Emu-de10-real');
+  let g = await geometry(page);
+  assert.deepEqual([g.W, g.H], [878, 720 + 36]);   // (97.5 x 80 mm, 9 pixels a millimetre; the ports under it)
+  const sws = Array.from({ length: 10 }, (_, i) => `sw${9 - i}`);
+  assert.ok(leftToRight(g, sws) && sws.every((n) => g[n].h > 2 * g[n].w && g[n].y > 600 && g[n].y < 720), JSON.stringify(g.sw9));
+  for (let k = 0; k < 10; k++) assert.ok(Math.abs(g[`led${k}`].x - g[`sw${k}`].x) < 1 && g[`led${k}`].y < g[`sw${k}`].y - 30, `LEDR${k} over SW${k}`);
+  assert.ok(g.sw9.x > 440 && g.btn0.x > 780 && g.btn0.y < g.btn1.y && Math.abs(g.btn0.x - g.btn1.x) < 1, JSON.stringify([g.btn0, g.btn1]));
+  assert.ok(g.power.x < 150 && g.power.y > 150 && g.power.y < 280, JSON.stringify(g.power));
+  const sw = await page.eval(() => { const s = document.querySelector('.emu-power-sw').getBoundingClientRect(), l = document.querySelector('.emu-power-led').getBoundingClientRect();
+    return { upright: s.height > 2 * s.width, ledRight: l.left > s.right }; });
+  assert.deepEqual(sw, { upright: true, ledRight: true });
+  let xs = await artTexts(page);
+  for (const t of ['DE10-Lite', 'JP1', 'GPIO', 'J1', 'LOAD', 'CONF', 'SCL', 'SDA', 'USB-BLASTER', 'MAX II', 'SDRAM', 'DC 5V', 'MAX 10', '10M50DAF484C7G', 'VGA', 'KEY0', 'KEY1',
+    'HEX5', 'HEX0', 'LEDR9', 'LEDR0', 'SW9', 'SW0']) assert.ok(t in xs, t);
+  // (JP1 along the top edge; HEX5..HEX0 left to right on the bottom edge's left; the VGA connector on the right edge)
+  assert.ok(xs.JP1[1] < 60 && xs.HEX5[0] < xs.HEX0[0] && xs.HEX0[0] < g.sw9.x && xs.VGA[0] > 700, JSON.stringify([xs.JP1, xs.HEX0, xs.VGA]));
+  Object.assign(xs0, xs);
+  noWarnings(page);
+  await page.eval(() => window.SilinxApp.closeDoc(window.SilinxApp.findDoc('emulator')));
+  // the DE0-CV: LEDR9..LEDR0 over SW9..SW0 under HEX5..HEX0, KEY3..KEY0 right of them; its red power button on its left
+  // edge (the emulator's power switch); GPIO 0 and GPIO 1 upright on its right
+  await emulatorOn(page, 'de0-cv', 'Emu-dcv-real');
+  g = await geometry(page);
+  assert.deepEqual([g.W, g.H], [908, 705 + 36]);
+  assert.ok(leftToRight(g, sws) && leftToRight(g, ['btn3', 'btn2', 'btn1', 'btn0']) && g.btn3.x > g.sw0.x && Math.abs(g.btn0.y - g.btn3.y) < 1, JSON.stringify([g.sw0, g.btn3]));
+  for (let k = 0; k < 10; k++) assert.ok(Math.abs(g[`led${k}`].x - g[`sw${k}`].x) < 1 && g[`led${k}`].y < g[`sw${k}`].y - 20, `LEDR${k} over SW${k}`);
+  assert.ok(g.power.x < 60 && g.power.y > 100 && g.power.y < 200, JSON.stringify(g.power));
+  xs = await artTexts(page);
+  for (const t of ['DE0-CV', 'DC 5V', 'J14', 'J5 CPLD ISP', 'J13', 'USB BLASTER', 'VGA', 'J9', 'J12', 'MICRO SDCARD', '50 MHz', 'CYCLONE V', '5CEBA4F23C7N', 'GPIO 0', 'GPIO 1',
+    'SW10', 'RUN', 'PROG', 'HEX5', 'HEX0', 'LEDR9', 'SW0', 'SDRAM', 'KEY3', 'KEY0', 'KEY4', 'FPGA_RESET']) assert.ok(t in xs, t);
+  assert.ok(xs['GPIO 0'][0] < xs['GPIO 1'][0] && xs['GPIO 1'][0] > 850 && xs.VGA[1] < 150 && xs.HEX5[0] < xs.HEX0[0], JSON.stringify([xs['GPIO 0'], xs.VGA]));
+  Object.assign(xs0, xs);
+  noWarnings(page);
+  await page.eval(() => window.SilinxApp.closeDoc(window.SilinxApp.findDoc('emulator')));
+  // the DE0-Nano: LED7..LED0 under JP1, KEY1 and KEY0 right of them; the DIP switch SW[3..0] bottom left, SW3 left; the
+  // emulator's power switch by the mini USB
+  await emulatorOn(page, 'de0-nano', 'Emu-dn-real');
+  g = await geometry(page);
+  assert.deepEqual([g.W, g.H], [902, 588 + 56]);   // (75.2 x 49 mm, 12 pixels a millimetre; the DIP switch's ports under it)
+  const leds = Array.from({ length: 8 }, (_, i) => `led${7 - i}`);
+  assert.ok(leftToRight(g, leds) && leds.every((n) => Math.abs(g[n].y - g.led0.y) < 1 && g[n].y < 140) && leftToRight(g, ['led0', 'btn1', 'btn0']), JSON.stringify(g.led0));
+  assert.ok(leftToRight(g, ['sw3', 'sw2', 'sw1', 'sw0']) && g.sw3.x < 300 && g.sw0.y > 430 && g.sw0.y < 520, JSON.stringify(g.sw0));
+  assert.ok(g.power.x < 150, JSON.stringify(g.power));
+  xs = await artTexts(page);
+  for (const t of ['DE0-Nano', 'GPIO0', 'JP1', 'GPIO1', 'JP2', 'JP3', 'POWER', 'J3', 'LED7', 'LED0', 'KEY1', 'KEY0', 'EPCS16', 'FT245', 'CYCLONE IV', 'EP4CE22F17C6N',
+    'SW[3..0]', 'ON', 'CPLD ISP', 'Y1 50MHz']) assert.ok(t in xs, t);
+  assert.ok(xs.JP3[0] > 800 && xs.JP1[1] < 60 && xs.JP2[1] > 520, JSON.stringify([xs.JP3, xs.JP2]));
+  Object.assign(xs0, xs);
+  assert.deepEqual(Object.keys(xs0).filter((t) => MAKERS.test(t) || /terasic|altera/i.test(t)), []);
+  noWarnings(page);
+});
 
 uiTest('#2481 the iCEBreaker drawn as the real board: its parts where they are, the snap-off part on PMOD2', E, async (page) => {
   await emulatorOn(page, 'icebreaker', 'Emu-icebreaker-real', { files: { 'src/ice.vhd': ICE }, top: 'ice' });
