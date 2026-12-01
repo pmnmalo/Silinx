@@ -13,6 +13,7 @@ import path from 'node:path';
 import { EXAMPLES, exampleProject, targetName } from '../examples-lib.mjs';
 import { iseExamplesConfig } from '../ise-examples-config.mjs';
 import { micro80S3eWarnings, MICRO80_S6_WARNINGS } from '../ise-micro80-warnings.mjs';
+import { lockS3eProjectFlowWarnings } from '../ise-lock-warnings.mjs';
 import { createZip, readZip } from '../../core/zip.js';
 
 const IMAGE = process.env.SILINX_ISE_IMAGE || 'xilinx/ise:14.7';
@@ -25,8 +26,9 @@ const skip = !enabled ? 'set SILINX_ISE_TESTS=1 to run the ISE tests' : !HOST &&
 const TARGETS = [{ board: 'basys2', variant: '250' }, { board: 'nexys3' }];
 // the warnings of ISE's project flow, the same with no .xise: none (#2321: the examples' counters as wide as they need,
 // the stopwatch's lap memory a whole block RAM), but micro80's (#2688: its processor's, as test/ise/examples.test.js
-// expects them, its VHDL read from the project's folder; on the Nexys3 those of XST and map)
-const WARNINGS = { basys2: { 'micro80-fpga': micro80S3eWarnings('/work/src') }, nexys3: { 'micro80-fpga': MICRO80_S6_WARNINGS } };
+// expects them, its VHDL read from the project's folder; on the Nexys3 those of XST and map), and lock's on the Basys2
+// (#6622: its circuit's open chip outputs, which Silinx's ISE flow leaves out, #4020, and ISE's project flow does not)
+const WARNINGS = { basys2: { 'micro80-fpga': micro80S3eWarnings('/work/src'), 'lock-fpga': lockS3eProjectFlowWarnings('/work/src') }, nexys3: { 'micro80-fpga': MICRO80_S6_WARNINGS } };
 const expectedWarnings = (example, t) => (WARNINGS[t.board][example] || []).slice().sort();
 // what the export says of a project: none, but lock's schematic, whose blocks are the project's own modules (#5180):
 // ISE builds them from their HDL sources, with the .sym symbols the export writes for them
