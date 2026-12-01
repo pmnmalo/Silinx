@@ -102,7 +102,7 @@ export async function systemRun(name, top, { ms, controls = null } = {}) {
   // (`<file>#a,b`: its nodes a and b alone, #5581; else with controls, Emulate Bench's: the Emulation Properties' nodes;
   // with none, Simulate Bench's: the Simulation Properties' nodes, time and stimulus file)
   const [file, only] = String(top).split('#');
-  if (!isSystemSource(file)) throw toolError(`'${file}' is not a System document (.sys.json) nor a bench-only project's bench`);
+  if (!isSystemSource(file)) throw toolError(`'${file}' is not a System's bench (bench/bench.circ.json) nor a System document of before (.sys.json)`);
   const at = await systemFileArg(name, file);   // (a System project of before migrated onto its bench first: its bench's, #6477)
   const r = readSystem(await projectText(name, at, `no System '${file}' in the project '${name}'`), { path: at, project: name });
   if (r.error) throw toolError(`${at}: ${r.error}`);
