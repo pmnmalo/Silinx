@@ -241,6 +241,24 @@ test('program: an iCE40 project\'s .bin into the iCEBreaker\'s flash with openFP
   assert.equal(r.status, 400);
 });
 
+// #6637: the iCEstick's .bin (its HX1K's, 32220 bytes) into its SPI flash through its FT2232H, as the iCEBreaker's
+test('program: an iCE40 project\'s .bin into the iCEstick\'s flash with openFPGALoader -b ice40_generic', { skip: POSIX_ONLY }, async () => {
+  process.env.FAKE_PROG_LOG = path.join(tmp, 'prog-icestick.log');
+  await P.createProject({ name: 'Stick', board: 'icestick', device: { family: 'ice40', part: 'ice40hx1k', package: 'tq144', speed: '' } });
+  await P.updateProject('Stick', pj => { pj.top = 'top'; });
+  const bin = path.join(P.projectDir('Stick'), 'build', 'top.bin');
+  await fs.mkdir(path.dirname(bin), { recursive: true });
+  await fs.writeFile(bin, Buffer.alloc(32220, 0xff));
+  assert.deepEqual((await app.call('GET', '/projects/Stick/bitinfo')).body, { available: true, path: 'build/top.bin', size: 32220, ice40: true });
+  const j = await run('/program', { project: 'Stick' });
+  assert.equal(j.status, 'ok', j.lines.join('\n'));
+  assert.deepEqual([j.result.options.tool, j.result.commands, j.result.warnings, j.result.size], ['openFPGALoader', [{ cmd: 'openFPGALoader', args: ['-b', 'ice40_generic', bin], code: 0 }], [], 32220]);
+  for (const l of [`Configuration file ${bin} (32220 bytes, an iCE40's .bin)`, 'Programming (SPI flash, non-volatile) with openFPGALoader board=ice40_generic',
+    'NOTE: the openFPGALoader defaults for this board are not verified on real hardware.', 'Programming finished.']) assert.ok(j.lines.includes(l), l);
+  assert.deepEqual(j.lines.filter(l => /WARNING|ERROR/.test(l)), []);
+  assert.match(await fs.readFile(process.env.FAKE_PROG_LOG, 'utf8'), /^openFPGALoader -b ice40_generic .*top\.bin$/m);
+});
+
 // #2298: an ECP5 project's .bit (ecppack's, no Xilinx header) loaded into the ULX3S's SRAM by openFPGALoader -b ulx3s -m (its
 // FT231X, never its flash); its part and IDCODE read and checked against the project's; its size in bitinfo; the errors
 test('program: an ECP5 project\'s .bit into the ULX3S\'s SRAM with openFPGALoader -b ulx3s -m; its part checked', { skip: POSIX_ONLY }, async () => {

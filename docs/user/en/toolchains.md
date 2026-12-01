@@ -67,7 +67,10 @@ folder> <out folder>`.
 Beyond Xilinx, it takes **the 1BitSquared iCEBreaker** (Lattice iCE40UP5K-SG48): Yosys's `synth_ice40`,
 nextpnr-ice40 and icepack, to `build/<top>.bin`, its pins written as a PCF (programmed into its SPI flash from Silinx: over WebUSB in the browser, or with openFPGALoader locally, #2298).
 The examples run on it with their seven-segment display and switches on its Pmods 1A and 1B; vga on the
-**1BitSquared iCEBreaker + PmodVGA**, a Digilent PmodVGA in those Pmods.
+**1BitSquared iCEBreaker + PmodVGA**, a Digilent PmodVGA in those Pmods. It takes **the Lattice iCEstick** too
+(iCE40HX1K-TQ144, #6637): every example fits its 1280 LUTs, its switches on its header J1, its buttons and the display's
+anodes on J3, the display's segments on its Pmod; vga on the **Lattice iCEstick + VGA** (the colours on the Pmod, the syncs
+on J3). Its `.bin` goes into its SPI flash through its FT2232H, as the iCEBreaker's.
 On the 7-series, an experimental family (#3146), it takes **the Digilent Basys 3** (XC7A35T-CPG236) and **the Digilent
 Nexys A7** (XC7A100T-CSG324, #3145): in the local server when Silinx is the project's synthesis tool (AMD Vivado is the
 default there), and in the browser edition (#3143: about 6.5 MB downloaded on the first run, then kept; the Basys 3's `.bit`

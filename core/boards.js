@@ -3,6 +3,7 @@
 import { FAMILY } from './boards-family.js';
 import { ULX3S_BOARDS } from './boards-ulx3s.js';
 import { TANGNANO9K_BOARDS } from './boards-tangnano9k.js';
+import { ICESTICK_BOARDS } from './boards-icestick.js';
 import { GATEMATE_BOARDS } from './boards-gatemate.js';
 import { MACHXO_BOARDS } from './boards-machxo.js';
 import { VIVADO_BOARDS } from './boards-vivado.js';
@@ -752,6 +753,8 @@ export const BOARDS = [
       { name: 'vga_vsync', label: 'VGA VSYNC on the PmodVGA (Pmod 1B P1B8)', pins: ['36'], dir: 'out', iostandard: 'SB_LVCMOS', group: 'VGA', verified: false },
     ],
   },
+  // (#6637) the iCE40's second board: Lattice's iCEstick, an HX1K (boards-icestick.js)
+  ...ICESTICK_BOARDS,
   // (#2302) the ECP5's board: the ULX3S (boards-ulx3s.js)
   ...ULX3S_BOARDS,
   // (#6184) the MachXO2's and MachXO3's boards (boards-machxo.js)

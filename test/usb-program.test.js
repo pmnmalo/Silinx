@@ -19,8 +19,8 @@ const logOf = () => { const lines = []; return { lines, log: l => lines.push(l) 
 const B = id => findBoard(id);
 
 test('the boards\' USB as the browser drives it', () => {
-  assert.deepEqual(['basys3', 'nexys-a7', 'tangnano9k', 'icebreaker', 'icebreaker-vga', 'ulx3s', 'basys2', 'nexys2', 'machxo3-sk', 'step-mxo2'].map(b => usbOf(B(b))),
-    ['digilent', 'digilent', 'ft2232', 'spi', 'spi', 'ft231x', null, null, 'ft2232', 'ft232']);
+  assert.deepEqual(['basys3', 'nexys-a7', 'tangnano9k', 'icebreaker', 'icebreaker-vga', 'icestick', 'icestick-vga', 'ulx3s', 'basys2', 'nexys2', 'machxo3-sk', 'step-mxo2'].map(b => usbOf(B(b))),
+    ['digilent', 'digilent', 'ft2232', 'spi', 'spi', 'spi', 'spi', 'ft231x', null, null, 'ft2232', 'ft232']);
   assert.equal(usbOf(null), null);
 });
 
@@ -69,6 +69,19 @@ test('the Tang Nano 9K: a .fs into its SRAM through the BL702; another device\'s
   await assert.rejects(programUsb({ board: B('tangnano9k'), device: dev, file: 'build/top.fs', data: enc('nope\n'), getUsb: chooser(usb).getUsb }),
     /^Error: build\/top\.fs: not a Gowin \.fs \(line 1: not 8-bit groups of 0s and 1s\)$/);
   await assert.rejects(programUsb({ board: B('basys2'), device: dev, file: 'build/top.fs', data: enc(text), getUsb: chooser(usb).getUsb }), /^Error: Digilent Basys2 is not programmed from the browser with a \.fs$/);
+});
+
+// (#6637) the iCEstick: its HX1K's .bin into its 32 Mbit N25Q032A (a Micron flash: its JEDEC id 20 ba 16) through its FT2232H;
+// no JTAG chain to scan
+test('the iCEstick: a .bin into its flash through its FT2232H, the FPGA loads it; no chain to scan', async () => {
+  const ice = ftdiBoard({ flashSize: 1 << 22, jedec: [0x20, 0xba, 0x16] }), c = chooser(ice.usb), bin = ice40Image(32220), l = logOf();
+  const r = await programUsb({ board: B('icestick'), device: B('icestick').device, file: 'build/top.bin', data: bin, getUsb: c.getUsb, log: l.log });
+  assert.deepEqual(r, { size: 32220, flashId: '20 ba 16', cdone: true });
+  assert.deepEqual(ice.st.flash.subarray(0, bin.length), bin);
+  assert.deepEqual(ice.st.erased, [0]);
+  assert.deepEqual(c.asked, [[0x0403, [{ vendorId: 0x0403, productId: 0x6010 }]]]);
+  assert.ok(l.lines.includes('Flash JEDEC id: 20 ba 16') && l.lines.includes('Programming finished.'), l.lines.join('\n'));
+  await assert.rejects(scanUsb({ board: B('icestick'), getUsb: async () => null }), /^Error: Lattice iCEstick has no JTAG chain to scan: its FPGA loads its SPI flash$/);
 });
 
 test('the iCEBreaker: a .bin into its flash; the Basys2: a .bit through its Adept; the ULX3S: not from the browser yet', async () => {
