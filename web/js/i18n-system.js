@@ -132,7 +132,7 @@ export const SYSTEM_PT_PATTERNS = [
   [/^(\S+) is on (\S+) already: an interface joins one cable or link$/, '$1 já está em $2: uma interface liga um só cabo ou ligação'],
   [/^a cable joins two boards: (\S+) and (\S+) are both of (\S+)$/, 'um cabo liga duas placas: $1 e $2 são ambos de $3'],
   [/^(\S+) is (\S+), (\S+) is (\S+): a cable joins two interfaces of one kind$/, '$1 é $2, $3 é $4: um cabo liga duas interfaces de um mesmo tipo'],
-  [/^(\S+) and (\S+): MQTT is a network's, not a cable's \(a link of the System\)$/, '$1 e $2: o MQTT é de uma rede, não de um cabo (uma ligação do Sistema)'],
+  [/^(\S+) and (\S+): an MQTT link joins a board's MQTT interface to an MQTT broker's$/, '$1 e $2: uma ligação MQTT liga a interface MQTT de uma placa à de um broker MQTT'],
   [/^(\S+): its board is not on the bench \(a board part labelled (\S+)\)$/, '$1: a sua placa não está na bancada (uma peça placa com a etiqueta $2)'],
   [/^'([^']*)' is not a cable's end: node\.interface$/, "'$1' não é uma ponta de cabo: nó.interface"],
   [/^the System has a link named (\S+)$/, 'o Sistema tem uma ligação chamada $1'],

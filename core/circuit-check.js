@@ -33,8 +33,8 @@ export function checkCircuit(m, nets = circuitNets(m), { modules = null, runner 
   }
   checkNets(nets, say);
   const driven = drivenNets(nets, m, say);
-  // (the boards a cable joins, by the node each names, #6328: core/circuit-cables.js)
-  const cabled = new Set((m.cables ?? []).flatMap((c) => [c.a, c.b]).map((e) => String(e).split('.')[0].toLowerCase()));
+  // (the boards a cable joins, by the node each names, #6328: core/circuit-cables.js; a broker's MQTT links too, #6701)
+  const cabled = new Set([...(m.cables ?? []), ...(m.parts ?? []).flatMap((p) => p.links ?? [])].flatMap((c) => [c.a, c.b]).map((e) => String(e).split('.')[0].toLowerCase()));
   for (const p of m.parts) {
     const d = partDef(p.type);
     if (d?.kind === 'ic') checkIc(p, d, nets, driven, say);

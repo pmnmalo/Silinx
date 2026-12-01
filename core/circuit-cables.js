@@ -8,13 +8,15 @@
 // analyzeSystem: TX crossed with RX, an FPGA's port on its package pin), each from one board part's pin to the other's.
 // The bench is the one source of truth: its cables are the System's links (benchLinks), nothing kept in step elsewhere.
 // Isomorphic module.
-import { linkEnd, mcuBoard } from './system-doc.js';
+import { linkEnd, mcuBoard, NODE_PROPS } from './system-doc.js';
 import { isName } from './ident.js';
 const lc = (s) => String(s ?? '').toLowerCase();
 
 /** A circuit's cables as they are written (core/circuit.js's, the circuit's normal form: #6344, out of the page's start-up). */
 export { normalCables } from './circuit.js';
 
+// whether a node is a network's hub, its MQTT links its own (an MQTT broker, #5500: its part's `links`)
+const hub = (n) => !!NODE_PROPS[n.kind]?.includes('links');
 // the board parts of a circuit `m`, by the node each names (its label, else its id), lower case
 const boardsOf = (m, isBoard) => new Map((m.parts ?? []).filter((p) => isBoard(p.type)).map((p) => [lc(p.label || p.id), p]));
 
@@ -38,21 +40,33 @@ export function cableRefusal(sys, m, { a, b }, { isBoard, except = null } = {}) 
   }
   if (ends[0].n === ends[1].n) return `a cable joins two boards: ${a} and ${b} are both of ${ends[0].n.id}`;
   if (ends[0].f.kind !== ends[1].f.kind) return `${a} is ${ends[0].f.kind.toUpperCase()}, ${b} is ${ends[1].f.kind.toUpperCase()}: a cable joins two interfaces of one kind`;
-  if (ends[0].f.kind === 'mqtt') return `${a} and ${b}: MQTT is a network's, not a cable's (a link of the System)`;
-  const used = (e) => (m.cables ?? []).find((c) => c.id !== except && [c.a, c.b].includes(e))?.id ?? (sys.links ?? []).find((l) => [l.a, l.b].includes(e))?.id;
-  for (const { e } of ends) { const u = used(e); if (u) return `${e} is on ${u} already: an interface joins one cable or link`; }
+  // (an MQTT link, #6701: a board's MQTT interface to a broker's, a link of its network kept by the broker's part; the
+  // broker's interface the end of every client's)
+  const mqtt = ends[0].f.kind === 'mqtt';
+  if (mqtt && ends.filter((x) => hub(x.n)).length !== 1) return `${a} and ${b}: an MQTT link joins a board's MQTT interface to an MQTT broker's`;
+  const used = (e) => (m.cables ?? []).find((c) => c.id !== except && [c.a, c.b].includes(e))?.id ?? (sys.links ?? []).find((l) => l.id !== except && [l.a, l.b].includes(e))?.id;
+  for (const { e, n } of ends) { const u = !(mqtt && hub(n)) && used(e); if (u) return `${e} is on ${u} already: an interface joins one cable or link`; }
   return null;
 }
 
-/** The bench `m` with a cable added ({ a, b, id }: its id, cN by default): { model, id } or { error }. */
+/** The bench `m` with a cable added ({ a, b, id }: its id, cN by default): { model, id } or { error }. Two MQTT interfaces
+ *  (a board's and a broker's, #6701): an MQTT link, kept by the broker's part (its `links`), drawn as no cable. */
 export function addCable(m, sys, { a, b, id = null } = {}, { isBoard }) {
   const why = cableRefusal(sys, m, { a, b }, { isBoard });
   if (why) return { error: why };
-  const taken = new Set([...(m.parts ?? []), ...(m.wires ?? []), ...(m.cables ?? [])].map((x) => lc(x.id)));
+  const taken = new Set([...(m.parts ?? []), ...(m.wires ?? []), ...(m.cables ?? []), ...(sys?.links ?? [])].map((x) => lc(x.id)));
   let cid = id;
   for (let k = 1; !cid; k++) if (!taken.has(`c${k}`)) cid = `c${k}`;
   if (!isName(cid)) return { error: `'${cid}' is not a cable's id: a letter, then letters, digits and _` };
-  if (taken.has(lc(cid))) return { error: `${cid}: the circuit has a part, a wire or a cable named so` };
+  if (taken.has(lc(cid))) return { error: `${cid}: the circuit has a part, a wire, a cable or a link named so` };
+  // (an MQTT link: the broker's, its end the client's first)
+  const node = (e) => sys.nodes.find((n) => lc(n.id) === lc(linkEnd(e)?.node));
+  const broker = [a, b].map(node).find((n) => n && hub(n) && (n.interfaces ?? []).some((f) => f.kind === 'mqtt' && [a, b].includes(`${n.id}.${f.name}`)));
+  if (broker) {
+    const [client, own] = lc(node(a)?.id) === lc(broker.id) ? [b, a] : [a, b];
+    const parts = (m.parts ?? []).map((p) => (lc(p.label || p.id) === lc(broker.id) ? { ...p, links: [...(p.links ?? []), { id: cid, a: client, b: own }] } : p));
+    return { model: { ...m, parts }, id: cid };
+  }
   return { model: { ...m, cables: [...(m.cables ?? []), { id: cid, a, b }] }, id: cid };
 }
 

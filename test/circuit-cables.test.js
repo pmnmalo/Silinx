@@ -10,7 +10,7 @@ import { normalCables, cableRefusal, addCable, deleteCable, benchLinks, cableWir
 import { normalizeCircuit } from '../core/circuit.js';
 import { deleteItem } from '../core/circuit-edit.js';
 import { partDef, partPins } from '../core/circuit-parts.js';
-import { readSystem } from '../core/system-doc.js';
+import { readSystem, benchSystem } from '../core/system-doc.js';
 import { analyzeSystem } from '../core/system-check.js';
 import { exampleSystemText } from './example-system.mjs';
 
@@ -49,11 +49,32 @@ test('#6328 a cable added between the two boards\' UARTs; its refusals', () => {
   // (an interface on a stored link)
   const linked = { ...sys, links: [{ id: 'serial', kind: 'uart', a: 'esp.UART2', b: 'fpga.uart' }] };
   assert.equal(cableRefusal(linked, m, { a: 'esp.UART2', b: 'fpga.uart' }, { isBoard }), 'esp.UART2 is on serial already: an interface joins one cable or link');
-  assert.equal(addCable(m, sys, { a: 'esp.UART2', b: 'fpga.uart', id: 'E1' }, { isBoard }).error, 'E1: the circuit has a part, a wire or a cable named so');
+  assert.equal(addCable(m, sys, { a: 'esp.UART2', b: 'fpga.uart', id: 'E1' }, { isBoard }).error, 'E1: the circuit has a part, a wire, a cable or a link named so');
   // (deleted, by its own function and as any item)
   assert.deepEqual(deleteCable(r.model, 'C1').model.cables, []);
   assert.equal(deleteCable(r.model, 'c9').error, 'no cable c9 in the circuit');
   assert.equal('cables' in deleteItem(r.model, 'c1').model, false);
+});
+
+test('#6701 an MQTT link: a board\'s MQTT interface to the broker\'s, kept by the broker\'s part (no cable); its refusals; deleted as any item', () => {
+  const m = normalizeCircuit({ name: 'bench', wires: [], parts: [{ id: 'RP1', type: 'pico-w', x: 0, y: 0, label: 'w' }, { id: 'RP2', type: 'pico-w', x: 0, y: 40, label: 'v' },
+    { id: 'MB1', type: 'mqtt-broker', x: 60, y: 0, label: 'broker' }] });
+  const isNode = (t) => ['board', 'node'].includes(partDef(t)?.kind);
+  const sys = (x) => benchSystem(x, { defOf: partDef });
+  // (made, its client's end first whichever end is given first)
+  const r = addCable(m, sys(m), { a: 'broker.mqtt', b: 'w.mqtt' }, { isBoard: isNode });
+  assert.deepEqual([r.error, r.id, r.model.parts.find((p) => p.id === 'MB1').links, r.model.cables], [undefined, 'c1', [{ id: 'c1', a: 'w.mqtt', b: 'broker.mqtt' }], undefined]);
+  assert.deepEqual(sys(r.model).links, [{ id: 'c1', kind: 'mqtt', a: 'w.mqtt', b: 'broker.mqtt' }]);
+  // (the broker's interface every client's end: a second link; a client's once; two boards' refused)
+  const r2 = addCable(r.model, sys(r.model), { a: 'v.mqtt', b: 'broker.mqtt', id: 'net2' }, { isBoard: isNode });
+  assert.deepEqual(r2.model.parts.find((p) => p.id === 'MB1').links.map((l) => l.id), ['c1', 'net2']);
+  const no = (e) => addCable(r2.model, sys(r2.model), e, { isBoard: isNode }).error;
+  assert.equal(no({ a: 'w.mqtt', b: 'broker.mqtt' }), 'w.mqtt is on c1 already: an interface joins one cable or link');
+  assert.equal(no({ a: 'w.mqtt', b: 'v.mqtt' }), 'w.mqtt and v.mqtt: an MQTT link joins a board\'s MQTT interface to an MQTT broker\'s');
+  assert.equal(addCable(r.model, sys(r.model), { a: 'v.mqtt', b: 'broker.mqtt', id: 'C1' }, { isBoard: isNode }).error, 'C1: the circuit has a part, a wire, a cable or a link named so');
+  // (deleted as any item: the broker's part's link)
+  assert.deepEqual(deleteItem(r2.model, 'C1').model.parts.find((p) => p.id === 'MB1').links, [{ id: 'net2', a: 'v.mqtt', b: 'broker.mqtt' }]);
+  assert.equal(deleteItem(r2.model, 'c9').error, 'no part, wire or cable c9 in the circuit');
 });
 
 test('#6328 its wires: the UART\'s TX crossed with RX, on the ESP32\'s and the Basys2\'s pins, as the System\'s wiring resolves them', () => {
