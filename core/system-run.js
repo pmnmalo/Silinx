@@ -82,6 +82,8 @@ export async function systemInputs(sys, { ports = {}, netlist, firmware, regmap 
     // (and its lines' addresses, its breakpoints on them, #6565: core/system-breaks.js)
     const debug = nodeFiles && typeof fw[n.id].data === 'string' ? await programDebug(n, await nodeFiles(n.id), firmware, fw[n.id].data) : null;
     if (debug) Object.assign(fw[n.id], { vars: debug.vars, debug: { file: debug.file, code: debug.code, lines: debug.lines, data: debug.data, routines: debug.routines }, breaks: nodeBreaks(debug, breakpoints) });   // (its data and routines: the debugger's memory and call stack, #6609)
+    // (a MicroPython program's breakpoints: its lines, #6619, its engine stopping there itself)
+    else if (/\.py$/i.test(String(n.firmware ?? ''))) fw[n.id].breaks = breakpoints.filter(b => b?.file === n.firmware).map(b => Number(b.line));
     // (a Python node's other files: CircuitPython's drive's, #5697; MicroPython's file system's, #6098)
     const mine = n.runtime === 'circuitpython' ? p => /\.(py|toml|txt|json|csv)$/i.test(p) && !/^build\//i.test(p) : mcuBoard(n.board)?.langs?.includes('micropython') ? isNodeFile : null;
     if (mine && nodeFiles) {

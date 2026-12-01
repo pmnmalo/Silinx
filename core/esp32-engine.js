@@ -40,6 +40,8 @@ class Esp32Program {
     this.i2cs = new Map();      // (an I²C bus's: { freq, held })
     this.buses = new Map();     // (a bus step's result: 'spi1' -> its words, 'i2c0' -> an ACK or a byte)
     this.busEnd = 0;            // (the last bus step's end)
+    // (its debugger, #6619: its breakpoints' lines, its step, whether it is stopped, its depth there)
+    this.dbg = { breaks: new Set(), mode: null, halted: false, depth: 0 };
   }
 
   // (what it prints, its bytes of one time together)
@@ -63,6 +65,27 @@ class Esp32Program {
     this.pending.push(...(cmd.inputs ?? []));
     this.pending.sort((a, b) => a.t - b.t);
     if (cmd.name) this.name = cmd.name;
+    if (cmd.breaks) this.dbg.breaks = new Set(cmd.breaks);
+    if (cmd.debug) this.debugged(cmd.debug);
+  }
+
+  // a debugger's command (#6619): Pause ({ pause: true }: before its next line), or on from a stop ({ mode: 'continue',
+  // 'into', 'over', 'out', 'cursor' with its line })
+  debugged(d) {
+    const g = this.dbg;
+    if (d.pause) { if (!g.halted) g.mode = { kind: 'pause' }; return; }
+    if (!g.halted) return;
+    g.halted = false;
+    g.mode = d.mode === 'continue' || !d.mode ? null : { kind: d.mode, depth: g.depth, line: d.line ?? null };
+  }
+
+  // whether the program stops before its line `line` (its frames' depth `depth`): a breakpoint, a step's end
+  stopsAt(line, depth) {
+    const g = this.dbg, m = g.mode;
+    if (m?.kind === 'pause' || g.breaks.has(line)) return true;
+    if (!m) return false;
+    if (m.kind === 'cursor') return line === m.line;
+    return m.kind === 'into' || (m.kind === 'over' && depth <= m.depth) || (m.kind === 'out' && depth < m.depth);
   }
 
   /** What the program did since the last answer, at its time. */
@@ -78,6 +101,13 @@ class Esp32Program {
     const p = this;
     return {
       line: () => p.advance(LINE_PS),
+      // (its debugger, #6619: whether a line is checked, whether it stops there, its stop: its frames and globals)
+      debugging: () => p.dbg.breaks.size > 0 || !!p.dbg.mode,
+      at: (line, depth) => { p.dbg.depth = depth; return p.stopsAt(line, depth); },
+      stop: (stack, globals) => {
+        p.dbg.mode = null; p.dbg.halted = true;
+        p.out.push({ kind: 'stop', t: p.vt, stack: String(stack), globals: String(globals) });
+      },
       sleep_us: us => p.advance(Math.max(0, Number(us)) * 1e6),
       pause,
       ticks_us: () => Math.floor(p.vt / 1e6),
@@ -157,7 +187,7 @@ export async function runEsp32Engine({ sab, load, ready = () => {} }) {
   const mp = await loadFor(p, await load());
   // (the target reached: what the program did handed over, the next target and inputs awaited)
   const pause = () => { const cmd = box.handOver(p.answer()); p.accept(box.target(), cmd); return cmd; };
-  mp.registerJsModule('_silinx', jsBridge(p.bridge(() => { while (p.vt >= p.target) pause(); p.take(); })));
+  mp.registerJsModule('_silinx', jsBridge(p.bridge(() => { while (p.vt >= p.target || p.dbg.halted) pause(); p.take(); })));
   ready();
   const first = pause();   // (the first command: the program)
   try { mp.runPython(esp32Prelude(first.program ?? '', 'worker', first.files)); p.ended(); } catch (e) { p.ended(e); }
@@ -178,7 +208,7 @@ export async function esp32JspiEngine({ load }) {
   const reply = () => { const r = toHost; toHost = null; r(p.answer()); };
   // (the program's wait: the target reached, its answer handed over, the next command awaited)
   const wait = async () => {
-    while (p.vt >= p.target) { await new Promise(r => { toEngine = r; reply(); }); }
+    while (p.vt >= p.target || p.dbg.halted) { await new Promise(r => { toEngine = r; reply(); }); }
     p.take();
     return 0;
   };

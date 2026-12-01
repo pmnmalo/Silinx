@@ -132,6 +132,9 @@ clock, the Arduino's firmware run by avr8js at 16 MHz, everything in a Web Worke
   In an Arduino's sketch (.ino, .c, .cpp) the same, by its C lines, once its **Build** has run (the build keeps what the
   debugger needs): breakpoints left of its lines, the steps from line to line, the call stack by its functions, its
   global variables in the memory.
+  In an ESP32's MicroPython program (its .py) the same by its Python lines, with no Build: the call stack by its
+  functions, its top level named as its file; its **Variables** panel shows its global variables as Python prints them.
+  A Pico's MicroPython is not debugged yet.
 
 The nodes' warnings (an AVR's byte lost, a framing error) are in the console. The AI assistant does the same with the
 MCP server's `edit_system`, `check_system` and `simulate` (a System project's System; its waves written to

@@ -38,13 +38,14 @@ const gutter = async (page, n) => {
   await page.click(at);
 };
 // the console's lines saying a stop's call stack so far
-const stacks = (page) => lines(page).then((ls) => ls.filter((l) => l.startsWith('Simulate Node uno: Call stack: ')));
+const STACK = /^Simulate Node \S+: Call stack: /;
+const stacks = (page) => lines(page).then((ls) => ls.filter((l) => STACK.test(l)));
 // a step's button clicked in the simulation's document, then its stop said: its call stack the console's next one
 const stepTo = async (page, cls, line, stack) => {
   const n = (await stacks(page)).length;
   await page.click(`${D} .${cls}`);
-  await page.waitFor((k) => [...document.querySelectorAll('#console-log .ln')].filter((l) => l.textContent.startsWith('Simulate Node uno: Call stack: ')).length > k, [n], { what: `the stop at ${line}`, timeout: 30000 });
-  assert.equal((await stacks(page))[n], `Simulate Node uno: Call stack: ${stack}.`);
+  await page.waitFor((k, re) => [...document.querySelectorAll('#console-log .ln')].filter((l) => new RegExp(re).test(l.textContent)).length > k, [n, STACK.source], { what: `the stop at ${line}`, timeout: 30000 });
+  assert.equal((await stacks(page))[n].replace(STACK, ''), `${stack}.`);
   await page.waitFor((d, l) => document.querySelector(`${d} .sys-frame`)?.textContent.endsWith(`:${l}`), [D, line], { what: `stopped at ${line}` });
 };
 
@@ -102,7 +103,7 @@ uiTest('#6609 the debugger: Step Into, Step Out, Step Over, Run to Cursor, Pause
   await page.waitFor((d) => document.querySelector(`${d} .sys-run`)?.textContent === '⏸ Pause', [D], { what: 'running' });
   const n = (await stacks(page)).length;
   await page.click(`${D} .sys-run`);
-  await page.waitFor((k) => [...document.querySelectorAll('#console-log .ln')].filter((l) => l.textContent.startsWith('Simulate Node uno: Call stack: ')).length > k, [n], { what: 'stopped by Pause', timeout: 30000 });
+  await page.waitFor((k, re) => [...document.querySelectorAll('#console-log .ln')].filter((l) => new RegExp(re).test(l.textContent)).length > k, [n, STACK.source], { what: 'stopped by Pause', timeout: 30000 });
   await page.waitFor((d) => !!document.querySelector(`${d} .sys-step:not([hidden])`), [D], { what: 'its steps after Pause' });
   assert.deepEqual((await lines(page)).filter((l) => /^(WARNING|ERROR)/.test(l)), []);
   // Portuguese: its buttons and panels
@@ -155,3 +156,46 @@ uiTest('#6618 an Arduino sketch: Build keeps its ELF; a breakpoint on its .ino\'
   assert.deepEqual((await lines(page)).filter((l) => /^(WARNING|ERROR)/.test(l)), []);
   assert.deepEqual(page.console.filter((c) => c.type === 'error' || c.type === 'warning' || c.type === 'warn').map((c) => c.text), []);
 }, { build: DEV, timeout: 400000 });
+
+const PY = ['from machine import Pin', 'import time', 'led = Pin(2, Pin.OUT)', 'count = 0', 'def bump(n):', '    global count', '    count += n', '    return count',
+  'def tick():', '    led.value(1)', '    bump(2)', '    led.value(0)', 'while True:', '    tick()', '    time.sleep_ms(1)', ''].join('\n');
+
+uiTest('#6619 an ESP32\'s MicroPython: a breakpoint on its line; Simulate Node stops there, Step Into, Step Out; its call stack and variables; Portuguese', E, async (page) => {
+  await page.setViewport(1680, 1050);
+  await page.eval(() => localStorage.setItem('silinx.ui', 'tasks'));
+  await page.reload();
+  await page.waitFor(() => window.SilinxApp && window.Silinx?.startupChecked, [], { what: 'app boot' });
+  await page.eval(async (n, b) => (await import('/js/processor-new.js')).createProcessorProject(n, b), 'EspDbg', 'esp32-devkitc');
+  const file = await page.eval(async (src) => {
+    const { api } = await import('/js/api.js');
+    const { app } = await import('/js/app.js');
+    const { filesState } = await import('/js/state-files.js');
+    const f = (filesState.fileTree || []).find((x) => /\.py$/.test(x));
+    const d = window.SilinxApp.findDoc(`file:${f}`);
+    if (d) await window.SilinxApp.closeDoc(d);
+    await api.writeFile('EspDbg', f, src);
+    await app.reloadProject();
+    await app.openFile(f);
+    return f;
+  }, PY);
+  const top = file.split('/').pop().replace(/\.py$/, '');
+  await page.waitFor(() => !!document.querySelector('.doc:not([hidden]) .cm-bp-gutter') && /def bump/.test(document.querySelector('.doc:not([hidden]) .cm-content').textContent), [], { what: 'the program, its gutter' });
+  await gutter(page, 14);
+  await page.waitFor(async () => (window.SilinxApp.S.project.system?.simulate?.breakpoints ?? []).length === 1, [], { what: 'its breakpoint kept' });
+  await page.click('#task-switch .task-btn[data-task="sim"]');
+  await page.waitFor(() => [...document.querySelectorAll('.task-sim-system .lbl')].some((l) => l.textContent === 'Simulate Node'), [], { what: 'Simulate Node' });
+  await run(page, 'Simulate Node');
+  await page.waitFor((d) => !!document.querySelector(`${d} .sys-frame`), [D], { what: 'stopped', timeout: 60000 });
+  assert.deepEqual(await frames(page), [`${top} ${file}:14`]);
+  assert.equal(await page.eval((d) => document.querySelector(`${d} .sys-var[data-var="count"]`).textContent, D), 'count = 0');
+  await stepTo(page, 'sys-step', 10, `tick (${file}:10) ← ${top} (${file}:14)`);
+  await stepTo(page, 'sys-step-over', 11, `tick (${file}:11) ← ${top} (${file}:14)`);
+  await stepTo(page, 'sys-step-over', 12, `tick (${file}:12) ← ${top} (${file}:14)`);
+  assert.equal(await page.eval((d) => document.querySelector(`${d} .sys-var[data-var="count"]`).textContent, D), 'count = 2');
+  await stepTo(page, 'sys-step-out', 15, `${top} (${file}:15)`);
+  assert.deepEqual((await lines(page)).filter((l) => /^(WARNING|ERROR)/.test(l)), []);
+  await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
+  await page.waitFor((d) => document.querySelector(`${d} .sys-vars .sys-reg-cap`)?.textContent === 'Variáveis de esp32', [D], { what: 'Variáveis' });
+  await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en'));
+  assert.deepEqual(page.console.filter((c) => c.type === 'error' || c.type === 'warning' || c.type === 'warn').map((c) => c.text), []);
+}, { build: DEV, timeout: 300000 });

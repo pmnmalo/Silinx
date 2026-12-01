@@ -1349,6 +1349,18 @@ The Board Emulator gets a **system** mode.
   line, or at their own line's start again; a routine with no lines (the core's `main`, `digitalWrite`) is its name in
   the call stack, the start-up code's call of `main` left out. The MCP: Build (`run_process firmware`) keeps the ELF,
   `simulate`'s `debug` steps through the C lines. A PIC24's C (XC16) has none yet.
+- **An ESP32's MicroPython** (#6619, #6541's phase 4c, `core/esp32-python.js`, `core/esp32-engine.js`): the program
+  runs traced line by line (its time), and the trace asks the engine at each line of the program (its `exec`'s
+  frames, `<string>`) whether it stops there (`_silinx.debugging()`, `_silinx.at(line, depth)`: a breakpoint's line, Step
+  Into's next line, Step Over's in its function or a caller, Step Out's in a caller, Run to Cursor's line, Pause's next
+  line; its depth its frames' through `f_back`). Stopped, it sends its frames (`co_name:f_lineno`, the innermost first)
+  and its globals (`repr`, 80 characters at most; MicroPython's frames give no locals) and waits (its Worker blocked, or
+  JSPI's suspended call) until a command carries its step; its time stays where it stopped. The node
+  (`core/system-sim-esp32.js`) keeps the stop as the processors' (`takeBreak`, `resume`, `pause`, `debuggable`,
+  `debugging`); the view's **Variables** panel in place of the memory, its top level named as its file. Its breakpoints
+  are its program's (its firmware `.py`'s) lines, the editor's gutter on an ESP32's `.py`; one on a line with no code
+  never stops, Run to Cursor's line is its own. A `while` loop's header stops at its first check only. A Pico's MicroPython
+  (its real firmware, on rp2040js) has no settrace: not yet.
 
 **Its core** (#5212, `core/system-emu.js`): each FPGA node's board is the Board Emulator's (`boardWiring`: its module's
 ports on its board's pins, the node's `pins`), each node its own engine in the scheduler. Its switches and buttons are

@@ -117,6 +117,11 @@ export class Pic24Board {
   /** Stop before the next instruction (Pause, #6609). */
   pause() { this.dbg.pause(); }
 
+  /** Whether its program can be debugged (a source of its, #6609), and whether it is now (a breakpoint, a step: the
+   *  scheduler's windows narrowed). */
+  debuggable() { return this.dbg.lineOf.size > 0; }
+  debugging() { return this.dbg.breaks.size > 0 || !!this.dbg.mode; }
+
   /** Where it stopped, for the debugger's panels (#6609): its call stack and its data memory's rows (its labels', its
    *  stack's top). */
   debugState() {

@@ -337,11 +337,33 @@ _t = _module("time", sleep=lambda s: _sleep_us(int(s * 1000000)), sleep_ms=lambd
     ticks_diff=lambda a, b: a - b, ticks_add=lambda a, b: a + b, time=lambda: _silinx.ticks_us() // 1000000, time_ns=lambda: _silinx.ticks_us() * 1000)
 sys.modules["utime"] = _t
 _seen = [0]
+def _depth(f):
+    n = 0
+    while f is not None and f.f_code.co_filename == "<string>":
+        n += 1
+        f = f.f_back
+    return n
+def _dbg_stop(frame):
+    # (a debugger's stop, #6619: its frames, the innermost first, and its globals as Python prints them; then it waits)
+    st = []
+    f = frame
+    while f is not None and f.f_code.co_filename == "<string>":
+        st.append(f.f_code.co_name + ":" + str(f.f_lineno))
+        f = f.f_back
+    g = []
+    for k, v in frame.f_globals.items():
+        if not k.startswith("_") and type(v) in (int, float, bool, str, bytes, bytearray, list, tuple, dict):
+            r = repr(v)
+            g.append(k + "=" + (r if len(r) <= 80 else r[:77] + "..."))
+    _silinx.stop(chr(30).join(st), chr(30).join(g))
+    _wait()
 def _trace(frame, event, arg):
     if frame.f_code.co_filename != "<string>":
         return None
     if event == "line":
         _seen[0] = frame.f_lineno
+        if _silinx.debugging() and _silinx.at(frame.f_lineno, _depth(frame)):
+            _dbg_stop(frame)
         if _silinx.line():
             _wait()
         if _timers:
