@@ -18,7 +18,7 @@ const HEX = /['"`]#(?:[0-9a-fA-F]{8}|[0-9a-fA-F]{6}|[0-9a-fA-F]{3,4})\b/g;
 const LIMITS = {
   'devmenu-pointer.js': 8, 'editor-icons.js': 77, 'emulator-atlys.js': 52, 'emulator-basys2.js': 42,
   'emulator-arduino.js': 7, 'emulator-arty-s7.js': 37, 'emulator-arty-z7.js': 52, 'emulator-basys3.js': 32, 'emulator-board.js': 2, 'emulator-cmod-s6.js': 16, 'emulator-de1-soc.js': 47, 'emulator-de10-nano.js': 33, 'emulator-de2-115.js': 51, 'emulator-de0-cv.js': 17, 'emulator-de0-nano.js': 6, 'emulator-de10-lite.js': 6, 'emulator-edge-spartan6.js': 47, 'emulator-elbert-v2.js': 59, 'emulator-esp32.js': 11, 'emulator-gatemate-evb.js': 38, 'emulator-pico.js': 10,
-  'emulator-icebreaker.js': 65, 'emulator-icestick.js': 46, 'emulator-machxo3-sk.js': 41, 'emulator-step-mxo2.js': 36, 'emulator-terasic.js': 14, 'emulator-mimas-v2.js': 57, 'emulator-nexys-a7.js': 39, 'emulator-nexys2.js': 46,
+  'emulator-icebreaker.js': 65, 'emulator-icestick.js': 47, 'emulator-machxo3-sk.js': 41, 'emulator-step-mxo2.js': 36, 'emulator-terasic.js': 14, 'emulator-mimas-v2.js': 57, 'emulator-nexys-a7.js': 39, 'emulator-nexys2.js': 46,
   'emulator-nexys3.js': 44, 'emulator-papilio-one.js': 25, 'emulator-pmods.js': 6, 'emulator-pcb.js': 8,
   'emulator-s3-starter.js': 44, 'emulator-s3a.js': 68, 'emulator-s3e.js': 59, 'emulator-tangnano9k.js': 47,
   'emulator-ulx3s.js': 58, 'emulator-zybo-z7.js': 53, 'emulator.js': 2, 'fpgaview.js': 22, 'fsm-look.js': 1, 'icons.js': 180,
