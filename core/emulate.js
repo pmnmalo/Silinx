@@ -34,6 +34,7 @@ function kindOf(res) {
   if (res.extra?.module && res.group === 'Buttons' && res.dir === 'in') return 'btn';
   // a board's own button of another name, its reset (the Arty A7's RESET ck_rst, the Nexys A7's CPU RESET cpu_resetn, #6635)
   if (res.group === 'Buttons' && res.dir === 'in' && /reset|rst/i.test(res.name)) return 'btn';
+  if (/^hex\d+$/.test(res.name)) return 'hex';   // (a 7-segment digit of its own, one port each: Terasic's HEXn, #6762)
   return KIND[res.name] || 'other';
 }
 /** The number of each LED resource's first LED among the board's LEDs: led's from 0, then the others (the iCEBreaker's
@@ -168,18 +169,19 @@ export function boardOutputs(wiring, t0, t1, prev = null) {
 }
 
 const onLevel = (b) => (b.res.extra?.activeLow ? 0 : 1);
-// the output bits of the board's LEDs and display: { leds: [b], segs, dps, ans } (by resource index; an LED by its
-// number among the board's LEDs, ledNumbers)
+// the output bits of the board's LEDs and display: { leds: [b], segs, dps, ans, hexes } (by resource index; an LED by its
+// number among the board's LEDs, ledNumbers; hexes[n][j]: HEXn's segment j, a..g, then its decimal point, #6762)
 function displayBits(wiring) {
-  const leds = [], segs = [], dps = [], ans = [];
+  const leds = [], segs = [], dps = [], ans = [], hexes = [];
   for (const b of wiring.bits) {
     if (b.dir !== 'out' && b.dir !== 'inout') continue;
     if (b.kind === 'led') leds[b.led ?? b.idx] = b;
     else if (b.kind === 'seg') segs[b.idx] = b;
     else if (b.kind === 'dp') dps[b.idx] = b;
     else if (b.kind === 'an') ans[b.idx] = b;
+    else if (b.kind === 'hex') (hexes[+b.res.name.slice(3)] ??= [])[b.idx] = b;
   }
-  return { leds, segs, dps, ans };
+  return { leds, segs, dps, ans, hexes };
 }
 
 // boardOutputs from the times measure gives: level(b, v), the time bit b is at v in the window; both(a, va, b, vb)
@@ -187,8 +189,13 @@ function outputsOf(wiring, t0, t1, prev, measure) {
   const span = Math.max(1, t1 - t0);
   const on = onLevel;
   const leds = [], digits = [], lit = [];
-  const { leds: ledBits, segs: segBits, dps: dpBits, ans: anBits } = displayBits(wiring);
+  const { leds: ledBits, segs: segBits, dps: dpBits, ans: anBits, hexes } = displayBits(wiring);
   ledBits.forEach((b, k) => { if (b) leds[k] = measure.level(b, on(b)) / span; });
+  // (a digit of its own, HEXn, #6762: always on, each segment lit the time its bit is at its level)
+  hexes.forEach((bits, k) => {
+    const frac = (b) => (b ? measure.level(b, on(b)) / span : 0);
+    digits[k] = { seg: Array.from({ length: 7 }, (_, j) => frac(bits[j])), dp: frac(bits[7]) };
+  });
   // refresh episodes: a digit starts one when it is lit in this window and was not in the previous one
   const episodes = [...(prev?.episodes || [])];
   const times = anBits.map((an) => (an ? measure.level(an, on(an)) : 0));
@@ -224,11 +231,12 @@ function outputsOf(wiring, t0, t1, prev, measure) {
  * counts back, index(b, v) / pairIndex(a, va, b, vb).
  */
 export function outputWatch(wiring) {
-  const { leds, segs, dps, ans } = displayBits(wiring);
+  const { leds, segs, dps, ans, hexes } = displayBits(wiring);
   const levels = [], pairs = [], li = new Map(), pi = new Map();
   const level = (b) => { if (b && !li.has(b)) { li.set(b, levels.length); levels.push({ b, on: onLevel(b) }); } };
   leds.forEach(level);
   ans.forEach(level);
+  hexes.forEach((bits) => bits?.forEach(level));
   for (const an of ans) {
     if (!an) continue;
     for (const b of [...segs.slice(0, 7), dps[0]]) {
@@ -242,8 +250,7 @@ export function outputWatch(wiring) {
   const edges = [];
   const e = pin('lcd_e');
   if (e) {
-    const wide = wiring.bits.some((x) => x.res.name === 'lcd_db');
-    const data = wide ? Array.from({ length: 8 }, (_, i) => pin('lcd_db', i)) : Array.from({ length: 4 }, (_, i) => pin('lcd_d', i));
+    const { wide, data } = lcdData(wiring, pin);
     edges.push({ b: e, capture: [pin('lcd_rs'), pin('lcd_rw'), ...data], width: wide ? 8 : 4 });
   }
   return {
@@ -368,6 +375,14 @@ export function lcdTransfer(st, rs, rw, bus, width = 4) {
   lcdExec(st, byte, rs);
 }
 
+// the LCD's data bus: { wide (8 bits), data (its bits, DB0..DB7, or DB4..DB7) }: lcd_db's, or lcd_d's, 8 pins wide on
+// the DE2-115 (#6762), 4 (DB4..DB7) on the Spartan-3E Starter Kit's
+function lcdData(wiring, pin) {
+  const d = wiring.bits.find((b) => b.res.name === 'lcd_d')?.res;
+  const name = wiring.bits.some((b) => b.res.name === 'lcd_db') ? 'lcd_db' : 'lcd_d', wide = name === 'lcd_db' || d?.pins?.length === 8;
+  return { wide, data: Array.from({ length: wide ? 8 : 4 }, (_, i) => pin(name, i)) };
+}
+
 /** The two lines shown (character codes, 16 each), or null when the display is off. */
 export function lcdText(st) {
   if (!st.on) return null;
@@ -377,15 +392,14 @@ export function lcdText(st) {
 
 /**
  * Feed the LCD with the bus activity recorded in [t0, t1] (the falling edges of E). The LCD's
- * port bits are found on the board resources lcd_e, lcd_rs, lcd_rw and lcd_d (DB4..DB7) or lcd_db
- * (DB0..DB7). Windows must follow each other (t0 = previous t1): the state remembers E between them.
+ * port bits are found on the board resources lcd_e, lcd_rs, lcd_rw and lcd_d (DB4..DB7; DB0..DB7 when it has 8 pins,
+ * the DE2-115's, #6762) or lcd_db (DB0..DB7). Windows must follow each other (t0 = previous t1): the state remembers E between them.
  */
 export function lcdFeed(st, wiring, t0, t1) {
   const pin = (res, idx = 0) => wiring.bits.find((b) => b.res.name === res && b.idx === idx);
   const e = pin('lcd_e');
   if (!e) return false;
-  const wide = wiring.bits.some((b) => b.res.name === 'lcd_db');
-  const dbits = wide ? Array.from({ length: 8 }, (_, i) => pin('lcd_db', i)) : Array.from({ length: 4 }, (_, i) => pin('lcd_d', i));
+  const { wide, data: dbits } = lcdData(wiring, pin);
   const et = bitTrack(e.sig, e.pos, t0, t1);
   const tracks = new Map();
   const tr = (b) => { if (!b) return null; if (!tracks.has(b)) tracks.set(b, bitTrack(b.sig, b.pos, t0, t1)); return tracks.get(b); };

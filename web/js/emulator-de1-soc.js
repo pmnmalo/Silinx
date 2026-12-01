@@ -1,7 +1,7 @@
 // Silinx - Board Emulator: the Terasic DE1-SoC drawn as the real board (#6758). Our own drawing, after the board's top
 // view (its user manual's Figure 2-1) and its pin tables: each part where it is, as it is turned, in proportion (166 x
 // 130 mm, 915 x 717 at 0.1 inch a 14), with its silkscreen names. Its six 7-segment displays HEX5..HEX0 (each a port of
-// its own, no multiplexing) are drawn, not emulated; its hard processor system's parts (its Ethernet, USB, micro SD,
+// its own, no multiplexing) the emulator's (#6762); its hard processor system's parts (its Ethernet, USB, micro SD,
 // HPS_KEY and HPS_LED, its reset buttons) drawn, not wired.
 import { boardFrame, svgText as text, ic, putPlaces, gridXY } from './emulator-pcb.js';
 import { BOARD_ART } from '/core/circuit-boards.js';
@@ -27,9 +27,6 @@ const housing = (x) => `<rect x="${x - 16}" y="634" width="32" height="74" rx="2
 // a push button's square base (its four legs), the emulator's black cap over it
 const tactBase = (x, y, s = 33) => `<rect x="${x - s}" y="${y - s}" width="${2 * s}" height="${2 * s}" rx="3" fill="#2a2c2e" stroke="#0f1011"/>`
   + [[-1, -1], [1, -1], [-1, 1], [1, 1]].map(([i, j]) => `<circle cx="${x + i * (s - 6)}" cy="${y + j * (s - 6)}" r="3" fill="#c0a060"/>`).join('');
-// a 7-segment digit, dark (the emulator's digit's segments: drawn, not emulated), its top middle at (x, y), 36 x 54
-const DIGIT = '<path d="M8,4 L32,4 L28,9 L12,9 Z M33,6 L33,30 L28,26 L28,10 Z M33,34 L33,58 L28,54 L28,38 Z M8,60 L32,60 L28,55 L12,55 Z M7,34 L7,58 L12,54 L12,38 Z M7,6 L7,30 L12,26 L12,10 Z M9,32 L13,28 L27,28 L31,32 L27,36 L13,36 Z"/><circle cx="39" cy="58" r="3.2"/>';
-const digit = (x, y) => `<g transform="translate(${x - 18} ${y}) scale(0.818 0.844)" fill="#ff2a1a" opacity="0.14">${DIGIT}</g>`;
 const smd = (x, y, w, h) => `<rect x="${x - w / 2}" y="${y}" width="${w}" height="${h}" fill="#e9ecef" stroke="#8a8e94"/>`;
 
 // where the parts are (their centres)
@@ -81,7 +78,7 @@ export function de1SocArt(board) {
     ${gpio(0, 'JP1')}${gpio(8, 'JP2')}
     <rect x="866" y="531" width="44" height="124" rx="2" fill="${BLACK}" stroke="#333"/>${pins(881, 545, 2, 7)}${silk(888, 668, 'LTC', { size: 6 })}
     ${[[61, 152], [156, 247], [247, 341]].map(([a, b]) => `<rect x="${a}" y="521" width="${b - a}" height="78" rx="2" fill="#c9cdd1" stroke="#8a8e94"/><rect x="${a + 4}" y="525" width="${b - a - 8}" height="70" fill="#3b3e42"/>`).join('')}
-    ${DIG_X.map((x, i) => silk(x, 515, `HEX${5 - i}`, { size: 6 }) + digit(x, DIG_Y - 27)).join('')}
+    ${DIG_X.map((x, i) => silk(x, 515, `HEX${5 - i}`, { size: 6 })).join('')}
     ${Array.from({ length: 10 }, (_, i) => smd(COL_X(i), LED_Y - 1, 9, 12) + silk(COL_X(i), 620, `LEDR${9 - i}`, { size: 5 }) + housing(COL_X(i)) + silk(COL_X(i), 715, `SW${9 - i}`, { size: 5 })).join('')}
     <rect x="452" y="634" width="290" height="76" rx="2" fill="none" stroke="#e8edf7" stroke-width="1"/>
     ${Array.from({ length: 4 }, (_, i) => tactBase(KEY_X(i), KEY_Y) + silk(KEY_X(i), 715, `KEY${3 - i}`, { size: 5 })).join('')}
@@ -92,9 +89,11 @@ export function de1SocArt(board) {
 }
 
 /** Its parts' places, in the order the layout puts them (emulator-basys2.js basys2Places's form): the power button,
- *  LEDR9..LEDR0 over SW9..SW0, KEY3..KEY0, each with its port (its digits the drawing's). */
+ *  HEX5..HEX0, LEDR9..LEDR0 over SW9..SW0, KEY3..KEY0, each with its port. */
 export function de1SocPlaces() {
   const out = [], at = (kind, x, y, more = {}) => out.push({ kind, x, y, ...more });
+  // HEX5..HEX0, the emulator's digits (#6762)
+  DIG_X.forEach((x, i) => at('digit', x, DIG_Y - 27, { k: 5 - i, part: `hex${5 - i}` }));
   // the red ON/OFF push button (pressed in: on)
   at('power', POWER[0], POWER[1] - 13, { cls: ['de1-power'], round: true });
   // LEDR9..LEDR0 (red) over SW9..SW0 (ON up), their ports under the LEDs' names and in the switches' feet

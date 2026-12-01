@@ -1,7 +1,7 @@
 // Silinx - Board Emulator: the Terasic DE2-115 drawn as the real board (#6758). Our own drawing, after the board's top
 // view (its user manual's Figure 2-1) and its pin tables: each part where it is, as it is turned, in proportion (210.8 x
 // 156 mm, 996 x 737 at 0.1 inch a 12), with its silkscreen names. Its eight 7-segment displays HEX7..HEX0 (each a port
-// of its own, no multiplexing) and its 16 x 2 character LCD (its 8-bit bus) are drawn, not emulated; its HSMC connector,
+// of its own, no multiplexing) and its 16 x 2 character LCD (its 8-bit bus) the emulator's (#6762); its HSMC connector,
 // EX_IO header, RUN/PROG switch, SMA connectors and its other connectors drawn, not wired.
 import { ledNumbers } from '/core/emulate.js';
 import { boardFrame, svgText as text, ic, putPlaces, gridXY } from './emulator-pcb.js';
@@ -17,9 +17,6 @@ const jack = (x, w, fill, name) => `<rect x="${x}" y="0" width="${w}" height="62
 // a USB socket (type B, or A), its name under it
 const usb = (x, w, a, name) => `<rect x="${x}" y="0" width="${w}" height="70" rx="2" fill="${METAL}" stroke="${RIM}"/>`
   + (a ? `<rect x="${x + 8}" y="12" width="${w - 16}" height="14" fill="#2a2a2a"/>` : `<rect x="${x + 10}" y="14" width="${w - 20}" height="34" fill="#55595f"/>`) + silk(x + w / 2, 82, name, { size: 5 });
-// a 7-segment digit, dark (the emulator's digit's segments: drawn, not emulated), its top middle at (x, y), 36 x 54
-const DIGIT = '<path d="M8,4 L32,4 L28,9 L12,9 Z M33,6 L33,30 L28,26 L28,10 Z M33,34 L33,58 L28,54 L28,38 Z M8,60 L32,60 L28,55 L12,55 Z M7,34 L7,58 L12,54 L12,38 Z M7,6 L7,30 L12,26 L12,10 Z M9,32 L13,28 L27,28 L31,32 L27,36 L13,36 Z"/><circle cx="39" cy="58" r="3.2"/>';
-const digit = (x, y) => `<g transform="translate(${x - 18} ${y}) scale(0.818 0.844)" fill="#ff2a1a" opacity="0.14">${DIGIT}</g>`;
 const smd = (x, y) => `<rect x="${x - 4}" y="${y - 6}" width="8" height="12" fill="#e9ecef" stroke="#8a8e94"/>`;
 // a push button's base, the emulator's blue cap over it
 const tactBase = (x, y) => `<rect x="${x - 29}" y="${y - 29}" width="58" height="58" rx="3" fill="#2b2d30" stroke="#0f1011"/>`
@@ -27,6 +24,7 @@ const tactBase = (x, y) => `<rect x="${x - 29}" y="${y - 29}" width="58" height=
 
 // where the parts are (their centres)
 const POWER = [22, 149];                                  // the red ON/OFF push button, by the 12 V jack
+const LCD = { x: 232.5, y: 392, cellW: 20, cellH: 44, cw: 16, ch: 40 };   // the LCD's characters: their middle, top
 const DIG_X = [51, 88, 163, 200, 297.5, 335, 372, 409.5], DIG_Y = 580;   // HEX7 (left) .. HEX0: two pairs and a four
 const LEDG8 = [253, 580];                                 // LEDG8, between HEX4 and HEX3
 const COL_X = (i) => 53.5 + i * 33.7;                     // LEDR17 / SW17 (left) .. LEDR0 / SW0
@@ -39,8 +37,12 @@ const KEY_X = (i) => 703 + i * 62.3, KEY_Y = 695;         // KEY3 (left) .. KEY0
  *  the 12 V jack, the red ON/OFF button, the EX_IO header, the RUN/PROG switch; the 16 x 2 LCD module, HEX7..HEX0 under
  *  it; the FPGA right of the board's name, its SDRAM, SRAM and flash; the GPIO header JP5 upright by the HSMC connector,
  *  the SMA connectors under them; LEDR17..LEDR0 over SW17..SW0 along the bottom edge, LEDG7..LEDG0 over KEY3..KEY0. */
-export function de2115Layout({ board, title, h, mkDigit, mkLed, mkSwitch, mkButton, portLabel, bitFor, clockNote, mkPower }) {
+export function de2115Layout({ board, title, h, mkDigit, mkLed, mkSwitch, mkButton, portLabel, bitFor, clockNote, mkLcd, mkPower }) {
   const { put, wrap } = boardFrame({ h, W, H, art: de2115Art(board), board, title, clockNote });
+  // the 16 x 2 LCD's glass: the emulator's LCD (lcd_e, lcd_rs, lcd_rw, lcd_d's 8 bits, #6762)
+  const lcd = mkLcd({ cellW: LCD.cellW, cellH: LCD.cellH, w: LCD.cw, h: LCD.ch });
+  lcd.classList.add('d2-lcd');
+  put(lcd, LCD.x, LCD.y).dataset.part = 'lcd';
   putPlaces(de2115Places(board), { h, put, silk: 'emu-silk d2-silk', portCls: 'd2-port', mkDigit, mkLed, mkSwitch, mkButton, mkPower, portLabel, bitFor });
   return wrap;
 }
@@ -67,7 +69,7 @@ export function de2115Art(board) {
     <rect x="37" y="344" width="388" height="178" rx="4" fill="#1f4e8c" stroke="#c9a94a" stroke-width="2"/>${Array.from({ length: 16 }, (_, i) => `<rect x="${80 + i * 14}" y="348" width="8" height="8" fill="${GOLD}"/>`).join('')}
     <rect x="58" y="372" width="349" height="124" rx="4" fill="${BLACK}"/><rect x="70" y="386" width="325" height="96" rx="2" fill="#a8c98a"/>${silk(231, 532, 'LCD 16X2', { size: 6 })}
     ${[[33, 106], [143, 220], [278, 429]].map(([a, b]) => `<rect x="${a}" y="548" width="${b - a}" height="64" rx="2" fill="#c9cdd1" stroke="#8a8e94"/><rect x="${a + 3}" y="551" width="${b - a - 6}" height="58" fill="#3b3e42"/>`).join('')}
-    ${DIG_X.map((x, i) => silk(x, 544, `HEX${7 - i}`, { size: 5 }) + digit(x, DIG_Y - 27)).join('')}${smd(...LEDG8)}${silk(LEDG8[0], 566, 'LEDG8', { size: 5 })}
+    ${DIG_X.map((x, i) => silk(x, 544, `HEX${7 - i}`, { size: 5 })).join('')}${smd(...LEDG8)}${silk(LEDG8[0], 566, 'LEDG8', { size: 5 })}
     ${ic(615, 283, 139, 144, ['CYCLONE IV E', (board.device?.part || 'EP4CE115').toUpperCase() + 'F29C7'], 11)}
     ${text(498, 350, 'DE2-115', { size: 30, fill: '#e8edf7', family: 'Arial Narrow, Arial' })}
     ${ic(439, 374, 110, 70, ['SDRAM'], 7)}${ic(439, 448, 110, 70, ['SDRAM'], 7)}${ic(579, 518, 95, 60, ['SRAM'], 7)}${ic(710, 518, 96, 68, ['FLASH'], 7)}
@@ -85,9 +87,11 @@ export function de2115Art(board) {
 }
 
 /** Its parts' places, in the order the layout puts them (emulator-basys2.js basys2Places's form): the power button,
- *  LEDG8, LEDR17..LEDR0 over SW17..SW0, LEDG7..LEDG0 over KEY3..KEY0, each with its port (its digits the drawing's). */
+ *  HEX7..HEX0, LEDG8, LEDR17..LEDR0 over SW17..SW0, LEDG7..LEDG0 over KEY3..KEY0, each with its port. */
 export function de2115Places(board) {
   const out = [], at = (kind, x, y, more = {}) => out.push({ kind, x, y, ...more }), n = ledNumbers(board);
+  // HEX7..HEX0, the emulator's digits (#6762)
+  DIG_X.forEach((x, i) => at('digit', x, DIG_Y - 27, { k: 7 - i, part: `hex${7 - i}` }));
   // the red ON/OFF push button (pressed in: on)
   at('power', POWER[0], POWER[1] - 13, { cls: ['de1-power'], round: true });
   // the green LEDs (ledg, numbered after the red ones)
@@ -115,7 +119,10 @@ export function de2115Places(board) {
 }
 // its parts' look: the small SMD LEDs, the switches' levers, the blue caps on their dark bases; the ports small (its
 // LEDs 0.13 inch apart); the power button the DE1-SoC's (emulator-de1-soc.js)
+de2115Layout.lcd = true;   // the layout shows the character LCD (#6762)
 de2115Layout.css = `
+.d2-lcd { width: ${15 * LCD.cellW + LCD.cw}px; height: ${LCD.cellH + LCD.ch}px; }
+.d2-lcd .emu-lcd-cell { font-size: 30px; line-height: ${LCD.ch}px; }
 .emu-led.d2-led { width: 7px; height: 12px; border-radius: 1px; }
 .emu-sw.d2-sw { width: 18px; height: 40px; }
 .emu-sw.d2-sw::after { left: 2px; right: 2px; height: 16px; bottom: 3px; }

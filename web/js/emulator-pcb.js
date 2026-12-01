@@ -47,7 +47,8 @@ export function boardFrame({ h, W, H, art, board, title, clockNote }) {
  *  power switch (the emulator's widgets), its silkscreen, the design's ports (portCls a class of their labels, #6602); a
  *  button's or a switch's `res` its resource when not `btn` or `sw` (the Nexys A7's CPU RESET, the Elbert V2's DIP
  *  switch, #6610); a place's `wrap` a class of the widget's wrapper; an LED's `num` its number when not k and `colour`,
- *  a widget's `part` its name when not its resource's and k (the boards' own LEDs and buttons of led_n, btn_n, #6617). */
+ *  a widget's `part` its name when not its resource's and k (the boards' own LEDs and buttons of led_n, btn_n, #6617; a
+ *  digit of a hexN resource, #6762), a digit's w, h its size when not 36 x 54. */
 export function putPlaces(places, { h, put, silk, portCls = '', mkDigit, mkLed, mkSwitch, mkButton, mkPower, portLabel, bitFor }) {
   const part = (w, name) => { w.dataset.part = name; return w; };
   for (const q of places) {
@@ -61,7 +62,11 @@ export function putPlaces(places, { h, put, silk, portCls = '', mkDigit, mkLed, 
       part(at(l), q.part ?? `led${q.k}`);
     }
     else if (q.kind === 'sw') part(at(mkSwitch(q.k, q.cls, ...(q.res ? [q.res] : []))), q.part ?? `${q.res ?? 'sw'}${q.k}`);
-    else if (q.kind === 'digit') part(at(mkDigit(q.k)), `an${q.k}`);
+    else if (q.kind === 'digit') {
+      const d = mkDigit(q.k);
+      if (q.w) { d.setAttribute('width', q.w); d.setAttribute('height', q.h); }
+      part(at(d), q.part ?? `an${q.k}`);
+    }
     else if (q.kind === 'btn') part(at(mkButton(q.k, q.cls, ...(q.res ? [q.res] : []))), q.part ?? q.res ?? `btn${q.k}`);
   }
 }

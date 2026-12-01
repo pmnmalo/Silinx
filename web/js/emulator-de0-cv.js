@@ -1,13 +1,13 @@
 // Silinx - Board Emulator: the Terasic DE0-CV drawn as the real board (#6755). Our own drawing, after its user manual
 // (its photos, Figures 1-2 and 1-3; its GPIO headers, Figure 3-12): the board about 121 x 94 mm (its photo's, scaled by
 // its headers' 0.1 inch), 7.5 pixels a millimetre (908 x 705), seen from above with its connectors on its top edge;
-// each part where it is, in proportion, with its silkscreen's names. Its LEDs, switches, keys and power button the
-// emulator's; its six HEX displays, its FPGA_RESET key (KEY4) and RUN/PROG switch drawn; under the board, the design's
+// each part where it is, in proportion, with its silkscreen's names. Its LEDs, switches, keys, six HEX displays (#6762) and
+// power button the emulator's; its FPGA_RESET key (KEY4) and RUN/PROG switch drawn; under the board, the design's
 // ports on its LEDs, switches and keys.
 import { ledNumbers } from '/core/emulate.js';
 import { BOARD_ART } from '/core/circuit-boards.js';
 import { boardFrame, svgText as text, ic, putPlaces } from './emulator-pcb.js';
-import { TC, hdr, rings, seg7, usbB, mount, tsw, silk } from './emulator-terasic.js';
+import { TC, hdr, rings, face7, usbB, mount, tsw, silk } from './emulator-terasic.js';
 
 // (its size and its GPIO headers' pins where the circuit's DE0-CV has them, #6755: core/circuit-boards.js)
 const A = BOARD_ART['de0-cv'], { w: W, h: BH, pitch: P } = A, S = 36, H = BH + S;
@@ -30,13 +30,13 @@ const POWER = [27, 146];
  *  USB-Blaster's chips under it, the RUN/PROG switch SW10; the Cyclone V in the middle; the GPIO headers GPIO 0 (JP1)
  *  and GPIO 1 (JP2) upright on the right (pin 1 at the top, their odd pins in the left column); HEX5..HEX0 over
  *  LEDR9..LEDR0 and SW9..SW0 along the bottom edge, the SDRAM, KEY3..KEY0 and KEY4 (FPGA_RESET) right of them. */
-export function de0CvLayout({ board, title, h, mkLed, mkSwitch, mkButton, portLabel, bitFor, clockNote, mkPower }) {
+export function de0CvLayout({ board, title, h, mkDigit, mkLed, mkSwitch, mkButton, portLabel, bitFor, clockNote, mkPower }) {
   const { put, wrap } = boardFrame({ h, W, H, art: de0CvArt(board), board, title, clockNote });
   // (the power button: the emulator's power switch, round and red as the board's; its LED right of it)
   const p = put(mkPower(), POWER[0], POWER[1] - 20);
   p.dataset.part = 'power';
   p.firstChild.classList.add('dcv-power');
-  putPlaces(de0CvPlaces(board), { h, put, silk: 'emu-silk tsc-silk', mkLed, mkSwitch, mkButton, mkPower, portLabel, bitFor });
+  putPlaces(de0CvPlaces(board), { h, put, mkDigit, silk: 'emu-silk tsc-silk', mkLed, mkSwitch, mkButton, mkPower, portLabel, bitFor });
   return wrap;
 }
 
@@ -66,7 +66,7 @@ export function de0CvArt() {
     ${Array.from({ length: 14 }, (_, r) => diode(r)).join('')}${silk(gpio(0, 1)[0] - 14, gpio(0, 1)[1] + 3, '1', { anchor: 'end' })}${silk(gpio(1, 1)[0] - 14, gpio(1, 1)[1] + 3, '1', { anchor: 'end' })}
     ${silk(727, 618, 'GPIO 0', { size: 7 })}${silk(879, 618, 'GPIO 1', { size: 7 })}
     <rect x="14" y="500" width="22" height="56" rx="2" fill="${TC.black}"/><rect x="17" y="504" width="16" height="22" rx="1" fill="#cfd2d6"/>${silk(25, 480, 'SW10', { size: 7 })}${silk(25, 494, 'RUN', { size: 7 })}${silk(25, 568, 'PROG', { size: 7 })}
-    ${Array.from({ length: 6 }, (_, i) => seg7(HEX_X(i), HEX_Y, 58, 100)).join('')}
+    ${Array.from({ length: 6 }, (_, i) => face7(HEX_X(i), HEX_Y, 58, 100)).join('')}
     ${Array.from({ length: 6 }, (_, i) => silk(HEX_X(i) + 29, HEX_Y + 112, `HEX${5 - i}`, { size: 7 })).join('')}
     ${Array.from({ length: 10 }, (_, i) => silk(COL_X(i) - 9, LED_Y + 6, `LEDR${9 - i}`, { size: 6, rotate: true })).join('')}
     ${Array.from({ length: 10 }, (_, i) => silk(COL_X(i), BH - 3, `SW${9 - i}`, { size: 6 })).join('')}
@@ -79,6 +79,8 @@ export function de0CvArt() {
  *  SW9 .. SW0, KEY3 .. KEY0, the design's ports under the board. */
 export function de0CvPlaces(board) {
   const out = [], at = (kind, x, y, more = {}) => out.push({ kind, x, y, ...more });
+  // HEX5..HEX0, the emulator's digits on their faces (#6762)
+  for (let i = 0; i < 6; i++) at('digit', HEX_X(i) + 29, HEX_Y + 12.2, { k: 5 - i, part: `hex${5 - i}`, w: 52, h: 75.6 });
   const n = ledNumbers(board);
   for (let i = 0; i < pinsOf(board, 'led').length; i++) {
     const k = 9 - i, x = COL_X(i);

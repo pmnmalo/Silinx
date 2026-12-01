@@ -71,7 +71,8 @@ async function placesUsed(fn, board) {
   const use = (name, idx = 0) => used.set(name, Math.max(used.get(name) ?? -1, idx));
   for (const q of (await import(pathToFileURL(path.join(JS, file)).href))[places](board)) {
     // (a widget of a resource of its own: a button's or a switch's res, an LED's part, the Starter Kit's BTN_NORTH, #6611)
-    if (q.kind === 'digit') { use('an', q.k); use('seg', 6); } else if (['sw', 'btn'].includes(q.kind)) use(q.res ?? q.kind, q.k);
+    if (q.kind === 'digit' && q.part) use(q.part, 6);   // (a digit of a hexN resource, #6762)
+    else if (q.kind === 'digit') { use('an', q.k); use('seg', 6); } else if (['sw', 'btn'].includes(q.kind)) use(q.res ?? q.kind, q.k);
     else if (q.kind === 'led') use(board.resources.some((r) => r.name === q.part) ? q.part : 'led', q.k);
     else if (q.kind === 'port') use(q.res, q.k);
   }
@@ -102,6 +103,8 @@ for (const [id, fn] of Object.entries(LAYOUTS)) {
       const r = board.resources.find((x) => x.name === name);
       if (r) assert.equal((used.get(name) ?? -1) + 1, r.pins.length, `${id}: every ${name} pin is drawn`);
     }
+    // and every hexN digit (the Terasic boards', #6762)
+    for (const r of board.resources.filter((x) => /^hex\d+$/.test(x.name))) assert.ok(used.has(r.name), `${id}: ${r.name} is drawn`);
   });
 }
 

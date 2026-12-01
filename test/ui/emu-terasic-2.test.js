@@ -1,8 +1,8 @@
 // UI (#6758): the Board Emulator's Terasic DE1-SoC, DE10-Nano and DE2-115 drawn as the real boards
 // (web/js/emulator-de1-soc.js, emulator-de10-nano.js, emulator-de2-115.js): dark blue, their GPIO headers where they are
 // (the DE1-SoC's JP1 and JP2 and the DE2-115's JP5 upright on the right, the DE10-Nano's JP1 and JP7 along its top and
-// bottom edges), their red power buttons (the DE10-Nano's power switch the emulator's, by its jack), their digits (drawn,
-// dark, not emulated), LEDs over slide switches along the bottom edge, KEYs right of them; each control what is at its centre; in
+// bottom edges), their red power buttons (the DE10-Nano's power switch the emulator's, by its jack), their digits (the
+// emulator's, #6762; the DE2-115's LCD too), LEDs over slide switches along the bottom edge, KEYs right of them; each control what is at its centre; in
 // Portuguese. No warnings.
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
@@ -35,12 +35,40 @@ const DESIGN = {
   'de2-115': design('d2', 'sw : in std_logic_vector(17 downto 0); btn : in std_logic_vector(3 downto 0); led : out std_logic_vector(17 downto 0); ledg : out std_logic_vector(8 downto 0)',
     'led <= sw xor std_logic_vector(q(23 downto 6));\n  ledg <= std_logic_vector(q(23 downto 19)) & not btn;'),
 };
-const TOP = { 'de1-soc': 'de1', 'de10-nano': 'dn', 'de2-115': 'd2' };
+// (#6762) the DE2-115's digits and LCD: HEX0 shows 1, HEX7 2; the LCD set up (8 bits, two lines, on, cleared) and Hi
+// written on it, a byte each pulse of E
+DESIGN['de2-115-hex'] = `library ieee; use ieee.std_logic_1164.all; use ieee.numeric_std.all;
+entity dh is
+  port (clk : in std_logic; hex0, hex7 : out std_logic_vector(6 downto 0); lcd_e, lcd_rs, lcd_rw, lcd_on : out std_logic;
+        lcd_d : out std_logic_vector(7 downto 0));
+end dh;
+architecture rtl of dh is
+  type rom_t is array (0 to 7) of std_logic_vector(8 downto 0);
+  constant ROM : rom_t := ('0' & x"38", '0' & x"0C", '0' & x"01", '0' & x"06", '1' & x"48", '1' & x"69", '0' & x"06", '0' & x"06");
+  signal c : unsigned(1 downto 0) := "00";
+  signal i : integer range 0 to 7 := 0;
+begin
+  process (clk) begin
+    if rising_edge(clk) then
+      c <= c + 1;
+      if c = "11" and i < 7 then i <= i + 1; end if;
+    end if;
+  end process;
+  hex0 <= "1111001";
+  hex7 <= "0100100";
+  lcd_e <= '1' when c = "01" and i < 7 else '0';
+  lcd_rs <= ROM(i)(8);
+  lcd_d <= ROM(i)(7 downto 0);
+  lcd_rw <= '0';
+  lcd_on <= '1';
+end rtl;
+`;
+const TOP = { 'de1-soc': 'de1', 'de10-nano': 'dn', 'de2-115': 'd2', 'de2-115-hex': 'dh' };
 
 /** The emulator open on `board` with its design. */
-async function emulatorOn(page, board, name) {
-  const file = `src/${TOP[board]}.vhd`;
-  await makeProject(env, { name, board, device: resolveBoard(board).device, files: { [file]: DESIGN[board] }, top: TOP[board] });
+async function emulatorOn(page, board, name, design = board) {
+  const file = `src/${TOP[design]}.vhd`;
+  await makeProject(env, { name, board, device: resolveBoard(board).device, files: { [file]: DESIGN[design] }, top: TOP[design] });
   await page.openProject(name);
   assert.equal(await page.eval(() => window.SilinxApp.regenerateUcf()), true);
   await page.eval((f) => window.SilinxApp.openFile(f), file);
@@ -80,17 +108,17 @@ uiTest('#6758 the DE1-SoC drawn as the real board: blue, JP1 and JP2 upright on 
   const g = await geometry(page);
   assert.deepEqual([g.W, g.H], [915, 717]);   // (166 x 130 mm)
   assert.equal(await pcbColour(page), '#1d3f7a');
-  assert.deepEqual(await counts(page), [10, 10, 4, 1, 0]);   // (its digits the drawing's, dark)
+  assert.deepEqual(await counts(page), [10, 10, 4, 1, 6]);   // (its digits the emulator's, #6762)
   // the red ON/OFF button on the left edge, by the power jack
   assert.ok(g.power.x < g.W * 0.06 && g.power.y > g.H * 0.45 && g.power.y < g.H * 0.6, JSON.stringify(g.power));
   const leds = names('led', 10), sws = names('sw', 10), keys = names('btn', 4);
   assert.ok(leftToRight(g, sws) && sws.every((s, i) => g[s].y > g.H * 0.85 && g[s].h > 1.5 * g[s].w && Math.abs(g[leds[i]].x - g[s].x) < 1 && g[leds[i]].y < g[s].y), JSON.stringify(sws.map((s) => g[s])));
   assert.ok(leftToRight(g, keys) && keys.every((k) => g[k].y > g.H * 0.85 && g[k].x > g.sw0.x), JSON.stringify(keys.map((k) => g[k])));
   // the connectors along the top edge, left to right; JP1 and JP2 upright on the right; HEX5..HEX0 over the LEDs, left
-  // to right, their digits drawn (dark)
+  // to right, the emulator's digits under their names
   const xs = await artTexts(page);
   assert.ok(['HEX5', 'HEX4', 'HEX3', 'HEX2', 'HEX1', 'HEX0'].every((t, i, a) => xs[t][1] < g.led0.y && (!i || xs[a[i - 1]][0] < xs[t][0])));
-  assert.equal(await page.eval(() => document.querySelectorAll('.doc:not([hidden]) .emu-pcb-art g[opacity="0.14"]').length), 6);
+  assert.ok(names('hex', 6).every((d, i, a) => g[d].y > xs[`HEX${5 - i}`][1] && Math.abs(g[d].x - xs[`HEX${5 - i}`][0]) < 1 && g[d].y < g.led0.y && (!i || g[a[i - 1]].x < g[d].x)), JSON.stringify(names('hex', 6).map((d) => g[d])));
   for (const t of ['DE1-SoC', 'CYCLONE V SoC', '5CSEMA5F31C6', 'DDR3', 'SDRAM', 'JP1', 'JP2', 'LTC', 'ADC CON', 'PS2', 'BLASTER', 'POWER ON/OFF', 'HEX5', 'HEX0', 'LEDR9', 'SW0', 'KEY3', 'HPS_KEY']) assert.ok(t in xs, t);
   assert.ok(['MIC IN', 'LINE IN', 'LINE OUT', 'VIDEO IN', 'VGA', 'ETHERNET', 'USB HOST', 'USB TO UART'].every((t, i, a) => xs[t][1] < g.H * 0.2 && (!i || xs[a[i - 1]][0] < xs[t][0])), JSON.stringify(xs));
   assert.ok(xs.JP1[0] > g.W * 0.8 && xs.JP1[0] < xs.JP2[0]);
@@ -128,7 +156,7 @@ uiTest('#6758 the DE2-115 drawn as the real board: blue, its LCD, HEX7..HEX0, LE
   const g = await geometry(page);
   assert.deepEqual([g.W, g.H], [996, 737]);   // (210.8 x 156 mm)
   assert.equal(await pcbColour(page), '#1d3f7a');
-  assert.deepEqual(await counts(page), [27, 18, 4, 1, 0]);   // (its digits the drawing's, dark)
+  assert.deepEqual(await counts(page), [27, 18, 4, 1, 8]);   // (its digits the emulator's, #6762)
   assert.ok(g.power.x < g.W * 0.05 && g.power.y < g.H * 0.25, JSON.stringify(g.power));
   const leds = names('led', 18), sws = names('sw', 18), ledgs = names('ledg', 8), keys = names('btn', 4);
   assert.ok(leftToRight(g, sws) && sws.every((s, i) => g[s].y > g.H * 0.85 && Math.abs(g[leds[i]].x - g[s].x) < 1 && g[leds[i]].y < g[s].y));
@@ -137,12 +165,38 @@ uiTest('#6758 the DE2-115 drawn as the real board: blue, its LCD, HEX7..HEX0, LE
   const xs = await artTexts(page);
   const hex = Array.from({ length: 8 }, (_, i) => `HEX${7 - i}`);
   assert.ok(hex.every((t, i) => xs[t][1] < g.led0.y && (!i || xs[hex[i - 1]][0] < xs[t][0])) && xs.HEX4[0] < g.ledg8.x && g.ledg8.x < xs.HEX3[0]);
-  assert.equal(await page.eval(() => document.querySelectorAll('.doc:not([hidden]) .emu-pcb-art g[opacity="0.14"]').length), 8);
+  assert.ok(names('hex', 8).every((d, i) => g[d].y > xs[`HEX${7 - i}`][1] && Math.abs(g[d].x - xs[`HEX${7 - i}`][0]) < 1 && g[d].y < g.led0.y), JSON.stringify(names('hex', 8).map((d) => g[d])));
+  // the emulator's LCD on the glass, under its name's line
+  assert.ok(g.lcd && g.lcd.y < xs['LCD 16X2'][1] && g.lcd.y > g.H * 0.5 && Math.abs(g.lcd.x - xs['LCD 16X2'][0]) < 3 && g.lcd.w > 300, JSON.stringify(g.lcd));
   for (const t of ['DE2-115', 'CYCLONE IV E', 'EP4CE115F29C7', 'LCD 16X2', 'JP5 (GPIO)', 'HSMC', 'EX_IO', 'RUN', 'PROG', 'SDRAM', 'SRAM', 'FLASH', 'SMA IN', 'LEDG8', 'HEX7', 'KEY0', 'SW17', 'PS2']) assert.ok(t in xs, t);
   assert.ok(['BLASTER', 'DEVICE', 'HOST', 'MIC', 'LINE IN', 'LINE OUT', 'VIDEO IN', 'VGA', 'ETHERNET 0', 'ETHERNET 1', 'RS-232'].every((t, i, a) => xs[t][1] < g.H * 0.16 && (!i || xs[a[i - 1]][0] < xs[t][0])), JSON.stringify(xs));
   assert.ok(xs['JP5 (GPIO)'][0] > g.W * 0.8 && xs.HSMC[0] > xs['JP5 (GPIO)'][0]);
   assert.deepEqual(Object.keys(xs).filter((t) => MAKERS.test(t)), []);
   assert.deepEqual(await missed(page), []);
+  assert.deepEqual(await appWarnings(page), []);
+  noWarnings(page);
+});
+
+uiTest('#6762 the DE2-115\'s digits and LCD the emulator\'s: HEX0 shows 1, HEX7 2, the LCD Hi; nothing of them "not emulated"; in Portuguese', E, async (page) => {
+  await page.setViewport(1440, 1000);
+  await emulatorOn(page, 'de2-115', 'Emu-de2-115-hex', 'de2-115-hex');
+  // each digit's segments a..g lit (1) or dark (0)
+  const lit = () => page.eval(() => Object.fromEntries([...document.querySelectorAll('.doc:not([hidden]) .emu-pcb [data-part^=hex]')].map((el) => [el.dataset.part,
+    [...el.querySelectorAll('path')].map((p) => (+p.getAttribute('opacity') > 0.5 ? 1 : 0)).join('')])));
+  await page.waitFor(() => document.querySelector('.doc:not([hidden]) [data-part=hex0] path:nth-of-type(2)')?.getAttribute('opacity') > 0.5, [], { what: 'HEX0 lit' });
+  assert.deepEqual(await lit(page), { hex7: '1101101', hex6: '0000000', hex5: '0000000', hex4: '0000000', hex3: '0000000', hex2: '0000000', hex1: '0000000', hex0: '0110000' });
+  const lcd = () => page.eval(() => [...document.querySelectorAll('.doc:not([hidden]) [data-part=lcd] .emu-lcd-cell')].map((c) => c.textContent || ' ').join(''));
+  await page.waitFor(() => document.querySelector('.doc:not([hidden]) [data-part=lcd] .emu-lcd-cell')?.textContent === 'H', [], { what: 'the LCD written' });
+  assert.equal(await lcd(), `Hi${' '.repeat(30)}`);
+  await page.screenshot(`${env.shotDir}/emu-de2-115-hex.png`);
+  const note = () => page.eval(() => document.querySelector('.doc:not([hidden]) .emu-board-note').textContent);
+  assert.equal(await note(), 'Terasic DE2-115 — dh · Clock clk: 50 MHz on the board');   // (nothing "not emulated")
+  // in Portuguese: the LCD's tip, the note
+  await page.eval(async () => { (await import('/js/i18n.js')).setLanguage('pt'); });
+  assert.equal(await page.eval(() => document.querySelector('.doc:not([hidden]) [data-part=lcd] .emu-lcd').title), 'LCD de caracteres (HD44780): lcd_e, lcd_rs, lcd_rw, lcd_d');
+  assert.equal(await note(), 'Terasic DE2-115 — dh · Relógio clk: 50 MHz na placa');   // (nothing "não emulado")
+  assert.equal(await lcd(), `Hi${' '.repeat(30)}`);
+  await page.eval(async () => { (await import('/js/i18n.js')).setLanguage('en'); });
   assert.deepEqual(await appWarnings(page), []);
   noWarnings(page);
 });

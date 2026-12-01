@@ -353,3 +353,74 @@ architecture rtl of top is begin led <= ck_rst & cpu_resetn; end rtl;`;
     assert.equal(r.extra.activeLow, true);
   }
 });
+// #6762: the Terasic boards' HEXn displays, a port each (no multiplexing), active low, their decimal point on the
+// DE10-Lite's 8th pin; the DE2-115's LCD on its 8-bit lcd_d
+test('HEXn digits: each segment lit the time its bit is low, the decimal point the DE10-Lite\'s 8th bit', async () => {
+  const { outputWatch } = await import('../core/emulate.js');
+  const src = `library ieee; use ieee.std_logic_1164.all;
+entity top is port(clk : in std_logic; hex0 : out std_logic_vector(7 downto 0); hex1 : out std_logic_vector(6 downto 0)); end top;
+architecture rtl of top is signal t : std_logic := '0'; begin
+  process(clk) begin if rising_edge(clk) then t <= not t; end if; end process;
+  hex0 <= "01111001";                -- "1" (b, c) and the decimal point, active low
+  hex1 <= t & "111111";              -- g half the time
+end rtl;`;
+  for (const id of ['de10-lite', 'de2-115']) {
+    const board = BOARDS.find((b) => b.id === id);
+    const res = (n) => board.resources.find((r) => r.name === n);
+    const clk = board.resources.find((r) => r.group === 'Clock');
+    const asg = { clk: { loc: clk.pins[0] } };
+    res('hex0').pins.forEach((p, i) => { asg[`hex0<${i}>`] = { loc: p }; });
+    res('hex1').pins.forEach((p, i) => { asg[`hex1<${i}>`] = { loc: p }; });
+    const d = elaborate(compile([{ path: 'top.vhd', lang: 'vhdl', text: src }]), 'top');
+    const w = boardWiring({ ports: d.top.ports, assignments: asg, board });
+    const sim = new Simulator(d);
+    sim.addClock(w.clocks[0].sig, { period: 20000 });
+    sim.run(100 * 20000);
+    for (const s of d.signals) s.wave = { t: [sim.now], v: [s.val] };
+    const t0 = sim.now;
+    sim.run(t0 + 1000 * 20000);
+    const out = boardOutputs(w, t0, sim.now);
+    assert.deepEqual(out.digits[0].seg.map(Math.round), [0, 1, 1, 0, 0, 0, 0], id);
+    assert.equal(out.digits[0].dp, id === 'de10-lite' ? 1 : 0, `${id}: the decimal point (the DE2-115's HEX0 has none)`);
+    assert.deepEqual(out.digits[1].seg.slice(0, 6), [0, 0, 0, 0, 0, 0], id);
+    assert.ok(Math.abs(out.digits[1].seg[6] - 0.5) < 0.01, `${id}: HEX1's g ${out.digits[1].seg[6]}`);
+    assert.equal(out.digits.length, 2, `${id}: the unwired digits stay out`);
+    assert.deepEqual(out.leds, []);
+    // the compiled simulator counts the same bits
+    const watch = outputWatch(w);
+    assert.equal(watch.levels.length, res('hex0').pins.length + 7, id);
+    assert.equal(watch.pairs.length, 0);
+  }
+});
+
+test('HD44780 on the DE2-115: lcd_d\'s 8 bits are DB0..DB7 (one transfer a byte); the S3E\'s 4 are DB4..DB7', async () => {
+  const { lcdState, lcdFeed, outputWatch } = await import('../core/emulate.js');
+  const src = `library ieee; use ieee.std_logic_1164.all; use ieee.numeric_std.all;
+entity top is port (clk : in std_logic; e, rs, rw : out std_logic; d : out std_logic_vector(7 downto 0)); end top;
+architecture a of top is signal c : unsigned(3 downto 0) := (others => '0'); begin
+process (clk) begin if falling_edge(clk) then c <= c + 1; end if; end process;
+e <= '1' when c(1 downto 0) = "01" else '0';
+rs <= '1'; rw <= '0'; d <= x"41";
+end a;`;
+  const board = BOARDS.find((b) => b.id === 'de2-115');
+  const res = (n) => board.resources.find((r) => r.name === n);
+  const asg = { clk: { loc: board.resources.find((r) => r.group === 'Clock').pins[0] }, e: { loc: res('lcd_e').pins[0] }, rs: { loc: res('lcd_rs').pins[0] }, rw: { loc: res('lcd_rw').pins[0] } };
+  res('lcd_d').pins.forEach((p, i) => { asg[`d<${i}>`] = { loc: p }; });
+  const d = elaborate(compile([{ path: 't.vhd', lang: 'vhdl', text: src }]), 'top');
+  const w = boardWiring({ ports: d.top.ports, assignments: asg, board });
+  const sim = new Simulator(d);
+  sim.addClock(w.clocks[0].sig, { period: 20000 });
+  sim.run(0);
+  const st = lcdState();
+  for (let k = 0; k < 10; k++) {
+    const t0 = sim.now;
+    for (const s of d.signals) s.wave = { t: [sim.now], v: [s.val] };
+    sim.run(sim.now + 40 * 20000);
+    lcdFeed(st, w, t0, sim.now);
+  }
+  assert.equal(st.writes, 100);
+  assert.deepEqual(st.ddram.slice(0, 3), [0x41, 0x41, 0x41]);   // 'A', the whole byte
+  const edge = outputWatch(w).edges[0];
+  assert.equal(edge.width, 8);
+  assert.deepEqual(edge.capture.slice(2).map((b) => b.idx), [0, 1, 2, 3, 4, 5, 6, 7]);
+});
