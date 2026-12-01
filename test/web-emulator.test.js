@@ -70,10 +70,15 @@ async function placesUsed(fn, board) {
   const used = new Map();
   const use = (name, idx = 0) => used.set(name, Math.max(used.get(name) ?? -1, idx));
   for (const q of (await import(pathToFileURL(path.join(JS, file)).href))[places](board)) {
-    if (q.kind === 'digit') { use('an', q.k); use('seg', 6); } else if (['led', 'sw', 'btn'].includes(q.kind)) use(q.kind, q.k);
+    // (a widget of a resource of its own: a button's or a switch's res, an LED's part, the Starter Kit's BTN_NORTH, #6611)
+    if (q.kind === 'digit') { use('an', q.k); use('seg', 6); } else if (['sw', 'btn'].includes(q.kind)) use(q.res ?? q.kind, q.k);
+    else if (q.kind === 'led') use(board.resources.some((r) => r.name === q.part) ? q.part : 'led', q.k);
     else if (q.kind === 'port') use(q.res, q.k);
   }
-  return { used, optional: new Set() };
+  // and what the layout draws beside its places (the iCEBreaker's modules on its Pmods, #6620)
+  const rest = resourcesUsed(body);
+  for (const [name, idx] of rest.used) use(name, idx);
+  return { used, optional: rest.optional };
 }
 
 for (const [id, fn] of Object.entries(LAYOUTS)) {
