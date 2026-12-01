@@ -43,9 +43,12 @@ async function make(page, { name, example, tab, l = L.en, type = 'pic24' }) {
   await page.dialogButton(l.next);
   await page.waitFor(() => !!document.querySelector('.dlg-overlay pre'), [], { what: 'the summary' });   // (after the name's check, #6143)
   const summary = await page.eval(() => document.querySelector('.dlg-overlay pre').textContent);
+  await page.eval(() => document.querySelectorAll('.toast').forEach(t => t.remove()));
   await page.dialogButton(l.finish);
   await page.waitNoDialog();
   await page.waitFor(n => window.Silinx.project?.name === n && document.querySelector('#hier .row'), [name], { what: `${name} open` });
+  // (made and opened: its toast, after its program and its bench, #6786, so that nothing opens over what the test opens next)
+  await page.waitFor(n => [...document.querySelectorAll('.toast')].some(t => t.textContent.includes(n)), [name], { what: `${name} made`, timeout: 30000 });
   await page.waitFor(t => [...document.querySelectorAll('.tab, .doc-tab')].some(x => x.textContent.includes(t)), [tab], { what: `its ${tab} open` });
   return { labels, summary, project: await page.eval(() => window.Silinx.project) };
 }
