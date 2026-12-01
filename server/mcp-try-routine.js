@@ -13,6 +13,24 @@ import { relInNode } from '../core/system-layout.js';
 import { tryRoutine, TRY_CYCLES } from '../core/try-routine.js';
 import { TRY_PY_MS } from '../core/try-python.js';
 
+// the file the node `id`'s Try it calls a routine or a function of (core/node-try.js nodeTry, the bench's node Try it,
+// #6651): its program; an FPGA's or a circuit's Try it is its drawing's, simulate_drawing's (said)
+async function nodeFile(name, id) {
+  const { projectSystemOf } = await import('./system-plan.js');
+  const P = await import('./projects.js');
+  const { nodeTry, tryDrawingFiles } = await import('../core/node-try.js');
+  let model;
+  try { ({ model } = await projectSystemOf(name)); } catch (e) { throw toolError(e.message); }
+  const n = model.nodes.find(x => x.id === id);
+  if (!n) throw toolError(`node: no node '${id}' in the project '${name}' (${model.nodes.map(x => x.id).join(', ') || 'none'})`);
+  const files = await P.fileTree(name), texts = {};
+  for (const f of tryDrawingFiles(files, n)) texts[f] = await P.readFile(name, f).catch(() => '');
+  const t = nodeTry(n, files, texts);
+  if (t.error) throw toolError(t.error);
+  if (t.how === 'drawing') throw toolError(`node ${id}: its Try it is its drawing's live simulation: simulate_drawing file ${t.file}`);
+  return t.file;
+}
+
 // the processor node whose folder holds `file` (the project's System's), or the tool's error
 async function nodeOf(name, file) {
   const { projectSystemOf } = await import('./system-plan.js');
@@ -74,22 +92,25 @@ async function tryPy(name, n, file, fn, args, ms) {
 export const TRY_TOOLS = [
   {
     name: 'try_routine', title: 'Try it an assembly routine',
-    description: 'Try it a routine of a processor\'s assembly program (an Arduino\'s .asm, a PIC24\'s .s / .asm) with its input registers, a C function of an Arduino\'s sketch (.ino, .c, .cpp) or of a PIC24\'s program (.c, built by XC16 where Compile Firmware finds it) or a MicroPython function of a Pico\'s or an ESP32\'s .py with its arguments, as the code editor\'s Try it: called on the emulated CPU (a .py: on its node, as simulate runs it, its loops and main left out) until it returns; its result or registers and flags, the memory or globals and the pins it changed, its cycles (a .py: what it printed, its time).',
+    description: 'Try it a routine of a processor\'s assembly program (an Arduino\'s .asm, a PIC24\'s .s / .asm) with its input registers, a C function of an Arduino\'s sketch (.ino, .c, .cpp) or of a PIC24\'s program (.c, built by XC16 where Compile Firmware finds it) or a MicroPython function of a Pico\'s or an ESP32\'s .py with its arguments, as the code editor\'s Try it: called on the emulated CPU (a .py: on its node, as simulate runs it, its loops and main left out) until it returns; its result or registers and flags, the memory or globals and the pins it changed, its cycles (a .py: what it printed, its time). node: a bench node\'s program tried (no file needed).',
     inputSchema: { type: 'object', properties: {
-      project: PROJECT, file: STR('The program\'s file: an assembly program, a C or C++ source or a MicroPython .py (its node\'s folder\'s).'), routine: STR('Its label, or the function\'s name.'),
+      project: PROJECT, file: STR('The program\'s file: an assembly program, a C or C++ source or a MicroPython .py (its node\'s folder\'s); none: its node\'s program.'), node: STR('A node of the bench, tried alone: its program (as the Design pane\'s node row\'s Try it); an FPGA\'s or a circuit\'s Try it is its drawing\'s, simulate_drawing\'s.'), routine: STR('Its label, or the function\'s name.'),
       arguments: { type: 'array', items: { type: ['number', 'string'] }, description: 'A C function\'s arguments (numbers), a MicroPython function\'s (each Python\'s text: "[1, 2]", "\'a\'", or a number).' },
       registers: { type: 'object', description: 'Its input registers: { r24: 200 } (an AVR\'s r0..r31), { W0: 5 } (a PIC24\'s W0..W14).' },
       max_cycles: { type: 'integer', description: `The most cycles it runs (default ${TRY_CYCLES}).` },
       max_ms: { type: 'integer', description: `A MicroPython function's: the most milliseconds of its node's time it runs (default ${TRY_PY_MS}).` },
-    }, required: ['project', 'file', 'routine'], additionalProperties: false },
+    }, required: ['project', 'routine'], additionalProperties: false },
     annotations: { readOnlyHint: true },
-    async run({ project: name, file, routine, registers = {}, arguments: args = [], max_cycles: maxCycles = TRY_CYCLES, max_ms: maxMs = TRY_PY_MS }) {
+    async run({ project: name, file, node, routine, registers = {}, arguments: args = [], max_cycles: maxCycles = TRY_CYCLES, max_ms: maxMs = TRY_PY_MS }) {
       if (!Number.isInteger(maxCycles) || maxCycles < 1 || maxCycles > 1e8) throw toolError('max_cycles: from 1 to 100000000');
       if (!registers || typeof registers !== 'object' || Array.isArray(registers)) throw toolError('registers: { name: value }');
       if (!Number.isInteger(maxMs) || maxMs < 1 || maxMs > 10000) throw toolError('max_ms: from 1 to 10000');
+      if (file === undefined && node === undefined) throw toolError('file or node: the program\'s file, or the node whose program is tried');
+      file ??= await nodeFile(name, node);
       const py = /\.py$/i.test(file);
       if (!Array.isArray(args) || !args.every(a => Number.isFinite(a) || (py && typeof a === 'string'))) throw toolError(py ? 'arguments: a list of numbers or Python\'s texts' : 'arguments: a list of numbers');
       const n = await nodeOf(name, file);
+      if (node !== undefined && n.id !== node) throw toolError(`file: ${file} is node ${n.id}'s, not node ${node}'s`);
       if (py) return tryPy(name, n, file, routine, args, maxMs);
       if (/\.c$/i.test(file) && isPic24(n)) return tryPic24C(name, file, routine, args, maxCycles);
       if (/\.(ino|c|cpp|cc|cxx)$/i.test(file)) return tryC(name, n, file, routine, args, maxCycles);

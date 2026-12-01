@@ -69,6 +69,7 @@ export const MESSAGES_PT_PATTERNS = [
   [/^Cannot simulate the design: ([\s\S]*)$/, (m, e) => `Não foi possível simular o projeto: ${tr(e)}`],
   [/^'(.+)' cannot be shown as an ASM chart: ([\s\S]*)$/, (m, n, e) => `'${n}' não pode ser representado como fluxograma ASM: ${tr(e)}`],
   // (an editor's message, #4747: the command's name, then its error)
+  [/^Try it: node (\S+): (\S+)$/, 'Experimentar: nó $1: $2'],   // (a bench node's Try it, #6651: web/js/node-try-ui.js)
   [/^(Save PNG|Try it): ([\s\S]*)$/, (m, w, e) => `${tr(w)}: ${tr(e)}`],
   [/^Cannot save the stimuli: ([\s\S]*)$/, (m, e) => `Não foi possível guardar os estímulos: ${tr(e)}`],
   // (iMPACT's and Program's jobs, web/js/impact.js, program-open.js)

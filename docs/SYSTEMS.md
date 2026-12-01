@@ -726,6 +726,16 @@ there or for 1 000 000 cycles: its cycles (the RET's or RETURN's in), the regist
 memory it changed (its stack's left out; by its `.dseg` / `.bss` label), the board's pins it changed. The MCP's
 `try_routine` (the `verify` set; the `system` set before #6590) does the same.
 
+**Try it a node from the bench** (#6651, #6541's "On the bench", `core/node-try.js`, `web/js/node-try-ui.js`): a node's
+row in the Design pane has Try it among its processes (before Simulate Node and Emulate Node), its board part's
+Properties in the Circuit editor a Try it button (`web/js/node-try-button.js`). `nodeTry` picks the file: a processor's
+program (its firmware's .py, else main.py, code.py, the first .py; its assembly program as its build picks it; its
+sketch's main .ino; a PIC24's assembly, else its C), opened with the code editor's Try it panel; an FPGA or design node's
+top module's drawing (core/design-link.js tryDrawing among its folder's drawings) or a circuit node's circuit, opened with
+its live simulation (`web/js/try-drawing-open.js`, a link's view=try's). An HDL top is refused, said: Simulate Node runs
+it. The MCP's `try_routine` takes `node` (its program's file when `file` is not given); an FPGA's or a circuit's Try it
+names `simulate_drawing` and its drawing.
+
 **Try it a C function of an Arduino's sketch** (#6592, #6541's phase 3b, `core/try-c.js`, `core/try-c-build.js`): the
 editor of a sketch's `.ino`, `.c` or `.cpp` offers its file's functions of scalar parameters and result, their arguments
 (`200, 100`). The sketch is built by Silinx's avr-gcc as its Build builds it (in the page's worker, or the local server's

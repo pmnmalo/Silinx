@@ -38,8 +38,11 @@ const program = node => async () => (await import('./system-program-ui.js')).run
 const editSystem = file => ({ id: 'sys-open', label: 'View/Edit Bench', ico: 'circuit', run: () => (isSystemFile(file) ? openFile(file) : openView(file)) });
 // (a Board project's: none, #6322)
 const boardProject = () => !!processorBoardOf(S.project);
-// a node's Simulate Node and Emulate Node (`sel` its row's selection): the node with its bench, a processor board's
+// a node's Try it, Simulate Node and Emulate Node (`sel` its row's selection): the node with its bench, a processor board's
 const runProcs = sel => [
+  // (its Try it, #6651: its program's routine or function called, or its top module's drawing simulated live:
+  // web/js/node-try-ui.js)
+  ...(RUN_KINDS.includes(sel.kind) ? [{ id: 'node-try', label: 'Try it', ico: 'sim', run: async () => (await import('./node-try-ui.js')).tryNode(nodeOf(sel)) }] : []),
   // (the node alone in its Simulate document, #5581)
   ...(RUN_KINDS.includes(sel.kind) ? [{ id: 'node-simulate', label: 'Simulate Node', ico: 'sim', run: async () => (await import('./system-simulate-ui.js')).simulateNodes(sel.file, runIds(sel)) }] : []),
   // (an FPGA node's models under it, #5612: web/js/system-emulate-ui.js nodeModelProcs; a terminal runs with what it is
