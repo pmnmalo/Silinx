@@ -866,6 +866,8 @@ the System made from the bench alone, a System document migrated onto it). Its i
 a microcontroller board's `+ GPIO`, its board's buses and a Pico W's `+ MQTT`; each one's fields; Remove Interface (a
 microcontroller's UARTs are its board's: they stay). A renamed interface's cables follow it, a removed one's go with it;
 a refusal is said in the console. The MCP's `edit_circuit` does the same with its `interface` operation.
+A Zynq board's PS clocks (CPU clock and FCLK0, in MHz) and a board's USB id and serial number are in its Properties too
+(#6675), as the System editor's side panel had them, with its checks; the MCP's `edit_circuit` sets them with its `set`.
 **A circuit as a System's node** (#5215, `core/system-circuit.js`, `core/system-sim-circuit.js`): a node of kind
 `circuit` names a `.circ.json` of the project (the System editor's Circuit tool, its Properties' Circuit; the MCP's
 `edit_system`). It has no interfaces: its boards are the System's nodes their labels name (an Uno labelled `uno` is the
