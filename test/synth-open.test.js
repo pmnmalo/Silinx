@@ -553,12 +553,15 @@ test('logic depth: the depth-oriented netlist is kept when 3 % faster and not la
   assert.ok(!keepDepth([10, 9], [100, 112]), '10 % faster, 12 % more LUTs');
   assert.ok(keepDepth([10, 9], [100, 110]));
   assert.ok(keepDepth([10, 10], [100, 99]), 'as fast and smaller');
-  assert.ok(!keepDepth([10, 10], [100, 100]) && !keepDepth([10, 10.2], [100, 80]), 'the same, or slower');
-  // (#54) 5 % smaller at least and at most 1 % slower: the pong example's 12 % fewer LUTs, 0.6 % slower
-  assert.deepEqual([DEPTH_RULE.area, DEPTH_RULE.slack], [0.05, 0.01]);
+  assert.ok(!keepDepth([10, 10], [100, 100]) && !keepDepth([10, 10.3], [100, 80]), 'the same, or slower');
+  // (#54) 5 % smaller at least and at most 2 % slower (#6751): the pong example's 12 % fewer LUTs, 0.6 % slower
+  assert.deepEqual([DEPTH_RULE.area, DEPTH_RULE.slack], [0.05, 0.02]);
   assert.ok(keepDepth([12.32, 12.39], [311, 275]), 'the pong example');
   assert.ok(keepDepth([10, 10.1], [100, 95]) && !keepDepth([10, 10.1], [100, 96]), '5 % fewer LUTs');
-  assert.ok(!keepDepth([10, 10.11], [100, 50]), 'more than 1 % slower');
+  assert.ok(!keepDepth([10, 10.21], [100, 50]), 'more than 2 % slower');
+  // (#6751: #370's arbiter, its LUT4s 1.6 % slower than the third balancing by the estimate with 30 % fewer slices, kept)
+  assert.ok(keepDepth([8.80, 8.94], [192, 160], DEPTH_RULE, [114, 80]), 'the arbiter\'s LUT4s');
+  assert.ok(!keepDepth([8.80, 8.94], [192, 160], { ...DEPTH_RULE, slack: 0.01 }, [114, 80]), 'not within 1 %');
   assert.ok(!keepDepth([2.82, 2.82], [0, 0]), 'no LUTs either way: nothing smaller');
 });
 
@@ -626,7 +629,7 @@ test('#377 logic depth: the rule weighs the slices too, when known; sliceCount c
   assert.ok(keepDepth([10, 9], [100, 105], DEPTH_RULE, [80, 88]), '10 % faster, 10 % more slices');
   assert.ok(!keepDepth([10, 10], [100, 100], DEPTH_RULE, [80, 80]) && keepDepth([10, 10], [100, 100], DEPTH_RULE, [80, 79]), 'the same; one slice fewer');
   assert.ok(!keepDepth([10, 10], [100, 99], DEPTH_RULE, [80, 81]), 'one LUT fewer, a slice more');
-  assert.ok(!keepDepth([10, 10.11], [100, 50], DEPTH_RULE, [80, 40]), 'more than 1 % slower');
+  assert.ok(!keepDepth([10, 10.21], [100, 50], DEPTH_RULE, [80, 40]), 'more than 2 % slower');
   // #54 (regression, #648): a faster netlist's slices no more in proportion than it is faster: femtorv32-quark's third
   // balancing with LUT6_MAP (3.7 % faster by the estimate, 8.8 % more slices than the second, slower once routed)
   assert.ok(!keepDepth([16.9, 16.28], [642, 680], DEPTH_RULE, [409, 445]), '3.7 % faster, 8.8 % more slices');
@@ -771,18 +774,18 @@ ${Array.from({ length: n }, (_, i) => `  assign gw[${i}] = r[${i}] & (${grant(i)
 endmodule
 `;
 };
-// (#6682's connections: the third balancing 8.80 ns, the LUT4s 8.94, 1.6 % slower, beyond DEPTH_RULE.slack: the third kept,
-// 192 LUTs and 114 slices; through nextpnr (the Nexys2-500's part, best of the placements) 9.13 ns against the LUT4s' 8.91 in
-// 80 slices: the slack's own issue, #6751)
-test('#370 a round-robin arbiter written as gates: balanced once more onto LUT4s alone, a fourth candidate, the fewest slices; the third kept, faster by the estimate (#6682), equal to the RTL', { timeout: 300000 }, async () => {
+// (#6682's connections: the third balancing 8.80 ns, the LUT4s 8.94, 1.6 % slower, within DEPTH_RULE.slack since #6751 (1 %
+// before: the third kept, 192 LUTs and 114 slices; through nextpnr, the Nexys2-500's part, best of the placements, 9.13 ns
+// against the LUT4s' 8.91 in 80 slices))
+test('#370 a round-robin arbiter written as gates: balanced once more onto LUT4s alone, a fourth candidate, the fewest slices; kept, within the slack of the third (#6751), equal to the RTL', { timeout: 300000 }, async () => {
   const d = elaborate(compile([{ path: 'arb.v', lang: 'verilog', text: arbiter(24) }]), 'arb');
   const r = await synthesizeOpen(d, { family: 'spartan3e', run: yosysNode });
-  assert.deepEqual([r.depth.kept, r.depth.lut4.kept, r.depth.second.kept, r.depth.delays.kept, r.depth.third.kept], [true, false, false, false, true], JSON.stringify(r.depth));
-  assert.deepEqual([r.util.luts, sliceCount(r.files['arb.json'], 'arb')], [r.depth.third.luts, r.depth.third.slices]);
+  assert.deepEqual([r.depth.kept, r.depth.lut4.kept, r.depth.second.kept, r.depth.delays.kept, r.depth.third.kept], [true, true, false, false, false], JSON.stringify(r.depth));
+  assert.deepEqual([r.util.luts, sliceCount(r.files['arb.json'], 'arb')], [r.depth.lut4.luts, r.depth.lut4.slices]);
   // the LUT4s: fewer slices than each of the other three, faster than the second balancing; the third the fastest
   for (const k of ['second', 'delays', 'third']) assert.ok(r.depth.lut4.slices < r.depth[k].slices, `${k}: ${JSON.stringify(r.depth)}`);
   assert.ok(r.depth.lut4.ns < r.depth.second.ns, JSON.stringify(r.depth));
-  assert.ok(r.depth.third.ns < r.depth.lut4.ns * (1 - DEPTH_RULE.slack), JSON.stringify(r.depth));
+  assert.ok(r.depth.third.ns < r.depth.lut4.ns && r.depth.lut4.ns <= r.depth.third.ns * (1 + DEPTH_RULE.slack), JSON.stringify(r.depth));
   assert.deepEqual(r.warnings, []);
   const c = compareNetlist(d, r, { name: 'lut4-arbiter', seed: 'arb', sim: { cycles: 400 } });
   assert.equal(c.status, 'pass', c.report || JSON.stringify(c));
