@@ -1,0 +1,115 @@
+// UI (#6649, #6541's phase 4): a Pico's MicroPython debugged. A breakpoint set in its .py's gutter; Simulate Node stops
+// there, Step Into a function, Step Over, Step Out, each stop and its call stack said in the console, its call stack and
+// its globals (Variables) in the simulation's document. Emulate Node's Pause (no breakpoint: its program hooked for it)
+// stops it where it runs, its panels in the side panel, Step Into, Run on. Portuguese (its panels). No warnings. The
+// firmware's files from the tests' shared folder (SILINX_RP2040_CACHE).
+import { before, after } from 'node:test';
+import assert from 'node:assert/strict';
+import os from 'node:os';
+import path from 'node:path';
+import { setupUi, uiTest } from './harness.js';
+
+process.env.SILINX_RP2040_CACHE ??= path.join(os.tmpdir(), 'silinx-rp2040');
+let env;
+before(async () => { env = await setupUi(); });
+after(async () => { await env?.teardown?.(); });
+const E = () => env;
+const DEV = { commit: 'abc1234', date: '2026-10-24 12:00' };
+const D = '.doc:not([hidden])';
+const PY = ['from machine import Pin', 'import time', 'led = Pin(25, Pin.OUT)', 'count = 0', 'def bump(n):', '    global count', '    count += n', '    return count',
+  'def tick():', '    led.value(1)', '    bump(2)', '    led.value(0)', 'while True:', '    tick()', '    time.sleep_ms(1)', ''].join('\n');
+
+const lines = (page) => page.eval(() => [...document.querySelectorAll('#console-log .ln')].map((l) => l.textContent));
+const frames = (page) => page.eval((d) => [...document.querySelectorAll(`${d} .sys-frame`)].map((f) => f.textContent), D);
+const count = (page, scope) => page.eval((s) => document.querySelector(`${s} .sys-var[data-var="count"]`)?.textContent, scope);
+const STACK = /^Simulate Node \S+: Call stack: /;
+const stacks = (page, re = STACK) => lines(page).then((ls) => ls.filter((l) => re.test(l)));
+// a step's button clicked, then its stop said: its call stack the console's next one
+const stepTo = async (page, cls, line, stack) => {
+  const n = (await stacks(page)).length;
+  await page.click(`${D} .${cls}`);
+  await page.waitFor((k, re) => [...document.querySelectorAll('#console-log .ln')].filter((l) => new RegExp(re).test(l.textContent)).length > k, [n, STACK.source], { what: `the stop at ${line}`, timeout: 60000 });
+  assert.equal((await stacks(page))[n].replace(STACK, ''), `${stack}.`);
+  await page.waitFor((d, l) => document.querySelector(`${d} .sys-frame`)?.textContent.endsWith(`:${l}`), [D, line], { what: `stopped at ${line}` });
+};
+// a Pico's project with its .py, open in the editor: its path
+async function picoProject(page, name) {
+  await page.setViewport(1680, 1050);
+  await page.eval(() => localStorage.setItem('silinx.ui', 'tasks'));
+  await page.reload();
+  await page.waitFor(() => window.SilinxApp && window.Silinx?.startupChecked, [], { what: 'app boot' });
+  await page.eval(async (n, b) => (await import('/js/processor-new.js')).createProcessorProject(n, b), name, 'pico');
+  return page.eval(async (n, src) => {
+    const { api } = await import('/js/api.js');
+    const { app } = await import('/js/app.js');
+    const { filesState } = await import('/js/state-files.js');
+    const f = (filesState.fileTree || []).find((x) => /\.py$/.test(x));
+    const d = window.SilinxApp.findDoc(`file:${f}`);
+    if (d) await window.SilinxApp.closeDoc(d);
+    await api.writeFile(n, f, src);
+    await app.reloadProject();
+    await app.openFile(f);
+    return f;
+  }, name, PY);
+}
+
+uiTest('#6649 a Pico\'s MicroPython: a breakpoint on its line; Simulate Node stops there, Step Into, Step Over, Step Out; its call stack and variables; Portuguese', E, async (page) => {
+  const file = await picoProject(page, 'PicoDbg');
+  const top = file.split('/').pop().replace(/\.py$/, ''), node = file.split('/')[0];
+  await page.waitFor(() => !!document.querySelector('.doc:not([hidden]) .cm-bp-gutter') && /def bump/.test(document.querySelector('.doc:not([hidden]) .cm-content').textContent), [], { what: 'the program, its gutter' });
+  const at = await page.eval(() => {
+    const g = document.querySelector('.doc:not([hidden]) .cm-bp-gutter').getBoundingClientRect();
+    const num = [...document.querySelectorAll('.doc:not([hidden]) .cm-lineNumbers .cm-gutterElement')].find((e) => e.offsetHeight > 0 && e.textContent === '14').getBoundingClientRect();
+    return { x: Math.round(g.left + g.width / 2), y: Math.round(num.top + num.height / 2) };
+  });
+  await page.click(at);
+  await page.waitFor(async () => (window.SilinxApp.S.project.system?.simulate?.breakpoints ?? []).length === 1, [], { what: 'its breakpoint kept' });
+  await page.click('#task-switch .task-btn[data-task="sim"]');
+  await page.waitFor(() => [...document.querySelectorAll('.task-sim-system .lbl')].some((l) => l.textContent === 'Simulate Node'), [], { what: 'Simulate Node' });
+  await page.eval(() => [...document.querySelectorAll('.task-sim-system .row')].find((r) => r.querySelector('.lbl').textContent === 'Simulate Node').dispatchEvent(new MouseEvent('dblclick', { bubbles: true })));
+  await page.waitFor((d) => !!document.querySelector(`${d} .sys-frame`), [D], { what: 'stopped', timeout: 120000 });
+  assert.deepEqual(await frames(page), [`${top} ${file}:14`]);
+  assert.equal(await count(page, D), 'count = 0');
+  await stepTo(page, 'sys-step', 10, `tick (${file}:10) ← ${top} (${file}:14)`);
+  await stepTo(page, 'sys-step-over', 11, `tick (${file}:11) ← ${top} (${file}:14)`);
+  await stepTo(page, 'sys-step', 7, `bump (${file}:7) ← tick (${file}:11) ← ${top} (${file}:14)`);
+  await stepTo(page, 'sys-step-out', 12, `tick (${file}:12) ← ${top} (${file}:14)`);
+  assert.equal(await count(page, D), 'count = 2');
+  await stepTo(page, 'sys-step-out', 15, `${top} (${file}:15)`);
+  assert.deepEqual((await lines(page)).filter((l) => /^(WARNING|ERROR)/.test(l)), []);
+  await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
+  await page.waitFor((d, n) => document.querySelector(`${d} .sys-vars .sys-reg-cap`)?.textContent === `Variáveis de ${n}`, [D, node], { what: 'Variáveis' });
+  await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en'));
+  assert.deepEqual(page.console.filter((c) => c.type === 'error' || c.type === 'warning' || c.type === 'warn').map((c) => c.text), []);
+}, { build: DEV, timeout: 300000 });
+
+uiTest('#6649 Emulate\'s Pause on a Pico: its program stopped on its line, its call stack and variables in the side panel, Step Into, Run on; Portuguese', E, async (page) => {
+  const file = await picoProject(page, 'PicoEmu');
+  const top = file.split('/').pop().replace(/\.py$/, ''), node = file.split('/')[0];
+  await page.click('#task-switch .task-btn[data-task="emu"]');
+  await page.waitFor(() => [...document.querySelectorAll('.task-emu-tree .row .lbl')].some((l) => l.textContent.trim() === 'Emulate Node'), [], { what: 'Emulate Node' });
+  await page.eval(() => [...document.querySelectorAll('.task-emu-tree .row')].find((r) => r.querySelector('.lbl').textContent.trim() === 'Emulate Node').dispatchEvent(new MouseEvent('dblclick', { bubbles: true })));
+  await page.waitFor(() => document.querySelector('.doc:not([hidden]) .sysemu-run')?.textContent.includes('⏸'), [], { what: 'running', timeout: 120000 });
+  // (its program under way, its MicroPython started, so that Pause finds it running)
+  await new Promise((r) => setTimeout(r, 3000));
+  const EMU = /^Emulate Bench: Call stack: /;
+  await page.click(`${D} .sysemu-run`);
+  await page.waitFor((re) => [...document.querySelectorAll('#console-log .ln')].some((l) => new RegExp(re).test(l.textContent)), [EMU.source], { what: 'stopped by Pause', timeout: 60000 });
+  const said = (await lines(page)).find((l) => new RegExp(`^Emulate Bench: ${node} stopped at `).test(l));
+  assert.match(said, new RegExp(`^Emulate Bench: ${node} stopped at ${file.replace(/[./]/g, '\\$&')}:(7|8|10|11|12|14|15), at .+\\.$`));
+  assert.match((await stacks(page, EMU))[0], new RegExp(`${top} \\(${file.replace(/[./]/g, '\\$&')}:(14|15)\\)\\.$`));
+  await page.waitFor((d) => !document.querySelector(`${d} .sysemu-dbg-cap`).hidden && !!document.querySelector(`${d} .sysemu-dbg .sys-frame`) && !document.querySelector(`${d} .sys-step`).hidden, [D], { what: 'its panels and steps' });
+  assert.match(await count(page, `${D} .sysemu-dbg`), /^count = \d+$/);
+  // Step Into: a line on, stopped again
+  const k = (await stacks(page, EMU)).length;
+  await page.click(`${D} .sys-step`);
+  await page.waitFor((j, re) => [...document.querySelectorAll('#console-log .ln')].filter((l) => new RegExp(re).test(l.textContent)).length > j, [k, EMU.source], { what: 'a step', timeout: 60000 });
+  // Run: on in real time, its panels gone
+  await page.click(`${D} .sysemu-run`);
+  await page.waitFor((d) => document.querySelector(`${d} .sysemu-run`)?.textContent.includes('⏸') && document.querySelector(`${d} .sysemu-dbg-cap`).hidden, [D], { what: 'running again' });
+  await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
+  await page.waitFor((d) => document.querySelector(`${d} .sysemu-dbg-cap`)?.textContent === 'Depurador', [D], { what: 'Depurador' });
+  await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en'));
+  assert.deepEqual((await lines(page)).filter((l) => /^(WARNING|ERROR)/.test(l)), []);
+  assert.deepEqual(page.console.filter((c) => c.type === 'error' || c.type === 'warning' || c.type === 'warn').map((c) => c.text), []);
+}, { build: DEV, timeout: 300000 });

@@ -1402,8 +1402,21 @@ The Board Emulator gets a **system** mode.
   (`core/system-sim-esp32.js`) keeps the stop as the processors' (`takeBreak`, `resume`, `pause`, `debuggable`,
   `debugging`); the view's **Variables** panel in place of the memory, its top level named as its file. Its breakpoints
   are its program's (its firmware `.py`'s) lines, the editor's gutter on an ESP32's `.py`; one on a line with no code
-  never stops, Run to Cursor's line is its own. A `while` loop's header stops at its first check only. A Pico's MicroPython
-  (its real firmware, on rp2040js) has no settrace: not yet.
+  never stops, Run to Cursor's line is its own. A `while` loop's header stops at its first check only.
+- **A Pico's MicroPython** (#6649, `core/micropython-debug.js`, `core/system-sim-rp2040.js`): its real firmware (on
+  rp2040js) has no `sys.settrace`, so its program runs with a hook on each of its lines, on the line itself (`pyHooks`:
+  `_d(7, "bump");count += n`, `if _d(9, "f") or x:`, `for i in _d(4, "f") or range(3):`; none on `def`, `class`, `else`,
+  `try`, `except`, `finally`, a decorator, `global`, `while True:`, a statement's continuation; a breakpoint there is the
+  next hooked line's), so its lines' numbers and tracebacks stay as they are. The hook (`pyDebugSetup`, typed into its raw
+  REPL before the program) keeps its call stack by `micropython.stack_use()` (a line's frame: the entries deeper than it
+  popped), decides whether it stops as the ESP32's trace does, and stopped writes its frames and globals into a buffer of
+  its RAM, a bytearray whose address it printed first (`\x1f@<address>`, taken off the console), and waits on its flag
+  there. The node reads the flag after each instruction (stopped there and then), writes Pause and each step into it,
+  and runs a hook with its clock still: a stop costs no time, nothing of its timers happens in a hook, the run's edges
+  are the same however often it stops. A run is hooked only when debugged (a breakpoint in its program; Emulate's run; the
+  MCP's `pause` or `debug`: `systemInputs`' `debug`), so that a plain run keeps its times: a hooked program starts some
+  50 ms later (its hook typed in) and each line costs some 20 µs (its call). CircuitPython's breakpoints are said not
+  stopped at (#6722).
 - **Emulate's Pause** (#6627, #6541's phase 4d, `web/js/system-emu-debug.js`, the panels `web/js/system-debug-view.js`
   shared with Simulate's view): the System Emulator's Pause stops its boards and its first processor with a source to
   debug where it runs (a window of 1 ms at most: it stops before its next instruction or line), says the stop and its
