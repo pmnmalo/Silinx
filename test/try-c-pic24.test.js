@@ -4,7 +4,8 @@
 // float, none), the globals and the pins it changed, its cycles, exactly; one that does not return; the refusals; built
 // on the local server by XC16 (its stand-in: test/fixtures/xc16-stub, whose program is try-stub.mjs's: XC16 is not in the
 // repository), its warnings said, a trusted project's only; the HTTP route the code editor calls, the MCP's try_routine.
-// With the real XC16, when installed, the same C tried (skipped, said why, when it is not on this computer).
+// With the real XC16 (this computer's, or its image: SILINX_TEST_COMPILERS, the ISE runner's nightly), the same C tried
+// (skipped, said why, when there is none and none was asked for).
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -14,6 +15,7 @@ import { cFunctions } from '../core/try-c.js';
 import { XC16_DEVICES, xc16Script, xc16TryCommands } from '../core/xc16-compile.js';
 import { TRY_C, stubTryBuild, pic30Elf } from './fixtures/xc16-stub/try-stub.mjs';
 import { scratchEnv, writeConfig, startApp, ROOT } from './server-helpers.js';
+import { assertThere, compilersConfig, skipWithout } from './compilers-lib.mjs';
 
 const STUB = path.join(ROOT, 'test/fixtures/xc16-stub/v2.10/bin');
 const WIN = process.platform === 'win32' ? 'the stand-in for XC16 is a script run by its #! line, not on Windows' : false;
@@ -148,20 +150,21 @@ test('#6652 the MCP\'s try_routine with a PIC24\'s C function: a trusted project
   assert.deepEqual([wrong.isError, wrong.content[0].text], [true, 'try_routine: add takes 2 argument(s) (int a, int b), not 1']);
 });
 
-// ---- the real XC16, when installed ------------------------------------------------------------------------------------
+// ---- the real XC16: this computer's, or its image (SILINX_TEST_COMPILERS, test/compilers-lib.mjs) -----------------------
 
-const REAL = await (async () => {
-  if (WIN) return { available: false, reason: WIN };
-  const { detectXc16 } = await import('../server/xc16-compile.js');
-  return detectXc16({}, {});
-})();
+const REAL = WIN ? { available: false, reason: WIN } : await (await import('../server/xc16-compile.js')).detectXc16({ mode: 'silinx', ...compilersConfig() });
 
-test('#6652 the real XC16: the same C\'s functions tried, their results and globals', { skip: !REAL.available && `no XC16 here (${REAL.reason})`, timeout: 300000 }, async () => {
+test('#6652 the real XC16: the same C\'s functions tried, no warning; their results, globals, pins and cycles (XC16 2.10\'s -O1 code)', { skip: !WIN && skipWithout(REAL, 'XC16'), timeout: 600000 }, async () => {
+  assertThere(REAL, 'XC16');
   const { tryPic24 } = await import('../server/xc16-try.js');
-  const name = await project();
-  const t = (fn, args) => tryPic24(name, { file: 'pic/main.c', fn, args, tool: REAL });
-  const add = await t('add', [200, 100]);
-  assert.deepEqual([add.result, add.globals, add.warnings], [300, [{ name: 'count', before: 0, after: 1 }], []]);
-  assert.deepEqual([(await t('sum', [100000, -3])).result, (await t('neg', [5])).result, (await t('half', [5])).result], [99997, -5, 2.5]);
-  assert.deepEqual((await t('led', [1])).pins, [{ pin: 'RA2', before: null, after: 1 }]);
+  await writeConfig({ mode: 'silinx', ...compilersConfig() });
+  try {
+    const name = await project();
+    const t = (fn, args) => tryPic24(name, { file: 'pic/main.c', fn, args, tool: REAL });
+    const add = await t('add', [200, 100]);
+    assert.deepEqual([add.lines, add.warnings], [['add(200, 100) returned 300 after 5 cycle(s).', 'Globals changed: count 0 → 1.', 'Pins changed: none.'], []]);
+    assert.deepEqual((await t('sum', [100000, -3])).lines, ['sum(100000, -3) returned 99997 after 7 cycle(s).', 'Globals changed: total 0 → 99997.', 'Pins changed: none.']);
+    assert.deepEqual([(await t('neg', [5])).result, (await t('half', [5])).result], [-5, 2.5]);
+    assert.deepEqual((await t('led', [1])).lines, ['led(1) returned after 11 cycle(s).', 'Globals changed: none.', 'Pins changed: RA2 z → 1.']);
+  } finally { await writeConfig({ mode: 'silinx', paths: { xc16: STUB } }); }
 });

@@ -31,7 +31,7 @@ jobs:
       contents: read
     with:
       workflow: ise.yml
-      only: core/,packages/,server/,scripts/,bin/,docker/,examples/,test/ise/,test/examples-lib.mjs,test/compilers-lib.mjs,test/reactive-pic24.test.js,test/reactive-lib.mjs,test/zynq-ps-compile.test.js,test/examples-compilers.test.js,test/fixtures/,package.json,package-lock.json,.github/workflows/ise.yml
+      only: core/,packages/,server/,scripts/,bin/,docker/,examples/,test/ise/,test/examples-lib.mjs,test/compilers-lib.mjs,test/reactive-pic24.test.js,test/reactive-lib.mjs,test/try-c-pic24.test.js,test/zynq-ps-compile.test.js,test/examples-compilers.test.js,test/fixtures/,package.json,package-lock.json,.github/workflows/ise.yml
   ise:
     # never from a fork: scheduled or by hand, on main only (#482; test/workflows.test.js)
     needs: changes
@@ -64,7 +64,7 @@ jobs:
         if: ${{ !cancelled() }}
         env:
           SILINX_TEST_COMPILERS: docker
-        run: node --test --test-reporter=spec test/reactive-pic24.test.js test/zynq-ps-compile.test.js test/examples-compilers.test.js
+        run: node --test --test-reporter=spec test/reactive-pic24.test.js test/try-c-pic24.test.js test/zynq-ps-compile.test.js test/examples-compilers.test.js
 
   # a failed job is an issue (#251): .github/workflows/failure-report.yml
   report:
