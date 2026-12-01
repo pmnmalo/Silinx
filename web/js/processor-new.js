@@ -60,7 +60,7 @@ export function processorSummary(name, board, runtime, template = 'empty') {
 const sourceOf = (fw, files) => (/\.hex$/i.test(fw) ? ['.ino', '.asm'].map(x => fw.replace(/\.hex$/i, x)).find(f => files.includes(f)) ?? fw : fw);
 
 // the Board project `name` made from the processor board's example `template` on `board` (one of its type's) and opened,
-// its program opened, its line in the console (#5874)
+// its program opened, its bench over it (#6786), its line in the console (#5874)
 async function createFromExample(name, board, template) {
   await api.createProject({ name, template });
   const pj = await api.project(name), files = pj.fileTree || [];
@@ -75,6 +75,9 @@ async function createFromExample(name, board, template) {
   const node = processorNodeOf(readSystem(r.writes[0]?.text ?? await api.readFile(name, sys), { path: sys, project: name }).system);
   await app.openProject(name);
   if (node?.firmware) await app.openFile(sourceOf(node.firmware, files));
+  // (its bench over it, #6786: an example's circuit first)
+  const first = (await import('/core/first-document.js')).firstDocument(files, { top: pj.top });
+  if (first) await app.openFile(first);
   appLog(processorExampleText(name, template, board, node?.firmware), 'info');
   return r;
 }

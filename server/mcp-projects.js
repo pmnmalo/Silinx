@@ -21,6 +21,7 @@ import { mcuBoard } from '../core/system-doc.js';
 import { flowFiles } from '../core/flow-files.js';
 import { topRefusal } from '../core/project-entries.js';
 import { makeSystemTop, makeNodeTop } from './mcp-system-top.js';
+import { firstDocument, opensText } from '../core/first-document.js';
 import { isSystemSource, systemFileOf, BENCH_PATH } from '../core/system-doc.js';
 import { projectNodes, systemTree, treeText } from '../core/project-nodes.js';
 import { projectAssemblies } from '../core/project-assembly.js';
@@ -140,8 +141,8 @@ export const PROJECT_TOOLS = [
       if (mode === 'circuit') {
         if (board || variant) throw toolError('mode circuit: a Circuit project has no board');
         try { await P.createProject({ name, template: example, kind: DESIGN_KIND, madeBy: 'mcp' }); } catch (e) { throw toolError(e.message); }
-        const pj = await P.readProject(name);
-        return { text: `Circuit project '${name}' made from the example ${example}: top ${pj.top}, no board.${UNTRUSTED}`, data: { project: name, mode: 'circuit', top: pj.top, simTop: pj.simTop || null, board: null, trusted: false } };
+        const pj = await P.readProject(name), opens = firstDocument(await P.fileTree(name), { top: pj.top, circuitProject: true });
+        return { text: `Circuit project '${name}' made from the example ${example}: top ${pj.top}, no board.${opensText(opens)}${UNTRUSTED}`, data: { project: name, mode: 'circuit', top: pj.top, simTop: pj.simTop || null, board: null, opens, trusted: false } };
       }
       // (an example, as New Project's Start from: not a test design, #5108)
       const dir = P.EXAMPLES_DIR;
@@ -154,8 +155,8 @@ export const PROJECT_TOOLS = [
         ({ board, device } = await boardDevice(board || ex.board, variant));
       }
       try { await P.createProject({ name, template: example, device, board, madeBy: 'mcp' }); } catch (e) { throw toolError(e.message); }
-      const pj = await P.readProject(name);
-      return { text: `Project '${name}' made from the example ${example}: top ${pj.top}, ${pj.board || 'no board'} (${pj.device.part}${pj.device.package}${pj.device.speed}).${UNTRUSTED}`, data: { project: name, top: pj.top, simTop: pj.simTop || null, board: pj.board, device: pj.device, trusted: false } };
+      const pj = await P.readProject(name), opens = firstDocument(await P.fileTree(name), { top: pj.top, circuitProject: isDesignOnly(pj) });
+      return { text: `Project '${name}' made from the example ${example}: top ${pj.top}, ${pj.board || 'no board'} (${pj.device.part}${pj.device.package}${pj.device.speed}).${opensText(opens)}${UNTRUSTED}`, data: { project: name, top: pj.top, simTop: pj.simTop || null, board: pj.board, device: pj.device, opens, trusted: false } };
     },
   },
   {

@@ -320,7 +320,11 @@ export async function newProjectWizard({ template = 'empty' } = {}) {
     if (noFlowWarning(pj.device)) appLog(noFlowWarning(pj.device), 'warn');
     if (api.standalone && tplSel.value !== 'empty' && !asSystem) await app.boardUcf();   // (the chosen board's pins, as the server's, #2430)
     app.showLeftPage('design');
-    if (asSystem) await openNewSystem(pj.name);   // (its System, its top, #4702)
+    // (an example's circuit first, #6786: its bench, or a circuit of its own; with none, its Design Summary; an empty
+    // System's, its System, #4702)
+    const first = tplSel.value !== 'empty' && (await import('/core/first-document.js')).firstDocument((await api.project(pj.name)).fileTree || [], { top: pj.top, circuitProject: isDesignOnly(pj) });
+    if (first) await app.openFile(first);
+    else if (asSystem) await openNewSystem(pj.name);   // (its System, its top, #4702)
     toast(`Project ${pj.name} created`, 'ok');
   } catch (e) { commandError('New Project', e.message); }
 }
