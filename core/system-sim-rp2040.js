@@ -24,13 +24,14 @@ import { runtimeFiles } from './rp2040-firmware.js';
 import { FRAME_END, FRAME_START, NETWORK_SETUP, frameText } from './micropython-net.js';
 import { driveImage, DRIVE_OFFSET, ConsoleFilter, OUTPUT_START, DONE, tracebackOf } from './circuitpython-drive.js';
 import { nodeFilesSetup } from './micropython-files.js';
-import { PyLineDebug, RECORD, FLAG, AT } from './micropython-debug.js';
+import { PyLineDebug, RECORD, FLAG, AT, CP_MODULE, cpTraceback } from './micropython-debug.js';
 
 /** The RP2040's clock under MicroPython (Hz), and a cycle's time (ns). */
 const RP2040_HZ = 125e6;
 const CYCLE_NS = 1e9 / RP2040_HZ;
 const FLASH = 0x10000000;
 const SRAM = 0x20000000;
+const STACK_TOP = 0x20042000;   // (its RAM's end: a stack's use from there)
 let lib = null, bootrom = null;
 const uf2s = new Map();   // (runtime -> its .uf2's bytes)
 // a firmware file's bytes (core/rp2040-firmware.js): the local server's in Node (setRp2040Source), else the page's or the
@@ -102,8 +103,13 @@ class Rp2040Node {
     mcu.logger = new ConsoleLogger(LogLevel.Error);
     mcu.loadBootrom(bootrom);
     loadUf2(uf2s.get(runtime), mcu.flash);
+    // (its debugger, #6649: a program debugged (its breakpoints, a run that may pause it) run with its line hooks, their
+    // Python in its setup, or CircuitPython's in a module of its drive, #6722: core/micropython-debug.js)
+    const cp = runtime === 'circuitpython';
+    this.dbg = !this.finished && (program?.debug || program?.breaks?.length) ? new PyLineDebug({ path: program.name, text: this.program, breaks: program.breaks ?? [], circuitpython: cp, read: (a, n) => mcu.sram.slice(a - SRAM, a - SRAM + n), write: (a, bytes) => mcu.sram.set(bytes, a - SRAM) }) : null;
+    if (this.dbg) this.program = this.dbg.code;
     // (its CIRCUITPY drive, #5697: the program as code.py)
-    if (runtime === 'circuitpython' && !this.finished) mcu.flash.set(driveImage({ program, files, bootOut: fw.bootOut }), DRIVE_OFFSET);
+    if (cp && !this.finished) mcu.flash.set(driveImage({ program: { ...program, data: this.program }, files: [...(files ?? []), ...(this.dbg ? [{ name: CP_MODULE, data: this.dbg.setup }] : [])], bootOut: fw.bootOut }), DRIVE_OFFSET);
     mcu.core.PC = FLASH;
     // (its BOOTSEL button released: the flash's chip select pulled high, as CircuitPython reads it at its start, #5697)
     Object.defineProperty(mcu.qspi[1], 'inputValue', { get: () => true });
@@ -113,12 +119,8 @@ class Rp2040Node {
     this.network = !!network;
     // (MicroPython's other files and its network's modules, written in an exec of their own before the program: its setup)
     this.setup = runtime === 'circuitpython' ? '' : `${network ? NETWORK_SETUP : ''}${nodeFilesSetup(files ?? [], { ram: true })}`;
-    // (its debugger, #6649: a MicroPython program debugged (its breakpoints, a run that may pause it) run with its line
-    // hooks, their Python in its setup: core/micropython-debug.js)
-    this.dbg = runtime !== 'circuitpython' && !this.finished && (program?.debug || program?.breaks?.length) ? new PyLineDebug({ path: program.name, text: this.program, breaks: program.breaks ?? [], read: (a, n) => mcu.sram.slice(a - SRAM, a - SRAM + n), write: (a, bytes) => mcu.sram.set(bytes, a - SRAM) }) : null;
-    if (runtime === 'circuitpython' && program?.breaks?.length) this.log.push({ kind: 'warning', time: 0, text: `its breakpoints not stopped at: CircuitPython's program is not debugged yet (#6722)` });
     this.record = null;   // (a record of its hooks' being read off its console)
-    if (this.dbg) { this.program = this.dbg.code; this.setup += this.dbg.setup; }
+    if (this.dbg && !cp) this.setup += this.dbg.setup;
     this.setupWhat = [network && 'its network\'s modules', files?.length && 'its files', this.dbg && 'its debugger'].filter(Boolean).join(' and ');
     this.inputs = [...this.pins, ...(network ? ['net_rx'] : [])];
     this.outputs = [...this.pins, ...(network ? ['net_tx'] : [])];
@@ -368,6 +370,8 @@ class Rp2040Node {
 
   // CircuitPython's serial output (#5697): from "code.py output:" on, its escapes taken out; its run's traceback its error
   heardCp(data) {
+    // (its debugger's record, #6722: off the console, to its debugger)
+    if (this.dbg) data = [...data].filter(byte => { if (!this.record && byte !== RECORD) return true; this.recordByte(byte); return false; });
     const t = this.time, text = this.filter.push(String.fromCharCode(...data));
     if (this.stage === 'boot') {
       this.said += text;
@@ -385,8 +389,8 @@ class Rp2040Node {
     const k = this.stage === 'run' ? this.output.indexOf(DONE) : -1;
     if (k < 0) return;
     this.stage = 'repl';
-    const tb = tracebackOf(this.output.slice(0, k));
-    if (tb) this.log.push({ kind: 'error', time: t, text: `its program: ${tb.map(l => l.trim()).join(' | ')}` });
+    const tb = tracebackOf(this.output.slice(0, k)), lines = tb && this.dbg ? cpTraceback(tb) : tb;   // (its prelude's line out, #6722)
+    if (tb) this.log.push({ kind: 'error', time: t, text: `its program: ${lines.map(l => l.trim()).join(' | ')}` });
     this.output = '';
   }
 
@@ -417,10 +421,14 @@ class Rp2040Node {
     const at = this.dbg?.addr != null ? this.dbg.addr - SRAM : -1, ram = mcu.sram;
     while (clock.nanos < end) {
       if (this.typing.length) this.pump();
+      const hooked = at >= 0 && ram[at + AT.hook];
       if (mcu.core.waiting) clock.tick(Math.max(CYCLE_NS, Math.min(clock.nanosToNextAlarm, end - clock.nanos)));
-      else if (at >= 0 && ram[at + AT.hook]) mcu.core.executeInstruction();
+      else if (hooked) mcu.core.executeInstruction();
       else clock.tick(mcu.core.executeInstruction() * CYCLE_NS);
-      if (at >= 0 && ram[at] === FLAG.halted && this.dbg.check(this.time)) return;
+      if (at < 0) continue;
+      // (its hook begun: its depth its stack's use, for CircuitPython's, which cannot say it, #6722)
+      if (!hooked && ram[at + AT.hook]) this.dbg.begun(STACK_TOP - mcu.core.SP);
+      if (ram[at] === FLAG.halted && this.dbg.check(this.time)) return;
     }
   }
 
