@@ -700,8 +700,19 @@ for the MCP), its objects' `setup` and `loop` renamed (objcopy) and a generated 
 function after the core's `init()`; the ELF's symbols give the function's address and the globals'. The program runs on
 the emulated ATmega328P to the function's entry, then to its return (its return address from the stack): its result
 (avr-gcc's registers: r24, r25:r24, r25..r22; a float's), the globals it changed by their names, the pins, its cycles from
-entry to return. `try_routine` with a C file and `arguments` does the same (a trusted project's). A PIC24's C (XC16) is not
-yet.
+entry to return. `try_routine` with a C file and `arguments` does the same (a trusted project's).
+
+**Try it a C function of a PIC24** (#6652, #6541's phase 3, `core/try-c-pic24.js`, `server/xc16-try.js`): the editor of a
+PIC24 node's `.c` offers its functions the same way. XC16 is not in the browser: the program is built on the local server
+by the XC16 its Build finds (this computer's, or its image in Docker or on the ISE machine), a trusted project's only, in
+`build/nodes/<id>/try/` (its firmware's build folder left as it is), from the file as the editor has it. Each of the
+node's C and assembly units is compiled with its `main` renamed (`-Dmain=__silinx_user_main`: compiled, not run), a
+generated caller's `main()` calls the function, and they are linked as Build links them (the device's linker script,
+`-O1`); XC16's start-up code runs as on the board. The program runs on the emulated PIC24 (silinx-pic24) to the
+function's entry, then to its return (the CALL's return address from the stack): its result (XC16's registers: W0, W1:W0;
+a float's), the globals it changed by their C names (the ELF's objects of data memory), the pins, its cycles from entry to
+return, and XC16's warnings. The page calls `POST /api/projects/<name>/try-c`; `try_routine` with a PIC24's `.c` and
+`arguments` does the same.
 
 **Try it a MicroPython function** (#6603, #6541's phase 3c, `core/try-python.js`): the editor of a Pico's or an ESP32's
 `.py` offers its file's top-level `def`s (their parameters and defaults), their arguments typed as Python's (`3, [1, 2]`).

@@ -5,17 +5,20 @@
 // of an assembly file as the assembler does (file:line: Error: X), a `//stub-link-error` line as the linker's Link
 // Error; exit 1 on an error, else the .elf (a stand-in: the uart-fpga-pic24 example's .hex, for xc16-bin2hex; with a
 // `//stub-jtag-on` line, its FICD word left out, the JTAG port on, #6027; a `//stub-crash` line, two lines no parser
-// knows and exit 3, #6262); the linker's map (-Map=, its data memory's total as xc16-ld writes it, #6542). Its arguments are written to xc16-gcc.json in
-// its folder.
+// knows and exit 3, #6262); the linker's map (-Map=, its data memory's total as xc16-ld writes it, #6542). Try it's build
+// (#6652): -c and the link of its objects (../try-stub.mjs). Its arguments are written to xc16-gcc.json in its folder
+// (Try it's: each run's, appended to xc16-gcc.runs, one a line).
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 const a = process.argv.slice(2);
 if (a[0] === '--version') { console.log('xc16-gcc (Microchip Technology) 4.5.1 (XC16, Microchip v2.10) Build date: Mar 27 2023'); process.exit(0); }
 fs.writeFileSync('xc16-gcc.json', JSON.stringify(a));
+fs.appendFileSync('xc16-gcc.runs', `${JSON.stringify(a)}\n`);
 const opt = k => a[a.indexOf(k) + 1];
 if (!a.includes('-mcpu=24FJ1024GB610') || !a.includes('-omf=elf')) { console.error('xc16-gcc: stub: -mcpu=24FJ1024GB610 -omf=elf expected'); process.exit(2); }
-if (!fs.existsSync(opt('-T'))) { console.error(`xc16-ld: cannot open linker script file ${opt('-T')}: No such file or directory`); process.exit(255); }
+const compileOnly = a.includes('-c');
+if (!compileOnly && !fs.existsSync(opt('-T'))) { console.error(`xc16-ld: cannot open linker script file ${opt('-T')}: No such file or directory`); process.exit(255); }
 let errors = 0, link = false, jtagOn = false, crash = false;
 for (const f of a.filter(x => /^src\/.*\.(c|s|S)$/.test(x))) {
   fs.readFileSync(f, 'utf8').split('\n').forEach((l, i) => {
@@ -31,6 +34,18 @@ for (const f of a.filter(x => /^src\/.*\.(c|s|S)$/.test(x))) {
   });
 }
 if (errors) process.exit(1);
+// (Try it's build, #6652: -c writes its source's text as its object; the link of the objects with the caller's builds
+// the program of ../try-stub.mjs, its ELF, its .hex beside it for xc16-bin2hex)
+if (compileOnly) { const src = a[a.length - 1]; fs.writeFileSync(opt('-o'), JSON.stringify({ src, text: fs.readFileSync(src, 'utf8'), defines: a.filter(x => /^-D/.test(x)) })); process.exit(0); }
+const objects = a.filter(x => /\.o$/.test(x)).map(f => JSON.parse(fs.readFileSync(f, 'utf8')));
+if (objects.length) {
+  const { stubTryBuild } = await import('../../try-stub.mjs');
+  const r = stubTryBuild(objects.find(o => /Silinx's Try it/.test(o.text))?.text ?? '');
+  if (!r.ok) { console.error(r.log); process.exit(1); }
+  fs.writeFileSync(opt('-o'), r.elf);
+  fs.writeFileSync(`${opt('-o')}.hex`, r.hex);
+  process.exit(0);
+}
 if (crash) { console.error('stub: first'); console.error('stub: second'); process.exit(3); }
 if (link) { console.error('/opt/microchip/xc16/v2.10/bin/bin/elf-ld: Link Error: Could not allocate section .nbss, size = 9000 bytes, attributes = bss near'); process.exit(255); }
 const hex = path.join(path.dirname(fileURLToPath(import.meta.url)), '../../../../../examples/uart-fpga-pic24/pic/lcd_uart.hex');
