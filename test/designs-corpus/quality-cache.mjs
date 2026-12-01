@@ -175,7 +175,7 @@ export function markDesignDone(dir, name) {
 // The projects kept across commits (#6514): a project holds the corpus's sources, the I/O wrapper and the UCF, shaped by the
 // corpus's manifest (its pinned commits), its fetch and run.mjs's writing of them, not by the rest of Silinx; its folder is
 // keyed by these (projectsKey), and a commit other than the one that made it retries only the designs with no project.
-export const PROJECT_SHAPERS = ['test/designs-corpus/manifest.json', 'test/designs-corpus/run.mjs', 'test/designs-corpus/lib.mjs', 'test/designs-corpus/declare-first.mjs', 'scripts/fetch-design-corpus.mjs'];
+export const PROJECT_SHAPERS = ['test/designs-corpus/manifest.json', 'test/designs-corpus/run.mjs', 'test/designs-corpus/lib.mjs', 'test/designs-corpus/declare-first.mjs', 'test/designs-corpus/xst-verilog.mjs', 'test/designs-corpus/xst-vhdl.mjs', 'scripts/fetch-design-corpus.mjs'];
 /** The key of a comparison's projects: the hash of PROJECT_SHAPERS and the wrappers' folder (paths from root). */
 export function projectsKey(root, { files = PROJECT_SHAPERS, trees = ['test/designs-corpus/wrappers'] } = {}) {
   const h = crypto.createHash('sha256');
