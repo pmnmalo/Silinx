@@ -108,7 +108,8 @@ function fromSystem(pj, files, texts, keep) {
   if (!kept) return { error: `the System of '${pj.name}' has no FPGA nor design node to keep: its nodes are ${nodes.map(n => `${n.id} (${n.kind})`).join(', ') || 'none'}` };
   if (!['fpga', 'design', 'mcu'].includes(kept.kind)) return { error: `${kept.id} is a ${kept.kind} node: only an FPGA, a design or a microcontroller node can be kept` };
   // (a microcontroller kept with its shield, #5898: core/processor-shield.js, its circuit node `shield`)
-  const shield = kept.kind === 'mcu' && shieldable(kept.board) ? nodes.find(n => n.kind === 'circuit' && n.id === SHIELD_ID) ?? null : null;
+  // (a System document's shield node: a bench-only project's bench is its file, rewritten below, never a node of it, #6788)
+  const shield = kept.kind === 'mcu' && shieldable(kept.board) ? nodes.find(n => n.kind === 'circuit' && n.id === SHIELD_ID && !n.bench) ?? null : null;
   // (a bench-only project's own node, its bench, said as its bench below, #6477)
   const doc = isSystemFile(r.system) ? 'System document' : 'bench';
   const others = nodes.filter(n => n !== kept && n !== shield && !(doc === 'bench' && n.bench));
