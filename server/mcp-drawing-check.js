@@ -12,7 +12,7 @@ export const FLOW_TOOLS = new Set(['check_syntax', 'check_constraints', 'simulat
  *  the HDL files changed outside Silinx), [] for none or another tool. */
 export async function checkBeforeTool(tool, args) {
   // (check_drawing on a System's bench, #6590: check_system's of before, a flow)
-  const D = await import('../core/system-doc.js'), bench = tool === 'check_drawing' && (D.isSystemFile(args?.file) || args?.file === D.BENCH_PATH);
+  const bench = tool === 'check_drawing' && (await import('../core/system-doc.js')).isSystemSource(args?.file);
   if (!(FLOW_TOOLS.has(tool) || bench) || typeof args?.project !== 'string') return [];
   try { await P.readProject(args.project); } catch { return []; }   // (no such project: the tool's own error)
   const { checkDrawings } = await import('./drawing-sync.js');
