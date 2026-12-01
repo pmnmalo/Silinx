@@ -531,9 +531,9 @@ These deltas are not optimality gaps, since the originals are unoptimised. Recor
 | LEKO(G216) | 1080 | 1078 (1.00) | 1329 (1.23) | 1212 (1.12) | 1236 (1.14) | 1225 (1.13) | failed | **1114 (1.03)** |
 | LEKO(G1296) | 8640 | 8626 (1.00) | 10886 (1.26) | 10025 (1.16) | 9977 (1.15) | 9823 (1.14) | failed | **8942 (1.03)** |
 | LEKU-CB | 70 | 191 (2.7) | 336 (4.8) | 103 (1.47) | 335 (4.8) | **86 (1.23)** | 98 (1.40) | 273 (3.9) |
-| LEKU-CD' | 70 | 5005 (72) | 62870 (898) | 14838 (212) | – | 10659 (152) | **324 (4.6)** | running |
+| LEKU-CD' | 70 | 5005 (72) | 62870 (898) | 14838 (212) | – | 10659 (152) | **324 (4.6)** | failed |
 
-"Best 2005" is the best of DAOmap, ABC, Quartus 5.0 and ISE 7.1i (Tables 1–2 of the project page). LEKU-CD' is LEKU-CD split per output into 25 parts, its LUTs their sum; LEKU-CD whole (43 MB of BLIF) fails in every flow of Yosys WASM.
+"Best 2005" is the best of DAOmap, ABC, Quartus 5.0 and ISE 7.1i (Tables 1–2 of the project page). LEKU-CD' is LEKU-CD split per output into 25 parts, its LUTs their sum; LEKU-CD whole (43 MB of BLIF) fails in every flow of Yosys WASM. XST 14.7 stops in the HDL analysis of LEKU-CD''s first part (31 MB of Verilog, written from the BLIF by Yosys); ISE 7.1i's 9717 LUTs in 2005 came from the authors' own split, not reproduced here.
 
 Three findings follow. First, the mapping gap has not closed in twenty years: on LEKO today's best flow is still 2–3% above the optimum, and which flow is best depends on the circuit (SAT area recovery on the G5 family, XST on the G6 family), as in 2005. Second, the structural gap has narrowed for ABC's resynthesis scripts but not for plain mapping: on LEKU-CB Silinx's DEPTH_ABC2 script is 1.23× the bound against 2.7× in 2005, while XST barely changed (280 → 273). Third, on LEKU-CD' collapsing to BDDs, as Fišer and Schmidt proposed [@fiser2009leku], is 16 to 46 times better than every rewriting flow (4.6× the bound against 152–212×): local rewriting still does not rediscover a global structure.
 
