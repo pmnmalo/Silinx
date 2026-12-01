@@ -7,10 +7,10 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { qualityPage } from './designs-corpus/quality-page.mjs';
-import { lastError, newFailures, parseClocks, constrainedPeriod, trcePaths, criticalPath, remoteWork, silinxSides, mergeable, carryGoals, OPTIMIZATIONS, GOALS, buildsOf } from './designs-corpus/compare-lib.mjs';
+import { lastError, commandError, newFailures, parseClocks, constrainedPeriod, trcePaths, criticalPath, remoteWork, silinxSides, mergeable, carryGoals, OPTIMIZATIONS, GOALS, buildsOf } from './designs-corpus/compare-lib.mjs';
 import { GOAL_IMPL, synthGoal } from '../packages/silinx-fpga/src/synth-open.js';
 import os from 'node:os';
-import { spawnSync } from 'node:child_process';
+import { spawnSync, execFileSync } from 'node:child_process';
 import { iseWorkBase } from '../server/toolchain.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -356,4 +356,21 @@ test('#6514 Quality workflow: the goals by the run\'s Saturday (Speed on the mon
   assert.match(wf, /GOALS: \$\{\{ needs\.goals\.outputs\.goals \}\}/);
   assert.match(wf, /--build-timeout "\$BUILD_TIMEOUT_MINUTES" --goals "\$\{GOALS:-area,fast\}"\n/);
   for (const g of ['area,fast', 'area,speed,fast', 'speed']) for (const x of g.split(',')) assert.ok(GOAL_IMPL[x], x);
+});
+
+// (#6689) a failed command in the log: its program, its status and its stderr's last lines, never its arguments
+test('commandError: a failed command\'s program, exit status and stderr\'s last lines; not its arguments', () => {
+  const fail = (file, args) => { try { execFileSync(file, args, { encoding: 'utf8', stdio: 'pipe' }); } catch (e) { return e; } assert.fail('no error'); };
+  const js = code => [process.execPath, ['-e', code, 'user@ise-host.example']];
+  // (as trceOf's ssh: its rm refused, the host among its arguments)
+  assert.equal(commandError(fail(...js("console.error('one'); console.error(''); console.error('rm: cannot remove a: Permission denied'); console.error('  rm: cannot remove b: Permission denied  '); console.error('rm: cannot remove c: Permission denied'); process.exit(1)"))),
+    'node exited with 1: rm: cannot remove a: Permission denied / rm: cannot remove b: Permission denied / rm: cannot remove c: Permission denied');
+  const quiet = commandError(fail(...js('process.exit(255)')));
+  assert.equal(quiet, 'node exited with 255, nothing on stderr');
+  assert.doesNotMatch(quiet, /ise-host|user@/);
+  assert.equal(commandError(fail(...js("process.kill(process.pid, 'SIGTERM')"))), 'node killed (SIGTERM), nothing on stderr');
+  assert.equal(commandError(fail(...js("console.error('x'.repeat(600)); process.exit(2)"))).length, 400);
+  // an error of another kind: its message's first line
+  assert.equal(commandError(new Error('no routed design\nat …')), 'no routed design');
+  assert.equal(commandError('plain'), 'plain');
 });

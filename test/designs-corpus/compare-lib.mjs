@@ -13,6 +13,16 @@ export function lastError(job) {
   return (before ? `${summary} (${before})` : summary || 'failed').replace(/\s+/g, ' ').slice(0, 240);
 }
 
+// a failed command's error for the log (#6689): its program and exit status (not its arguments: an ssh's host), and the
+// last lines it wrote on stderr (what went wrong); an error of another kind, its message's first line
+export function commandError(e) {
+  const m = /^Command failed: (\S+)/.exec(String(e?.message ?? ''));
+  if (!m) return String(e?.message ?? e).split('\n')[0];
+  const what = `${m[1].split('/').pop()} ${e.signal ? `killed (${e.signal})` : `exited with ${e.status ?? '?'}`}`;
+  const err = String(e.stderr ?? '').split('\n').map(l => l.trim()).filter(Boolean).slice(-3).join(' / ');
+  return (err ? `${what}: ${err}` : `${what}, nothing on stderr`).slice(0, 400);
+}
+
 // Silinx's two builds in the results (#2941): `silinx` and `silinxHigh`, at the Optimizations the results' `optimizations`
 // names (the Process Properties' Optimization of #2470: Area, a new project's default, and Speed); results without it
 // (before #2941) are of the Optimization Efforts Normal and High

@@ -43,7 +43,7 @@ import { execFileSync, spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { qualityPage } from './quality-page.mjs';
 import { DOCKER_ISOLATION } from '../../server/ise.js';
-import { lastError, newFailures, parseClocks, constrainedPeriod, criticalPath, remoteWork, mergeable, carryGoals, GOALS } from './compare-lib.mjs';
+import { lastError, commandError, newFailures, parseClocks, constrainedPeriod, criticalPath, remoteWork, mergeable, carryGoals, GOALS } from './compare-lib.mjs';
 import { GOAL_IMPL } from '../../packages/silinx-fpga/src/synth-open.js';
 import { hashTree, cachePrune, iseReaderCode, iseKeyParts, buildOrder, runBuilds, markPending, runSummary } from './quality-cache.mjs';
 
@@ -273,7 +273,7 @@ async function silinxRun(name, goal) {
   const routed = path.join(projectDir, 'build', 'open', 'routed.xdl');
   let timing = { periodNs: null, path: null }, unchecked = false;
   if (!r.error && fs.existsSync(routed)) {
-    try { timing = trceOf(name, goal, routed); } catch (e) { unchecked = true; console.error(`trce of Silinx's routing of ${name} at ${goal} failed: ${e.message.split('\n')[0]}`); }
+    try { timing = trceOf(name, goal, routed); } catch (e) { unchecked = true; console.error(`trce of Silinx's routing of ${name} at ${goal} failed: ${commandError(e)}`); }
   }
   fs.rmSync(projectDir, { recursive: true, force: true });
   return { ...r, ...timing, ...(unchecked ? { unchecked } : {}) };
