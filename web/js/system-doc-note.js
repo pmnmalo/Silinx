@@ -9,7 +9,7 @@ import { isSystemProject } from '/core/project-kind.js';
 import { systemsOn, SYSTEMS_OFF } from '/core/build-channel.js';
 
 // the files the migration reads (server/bench-migrate.js's)
-const READ = /\.(sys\.json|circ\.json|ucf|xdc|pcf|lpf|cst|qsf)$/i;
+const READ = /\.(sys\.json|circ\.json|ucf|xdc|pcf|lpf|cst|qsf|ccf)$/i;
 
 /** Why the System document `path` of the open project is not a bench: its migration's reason, as it says it. */
 async function notBenchReason(path) {

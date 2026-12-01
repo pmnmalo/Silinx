@@ -8,7 +8,7 @@ import { isSystemFile } from '../core/system-doc.js';
 import fsp from 'node:fs/promises';
 import path from 'node:path';
 
-const READ = /\.(sys\.json|circ\.json|ucf|xdc|pcf|lpf|cst|qsf)$/i;
+const READ = /\.(sys\.json|circ\.json|ucf|xdc|pcf|lpf|cst|qsf|ccf)$/i;
 const running = new Map();
 
 /** The project `name` (P: server/projects.js) migrated onto its bench if it is a System project of before: { migrated:
