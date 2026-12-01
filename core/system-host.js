@@ -13,7 +13,8 @@
 // Isomorphic ES module, no DOM.
 import { systemFromInputs, systemReport, loadEngines, disposeSystem } from './system-run.js';
 import { reportState } from './system-report-delta.js';
-import { recordProcessors, systemWaves } from './system-waves.js';
+import { recordNodes, systemWaves } from './system-waves.js';
+import { wireFrames } from './system-build.js';
 import { esp32Engines } from './system-sim-esp32.js';
 import { engineOf } from './system-contract.js';
 import { emulationBoards, withBoards, watchBoards, boardStates, setBoardInput } from './system-emu.js';
@@ -28,14 +29,15 @@ export function hostSystemRun(port) {
       disposeSystem(run);   // (the last run's resources: an ESP32's Worker, #5495)
       // (a stimulus that sets a board's controls: the boards emulated, #5581)
       boards = emulate || setsControls(stimulus) ? emulationBoards(system, inputs) : null;
-      const r = systemFromInputs(system, boards ? withBoards(inputs, boards) : inputs);
+      const r = systemFromInputs(system, boards ? withBoards(inputs, boards) : inputs, { record: !emulate });   // (a Simulate run's FPGA nodes' every output, #6651)
       if (r.error) { run = null; post({ type: 'failed', error: r.error }); return; }
       try { steps = stimulus ? stimulusSteps(stimulus, { boards: boards || [], terminals: [...r.terminals.keys()], nodes: r.sim.nodes }) : []; }
       catch (e) { run = null; post({ type: 'failed', error: `its stimulus file: ${e.message}` }); return; }
       run = r; name = system.name; shown = 0; prev = {}; since = reportState();
       if (boards) watchBoards(r.sim, boards);
-      // (a Simulate run, which ends: its processors' pins recorded, each once in its waves, #6550; an Emulate run has no end)
-      if (!emulate) recordProcessors(r.sim, system);
+      // (a Simulate run, which ends: its processors' and its FPGA nodes' pins recorded, each once in its waves, #6550, #6651;
+      // an Emulate run has no end)
+      if (!emulate) recordNodes(r.sim, system);
       // (an Emulate run, in real time: its processors not run instruction by instruction for a call stack it never
       // shows, #6609)
       else for (const a of r.sim.nodes.values()) { const d = engineOf(a)?.dbg; if (d) d.track = false; }
@@ -68,7 +70,7 @@ export function hostSystemRun(port) {
     },
     waves({ id }) {
       if (!run) throw new Error('no System: init first');
-      post({ type: 'waves', id, design: systemWaves(run.sim, { name }).design, now: run.sim.now });
+      post({ type: 'waves', id, design: systemWaves(run.sim, { name, frames: wireFrames(run.wires) }).design, now: run.sim.now });
     },
   };
   const dispatch = m => {

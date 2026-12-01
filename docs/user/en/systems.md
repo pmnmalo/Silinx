@@ -136,7 +136,9 @@ deterministic. It shows:
 - **a terminal** for each terminal node: what it received, and a line typed there sent with Enter;
 - **Waves**: the whole System's waves in the waveform viewer, a scope a node and one for the links. A processor's pins
   are there each once, as they are on the board (what the program drives, else what reaches the pin: a button, a link,
-  the stimulus), its unlinked pins too, those its program drove (an Arduino alone shows its LED's D13). An assembly program's
+  the stimulus), its unlinked pins too, those its program drove (an Arduino alone shows its LED's D13). An FPGA node's
+  every output is there too, each bit (its LEDs', its display's, not only those its links read), and a UART link's bytes
+  beside its line (`serial_uno_byte`: each byte from its start bit to its frame's end), all on one time scale. An assembly program's
   named data (`.dseg` labels on an Arduino, `.bss` ones on the PIC24) are there too, under the processor's `vars`;
 - **the registers** of each processor when the run stops (Pause, the end of Run 100 ms, or a breakpoint): an Arduino's
   r0..r31, SREG, SP and PC, a PIC24's W0..W15, SR and PC, in hexadecimal;

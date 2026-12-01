@@ -10,7 +10,7 @@ import { prepareSystem, disposeSystem } from '../core/system-run.js';
 import { stackText } from '../core/system-debug.js';
 import { engineOf } from '../core/system-contract.js';
 import { systemWaves } from '../core/system-waves.js';
-import { recordProcessors } from '../core/system-waves.js';
+import { recordNodes } from '../core/system-waves.js';
 import { scratchEnv } from './server-helpers.js';
 
 before(async () => { await import('../server/esp32-spawn.js'); });
@@ -27,7 +27,7 @@ async function sim(lines) {
   const r = await prepareSystem(SYS, { firmware: async () => PY, breakpoints: lines.map(line => ({ file: FILE, line })) });
   assert.ok(!r.error, r.error);
   runs.push(r);
-  recordProcessors(r.sim, SYS);
+  recordNodes(r.sim, SYS);
   return r;
 }
 const state = r => engineOf(r.sim.nodes.get('esp')).debugState();

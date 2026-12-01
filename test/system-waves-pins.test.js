@@ -1,4 +1,4 @@
-// A processor's pins in a Simulate run's waves (#6550, #6541's phase 2: core/system-waves.js recordProcessors, the
+// A processor's pins in a Simulate run's waves (#6550, #6541's phase 2: core/system-waves.js recordNodes, the
 // scheduler's record): each pin once, as it is on the board: what the node drives; an input with its pull-up, what
 // reaches it (a button pulling it low), else its pull-up; an unlinked pin the program drives too (a board alone has
 // waves); a pin never 0 nor 1 left out; a node not recorded keeps its linked pins' two waves. On a real AVR (an
@@ -8,7 +8,7 @@ import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
-import { recordProcessors, systemWaves } from '../core/system-waves.js';
+import { recordNodes, systemWaves } from '../core/system-waves.js';
 import { SystemSim } from '../core/system-sim.js';
 import { AvrNode, loadAvr8js, CYCLE_PS } from '../core/system-sim-avr.js';
 import { avrAssemble } from '../core/avr-asm.js';
@@ -74,11 +74,11 @@ test('#6550 a node not recorded keeps its linked pins\' waves (an Emulate run\'s
   assert.deepEqual(design.top.children.find(c => c.name === 'uno').signals.map(s => s.name), ['D2']);
 });
 
-test('#6550 recordProcessors records the processor boards\' nodes only', () => {
+test('#6550 recordNodes records the processor boards\' nodes only', () => {
   const sim = new SystemSim();
   sim.addNode('uno', new AvrNode({ firmware: { name: 'p.hex', data: hexOf() } }));
   sim.addNode('btn', new Button([]));
-  recordProcessors(sim, { nodes: [{ id: 'uno', kind: 'mcu', board: 'arduino-uno' }, { id: 'btn', kind: 'circuit' }, { id: 'gone', kind: 'mcu', board: 'pico' }] });
+  recordNodes(sim, { nodes: [{ id: 'uno', kind: 'mcu', board: 'arduino-uno' }, { id: 'btn', kind: 'circuit' }, { id: 'gone', kind: 'mcu', board: 'pico' }] });
   assert.deepEqual([...new Set([...sim.recorded.keys()].map(k => k.split('.')[0]))], ['uno']);
   assert.equal(sim.recorded.size, 20, 'the Uno\'s 20 pins');
 });
