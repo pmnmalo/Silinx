@@ -63,7 +63,7 @@ test('server/mcp.js exports what it did before the split, and its requests\' ord
 
 test('the tools: those of the areas, the ones of before the split in their order', () => {
   assert.deepEqual(names(PROJECT_TOOLS), ['list_examples', 'list_projects', 'new_project_from_example', 'new_project', 'set_top', 'project_info', 'read_file', 'write_file']);
-  assert.deepEqual(names(SETTINGS_TOOLS), ['list_devices', 'set_design_properties', 'set_process_properties', 'set_source_properties']);
+  assert.deepEqual(names(SETTINGS_TOOLS), ['list_devices', 'set_design_properties', 'set_project_properties', 'set_process_properties', 'set_source_properties']);
   assert.deepEqual(names(NEW_SOURCE_TOOLS), ['new_source']);
   assert.deepEqual(names(WIZARD_TOOLS), ['clock_manager', 'xadc_wizard', 'block_memory', 'constraints_wizard']);
   assert.deepEqual(names(CONSTRAINTS_TOOLS), ['check_constraints']);   // (Check Constraints, #2296)

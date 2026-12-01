@@ -166,12 +166,12 @@ function systemRow(treeItem, select) {
   const sys = shownModel();
   // (its processes no task's tree shows first, #6423: Implement Bench)
   const menu = e => import('./processes.js').then(p => systemContextMenu(e, f, p.rowMenuProcesses({ type: 'file', file: f, system: true })));
-  // (a node's row: its device's items first, #5878: Add Source… (#6417), an FPGA node's I/O Pin Planning)
+  // (a node's row: its device's items first, #5878: Add Source… (#6417); its I/O Pin Planning the Tasks' trees', #6808)
   // (a Board project's board: its device's items alone, no System's, #6322; its processes no task's tree shows first:
   // the Processes pane is not shown in the Silinx interface, #6423)
   const nodeMenu = (e, n) => Promise.all([import('./device-menu.js'), import('./processes.js')]).then(async ([m, p]) => {
     const extra = p.rowMenuProcesses(nodeSel(f, n));
-    return single ? (await import('./ui.js')).popupMenu(m.deviceItems({ node: n, extra }), e.clientX, e.clientY) : systemContextMenu(e, f, m.deviceItems({ node: n, extra }));
+    return single ? (await import('./ui.js')).popupMenu(m.deviceItems({ node: n, extra, pins: false }), e.clientX, e.clientY) : systemContextMenu(e, f, m.deviceItems({ node: n, extra, pins: false }));
   });
   // (its rows as every view's, #6537: core/project-nodes.js systemTree; a processor board's Board project, #5756: its one node the top
   // row, its board's, no System row, its shield's Bench its top, #5898, #6314; a bench, a circuit node holding boards, its

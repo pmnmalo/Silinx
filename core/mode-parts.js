@@ -23,10 +23,10 @@ const benchOnlyText = (path) => `only the project's bench (${BENCH_PATH}) holds 
  *  null. */
 export function partModeRefusal(mode, type, m = null, path = null) {
   const k = kindOf(type), title = partDef(type)?.title ?? type;
-  if (mode === 'circuit' && ['board', 'node', 'shield'].includes(k)) return `${title}: a Circuit project's circuits hold no board, shield nor instrument (a Board or a System project's do: Design Properties' Project Mode)`;
+  if (mode === 'circuit' && ['board', 'node', 'shield'].includes(k)) return `${title}: a Circuit project's circuits hold no board, shield nor instrument (a Board or a System project's do: Project Properties' Project Mode)`;
   if (path != null && path !== BENCH_PATH && BENCH_ONLY.includes(k)) return `${title}: ${benchOnlyText(path)}`;
-  if (mode === 'board' && k === 'node') return `${title}: a Board project has no instrument (a System project's bench has: Design Properties' Project Mode)`;
-  if (mode === 'board' && k === 'board' && (m?.parts ?? []).some((p) => kindOf(p.type) === 'board')) return `${title}: a Board project holds one board (a System project's bench holds several: Design Properties' Project Mode)`;
+  if (mode === 'board' && k === 'node') return `${title}: a Board project has no instrument (a System project's bench has: Project Properties' Project Mode)`;
+  if (mode === 'board' && k === 'board' && (m?.parts ?? []).some((p) => kindOf(p.type) === 'board')) return `${title}: a Board project holds one board (a System project's bench holds several: Project Properties' Project Mode)`;
   return null;
 }
 

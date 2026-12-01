@@ -12,7 +12,7 @@ export const CLOCKING_PT = {
   'The wizard writes a module with the XADC of the 7-series: it converts the channels you choose in turn, and each one\'s last 12-bit code is on an output of the module.':
     'O assistente escreve um módulo com o XADC da série 7: converte à vez os canais que escolher, e o último código de 12 bits de cada um fica numa saída do módulo.',
   'The XADC Wizard makes a module for the XADC of the 7-series devices (Artix-7, Spartan-7, Kintex-7, Zynq-7000): choose one as the target device (Design Properties).':
-    'O Assistente do XADC faz um módulo para o XADC dos dispositivos da série 7 (Artix-7, Spartan-7, Kintex-7, Zynq-7000): escolha um como dispositivo alvo (Propriedades do Projeto).',
+    'O Assistente do XADC faz um módulo para o XADC dos dispositivos da série 7 (Artix-7, Spartan-7, Kintex-7, Zynq-7000): escolha um como dispositivo alvo (Propriedades do Desenho).',
   'DCLK: from 8 to 250 MHz (UG480).': 'DCLK: de 8 a 250 MHz (UG480).', 'Choose at least one channel.': 'Escolha pelo menos um canal.', 'A channel is chosen twice.': 'Um canal está escolhido duas vezes.',
   // New Source, the Design pane, Processes
   'Clocking Wizard': 'Assistente de Relógio', 'View/Edit Clocking Wizard': 'Ver/Editar no Assistente de Relógio',
@@ -40,7 +40,7 @@ export const CLOCKING_PT = {
   'Reachable near it': 'Alcançáveis perto', 'Ask for this frequency': 'Pedir esta frequência',
   // messages
   'The Clocking Wizard makes a DCM for the Spartan-3E and a PLL for the Spartan-6: choose one of them as the target device (Design Properties).':
-    'O Assistente de Relógio faz um DCM para o Spartan-3E e uma PLL para o Spartan-6: escolha um deles como dispositivo alvo (Propriedades do Projeto).',
+    'O Assistente de Relógio faz um DCM para o Spartan-3E e uma PLL para o Spartan-6: escolha um deles como dispositivo alvo (Propriedades do Desenho).',
   'This device has no PLL.': 'Este dispositivo não tem PLL.', 'This device has no DCM.': 'Este dispositivo não tem DCM.',
   'Enter the input clock frequency.': 'Indique a frequência do relógio de entrada.', 'Choose at least one output.': 'Escolha pelo menos uma saída.',
   'Enter the frequency of CLKFX.': 'Indique a frequência de CLKFX.', 'Enter the frequency of CLKDV.': 'Indique a frequência de CLKDV.',

@@ -26,12 +26,12 @@ async function call(name, args = {}) {
 
 const UNO = { id: 'A1', type: 'arduino-uno', x: 0, y: 0, label: 'uno' };
 test('#6590 a part a mode allows: Circuit no board, shield nor instrument; Board one board, no instrument; System all', () => {
-  for (const t of ['arduino-uno', 'fpga-basys2', 'mfs', 'terminal', 'mqtt-broker']) assert.match(partModeRefusal('circuit', t), /: a Circuit project's circuits hold no board, shield nor instrument \(a Board or a System project's do: Design Properties' Project Mode\)$/, t);
+  for (const t of ['arduino-uno', 'fpga-basys2', 'mfs', 'terminal', 'mqtt-broker']) assert.match(partModeRefusal('circuit', t), /: a Circuit project's circuits hold no board, shield nor instrument \(a Board or a System project's do: Project Properties' Project Mode\)$/, t);
   for (const t of ['led', 'breadboard-half', '7400', 'logic-switch']) assert.equal(partModeRefusal('circuit', t), null, t);
-  assert.equal(partModeRefusal('board', 'terminal'), 'Terminal: a Board project has no instrument (a System project\'s bench has: Design Properties\' Project Mode)');
+  assert.equal(partModeRefusal('board', 'terminal'), 'Terminal: a Board project has no instrument (a System project\'s bench has: Project Properties\' Project Mode)');
   assert.equal(partModeRefusal('board', 'arduino-uno', { parts: [] }), null);
   assert.equal(partModeRefusal('board', 'mfs', { parts: [UNO] }), null, 'a shield on its board');
-  assert.equal(partModeRefusal('board', 'fpga-basys2', { parts: [UNO] }), 'Digilent Basys2: a Board project holds one board (a System project\'s bench holds several: Design Properties\' Project Mode)');
+  assert.equal(partModeRefusal('board', 'fpga-basys2', { parts: [UNO] }), 'Digilent Basys2: a Board project holds one board (a System project\'s bench holds several: Project Properties\' Project Mode)');
   for (const t of ['arduino-uno', 'terminal', 'mqtt-broker', 'mfs']) assert.equal(partModeRefusal('system', t, { parts: [UNO] }), null, t);
 });
 
@@ -54,7 +54,7 @@ test('#6590 the MCP\'s edit_circuit in a Circuit project: a board refused with t
   const c = JSON.stringify({ format: 'silinx-circuit', version: 1, name: 'c', parts: [], wires: [] });
   assert.equal((await call('write_file', { project: 'cm', path: 'src/c.circ.json', text: c })).error, false);
   const no = await call('edit_circuit', { project: 'cm', path: 'src/c.circ.json', operations: [{ op: 'add', type: 'arduino-uno', at: [0, 0] }] });
-  assert.deepEqual([no.error, no.text], [true, "edit_circuit: operation 0 (add): Arduino Uno: a Circuit project's circuits hold no board, shield nor instrument (a Board or a System project's do: Design Properties' Project Mode) (nothing written)"]);
+  assert.deepEqual([no.error, no.text], [true, "edit_circuit: operation 0 (add): Arduino Uno: a Circuit project's circuits hold no board, shield nor instrument (a Board or a System project's do: Project Properties' Project Mode) (nothing written)"]);
   assert.deepEqual(JSON.parse(fs.readFileSync(path.join(P.projectDir('cm'), 'src/c.circ.json'), 'utf8')).parts, []);
   const yes = await call('edit_circuit', { project: 'cm', path: 'src/c.circ.json', operations: [{ op: 'add', type: 'led', at: [0, 0] }] });
   assert.equal(yes.error, false, yes.text);

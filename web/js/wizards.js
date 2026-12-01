@@ -6,7 +6,7 @@ import { PRODUCT, PRODUCT_FULL, VERSION, VERSION_LABEL, BUILD, REPOSITORY, compa
 import { icons } from './icons.js';
 import { h, dialog, confirmDlg, toast } from './ui.js';
 import { S, app } from './app.js';
-import { appLog, commandError } from './console.js';   // (the application's lines, under every filter, #4729)
+import { appLog, commandError, commandInfo } from './console.js';   // (the application's lines, under every filter, #4729)
 import { THIRD_PARTY } from '/core/third-party.js';
 import { systemsOn } from '/core/build-channel.js';
 import { drawnHdlPath, isView } from '/core/view-hdl.js';
@@ -22,6 +22,7 @@ import { addProcessorBoards, processorFields, processorSummary, createProcessorP
 import { deviceLabel } from '/packages/silinx-fpga/src/parts.js';
 import { projectToolchain } from '/core/family-profile.js';
 import { DESIGN_KIND, DESIGN_ONLY_LABEL, isDesignOnly, isSystemProject } from '/core/project-kind.js';
+import { modeOf } from '/core/project-mode.js';
 import { placeLines, placeText } from '/core/project-place.js';
 import { designOnly, refusedHere } from './design-only.js';
 import { byLastUsed } from './project-store.js';
@@ -517,39 +518,25 @@ export async function projectProperties() {
   if (!db) return commandError("Design Properties", "The device database could not be loaded (is the Silinx server running?).");
   const pj0 = S.project;
   let pj = pj0;
-  // (one dialog for every mode, #5443: a System as the top, #4702, its name and its mode only, its nodes having their boards)
-  const sysTop = isSystemProject(pj) && !pj.top;
+  // (the device's properties, #6808: the project's name and mode are Project Properties'; a project with no FPGA of its own,
+  // a Circuit project or a System, has none)
+  if (modeOf(pj) !== 'board' || (isSystemProject(pj) && !pj.top)) return commandInfo('Design Properties', 'This project has no FPGA of its own: its name and its mode are in Project Properties (the project\'s menu in the Design pane, or the Project menu).');
   const boardSel = select(boardOptions(db), pj.board || '');
-  // (the project's mode, New Project's three, #6182: another one changed as Change Mode… does, core/mode-change.js)
   const buttons = [{ label: 'OK', value: true, primary: true }, { label: 'Cancel', value: null }];
-  const mode = await (await import('./mode-change-ui.js')).modeField(pj, boardSel, () => { if (buttons[0].el) buttons[0].el.disabled = mode.refused(); });
-  const from = mode.mode();
   const dp = devicePicker(db, pj.device);
   dp.disable(!!pj.board);
   const lang = select(LANGUAGES, languageOf(pj));   // (#6147)
   // a project from before the setting: the toolchain it built with (legacy.toolchain, Toolchain Settings' old mode, #6800)
   const synth = select(SYNTH_TOOLS, pj.synthTool || projectToolchain(pj, { standalone: api.standalone, legacy: S.toolchain?.config?.legacy?.toolchain || (api.standalone ? 'silinx' : 'ise') }));
   dp.lockSynth(synth, pj.synthTool);
-  // (a Board project's fields; another mode chosen: none, but Circuit → Board's board, the one it takes)
-  const fields = [boardSel, dp.famSel, dp.partSel, dp.pkgSel, dp.spdSel, synth, lang];
-  const showFields = () => {
-    const to = mode.mode(), all = to === 'board' && from === 'board' && !sysTop, board = to === 'board' && from === 'circuit';
-    for (const el of fields) for (const x of [el, el.previousElementSibling]) if (x) x.style.display = all || (board && el === boardSel) ? '' : 'none';
-  };
-  // (what the mode chosen does, or why it cannot: OK disabled then, #5041, #6182)
-  const syncMode = () => { showFields(); return mode.update(); };
-  mode.select.addEventListener('change', syncMode);
   boardSel.addEventListener('change', () => {
     const b = db.boards.find(x => x.id === boardSel.value);
     if (b) dp.set(b.device);
     dp.disable(!!b);
-    if (mode.changed()) syncMode();
   });
   const r = await dialog({
     title: 'Design Properties', width: 520, buttons,
     body: h('div', { class: 'form-grid' },
-      ...field('Name:', h('span', { 'data-no-i18n': '' }, pj.name)),
-      ...mode.rows, sysTop ? h('div', { class: 'hint', style: { gridColumn: '1 / -1' } }, SYSTEM_NOTE) : null,
       ...field('Evaluation Development Board:', boardSel),
       ...field('Family:', dp.famSel),
       ...field('Device:', dp.partSel), ...field('Package:', dp.pkgSel), ...field('Speed:', dp.spdSel),
@@ -557,16 +544,11 @@ export async function projectProperties() {
       // (the project's toolchain, its device's, #6800: Toolchain Settings' This project too)
       ...field('Toolchain:', synth),
       ...field('Preferred Language:', lang)),
-    onOpen: () => syncMode(),
   });
   if (!r) return;
   // (the choices applied to the project as it is now: a reload while the dialog was open replaced it, #2281)
   pj = await currentProject();
   if (pj?.name !== pj0.name) return;
-  // another mode: Change Mode…'s plan done (#6182), the other fields not applied; a Circuit project's or a System's: no
-  // field of their own
-  if (mode.changed()) return mode.apply();
-  if (from !== 'board' || sysTop) return;
   // a new device: the design checked against it first, the user told (#796)
   const next = dp.value();
   if ((next.part !== pj.device.part || next.package !== pj.device.package) && !await confirmDeviceChange(pj, next, db)) return;

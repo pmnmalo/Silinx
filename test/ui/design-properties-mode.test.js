@@ -1,4 +1,4 @@
-// UI: Design Properties' Project Mode (#6182, after #4103's Project Kind): New Project's three modes, Circuit, Board and
+// UI: Project Properties' Project Mode (#6182, after #4103's Project Kind; Design Properties' before #6808): New Project's three modes, Circuit, Board and
 // System (core/project-mode.js MODES: their labels and words), the project's chosen; another one changed as Project ▸
 // Change Mode… and the MCP's set_design_properties mode do (core/mode-change.js): what it does said under it as it is
 // chosen (going down, what is lost; going up, what is done), the board a Circuit project takes going up, OK; the project
@@ -37,18 +37,25 @@ const ABOUT = {
   board: 'One board, with its flow, its emulator and its programming: an FPGA\'s HDL and drawings synthesized and programmed, or a processor board\'s firmware built and run; or emulated.',
 };
 const LOST = ['its board, basys2', 'its constraints file constraints/top.ucf (it stays on the disk)', 'its implementation, emulation and programming'];
-const FPGA_FIELDS = ['Name:', MODE, BOARD, 'Family:', 'Device:', 'Package:', 'Speed:', 'Toolchain:', 'Preferred Language:'];
+// (Design Properties: the device's alone, #6808; Project Properties: the project's name and mode, Circuit → Board its board)
+const FPGA_FIELDS = [BOARD, 'Family:', 'Device:', 'Package:', 'Speed:', 'Toolchain:', 'Preferred Language:'];
 
-uiTest('#6182 Design Properties: Project Mode, New Project\'s three modes (no Project Kind); a Board project down to Circuit: what it loses said, done; back up to Board with a board', E, async (page) => {
+uiTest('#6182 #6808 Project Properties: Project Mode, New Project\'s three modes (no Project Kind); a Board project down to Circuit: what it loses said, done; back up to Board with a board', E, async (page) => {
   await makeProject(env, { name: 'ModeBoard', board: 'basys2', files: { 'src/traffic.fsm.json': FSM }, top: 'traffic' });
   await page.openProject('ModeBoard');
   await page.waitFor(() => window.Silinx.modules.some(m => m.name === 'traffic'), [], { what: 'its module' });
+  // (Design Properties: the device's, no name nor mode)
   await page.menu('Project', 'Design Properties…');
   await page.waitDialog('Design Properties');
+  assert.deepEqual(await page.eval(() => [...document.querySelectorAll('.dlg-overlay .form-grid > label')].filter(l => l.style.display !== 'none').map(l => l.textContent)), FPGA_FIELDS);
+  await page.dialogButton('Cancel');
+  await page.waitNoDialog();
+  await page.menu('Project', 'Project Properties…');
+  await page.waitDialog('Project Properties');
   await settled(page);
   let f = await fields(page);
   assert.deepEqual([f.mode, f.modes, f.about, f.note, f.ok], ['board', MODES, ABOUT.board, null, true]);
-  assert.deepEqual(f.shown, FPGA_FIELDS);
+  assert.deepEqual(f.shown, ['Name:', MODE]);
   assert.equal(await page.eval(() => [...document.querySelectorAll('.dlg-overlay label')].some(l => /Project Kind/.test(l.textContent))), false);
   // (down to Circuit: the FPGA fields hidden, what is lost said at once)
   await choose(page, MODE, 'circuit');
@@ -63,9 +70,13 @@ uiTest('#6182 Design Properties: Project Mode, New Project\'s three modes (no Pr
   await page.waitConsole(/ModeBoard: Circuit now/);
   assert.deepEqual((await consoleLines(page)).slice(n).filter(l => !/^Project "ModeBoard" opened/.test(l)),
     ['ModeBoard: Circuit now (nothing deleted: what left the project stays on the disk).', ...LOST.map(l => `WARNING: lost: ${l}`)]);
-  // (up to Board: its board, the one Design Properties shows, the other fields hidden; what is done said)
+  // (a Circuit project's Design Properties: none, said in the console)
   await page.menu('Project', 'Design Properties…');
-  await page.waitDialog('Design Properties');
+  await page.waitConsole(/This project has no FPGA of its own: its name and its mode are in Project Properties/);
+  assert.equal(await page.dialogCount(), 0);
+  // (up to Board: its board, chosen there; what is done said)
+  await page.menu('Project', 'Project Properties…');
+  await page.waitDialog('Project Properties');
   await settled(page);
   f = await fields(page);
   assert.deepEqual([f.mode, f.shown, f.note], ['circuit', ['Name:', MODE], null]);

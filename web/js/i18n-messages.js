@@ -17,11 +17,11 @@ export const MESSAGES_PT = {
   'Enter a folder path inside the project.': 'Escreva um caminho de pasta dentro do projeto.',
   'A folder cannot be moved into itself.': 'Uma pasta não pode ser movida para dentro de si mesma.',
   'In the browser edition, choose Silinx as the synthesis tool (Project > Design Properties): Synthesize then runs Yosys in the browser, and so does Implement Design.':
-    'Na edição para o navegador, escolha o Silinx como ferramenta de síntese (Projeto > Propriedades do Projeto): Sintetizar corre então o Yosys no navegador, e o mesmo faz Implementar o Projeto.',
+    'Na edição para o navegador, escolha o Silinx como ferramenta de síntese (Projeto > Propriedades do Desenho): Sintetizar corre então o Yosys no navegador, e o mesmo faz Implementar o Projeto.',
   'An implementation is running: stop it (or wait for it to finish) first.': 'Está uma implementação em curso: pare-a (ou espere que termine) primeiro.',
   'The project has no design modules to test.': 'O projeto não tem módulos de projeto para testar.',
   'The project has no board. Choose one in Project ▸ Design Properties (e.g. Digilent Basys2).':
-    'O projeto não tem placa. Escolha uma em Projeto ▸ Propriedades do Projeto (p. ex. Digilent Basys2).',
+    'O projeto não tem placa. Escolha uma em Projeto ▸ Propriedades do Desenho (p. ex. Digilent Basys2).',
   'Select the project folder or the .zip of the Silinx project.': 'Selecione a pasta do projeto ou o .zip do projeto Silinx.',
   // the errors a dialog returns (rename.js, tbwizard.js, tbwizard-vectors.js)
   'Enter a file path inside the project.': 'Escreva um caminho de ficheiro dentro do projeto.',

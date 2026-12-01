@@ -70,7 +70,7 @@ test('the handshake: the protocol version, the server, its tools with their sche
   assert.match((await srv.call('tool_sets', { enable: ['all'] })).content[0].text, /^Tool sets enabled: core, files, wizards, drawings, schematic, circuits, verify, board, git, sharing, versions, teaching \(the client told: tools\/list changed\)\.\n/);
   assert.ok(srv.lines.includes('{"jsonrpc":"2.0","method":"notifications/tools/list_changed"}'));
   const { tools } = (await srv.send('tools/list')).result;
-  assert.deepEqual(tools.map(t => t.name), ['tool_sets', 'list_examples', 'list_projects', 'new_project_from_example', 'new_project', 'set_top', 'project_info', 'read_file', 'write_file', 'list_devices', 'set_design_properties', 'set_process_properties', 'set_source_properties', 'new_source', 'clock_manager',
+  assert.deepEqual(tools.map(t => t.name), ['tool_sets', 'list_examples', 'list_projects', 'new_project_from_example', 'new_project', 'set_top', 'project_info', 'read_file', 'write_file', 'list_devices', 'set_design_properties', 'set_project_properties', 'set_process_properties', 'set_source_properties', 'new_source', 'clock_manager',
     'xadc_wizard', 'block_memory', 'constraints_wizard', 'check_constraints', 'test_bench_wizard', 'convert_module', 'convert_drawing', 'related_view', 'set_output_logic', 'set_notation', 'set_schematic_symbols', 'check_drawing', 'edit_system', 'check_system',
     'set_fsm', 'edit_fsm', 'circuit_parts', 'edit_circuit', 'part_libraries', 'import_part', 'export_part', 'new_part', 'edit_part', 'rearrange_wires', 'rearrange_schematic', 'move_junction', 'add_markers', 'set_wire_style', 'read_symbol', 'edit_symbol',
     'update_symbols', 'place_instance', 'set_instance_width', 'symbol_info', 'symbol_composition', 'simulate_drawing', 'try_routine', 'unset_top', 'remove_from_project', 'add_to_project', 'rename_file', 'rename_module', 'delete_file', 'delete_project', 'rename_project', 'format_file',
@@ -78,7 +78,7 @@ test('the handshake: the protocol version, the server, its tools with their sche
     'verify', 'save_wave_config', 'load_wave_config', 'hls', 'run_process', 'get_report', 'program_board', 'program_prom', 'jtag_scan', 'bitstream_info', 'toolchain_info', 'serial_terminal', 'capture_settings', 'capture',
     'timing_paths', 'lab', 'grade']);
   // (a tool that deletes or replaces what is in the workspace says so: the client asks before it runs)
-  assert.deepEqual(tools.filter(t => t.annotations.destructiveHint).map(t => t.name), ['set_top', 'write_file', 'set_design_properties', 'set_source_properties', 'clock_manager', 'xadc_wizard', 'block_memory', 'convert_module', 'edit_fsm', 'edit_part', 'remove_from_project', 'delete_file', 'delete_project', 'find_in_project', 'import_source', 'contribution', 'versions', 'link', 'git', 'program_board', 'program_prom', 'grade']);
+  assert.deepEqual(tools.filter(t => t.annotations.destructiveHint).map(t => t.name), ['set_top', 'write_file', 'set_design_properties', 'set_project_properties', 'set_source_properties', 'clock_manager', 'xadc_wizard', 'block_memory', 'convert_module', 'edit_fsm', 'edit_part', 'remove_from_project', 'delete_file', 'delete_project', 'find_in_project', 'import_source', 'contribution', 'versions', 'link', 'git', 'program_board', 'program_prom', 'grade']);
   for (const t of tools) {
     assert.equal(t.inputSchema.type, 'object', t.name);
     assert.ok(t.description.length > 40 && t.title, t.name);

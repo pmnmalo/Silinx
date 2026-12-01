@@ -13,7 +13,7 @@ const E = () => env;
 
 const L = {
   en: { next: 'Next >', finish: 'Finish', ok: 'OK', file: 'File', item: 'New Project…', project: 'Project', props: 'Design Properties…', title: 'Design Properties', lang: 'Preferred Language:' },
-  pt: { next: 'Seguinte >', finish: 'Concluir', ok: 'OK', file: 'Ficheiro', item: 'Novo Projeto…', project: 'Projeto', props: 'Propriedades do Projeto…', title: 'Propriedades do Projeto', lang: 'Linguagem Preferida:' },
+  pt: { next: 'Seguinte >', finish: 'Concluir', ok: 'OK', file: 'Ficheiro', item: 'Novo Projeto…', project: 'Projeto', props: 'Propriedades do Desenho…', title: 'Propriedades do Desenho', lang: 'Linguagem Preferida:' },
 };
 const warnings = async page => (await page.consoleText()).split('\n').filter(l => /WARNING|ERROR/.test(l));
 // the Preferred Language select of the dialog open: its value and its options

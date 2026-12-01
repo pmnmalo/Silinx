@@ -69,7 +69,7 @@ export function renderHierarchy() {
   // (the top row from the project's nodes, #5443: a design and simulation project's Design, #3780, its drawings and test
   // benches under it; an FPGA project's device; a System project's System row, its nodes' branches, #4700, #5414)
   // (the device's row: its own menu, #5878: Add Source… (#6417), I/O Pin Planning, Check Design, web/js/device-menu.js)
-  const top = topRow(treeItem, select, { dev, menu: e => deviceMenu(e) });
+  const top = topRow(treeItem, select, { dev, menu: e => deviceMenu(e, { pins: false }) });
   const sysRow = top.fill ? top : null, devItem = top.item;
   root.ul.append(devItem.li);
 
@@ -557,7 +557,8 @@ export function projectContextMenu(e, extra = []) {
     // (Check Design: the top's Check Syntax; a System project's Check Bench; under the tree before, #5939)
     checkItem({ system: systemTop() ? shownSystem()?.file : null }),
     '-',
-    { label: 'Design Properties…', action: () => wiz.projectProperties() },
+    // (the project's own properties, its name and mode, #6808: Design Properties are its device's, on the device's row)
+    { label: 'Project Properties…', action: () => import('./project-properties.js').then(m => m.projectPropertiesDialog()) },
     { label: 'Share Project…', action: () => import('./share-how.js').then(m => m.shareDialog()) },   // (a copy, #2826, or live, #3479: chosen in its window, #3698)
     // (the project's versions, #6529: the ISE style's Project menu's before, #5740)
     { label: 'Save Version…', action: () => import('./versions.js').then(m => m.saveVersionDialog()) },

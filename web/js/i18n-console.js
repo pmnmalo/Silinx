@@ -109,7 +109,7 @@ export const CONSOLE_PT_PATTERNS = [
   // the implementation's checks (web/js/implement.js)
   [/^fix the errors in (\S+) before implementing \(see the Errors tab\)\.$/, 'corrija os erros em $1 antes de implementar (veja o separador Erros).'],
   [/^the project device (\S+) does not match the board (.+) \((\S+)\)\. Fix it in Project > Design Properties\.$/,
-    'o dispositivo do projeto $1 não corresponde à placa $2 ($3). Corrija-o em Projeto > Propriedades do Projeto.'],
+    'o dispositivo do projeto $1 não corresponde à placa $2 ($3). Corrija-o em Projeto > Propriedades do Desenho.'],
   [/^Board Emulator: (\S+) uses (\d+) pin\(s\) that are not on the (.+) \(constraints made for another board\): (.+)$/,
     'Emulador da Placa: $1 usa $2 pino(s) que não existem na $3 (restrições feitas para outra placa): $4'],
   [/^(\S+) uses (\d+) pin\(s\) that are not on the (.+?): (.+)$/, '$1 usa $2 pino(s) que não existem na $3: $4'],

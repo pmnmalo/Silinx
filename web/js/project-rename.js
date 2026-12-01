@@ -3,6 +3,7 @@
 // the MCP's rename_project's checks and messages, core/project-rename.js), and kept open as it was: its documents, the
 // view, the title (one of the Start page's Recent Projects too, #4641); what this browser keeps of it by its name (Recent Projects, the last project, its documents and
 // cursors) under the new name. Refused, said in the console, while a process of it runs or while it is shared live.
+// (Project Properties' Name renames through renameRefusal and renameOpenProject too, #6808)
 import { api } from './api.js';
 import { h, dialog } from './ui.js';
 import { log, logInfo, uiLog } from './console.js';
@@ -37,7 +38,7 @@ function moveProjectPrefs(from, to, { local = globalThis.localStorage, session =
 }
 
 /** Why the project `name` is not renamed now, or null (another than the open one: the server's checks only). */
-function renameRefusal(name = S.project?.name) {
+export function renameRefusal(name = S.project?.name) {
   if (S.project?.name !== name) return null;
   if (following()) return followedProblem(name);
   if (collab.role === 'owner') return sharedProblem(name);
@@ -70,7 +71,7 @@ export async function renameProjectDialog(from = S.project?.name) {
 }
 
 /** The project `from` renamed `to`, the open one kept open: true when done (its error said in the console otherwise). */
-async function renameOpenProject(from, to) {
+export async function renameOpenProject(from, to) {
   const open = S.project?.name === from;
   if (open) { if (!await saveAll()) return false; stopWatching(); }
   try { await api.renameProject(from, to); } catch (e) {

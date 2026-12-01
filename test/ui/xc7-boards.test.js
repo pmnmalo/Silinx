@@ -105,8 +105,8 @@ uiTest('#3142 #1649 in Portuguese: the boards and the family marked experimental
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
   try {
     await page.openProject('Xc7Pt');
-    await page.menu('Projeto', 'Propriedades do Projeto…');
-    await page.waitDialog('Propriedades do Projeto');
+    await page.menu('Projeto', 'Propriedades do Desenho…');
+    await page.waitDialog('Propriedades do Desenho');
     const r = await page.eval(() => {
       const labels = [...document.querySelectorAll('.dlg-overlay label')].map(x => x.textContent);
       const sel = l => [...document.querySelectorAll('.dlg-overlay label')].find(x => x.textContent === l)?.nextElementSibling;

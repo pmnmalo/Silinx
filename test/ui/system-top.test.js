@@ -1,5 +1,5 @@
 // UI (#5402): a System as the project's top. The Files view's Set as Top Module on a System document of an FPGA project is
-// refused (#6714: a System project is made by Design Properties' Project Mode, its bench with it), the project unchanged,
+// refused (#6714: a System project is made by Project Properties' Project Mode, its bench with it), the project unchanged,
 // in English and in Portuguese; Design Properties has no Top-Level Source Type since #5786. #5583: Set as Top Module on a
 // module of a System project sets the top module of the FPGA node whose folder holds it (the Design pane marks it), the
 // System still the project's top; a module in no node's folder is refused. The console's lines; in Portuguese.
@@ -18,7 +18,7 @@ const warnings = (page) => page.eval(() => [...document.querySelectorAll('#conso
 // (its profile, #5440: a System project's written as profile)
 const project = (page) => page.eval(() => { const p = window.Silinx.project; return [p.profile ?? p.kind ?? null, p.board, p.top]; });
 
-const REFUSED = 'the project \'SysTop\' is no System project: a System project\'s top is its bench (bench/bench.circ.json), made with it by Design Properties\' Project Mode, System (the MCP\'s set_design_properties mode system)';
+const REFUSED = 'the project \'SysTop\' is no System project: a System project\'s top is its bench (bench/bench.circ.json), made with it by Project Properties\' Project Mode, System (the MCP\'s set_design_properties mode system)';
 const REFUSED_PT = 'o projeto \'SysTop\' não é um projeto de Sistema: o topo de um projeto de Sistema é a sua bancada (bench/bench.circ.json), feita com ele pelo Modo do Projeto das Propriedades do Projeto, Sistema (o modo system do set_design_properties do MCP)';
 const escape = (t) => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
@@ -41,7 +41,7 @@ uiTest('#5402 #6714 the Files view\'s Set as Top Module on a System document of 
   assert.deepEqual(await project(page), before);
   assert.deepEqual(before, ['fpga', 'basys2', 'blink']);
   // Design Properties, in Portuguese too: no Top-Level Source Type field (#5786)
-  for (const [lang, menu, item, title, cancel] of [['en', 'Project', 'Design Properties…', 'Design Properties', 'Cancel'], ['pt', 'Projeto', 'Propriedades do Projeto…', 'Propriedades do Projeto', 'Cancelar']]) {
+  for (const [lang, menu, item, title, cancel] of [['en', 'Project', 'Design Properties…', 'Design Properties', 'Cancel'], ['pt', 'Projeto', 'Propriedades do Desenho…', 'Propriedades do Desenho', 'Cancelar']]) {
     await page.eval(async (l) => { (await import('/js/i18n.js')).setLanguage(l); }, lang);
     await page.menu(menu, item);
     await page.waitDialog(title);

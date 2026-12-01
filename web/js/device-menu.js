@@ -30,16 +30,18 @@ function pinsItem({ node = null, task } = {}) {
 }
 
 /** The items of a device's menu: `node` a System's node ({ id, kind, board }), else the project's own device; `extra` a
- *  task's own first (taskItems). */
-export function deviceItems({ node = null, task, extra = [] } = {}) {
+ *  task's own first (taskItems); `pins` false: no I/O Pin Planning (the Design pane's rows, #6808: the Processes pane's User
+ *  Constraints and the Tasks' trees have it). */
+export function deviceItems({ node = null, task, extra = [], pins = true } = {}) {
   const n = node ?? implicitNode(), kind = deviceKind(n), at = node ? node.id : null;
   return [
     ...extra, ...(extra.length ? ['-'] : []),
     // (New Source… and Import Source… in one, #6417: its New Source tab first, else its Import Files')
     sourceTypesOf(kind).length || importsOf(kind).length ? { label: 'Add Source…', action: wizard('newSourceWizard', { node: at }) } : null,
-    pinsItem({ node, task }),
+    pins ? pinsItem({ node, task }) : null,
     node ? null : checkItem(),
-    ...(node ? [] : ['-', { label: 'Design Properties…', action: wizard('projectProperties') }]),
+    // (an FPGA's: Design Properties are the device's, #6808; a Circuit project's its Project Properties, the project's row's)
+    ...(node || isDesignOnly(S.project) ? [] : ['-', { label: 'Design Properties…', action: wizard('projectProperties') }]),
   ].filter(Boolean);
 }
 
