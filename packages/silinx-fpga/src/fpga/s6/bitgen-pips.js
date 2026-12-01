@@ -7,9 +7,11 @@ export function pipLookup(db, from, dir, to) {
   const key = dir === '->' ? `${from} -> ${to}` : `${from} =- ${to}`;
   if (db.pips[key]) return db.pips[key];
   if (db.own?.[key]?.length) return db.own[key];
-  // an I/O tile's renamed wires (INT_IOI_LOGICIN_Bk, INT_IOI_GFANk): the INT switch box's
-  const plain = w => w.replace(/^INT_IOI_/, '');
-  if (plain(from) !== from || plain(to) !== to) return pipLookup({ ...db, own: null }, plain(from), dir, plain(to)) ?? db.own?.[key];
+  // an I/O tile's renamed wires (INT_IOI_LOGICIN_Bk, INT_IOI_GFANk): the INT switch box's; those of the XC6SLX45's tiles
+  // beside the die's hole (INT_TERM_LOGICIN_Bk, INT_TERM_LOGICOUTk, INT_TERM_CLKk, INT_TERM_SRk: #6198) the INT switch
+  // box's and, in a clock-break row (INT_TERM_BRK), INT_BRK's own (GCLKk_BRK -> CLKk)
+  const plain = w => w.replace(/^INT_(IOI|TERM)_/, ''), term = /^INT_TERM_/.test(from) || /^INT_TERM_/.test(to);
+  if (plain(from) !== from || plain(to) !== to) return pipLookup({ ...db, own: term ? db.own : null }, plain(from), dir, plain(to)) ?? db.own?.[key];
   return db.own?.[key];
 }
 

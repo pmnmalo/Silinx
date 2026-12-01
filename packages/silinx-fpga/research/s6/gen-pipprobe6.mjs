@@ -15,10 +15,18 @@
 // INT_GCLK, the INT tiles of the DSP and edge columns), on nets of their TIEOFF: <part>.oth0 a PIP the INT tiles
 // share in each (their bits known: the columns' rule checked), <part>.oth1 and .oth2 each type's own PIPs in turn.
 //   node research/s6/gen-pipprobe6.mjs --others <out dir> [part]
+// --term (#6198): the XC6SLX45's INT_TERM and INT_TERM_BRK tiles beside the die's hole, whose wires INT_TERM_LOGICIN_Bk,
+// INT_TERM_LOGICOUTk, INT_TERM_CLKk and INT_TERM_SRk are the INT switch box's LOGICIN_Bk, LOGICOUTk, CLKk and SRk:
+// <part>.term<j> each tile's PIPs on those wires that the probe measured (the INT database's pips), a set per tile with
+// one PIP per destination wire, each PIP in two tiles; <part>.tcov<j> those the probe could not (the INT database's
+// cover), on paths (gen-pipcover6.mjs coverDesign), each in two tiles. Checked by check-bitgen6.mjs against ISE's bitgen.
+//   node research/s6/gen-pipprobe6.mjs --term <out dir> [part]
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { s6Device } from '../../../../test/s6-lib.mjs';
+import { loadBitDbS6 } from '../../src/fpga/s6/bitdb-node.js';
+import { termCover } from './gen-pipcover6.mjs';
 
 const INT_TYPES = /^(INT|INT_BRK|INT_BRAM|INT_BRAM_BRK|IOI_INT|LIOI_INT|INT_GCLK)$/;
 
@@ -67,7 +75,7 @@ export function probePips(device, tiles, offset = 0) {
  * net from the tile's TIEOFF (HARD1) and, with inpin, to the slice's A1; pips false: the nets without their PIP.
  */
 export function probeXdl(part, pips, { oneNet = true, pins = null, inpin = true, withPips = true } = {}) {
-  const line = ([t, p]) => (withPips ? `  pip ${t} ${p.from} ${p.dir} ${p.to} ,\n` : ''), out = [`design "pips" ${part} v3.2 ,\n  cfg "";\n`];
+  const line = ([t, p]) => (withPips ? [].concat(p).map(x => `  pip ${t} ${x.from} ${x.dir} ${x.to} ,\n`).join('') : ''), out = [`design "pips" ${part} v3.2 ,\n  cfg "";\n`];
   if (pins) {
     for (const t of Object.keys(pips)) {
       const q = pins[t];
@@ -79,6 +87,64 @@ export function probeXdl(part, pips, { oneNet = true, pins = null, inpin = true,
   } else if (oneNet) out.push(`net "probe" , \n${Object.entries(pips).map(line).join('')}  ;\n`);
   else Object.entries(pips).forEach((e, i) => out.push(`net "probe${i}" , \n${line(e)}  ;\n`));
   return out.join('');
+}
+
+/** The INT tiles beside the XC6SLX45's hole (INT_TERM, INT_TERM_BRK: #6198), in the device's order. */
+export function termTiles(device) {
+  const out = [];
+  for (let k = 0; k < device.tileNames.length; k++) if (/^INT_TERM(_BRK)?$/.test(device.tileType(k))) out.push(k);
+  return out;
+}
+
+/**
+ * The --term designs' PIPs (#6198): every PIP of the tiles on an INT_TERM_ wire, by the INT database (db, loadBitDbS6's
+ * int) of its INT_TERM_-less names: { probes: [{ tile: [{ from, dir, to }] }] (a design each: a PIP the probe measured,
+ * in `copies` of the tiles that have it, at most `cap` a tile, one per destination wire, and no node in two tiles'
+ * nets: ISE's xdl2ncd gives a node to one net and bitgen drops the other's PIP), cover: ['from -> to'] (the signals the
+ * probe could not measure, the INT_TERM_ names) }.
+ */
+export function termRound(device, db, tiles, { copies = 2, cap = 24 } = {}) {
+  const plain = w => w.replace(/^INT_TERM_/, ''), probe = [], cover = new Set(), seen = new Set();
+  for (const k of tiles) {
+    const n = device.templates[device.tileTemplate[k]].from.length;
+    for (let i = 0; i < n; i++) {
+      const p = device.pip(k, i), a = plain(p.from), b = plain(p.to), text = `${p.from} ${p.dir} ${p.to}`;
+      if ((a === p.from && b === p.to) || seen.has(text)) continue;
+      seen.add(text);
+      if (db.cover[`${a} -> ${b}`]) cover.add(`${p.from} -> ${p.to}`); else probe.push({ from: p.from, dir: p.dir, to: p.to });
+      if (p.dir === '=-' && db.cover[`${b} -> ${a}`]) cover.add(`${p.to} -> ${p.from}`);
+    }
+  }
+  const designs = [], fits = (d, t, k, p) => {
+    const ps = d.pips[t] || [];
+    if (ps.length >= cap || ps.some(x => x.to === p.to)) return false;
+    return [p.from, p.to].every(w => { const o = d.nodes.get(device.node(k, w)); return o === undefined || o === t; });
+  };
+  probe.forEach((p, i) => {
+    // the tiles that have it (INT_TERM_BRK's clock-break PIPs, GCLKk_BRK -> INT_TERM_CLKk, instead of INT's GCLKk ones)
+    const mine = tiles.filter(k => device.findPip(k, p.from, p.to) >= 0);
+    for (let c = 0; c < Math.min(copies, mine.length); c++) {
+      const k = mine[(i + c * Math.floor(mine.length / copies)) % mine.length], t = device.tileNames[k];
+      let j = 0;
+      while (designs[j] && !fits(designs[j], t, k, p)) j++;
+      const d = designs[j] ??= { pips: {}, nodes: new Map() };
+      (d.pips[t] ??= []).push(p);
+      for (const w of [p.from, p.to]) d.nodes.set(device.node(k, w), t);
+    }
+  });
+  return { probes: designs.map(d => d.pips), cover: [...cover] };
+}
+
+/**
+ * The --term round's designs (#6198), named as ISE's outputs are: [{ name (term<j>, tcov<j>), xdl, key (a probe's
+ * { tile: ['from dir to'] }, a cover's coverDesign key) }].
+ */
+export function termDesigns(device, part, db) {
+  const tiles = termTiles(device), { probes, cover } = termRound(device, db, tiles), pins = tieoffs(device, tiles);
+  return [
+    ...probes.map((pips, j) => ({ name: `term${j}`, xdl: probeXdl(part, pips, { pins, inpin: false }), key: Object.fromEntries(Object.entries(pips).map(([t, x]) => [t, x.map(y => `${y.from} ${y.dir} ${y.to}`)])) })),
+    ...termCover(device, part, cover).map((d, j) => ({ name: `tcov${j}`, xdl: d.xdl, key: d.key })),
+  ];
 }
 
 /** Each INT tile's TIEOFF site and a slice of its CLB: { tile: { tieoff, slice, type, tile (the CLB's) } }. */
@@ -118,6 +184,20 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
       fs.writeFileSync(path.join(out, `${p}.${name}.json`), JSON.stringify(Object.fromEntries(Object.entries(pips).map(([t, x]) => [t, `${x.from} ${x.dir} ${x.to}`]))));
       console.log(`${name}: ${Object.keys(pips).length} PIPs`);
     }
+    process.exit(0);
+  }
+  if (process.argv[2] === '--term') {
+    const [, out, part = 'xc6slx45csg324-3'] = process.argv.slice(2);
+    const { device } = s6Device(part), p = part.replace(/^(xc6slx\d+)(csg)/, '$1-$2');
+    if (!termTiles(device).length) { console.error(`${part}: no INT_TERM tiles`); process.exit(1); }
+    const designs = termDesigns(device, part, loadBitDbS6(part).int);
+    fs.mkdirSync(out, { recursive: true });
+    for (const d of designs) {
+      fs.writeFileSync(path.join(out, `${p}.${d.name}.xdl`), d.xdl);
+      fs.writeFileSync(path.join(out, `${p}.${d.name}.json`), JSON.stringify(d.key));
+    }
+    const probes = designs.filter(d => /^term/.test(d.name)), covers = designs.filter(d => /^tcov/.test(d.name));
+    console.log(`${part}: ${termTiles(device).length} tiles, ${probes.length} probe designs (${probes.reduce((s, d) => s + Object.values(d.key).flat().length, 0)} PIPs), ${covers.length} cover designs (${new Set(covers.flatMap(d => Object.values(d.key).map(x => x.signal))).size} signals)`);
     process.exit(0);
   }
   if (process.argv[2] === '--int') {

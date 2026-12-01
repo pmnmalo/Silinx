@@ -402,6 +402,25 @@ tiles next to a CLB at once, each in its own tile's region (minors 0 to 20 of th
   CLB frames below it). Bits no dropped tile is near: the I/O words after the block RAM's frames (an output's
   settings when its path goes: #727) and one in a CLB frame.
 
+### The switch boxes beside the XC6SLX45's hole (#6198, 2026-12-01)
+
+The XC6SLX45's 32 INT tiles to the right of the INT_INTERFACE_LTERM columns (INT_TERM, and INT_TERM_BRK in the clock-break
+row: X15 and X31 at Y112 to Y119, X14 at Y96 to Y111) name four wire families `INT_TERM_LOGICIN_Bk`,
+`INT_TERM_LOGICOUTk`, `INT_TERM_CLKk` and `INT_TERM_SRk` (wires into the hole: the interface tile's only). Without
+the prefix their 3459 PIPs are the INT switch box's 3449 (and INT_TERM_BRK's GCLKk_BRK -> CLKk, INT_BRK's own), so
+`pipLookup` reads them from the INT database; 2256 of each tile's had been unknown (the XC6SLX16 has no such tile).
+
+- **Checked against ISE** (`gen-pipprobe6.mjs --term`, 24 designs, `ise-xdl-bits.sh`, 8 minutes): 16 designs of the
+  probe (each tile's PIPs on a net of its TIEOFF, at most 24 a tile, one per destination wire, every PIP of the INT
+  database's pips in two tiles), 8 of the cover's 95 signals on paths (`gen-pipcover6.mjs termCover`, in two tiles
+  each). A PIP goes only to the tiles that have it (INT_TERM_BRK has no GCLKk -> CLKk: xdl2ncd refuses the arc), and
+  no node is in two tiles' nets (xdl2ncd gives a node to one net, and bitgen drops the other's PIP: a first round lost
+  PIPs so). **All 24 byte-identical with ISE's bitgen**; `check-bitgen6.mjs --record` keeps each .bit's header and
+  SHA-256 (`measured/term-pips.json`), which `test/s6-pips.test.js` compares with Silinx's writer.
+- **The top clock row in any design:** ISE sets the XC6SLX45's 8 bits of the top clock row's HCLK word (bit 527,
+  minors 16 to 19 of two columns) in any design with an instance, these with only TIEOFFs too (the LUT map's zero
+  design and the pads' designs did); Silinx's writer set them with a pad only (`DESIGN_BITS` in `bitgen.js`).
+
 ### The residual of the examples (#725, #726, 2026-10-29)
 
 `residual6.mjs` predicts every bit of the rows' frames of a design ISE implemented from all the databases (the
@@ -1013,7 +1032,7 @@ Silinx toolchain's Spartan-6 bitstream writer reads them there.
 | `gen-mem6.mjs` | The SLICEM's RAMs' and shift registers' designs, one primitive each, for ISE to implement (#1153) |
 | `ana-mem6.mjs` | Their SLICEM as ISE wrote it, its settings and pins: `measured/mem.json` (#1153) |
 | `check-slice6.mjs` | The LUT and slice databases checked against ISE's implemented examples, tile by tile (#725) |
-| `gen-pipprobe6.mjs` | The PIP probe and the INT switch box's rounds, a PIP per INT tile on a net of its TIEOFF (#726) |
+| `gen-pipprobe6.mjs` | The PIP probe and the INT switch box's rounds, a PIP per INT tile on a net of its TIEOFF (#726); `--term`, the XC6SLX45's hole tiles (#6198) |
 | `gen-pipcover6.mjs` | The PIPs that need a driven source, on paths from a driver (#726) |
 | `ana-pipprobe6.mjs` | Their bits: `db/<device>-int.json`, `-int-cover.json` (#726) |
 | `check-pips6.mjs` | The INT PIP database checked against ISE's implemented examples, tile by tile (#726) |
@@ -1041,7 +1060,7 @@ Silinx toolchain's Spartan-6 bitstream writer reads them there.
 | `sta6.mjs` | The static timing of a routed design (its XDL): the slices' and hard blocks' arcs, PERIOD slack and OFFSET IN / OUT against trce's (#731) |
 | `flow-xdl6.mjs` | The examples routed as the open flow routes them (by nextpnr, #2824), written as XDL for ISE's DRC and bitgen (#732) |
 | `gen-flowdrop6.mjs` | The PIPs of the open flow's designs not in the databases, each dropped alone in context for ISE (#732) |
-| `check-bitgen6.mjs` | The Silinx toolchain's .bit of each routed XDL against ISE's bitgen's, byte for byte (#732) |
+| `check-bitgen6.mjs` | The Silinx toolchain's .bit of each routed XDL against ISE's bitgen's, byte for byte (#732); `--record`, ISE's .bit as its header and SHA-256 (#6198) |
 | `fit-model6.mjs` | The timing model of the Silinx toolchain fitted on routed designs: `packages/silinx-fpga/src/fpga/s6/timing-model.js` (#732) |
 | `gen-hard6.mjs` | The block RAM's and DSP48A1's designs: base, ids, variants, contents by code, width pairs (#728) |
 | `gen-brams6.mjs` | Two and three block RAMs, each type and mixed, in one column and row or two: the frames bitgen writes again (#2679) |

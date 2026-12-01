@@ -161,3 +161,55 @@ net "m" , pip RIOI_X24Y3 NOT_A -> PIP , ;
   const where = typesAt(device, dev);
   assert.equal(where(511 + 3, 5), 'CLEXL+INT');
 });
+
+test('gen-pipprobe6 --term: the XC6SLX45\'s tiles beside the hole, every PIP on an INT_TERM_ wire in two tiles, one per destination wire a tile and design; the others on paths (#6198)', async () => {
+  const { termTiles, termRound } = await import('../packages/silinx-fpga/research/s6/gen-pipprobe6.mjs');
+  const { termCover } = await import('../packages/silinx-fpga/research/s6/gen-pipcover6.mjs');
+  const { loadBitDbS6 } = await import('../packages/silinx-fpga/src/fpga/s6/bitdb-node.js');
+  const part = 'xc6slx45csg324-3', d = s6Device(part).device, db = loadBitDbS6(part).int, tiles = termTiles(d);
+  assert.equal(tiles.length, 32);
+  assert.deepEqual(termTiles(device), []);
+  const { probes, cover } = termRound(d, db, tiles);
+  assert.deepEqual([probes.length, cover.length], [16, 95]);
+  const count = new Map();
+  for (const design of probes) for (const [t, ps] of Object.entries(design)) {
+    assert.ok(ps.length <= 24, t);
+    // a PIP of its tile (INT_TERM_BRK has GCLKk_BRK -> INT_TERM_CLKk, not INT's GCLKk -> CLKk), no node another tile's net
+    // holds (ISE's xdl2ncd gives a node to one net, bitgen drops the other's PIP)
+    for (const p of ps) {
+      assert.ok(d.findPip(d.tile(t), p.from, p.to) >= 0, `${t} ${p.from} -> ${p.to}`);
+      for (const w of [p.from, p.to]) for (const [u, qs] of Object.entries(design)) if (u !== t) assert.ok(qs.every(q => ![q.from, q.to].some(v => d.node(u, v) === d.node(t, w))), `${t} ${w} in ${u}`);
+    }
+    assert.equal(new Set(ps.map(p => p.to)).size, ps.length, `${t}: one PIP per destination wire`);
+    for (const p of ps) { const k = `${p.from} ${p.dir} ${p.to}`; count.set(k, (count.get(k) || new Set()).add(t)); }
+  }
+  // every PIP on an INT_TERM_ wire the probe can set (all but the cover's): in two tiles
+  assert.equal(count.size, 2161 + 48);
+  assert.ok([...count.values()].every(s => s.size === 2));
+  assert.ok([...count.keys()].filter(k => /_BRK /.test(k)).every(k => [...count.get(k)].every(t => d.tileType(d.tile(t)) === 'INT_TERM_BRK')));
+  assert.ok(cover.every(s => /^\S+ -> \S+$/.test(s) && /INT_TERM_/.test(s)));
+  // the cover: each signal in two designs, in two tiles, at the end of a path from a driver
+  const designs = termCover(d, part, cover), where = new Map();
+  for (const x of designs) for (const [t, v] of Object.entries(x.key)) { where.set(v.signal, [...(where.get(v.signal) || []), t]); assert.ok(Array.isArray(v.path), t); }
+  assert.equal(designs.length, 8);
+  assert.ok(cover.every(s => where.get(s)?.length === 2 && new Set(where.get(s)).size === 2), 'two tiles each');
+});
+
+test('the hole tiles\' designs (gen-pipprobe6 --term): Silinx\'s writer byte-identical with ISE\'s bitgen, by the SHA-256 of ISE\'s .bit (measured/term-pips.json, #6198)', async () => {
+  const crypto = await import('node:crypto');
+  const { termDesigns } = await import('../packages/silinx-fpga/research/s6/gen-pipprobe6.mjs');
+  const { loadBitDbS6 } = await import('../packages/silinx-fpga/src/fpga/s6/bitdb-node.js');
+  const { bitstreamS6 } = await import('../packages/silinx-fpga/src/fpga/s6/bitgen.js');
+  const { parseXdl } = await import('../packages/silinx-fpga/src/xdl.js');
+  const part = 'xc6slx45csg324-3', d = s6Device(part).device, db = loadBitDbS6(part), sha = b => crypto.createHash('sha256').update(b).digest('hex');
+  const rec = JSON.parse(fs.readFileSync(new URL('../packages/silinx-fpga/research/s6/measured/term-pips.json', import.meta.url), 'utf8'));
+  const designs = termDesigns(d, part, db.int);
+  assert.deepEqual(designs.map(x => `xc6slx45-csg324-3.${x.name}`).sort(), Object.keys(rec).sort());
+  for (const x of designs) {
+    const r = rec[`xc6slx45-csg324-3.${x.name}`];
+    // the same design ISE wrote (else the round changed: measure it again)
+    assert.equal(sha(x.xdl), r.xdl, x.name);
+    const { bytes, unknown } = bitstreamS6(parseXdl(x.xdl), d, db, { name: r.header.a, date: r.header.c, time: r.header.d, crc: r.crc, startupClk: r.startupClk });
+    assert.deepEqual([unknown.size, bytes.length, sha(bytes)], [0, r.bytes, r.sha256], x.name);
+  }
+});

@@ -10,7 +10,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { s6Device } from '../../../../test/s6-lib.mjs';
-import { intTiles, probePins } from './gen-pipprobe6.mjs';
+import { intTiles, probePins, termTiles, tieoffs } from './gen-pipprobe6.mjs';
 
 const OUTS = ['A', 'B', 'C', 'D', 'AMUX', 'BMUX', 'CMUX', 'DMUX', 'AQ', 'BQ', 'CQ', 'DQ'];
 
@@ -48,9 +48,12 @@ export function findPath(device, sources, goal, { near, used, depth = 6 }) {
   return null;
 }
 
-/** The design: each target in a tile of its own with a path to it; { xdl, key, missed: [targets without a path] }. */
-export function coverDesign(device, part, targets, name = 'cover') {
-  const tiles = intTiles(device), pins = probePins(device, tiles), used = new Set(), key = {}, missed = [];
+/**
+ * The design: each target in a tile of its own with a path to it; { xdl, key, missed: [targets without a path] }. opts:
+ * the target tiles (default the INT tiles next to a CLB) and their pins and their neighbours' (probePins's).
+ */
+export function coverDesign(device, part, targets, name = 'cover', { tiles = intTiles(device), pins = probePins(device, tiles) } = {}) {
+  const used = new Set(), key = {}, missed = [];
   const xy = k => device.tileNames[k].match(/X(\d+)Y(\d+)$/).slice(1).map(Number), free = new Set(tiles);
   const insts = [], nets = [];
   targets.forEach((target, ti) => {
@@ -61,14 +64,14 @@ export function coverDesign(device, part, targets, name = 'cover') {
       const fromNode = device.node(k, from), toNode = device.node(k, to);
       if (fromNode < 0 || toNode < 0 || used.has(toNode)) continue;
       const [x0, y0] = xy(k);
-      const near = kk => /^(INT|CLEX[LM])$/.test(device.tileType(kk)) && Math.abs(xy(kk)[0] - x0) <= 4 && Math.abs(xy(kk)[1] - y0) <= 4;
+      const near = kk => /^(INT|INT_TERM|INT_TERM_BRK|CLEX[LM])$/.test(device.tileType(kk)) && Math.abs(xy(kk)[0] - x0) <= 4 && Math.abs(xy(kk)[1] - y0) <= 4;
       // the drivers: the TIEOFF and the slice of the target's tile and of its neighbours (one row or column away)
       const sources = [];
       for (const [dx, dy] of [[0, 0], [0, 1], [0, -1], [1, 0], [-1, 0]]) {
         const nt = `INT_X${x0 + dx}Y${y0 + dy}`, nq = pins[nt];
         if (!nq) continue;
         for (const pin of ['HARD1', 'HARD0', 'KEEP1']) sources.push({ inst: `t_${nt}`, pin, node: device.sitePinNode(nq.tieoff, pin), site: nq.tieoff, tile: nt, type: 'TIEOFF' });
-        for (const pin of OUTS) sources.push({ inst: `s_${nt}`, pin, node: device.sitePinNode(nq.slice, pin), site: nq.slice, tile: nq.tile, type: nq.type });
+        if (nq.slice) for (const pin of OUTS) sources.push({ inst: `s_${nt}`, pin, node: device.sitePinNode(nq.slice, pin), site: nq.slice, tile: nq.tile, type: nq.type });
       }
       for (let j = sources.length - 1; j >= 0; j--) if (sources[j].node < 0) sources.splice(j, 1);
       const p = findPath(device, sources, fromNode, { near, used: new Set([...used, toNode]) });
@@ -86,6 +89,25 @@ export function coverDesign(device, part, targets, name = 'cover') {
     missed.push(target);
   });
   return { xdl: `design "${name}" ${part} v3.2 ,\n  cfg "";\n${[...new Set(insts)].join('')}${nets.join('')}`, key, missed };
+}
+
+/**
+ * The XC6SLX45's hole tiles' signals the probe could not measure (#6198: gen-pipprobe6.mjs --term), on paths: each
+ * signal in `copies` designs, in other tiles (the second copy's tiles in reverse order), as many designs as they need:
+ * [coverDesign's { xdl, key, missed }].
+ */
+export function termCover(device, part, targets, { copies = 2 } = {}) {
+  const tiles = termTiles(device), pins = { ...probePins(device, intTiles(device)), ...tieoffs(device, tiles) }, designs = [];
+  for (let c = 0; c < copies; c++) {
+    let left = targets, order = c ? [...tiles].reverse() : tiles;
+    while (left.length) {
+      const d = coverDesign(device, part, left, `tcov${designs.length}`, { tiles: order, pins });
+      if (!Object.keys(d.key).length) break;
+      designs.push(d);
+      left = d.missed;
+    }
+  }
+  return designs;
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
