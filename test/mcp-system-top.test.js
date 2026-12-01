@@ -58,7 +58,7 @@ test('#5583 set_top / unset_top in a System project: a module of an FPGA node\'s
   assert.equal(sysText().nodes[1].module, 'uart');
   // refused: a module in no node's folder; unset_top (the test bench's still unset)
   await ok('write_file', { project: 's2', path: 'lone.vhd', text: ent('lone') });
-  await fails('set_top', { project: 's2', top: 'lone' }, '\'lone\' is in no node\'s folder of the System uart_avr: a System project\'s top is its System, and an FPGA node\'s top module is a module of its folder');
+  await fails('set_top', { project: 's2', top: 'lone' }, '\'lone\' is in no board\'s folder of the bench: a System project\'s top is its bench, and an FPGA board\'s top module is a module of its folder');
   await fails('unset_top', { project: 's2' }, 'a System project\'s top is its System, and each FPGA node always has a top module: Set as Top Module on another module of its folder changes it');
   const u = await ok('unset_top', { project: 's2', simulation: true });
   assert.equal(u.text, 'The project \'s2\' has no test bench: nothing to unset.');

@@ -20,7 +20,7 @@ export const MODES = [
     about: 'One board, with its flow, its emulator and its programming: an FPGA\'s HDL and drawings synthesized and programmed, or a processor board\'s firmware built and run; or emulated.',
     short: 'one board, the default' },
   { id: 'system', label: 'System', profiles: ['embedded', 'system'], profile: 'system', kind: 'system',
-    about: 'Several devices linked (UART, SPI, Pmods): FPGA boards and microcontrollers in one System document, simulated as one.',
+    about: 'Several devices linked (UART, SPI, Pmods): FPGA boards and microcontrollers on one bench, cabled, simulated as one.',
     short: 'devices linked' },
 ];
 /** A mode by its id, or null. */

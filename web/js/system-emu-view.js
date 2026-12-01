@@ -59,9 +59,9 @@ export function mountSystemEmulator(host, opts) {
   const btn = (label, title, onclick, cls = '') => h('button', { type: 'button', class: `asm-btn ${cls}`, title, onclick }, label);
   // (its toolbar, the Board Emulator's controls that a System has, #5613: Run / Pause, Step, Power cycle, its rate against
   // real time; its menu: what it does while hidden; each FPGA node's model in its status line)
-  const runBtn = btn('▶ Run', 'Run the System at its rate until Pause', () => (running ? D.pauseHere() : run()), 'sysemu-run');
-  const stepBtn = btn('⏭ Step', 'Advance one clock cycle of its FPGA node (a System of several: one step of its scheduler, 100 µs)', () => step(), 'sysemu-step');
-  const resetBtn = btn('⟲ Power cycle', 'Power-cycle the boards: restart the System from time 0 (its modules compiled again)', () => restart(), 'sysemu-restart');
+  const runBtn = btn('▶ Run', 'Run the bench at its rate until Pause', () => (running ? D.pauseHere() : run()), 'sysemu-run');
+  const stepBtn = btn('⏭ Step', 'Advance one clock cycle of its FPGA board (a bench of several boards: one step of its scheduler, 100 µs)', () => step(), 'sysemu-step');
+  const resetBtn = btn('⟲ Power cycle', 'Power-cycle the boards: restart the bench from time 0 (its modules compiled again)', () => restart(), 'sysemu-restart');
   const speedSel = h('select', { class: 'sysemu-speed', title: 'The emulation\'s rate against real time', onchange: e => setFactor(Number(e.target.value)) },
     ...RATES.map(([v, l]) => h('option', { value: String(v), selected: v === 1 }, l)));
   const more = toolbarMenu(menuChoice('When hidden', [{ value: 'pause', label: 'Pause' }, { value: 'run', label: 'Keep running' }], {

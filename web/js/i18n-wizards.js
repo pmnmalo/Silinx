@@ -22,8 +22,8 @@ export const WIZARDS_PT = {
     'Componentes elementares sem placa: portas, flip-flops, circuitos numa breadboard, esquemáticos, tabelas de verdade e máquinas de estados, desenhados e simulados.',
   "One board, with its flow, its emulator and its programming: an FPGA's HDL and drawings synthesized and programmed, or a processor board's firmware built and run; or emulated.":
     'Uma placa, com o seu fluxo, o seu emulador e a sua programação: o HDL e os desenhos de uma FPGA sintetizados e programados, ou o firmware de uma placa de processador compilado e executado; ou emulados.',
-  'Several devices linked (UART, SPI, Pmods): FPGA boards and microcontrollers in one System document, simulated as one.':
-    'Vários dispositivos ligados (UART, SPI, Pmods): placas FPGA e microcontroladores num documento de Sistema, simulados como um todo.',
+  'Several devices linked (UART, SPI, Pmods): FPGA boards and microcontrollers on one bench, cabled, simulated as one.':
+    'Vários dispositivos ligados (UART, SPI, Pmods): placas FPGA e microcontroladores numa bancada, ligados por cabos, simulados como um todo.',
   // what a change of kind does (#5041, core/project-kind.js DESIGN_ONLY_MESSAGES)
   // (the profiles, #5440: core/project-profile.js)
   'Embedded / SoC': 'Embebido / SoC',
@@ -38,8 +38,8 @@ export const WIZARDS_PT = {
     'A placa e o ficheiro de restrições saem do projeto (o ficheiro fica no disco); os desenhos ficam, o seu HDL e as bancadas de teste escondidos, nada apagado.',
   'Its HDL and the FPGA flow are shown, nothing lost: choose its board or its device.':
     'O HDL e o fluxo da FPGA passam a ver-se, nada se perde: escolha a placa ou o dispositivo.',
-  'A System project has no board of its own: each FPGA node of its System names its board and pins, each microcontroller its firmware.':
-    'Um projeto de Sistema não tem placa própria: cada nó FPGA do seu Sistema indica a sua placa e os pinos, cada microcontrolador o seu firmware.',
+  'A System project has no board of its own: its boards are on its bench, each FPGA with its pins, each microcontroller with its firmware.':
+    'Um projeto de Sistema não tem placa própria: as suas placas estão na sua bancada, cada FPGA com os seus pinos, cada microcontrolador com o seu firmware.',
   // a System as the top (#5402, core/system-top.js)
   'Replace Project': 'Substituir Projeto',   // (New Project's and the imports', #3538)
   // Rename Project… (#4641)
@@ -193,8 +193,8 @@ export const WIZARDS_PT_PATTERNS = [
   [/^(Set as Top Module: )?'(.+)' is now (\S+)'s top module \(the System (\S+) stays the project's top\)\.?$/,
     (m, p, mod, n, sys) => `${p ? 'Definir como Módulo de Topo: ' : ''}'${mod}' é agora o módulo de topo de ${n} (o Sistema ${sys} continua o topo do projeto)${m.endsWith('.') ? '.' : ''}`],
   [/^(Set as Top Module: )?'(.+)' is already (\S+)'s top module\.?$/, (m, p, mod, n) => `${p ? 'Definir como Módulo de Topo: ' : ''}'${mod}' já é o módulo de topo de ${n}${m.endsWith('.') ? '.' : ''}`],
-  [/^'(.+)' is in no node's folder of the System (\S+): a System project's top is its System, and an FPGA node's top module is a module of its folder$/,
-    "'$1' não está na pasta de nenhum nó do Sistema $2: o topo de um projeto de Sistema é o seu Sistema, e o módulo de topo de um nó FPGA é um módulo da sua pasta"],
+  [/^'(.+)' is in no board's folder of the bench: a System project's top is its bench, and an FPGA board's top module is a module of its folder$/,
+    "'$1' não está na pasta de nenhuma placa da bancada: o topo de um projeto de Sistema é a sua bancada, e o módulo de topo de uma placa FPGA é um módulo da sua pasta"],
   [/^'(.+)' is in the folder of (\S+), a (.+) node: only an FPGA node has a top module$/,
     (m, mod, n, k) => `'${mod}' está na pasta de ${n}, um nó ${{ Microcontroller: 'Microcontrolador', 'Serial terminal': 'Terminal série', Circuit: 'Circuito' }[k] ?? k}: só um nó FPGA tem módulo de topo`],
   [/^(\S+) has unsaved changes: save it first$/, '$1 tem alterações por guardar: guarde-o primeiro'],

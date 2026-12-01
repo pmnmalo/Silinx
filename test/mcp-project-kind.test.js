@@ -54,7 +54,7 @@ test('new_project profile: logic, fpga (its default); kind and design_only its d
 test('#4702 #5440 #6477 new_project profile system or embedded: an empty System project, its bench, no board; refused with a board; its description says the profiles', async () => {
   const r = await call('new_project', { name: 'c1', profile: 'system' });
   assert.equal(r.isError, false, r.text);
-  assert.match(r.text, /^Empty System project 'c1' made: its System its bench bench\/bench\.circ\.json \(#6477\)\. Place its boards on the bench \(edit_circuit add: each a node of the System\)/);
+  assert.match(r.text, /^Empty System project 'c1' made: its System its bench bench\/bench\.circ\.json \(#6477\)\. Place its boards on the bench \(edit_circuit add: each a board of the bench\)/);
   const pj = await P.readProject('c1');
   assert.deepEqual([pj.kind, pj.profile, pj.board, pj.constraints, pj.top], [undefined, 'system', null, null, '']);   // (its profile, #5440)
   const sys = await call('check_drawing', { project: 'c1', file: 'bench/bench.circ.json' });

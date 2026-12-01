@@ -35,8 +35,8 @@ test('#5500 edit_circuit places a broker and two Pico Ws; check_drawing describe
     { op: 'add', type: 'pico-w', at: [0, 0], label: 'sub' }, { op: 'add', type: 'pico-w', at: [0, 40] }, { op: 'add', type: 'mqtt-broker', at: [60, 0] },
     { op: 'set', id: 'RP2', label: 'pub' }, { op: 'set', id: 'RP1', firmware: 'sub/main.py' }, { op: 'set', id: 'RP2', firmware: 'pub/main.py' },
   ] });
-  assert.deepEqual(e.text.split('\n'), ['RP1 (pico-w) added', 'sub: a node of the System, its Raspberry Pi Pico W (RP1, labelled sub)', 'RP2 (pico-w) added', 'pico: a node of the System, its Raspberry Pi Pico W (RP2, labelled pico)',
-    'MB1 (mqtt-broker) added', 'broker: a node of the System, its MQTT broker (MB1, labelled broker)', 'RP2: its node pico renamed pub', 'RP1 (node sub): firmware "sub/main.py"', 'RP2 (node pub): firmware "pub/main.py"',
+  assert.deepEqual(e.text.split('\n'), ['RP1 (pico-w) added', 'sub: on the bench, its Raspberry Pi Pico W (RP1, labelled sub)', 'RP2 (pico-w) added', 'pico: on the bench, its Raspberry Pi Pico W (RP2, labelled pico)',
+    'MB1 (mqtt-broker) added', 'broker: on the bench, its MQTT broker (MB1, labelled broker)', 'RP2: its node pico renamed pub', 'RP1 (node sub): firmware "sub/main.py"', 'RP2 (node pub): firmware "pub/main.py"',
     'WARNING: RP1 (Raspberry Pi Pico W) joins nothing', 'WARNING: RP2 (Raspberry Pi Pico W) joins nothing', 'WARNING: MB1 (MQTT broker) joins nothing', 'Process "Check Circuit" of bench.circ.json completed successfully with 3 warning(s).']);
   // (an MQTT link is a network's, no cable: refused; the broker's part holds them)
   const no = await call('edit_circuit', { project: 'm', path: BENCH, operations: [{ op: 'cable', a: 'sub.mqtt', b: 'broker.mqtt' }] });
@@ -76,9 +76,9 @@ test('#5910 #6477 a bench keeps to the project\'s profile: an Embedded / SoC pro
   }
   assert.equal(fs.readFileSync(at, 'utf8'), before, 'nothing written');
   const m = await ok('edit_circuit', { project: 'emb', path: BENCH, operations: [{ op: 'add', type: 'arduino-uno', at: [0, 0] }] });
-  assert.match(m.text, /^uno: a node of the System/m);
+  assert.match(m.text, /^uno: on the bench, its/m);
   // (a System project: a Terminal and a broker)
   await ok('new_project', { name: 'sys', profile: 'system' });
   const s = await ok('edit_circuit', { project: 'sys', path: BENCH, operations: [{ op: 'add', type: 'terminal', at: [0, 0] }, { op: 'add', type: 'mqtt-broker', at: [20, 0] }] });
-  assert.match(s.text, /^term: a node of the System.*\n[\s\S]*^broker: a node of the System/m);
+  assert.match(s.text, /^term: on the bench, its.*\n[\s\S]*^broker: on the bench, its/m);
 });

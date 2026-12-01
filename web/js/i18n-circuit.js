@@ -175,17 +175,17 @@ export const CIRCUIT_PT = {
     'Os pinos dos seus conectores de acessórios (J18_1…, J20_1…, J19_1… do J19 por montar, cada um com o pino do encapsulamento da FPGA): os seus 3V3 e GND alimentam a placa de ensaio; os outros pinos são do seu projeto, num Sistema (sozinha, não conduzem nada).',
   "Its wings' pins (A0…A15, B0…B15, C0…C15, each its FPGA's package pin): its 5V, 3V3, 2V5 and GND power the breadboard; its other pins are its design's, in a System (alone, they drive nothing).":
     'Os pinos das suas wings (A0…A15, B0…B15, C0…C15, cada um com o pino do encapsulamento da FPGA): os seus 5V, 3V3, 2V5 e GND alimentam a placa de ensaio; os outros pinos são do seu projeto, num Sistema (sozinha, não conduzem nada).',
-  'Its headers (J1, J2, J4) drawn, not pins of the part (its description does not have them): a node of the System on the bench, its design its own.':
-    'Os seus conectores (J1, J2, J4) desenhados, não pinos da peça (a sua descrição não os tem): um nó do Sistema na bancada, com o seu próprio projeto.',
-  'Its expansion headers (A1, A2, B1) drawn, not pins of the part (its description does not have them): a node of the System on the bench, its design its own.':
-    'Os seus conectores de expansão (A1, A2, B1) desenhados, não pinos da peça (a sua descrição não os tem): um nó do Sistema na bancada, com o seu próprio projeto.',
-  'Its headers (P1…P6) drawn, not pins of the part (its description does not place their pins): a node of the System on the bench, its design its own.':
-    'Os seus conectores (P1…P6) desenhados, não pinos da peça (a sua descrição não situa os seus pinos): um nó do Sistema na bancada, com o seu próprio projeto.',
+  'Its headers (J1, J2, J4) drawn, not pins of the part (its description does not have them): a board of the bench, its design its own.':
+    'Os seus conectores (J1, J2, J4) desenhados, não pinos da peça (a sua descrição não os tem): uma placa da bancada, com o seu próprio projeto.',
+  'Its expansion headers (A1, A2, B1) drawn, not pins of the part (its description does not have them): a board of the bench, its design its own.':
+    'Os seus conectores de expansão (A1, A2, B1) desenhados, não pinos da peça (a sua descrição não os tem): uma placa da bancada, com o seu próprio projeto.',
+  'Its headers (P1…P6) drawn, not pins of the part (its description does not place their pins): a board of the bench, its design its own.':
+    'Os seus conectores (P1…P6) desenhados, não pinos da peça (a sua descrição não situa os seus pinos): uma placa da bancada, com o seu próprio projeto.',
   // (the Mimas V2's and the Cmod S6's, #6612)
-  'Its headers (P6…P9) drawn, not pins of the part (its description does not place their pins): a node of the System on the bench, its design its own.':
-    'Os seus conectores (P6…P9) desenhados, não pinos da peça (a sua descrição não situa os seus pinos): um nó do Sistema na bancada, com o seu próprio projeto.',
-  'Its DIP pins drawn, not pins of the part (its description does not have them): a node of the System on the bench, its design its own.':
-    'Os seus pinos DIP desenhados, não pinos da peça (a sua descrição não os tem): um nó do Sistema na bancada, com o seu próprio projeto.',
+  'Its headers (P6…P9) drawn, not pins of the part (its description does not place their pins): a board of the bench, its design its own.':
+    'Os seus conectores (P6…P9) desenhados, não pinos da peça (a sua descrição não situa os seus pinos): uma placa da bancada, com o seu próprio projeto.',
+  'Its DIP pins drawn, not pins of the part (its description does not have them): a board of the bench, its design its own.':
+    'Os seus pinos DIP desenhados, não pinos da peça (a sua descrição não os tem): uma placa da bancada, com o seu próprio projeto.',
   // (the boards alone, #6617)
   "Its PMOD1A and PMOD1B pins (P1A1…, P1B1…, each its FPGA's pin; PMOD2 holds the snap-off part): its 3V3 and GND power the breadboard; its other pins are its design's, in a System (alone, they drive nothing).":
     'Os pinos dos seus PMOD1A e PMOD1B (P1A1…, P1B1…, cada um com o pino da FPGA; o PMOD2 tem a parte destacável): os seus 3V3 e GND alimentam a placa de ensaio; os outros pinos são do seu projeto, num Sistema (sozinha, não conduzem nada).',
@@ -288,10 +288,10 @@ export const CIRCUIT_PT = {
     'Mostra o nível da rede em que a sua ponta toca: H (1), L (0), – (no ar) ou X (desconhecido). Não é uma porta do HDL.',
   'a wire joins two different places': 'um fio liga dois sítios diferentes',   // (#5164)
   // (a System's instruments, #6433)
-  "A computer's serial terminal, a node of the System: a cable joins its UART to a board's (its baud rate and frame the cable's); what the board sends shows in its window, what you type is sent. Its TX and RX the end of its USB-serial cable.":
-    'O terminal série de um computador, um nó do Sistema: um cabo liga a sua UART à de uma placa (a velocidade e a trama são as do cabo); o que a placa envia aparece na sua janela, o que escreve é enviado. O seu TX e o seu RX são a ponta do seu cabo USB-série.',
-  'An MQTT broker, a node of the System: the boards whose MQTT interface names it publish and subscribe through it, a network (no cable). No pins.':
-    'Um broker MQTT, um nó do Sistema: as placas cuja interface MQTT o nomeia publicam e subscrevem através dele, uma rede (sem cabo). Sem pinos.',
+  "A computer's serial terminal on the bench: a cable joins its UART to a board's (its baud rate and frame the cable's); what the board sends shows in its window, what you type is sent. Its TX and RX the end of its USB-serial cable.":
+    'O terminal série de um computador na bancada: um cabo liga a sua UART à de uma placa (a velocidade e a trama são as do cabo); o que a placa envia aparece na sua janela, o que escreve é enviado. O seu TX e o seu RX são a ponta do seu cabo USB-série.',
+  'An MQTT broker on the bench: the boards whose MQTT interface names it publish and subscribe through it, a network (no cable). No pins.':
+    'Um broker MQTT na bancada: as placas cuja interface MQTT o nomeia publicam e subscrevem através dele, uma rede (sem cabo). Sem pinos.',
   Instruments: 'Instrumentos',
   // (a board's node settings in its Properties, #6433)
   'Top module': 'Módulo de topo', 'Variant': 'Variante', 'Constraints file': 'Ficheiro de restrições', 'PS program': 'Programa do PS',

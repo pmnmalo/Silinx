@@ -46,8 +46,8 @@ test('#5583 a module of a System project as the top: its FPGA node\'s top module
   // (its top already, whatever its case: nothing to write)
   assert.deepEqual(nodeTop(sys, 'uart', 'fpga/uart.vhd'), { system: null, node: 'fpga', text: '\'uart\' is already fpga\'s top module' });
   // refused: a module in no node's folder, in a microcontroller's
-  assert.deepEqual(nodeTop(sys, 'blinky', 'src/blinky.vhd'), { error: '\'blinky\' is in no node\'s folder of the System lab: a System project\'s top is its System, and an FPGA node\'s top module is a module of its folder' });
-  assert.deepEqual(nodeTop(sys, 'blinky', null), { error: '\'blinky\' is in no node\'s folder of the System lab: a System project\'s top is its System, and an FPGA node\'s top module is a module of its folder' });
+  assert.deepEqual(nodeTop(sys, 'blinky', 'src/blinky.vhd'), { error: '\'blinky\' is in no board\'s folder of the bench: a System project\'s top is its bench, and an FPGA board\'s top module is a module of its folder' });
+  assert.deepEqual(nodeTop(sys, 'blinky', null), { error: '\'blinky\' is in no board\'s folder of the bench: a System project\'s top is its bench, and an FPGA board\'s top module is a module of its folder' });
   assert.deepEqual(nodeTop(sys, 'ctl', 'uno/ctl.vhd'), { error: '\'ctl\' is in the folder of uno, a Microcontroller node: only an FPGA node has a top module' });
   assert.equal(NODE_UNSET_REFUSAL, 'a System project\'s top is its System, and each FPGA node always has a top module: Set as Top Module on another module of its folder changes it');
 });

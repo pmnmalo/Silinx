@@ -28,7 +28,7 @@ uiTest('#6328 a new System project on its bench: an Uno placed on it adds its no
   await page.eval(() => window.SilinxApp.openFile('bench/bench.circ.json'));
   await page.waitFor((ed) => document.querySelector(`${ed} .circ-canvas`), [ED], { what: 'the bench open' });
   await placeUno(page, 0.3, 0.4);
-  await page.waitConsole(/^bench\.circ\.json: uno: a node of the System, its Arduino Uno \(A1, labelled uno\)$/m);
+  await page.waitConsole(/^bench\.circ\.json: uno: on the bench, its Arduino Uno \(A1, labelled uno\)$/m);
   await page.waitFor(() => [...document.querySelectorAll('#hier .row .lbl')].some((l) => l.textContent.trim() === 'Bench'), [], { what: 'the bench its Bench' });
   assert.ok((await rows(page)).includes('uno'), (await rows(page)).join(', '));
   assert.equal((await page.eval(() => window.Silinx.active.circuitEditor.getModel())).parts.find((p) => p.id === 'A1').label, 'uno');
@@ -36,7 +36,7 @@ uiTest('#6328 a new System project on its bench: an Uno placed on it adds its no
   try {
     await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
     await placeUno(page, 0.75, 0.4);
-    await page.waitFor(() => /^bench\.circ\.json: uno2: um nó do Sistema, a sua Arduino Uno \(A2, com a etiqueta uno2\)$/m.test(window.__console()), [], { what: 'its line in Portuguese' });
+    await page.waitFor(() => /^bench\.circ\.json: uno2: na bancada, a sua Arduino Uno \(A2, com a etiqueta uno2\)$/m.test(window.__console()), [], { what: 'its line in Portuguese' });
   } finally {
     await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en'));
   }

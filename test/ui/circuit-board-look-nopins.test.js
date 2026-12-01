@@ -36,10 +36,10 @@ uiTest('#6612 Circuit editor: the Mimas V2 and the Cmod S6 drawn as the Board Em
   await page.click(await page.eval((ed) => { const r = document.querySelector(`${ed} [data-id=F2] .circ-board-art`).getBoundingClientRect(); return { x: r.left + r.width * 0.5, y: r.top + r.height * 0.5 }; }, ED));
   await page.waitFor((ed) => document.querySelector(`${ed} .circ-selection .circ-info .circ-note`), [ED], { what: 'the Part info' });
   const note = () => page.eval((ed) => document.querySelector(`${ed} .circ-selection .circ-info .circ-note`)?.textContent, ED);
-  assert.equal(await note(), 'Its DIP pins drawn, not pins of the part (its description does not have them): a node of the System on the bench, its design its own.');
+  assert.equal(await note(), 'Its DIP pins drawn, not pins of the part (its description does not have them): a board of the bench, its design its own.');
   await page.eval(async () => { (await import('/js/i18n.js')).setLanguage('pt'); });
   await page.waitFor((ed) => /^Os seus pinos DIP/.test(document.querySelector(`${ed} .circ-selection .circ-info .circ-note`)?.textContent), [ED], { what: 'Portuguese' });
-  assert.equal(await note(), 'Os seus pinos DIP desenhados, não pinos da peça (a sua descrição não os tem): um nó do Sistema na bancada, com o seu próprio projeto.');
+  assert.equal(await note(), 'Os seus pinos DIP desenhados, não pinos da peça (a sua descrição não os tem): uma placa da bancada, com o seu próprio projeto.');
   await page.eval(async () => { (await import('/js/i18n.js')).setLanguage('en'); });
   assert.deepEqual((await warnings(page)).map((l) => l.replace('WARNING:Circuit - "src/np.circ.json": ', 'WARNING: ')).filter((l) => !said.includes(l)), [], 'no other since');
   assert.deepEqual(page.console.filter((c) => c.type === 'error' || c.type === 'warning' || c.type === 'warn').map((c) => c.text), []);

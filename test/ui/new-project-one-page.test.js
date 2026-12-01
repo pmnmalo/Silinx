@@ -52,7 +52,7 @@ const NAME_HINTS = ['Enter a name and location for the project.', 'Projects are 
 // (no Synthesis Tool, Simulator nor VHDL standard: the device's tool and SSim, Design Properties' to change; no Product
 // Category, ISE's one option All, #6173)
 const FPGA = ['Evaluation Development Board:', 'Family:', 'Device:', 'Package:', 'Speed:', 'Preferred Language:'];
-const SYSTEM_NOTE = 'A System project has no board of its own: each FPGA node of its System names its board and pins, each microcontroller its firmware.';
+const SYSTEM_NOTE = 'A System project has no board of its own: its boards are on its bench, each FPGA with its pins, each microcontroller with its firmware.';
 
 uiTest('#6143 New Project: a Board project\'s name and its device on one page; the name checked there; Back keeps it; three pages', E, async (page) => {
   await toPage(page, L.en, 'board');

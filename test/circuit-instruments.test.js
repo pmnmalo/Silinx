@@ -27,7 +27,7 @@ test('a Terminal and an MQTT broker: parts of kind node, no pins, after the boar
   assert.equal(PARTS['mqtt-broker'], MQTT_BROKER);
   assert.deepEqual(PART_ORDER.filter((t) => PARTS[t].kind === 'node'), ['terminal', 'mqtt-broker']);
   assert.ok(PART_ORDER.indexOf('terminal') > PART_ORDER.indexOf('fpga-nexys2'));
-  assert.match(partInfo('terminal').about, /^A computer's serial terminal, a node of the System: a cable joins its UART/);
+  assert.match(partInfo('terminal').about, /^A computer's serial terminal on the bench: a cable joins its UART/);
   assert.match(partInfo('mqtt-broker').about, /a network \(no cable\)/);
   assert.deepEqual([partInfo('terminal').pins.map((q) => q.name), partInfo('mqtt-broker').pins], [['TX', 'RX'], []]);
 });

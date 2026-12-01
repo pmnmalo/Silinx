@@ -15,7 +15,6 @@ export const SYSTEM_PT = {
   '+ MQTT': '+ MQTT', 'Add its MQTT interface: its link to a broker': 'Acrescentar a sua interface MQTT: a sua ligação a um broker',
   'MicroPython': 'MicroPython', 'CircuitPython': 'CircuitPython',   // (#5697)
   'Explorer 16/32': 'Explorer 16/32', 'Click the canvas to add an Explorer 16/32: a PIC24FJ1024GB610, its firmware a .hex': 'Clique na tela para acrescentar uma Explorer 16/32: um PIC24FJ1024GB610, o seu programa um .hex',
-  'Check the System for errors and warnings': 'Verificar erros e avisos do Sistema',
   // side panel
   'System': 'Sistema', 'Check Bench': 'Verificar a Bancada', 'View/Edit Bench': 'Ver/Editar Bancada',   // (the Processes pane, #5414)
   'View/Edit Drawing': 'Ver/Editar Desenho',   // (a System's FPGA module's, #5443)
@@ -63,8 +62,8 @@ export const SYSTEM_PT = {
   'Direction': 'Direção', 'in': 'in', 'out': 'out', 'Remove Interface': 'Remover Interface', 'Remove the interface and its link': 'Remover a interface e a sua ligação',
   // the simulation view (#4701)
   '▶ Run': '▶ Correr', '⏸ Pause': '⏸ Pausa', 'Run 100 ms': 'Correr 100 ms', 'Restart': 'Reiniciar', 'Waves': 'Ondas',
-  'Run the System until Pause': 'Correr o Sistema até Pausa', 'Run the System for 100 ms': 'Correr o Sistema durante 100 ms',
-  'Restart the System from time 0 (its modules compiled again)': 'Reiniciar o Sistema no tempo 0 (os módulos compilados de novo)',
+  'Run the bench until Pause': 'Correr a bancada até Pausa', 'Run the bench for 100 ms': 'Correr a bancada durante 100 ms',
+  'Restart the bench from time 0 (its modules compiled again)': 'Reiniciar a bancada no tempo 0 (os módulos compilados de novo)',
   "Show the System's waves in the waveform viewer": 'Mostrar as ondas do Sistema no visualizador de formas de onda',
   'Type a line, Enter sends it': 'Escreva uma linha, Enter envia-a',
   'change(s)': 'alteração(ões)',
@@ -79,9 +78,9 @@ export const SYSTEM_PT = {
   'Its module\'s ports on its board\'s pins, written to its constraints file': 'As portas do seu módulo nos pinos da sua placa, escritas no seu ficheiro de restrições',
   'Each FPGA node\'s model:': 'O modelo de cada nó FPGA:',
   // (the System Emulator's toolbar, #5613: web/js/system-emu-view.js)
-  'Run the System at its rate until Pause': 'Correr o Sistema ao seu ritmo até Pausa', 'Rate:': 'Ritmo:',
-  'Advance one clock cycle of its FPGA node (a System of several: one step of its scheduler, 100 µs)': 'Avançar um ciclo de relógio do seu nó FPGA (num Sistema de vários: um passo do seu escalonador, 100 µs)',
-  'Power-cycle the boards: restart the System from time 0 (its modules compiled again)': 'Desligar e ligar as placas: recomeçar o Sistema do tempo 0 (os seus módulos compilados de novo)',
+  'Run the bench at its rate until Pause': 'Correr a bancada ao seu ritmo até Pausa', 'Rate:': 'Ritmo:',
+  'Advance one clock cycle of its FPGA board (a bench of several boards: one step of its scheduler, 100 µs)': 'Avançar um ciclo de relógio da sua placa FPGA (numa bancada de várias placas: um passo do seu escalonador, 100 µs)',
+  'Power-cycle the boards: restart the bench from time 0 (its modules compiled again)': 'Desligar e ligar as placas: recomeçar a bancada do tempo 0 (os seus módulos compilados de novo)',
   'The emulation\'s rate against real time': 'O ritmo da emulação face ao tempo real',
   // (the Simulate task's tree of a System, #5581: web/js/system-simulate-ui.js)
   'Simulate the bench: Simulate Bench runs its nodes together, a node\'s Simulate Node that node alone; the run opens here.': 'Simular a Bancada: Simular a Bancada corre os seus nós juntos, Simular o Nó de um nó corre esse nó sozinho; a execução abre aqui.',
@@ -137,14 +136,14 @@ export const SYSTEM_PT_PATTERNS = [
   [/^(\S+): its board is not on the bench \(a board part labelled (\S+)\)$/, '$1: a sua placa não está na bancada (uma peça placa com a etiqueta $2)'],
   [/^'([^']*)' is not a cable's end: node\.interface$/, "'$1' não é uma ponta de cabo: nó.interface"],
   [/^the System has a link named (\S+)$/, 'o Sistema tem uma ligação chamada $1'],
-  [/^(\S+): a node of the System, its (.+) \((\S+), labelled (\S+)\)$/, (m, id, title, part, lab) => `${id}: um nó do Sistema, ${/^(Terminal|Broker MQTT)$/.test(t(title)) ? 'o seu' : 'a sua'} ${t(title)} (${part}, com a etiqueta ${lab})`],   // (a Terminal, a broker: #6433)
+  [/^(\S+): on the bench, its (.+) \((\S+), labelled (\S+)\)$/, (m, id, title, part, lab) => `${id}: na bancada, ${/^(Terminal|Broker MQTT)$/.test(t(title)) ? 'o seu' : 'a sua'} ${t(title)} (${part}, com a etiqueta ${lab})`],   // (a Terminal, a broker: #6433)
   [/^(\S+) is a cable of the bench (\S*): delete it there$/, '$1 é um cabo da bancada $2: apague-o lá'],
   [/^(\S+) is a board of the bench (\S*): delete it there$/, '$1 é uma placa da bancada $2: apague-a lá'],
   [/^Open the bench (\S+), where the cable is edited$/, 'Abrir a bancada $1, onde o cabo se edita'],
   [/^no node '([^']+)' in the System$/, "nenhum nó '$1' no Sistema"],
   [/^(\S+): no interface '([^']+)'$/, "$1: nenhuma interface '$2'"],
   [/^Cable: from (\S+); now click the other board$/, 'Cabo: de $1; agora clique na outra placa'],
-  [/^(\S+) names no node of the System: its label is to be a node's id$/, '$1 não nomeia nenhum nó do Sistema: a sua etiqueta deve ser o id de um nó'],
+  [/^(\S+) is no board of the bench: a cable joins two boards' interfaces$/, '$1 não é uma placa da bancada: um cabo liga as interfaces de duas placas'],
   [/^(\S+) has no interface to join: add one in its Properties$/, '$1 não tem nenhuma interface para ligar: acrescente uma nas suas Propriedades'],
   // (Program All / Program Node's board picked by hand, #5489: web/js/system-program-ui.js)
   [/^The board to program the node (\w+) on:$/, 'A placa onde programar o nó $1:'],
@@ -176,7 +175,7 @@ export const SYSTEM_PT_PATTERNS = [
   [/^Emulate \((.+)\)$/, 'Emular ($1)'], [/^Simulate \((.+)\)$/, 'Simular ($1)'], [/^1\/(\d+) of real time$/, '1/$1 do tempo real'],
   [/^(\S+): (Behavioral \(RTL\)|Post-Synthesis|Post-Translate|Post-Map|Post-Place & Route)$/, (m, n, x) => `${n}: ${{ 'Behavioral (RTL)': 'Comportamental (RTL)', 'Post-Synthesis': 'Pós-Síntese', 'Post-Translate': 'Pós-Translate', 'Post-Map': 'Pós-Map', 'Post-Place & Route': 'Pós-Place & Route' }[x]}`],
   // (the System's run's time, its Simulation Properties', #5581)
-  [/^Run (\d+) ms$/, 'Correr $1 ms'], [/^Run the System for (\d+) ms$/, 'Correr o Sistema durante $1 ms'], [/^New: (\S+)$/, 'Novo: $1'],
+  [/^Run (\d+) ms$/, 'Correr $1 ms'], [/^Run the bench for (\d+) ms$/, 'Correr a bancada durante $1 ms'], [/^New: (\S+)$/, 'Novo: $1'],
   [/^Simulation Properties: (\S+) made, the System's stimulus file \(its controls and the text typed, at their times\)\.$/,
     'Propriedades da Simulação: $1 criado, o ficheiro de estímulos do Sistema (os seus controlos e o texto escrito, nos seus tempos).'],
   [/^Simulation Properties: Simulate Bench runs (every node|.+?) for (\d+) ms(, its stimulus (\S+))?$/,

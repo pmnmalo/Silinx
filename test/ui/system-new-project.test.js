@@ -17,7 +17,7 @@ after(async () => { await env?.teardown?.(); });
 const E = () => env;
 const ED = '.doc:not([hidden])';
 const BENCH = 'bench/bench.circ.json';
-const NOTE = 'A System project has no board of its own: each FPGA node of its System names its board and pins, each microcontroller its firmware.';
+const NOTE = 'A System project has no board of its own: its boards are on its bench, each FPGA with its pins, each microcontroller with its firmware.';
 
 const openWizard = async (page) => {
   await page.menu('File', 'New Project…');
@@ -85,7 +85,7 @@ uiTest('#4702 New Project ▸ System, empty: its bench (#6477), its one node (#6
   await page.dialogButton('Seguinte >');
   await page.waitFor(() => document.querySelector('.dlg-overlay .wiz-main input[type=text]'), [], { what: 'its first page' });
   await page.fill('.dlg-overlay .wiz-main input[type=text]', 'CoPt');
-  await page.waitFor(() => document.querySelector('.dlg-overlay .system-note')?.textContent === 'Um projeto de Sistema não tem placa própria: cada nó FPGA do seu Sistema indica a sua placa e os pinos, cada microcontrolador o seu firmware.', [], { what: 'Portuguese' });
+  await page.waitFor(() => document.querySelector('.dlg-overlay .system-note')?.textContent === 'Um projeto de Sistema não tem placa própria: as suas placas estão na sua bancada, cada FPGA com os seus pinos, cada microcontrolador com o seu firmware.', [], { what: 'Portuguese' });
   await page.dialogButton('Cancelar');
   await page.waitNoDialog();
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en'));

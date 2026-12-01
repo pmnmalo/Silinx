@@ -28,14 +28,14 @@ const SHOWN = 200;        // a wire's last bytes shown
 export function mountSystemSim(host, opts) {
   let ready = null, report = null, preparing = null, target = 0, timer = null, destroyed = false, said = new Map(), saidDecoded = new Set(), stopped = null;
   const btn = (label, title, onclick, cls = '') => h('button', { type: 'button', class: `asm-btn ${cls}`, title, onclick }, label);
-  const runBtn = btn('▶ Run', 'Run the System until Pause', () => (timer ? pauseRun() : runFor(Infinity)), 'sys-run');
+  const runBtn = btn('▶ Run', 'Run the bench until Pause', () => (timer ? pauseRun() : runFor(Infinity)), 'sys-run');
   // (its run's time the Simulation Properties', 100 ms by default, #5581; `name` what the run is called: Simulate Bench,
   // Simulate Node <id>)
   const ms = () => opts.ms?.() ?? 100, NAME = () => opts.name?.() ?? 'Simulate Bench';
-  const stepBtn = btn(`Run ${ms()} ms`, `Run the System for ${ms()} ms`, () => runFor(ms() * 1e9), 'sys-run-for');
+  const stepBtn = btn(`Run ${ms()} ms`, `Run the bench for ${ms()} ms`, () => runFor(ms() * 1e9), 'sys-run-for');
   // (the stopped processor's steps, #6565, #6609: shown only while one is stopped; web/js/system-debug-view.js)
   const { buttons: steps, show: showSteps } = stepButtons(btn, mode => step(mode));
-  const resetBtn = btn('Restart', 'Restart the System from time 0 (its modules compiled again)', () => restart(), 'sys-restart');
+  const resetBtn = btn('Restart', 'Restart the bench from time 0 (its modules compiled again)', () => restart(), 'sys-restart');
   const wavesBtn = btn('Waves', 'Show the System\'s waves in the waveform viewer', async () => { if (!ready) return; const w = await ready.waves(); opts.openWaves?.(w.design, w.now, opts.system().name); }, 'sys-waves');
   const timeEl = h('span', { class: 'sys-sim-time' }, '');
   // (its time: a document's status line, #5581's Simulate Bench, else its bar's)

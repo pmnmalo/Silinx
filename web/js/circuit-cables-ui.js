@@ -46,7 +46,7 @@ export function mountCircuitCables({ M, bench, applyEdit, setTool, status }) {
     const b = ctx(), p = t?.kind === 'part' ? M().parts.find((x) => x.id === t.id) : null;
     if (!b) return false;
     const n = p && isBoard(p.type) ? nodeOf(b, p) : null;
-    if (!n) { status(p ? `${p.id} names no node of the System: its label is to be a node's id` : 'Cable: click a board on the bench', true); return true; }
+    if (!n) { status(p ? `${p.id} is no board of the bench: a cable joins two boards' interfaces` : 'Cable: click a board on the bench', true); return true; }
     const ifaces = (n.interfaces ?? []).filter((f) => f.kind !== 'mqtt');
     if (!ifaces.length) { status(`${n.id} has no interface to join: add one in its Properties`, true); return true; }
     popupMenu(ifaces.map((f) => {
