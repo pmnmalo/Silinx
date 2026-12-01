@@ -86,7 +86,7 @@ uiTest('Undo / Redo: Rename (module and file, the instances), Design Properties,
   // Design Properties: the board
   await page.menu('Project', 'Design Properties…');
   await page.waitDialog('Design Properties');
-  await page.fill('.dlg-overlay select', 'basys2', { index: 2 });   // (the board: after the Project Mode and its Node Kept, hidden, #6182)
+  await page.fill('.dlg-overlay select', 'basys2', { index: 0 });   // (the board: the first field, the Project Mode in Project Properties, #6808)
   await page.dialogButton('OK');
   // (the constraints are board specific: not regenerated here)
   await page.waitDialog('Update Constraints');
