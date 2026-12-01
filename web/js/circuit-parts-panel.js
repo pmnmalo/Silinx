@@ -11,6 +11,7 @@ import { searchCatalogue, catalogueTitle, catalogueDrawing, catalogueFunction, C
 import { functionPt, foldText } from '/core/part-function.js';
 import { t as tr, getLanguage, onLanguageChange } from './i18n.js';
 import { drawCircuit, drawnPartSvg } from './circuit-draw.js';
+import { boardArtLoaded, onBoardArt } from './circuit-draw-board.js';
 import { defaultParams, symbolDef } from '/core/schdoc.js';
 import { symbolPreview } from './sch-palette.js';
 import { getSymbolStandard } from './symbol-standard.js';
@@ -107,7 +108,9 @@ function preview(type) {
     if (!previews.has(k)) previews.set(k, aoiPreview(d.gates[0].terms));
     return previews.get(k).cloneNode(true);
   }
-  return fitted(drawCircuit({ parts: [{ id: 'X', type, x: 0, y: 0 }], wires: [] }), key);
+  // (a board whose drawing is not loaded yet: its outline, not kept, drawn again when it has loaded, #6815)
+  const keep = d?.kind !== 'board' || boardArtLoaded(d);
+  return fitted(drawCircuit({ parts: [{ id: 'X', type, x: 0, y: 0 }], wires: [] }), key, keep);
 }
 // an AND-OR-INVERT's symbol (#4498), as the schematic's gates in the Symbols panel: its terms' ANDs (their inputs `terms`)
 // into a NOR, in Settings ▸ Schematic Symbols' standard (IEEE's shapes, IEC's boxes with their qualifiers, & and ≥1, as
@@ -150,8 +153,8 @@ function latchPreview(q = null) {
   return s;
 }
 
-// a part's drawing fitted to a preview, kept by key
-function fitted(g, key) {
+// a part's drawing fitted to a preview, kept by key (unless `keep` is false)
+function fitted(g, key, keep = true) {
   // (its name and tips left out, the row's name says it; its marks kept: the supply's +5V and GND, a pull's arrow; its
   // print left out, too small there: a DIP switch's numbers and ON, a module's, the servo's, #5367, a shield's, #6321)
   for (const x of g.querySelectorAll('text.circ-label, text.circ-ic-text, text.circ-dip-num, text.circ-dip-on, text.circ-silk, text.circ-servo-text, text.circ-key-text, text.circ-keypad-pin, text.circ-enc-pin, .circ-enc-turn, text.circ-buzz-plus, text.circ-step-pin, text.circ-step-chip-text, text.circ-step-angle, text.circ-sd-card-text, text.circ-sd-pin, text.circ-sonar-tx, text.circ-sonar-name, text.circ-sonar-pin, text.circ-pir-pin, text.circ-dht-name, text.circ-dht-val, .circ-dht-btn, .circ-sonar-btn, text.circ-sonar-cm, text.circ-meter-text, text.circ-an-val, .circ-an-btn, text.circ-scope-title, text.circ-scope-text, .circ-scope-btn, text.circ-scope-legend, text.circ-scope-unmeasured, text.circ-bench-text, text.circ-bench-legend, .circ-bench-btn, text.circ-pmod-name, text.circ-pmod-chip, text.circ-sh-silk, title')) x.remove();   // (a KiCad part's id and number too, #4281)
@@ -164,6 +167,7 @@ function fitted(g, key) {
   const k = Math.min((W - 6) / (b.width || 1), (H - 6) / (b.height || 1), MAX);
   g.setAttribute('transform', `translate(${r2((W - b.width * k) / 2 - b.x * k)},${r2((H - b.height * k) / 2 - b.y * k)}) scale(${r2(k * 100) / 100})`);
   const s = sv('svg', { class: 'circ-pv', viewBox: `0 0 ${W} ${H}`, width: W, height: H }, g);
+  if (!keep) return s;
   previews.set(key, s);
   return s.cloneNode(true);
 }
@@ -275,6 +279,8 @@ export function mountCircuitParts({ root, tool, setTool, importKicad = null, bro
   // (what the panel shows depends on, #6526: drawn again only when one of them changed, so that a redraw of the editor
   // keeps the panel's rows, and a click on one of them, when nothing it shows changed)
   let shown = null;
+  // (a board's drawing loaded: its thumbnail, its outline till then, drawn again, #6815)
+  const offArt = onBoardArt(() => { if (!root.isConnected) offArt(); else { shown = null; renderParts(); } });
   const shownKey = () => JSON.stringify([search.value, [...folded].sort(), tool(), getSymbolStandard(), getLanguage(), systemsOn(),
     PART_ORDER.filter((t) => PARTS[t].kind === 'node').map((t) => nodeAllowed(PARTS[t].node)), MODAL.map((t) => partAllowed(t)),
     projectParts().map((d) => [d.type, d.kind, d.title, d.behaves ?? null, d.kicad?.value ?? null, d.kicad?.description ?? null, d.pkg?.sha256 ?? null, d.pins.length]), keyOf(library)]);
