@@ -190,6 +190,9 @@
 .circuit-editor .circ-info-rows td div, .circuit-editor .circ-info-pins td:nth-child(2) { font-family: var(--asm-mono, monospace); }
 .circuit-editor .circ-info-pins td.n { color: var(--asm-muted); text-align: right; }
 .circuit-editor .circ-note { font-size: 11px; color: var(--asm-muted); margin-top: 4px; }
+/* a board part's interface, its fields under it (#6656, web/js/circuit-node-ifaces.js) */
+.circuit-editor .circ-iface { font-weight: bold; margin-top: 8px; padding-top: 4px; border-top: 1px solid var(--asm-border); }
+.circuit-editor .circ-iface-adds { flex-wrap: wrap; gap: 4px; margin-top: 8px; }
 /* phase 2's parts (#3899, circuit-draw-parts.js) */
 .circuit-editor .circ-dip-body { fill: #c62828; stroke: #8e1d1d; }
 .circuit-editor .circ-dip-slot { fill: var(--circ-slot); stroke: #000; stroke-width: .6; }

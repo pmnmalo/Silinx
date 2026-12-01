@@ -1,0 +1,71 @@
+// Silinx - Copyright 2026 Pedro Maló - AGPL-3.0-only
+// The circuit editor's Properties of a bench board part: its node's interfaces edited (#6656, the bench-only design #6431),
+// as the System editor's side panel did (web/js/system-side.js): one of each kind added (+ UART, + GPIO, + SPI, + I²C, a
+// Zynq's + PS UART, a networked board's + MQTT), its fields changed, one removed. Each an edit of core/bench-node.js
+// editInterface (core/system-edit.js's checks and words: a refusal in the console), edit_circuit's interface op's.
+import { h } from './ui.js';
+import { benchSystem, partNodeKind, mcuBoard } from '/core/system-doc.js';
+import { partDef } from '/core/circuit-parts.js';
+
+const KIND_NAMES = { uart: 'UART', gpio: 'GPIO', spi: 'SPI', i2c: 'I²C', mqtt: 'MQTT' };
+// an FPGA's interface's signals (its module's ports, or its board's pins, #6477), each its field's label
+const SIGNALS = { uart: [['tx', 'TX (an output of the module)'], ['rx', 'RX (an input of the module)']],
+  spi: [['sck', 'SCK (an input of the module)'], ['mosi', 'MOSI (an input)'], ['miso', 'MISO (an output)'], ['ss', 'SS (an input)']],
+  i2c: [['scl', 'SCL (an input of the module)'], ['sda', 'SDA (an inout port)']] };
+const isZynq = (board) => /zybo|arty-z7|zynq/i.test(board ?? '');
+
+/** The interfaces' fields of the board part `p` (`d` its definition), each edit made by `edit(op)` (op: { add }, { change,
+ *  fields }, { remove }, core/bench-node.js editInterface's); none for a part that is no FPGA's or microcontroller's board. */
+export function interfaceFields(p, d, edit, field) {
+  const kind = partNodeKind(p, d);
+  if (kind !== 'fpga' && kind !== 'mcu') return [];
+  const n = benchSystem({ parts: [p] }, { defOf: partDef }).nodes[0];
+  const btn = (label, title, onClick, cls) => { const b = h('button', { type: 'button', class: `asm-small ${cls}`, title }, label); b.addEventListener('click', onClick); return b; };
+  const add = (label, title, f, cls) => btn(label, title, () => edit({ add: f }), `circ-add-iface ${cls}`);
+  const out = [];
+  for (const f of n.interfaces) out.push(...ifaceFields(n, f, edit, field, btn));
+  const b = mcuBoard(n.board), arch = b?.arch, pic = arch === 'pic24', py = arch === 'rp2040' || arch === 'esp32';
+  const adds = kind === 'fpga' ? [
+    add('+ UART', 'Add a UART interface: its TX and RX ports', { kind: 'uart' }, 'circ-add-uart'),
+    add('+ GPIO', 'Add GPIO wires: their ports and direction', { kind: 'gpio' }, 'circ-add-gpio'),
+    add('+ SPI', 'Add an SPI bus, the peripheral: its SCK, MOSI, MISO and SS ports', { kind: 'spi' }, 'circ-add-spi'),
+    add('+ I²C', 'Add an I²C bus, the peripheral: its SCL port and its SDA, an inout port', { kind: 'i2c' }, 'circ-add-i2c'),
+    // (a Zynq's PS UART, #4687: its board's USB serial port)
+    ...(isZynq(n.board) && !n.interfaces.some((f) => f.ps) ? [add('+ PS UART', 'Add its processing system\'s UART: the board\'s USB serial port, for a serial terminal', { kind: 'uart', ps: true }, 'circ-add-ps-uart')] : []),
+  ] : [
+    add('+ GPIO', 'Add GPIO wires: the board\'s pins and their direction', { kind: 'gpio' }, 'circ-add-gpio'),
+    // (a Pico W's network: its MQTT interface, #5500)
+    ...(b?.network && !n.interfaces.some((f) => f.kind === 'mqtt') ? [add('+ MQTT', 'Add its MQTT interface: its link to a broker', { kind: 'mqtt', name: 'mqtt' }, 'circ-add-mqtt')] : []),
+    // (the board's buses, the master: an ESP32's two of each, #5495; the Explorer 16/32's mikroBUS, #6074; an Arduino's)
+    ...(arch === 'esp32' ? [add('+ SPI', 'Add one of the board\'s SPI buses, the master: SPI1 (SCK GPIO14, MOSI GPIO13, MISO GPIO12, SS GPIO15) or SPI2 (GPIO18, GPIO23, GPIO19, GPIO5)', { kind: 'spi' }, 'circ-add-spi'),
+      add('+ I²C', 'Add one of the board\'s I²C buses, the master: I2C0 (SCL GPIO18, SDA GPIO19) or I2C1 (GPIO25, GPIO26)', { kind: 'i2c' }, 'circ-add-i2c')] : []),
+    ...(pic ? [add('+ SPI', 'Add one of the board\'s SPI buses, the master: mikroBUS_A (SCK RG6, MOSI RG8, MISO RG7, SS RG9) or mikroBUS_B (RB0, RF8, RD2, RB2), where the program maps an SPI module', { kind: 'spi' }, 'circ-add-spi'),
+      add('+ I²C', 'Add the board\'s I²C bus (I2C1), the master: SCL RA14, SDA RA15', { kind: 'i2c' }, 'circ-add-i2c')] : []),
+    ...(pic || py ? [] : [add('+ SPI', 'Add the board\'s SPI bus, the master: SCK D13, MOSI D11, MISO D12, SS D10', { kind: 'spi' }, 'circ-add-spi'),
+      add('+ I²C', 'Add the board\'s I²C bus (Wire), the master: SCL A5, SDA A4', { kind: 'i2c' }, 'circ-add-i2c')]),
+  ];
+  return [...out, h('div', { class: 'asm-row circ-iface-adds' }, ...adds)];
+}
+
+// an interface's fields, as the System editor's (its name an FPGA's or a GPIO's; a UART's signals, baud and frame; an
+// SPI bus's signals, rate and mode; an I²C bus's signals and rate; GPIO's pins and direction), and its Remove
+function ifaceFields(n, f, edit, field, btn) {
+  const change = (fields) => edit({ change: f.name, fields }), fpga = n.kind === 'fpga';
+  const text = (k, value, onChange) => { const i = h('input', { type: 'text', class: `circ-iface-in mono`, 'data-iface': f.name, 'data-field': k, value: value ?? '', spellcheck: 'false', 'data-no-i18n': 'true' }); i.addEventListener('change', () => onChange(i.value.trim())); return i; };
+  const num = (k) => { const i = h('input', { type: 'number', class: 'circ-iface-in', 'data-iface': f.name, 'data-field': k, value: String(f[k]), min: '1' }); i.addEventListener('change', () => change({ [k]: Math.round(+i.value) })); return i; };
+  const choose = (k, options) => {
+    const s = h('select', { class: 'circ-iface-in', 'data-iface': f.name, 'data-field': k }, ...options.map(([v, t]) => h('option', { value: v, selected: String(f[k]) === v, 'data-no-i18n': 'true' }, t)));
+    s.addEventListener('change', () => change({ [k]: k === 'mode' ? Number(s.value) : s.value }));
+    return s;
+  };
+  const out = [h('div', { class: 'circ-iface', 'data-iface': f.name, 'data-no-i18n': 'true' }, `${f.ps ? 'PS UART' : KIND_NAMES[f.kind] ?? f.kind} ${f.name}`)];
+  if (fpga || f.kind === 'gpio') out.push(field('Name', text('name', f.name, (v) => change({ name: v }))));
+  if (fpga && !f.ps) for (const [k, label] of SIGNALS[f.kind] ?? []) out.push(field(label, text(k, f[k], (v) => change({ [k]: v }))));
+  if (f.kind === 'uart') out.push(field('Baud', num('baud')), field('Frame', text('frame', f.frame, (v) => change({ frame: v.toUpperCase() }))));
+  else if (f.kind === 'spi') out.push(field('SCK rate (Hz)', num('hz')), field('Mode', choose('mode', [0, 1, 2, 3].map((m) => [String(m), String(m)]))));
+  else if (f.kind === 'i2c') out.push(field('SCL rate (Hz)', num('hz')));
+  else if (f.kind === 'gpio') out.push(field('Pins', text('pins', (f.pins ?? []).join(', '), (v) => change({ pins: v.split(/[,;\s]+/).filter(Boolean) }))), field('Direction', choose('dir', [['in', 'in'], ['out', 'out']])));
+  // (a microcontroller's UARTs its board's: they stay)
+  if (fpga || f.kind !== 'uart') out.push(h('div', { class: 'asm-row' }, btn('Remove Interface', 'Remove the interface and its link', () => edit({ remove: f.name }), 'asm-danger circ-remove-iface')));
+  return out;
+}

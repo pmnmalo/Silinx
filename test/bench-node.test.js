@@ -3,7 +3,7 @@
 // (core/system-edit.js changeNode's words), written back onto the part; the System made from the bench then has them.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { setNodeProps, NODE_FIELDS } from '../core/bench-node.js';
+import { setNodeProps, NODE_FIELDS, editInterface } from '../core/bench-node.js';
 import { normalizeCircuit } from '../core/circuit.js';
 import { benchSystem } from '../core/system-doc.js';
 import { partDef } from '../core/circuit-parts.js';
@@ -46,4 +46,55 @@ test('an FPGA\'s interfaces set on its part, each checked as Add Interface check
   assert.deepEqual(setNodeProps(bench(), 'F1', { interfaces: [{ name: 'u', kind: 'uart' }, { name: 'u', kind: 'uart' }] }), { error: "zybo: an interface named 'u' is there already" });
   assert.deepEqual(setNodeProps(bench(), 'F1', { interfaces: 'uart' }), { error: 'zybo: interfaces: a list of { name, kind, … }' });
   assert.deepEqual(setNodeProps(bench(), 'A1', { interfaces: [] }), { error: "A1 (pico) has no node setting 'interfaces' (firmware, runtime, lang, usb)" });
+});
+
+// (#6656: a board part's interfaces edited one at a time, as the System editor's side panel did)
+const board = () => normalizeCircuit({ name: 'bench', parts: [{ id: 'M1', type: 'arduino-uno', label: 'uno' }, { id: 'F1', type: 'fpga-basys2', label: 'fpga', module: 'top' },
+  { id: 'P1', type: 'pico-w', label: 'pw' }, { id: 'MB1', type: 'mqtt-broker', label: 'broker', links: [{ id: 'm1', a: 'pw.mqtt', b: 'broker.mqtt' }] }, { id: 'D1', type: 'led' }], wires: [],
+cables: [{ id: 'serial', a: 'uno.Serial', b: 'fpga.uart' }] });
+const withUart = () => editInterface(board(), 'F1', { add: { kind: 'uart', name: 'uart', tx: 'JA2', rx: 'JA3' } }).model;
+
+test('an interface added to a board part: an FPGA\'s of each kind, a microcontroller\'s board\'s buses; its node kind\'s by default not written', () => {
+  let r = editInterface(board(), 'F1', { add: { kind: 'uart', tx: 'JA2' } });
+  assert.deepEqual([r.id, r.model.parts[1].interfaces], ['fpga.uart1', [{ name: 'uart1', kind: 'uart', tx: 'JA2', baud: 9600, frame: '8N1' }]]);
+  for (const [kind, f] of [['gpio', { name: 'gpio1', kind: 'gpio', pins: [], dir: 'in' }], ['spi', { name: 'spi1', kind: 'spi', hz: 125000, mode: 0 }], ['i2c', { name: 'i2c1', kind: 'i2c', hz: 100000 }]]) {
+    r = editInterface(r.model, 'F1', { add: { kind } });
+    assert.deepEqual(r.model.parts[1].interfaces.at(-1), f);
+  }
+  // (an Uno's: its board's SPI and Wire, its Serial kept; the System made from the bench has them)
+  r = editInterface(editInterface(board(), 'M1', { add: { kind: 'spi' } }).model, 'm1', { add: { kind: 'i2c' } });
+  assert.deepEqual(r.model.parts[0].interfaces, [{ name: 'Serial', kind: 'uart', baud: 9600, frame: '8N1' }, { name: 'SPI', kind: 'spi', hz: 125000, mode: 0 }, { name: 'Wire', kind: 'i2c', hz: 100000 }]);
+  assert.deepEqual(benchSystem(r.model, { defOf: partDef }).nodes[0].interfaces.map((f) => f.name), ['Serial', 'SPI', 'Wire']);
+  // (a Pico W's MQTT removed, then added again: its board's interfaces, none written)
+  r = editInterface(board(), 'P1', { remove: 'mqtt' });
+  assert.deepEqual(r.model.parts[2].interfaces.map((f) => f.name), ['UART0', 'UART1']);
+  assert.deepEqual(r.model.parts[3].links, []);   // (its broker's link gone with it)
+  r = editInterface(r.model, 'P1', { add: { kind: 'mqtt', name: 'mqtt' } });
+  assert.equal('interfaces' in r.model.parts[2], false);
+  // (the other parts as they were)
+  assert.deepEqual(r.model.parts[4], board().parts[4]);
+});
+
+test('an interface changed: its fields, its new name in its cable\'s end; one removed: its cables gone, the last one none written', () => {
+  let r = editInterface(withUart(), 'F1', { change: 'uart', fields: { baud: 115200, frame: '7E1', rx: 'JA4' } });
+  assert.deepEqual(r.model.parts[1].interfaces, [{ name: 'uart', kind: 'uart', tx: 'JA2', rx: 'JA4', baud: 115200, frame: '7E1' }]);
+  r = editInterface(r.model, 'F1', { change: 'uart', fields: { name: 'link' } });
+  assert.deepEqual([r.id, r.model.cables], ['fpga.link', [{ id: 'serial', a: 'uno.Serial', b: 'fpga.link' }]]);
+  r = editInterface(r.model, 'F1', { remove: 'link' });
+  assert.deepEqual([r.model.cables, 'interfaces' in r.model.parts[1]], [[], false]);
+  r = editInterface(board(), 'M1', { change: 'Serial', fields: { baud: 57600 } });
+  assert.deepEqual(r.model.parts[0].interfaces, [{ name: 'Serial', kind: 'uart', baud: 57600, frame: '8N1' }]);
+});
+
+test('an interface\'s edit refused with the System editor\'s words: its fields\' checks, a board\'s UART, a part that is no node', () => {
+  assert.deepEqual(editInterface(withUart(), 'F1', { change: 'uart', fields: { frame: '9X9' } }), { error: "fpga.uart: the frame is its data bits (5 to 8), its parity (N, E, O) and its stop bits (1, 2), as 8N1, not '9X9'" });
+  assert.deepEqual(editInterface(withUart(), 'F1', { add: { kind: 'uart', name: 'uart' } }), { error: "fpga: an interface named 'uart' is there already" });
+  assert.deepEqual(editInterface(board(), 'M1', { add: { kind: 'uart' } }), { error: "uno: a microcontroller's UARTs are its board's (Serial)" });
+  assert.deepEqual(editInterface(board(), 'M1', { remove: 'Serial' }), { error: "uno.Serial: the board's UART stays (remove the node instead)" });
+  assert.deepEqual(editInterface(board(), 'M1', { change: 'Serial', fields: { name: 'S' } }), { error: "uno.Serial: this interface has no field 'name' to change (baud, frame)" });
+  assert.deepEqual(editInterface(board(), 'M1', { add: { kind: 'mqtt' } }), { error: "uno: an MQTT interface is a network's: a Pico W's" });
+  assert.deepEqual(editInterface(board(), 'F1', { remove: 'x' }), { error: "fpga: no interface 'x'" });
+  assert.deepEqual(editInterface(board(), 'F1', {}), { error: 'fpga: an interface\'s edit is add, change or remove' });
+  assert.deepEqual(editInterface(board(), 'D1', { add: { kind: 'gpio' } }), { error: 'D1 (led) is no node of the System: a board, a Terminal or an MQTT broker is' });
+  assert.deepEqual(editInterface(board(), 'X9', { add: {} }), { error: 'no part X9 in the circuit' });
 });

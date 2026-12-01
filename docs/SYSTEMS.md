@@ -861,7 +861,11 @@ Parts panel's Instruments group has the Terminal (a computer's serial terminal: 
 and RX, where a cable's wires land) and the MQTT broker (a network: no cable, no pins). Each placed on a System's bench is a
 node of its kind (`term`, `broker`, or its label when free), as a board is; the Cable tool and `edit_circuit`'s `cable`
 join a board's UART to the Terminal's. A board part's node settings are its part's properties (`core/bench-system.js`:
-the System made from the bench alone, a System document migrated onto it).
+the System made from the bench alone, a System document migrated onto it). Its interfaces are edited in its Properties
+(#6656), as the System editor's side panel did: an FPGA board's `+ UART`, `+ GPIO`, `+ SPI`, `+ I²C` (a Zynq's `+ PS UART`),
+a microcontroller board's `+ GPIO`, its board's buses and a Pico W's `+ MQTT`; each one's fields; Remove Interface (a
+microcontroller's UARTs are its board's: they stay). A renamed interface's cables follow it, a removed one's go with it;
+a refusal is said in the console. The MCP's `edit_circuit` does the same with its `interface` operation.
 **A circuit as a System's node** (#5215, `core/system-circuit.js`, `core/system-sim-circuit.js`): a node of kind
 `circuit` names a `.circ.json` of the project (the System editor's Circuit tool, its Properties' Circuit; the MCP's
 `edit_system`). It has no interfaces: its boards are the System's nodes their labels name (an Uno labelled `uno` is the

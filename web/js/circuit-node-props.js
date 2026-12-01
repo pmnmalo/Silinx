@@ -3,16 +3,15 @@
 // settings as the part's properties: an FPGA board's top module, variant and constraints file, a Zynq's PS program and
 // register map, its language; a microcontroller board's firmware, its language and, a Pico's, its Python firmware. Each
 // set through core/bench-node.js setNodeProps (the System's checks and words: a refusal in the console); an FPGA's
-// interfaces shown, its signals on its board's pins. Its interfaces, pins, PS clocks and USB id: edit_circuit's set.
+// and a microcontroller's interfaces edited (#6656, web/js/circuit-node-ifaces.js). Its pins, PS clocks and USB id: edit_circuit's set.
 import { h } from './ui.js';
 import { partNodeKind, mcuBoard } from '/core/system-doc.js';
 import { nodeLangs, LANG_NAMES } from '/core/system-layout.js';
 import { RUNTIME_NAMES } from '/core/rp2040-firmware.js';
 import { BOARDS } from '/core/boards.js';
+import { interfaceFields } from './circuit-node-ifaces.js';
 
 // each field: its setting, its label, its choices (none: a text)
-// the node kinds whose part's interfaces are shown (an FPGA's, its signals on its board's pins)
-const SHOWN_IFACES = { fpga: true };
 const FIELDS = {
   fpga: [['module', 'Top module'], ['variant', 'Variant', (b) => (BOARDS.find((x) => x.id === b)?.variants ?? []).map((v) => [v.id, v.id])], ['constraints', 'Constraints file'],
     ['ps', 'PS program'], ['psMap', 'PS register map'], ['lang', 'Base language', () => nodeLangs('fpga').map((l) => [l, LANG_NAMES[l]])]],
@@ -21,8 +20,9 @@ const FIELDS = {
 };
 
 /** The node settings' fields of the part `p` (`d` its definition), each changed by `set(fields)` (a promise of
- *  core/bench-node.js's result); none for a part that is no board's node, or an instrument (its node has no setting here). */
-export function nodeFields(p, d, set, field) {
+ *  core/bench-node.js's result), its interfaces' by `editIface(op)` (core/bench-node.js editInterface's); none for a part
+ *  that is no board's node, or an instrument (its node has no setting here). */
+export function nodeFields(p, d, set, field, editIface = null) {
   const kind = partNodeKind(p, d), out = [];
   for (const [k, label, choices] of FIELDS[kind] ?? []) {
     const opts = choices?.(d.board) ?? null;
@@ -34,11 +34,7 @@ export function nodeFields(p, d, set, field) {
     input.addEventListener('change', () => set({ [k]: input.value.trim() }));
     out.push(field(label, input));
   }
-  // (an FPGA's interfaces, its signals on its board's pins, #6433: shown; set by edit_circuit's set)
-  const SIG = { uart: ['tx', 'rx'], spi: ['sck', 'mosi', 'miso', 'ss'], i2c: ['scl', 'sda'] };
-  for (const f of SHOWN_IFACES[kind] ? p.interfaces ?? [] : []) {
-    const sigs = f.kind === 'gpio' ? (f.pins ?? []).join(', ') : (SIG[f.kind] ?? []).filter((k) => f[k]).map((k) => `${k} ${f[k]}`).join(', ');
-    out.push(field('Interface', h('input', { type: 'text', class: 'circ-node-iface', value: `${f.name}: ${f.kind.toUpperCase()}${sigs ? `, ${sigs}` : ''}`, readOnly: true, 'data-no-i18n': 'true' })));
-  }
+  // (its interfaces, an FPGA's or a microcontroller's, #6656: added, changed, removed, as the System editor's side panel did)
+  if (editIface) out.push(...interfaceFields(p, d, editIface, field));
   return out.length ? [h('div', { class: 'circ-lib-title' }, `Node ${p.label || p.id}`), ...out] : [];
 }
