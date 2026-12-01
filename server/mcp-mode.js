@@ -3,7 +3,8 @@
 // budget, #4752, #5520): a project's mode changed as Project ▸ Change Mode… does it, by the same plan
 // (core/mode-change.js) and the same messages. Up: Circuit → Board (its board, or its device), Board → System (its board
 // the first node, its files moved into the node's folder, its bench bench/bench.circ.json made with its board's part on
-// it, #6714: a board with no bench part its System document); Circuit → System refused (Board first). Down: refused unless
+// it, #6714: a board with no bench part its System document); Circuit → System, its board given: Board then System in one
+// step (#6730). Down: refused unless
 // `confirm` is given, the refusal saying what would be lost; with it, done and each loss said as a WARNING line. Nothing
 // is deleted. A version of the project is kept before it (#5740: server/mcp-versions.js).
 import * as P from './projects.js';
@@ -24,13 +25,15 @@ async function changeMode(name, to, { board, variant, keep, confirm = false } = 
   const texts = system ? { [system]: await P.readFile(name, system).catch(() => '') } : {};
   let device = null, ext = '.ucf';
   if (board || variant) {
-    if (modeOf(pj) !== 'circuit' || to !== 'board') throw toolError('board, variant: given going from Circuit to Board only');
+    if (modeOf(pj) !== 'circuit' || to === 'circuit') throw toolError('board, variant: given going up from Circuit only (to Board, or to System, #6730)');
     ({ board, device } = await boardDevice(board, variant));
   }
-  if (modeOf(pj) === 'circuit' && to === 'board') ext = (await import('../packages/silinx-fpga/src/parts.js')).constraintsExtOf(device || pj.device);
+  if (modeOf(pj) === 'circuit' && to !== 'circuit') ext = (await import('../packages/silinx-fpga/src/parts.js')).constraintsExtOf(device || pj.device);
   const plan = modeChange(pj, to, { files, texts, generated: await generatedFiles(name), board: board ?? null, device, ext, keep: keep ?? null });
   if (plan.error) throw toolError(plan.error);
   if (plan.down && !confirm) throw toolError(confirmText(name, to, plan));
+  // (Circuit → System, #6730: its Board step's constraints file from the board's pins first, then moved with its files)
+  if (plan.board) await P.boardConstraints(P.projectDir(name), plan.board);
   // (the files into the node's folder, each root entry at once; its drawings' HDL paths followed; its bench written)
   for (const m of plan.moves) await P.renameFile(name, m.from, m.to);
   if (plan.relink) {

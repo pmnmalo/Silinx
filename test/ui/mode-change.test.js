@@ -1,8 +1,9 @@
 // UI: Project ▸ Change Mode… (#5755, web/js/mode-change-ui.js on core/mode-change.js, as the MCP's set_design_properties mode): the three
 // modes as New Project's cards, the project's checked; what a change does said as it is chosen (up: nothing lost; down: a
 // warning with each loss); blinky Board → System (its files in fpga/, its bench made with its board on it and no System
-// document, #6714) → Board (its bench said lost, a WARNING in the console); a Circuit project refused going to System
-// (#6714) and given a board (its constraints written from the board's pins); in Portuguese.
+// document, #6714) → Board (its bench said lost, a WARNING in the console); a Circuit project given a board (its
+// constraints written from the board's pins), and up to System with its board, Board then System in one step (#6730); in
+// Portuguese.
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -76,10 +77,10 @@ uiTest('#5755 Change Mode: a Circuit project given a board, its constraints from
   await page.waitFor(() => window.Silinx.hdlToSch?.['src/traffic.vhd'], [], { what: 'its HDL' });
   await open(page);
   assert.deepEqual((await dlg(page)).cards.map(c => c[2]), [true, false, false]);
-  // (to System: refused, Board first, #6714)
+  // (to System with no board chosen: refused, its board asked for, #6730)
   await pick(page, 'system');
-  assert.deepEqual([await page.eval(() => document.querySelector('.dlg-overlay .mode-note').textContent), (await dlg(page)).ok],
-    ['the project \'ModeC\' is a Circuit project: a System\'s bench holds boards, not drawings; go up to Board first (its drawings then its FPGA board\'s), then to System', false]);
+  assert.deepEqual([await page.eval(() => document.querySelector('.dlg-overlay .mode-note').textContent), (await dlg(page)).ok, await page.eval(() => document.querySelector('.dlg-overlay .mode-board').style.display)],
+    ['the project \'ModeC\' is a Circuit project: going up to System, its drawings go to an FPGA board first, the System\'s first node: give its board', false, '']);
   await pick(page, 'board');
   assert.equal(await page.eval(() => document.querySelector('.dlg-overlay .mode-board').style.display), '');
   await page.fill('.dlg-overlay .mode-board select', 'basys2');
@@ -91,6 +92,34 @@ uiTest('#5755 Change Mode: a Circuit project given a board, its constraints from
   await page.waitFor(() => window.Silinx.project?.board === 'basys2' && window.Silinx.project.profile === 'fpga', [], { what: 'a Board project' });
   await until(() => there('ModeC', 'constraints/top.ucf'), 'its constraints written');
   await page.waitFor(() => /Board now/.test(window.__console()), [], { what: 'its line' });
+  assert.deepEqual(await warnings(page), []);
+});
+
+uiTest('#6730 Change Mode: a Circuit project up to System with its board, Board then System in one step (its constraints, fpga/, its bench); in Portuguese; no warning', E, async (page) => {
+  await makeProject(env, { name: 'ModeCS', kind: 'design', files: { 'src/traffic.fsm.json': fs.readFileSync(path.join(ROOT, 'examples/traffic-fpga/src/traffic.fsm.json'), 'utf8') }, top: 'traffic' });
+  await page.openProject('ModeCS');
+  await page.waitFor(() => window.Silinx.hdlToSch?.['src/traffic.vhd'], [], { what: 'its HDL' });
+  await open(page);
+  await pick(page, 'system');
+  await page.fill('.dlg-overlay .mode-board select', 'basys2');
+  await settled(page);
+  const NOTE = ['Nothing is lost:', 'its board basys2', 'its constraints file constraints/top.ucf, to be written', 'its board the System\'s first node, fpga (basys2)',
+    'its files moved into the node\'s folder, fpga/ (constraints, src)', 'its bench bench/bench.circ.json made, its board on it as the node fpga'];
+  assert.deepEqual(await dlg(page), { cards: [['circuit', 'Circuit', false], ['board', 'Board', false], ['system', 'System', true]], note: NOTE, down: false, ok: true });
+  try {
+    await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
+    await page.waitFor(() => /^Nada se perde/.test(document.querySelector('.dlg-overlay .mode-note div')?.textContent ?? ''), [], { what: 'its note in Portuguese' });
+    assert.deepEqual((await dlg(page)).note, ['Nada se perde:', 'a sua placa basys2', 'o seu ficheiro de restrições constraints/top.ucf, a escrever', 'a sua placa o primeiro nó do Sistema, fpga (basys2)',
+      'os seus ficheiros movidos para a pasta do nó, fpga/ (constraints, src)', 'a sua bancada bench/bench.circ.json feita, a sua placa nela como o nó fpga']);
+  } finally {
+    await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en'));
+  }
+  await page.dialogButton('Change Mode');
+  await page.waitNoDialog();
+  await page.waitFor(() => window.Silinx.project?.profile === 'system', [], { what: 'a System project' });
+  await until(() => there('ModeCS', 'bench/bench.circ.json') && there('ModeCS', 'fpga/constraints/top.ucf'), 'its bench and its constraints in fpga/');
+  assert.deepEqual([there('ModeCS', 'constraints/top.ucf'), fs.readdirSync(path.join(env.server.workspace, 'ModeCS')).filter(f => f.endsWith('.sys.json'))], [false, []]);
+  await page.waitFor(() => /ModeCS: System now \(nothing lost\)\./.test(window.__console()), [], { what: 'its lines' });
   assert.deepEqual(await warnings(page), []);
 });
 

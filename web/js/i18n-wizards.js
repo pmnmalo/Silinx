@@ -180,8 +180,11 @@ export const WIZARDS_PT_PATTERNS = [
     return `o projeto '${p}' não pode descer para ${M[to]}: tem ${w}, que um projeto de ${M[to]} não tem; tire-${them === 'them' ? 'os' : 'o'} da sua bancada primeiro (nada é alterado)`;
   }],
   // (Change Mode up to System refused, #6714: core/mode-change.js: a Circuit project's drawings)
-  [/^the project '(.+)' is a Circuit project: a System's bench holds boards, not drawings; go up to Board first \(its drawings then its FPGA board's\), then to System$/,
-    "o projeto '$1' é um projeto de Circuito: a bancada de um Sistema tem placas, não desenhos; suba primeiro para Placa (os seus desenhos passam a ser os da sua placa FPGA), depois para Sistema"],
+  [/^the project '(.+)' is a Circuit project: going up to System, its drawings go to an FPGA board first, the System's first node: give its board$/,
+    "o projeto '$1' é um projeto de Circuito: ao subir para Sistema, os seus desenhos passam primeiro para uma placa FPGA, o primeiro nó do Sistema: indique a sua placa"],
+  [/^the project '(.+)' holds a System document, (\S+): a System project's System is its bench, made going up; remove \2 from the project's folder first$/,
+    "o projeto '$1' tem um documento de Sistema, $2: o Sistema de um projeto de Sistema é a sua bancada, feita ao subir; retire $2 da pasta do projeto primeiro"],
+  [/^a board or a device is given going up from Circuit only$/, 'uma placa ou um dispositivo só se indica ao subir de Circuito'],
   // (the console's lines of the wizards and of New Project, Design Properties, Toolchain Settings, Check for Updates…, #6274)
   [/^XADC Wizard: (wrote again|created) (\S+), the module (\S+): (.+)\.$/, (m, w, p, mod, ch) => `Assistente do XADC: ${w === 'created' ? 'criado' : 'escrito de novo'} ${p}, o módulo ${mod}: ${ch}.`],
   [/^The previous project '(.+)' was restored\.$/, "O projeto anterior '$1' foi reposto."],

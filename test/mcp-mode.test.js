@@ -1,7 +1,7 @@
 // The MCP's set_design_properties mode (#5755, roadmap #5753: server/mcp-mode.js on core/mode-change.js; a field of set_design_properties, tools/list's budget, #5520), on projects made from the examples:
 // Circuit → Board with a board (its constraints file written from the board's pins); Board → System (the blinky example's
 // files moved into fpga/, its ASM chart's HDL path followed, its bench made with its board on it and no System document,
-// #6714, checked by check_drawing); Circuit → System refused (Board first, #6714);
+// #6714, checked by check_drawing); Circuit → System, its board given: Board then System in one step (#6730);
 // System → Board refused unless confirm, then done with each loss a WARNING; Board → Circuit; a version kept before each;
 // the files never deleted.
 import { test, before, after } from 'node:test';
@@ -40,14 +40,23 @@ test('#5755 set_design_properties mode: Circuit → Board with a board, its cons
   assert.deepEqual([r.data.lost, r.data.moved, r.data.system], [[], [], null]);
   // (the same mode again; a board going elsewhere; an unknown mode)
   await fails('set_design_properties', { project: 'c1', mode: 'board' }, 'the project \'c1\' is a Board project already');
-  await fails('set_design_properties', { project: 'c1', mode: 'system', board: 'basys2' }, 'board, variant: given going from Circuit to Board only');
+  await fails('set_design_properties', { project: 'c1', mode: 'system', board: 'basys2' }, 'board, variant: given going up from Circuit only (to Board, or to System, #6730)');
   await fails('set_design_properties', { project: 'c1', mode: 'fpga' }, 'mode: one of circuit, board, system');
 });
 
-test('#6714 set_design_properties mode: Circuit → System refused, Board first; nothing changed', async () => {
+test('#6730 set_design_properties mode: Circuit → System with its board, Board then System in one step (its constraints written, moved into fpga/, its bench); none given, refused, nothing changed', async () => {
   await ok('new_project', { name: 'c2', mode: 'circuit' });
-  await fails('set_design_properties', { project: 'c2', mode: 'system' }, 'the project \'c2\' is a Circuit project: a System\'s bench holds boards, not drawings; go up to Board first (its drawings then its FPGA board\'s), then to System');
+  await fails('set_design_properties', { project: 'c2', mode: 'system' }, 'the project \'c2\' is a Circuit project: going up to System, its drawings go to an FPGA board first, the System\'s first node: give its board');
   assert.deepEqual([(await ok('project_info', { project: 'c2' })).data.mode, there('c2', BENCH)], ['circuit', false]);
+  await ok('write_file', { project: 'c2', path: 'src/traffic.fsm.json', text: fs.readFileSync('examples/traffic-fpga/src/traffic.fsm.json', 'utf8') });
+  await ok('set_top', { project: 'c2', top: 'traffic' });
+  const r = await ok('set_design_properties', { project: 'c2', mode: 'system', board: 'basys2' });
+  assert.deepEqual(lines(r.text), ['c2: System now (nothing lost).', '  its board basys2', '  its constraints file constraints/top.ucf, to be written', '  its board the System\'s first node, fpga (basys2)',
+    '  its files moved into the node\'s folder, fpga/ (constraints, src)', '  its bench bench/bench.circ.json made, its board on it as the node fpga']);
+  assert.deepEqual([r.data.moved, r.data.system, r.data.lost], [[{ from: 'constraints', to: 'fpga/constraints' }, { from: 'src', to: 'fpga/src' }], BENCH, []]);
+  assert.deepEqual([(await ok('project_info', { project: 'c2' })).data.mode, there('c2', BENCH), there('c2', 'fpga/constraints/top.ucf'), fs.readdirSync(P.projectDir('c2')).filter(f => f.endsWith('.sys.json'))], ['system', true, true, []]);
+  const c = await ok('check_drawing', { project: 'c2', file: BENCH });
+  assert.deepEqual([lines(c.text).at(-1), c.data.warnings, c.data.errors], ['Process "Check Bench" of bench.circ.json completed successfully.', [], []]);
 });
 
 test('#5755 set_design_properties mode: blinky Board → System → Board, its board the first node and back, its files moved and kept', async () => {
