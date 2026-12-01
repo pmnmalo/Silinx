@@ -9,7 +9,7 @@ import * as P from './projects.js';
 import { toolError, readProject } from './mcp-util.js';
 import { processorProject, processorProjectText, processorBoardOf, processorNodeOf, processorExampleText } from '../core/processor-board.js';
 import { exampleOnBoard } from '../core/processor-example.js';
-import { addShield, shieldText } from '../core/processor-shield.js';
+import { addShield, shieldText, shieldable } from '../core/processor-shield.js';
 import { systemFileOf, readSystem } from '../core/system-doc.js';
 import { firstDocument, opensText } from '../core/first-document.js';
 import { systemsOn, SYSTEMS_OFF } from '../core/build-channel.js';
@@ -55,7 +55,7 @@ export async function newProcessorExampleProject(name, example, { board, variant
   for (const w of on.writes) await P.writeFile(name, w.path, w.text);
   if (on.writes.length) await P.updateProject(name, pj => ({ ...pj, board: on.project.board }));
   const node = processorNodeOf(readSystem(await P.readFile(name, sys), { path: sys, project: name }).system);
-  // (the document New Project opens it on, #6786: its bench, over its program)
-  const opens = firstDocument(await P.fileTree(name), { top: ex.top });
+  // (the document New Project opens it on, #6786: its bench, over its program; not the Explorer 16/32's, its board alone)
+  const opens = shieldable(on.project.board) ? firstDocument(await P.fileTree(name), { top: ex.top }) : null;
   return { text: processorExampleText(name, example, on.project.board, node.firmware) + opensText(opens), data: { project: name, mode: 'board', board: on.project.board, node: node.id, firmware: node.firmware, system: sys, opens, trusted: false } };
 }
