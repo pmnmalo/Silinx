@@ -59,6 +59,7 @@ export async function prepareHere(sys, { emulate = false, stimulus = null, model
     nodeFiles: id => (filesState.fileTree || []).filter(f => relInNode(f, id) != null),   // (a CircuitPython node's drive's, #5697)
     regmap: m => regmapFor(designState.viewTexts, designs[m] ? hierModules(designs[m].top) : [m]),   // (a module made from a register map, or one instancing it: its accesses, #5288)
     breakpoints,   // (a Simulate run's: its processors' programs', #6565)
+    debug: emulate,   // (Emulate's Pause: a Pico's MicroPython hooked, #6649)
   });
   if (inputs.error) return inputs;
   sys = inputs.system;   // (its benches' cables among its links, #6328)

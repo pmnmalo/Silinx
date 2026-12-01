@@ -86,7 +86,7 @@ async function mapTexts(name) {
 }
 
 export async function simulateSystem(name, top, { ms, type = {}, controls = null, pause = false, debug = [] } = {}) {
-  const r = await systemRun(name, top, { ms, controls });
+  const r = await systemRun(name, top, { ms, controls, debug: pause || debug.length > 0 });   // (a Pico's program hooked to be paused, #6649)
   const { file, sys, ready } = r;
   if (ready.error) throw toolError(`${file}: ${ready.error}`);
   try { return await runReady(name, file, sys, { ...r, type, controls, pause, debug }); } finally { disposeSystem(ready); }   // (an ESP32's Worker ended, #5495)
@@ -97,7 +97,7 @@ export async function simulateSystem(name, top, { ms, type = {}, controls = null
  * modules, firmware, stimulus; the boards emulated with controls): { file, sys, ready (prepareSystem's: { sim,
  * terminals… } or { error }), emu, stimulus, set, ms, said, ids }. The caller runs it, then disposeSystem(ready).
  */
-export async function systemRun(name, top, { ms, controls = null } = {}) {
+export async function systemRun(name, top, { ms, controls = null, debug = false } = {}) {
   if (!systemsOn()) throw toolError(SYSTEMS_OFF);   // (Systems not in a release yet, #5202)
   // (`<file>#a,b`: its nodes a and b alone, #5581; else with controls, Emulate Bench's: the Emulation Properties' nodes;
   // with none, Simulate Bench's: the Simulation Properties' nodes, time and stimulus file)
@@ -135,6 +135,7 @@ export async function systemRun(name, top, { ms, controls = null } = {}) {
     nodeFiles: async () => P.fileTree(name),   // (a CircuitPython node's drive's: its folder's, #5697)
     regmap: async m => regmapFor(await mapTexts(name), designs[m] ? hierModules(designs[m].top) : [m]),   // (a module made from a register map, or one instancing it: its accesses, #5288)
     breakpoints: set?.breakpoints ?? [],   // (its processors' programs', #6565: the run stops at the first reached)
+    debug,   // (a run paused with no breakpoint: a Pico's MicroPython hooked, #6649)
   };
   // (a stimulus that sets a board's controls: the boards emulated, their steps set as the run goes, #5581)
   const emu = controls || setsControls(stimulus) ? await emulated(sys, how) : null;

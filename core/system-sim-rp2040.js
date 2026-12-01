@@ -24,11 +24,13 @@ import { runtimeFiles } from './rp2040-firmware.js';
 import { FRAME_END, FRAME_START, NETWORK_SETUP, frameText } from './micropython-net.js';
 import { driveImage, DRIVE_OFFSET, ConsoleFilter, OUTPUT_START, DONE, tracebackOf } from './circuitpython-drive.js';
 import { nodeFilesSetup } from './micropython-files.js';
+import { PyLineDebug, RECORD, FLAG, AT } from './micropython-debug.js';
 
 /** The RP2040's clock under MicroPython (Hz), and a cycle's time (ns). */
 const RP2040_HZ = 125e6;
 const CYCLE_NS = 1e9 / RP2040_HZ;
 const FLASH = 0x10000000;
+const SRAM = 0x20000000;
 let lib = null, bootrom = null;
 const uf2s = new Map();   // (runtime -> its .uf2's bytes)
 // a firmware file's bytes (core/rp2040-firmware.js): the local server's in Node (setRp2040Source), else the page's or the
@@ -111,7 +113,13 @@ class Rp2040Node {
     this.network = !!network;
     // (MicroPython's other files and its network's modules, written in an exec of their own before the program: its setup)
     this.setup = runtime === 'circuitpython' ? '' : `${network ? NETWORK_SETUP : ''}${nodeFilesSetup(files ?? [], { ram: true })}`;
-    this.setupWhat = [network && 'its network\'s modules', files?.length && 'its files'].filter(Boolean).join(' and ');
+    // (its debugger, #6649: a MicroPython program debugged (its breakpoints, a run that may pause it) run with its line
+    // hooks, their Python in its setup: core/micropython-debug.js)
+    this.dbg = runtime !== 'circuitpython' && !this.finished && (program?.debug || program?.breaks?.length) ? new PyLineDebug({ path: program.name, text: this.program, breaks: program.breaks ?? [], read: (a, n) => mcu.sram.slice(a - SRAM, a - SRAM + n), write: (a, bytes) => mcu.sram.set(bytes, a - SRAM) }) : null;
+    if (runtime === 'circuitpython' && program?.breaks?.length) this.log.push({ kind: 'warning', time: 0, text: `its breakpoints not stopped at: CircuitPython's program is not debugged yet (#6722)` });
+    this.record = null;   // (a record of its hooks' being read off its console)
+    if (this.dbg) { this.program = this.dbg.code; this.setup += this.dbg.setup; }
+    this.setupWhat = [network && 'its network\'s modules', files?.length && 'its files', this.dbg && 'its debugger'].filter(Boolean).join(' and ');
     this.inputs = [...this.pins, ...(network ? ['net_rx'] : [])];
     this.outputs = [...this.pins, ...(network ? ['net_tx'] : [])];
     this.netOut = null;
@@ -285,6 +293,8 @@ class Rp2040Node {
     }
     for (const byte of data) {
       if (this.skip > 0 && this.stage === 'run') { this.skip--; continue; }
+      // (its debugger's record, #6649: off the console, to its debugger)
+      if (this.dbg && (this.record || byte === RECORD)) { this.recordByte(byte); continue; }
       // (a network frame: off the console, onto its link)
       if (this.network && (this.frame || byte === FRAME_START)) { this.frameByte(byte, t); continue; }
       this.received.push({ t, byte });
@@ -314,10 +324,28 @@ class Rp2040Node {
       this.said = '';
       const err = m[2].trim();
       if (err) this.log.push({ kind: 'error', time: t, text: `its program: ${err.split(/\r?\n/).filter(Boolean).join(' | ')}` });
-      this.received.splice(0, this.received.length, ...[...m[1].replace(/\x1e[^\n]*\n/g, '')].map(c => ({ t, byte: c.charCodeAt(0) })), ...[...(err ? `${err}\r\n` : '')].map(c => ({ t, byte: c.charCodeAt(0) })));
+      this.received.splice(0, this.received.length, ...[...m[1].replace(/[\x1e\x1f][^\n]*\n/g, '')].map(c => ({ t, byte: c.charCodeAt(0) })), ...[...(err ? `${err}\r\n` : '')].map(c => ({ t, byte: c.charCodeAt(0) })));
       this.type('\x02');   // (its friendly REPL, >>>, for what is typed)
     }
   }
+
+  // a byte of its debugger's record (\x1f, its text, LF): to its debugger once whole
+  recordByte(byte) {
+    if (byte === RECORD) { this.record = []; return; }
+    if (byte !== 0x0a) { this.record.push(byte); return; }
+    const text = new TextDecoder().decode(Uint8Array.from(this.record));
+    this.record = null;
+    this.dbg.record(text);
+  }
+
+  /** Its debugger's (#6649, core/micropython-debug.js), for the scheduler: its stop, on, Pause, whether it can be debugged
+   *  and is now, where it stopped. */
+  takeBreak() { return this.dbg?.takeBreak() ?? null; }
+  resume(o) { return this.dbg?.resume(o) ?? null; }
+  pause() { this.dbg?.pause(); }
+  debuggable() { return !!this.dbg && !this.finished && this.stage !== 'repl' && this.stage !== 'banner'; }
+  debugging() { return !!this.dbg?.debugging(); }
+  debugState() { return this.dbg?.debugState() ?? { stack: [], memory: [], vars: [] }; }
 
   // the program typed into the raw REPL and run (its console from then on: the raw REPL's OK not shown)
   startProgram() {
@@ -383,19 +411,26 @@ class Rp2040Node {
   // the RP2040 up to t (its clock's ns: an instruction that starts before t ends after it)
   run(t) {
     const end = t / 1000, { mcu } = this, clock = mcu.clock;
-    if (this.finished) return;
+    if (this.finished || this.dbg?.halted) return;   // (stopped, #6649: it catches up once resumed)
+    // (its debugger's flag read after each instruction, #6649: its program stopped there and then; its hooks run with
+    // its clock still, so that a debugged run keeps its times and nothing of its timers' happens in them)
+    const at = this.dbg?.addr != null ? this.dbg.addr - SRAM : -1, ram = mcu.sram;
     while (clock.nanos < end) {
       if (this.typing.length) this.pump();
       if (mcu.core.waiting) clock.tick(Math.max(CYCLE_NS, Math.min(clock.nanosToNextAlarm, end - clock.nanos)));
+      else if (at >= 0 && ram[at + AT.hook]) mcu.core.executeInstruction();
       else clock.tick(mcu.core.executeInstruction() * CYCLE_NS);
+      if (at >= 0 && ram[at] === FLAG.halted && this.dbg.check(this.time)) return;
     }
   }
+
 
   advanceTo(t) {
     if (t < this.now) throw new Error(`the node is at ${this.now} ps, not back at ${t}`);
     while (this.queue.length && this.queue[0].t <= t) { const e = this.queue.shift(); this.run(e.t); this.now = e.t; e.fn(this); }
     this.run(t);
-    this.now = t;
+    // (stopped, #6649: its time the program's, behind t; its changes once it goes on, at their own times)
+    this.now = this.dbg?.halted ? Math.max(this.now, this.time) : t;
     for (const s of this.uarts) {
       // (its TX pin's frames up to t)
       const gp = this.pins.map(gpOf).find(g => { const u = this.uartOf(g); return u?.s === s && u.role === 'tx'; });
@@ -427,7 +462,7 @@ function uartIndex(gp) { return [0, 1, 1, 0, 0, 1, 1, 0][Math.floor(gp / 4)]; }
 /** What rp2040js and MicroPython model and what they do not (the node contract's fidelity notes, #5499). */
 export const RP2040_FIDELITY = [
   { kind: 'models', text: 'the RP2040\'s core 0 at 125 MHz, instruction by instruction, running MicroPython\'s own firmware (v1.24.1) and its bootrom: GPIO, PWM, PIO, timers, UARTs, the USB serial port of its REPL' },
-  { kind: 'approximates', text: 'a UART\'s pins as its frames\' bits at the program\'s baud; its TX FIFO as one that never fills; an ADC input as its pin\'s level, 0 V or 3.3 V; its file system, with its folder\'s other files (its modules, its data), as a LittleFS in its RAM' },
+  { kind: 'approximates', text: 'a UART\'s pins as its frames\' bits at the program\'s baud; its TX FIFO as one that never fills; an ADC input as its pin\'s level, 0 V or 3.3 V; its file system, with its folder\'s other files (its modules, its data), as a LittleFS in its RAM; a debugged program (#6649) with a hook on each line, each some µs more' },
   { kind: 'omits', text: 'the second core (_thread), SPI\'s and I²C\'s links (rp2040js: master only), the flash\'s file system kept between runs' },
 ];
 
