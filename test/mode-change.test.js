@@ -76,14 +76,14 @@ test('#5755 #6714 Board → System: the blinky example\'s board its first node, 
   assert.deepEqual([own.error, own.moves.at(0), own.write.path], [undefined, { from: 'bench', to: 'fpga/bench' }, BENCH]);
 });
 
-test('#6714 Board → System, a board with no bench part (a DE10-Lite; the Arty S7 has one since #6750): its System document written as before, said', () => {
+test('#6714 Board → System, a board with no bench part (the GateMate + VGA; the Arty S7 has one since #6750, the DE10-Lite since #6755): its System document written as before, said', () => {
   const { pj, files } = example('blinky-fpga');
-  const r = modeChange({ ...pj, board: 'de10-lite' }, 'system', { files });
+  const r = modeChange({ ...pj, board: 'gatemate-evb-vga' }, 'system', { files });
   assert.equal(r.write.path, 'blinky-fpga.sys.json');
-  assert.deepEqual(readSystem(r.write.text).system.nodes.map(n => [n.id, n.kind, n.board, n.module]), [['fpga', 'fpga', 'de10-lite', 'top']]);
-  assert.equal(r.done.at(-1), 'its System document blinky-fpga.sys.json written, no bench: its board de10-lite has no bench part yet');
+  assert.deepEqual(readSystem(r.write.text).system.nodes.map(n => [n.id, n.kind, n.board, n.module]), [['fpga', 'fpga', 'gatemate-evb-vga', 'top']]);
+  assert.equal(r.done.at(-1), 'its System document blinky-fpga.sys.json written, no bench: its board gatemate-evb-vga has no bench part yet');
   // (a System document there already: refused, said, #6730)
-  assert.equal(modeChange({ ...pj, board: 'de10-lite' }, 'system', { files: [...files, 'blinky-fpga.sys.json'] }).error, 'the project \'blinky-fpga\' holds a System document, blinky-fpga.sys.json: a System project\'s System is its bench, made going up; remove blinky-fpga.sys.json from the project\'s folder first');
+  assert.equal(modeChange({ ...pj, board: 'gatemate-evb-vga' }, 'system', { files: [...files, 'blinky-fpga.sys.json'] }).error, 'the project \'blinky-fpga\' holds a System document, blinky-fpga.sys.json: a System project\'s System is its bench, made going up; remove blinky-fpga.sys.json from the project\'s folder first');
   // (no board yet)
   assert.equal(modeChange({ ...pj, board: null }, 'system', { files }).done.at(-1), 'its System document blinky-fpga.sys.json written, no bench: it has no board yet');
 });

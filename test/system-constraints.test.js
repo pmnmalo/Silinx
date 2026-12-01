@@ -91,7 +91,7 @@ test('#6433 an FPGA board\'s pins on its connectors (its bench part\'s), and an 
   const basys2 = boardPinLocs('basys2');
   // (the Basys2's JA: JA1 and JA4 its JA resource's, JA2 and JA3 its UART's, core/boards.js)
   assert.deepEqual(['JA1', 'JA2', 'JA3', 'JA4'].map((p) => basys2.get(p)), ['B2', 'A3', 'J3', 'B5']);
-  assert.equal(boardPinLocs('de10-lite').size, 0);   // (no bench part yet: none)
+  assert.equal(boardPinLocs('gatemate-evb-vga').size, 0);   // (no bench part yet: none)
   // (#6750: the Arty S7's Pmods, the EDGE Spartan 6's J5)
   assert.deepEqual([boardPinLocs('arty-s7').get('JA1'), boardPinLocs('edge-spartan6').get('J5_5'), boardPinLocs('edge-spartan6').size], ['L17', 'P75', 16]);
   const n = { id: 'fpga', kind: 'fpga', board: 'basys2', interfaces: [{ name: 'uart', kind: 'uart', tx: 'JA2', rx: 'ja3' }, { name: 'bus', kind: 'spi', sck: 'JA1', mosi: 'mosi', miso: 'JB1', ss: 'JA4' },
@@ -101,5 +101,5 @@ test('#6433 an FPGA board\'s pins on its connectors (its bench part\'s), and an 
     { name: 'leds', kind: 'gpio', pins: ['sck', 'led<0>'], dir: 'out' }]);
   assert.deepEqual(r.problems, [{ node: 'fpga', severity: 'warning', message: "fpga: its bus's miso on JB1 (C6): no port of its module is there (its constraints file)" }]);
   // (a board with no bench part, an FPGA with no interface: as they are)
-  assert.deepEqual(interfacePorts({ ...n, board: 'de10-lite' }, {}), { interfaces: n.interfaces, problems: [] });
+  assert.deepEqual(interfacePorts({ ...n, board: 'gatemate-evb-vga' }, {}), { interfaces: n.interfaces, problems: [] });
 });
