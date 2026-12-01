@@ -34,7 +34,8 @@ uiTest('#5215 Circuit editor: a Nano placed from the Parts panel\'s Boards power
   assert.deepEqual(await group('Boards'), [['arduino-uno', 'Arduino Uno: click it, then the drawing (Esc: done)'], ['arduino-nano', 'Arduino Nano: click it, then the drawing (Esc: done)'], ['esp32-devkitc', 'ESP32 DevKitC: click it, then the drawing (Esc: done)'], ['pico', 'Raspberry Pi Pico: click it, then the drawing (Esc: done)'], ['pico-w', 'Raspberry Pi Pico W: click it, then the drawing (Esc: done)'],
     ['explorer-1632', 'Explorer 16/32: click it, then the drawing (Esc: done)'], ['fpga-basys2', 'Digilent Basys2: click it, then the drawing (Esc: done)'], ['fpga-nexys2', 'Digilent Nexys2: click it, then the drawing (Esc: done)'],
     ['fpga-zybo-z7', 'Digilent Zybo Z7: click it, then the drawing (Esc: done)'], ['fpga-basys3', 'Digilent Basys 3: click it, then the drawing (Esc: done)'],
-    ['fpga-nexys-a7', 'Digilent Nexys A7: click it, then the drawing (Esc: done)'], ['fpga-arty-z7', 'Digilent Arty Z7: click it, then the drawing (Esc: done)']]);   // (the Zybo Z7, #6433, #6453; the Digilent 7-series, #6602)
+    ['fpga-nexys-a7', 'Digilent Nexys A7: click it, then the drawing (Esc: done)'], ['fpga-arty-z7', 'Digilent Arty Z7: click it, then the drawing (Esc: done)'],
+    ['fpga-nexys3', 'Digilent Nexys3: click it, then the drawing (Esc: done)'], ['fpga-atlys', 'Digilent Atlys: click it, then the drawing (Esc: done)']]);   // (the Zybo Z7, #6433, #6453; the Digilent 7-series, #6602; the Nexys3 and the Atlys, #6607)
   // the Nano: pin 1 (D1) in g1, its top row in c (0.6 inch, across the channel)
   await page.eval((ed) => document.querySelector(`${ed} .circ-lib-part[data-part="arduino-nano"]`).scrollIntoView({ block: 'center' }), ED);
   await page.click(`${ED} .circ-lib-part[data-part="arduino-nano"]`);

@@ -98,6 +98,11 @@ test('#5366 the boards\' bodies are their drawings\' (the emulators\'): their si
   assert.deepEqual(pins('fpga-nexys-a7', 'JA1', 'JA7', 'JB1', 'JC1', 'JC7', 'JD1', 'JD10'), [[0, 0], [-1, 0], [0, 10], [-43, 10], [-42, 10], [-43, 0], [-42, 3]]);
   assert.deepEqual(pins('fpga-arty-z7', 'JA1', 'JA4', 'JA7', 'JB1', 'JB10'), [[0, 0], [3, 0], [0, 1], [10, 0], [13, 1]]);
   assert.deepEqual(['basys3', 'nexys-a7', 'arty-z7'].map((id) => PARTS[`fpga-${id}`].size), [{ x0: -3.56, y0: -5.22, x1: 46.44, y1: 28.11 }, { x0: -46.56, y0: -20.61, x1: 3.44, y1: 24.94 }, { x0: -29, y0: -5.11, x1: 21, y1: 32.39 }]);
+  // (#6607: the Nexys3's Pmods along its top edge, 1 inch apart, their second row under the first; the Atlys's one along
+  // its bottom edge, its second row over the first)
+  assert.deepEqual(pins('fpga-nexys3', 'JA1', 'JA7', 'JB1', 'JC4', 'JD10'), [[0, 0], [0, 1], [10, 0], [23, 0], [33, 1]]);
+  assert.deepEqual(pins('fpga-atlys', 'JA1', 'JA4', 'JA7', 'JA10'), [[0, 0], [3, 0], [0, -1], [3, -1]]);
+  assert.deepEqual(['nexys3', 'atlys'].map((id) => PARTS[`fpga-${id}`].size), [{ x0: -12.24, y0: -4.24, x1: 40.71, y1: 50.47 }, { x0: -17.89, y0: -38.67, x1: 43.22, y1: 4.67 }]);
   // (an Uno's real headers: D0 over A5, VIN 0.2 inch left of A0, IOREF 0.5 inch right of SCL; a Nano's D1 its pin 1)
   const at = (t, n) => { const p = PARTS[t].pins.find((q) => q.name === n); return [p.dx, p.dy]; };
   assert.deepEqual(['SCL', 'D8', 'D7', 'D0', 'IOREF', 'VIN', 'A0', 'A5'].map((n) => at('arduino-uno', n)), [[0, 0], [9, 0], [11, 0], [18, 0], [5, 19], [11, 19], [13, 19], [18, 19]]);
@@ -123,8 +128,8 @@ test('#5495 the ESP32 DevKitC\'s pins: its board\'s GPIOs (the System\'s), each 
 });
 
 test('#5215 the boards in the library: after the parts, before the ICs; their details, their ids; not exported to KiCad', () => {
-  assert.deepEqual(PART_ORDER.filter((t) => PARTS[t].kind === 'board'), ['arduino-uno', 'arduino-nano', 'esp32-devkitc', 'pico', 'pico-w', 'explorer-1632', 'fpga-basys2', 'fpga-nexys2', 'fpga-zybo-z7', 'fpga-basys3', 'fpga-nexys-a7', 'fpga-arty-z7']);   // (the Picos, #5898; the Explorer 16/32, #5484; the Zybo Z7, #6433; the Digilent 7-series, #6602)
-  assert.ok(PART_ORDER.indexOf('arduino-uno') > PART_ORDER.indexOf('probe') && PART_ORDER.indexOf('fpga-arty-z7') < PART_ORDER.indexOf('7400'));
+  assert.deepEqual(PART_ORDER.filter((t) => PARTS[t].kind === 'board'), ['arduino-uno', 'arduino-nano', 'esp32-devkitc', 'pico', 'pico-w', 'explorer-1632', 'fpga-basys2', 'fpga-nexys2', 'fpga-zybo-z7', 'fpga-basys3', 'fpga-nexys-a7', 'fpga-arty-z7', 'fpga-nexys3', 'fpga-atlys']);   // (the Picos, #5898; the Explorer 16/32, #5484; the Zybo Z7, #6433; the Digilent 7-series, #6602; the Nexys3 and the Atlys, #6607)
+  assert.ok(PART_ORDER.indexOf('arduino-uno') > PART_ORDER.indexOf('probe') && PART_ORDER.indexOf('fpga-atlys') < PART_ORDER.indexOf('7400'));
   const listed = partsList().find((x) => x.type === 'fpga-basys2');
   assert.deepEqual([listed.title, listed.kind, listed.board, listed.pins[0]], ['Digilent Basys2', 'board', 'basys2', { n: 1, name: 'JA1', dir: 'board', dx: 0, dy: 0, loc: 'B2', volts: 3.3 }]);
   const info = partInfo('arduino-nano');
@@ -202,7 +207,7 @@ test('#5215 #5202 the boards are the Systems\': in a release not listed nor adde
     assert.equal(partsList().some((x) => x.kind === 'board'), false);
     assert.deepEqual(addPart(m, { type: 'arduino-uno', at: [0, 30] }), { error: `arduino-uno: ${SYSTEMS_OFF}` });
   } finally { setBuildChannel('dev'); }
-  assert.equal(partsList().filter((x) => x.kind === 'board').length, 12);   // (the Picos, #5898; the Explorer 16/32, #5484; the Zybo Z7, #6433; the Digilent 7-series, #6602)
+  assert.equal(partsList().filter((x) => x.kind === 'board').length, 14);   // (the Picos, #5898; the Explorer 16/32, #5484; the Zybo Z7, #6433; the Digilent 7-series, #6602; the Nexys3 and the Atlys, #6607)
   const r = addPart(m, { type: 'arduino-uno', at: [0, 30] });
   assert.deepEqual([r.id, r.model.parts.at(-1)], ['A1', { id: 'A1', type: 'arduino-uno', x: 0, y: 30 }]);
 });

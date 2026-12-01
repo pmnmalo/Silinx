@@ -839,8 +839,9 @@ data (`wires`).
 group, the Arduino Uno and Nano, the ESP32 DevKitC (#5495), the Raspberry Pi Pico and Pico W (#5898: a DIP-40 across a
 breadboard's channel, its pins 1–20 and 40–21 0.7 inch apart; `web/js/emulator-pico.js` draws it), the Basys2, the Nexys2, the Zybo Z7 (#6433: its Pmods JE, JD and JC along its
 bottom edge, the XADC's JA on its right edge, `ZYBO_PMODS`), the Basys 3 and the Nexys A7 (#6602: their Pmods on their left
-and right edges, the Basys 3's JXADC too) and the Arty Z7 (its JA and JB along its top edge), each as large as the board and with its real pins, drawn as
-the emulators draw it (#5366: the Board Emulator's Basys2, Nexys2, Zybo Z7, Basys 3, Nexys A7 and Arty Z7, their LEDs, switches, buttons and digits where it
+and right edges, the Basys 3's JXADC too) the Arty Z7 (its JA and JB along its top edge), the Nexys3
+(#6607: its JA..JD along its top edge) and the Atlys (its one Pmod along its bottom edge), each as large as the board and with its real pins, drawn as
+the emulators draw it (#5366: the Board Emulator's Basys2, Nexys2, Zybo Z7, Basys 3, Nexys A7, Arty Z7, Nexys3 and Atlys, their LEDs, switches, buttons and digits where it
 puts them; the System Emulator's Uno, Nano and DevKitC; `BOARD_ART` gives each drawing's size, pitch and pin 1, the part's body
 on the grid; the Pmods 0.9 inch apart, the Uno's headers where the real ones are). An
 Arduino's pins are its board's (`MCU_BOARDS`: D0…D13, A0…; the Uno's SDA and SCL joined to A4 and A5 inside it; the

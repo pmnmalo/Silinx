@@ -116,6 +116,15 @@ test('#6602 edit_circuit places a Basys 3, a Nexys A7 and an Arty Z7 on a System
   assert.match(parts.text, /JXADC1/);
 });
 
+test('#6607 edit_circuit places a Nexys3 and an Atlys on a System\'s bench: each an FPGA node of its board', async () => {
+  await ok('new_project', { name: 's6bench', mode: 'system' });
+  const r = await ok('edit_circuit', { project: 's6bench', path: BENCH, operations: [{ op: 'add', type: 'fpga-nexys3', at: [20, 10] }, { op: 'add', type: 'fpga-atlys', at: [100, 50] }] });
+  assert.deepEqual(r.text.split('\n').slice(0, 4), ['F1 (fpga-nexys3) added', 'fpga: a node of the System, its Digilent Nexys3 (F1, labelled fpga)',
+    'F2 (fpga-atlys) added', 'fpga2: a node of the System, its Digilent Atlys (F2, labelled fpga2)']);
+  assert.deepEqual(await nodesOf('s6bench'), [['fpga', 'fpga', 'nexys3'], ['fpga2', 'fpga', 'atlys'], ['bench', 'circuit', null]]);
+  assert.match((await ok('circuit_parts', { type: 'fpga-atlys' })).text, /its silkscreen's JB/);
+});
+
 test('#6433 edit_circuit places a Terminal and an MQTT broker on a System\'s bench (their nodes added) and a cable from an Uno to the Terminal', async () => {
   await ok('new_project', { name: 'instr', mode: 'system' });
   const r = await ok('edit_circuit', { project: 'instr', path: BENCH, operations: [{ op: 'add', type: 'arduino-uno', at: [0, 0] }, { op: 'add', type: 'terminal', at: [40, 10] },
