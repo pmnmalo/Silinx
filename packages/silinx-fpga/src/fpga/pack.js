@@ -28,6 +28,7 @@
 // DCM on sites of their own (the sections below say how, as ISE's map writes them).
 // The cfg strings are those ISE writes for the same settings (xdl -ncd2xdl), without the settings
 // that are off, which is what xdl -xdl2ncd expects of a design.
+import { CARRY, NET, netDelay as pathNetDelay } from '../path-delays.js';
 import { mountPrep } from './pack-prep.js';
 import { mountSlices } from './pack-slices.js';
 import { mountIobRegs } from './pack-iobregs.js';
@@ -107,15 +108,15 @@ export function oneBitBusesOf(nl) {
 
 // ------------------------------------------------------------------ criticality before placement
 // The criticality (0..1) of every connection of the netlist, from its cells only, by the model of
-// synth-open.js criticalDelay (the same critical path): the Spartan-3E -4's logic delays and a
-// fixed delay for every connection between cells, but those inside a slice (the carry chain, a LUT
-// into its carry stage, the levels of a wide multiplexer, a LUT into its flip-flop). crit = 1 -
+// synth-open.js criticalDelay (the same critical path): the Spartan-3E -4's logic delays, a
+// connection's delay by its driver and fan-out (path-delays.js NET, #6682) but those inside a slice (the carry
+// chain, a LUT into its carry stage, the levels of a wide multiplexer, a LUT into its flip-flop), and the carry
+// chain's (CARRY, #5698; the two models one since #6765) crit = 1 -
 // slack / (the critical path's delay), as the placer's (place.js analyzeTiming). Paths from
 // flip-flop to flip-flop (block RAMs, multipliers, shift registers and distributed RAMs as their
 // sources and ends too); a design without them: from its inputs to its outputs. cells / nets: the
 // netlist's (fpga/netlist.js), with their index (idx), cells marked `lowered` left out.
 // Returns { dmax, crit: Map `${cell}:${pin}` (an input pin) -> criticality }.
-const CRIT_NET = 0.45;
 // The packer (#528): a connection this critical (CRIT_PAIR) puts its two units in one slice, first
 // among the slice's candidates (CRIT_BONUS * criticality, over 1 per net the slice shares with each);
 // at most CRIT_SLICES more slices (and one) than packed without timing, or that packing is kept.
@@ -129,15 +130,23 @@ export function connectionCriticality(cells, nets) {
   const inside = (c, p, d) => (c.type === 'MUXF5' && /^I[01]$/.test(p) && isLutT(d.type)) || (/^MUXF[678]$/.test(c.type) && /^I[01]$/.test(p) && /^MUXF/.test(d.type))
     || (/^(MUXCY|XORCY)$/.test(c.type) && p === 'CI' && d.type === 'MUXCY') || (c.type === 'MUXCY' && p === 'S' && isLutT(d.type))
     || (c.type === 'XORCY' && p === 'LI' && isLutT(d.type)) || (!!ffKind(c.type) && p === 'D' && (isLutT(d.type) || /^(MUXF5|MUXF6|XORCY)$/.test(d.type)));
-  const netDelay = (c, p, n) => { const d = nets[n].driver && cells[nets[n].driver.cell]; return d && inside(c, p, d) ? 0 : CRIT_NET; };
+  // (a chain's MUXCY into anything but the chain: it leaves the chain; the loads: the net's input pins, as the estimate's)
+  const netDelay = (c, p, n) => {
+    const d = nets[n].driver && cells[nets[n].driver.cell];
+    if (!d) return NET.base;
+    const exit = d.type === 'MUXCY' && !(/^(MUXCY|XORCY)$/.test(c.type) && p === 'CI') ? CARRY.exit : 0;
+    return exit + (inside(c, p, d) ? 0 : pathNetDelay(/^(FD|LD)/.test(d.type), nets[n].loads.length));
+  };
+  // (a carry cell's CI from the chain, a MUXCY; from logic, the slice's BX: the chain's start)
+  const chained = c => { const d = nets[c.pins.CI]?.driver; return !!d && cells[d.cell].type === 'MUXCY'; };
   // the delay through a combinational cell from input pin p (null: no path)
   const through = (c, p) => {
     const t = c.type;
     if (isLutT(t)) return 0.70;
     if (t === 'MUXF5') return p === 'S' ? 0.74 : 0.32;
     if (/^MUXF[678]$/.test(t)) return p === 'S' ? 0.85 : 0.45;
-    if (t === 'MUXCY') return p === 'CI' ? 0.12 : p === 'S' ? 0.25 : 0.95;
-    if (t === 'XORCY') return p === 'CI' ? 0.46 : 0.15;
+    if (t === 'MUXCY') return p === 'CI' ? (chained(c) ? CARRY.ci : CARRY.bx) : p === 'S' ? CARRY.s : 0.95;
+    if (t === 'XORCY') return p === 'CI' ? (chained(c) ? CARRY.xorCi : CARRY.bx) : CARRY.li;
     if (MULT_TYPE.test(t)) return registered(c) ? null : /^[AB](<\d+>)?$/.test(p) ? 4.9 : null;
     if (/^RAM\d+X/.test(t)) return /^(A\d*|DPRA\d*)$/.test(p) ? 0.75 : null;
     return null;

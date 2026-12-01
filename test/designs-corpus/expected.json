@@ -1058,10 +1058,10 @@
   },
   "quality": {
    "part": "xc3s250ecp132-4",
-   "slices": 1069,
-   "luts": 2128,
+   "slices": 1026,
+   "luts": 2043,
    "ffs": 233,
-   "period": 19.961
+   "period": 18.689
   }
  },
  "uart-for-fpga": {
