@@ -1,7 +1,8 @@
 // UI (#5383): the Board Emulator's oscilloscope on a Basys 3, its event-driven engine: a design whose `tick` toggles every
 // 4 clocks of 100 MHz (12.5 MHz, half the time high); CH1 on it, its time base turned down to 100 ns a division: its
 // trace, its frequency and duty cycle measured; in Portuguese. The compiled engine: the channels disabled, why in their
-// tip and once in the console when the box is used, not at its opening (#6400), no message in the box (#6256).
+// tip and once in the console when the box is used, not at its opening (#6400), no message in the box (#6256). Its keys
+// legible, each under its legend, each with its tip (#6803).
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { setupUi, uiTest, makeProject } from './harness.js';
@@ -48,10 +49,18 @@ uiTest('#5383 the Board Emulator\'s oscilloscope: a signal\'s trace, its frequen
   assert.equal(await page.eval((d) => document.querySelectorAll(`${d} .circ-scope-trace`).length, D), 1);
   assert.deepEqual(await page.eval((d) => [...document.querySelectorAll(`${d} select`)].map((s) => [s.disabled, s.title]), D), [[false, ''], [false, '']]);
   assert.equal(await page.eval((d) => document.querySelectorAll(`${d} .hint`).length, D), 0, 'no message in the box');
+  // its keys legible (#6803: they were black on black, the box having none of the editor's theme), each under its legend,
+  // each with its tip
+  assert.deepEqual(await page.eval((d) => { const k = document.querySelector(`${d} [data-input="scope-t-up"]`); return [getComputedStyle(k.querySelector('rect')).fill, getComputedStyle(k.querySelector('text')).fill]; }, D),
+    ['rgb(74, 81, 92)', 'rgb(242, 244, 247)']);
+  assert.deepEqual(await page.eval((d) => [...document.querySelectorAll(`${d} .circ-scope-legend`)].map((t) => t.textContent), D), ['HORIZONTAL', 'VERTICAL', 'TRIG SOURCE', 'SLOPE', 'TRIG LEVEL', 'TRIG MODE']);
+  assert.equal(await page.eval((d) => document.querySelector(`${d} [data-input="scope-t-down"] title`).textContent, D), 'Time base: less time a division (a faster sweep)');
   // in Portuguese
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
   await page.waitFor((d) => document.querySelector(`${d} h4`)?.textContent === 'Osciloscópio', [D], { what: 'Portuguese' });
   assert.equal(await page.eval((d) => document.querySelector(`${d} .emu-scope-ch2 option`).textContent, D), 'CH2: nenhum');
+  await page.waitFor((d) => [...document.querySelectorAll(`${d} .circ-scope-legend`)].some((t) => t.textContent === 'FONTE DISP.'), [D], { what: 'its legends in Portuguese' });
+  assert.equal(await page.eval((d) => document.querySelector(`${d} [data-input="scope-t-down"] title`).textContent, D), 'Base de tempo: menos tempo por divisão (um varrimento mais rápido)');
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en'));
   assert.ok((await texts(page)).includes('100 ns/div'));
   assert.deepEqual(page.console.filter((c) => c.type === 'warning' || c.type === 'warn' || c.type === 'error').map((c) => c.text), []);

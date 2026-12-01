@@ -1,19 +1,34 @@
 // The circuit editor's drawing of an oscilloscope (#5383, core/circuit-scope.js): its case above its two probes' leads
 // (CH1 yellow, CH2 cyan), its screen of 10 × 8 divisions with its traces from its trigger (its level a mark at the
-// screen's left, its time a mark at the top), its settings under it (the time base and the scale, each between a − and a
-// +; the trigger's source, edge, level and mode, each a click: data-input scope-*), its cursors (a click on the screen
-// sets one, then the other: their Δt and 1/Δt, each channel's volts at them) and each channel's measurements (its
-// frequency f, its period T, its duty cycle D, its Vpp, its mean Vavg). While not trying it: its settings, an empty screen. Its look:
-// web/css/circuit-editor.css.
+// screen's left, its time a mark at the top), its front panel under it as a bench scope's (#6803: each group's legend
+// printed over it, each key's tip): HORIZONTAL (the time base between a − and a +), VERTICAL (the scale, both channels),
+// the trigger's source, slope, level and mode (each a click: data-input scope-*); its cursors (a click on the screen sets
+// one, then the other: their Δt and 1/Δt, each channel's volts at them, read on the screen) and each channel's
+// measurements (its frequency f, its period T, its duty cycle D, its Vpp, its mean Vavg; a dash while nothing is
+// measured). While not trying it: its settings, an empty screen. Its look: web/css/circuit-editor.css.
 import { sv } from './dom.js';
 import { DIVS, measureText } from '/core/scope.js';
 import { scopeSettings } from '/core/circuit-scope.js';
 import { formatSi } from '/core/circuit-analog-parts.js';
+import { t } from './i18n.js';
 
 const P = 20, W = 12 * P, H = 0.8 * W, ROWS = 8, CASE_H = H + 6.8 * P;
 const txt = (x, y, s, cls = 'circ-scope-text', anchor = 'start') => sv('text', { x, y, 'text-anchor': anchor, class: cls, 'data-no-i18n': 'true' }, s);
+const tip = (s) => sv('title', { 'data-no-i18n': 'true' }, t(s));
 const btn = (x, y, label, input, w = P * 0.8) => sv('g', { class: 'circ-temp-btn circ-scope-btn', 'data-input': input },
-  sv('rect', { x: x - w / 2, y: y - P * 0.5, width: w, height: P * 0.7, rx: 2 }), sv('text', { x, y: y + 1, 'text-anchor': 'middle', 'data-no-i18n': 'true' }, label));
+  sv('rect', { x: x - w / 2, y: y - P * 0.5, width: w, height: P * 0.7, rx: 2 }), sv('text', { x, y: y + 1, 'text-anchor': 'middle', 'data-no-i18n': 'true' }, label), tip(TIPS[input]));
+// (a group's legend, printed on the panel over its keys)
+const legend = (x, y, s) => sv('text', { x, y, 'text-anchor': 'middle', class: 'circ-scope-legend', 'data-no-i18n': 'true' }, t(s));
+// what each key does (its tip)
+const TIPS = {
+  'scope-t-down': 'Time base: less time a division (a faster sweep)', 'scope-t-up': 'Time base: more time a division (a slower sweep)',
+  'scope-v-down': 'Scale: fewer volts a division, both channels (taller traces)', 'scope-v-up': 'Scale: more volts a division, both channels (shorter traces)',
+  'scope-source': 'Trigger source: the channel whose edge starts the screen, CH1 or CH2',
+  'scope-edge': 'Trigger slope: its source\'s rising (↑) or falling (↓) edge',
+  'scope-l-down': 'Trigger level: 0.1 V lower', 'scope-l-up': 'Trigger level: 0.1 V higher',
+  'scope-mode': 'Trigger mode: AUTO sweeps without a trigger, NORMAL waits for one, SINGLE keeps the first (a click arms it again)',
+};
+const MODES = { auto: 'AUTO', normal: 'NORMAL', single: 'SINGLE' };
 
 /** A time said as the scope says it: 1 ms, 500 µs. */
 const sec = (s) => formatSi(s, 's');
@@ -27,10 +42,11 @@ export function drawScope(g, p, live) {
   g.append(sv('path', { d: `M${ox},${oy}V${bottom}M${ox + P},${oy}V${bottom}`, class: 'circ-an-lead' }),
     sv('path', { d: `M${ox},${oy - P * 0.4}v${-P * 0.6}`, class: 'circ-scope-ch1 circ-scope-lead' }), sv('path', { d: `M${ox + P},${oy - P * 0.4}v${-P * 0.6}`, class: 'circ-scope-ch2 circ-scope-lead' }),
     sv('rect', { x: x0, y: y0, width: W + P * 1.2, height: CASE_H, rx: 5, class: 'circ-scope-case' }),
-    txt(x0 + P * 0.6, y0 + P * 0.9, `${p.label || p.id}  CH1 CH2`, 'circ-scope-title'));
+    sv('text', { x: x0 + P * 0.6, y: y0 + P * 0.9, class: 'circ-scope-title', 'data-no-i18n': 'true' }, `${p.label || p.id}  `,
+      sv('tspan', { class: 'circ-scope-ch1' }, 'CH1'), ' ', sv('tspan', { class: 'circ-scope-ch2' }, 'CH2')));
   // its screen: its grid, its centre lines
   const scr = sv('g', { 'data-input': 'scope-screen' });
-  scr.append(sv('rect', { x: sx, y: sy, width: W, height: H, class: 'circ-scope-screen' }));
+  scr.append(sv('rect', { x: sx, y: sy, width: W, height: H, class: 'circ-scope-screen' }), tip('Cursors: a click on the screen sets A, then B: the time between them and each channel\'s volts at them'));
   for (let k = 1; k < DIVS; k++) scr.append(sv('path', { d: `M${sx + k * W / DIVS},${sy}v${H}`, class: `circ-scope-grid${k === DIVS / 2 ? ' mid' : ''}` }));
   for (let k = 1; k < ROWS; k++) scr.append(sv('path', { d: `M${sx},${sy + k * H / ROWS}h${W}`, class: `circ-scope-grid${k === ROWS / 2 ? ' mid' : ''}` }));
   g.append(scr);
@@ -52,26 +68,32 @@ export function drawScope(g, p, live) {
       if (d) g.append(sv('path', { d, class: `circ-scope-trace circ-scope-ch${k + 1}` }));
     });
     if (s.trig != null) g.append(sv('path', { d: `M${xOf(s.trig)},${sy}l-4,-6h8z`, class: `circ-scope-mark circ-scope-ch${st.source}` }));
-    if (s.waiting) g.append(sv('text', { x: sx + W / 2, y: sy + H / 2, 'text-anchor': 'middle', class: 'circ-scope-wait' }, 'Waiting for the trigger'));
+    if (s.waiting) g.append(sv('text', { x: sx + W / 2, y: sy + H / 2, 'text-anchor': 'middle', class: 'circ-scope-wait', 'data-no-i18n': 'true' }, t('Waiting for the trigger')));
     // the cursors, a line each, and what they read
-    (live.cursors ?? []).forEach((t, i) => g.append(sv('path', { d: `M${sx + t / (s.t1 - s.t0) * W},${sy}v${H}`, class: 'circ-scope-cursor' }), txt(sx + t / (s.t1 - s.t0) * W + 2, sy + H - 3, String.fromCharCode(65 + i), 'circ-scope-text')));
+    (live.cursors ?? []).forEach((u, i) => g.append(sv('path', { d: `M${sx + u / (s.t1 - s.t0) * W},${sy}v${H}`, class: 'circ-scope-cursor' }), txt(sx + u / (s.t1 - s.t0) * W + 2, sy + H - 3, String.fromCharCode(65 + i), 'circ-scope-text')));
   }
   g.append(sv('path', { d: `M${sx},${clip(yOf(st.level))}l-6,-4v8z`, class: `circ-scope-mark circ-scope-ch${st.source}` }));
-  // its settings: the time base and the scale, each between − and +; the trigger's source, edge, level, mode
-  const by = sy + H + P * 0.9;
-  g.append(btn(sx + P * 0.4, by, '−', 'scope-t-down'), txt(sx + P * 2.4, by + 1, `${sec(st.tdiv)}/div`, 'circ-scope-text', 'middle'), btn(sx + P * 4.4, by, '+', 'scope-t-up'),
+  // its front panel: HORIZONTAL (the time base) and VERTICAL (the scale), each between − and +; the trigger's source,
+  // slope, level and mode; each group's legend over it
+  const by = sy + H + P * 1.5, ly = by - P * 0.75;
+  g.append(legend(sx + P * 2.4, ly, 'HORIZONTAL'), legend(sx + P * 7.5, ly, 'VERTICAL'),
+    btn(sx + P * 0.4, by, '−', 'scope-t-down'), txt(sx + P * 2.4, by + 1, `${sec(st.tdiv)}/div`, 'circ-scope-text', 'middle'), btn(sx + P * 4.4, by, '+', 'scope-t-up'),
     btn(sx + P * 5.6, by, '−', 'scope-v-down'), txt(sx + P * 7.5, by + 1, `${formatSi(st.vdiv, 'V')}/div`, 'circ-scope-text', 'middle'), btn(sx + P * 9.4, by, '+', 'scope-v-up'));
-  const ty = by + P * 1;
-  g.append(btn(sx + P * 1.1, ty, `CH${st.source}`, 'scope-source', P * 2), btn(sx + P * 2.7, ty, st.edge === 'fall' ? '↓' : '↑', 'scope-edge'),
-    btn(sx + P * 4.2, ty, '−', 'scope-l-down'), txt(sx + P * 5.8, ty + 1, formatSi(st.level, 'V'), 'circ-scope-text', 'middle'), btn(sx + P * 7.4, ty, '+', 'scope-l-up'),
-    btn(sx + P * 9.6, ty, st.mode.toUpperCase(), 'scope-mode', P * 2.6));
-  // its readouts: the cursors', each channel's measurements
-  const lines = [];
+  const ty = by + P * 1.65, tly = ty - P * 0.75;
+  g.append(legend(sx + P * 1.1, tly, 'TRIG SOURCE'), legend(sx + P * 3.3, tly, 'SLOPE'), legend(sx + P * 5.95, tly, 'TRIG LEVEL'), legend(sx + P * 9.6, tly, 'TRIG MODE'),
+    btn(sx + P * 1.1, ty, `CH${st.source}`, 'scope-source', P * 2), btn(sx + P * 3.3, ty, st.edge === 'fall' ? '↓' : '↑', 'scope-edge'),
+    btn(sx + P * 4.5, ty, '−', 'scope-l-down'), txt(sx + P * 5.95, ty + 1, formatSi(st.level, 'V'), 'circ-scope-text', 'middle'), btn(sx + P * 7.4, ty, '+', 'scope-l-up'),
+    btn(sx + P * 9.6, ty, t(MODES[st.mode]), 'scope-mode', P * 2.6));
+  // its readouts: the cursors' on the screen (its top left), each channel's measurements under the panel
   const cur = live?.cursors ?? [];
   if (s && cur.length === 2) {
-    const dt = Math.abs(cur[1] - cur[0]), at = (k, t) => { const c = s.ch[k]; let v = NaN; for (let i = 0; i < c.t.length && c.t[i] <= s.t0 + t; i++) v = c.v[i]; return v; };
-    lines.push(`Δt ${sec(dt)} 1/Δt ${dt ? formatSi(1 / dt, 'Hz') : '–'}`, `A→B ${[0, 1].filter((k) => s.ch[k].on).map((k) => `CH${k + 1} ${formatSi(at(k, cur[0]), 'V')} → ${formatSi(at(k, cur[1]), 'V')}`).join(' ')}`);
+    const dt = Math.abs(cur[1] - cur[0]), at = (k, u) => { const c = s.ch[k]; let v = NaN; for (let i = 0; i < c.t.length && c.t[i] <= s.t0 + u; i++) v = c.v[i]; return v; };
+    [`Δt ${sec(dt)} 1/Δt ${dt ? formatSi(1 / dt, 'Hz') : '–'}`, `A→B ${[0, 1].filter((k) => s.ch[k].on).map((k) => `CH${k + 1} ${formatSi(at(k, cur[0]), 'V')} → ${formatSi(at(k, cur[1]), 'V')}`).join(' ')}`]
+      .forEach((l, i) => g.append(txt(sx + 4, sy + P * (0.55 + 0.5 * i), l, 'circ-scope-cur')));
   }
-  if (s) s.m.forEach((m, k) => { if (m && s.ch[k].on) { const x = measureText(m); lines.push(`CH${k + 1} f ${x.frequency} T ${x.period} D ${x.duty} Vpp ${x.vpp} Vavg ${x.mean}`); } });
-  lines.forEach((l, i) => g.append(txt(x0 + P * 0.6, ty + P * (1.05 + 0.6 * i), l, `circ-scope-meas${l.startsWith('CH2') ? ' circ-scope-ch2' : l.startsWith('CH1') ? ' circ-scope-ch1' : ''}`)));
+  [0, 1].forEach((k) => {
+    const m = s?.m[k] && s.ch[k].on ? measureText(s.m[k]) : null, y = ty + P * (1.05 + 0.6 * k);
+    g.append(m ? txt(x0 + P * 0.6, y, `CH${k + 1} f ${m.frequency} T ${m.period} D ${m.duty} Vpp ${m.vpp} Vavg ${m.mean}`, `circ-scope-meas circ-scope-ch${k + 1}`)
+      : txt(x0 + P * 0.6, y, `CH${k + 1} f – T – D – Vpp – Vavg –`, `circ-scope-unmeasured circ-scope-ch${k + 1}`));
+  });
 }

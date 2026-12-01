@@ -10,6 +10,7 @@ import { drawScope } from './circuit-draw-scope.js';
 import { scopeSettings } from '/core/circuit-scope.js';
 import { waveTrace, triggerTime, measure, turnKnob, DIVS } from '/core/scope.js';
 import { intervalWhileSeen } from './when-hidden.js';
+import { onLanguageChange } from './i18n.js';
 
 const P = 20, X = 6, Y = 18;   // (the scope drawn as a part at (X, Y): its case from (0, 8) to (264, 360) pixels)
 const IO_VOLTS = 3.3;
@@ -87,6 +88,8 @@ export function mountEmuScope({ design, sim, side, compiled, note = () => {} }) 
   // (its timer redraws only once the simulation has moved on: paused, powered off or settled, nothing drawn, no frame, #5706)
   let drawnAt = null;
   const tick = intervalWhileSeen(box, 100, () => { if (!box.isConnected) { tick.stop(); return; } if (sim.now !== drawnAt) draw(); });
+  // (its legends and tips in the language chosen, even while the emulator is paused, #6803)
+  const offLang = onLanguageChange(() => { if (box.isConnected) draw(); else offLang(); });
   draw();
-  return { draw, stop: () => tick.stop() };
+  return { draw, stop: () => { tick.stop(); offLang(); } };
 }

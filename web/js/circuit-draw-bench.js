@@ -1,11 +1,13 @@
 // The circuit editor's drawing of the bench's instruments and Pmods of #5384 (core/circuit-analog-devices.js,
 // core/circuit-pmod.js): a function generator (its case over its OUT and COM terminals, its wave, its frequency and
-// levels, its duty cycle between a − and a +: a click while trying it, data-input sense-down / sense-up) and the Pmod DA2
+// levels, its duty cycle between a − and a +, its DUTY legend over them and each key's tip, #6803: a click while trying
+// it, data-input sense-down / sense-up) and the Pmod DA2
 // and AD1 (a Digilent board, its J1 and J2, its chips; while trying it, each DAC's code and volts, each ADC's last code).
 // Its look: web/css/circuit-editor.css.
 import { sv } from './dom.js';
 import { formatSi } from '/core/circuit-analog-parts.js';
 import { generatorOf } from '/core/circuit-analog-devices.js';
+import { t } from './i18n.js';
 
 const P = 20;
 const txt = (x, y, s, cls = 'circ-bench-text', anchor = 'middle') => sv('text', { x, y, 'text-anchor': anchor, class: cls, 'data-no-i18n': 'true' }, s);
@@ -24,9 +26,11 @@ export function drawBench(g, p, box, live) {
       txt(ox - 0.4 * P, oy - 2.4 * P, `${formatSi(s.hz, 'Hz')}  ${formatSi(s.vlow, 'V')}…${formatSi(s.vhigh, 'V')}`, 'circ-bench-text', 'start'),
       txt(ox + 0.5 * P, oy - 3.7 * P, p.id, 'circ-label'));
     if (s.wave === 'square') {
-      const btn = (dx, label, input) => sv('g', { class: 'circ-temp-btn circ-bench-btn', 'data-input': input, 'data-lever': 0 },
-        sv('rect', { x: ox + dx - P * 0.35, y: oy - P * 1.75, width: P * 0.7, height: P * 0.6, rx: 2 }), sv('text', { x: ox + dx, y: oy - P * 1.3, 'text-anchor': 'middle', 'data-no-i18n': 'true' }, label));
-      g.append(btn(-2.8 * P, '−', 'sense-down'), txt(ox - 1.6 * P, oy - 1.3 * P, `D ${duty} %`, 'circ-an-val'), btn(-0.4 * P, '+', 'sense-up'));
+      const btn = (dx, label, input, tip) => sv('g', { class: 'circ-temp-btn circ-bench-btn', 'data-input': input, 'data-lever': 0 },
+        sv('rect', { x: ox + dx - P * 0.35, y: oy - P * 1.75, width: P * 0.7, height: P * 0.6, rx: 2 }), sv('text', { x: ox + dx, y: oy - P * 1.3, 'text-anchor': 'middle', 'data-no-i18n': 'true' }, label),
+        sv('title', { 'data-no-i18n': 'true' }, t(tip)));
+      g.append(txt(ox - 1.6 * P, oy - 1.85 * P, t('DUTY'), 'circ-bench-legend'), btn(-2.8 * P, '−', 'sense-down', 'Duty cycle: 5 % less (a click while trying it)'),
+        txt(ox - 1.6 * P, oy - 1.3 * P, `D ${duty} %`, 'circ-an-val'), btn(-0.4 * P, '+', 'sense-up', 'Duty cycle: 5 % more (a click while trying it)'));
     }
     return true;
   }
