@@ -40,7 +40,12 @@ uiTest('#5915 the bench\'s Save (a node\'s firmware) over a bench changed meanwh
   assert.equal(await page.eval(() => window.Silinx.active.dirty), true, 'still to save');
   // saved again: the user's own
   await page.eval(() => window.SilinxApp.saveAll());
-  await page.waitFor(() => !window.Silinx.active.dirty, [], { what: 'saved again' });
+  // (the file watcher may ask meanwhile, the bench changed on disk while the editor has changes of its own, its save held
+  // while it asks: the editor's kept, written; or the save above written)
+  await page.waitFor(() => {
+    [...document.querySelectorAll('.disk-change-dlg button')].find((b) => /Keep the Editor/.test(b.textContent))?.click();
+    return !window.Silinx.active.dirty;
+  }, [], { what: 'saved again' });
   assert.equal(firmware(fs.readFileSync(file, 'utf8')), 'uno/mine2.hex');
   // (its one refusal; the System's check says each firmware not made yet, as it does on any save)
   assert.deepEqual((await errors(page)).filter((l) => !/no firmware uno\/mine\d\.hex in the project$/.test(l)).length, 1);
