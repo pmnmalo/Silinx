@@ -471,15 +471,19 @@ export function setDirty(doc, dirty, { user } = {}) {
 }
 export async function flushDoc(doc, opts) {
   clearTimeout(doc._autosave);
-  // one save at a time per document: two at once could reach the server in the wrong order
-  while (doc._saving) await doc._saving.catch(() => {});
+  // one save at a time per document: two at once could reach the server in the wrong order (its whole flush awaited, its
+  // work after the save too: its save's promise, already resolved, awaited again and again starved the page, #6686)
+  while (doc._flush) await doc._flush;
   if (!doc.dirty || !doc.save) return true;
   // never write a document into another project (e.g. a retry after the project was switched)
   if (doc.project && S.project?.name !== doc.project) return false;
   const edits = doc._edits;
+  let flushed;
+  doc._flush = new Promise((r) => { flushed = r; });
   try {
     doc._saving = history.unrecorded(() => doc.save(opts));
-    await doc._saving;
+    // (a save refused, said already: nothing written, nothing after it, #6686: a bench changed meanwhile, its If-Match)
+    if ((await doc._saving)?.refused) return true;
     if (doc._saveFailed) { doc._saveFailed = false; uiLog(`${doc.path || doc.title} saved.`, 'ok'); }
     // edited while it was being saved (the save marked it clean): those edits are saved next
     if (doc._edits !== edits) setDirty(doc, true);
@@ -502,7 +506,7 @@ export async function flushDoc(doc, opts) {
     clearTimeout(doc._autosave);
     doc._autosave = setTimeout(() => flushDoc(doc, opts), 3000);
     return false;
-  } finally { doc._saving = null; }
+  } finally { doc._saving = null; doc._flush = null; flushed(); }
   return true;
 }
 

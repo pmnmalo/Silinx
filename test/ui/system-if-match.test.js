@@ -22,6 +22,8 @@ uiTest('#5915 the bench\'s Save (a node\'s firmware) over a bench changed meanwh
   await makeProject(env, { name: 'SysTag', template: 'uart-avr' });
   const file = path.join(env.server.workspace, 'SysTag', F);
   await page.openProject('SysTag');
+  // (opened to its end, its Design Summary in front, before the bench is: else it comes in front of the bench later)
+  await page.waitFor(() => !!window.SilinxApp.findDoc('summary'), [], { what: 'the project opened' });
   await page.eval((f) => import('/js/drawings.js').then((m) => m.openCircuit(f)), F);
   await page.waitFor((f) => window.Silinx.active?.id === `circ:${f}` && !!window.Silinx.active.circuitEditor, [F], { what: 'the bench in the Circuit editor' });
   const rename = (n) => page.eval((x) => { const d = window.Silinx.active, m = d.circuitEditor.getModel(); m.parts.find((q) => q.label === 'uno').firmware = `uno/${x}.hex`; d.circuitEditor.setModel(m); window.SilinxApp.setDirty(d, true); return window.SilinxApp.saveAll(); }, n);
@@ -51,4 +53,27 @@ uiTest('#5915 the bench\'s Save (a node\'s firmware) over a bench changed meanwh
   } finally {
     await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en'));
   }
+});
+
+// #6686: two saves of one document at once (Save All twice, an autosave and a Save All): the second waits for the first's
+// whole flush, its work after the save too, and both finish (an already-resolved save's promise awaited again and again
+// starved the page: a fetch of the first's never answered, the page hung)
+uiTest('#6686 two Save Alls of a changed bench at once: both finish, the bench written', E, async (page) => {
+  await makeProject(env, { name: 'TwoSaves', template: 'uart-avr' });
+  const file = path.join(env.server.workspace, 'TwoSaves', F);
+  await page.openProject('TwoSaves');
+  await page.waitFor(() => !!window.SilinxApp.findDoc('summary'), [], { what: 'the project opened' });
+  await page.eval((f) => import('/js/drawings.js').then((m) => m.openCircuit(f)), F);
+  await page.waitFor((f) => window.Silinx.active?.id === `circ:${f}` && !!window.Silinx.active.circuitEditor, [F], { what: 'the bench in the Circuit editor' });
+  const both = await page.eval(() => {
+    const d = window.Silinx.active, m = d.circuitEditor.getModel();
+    m.parts.find((q) => q.label === 'uno').firmware = 'uno/both.hex';
+    d.circuitEditor.setModel(m);
+    window.SilinxApp.setDirty(d, true);
+    return Promise.all([window.SilinxApp.saveAll(), window.SilinxApp.saveAll()]);
+  });
+  assert.deepEqual(both, [true, true]);
+  assert.equal(await page.eval(() => window.Silinx.active.dirty), false);
+  assert.equal(firmware(fs.readFileSync(file, 'utf8')), 'uno/both.hex');
+  assert.deepEqual(await errors(page), []);
 });
