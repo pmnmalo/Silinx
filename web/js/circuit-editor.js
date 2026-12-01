@@ -63,7 +63,7 @@ export function mountCircuitEditor(container, opts = {}) {
   // the toolbar's options (Keep connections, Show inside) and its ⋮ menu (Wires, Wire crossings): circuit-options.js
   const { keepBox, insideBox, more, keep, inside, hops, sync, style: wireStyle, setStyle: setWireStyle, setOwn: ownWireStyle } = mountCircuitOptions({ M: () => M, readOnly, applyEdit: (...a) => applyEdit(...a), render: () => render(), kicadExport: opts.kicadExport || null });
   const { tools, delBtn, rotBtn, simBtn, compBtn, zoomLbl, info, toolbar } = mountCircuitToolbar({ keepBox, insideBox, more,
-    root, btn, sep, setTool, deleteSelection, rotateSelection, check: () => opts.onCheck?.(checkCircuit(M, undefined, opts.hdl?.() ?? {})),
+    root, btn, sep, setTool, deleteSelection, rotateSelection, check: () => opts.onCheck?.(checkCircuit(M, undefined, { ...opts.hdl?.(), path: opts.bench?.()?.path ?? null })),
     toggleSim, toggleComponents: () => toggleComponents(), zoomBtn, fit: () => fit(),
   });
   // the Try it bar (#4067, as the schematic's): above the canvas while trying it, its Reset (from time 0) and Stop (Esc);
@@ -122,7 +122,7 @@ export function mountCircuitEditor(container, opts = {}) {
     if (tryIt.sim()) startSim();
     render();
   }
-  const problems = () => opts.onProblems?.(checkCircuit(M, undefined, opts.hdl?.() ?? {}));
+  const problems = () => opts.onProblems?.(checkCircuit(M, undefined, { ...opts.hdl?.(), path: opts.bench?.()?.path ?? null }));   // (its path's, #6809)
   const restore = (i) => { hi = i; M = normalizeCircuit(JSON.parse(hist[hi])); if (sel && !itemOf(sel.id)) sel = null; opts.onChange?.(clone(M)); problems(); if (tryIt.sim()) startSim(); render(); };
   const undo = () => { if (trying()) return; if (shared) shared.undo(); else if (hi > 0) restore(hi - 1); };
   const redo = () => { if (trying()) return; if (shared) shared.redo(); else if (hi < hist.length - 1) restore(hi + 1); };
@@ -140,7 +140,7 @@ export function mountCircuitEditor(container, opts = {}) {
   function deleteSelection() { if (!sel || readOnly || trying()) return; const id = sel.id; sel = null; applyEdit(deleteItem(M, id)); }
   // (any part, a breadboard with the parts on it, #4065; its wires' ends with it while Keep connections, #4059)
   function rotateSelection() { if (sel?.kind === 'part' && !readOnly && !trying()) applyEdit(rotatePart(M, sel.id, 1, { keep: keep() })); }
-  const clip = mountCircuitClip({ M: () => M, sel: () => sel, setSel: (s) => { sel = s; }, readOnly, applyEdit });
+  const clip = mountCircuitClip({ M: () => M, sel: () => sel, setSel: (s) => { sel = s; }, readOnly, applyEdit, refusal: (type) => opts.partRefusal?.(type, M) ?? null });
 
   // ---------------------------------------------------------------- the live simulation (web/js/circuit-try.js)
   const tryIt = mountCircuitTry({ M: () => M, opts, root, status, render: (...a) => render(...a), destroyed: () => destroyed });

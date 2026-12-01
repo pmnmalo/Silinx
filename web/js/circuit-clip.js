@@ -6,7 +6,7 @@ import { copyParts, pasteParts, deleteItem } from '/core/circuit-edit.js';
 import { writeClip, readClip, hasClip, pasteFromKey } from './clipboard.js';
 
 /** { copy(cut), paste(clip), pasteKey(), has() } of mountCircuitEditor (M(), sel(): its current values; setSel(s)). */
-export function mountCircuitClip({ M, sel, setSel, readOnly, applyEdit }) {
+export function mountCircuitClip({ M, sel, setSel, readOnly, applyEdit, refusal = () => null }) {
   let pasteN = 0, pasteText = null;
   function copy(cut = false) {
     const s = sel();
@@ -27,6 +27,9 @@ export function mountCircuitClip({ M, sel, setSel, readOnly, applyEdit }) {
     if (readOnly) return;
     clip ??= await readClip('circuit');
     if (!Array.isArray(clip?.parts) || !clip.parts.length) return;
+    // (a board, a shield or an instrument where this circuit holds none, #6809: refused as the Parts panel's)
+    const why = clip.parts.map((p) => refusal(p.type)).find(Boolean);
+    if (why) { applyEdit({ error: why }, null); return; }
     const t = JSON.stringify(clip);
     if (t !== pasteText) { pasteText = t; pasteN = clip.from === M().name ? 0 : -1; }
     const d = 2 * ++pasteN;

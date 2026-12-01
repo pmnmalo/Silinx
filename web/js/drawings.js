@@ -444,7 +444,7 @@ export async function openCircuit(path) {
         hdl: circuitModules,   // (a KiCad part modelled by a module of the project, #4283, #4284)
         // (a System's bench: its cables; a board placed on it, its node written in the System, #6328)
         // (the boards, shields and instruments its project's mode allows, #6590: core/mode-parts.js)
-        partRefusal: (type, m) => partModeRefusal(modeOf(S.project), type, m),
+        partRefusal: (type, m) => partModeRefusal(modeOf(S.project), type, m, path),   // (the bench's alone holds a board, #6809)
         // (a System project's bench: drawn as its components at first, #6590)
         componentView: modeOf(S.project) === 'system' && shownSystem()?.file === path,
         bench: () => ({ path, system: shownSystem()?.system ?? null, texts: designState.viewTexts, own: ownBench(),   // (its nodes renamed, #6683)

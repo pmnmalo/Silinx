@@ -12,7 +12,7 @@ const KINDS = [
   // (with the project's modules: its KiCad parts modelled by one checked against it, #4283)
   // a register map's (#5288): its names, addresses, widths, accesses, resets
   { re: /\.regs\.json$/i, what: 'Check Register Map', check: async m => { const R = await import('../core/regmap.js'); return R.checkRegmap(R.normalizeRegmap(m)); } },
-  { re: /\.circ\.json$/i, what: 'Check Circuit', check: async (m, ctx) => (await import('../core/circuit-check.js')).checkCircuit((await import('../core/circuit.js')).normalizeCircuit(m), undefined, { modules: ctx.modules ?? null, runner: ctx.runner ?? null }) },
+  { re: /\.circ\.json$/i, what: 'Check Circuit', check: async (m, ctx) => (await import('../core/circuit-check.js')).checkCircuit((await import('../core/circuit.js')).normalizeCircuit(m), undefined, { modules: ctx.modules ?? null, runner: ctx.runner ?? null, path: ctx.path ?? null }) },
 ];
 // the item a message is about (the editor selects it when the message is clicked)
 const itemOf = d => d.ref?.id ?? d.nodeId ?? d.state ?? d.transition ?? null;
@@ -23,7 +23,7 @@ const itemOf = d => d.ref?.id ?? d.nodeId ?? d.state ?? d.transition ?? null;
 export async function checkDrawing(file, m, ctx = {}) {
   const kind = KINDS.find(k => k.re.test(file));
   if (!kind) return null;
-  const diags = (await kind.check(m, ctx)).filter(d => d.severity === 'error' || d.severity === 'warning');
+  const diags = (await kind.check(m, { ...ctx, path: file })).filter(d => d.severity === 'error' || d.severity === 'warning');
   const errors = diags.filter(d => d.severity === 'error'), warnings = diags.filter(d => d.severity === 'warning');
   const base = file.split('/').pop();
   const lines = [...diags.map(d => `${d.severity === 'error' ? 'ERROR' : 'WARNING'}: ${d.message}`),

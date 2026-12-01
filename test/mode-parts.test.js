@@ -9,7 +9,9 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { scratchEnv } from './server-helpers.js';
 import { setBuildChannel } from '../core/build-channel.js';
-import { partModeRefusal, downRefusal } from '../core/mode-parts.js';
+import { partModeRefusal, downRefusal, benchOnlyWarnings } from '../core/mode-parts.js';
+import { checkCircuit } from '../core/circuit-check.js';
+import { normalizeCircuit } from '../core/circuit.js';
 
 let tmp;
 before(async () => { tmp = await scratchEnv('silinx-mode-parts-'); setBuildChannel('dev'); });
@@ -56,4 +58,45 @@ test('#6590 the MCP\'s edit_circuit in a Circuit project: a board refused with t
   assert.deepEqual(JSON.parse(fs.readFileSync(path.join(P.projectDir('cm'), 'src/c.circ.json'), 'utf8')).parts, []);
   const yes = await call('edit_circuit', { project: 'cm', path: 'src/c.circ.json', operations: [{ op: 'add', type: 'led', at: [0, 0] }] });
   assert.equal(yes.error, false, yes.text);
+});
+
+// #6809: in any mode, a board, a shield or an instrument on the project's bench alone, never in another circuit (an FPGA
+// design's module: breadboard-fpga's src/breadboard.circ.json)
+const ONLY = (title, base) => `${title}: only the project's bench (bench/bench.circ.json) holds boards, shields and instruments, not another circuit (${base})`;
+test('#6809 a board, a shield or an instrument on the bench alone: refused in another circuit in every mode; the Check\'s warning of one there', () => {
+  for (const mode of ['board', 'system']) {
+    assert.equal(partModeRefusal(mode, 'arduino-uno', { parts: [] }, 'src/breadboard.circ.json'), ONLY('Arduino Uno', 'breadboard.circ.json'), mode);
+    assert.equal(partModeRefusal(mode, 'mfs', { parts: [UNO] }, 'src/breadboard.circ.json'), ONLY('Multi-function Shield', 'breadboard.circ.json'), mode);
+    assert.equal(partModeRefusal(mode, 'arduino-uno', { parts: [] }, 'bench/bench.circ.json'), null, `${mode}: its bench`);
+    for (const t of ['led', '7400', 'breadboard-half']) assert.equal(partModeRefusal(mode, t, { parts: [] }, 'src/breadboard.circ.json'), null, t);
+  }
+  assert.equal(partModeRefusal('system', 'terminal', { parts: [] }, 'src/a.circ.json'), ONLY('Terminal', 'a.circ.json'));
+  assert.equal(partModeRefusal('system', 'terminal', { parts: [] }), null, 'its path not known: its mode\'s rule alone');
+  // (one there already: kept, the Check's warning; none on the bench, none with its path not known)
+  const m = normalizeCircuit({ format: 'silinx-circuit', version: 1, name: 'leds', parts: [UNO, { id: 'L1', type: 'led', x: 9, y: 0 }], wires: [] });
+  const warn = ONLY('A1 (Arduino Uno)', 'leds.circ.json');
+  assert.deepEqual(benchOnlyWarnings(m, 'src/leds.circ.json'), [{ severity: 'warning', message: warn, ref: { kind: 'part', id: 'A1' } }]);
+  assert.deepEqual([benchOnlyWarnings(m, 'bench/bench.circ.json'), benchOnlyWarnings(m, null)], [[], []]);
+  assert.ok(checkCircuit(m, undefined, { path: 'src/leds.circ.json' }).some((d) => d.message === warn));
+  assert.ok(!checkCircuit(m, undefined, { path: 'bench/bench.circ.json' }).some((d) => /only the project's bench/.test(d.message)));
+});
+
+test('#6809 the MCP: edit_circuit refuses a board added or copied in an FPGA design\'s circuit, nothing written; check_drawing warns of one there; circuit_parts says it', async () => {
+  await P.createProject({ name: 'bbo', template: 'breadboard-fpga' });
+  const file = path.join(P.projectDir('bbo'), 'src', 'breadboard.circ.json'), before = fs.readFileSync(file, 'utf8');
+  const add = await call('edit_circuit', { project: 'bbo', path: 'src/breadboard.circ.json', operations: [{ op: 'add', type: 'led', at: [60, 60] }, { op: 'add', type: 'arduino-uno', at: [80, 80] }] });
+  assert.equal(add.error, true);
+  assert.equal(add.text.split('\n')[0], `edit_circuit: operation 1 (add): ${ONLY('Arduino Uno', 'breadboard.circ.json')} (nothing written)`);
+  assert.equal(fs.readFileSync(file, 'utf8'), before);
+  // (a board there anyway, a file written as it is: its Check's warning; a copy of it refused)
+  const m = JSON.parse(before);
+  m.parts.push({ id: 'A9', type: 'arduino-uno', x: 200, y: 200 });
+  fs.writeFileSync(file, JSON.stringify(m, null, 2));
+  const c = await call('check_drawing', { project: 'bbo', file: 'src/breadboard.circ.json' });
+  assert.ok(c.text.split('\n').includes(`WARNING: ${ONLY('A9 (Arduino Uno)', 'breadboard.circ.json')}`), c.text);
+  const copy = await call('edit_circuit', { project: 'bbo', path: 'src/breadboard.circ.json', operations: [{ op: 'copy', id: 'A9' }] });
+  assert.equal(copy.text.split('\n')[0], `edit_circuit: operation 0 (copy): ${ONLY('Arduino Uno', 'breadboard.circ.json')} (nothing written)`);
+  const parts = await call('circuit_parts', { type: 'arduino-uno' });
+  assert.ok(parts.text.split('\n').includes('Placed on a project\'s bench (bench/bench.circ.json) alone, never in a circuit inside a device'), parts.text);
+  assert.ok(!(await call('circuit_parts', { type: 'led' })).text.includes('Placed on a project\'s bench'));
 });
