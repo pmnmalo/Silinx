@@ -65,12 +65,12 @@ for (const [example, ns] of [['uart-avr', 30e6], ['spi-avr', 30e6], ['uart-fpga-
     const name = example.replace(/-/g, '_');
     await ok('new_project_from_example', { name, example });
     const sysFile = withDocument(name, example);
-    const info0 = await ok('project_info', { project: name }), check0 = await ok('check_system', { project: name, file: sysFile });
+    const info0 = await ok('project_info', { project: name }), check0 = await ok('check_drawing', { project: name, file: sysFile });
     const run0 = await ok('simulate', { project: name, time_ns: ns });
     benchOnly(name);
     const info = await ok('project_info', { project: name });
     assert.deepEqual(nodesOf(info.data), nodesOf(info0.data));
-    const check = await ok('check_system', { project: name, file: BENCH_PATH });
+    const check = await ok('check_drawing', { project: name, file: BENCH_PATH });
     assert.deepEqual([wiresOf(check.data), check.data.errors, check.data.warnings], [wiresOf(check0.data), check0.data.errors, check0.data.warnings]);
     const run = await ok('simulate', { project: name, time_ns: ns });
     assert.deepEqual([trafficOf(run.data), run.data.errors, run.data.warnings], [trafficOf(run0.data), run0.data.errors, run0.data.warnings]);
@@ -89,7 +89,7 @@ test('#6433 a bench-only project\'s node settings set by edit_circuit on its par
   const bench = JSON.parse(fs.readFileSync(path.join(P.projectDir('set_node'), BENCH_PATH), 'utf8'));
   assert.equal(bench.parts.find((p) => p.label === 'uno').firmware, 'uno/other.hex');
   assert.equal((await ok('project_info', { project: 'set_node' })).data.nodes.find((n) => n.id === 'uno').files.includes('uno/other.hex'), true);   // (its firmware among its files, as a document's node's)
-  const c = await ok('check_system', { project: 'set_node', file: BENCH_PATH });
+  const c = await ok('check_drawing', { project: 'set_node', file: BENCH_PATH });
   assert.ok(c.data.errors.some((e) => /other\.hex/.test(e.message)), JSON.stringify(c.data.errors));
   // (refused as the System's check says it, nothing written)
   const no = await call('edit_circuit', { project: 'set_node', path: BENCH_PATH, operations: [{ op: 'set', id: 'M1', firmware: 'fpga/x.hex' }] });
@@ -103,17 +103,17 @@ test('#6433 a bench-only project\'s node settings set by edit_circuit on its par
 test('#6433 an FPGA board\'s interfaces on its pins: uart-avr\'s UART on JA2 and JA3, its ports found by its constraints; the same check and run', { timeout: 300000 }, async () => {
   await ok('new_project_from_example', { name: 'ua_pins', example: 'uart-avr' });
   const sysFile = withDocument('ua_pins', 'uart-avr');
-  const check0 = await ok('check_system', { project: 'ua_pins', file: sysFile }), run0 = await ok('simulate', { project: 'ua_pins', time_ns: 30e6 });
+  const check0 = await ok('check_drawing', { project: 'ua_pins', file: sysFile }), run0 = await ok('simulate', { project: 'ua_pins', time_ns: 30e6 });
   benchOnly('ua_pins');
   const r = await ok('edit_circuit', { project: 'ua_pins', path: BENCH_PATH, operations: [{ op: 'set', id: 'F1', interfaces: [{ name: 'uart', kind: 'uart', tx: 'JA2', rx: 'JA3', baud: 9600, frame: '8N1' }] }] });
   assert.match(r.text, /^F1 \(node fpga\): interfaces /m);
-  const check = await ok('check_system', { project: 'ua_pins', file: BENCH_PATH });
+  const check = await ok('check_drawing', { project: 'ua_pins', file: BENCH_PATH });
   assert.deepEqual([wiresOf(check.data), check.data.errors, check.data.warnings], [wiresOf(check0.data), check0.data.errors, check0.data.warnings]);
   const run = await ok('simulate', { project: 'ua_pins', time_ns: 30e6 });
   assert.deepEqual([trafficOf(run.data), run.data.errors, run.data.warnings], [trafficOf(run0.data), run0.data.errors, run0.data.warnings]);
   // (a signal on a pin no port is on: said, as a warning)
   await ok('edit_circuit', { project: 'ua_pins', path: BENCH_PATH, operations: [{ op: 'set', id: 'F1', interfaces: [{ name: 'uart', kind: 'uart', tx: 'JB1', rx: 'JA3' }] }] });
-  const c2 = await ok('check_system', { project: 'ua_pins', file: BENCH_PATH });
+  const c2 = await ok('check_drawing', { project: 'ua_pins', file: BENCH_PATH });
   assert.ok(c2.data.warnings.some((w) => w.message === 'fpga: its uart\'s tx on JB1 (C6): no port of its module is there (its constraints file)'), JSON.stringify(c2.data.warnings));
 });
 

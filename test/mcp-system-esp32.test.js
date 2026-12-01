@@ -36,7 +36,7 @@ test('#5495 edit_system adds an ESP32 linked to a terminal; check_system describ
     { action: 'add_link', fields: { id: 'usb', a: 'esp.UART2', b: 'pc.serial' } },
   ] });
   assert.deepEqual(e.text.split('\n'), ['add_node esp', 'change_node esp', 'add_node pc', 'add_link usb', `Process "Check Bench" of ${SYS} completed successfully.`]);
-  const c = await ok('check_system', { project: 'p', file: SYS });
+  const c = await ok('check_drawing', { project: 'p', file: SYS });
   assert.deepEqual(c.text.split('\n'), ['System esp_echo: 2 nodes, 1 link', 'node esp: ESP32 DevKitC, program esp/main.py, in MicroPython', '  UART2: UART 9600 baud 8N1, TX GPIO17, RX GPIO16',
     'node pc: Serial terminal', '  serial: UART 9600 baud 8N1', 'link usb: UART esp.UART2 ↔ pc.serial',
     'usb TX: esp GPIO17 → pc serial.rx', 'usb TX: pc serial.tx → esp GPIO16', `Process "Check Bench" of ${SYS} completed successfully.`]);
@@ -62,7 +62,7 @@ test('#5495 edit_system gives the ESP32 its buses, each its board\'s next one (S
     { action: 'add_interface', node: 'esp', fields: { kind: 'spi' } }, { action: 'add_interface', node: 'esp', fields: { kind: 'spi', hz: 1e6 } },
     { action: 'add_interface', node: 'esp', fields: { kind: 'i2c' } }] });
   assert.deepEqual(e.text.split('\n').slice(0, 3), ['add_interface esp.SPI1', 'add_interface esp.SPI2', 'add_interface esp.I2C0']);
-  const c = await ok('check_system', { project: 'p', file: SYS });
+  const c = await ok('check_drawing', { project: 'p', file: SYS });
   assert.deepEqual(c.text.split('\n').slice(1, 6), ['node esp: ESP32 DevKitC, program (none), in MicroPython', '  UART2: UART 9600 baud 8N1, TX GPIO17, RX GPIO16',
     '  SPI1: SPI 125000 Hz mode 0, SCK GPIO14, MOSI GPIO13, MISO GPIO12, SS GPIO15', '  SPI2: SPI 1000000 Hz mode 0, SCK GPIO18, MOSI GPIO23, MISO GPIO19, SS GPIO5', '  I2C0: I²C 100000 Hz, SCL GPIO18, SDA GPIO19']);
   const no = await call('edit_system', { project: 'p', file: SYS, edits: [{ action: 'add_interface', node: 'esp', fields: { kind: 'spi' } }] });

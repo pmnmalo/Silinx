@@ -154,7 +154,7 @@ test('#5581 the Implement tree\'s, by the MCP: each node\'s plan state (its mark
   await P.createProject({ name: 'pic', template: 'uart-fpga-pic24' });
   // (its PIC24's .hex given: no .asm to assemble, #5932, the programming this test is about)
   await P.deleteFile('pic', 'pic/lcd_uart.asm');
-  const sys = await TOOLS.find(t => t.name === 'check_system').run({ project: 'pic', file: 'bench/bench.circ.json' });
+  const sys = await TOOLS.find(t => t.name === 'check_drawing').run({ project: 'pic', file: 'bench/bench.circ.json' });
   assert.deepEqual(sys.data.plan.nodes.map(e => [e.id, e.state]), [['fpga', 'not built'], ['pic', 'given']]);
   boards([ADEPT], []);
   const r = await TOOLS.find(t => t.name === 'program_board').run({ project: 'pic', node: 'pic' });

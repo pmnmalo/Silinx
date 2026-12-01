@@ -90,6 +90,38 @@ async function readSystemFile(name, file) {
   return { text, system: r.system, file };
 }
 
+/** A System's bench (or a System document of before, migrated onto its bench) checked as Check Bench checks it (#6590:
+ *  check_drawing on a System project's bench, check_system its deprecated alias): described, its wires, its check's
+ *  lines; its build plan, its nodes' connected boards (`boards`). The tool's result. */
+export async function checkBench(name, file, { boards = false } = {}) {
+  const { text, system: doc, file: at } = await readSystemFile(name, file);
+  file = at;   // (its document migrated onto its bench: the bench's, #6477)
+  const { lines, errors, warnings, wires, ports } = await checkSystemFile(name, file, text);
+  // (described with its FPGA nodes' pins, their constraints files', #5581)
+  const system = withNodePins(doc, await constraintsTexts(name, doc, await P.fileTree(name))).system;
+  // (its build plan, the System row's Build Plan's lines too, #5489: server/system-plan.js; in its data, its text Check Bench's)
+  const { planOf } = await import('./system-plan.js');
+  const plan = await planOf(name, system, await P.fileTree(name));
+  // (its nodes' boards by their USB id, as Connected Boards, #5489: server/usb-devices.js; the local server's devices)
+  let usb;
+  if (boards) {
+    const devices = await (await import('./usb-devices.js')).listUsbDevices();
+    const m = matchBoards(system, devices);
+    usb = { devices, nodes: m.nodes, lines: boardLines(m, devices) };
+  }
+  // (described with its benches' cables among its links, #6328: as it runs)
+  const files = await P.fileTree(name), byPath = await projectCircuits(name, system, files);
+  const { withCableLinks } = await import('../core/circuit-cables.js');
+  const { partDef } = await import('../core/circuit-parts.js');
+  const ran = withCableLinks(system, Object.fromEntries(system.nodes.filter(n => n.circuit && byPath[n.circuit]).map(n => [n.id, byPath[n.circuit]])), { isBoard: t => isNodePart(partDef(t)) });   // (a Terminal's and a broker's parts too, #6477)
+  // (its wires: the editor's Wiring view, a line each, after the System described, #5216)
+  return { text: [...describeSystem(ran), ...wiringLines(wires), ...lines].join('\n'),
+    data: { project: name, file, system, ok: !errors.length, errors, warnings, wires, ports, plan: { ...plan, lines: planLines(plan) }, ...(usb ? { boards: usb } : {}) }, isError: false,
+    untrusted: 'the System\'s names and its problems, which quote them' };
+}
+
+/** check_system's last line (#6590): its replacement. */
+const CHECK_SYSTEM_GONE = 'WARNING: check_system is deprecated (#6590): check_drawing on the bench.';
 const SYS_FILE = STR('The System document (.sys.json).');
 // (add_bench's deprecated names, #6466: add_shield, #5898, then add_assembly, #6322)
 const BENCH_ALIASES = ['add_assembly', 'add_shield'];
@@ -160,35 +192,13 @@ export const SYSTEM_TOOLS = [
     },
   },
   {
-    name: 'check_system', title: 'Check a System',
-    description: 'Describe and check a System project\'s System as Check Bench does; its build plan (plan: each node\'s state, Build Plan\'s lines); boards: its nodes\' connected boards by USB id, as Connected Boards.',
+    name: 'check_system', title: 'Check a System (deprecated: check_drawing)',
+    description: 'Deprecated (#6590): check_drawing on the System\'s bench, which says what Check Bench says. Describe and check a System project\'s System; its build plan; boards: its nodes\' connected boards by USB id.',
     inputSchema: { type: 'object', properties: { project: PROJECT, file: SYS_FILE, boards: { type: 'boolean' } }, required: ['project', 'file'], additionalProperties: false },
     annotations: { readOnlyHint: true },
     async run({ project: name, file, boards = false }) {
-      const { text, system: doc, file: at } = await readSystemFile(name, file);
-      file = at;   // (its document migrated onto its bench: the bench's, #6477)
-      const { lines, errors, warnings, wires, ports } = await checkSystemFile(name, file, text);
-      // (described with its FPGA nodes' pins, their constraints files', #5581)
-      const system = withNodePins(doc, await constraintsTexts(name, doc, await P.fileTree(name))).system;
-      // (its build plan, the System row's Build Plan's lines too, #5489: server/system-plan.js; in its data, its text Check Bench's)
-      const { planOf } = await import('./system-plan.js');
-      const plan = await planOf(name, system, await P.fileTree(name));
-      // (its nodes' boards by their USB id, as Connected Boards, #5489: server/usb-devices.js; the local server's devices)
-      let usb;
-      if (boards) {
-        const devices = await (await import('./usb-devices.js')).listUsbDevices();
-        const m = matchBoards(system, devices);
-        usb = { devices, nodes: m.nodes, lines: boardLines(m, devices) };
-      }
-      // (described with its benches' cables among its links, #6328: as it runs)
-      const files = await P.fileTree(name), byPath = await projectCircuits(name, system, files);
-      const { withCableLinks } = await import('../core/circuit-cables.js');
-      const { partDef } = await import('../core/circuit-parts.js');
-      const ran = withCableLinks(system, Object.fromEntries(system.nodes.filter(n => n.circuit && byPath[n.circuit]).map(n => [n.id, byPath[n.circuit]])), { isBoard: t => isNodePart(partDef(t)) });   // (a Terminal's and a broker's parts too, #6477)
-      // (its wires: the editor's Wiring view, a line each, after the System described, #5216)
-      return { text: [...describeSystem(ran), ...wiringLines(wires), ...lines].join('\n'),
-        data: { project: name, file, system, ok: !errors.length, errors, warnings, wires, ports, plan: { ...plan, lines: planLines(plan) }, ...(usb ? { boards: usb } : {}) }, isError: false,
-        untrusted: 'the System\'s names and its problems, which quote them' };
+      const r = await checkBench(name, file, { boards });
+      return { ...r, text: `${r.text}\n${CHECK_SYSTEM_GONE}` };
     },
   },
 ];

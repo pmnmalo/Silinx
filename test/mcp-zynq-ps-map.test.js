@@ -71,15 +71,15 @@ test('#4688 #6477 a Zynq board\'s psMap set and removed on its part (edit_circui
   assert.match((await set(ZY, 'zybo/counter.vhd')).text, /zybo: its PS–PL register map zybo\/counter\.vhd is not a register map \(\.regs\.json\)/);
   await ok('edit_circuit', { project: 'm', path: BENCH, operations: [{ op: 'set', id: ZY, psMap: 'zybo/cnt_regs.regs.json' }] });
   assert.equal(part('zybo').psMap, 'zybo/cnt_regs.regs.json');
-  const c = await ok('check_system', { project: 'm', file: BENCH });
+  const c = await ok('check_drawing', { project: 'm', file: BENCH });
   assert.match(c.text, /its PL built as counter_zynq: the PS7, its M_AXI_GP0 on the registers of zybo\/cnt_regs\.regs\.json, and counter/);
   assert.deepEqual(c.data.errors.filter((x) => /register map/.test(x.message)), []);
   // (the map on SPI: the check says it; deleted: missing)
   await ok('write_file', { project: 'm', path: 'zybo/cnt_regs.regs.json', text: JSON.stringify({ ...MAP, bus: 'spi', registers: MAP.registers.map((r, i) => ({ ...r, addr: i })) }) });
-  assert.deepEqual((await ok('check_system', { project: 'm', file: BENCH })).data.errors.filter((x) => /register map/.test(x.message)).map((x) => [x.message, x.item]),
+  assert.deepEqual((await ok('check_drawing', { project: 'm', file: BENCH })).data.errors.filter((x) => /register map/.test(x.message)).map((x) => [x.message, x.item]),
     [['zybo: its PS–PL register map zybo/cnt_regs.regs.json is on SPI, not AXI4-Lite', 'zybo']]);
   await ok('delete_file', { project: 'm', path: 'zybo/cnt_regs.regs.json' });
-  assert.deepEqual((await ok('check_system', { project: 'm', file: BENCH })).data.errors.filter((x) => /register map/.test(x.message)).map((x) => x.message),
+  assert.deepEqual((await ok('check_drawing', { project: 'm', file: BENCH })).data.errors.filter((x) => /register map/.test(x.message)).map((x) => x.message),
     ['zybo: no register map zybo/cnt_regs.regs.json in the project']);
   // (removed: '' none)
   await ok('edit_circuit', { project: 'm', path: BENCH, operations: [{ op: 'set', id: ZY, psMap: '' }] });

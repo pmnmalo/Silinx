@@ -42,7 +42,7 @@ test('#4687 uart-zynq made with the MCP server: checked (no warning), simulated 
   const ex = await ok('list_examples', {});
   assert.equal(ex.text.split('\n').at(-2), 'uart-zynq: a System example (FPGA and microcontroller nodes in a System), 1 file(s)');
   await ok('new_project_from_example', { name: 'uz', example: 'uart-zynq' });
-  const c = await ok('check_system', { project: 'uz', file: BENCH });
+  const c = await ok('check_drawing', { project: 'uz', file: BENCH });
   // (the bench a node, the link its cable)
   assert.deepEqual(c.text.split('\n'), ['System uart_zynq: 3 nodes, 1 link',
     'node zybo: FPGA, module leds on zybo-z7-20, in VHDL; its PS\'s program zybo/ps/main.c: the Cortex-A9 at 666.7 MHz, UART1 on MIO 48 (TX) and 49 (RX), FCLK0 50 MHz',
@@ -75,7 +75,7 @@ test('#4687 MCP: edit_system adds a Zynq node\'s PS UART (fields.ps), its link t
     { action: 'add_link', fields: { a: 'zybo.PS_UART1', b: 'term.serial' } }] });
   assert.deepEqual(e.text.split('\n'), ['add_interface zybo.PS_UART1', 'add_link serial', 'zybo: its pins set in its constraints file zybo/leds.xdc',
     'Process "Check Bench" of uart_zynq.sys.json completed successfully.']);
-  const d = await ok('check_system', { project: 'ue', file: 'uart_zynq.sys.json' });
+  const d = await ok('check_drawing', { project: 'ue', file: 'uart_zynq.sys.json' });
   assert.ok(d.text.split('\n').includes('  PS_UART1: UART 115200 baud 8N1, its PS\'s UART1: TX MIO 48, RX MIO 49, the board\'s USB serial port'), d.text);
   const bad = await call('edit_system', { project: 'ue', file: 'uart_zynq.sys.json', edits: [{ action: 'add_interface', node: 'term', fields: { ps: true } }] });
   assert.deepEqual([bad.isError, bad.text], [true, 'edit_system: edit 0 (add_interface): term: a PS UART is a Zynq board\'s FPGA node\'s (the Zybo Z7, the Arty Z7) (nothing written)']);

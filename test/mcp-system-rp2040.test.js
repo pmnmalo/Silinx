@@ -40,7 +40,7 @@ test('#5494 edit_system adds a Pico linked to a terminal; check_system describes
     { action: 'add_link', fields: { id: 'usb', a: 'pico.UART0', b: 'pc.serial' } },
   ] });
   assert.deepEqual(e.text.split('\n'), ['add_node pico', 'change_node pico', 'add_node pc', 'add_link usb', `Process "Check Bench" of ${SYS} completed successfully.`]);
-  const c = await ok('check_system', { project: 'p', file: SYS });
+  const c = await ok('check_drawing', { project: 'p', file: SYS });
   assert.deepEqual(c.text.split('\n'), ['System pico_echo: 2 nodes, 1 link', 'node pico: Raspberry Pi Pico, program pico/main.py, in MicroPython', '  UART0: UART 9600 baud 8N1, TX GP0, RX GP1', '  UART1: UART 9600 baud 8N1, TX GP4, RX GP5',
     'node pc: Serial terminal', '  serial: UART 9600 baud 8N1', 'link usb: UART pico.UART0 ↔ pc.serial',
     'usb TX: pico GP0 → pc serial.rx', 'usb TX: pc serial.tx → pico GP1', `Process "Check Bench" of ${SYS} completed successfully.`]);
@@ -65,7 +65,7 @@ test('#5697 edit_system makes the Pico\'s firmware CircuitPython: check_system s
   const e = await ok('edit_system', { project: 'p', file: SYS, edits: [{ action: 'change_node', node: 'pico', fields: { firmware: 'pico/main.py', runtime: 'circuitpython' } }] });
   assert.deepEqual([e.data.errors, e.data.warnings], [[], []]);
   assert.match((await ok('read_file', { project: 'p', path: SYS })).text, /"firmware": "pico\/main\.py",\n {6}"runtime": "circuitpython",/);
-  const c = await ok('check_system', { project: 'p', file: SYS });
+  const c = await ok('check_drawing', { project: 'p', file: SYS });
   assert.equal(c.text.split('\n')[1], 'node pico: Raspberry Pi Pico, CircuitPython, program pico/main.py');
   assert.deepEqual(c.data.plan.nodes.map(n => [n.id, n.programmer, n.reason]), [['pico', 'circuitpy', 'a CircuitPython program runs as it is']]);
   const s = await ok('simulate', { project: 'p', top: SYS, time_ns: 500e6 });
@@ -74,7 +74,7 @@ test('#5697 edit_system makes the Pico\'s firmware CircuitPython: check_system s
   const bad = await call('edit_system', { project: 'p', file: SYS, edits: [{ action: 'change_node', node: 'pico', fields: { runtime: 'lua' } }] });
   assert.deepEqual([bad.isError, bad.text], [true, 'edit_system: edit 0 (change_node): pico: the Raspberry Pi Pico\'s firmware is micropython or circuitpython, not lua (nothing written)']);
   await ok('edit_system', { project: 'p', file: SYS, edits: [{ action: 'change_node', node: 'pico', fields: { runtime: 'micropython' } }] });
-  assert.equal((await ok('check_system', { project: 'p', file: SYS })).text.split('\n')[1], 'node pico: Raspberry Pi Pico, program pico/main.py, in MicroPython');
+  assert.equal((await ok('check_drawing', { project: 'p', file: SYS })).text.split('\n')[1], 'node pico: Raspberry Pi Pico, program pico/main.py, in MicroPython');
 });
 
 test('#5909 regression: a Pico emulated (simulate with controls, as Emulate Bench): its board, each of its pins\' level, its LED on GP25; its line says them', async () => {

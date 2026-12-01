@@ -34,7 +34,7 @@ test('#5484 edit_system adds an Explorer 16/32 linked to a terminal; check_syste
     { action: 'add_link', fields: { id: 'usb', a: 'pic.UART', b: 'pc.serial' } },
   ] });
   assert.deepEqual(e.text.split('\n'), ['add_node pic', 'change_node pic', 'add_node pc', 'add_link usb', `Process "Check Bench" of ${SYS} completed successfully.`]);
-  const c = await ok('check_system', { project: 'p', file: SYS });
+  const c = await ok('check_drawing', { project: 'p', file: SYS });
   assert.deepEqual(c.text.split('\n'), ['System pic_echo: 2 nodes, 1 link', 'node pic: Explorer 16/32, firmware pic/echo.hex, in C', '  UART: UART 9600 baud 8N1, TX RF5, RX RF4',
     'node pc: Serial terminal', '  serial: UART 9600 baud 8N1', 'link usb: UART pic.UART ↔ pc.serial',
     'usb TX: pic RF5 → pc serial.rx', 'usb TX: pc serial.tx → pic RF4', `Process "Check Bench" of ${SYS} completed successfully.`]);
@@ -102,7 +102,7 @@ test('#6074 edit_system gives the PIC24 its buses, its board\'s next one (mikroB
     { action: 'add_interface', node: 'pic', fields: { kind: 'spi' } }, { action: 'add_interface', node: 'pic', fields: { kind: 'spi', hz: 1e6 } },
     { action: 'add_interface', node: 'pic', fields: { kind: 'i2c' } }] });
   assert.deepEqual(e.text.split('\n').slice(0, 4), ['add_node pic', 'add_interface pic.mikroBUS_A', 'add_interface pic.mikroBUS_B', 'add_interface pic.I2C1']);
-  const c = await call('check_system', { project: 'p', file });
+  const c = await call('check_drawing', { project: 'p', file });
   assert.deepEqual(c.text.split('\n').slice(1, 6), ['node pic: Explorer 16/32, firmware (none), in C', '  UART: UART 9600 baud 8N1, TX RF5, RX RF4',
     '  mikroBUS_A: SPI 125000 Hz mode 0, SCK RG6, MOSI RG8, MISO RG7, SS RG9', '  mikroBUS_B: SPI 1000000 Hz mode 0, SCK RB0, MOSI RF8, MISO RD2, SS RB2', '  I2C1: I²C 100000 Hz, SCL RA14, SDA RA15']);
   const no = await call('edit_system', { project: 'p', file, edits: [{ action: 'add_interface', node: 'pic', fields: { kind: 'spi' } }] });

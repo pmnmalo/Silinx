@@ -40,7 +40,7 @@ test('#6328 edit_circuit\'s cable on a System\'s bench; check_system says its wi
   assert.deepEqual(JSON.parse(fs.readFileSync(path.join(P.projectDir('cb'), BENCH), 'utf8')).cables, [{ id: 'c1', a: 'esp.UART2', b: 'fpga.uart' }]);
   assert.equal(r.data.cables, 1);
   // (the example bench-only, #6477: its System its bench's)
-  const c = await ok('check_system', { project: 'cb', file: BENCH });
+  const c = await ok('check_drawing', { project: 'cb', file: BENCH });
   assert.deepEqual(c.data.errors, []);
   const mine = c.data.wires.filter((w) => w.link === 'c1').map((w) => `${w.from.node}.${w.from.pin} -> ${w.to.node}.${w.to.pin}`);
   assert.deepEqual(mine, ['esp.GPIO17 -> fpga.rx', 'fpga.tx -> esp.GPIO16']);
@@ -53,7 +53,7 @@ test('#6328 edit_circuit\'s cable on a System\'s bench; check_system says its wi
   assert.deepEqual([again.error, again.text], [true, 'edit_circuit: operation 0 (cable): fpga.uart is on c1 already: an interface joins one cable or link (nothing written)']);
   // (deleted: no wires of it)
   await ok('edit_circuit', { project: 'cb', path: BENCH, operations: [{ op: 'delete', id: 'c1' }] });
-  assert.deepEqual((await ok('check_system', { project: 'cb', file: BENCH })).data.wires.filter((w) => w.link === 'c1'), []);
+  assert.deepEqual((await ok('check_drawing', { project: 'cb', file: BENCH })).data.wires.filter((w) => w.link === 'c1'), []);
   // (a project with no System)
   await P.createProject({ name: 'nosys', template: 'gates-fpga' });
   fs.writeFileSync(path.join(P.projectDir('nosys'), 'c.circ.json'), JSON.stringify({ format: 'silinx-circuit', version: 1, name: 'c', parts: [], wires: [] }));
@@ -87,7 +87,7 @@ test('#6328 new_project of a System starts on a bench; edit_circuit places two U
   const m = JSON.parse(fs.readFileSync(path.join(dir, BENCH), 'utf8'));
   assert.deepEqual([m.parts.map((p) => [p.id, p.label]), m.cables], [[['A1', 'uno'], ['A2', 'uno2']], [{ id: 'c1', a: 'uno.Serial', b: 'uno2.Serial' }]]);
   // (the System checked: the cable a link; the nodes' firmware not given yet, said)
-  const c = await ok('check_system', { project: 'fresh', file: BENCH });
+  const c = await ok('check_drawing', { project: 'fresh', file: BENCH });
   assert.deepEqual(c.data.wires.filter((w) => w.link === 'c1').map((w) => `${w.from.node}.${w.from.pin} -> ${w.to.node}.${w.to.pin}`), ['uno.D1 -> uno2.D0', 'uno2.D1 -> uno.D0']);
   // (a board placed again where its node is: nothing more)
   const again = await ok('edit_circuit', { project: 'fresh', path: BENCH, operations: [{ op: 'move', id: 'A1', at: [0, 30] }] });
@@ -171,7 +171,7 @@ test('#6433 edit_circuit places a Terminal and an MQTT broker on a System\'s ben
     'MB1 (mqtt-broker) added', 'broker: a node of the System, its MQTT broker (MB1, labelled broker)', 'c1: a cable from uno.Serial to term.serial']);
   assert.deepEqual((await nodesOf('instr')).map(([id, kind]) => [id, kind]), [['uno', 'mcu'], ['term', 'terminal'], ['broker', 'broker'], ['bench', 'circuit']]);
   // (the cable a link: the Uno's TX to the Terminal's UART and back)
-  const c = await ok('check_system', { project: 'instr', file: BENCH });
+  const c = await ok('check_drawing', { project: 'instr', file: BENCH });
   assert.deepEqual(c.data.wires.filter((w) => w.link === 'c1').map((w) => `${w.from.node}.${w.from.pin} -> ${w.to.node}.${w.to.pin}`), ['uno.D1 -> term.serial.rx', 'term.serial.tx -> uno.D0']);
   // (no cable to a broker: a network)
   const no = await call('edit_circuit', { project: 'instr', path: BENCH, operations: [{ op: 'cable', a: 'uno.Serial', b: 'broker.mqtt' }] });

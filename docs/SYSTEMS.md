@@ -115,7 +115,7 @@ or board is an error. The PIC24's and the RP2040's nodes are their factories'; t
 (`NodeEngine`), and a node's lookahead bounds its windows as a link's latency does. One conformance test runs every
 engine against it (`test/system-contract-engines.test.js`). The System's check (`core/system-check.js`) makes each node's
 resolved pins its typed ports, each with its level (a board's I/O voltage, an FPGA bank's standard), and checks each
-wire's ends against its link's kind (`endsProblem`); the MCP's `check_system` gives the ports (`ports`), the levels
+wire's ends against its link's kind (`endsProblem`); the MCP's `check_drawing` gives the ports (`ports`), the levels
 #5498's 3.3 V / 5 V check reads.
 
 **Alone or together.** A node alone is a System of one node: an FPGA project is one already (#5437). A node can be
@@ -566,7 +566,7 @@ then reads its switches back, shown on the Arduino's D2..D7.
 - on a microcontroller, as a peripheral and its board's pins (`Serial` on D0 / D1, `SPI` on D10–D13, `Wire` on A4 / A5);
 - on a connector, as a pin map (a Pmod on the Arduino's header).
 
-The check (`core/system-check.js`, the MCP's `check_system`) runs when the system is saved and when it is built, its
+The check (`core/system-check.js`, the MCP's `check_drawing`) runs when the system is saved and when it is built, its
 messages in the console as every check's: a node's or a link's id, kind, board, module or firmware unknown; an
 interface's baud, frame, pins and direction; an FPGA node's port not of its module, of the wrong direction (a TX that is
 an input: TX and RX crossed), with no pin or a pin not on its board; the baud and the frame equal at both ends; a wire
@@ -833,7 +833,7 @@ the pin at each end (an FPGA's port and its package pin, the board's label of th
 arrow towards the input. A wire the check warns of (a 5 V output on a 3.3 V input) is drawn in orange, its warning
 its tip. The view is read only: the tools that edit are hidden, and a click on a wire selects its link. Its wires are
 the check's (`analyzeSystem` of `core/system-check.js`), so the view and the warnings cannot disagree. The MCP
-server's `check_system` says them too, a line each after the System described (`wiringLines`), and gives them in its
+server's `check_drawing` says them too, a line each after the System described (`wiringLines`), and gives them in its
 data (`wires`).
 
 **The boards as the circuit's parts** (#5215, `core/circuit-boards.js`): the Circuit editor's Parts panel has a Boards
@@ -902,7 +902,7 @@ project's bench's first view; a Board project's bench and any other circuit open
 **A bench-only System project** (#6433): a System project with no System document; its System is its bench's
 (`bench/bench.circ.json`, `core/system-doc.js` `readSystem` of a bench, `systemFileOf`): each board part a node, its
 settings its part's properties, a Terminal and an MQTT broker their nodes, the bench's cables its links. Its Design pane,
-Check Bench, Simulate and Emulate Bench, its build and `project_info`, `check_system` and `simulate` read it as they read
+Check Bench, Simulate and Emulate Bench, its build and `project_info`, `check_drawing` and `simulate` read it as they read
 a System document, its System named after the project. Its System is not edited as a document: `edit_system` refuses it
 (its nodes are its parts, edited in the Circuit editor and by `edit_circuit`).
 Every System project is one since #6477: New Project's System makes a bench and no System document, and an older
@@ -963,7 +963,7 @@ regs-avr, uart-fpga-esp32, uart-fpga-pic24, uart-fpga-pico; adc-pmod's bench alr
 document's `links` empty. A bench is a node of its boards: it is not run on its own (no Simulate Node, Emulate Node nor
 a row in the Simulation and Emulation Properties' nodes: core/system-alone.js `runnableNodes`), it runs with its boards,
 and a bench holding boards alone (no wire) is left out of the run (core/circuit-cables.js `withoutBareBenches`).
-`check_system` describes the cables among the links, and a selected cable's Properties draw its wiring pin by pin
+`check_drawing` describes the cables among the links, and a selected cable's Properties draw its wiring pin by pin
 (#6657). A node renamed (the MCP's `edit_system`
 `change_node`) renames its board's label and its cables' ends on its bench (core/circuit-cables.js `renamedInBench`,
 said: `bench/bench.circ.json: its boards and cables follow uno → avr`); a node that is a board of a bench is not removed
@@ -1221,7 +1221,7 @@ report not made yet is said in the console. An open node summary is read again a
 - **Build All** builds the nodes that are not up to date, in the plan's order, each said (`System node fpga: built,
   build/nodes/fpga/build/uart.bit.`), then a summary line. A node that fails is said and the next goes on. A node's own
   Generate Programming File and a processor's Build are its build.
-- The MCP's `run_process` process `build` (a node's id, built whatever its state; `*` Build All) and `check_system`'s
+- The MCP's `run_process` process `build` (a node's id, built whatever its state; `*` Build All) and `check_drawing`'s
   `plan`.
 - **Program All** (the System row), **Program Node** (an FPGA's row) and **Program** (a processor's row, #6542) program the nodes in the plan's
   order (#5489's part 3, #5447, `core/system-program.js`, `server/system-program.js`), only on the user's action and a
@@ -1268,7 +1268,7 @@ shows the System's tree where it said "No top module is set":
   node's disabled, its tip why: MPLAB IPE, mpremote);
 - the bar: Build All and Program All.
 
-The MCP's: `check_system`'s `plan`
+The MCP's: `check_drawing`'s `plan`
 (each node's state), `run_process` (`build`, `firmware`, a flow's steps with `node`) and `program_board` with `node`.
 **The boards by their USB id** (#5489's part 2, `core/system-usb.js`). Each FPGA and microcontroller node is matched to
 a board connected to the computer by its USB id:
@@ -1289,7 +1289,7 @@ a board connected to the computer by its USB id:
 The local server lists the devices, read only (`server/usb-devices.js`): macOS's `system_profiler`, Linux's
 `/sys/bus/usb/devices`, Windows's `Get-PnpDevice`, and arduino-cli's `board list` for a serial port's address (an
 upload's). config.json's `paths["usb-devices"]` names a command printing them as JSON instead. The System row's
-**Connected Boards** says the devices and each node's board; the MCP's `check_system` with `boards` gives them. The
+**Connected Boards** says the devices and each node's board; the MCP's `check_drawing` with `boards` gives them. The
 browser edition sees only a board it was given, when it programs it.
 
 ## Emulation
@@ -1569,12 +1569,12 @@ Every action is a tool (#2674), through the same functions as the interface:
 | Tool | What it does |
 |---|---|
 | `edit_system` | adds, changes or removes a node, an interface or a link (#4700) |
-| `check_system` | describes the system and runs the check (#4700) |
+| `check_drawing` on the bench (`check_system`, #4700, its deprecated alias since #6590) | describes the system and runs the check, as Check Bench |
 | `simulate` (a System) | the existing tool: `top` a System document (a System project's by default) runs it for a time and returns each wire's bytes, the terminals' text and the warnings; the VCD in `build/<name>.vcd` (#4701); `#a,b` its nodes a and b alone, and with `controls` the Emulation Properties' nodes (#5581) |
 | `set_process_properties` `emulate_nodes` | the nodes Emulate Bench runs, the Emulation Properties (#5581) |
 | `run_process` `firmware` | compiles an Arduino node's sketch to its `.hex` with Silinx's avr-gcc (#5934; arduino-cli when config.json names it, #5503), a PIC24 node's C with XC16 |
-| `run_process` `build`, `check_system`'s `plan` | the System's build plan, its nodes not up to date built (#5489) |
-| `check_system` with `boards` | the connected boards matched to the nodes by USB id, as Connected Boards (#5489) |
+| `run_process` `build`, `check_drawing`'s `plan` | the System's build plan, its nodes not up to date built (#5489) |
+| `check_drawing` with `boards` | the connected boards matched to the nodes by USB id, as Connected Boards (#5489) |
 | `program_board` with `node` | programs a node's board, `*` every one (#5489, #5447: in place of a `program_node`, #5520) |
 
 Later:
@@ -1675,7 +1675,7 @@ The general model's phases (roadmap #5479, which generalises this one, #4695):
 Systems are off in a release until it is stable (#5202): the site's root, the release's zip and its local server (a
 release's checkout, its tag's commit) hide New Project's System (its card disabled, the reason said), the System examples,
 the processor boards' Board Types, the Design pane's System row and its runs (a `.sys.json` opens as a text file, the console saying so), and the MCP
-server refuses `new_project` kind system, `edit_system`, `check_system` and `simulate` of a System with the same
+server refuses `new_project` kind system, `edit_system`, `check_drawing` and `simulate` of a System with the same
 message. The development build (the site's `dev/`) and a checkout's local server (`npm start` at any other commit) have
 it, and so do the tests (`node --test`: core/build-channel.js `channelFromEnv`; `SILINX_CHANNEL=release` tests a
 release, `SILINX_CHANNEL=dev` runs a release's server with it).
