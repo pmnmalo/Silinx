@@ -75,6 +75,9 @@ uiTest('#4701 Simulate Bench: an AVR and the FPGA by UART, their bytes in the li
   const bits = (p, n) => Array.from({ length: n }, (_, i) => `uart_avr.fpga.${p}[${i}]`);
   assert.deepEqual(rows, ['uart_avr.uno.D0', 'uart_avr.uno.D1', ...['D2', 'D7', 'D8', 'D9', 'D10', 'D11', 'D12', 'D13'].map((p) => `uart_avr.uno.${p}`), 'uart_avr.fpga.rx', 'uart_avr.fpga.tx',
     ...bits('led', 8), ...bits('seg', 7), 'uart_avr.fpga.dp', ...bits('an', 4), 'uart_avr.links.serial_uno', 'uart_avr.links.serial_uno_byte', 'uart_avr.links.serial_fpga', 'uart_avr.links.serial_fpga_byte']);
+  // (the Uno's registers in its scope `regs`, not rows until added: one added by its path, as a saved view does, #6651)
+  await page.eval(() => { const v = window.SilinxApp.findDoc('syswaves:CoSim').view, st = v.getState(); v.setState({ ...st, rows: [...st.rows, { kind: 'sig', path: 'uart_avr.uno.regs.r24' }] }); });
+  assert.equal((await page.eval(() => window.SilinxApp.findDoc('syswaves:CoSim').view.getState().rows.map((r) => r.path))).at(-1), 'uart_avr.uno.regs.r24');
   // in Portuguese
   await page.eval(() => window.SilinxApp.activateDoc(window.SilinxApp.findDoc('syssim:bench/bench.circ.json')));
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));

@@ -52,13 +52,14 @@ export class Pic24Board {
     this.pic = node;
     this.vars = firmware?.vars ?? [];   // (its assembly program's variables, #6558: core/program-vars.js)
     this.onVar = null;
+    this.onReg = null;   // (its registers' changes, a Simulate run's waves, #6651: watchRegs)
     // (its debugger, #6565, #6609: its breakpoints, its steps, its call stack: core/system-debug.js; its program run by
     // runProgram)
     this.dbg = new ProgramDebug(firmware, { down: false, retBytes: 4, sizes: [2, 4] });
     this.data = firmware?.debug?.data ?? [];
     this.hit = null;
     const plain = this.pic.runTo.bind(this.pic);
-    this.pic.runTo = t => (this.onVar || this.dbg.active || this.dbg.halted ? this.runProgram(t) : plain(t));
+    this.pic.runTo = t => (this.onVar || this.onReg || this.dbg.active || this.dbg.halted ? this.runProgram(t) : plain(t));
     this.explorer = new Explorer1632(node.device);
     this.inputs = [...b.pins];
     this.outputs = [...b.pins];
@@ -102,6 +103,11 @@ export class Pic24Board {
       cpu.step();
       if (dbg.active) dbg.after(pc0, sp0, cpu.pc, m[15], retAt);
       if (this.onVar) for (let i = 0; i < this.vars.length; i++) { const x = this.varValue(this.vars[i]); if (x !== this.varLast[i]) { this.varLast[i] = x; this.onVar(this.vars[i].name, mcu.time, x); } }
+      if (this.onReg) {
+        const last = this.regLast;
+        for (let i = 0; i < 16; i++) if (m[i] !== last[i]) { last[i] = m[i]; this.onReg?.(`W${i}`, mcu.time, m[i]); }
+        if (cpu.sr !== last[16]) { last[16] = cpu.sr; this.onReg?.('SR', mcu.time, cpu.sr); }
+      }
     }
   }
 
@@ -127,6 +133,19 @@ export class Pic24Board {
   debugState() {
     const m = this.pic.cpu.mem;
     return { stack: this.dbg.stack(this.pic.cpu.pc), memory: memoryRows(a => (m[a >> 1] >> ((a & 1) * 8)) & 0xff, { labels: this.data, sp: m[15], down: false, start: RAM_START, end: RAM_END }) };
+  }
+
+  /** Its registers in a Simulate run's waves (#6651): [name, width] each, W0..W15, SR (its PC left out: it changes at
+   *  every instruction). */
+  regNames() { return [...Array.from({ length: 16 }, (_, i) => [`W${i}`, 16]), ['SR', 16]]; }
+
+  /** Its registers' changes from now on (#6651): `on(name, t, value)` each, from its value now; none (null): no more. */
+  watchRegs(on) {
+    this.onReg = on;
+    if (!on) return;
+    const c = this.pic.cpu;
+    this.regLast = [...Array.from({ length: 16 }, (_, i) => c.mem[i]), c.sr];
+    this.regNames().forEach(([n], i) => on(n, this.now, this.regLast[i]));
   }
 
   /** Its registers now (#6558: Simulate's when the run stops): W0..W15, SR, PC. */

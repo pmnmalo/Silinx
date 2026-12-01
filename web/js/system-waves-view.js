@@ -2,7 +2,7 @@
 // worker: a scope per
 // node with its linked pins, a scope `links` with each wire) shown by the ISim-style window (web/js/isim.js) as a run that
 // has ended: its waves to the run's time, nothing more to run (Run, Restart: it says so). Opened again, it shows the run
-// as it is then.
+// as it is then. A processor's registers (#6651) are in its scope's tree, not rows until added.
 import { S, closeDoc, findDoc, openDoc } from './app.js';
 
 // a run recorded, as the window reads a simulator: its time, its values, nothing to run
@@ -31,7 +31,8 @@ export async function openSystemWaves(design, now, name) {
     id, title: `Waves (${name})`, icon: 'wave',
     create(el) {
       const view = mountISim(el, { design, sim: run, title: name, runAllCap: Math.max(1, now) });
-      view.addSignals?.(design.signals);
+      // (its rows: every signal but a processor's registers, #6651, in its scope's tree, added from there)
+      view.addSignals?.(design.signals.filter(g => g.inst?.name !== 'regs'));
       return { view, destroy: () => view.destroy?.(), onActivate: () => setTimeout(() => view.refresh?.(), 0) };
     },
   });

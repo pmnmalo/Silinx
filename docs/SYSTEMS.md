@@ -1362,6 +1362,10 @@ The Board Emulator gets a **system** mode.
   their links' pins first, then the top's other outputs and inouts, each bit; their linked inputs as their links reach
   them), and each UART link's bytes beside its line (`<link>_byte`, 8 bits: a byte from its start bit to its frame's end,
   unknown between; its frame the plan's, `wireFrames`), so the bench's whole run reads on one time scale.
+  A recorded processor's registers too (#6651: the adapters' `regNames` and `watchRegs`, an AVR's r0..r31, SREG and SP, a
+  PIC24's W0..W15 and SR, their PC left out; `sim.regs`, a scope `regs` under the node): at most `REG_CHANGES` (500 000)
+  changes a node, then every register unknown from that time (`sim.regsCut`), not warned; the waveform viewer lists them
+  in its tree, not as rows until added.
 - **A processor's variables and registers** (#6558): an assembly program's named data (an AVR's `.dseg` labels, a PIC24's
   `.bss` ones, each its bytes to the next label) are waves of their own under the node's `vars` scope, of 8, 16 or 32
   bits (a buffer over 4 bytes left out), each change kept at its instruction's time (the adapters' `watchVars`). Its
