@@ -42,11 +42,13 @@ export function simulateSystem() {
 // a node's test benches: the simulation sources of its folder (their modules)
 const benchesOf = id => (designState.modules || []).filter(m => m.role === 'sim' && relInNode(m.file, id) != null).map(m => m.name).sort();
 
-// a node's processes in Simulate: its simulation's runs
+// a node's processes in Simulate: its Try it and its simulation's runs
 function nodeProcesses(file, n) {
   const kids = [
     ...(n.kind === 'fpga' ? benchesOf(n.id).map(b => ({ id: `sim-tb-${n.id}-${b}`, label: b, ico: 'sim',
       run: async () => { await app.setTop(b, true); return app.runSimulation(b); } })) : []),
+    // (its Try it, as its Design pane's row's, #6651: web/js/node-try-ui.js)
+    { id: `sim-try-${n.id}`, label: 'Try it', ico: 'sim', run: async () => (await import('./node-try-ui.js')).tryNode(n) },
     { id: `sim-node-${n.id}`, label: 'Simulate Node', ico: 'sim', run: () => simulateNode(file, n.id) },
   ];
   // (its device's menu, an FPGA node's test benches its own: New Test Bench… and Import Test Bench… in its folder, #5939)

@@ -44,6 +44,8 @@ export const CIRCUIT_PT = {
   'Check the circuit: short circuits, unpowered ICs, floating inputs, parts and wires that join nothing': 'Verificar o circuito: curto-circuitos, CIs sem alimentação, entradas no ar, peças e fios que não ligam nada',
   'Try it: click a switch to flip it, press a button to hold it; the LEDs and each pin\'s level show the circuit working': 'Experimentar: clique num interruptor para o mudar, carregue num botão para o manter premido; os LEDs e o nível de cada pino mostram o circuito a funcionar',
   'Start the simulation again from time 0': 'Recomeçar a simulação no instante 0',
+  // (a bench's board part's Try it, in its Properties, #6651: web/js/node-try-button.js)
+  'Try it this node alone: a routine or a function of its program called, or its top module\'s drawing simulated live': 'Experimentar este nó sozinho: uma rotina ou uma função do seu programa chamada, ou o desenho do seu módulo de topo simulado ao vivo',
   'ngspice': 'ngspice', 'Simulate the run so far again with ngspice, from time 0: one way (the digital outputs as Silinx simulated them); its voltmeters and oscilloscope channels in the console': 'Simular de novo com o ngspice o que já correu, desde o instante 0: num só sentido (as saídas digitais como o Silinx as simulou); os seus voltímetros e canais de osciloscópio na consola',
   'Moving or turning a part: its wires\' ends follow its pins and holes, or stay where they are (a breadboard always carries the parts on it)': 'Ao mover ou rodar uma peça: as pontas dos fios seguem os seus pinos e furos, ou ficam onde estão (uma placa de ensaio leva sempre as peças que tem)',
   // side panel

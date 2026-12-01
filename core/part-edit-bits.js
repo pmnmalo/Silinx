@@ -5,8 +5,8 @@
 // bit added at a place (its name the next free one of its kind, its pins guessed from the part's, to be set), set,
 // moved, removed; a test step set or removed, its levels written as "A=1 B=0" (parseLevels, formatLevels). A draft
 // may be incomplete while it is edited: the check says what it lacks. Isomorphic module.
+import { clone } from './util.js';
 
-const clone = (x) => JSON.parse(JSON.stringify(x));
 export const BIT_KINDS = Object.freeze(['led', 'seg7', 'switch', 'button', 'text', 'pot', 'serial']);
 const PREFIX = { led: 'led', seg7: 'disp', switch: 'sw', button: 'btn', text: 'txt', pot: 'pot', serial: 'term' };
 

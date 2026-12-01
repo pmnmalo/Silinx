@@ -14,7 +14,7 @@
 import { toStr, formatTime } from './interp-format.js';
 
 // a stop's reason as it is said
-const REASONS = { breakpoint: 'breakpoint', step: 'step', cursor: 'Run to Cursor', pause: 'Pause' };
+const REASONS = { __proto__: null, breakpoint: 'breakpoint', step: 'step', cursor: 'Run to Cursor', pause: 'Pause' };
 
 // the statements in a statement `s` (exec's): those a process runs in turn
 function* inner(s) {
@@ -33,7 +33,7 @@ function* inner(s) {
 /** The statements a debugger stops at in `design` (its processes', and the tasks' and procedures' they call): a Map of
  *  each file to a Map of each line to its statements, the first of the line (a line's statements after it are not stops
  *  of their own); a statement in a function, a loop's own steps (for's), the elsif's of an if and the statement after a
- *  delay or an event on its line left out. */
+ *  delay or an event on its line left out; none in a run with no design (a recorded one, the System's waves). */
 function statementLines(design) {
   const files = new Map(), seen = new Set();
   const add = (s, file) => {
@@ -45,7 +45,7 @@ function statementLines(design) {
     if (!at || col < at.col) lines.set(line, { col, stmts: new Set([s]) });
     else if (col === at.col) at.stmts.add(s);
   };
-  for (const p of design.procs) {
+  for (const p of design?.procs ?? []) {
     if (p.mode === 'native' || !p.body || !p.file) continue;
     const stack = [[p.body, p.file, null]];
     while (stack.length) {

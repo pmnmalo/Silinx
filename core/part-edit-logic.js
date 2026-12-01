@@ -6,8 +6,8 @@
 // ports its inputs and outputs in lower case, its outputs 0); a behaviour's fields set; a state set (its name changed in
 // the transitions and the initial state too), added or removed; a transition set, added or removed; the drawing set or
 // removed. Isomorphic module.
+import { clone } from './util.js';
 
-const clone = (x) => JSON.parse(JSON.stringify(x));
 const ins = (d) => (d.pins ?? []).filter((p) => p.dir === 'in').map((p) => p.name);
 const outs = (d) => (d.pins ?? []).filter((p) => p.dir === 'out').map((p) => p.name);
 

@@ -29,7 +29,7 @@ const problems = async (page) => (await lines(page)).filter((l) => /^(WARNING|ER
 const status = (page) => page.eval((d) => document.querySelector(`${d} .doc-status`)?.textContent ?? null, DOC);
 const term = (page) => page.eval((d) => document.querySelector(`${d} .sys-term-out`)?.textContent ?? null, DOC);
 // (the Design pane's rows, #6537: the project, its System, its Bench, its boards on it)
-const EN = ['SysSim', '  Bench (bench.circ.json)', '    Simulation Properties…', '    Simulate Bench', '    uno (Arduino Uno)', '      Simulate Node', '    fpga (Digilent Basys2)', '      Simulate Node'];
+const EN = ['SysSim', '  Bench (bench.circ.json)', '    Simulation Properties…', '    Simulate Bench', '    uno (Arduino Uno)', '      Try it', '      Simulate Node', '    fpga (Digilent Basys2)', '      Try it', '      Simulate Node'];
 
 uiTest('#5581 a System\'s Simulate: its tree, a node simulated alone in a document of its own, the Simulation Properties (the nodes, the time, a stimulus file); Portuguese', E, async (page) => {
   await makeProject(env, { name: 'SysSim', template: 'uart-avr' });
@@ -88,7 +88,7 @@ uiTest('#5581 a System\'s Simulate: its tree, a node simulated alone in a docume
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
   await page.click('#task-switch .task-btn[data-task="sim"]');
   await page.waitFor((b) => [...document.querySelectorAll(`${b} .lbl`)].some((l) => l.textContent === 'Bancada (bench.circ.json)'), [TREE], { what: 'Portuguese' });
-  assert.deepEqual(await rows(page), ['SysSim', '  Bancada (bench.circ.json)', '    Propriedades da Simulação…', '    Simular a Bancada', '    uno (Arduino Uno)', '      Simular o Nó', '    fpga (Digilent Basys2)', '      Simular o Nó']);
+  assert.deepEqual(await rows(page), ['SysSim', '  Bancada (bench.circ.json)', '    Propriedades da Simulação…', '    Simular a Bancada', '    uno (Arduino Uno)', '      Experimentar', '      Simular o Nó', '    fpga (Digilent Basys2)', '      Experimentar', '      Simular o Nó']);
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en'));
   assert.deepEqual(page.console.filter((c) => c.type === 'error' || c.type === 'warning' || c.type === 'warn').map((c) => c.text), []);
 }, { build: DEV, timeout: 240000 });

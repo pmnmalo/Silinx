@@ -110,8 +110,9 @@ export function mountRun(ctx) {
     debug()?.afterRun();
   }
 
-  // the debugger (#6650), its buttons in the toolbar `ctx.tb` (none without: a run alone, the tests')
-  const debugUi = ctx.tb ? mountDebug({ ...ctx, enqueue, runTo }) : null;
+  // the debugger (#6650), its buttons in the toolbar `ctx.tb` (none without: a run alone, the tests'; none for a run
+  // recorded, with no design to run, the System's waves)
+  const debugUi = ctx.tb && ctx.sim.design ? mountDebug({ ...ctx, enqueue, runTo }) : null;
   const debug = () => debugUi;
 
   return { enqueue, runTo, followEnd, step, breakCommands, destroy() { destroyed = true; }, isDestroyed: () => destroyed, debugUi };

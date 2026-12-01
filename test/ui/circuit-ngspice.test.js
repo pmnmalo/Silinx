@@ -36,7 +36,10 @@ uiTest('#5386 Circuit editor: Try it\'s ngspice on an RC oscillator: its button,
   assert.ok(at > 0, ls.join('\n'));
   assert.match(ls[at - 1], /^osc\.circ\.json: ngspice: running osc's [\d.]+ m?s…$|^osc\.circ\.json: ngspice: downloading eecircuit-engine/);
   assert.match(ls[at + 1], /^osc\.circ\.json: ngspice: OSC1 CH1 from [\d.]+ V to 3\.\d{3} V, [\d.]+ V at the end$/);
-  assert.match(ls[at + 2], /^osc\.circ\.json: ngspice: OSC1 CH2 from 0\.000 V to 1\.6\d\d V, [\d.]+ V at the end$/);
+  // (the capacitor from 0 V (its IC, UIC) up to the Schmitt trigger's 1.6 V; ngspice's first point is its first time step,
+  // not time 0, #6768: a few microseconds when the 74LS14's output is already high at time 0 (no edge at 15 ns to step
+  // on), the capacitor charged at 3.4 V/ms by then: under 0.1 V for a run of less than 30 ms)
+  assert.match(ls[at + 2], /^osc\.circ\.json: ngspice: OSC1 CH2 from 0\.0\d\d V to 1\.6\d\d V, [\d.]+ V at the end$/);
   assert.deepEqual(ls.filter((l) => /^(WARNING|ERROR)/.test(l)), []);
   // in Portuguese: its tip, its lines
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
