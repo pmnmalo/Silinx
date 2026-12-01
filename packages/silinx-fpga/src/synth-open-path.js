@@ -13,7 +13,12 @@ import { LEVEL_CELL, COMB_CELL } from './lut-resynth.js';   // (the cells that a
 // flip-flop (block RAMs, multipliers, shift registers and distributed RAMs as their sources and
 // ends too); a design without them: from its inputs to its outputs. It chooses between two
 // mappings of the same design, so relative, not exact.
-const NET = 0.45;
+// A connection's delay by its driver and fan-out (#6682), fitted on the routed critical paths of the examples (nextpnr's
+// placement, Silinx's static timing; the Basys2-250 and Nexys2-1200 at Fast and Speed, 1457 nets): out of a LUT (or a
+// MUXF, the carry chain) 0.47 + 0.08 log2(fan-out): 0.52 ns a net of one load, 0.56 of 2 to 4, 0.65 of 5 to 16, 0.86 of
+// more; out of a flip-flop 0.85 whatever its fan-out (a register's loads spread). A fixed 0.45 before #6682: the paths
+// 11 % short on average, up to 24 % those of LUTs alone (uart, pong, traffic), more the more connections they cross.
+export const NET = { base: 0.47, perLog2: 0.08, ff: 0.85 };
 // The carry chain (#5698), by trce's arcs of the slice (fpga/timing.js, the SLICEL's): a LUT into its MUXCY's S, then the
 // slice's COUT: Topcyf 1.162 (F, through the G stage's MUXCY too) and Topcyg 1.00-1.13 (G), so s 0.40 after the LUT's
 // 0.70; a stage of the chain, CIN -> COUT, Tbyp 0.118 a slice of two stages: ci 0.06 a MUXCY; the chain left for logic
@@ -41,6 +46,9 @@ export function pathEnds(json, top) {
   const ins = c => Object.entries(c.connections || {}).filter(([p]) => c.port_directions?.[p] === 'input');
   let withIO = false;
   // (a carry cell's CI from the chain, a MUXCY; from logic, the slice's BX: the chain's start)
+  const loads = new Map();   // bit -> its sinks (the cells' input pins)
+  for (const c of cells) for (const [p, bits] of Object.entries(c.connections || {})) if (c.port_directions?.[p] === 'input') for (const b of bits) if (typeof b === 'number') loads.set(b, (loads.get(b) || 0) + 1);
+  const net = (d, bit) => (isFF(d.type) ? NET.ff : NET.base + NET.perLog2 * Math.log2(Math.max(1, loads.get(bit) || 1)));
   const chained = c => { const b = c.connections?.CI?.[0]; return typeof b === 'number' && driver.get(b)?.type === 'MUXCY'; };
   const memo = new Map(), busy = new Set();
   // the arrival at a cell's input pin: its driver's output and the connection (none inside a slice)
@@ -52,7 +60,7 @@ export function pathEnds(json, top) {
       || (c.type === 'XORCY' && p === 'LI' && isLutCell(d.type)) || (isFF(c.type) && p === 'D' && (isLutCell(d.type) || /^(MUXF5|MUXF6|XORCY)$/.test(d.type)));
     // (a chain's MUXCY into anything but the chain: it leaves the chain, #5698)
     const exit = d.type === 'MUXCY' && !(/^(MUXCY|XORCY)$/.test(c.type) && p === 'CI') ? CARRY.exit : 0;
-    return arrOut(d, bit) + exit + (inside ? 0 : NET);
+    return arrOut(d, bit) + exit + (inside ? 0 : net(d, bit));
   };
   const through = (c, delayOf) => {
     let t = -Infinity;

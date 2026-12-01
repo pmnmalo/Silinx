@@ -7,7 +7,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { compile, elaborate } from '../core/compile.js';
 import { synthesizeOpen } from '../core/synth-front.js';
-import { criticalDelay, domainDelays, pathEnds } from '../packages/silinx-fpga/src/synth-open-path.js';
+import { NET, criticalDelay, domainDelays, pathEnds } from '../packages/silinx-fpga/src/synth-open-path.js';
 import * as so from '../packages/silinx-fpga/src/synth-open.js';
 import { yosysNode } from '../packages/silinx-fpga/src/synth-open-node.js';
 import { compareNetlist } from './diff-synth.js';
@@ -17,6 +17,8 @@ const cell = (type, ins, outs) => ({
   port_directions: Object.fromEntries([...Object.keys(ins).map(p => [p, 'input']), ...Object.keys(outs).map(p => [p, 'output'])]),
 });
 const netlistOf = cells => ({ modules: { t: { attributes: { top: 1 }, cells: Object.fromEntries(Object.entries(cells).map(([n, c]) => [n, { ...c, connections: Object.fromEntries(Object.entries(c.connections).map(([p, b]) => [p, [b]])) }])) } } });
+// a connection's estimated delay (#6682): out of a flip-flop, out of logic of fo loads
+const QN = NET.ff, LN = fo => NET.base + NET.perLog2 * Math.log2(fo);
 const close = (a, b, what) => assert.ok(Math.abs(a - b) < 1e-9, `${what}: ${a} vs ${b}`);
 
 test('#652 domainDelays: each clock\'s critical path and its ends, the slowest first; a block RAM\'s ports by their own clocks; one domain for one clock', () => {
@@ -31,8 +33,8 @@ test('#652 domainDelays: each clock\'s critical path and its ends, the slowest f
   const nl = netlistOf(cells);
   const d = domainDelays(nl, 't');
   assert.deepEqual(d.map(x => x.clock), ['2', '3']);
-  close(d[0].ns, 0.59 + 0.45 + 0.70 + 0.45 + 0.70 + 0.13, 'clock 2');
-  close(d[1].ns, 0.59 + 0.45 + 0.70 + 0.45 + 0.4, 'clock 3: the block RAM\'s port B');
+  close(d[0].ns, 0.59 + QN + 0.70 + LN(1) + 0.70 + 0.13, 'clock 2');
+  close(d[1].ns, 0.59 + QN + 0.70 + LN(2) + 0.4, 'clock 3: the block RAM\'s port B');
   assert.deepEqual(d.map(x => x.ends.map(e => `${e.cell}.${e.port}`).sort()), [['a2.D', 'ram.DIA'], ['b2.D', 'ram.DIB']]);
   assert.equal(d[0].ns, criticalDelay(nl, 't'), 'the slowest clock\'s is the estimate');
   assert.equal(pathEnds(nl, 't').ends.length, 4);
@@ -43,8 +45,8 @@ test('#652 domainDelays: each clock\'s critical path and its ends, the slowest f
   // latches: one group, 'latch', whatever their gates (logic, often: picorv32's 68 gates)
   const lat = { ...cells, g1: cell('LUT1', { I0: 10 }, { O: 50 }), g2: cell('LUT1', { I0: 13 }, { O: 51 }),
     x1: cell('LDCE', { G: 50, GE: '1', CLR: '0', D: 11 }, { Q: 52 }), x2: cell('LDCE', { G: 51, GE: '1', CLR: '0', D: 11 }, { Q: 53 }) };
-  // (their gates' 0.91 ns setup: the slowest group here)
-  assert.deepEqual(domainDelays(netlistOf(lat), 't').map(x => [x.clock, x.ends.map(e => `${e.cell}.${e.port}`).sort()]), [['latch', ['x1.D', 'x1.G', 'x2.D', 'x2.G']], ['2', ['a2.D']]]);
+  // (their gates' 0.91 ns setup after one LUT; clock 2's two LUTs, l1's net now of 3 loads, the slower group by 0.05 ns: #6682)
+  assert.deepEqual(domainDelays(netlistOf(lat), 't').map(x => [x.clock, x.ends.map(e => `${e.cell}.${e.port}`).sort()]), [['2', ['a2.D']], ['latch', ['x1.D', 'x1.G', 'x2.D', 'x2.G']]]);
   // a design without flip-flops: its outputs, one domain 'io'
   const comb = { i: cell('IBUF', { I: 1 }, { O: 2 }), l: cell('LUT1', { I0: 2 }, { O: 3 }), o: cell('OBUF', { I: 3 }, { O: 4 }) };
   assert.deepEqual(domainDelays(netlistOf(comb), 't').map(x => x.clock), ['io']);
@@ -108,21 +110,22 @@ test('#652 the open synthesis of two clocks: the faster clock\'s enable on 2 lev
       const json = r.files['twoclk.json'];
       const [b, a] = domainDelays(json, 'twoclk');
       // clock b: the parity's 4 levels into D; clock a: 0.59 + 2 LUTs and their connections + the CE's 0.55 (it was 3
-      // LUTs: 5.04 ns)
-      close(b.ns, 0.59 + 4 * (0.45 + 0.70) + 0.13, `${what}: clock b`);
-      close(a.ns, 0.59 + 2 * (0.45 + 0.70) + 0.45 + 0.55, `${what}: clock a`);
+      // LUTs: 5.74 ns, 5.04 before #6682)
+      // (#6682: the flip-flop's connection QN, the LUTs' of one load; clock a's enable a connection of 8 loads)
+      close(b.ns, 0.59 + QN + 4 * 0.70 + 3 * LN(1) + 0.13, `${what}: clock b`);
+      close(a.ns, 0.59 + QN + 2 * 0.70 + LN(1) + LN(8) + 0.55, `${what}: clock a`);
       assert.equal(a.ends.some(e => e.port === 'CE' && e.ns === a.ns), true, `${what}: clock a's path ends on the enable`);
       assert.deepEqual({ ...r.depth.domains, ns: r.depth.domains.ns.map(x => +x.toFixed(2)) },
-        { clocks: 2, ns: [5.32, 3.89], rounds: 1, changed: 1, luts: 89, slices: 138, kept: true }, what);
+        { clocks: 2, ns: [5.78, 4.57], rounds: 1, changed: 1, luts: 89, slices: 138, kept: true }, what);
       assert.deepEqual([r.util.luts, r.util.flipFlops], [89, 275], what);
       assert.deepEqual(r.warnings, [], what);
       const cmp = compareNetlist(des, r, { name: `domains-${lang}-${effort}`, seed: 'twoclk', sim: { cycles: 400 } });
       assert.equal(cmp.status, 'pass', cmp.report || cmp.reason);
     }
   }
-  // resynth: false, the netlist as before: clock a 3 levels into its enable (5.04 ns), no domains' candidate
+  // resynth: false, the netlist as before: clock a 3 levels into its enable (5.74 ns), no domains' candidate
   const des = elaborate(compile([{ path: 'd.v', lang: 'verilog', text: TWO_VERILOG }]), 'twoclk');
   const before = await synthesizeOpen(des, { run: yosysNode, effort: 'high', resynth: false });
-  close(domainDelays(before.files['twoclk.json'], 'twoclk')[1].ns, 0.59 + 3 * (0.45 + 0.70) + 0.45 + 0.55, 'before');
+  close(domainDelays(before.files['twoclk.json'], 'twoclk')[1].ns, 0.59 + QN + 3 * 0.70 + 2 * LN(1) + LN(8) + 0.55, 'before');
   assert.equal(before.depth.domains, undefined);
 });

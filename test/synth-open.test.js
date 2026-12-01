@@ -8,6 +8,9 @@ import { synthesizeOpen as synthesizeOpenAll } from '../core/synth-front.js';
 import { synthEffort, yosysScript, yosysFiles, synthCommands, remapCommands, abc9RemapCommands, muxfRemapCommands, muxTrees, MUXF_MAP, MUXF_MAP_FILE, LUT6_MAP, LUT6_MAP_FILE, MUX_COUNT_FILE, criticalDelay, keepDepth, keepSecond, keepChains, sliceCount, cellCounts, utilization, lineStream, YOSYS_FAMILY, QUIET, DEPTH_ABC, DEPTH_ABC2, DEPTH_ABC3, DEPTH_ABC2_LUT4, MFS, DEPTH_ABC_FILE, PREMAP_FILE, DEPTH_RULE, LUT_LIB, LUT_LIB_FILE, abcInline, logicLevels, deepDesign, DEEP_RULE, DEPTH_SOPB, SOPB_RULE, pathEnds, criticalEnables, foldRemapCommands, speedRemapCommands, FOLD_CE_MAP, FOLD_CE_MAP_FILE, FOLD_CE_FILE, SPEED_ABC, SPEED_RULE, TOP_ONLY, memorySteps, logicMemories, MEMORIES_FILE, LUTRAM_COST, asText } from '../packages/silinx-fpga/src/synth-open.js';
 import { compareNetlist } from './diff-synth.js';
 import { yosysNode } from '../packages/silinx-fpga/src/synth-open-node.js';
+import { NET } from '../packages/silinx-fpga/src/synth-open-path.js';
+// a connection's estimated delay (#6682): out of a flip-flop, out of logic of fo loads
+const QN = NET.ff, LN = fo => NET.base + NET.perLog2 * Math.log2(fo);
 import { readYosysJson } from '../packages/silinx-fpga/src/fpga/netlist.js';
 import { netlistSim } from '../packages/silinx-fpga/test/fpga-sim.js';
 import { toVerilog } from '../core/synth-verilog.js';
@@ -409,17 +412,17 @@ test('logic depth: the estimated critical path of a netlist (flip-flop to flip-f
   const close = (a, b) => assert.ok(Math.abs(a - b) < 1e-9, `${a} vs ${b}`);
   // FF -> LUT -> LUT -> FF: clock-to-out, two connections and LUTs, the setup through the last LUT
   const two = { f1: cell('FDRE', { C: 2, D: 3, CE: '1', R: '0' }, { Q: 10 }), l1: cell('LUT2', { I0: 10, I1: 10 }, { O: 11 }), l2: cell('LUT1', { I0: 11 }, { O: 12 }), f2: cell('FDRE', { C: 2, D: 12, CE: '1', R: '0' }, { Q: 13 }) };
-  close(criticalDelay(netlistOf(two), 't'), 0.59 + 0.45 + 0.70 + 0.45 + 0.70 + 0.13);
+  close(criticalDelay(netlistOf(two), 't'), 0.59 + QN + 0.70 + LN(1) + 0.70 + 0.13);
   // a LUT into its carry stage (inside the slice), the carry out to another slice's flip-flop (leaving the chain, #5698:
   // test/synth-carry-delay.test.js)
   const cy = { f1: cell('FDRE', { C: 2, D: 3, CE: '1', R: '0' }, { Q: 10 }), l1: cell('LUT2', { I0: 10, I1: 10 }, { O: 11 }), m: cell('MUXCY', { S: 11, DI: '0', CI: '1' }, { O: 12 }), f2: cell('FDRE', { C: 2, D: 12, CE: '1', R: '0' }, { Q: 13 }) };
-  close(criticalDelay(netlistOf(cy), 't'), 0.59 + 0.45 + 0.70 + 0.40 + 0.44 + 0.45 + 0.13);
+  close(criticalDelay(netlistOf(cy), 't'), 0.59 + QN + 0.70 + 0.40 + 0.44 + LN(1) + 0.13);
   // the clock enable is an end too
   const ce = { f1: cell('FDRE', { C: 2, D: 3, CE: '1', R: '0' }, { Q: 10 }), l1: cell('LUT1', { I0: 10 }, { O: 11 }), f2: cell('FDRE', { C: 2, D: 3, CE: 11, R: '0' }, { Q: 13 }) };
-  close(criticalDelay(netlistOf(ce), 't'), 0.59 + 0.45 + 0.70 + 0.45 + 0.55);
+  close(criticalDelay(netlistOf(ce), 't'), 0.59 + QN + 0.70 + LN(1) + 0.55);
   // no flip-flop: from the inputs to the outputs
   const comb = { i: cell('IBUF', { I: 2 }, { O: 3 }), l: cell('LUT1', { I0: 3 }, { O: 4 }), o: cell('OBUF', { I: 4 }, { O: 5 }) };
-  close(criticalDelay(netlistOf(comb), 't'), 0.45 + 0.70 + 0.45);
+  close(criticalDelay(netlistOf(comb), 't'), LN(1) + 0.70 + LN(1));
   // a combinational loop does not hang it
   const loop = { f1: cell('FDRE', { C: 2, D: 3, CE: '1', R: '0' }, { Q: 10 }), a: cell('LUT2', { I0: 10, I1: 12 }, { O: 11 }), b: cell('LUT1', { I0: 11 }, { O: 12 }), f2: cell('FDRE', { C: 2, D: 12, CE: '1', R: '0' }, { Q: 13 }) };
   assert.ok(criticalDelay(netlistOf(loop), 't') > 0);
@@ -431,10 +434,10 @@ test('#653 the ends of the estimated paths: each flip-flop pin with its arrival 
   const cells = { f1: cell('FDRE', { C: 2, D: 3, CE: '1', R: '0' }, { Q: 10 }), l1: cell('LUT1', { I0: 10 }, { O: 11 }),
     f2: cell('FDRE', { C: 2, D: 3, CE: 11, R: '0' }, { Q: 13 }), f3: cell('FDCE', { C: 2, D: 11, CE: '1', CLR: '0' }, { Q: 14 }) };
   const { worst, ends } = pathEnds(netlistOf(cells), 't');
-  close(worst, 0.59 + 0.45 + 0.70 + 0.45 + 0.55);
+  close(worst, 0.59 + QN + 0.70 + LN(2) + 0.55);
   const by = Object.fromEntries(ends.map(e => [`${e.cell}.${e.port}`, e]));
   assert.deepEqual(Object.keys(by).sort(), ['f2.CE', 'f3.D'], 'the pins driven by logic (not the constants, not the inputs)');
-  close(by['f3.D'].ns, 0.59 + 0.45 + 0.70 + 0.13);
+  close(by['f3.D'].ns, 0.59 + QN + 0.70 + 0.13);
   assert.equal(by['f2.CE'].type, 'FDRE');
   assert.equal(criticalDelay(netlistOf(cells), 't'), worst);
   assert.deepEqual(criticalEnables(netlistOf(cells), 't'), ['f2']);
@@ -525,10 +528,10 @@ end rtl;
   for (const effort of ['normal', 'high']) {
     const r = await synthesizeOpen(des, { run: yosysNode, effort });
     const json = r.files['ce.json'];
-    // (it was 0.59 + 2 LUTs and their connections + 0.45 + the CE's 0.55: 3.89 ns)
-    close(criticalDelay(json, 'ce'), 0.59 + 0.45 + 0.70 + 0.45 + 0.70 + 0.13);
+    // (it was 0.59 + 2 LUTs and their connections + one more + the CE's 0.55)
+    close(criticalDelay(json, 'ce'), 0.59 + QN + 0.70 + LN(1) + 0.70 + 0.13);
     assert.deepEqual(criticalEnables(json, 'ce'), [], effort);
-    assert.deepEqual({ ...r.depth.fold, ns: +r.depth.fold.ns.toFixed(2) }, { flipFlops: 1, ns: 3.02, luts: 3, slices: 5, kept: true }, effort);
+    assert.deepEqual({ ...r.depth.fold, ns: +r.depth.fold.ns.toFixed(2) }, { flipFlops: 1, ns: 3.44, luts: 3, slices: 5, kept: true }, effort);
     assert.equal(r.depth.speed.kept, false, effort);
     assert.deepEqual([r.util.luts, r.util.flipFlops], [3, 10], effort);
     assert.deepEqual(r.warnings, [], effort);
@@ -537,7 +540,7 @@ end rtl;
   }
   // speed: false, the netlist as before
   const before = await synthesizeOpen(des, { run: yosysNode, effort: 'normal', speed: false });
-  close(criticalDelay(before.files['ce.json'], 'ce'), 0.59 + 0.45 + 0.70 + 0.45 + 0.70 + 0.45 + 0.55);
+  close(criticalDelay(before.files['ce.json'], 'ce'), 0.59 + QN + 0.70 + LN(1) + 0.70 + LN(1) + 0.55);
   assert.equal(before.depth.fold, undefined);
 });
 
@@ -768,15 +771,18 @@ ${Array.from({ length: n }, (_, i) => `  assign gw[${i}] = r[${i}] & (${grant(i)
 endmodule
 `;
 };
-test('#370 a round-robin arbiter written as gates: balanced once more onto LUT4s alone, a fourth candidate, kept (fewer slices, faster), equal to the RTL', { timeout: 300000 }, async () => {
+// (#6682's connections: the third balancing 8.80 ns, the LUT4s 8.94, 1.6 % slower, beyond DEPTH_RULE.slack: the third kept,
+// 192 LUTs and 114 slices; through nextpnr (the Nexys2-500's part, best of the placements) 9.13 ns against the LUT4s' 8.91 in
+// 80 slices: the slack's own issue, #6751)
+test('#370 a round-robin arbiter written as gates: balanced once more onto LUT4s alone, a fourth candidate, the fewest slices; the third kept, faster by the estimate (#6682), equal to the RTL', { timeout: 300000 }, async () => {
   const d = elaborate(compile([{ path: 'arb.v', lang: 'verilog', text: arbiter(24) }]), 'arb');
   const r = await synthesizeOpen(d, { family: 'spartan3e', run: yosysNode });
-  assert.deepEqual([r.depth.kept, r.depth.lut4.kept, r.depth.second.kept, r.depth.delays.kept, r.depth.third.kept], [true, true, false, false, false], JSON.stringify(r.depth));
-  assert.deepEqual([r.util.luts, sliceCount(r.files['arb.json'], 'arb')], [r.depth.lut4.luts, r.depth.lut4.slices]);
-  // fewer slices than each of the other three, and faster than the second balancing, which was kept before
+  assert.deepEqual([r.depth.kept, r.depth.lut4.kept, r.depth.second.kept, r.depth.delays.kept, r.depth.third.kept], [true, false, false, false, true], JSON.stringify(r.depth));
+  assert.deepEqual([r.util.luts, sliceCount(r.files['arb.json'], 'arb')], [r.depth.third.luts, r.depth.third.slices]);
+  // the LUT4s: fewer slices than each of the other three, faster than the second balancing; the third the fastest
   for (const k of ['second', 'delays', 'third']) assert.ok(r.depth.lut4.slices < r.depth[k].slices, `${k}: ${JSON.stringify(r.depth)}`);
   assert.ok(r.depth.lut4.ns < r.depth.second.ns, JSON.stringify(r.depth));
-  assert.equal(r.util.muxes, 0);
+  assert.ok(r.depth.third.ns < r.depth.lut4.ns * (1 - DEPTH_RULE.slack), JSON.stringify(r.depth));
   assert.deepEqual(r.warnings, []);
   const c = compareNetlist(d, r, { name: 'lut4-arbiter', seed: 'arb', sim: { cycles: 400 } });
   assert.equal(c.status, 'pass', c.report || JSON.stringify(c));
@@ -934,8 +940,9 @@ test('#370 the fourth candidate with mfs2\'s windows of 5000 nodes: a 32-request
     return { top, files: { [`${top}.json`]: j }, luts: utilization(cellCounts(j, top)).luts, slices: sliceCount(j, top), ns: +criticalDelay(j, top).toFixed(2), levels: logicLevels(j, top) };
   };
   const a = await map(DEPTH_ABC2), b = await map(DEPTH_ABC2.replaceAll('mfs2', MFS));
-  assert.deepEqual([a.luts, a.slices, a.ns, a.levels], [347, 174, 9.92, 8]);
-  assert.deepEqual([b.luts, b.slices, b.ns, b.levels], [341, 171, 9.92, 8]);
+  // (#6682's connections: 11.60 and 11.61 ns, where 9.92 both)
+  assert.deepEqual([a.luts, a.slices, a.ns, a.levels], [347, 174, 11.6, 8]);
+  assert.deepEqual([b.luts, b.slices, b.ns, b.levels], [341, 171, 11.61, 8]);
   const c = compareNetlist(d, b, { name: 'mfs-arbiter', seed: 'arb32', sim: { cycles: 400 } });
   assert.equal(c.status, 'pass', c.report || JSON.stringify(c));
 });
@@ -955,8 +962,8 @@ test('#370 the fourth candidate\'s area mapping made four more times: a 32-reque
     return { top, files: { [`${top}.json`]: j }, luts: utilization(cellCounts(j, top)).luts, slices: sliceCount(j, top), ns: +criticalDelay(j, top).toFixed(2), levels: logicLevels(j, top) };
   };
   const a = await map(DEPTH_ABC2.replaceAll('mfs2', MFS)), b = await map(DEPTH_ABC2_LUT4);
-  assert.deepEqual([a.luts, a.slices, a.ns, a.levels], [341, 171, 9.92, 8]);
-  assert.deepEqual([b.luts, b.slices, b.ns, b.levels], [274, 137, 8.77, 7]);
+  assert.deepEqual([a.luts, a.slices, a.ns, a.levels], [341, 171, 11.61, 8]);
+  assert.deepEqual([b.luts, b.slices, b.ns, b.levels], [274, 137, 10.33, 7]);   // (8.77 ns before #6682)
   const c = compareNetlist(d, b, { name: 'rounds-arbiter', seed: 'arb32r', sim: { cycles: 400 } });
   assert.equal(c.status, 'pass', c.report || JSON.stringify(c));
 });
@@ -1021,8 +1028,10 @@ const PRIO = `module prio(input clk, input [127:0] x, output reg [6:0] q);
 endmodule
 `;
 // (Yosys 0.71, #5634: the third candidate as fast as the one balanced once more with the delays, 9.17 ns, with fewer LUTs; the
-// mapping onto LUT4s alone faster, 8.85 ns, and kept. With 0.70 the third was kept, 17 % faster than the others)
-test('#52 logic depth: balanced twice more (DEPTH_ABC3, with the LUT delays), a third candidate; a priority encoder: as fast as the one balanced once more, fewer LUTs, the mapping onto LUT4s kept at both efforts, equal to the RTL', { timeout: 300000 }, async () => {
+// mapping onto LUT4s alone faster, 8.85 ns, and kept. With 0.70 the third was kept, 17 % faster than the others. #6682's
+// connections: the one balanced once more the fastest, 9.81 ns against the LUT4s' 10.42, and kept; at Normal through
+// nextpnr (the Nexys2-500's part, best of the placements) 10.06 ns and 142 slices against the LUT4s' 10.25 and 106)
+test('#52 logic depth: balanced twice more (DEPTH_ABC3, with the LUT delays), a third candidate; a priority encoder: the one balanced once more kept at both efforts (#6682), equal to the RTL', { timeout: 300000 }, async () => {
   assert.equal(DEPTH_ABC3, 'strash; dc2; balance; dch -f; if -g; strash; dc2; dch -f; if -g; strash; dc2; dch -f; if -g; strash; dc2; dch -f; if -g; strash; dc2; dch -f; if; mfs2; strash; dch -f; if; mfs2');
   const prio = elaborate(compile([{ path: 'prio.v', lang: 'verilog', text: PRIO }]), 'prio');
   for (const effort of ['high', 'normal']) {
@@ -1030,13 +1039,12 @@ test('#52 logic depth: balanced twice more (DEPTH_ABC3, with the LUT delays), a 
     const dp = JSON.stringify(r.depth);
     if (effort === 'normal') assert.equal(r.depth.auto, true, dp);
     assert.equal(r.depth.kept, true, dp);
-    assert.deepEqual([r.depth.second.kept, r.depth.delays.kept, r.depth.third.kept, r.depth.lut4.kept], [false, false, false, true], dp);
-    const before = Math.min(r.depth.second.ns, r.depth.delays.ns);
-    assert.ok(r.depth.third.ns <= before, dp);
+    assert.deepEqual([r.depth.second.kept, r.depth.delays.kept, r.depth.third.kept, r.depth.lut4.kept], [true, false, false, false], dp);
+    // the fastest of the four, the third with the fewest LUTs of the balanced ones
+    for (const k of ['delays', 'third', 'lut4']) assert.ok(r.depth.second.ns < r.depth[k].ns, `${k}: ${dp}`);
     assert.ok(r.depth.third.luts <= Math.min(r.depth.second.luts, r.depth.delays.luts) && r.depth.third.slices <= Math.min(r.depth.second.slices, r.depth.delays.slices), dp);
-    assert.ok(r.depth.lut4.ns < r.depth.third.ns, dp);
-    assert.equal(r.util.luts, r.depth.lut4.luts);
-    assert.equal(criticalDelay(r.files['prio.json'], 'prio'), r.depth.lut4.ns);
+    assert.equal(r.util.luts, r.depth.second.luts);
+    assert.equal(criticalDelay(r.files['prio.json'], 'prio'), r.depth.second.ns);
     assert.deepEqual(r.warnings, []);
     const d = compareNetlist(prio, r, { name: `depth-prio-${effort}`, sim: { cycles: 400 } });
     assert.equal(d.status, 'pass', d.report || JSON.stringify(d));

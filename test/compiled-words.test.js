@@ -175,7 +175,7 @@ async function same(design, label) {
 const EXPECTED = {
   'gates-fpga': { chains: 0, registers: 0, cells: [1, 1] },
   'breadboard-fpga': { chains: 0, registers: 0, cells: [20, 20] },
-  'traffic-fpga': { chains: 2, registers: 2, cells: [313, 157] },
+  'traffic-fpga': { chains: 2, registers: 2, cells: [312, 156] },   // (#6682: its critical LUTs made shallower otherwise, 313, 157 before)
   'blinky-fpga': { chains: 3, registers: 3, cells: [473, 325] },
   'pong-fpga': { chains: 7, registers: 7, cells: [1218, 669] },
   'stopwatch-fpga': { chains: 9, registers: 9, cells: [924, 365] },   // (#5654: its to_decimal a register of its value per multiplier; #5698: its comparisons as logic, 945, 382 before)
@@ -191,7 +191,7 @@ const EXPECTED = {
 const TABLES = {
   'gates-fpga': [0, { tables: 0, inputs: 12, words: 0, outputs: 0, cells: [1, 1] }, 0],
   'breadboard-fpga': [0, { tables: 1, inputs: 12, words: 64, outputs: 5, cells: [20, 9] }, 1],
-  'traffic-fpga': [4, { tables: 12, inputs: 12, words: 13144, outputs: 43, cells: [145, 54] }, 5],
+  'traffic-fpga': [5, { tables: 13, inputs: 12, words: 12752, outputs: 42, cells: [146, 58] }, 5],   // (#6682: 4 equalities, 12 tables, 13144 words, 43 outputs, 145 / 54 cells before)
   'blinky-fpga': [3, { tables: 24, inputs: 12, words: 11752, outputs: 62, cells: [321, 128] }, 10],
   'pong-fpga': [9, { tables: 84, inputs: 11, words: 43844, outputs: 164, cells: [634, 314] }, 9],
   'stopwatch-fpga': [7, { tables: 42, inputs: 12, words: 23504, outputs: 72, cells: [333, 234] }, 4],   // (#5654: its to_decimal's registers; #5698: its comparisons as logic, 8 equalities, 28960 words, 70 outputs, 355 / 244 cells before)
