@@ -50,7 +50,7 @@ const NUMERIC_FNS = /^(?:Math\.\w+|Number|parseInt|parseFloat|mm|r1|snap|textW|D
 // on a board's Pmods, #5641; the STEP-MXO2's rows and the MachXO3LF Starter Kit's strips, #6184; the GateMate Evaluation Board's headers, jumpers,
 // silkscreen's boxes and lines, footprints and its drawing's parts, #6748; the Arty S7's and the EDGE Spartan 6's names, sockets, jumpers, LEDs, switches and buttons' bases, #6750; the Terasic boards' holes, silkscreen, headers, displays, connectors and keys; Terasic's DE1-SoC's, DE10-Nano's and DE2-115's names, GPIO headers, sockets, pads, switches' housings, buttons' bases and LEDs, #6755; the UPduino v3's chip
 // legs, of numbers, #6638)
-const BOARD = 'chipLegs|text|ic|microUsb|hdmiTop|audio|pmodTop|pmod12Top|dsub|dsubLeft|header6|header12|tact|modules|holes|wire|pmodSide|unit|expTop|pins|header40|header|pins2|headerRow|pinNames|holeRows|breadboard|topBreadboard|bottomBreadboard|wing|tag|pmodBottom|jack|rgbAt|pmodBlockArt|strip|row|dark|silk|smd|smdLed|sockets|jumper|jumper3|tactBase|slide|column|pins01|silkBox|usb|lines|sma|jc|leftArt|rightArt|mount|hdr|rings|seg7|usbB|tsw|pads|box|diode|gpio|housing|pad';
+const BOARD = 'chipLegs|text|ic|microUsb|hdmiTop|audio|pmodTop|pmod12Top|dsub|dsubLeft|header6|header12|tact|modules|holes|wire|pmodSide|unit|expTop|pins|header40|header|pins2|headerRow|pinNames|holeRows|breadboard|topBreadboard|bottomBreadboard|wing|tag|pmodBottom|jack|rgbAt|pmodBlockArt|strip|row|dark|silk|smd|smdLed|sockets|jumper|jumper3|tactBase|slide|column|pins01|silkBox|usb|lines|sma|jc|leftArt|rightArt|mount|hdr|rings|face7|usbB|tsw|pads|box|diode|gpio|housing|pad';
 const SAFE = [
   // escaped: esc(…) around the whole expression, or every item of a list escaped
   [/^esc\(.*\)$/s, 'esc'],
