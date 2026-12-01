@@ -10,6 +10,12 @@ import {
   DEPTH_RULE, RESYNTH_FILE, SPEED_RULE, SRL_CELLS, SRL_CELLS_FILE, cellCounts, keepDepth, resynthCommands, utilization
 } from './synth-open.js';
 
+// The ends the resynthesis takes as critical: those within NEAR of the worst (#6682). With a fixed delay per connection
+// many paths tied with the worst; priced by their fan-out they differ by a few hundredths of a nanosecond, and the
+// worst alone, when it has no shallower form (an I2C sequencer's data line, vtr-stereovision3's), left the others as they
+// were: 154 LUTs instead of 128, routed 10.04 ns instead of 9.19.
+const NEAR = 0.03;
+
 /** The critical-LUT resynthesis of withDepth's chosen netlist (its ctx: run, speed, top, withResynth; its state: chosen,
  *  cells, info (info.resynth set), slices(json), sayNew(line)): { chosen, cells }, the new ones when it is kept. */
 export async function resynthStage({ run, speed, top, withResynth }, { chosen, cells, info, slices, sayNew }) {
@@ -18,7 +24,7 @@ export async function resynthStage({ run, speed, top, withResynth }, { chosen, c
   if (speed && withResynth && !info.muxf?.failed && !info.failed && !info.sopb?.failed && !info.speedFailed && !info.wide?.failed && utilization(cells).luts <= SPEED_RULE.maxLuts) {
     try {
       const j0 = chosen[`${top}.json`];
-      const r = resynthCritical(asText(j0) || j0, top, nl => { const { worst, ends } = pathEnds(nl, top); return ends.filter(e => e.ns >= worst - 1e-9); });
+      const r = resynthCritical(asText(j0) || j0, top, nl => { const { worst, ends } = pathEnds(nl, top); return ends.filter(e => e.ns >= worst * (1 - NEAR) - 1e-9); });
       if (r) {
         const outR = await run(['-q', '-p', resynthCommands(top)], { [RESYNTH_FILE]: JSON.stringify(r.json), [SRL_CELLS_FILE]: SRL_CELLS }, () => {});
         const jR = outR[`${top}.json`];

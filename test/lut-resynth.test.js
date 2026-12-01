@@ -8,6 +8,8 @@ import { compile, elaborate } from '../core/compile.js';
 import { synthesizeOpen } from '../core/synth-front.js';
 import { criticalDelay, logicLevels, pathEnds, cellCounts, utilization } from '../packages/silinx-fpga/src/synth-open.js';
 import { yosysNode } from '../packages/silinx-fpga/src/synth-open-node.js';
+import { NET } from '../packages/silinx-fpga/src/synth-open-path.js';
+const LN = fo => NET.base + NET.perLog2 * Math.log2(fo);   // a connection out of logic of fo loads (#6682)
 import { decompose, shallower, netlistLevels, resynthCritical, RESYNTH_RULE } from '../packages/silinx-fpga/src/lut-resynth.js';
 import { compareNetlist } from './diff-synth.js';
 
@@ -417,10 +419,11 @@ test('#652 the open synthesis: the enable on 2 levels of LUTs (the speedup\'s 2 
       const what = `${lang} ${effort}`;
       const r = await synthesizeOpen(des, { run: yosysNode, effort });
       const json = r.files['shift.json'];
-      // (it was 0.59 + 3 LUTs and their connections + the CE's 0.55: 5.04 ns; now the D logic's 3 levels, into D: 4.17)
-      close(criticalDelay(json, 'shift'), 0.59 + 0.45 + 0.70 + 0.45 + 0.70 + 0.45 + 0.70 + 0.13, what);
-      assert.equal(pathEnds(json, 'shift').ends.filter(e => e.port === 'CE').every(e => e.ns < 4), true, `${what}: the enable's paths 2 levels`);
-      assert.deepEqual({ ...r.depth.resynth, ns: +r.depth.resynth.ns.toFixed(2) }, { rounds: 1, changed: 1, ns: 4.17, luts: 12, slices: 12, kept: true }, what);
+      // (it was 0.59 + 3 LUTs and their connections + the CE's 0.55: 5.99 ns; now the D logic's 3 levels, into D: 4.93; 5.04
+      // and 4.17 before #6682's connections)
+      close(+criticalDelay(json, 'shift').toFixed(2), 4.93, what);
+      assert.equal(pathEnds(json, 'shift').ends.filter(e => e.port === 'CE').every(e => e.ns < 5.5), true, `${what}: the enable's paths 2 levels`);
+      assert.deepEqual({ ...r.depth.resynth, ns: +r.depth.resynth.ns.toFixed(2) }, { rounds: 1, changed: 1, ns: 4.93, luts: 12, slices: 12, kept: true }, what);
       assert.deepEqual([r.depth.speed.kept, r.depth.speed.luts], [false, 20], what);
       assert.deepEqual([r.util.luts, r.util.flipFlops, logicLevels(json, 'shift')], [12, 23, 3], what);
       // the Verilog netlist and the statistics are the new netlist's
@@ -431,10 +434,10 @@ test('#652 the open synthesis: the enable on 2 levels of LUTs (the speedup\'s 2 
       assert.equal(cmp.status, 'pass', cmp.report || cmp.reason);
     }
   }
-  // resynth: false, the netlist as before (the usual one: 5.04 ns, 11 LUTs)
+  // resynth: false, the netlist as before (the usual one: 5.99 ns, 11 LUTs: the flip-flop's connection, the LUTs' of 2, 4 and 9 loads)
   const des = elaborate(compile([{ path: 'd.vhd', lang: 'vhdl', text: SHIFT_VHDL }]), 'shift');
   const before = await synthesizeOpen(des, { run: yosysNode, effort: 'normal', resynth: false });
-  close(criticalDelay(before.files['shift.json'], 'shift'), 0.59 + 0.45 + 0.70 + 0.45 + 0.70 + 0.45 + 0.70 + 0.45 + 0.55, 'before');
+  close(criticalDelay(before.files['shift.json'], 'shift'), 0.59 + NET.ff + 0.70 + LN(2) + 0.70 + LN(4) + 0.70 + LN(9) + 0.55, 'before');
   assert.deepEqual([before.util.luts, before.depth.resynth], [11, undefined]);
 });
 
@@ -489,10 +492,12 @@ test('#652 the open synthesis of an I2C sequencer (vtr-stereovision3\'s): its cl
       // (main: the round undone, its data line's end having no shallower form: 161 LUTs, no multiplexer)
       // (Yosys 0.71's sizes, #5830: the VHDL's 130 LUTs and 69 slices, the Verilog's 128 and 68; 0.70's 126 and 67 for both:
       // the same netlist, its cells named and ordered otherwise, #5815)
-      const [luts, slices] = lang === 'vhdl' ? [130, 69] : [128, 68];
-      assert.deepEqual({ ...r.depth.resynth, ns: +r.depth.resynth.ns.toFixed(2) }, { rounds: 1, changed: 2, ns: 7.62, luts, slices, kept: true }, what);
+      // (#6682's connections: 8.47 and 8.48 ns where 7.62, the VHDL's 129 LUTs; its ends within 3 % of the worst made shallower,
+      // the data line's end alone the worst, NEAR in synth-open-resynth.js)
+      const [luts, slices, ns] = lang === 'vhdl' ? [129, 69, 8.47] : [128, 68, 8.48];
+      assert.deepEqual({ ...r.depth.resynth, ns: +r.depth.resynth.ns.toFixed(2) }, { rounds: 1, changed: 2, ns, luts, slices, kept: true }, what);
       assert.deepEqual([r.util.luts, r.util.muxes, r.util.flipFlops, logicLevels(json, 'iic')], [luts, 14, 18, 6], what);
-      assert.equal(+criticalDelay(json, 'iic').toFixed(2), 7.62, what);
+      assert.equal(+criticalDelay(json, 'iic').toFixed(2), ns, what);
       // the multiplexers: MUXF5 … MUXF7 of the clock line's and the stop's trees (two LUT4s for each MUXF5)
       const cells = Object.values((typeof json === 'string' ? JSON.parse(json) : json).modules.iic.cells);
       const n = t => cells.filter(c => c.type === t).length;

@@ -8,6 +8,9 @@ import os from 'node:os';
 import path from 'node:path';
 import { synthGoal, synthEffort, GOAL_IMPL, FAST_SYNTH, synthesizeVerilog, synthesizeArea, synthesizeFast } from '../packages/silinx-fpga/src/index.js';
 import { DEEP_RULE, logicLevels, criticalDelay, pathEnds, sliceCount } from '../packages/silinx-fpga/src/synth-open.js';
+import { NET } from '../packages/silinx-fpga/src/synth-open-path.js';
+// a connection's estimated delay (#6682): out of a flip-flop, out of logic of fo loads
+const QN = NET.ff, LN = fo => NET.base + NET.perLog2 * Math.log2(fo);
 import { compile, elaborate } from '../core/compile.js';
 import { compareNetlist } from './diff-synth.js';
 import { yosysNode } from '../packages/silinx-fpga/src/node.js';
@@ -43,8 +46,8 @@ test('synthGoal: Fast, Area, Speed of the two ISE properties; every project befo
 // before its counters were sized by CLK_HZ and its inputs read through btnOn / swOn, #3710; the stopwatch's 226 and 226 with one
 // register of to_decimal's value, #5654. With Yosys 0.70, #5634: traffic 110 and 106, stopwatch 227 and 216, clock 203 and
 // 212, pong 300 and 276. #5698, the estimate of the carry chains: stopwatch's Speed 206 LUTs before, its comparisons' chains kept,
-// routed 11.04 ns on the Basys2-250 against 8.26 now.)
-const USUAL_SPEED = { 'traffic-fpga': [115, 109], 'stopwatch-fpga': [225, 225], 'clock-fpga': [202, 220], 'pong-fpga': [298, 296] };
+// routed 11.04 ns on the Basys2-250 against 8.26 now. #6682, the connections by their loads: pong's Speed 296 LUTs before.)
+const USUAL_SPEED = { 'traffic-fpga': [115, 109], 'stopwatch-fpga': [225, 225], 'clock-fpga': [202, 220], 'pong-fpga': [298, 301] };
 for (const [name, [usualLuts, speedLuts]] of Object.entries(USUAL_SPEED)) {
   test(`Area's synthesis of ${name}: the usual mapping (FAST_SYNTH, one mapping) and Speed's, the smaller kept`, async () => {
     const ex = example(name);
@@ -143,14 +146,15 @@ test('#652 Fast\'s synthesis of a short control path (spi-fpga-slave\'s enable):
   for (const [lang, text] of [['vhdl', SHIFT_VHDL], ['verilog', SHIFT_VERILOG]]) {
     const des = elaborate(compile([{ path: lang === 'vhdl' ? 'd.vhd' : 'd.v', lang, text }]), 'shift');
     const [usual, fast] = await Promise.all([synthesizeVerilog(synthesisInput(des), { ...opts, ...FAST_SYNTH }), synthesizeFast(synthesisInput(des), opts)]);
-    // the usual mapping (Area's): 0.59 + 3 LUTs and their connections + the CE's 0.55, 5.04 ns, 11 LUTs
-    close(criticalDelay(usual.files['shift.json'], 'shift'), 0.59 + 0.45 + 0.70 + 0.45 + 0.70 + 0.45 + 0.70 + 0.45 + 0.55, `${lang} usual`);
+    // the usual mapping (Area's): 0.59 + 3 LUTs and their connections + the CE's 0.55, 5.99 ns (#6682: the flip-flop's
+    // connection 0.85, the LUTs' of 2, 4 and 9 loads), 11 LUTs
+    close(criticalDelay(usual.files['shift.json'], 'shift'), 0.59 + QN + 0.70 + LN(2) + 0.70 + LN(4) + 0.70 + LN(9) + 0.55, `${lang} usual`);
     assert.deepEqual([usual.util.luts, usual.depth.resynth], [11, undefined], lang);
-    // Fast: the enable on 2 levels, the D logic's 3 levels into D the critical path, 4.17 ns
+    // Fast: the enable on 2 levels, the D logic's 3 levels into D the critical path, 4.93 ns (4.17 before #6682)
     const json = fast.files['shift.json'];
-    close(criticalDelay(json, 'shift'), 0.59 + 0.45 + 0.70 + 0.45 + 0.70 + 0.45 + 0.70 + 0.13, `${lang} fast`);
-    assert.equal(pathEnds(json, 'shift').ends.filter(e => e.port === 'CE').every(e => e.ns < 4), true, `${lang}: the enable's paths 2 levels`);
-    assert.deepEqual({ ...fast.depth.resynth, ns: +fast.depth.resynth.ns.toFixed(2) }, { rounds: 1, changed: 1, ns: 4.17, luts: 12, slices: 12, kept: true }, lang);
+    close(+criticalDelay(json, 'shift').toFixed(2), 4.93, `${lang} fast`);
+    assert.equal(pathEnds(json, 'shift').ends.filter(e => e.port === 'CE').every(e => e.ns < 5.5), true, `${lang}: the enable's paths 2 levels`);
+    assert.deepEqual({ ...fast.depth.resynth, ns: +fast.depth.resynth.ns.toFixed(2) }, { rounds: 1, changed: 1, ns: 4.93, luts: 12, slices: 12, kept: true }, lang);
     assert.deepEqual([fast.util.luts, fast.util.flipFlops, fast.fast], [12, 23, undefined], lang);
     // the Verilog netlist and the statistics are the new netlist's
     assert.equal(fast.files['shift_yosys.v'].match(/^ {2}LUT[1-4] #/gm).length, 12, lang);
@@ -164,7 +168,8 @@ test('#652 Fast\'s synthesis of a short control path (spi-fpga-slave\'s enable):
 // #370: a deep design too large for DEEP_RULE (the EPFL arbiter: 4033 LUTs, 30 levels, 34.9 ns in the usual mapping) gets the usual
 // mapping balanced as sums of products (DEPTH_SOPB), the old Normal's, kept when DEEP_RULE.gain faster. The priority encoder with
 // DEEP_RULE.maxLuts below its 183 LUTs stands for it: 41 levels and 47.9 ns before, 7.70 ns so, then 5 levels and 6.55 ns with
-// its critical LUTs made shallower (#652) (Yosys 0.70, #5634: 217 LUTs and 109 slices balanced, 7.62 ns made shallower, 6 levels)
+// its critical LUTs made shallower (#652) (Yosys 0.70, #5634: 217 LUTs and 109 slices balanced, 7.62 ns made shallower, 6 levels;
+// #6682's connections: 8.67 ns balanced, 7.46 made shallower in 2 rounds, the same netlist)
 test('#370 Fast\'s synthesis of a deep design too large for DEEP_RULE: the usual mapping balanced as sums of products, kept when DEEP_RULE.gain faster; the netlist simulates as the design', async () => {
   const opts = { family: 'spartan3e', run: yosysNode, effort: 'normal' };
   const large = { ...DEEP_RULE, maxLuts: 100 };
@@ -173,10 +178,10 @@ test('#370 Fast\'s synthesis of a deep design too large for DEEP_RULE: the usual
   const json = fast.files['prio.json'];
   assert.equal(fast.fast, undefined, 'not deep by the rule: Speed\'s not made');
   assert.deepEqual(fast.depth.sopb, { ns: fast.depth.sopb.ns, luts: 228, slices: 114, kept: true });
-  assert.ok(Math.abs(fast.depth.sopb.ns - 7.70) < 1e-9, String(fast.depth.sopb.ns));
-  // then the balanced netlist's critical LUTs made shallower (#652): 6.55 ns
-  assert.deepEqual({ ...fast.depth.resynth, ns: +fast.depth.resynth.ns.toFixed(2) }, { rounds: 2, changed: 2, ns: 6.55, luts: 232, slices: 116, kept: true });
-  assert.ok(Math.abs(criticalDelay(json, 'prio') - 6.55) < 1e-9, String(criticalDelay(json, 'prio')));
+  assert.equal(+fast.depth.sopb.ns.toFixed(2), 8.67, String(fast.depth.sopb.ns));
+  // then the balanced netlist's critical LUTs made shallower (#652): 7.46 ns
+  assert.deepEqual({ ...fast.depth.resynth, ns: +fast.depth.resynth.ns.toFixed(2) }, { rounds: 2, changed: 3, ns: 7.46, luts: 232, slices: 116, kept: true });
+  assert.equal(criticalDelay(json, 'prio'), fast.depth.resynth.ns);
   assert.deepEqual([fast.util.luts, logicLevels(json, 'prio'), sliceCount(json, 'prio')], [232, 5, 116]);
   assert.deepEqual(fast.warnings, []);   // no warnings
   assert.deepEqual(lines.filter(l => /^Warning/.test(l)), []);
@@ -195,7 +200,7 @@ test('#370 Fast\'s synthesis of a deep design too large for DEEP_RULE: the usual
 
 // (Yosys 0.71, #5634: the usual mapping's critical LUTs made shallower (#652) are kept, 7.34 ns by the estimate, 120 LUTs against
 // 115; with 0.70 they were not, and Fast's netlist was the usual mapping's, 110 LUTs. #5698's carry chains: the same netlist in 10
-// rounds, 16 LUTs changed, where 12 and 18 before)
+// rounds, 16 LUTs changed, where 12 and 18 before; #6682's connections: 8 rounds, 16 changed, 8.55 ns by the estimate, as many LUTs and slices)
 test('#3096 Fast\'s synthesis of a design not deep (traffic): the usual mapping alone, as FAST_SYNTH, its critical LUTs made shallower', async () => {
   const ex = example('traffic-fpga');
   const fe = flowFrontEnd(ex.sources.filter(s => s.role !== 'sim' && /^(vhdl|verilog)$/.test(s.lang)), ex.project.top);
@@ -203,7 +208,7 @@ test('#3096 Fast\'s synthesis of a design not deep (traffic): the usual mapping 
   const [usual, fast] = await Promise.all([synthesizeVerilog(fe.input(), { ...opts, ...FAST_SYNTH }), synthesizeFast(fe.input(), opts)]);
   assert.equal(fast.fast, undefined);
   assert.deepEqual([usual.util.luts, usual.depth.resynth], [115, undefined]);
-  assert.deepEqual({ ...fast.depth.resynth, ns: +fast.depth.resynth.ns.toFixed(2) }, { rounds: 10, changed: 16, ns: 7.34, luts: 120, slices: 70, kept: true });
+  assert.deepEqual({ ...fast.depth.resynth, ns: +fast.depth.resynth.ns.toFixed(2) }, { rounds: 8, changed: 16, ns: 8.55, luts: 120, slices: 70, kept: true });
   assert.equal(fast.util.luts, 120);
 });
 

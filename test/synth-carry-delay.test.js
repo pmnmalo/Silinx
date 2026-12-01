@@ -6,7 +6,7 @@
 // (10.72 by it, routed 9.77).
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { CARRY, criticalDelay, pathEnds } from '../packages/silinx-fpga/src/synth-open-path.js';
+import { CARRY, NET, criticalDelay, pathEnds } from '../packages/silinx-fpga/src/synth-open-path.js';
 import { synthesizeVerilog } from '../packages/silinx-fpga/src/synth-open.js';
 import { SPEED_4 } from '../packages/silinx-fpga/src/fpga/timing.js';
 import { yosysNode } from '../packages/silinx-fpga/src/node.js';
@@ -19,7 +19,9 @@ const cell = (type, ins, outs) => ({
 });
 const netlistOf = cells => ({ modules: { t: { attributes: { top: 1 }, cells: Object.fromEntries(Object.entries(cells).map(([n, c]) => [n, { ...c, connections: Object.fromEntries(Object.entries(c.connections).map(([p, b]) => [p, [b]])) }])) } } });
 const close = (a, b, what, tol = 1e-9) => assert.ok(Math.abs(a - b) <= tol, `${what}: ${a} vs ${b}`);
-const LUT = 0.70, NET = 0.45, CKO = 0.59, SETUP = 0.13;
+const LUT = 0.70, CKO = 0.59, SETUP = 0.13;
+// a connection (#6682): out of a flip-flop, out of logic of fo loads
+const QN = NET.ff, LN = fo => NET.base + NET.perLog2 * Math.log2(fo);
 const ff = (d, q) => cell('FDRE', { C: 2, D: d, CE: '1', R: '0' }, { Q: q });
 
 test('#5698 CARRY: a chain\'s entry, stages, exit, XORCY and carry in as trce\'s arcs of the slice (SLICEL, within 0.06 ns)', () => {
@@ -46,32 +48,32 @@ test('#5698 the estimate of paths through a carry chain: entered from a LUT, alo
     m1: cell('MUXCY', { S: 11, DI: '0', CI: '1' }, { O: 12 }), m2: cell('MUXCY', { S: '0', DI: '0', CI: 12 }, { O: 13 }),
     l2: cell('LUT1', { I0: 13 }, { O: 14 }), f2: ff(14, 15),
   };
-  const exitLut = CKO + NET + LUT + CARRY.s + CARRY.ci + CARRY.exit + NET + LUT + SETUP;
+  const exitLut = CKO + QN + LUT + CARRY.s + CARRY.ci + CARRY.exit + LN(1) + LUT + SETUP;
   close(criticalDelay(netlistOf(cy), 't'), exitLut, 'left into a LUT');
   // (the old model: S 0.25, CI 0.12 and no exit, for one chain entered and left once)
-  close(exitLut - (CKO + NET + LUT + 0.25 + 0.12 + NET + LUT + SETUP), 0.15 - 0.06 + 0.44, 'the old model 0.53 ns shorter');
+  close(exitLut - (CKO + QN + LUT + 0.25 + 0.12 + LN(1) + LUT + SETUP), 0.15 - 0.06 + 0.44, 'the old model 0.53 ns shorter');
   // the chain's last MUXCY into a flip-flop: left the same way (the flip-flop is another slice's)
   const toFF = { ...cy, f2: ff(13, 15) };
   delete toFF.l2;
-  close(criticalDelay(netlistOf(toFF), 't'), CKO + NET + LUT + CARRY.s + CARRY.ci + CARRY.exit + NET + SETUP, 'left into a flip-flop');
+  close(criticalDelay(netlistOf(toFF), 't'), CKO + QN + LUT + CARRY.s + CARRY.ci + CARRY.exit + LN(1) + SETUP, 'left into a flip-flop');
   // a counter's sum bit: the chain into its XORCY, the XORCY into its flip-flop (inside the slice): no exit
   const sum = { ...cy, x: cell('XORCY', { LI: '0', CI: 12 }, { O: 16 }), f2: ff(16, 15) };
   delete sum.l2; delete sum.m2;
-  close(criticalDelay(netlistOf(sum), 't'), CKO + NET + LUT + CARRY.s + CARRY.xorCi + SETUP, 'the chain into its XORCY');
+  close(criticalDelay(netlistOf(sum), 't'), CKO + QN + LUT + CARRY.s + CARRY.xorCi + SETUP, 'the chain into its XORCY');
   // a LUT into its XORCY (the chain's first sum bit)
   const li = { f1: ff(3, 10), l1: cell('LUT2', { I0: 10, I1: 10 }, { O: 11 }), x: cell('XORCY', { LI: 11, CI: '0' }, { O: 16 }), f2: ff(16, 15) };
-  close(criticalDelay(netlistOf(li), 't'), CKO + NET + LUT + CARRY.li + SETUP, 'a LUT into its XORCY');
+  close(criticalDelay(netlistOf(li), 't'), CKO + QN + LUT + CARRY.li + SETUP, 'a LUT into its XORCY');
   // the chain's carry in from logic (BX): a LUT of another slice into the first MUXCY's CI
   const bx = { f1: ff(3, 10), l1: cell('LUT1', { I0: 10 }, { O: 11 }), m1: cell('MUXCY', { S: '1', DI: '0', CI: 11 }, { O: 12 }),
     x: cell('XORCY', { LI: '1', CI: 11 }, { O: 16 }), f2: ff(12, 15), f3: ff(16, 17) };
   const ends = Object.fromEntries(pathEnds(netlistOf(bx), 't').ends.map(e => [e.cell, e.ns]));
-  close(ends.f2, CKO + NET + LUT + NET + CARRY.bx + CARRY.exit + NET + SETUP, 'BX -> COUT, left');
-  close(ends.f3, CKO + NET + LUT + NET + CARRY.bx + SETUP, 'BX -> the XOR');
+  close(ends.f2, CKO + QN + LUT + LN(2) + CARRY.bx + CARRY.exit + LN(1) + SETUP, 'BX -> COUT, left');
+  close(ends.f3, CKO + QN + LUT + LN(2) + CARRY.bx + SETUP, 'BX -> the XOR');
   // a long chain: 16 stages after its entry cost CARRY.ci each
   const long = { f1: ff(3, 10), l1: cell('LUT1', { I0: 10 }, { O: 11 }), m0: cell('MUXCY', { S: 11, DI: '0', CI: '0' }, { O: 100 }) };
   for (let i = 1; i <= 16; i++) long[`m${i}`] = cell('MUXCY', { S: '0', DI: '0', CI: 99 + i }, { O: 100 + i });
   long.f2 = ff(116, 15);
-  close(criticalDelay(netlistOf(long), 't'), CKO + NET + LUT + CARRY.s + 16 * CARRY.ci + CARRY.exit + NET + SETUP, '16 stages');
+  close(criticalDelay(netlistOf(long), 't'), CKO + QN + LUT + CARRY.s + 16 * CARRY.ci + CARRY.exit + LN(1) + SETUP, '16 stages');
 });
 
 // lock (#5698): at Optimization Speed its comparisons on carry chains (116 MUXCY, the usual netlist) against the comparisons as
