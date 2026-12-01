@@ -9,7 +9,7 @@ import { firmwareMemory, memoryLines } from './mcu-memory.js';
 
 /**
  * The node's sketch (nodeSketch's: its main .ino, its sources, its .hex) built by `gcc` (the package's createAvrGcc), its
- * files read by `read(path)` (the project's text): { ok, hex, size (the flash's bytes), lines (the console's: what it does,
+ * files read by `read(path)` (the project's text): { ok, hex, elf (its bytes, #6618), size (the flash's bytes), lines (the console's: what it does,
  * its ERROR and WARNING lines, the firmware made, its memory), errors, warnings (their counts), error (why it failed),
  * memory (its memory report, core/mcu-memory.js) }.
  */
@@ -29,5 +29,6 @@ export async function buildNodeSketch(gcc, node, sketch, read) {
   // (its memory report: the flash and the static data avr-gcc's link says, #6542)
   const memory = firmwareMemory(node, { flash: r.size, ram: r.data ?? null });
   lines.push(...memoryLines(memory));
-  return { ok: true, hex: r.hex, size: r.size, lines, errors: 0, warnings: warnings.length + memory.warnings.length, memory };
+  // (its ELF, its debugger's: its lines and symbols, kept in build/, #6618)
+  return { ok: true, hex: r.hex, elf: r.elf ?? null, size: r.size, lines, errors: 0, warnings: warnings.length + memory.warnings.length, memory };
 }

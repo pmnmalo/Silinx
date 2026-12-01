@@ -16,6 +16,7 @@ import { projectSystem } from '../core/project-system.js';
 import { systemFileOf, readSystem, systemFileText } from '../core/system-doc.js';
 import { changeNode } from '../core/system-edit.js';
 import { buildNodeSketch } from '../core/avr-sketch-build.js';
+import { debugElfPath, elfText } from '../core/c-debug.js';
 import { AVR_GCC_NAME } from '../core/avr-gcc-pin.js';
 import { AVR_CORE, AVR_FQBN, assembleNode, compilerMessages, firmwareRefusal, nodeAssembly, nodeSketch, sketchFileOf } from '../core/avr-compile.js';
 import { readFirmware } from '../core/avr-firmware.js';
@@ -129,6 +130,7 @@ export async function compileOne(job, name, sys, node, bin) {
     for (const l of r.lines) job.log(l);
     if (!r.ok) throw new Error(r.error);
     await P.writeFile(name, sketch.hex, r.hex);
+    if (r.elf) await P.writeFile(name, debugElfPath(node.id), elfText(r.elf));   // (its ELF, its debugger's, #6618)
     const dir = P.safeJoin(P.projectDir(name), path.join('build', 'nodes', node.id, 'firmware'));
     await fs.rm(dir, { recursive: true, force: true });
     await fs.mkdir(dir, { recursive: true });
@@ -157,6 +159,9 @@ export async function compileOne(job, name, sys, node, bin) {
   const fw = readFirmware(sketch.hex, hex);
   if (fw.error) throw new Error(fw.error);
   await P.writeFile(name, sketch.hex, hex);
+  // (its ELF, arduino-cli's with -g: its debugger's, #6618)
+  const elf = await fs.readFile(path.join(out, `${sketch.name}.ino.elf`)).catch(() => null);
+  if (elf) await P.writeFile(name, debugElfPath(node.id), elfText(new Uint8Array(elf)));
   await writeBuildRecord(name, node, record);
   job.log(`System node ${node.id}: its firmware ${sketch.hex}, ${fw.size} bytes of the flash.`);
   // (its memory report: its flash, and the static data arduino-cli's compile says, #6542)

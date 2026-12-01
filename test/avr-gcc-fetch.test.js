@@ -101,7 +101,7 @@ test('#5934 a node\'s sketch built: the messages at the project\'s files and lin
   const ok = await buildNodeSketch(gcc({ ok: true, hex: ':00000001FF\n', size: 1154, data: 9, log: 'blink.ino:3:2: warning: #warning check [-Wcpp]\n #warning check\n  ^~~~~~~\nSketch uses 1154 bytes (4%) of program storage space. Maximum is 32256 bytes.\n' }), node, sketch, read);
   assert.deepEqual(seen[0], { files: { 'blink.ino': '// uno/blink.ino', 'util.h': '// uno/util.h' }, main: 'blink.ino', board: 'arduino-uno' });
   const { memory, ...rest } = ok;
-  assert.deepEqual(rest, { ok: true, hex: ':00000001FF\n', size: 1154, errors: 0, warnings: 1, lines: [
+  assert.deepEqual(rest, { ok: true, hex: ':00000001FF\n', elf: null, size: 1154, errors: 0, warnings: 1, lines: [
     `System node uno: its sketch uno/blink.ino (2 file(s) of uno/) for arduino-uno, by ${AVR_GCC_NAME}.`,
     'WARNING: uno/blink.ino:3:2: #warning check [-Wcpp]',
     'System node uno: its firmware uno/blink.hex, 1154 bytes of the flash.',

@@ -11,6 +11,8 @@
 //   const dbg = new ProgramDebug(firmware, { down: true, retBytes: 2, sizes: [1, 2] });   // an AVR's
 //   const where = dbg.check(pc); if (where) halt(where); …; dbg.after(pc0, sp0, pc, sp, retAt);
 
+import { debugLines, nodeBreaks } from './system-breaks.js';
+
 /** A firmware's debugger: `firmware` its breaks (core/system-breaks.js nodeBreaks') and its debug (programDebug's:
  *  file, code, routines); `down`: its stack grows down (an AVR's) or up (a PIC24's); `retBytes` a return address's bytes
  *  on its stack; `sizes`: a call's instruction's lengths in PC units (a return address the call's PC plus one of them). */
@@ -19,8 +21,9 @@ export class ProgramDebug {
     const d = firmware?.debug;
     this.breaks = new Map((firmware?.breaks ?? []).map(b => [b.addr, { file: b.file, line: b.line }]));
     this.file = d?.file ?? null;
-    this.code = d?.code ?? {};
-    this.lineOf = new Map(d ? Object.entries(d.code).map(([line, addr]) => [addr, { file: d.file, line: Number(line) }]) : []);
+    // (its lines in every file, #6618: a sketch's; an address of several rows its last one's, as DWARF's)
+    this.lines = d ? debugLines(d) : [];
+    this.lineOf = new Map(this.lines.map(r => [r.addr, { file: r.file, line: r.line }]));
     this.routines = (d?.routines ?? []).slice().sort((a, b) => a.addr - b.addr);
     // (its calls kept from its start when it has a source: a Simulate run's, its call stack whenever it stops)
     this.track = this.lineOf.size > 0;
@@ -42,7 +45,10 @@ export class ProgramDebug {
     if (m.kind === 'cursor') return pc === m.to ? this.stop(pc) : null;
     const at = this.lineOf.get(pc), depth = this.frames.length;
     if (!at || !m.ran) return null;
-    if (m.kind === 'into' || (m.kind === 'over' && depth <= m.depth) || (m.kind === 'out' && depth < m.depth)) return this.stop(pc, at);
+    if (m.kind === 'out') return depth < m.depth ? this.stop(pc, at) : null;
+    // (Into and Over: another line, or its own line's start again: a loop's turn, #6618: a C line's several instructions)
+    const moved = at.file !== m.at?.file || at.line !== m.at?.line || pc === m.pc;
+    if (moved && (m.kind === 'into' || depth <= m.depth)) return this.stop(pc, at);
     return null;
   }
 
@@ -61,20 +67,21 @@ export class ProgramDebug {
 
   /** Run on after a stop: `mode` 'continue' (its breakpoint passed), 'into', 'over', 'out', 'cursor' (to the source's
    *  line `line`: its instruction, or the next one's); `step` true is
-   *  'into' (#6565's Step). Its error ({ error }) when there is no such line. */
-  resume({ mode = 'continue', step = false, line = null } = {}) {
+   *  'into' (#6565's Step); `file` the cursor's (its program's first file else). Its error ({ error }) when there is no
+   *  such line. */
+  resume({ mode = 'continue', step = false, file = null, line = null } = {}, pc = null) {
     const kind = step ? 'into' : mode;
     this.halted = false;
     this.skip = true;
     if (kind === 'continue') { this.mode = null; return null; }
     if (kind === 'cursor') {
-      const at = Object.keys(this.code).map(Number).sort((a, b) => a - b).find(l => l >= Number(line));
-      if (at == null) { this.mode = null; return { error: `${this.file ?? 'its program'}: no instruction at line ${line} or after it` }; }
-      this.mode = { kind, to: this.code[at] };
+      const f = file ?? this.file, to = nodeBreaks({ lines: this.lines }, [{ file: f, line }])[0];
+      if (!to) { this.mode = null; return { error: `${f ?? 'its program'}: no instruction at line ${line} or after it` }; }
+      this.mode = { kind, to: to.addr };
       return null;
     }
     if (!['into', 'over', 'out'].includes(kind)) throw new Error(`no step '${kind}'`);
-    this.mode = { kind, depth: this.frames.length, ran: false };
+    this.mode = { kind, depth: this.frames.length, ran: false, pc, at: pc == null ? null : this.lineAt(pc) };
     return null;
   }
 
@@ -84,18 +91,21 @@ export class ProgramDebug {
   // the routine whose code holds `pc` (the nearest label at or before it), or null
   routineOf(pc) { let r = null; for (const x of this.routines) { if (x.addr > pc) break; r = x; } return r?.name ?? null; }
 
-  // the source line of an instruction (its own, else the last one before it)
+  // the source line of an instruction (its own, else the last one before it in its routine: none in a routine with no
+  // lines, the Arduino core's, #6618)
   lineAt(pc) {
     if (this.lineOf.has(pc)) return this.lineOf.get(pc);
+    const r = this.routineOf(pc);
     let best = null;
-    for (const [a, w] of this.lineOf) if (a <= pc && (!best || a > best[0])) best = [a, w];
+    for (const [a, w] of this.lineOf) if (a <= pc && (!best || a > best[0]) && this.routineOf(a) === r) best = [a, w];
     return best?.[1] ?? {};
   }
 
-  /** Its call stack at `pc`, the innermost first: [{ routine, file, line, pc }] (each caller's at its call). */
+  /** Its call stack at `pc`, the innermost first: [{ routine, file, line, pc }] (each caller's at its call; a caller of
+   *  neither a routine nor a line, the start-up code's, #6618, left out). */
   stack(pc) {
     const at = (p) => ({ routine: this.routineOf(p), ...this.lineAt(p), pc: p });
-    return [at(pc), ...this.frames.slice().reverse().map(f => at(f.from))];
+    return [at(pc), ...this.frames.slice().reverse().map(f => at(f.from)).filter(f => f.routine || f.file)];
   }
 }
 

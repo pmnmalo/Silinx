@@ -9,6 +9,7 @@
 // (web/js/try-routine-ui.js) and the MCP's try_routine say the same lines. Isomorphic module, no DOM.
 import { inoFunctions } from '../packages/silinx-avr-gcc/src/sketch.js';
 import { mcuBoard } from './system-doc.js';
+import { elfSymbols } from './elf-dwarf.js';
 
 // the most cycles the program runs, to the function's entry and then to its return
 const TRY_C_CYCLES = 5e6;
@@ -55,25 +56,6 @@ function harnessText(f, args) {
     '#include <Arduino.h>', `${f.c ? 'extern "C" ' : ''}${f.proto}`,
     `extern "C" void setup(void) { ${f.ret === 'void' ? `${call};` : `volatile ${f.ret} __silinx_r = ${call}; (void) __silinx_r;`} }`,
     'extern "C" void loop(void) {}', ''].join('\n');
-}
-
-// an ELF's symbols: [{ name, value, size, type (STT_FUNC 2, STT_OBJECT 1) }]
-function elfSymbols(elf) {
-  const b = elf instanceof Uint8Array ? elf : new Uint8Array(elf), dv = new DataView(b.buffer, b.byteOffset, b.byteLength);
-  const shoff = dv.getUint32(32, true), shsize = dv.getUint16(46, true), shnum = dv.getUint16(48, true);
-  const sec = i => ({ type: dv.getUint32(shoff + i * shsize + 4, true), offset: dv.getUint32(shoff + i * shsize + 16, true), size: dv.getUint32(shoff + i * shsize + 20, true), link: dv.getUint32(shoff + i * shsize + 24, true) });
-  const out = [];
-  for (let i = 0; i < shnum; i++) {
-    const s = sec(i);
-    if (s.type !== 2) continue;   // (SHT_SYMTAB)
-    const str = sec(s.link);
-    for (let o = s.offset; o + 16 <= s.offset + s.size; o += 16) {
-      let n = str.offset + dv.getUint32(o, true), name = '';
-      while (b[n]) name += String.fromCharCode(b[n++]);
-      out.push({ name, value: dv.getUint32(o + 4, true), size: dv.getUint32(o + 8, true), type: b[o + 12] & 15 });
-    }
-  }
-  return out;
 }
 
 // the function's symbol: its C name, or its C++ one (mangled: _Z<length><name>…)
