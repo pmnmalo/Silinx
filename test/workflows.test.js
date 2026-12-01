@@ -382,7 +382,7 @@ test('workflows: the ISE runner\'s nightly runs the real compilers\' tests on it
   const { XC16_IMAGE } = await import('../core/xc16-compile.js');
   const { ARM_GCC_IMAGE } = await import('../core/zynq-ps-compile.js');
   const images = `      - name: The compilers' images\n        if: \${{ !cancelled() }}\n        run: docker image inspect --format '{{.Id}} {{.Size}}' ${XC16_IMAGE} ${ARM_GCC_IMAGE}\n`;
-  const FILES6019 = ['test/reactive-pic24.test.js', 'test/zynq-ps-compile.test.js', 'test/examples-compilers.test.js'];
+  const FILES6019 = ['test/reactive-pic24.test.js', 'test/try-c-pic24.test.js', 'test/zynq-ps-compile.test.js', 'test/examples-compilers.test.js'];
   const tests = `      - name: Compiler tests\n        if: \${{ !cancelled() }}\n        env:\n          SILINX_TEST_COMPILERS: docker\n        run: node --test --test-reporter=spec ${FILES6019.join(' ')}`;
   assert.ok(body.includes(images), 'the images checked');
   assert.ok(body.includes(tests), 'the tests run on this computer\'s Docker');
