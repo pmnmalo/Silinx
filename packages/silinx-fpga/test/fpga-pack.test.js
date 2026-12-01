@@ -9,6 +9,7 @@ import { fileURLToPath } from 'node:url';
 import { readYosysJson } from '../src/fpga/netlist.js';
 import { pack, PackError, WIDE_MUX, connectionCriticality } from '../src/fpga/pack.js';
 import { criticalDelay } from '../src/synth-open.js';
+import { NET } from '../src/path-delays.js';
 import { compareSims } from './fpga-sim.js';
 
 const FIX = path.join(path.dirname(fileURLToPath(import.meta.url)), 'fixtures', 'fpga');
@@ -420,17 +421,19 @@ test('criticality before placement: the critical path of synth-open\'s criticalD
 
 test('criticality before placement: 1 on the critical path, 1 - slack / critical path elsewhere; a loop is no path', () => {
   const close = (a, b) => assert.ok(Math.abs(a - b) < 1e-9, `${a} vs ${b}`);
-  // f0 -> A -> B -> f1 (two LUTs) and f0 -> C -> f2 (one): the second has 0.70 + 0.45 of slack
+  // f0 -> A -> B -> f1 (two LUTs) and f0 -> C -> f2 (one): the second has 0.70 + A's net of slack; the connections
+  // priced as the estimate's (#6682, #6765): out of the flip-flop NET.ff, out of A (one load) NET.base, B into f1 none
   const nl = tiny({ f0: ff('a', 'q0'), A: lut2('q0', 'q0', 'na'), B: lut2('na', 'q0', 'nb'), f1: ff('nb', 'q1'), C: lut2('q0', 'q0', 'nc'), f2: ff('nc', 'q2') }, ['a'], ['q1', 'q2']);
   const cells = nl.cells.map((c, idx) => ({ ...c, idx }));
   const r = connectionCriticality(cells, nl.nets);
-  const dmax = 0.59 + 0.45 + 0.70 + 0.45 + 0.70 + 0.13;
+  const dmax = 0.59 + NET.ff + 0.70 + NET.base + 0.70 + 0.13;
   close(r.dmax, dmax);
+  close(r.dmax, 3.44);
   const at = (name, pin) => r.crit.get(`${cells.findIndex(c => c.name === name)}:${pin}`);
   close(at('A', 'I0'), 1); close(at('B', 'I0'), 1); close(at('f1', 'D'), 1);
-  // B's second input skips A: 0.70 + 0.45 of slack
-  close(at('B', 'I1'), 1 - (0.70 + 0.45) / dmax);
-  close(at('C', 'I0'), 1 - (0.70 + 0.45) / dmax); close(at('f2', 'D'), 1 - (0.70 + 0.45) / dmax);
+  // B's second input skips A: 0.70 + NET.base of slack
+  close(at('B', 'I1'), 1 - (0.70 + NET.base) / dmax);
+  close(at('C', 'I0'), 1 - (0.70 + NET.base) / dmax); close(at('f2', 'D'), 1 - (0.70 + NET.base) / dmax);
   // a combinational loop does not hang it
   const loop = tiny({ f0: ff('a', 'q0'), A: lut2('q0', 'nb', 'na'), B: lut2('na', 'na', 'nb'), f1: ff('nb', 'q1') }, ['a'], ['q1']);
   assert.ok(connectionCriticality(loop.cells.map((c, idx) => ({ ...c, idx })), loop.nets).dmax > 0);

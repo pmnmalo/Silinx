@@ -12,6 +12,12 @@ import {
   muxfRemapCommands, outputs, remapCommands, sliceCount, speedRemapCommands, utilization
 } from './synth-open.js';
 
+/** The netlist whose logic levels start a deep design's mappings (SOP balancing, SOPB_RULE.levels), the wide
+ *  multiplexers' kept (#6765): theirs when kept for speed (ns: [usual, theirs], DEPTH_RULE.gain faster), the usual one's
+ *  when kept for their size alone. Their MUXF levels, as fast by the estimate, started the T80's SOP balancing: 18 %
+ *  faster by the estimate than them, 10 % more slices, routed 9 % slower than the netlist chosen without them. */
+export const levelsNetlist = (usual, muxf, ns) => (ns[1] <= ns[0] * (1 - DEPTH_RULE.gain) ? muxf : usual);
+
 /** { withDepth } of synthesizeOpen (tryDepth(): its current values). */
 export function mountDepth(ctx) {
   const {
@@ -38,6 +44,7 @@ export function mountDepth(ctx) {
     // the wide multiplexers onto MUXF5 … MUXF7 (#511), when the usual run counted some: kept by DEPTH_RULE, then
     // the usual mapping for the rest (the other mappings are made from the same netlist and measured against it)
     const trees = muxTrees(out);
+    let levelsOf = out[`${top}.json`];   // (levelsNetlist)
     if (trees && out[PREMAP_FILE]) {
       const linesM = [];
       try {
@@ -49,6 +56,7 @@ export function mountDepth(ctx) {
           const sl = [slices(j0), slices(jM)];
           info.muxf = { trees, ns: ns[1], luts: luts[1], slices: sl[1], kept: keepDepth(ns, luts, DEPTH_RULE, sl) };
           if (info.muxf.kept) {
+            levelsOf = levelsNetlist(j0, jM, ns);
             out = { ...outM, [PREMAP_FILE]: out[PREMAP_FILE] };
             for (const l of linesM) sayNew(l);
           }
@@ -77,7 +85,7 @@ export function mountDepth(ctx) {
     // too, started at once beside the other mappings; with depth false, that one alone for a design of more than withSopb LUTs
     // (Optimization Fast, #370: those DEEP_RULE leaves out)
     const linesS = [];
-    const sopb = (depth || (withSopb !== false && utilization(cells).luts > withSopb)) && out[PREMAP_FILE] && utilization(cells).luts <= SOPB_RULE.maxLuts && logicLevels(json, top) > SOPB_RULE.levels
+    const sopb = (depth || (withSopb !== false && utilization(cells).luts > withSopb)) && out[PREMAP_FILE] && utilization(cells).luts <= SOPB_RULE.maxLuts && logicLevels(levelsOf, top) > SOPB_RULE.levels
       ? remap(DEPTH_SOPB, linesS) : null;
     sopb?.catch(() => {});
     if (tryDepth() && out[PREMAP_FILE] && utilization(cells).luts <= DEPTH_RULE.maxLuts) {

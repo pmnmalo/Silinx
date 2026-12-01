@@ -221,7 +221,7 @@ stage, repeats counted. The I/O wrapper, the times and the cell counts of Yosys 
 | femtorv32-quark | Verilog | BSD-3-Clause | pass | - | pass | pass | complete | XC3S250E | 409 | 815 | 224 | 16.365 | 0 |
 | neorv32 | VHDL | BSD-3-Clause | pass | - | pass | pass | complete | XC3S250E | 1630 | 3249 | 1298 | 15.953 | 69 (frontend 47, synth 22) |
 | light8080 | VHDL | LGPL-2.1 | pass | pass | pass | pass | complete | XC3S250E | 194 | 384 | 206 | 11.592 | 5 (frontend 5) |
-| t80 | VHDL | BSD-3-Clause-style | pass | - | pass | pass | complete | XC3S250E | 1069 | 2128 | 233 | 19.961 | 5 (frontend 5) |
+| t80 | VHDL | BSD-3-Clause-style | pass | - | pass | pass | complete | XC3S250E | 1026 | 2043 | 233 | 18.689 | 5 (frontend 5) |
 | verilog-uart | Verilog | MIT | pass | - | pass | pass | complete | XC3S250E | 109 | 215 | 79 | 7.832 | 0 |
 | verilog-i2c-master | Verilog | MIT | pass | - | pass | pass | complete | XC3S250E | 112 | 220 | 71 | 10.881 | 4 (frontend 4) |
 | verilog-lfsr-crc | Verilog | MIT | pass | - | pass | pass | complete | XC3S250E | 51 | 102 | 64 | 3.866 | 0 |
