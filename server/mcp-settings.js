@@ -18,6 +18,7 @@ import { processorBoardOf } from '../core/processor-board.js';
 import { runnableNodes, emulateNodesOf, withEmulateNodes, simulateSettingsOf, withSimulateSettings } from '../core/system-alone.js';
 import { MODEL_NAMES, emulateModelsOf, withEmulateModels } from '../core/system-models.js';
 import { makeDesignProject } from './mcp-design-only.js';
+import { emulatorProperties } from './mcp-emulator-view.js';
 import { setMode } from './mcp-mode.js';
 import { MODES } from '../core/project-mode.js';
 import { LANGUAGE_IDS, SOURCE_LANGUAGE_VALUES, fileLanguage, languageName, languageOf, parseLanguage, parseSourceLanguage, sourceLanguageIn, withFileChoice, withLanguage, hdlLanguageOf } from '../core/preferred-language.js';
@@ -355,7 +356,7 @@ export const SETTINGS_TOOLS = [
   },
   {
     name: 'set_process_properties', title: 'Process Properties',
-    description: 'Change a project\'s Process Properties: the Optimization (fast; area: smallest; speed: fastest, several placements tried), the FPGA start-up clock (jtag; cclk: from the PROM or flash; user); a Spartan-6\'s Map (s6_map); a 7-series\' Place & Route seeds (xc7_seeds: 1, or the best Fmax of seeds 1-3); its programmer (programmer_tool, cable: the board\'s when empty, #6800); a System\'s (emulate_nodes, simulation).',
+    description: 'Change a project\'s Process Properties: the Optimization (fast; area: smallest; speed: fastest, several placements tried), the FPGA start-up clock (jtag; cclk: from the PROM or flash; user); a Spartan-6\'s Map (s6_map); a 7-series\' Place & Route seeds (xc7_seeds: 1, or the best Fmax of seeds 1-3); its programmer (programmer_tool, cable: the board\'s when empty, #6800); a System\'s (emulate_nodes, simulation); the Board Emulator\'s Watch and oscilloscope (emulator).',
     inputSchema: { type: 'object', properties: {
       project: PROJECT,
       optimization: { type: 'string', enum: OPTIMIZATIONS, description: 'The Optimization.' },
@@ -365,11 +366,14 @@ export const SETTINGS_TOOLS = [
       programmer_tool: STR('The programmer of its board or device (toolchain_info with project lists them; empty: the board\'s default).'),
       cable: STR('The programmer\'s cable (empty: the board\'s default).'),
       emulate_nodes: { type: 'array', items: { type: 'string' }, description: 'The nodes Emulate Bench runs (id@model; []: all).' },
+      emulator: { type: 'object', description: 'The Board Emulator\'s Watch and oscilloscope, kept for a module (the top by default): { module, watch: [signals by their name from the top: led, u_u1.q], scope: { ch1, ch2 (a one-bit signal or a vector\'s bit: led(0); null: none), tdiv, vdiv, source, level, edge, mode } }; a name not in the design is left out when it opens, said in its console.' },
       simulation: { type: 'object', description: 'Simulate Bench\'s { nodes, ms, stimulus, breakpoints: [{ file, line }] (a processor\'s program\'s) }; another project\'s Simulate { breakpoints } (its VHDL and Verilog lines\').' },
     }, required: ['project'], additionalProperties: false },
     annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true },
-    async run({ project: name, optimization, startup_clock: clock, s6_map: map, xc7_seeds: seeds, programmer_tool: tool, cable, emulate_nodes: nodes, simulation }) {
+    async run({ project: name, optimization, startup_clock: clock, s6_map: map, xc7_seeds: seeds, programmer_tool: tool, cable, emulate_nodes: nodes, simulation, emulator }) {
       const pj = await readProject(name);
+      // (the Board Emulator's Watch and oscilloscope, #6812)
+      if (emulator !== undefined) return emulatorProperties(name, pj, emulator, { optimization, clock, map, seeds, tool, cable, nodes, simulation });
       // (a System project's Emulation and Simulation Properties, #5581: the nodes Emulate Bench runs; Simulate Bench's
       // nodes, time and stimulus file)
       if (nodes !== undefined || simulation !== undefined) return systemProperties(name, pj, { nodes, simulation }, { optimization, clock, map, seeds });
@@ -377,7 +381,7 @@ export const SETTINGS_TOOLS = [
         if (optimization || clock || map || seeds !== undefined) throw toolError('programmer_tool, cable: give them alone');
         return setProgrammer(name, pj, { tool, cable });
       }
-      if (!optimization && !clock && !map && seeds === undefined) throw toolError('give optimization, startup_clock, s6_map, xc7_seeds, programmer_tool, cable or emulate_nodes');
+      if (!optimization && !clock && !map && seeds === undefined) throw toolError('give optimization, startup_clock, s6_map, xc7_seeds, programmer_tool, cable, emulate_nodes or emulator');
       const { familyProfile } = await import('../core/family-profile.js');
       const s6 = !!familyProfile((await parts()).deviceFamily(pj.device)).mapChoice;   // (a Spartan-6's Map, as Process Properties shows it)
       if (map && !S6_MAPS.includes(map)) throw toolError(`s6_map: one of ${S6_MAPS.join(', ')}`);

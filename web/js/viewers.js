@@ -481,7 +481,9 @@ export async function openEmulator(mod, { scale, model = null, engine = null, qu
           timing: { gens, scale: r.scale, onChange: (k) => setTimeout(() => openEmulator(mod, { scale: k, model, engine }), 0) },
           model: { current: model, available: models, names: SIM_MODEL_NAMES,
             onChange: (m) => setTimeout(() => openEmulator(mod, { model: m || null, engine }), 0) },
-          engine: { netlist: r.netlist, reason: r.reason, auto: chosen.auto, onChange: (e) => { setEnginePref(e); setTimeout(() => openEmulator(mod, { model, engine: e }), 0); } } });
+          engine: { netlist: r.netlist, reason: r.reason, auto: chosen.auto, onChange: (e) => { setEnginePref(e); setTimeout(() => openEmulator(mod, { model, engine: e }), 0); } },
+          // (its Watch and its scope as the project keeps them, #6812)
+          view: { module: mod, project: () => S.project, setProject: (pj) => { S.project = pj; saveProjectJson(); } } });
         doc.view = view;
         doc.scale = r.scale;   // (kept when run again, #1401)
         uiLog(`Board Emulator: '${mod}' (${model ? `${SIM_MODEL_NAMES[model]} netlist` : 'RTL'}, ${view.engine === 'compiled' ? 'compiled' : 'event-driven'}) on ${board.name} — ${view.wiring.bits.length} port bit(s) on board resources${view.wiring.unmapped.length ? `, ${view.wiring.unmapped.length} not connected` : ''}.`, 'ok', EMU);

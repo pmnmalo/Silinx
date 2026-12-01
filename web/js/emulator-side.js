@@ -9,12 +9,13 @@ import { vgaPixels } from '/core/vga.js';
 import { mountSideFold } from './side-fold.js';
 import { mountEmuXadc } from './emulator-xadc.js';
 import { mountEmuScope } from './emulator-scope.js';
+import { watchChoices, emulatorViewOf, withEmulatorView, resolveEmulatorView } from '/core/emulator-view.js';
 
 /** { logEl, side, watched, xadc } of mountEmulator (compiled(), engineNote(), powered(), running(), vgaView(): its current values). */
 export function mountEmuSide(ctx) {
   const {
     board, design, engine, timing, title, after, clockSigs, compiled, engineNote, main, note, powered, refresh, root, running, sim,
-    vgaView, vgaWired, wiring, setVgaView
+    vgaView, vgaWired, wiring, setVgaView, view = null
   } = ctx;
 
   if (vgaWired) {
@@ -53,20 +54,32 @@ export function mountEmuSide(ctx) {
   const side = h('aside', { class: 'emu-side' }, h('div', { class: 'asm-cap' }, 'Properties'));
   main.after(side);
   mountSideFold({ root, side, key: 'silinx.emulator.props.folded' });
+  // the Watch (#6812): each signal by its name from the top (core/emulator-view.js), its whole path its tip, the name
+  // wrapped rather than cut; a one-bit signal's row puts it on the oscilloscope's CH1 or CH2; kept in the project
   const watchBody = h('tbody');
   const watched = [];
-  const sigSel = h('select', { style: { maxWidth: '100%' } }, h('option', { value: '' }, 'Add a signal to watch…'),
-    ...design.signals.filter((s) => !Array.isArray(s.init) && s.t?.kind !== 'str').map((s, i) => h('option', { value: String(i) }, s.path || s.name)));
-  const sigList = design.signals.filter((s) => !Array.isArray(s.init) && s.t?.kind !== 'str');
-  sigSel.addEventListener('change', () => {
-    const s = sigList[Number(sigSel.value)];
-    sigSel.value = '';
-    if (!s || watched.some((w) => w.s === s)) return;
-    const val = h('td', { style: { textAlign: 'right' } });
-    const tr = h('tr', {}, h('td', {}, s.path || s.name), val,
-      h('td', {}, h('a', { href: '#', title: 'Remove', onclick: (e) => { e.preventDefault(); tr.remove(); watched.splice(watched.findIndex((w) => w.s === s), 1); watchChanged(); } }, '✕')));
-    watched.push({ s, val });
+  const sigList = watchChoices(design);
+  const sigSel = h('select', { class: 'emu-watch-add', style: { maxWidth: '100%' }, title: 'A signal of the design to watch, by its name from the top (its whole path in its tip)' },
+    h('option', { value: '' }, 'Add a signal to watch…'), ...sigList.map((c, i) => h('option', { value: String(i), title: c.full, 'data-no-i18n': '' }, c.name)));
+  let scope = null;   // (the oscilloscope, mounted below)
+  const saveWatch = () => view?.setProject(withEmulatorView(view.project(), view.module, { watch: watched.map((w) => w.c.name) }));
+  function addWatch(c) {
+    if (!c || watched.some((w) => w.s === c.s)) return;
+    const val = h('td', { class: 'emu-watch-val' });
+    const toScope = (k) => h('button', { class: `emu-watch-ch emu-watch-ch${k + 1}`, title: `Show this signal on the oscilloscope's CH${k + 1}`,
+      onclick: () => { scope?.setChannel(k, c.name); } }, `CH${k + 1}`);
+    const tr = h('tr', {}, h('td', { class: 'emu-watch-name', title: c.full, 'data-no-i18n': '' }, c.name), val,
+      h('td', { class: 'emu-watch-keys' }, ...(c.s.t?.w === 1 && scope ? [toScope(0), toScope(1)] : []),
+        h('a', { href: '#', title: 'Remove', onclick: (e) => { e.preventDefault(); tr.remove(); watched.splice(watched.findIndex((w) => w.s === c.s), 1); saveWatch(); watchChanged(); } }, '✕')));
+    watched.push({ s: c.s, c, val });
     watchBody.append(tr);
+  }
+  sigSel.addEventListener('change', () => {
+    const c = sigList[Number(sigSel.value)];
+    sigSel.value = '';
+    if (!c || watched.some((w) => w.s === c.s)) return;
+    addWatch(c);
+    saveWatch();
     watchChanged();
   });
   // (the compiled engine: the worker sends the watched signals' values with each run; paused, a run of no cycle)
@@ -75,7 +88,8 @@ export function mountEmuSide(ctx) {
     sim.watch(watched.map((w) => w.s));
     if (!running()) after(sim.advance(0));
   }
-  side.append(h('div', { class: 'emu-box emu-watch' }, h('h4', {}, 'Watch'), sigSel, h('table', {}, watchBody)));
+  side.append(h('div', { class: 'emu-box emu-watch' }, h('h4', {}, 'Watch'), sigSel,
+    h('table', {}, h('colgroup', {}, h('col'), h('col', { class: 'emu-watch-val-col' }), h('col', { class: 'emu-watch-keys-col' })), watchBody)));
   if (timing?.gens?.length) {
     const used = new Map((design.top.params || []).map((p) => [p.name, Number(p.value?.v ?? 0)]));
     side.append(h('div', { class: 'emu-box' }, h('h4', {}, timing.scale > 1 ? `Timing ÷${timing.scale.toLocaleString()} (emulation only)` : 'Timing generics'),
@@ -108,6 +122,15 @@ export function mountEmuSide(ctx) {
   // (a design's XADC: its analog inputs, #5385, emulator-xadc.js)
   const xadc = mountEmuXadc({ design, sim, side, compiled, refresh });
   // (an oscilloscope on the design's signals, #5383, emulator-scope.js)
-  const scope = mountEmuScope({ design, sim, side, compiled, note });
+  scope = mountEmuScope({ design, sim, side, compiled, note, view });
+  // (the project's Watch, #6812: its signals again, those no longer in the design said)
+  const saved = view ? emulatorViewOf(view.project(), view.module) : {};
+  if (saved.watch?.length) {
+    const r = resolveEmulatorView({ watch: saved.watch }, design);
+    r.watch.forEach(addWatch);
+    if (r.missing.length) note(`the Watch's signals ${r.missing.map((n) => `'${n}'`).join(', ')}: no longer in the design, left out.`, 'warn');
+    // (once the emulator is mounted: its painting is defined after the side panel)
+    if (r.watch.length) Promise.resolve().then(watchChanged);
+  }
   return { logEl, side, watched, xadc, scope };
 }

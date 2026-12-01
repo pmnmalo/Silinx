@@ -30,11 +30,19 @@ const TIPS = {
 };
 const MODES = { auto: 'AUTO', normal: 'NORMAL', single: 'SINGLE' };
 
+/** A channel's name at its probe: CH1, or the signal on it (CH1 led(0); CH1 — none; a long one its last 16 characters). */
+const probe = (p, k) => {
+  if (!p.probes) return `CH${k + 1}`;
+  const n = p.probes[k];
+  return `CH${k + 1} ${n == null ? '—' : n.length > 16 ? `…${n.slice(-15)}` : n}`;
+};
+
 /** A time said as the scope says it: 1 ms, 500 µs. */
 const sec = (s) => formatSi(s, 's');
 
 /** The body of an oscilloscope, appended to g (its pins are circuit-draw.js's); `live` while trying it: { screen, settings,
- *  cursors: [t…] (s, from the screen's start) }, else none. */
+ *  cursors: [t…] (s, from the screen's start) }, else none. p.probes: each channel's signal named at its probe (the Board
+ *  Emulator's, #6812: [name|null, name|null]; a long one shortened, whole in its channel's list). */
 export function drawScope(g, p, live) {
   const st = live?.settings ?? scopeSettings(p), ox = p.x * P, oy = p.y * P;
   const x0 = ox - 6 * P, y0 = oy - P * 1.2 - CASE_H, sx = x0 + P * 0.6, sy = y0 + P * 1.4, bottom = y0 + CASE_H;
@@ -43,7 +51,7 @@ export function drawScope(g, p, live) {
     sv('path', { d: `M${ox},${oy - P * 0.4}v${-P * 0.6}`, class: 'circ-scope-ch1 circ-scope-lead' }), sv('path', { d: `M${ox + P},${oy - P * 0.4}v${-P * 0.6}`, class: 'circ-scope-ch2 circ-scope-lead' }),
     sv('rect', { x: x0, y: y0, width: W + P * 1.2, height: CASE_H, rx: 5, class: 'circ-scope-case' }),
     sv('text', { x: x0 + P * 0.6, y: y0 + P * 0.9, class: 'circ-scope-title', 'data-no-i18n': 'true' }, `${p.label || p.id}  `,
-      sv('tspan', { class: 'circ-scope-ch1' }, 'CH1'), ' ', sv('tspan', { class: 'circ-scope-ch2' }, 'CH2')));
+      ...[0, 1].flatMap((k) => [k ? (p.probes ? '  ' : ' ') : '', sv('tspan', { class: `circ-scope-ch${k + 1}`, 'data-probe': k + 1 }, probe(p, k))])));
   // its screen: its grid, its centre lines
   const scr = sv('g', { 'data-input': 'scope-screen' });
   scr.append(sv('rect', { x: sx, y: sy, width: W, height: H, class: 'circ-scope-screen' }), tip('Cursors: a click on the screen sets A, then B: the time between them and each channel\'s volts at them'));

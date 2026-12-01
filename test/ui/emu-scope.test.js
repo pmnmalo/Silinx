@@ -47,7 +47,9 @@ uiTest('#5383 the Board Emulator\'s oscilloscope: a signal\'s trace, its frequen
   await page.waitFor((d) => [...document.querySelectorAll(`${d} svg text`)].some((t) => t.textContent === '100 ns/div'), [D], { what: '100 ns/div' });
   await page.waitFor((d) => /^CH1 f 12\.5 MHz T 80 ns D 50 % Vpp 3\.3 V/.test([...document.querySelectorAll(`${d} .circ-scope-meas`)][0]?.textContent ?? ''), [D], { what: 'measured', timeout: 30000 });
   assert.equal(await page.eval((d) => document.querySelectorAll(`${d} .circ-scope-trace`).length, D), 1);
-  assert.deepEqual(await page.eval((d) => [...document.querySelectorAll(`${d} select`)].map((s) => [s.disabled, s.title]), D), [[false, ''], [false, '']]);
+  assert.deepEqual(await page.eval((d) => [...document.querySelectorAll(`${d} select`)].map((s) => [s.disabled, s.title]), D),
+    [[false, 'The signal on CH1 (yellow): a one-bit signal of the design or a vector\'s bit, by its name from the top; a Watch row\'s CH1 puts its signal here too.'],
+      [false, 'The signal on CH2 (cyan): a one-bit signal of the design or a vector\'s bit, by its name from the top; a Watch row\'s CH2 puts its signal here too.']]);
   assert.equal(await page.eval((d) => document.querySelectorAll(`${d} .hint`).length, D), 0, 'no message in the box');
   // its keys legible (#6803: they were black on black, the box having none of the editor's theme), each under its legend,
   // each with its tip
@@ -58,7 +60,7 @@ uiTest('#5383 the Board Emulator\'s oscilloscope: a signal\'s trace, its frequen
   // in Portuguese
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
   await page.waitFor((d) => document.querySelector(`${d} h4`)?.textContent === 'Osciloscópio', [D], { what: 'Portuguese' });
-  assert.equal(await page.eval((d) => document.querySelector(`${d} .emu-scope-ch2 option`).textContent, D), 'CH2: nenhum');
+  assert.equal(await page.eval((d) => document.querySelector(`${d} .emu-scope-ch2 option`).textContent, D), 'CH2: escolha um sinal…');
   await page.waitFor((d) => [...document.querySelectorAll(`${d} .circ-scope-legend`)].some((t) => t.textContent === 'FONTE DISP.'), [D], { what: 'its legends in Portuguese' });
   assert.equal(await page.eval((d) => document.querySelector(`${d} [data-input="scope-t-down"] title`).textContent, D), 'Base de tempo: menos tempo por divisão (um varrimento mais rápido)');
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en'));
