@@ -2,11 +2,13 @@
 // server/projects.js) changes in the project shows up without opening it again: a source written, its editor and the
 // Design pane updated; a new source, its row in the Design pane; a source changed in the editor and on disk, the
 // question asked (in Portuguese too), each answer kept; a run made outside the page, the processes' marks and the
-// Design Summary updated. Both interfaces; no warnings.
+// Design Summary updated; a drawing told changed with the text it opened with not opened again, its edit kept (#6707).
+// Both interfaces; no warnings.
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import http from 'node:http';
 import { setupUi, uiTest, makeProject, readWs, writeWs } from './harness.js';
+import { newCircuit } from '../../core/circuit.js';
 
 let env, P;
 before(async () => {
@@ -261,5 +263,27 @@ uiTest('#4873 two pages\' saves overlapping: the later write on disk told to the
   await page.waitConsole(/src\/a\.vhd reloaded: changed in another tab\./);
   assert.equal(await page.eval(() => window.SilinxApp.S.docs.find((d) => d.path === 'src/a.vhd').dirty), false);
   assert.equal(await page.eval(() => !!document.querySelector('.dlg-overlay')), false, 'no File Changed on Disk');
+  assert.deepEqual(warnings(page), []);
+});
+
+uiTest('#6707 a drawing\'s file told changed on disk with the text the drawing opened with: not opened again, its edit since kept; a real change still reloads it', E, async (page) => {
+  const text = `${JSON.stringify(newCircuit('b'), null, 2)}\n`;
+  await makeProject(env, { name: 'LateEvent', kind: 'design', files: { 'src/b.circ.json': text } });
+  await page.openProject('LateEvent');
+  await page.eval(() => window.SilinxApp.openFile('src/b.circ.json'));
+  await page.waitFor(() => !!window.Silinx.active?.circuitEditor, [], { what: 'the circuit editor' });
+  // (an edit of the page, its model changed before it is marked to save, as a Properties' change is; then the disk told
+  // changed with the text the drawing opened with, as an event told late)
+  await page.eval(() => { const ed = window.Silinx.active.circuitEditor; window.__ed = ed; ed.setModel({ ...ed.getModel(), name: 'mine' }); });
+  const told = (await page.eval(() => window.__console())).match(/Changed outside Silinx/g)?.length ?? 0;
+  await P.writeFile('LateEvent', 'src/b.circ.json', await readWs(env, 'LateEvent', 'src/b.circ.json'));
+  await page.waitFor((n) => (window.__console().match(/Changed outside Silinx/g)?.length ?? 0) > n, [told], { what: 'the change told' });
+  await new Promise((r) => setTimeout(r, 1000));
+  assert.deepEqual(await page.eval(() => [window.Silinx.active.circuitEditor === window.__ed, window.Silinx.active.circuitEditor.getModel().name]), [true, 'mine']);
+  assert.doesNotMatch(await page.eval(() => window.__console()), /src\/b\.circ\.json reloaded/);
+  // (a change of another: the drawing opened again from it)
+  await P.writeFile('LateEvent', 'src/b.circ.json', `${JSON.stringify(newCircuit('theirs'), null, 2)}\n`);
+  await page.waitConsole(/src\/b\.circ\.json reloaded: changed outside Silinx\./);
+  await page.waitFor(() => window.Silinx.active?.circuitEditor?.getModel().name === 'theirs', [], { what: 'reloaded' });
   assert.deepEqual(warnings(page), []);
 });

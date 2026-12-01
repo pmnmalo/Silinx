@@ -432,6 +432,8 @@ export async function openCircuit(path) {
     create(el, d) {
       const host = h('div', { class: 'doc-body' });
       el.append(host);
+      // (the text it last read or wrote: a change on disk that is that text is no change, #6707, web/js/project-watch.js)
+      d.diskTag = () => tag;
       const problems = editorProblems({ file: path, tool: 'Circuit', what: 'Check Circuit', goto: (x) => { activateDoc(d); if (x.ref?.id) ed.select(x.ref); }, inLanguage: true });   // (#5185)
       const ed = mountCircuitEditor(host, {
         model,   // (its ⋮ menu: no HDL Language, #4168: Source Properties choose it)
@@ -496,7 +498,7 @@ export async function openCircuit(path) {
               await (await import('./circuit-node-rename.js')).saveBench(path, m, write);
             } else await write();
             if (!written) return { refused: true };
-          } else await api.writeFile(S.project.name, path, text);
+          } else { await api.writeFile(S.project.name, path, text); tag = textTag(text); }
           setDirty(d, false);
           await syncDrawingHdl(path).catch(e => log(hdlWarning(`WARNING: HDL not synchronized: ${e.message}`, path, e.message), 'warn'));
         },
