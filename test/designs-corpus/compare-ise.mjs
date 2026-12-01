@@ -43,6 +43,7 @@ import { execFileSync, spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { qualityPage } from './quality-page.mjs';
 import { DOCKER_ISOLATION } from '../../server/ise.js';
+import { batchSsh } from '../../server/ise-ssh.js';
 import { lastError, commandError, newFailures, parseClocks, constrainedPeriod, criticalPath, remoteWork, mergeable, carryGoals, GOALS } from './compare-lib.mjs';
 import { GOAL_IMPL } from '../../packages/silinx-fpga/src/synth-open.js';
 import { hashTree, cachePrune, iseReaderCode, iseKeyParts, buildOrder, runBuilds, markPending, runSummary } from './quality-cache.mjs';
@@ -225,9 +226,11 @@ const runJobTimed = async fn => {
 
 // ISE's trce on Silinx's routed design (ise-open-check.sh: xdl -xdl2ncd, drc, bitgen, trce), as soon as it is routed:
 // { periodNs, path } of the design's routing at a goal (<name>__<goal>); throws when the check could not run
-const host = LOCAL ? null : `${userCfg.ssh.user ? `${userCfg.ssh.user}@` : ''}${userCfg.ssh.host}`;
+// (the ISE runner's ssh settings: its port, identity file and sshArgs, #6689)
+const remoteSsh = LOCAL ? null : batchSsh(userCfg.ssh);
+const host = remoteSsh?.target ?? null;
 const image = LOCAL ? IMAGE : userCfg.ssh.image || 'xilinx/ise:14.7';
-const sshArgs = LOCAL ? [] : ['-o', 'BatchMode=yes', '-o', 'ServerAliveInterval=30', '-o', 'ServerAliveCountMax=4', '-o', 'ConnectTimeout=30', ...(userCfg.ssh.port && userCfg.ssh.port !== 22 ? ['-p', String(userCfg.ssh.port)] : [])];
+const sshArgs = remoteSsh?.opts ?? [];
 const ssh = cmd => execFileSync('ssh', [...sshArgs, '--', host, `export PATH="$PATH:/usr/local/bin"; ${cmd}`], { encoding: 'utf8', maxBuffer: 64 << 20 });
 function trceOf(name, goal, routed) {
   const t = `${name}__${goal}`, tdir = path.join(work, 'trce', t);
@@ -240,10 +243,10 @@ function trceOf(name, goal, routed) {
     // (the host's folder for ISE work, #1774: the ssh config's remoteDir, which Docker Desktop shares, else ~/silinx-compare)
     const { remote, mount } = remoteWork(iseWorkBase('silinx-compare'), `${path.basename(work)}-${t}`);
     ssh(`rm -rf ${remote} && mkdir -p ${remote}`);
-    execFileSync('rsync', ['-a', '-e', `ssh ${sshArgs.join(' ')}`, `${tdir}/`, `${host}:${remote}/`]);
+    execFileSync('rsync', ['-a', '-e', remoteSsh.rsyncShell, `${tdir}/`, `${host}:${remote}/`]);
     out = ssh(`docker run --rm ${DOCKER_ISOLATION.join(' ')} --platform linux/amd64 -v "${mount}":/w ${image} bash /w/ise-open-check.sh /w ${t}`);
     // (trce's report back, for the critical path's breakdown)
-    execFileSync('rsync', ['-a', '-e', `ssh ${sshArgs.join(' ')}`, '--include=*/', '--include=routed.twr', '--exclude=*', `${host}:${remote}/`, `${tdir}/`]);
+    execFileSync('rsync', ['-a', '-e', remoteSsh.rsyncShell, '--include=*/', '--include=routed.twr', '--exclude=*', `${host}:${remote}/`, `${tdir}/`]);
     ssh(`rm -rf ${remote}`);
   }
   process.stdout.write(out.split('\n').map(l => (l ? `  ISE ${l}\n` : '')).join(''));

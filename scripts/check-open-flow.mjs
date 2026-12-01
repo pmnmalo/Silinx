@@ -22,8 +22,9 @@ import os from 'node:os';
 import path from 'node:path';
 import { execFileSync, spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { iseWorkBase } from '../server/toolchain.js';
+import { iseWorkBase, configPath } from '../server/toolchain.js';
 import { DOCKER_ISOLATION } from '../server/ise.js';
+import { batchSsh, sshSettingsFor } from '../server/ise-ssh.js';
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const HOST = process.env.SILINX_ISE_HOST;   // only from the environment, never written in a file
@@ -41,7 +42,10 @@ if (!projects.length) projects.push({ dir: path.join(ROOT, 'examples', 'blinky-f
 
 const work = fs.mkdtempSync(path.join(os.tmpdir(), 'silinx-open-check-'));
 const run = (cmd, args, opts = {}) => execFileSync(cmd, args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], maxBuffer: 64 << 20, ...opts });
-const ssh = cmd => run('ssh', ['-o', 'BatchMode=yes', '-o', 'ServerAliveInterval=30', '-o', 'ServerAliveCountMax=4', '-o', 'ConnectTimeout=30', '--', HOST, `export PATH="$PATH:/usr/local/bin"; ${cmd}`]);
+// (the ISE runner's ssh settings, its port, identity file and sshArgs, when SILINX_ISE_HOST is the config's host, #6689)
+const cfgSsh = (() => { try { return JSON.parse(fs.readFileSync(configPath(), 'utf8')).ssh || {}; } catch { return {}; } })();
+const remoteSsh = LOCAL ? null : batchSsh(sshSettingsFor(HOST, cfgSsh));
+const ssh = cmd => run('ssh', [...remoteSsh.opts, '--', remoteSsh.target, `export PATH="$PATH:/usr/local/bin"; ${cmd}`]);
 const names = [];
 let failed = 0;
 
@@ -96,9 +100,9 @@ let out;
 if (LOCAL) out = run('docker', ['run', '--rm', ...DOCKER_ISOLATION, '--platform', 'linux/amd64', '-v', `${work}:/w`, IMAGE, 'bash', '/w/ise-open-check.sh', '/w', ...names]);
 else {
   ssh(`rm -rf ${remote} && mkdir -p ${remote}`);
-  run('rsync', ['-a', '-e', 'ssh -o BatchMode=yes -o ServerAliveInterval=30 -o ServerAliveCountMax=4 -o ConnectTimeout=30', `${work}/`, `${HOST}:${remote}/`]);
+  run('rsync', ['-a', '-e', remoteSsh.rsyncShell, `${work}/`, `${HOST}:${remote}/`]);
   out = ssh(`docker run --rm ${DOCKER_ISOLATION.join(' ')} -v "${mount}":/w ${IMAGE} bash /w/ise-open-check.sh /w ${names.join(' ')}`);
-  run('rsync', ['-a', '-e', 'ssh -o BatchMode=yes -o ServerAliveInterval=30 -o ServerAliveCountMax=4 -o ConnectTimeout=30', '--include=*/', '--include=ise*.bit', '--include=drc.log', '--include=xdl2ncd.log', '--include=routed.twr', '--include=routed.dly', '--exclude=*', `${HOST}:${remote}/`, `${work}/`]);
+  run('rsync', ['-a', '-e', remoteSsh.rsyncShell, '--include=*/', '--include=ise*.bit', '--include=drc.log', '--include=xdl2ncd.log', '--include=routed.twr', '--include=routed.dly', '--exclude=*', `${HOST}:${remote}/`, `${work}/`]);
   ssh(`rm -rf ${remote}`);
 }
 process.stdout.write(out.split('\n').map(l => (l ? `  ISE ${l}` : l)).join('\n'));
