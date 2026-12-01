@@ -141,7 +141,9 @@ export const CIRCUIT_TOOLS = [
       const k = info.kicad, src = k && [k.source && `from ${k.source}`, k.author && `by ${k.author}`, k.licence && `licence ${k.licence}`].filter(Boolean).join(', ');
       const lines = [info.about, k && `KiCad symbol ${k.symbol} of ${k.library}${k.datasheet ? `; datasheet ${k.datasheet}` : ''}${src ? `; ${src}` : ''}`, info.chip && `Chip ${info.chip}, ${info.family}, ${info.package}; supply ${info.power}`, ...(info.logic || []),
         info.delay && `Typical delay ${info.delay} ns`, info.openCollector && 'Outputs: open collector', info.openInput && `An input left open reads ${info.openInput}`,
-        `Pins: ${info.pins.map((q) => `${q.n} ${q.name} (${q.role})`).join(', ')}`].filter(Boolean);
+        `Pins: ${info.pins.map((q) => `${q.n} ${q.name} (${q.role})`).join(', ')}`,
+        // (a board, a shield, an instrument: on a project's bench alone, #6809, as edit_circuit and the Parts panel)
+        ['board', 'node', 'shield'].includes(list[0].kind) && 'Placed on a project\'s bench (bench/bench.circ.json) alone, never in a circuit inside a device'].filter(Boolean);
       return { text: [text[0], ...lines].join('\n'), data: { parts: list, info, ...extra }, untrusted };
     },
   },
@@ -190,10 +192,12 @@ export const CIRCUIT_TOOLS = [
           if (Object.keys(rest).length <= 2) continue;   // (op and id alone)
           Object.assign(op, rest); delete op.label;
         }
-        // (a board, a shield or an instrument its project's mode does not allow, #6590: the Parts panel's rule)
-        if (op?.op === 'add' && op.type) {
-          const why = (await import('../core/mode-parts.js')).partModeRefusal((await import('../core/project-mode.js')).modeOf(await readProject(name)), op.type, m);
-          if (why) throw toolError(`operation ${k} (add): ${why} (nothing written)`);
+        // (a board, a shield or an instrument its project's mode does not allow, #6590, or not on its bench, #6809: the Parts
+        // panel's rule; a copy's as a paste's)
+        const placed = op?.op === 'add' && op.type ? [op.type] : op?.op === 'copy' ? [m.parts.find((p) => p.id === op.id)?.type].filter(Boolean) : [];
+        for (const type of placed) {
+          const why = (await import('../core/mode-parts.js')).partModeRefusal((await import('../core/project-mode.js')).modeOf(await readProject(name)), type, m, rel);
+          if (why) throw toolError(`operation ${k} (${op.op}): ${why} (nothing written)`);
         }
         const r = await apply(E, m, ['set', 'interface'].includes(op?.op) ? { ...op, path: rel } : op, sys);
         if (r.error) throw toolError(`operation ${k} (${op?.op ?? '?'}): ${r.error} (nothing written)`);

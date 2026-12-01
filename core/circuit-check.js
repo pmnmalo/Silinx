@@ -9,6 +9,7 @@ import { checkModels } from './circuit-kicad-hdl.js';
 import { keypadKey } from './circuit-keypad.js';
 import { resistiveLinks } from './circuit-analog-parts.js';
 import { headerPins, shieldOffBoard } from './circuit-shields.js';
+import { benchOnlyWarnings } from './mode-parts.js';
 
 // a name of the HDL: an identifier (core/ident.js), not a reserved word of VHDL or Verilog (core/reserved.js), nor a
 // name the generated VHDL uses itself
@@ -19,8 +20,8 @@ const part = (id) => ({ kind: 'part', id });
 
 /** The circuit's problems: [{ severity: 'error' | 'warning', message, ref: { kind: 'part' | 'wire', id } }]. */
 // (`modules`: the project's, a KiCad part modelled by one of them checked against it, #4283; `runner`: their live models,
-// one that cannot run in Try it said, #4284)
-export function checkCircuit(m, nets = circuitNets(m), { modules = null, runner = null } = {}) {
+// one that cannot run in Try it said, #4284; `path`: its file's, a board in a circuit other than the bench said, #6809)
+export function checkCircuit(m, nets = circuitNets(m), { modules = null, runner = null, path = null } = {}) {
   const out = [];
   const say = { err: (message, ref) => out.push({ severity: 'error', message, ref }), warn: (message, ref) => out.push({ severity: 'warning', message, ref }) };
   const ids = checkNames(m, say);
@@ -62,7 +63,7 @@ export function checkCircuit(m, nets = circuitNets(m), { modules = null, runner 
       if (s && !s.pins.length && !s.holes.length && s.ends.length < 2) say.warn(`The wire ${w.id}'s ${i ? 'end' : 'start'} (${q[0]},${q[1]}) joins nothing`, { kind: 'wire', id: w.id });
     }
   }
-  return out;
+  return [...out, ...benchOnlyWarnings(m, path)];
 }
 
 // the parts: their types, ids, labels and the HDL's names they make (a DIP switch's <label>_1…), each once

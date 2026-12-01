@@ -57,6 +57,10 @@ later with **Project ▸ Change Mode…**.
 
 Systems, and with them the processor boards, are in the development build until they are stable.
 
+In every mode, boards, shields and instruments go on the project's bench (`bench/bench.circ.json`) alone. A circuit
+inside a device, such as an FPGA design's module (breadboard-fpga's), offers none of them in its Parts panel and refuses
+one pasted into it. One already there stays, and its Check Circuit warns of it.
+
 ## Changing the mode
 
 **Project ▸ Change Mode…** shows the three cards with the project's own checked. Choose another and the dialog says
