@@ -100,6 +100,10 @@ uiTest('#6426 the text editor: multiple cursors, the scrollbar\'s marks, its ⋮
   await open(page, 'main.py');
   // (and Go to Symbol…, #6518)
   assert.deepEqual(await menu(page), ['Indentation', 'Spaces: 2', 'Spaces: 4 ✓', 'Tabs', 'Show Whitespace', 'Indent Guides ✓', 'Word Wrap', 'Go to Symbol…', 'Format Document']);
+  // the selected word's marks, a word with a $ (its search escaped, CodeQL #237): its whole occurrences only
+  await page.eval(() => { const v = window.Silinx.active.editor.view; v.dispatch({ changes: { from: v.state.doc.length, insert: '# a$b\n# a$bc xa$b\n# (a$b)\n' } }); const at = v.state.doc.toString().indexOf('a$b'); v.dispatch({ selection: { anchor: at, head: at + 3 } }); v.focus(); });
+  await page.waitFor(() => document.querySelectorAll('.doc:not([hidden]) .cm-scroll-mark.match').length === 2, [], { what: 'the $ word\'s marks' });
+  assert.deepEqual(await marks(page), ['match:3', 'match:5']);
   // Portuguese
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
   try {

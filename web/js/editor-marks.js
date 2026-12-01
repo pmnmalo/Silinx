@@ -6,6 +6,7 @@
 import { ViewPlugin } from '@codemirror/view';
 import { forEachDiagnostic } from '@codemirror/lint';
 import { getSearchQuery, searchPanelOpen } from '@codemirror/search';
+import { escRegExp } from '/core/escape.js';
 
 const MAX = 500;   // (the occurrences marked at most)
 const RANK = { match: 1, warning: 2, error: 3 };
@@ -24,7 +25,7 @@ function marksOf(state) {
   // (the word selected, whole, as highlightSelectionMatches marks it)
   const sel = state.selection.main, word = sel.empty || sel.to - sel.from > 100 ? '' : state.sliceDoc(sel.from, sel.to);
   if (!/^[\w$]+$/.test(word)) return out;
-  const re = new RegExp(`(?<![\\w$])${word.replace(/\$/g, '\\$')}(?![\\w$])`, 'g'), text = doc.toString();
+  const re = new RegExp(`(?<![\\w$])${escRegExp(word)}(?![\\w$])`, 'g'), text = doc.toString();
   for (let i = 0, m = re.exec(text); m && i < MAX; m = re.exec(text), i++) put(m.index, 'match');
   return out;
 }
