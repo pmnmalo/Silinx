@@ -48,10 +48,10 @@ uiTest('#5414 a System project\'s nodes as the Design pane\'s branches, each wit
   assert.equal(await page.eval(() => [...document.querySelectorAll('#hier .row .lbl')].filter((l) => l.textContent.trim() === 'bench').length), 2);
   // the processes: the System's, a microcontroller's, an FPGA node's
   await page.treeRow('#hier', 'lab', { exact: true });
-  await page.waitFor(() => [...document.querySelectorAll('#procs .row .lbl')].some((l) => l.textContent.trim() === 'Check System'), [], { what: 'the System\'s processes' });
-  assert.deepEqual(await procs(page), ['View/Edit System', 'Check System', 'Simulate System', 'Simulation Properties…', 'Emulate System', 'Emulation Properties…', 'Implement System', 'Build Plan', 'Build All', 'Connected Boards', 'Program All']);   // (Implement System, #5446; Build Plan, Build All, #5489)
+  await page.waitFor(() => [...document.querySelectorAll('#procs .row .lbl')].some((l) => l.textContent.trim() === 'Check Bench'), [], { what: 'the System\'s processes' });
+  assert.deepEqual(await procs(page), ['View/Edit System', 'Check Bench', 'Simulate Bench', 'Simulation Properties…', 'Emulate Bench', 'Emulation Properties…', 'Implement Bench', 'Build Plan', 'Build All', 'Connected Boards', 'Program All']);   // (Implement Bench, #5446; Build Plan, Build All, #5489)
   await page.treeRow('#hier', 'uno', { exact: true });
-  await page.waitFor(() => ![...document.querySelectorAll('#procs .row .lbl')].some((l) => l.textContent.trim() === 'Check System'), [], { what: 'the node\'s processes' });
+  await page.waitFor(() => ![...document.querySelectorAll('#procs .row .lbl')].some((l) => l.textContent.trim() === 'Check Bench'), [], { what: 'the node\'s processes' });
   assert.deepEqual(await procs(page), ['View/Edit System', 'Build', 'View Memory Report', 'Program', 'Simulate Node', 'Emulate Node']);   // (its sketch's, #5503)
   await page.treeRow('#hier', 'fpga', { exact: true });
   await page.waitFor(() => [...document.querySelectorAll('#procs .row .lbl')].some((l) => l.textContent.trim() === 'Check Syntax'), [], { what: 'the FPGA node\'s processes' });

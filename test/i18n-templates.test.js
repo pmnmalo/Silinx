@@ -72,13 +72,13 @@ const EXAMPLES = {
   'Toolchain: ${tc.ise.reason}.': 'Toolchain: the Silinx toolchain, in the browser (no Xilinx tool).',
   '${SIM_MODEL_NAMES[step]} simulation model: ${rel} (simulate it in the Simulation view, or emulate it on the board).': 'Post-Map simulation model: build/top_map.vhd (simulate it in the Simulation view, or emulate it on the board).',
   // (the System's runs, #6274: its name and its tail, translated apart)
-  '${NAME()}: paused at ${runTimeText(report.now)}.': 'Simulate System: paused at 100 ms.',
+  '${NAME()}: paused at ${runTimeText(report.now)}.': 'Simulate Bench: paused at 100 ms.',
   '${NAME()}: compiling…': 'Simulate Node uno: compiling…',   // (#6256)
   "${NAME()}: ${r.nodes.join(', ')} ready, ${r.wires.length} wire(s).": 'Simulate Node uno: uno, fpga ready, 2 wire(s).',
-  '${tag}: Emulate System: ${text}': 'WARNING: Emulate System: paused at 2 ms.',
-  'ERROR: Emulate System: ${r.error}': "ERROR: Emulate System: Web Serial is not in this browser: a real board's serial port needs Chrome or Edge (not Safari, nor the iPad)",
-  'Emulate System: ${esp32EngineText(id, b)}.': 'Emulate System: ESP32 esp1: MicroPython in a Worker (Atomics).',
-  'ERROR: Emulate System: ${e.message}': 'ERROR: Emulate System: paused at 1 ms.',
+  '${tag}: Emulate Bench: ${text}': 'WARNING: Emulate Bench: paused at 2 ms.',
+  'ERROR: Emulate Bench: ${r.error}': "ERROR: Emulate Bench: Web Serial is not in this browser: a real board's serial port needs Chrome or Edge (not Safari, nor the iPad)",
+  'Emulate Bench: ${esp32EngineText(id, b)}.': 'Emulate Bench: ESP32 esp1: MicroPython in a Worker (Atomics).',
+  'ERROR: Emulate Bench: ${e.message}': 'ERROR: Emulate Bench: paused at 1 ms.',
   'ERROR: Serial terminal ${id}: ${missing}.': "ERROR: Serial terminal term: Web Serial is not in this browser: a real board's serial port needs Chrome or Edge (not Safari, nor the iPad).",
   'ERROR: Serial terminal ${id}: ${e.message}': "ERROR: Serial terminal term: the serial port did not close: x",
   "ERROR: Serial terminal ${id}: ${serialPortText(port.getInfo?.())} did not open: ${e.message}": 'ERROR: Serial terminal term: USB 2341:0043 did not open: x',
@@ -86,7 +86,7 @@ const EXAMPLES = {
     "Logic analyzer: u_knight.count, u_knight.dir; 1024 samples on the board's clock mclk (B8, 20 ns). Implement the design and program the board to capture them.",
   "Logic analyzer: ${capture.depth} samples of ${capture.probes.map(p => p.path).join(', ')}, the trigger at sample ${capture.trigger} (${capture.takenAt}).":
     'Logic analyzer: 1024 samples of u_knight.count, the trigger at sample 512 (2026-11-29T10:00:00.000Z).',
-  "${name}: ${id}'s ${MODEL_NAMES[m].toLowerCase()} model is not made yet: its flow makes it first.": "Emulate System: fpga1's post-map model is not made yet: its flow makes it first.",
+  "${name}: ${id}'s ${MODEL_NAMES[m].toLowerCase()} model is not made yet: its flow makes it first.": "Emulate Bench: fpga1's post-map model is not made yet: its flow makes it first.",
   'WARNING: the ${name.toLowerCase()} model is older than the sources (run "${EXTRA_STEPS[step]}" again to update it).': 'WARNING: the post-map model is older than the sources (run "Generate Post-Map Simulation Model" again to update it).',
   'ERROR: ${kindName} schematic of ${inst.module}: ${e.message}': 'ERROR: RTL schematic of counter: no module',
   '${doc.path || doc.title} could not be saved. Close it and lose the unsaved changes?': 'src/top.vhd could not be saved. Close it and lose the unsaved changes?',
@@ -95,7 +95,7 @@ const EXAMPLES = {
   'Generated from the ${noun}': 'Generated from the state machine',   // (a CPU node's drawing's badge, #5487)
   'Rename ${what}…': 'Rename Output…', 'Delete ${what}': 'Delete Output',   // (a truth table column's menu, Input or Output, #5863, #5887)
   // (the System Emulator's models of a node, #5652: its title and the model's name)
-  "${name}: ${id}'s ${MODEL_NAMES[m].toLowerCase()} model could not be made": "Emulate System: fpga1's post-synthesis model could not be made",
+  "${name}: ${id}'s ${MODEL_NAMES[m].toLowerCase()} model could not be made": "Emulate Bench: fpga1's post-synthesis model could not be made",
   "${name}: ${id}'s flow made no ${MODEL_NAMES[m].toLowerCase()} model": "Emulate Node fpga1: fpga1's flow made no post-place & route model",
   // (Program All / Program Node refused, #5652)
   '${name}: the System is not open': 'Program All: the System is not open',
@@ -259,7 +259,7 @@ test('#5019 the Resolve Conflicts dialog\'s line in Portuguese, wherever the obj
 });
 
 // a System's own error texts (#6274): its document's, its edits', its run's, its stimulus file's (core/system-*.js
-// `error: …`), shown as a console line's tail ("cannot open src/top.sys.json: …", "ERROR: Simulate System: …"): each one
+// `error: …`), shown as a console line's tail ("cannot open src/top.sys.json: …", "ERROR: Simulate Bench: …"): each one
 // translated, with sample values in its ${…}, else its real text below
 const CORE = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'core');
 const ERROR_EXAMPLES = {
@@ -302,7 +302,7 @@ test('#6274 a System\'s own error texts (core/system-*.js) in Portuguese, its ru
   assert.deepEqual(missing, []);
   assert.deepEqual(Object.keys(ERROR_EXAMPLES).filter((k) => !seen.has(k)), []);
   // a whole line as the console draws it
-  assert.equal(tr('ERROR: Simulate System: fpga: its module counter does not compile: no module \'counter\' that elaborates (Check Syntax says why)'),
-    "ERROR: Simular o Sistema: fpga: o seu módulo counter não compila: nenhum módulo 'counter' que elabore (Verificar Sintaxe diz porquê)");
+  assert.equal(tr('ERROR: Simulate Bench: fpga: its module counter does not compile: no module \'counter\' that elaborates (Check Syntax says why)'),
+    "ERROR: Simular a Bancada: fpga: o seu módulo counter não compila: nenhum módulo 'counter' que elabore (Verificar Sintaxe diz porquê)");
   assert.equal(t('cannot open src/top.sys.json: the project does not compile: Check Syntax says why'), 'não foi possível abrir src/top.sys.json: o projeto não compila: Verificar Sintaxe diz porquê');
 });

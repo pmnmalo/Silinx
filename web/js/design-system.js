@@ -156,7 +156,7 @@ function systemRow(treeItem, select) {
   const { system: f, nodes, owned } = shownNodes();
   if (!f) return null;
   const sys = shownModel();
-  // (its processes no task's tree shows first, #6423: Implement System)
+  // (its processes no task's tree shows first, #6423: Implement Bench)
   const menu = e => import('./processes.js').then(p => systemContextMenu(e, f, p.rowMenuProcesses({ type: 'file', file: f, system: true })));
   // (a node's row: its device's items first, #5878: Add Source… (#6417), an FPGA node's I/O Pin Planning)
   // (a Board project's board: its device's items alone, no System's, #6322; its processes no task's tree shows first:

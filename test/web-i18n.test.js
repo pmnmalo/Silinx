@@ -732,7 +732,7 @@ test('#6273 every Portuguese pattern is reached: its own sample is matched first
   assert.equal(t('parts/Device.kicad_sym: the project has it already. Replace it?'), 'parts/Device.kicad_sym: o projeto já o tem. Substituí-lo?');
   assert.equal(t('parts/Device: the project has it already. Replace the files of the library?'), 'parts/Device: o projeto já o tem. Substituir os ficheiros da biblioteca?');
   assert.equal(t('parts/My Part.kicad_sym is in the project already. Replace it?'), 'parts/My Part.kicad_sym já está no projeto. Substituí-lo?');
-  assert.equal(t('Emulation Properties: Emulate System runs every node'), 'Propriedades da Emulação: Emular o Sistema corre todos os nós');
+  assert.equal(t('Emulation Properties: Emulate Bench runs every node'), 'Propriedades da Emulação: Emular a Bancada corre todos os nós');
   assert.equal(t('Emulation Properties: none'), 'Propriedades da Emulação: none');
   assert.equal(t('1:4 demultiplexer (2-bit select S): O<S> = D, the other outputs 0 (bitwise when Width > 1)'),
     'Desmultiplexador 1:4 (seleção S de 2 bits): O<S> = D, as outras saídas a 0 (bit a bit quando Largura > 1)');
@@ -749,10 +749,10 @@ test('#6273 sampleOf: a text each construct matches', async () => {
 });
 
 test('#6274 regression: a System run\'s console lines in Portuguese: its name, paused, ready; its line through the patterns; appLog\'s scanned', () => {
-  assert.equal(t('Emulate System: paused at 1.25 ms.'), 'Emular o Sistema: em pausa a 1.25 ms.');
+  assert.equal(t('Emulate Bench: paused at 1.25 ms.'), 'Emular a Bancada: em pausa a 1.25 ms.');
   assert.equal(t('Simulate Node uno: paused at 1 s.'), 'Simular o Nó uno: em pausa a 1 s.');
-  assert.equal(t('Simulate System: fpga1, uno1 ready, 2 wire(s).'), 'Simular o Sistema: fpga1, uno1 pronto(s), 2 fio(s).');
-  assert.equal(t('Emulate System: fpga, term, uno ready, 2 board(s).'), 'Emular o Sistema: fpga, term, uno pronto(s), 2 placa(s).');
+  assert.equal(t('Simulate Bench: fpga1, uno1 ready, 2 wire(s).'), 'Simular a Bancada: fpga1, uno1 pronto(s), 2 fio(s).');
+  assert.equal(t('Emulate Bench: fpga, term, uno ready, 2 board(s).'), 'Emular a Bancada: fpga, term, uno pronto(s), 2 placa(s).');
   assert.equal(t('Follow a shared project: cancelled.'), 'Seguir um projeto partilhado: cancelado.');
   assert.equal(t('Check for updates at start-up is off (Help menu); Help > Check for Updates… checks now.'), 'A procura de atualizações no arranque está desligada (menu Ajuda); Ajuda > Procurar Atualizações… procura agora.');
 });

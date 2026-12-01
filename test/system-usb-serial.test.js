@@ -84,7 +84,7 @@ test('#5885 an Arduino\'s echo firmware through its USB serial terminal: its hel
   run.sim.run(20e9);
   const r = systemReport(run);
   assert.deepEqual([r.terminals, r.warnings, r.errors], [{ 'uno.usb': 'Hibc' }, [], []]);
-  assert.deepEqual(r.lines, ['Simulate System: 20 ms simulated.', 'uno_usb_rx (uno.D1 → uno_usb.rx, 9600 8N1): 4 byte(s), the first at 1.625 µs: "Hibc"',
+  assert.deepEqual(r.lines, ['Simulate Bench: 20 ms simulated.', 'uno_usb_rx (uno.D1 → uno_usb.rx, 9600 8N1): 4 byte(s), the first at 1.625 µs: "Hibc"',
     'uno_usb_tx (uno_usb.tx → uno.D0, 9600 8N1): 2 byte(s), the first at 0.000 µs: "ab"', 'terminal uno.usb: "Hibc"']);
   assert.equal(termCaption('uno.usb', undefined, s), 'uno · Serial (USB) · 9600 8N1');
   assert.deepEqual(terminalPeer(s, 'uno.usb'), { node: s.nodes[0], link: null });

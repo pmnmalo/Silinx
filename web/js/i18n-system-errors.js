@@ -1,7 +1,7 @@
 // Portuguese of a System's own error texts (#6274, second part): its document read (core/system-doc.js), edited
 // (core/system-edit.js: the System editor's and edit_system's refusals), its run made ready (core/system-run.js,
 // system-models.js, system-host.js, web/js/system-open.js) and its stimulus file (core/system-stimulus-file.js). They
-// are the tail of a console line ("cannot open src/top.sys.json: …", "ERROR: Simulate System: …", "top: …"), each
+// are the tail of a console line ("cannot open src/top.sys.json: …", "ERROR: Simulate Bench: …", "top: …"), each
 // translated by its own pattern here. Merged into the dictionary of i18n.js.
 import { t } from './i18n.js';   // (read only inside the patterns' functions: no cycle at load time)
 
@@ -43,7 +43,7 @@ export const SYSTEM_ERRORS_PT_PATTERNS = [
   [/^([A-Za-z]\w*): no such node in (.+)$/, '$1: não há esse nó em $2'],
   [/^its stimulus file: ([\s\S]*)$/, (m, e) => `o seu ficheiro de estímulos: ${t(e)}`],
   // its run's warnings and refusals (core/system-build.js, system-alone.js, system-check.js, system-circuit.js: the tail of
-  // "Emulate System: …", "Simulate System: …", Check System's lines, #6428)
+  // "Emulate Bench: …", "Simulate Bench: …", Check Bench's lines, #6428)
   [/^([A-Za-z]\w*): the module (\S+) has no clock input \(clk\)$/, '$1: o módulo $2 não tem entrada de relógio (clk)'],
   [/^([A-Za-z]\w*): no (firmware|program): a \.(hex|py)(?: or an \.elf)? of the project(?: \((.+)\))?$/, (m, id, w, ext, x) => `${id}: sem ${w === 'firmware' ? 'firmware' : 'programa'}: um .${ext}${m.includes(' or an .elf') ? ' ou um .elf' : ''} do projeto${x ? ` (${x.replace("XC16's", 'do XC16').replace(' or ', ' ou ')})` : ''}`],
   [/^([A-Za-z]\w*): no circuit: a \.circ\.json of the project$/, '$1: sem circuito: um .circ.json do projeto'],

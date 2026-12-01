@@ -175,11 +175,11 @@ test('#6609 the MCP\'s simulate: its steps after a breakpoint, each stop and its
   assert.equal(r.isError, false, r.content[0].text);
   const said = r.content[0].text.split('\n').filter(l => /stopped at|Call stack/.test(l));
   assert.deepEqual(said, [
-    'Simulate System: uno stopped at uno/blink.asm:11, at 375 ns', 'Simulate System: Call stack: main (uno/blink.asm:11).',
-    'Simulate System: uno stopped at uno/blink.asm:14, at 562.5 ns', 'Simulate System: Call stack: blink (uno/blink.asm:14) ← main (uno/blink.asm:11).',
-    'Simulate System: uno stopped at uno/blink.asm:19, at 1.063 µs', 'Simulate System: Call stack: wait (uno/blink.asm:19) ← blink (uno/blink.asm:15) ← main (uno/blink.asm:11).',
-    'Simulate System: uno stopped at uno/blink.asm:16, at 1.438 µs', 'Simulate System: Call stack: blink (uno/blink.asm:16) ← main (uno/blink.asm:11).',
-    'Simulate System: uno stopped at uno/blink.asm:12, at 1.688 µs', 'Simulate System: Call stack: main (uno/blink.asm:12).']);
+    'Simulate Bench: uno stopped at uno/blink.asm:11, at 375 ns', 'Simulate Bench: Call stack: main (uno/blink.asm:11).',
+    'Simulate Bench: uno stopped at uno/blink.asm:14, at 562.5 ns', 'Simulate Bench: Call stack: blink (uno/blink.asm:14) ← main (uno/blink.asm:11).',
+    'Simulate Bench: uno stopped at uno/blink.asm:19, at 1.063 µs', 'Simulate Bench: Call stack: wait (uno/blink.asm:19) ← blink (uno/blink.asm:15) ← main (uno/blink.asm:11).',
+    'Simulate Bench: uno stopped at uno/blink.asm:16, at 1.438 µs', 'Simulate Bench: Call stack: blink (uno/blink.asm:16) ← main (uno/blink.asm:11).',
+    'Simulate Bench: uno stopped at uno/blink.asm:12, at 1.688 µs', 'Simulate Bench: Call stack: main (uno/blink.asm:12).']);
   const d = r.structuredContent;
   assert.deepEqual([d.stopped.line, d.stopped.stack.map(f => f.routine), d.stops.length], [12, ['main'], 5]);
   assert.equal(d.stopped.memory[0], '0x0100: 01 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 (cnt+0 buf+1)');
@@ -187,7 +187,7 @@ test('#6609 the MCP\'s simulate: its steps after a breakpoint, each stop and its
   assert.equal((await call('set_process_properties', { project: 'dbg', simulation: { breakpoints: [] } })).isError, false);
   const p = await call('simulate', { project: 'dbg', time_ns: 1e5, pause: true });
   assert.equal(p.isError, false, p.content[0].text);
-  assert.match(p.content[0].text, /^Simulate System: uno stopped at uno\/blink\.asm:\d+, at 100\.\d+ µs$/m);
+  assert.match(p.content[0].text, /^Simulate Bench: uno stopped at uno\/blink\.asm:\d+, at 100\.\d+ µs$/m);
   // (the refusals: an unknown step, a line past the program, a step with nothing stopped: warned)
   const bad = await call('simulate', { project: 'dbg', time_ns: 1e5, pause: true, debug: ['sideways'] });
   assert.deepEqual([bad.isError, bad.content[0].text], [true, 'simulate: debug: \'sideways\' is none of continue, into, over, out, cursor:N (N a line)']);
@@ -197,8 +197,8 @@ test('#6609 the MCP\'s simulate: its steps after a breakpoint, each stop and its
   // all kept by the MCP's run)
   const emu = await call('simulate', { project: 'dbg', time_ns: 1e5, controls: [], pause: true, debug: ['into'] });
   assert.equal(emu.isError, false, emu.content[0].text);
-  assert.equal(emu.content[0].text.split('\n').filter(l => /^Emulate System: uno stopped at uno\/blink\.asm:\d+, at /.test(l)).length, 2, emu.content[0].text);
+  assert.equal(emu.content[0].text.split('\n').filter(l => /^Emulate Bench: uno stopped at uno\/blink\.asm:\d+, at /.test(l)).length, 2, emu.content[0].text);
   assert.equal(emu.structuredContent.stops.length, 2);
   const none = await call('simulate', { project: 'dbg', time_ns: 1e5, debug: ['into'] });
-  assert.deepEqual(none.structuredContent.warnings, ['WARNING: Simulate System: debug: no processor stopped, the steps from \'into\' on not taken']);
+  assert.deepEqual(none.structuredContent.warnings, ['WARNING: Simulate Bench: debug: no processor stopped, the steps from \'into\' on not taken']);
 });

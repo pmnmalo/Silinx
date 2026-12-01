@@ -1,4 +1,4 @@
-// The System's simulation view (#4701, docs/SYSTEMS.md): the System editor's bottom panel, Simulate System. Its System
+// The System's simulation view (#4701, docs/SYSTEMS.md): the System editor's bottom panel, Simulate Bench. Its System
 // made ready (core/system-run.js: the FPGA nodes' modules compiled by Yosys, the firmware read: `prepare`, the page's),
 // then run in its Web Worker (web/js/system-remote.js) in slices (Run, Pause, Run 100 ms, Restart), its time in the
 // panel's bar; a
@@ -10,7 +10,7 @@
 // decoders' warnings go to the console (`onMessage`), never into the panel (docs/UI-GUIDELINES.md).
 //
 //   const v = mountSystemSim(host, { system: () => model, prepare(model) -> run (startSystemRun's) | { error }, onMessage(text, level),
-//     openWaves(design, now, name), ms() (its run's time, #5581), name() (Simulate System, Simulate Node <id>), status (a
+//     openWaves(design, now, name), ms() (its run's time, #5581), name() (Simulate Bench, Simulate Node <id>), status (a
 //     document's status line, its time there), cursor(file) (its editor's cursor's line, #6609) });
 //   v.restart(); v.runFor(ps); v.step(mode); v.pause(); v.state(); v.destroy();
 import { h } from './ui.js';
@@ -29,16 +29,16 @@ export function mountSystemSim(host, opts) {
   let ready = null, report = null, preparing = null, target = 0, timer = null, destroyed = false, said = new Map(), saidDecoded = new Set(), stopped = null;
   const btn = (label, title, onclick, cls = '') => h('button', { type: 'button', class: `asm-btn ${cls}`, title, onclick }, label);
   const runBtn = btn('▶ Run', 'Run the System until Pause', () => (timer ? pauseRun() : runFor(Infinity)), 'sys-run');
-  // (its run's time the Simulation Properties', 100 ms by default, #5581; `name` what the run is called: Simulate System,
+  // (its run's time the Simulation Properties', 100 ms by default, #5581; `name` what the run is called: Simulate Bench,
   // Simulate Node <id>)
-  const ms = () => opts.ms?.() ?? 100, NAME = () => opts.name?.() ?? 'Simulate System';
+  const ms = () => opts.ms?.() ?? 100, NAME = () => opts.name?.() ?? 'Simulate Bench';
   const stepBtn = btn(`Run ${ms()} ms`, `Run the System for ${ms()} ms`, () => runFor(ms() * 1e9), 'sys-run-for');
   // (the stopped processor's steps, #6565, #6609: shown only while one is stopped; web/js/system-debug-view.js)
   const { buttons: steps, show: showSteps } = stepButtons(btn, mode => step(mode));
   const resetBtn = btn('Restart', 'Restart the System from time 0 (its modules compiled again)', () => restart(), 'sys-restart');
   const wavesBtn = btn('Waves', 'Show the System\'s waves in the waveform viewer', async () => { if (!ready) return; const w = await ready.waves(); opts.openWaves?.(w.design, w.now, opts.system().name); }, 'sys-waves');
   const timeEl = h('span', { class: 'sys-sim-time' }, '');
-  // (its time: a document's status line, #5581's Simulate System, else its bar's)
+  // (its time: a document's status line, #5581's Simulate Bench, else its bar's)
   const setTime = t => { if (opts.status) opts.status.set(t ? [t] : []); else timeEl.textContent = t; };
   if (opts.status) timeEl.hidden = true;
   const terms = h('div', { class: 'sys-terms' });

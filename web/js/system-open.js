@@ -78,7 +78,7 @@ export async function prepareHere(sys, { emulate = false, stimulus = null, model
   return r.error ? r : Object.assign(r, { inputs, system: sys });   // (the System run: its nodes' pins read, #5581)
 }
 
-/** A System's simulation view (the editor's Try it; Simulate System and Simulate Node's document, #5581:
+/** A System's simulation view (the editor's Try it; Simulate Bench and Simulate Node's document, #5581:
  *  web/js/system-sim-open.js): the System cut to the nodes that run (`o.nodes()`, else the Simulation Properties'), its
  *  links' open ends said; its run's time; its stimulus file applied. */
 export function mountSimulation(host, o) {
@@ -115,7 +115,7 @@ function modelDesign(net, mod) {
   return d;
 }
 
-/** A System's problems, as Check System says them (the MCP server's check_system's). */
+/** A System's problems, as Check Bench says them (the MCP server's check_system's). */
 const checkProjectSystem = sys => checkSystem(sys, { modules: projectModules(sys), files: filesState.fileTree || [], circuits: projectCircuits(sys), constraints: constraintsHere(sys) });
 // the circuit nodes' circuits, as the project has them (#5215: their boards and pins checked; one not read left out)
 function projectCircuits(sys) {
@@ -163,7 +163,7 @@ export async function openSystem(path) {
     create(el, d) {
       const host = h('div', { class: 'doc-body' });
       el.append(host);
-      const problems = editorProblems({ file: path, tool: 'System', what: 'Check System', goto: x => { activateDoc(d); if (x.ref?.id) ed.select(x.ref); } });
+      const problems = editorProblems({ file: path, tool: 'System', what: 'Check Bench', goto: x => { activateDoc(d); if (x.ref?.id) ed.select(x.ref); } });
       const ed = mountSystemEditor(host, {
         model: r.system,
         onChange: () => setDirty(d, true),
@@ -229,13 +229,13 @@ export async function openSystem(path) {
   });
 }
 
-/** The System's row's menu in the Design pane: Open, Check System (its lines in the Console); a node's row's (`items`, its
+/** The System's row's menu in the Design pane: Open, Check Bench (its lines in the Console); a node's row's (`items`, its
  *  device's: web/js/device-menu.js, #5878) before them. */
 export function systemContextMenu(e, file, items = []) {
   popupMenu([
     ...items, ...(items.length ? ['-'] : []),
     { label: 'Open', action: () => openSystem(file) },
-    { label: 'Check System', action: async () => { await openSystem(file); findDoc(`sys:${file}`)?.checkSystem?.(); } },
-    { label: 'Emulate System', action: async () => (await import('./system-emulate-ui.js')).emulateSystem() },
+    { label: 'Check Bench', action: async () => { await openSystem(file); findDoc(`sys:${file}`)?.checkSystem?.(); } },
+    { label: 'Emulate Bench', action: async () => (await import('./system-emulate-ui.js')).emulateSystem() },
   ], e.clientX, e.clientY);
 }

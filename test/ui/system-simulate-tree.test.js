@@ -1,8 +1,8 @@
 // UI (#5581's part 3): a System project's Simulate. The Silinx interface's Simulate task shows the System's tree (its
-// row: Simulation Properties… and Simulate System; a row per node: Simulate Node), its page saying so; the FPGA's Simulate
+// row: Simulation Properties… and Simulate Bench; a row per node: Simulate Node), its page saying so; the FPGA's Simulate
 // Node runs it alone in a document of its own in the Simulate task, the Uno's end of their link a terminal (its warning
 // exact), for the Simulation Properties' time (100 ms, its status line); Simulation Properties… ticks the FPGA alone, 30
-// ms, a new stimulus file (made, said, silinx.json), a line typed at 2 ms written into it: Simulate System runs the FPGA
+// ms, a new stimulus file (made, said, silinx.json), a line typed at 2 ms written into it: Simulate Bench runs the FPGA
 // alone for 30 ms, the line echoed. Portuguese.
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
@@ -29,7 +29,7 @@ const problems = async (page) => (await lines(page)).filter((l) => /^(WARNING|ER
 const status = (page) => page.eval((d) => document.querySelector(`${d} .doc-status`)?.textContent ?? null, DOC);
 const term = (page) => page.eval((d) => document.querySelector(`${d} .sys-term-out`)?.textContent ?? null, DOC);
 // (the Design pane's rows, #6537: the project, its System, its Bench, its boards on it)
-const EN = ['SysSim', '  uart_avr (System)', '    Simulation Properties…', '    Simulate System', '    Bench (bench.circ.json)', '      uno (Arduino Uno)', '        Simulate Node', '      fpga (Digilent Basys2)', '        Simulate Node'];
+const EN = ['SysSim', '  uart_avr (System)', '    Simulation Properties…', '    Simulate Bench', '    Bench (bench.circ.json)', '      uno (Arduino Uno)', '        Simulate Node', '      fpga (Digilent Basys2)', '        Simulate Node'];
 
 uiTest('#5581 a System\'s Simulate: its tree, a node simulated alone in a document of its own, the Simulation Properties (the nodes, the time, a stimulus file); Portuguese', E, async (page) => {
   await makeProject(env, { name: 'SysSim', template: 'uart-avr' });
@@ -41,7 +41,7 @@ uiTest('#5581 a System\'s Simulate: its tree, a node simulated alone in a docume
   await page.click('#task-switch .task-btn[data-task="sim"]');
   await page.waitFor((b) => [...document.querySelectorAll(`${b} .lbl`)].some((l) => l.textContent === 'Bench (bench.circ.json)'), [TREE], { what: 'the tree, its Bench' });
   assert.deepEqual(await rows(page), EN);
-  assert.equal(await page.eval(() => document.querySelector('#task-empty p').textContent), 'Simulate the System: Simulate System runs its nodes together, a node\'s Simulate Node that node alone; the run opens here.');
+  assert.equal(await page.eval(() => document.querySelector('#task-empty p').textContent), 'Simulate the bench: Simulate Bench runs its nodes together, a node\'s Simulate Node that node alone; the run opens here.');
   await run(page, 'Simulate Node', 1);   // (the FPGA's)
   // the FPGA alone, for 100 ms, in the Simulate task
   await page.waitFor((d) => document.querySelector(d)?.closest('.doc')?.querySelector('.doc-status')?.textContent === 't = 100 ms', [DOC], { what: 'its run', timeout: 60000 });
@@ -70,15 +70,15 @@ uiTest('#5581 a System\'s Simulate: its tree, a node simulated alone in a docume
     document.querySelector('.dlg .sys-sim-stimulus').value = 'new:uart_avr.stim.json';
     [...document.querySelectorAll('.dlg .btn')].find((b) => b.textContent === 'OK').click();
   });
-  await page.waitConsole(/^Simulation Properties: Simulate System runs fpga for 30 ms, its stimulus uart_avr\.stim\.json$/m);
+  await page.waitConsole(/^Simulation Properties: Simulate Bench runs fpga for 30 ms, its stimulus uart_avr\.stim\.json$/m);
   assert.ok((await lines(page)).includes('Simulation Properties: uart_avr.stim.json made, the System\'s stimulus file (its controls and the text typed, at their times).'));
   const ws = (f) => path.join(env.server.workspace, 'SysSim', f);
   assert.deepEqual(JSON.parse(fs.readFileSync(ws('uart_avr.stim.json'), 'utf8')), { format: 'silinx-stimulus', version: 1, controls: [], type: [], expect: [] });
   for (let k = 0; k < 50 && !JSON.parse(fs.readFileSync(ws('silinx.json'), 'utf8')).system; k++) await new Promise((r) => setTimeout(r, 100));
   assert.deepEqual(JSON.parse(fs.readFileSync(ws('silinx.json'), 'utf8')).system, { simulate: { nodes: ['fpga'], ms: 30, stimulus: 'uart_avr.stim.json' } });
-  // a line typed at 2 ms; Simulate System: the FPGA alone for 30 ms, the line echoed
+  // a line typed at 2 ms; Simulate Bench: the FPGA alone for 30 ms, the line echoed
   fs.writeFileSync(ws('uart_avr.stim.json'), JSON.stringify({ format: 'silinx-stimulus', version: 1, controls: [], type: [{ terminal: 'serial', text: 'A\n', at_ns: 2e6 }] }));
-  await page.click('#task-switch .task-btn[data-task="sim"]'); await run(page, 'Simulate System');
+  await page.click('#task-switch .task-btn[data-task="sim"]'); await run(page, 'Simulate Bench');
   await page.waitFor((d) => document.querySelector(d)?.closest('.doc')?.querySelector('.doc-status')?.textContent === 't = 30 ms', [DOC], { what: 'its run', timeout: 60000 });
   assert.deepEqual([await page.eval(() => window.SilinxApp.S.active.title), await term(page)], ['Simulate (uart_avr)', 'A\n']);
   assert.equal(await page.eval((d) => document.querySelector(`${d} .sys-run-for`).textContent, DOC), 'Run 30 ms');
@@ -88,7 +88,7 @@ uiTest('#5581 a System\'s Simulate: its tree, a node simulated alone in a docume
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
   await page.click('#task-switch .task-btn[data-task="sim"]');
   await page.waitFor((b) => [...document.querySelectorAll(`${b} .lbl`)].some((l) => l.textContent === 'uart_avr (Sistema)'), [TREE], { what: 'Portuguese' });
-  assert.deepEqual(await rows(page), ['SysSim', '  uart_avr (Sistema)', '    Propriedades da Simulação…', '    Simular o Sistema', '    Bancada (bench.circ.json)', '      uno (Arduino Uno)', '        Simular o Nó', '      fpga (Digilent Basys2)', '        Simular o Nó']);
+  assert.deepEqual(await rows(page), ['SysSim', '  uart_avr (Sistema)', '    Propriedades da Simulação…', '    Simular a Bancada', '    Bancada (bench.circ.json)', '      uno (Arduino Uno)', '        Simular o Nó', '      fpga (Digilent Basys2)', '        Simular o Nó']);
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en'));
   assert.deepEqual(page.console.filter((c) => c.type === 'error' || c.type === 'warning' || c.type === 'warn').map((c) => c.text), []);
 }, { build: DEV, timeout: 240000 });

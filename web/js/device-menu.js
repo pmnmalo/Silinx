@@ -1,7 +1,7 @@
 // The menu of a device's row (#5878, #5939): the same in the Design pane and in the Tasks interface's Implement, Emulate
 // and Simulate trees, each action where it applies: New Source… and Import Source… for the device (core/source-types.js,
 // a System node's in its folder, #5873), its I/O Pin Planning (an FPGA's: the project's top on its board, a System's FPGA
-// node's), Check Design (the top module's Check Syntax, its whole hierarchy; a System project's row: Check System),
+// node's), Check Design (the top module's Check Syntax, its whole hierarchy; a System project's row: Check Bench),
 // Design Properties…; and its [I/O Pins] tag (Emulate's: the same I/O Pin Planning, beside the top's row's process).
 import { popupMenu } from './ui.js';
 import { S, app, findDoc } from './app.js';
@@ -15,9 +15,9 @@ import { filesState } from './state-files.js';
 const implicitNode = () => projectNodes(S.project, { files: filesState.fileTree || [], texts: designState.viewTexts || {} }).nodes.find(n => n.implicit) ?? null;
 const wizard = (f, o) => () => import('./wizards.js').then(w => w[f](o));
 
-/** Check Design: the top module's Check Syntax (disabled with no top); `system` a System project's: Check System. */
+/** Check Design: the top module's Check Syntax (disabled with no top); `system` a System project's: Check Bench. */
 export function checkItem({ system = null } = {}) {
-  if (system) return { label: 'Check System', action: async () => { const o = await import('./system-open.js'); await o.openSystem(system); findDoc(`sys:${system}`)?.checkSystem?.(); } };
+  if (system) return { label: 'Check Bench', action: async () => { const o = await import('./system-open.js'); await o.openSystem(system); findDoc(`sys:${system}`)?.checkSystem?.(); } };
   return { label: 'Check Design', disabled: !S.project?.top, action: () => S.project?.top && import('./processes.js').then(p => p.checkSyntax(S.project.top)) };
 }
 
@@ -61,7 +61,7 @@ async function newBench(node) {
 
 /** A task's own items of its hierarchy's project and device rows (#5939: its bar's above the tree before): Implement's I/O
  *  Pin Planning and Program FPGA (a System's Build All and Program All), Emulate's I/O Pin Planning and Emulate (a System's
- *  Emulate System), Simulate's New Test Bench… and Import Test Bench… (a System's node's in its folder; a design project's
+ *  Emulate Bench), Simulate's New Test Bench… and Import Test Bench… (a System's node's in its folder; a design project's
  *  New Test Bench… only). `pins` false: no I/O Pin Planning (a device's row has its own); `system` a System's row's. */
 export function taskItems(task, { node = null, pins = true, system = false } = {}) {
   const top = S.project?.top;
@@ -69,7 +69,7 @@ export function taskItems(task, { node = null, pins = true, system = false } = {
     ? [{ label: 'Build All', action: () => import('./system-implement-tree.js').then(m => m.buildAll()) }, { label: 'Program All', action: () => import('./system-implement-tree.js').then(m => m.programAll()) }]
     : [pins ? pinsItem({}) : null, { label: 'Program FPGA', action: programFpga }].filter(Boolean);
   if (task === 'emu') return system
-    ? [{ label: 'Emulate System', action: () => import('./system-emulate-ui.js').then(m => m.emulateSystem()) }]
+    ? [{ label: 'Emulate Bench', action: () => import('./system-emulate-ui.js').then(m => m.emulateSystem()) }]
     : [pins ? pinsItem({ task: 'emu' }) : null, { label: 'Emulate', disabled: !top, action: () => top && import('./viewers.js').then(m => m.openEmulator(top)) }].filter(Boolean);
   if (task === 'sim') return [{ label: 'New Test Bench…', action: () => newBench(node) },
     isDesignOnly(S.project) ? null : { label: 'Import Test Bench…', action: wizard('addSourceDialog', { role: 'sim', title: 'Import Test Bench', node: node?.id ?? null }) }].filter(Boolean);

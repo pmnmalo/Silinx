@@ -1,7 +1,7 @@
 // UI (#6423): every process of a Design pane's row is reachable in the Silinx interface, whose Processes pane (#procs, the
 // ISE-style interface's, #6331) is not shown: in a task's tree (Simulate, Emulate, Implement), in the row's menu
 // (web/js/processes.js rowMenuProcesses: a board's Add Bench, a Zynq's PS program's, an FPGA node's Check Syntax
-// and View RTL Schematic, a System's Implement System, a System's with no FPGA node Design Summary), or by the row's
+// and View RTL Schematic, a System's Implement Bench, a System's with no FPGA node Design Summary), or by the row's
 // double-click (its View/Edit … or Open Bench, #6466: the drawing, the System, the bench opened); the project's Design Summary, on every
 // row, by one of them. Swept over every row of an FPGA example,
 // the System examples (with an Arduino and an FPGA, with a Zynq and a terminal), the processor boards' examples and an

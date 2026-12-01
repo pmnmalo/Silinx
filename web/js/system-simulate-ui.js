@@ -1,7 +1,7 @@
 // The Simulate task of a System project (#5581's part 3, docs/SYSTEMS.md, Simulating everything together): its panel's
 // tree (web/js/processes.js draws it, as Emulate's): the System's row, its Simulation Properties (silinx.json's
-// system.simulate: the nodes Simulate System runs, its run's time, its stimulus file: core/system-alone.js,
-// core/system-stimulus.js) and Simulate System; a row per node, its simulation's runs only (as Emulate's, #5597): an FPGA
+// system.simulate: the nodes Simulate Bench runs, its run's time, its stimulus file: core/system-alone.js,
+// core/system-stimulus.js) and Simulate Bench; a row per node, its simulation's runs only (as Emulate's, #5597): an FPGA
 // node's test benches (its folder's sim/, each simulated as an FPGA project's) and each node's Simulate Node (that node
 // alone, in the System editor's Try it panel, its links' open ends as Emulate Node's). A run goes on for its time.
 import { S, app } from './app.js';
@@ -32,10 +32,10 @@ const simulateNode = (file, id) => simulate(file, withShield(shownSystem()?.syst
 /** Simulate Node of a board with its shield (#5898: core/processor-shield.js withShield): those nodes. */
 export const simulateNodes = (file, ids) => simulate(file, ids);
 
-/** Simulate System: the nodes the Simulation Properties tick, for their time, their stimulus file applied. */
+/** Simulate Bench: the nodes the Simulation Properties tick, for their time, their stimulus file applied. */
 export function simulateSystem() {
   const s = shownSystem();
-  if (!s?.system) { logError(`Simulate System: ${s ? `${s.file} is not read` : 'the project has no System'}`); return; }
+  if (!s?.system) { logError(`Simulate Bench: ${s ? `${s.file} is not read` : 'the project has no System'}`); return; }
   return simulate(s.file, undefined);
 }
 
@@ -63,11 +63,11 @@ export function systemSimulateProcesses() {
   const run = runnableNodes(s.system);
   const props = { id: 'sim-props', label: 'Simulation Properties…', ico: 'process', run: () => simulationProperties() };
   // (a test bench a node's: New Test Bench… and Import Test Bench… its row's menu, #5939)
-  return systemTaskTree('sim', { runs: [props, { id: 'sim-system-run', label: 'Simulate System', ico: 'sim', run: () => simulateSystem() }], boardRuns: [props],
+  return systemTaskTree('sim', { runs: [props, { id: 'sim-system-run', label: 'Simulate Bench', ico: 'sim', run: () => simulateSystem() }], boardRuns: [props],
     node: n => (run.includes(n.id) ? nodeProcesses(s.file, n) : n.kind === 'terminal' ? 'runs with the nodes it is linked to' : 'has nothing to simulate') });
 }
 
-/** Simulation Properties…: the nodes Simulate System runs, its run's time, its stimulus file (one of the project's, none,
+/** Simulation Properties…: the nodes Simulate Bench runs, its run's time, its stimulus file (one of the project's, none,
  *  or a new one); saved in the project (silinx.json). */
 export async function simulationProperties() {
   const s = shownSystem();
@@ -82,7 +82,7 @@ export async function simulationProperties() {
     ...(files.includes(made) ? [] : [h('option', { value: `new:${made}` }, `New: ${made}`)]));
   // (what is wrong, beside its fields, docs/UI-GUIDELINES.md)
   const why = h('div', { class: 'dlg-err', hidden: true });
-  const body = h('div', { class: 'sys-sim-props' }, h('label', {}, 'The nodes Simulate System runs:'),
+  const body = h('div', { class: 'sys-sim-props' }, h('label', {}, 'The nodes Simulate Bench runs:'),
     ...boxes.map(b => h('label', { class: 'check' }, b, h('span', { 'data-no-i18n': '' }, b.value))),
     h('label', {}, 'Run time (ms):'), time, h('label', {}, 'Stimulus file:'), stim, why);
   const check = () => {
@@ -105,6 +105,6 @@ export async function simulationProperties() {
   S.project = pj;
   await saveProjectJson();
   const now = simulateSettingsOf(S.project, sys);
-  log(`Simulation Properties: Simulate System runs ${now.nodes ? now.nodes.join(', ') : 'every node'} for ${now.ms} ms${now.stimulus ? `, its stimulus ${now.stimulus}` : ''}`);
+  log(`Simulation Properties: Simulate Bench runs ${now.nodes ? now.nodes.join(', ') : 'every node'} for ${now.ms} ms${now.stimulus ? `, its stimulus ${now.stimulus}` : ''}`);
   if (stimulus && stim.value.startsWith('new:')) app.openFile(stimulus);
 }

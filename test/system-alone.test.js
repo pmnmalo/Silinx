@@ -133,9 +133,9 @@ test('#5581 the Emulation Properties\' nodes in silinx.json: kept in the documen
   assert.equal(emulateNodesOf({ system: { emulate: { nodes: ['fpga', 'uno', 'old'] } } }, sys), null);
 });
 
-test('#5581 a run\'s name: Emulate System, Emulate Node <id> for one node, Simulate\'s the same', () => {
-  assert.equal(runName('Emulate', null), 'Emulate System');
-  assert.equal(runName('Emulate', ['fpga', 'uno']), 'Emulate System');
+test('#5581 a run\'s name: Emulate Bench, Emulate Node <id> for one node, Simulate\'s the same', () => {
+  assert.equal(runName('Emulate', null), 'Emulate Bench');
+  assert.equal(runName('Emulate', ['fpga', 'uno']), 'Emulate Bench');
   assert.equal(runName('Emulate', ['fpga']), 'Emulate Node fpga');
   assert.equal(runName('Simulate', ['uno']), 'Simulate Node uno');
 });

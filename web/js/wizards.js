@@ -282,7 +282,7 @@ export async function newProjectWizard({ template = 'empty' } = {}) {
       if (kinds.system()) {
         summary.append(h('pre', { class: 'code-box' }, `Project Navigator will create a new project with the following specifications.\n\n` +
           `Project:\n  Project Name: ${name.value.trim()}\n  Template:     ${tplSel.value}\n  Mode:         System\n\n` +
-          `Flow:\n  Top-Level Source: its System (FPGA and microcontroller nodes)\n  Simulator:        Simulate System`));
+          `Flow:\n  Top-Level Source: its System (FPGA and microcontroller nodes)\n  Simulator:        Simulate Bench`));
         return;
       }
       if (isDesign()) {

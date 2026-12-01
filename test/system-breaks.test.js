@@ -130,7 +130,7 @@ test('#6565 the MCP: set_process_properties\' breakpoints, simulate stopping at 
   const { stack, memory, ...stop } = d.stopped;   // (its call stack and memory, #6609: test/system-debug.test.js)
   assert.deepEqual(stop, { node: 'uno', file: 'uno/blink.asm', line: 10, time: '375 ns', pc: 6 });
   assert.deepEqual([stack.length, memory.length > 0], [1, true]);
-  assert.ok(r.content[0].text.split('\n').includes('Simulate System: uno stopped at uno/blink.asm:10, at 375 ns'), r.content[0].text);
+  assert.ok(r.content[0].text.split('\n').includes('Simulate Bench: uno stopped at uno/blink.asm:10, at 375 ns'), r.content[0].text);
   assert.equal(d.registers.uno.r16, 1, 'r16 incremented once');
   assert.deepEqual(d.warnings, []);
 });

@@ -19,15 +19,15 @@ uiTest('#6274 the console\'s own lines in Portuguese and back in English; a tool
   await page.eval(async () => {
     const c = await import('/js/console.js');
     c.uiLog('src/top.vhd saved.', 'ok');
-    c.uiLog('Simulate System: uno, fpga ready, 2 wire(s).');
+    c.uiLog('Simulate Bench: uno, fpga ready, 2 wire(s).');
     c.uiLog('WARNING: Board Emulator: the project has no UCF: the ports are not connected to the board (use I/O Pin Planning).', 'warn');
     c.log('src/top.vhd saved.', 'info', { src: 'impl' });   // (a tool's line: as it is)
   });
-  const EN = ['src/top.vhd saved.', 'Simulate System: uno, fpga ready, 2 wire(s).',
+  const EN = ['src/top.vhd saved.', 'Simulate Bench: uno, fpga ready, 2 wire(s).',
     'WARNING: Board Emulator: the project has no UCF: the ports are not connected to the board (use I/O Pin Planning).', 'src/top.vhd saved.'];
   assert.deepEqual((await lines(page)).slice(-4), EN);
   await setLang(page, 'pt');
-  assert.deepEqual((await lines(page)).slice(-4), ['src/top.vhd guardado.', 'Simular o Sistema: uno, fpga pronto(s), 2 fio(s).',
+  assert.deepEqual((await lines(page)).slice(-4), ['src/top.vhd guardado.', 'Simular a Bancada: uno, fpga pronto(s), 2 fio(s).',
     'WARNING: Emulador da Placa: o projeto não tem UCF: as portas não estão ligadas à placa (use o Planeamento de Pinos de E/S).', 'src/top.vhd saved.']);
   // the start-up's line
   assert.ok((await lines(page)).some((l) => /Project Navigator — projeto em HDL, esquemáticos, simulação comportamental/.test(l)), (await lines(page)).join('\n'));
@@ -41,13 +41,13 @@ uiTest('#6274 a System\'s own error texts in the console in Portuguese: a run\'s
   await page.openProject('ConsSys');
   await page.eval(async () => {
     const c = await import('/js/console.js');
-    c.uiLog("ERROR: Simulate System: fpga: its module counter does not compile: no module 'counter' that elaborates (Check Syntax says why)", 'err');
-    c.uiLog("ERROR: Emulate System: no link 'serial' in the System", 'err');
+    c.uiLog("ERROR: Simulate Bench: fpga: its module counter does not compile: no module 'counter' that elaborates (Check Syntax says why)", 'err');
+    c.uiLog("ERROR: Emulate Bench: no link 'serial' in the System", 'err');
   });
   await setLang(page, 'pt');
   assert.deepEqual((await lines(page)).slice(-2), [
-    "ERROR: Simular o Sistema: fpga: o seu módulo counter não compila: nenhum módulo 'counter' que elabore (Verificar Sintaxe diz porquê)",
-    "ERROR: Emular o Sistema: nenhuma ligação 'serial' no Sistema"]);
+    "ERROR: Simular a Bancada: fpga: o seu módulo counter não compila: nenhum módulo 'counter' que elabore (Verificar Sintaxe diz porquê)",
+    "ERROR: Emular a Bancada: nenhuma ligação 'serial' no Sistema"]);
   await setLang(page, 'en');
   assert.deepEqual(page.console.filter((c) => c.type === 'warning' || c.type === 'warn' || c.type === 'error').map((c) => c.text), []);
 });

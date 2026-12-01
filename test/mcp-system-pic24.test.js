@@ -1,8 +1,8 @@
-// The MCP server with a System's PIC24 node (#5484, #2674: as the System editor and Simulate System): edit_system adds
+// The MCP server with a System's PIC24 node (#5484, #2674: as the System editor and Simulate Bench): edit_system adds
 // an Explorer 16/32 (its UART), links it to a terminal and gives it its .hex; check_system describes and checks it (its
 // typed ports at 3.3 V; an .elf refused); simulate runs its firmware (made by the tests' assembler) with the terminal
 // typing to it, each wire's bytes; with no firmware, said; a drawing written in its folder, its C not made, said; with
-// controls (Emulate System), its Explorer 16/32's buttons, R6 and temperature set, what it shows (its LEDs, its LCD).
+// controls (Emulate Bench), its Explorer 16/32's buttons, R6 and temperature set, what it shows (its LEDs, its LCD).
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -33,11 +33,11 @@ test('#5484 edit_system adds an Explorer 16/32 linked to a terminal; check_syste
     { action: 'add_node', fields: { kind: 'terminal', id: 'pc', x: 300 } },
     { action: 'add_link', fields: { id: 'usb', a: 'pic.UART', b: 'pc.serial' } },
   ] });
-  assert.deepEqual(e.text.split('\n'), ['add_node pic', 'change_node pic', 'add_node pc', 'add_link usb', `Process "Check System" of ${SYS} completed successfully.`]);
+  assert.deepEqual(e.text.split('\n'), ['add_node pic', 'change_node pic', 'add_node pc', 'add_link usb', `Process "Check Bench" of ${SYS} completed successfully.`]);
   const c = await ok('check_system', { project: 'p', file: SYS });
   assert.deepEqual(c.text.split('\n'), ['System pic_echo: 2 nodes, 1 link', 'node pic: Explorer 16/32, firmware pic/echo.hex, in C', '  UART: UART 9600 baud 8N1, TX RF5, RX RF4',
     'node pc: Serial terminal', '  serial: UART 9600 baud 8N1', 'link usb: UART pic.UART ↔ pc.serial',
-    'usb TX: pic RF5 → pc serial.rx', 'usb TX: pc serial.tx → pic RF4', `Process "Check System" of ${SYS} completed successfully.`]);
+    'usb TX: pic RF5 → pc serial.rx', 'usb TX: pc serial.tx → pic RF4', `Process "Check Bench" of ${SYS} completed successfully.`]);
   assert.deepEqual([c.data.errors, c.data.warnings], [[], []]);
   assert.deepEqual(c.data.ports.pic, [{ name: 'RF5', dir: 'out', kind: 'pin', volts: 3.3, width: 1, protocol: null, role: null }, { name: 'RF4', dir: 'in', kind: 'pin', volts: 3.3, width: 1, protocol: null, role: null }]);
   // simulate: its prompt, then what the terminal types echoed
@@ -46,7 +46,7 @@ test('#5484 edit_system adds an Explorer 16/32 linked to a terminal; check_syste
   const bytes = w => String.fromCharCode(...s.data.traffic.find(t => t.wire === w).bytes.map(b => b.byte));
   assert.deepEqual(s.data.traffic.map(t => [t.wire, t.from, t.to]), [['usb_pic', 'pic.RF5', 'pc.rx'], ['usb_pc', 'pc.tx', 'pic.RF4']]);
   assert.deepEqual([bytes('usb_pic'), bytes('usb_pc'), s.data.terminals], ['>Hi', 'Hi', { pc: '>Hi' }]);
-  assert.equal(s.text.split('\n')[0], 'Simulate System: 20 ms simulated.');
+  assert.equal(s.text.split('\n')[0], 'Simulate Bench: 20 ms simulated.');
 });
 
 test('#5484 a PIC24 node with no firmware, or an .elf: said by simulate and check_system; #5552 a drawing in its folder, its C and the node\'s main.c made', async () => {
@@ -55,7 +55,7 @@ test('#5484 a PIC24 node with no firmware, or an .elf: said by simulate and chec
   assert.deepEqual([none.isError, none.text], [true, `simulate: ${SYS}: pic: no firmware: a .hex of the project (XC16's)`]);
   await ok('write_file', { project: 'p', path: 'pic/echo.elf', text: 'x' });
   const elf = await ok('edit_system', { project: 'p', file: SYS, edits: [{ action: 'change_node', node: 'pic', fields: { firmware: 'pic/echo.elf' } }] });
-  assert.deepEqual(elf.text.split('\n'), ['change_node pic', 'ERROR: pic: its firmware pic/echo.elf is not a .hex (XC16\'s Intel HEX)', `Process "Check System" of ${SYS} failed (1 error(s), 0 warning(s)).`]);
+  assert.deepEqual(elf.text.split('\n'), ['change_node pic', 'ERROR: pic: its firmware pic/echo.elf is not a .hex (XC16\'s Intel HEX)', `Process "Check Bench" of ${SYS} failed (1 error(s), 0 warning(s)).`]);
   const fsm = JSON.parse(fs.readFileSync(new URL('../examples/traffic-fpga/src/traffic.fsm.json', import.meta.url), 'utf8'));
   delete fsm.generatedFile;
   const w = await ok('write_file', { project: 'p', path: 'pic/traffic.fsm.json', text: JSON.stringify(fsm, null, 2) });

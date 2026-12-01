@@ -554,7 +554,7 @@ export function projectContextMenu(e, extra = []) {
     ...extra, ...(extra.length ? ['-'] : []),
     { label: 'Add Source…', action: () => wiz.newSourceWizard() },   // (New Source and Import Source in one, #6417)
     projectEditorItem(),   // (its folder in the user's editor, #4017)
-    // (Check Design: the top's Check Syntax; a System project's Check System; under the tree before, #5939)
+    // (Check Design: the top's Check Syntax; a System project's Check Bench; under the tree before, #5939)
     checkItem({ system: systemTop() ? shownSystem()?.file : null }),
     '-',
     { label: 'Design Properties…', action: () => wiz.projectProperties() },

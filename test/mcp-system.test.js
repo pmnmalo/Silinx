@@ -1,4 +1,4 @@
-// The MCP server's check_system (server/mcp-system.js, #4697, #2674): a System document checked as Check System does, with
+// The MCP server's check_system (server/mcp-system.js, #4697, #2674): a System document checked as Check Bench does, with
 // the project's modules (the uart example's top elaborated: its ports' directions) and files (the firmware); the exact
 // errors and warnings with their node or link; a file that is not a System, not there, not a System document's text.
 // The System described before its check, and edit_system (#4700): edited as the System editor does (core/system-edit.js),
@@ -39,7 +39,7 @@ test('check_system: a valid System, no warnings; an Arduino at 5 V, its warning;
   assert.deepEqual([v.isError, v.text], [false, ['System uart_avr: 2 nodes, 1 link', 'node fpga: FPGA, module uart on basys2-250, in VHDL', '  uart: UART 9600 baud 8N1, TX tx (A3), RX rx (J3)',
     'node term: Serial terminal', '  serial: UART 9600 baud 8N1', 'link console: UART term.serial ↔ fpga.uart',
     'console TX: term serial.tx → fpga rx (pin J3)', 'console TX: fpga tx (pin A3) → term serial.rx',   // (its wiring, #5216)
-    'Process "Check System" of uart_avr.sys.json completed successfully.'].join('\n')]);
+    'Process "Check Bench" of uart_avr.sys.json completed successfully.'].join('\n')]);
   const { wires: w0, ports: p0, plan: plan0, ...rest0 } = data0;
   assert.deepEqual(rest0, { project: 'u', file: 'uart_avr.sys.json', ok: true, errors: [], warnings: [] });
   // (its build plan, Build Plan's, #5489: its FPGA node not built yet)
@@ -68,7 +68,7 @@ test('check_system: a valid System, no warnings; an Arduino at 5 V, its warning;
     { message: 'term joins nothing: no link reaches it', item: 'term' }] });
   const desc = t => t.split('\n').filter(l => !/^(WARNING|ERROR|Process)/.test(l));
   assert.ok(r.text.includes('console TX: uno D1 → fpga rx (pin J3), 5 V → 3.3 V\n'), r.text);
-  assert.equal(r.text, [...desc(r.text), ...data.warnings.map(w => `WARNING: ${w.message}`), 'Process "Check System" of uart_avr.sys.json completed successfully with 2 warning(s).'].join('\n'));
+  assert.equal(r.text, [...desc(r.text), ...data.warnings.map(w => `WARNING: ${w.message}`), 'Process "Check Bench" of uart_avr.sys.json completed successfully with 2 warning(s).'].join('\n'));
   // the module's ports, elaborated: TX and RX crossed; a module not in the project; a firmware not in it
   const bad = system({ nodes: [{ ...uno, firmware: 'fw/none.hex' }, { id: 'f2', kind: 'fpga', module: 'nothing', board: 'nexys2', pins: {}, interfaces: [] }] });
   Object.assign(bad.nodes[0].interfaces[0], { tx: 'rx', rx: 'tx' });
@@ -84,7 +84,7 @@ test('check_system: a valid System, no warnings; an Arduino at 5 V, its warning;
     { message: 'f2: no constraints file f2/nothing.ucf yet: its module\'s ports are on no pin of its board (its I/O Pin Planning)', item: 'f2' }]);
   assert.equal(e.data.ok, false);
   assert.equal(e.text, [...desc(e.text), ...e.data.errors.map(w => `ERROR: ${w.message}`), ...e.data.warnings.map(w => `WARNING: ${w.message}`),
-    'Process "Check System" of bad.sys.json failed (4 error(s), 3 warning(s)).'].join('\n'));
+    'Process "Check Bench" of bad.sys.json failed (4 error(s), 3 warning(s)).'].join('\n'));
 });
 
 test('check_system: not a System document, not in the project, not a System\'s text', async () => {
@@ -110,7 +110,7 @@ test('#4700 edit_system: edits applied in order, written, checked (its warnings)
   const warn = "serial: mcu's D1, a 5 V output, drives fpga's rx (pin J3), a 3.3 V input of the FPGA (LVCMOS33): a level shifter or a divider on the real boards";
   // (its pins written to its constraints file, the node told it, #5581)
   assert.deepEqual(r.text.split('\n'), ['add_node fpga', 'change_node fpga', 'add_interface fpga.uart', 'add_node mcu', 'add_link serial',
-    'fpga: its pins written to its constraints file fpga/uart.ucf', `WARNING: ${warn}`, 'Process "Check System" of e.sys.json completed successfully with 1 warning(s).']);
+    'fpga: its pins written to its constraints file fpga/uart.ucf', `WARNING: ${warn}`, 'Process "Check Bench" of e.sys.json completed successfully with 1 warning(s).']);
   assert.deepEqual(r.data.warnings, [{ message: warn, item: 'serial' }]);
   const saved = await ok('check_system', { project: 'u', file: 'e.sys.json' });
   assert.deepEqual(saved.data.system.links, [{ id: 'serial', kind: 'uart', a: 'mcu.Serial', b: 'fpga.uart' }]);
@@ -146,7 +146,7 @@ test('#5488 edit_system: a node\'s base language given when added and changed, s
   assert.deepEqual([term.isError, term.text], [true, 'edit_system: edit 0 (add_node): a terminal node has no base language (nothing written)']);
 });
 
-test('#4701 simulate of a System (Simulate System): an AVR and the uart example\'s FPGA by UART, each wire\'s bytes, the waves\' VCD; what cannot be simulated', async () => {
+test('#4701 simulate of a System (Simulate Bench): an AVR and the uart example\'s FPGA by UART, each wire\'s bytes, the waves\' VCD; what cannot be simulated', async () => {
   const { intelHex, echoProgram } = await import('./avr-asm.mjs');
   await write('fw/echo.hex', intelHex(echoProgram()));
   const uno = { id: 'uno', kind: 'mcu', board: 'arduino-uno', firmware: 'fw/echo.hex', interfaces: [{ name: 'Serial', kind: 'uart', baud: 9600, frame: '8N1' }] };
@@ -162,7 +162,7 @@ test('#4701 simulate of a System (Simulate System): an AVR and the uart example\
   assert.equal(text('console_fpga').slice(0, 5), 'HiIjJ');
   assert.deepEqual([data.time, data.warnings, data.errors, data.vcd, data.terminals], ['8 ms', [], [], 'build/uart_avr.vcd', {}]);
   const lines = r.text.split('\n');
-  assert.equal(lines[0], 'Simulate System: 8 ms simulated.');
+  assert.equal(lines[0], 'Simulate Bench: 8 ms simulated.');
   assert.match(lines[1], /^console_uno \(uno\.D1 → fpga\.rx, 9600 8N1\): \d+ byte\(s\), the first at [\d.]+ µs: "HiIjJk/);
   assert.equal(lines.at(-1), 'The waves: build/uart_avr.vcd.');
   const vcd = (await ok('read_file', { project: 'u', path: 'build/uart_avr.vcd' })).text;
@@ -208,7 +208,7 @@ test('#5561 a UART line rests high while its transmitter is not enabled yet: the
   assert.ok(r.data.traffic[0].bytes[0].t > 4e8, `its first byte after the wait (${r.data.traffic[0].bytes[0].t} ps)`);
 });
 
-test('#5212 simulate of a System with controls (Emulate System): BTN0 pressed on the FPGA\'s board, its message in the terminal, what the boards show; the wrong controls refused', async () => {
+test('#5212 simulate of a System with controls (Emulate Bench): BTN0 pressed on the FPGA\'s board, its message in the terminal, what the boards show; the wrong controls refused', async () => {
   // the FPGA node's pins its UCF's: BTN0, LD7..LD0, the display
   const ucf = fs.readFileSync(new URL('../examples/uart-fpga/constraints/top.ucf', import.meta.url), 'utf8');
   const pins = Object.fromEntries([...ucf.matchAll(/^NET "([^"]+)"\s+LOC = "([^"]+)"/gm)].map((m) => [m[1], m[2]]));
@@ -244,11 +244,11 @@ test('#5215 a circuit node by edit_system, checked and simulated: the Uno\'s D2 
   const e = await ok('edit_system', { project: 'u', file: 'bench.sys.json', edits: [{ action: 'add_node', fields: { kind: 'circuit', id: 'bench', circuit: 'bench/bench.circ.json', x: 300, y: 0 } }] });
   const HOT = 'bench: A1 D2 (uno\'s, 5 V) and F1 JB1 (fpga\'s btn<0>, pin C6, a 3.3 V input) are on one net: a level shifter or a divider on the real boards';
   // (a document of before, its pins in it: moved into the FPGA node's constraints file when it is written, #5581)
-  assert.deepEqual(e.text.split('\n'), ['add_node bench', 'fpga: its pins set in its constraints file fpga/uart.ucf', `WARNING: ${HOT}`, 'Process "Check System" of bench.sys.json completed successfully with 1 warning(s).']);
+  assert.deepEqual(e.text.split('\n'), ['add_node bench', 'fpga: its pins set in its constraints file fpga/uart.ucf', `WARNING: ${HOT}`, 'Process "Check Bench" of bench.sys.json completed successfully with 1 warning(s).']);
   // checked: described (the circuit node), its 5 V pin on the FPGA's 3.3 V input; the Uno, reached by the circuit, joins something
   const c = await ok('check_system', { project: 'u', file: 'bench.sys.json' });
   assert.ok(c.text.split('\n').includes('node bench: circuit bench/bench.circ.json'));
-  assert.deepEqual(c.text.split('\n').slice(-2), [`WARNING: ${HOT}`, 'Process "Check System" of bench.sys.json completed successfully with 1 warning(s).']);
+  assert.deepEqual(c.text.split('\n').slice(-2), [`WARNING: ${HOT}`, 'Process "Check Bench" of bench.sys.json completed successfully with 1 warning(s).']);
   assert.deepEqual(c.data.warnings, [{ message: HOT, item: 'bench' }]);
   // its SPI clock (#5384): set, described; not a frequency, refused; emptied (its SPI parts' default)
   await ok('edit_system', { project: 'u', file: 'bench.sys.json', edits: [{ action: 'change_node', node: 'bench', fields: { spiHz: 1e6 } }] });

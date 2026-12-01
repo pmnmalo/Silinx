@@ -107,9 +107,9 @@ uiTest('#4700 the System editor: its Design row, a system built, saved and reope
   assert.deepEqual(await warnings(page), [`warning: ${W5}`, 'warning: term joins nothing: no link reaches it']);
   // Check: its lines in the Console
   await page.click(`${ED} .sys-check`);
-  await page.waitFor(() => [...document.querySelectorAll('#console-log .ln')].some((l) => l.textContent.trim() === 'Process "Check System" completed successfully with 2 warning(s)'), [], { what: 'Check\'s lines' });
-  const run = await page.eval(() => { const ls = [...document.querySelectorAll('#console-log .ln')].map((l) => l.textContent.trim()).filter(Boolean); const i = ls.lastIndexOf('Started : "Check System" of bench.circ.json.'); return ls.slice(i, i + 4); });
-  assert.deepEqual(run, ['Started : "Check System" of bench.circ.json.', `WARNING: ${W5}`, 'WARNING: term joins nothing: no link reaches it', 'Process "Check System" completed successfully with 2 warning(s)']);
+  await page.waitFor(() => [...document.querySelectorAll('#console-log .ln')].some((l) => l.textContent.trim() === 'Process "Check Bench" completed successfully with 2 warning(s)'), [], { what: 'Check\'s lines' });
+  const run = await page.eval(() => { const ls = [...document.querySelectorAll('#console-log .ln')].map((l) => l.textContent.trim()).filter(Boolean); const i = ls.lastIndexOf('Started : "Check Bench" of bench.circ.json.'); return ls.slice(i, i + 4); });
+  assert.deepEqual(run, ['Started : "Check Bench" of bench.circ.json.', `WARNING: ${W5}`, 'WARNING: term joins nothing: no link reaches it', 'Process "Check Bench" completed successfully with 2 warning(s)']);
   // the Design row: the FPGA node's module under the System
   await page.waitFor(() => [...document.querySelectorAll('#hier .row')].some((r) => r.querySelector('.lbl')?.textContent.trim() === 'uart'), [], { what: 'the module under the System' });
   // closed and reopened as it was

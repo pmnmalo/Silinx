@@ -1,5 +1,5 @@
 // Silinx - a System's FPGA nodes implemented, each on its own board (#5446, roadmap #4695's phase 3, docs/SYSTEMS.md):
-// a node's Implement and Implement System (every FPGA node, one after another), for the interface (POST
+// a node's Implement and Implement Bench (every FPGA node, one after another), for the interface (POST
 // /projects/:p/implement with { node }) and the MCP's run_process (node). Each node is built as a project of its own
 // (core/system-node.js nodeProject: its module the top, its board's device, its constraints file, #5581: its folder's) in a
 // folder of its own, build/nodes/<id>/ (the node's folder, <id>/, copied there, #5488; its own build/ inside), by the Silinx toolchain;

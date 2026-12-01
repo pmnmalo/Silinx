@@ -1,5 +1,5 @@
 // A System document's check (#4697, docs/SYSTEMS.md): its errors and warnings, as the console says them (the System
-// editor on save, Check System, the MCP server's check_system), each pointing at its node or link. Isomorphic module.
+// editor on save, Check Bench, the MCP server's check_system), each pointing at its node or link. Isomorphic module.
 //   error    a node's or a link's id missing or twice; a kind, a board, a module, a firmware unknown; an interface's
 //            fields (its baud, its frame, its pins, its direction); an FPGA node's port that is no port of its module,
 //            of the wrong direction (a TX that is an input: TX and RX crossed), with no pin or a pin not on its board,
@@ -424,13 +424,13 @@ function checkWire(l, x, y, byPin, { err, warn }) {
   }
 }
 
-/** The check's lines as the console shows them, and its summary (Check System of `file`). */
+/** The check's lines as the console shows them, and its summary (Check Bench of `file`). */
 export function systemCheckLines(file, diags) {
   const errors = diags.filter(d => d.severity === 'error'), warnings = diags.filter(d => d.severity === 'warning');
   const base = String(file).split('/').pop();
   return [...diags.map(d => `${d.severity === 'error' ? 'ERROR' : 'WARNING'}: ${d.message}`),
-    errors.length ? `Process "Check System" of ${base} failed (${errors.length} error(s), ${warnings.length} warning(s)).`
-      : `Process "Check System" of ${base} completed successfully${warnings.length ? ` with ${warnings.length} warning(s)` : ''}.`];
+    errors.length ? `Process "Check Bench" of ${base} failed (${errors.length} error(s), ${warnings.length} warning(s)).`
+      : `Process "Check Bench" of ${base} completed successfully${warnings.length ? ` with ${warnings.length} warning(s)` : ''}.`];
 }
 
 // a wire's end in a line: `uno D1`, `fpga rx (pin J3)`

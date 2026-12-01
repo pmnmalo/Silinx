@@ -161,7 +161,7 @@ export const SYSTEM_TOOLS = [
   },
   {
     name: 'check_system', title: 'Check a System',
-    description: 'Describe and check a System project\'s System as Check System does; its build plan (plan: each node\'s state, Build Plan\'s lines); boards: its nodes\' connected boards by USB id, as Connected Boards.',
+    description: 'Describe and check a System project\'s System as Check Bench does; its build plan (plan: each node\'s state, Build Plan\'s lines); boards: its nodes\' connected boards by USB id, as Connected Boards.',
     inputSchema: { type: 'object', properties: { project: PROJECT, file: SYS_FILE, boards: { type: 'boolean' } }, required: ['project', 'file'], additionalProperties: false },
     annotations: { readOnlyHint: true },
     async run({ project: name, file, boards = false }) {
@@ -170,7 +170,7 @@ export const SYSTEM_TOOLS = [
       const { lines, errors, warnings, wires, ports } = await checkSystemFile(name, file, text);
       // (described with its FPGA nodes' pins, their constraints files', #5581)
       const system = withNodePins(doc, await constraintsTexts(name, doc, await P.fileTree(name))).system;
-      // (its build plan, the System row's Build Plan's lines too, #5489: server/system-plan.js; in its data, its text Check System's)
+      // (its build plan, the System row's Build Plan's lines too, #5489: server/system-plan.js; in its data, its text Check Bench's)
       const { planOf } = await import('./system-plan.js');
       const plan = await planOf(name, system, await P.fileTree(name));
       // (its nodes' boards by their USB id, as Connected Boards, #5489: server/usb-devices.js; the local server's devices)

@@ -2,7 +2,7 @@
 // design-system.js, system-folders-ui.js, #4700; merged into the dictionary of i18n.js). The core's edit and check messages are said in the
 // console as the MCP server says them.
 import { t } from './i18n.js';   // (an error's own text, read only inside its pattern's function: no cycle at load time)
-// a System run's name: Emulate / Simulate System, or Emulate / Simulate Node <id> (#6274)
+// a System run's name: Emulate / Simulate Bench, or Emulate / Simulate Node <id> (#6274)
 const runName = n => { const m = /^(Emulate|Simulate) Node (\S+)$/.exec(n); return m ? `${t(`${m[1]} Node`)} ${m[2]}` : t(n); };
 
 export const SYSTEM_PT = {
@@ -23,9 +23,9 @@ export const SYSTEM_PT = {
   'Click an interface, then an interface of another node of its kind': 'Clique numa interface e depois numa interface do mesmo tipo de outro nó',
   'Check the System for errors and warnings': 'Verificar erros e avisos do Sistema',
   // side panel
-  'System': 'Sistema', 'Check System': 'Verificar Sistema', 'View/Edit System': 'Ver/Editar Sistema',   // (the Processes pane, #5414)
+  'System': 'Sistema', 'Check Bench': 'Verificar a Bancada', 'View/Edit System': 'Ver/Editar Sistema',   // (the Processes pane, #5414)
   'View/Edit Drawing': 'Ver/Editar Desenho',   // (a System's FPGA module's, #5443)
-  'Implement System': 'Implementar Sistema', 'Synthesize': 'Sintetizar',   // (every FPGA node on its own board; a node's, #5446)
+  'Implement Bench': 'Implementar a Bancada', 'Synthesize': 'Sintetizar',   // (every FPGA node on its own board; a node's, #5446)
   'Build Plan': 'Plano de Construção', 'Build All': 'Construir Tudo',   // (the System's build plan and its nodes built, #5489)
   'Program All': 'Programar Tudo', 'Program Node': 'Programar Nó', 'Choose the Board': 'Escolher a Placa', 'Skip': 'Saltar',   // (its nodes on their boards, #5489)
   'No connected board was found by the local server.': 'O servidor local não encontrou nenhuma placa ligada.',   // (an Arduino over Web Serial, #5448)
@@ -82,7 +82,7 @@ export const SYSTEM_PT = {
   // the System Emulator (#5212)
   // (a processor board's header pins as inputs, #5885: web/js/system-emu-pins.js)
   'Not driven': 'Não ligado', 'Held at 0': 'Fixo a 0', 'Held at 1': 'Fixo a 1', 'Push button to 0 (GND)': 'Botão de pressão para 0 (GND)',
-  'Emulate': 'Emular', 'Emulate the System: its boards side by side, interactive, in real time': 'Emular o Sistema: as suas placas lado a lado, interativas, em tempo real',
+  'Emulate': 'Emular', 'Emulate the System: its boards side by side, interactive, in real time': 'Emular a Bancada: as suas placas lado a lado, interativas, em tempo real',
   // (an FPGA node's constraints file, #5581: web/js/system-constraints-ui.js, web/js/system-side.js)
   'Its module\'s ports on its board\'s pins, written to its constraints file': 'As portas do seu módulo nos pinos da sua placa, escritas no seu ficheiro de restrições',
   'Each FPGA node\'s model:': 'O modelo de cada nó FPGA:',
@@ -92,14 +92,14 @@ export const SYSTEM_PT = {
   'Power-cycle the boards: restart the System from time 0 (its modules compiled again)': 'Desligar e ligar as placas: recomeçar o Sistema do tempo 0 (os seus módulos compilados de novo)',
   'The emulation\'s rate against real time': 'O ritmo da emulação face ao tempo real',
   // (the Simulate task's tree of a System, #5581: web/js/system-simulate-ui.js)
-  'Simulate the System: Simulate System runs its nodes together, a node\'s Simulate Node that node alone; the run opens here.': 'Simular o Sistema: Simular o Sistema corre os seus nós juntos, Simular o Nó de um nó corre esse nó sozinho; a execução abre aqui.',
-  'Simulate System': 'Simular o Sistema', 'Simulate Node': 'Simular o Nó', 'Simulation Properties…': 'Propriedades da Simulação…',
-  'Simulation Properties': 'Propriedades da Simulação', 'The nodes Simulate System runs:': 'Os nós que Simular o Sistema corre:',
+  'Simulate the bench: Simulate Bench runs its nodes together, a node\'s Simulate Node that node alone; the run opens here.': 'Simular a Bancada: Simular a Bancada corre os seus nós juntos, Simular o Nó de um nó corre esse nó sozinho; a execução abre aqui.',
+  'Simulate Bench': 'Simular a Bancada', 'Simulate Node': 'Simular o Nó', 'Simulation Properties…': 'Propriedades da Simulação…',
+  'Simulation Properties': 'Propriedades da Simulação', 'The nodes Simulate Bench runs:': 'Os nós que Simular a Bancada corre:',
   'Run time (ms):': 'Tempo de execução (ms):', 'Stimulus file:': 'Ficheiro de estímulos:',
   // (the Emulate task's tree of a System, #5581: web/js/system-emulate-ui.js)
   'Open Bench': 'Abrir a Bancada', 'Add Bench': 'Criar Bancada', 'Emulate Node': 'Emular o Nó', 'Emulation Properties…': 'Propriedades da Emulação…', 'Emulation Properties': 'Propriedades da Emulação',
-  'The nodes Emulate System runs:': 'Os nós que Emular o Sistema corre:',
-  'Emulate System': 'Emular o Sistema',
+  'The nodes Emulate Bench runs:': 'Os nós que Emular a Bancada corre:',
+  'Emulate Bench': 'Emular a Bancada',
   'Terminals': 'Terminais', '☰ Terminals': '☰ Terminais', 'Show / hide the terminals panel': 'Mostrar / ocultar o painel dos terminais',
   'Collapse the terminals panel': 'Recolher o painel dos terminais', 'Expand the terminals panel': 'Expandir o painel dos terminais',
   // (a terminal joined to a real board over Web Serial, #5449: web/js/system-serial-ui.js)
@@ -171,7 +171,7 @@ export const SYSTEM_PT_PATTERNS = [
     '$1: por agora, as placas de um System são programadas pelo servidor local (a edição para browser programa a placa de um projeto FPGA)'],
   [/^the System project '(.+)' has no System document \(\.sys\.json\)$/, "o projeto System '$1' não tem documento System (.sys.json)"],
   // (the System Emulator's panel, web/js/system-emulate-ui.js)
-  [/^Emulation Properties: Emulate System runs (every node|.+?)(; (.+))?$/, (m, w, x, models) => `Propriedades da Emulação: Emular o Sistema corre ${w === 'every node' ? 'todos os nós' : w}${models ? `; ${models.replace(/(\S+) on its (.+?) model/g, (y, id, mo) => `${id} no seu modelo ${{ 'Behavioral (RTL)': 'Comportamental (RTL)', 'Post-Synthesis': 'Pós-Síntese', 'Post-Translate': 'Pós-Translate', 'Post-Map': 'Pós-Map', 'Post-Place & Route': 'Pós-Place & Route' }[mo] ?? mo}`)}` : ''}`],
+  [/^Emulation Properties: Emulate Bench runs (every node|.+?)(; (.+))?$/, (m, w, x, models) => `Propriedades da Emulação: Emular a Bancada corre ${w === 'every node' ? 'todos os nós' : w}${models ? `; ${models.replace(/(\S+) on its (.+?) model/g, (y, id, mo) => `${id} no seu modelo ${{ 'Behavioral (RTL)': 'Comportamental (RTL)', 'Post-Synthesis': 'Pós-Síntese', 'Post-Translate': 'Pós-Translate', 'Post-Map': 'Pós-Map', 'Post-Place & Route': 'Pós-Place & Route' }[mo] ?? mo}`)}` : ''}`],
   [/^Emulation Properties: ([\s\S]+)$/, 'Propriedades da Emulação: $1'],   // (after the specific one above, #6273)
   // (an FPGA node's constraints, #5601: web/js/system-constraints-ui.js)
   [/^([A-Za-z]\w*): an FPGA node with no module$/, '$1: um nó FPGA sem módulo'],
@@ -185,15 +185,15 @@ export const SYSTEM_PT_PATTERNS = [
     (m, dir, id, n, trash, list) => `Apagar a pasta '${dir}' do nó removido ${id} e o(s) ${n} ficheiro(s) que contém do projeto?${trash ? '\n(São movidos para a pasta .trash da área de trabalho, de onde os pode repor.)' : ''}\n\n${list}`],
   [/^(FPGA|Microcontroller|Serial terminal|Circuit) ([A-Za-z]\w*)$/, (m, k, id) => `${{ FPGA: 'FPGA', Microcontroller: 'Microcontrolador', 'Serial terminal': 'Terminal série', Circuit: 'Circuito' }[k]} ${id}`],
   [/^Link ([A-Za-z]\w*)$/, 'Ligação $1'], [/^Waves \((.+)\)$/, 'Ondas ($1)'],
-  [/^(Emulate System|Simulate System|(?:Emulate|Simulate) Node \S+): compiling…$/, (m, w) => `${/ Node /.test(w) ? w.replace(/^(Emulate|Simulate) Node /, (x, v) => `${v === 'Emulate' ? 'Emular' : 'Simular'} o Nó `) : t(w)}: a compilar…`],   // (its console line, #6256)
+  [/^(Emulate Bench|Simulate Bench|(?:Emulate|Simulate) Node \S+): compiling…$/, (m, w) => `${/ Node /.test(w) ? w.replace(/^(Emulate|Simulate) Node /, (x, v) => `${v === 'Emulate' ? 'Emular' : 'Simular'} o Nó `) : t(w)}: a compilar…`],   // (its console line, #6256)
   [/^Emulate \((.+)\)$/, 'Emular ($1)'], [/^Simulate \((.+)\)$/, 'Simular ($1)'], [/^1\/(\d+) of real time$/, '1/$1 do tempo real'],
   [/^(\S+): (Behavioral \(RTL\)|Post-Synthesis|Post-Translate|Post-Map|Post-Place & Route)$/, (m, n, x) => `${n}: ${{ 'Behavioral (RTL)': 'Comportamental (RTL)', 'Post-Synthesis': 'Pós-Síntese', 'Post-Translate': 'Pós-Translate', 'Post-Map': 'Pós-Map', 'Post-Place & Route': 'Pós-Place & Route' }[x]}`],
   // (the System's run's time, its Simulation Properties', #5581)
   [/^Run (\d+) ms$/, 'Correr $1 ms'], [/^Run the System for (\d+) ms$/, 'Correr o Sistema durante $1 ms'], [/^New: (\S+)$/, 'Novo: $1'],
   [/^Simulation Properties: (\S+) made, the System's stimulus file \(its controls and the text typed, at their times\)\.$/,
     'Propriedades da Simulação: $1 criado, o ficheiro de estímulos do Sistema (os seus controlos e o texto escrito, nos seus tempos).'],
-  [/^Simulation Properties: Simulate System runs (every node|.+?) for (\d+) ms(, its stimulus (\S+))?$/,
-    (m, w, ms, x, f) => `Propriedades da Simulação: Simular o Sistema corre ${w === 'every node' ? 'todos os nós' : w} durante ${ms} ms${f ? `, os seus estímulos ${f}` : ''}`],
+  [/^Simulation Properties: Simulate Bench runs (every node|.+?) for (\d+) ms(, its stimulus (\S+))?$/,
+    (m, w, ms, x, f) => `Propriedades da Simulação: Simular a Bancada corre ${w === 'every node' ? 'todos os nós' : w} durante ${ms} ms${f ? `, os seus estímulos ${f}` : ''}`],
   // (an FPGA node's constraints file, #5581)
   [/^I\/O Pin Planning \((\S+)\)$/, 'Planeamento de Pinos de E/S ($1)'],
   [/^(\S+): no constraints file (\S+) yet: its module's ports are on no pin of its board \(its I\/O Pin Planning\)$/,
@@ -214,9 +214,9 @@ export const SYSTEM_PT_PATTERNS = [
   [/^(\S+): a PIC24 is not programmed by Silinx yet: load its (\S+) with MPLAB IPE$/, '$1: um PIC24 ainda não é programado pelo Silinx: carregue o seu $2 com o MPLAB IPE'],
   [/^(\S+): a MicroPython node is not programmed by Silinx yet: copy its \.py files with mpremote$/, '$1: um nó MicroPython ainda não é programado pelo Silinx: copie os seus ficheiros .py com o mpremote'],
   // (an FPGA node's model, #5612)
-  [/^(Emulate System|Emulate Node \S+): (\S+)'s (.+) model is not made yet: its flow makes it first\.$/, '$1: o modelo $3 de $2 ainda não está feito: o seu fluxo fá-lo primeiro.'],
-  [/^(Emulate System|Emulate Node \S+): (\S+)'s (.+) model could not be made$/, '$1: o modelo $3 de $2 não pôde ser feito'],
-  [/^(Emulate System|Emulate Node \S+): (\S+)'s flow made no (.+) model$/, '$1: o fluxo de $2 não fez nenhum modelo $3'], [/^(\d+)% of real time$/, '$1% do tempo real'],
+  [/^(Emulate Bench|Emulate Node \S+): (\S+)'s (.+) model is not made yet: its flow makes it first\.$/, '$1: o modelo $3 de $2 ainda não está feito: o seu fluxo fá-lo primeiro.'],
+  [/^(Emulate Bench|Emulate Node \S+): (\S+)'s (.+) model could not be made$/, '$1: o modelo $3 de $2 não pôde ser feito'],
+  [/^(Emulate Bench|Emulate Node \S+): (\S+)'s flow made no (.+) model$/, '$1: o fluxo de $2 não fez nenhum modelo $3'], [/^(\d+)% of real time$/, '$1% do tempo real'],
   // (a node's Implement in the browser edition: web/js/system-implement-ui.js, #5446)
   [/^(.+): a System's node is implemented by the local server for now \(the browser edition implements an FPGA project\)$/,
     '$1: um nó de um Sistema é implementado pelo servidor local, por agora (a edição do browser implementa um projeto FPGA)'],
@@ -265,8 +265,8 @@ export const SYSTEM_PT_PATTERNS = [
   [/^Registers of (\S+) at (.+)$/, 'Registos de $1 aos $2'],   // (a processor's registers when its run stops, #6558)
   // (a System run's own lines, its views' console, #6274: the run's name, then its line; the general one last, its line
   // translated by the patterns above, an engine's text as it is)
-  [/^(Emulate System|Simulate System|Emulate Node \S+|Simulate Node \S+): paused at (.+)\.$/, (m, n, at) => `${runName(n)}: em pausa a ${at}.`],
-  [/^(Emulate System|Simulate System|Emulate Node \S+|Simulate Node \S+): (.+) ready, (\d+) (wire|board)\(s\)\.$/,
+  [/^(Emulate Bench|Simulate Bench|Emulate Node \S+|Simulate Node \S+): paused at (.+)\.$/, (m, n, at) => `${runName(n)}: em pausa a ${at}.`],
+  [/^(Emulate Bench|Simulate Bench|Emulate Node \S+|Simulate Node \S+): (.+) ready, (\d+) (wire|board)\(s\)\.$/,
     (m, n, ids, k, w) => `${runName(n)}: ${ids} pronto(s), ${k} ${w === 'wire' ? 'fio(s)' : 'placa(s)'}.`],
-  [/^(Emulate System|Simulate System|Emulate Node \S+|Simulate Node \S+): ([\s\S]+)$/, (m, n, line) => `${runName(n)}: ${t(line)}`],
+  [/^(Emulate Bench|Simulate Bench|Emulate Node \S+|Simulate Node \S+): ([\s\S]+)$/, (m, n, line) => `${runName(n)}: ${t(line)}`],
 ];

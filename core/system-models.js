@@ -2,7 +2,7 @@
 // one of its flow's simulation models, as an FPGA project's Emulate is (#3704): Post-Synthesis, Post-Translate,
 // Post-Map, Post-Place & Route, those its board's toolchain makes. A model is made by the node's own flow on its board
 // (#5446: build/nodes/<id>/, its run's reports.json naming the model's file); the project's Emulation Properties choose
-// each FPGA node's model for Emulate System (silinx.json's system.emulate.models: { id: model }; none: its RTL).
+// each FPGA node's model for Emulate Bench (silinx.json's system.emulate.models: { id: model }; none: its RTL).
 // Isomorphic module (browser + Node).
 import { simModelsOf, toolOf } from './tool-descriptors.js';
 import { nodeBoard } from './system-node.js';

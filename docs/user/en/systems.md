@@ -29,7 +29,7 @@ MQTT links. Its design is in [SYSTEMS.md](../../SYSTEMS.md); its roadmap is #469
   FPGA node with its board and its module's hierarchy, an Arduino with its board and its firmware, a circuit node with
   its drawing, a terminal. Selecting a node shows its processes (View/Edit System; an FPGA node's Check Syntax, RTL
   schematic, and Synthesize, Implement Design and Generate Programming File on its own board, built in
-  `build/nodes/<id>/`, #5446); the System's row has View/Edit, Check, Emulate and Implement System (every FPGA node). It opens
+  `build/nodes/<id>/`, #5446); the System's row has View/Edit, Check, Emulate and Implement Bench (every FPGA node). It opens
   in the **System editor**: the tools place an FPGA node, an Arduino Uno or Nano, an Explorer 16/32, a Raspberry Pi
   **Pico**, a **Pico W** or an **ESP32** DevKitC (in MicroPython, the ESP32 behavioural, its Python run in a WebAssembly MicroPython with its `machine`'s Pin, UART, Timer, PWM, ADC, SPI and I2C: example **uart-fpga-esp32**; its program a `.py` of its folder (which imports its folder's other `.py` modules, `lib/` too, and reads its data files, as on the board, #6098), run on MicroPython's own firmware, which the local server
   downloads once; what it prints is shown in a terminal of its own, its REPL; a Pico in CircuitPython, its Properties'
@@ -179,12 +179,12 @@ its `expect` list:
 Each assertion is checked when the run reaches its time: a pin's level on the board (0, 1 or `"z"`, floating), or the
 text a terminal has received by then. One that holds is a line in the console (`stimulus: expect[0]: uno.D13 is 1 at
 500 µs, as expected`); one that does not is an error that says what it was (`… is 0 at 500 µs, not 1`). Simulate Node
-and Simulate System run them, and so does the AI assistant's `simulate`, the same way: a program is checked as a test
+and Simulate Bench run them, and so does the AI assistant's `simulate`, the same way: a program is checked as a test
 bench checks a design.
 
 ## Emulate
 
-**Emulate** in the System editor's toolbar (or **Emulate System** in the System row's menu in the Design pane) opens
+**Emulate** in the System editor's toolbar (or **Emulate Bench** in the System row's menu in the Design pane) opens
 the System Emulator in a tab of its own:
 - each FPGA node's board is drawn as the Board Emulator draws it, and an Arduino or an ESP32 DevKitC as Silinx draws it, side by side;
 - **Run** runs them all together in real time, and **Pause** stops them;

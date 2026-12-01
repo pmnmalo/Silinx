@@ -133,7 +133,7 @@ export function checkRegmap(m) {
 
 /** The register map a module is made from, or one of its instances (`modules`: the names of its hierarchy, itself
  *  first; an elaborated design's: hierModules), among the project's maps' texts ({ path: text }): the first named as
- *  one of them (their case aside), or null (#5288: Simulate System says its link's accesses). */
+ *  one of them (their case aside), or null (#5288: Simulate Bench says its link's accesses). */
 export function regmapFor(texts, modules) {
   const names = (Array.isArray(modules) ? modules : [modules]).map(m => String(m).toLowerCase());
   const maps = Object.entries(texts || {}).filter(([p]) => isRegmapFile(p)).map(([, t]) => readRegmap(t).regmap).filter(Boolean);

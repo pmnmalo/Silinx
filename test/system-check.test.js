@@ -25,7 +25,7 @@ test('a valid system: no warnings; with no modules nor files known, none either'
   assert.deepEqual(run(null, {}), []);
   assert.deepEqual(run(s => { N(s, 'fpga').module = 'sevenseg'; }), [], 'a module whose ports are not known: its ports not checked');
   assert.deepEqual(run(s => { delete F(s, 'fpga', 'uart').rx; }), [], 'a UART that only sends');
-  assert.deepEqual(systemCheckLines('src/demo.sys.json', checkSystem(normalizeSystem(base()), CTX)), ['Process "Check System" of demo.sys.json completed successfully.']);
+  assert.deepEqual(systemCheckLines('src/demo.sys.json', checkSystem(normalizeSystem(base()), CTX)), ['Process "Check Bench" of demo.sys.json completed successfully.']);
 });
 
 test('#5756 a System of one node (a processor board\'s Board project): no "joins nothing" warning; two nodes unlinked, both said', () => {
@@ -124,9 +124,9 @@ test('the console\'s lines: each message, then the summary', () => {
     'WARNING: fpga.uart: 250000 baud is no standard rate (1200, 2400, 4800, 9600, 19200, 38400, 57600, 115200)',
     'WARNING: term.serial: 250000 baud is no standard rate (1200, 2400, 4800, 9600, 19200, 38400, 57600, 115200)',
     'ERROR: w1: fpga\'s led<0> (pin M5) and uno\'s D3 are both outputs: a wire driven twice',
-    'Process "Check System" of demo.sys.json failed (1 error(s), 2 warning(s)).']);
+    'Process "Check Bench" of demo.sys.json failed (1 error(s), 2 warning(s)).']);
   const w = base(); F(w, 'term', 'serial').baud = 250000; F(w, 'fpga', 'uart').baud = 250000;
-  assert.equal(systemCheckLines('demo.sys.json', checkSystem(normalizeSystem(w), CTX)).at(-1), 'Process "Check System" of demo.sys.json completed successfully with 2 warning(s).');
+  assert.equal(systemCheckLines('demo.sys.json', checkSystem(normalizeSystem(w), CTX)).at(-1), 'Process "Check Bench" of demo.sys.json completed successfully with 2 warning(s).');
 });
 
 test('#5213 a 1-bit port\'s pin by either spelling (btn, btn<0>: a UCF\'s): found, its levels checked; a bus\'s bit by its own only', () => {

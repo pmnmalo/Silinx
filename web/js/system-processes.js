@@ -1,10 +1,10 @@
 // The Processes pane of a System project's rows (#5414, #5416's phase 2): its System's row (View/Edit, Check, Emulate
 // System, as the row's menu) and each node's (its node in the System editor; an FPGA node's module checked and its RTL
 // schematic; its Synthesize, Implement Design and Generate Programming File on its own board, #5446), and its FPGA nodes'
-// modules' (#5443: the same, no flow on the project's default device); the System's Implement System; a processor node's
+// modules' (#5443: the same, no flow on the project's default device); the System's Implement Bench; a processor node's
 // Build, View Memory Report and Program (#5503, #6542: web/js/system-implement-tree.js's); the System's Build Plan and Build All
 // (#5489: the nodes not up to date built, the FPGAs first), Connected Boards and Program All; an FPGA node's
-// Program Node (#5489's part 3, #5447: on its board, matched by its USB id). Emulate System runs the nodes its Emulation
+// Program Node (#5489's part 3, #5447: on its board, matched by its USB id). Emulate Bench runs the nodes its Emulation
 // Properties tick, a node's Emulate Node that node alone (#5581), a processor board's with its bench (#5898). A Board
 // project's rows have no View/Edit System (#6322: its System is its storage), its Bench's row its bench and the board's
 // Simulate Node and Emulate Node.
@@ -59,14 +59,14 @@ export function systemProcesses(sel, view, { check, rtl }) {
   ];
   if (sel.type === 'file' && sel.system) return [
     editSystem(sel.file),
-    { id: 'sys-check', label: 'Check System', ico: 'process', run: async () => { await openSystem(sel.file); findDoc(`sys:${sel.file}`)?.checkSystem?.(); } },
+    { id: 'sys-check', label: 'Check Bench', ico: 'process', run: async () => { await openSystem(sel.file); findDoc(`sys:${sel.file}`)?.checkSystem?.(); } },
     // (the nodes its Simulation Properties tick, for their time, their stimulus file applied, #5581: web/js/system-simulate-ui.js)
-    { id: 'sys-simulate', label: 'Simulate System', ico: 'sim', run: async () => (await import('./system-simulate-ui.js')).simulateSystem() },
+    { id: 'sys-simulate', label: 'Simulate Bench', ico: 'sim', run: async () => (await import('./system-simulate-ui.js')).simulateSystem() },
     { id: 'sys-sim-props', label: 'Simulation Properties…', ico: 'process', run: async () => (await import('./system-simulate-ui.js')).simulationProperties() },
     // (the nodes its Emulation Properties tick, #5581: web/js/system-emulate-ui.js)
-    { id: 'sys-emulate', label: 'Emulate System', ico: 'emulate', run: async () => (await import('./system-emulate-ui.js')).emulateSystem() },
+    { id: 'sys-emulate', label: 'Emulate Bench', ico: 'emulate', run: async () => (await import('./system-emulate-ui.js')).emulateSystem() },
     { id: 'sys-emu-props', label: 'Emulation Properties…', ico: 'process', run: async () => (await import('./system-emulate-ui.js')).emulationProperties() },
-    { id: 'sys-impl', label: 'Implement System', ico: 'process', run: impl('*', FLOW[2][2], 'Implement System') },
+    { id: 'sys-impl', label: 'Implement Bench', ico: 'process', run: impl('*', FLOW[2][2], 'Implement Bench') },
     // (its build plan and Build All, the FPGA nodes first, #5489: web/js/system-build-ui.js)
     { id: 'sys-plan', label: 'Build Plan', ico: 'process', run: async () => (await import('./system-build-ui.js')).runBuildPlan() },
     { id: 'sys-build', label: 'Build All', ico: 'process', run: async () => (await import('./system-build-ui.js')).runBuildAll(sel.file) },

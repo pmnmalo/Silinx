@@ -97,7 +97,7 @@ uiTest('#5484 the Explorer 16/32 in the System editor: placed, its .hex, linked 
   const s = await page.eval(() => window.Silinx.active.systemEditor.sim.state());
   assert.deepEqual([s.warnings, s.errors, s.traffic.map((t) => [t.wire, t.from, t.to])], [[], [], [['serial_mcu', 'mcu.RF5', 'term.rx'], ['serial_term', 'term.tx', 'mcu.RF4']]]);
   const lines = await page.eval(() => [...document.querySelectorAll('#console-log .ln')].map((l) => l.textContent.trim()).filter(Boolean));
-  assert.ok(lines.includes('Simulate System: mcu, term ready, 2 wire(s).'), lines.join('\n'));
+  assert.ok(lines.includes('Simulate Bench: mcu, term ready, 2 wire(s).'), lines.join('\n'));
   assert.deepEqual(lines.filter((l) => /^(ERROR|WARNING)/.test(l)), []);
   // + SPI and + I²C: the board's first SPI bus (mikroBUS A's) and its I²C bus, saved
   await page.click(`${ED} .asm-tool[data-act="select"]`);

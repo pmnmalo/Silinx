@@ -1,10 +1,10 @@
 // UI (#5581): a System project's Emulate. The Silinx interface's Emulate task shows the System's tree (its row:
-// Emulation Properties… and Emulate System; a row per node, its emulation's options and runs only (#5597: no source
+// Emulation Properties… and Emulate Bench; a row per node, its emulation's options and runs only (#5597: no source
 // file, no Build; the Emulate rows' icon not an Arduino's board): the Uno's Emulate Node, the
-// FPGA's Emulate Node), Emulate System above it (I/O Pin Planning off: a node's), where it said "No top module is set";
+// FPGA's Emulate Node), Emulate Bench above it (I/O Pin Planning off: a node's), where it said "No top module is set";
 // the FPGA's Emulate Node runs it alone in the System Emulator, the Uno's end of their link a terminal (its warning
-// exact, a byte typed echoed); Emulate System runs both again, no warning; Emulation Properties… ticks the FPGA alone
-// (silinx.json), which Emulate System then runs; Portuguese.
+// exact, a byte typed echoed); Emulate Bench runs both again, no warning; Emulation Properties… ticks the FPGA alone
+// (silinx.json), which Emulate Bench then runs; Portuguese.
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -34,7 +34,7 @@ const lines = (page) => page.eval(() => [...document.querySelectorAll('#console-
 const nodes = (page) => page.eval((e) => [...document.querySelectorAll(`${e} [data-node]`)].map((n) => n.dataset.node), EMU);
 const title = (page) => page.eval(() => window.SilinxApp.findDoc('sysemu:bench/bench.circ.json')?.title ?? null);
 // (the Design pane's rows, #6537: the project, its System, its Bench, its boards on it)
-const EN = ['SysEmuTree', '  uart_avr (System)', '    Emulation Properties…', '    Emulate System', '    Bench (bench.circ.json)', '      uno (Arduino Uno)', '        Emulate Node',
+const EN = ['SysEmuTree', '  uart_avr (System)', '    Emulation Properties…', '    Emulate Bench', '    Bench (bench.circ.json)', '      uno (Arduino Uno)', '        Emulate Node',
   '      fpga (Digilent Basys2)', '        I/O Pin Planning', '        Emulate Node', '          Emulate Behavioral Model (RTL)', '          Emulate Post-Synthesis Model', '          Emulate Post-Translate Model', '          Emulate Post-Map Model', '          Emulate Post-Place & Route Model'];
 
 uiTest('#5581 a System\'s Emulate: its tree, a node emulated alone (its link\'s other end a terminal, said), the System, the Emulation Properties\' nodes; Portuguese', E, async (page) => {
@@ -49,10 +49,10 @@ uiTest('#5581 a System\'s Emulate: its tree, a node emulated alone (its link\'s 
   assert.deepEqual(await rows(page), EN);
   // (the Emulate rows' icon its own, #5597: not the Uno's board's)
   assert.deepEqual(await page.eval((b) => [...document.querySelectorAll(`${b} .task-emu-tree .row`)].map((r) => `${r.querySelector('.lbl').textContent}:${r.querySelector('.ico')?.dataset.ico}`)
-    .filter((t) => /^(Emulate|uno)/.test(t)), BOX), ['Emulate System:emulate', 'uno (Arduino Uno):board', 'Emulate Node:emulate', 'Emulate Node:emulate', ...['Behavioral Model (RTL)', 'Post-Synthesis Model', 'Post-Translate Model', 'Post-Map Model', 'Post-Place & Route Model'].map((m) => `Emulate ${m}:emulate`)]);
+    .filter((t) => /^(Emulate|uno)/.test(t)), BOX), ['Emulate Bench:emulate', 'uno (Arduino Uno):board', 'Emulate Node:emulate', 'Emulate Node:emulate', ...['Behavioral Model (RTL)', 'Post-Synthesis Model', 'Post-Translate Model', 'Post-Map Model', 'Post-Place & Route Model'].map((m) => `Emulate ${m}:emulate`)]);
   assert.equal(await page.eval((b) => document.querySelector(`${b} .task-no-top`), BOX), null, 'no "No top module is set"');
-  // (Emulate System: its System's row's menu's, a bar above the tree before #5939)
-  assert.deepEqual(await rowItems(page, BOX, 'uart_avr (System)'), ['Emulate System']);
+  // (Emulate Bench: its System's row's menu's, a bar above the tree before #5939)
+  assert.deepEqual(await rowItems(page, BOX, 'uart_avr (System)'), ['Emulate Bench']);
   await run(page, 'Emulate Node', 1);   // (the FPGA's)
   // the FPGA alone: its board, the terminal in the Uno's place, said
   await page.waitFor((e) => document.querySelector(`${e} [data-node=fpga] .emu-pcb`) && document.querySelector(`${e} .sys-term-in`), [EMU], { what: 'the FPGA alone', timeout: 60000 });
@@ -65,7 +65,7 @@ uiTest('#5581 a System\'s Emulate: its tree, a node emulated alone (its link\'s 
   await page.key('Enter');
   await page.waitFor((e) => document.querySelector(`${e} .sys-term-out`)?.textContent === 'A\n', [EMU], { what: 'the echo', timeout: 60000 });
   await page.click('#task-switch .task-btn[data-task="emu"]');
-  await runRowItem(page, BOX, 'uart_avr (System)', 'Emulate System');
+  await runRowItem(page, BOX, 'uart_avr (System)', 'Emulate Bench');
   // the System: both boards, in the same document, nothing more said
   await page.waitFor((e) => document.querySelector(`${e} [data-node=uno]`) && document.querySelector(`${e} [data-node=fpga]`), [EMU], { what: 'the System', timeout: 60000 });
   assert.deepEqual([await nodes(page), await title(page)], [['uno', 'fpga'], 'Emulate (uart_avr)']);
@@ -78,20 +78,20 @@ uiTest('#5581 a System\'s Emulate: its tree, a node emulated alone (its link\'s 
   await page.eval(() => { for (const b of document.querySelectorAll('.dlg .sys-emu-props input')) b.checked = false; [...document.querySelectorAll('.dlg .btn')].find((b) => b.textContent === 'OK').click(); });
   assert.equal(await page.eval(() => { const e = document.querySelector('.dlg .sys-emu-props .dlg-err'); return e.hidden ? null : e.textContent; }), 'no node of uart_avr is chosen to run');   // (core's refusal, the MCP's, #6257)
   await page.eval(() => { document.querySelector('.dlg .sys-emu-props input[value=fpga]').checked = true; [...document.querySelectorAll('.dlg .btn')].find((b) => b.textContent === 'OK').click(); });
-  await page.waitConsole(/^Emulation Properties: Emulate System runs fpga$/m);
+  await page.waitConsole(/^Emulation Properties: Emulate Bench runs fpga$/m);
   const json = () => JSON.parse(fs.readFileSync(path.join(env.server.workspace, 'SysEmuTree/silinx.json'), 'utf8'));
   for (let k = 0; k < 50 && !json().system; k++) await new Promise((r) => setTimeout(r, 100));   // (saved by the server)
   assert.deepEqual(json().system, { emulate: { nodes: ['fpga'] } });
-  await runRowItem(page, BOX, 'uart_avr (System)', 'Emulate System');
+  await runRowItem(page, BOX, 'uart_avr (System)', 'Emulate Bench');
   await page.waitFor((e) => !document.querySelector(`${e} [data-node=uno]`) && document.querySelector(`${e} [data-node=fpga]`), [EMU], { what: 'the FPGA alone again', timeout: 60000 });
   assert.deepEqual((await lines(page)).filter((l) => /^(WARNING|ERROR)/.test(l)), [WARN, WARN]);
   // Portuguese
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
   await page.click('#task-switch .task-btn[data-task="emu"]');
   await page.waitFor((b) => [...document.querySelectorAll(`${b} .task-emu-tree .lbl`)].some((l) => l.textContent === 'uart_avr (Sistema)'), [BOX], { what: 'Portuguese' });
-  assert.deepEqual(await rows(page), ['SysEmuTree', '  uart_avr (Sistema)', '    Propriedades da Emulação…', '    Emular o Sistema', '    Bancada (bench.circ.json)', '      uno (Arduino Uno)', '        Emular o Nó',
+  assert.deepEqual(await rows(page), ['SysEmuTree', '  uart_avr (Sistema)', '    Propriedades da Emulação…', '    Emular a Bancada', '    Bancada (bench.circ.json)', '      uno (Arduino Uno)', '        Emular o Nó',
     '      fpga (Digilent Basys2)', '        Planeamento de Pinos de E/S', '        Emular o Nó', '          Emular Modelo Comportamental (RTL)', '          Emular Modelo Pós-Síntese', '          Emular Modelo Pós-Translate', '          Emular Modelo Pós-Map', '          Emular Modelo Pós-Place & Route']);
-  assert.deepEqual(await rowItems(page, BOX, 'uart_avr (Sistema)'), ['Emular o Sistema']);
+  assert.deepEqual(await rowItems(page, BOX, 'uart_avr (Sistema)'), ['Emular a Bancada']);
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en'));
   assert.deepEqual(page.console.filter((c) => c.type === 'error' || c.type === 'warning' || c.type === 'warn').map((c) => c.text), []);
 }, { build: DEV, timeout: 240000 });

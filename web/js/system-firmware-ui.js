@@ -2,7 +2,7 @@
 // #5482), a Python node's program checked (#6542): its node's Implement's Build, the local server's job (server/avr-compile.js: Silinx's avr-gcc or the
 // arduino-cli config.json names; server/xc16-compile.js, XC16: POST /projects/:p/firmware with
 // { node }), its errors and warnings in the console as a run of its own, by file and line; its .hex in the node's folder,
-// the node's firmware, which Emulate System runs. The browser edition builds an Arduino's program itself: its .asm by
+// the node's firmware, which Emulate Bench runs. The browser edition builds an Arduino's program itself: its .asm by
 // Silinx's AVR assembler (#5933), its sketch by Arduino's avr-gcc in WebAssembly (#5934), as the server does; a PIC24's C
 // it cannot: it says so; a Python node's it checks itself (core/python-build.js). A build says its memory report
 // (core/mcu-memory.js, #6542), in the console and in build/nodes/<id>/memory.txt (View Memory Report's).

@@ -1,6 +1,6 @@
 // The Emulate task of a System project (#5581, docs/SYSTEMS.md, Emulation): its panel's tree (web/js/processes.js draws
 // it, as an FPGA project's I/O Pin Planning and Emulate): the System's row, its Emulation Properties (the nodes
-// that run: silinx.json's system.emulate.nodes, core/system-alone.js) and Emulate System (the ticked nodes); then a row
+// that run: silinx.json's system.emulate.nodes, core/system-alone.js) and Emulate Bench (the ticked nodes); then a row
 // per node, its emulation's options and runs only (#5597: no source file, no compiling, the Design's and Implement's):
 // each node's Emulate Node (that node alone, in the same System Emulator; a processor board with its assembly, #6322); a
 // terminal runs with what it is linked to.
@@ -17,10 +17,10 @@ import { withShield } from '/core/processor-shield.js';
 
 const emulate = async (file, nodes, models) => (await import('./system-emu-open.js')).openSystemEmulator(file, null, { nodes, models });
 
-/** Emulate System: the nodes the Emulation Properties tick (every node when none is ticked off). */
+/** Emulate Bench: the nodes the Emulation Properties tick (every node when none is ticked off). */
 export function emulateSystem() {
   const s = shownSystem();
-  if (!s?.system) { logError(`Emulate System: ${s ? `${s.file} is not read` : 'the project has no System'}`); return; }
+  if (!s?.system) { logError(`Emulate Bench: ${s ? `${s.file} is not read` : 'the project has no System'}`); return; }
   return emulate(s.file, emulateNodesOf(S.project, s.system));
 }
 
@@ -47,14 +47,14 @@ export function systemEmulateProcesses() {
   const s = shownSystem();
   if (!s?.system) return null;
   const run = runnableNodes(s.system);
-  // (its menu: Emulate System, the bar's above the tree before #5939)
+  // (its menu: Emulate Bench, the bar's above the tree before #5939)
   return systemTaskTree('emu', { menu: e => import('./device-menu.js').then(m => m.systemTaskMenu(e, 'emu')), runs: [
     { id: 'emu-props', label: 'Emulation Properties…', ico: 'process', run: () => emulationProperties() },
-    { id: 'emu-system-run', label: 'Emulate System', ico: 'emulate', run: () => emulateSystem() },
+    { id: 'emu-system-run', label: 'Emulate Bench', ico: 'emulate', run: () => emulateSystem() },
   ], node: n => (run.includes(n.id) ? nodeProcesses(s.file, n) : n.kind === 'terminal' ? 'runs with the nodes it is linked to' : 'has nothing to emulate') });
 }
 
-/** Emulation Properties…: the nodes Emulate System runs, a check box each; saved in the project (silinx.json). */
+/** Emulation Properties…: the nodes Emulate Bench runs, a check box each; saved in the project (silinx.json). */
 export async function emulationProperties() {
   const s = shownSystem();
   if (!s?.system) return;
@@ -65,7 +65,7 @@ export async function emulationProperties() {
   const selects = sys.nodes.filter(n => n.kind === 'fpga').map(n => h('select', { class: 'sys-emu-model', 'data-node': n.id },
     ...['rtl', ...nodeModels(n)].map(m => h('option', { value: m, selected: (chosen[n.id] ?? 'rtl') === m }, MODEL_NAMES[m]))));
   const why = h('div', { class: 'dlg-err', hidden: true });   // (beside its fields, docs/UI-GUIDELINES.md)
-  const body = h('div', { class: 'sys-emu-props' }, h('label', {}, 'The nodes Emulate System runs:'),
+  const body = h('div', { class: 'sys-emu-props' }, h('label', {}, 'The nodes Emulate Bench runs:'),
     ...boxes.map(b => h('label', { class: 'check' }, b, h('span', { 'data-no-i18n': '' }, b.value))),
     ...(selects.length ? [h('label', {}, 'Each FPGA node\'s model:'), ...selects.map(x => h('label', { class: 'sys-emu-model-row' }, h('span', { 'data-no-i18n': '' }, x.dataset.node), x))] : []), why);
   const ok = await dialog({ title: 'Emulation Properties', body, buttons: [
@@ -79,5 +79,5 @@ export async function emulationProperties() {
   S.project = pj;
   await saveProjectJson();
   const ids = emulateNodesOf(S.project, sys), mods = emulateModelsOf(S.project, sys);
-  log(`Emulation Properties: Emulate System runs ${ids ? ids.join(', ') : 'every node'}${Object.keys(mods).length ? `; ${Object.entries(mods).map(([id, m]) => `${id} on its ${MODEL_NAMES[m]} model`).join(', ')}` : ''}`);
+  log(`Emulation Properties: Emulate Bench runs ${ids ? ids.join(', ') : 'every node'}${Object.keys(mods).length ? `; ${Object.entries(mods).map(([id, m]) => `${id} on its ${MODEL_NAMES[m]} model`).join(', ')}` : ''}`);
 }

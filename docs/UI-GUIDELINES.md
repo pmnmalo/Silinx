@@ -61,7 +61,7 @@ answer here.
   System open a bottom panel instead, its bar the green Try it bar (`.asm-codepanel.try-it`,
   `--try-it-bar`) titled "Try it". In every drawing editor the panel that runs it takes the Try it's lighter green while it
   runs (`.try-it-body`, `--try-it-body`; `test/ui/try-it-body.test.js`). The console's messages and the MCP tool keep the
-  process's name (the System's: Simulate System, `simulate`).
+  process's name (the System's: Simulate Bench, `simulate`).
 
 ## The four steps of the development flow
 

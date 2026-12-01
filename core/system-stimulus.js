@@ -1,4 +1,4 @@
-// Silinx - a System's stimulus file (#5581's part 3, docs/SYSTEMS.md): what Simulate System does to the System at its
+// Silinx - a System's stimulus file (#5581's part 3, docs/SYSTEMS.md): what Simulate Bench does to the System at its
 // times, so that a run is repeatable: its controls (the MCP simulate's: a board's switch or button, a circuit's part, an
 // Explorer 16/32's button or R6, core/system-controls.js) and the text typed into its terminals. A file of the project,
 // `<name>.stim.json`, named by the project's Simulation Properties (silinx.json's system.simulate.stimulus):

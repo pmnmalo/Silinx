@@ -81,7 +81,7 @@ test('#6618 the MCP: Build keeps its ELF; Simulate stops at a line of the .ino, 
   assert.equal((await call('set_process_properties', { project: 'cd', simulation: { breakpoints: [{ file: 'uno/blink.ino', line: 11 }] } })).isError, false);
   const r = await call('simulate', { project: 'cd', time_ns: 1e7, debug: ['into', 'over', 'out', 'over', 'cursor:3', 'continue'] });
   assert.equal(r.isError, false, r.content[0].text);
-  const said = r.content[0].text.split('\n').filter(l => /Call stack/.test(l)).map(l => l.replace(/^Simulate System: Call stack: /, ''));
+  const said = r.content[0].text.split('\n').filter(l => /Call stack/.test(l)).map(l => l.replace(/^Simulate Bench: Call stack: /, ''));
   // (Into add: its first line with instructions, 3, its prologue's too; Over in add: to its end's, 5; Out: in loop, the
   // next line that starts there, 12; Over: loop ends, main calls it again, 11; to the cursor's line 3; on to line 11's
   // breakpoint)

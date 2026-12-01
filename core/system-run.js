@@ -1,4 +1,4 @@
-// Silinx - Simulate System (#4701, docs/SYSTEMS.md): a System project's System made ready to run, then its run said,
+// Silinx - Simulate Bench (#4701, docs/SYSTEMS.md): a System project's System made ready to run, then its run said,
 // one set of steps and messages for the System's simulation view (web/js/system-sim-view.js) and the MCP server's
 // simulate of a System (server/mcp-system-sim.js). Ready: the plan (core/system-build.js), each FPGA node's module compiled for the compiled engine
 // (`netlist(module)`: its word-level netlist, by Yosys, the caller's), each microcontroller's firmware read
@@ -32,12 +32,12 @@ import { displayText } from './circuit-shields.js';
 
 export { esp32EngineText };   // (the views' console lines, #5658)
 
-/** A run's time as Simulate System says it: ms or s. */
-/** Emulate System's ready line: the System's nodes the scheduler runs, not a board's own USB serial terminal (a node
+/** A run's time as Simulate Bench says it: ms or s. */
+/** Emulate Bench's ready line: the System's nodes the scheduler runs, not a board's own USB serial terminal (a node
  *  of the scheduler, `<id>_usb`, #5885, #6201), and the boards drawn. */
 export function readyText(nodes, sys, boards) {
   const ids = new Set((sys?.nodes || []).map(nd => nd.id));
-  return `Emulate System: ${nodes.filter(id => ids.has(id)).join(', ')} ready, ${boards} board(s).`;
+  return `Emulate Bench: ${nodes.filter(id => ids.has(id)).join(', ')} ready, ${boards} board(s).`;
 }
 
 export const runTimeText = ps => (ps >= 1e12 ? `${+(ps / 1e12).toFixed(3)} s` : `${+(ps / 1e9).toFixed(3)} ms`);
@@ -168,7 +168,7 @@ export function systemReport({ sim, wires, terminals, regmaps = {} }, { since = 
   const asserts = sim.log.filter(m => m.node === 'stimulus' && (m.kind === 'assert' || m.kind === 'error')).map(m => ({ ok: m.kind === 'assert', text: `stimulus: ${m.text}` }));
   const term = since ? Object.fromEntries(Object.entries(termsSince(terminals, since)).map(([id, x]) => [id, { text: bytesText(x.bytes), reset: x.reset }]))
     : Object.fromEntries([...terminals].map(([id, n]) => [id, bytesText(n.received)]));
-  const lines = [`Simulate System: ${runTimeText(sim.now)} simulated${sim.finished ? `, stopped by ${sim.finished.node} (${sim.finished.why})` : ''}.`];
+  const lines = [`Simulate Bench: ${runTimeText(sim.now)} simulated${sim.finished ? `, stopped by ${sim.finished.node} (${sim.finished.why})` : ''}.`];
   // (a circuit node's wires' latency, its SPI parts', #5384)
   for (const said of new Set(wires.map(w => w.said).filter(Boolean))) lines.push(`circuit ${said}`);
   for (const t of traffic) {

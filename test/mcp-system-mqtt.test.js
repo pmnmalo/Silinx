@@ -1,4 +1,4 @@
-// The MCP server with a System's MQTT broker (#5500, #2674: as the System editor and Simulate System): edit_system adds
+// The MCP server with a System's MQTT broker (#5500, #2674: as the System editor and Simulate Bench): edit_system adds
 // two Pico Ws (their MQTT interfaces) and a broker, links them, gives each its program; check_system describes and
 // checks them (a Pico's MQTT refused); simulate runs them: the broker's traffic in its data, its view's text a
 // terminal's, the subscriber's console. The firmware's files from the tests' shared folder (SILINX_RP2040_CACHE).
@@ -40,7 +40,7 @@ test('#5500 edit_system adds a broker and two Pico Ws; check_system describes th
     { action: 'add_link', fields: { a: 'sub.mqtt', b: 'broker.mqtt' } },
     { action: 'add_link', fields: { a: 'pub.mqtt', b: 'broker.mqtt' } },
   ] });
-  assert.equal(e.text.split('\n').at(-1), `Process "Check System" of ${SYS} completed successfully.`);
+  assert.equal(e.text.split('\n').at(-1), `Process "Check Bench" of ${SYS} completed successfully.`);
   const c = await ok('check_system', { project: 'm', file: SYS });
   assert.deepEqual(c.text.split('\n').filter(l => /^(node|link|  mqtt)/.test(l)), ['node sub: Raspberry Pi Pico W, program sub/main.py, in MicroPython', '  mqtt: MQTT', 'node pub: Raspberry Pi Pico W, program pub/main.py, in MicroPython', '  mqtt: MQTT',
     'node broker: MQTT broker', '  mqtt: MQTT', 'link mqtt: MQTT sub.mqtt ↔ broker.mqtt', 'link mqtt2: MQTT pub.mqtt ↔ broker.mqtt']);

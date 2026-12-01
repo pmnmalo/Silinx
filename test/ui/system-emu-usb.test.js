@@ -53,7 +53,7 @@ uiTest('#5885 an Arduino Uno alone: its Serial a USB terminal, a line typed echo
   await page.eval(dot, B, 'D2', 'pointerdown');
   assert.deepEqual(await menuItems(page), [['Not driven', 'true'], ['Held at 0', 'false'], ['Held at 1', 'false'], ['Push button to 0 (GND)', 'false'], ['Push button to 1 (5 V)', 'false']]);
   await pick(page, 'Push button to 0 (GND)');
-  await page.waitConsole(/Emulate System: uno's D2 a push button to 0\./);
+  await page.waitConsole(/Emulate Bench: uno's D2 a push button to 0\./);
   // (held down: D2 at 0, D7 0; let go: floating, its pull-up again)
   await page.eval(dot, B, 'D2', 'pointerdown');
   await page.waitFor(() => { const s = window.SilinxApp.findDoc('sysemu:bench/bench.circ.json').emulator.state()?.boards.uno; return s?.pinsIn?.D2 === 0 && s.pins.D7 === 0; }, [], { what: 'D2 pressed, D7 low', timeout: 30000 });
@@ -64,9 +64,9 @@ uiTest('#5885 an Arduino Uno alone: its Serial a USB terminal, a line typed echo
   await page.eval(b => document.querySelector(`${b} .sys-pin[data-pin="D2"]`).dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, clientX: 100, clientY: 100 })), B);
   assert.deepEqual((await menuItems(page)).find(m => m[1] === 'true'), ['Push button to 0 (GND)', 'true']);
   await pick(page, 'Held at 1');
-  await page.waitConsole(/Emulate System: uno's D2 held at 1\./);
+  await page.waitConsole(/Emulate Bench: uno's D2 held at 1\./);
   await page.eval(dot, B, 'D2', 'pointerdown');
-  await page.waitConsole(/Emulate System: uno's D2 held at 0\./);
+  await page.waitConsole(/Emulate Bench: uno's D2 held at 0\./);
   await page.waitFor(() => { const s = window.SilinxApp.findDoc('sysemu:bench/bench.circ.json').emulator.state()?.boards.uno; return s?.pinsIn?.D2 === 0 && s.pins.D7 === 0; }, [], { what: 'D2 held at 0', timeout: 30000 });
   // (D0, the USB serial port's: no menu)
   await page.eval(dot, B, 'D0', 'pointerdown');
@@ -112,7 +112,7 @@ uiTest('#5885 a Raspberry Pi Pico alone: its REPL its USB console, no USB serial
   await page.eval(dot, B, 'GP15', 'pointerdown');
   assert.deepEqual((await menuItems(page)).map(m => m[0]).at(-1), 'Push button to 1 (3.3 V)');
   await pick(page, 'Push button to 1 (3.3 V)');
-  await page.waitConsole(/Emulate System: pico's GP15 a push button to 1\./);
+  await page.waitConsole(/Emulate Bench: pico's GP15 a push button to 1\./);
   await page.eval(dot, B, 'GP15', 'pointerdown');
   await page.waitFor(() => window.SilinxApp.findDoc('sysemu:bench/bench.circ.json').emulator.state()?.boards.pico?.pinsIn?.GP15 === 1, [], { what: 'GP15 pressed', timeout: 30000 });
   await page.eval(() => window.dispatchEvent(new PointerEvent('pointerup', { pointerId: 1 })));

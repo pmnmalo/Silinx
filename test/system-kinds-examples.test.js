@@ -1,5 +1,5 @@
 // Every node of the System examples saved, run and restored (#6189, core/system-kinds.js, the node contract): each
-// example built as Simulate System builds it (server/mcp-system-sim.js systemRun: its FPGA modules synthesised, its
+// example built as Simulate Bench builds it (server/mcp-system-sim.js systemRun: its FPGA modules synthesised, its
 // firmware assembled or read, its circuits), every node through its kind; run to the middle of its simulation time,
 // each node's state saved; run to its end; each node then restored on a new node of its own engine from the middle and
 // given what the run gave it after (its inputs and controls, as the node kept them): its outputs' values and its

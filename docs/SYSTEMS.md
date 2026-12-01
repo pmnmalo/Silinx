@@ -660,14 +660,14 @@ module. A module whose ports do not meet the map's registers refuses the build, 
 The map is a drawing of the project (#5288, step 2): New Source ▸ Register Map; its HDL file always
 generated from it (`core/view-hdl.js`), its row in the Design pane (its **Registers** badge first); its editor a table
 (`web/js/regmap-editor.js`), its Check (the MCP's `check_drawing`), its Header button (the MCP's `related_view` header, written by `write_file`); the
-MCP edits it through `write_file`, as its editor saves it; Simulate System says a link's accesses when its FPGA end is
+MCP edits it through `write_file`, as its editor saves it; Simulate Bench says a link's accesses when its FPGA end is
 a module made from a map or one that instances its slave (the node's hierarchy, `hierModules`), its lines in the
 console when a run stops. The **regs-avr** example (step 3) shows it: the Arduino writes `clear`, then `duty`, and reads
 `count`, the FPGA's `pwm_top` the map's slave, a PWM and a millisecond counter.
 
 ## Simulating everything together
 
-**Simulate System** (#4701) is the System editor's bottom panel, opened by its toolbar's **Try it** (the green Try it panel of the drawing editors, #5194): the page compiles each FPGA node's module (Yosys) and
+**Simulate Bench** (#4701) is the System editor's bottom panel, opened by its toolbar's **Try it** (the green Try it panel of the drawing editors, #5194): the page compiles each FPGA node's module (Yosys) and
 reads the firmware (`core/system-run.js` systemInputs), a Web Worker builds and runs the System (`core/system-host.js`,
 `core/system-build.js`: an FPGA node at its board's clock, its UART's RX idle at 1 when no link drives it; each wire with
 a fixed latency, a sixteenth of its bit), and the panel shows the run: its time, a terminal for each terminal node, the
@@ -716,16 +716,16 @@ texts; `max_ms`, 50 by default) in the server.
 **The Simulate task** of a System project (#5581's part 3, `web/js/system-simulate-ui.js`) shows the System's tree in
 place of the test benches:
 
-- the System's row: **Simulation Properties…** and **Simulate System**;
+- the System's row: **Simulation Properties…** and **Simulate Bench**;
 - each node's row: an FPGA node's test benches (its folder's `sim/`, each simulated as an FPGA project's), and
   **Simulate Node**.
 
-Simulate System and Simulate Node open
+Simulate Bench and Simulate Node open
 the System's simulation view in a document of its own, `syssim:<file>`, in the Simulate task (`web/js/system-sim-open.js`):
 its tab says which (`Simulate (uart_avr: fpga)`), its status line its time. The run goes on for the run's time.
 
 - **The Simulation Properties** are the project's (`silinx.json`'s `system.simulate`, `core/system-alone.js`):
-  - the nodes Simulate System runs, cut as Emulate's are, each open end said (`WARNING: Simulate Node fpga: link serial:
+  - the nodes Simulate Bench runs, cut as Emulate's are, each open end said (`WARNING: Simulate Node fpga: link serial:
     …`);
   - the run's time, 100 ms by default (the view's `Run 100 ms`);
   - its stimulus file.
@@ -896,7 +896,7 @@ project's bench's first view; a Board project's bench and any other circuit open
 **A bench-only System project** (#6433): a System project with no System document; its System is its bench's
 (`bench/bench.circ.json`, `core/system-doc.js` `readSystem` of a bench, `systemFileOf`): each board part a node, its
 settings its part's properties, a Terminal and an MQTT broker their nodes, the bench's cables its links. Its Design pane,
-Check System, Simulate and Emulate System, its build and `project_info`, `check_system` and `simulate` read it as they read
+Check Bench, Simulate and Emulate Bench, its build and `project_info`, `check_system` and `simulate` read it as they read
 a System document, its System named after the project. Its System is not edited as a document: `edit_system` refuses it
 (its nodes are its parts, edited in the Circuit editor and by `edit_circuit`).
 Every System project is one since #6477: New Project's System makes a bench and no System document, and an older
@@ -995,7 +995,7 @@ server uses it when config.json names it (`paths["arduino-cli"]`), its Arduino A
 - The compiler's errors and warnings go to the console as `ERROR: uno/blink.ino:12:3: …` lines, by the project's file
   and line, and the Errors and Warnings tabs' rows open the file there. gcc's notes and quoted lines are left out.
 - The `.hex` is written to the node's folder: over the node's firmware when that is a `.hex`, else to
-  `<id>/<sketch>.hex`, which becomes the node's firmware. Emulate System runs it on avr8js.
+  `<id>/<sketch>.hex`, which becomes the node's firmware. Emulate Bench runs it on avr8js.
 - The MCP's `run_process` does the same, with process `firmware` and the node's id (`*`: every Arduino node).
 - A project imported from elsewhere compiles once it is trusted, as with ISE.
 - An **assembly program** (#5933: the node's folder has an `.asm` and no `.ino`) is assembled by Silinx's own AVR
@@ -1047,7 +1047,7 @@ image in this computer's own Docker (the ISE runner's nightly tests, #6019: its 
   of: RA0, RA1, RA4 and RA5, the LEDs D3, D4, D7 and D8, are then the JTAG port's, not the program's. The emulator
   drives none of them, as the board does, and says so once a pin.
 - The `.hex` is written over the node's firmware when that is a `.hex`, else to `<id>/<id>.hex`, which becomes the
-  node's firmware; Emulate System runs it on silinx-pic24. The build plan's XC16 step is the same (Build All).
+  node's firmware; Emulate Bench runs it on silinx-pic24. The build plan's XC16 step is the same (Build All).
 - The MCP's `run_process` process `firmware` with the node's id; the browser edition says the `.hex` is MPLAB X's.
 - **A drawing's C** (#5552, `core/reactive-c-pic24.js`): a state diagram, an ASM chart, a Petri net or a truth table in
   the node's folder is a unit of its program, as an Arduino's is (the synchronous reactive model's generator,
@@ -1313,7 +1313,7 @@ The Board Emulator gets a **system** mode.
 - **Breakpoints and stepping** (#6565, `core/system-breaks.js`): a click in the gutter left of an assembly program's line
   numbers (a processor's `.asm` or `.s`, `web/js/editor-breakpoints.js`) sets or clears a breakpoint, a red dot, kept in
   the Simulation Properties (`system.simulate.breakpoints: [{ file, line }]`; a line with no instruction its next
-  one's). A Simulate run (Simulate Node, Simulate System) stops before its instruction: `Simulate Node uno: uno stopped
+  one's). A Simulate run (Simulate Node, Simulate Bench) stops before its instruction: `Simulate Node uno: uno stopped
   at uno/blink.asm:9, at 250 ns.` in the console (a link to the line), the registers shown; **Step** runs one instruction
   of the stopped processor, **Run** goes on to the next stop. The line's address is its instruction's, from the source
   assembled again and matched with the firmware (the assemblers' `code`). While a processor has breakpoints the
@@ -1392,7 +1392,7 @@ change is said in the console. The Explorer's are its buttons, and its port pins
 
 **The nodes it runs** (#5581, `core/system-alone.js`). There is one System Emulator, and it runs the nodes chosen:
 
-- **Emulate System** runs the nodes the project's **Emulation Properties** tick (`silinx.json`'s `system.emulate.nodes`; every
+- **Emulate Bench** runs the nodes the project's **Emulation Properties** tick (`silinx.json`'s `system.emulate.nodes`; every
   node when none is ticked off).
 - A node's **Emulate Node** runs that node alone, in the same document, its tab saying which (`Emulate (uart_avr: fpga)`).
 - The System is cut to those nodes. A link to a node that does not run has its open end replaced:
@@ -1406,10 +1406,10 @@ change is said in the console. The Explorer's are its buttons, and its port pins
 **The Emulate task** of a System project shows the System's tree in its panel
 (`web/js/system-emulate-ui.js`):
 
-- the System's row: Emulation Properties… and Emulate System;
+- the System's row: Emulation Properties… and Emulate Bench;
 - each node's row: its processes (an Arduino's or a PIC24's firmware and Build, a circuit's circuit) and
   Emulate Node;
-- the bar: Emulate System.
+- the bar: Emulate Bench.
 
 Simulate and Implement have the same
 kind of tree (#5581's parts 3 and 4). An FPGA node's constraints (a `.ucf` in its folder, its I/O Pin Planning) are part 2.
@@ -1429,14 +1429,14 @@ its board's toolchain makes (Post-Synthesis, Post-Translate, Post-Map, Post-Plac
 Board is.
 
 - Its Emulate Node has them under it, in the Emulate tree.
-- The Emulation Properties choose each FPGA node's model for Emulate System (`silinx.json`'s `system.emulate.models`).
+- The Emulation Properties choose each FPGA node's model for Emulate Bench (`silinx.json`'s `system.emulate.models`).
 - A model is read from its node's build (`build/nodes/<id>/build/reports.json`), made first by the node's flow when it is
   not there. Its netlist runs with the device's primitives in place of the node's RTL.
 - The MCP: `set_process_properties`' `emulate_nodes` takes `fpga@postsynth`; `simulate` with `controls` runs the
   models; `run_process`' models take a `node`.
 
 **Its view** (#5212, `web/js/system-emu-view.js`): a document of its own, `sysemu:<file>`, opened from the System
-editor's Emulate or the System row's Emulate System. An FPGA board is mounted with the Board Emulator's parts
+editor's Emulate or the System row's Emulate Bench. An FPGA board is mounted with the Board Emulator's parts
 (`mountBoardParts`), a button held down until the design saw a real press (`pressHolds`). An Arduino is drawn by
 `web/js/emulator-arduino.js`, Silinx's own, an Explorer 16/32 by `web/js/emulator-explorer.js`. The terminals are in the side panel. The run follows real time, at most 50
 ms a run, the backlog dropped when it falls behind; the status line has the time and the rate. The MCP server's
@@ -1563,7 +1563,7 @@ Every action is a tool (#2674), through the same functions as the interface:
 | `edit_system` | adds, changes or removes a node, an interface or a link (#4700) |
 | `check_system` | describes the system and runs the check (#4700) |
 | `simulate` (a System) | the existing tool: `top` a System document (a System project's by default) runs it for a time and returns each wire's bytes, the terminals' text and the warnings; the VCD in `build/<name>.vcd` (#4701); `#a,b` its nodes a and b alone, and with `controls` the Emulation Properties' nodes (#5581) |
-| `set_process_properties` `emulate_nodes` | the nodes Emulate System runs, the Emulation Properties (#5581) |
+| `set_process_properties` `emulate_nodes` | the nodes Emulate Bench runs, the Emulation Properties (#5581) |
 | `run_process` `firmware` | compiles an Arduino node's sketch to its `.hex` with Silinx's avr-gcc (#5934; arduino-cli when config.json names it, #5503), a PIC24 node's C with XC16 |
 | `run_process` `build`, `check_system`'s `plan` | the System's build plan, its nodes not up to date built (#5489) |
 | `check_system` with `boards` | the connected boards matched to the nodes by USB id, as Connected Boards (#5489) |
@@ -1619,7 +1619,7 @@ The existing `program_board` and `capture` serve the FPGA nodes.
    - the real board's terminal;
    - hardware in the loop over UART;
    - the logic analyzer on the links;
-   - Implement System and Program System: every node at once (#5200).
+   - Implement Bench and Program System: every node at once (#5200).
 4. **RP2040, then ESP32, in MicroPython** (the Pico first: exact and in every browser):
    - rp2040js;
    - MicroPython in WebAssembly with Silinx's `machine`;

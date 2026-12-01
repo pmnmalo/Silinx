@@ -62,20 +62,20 @@ uiTest('#5212 Emulate: the System\'s boards side by side, the terminal\'s line o
   await page.click(`${EMU} .sysemu-run`);
   await page.waitFor(() => !window.SilinxApp.findDoc('sysemu:bench/bench.circ.json').emulator.state().running, [], { what: 'paused' });
   // (said once the frame in flight landed, at its time, #6254)
-  await page.waitFor(() => [...document.querySelectorAll('#console-log .ln')].some((l) => /^Emulate System: paused at \d/.test(l.textContent.trim())), [], { what: 'the pause said' });
+  await page.waitFor(() => [...document.querySelectorAll('#console-log .ln')].some((l) => /^Emulate Bench: paused at \d/.test(l.textContent.trim())), [], { what: 'the pause said' });
   const lines = await page.eval(() => [...document.querySelectorAll('#console-log .ln')].map((l) => l.textContent.trim()));
-  assert.ok(lines.includes('Emulate System: fpga, uno, term ready, 2 board(s).'), lines.join('\n'));
-  assert.ok(lines.indexOf('Emulate System: compiling…') >= 0 && lines.indexOf('Emulate System: compiling…') < lines.indexOf('Emulate System: fpga, uno, term ready, 2 board(s).'), lines.join('\n'));
+  assert.ok(lines.includes('Emulate Bench: fpga, uno, term ready, 2 board(s).'), lines.join('\n'));
+  assert.ok(lines.indexOf('Emulate Bench: compiling…') >= 0 && lines.indexOf('Emulate Bench: compiling…') < lines.indexOf('Emulate Bench: fpga, uno, term ready, 2 board(s).'), lines.join('\n'));
   assert.equal(await page.eval(() => window.__sawCompiling), false);
-  assert.ok(lines.some((l) => /^Emulate System: paused at \d/.test(l)), lines.join('\n'));
+  assert.ok(lines.some((l) => /^Emulate Bench: paused at \d/.test(l)), lines.join('\n'));
   // in Portuguese
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
   await page.waitFor((e) => document.querySelector(`${e} .sysemu-run`)?.textContent === '▶ Executar' && document.querySelector(`${e} .sysemu-restart`)?.textContent === '⟲ Desligar/ligar', [EMU], { what: 'Portuguese' });
   assert.deepEqual(await page.eval((e) => [document.querySelector(`${e} .asm-side .asm-cap`).textContent.replace(/\s+$/, ''), [...document.querySelectorAll('.tlabel')].map((t) => t.textContent).find((t) => /^Emul/.test(t))], EMU), ['Terminais', 'Emular (emu)']);
   // (the run's console lines drawn in Portuguese too, #6274: before, its views logged them as they came, in English)
   const pt = await page.eval(() => [...document.querySelectorAll('#console-log .ln')].map((l) => l.textContent.trim()));
-  assert.ok(pt.includes('Emular o Sistema: fpga, uno, term pronto(s), 2 placa(s).'), pt.join('\n'));
-  assert.ok(pt.some((l) => /^Emular o Sistema: em pausa a \d/.test(l)), pt.join('\n'));
+  assert.ok(pt.includes('Emular a Bancada: fpga, uno, term pronto(s), 2 placa(s).'), pt.join('\n'));
+  assert.ok(pt.some((l) => /^Emular a Bancada: em pausa a \d/.test(l)), pt.join('\n'));
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en'));
   assert.deepEqual(page.console.filter((c) => c.type === 'warning' || c.type === 'warn' || c.type === 'error').map((c) => c.text), []);
 });

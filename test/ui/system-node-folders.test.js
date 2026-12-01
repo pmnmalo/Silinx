@@ -3,7 +3,7 @@
 // removed, the user asked whether its folder goes: No keeps it, Yes (in Portuguese) deletes it; an old System project
 // (its document of version 1) said when it is opened (the example as it was, its UART a link of the System, #6328);
 // on its bench (#6328): a node renamed, its board and cable follow; a board of the bench not removed in the System, said
-// (in Portuguese too). The warnings: each save's Check System.
+// (in Portuguese too). The warnings: each save's Check Bench.
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -73,10 +73,10 @@ uiTest('#5488 a node renamed: its folder renamed with it; a node removed: its fo
   await page.waitConsole(/^Pasta avr apagada \(2 ficheiro\(s\); movida para a pasta \.trash da área de trabalho: /m);
   await page.eval(async () => { (await import('/js/i18n.js')).setLanguage('en'); });
   await page.waitConsole(/^Folder avr deleted \(2 file\(s\); moved to the workspace's \.trash folder: /m);
-  // (each save's Check System: the 5 V warning with the Arduino; the FPGA alone without it, a System of one node, no warning, #5756)
+  // (each save's Check Bench: the 5 V warning with the Arduino; the FPGA alone without it, a System of one node, no warning, #5756)
   const HOT = "WARNING: serial: avr's D1, a 5 V output, drives fpga's rx (pin J3), a 3.3 V input of the FPGA (LVCMOS33): a level shifter or a divider on the real boards";
-  // (#5591: the last save's Check System, after the folder's deletion, may come after its message: waited for)
-  await page.waitFor(() => [...document.querySelectorAll('#console-log .ln')].filter((l) => /^Process "Check System" completed/.test(l.textContent)).length >= 4, [], { what: 'the last save\'s Check System' });
+  // (#5591: the last save's Check Bench, after the folder's deletion, may come after its message: waited for)
+  await page.waitFor(() => [...document.querySelectorAll('#console-log .ln')].filter((l) => /^Process "Check Bench" completed/.test(l.textContent)).length >= 4, [], { what: 'the last save\'s Check Bench' });
   assert.deepEqual(await errors(page), [HOT, HOT]);
   assert.deepEqual(page.console.filter((c) => c.type === 'error' || c.type === 'warning' || c.type === 'warn').map((c) => c.text), []);
 });
@@ -112,8 +112,8 @@ uiTest('#6328 on its bench: a node renamed, its board and cable follow; a board 
   assert.equal(await page.eval((ed) => document.querySelectorAll(`${ed} .sys-node`).length, ED), 3);
   assert.equal((await benchSaved(JSON.stringify(await bench()))).nodes.length, 3);
   assert.deepEqual((await bench()).parts.map((p) => p.label), ['avr', 'fpga']);
-  // (the save's Check System: the 5 V warning with the Arduino on its cable)
-  await page.waitFor(() => [...document.querySelectorAll('#console-log .ln')].some((l) => /^Process "Check System" completed/.test(l.textContent)), [], { what: 'the save\'s Check System' });
+  // (the save's Check Bench: the 5 V warning with the Arduino on its cable)
+  await page.waitFor(() => [...document.querySelectorAll('#console-log .ln')].some((l) => /^Process "Check Bench" completed/.test(l.textContent)), [], { what: 'the save\'s Check Bench' });
   assert.deepEqual(await errors(page), ["WARNING: serial: avr's D1, a 5 V output, drives fpga's rx (pin J3), a 3.3 V input of the FPGA (LVCMOS33): a level shifter or a divider on the real boards", refused('avr'), refused('fpga')]);
   assert.deepEqual(page.console.filter((c) => c.type === 'error' || c.type === 'warning' || c.type === 'warn').map((c) => c.text), []);
 });

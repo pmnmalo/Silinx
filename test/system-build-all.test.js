@@ -120,7 +120,7 @@ test('#5489 Build All: the FPGA node first, then the Arduino\'s sketch; built ag
   assert.deepEqual(c.data.plan.lines, ['Build plan (the FPGA nodes first, then the microcontrollers):',
     '  fpga: out of date (fpga/uart.ucf changed since its last build); built by the Silinx toolchain to build/nodes/fpga/build/uart.bit, programmed over JTAG',
     `  uno: up to date; ${UNO}`]);
-  assert.ok(!c.text.includes('Build plan'), 'its text Check System\'s');
+  assert.ok(!c.text.includes('Build plan'), 'its text Check Bench\'s');
 });
 
 test('#6123 the plan names the compiler of a sketch that builds it: Silinx\'s avr-gcc with no arduino-cli in config.json, arduino-cli named; check_system\'s plan the same', { skip: WIN }, async () => {
