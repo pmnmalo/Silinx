@@ -3,7 +3,7 @@
 // board row offers Add Bench (#6322: Add Shield before); run, its circuit written and opened in the Circuit editor, the Pico drawn on it, the line in
 // the console; an Arduino's board row's menu offers it too (#6423: the Silinx interface's way, its Processes pane not
 // shown), Portuguese; the Design pane's top row the shield's Bench, the board and its program under it (#6314); Add Bench gone;
-// no View/Edit System in a Board project (#6322), the Bench's row its bench and the board's Simulate Node and Emulate Node; Emulate Node runs
+// no View/Edit Bench in a Board project (#6322), the Bench's row its bench and the board's Simulate Node and Emulate Node; Emulate Node runs
 // the board with its shield (its circuit in the System Emulator). The Explorer 16/32 none. In Portuguese.
 // No warnings.
 import { before, after } from 'node:test';
@@ -33,7 +33,7 @@ async function boardRow(page, node, has) {
 uiTest('#5898 #6322 a Pico\'s Board project: Add Bench, its circuit opened with the Pico drawn, the Bench the top row, the board under it (#6314); Emulate Node runs both', E, async (page) => {
   await made(page, 'PicoS', 'pico');
   await boardRow(page, 'pico', 'Add Bench');
-  assert.deepEqual(await procs(page), ['Build', 'View Memory Report', 'Program', 'Add Bench', 'Simulate Node', 'Emulate Node']);   // (no View/Edit System, #6322)
+  assert.deepEqual(await procs(page), ['Build', 'View Memory Report', 'Program', 'Add Bench', 'Simulate Node', 'Emulate Node']);   // (no View/Edit Bench, #6322)
   await page.treeRow('#procs', 'Add Bench', { exact: true, dbl: true });
   await page.waitFor(() => [...document.querySelectorAll('.tab, .doc-tab')].some(t => /bench\.circ\.json/.test(t.textContent)), [], { what: 'the shield open' });
   await page.waitConsole(/PicoS: a bench for its Raspberry Pi Pico, bench\/bench\.circ\.json: place parts and shields on it and wire them to the board's pins; Emulate Node runs the board with it\./);

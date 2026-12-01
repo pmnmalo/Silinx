@@ -119,7 +119,7 @@ uiTest('#4687 a System\'s Zynq node: Compile PS Program in its row\'s processes 
   await page.leftTab('design');
   await page.waitFor(() => [...document.querySelectorAll('#hier .row .lbl')].some((l) => l.textContent.trim() === 'b2'), [], { what: 'the nodes' });
   await page.treeRow('#hier', 'b2', { exact: true });
-  await page.waitFor(() => [...document.querySelectorAll('#procs .row .lbl')].some((l) => l.textContent.trim() === 'View/Edit System'), [], { what: 'b2\'s processes' });
+  await page.waitFor(() => [...document.querySelectorAll('#procs .row .lbl')].some((l) => l.textContent.trim() === 'View/Edit Bench'), [], { what: 'b2\'s processes' });
   assert.ok(!(await procs(page)).includes('Compile PS Program'));
   await page.treeRow('#hier', 'zybo', { exact: true });
   await page.waitFor(() => [...document.querySelectorAll('#procs .row .lbl')].some((l) => l.textContent.trim() === 'Compile PS Program'), [], { what: 'zybo\'s Compile PS Program' });

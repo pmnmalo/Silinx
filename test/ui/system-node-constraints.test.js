@@ -63,8 +63,8 @@ uiTest('#5581 #5642 an FPGA node\'s constraints file: a document of before moved
   const rows = await page.eval((b) => { const depth = (li) => { let d = 0; for (let p = li.parentElement.closest('li'); p; p = p.parentElement.closest('li')) d++; return d; };
     return [...document.querySelectorAll(`${b} .task-emu-tree li`)].map((li) => `${'  '.repeat(depth(li))}${li.querySelector(':scope > .row .lbl').textContent}`); }, BOX);
   // (the node's rows, on its Bench as the Design pane's, #6537: its Emulate Node's models may be drawn after it)
-  const at = rows.indexOf('      fpga (Digilent Basys2)');
-  assert.deepEqual(rows.slice(at, at + 3), ['      fpga (Digilent Basys2)', '        I/O Pin Planning', '        Emulate Node']);
+  const at = rows.indexOf('    fpga (Digilent Basys2)');
+  assert.deepEqual(rows.slice(at, at + 3), ['    fpga (Digilent Basys2)', '      I/O Pin Planning', '      Emulate Node']);
   // I/O Pin Planning: its board, its module, its file (in Emulate, the Silinx interface's, #5642)
   await run(page, 'I/O Pin Planning');
   await page.waitFor(() => window.SilinxApp.S.active?.id === 'pins:fpga' && document.querySelector('.doc:not([hidden]) .pin-planner .pp-table'), [], { what: 'the node\'s pin planner' });

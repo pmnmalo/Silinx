@@ -229,13 +229,33 @@ export async function openSystem(path) {
   });
 }
 
-/** The System's row's menu in the Design pane: Open, Check Bench (its lines in the Console); a node's row's (`items`, its
- *  device's: web/js/device-menu.js, #5878) before them. */
+/** Check Bench (#6633): the project's System (a bench-only project's, its bench's, its cables its links) checked as the
+ *  System editor's Check did, its problems in the console's Errors and Warnings; no editor opened. */
+export async function checkBench(path) {
+  if (!systemsOn()) { logError(`cannot check ${path}: ${SYSTEMS_OFF}`); return; }
+  const pj = S.project.name;
+  let r;
+  try {
+    const text = await api.readFile(pj, path);
+    r = readSystem(text, { path, project: pj });
+    if (r.system && !isSystemFile(path)) r = { system: { ...r.system, links: [...benchLinks(r.system, JSON.parse(text)), ...r.system.links] } };
+  } catch (e) { logError(`cannot check ${path}: ${e.message}`); return; }
+  if (r.error) { logError(`cannot check ${path}: ${r.error}`); return; }
+  if (S.project?.name !== pj) return;
+  benchProblems(path).log(checkProjectSystem(r.system));
+}
+// (Check Bench's problems, one list a file: a problem goes to the bench, #6633)
+const benches = new Map();
+const benchProblems = path => benches.get(path) ?? benches.set(path, editorProblems({ file: path, tool: 'System', what: 'Check Bench',
+  goto: async () => (isSystemFile(path) ? openSystem(path) : (await import('./drawings.js')).openCircuit(path)) })).get(path);
+
+/** The System's row's menu in the Design pane: Open (its bench), Check Bench (its lines in the Console); a node's row's
+ *  (`items`, its device's: web/js/device-menu.js, #5878) before them. */
 export function systemContextMenu(e, file, items = []) {
   popupMenu([
     ...items, ...(items.length ? ['-'] : []),
-    { label: 'Open', action: () => openSystem(file) },
-    { label: 'Check Bench', action: async () => { await openSystem(file); findDoc(`sys:${file}`)?.checkSystem?.(); } },
+    { label: 'Open', action: async () => (isSystemFile(file) ? openSystem(file) : (await import('./drawings.js')).openCircuit(file)) },
+    { label: 'Check Bench', action: () => checkBench(file) },
     { label: 'Emulate Bench', action: async () => (await import('./system-emulate-ui.js')).emulateSystem() },
   ], e.clientX, e.clientY);
 }

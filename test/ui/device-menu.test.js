@@ -111,7 +111,7 @@ uiTest('#5878 #5939 a System: each node\'s device items in its menu (an FPGA nod
   const fpga = tags[0][0];
   assert.deepEqual(await rowMenu(page, '#task-emu-panel', fpga), ['Add Source…', 'I/O Pin Planning']);
   // (the System's row: Emulate Bench; Simulate's FPGA node its test benches', in its folder)
-  assert.deepEqual(await rowMenu(page, '#task-emu-panel', 'uart_avr (System)'), ['Emulate Bench']);
+  assert.deepEqual(await rowMenu(page, '#task-emu-panel', 'Bench (bench.circ.json)'), ['Emulate Bench']);
   await go(page, 'sim');
   await page.waitFor(() => [...document.querySelectorAll('#task-sim-panel .row .lbl')].some((l) => /^fpga /.test(l.textContent) && l.getClientRects().length), [], { what: 'Simulate\'s nodes' });
   assert.deepEqual(await rowMenu(page, '#task-sim-panel', fpga), ['New Test Bench…', 'Import Test Bench…', 'Add Source…', 'I/O Pin Planning']);

@@ -6,9 +6,10 @@
 // (#5489: the nodes not up to date built, the FPGAs first), Connected Boards and Program All; an FPGA node's
 // Program Node (#5489's part 3, #5447: on its board, matched by its USB id). Emulate Bench runs the nodes its Emulation
 // Properties tick, a node's Emulate Node that node alone (#5581), a processor board's with its bench (#5898). A Board
-// project's rows have no View/Edit System (#6322: its System is its storage), its Bench's row its bench and the board's
+// project's rows have no View/Edit Bench (#6322: its System is its storage), its Bench's row its bench and the board's
 // Simulate Node and Emulate Node.
-import { S, findDoc } from './app.js';
+import { S } from './app.js';
+import { isSystemFile } from '/core/system-doc.js';
 import { systemTop, shownSystem } from './design-system.js';
 import { openView } from './drawings.js';
 import { RUN_KINDS } from '/core/system-alone.js';
@@ -35,7 +36,8 @@ const program = node => async () => (await import('./system-program-ui.js')).run
 
 // (the System's editor loaded when first opened, #5093: web/js/system-open.js)
 const openSystem = async f => (await import('./system-open.js')).openSystem(f);
-const editSystem = file => ({ id: 'sys-open', label: 'View/Edit System', ico: 'system', run: () => openSystem(file) });
+// (View/Edit Bench, #6633: the bench, the System's storage; an old System document, not migrated yet, its editor)
+const editSystem = file => ({ id: 'sys-open', label: 'View/Edit Bench', ico: 'circuit', run: () => (isSystemFile(file) ? openSystem(file) : openView(file)) });
 // (a Board project's: none, #6322)
 const boardProject = () => !!processorBoardOf(S.project);
 // a node's Simulate Node and Emulate Node (`sel` its row's selection): the node with its bench, a processor board's
@@ -59,7 +61,7 @@ export function systemProcesses(sel, view, { check, rtl }) {
   ];
   if (sel.type === 'file' && sel.system) return [
     editSystem(sel.file),
-    { id: 'sys-check', label: 'Check Bench', ico: 'process', run: async () => { await openSystem(sel.file); findDoc(`sys:${sel.file}`)?.checkSystem?.(); } },
+    { id: 'sys-check', label: 'Check Bench', ico: 'process', run: async () => (await import('./system-open.js')).checkBench(sel.file) },
     // (the nodes its Simulation Properties tick, for their time, their stimulus file applied, #5581: web/js/system-simulate-ui.js)
     { id: 'sys-simulate', label: 'Simulate Bench', ico: 'sim', run: async () => (await import('./system-simulate-ui.js')).simulateSystem() },
     { id: 'sys-sim-props', label: 'Simulation Properties…', ico: 'process', run: async () => (await import('./system-simulate-ui.js')).simulationProperties() },

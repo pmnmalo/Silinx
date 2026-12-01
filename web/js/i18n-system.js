@@ -23,7 +23,7 @@ export const SYSTEM_PT = {
   'Click an interface, then an interface of another node of its kind': 'Clique numa interface e depois numa interface do mesmo tipo de outro nó',
   'Check the System for errors and warnings': 'Verificar erros e avisos do Sistema',
   // side panel
-  'System': 'Sistema', 'Check Bench': 'Verificar a Bancada', 'View/Edit System': 'Ver/Editar Sistema',   // (the Processes pane, #5414)
+  'System': 'Sistema', 'Check Bench': 'Verificar a Bancada', 'View/Edit Bench': 'Ver/Editar Bancada',   // (the Processes pane, #5414)
   'View/Edit Drawing': 'Ver/Editar Desenho',   // (a System's FPGA module's, #5443)
   'Implement Bench': 'Implementar a Bancada', 'Synthesize': 'Sintetizar',   // (every FPGA node on its own board; a node's, #5446)
   'Build Plan': 'Plano de Construção', 'Build All': 'Construir Tudo',   // (the System's build plan and its nodes built, #5489)
@@ -156,7 +156,7 @@ export const SYSTEM_PT_PATTERNS = [
   [/^(\S+): no interface '([^']+)'$/, "$1: nenhuma interface '$2'"],
   [/^Cable: from (\S+); now click the other board$/, 'Cabo: de $1; agora clique na outra placa'],
   [/^(\S+) names no node of the System: its label is to be a node's id$/, '$1 não nomeia nenhum nó do Sistema: a sua etiqueta deve ser o id de um nó'],
-  [/^(\S+) has no interface to join: add one in its node's properties \(View\/Edit System\)$/, '$1 não tem nenhuma interface para ligar: acrescente uma nas propriedades do seu nó (Ver/Editar Sistema)'],
+  [/^(\S+) has no interface to join: add one in its Properties$/, '$1 não tem nenhuma interface para ligar: acrescente uma nas suas Propriedades'],
   // (Program All / Program Node's board picked by hand, #5489: web/js/system-program-ui.js)
   [/^The board to program the node (\w+) on:$/, 'A placa onde programar o nó $1:'],
   [/^Push button to 1 \(([\d.]+) V\)$/, 'Botão de pressão para 1 ($1 V)'],
@@ -242,6 +242,7 @@ export const SYSTEM_PT_PATTERNS = [
   [/^(\d+) nodes? · (\d+) links?$/, (m, n, l) => `${n} ${n === '1' ? 'nó' : 'nós'} · ${l} ${l === '1' ? 'ligação' : 'ligações'}`],
   // (the System's simulation refused, its Simulation Properties' refusals, #5652: after the Simulation Properties' own lines)
   [/^cannot simulate (\S+): ([\s\S]*)$/, (m, p, e) => `não foi possível simular ${p}: ${t(e)}`],
+  [/^cannot check (\S+): ([\s\S]*)$/, (m, p, e) => `não foi possível verificar ${p}: ${t(e)}`],   // (Check Bench, #6633)
   [/^(\S+): a stimulus file is a \.stim\.json$/, '$1: um ficheiro de estímulos é um .stim.json'], [/^(\S+): no such file in the project$/, '$1: não existe esse ficheiro no projeto'],
   [/^Simulation Properties: ([\s\S]+)$/, (m, e) => `Propriedades da Simulação: ${t(e)}`],
   // (Program All / Program Node refused, web/js/system-program-ui.js)

@@ -914,7 +914,7 @@ Bench, #6466, Create Assembly and Add Shield before, #6322; the MCP's `edit_syst
 its supply and the board below it). A new Board project opens on its bench, its board alone on it (`bench/bench.circ.json`,
 #6494): Add Bench completes that bench, its half breadboard and supply around the board, the board's part and its
 settings kept (#6539). The project stays a Board project, its System its storage: none of its rows offers
-View/Edit System nor the System's menu (#6322), its Bench's row has its bench (Open Bench) and the board's
+View/Edit Bench nor the System's menu (#6322), its Bench's row has its bench (Open Bench) and the board's
 Simulate Node and Emulate Node, and the Simulate and Emulate pages' Simulate Node and Emulate Node of the board run it
 with its bench too; the Design pane's top row is its Bench (#6314: the shield's circuit, the bench), the board under it and
 the board's program under the board, the board's double-click opening its program, not the System editor; the board's Emulate Node and Simulate

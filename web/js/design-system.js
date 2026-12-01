@@ -10,7 +10,7 @@ import { designState } from './state-design.js';
 import { filesState } from './state-files.js';
 import { isSystemProject } from '/core/project-kind.js';
 import { systemsOn } from '/core/build-channel.js';
-import { mcuBoard, BENCH_PATH } from '/core/system-doc.js';
+import { mcuBoard, BENCH_PATH, isSystemFile } from '/core/system-doc.js';
 import { projectSystem } from '/core/project-system.js';
 import { nodeOfPath, nodeFilesOf, LANG_NAMES, relInNode } from '/core/system-layout.js';
 import { devicePlace, deviceKind, sourceTypesOf, importsOf } from '/core/source-types.js';
@@ -26,7 +26,8 @@ import { projectNodes, systemTree } from '/core/project-nodes.js';
 
 // the System's editor, its simulation and its run (web/js/system-open.js) loaded when one is first opened, not at the page's
 // start (#5093)
-const openSystem = async f => (await import('./system-open.js')).openSystem(f);
+// (a System project's bench opened, #6633: its System's storage; an old System document's, not migrated yet, its editor)
+const openBench = async f => (isSystemFile(f) ? (await import('./system-open.js')).openSystem(f) : openCircuit(f));
 const systemContextMenu = async (...a) => (await import('./system-open.js')).systemContextMenu(...a);
 // (a bench's circuit, #6314: drawings.js's, loaded when first used)
 const openCircuit = async f => (await import('./drawings.js')).openCircuit(f);
@@ -175,15 +176,16 @@ function systemRow(treeItem, select) {
   // (a Board project's board opens its program, not the System, #6314: its first row's, a source before its firmware)
   const nodeRow = (n, cls) => { const it = treeItem({ label: n.id, meta: n.board ? `(${boardName(n)})` : '', ico: NODE_ICON[n.kind] || 'system', open: true, key: `node:${f}:${n.id}`, cls, tags: sourceTags(n, n.id),
     onSelect: () => select(nodeSel(f, n)),
-    onOpen: n === single ? () => it.ul.querySelector('.row')?.openIt?.() : () => openSystem(f), onContext: e => nodeMenu(e, n) }); return it; };
+    onOpen: n === single ? () => it.ul.querySelector('.row')?.openIt?.() : () => openBench(f), onContext: e => nodeMenu(e, n) }); return it; };
   // (a bench's row, #6314: its circuit's, named Bench (#6466), its circuit's file beside it)
-  const assemblyRow = (a, cls) => treeItem({ label: treeName('Bench'), meta: `(${a.circuit.split('/').pop()})`, ico: 'circuit', open: true, key: `asm:${a.circuit}`, cls,
-    badges: [{ text: 'Circuit', base: true, title: 'Open', open: () => openCircuit(a.circuit), context: e => circuitMenu(e, a.circuit) }], source: { file: a.circuit, pair: true },
-    onSelect: () => select({ type: 'circ', file: a.circuit, node: a.node }), onOpen: () => openCircuit(a.circuit), onContext: e => circuitMenu(e, a.circuit) });
+  // (a System project's, its top, #6633: its menu the System's, its processes; selected, the System's processes)
+  const assemblyRow = (a, cls, top = false) => treeItem({ label: treeName('Bench'), meta: `(${a.circuit.split('/').pop()})`, ico: 'circuit', open: true, key: `asm:${a.circuit}`, cls,
+    badges: [{ text: 'Circuit', base: true, title: 'Open', open: () => openCircuit(a.circuit), context: top ? menu : e => circuitMenu(e, a.circuit) }], source: { file: a.circuit, pair: true },
+    onSelect: () => select(top ? { type: 'file', file: f, system: true } : { type: 'circ', file: a.circuit, node: a.node }), onOpen: () => openCircuit(a.circuit), onContext: top ? menu : e => circuitMenu(e, a.circuit) });
   const singleAssembly = rows.kind === 'bench' ? assemblies.find(a => a.node === rows.node) : null;
-  const item = singleAssembly ? assemblyRow(singleAssembly, 'top-mod') : single ? nodeRow(single, 'top-mod') : treeItem({ label: sys?.name || f.split('/').pop(), ico: 'system', open: true, key: `sys:${f}`, cls: 'top-mod',
-    badges: [{ text: 'System', base: true, title: 'Open', open: () => openSystem(f), context: menu }],
-    onSelect: () => select({ type: 'file', file: f, system: true }), onOpen: () => openSystem(f), onContext: menu });
+  const item = singleAssembly ? assemblyRow(singleAssembly, 'top-mod', !single && !!rows.system) : single ? nodeRow(single, 'top-mod') : treeItem({ label: sys?.name || f.split('/').pop(), ico: 'system', open: true, key: `sys:${f}`, cls: 'top-mod',
+    badges: [{ text: 'System', base: true, title: 'Open', open: () => openBench(f), context: menu }],
+    onSelect: () => select({ type: 'file', file: f, system: true }), onOpen: () => openBench(f), onContext: menu });
   const ids = nodes.map(n => n.id), branches = new Map();   // node id -> its branch's item
   // (a microcontroller's folder's sources, its firmware's first: its .asm, .c, .py, #5488; an FPGA node's are modules)
   const tree = filesState.fileTree || [];
@@ -267,10 +269,12 @@ export function systemTaskTree(task, { runs = [], boardRuns = [], menu = null, n
   const byId = new Map(sys.nodes.map(n => [n.id, n]));
   const nodeDef = n => (n ? node(n) : 'not in the System');
   const def = r => {
-    const own = r === tree && r.kind !== 'system' ? boardRuns : [], kids = r.children.map(def);
+    const own = r === tree && r.kind !== 'system' && !r.system ? boardRuns : [], kids = r.children.map(def);
     if (r.kind === 'system') return { id: `${task}-system`, label: `${sys.name} (System)`, ico: 'system', ...(menu ? { menu } : {}), children: [...runs, ...kids] };
     // (a bench's circuit's own runs in a System project; a Board project's bench runs with its board's)
     const d = nodeDef(byId.get(r.node)), mine = r.kind === 'bench' && !tree.board && typeof d === 'object' ? d.children || [] : [];
+    // (a System project's bench, its top, #6633: the System's runs and menu)
+    if (r.kind === 'bench' && r.system) return { id: `${task}-system`, label: `Bench (${r.circuit.split('/').pop()})`, ico: 'circuit', ...(menu ? { menu } : {}), children: [...runs, ...mine, ...kids] };
     if (r.kind === 'bench') return { id: `${task}-bench-${r.node}`, label: `Bench (${r.circuit.split('/').pop()})`, ico: 'circuit', children: [...own, ...mine, ...kids] };
     const n = byId.get(r.node), base = { id: `${task}-n-${r.node}`, label: n ? nodeLabel(n) : r.node, ico: NODE_ICON[n?.kind] || 'system' };
     if (typeof d === 'string') return { ...base, disabled: !own.length && !kids.length, title: `${r.node} ${d}`, children: [...own, ...kids] };
