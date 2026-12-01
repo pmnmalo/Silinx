@@ -18,6 +18,7 @@ globalThis.Node ??= El;
 globalThis.document ??= { createElementNS: (_, tag) => new El(tag), createElement: (tag) => new El(tag), createTextNode: (t) => t };
 const { componentsOf, drawComponents } = await import('../web/js/circuit-components.js');
 const { normalizeCircuit } = await import('../core/circuit.js');
+const { partDef } = await import('../core/circuit-parts.js');
 
 // every element of `e`, depth first
 const all = (e) => [e, ...(e.children ?? []).filter((c) => c instanceof El).flatMap(all)];
@@ -47,16 +48,29 @@ test('#6590 drawn: a block each where its part is, its lines and ports; the cabl
   assert.deepEqual(texts(blocks[0]), ['uno', 'Arduino Uno', 'hello.hex', 'Serial · UART']);
   assert.deepEqual(texts(blocks[1]), ['fpga', 'Digilent Basys2', 'uart', 'uart · UART']);
   assert.deepEqual(texts(blocks[2]).slice(0, 2), ['term', 'Terminal']);
-  // (each where its part is: 20 px a grid step)
-  assert.deepEqual(blocks.map((b) => [b.children[0].attrs.x, b.children[0].attrs.y]), [['0', '0'], ['800', '0'], ['800', '600']]);
-  // (the cable: from uno's right side to fpga's left side, under the blocks, its label)
+  // (each where its part is, over its footprint, scaled to it as far as its aspect lets it, #6718: 20 px a grid step; the
+  // Terminal's smaller than a block, not scaled)
+  const at = blocks.map((b) => b.children[0].attrs.transform.match(/^translate\(([-\d.]+),([-\d.]+)\) scale\(([\d.]+)\)$/).slice(1).map(Number));
+  const want = BENCH.parts.filter((p) => p.label).map((p) => {
+    const z = partDef(p.type).size, w = (z.x1 - z.x0) * 20, h = (z.y1 - z.y0) * 20;
+    return [(p.x + z.x0) * 20, (p.y + z.y0) * 20, Math.max(1, Math.min(w / 180, h / 78))];
+  });
+  assert.deepEqual(at.map((v) => v.map((x) => +x.toFixed(2))), want.map((v) => v.map((x) => +x.toFixed(2))));
+  assert.deepEqual(at.map(([, , k]) => +k.toFixed(2)), [3, 4.81, 1]);
+  // (the cable: from uno's right side (its block 180 px wide, scaled) to fpga's left side, under the blocks, its label)
   const link = all(d.g).find((e) => e.attrs['data-kind'] === 'cable');
   assert.equal(link.attrs['data-id'], 'serial');
-  assert.ok(/^M180,/.test(link.children[0].attrs.d) && / 800,\d+$/.test(link.children[0].attrs.d), link.children[0].attrs.d);
+  const [x0, x1] = [at[0][0] + 180 * at[0][2], at[1][0]];
+  assert.ok(link.children[0].attrs.d.startsWith(`M${x0},`) && link.children[0].attrs.d.includes(` ${x1},`), link.children[0].attrs.d);
   assert.deepEqual(texts(link), ['serial · UART · 9600 8N1']);
   assert.equal(d.g.children[0].attrs.class, 'circ-comp-links', 'the links under the blocks');
-  assert.deepEqual(d.counts, ['3 component(s) · 1 link(s)', '1 other part(s): Components again shows them']);
-  assert.deepEqual(d.box, { l: -40, t: -40, r: 1020, b: 40 + 600 + 3 * 18 + 18 + 6 });
+  assert.deepEqual(d.counts, ['3 components · 1 link', '1 other part: Components again shows it']);
+  // (its bounds: its blocks', two grid steps around)
+  const r = Math.max(...at.map(([x, , k]) => x + 180 * k)), b = Math.max(...at.map(([, y, k]) => y + 78 * k));
+  assert.deepEqual(d.box, { l: Math.min(...at.map(([x]) => x)) - 40, t: Math.min(...at.map(([, y]) => y)) - 40, r: r + 40, b: b + 40 });
+  // (plurals: two other parts)
+  const two = componentsOf(normalizeCircuit({ ...BENCH, parts: [...BENCH.parts, { id: 'D2', type: 'led', x: 20, y: -4 }] }), { path: 'bench/bench.circ.json' });
+  assert.deepEqual(drawComponents(two).counts.at(-1), '2 other parts: Components again shows them');
   // (a cable selected; a node with no setting yet, no interface)
   const sel = drawComponents(c, { sel: { kind: 'cable', id: 'serial' } });
   assert.equal(all(sel.g).find((e) => e.attrs['data-kind'] === 'cable').attrs.class, 'circ-comp-link circ-sel');

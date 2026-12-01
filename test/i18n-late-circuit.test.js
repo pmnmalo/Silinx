@@ -23,7 +23,8 @@ test('#6596 merged where it was: its labels, its patterns after the Symbol Edito
   await I.lateDictionaries;
   const PT = I.LOCALES.pt;
   assert.equal(I.t('Components'), 'Componentes');
-  assert.equal(I.t('3 component(s) · 1 link(s)'), '3 componente(s) · 1 ligação(ões)');
+  assert.equal(I.t('3 components · 1 link'), '3 componentes · 1 ligação');
+  assert.equal(I.t('1 other part: Components again shows it'), '1 outra peça: Componentes de novo mostra-a');
   const at = (re) => PT.patterns.findIndex(([r]) => String(r) === String(re));
   const c0 = at(CIRCUIT_PT_PATTERNS[0][0]), cN = at(CIRCUIT_PT_PATTERNS.at(-1)[0]);
   assert.ok(c0 >= 0 && cN === c0 + CIRCUIT_PT_PATTERNS.length - 1, 'its patterns together, in their order');

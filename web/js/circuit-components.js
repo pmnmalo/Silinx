@@ -15,6 +15,15 @@ const P = 20;   // (circuit-draw.js's grid step)
 const W = 9 * P, ROW = 18, HEAD = 3 * ROW;
 const KIND = { fpga: 'FPGA', mcu: 'Microcontroller', terminal: 'Terminal', broker: 'MQTT broker' };
 const lc = (s) => String(s ?? '').toLowerCase();
+// a part's footprint on the bench, in the drawing's units ({ x, y, w, h }: its definition's size turned as it is, a
+// quarter turn clockwise about its origin each, circuit-draw.js's), or null
+const footprint = (p) => {
+  const z = partDef(p.type)?.size;
+  if (!z) return null;
+  const r = (((p.rot ?? 0) % 4) + 4) % 4;
+  const [x0, x1, y0, y1] = [[z.x0, z.x1, z.y0, z.y1], [-z.y1, -z.y0, z.x0, z.x1], [-z.x1, -z.x0, -z.y1, -z.y0], [z.y0, z.y1, -z.x1, -z.x0]][r];
+  return { x: (p.x + x0) * P, y: (p.y + y0) * P, w: (x1 - x0) * P, h: (y1 - y0) * P };
+};
 // a node's key setting, its block's third line: [text, its own words (not translated)]
 const keyOf = (n) => {
   if (n.module || n.firmware) return [n.ps ? `${n.module || '?'} · PS ${n.ps.split('/').pop()}` : n.module || n.firmware.split('/').pop(), true];
@@ -45,23 +54,28 @@ export function drawComponents(c, { sel = null } = {}) {
   const g = sv('g', { class: 'circ-components' }), at = new Map(), box = { l: Infinity, t: Infinity, r: -Infinity, b: -Infinity };
   // the blocks: where their parts are
   for (const { part: p, node: n, kind } of c.nodes) {
-    const x = p.x * P, y = p.y * P, ifs = n.interfaces ?? [], h = HEAD + Math.max(1, ifs.length) * ROW + 6;
+    const ifs = n.interfaces ?? [], h = HEAD + Math.max(1, ifs.length) * ROW + 6;
+    // (where its part is, scaled to its part's footprint, its text too, #6718: the bench's spacing kept, its blocks as
+    // large as their boards, Fit showing them so; at least the block's own size)
+    const f = footprint(p), k = f ? Math.max(1, Math.min(f.w / W, f.h / h)) : 1, x = f ? f.x : p.x * P, y = f ? f.y : p.y * P;
     const [key, own] = keyOf(n);
     const e = sv('g', { class: `circ-comp circ-comp-${kind}${sel?.kind === 'part' && sel.id === p.id ? ' circ-sel' : ''}`, 'data-kind': 'part', 'data-id': p.id });
-    e.append(sv('rect', { x, y, width: W, height: h, rx: 6, class: 'circ-comp-box' }),
-      sv('text', { x: x + 8, y: y + ROW - 3, class: 'circ-comp-id', 'data-no-i18n': 'true' }, n.id),
-      sv('text', { x: x + 8, y: y + 2 * ROW - 3, class: 'circ-comp-kind' }, n.board ? partDef(p.type).title : KIND[kind]),
-      sv('text', { x: x + 8, y: y + 3 * ROW - 3, class: 'circ-comp-key', ...(own ? { 'data-no-i18n': 'true' } : {}) }, key),
-      sv('line', { x1: x, y1: y + HEAD + 2, x2: x + W, y2: y + HEAD + 2, class: 'circ-comp-rule' }));
+    const b = sv('g', { transform: `translate(${x},${y}) scale(${+k.toFixed(4)})` });
+    b.append(sv('rect', { x: 0, y: 0, width: W, height: h, rx: 6, class: 'circ-comp-box' }),
+      sv('text', { x: 8, y: ROW - 3, class: 'circ-comp-id', 'data-no-i18n': 'true' }, n.id),
+      sv('text', { x: 8, y: 2 * ROW - 3, class: 'circ-comp-kind' }, n.board ? partDef(p.type).title : KIND[kind]),
+      sv('text', { x: 8, y: 3 * ROW - 3, class: 'circ-comp-key', ...(own ? { 'data-no-i18n': 'true' } : {}) }, key),
+      sv('line', { x1: 0, y1: HEAD + 2, x2: W, y2: HEAD + 2, class: 'circ-comp-rule' }));
     ifs.forEach((f, i) => {
-      const py = y + HEAD + (i + 1) * ROW - 4;
-      e.append(sv('text', { x: x + W / 2, y: py, 'text-anchor': 'middle', class: 'circ-comp-port', 'data-no-i18n': 'true' }, `${f.name} · ${String(f.kind).toUpperCase()}`));
-      at.set(lc(`${n.id}.${f.name}`), { x, y: py - 4, w: W });
+      const py = HEAD + (i + 1) * ROW - 4;
+      b.append(sv('text', { x: W / 2, y: py, 'text-anchor': 'middle', class: 'circ-comp-port', 'data-no-i18n': 'true' }, `${f.name} · ${String(f.kind).toUpperCase()}`));
+      at.set(lc(`${n.id}.${f.name}`), { x, y: y + (py - 4) * k, w: W * k, k });
     });
-    if (!ifs.length) e.append(sv('text', { x: x + W / 2, y: y + HEAD + ROW - 4, 'text-anchor': 'middle', class: 'circ-comp-none' }, 'no interface'));
-    at.set(lc(n.id), { x, y: y + h / 2, w: W });
+    if (!ifs.length) b.append(sv('text', { x: W / 2, y: HEAD + ROW - 4, 'text-anchor': 'middle', class: 'circ-comp-none' }, 'no interface'));
+    at.set(lc(n.id), { x, y: y + h * k / 2, w: W * k, k });
+    e.append(b);
     g.append(e);
-    Object.assign(box, { l: Math.min(box.l, x), t: Math.min(box.t, y), r: Math.max(box.r, x + W), b: Math.max(box.b, y + h) });
+    Object.assign(box, { l: Math.min(box.l, x), t: Math.min(box.t, y), r: Math.max(box.r, x + W * k), b: Math.max(box.b, y + h * k) });
   }
   // the links: from the side of each port that faces the other block, under the blocks
   const under = sv('g', { class: 'circ-comp-links' });
@@ -71,13 +85,17 @@ export function drawComponents(c, { sel = null } = {}) {
     const right = a.x + a.w / 2 <= b.x + b.w / 2;
     const x0 = right ? a.x + a.w : a.x, x1 = right ? b.x : b.x + b.w, mx = (x0 + x1) / 2;
     const d = `M${x0},${a.y}C${mx},${a.y} ${mx},${b.y} ${x1},${b.y}`;
+    const text = l.label ? `${l.id} · ${l.label}` : l.id, ls = Math.max(1, Math.min((a.k + b.k) / 2, Math.abs(x1 - x0) * 0.9 / (text.length * 6.6)));
     const e = sv('g', { class: `circ-comp-link${l.cable ? '' : ' circ-comp-mqtt'}${sel?.kind === 'cable' && sel.id === l.id ? ' circ-sel' : ''}`, ...(l.cable ? { 'data-kind': 'cable', 'data-id': l.id } : {}) });
     e.append(sv('path', { d, class: 'circ-cable-hit' }), sv('path', { d, class: 'circ-comp-wire' }),
-      sv('text', { x: mx, y: (a.y + b.y) / 2 - 6, 'text-anchor': 'middle', class: 'circ-cable-label', 'data-no-i18n': 'true' }, l.label ? `${l.id} · ${l.label}` : l.id));
+      // (its label scaled as its blocks are, #6718, as far as the gap between them holds it: its text ~6.6 px a character)
+      sv('text', { x: 0, y: 0, transform: `translate(${mx},${(a.y + b.y) / 2 - 6 * ls}) scale(${+ls.toFixed(4)})`, 'text-anchor': 'middle', class: 'circ-cable-label', 'data-no-i18n': 'true' }, text));
     under.append(e);
   }
   g.prepend(under);
   // (its status line: its components and links, the parts it does not draw)
-  const counts = [`${c.nodes.length} component(s) · ${c.links.length} link(s)`, c.hidden ? `${c.hidden} other part(s): Components again shows them` : null].filter(Boolean);
+  const n = (k, one, many) => `${k} ${k === 1 ? one : many}`;
+  const counts = [`${n(c.nodes.length, 'component', 'components')} · ${n(c.links.length, 'link', 'links')}`,
+    c.hidden ? `${n(c.hidden, 'other part', 'other parts')}: Components again shows ${c.hidden === 1 ? 'it' : 'them'}` : null].filter(Boolean);
   return { g, counts, box: Number.isFinite(box.l) ? { l: box.l - 2 * P, t: box.t - 2 * P, r: box.r + 2 * P, b: box.b + 2 * P } : null };
 }

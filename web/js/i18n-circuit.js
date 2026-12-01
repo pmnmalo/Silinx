@@ -423,8 +423,9 @@ const OTHER = { LED: 'o LED', 'Slide switch (SPDT)': 'o comutador deslizante (SP
 const OTHERS = `(${Object.keys(OTHER).map((t) => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|')})`;
 const BY = { symbol: 'pelo seu símbolo', 'Silinx.Model': 'pelo seu Silinx.Model' };
 export const CIRCUIT_PT_PATTERNS = [
-  [/^(\d+) component\(s\) · (\d+) link\(s\)$/, '$1 componente(s) · $2 ligação(ões)'],   // (the component view's status line, #6590)
-  [/^(\d+) other part\(s\): Components again shows them$/, '$1 outra(s) peça(s): Componentes de novo mostra-as'],
+  // (the component view's status line, #6590, its singulars and plurals, #6718)
+  [/^(\d+) (components?) · (\d+) (links?)$/, (m, a, c, b, l) => `${a} ${c === 'component' ? 'componente' : 'componentes'} · ${b} ${l === 'link' ? 'ligação' : 'ligações'}`],
+  [/^(\d+) (other parts?): Components again shows (?:it|them)$/, (m, k, o) => (o === 'other part' ? `${k} outra peça: Componentes de novo mostra-a` : `${k} outras peças: Componentes de novo mostra-as`)],
   [/^Node (\S+)$/, 'Nó $1'],   // (a board's node settings' title, #6433)
   // (ngspice, #5386: Try it's console lines, core/circuit-spice.js)
   [/^ngspice: one way — the digital outputs, as Silinx simulated them, drive ngspice's analog circuit; ngspice's waveforms change nothing of the digital side$/, 'ngspice: num só sentido — as saídas digitais, como o Silinx as simulou, comandam o circuito analógico do ngspice; as formas de onda do ngspice não mudam nada do lado digital'],

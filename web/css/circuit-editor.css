@@ -462,6 +462,9 @@ html[data-theme="dark"] .circuit-editor .circ-sim-badge { color: var(--m-success
 .circuit-editor .circ-comp-mcu .circ-comp-box { stroke: #229954; }
 .circuit-editor .circ-comp-terminal .circ-comp-box, .circuit-editor .circ-comp-broker .circ-comp-box { stroke: #8e44ad; stroke-dasharray: 5 3; }
 .circuit-editor .circ-comp { cursor: pointer; }
+/* (a block scaled to its part's footprint, #6718: its lines as thick as an unscaled one's, its text never outlined) */
+.circuit-editor .circ-comp .circ-comp-box, .circuit-editor .circ-comp .circ-comp-rule { vector-effect: non-scaling-stroke; }
+.circuit-editor .circ-comp text { stroke: none; }
 .circuit-editor .circ-comp.circ-sel .circ-comp-box { stroke: var(--asm-accent); stroke-width: 3; }
 .circuit-editor .circ-comp-id { font: 700 13px sans-serif; fill: var(--fg, #222); }
 .circuit-editor .circ-comp-kind { font: 11px sans-serif; fill: var(--fg, #222); }
