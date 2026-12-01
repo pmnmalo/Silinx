@@ -4,7 +4,7 @@
 // it, the breadboard on J3 and the Pmod (the buttons, the 4-digit display or a VGA connector), as the board's data has them.
 import { esc } from './dom.js';
 import { ledNumbers } from '/core/emulate.js';
-import { ICESTICK_J1, ICESTICK_J3, ICESTICK_PMOD } from '/core/boards-icestick.js';
+import { ICESTICK_J1, ICESTICK_J3, ICESTICK_PMOD } from '/core/boards.js';
 import { boardFrame, svgText as text, ic, POWER_V_CSS, putPlaces } from './emulator-pcb.js';
 
 const W = 1000, BH = 270, T = 190, BB = 250, H = T + BH + BB;   // the board T down, J1's breadboard over it, J3's under it

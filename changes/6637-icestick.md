@@ -6,7 +6,7 @@ In short:
 
 In detail:
 
-- **The Lattice iCEstick (#6637):** `icestick` and `icestick-vga` (core/boards-icestick.js), an iCE40HX1K-TQ144. Its pins
+- **The Lattice iCEstick (#6637):** `icestick` and `icestick-vga` (core/boards.js), an iCE40HX1K-TQ144. Its pins
   come from IceStorm's icestick.pcf and Amaranth's icestick.py: the 12 MHz clock, LED1..LED5 (D1..D4 red, D5 green), the
   FT2232H's second channel as a UART (rx, tx) and the IrDA transceiver (irda_tx, irda_rx, irda_sd). The examples' parts are
   on a breadboard: the switches on J1, the buttons and the display's anodes on J3, the segments on the Pmod J2 (vga's colours
