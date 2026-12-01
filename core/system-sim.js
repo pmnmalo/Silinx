@@ -255,7 +255,7 @@ export class SystemSim {
       if (a.lookahead >= 1) end = Math.min(end, this.now + a.lookahead);   // (a node's own lookahead, the contract's)
       // (a processor with breakpoints, or a step to take, #6565: narrow windows, so that a stop ends the run soon after it)
       const g = engineOf(a);
-      if (g?.dbg?.breaks.size || g?.dbg?.mode) end = Math.min(end, this.now + BREAK_WINDOW);
+      if (g?.debugging?.()) end = Math.min(end, this.now + BREAK_WINDOW);
     }
     return end;
   }
@@ -308,8 +308,7 @@ export class SystemSim {
     const s = this.stopped;
     if (!s) return null;
     const r = engineOf(this.nodes.get(s.node))?.resume?.(o) ?? null;
-    if (r?.error) engineOf(this.nodes.get(s.node)).dbg.halted = true;
-    else this.stopped = null;
+    if (!r?.error) this.stopped = null;
     return r;
   }
 
@@ -317,7 +316,7 @@ export class SystemSim {
    *  in the run's next window. Its id, or null when none can be. */
   pause(node = null) {
     const ids = node ? [node] : [...this.nodes.keys()];
-    const id = ids.find(n => engineOf(this.nodes.get(n))?.dbg?.lineOf.size);
+    const id = ids.find(n => engineOf(this.nodes.get(n))?.debuggable?.());
     if (id == null || this.stopped) return this.stopped?.node ?? null;
     engineOf(this.nodes.get(id)).pause();
     return id;

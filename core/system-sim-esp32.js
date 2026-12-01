@@ -130,6 +130,13 @@ export class Esp32Node {
     this.started = false;
     this.engineAt = 0;           // (its engine's time at its last answer)
     this.ended = false;          // (its program ended: its REPL's)
+    // (its debugger, #6619: its program's breakpoints' lines, the command to send its engine, its stop)
+    this.path = String(program?.name ?? '');
+    this.breaks = [...new Set((program?.breaks ?? []).map(Number))];
+    this.debugIn = null;
+    this.halted = false;
+    this.hit = null;
+    this.stopState = null;
     if (!/\.py$/i.test(String(program?.name ?? ''))) { this.finished = 'error'; this.log.push({ kind: 'error', time: 0, text: `its program ${program?.name ?? '(none)'} is not a .py` }); }
   }
 
@@ -209,6 +216,7 @@ export class Esp32Node {
         if (!e.out && this.drive.has(e.pin)) { this.drive.delete(e.pin); if (this.last.get(e.pin) !== null) { this.last.set(e.pin, null); this.out.push({ pin: e.pin, t: e.t, value: null }); } }
       } else if (e.kind === 'uart') this.uartInit(e);
       else if (e.kind === 'end') this.ended = true;
+      else if (e.kind === 'stop') this.stopped(e);
       else if (['pwm', 'spi-init', 'spi', 'i2c-init', 'i2c'].includes(e.kind)) this.buses.took(e);
       else if (e.kind === 'tx') this.transmit(e);
       else if (e.kind === 'console') for (const byte of e.bytes) this.received.push({ t: e.t, byte });
@@ -225,7 +233,8 @@ export class Esp32Node {
     this.pending.push(...this.buses.due(t));
     const inputs = this.pending.splice(0);
     for (const u of this.uarts.values()) { u.decoder.flush(t); for (const r of u.decoder.take()) { if (r.error) this.log.push({ kind: 'warning', time: r.t, text: `UART(${u.id}) RX: a ${r.error} error at ${u.baud} baud` }); else inputs.push({ uart: u.id, t: r.t + (1 + Number(u.frame[0]) + (u.frame[1] === 'N' ? 0 : 1)) * 1e12 / u.baud, byte: r.byte }); } }
-    const cmd = { inputs, from: this.now, ...(this.started ? {} : { program: this.program, name: this.name, files: this.files }) };
+    const cmd = { inputs, from: this.now, ...(this.started ? {} : { program: this.program, name: this.name, files: this.files, breaks: this.breaks }), ...(this.debugIn ? { debug: this.debugIn } : {}) };
+    this.debugIn = null;
     this.started = true;
     return cmd;
   }
@@ -238,7 +247,7 @@ export class Esp32Node {
     // (its engine already past t, waiting for a later time (a sleep, a bus step), or its program ended and nothing
     // came: nothing to ask it, its inputs kept for the next command, which applies them at their times; the same run,
     // without a round trip a window)
-    if (cmd && !cmd.program && (this.engineAt >= t || (this.ended && !cmd.inputs.length))) { this.pending.unshift(...cmd.inputs); return this.async ? Promise.resolve(this.reached(t, null)) : this.reached(t, null); }
+    if (cmd && !cmd.program && !cmd.debug && (this.engineAt >= t || (this.ended && !cmd.inputs.length))) { this.pending.unshift(...cmd.inputs); return this.async ? Promise.resolve(this.reached(t, null)) : this.reached(t, null); }
     if (this.async) return cmd ? this.link.command(t, cmd).then(r => this.reached(t, r), e => this.failed(t, e)) : Promise.resolve(this.reached(t, null));
     if (cmd) { let r; try { r = this.link.command(t, cmd); } catch (e) { return this.failed(t, e); } return this.reached(t, r); }
     return this.reached(t, null);
@@ -259,6 +268,40 @@ export class Esp32Node {
   }
 
   messages() { return this.log.slice(this.logN, (this.logN = this.log.length)); }
+
+  // its program stopped (#6619): at a breakpoint, a step's end, Pause; its frames ('name:line', the innermost first) and
+  // its globals ('name=repr')
+  stopped(e) {
+    const top = this.name.replace(/\.py$/i, '');
+    const stack = e.stack ? e.stack.split('\x1e').map(f => { const i = f.lastIndexOf(':'), name = f.slice(0, i); return { routine: name === '<module>' ? top : name, file: this.path, line: Number(f.slice(i + 1)), pc: 0 }; }) : [];
+    const vars = e.globals ? e.globals.split('\x1e').map(g => { const i = g.indexOf('='); return { name: g.slice(0, i), value: g.slice(i + 1) }; }) : [];
+    this.halted = true;
+    this.hit = { pc: 0, t: e.t, file: this.path, line: stack[0]?.line ?? null };
+    this.stopState = { stack, memory: [], vars };
+  }
+
+  /** The stop since the last call ({ pc, t, file, line }), or null: the scheduler's (core/system-sim.js). */
+  takeBreak() { const h = this.hit; this.hit = null; return h; }
+
+  /** Run on after a stop (#6619): `mode` 'continue', 'into', 'over', 'out', 'cursor' (to its program's `line`), `step`
+   *  true 'into'; its engine told with its next command. */
+  resume({ mode = 'continue', step = false, line = null } = {}) {
+    if (!this.halted) return null;
+    this.halted = false;
+    this.stopState = null;
+    this.debugIn = { mode: step ? 'into' : mode, line: line == null ? null : Number(line) };
+    return null;
+  }
+
+  /** Pause (#6619): its program stopped before its next line. */
+  pause() { if (!this.halted) this.debugIn = { pause: true }; }
+
+  /** Whether it can be debugged (a MicroPython program), whether it is now (its breakpoints, a step: narrow windows). */
+  debuggable() { return !this.finished && /\.py$/i.test(this.path); }
+  debugging() { return this.breaks.length > 0 || !!this.debugIn || this.halted; }
+
+  /** Where it stopped, for the debugger's panels: its call stack and its globals (`vars`), no memory. */
+  debugState() { return this.stopState ?? { stack: [], memory: [], vars: [] }; }
 
   /** Its Worker ended (the run over). */
   dispose() { this.worker.terminate?.(); }

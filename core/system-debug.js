@@ -71,15 +71,13 @@ export class ProgramDebug {
    *  such line. */
   resume({ mode = 'continue', step = false, file = null, line = null } = {}, pc = null) {
     const kind = step ? 'into' : mode;
+    // (a line with no instruction to run to: refused, still stopped where it was)
+    const f = file ?? this.file, to = kind === 'cursor' ? nodeBreaks({ lines: this.lines }, [{ file: f, line }])[0] : null;
+    if (kind === 'cursor' && !to) return { error: `${f ?? 'its program'}: no instruction at line ${line} or after it` };
     this.halted = false;
     this.skip = true;
     if (kind === 'continue') { this.mode = null; return null; }
-    if (kind === 'cursor') {
-      const f = file ?? this.file, to = nodeBreaks({ lines: this.lines }, [{ file: f, line }])[0];
-      if (!to) { this.mode = null; return { error: `${f ?? 'its program'}: no instruction at line ${line} or after it` }; }
-      this.mode = { kind, to: to.addr };
-      return null;
-    }
+    if (kind === 'cursor') { this.mode = { kind, to: to.addr }; return null; }
     if (!['into', 'over', 'out'].includes(kind)) throw new Error(`no step '${kind}'`);
     this.mode = { kind, depth: this.frames.length, ran: false, pc, at: pc == null ? null : this.lineAt(pc) };
     return null;

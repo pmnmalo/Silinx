@@ -50,7 +50,7 @@ export const CONSOLE_PT_PATTERNS = [
   [/^(\S+) stopped at (\S+), at (.+?)\.$/, '$1 parado em $2, aos $3.'],
   [/^Breakpoint: (.+)$/, (m, e) => `Ponto de paragem: ${t(e)}`],
   // (the debugger's panels and lines, #6609: web/js/system-sim-view.js)
-  [/^Call stack of (\S+)$/, 'Pilha de chamadas de $1'], [/^Memory of (\S+)$/, 'Memória de $1'],
+  [/^Call stack of (\S+)$/, 'Pilha de chamadas de $1'], [/^Memory of (\S+)$/, 'Memória de $1'], [/^Variables of (\S+)$/, 'Variáveis de $1'],
   [/^Call stack: (.+)\.$/, 'Pilha de chamadas: $1.'],
   [/^Run to Cursor: (\S+) is not open in an editor$/, 'Correr até ao Cursor: $1 não está aberto num editor'],
   [/^Run to Cursor: its program has no source$/, 'Correr até ao Cursor: o seu programa não tem fonte'],

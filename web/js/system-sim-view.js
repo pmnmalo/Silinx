@@ -159,9 +159,12 @@ export function mountSystemSim(host, opts) {
     dbg.replaceChildren(
       h('section', { class: 'sys-reg sys-stack', 'data-node': d.node }, h('div', { class: 'sys-reg-cap' }, `Call stack of ${d.node}`),
         ...d.stack.map(f => h('div', { class: 'sys-frame', 'data-no-i18n': true }, h('b', {}, f.routine ?? `0x${f.pc.toString(16)}`), f.file ? ` ${f.file}:${f.line}` : ''))),
-      h('section', { class: 'sys-reg sys-mem', 'data-node': d.node }, h('div', { class: 'sys-reg-cap' }, `Memory of ${d.node}`),
-        ...(d.memory ?? []).map(r => h('div', { class: 'sys-mem-row', 'data-no-i18n': true, 'data-addr': r.addr },
-          h('b', {}, `0x${r.addr.toString(16).toUpperCase().padStart(4, '0')}`), ` ${r.bytes.map(hex2).join(' ')}`, r.labels.length ? h('span', { class: 'sys-mem-labels' }, ` ${r.labels.map(l => `${l.name}+${l.at}`).join(' ')}`) : ''))));
+      // (a MicroPython program's: its globals, as Python prints them, #6619; a processor's: its memory)
+      d.vars ? h('section', { class: 'sys-reg sys-vars', 'data-node': d.node }, h('div', { class: 'sys-reg-cap' }, `Variables of ${d.node}`),
+        ...d.vars.map(v => h('div', { class: 'sys-var', 'data-no-i18n': true, 'data-var': v.name }, h('b', {}, v.name), ` = ${v.value}`)))
+        : h('section', { class: 'sys-reg sys-mem', 'data-node': d.node }, h('div', { class: 'sys-reg-cap' }, `Memory of ${d.node}`),
+          ...(d.memory ?? []).map(r => h('div', { class: 'sys-mem-row', 'data-no-i18n': true, 'data-addr': r.addr },
+            h('b', {}, `0x${r.addr.toString(16).toUpperCase().padStart(4, '0')}`), ` ${r.bytes.map(hex2).join(' ')}`, r.labels.length ? h('span', { class: 'sys-mem-labels' }, ` ${r.labels.map(l => `${l.name}+${l.at}`).join(' ')}`) : ''))));
   }
   // each processor's registers as the run stopped, a register's value in hexadecimal (#6558)
   function showRegisters(rep) {

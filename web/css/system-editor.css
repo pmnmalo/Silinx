@@ -113,6 +113,6 @@
 .sys-reg-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 2px 8px; font: 12px ui-monospace, SFMono-Regular, Menlo, monospace; }
 .sys-reg-v b { font-weight: 600; }
 /* the stopped processor's call stack and memory (#6609) */
-.sys-frame, .sys-mem-row { font: 12px ui-monospace, SFMono-Regular, Menlo, monospace; white-space: pre; }
-.sys-mem { max-height: 220px; overflow: auto; }
+.sys-frame, .sys-mem-row, .sys-var { font: 12px ui-monospace, SFMono-Regular, Menlo, monospace; white-space: pre; }
+.sys-mem, .sys-vars { max-height: 220px; overflow: auto; }
 .sys-mem-labels { opacity: 0.7; }
