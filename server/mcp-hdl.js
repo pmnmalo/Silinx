@@ -156,7 +156,8 @@ export async function runBounded(sim, until, { timeoutS, signal, steps: maxSteps
     const n = Math.min(SIM_CHUNK, maxSteps - steps);
     st = sim.run(until, { maxSteps: n });
     if (sim.timedOut) return { st, limit: 'time' };
-    if (st.finished || st.now >= until) return { st, limit: null };
+    // (a debugger's stop, #6650; a run to no end with nothing left to run: Pause's)
+    if (st.finished || st.stopped || st.now >= until || !st.pending) return { st, limit: null };
     steps += n;
     if (steps >= maxSteps) return { st, limit: 'steps' };
     if (Date.now() >= deadline) return { st, limit: 'time' };
@@ -206,8 +207,8 @@ export const HDL_TOOLS = [
     inputSchema: { type: 'object', properties: {
       project: PROJECT, top: STR('The simulation top (default: the project\'s test bench); a System (its bench, bench/bench.circ.json, a System project\'s default; #a,b: nodes a, b alone): its links\' bytes, build/<name>.vcd.'),
       type: { type: 'object', description: 'A System\'s terminals: { terminal: text }.' },
-      pause: { type: 'boolean', description: 'A System\'s (Simulate, or Emulate with controls): its processor paused where it runs at the run\'s end (Pause), its call stack and memory said.' },
-      debug: { type: 'array', items: { type: 'string' }, description: 'A System\'s: the steps after each stop, in order: into, over, out, continue, cursor:N, N a line (Step Into, Step Over, Step Out, Continue, Run to Cursor).' },
+      pause: { type: 'boolean', description: 'Pause at the run\'s end: a System\'s processor where it runs (its call stack, memory); a test bench at its next statement (its variables, calls). A test bench stops at its project\'s breakpoints too (set_process_properties simulation).' },
+      debug: { type: 'array', items: { type: 'string' }, description: 'The steps after each stop, in order: into, over, out, continue, cursor:N, N a line (Step Into, Step Over, Step Out, Continue, Run to Cursor); a test bench\'s cursor:FILE:N too.' },
       controls: { type: 'array', items: { type: 'object' }, description: 'Emulate Bench: [{ node, control (btn0, S1, U1 °C, R6 0-1, D2 0|1|z), on | value, at_ns }]: the boards shown' },
       time_ns: { type: 'number', description: 'How long to simulate, in ns (default 1000; at most 1e9).' },
       signals: { type: 'array', items: { type: 'string' }, description: 'The signals to return (names of the top, or paths through instances: uut/count).' },
@@ -231,7 +232,6 @@ export const HDL_TOOLS = [
       if (sysFile) return (await import('./mcp-system-sim.js')).simulateSystem(name, sysFile, { ms: timeGiven != null ? timeGiven / 1e6 : undefined, type, controls, pause, debug });
       const timeNs = timeGiven ?? 1000;
       if (type) throw toolError('type: a System\'s terminals (top: its bench)');
-      if (pause || debug) throw toolError('pause, debug: a System\'s processor\'s (top: its bench)');
       if (!(timeNs > 0) || timeNs > 1e9) throw toolError('time_ns: from 0 to 1e9 ns');
       if (!Number.isInteger(maxChanges) || maxChanges < 1 || maxChanges > SIM_LIMITS.maxChanges) throw toolError(`max_changes: from 1 to ${SIM_LIMITS.maxChanges}`);
       if (!Number.isInteger(timeoutS) || timeoutS < 1 || timeoutS > SIM_LIMITS.maxTimeoutS) throw toolError(`timeout_s: from 1 to ${SIM_LIMITS.maxTimeoutS} s`);
@@ -283,7 +283,12 @@ export const HDL_TOOLS = [
       const waveTail = vcd ? null : sig => (shown.has(sig) ? maxChanges : 1);
       const sim = new Simulator(design, { files: await dataFiles(name, simSrcs), waveTail, onLog: e => { if (log.length < 500) log.push({ timeNs: e.time / 1000, kind: e.kind, text: e.text, ...(e.file ? { file: e.file, line: e.line || 0 } : {}) }); } });   // (its file and line: the Errors tab's, #4746)
       if (forces) for (const line of applyForces(sim, design, forces)) head.push(line);
-      const { st, limit } = await runBounded(sim, timeNs * 1000, { timeoutS, signal });
+      // (the project's breakpoints on its HDL lines, Pause and the steps, #6650: server/mcp-hdl-debug.js)
+      const { simulateSettingsOf } = await import('../core/system-alone.js');
+      const { debugHdlRun } = await import('./mcp-hdl-debug.js');
+      const process = model === 'behavioral' ? 'Simulate Behavioral Model' : `Simulate ${SIM_MODELS[model]} Model`;
+      const breakpoints = simulateSettingsOf(await P.readProject(name), { nodes: [] }).breakpoints;
+      const { st, limit, stops, said } = await debugHdlRun(sim, timeNs * 1000, (s, until) => runBounded(s, until, { timeoutS, signal }), { breakpoints, pause, debug, name: process });
       const fmt = (s, v) => (s.t?.w === 1 ? V.toBin(v) : `${V.toBin(v).length <= 16 ? `"${V.toBin(v)}"` : `x"${V.format(v, 'hex')}"`}`);
       const sigs = {};
       for (const n of wanted) {
@@ -293,7 +298,7 @@ export const HDL_TOOLS = [
         sigs[n] = { width: s.t?.w ?? null, final: changes.length ? changes.at(-1)[1] : null, changes: changes.slice(-Math.max(1, maxChanges)), totalChanges: (w?.dropped || 0) + changes.length };
       }
       const failed = st.finished === 'error' || log.some(l => l.kind === 'error' || l.kind === 'failure');
-      const stopped = `Simulation of <${mod}> stopped at ${st.now / 1000} ns${st.finished ? ` (${st.finished})` : ''}.`;
+      const stopped = `Simulation of <${mod}> stopped at ${st.now / 1000} ns${st.finished ? ` (${st.finished})` : sim.stopped ? ` (${sim.stopped.file}:${sim.stopped.line})` : ''}.`;
       const limitLine = limit === 'time' ? `WARNING: the simulation stopped at its time limit (${timeoutS} s), before ${timeNs} ns: a shorter time_ns, or a longer timeout_s (at most ${SIM_LIMITS.maxTimeoutS}).`
         : limit === 'steps' ? `WARNING: the simulation stopped at its limit of ${nth(SIM_LIMITS.steps)} time steps, before ${timeNs} ns: a shorter time_ns.` : null;
       // its waves as a VCD file, into the exchange folder (Export VCD: the user picks the file)
@@ -307,15 +312,15 @@ export const HDL_TOOLS = [
       }
       const logText = l => `[${l.timeNs.toFixed(3)} ns] ${l.kind === 'print' ? '' : `${l.kind.toUpperCase()}: `}${l.text}`;
       // (its messages, #4749: the interface's simulation's, its process's title; the design's with their file and line)
-      const process = model === 'behavioral' ? 'Simulate Behavioral Model' : `Simulate ${SIM_MODELS[model]} Model`;
       const simMessage = (text, severity, location = null) => messageData(makeMessage({ text, severity, source: 'sim', process, location }));
       const messages = [...head.map(t => simMessage(t, /^WARNING\b/.test(t) ? 'warning' : 'info')), ...diags.filter(d => d.severity !== 'error').map(d => diagMessage(d, { source: 'sim', process })),
         ...log.map(l => simMessage(logText(l), SIM_SEVERITY[l.kind] ?? 'text', l.file ? { file: l.file, line: l.line } : null)),
-        simMessage(stopped, failed ? 'error' : 'info'), ...(limitLine ? [simMessage(limitLine, 'warning')] : [])];
-      const text = [...head, ...diags.filter(d => d.severity !== 'error').map(diagLine), ...log.map(logText), stopped, ...(limitLine ? [limitLine] : []),
+        ...said.map(t => simMessage(t, /^WARNING\b/.test(t) ? 'warning' : 'info')),
+        simMessage(stopped, failed ? 'error' : 'info', sim.stopped ? { file: sim.stopped.file, line: sim.stopped.line } : null), ...(limitLine ? [simMessage(limitLine, 'warning')] : [])];
+      const text = [...head, ...diags.filter(d => d.severity !== 'error').map(diagLine), ...log.map(logText), ...said, stopped, ...(limitLine ? [limitLine] : []),
         ...Object.entries(sigs).map(([n, s]) => `${n} = ${s.final ?? '(no value)'}${s.totalChanges > 1 ? ` (${s.totalChanges} changes)` : ''}`), ...(vcdPath ? [`Waves written: ${vcdPath}.`] : [])].join('\n');
       // (the lines the design prints, report / $display: the project's own text, #3528)
-      return { untrusted: log.length ? 'the design\'s messages (report, $display, assertions)' : undefined, text: clip(text), data: { project: name, top: mod, model, started: true, stoppedAtNs: st.now / 1000, finished: st.finished || null, limit: limit ? { kind: limit, ...(limit === 'time' ? { seconds: timeoutS } : { steps: SIM_LIMITS.steps }) } : null, failed, log, signals: sigs, warnings: diags.filter(d => d.severity !== 'error').map(diagJson), notes: head, messages, ...(vcdPath ? { vcd: vcdPath } : {}) }, isError: false };
+      return { untrusted: log.length ? 'the design\'s messages (report, $display, assertions)' : undefined, text: clip(text), data: { project: name, top: mod, model, started: true, stoppedAtNs: st.now / 1000, finished: st.finished || null, limit: limit ? { kind: limit, ...(limit === 'time' ? { seconds: timeoutS } : { steps: SIM_LIMITS.steps }) } : null, failed, log, signals: sigs, warnings: diags.filter(d => d.severity !== 'error').map(diagJson), notes: head, messages, ...(sim.stopped ? { stopped: stops.at(-1) } : {}), ...(stops.length > 1 ? { stops } : {}), ...(vcdPath ? { vcd: vcdPath } : {}) }, isError: false };
     },
   },
 ];

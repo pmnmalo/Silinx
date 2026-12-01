@@ -325,7 +325,7 @@ function elabProcess(E, it) {
   const label = it.label || (it.initial ? `initial_${it.loc?.line}` : `${E.lang === 'vhdl' ? 'process' : 'always'}_${it.loc?.line}`);
   const proc = addProc(E, {
     name: E.prefix + label, kind: 'process', mode, body, triggers, lang: E.lang, loc: it.loc, file: E.file,
-    frameInit: fb.makeInit(), item: it, sens: it.sens,
+    frameInit: fb.makeInit(), varNames: fb.names, varTypes: fb.types, item: it, sens: it.sens,
   });
   // (not enumerable: the expression walkers do not go from a reference into the whole process)
   Object.defineProperty(PE.procRef, 'proc', { value: proc, enumerable: false });

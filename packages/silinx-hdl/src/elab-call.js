@@ -383,7 +383,7 @@ function bindSubprogram(entry, args, key, sigActuals, consts) {
   const sc = new Scope(DE.sc);
   // inTask: a Verilog task or a VHDL procedure, which may assign the signals it sees (a function should not)
   const FE = { ...DE, sc, fb, inProcess: true, inFunction: true, inTask: decl.kind === 'task' || !decl.returnType };
-  const fn = { name: decl.name, params: [], body: null, retSlot: null, retT: null, impure: false, level: fb.level, loc: decl.loc };
+  const fn = { name: decl.name, params: [], body: null, retSlot: null, retT: null, impure: false, level: fb.level, loc: decl.loc, file: DE.file };
   // a Verilog task or function that is not automatic: its variables are static (the simulator keeps
   // them from one call to the next; one set per declaration, so per instance of its module)
   if (DE.lang === 'verilog' && !decl.automatic) fn.static = entry.static ??= Symbol(decl.name);
@@ -402,7 +402,7 @@ function bindSubprogram(entry, args, key, sigActuals, consts) {
         t = { ...args[k].t };
         delete t.unconstrained;
       }
-      const i = fb.alloc(t, defaultValue(t, DE.lang));
+      const i = fb.alloc(t, defaultValue(t, DE.lang), p.name);
       if (consts?.has(k)) sc.def(p.name, { kind: 'const', val: fitVal(consts.get(k), t), t });
       else sc.def(p.name, { kind: 'loc', i, t, lvl: fb.level });
       fn.params.push({ i, t, dir: p.dir, name: p.name });
@@ -420,7 +420,7 @@ function bindSubprogram(entry, args, key, sigActuals, consts) {
       fn.retT = rt;
       if (!retOpen) FE.retT = rt;   // (aggregates in return statements)
       if (decl.retVar) {
-        fn.retSlot = fb.alloc(rt, defaultValue(rt, DE.lang));
+        fn.retSlot = fb.alloc(rt, defaultValue(rt, DE.lang), decl.retVar);
         sc.def(decl.retVar, { kind: 'loc', i: fn.retSlot, t: rt, lvl: fb.level });
       }
     }
@@ -439,6 +439,7 @@ function bindSubprogram(entry, args, key, sigActuals, consts) {
     callDepth--;
   }
   fn.frameInit = fb.makeInit();
+  fn.varNames = fb.names; fn.varTypes = fb.types;   // (its variables, a debugger's stop's, #6650)
   const rw = collectRW(fn.body);
   // outer: the lowest level of an enclosing frame whose variables it (or a subprogram it calls) uses
   walk(fn.body, x => {

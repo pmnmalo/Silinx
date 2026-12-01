@@ -62,7 +62,7 @@ Exercise document: an exercise's tests run on the project or on submissions, its
 `check_syntax` (the errors and warnings of *Check Syntax*, the design checks included; their lint warnings left out as with
 *Edit ▸ Design Checks* off),
 `check_drawing` on a System project's bench (its System described and checked as Check Bench checks it, its build plan and connected boards; `check_system` its deprecated name, #6590) (its boards, their interfaces and cables edited by `edit_circuit` on the bench, `edit_system` gone since #6590; a processor board's bench made by `run_process` `add_bench`: [Systems](systems.md)), `simulate` (the test bench: its messages and its signals' changes; against the post-synthesis, post-translate, post-map or
-post-place & route model too, with its timing; signals forced, a value or a clock, as SSim's Force; its waves as a VCD file), `hls`
+post-place & route model too, with its timing; signals forced, a value or a clock, as SSim's Force; its waves as a VCD file; stopped at the project's breakpoints on its VHDL and Verilog lines, set by `set_process_properties` `simulation.breakpoints`, or by `pause` at the run's end, then stepped by `debug`: into, over, out, continue, cursor:N, each stop with its process, time, delta, variables and calls, #6650), `hls`
 (by `action`: `simulation`, `cosimulation`, `synthesis_report` and `generated`: a C / C++ source of Silinx HLS: its main() run, its C/RTL co-simulation, its report, the HDL
 and the ASM chart made from it), `run_process` (synthesize,
 implement, bitstream, timing, power, pins, the simulation models: the Silinx toolchain, or ISE when it is configured; a project the

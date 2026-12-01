@@ -127,6 +127,10 @@ export class Simulator {
     this.rngState = 0x12345678;
     this.writeBuf = '';
     this.started = false;
+    this.delta = 0;        // (the delta of the time step, a debugger's stop's, #6650)
+    this.stopped = null;   // (where a debugger stopped the run: sim-debug.js's where(), its process `rt`)
+    this.curRt = null;
+    if (this.dbg) { this.dbg.mode = null; this.dbg.update(); }   // (a restart: its breakpoints kept, no step going on)
     this.stats = { deltas: 0, events: 0, procRuns: 0 };
     this.statics = new Map();   // the variables of the static Verilog tasks and functions (interp.js calleeFrame)
     for (const s of this.design.signals) {
@@ -429,6 +433,7 @@ export class Simulator {
   resume(rt, val) {
     if (rt.done) return;
     this.curProc = rt.p;
+    this.curRt = rt;
     this.stats.procRuns++;
     if (rt.native) {
       try { rt.native(this); } catch (e) { this.processError(rt, e); return; }
@@ -447,6 +452,10 @@ export class Simulator {
       }
       if (r.done) { rt.done = true; if (rt.fork) this.threadDone(rt, r.value); return; }
       const req = r.value;
+      // (a debugger's stop, #6650: the run ends here, the process goes on from its statement when it is resumed; its
+      // debugger, sim.dbg, sim-debug.js's simDebugger(sim), loaded by those who debug, not at the app's start-up)
+      if (req.stop) { this.stopped = { ...req.stop, rt }; return; }
+      this.dbg?.yielded(rt);
       if (req.delay !== undefined) {
         // VHDL `wait for 0 ns` resumes after the pending signal updates (next delta);
         // Verilog `#0` stays in the current one
@@ -534,15 +543,19 @@ export class Simulator {
       while (this.active.length) {
         const q = this.active;
         this.active = [];
-        for (const { rt, val } of q) {
-          this.resume(rt, val);
+        for (let i = 0; i < q.length; i++) {
+          const { rt } = q[i];
+          this.resume(rt, q[i].val);
           if (this.finished) return;     // $finish / error / failure: nothing else runs
+          // (a debugger's stop: the rest of the delta kept, its process first, run when the run goes on, #6650)
+          if (this.stopped) { this.active = [{ rt, val: undefined }, ...q.slice(i + 1), ...this.active]; return; }
         }
       }
       if (!this.nbaQ.length && !this.nextDelta.length) { this.settled = this.stamp; break; }
       const q = this.nbaQ;
       this.nbaQ = [];
       this.stamp++;
+      this.delta++;
       this.stats.deltas++;
       for (const { wr, val, drv } of q) this.write(wr, val, drv);
       if (this.nextDelta.length) { this.active.push(...this.nextDelta); this.nextDelta = []; }
@@ -564,6 +577,7 @@ export class Simulator {
 
   // Run until absolute time `until` (ps) or $finish. Returns a status object.
   run(until = Infinity, { maxSteps = Infinity } = {}) {
+    this.stopped = null;   // (a run after a debugger's stop goes on from it: its debugger's step, if one was asked, #6650)
     this.start();
     let steps = 0, brokeEarly = false;
     try {
@@ -575,20 +589,21 @@ export class Simulator {
       this.emit({ kind: 'error', text: e.message, file: e.file, line: e.loc?.line });
       this.finish('error');
     }
-    if (!this.finished && !brokeEarly && until !== Infinity && until > this.now) this.now = until;
+    if (!this.finished && !this.stopped && !brokeEarly && until !== Infinity && until > this.now) this.now = until;
     if (this.writeBuf) this.print('');
-    return { now: this.now, finished: this.finished, pending: this.heap.size > 0, stats: this.stats };
+    return { now: this.now, finished: this.finished, pending: this.heap.size > 0 || !!this.stopped, stats: this.stats, ...(this.stopped ? { stopped: this.stopped } : {}) };
   }
 
   runLoop(until, maxSteps, onBreak) {
     let steps = 0;
     if (this.active.length || this.nbaQ.length || this.nextDelta.length) this.deltaLoop();
-    while (!this.finished) {
+    while (!this.finished && !this.stopped) {
       const top = this.heap.peek();
       if (!top || top.t > until) break;
       if (++steps > maxSteps) { onBreak(); break; }
       this.now = top.t;
       this.stamp++;
+      this.delta = 0;
       while (this.heap.size && this.heap.peek().t === this.now) {
         const { item } = this.heap.pop();
         if (item.cancelled) continue;

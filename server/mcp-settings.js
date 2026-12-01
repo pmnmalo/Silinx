@@ -45,7 +45,9 @@ async function changeProfileOf(name, pj, to) {
 // every node); Simulate Bench's nodes, run time and stimulus file; in its silinx.json, as their dialogs write them
 async function systemProperties(name, pj, { nodes, simulation }, others) {
   const what = nodes !== undefined ? 'emulate_nodes' : 'simulation';
-  if (!isSystemProject(pj)) throw toolError(`${what}: the project '${name}' is not a System project`);
+  // (another project's Simulate: its breakpoints alone, on its VHDL and Verilog lines, #6650)
+  if (!isSystemProject(pj) && nodes === undefined && simulation && typeof simulation === 'object' && Object.keys(simulation).length && Object.keys(simulation).every(k => k === 'breakpoints')) return hdlBreakpoints(name, pj, simulation.breakpoints, others);
+  if (!isSystemProject(pj)) throw toolError(`${what}: the project '${name}' is not a System project${what === 'simulation' ? ' (another project\'s: { breakpoints } alone)' : ''}`);
   if (Object.values(others).some(v => v !== undefined)) throw toolError(`${what}: a System's, given alone (its FPGA nodes' properties are not the project's)`);
   const files = await P.fileTree(name), f = systemFileOf(files);
   const r = f ? readSystem(await P.readFile(name, f), { path: f, project: name }) : { error: 'no System document (.sys.json)' };
@@ -70,6 +72,17 @@ async function systemProperties(name, pj, { nodes, simulation }, others) {
   if (simulation !== undefined) said.push(`Simulate Bench runs ${sim.nodes ? sim.nodes.join(', ') : 'every node'} for ${sim.ms} ms${sim.stimulus ? `, its stimulus ${sim.stimulus}` : ''}${sim.breakpoints.length ? `, its breakpoints ${sim.breakpoints.map(b => `${b.file}:${b.line}`).join(', ')}` : ''}`);
   return { text: `${name}: ${said.join('; ')}.`, data: { project: name, ...(nodes !== undefined ? { emulateNodes: on ?? runnableNodes(r.system), emulateModels: mods } : {}),
     ...(simulation !== undefined ? { simulation: { nodes: sim.nodes ?? runnableNodes(r.system), ms: sim.ms, stimulus: sim.stimulus, ...(sim.breakpoints.length ? { breakpoints: sim.breakpoints } : {}) } } : {}) } };
+}
+
+// a project's breakpoints on its HDL lines (#6650: Simulate stops there, as the editor's margin sets them), in its
+// Simulation Properties as a System's processors' are
+async function hdlBreakpoints(name, pj, breakpoints, others) {
+  if (Object.values(others).some(v => v !== undefined)) throw toolError('simulation: given alone');
+  const next = withSimulateSettings(pj, { nodes: [] }, { breakpoints }, await P.fileTree(name));
+  if (next.error) throw toolError(`simulation: ${next.error}`);
+  await P.updateProject(name, () => next);
+  const list = simulateSettingsOf(next, { nodes: [] }).breakpoints;
+  return { text: `${name}: Simulate ${list.length ? `stops at its breakpoints ${list.map(b => `${b.file}:${b.line}`).join(', ')}` : 'has no breakpoints'}.`, data: { project: name, simulation: { breakpoints: list } } };
 }
 
 const devices = () => import('./devices.js');
@@ -293,7 +306,7 @@ export const SETTINGS_TOOLS = [
       s6_map: { type: 'string', enum: S6_MAPS, description: 'A Spartan-6\'s Map: nextpnr (the default) or silinx.' },
       xc7_seeds: { type: 'integer', enum: XC7_SEEDS, description: 'A 7-series\' Place & Route: 1 seed (the default) or the best of 3.' },
       emulate_nodes: { type: 'array', items: { type: 'string' }, description: 'The nodes Emulate Bench runs (id@model; []: all).' },
-      simulation: { type: 'object', description: 'Simulate Bench\'s { nodes, ms, stimulus, breakpoints: [{ file, line }] (an assembly program\'s) }.' },
+      simulation: { type: 'object', description: 'Simulate Bench\'s { nodes, ms, stimulus, breakpoints: [{ file, line }] (a processor\'s program\'s) }; another project\'s Simulate { breakpoints } (its VHDL and Verilog lines\').' },
     }, required: ['project'], additionalProperties: false },
     annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true },
     async run({ project: name, optimization, startup_clock: clock, s6_map: map, xc7_seeds: seeds, emulate_nodes: nodes, simulation }) {

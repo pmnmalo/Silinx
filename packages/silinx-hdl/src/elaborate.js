@@ -96,8 +96,9 @@ class ImportScope extends Scope {
 // level is the depth of the frame (a process's, or a subprogram's declared outside processes: 0),
 // parent the enclosing one.
 export class FrameBuilder {
-  constructor(parent = null) { this.inits = []; this.types = []; this.parent = parent; this.level = parent ? parent.level + 1 : 0; }
-  alloc(t, init) { this.inits.push(init); this.types.push(t); return this.inits.length - 1; }
+  constructor(parent = null) { this.inits = []; this.types = []; this.names = []; this.parent = parent; this.level = parent ? parent.level + 1 : 0; }
+  // (name: the variable's, a debugger's stop shows its value, #6650)
+  alloc(t, init, name = null) { this.inits.push(init); this.types.push(t); this.names.push(name); return this.inits.length - 1; }
   makeInit() {
     const inits = this.inits;
     return () => inits.map(v => (Array.isArray(v) ? v.slice() : v));
@@ -322,7 +323,7 @@ export function bindDecl(E, d) {
         } else init = fitAny(constOf(E, n, d.loc), t);
       }
       if (E.fb && (d.net === 'variable' || E.inProcess)) {
-        const i = E.fb.alloc(t, init);
+        const i = E.fb.alloc(t, init, d.name);
         E.sc.def(d.name, { kind: 'loc', i, t, lvl: E.fb.level });
         return;
       }
