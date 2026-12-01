@@ -2,13 +2,14 @@
 // A System project of before migrated onto its bench when it opens (#6477, the bench-only design #6431's phase 2,
 // core/bench-migrate.js): its version kept first ('before-migrate'), its bench written, its System document removed. A
 // project not trusted (imported, cloned: the user's to open as it is) or one its migration refuses (a board with no bench
-// part) stays on its System document. The project's opening (GET /projects/:p) and the MCP's tools run it.
+// part) stays on its System document. A Board project's bench of before, shield/shield.circ.json, is renamed
+// bench/bench.circ.json the same way (#6788). The project's opening (GET /projects/:p) and the MCP's tools run it.
 import { isSystemProject } from '../core/project-kind.js';
-import { isSystemFile } from '../core/system-doc.js';
+import { isSystemFile, OLD_BENCH_PATH } from '../core/system-doc.js';
 import fsp from 'node:fs/promises';
 import path from 'node:path';
 
-const READ = /\.(sys\.json|circ\.json|ucf|xdc|pcf|lpf|cst|qsf|ccf)$/i;
+const READ = /\.(sys\.json|circ\.json|stim\.json|ucf|xdc|pcf|lpf|cst|qsf|ccf)$/i;
 const running = new Map();
 
 /** The project `name` (P: server/projects.js) migrated onto its bench if it is a System project of before: { migrated:
@@ -22,7 +23,7 @@ async function migrate(P, name) {
   const pj = await P.readProject(name);
   if (!isSystemProject(pj) || pj.trusted === false) return null;
   const files = await P.fileTree(name);
-  if (!files.some(isSystemFile)) return null;
+  if (!files.some(isSystemFile) && !files.includes(OLD_BENCH_PATH)) return null;   // (a Board project's bench of before too, #6788)
   const texts = Object.fromEntries(await Promise.all(files.filter((f) => READ.test(f)).map(async (f) => [f, await P.readFile(name, f).catch(() => '')])));
   const { migrateToBench } = await import('../core/bench-migrate.js');
   const r = migrateToBench(files, texts);

@@ -371,14 +371,15 @@ function readBench(m, path, project) {
 }
 
 /** Whether `path` is a System's source: a System document, or a bench-only project's bench (#6433). */
-export const isSystemSource = (path) => isSystemFile(path) || path === BENCH_PATH || path === ASSEMBLY_PATH;
-// a processor board's Board project's assembly (core/processor-shield.js SHIELD_PATH, #5898): its bench (#6477)
-const ASSEMBLY_PATH = 'shield/shield.circ.json';
+export const isSystemSource = (path) => isSystemFile(path) || path === BENCH_PATH || path === OLD_BENCH_PATH;
+/** A processor board's Board project's bench of before (#5898, #6477): renamed bench/bench.circ.json when the project
+ *  opens (#6788, core/bench-migrate.js renameOldBench); read as its bench till then. */
+export const OLD_BENCH_PATH = 'shield/shield.circ.json';
 
 /** The System document's file of a project (`files` its paths): its `.sys.json`, else its bench (`bench/bench.circ.json`):
- *  a bench-only project's System is its bench's (#6431, #6433), a processor board's Board project's its assembly's
- *  (`shield/shield.circ.json`, #6477); null when it has neither. */
-export const systemFileOf = (files = []) => files.find(isSystemFile) ?? [BENCH_PATH, ASSEMBLY_PATH].find((p) => files.includes(p)) ?? null;
+ *  a bench-only project's System is its bench's (#6431, #6433), a processor board's Board project's the same (its bench
+ *  of before, `shield/shield.circ.json`, #6477, till it opens, #6788); null when it has neither. */
+export const systemFileOf = (files = []) => files.find(isSystemFile) ?? [BENCH_PATH, OLD_BENCH_PATH].find((p) => files.includes(p)) ?? null;
 
 /** A System's text as written to its file `path` (#6477): a System document's (writeSystem), or a bench-only project's
  *  bench's (`text` the bench's now; the System editor's save on it till it is retired): each node's settings written onto

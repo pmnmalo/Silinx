@@ -25,7 +25,7 @@ const FSM = JSON.stringify({ name: 'ctl', lang: 'vhdl', states: [{ id: 's0', nam
 
 test('#6157 related_view schematic: refused on a shield (a node that is no device) and on a microcontroller\'s drawing; an FPGA\'s as before', async () => {
   await ok('new_project_from_example', { name: 'uno', example: 'blinky-arduino' });
-  await fails('related_view', { project: 'uno', path: 'shield/shield.circ.json', view: 'schematic' }, 'shield/shield.circ.json: no hardware view on a node that is no device (a circuit, a shield: its drawing alone)');
+  await fails('related_view', { project: 'uno', path: 'bench/bench.circ.json', view: 'schematic' }, 'bench/bench.circ.json: no hardware view on a node that is no device (a circuit, a shield: its drawing alone)');
   await ok('write_file', { project: 'uno', path: 'uno/ctl.fsm.json', text: FSM });
   await fails('related_view', { project: 'uno', path: 'uno/ctl.fsm.json', view: 'schematic' }, 'uno/ctl.fsm.json: no hardware view on a microcontroller (its program is made from it)');
   await ok('new_project_from_example', { name: 'fpga', example: 'traffic-fpga' });
@@ -34,8 +34,8 @@ test('#6157 related_view schematic: refused on a shield (a node that is no devic
 
 test('#6160 a shield\'s circuit saved: no HDL file written (a node that is no device); convert_module finds no module of it', async () => {
   await ok('new_project_from_example', { name: 'uno2', example: 'blinky-arduino' });
-  const t = await call('read_file', { project: 'uno2', path: 'shield/shield.circ.json' });
-  const w = await ok('write_file', { project: 'uno2', path: 'shield/shield.circ.json', text: t.text.replace(/\n\[End of untrusted[\s\S]*$/, '') });
+  const t = await call('read_file', { project: 'uno2', path: 'bench/bench.circ.json' });
+  const w = await ok('write_file', { project: 'uno2', path: 'bench/bench.circ.json', text: t.text.replace(/\n\[End of untrusted[\s\S]*$/, '') });
   assert.ok(!/shield\.vhd/.test(w.text), w.text);
   assert.ok(!fs.existsSync(`${process.env.SILINX_WORKSPACE}/uno2/shield/shield.vhd`), 'no HDL file');
   await fails('convert_module', { project: 'uno2', module: 'shield', to: 'schematic' }, 'no module \'shield\' in the project\'s HDL files');

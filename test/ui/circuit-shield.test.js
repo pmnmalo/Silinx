@@ -13,11 +13,11 @@ after(async () => { await env?.teardown?.(); });
 const E = () => env;
 const ED = '.doc:not([hidden]) .circuit-editor';
 // (the shield the System of the Board project, #6477: the Uno's node settings on its part, as the example's)
-const CIRC = { format: 'silinx-circuit', version: 1, name: 'shield', lang: 'vhdl', system: 'blinky_arduino',
+const CIRC = { format: 'silinx-circuit', version: 1, name: 'bench', lang: 'vhdl', system: 'blinky_arduino',
   parts: [{ id: 'A1', type: 'arduino-uno', x: 0, y: 0, label: 'uno', firmware: 'uno/blinky.hex', lang: 'c', interfaces: [{ name: 'Serial', kind: 'uart', baud: 9600, frame: '8N1' }] }, { id: 'SH1', type: 'mfs', x: 0, y: 0 }], wires: [] };
 const problems = (page) => page.eval(() => [...document.querySelectorAll('#console-log .ln')].map((l) => l.textContent).filter((l) => /^(WARNING|ERROR|AVISO|ERRO)/.test(l)));
 async function open(page, name) {
-  await makeProject(env, { name, template: 'blinky-arduino', files: { 'shield/shield.circ.json': JSON.stringify(CIRC, null, 2) } });
+  await makeProject(env, { name, template: 'blinky-arduino', files: { 'bench/bench.circ.json': JSON.stringify(CIRC, null, 2) } });
   await page.setViewport(1440, 900);
   await page.openProject(name);
 }
@@ -26,7 +26,7 @@ const press = (page, at, i, type) => page.eval((a, k, t) => document.querySelect
 
 uiTest('#6321 Circuit editor: the Multi-function Shield on the Uno: the Parts panel\'s Shields, drawn, Check, a button held in Try it, its Part info; Portuguese', E, async (page) => {
   await open(page, 'ShieldEd');
-  await page.eval(() => window.SilinxApp.openFile('shield/shield.circ.json'));
+  await page.eval(() => window.SilinxApp.openFile('bench/bench.circ.json'));
   await page.waitFor((ed) => document.querySelector(`${ed} .circ-canvas [data-id=SH1]`), [ED], { what: 'the circuit editor' });
   await page.eval(() => window.Silinx.active.circuitEditor.fit());
   assert.deepEqual(await page.eval((ed) => { const b = document.querySelector(`${ed} .circ-lib-part[data-part="mfs"]`); return [b?.dataset.group, b?.textContent]; }, ED), ['Shields', 'Multi-function Shield']);
@@ -68,7 +68,7 @@ uiTest('#6321 Emulate Node: the Uno and its Multi-function Shield in the System 
   await page.treeRow('#procs', 'Emulate Node', { exact: true, dbl: true });
   // (the Silinx interface: the emulator on the Emulate page)
   await page.click('#task-switch .task-btn[data-task="emu"]');
-  const EMU = '.doc:not([hidden]) .sys-emu-circuit[data-node="shield"]';
+  const EMU = '.doc:not([hidden]) .sys-emu-circuit[data-node="bench"]';
   await page.waitFor((e) => document.querySelector(`${e} [data-id=SH1] .circ-sh-pcb`), [EMU], { what: 'the shield emulated', timeout: 60000 });
   await page.waitFor(() => document.querySelector('.doc:not([hidden]) .sysemu-run')?.textContent.includes('⏸'), [], { what: 'running', timeout: 60000 });
   await press(page, EMU, 0, 'pointerdown');

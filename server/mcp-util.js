@@ -264,11 +264,12 @@ export async function boardDevice(board, variant) {
 }
 
 /** The System file a tool's `file` names in the project `name`, the project migrated onto its bench first (#6477): the
- *  file itself, or, the System document its migration removed, the project's bench (its System's, as the document's was). */
+ *  file itself, or, the System document its migration removed (or a Board project's bench of before, renamed, #6788), the
+ *  project's bench (its System's, as the document's was). */
 export async function systemFileArg(name, file) {
   await readProject(name);
-  const { isSystemFile, systemFileOf } = await import('../core/system-doc.js');
-  if (!isSystemFile(file)) return file;
+  const { isSystemFile, systemFileOf, OLD_BENCH_PATH } = await import('../core/system-doc.js');
+  if (!isSystemFile(file) && file !== OLD_BENCH_PATH) return file;   // (a Board project's bench of before too, #6788)
   const tree = await P.fileTree(name);
   if (tree.includes(file) || !(await (await import('./bench-migrate.js')).migratedFrom(P, name)).includes(file)) return file;
   return systemFileOf(tree) ?? file;

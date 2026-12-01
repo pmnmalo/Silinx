@@ -29,16 +29,16 @@ async function open(page, name, template, first) {
 
 uiTest('#6314 a Board project with a shield: the Bench the top row, the board under it, its program under the board', E, async (page) => {
   await open(page, 'AsmUno', 'clock-arduino', 'Bench');
-  assert.deepEqual(await rows(page), ['AsmUno', '  Bench (shield.circ.json)', '    uno (Arduino Uno)', '      clock.ino', '      clock.hex']);
+  assert.deepEqual(await rows(page), ['AsmUno', '  Bench (bench.circ.json)', '    uno (Arduino Uno)', '      clock.ino', '      clock.hex']);
   const badges = await page.eval(() => [...document.querySelector('#hier .row.top-mod').querySelectorAll('.badge')].map(b => [b.textContent, b.title]));
   assert.deepEqual(badges, [['Circuit', 'Open']]);
   // (the board's double-click: its program, not the System)
   await page.treeRow('#hier', 'uno', { exact: true, dbl: true });
   await page.waitFor(() => [...document.querySelectorAll('.tab, .doc-tab')].some(t => /clock\.ino/.test(t.textContent)), [], { what: 'clock.ino open' });
   assert.ok(!(await tabs(page)).some(t => /\.sys\.json|System/.test(t)), (await tabs(page)).join(' | '));
-  // (the Bench's: the bench, the shield's circuit)
+  // (the Bench's: the bench, bench/bench.circ.json as a System's, #6788)
   await page.treeRow('#hier', 'Bench', { exact: true, dbl: true });
-  await page.waitFor(() => [...document.querySelectorAll('.tab, .doc-tab')].some(t => /shield\.circ\.json/.test(t.textContent)), [], { what: 'the bench open' });
+  await page.waitFor(() => [...document.querySelectorAll('.tab, .doc-tab')].some(t => /bench\.circ\.json/.test(t.textContent)), [], { what: 'the bench open' });
   assert.ok(!(await tabs(page)).some(t => /\.sys\.json|System/.test(t)), (await tabs(page)).join(' | '));
   assert.deepEqual(await problems(page), []);
 });
@@ -58,7 +58,7 @@ uiTest('#6314 in Portuguese: the Bench is Bancada, named again when the language
   try {
     await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
     await page.waitFor(() => [...document.querySelectorAll('#hier .row .lbl')].some(x => x.textContent.trim() === 'Bancada'), [], { what: 'Bancada' });
-    assert.deepEqual(await rows(page), ['AsmPt', '  Bancada (shield.circ.json)', '    uno (Arduino Uno)', '      clock.ino', '      clock.hex']);
+    assert.deepEqual(await rows(page), ['AsmPt', '  Bancada (bench.circ.json)', '    uno (Arduino Uno)', '      clock.ino', '      clock.hex']);
     assert.deepEqual(await page.eval(() => [...document.querySelector('#hier .row.top-mod').querySelectorAll('.badge')].map(b => b.textContent)), ['Circuito']);
   } finally {
     await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en'));

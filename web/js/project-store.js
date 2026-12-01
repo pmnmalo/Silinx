@@ -677,8 +677,9 @@ export function projectOps(getStore, examples = {}, { beforeMigrate = null } = {
     },
     project: async name => {
       let p = await loaded(name, { fresh: true });
-      // (a System project of before: onto its bench first, its version kept, #6477: as the server's, server/bench-migrate.js)
-      if (p && p.json?.trusted !== false && Object.keys(p.files).some((f) => /\.sys\.json$/i.test(f))) {
+      // (a System project of before: onto its bench first, its version kept, #6477: as the server's, server/bench-migrate.js;
+      // a Board project's bench of before renamed, #6788)
+      if (p && p.json?.trusted !== false && Object.keys(p.files).some((f) => /\.sys\.json$/i.test(f) || f === 'shield/shield.circ.json')) {
         const [{ isSystemProject }, { migrateToBench }] = await Promise.all([import('../../core/project-kind.js'), import('../../core/bench-migrate.js')]);
         const r = isSystemProject(p.json) ? migrateToBench(Object.keys(p.files), p.files) : null;
         if (r && !r.error) {

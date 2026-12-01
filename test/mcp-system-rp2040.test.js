@@ -108,14 +108,14 @@ const BUTTON_TO_GND = { format: 'silinx-circuit', version: 1, name: 'shield', sy
 test('#6072 regression: a Pico\'s input with its pull-up is a weak 1 in its shield\'s circuit: a button to GND pressed reads 0, no short', async () => {
   const p = 'pull6072';
   await ok('new_project_from_example', { name: p, example: 'blinky-pico' });
-  await ok('write_file', { project: p, path: 'shield/shield.circ.json', text: JSON.stringify(BUTTON_TO_GND) });
+  await ok('write_file', { project: p, path: 'bench/bench.circ.json', text: JSON.stringify(BUTTON_TO_GND) });
   await ok('write_file', { project: p, path: 'pico/main.py', text: 'from machine import Pin\nimport time\nb = Pin(14, Pin.IN, Pin.PULL_UP)\nled = Pin(0, Pin.OUT)\nwhile True:\n    led.value(1 - b.value())\n    time.sleep_ms(1)\n' });
   const run = async (controls) => {
-    const s = await ok('simulate', { project: p, top: 'shield/shield.circ.json', time_ns: 900e6, controls });
+    const s = await ok('simulate', { project: p, top: 'bench/bench.circ.json', time_ns: 900e6, controls });
     assert.deepEqual([s.data.warnings, s.data.errors], [[], []], 'a short circuit on the old code');
-    return s.data.boards.shield.leds.LD0;
+    return s.data.boards.bench.leds.LD0;
   };
   // (released: the pull-up's 1, LD0 off; pressed once MicroPython runs: GND's 0 wins, LD0 on)
   assert.equal(await run([]), 'off');
-  assert.equal(await run([{ node: 'shield', control: 'BTN0', on: true, at_ns: 700e6 }]), 'on');
+  assert.equal(await run([{ node: 'bench', control: 'BTN0', on: true, at_ns: 700e6 }]), 'on');
 });

@@ -40,14 +40,14 @@ const FSM = JSON.stringify({ name: 'ctl', lang: 'vhdl', states: [{ id: 's0', nam
   transitions: [{ from: 's0', to: 's1', cond: 'go' }, { from: 's1', to: 's0', cond: '' }], moore: { s1: { led: '1' } } });
 
 uiTest('#6157 #6158 an Arduino\'s Board project: its shield [Circuit] alone (Open), one row (its Bench\'s, #6314), its drawing\'s menu; its state diagram [FSM] [C]', E, async (page) => {
-  await open(page, { name: 'BadgesUno', template: 'blinky-arduino', files: { 'uno/ctl.fsm.json': FSM } }, 'Bench (shield.circ.json)');
-  assert.deepEqual(await badges(page, ['Bench (shield.circ.json)', 'ctl (ctl.fsm.json)']), {
-    'Bench (shield.circ.json)': [['Circuit', 'Open']], 'ctl (ctl.fsm.json)': [['FSM', 'Open'], ['C', 'Generated from the state diagram']] });
+  await open(page, { name: 'BadgesUno', template: 'blinky-arduino', files: { 'uno/ctl.fsm.json': FSM } }, 'Bench (bench.circ.json)');
+  assert.deepEqual(await badges(page, ['Bench (bench.circ.json)', 'ctl (ctl.fsm.json)']), {
+    'Bench (bench.circ.json)': [['Circuit', 'Open']], 'ctl (ctl.fsm.json)': [['FSM', 'Open'], ['C', 'Generated from the state diagram']] });
   assert.ok(!(await labels(page)).includes('shield.circ.json'), 'its drawing one row');
   // (no HDL file of the shield written when the project opens, nor said, #6160)
   await page.waitFor(() => document.querySelectorAll('#console-log .ln').length > 0, [], { what: 'the console' });
-  assert.ok(!(await page.eval(() => window.SilinxApp.S.fileTree)).includes('shield/shield.vhd'));
-  assert.ok(!fs.existsSync(path.join(env.server.workspace, 'BadgesUno', 'shield', 'shield.vhd')));
+  assert.ok(!(await page.eval(() => window.SilinxApp.S.fileTree)).includes('bench/bench.vhd'));
+  assert.ok(!fs.existsSync(path.join(env.server.workspace, 'BadgesUno', 'bench', 'bench.vhd')));
   assert.deepEqual(await page.eval(() => [...document.querySelectorAll('#console-log .ln')].map((l) => l.textContent).filter((l) => /shield.* generated from/.test(l))), []);
   const items = await menu(page, 'Bench');
   assert.ok(items.includes('Open') && !items.some((i) => /Top Module|RTL|Test Bench|Verify|Convert/.test(i)), items.join(' | '));
@@ -56,8 +56,8 @@ uiTest('#6157 #6158 an Arduino\'s Board project: its shield [Circuit] alone (Ope
 });
 
 uiTest('#6157 #6158 a Pico\'s Board project: its shield [Circuit] alone, one row', E, async (page) => {
-  await open(page, { name: 'BadgesPico', template: 'blinky-pico' }, 'Bench (shield.circ.json)');
-  assert.deepEqual(await badges(page, ['Bench (shield.circ.json)']), { 'Bench (shield.circ.json)': [['Circuit', 'Open']] });
+  await open(page, { name: 'BadgesPico', template: 'blinky-pico' }, 'Bench (bench.circ.json)');
+  assert.deepEqual(await badges(page, ['Bench (bench.circ.json)']), { 'Bench (bench.circ.json)': [['Circuit', 'Open']] });
   assert.ok(!(await labels(page)).includes('shield.circ.json'));
   assert.deepEqual(await problems(page), []);
 });

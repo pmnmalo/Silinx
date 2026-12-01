@@ -39,9 +39,9 @@ async function made(example) {
 // the ESP32 and its shield emulated to `ms`, [control, at ms, on (default true)] each: the LEDs lit, the LCD's rows; no
 // warning nor error
 async function emulate(p, ms, controls = []) {
-  const s = await ok('simulate', { project: p.name, top: p.sys, time_ns: ms * 1e6, controls: controls.map(([control, at, on = true]) => ({ node: 'shield', control, on, at_ns: at * 1e6 })) });
+  const s = await ok('simulate', { project: p.name, top: p.sys, time_ns: ms * 1e6, controls: controls.map(([control, at, on = true]) => ({ node: 'bench', control, on, at_ns: at * 1e6 })) });
   assert.deepEqual([s.data.warnings, s.data.errors], [[], []], s.text);
-  const b = s.data.boards.shield;
+  const b = s.data.boards.bench;
   return [Object.entries(b.leds).filter(([, v]) => v === 'on').map(([k]) => k), b.lcds.LCD1.lines];
 }
 // a button pressed at `at` (ms) and let go 100 ms later
@@ -53,8 +53,8 @@ test('#5874 the ESP32\'s examples: Board projects of the ESP32 with its shield (
     const pj = JSON.parse(fs.readFileSync(path.join(EX(n), 'silinx.json'), 'utf8'));
     assert.deepEqual([pj.name, modeOf(pj), pj.board, pj.top], [n, 'board', 'esp32-devkitc', ''], n);
     const sys = readSystem(fs.readFileSync(path.join(EX(n), sysName(n)), 'utf8'), { path: sysName(n) }).system;
-    assert.deepEqual(sys.nodes.map(x => [x.id, x.kind, x.board ?? x.circuit, x.firmware ?? null]), [['esp32', 'mcu', 'esp32-devkitc', 'esp32/main.py'], ['shield', 'circuit', 'shield/shield.circ.json', null]], n);
-    const m = normalizeCircuit(JSON.parse(fs.readFileSync(path.join(EX(n), 'shield/shield.circ.json'), 'utf8')));
+    assert.deepEqual(sys.nodes.map(x => [x.id, x.kind, x.board ?? x.circuit, x.firmware ?? null]), [['esp32', 'mcu', 'esp32-devkitc', 'esp32/main.py'], ['bench', 'circuit', 'bench/bench.circ.json', null]], n);
+    const m = normalizeCircuit(JSON.parse(fs.readFileSync(path.join(EX(n), 'bench/bench.circ.json'), 'utf8')));
     assert.deepEqual(m.parts.map(p => p.id), ['E1', ...[...Array(8).keys()].map(i => `LD${i}`), ...[0, 1, 2, 3].flatMap(i => [`BTN${i}`, `RB${i}`]), 'SW0', 'SW1', 'SW2', 'SW3', 'LCD1'], n);
     assert.equal(m.parts[0].label, 'esp32', n);
     const p = await made(n);
@@ -62,7 +62,7 @@ test('#5874 the ESP32\'s examples: Board projects of the ESP32 with its shield (
     assert.deepEqual([lines(c.text)[0], c.data.errors, c.data.warnings], [`System ${n.replace(/-/g, '_')}: 2 nodes, 0 links`, [], []], n);
   }
   // (but its System's name and its board's own settings, its part's since #6477)
-  const shield = (x) => { const c = JSON.parse(fs.readFileSync(path.join(EX(x), 'shield/shield.circ.json'), 'utf8')); delete c.system; c.parts = c.parts.map(({ firmware, lang, runtime, interfaces, ...q }) => q); return c; };
+  const shield = (x) => { const c = JSON.parse(fs.readFileSync(path.join(EX(x), 'bench/bench.circ.json'), 'utf8')); delete c.system; c.parts = c.parts.map(({ firmware, lang, runtime, interfaces, ...q }) => q); return c; };
   assert.deepEqual(shield('blinky-esp32'), shield('lock-esp32'), 'one shield for all');
 });
 
@@ -109,6 +109,6 @@ test('#6171 uart-esp32: its Simulation Properties\' stimulus types the line "Hi"
   const s = await ok('simulate', { project: p.name, top: p.sys });
   assert.deepEqual([s.data.time, s.data.stimulus, s.data.terminals], ['1.2 s', 'uart.stim.json', { 'esp32.repl': 'Hi\nHello from Silinx!\n' }]);
   // ('i', 0x69: LD0, LD3, LD5, LD6)
-  assert.deepEqual(Object.entries(s.data.circuits.shield).filter(([, v]) => v.on).map(([k]) => k), ['LD0', 'LD3', 'LD5', 'LD6']);
+  assert.deepEqual(Object.entries(s.data.circuits.bench).filter(([, v]) => v.on).map(([k]) => k), ['LD0', 'LD3', 'LD5', 'LD6']);
   assert.deepEqual([s.data.warnings, s.data.errors], [[], []]);
 });

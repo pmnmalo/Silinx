@@ -11,7 +11,7 @@
 from machine import Pin
 import time
 
-# the shield (shield/shield.circ.json): LD0..LD7 on GP6..GP13, BTN0..BTN3 on GP14..GP17 (1 while pressed), SW0..SW3 on
+# the shield (bench/bench.circ.json): LD0..LD7 on GP6..GP13, BTN0..BTN3 on GP14..GP17 (1 while pressed), SW0..SW3 on
 # GP18..GP21 (1 when on), the LCD 16x2 on GP22 (RS), GP26 (E), GP27, GP28, GP2 and GP3 (D4..D7), its RW on GND
 LEDS = [Pin(n, Pin.OUT) for n in range(6, 14)]
 # (inputs with no pull: the shield's pull-downs and switches give their levels)

@@ -53,7 +53,7 @@ test('#5885 the plan: its terminal\'s two wires; none when a wire or a held pin 
 });
 
 test('#6172 a board with its shield (a Board project\'s, #5898): its terminal, unless the shield\'s wires take D0 or D1; none with a third node', () => {
-  const shield = { id: 'shield', kind: 'circuit', circuit: 'shield/shield.circ.json', interfaces: [], x: 320, y: 0 };
+  const shield = { id: 'bench', kind: 'circuit', circuit: 'bench/bench.circ.json', interfaces: [], x: 320, y: 0 };
   for (const [board, id, tx, rx] of [['arduino-uno', 'uno', 'D1', 'D0'], ['arduino-nano', 'nano', 'D1', 'D0']]) {
     const s = sysOf([mcu(id, board), shield]);
     assert.deepEqual(usbSerialPlan(s, []).map(u => [u.id, u.tx, u.rx]), [[`${id}.usb`, tx, rx]], board);
@@ -62,7 +62,7 @@ test('#6172 a board with its shield (a Board project\'s, #5898): its terminal, u
   }
   // (the plan of the Uno and its shield, its circuit not read: the circuit's error, the terminal's wires)
   const plan = systemPlan(sysOf([mcu('uno', 'arduino-uno'), shield]));
-  assert.deepEqual([plan.errors, plan.usb.map(u => u.id), plan.wires.map(w => w.name)], [['shield: its circuit shield/shield.circ.json not read'], ['uno.usb'], ['uno_usb_rx', 'uno_usb_tx']]);
+  assert.deepEqual([plan.errors, plan.usb.map(u => u.id), plan.wires.map(w => w.name)], [['bench: its circuit bench/bench.circ.json not read'], ['uno.usb'], ['uno_usb_rx', 'uno_usb_tx']]);
   // (a third node, a System's; two boards and a circuit: none)
   assert.deepEqual(usbSerialPlan(sysOf([mcu('uno', 'arduino-uno'), shield, { id: 'f', kind: 'fpga', interfaces: [] }]), []), []);
   assert.deepEqual(usbSerialPlan(sysOf([mcu('uno', 'arduino-uno'), mcu('nano', 'arduino-nano'), shield]), []), []);

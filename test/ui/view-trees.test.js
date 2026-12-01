@@ -63,7 +63,7 @@ async function everyMode(page, pt) {
   await sameTrees(page, { name: p('VtFpga'), template: 'traffic-fpga', want: [p('VtFpga'), '  xc3s250e-4-cp132'], tasks: ['sim', 'emu', 'impl'] });
   await sameTrees(page, { name: p('VtCircuit'), template: 'traffic-circuit', want: [p('VtCircuit'), `  ${D}`], tasks: ['sim'] });
   // (a Board project: its shield its Bench, the board under it; no System row, no shield row)
-  await sameTrees(page, { name: p('VtBoard'), template: 'blinky-arduino', want: [p('VtBoard'), `  ${B} (shield.circ.json)`, '    uno (Arduino Uno)'], tasks: ['sim', 'emu', 'impl'] });
+  await sameTrees(page, { name: p('VtBoard'), template: 'blinky-arduino', want: [p('VtBoard'), `  ${B} (bench.circ.json)`, '    uno (Arduino Uno)'], tasks: ['sim', 'emu', 'impl'] });
   // (a System: its Bench the top, no System row (#6633), its boards on it in its order, the Pico first)
   await sameTrees(page, { name: p('VtSystem'), template: 'uart-fpga-pico', want: [p('VtSystem'), `  ${B} (bench.circ.json)`, '    pico (Raspberry Pi Pico)', '    fpga (Digilent Basys2)'], tasks: ['sim', 'emu', 'impl'] });
   assert.ok(!(await allLabels(page)).some((l) => /^shield\b/.test(l)), 'no shield row');

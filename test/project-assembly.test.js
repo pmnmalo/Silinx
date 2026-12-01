@@ -52,7 +52,7 @@ test('#6314 every example: its assemblies, each circuit node\'s boards as core/s
     assert.deepEqual(got, want, name);
   }
   // (every processor board's shield, and adc-pmod's bench; the Explorer 16/32's its bench)
-  const shield = id => [{ node: 'shield', circuit: 'shield/shield.circ.json', devices: [id] }];
+  const shield = id => [{ node: 'bench', circuit: 'bench/bench.circ.json', devices: [id] }];
   const boards = { arduino: 'uno', esp32: 'esp32', pico: 'pico' };
   const expected = { 'adc-pmod': [{ node: 'bench', circuit: 'bench/bench.circ.json', devices: ['fpga'] }] };
   // (the examples linked by protocol, on their bench, #6328: the microcontroller, then the FPGA)
@@ -61,7 +61,7 @@ test('#6314 every example: its assemblies, each circuit node\'s boards as core/s
   for (const name of ['regs-zynq', 'uart-zynq']) expected[name] = [{ node: 'bench', circuit: 'bench/bench.circ.json', devices: ['zybo'] }];
   // (the Explorer 16/32's examples: no shield, the board alone on its bench, #6477)
   for (const name of examples) if (/^(blinky|clock|lock|stopwatch|traffic)-pic24$/.test(name)) expected[name] = [{ node: 'bench', circuit: 'bench/bench.circ.json', devices: ['pic'] }];
-  for (const name of examples) { const m = /^(blinky|clock|lock|stopwatch|traffic|uart)-(arduino|esp32|pico)$/.exec(name); if (m && fs.existsSync(new URL(`../examples/${name}/shield`, import.meta.url))) expected[name] = shield(boards[m[2]]); }
+  for (const name of examples) { const m = /^(blinky|clock|lock|stopwatch|traffic|uart)-(arduino|esp32|pico)$/.exec(name); if (m && fs.existsSync(new URL(`../examples/${name}/bench`, import.meta.url))) expected[name] = shield(boards[m[2]]); }
   assert.deepEqual(seen, expected);
   assert.ok(Object.keys(expected).length >= 15, 'the shields\' examples found');
 });

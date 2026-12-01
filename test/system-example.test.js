@@ -368,9 +368,9 @@ test('#5894 the System examples renamed uart-fpga-<board>: their old names still
   assert.ok(fs.existsSync(path.join(P.projectDir('old_pic24'), 'bench', 'bench.circ.json')));
   // (uart-pico, uart-esp32: the Pico's and the ESP32's Board examples)
   await ok('new_project_from_example', { name: 'board_esp32', example: 'uart-esp32' });
-  assert.ok(fs.existsSync(path.join(P.projectDir('board_esp32'), 'shield', 'shield.circ.json')));
+  assert.ok(fs.existsSync(path.join(P.projectDir('board_esp32'), 'bench', 'bench.circ.json')));
   await ok('new_project_from_example', { name: 'board_pico', example: 'uart-pico' });
-  assert.ok(fs.existsSync(path.join(P.projectDir('board_pico'), 'shield', 'shield.circ.json')));
+  assert.ok(fs.existsSync(path.join(P.projectDir('board_pico'), 'bench', 'bench.circ.json')));
   // (a link to an old name)
   const o = await ok('link', { action: 'open', link: '#open=example:uart-pic24', name: 'old_pic_link' });
   assert.ok(fs.existsSync(path.join(P.projectDir('old_pic_link'), 'bench', 'bench.circ.json')), o.text);
