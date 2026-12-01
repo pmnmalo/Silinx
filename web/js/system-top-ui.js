@@ -2,7 +2,7 @@
 // (its file's menu in an FPGA project) makes the project a System project, its System its top (the project saved and opened again); Set as Top Module on a module of a System
 // project sets the top module of the FPGA node whose folder holds it, the System staying the project's top (#5583).
 // A line in the console.
-import { S, app, findDoc, setDirty } from './app.js';
+import { S, app } from './app.js';
 import { api } from './api.js';
 import { appLog, commandError } from './console.js';
 import { filesState } from './state-files.js';
@@ -30,13 +30,14 @@ export async function makeSystemTop(file = null, title = what) {
 }
 
 /** Set as Top Module of the module `mod` (its file `file`) in a System project (#5583): the top module of the FPGA node
- *  whose folder holds it, written in the System document (the System editor's model too, when it is open); the System
+ *  whose folder holds it, written in the System's bench (its open document opened again on it, #6678); the System
  *  stays the project's top. */
 export async function makeNodeTop(mod, file) {
   const pj = S.project;
   const sysFile = systemFileOf(filesState.fileTree || []);
   if (!sysFile) return commandError(what, `the System project '${pj.name}' has no System document (.sys.json)`);
-  const doc = findDoc(`sys:${sysFile}`);
+  const { systemDocOf, reopenSystemDoc } = await import('./system-doc-open.js');   // (its open document: the bench's, #6678)
+  const doc = systemDocOf(sysFile);
   if (doc?.dirty) return commandError(what, `${sysFile} has unsaved changes: save it first`);
   const old = designState.viewTexts?.[sysFile] ?? await api.readFile(pj.name, sysFile).catch(() => '');
   const r0 = readSystem(old, { path: sysFile, project: pj.name });
@@ -48,8 +49,7 @@ export async function makeNodeTop(mod, file) {
     const text = isSystemFile(sysFile) ? writeSystem(r.system) : systemFileText(sysFile, r.system, old);
     try { await api.writeFile(pj.name, sysFile, text); } catch (e) { return commandError(what, e.message); }
     designState.viewTexts = { ...designState.viewTexts, [sysFile]: text };
-    // (a bench's cables its editor's links: kept)
-    if (doc?.systemEditor) { doc.systemEditor.setModel({ ...r.system, links: doc.systemEditor.getModel().links }); doc.systemEditor.savedAs(); setDirty(doc, false); }
+    await reopenSystemDoc(sysFile);   // (its open bench on what was written, #6678)
     app.renderHierarchy();
     app.renderProcesses();
   }

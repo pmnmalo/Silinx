@@ -152,8 +152,8 @@ web/js/        the Project Navigator: app.js (the shell, Design pane, processes,
                circuit-toolbar.js, circuit-options.js), notation.js, wire-crossings.js, collab-*.js (sharing),
                link-field.js, share-how.js, short-links.js, grade-results-view.js,
                isim.js (simulator UI), impact.js, pinplanner.js, i18n*.js (Portuguese), ui.js (menus,
-               dialogs, long press), narrow.js (tablet portrait); the System: system-editor.js (system-draw.js,
-               system-side.js, system-wiring.js), system-sim-view.js, system-emu-view.js, emulator-arduino.js,
+               dialogs, long press), narrow.js (tablet portrait); the System (its bench, in the circuit editor):
+               system-open.js (Check Bench), system-sim-view.js, system-emu-view.js, emulator-arduino.js,
                system-worker.js, system-implement-ui.js, regmap-editor.js
 server/        the local server: projects, the ISE flow, AMD Vivado's (vivado.js), the Silinx flow, programmers, the MCP
                server (mcp*.js; a System's: mcp-system*.js), a System's FPGA nodes implemented (system-implement.js),

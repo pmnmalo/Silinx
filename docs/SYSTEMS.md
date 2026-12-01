@@ -131,9 +131,9 @@ System) comes later and needs real time; for now the simulation is behavioural.
 - The schematic is not supported on a CPU: it is hardware.
 - Hand-written code is never translated between languages.
 
-**One model, two views** (as decided in #5200): the logical view is the System editor (blocks and buses; opening a node
-shows its files); the physical view is the circuit (boards, wires, the breadboard, sensors, analog parts). It is never
-two documents.
+**One model, two views** (as decided in #5200): the logical view was the System editor (blocks and buses; opening a node
+showed its files), the physical view the circuit (boards, wires, the breadboard, sensors, analog parts). It is never
+two documents. Since #6678 the System editor is gone: the System is its bench, edited in the Circuit editor.
 
 **Implementation together** (#5489): a build and programming plan made from the System.
 
@@ -283,7 +283,7 @@ A Raspberry Pi Pico (`board: 'pico'`, #5494, `core/system-sim-rp2040.js`) is a m
   page reads them at `/vendor/rp2040/`. The bootrom's float library, mufplib, is for the RP2040 alone or under GPL-2.0, so
   Silinx never distributes it. The browser edition has no copy yet: a Pico runs with the local server.
 - **Its program** is a `.py` of its folder (its `firmware`), typed into MicroPython's raw REPL once its USB serial port is up;
-  what it prints is its REPL's console, a terminal of its own (`<id>.repl`, in Try it and Emulate). A traceback is its
+  what it prints is its REPL's console, a terminal of its own (`<id>.repl`, in Simulate and Emulate). A traceback is its
   error. When the program ends, the friendly REPL (`>>>`) takes what is typed.
 - **Its folder's other files** (#6098, `core/micropython-files.js`: its `.py` modules, `lib/` too, and its `.txt`, `.json`,
   `.csv`, `.toml` data, not its drawings) are written on a file system before the program, at their places, as on the
@@ -388,7 +388,7 @@ A System's nodes talk over a network (#5500, `core/system-mqtt.js`, `core/microp
   deterministic, whatever the quantum.
 - **A broker node** (`kind: 'broker'`, one MQTT interface that every client's link joins) is a JS model of an MQTT 3.1.1
   broker: connect, subscribe and unsubscribe with `+` and `#`, publish to every client subscribed to a matching filter (the
-  publisher too), retained messages, QoS 0. Its traffic is its view in Try it and Emulate (a terminal's, a line a message);
+  publisher too), retained messages, QoS 0. Its traffic is its view in Simulate and Emulate (a terminal's, a line a message);
   a line typed there (`topic message`) is published by the broker itself, as `you`. A filter nobody published to so far
   is said in the run's report (the MCP's text); a client's message before its connect, a wildcard in a published topic, a filter that is none,
   each a warning.
@@ -433,7 +433,7 @@ it needs the emulation.
   RF4, whichever UART module the program maps there through PPS). Its engine (`core/system-sim-pic24.js`) is
   silinx-pic24's `Pic24Node` with the board around it (`Explorer1632`: the buttons' pull-ups, the potentiometer, the
   temperature sensor, the LCD, the EEPROM), behind the node contract (`pic24Contract`, its fidelity notes); its firmware
-  is a `.hex` (no `.elf`). The System editor's **Explorer 16/32** places one; the check warns of a 5 V output on its 3.3 V
+  is a `.hex` (no `.elf`). The Parts panel's **Explorer 16/32** places one on the bench; the check warns of a 5 V output on its 3.3 V
   inputs as on an FPGA's; a System's UART link takes the USB-UART's place (a terminal node is the computer on its USB).
   Its SPI and I²C links (#6074) are the PIC24 the master, as the Arduino's: an SPI interface is one of its mikroBUS
   sockets' (`mikroBUS_A`: SCK RG6, MOSI RG8, MISO RG7, SS RG9; `mikroBUS_B`: SCK RB0, MOSI RF8, MISO RD2, SS RB2),
@@ -489,18 +489,18 @@ Any project has a System (#5437, #5416's phase 3, `core/project-system.js`, read
 document; an FPGA or a design project's is implicit, derived from its `silinx.json` with nothing written, one node (its
 board, device, top module and constraints) and no link. The MCP's `project_info` gives it (`system`).
 
-- **Its canvas** follows the schematic editor's style and the rules of [UI-GUIDELINES.md](UI-GUIDELINES.md). The System
-  editor (`web/js/system-editor.js`, #4700) places the nodes (an FPGA node, an Arduino Uno or Nano, a serial terminal),
-  links their interfaces (a click on one, then on another of its kind), and edits a node's, an interface's and a link's
-  properties in its side panel; each edit is one of `core/system-edit.js`, the MCP's `edit_system`'s.
+- **Its canvas** is the bench's, in the Circuit editor (the System editor of #4700 removed, #6678): the Parts panel
+  places the boards (an FPGA's, an Arduino Uno or Nano, a Terminal), a cable joins their interfaces, and a board part's
+  Properties edit its node's settings and interfaces; each edit is one of `core/system-edit.js` (`core/bench-node.js`),
+  the MCP's `edit_circuit`'s.
 - **It holds nodes and links.** Each node of a kind with sources (an FPGA, a design, a microcontroller) has its **base
   language** (`lang`, #5488): VHDL or Verilog for an FPGA or a design node, C, C++ or MicroPython for a microcontroller,
   its kind's default when not given (VHDL, C). Its folder is named by its id (`core/system-layout.js`: the node's
   paths, the traversals refused, what mixes in a node: VHDL with Verilog, C with C++ and assembly).
 - **A node is a folder** (#5488, the document's version 2): its files (an FPGA node's modules, a microcontroller's
   firmware, a circuit) in `<id>/`, the System document at the project's root; the edits refuse a firmware or a circuit
-  outside its node's folder. A node renamed renames its folder when the System is saved (the System editor's and the
-  MCP's `edit_system`, its files' entries and the drawings' links following); a node removed asks whether its folder
+  outside its node's folder. A node renamed renames its folder (the MCP's `edit_system` and `edit_circuit`, its files' entries and the drawings'
+  links following; on the bench's Properties, #6683); a node removed asks whether its folder
   goes (to the workspace's `.trash`; the MCP's `delete_folders`), else it is kept. A folder is a path's, in every store
   (git's and a zip's too): a new node has none until its first file. An FPGA node is built from its folder alone
   (`build/nodes/<id>/`). A System document of version 1 (its files in `src/` and `firmware/`) is not read: no backward
@@ -543,7 +543,7 @@ The AVR node draws SCK and MOSI from the byte its program writes to SPDR, at its
 (`core/system-sim-avr-spi.js`), and reads MISO at each sampling edge from the levels it got. Each of the link's four
 wires has a fixed latency of a sixteenth of the interface's SCK period, so that MISO's answer is back before the next
 edge; SS floating reads high (the link's `pull`). The decoder (`decodeSpi`) gives each transfer's MOSI and MISO bytes,
-and warns when the program's SCK is faster than the interface says. The System editor's **+ SPI** adds either end (an
+and warns when the program's SCK is faster than the interface says. A board part's **+ SPI** in its Properties adds either end (an
 FPGA node's ports found by their names), and the **spi-avr** example shows it: an Arduino's count every 47 ms, the FPGA's
 LEDs, its answer on the Arduino's D2..D7.
 
@@ -556,7 +556,7 @@ wires: SCL to the peripheral, and SDA each way, what each end drives on it (0, o
 sixteenth of SCL's period; each end reads the other's, and its own where it pulls the line low. The decoder
 (`decodeI2c`, SDA the bus's: low while either end pulls it) gives each transfer's address, read or write, its bytes and
 their ACKs, and warns when SCL is faster than the interface says or an address is not acknowledged. One master, no
-arbitration, no clock stretching (the peripheral answers in time). The System editor's **+ I²C** adds either end, and
+arbitration, no clock stretching (the peripheral answers in time). A board part's **+ I²C** in its Properties adds either end, and
 the **i2c-avr** example shows it: an Arduino writes a count every 47 ms to the FPGA at the address 0x42 (its LEDs),
 then reads its switches back, shown on the Arduino's D2..D7.
 
@@ -601,7 +601,7 @@ are:
   - Its Table and Board views show its module's ports on its board, and write the file.
   - Its Text view is the file as text; with no file yet, the table's text, the file made when it is saved.
   - Its Check button checks the file against its module and its board (Check Constraints).
-  - The System editor's side panel names the file and opens it.
+  - The FPGA board part's Properties on the bench name the file (`Constraints file`).
 - The System's check, Simulate, Emulate, Implement and Build All read each node's pins from its file. A node with no
   file is warned: `fpga: no constraints file fpga/uart.ucf yet: its module's ports are on no pin of its board (its I/O
   Pin Planning)`.
@@ -667,7 +667,7 @@ console when a run stops. The **regs-avr** example (step 3) shows it: the Arduin
 
 ## Simulating everything together
 
-**Simulate Bench** (#4701) is the System editor's bottom panel, opened by its toolbar's **Try it** (the green Try it panel of the drawing editors, #5194): the page compiles each FPGA node's module (Yosys) and
+**Simulate Bench** (#4701) is a document of its own (`syssim:`, #5581; the System editor's Try it panel before #6678, the green Try it panel of the drawing editors, #5194): the page compiles each FPGA node's module (Yosys) and
 reads the firmware (`core/system-run.js` systemInputs), a Web Worker builds and runs the System (`core/system-host.js`,
 `core/system-build.js`: an FPGA node at its board's clock, its UART's RX idle at 1 when no link drives it; each wire with
 a fixed latency, a sixteenth of its bit), and the panel shows the run: its time, a terminal for each terminal node, the
@@ -823,10 +823,11 @@ LEDs and resistors) is a second view of it, not a replacement:
 - **The circuit gets the boards as parts**: the Arduino Uno / Nano and the FPGA boards, with their real pins.
 - **A circuit can be a node of the System**: what lies between the boards (a level shifter, LEDs, buttons, a
   sensor), wired pin by pin, its pins the System's links (phase 2).
-- **The System editor gets a wiring view**: each link pin by pin, from one board's connector to the other's (the
+- **The System editor gets a wiring view** (a cable's wiring in the bench's Properties since #6657, #6678): each link pin by pin, from one board's connector to the other's (the
   pins are already the System's: an FPGA node's `J3`, an Arduino's `D0`; the 5 V warning comes from them).
 
-**The wiring view** (#5216, `web/js/system-wiring.js`): the System editor's Wiring button draws each link as a band,
+**The wiring view** (#5216; the System editor's, removed with it, #6678: a selected cable's wiring in the Circuit
+editor's Properties instead, `web/js/circuit-cable-wiring.js`, #6657): it drew each link as a band,
 its two nodes facing each other, a row for each wire. A row shows the signal (TX, SCK, MOSI, SDA, a GPIO wire's index),
 the pin at each end (an FPGA's port and its package pin, the board's label of that pin as its tip), the levels, and an
 arrow towards the input. A wire the check warns of (a 5 V output on a 3.3 V input) is drawn in orange, its warning
@@ -862,15 +863,14 @@ and RX, where a cable's wires land) and the MQTT broker (a network: no cable, no
 node of its kind (`term`, `broker`, or its label when free), as a board is; the Cable tool and `edit_circuit`'s `cable`
 join a board's UART to the Terminal's. A board part's node settings are its part's properties (`core/bench-system.js`:
 the System made from the bench alone, a System document migrated onto it). Its interfaces are edited in its Properties
-(#6656), as the System editor's side panel did: an FPGA board's `+ UART`, `+ GPIO`, `+ SPI`, `+ I²C` (a Zynq's `+ PS UART`),
+(#6656), as the System editor's side panel did (the editor removed since, #6678): an FPGA board's `+ UART`, `+ GPIO`, `+ SPI`, `+ I²C` (a Zynq's `+ PS UART`),
 a microcontroller board's `+ GPIO`, its board's buses and a Pico W's `+ MQTT`; each one's fields; Remove Interface (a
 microcontroller's UARTs are its board's: they stay). A renamed interface's cables follow it, a removed one's go with it;
 a refusal is said in the console. The MCP's `edit_circuit` does the same with its `interface` operation.
 A Zynq board's PS clocks (CPU clock and FCLK0, in MHz) and a board's USB id and serial number are in its Properties too
 (#6675), as the System editor's side panel had them, with its checks; the MCP's `edit_circuit` sets them with its `set`.
 **A circuit as a System's node** (#5215, `core/system-circuit.js`, `core/system-sim-circuit.js`): a node of kind
-`circuit` names a `.circ.json` of the project (the System editor's Circuit tool, its Properties' Circuit; the MCP's
-`edit_system`). It has no interfaces: its boards are the System's nodes their labels name (an Uno labelled `uno` is the
+`circuit` names a `.circ.json` of the project (its bench, the Parts panel's boards on it; the MCP's `edit_system`). It has no interfaces: its boards are the System's nodes their labels name (an Uno labelled `uno` is the
 node uno; no label, its id), and each board pin the circuit wires to something is a link. A microcontroller's pin (an
 Arduino's, an ESP32's, a Pico's, #5898) goes both ways (the AVR's pin is an input or an output as its program says; an input with its pull-up drives the circuit weakly);
 an FPGA board's pin is the port of the node's module on that package pin, its direction the port's (an inout port is
@@ -910,8 +910,11 @@ project's System document is moved onto its bench when the project opens (`core/
 `server/bench-migrate.js`; a version "before-migrate" kept first; its System's name kept, the bench's `system`; an FPGA
 node's interfaces on its board's pins, found through its constraints; a project not trusted, or with a board no bench part
 draws, left as it is). A processor board's Board project's System is read from its assembly, `shield/shield.circ.json`.
-The System editor still opens on a bench and writes its edits through to its parts (`systemFileText`); a board part's
-label is its node's id (`edit_circuit` renames its node and its folder).
+The System editor is gone (#6678): the bench is opened in the Circuit editor (View/Edit Bench, the Design pane's
+Bench row); a board part's label is its node's id (`edit_circuit` renames its node and its folder). A System document
+its migration refused (a project not trusted, a board with no bench part, a bench elsewhere) opens as a text file, the
+console saying in one line why it is not a bench (`web/js/system-doc-note.js`: the migration's reason, as
+`core/bench-migrate.js` says it); its Design row (the System's) opens that file.
 **A processor board's shield** (#5898, `core/processor-shield.js`): a Board project of an Arduino, a Pico or an ESP32
 alone (#5756) may have one circuit around its board, its shield: the circuit node `shield` of its System, its circuit
 `shield/shield.circ.json`, whose board part is the project's board labelled with its node's id (the board's row's Add
@@ -923,7 +926,7 @@ settings kept (#6539). The project stays a Board project, its System its storage
 View/Edit Bench nor the System's menu (#6322), its Bench's row has its bench (Open Bench) and the board's
 Simulate Node and Emulate Node, and the Simulate and Emulate pages' Simulate Node and Emulate Node of the board run it
 with its bench too; the Design pane's top row is its Bench (#6314: the shield's circuit, the bench), the board under it and
-the board's program under the board, the board's double-click opening its program, not the System editor; the board's Emulate Node and Simulate
+the board's program under the board, the board's double-click opening its program, not the bench; the board's Emulate Node and Simulate
 Node run the board with its shield (`withShield`); the mode changes keep it (up, a circuit node of the System; down to
 the board, its shield with it). The Explorer 16/32 has its own buttons and display, and no part for a circuit: no
 shield. A real shield that plugs onto the board's headers (the Multi-function Shield, #6321) is a part of
@@ -943,8 +946,7 @@ pin through its constraints), drawn as a bundle between the two boards, its labe
 8N1`). The Circuit editor's **Cable** tool (a System project's bench only) makes one: a click on a board, its interface
 chosen in a menu, then on another board, one of that kind; the MCP's `edit_circuit` `cable { a, b, id }`. The check says
 a cable refused (an end on no board of the bench, no interface, two kinds, an interface on two cables or on a cable and a
-link, an id a link's). Plain wires stay wires, pin to pin. The System editor draws a bench's cables as its links (thicker, their class `cable`):
-selected, a cable says its kind and ends and opens its bench (Open Bench), where it is edited; Delete says so. In a run (Simulate, Try it, Emulate, the MCP's `simulate`), a bench's cables are the System's links
+link, an id a link's). Plain wires stay wires, pin to pin. In a run (Simulate, Emulate, the MCP's `simulate`), a bench's cables are the System's links
 (`withCableLinks`, core/system-run.js systemInputs: the System it runs, `inputs.system`): their traffic decoded, their
 terminals and checks a stored link's; a cable refused is left out of the run (the check says why).
 
@@ -961,8 +963,8 @@ regs-avr, uart-fpga-esp32, uart-fpga-pic24, uart-fpga-pico; adc-pmod's bench alr
 document's `links` empty. A bench is a node of its boards: it is not run on its own (no Simulate Node, Emulate Node nor
 a row in the Simulation and Emulation Properties' nodes: core/system-alone.js `runnableNodes`), it runs with its boards,
 and a bench holding boards alone (no wire) is left out of the run (core/circuit-cables.js `withoutBareBenches`).
-`check_system` describes the cables among the links, and the System editor's Wiring view draws them pin by pin (a click
-selects the cable). A node renamed (the System editor, the MCP's `edit_system`
+`check_system` describes the cables among the links, and a selected cable's Properties draw its wiring pin by pin
+(#6657). A node renamed (the MCP's `edit_system`
 `change_node`) renames its board's label and its cables' ends on its bench (core/circuit-cables.js `renamedInBench`,
 said: `bench/bench.circ.json: its boards and cables follow uno → avr`); a node that is a board of a bench is not removed
 in the System (`avr is a board of the bench bench/bench.circ.json: delete it there`, core/system-check-circuit.js
@@ -1134,7 +1136,7 @@ preset 5 x 4, Silinx's rule). A PL design that takes FCLK0 as its clock is for l
 
 **The PS's UART** is the node's interface `{ name: 'PS_UART1', kind: 'uart', ps: true, baud: 115200, frame: '8N1' }`
 (the Zybo Z7's UART1; the Arty Z7's `PS_UART0`): no ports of the module, its pins its board's MIO (48 and 49 on the Zybo
-Z7), which reach the board's USB serial port only. It is added by the System editor's **+ PS UART** in the node's
+Z7), which reach the board's USB serial port only. It is added by **+ PS UART** in the board part's
 Properties, or by the MCP's `edit_system` (`add_interface` with `fields.ps`); one a node. It links to a serial terminal
 only (to another node's UART: refused), with no wires. Simulate and Emulate run the PS's program (#4689, below), its
 UART's frames on that link; a node with no PS program leaves the link out, which the check says. On the board, the
@@ -1275,7 +1277,7 @@ a board connected to the computer by its USB id:
   Digilent Adept's vendor 1443, the FT2232H's 0403:6010, the ULX3S's FT231X 0403:6015); an Arduino Uno's ATmega16U2
   (2341:0043, 2341:0001, 2341:0243, 2a03:0043) and its clones' CH340 (1a86:7523); a Nano's FT232RL (0403:6001) and
   CH340; the Explorer 16/32's debugger, a Microchip device (04d8);
-- a node may give its own (`usb`: `{ vendor, product, serial }`, the System editor's **USB id** and **USB serial**, the
+- a node may give its own (`usb`: `{ vendor, product, serial }`, a board part's **USB id** in its Properties, the
   MCP's `edit_system`): its board's serial number tells it apart from another of the same kind; the check refuses an
   id that is not 4 hexadecimal digits and two nodes with one serial number;
 - a node with a serial number takes its board; the others a board of their ids that no other node could take (a Nano
@@ -1672,7 +1674,7 @@ The general model's phases (roadmap #5479, which generalises this one, #4695):
 
 Systems are off in a release until it is stable (#5202): the site's root, the release's zip and its local server (a
 release's checkout, its tag's commit) hide New Project's System (its card disabled, the reason said), the System examples,
-the processor boards' Board Types, the Design pane's System row and the System editor (a `.sys.json` opened says so in the console), and the MCP
+the processor boards' Board Types, the Design pane's System row and its runs (a `.sys.json` opens as a text file, the console saying so), and the MCP
 server refuses `new_project` kind system, `edit_system`, `check_system` and `simulate` of a System with the same
 message. The development build (the site's `dev/`) and a checkout's local server (`npm start` at any other commit) have
 it, and so do the tests (`node --test`: core/build-channel.js `channelFromEnv`; `SILINX_CHANNEL=release` tests a

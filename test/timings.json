@@ -1488,7 +1488,6 @@
   "test/ui/system-build-all.test.js": 19.5,
   "test/ui/system-circuit.test.js": 7.6,
   "test/ui/system-cpu-code.test.js": 5.2,
-  "test/ui/system-editor.test.js": 8.3,
   "test/ui/system-emu-buttons.test.js": 14.8,
   "test/ui/system-emu-circuit.test.js": 7.5,
   "test/ui/system-emu-explorer.test.js": 21.2,

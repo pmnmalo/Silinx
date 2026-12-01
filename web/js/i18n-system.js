@@ -1,5 +1,5 @@
-// Portuguese strings of the System editor (web/js/system-editor.js, system-side.js, system-draw.js, system-open.js,
-// design-system.js, system-folders-ui.js, #4700; merged into the dictionary of i18n.js). The core's edit and check messages are said in the
+// Portuguese strings of a System project's bench, its check and its runs (web/js/system-open.js, the Properties of its parts,
+// design-system.js, #4700; merged into the dictionary of i18n.js). The core's edit and check messages are said in the
 // console as the MCP server says them.
 import { t } from './i18n.js';   // (an error's own text, read only inside its pattern's function: no cycle at load time)
 // a System run's name: Emulate / Simulate Bench, or Emulate / Simulate Node <id> (#6274)
@@ -8,19 +8,13 @@ const runName = n => { const m = /^(Emulate|Simulate) Node (\S+)$/.exec(n); retu
 export const SYSTEM_PT = {
   // toolbar
   'Arduino Uno': 'Arduino Uno', 'Arduino Nano': 'Arduino Nano', 'ESP32-WROOM-32, MicroPython (behavioural)': 'ESP32-WROOM-32, MicroPython (comportamental)', 'Terminal': 'Terminal', 'Link': 'Ligação',
-  'Click the canvas to add an FPGA node: a module of the project on a board': 'Clique na tela para acrescentar um nó FPGA: um módulo do projeto numa placa',
-  'Click the canvas to add an Arduino Uno': 'Clique na tela para acrescentar um Arduino Uno', 'Click the canvas to add an Arduino Nano': 'Clique na tela para acrescentar um Arduino Nano',
-  'ESP32': 'ESP32', 'Click the canvas to add an ESP32 DevKitC: MicroPython, behavioural, its program a .py': 'Clique na tela para acrescentar uma ESP32 DevKitC: MicroPython, comportamental, o seu programa um .py',   // (#5495)
-  'Pico': 'Pico', 'Click the canvas to add a Raspberry Pi Pico: an RP2040 running MicroPython, its program a .py': 'Clique na tela para acrescentar um Raspberry Pi Pico: um RP2040 com MicroPython, o seu programa um .py',   // (#5494)
-  'Program (.py)': 'Programa (.py)', 'a .py of the project, run by MicroPython': 'um .py do projeto, corrido pelo MicroPython',
-  'MQTT Broker': 'Broker MQTT', 'MQTT broker': 'broker MQTT', "Click the canvas to add an MQTT broker: the Pico Ws' messages, published and subscribed": 'Clique na tela para acrescentar um broker MQTT: as mensagens dos Pico W, publicadas e subscritas',   // (#5500)
-  'Every client\'s MQTT link ends here': 'A ligação MQTT de cada cliente termina aqui', "Its link to an MQTT broker: its program's network and umqtt.simple": 'A sua ligação a um broker MQTT: o network e o umqtt.simple do seu programa',
+  'ESP32': 'ESP32',   // (#5495)
+  'Pico': 'Pico',   // (#5494)
+  'MQTT broker': 'broker MQTT', "Click the canvas to add an MQTT broker: the Pico Ws' messages, published and subscribed": 'Clique na tela para acrescentar um broker MQTT: as mensagens dos Pico W, publicadas e subscritas',   // (#5500)
+  "Its link to an MQTT broker: its program's network and umqtt.simple": 'A sua ligação a um broker MQTT: o network e o umqtt.simple do seu programa',
   '+ MQTT': '+ MQTT', 'Add its MQTT interface: its link to a broker': 'Acrescentar a sua interface MQTT: a sua ligação a um broker',
-  'MicroPython': 'MicroPython', 'CircuitPython': 'CircuitPython', 'the Python firmware the Pico runs': 'o firmware de Python que o Pico corre',   // (#5697)
-  'a .py of the project, run by CircuitPython as its code.py': 'um .py do projeto, corrido pelo CircuitPython como o seu code.py',
+  'MicroPython': 'MicroPython', 'CircuitPython': 'CircuitPython',   // (#5697)
   'Explorer 16/32': 'Explorer 16/32', 'Click the canvas to add an Explorer 16/32: a PIC24FJ1024GB610, its firmware a .hex': 'Clique na tela para acrescentar uma Explorer 16/32: um PIC24FJ1024GB610, o seu programa um .hex',
-  'Click the canvas to add a serial terminal': 'Clique na tela para acrescentar um terminal série',
-  'Click an interface, then an interface of another node of its kind': 'Clique numa interface e depois numa interface do mesmo tipo de outro nó',
   'Check the System for errors and warnings': 'Verificar erros e avisos do Sistema',
   // side panel
   'System': 'Sistema', 'Check Bench': 'Verificar a Bancada', 'View/Edit Bench': 'Ver/Editar Bancada',   // (the Processes pane, #5414)
@@ -32,12 +26,9 @@ export const SYSTEM_PT = {
   'Connected Boards': 'Placas Ligadas', 'USB id': 'Identificador USB', 'USB serial': 'Número de série USB',   // (its nodes' boards by their USB id, #5489)
   "vendor:product, hexadecimal (empty: the board's)": 'fabricante:produto, em hexadecimal (vazio: o da placa)',
   'its board told apart from another of the same kind': 'distingue a sua placa de outra do mesmo tipo',
-  'CPU clock (MHz)': 'Relógio do CPU (MHz)', "FCLK0, the PL's clock (MHz)": 'FCLK0, o relógio da PL (MHz)',   // (a Zynq node's PS clocks, #5896)
   "its ARM PLL divided by 1 to 63, at most 667 MHz; empty: its board's": 'o seu PLL ARM dividido por 1 a 63, no máximo 667 MHz; vazio: o da placa',
-  "the PL's clock from the PS: its IO PLL divided by two divisors; empty: its board's": 'o relógio da PL vindo do PS: o seu PLL de E/S dividido por dois divisores; vazio: o da placa',
   '+ PS UART': '+ UART do PS', 'PS UART': 'UART do PS',
   "Add its processing system's UART: the board's USB serial port, for a serial terminal": 'Acrescentar a UART do seu sistema de processamento: a porta série USB da placa, para um terminal série',
-  "its PS's UART, the board's USB serial port: link it to a serial terminal": 'a UART do seu PS, a porta série USB da placa: ligue-a a um terminal série',
   'AXI4-Lite (Zynq PS)': 'AXI4-Lite (PS do Zynq)', 'Base address': 'Endereço base',   // (a register map on AXI4-Lite, #4688)
   "The base address of its 4 KB window on the PS's M_AXI_GP0 (0x40000000 to 0x7FFFF000)": 'O endereço base da sua janela de 4 KB no M_AXI_GP0 do PS (0x40000000 a 0x7FFFF000)',
   "Write the program's header of the map (its addresses, a read and a write for each register): an Arduino's in its node's folder, a Zynq PS's in its ps/": 'Escrever o cabeçalho do programa do mapa (os seus endereços, uma leitura e uma escrita por registo): o de um Arduino na pasta do seu nó, o do PS de um Zynq na sua ps/',
@@ -55,7 +46,7 @@ export const SYSTEM_PT = {
   '+ SPI': '+ SPI', 'Add an SPI bus, the peripheral: its SCK, MOSI, MISO and SS ports': 'Acrescentar um barramento SPI, o periférico: os seus portos SCK, MOSI, MISO e SS',
   "Add the board's SPI bus, the master: SCK D13, MOSI D11, MISO D12, SS D10": 'Acrescentar o barramento SPI da placa, o mestre: SCK D13, MOSI D11, MISO D12, SS D10',
   'SCK (an input of the module)': 'SCK (uma entrada do módulo)', 'MOSI (an input)': 'MOSI (uma entrada)', 'MISO (an output)': 'MISO (uma saída)', 'SS (an input)': 'SS (uma entrada)',
-  'SCK rate (Hz)': 'Ritmo do SCK (Hz)', 'Mode': 'Modo', "at least the program's: 125000 at SPI_CLOCK_DIV128": 'pelo menos o do programa: 125000 com SPI_CLOCK_DIV128',
+  'SCK rate (Hz)': 'Ritmo do SCK (Hz)', 'Mode': 'Modo',
   // an I²C bus (#5214)
   '+ I²C': '+ I²C', 'Add an I²C bus, the peripheral: its SCL port and its SDA, an inout port': 'Acrescentar um barramento I²C, o periférico: o seu porto SCL e o seu SDA, um porto inout',
   "Add the board's I²C bus (Wire), the master: SCL A5, SDA A4": 'Acrescentar o barramento I²C da placa (Wire), o mestre: SCL A5, SDA A4',
@@ -64,26 +55,25 @@ export const SYSTEM_PT = {
   "Add one of the board's SPI buses, the master: mikroBUS_A (SCK RG6, MOSI RG8, MISO RG7, SS RG9) or mikroBUS_B (RB0, RF8, RD2, RB2), where the program maps an SPI module": 'Acrescentar um dos barramentos SPI da placa, o mestre: mikroBUS_A (SCK RG6, MOSI RG8, MISO RG7, SS RG9) ou mikroBUS_B (RB0, RF8, RD2, RB2), onde o programa liga um módulo SPI',
   "Add the board's I²C bus (I2C1), the master: SCL RA14, SDA RA15": 'Acrescentar o barramento I²C da placa (I2C1), o mestre: SCL RA14, SDA RA15',
   'SCL (an input of the module)': 'SCL (uma entrada do módulo)', 'SDA (an inout port)': 'SDA (um porto inout)',
-  'SCL rate (Hz)': 'Ritmo do SCL (Hz)', "at least the program's: 100000 with Wire": 'pelo menos o do programa: 100000 com Wire',
+  'SCL rate (Hz)': 'Ritmo do SCL (Hz)',
   'Baud': 'Débito (baud)', 'Frame': 'Trama', 'data bits, parity, stop bits: 8N1, 7E1…': 'bits de dados, paridade, bits de paragem: 8N1, 7E1…',
-  'Pins': 'Pinos', "the module's ports, a bus's bit as led<0>": 'os portos do módulo, um bit de um barramento como led<0>', "the board's pins: D2, A0…": 'os pinos da placa: D2, A0…', "the board's pins: RA0, RD6…": 'os pinos da placa: RA0, RD6…',
+  'Pins': 'Pinos', "the module's ports, a bus's bit as led<0>": 'os portos do módulo, um bit de um barramento como led<0>',
   'Direction': 'Direção', 'in': 'in', 'out': 'out', 'Remove Interface': 'Remover Interface', 'Remove the interface and its link': 'Remover a interface e a sua ligação',
   // the simulation view (#4701)
-  'Try the System out: its nodes run together, its links decoded, its waves': 'Experimentar o Sistema: os nós a correr juntos, as ligações descodificadas, as ondas',
   '▶ Run': '▶ Correr', '⏸ Pause': '⏸ Pausa', 'Run 100 ms': 'Correr 100 ms', 'Restart': 'Reiniciar', 'Waves': 'Ondas',
   'Run the System until Pause': 'Correr o Sistema até Pausa', 'Run the System for 100 ms': 'Correr o Sistema durante 100 ms',
   'Restart the System from time 0 (its modules compiled again)': 'Reiniciar o Sistema no tempo 0 (os módulos compilados de novo)',
   "Show the System's waves in the waveform viewer": 'Mostrar as ondas do Sistema no visualizador de formas de onda',
   'Type a line, Enter sends it': 'Escreva uma linha, Enter envia-a',
   'change(s)': 'alteração(ões)',
-  // the Wiring view (#5216)
-  'Wiring': 'Fios', "Show each link pin by pin, from one board's pin to the other's, with its levels": 'Mostrar cada ligação pino a pino, de um pino de uma placa ao da outra, com os seus níveis',
+  // (a cable's wiring in the circuit editor's Properties, #6657)
+  'Wiring': 'Fios',
   'No wires: no link joins two resolved interfaces': 'Sem fios: nenhuma ligação junta duas interfaces resolvidas',
   // the System Emulator (#5212)
   // (a processor board's header pins as inputs, #5885: web/js/system-emu-pins.js)
   'Not driven': 'Não ligado', 'Held at 0': 'Fixo a 0', 'Held at 1': 'Fixo a 1', 'Push button to 0 (GND)': 'Botão de pressão para 0 (GND)',
-  'Emulate': 'Emular', 'Emulate the System: its boards side by side, interactive, in real time': 'Emular a Bancada: as suas placas lado a lado, interativas, em tempo real',
-  // (an FPGA node's constraints file, #5581: web/js/system-constraints-ui.js, web/js/system-side.js)
+  'Emulate': 'Emular',
+  // (an FPGA node's constraints file, #5581: web/js/system-constraints-ui.js)
   'Its module\'s ports on its board\'s pins, written to its constraints file': 'As portas do seu módulo nos pinos da sua placa, escritas no seu ficheiro de restrições',
   'Each FPGA node\'s model:': 'O modelo de cada nó FPGA:',
   // (the System Emulator's toolbar, #5613: web/js/system-emu-view.js)
@@ -124,14 +114,11 @@ export const SYSTEM_PT = {
   'no interface': 'sem interface', 'Serial terminal': 'Terminal série', 'no circuit': 'sem circuito',
   // (a circuit node, #5215)
   'Circuit': 'Circuito', 'Click the canvas to add a circuit node: a circuit of the project between the boards, its boards the nodes their labels name': 'Clique na tela para acrescentar um nó circuito: um circuito do projeto entre as placas, as suas placas os nós que as suas etiquetas nomeiam',
-  'a .circ.json of the project: its boards are the nodes their labels name': 'um .circ.json do projeto: as suas placas são os nós que as suas etiquetas nomeiam',
   'SPI clock (Hz)': 'Relógio SPI (Hz)', 'its SPI parts\' SCK (a Pmod AD1, DA2): its wires answer in a sixteenth of its period; empty: 3.125 MHz': 'o SCK das suas peças SPI (um Pmod AD1, DA2): os seus fios respondem num dezasseis avos do seu período; vazio: 3,125 MHz', 'no module': 'sem módulo', 'no firmware': 'sem firmware', 'no board': 'sem placa',
-  // (a removed node's folder, #5488: web/js/system-folders-ui.js)
-  'Remove Node': 'Remover Nó',
   'Not made: its file is not in the project folder': 'Não gerado: o seu ficheiro não está na pasta do projeto',
   "its run's time: more than 0 and at most 10000 ms (10 s)": 'o tempo da sua corrida: mais de 0 e no máximo 10000 ms (10 s)',   // (a Simulation Properties' refusal, #5652, #6257)
   // (a Zynq board's processing system, #4686: its program in Properties, New Source, the Design pane)
-  'PS program': 'Programa do PS', 'New PS Program': 'Novo Programa do PS', 'PS Program (Zynq)': 'Programa do PS (Zynq)', '(Cortex-A9)': '(Cortex-A9)',
+  'PS program': 'Programa do PS', 'PS Program (Zynq)': 'Programa do PS (Zynq)', '(Cortex-A9)': '(Cortex-A9)',
   "a .c of its ps/: the Cortex-A9's program, its starter written when the System is saved": 'um .c da sua pasta ps/: o programa do Cortex-A9, o inicial escrito quando o Sistema é guardado',
   'PS–PL register map': 'Mapa de registos PS–PL',
   "an AXI4-Lite register map of its folder: its PL built with the PS7, its M_AXI_GP0 on the map's registers": 'um mapa de registos AXI4-Lite da sua pasta: a sua PL construída com o PS7, o seu M_AXI_GP0 nos registos do mapa',
@@ -181,8 +168,6 @@ export const SYSTEM_PT_PATTERNS = [
   [/^The node's base language: (.+)$/, 'A linguagem de base do nó: $1'],
   // (a CPU node's drawing's [C], #5486: web/js/design-cpu.js)
   [/^Not made: it has errors: (.+)$/, 'Não gerado: tem erros: $1'], [/^Not updated: (.+)$/, 'Não atualizado: $1'],
-  [/^Delete the folder '(.+)' of the removed node ([A-Za-z]\w*) and the (\d+) file\(s\) in it from the project\?(\n\(They are moved to the workspace's \.trash folder, from where you can move them back\.\))?\n\n([\s\S]*)$/,
-    (m, dir, id, n, trash, list) => `Apagar a pasta '${dir}' do nó removido ${id} e o(s) ${n} ficheiro(s) que contém do projeto?${trash ? '\n(São movidos para a pasta .trash da área de trabalho, de onde os pode repor.)' : ''}\n\n${list}`],
   [/^(FPGA|Microcontroller|Serial terminal|Circuit) ([A-Za-z]\w*)$/, (m, k, id) => `${{ FPGA: 'FPGA', Microcontroller: 'Microcontrolador', 'Serial terminal': 'Terminal série', Circuit: 'Circuito' }[k]} ${id}`],
   [/^Link ([A-Za-z]\w*)$/, 'Ligação $1'], [/^Waves \((.+)\)$/, 'Ondas ($1)'],
   [/^(Emulate Bench|Simulate Bench|(?:Emulate|Simulate) Node \S+): compiling…$/, (m, w) => `${/ Node /.test(w) ? w.replace(/^(Emulate|Simulate) Node /, (x, v) => `${v === 'Emulate' ? 'Emular' : 'Simular'} o Nó `) : t(w)}: a compilar…`],   // (its console line, #6256)
@@ -243,6 +228,11 @@ export const SYSTEM_PT_PATTERNS = [
   // (the System's simulation refused, its Simulation Properties' refusals, #5652: after the Simulation Properties' own lines)
   [/^cannot simulate (\S+): ([\s\S]*)$/, (m, p, e) => `não foi possível simular ${p}: ${t(e)}`],
   [/^cannot check (\S+): ([\s\S]*)$/, (m, p, e) => `não foi possível verificar ${p}: ${t(e)}`],   // (Check Bench, #6633)
+  // (a System document of before opened as a text file, #6678: web/js/system-doc-note.js)
+  [/^(\S+): opened as a text file, not migrated onto a bench: ([\s\S]*)$/, (m, p, e) => `${p}: aberto como ficheiro de texto, não migrado para uma bancada: ${t(e)}`],
+  [/^the project is not trusted$/, 'o projeto não é de confiança'],
+  [/^not a System project$/, 'não é um projeto de Sistema'],
+  [/^not migrated when the project opened$/, 'não migrado quando o projeto abriu'],
   [/^(\S+): a stimulus file is a \.stim\.json$/, '$1: um ficheiro de estímulos é um .stim.json'], [/^(\S+): no such file in the project$/, '$1: não existe esse ficheiro no projeto'],
   [/^Simulation Properties: ([\s\S]+)$/, (m, e) => `Propriedades da Simulação: ${t(e)}`],
   // (Program All / Program Node refused, web/js/system-program-ui.js)

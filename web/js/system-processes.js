@@ -1,5 +1,5 @@
 // The Processes pane of a System project's rows (#5414, #5416's phase 2): its System's row (View/Edit, Check, Emulate
-// System, as the row's menu) and each node's (its node in the System editor; an FPGA node's module checked and its RTL
+// System, as the row's menu) and each node's (its bench; an FPGA node's module checked and its RTL
 // schematic; its Synthesize, Implement Design and Generate Programming File on its own board, #5446), and its FPGA nodes'
 // modules' (#5443: the same, no flow on the project's default device); the System's Implement Bench; a processor node's
 // Build, View Memory Report and Program (#5503, #6542: web/js/system-implement-tree.js's); the System's Build Plan and Build All
@@ -8,7 +8,7 @@
 // Properties tick, a node's Emulate Node that node alone (#5581), a processor board's with its bench (#5898). A Board
 // project's rows have no View/Edit Bench (#6322: its System is its storage), its Bench's row its bench and the board's
 // Simulate Node and Emulate Node.
-import { S } from './app.js';
+import { S, openFile } from './app.js';
 import { isSystemFile } from '/core/system-doc.js';
 import { systemTop, shownSystem } from './design-system.js';
 import { openView } from './drawings.js';
@@ -34,15 +34,13 @@ const FLOW = [['node-synth', 'Synthesize', ['synth']], ['node-impl', 'Implement 
 // a node's (or every node's, '*') Program on its board, #5489: web/js/system-program-ui.js
 const program = node => async () => (await import('./system-program-ui.js')).runProgramNodes(node);
 
-// (the System's editor loaded when first opened, #5093: web/js/system-open.js)
-const openSystem = async f => (await import('./system-open.js')).openSystem(f);
-// (View/Edit Bench, #6633: the bench, the System's storage; an old System document, not migrated yet, its editor)
-const editSystem = file => ({ id: 'sys-open', label: 'View/Edit Bench', ico: 'circuit', run: () => (isSystemFile(file) ? openSystem(file) : openView(file)) });
+// (View/Edit Bench, #6633: the bench, the System's storage; an old System document, not migrated yet, as a text file, #6678)
+const editSystem = file => ({ id: 'sys-open', label: 'View/Edit Bench', ico: 'circuit', run: () => (isSystemFile(file) ? openFile(file) : openView(file)) });
 // (a Board project's: none, #6322)
 const boardProject = () => !!processorBoardOf(S.project);
 // a node's Simulate Node and Emulate Node (`sel` its row's selection): the node with its bench, a processor board's
 const runProcs = sel => [
-  // (the node alone in the System editor's Try it panel, #5581)
+  // (the node alone in its Simulate document, #5581)
   ...(RUN_KINDS.includes(sel.kind) ? [{ id: 'node-simulate', label: 'Simulate Node', ico: 'sim', run: async () => (await import('./system-simulate-ui.js')).simulateNodes(sel.file, runIds(sel)) }] : []),
   // (an FPGA node's models under it, #5612: web/js/system-emulate-ui.js nodeModelProcs; a terminal runs with what it is
   // linked to)

@@ -1,31 +1,5 @@
-/* The System editor (web/js/system-editor.js, #4700): the shared look of asm-editor.css, its own drawing. */
-:is(.system-editor, .sys-emu) { --sys-fpga: color-mix(in srgb, var(--asm-panel) 80%, var(--asm-accent) 20%); --sys-mcu: color-mix(in srgb, var(--asm-panel) 82%, var(--asm-ok) 18%);
-  --sys-term: color-mix(in srgb, var(--asm-panel) 85%, var(--asm-warn) 15%); --sys-hot: #e0752d; }
-.system-editor .sys-canvas.sys-adding { cursor: crosshair; }
-.system-editor .sys-node { cursor: move; }
-.system-editor .sys-box { fill: var(--asm-panel); stroke: var(--asm-fg); stroke-width: 1.4; }
-.system-editor .sys-node.fpga .sys-head { fill: var(--sys-fpga); }
-.system-editor .sys-node.mcu .sys-head { fill: var(--sys-mcu); }
-.system-editor .sys-node.terminal .sys-head { fill: var(--sys-term); }
-.system-editor .sys-node:hover .sys-box { stroke: var(--asm-accent); }
-.system-editor .sys-node.sel .sys-box { stroke: var(--asm-accent); stroke-width: 2.6; }
-.system-editor .sys-id { fill: var(--asm-fg); font: 700 12px system-ui, -apple-system, "Segoe UI", sans-serif; pointer-events: none; }
-.system-editor .sys-what, .system-editor .sys-none { fill: var(--asm-muted); font: 11px system-ui, -apple-system, "Segoe UI", sans-serif; pointer-events: none; }
-.system-editor .sys-iface { cursor: pointer; }
-.system-editor .sys-iface-row { fill: transparent; }
-.system-editor .sys-iface:hover .sys-iface-row { fill: color-mix(in srgb, var(--asm-accent) 12%, transparent); }
-.system-editor .sys-iface.sel .sys-iface-row { fill: color-mix(in srgb, var(--asm-accent) 24%, transparent); }
-.system-editor .sys-iface-name { fill: var(--asm-fg); font: 11px var(--asm-mono); pointer-events: none; }
-.system-editor .sys-dot { fill: var(--asm-bg); stroke: var(--asm-fg); stroke-width: 1.6; }
-.system-editor .sys-dot.gpio { fill: var(--asm-fg); }
-.system-editor .sys-iface.sel .sys-dot { stroke: var(--sys-hot); stroke-width: 2.6; }
-.system-editor .sys-link { cursor: pointer; }
-.system-editor .sys-link-hit { stroke: transparent; stroke-width: 10; fill: none; }
-.system-editor .sys-link-line { stroke: color-mix(in srgb, var(--asm-fg) 85%, transparent); stroke-width: 2; fill: none; }
-.system-editor .sys-link.gpio .sys-link-line { stroke-dasharray: 6 3; }
-.system-editor .sys-link.sel .sys-link-line { stroke: var(--asm-accent); stroke-width: 3; }
-.system-editor .sys-link-line.sys-ghost { stroke-dasharray: 6 4; pointer-events: none; }
-.system-editor .sys-link-name { fill: var(--asm-muted); font: 11px var(--asm-mono); pointer-events: none; }
+/* A System's simulation (web/js/system-sim-view.js, #4701) and its emulator (web/js/system-emu-view.js, #5212): the shared look of
+   asm-editor.css (the System editor that drew its nodes and links, #4700, is gone: #6678). */
 /* the simulation view (web/js/system-sim-view.js, #4701): its bar, the terminals, the link inspector */
 .system-editor .sys-sim-host { display: flex; flex-direction: column; min-height: 0; overflow: auto; color: var(--asm-fg); }
 .system-editor .sys-sim-bar { display: flex; gap: 6px; align-items: center; padding: 4px 8px; flex-wrap: wrap; }
@@ -42,12 +16,6 @@
 .system-editor .sys-wire-bytes { display: flex; flex-wrap: wrap; gap: 3px; max-height: 8em; overflow: auto; }
 .system-editor .sys-byte { font: 11px var(--asm-mono); padding: 0 3px; border-radius: 3px; background: color-mix(in srgb, var(--asm-accent) 14%, transparent); }
 .system-editor .sys-byte.err { background: color-mix(in srgb, var(--asm-warn) 35%, transparent); }
-/* an SPI link (#5214): dotted, its dot filled */
-.system-editor .sys-dot.spi { fill: var(--sys-hot); }
-.system-editor .sys-link.spi .sys-link-line { stroke-dasharray: 2 3; }
-/* an I²C link (#5214): dashed, its dot filled */
-.system-editor .sys-dot.i2c { fill: var(--sys-hot); }
-.system-editor .sys-link.i2c .sys-link-line { stroke-dasharray: 6 3; }
 
 /* the System Emulator (#5212): the boards side by side, an Arduino's pins' levels */
 .sys-emu .sys-emu-main { overflow: auto; }
@@ -86,26 +54,10 @@
 .regmap-editor .regs-table .regs-name { width: 10em; }
 .regmap-editor .regs-table :is(.regs-addr, .regs-width) { width: 4.5em; }
 .regmap-editor .regs-address { width: 4.5em; }
-/* the Wiring view (#5216, system-wiring.js): a band per link, a row per wire, the hot ones a level warning's */
-.system-editor .sys-wiring { cursor: pointer; }
-.system-editor .sys-wiring-box.fpga { fill: color-mix(in srgb, var(--asm-panel) 92%, var(--asm-accent) 8%); }
-.system-editor .sys-wiring-box.mcu { fill: color-mix(in srgb, var(--asm-panel) 92%, var(--asm-ok) 8%); }
-.system-editor .sys-wiring.sel .sys-wiring-box { stroke: var(--asm-accent); stroke-width: 2.6; }
-.system-editor .sys-wiring-name { fill: var(--asm-fg); font: 600 12px system-ui, -apple-system, "Segoe UI", sans-serif; }
-.system-editor .sys-wire-pin { fill: var(--asm-fg); font: 11px var(--asm-mono); }
-.system-editor .sys-wire-volts, .system-editor .sys-wire-signal { fill: var(--asm-muted); font: 10px var(--asm-mono); pointer-events: none; }
-.system-editor .sys-wire-line { stroke: color-mix(in srgb, var(--asm-fg) 85%, transparent); stroke-width: 2; }
-.system-editor .sys-wire-head { fill: color-mix(in srgb, var(--asm-fg) 85%, transparent); }
-.system-editor .sys-wire-dot { fill: var(--asm-fg); }
-.system-editor .sys-wire-row.hot .sys-wire-line { stroke: var(--sys-hot); }
-.system-editor .sys-wire-row.hot .sys-wire-dot, .system-editor .sys-wire-head.hot { fill: var(--sys-hot); }
-.system-editor .sys-wire-row.hot .sys-wire-signal { fill: var(--sys-hot); }
 /* a System simulated in a document of its own (#5581: Simulate Bench, Simulate Node): the Try it panel's view, the whole
    document, its status line last */
 .sys-sim-doc { display: flex; flex-direction: column; height: 100%; }
 .sys-sim-doc .sys-sim-host { flex: 1; }
-/* a bench's cable (#6328): drawn as a link, a ribbon's double line, its edits the bench's */
-.system-editor .sys-link.cable .sys-link-line { stroke-width: 4; stroke: color-mix(in srgb, var(--asm-accent) 55%, var(--asm-fg)); }
 /* a processor's registers when its run stops (#6558: web/js/system-sim-view.js) */
 .sys-regs { display: contents; }
 .sys-reg { border: 1px solid var(--asm-border, color-mix(in srgb, var(--asm-fg) 20%, transparent)); border-radius: 4px; padding: 4px 6px; min-width: 260px; flex: 1 1 260px; }

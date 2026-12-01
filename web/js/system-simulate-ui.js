@@ -3,7 +3,7 @@
 // system.simulate: the nodes Simulate Bench runs, its run's time, its stimulus file: core/system-alone.js,
 // core/system-stimulus.js) and Simulate Bench; a row per node, its simulation's runs only (as Emulate's, #5597): an FPGA
 // node's test benches (its folder's sim/, each simulated as an FPGA project's) and each node's Simulate Node (that node
-// alone, in the System editor's Try it panel, its links' open ends as Emulate Node's). A run goes on for its time.
+// alone, in its Simulate document, its links' open ends as Emulate Node's). A run goes on for its time.
 import { S, app } from './app.js';
 import { h, dialog } from './ui.js';
 import { logError, log, uiLog } from './console.js';
