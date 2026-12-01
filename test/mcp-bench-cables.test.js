@@ -142,6 +142,15 @@ test('#6612 edit_circuit places a Mimas V2 and a Cmod S6 on a System\'s bench: F
   assert.deepEqual(await nodesOf('nopins'), [['fpga', 'fpga', 'mimas-v2'], ['fpga2', 'fpga', 'cmod-s6'], ['bench', 'circuit', null]]);
 });
 
+test('#6753 edit_circuit places a Tang Nano 9K + VGA and an iCEBreaker + PmodVGA on a System\'s bench: FPGA nodes of their boards, the pins their VGA leaves', async () => {
+  await ok('new_project', { name: 'vgas', mode: 'system' });
+  const r = await ok('edit_circuit', { project: 'vgas', path: BENCH, operations: [{ op: 'add', type: 'fpga-tangnano9k-vga', at: [2, 2] }, { op: 'add', type: 'fpga-icebreaker-vga', at: [10, 30] }] });
+  assert.deepEqual(r.text.split('\n').slice(0, 4), ['F1 (fpga-tangnano9k-vga) added', 'fpga: on the bench, its Sipeed Tang Nano 9K + VGA (F1, labelled fpga)',
+    'F2 (fpga-icebreaker-vga) added', 'fpga2: on the bench, its 1BitSquared iCEBreaker + PmodVGA (F2, labelled fpga2)']);
+  assert.deepEqual(await nodesOf('vgas'), [['fpga', 'fpga', 'tangnano9k-vga'], ['fpga2', 'fpga', 'icebreaker-vga'], ['bench', 'circuit', null]]);
+  assert.match((await ok('circuit_parts', { type: 'fpga-tangnano9k-vga' })).text, /VGA board over J7_1…J7_10/);
+});
+
 test('#6617 edit_circuit places a Tang Nano 9K and an iCEBreaker on a System\'s bench: FPGA nodes of their boards, their headers\' pins', async () => {
   await ok('new_project', { name: 'kits', mode: 'system' });
   const r = await ok('edit_circuit', { project: 'kits', path: BENCH, operations: [{ op: 'add', type: 'fpga-tangnano9k', at: [2, 2] }, { op: 'add', type: 'fpga-icebreaker', at: [10, 30] }] });
