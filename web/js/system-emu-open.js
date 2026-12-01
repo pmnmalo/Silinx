@@ -8,7 +8,9 @@ import { api } from './api.js';
 import { S, activateDoc, findDoc, openDoc } from './app.js';
 import { logError, uiLog } from './console.js';
 import { designState } from './state-design.js';
-import { readSystem } from '/core/system-doc.js';
+import { readSystem, isSystemFile, isNodePart } from '/core/system-doc.js';
+import { withCableLinks } from '/core/circuit-cables.js';
+import { partDef } from '/core/circuit-parts.js';
 import { normalizeCircuit } from '/core/circuit.js';
 import { runningSystem, runName } from '/core/system-alone.js';
 import { MODEL_NAMES, emulateModelsOf, modelSteps, nodeModelFile, nodeReportsPath } from '/core/system-models.js';
@@ -59,9 +61,12 @@ export async function openSystemEmulator(path, model = null, { nodes = null, mod
   let sys = model?.();
   if (!sys) {
     let r;
-    try { r = readSystem(await api.readFile(pj, path), { path, project: pj }); } catch (e) { logError(`cannot emulate ${path}: ${e.message}`); return; }
+    let text;
+    try { text = await api.readFile(pj, path); r = readSystem(text, { path, project: pj }); } catch (e) { logError(`cannot emulate ${path}: ${e.message}`); return; }
     if (r.error) { logError(`cannot emulate ${path}: ${r.error}`); return; }
     sys = r.system;
+    // (a bench-only project's, its bench not open: its cables its links, from the bench just read, #6654)
+    if (!isSystemFile(path)) sys = withCableLinks(sys, { [sys.nodes.find(n => n.circuit === path)?.id]: normalizeCircuit(JSON.parse(text)) }, { isBoard: t => isNodePart(partDef(t)) });
   }
   const cut = runningSystem(sys, nodes, { circuits: circuitsOf(sys) });
   if (cut.error) { logError(`${runName('Emulate', nodes)}: ${cut.error}`); return; }

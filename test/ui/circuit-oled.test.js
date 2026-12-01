@@ -1,8 +1,8 @@
-// UI (#5336): the graphic OLED 128×64 (SSD1306, I²C). A System: an Arduino Uno and a circuit node (the Uno,
-// labelled uno, the OLED on its A5 and A4, a pull-up on each line), the Uno's firmware writing to the OLED over its TWI;
-// Emulate: the circuit drawn, the OLED's pixels lit as the Uno writes them, no warnings. The circuit in the Circuit
-// editor: the OLED's row in the Parts panel's Outputs, drawn dark (not simulated), its Part info; Check with no warnings;
-// Portuguese. Both interfaces.
+// UI (#5336): the graphic OLED 128×64 (SSD1306, I²C). A System: an Arduino Uno on its bench (the Uno, labelled uno, the
+// OLED on its A5 and A4, a pull-up on each line; the project's System document of before moved onto it when it opens,
+// #6477), the Uno's firmware writing to the OLED over its TWI; Emulate Bench: the bench drawn, the OLED's pixels lit as
+// the Uno writes them, no warnings. The bench in the Circuit editor (its parts view): the OLED's row in the Parts panel's
+// Outputs, drawn dark (not simulated), its Part info; Check with no warnings; Portuguese.
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { setupUi, uiTest, makeProject } from './harness.js';
@@ -13,7 +13,6 @@ let env;
 before(async () => { env = await setupUi(); });
 after(async () => { await env?.teardown?.(); });
 const E = () => env;
-const ED = '.doc:not([hidden]) .system-editor';
 const EMU = '.doc:not([hidden]) .sys-emu';
 const CED = '.doc:not([hidden]) .circuit-editor';
 const uno = (name) => { const q = PARTS['arduino-uno'].pins.find((x) => x.name === name); return [q.dx, q.dy]; };
@@ -27,32 +26,33 @@ const CIRC = { format: 'silinx-circuit', version: 1, name: 'bench', lang: 'vhdl'
 const send = (bytes) => ['ldi r16, 0xa4', 'rcall go', ...bytes.flatMap((b) => [`ldi r16, ${b}`, 'sts 0xbb, r16', 'ldi r16, 0x84', 'rcall go']), 'ldi r16, 0x94', 'sts 0xbc, r16', 'rcall pause'];
 const PROG = ['ldi r16, 72', 'sts 0xb8, r16', ...send([0x78, 0x00, 0x8d, 0x14, 0xaf, 0xa1, 0xc8, 0x20, 0x00]), ...send([0x78, 0x40, 0xff, 0x81, 0x3c]), 'end:', 'rjmp end',
   'go:', 'sts 0xbc, r16', 'wait:', 'lds r18, 0xbc', 'sbrs r18, 7', 'rjmp wait', 'ret', 'pause:', 'ldi r22, 250', 'p1:', 'dec r22', 'brne p1', 'ret'];
+const BENCH = 'bench/bench.circ.json';
 const SYS = JSON.stringify({ format: 'silinx-system', version: 2, name: 'oled', nodes: [
   { id: 'uno', kind: 'mcu', board: 'arduino-uno', firmware: 'fw/oled.hex', interfaces: [], x: 0, y: 0 },
-  { id: 'bench', kind: 'circuit', circuit: 'src/bench.circ.json', interfaces: [], x: 300, y: 0 }], links: [] }, null, 2);
+  { id: 'bench', kind: 'circuit', circuit: 'bench/bench.circ.json', interfaces: [], x: 300, y: 0 }], links: [] }, null, 2);
 
-uiTest('#5336 a graphic OLED: an Arduino writing to it over I²C in Emulate, its pixels lit; its row, Part info, Check; Portuguese', E, async (page) => {
-  await makeProject(env, { name: 'CoOled', template: 'uart-fpga', files: { 'oled.sys.json': SYS, 'src/bench.circ.json': JSON.stringify(CIRC, null, 2), 'fw/oled.hex': intelHex(avrAssemble(PROG)) } });
+uiTest('#5336 a graphic OLED: an Arduino writing to it over I²C in Emulate Bench, its pixels lit; its row, Part info, Check; Portuguese', E, async (page) => {
+  await makeProject(env, { name: 'CoOled', template: 'uart-fpga', files: { 'oled.sys.json': SYS, [BENCH]: JSON.stringify(CIRC, null, 2), 'fw/oled.hex': intelHex(avrAssemble(PROG)) } });
   const pj = await env.server.api('GET', '/api/projects/CoOled');
   delete pj.fileTree;
   await env.server.api('PUT', '/api/projects/CoOled', { ...pj, profile: 'system', board: null, constraints: null, top: null });
   await page.setViewport(1440, 900);
   await page.openProject('CoOled');
-  await page.eval(() => window.SilinxApp.openFile('oled.sys.json'));
-  await page.waitFor((ed) => document.querySelector(ed), [ED], { what: 'the System editor' });
-  await page.click(`${ED} .sys-emu-btn`);
+  await page.eval(() => import('/js/system-emulate-ui.js').then((m) => m.emulateSystem()));
   await page.waitFor((e) => document.querySelector(`${e} [data-node=bench] .sys-emu-circ [data-id=OLED1] .circ-oled-glass`), [EMU], { what: 'the circuit drawn', timeout: 60000 });
   // (no "dark before the run": the System Emulator runs as soon as it is ready, #5619)
   await page.waitFor((e) => document.querySelector(`${e} .sysemu-run`)?.textContent === '⏸ Pause', [EMU], { what: 'running once ready (#5619)', timeout: 60000 });
   await page.waitFor((e) => document.querySelector(`${e} [data-node=bench] [data-id=OLED1] .circ-oled-px`), [EMU], { what: 'its pixels lit', timeout: 60000 });
-  const s = await page.eval(() => window.SilinxApp.findDoc('sysemu:oled.sys.json').emulator.state());
+  const s = await page.eval((id) => window.SilinxApp.findDoc(id).emulator.state(), `sysemu:${BENCH}`);
   assert.deepEqual([s.boards.bench.oleds.OLED1.on, s.boards.bench.oleds.OLED1.lit], [true, 14]);
   // (its path, a run of lit pixels each: rows 0 and 7 one run of 2, rows 1 and 6 one pixel, rows 2..5 two runs)
   assert.equal(await page.eval((e) => (document.querySelector(`${e} [data-node=bench] [data-id=OLED1] .circ-oled-px`).getAttribute('d').match(/M/g) || []).length, EMU), 12);
   assert.deepEqual([s.warnings, s.errors], [[], []]);
   await page.click(`${EMU} .sysemu-run`);
-  // the circuit in its editor: its row, dark, its Part info; Check
-  await page.eval(() => window.SilinxApp.openFile('src/bench.circ.json'));
+  // the bench in its editor, its parts view: its row, dark, its Part info; Check
+  await page.eval((f) => window.SilinxApp.openFile(f), BENCH);
+  await page.waitFor((ed) => document.querySelector(`${ed} .circ-comp-btn.active`), [CED], { what: 'the bench\'s components' });
+  await page.click(`${CED} .circ-comp-btn`);
   await page.waitFor((ed) => document.querySelector(`${ed} .circ-canvas [data-id=OLED1] .circ-oled-body`), [CED], { what: 'the circuit editor' });
   assert.equal(await page.eval((ed) => document.querySelector(`${ed} .circ-lib-part[data-part="oled-ssd1306"]`)?.dataset.group, CED), 'Outputs');
   assert.equal(await page.eval((ed) => !!document.querySelector(`${ed} .circ-canvas [data-id=OLED1] .circ-oled-px`), CED), false);

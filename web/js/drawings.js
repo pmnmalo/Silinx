@@ -16,6 +16,7 @@ import { modulesFromLibrary } from '/core/schdoc.js';
 import { modelRunners } from '/core/circuit-live-model.js';
 import { S, activateDoc, closeDocByPath, compileProject, findDoc, flushDoc, hdlInProject, moduleInfo, openDoc,
   openFile, setDirty } from './app.js';
+import { changedMeanwhile, textTag } from '/core/text-tag.js';
 import { appLog, commandError, commandWarning, dropRun, log, logError, logWarning, uiLog } from './console.js';
 import { newerDrawing, olderDrawing } from '/core/doc-format.js';
 import { designOnly, hdlWarning } from './design-only.js';
@@ -415,9 +416,9 @@ function circuitModules() {
 export async function openCircuit(path) {
   const id = `circ:${path}`;
   if (findDoc(id)) return activateDoc(findDoc(id));
-  let model;
+  let model, tag;
   const pj = S.project.name;
-  try { model = JSON.parse(await api.readFile(pj, path)); }
+  try { const text = await api.readFile(pj, path); tag = textTag(text); model = JSON.parse(text); }
   catch (e) { logError(`cannot open ${path}: ${e.message}`); return; }
   const { mountCircuitEditor } = await import('./circuit-editor.js');
   // (the project's KiCad parts, its parts/ folder, #4281)
@@ -448,7 +449,7 @@ export async function openCircuit(path) {
             // (a bench-only project's System its bench's, #6433: the board placed is its node, the bench saved now, as a
             // System document was written, so the Design pane has it, #6477)
             if (isSystemFile(s.file)) await api.writeFile(S.project.name, s.file, writeSystem(sys));
-            else if (s.file === path) { await api.writeFile(S.project.name, path, JSON.stringify(ed.getModel(), null, 2)); setDirty(d, false); }
+            else if (s.file === path) { if (!await writeBench(JSON.stringify(ed.getModel(), null, 2))) return; setDirty(d, false); }
             await (await import('./project.js')).reloadProject(); } }),
         ngspice: api.standalone ? null : (netlist) => api.ngspice(netlist),   // (ngspice, #5386: the local server's)
         importKicad: K.importKicadDialog, browseKicad: KB.canBrowseKicad() ? KB.browseKicadDialog : null, importCatalogue: KC.importCatalogue, kicadExport: { ics: KX.exportIcsDialog, pkg: KX.exportPackageDialog },   // (Import KiCad Part…, #4281;
@@ -457,10 +458,23 @@ export async function openCircuit(path) {
         ...followOnly(path, model),
       });
       d.circuitEditor = ed;
+      // (a System's bench, its storage, #6655: written over the bench it read only, as the System editor's save was, #5915:
+      // changed meanwhile by the MCP or another tab, not written and said, still to save; saved again, written); whether written
+      async function writeBench(text) {
+        const now = await api.readFile(S.project.name, path).catch(() => null), changed = changedMeanwhile(path, now, tag);
+        if (changed) { tag = textTag(now); logError(changed); return false; }
+        try { await api.writeFile(S.project.name, path, text, { ifMatch: tag }); } catch (e) {
+          if (e.status !== 412) throw e;
+          tag = e.tag ?? null; logError(e.message); return false;
+        }
+        tag = textTag(text);
+        return true;
+      }
       return {
         save: async () => {
-          const m = ed.getModel();
-          await api.writeFile(S.project.name, path, JSON.stringify(m, null, 2)); setDirty(d, false);
+          const m = ed.getModel(), text = JSON.stringify(m, null, 2);
+          if (shownSystem()?.file === path) { if (!await writeBench(text)) return; } else await api.writeFile(S.project.name, path, text);
+          setDirty(d, false);
           await syncDrawingHdl(path).catch(e => log(hdlWarning(`WARNING: HDL not synchronized: ${e.message}`, path, e.message), 'warn'));
         },
         destroy: () => { problems.clear(); ed.destroy?.(); },

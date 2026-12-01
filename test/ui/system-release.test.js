@@ -1,8 +1,9 @@
 // UI (#5202): Systems off in a release (core/build-channel.js), the local server's channel 'release'
 // (SILINX_CHANNEL): New Project's System card disabled, the reason said under it (in Portuguese too), the FPGA kind's
 // Start from with no System example; a System project made in a development build: no System row in the Design
-// pane, its .sys.json opened, or emulated, says why in the console (no editor, no emulator); the Circuit editor's Parts
-// panel without its Boards (#5215); About without the Systems (#6329). Both interfaces. (In the development build:
+// pane, its bench simulated (Simulate Bench), emulated (Emulate Bench) or checked (Check Bench) says why in the console
+// (no simulation, no emulator); the Circuit editor's Parts panel without its Boards (#5215); About without the Systems
+// (#6329). (In the development build:
 // test/ui/system-new-project.test.js.)
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
@@ -49,7 +50,7 @@ uiTest('#5215 a release: the Circuit editor\'s Parts panel has no Boards (the Sy
   assert.deepEqual(page.console.filter((c) => c.type === 'warning' || c.type === 'warn' || c.type === 'error').map((c) => c.text), []);
 });
 
-uiTest('#5202 a release: a System project\'s System not shown, its .sys.json opened refused in the console', E, async (page) => {
+uiTest('#5202 a release: a System project\'s System not shown, its bench simulated, emulated or checked refused in the console', E, async (page) => {
   const sys = JSON.stringify({ format: 'silinx-system', version: 2, name: 'cd', nodes: [], links: [] }, null, 2);
   await makeProject(env, { name: 'CdRel', template: 'uart-fpga', files: { 'cd.sys.json': sys } });
   const pj = await env.server.api('GET', '/api/projects/CdRel');
@@ -59,12 +60,16 @@ uiTest('#5202 a release: a System project\'s System not shown, its .sys.json ope
   await page.leftTab('design');
   await page.waitFor(() => document.querySelectorAll('#hier .row').length > 0, [], { what: 'the Design pane' });
   assert.equal(await page.eval(() => [...document.querySelectorAll('#hier .row .badge')].some((b) => b.textContent === 'System')), false);
-  await page.eval(() => window.SilinxApp.openFile('cd.sys.json'));
-  await page.waitConsole(/^ERROR: cannot open cd\.sys\.json: Systems are not in this release yet/m);
-  assert.equal(await page.eval(() => !!document.querySelector('.system-editor') || (window.Silinx.active?.id || '').startsWith('sys:')), false);
+  // (Simulate Bench)
+  await page.eval(async () => { await (await import('/js/system-sim-open.js')).openSystemSimulation('bench/bench.circ.json'); });
+  await page.waitConsole(/^ERROR: cannot simulate bench\/bench\.circ\.json: Systems are not in this release yet/m);
+  assert.equal(await page.eval(() => !!document.querySelector('.sys-sim-doc') || (window.Silinx.active?.id || '').startsWith('syssim:')), false);
+  // (Check Bench)
+  await page.eval(async () => { await (await import('/js/system-open.js')).checkBench('bench/bench.circ.json'); });
+  await page.waitConsole(/^ERROR: cannot check bench\/bench\.circ\.json: Systems are not in this release yet/m);
   // (the System Emulator too, #5212)
-  await page.eval(async () => (await import('/js/system-emu-open.js')).openSystemEmulator('cd.sys.json'));
-  await page.waitConsole(/^ERROR: cannot emulate cd\.sys\.json: Systems are not in this release yet/m);
+  await page.eval(async () => (await import('/js/system-emu-open.js')).openSystemEmulator('bench/bench.circ.json'));
+  await page.waitConsole(/^ERROR: cannot emulate bench\/bench\.circ\.json: Systems are not in this release yet/m);
   assert.equal(await page.eval(() => !!document.querySelector('.sys-emu') || (window.Silinx.active?.id || '').startsWith('sysemu:')), false);
   assert.deepEqual(page.console.filter((c) => c.type === 'warning' || c.type === 'warn' || c.type === 'error').map((c) => c.text), []);
 });

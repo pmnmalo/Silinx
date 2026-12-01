@@ -1,6 +1,7 @@
 // UI (#5347): the servo SG90. The Circuit editor: its row in the Parts panel's Outputs, placed from it, drawn with its
-// arm at 90°; Check says its signal is driven by nothing; its Part info; Portuguese. The System Emulator: an Arduino
-// Uno's Timer1 PWM on D9 (2 ms pulses every 20 ms) through a circuit node, the arm drawn moving to 135°. Both interfaces.
+// arm at 90°; Check says its signal is driven by nothing; its Part info; Portuguese. Emulate Bench: an Arduino Uno's
+// Timer1 PWM on D9 (2 ms pulses every 20 ms) on a System project's bench, the arm drawn moving to 135° in the System
+// Emulator.
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { setupUi, uiTest, makeProject } from './harness.js';
@@ -50,24 +51,24 @@ const CIRC = { format: 'silinx-circuit', version: 1, name: 'bench', lang: 'vhdl'
   wires: [{ id: 'g', points: [uno('GND'), [30, 30]], color: 'black' }, { id: 'v', points: [uno('5V'), [31, 30]], color: 'red' }, { id: 's', points: [uno('D9'), [32, 30]], color: 'blue' }] };
 const PROG = ['ldi r16, 0x9c', 'sts 0x87, r16', 'ldi r16, 0x3f', 'sts 0x86, r16', 'ldi r16, 0x0f', 'sts 0x89, r16', 'ldi r16, 0x9f', 'sts 0x88, r16',
   'ldi r16, 0x82', 'sts 0x80, r16', 'ldi r16, 0x1a', 'sts 0x81, r16', 'ldi r16, 0x02', 'out 0x04, r16', 'end:', 'rjmp end'];
+const BENCH = 'bench/bench.circ.json';
+// (the project's System document of before, moved onto its bench when it opens, #6477)
 const SYS = JSON.stringify({ format: 'silinx-system', version: 2, name: 'emu', nodes: [
   { id: 'uno', kind: 'mcu', board: 'arduino-uno', firmware: 'fw/servo.hex', interfaces: [], x: 0, y: 0 },
-  { id: 'bench', kind: 'circuit', circuit: 'src/bench.circ.json', interfaces: [], x: 300, y: 0 }], links: [] }, null, 2);
+  { id: 'bench', kind: 'circuit', circuit: 'bench/bench.circ.json', interfaces: [], x: 300, y: 0 }], links: [] }, null, 2);
 
 uiTest('#5347 Emulate Bench: an Arduino\'s Timer1 PWM moving a circuit node\'s servo to 135°, its arm drawn', E, async (page) => {
-  await makeProject(env, { name: 'CoServo', template: 'uart-fpga', files: { 'emu.sys.json': SYS, 'src/bench.circ.json': JSON.stringify(CIRC, null, 2), 'fw/servo.hex': intelHex(avrAssemble(PROG)) } });
+  await makeProject(env, { name: 'CoServo', template: 'uart-fpga', files: { 'emu.sys.json': SYS, [BENCH]: JSON.stringify(CIRC, null, 2), 'fw/servo.hex': intelHex(avrAssemble(PROG)) } });
   const pj = await env.server.api('GET', '/api/projects/CoServo');
   delete pj.fileTree;
   await env.server.api('PUT', '/api/projects/CoServo', { ...pj, profile: 'system', board: null, constraints: null, top: null });
   await page.openProject('CoServo');
-  await page.eval(() => window.SilinxApp.openFile('emu.sys.json'));
-  await page.waitFor(() => document.querySelector('.doc:not([hidden]) .system-editor .sys-emu-btn'), [], { what: 'the System editor' });
-  await page.click('.doc:not([hidden]) .system-editor .sys-emu-btn');
+  await page.eval(() => import('/js/system-emulate-ui.js').then((m) => m.emulateSystem()));
   await page.waitFor((e) => document.querySelector(`${e} [data-node=bench] [data-id=M1] .circ-servo-arm`), [EMU], { what: 'the circuit', timeout: 60000 });
   await page.waitFor((e) => document.querySelector(`${e} .sysemu-run`)?.textContent === '⏸ Pause', [EMU], { what: 'running once ready (#5619)', timeout: 60000 });
   await page.waitFor((e) => document.querySelector(`${e} [data-node=bench] [data-id=M1] .circ-servo-arm`)?.dataset.angle === '135', [EMU], { what: 'the arm at 135°', timeout: 60000 });
   await page.click(`${EMU} .sysemu-run`);
-  const s = await page.eval(() => window.SilinxApp.findDoc('sysemu:emu.sys.json').emulator.state());
+  const s = await page.eval((id) => window.SilinxApp.findDoc(id).emulator.state(), `sysemu:${BENCH}`);
   assert.deepEqual([s.boards.bench.servos.M1.target, s.warnings, s.errors], [135, [], []]);
   assert.deepEqual(page.console.filter((c) => c.type === 'error').map((c) => c.text), []);
 }, { timeout: 180000 });

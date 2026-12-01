@@ -1,6 +1,6 @@
 // UI (#5212): the System Emulator. A System project (the uart example's module on its Basys2, its UCF's pins; a
-// serial terminal; an Arduino Uno lighting its LED L): its System editor's Emulate opens the System's boards side by
-// side in a document of their own (the Basys2 as the Board Emulator draws it, the Uno Silinx's own); Run: the
+// serial terminal; an Arduino Uno lighting its LED L, migrated onto its bench): Emulate Bench opens the System's boards
+// side by side in a document of their own (the Basys2 as the Board Emulator draws it, the Uno Silinx's own); Run: the
 // terminal's line reaches the FPGA (its LEDs the last byte), BTN0 clicked on the drawn board sends the FPGA's message to
 // the terminal, the Uno's LED L lit and its D13 high; Pause and the console's lines. Portuguese.
 import { before, after } from 'node:test';
@@ -15,7 +15,6 @@ let env;
 before(async () => { env = await setupUi(); });
 after(async () => { await env?.teardown?.(); });
 const E = () => env;
-const ED = '.doc:not([hidden]) .system-editor';
 const EMU = '.doc:not([hidden]) .sys-emu';
 const UCF = fs.readFileSync(path.join(ROOT, 'examples/uart-fpga/constraints/top.ucf'), 'utf8');
 const PINS = Object.fromEntries([...UCF.matchAll(/^NET "([^"]+)"\s+LOC = "([^"]+)"/gm)].map((m) => [m[1], m[2]]));
@@ -25,6 +24,11 @@ const SYS = JSON.stringify({ format: 'silinx-system', version: 2, name: 'emu', n
   { id: 'uno', kind: 'mcu', board: 'arduino-uno', firmware: 'fw/l.hex', interfaces: [], x: 0, y: 200 },
 ], links: [{ id: 'console', kind: 'uart', a: 'term.serial', b: 'fpga.uart' }] }, null, 2);
 const BLINK = ['ldi r16, 0x20', 'out 0x04, r16', 'out 0x05, r16', 'loop:', 'rjmp loop'];
+// Emulate Bench (the Emulate task's, web/js/system-emulate-ui.js) once the project's System is read
+const emulateBench = async (page) => {
+  await page.waitFor(async () => !!(await import('/js/design-system.js')).shownSystem()?.system, [], { what: 'the System read' });
+  await page.eval(async () => (await import('/js/system-emulate-ui.js')).emulateSystem());
+};
 const emu = (page) => page.eval(() => window.SilinxApp.findDoc('sysemu:bench/bench.circ.json')?.emulator?.state() ?? null);
 
 uiTest('#5212 Emulate: the System\'s boards side by side, the terminal\'s line on the FPGA\'s LEDs, BTN0 clicked sends its message, the Uno\'s LED L; Portuguese', E, async (page) => {
@@ -33,12 +37,9 @@ uiTest('#5212 Emulate: the System\'s boards side by side, the terminal\'s line o
   delete pj.fileTree;
   await env.server.api('PUT', '/api/projects/CoEmu', { ...pj, profile: 'system', board: null, constraints: null, top: null });
   await page.openProject('CoEmu');
-  await page.eval(() => import('/js/system-open.js').then((m) => m.openSystem('bench/bench.circ.json')));
-  await page.waitFor((ed) => document.querySelector(ed), [ED], { what: 'the System editor' });
-  assert.equal(await page.eval((ed) => document.querySelector(`${ed} .sys-emu-btn`).textContent.trim(), ED), 'Emulate');
   // (the compile said in the console, never in the panel nor its status line, #6256)
   await page.eval(() => { window.__sawCompiling = false; new MutationObserver(() => { if (/Compiling…/.test(document.body.textContent)) window.__sawCompiling = true; }).observe(document.body, { subtree: true, childList: true, characterData: true }); });
-  await page.click(`${ED} .sys-emu-btn`);
+  await emulateBench(page);
   // its document: the Basys2 drawn as the Board Emulator's, the Uno's pins, the terminal
   await page.waitFor((e) => document.querySelector(`${e} [data-node=fpga] .emu-pcb`) && document.querySelector(`${e} [data-node=uno] .sys-pin`) && document.querySelector(`${e} .sys-term-in`), [EMU], { what: 'the boards', timeout: 60000 });
   assert.equal(await page.eval(() => window.Silinx.active.id), 'sysemu:bench/bench.circ.json');
@@ -94,10 +95,11 @@ uiTest('#5276 Emulate: held behind another document tab and while the page is hi
   delete pj.fileTree;
   await env.server.api('PUT', '/api/projects/CoEmuHid', { ...pj, profile: 'system', board: null, constraints: null, top: null });
   await page.openProject('CoEmuHid');
-  await page.eval(() => import('/js/system-open.js').then((m) => m.openSystem('bench/bench.circ.json')));
-  await page.waitFor((ed) => document.querySelector(ed), [ED], { what: 'the System editor' });
-  const sysDoc = await page.eval(() => window.Silinx.active.id);
-  await page.click(`${ED} .sys-emu-btn`);
+  // (another document: the bench in the Circuit editor)
+  const sysDoc = 'circ:bench/bench.circ.json';
+  await page.eval(() => window.SilinxApp.openFile('bench/bench.circ.json'));
+  await page.waitFor((d) => window.Silinx.active?.id === d, [sysDoc], { what: 'the bench in the Circuit editor' });
+  await emulateBench(page);
   await page.waitFor((e) => document.querySelector(`${e} [data-node=fpga] .emu-pcb`), [EMU], { what: 'the boards', timeout: 60000 });
   const view = 'sysemu:bench/bench.circ.json';
   const now = async () => (await emu(page)).now;
@@ -113,7 +115,7 @@ uiTest('#5276 Emulate: held behind another document tab and while the page is hi
   };
   await page.waitFor((e) => document.querySelector(`${e} .sysemu-run`)?.textContent === '⏸ Pause', [EMU], { what: 'running once ready (#5619)', timeout: 60000 });
   await advances('running');
-  // behind the System editor's tab: held; its own tab again: on from where it was, in real time
+  // behind the bench's tab: held; its own tab again: on from where it was, in real time
   await activate(page, sysDoc);
   const t1 = await standsStill('held behind another document tab');
   await activate(page, view);

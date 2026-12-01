@@ -7,6 +7,7 @@
 import { partDef } from './circuit-parts.js';
 import { boardNodeId } from './system-circuit.js';
 import { withCableLinks, withoutBareBenches } from './circuit-cables.js';
+import { isNodePart } from './system-doc.js';
 
 /** The kinds of node that are ticked to run; a terminal runs with the nodes it is linked to. */
 export const RUN_KINDS = ['fpga', 'mcu', 'circuit', 'design'];
@@ -43,12 +44,13 @@ const boardsOf = m => (m?.parts || []).filter(p => partDef(p.type)?.kind === 'bo
  * (runRefusal): { error }.
  */
 export function runningSystem(sys, ids = null, { circuits = {} } = {}) {
-  if (ids == null) return { system: sys, warnings: [] };
-  const error = runRefusal(sys, ids);
-  if (error) return { error };
-  // (its benches' cables its links, a bench of boards alone not run nor said, #6328: core/circuit-cables.js)
+  // (its benches' cables its links, a bench of boards alone not run nor said, #6328: core/circuit-cables.js; every node
+  // run, its cables its links too, #6654: Emulate Bench's terminal and its peer)
   const isBoard = t => partDef(t)?.kind === 'board';
   const byNode = Object.fromEntries(sys.nodes.filter(n => n.circuit && circuits[n.circuit]).map(n => [n.id, circuits[n.circuit]]));
+  if (ids == null) return { system: withCableLinks(sys, byNode, { isBoard: t => isNodePart(partDef(t)) }), warnings: [] };   // (a Terminal's cable too, as core/system-run.js's)
+  const error = runRefusal(sys, ids);
+  if (error) return { error };
   sys = withoutBareBenches(withCableLinks(sys, byNode, { isBoard }), byNode, { isBoard }).system;
   ids = ids.filter(id => sys.nodes.some(n => n.id === id));
   const warnings = [];
