@@ -41,7 +41,7 @@ test('#5500 edit_system adds a broker and two Pico Ws; check_system describes th
     { action: 'add_link', fields: { a: 'pub.mqtt', b: 'broker.mqtt' } },
   ] });
   assert.equal(e.text.split('\n').at(-1), `Process "Check Bench" of ${SYS} completed successfully.`);
-  const c = await ok('check_system', { project: 'm', file: SYS });
+  const c = await ok('check_drawing', { project: 'm', file: SYS });
   assert.deepEqual(c.text.split('\n').filter(l => /^(node|link|  mqtt)/.test(l)), ['node sub: Raspberry Pi Pico W, program sub/main.py, in MicroPython', '  mqtt: MQTT', 'node pub: Raspberry Pi Pico W, program pub/main.py, in MicroPython', '  mqtt: MQTT',
     'node broker: MQTT broker', '  mqtt: MQTT', 'link mqtt: MQTT sub.mqtt ↔ broker.mqtt', 'link mqtt2: MQTT pub.mqtt ↔ broker.mqtt']);
   assert.deepEqual([c.data.errors, c.data.warnings], [[], []]);

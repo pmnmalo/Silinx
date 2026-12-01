@@ -34,7 +34,7 @@ test('#4686 edit_system: a Zynq node\'s PS program set, its starter written; che
   assert.match(main.text, /uart_puts\("Hello from the Cortex-A9 of Digilent Zybo Z7\\n"\);/);
   assert.match(main.text, /#define UART_CR {4}REG\(0xE0001000\)/);
   // (the System's description, its PS's line; no PS problem)
-  const c = await ok('check_system', { project: 'z', file: 'zynq.sys.json' });
+  const c = await ok('check_drawing', { project: 'z', file: 'zynq.sys.json' });
   assert.ok(c.text.split('\n').includes(PS_LINE), c.text);
   assert.deepEqual(c.data.errors.filter((x) => /PS/.test(x.message)), []);
   // (edited again: the program kept as it is, no starter over it)
@@ -44,7 +44,7 @@ test('#4686 edit_system: a Zynq node\'s PS program set, its starter written; che
   assert.equal((await ok('read_file', { project: 'z', path: 'zybo/ps/main.c' })).text.includes('Hello'), false);
   // (its program deleted: the check says so)
   await ok('delete_file', { project: 'z', path: 'zybo/ps/main.c' });
-  const gone = await ok('check_system', { project: 'z', file: 'zynq.sys.json' });
+  const gone = await ok('check_drawing', { project: 'z', file: 'zynq.sys.json' });
   assert.deepEqual(gone.data.errors.filter((x) => /PS/.test(x.message)).map((x) => [x.message, x.item]), [['zybo: no PS\'s program zybo/ps/main.c in the project', 'zybo']]);
 });
 
@@ -75,7 +75,7 @@ test('#5896 edit_system: a Zynq node\'s PS clocks (fields.psClocks, Hz), check_s
   await ok('new_project_from_example', { name: 'c', example: 'uart-fpga' });
   await ok('write_file', { project: 'c', path: 'zynq.sys.json', text: JSON.stringify(system, null, 2) });
   await ok('edit_system', { project: 'c', file: 'zynq.sys.json', edits: [{ action: 'change_node', node: 'zybo', fields: { ps: 'zybo/ps/main.c', psClocks: { cpu: 444444444, fclk0: 100e6 } } }] });
-  const c = await ok('check_system', { project: 'c', file: 'zynq.sys.json' });
+  const c = await ok('check_drawing', { project: 'c', file: 'zynq.sys.json' });
   assert.ok(c.text.split('\n').includes('node zybo: FPGA, module uart on zybo-z7-20, in VHDL; its PS\'s program zybo/ps/main.c: the Cortex-A9 at 444.4 MHz, UART1 on MIO 48 (TX) and 49 (RX), FCLK0 100 MHz'), c.text);
   const bad = await call('edit_system', { project: 'c', file: 'zynq.sys.json', edits: [{ action: 'change_node', node: 'zybo', fields: { psClocks: { fclk0: 7e6 } } }] });
   assert.deepEqual([bad.isError, bad.text], [true, 'edit_system: edit 0 (change_node): zybo: FCLK0 at 7 MHz: its IO PLL\'s 1000 MHz divided by two divisors of 1 to 63: the nearest it makes, 6.993 MHz or 7.092 MHz (nothing written)']);

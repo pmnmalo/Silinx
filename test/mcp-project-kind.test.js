@@ -57,7 +57,7 @@ test('#4702 #5440 #6477 new_project profile system or embedded: an empty System 
   assert.match(r.text, /^Empty System project 'c1' made: its System its bench bench\/bench\.circ\.json \(#6477\)\. Place its boards on the bench \(edit_circuit add: each a node of the System\)/);
   const pj = await P.readProject('c1');
   assert.deepEqual([pj.kind, pj.profile, pj.board, pj.constraints, pj.top], [undefined, 'system', null, null, '']);   // (its profile, #5440)
-  const sys = await call('check_system', { project: 'c1', file: 'bench/bench.circ.json' });
+  const sys = await call('check_drawing', { project: 'c1', file: 'bench/bench.circ.json' });
   assert.equal(sys.text.split('\n')[0], 'System c1: 1 node, 0 links');   // (its bench, #6328)
   assert.deepEqual(sys.data.warnings, []);
   await fails('new_project', { name: 'c2', profile: 'system', board: 'basys2' }, 'a System project (profile system or embedded) has no board nor top document: its bench\'s boards are its nodes (edit_circuit add)');

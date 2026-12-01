@@ -31,7 +31,7 @@ test('#5756 new_project with an Arduino Uno: a Board project of it alone, its bl
   const info = (await ok('project_info', { project: 'u1' })).data;
   assert.deepEqual([info.mode, info.board, info.nodes.map(n => [n.id, n.kind, n.board, n.files])], ['board', 'arduino-uno', [['uno', 'mcu', 'arduino-uno', ['uno/blink.hex']]]]);
   assert.equal((await ok('list_projects', {})).data.projects.find(p => p.name === 'u1').mode, 'board');
-  const c = await ok('check_system', { project: 'u1', file: 'u1.sys.json' });
+  const c = await ok('check_drawing', { project: 'u1', file: 'u1.sys.json' });
   assert.deepEqual([lines(c.text)[0], c.data.errors, c.data.warnings], ['System u1: 1 node, 0 links', [], []]);
   const s = await ok('simulate', { project: 'u1', top: 'u1.sys.json', time_ns: 1e6 });
   assert.deepEqual([s.data.time, s.data.errors, s.data.warnings], ['1 ms', [], []]);

@@ -58,7 +58,7 @@ test('#5874 the ESP32\'s examples: Board projects of the ESP32 with its shield (
     assert.deepEqual(m.parts.map(p => p.id), ['E1', ...[...Array(8).keys()].map(i => `LD${i}`), ...[0, 1, 2, 3].flatMap(i => [`BTN${i}`, `RB${i}`]), 'SW0', 'SW1', 'SW2', 'SW3', 'LCD1'], n);
     assert.equal(m.parts[0].label, 'esp32', n);
     const p = await made(n);
-    const c = await ok('check_system', { project: p.name, file: p.sys });
+    const c = await ok('check_drawing', { project: p.name, file: p.sys });
     assert.deepEqual([lines(c.text)[0], c.data.errors, c.data.warnings], [`System ${n.replace(/-/g, '_')}: 2 nodes, 0 links`, [], []], n);
   }
   // (but its System's name and its board's own settings, its part's since #6477)

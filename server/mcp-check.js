@@ -2,7 +2,7 @@
 // Validate (core/asm.js), a state diagram's Check (core/fsm.js validateFsm), a Petri net's Check (core/petri-analysis.js
 // checkPetri: its validation and its token game's transitions that never fire and deadlocks), a circuit's (core/circuit-check.js, #3897). The schematics' check is
 // check_syntax's (the HDL generated from them).
-import { toolError, STR, PROJECT, projectText } from './mcp-util.js';
+import { toolError, STR, PROJECT, projectText, readProject } from './mcp-util.js';
 
 const KINDS = [
   { re: /\.asm\.json$/i, what: 'Validate', check: async m => (await import('../core/asm.js')).validate(m) },
@@ -33,13 +33,28 @@ export async function checkDrawing(file, m, ctx = {}) {
   return { lines, errors: errors.map(json), warnings: warnings.map(json) };
 }
 
+// whether `file` is the project `name`'s System source checked as Check Bench checks it (#6590): a System project's or a
+// processor board's bench, or a System document of before (migrated onto its bench); a processor board's shield of
+// before (shield/shield.circ.json) a circuit, checked as one
+async function isBench(name, file) {
+  const D = await import('../core/system-doc.js');
+  if (D.isSystemFile(file)) return true;
+  if (file !== D.BENCH_PATH) return false;
+  return (await import('../core/project-kind.js')).isSystemProject(await readProject(name));
+}
+
 export const CHECK_TOOLS = [
   {
     name: 'check_drawing', title: 'Check a drawing',
-    description: 'Check an ASM chart (.asm.json: its Validate), a state diagram (.fsm.json), a Petri net (.pn.json: also transitions that never fire, deadlocks), a circuit (.circ.json: shorts, unpowered ICs, floating inputs, unconnected parts and wires) or a register map (.regs.json) as its editor\'s Check: its errors, warnings and their items. A schematic\'s: check_syntax.',
-    inputSchema: { type: 'object', properties: { project: PROJECT, file: STR('The drawing (e.g. src/ctl.pn.json).') }, required: ['project', 'file'], additionalProperties: false },
+    description: 'Check an ASM chart (.asm.json: its Validate), a state diagram (.fsm.json), a Petri net (.pn.json: also transitions that never fire, deadlocks), a circuit (.circ.json: shorts, unpowered ICs, floating inputs, unconnected parts and wires) or a register map (.regs.json) as its editor\'s Check: its errors, warnings and their items. A System project\'s bench: Check Bench\'s, its System described and checked, its build plan. A schematic\'s: check_syntax.',
+    inputSchema: { type: 'object', properties: { project: PROJECT, file: STR('The drawing (e.g. src/ctl.pn.json).'),
+      boards: { type: 'boolean', description: 'A System\'s bench: its nodes\' connected boards by USB id, as Connected Boards.' } }, required: ['project', 'file'], additionalProperties: false },
     annotations: { readOnlyHint: true },
-    async run({ project: name, file }) {
+    async run({ project: name, file, boards }) {
+      // (a System project's bench, a processor board's assembly, a System document of before: Check Bench's, the System's
+      // checks with the bench's own, #6590; check_system's of before)
+      if (await isBench(name, file)) return (await import('./mcp-system.js')).checkBench(name, file, { boards: !!boards });
+      if (boards !== undefined) throw toolError('boards: a System\'s bench only (its nodes\' connected boards)');
       const kind = KINDS.find(k => k.re.test(file));
       if (!kind) throw toolError(`'${file}' is not an ASM chart, a state diagram, a Petri net, a circuit or a register map (.asm.json, .fsm.json, .pn.json, .circ.json, .regs.json)`);
       let m;

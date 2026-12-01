@@ -51,7 +51,7 @@ test('#5755 set_design_properties mode: blinky Board → System → Board, its b
   assert.equal(JSON.parse(fs.readFileSync(path.join(P.projectDir('b1'), 'fpga/src/speed_ctrl.asm.json'), 'utf8')).generatedFile, 'fpga/src/speed_ctrl.vhd');
   const info = (await ok('project_info', { project: 'b1' })).data;
   assert.deepEqual([info.mode, info.nodes.map(n => [n.id, n.kind, n.board, n.module])], ['system', [['fpga', 'fpga', 'basys2', 'top']]]);
-  assert.equal(lines((await ok('check_system', { project: 'b1', file: 'b1.sys.json' })).text)[0], 'System b1: 1 node, 0 links');
+  assert.equal(lines((await ok('check_drawing', { project: 'b1', file: 'b1.sys.json' })).text)[0], 'System b1: 1 node, 0 links');
   // (down: refused unless confirmed, what would be lost said; then done, each loss a WARNING; the System document kept)
   await fails('set_design_properties', { project: 'b1', mode: 'board' }, 'going down to Board loses, in \'b1\': its System document b1.sys.json (it stays in the folder, out of the flow). Give confirm true to do it (nothing is deleted from the disk).');
   assert.equal((await ok('project_info', { project: 'b1' })).data.mode, 'system', 'not changed');
@@ -95,7 +95,7 @@ test('#6265 regression: a Zybo Z7 Board project\'s PS program follows set_design
   const up = await ok('set_design_properties', { project: 'zps', mode: 'system' });
   assert.ok(lines(up.text).includes('  its files moved into the node\'s folder, fpga/ (ps, src)'), up.text);
   assert.deepEqual([there('zps', 'fpga/ps/main.c'), there('zps', 'ps/main.c'), (await P.readProject('zps')).ps], [true, false, undefined]);
-  const chk = await ok('check_system', { project: 'zps', file: 'zps.sys.json' });
+  const chk = await ok('check_drawing', { project: 'zps', file: 'zps.sys.json' });
   assert.ok(lines(chk.text).some(l => /its PS's program fpga\/ps\/main\.c: the Cortex-A9/.test(l)), chk.text);
   assert.deepEqual(lines(chk.text).filter(l => /^ERROR/.test(l)), []);
   const down = await ok('set_design_properties', { project: 'zps', mode: 'board', confirm: true });
