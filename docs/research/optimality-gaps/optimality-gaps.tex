@@ -409,13 +409,34 @@ Most 2026 size records are now held by SAT-based exact synthesis of subcircuits 
 
 These deltas are not optimality gaps, since the originals are unoptimised. Records still falling after a decade of competition, however, show that even best-known results are not known to be optimal. No lower bound is published for any EPFL circuit.
 
+\textbf{Rerun on today's tools (2026, this study, \#6566).} LEKO and LEKU were rerun on YoWASP Yosys 0.71 with its ABC, and on Xilinx XST 14.7 (area mode, xc3s1600e), with the circuits at the authors' public commit (\texttt{scripts/leko-leku.mjs}). LUT4 counts, ratio to the optimum (LEKO) or the upper bound (LEKU):
+
+{\footnotesize\setlength{\tabcolsep}{2pt}
+\begin{longtable}{>{\raggedright\arraybackslash}p{0.124\linewidth}|>{\raggedright\arraybackslash}p{0.058\linewidth}|>{\raggedright\arraybackslash}p{0.097\linewidth}|>{\raggedright\arraybackslash}p{0.098\linewidth}|>{\raggedright\arraybackslash}p{0.099\linewidth}|>{\raggedright\arraybackslash}p{0.102\linewidth}|>{\raggedright\arraybackslash}p{0.113\linewidth}|>{\raggedright\arraybackslash}p{0.113\linewidth}|>{\raggedright\arraybackslash}p{0.103\linewidth}}
+\hline
+\textbf{Circuit} & \textbf{Bound} & \textbf{Best 2005} & \textbf{ABC \texttt{if -K 4}} & \textbf{Yosys \texttt{abc -lut 4}} & \textbf{ABC \texttt{\&satlut}} & \textbf{Silinx DEPTH\_ABC2} & \textbf{ABC \texttt{collapse}} & \textbf{XST 14.7} \\ \hline
+\endhead
+LEKO(G25) & 70 & 72 (1.03) & 81 (1.16) & 86 (1.23) & \textbf{72 (1.03)} & 84 (1.20) & – & 84 (1.20) \\ \hline
+LEKO(G125) & 525 & 561 (1.07) & 609 (1.16) & 646 (1.23) & \textbf{539 (1.03)} & 643 (1.22) & failed & 606 (1.15) \\ \hline
+LEKO(G625) & 3500 & 3737 (1.07) & 4080 (1.17) & 4290 (1.23) & \textbf{3615 (1.03)} & 4287 (1.22) & – & 3949 (1.13) \\ \hline
+LEKO(G36) & 120 & 121 (1.01) & 143 (1.19) & 127 (1.06) & 137 (1.14) & 130 (1.08) & failed & \textbf{122 (1.02)} \\ \hline
+LEKO(G216) & 1080 & 1078 (1.00) & 1329 (1.23) & 1212 (1.12) & 1236 (1.14) & 1225 (1.13) & failed & \textbf{1114 (1.03)} \\ \hline
+LEKO(G1296) & 8640 & 8626 (1.00) & 10886 (1.26) & 10025 (1.16) & 9977 (1.15) & 9823 (1.14) & failed & \textbf{8942 (1.03)} \\ \hline
+LEKU-CB & 70 & 191 (2.7) & 336 (4.8) & 103 (1.47) & 335 (4.8) & \textbf{86 (1.23)} & 98 (1.40) & 273 (3.9) \\ \hline
+LEKU-CD' & 70 & 5005 (72) & 62870 (898) & 14838 (212) & – & 10659 (152) & \textbf{324 (4.6)} & running \\ \hline
+\end{longtable}}
+
+"Best 2005" is the best of DAOmap, ABC, Quartus 5.0 and ISE 7.1i (Tables 1–2 of the project page). LEKU-CD' is LEKU-CD split per output into 25 parts, its LUTs their sum; LEKU-CD whole (43 MB of BLIF) fails in every flow of Yosys WASM.
+
+Three findings follow. First, the mapping gap has not closed in twenty years: on LEKO today's best flow is still 2–3\% above the optimum, and which flow is best depends on the circuit (SAT area recovery on the G5 family, XST on the G6 family), as in 2005. Second, the structural gap has narrowed for ABC's resynthesis scripts but not for plain mapping: on LEKU-CB Silinx's DEPTH\_ABC2 script is 1.23× the bound against 2.7× in 2005, while XST barely changed (280 → 273). Third, on LEKU-CD' collapsing to BDDs, as Fišer and Schmidt proposed \autocite{fiser2009leku}, is 16 to 46 times better than every rewriting flow (4.6× the bound against 152–212×): local rewriting still does not rediscover a global structure.
+
 \textbf{Recipe choice is a gap of its own.} Different recipes change QoR by double-digit percentages: 13\% average for DRiLLS (p. 1) \autocite{hosny2020drills} and \textasciitilde{}30\% area on some designs for FlowTune (p. 10) \autocite{neto2023flowtune}. A fixed default script, such as the one an open flow runs, therefore sits at a design-dependent distance from the best reachable recipe. That distance is itself only bounded empirically.
 
 \subsection{Open problems}
 
 \begin{enumerate}
 \item \textbf{No lower bounds on realistic designs.} All proven bounds in the table are local: depth on a fixed structure, small windows, 4–5-input databases, or constructed suites. A scalable lower bound on LUT count (LP or SAT relaxations over choice networks) would turn "best known" into "gap ≤ x\%".
-\item \textbf{LEKO/LEKU have not been rerun on current tools.} The only quantified structural gap (70×/500×) dates from 2007 tools (p. 231) \autocite{cong2007optimality}; Fišer and Schmidt's 2009 study \autocite{fiser2009leku} revisited LEKU with a new method, but no rerun of both suites on current tools was found in the corpus searched (Appendix A). Rerunning both suites on current ABC (choices, \texttt{mfs}, window rewriting), Yosys and vendor tools is overdue.
+\item \textbf{LEKU's structural gap is still open.} The rerun above (2026) shows the 2007 gaps on current tools: 2–3\% on LEKO at best, 1.2× on LEKU-CB, and 4.6× on LEKU-CD' only by collapsing, 150× or more by rewriting. No flow finds the bound, and no current tool picks between collapsing and rewriting by itself.
 \item \textbf{Exact synthesis is limited to small windows.} It is practical up to about 5–6 inputs and for 2-input gates \autocites{haaswijk2020sat}{amaru2017enabling}. Native K-LUT and carry-chain exact encodings, and their use at scale, are only beginning (eSLIM's partitioning, p. 1) \autocite{reichl2024eslim}.
 \item \textbf{Delay and routing gaps are unmeasured.} Ling et al. excluded timing (p. 427) \autocite{ling2005optimality}. The exact-delay result covers gate delay without interconnect \autocite{amaru2017enabling}. WireMap shows that mapping choices change wirelength by 8.5\% (p. 1) \autocite{jang2009wiremap}, but no study bounds the delay gap after place and route.
 \item \textbf{No common reference for recipe search.} Learned and bandit methods report against different baselines (\texttt{resyn2}, expert scripts, default flows) on different suites \autocites{hosny2020drills}{grosnit2022boils}{neto2023flowtune}. There is no "optimal recipe" reference for any benchmark.
@@ -426,7 +447,7 @@ These deltas are not optimality gaps, since the originals are unoptimised. Recor
 Silinx's open flow (Yosys WASM, ABC LUT mapping, then pack, place and route) uses exactly the heuristic stack above: ABC rewriting, priority-cut mapping with area recovery, and a fixed script \autocites{yosyshq2026yosys}{mishchenko2007priority}. Its target, the Spartan-3E LUT4, matches the K=4 of LEKO/LEKU (pp. 231, 236) \autocite{cong2007optimality}. That makes two cheap, rigorous measurements possible:
 
 \begin{itemize}
-\item \textbf{The mapping gap.} Run the public LEKO suite through Silinx's Yosys script, which compares the flow against known optima.
+\item \textbf{The mapping gap.} Measured (\S{}3.4): Silinx's scripts are 6–23\% above LEKO's optima, where \texttt{\&satlut} reaches 3\% on the G5 family; that is the slack a SAT area-recovery pass could take.
 \item \textbf{Local slack on the course examples.} Run windowed SAT re-mapping (\texttt{\&satlut}) or eSLIM-style exact resynthesis \autocites{schmitt2018sat}{reichl2024eslim}; K=4 keeps exact windows tractable.
 \end{itemize}
 The existing comparison with XST measures a gap against a commercial flow, not against an optimum.
@@ -1177,11 +1198,11 @@ Against the open problems of \S{}9 it has four properties that the literature la
 \item \textbf{An industrial oracle.} ISE and Vivado runs give the commercial baseline on the same designs (problem 6).
 \item \textbf{A corpus with known intent.} The examples (gates to micro80) and the HLS test programs are small, varied and documented (problems 1 and 2).
 \end{itemize}
-The research line (issue \#6091) proposes, in this order: a reference ILP scheduler for the HLS, measured against the current scheduler; exact placement of the small examples on an iCE40 and a Spartan-3E, giving nextpnr's absolute gap in wirelength and period; lower bounds reported beside every result, also as a teaching instrument; exact re-optimisation of critical-path windows; proved equivalence of HLS output with \texttt{verify}; and early QoR prediction with calibrated bounds, labelled with post-route results of the open flow. Rerunning LEKO/LEKU on today's Yosys and ABC is a cheap first measurement.
+The research line (issue \#6091) proposes, in this order: a reference ILP scheduler for the HLS, measured against the current scheduler; exact placement of the small examples on an iCE40 and a Spartan-3E, giving nextpnr's absolute gap in wirelength and period; lower bounds reported beside every result, also as a teaching instrument; exact re-optimisation of critical-path windows; proved equivalence of HLS output with \texttt{verify}; and early QoR prediction with calibrated bounds, labelled with post-route results of the open flow. The first measurement, LEKO/LEKU rerun on today's Yosys, ABC and XST (\S{}3, \#6566), found the mapping gap unchanged since 2005 (2–3 \% at best) and LEKU's structural gap narrowed by resynthesis scripts but closed only by collapsing.
 
 \section{Conclusion}
 
-After four decades, the FPGA flow still optimises without knowing how far it is from the optimum. Where the distance has been measured, it ranges from a few per cent (modulo scheduling on most loops, technology mapping alone) to a factor of two (placement on PEKO in 2003, roughly 20 \% three years later) and, against constructed upper bounds, two orders of magnitude (whole logic-synthesis flows on LEKU). Those measurements are old, use synthetic instances (ASIC cells, plain 4-LUTs, a simplified delay model) and isolate one stage. The open problems are benchmarks with known optima on real devices, end-to-end gap measurements, certified lower bounds, and proofs for what the optimisers produce. A small, open, oracle-checked toolchain is a suitable laboratory for all four.
+After four decades, the FPGA flow still optimises without knowing how far it is from the optimum. Where the distance has been measured, it ranges from a few per cent (modulo scheduling on most loops, technology mapping alone) to a factor of two (placement on PEKO in 2003, roughly 20 \% three years later) and, against constructed upper bounds, two orders of magnitude (whole logic-synthesis flows on LEKU, still 150× by rewriting in 2026). Most of those measurements are old, use synthetic instances (ASIC cells, plain 4-LUTs, a simplified delay model) and isolate one stage. The open problems are benchmarks with known optima on real devices, end-to-end gap measurements, certified lower bounds, and proofs for what the optimisers produce. A small, open, oracle-checked toolchain is a suitable laboratory for all four.
 
 \printbibliography
 \appendix

@@ -76,15 +76,16 @@ The research line (issue #6091) proposes, in this order: a reference ILP schedul
 current scheduler; exact placement of the small examples on an iCE40 and a Spartan-3E, giving nextpnr's absolute gap
 in wirelength and period; lower bounds reported beside every result, also as a teaching instrument; exact
 re-optimisation of critical-path windows; proved equivalence of HLS output with `verify`; and early QoR prediction
-with calibrated bounds, labelled with post-route results of the open flow. Rerunning LEKO/LEKU on today's Yosys and
-ABC is a cheap first measurement.
+with calibrated bounds, labelled with post-route results of the open flow. The first measurement, LEKO/LEKU rerun on
+today's Yosys, ABC and XST (§3, #6566), found the mapping gap unchanged since 2005 (2–3 % at best) and LEKU's
+structural gap narrowed by resynthesis scripts but closed only by collapsing.
 
 # Conclusion
 
 After four decades, the FPGA flow still optimises without knowing how far it is from the optimum. Where the
 distance has been measured, it ranges from a few per cent (modulo scheduling on most loops, technology mapping
 alone) to a factor of two (placement on PEKO in 2003, roughly 20 % three years later) and, against constructed upper
-bounds, two orders of magnitude (whole logic-synthesis flows on LEKU). Those measurements are old, use synthetic
+bounds, two orders of magnitude (whole logic-synthesis flows on LEKU, still 150× by rewriting in 2026). Most of those measurements are old, use synthetic
 instances (ASIC cells, plain 4-LUTs, a simplified delay model) and isolate one stage. The open problems are benchmarks with known
 optima on real devices, end-to-end gap measurements, certified lower bounds, and proofs for what the optimisers
 produce. A small, open, oracle-checked toolchain is a suitable laboratory for all four.
