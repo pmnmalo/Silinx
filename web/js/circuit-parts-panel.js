@@ -167,7 +167,7 @@ function fitted(g, key, keep = true) {
   const k = Math.min((W - 6) / (b.width || 1), (H - 6) / (b.height || 1), MAX);
   g.setAttribute('transform', `translate(${r2((W - b.width * k) / 2 - b.x * k)},${r2((H - b.height * k) / 2 - b.y * k)}) scale(${r2(k * 100) / 100})`);
   const s = sv('svg', { class: 'circ-pv', viewBox: `0 0 ${W} ${H}`, width: W, height: H }, g);
-  if (!keep) return s;
+  if (!keep) { s.classList.add('circ-pv-outline'); return s; }
   previews.set(key, s);
   return s.cloneNode(true);
 }
@@ -279,8 +279,14 @@ export function mountCircuitParts({ root, tool, setTool, importKicad = null, bro
   // (what the panel shows depends on, #6526: drawn again only when one of them changed, so that a redraw of the editor
   // keeps the panel's rows, and a click on one of them, when nothing it shows changed)
   let shown = null;
-  // (a board's drawing loaded: its thumbnail, its outline till then, drawn again, #6815)
-  const offArt = onBoardArt(() => { if (!root.isConnected) offArt(); else { shown = null; renderParts(); } });
+  // (a board's drawing loaded: its thumbnail, its outline till then, drawn again in its row, #6815; the rows kept, #6526)
+  const offArt = onBoardArt(() => {
+    if (!root.isConnected) { offArt(); return; }
+    for (const row of root.querySelectorAll('.circ-lib-part[data-part] svg.circ-pv-outline')) {
+      const t = row.closest('[data-part]').dataset.part;
+      if (boardArtLoaded(partDef(t))) row.replaceWith(preview(t));
+    }
+  });
   const shownKey = () => JSON.stringify([search.value, [...folded].sort(), tool(), getSymbolStandard(), getLanguage(), systemsOn(),
     PART_ORDER.filter((t) => PARTS[t].kind === 'node').map((t) => nodeAllowed(PARTS[t].node)), MODAL.map((t) => partAllowed(t)),
     projectParts().map((d) => [d.type, d.kind, d.title, d.behaves ?? null, d.kicad?.value ?? null, d.kicad?.description ?? null, d.pkg?.sha256 ?? null, d.pins.length]), keyOf(library)]);
