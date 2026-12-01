@@ -40,13 +40,13 @@ uiTest('#6758 Circuit editor: the DE1-SoC, the DE10-Nano and the DE2-115 drawn a
   await page.waitFor(() => [...document.querySelectorAll('#console-log .ln')].some((l) => /F3 \(Terasic DE2-115\) joins nothing/.test(l.textContent)), [], { what: 'the Check' });
   assert.deepEqual(await warnings(page), said);
   // the emulator's drawings: their names, their LEDs, switches (the DE10-Nano's power switch the emulator's), buttons and
-  // red power buttons (their digits the drawings', no widgets)
+  // red power buttons, their digits the emulator's (#6762)
   const look = (id) => page.eval((ed, pid) => {
     const a = document.querySelector(`${ed} [data-id=${pid}] .circ-board-art`);
     const n = (s) => a.querySelectorAll(s).length;
     return [[...a.querySelectorAll('text')].map((t) => t.textContent).find((t) => /^DE(1-SoC|10-Nano|2-115)$/.test(t)), n('rect.circ-bd-led'), n('.circ-bd-sw'), n('.circ-bd-btn'), n(':scope > svg:not(.emu-pcb-art)'), n('.circ-bd-pow-red')];
   }, ED, id);
-  assert.deepEqual([await look('F1'), await look('F2'), await look('F3')], [['DE1-SoC', 10, 10, 4, 0, 1], ['DE10-Nano', 8, 5, 2, 0, 0], ['DE2-115', 27, 18, 4, 0, 1]]);
+  assert.deepEqual([await look('F1'), await look('F2'), await look('F3')], [['DE1-SoC', 10, 10, 4, 6, 1], ['DE10-Nano', 8, 5, 2, 0, 0], ['DE2-115', 27, 18, 4, 8, 1]]);
   assert.equal(await page.eval((ed) => document.querySelectorAll(`${ed} [data-id=F3] .circ-bd-cap-blue`).length, ED), 4, 'the DE2-115\'s KEYs blue');
   // every pin of each where the drawing has it
   for (const id of ['F1', 'F2', 'F3']) assert.deepEqual(await unmatched(page, id), [], `${id}: its pins on its drawing's`);
@@ -67,7 +67,7 @@ uiTest('#6758 Circuit editor: the DE1-SoC, the DE10-Nano and the DE2-115 drawn a
   await page.waitFor((ed) => /^Os pinos/.test(document.querySelector(`${ed} .circ-selection .circ-info .circ-note`)?.textContent), [ED], { what: 'Portuguese' });
   assert.deepEqual(await info(), ['Os pinos dos seus conectores GPIO (JP1_1…JP1_40, JP7_1…JP7_40) e do seu conector Arduino (IO0…IO15, RESET; os pinos analógicos, do ADC, desenhados, não pinos), cada um com o pino da FPGA: os seus 5V, 3V3 e GND alimentam a placa de ensaio; os outros pinos são do seu projeto, num Sistema (sozinha, não conduzem nada).', '1 JP1_1 pino da placa']);
   // (the boards' silkscreen is data: as it is)
-  assert.deepEqual(await look('F1'), ['DE1-SoC', 10, 10, 4, 0, 1]);
+  assert.deepEqual(await look('F1'), ['DE1-SoC', 10, 10, 4, 6, 1]);
   await page.eval(async () => { (await import('/js/i18n.js')).setLanguage('en'); });
   assert.deepEqual((await warnings(page)).map((l) => l.replace('WARNING:Circuit - "src/t2.circ.json": ', 'WARNING: ')).filter((l) => !said.includes(l)), [], 'no other since');
   assert.deepEqual(page.console.filter((c) => c.type === 'error' || c.type === 'warning' || c.type === 'warn').map((c) => c.text), []);

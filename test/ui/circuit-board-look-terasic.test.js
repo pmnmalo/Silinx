@@ -1,6 +1,6 @@
 // UI (#6755): the Terasic DE10-Lite, DE0-CV and DE0-Nano in the circuit, as the Board Emulator draws them (their PCB,
 // their GPIO headers (and the DE10-Lite's Arduino header), their own LEDs, switches and keys where it puts them, their
-// HEX displays drawn; loaded when first drawn), each pin of the part on a pin of the drawing, the board turned too;
+// HEX displays the emulator's digits, #6762; loaded when first drawn), each pin of the part on a pin of the drawing, the board turned too;
 // Check says each joins nothing; Part info in both languages. No warnings.
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
@@ -40,13 +40,13 @@ uiTest('#6755 Circuit editor: the DE10-Lite, the DE0-CV and the DE0-Nano drawn a
   await page.waitFor(() => [...document.querySelectorAll('#console-log .ln')].some((l) => /F3 \(Terasic DE0-Nano\) joins nothing/.test(l.textContent)), [], { what: 'the Check' });
   assert.deepEqual(await warnings(page), said);
   // the emulator's drawings: their names, their LEDs, switches, keys (the DE0-CV's power button drawn, the DE10-Lite's and
-  // the DE0-Nano's power switch the emulator's), their HEX displays drawn (no digit of the emulator's)
+  // the DE0-Nano's power switch the emulator's), their HEX displays the emulator's digits (#6762)
   const look = (id) => page.eval((ed, pid) => {
     const a = document.querySelector(`${ed} [data-id=${pid}] .circ-board-art`);
     const n = (s) => a.querySelectorAll(s).length, texts = [...a.querySelectorAll('text')].map((t) => t.textContent);
     return [texts.find((t) => /^(DE10-Lite|DE0-CV|DE0-Nano)$/.test(t)), texts.filter((t) => /^(HEX\d|JP\d|GPIO ?\d|KEY\d)$/.test(t)).join(' '), n('rect.circ-bd-led'), n('.circ-bd-sw'), n('.circ-bd-btn'), n(':scope > svg:not(.emu-pcb-art)')];
   }, ED, id);
-  const LOOKS = [['DE10-Lite', 'JP1 KEY0 KEY1 HEX5 HEX4 HEX3 HEX2 HEX1 HEX0', 10, 11, 2, 0], ['DE0-CV', 'GPIO 0 GPIO 1 HEX5 HEX4 HEX3 HEX2 HEX1 HEX0 KEY3 KEY2 KEY1 KEY0 KEY4', 10, 10, 4, 0],
+  const LOOKS = [['DE10-Lite', 'JP1 KEY0 KEY1 HEX5 HEX4 HEX3 HEX2 HEX1 HEX0', 10, 11, 2, 6], ['DE0-CV', 'GPIO 0 GPIO 1 HEX5 HEX4 HEX3 HEX2 HEX1 HEX0 KEY3 KEY2 KEY1 KEY0 KEY4', 10, 10, 4, 6],
     ['DE0-Nano', 'GPIO0 JP1 GPIO1 JP2 JP3 KEY0 KEY1', 8, 5, 2, 0]];
   assert.deepEqual([await look('F1'), await look('F2'), await look('F3')], LOOKS);
   // every pin of each where the drawing has it
