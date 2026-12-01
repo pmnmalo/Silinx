@@ -56,7 +56,7 @@ test('#5215 the FPGA boards\' Pmod pins are their package pins in the board\'s d
     const io = d.pins.filter((p) => p.dir === 'board');
     for (const p of io) assert.equal(p.volts, 3.3, `${d.type} ${p.name}`);
     assert.equal(new Set(io.map((p) => p.loc)).size, io.length, `${d.type}: each package pin once`);
-    const conns = [...new Set(io.map((p) => p.name.slice(0, 2).toLowerCase()))];
+    const conns = [...new Set(io.map((p) => p.name.replace(/\d+$/, '').toLowerCase()))];
     // (in the board's order on it: the Zybo Z7's along its bottom edge, then its right edge's JA, #6433; its Pmods its
     // description's "Headers")
     assert.deepEqual([...conns].sort(), b.resources.filter((r) => r.group === 'Pmod' || /^Pmod /.test(r.label ?? '')).map((r) => r.name).sort(), `${d.type}: every Pmod of the board`);
@@ -90,6 +90,14 @@ test('#5366 the boards\' bodies are their drawings\' (the emulators\'): their si
   const first = (t) => PARTS[t].pins.filter((p) => /^J[A-D](1|7)$/.test(p.name)).map((p) => [p.name, p.dx, p.dy]);
   assert.deepEqual(first('fpga-basys2'), [['JA1', 0, 0], ['JB1', 9, 0], ['JC1', 18, 0], ['JD1', 27, 0]]);
   assert.deepEqual(first('fpga-nexys2'), [['JA1', 0, 0], ['JA7', 0, 1], ['JB1', 9, 0], ['JB7', 9, 1], ['JC1', 18, 0], ['JC7', 18, 1]]);
+  // (#6602: the Basys 3's Pmods on its left edge (JA, JXADC 1.1 inch under it: their second column right of the first)
+  // and its right edge (JB, JC: left of it), the Nexys A7's JA its pin 1 on its right edge, JB 1 inch under it, JC and
+  // JD on its left edge; the Arty Z7's along its top edge, 1 inch apart, their second row under the first)
+  const pins = (t, ...names) => names.map((n) => { const p = PARTS[t].pins.find((q) => q.name === n); return [p.dx, p.dy]; });
+  assert.deepEqual(pins('fpga-basys3', 'JA1', 'JA4', 'JA7', 'JXADC1', 'JXADC7', 'JB1', 'JB7', 'JC1', 'JC4'), [[0, 0], [0, 3], [1, 0], [0, 11], [1, 11], [43, 0], [42, 0], [43, 11], [43, 14]]);
+  assert.deepEqual(pins('fpga-nexys-a7', 'JA1', 'JA7', 'JB1', 'JC1', 'JC7', 'JD1', 'JD10'), [[0, 0], [-1, 0], [0, 10], [-43, 10], [-42, 10], [-43, 0], [-42, 3]]);
+  assert.deepEqual(pins('fpga-arty-z7', 'JA1', 'JA4', 'JA7', 'JB1', 'JB10'), [[0, 0], [3, 0], [0, 1], [10, 0], [13, 1]]);
+  assert.deepEqual(['basys3', 'nexys-a7', 'arty-z7'].map((id) => PARTS[`fpga-${id}`].size), [{ x0: -3.56, y0: -5.22, x1: 46.44, y1: 28.11 }, { x0: -46.56, y0: -20.61, x1: 3.44, y1: 24.94 }, { x0: -29, y0: -5.11, x1: 21, y1: 32.39 }]);
   // (an Uno's real headers: D0 over A5, VIN 0.2 inch left of A0, IOREF 0.5 inch right of SCL; a Nano's D1 its pin 1)
   const at = (t, n) => { const p = PARTS[t].pins.find((q) => q.name === n); return [p.dx, p.dy]; };
   assert.deepEqual(['SCL', 'D8', 'D7', 'D0', 'IOREF', 'VIN', 'A0', 'A5'].map((n) => at('arduino-uno', n)), [[0, 0], [9, 0], [11, 0], [18, 0], [5, 19], [11, 19], [13, 19], [18, 19]]);
@@ -115,8 +123,8 @@ test('#5495 the ESP32 DevKitC\'s pins: its board\'s GPIOs (the System\'s), each 
 });
 
 test('#5215 the boards in the library: after the parts, before the ICs; their details, their ids; not exported to KiCad', () => {
-  assert.deepEqual(PART_ORDER.filter((t) => PARTS[t].kind === 'board'), ['arduino-uno', 'arduino-nano', 'esp32-devkitc', 'pico', 'pico-w', 'explorer-1632', 'fpga-basys2', 'fpga-nexys2', 'fpga-zybo-z7']);   // (the Picos, #5898; the Explorer 16/32, #5484; the Zybo Z7, #6433)
-  assert.ok(PART_ORDER.indexOf('arduino-uno') > PART_ORDER.indexOf('probe') && PART_ORDER.indexOf('fpga-zybo-z7') < PART_ORDER.indexOf('7400'));
+  assert.deepEqual(PART_ORDER.filter((t) => PARTS[t].kind === 'board'), ['arduino-uno', 'arduino-nano', 'esp32-devkitc', 'pico', 'pico-w', 'explorer-1632', 'fpga-basys2', 'fpga-nexys2', 'fpga-zybo-z7', 'fpga-basys3', 'fpga-nexys-a7', 'fpga-arty-z7']);   // (the Picos, #5898; the Explorer 16/32, #5484; the Zybo Z7, #6433; the Digilent 7-series, #6602)
+  assert.ok(PART_ORDER.indexOf('arduino-uno') > PART_ORDER.indexOf('probe') && PART_ORDER.indexOf('fpga-arty-z7') < PART_ORDER.indexOf('7400'));
   const listed = partsList().find((x) => x.type === 'fpga-basys2');
   assert.deepEqual([listed.title, listed.kind, listed.board, listed.pins[0]], ['Digilent Basys2', 'board', 'basys2', { n: 1, name: 'JA1', dir: 'board', dx: 0, dy: 0, loc: 'B2', volts: 3.3 }]);
   const info = partInfo('arduino-nano');
@@ -194,7 +202,7 @@ test('#5215 #5202 the boards are the Systems\': in a release not listed nor adde
     assert.equal(partsList().some((x) => x.kind === 'board'), false);
     assert.deepEqual(addPart(m, { type: 'arduino-uno', at: [0, 30] }), { error: `arduino-uno: ${SYSTEMS_OFF}` });
   } finally { setBuildChannel('dev'); }
-  assert.equal(partsList().filter((x) => x.kind === 'board').length, 9);   // (the Picos, #5898; the Explorer 16/32, #5484; the Zybo Z7, #6433)
+  assert.equal(partsList().filter((x) => x.kind === 'board').length, 12);   // (the Picos, #5898; the Explorer 16/32, #5484; the Zybo Z7, #6433; the Digilent 7-series, #6602)
   const r = addPart(m, { type: 'arduino-uno', at: [0, 30] });
   assert.deepEqual([r.id, r.model.parts.at(-1)], ['A1', { id: 'A1', type: 'arduino-uno', x: 0, y: 30 }]);
 });

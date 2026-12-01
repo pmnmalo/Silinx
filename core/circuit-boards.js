@@ -32,6 +32,11 @@ export const BOARD_ART = {
   nexys2: { w: 860, h: 720, pitch: 15.5, pin1: [299.5, 49.5] },
   // (122 x 83 mm, #6433: 48 pitches across; its pin 1 JE's 1, the outer row of the bottom edge's first Pmod)
   'zybo-z7': { w: 900, h: 614, pitch: 18.75, pin1: [132, 542] },
+  // (#6602: their Pmods' pins 0.1 inch apart; the Basys3's pin 1 JA's 1, the top of its left edge's outer column; the
+  // Nexys A7's JA's 1, on its right edge; the Arty Z7's JA's 1, the left of its top edge's outer row)
+  basys3: { w: 900, h: 600, pitch: 18, pin1: [64, 94] },
+  'nexys-a7': { w: 900, h: 820, pitch: 18, pin1: [838, 371] },
+  'arty-z7': { w: 900, h: 675, pitch: 18, pin1: [522, 92] },
 };
 // a board's body on the grid: its drawing's, from its pin 1
 const r2 = (v) => Math.round(v * 100) / 100;
@@ -142,12 +147,28 @@ function mcuMore(b, name, V) {
  *  system's MIO) are drawn, not pins of the part. */
 export const ZYBO_PMODS = { je: { dx: 0, dy: 0, dir: 'h' }, jd: { dx: 9, dy: 0, dir: 'h' }, jc: { dx: 18, dy: 0, dir: 'h' }, jb: { dx: 27, dy: 0, dir: 'h' },
   ja: { dx: 38, dy: -7, dir: 'v' }, jf: { dx: -4, dy: -13, dir: 'v', left: true } };
+/** The Digilent 7-series boards' Pmods (#6602), as ZYBO_PMODS: a 'v' one on the left edge (`left`) has its second
+ *  column right of the first, an 'h' one on the top edge (`top`) its second row under the first. */
+export const BASYS3_PMODS = { ja: { dx: 0, dy: 0, dir: 'v', left: true }, jxadc: { dx: 0, dy: 11, dir: 'v', left: true },
+  jb: { dx: 43, dy: 0, dir: 'v' }, jc: { dx: 43, dy: 11, dir: 'v' } };
+export const NEXYS_A7_PMODS = { jxadc: { dx: 0, dy: -10, dir: 'v' }, ja: { dx: 0, dy: 0, dir: 'v' }, jb: { dx: 0, dy: 10, dir: 'v' },
+  jd: { dx: -43, dy: 0, dir: 'v', left: true }, jc: { dx: -43, dy: 10, dir: 'v', left: true } };
+export const ARTY_Z7_PMODS = { ja: { dx: 0, dy: 0, dir: 'h', top: true }, jb: { dx: 10, dy: 0, dir: 'h', top: true } };
+/** Where pin i (0–5) of a Pmod's row (0 its outer one, 1 its inner one) is, on the grid from the part's pin 1. */
+export function pmodPlace(at, row, i) {
+  const s = at.left || at.top ? 1 : -1;
+  return at.dir === 'h' ? [at.dx + i, at.dy + s * row] : [at.dx + s * row, at.dy + i];
+}
 const FPGA_BOARDS = [
   // (the Basys2's JA2 and JA3 are its UART's pins in its description: a PmodUSBUART's, #2537)
   { id: 'basys2', title: 'Digilent Basys2', pmods: ['ja', 'jb', 'jc', 'jd'], rows: 1, own: { ja: ['B2', 'A3', 'J3', 'B5'] } },
   { id: 'nexys2', title: 'Digilent Nexys2', pmods: ['ja', 'jb', 'jc'], rows: 2 },   // (its JD's pins are its LEDs' and others': not in its description)
   // (its Pmods along its bottom edge and the XADC's JA on its right edge, #6433: the Zynq examples' board)
   { id: 'zybo-z7', title: 'Digilent Zybo Z7', pmods: ['je', 'jd', 'jc', 'jb', 'ja'], rows: 2, at: ZYBO_PMODS },
+  // (#6602: the Basys3's Pmods on its left and right edges, the Nexys A7's too, the Arty Z7's along its top edge)
+  { id: 'basys3', title: 'Digilent Basys 3', pmods: ['ja', 'jb', 'jc', 'jxadc'], rows: 2, at: BASYS3_PMODS },
+  { id: 'nexys-a7', title: 'Digilent Nexys A7', pmods: ['ja', 'jb', 'jc', 'jd', 'jxadc'], rows: 2, at: NEXYS_A7_PMODS },
+  { id: 'arty-z7', title: 'Digilent Arty Z7', pmods: ['ja', 'jb'], rows: 2, at: ARTY_Z7_PMODS },
 ];
 export const PMOD_W = 9;   // (a connector's six pins and its gap: the drawings' JA1, JB1… 0.9 inch apart)
 function fpgaBoard(f) {
@@ -159,7 +180,7 @@ function fpgaBoard(f) {
     const locs = f.own?.[id] ?? res?.pins ?? [];
     const J = id.toUpperCase(), at = f.at?.[id];
     // (pin i of a row: along the top edge's row, or where the board's own place puts it)
-    const xy = (row, i) => (!at ? [k * PMOD_W + i, row] : at.dir === 'h' ? [at.dx + i, at.dy - row] : [at.dx - row, at.dy + i]);
+    const xy = (row, i) => (!at ? [k * PMOD_W + i, row] : pmodPlace(at, row, i));
     for (let row = 0; row < f.rows; row++) {
       const first = row * 6 + 1;
       for (let i = 0; i < 4; i++) pins.push(pin(pins.length + 1, `${J}${first + i}`, 'board', ...xy(row, i), { loc: locs[row * 4 + i], volts: 3.3 }));

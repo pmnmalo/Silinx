@@ -147,6 +147,11 @@ test('a migration refuses a board that has no bench part', () => {
   assert.deepEqual(benchFromSystem(sys, {}, opts), { error: 'f: its board arty-s7 has no part to place on the bench' });
   const none = readSystem(JSON.stringify({ format: 'silinx-system', version: 2, name: 's', nodes: [{ id: 'f', kind: 'fpga', board: null, interfaces: [] }], links: [] })).system;
   assert.deepEqual(benchFromSystem(none, {}, opts), { error: 'f: its board (none) has no part to place on the bench' });
+  // (#6602: the Basys 3, the Nexys A7 and the Arty Z7 have theirs)
+  for (const board of ['basys3', 'nexys-a7', 'arty-z7']) {
+    const x7 = readSystem(JSON.stringify({ format: 'silinx-system', version: 2, name: 's', nodes: [{ id: 'f', kind: 'fpga', board, module: 'top', interfaces: [] }], links: [] })).system;
+    assert.deepEqual(benchFromSystem(x7, {}, opts).model?.parts.map((p) => [p.type, p.label]), [[`fpga-${board}`, 'f']], board);
+  }
   // (an empty System: an empty bench, its language the one asked)
   const empty = benchFromSystem(readSystem(JSON.stringify({ format: 'silinx-system', version: 2, name: 's', nodes: [], links: [] })).system, {}, { ...opts, lang: 'verilog' });
   assert.deepEqual(normalizeCircuit(empty.model), { format: 'silinx-circuit', version: 1, name: 'bench', lang: 'verilog', parts: [], wires: [] });

@@ -104,6 +104,18 @@ test('#6433 edit_circuit places a Zybo Z7 on a System\'s bench: an FPGA node of 
   assert.match(parts.text, /Digilent Zybo Z7/);
 });
 
+test('#6602 edit_circuit places a Basys 3, a Nexys A7 and an Arty Z7 on a System\'s bench: each an FPGA node of its board', async () => {
+  await ok('new_project', { name: 'x7bench', mode: 'system' });
+  const r = await ok('edit_circuit', { project: 'x7bench', path: BENCH, operations: [{ op: 'add', type: 'fpga-basys3', at: [10, 30] },
+    { op: 'add', type: 'fpga-nexys-a7', at: [120, 30] }, { op: 'add', type: 'fpga-arty-z7', at: [200, 30] }] });
+  assert.deepEqual(r.text.split('\n').slice(0, 6), ['F1 (fpga-basys3) added', 'fpga: a node of the System, its Digilent Basys 3 (F1, labelled fpga)',
+    'F2 (fpga-nexys-a7) added', 'fpga2: a node of the System, its Digilent Nexys A7 (F2, labelled fpga2)', 'F3 (fpga-arty-z7) added', 'fpga3: a node of the System, its Digilent Arty Z7 (F3, labelled fpga3)']);
+  assert.deepEqual(await nodesOf('x7bench'), [['fpga', 'fpga', 'basys3'], ['fpga2', 'fpga', 'nexys-a7'], ['fpga3', 'fpga', 'arty-z7'], ['bench', 'circuit', null]]);
+  const parts = await ok('circuit_parts', { type: 'fpga-basys3' });
+  assert.match(parts.text, /Digilent Basys 3/);
+  assert.match(parts.text, /JXADC1/);
+});
+
 test('#6433 edit_circuit places a Terminal and an MQTT broker on a System\'s bench (their nodes added) and a cable from an Uno to the Terminal', async () => {
   await ok('new_project', { name: 'instr', mode: 'system' });
   const r = await ok('edit_circuit', { project: 'instr', path: BENCH, operations: [{ op: 'add', type: 'arduino-uno', at: [0, 0] }, { op: 'add', type: 'terminal', at: [40, 10] },
