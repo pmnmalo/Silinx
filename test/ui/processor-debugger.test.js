@@ -2,11 +2,20 @@
 // Simulate Node stopped at a breakpoint set in the editor's gutter shows its steps (Step Into, Step Over, Step Out, Run to
 // Cursor) and its call stack and memory panels; Step Into enters a call, Step Out leaves it, Step Over runs one through,
 // Run to Cursor runs to the editor's cursor's line, each stop and its call stack said in the console; Pause stops the
-// processor where it runs. Portuguese (its buttons, its panels). No warnings.
+// processor where it runs. Portuguese (its buttons, its panels). No warnings. An Arduino sketch (#6618, phase 4b): its
+// Build (Silinx's avr-gcc, its ELF kept), a breakpoint in its .ino's gutter, Simulate Node stopped at its line, Step Into
+// its function, the call stack by the sketch's functions.
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 import { setupUi, uiTest } from './harness.js';
 import { avrAssemble } from '../../core/avr-asm.js';
+import { AVR_GCC } from '../../core/avr-gcc-pin.js';
+
+// (Silinx's avr-gcc, the tests' shared copy)
+process.env.SILINX_AVR_GCC_DIR ??= path.join(os.tmpdir(), 'silinx-avr-gcc-tests', AVR_GCC.version);
 
 let env;
 before(async () => { env = await setupUi(); });
@@ -104,3 +113,45 @@ uiTest('#6609 the debugger: Step Into, Step Out, Step Over, Run to Cursor, Pause
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en'));
   assert.deepEqual(page.console.filter((c) => c.type === 'error' || c.type === 'warning' || c.type === 'warn').map((c) => c.text), []);
 }, { build: DEV, timeout: 300000 });
+
+const INO = ['int count = 0;', '__attribute__((noinline)) int add(int a, int b) {', '  count++;', '  return a + b;', '}', 'void setup() {', '  pinMode(13, OUTPUT);', '}',
+  'void loop() {', '  int s = add(count, 2);', '  digitalWrite(13, s & 1);', '}', ''].join('\n');
+
+uiTest('#6618 an Arduino sketch: Build keeps its ELF; a breakpoint on its .ino\'s line; Simulate Node stops there, Step Into its function', E, async (page) => {
+  await page.setViewport(1680, 1050);
+  await page.eval(() => localStorage.setItem('silinx.ui', 'tasks'));
+  await page.reload();
+  await page.waitFor(() => window.SilinxApp && window.Silinx?.startupChecked, [], { what: 'app boot' });
+  await page.eval(async (n, b) => (await import('/js/processor-new.js')).createProcessorProject(n, b), 'UnoC', 'arduino-uno');
+  await page.eval(async (src) => {
+    const { api } = await import('/js/api.js');
+    const { app } = await import('/js/app.js');
+    const d = window.SilinxApp.findDoc('file:uno/blink.asm');
+    if (d) await window.SilinxApp.closeDoc(d);
+    await api.deleteFile('UnoC', 'uno/blink.asm');
+    await api.writeFile('UnoC', 'uno/blink.ino', src);
+    await app.reloadProject();
+  }, INO);
+  // Build: by Silinx's avr-gcc, its ELF kept
+  await page.click('#task-switch .task-btn[data-task="impl"]');
+  await page.waitFor(() => [...document.querySelectorAll('#procs .lbl')].some((l) => l.textContent === 'Build'), [], { what: 'Build' });
+  await page.eval(() => [...document.querySelectorAll('#procs .row')].find((r) => r.querySelector('.lbl').textContent === 'Build').dispatchEvent(new MouseEvent('dblclick', { bubbles: true })));
+  await page.waitConsole(/^Process "Build \(System node uno\)" completed successfully$/m, { timeout: 240000 });
+  assert.ok(fs.existsSync(path.join(env.server.workspace, 'UnoC', 'build/nodes/uno/firmware.elf.b64')));
+  // (the editor in front: the Edit task's)
+  await page.click('#task-switch .task-btn[data-task="edit"]');
+  await page.eval(async () => (await import('/js/app.js')).app.openFile('uno/blink.ino'));
+  await page.waitFor(() => !!document.querySelector('.doc:not([hidden]) .cm-bp-gutter') && /int add\(int a/.test(document.querySelector('.doc:not([hidden]) .cm-content').textContent), [], { what: 'the sketch, its gutter' });
+  await gutter(page, 10);
+  await page.waitFor(async () => (window.SilinxApp.S.project.system?.simulate?.breakpoints ?? []).length === 1, [], { what: 'its breakpoint kept' });
+  await page.click('#task-switch .task-btn[data-task="sim"]');
+  await page.waitFor(() => [...document.querySelectorAll('.task-sim-system .lbl')].some((l) => l.textContent === 'Simulate Node'), [], { what: 'Simulate Node' });
+  await run(page, 'Simulate Node');
+  await page.waitConsole(/^Simulate Node uno: Call stack: loop \(uno\/blink\.ino:10\) ← main\.$/m, { timeout: 60000 });
+  assert.deepEqual(await frames(page), ['loop uno/blink.ino:10', 'main']);
+  await stepTo(page, 'sys-step', 3, 'add (uno/blink.ino:3) ← loop (uno/blink.ino:10) ← main');
+  // (its global in the memory: count)
+  assert.match(await page.eval((d) => document.querySelector(`${d} .sys-mem`).textContent, D), /count\+0/);
+  assert.deepEqual((await lines(page)).filter((l) => /^(WARNING|ERROR)/.test(l)), []);
+  assert.deepEqual(page.console.filter((c) => c.type === 'error' || c.type === 'warning' || c.type === 'warn').map((c) => c.text), []);
+}, { build: DEV, timeout: 400000 });

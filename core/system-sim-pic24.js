@@ -112,7 +112,7 @@ export class Pic24Board {
   takeBreak() { const h = this.hit; this.hit = null; return h; }
 
   /** Run again after a stop (core/system-debug.js resume's: on, a step, to a line), or { error }. */
-  resume(o = {}) { return this.dbg.resume(o); }
+  resume(o = {}) { return this.dbg.resume(o, this.pic.cpu.pc); }
 
   /** Stop before the next instruction (Pause, #6609). */
   pause() { this.dbg.pause(); }

@@ -7,15 +7,22 @@
 // window's end and keeps the stop (sim.stopped); resumed, the processor catches up from where it stopped, so the run is
 // the same as with no stop. Isomorphic module, no DOM.
 
-/** The breakpoints `breakpoints` ([{ file, line }]) on the program `debug` (programDebug's { file, code }): [{ addr,
- *  file, line (its instruction's) }], each at its line's instruction or the next one's; one past its last left out. */
+/** A program's lines (`debug`: programDebug's): [{ file, line, addr }], its `lines` (every file's, an Arduino sketch's,
+ *  #6618), else its `code`'s (its one assembly file's). */
+export const debugLines = (debug) => debug?.lines ?? Object.entries(debug?.code ?? {}).map(([line, addr]) => ({ file: debug.file, line: Number(line), addr }));
+
+/** The breakpoints `breakpoints` ([{ file, line }]) on the program `debug` (programDebug's): [{ addr, file, line (its
+ *  instruction's) }], each at its line's first instruction or the next line's with one; one past its file's last left
+ *  out. */
 export function nodeBreaks(debug, breakpoints = []) {
-  if (!debug?.file || !Array.isArray(breakpoints)) return [];
-  const lines = Object.keys(debug.code).map(Number).sort((a, b) => a - b), out = new Map();
+  if (!Array.isArray(breakpoints)) return [];
+  const all = debugLines(debug), out = new Map();
   for (const b of breakpoints) {
-    if (b?.file !== debug.file) continue;
-    const at = lines.find(l => l >= Number(b.line));
-    if (at != null && !out.has(debug.code[at])) out.set(debug.code[at], { addr: debug.code[at], file: debug.file, line: at });
+    const rows = all.filter(r => r.file === b?.file);
+    const line = Math.min(...rows.map(r => r.line).filter(l => l >= Number(b.line)));
+    if (!Number.isFinite(line)) continue;
+    const addr = Math.min(...rows.filter(r => r.line === line).map(r => r.addr));
+    if (!out.has(addr)) out.set(addr, { addr, file: b.file, line });
   }
   return [...out.values()];
 }

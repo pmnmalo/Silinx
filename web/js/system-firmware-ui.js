@@ -18,6 +18,7 @@ import { mcuBoard, readSystem, systemFileText } from '/core/system-doc.js';
 import { changeNode } from '/core/system-edit.js';
 import { assembleNode, nodeAssembly, nodeSketch } from '/core/avr-compile.js';
 import { buildNodeSketch } from '/core/avr-sketch-build.js';
+import { debugElfPath, elfText } from '/core/c-debug.js';
 import { nodePic24Assembly } from '/core/pic24-asm-program.js';   // (its assembler loaded on first use, #6302)
 import { isPic24 } from '/core/xc16-compile.js';
 import { buildPythonNode, isPythonNode } from '/core/python-build.js';
@@ -110,6 +111,7 @@ async function buildHere({ node, sys, asm, sketch, pic, py }, file) {
     for (const l of r.lines) R.log(l, cls(l));
     if (!r.ok) { R.log(`ERROR: System node ${node.id}: ${r.error}`, 'err'); R.log(`\nProcess failed: the System node(s) ${node.id} failed`, 'err', { diag: true }); return false; }
     await api.writeFile(S.project.name, hex, r.hex);
+    if (r.elf) await api.writeFile(S.project.name, debugElfPath(node.id), elfText(r.elf));   // (a sketch's ELF, its debugger's, #6618)
     await api.writeFile(S.project.name, memoryReportPath(node.id), memoryReportText(r.memory));
     if (!node.firmware) {
       const c = changeNode(sys, node.id, { firmware: hex });

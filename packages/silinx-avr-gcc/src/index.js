@@ -81,11 +81,13 @@ export async function createAvrGcc({ read, require }) {
 
   /**
    * A sketch built: files (its folder's: name → text; .ino joined, .c / .cpp / .S compiled, .h included), main (its main
-   * .ino: the first else), board ('arduino-uno', 'arduino-nano'). { ok, hex, size (the flash's bytes), data (the RAM's static
-   * bytes), log (the tools' messages, the sketch's files and lines; then arduino-cli's two lines of its sizes, and its
-   * "Sketch too big" or "Not enough memory" past the board's), cpp (the .ino made C++) }.
+   * .ino: the first else), board ('arduino-uno', 'arduino-nano'); debug: its sources compiled with -g, as the Arduino AVR
+   * core's recipes do (#6618: its ELF's line table and symbols, a debugger's; its .hex the same). { ok, hex, elf (its
+   * bytes), size (the flash's bytes), data (the RAM's static bytes), log (the tools' messages, the sketch's files and
+   * lines; then arduino-cli's two lines of its sizes, and its "Sketch too big" or "Not enough memory" past the board's),
+   * cpp (the .ino made C++) }.
    */
-  async function buildSketch({ files, main = null, board = 'arduino-uno', fcpu = '16000000L' }) {
+  async function buildSketch({ files, main = null, board = 'arduino-uno', fcpu = '16000000L', debug = true }) {
     if (!BOARDS[board]) throw new Error(`@silinx/avr-gcc: no board '${board}' (${Object.keys(BOARDS).join(', ')})`);
     const names = Object.keys(files).sort();
     const inos = names.filter((n) => /\.ino$/.test(n));
@@ -104,7 +106,7 @@ export async function createAvrGcc({ read, require }) {
     const objs = [];
     for (const src of sources) {
       const obj = `${src.replace(/[^\w.-]/g, '_')}.o`;
-      const r = await compile(src, obj, work, { board, fcpu });
+      const r = await compile(src, obj, work, { board, fcpu, extra: debug ? ['-g'] : [] });
       log += r.log; work = r.work;
       if (!r.ok) return { ok: false, hex: null, size: 0, log, cpp: cpp?.cpp ?? null };
       objs.push(obj);
@@ -126,7 +128,7 @@ export async function createAvrGcc({ read, require }) {
       + `Global variables use ${data} bytes (${Math.round((100 * data) / b.ram)}%) of dynamic memory, leaving ${b.ram - data} bytes for local variables. Maximum is ${b.ram} bytes.\n`;
     if (size > b.flash) return { ok: false, hex: null, size, log: `${log}Sketch too big: ${size} bytes, the most ${board} takes is ${b.flash}\n`, cpp: cpp?.cpp ?? null };
     if (data > b.ram) return { ok: false, hex: null, size, log: `${log}Not enough memory: ${data} bytes of static data, ${board} has ${b.ram}\n`, cpp: cpp?.cpp ?? null };
-    return { ok: true, hex, size, data, log, cpp: cpp?.cpp ?? null };
+    return { ok: true, hex, elf: work['sketch.elf'], size, data, log, cpp: cpp?.cpp ?? null };
   }
   return { buildSketch, compile, run, manifest, core: ARDUINO_CORE, tools: TOOLS };
 }

@@ -129,6 +129,9 @@ clock, the Arduino's firmware run by avr8js at 16 MHz, everything in a Web Worke
   Out** until the routine returns, **Run to Cursor** to the line where the editor's cursor is, **Run** on to the next
   breakpoint. The **Call stack** shows the routines entered, the innermost first, each at its line and its callers at
   their calls; the **Memory** shows the data memory's rows that hold its named data and its stack's top, in hexadecimal.
+  In an Arduino's sketch (.ino, .c, .cpp) the same, by its C lines, once its **Build** has run (the build keeps what the
+  debugger needs): breakpoints left of its lines, the steps from line to line, the call stack by its functions, its
+  global variables in the memory.
 
 The nodes' warnings (an AVR's byte lost, a framing error) are in the console. The AI assistant does the same with the
 MCP server's `edit_system`, `check_system` and `simulate` (a System project's System; its waves written to

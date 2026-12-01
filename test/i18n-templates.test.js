@@ -264,7 +264,7 @@ test('#5019 the Resolve Conflicts dialog\'s line in Portuguese, wherever the obj
 const CORE = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'core');
 const ERROR_EXAMPLES = {
   // (Run to Cursor's line past the program, #6609)
-  "${this.file ?? 'its program'}: no instruction at line ${line} or after it": 'uno/blink.asm: no instruction at line 40 or after it',
+  "${f ?? 'its program'}: no instruction at line ${line} or after it": 'uno/blink.asm: no instruction at line 40 or after it',
   "${id}: a ${NODE_KIND_NAMES[n.kind] || n.kind} node has no field '${k}' (${allowed.join(', ')})": "uno: a microcontroller node has no field 'top' (id, board, firmware)",
   "${id}: a PS interface is a UART (its PS's UART${ps.uart.id})": "zybo: a PS interface is a UART (its PS's UART1)",
   "${id}: a PS UART's pins are its board's MIO ${ps.uart.tx} (TX) and ${ps.uart.rx} (RX), not tx and rx ports": "zybo: a PS UART's pins are its board's MIO 48 (TX) and 49 (RX), not tx and rx ports",

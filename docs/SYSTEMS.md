@@ -1337,7 +1337,18 @@ The Board Emulator gets a **system** mode.
   (uno/blink.asm:19) ← blink (uno/blink.asm:15) ← main (uno/blink.asm:11).`; the report's `debug` ({ node, stack, memory
   }). The MCP's `simulate`: `pause` (its processor paused at the run's end) and `debug`, the steps after each stop
   (`into`, `over`, `out`, `continue`, `cursor:N`, N a line), each stop said with its call stack (`stops`; `stopped`'s `stack`
-  and `memory`). Later parts: an Arduino's C (4b), MicroPython (4c), Emulate's Pause into the same panels (4d).
+  and `memory`). Later parts: MicroPython (4c), Emulate's Pause into the same panels (4d).
+- **An Arduino sketch's C** (#6618, #6541's phase 4b, `core/elf-dwarf.js`, `core/c-debug.js`): Silinx's avr-gcc compiles a
+  sketch with `-g`, as the Arduino AVR core's recipes do (its `.hex` the same), and Build keeps its ELF as text,
+  `build/nodes/<id>/firmware.elf.b64` (base64; arduino-cli's ELF too). A Simulate run reads it when it is the firmware
+  the node runs (its `.text` the `.hex`'s flash): its DWARF line table (`.debug_line`, 2 to 4) gives each line of the
+  sketch's `.ino`, `.c` and `.cpp` its statements' addresses (a sequence the linker left out, at 0, skipped; an address
+  of several rows its last one's), its symbols its routines (its functions and the Arduino core's, C++ names
+  demangled) and its globals (the memory's labels, the waves' variables). The editor of such a file has the breakpoint
+  gutter; a breakpoint is its line's first statement (or the next line's); Step Into and Step Over stop at another
+  line, or at their own line's start again; a routine with no lines (the core's `main`, `digitalWrite`) is its name in
+  the call stack, the start-up code's call of `main` left out. The MCP: Build (`run_process firmware`) keeps the ELF,
+  `simulate`'s `debug` steps through the C lines. A PIC24's C (XC16) has none yet.
 
 **Its core** (#5212, `core/system-emu.js`): each FPGA node's board is the Board Emulator's (`boardWiring`: its module's
 ports on its board's pins, the node's `pins`), each node its own engine in the scheduler. Its switches and buttons are
