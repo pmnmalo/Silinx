@@ -50,6 +50,15 @@ export function bitpos(t, i) {
   return t.desc ? i - t.right : t.right - i;
 }
 
+// the bit of an edge's or an event's signal: its constant one, or that of its index evaluated (#6784); -1 for
+// an index of X or out of the signal's range
+function edgeBit(n, ctx) {
+  if (!n.index) return n.bit;
+  const i = evalE(n.index, ctx);
+  const p = i.x ? -1 : bitpos(n.ixt, V.toNum(i));
+  return p >= 0 && p < n.sig.t.w ? p : -1;
+}
+
 export const isStr = v => v && v.str !== undefined;
 
 // The frame of a variable: the running process's or subprogram's own, or (up: a subprogram declared
@@ -167,7 +176,8 @@ export function evalE(n, ctx) {
     case 'edge': {
       const s = n.sig;
       if (!ctx.sim || s.evStamp !== ctx.sim.stamp) return V.ZERO;
-      const b = BigInt(n.bit || 0);
+      const b = BigInt(edgeBit(n, ctx) ?? 0);
+      if (b < 0n) return V.ZERO;
       const one = x => !!x && !!((x.v >> b) & 1n) && !((x.x >> b) & 1n);
       const zero = x => !!x && !((x.v >> b) & 1n) && !((x.x >> b) & 1n);
       // VHDL rising_edge: '0' -> '1' only (not 'X'/'U' -> '1'); falling_edge: '1' -> '0'
@@ -175,8 +185,10 @@ export function evalE(n, ctx) {
     }
     case 'event': {
       if (!ctx.sim || n.sig.evStamp !== ctx.sim.stamp) return V.ZERO;
-      if (n.bit == null) return V.ONE ?? V.fromBool(true);
-      const b = BigInt(n.bit), p = n.sig.prev, c = n.sig.val;
+      const bit = edgeBit(n, ctx);
+      if (bit == null) return V.ONE ?? V.fromBool(true);
+      if (bit < 0) return V.ZERO;
+      const b = BigInt(bit), p = n.sig.prev, c = n.sig.val;
       return V.fromBool(!p || ((p.v >> b) & 1n) !== ((c.v >> b) & 1n) || ((p.x >> b) & 1n) !== ((c.x >> b) & 1n));
     }
     case 'sigattr': {   // VHDL S'last_value, S'last_event, S'stable(T)

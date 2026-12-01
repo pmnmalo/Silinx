@@ -66,3 +66,20 @@ test('#1674 synthesizeVerilog: a flat Verilog module given by hand, no hints', {
   assert.equal(r.util.flipFlops, 4);
   assert.deepEqual(r.warnings, []);
 });
+
+// #6784: a clock edge of a signal's element at a run-time index (rising_edge(c(i)), i a variable) simulates, but is no
+// clock synthesis can build: refused, not taken for a whole-signal clock
+test('synthesis refuses a clock edge at a run-time index (#6784)', () => {
+  const text = `library ieee; use ieee.std_logic_1164.all;
+entity m is port (c, d : in std_logic_vector(1 downto 0); q : out std_logic_vector(1 downto 0)); end;
+architecture a of m is begin
+  process (c)
+    variable i : integer range 0 to 1 := 0;
+  begin
+    if rising_edge(c(i)) then q(i) <= d(i); end if;
+  end process;
+end;`;
+  const lib = compile([{ path: 'm.vhd', text }]);
+  assert.deepEqual(lib.errors, []);
+  assert.throws(() => toVerilog(elaborate(lib, 'm')), /a condition before the clock edge that is not an asynchronous reset/);
+});
