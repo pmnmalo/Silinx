@@ -3,13 +3,17 @@
 // settings as the part's properties: an FPGA board's top module, variant and constraints file, a Zynq's PS program and
 // register map, its language; a microcontroller board's firmware, its language and, a Pico's, its Python firmware. Each
 // set through core/bench-node.js setNodeProps (the System's checks and words: a refusal in the console); an FPGA's
-// and a microcontroller's interfaces edited (#6656, web/js/circuit-node-ifaces.js). Its pins, PS clocks and USB id: edit_circuit's set.
+// and a microcontroller's interfaces edited (#6656, web/js/circuit-node-ifaces.js); a Zynq's PS clocks and a board's USB id
+// and serial number (#6675, as the System editor's side panel had them). Its pins: edit_circuit's set.
 import { h } from './ui.js';
 import { partNodeKind, mcuBoard } from '/core/system-doc.js';
 import { nodeLangs, LANG_NAMES } from '/core/system-layout.js';
 import { RUNTIME_NAMES } from '/core/rp2040-firmware.js';
 import { BOARDS } from '/core/boards.js';
 import { interfaceFields } from './circuit-node-ifaces.js';
+import { psOfBoard } from '/core/zynq-ps.js';
+import { NODE_FIELDS } from '/core/bench-node.js';
+import { readUsbId, usbIdText } from '/core/usb-id.js';
 
 // each field: its setting, its label, its choices (none: a text)
 const FIELDS = {
@@ -34,7 +38,34 @@ export function nodeFields(p, d, set, field, editIface = null) {
     input.addEventListener('change', () => set({ [k]: input.value.trim() }));
     out.push(field(label, input));
   }
+  if (NODE_FIELDS[kind]?.includes('usb')) out.push(...boardFields(p, d, kind, set, field));   // (the node kinds a USB id is a field of)
   // (its interfaces, an FPGA's or a microcontroller's, #6656: added, changed, removed, as the System editor's side panel did)
   if (editIface) out.push(...interfaceFields(p, d, editIface, field));
   return out.length ? [h('div', { class: 'circ-lib-title' }, `Node ${p.label || p.id}`), ...out] : [];
+}
+
+// a Zynq's PS clocks (#5896: MHz here, Hz on the part; empty, its board's) and a board's USB id and serial number (#5489: an
+// id that is not one given as it is, for the check's words), as the System editor's side panel had them (#6675)
+function boardFields(p, d, kind, set, field) {
+  const out = [], input = (cls, value, attrs = {}) => h('input', { class: `circ-node-in ${cls}`, value: value ?? '', spellcheck: 'false', type: 'text', ...attrs });
+  const ps = NODE_FIELDS[kind]?.includes('psClocks') && psOfBoard(d.board, p.variant);
+  if (ps) {
+    const mhz = (hz) => String(Math.round(hz / 1e3) / 1e3);
+    const clock = (k, def, label, hint) => {
+      const el = input(`circ-ps-${k}`, p.psClocks?.[k] ? mhz(p.psClocks[k]) : '', { type: 'number', min: '0', step: 'any', placeholder: mhz(def), title: hint });
+      el.addEventListener('change', () => set({ psClocks: { [k]: el.value === '' ? null : Math.round(+el.value * 1e6) } }));
+      return field(label, el);
+    };
+    out.push(clock('cpu', ps.clkHz * ps.armFdiv / ps.cpuDiv, 'CPU clock (MHz)', "its ARM PLL divided by 1 to 63, at most 667 MHz; empty: its board's"),
+      clock('fclk0', ps.fclk0Hz, "FCLK0, the PL's clock (MHz)", "the PL's clock from the PS: its IO PLL divided by two divisors; empty: its board's"));
+  }
+  const id = input('circ-usb-id', p.usb?.vendor ? usbIdText({ vendor: p.usb.vendor, product: p.usb.product }) : '', { title: "vendor:product, hexadecimal (empty: the board's)" });
+  id.addEventListener('change', () => {
+    const v = id.value.trim(), u = readUsbId(v);
+    set({ usb: !v ? { vendor: null, product: null } : u ? { vendor: u.vendor, product: u.product } : { vendor: v } });
+  });
+  const serial = input('circ-usb-serial', p.usb?.serial, { title: 'its board told apart from another of the same kind' });
+  serial.addEventListener('change', () => set({ usb: { serial: serial.value.trim() } }));
+  out.push(field('USB id', id), field('USB serial', serial));
+  return out;
 }

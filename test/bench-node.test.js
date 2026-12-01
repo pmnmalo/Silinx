@@ -48,6 +48,30 @@ test('an FPGA\'s interfaces set on its part, each checked as Add Interface check
   assert.deepEqual(setNodeProps(bench(), 'A1', { interfaces: [] }), { error: "A1 (pico) has no node setting 'interfaces' (firmware, runtime, lang, usb)" });
 });
 
+// (#6675: a Zynq's PS clocks and a board's USB id, as the Circuit editor's Properties set them)
+test('a Zynq\'s PS clocks and a board\'s USB id on its part: merged, removed, refused with the System\'s words', () => {
+  const b = () => normalizeCircuit({ name: 'bench', parts: [{ id: 'A1', type: 'arduino-uno', label: 'uno' }, { id: 'F1', type: 'fpga-zybo-z7', label: 'zybo' }, { id: 'F2', type: 'fpga-basys2', label: 'b2' }], wires: [] });
+  let r = setNodeProps(b(), 'F1', { psClocks: { fclk0: 100e6 } });
+  r = setNodeProps(r.model, 'F1', { psClocks: { cpu: 333.333e6 } });
+  assert.deepEqual(r.model.parts[1], { id: 'F1', type: 'fpga-zybo-z7', x: 0, y: 0, label: 'zybo', psClocks: { cpu: 333333000, fclk0: 100000000 } });
+  assert.deepEqual(r.node.psClocks, { cpu: 333333000, fclk0: 100000000 });
+  // (each removed: its board's again, none written)
+  r = setNodeProps(r.model, 'F1', { psClocks: { fclk0: null, cpu: null } });
+  assert.equal('psClocks' in r.model.parts[1], false);
+  assert.deepEqual(setNodeProps(b(), 'F1', { psClocks: { fclk0: 77e6 } }), { error: "zybo: FCLK0 at 77 MHz: its IO PLL's 1000 MHz divided by two divisors of 1 to 63: the nearest it makes, 76.923 MHz or 83.333 MHz" });
+  assert.deepEqual(setNodeProps(b(), 'F1', { psClocks: { cpu: 900e6 } }), { error: "zybo: the CPU at 900 MHz: its ARM PLL's 1333.333 MHz divided by 1 to 63, at most 667 MHz: the nearest it makes, 666.667 MHz" });
+  assert.deepEqual(setNodeProps(b(), 'F2', { psClocks: { fclk0: 50e6 } }), { error: 'b2: its board has no processing system' });
+  // a board's USB id and serial number: merged, then removed
+  r = setNodeProps(b(), 'A1', { usb: { vendor: '2341', product: '0043' } });
+  r = setNodeProps(r.model, 'A1', { usb: { serial: 'abc' } });
+  assert.deepEqual(r.model.parts[0], { id: 'A1', type: 'arduino-uno', x: 0, y: 0, label: 'uno', usb: { vendor: '2341', product: '0043', serial: 'abc' } });
+  r = setNodeProps(r.model, 'A1', { usb: { vendor: null, product: null, serial: '' } });
+  assert.equal('usb' in r.model.parts[0], false);
+  assert.deepEqual(setNodeProps(b(), 'A1', { usb: { vendor: 'xyz' } }), { error: "uno: its USB vendor id 'xyz' is not 4 hexadecimal digits" });
+  assert.deepEqual(setNodeProps(b(), 'A1', { usb: { product: '0043' } }), { error: 'uno: its USB product id needs its vendor id' });
+  assert.equal(setNodeProps(b(), 'F2', { usb: { vendor: '0403', product: '6010' } }).model.parts[2].usb.vendor, '0403');
+});
+
 // (#6656: a board part's interfaces edited one at a time, as the System editor's side panel did)
 const board = () => normalizeCircuit({ name: 'bench', parts: [{ id: 'M1', type: 'arduino-uno', label: 'uno' }, { id: 'F1', type: 'fpga-basys2', label: 'fpga', module: 'top' },
   { id: 'P1', type: 'pico-w', label: 'pw' }, { id: 'MB1', type: 'mqtt-broker', label: 'broker', links: [{ id: 'm1', a: 'pw.mqtt', b: 'broker.mqtt' }] }, { id: 'D1', type: 'led' }], wires: [],
