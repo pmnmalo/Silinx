@@ -5,7 +5,7 @@
 // the run as it is then (systemReport).
 //
 // The messages, page -> host: init { system, inputs, emulate, stimulus, esp32 } (esp32: an ESP32's back end forced, #5658) (its stimulus file's, #5581: core/system-stimulus.js), run { id, until } (ps), send { node, bytes } (a
-// terminal's line), set { node, pin, value } (a board's switch or button, a circuit's, #5322, a processor board's header pin, #5885: the System Emulator's), resume { step } (#6565), waves { id }; host ->
+// terminal's line), set { node, pin, value } (a board's switch or button, a circuit's, #5322, a processor board's header pin, #5885: the System Emulator's), resume { id, mode, step, line } (#6565, #6609: a step, Run to Cursor), pause { id } (#6609), waves { id }; host ->
 // page: ready { nodes, wires, terminals, boards, engines } (engines: an ESP32's back end, { id: 'jspi' | 'worker' }, #5658) or failed { error }, state { id, report (what is new since the last state, #6247: core/system-report-delta.js), finished, stopped (a processor at a breakpoint, #6565), boards }, waves
 // { id, design } (core/system-waves.js), error { id, message }. emulate: the boards emulated too (core/system-emu.js,
 // #5212): `ready`'s boards, each state's what they show since the last.
@@ -15,6 +15,7 @@ import { systemFromInputs, systemReport, loadEngines, disposeSystem } from './sy
 import { reportState } from './system-report-delta.js';
 import { recordProcessors, systemWaves } from './system-waves.js';
 import { esp32Engines } from './system-sim-esp32.js';
+import { engineOf } from './system-contract.js';
 import { emulationBoards, withBoards, watchBoards, boardStates, setBoardInput } from './system-emu.js';
 import { setsControls, stimulusSteps, runSteps } from './system-stimulus.js';
 
@@ -35,6 +36,9 @@ export function hostSystemRun(port) {
       if (boards) watchBoards(r.sim, boards);
       // (a Simulate run, which ends: its processors' pins recorded, each once in its waves, #6550; an Emulate run has no end)
       if (!emulate) recordProcessors(r.sim, system);
+      // (an Emulate run, in real time: its processors not run instruction by instruction for a call stack it never
+      // shows, #6609)
+      else for (const a of r.sim.nodes.values()) { const d = engineOf(a)?.dbg; if (d) d.track = false; }
       post({ type: 'ready', nodes: [...r.sim.nodes.keys()], wires: r.wires, terminals: [...r.terminals.keys()], engines: esp32Engines(r.sim),
         boards: boards && boards.map(b => (b.kind === 'circuit' ? { id: b.id, kind: b.kind, inputs: b.inputs, outputs: [] }
           : { id: b.id, kind: b.kind, board: b.kind === 'fpga' ? b.board.board.id : b.board.id, variant: b.board.variant?.id ?? null, inputs: b.inputs ?? [], outputs: b.outputs })) });
@@ -54,7 +58,9 @@ export function hostSystemRun(port) {
       setBoardInput(run.sim, b, pin, value);
     },
     // (a processor stopped at a breakpoint on again, or one instruction of it then stopped, #6565)
-    resume({ step = false }) { run?.sim.resume({ step }); },
+    resume({ id, mode, step = false, line = null }) { const r = run?.sim.resume({ mode, step, line }); post({ type: 'resumed', id, error: r?.error ?? null }); },
+    // (Pause, #6609: a processor stopped before its next instruction, in the run's next window)
+    pause({ id }) { post({ type: 'paused', id, node: run?.sim.pause() ?? null }); },
     send({ node, bytes }) {
       const t = run?.terminals.get(node);
       if (!t) throw new Error(`no terminal '${node}'`);

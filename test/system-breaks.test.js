@@ -75,7 +75,7 @@ test('#6565 the stops leave the run as it is: the same waves as a run with none'
   let n = 0;
   for (let r = stopped.run(5e8); r.stopped && n < 40; r = stopped.run(5e8)) { stopped.resume({ step: n % 3 === 0 }); n++; }
   const e = (await import('../core/system-contract.js')).engineOf(stopped.nodes.get('uno'));
-  e.breaks = new Map();
+  e.dbg.breaks = new Map();
   stopped.resume();
   stopped.run(5e8);
   assert.ok(n >= 40, `it stopped ${n} times`);
@@ -127,7 +127,9 @@ test('#6565 the MCP: set_process_properties\' breakpoints, simulate stopping at 
   const r = await call('simulate', { project: 'bk', time_ns: 1e6 });
   assert.equal(r.isError, false, r.content[0].text);
   const d = r.structuredContent;
-  assert.deepEqual(d.stopped, { node: 'uno', file: 'uno/blink.asm', line: 10, time: '375 ns', pc: 6 });
+  const { stack, memory, ...stop } = d.stopped;   // (its call stack and memory, #6609: test/system-debug.test.js)
+  assert.deepEqual(stop, { node: 'uno', file: 'uno/blink.asm', line: 10, time: '375 ns', pc: 6 });
+  assert.deepEqual([stack.length, memory.length > 0], [1, true]);
   assert.ok(r.content[0].text.split('\n').includes('Simulate System: uno stopped at uno/blink.asm:10, at 375 ns'), r.content[0].text);
   assert.equal(d.registers.uno.r16, 1, 'r16 incremented once');
   assert.deepEqual(d.warnings, []);

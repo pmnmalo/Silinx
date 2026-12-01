@@ -206,6 +206,8 @@ export const HDL_TOOLS = [
     inputSchema: { type: 'object', properties: {
       project: PROJECT, top: STR('The simulation top (default: the project\'s test bench); a System (.sys.json, a System project\'s default; #a,b: nodes a, b alone): its links\' bytes, build/<name>.vcd.'),
       type: { type: 'object', description: 'A System\'s terminals: { terminal: text }.' },
+      pause: { type: 'boolean', description: 'A System\'s: its processor paused where it runs at the run\'s end (Pause), its call stack and memory said.' },
+      debug: { type: 'array', items: { type: 'string' }, description: 'A System\'s: the steps after each stop, in order: into, over, out, continue, cursor:N, N a line (Step Into, Step Over, Step Out, Continue, Run to Cursor).' },
       controls: { type: 'array', items: { type: 'object' }, description: 'Emulate System: [{ node, control (btn0, S1, U1 °C, R6 0-1, D2 0|1|z), on | value, at_ns }]: the boards shown' },
       time_ns: { type: 'number', description: 'How long to simulate, in ns (default 1000; at most 1e9).' },
       signals: { type: 'array', items: { type: 'string' }, description: 'The signals to return (names of the top, or paths through instances: uut/count).' },
@@ -223,12 +225,13 @@ export const HDL_TOOLS = [
       }, required: ['signal'] }, description: 'Forces, as SSim\'s Force Constant and Force Clock (ssim force add): over what drives the signal, from start until cancel. A later force of a signal cuts its earlier one.' },
     }, required: ['project'], additionalProperties: false },
     annotations: { readOnlyHint: true },
-    async run({ project: name, top, time_ns: timeGiven, type, controls, signals, max_changes: maxChanges = 20, timeout_s: timeoutS = SIM_LIMITS.timeoutS, model = 'behavioral', generate = false, vcd, forces }, { signal } = {}) {
+    async run({ project: name, top, time_ns: timeGiven, type, controls, pause, debug, signals, max_changes: maxChanges = 20, timeout_s: timeoutS = SIM_LIMITS.timeoutS, model = 'behavioral', generate = false, vcd, forces }, { signal } = {}) {
       // (a System project's System, #4701: Simulate System, 100 ms by default)
       const sysFile = await systemOf(name, top);
-      if (sysFile) return (await import('./mcp-system-sim.js')).simulateSystem(name, sysFile, { ms: timeGiven != null ? timeGiven / 1e6 : undefined, type, controls });
+      if (sysFile) return (await import('./mcp-system-sim.js')).simulateSystem(name, sysFile, { ms: timeGiven != null ? timeGiven / 1e6 : undefined, type, controls, pause, debug });
       const timeNs = timeGiven ?? 1000;
       if (type) throw toolError('type: a System\'s terminals (top: a .sys.json)');
+      if (pause || debug) throw toolError('pause, debug: a System\'s processor\'s (top: a .sys.json)');
       if (!(timeNs > 0) || timeNs > 1e9) throw toolError('time_ns: from 0 to 1e9 ns');
       if (!Number.isInteger(maxChanges) || maxChanges < 1 || maxChanges > SIM_LIMITS.maxChanges) throw toolError(`max_changes: from 1 to ${SIM_LIMITS.maxChanges}`);
       if (!Number.isInteger(timeoutS) || timeoutS < 1 || timeoutS > SIM_LIMITS.maxTimeoutS) throw toolError(`timeout_s: from 1 to ${SIM_LIMITS.maxTimeoutS} s`);

@@ -86,7 +86,9 @@ export function mountSimulation(host, o) {
   const ids = () => o.nodes?.() ?? settings().nodes;
   const cut = all => runningSystem(all, ids(), { circuits: circuitsOf(all) });
   const name = () => runName('Simulate', ids());
-  return mountSystemSim(host, { ...o, system: () => cut(o.system()).system ?? o.system(), ms: () => settings().ms, name,
+  // (Run to Cursor's line, #6609: the cursor's of the file's editor, when it is open)
+  const cursor = file => { const c = findDoc(`file:${file}`)?.editor?.getCursor?.(); return c ? c.line + 1 : null; };
+  return mountSystemSim(host, { ...o, system: () => cut(o.system()).system ?? o.system(), ms: () => settings().ms, name, cursor,
     async prepare(s) {
       const c = cut(o.system());
       if (c.error) return c;

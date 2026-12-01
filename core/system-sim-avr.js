@@ -27,7 +27,7 @@ import { AvrSpi } from './system-sim-avr-spi.js';
 import { AvrTwi } from './system-sim-avr-twi.js';
 import { mcuBoard } from './system-doc.js';
 import { ContractNode } from './system-contract.js';
-import { debugOf } from './system-breaks.js';
+import { ProgramDebug, memoryRows } from './system-debug.js';
 
 /** The ATmega328P's clock on the Uno and the Nano (Hz), and a cycle's time (ps). */
 export const AVR_HZ = 16e6;
@@ -60,8 +60,11 @@ export class AvrNode {
     this.board = b;
     this.vars = firmware?.vars ?? [];   // (its assembly program's variables, #6558: core/program-vars.js)
     this.onVar = null;
-    // (its breakpoints and its instructions' lines, #6565: core/system-breaks.js; a stop, `hit`, the scheduler's to take)
-    Object.assign(this, debugOf(firmware));
+    // (its debugger, #6565, #6609: its breakpoints, its steps, its call stack: core/system-debug.js; a stop, `hit`, the
+    // scheduler's to take)
+    this.dbg = new ProgramDebug(firmware, { down: true, retBytes: 2, sizes: [1, 2] });
+    this.data = firmware?.debug?.data ?? [];
+    this.hit = null;
     this.log = [];
     this.logN = 0;
     this.finished = null;
@@ -229,32 +232,45 @@ export class AvrNode {
   run(t) {
     const end = t / CYCLE_PS, cpu = this.cpu;
     if (this.finished) { cpu.cycles = Math.max(cpu.cycles, Math.floor(end)); return; }
-    if (this.halted) return;   // (stopped at a breakpoint, #6565: it catches up once resumed)
-    if (this.onVar || this.breaks.size || this.stepping) { this.runChecked(end); return; }
+    if (this.dbg.halted) return;   // (stopped at a breakpoint, #6565: it catches up once resumed)
+    if (this.onVar || this.dbg.active) { this.runChecked(end); return; }
     while (cpu.cycles < end) { avrInstruction(cpu); cpu.tick(); }
   }
 
-  // the program run instruction by instruction to the cycle `end`: its variables checked after each (#6558), a
-  // breakpoint before one (#6565), a step after one
+  // the program run instruction by instruction to the cycle `end`: its variables checked after each (#6558), its
+  // debugger's stop before one and its calls after it (#6565, #6609)
   runChecked(end) {
-    const cpu = this.cpu;
+    const cpu = this.cpu, d = cpu.data, dbg = this.dbg, sp = () => d[0x5d] | (d[0x5e] << 8);
+    // (the return address on top of the stack: pushed high byte last, so first above SP)
+    const retAt = () => { const s = sp(); return (d[s + 1] << 8) | d[s + 2]; };
     while (cpu.cycles < end) {
-      if (!this.skip && this.breaks.has(cpu.pc)) { this.halt(this.breaks.get(cpu.pc)); return; }
-      this.skip = false;
+      const where = dbg.active ? dbg.check(cpu.pc) : null;
+      if (where) { this.halt(where); return; }
+      const pc0 = cpu.pc, sp0 = sp();
       avrInstruction(cpu); cpu.tick();
+      if (dbg.active) dbg.after(pc0, sp0, cpu.pc, sp(), retAt);
       if (this.onVar) this.checkVars();
-      if (this.stepping) { this.stepping = false; this.halt(this.lineOf.get(cpu.pc) ?? {}); return; }
     }
   }
 
   // stopped before the instruction at PC (`where`: its file and line, when known)
-  halt(where) { this.halted = true; this.hit = { pc: this.cpu.pc, t: this.time, ...where }; }
+  halt(where) { this.dbg.halted = true; this.hit = { pc: this.cpu.pc, t: this.time, ...where }; }
 
   /** The stop since the last call ({ pc, t (ps), file, line }), or null: the scheduler's (core/system-sim.js). */
   takeBreak() { const h = this.hit; this.hit = null; return h; }
 
-  /** Run again after a stop: on (its breakpoint passed), or one instruction then stopped again (`step`). */
-  resume({ step = false } = {}) { this.halted = false; this.skip = true; this.stepping = !!step; }
+  /** Run again after a stop (core/system-debug.js resume's: on, a step, to a line), or { error }. */
+  resume(o = {}) { return this.dbg.resume(o); }
+
+  /** Stop before the next instruction (Pause, #6609). */
+  pause() { this.dbg.pause(); }
+
+  /** Where it stopped, for the debugger's panels (#6609): its call stack and its data memory's rows (its labels', its
+   *  stack's top). */
+  debugState() {
+    const d = this.cpu.data, sp = d[0x5d] | (d[0x5e] << 8);
+    return { stack: this.dbg.stack(this.cpu.pc), memory: memoryRows(a => d[a], { labels: this.data, sp, down: true, start: 0x100, end: SRAM + 0xff }) };
+  }
 
   // a variable's value now: its bytes in the data memory, little-endian
   varValue(v) { let x = 0; for (let k = v.size - 1; k >= 0; k--) x = x * 256 + this.cpu.data[v.addr + k]; return x; }
@@ -291,7 +307,7 @@ export class AvrNode {
     }
     this.run(t);
     // (stopped at a breakpoint, #6565: its time the program's, behind t; its changes once it goes on at their own times)
-    this.now = this.halted ? Math.max(this.now, this.time) : t;
+    this.now = this.dbg.halted ? Math.max(this.now, this.time) : t;
     // D1's frames' bits up to t, with the ports' changes, in time order
     while (this.tx.bits.length && this.tx.bits[0].t <= t) {
       const b = this.tx.bits.shift();

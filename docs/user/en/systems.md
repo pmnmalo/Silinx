@@ -123,7 +123,12 @@ clock, the Arduino's firmware run by avr8js at 16 MHz, everything in a Web Worke
   r0..r31, SREG, SP and PC, a PIC24's W0..W15, SR and PC, in hexadecimal;
 - **breakpoints**: in an Arduino's or a PIC24's assembly program, a click left of a line's number sets a breakpoint (a
   red dot; a second click clears it). The run stops before that line's instruction, the console says where and when (a
-  click there opens the line), the registers show; **Step** runs one instruction, **Run** goes on to the next stop.
+  click there opens the line), the registers show;
+- **the debugger**: while a processor is stopped (at a breakpoint, or by **Pause** while it runs), **Step Into** goes to
+  the next line (into a routine it calls), **Step Over** to the next line in this routine (a call run through), **Step
+  Out** until the routine returns, **Run to Cursor** to the line where the editor's cursor is, **Run** on to the next
+  breakpoint. The **Call stack** shows the routines entered, the innermost first, each at its line and its callers at
+  their calls; the **Memory** shows the data memory's rows that hold its named data and its stack's top, in hexadecimal.
 
 The nodes' warnings (an AVR's byte lost, a framing error) are in the console. The AI assistant does the same with the
 MCP server's `edit_system`, `check_system` and `simulate` (a System project's System; its waves written to

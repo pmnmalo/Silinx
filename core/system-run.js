@@ -81,7 +81,7 @@ export async function systemInputs(sys, { ports = {}, netlist, firmware, regmap 
     // (an assembly program's variables, its source's data labels: a Simulate run's waves, #6558)
     // (and its lines' addresses, its breakpoints on them, #6565: core/system-breaks.js)
     const debug = nodeFiles && typeof fw[n.id].data === 'string' ? await programDebug(n, await nodeFiles(n.id), firmware, fw[n.id].data) : null;
-    if (debug) Object.assign(fw[n.id], { vars: debug.vars, debug: { file: debug.file, code: debug.code }, breaks: nodeBreaks(debug, breakpoints) });
+    if (debug) Object.assign(fw[n.id], { vars: debug.vars, debug: { file: debug.file, code: debug.code, data: debug.data, routines: debug.routines }, breaks: nodeBreaks(debug, breakpoints) });   // (its data and routines: the debugger's memory and call stack, #6609)
     // (a Python node's other files: CircuitPython's drive's, #5697; MicroPython's file system's, #6098)
     const mine = n.runtime === 'circuitpython' ? p => /\.(py|toml|txt|json|csv)$/i.test(p) && !/^build\//i.test(p) : mcuBoard(n.board)?.langs?.includes('micropython') ? isNodeFile : null;
     if (mine && nodeFiles) {
@@ -215,7 +215,9 @@ export function systemReport({ sim, wires, terminals, regmaps = {} }, { since = 
   for (const a of asserts) lines.push(`${a.ok ? '' : 'ERROR: '}${a.text}`);
   // (each processor's registers now, #6558: Simulate's when its run stops)
   const registers = Object.fromEntries([...sim.nodes].map(([id, a]) => [id, engineOf(a)?.registers?.()]).filter(([, r]) => r));
-  return { now: sim.now, traffic, spi, i2c, regs, terminals: term, circuits, ...(brokers.length ? { mqtt } : {}), registers, warnings, errors, asserts, lines };
+  // (the stopped processor's call stack and memory, #6609: the debugger's panels)
+  const debug = sim.stopped ? { node: sim.stopped.node, ...engineOf(sim.nodes.get(sim.stopped.node))?.debugState?.() } : null;
+  return { now: sim.now, traffic, spi, i2c, regs, terminals: term, circuits, ...(brokers.length ? { mqtt } : {}), registers, ...(debug ? { debug } : {}), warnings, errors, asserts, lines };
 }
 
 const hexByte = b => b.toString(16).toUpperCase().padStart(2, '0');
