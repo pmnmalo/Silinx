@@ -53,7 +53,7 @@ test('#5215 the Arduinos\' pins are their boards\' (the System\'s): every digita
 test('#5215 the FPGA boards\' Pmod pins are their package pins in the board\'s description, at 3.3 V', () => {
   // (the S3A Starter's accessory headers and the Papilio One's wings: their own test; the S3E Starter, the S3 Starter and
   // the Elbert V2 no pins, #6610)
-  const OWN = ['s3a-starter', 'papilio-one', 's3e-starter', 's3-starter', 'elbert-v2', 'mimas-v2', 'cmod-s6', 'icebreaker', 'ulx3s', 'step-mxo2', 'machxo3-sk', 'tangnano9k'];   // (the Mimas V2 and the Cmod S6 no pins either, #6612)
+  const OWN = ['s3a-starter', 'papilio-one', 's3e-starter', 's3-starter', 'elbert-v2', 'mimas-v2', 'cmod-s6', 'icebreaker', 'ulx3s', 'step-mxo2', 'machxo3-sk', 'tangnano9k', 'gatemate-evb'];   // (the Mimas V2 and the Cmod S6 no pins either, #6612)
   for (const d of BOARD_PARTS.filter((x) => x.type.startsWith('fpga-') && !OWN.includes(x.board))) {
     const b = BOARDS.find((x) => x.id === d.board);
     const io = d.pins.filter((p) => p.dir === 'board');
@@ -144,6 +144,29 @@ test('#6617 the Lattice and Gowin boards alone: their headers\' pins from core/c
   }
 });
 
+test('#6748 the GateMate Evaluation Board alone: its Pmods J17A and J17B its pins, each its FPGA\'s GPIO of bank NB, as DS1003 gives them; its kit\'s display on them', () => {
+  const d = PARTS['fpga-gatemate-evb'];
+  assert.deepEqual([d.title, d.board, d.kind, d.vio, d.pins.length], ['Cologne Chip GateMate FPGA Evaluation Board', 'gatemate-evb', 'board', 3.3, 24]);
+  const at = (...names) => names.map((n) => { const p = d.pins.find((q) => q.name === n); return [p.dx, p.dy, p.loc ?? p.dir]; });
+  // (along its top edge, J17B 0.9 inch right of J17A: pins 1–6 on the inner row, 7–12 on the row over it; DS1003 Table 3.9:
+  // IO1..IO4 its bank NB's A0..A3 (J17B's A4..A7), IO5..IO8 its B0..B3 (B4..B7))
+  assert.deepEqual(at('J17A_1', 'J17A_4', 'J17A_7', 'J17A_10', 'J17B_1', 'J17B_10'), [[0, 0, 'IO_NB_A0'], [3, 0, 'IO_NB_A3'], [0, -1, 'IO_NB_B0'], [3, -1, 'IO_NB_B3'], [9, 0, 'IO_NB_A4'], [12, -1, 'IO_NB_B7']]);
+  // (each Pmod row's GND and VPMOD, at 3.3 V: joined inside the board)
+  assert.deepEqual(d.pins.filter((p) => p.supply).map((p) => [p.name, p.dx, p.dy, p.volts ?? null]),
+    [['GND', 4, 0, null], ['3V3', 5, 0, 3.3], ['GND', 4, -1, null], ['3V3', 5, -1, 3.3], ['GND', 13, 0, null], ['3V3', 14, 0, 3.3], ['GND', 13, -1, null], ['3V3', 14, -1, 3.3]]);
+  assert.deepEqual(d.bridges, [[5, 11], [5, 17], [5, 23], [6, 12], [6, 18], [6, 24]]);
+  const io = d.pins.filter((p) => p.dir === 'board');
+  assert.equal(new Set(io.map((p) => p.loc)).size, 16);
+  assert.ok(io.every((p) => p.volts === 3.3));
+  // (its kit's display on the Pmods' pins; its LEDs, switches and buttons on bank NA's and SA's connectors, off the grid: not)
+  const b = BOARDS.find((x) => x.id === 'gatemate-evb'), locs = new Set(io.map((p) => p.loc)), on = (r) => b.resources.find((x) => x.name === r).pins.every((l) => locs.has(l));
+  assert.deepEqual(['seg', 'dp', 'an', 'led', 'sw', 'btn', 'led_n', 'btn_n'].map(on), [true, true, true, false, false, false, false, false]);
+  assert.equal(PARTS['fpga-gatemate-evb-vga'], undefined);
+  assert.match(partInfo('fpga-gatemate-evb').about, /^Its Pmods' pins \(J17A_1…J17A_12, J17B_1…J17B_12/);
+  // (its drawing: 160 x 100 mm, 7 pixels a millimetre; its Pmods 0.1 inch apart)
+  assert.deepEqual(BOARD_ART['gatemate-evb'], { w: 160 * 7, h: 100 * 7, pitch: 17.78, pin1: [641.2, 89.6] });
+});
+
 test('#5366 the boards\' bodies are their drawings\' (the emulators\'): their size from their pin 1 at their pitch; the Pmods 0.9 inch apart, the Uno\'s A5 under its D0', () => {
   for (const d of BOARD_PARTS) {
     const a = BOARD_ART[d.board], [x, y] = a.pin1;
@@ -197,8 +220,8 @@ test('#5495 the ESP32 DevKitC\'s pins: its board\'s GPIOs (the System\'s), each 
 test('#5215 the boards in the library: after the parts, before the ICs; their details, their ids; not exported to KiCad', () => {
   assert.deepEqual(PART_ORDER.filter((t) => PARTS[t].kind === 'board'), ['arduino-uno', 'arduino-nano', 'esp32-devkitc', 'pico', 'pico-w', 'explorer-1632', 'fpga-basys2', 'fpga-nexys2', 'fpga-zybo-z7', 'fpga-basys3', 'fpga-nexys-a7', 'fpga-arty-z7', 'fpga-nexys3', 'fpga-atlys', 'fpga-s3a-starter',
     'fpga-s3e-starter', 'fpga-s3-starter', 'fpga-elbert-v2', 'fpga-mimas-v2', 'fpga-cmod-s6', 'fpga-papilio-one',
-    'fpga-icebreaker', 'fpga-ulx3s', 'fpga-step-mxo2', 'fpga-machxo3-sk', 'fpga-tangnano9k']);   // (the Picos, #5898; the Explorer 16/32, #5484; the Zybo Z7, #6433; the Digilent 7-series, #6602; the Nexys3 and the Atlys, #6607; the Spartan-3 boards, #6610; the Mimas V2 and the Cmod S6, #6612)
-  assert.ok(PART_ORDER.indexOf('arduino-uno') > PART_ORDER.indexOf('probe') && PART_ORDER.indexOf('fpga-tangnano9k') < PART_ORDER.indexOf('7400'));
+    'fpga-icebreaker', 'fpga-ulx3s', 'fpga-step-mxo2', 'fpga-machxo3-sk', 'fpga-tangnano9k', 'fpga-gatemate-evb']);   // (the Picos, #5898; the Explorer 16/32, #5484; the Zybo Z7, #6433; the Digilent 7-series, #6602; the Nexys3 and the Atlys, #6607; the Spartan-3 boards, #6610; the Mimas V2 and the Cmod S6, #6612)
+  assert.ok(PART_ORDER.indexOf('arduino-uno') > PART_ORDER.indexOf('probe') && PART_ORDER.indexOf('fpga-gatemate-evb') < PART_ORDER.indexOf('7400'));
   const listed = partsList().find((x) => x.type === 'fpga-basys2');
   assert.deepEqual([listed.title, listed.kind, listed.board, listed.pins[0]], ['Digilent Basys2', 'board', 'basys2', { n: 1, name: 'JA1', dir: 'board', dx: 0, dy: 0, loc: 'B2', volts: 3.3 }]);
   const info = partInfo('arduino-nano');
@@ -276,7 +299,7 @@ test('#5215 #5202 the boards are the Systems\': in a release not listed nor adde
     assert.equal(partsList().some((x) => x.kind === 'board'), false);
     assert.deepEqual(addPart(m, { type: 'arduino-uno', at: [0, 30] }), { error: `arduino-uno: ${SYSTEMS_OFF}` });
   } finally { setBuildChannel('dev'); }
-  assert.equal(partsList().filter((x) => x.kind === 'board').length, 26);   // (the Picos, #5898; the Explorer 16/32, #5484; the Zybo Z7, #6433; the Digilent 7-series, #6602; the Nexys3 and the Atlys, #6607; the Spartan-3 boards, #6610; the Mimas V2 and the Cmod S6, #6612; the Lattice and Gowin boards, #6617)
+  assert.equal(partsList().filter((x) => x.kind === 'board').length, 27);   // (the GateMate Evaluation Board, #6748; the Picos, #5898; the Explorer 16/32, #5484; the Zybo Z7, #6433; the Digilent 7-series, #6602; the Nexys3 and the Atlys, #6607; the Spartan-3 boards, #6610; the Mimas V2 and the Cmod S6, #6612; the Lattice and Gowin boards, #6617)
   const r = addPart(m, { type: 'arduino-uno', at: [0, 30] });
   assert.deepEqual([r.id, r.model.parts.at(-1)], ['A1', { id: 'A1', type: 'arduino-uno', x: 0, y: 30 }]);
 });

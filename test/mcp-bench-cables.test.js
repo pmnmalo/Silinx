@@ -151,6 +151,14 @@ test('#6617 edit_circuit places a Tang Nano 9K and an iCEBreaker on a System\'s 
   assert.match((await ok('circuit_parts', { type: 'fpga-tangnano9k' })).text, /J7_1…J7_24/);
 });
 
+test('#6748 edit_circuit places a GateMate Evaluation Board on a System\'s bench: an FPGA node of its board, its Pmods\' pins', async () => {
+  await ok('new_project', { name: 'gm', mode: 'system' });
+  const r = await ok('edit_circuit', { project: 'gm', path: BENCH, operations: [{ op: 'add', type: 'fpga-gatemate-evb', at: [40, 10] }] });
+  assert.deepEqual(r.text.split('\n').slice(0, 2), ['F1 (fpga-gatemate-evb) added', 'fpga: on the bench, its Cologne Chip GateMate FPGA Evaluation Board (F1, labelled fpga)']);
+  assert.deepEqual(await nodesOf('gm'), [['fpga', 'fpga', 'gatemate-evb'], ['bench', 'circuit', null]]);
+  assert.match((await ok('circuit_parts', { type: 'fpga-gatemate-evb' })).text, /J17A_1…J17A_12, J17B_1…J17B_12/);
+});
+
 test('#6658 edit_circuit sets a System bench\'s SPI clock (set with no id): written, said; null its default; a refusal said', async () => {
   await ok('new_project', { name: 'spiclk', mode: 'system' });
   const r = await ok('edit_circuit', { project: 'spiclk', path: BENCH, operations: [{ op: 'set', spiHz: 1000000 }] });

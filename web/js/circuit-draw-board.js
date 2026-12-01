@@ -3,7 +3,8 @@
 // emulator-basys3.js, emulator-nexys-a7.js, emulator-arty-z7.js, #6602; the Nexys3 and the Atlys, emulator-nexys3.js, emulator-atlys.js,
 // #6607; the Spartan-3 boards, emulator-s3e.js, emulator-s3a.js, emulator-s3-starter.js, emulator-papilio-one.js,
 // emulator-elbert-v2.js, #6610; the Mimas V2 and the Cmod S6, emulator-mimas-v2.js, emulator-cmod-s6.js, #6612; the iCEBreaker, the ULX3S, the STEP-MXO2, the MachXO3LF
-// Starter Kit and the Tang Nano 9K alone, their kits not drawn, #6617: their drawing, their LEDs, switches,
+// Starter Kit and the Tang Nano 9K alone, their kits not drawn, #6617; the GateMate Evaluation Board alone,
+// emulator-gatemate-evb.js, #6748: their drawing, their LEDs, switches,
 // buttons, digits and power switch where they put them), the System Emulator's Arduino Uno and Nano
 // (emulator-arduino.js), ESP32 DevKitC (emulator-esp32.js, #5495) and Explorer 16/32 (emulator-explorer.js, #5484), at the circuit's scale (a pitch of the drawing a pitch of the grid), its pin 1 at the part's
 // place: its headers' and Pmods' pins where the circuit's are. Its id under it. Drawn under the wires, with the
@@ -47,7 +48,9 @@ const LAZY = { 'zybo-z7': () => import('./emulator-zybo-z7.js').then((m) => [m.z
   ulx3s: () => import('./emulator-ulx3s.js').then((m) => [m.ulx3sArt, m.ulx3sPlaces]),
   'step-mxo2': () => import('./emulator-step-mxo2.js').then((m) => [m.stepMxo2Art, m.stepMxo2Places]),
   'machxo3-sk': () => import('./emulator-machxo3-sk.js').then((m) => [m.machxo3SkArt, m.machxo3SkPlaces]),
-  tangnano9k: () => import('./emulator-tangnano9k.js').then((m) => [m.tangnano9kArt, m.tangnano9kPlaces]) };
+  tangnano9k: () => import('./emulator-tangnano9k.js').then((m) => [m.tangnano9kArt, m.tangnano9kPlaces]),
+  // (the GateMate Evaluation Board alone, #6748)
+  'gatemate-evb': () => import('./emulator-gatemate-evb.js').then((m) => [m.gatemateEvbArt, m.gatemateEvbPlaces]) };
 const loading = new Set(), waiting = new Set();
 /** Called (`fn()`) each time a board's drawing has loaded, to draw again what showed its outline; returns its removal. */
 export function onBoardArt(fn) { waiting.add(fn); return () => waiting.delete(fn); }
