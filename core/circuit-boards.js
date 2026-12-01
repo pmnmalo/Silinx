@@ -437,6 +437,7 @@ const VGA_BOARDS = [
   ['step-mxo2-vga', 'step-mxo2', { x0: 4, x1: 13, y0: 6, y1: 6 }, 'VGA'],   // (P2_7..P2_16)
   ['machxo3-sk-vga', 'machxo3-sk', { x0: -6, x1: -1, y0: 2, y1: 3 }, 'VGA'],   // (J8_3..J8_14)
   ['tangnano9k-vga', 'tangnano9k', { x0: 0, x1: 9, y0: 0, y1: 0 }, 'VGA'],   // (J7_1..J7_10)
+  ['gatemate-evb-vga', 'gatemate-evb', { x0: 0, x1: 14, y0: -1, y1: 0 }, 'VGA'],   // (its VGA board over both Pmods, J17A and J17B, #6760)
 ];
 /** A VGA board's covered pins' rectangle on its part's grid, and its module's name, by its board's id (#6753). */
 export const VGA_OVER = Object.fromEntries(VGA_BOARDS.map(([id, , over, module]) => [id, { over, module }]));

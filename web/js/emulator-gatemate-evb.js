@@ -109,7 +109,9 @@ export function gatemateEvbLayout({ board, title, h, mkDigit, mkLed, mkSwitch, m
     silk(`LD${k}`, LD_X(k), LD_Y + 2);
     port('led', k, LD_X(k), 20);
   }
-  for (let i = 0; i < 4; i++) {
+  // (the display on the Pmods; none where they hold a VGA board: the + VGA board's, #6760)
+  const has = (n) => board.resources.some((r) => r.name === n);
+  if (has('an')) for (let i = 0; i < 4; i++) {
     const k = 3 - i, x = DIG_X(i);
     part(putAt(mkDigit(k), x, DIG_Y - 27), `an${k}`);
     silk(`AN${k}`, x, DIG_Y + 38);
@@ -246,8 +248,8 @@ function topBreadboard(board) {
   const ldWires = pinsOf(board, 'led').map((p, k) => { const [x, y] = gpioXY(p); return wire(LD_X(k), LD_Y + 14, x, T + y, COLOURS[k]); }).join('');
   return `<g data-module="io"><rect x="370" y="8" width="600" height="${T - 40}" rx="6" fill="${C.board}" stroke="${C.bbEdge}" stroke-width="2"/>${holeRows(382, 18, 53)}${holeRows(382, T - 52, 53)}
     ${text(382, 48, 'BREADBOARD', { size: 8, anchor: 'start', fill: C.bbText })}
-    <rect x="${DIG_X(0) - 32}" y="${DIG_Y - 36}" width="${DIG_X(3) - DIG_X(0) + 64}" height="72" rx="3" fill="#0b0b0b" stroke="#2a2a2a"/>
-    ${segs.map((t, i) => text(870, 40 + i * 9, t, { size: 6, anchor: 'start', weight: 'normal', fill: C.bbText })).join('')}
+    ${pinsOf(board, 'an').length ? `<rect x="${DIG_X(0) - 32}" y="${DIG_Y - 36}" width="${DIG_X(3) - DIG_X(0) + 64}" height="72" rx="3" fill="#0b0b0b" stroke="#2a2a2a"/>
+    ${segs.map((t, i) => text(870, 40 + i * 9, t, { size: 6, anchor: 'start', weight: 'normal', fill: C.bbText })).join('')}` : ''}
     ${ldWires}${segWires}${anWires}</g>`;
 }
 
