@@ -18,6 +18,8 @@ In detail:
   processes, the Simulate tree and the code editors' toolbars (#6577's Try it) before Try it updated: system-program,
   system-firmware, system-firmware-pic24, design-system-nodes, processor-shield, system-implement,
   system-simulate-tree, circuit-node-ifaces, editor-asm-check, cpu-c-editor, editor-py-check.
+- **No Try it for an Arduino's .S (#6769):** a GNU assembler's preprocessed file, avr-gcc's, which Silinx's
+  assemblers do not read: the code editor's Try it button left out (web/js/try-routine-button.js).
 - **ngspice's RC oscillator (#6768):** its capacitor's lowest voltage is ngspice's first time step's, not time 0's
   (eecircuit-engine gives no point at time 0 under UIC): a few microseconds, 0.014 V, when the 74LS14's output is high
   from time 0. The analog run is the same; the UI test circuit-ngspice takes below 0.1 V.
