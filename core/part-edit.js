@@ -10,8 +10,8 @@
 import { checkPart, footprintOf, PartError, PART_FORMAT, PART_VERSION } from './part-check.js';
 import { dip } from './circuit-ics.js';
 import { fsmOf, hdlOf } from './part-edit-logic.js';
+import { clone } from './util.js';
 
-const clone = (x) => JSON.parse(JSON.stringify(x));
 
 /** A footprint's pins' places: { at(k) → { dx, dy }, dip (its pins, a DIP's), count }; null for a footprint that is
  *  neither a DIP nor a pin header. */

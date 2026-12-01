@@ -43,7 +43,7 @@ uiTest('#6127 a PIC24\'s C with <xc.h>: XC16\'s C, no HLS lint, buttons or templ
   await page.showMessages();
   await open(page, 'pic/main.c');
   await page.waitFor(() => document.querySelectorAll('.doc:not([hidden]) .cm-content .tok-keyword, .doc:not([hidden]) .cm-content .tok-type').length > 0, [], { what: 'C highlighting' });
-  assert.deepEqual(await bar(page), ['Templates ▾', 'Check Syntax']);   // (its own Language Templates, #6532)
+  assert.deepEqual(await bar(page), ['Templates ▾', 'Try it', 'Check Syntax']);   // (its own Language Templates, #6532; its Try it, #6577)
   await page.click('.doc:not([hidden]) .editor-bar .btn', { text: 'Check Syntax' });
   await page.waitConsole(/Process "Check Syntax" (completed successfully|failed)[^\n]*$/);
   assert.deepEqual(await lastCheck(page), ['Analyzing XC16 C file "pic/main.c"', 'Process "Check Syntax" completed successfully']);
@@ -70,7 +70,7 @@ uiTest('#6128 an Arduino\'s sketch: Arduino C/C++, Check Syntax clean; an FPGA\'
   await page.openProject('AvrC');
   await page.showMessages();
   await open(page, 'uno/blink.ino');
-  assert.deepEqual(await bar(page), ['Templates ▾', 'Check Syntax']);   // (its own Language Templates, #6532)
+  assert.deepEqual(await bar(page), ['Templates ▾', 'Try it', 'Check Syntax']);   // (its own Language Templates, #6532; its Try it, #6577)
   await page.click('.doc:not([hidden]) .editor-bar .btn', { text: 'Check Syntax' });
   await page.waitConsole(/Process "Check Syntax" (completed successfully|failed)[^\n]*$/);
   assert.deepEqual(await lastCheck(page), ['Analyzing Arduino C/C++ file "uno/blink.ino"', 'Process "Check Syntax" completed successfully']);

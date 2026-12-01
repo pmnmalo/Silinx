@@ -33,7 +33,7 @@ async function boardRow(page, node, has) {
 uiTest('#5898 #6322 a Pico\'s Board project: Add Bench, its circuit opened with the Pico drawn, the Bench the top row, the board under it (#6314); Emulate Node runs both', E, async (page) => {
   await made(page, 'PicoS', 'pico');
   await boardRow(page, 'pico', 'Add Bench');
-  assert.deepEqual(await procs(page), ['Build', 'View Memory Report', 'Program', 'Add Bench', 'Simulate Node', 'Emulate Node']);   // (no View/Edit Bench, #6322)
+  assert.deepEqual(await procs(page), ['Build', 'View Memory Report', 'Program', 'Add Bench', 'Try it', 'Simulate Node', 'Emulate Node']);   // (no View/Edit Bench, #6322)
   await page.treeRow('#procs', 'Add Bench', { exact: true, dbl: true });
   await page.waitFor(() => [...document.querySelectorAll('.tab, .doc-tab')].some(t => /bench\.circ\.json/.test(t.textContent)), [], { what: 'the shield open' });
   await page.waitConsole(/PicoS: a bench for its Raspberry Pi Pico, bench\/bench\.circ\.json: place parts and shields on it and wire them to the board's pins; Emulate Node runs the board with it\./);
@@ -49,7 +49,7 @@ uiTest('#5898 #6322 a Pico\'s Board project: Add Bench, its circuit opened with 
   // (the Bench's row: its bench, the board's Simulate Node and Emulate Node, #6322)
   await page.treeRow('#hier', 'Bench', { exact: true });
   await page.waitFor(() => [...document.querySelectorAll('#procs .row .lbl')].some(l => l.textContent.trim() === 'Open Bench'), [], { what: 'the Bench\'s processes' });
-  assert.deepEqual(await procs(page), ['Open Bench', 'Simulate Node', 'Emulate Node']);
+  assert.deepEqual(await procs(page), ['Open Bench', 'Try it', 'Simulate Node', 'Emulate Node']);
   await boardRow(page, 'pico', 'Emulate Node');
   // (Emulate Node: the board with its shield, the circuit drawn in the System Emulator)
   await page.treeRow('#procs', 'Emulate Node', { exact: true, dbl: true });
@@ -111,7 +111,7 @@ uiTest('#5898 #6322 #6466 in Portuguese: an Arduino\'s Add Bench (Criar Bancada)
     assert.ok(!(await rows(page)).some(r => /Montagem|Assembly/.test(r)));
     await page.treeRow('#hier', 'Bancada', { exact: true });
     await page.waitFor(() => [...document.querySelectorAll('#procs .row .lbl')].some(l => l.textContent.trim() === 'Abrir a Bancada'), [], { what: 'the Bench\'s processes' });
-    assert.deepEqual(await procs(page), ['Abrir a Bancada', 'Simular o Nó', 'Emular o Nó']);
+    assert.deepEqual(await procs(page), ['Abrir a Bancada', 'Experimentar', 'Simular o Nó', 'Emular o Nó']);
     // (Abrir a Bancada: the bench's circuit, the tab already open, no second one)
     await page.treeRow('#procs', 'Abrir a Bancada', { exact: true, dbl: true });
     assert.equal(await shieldTabs(), 1);

@@ -182,3 +182,16 @@ test('#6650 blinky-fpga: a run with stops at its breakpoints (VHDL and Verilog) 
   assert.deepEqual([...files].filter(f => /^(src\/counter\.v|src\/knight\.vhd|sim\/tb_top\.vhd)$/.test(f)).sort(), ['sim/tb_top.vhd', 'src/counter.v', 'src/knight.vhd']);
   assert.deepEqual(record(sim), record(plain));
 });
+
+test('#6650 a run recorded, with no design (the System\'s waves): a debugger with no stops, its breakpoints said, no crash', () => {
+  // (the System's waves, web/js/system-waves-view.js: a run that has ended, no processes; it threw "procs of undefined")
+  const run = { now: 100, started: true, finished: 'recorded', run: () => ({ pending: false }) };
+  const dbg = simDebugger(run);
+  assert.equal(dbg.lines.size, 0);
+  assert.deepEqual(dbg.setBreakpoints([{ file: 'tb.vhd', line: 3 }, { file: 'main.c', line: 1 }]),
+    { breaks: [], warnings: ['tb.vhd:3: the breakpoint is in no file of the simulation'] });
+  assert.equal(dbg.on, false);
+  assert.deepEqual(dbg.resume({ mode: 'cursor', file: 'tb.vhd', line: 3 }), { error: 'tb.vhd: no statement at line 3 or after it' });
+  // (a stop's reason read from a table with no prototype, #3560: an unknown one said as it is)
+  assert.equal(stopText({ scope: '', process: 'p', file: 'tb.vhd', line: 3, reason: 'constructor', time: 0, delta: 0 }).includes('(constructor)'), true);
+});
