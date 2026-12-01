@@ -99,7 +99,9 @@ test('#6550 the MCP\'s simulate of an Arduino\'s Board project: its VCD has the 
   const names = [...vcd.signals.keys()];
   // (its starter blinks D13: an output, low until its first toggle, a quarter second away; D0 its serial terminal's
   // line, idle high; D1 floating, its USART off: left out)
-  const uno = names.filter(n => /(^|\.)uno\./.test(n));
+  // (its pins: the node's own scope's, its vars and regs scopes apart, #6651)
+  const uno = names.filter(n => n.split('.').at(-2) === 'uno');
+  assert.ok(names.includes('system.uno.regs.r24') || names.some(n => /\.uno\.regs\.SP$/.test(n)), names.join(' '));
   assert.deepEqual(uno.map(n => n.split('.').pop()), ['D0', 'D13']);
   assert.deepEqual(r.structuredContent.warnings, []);
 });

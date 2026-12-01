@@ -64,6 +64,10 @@ function insert(q, item) {
   q.splice(lo, 0, item);
 }
 
+/** The most changes of a processor's registers a Simulate run records for its waves (#6651), a node's (about 160 ms of an
+ *  Arduino's busy loop): then no more, its registers unknown from that time. */
+export const REG_CHANGES = 500000;
+
 export class SystemSim {
   /**
    * wide: the quantum while the links are idle (ps); fine: every link's fine quantum (ps; null: each link's own: a
@@ -81,6 +85,8 @@ export class SystemSim {
     this.watched = new Map();   // 'node.pin' (an output no link reads, watched: a board's LED) -> [t, value, …] (#5212)
     this.recorded = new Map();   // 'node.pin' (a recorded node's output, #6550) -> [t, value, weak, …] (weak: a pull-up)
     this.vars = new Map();   // 'node.name' (a recorded processor's variable, #6558) -> { size (bytes), changes: [t, value, …] }
+    this.regs = new Map();   // 'node.reg' (a recorded processor's register, #6651) -> { width (bits), changes: [t, value, …] }
+    this.regsCut = new Map();   // a node whose registers' changes passed the most recorded (#6651) -> the time they end
     this.held = new Map();   // 'node.pin' (a recorded node's input set from outside: a header pin, a button, #6550) -> [t, value, …]
     this.now = 0;
     this.pending = [];           // the changes to deliver: { t, link, value }
@@ -197,8 +203,9 @@ export class SystemSim {
 
   /** Record every output of the node `node` (a Simulate run's processor, its pins in the waves, #6550: core/system-waves.js):
    *  each change kept in `recorded` ('node.pin' -> [t, value, weak, …], from the value at the start), whole (a run that
-   *  ends: an Emulate run's, which has none, records nothing); weak: the node only pulls the pin up (its pulled()). */
-  record(node) {
+   *  ends: an Emulate run's, which has none, records nothing); weak: the node only pulls the pin up (its pulled()). Its
+   *  variables (#6558) and its registers (#6651: at most `regChanges` changes, then unknown) too. */
+  record(node, { regChanges = REG_CHANGES } = {}) {
     const a = this.nodes.get(node);
     if (!a) throw new Error(`no node '${node}'`);
     const e = engineOf(a);
@@ -207,6 +214,18 @@ export class SystemSim {
     if (e.vars?.length && e.watchVars) {
       for (const v of e.vars) this.vars.set(`${node}.${v.name}`, { size: v.size, changes: [] });
       e.watchVars((name, t, x) => this.vars.get(`${node}.${name}`)?.changes.push(t, x));
+    }
+    // (its registers too, #6651: at most regChanges changes a node, its waves then unknown from there, `regsCut`)
+    if (e.regNames && e.watchRegs) {
+      for (const [name, width] of e.regNames()) this.regs.set(`${node}.${name}`, { width, changes: [] });
+      let left = regChanges;
+      e.watchRegs((name, t, x) => {
+        if (left-- > 0) { this.regs.get(`${node}.${name}`)?.changes.push(t, x); return; }
+        // (then unknown, x in the waves, from that time: no more recorded, nothing to warn of)
+        e.watchRegs(null);
+        for (const [name] of e.regNames()) this.regs.get(`${node}.${name}`)?.changes.push(t, null);
+        this.regsCut.set(node, t);
+      });
     }
   }
 

@@ -60,6 +60,7 @@ export class AvrNode {
     this.board = b;
     this.vars = firmware?.vars ?? [];   // (its assembly program's variables, #6558: core/program-vars.js)
     this.onVar = null;
+    this.onReg = null;   // (its registers' changes, a Simulate run's waves, #6651: watchRegs)
     // (its debugger, #6565, #6609: its breakpoints, its steps, its call stack: core/system-debug.js; a stop, `hit`, the
     // scheduler's to take)
     this.dbg = new ProgramDebug(firmware, { down: true, retBytes: 2, sizes: [1, 2] });
@@ -233,7 +234,7 @@ export class AvrNode {
     const end = t / CYCLE_PS, cpu = this.cpu;
     if (this.finished) { cpu.cycles = Math.max(cpu.cycles, Math.floor(end)); return; }
     if (this.dbg.halted) return;   // (stopped at a breakpoint, #6565: it catches up once resumed)
-    if (this.onVar || this.dbg.active) { this.runChecked(end); return; }
+    if (this.onVar || this.onReg || this.dbg.active) { this.runChecked(end); return; }
     while (cpu.cycles < end) { avrInstruction(cpu); cpu.tick(); }
   }
 
@@ -250,6 +251,7 @@ export class AvrNode {
       avrInstruction(cpu); cpu.tick();
       if (dbg.active) dbg.after(pc0, sp0, cpu.pc, sp(), retAt);
       if (this.onVar) this.checkVars();
+      if (this.onReg) this.checkRegs();
     }
   }
 
@@ -293,6 +295,30 @@ export class AvrNode {
       const x = this.varValue(this.vars[i]);
       if (x !== this.varLast[i]) { this.varLast[i] = x; this.onVar(this.vars[i].name, this.time, x); }
     }
+  }
+
+  /** Its registers in a Simulate run's waves (#6651): [name, width] each, r0..r31, SREG, SP (its PC left out: it changes at
+   *  every instruction). */
+  regNames() { return [...Array.from({ length: 32 }, (_, i) => [`r${i}`, 8]), ['SREG', 8], ['SP', 16]]; }
+
+  // its registers now, regNames's order
+  regValues() { const d = this.cpu.data, v = Array.from(d.subarray(0, 32)); v.push(d[0x5f], d[0x5d] | (d[0x5e] << 8)); return v; }
+
+  /** Its registers' changes from now on (#6651): `on(name, t, value)` each, from its value now; none (null): no more. */
+  watchRegs(on) {
+    this.onReg = on;
+    if (!on) return;
+    this.regLast = this.regValues();
+    this.regNames().forEach(([n], i) => on(n, this.now, this.regLast[i]));
+  }
+
+  // its registers after an instruction: each that changed said at its time
+  checkRegs() {
+    const d = this.cpu.data, last = this.regLast;
+    for (let i = 0; i < 32; i++) if (d[i] !== last[i]) { last[i] = d[i]; this.onReg?.(`r${i}`, this.time, d[i]); }
+    if (d[0x5f] !== last[32]) { last[32] = d[0x5f]; this.onReg?.('SREG', this.time, d[0x5f]); }
+    const sp = d[0x5d] | (d[0x5e] << 8);
+    if (sp !== last[33]) { last[33] = sp; this.onReg?.('SP', this.time, sp); }
   }
 
   /** Its registers now (#6558: Simulate's when the run stops): r0..r31, SREG, SP, PC (a word's address). */

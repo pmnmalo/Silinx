@@ -141,7 +141,9 @@ deterministic. It shows:
   beside its line (`serial_uno_byte`: each byte from its start bit to its frame's end), all on one time scale. An assembly program's
   named data (`.dseg` labels on an Arduino, `.bss` ones on the PIC24) are there too, under the processor's `vars`;
 - **the registers** of each processor when the run stops (Pause, the end of Run 100 ms, or a breakpoint): an Arduino's
-  r0..r31, SREG, SP and PC, a PIC24's W0..W15, SR and PC, in hexadecimal;
+  r0..r31, SREG, SP and PC, a PIC24's W0..W15, SR and PC, in hexadecimal; and as waves over the whole run, under the
+  processor's `regs` in the waves' tree (not rows until you add them; PC left out), up to 500 000 changes a processor,
+  unknown (x) after that;
 - **breakpoints**: in an Arduino's or a PIC24's assembly program, a click left of a line's number sets a breakpoint (a
   red dot; a second click clears it). The run stops before that line's instruction, the console says where and when (a
   click there opens the line), the registers show;

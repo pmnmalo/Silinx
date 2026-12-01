@@ -3,7 +3,8 @@
 // ends, `trace`): a scope per node with its linked pins (an output as it drove the link, an input as the link reached
 // it, later by the link's lag; a processor's in a Simulate run each once, as it is on the board, linked or not: #6550),
 // and a scope `links` with each link's named signal (`uart_avr_tx`: its source's changes) and a UART link's bytes
-// (`uart_avr_tx_byte`, #6651: each byte from its start bit to its frame's end, unknown between). An FPGA node's every
+// (`uart_avr_tx_byte`, #6651: each byte from its start bit to its frame's end, unknown between); a recorded processor's
+// variables (`vars`, #6558) and registers (`regs`, #6651) under its node's scope. An FPGA node's every
 // output in a Simulate run, linked or not (#6651: core/system-sim-compiled.js recordedPins), as a processor's pins. The
 // waves have the
 // simulator's shape (a design's scopes and signals, each its wave { t, v }), so that the waveform viewer shows them
@@ -122,6 +123,9 @@ export function systemWaves(sys, { name = 'system', frames = {} } = {}) {
   for (const c of children) {
     const vs = [...(sys.vars ?? new Map())].filter(([k]) => k.slice(0, k.lastIndexOf('.')) === c.name);
     if (vs.length) c.children.push(scope('vars', vs.map(([k, v]) => wide(k.slice(k.lastIndexOf('.') + 1), v.size * 8, v.changes)), c.path));
+    // (its registers, a scope `regs`, each its width, #6651)
+    const rs = [...(sys.regs ?? new Map())].filter(([k, r]) => k.slice(0, k.lastIndexOf('.')) === c.name && r.changes.length);
+    if (rs.length) c.children.push(scope('regs', rs.map(([k, r]) => wide(k.slice(k.lastIndexOf('.') + 1), r.width, r.changes)), c.path));
   }
   const top = { ...scope(name, []), children: [...children, scope('links', links, name)] };
   const signals = [...children.flatMap((c) => [...c.signals, ...c.children.flatMap((v) => v.signals)]), ...links];
