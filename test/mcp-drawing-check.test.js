@@ -75,3 +75,16 @@ test('a drawing replaced with one with errors: check_syntax fails on its errors,
   assert.match(r.text, /src\/traffic\.vhd is not up to date: src\/traffic\.fsm\.json cannot generate it, it has errors: A transition starts or ends at a state that does not exist/);
   assert.equal(read('bad', 'src/traffic.vhd'), hdl);
 });
+
+test('#6836 a project VHDL-2008 before #6820: check_syntax puts its drawings in VHDL-2008 first, process(all), says so, and passes', async () => {
+  await P.createProject({ name: 'old08', template: 'traffic-fpga' });
+  await P.updateProject('old08', p => ({ ...p, vhdlStandard: '2008' }));
+  const r = await call('check_syntax', { project: 'old08', top: 'traffic' });
+  const lines = r.text.split('\n');
+  assert.deepEqual(lines.slice(0, 2), ['src/traffic.fsm.json is in VHDL-2008, its project\'s: its HDL made in it (process(all))', 'src/traffic.vhd updated from src/traffic.fsm.json'], r.text);
+  assert.equal(lines.at(-1), 'Process "Check Syntax" of <traffic> completed successfully (8 signals, 3 processes).', r.text);
+  assert.equal(r.text.match(/WARNING/g), null);
+  assert.equal(read('old08', 'src/traffic.vhd').match(/: process \(all\)/g).length, 2);
+  // (again: nothing to say)
+  assert.doesNotMatch((await call('check_syntax', { project: 'old08', top: 'traffic' })).text, /VHDL-2008|updated from/);
+});

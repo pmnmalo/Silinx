@@ -35,6 +35,8 @@ export const PROJECT_PT_PATTERNS = [
   [/^(\S+) generated again from (\S+), back in the project$/, '$1 gerado de novo a partir de $2, de volta ao projeto'],
   [/^(\S+): its module made$/, '$1: o seu módulo gerado'],
   [/^(\S+) updated from (\S+)$/, '$1 atualizado a partir de $2'],
+  [/^(\S+) is in VHDL-2008, its own: its HDL made in it \(process\(all\)\)$/, '$1 está em VHDL-2008, a sua própria: o seu HDL feito nela (process(all))'],
+  [/^(\S+) is in VHDL-2008, its project's: its HDL made in it \(process\(all\)\)$/, '$1 está em VHDL-2008, a do seu projeto: o seu HDL feito nela (process(all))'],
   // (a drawing's HDL file checked against it, #5872: core/drawing-sync.js)
   [/^(\S+) updated from (\S+) \(the drawing was changed outside Silinx\)$/, '$1 atualizado a partir de $2 (o desenho foi alterado fora do Silinx)'],
   [/^(\S+) updated from (\S+) \(its text before, from a file with no silinx-sync line, is kept in version (\S+)\)$/, '$1 atualizado a partir de $2 (o seu texto anterior, de um ficheiro sem linha silinx-sync, fica guardado na versão $3)'],
