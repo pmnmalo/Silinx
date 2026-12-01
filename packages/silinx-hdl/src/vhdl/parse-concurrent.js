@@ -6,6 +6,9 @@ import { block, waveAssigns } from './parse-defs.js';
 import { declaredNames, labelErrors } from './labels.js';
 import { forRangeParts, guardItems } from './parse-helpers.js';
 
+// two delays' expressions alike (none, or the same expression, wherever written)
+const sameDelay = (a, b) => JSON.stringify(a, (k, v) => (k === 'loc' ? undefined : v)) === JSON.stringify(b, (k, v) => (k === 'loc' ? undefined : v));
+
 /** Parser's methods of this part, assigned to its prototype by parser.js. */
 export const concurrentMethods = {
   // --- concurrent statements -------------------------------------------------
@@ -388,20 +391,29 @@ export const concurrentMethods = {
 
   /** Fold [{wave, cond}] (when/else chain) into a single cond expression. */
   foldConditional(branches, target, tok) {
-    let delay = null;
+    let first = null;
     for (const b of branches) {
       if (b.wave.length > 1) this.warn('multi-element waveform in conditional assignment: only the first element is used', tok);
-      if (delay === null && b.wave[0].delay) delay = b.wave[0].delay;
+      if (first === null && b.wave[0].delay) first = b.wave[0].delay;
     }
+    // each branch's value and its own delay, folded alike (#6784: not the first branch's delay for all; none is 0 ns;
+    // the old value kept when no condition holds, with the first delay as before)
     const valOf = (b) => (b.wave[0].unaffected ? target : b.wave[0].value);
-    let value = valOf(branches[branches.length - 1]);
-    if (branches[branches.length - 1].cond) {
+    const zero = { op: 'phys', value: 0, unit: 'ns' };
+    const delayOf = (b) => (b.wave[0].unaffected ? first : b.wave[0].delay) || zero;
+    const last = branches[branches.length - 1];
+    let value = valOf(last), delay = delayOf(last);
+    if (last.cond) {
       // last branch has a condition: else keeps the old value
-      value = { op: 'cond', cond: branches[branches.length - 1].cond, then: value, else: target };
+      value = { op: 'cond', cond: last.cond, then: value, else: target };
+      delay = { op: 'cond', cond: last.cond, then: delay, else: first || zero };
     }
     for (let k = branches.length - 2; k >= 0; k--) {
       value = { op: 'cond', cond: branches[k].cond, then: valOf(branches[k]), else: value };
+      delay = { op: 'cond', cond: branches[k].cond, then: delayOf(branches[k]), else: delay };
     }
+    // one delay for every branch (or none): kept as it was
+    if (branches.every((b) => b.wave[0].unaffected || sameDelay(b.wave[0].delay, first))) delay = first;
     return { value, delay };
   },
 

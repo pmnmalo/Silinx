@@ -406,3 +406,55 @@ test('a slice with a variable\'s bounds of a constant width: that width, no warn
   signal q : std_logic_vector(3 downto 0);`));
   assert.deepEqual(r, ['1 1011 2 1111111111111111']);
 });
+
+// #6784: each branch of a conditional signal assignment scheduled with its own waveform's delay (all had taken the
+// first branch's), concurrent, sequential and in a generate; none written is 0 ns
+test('a conditional signal assignment: each branch with its own delay (#6784)', () => {
+  const src = vhd(`
+  w <= "10" after 10 ns;
+  o(0) <= w(0) after 1 ns when w(0) = '1' else w(0) after 0 ns;
+  o(1) <= w(1) after 3 ns when w(1) = '0' else w(1);
+  g: for i in 0 to 1 generate
+    q(i) <= w(i) after 2 ns when w(i) = '1' else w(i);
+  end generate;
+  process (w) begin
+    s <= w(1) after 4 ns when w(1) = '1' else w(1) after 1 ns;
+  end process;
+  process begin
+    wait for 9 ns; report "9: " & std_logic'image(o(0)) & std_logic'image(o(1));
+    wait for 500 ps; report "9.5: " & std_logic'image(o(1));
+    wait for 1 ns; report "10.5: " & std_logic'image(o(0)) & std_logic'image(o(1)) & std_logic'image(q(0)) & std_logic'image(q(1));
+    wait for 2 ns; report "12.5: " & std_logic'image(q(1));
+    wait;
+  end process;`, `signal w, o, q : std_logic_vector(1 downto 0) := "01"; signal s : std_logic := '0';`);
+  assert.deepEqual(outW(src), ["9: '1''0'", "9.5: '0'", "10.5: '0''1''0''0'", "12.5: '1'"]);
+  const r = sim(src);
+  const at = name => r.design.signals.find(x => x.name === name).wave.t;
+  assert.deepEqual(at('o'), [0, 10000]);   // o(0) falls at 10 ns, o(1) rises then: the else branches, no delay
+  assert.deepEqual(at('q'), [0, 10000, 12000]);   // q(0) falls at 10 ns; q(1) rises at 12 ns, its 2 ns
+  assert.deepEqual(at('s'), [0, 14000]);   // w(1) rose: its 4 ns (not the else branch's 1 ns)
+});
+
+// #6784: rising_edge / falling_edge / 'event of a signal's element at a non-static index (a loop's parameter), in a
+// procedure of a process; it had been refused ("falling_edge requires a signal")
+test('rising_edge, falling_edge and \'event of an element at a loop index (#6784)', () => {
+  assert.deepEqual(outW(vhd(`
+  an <= "1110", "1101" after 10 ns, "1011" after 20 ns, "0111" after 30 ns, "1111" after 40 ns;
+  process
+    procedure watch is begin
+      for d in 0 to 3 loop
+        wait until falling_edge(an(d));
+        report "fall " & integer'image(d) & " " & time'image(now);
+      end loop;
+      for d in 3 downto 0 loop
+        wait until an(d)'event;
+        report "event " & integer'image(d) & " " & time'image(now) & " " & boolean'image(rising_edge(an(d)));
+      end loop;
+    end procedure;
+  begin
+    watch;
+    wait;
+  end process;`, `signal an : std_logic_vector(3 downto 0) := "1111";`)), [
+    'fall 0 0 ns', 'fall 1 10 ns', 'fall 2 20 ns', 'fall 3 30 ns', 'event 3 40 ns true',
+  ]);
+});

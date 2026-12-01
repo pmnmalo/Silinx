@@ -31,6 +31,8 @@ function lookupOrErr(E, name, loc) {
 export function edgeOperand(node) {
   if (node && node.k === 'sig') return { sig: node.sig };
   if (node && node.k === 'bit' && node.base.k === 'sig' && node.index.k === 'c') return { sig: node.base.sig, bit: bitpos(node.base.t, V.toNum(node.index.val)) };
+  // an element of a non-static index (a loop's parameter: falling_edge(an(d)), #6784): its bit found when evaluated
+  if (node && node.k === 'bit' && node.base.k === 'sig') return { sig: node.base.sig, index: node.index, ixt: node.base.t };
   return null;
 }
 

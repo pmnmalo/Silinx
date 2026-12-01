@@ -30,10 +30,10 @@ export function writeModule(ctx) {
   const edgeName = r => `${sigName.get(r.sig)}${r.bit != null && (r.sig.t.w > 1 || !r.sig.t.scalar) ? `[${r.bit}]` : ''}`;
   function edgeOf(c) {
     if (!c) return null;
-    if (c.k === 'edge' && c.sig) return { sig: c.sig, bit: c.bit ?? null, pos: c.pos !== false };
+    if (c.k === 'edge' && c.sig && !c.index) return { sig: c.sig, bit: c.bit ?? null, pos: c.pos !== false };
     if (c.k === 'bin' && (c.o === '&' || c.o === '&&')) {
       const ev = [c.a, c.b].find(x => x.k === 'event'), lv = [c.a, c.b].find(x => x.k === 'bin' && x.o === '==');
-      if (ev && lv) {
+      if (ev && lv && !ev.index) {
         const s = bitRef(lv.a) || bitRef(lv.b), k = lv.a.k === 'c' ? lv.a : lv.b.k === 'c' ? lv.b : null;
         if (s && k && s.sig === ev.sig && (s.bit ?? 0) === (ev.bit ?? 0)) return { sig: s.sig, bit: s.bit, pos: V.toNum(k.val) === 1 };
       }
