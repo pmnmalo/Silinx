@@ -252,9 +252,9 @@ test('check-pins: the pins declared in the repository, each read with what its k
   assert.deepEqual([mistral.kind, mistral.repo, mistral.remote.url.split('/').pop(), mistral.file], ['commit', 'Ravenslofty/mistral', 'mistral.yml', 'packages/silinx-fpga/src/nextpnr-mistral-io.js']);
   assert.deepEqual(pins.filter(p => p.remote).map(p => p.remote.url.split('/').pop()).sort(), ['mistral.yml', 'spartan3e.yml', 'spartan6.yml']);
   for (const p of chipdbs) assert.deepEqual([p.repo, p.branch, p.watch[0]], ['pmnmalo/Silinx', 'main', 'packages/silinx-fpga/devices']);
-  // reported only: the Docker images' bases and the tools whose installers are not public
+  // reported only: the Docker images' bases, the tools whose installers are not public, OR-Tools installed by hand (#6623)
   assert.deepEqual(pins.filter(p => p.kind === 'reported').map(p => p.current.split('@')[0]).sort(),
-    ['silinx/arm-none-eabi:12.2', 'silinx/xc16:2.10', 'ubuntu:14.04', 'ubuntu:22.04', 'xilinx/vitis-hls:2025.2']);
+    ['9.15.6755', 'silinx/arm-none-eabi:12.2', 'silinx/xc16:2.10', 'ubuntu:14.04', 'ubuntu:22.04', 'xilinx/vitis-hls:2025.2']);
 });
 
 test('check-pins: a declared pin\'s kinds and what each needs; a tag\'s shape; abbreviated commits', () => {
