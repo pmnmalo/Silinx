@@ -46,6 +46,8 @@ export function injectStyle() {
 .emu { display: flex; flex-direction: column; height: 100%; background: var(--bg, #f0f0f0); font: 12px var(--font, system-ui); overflow: auto; container-type: inline-size; }
 .emu-bar { flex: none; position: relative; z-index: 5; display: flex; align-items: center; gap: 6px; padding: 6px 44px 6px 8px; border-bottom: 1px solid var(--border, #aaa); background: var(--panel-alt, #f7f7f7); flex-wrap: wrap; }
 .emu-bar .sep { width: 1px; height: 20px; background: var(--frame); margin: 0 4px; }
+.emu-bar .emu-zoom { display: inline-flex; align-items: center; padding: 2px 4px; }   /* (the board's zoom, #6816) */
+.emu-bar .emu-zoom svg { width: 16px; height: 16px; }
 .emu > .doc-status > .stat { font-family: var(--mono, monospace); font-variant-numeric: tabular-nums; }   /* (in its status line, #2763) */
 /* the board and its modules (main), the side panel at their right, as the diagram editors' Properties (#2666) */
 .emu-body { flex: 1; display: flex; min-height: 0; }
