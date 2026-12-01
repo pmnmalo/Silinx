@@ -12,7 +12,8 @@ import { isVhdl2008, modelStandard, sensitivity } from '../core/preferred-langua
 import { newRegmap } from '../core/regmap.js';
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
-const ex = (f) => fs.readFileSync(path.join(ROOT, 'examples', f), 'utf8');
+// an example's drawing in VHDL-93 (the examples are VHDL-2008, #6841: its model's standard left out)
+const ex = (f) => { const m = JSON.parse(fs.readFileSync(path.join(ROOT, 'examples', f), 'utf8')); delete m.vhdlStandard; return JSON.stringify(m, null, 2); };
 const procs = (text) => text.split('\n').filter((l) => /\bprocess\s*\(/.test(l) && !/^\s*--/.test(l)).map((l) => l.replace(/^.*?process\s*/, 'process ').trim());
 // its HDL, compiled and elaborated: the diagnostics
 const diags = (path, r) => {

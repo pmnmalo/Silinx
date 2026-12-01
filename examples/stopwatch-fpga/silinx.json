@@ -45,5 +45,6 @@
     "startupClk": "JtagClk",
     "xc7Seeds": 3
   },
-  "preferredLanguage": "vhdl"
+  "preferredLanguage": "vhdl",
+  "vhdlStandard": "2008"
 }

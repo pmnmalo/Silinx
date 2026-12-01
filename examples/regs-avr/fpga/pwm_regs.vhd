@@ -39,7 +39,7 @@ architecture rtl of pwm_regs is
     signal clear_wr_q : STD_LOGIC := '0';
 begin
     -- the byte a read gives at addr
-    process (addr, duty_q, count)
+    process (all)
     begin
         case addr is
             when "0000000" => rbyte <= duty_q(7 downto 0);
@@ -95,4 +95,4 @@ begin
     clear <= clear_q;
     clear_wr <= clear_wr_q;
 end rtl;
--- silinx-sync drawing:ffa221107ddbe439 hdl:6e75b3d7520126e7 (generated from the drawing: edit it, not this file)
+-- silinx-sync drawing:a99385e02c613f27 hdl:ab434c355e199b16 (generated from the drawing: edit it, not this file)

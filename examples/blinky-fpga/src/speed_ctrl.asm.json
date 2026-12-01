@@ -483,5 +483,6 @@
   ],
   "initial": "s1",
   "description": "Blink speed: two buttons debounced over DEBOUNCE ticks, one level per press (0 = fastest, 7 = slowest), one step every 2**level ticks",
-  "generatedFile": "src/speed_ctrl.vhd"
+  "generatedFile": "src/speed_ctrl.vhd",
+  "vhdlStandard": "2008"
 }

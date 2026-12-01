@@ -18,5 +18,6 @@
     "optLevel": 1,
     "startupClk": "JtagClk"
   },
-  "profile": "embedded"
+  "profile": "embedded",
+  "vhdlStandard": "2008"
 }

@@ -138,6 +138,15 @@ export const isVhdl2008 = m => !!modelStandard(m).vhdlStandard;
  *  `m`, else the signals it reads, `names`. */
 export const sensitivity = (m, names) => (isVhdl2008(m) ? 'all' : names.join(', '));
 
+/** A drawing made by a conversion (an HDL module's, another drawing's) in the project `pj`: its model `m` with VHDL-2008's
+ *  standard when that is the project's language (#6841: the examples VHDL-2008, their drawings converted), else as it is. */
+export const withProjectStandard = (pj, m) => (m?.lang !== 'verilog' && languageOf(pj) === 'vhdl-2008' ? { ...m, vhdlStandard: '2008' } : m);
+
+/** A drawing read from its HDL (its text `source`, in `lang`): { vhdlStandard: '2008' } when it is VHDL-2008's, a process
+ *  (all) in it (#6841: the examples' drawings in VHDL-2008, read back from their HDL); else the previous drawing's. */
+export const sourceStandard = (lang, source, previous = null) => (lang === 'verilog' ? {}
+  : /\bprocess\s*\(\s*all\s*\)/i.test(String(source)) ? { vhdlStandard: '2008' } : modelStandard(previous));
+
 /** A drawing's choice now (Source Properties' and its Properties' value): its own when it is in it, else '' when its
  *  HDL `now` ('vhdl' | 'verilog', the drawing's model's) is the project's, else what its editor put it in. */
 export function drawingChoice(pj, drawing, now) {

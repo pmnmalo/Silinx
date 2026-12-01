@@ -8,11 +8,26 @@ import assert from 'node:assert/strict';
 import { setupUi, uiTest, makeProject, readWs, writeWs } from './harness.js';
 import { pickSourceType, waitNewSourcePage } from './new-source-helpers.js';
 import { viewHdl } from '../../core/view-hdl.js';
+import { drawingBefore6820 } from '../drawing-before-6820.mjs';
 
 let env;
 before(async () => { env = await setupUi(); });
 after(async () => { await env?.teardown?.(); });
 const E = () => env;
+// an example as before #6820 (the examples are VHDL-2008, #6841): its drawings' models without the standard, their HDL
+// with lists; its project VHDL-2008 (std '2008') or VHDL-93
+const TRAFFIC = [['src/traffic.fsm.json', 'src/traffic.vhd'], ['src/lamps.bool.json', 'src/lamps.vhd']];
+async function before6820(name, std, template = 'traffic-fpga', drawings = TRAFFIC) {
+  await makeProject(env, { name, template });
+  for (const [d, h] of drawings) {
+    const b = await drawingBefore6820(d, await readWs(env, name, d));
+    await writeWs(env, name, d, b.drawing);
+    await writeWs(env, name, h, b.hdl);
+  }
+  const pj = JSON.parse(await readWs(env, name, 'silinx.json'));
+  delete pj.vhdlStandard;
+  await writeWs(env, name, 'silinx.json', JSON.stringify(std ? { ...pj, vhdlStandard: std } : pj, null, 2));
+}
 
 const FOUR = ['Project Preferred Language', 'VHDL-93', 'VHDL-2008', 'Verilog'];
 const FOUR_PT = ['Linguagem Preferida do Projeto', 'VHDL-93', 'VHDL-2008', 'Verilog'];
@@ -46,7 +61,7 @@ const waitBadges = (page, name, want) => page.waitFor((n, w) => {
 const cancel = async (page, label = 'Cancel') => { await page.dialogButton(label); await page.waitNoDialog(); };
 
 uiTest('#6801 Source Properties: the four choices; a drawing in VHDL-2008 of its own, its badge; a VHDL file by hand its standard, Verilog disabled', E, async (page) => {
-  await makeProject(env, { name: 'Lang4', template: 'gates-fpga' });
+  await before6820('Lang4', null, 'gates-fpga', [['src/gates.sch.json', 'src/gates.vhd']]);   // (a VHDL-93 project)
   await page.openProject('Lang4');
   await page.waitFor(() => window.Silinx.hdlToSch?.['src/gates.vhd'], [], { what: 'gates linked' });
   await settle(page);
@@ -180,7 +195,7 @@ uiTest('#6801 New Source and the wizards: the four choices; a module in VHDL-200
 // a VHDL-2008 drawing's combinational processes process(all) (#6801's follow-up): its own VHDL-2008 by Source Properties,
 // the project's by Design Properties (every drawing following it made again), a new drawing in a VHDL-2008 project
 uiTest('#6801 a VHDL-2008 drawing generates process(all): Source Properties, Design Properties, a new state diagram', E, async (page) => {
-  await makeProject(env, { name: 'Lang4All', template: 'traffic-fpga' });
+  await before6820('Lang4All', null);   // (a VHDL-93 project)
   await page.openProject('Lang4All');
   const procs = async (f) => (await readWs(env, 'Lang4All', f)).split('\n').filter((l) => /: process \(/.test(l)).map((l) => l.trim());
   // (the file written again: waited for, 10 s at most)
@@ -249,9 +264,7 @@ for (const [lang, said] of [['en', "src/traffic.fsm.json is in VHDL-2008, its pr
   ['pt', 'src/traffic.fsm.json está em VHDL-2008, a do seu projeto: o seu HDL feito nela (process(all))']]) {
   uiTest(`#6836 an old VHDL-2008 project's drawings made process(all) as it is opened (${lang})`, E, async (page) => {
     const name = `Old2008${lang}`;
-    await makeProject(env, { name, template: 'traffic-fpga' });
-    const pj = JSON.parse(await readWs(env, name, 'silinx.json'));
-    await writeWs(env, name, 'silinx.json', JSON.stringify({ ...pj, vhdlStandard: '2008' }, null, 2));
+    await before6820(name, '2008');
     const procs = async () => (await readWs(env, name, 'src/traffic.vhd')).split('\n').filter((l) => /: process \(/.test(l)).map((l) => l.trim());
     assert.deepEqual(await procs(), ['state_register : process (clk)', 'next_state_logic : process (state_reg, req, done, night)', 'output_logic : process (state_reg)']);
     await page.eval(async (l) => (await import('/js/i18n.js')).setLanguage(l), lang);

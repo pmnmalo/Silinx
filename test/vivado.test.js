@@ -95,7 +95,8 @@ test('#6801 run.tcl: each VHDL source in its own standard: a drawing\'s own (its
   };
   const files = JSON.parse(fs.readFileSync(path.join(ROOT, 'examples', 'blinky-fpga', 'silinx.json'), 'utf8')).files;
   const with08 = files.map(f => (f.path === 'src/knight.vhd' ? { ...f, vhdlStandard: '2008' } : f));
-  assert.deepEqual(await read({ files: with08, sourceLanguage: { 'src/speed_ctrl.asm.json': 'vhdl-2008' } }), [
+  // (a VHDL-93 project: the example's VHDL-2008, #6841, left out)
+  assert.deepEqual(await read({ vhdlStandard: undefined, files: with08, sourceLanguage: { 'src/speed_ctrl.asm.json': 'vhdl-2008' } }), [
     'read_vhdl -vhdl2008 -library work {src/src/knight.vhd}', 'read_vhdl -vhdl2008 -library work {src/src/speed_ctrl.vhd}',
     'read_vhdl -library work {src/src/bcd_counter.vhd}', 'read_vhdl -library work {src/src/top.vhd}']);
   // a VHDL-2008 project: its sources VHDL-2008 but the one VHDL-93 of its own
@@ -211,7 +212,7 @@ test('the build folder of a 7-series project: its sources, its XDC as <top>.xdc,
   assert.ok(fs.existsSync(path.join(b, 'src', 'src', 'top.vhd')));
   assert.ok(!fs.existsSync(path.join(b, 'top.prj')) && !fs.existsSync(path.join(b, 'top.xst')), 'no ISE script');
   const tcl = fs.readFileSync(path.join(b, 'run.tcl'), 'utf8');
-  assert.match(tcl, /read_vhdl -library work \{src\/src\/top\.vhd\}/);
+  assert.match(tcl, /read_vhdl -vhdl2008 -library work \{src\/src\/top\.vhd\}/);   // (the example VHDL-2008, #6841)
   assert.match(tcl, /read_xdc \{top\.xdc\}/);
   assert.doesNotMatch(tcl, /set_property CFGBVS/);   // (the XDC's)
   // (executable where the file system has the bit: not on Windows, #3189)

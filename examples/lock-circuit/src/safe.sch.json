@@ -734,5 +734,6 @@
   }
  ],
  "description": "A combination lock (code 2 0 2 6), each part a drawing: the switches synchronised by a 74LS175 on a breadboard (sync), then the control (a schematic: the lock's state diagram, the digit check's truth table, the timer's ASM chart, the alarm's Petri net).\nA wrong digit locks it for 3 seconds (the constant wait); three wrong digits sound the alarm until reset.\nsw(3:0): the digit; enter, clear: presses (pulses of one clock cycle); tick: a second.",
- "generatedFile": "src/safe.vhd"
+ "generatedFile": "src/safe.vhd",
+ "vhdlStandard": "2008"
 }

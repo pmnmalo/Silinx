@@ -51,5 +51,6 @@
       "a": "pic.UART",
       "b": "fpga.uart"
     }
-  ]
+  ],
+  "vhdlStandard": "2008"
 }

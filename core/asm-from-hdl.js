@@ -47,6 +47,7 @@
 import { parse as parseVhdl } from './vhdl/parser.js';
 import { parse as parseVerilog } from './verilog/parser.js';
 import { normalizeModel, validate, generate, parseCondition, parseAction, exprToString } from './asm.js';
+import { sourceStandard } from './preferred-language.js';
 import { asmLayout, nodeSize, reusePrevious } from './asm-layout.js';
 import { lineOf, atLine, fail, stmtList, walkExpr, bitsValue, lit, evalInt } from './asm-hdl-util.js';
 import { analyzeModule, parseHeader } from './asm-hdl-analysis.js';
@@ -687,7 +688,7 @@ export function asmFromHdl(source, { path = '', module = null, lang = null, prev
   if (header?.name && header.name.toLowerCase() === name.toLowerCase()) name = header.name;
   if (prev && prev.name.toLowerCase() === name.toLowerCase()) name = prev.name;
   let model = {
-    version: 1, name, lang,
+    version: 1, name, lang, ...sourceStandard(lang, source, prev),
     clock: A.orig(A.clock),
     reset: { name: A.orig(A.reset.name), active: A.reset.active, sync: A.reset.sync },
     encoding,

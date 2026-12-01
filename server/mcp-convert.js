@@ -6,6 +6,7 @@
 import * as P from './projects.js';
 import { toolError, readProject, viewSourcesOf, STR, PROJECT, projectText, noGatesRefusal } from './mcp-util.js';
 import { notationSetting } from './mcp-notation.js';
+import { withProjectStandard } from '../core/preferred-language.js';
 
 // (a drawing: every kind, a circuit's and a register map's too, core/view-hdl.js's, #6159)
 const VIEW_RE = /\.(sch|asm|fsm|tt|bool|pn|circ|regs)\.json$/i;
@@ -66,7 +67,7 @@ export const CONVERT_TOOLS = [
         let r;
         try { r = await convertModuleToSchematic({ sources: await allSources(name, pj), module: info.name, layout: g => elk.layout(g), exists: p => tree.includes(p) }); } catch (e) { throw toolError(e.message); }
         if (tree.includes(r.schPath)) throw toolError(`${r.schPath} already exists: an earlier drawing of it (delete_file it first)`);
-        const doc = { ...r.doc };
+        const doc = withProjectStandard(pj, { ...r.doc });
         delete doc.importDiagnostics;
         for (const [p, text] of Object.entries(r.writes)) {
           if (text == null) await P.deleteFile(name, p); else await P.writeFile(name, p, text);
@@ -96,7 +97,7 @@ export const CONVERT_TOOLS = [
         try { r = fsmFromHdl(text, { path: info.file, module: info.name, lang: info.lang, notation }); } catch (e) { throw toolError(`'${info.name}' cannot be shown as a state diagram: ${e.message}`); }
       }
       // (its HDL file as it is: an edit of the drawing makes it again)
-      await P.writeFile(name, target, JSON.stringify({ ...r.model, generatedFile: info.file }, null, 2));
+      await P.writeFile(name, target, JSON.stringify(withProjectStandard(pj, { ...r.model, generatedFile: info.file }), null, 2));
       const lines = [`'${info.name}' converted to the ${to === 'asm' ? 'ASM chart' : 'state diagram'} ${target}; it stays in sync with ${info.file}.`,
         ...(r.warnings || []).map(w => `WARNING: ${target}: ${w}`)];
       return { text: lines.join('\n'), data: { project: name, module: info.name, drawing: target, hdl: info.file, warnings: r.warnings || [] } };
@@ -108,7 +109,7 @@ export const CONVERT_TOOLS = [
     inputSchema: { type: 'object', properties: { project: PROJECT, path: STR('The drawing: a state diagram (.fsm.json) or an ASM chart (.asm.json).'), to: { type: 'string', enum: ['asm', 'fsm', 'boolean'], description: 'What to make of it.' } }, required: ['project', 'path', 'to'], additionalProperties: false },
     annotations: { readOnlyHint: false, destructiveHint: false },
     async run({ project: name, path: rel, to }) {
-      await readProject(name);
+      const pj = await readProject(name);
       if (!['asm', 'fsm', 'boolean'].includes(to)) throw toolError('to: asm, fsm or boolean');
       const isFsm = /\.fsm\.json$/i.test(rel), isAsm = /\.asm\.json$/i.test(rel);
       if ((to === 'fsm' && !isAsm) || (to !== 'fsm' && !isFsm)) throw toolError(to === 'fsm' ? `${rel}: an ASM chart (.asm.json) becomes a state diagram` : `${rel}: a state diagram (.fsm.json) becomes an ASM chart or Boolean algebra`);
@@ -122,7 +123,7 @@ export const CONVERT_TOOLS = [
         const errs = F.fsmErrors(f);
         if (errs.length) throw toolError(errs.map(x => x.message).join('\n'));
         const n = await freeName(name, dir, `${f.name}_asm`, '.asm.json');
-        const asm = { ...F.fsmToAsm(f), name: n };
+        const asm = withProjectStandard(pj, { ...F.fsmToAsm(f), name: n });
         delete asm.generatedFile; delete asm.base;
         await P.writeFile(name, `${dir}/${n}.asm.json`, JSON.stringify(asm, null, 2));
         return { text: `State diagram '${rel}' -> ASM chart ${dir}/${n}.asm.json (module '${n}'; not linked to the diagram).`, data: { project: name, made: [`${dir}/${n}.asm.json`] } };
@@ -134,7 +135,7 @@ export const CONVERT_TOOLS = [
         const n = await freeName(name, dir, `${m.name || 'fsm'}_fsm`, '.fsm.json');
         f.name = n;
         delete f.generatedFile; delete f.base;
-        await P.writeFile(name, `${dir}/${n}.fsm.json`, JSON.stringify(f, null, 2));
+        await P.writeFile(name, `${dir}/${n}.fsm.json`, JSON.stringify(withProjectStandard(pj, f), null, 2));
         return { text: `ASM chart '${rel}' -> state diagram ${dir}/${n}.fsm.json (module '${n}'; not linked to the chart).`, data: { project: name, made: [`${dir}/${n}.fsm.json`] } };
       }
       const f = F.normalizeFsm(m);
@@ -143,7 +144,7 @@ export const CONVERT_TOOLS = [
       const made = [];
       for (const t of r.tables) {
         const n = await freeName(name, dir, t.doc.name, '.bool.json');
-        await P.writeFile(name, `${dir}/${n}.bool.json`, JSON.stringify({ ...t.doc, name: n }, null, 2));
+        await P.writeFile(name, `${dir}/${n}.bool.json`, JSON.stringify(withProjectStandard(pj, { ...t.doc, name: n }), null, 2));
         made.push(`${dir}/${n}.bool.json`);
       }
       return { text: `State diagram '${rel}' -> Boolean algebra ${made.join(', ')} (next-state and output logic of the ${f.encoding} encoding; unused codes are don't cares).`, data: { project: name, made } };

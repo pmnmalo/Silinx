@@ -67,10 +67,11 @@ for (const [ex, f, hdl] of DRAWINGS) {
     const top = elaborate(compile(all), example(ex).project.top);
     assert.deepEqual(top.diags.map(d => `${d.severity}: ${d.message}`), []);
     // back in VHDL: the drawing and the HDL shipped with the example (its silinx-sync line aside, #5872)
-    const back = drawingInLanguage(f, v.text, 'vhdl');
+    // (in the examples' VHDL-2008, #6841)
+    const back = drawingInLanguage(f, v.text, 'vhdl-2008');
     assert.deepEqual([back.from, back.target, back.model.generatedFile, back.errors], [target, hdl, hdl, []]);
     assert.equal(back.hdl, readStamp(read(ex, hdl)).body);
-    assert.equal(drawingInLanguage(f, back.text, 'vhdl'), null);
+    assert.equal(drawingInLanguage(f, back.text, 'vhdl-2008'), null);
   });
 }
 

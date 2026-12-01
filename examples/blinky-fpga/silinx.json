@@ -54,5 +54,6 @@
     "optLevel": 1,
     "startupClk": "JtagClk"
   },
-  "preferredLanguage": "vhdl"
+  "preferredLanguage": "vhdl",
+  "vhdlStandard": "2008"
 }

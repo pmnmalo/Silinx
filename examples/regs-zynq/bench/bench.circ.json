@@ -56,5 +56,6 @@
       "a": "zybo.PS_UART1",
       "b": "term.serial"
     }
-  ]
+  ],
+  "vhdlStandard": "2008"
 }

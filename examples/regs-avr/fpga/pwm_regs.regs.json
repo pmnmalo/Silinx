@@ -27,5 +27,6 @@
     }
   ],
   "lang": "vhdl",
-  "generatedFile": "fpga/pwm_regs.vhd"
+  "generatedFile": "fpga/pwm_regs.vhd",
+  "vhdlStandard": "2008"
 }

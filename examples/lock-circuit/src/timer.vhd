@@ -74,7 +74,7 @@ begin
     end process state_register;
 
     -- ------------------------------------------------------------------ next-state logic
-    next_state_logic : process (state_reg, start, tick, secs, cnt)
+    next_state_logic : process (all)
     begin
         state_next <= state_reg;
         case state_reg is
@@ -100,7 +100,7 @@ begin
     end process next_state_logic;
 
     -- ------------------------------------------------------------------ output and register logic
-    output_logic : process (state_reg, start, tick, secs, cnt)
+    output_logic : process (all)
     begin
         -- default values (every output is assigned on every path: no latches)
         done <= '0';
@@ -126,4 +126,4 @@ begin
     end process output_logic;
 
 end architecture rtl;
--- silinx-sync drawing:23a7a1774b62c712 hdl:28fae0e06c32044d (generated from the drawing: edit it, not this file)
+-- silinx-sync drawing:391a2f334491bd9c hdl:6c148a22e003c4fe (generated from the drawing: edit it, not this file)

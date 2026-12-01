@@ -887,6 +887,7 @@ export function fsmFromHdl(source, { path = '', module = null, lang = null, prev
   const r = asmFromHdl(source, { path, module, lang, previous: prevAsm, notation });
   const model = asmToFsm(r.model, { previous: prev, notation });
   model.lang = r.model.lang;
+  Object.assign(model, modelStandard(r.model));   // (its VHDL-2008, #6841)
   if (prev?.generatedFile) model.generatedFile = prev.generatedFile;
   if (prev?.base) model.base = prev.base;
   const warnings = r.warnings.filter((w) => !/regenerating it from the chart/.test(w));

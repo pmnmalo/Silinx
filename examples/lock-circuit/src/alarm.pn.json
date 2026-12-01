@@ -179,5 +179,6 @@
       "weight": 1
     }
   ],
-  "generatedFile": "src/alarm.vhd"
+  "generatedFile": "src/alarm.vhd",
+  "vhdlStandard": "2008"
 }

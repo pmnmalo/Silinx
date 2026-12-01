@@ -258,5 +258,6 @@
   ],
   "initial": "s1",
   "description": "The lock's controller: a digit is typed with Enter, and checked against the code at its position (pos, the\ntruth table digit_ok says ok). Four right open the lock (opened) until Clear; a wrong one is a failure (fail, one clock\ncycle: the Petri net alarm counts it), then the lock is held (hold) while the timer counts the penalty down (done);\nthe third failure (alarm) keeps it locked until reset. Clear starts the code again.",
-  "generatedFile": "src/lock.vhd"
+  "generatedFile": "src/lock.vhd",
+  "vhdlStandard": "2008"
 }

@@ -39,5 +39,6 @@
     "optLevel": 1,
     "startupClk": "JtagClk"
   },
-  "kind": "design"
+  "kind": "design",
+  "vhdlStandard": "2008"
 }
