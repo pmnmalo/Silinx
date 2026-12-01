@@ -36,6 +36,15 @@ export function compiledNodeModel(json, { top, clock = null, pins = [] }) {
   return { model: compileNetlist(net, { top, clock: clock || false, watch: { pins: bits } }), pins: [...pins], index };
 }
 
+/** An FPGA node's pins in a Simulate run (#6651: its waves the whole top's, as a processor's pins, #6550): `pins` (its
+ *  links' outputs) first, then its top's every other output (an inout's too), each bit by itself ('led[3]'); its clock
+ *  left out. */
+export function recordedPins(json, top, pins = [], clock = null) {
+  const all = Object.entries(json.modules[top]?.ports ?? {}).filter(([n, p]) => p.direction !== 'input' && n !== clock)
+    .flatMap(([n, p]) => (p.bits.length === 1 ? [n] : p.bits.map((_, i) => `${n}[${i}]`)));
+  return [...new Set([...pins, ...all])];
+}
+
 export class CompiledNode {
   /** model, pins, index: compiledNodeModel's; period: the main clock's (ps). */
   constructor({ model, pins, index = null, period }) {

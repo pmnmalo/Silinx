@@ -5,7 +5,7 @@
 // (`firmware(path)`); said: each wire's decoded bytes, the terminals' text, the nodes' and the decoders' warnings.
 // Isomorphic ES module, no DOM.
 import { systemPlan, buildSystem, wireFrames } from './system-build.js';
-import { compiledNodeModel } from './system-sim-compiled.js';
+import { compiledNodeModel, recordedPins } from './system-sim-compiled.js';
 import { isUsbTerminal, usbSerialOf, usbCaption } from './system-usb-serial.js';
 import { BrokerNode, messageText } from './system-mqtt.js';
 import { CircuitNode } from './system-sim-circuit.js';
@@ -104,13 +104,15 @@ export async function systemInputs(sys, { ports = {}, netlist, firmware, regmap 
 }
 
 /** The run built from its inputs (systemInputs'), where it runs (a Web Worker, the MCP server): { plan, sim, terminals,
- *  wires }, or { error }. */
-export function systemFromInputs(sys, { system = null, plan, netlists, firmware, regmaps = {} }) {
+ *  wires }, or { error }. `record`: a Simulate run's, its FPGA nodes' every output watched for its waves (#6651:
+ *  recordedPins), not only those its links read. */
+export function systemFromInputs(sys, { system = null, plan, netlists, firmware, regmaps = {} }, { record = false } = {}) {
   sys = system ?? sys;   // (the System run: its benches' cables among its links, #6328)
   const fpga = {};
   for (const f of plan.fpga) {
     const n = netlists[f.id];
-    try { fpga[f.id] = compiledNodeModel(n.json, { top: n.top, clock: f.clock.port, pins: f.pins }); } catch (e) { return { error: `${f.id}: ${e.message}` }; }
+    const pins = record ? recordedPins(n.json, n.top, f.pins, f.clock.port) : f.pins;
+    try { fpga[f.id] = compiledNodeModel(n.json, { top: n.top, clock: f.clock.port, pins }); } catch (e) { return { error: `${f.id}: ${e.message}` }; }
   }
   try { return { plan, regmaps, ...buildSystem(sys, plan, { fpga, firmware }) }; } catch (e) { return { error: e.message }; }
 }
@@ -123,12 +125,13 @@ export const loadEngines = (sys, opts) => loadKinds(sys, opts);
 /** A run's nodes' resources freed (an ESP32's Worker), the run over. */
 export function disposeSystem(run) { for (const n of run?.sim?.nodes?.values() ?? []) n.dispose?.(); }
 
-/** The System ready to run here: systemInputs, then systemFromInputs. */
+/** The System ready to run here: systemInputs, then systemFromInputs (`opts.record`: a Simulate run's, its FPGA nodes'
+ *  every output watched, #6651). */
 export async function prepareSystem(sys, opts) {
   const inputs = await systemInputs(sys, opts);
   if (inputs.error) return inputs;
   try { await loadEngines(inputs.system); } catch (e) { return { error: e.message }; }
-  return systemFromInputs(inputs.system, inputs);
+  return systemFromInputs(inputs.system, inputs, { record: !!opts?.record });
 }
 
 /** A terminal's caption: its id and its UART's baud and frame (`u`: its interface); an MQTT broker's; a Pico's REPL

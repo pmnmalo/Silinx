@@ -179,11 +179,11 @@ export async function tryPythonFunction({ run, sys, node, files, file, fn, args 
  *  until `done` or `limit` (ms). */
 export async function runHere({ system, firmware, nodeFiles, done, limit, node }) {
   const { prepareSystem, systemReport, disposeSystem } = await import('./system-run.js');
-  const { recordProcessors, systemWaves } = await import('./system-waves.js');
+  const { recordNodes, systemWaves } = await import('./system-waves.js');
   const r = await prepareSystem(system, { firmware, nodeFiles });
   if (r.error) return r;
   try {
-    recordProcessors(r.sim, system);
+    recordNodes(r.sim, system);
     const text = () => systemReport(r).terminals[`${node}.repl`] ?? '';
     while (r.sim.now < limit * 1e9 && !done(text(), r.sim.now)) {
       const until = r.sim.now + STEP_PS;

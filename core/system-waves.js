@@ -2,12 +2,16 @@
 // co-simulation scheduler recorded (core/system-sim.js: each link's changes at its source, `sent`, and at its other
 // ends, `trace`): a scope per node with its linked pins (an output as it drove the link, an input as the link reached
 // it, later by the link's lag; a processor's in a Simulate run each once, as it is on the board, linked or not: #6550),
-// and a scope `links` with each link's named signal (`uart_avr_tx`: its source's changes). The waves have the
+// and a scope `links` with each link's named signal (`uart_avr_tx`: its source's changes) and a UART link's bytes
+// (`uart_avr_tx_byte`, #6651: each byte from its start bit to its frame's end, unknown between). An FPGA node's every
+// output in a Simulate run, linked or not (#6651: core/system-sim-compiled.js recordedPins), as a processor's pins. The
+// waves have the
 // simulator's shape (a design's scopes and signals, each its wave { t, v }), so that the waveform viewer shows them
 // and the simulator's toVCD writes their VCD (core/simulator.js). Isomorphic ES module.
 import * as V from './values.js';
 import { toVCD } from './simulator.js';
 import { mcuBoard } from './system-doc.js';
+import { decodeUart, parseFrame } from './system-decode.js';
 
 const X = V.allX(1);
 const valueOf = (v) => (v == null ? X : V.mk(1, BigInt(v ? 1 : 0)));
@@ -25,11 +29,11 @@ function signal(name, changes) {
   return { name, kind: 'signal', net: 'wire', t: { kind: 'logic', w: 1, s: false, scalar: true }, wave, val: wave.v.at(-1) ?? X };
 }
 
-// a signal of `w` bits from changes [t, value…] (a variable's, #6558)
+// a signal of `w` bits from changes [t, value…] (a variable's, #6558; a UART link's bytes, null unknown between, #6651)
 function wide(name, w, changes) {
   const wave = { t: [], v: [] };
   for (let i = 0; i + 1 < changes.length; i += 2) {
-    const v = V.mk(w, BigInt(changes[i + 1]));
+    const v = changes[i + 1] == null ? V.allX(w) : V.mk(w, BigInt(changes[i + 1]));
     if (wave.t.length && changes[i] === wave.t.at(-1)) { wave.v[wave.v.length - 1] = v; continue; }
     wave.t.push(changes[i]); wave.v.push(v);
   }
@@ -43,10 +47,14 @@ const scope = (name, signals, parent = null) => {
   return inst;
 };
 
-/** The nodes whose every pin a Simulate run records (#6550: the processors', core/system-doc.js mcuBoard; their pins in
- *  the waves each once, linked or not): `sim` the run's scheduler, `system` its System. Before the run starts. */
-export function recordProcessors(sim, system) {
-  for (const n of system.nodes) if (mcuBoard(n.board) && sim.nodes.has(n.id)) sim.record(n.id);
+// (the node kinds recorded whatever their board, #6651: an FPGA's every output, a processor's by its board)
+const RECORDED_KINDS = new Set(['fpga']);
+
+/** The nodes whose every pin a Simulate run records (#6550: the processors', core/system-doc.js mcuBoard; #6651: the FPGA
+ *  nodes', their every output watched by systemFromInputs's `record`; their pins in the waves each once, linked or not):
+ *  `sim` the run's scheduler, `system` its System. Before the run starts. */
+export function recordNodes(sim, system) {
+  for (const n of system.nodes) if ((mcuBoard(n.board) || RECORDED_KINDS.has(n.kind)) && sim.nodes.has(n.id)) sim.record(n.id);
 }
 
 // a recorded pin's level on the board (#6550): what the node drives (`own`: [t, value, weak, …]), else what reaches it
@@ -74,9 +82,22 @@ function outside(a, b) {
   return ev.sort((x, y) => x[0] - y[0] || x[1] - y[1]).flatMap(([t, , v]) => [t, v]);
 }
 
+// a UART link's bytes (#6651) as changes [t, value, …]: each byte from its start bit's time to its frame's end, then
+// unknown (null), at its baud and `frame` ('8N1' by default)
+function byteChanges(l, frame = '8N1', end = Infinity) {
+  const f = parseFrame(frame) ?? parseFrame('8N1');
+  const len = (1 + f.bits + (f.parity === 'N' ? 0 : 1) + f.stop) * l.bit, out = [];
+  for (const b of decodeUart(l.sent, { baud: l.baud, frame, end })) {
+    if (out.length && out.at(-2) > b.t) out.length -= 2;   // (a byte before the last's end: the last's end dropped)
+    out.push(b.t, b.byte, Math.round(b.t + len), null);
+  }
+  return out;
+}
+
 /** The system's waves: { design: { top, signals } } (the scopes `system` ▸ each node, `links`). A recorded node's pins
- *  (#6550: a Simulate run's processor) each once, its level on the board, those that were ever 0 or 1. */
-export function systemWaves(sys, { name = 'system' } = {}) {
+ *  (#6550: a Simulate run's processor; #6651: its FPGA nodes) each once, its level on the board, those that were ever 0
+ *  or 1; a UART link's bytes beside its line (`frames`: { link: '8N1' }, the plan's, core/system-build.js wireFrames). */
+export function systemWaves(sys, { name = 'system', frames = {} } = {}) {
   const pins = new Map([...sys.nodes.keys()].map((n) => [n, []]));
   const rec = sys.recorded ?? new Map();
   const recorded = new Set([...rec.keys()].map((k) => k.slice(0, k.lastIndexOf('.'))));
@@ -84,8 +105,11 @@ export function systemWaves(sys, { name = 'system' } = {}) {
   for (const l of sys.links.values()) {
     if (l.sent.some((v, i) => i % 2 && v && typeof v === 'object')) continue;   // (a network link's messages: no wave, #5500)
     if (!recorded.has(l.src.node)) pins.get(l.src.node).push(signal(l.src.pin, l.sent));
-    for (const d of l.dsts) if (!recorded.has(d.node)) pins.get(d.node).push(signal(d.pin, l.trace));
+    // (a recorded FPGA node's input: as its link reaches it, its outputs alone recorded, #6651)
+    for (const d of l.dsts) if (!rec.has(`${d.node}.${d.pin}`)) pins.get(d.node).push(signal(d.pin, l.trace));
     links.push(signal(l.name, l.sent));
+    // (its bytes, #6651)
+    if (l.kind === 'uart') { const b = byteChanges(l, frames[l.name], sys.now); if (b.length) links.push(wide(`${l.name}_byte`, 8, b)); }
   }
   for (const [key, own] of rec) {
     if (own.some((v, i) => i % 3 === 1 && v && typeof v === 'object')) continue;   // (a network's port: no wave)

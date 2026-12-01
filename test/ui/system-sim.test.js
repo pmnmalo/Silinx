@@ -3,7 +3,7 @@
 // Simulate Bench opens its simulation in a document of its own (syssim:bench/bench.circ.json), Run 100 ms:
 // the FPGA node's module compiled (Yosys), the AVR's "Hi" and the FPGA's echo of each byte (and the AVR's answers plus
 // one) in the link inspector, its time in the document's status line; the waves in the waveform viewer, a scope a node;
-// the console's lines, no warnings. A
+// the FPGA's every output and each link's bytes there too, on one time scale (#6651); the console's lines, no warnings. A
 // terminal linked to the FPGA instead: a line typed, its echo read back. The AVR's firmware an .elf instead (#5198): its
 // bytes read by the page, the same run. Portuguese.
 import { before, after } from 'node:test';
@@ -70,8 +70,11 @@ uiTest('#4701 Simulate Bench: an AVR and the FPGA by UART, their bytes in the li
   // (in the Simulate task, as a module's waves, #5337)
   assert.equal(await page.eval(() => document.documentElement.dataset.task ?? null), 'sim');
   const rows = await page.eval(() => window.SilinxApp.findDoc('syswaves:CoSim').view.getState().rows.map((r) => r.path));
-  // (the Uno's pins each once, its program's too, not only its links', #6550)
-  assert.deepEqual(rows, ['uart_avr.uno.D0', 'uart_avr.uno.D1', ...['D2', 'D7', 'D8', 'D9', 'D10', 'D11', 'D12', 'D13'].map((p) => `uart_avr.uno.${p}`), 'uart_avr.fpga.rx', 'uart_avr.fpga.tx', 'uart_avr.links.serial_uno', 'uart_avr.links.serial_fpga']);
+  // (the Uno's pins each once, its program's too, not only its links', #6550; the FPGA's every output, its LEDs and its
+  // display's too, each bit, and each link's bytes beside its line, #6651)
+  const bits = (p, n) => Array.from({ length: n }, (_, i) => `uart_avr.fpga.${p}[${i}]`);
+  assert.deepEqual(rows, ['uart_avr.uno.D0', 'uart_avr.uno.D1', ...['D2', 'D7', 'D8', 'D9', 'D10', 'D11', 'D12', 'D13'].map((p) => `uart_avr.uno.${p}`), 'uart_avr.fpga.rx', 'uart_avr.fpga.tx',
+    ...bits('led', 8), ...bits('seg', 7), 'uart_avr.fpga.dp', ...bits('an', 4), 'uart_avr.links.serial_uno', 'uart_avr.links.serial_uno_byte', 'uart_avr.links.serial_fpga', 'uart_avr.links.serial_fpga_byte']);
   // in Portuguese
   await page.eval(() => window.SilinxApp.activateDoc(window.SilinxApp.findDoc('syssim:bench/bench.circ.json')));
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
