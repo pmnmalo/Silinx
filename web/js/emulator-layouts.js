@@ -41,7 +41,7 @@ export const BOARD_LAYOUTS = { basys2: basys2Layout, nexys2: nexys2Layout, 's3e-
   tangnano9k: tangnano9kLayout, 'tangnano9k-vga': tangnano9kLayout, upduino: upduinoLayout,
   'step-mxo2': stepMxo2Layout, 'step-mxo2-vga': stepMxo2Layout, 'machxo3-sk': machxo3SkLayout, 'machxo3-sk-vga': machxo3SkLayout,
   'papilio-one': papilioOneLayout, 'elbert-v2': elbertV2Layout, 'zybo-z7': zyboZ7Layout, 'arty-z7': artyZ7Layout,
-  'gatemate-evb': gatemateEvbLayout,
+  'gatemate-evb': gatemateEvbLayout, 'gatemate-evb-vga': gatemateEvbLayout,
   'arty-s7': artyS7Layout, 'edge-spartan6': edgeSpartan6Layout,
   'de10-lite': de10LiteLayout, 'de0-cv': de0CvLayout, 'de0-nano': de0NanoLayout,
   'de1-soc': de1SocLayout, 'de10-nano': de10NanoLayout, 'de2-115': de2115Layout,

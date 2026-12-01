@@ -908,7 +908,8 @@ Tang Nano 9K (#6617: the boards alone, their breadboard kits the emulator's, the
 connectors, 1.27 mm apart, drawn, not pins), the Arty S7 (#6750: its JA..JD along its top edge, its shield headers drawn,
 not pins) and the EDGE Spartan 6 (its expansion header J5 upright on its right edge: its 5V, 3V3, GND and GPIO0..15,
 `EDGE_J5`), their + VGA boards (#6753: their base board's drawing with their VGA module, the PmodVGA or a
-VGA board, over the header pins it covers, those not the part's: `VGA_OVER`), the Terasic DE10-Lite, DE0-CV and DE0-Nano (#6755: their 2 x 20 GPIO headers' pins, JP1_1…,
+VGA board, over the header pins it covers, those not the part's: `VGA_OVER`; the GateMate Evaluation Board's over both its
+Pmods, #6760), the Terasic DE10-Lite, DE0-CV and DE0-Nano (#6755: their 2 x 20 GPIO headers' pins, JP1_1…,
 each with its FPGA pin, their 5V, 3V3 and GND; the DE10-Lite's Arduino header's D0…D13, SCL, SDA and RESET; the
 DE0-Nano's 2 x 13 JP3, its analog inputs drawn, not pins), Terasic's DE1-SoC, DE10-Nano and DE2-115 (#6758: their 2 x 20
 GPIO headers' pins, the DE1-SoC's JP1 and JP2 and the DE2-115's JP5 upright on their right side, the DE10-Nano's JP1 and

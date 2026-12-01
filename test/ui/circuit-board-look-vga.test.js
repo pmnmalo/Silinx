@@ -1,4 +1,4 @@
-// UI (#6753): the + VGA boards in the circuit, each its base board as the Board Emulator draws it with its VGA module
+// UI (#6753, #6760: the GateMate's): the + VGA boards in the circuit, each its base board as the Board Emulator draws it with its VGA module
 // (Digilent's PmodVGA on the iCEBreaker, a VGA board on the others' headers) over the header pins it covers: those not
 // the part's, its other pins on the drawing's; Check says each joins nothing; Part info in both languages. No warnings.
 import { before, after } from 'node:test';
@@ -12,7 +12,8 @@ after(async () => { await env?.teardown?.(); });
 const E = () => env;
 const ED = '.doc:not([hidden]) .circuit-editor';
 const CIRC = { ...newCircuit('vg'), parts: [{ id: 'F1', type: 'fpga-tangnano9k-vga', x: 5, y: 45 }, { id: 'F2', type: 'fpga-icebreaker-vga', x: 5, y: 5 },
-  { id: 'F3', type: 'fpga-ulx3s-vga', x: 45, y: 5 }, { id: 'F4', type: 'fpga-step-mxo2-vga', x: 5, y: 30 }, { id: 'F5', type: 'fpga-machxo3-sk-vga', x: 60, y: 55 }], wires: [] };
+  { id: 'F3', type: 'fpga-ulx3s-vga', x: 45, y: 5 }, { id: 'F4', type: 'fpga-step-mxo2-vga', x: 5, y: 30 }, { id: 'F5', type: 'fpga-machxo3-sk-vga', x: 60, y: 55 },
+  { id: 'F6', type: 'fpga-gatemate-evb-vga', x: 100, y: 5 }], wires: [] };
 const warnings = (page) => page.eval(() => [...document.querySelectorAll('#console-log .ln')].map((l) => l.textContent).filter((l) => /^(WARNING|ERROR)/.test(l)));
 // a board's VGA module: its name; its pins: how many, those under the module, those with no pad of the drawing under them
 const look = (page, id) => page.eval((ed, pid) => {
@@ -30,16 +31,16 @@ uiTest('#6753 Circuit editor: the + VGA boards, their base board drawn with thei
   await page.setViewport(1440, 900);
   await page.openProject('CircVga');
   await page.eval(() => window.SilinxApp.openFile('src/vg.circ.json'));
-  await page.waitFor((ed) => document.querySelectorAll(`${ed} .circ-canvas .circ-board-art`).length === 5, [ED], { what: 'the boards drawn' });
+  await page.waitFor((ed) => document.querySelectorAll(`${ed} .circ-canvas .circ-board-art`).length === 6, [ED], { what: 'the boards drawn' });
   await page.eval(() => window.Silinx.active.circuitEditor.fit());
   await page.screenshot(`${env.shotDir}/circuit-board-look-vga.png`);
-  const said = ['F1 (Sipeed Tang Nano 9K + VGA)', 'F2 (1BitSquared iCEBreaker + PmodVGA)', 'F3 (Radiona ULX3S + VGA)', 'F4 (STEP-MXO2 V1.1 + VGA)', 'F5 (Lattice MachXO3LF Starter Kit + VGA)'].map((b) => `WARNING: ${b} joins nothing`);
+  const said = ['F1 (Sipeed Tang Nano 9K + VGA)', 'F2 (1BitSquared iCEBreaker + PmodVGA)', 'F3 (Radiona ULX3S + VGA)', 'F4 (STEP-MXO2 V1.1 + VGA)', 'F5 (Lattice MachXO3LF Starter Kit + VGA)', 'F6 (Cologne Chip GateMate FPGA Evaluation Board + VGA)'].map((b) => `WARNING: ${b} joins nothing`);
   await page.click(`${ED} .circ-check`);
-  await page.waitFor(() => [...document.querySelectorAll('#console-log .ln')].some((l) => /F5 \(Lattice MachXO3LF Starter Kit \+ VGA\) joins nothing/.test(l.textContent)), [], { what: 'the Check' });
+  await page.waitFor(() => [...document.querySelectorAll('#console-log .ln')].some((l) => /F6 \(Cologne Chip GateMate FPGA Evaluation Board \+ VGA\) joins nothing/.test(l.textContent)), [], { what: 'the Check' });
   assert.deepEqual(await warnings(page), said);
   // (each its module; its pins its base's but those under it, each on the drawing's)
-  assert.deepEqual([await look(page, 'F1'), await look(page, 'F2'), await look(page, 'F3'), await look(page, 'F4'), await look(page, 'F5')],
-    [['VGA', 38, 0, 0], ['PmodVGA', 0, 0, 0], ['VGA', 12, 0, 0], ['VGA', 30, 0, 0], ['VGA', 24, 0, 0]]);
+  assert.deepEqual([await look(page, 'F1'), await look(page, 'F2'), await look(page, 'F3'), await look(page, 'F4'), await look(page, 'F5'), await look(page, 'F6')],
+    [['VGA', 38, 0, 0], ['PmodVGA', 0, 0, 0], ['VGA', 12, 0, 0], ['VGA', 30, 0, 0], ['VGA', 24, 0, 0], ['VGA', 0, 0, 0]]);
   // its Part info, in English and in Portuguese
   await page.eval(() => window.Silinx.active.circuitEditor.select({ kind: 'part', id: 'F1' }));
   const info = () => page.eval((ed) => document.querySelector(`${ed} .circ-selection .circ-info .circ-note`)?.textContent, ED);
