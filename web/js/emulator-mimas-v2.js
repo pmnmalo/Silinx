@@ -1,7 +1,7 @@
 // Silinx - Board Emulator: the Numato Mimas V2 drawn as the real board (#3745). Our own drawing, after the board's
 // photo and its connection diagram (Numato's documentation): each part where it is, as it is turned, in proportion (the
 // board 900 x 600), with its silkscreen names.
-import { boardFrame, svgText as text, ic, POWER_V_CSS } from './emulator-pcb.js';
+import { boardFrame, svgText as text, ic, POWER_V_CSS, putPlaces } from './emulator-pcb.js';
 
 const W = 900, H = 600;
 const pinsOf = (board, res) => board.resources.find((r) => r.name === res)?.pins ?? [];
@@ -25,8 +25,15 @@ const BTN_AT = [[698, 352], [837, 352], [767, 418], [767, 286], [698, 237], [837
  *  the six push buttons SW1..SW6 (right) over the blue 8-way DIP switch (bottom-right corner). The board has no power
  *  switch (the USB powers it): the emulator's is by the USB connector. */
 export function mimasV2Layout({ board, title, h, mkDigit, mkLed, mkSwitch, mkButton, portLabel, bitFor, clockNote, mkPower }) {
+  const { put, wrap } = boardFrame({ h, W, H, art: mimasV2Art(board), board, title, clockNote });
+  putPlaces(mimasV2Places(board), { h, put, silk: 'emu-silk mv2-silk', mkDigit, mkLed, mkSwitch, mkButton, mkPower, portLabel, bitFor });
+  return wrap;
+}
+
+/** Its drawing (the circuit editor's Mimas V2 too, #6612: web/js/circuit-draw-board.js). */
+export function mimasV2Art(board) {
   const segs = ['a', 'b', 'c', 'd', 'e', 'f', 'g'].map((s, i) => `${s}(${pinsOf(board, 'seg')[i] ?? ''})`).concat(`h(${pinsOf(board, 'dp')[0] ?? ''})`);
-  const art = `
+  return `
     <defs><linearGradient id="mv2pcb" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#232326"/><stop offset="1" stop-color="#161618"/></linearGradient></defs>
     <rect x="4" y="4" width="${W - 8}" height="${H - 8}" rx="8" fill="url(#mv2pcb) #232326" stroke="#000" stroke-width="3"/>
     ${holes}
@@ -64,41 +71,42 @@ export function mimasV2Layout({ board, title, h, mkDigit, mkLed, mkSwitch, mkBut
     ${text(700, DIP_Y - 21, 'ON', { size: 6, anchor: 'start', weight: 'normal' })}${Array.from({ length: 8 }, (_, i) => text(DIP_X(i), DIP_Y + 27, `${i + 1}`, { size: 6, weight: 'normal' })).join('')}
     ${text(785, 470, 'DIP SWITCH', { size: 8 })}
     ${text(792, 588, 'MIMAS V2', { size: 9 })}`;
-  const { put, wrap } = boardFrame({ h, W, H, art, board, title, clockNote });
-  const part = (w, name) => { w.dataset.part = name; return w; };
-  const silkText = (t, x, y) => put(h('span', { class: 'emu-silk mv2-silk' }, t), x, y);
-  const port = (res, k, x, y, cls = '') => put(h('span', { class: `emu-port${bitFor(res, k) ? '' : ' nc'}` }, portLabel(res, k)), x, y, cls);
+}
+
+/** Its parts' places, in the order the layout puts them (emulator-basys2.js basys2Places's form): the power switch, the 3 digits, D1..D8,
+ *  the push buttons SW1..SW6, the DIP switch, each named. */
+export function mimasV2Places(board) {
+  const out = [], at = (kind, x, y, more = {}) => out.push({ kind, x, y, ...more });
   // the emulator's power switch (the board has none), upright under P4 by the USB, its LED under it
-  const power = part(put(mkPower(), POWER[0], POWER[1] - 18), 'power');
-  power.firstChild.classList.add('emu-power-v', 'mv2-power');
+  at('power', POWER[0], POWER[1] - 18, { cls: ['emu-power-v', 'mv2-power'] });
   // the 3 digits S1..S3: SevenSegmentEnable[2..0]
   for (let i = 0; i < 3; i++) {
     const k = 2 - i, x = DIG_X(i);
-    part(put(mkDigit(k), x, DIG_Y - 43, 'mv2-dig'), `an${k}`);
-    silkText(`S${i + 1}(${pinsOf(board, 'an')[k] ?? ''})`, x, DIG_Y + 50);
-    port('an', k, x, DIG_Y + 61);
+    at('digit', x, DIG_Y - 43, { k, wrap: 'mv2-dig' });
+    at('silk', x, DIG_Y + 50, { text: `S${i + 1}(${pinsOf(board, 'an')[k] ?? ''})` });
+    at('port', x, DIG_Y + 61, { res: 'an', k });
   }
   // D1..D8: LED0..LED7, each named with its pin
   for (let i = 0; i < 8; i++) {
     const k = 7 - i, x = LED_X(k);
-    silkText(`D${k + 1}`, x, LED_Y - 22);
-    part(put(mkLed(k, 'emu-led b2-led mv2-led'), x, LED_Y - 6), `led${k}`);
-    port('led', k, x, LED_Y + 4, 'mv2-vport');
+    at('silk', x, LED_Y - 22, { text: `D${k + 1}` });
+    at('led', x, LED_Y - 6, { k, cls: 'emu-led b2-led mv2-led', w: 10, h: 12 });
+    at('port', x, LED_Y + 4, { res: 'led', k, wrap: 'mv2-vport' });
   }
   // the push buttons SW1..SW6 (Switch0..5), their names over them
   for (let i = 0; i < 6; i++) {
     const k = 5 - i, [x, y] = BTN_AT[k];
-    silkText(`SW${k + 1}(${pinsOf(board, 'btn')[k] ?? ''})`, x, y - 26);
-    part(put(mkButton(k, 'emu-btn mv2-btn'), x, y - 9), `btn${k}`);
-    port('btn', k, x, y + 14);
+    at('silk', x, y - 26, { text: `SW${k + 1}(${pinsOf(board, 'btn')[k] ?? ''})` });
+    at('btn', x, y - 9, { k, cls: 'emu-btn mv2-btn', w: 22, h: 18, look: 'grey' });
+    at('port', x, y + 14, { res: 'btn', k });
   }
   // the DIP switch: positions 1..8 = DPSwitch7..0, ON (closed: the input reads 0) up; the ports under it, upright
   for (let i = 0; i < 8; i++) {
     const k = 7 - i, x = DIP_X(i);
-    part(put(mkSwitch(k, 'emu-sw mv2-dip'), x, DIP_Y - 12), `sw${k}`);
-    port('sw', k, x, DIP_Y + 32, 'mv2-vport');
+    at('sw', x, DIP_Y - 12, { k, cls: 'emu-sw mv2-dip', w: 12, h: 24 });
+    at('port', x, DIP_Y + 32, { res: 'sw', k, wrap: 'mv2-vport' });
   }
-  return wrap;
+  return out;
 }
 // its parts' look: the white tact buttons, the DIP switch's toggles, the big digits, the upright power switch (its LED
 // under it); the LEDs are the Basys2's (emulator.js)
