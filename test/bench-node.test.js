@@ -38,6 +38,10 @@ test('refused, as the System\'s checks say it: a setting of another kind, a valu
   assert.deepEqual(setNodeProps(bench(), 'T1', { module: 'x' }), { error: "T1 (term) has no node setting 'module' (none)" });
   assert.deepEqual(setNodeProps(bench(), 'D1', { module: 'x' }), { error: 'D1 (led) is no node of the System: a board, a Terminal or an MQTT broker is' });
   assert.deepEqual(setNodeProps(bench(), 'X9', {}), { error: 'no part X9 in the circuit' });
+  // (an FPGA's pins: its constraints file's, not its part's, #6700; with its constraints file named, said)
+  assert.deepEqual(setNodeProps(bench(), 'F1', { pins: { tx: 'A3' } }), { error: 'F1 (zybo): its pins are in its constraints file: write them there (write_file, Edit Constraints), not on its part' });
+  const named = setNodeProps(bench(), 'F1', { constraints: 'zybo/top.xdc' }).model;
+  assert.deepEqual(setNodeProps(named, 'F1', { pins: { tx: 'A3' }, variant: '20' }), { error: 'F1 (zybo): its pins are in its constraints file, zybo/top.xdc: write them there (write_file, Edit Constraints), not on its part' });
 });
 
 test('an FPGA\'s interfaces set on its part, each checked as Add Interface checks it; a list refused whole', () => {

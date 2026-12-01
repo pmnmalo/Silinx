@@ -95,6 +95,11 @@ test('#6433 a bench-only project\'s node settings set by edit_circuit on its par
   // (refused as the System's check says it, nothing written)
   const no = await call('edit_circuit', { project: 'set_node', path: BENCH_PATH, operations: [{ op: 'set', id: 'M1', firmware: 'fpga/x.hex' }] });
   assert.deepEqual([no.error, no.text], [true, "edit_circuit: operation 0 (set): uno: its firmware 'fpga/x.hex' is not in its folder uno/ (nothing written)"]);
+  // (an FPGA's pins: its constraints file's, not its part's, #6700)
+  const before = fs.readFileSync(path.join(P.projectDir('set_node'), BENCH_PATH), 'utf8');
+  const pins = await call('edit_circuit', { project: 'set_node', path: BENCH_PATH, operations: [{ op: 'set', id: 'F1', pins: { tx: 'A3' } }] });
+  assert.deepEqual([pins.error, pins.text], [true, 'edit_circuit: operation 0 (set): F1 (fpga): its pins are in its constraints file, fpga/uart.ucf: write them there (write_file, Edit Constraints), not on its part (nothing written)']);
+  assert.equal(fs.readFileSync(path.join(P.projectDir('set_node'), BENCH_PATH), 'utf8'), before);
   // (a board placed on its bench: its node the part, no System document written)
   await ok('edit_circuit', { project: 'set_node', path: BENCH_PATH, operations: [{ op: 'add', type: 'terminal', at: [80, 0] }] });
   assert.deepEqual(fs.readdirSync(P.projectDir('set_node')).filter((f) => f.endsWith('.sys.json')), []);

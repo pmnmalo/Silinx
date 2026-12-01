@@ -26,6 +26,8 @@ export function setNodeProps(m, id, fields = {}, { path = BENCH_PATH } = {}) {
   const p = m.parts[i], kind = partNodeKind(p, partDef(p.type));
   if (!kind) return { error: `${p.id} (${p.type}) is no node of the System: a board, a Terminal or an MQTT broker is` };
   const node = String(p.label || p.id), allowed = NODE_FIELDS[kind];
+  // (an FPGA's pins are its constraints file's, #5581: not a setting of its part, as its Properties have none, #6700)
+  if ('pins' in fields && allowed.includes('constraints')) return { error: `${p.id} (${node}): its pins are in its constraints file${p.constraints ? `, ${p.constraints}` : ''}: write them there (write_file, Edit Constraints), not on its part` };
   for (const k of Object.keys(fields)) if (!allowed.includes(k)) return { error: `${p.id} (${node}) has no node setting '${k}' (${allowed.join(', ') || 'none'})` };
   const { interfaces, ...rest } = fields;
   let r = changeNode(benchSystem(m, { path, defOf: partDef }), node, rest);
