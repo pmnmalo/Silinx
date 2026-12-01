@@ -179,7 +179,8 @@ function toCircuit(pj, generated) {
  * ([{ from, to }], the files moved, in order), write ({ path, text }: up to System its bench, or its System document for
  * a board with no bench part; down to a processor board its System rewritten; or null), relink (true: the
  * drawings' HDL paths to follow the moves, `relinked`), down (true: something is lost), lost (what is lost, each said),
- * done (what is done, each said), kept (System → Board: the node kept) } or { error }. `files`: its paths (its file tree);
+ * done (what is done, each said), kept (System → Board: the node kept), board (Circuit → System, #6730: its Board step's
+ * project, its constraints file to be written before the moves) } or { error }. `files`: its paths (its file tree);
  * `texts`: its System document's text; `generated`: the paths its drawings generate; `board`, `device`, `ext`: Circuit →
  * Board's board or device (`ext`: its constraints file's extension); `keep`: the node System → Board keeps.
  */
@@ -189,7 +190,7 @@ export function modeChange(pj, to, { files = [], texts = {}, generated = [], boa
   if (from === to) return { error: `the project '${pj.name}' is a ${m.label} project already` };
   if (!modeOn(to)) return { error: SYSTEMS_OFF };
   if (keep && from !== 'system') return { error: 'keep: the node a System keeps going down; this project has no System' };
-  if ((board || device) && !(from === 'circuit' && to === 'board')) return { error: 'a board or a device is given going from Circuit to Board only' };
+  if ((board || device) && !(from === 'circuit' && to !== 'circuit')) return { error: 'a board or a device is given going up from Circuit only' };
   const base = { moves: [], write: null, relink: false, down: goesDown(from, to), lost: [], done: [], kept: null };
   // (a processor board's project, #5756: a System of its one node already; up, its board's name dropped; down to Circuit,
   // refused: a firmware is no drawing; Circuit to a processor board refused: its drawings are an FPGA's)
@@ -198,8 +199,20 @@ export function modeChange(pj, to, { files = [], texts = {}, generated = [], boa
   if (proc && to === 'circuit') return { error: `the project '${pj.name}' is a processor board's (${mcuBoard(proc).name}): its firmware is no drawing, so it cannot be a Circuit project` };
   if (mcuBoard(board)) return { error: `${board} is a processor board: a Circuit project's drawings go to an FPGA board (a processor board's project: New Project ▸ Board)` };
   if (to === 'system') {
-    // (a Circuit project's drawings: no part of a bench, whose nodes are boards, #6714; Board: its board the FPGA node)
-    if (from === 'circuit') return { error: `the project '${pj.name}' is a Circuit project: a System's bench holds boards, not drawings; go up to Board first (its drawings then its FPGA board's), then to System` };
+    // (a System document already in the project, not its own: read before the bench made, its migration would replace
+    // it; refused, said, #6730)
+    const stray = files.find(isSystemFile);
+    if (stray) return { error: `the project '${pj.name}' holds a System document, ${stray}: a System project's System is its bench, made going up; remove ${stray} from the project's folder first` };
+    // (a Circuit project's drawings go to an FPGA board, then the board onto the bench, #6730, Pedro's "(a) Board e
+    // System": Board then System in one step, its board asked for as Circuit → Board's; `board` the plan's Board step,
+    // its constraints file written before the moves into the node's folder)
+    if (from === 'circuit') {
+      if (!board) return { error: `the project '${pj.name}' is a Circuit project: going up to System, its drawings go to an FPGA board first, the System's first node: give its board` };
+      const b = modeChange(pj, 'board', { files, generated, board, device, ext });
+      if (b.error) return b;
+      const r = toSystem(b.project, [...files, b.project.top ? b.project.constraints : null].filter(Boolean));   // (written from its top's ports)
+      return { ...base, ...r, done: [...b.done, ...r.done], relink: r.moves.length > 0, board: b.project };
+    }
     const r = toSystem(pj, files);
     return { ...base, ...r, relink: r.moves.length > 0 };
   }

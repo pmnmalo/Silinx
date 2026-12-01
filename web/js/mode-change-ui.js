@@ -49,7 +49,7 @@ async function apply(name, plan) {
 const nodesOf = ctx => { const [path, sys] = Object.entries(ctx.texts)[0] ?? []; return sys ? (readSystem(sys, { path }).system?.nodes ?? []).filter(n => ['fpga', 'design', 'mcu'].includes(n.kind)) : []; };
 
 /** A mode change's plan (core/mode-change.js) from the choices: the project `pj`, the mode `to`, its context, the board
- *  chosen (Circuit → Board) and the node kept (System down). */
+ *  chosen (Circuit → Board or System, #6730) and the node kept (System down). */
 async function planOf(pj, to, ctx, db, boardId, keep) {
   const { constraintsExtOf } = await import('/packages/silinx-fpga/src/parts.js');
   const b = boardId ? db?.boards.find(x => x.id === boardId) : null;
@@ -69,6 +69,12 @@ function showPlan(note, r) {
 
 /** The plan `r` from `from` to `to` done on the project `pj`, then its lines in the console (a loss a WARNING). */
 async function done(pj, from, to, r) {
+  // (Circuit → System, #6730: its Board step first, its constraints written from the board's pins, then its System's)
+  if (r.board) {
+    await apply(pj.name, { moves: [], relink: false, write: null, project: r.board });
+    const b = app.projectBoard();
+    if (b && r.board.top) await app.regenerateUcf(b);
+  }
   await apply(pj.name, r);
   // (Circuit → Board with a board: its constraints from the board's pins, as Design Properties writes them)
   const board = from === 'circuit' && r.project.board ? app.projectBoard() : null;
@@ -95,7 +101,7 @@ export async function changeModeDialog() {
   const show = async () => {
     const n = ++asked;
     note.dataset.busy = '1';
-    boardRow.style.display = from === 'circuit' && to === 'board' ? '' : 'none';
+    boardRow.style.display = from === 'circuit' && to !== 'circuit' ? '' : 'none';   // (to System too, #6730)
     keepRow.style.display = from === 'system' && to !== 'system' && nodes.length > 1 ? '' : 'none';
     const plan = to === from ? null : await planOf(pj, to, ctx, db, boardSel.value, nodes.length ? keepSel.value : null);
     if (n !== asked) return;
@@ -150,7 +156,7 @@ export async function modeField(pj, boardSel, updated = () => {}) {
     note.dataset.busy = '1';
     about.textContent = modeById(to).about;
     for (const x of [keepLabel, keepSel]) x.style.display = from === 'system' && to !== 'system' && nodes.length > 1 ? '' : 'none';
-    r = to === from ? null : await planOf(pj, to, ctx, db, from === 'circuit' && to === 'board' ? boardSel.value : null, nodes.length ? keepSel.value : null);
+    r = to === from ? null : await planOf(pj, to, ctx, db, from === 'circuit' && to !== 'circuit' ? boardSel.value : null, nodes.length ? keepSel.value : null);
     showPlan(note, r);
     updated();
     delete note.dataset.busy;

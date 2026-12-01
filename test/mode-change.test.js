@@ -1,7 +1,7 @@
 // A project's mode changed (#5755, roadmap #5753: core/mode-change.js), on the examples: Circuit → Board (a board, nothing
 // lost), Board → System (its board the first node, its files moved into the node's folder, its bench made with its board's
 // part on it and no System document, #6714, but for a board with no bench part; its drawings' HDL paths followed),
-// Circuit → System refused (Board first, #6714), System → Board (one FPGA node kept, the others, the links and the System document
+// Circuit → System Board then System in one step, its board given (#6730), System → Board (one FPGA node kept, the others, the links and the System document
 // said lost), Board → Circuit (the board, the constraints file, its own HDL said lost), System → Circuit; each refusal's
 // exact message; and the round trip Board → System → Board giving back the same board, top module and constraints.
 import { test, after } from 'node:test';
@@ -82,8 +82,8 @@ test('#6714 Board → System, a board with no bench part (an Arty S7): its Syste
   assert.equal(r.write.path, 'blinky-fpga.sys.json');
   assert.deepEqual(readSystem(r.write.text).system.nodes.map(n => [n.id, n.kind, n.board, n.module]), [['fpga', 'fpga', 'arty-s7', 'top']]);
   assert.equal(r.done.at(-1), 'its System document blinky-fpga.sys.json written, no bench: its board arty-s7 has no bench part yet');
-  // (a System document of its name there already: another name, nothing overwritten)
-  assert.equal(modeChange({ ...pj, board: 'arty-s7' }, 'system', { files: [...files, 'blinky-fpga.sys.json'] }).write.path, 'blinky-fpga_2.sys.json');
+  // (a System document there already: refused, said, #6730)
+  assert.equal(modeChange({ ...pj, board: 'arty-s7' }, 'system', { files: [...files, 'blinky-fpga.sys.json'] }).error, 'the project \'blinky-fpga\' holds a System document, blinky-fpga.sys.json: a System project\'s System is its bench, made going up; remove blinky-fpga.sys.json from the project\'s folder first');
   // (no board yet)
   assert.equal(modeChange({ ...pj, board: null }, 'system', { files }).done.at(-1), 'its System document blinky-fpga.sys.json written, no bench: it has no board yet');
 });
@@ -102,12 +102,26 @@ test('#5755 the moves: the root\'s entries but silinx.json, build, labs, hidden 
   assert.equal(relinked('src/bad.fsm.json', '{', [{ from: 'src', to: 'fpga/src' }]), null);
 });
 
-test('#6714 Circuit → System: refused (a bench holds boards, not drawings): Board first, then System', () => {
+test('#6730 Circuit → System: Board then System in one step, its board asked for (Pedro\'s "(a) Board e System"); none given, refused', () => {
   const files = ['silinx.json', 'src/adder.sch.json', 'src/adder.vhd'];
-  assert.deepEqual(modeChange(CIRCUIT, 'system', { files }), { error: 'the project \'c\' is a Circuit project: a System\'s bench holds boards, not drawings; go up to Board first (its drawings then its FPGA board\'s), then to System' });
-  const board = modeChange(CIRCUIT, 'board', { board: 'nexys2', device: { family: 'spartan3e', part: 'xc3s500e', package: 'fg320', speed: '-4' } }).project;
-  const r = modeChange(board, 'system', { files });
-  assert.deepEqual([r.error, r.write.path, r.moves, JSON.parse(r.write.text).parts.map(p => [p.type, p.label, p.module])], [undefined, BENCH, [{ from: 'src', to: 'fpga/src' }], [['fpga-nexys2', 'fpga', 'adder']]]);
+  const NEXYS2 = { family: 'spartan3e', part: 'xc3s500e', package: 'fg320', speed: '-4' };
+  assert.deepEqual(modeChange(CIRCUIT, 'system', { files }), { error: 'the project \'c\' is a Circuit project: going up to System, its drawings go to an FPGA board first, the System\'s first node: give its board' });
+  const r = modeChange(CIRCUIT, 'system', { files, board: 'nexys2', device: NEXYS2 });
+  // (its Board step: the project its board's, its constraints file to be written before the moves; then its System's)
+  assert.deepEqual([r.error, r.board.board, r.board.constraints, r.down, r.relink], [undefined, 'nexys2', 'constraints/top.ucf', false, true]);
+  assert.deepEqual([r.write.path, r.moves, JSON.parse(r.write.text).parts.map(p => [p.type, p.label, p.module, p.constraints])], [BENCH, [{ from: 'constraints', to: 'fpga/constraints' }, { from: 'src', to: 'fpga/src' }], [['fpga-nexys2', 'fpga', 'adder', 'fpga/constraints/top.ucf']]]);
+  assert.deepEqual([modeOf(r.project), r.project.board, r.project.top], ['system', null, '']);
+  assert.equal(modeChangeText('c', 'system', r), ['c: System now (nothing lost).', '  its board nexys2', '  its constraints file constraints/top.ucf, to be written',
+    ...r.done.slice(2).map(d => `  ${d}`)].join('\n'));
+  assert.deepEqual(r.done.slice(2), ['its board the System\'s first node, fpga (nexys2)', 'its files moved into the node\'s folder, fpga/ (constraints, src)', 'its bench bench/bench.circ.json made, its board on it as the node fpga']);
+  // (the same as Board, then System)
+  const board = modeChange(CIRCUIT, 'board', { board: 'nexys2', device: NEXYS2 }).project;
+  const two = modeChange(board, 'system', { files: [...files, board.constraints] });
+  assert.deepEqual([two.write.text, two.moves, two.project], [r.write.text, r.moves, r.project]);
+  // (a System document already in the project, not its own: refused, said)
+  assert.equal(modeChange(board, 'system', { files: [...files, 'old.sys.json'] }).error, 'the project \'c\' holds a System document, old.sys.json: a System project\'s System is its bench, made going up; remove old.sys.json from the project\'s folder first');
+  // (a board given going down or to Circuit: refused)
+  assert.equal(modeChange(board, 'circuit', { files, board: 'nexys2' }).error, 'a board or a device is given going up from Circuit only');
 });
 
 test('#5755 #6590 System → Board: refused while its bench holds two boards and a cable; its FPGA alone on it, kept, its bench said lost', () => {
@@ -161,11 +175,11 @@ test('#5755 #6590 System → Circuit: refused while it holds a board (a Circuit 
   assert.deepEqual(modeChange(pj, 'circuit', { files, texts: alone(texts, 'fpga') }), { error: "the project 'uart-avr' cannot go down to Circuit: it holds 1 board (fpga), which a Circuit project has not; take it off its bench first (nothing is changed)" });
 });
 
-test('#5755 refused: the same mode, no such mode, a board not going to Board, a node kept with no System, Systems off', () => {
+test('#5755 refused: the same mode, no such mode, a board not going up from Circuit, a node kept with no System, Systems off', () => {
   const { pj, files } = example('blinky-fpga');
   assert.deepEqual(modeChange(pj, 'board', { files }), { error: 'the project \'blinky-fpga\' is a Board project already' });
   assert.deepEqual(modeChange(pj, 'fpga', { files }), { error: 'no mode \'fpga\' (the modes: circuit, board, system)' });
-  assert.deepEqual(modeChange(pj, 'system', { files, board: 'nexys2' }), { error: 'a board or a device is given going from Circuit to Board only' });
+  assert.deepEqual(modeChange(pj, 'system', { files, board: 'nexys2' }), { error: 'a board or a device is given going up from Circuit only' });
   assert.deepEqual(modeChange(pj, 'circuit', { files, keep: 'fpga' }), { error: 'keep: the node a System keeps going down; this project has no System' });
   setBuildChannel('release');
   try { assert.deepEqual(modeChange(pj, 'system', { files }), { error: SYSTEMS_OFF }); } finally { setBuildChannel('dev'); }
