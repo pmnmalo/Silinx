@@ -1,8 +1,10 @@
 // The Tasks interface's Emulate task (#801, #782): the board gets the screen.
 // - The board fits the window (#1021, #1999): its picture, drawn at a fixed size by web/js/emulator.js, is zoomed (CSS
 //   zoom, which keeps the pointer's aim) to the room left of the emulator's side panel, at most MAX_ZOOM; on a small
-//   window (a tablet) it is made smaller, down to MIN_ZOOM; measured again when the window, the task's panels, the
-//   emulator's side panel (folded, #2666) or the board change (fitBoard).
+//   window it is made smaller, down to MIN_ZOOM (#6816: the whole board in its frame, rather than 0.7 and cut at the
+//   bottom); measured again when the window, the task's panels, the console, the emulator's side panel (folded, #2666)
+//   or the board change (fitBoard). A zoom of the user's own (the emulator's Zoom In / Zoom Out, #6816: its root's
+//   data-zoom) is kept until Zoom to Fit; the status line says the zoom (.emu-zoom-stat).
 // - The emulator's side panel (Watch, the timing generics, the hints) is shown at first (#1020): at the right of the
 //   board (#2666), over it on a narrow window, behind the bar's ☰ Properties (#2713); the VGA monitor wraps below the board when the width runs short, and the
 //   board's area scrolls (web/css/tasks.css); the Design pane is not shown in Emulate.
@@ -18,10 +20,22 @@
 
 import { isPhone } from './narrow.js';
 
-export const MAX_ZOOM = 1.5, MIN_ZOOM = 0.7;   // (smaller on a tablet, but not below 0.7: its labels kept legible, #1999)
+// (the whole board in its frame, however small, #6816: below 0.3 its parts no longer read, and the area scrolls; 0.7
+// before, for a tablet's labels, #1999, cut a tall board in a short frame)
+export const MAX_ZOOM = 1.5, MIN_ZOOM = 0.3;
 // (on a phone, #5121: the board fitted to the width, whatever its size, its switches and buttons under it for a finger,
 // web/js/emulator-touch.js; the pane scrolls down)
 export const PHONE_MIN_ZOOM = 0.3;
+// (a zoom of the user's own, #6816: Zoom In and Zoom Out by these steps, within these bounds)
+export const USER_ZOOM = { min: 0.3, max: 3, step: 1.25 };
+
+/** The user's zoom after Zoom In (dir 1) or Zoom Out (-1) from `z`: a step, to the hundredth, within USER_ZOOM. */
+export function zoomStep(z, dir) {
+  const next = Math.round(100 * (dir > 0 ? z * USER_ZOOM.step : z / USER_ZOOM.step)) / 100;
+  return Math.min(USER_ZOOM.max, Math.max(USER_ZOOM.min, next));
+}
+/** The status line's zoom: "Zoom 70 % (fit)", "Zoom 125 %". */
+export const zoomText = (z, fit) => `Zoom ${Math.round(z * 100)} %${fit ? ' (fit)' : ''}`;
 const GAP = 12;   // (.emu-main's padding and gap, web/js/emulator.js)
 const BAR = 16;   // (a scrollbar's room: the area scrolling down once zoomed, #1399)
 
@@ -41,13 +55,17 @@ function fitBoard(on) {
     const wrap = emu.querySelector('.emu-board-wrap');
     if (!wrap) continue;
     wrap.style.zoom = '';
-    if (!on || !shown(emu)) continue;
+    const own = Number(emu.dataset.zoom) || 0, stat = emu.querySelector('.emu-zoom-stat');
+    if (own) { wrap.style.zoom = String(own); if (stat) stat.textContent = zoomText(own, false); continue; }
+    if (!on || !shown(emu)) { if (stat) stat.textContent = zoomText(1, false); continue; }
     const main = emu.querySelector('.emu-main'), bar = emu.querySelector('.emu-bar'), line = emu.querySelector(':scope > .doc-status');
     // (the board's area, the side panel at its right or over it, #2666, #2713: the VGA monitor wraps below the board)
     const h = emu.clientHeight - (bar?.offsetHeight || 0) - (line?.offsetHeight || 0) - 2 * GAP, board = { w: wrap.offsetWidth, h: wrap.offsetHeight };
     // (a phone: to the width alone, the pane scrolling down to the switches and buttons under the board)
     const phone = isPhone();
-    wrap.style.zoom = String(boardZoom({ w: main.clientWidth - 2 * GAP - BAR, h: phone ? Infinity : h }, board, phone ? PHONE_MIN_ZOOM : MIN_ZOOM));
+    const z = boardZoom({ w: main.clientWidth - 2 * GAP - BAR, h: phone ? Infinity : h }, board, phone ? PHONE_MIN_ZOOM : MIN_ZOOM);
+    wrap.style.zoom = String(z);
+    if (stat) stat.textContent = zoomText(z, true);
   }
 }
 
@@ -58,6 +76,8 @@ export function initEmulate(on) {
   const later = () => { if (soon) return; soon = true; requestAnimationFrame(() => { soon = false; fitBoard(on()); }); };
   new ResizeObserver(later).observe(ws);
   addEventListener('resize', later);   // (also an emulator's side panel folded or expanded: side-fold.js)
+  // (an emulator's zoom changed, #6816: its Zoom In, Zoom Out, Zoom to Fit)
+  ws.addEventListener('emu-zoom', later);
   // (an emulator builds its board after its document opens, once its design is compiled: a board appearing is watched,
   // in both interfaces since #5118, by one observer and no timer, so that no closed document is kept: #879)
   const isBoard = n => n.nodeType === 1 && (n.matches('.emu-board-wrap') || !!n.querySelector('.emu-board-wrap'));

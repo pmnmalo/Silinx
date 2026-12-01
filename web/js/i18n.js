@@ -60,6 +60,7 @@ const PT_PATTERNS = [
   [/^Not saved: (.+)\.$/s, 'Não guardado: $1.'],
   [/^The skin was not removed: this browser did not keep the change \((.+)\)\.$/s, 'O aspeto não foi removido: este navegador não guardou a alteração ($1).'],
   [/^CH(\d): pick a signal…$/, 'CH$1: escolha um sinal…'],   // (the emulator's oscilloscope, #5383, #6812)
+  [/^Zoom (\d+) %( \(fit\))?$/, (m, z, f) => `Zoom ${z} %${f ? ' (ajustado)' : ''}`],   // (the Board Emulator's status line, #6816)
   [/^(\d+) states?(?: · (\d+) every-cycle blocks?)?$/, (m, n, b) => `${n} estado${n === '1' ? '' : 's'}${b ? ` · ${b} bloco${b === '1' ? '' : 's'} de cada ciclo` : ''}`],   // (the ASM editor's toolbar, #2730)
   // the serial terminal's rates (#2536)
   [/^(\d+) baud$/, '$1 baud'],
@@ -223,6 +224,8 @@ Object.assign(PT, {
   'VSYNC active high: 640×480 at 60 Hz has it active low': 'VSYNC ativo a 1: em 640×480 a 60 Hz é ativo a 0',
   'No VSYNC: the monitor finds no frames': 'Sem VSYNC: o monitor não encontra imagens',
   'Max speed': 'Velocidade máxima', '▶ Run': '▶ Executar', '⏸ Pause': '⏸ Pausa', '⏭ Step': '⏭ Passo', '⟲ Power cycle': '⟲ Desligar/ligar',
+  // (the board's zoom, #6816)
+  'Zoom to Fit: the whole board in the window': 'Ajustar: a placa inteira na janela',
   'Advance one clock cycle': 'Avançar um ciclo de relógio', 'Power-cycle the board: restart the design from time 0': 'Desligar e ligar a placa: reiniciar o projeto a partir do instante 0',
   'Emulated clock rate': 'Frequência do relógio emulado', 'Model:': 'Modelo:', 'Clock:': 'Relógio:', 'Timing:': 'Temporização:',
   'When hidden': 'Quando oculto', 'Engine': 'Motor', 'Show': 'Mostrar',   // (the emulator's ⋮ menu's section titles, #2846)

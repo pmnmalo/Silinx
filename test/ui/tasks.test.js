@@ -599,9 +599,9 @@ uiTest('#1021 #1999 #2666 #2713 Tasks ▸ Emulate: the board fits the window; th
   let L = await at(1680, 1050);
   assert.ok(L.zoom >= 1, JSON.stringify(L));
   assert.deepEqual({ ...L, zoom: undefined }, { zoom: undefined, proper: true, watch: 'beside', vga: 'below', scrollsDown: true, scrollsAcross: false });
-  // (smaller than its proper size, down to 0.7, and the bar above the board, #1999; the Watch behind ☰ Properties
+  // (smaller than its proper size, down to 0.3 (#6816; 0.7 before, #1999), and the bar above the board; the Watch behind ☰ Properties
   // (#2713), or beside it when the board, fitting the height, leaves it the room: the Basys2 in its proportions, #2479)
-  const fits = (L, what, watch = ['folded']) => assert.ok(L.zoom >= 0.7 && L.zoom < 1 && !L.proper && watch.includes(L.watch) && L.vga === 'below' && !L.scrollsAcross, `${what}: ${JSON.stringify(L)}`);
+  const fits = (L, what, watch = ['folded']) => assert.ok(L.zoom >= 0.3 && L.zoom < 1 && !L.proper && watch.includes(L.watch) && L.vga === 'below' && !L.scrollsAcross, `${what}: ${JSON.stringify(L)}`);
   const barAbove = () => page.eval(() => { const e = document.querySelector('.doc:not([hidden]) .emu'); return e.querySelector('.emu-bar').getBoundingClientRect().bottom <= e.querySelector('.emu-board-wrap').getBoundingClientRect().top; });
   L = await at(1280, 800);
   fits(L, 'a smaller laptop', ['folded', 'beside']);
@@ -623,7 +623,7 @@ uiTest('#1021 #1999 #2666 #2713 Tasks ▸ Emulate: the board fits the window; th
   await page.eval(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
   L = await emuLayout(page);
   // (the board fitting the height: a little smaller than its proper size, #1999)
-  assert.ok(L.zoom >= 0.7 && L.watch === 'beside' && L.vga === 'below' && !L.scrollsAcross, JSON.stringify(L));
+  assert.ok(L.zoom >= 0.3 && L.watch === 'beside' && L.vga === 'below' && !L.scrollsAcross, JSON.stringify(L));
   await noWarnings(page);
 }, { build: DEV });
 

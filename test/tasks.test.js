@@ -155,18 +155,23 @@ test('#917 simChoices: the test benches, then the design\'s modules with the top
   assert.deepEqual(SIM.simChoices(null, []), { benches: [], design: [] });
 });
 
-test('#801 #1021 #1999 boardZoom: as large as fits the room, at most 1.5, at least 0.7 (a tablet: smaller); nothing to measure: 1', () => {
+test('#801 #1021 #1999 #6816 boardZoom: as large as fits the room, at most 1.5, at least 0.3 (the whole board in a short frame); nothing to measure: 1', () => {
   const board = { w: 700, h: 520 };
   assert.equal(EMU.boardZoom({ w: 1400, h: 1040 }, board), 1.5);                       // (a lab desktop: larger, not huge)
   assert.equal(EMU.boardZoom({ w: 1000, h: 520 }, board), 1);
   assert.equal(EMU.boardZoom({ w: 1000, h: 650 }, board), 1.25);                       // (the height decides)
   assert.equal(EMU.boardZoom({ w: 900, h: 1000 }, board), 1.28);                       // (the width: to the hundredth below, 1.2857…)
-  // (a room too small: smaller, down to 0.7, then the task's area scrolls; #801 made it 0.75, 0.5, 0.3, #1021 never below 1)
+  // (a room too small: smaller, down to 0.3, then the task's area scrolls; #801 made it 0.75, 0.5, 0.3, #1021 never
+  // below 1, #1999 0.7, which cut a tall board in a short frame, #6816)
   assert.equal(EMU.boardZoom({ w: 1300, h: 390 }, board), 0.75);
   assert.equal(EMU.boardZoom({ w: 630, h: 1000 }, board), 0.9);
-  assert.equal(EMU.boardZoom({ w: 350, h: 1000 }, board), 0.7);
-  assert.equal(EMU.boardZoom({ w: 70, h: 52 }, board), 0.7);
-  assert.equal(EMU.MIN_ZOOM, 0.7);
+  assert.equal(EMU.boardZoom({ w: 350, h: 1000 }, board), 0.5);
+  assert.equal(EMU.boardZoom({ w: 1000, h: 260 }, board), 0.5);                        // (a short frame: the height decides)
+  assert.equal(EMU.boardZoom({ w: 70, h: 52 }, board), 0.3);
+  assert.equal(EMU.MIN_ZOOM, 0.3);
+  // (a zoom of the user's own, #6816: by steps of 1.25, to the hundredth, from 0.3 to 3; the status line's text)
+  assert.deepEqual([EMU.zoomStep(1, 1), EMU.zoomStep(1, -1), EMU.zoomStep(0.7, 1), EMU.zoomStep(2.8, 1), EMU.zoomStep(0.35, -1)], [1.25, 0.8, 0.88, 3, 0.3]);
+  assert.deepEqual([EMU.zoomText(0.7, true), EMU.zoomText(1.25, false)], ['Zoom 70 % (fit)', 'Zoom 125 %']);
   // (a phone, #5121: to the width alone, the room's height unbounded, down to 0.3: a Basys2's 840 px in a 375 px screen)
   assert.equal(EMU.PHONE_MIN_ZOOM, 0.3);
   assert.equal(EMU.boardZoom({ w: 335, h: Infinity }, { w: 840, h: 556 }, EMU.PHONE_MIN_ZOOM), 0.39);

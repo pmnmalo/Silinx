@@ -31,6 +31,10 @@ menu hides it (*Modules on the headers*).
 ## What it shows
 
 - The LEDs, the multiplexed 7-segment display (its persistence of vision), the switches and buttons.
+- The board **fitted to its frame**, as large as fits and as small as needed (down to 30 %), fitted again when the
+  window, the console or the side panel changes; the toolbar's **Zoom In** and **Zoom Out** set a zoom of your own, kept
+  until **Zoom to Fit**; the status line says the zoom ("Zoom 61 % (fit)"). The Properties panel scrolls to its last
+  box.
 - A **VGA monitor**: the 640×480 picture the design scans out, its sync timing measured and what is wrong with it
   said.
 - A **watch list** of internal signals, and the clock rate, real time or slower. Each signal is named from the top,

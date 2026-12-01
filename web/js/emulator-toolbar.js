@@ -7,6 +7,8 @@ import { SPEEDS } from './emulator.js';
 import { menuChoice, toolbarMenu } from './toolbar-menu.js';
 import { panelToggle, PROPS_KEY } from './narrow.js';
 import { statusLine } from './status-line.js';
+import { ICON } from './editor-icons.js';
+import { zoomStep } from './tasks-emu.js';
 
 /** { main, menu, resetBtn, root, runBtn, stat, stepBtn } (menu: the toolbar menu's element, its items appended) of mountEmulator (compiled(), engineNote(), running(), speed(), whenHidden(): its current values). */
 export function mountEmuToolbar(ctx) {
@@ -25,7 +27,14 @@ export function mountEmuToolbar(ctx) {
     ...SPEEDS.map(([v, l]) => h('option', { value: v, selected: v === speed() }, l)));
   // (its time and speed: in its status line, #2763; t = … ns · … cycles · … kHz, written by the emulator)
   const line = statusLine(), stat = h('span', { class: 'stat ds-f' });
-  line.el.append(stat);
+  line.el.append(h('span', { class: 'ds-f emu-zoom-stat' }), stat);
+  // the board's zoom (#6816): fitted to the window (web/js/tasks-emu.js), or the user's own (Zoom In, Zoom Out) until
+  // Zoom to Fit; the status line says it
+  const zoomed = () => root.dispatchEvent(new Event('emu-zoom', { bubbles: true }));
+  const zoomBy = (dir) => { const z = Number(root.dataset.zoom) || Number(root.querySelector('.emu-board-wrap')?.style.zoom) || 1; root.dataset.zoom = String(zoomStep(z, dir)); zoomed(); };
+  const zoomBtn = (act, title, onclick) => h('button', { type: 'button', class: `btn emu-zoom emu-${act}`, title, html: ICON[act], onclick });
+  const zoomTools = [zoomBtn('zin', 'Zoom In', () => zoomBy(1)), zoomBtn('zout', 'Zoom Out', () => zoomBy(-1)),
+    zoomBtn('fit', 'Zoom to Fit: the whole board in the window', () => { delete root.dataset.zoom; zoomed(); })];
   // what it does while not seen (#719)
   const hidden = menuChoice('When hidden', [{ value: 'pause', label: 'Pause' }, { value: 'run', label: 'Keep running' }], {
     value: whenHidden(), title: 'What the emulator and every Try it do while not seen (another browser tab, a minimised window, another document tab): pause, and go on where they were when shown again, or keep running',
@@ -56,7 +65,7 @@ export function mountEmuToolbar(ctx) {
   // (its items: menu items, never form fields, as every toolbar menu's, #2846; the modules shown appended, emulator-modules.js)
   const more = toolbarMenu([...engineChoice, ...hidden], { title: 'Engine, when hidden, modules shown', btnClass: 'btn' });
   root.append(h('div', { class: 'emu-bar' }, modelSel ? 'Model:' : null, modelSel, modelSel ? h('span', { class: 'sep' }) : null,
-    runBtn, stepBtn, resetBtn, h('span', { class: 'sep' }), 'Clock:', speedSel,
+    runBtn, stepBtn, resetBtn, h('span', { class: 'sep' }), ...zoomTools, h('span', { class: 'sep' }), 'Clock:', speedSel,
     timingSel ? h('span', { class: 'sep' }) : null, timingSel ? 'Timing:' : null, timingSel,
     // (the side panel over the board when the emulator is narrow, shown by its button as the diagram editors', #2713)
     panelToggle(root, h('button', { class: 'btn emu-props-btn', title: 'Show / hide the properties panel' }, '☰ Properties'), { key: PROPS_KEY, narrowOnly: false }),
