@@ -178,13 +178,13 @@ const EXPECTED = {
   'traffic-fpga': { chains: 2, registers: 2, cells: [313, 157] },
   'blinky-fpga': { chains: 3, registers: 3, cells: [473, 325] },
   'pong-fpga': { chains: 7, registers: 7, cells: [1218, 669] },
-  'stopwatch-fpga': { chains: 9, registers: 9, cells: [945, 382] },   // (#5654: its to_decimal a register of its value per multiplier)
+  'stopwatch-fpga': { chains: 9, registers: 9, cells: [924, 365] },   // (#5654: its to_decimal a register of its value per multiplier; #5698: its comparisons as logic, 945, 382 before)
   'clock-fpga': { chains: 6, registers: 6, cells: [918, 496] },
   'vga-fpga': { chains: 2, registers: 2, cells: [458, 386] },
   'isqrt-fpga': { chains: 1, registers: 1, cells: [353, 300] },
   'uart-fpga': { chains: 3, registers: 3, cells: [588, 445] },
   'micro80-fpga': { chains: 2, registers: 2, cells: [764, 630] },
-  'lock-fpga': { chains: 4, registers: 4, cells: [679, 395] },   // (#5654: typed.cpp's 12-bit register; #5841: penalty's table constants, typed's arguments not latched: 735, 451 before)
+  'lock-fpga': { chains: 4, registers: 4, cells: [681, 397] },   // (#5654: typed.cpp's 12-bit register; #5841: penalty's table constants, typed's arguments not latched: 735, 451 before; #5698: its comparisons as logic, 679, 395 before)
 };
 // (#659, #670: the equalities with a constant; the tables (their inputs at most, their words, their outputs), the
 // cells before and after; the registers wordLevel made again of the flip-flops the tables feed)
@@ -194,13 +194,13 @@ const TABLES = {
   'traffic-fpga': [4, { tables: 12, inputs: 12, words: 13144, outputs: 43, cells: [145, 54] }, 5],
   'blinky-fpga': [3, { tables: 24, inputs: 12, words: 11752, outputs: 62, cells: [321, 128] }, 10],
   'pong-fpga': [9, { tables: 84, inputs: 11, words: 43844, outputs: 164, cells: [634, 314] }, 9],
-  'stopwatch-fpga': [8, { tables: 42, inputs: 12, words: 28960, outputs: 70, cells: [355, 244] }, 4],   // (#5654: its to_decimal's registers)
+  'stopwatch-fpga': [7, { tables: 42, inputs: 12, words: 23504, outputs: 72, cells: [333, 234] }, 4],   // (#5654: its to_decimal's registers; #5698: its comparisons as logic, 8 equalities, 28960 words, 70 outputs, 355 / 244 cells before)
   'clock-fpga': [7, { tables: 31, inputs: 12, words: 20256, outputs: 94, cells: [464, 152] }, 4],
   'vga-fpga': [2, { tables: 20, inputs: 12, words: 38368, outputs: 54, cells: [385, 107] }, 2],
   'isqrt-fpga': [1, { tables: 35, inputs: 12, words: 22512, outputs: 78, cells: [296, 131] }, 5],
   'uart-fpga': [5, { tables: 50, inputs: 11, words: 23536, outputs: 97, cells: [433, 219] }, 6],
   'micro80-fpga': [2, { tables: 119, inputs: 10, words: 50088, outputs: 199, cells: [619, 440] }, 5],
-  'lock-fpga': [4, { tables: 64, inputs: 12, words: 21192, outputs: 97, cells: [371, 194] }, 5],   // (#5654: typed.cpp's 12-bit register; #5841: 5, 76 tables, 426 / 231 cells, 9 before)
+  'lock-fpga': [4, { tables: 65, inputs: 12, words: 18168, outputs: 97, cells: [373, 191] }, 5],   // (#5654: typed.cpp's 12-bit register; #5841: 5, 76 tables, 426 / 231 cells, 9 before; #5698: its comparisons as logic, 64 tables, 21192 words, 371 / 194 cells before)
 };
 // (#670: the part of its operations a step evaluates at most, as the profile estimates it: clock's and vga's models,
 // their display's and their pixel clock's logic changing at every other step, unguarded; blinky's display refresh
