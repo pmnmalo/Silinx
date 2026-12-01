@@ -36,7 +36,7 @@ uiTest('#5402 a System as the project\'s top: the Files view\'s Set as Top Modul
   await page.waitFor(() => [...document.querySelectorAll('#left .tree .badge, #left .tree [class*=badge]')].some((b) => b.textContent === 'System'), [], { what: 'the System row' });
   // Set as Top Module on its module, in no node's folder (#5583): refused, the System still its top
   await page.eval(() => window.SilinxApp.setTop('blink', false));
-  await page.waitConsole(/^ERROR: Set as Top Module: 'blink' is in no node's folder of the System lab: a System project's top is its System, and an FPGA node's top module is a module of its folder$/m);
+  await page.waitConsole(/^ERROR: Set as Top Module: 'blink' is in no board's folder of the bench: a System project's top is its bench, and an FPGA board's top module is a module of its folder$/m);
   assert.deepEqual(await project(page), ['system', null, '']);
   // Design Properties, in Portuguese too: no Top-Level Source Type field (#5786)
   for (const [lang, menu, item, title, cancel] of [['en', 'Project', 'Design Properties…', 'Design Properties', 'Cancel'], ['pt', 'Projeto', 'Propriedades do Projeto…', 'Propriedades do Projeto', 'Cancelar']]) {
@@ -48,7 +48,7 @@ uiTest('#5402 a System as the project\'s top: the Files view\'s Set as Top Modul
     await page.waitNoDialog();
   }
   await page.eval(async () => { (await import('/js/i18n.js')).setLanguage('en'); });
-  assert.deepEqual(await warnings(page), ['ERROR: Set as Top Module: \'blink\' is in no node\'s folder of the System lab: a System project\'s top is its System, and an FPGA node\'s top module is a module of its folder']);
+  assert.deepEqual(await warnings(page), ['ERROR: Set as Top Module: \'blink\' is in no board\'s folder of the bench: a System project\'s top is its bench, and an FPGA board\'s top module is a module of its folder']);
   assert.deepEqual(page.console.filter((c) => c.type === 'error' || c.type === 'warning' || c.type === 'warn').map((c) => c.text), []);
 }, { timeout: 180000 });
 

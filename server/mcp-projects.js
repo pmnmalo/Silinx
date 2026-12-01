@@ -181,7 +181,7 @@ export const PROJECT_TOOLS = [
         if (board || variant || language !== undefined) throw toolError('a System project (profile system or embedded) has no board nor top document: its bench\'s boards are its nodes (edit_circuit add)');
         try { await P.createProject({ name, kind: given, madeBy: 'mcp' }); } catch (e) { throw toolError(e.message); }
         // (its bench alone, its System's, #6477)
-        return { text: `Empty System project '${name}' made: its System its bench ${BENCH_PATH} (#6477). Place its boards on the bench (edit_circuit add: each a node of the System), join them with cables (edit_circuit cable), write their modules and firmware (write_file), then set each board's (edit_circuit set: module, firmware, interfaces).${UNTRUSTED}`, data: { project: name, kind: SYSTEM_KIND, mode: 'system', profile: given, board: null, system: BENCH_PATH, bench: BENCH_PATH, trusted: false } };
+        return { text: `Empty System project '${name}' made: its System its bench ${BENCH_PATH} (#6477). Place its boards on the bench (edit_circuit add: each a board of the bench), join them with cables (edit_circuit cable), write their modules and firmware (write_file), then set each board's (edit_circuit set: module, firmware, interfaces).${UNTRUSTED}`, data: { project: name, kind: SYSTEM_KIND, mode: 'system', profile: given, board: null, system: BENCH_PATH, bench: BENCH_PATH, trusted: false } };
       }
       const designOnly = (given ?? 'fpga') === DESIGN_KIND;
       if (designOnly && (board || variant)) throw toolError('a Digital Logic project (profile logic) has no board: give profile logic or a board, not both');

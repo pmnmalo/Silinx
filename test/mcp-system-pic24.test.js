@@ -31,8 +31,8 @@ test('#5484 edit_circuit places an Explorer 16/32 cabled to a terminal; check_dr
     { op: 'add', type: 'explorer-1632', at: [0, 0], label: 'pic' }, { op: 'set', id: 'X1', firmware: 'pic/echo.hex' },
     { op: 'add', type: 'terminal', at: [100, 0], label: 'pc' }, { op: 'cable', id: 'usb', a: 'pic.UART', b: 'pc.serial' },
   ] });
-  assert.deepEqual(e.text.split('\n'), ['X1 (explorer-1632) added', 'pic: a node of the System, its Explorer 16/32 (X1, labelled pic)', 'X1 (node pic): firmware "pic/echo.hex"', 'T1 (terminal) added',
-    'pc: a node of the System, its Terminal (T1, labelled pc)', 'usb: a cable from pic.UART to pc.serial', 'Process "Check Circuit" of bench.circ.json completed successfully.']);
+  assert.deepEqual(e.text.split('\n'), ['X1 (explorer-1632) added', 'pic: on the bench, its Explorer 16/32 (X1, labelled pic)', 'X1 (node pic): firmware "pic/echo.hex"', 'T1 (terminal) added',
+    'pc: on the bench, its Terminal (T1, labelled pc)', 'usb: a cable from pic.UART to pc.serial', 'Process "Check Circuit" of bench.circ.json completed successfully.']);
   const c = await ok('check_drawing', { project: 'pb', file: BENCH });
   assert.deepEqual(c.text.split('\n'), ['System pb: 3 nodes, 1 link', 'node pic: Explorer 16/32, firmware pic/echo.hex, in C', '  UART: UART 9600 baud 8N1, TX RF5, RX RF4',
     'node pc: Serial terminal', '  serial: UART 9600 baud 8N1', 'node bench: the bench, circuit bench/bench.circ.json', 'link usb: UART pic.UART ↔ pc.serial',
@@ -101,7 +101,7 @@ test('#6074 edit_circuit gives the PIC24 its buses, its board\'s next one (mikro
   const e = await ok('edit_circuit', { project: 'pi', path: BENCH, operations: [
     { op: 'add', type: 'explorer-1632', at: [0, 0], label: 'pic' },
     { op: 'interface', id: 'X1', add: { kind: 'spi' } }, { op: 'interface', id: 'X1', add: { kind: 'spi', hz: 1e6 } }, { op: 'interface', id: 'X1', add: { kind: 'i2c' } }] });
-  assert.deepEqual(e.text.split('\n').slice(0, 5), ['X1 (explorer-1632) added', 'pic: a node of the System, its Explorer 16/32 (X1, labelled pic)', 'X1 (node pic): pic.mikroBUS_A added', 'X1 (node pic): pic.mikroBUS_B added', 'X1 (node pic): pic.I2C1 added']);
+  assert.deepEqual(e.text.split('\n').slice(0, 5), ['X1 (explorer-1632) added', 'pic: on the bench, its Explorer 16/32 (X1, labelled pic)', 'X1 (node pic): pic.mikroBUS_A added', 'X1 (node pic): pic.mikroBUS_B added', 'X1 (node pic): pic.I2C1 added']);
   const c = await call('check_drawing', { project: 'pi', file: BENCH });
   assert.deepEqual(c.text.split('\n').slice(1, 6), ['node pic: Explorer 16/32, firmware (none), in C', '  UART: UART 9600 baud 8N1, TX RF5, RX RF4',
     '  mikroBUS_A: SPI 125000 Hz mode 0, SCK RG6, MOSI RG8, MISO RG7, SS RG9', '  mikroBUS_B: SPI 1000000 Hz mode 0, SCK RB0, MOSI RF8, MISO RD2, SS RB2', '  I2C1: I²C 100000 Hz, SCL RA14, SDA RA15']);

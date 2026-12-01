@@ -35,7 +35,7 @@ export function toSystemTop(pj, file = null) {
 
 /** Why `mod` (its file `file`) cannot be the top module of a node of the System `sys`, or null (#5583). */
 function nodeTopRefusal(sys, n, mod) {
-  if (!n) return `'${mod}' is in no node's folder of the System ${sys.name}: a System project's top is its System, and an FPGA node's top module is a module of its folder`;
+  if (!n) return `'${mod}' is in no board's folder of the bench: a System project's top is its bench, and an FPGA board's top module is a module of its folder`;
   if (n.kind !== 'fpga') return `'${mod}' is in the folder of ${n.id}, a ${NODE_KIND_NAMES[n.kind] || n.kind} node: only an FPGA node has a top module`;
   return null;
 }

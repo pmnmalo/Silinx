@@ -38,11 +38,11 @@ uiTest('#6433 a System\'s bench: the Terminal and the MQTT broker placed from th
   const t0 = await titles(page);
   assert.equal(t0.indexOf('Instruments'), t0.indexOf('Boards') + 1, t0.join(', '));
   await place(page, 'arduino-uno', 0.25, 0.4);
-  await page.waitConsole(/^bench\.circ\.json: uno: a node of the System, its Arduino Uno \(A1, labelled uno\)$/m);
+  await page.waitConsole(/^bench\.circ\.json: uno: on the bench, its Arduino Uno \(A1, labelled uno\)$/m);
   await place(page, 'terminal', 0.6, 0.3);
-  await page.waitConsole(/^bench\.circ\.json: term: a node of the System, its Terminal \(T1, labelled term\)$/m);
+  await page.waitConsole(/^bench\.circ\.json: term: on the bench, its Terminal \(T1, labelled term\)$/m);
   await place(page, 'mqtt-broker', 0.8, 0.3);
-  await page.waitConsole(/^bench\.circ\.json: broker: a node of the System, its MQTT broker \(MB1, labelled broker\)$/m);
+  await page.waitConsole(/^bench\.circ\.json: broker: on the bench, its MQTT broker \(MB1, labelled broker\)$/m);
   const model = await page.eval(() => window.Silinx.active.circuitEditor.getModel());
   assert.deepEqual(model.parts.map((p) => [p.id, p.type, p.label]), [['A1', 'arduino-uno', 'uno'], ['T1', 'terminal', 'term'], ['MB1', 'mqtt-broker', 'broker']]);
   // (drawn: the Terminal's screen and prompt, the broker's case and its name; each its node's id under it)
@@ -65,9 +65,9 @@ uiTest('#6433 a System\'s bench: the Terminal and the MQTT broker placed from th
     await page.waitFor((ed) => [...document.querySelectorAll(`${ed} .circ-lib-title > span:first-child`)].some((s) => s.textContent === 'Instrumentos'), [ED], { what: 'the group in Portuguese' });
     await page.key('Escape');
     await place(page, 'terminal', 0.6, 0.75);
-    await page.waitFor(() => /^bench\.circ\.json: term2: um nó do Sistema, o seu Terminal \(T2, com a etiqueta term2\)$/m.test(window.__console()), [], { what: 'its line in Portuguese' });
+    await page.waitFor(() => /^bench\.circ\.json: term2: na bancada, o seu Terminal \(T2, com a etiqueta term2\)$/m.test(window.__console()), [], { what: 'its line in Portuguese' });
     await press(page, 'T2');
-    await page.waitFor((ed) => /^O terminal série de um computador, um nó do Sistema/.test(document.querySelector(`${ed} .circ-selection .circ-info .circ-note`)?.textContent ?? ''), [ED], { what: 'its Part info in Portuguese' });
+    await page.waitFor((ed) => /^O terminal série de um computador na bancada/.test(document.querySelector(`${ed} .circ-selection .circ-info .circ-note`)?.textContent ?? ''), [ED], { what: 'its Part info in Portuguese' });
   } finally {
     await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en'));
   }

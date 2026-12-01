@@ -22,7 +22,7 @@ export function kindFields(isDesign, fpga, isSystem = () => false) {
 }
 
 /** New Project's settings page of a System project (#4702): what stands for the device and the flow. */
-export const SYSTEM_NOTE = 'A System project has no board of its own: each FPGA node of its System names its board and pins, each microcontroller its firmware.';
+export const SYSTEM_NOTE = 'A System project has no board of its own: its boards are on its bench, each FPGA with its pins, each microcontroller with its firmware.';
 
 /** New Project's Start from for the mode chosen (#4702, #5757: core/examples.js exampleModes): a System project's the
  *  System examples, a Circuit project's the Circuit examples, a Board project's the others (the test designs: a Board

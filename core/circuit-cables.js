@@ -159,7 +159,7 @@ export function placeBoard(m, sys, partId, { defOf, addNode, freeId, bench = nul
 }
 
 /** What placing a board said (the Circuit editor's console line, the MCP's edit_circuit's): its node added, its part. */
-export const boardNodeText = (id, title, partId) => `${id}: a node of the System, its ${title} (${partId}, labelled ${id})`;
+export const boardNodeText = (id, title, partId) => `${id}: on the bench, its ${title} (${partId}, labelled ${id})`;
 
 /**
  * The System `sys` without its bare benches (#6328): a circuit node whose circuit (`circuits`: { node id: its circuit })

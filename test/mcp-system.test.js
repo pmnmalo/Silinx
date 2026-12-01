@@ -118,7 +118,7 @@ test('#4700 #6590 a System edited on its bench by edit_circuit: operations in or
     { op: 'delete', id: 'serial' }, { op: 'interface', id: 'F1', remove: 'uart' }, { op: 'interface', id: 'F1', add: { kind: 'uart', name: 'uart', tx: 'JA2', rx: 'JA3' } },
     { op: 'add', type: 'arduino-uno', at: [0, 40], label: 'mcu' }, { op: 'cable', a: 'mcu.Serial', b: 'fpga.uart' },
   ] });
-  assert.deepEqual(r.text.split('\n'), ['serial deleted', 'F1 (node fpga): fpga.uart removed', 'F1 (node fpga): fpga.uart added', 'A1 (arduino-uno) added', 'mcu: a node of the System, its Arduino Uno (A1, labelled mcu)',
+  assert.deepEqual(r.text.split('\n'), ['serial deleted', 'F1 (node fpga): fpga.uart removed', 'F1 (node fpga): fpga.uart added', 'A1 (arduino-uno) added', 'mcu: on the bench, its Arduino Uno (A1, labelled mcu)',
     'c1: a cable from mcu.Serial to fpga.uart', 'WARNING: M1 (Arduino Uno) joins nothing', 'Process "Check Circuit" of bench.circ.json completed successfully with 1 warning(s).']);
   const warn = "c1: mcu's D1, a 5 V output, drives fpga's rx (pin J3), a 3.3 V input of the FPGA (LVCMOS33): a level shifter or a divider on the real boards";
   const c = await ok('check_drawing', { project: 'eb', file: B });

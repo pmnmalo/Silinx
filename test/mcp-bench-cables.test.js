@@ -82,7 +82,7 @@ test('#6328 new_project of a System starts on a bench; edit_circuit places two U
   assert.deepEqual(await nodesOf('fresh'), [['bench', 'circuit', null]]);
   assert.deepEqual(JSON.parse(fs.readFileSync(path.join(dir, BENCH), 'utf8')).parts, []);
   const r = await ok('edit_circuit', { project: 'fresh', path: BENCH, operations: [{ op: 'add', type: 'arduino-uno', at: [0, 0] }, { op: 'add', type: 'arduino-uno', at: [40, 0] }, { op: 'cable', a: 'uno.Serial', b: 'uno2.Serial' }] });
-  assert.deepEqual(r.text.split('\n').slice(0, 5), ['A1 (arduino-uno) added', 'uno: a node of the System, its Arduino Uno (A1, labelled uno)', 'A2 (arduino-uno) added', 'uno2: a node of the System, its Arduino Uno (A2, labelled uno2)', 'c1: a cable from uno.Serial to uno2.Serial']);
+  assert.deepEqual(r.text.split('\n').slice(0, 5), ['A1 (arduino-uno) added', 'uno: on the bench, its Arduino Uno (A1, labelled uno)', 'A2 (arduino-uno) added', 'uno2: on the bench, its Arduino Uno (A2, labelled uno2)', 'c1: a cable from uno.Serial to uno2.Serial']);
   assert.deepEqual(await nodesOf('fresh'), [['uno', 'mcu', 'arduino-uno'], ['uno2', 'mcu', 'arduino-uno'], ['bench', 'circuit', null]]);
   const m = JSON.parse(fs.readFileSync(path.join(dir, BENCH), 'utf8'));
   assert.deepEqual([m.parts.map((p) => [p.id, p.label]), m.cables], [[['A1', 'uno'], ['A2', 'uno2']], [{ id: 'c1', a: 'uno.Serial', b: 'uno2.Serial' }]]);
@@ -91,14 +91,14 @@ test('#6328 new_project of a System starts on a bench; edit_circuit places two U
   assert.deepEqual(c.data.wires.filter((w) => w.link === 'c1').map((w) => `${w.from.node}.${w.from.pin} -> ${w.to.node}.${w.to.pin}`), ['uno.D1 -> uno2.D0', 'uno2.D1 -> uno.D0']);
   // (a board placed again where its node is: nothing more)
   const again = await ok('edit_circuit', { project: 'fresh', path: BENCH, operations: [{ op: 'move', id: 'A1', at: [0, 30] }] });
-  assert.doesNotMatch(again.text, /a node of the System/);
+  assert.doesNotMatch(again.text, /on the bench, its/);
   assert.equal((await nodesOf('fresh')).length, 3);
 });
 
 test('#6433 edit_circuit places a Zybo Z7 on a System\'s bench: an FPGA node of its board, its Pmods\' pins the part\'s', async () => {
   await ok('new_project', { name: 'zybench', mode: 'system' });
   const r = await ok('edit_circuit', { project: 'zybench', path: BENCH, operations: [{ op: 'add', type: 'fpga-zybo-z7', at: [10, 30] }] });
-  assert.deepEqual(r.text.split('\n').slice(0, 2), ['F1 (fpga-zybo-z7) added', 'fpga: a node of the System, its Digilent Zybo Z7 (F1, labelled fpga)']);
+  assert.deepEqual(r.text.split('\n').slice(0, 2), ['F1 (fpga-zybo-z7) added', 'fpga: on the bench, its Digilent Zybo Z7 (F1, labelled fpga)']);
   assert.deepEqual(await nodesOf('zybench'), [['fpga', 'fpga', 'zybo-z7'], ['bench', 'circuit', null]]);
   const parts = await ok('circuit_parts', { type: 'fpga-zybo-z7' });
   assert.match(parts.text, /Digilent Zybo Z7/);
@@ -108,8 +108,8 @@ test('#6602 edit_circuit places a Basys 3, a Nexys A7 and an Arty Z7 on a System
   await ok('new_project', { name: 'x7bench', mode: 'system' });
   const r = await ok('edit_circuit', { project: 'x7bench', path: BENCH, operations: [{ op: 'add', type: 'fpga-basys3', at: [10, 30] },
     { op: 'add', type: 'fpga-nexys-a7', at: [120, 30] }, { op: 'add', type: 'fpga-arty-z7', at: [200, 30] }] });
-  assert.deepEqual(r.text.split('\n').slice(0, 6), ['F1 (fpga-basys3) added', 'fpga: a node of the System, its Digilent Basys 3 (F1, labelled fpga)',
-    'F2 (fpga-nexys-a7) added', 'fpga2: a node of the System, its Digilent Nexys A7 (F2, labelled fpga2)', 'F3 (fpga-arty-z7) added', 'fpga3: a node of the System, its Digilent Arty Z7 (F3, labelled fpga3)']);
+  assert.deepEqual(r.text.split('\n').slice(0, 6), ['F1 (fpga-basys3) added', 'fpga: on the bench, its Digilent Basys 3 (F1, labelled fpga)',
+    'F2 (fpga-nexys-a7) added', 'fpga2: on the bench, its Digilent Nexys A7 (F2, labelled fpga2)', 'F3 (fpga-arty-z7) added', 'fpga3: on the bench, its Digilent Arty Z7 (F3, labelled fpga3)']);
   assert.deepEqual(await nodesOf('x7bench'), [['fpga', 'fpga', 'basys3'], ['fpga2', 'fpga', 'nexys-a7'], ['fpga3', 'fpga', 'arty-z7'], ['bench', 'circuit', null]]);
   const parts = await ok('circuit_parts', { type: 'fpga-basys3' });
   assert.match(parts.text, /Digilent Basys 3/);
@@ -119,8 +119,8 @@ test('#6602 edit_circuit places a Basys 3, a Nexys A7 and an Arty Z7 on a System
 test('#6607 edit_circuit places a Nexys3 and an Atlys on a System\'s bench: each an FPGA node of its board', async () => {
   await ok('new_project', { name: 's6bench', mode: 'system' });
   const r = await ok('edit_circuit', { project: 's6bench', path: BENCH, operations: [{ op: 'add', type: 'fpga-nexys3', at: [20, 10] }, { op: 'add', type: 'fpga-atlys', at: [100, 50] }] });
-  assert.deepEqual(r.text.split('\n').slice(0, 4), ['F1 (fpga-nexys3) added', 'fpga: a node of the System, its Digilent Nexys3 (F1, labelled fpga)',
-    'F2 (fpga-atlys) added', 'fpga2: a node of the System, its Digilent Atlys (F2, labelled fpga2)']);
+  assert.deepEqual(r.text.split('\n').slice(0, 4), ['F1 (fpga-nexys3) added', 'fpga: on the bench, its Digilent Nexys3 (F1, labelled fpga)',
+    'F2 (fpga-atlys) added', 'fpga2: on the bench, its Digilent Atlys (F2, labelled fpga2)']);
   assert.deepEqual(await nodesOf('s6bench'), [['fpga', 'fpga', 'nexys3'], ['fpga2', 'fpga', 'atlys'], ['bench', 'circuit', null]]);
   assert.match((await ok('circuit_parts', { type: 'fpga-atlys' })).text, /its silkscreen's JB/);
 });
@@ -128,8 +128,8 @@ test('#6607 edit_circuit places a Nexys3 and an Atlys on a System\'s bench: each
 test('#6610 edit_circuit places the Spartan-3 boards on a System\'s bench: each an FPGA node of its board, the S3E Starter\'s with no pins too', async () => {
   await ok('new_project', { name: 's3bench', mode: 'system' });
   const r = await ok('edit_circuit', { project: 's3bench', path: BENCH, operations: [{ op: 'add', type: 'fpga-s3e-starter', at: [0, 0] }, { op: 'add', type: 'fpga-papilio-one', at: [140, 20] }] });
-  assert.deepEqual(r.text.split('\n').slice(0, 4), ['F1 (fpga-s3e-starter) added', 'fpga: a node of the System, its Xilinx Spartan-3E Starter Kit (F1, labelled fpga)',
-    'F2 (fpga-papilio-one) added', 'fpga2: a node of the System, its Gadget Factory Papilio One (F2, labelled fpga2)']);
+  assert.deepEqual(r.text.split('\n').slice(0, 4), ['F1 (fpga-s3e-starter) added', 'fpga: on the bench, its Xilinx Spartan-3E Starter Kit (F1, labelled fpga)',
+    'F2 (fpga-papilio-one) added', 'fpga2: on the bench, its Gadget Factory Papilio One (F2, labelled fpga2)']);
   assert.deepEqual(await nodesOf('s3bench'), [['fpga', 'fpga', 's3e-starter'], ['fpga2', 'fpga', 'papilio-one'], ['bench', 'circuit', null]]);
   assert.match((await ok('circuit_parts', { type: 'fpga-papilio-one' })).text, /A0…A15/);
 });
@@ -137,16 +137,16 @@ test('#6610 edit_circuit places the Spartan-3 boards on a System\'s bench: each 
 test('#6612 edit_circuit places a Mimas V2 and a Cmod S6 on a System\'s bench: FPGA nodes of their boards, no pins', async () => {
   await ok('new_project', { name: 'nopins', mode: 'system' });
   const r = await ok('edit_circuit', { project: 'nopins', path: BENCH, operations: [{ op: 'add', type: 'fpga-mimas-v2', at: [0, 0] }, { op: 'add', type: 'fpga-cmod-s6', at: [60, 0] }] });
-  assert.deepEqual(r.text.split('\n').slice(0, 4), ['F1 (fpga-mimas-v2) added', 'fpga: a node of the System, its Numato Mimas V2 (F1, labelled fpga)',
-    'F2 (fpga-cmod-s6) added', 'fpga2: a node of the System, its Digilent Cmod S6 (F2, labelled fpga2)']);
+  assert.deepEqual(r.text.split('\n').slice(0, 4), ['F1 (fpga-mimas-v2) added', 'fpga: on the bench, its Numato Mimas V2 (F1, labelled fpga)',
+    'F2 (fpga-cmod-s6) added', 'fpga2: on the bench, its Digilent Cmod S6 (F2, labelled fpga2)']);
   assert.deepEqual(await nodesOf('nopins'), [['fpga', 'fpga', 'mimas-v2'], ['fpga2', 'fpga', 'cmod-s6'], ['bench', 'circuit', null]]);
 });
 
 test('#6617 edit_circuit places a Tang Nano 9K and an iCEBreaker on a System\'s bench: FPGA nodes of their boards, their headers\' pins', async () => {
   await ok('new_project', { name: 'kits', mode: 'system' });
   const r = await ok('edit_circuit', { project: 'kits', path: BENCH, operations: [{ op: 'add', type: 'fpga-tangnano9k', at: [2, 2] }, { op: 'add', type: 'fpga-icebreaker', at: [10, 30] }] });
-  assert.deepEqual(r.text.split('\n').slice(0, 4), ['F1 (fpga-tangnano9k) added', 'fpga: a node of the System, its Sipeed Tang Nano 9K (F1, labelled fpga)',
-    'F2 (fpga-icebreaker) added', 'fpga2: a node of the System, its 1BitSquared iCEBreaker (F2, labelled fpga2)']);
+  assert.deepEqual(r.text.split('\n').slice(0, 4), ['F1 (fpga-tangnano9k) added', 'fpga: on the bench, its Sipeed Tang Nano 9K (F1, labelled fpga)',
+    'F2 (fpga-icebreaker) added', 'fpga2: on the bench, its 1BitSquared iCEBreaker (F2, labelled fpga2)']);
   assert.deepEqual(await nodesOf('kits'), [['fpga', 'fpga', 'tangnano9k'], ['fpga2', 'fpga', 'icebreaker'], ['bench', 'circuit', null]]);
   assert.match((await ok('circuit_parts', { type: 'fpga-tangnano9k' })).text, /J7_1…J7_24/);
 });
@@ -167,8 +167,8 @@ test('#6433 edit_circuit places a Terminal and an MQTT broker on a System\'s ben
   await ok('new_project', { name: 'instr', mode: 'system' });
   const r = await ok('edit_circuit', { project: 'instr', path: BENCH, operations: [{ op: 'add', type: 'arduino-uno', at: [0, 0] }, { op: 'add', type: 'terminal', at: [40, 10] },
     { op: 'add', type: 'mqtt-broker', at: [55, 0] }, { op: 'cable', a: 'uno.Serial', b: 'term.serial' }] });
-  assert.deepEqual(r.text.split('\n').slice(0, 7), ['A1 (arduino-uno) added', 'uno: a node of the System, its Arduino Uno (A1, labelled uno)', 'T1 (terminal) added', 'term: a node of the System, its Terminal (T1, labelled term)',
-    'MB1 (mqtt-broker) added', 'broker: a node of the System, its MQTT broker (MB1, labelled broker)', 'c1: a cable from uno.Serial to term.serial']);
+  assert.deepEqual(r.text.split('\n').slice(0, 7), ['A1 (arduino-uno) added', 'uno: on the bench, its Arduino Uno (A1, labelled uno)', 'T1 (terminal) added', 'term: on the bench, its Terminal (T1, labelled term)',
+    'MB1 (mqtt-broker) added', 'broker: on the bench, its MQTT broker (MB1, labelled broker)', 'c1: a cable from uno.Serial to term.serial']);
   assert.deepEqual((await nodesOf('instr')).map(([id, kind]) => [id, kind]), [['uno', 'mcu'], ['term', 'terminal'], ['broker', 'broker'], ['bench', 'circuit']]);
   // (the cable a link: the Uno's TX to the Terminal's UART and back)
   const c = await ok('check_drawing', { project: 'instr', file: BENCH });
