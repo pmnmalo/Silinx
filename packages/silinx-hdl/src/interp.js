@@ -689,6 +689,9 @@ function loopCtl(r, s) {
 const severities = { note: 0, warning: 1, error: 2, failure: 3 };
 
 export function* exec(s, ctx) {
+  // (a debugger's stop before the statement, #6650: sim-debug.js; a function's statements run at once, never stopped)
+  const dbg = ctx.sim?.dbg;
+  if (dbg?.on && !ctx.inFn) { const at = dbg.check(s, ctx); if (at) yield { stop: at }; }
   switch (s.k) {
     case 'blk':
       for (const x of s.stmts) {
@@ -825,6 +828,8 @@ export function* exec(s, ctx) {
           }
         });
         const sub = calleeCtx(f, frame, ctx);
+        // (its call, a debugger's call stack and steps', #6650)
+        Object.assign(sub, { fn: f, up: ctx, callAt: s, calls: (ctx.calls ?? 0) + 1 });
         const r = yield* exec(f.body, sub);
         if (r && r.brk === 'disable' && r.label !== f.name) return r;   // (disable of an enclosing block)
         // copy back outputs
