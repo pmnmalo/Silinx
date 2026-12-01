@@ -10,7 +10,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { validateManifest, timedOutResult, compareExpectations, updatedExpectations, normalizeWarning, countWarnings, parseTime, ioWrapper, paramWrapper, wrapperPorts, boardClockUcf, isGood, kindOf, FLOW_PARTS, chipOf, deviceOf, flaggedSynth,
+import { validateManifest, timedOutResult, compareExpectations, updatedExpectations, normalizeWarning, countWarnings, parseTime, ioWrapper, paramWrapper, wrapperPorts, declaredMark, shimPorts, intShim, boardClockUcf, isGood, kindOf, FLOW_PARTS, chipOf, deviceOf, flaggedSynth,
   qualityOf, describeQuality, compareQuality, timesOf, compareTimes, slowestTable, machineClass, resultsTable, withResultsTable, readmeResultsTable, TABLE_BEGIN, TABLE_END, PADS_SHORT,
   timesTable, withTimesTable, readmeTimesTable, TIMES_BEGIN, TIMES_END, nextpnrPlaceRoute } from './designs-corpus/lib.mjs';
 import { remoteFiles, mainCheckout, corpusPaths, CACHE } from '../scripts/fetch-design-corpus.mjs';
@@ -201,6 +201,79 @@ end;`;
   assert.deepEqual([...lib.errors, ...elaborate(lib, wr.name).diags].map(d => `${d.severity}: ${d.message}`), []);
   // and paramWrapper declares its ports so
   assert.match(paramWrapper('b14', ports, { W: 1 }).text, /output wire \[19:0\] addr, input wire \[31:0\] datai/);
+});
+
+// (#6629) XST refuses any Verilog connection to a VHDL integer port, whatever its width (Xst:2587 on ITC'99 b14, b15,
+// b17 after #3820): the wrapper reaches such a top through a VHDL shim whose ports are std_logic_vectors
+const B14 = `entity b14 is port(clock, reset: in bit; addr: out integer range 2**20 - 1 downto 0; datai: in integer; datao: out integer;
+  rd, wr: out bit; sel: in integer range 127 downto -128;
+  be: out bit_vector(3 downto 0); st: in std_ulogic_vector(1 to 2)); end;
+architecture behav of b14 is
+begin
+  process(clock, reset) begin
+    if reset = '1' then addr <= 0; datao <= 0; rd <= '0'; wr <= '0'; be <= "0000";
+    elsif clock'event and clock = '1' then addr <= (datai mod 2**20 + sel) mod 2**20; datao <= datai / 2 + sel; rd <= '1'; wr <= reset;
+      if st = "10" then be <= "1010"; else be <= "0101"; end if; end if;
+  end process;
+end;`;
+
+test('declaredMark: a VHDL port\'s type mark as declared, from its name\'s place', () => {
+  const text = 'entity e is port(a, b : in bit;\n  c: out  std_ulogic_vector(3 downto 0); d : inout ieee.std_logic_1164.std_logic;\n  n: buffer integer range 0 to 3); end;';
+  assert.equal(declaredMark(text, { line: 1, col: 18 }), 'bit');           // a, followed by b
+  assert.equal(declaredMark(text, { line: 1, col: 21 }), 'bit');
+  assert.equal(declaredMark(text, { line: 2, col: 3 }), 'std_ulogic_vector');
+  assert.equal(declaredMark(text, { line: 2, col: 42 }), 'std_logic');     // a selected name
+  assert.equal(declaredMark(text, { line: 3, col: 3 }), 'integer');
+  assert.equal(declaredMark(text, null), null);
+  assert.equal(declaredMark(text, { line: 9, col: 1 }), null);
+  assert.equal(declaredMark('entity e is end;', { line: 1, col: 1 }), null);
+});
+
+test('shimPorts, intShim: a VHDL top\'s integer ports as std_logic_vectors, the others as declared; the wrapper through it elaborates and runs (#6629)', () => {
+  const src = { path: 'rtl/b14.vhd', lang: 'vhdl', text: B14 };
+  const design = elaborate(compile([src]), 'b14');
+  const sp = shimPorts(design, [src]);
+  assert.deepEqual(sp, [
+    { name: 'clock', dir: 'in', w: 1, type: 'bit' }, { name: 'reset', dir: 'in', w: 1, type: 'bit' },
+    { name: 'addr', dir: 'out', w: 20, int: 'unsigned', range: [0, 1048575] }, { name: 'datai', dir: 'in', w: 32, int: 'signed', range: null },
+    { name: 'datao', dir: 'out', w: 32, int: 'signed', range: null }, { name: 'rd', dir: 'out', w: 1, type: 'bit' }, { name: 'wr', dir: 'out', w: 1, type: 'bit' },
+    { name: 'sel', dir: 'in', w: 8, int: 'signed', range: [-128, 127] },
+    { name: 'be', dir: 'out', w: 4, type: 'bit_vector(3 downto 0)' }, { name: 'st', dir: 'in', w: 2, type: 'std_ulogic_vector(1 to 2)' }]);
+  const shim = intShim('b14', sp, { generics: { W: 3 } });
+  assert.equal(shim.name, 'corpus_int_shim');
+  for (const re of [/^ {4}addr : out std_logic_vector\(19 downto 0\);$/m, /^ {4}datai : in std_logic_vector\(31 downto 0\);$/m, /^ {4}clock : in bit;$/m,
+    /^ {4}st : in std_ulogic_vector\(1 to 2\)$/m, /^ {2}signal shim_2 : integer range 0 to 1048575;$/m, /^ {2}signal shim_7 : integer range -128 to 127;$/m,
+    /^ {2}addr <= std_logic_vector\(to_unsigned\(shim_2, 20\)\);$/m, /^ {2}shim_3 <= to_integer\(signed\(datai\)\);$/m,
+    /^ {2}dut : entity work\.b14 generic map \(W => 3\) port map \(clock => clock, reset => reset, addr => shim_2, datai => shim_3, datao => shim_4, rd => rd, wr => wr, sel => shim_7, be => be, st => st\);$/m]) {
+    assert.match(shim.text, re);
+  }
+  // no shim: a Verilog top, a VHDL top with no integer port, a port of a type of its own
+  const v = { path: 'v.v', lang: 'verilog', text: 'module v(input [3:0] a, output [3:0] y); assign y = a; endmodule' };
+  assert.equal(shimPorts(elaborate(compile([v]), 'v'), [v]), null);
+  const n = { path: 'n.vhd', lang: 'vhdl', text: 'entity n is port(a: in bit; y: out bit); end; architecture r of n is begin y <= a; end;' };
+  assert.equal(shimPorts(elaborate(compile([n]), 'n'), [n]), null);
+  const e = { path: 'e.vhd', lang: 'vhdl', text: 'entity e is port(a: in integer range 0 to 3; y: out boolean); end; architecture r of e is begin y <= a = 2; end;' };
+  assert.equal(shimPorts(elaborate(compile([e]), 'e'), [e]), null);
+  assert.throws(() => intShim('x', [{ name: 'io', dir: 'inout', w: 4, int: 'unsigned', range: [0, 15] }]), /inout integer/);
+
+  // the I/O wrapper through the shim: the integers' bits reach the design and come back, signed and unsigned
+  const plain = intShim('b14', sp);
+  const wr = ioWrapper(plain.name, wrapperPorts(design), { clocks: ['clock'] });
+  assert.match(wr.text, /corpus_int_shim dut \(/);
+  const tb = `module tb; reg clk = 0, din = 0; wire dout; integer i;
+  reg [49:0] bits = {2'b10, 8'hF6, 32'hFFFF_FFF0, 1'b0, 7'b0};   // st, sel = -10, datai = -16, reset = 0
+  corpus_io_wrap w (.clk(clk), .din(din), .dout(dout));
+  always #5 clk = ~clk;
+  initial begin for (i = 0; i < 43; i = i + 1) begin din = bits[49 - i]; @(posedge clk); #1; end
+    @(posedge clk); #1; $display("addr=%h datao=%h be=%b", w.dut.addr, w.dut.datao, w.dut.be); $finish; end
+endmodule`;
+  const lib = compile([src, { path: 'corpus_int_shim.vhd', lang: 'vhdl', text: plain.text }, { path: 'corpus_io_wrap.v', lang: 'verilog', text: wr.text }, { path: 'tb.v', lang: 'verilog', text: tb }]);
+  const des = elaborate(lib, 'tb');
+  assert.deepEqual([...lib.errors, ...des.diags].map(d => `${d.severity}: ${d.message}`), []);
+  const sim = new Simulator(des);
+  sim.run(1e6);
+  // (datai mod 2**20 + sel) mod 2**20 = (0xFFFF0 - 10) = 0xFFFE6; datai / 2 + sel = -18 = 0xFFFFFFEE; st = "10"; no other message
+  assert.deepEqual(sim.log.map(x => x.text).filter(t => !/^simulation finished/.test(t)), ['addr=fffe6 datao=ffffffee be=1010']);
 });
 
 test('paramWrapper: the same ports, the generics set', () => {

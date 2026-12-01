@@ -45,7 +45,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { Worker, isMainThread, parentPort, workerData } from 'node:worker_threads';
-import { STAGES, kindOf, timedOutResult, validateManifest, compareExpectations, updatedExpectations, countWarnings, parseTime, ioWrapper, paramWrapper, wrapperPorts, boardClockUcf, FLOW_PARTS as PARTS, chipOf, deviceOf, flaggedSynth,
+import { STAGES, kindOf, timedOutResult, validateManifest, compareExpectations, updatedExpectations, countWarnings, parseTime, ioWrapper, paramWrapper, wrapperPorts, shimPorts, intShim, boardClockUcf, FLOW_PARTS as PARTS, chipOf, deviceOf, flaggedSynth,
   qualityOf, compareQuality, QUALITY_TOLERANCE, machineClass, timesOf, compareTimes, slowestTable, resultsTable, withResultsTable, timesTable, withTimesTable, PADS_SHORT, nextpnrPlaceRoute } from './lib.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -240,8 +240,11 @@ async function backEnd(d, design, syn, srcs, res, opts, m, forceWrap = false, pa
     if (forceWrap || bits > pads || outBits > outPads || ports.some(p => p.dir === 'inout')) {
       if (ports.some(p => p.dir === 'inout')) { res.flow = 'unsupported: inout ports (no I/O wrapper for them yet)'; return; }
       const clocks = [d.clock, ...(d.clocks || [])].filter(Boolean).filter(c => ports.some(p => p.name.toLowerCase() === c.toLowerCase()));
-      wrapper = ioWrapper(design.top.name, ports, { clocks, generics: d.generics || {} });
-      flowSrcs = [...srcs.design, { path: 'corpus_io_wrap.v', lang: 'verilog', text: wrapper.text, role: 'design' }];
+      // (a VHDL top's integer ports through a VHDL shim, which XST's Verilog can connect, #6629)
+      const sp = shimPorts(design, srcs.design), shim = sp && intShim(design.top.name, sp, { generics: d.generics || {} });
+      wrapper = ioWrapper(shim ? shim.name : design.top.name, ports, { clocks, generics: shim ? {} : d.generics || {} });
+      flowSrcs = [...srcs.design, ...(shim ? [{ path: 'corpus_int_shim.vhd', lang: 'vhdl', text: shim.text, role: 'design' }] : []),
+        { path: 'corpus_io_wrap.v', lang: 'verilog', text: wrapper.text, role: 'design' }];
       const lib = m.compile([...m.primitiveSources(flowSrcs), ...flowSrcs]);
       flowDesign = m.elaborate(lib, wrapper.name);
       const errs = [...lib.errors, ...flowDesign.diags].filter(e => e.severity === 'error');
