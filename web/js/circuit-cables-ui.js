@@ -18,7 +18,8 @@ const CONSTRAINTS = /\.(ucf|xdc|pcf|lpf|cst|ccf|qsf)$/i;
 // a board part's pins on the grid, with what its definition says of each (its name, its package pin)
 const pinsOf = (p) => { const d = partDef(p.type); return partPins(p).map((q) => ({ ...d.pins.find((x) => x.n === q.n), x: q.x, y: q.y })); };
 
-/** { available(), cables() (the drawing's: [{ cable, label, wires }]), click(hit, event) (true: the Cable tool's),
+/** { available(), cables() (the drawing's: [{ cable, label, wires, wiring }]: `wiring` its wires as analyzeSystem gives
+ *  them, #6657), click(hit, event) (true: the Cable tool's),
  *  placed(partId) (a part placed: a board's node added, #6328), reset() } of mountCircuitEditor. */
 export function mountCircuitCables({ M, bench, applyEdit, setTool, status }) {
   let pending = null, memo = { key: null, list: null };
@@ -35,7 +36,7 @@ export function mountCircuitCables({ M, bench, applyEdit, setTool, status }) {
     if (memo.key === key && memo.texts === b.texts && memo.system === b.system) return memo.list;
     const constraints = Object.fromEntries(Object.entries(b.texts ?? {}).filter(([f]) => CONSTRAINTS.test(f)));
     const wiring = analyzeSystem(b.system, { circuits: { [b.path]: M() }, constraints }).wires;
-    const list = cableWires(M(), wiring, pinsOf, isBoard).map((c) => ({ ...c, label: cableLabel(b.system, M().cables.find((x) => x.id === c.cable)) }));
+    const list = cableWires(M(), wiring, pinsOf, isBoard).map((c) => ({ ...c, label: cableLabel(b.system, M().cables.find((x) => x.id === c.cable)), wiring: wiring.filter((w) => w.link === c.cable) }));
     memo = { key, texts: b.texts, system: b.system, list };
     return list;
   }

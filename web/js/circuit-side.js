@@ -13,6 +13,7 @@ import { portName } from '/core/circuit.js';
 import { partInfo } from '/core/circuit-part-info.js';
 import { lockFields } from './lock-fields.js';
 import { nodeFields } from './circuit-node-props.js';
+import { cableWiringBlock } from './circuit-cable-wiring.js';
 
 // the selected part's details (#4126, core/circuit-part-info.js): what it does; an IC's chip, family, package, supply,
 // logic, delay, outputs, an input left open; a part's pins' roles (an IC's: its pinout above)
@@ -43,7 +44,7 @@ function kicadRows(k, v, pkg = null) {
 
 /** { renderSide } of mountCircuitEditor (M(), sel(): its current values; setM(m) and commit() an edit; status(msg, err)). */
 export function mountCircuitSide(ctx) {
-  const { M, setM, sel, commit, status, selSection, circBody, readOnly, trying = () => false, cableLabel = () => null, benchPath = () => undefined } = ctx;
+  const { M, setM, sel, commit, status, selSection, circBody, readOnly, trying = () => false, cableLabel = () => null, cableWiring = () => null, benchPath = () => undefined } = ctx;
   const field = (label, input) => h('label', { class: 'asm-field' }, h('span', {}, label), input);
   const apply = (r) => { if (r.error) { status(r.error, true); renderSide(); return; } setM(r.model); commit(); };
 
@@ -130,9 +131,11 @@ export function mountCircuitSide(ctx) {
       c.addEventListener('change', () => apply(setWireProps(M(), w.id, { color: c.value })));
       selSection.replaceChildren(h('h3', {}, `Wire ${w.id}`), field('Colour', c));
     } else if (cable) {
-      // (a bench's communication cable, #6328: what it carries, its interfaces' settings; its two ends)
-      const ro = (v) => h('input', { type: 'text', value: v, readOnly: true, 'data-no-i18n': 'true' });
-      selSection.replaceChildren(h('h3', {}, `Cable ${cable.id}`), field('Carries', ro(cableLabel(cable.id) ?? '')), field('From', ro(cable.a)), field('To', ro(cable.b)));
+      // (a bench's communication cable, #6328: what it carries, its interfaces' settings; its two ends; its wires pin by
+      // pin, #6657)
+      const ro = (v) => h('input', { type: 'text', value: v, readOnly: true, 'data-no-i18n': 'true' }), wires = cableWiring(cable.id);
+      selSection.replaceChildren(h('h3', {}, `Cable ${cable.id}`), field('Carries', ro(cableLabel(cable.id) ?? '')), field('From', ro(cable.a)), field('To', ro(cable.b)),
+        ...(wires ? [cableWiringBlock(cable, wires)] : []));
     } else selSection.replaceChildren();
   }
 
