@@ -11,6 +11,9 @@
 // - a for loop whose step is not an addition or a subtraction (Xst:890: `m = m >> 1`) as a while loop;
 // - an always @* that reads a memory (Xst:902 / Xst:1468 "Unexpected event in always block sensitivity list") with the
 //   other signals it names as its list (a memory read is combinational to synthesis all the same);
+// - a bit of a memory's word assigned (lfsr.v's lfsr_mask_state[i][i] = 1'b1, in a function), which XST drops with no
+//   message (#6798: verilog-lfsr-prbs's LFSR masks all 0, the design constant, empty in ISE; lfsr-crc without its
+//   state's feedback) as the whole word assigned, that bit changed;
 // - a parameter's default divided by another parameter whose own default is 0 (serv_rf_ram's
 //   depth = 32*(32+csr_regs)/width, width = 0: HDLCompilers:195 "Least significant bit of range specification is
 //   undefined" on memory [0:depth-1]) with that divisor read as 1 when it is 0: XST evaluates the module's defaults
@@ -156,6 +159,38 @@ export function memorySensitivityForXst(text) {
   return edits.length ? apply(text, edits) : text;
 }
 
+/** A bit of a memory's word assigned, m[a][b] = v (or <=), as m[a] = (m[a] & ~(1'b1 << (b))) | (((v) & 1'b1) << (b)): the
+ *  memories are a module's or its functions' and tasks' (reg [w] m [n]); a part select ([a][h:l]) stays as it is. */
+export function memoryBitWritesForXst(text) {
+  const m = maskComments(text), edits = [];
+  for (const mod of m.matchAll(/\bmodule\b[\s\S]*?\bendmodule\b/g)) {
+    const src = mod[0], base = mod.index;
+    const mems = new Set([...src.matchAll(/\breg\b[^;]*?\b(\w+)\s*\[[^\]]*\]\s*;/g)].map(x => x[1]));
+    if (!mems.size) continue;
+    for (const at of src.matchAll(/(?<![\w$.])([A-Za-z_]\w*)\s*\[/g)) {
+      if (!mems.has(at[1])) continue;
+      // m[a][b] then = or <= (not ==), up to the statement's ;
+      const bracket = from => { for (let i = from, d = 0; i < src.length; i++) { if (src[i] === '[') d++; else if (src[i] === ']' && --d === 0) return i; } return -1; };
+      const a0 = at.index + at[0].length - 1, a1 = bracket(a0);
+      if (a1 < 0) continue;
+      const b0 = src.slice(a1 + 1).search(/\S/) + a1 + 1;
+      if (src[b0] !== '[') continue;
+      const b1 = bracket(b0);
+      if (b1 < 0 || split(src, b0 + 1, b1, ':').length > 1) continue;
+      const op = src.slice(b1 + 1).match(/^\s*(<=|=)(?!=)/);
+      if (!op) continue;
+      // (a statement, not a condition: what is before is a statement's start)
+      if (!/(^|[;{}]|\b(?:begin|else|end)|\)|:)\s*$/.test(src.slice(0, at.index))) continue;
+      const v0 = b1 + 1 + op[0].length, v1 = src.indexOf(';', v0);
+      if (v1 < 0) continue;
+      const t = k => text.slice(base + k[0], base + k[1]).trim();
+      const word = `${at[1]}[${t([a0 + 1, a1])}]`, bit = t([b0 + 1, b1]), val = t([v0, v1]);
+      edits.push([base + at.index, base + v1, `${word} ${op[1]} (${word} & ~(1'b1 << (${bit}))) | (((${val}) & 1'b1) << (${bit}))`]);
+    }
+  }
+  return edits.length ? apply(text, edits) : text;
+}
+
 /** In a parameter's default, a division (or a remainder) by an identifier or a parenthesized expression, x / d, as
  *  x / ((d) == 0 ? 1 : (d)); the text as it is with none. */
 export function divisorsForXst(text) {
@@ -182,4 +217,4 @@ export function divisorsForXst(text) {
 }
 
 /** Every rewrite of a Verilog source for XST: the ones above, then the declarations first (#6720). */
-export const verilogForXst = text => declareFirst(divisorsForXst(memorySensitivityForXst(forStepForXst(clog2ForXst(expandMacrosForXst(text))))));
+export const verilogForXst = text => declareFirst(memoryBitWritesForXst(divisorsForXst(memorySensitivityForXst(forStepForXst(clog2ForXst(expandMacrosForXst(text)))))));

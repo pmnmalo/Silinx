@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { compile, elaborate, simulate } from '../core/compile.js';
 import { verifyEquivalence } from '../core/verify.js';
 import { yosysNode } from '../packages/silinx-fpga/src/synth-open-node.js';
-import { clog2ForXst, divisorsForXst, expandMacrosForXst, forStepForXst, memorySensitivityForXst, verilogForXst } from './designs-corpus/xst-verilog.mjs';
+import { clog2ForXst, divisorsForXst, expandMacrosForXst, memoryBitWritesForXst, forStepForXst, memorySensitivityForXst, verilogForXst } from './designs-corpus/xst-verilog.mjs';
 import { outPortReadsForXst } from './designs-corpus/xst-vhdl.mjs';
 import { PROJECT_SHAPERS } from './designs-corpus/quality-cache.mjs';
 
@@ -129,6 +129,51 @@ test('memorySensitivityForXst: an always @* reading a memory gets the other sign
   await proved(SHA, out, 'w');
   const noMem = SHA.replace(/w_mem\[ctr\[3 : 0\]\]/, 'din');
   assert.equal(memorySensitivityForXst(noMem), noMem);
+});
+
+// lfsr.v's (#6798): a bit of a function's memory word assigned, which XST drops (verilog-lfsr-prbs empty in ISE)
+const MASKS = `module m(input clk, input [2:0] a, input [3:0] s, input b, output reg [3:0] q, output [3:0] y);
+  function [3:0] diag(input [1:0] k);
+    reg [3:0] mem [3:0];
+    integer i;
+    begin
+      for (i = 0; i < 4; i = i + 1) begin
+        mem[i] = 0;
+        mem[i][i] = 1'b1;
+        mem[i] [3-i] = 2'b10;
+      end
+      if (mem[k][k] == 1'b1) diag = mem[k] ^ {mem[k][3:2], 2'b01};
+      else diag = 0;
+    end
+  endfunction
+  reg [3:0] r [7:0];
+  always @(posedge clk) begin
+    r[a][s[1:0]] <= b;
+    r[a][3:2] <= s[3:2];
+    q <= r[a] ^ diag(a[1:0]);
+  end
+  assign y = diag(2'd2);
+endmodule
+`;
+
+test('memoryBitWritesForXst: a bit of a memory\'s word assigned as the whole word, that bit changed, the same design', async () => {
+  const out = memoryBitWritesForXst(MASKS);
+  assert.match(out, /\n {8}mem\[i\] = \(mem\[i\] & ~\(1'b1 << \(i\)\)\) \| \(\(\(1'b1\) & 1'b1\) << \(i\)\);\n/);
+  // (a space between the brackets, a value wider than the bit: its LSB, as the bit's assignment; <= below)
+  assert.match(out, /\n {8}mem\[i\] = \(mem\[i\] & ~\(1'b1 << \(3-i\)\)\) \| \(\(\(2'b10\) & 1'b1\) << \(3-i\)\);\n/);
+  assert.match(out, /\n {4}r\[a\] <= \(r\[a\] & ~\(1'b1 << \(s\[1:0\]\)\)\) \| \(\(\(b\) & 1'b1\) << \(s\[1:0\]\)\);\n/);
+  // a part select, a read, a comparison stay
+  assert.match(out, /\n {4}r\[a\]\[3:2\] <= s\[3:2\];\n/);
+  assert.match(out, /if \(mem\[k\]\[k\] == 1'b1\) diag = mem\[k\] \^ \{mem\[k\]\[3:2\], 2'b01\};/);
+  assert.deepEqual(diags(v(out), 'm'), diags(v(MASKS), 'm'));
+  await proved(MASKS, out, 'm');
+  // the values: what the diagonal gives (and nothing, the writes dropped as XST did)
+  const tb = 'module tb; wire [3:0] q, y; m u(.clk(1\'b0), .a(3\'d0), .s(4\'d0), .b(1\'b0), .q(q), .y(y)); initial #1 $display("%b", y); endmodule\n';
+  assert.deepEqual(prints(v(out + tb), 'tb'), ['0001']);
+  assert.deepEqual(prints(v(MASKS + tb), 'tb'), ['0001']);
+  assert.deepEqual(prints(v(MASKS.replace(/mem\[i\]\[i\] = 1'b1;/, '') + tb), 'tb'), ['0000']);
+  const none = 'module n(input [1:0] a, output reg [3:0] q); reg [3:0] w; always @* begin w = 0; w[a] = 1\'b1; q = w; end endmodule\n';
+  assert.equal(memoryBitWritesForXst(none), none);
 });
 
 // serv_rf_ram's (#6798): depth's default divides by width's, 0 (XST: HDLCompilers:195 on memory [0:depth-1])
