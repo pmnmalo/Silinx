@@ -65,8 +65,9 @@ async function select(page, node) {
   return id;
 }
 const setProp = (page, prop, value) => page.eval((ed, k, v) => { const el = document.querySelector(`${ed} .circ-selection .circ-node-in[data-prop=${k}]`); el.value = v; el.dispatchEvent(new Event('change', { bubbles: true })); }, ED, prop, value);
-// its node's fields: [label, setting, choices (a select's) or value]
-const nodeProps = (page) => page.eval((ed) => [...document.querySelectorAll(`${ed} .circ-selection .circ-node-in`)].map((i) => [i.closest('.asm-field').querySelector('span').textContent, i.dataset.prop,
+// its node's program fields (its id and USB fields: test/ui/circuit-node-rename.test.js, circuit-node-psclocks-usb.test.js):
+// [label, setting, choices (a select's) or value]
+const nodeProps = (page) => page.eval((ed) => [...document.querySelectorAll(`${ed} .circ-selection .circ-node-in[data-prop=firmware], ${ed} .circ-selection .circ-node-in[data-prop=lang], ${ed} .circ-selection .circ-node-in[data-prop=runtime]`)].map((i) => [i.closest('.asm-field').querySelector('span').textContent, i.dataset.prop,
   i.tagName === 'SELECT' ? [i.value, [...i.options].map((o) => o.textContent)] : i.value]), ED);
 // a pointer press on a part of the canvas (the Cable tool's click), its menu, a choice in it
 const pressPart = (page, id) => page.eval((ed, i) => { const g = document.querySelector(`${ed} .circ-canvas [data-id="${i}"]`), r = g.getBoundingClientRect(); g.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, button: 0, clientX: r.left + r.width / 2, clientY: r.top + r.height / 2 })); }, ED, id);
@@ -102,7 +103,7 @@ uiTest('#5494 the Pico on a System\'s bench: placed from the Parts panel, its .p
     await page.waitFor((ed) => [...document.querySelectorAll(`${ed} .circ-selection .circ-lib-title`)].some((t) => t.textContent === 'Nó pico'), [ED], { what: 'Portuguese' });
     // (its Parts panel's title too, #6673)
     assert.equal(await page.eval((ed) => document.querySelector(`${ed} .circ-lib-part[data-part="pico"]`).title, ED), 'Raspberry Pi Pico: clique nela e depois no desenho (Esc: terminar)');
-    assert.deepEqual(await page.eval((ed) => [...document.querySelectorAll(`${ed} .circ-selection .circ-node-in`)].map((i) => i.closest('.asm-field').querySelector('span').textContent), ED),
+    assert.deepEqual(await page.eval((ed) => [...document.querySelectorAll(`${ed} .circ-selection .circ-node-in[data-prop=firmware], ${ed} .circ-selection .circ-node-in[data-prop=lang], ${ed} .circ-selection .circ-node-in[data-prop=runtime]`)].map((i) => i.closest('.asm-field').querySelector('span').textContent), ED),
       ['Programa (firmware)', 'Linguagem de base', 'Firmware Python']);
   } finally {
     await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en'));
