@@ -1,6 +1,7 @@
 // Silinx - Board Emulator: the drawing helpers of the boards (#405, #2478: out of emulator.js as they were): the PCB
 // in SVG, its connectors and chips, the frame the layouts place the parts on, and the note under the board.
 import { esc } from './dom.js';
+import { pmodPlace } from '/core/circuit-boards.js';
 
 const SVG = (tag, attrs = {}) => {
   const el = document.createElementNS('http://www.w3.org/2000/svg', tag);
@@ -43,19 +44,28 @@ export function boardFrame({ h, W, H, art, board, title, clockNote }) {
 }
 
 /** A board's parts put on it at their places (emulator-basys2.js basys2Places): its LEDs, switches, buttons, digits and
- *  power switch (the emulator's widgets), its silkscreen, the design's ports. */
-export function putPlaces(places, { h, put, silk, mkDigit, mkLed, mkSwitch, mkButton, mkPower, portLabel, bitFor }) {
+ *  power switch (the emulator's widgets), its silkscreen, the design's ports (portCls a class of their labels, #6602); a
+ *  button's `res` its resource when not `btn` (the Nexys A7's CPU RESET). */
+export function putPlaces(places, { h, put, silk, portCls = '', mkDigit, mkLed, mkSwitch, mkButton, mkPower, portLabel, bitFor }) {
   const part = (w, name) => { w.dataset.part = name; return w; };
   for (const q of places) {
     if (q.kind === 'silk') put(h('span', { class: silk }, q.text), q.x, q.y);
-    else if (q.kind === 'port') put(h('span', { class: `emu-port${bitFor(q.res, q.k) ? '' : ' nc'}` }, portLabel(q.res, q.k)), q.x, q.y);
+    else if (q.kind === 'port') put(h('span', { class: `emu-port${portCls ? ` ${portCls}` : ''}${bitFor(q.res, q.k) ? '' : ' nc'}` }, portLabel(q.res, q.k)), q.x, q.y);
     else if (q.kind === 'power') part(put(mkPower(), q.x, q.y), 'power').firstChild.classList.add(...q.cls);
     else if (q.kind === 'led') part(put(mkLed(q.k, q.cls), q.x, q.y), `led${q.k}`);
     else if (q.kind === 'sw') part(put(mkSwitch(q.k, q.cls), q.x, q.y), `sw${q.k}`);
     else if (q.kind === 'digit') part(put(mkDigit(q.k), q.x, q.y), `an${q.k}`);
-    else if (q.kind === 'btn') part(put(mkButton(q.k, q.cls), q.x, q.y), `btn${q.k}`);
+    else if (q.kind === 'btn') part(put(mkButton(q.k, q.cls, ...(q.res ? [q.res] : [])), q.x, q.y), q.res ?? `btn${q.k}`);
   }
 }
+
+// a place of the circuit's grid on a board's drawing (#6602: its BOARD_ART, core/circuit-boards.js; dx, dy from its pin 1)
+export const gridXY = (a, dx, dy) => [a.pin1[0] + dx * a.pitch, a.pin1[1] + dy * a.pitch];
+// a Pmod's 12 pads where the circuit's part has its pins (core/circuit-boards.js pmodPlace), each 8 x 8
+export const pmodPads = (a, at) => Array.from({ length: 12 }, (_, i) => {
+  const [x, y] = gridXY(a, ...pmodPlace(at, Math.floor(i / 6), i % 6));
+  return `<rect x="${x - 4}" y="${y - 4}" width="8" height="8" fill="#c9a94a"/>`;
+}).join('');
 
 // text on the board (its silkscreen, a chip's marking), upright or turned a quarter left
 export const svgText = (x, y, t, { size = 9, anchor = 'middle', weight = 'bold', fill = '#eef3ec', rotate = false, family = 'Arial' } = {}) =>

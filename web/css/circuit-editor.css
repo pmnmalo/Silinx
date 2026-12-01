@@ -104,6 +104,9 @@
 .circuit-editor .circ-bd-cap-dark { fill: #3a3a3a; }
 .circuit-editor .circ-bd-btn-grey { fill: #c9ccd1; stroke: #7b8088; }
 .circuit-editor .circ-bd-cap-grey { fill: #2a2a2a; }
+/* (the Nexys A7's CPU RESET, #6602) */
+.circuit-editor .circ-bd-btn-red { fill: #c9ccd1; stroke: #7b8088; }
+.circuit-editor .circ-bd-cap-red { fill: #c8302a; }
 .circuit-editor .circ-label, .circuit-editor .circ-supply-text { font: 10px var(--asm-mono, monospace); fill: var(--asm-fg); }
 .circuit-editor .circ-supply-text { fill: var(--circ-silk); font-weight: bold; }
 /* a 5 mm LED: its dome and rim in its colour, see-through while dark, its legs, its shine (#5367) */

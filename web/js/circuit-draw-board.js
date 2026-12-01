@@ -1,5 +1,6 @@
 // The circuit editor's drawing of a board (#5215, core/circuit-boards.js), as the emulators draw it (#5366): the Board
-// Emulator's Basys2, Nexys2 and Zybo Z7 (web/js/emulator-basys2.js, emulator-nexys2.js, emulator-zybo-z7.js, #6433: their drawing, their LEDs, switches,
+// Emulator's Basys2, Nexys2, Zybo Z7, Basys 3, Nexys A7 and Arty Z7 (web/js/emulator-basys2.js, emulator-nexys2.js, emulator-zybo-z7.js, #6433,
+// emulator-basys3.js, emulator-nexys-a7.js, emulator-arty-z7.js, #6602: their drawing, their LEDs, switches,
 // buttons, digits and power switch where they put them), the System Emulator's Arduino Uno and Nano
 // (emulator-arduino.js), ESP32 DevKitC (emulator-esp32.js, #5495) and Explorer 16/32 (emulator-explorer.js, #5484), at the circuit's scale (a pitch of the drawing a pitch of the grid), its pin 1 at the part's
 // place: its headers' and Pmods' pins where the circuit's are. Its id under it. Drawn under the wires, with the
@@ -21,7 +22,11 @@ import { makeDigit } from './emulator.js';
 const P = 20;
 const FPGA = { basys2: [basys2Art, basys2Places], nexys2: [nexys2Art, nexys2Places] };
 // (the boards whose drawing is loaded when first drawn, #6433: out of the page's start-up, #5093; till then its outline)
-const LAZY = { 'zybo-z7': () => import('./emulator-zybo-z7.js').then((m) => [m.zyboZ7Art, m.zyboZ7Places]) };
+const LAZY = { 'zybo-z7': () => import('./emulator-zybo-z7.js').then((m) => [m.zyboZ7Art, m.zyboZ7Places]),
+  // (the Digilent 7-series boards', #6602)
+  basys3: () => import('./emulator-basys3.js').then((m) => [m.basys3Art, m.basys3Places]),
+  'nexys-a7': () => import('./emulator-nexys-a7.js').then((m) => [m.nexysA7Art, m.nexysA7Places]),
+  'arty-z7': () => import('./emulator-arty-z7.js').then((m) => [m.artyZ7Art, m.artyZ7Places]) };
 const loading = new Set(), waiting = new Set();
 /** Called (`fn()`) each time a board's drawing has loaded, to draw again what showed its outline; returns its removal. */
 export function onBoardArt(fn) { waiting.add(fn); return () => waiting.delete(fn); }
