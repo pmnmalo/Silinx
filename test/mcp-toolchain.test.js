@@ -62,7 +62,7 @@ test('set_process_properties: the project\'s programmer, its board\'s tools only
   await fails('set_process_properties', { project: 'stick', programmer_tool: 'impact' }, 'programmer_tool: one of openFPGALoader for the Lattice iCEstick (or empty: the board\'s default)');
   await fails('set_process_properties', { project: 'b2', cable: '-x; rm' }, 'cable: invalid characters in \'-x; rm\'');
   await fails('set_process_properties', { project: 'b2', programmer_tool: 'djtgcfg', optimization: 'area' }, 'programmer_tool, cable: give them alone');
-  await fails('set_process_properties', { project: 'b2' }, 'give optimization, startup_clock, s6_map, xc7_seeds, programmer_tool, cable or emulate_nodes');
+  await fails('set_process_properties', { project: 'b2' }, 'give optimization, startup_clock, s6_map, xc7_seeds, programmer_tool, cable, emulate_nodes or emulator');
 });
 
 test('toolchain_info: a project\'s device\'s toolchains and programmer; the families of each toolchain', async () => {
