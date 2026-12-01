@@ -280,7 +280,7 @@ export const REPO_WIDE = [
   'test/safe-output.test.js',           // 0.4 s: web/js, the pages, core/ and server/: markup from a value
   'test/toolchain-boundary.test.js',    // 0.3 s: every source's imports (the package's API, #1678)
   'test/unused-exports.test.js',        // 0.6 s: every module's exports used elsewhere, a dynamic import's names (#3734)
-  'test/url-pathname.test.js',          // 0.3 s: the tests' and research's paths, no file URL's pathname (#3732)
+  'test/url-pathname.test.js',          // 1 s: the tests', research's and code's paths, no file URL's pathname (#3732, #6794)
   'test/web-i18n.test.js',              // 1.3 s: web/js's labels translated
   'test/web-markup-interpolations.test.js', // 0.2 s: web/js's markup templates, each value escaped (#3728)
   'test/web-prefs.test.js',             // 0.3 s: web/js's localStorage keys, each made by prefKey (#1243): a module's new key (#6468)
