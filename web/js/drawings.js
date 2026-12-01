@@ -10,7 +10,7 @@ import { deviceViews } from '/core/source-types.js';
 import { fileDevices, shownSystem } from './design-system.js';
 import { modeOf } from '/core/project-mode.js';
 import { partModeRefusal } from '/core/mode-parts.js';
-import { writeSystem, isSystemFile } from '/core/system-doc.js';
+import { writeSystem, isSystemFile, readSystem } from '/core/system-doc.js';
 import { nodeKindRefusal, systemRuleProfile } from '/core/project-profile.js';
 import { modulesFromLibrary } from '/core/schdoc.js';
 import { modelRunners } from '/core/circuit-live-model.js';
@@ -476,6 +476,11 @@ export async function openCircuit(path) {
           tag = e.tag ?? null; logError(e.message); return false;
         }
         tag = textTag(text);
+        // (a Zynq node's PS program named and not in the project: its starter, as the System editor's save wrote it, #6674:
+        // core/zynq-ps.js, loaded when a bench is saved)
+        const sys = readSystem(text, { path, project: S.project.name }).system, starters = sys ? (await import('/core/zynq-ps.js')).psWrites(sys, filesState.fileTree || []) : [];
+        for (const w of starters) { await api.writeFile(S.project.name, w.path, w.text); uiLog(`${path}: ${w.path}: the PS's starter program written`, 'info'); }
+        if (starters.length) await (await import('./project.js')).reloadProject();
         return true;
       }
       return {

@@ -109,21 +109,21 @@ uiTest('#4686 a System\'s Zynq node: its PS program in its board part\'s Propert
   await select(page, 'zybo');
   await setNodeField(page, 'ps', 'zybo/ps/main.c');
   await page.waitFor(() => window.Silinx.active.circuitEditor.getModel().parts.find((p) => p.label === 'zybo').ps === 'zybo/ps/main.c', [], { what: 'its PS program named' });
-  // (saved on the bench; its starter program is the System editor's save's alone, not the bench's yet: not asserted)
+  // (saved on the bench: its starter program written, as the System editor's save wrote it, #6674)
   await page.eval(() => window.SilinxApp.saveAll());
+  await page.waitConsole(/^bench\/bench\.circ\.json: zybo\/ps\/main\.c: the PS's starter program written$/m);
+  assert.match(await readWs(env, 'ZynqSys', 'zybo/ps/main.c'), /Hello from the Cortex-A9/);
   for (let i = 0; i < 100 && !(await readWs(env, 'ZynqSys', BENCH)).includes('zybo/ps/main.c'); i++) await new Promise((r) => setTimeout(r, 100));
   assert.equal((await benchSaved(await readWs(env, 'ZynqSys', BENCH))).nodes.find((n) => n.id === 'zybo').ps, 'zybo/ps/main.c');
-  // (the node's row: its PS (its program, not written, not under it); no HLS module of it)
+  // (the node's row: its PS; no HLS module of it)
   await page.waitFor(() => [...document.querySelectorAll('#hier .row .lbl')].some((l) => l.textContent.trim() === 'PS'), [], { what: 'the node\'s PS row' });
   const r = await rows(page);
-  assert.ok(r.slice(r.indexOf('zybo'), r.indexOf('b2')).includes('PS') && !r.includes('main'), r.join(', '));
-  // (Check Bench: its nodes with no pins yet; unlinked but on its bench, #6477: none joins nothing; its PS program named
-  // but not written, the one error)
+  assert.ok(r.slice(r.indexOf('zybo'), r.indexOf('b2')).includes('PS'), r.join(', '));
+  // (Check Bench: its nodes with no pins yet; unlinked but on its bench, #6477: none joins nothing; its PS program there)
   assert.deepEqual(await checkBench(page), ['Started : "Check Bench" of bench.circ.json.',
-    'ERROR: zybo: no PS\'s program zybo/ps/main.c in the project',
     'WARNING: zybo: no constraints file zybo/uart.xdc yet: its module\'s ports are on no pin of its board (its I/O Pin Planning)',
     'WARNING: b2: no constraints file b2/uart.ucf yet: its module\'s ports are on no pin of its board (its I/O Pin Planning)',
-    'Process "Check Bench" failed']);
+    'Process "Check Bench" completed successfully with 2 warning(s)']);
   assert.deepEqual(page.console.filter((c) => c.type === 'warning' || c.type === 'warn' || c.type === 'error').map((c) => c.text), []);
 });
 
