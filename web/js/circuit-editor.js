@@ -106,9 +106,9 @@ export function mountCircuitEditor(container, opts = {}) {
   tools.cable.hidden = readOnly || !cables.available();
   // (the component view, #6590: a System project's bench's, its default there; its module loaded on first use)
   for (const e of [compBtn.parentElement, compBtn.parentElement.nextElementSibling]) e.hidden = !cables.available();
-  async function toggleComponents(on = !comp) {
+  async function toggleComponents(on = !comp, keep = false) {   // (keep, its default view's: the tool chosen while it loads, #6676)
     if (tryIt.sim()) stopSim();
-    comp = on ? comp ?? { mod: await import('./circuit-components.js'), box: null } : null; setTool('select'); fit();
+    comp = on ? comp ?? { mod: await import('./circuit-components.js'), box: null } : null; if (!keep) setTool('select'); fit();
   }
   const { renderSide } = mountCircuitSide({ M: () => M, setM: (m) => { M = m; }, sel: () => sel, commit, status, selSection, circBody, readOnly, trying: () => trying(), cableLabel: (id) => cables?.cables()?.find((c) => c.cable === id)?.label ?? null, cableWiring: (id) => cables?.cables()?.find((c) => c.cable === id)?.wiring ?? null, benchPath: () => opts.bench?.()?.path });
 
@@ -310,7 +310,7 @@ export function mountCircuitEditor(container, opts = {}) {
   setTool('select');
   problems();
   requestAnimationFrame(initialFit);
-  if (opts.componentView && cables.available()) toggleComponents(true);   // (a System project's bench: its default view, #6590)
+  if (opts.componentView && cables.available()) toggleComponents(true, true);   // (a System project's bench: its default view, #6590)
   // (its drawing's words in the interface's language again: an SD card's state, #5477)
   const offLang = onLanguageChange(() => { if (!root.isConnected) offLang(); else render(); });
   // (a board's drawing loaded when first drawn, #6433: drawn again)
