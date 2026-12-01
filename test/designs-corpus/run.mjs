@@ -47,6 +47,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { Worker, isMainThread, parentPort, workerData } from 'node:worker_threads';
 import { STAGES, kindOf, timedOutResult, validateManifest, compareExpectations, updatedExpectations, countWarnings, parseTime, ioWrapper, paramWrapper, wrapperPorts, shimPorts, intShim, boardClockUcf, FLOW_PARTS as PARTS, chipOf, deviceOf, flaggedSynth,
   qualityOf, compareQuality, QUALITY_TOLERANCE, machineClass, timesOf, compareTimes, slowestTable, resultsTable, withResultsTable, timesTable, withTimesTable, PADS_SHORT, nextpnrPlaceRoute } from './lib.mjs';
+import { declareFirst } from './declare-first.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.join(HERE, '..', '..');
@@ -362,7 +363,8 @@ function writeProject(dir, d, srcs, wrapper, ports, ucf, netlist = null, device 
   for (const s of all) {
     if (!s.lang) continue;
     const rel = `src/${s.path.split(/[\\/]/).pop()}`;
-    fs.writeFileSync(path.join(dir, rel), s.text);
+    // a Verilog source's names declared before their first use, as XST wants them (#6720)
+    fs.writeFileSync(path.join(dir, rel), s.lang === 'verilog' ? declareFirst(s.text) : s.text);
     files.push({ path: rel, lang: s.lang, role: 'design' });
   }
   const proj = { name: d.name, version: 1, device, top, files, impl: { startupClk: 'JtagClk' } };
