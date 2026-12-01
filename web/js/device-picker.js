@@ -1,5 +1,6 @@
 // Silinx - the device picker of the New Project and Design Properties dialogs (#405: out of web/js/wizards.js).
-import { experimentalDevice, noFlowMessage, noOpenFlowMessage, openFlowDevice, openOnlyDevice, quartusDevice, vivadoDevice } from '/packages/silinx-fpga/src/parts.js';
+import { experimentalDevice, noFlowMessage, noOpenFlowMessage, openFlowDevice, quartusDevice, vivadoDevice } from '/packages/silinx-fpga/src/parts.js';
+import { toolchainsFor } from '/core/family-profile.js';
 import { api } from './api.js';
 import { h } from './ui.js';
 
@@ -72,13 +73,12 @@ export function devicePicker(db, device) {
         sel.value = has(want) ? want : list === own && has(first) ? first : list[0][0];
       };
       (fitSynth = () => {
-        const d = { part: partSel.value };
-        if (quartusDevice(d) && !api.standalone) { const only = !openFlowDevice(d); fill(only ? QUARTUS_TOOLS.slice(0, 1) : QUARTUS_TOOLS); sel.disabled = only; return; }
-        if (vivadoDevice(d) && !api.standalone) { const only = !openFlowDevice(d); fill(only ? VIVADO_TOOLS.slice(0, 1) : VIVADO_TOOLS); sel.disabled = only; return; }
-        fill(own);
-        const o = openOnlyDevice(d) || experimentalDevice(d);
-        if (o) sel.value = 'silinx';
-        sel.disabled = o;
+        // (the device's toolchains, core/family-profile.js toolchainsFor, #6800)
+        const t = toolchainsFor({ part: partSel.value }, { standalone: api.standalone });
+        const labels = { quartus: QUARTUS_TOOLS, vivado: VIVADO_TOOLS }[t.kind];
+        fill(labels ? t.ids.map(id => labels.find(o => o[0] === id)) : own);
+        if (t.only) sel.value = t.only;
+        sel.disabled = t.locked;
       })();
     },
     disable(on) { [famSel, partSel, pkgSel].forEach(e => { e.disabled = on; }); spdSel.disabled = on || !spdSel.options.length; },

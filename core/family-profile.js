@@ -4,6 +4,7 @@
 // The resources' counts stay in the device resources model (packages/silinx-fpga/src/resources.js, #790): a profile
 // names the resource, the part counts it.
 import { ICE40_STEPS, ICE40_PARTS, ECP5_STEPS, ECP5_PARTS, GOWIN_STEPS, GOWIN_PARTS, GATEMATE_STEPS, GATEMATE_PARTS, MACHXO2_STEPS, MACHXO2_PARTS, MACHXO3_PARTS, MISTRAL_STEPS, MISTRAL_PARTS, XC7_STEPS } from '../packages/silinx-fpga/src/parts.js';
+import { experimentalDevice, openFlowDevice, openOnlyDevice, quartusDevice, vivadoDevice } from '../packages/silinx-fpga/src/parts.js';
 
 export const FAMILY_PROFILES = {
   spartan3e: {
@@ -93,3 +94,26 @@ const NONE = Object.freeze({});
 
 /** The profile of a family id ('spartan3e', …): an empty one for a family with none (it offers none of these). */
 export const familyProfile = family => FAMILY_PROFILES[family] || NONE;
+
+// The toolchains a device offers (#6800: out of web/js/device-picker.js's lockSynth, so that the interface, the server and
+// the MCP tools ask one place; here, not in a module of its own: the start-up's module budget). A project's toolchain is its
+// synthesis tool (project.synthTool): silinx (the Silinx toolchain, no vendor tool), xst (Xilinx ISE), vivado (AMD Vivado),
+// quartus (Intel Quartus Prime).
+/** Every toolchain's id. */
+export const TOOLCHAIN_IDS = ['silinx', 'xst', 'vivado', 'quartus'];
+
+/**
+ * The toolchains of a device: { kind, ids, locked, only }. kind: whose list it is (quartus: an Intel device's on the local
+ * server, #5378; vivado: a 7-series' on the local server, #1649; ise: the others'); ids: the choices, the device's default
+ * first; locked: no other choice (the list shown, its choice fixed); only: that choice, when it is not the list's first.
+ * An Intel or a 7-series device on the local server: its vendor's tool, and the Silinx toolchain on trial when it implements
+ * the part (#5377, #3146; a Vivado-only family's, #3895, its vendor's alone); the others (and every device in the browser
+ * edition): Silinx and XST, Silinx alone for a family ISE does not implement or an experimental one (#3142).
+ */
+export function toolchainsFor(device, { standalone = false } = {}) {
+  const d = { part: device?.part };
+  if (!standalone && quartusDevice(d)) { const only = !openFlowDevice(d); return { kind: 'quartus', ids: only ? ['quartus'] : ['quartus', 'silinx'], locked: only, only: null }; }
+  if (!standalone && vivadoDevice(d)) { const only = !openFlowDevice(d); return { kind: 'vivado', ids: only ? ['vivado'] : ['vivado', 'silinx'], locked: only, only: null }; }
+  const locked = !!(openOnlyDevice(d) || experimentalDevice(d));
+  return { kind: 'ise', ids: ['silinx', 'xst'], locked, only: locked ? 'silinx' : null };
+}
