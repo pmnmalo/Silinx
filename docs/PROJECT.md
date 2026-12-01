@@ -35,8 +35,9 @@ A project is a directory under the workspace (default `~/Silinx-projects`, overr
 * `profile` (#5440, roadmap #5416; written for every project since #5907): the node kinds the project's System allows,
   each containing the one before: `"logic"` (Digital Logic: a design and simulation project, design and circuit nodes),
   `"fpga"`, `"embedded"` (Embedded / SoC: and microcontrollers), `"system"` (System: and terminals)
-  (`core/project-profile.js`). A project of a System's profile whose top is no module has its one System document as
-  its top, `<name>.sys.json` (`core/system-doc.js`, checked by `core/system-check.js`, #4697), its nodes and links; it has
+  (`core/project-profile.js`). A project of a System's profile whose top is no module has its bench as its top,
+  `bench/bench.circ.json` (#6590: its board and instrument parts the nodes, its cables the links, `core/bench-system.js`;
+  checked by `core/system-check.js`, #4697; a `<name>.sys.json` of before migrated onto it when it opens, #6477); it has
   no `board`: each FPGA node is a module of the project on a board of its own (`board`, `variant`, its ports' `pins`).
   Widening the profile converts nothing; narrowing it is refused while a node would not be allowed
   (`core/profile-change.js`).
@@ -55,7 +56,7 @@ A project is a directory under the workspace (default `~/Silinx-projects`, overr
   microcontroller node whose silinx.json names that board in `board` (an Arduino, the Explorer 16/32, a Pico, an
   ESP32: `core/system-doc.js` MCU_BOARDS), which no other System project has (theirs is `null`). Project ▸ Change Mode…
   and the MCP's `set_design_properties` `mode` change it (`core/mode-change.js`): up loses nothing (Board → System moves the project's files
-  into its node's folder and writes its System document), down drops what the lower mode has not (said first), and
+  into its node's folder, its board the System's first), down drops what the lower mode has not (said first), and
   nothing is deleted from the disk.
 * `topSourceType`: none since #5786 (a project of before saved its Top-Level Source Type there: it is dropped when the
   project is read and when it is saved). ISE's `.xise` export says the Top-Level Source Type from the top's file
