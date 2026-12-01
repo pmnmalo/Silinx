@@ -41,14 +41,16 @@ test('#6321 edit_circuit puts the shield on the Uno; check_drawing; simulate run
   // (the shield instead of the breadboard's parts: every other part deleted, the shield dropped a step off the Uno)
   const ops = [...m.parts.filter((p) => p !== uno).map((p) => ({ op: 'delete', id: p.id })), ...m.wires.map((w) => ({ op: 'delete', id: w.id })),
     { op: 'add', type: 'mfs', at: [uno.x + 1, uno.y - 1], id: 'SH1' }];
-  await ok('edit_circuit', { project: 'sh', path: CIRC, operations: ops });
+  const put = await ok('edit_circuit', { project: 'sh', path: CIRC, operations: ops });
+  assert.doesNotMatch(put.text, /WARNING|ERROR/, put.text);   // (the bench's own circuit check, its editor's Check: edit_circuit's result)
   const after = JSON.parse(fs.readFileSync(file, 'utf8'));
   assert.deepEqual(after.parts.map((p) => [p.id, p.type, p.x, p.y]), [[uno.id, 'arduino-uno', uno.x, uno.y], ['SH1', 'mfs', uno.x, uno.y]]);
+  // (its System checked as Check Bench checks it, #6590: no problem)
   const c = await ok('check_drawing', { project: 'sh', file: CIRC });
   assert.doesNotMatch(c.text, /WARNING|ERROR/, c.text);
-  // (moved off the Uno: on no board, said)
-  await ok('edit_circuit', { project: 'sh', path: CIRC, operations: [{ op: 'move', id: 'SH1', at: [uno.x + 40, uno.y] }] });
-  const off = await ok('check_drawing', { project: 'sh', file: CIRC });
+  assert.match(c.text, /^Process "Check Bench" of shield\.circ\.json completed successfully\.$/m);
+  // (moved off the Uno: on no board, said by the bench's circuit check)
+  const off = await ok('edit_circuit', { project: 'sh', path: CIRC, operations: [{ op: 'move', id: 'SH1', at: [uno.x + 40, uno.y] }] });
   assert.match(off.text, /SH1 \(Multi-function Shield\) is on no Arduino Uno: placed on one, its pins are the board's header's/);
   await ok('edit_circuit', { project: 'sh', path: CIRC, operations: [{ op: 'move', id: 'SH1', at: [uno.x, uno.y + 2] }] });
   // (the blinky's program on the Uno: its display blank, its buzzer silent)

@@ -34,12 +34,12 @@ export async function checkDrawing(file, m, ctx = {}) {
 }
 
 // whether `file` is the project `name`'s System source checked as Check Bench checks it (#6590): a System project's or a
-// processor board's bench, or a System document of before (migrated onto its bench); a processor board's shield of
-// before (shield/shield.circ.json) a circuit, checked as one
+// processor board's bench (its assembly, shield/shield.circ.json), or a System document of before (migrated onto its
+// bench). The bench's own circuit check is edit_circuit's result's, as its editor's Check
 async function isBench(name, file) {
   const D = await import('../core/system-doc.js');
+  if (!D.isSystemSource(file)) return false;
   if (D.isSystemFile(file)) return true;
-  if (file !== D.BENCH_PATH) return false;
   return (await import('../core/project-kind.js')).isSystemProject(await readProject(name));
 }
 
