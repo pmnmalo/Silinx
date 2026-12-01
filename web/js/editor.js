@@ -198,6 +198,28 @@ export function markLines({ view }, lines = []) {
   const doc = view.state.doc, at = [...new Set(lines)].filter(l => l >= 1 && l <= doc.lines).sort((x, y) => x - y).map(l => doc.line(l).from);
   view.dispatch({ effects: [pathLines.of(at), ...(at.length ? [EditorView.scrollIntoView(at[0], { y: 'center' })] : [])] });
 }
+// the line a debugger stopped at (#6650: SSim's, a test bench's breakpoint or step): marked until the run goes on
+const stopLine = StateEffect.define();
+const stopField = StateField.define({
+  create: () => Decoration.none,
+  update(deco, tr) {
+    deco = deco.map(tr.changes);
+    for (const e of tr.effects) if (e.is(stopLine)) deco = e.value == null ? Decoration.none : Decoration.set([Decoration.line({ class: 'xl-stop-line' }).range(e.value)]);
+    return deco;
+  },
+  provide: f => EditorView.decorations.from(f),
+});
+/** Mark the line `line` of an editor (createEditor's; 1-based) as where a debugger stopped, scrolled into view; null: none. */
+function markStop({ view }, line = null) {
+  const doc = view.state.doc, at = line >= 1 && line <= doc.lines ? doc.line(line).from : null;
+  view.dispatch({ effects: [stopLine.of(at), ...(at != null ? [EditorView.scrollIntoView(at, { y: 'nearest', yMargin: 60 })] : [])] });
+}
+/** The line an editor's debugger mark is on (1-based), or null. */
+function stopLineOf({ view }) {
+  let out = null;
+  view.state.field(stopField).between(0, view.state.doc.length, from => { out = view.state.doc.lineAt(from).number; });
+  return out;
+}
 export function markedLines({ view }) {
   const out = [];
   view.state.field(pathField).deco.between(0, view.state.doc.length, from => { out.push(view.state.doc.lineAt(from).number); });
@@ -348,7 +370,7 @@ export function createEditor(container, { text = '', lang = 'verilog', path = ''
         lints ? [linter(() => lintAnnotations(), { delay: 400, tooltipFilter: () => [] }), lintGutter({ tooltipFilter: () => [] })] : [],
         breaking.of([]), lineNumbers(), foldGutter(), indentFold, highlightActiveLineGutter(),
         history(), drawSelection(), highlightActiveLine(), bracketMatching(), closeBrackets(),
-        highlightSelectionMatches({ wholeWords: true }), search({ top: true }), flashField, pathField, peersField, peerSelField,
+        highlightSelectionMatches({ wholeWords: true }), search({ top: true }), flashField, pathField, stopField, peersField, peerSelField,
         highlightingOf(status.syntax, lang, text.length), typingOf(lang), syntaxHighlighting(highlighter), EditorView.editorAttributes.of({ class: 'xl-editor' }), EditorView.contentAttributes.of({ 'aria-label': `${path.split('/').pop() || t('Text')}, ${t(editorLangName(status.syntax))}` }),
         viewSettings.extensions, readOnliness.of(EditorState.readOnly.of(readOnly)), phrasing.of(EditorState.phrases.of(phrases())),
         lang === 'vhdl' || lang === 'verilog' ? autocompletion({ override: [ctx => (ro() ? null : completions(ctx))], icons: false, maxRenderedOptions: 200, addToOptions: [{ render: renderKind, position: 20 }] }) : wordsCompletion(status.syntax, cpu, renderKind, project),   // (the others', #6488)
@@ -462,6 +484,9 @@ export function createEditor(container, { text = '', lang = 'verilog', path = ''
     setValue: v => view.dispatch({ changes: { from: 0, to: view.state.doc.length, insert: v } }),
     focus: () => view.focus(),
     refresh: () => view.requestMeasure(),
+    // (where a debugger stopped, #6650: marked, or none)
+    markStop(line) { markStop({ view }, line); },
+    stopLine: () => stopLineOf({ view }),
     gotoLine(line, col = 1) {
       const off = offsetOf({ line: Math.max(0, line - 1), ch: Math.max(0, col - 1) });
       view.dispatch({ selection: { anchor: off }, effects: [flashLine.of(view.state.doc.lineAt(off).from), EditorView.scrollIntoView(off, { y: 'nearest', yMargin: 120 })] });

@@ -450,8 +450,8 @@ export function mountISim(container, opts = {}) {
   applySizes();
 
   // ---------------------------------------------------------------- simulation control (isim-run.js)
-  const { enqueue, runTo, followEnd, step: stepEvent, breakCommands, destroy: stopRuns, isDestroyed } = mountRun({ st, sim, runAllCap,
-    logLine, setMsg, invalidate, setCursor, tOf, width: () => WW, applyFit, objectsChanged: () => { objDirty = true; } });
+  const { enqueue, runTo, followEnd, step: stepEvent, breakCommands, destroy: stopRuns, isDestroyed, debugUi } = mountRun({ st, sim, runAllCap, opts, tb: $('.isim-toolbar'), brk: btns.brk,
+    logLine, setMsg, invalidate, setCursor, tOf, width: () => WW, applyFit, objectsChanged: () => { objDirty = true; }, renderTree, renderObjects });
 
   // ---------------------------------------------------------------- public API (isim-api.js)
   const { api } = mountApi({
@@ -460,7 +460,7 @@ export function mountISim(container, opts = {}) {
     newRow, objDirty: () => objDirty, rafId: () => rafId, readColors, rebuildFlat, renderObjects, renderTree, rfUnit,
     rfVal, root, runAllCap, runTo, setMsg, sim, st, stepEvent, stopRuns, topSig, setObjDirty: (v) => { objDirty = v; },
     setLeftW: (v) => { leftW = v; }, setConsoleH: (v) => { consoleH = v; }, setRafId: (v) => { rafId = v; },
-    setNeedScroll: (v) => { needScroll = v; }
+    setNeedScroll: (v) => { needScroll = v; }, debugReset: () => debugUi?.reset()
   });
   api.openBench = openBench;   // (Simulate's tree: the bench brought to the front shown expanded, #1267)
   api.printView = () => wavePrintView({ draw: drawArgs, colors, NW, WW });   // (#1511)

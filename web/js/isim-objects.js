@@ -1,6 +1,7 @@
 // SSim's Objects panel (#405: out of mountISim): the signals of the instance selected in the tree, their values at
 // the cursor, their selection, the drag into the wave window and their menu (add to the waves, the forces, the source,
-// the path). mountObjects(ctx) is called by mountISim where this code was.
+// the path); while the run is stopped at a statement of one of its processes, that process's variables after them
+// (#6650). mountObjects(ctx) is called by mountISim where this code was.
 import { esc, h } from './dom.js';
 import { formatValue, pathOf, typeName, ICON } from './isim.js';
 
@@ -64,6 +65,11 @@ export function mountObjects(ctx) {
       });
       objBody.appendChild(tr);
       objRows.push({ sig, tr, val: tr.querySelector('.c-val') });
+    }
+    // (the stopped process's variables, their values at the stop, #6650)
+    for (const v of sim.stopped?.rt.p.inst === inst ? sim.stopped.vars : []) {
+      objBody.appendChild(h('tr', { class: 'isim-var', 'data-var': v.name }, h('td', { class: 'c-chk' }), h('td', { class: 'c-name', 'data-no-i18n': true }, v.name),
+        h('td', { class: 'c-val', 'data-no-i18n': true }, v.value), h('td', { class: 'c-type', 'data-no-i18n': true }, 'variable')));
     }
     updateObjectValues();
   }

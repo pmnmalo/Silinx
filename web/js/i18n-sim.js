@@ -5,9 +5,16 @@
 // of a message that is a message of its own (an error's text) is translated too, by t(), read when a text is translated.
 import { t } from './i18n.js';
 
+// a debugger's stop's reason (#6650)
+const STOP_PT = { breakpoint: 'ponto de paragem', step: 'passo', 'Run to Cursor': 'Correr até ao Cursor', Pause: 'Pausa' };
 const plural = (n, one, many) => `${n} ${n === '1' ? one : many}`;
 
 export const SIM_PT = {
+  // the debugger (web/js/isim-debug.js, #6650)
+  'Pause: stop at the next statement run': 'Pausa: parar na próxima instrução executada',
+  'To the next statement run, into a task or a procedure': 'Até à próxima instrução executada, entrando numa tarefa ou num procedimento',
+  'To its process\'s next statement, a task or a procedure run through': 'Até à próxima instrução do seu processo, uma tarefa ou um procedimento corridos até ao fim',
+  'Until the task or the procedure returns (in a process: until it waits)': 'Até a tarefa ou o procedimento retornar (num processo: até ele esperar)',
   'Simulation has finished; use Restart.': 'A simulação terminou; use Reiniciar.',
   'Stimuli: the expected outputs filled in from the simulation': 'Estímulos: as saídas esperadas preenchidas a partir da simulação',
   'simulation has finished; the force takes effect after restart': 'a simulação terminou; o forçamento tem efeito depois de reiniciar',
@@ -38,6 +45,12 @@ export const SIM_PT_PATTERNS = [
   [/^Simulation stopped: no more events scheduled \(time (.+)\)$/, 'Simulação parada: não há mais eventos agendados (tempo $1)'],
   [/^Run All stopped at the (.+) limit \(time (.+)\)$/, 'Executar Tudo parado no limite de $1 (tempo $2)'],
   [/^Stepped to (.+)$/, 'Avançou para $1'],
+  // the debugger's stops and warnings (web/js/isim-debug.js, packages/silinx-hdl/src/sim-debug.js, #6650)
+  [/^(\S+) stopped at (\S+) \((breakpoint|step|Run to Cursor|Pause)\), at (.+), delta (\d+)$/, (m, p, at, why, time, d) => `${p} parado em ${at} (${STOP_PT[why]}), aos ${time}, delta ${d}`],
+  [/^Variables: (.+)\.$/, 'Variáveis: $1.'],
+  [/^Stopped at (\S+)$/, 'Parado em $1'],
+  [/^(\S+): no statement at this line or after it, the breakpoint left out$/, '$1: nenhuma instrução nesta linha nem depois dela, o ponto de paragem ignorado'],
+  [/^(\S+): the breakpoint is in no file of the simulation$/, '$1: o ponto de paragem não está em nenhum ficheiro da simulação'],
   [/^invalid run time '(.*)'$/, "tempo de execução inválido '$1'"],
   // the stimuli (web/js/isim-stimuli.js)
   [/^Stimuli: (\d+) cycles, the expected outputs match$/, 'Estímulos: $1 ciclos, as saídas esperadas coincidem'],

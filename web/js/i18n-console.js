@@ -57,7 +57,7 @@ export const CONSOLE_PT_PATTERNS = [
   [/^Run to Cursor: (\S+) is not open in an editor$/, 'Correr até ao Cursor: $1 não está aberto num editor'],
   [/^Run to Cursor: its program has no source$/, 'Correr até ao Cursor: o seu programa não tem fonte'],
   [/^(\S+): no instruction at line (\d+) or after it$/, '$1: nenhuma instrução na linha $2 nem depois dela'],
-  [/^(\S+): no statement at line (\d+) or after it$/, '$1: nenhuma instrução Python na linha $2 nem depois dela'],   // (a Pico's, #6649)
+  [/^(\S+): no statement at line (\d+) or after it$/, '$1: nenhuma instrução na linha $2 nem depois dela'],   // (a Pico's, #6649; an HDL file's, #6650)
   [/^Run to Cursor: (.+)$/, (m, e) => `Correr até ao Cursor: ${t(e)}`],
   // (a routine tried, #6577: core/try-routine.js tryLines; web/js/try-routine-ui.js)
   [/^(.+?) returned after (\d+) cycle\(s\)\.$/, '$1 retornou ao fim de $2 ciclo(s).'],

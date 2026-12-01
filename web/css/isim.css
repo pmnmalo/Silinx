@@ -31,6 +31,8 @@
 /* the stimuli drawn on the waveforms (#336): the Edit Stimuli button on, its bar */
 .isim-toolbar .tb-btn:has(.tb-label) { width: auto; gap: 4px; padding: 0 6px; }
 .isim-toolbar .tb-label { white-space: nowrap; }
+.isim-toolbar .tb-btn[hidden] { display: none; }   /* the debugger's steps, shown while the run is stopped (#6650) */
+.isim-objs tr.isim-var .c-type { font-style: italic; }   /* a stopped process's variable (#6650) */
 .isim-toolbar .tb-btn.on { border-color: #7ea6d8; background: linear-gradient(#d5e6f8, #bcd7f3); }
 /* its ⋮ menu at the right of its first line (#2839, web/js/toolbar-menu.js), its place kept free */
 .isim-toolbar.has-more { position: relative; padding-right: 32px; }

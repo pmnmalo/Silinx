@@ -120,7 +120,10 @@ uiTest('#405 ISim window parts: the toolbar, the view, the status, the API, the 
     isim.destroy(); host.remove();
     return r;
   }, VHDL);
-  assert.deepEqual(out.buttons, ['Restart', 'Run All', 'Run for the specified time', 'Step (advance to the next scheduled event)', 'Break', 'Zoom In',
+  // (after Break, the debugger's, #6650: Pause, and the steps, hidden while no run is stopped)
+  assert.deepEqual(out.buttons, ['Restart', 'Run All', 'Run for the specified time', 'Step (advance to the next scheduled event)', 'Break',
+    'Pause: stop at the next statement run', 'To the next statement run, into a task or a procedure', 'To its process\'s next statement, a task or a procedure run through',
+    'Until the task or the procedure returns (in a process: until it waits)', 'Run to the line of the editor\'s cursor', 'Zoom In',
     'Zoom Out', 'Zoom to Full View', 'Go to Time 0', 'Go to Latest Time', 'Previous Transition (selected signal)', 'Next Transition (selected signal)',
     'Add Marker at cursor', 'Radix of selected signals', 'Wave configuration (save, load)']);
   assert.deepEqual(out.runTime, ['1', 'us', true]);

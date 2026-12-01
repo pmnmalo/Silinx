@@ -65,7 +65,8 @@ uiTest('#1026 Tasks ▸ Simulate: the simulator\'s icons in the wave window\'s l
   // one line: the wave window at the top of the simulator (under the tabs), its icons shown and working
   const L = await page.eval(() => {
     const root = document.querySelector('.doc:not([hidden]) .isim'), r = (s) => root.querySelector(s).getBoundingClientRect();
-    const btns = [...root.querySelectorAll('.isim-wavewin > .caption .tb-btn')];
+    // (the debugger's steps hidden while no run is stopped, #6650)
+    const btns = [...root.querySelectorAll('.isim-wavewin > .caption .tb-btn')].filter((b) => !b.hidden);
     // (the wave window under the simulations' tabs, which are to the right of the side panel: #1259)
     const tabs = document.getElementById('doc-tabs').getBoundingClientRect();
     return { top: Math.round(r('.isim-wavewin').top - Math.max(r('.isim-main').top, tabs.height ? tabs.bottom : 0)), main: Math.round(r('.isim-main').top - root.getBoundingClientRect().top),

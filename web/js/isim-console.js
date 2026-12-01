@@ -35,7 +35,8 @@ export function mountConsole(ctx) {
     if (++consoleLines > 5000) { cons.firstChild.remove(); consoleLines--; }
     if (atBottom) cons.scrollTop = cons.scrollHeight;
   }
-  function logLine(text, kind = 'info', { app = false } = {}) { appendConsole(text, 'k-' + kind, null, app); }
+  // (src: its file and line, the line a link to them: a debugger's stop, #6650)
+  function logLine(text, kind = 'info', { app = false, src = null } = {}) { appendConsole(text, 'k-' + kind, src, app); }
   const offLang = onLanguageChange(() => { for (const d of cons.children) if (d.draw) d.textContent = d.draw(); });
   cleanups.push(offLang);
   function echo(cmd) { appendConsole(`SSim> ${cmd}`, 'k-cmd'); }

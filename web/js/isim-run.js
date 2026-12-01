@@ -1,11 +1,13 @@
 // SSim's simulation control (#405: out of mountISim): the queue of commands (one given while a run goes on waits
 // for it, Break cancels the ones still waiting, #215), a run for some time in chunks that keep the page responsive,
-// and Step. mountRun(ctx) is called by mountISim where this code was.
+// and Step; a debugger's stop ends a run (#6650: web/js/isim-debug.js, `debug()`: its breakpoints read again before a
+// run, a stopped run going on from its stop, the stop said after it). mountRun(ctx) is called by mountISim where this code was.
 import { fmtTime } from './isim.js';
+import { mountDebug } from './isim-debug.js';
 
 const APP = { app: true };   // (its console's lines: the application's, in the interface's language, #5223)
 
-/** { enqueue, runTo, followEnd, step, breakCommands, destroy, isDestroyed } of an SSim window. */
+/** { enqueue, runTo, followEnd, step, breakCommands, destroy, isDestroyed, debugUi } of an SSim window. */
 export function mountRun(ctx) {
   const { st, sim, runAllCap, logLine, setMsg, invalidate, setCursor, tOf, width, applyFit, objectsChanged } = ctx;
 
@@ -32,8 +34,9 @@ export function mountRun(ctx) {
   function breakCommands() { st.breakReq = true; cmdGen++; }
   // runs for `dur` ps from the time the run starts: a run asked for during another (the Run for field
   // while SSim's first run goes on) waits for it; keepView (the stimuli run again after an edit, #1616): the view and
-  // the cursor stay where they are, only Zoom to Full View follows the run
-  async function runTo(dur, label, { keepView = false } = {}) {
+  // the cursor stay where they are, only Zoom to Full View follows the run; stall: the run stops when nothing is left to
+  // run, as Run All does (a debugger's step, #6650)
+  async function runTo(dur, label, { keepView = false, stall = label === 'Run All' } = {}) {
     const gen = cmdGen;
     while (st.running) await runDone;
     if (destroyed || gen !== cmdGen) return;
@@ -41,6 +44,7 @@ export function mountRun(ctx) {
     const target = sim.now + dur;
     let endRun;
     runDone = new Promise((r) => { endRun = r; });
+    debug()?.beforeRun();
     st.running = true; st.breakReq = false; st.runStart = sim.now; st.runTarget = target;
     const follow = st.fit || (!keepView && sim.now >= st.t0 && sim.now <= tOf(width()) + 1);
     setMsg(label || 'Running...');
@@ -49,16 +53,17 @@ export function mountRun(ctx) {
     let chunk = 10_000; // ps
     let stalled = false;
     try {
-      while (!sim.finished && sim.now < target && !st.breakReq) {
-        if (label === 'Run All' && sim.started && !sim.heap.size && !sim.active.length && !sim.nbaQ.length) { stalled = true; break; }
+      while (!sim.finished && sim.now < target && !st.breakReq && !sim.stopped) {
+        if (stall && sim.started && !sim.heap.size && !sim.active.length && !sim.nbaQ.length) { stalled = true; break; }
         const tgt = Math.min(target, sim.now + chunk);
         const a = performance.now();
         const r = sim.run(tgt);
+        if (r.stopped) break;   // (a breakpoint, a step's end, Pause: #6650)
         const dt = performance.now() - a;
         if (dt < 8) chunk = Math.min(chunk * 2, 1e12); else if (dt > 25) chunk = Math.max(1, Math.floor(chunk / 3));
         if (!r.pending && !sim.finished) {
           // nothing left to simulate: Run All stops here, Run for just advances time
-          if (label === 'Run All') stalled = true; else sim.run(target);
+          if (stall) stalled = true; else sim.run(target);
           break;
         }
         if (performance.now() - lastYield > 30 || st.breakReq) {
@@ -80,7 +85,8 @@ export function mountRun(ctx) {
     else if (stalled) logLine(`Simulation stopped: no more events scheduled (time ${fmtTime(sim.now)})`, 'info', APP);
     else if (!sim.finished && target !== Infinity && sim.now >= st.runStart + (runAllCap) && label === 'Run All') logLine(`Run All stopped at the ${fmtTime(runAllCap)} limit (time ${fmtTime(sim.now)})`, 'warning', APP);
     if (sim.waveTruncated) setMsg('Waveform recording limit reached');
-    else setMsg(sim.finished ? `Simulation ${sim.finished === 'error' ? 'stopped with an error' : 'finished'} at ${fmtTime(sim.now)}` : `Ready`);
+    else if (!sim.stopped) setMsg(sim.finished ? `Simulation ${sim.finished === 'error' ? 'stopped with an error' : 'finished'} at ${fmtTime(sim.now)}` : `Ready`);
+    debug()?.afterRun();
     if (follow) followEnd();
     if (!keepView) setCursor(sim.now);
     objectsChanged();
@@ -95,12 +101,18 @@ export function mountRun(ctx) {
   function step() {
     if (st.running) return;
     if (sim.finished) { logLine('Simulation has finished; use Restart.', 'warning', APP); return; }
+    debug()?.beforeRun();
     if (!sim.started) sim.run(sim.now); // time-0 initialisation
     const top = sim.heap.peek();
     if (!top) { sim.run(sim.now); logLine('No more events scheduled', 'info', APP); }
     else { sim.run(top.t); logLine(`Stepped to ${fmtTime(sim.now)}`, 'info', APP); }
     followEnd(); setCursor(sim.now); invalidate();
+    debug()?.afterRun();
   }
 
-  return { enqueue, runTo, followEnd, step, breakCommands, destroy() { destroyed = true; }, isDestroyed: () => destroyed };
+  // the debugger (#6650), its buttons in the toolbar `ctx.tb` (none without: a run alone, the tests')
+  const debugUi = ctx.tb ? mountDebug({ ...ctx, enqueue, runTo }) : null;
+  const debug = () => debugUi;
+
+  return { enqueue, runTo, followEnd, step, breakCommands, destroy() { destroyed = true; }, isDestroyed: () => destroyed, debugUi };
 }
