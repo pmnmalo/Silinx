@@ -110,7 +110,7 @@ test('#5756 a processor board\'s mode changes: up to System, a System down to it
 test('#6477 a bench-only System kept to its Arduino: its bench rewritten with the Uno alone (no System document written into it), said', () => {
   const dir = path.join(ROOT, 'examples', 'uart-avr');
   const pj = JSON.parse(fs.readFileSync(path.join(dir, 'silinx.json'), 'utf8'));
-  const files = fs.readdirSync(dir, { recursive: true }).map(String).filter(f => fs.statSync(path.join(dir, f)).isFile());
+  const files = fs.readdirSync(dir, { recursive: true }).map(f => String(f).replaceAll('\\', '/')).filter(f => fs.statSync(path.join(dir, f)).isFile());
   const texts = Object.fromEntries(files.filter(f => /\.(json|ucf)$/.test(f)).map(f => [f, fs.readFileSync(path.join(dir, f), 'utf8')]));
   // (the example bench-only, #6477: nothing to migrate)
   assert.equal(migrateToBench(files, texts), null);

@@ -10,7 +10,7 @@ import { EXAMPLE_ORDER, SYSTEM_ORDER } from '../core/examples.js';
 const example = name => {
   const dir = new URL(`../examples/${name}/`, import.meta.url);
   const pj = JSON.parse(fs.readFileSync(new URL('silinx.json', dir), 'utf8'));
-  const files = fs.readdirSync(dir, { recursive: true }).map(String).filter(f => fs.statSync(new URL(f, dir)).isFile());
+  const files = fs.readdirSync(dir, { recursive: true }).map(f => String(f).replaceAll('\\', '/')).filter(f => fs.statSync(new URL(f, dir)).isFile());
   // (its System its bench's, #6477: its circuits' texts too)
   const texts = Object.fromEntries(files.filter(f => /\.(sys|circ)\.json$/.test(f)).map(f => [f, fs.readFileSync(new URL(f, dir), 'utf8')]));
   return projectNodes(pj, { files, texts });

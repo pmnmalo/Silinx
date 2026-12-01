@@ -14,7 +14,7 @@ const ROOT = path.resolve(import.meta.dirname, '..');
 const s = (text, syntax) => symbolsOf(text, syntax).map((x) => `${x.name}:${x.kind}:${x.line}:${x.col}`);
 const files = (re) => {
   const out = [];
-  const walk = (d) => { for (const e of fs.readdirSync(d, { withFileTypes: true })) { const p = path.join(d, e.name); if (e.isDirectory()) walk(p); else if (re.test(p)) out.push(p); } };
+  const walk = (d) => { for (const e of fs.readdirSync(d, { withFileTypes: true })) { const p = path.join(d, e.name).replaceAll('\\', '/'); if (e.isDirectory()) walk(p); else if (re.test(p)) out.push(p); } };
   walk(path.join(ROOT, 'examples'));
   return out;
 };

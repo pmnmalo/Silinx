@@ -35,7 +35,7 @@ test('an assembly, Python, JSON, the others; CRLF; a missing last line end; an e
 
 test('every example\'s C, assembly and Python: only spaces changed, once is enough, still checked clean', async () => {
   const found = [];
-  const walk = (d) => { for (const e of fs.readdirSync(d, { withFileTypes: true })) { const p = path.join(d, e.name); if (e.isDirectory()) walk(p); else if (/\/(uno|pic|pico|esp32)\/[^/]+\.(ino|c|h|asm|s|py)$/.test(p)) found.push(p); } };
+  const walk = (d) => { for (const e of fs.readdirSync(d, { withFileTypes: true })) { const p = path.join(d, e.name).replaceAll('\\', '/'); if (e.isDirectory()) walk(p); else if (/\/(uno|pic|pico|esp32)\/[^/]+\.(ino|c|h|asm|s|py)$/.test(p)) found.push(p); } };
   walk(path.join(ROOT, 'examples'));
   assert.ok(found.length >= 25, String(found.length));
   const syntaxOf = (p) => (/\.py$/.test(p) ? 'python' : /\.(asm|s)$/.test(p) ? (/\/uno\//.test(p) ? 'asm-avr' : 'asm-pic24') : /\.ino$/.test(p) ? 'arduino' : 'c');
