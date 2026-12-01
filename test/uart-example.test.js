@@ -40,6 +40,28 @@ for (const [what, file, from, to] of [
   });
 }
 
+// #6782: the anodes a little apart, each turned off 1 ns after the next is on (as on the post-place & route model, their clock
+// to pad times some picoseconds apart): the testbench reads each digit from the moment its anode turns on; it woke at any
+// change of the anodes while the one it waited for was still on, and read the next digit in place of the first (01 41 as
+// 11 41, "4417"). (The delays in a process: a conditional assignment's branches take its first one's, #6784)
+test('the testbench reads the display with its anodes on together for a moment (#6782)', { timeout: 120000 }, async () => {
+  const file = 'src/sevenseg.vhd', text = src(file);
+  const edits = [['    signal d     : STD_LOGIC_VECTOR (3 downto 0);\n', '$&    signal an_w  : STD_LOGIC_VECTOR (3 downto 0);\n'],
+    ['with sel select an <=', 'with sel select an_w <='],
+    ['    dp <= not points(to_integer(sel));\n', "$&    an_g : for i in 0 to 3 generate\n        process (an_w(i)) begin\n            if an_w(i) = '1' then an(i) <= '1' after 1 ns; else an(i) <= '0'; end if;\n        end process;\n    end generate;\n"]];
+  for (const [from] of edits) assert.ok(text.includes(from), from);
+  const skewed = edits.reduce((t, [from, to]) => t.replace(from, to), text);
+  const r = await runTestbench('uart-fpga', { edit: { [file]: skewed } });
+  assert.ok(r.passed, r.log.slice(-5).join('\n'));
+  assert.deepEqual(r.warnings, []);
+  // (the old way of waiting misread it)
+  const tb = 'sim/tb_uart.vhd', old = src(tb).replace("                wait until an(d) = '1';\n", '');
+  assert.notEqual(old, src(tb));
+  const o = await runTestbench('uart-fpga', { edit: { [file]: skewed, [tb]: old } });
+  assert.equal(o.passed, false);
+  assert.match(o.log.join('\n'), /ERROR: the display shows 4417, not 01 41/);
+});
+
 test('rx and tx on every board\'s serial port, by name, whatever the board calls it; the Basys2\'s on the Pmod JA, not verified on a board', () => {
   const on = (t) => { const r = resolveBoard(t.board, { variant: t.variant }); return r.resources; };
   const pins = {};

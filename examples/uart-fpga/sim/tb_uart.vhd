@@ -82,12 +82,15 @@ begin
             rx <= '1';
             wait for t;
         end procedure;
-        -- the display's four digits (left to right), each read while its anode is on
+        -- the display's four digits (left to right), each read while its anode is on, from the moment it turns on: off
+        -- first (a wait until an(d) = '0' alone woke at any change of an while an(d) was still on, as when the next
+        -- digit's anode turns on a few picoseconds before this one's turns off, their clock to pad times apart: #6782)
         variable shown : integer;
         procedure read_display (value : out integer) is
             variable v : integer := 0;
         begin
             for d in 3 downto 0 loop
+                wait until an(d) = '1';
                 wait until an(d) = '0';
                 wait for clk_period / 4;
                 assert hex_of(seg) >= 0 report "ERROR: digit " & integer'image(d) & " shows no hexadecimal digit" severity error;
