@@ -5,7 +5,7 @@
 
 const SYNC = [0x7e, 0xaa, 0x99, 0x7e];
 
-export function ftdiBoard({ flashSize = 1 << 24, jedec = [0xef, 0x40, 0x18], packet = 512, stuck = null, mpsse = true, claimError = null } = {}) {
+export function ftdiBoard({ flashSize = 1 << 24, jedec = [0xef, 0x40, 0x18], packet = 512, stuck = null, mpsse = true, claimError = null, productId = 0x6010 } = {}) {
   const flash = new Uint8Array(flashSize).fill(0xff);
   const st = { flash, opened: false, claimed: false, mode: null, cs: true, creset: true, cdone: false, wel: false, poweredDown: true,
     contention: false, controls: [], commands: [], erased: [], rx: [], cmd: null, packet };
@@ -75,7 +75,7 @@ export function ftdiBoard({ flashSize = 1 << 24, jedec = [0xef, 0x40, 0x18], pac
   }
 
   const usb = {
-    vendorId: 0x0403, productId: 0x6010, configuration: null,
+    vendorId: 0x0403, productId, configuration: null,
     async open() { st.opened = true; },
     async selectConfiguration() { usb.configuration = { interfaces: [{ alternate: { endpoints: [{ direction: 'in', packetSize: packet }, { direction: 'out', packetSize: packet }] } }] }; },
     async claimInterface() { if (claimError) throw new Error(claimError); st.claimed = true; },

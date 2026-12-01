@@ -71,7 +71,7 @@ test('rx and tx on every board\'s serial port, by name, whatever the board calls
   }
   assert.deepEqual(pins, {
     'basys2-100': ['J3', 'A3'], 'basys2-250': ['J3', 'A3'], 'nexys2-500': ['U6', 'P9'], 'nexys2-1200': ['U6', 'P9'],
-    nexys3: ['N17', 'N18'], atlys: ['A16', 'B16'], icebreaker: ['6', '9'], icestick: ['9', '8'],
+    nexys3: ['N17', 'N18'], atlys: ['A16', 'B16'], icebreaker: ['6', '9'], icestick: ['9', '8'], upduino: ['15', '14'],
   });
   const b = on({ board: 'basys2' });
   assert.deepEqual(b.filter((r) => r.group === 'UART').map((r) => [r.name, r.dir, r.verified]), [['rx', 'in', false], ['tx', 'out', false]]);

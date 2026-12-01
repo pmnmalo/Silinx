@@ -84,11 +84,18 @@ test('the iCEstick: a .bin into its flash through its FT2232H, the FPGA loads it
   await assert.rejects(scanUsb({ board: B('icestick'), getUsb: async () => null }), /^Error: Lattice iCEstick has no JTAG chain to scan: its FPGA loads its SPI flash$/);
 });
 
-test('the iCEBreaker: a .bin into its flash; the Basys2: a .bit through its Adept; the ULX3S: not from the browser yet', async () => {
+test('the iCEBreaker (and the UPduino v3, #6638): a .bin into its flash; the Basys2: a .bit through its Adept; the ULX3S: not from the browser yet', async () => {
   const ice = ftdiBoard(), c = chooser(ice.usb), bin = ice40Image(3000);
   await programUsb({ board: B('icebreaker'), device: B('icebreaker').device, file: 'build/top.bin', data: bin, getUsb: c.getUsb });
   assert.deepEqual(ice.st.flash.subarray(0, bin.length), bin);
   assert.deepEqual(c.asked, [[0x0403, [{ vendorId: 0x0403, productId: 0x6010 }]]]);
+  // (#6638) the UPduino v3: its FT232H asked for, the same flash's programming
+  const up = ftdiBoard({ productId: 0x6014 }), u = chooser(up.usb);
+  assert.equal(usbOf(B('upduino')), 'spi');
+  assert.deepEqual(usbTarget({ board: B('upduino'), device: B('upduino').device, file: 'build/top.bin' }), { vendor: 0x0403, filters: [{ vendorId: 0x0403, productId: 0x6014 }] });
+  await programUsb({ board: B('upduino'), device: B('upduino').device, file: 'build/top.bin', data: bin, getUsb: u.getUsb });
+  assert.deepEqual(up.st.flash.subarray(0, bin.length), bin);
+  assert.deepEqual(u.asked, [[0x0403, [{ vendorId: 0x0403, productId: 0x6014 }]]]);
   const adept = new SimAdeptBoard(), a = chooser(adept);
   const bit = new Uint8Array([0xff, 0xff, 0xff, 0xff, 0xaa, 0x99, 0x55, 0x66, 1, 2, 3, 4]);
   await programUsb({ board: B('basys2'), device: B('basys2').device, file: 'build/top.bit', data: bit, getUsb: a.getUsb });

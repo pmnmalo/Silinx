@@ -64,7 +64,9 @@ const LAZY = { 'zybo-z7': () => import('./emulator-zybo-z7.js').then((m) => [m.z
   // (Terasic's, #6758)
   'de1-soc': () => import('./emulator-de1-soc.js').then((m) => [m.de1SocArt, m.de1SocPlaces]),
   'de10-nano': () => import('./emulator-de10-nano.js').then((m) => [m.de10NanoArt, m.de10NanoPlaces]),
-  'de2-115': () => import('./emulator-de2-115.js').then((m) => [m.de2115Art, m.de2115Places]) };
+  'de2-115': () => import('./emulator-de2-115.js').then((m) => [m.de2115Art, m.de2115Places]),
+  // (#6638: the UPduino v3, a DIP module on the breadboard)
+  upduino: () => import('./emulator-upduino.js').then((m) => [m.upduinoArt, m.upduinoPlaces]) };
 const loading = new Set(), waiting = new Set();
 /** Called (`fn()`) each time a board's drawing has loaded, to draw again what showed its outline; returns its removal. */
 export function onBoardArt(fn) { waiting.add(fn); return () => waiting.delete(fn); }

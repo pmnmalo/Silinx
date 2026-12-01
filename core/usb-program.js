@@ -1,5 +1,5 @@
 // The browser edition's board programming (#2298): which USB driver programs a board, by its programmer's webusb (core/boards.js:
-// 'spi', the iCEBreaker's FT2232H on its SPI flash; a JTAG cable of core/ftdi-jtag.js, 'digilent' the Basys 3's and the Nexys
+// 'spi', the iCEBreaker's FT2232H (the UPduino's FT232H, #6638) on its SPI flash; a JTAG cable of core/ftdi-jtag.js, 'digilent' the Basys 3's and the Nexys
 // A7's, 'ft2232' the Tang Nano 9K's BL702; 'ft231x', the ULX3S's FT231X in bit-bang mode, core/ft231x-jtag.js; none: the Digilent
 // Adept USB of the Basys2 / Nexys2) and by the file:
 //   a .bin  the iCE40's SPI flash (core/ftdi-ice40.js)
@@ -9,7 +9,7 @@
 //           programMachxoSram, #6200); a Xilinx FPGA's SRAM: through the FT2232H's JTAG (the 7-series) or the Adept's (core/adept.js)
 // getUsb(vendor, filters): the WebUSB device (web/js/api-local.js asks the browser for it).
 import { ADEPT_FILTERS, ADEPT_VENDOR, scanAdept, programAdept } from './adept.js';
-import { FTDI_FILTERS, FTDI_VENDOR, programIce40Flash } from './ftdi-ice40.js';
+import { FTDI_VENDOR, ice40Filters, programIce40Flash } from './ftdi-ice40.js';
 import { CABLES, scanFtdi, programFtdiXilinx, programGowinSram, programMachxoSram } from './ftdi-jtag.js';
 import { FT231X_FILTERS, scanFt231x, programEcp5Sram } from './ft231x-jtag.js';
 import { gowinFsInfo, ecp5BitInfo, checkOpenBitstream, latticeBitFamily, idHex } from './open-bitstream.js';
@@ -30,7 +30,7 @@ export function usbTarget({ board = null, device = null, file = '', op = 'progra
   const cable = usbOf(board), t = (vendor, filters) => ({ vendor, filters });
   if (op === 'prom' || op === 'capture') return t(ADEPT_VENDOR, ADEPT_FILTERS);
   if (op === 'scan') return cable === 'spi' ? null : cable === 'ft231x' ? t(FTDI_VENDOR, FT231X_FILTERS) : CABLES[cable] ? t(FTDI_VENDOR, CABLES[cable].filters) : t(ADEPT_VENDOR, ADEPT_FILTERS);
-  if (/\.bin$/i.test(file)) return t(FTDI_VENDOR, FTDI_FILTERS);
+  if (/\.bin$/i.test(file)) return t(FTDI_VENDOR, ice40Filters(board));
   if (/\.fs$/i.test(file)) return CABLES[cable] ? t(FTDI_VENDOR, CABLES[cable].filters) : null;
   if (latticeBitFamily(deviceFamily(device)) && cable === 'ft231x') return t(FTDI_VENDOR, FT231X_FILTERS);
   if (openOnlyDevice(device) && !(latticeBitFamily(deviceFamily(device)) && CABLES[cable])) return null;
@@ -52,7 +52,7 @@ export async function scanUsb({ board = null, getUsb, log = () => {} }) {
  */
 export async function programUsb({ board = null, device = null, file = '', data, getUsb, log = () => {}, force = false }) {
   const cable = usbOf(board);
-  if (/\.bin$/i.test(file)) return programIce40Flash(await getUsb(FTDI_VENDOR, FTDI_FILTERS), data, { log });
+  if (/\.bin$/i.test(file)) return programIce40Flash(await getUsb(FTDI_VENDOR, ice40Filters(board)), data, { log });
   if (/\.fs$/i.test(file)) {
     if (!CABLES[cable]) fail(`${board?.name || 'this board'} is not programmed from the browser with a .fs`);
     let info;

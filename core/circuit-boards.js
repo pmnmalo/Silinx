@@ -8,7 +8,7 @@
 // web/js/emulator-*.js): its drawing's size in pixels, its pitch (0.1 inch) and where its pin 1 (the part's place) is on
 // it are ART's, its body on the grid the drawing's. Isomorphic module.
 import { mcuBoard } from './system-doc.js';
-import { BOARDS } from './boards.js';
+import { BOARDS, UPDUINO_J2, UPDUINO_J3 } from './boards.js';
 import { PIM_PINS } from '../packages/silinx-pic24/src/explorer1632-pins.js';
 
 const pin = (n, name, dir, dx, dy, more = {}) => ({ n, name, dir, dx, dy, ...more });
@@ -82,6 +82,8 @@ export const BOARD_ART = {
   'de1-soc': { w: 915, h: 717, pitch: 14, pin1: [768, 224] },
   'de10-nano': { w: 898, h: 567, pitch: 22, pin1: [185, 33] },
   'de2-115': { w: 996, h: 737, pitch: 12, pin1: [866, 234] },
+  // (#6638: the UPduino v3, 62 x 22.2 mm at 15 pixels a millimetre, its pin 1 J3's pin 24, the left end of its bottom row)
+  upduino: { w: 930, h: 334, pitch: 38.1, pin1: [28.5, 300] },
 };
 // a board's body on the grid: its drawing's, from its pin 1
 const r2 = (v) => Math.round(v * 100) / 100 || 0;   // (no -0: a board whose pin 1 is its corner, #6610)
@@ -318,6 +320,19 @@ function kitBoard(id, title, list) {
   });
   return { type: `fpga-${id}`, title, kind: 'board', board: id, vio: 3.3, prefix: 'F', size: artSize(id), pins, bridges: power(pins) };
 }
+// the UPduino v3 (#6638), a DIP-48 0.7 inch wide that straddles a breadboard's channel (as the Pico), seen from above, its
+// micro-USB on the right: J2's pins 1–24 (its pin 1, GND, at the USB end) along its top edge, then J3's 24…1 back along its
+// bottom edge (the DIP's pins 1–48 as its pinout numbers them); its FPGA pins and supplies its pins, its pins of no FPGA pin
+// (VIO, RST, DONE, the flash's SS, SCK, SI, SO, the oscillator's 12M) drawn, not pins
+function upduino() {
+  const rows = [...UPDUINO_J2.map((p, j) => [`J2_${j + 1}`, 23 - j, -7, p]), ...UPDUINO_J3.map((p, j) => [`J3_${j + 1}`, 23 - j, 0, p]).reverse()];
+  const pins = rows.map(([name, dx, dy, loc], i) => {
+    const sup = SUPPLY[loc];
+    if (sup) return pin(i + 1, loc, sup[0], dx, dy, { supply: true, ...(sup[1] ? { volts: sup[1] } : {}) });
+    return /^\d+$/.test(loc) ? pin(i + 1, name, 'board', dx, dy, { loc, volts: 3.3 }) : null;
+  }).filter(Boolean);
+  return { type: 'fpga-upduino', title: 'tinyVision.ai UPduino v3', kind: 'board', board: 'upduino', vio: 3.3, prefix: 'F', dip: 48, size: artSize('upduino'), pins, bridges: power(pins) };
+}
 // (the ULX3S's J1: GP n on its outer column, GN n on its inner one, on row n + 2 (n < 7) or n + 4: the rows between its
 // supplies', drawn, not pins (their places not in its documents), as its J2)
 const ULX3S_ROW = (n) => n + (n < 7 ? 0 : 2);
@@ -368,6 +383,7 @@ const KIT_BOARDS = [
   kitBoard('de0-nano', 'Terasic DE0-Nano', [...header('JP1', terasicGpio40(de0NanoGpio(0)), (n) => [col(n), odd(n) ? 0 : -1]),
     ...header('JP2', terasicGpio40(de0NanoGpio(1)), (n) => [col(n), odd(n) ? 16 : 17]),
     ...header('JP3', de0NanoJp3(), (n) => [21 + (odd(n) ? 0 : 1), 2 + col(n)])]),
+  upduino(),
 ];
 
 // (#6750) the Arty S7: its Pmods JA..JD along its top edge (its shield headers drawn, not in its description: no pins);
