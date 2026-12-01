@@ -1,8 +1,9 @@
 // Silinx - Copyright 2026 Pedro Maló - AGPL-3.0-only
 // The MCP's set_design_properties mode (#5755, roadmap #5753; a field of that tool, not a tool of its own: tools/list's
 // budget, #4752, #5520): a project's mode changed as Project ▸ Change Mode… does it, by the same plan
-// (core/mode-change.js) and the same messages. Up: Circuit → Board (its board, or its device), Board or Circuit → System
-// (its node the first, its files moved into the node's folder, its System document written). Down: refused unless
+// (core/mode-change.js) and the same messages. Up: Circuit → Board (its board, or its device), Board → System (its board
+// the first node, its files moved into the node's folder, its bench bench/bench.circ.json made with its board's part on
+// it, #6714: a board with no bench part its System document); Circuit → System refused (Board first). Down: refused unless
 // `confirm` is given, the refusal saying what would be lost; with it, done and each loss said as a WARNING line. Nothing
 // is deleted. A version of the project is kept before it (#5740: server/mcp-versions.js).
 import * as P from './projects.js';
@@ -30,7 +31,7 @@ async function changeMode(name, to, { board, variant, keep, confirm = false } = 
   const plan = modeChange(pj, to, { files, texts, generated: await generatedFiles(name), board: board ?? null, device, ext, keep: keep ?? null });
   if (plan.error) throw toolError(plan.error);
   if (plan.down && !confirm) throw toolError(confirmText(name, to, plan));
-  // (the files into the node's folder, each root entry at once; its drawings' HDL paths followed; its System written)
+  // (the files into the node's folder, each root entry at once; its drawings' HDL paths followed; its bench written)
   for (const m of plan.moves) await P.renameFile(name, m.from, m.to);
   if (plan.relink) {
     for (const f of (await P.fileTree(name)).filter(x => VIEW_RE.test(x))) {

@@ -1,5 +1,5 @@
-// The Design pane's row of a System project's System (#4700, docs/SYSTEMS.md): the project's one System document
-// (.sys.json), its top, shown as `<name> [System]` in place of the device, and under it one branch per node (#5414,
+// The Design pane's row of a System project's System (#4700, docs/SYSTEMS.md): the project's bench (bench/bench.circ.json,
+// #6590: Change Mode up to System makes it, #6714; an old project's System document, .sys.json, until it is migrated), its top, shown as `<name> [System]` in place of the device, and under it one branch per node (#5414,
 // #5416's phase 2: core/project-nodes.js projectNodes, the MCP's project_info's too), grouped by node (#5488: a node a
 // folder, each row under the node whose folder holds its file): an FPGA node its module's hierarchy (its rows as any
 // module's) and its folder's other modules and drawings, a microcontroller its firmware and its folder's sources, a

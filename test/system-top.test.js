@@ -1,36 +1,33 @@
-// A System as a project's top (#5402, core/system-top.js): refused in a release and in a design and simulation project
-// (no Top-Level Source Type since #5786: Set as Top Module on a System document); an FPGA project made a System project, its System
-// its top (a new one, or the one given), its board kept; a module of a System project as the top: its FPGA node's top
+// A System as a project's top (#5402, core/system-top.js): refused in a release, in a design and simulation project and
+// (#6714) in an FPGA project (a System project is made by Design Properties' Project Mode, its bench with it); a System
+// project's top its System again, what it kept kept; a module of a System project as the top: its FPGA node's top
 // module, the System still the project's top (#5583).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { setBuildChannel, SYSTEMS_OFF } from '../core/build-channel.js';
 import { systemTopRefusal, toSystemTop, nodeTop, NODE_UNSET_REFUSAL } from '../core/system-top.js';
 import { newProjectJson } from '../core/project-defaults.js';
-import { readSystem, newSystem } from '../core/system-doc.js';
+import { newSystem } from '../core/system-doc.js';
+import { asSystemProject } from '../core/project-kind.js';
 import { resolveBoard } from '../core/devices.js';
 
 const fpga = () => ({ ...newProjectJson('p', { board: 'nexys2', device: resolveBoard('nexys2').device }), top: 'blinky' });
 
-test('#5402 a System as the top: refused in a release and in a design project, with the interface\'s messages', () => {
+test('#5402 #6714 a System as the top: refused in a release, in a design project and in an FPGA project, with the interface\'s messages', () => {
   setBuildChannel('release');
   assert.equal(systemTopRefusal(fpga()), SYSTEMS_OFF);
   setBuildChannel('dev');
-  assert.equal(systemTopRefusal(fpga()), null);
   assert.equal(systemTopRefusal({ kind: 'design' }), 'a design and simulation project\'s top is a drawing: a System is a System project\'s top (New Project ▸ System)');
+  // (#6714 regression: an FPGA project no longer made a System project through a System document)
+  assert.equal(systemTopRefusal(fpga()), 'the project \'p\' is no System project: a System project\'s top is its bench (bench/bench.circ.json), made with it by Design Properties\' Project Mode, System (the MCP\'s set_design_properties mode system)');
+  assert.equal(systemTopRefusal(asSystemProject(fpga())), null);
 });
 
-test('#5402 an FPGA project made a System project, its System its top: a new one, or the one given; its board kept', () => {
+test('#5402 a System project\'s top its System again: nothing written, what it kept kept', () => {
   setBuildChannel('dev');
-  const r = toSystemTop(fpga());
-  assert.deepEqual([r.pj.profile, r.pj.board, r.pj.constraints, r.pj.top, 'topSourceType' in r.pj, r.file, r.write.path], ['system', null, null, '', false, 'p.sys.json', 'p.sys.json']);
-  assert.deepEqual(readSystem(r.write.text).system.nodes, []);
-  assert.deepEqual(r.pj.fpga, { board: 'nexys2', device: resolveBoard('nexys2').device, constraints: 'constraints/top.ucf' });
-  // (the one given: nothing written)
-  const g = toSystemTop(fpga(), 'src/lab.sys.json');
-  assert.deepEqual([g.write, g.file, g.pj.profile], [null, 'src/lab.sys.json', 'system']);   // (its profile, #5440)
-  // (a System project already: what it kept, kept)
-  assert.deepEqual(toSystemTop(r.pj, 'p.sys.json').pj.fpga, r.pj.fpga);
+  const sys = { ...asSystemProject(fpga()), top: 'blinky', fpga: { board: 'nexys2' } };
+  const r = toSystemTop(sys, 'bench/bench.circ.json');
+  assert.deepEqual([r.pj.profile, r.pj.board, r.pj.top, r.file, r.pj.fpga, 'write' in r], ['system', null, '', 'bench/bench.circ.json', { board: 'nexys2' }, false]);
 });
 
 test('#5583 a module of a System project as the top: its FPGA node\'s top module, the System still the project\'s top; refused outside an FPGA node\'s folder', () => {

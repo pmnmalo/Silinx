@@ -2,7 +2,7 @@
 // (core/mode-change.js). The three modes as New Project's cards (web/js/project-kind-step.js), the project's checked; below
 // them what the change does, as it is chosen: going up, what is done (nothing lost; Circuit → Board's board to choose);
 // going down, a warning with each thing lost (System down: the node kept, to choose); a refusal disables Change Mode.
-// Done: the files moved into the node's folder, the drawings' HDL paths followed, the System document written, the
+// Done: the files moved into the node's folder, the drawings' HDL paths followed, its bench written (#6714), the
 // project saved and opened again, each line in the console (a loss a WARNING). A version is kept first (#5740: its label).
 import { MODES, modeById, modeOf, modeOn } from '/core/project-mode.js';
 import { modeChange, modeChangeText, relinked } from '/core/mode-change.js';
@@ -28,7 +28,7 @@ async function context() {
   return { files, texts, generated: Object.keys(designState.hdlToSch || {}) };
 }
 
-/** The plan done on the project (`name`): its files moved, its drawings' HDL paths followed, its System written, its
+/** The plan done on the project (`name`): its files moved, its drawings' HDL paths followed, its bench written, its
  *  silinx.json saved; the project opened again. */
 async function apply(name, plan) {
   for (const m of plan.moves) await api.renameFile(name, m.from, m.to);

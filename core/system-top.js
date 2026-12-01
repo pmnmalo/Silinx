@@ -1,12 +1,13 @@
-// A System as a project's top (#5402): Set as Top Module on a System document (the MCP's set_top) makes the project a
-// System project (a new one: New Project's System mode, #5786), the System its top (core/project-kind.js asSystemProject: no board of its own, each
-// FPGA node names its own). Set as Top Module on a module of a System project sets the top module of the FPGA node whose
-// folder holds it, the System staying the project's top (#5583: before, it made the project an FPGA project again).
-// Off in a release, as Systems are (#5202). One rule and one set of messages for the interface and the MCP server.
-// Isomorphic module (browser + Node).
+// Silinx - Copyright 2026 Pedro Maló - AGPL-3.0-only
+// A System as a project's top (#5402): a System project's top is its System, its bench (bench/bench.circ.json, #6590).
+// Set as Top Module on it (the MCP's set_top) keeps it so; on a System document (.sys.json) of a project that is no System
+// project it is refused (#6714: before, it made the project a System project through a document; a System project is made
+// by Design Properties' Project Mode, which makes its bench, core/mode-change.js). Set as Top Module on a module of a
+// System project sets the top module of the FPGA node whose folder holds it, the System staying the project's top (#5583:
+// before, it made the project an FPGA project again). Off in a release, as Systems are (#5202). One rule and one set of
+// messages for the interface and the MCP server. Isomorphic module (browser + Node).
 import { systemsOn, SYSTEMS_OFF } from './build-channel.js';
 import { asSystemProject, isSystemProject, isDesignOnly } from './project-kind.js';
-import { newSystemFile } from './system-doc.js';
 import { changeNode, NODE_KIND_NAMES } from './system-edit.js';
 import { nodeOfPath } from './system-layout.js';
 
@@ -19,18 +20,16 @@ export const systemFlowRefusal = name => `the project '${name}' has its System a
 export function systemTopRefusal(pj) {
   if (!systemsOn()) return SYSTEMS_OFF;
   if (isDesignOnly(pj)) return 'a design and simulation project\'s top is a drawing: a System is a System project\'s top (New Project ▸ System)';
+  if (!isSystemProject(pj)) return `the project '${pj.name}' is no System project: a System project's top is its bench (bench/bench.circ.json), made with it by Design Properties' Project Mode, System (the MCP's set_design_properties mode system)`;
   return null;
 }
 
 /**
- * The project `pj` (its silinx.json) with the System `file` as its top: a System project (its board and constraints
- * left, kept in `fpga` to come back to; nothing deleted), its top type System. `file` none: a new System document,
- * `<name>.sys.json` (core/system-doc.js newSystemFile), to write: returns { pj, write: { path, text } | null }.
+ * The System project `pj` (its silinx.json) with its System `file` (its bench, or an old project's System document) as
+ * its top again: { pj, file }, its top type System (what it kept of a project of before, `fpga`, kept).
  */
-export function toSystemTop(pj, file = null) {
-  const made = file ? null : newSystemFile(pj.name);
-  const fpga = isSystemProject(pj) ? pj.fpga ?? null : { board: pj.board ?? null, device: pj.device, constraints: pj.constraints ?? null };
-  return { pj: { ...asSystemProject(pj), ...(fpga ? { fpga } : {}) }, write: made, file: file || made.path };
+export function toSystemTop(pj, file) {
+  return { pj: { ...asSystemProject(pj), ...(pj.fpga ? { fpga: pj.fpga } : {}) }, file };
 }
 
 /** Why `mod` (its file `file`) cannot be the top module of a node of the System `sys`, or null (#5583). */

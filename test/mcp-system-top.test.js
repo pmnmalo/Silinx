@@ -1,5 +1,6 @@
 // The MCP server's System as a project's top (#5402, server/mcp-system-top.js), as the interface's: set_top with a System
-// document makes the project a System project, its System its top; set_top with one of its modules sets its FPGA node's
+// document in an FPGA project refused (#6714: a System project by set_design_properties mode system), with its bench in a
+// System project its top as it is; set_top with one of its modules sets its FPGA node's
 // top module, the System still its top (#5583); new_project mode system makes a System project (no Top-Level Source
 // Type since #5786); refused in a release, with the interface's messages.
 import { test, before, after } from 'node:test';
@@ -39,6 +40,17 @@ test('#5786 the Top-Level Source Type gone: set_design_properties\' and new_proj
   assert.equal((await P.readProject('s1')).board, 'nexys2', 'not changed');
 });
 
+test('#6714 regression: set_top on a System document of an FPGA project refused (no System project made through a document); set_design_properties mode system makes it', async () => {
+  await ok('new_project', { name: 's7', board: 'nexys2' });
+  await ok('write_file', { project: 's7', path: 'lab.sys.json', text: JSON.stringify({ format: 'silinx-system', version: 2, name: 'lab', nodes: [], links: [] }) });
+  const before = await P.readProject('s7');
+  await fails('set_top', { project: 's7', top: 'lab.sys.json' }, 'the project \'s7\' is no System project: a System project\'s top is its bench (bench/bench.circ.json), made with it by Design Properties\' Project Mode, System (the MCP\'s set_design_properties mode system)');
+  assert.deepEqual(await P.readProject('s7'), before, 'not changed');
+  await P.deleteFile('s7', 'lab.sys.json');
+  await ok('set_design_properties', { project: 's7', mode: 'system' });
+  assert.deepEqual([(await P.readProject('s7')).profile, fs.existsSync(path.join(P.projectDir('s7'), BENCH))], ['system', true]);
+});
+
 test('#5583 set_top / unset_top in a System project: a module of an FPGA node\'s folder that node\'s top, the System still the project\'s top; refused outside it', async () => {
   await ok('new_project_from_example', { name: 's2', example: 'uart-avr' });
   const ent = n => `library ieee;\nuse ieee.std_logic_1164.all;\nentity ${n} is\n  port (clk : in std_logic; led : out std_logic);\nend ${n};\narchitecture rtl of ${n} is\nbegin\n  led <= clk;\nend rtl;\n`;
@@ -66,7 +78,7 @@ test('#5583 set_top / unset_top in a System project: a module of an FPGA node\'s
   assert.deepEqual([pj.profile, pj.top || '', sysText().nodes[1].module], ['system', '', 'uart']);
   // (its System its top: as it is; its System its bench's, #6477)
   const b = await ok('set_top', { project: 's2', top: 'bench/bench.circ.json' });
-  assert.deepEqual([b.data.kind, b.data.system, b.data.made], ['system', 'bench/bench.circ.json', false]);
+  assert.deepEqual([b.text.split('\n')[0], b.data.kind, b.data.system], ['s2: its System bench/bench.circ.json its top.', 'system', 'bench/bench.circ.json']);
   await fails('set_top', { project: 's2', top: 'x/other.circ.json' }, 'no entity or module \'x/other.circ.json\' in the project\'s design sources');
   await fails('set_top', { project: 's2', top: 'none.sys.json' }, 'none.sys.json: no such file in the project \'s2\'');
 });
