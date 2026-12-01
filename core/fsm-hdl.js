@@ -7,6 +7,7 @@ import {
 } from './fsm.js';
 import { vlogRange } from './hdl-emit.js';
 import { VHDL_USER_ENCODING, machineEntity, machineModule, vhdlStates, vlogStates } from './hdl-emit-fsm.js';
+import { sensitivity } from './preferred-language.js';
 
 // ---------------------------------------------------------------------------------------
 // HDL generation
@@ -199,14 +200,14 @@ export function generateFsm(model, lang, { source } = {}) {
     L.push('    end process state_register;', '');
     const label = two ? 'fsm_logic' : 'next_state_logic';
     L.push(`    -- ------------------------------------------------------------------ ${two ? 'next-state and output logic' : 'next-state logic'}`);
-    L.push(`    ${label} : process (${['state_reg', ...sens(coderN)].join(', ')})`, '    begin');
+    L.push(`    ${label} : process (${sensitivity(m, ['state_reg', ...sens(coderN)])})`, '    begin');
     L.push('        state_next <= state_reg;   -- no transition taken: stay in the present state');
     if (two && defaults.length) { L.push('        -- default output values (every output is assigned on every path: no latches)'); for (const d of defaults) L.push(`        ${d}`); }
     L.push(...emitCase('        ', nextItems, `state_next <= ${resetState};`));
     L.push(`    end process ${label};`);
     if (!two && m.outputs.length) {
       L.push('', '    -- ------------------------------------------------------------------ output logic');
-      L.push(`    output_logic : process (${['state_reg', ...sens(coderO)].join(', ')})`, '    begin');
+      L.push(`    output_logic : process (${sensitivity(m, ['state_reg', ...sens(coderO)])})`, '    begin');
       L.push('        -- default output values (every output is assigned on every path: no latches)');
       for (const d of defaults) L.push(`        ${d}`);
       L.push(...emitCase('        ', outItems, null));

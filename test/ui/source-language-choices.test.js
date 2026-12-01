@@ -5,8 +5,9 @@
 // badge, a new module's; in Portuguese.
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { setupUi, uiTest, makeProject } from './harness.js';
+import { setupUi, uiTest, makeProject, readWs } from './harness.js';
 import { pickSourceType, waitNewSourcePage } from './new-source-helpers.js';
+import { viewHdl } from '../../core/view-hdl.js';
 
 let env;
 before(async () => { env = await setupUi(); });
@@ -174,4 +175,70 @@ uiTest('#6801 New Source and the wizards: the four choices; a module in VHDL-200
     await page.waitFor((o) => (() => { const l = [...document.querySelectorAll('.dlg-overlay label')].find((x) => x.textContent.trim() === 'Linguagem:'); return l && [...l.nextElementSibling.options].map((x) => x.textContent).join('|') === o.join('|'); })(), [FOUR_PT], { what: 'in Portuguese' });
     await cancel(page, 'Cancelar');
   } finally { await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en')); }
+});
+
+// a VHDL-2008 drawing's combinational processes process(all) (#6801's follow-up): its own VHDL-2008 by Source Properties,
+// the project's by Design Properties (every drawing following it made again), a new drawing in a VHDL-2008 project
+uiTest('#6801 a VHDL-2008 drawing generates process(all): Source Properties, Design Properties, a new state diagram', E, async (page) => {
+  await makeProject(env, { name: 'Lang4All', template: 'traffic-fpga' });
+  await page.openProject('Lang4All');
+  const procs = async (f) => (await readWs(env, 'Lang4All', f)).split('\n').filter((l) => /: process \(/.test(l)).map((l) => l.trim());
+  // (the file written again: waited for, 10 s at most)
+  const waitProcs = async (f, want) => {
+    for (let k = 0; k < 100 && JSON.stringify(await procs(f)) !== JSON.stringify(want); k++) await new Promise((r) => setTimeout(r, 100));
+    assert.deepEqual(await procs(f), want, f);
+  };
+  const LISTS = ['state_register : process (clk)', 'next_state_logic : process (state_reg, req, done, night)', 'output_logic : process (state_reg)'];
+  const ALL = ['state_register : process (clk)', 'next_state_logic : process (all)', 'output_logic : process (all)'];
+  await page.waitFor(() => window.Silinx.hdlToSch?.['src/traffic.vhd'], [], { what: 'traffic linked' });
+  await settle(page);
+  assert.deepEqual(await procs('src/traffic.vhd'), LISTS);
+  // its own VHDL-2008
+  await sourceProperties(page, 'src/traffic.vhd');
+  await setLang(page, 'vhdl-2008');
+  await page.dialogButton('OK');
+  await page.waitNoDialog();
+  await waitProcs('src/traffic.vhd', ALL);
+  await settle(page);
+  assert.equal(await page.eval(async () => (await import('/js/design-only.js')).hdlBadge('vhdl', 'src/traffic.vhd')), 'VHDL-2008');
+  // back to the project's (VHDL-93): the lists again
+  await sourceProperties(page, 'src/traffic.vhd');
+  await setLang(page, '');
+  await page.dialogButton('OK');
+  await page.waitNoDialog();
+  await waitProcs('src/traffic.vhd', LISTS);
+  // the project in VHDL-2008 by Design Properties: made again
+  await page.menu('Project', 'Design Properties…');
+  await page.waitDialog('Design Properties');
+  await page.eval(() => {
+    const p = [...document.querySelectorAll('.dlg-overlay label')].find((x) => x.textContent === 'Preferred Language:').nextElementSibling;
+    p.value = 'vhdl-2008'; p.dispatchEvent(new Event('change'));
+  });
+  await page.dialogButton('OK');
+  await page.waitNoDialog();
+  await page.waitConsole(/Preferred Language: VHDL-2008 \(2 drawing\(s\) now in it, their HDL made again in it\)\./);
+  await waitProcs('src/traffic.vhd', ALL);
+  await settle(page);
+  // a new state diagram there: in VHDL-2008 at once
+  await page.menu('Project', 'Add Source…');
+  await page.waitDialog('Add Source');
+  await pickSourceType(page, 'Finite State Machine (FSM)');
+  await page.dialogButton('Next >');
+  await waitNewSourcePage(page, 'File Name and Location');
+  await page.fill('.dlg-overlay .wiz-main input[type=text]', 'ctl');
+  await page.dialogButton('Next >');
+  await page.waitFor(() => document.querySelector('.dlg-overlay .wiz-main h3')?.textContent === 'Summary', [], { what: 'Summary' });
+  await page.dialogButton('Finish');
+  await page.waitNoDialog();
+  await page.waitFor(() => window.Silinx.fileTree.includes('src/ctl.fsm.json'), [], { what: 'ctl made' });
+  for (let k = 0; k < 100 && JSON.parse(await readWs(env, 'Lang4All', 'src/ctl.fsm.json')).vhdlStandard !== '2008'; k++) await new Promise((r) => setTimeout(r, 100));
+  assert.equal(JSON.parse(await readWs(env, 'Lang4All', 'src/ctl.fsm.json')).vhdlStandard, '2008');
+  // (an empty state diagram has no HDL yet, its errors to fix: its HDL as it will be, a state and a transition drawn)
+  const m = JSON.parse(await readWs(env, 'Lang4All', 'src/ctl.fsm.json'));
+  const drawn = { ...m, states: [{ id: 's0', name: 'S0', x: 100, y: 100, outputs: {} }, { id: 's1', name: 'S1', x: 300, y: 100, outputs: {} }], initial: 's0',
+    transitions: [{ id: 't0', from: 's0', to: 's1', cond: '' }, { id: 't1', from: 's1', to: 's0', cond: '' }] };
+  const r = viewHdl('src/ctl.fsm.json', JSON.stringify(drawn), { linked: () => false });
+  assert.deepEqual(r.errors, []);
+  assert.deepEqual(r.text.split('\n').filter((l) => /_logic : process \(/.test(l)).map((l) => l.trim()), ['next_state_logic : process (all)']);
+  assert.deepEqual(await page.eval(() => (window.Silinx.lib?.errors || []).filter((e) => e.severity === 'error' || e.severity === 'warning').map((e) => e.message)), []);
 });

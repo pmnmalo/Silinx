@@ -20,7 +20,7 @@ import { cacheState, drawingHash, readStamp, stampHdl } from './hdl-cache.js';
 import { deviceKind, deviceViews } from './source-types.js';
 import { checkSymbols } from './symbol-sync.js';
 
-import { hdlOf, ownLanguage, parseSourceLanguage, sourceLanguageIn, withFileChoice } from './preferred-language.js';
+import { hdlOf, parseSourceLanguage, sourceLanguageIn, withFileChoice } from './preferred-language.js';
 const kindOf = path => VIEW_RE.exec(path)?.[1].toLowerCase();
 const indent = path => (kindOf(path) === 'sch' ? 1 : 2);
 const isVerilog = file => /\.s?v$/i.test(file);
@@ -370,26 +370,27 @@ export async function drawingsInLanguage(P, name, lang) {
  *  HDL: { changed, language: 'vhdl' | 'verilog', id: the language it is in now (LANGUAGE_IDS), messages }. */
 export async function setSourceLanguage(P, name, drawing, choice) {
   const own = parseSourceLanguage(choice) ?? '';
-  let was = '';
   await P.updateProject(name, pj => {
     const all = { ...pj.sourceLanguage };
-    was = ownLanguage(pj, drawing);
     if (own) all[drawing] = own; else delete all[drawing];
     if (Object.keys(all).length) pj.sourceLanguage = all; else delete pj.sourceLanguage;
     return pj;
   });
   const pj = await P.readProject(name), id = sourceLanguageIn(pj, own);
-  const messages = await drawingToLanguage(P, name, drawing, hdlOf(id));
-  // (VHDL-93 to VHDL-2008 or back: the same HDL, its standard alone)
-  const restd = id !== 'verilog' && sourceLanguageIn(pj, was) !== id;
-  return { changed: !!messages || restd, language: hdlOf(id), id, messages: messages || [] };
+  const messages = await drawingToLanguage(P, name, drawing, id);
+  return { changed: !!messages, language: hdlOf(id), id, messages: messages || [] };
 }
 
 /** A new source's Language kept (New Source's and the wizards', #6801): a drawing's own language, a VHDL file's own
- *  standard; nothing for the project's (''). */
+ *  standard; nothing for the project's (''); a VHDL-2008 drawing's model its standard. */
 export async function keepSourceLanguage(P, name, path, choice) {
-  if (!choice) return;
-  await P.updateProject(name, pj => (kindOf(path) ? { ...pj, sourceLanguage: { ...pj.sourceLanguage, [path]: choice } } : withFileChoice(pj, path, choice)));
+  if (choice) await P.updateProject(name, pj => (kindOf(path) ? { ...pj, sourceLanguage: { ...pj.sourceLanguage, [path]: choice } } : withFileChoice(pj, path, choice)));
+  // (a new drawing in VHDL-2008, its own or the project's: its model says so before its HDL is made, process(all))
+  if (!kindOf(path) || sourceLanguageIn(await P.readProject(name), choice) !== 'vhdl-2008') return;
+  try {
+    const m = JSON.parse(await P.readFile(name, path));
+    if (m.lang !== 'verilog') await P.writeFile(name, path, JSON.stringify({ ...m, vhdlStandard: '2008' }, null, indent(path)));
+  } catch { /* not a drawing's JSON */ }
 }
 
 /** A drawing's language now ('vhdl' or 'verilog'), and whether it can have one (a drawing made from its HDL cannot). */

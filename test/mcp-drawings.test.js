@@ -161,8 +161,9 @@ test('#6801 set_source_properties: the four choices, the HDL generated in each c
     assert.equal((await P.readProject('f4')).sourceLanguage?.[D] ?? null, own);
     assert.ok((await P.readProject('f4')).files.some(f => f.path === file), file);
     if (std) assert.equal(await stdOf(file), std);
-    // (VHDL-93 and VHDL-2008: the same HDL, valid in both; its standard the tools')
-    if (std) assert.equal(read('f4', file), vhdl93);
+    // (VHDL-93 and VHDL-2008: a schematic's the same HDL, no combinational process: its drawing's hash alone)
+    const body = (t) => t.replace(/^-- silinx-sync .*\n/m, '');
+    if (std) assert.equal(body(read('f4', file)), body(vhdl93));
     const xise = exportXise(await P.readProject('f4'), { sources: {} });
     assert.equal(/"VHDL Source Analysis Standard" xil_pn:value="VHDL-200X"/.test(xise), std === '2008' && !!own, language);
     const c = await ok('check_syntax', { project: 'f4', simulation: true });
@@ -183,6 +184,44 @@ test('#6801 set_source_properties: the four choices, the HDL generated in each c
   assert.deepEqual([v.isError, v.text], [true, 'set_source_properties: \'sim/tb_gates.vhd\' is VHDL written by hand: its standard only (project, vhdl-93 or vhdl-2008)']);
   assert.equal((await ok('set_source_properties', { project: 'f4', path: 'sim/tb_gates.vhd', language: 'project' })).text, 'sim/tb_gates.vhd: VHDL-93 (the project\'s Preferred Language).');
   assert.equal('vhdlStandard' in (await P.readProject('f4')).files.find(f => f.path === 'sim/tb_gates.vhd'), false);
+});
+
+// #6801's follow-up: a VHDL-2008 drawing's combinational processes process(all), its clocked ones as before; the
+// project's VHDL-2008 and a drawing's own alike; back to VHDL-93, the sensitivity lists again; checked and simulated
+test('#6801 a VHDL-2008 drawing generates process(all): the project\'s standard or its own; VHDL-93 its sensitivity lists', async () => {
+  await ok('new_project_from_example', { name: 'pa', example: 'traffic-fpga' });
+  const procs = (f) => read('pa', f).split('\n').filter(l => /: process \(/.test(l)).map(l => l.trim());
+  const LISTS = ['state_register : process (clk)', 'next_state_logic : process (state_reg, req, done, night)', 'output_logic : process (state_reg)'];
+  const ALL = ['state_register : process (clk)', 'next_state_logic : process (all)', 'output_logic : process (all)'];
+  assert.deepEqual(procs('src/traffic.vhd'), LISTS);
+  // the project in VHDL-2008: every drawing that follows it made again
+  const p = await ok('set_design_properties', { project: 'pa', preferred_language: 'vhdl-2008' });
+  assert.match(p.text, /^Preferred Language: VHDL-2008 \(2 drawing\(s\) now in it, their HDL made again in it\)\./);
+  assert.deepEqual(p.data.warnings, []);
+  assert.deepEqual(procs('src/traffic.vhd'), ALL);
+  assert.equal(JSON.parse(read('pa', 'src/traffic.fsm.json')).vhdlStandard, '2008');
+  assert.match((await ok('check_syntax', { project: 'pa', simulation: true })).text, /^Process "Check Syntax" of <tb_traffic> completed successfully/);
+  await passes('pa', ['Simulation finished OK']);
+  // its own VHDL-93: the lists again, the project's VHDL-2008 kept
+  await ok('set_source_properties', { project: 'pa', path: 'src/traffic.fsm.json', language: 'vhdl-93' });
+  assert.deepEqual(procs('src/traffic.vhd'), LISTS);
+  assert.equal('vhdlStandard' in JSON.parse(read('pa', 'src/traffic.fsm.json')), false);
+  await passes('pa', ['Simulation finished OK']);
+  // Verilog, then VHDL-2008 of its own
+  await ok('set_source_properties', { project: 'pa', path: 'src/traffic.fsm.json', language: 'verilog' });
+  assert.equal('vhdlStandard' in JSON.parse(read('pa', 'src/traffic.fsm.json')), false);
+  await ok('set_source_properties', { project: 'pa', path: 'src/traffic.fsm.json', language: 'vhdl-2008' });
+  assert.deepEqual(procs('src/traffic.vhd'), ALL);
+  await passes('pa', ['Simulation finished OK']);
+  // the project back to VHDL-93: its own VHDL-2008 kept, the others' lists
+  await ok('set_design_properties', { project: 'pa', preferred_language: 'vhdl-93' });
+  assert.deepEqual(procs('src/traffic.vhd'), ALL);
+  // a new drawing in the VHDL-2008 project, the project's: in VHDL-2008 at once
+  await ok('set_design_properties', { project: 'pa', preferred_language: 'vhdl-2008' });
+  const c = await ok('new_source', { project: 'pa', type: 'fsm', name: 'cnt', template: 'enable' });
+  assert.equal(c.data.hdl, 'src/cnt.vhd');
+  assert.equal(JSON.parse(read('pa', 'src/cnt.fsm.json')).vhdlStandard, '2008');
+  assert.deepEqual(procs('src/cnt.vhd').filter(l => /logic/.test(l)), ['next_state_logic : process (all)', 'output_logic : process (all)']);
 });
 
 test('set_design_properties preferred_language: the drawings\' HDL in Verilog, the test benches pass in both languages', async () => {

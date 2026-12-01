@@ -301,15 +301,14 @@ export const SETTINGS_TOOLS = [
         constraintsFile = old.replace(/\.[^./]*$/, '') + ext;
         if (fs.existsSync(path.join(P.projectDir(name), old))) warnings.push(`WARNING: this device's constraints are ${ext.slice(1).toUpperCase()}: ${constraintsFile} is the project's now, ${old} was not converted.`);
       }
-      const oldLang = hdlLanguageOf(pj), oldChoice = languageOf(pj);
+      const oldChoice = languageOf(pj);
       await P.updateProject(name, p => withLanguageIf({ ...p, board: nextBoard, device: next, constraints: constraintsFile, ...synthOf() }, language));
       // every drawing in the new language, its HDL file made again in it (#1477)
       const languageLines = [];
-      // (VHDL-93 to VHDL-2008 or back: the same HDL, its badges' standard alone, #6147)
-      const hdl = language === 'verilog' ? 'verilog' : 'vhdl';
+      // (VHDL-93 to VHDL-2008 or back too: their HDL made again in its standard, a VHDL-2008 one's process(all))
       if (language && language !== oldChoice) {
         const { drawingsInLanguage } = await import('./drawing-sync.js');
-        const r = hdl !== oldLang ? await drawingsInLanguage(P, name, hdl) : { changed: [], messages: [] };
+        const r = await drawingsInLanguage(P, name, language);
         languageLines.push(`Preferred Language: ${languageName(language)}${r.changed.length ? ` (${r.changed.length} drawing(s) now in it, their HDL made again in it)` : ''}.`, ...r.messages);
         warnings.push(...r.messages.filter(m => /^WARNING/.test(m)));
       }

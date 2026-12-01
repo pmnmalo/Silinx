@@ -176,7 +176,7 @@ export function modelLanguage(m) {
 
 /**
  * A drawing (`path`, its JSON `text`) in the language `lang` (#220: its editor's HDL language; #1477: the
- * project's Preferred Language): { model, text: the drawing in that language, its link (generatedFile) renamed
+ * project's Preferred Language; an id, vhdl-93, vhdl-2008 or verilog, its VHDL standard too): { model, text: the drawing in that language, its link (generatedFile) renamed
  * .vhd <-> .v when it makes its HDL with no errors; from: its HDL file until now (null when it has none); target:
  * its HDL file in that language (null when it has none); hdl, module, errors: the HDL it makes in it }, or null
  * when it is in that language already (the drawing and its HDL file). modules: the project's modules (the
@@ -185,10 +185,13 @@ export function modelLanguage(m) {
 export function drawingInLanguage(path, text, lang, { modules = {} } = {}) {
   const m = JSON.parse(text);
   const L = lang === 'verilog' ? 'verilog' : 'vhdl';
+  // (a language id, #6801: VHDL-2008 kept in the model, its HDL VHDL-2008's, process(all); VHDL-93 not; 'vhdl' as it is)
+  const std = lang === 'vhdl-2008' ? '2008' : lang === 'vhdl-93' || L === 'verilog' ? null : m.vhdlStandard === '2008' ? '2008' : null;
   const from = m.generatedFile || null;
   const was = modelLanguage(m);
-  if (was === L && (!from || /\.s?v$/i.test(from) === (L === 'verilog'))) return null;
+  if (was === L && (m.vhdlStandard === '2008') === !!std && (!from || /\.s?v$/i.test(from) === (L === 'verilog'))) return null;
   const model = { ...m, lang: L };
+  if (std) model.vhdlStandard = std; else delete model.vhdlStandard;
   const r = drawnHdl(path, { ...model, generatedFile: undefined }, modules);
   const target = from && from.replace(/\.[^./]+$/, L === 'verilog' ? '.v' : '.vhd');
   if (from && !r.errors.length) model.generatedFile = target;

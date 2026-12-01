@@ -80,6 +80,7 @@ const ASM_VERSION = 1;
 export const ENCODINGS = ['binary', 'gray', 'onehot', 'enum'];
 import { VHDL93_WORDS, VERILOG_WORDS, reservedError } from './reserved.js';
 import { isName } from './ident.js';
+import { modelStandard } from './preferred-language.js';
 import {
   dcAt, vhAssign, vhBool, vhExpr, vhLitW, vhNot, vhTruth, vlAssign, vlExpr, vlLitW, vlNot
 } from './asm-emit.js';
@@ -192,7 +193,7 @@ export function normalizeModel(m) {
   const out = {
     version: ASM_VERSION,
     name: String(src.name ?? 'fsm'),
-    lang: src.lang === 'verilog' ? 'verilog' : 'vhdl',
+    lang: src.lang === 'verilog' ? 'verilog' : 'vhdl', ...modelStandard(src),
     clock: String(src.clock || 'clk'),
     reset: { name: String(rs.name || 'rst'), active: rs.active === 'low' ? 'low' : 'high', sync: !!rs.sync },
     encoding: ENCODINGS.includes(src.encoding) ? src.encoding : 'binary',

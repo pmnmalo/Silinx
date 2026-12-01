@@ -9,6 +9,7 @@
 
 import { regsByAddr, hexByte } from './regmap.js';
 import { axiVhdl, axiVerilog } from './regmap-axi.js';
+import { sensitivity } from './preferred-language.js';
 
 const bin = (v, w) => (v >>> 0).toString(2).padStart(w, '0').slice(-w);
 const hex32 = v => `0x${(Number(v) >>> 0).toString(16).toUpperCase().padStart(8, '0')}`;
@@ -84,7 +85,7 @@ function vhdl(m) {
     spi ? '    signal first, rd : STD_LOGIC := \'0\';' : '    signal reading, pull, acked : STD_LOGIC := \'0\';',
     ...wr.map(r => `    signal ${r.name}_q : ${vType(r.width)} := ${vLit(r.reset, r.width)};`), ...st.map(r => `    signal ${r.name}_wr_q : STD_LOGIC := '0';`),
     'begin', '    -- the byte a read gives at addr',
-    `    process (${['addr', ...regs.filter(r => r.access !== 'wo').map(r => (r.access === 'ro' ? r.name : `${r.name}_q`))].join(', ')})`, '    begin', '        case addr is');
+    `    process (${sensitivity(m, ['addr', ...regs.filter(r => r.access !== 'wo').map(r => (r.access === 'ro' ? r.name : `${r.name}_q`))])})`, '    begin', '        case addr is');
   for (const r of regs) for (let k = 0; k < r.bytes; k++) L.push(`            when ${vAddr(r.addr + k)} => rbyte <= ${vByte(r, k)};`);
   L.push('            when others => rbyte <= (others => \'0\');', '        end case;', '    end process;', '');
   L.push(...(spi ? vSpi(regs, st) : vI2c(regs, st)));
