@@ -86,3 +86,19 @@ test('#6477 refused and kept: a board with no bench part, a bench elsewhere, a c
   assert.equal(migrateToBench(['bench/bench.circ.json'], {}), null);
   assert.deepEqual([benchOnly(['bench/bench.circ.json']), benchOnly(['a.sys.json', 'bench/bench.circ.json']), benchOnly(['shield/shield.circ.json']), benchOnly(['x.vhd'])], [true, false, true, false]);
 });
+
+// #6767..#6780 (the nightly's #6052): the migration on opening reads every constraints format, the GateMate's .ccf too
+// (its FPGA node's pins, through which its interfaces are found again on its board's)
+test('a System project migrated on opening: its nodes\' constraints read in every format, the GateMate\'s .ccf among them', async () => {
+  const { migrateOnOpen } = await import('../server/bench-migrate.js');
+  const { asSystemProject } = await import('../core/project-kind.js');
+  const files = ['g.sys.json', 'a/top.ucf', 'b/top.xdc', 'c/top.pcf', 'd/top.lpf', 'e/top.cst', 'f/top.qsf', 'h/top.ccf', 'h/top.vhd'], read = [];
+  const P = {
+    readProject: async () => asSystemProject({ name: 'g' }),
+    fileTree: async () => files,
+    readFile: async (name, f) => { read.push(f); return ''; },
+  };
+  const r = await migrateOnOpen(P, 'g');
+  assert.ok(r?.refused, 'a document that cannot be read: refused, nothing written');
+  assert.deepEqual(read.sort(), files.filter((f) => !f.endsWith('.vhd')).sort());
+});
