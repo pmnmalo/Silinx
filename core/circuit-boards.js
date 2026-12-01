@@ -332,8 +332,28 @@ const ARTY_S7 = { id: 'arty-s7', title: 'Digilent Arty S7', pmods: ['ja', 'jb', 
 export const EDGE_J5 = ['5V', 'GND', '3V3', 'GND', ...BOARDS.find((x) => x.id === 'edge-spartan6').resources.find((r) => r.name === 'gpio').pins];
 const edge = () => kitBoard('edge-spartan6', 'EDGE Spartan 6', EDGE_J5.map((p, i) => [`J5_${i + 1}`, i % 2, i >> 1, p]));
 
+
+// the boards with a VGA module or connector on a header (#6753, Pedro's choice: the board drawn as its own with the
+// module over the header's pins it covers, those not the part's; its other pins kept): each its board, its base board,
+// the pins it covers (a rectangle of the base part's grid, its VGA's pins in it) and the module's name
+const VGA_BOARDS = [
+  ['icebreaker-vga', 'icebreaker', { x0: 0, x1: 15, y0: -1, y1: 0 }, 'PmodVGA'],   // (the PmodVGA over both Pmods, 1A and 1B)
+  ['ulx3s-vga', 'ulx3s', { x0: 0, x1: 1, y0: 0, y1: 9 }, 'VGA'],   // (J1's rows of GP0..GP7, GN0..GN7)
+  ['step-mxo2-vga', 'step-mxo2', { x0: 4, x1: 13, y0: 6, y1: 6 }, 'VGA'],   // (P2_7..P2_16)
+  ['machxo3-sk-vga', 'machxo3-sk', { x0: -6, x1: -1, y0: 2, y1: 3 }, 'VGA'],   // (J8_3..J8_14)
+  ['tangnano9k-vga', 'tangnano9k', { x0: 0, x1: 9, y0: 0, y1: 0 }, 'VGA'],   // (J7_1..J7_10)
+];
+/** A VGA board's covered pins' rectangle on its part's grid, and its module's name, by its board's id (#6753). */
+export const VGA_OVER = Object.fromEntries(VGA_BOARDS.map(([id, , over, module]) => [id, { over, module }]));
+function vgaBoard([id, base, over]) {
+  const b = KIT_BOARDS.find((d) => d.board === base), under = (q) => q.dx >= over.x0 && q.dx <= over.x1 && q.dy >= over.y0 && q.dy <= over.y1;
+  const pins = b.pins.filter((q) => !under(q)).map((q, i) => ({ ...q, n: i + 1 }));
+  return { ...b, type: `fpga-${id}`, title: BOARDS.find((x) => x.id === id).name, board: id, art: base, pins, bridges: power(pins) };
+}
+
+
 /** The boards as parts: the Arduinos, the ESP32, the Picos (#5898), the Explorer 16/32 (#5484), then the FPGA boards. */
-export const BOARD_PARTS = [uno(), nano(), esp32(), pico('pico'), pico('pico-w'), explorer(), ...FPGA_BOARDS.map(fpgaBoard), papilio(), ...KIT_BOARDS, fpgaBoard(ARTY_S7), edge()];
+export const BOARD_PARTS = [uno(), nano(), esp32(), pico('pico'), pico('pico-w'), explorer(), ...FPGA_BOARDS.map(fpgaBoard), papilio(), ...KIT_BOARDS, fpgaBoard(ARTY_S7), edge(), ...VGA_BOARDS.map(vgaBoard)];
 
 // ------------------------------------------------------------------ the System's instruments
 // The bench's instruments that are a System's nodes (#6431, #6433): a Terminal (a computer's serial terminal, its UART

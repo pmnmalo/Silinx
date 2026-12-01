@@ -103,6 +103,12 @@ const ABOUT = {
   // (#6750: the Arty S7's Pmods along its top edge, its shield headers drawn; the EDGE Spartan 6's J5 on its right edge)
   'fpga-arty-s7': "Its Pmod connectors' pins (JA1…, JB1…, JC1…, JD1…, each its FPGA's package pin; its shield headers drawn, not pins): its 3V3 and GND power the breadboard; its other pins are its design's, in a System (alone, they drive nothing).",
   'fpga-edge-spartan6': "Its J5's pins (J5_5…J5_20, its GPIO0…15, each its FPGA's pin): its 5V, 3V3 and GND power the breadboard; its other pins are its design's, in a System (alone, they drive nothing).",
+  // (the + VGA boards, #6753: their VGA module over the header pins it covers)
+  'fpga-icebreaker-vga': "Its PmodVGA over its PMOD1A and PMOD1B, its VGA screen's 3/3/2 bits of colour and its syncs: no pin of the part, its design's on the screen, in a System.",
+  'fpga-ulx3s-vga': "Its VGA board over J1's rows GP0…GP7 and GN0…GN7 (its 3/3/2 bits of colour and its syncs); its other J1 pins (GP8…GP13, GN8…GN13, each its FPGA's ball) are its design's, in a System (alone, they drive nothing).",
+  'fpga-step-mxo2-vga': "Its VGA board over P2_7…P2_16 (its 3/3/2 bits of colour and its syncs); its other DIP-40 pins (P1_1…P1_20, P2_1…P2_6, P2_17…P2_20) are its design's: its 3V3 and GND power the breadboard, in a System (alone, they drive nothing).",
+  'fpga-machxo3-sk-vga': "Its VGA board over J8_3…J8_14 (its 3/3/2 bits of colour and its syncs); its other J6 and J8 pins whose balls its user guide gives are its design's, in a System (alone, they drive nothing).",
+  'fpga-tangnano9k-vga': "Its VGA board over J7_1…J7_10 (its 3/3/2 bits of colour and its syncs); its other J7 and J6 pins (each its FPGA's pin) are its design's: its 5V, 3V3 and GND power the breadboard, in a System (alone, they drive nothing).",
   // (a System's instruments, #6433: core/circuit-boards.js INSTRUMENTS)
   terminal: "A computer's serial terminal on the bench: a cable joins its UART to a board's (its baud rate and frame the cable's); what the board sends shows in its window, what you type is sent. Its TX and RX the end of its USB-serial cable.",
   'mqtt-broker': 'An MQTT broker on the bench: the boards whose MQTT interface names it publish and subscribe through it, a network (no cable). No pins.',

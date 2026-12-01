@@ -149,8 +149,9 @@ test('a migration refuses a board that has no bench part', () => {
   assert.deepEqual(benchFromSystem(none, {}, opts), { error: 'f: its board (none) has no part to place on the bench' });
   // (#6602: the Basys 3, the Nexys A7 and the Arty Z7 have theirs; #6607: the Nexys3 and the Atlys; #6610: the Spartan-3
   // boards; #6612: the Mimas V2 and the Cmod S6; #6617: the
-  // Lattice and Gowin boards; #6748: the GateMate Evaluation Board; #6750: the Arty S7 and the EDGE Spartan 6)
-  for (const board of ['basys3', 'nexys-a7', 'arty-z7', 'nexys3', 'atlys', 's3e-starter', 's3a-starter', 's3-starter', 'papilio-one', 'elbert-v2', 'mimas-v2', 'cmod-s6', 'icebreaker', 'ulx3s', 'step-mxo2', 'machxo3-sk', 'tangnano9k', 'gatemate-evb', 'arty-s7', 'edge-spartan6']) {
+  // Lattice and Gowin boards; #6748: the GateMate Evaluation Board; #6750: the Arty S7 and the EDGE Spartan 6; #6753: their + VGA boards)
+  for (const board of ['basys3', 'nexys-a7', 'arty-z7', 'nexys3', 'atlys', 's3e-starter', 's3a-starter', 's3-starter', 'papilio-one', 'elbert-v2', 'mimas-v2', 'cmod-s6', 'icebreaker', 'ulx3s', 'step-mxo2', 'machxo3-sk', 'tangnano9k', 'gatemate-evb', 'arty-s7', 'edge-spartan6',
+    'icebreaker-vga', 'ulx3s-vga', 'step-mxo2-vga', 'machxo3-sk-vga', 'tangnano9k-vga']) {
     const x7 = readSystem(JSON.stringify({ format: 'silinx-system', version: 2, name: 's', nodes: [{ id: 'f', kind: 'fpga', board, module: 'top', interfaces: [] }], links: [] })).system;
     assert.deepEqual(benchFromSystem(x7, {}, opts).model?.parts.map((p) => [p.type, p.label]), [[`fpga-${board}`, 'f']], board);
   }

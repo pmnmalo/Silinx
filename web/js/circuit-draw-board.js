@@ -12,7 +12,7 @@
 // breadboards (web/js/circuit-draw.js); all SVG, so that Print and the image export have it. Its parts' look:
 // web/css/circuit-editor.css.
 import { sv } from './dom.js';
-import { BOARD_ART } from '/core/circuit-boards.js';
+import { BOARD_ART, VGA_OVER } from '/core/circuit-boards.js';
 import { mcuBoard } from '/core/system-doc.js';
 import { BOARDS } from '/core/boards.js';
 import { svgEl } from './emulator-pcb.js';
@@ -66,17 +66,18 @@ function loadArt(id) {
 
 /** The body of a board part, appended to g (its pins are circuit-draw.js's). */
 export function drawBoard(g, p, d) {
-  const a = BOARD_ART[d.board], k = P / a.pitch;
+  // (a board with a VGA module on a header, #6749: its base board's drawing, the module over the pins it covers)
+  const id = d.art ?? d.board, a = BOARD_ART[id], k = P / a.pitch;
   const ox = p.x * P - a.pin1[0] * k, oy = p.y * P - a.pin1[1] * k, w = a.w * k, ht = a.h * k;
   // (its body: what selects it; its outline over the drawing, lit when selected)
   g.append(sv('rect', { x: ox, y: oy, width: w, height: ht, rx: 4, class: 'circ-board-body' }));
-  if (LAZY[d.board] && !FPGA[d.board]) {
-    loadArt(d.board);
+  if (LAZY[id] && !FPGA[id]) {
+    loadArt(id);
     g.append(sv('rect', { x: ox, y: oy, width: w, height: ht, rx: 4, class: 'circ-board-outline' }), sv('text', { x: ox, y: oy + ht + 14, class: 'circ-label', 'data-no-i18n': 'true' }, p.label || p.id));
     return;
   }
   const art = sv('g', { class: 'circ-board-art', transform: `translate(${ox} ${oy}) scale(${k})`, 'data-no-i18n': 'true' });
-  const fpga = FPGA[d.board];
+  const fpga = FPGA[id];
   if (fpga) {
     const board = BOARDS.find((b) => b.id === d.board);
     art.append(svgEl(a.w, a.h, fpga[0](board)));
@@ -89,8 +90,22 @@ export function drawBoard(g, p, d) {
     const { art: body, l, on } = d.board === 'esp32-devkitc' ? esp32Art() : mcuBoard(d.board)?.arch === 'rp2040' ? picoArt(d.board) : arduinoArt(mcuBoard(d.board));
     art.append(svgEl(a.w, a.h, body), ...(l ? [sv('circle', { cx: l.x, cy: l.y, r: 6, class: 'circ-bd-led' })] : []), ...(on ? [sv('circle', { cx: on.x, cy: on.y, r: 6, class: 'circ-bd-led circ-bd-on' })] : []));
   }
-  g.append(art, sv('rect', { x: ox, y: oy, width: w, height: ht, rx: 4, class: 'circ-board-outline' }),
+  g.append(art, ...(VGA_OVER[d.board] ? [vgaModule(p, VGA_OVER[d.board])] : []), sv('rect', { x: ox, y: oy, width: w, height: ht, rx: 4, class: 'circ-board-outline' }),
     sv('text', { x: ox, y: oy + ht + 14, class: 'circ-label', 'data-no-i18n': 'true' }, p.label || p.id));
+}
+
+// a VGA module on a board's header (#6749): its board over the header's pins it covers (`over`, the part's grid), its
+// DB-15 connector, its name
+function vgaModule(p, { over, module }) {
+  const x = (p.x + over.x0 - 0.6) * P, y = (p.y + over.y0 - 0.6) * P, w = (over.x1 - over.x0 + 1.2) * P, h = (over.y1 - over.y0 + 1.2) * P;
+  // (its connector along the module: across a tall one, turned)
+  const tall = h > w, [L, T] = tall ? [h, w] : [w, h];
+  const cw = Math.min(L * 0.7, 3.2 * P), ch = Math.min(T * 0.45, 1.1 * P), cx = x + w / 2, cy = y + h / 2 - (!tall && h > 1.6 * P ? ch * 0.4 : 0);
+  const db15 = tall ? `M${cx - ch / 2},${cy - cw / 2}v${cw}l${ch},${-cw * 0.08}v${-cw * 0.84}z` : `M${cx - cw / 2},${cy - ch / 2}h${cw}l${-cw * 0.08},${ch}h${-cw * 0.84}z`;
+  return sv('g', { class: 'circ-vga', 'data-no-i18n': 'true' },
+    sv('rect', { x, y, width: w, height: h, rx: 3, class: 'circ-vga-board' }),
+    sv('path', { d: db15, class: 'circ-vga-db15' }),
+    sv('text', { x: cx, y: tall ? cy + cw / 2 + 11 : h > 1.6 * P ? cy + ch / 2 + 11 : y + h - 3, 'text-anchor': 'middle', class: 'circ-bd-silk circ-vga-name' }, module));
 }
 
 // one of an FPGA board's parts where the Board Emulator puts it (x its middle, y its top; emulator-pcb.js putPlaces),

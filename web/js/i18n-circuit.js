@@ -205,6 +205,17 @@ export const CIRCUIT_PT = {
     'Os pinos dos seus conectores Pmod (JA1…, JB1…, JC1…, JD1…, cada um com o pino do encapsulamento da FPGA; os conectores de shield desenhados, não pinos): os seus 3V3 e GND alimentam a placa de ensaio; os outros pinos são do seu projeto, num Sistema (sozinha, não conduzem nada).',
   "Its J5's pins (J5_5…J5_20, its GPIO0…15, each its FPGA's pin): its 5V, 3V3 and GND power the breadboard; its other pins are its design's, in a System (alone, they drive nothing).":
     'Os pinos do seu J5 (J5_5…J5_20, os seus GPIO0…15, cada um com o pino da FPGA): os seus 5V, 3V3 e GND alimentam a placa de ensaio; os outros pinos são do seu projeto, num Sistema (sozinha, não conduzem nada).',
+  // (the + VGA boards', #6753)
+  "Its PmodVGA over its PMOD1A and PMOD1B, its VGA screen's 3/3/2 bits of colour and its syncs: no pin of the part, its design's on the screen, in a System.":
+    'O seu PmodVGA sobre os seus PMOD1A e PMOD1B, os 3/3/2 bits de cor e os sincronismos do ecrã VGA: nenhum pino da peça, o seu projeto no ecrã, num Sistema.',
+  "Its VGA board over J1's rows GP0…GP7 and GN0…GN7 (its 3/3/2 bits of colour and its syncs); its other J1 pins (GP8…GP13, GN8…GN13, each its FPGA's ball) are its design's, in a System (alone, they drive nothing).":
+    'A sua placa VGA sobre as linhas GP0…GP7 e GN0…GN7 do J1 (os 3/3/2 bits de cor e os sincronismos); os outros pinos do J1 (GP8…GP13, GN8…GN13, cada um com a bola da FPGA) são do seu projeto, num Sistema (sozinha, não conduzem nada).',
+  "Its VGA board over P2_7…P2_16 (its 3/3/2 bits of colour and its syncs); its other DIP-40 pins (P1_1…P1_20, P2_1…P2_6, P2_17…P2_20) are its design's: its 3V3 and GND power the breadboard, in a System (alone, they drive nothing).":
+    'A sua placa VGA sobre P2_7…P2_16 (os 3/3/2 bits de cor e os sincronismos); os outros pinos do DIP-40 (P1_1…P1_20, P2_1…P2_6, P2_17…P2_20) são do seu projeto: os seus 3V3 e GND alimentam a placa de ensaio, num Sistema (sozinha, não conduzem nada).',
+  "Its VGA board over J8_3…J8_14 (its 3/3/2 bits of colour and its syncs); its other J6 and J8 pins whose balls its user guide gives are its design's, in a System (alone, they drive nothing).":
+    'A sua placa VGA sobre J8_3…J8_14 (os 3/3/2 bits de cor e os sincronismos); os outros pinos dos seus J6 e J8 cujas bolas o seu guia dá são do seu projeto, num Sistema (sozinha, não conduzem nada).',
+  "Its VGA board over J7_1…J7_10 (its 3/3/2 bits of colour and its syncs); its other J7 and J6 pins (each its FPGA's pin) are its design's: its 5V, 3V3 and GND power the breadboard, in a System (alone, they drive nothing).":
+    'A sua placa VGA sobre J7_1…J7_10 (os 3/3/2 bits de cor e os sincronismos); os outros pinos dos seus J7 e J6 (cada um com o pino da FPGA) são do seu projeto: os seus 5V, 3V3 e GND alimentam a placa de ensaio, num Sistema (sozinha, não conduzem nada).',
   // (the Zybo Z7's, #6433)
   "Its Pmod connectors' pins (JE1…, JD1…, JC1…, the XADC's JA1…, each its FPGA's package pin): its 3V3 and GND power the breadboard; its other pins are its design's, in a System (alone, they drive nothing).":
     'Os pinos dos seus conectores Pmod (JE1…, JD1…, JC1…, o JA1… do XADC, cada um com o pino do encapsulamento da FPGA): os seus 3V3 e GND alimentam a placa de ensaio; os outros pinos são do seu projeto, num Sistema (sozinha, não conduzem nada).',

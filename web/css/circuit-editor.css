@@ -466,6 +466,9 @@ html[data-theme="dark"] .circuit-editor .circ-sim-badge { color: var(--m-success
 .circuit-editor .circ-comp-fpga .circ-comp-box { stroke: #2e86c1; }
 .circuit-editor .circ-comp-mcu .circ-comp-box { stroke: #229954; }
 .circuit-editor .circ-comp-terminal .circ-comp-box, .circuit-editor .circ-comp-broker .circ-comp-box { stroke: #8e44ad; stroke-dasharray: 5 3; }
+.circuit-editor .circ-vga-board { fill: #1d1d1f; stroke: #000; stroke-width: 0.8; }   /* (a board's VGA module, #6749: its black PCB) */
+.circuit-editor .circ-vga-db15 { fill: #2b5fa8; stroke: #c9ced6; stroke-width: 1.4; }   /* (its DB-15: blue, its metal shell) */
+.circuit-editor .circ-vga-name { fill: #fff; }
 .circuit-editor .circ-comp { cursor: pointer; }
 /* (a block scaled to its part's footprint, #6718: its lines as thick as an unscaled one's, its text never outlined) */
 .circuit-editor .circ-comp .circ-comp-box, .circuit-editor .circ-comp .circ-comp-rule { vector-effect: non-scaling-stroke; }
