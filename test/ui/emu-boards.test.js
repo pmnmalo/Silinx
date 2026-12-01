@@ -86,7 +86,7 @@ uiTest('#2478 the board layouts in a module of their own: emulator.js exports th
   assert.deepEqual(await page.eval(async () => {
     const [a, b] = await Promise.all([import('/js/emulator.js'), import('/js/emulator-layouts.js')]);
     return [a.BOARD_LAYOUTS === b.BOARD_LAYOUTS, Object.keys(b.BOARD_LAYOUTS), Object.entries(b.BOARD_LAYOUTS).filter(([, f]) => f.lcd).map(([id]) => id)];
-  }), [true, ['basys2', 'nexys2', 's3e-starter', 'nexys3', 'atlys', 'icebreaker', 'basys3', 'nexys-a7', 's3a-starter', 'mimas-v2', 's3-starter', 'cmod-s6', 'icebreaker-vga', 'ulx3s', 'ulx3s-vga', 'tangnano9k', 'tangnano9k-vga', 'step-mxo2', 'step-mxo2-vga', 'machxo3-sk', 'machxo3-sk-vga', 'papilio-one', 'elbert-v2', 'zybo-z7', 'arty-z7'], ['s3e-starter', 's3a-starter']]);
+  }), [true, ['basys2', 'nexys2', 's3e-starter', 'nexys3', 'atlys', 'icebreaker', 'basys3', 'nexys-a7', 's3a-starter', 'mimas-v2', 's3-starter', 'cmod-s6', 'icebreaker-vga', 'ulx3s', 'ulx3s-vga', 'tangnano9k', 'tangnano9k-vga', 'step-mxo2', 'step-mxo2-vga', 'machxo3-sk', 'machxo3-sk-vga', 'papilio-one', 'elbert-v2', 'zybo-z7', 'arty-z7', 'gatemate-evb'], ['s3e-starter', 's3a-starter']]);
 });
 
 for (const [board, size, parts] of [['basys2', [840, 556], [8, 8, 4, 4]], ['nexys2', [860, 720], [8, 8, 4, 4]], ['s3e-starter', [860, 736], [8, 4, 5, 0]],
@@ -95,7 +95,7 @@ for (const [board, size, parts] of [['basys2', [840, 556], [8, 8, 4, 4]], ['nexy
   ['cmod-s6', [936, 252], [4, 0, 2, 0]], ['icebreaker-vga', [1010, 683], [7, 0, 4, 0]],
   ['ulx3s', [1240, 508], [8, 4, 7, 4]], ['ulx3s-vga', [1240, 508], [8, 4, 7, 0]],
   ['tangnano9k', [1100, 830], [14, 8, 6, 4]], ['tangnano9k-vga', [1100, 830], [14, 8, 6, 0]],
-  ['papilio-one', [800, 782], [0, 0, 0, 0]], ['elbert-v2', [900, 650], [8, 8, 6, 3]]]) {
+  ['papilio-one', [800, 782], [0, 0, 0, 0]], ['elbert-v2', [900, 650], [8, 8, 6, 3]], ['gatemate-evb', [1120, 1130], [16, 8, 5, 4]]]) {
   uiTest(`#2478 the ${board} drawn: its PCB, LEDs, switches, buttons and digits`, E, async (page) => {
     await emulatorOn(page, board, `Emu-${board}`);
     assert.deepEqual(await page.eval(() => {
@@ -606,6 +606,34 @@ uiTest('#3745 the Tang Nano 9K drawn as the real board: its parts where they are
   noWarnings(page);
 });
 
+uiTest('#6748 the GateMate Evaluation Board drawn as the real board: its parts where they are, the breadboards on its Pmods and its banks NA\'s and SA\'s headers', E, async (page) => {
+  await emulatorOn(page, 'gatemate-evb', 'Emu-gatemate-real');
+  const g = await geometry(page), T = 200, BH = 700;
+  assert.deepEqual([g.W, g.H], [1120, T + BH + 230]);   // (the board 160 x 100 mm, 7 pixels a millimetre; a breadboard over it, one under it)
+  // no power switch on the board: the emulator's right of the power USB J5 (its left edge, top), upright, its LED right of it
+  const sw = await page.eval(() => { const s = document.querySelector('.emu-power-sw').getBoundingClientRect(), l = document.querySelector('.emu-power-led').getBoundingClientRect();
+    return { upright: s.height > 2 * s.width, ledRight: l.left > s.right }; });
+  assert.deepEqual(sw, { upright: true, ledRight: true });
+  assert.ok(g.power.x < 150 && g.power.y > T && g.power.y < T + 200, JSON.stringify(g.power));
+  // D8 (top) .. D1 in a column on the right, 1.7 mm apart, SW3 under them
+  assert.ok([0, 1, 2, 3, 4, 5, 6, 7].every((k) => Math.abs(g[`led_n${k}`].x - g.led_n0.x) < 1 && (!k || g[`led_n${k}`].y < g[`led_n${k - 1}`].y)), 'D1..D8 upward');
+  assert.ok(g.led_n0.x > 980 && Math.abs(g.led_n0.y - g.led_n1.y - 11.7) < 0.5 && g.led_n7.y > T + 200);
+  assert.ok(g.btn_n0.y > g.led_n0.y && Math.abs(g.btn_n0.x - g.led_n0.x) < 40 && g.btn_n0.y < T + 400, JSON.stringify(g.btn_n0));
+  // the breadboard over it: LD0..LD7 left to right, the display AN3..AN0 over the Pmods; under it SW0..SW7 then BTN0..BTN3
+  const lds = [0, 1, 2, 3, 4, 5, 6, 7].map((k) => `led${k}`), ins = [...[0, 1, 2, 3, 4, 5, 6, 7].map((k) => `sw${k}`), 'btn0', 'btn1', 'btn2', 'btn3'];
+  assert.ok(leftToRight(g, lds) && lds.every((n) => g[n].y < T) && leftToRight(g, ['an3', 'an2', 'an1', 'an0']) && g.an0.y < T && g.an3.x > g.led7.x);
+  assert.ok(leftToRight(g, ins) && ins.every((n) => g[n].y > T + BH));
+  assert.deepEqual(await silkOf(page, 'gm-silk'), ['LD7', 'LD6', 'LD5', 'LD4', 'LD3', 'LD2', 'LD1', 'LD0', 'AN3', 'AN2', 'AN1', 'AN0',
+    'SW7', 'SW6', 'SW5', 'SW4', 'SW3', 'SW2', 'SW1', 'SW0', 'BTN3', 'BTN2', 'BTN1', 'BTN0']);
+  const xs = await artTexts(page);
+  for (const t of ['PMODA', 'PMODB', 'J17A', 'J17B', 'J18', 'J19', 'J1', 'J2', 'J9', 'J10', 'J3', 'J4', 'SW1', 'SW2', 'SW3', 'D1', 'D8', 'JP4', 'JP14', 'GateMate', 'CCGM1A1',
+    'Power', 'PROG', 'CFG MODE', 'CFG_MODE', 'JTAG', 'SPI', 'VCORE', '1V2', '10MHz', 'X1', 'SerDes', 'GPIO Bank NA', 'GPIO Bank SA / 2.5V', 'GPIO Bank EB', 'BREADBOARD', 'CA(IO_NB_A0)', 'DP(IO_NB_B3)']) assert.ok(t in xs, t);
+  // (the Pmods on the top edge, J17A left of J17B, right of the middle; the USBs on the left edge, the power one over PROG; the oscillator on the bottom edge)
+  assert.ok(xs.PMODA[0] < xs.PMODB[0] && xs.PMODA[0] > 560 && xs.PMODA[1] < 60 && xs.Power[1] < xs.PROG[1] && xs.PROG[0] < 120 && xs['10MHz'][1] > 640, JSON.stringify([xs.PMODA, xs.Power, xs.PROG]));
+  assert.deepEqual(Object.keys(xs).filter((t) => MAKERS.test(t) || /cologne/i.test(t)), []);
+  noWarnings(page);
+});
+
 uiTest('#3745 the Papilio One drawn as the real board: its wings with the design\'s ports on their pins', E, async (page) => {
   await emulatorOn(page, 'papilio-one', 'Emu-papilio-real');
   const g = await geometry(page);
@@ -627,10 +655,10 @@ uiTest('#3745 the Papilio One drawn as the real board: its wings with the design
   noWarnings(page);
 });
 
-uiTest('#3706 #3745 the Basys 3, the Nexys A7, the Spartan-3A Starter Kit, the Mimas V2, the Spartan-3 Starter Board, the Cmod S6, the ULX3S, the Tang Nano 9K and the Elbert V2 in Portuguese: the controls\' tips translated, the silkscreen as on the board', E, async (page) => {
+uiTest('#3706 #3745 the Basys 3, the Nexys A7, the Spartan-3A Starter Kit, the Mimas V2, the Spartan-3 Starter Board, the Cmod S6, the ULX3S, the Tang Nano 9K, the Elbert V2 and the GateMate Evaluation Board in Portuguese: the controls\' tips translated, the silkscreen as on the board', E, async (page) => {
   const setLang = (l) => page.eval(async (x) => { (await import('/js/i18n.js')).setLanguage(x); }, l);
   await page.eval(TEXTS);
-  for (const [board, cls] of [['basys3', 'b3-silk'], ['nexys-a7', 'nxa7-silk'], ['s3a-starter', 's3a-silk'], ['mimas-v2', 'mv2-silk'], ['s3-starter', 's3sb-silk'], ['cmod-s6', 'cs6-silk'], ['ulx3s', 'ulx-silk'], ['tangnano9k', 'tn9-silk'], ['elbert-v2', 'elb-silk']]) {
+  for (const [board, cls] of [['basys3', 'b3-silk'], ['nexys-a7', 'nxa7-silk'], ['s3a-starter', 's3a-silk'], ['mimas-v2', 'mv2-silk'], ['s3-starter', 's3sb-silk'], ['cmod-s6', 'cs6-silk'], ['ulx3s', 'ulx-silk'], ['tangnano9k', 'tn9-silk'], ['elbert-v2', 'elb-silk'], ['gatemate-evb', 'gm-silk']]) {
     await emulatorOn(page, board, `Emu-pt-${board}`);
     await setLang('en');
     const en = await page.eval(() => window.__uiTexts(document.querySelector('.doc:not([hidden]) .emu-pcb')));
@@ -648,7 +676,7 @@ uiTest('#3706 #3745 the Basys 3, the Nexys A7, the Spartan-3A Starter Kit, the M
 
 // on every board drawn: the pointer aims at each control, what is at its centre is that control (no label, no other
 // part over it)
-for (const board of ['basys2', 'nexys2', 's3e-starter', 'nexys3', 'atlys', 'basys3', 'nexys-a7', 's3a-starter', 'mimas-v2', 's3-starter', 'cmod-s6', 'icebreaker-vga', 'ulx3s', 'ulx3s-vga', 'tangnano9k', 'tangnano9k-vga', 'papilio-one', 'elbert-v2']) {
+for (const board of ['basys2', 'nexys2', 's3e-starter', 'nexys3', 'atlys', 'basys3', 'nexys-a7', 's3a-starter', 'mimas-v2', 's3-starter', 'cmod-s6', 'icebreaker-vga', 'ulx3s', 'ulx3s-vga', 'tangnano9k', 'tangnano9k-vga', 'papilio-one', 'elbert-v2', 'gatemate-evb']) {
   uiTest(`#2481 the ${board}'s controls: each one is what is at its centre`, E, async (page) => {
     await emulatorOn(page, board, `Emu-aim-${board}`);
     assert.deepEqual(await page.eval(() => [...document.querySelectorAll('.emu-pcb .emu-btn, .emu-pcb .emu-sw, .emu-pcb .emu-rot-btn, .emu-pcb .emu-power')].filter((c) => {

@@ -60,6 +60,9 @@ export const BOARD_ART = {
   'machxo3-sk': { w: 762, h: 762, pitch: 25.4, pin1: [600, 657] },
   ulx3s: { w: 940, h: 508, pitch: 25.4, pin1: [13, 62.8] },
   icebreaker: { w: 1010, h: 493, pitch: 31, pin1: [98, 50] },
+  // (#6748: the GateMate Evaluation Board, 160 x 100 mm a 7 pixels; its pin 1 J17A's 1, the inner row of its top edge's
+  // first Pmod, its Pmods 0.1 inch a 17.78 pixels)
+  'gatemate-evb': { w: 1120, h: 700, pitch: 17.78, pin1: [641.2, 89.6] },
 };
 // a board's body on the grid: its drawing's, from its pin 1
 const r2 = (v) => Math.round(v * 100) / 100 || 0;   // (no -0: a board whose pin 1 is its corner, #6610)
@@ -250,7 +253,7 @@ function papilio() {
     pins, bridges: power(pins) };
 }
 
-// the headers of the boards whose description has none (#6617): the Board Emulator's drawings wire their breadboard kits
+// the headers of the boards whose description has none (#6617; the GateMate Evaluation Board's Pmods, #6748): the Board Emulator's drawings wire their breadboard kits
 // to them (web/js/emulator-tangnano9k.js, emulator-step-mxo2.js, emulator-machxo3-sk.js, emulator-ulx3s.js,
 // emulator-icebreaker.js) and their bench parts have their pins; each header's pins in order, an FPGA pin (its ball or
 // number) or a supply's name
@@ -273,6 +276,11 @@ export const MACHXO3_J8 = ['', '', 'H6', 'N3', 'M2', 'M1', 'L2', 'L1', 'L3', 'L5
 /** The ULX3S's gp[n] and gn[n], n 0..27 (its constraints file, ulx3s_v20.lpf): 0..13 on J1, 14..27 on J2. */
 const ULX3S_GP = ['B11', 'A10', 'A9', 'B9', 'A7', 'C8', 'C6', 'A6', 'A4', 'A2', 'C4', 'F4', 'G3', 'H4', 'U18', 'N17', 'N16', 'L16', 'H18', 'F17', 'D18', 'C18', 'B15', 'B17', 'C16', 'D14', 'B13', 'D13'];
 const ULX3S_GN = ['C11', 'A11', 'B10', 'C10', 'A8', 'B8', 'C7', 'B6', 'A5', 'B1', 'B4', 'E3', 'F3', 'G5', 'U17', 'P16', 'M17', 'L17', 'H17', 'G18', 'E17', 'D17', 'C15', 'C17', 'D16', 'E14', 'C13', 'E13'];
+
+/** The GateMate Evaluation Board's Pmods J17A and J17B (GPIO bank NB, DS1003 Table 3.9): pins 1–4 and 7–10, their
+ *  FPGA pins; its GPIO bank connectors (2 x 23, 1.27 mm apart) off the circuit's grid, drawn, not pins. */
+const GATEMATE_J17A = ['IO_NB_A0', 'IO_NB_A1', 'IO_NB_A2', 'IO_NB_A3', 'IO_NB_B0', 'IO_NB_B1', 'IO_NB_B2', 'IO_NB_B3'];
+const GATEMATE_J17B = ['IO_NB_A4', 'IO_NB_A5', 'IO_NB_A6', 'IO_NB_A7', 'IO_NB_B4', 'IO_NB_B5', 'IO_NB_B6', 'IO_NB_B7'];
 
 /** The iCEBreaker's PMOD1A and PMOD1B: pins 1–4 and 7–10, their FPGA pins (its PCF's P1A1…, P1B1…). */
 const ICEBREAKER_PMOD1A = ['4', '2', '47', '45', '3', '48', '46', '44'];
@@ -302,6 +310,10 @@ const KIT_BOARDS = [
   kitBoard('machxo3-sk', 'Lattice MachXO3LF Starter Kit', [['J6', MACHXO3_J6, 0], ['J8', MACHXO3_J8, 2]].flatMap(([J, balls, dy]) =>
     balls.map((b, i) => b && [`${J}_${i + 1}`, MACHXO3_PIN(i + 1)[0], MACHXO3_PIN(i + 1)[1] + dy, b]).filter(Boolean))),
   kitBoard('tangnano9k', 'Sipeed Tang Nano 9K', [[TANG_J7, 'J7', 0], [TANG_J6, 'J6', 9]].flatMap(([row, J, dy]) => row.map((p, j) => [`${J}_${j + 1}`, j, dy, p]))),
+  // (#6748: J17A and J17B along its top edge, 0.9 inch apart, pins 1–6 on the inner row, 7–12 on the row over it; their
+  // VPMOD at 3.3 V, its jumper JP14's place for a Pmod)
+  kitBoard('gatemate-evb', 'Cologne Chip GateMate FPGA Evaluation Board', [[GATEMATE_J17A, 'J17A', 0], [GATEMATE_J17B, 'J17B', PMOD_W]].flatMap(([locs, J, dx]) =>
+    [0, 1].flatMap((row) => [0, 1, 2, 3, 4, 5].map((i) => [`${J}_${row * 6 + i + 1}`, ...pmodPlace({ dx, dy: 0, dir: 'h' }, row, i), i < 4 ? locs[row * 4 + i] : i === 4 ? 'GND' : '3V3'])))),
 ];
 
 /** The boards as parts: the Arduinos, the ESP32, the Picos (#5898), the Explorer 16/32 (#5484), then the FPGA boards. */

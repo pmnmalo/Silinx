@@ -42,7 +42,8 @@ uiTest('#5215 Circuit editor: a Nano placed from the Parts panel\'s Boards power
     ['fpga-papilio-one', 'Gadget Factory Papilio One: click it, then the drawing (Esc: done)'],
     ['fpga-icebreaker', '1BitSquared iCEBreaker: click it, then the drawing (Esc: done)'], ['fpga-ulx3s', 'Radiona ULX3S: click it, then the drawing (Esc: done)'],
     ['fpga-step-mxo2', 'STEP-MXO2 V1.1: click it, then the drawing (Esc: done)'], ['fpga-machxo3-sk', 'Lattice MachXO3LF Starter Kit: click it, then the drawing (Esc: done)'],
-    ['fpga-tangnano9k', 'Sipeed Tang Nano 9K: click it, then the drawing (Esc: done)']]);   // (the Zybo Z7, #6433, #6453; the Digilent 7-series, #6602; the Nexys3 and the Atlys, #6607; the Spartan-3 boards, #6610; the Mimas V2 and the Cmod S6, #6612; the Lattice and Gowin boards, #6617)
+    ['fpga-tangnano9k', 'Sipeed Tang Nano 9K: click it, then the drawing (Esc: done)'],
+    ['fpga-gatemate-evb', 'Cologne Chip GateMate FPGA Evaluation Board: click it, then the drawing (Esc: done)']]);   // (the Zybo Z7, #6433, #6453; the Digilent 7-series, #6602; the Nexys3 and the Atlys, #6607; the Spartan-3 boards, #6610; the Mimas V2 and the Cmod S6, #6612; the Lattice and Gowin boards, #6617; the GateMate Evaluation Board, #6748)
   // the Nano: pin 1 (D1) in g1, its top row in c (0.6 inch, across the channel)
   await page.eval((ed) => document.querySelector(`${ed} .circ-lib-part[data-part="arduino-nano"]`).scrollIntoView({ block: 'center' }), ED);
   await page.click(`${ED} .circ-lib-part[data-part="arduino-nano"]`);

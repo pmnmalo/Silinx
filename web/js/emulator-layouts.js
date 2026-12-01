@@ -6,6 +6,7 @@ import { basys2Layout } from './emulator-basys2.js';
 import { basys3Layout } from './emulator-basys3.js';
 import { cmodS6Layout } from './emulator-cmod-s6.js';
 import { elbertV2Layout } from './emulator-elbert-v2.js';
+import { gatemateEvbLayout } from './emulator-gatemate-evb.js';
 import { icebreakerLayout } from './emulator-icebreaker.js';
 import { machxo3SkLayout } from './emulator-machxo3-sk.js';
 import { mimasV2Layout } from './emulator-mimas-v2.js';
@@ -27,4 +28,5 @@ export const BOARD_LAYOUTS = { basys2: basys2Layout, nexys2: nexys2Layout, 's3e-
   'icebreaker-vga': icebreakerLayout, ulx3s: ulx3sLayout, 'ulx3s-vga': ulx3sLayout,
   tangnano9k: tangnano9kLayout, 'tangnano9k-vga': tangnano9kLayout,
   'step-mxo2': stepMxo2Layout, 'step-mxo2-vga': stepMxo2Layout, 'machxo3-sk': machxo3SkLayout, 'machxo3-sk-vga': machxo3SkLayout,
-  'papilio-one': papilioOneLayout, 'elbert-v2': elbertV2Layout, 'zybo-z7': zyboZ7Layout, 'arty-z7': artyZ7Layout };
+  'papilio-one': papilioOneLayout, 'elbert-v2': elbertV2Layout, 'zybo-z7': zyboZ7Layout, 'arty-z7': artyZ7Layout,
+  'gatemate-evb': gatemateEvbLayout };

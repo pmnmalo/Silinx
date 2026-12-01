@@ -98,6 +98,8 @@ const ABOUT = {
   'fpga-step-mxo2': "Its DIP-40's pins (P1_1…P1_20 along its top, P2_1…P2_20 along its bottom, each its FPGA's ball): its 3V3 and GND power the breadboard; its other pins are its design's, in a System (alone, they drive nothing).",
   'fpga-machxo3-sk': "Its J6's and J8's pins whose balls its user guide gives (J6_3…, J8_3…; its other landings drawn, not pins): its other pins are its design's, in a System (alone, they drive nothing).",
   'fpga-tangnano9k': "Its J7's and J6's pins (J7_1…J7_24, J6_1…J6_24, each its FPGA's pin): its 5V, 3V3 and GND power the breadboard; its other pins are its design's, in a System (alone, they drive nothing).",
+  // (#6748: the GateMate Evaluation Board alone, its breadboard kit the emulator's)
+  'fpga-gatemate-evb': "Its Pmods' pins (J17A_1…J17A_12, J17B_1…J17B_12, each its FPGA's GPIO of bank NB; its GPIO bank connectors, 1.27 mm apart, drawn, not pins): its 3V3 and GND power the breadboard; its other pins are its design's, in a System (alone, they drive nothing).",
   // (a System's instruments, #6433: core/circuit-boards.js INSTRUMENTS)
   terminal: "A computer's serial terminal on the bench: a cable joins its UART to a board's (its baud rate and frame the cable's); what the board sends shows in its window, what you type is sent. Its TX and RX the end of its USB-serial cable.",
   'mqtt-broker': 'An MQTT broker on the bench: the boards whose MQTT interface names it publish and subscribe through it, a network (no cable). No pins.',

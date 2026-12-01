@@ -39,15 +39,16 @@ export function contextOf(before) {
 const NUMERIC_ATTRS = new Set(['x', 'y', 'x1', 'y1', 'x2', 'y2', 'cx', 'cy', 'r', 'rx', 'ry', 'dx', 'dy', 'width', 'height', 'd', 'points',
   'viewBox', 'transform', 'font-size', 'stroke-width', 'stroke-dasharray', 'opacity', 'fill-opacity', 'textLength', 'colspan', 'rowspan']);
 // functions that return a number (or a CSS length, mm) from numbers; DIG_X: a digit's place on a board's drawing (emulator-*.js),
-// PIN_X: a pin's of the Cmod S6's DIP (#3745)
-const NUMERIC_FNS = /^(?:Math\.\w+|Number|parseInt|parseFloat|mm|r1|snap|textW|DIG_X|PIN_X)$/;
+// PIN_X: a pin's of the Cmod S6's DIP (#3745); PMOD_X, PMOD_Y: a Pmod pin's of the GateMate Evaluation Board (#6748)
+const NUMERIC_FNS = /^(?:Math\.\w+|Number|parseInt|parseFloat|mm|r1|snap|textW|DIG_X|PIN_X|PMOD_X|PMOD_Y)$/;
 
 // ---- the safe shapes of an expression, in any context
 // (and the boards drawn as the real ones, #3706 / #3745: pmodSide, unit, expTop, pins, header40, of numbers and a name
 // put through text, #3728; the ULX3S's, Tang Nano 9K's and Papilio One's headers, pins, holes, breadboards and wings, #3745;
 // the Zybo Z7's and the Arty Z7's names on black, Pmods on the bottom edge, audio jacks and RGB LEDs, #4684; the modules
-// on a board's Pmods, #5641; the STEP-MXO2's rows and the MachXO3LF Starter Kit's strips, #6184)
-const BOARD = 'text|ic|microUsb|hdmiTop|audio|pmodTop|pmod12Top|dsub|dsubLeft|header6|header12|tact|modules|holes|wire|pmodSide|unit|expTop|pins|header40|header|pins2|headerRow|pinNames|holeRows|breadboard|topBreadboard|bottomBreadboard|wing|tag|pmodBottom|jack|rgbAt|pmodBlockArt|strip|row';
+// on a board's Pmods, #5641; the STEP-MXO2's rows and the MachXO3LF Starter Kit's strips, #6184; the GateMate Evaluation Board's headers, jumpers,
+// silkscreen's boxes and lines, footprints and its drawing's parts, #6748)
+const BOARD = 'text|ic|microUsb|hdmiTop|audio|pmodTop|pmod12Top|dsub|dsubLeft|header6|header12|tact|modules|holes|wire|pmodSide|unit|expTop|pins|header40|header|pins2|headerRow|pinNames|holeRows|breadboard|topBreadboard|bottomBreadboard|wing|tag|pmodBottom|jack|rgbAt|pmodBlockArt|strip|row|pins01|jumper|silkBox|usb|lines|sma|jc|leftArt|rightArt';
 const SAFE = [
   // escaped: esc(…) around the whole expression, or every item of a list escaped
   [/^esc\(.*\)$/s, 'esc'],
@@ -66,7 +67,7 @@ const SAFE = [
   [/^uidE?$/, 'id'],
   // markup made by another template (scanned on its own): a local that collects it, a symbol's drawing (s.body), or a function
   // of this module that returns it
-  [/^(?:inner|body|s\.body|label|svg|rows|rows\.join\(''\)|labels|holes|lcdChars|extra|eh|jh|nh|ch|pts|line|css|dip|base|board0|anWires|ioWires|proto|io|right|topWires|btnWires|under|pages\.join\('\\n'\)|content\(\))$/, 'markup'],
+  [/^(?:inner|body|s\.body|label|svg|rows|rows\.join\(''\)|labels|holes|lcdChars|extra|eh|jh|nh|ch|pts|line|css|dip|base|board0|anWires|ioWires|proto|io|right|topWires|btnWires|under|pads|supplies|segWires|ldWires|inWires|pages\.join\('\\n'\)|content\(\))$/, 'markup'],
   // the Board Emulator's drawing helpers (#2478..#2481): emulator-pcb.js's svgText (imported as text) and ic escape their labels,
   // and the layouts' connectors, switches and modules are made of them and of numbers; a list of them joined
   [new RegExp(`^(?:${BOARD})\\(.*\\)$`, 's'), 'markup'],
