@@ -1,21 +1,71 @@
-// A file URL's pathname is not a file path: on Windows it is /D:/… (#2335). The tests and the research scripts take
-// their files' paths with fileURLToPath.
+// A file URL's pathname is not a file path: on Windows it is /D:/… (#2335). The tests, the research scripts and the code
+// take their files' paths with fileURLToPath, or give a loader the file: URL itself. The code too since #6794: core/
+// py-check.js gave MicroPython its WebAssembly as new URL('micropython.wasm', dir).pathname, dir a URL of
+// import.meta.url's, and MicroPython never loaded on Windows (#6773).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { execFileSync } from 'node:child_process';
 
-const FILE_URL_PATHNAME = /(?:import\.meta\.url\s*\)|fixture\([^)]*\))\.pathname/;
+// a file URL's pathname at once: of import.meta.url, a test's fixture(), pathToFileURL()
+const AT_ONCE = /(?:import\.meta\.url\s*\)|fixture\([^)]*\)|pathToFileURL\([^)]*\))\.pathname/;
+const DECLARED = /\b(?:const|let|var)\s+(\w+)\s*=\s*([^;\n]*)/g;
+const esc = (s) => s.replace(/[$]/g, '\\$');
+
+/** The lines of `text` that take a file URL's pathname: at once, or of a name holding a file URL (one of
+ *  import.meta.url's, pathToFileURL's, or a URL made from such a name, in as many steps as it takes). */
+function fileUrlPathnames(text) {
+  const names = new Set();
+  const decls = [...text.matchAll(DECLARED)].map((m) => [m[1], m[2]]);
+  for (let grew = true; grew;) {
+    grew = false;
+    for (const [name, rhs] of decls) {
+      if (names.has(name)) continue;
+      const fromName = [...names].some((n) => new RegExp(`new URL\\([^;\\n]*,\\s*${esc(n)}\\s*\\)`).test(rhs));
+      if (/import\.meta\.url|pathToFileURL\(/.test(rhs) || fromName) { names.add(name); grew = true; }
+    }
+  }
+  const of = [...names].map(esc).join('|');
+  const viaName = of && new RegExp(`(?:\\b(?:${of})|new URL\\([^;\\n]*,\\s*(?:${of})\\s*\\))\\.pathname`);
+  return text.split('\n').filter((l) => AT_ONCE.test(l) || (viaName && viaName.test(l))).map((l) => l.trim());
+}
+
 // (these two have the pattern in their text: this test, and related-tests' examples of the sources it reads)
 const QUOTING = new Set(['test/url-pathname.test.js', 'test/related-tests.test.js']);
 
 test('the pattern finds a file URL\'s pathname, and not a page\'s', () => {
-  for (const s of ["new URL('./a', import.meta.url).pathname", 'new URL(import.meta.url).pathname', "fixture('gates.json').pathname"]) assert.match(s, FILE_URL_PATHNAME);
-  for (const s of ['location.pathname', "new URL(req.url, 'http://x').pathname", "fileURLToPath(fixture('gates.json'))"]) assert.doesNotMatch(s, FILE_URL_PATHNAME);
+  for (const s of ["new URL('./a', import.meta.url).pathname", 'new URL(import.meta.url).pathname', "fixture('gates.json').pathname", 'pathToFileURL(f).pathname'])
+    assert.deepEqual(fileUrlPathnames(s), [s], s);
+  for (const s of ['location.pathname', "new URL(req.url, 'http://x').pathname", "fileURLToPath(fixture('gates.json'))", "decodeURIComponent(new URL(source.url).pathname.split('/').pop())"])
+    assert.deepEqual(fileUrlPathnames(s), [], s);
 });
 
-test('no test or research script uses a file URL\'s pathname as a path', () => {
-  const files = execFileSync('git', ['ls-files', '-z', 'test', 'packages/silinx-fpga/test', 'packages/silinx-fpga/research'], { encoding: 'utf8', maxBuffer: 64 << 20 }).split('\0');
-  const found = files.filter(f => /\.m?js$/.test(f) && !QUOTING.has(f) && fs.existsSync(f) && FILE_URL_PATHNAME.test(fs.readFileSync(f, 'utf8')));
+test('#6794 a file URL\'s pathname in two steps or more: a name of import.meta.url\'s, a URL made from it; a page\'s URL not', () => {
+  // (#6773's: py-check.js before it, the line it failed on)
+  const pyCheck = [
+    "const dir = isNode ? new URL('../node_modules/@micropython/micropython-webassembly-pyscript/', import.meta.url) : null;",
+    "const mjs = isNode ? new URL('micropython.mjs', dir).href : `${PAGE}/micropython.mjs`;",
+    "const wasm = isNode ? new URL('micropython.wasm', dir).pathname : `${PAGE}/micropython.wasm`;",
+  ].join('\n');
+  assert.deepEqual(fileUrlPathnames(pyCheck), ["const wasm = isNode ? new URL('micropython.wasm', dir).pathname : `${PAGE}/micropython.wasm`;"]);
+  // (fixed: its href)
+  assert.deepEqual(fileUrlPathnames(pyCheck.replace('dir).pathname', 'dir).href')), []);
+  // (a name's pathname; three steps; pathToFileURL's)
+  assert.deepEqual(fileUrlPathnames('const here = new URL(\'.\', import.meta.url);\nconst p = here.pathname;'), ['const p = here.pathname;']);
+  assert.deepEqual(fileUrlPathnames('const a = new URL(\'../\', import.meta.url);\nconst b = new URL(\'x/\', a);\nconst c = new URL(\'y.wasm\', b);\nread(c.pathname);'), ['read(c.pathname);']);
+  assert.deepEqual(fileUrlPathnames('const u = pathToFileURL(f);\nfs.readFileSync(u.pathname);'), ['fs.readFileSync(u.pathname);']);
+  // (a page's or a request's URL: its pathname is the address's)
+  assert.deepEqual(fileUrlPathnames("const u = new URL(req.url, 'http://relay');\nconst p = u.pathname;\nconst q = location.pathname;"), []);
+  assert.deepEqual(fileUrlPathnames("const base = new URL(location.href);\nconst x = new URL('a', base).pathname;"), []);
+  // (a name of the same spelling inside another's: not it)
+  assert.deepEqual(fileUrlPathnames("const dir = new URL('.', import.meta.url);\nconst subdir = new URL('http://x/');\nsubdir.pathname;"), []);
+});
+
+test('no test, research script or code uses a file URL\'s pathname as a path', () => {
+  const where = ['test', 'packages/*/test', 'packages/*/research', 'packages/*/src', 'core', 'server', 'scripts', 'web/js'];
+  const files = execFileSync('git', ['ls-files', '-z', ...where], { encoding: 'utf8', maxBuffer: 64 << 20 }).split('\0');
+  assert.ok(files.some((f) => f === 'core/py-check.js') && files.some((f) => f.startsWith('server/')), String(files.length));
+  const found = files.filter((f) => /\.m?js$/.test(f) && !QUOTING.has(f) && fs.existsSync(f))
+    .flatMap((f) => fileUrlPathnames(fs.readFileSync(f, 'utf8')).map((l) => `${f}: ${l}`));
   assert.deepEqual(found, []);
 });
