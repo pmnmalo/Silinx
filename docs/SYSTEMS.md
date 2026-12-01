@@ -703,6 +703,16 @@ the emulated ATmega328P to the function's entry, then to its return (its return 
 entry to return. `try_routine` with a C file and `arguments` does the same (a trusted project's). A PIC24's C (XC16) is not
 yet.
 
+**Try it a MicroPython function** (#6603, #6541's phase 3c, `core/try-python.js`): the editor of a Pico's or an ESP32's
+`.py` offers its file's top-level `def`s (their parameters and defaults), their arguments typed as Python's (`3, [1, 2]`).
+The program run is the file's top level but its `while` loops, its `if __name__ == "__main__":` and its bare calls of its
+own functions, then the call between two markers it prints with their times (`time.ticks_us`, CircuitPython's
+`monotonic_ns`), its globals' reprs compared. It runs on its node alone, as Simulate runs it (an ESP32's MicroPython, a
+Pico's rp2040js; its folder's other files on its file system), its pins recorded: its result (repr) or its exception, what
+it printed, the globals and the pins it changed (its waves' levels at the two markers), its time. The page runs it in the
+System's worker (`web/js/system-remote.js`), the MCP's `try_routine` with a `.py` and its `arguments` (numbers or Python's
+texts; `max_ms`, 50 by default) in the server.
+
 **The Simulate task** of a System project (#5581's part 3, `web/js/system-simulate-ui.js`) shows the System's tree in
 place of the test benches:
 
