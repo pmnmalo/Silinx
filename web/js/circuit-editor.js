@@ -5,7 +5,7 @@
 //     onMessage(text, isError), readOnly, banner, importKicad(), browseKicad(), importCatalogue(id), kicadExport, packages });   (the Parts panel's Import KiCad Part…, #4281,
 //     Browse KiCad Libraries…, #4285, its KiCad catalogue's parts, #4305; its ⋮ menu's KiCad exports, { ics(m), pkg() }, #4282;
 //     hdl(): the project's { modules, runner }, a KiCad part modelled by one of them checked and run live, #4283, #4284;
-//     bench(): a System project's bench, { path, system, texts }: its communication cables, the Cable tool, #6328)
+//     bench(): a System project's bench, { path, system, texts, own }: its communication cables, the Cable tool, #6328; own: the project's System itself, its nodes renamed, #6683)
 //   ed.getModel(); ed.setModel(m); ed.undo(); ed.redo(); ed.canUndo(); ed.canRedo(); ed.fit(); ed.print(); ed.select(ref);
 //   ed.simulating(); ed.toggleSim(); ed.destroy();
 //   edited live (#4203, web/js/collab-drawing.js): ed.setShared({ push(model), undo(), redo(), canUndo(), canRedo() } | null)
@@ -110,7 +110,7 @@ export function mountCircuitEditor(container, opts = {}) {
     if (tryIt.sim()) stopSim();
     comp = on ? comp ?? { mod: await import('./circuit-components.js'), box: null } : null; if (!keep) setTool('select'); fit();
   }
-  const { renderSide } = mountCircuitSide({ M: () => M, setM: (m) => { M = m; }, sel: () => sel, commit, status, selSection, circBody, readOnly, trying: () => trying(), cableLabel: (id) => cables?.cables()?.find((c) => c.cable === id)?.label ?? null, cableWiring: (id) => cables?.cables()?.find((c) => c.cable === id)?.wiring ?? null, benchPath: () => opts.bench?.()?.path });
+  const { renderSide } = mountCircuitSide({ M: () => M, setM: (m) => { M = m; }, sel: () => sel, commit, status, selSection, circBody, readOnly, trying: () => trying(), cableLabel: (id) => cables?.cables()?.find((c) => c.cable === id)?.label ?? null, cableWiring: (id) => cables?.cables()?.find((c) => c.cable === id)?.wiring ?? null, benchPath: () => opts.bench?.()?.path, benchOwn: () => !!opts.bench?.()?.own });
 
   // ---------------------------------------------------------------- edits, history
   function commit() {

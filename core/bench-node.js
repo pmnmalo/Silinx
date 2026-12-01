@@ -90,3 +90,11 @@ export function editInterface(m, id, op = {}, { path = BENCH_PATH } = {}) {
   const parts = m.parts.map((x, k) => (k === i ? out : x)).map((x) => (Array.isArray(x.links) && from ? { ...x, links: ends(x.links) } : x));
   return { model: { ...m, parts, ...(m.cables ? { cables: ends(m.cables) } : {}) }, id: r.id, node: n };
 }
+
+/** The nodes renamed from the bench `before` (as saved) to `after` (#6683, the Circuit editor's save): each board part in
+ *  both whose label (its node's id) changed, [{ from, to }] (renamed back, or undone: none). */
+export function benchRenames(before, after) {
+  const was = new Map((before?.parts ?? []).map((p) => [p.id, p]));
+  return (after?.parts ?? []).filter((p) => was.has(p.id) && partNodeKind(p, partDef(p.type)))
+    .map((p) => ({ from: String(was.get(p.id).label || p.id), to: String(p.label || p.id) })).filter((r) => r.from !== r.to);
+}

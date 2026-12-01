@@ -1,0 +1,26 @@
+// Silinx - Copyright 2026 Pedro Maló - AGPL-3.0-only
+// A bench-only project's bench saved with its boards' nodes renamed (#6683, as the System editor's save did, #5488, and
+// edit_circuit's, server/mcp-circuit.js): the nodes renamed since the bench was saved (core/bench-node.js benchRenames,
+// each its part's label), their folders moved first (web/js/system-folders-ui.js moveNodeFolders: one that cannot be, the
+// bench not written, said), then the bench written and said. Loaded when such a bench is saved.
+import { api } from './api.js';
+import { S } from './app.js';
+import { uiLog } from './console.js';
+import { moveNodeFolders } from './system-folders-ui.js';
+import { benchRenames } from '/core/bench-node.js';
+import { readSystem } from '/core/system-doc.js';
+import { layoutPlan } from '/core/system-layout.js';
+
+/** The bench `m` at `path` saved by `write()`, its renamed nodes' folders moved first. Throws when one cannot be (its
+ *  save's error: the bench not written, its changes kept). */
+export async function saveBench(path, m, write) {
+  let before = null;
+  try { before = JSON.parse(await api.readFile(S.project.name, path)); } catch { /* (not saved yet: no folder to move) */ }
+  const sys = (x) => readSystem(JSON.stringify(x), { path }).system;
+  const renames = before ? layoutPlan(sys(before), sys(m), benchRenames(before, m)).renames : [];
+  await moveNodeFolders(renames);
+  await write();
+  if (!renames.length) return;
+  uiLog(`${path}: its boards and cables follow ${renames.map((x) => `${x.from} → ${x.to}`).join(', ')}`, 'info');
+  await (await import('./project.js')).reloadProject();   // (the Design pane's rows, its nodes')
+}

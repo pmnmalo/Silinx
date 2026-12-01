@@ -22,12 +22,7 @@ const folderOf = id => {
  *  since. Throws when a folder cannot be renamed (the System then not written: said by its save). */
 export async function saveNodeFolders(before, after, renames) {
   const plan = layoutPlan(before, after, renames);
-  for (const { from, to } of plan.renames) {
-    const { dir } = folderOf(from);
-    if (!dir) continue;   // (no file yet: no folder)
-    if (to.toLowerCase() !== from.toLowerCase() && folderOf(to).dir) throw new Error(`the node ${from} renamed ${to}: its folder cannot be renamed, '${to}' already exists`);
-    if (!await moveFolder(dir, to)) throw new Error(`the node ${from} renamed ${to}: its folder ${dir}/ could not be renamed`);
-  }
+  await moveNodeFolders(plan.renames);
   for (const id of plan.removed) {
     const { dir, files } = folderOf(id);
     if (!dir) continue;
@@ -36,6 +31,17 @@ export async function saveNodeFolders(before, after, renames) {
     else uiLog(`Folder ${dir} of the removed node ${id} kept.`, 'info');
   }
   await followBenches(after, plan.renames);
+}
+
+/** The renamed nodes' folders (`renames`, layoutPlan's: [{ from, to }]) moved, the System editor's save's and the bench's
+ *  (#6683, web/js/circuit-node-rename.js). Throws when one cannot be (the System, the bench, then not written). */
+export async function moveNodeFolders(renames) {
+  for (const { from, to } of renames) {
+    const { dir } = folderOf(from);
+    if (!dir) continue;   // (no file yet: no folder)
+    if (to.toLowerCase() !== from.toLowerCase() && folderOf(to).dir) throw new Error(`the node ${from} renamed ${to}: its folder cannot be renamed, '${to}' already exists`);
+    if (!await moveFolder(dir, to)) throw new Error(`the node ${from} renamed ${to}: its folder ${dir}/ could not be renamed`);
+  }
 }
 
 // the benches' boards (their labels) and cables renamed with their nodes (core/circuit-cables.js renamedInBench)

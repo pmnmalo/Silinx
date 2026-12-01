@@ -4,7 +4,8 @@
 // register map, its language; a microcontroller board's firmware, its language and, a Pico's, its Python firmware. Each
 // set through core/bench-node.js setNodeProps (the System's checks and words: a refusal in the console); an FPGA's
 // and a microcontroller's interfaces edited (#6656, web/js/circuit-node-ifaces.js); a Zynq's PS clocks and a board's USB id
-// and serial number (#6675, as the System editor's side panel had them). Its pins: edit_circuit's set.
+// and serial number (#6675, as the System editor's side panel had them); on a bench-only project's bench, its node's id
+// (#6683: core/bench-node.js renameNode, its folder moved when saved). Its pins: edit_circuit's set.
 import { h } from './ui.js';
 import { partNodeKind, mcuBoard } from '/core/system-doc.js';
 import { nodeLangs, LANG_NAMES } from '/core/system-layout.js';
@@ -25,9 +26,15 @@ const FIELDS = {
 
 /** The node settings' fields of the part `p` (`d` its definition), each changed by `set(fields)` (a promise of
  *  core/bench-node.js's result), its interfaces' by `editIface(op)` (core/bench-node.js editInterface's); none for a part
- *  that is no board's node, or an instrument (its node has no setting here). */
-export function nodeFields(p, d, set, field, editIface = null) {
+ *  that is no board's node, or an instrument (its node has no setting here). Its node's id by `rename(id)` when given (a
+ *  bench-only project's bench, #6683: its node's id its part's label). */
+export function nodeFields(p, d, set, field, editIface = null, rename = null) {
   const kind = partNodeKind(p, d), out = [];
+  if (rename && FIELDS[kind]) {
+    const id = h('input', { type: 'text', class: 'circ-node-in', 'data-prop': 'id', value: p.label || p.id, spellcheck: 'false', 'data-no-i18n': 'true' });
+    id.addEventListener('change', () => rename(id.value.trim()));
+    out.push(field('Id', id));
+  }
   for (const [k, label, choices] of FIELDS[kind] ?? []) {
     const opts = choices?.(d.board) ?? null;
     if (opts && !opts.length) continue;   // (a board with no variants, no Python firmware to choose)
