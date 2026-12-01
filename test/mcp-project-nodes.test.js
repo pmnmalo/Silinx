@@ -96,11 +96,12 @@ test('#6314 project_info\'s benches (#6466): a circuit holding boards, the devic
 
 test('#6537 project_info: a System\'s and a Board project\'s tree, the rows every view of the interface draws; an FPGA project none', async () => {
   const ua = await call('project_info', { project: 'ua' });
-  assert.deepEqual(ua.data.tree, { kind: 'system', name: 'uart_avr', children: [{ kind: 'bench', node: 'bench', circuit: 'bench/bench.circ.json', children: [
-    { kind: 'node', node: 'uno', children: [] }, { kind: 'node', node: 'fpga', children: [] }] }] });
+  // (its bench its top, #6633: no System row)
+  assert.deepEqual(ua.data.tree, { kind: 'bench', node: 'bench', circuit: 'bench/bench.circ.json', system: true, name: 'uart_avr', children: [
+    { kind: 'node', node: 'uno', children: [] }, { kind: 'node', node: 'fpga', children: [] }] });
   const lines = ua.text.split('\n');
   const at = lines.indexOf('  tree (the rows of the Design pane and of Simulate, Emulate and Implement):');
-  assert.deepEqual(lines.slice(at + 1, at + 5), ['    uart_avr (System)', '      Bench (bench.circ.json)', '        uno', '        fpga']);
+  assert.deepEqual(lines.slice(at + 1, at + 4), ['    Bench (bench.circ.json)', '      uno', '      fpga']);
   // (a processor board's Board project: its shield its Bench, its board under it; no System, no shield row)
   await P.createProject({ name: 'ba', template: 'blinky-arduino' });
   const ba = await call('project_info', { project: 'ba' });

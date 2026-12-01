@@ -40,9 +40,9 @@ uiTest('#6433 a bench-only System project: its nodes from its bench, Check Bench
   await page.openProject('BenchOnly');
   await page.leftTab('design');
   await page.waitFor(() => [...document.querySelectorAll('#hier .row .lbl')].some((l) => l.textContent.trim() === 'uno'), [], { what: 'its nodes' });
-  // (the same rows: its System's name its document's, kept on its bench, #6477)
+  // (the same rows: its bench its top, #6633, as the project's from its document)
   const got = await rows(page);
-  assert.deepEqual([got[0], got[1]], ['BenchOnly', '  uart_avr']);
+  assert.deepEqual([got[0], got[1]], ['BenchOnly', '  Bench (bench.circ.json)']);
   assert.deepEqual(got.slice(2), want.slice(2), got.join('\n'));
   // Check Bench (its row's menu: the Processes pane is not the Silinx interface's, #6331): its lines as the document's,
   // but its file

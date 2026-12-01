@@ -48,8 +48,8 @@ uiTest('#5494 the Pico in the System editor: placed, its .py, linked to a termin
   await env.server.api('PUT', '/api/projects/PicoSys', { ...pj, profile: 'system', board: null, constraints: null, top: null });
   await page.openProject('PicoSys');
   await page.leftTab('design');
-  await page.waitFor(() => [...document.querySelectorAll('#hier .row .badge')].some((b) => b.textContent === 'System'), [], { what: 'the System\'s row' });
-  await page.click('#hier .row .badge', { text: 'System' });
+  // (the System editor opened as it is till it goes, #6633: the Design pane has no System row)
+  await page.eval((f) => import('/js/system-open.js').then((m) => m.openSystem(f)), 'bench/bench.circ.json');
   await page.waitFor((ed) => document.querySelector(ed), [ED], { what: 'the System editor' });
   await systemFitted(page, ED);
   assert.deepEqual(await page.eval((ed) => { const b = document.querySelector(`${ed} .sys-add-pico`); return [b.textContent.trim(), b.title]; }, ED),
@@ -119,8 +119,8 @@ uiTest('#5697 the Pico\'s firmware CircuitPython in its Properties: saved, its h
   await env.server.api('PUT', '/api/projects/CircuitSys', { ...pj, profile: 'system', board: null, constraints: null, top: null });
   await page.openProject('CircuitSys');
   await page.leftTab('design');
-  await page.waitFor(() => [...document.querySelectorAll('#hier .row .badge')].some((b) => b.textContent === 'System'), [], { what: 'the System\'s row' });
-  await page.click('#hier .row .badge', { text: 'System' });
+  // (the System editor opened as it is till it goes, #6633: the Design pane has no System row)
+  await page.eval((f) => import('/js/system-open.js').then((m) => m.openSystem(f)), 'bench/bench.circ.json');
   await page.waitFor((ed) => document.querySelector(`${ed} .sys-node[data-id="mcu"]`), [ED], { what: 'the System editor' });
   await systemFitted(page, ED);
   await page.click(`${ED} .sys-node[data-id="mcu"] .sys-head`);

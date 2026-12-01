@@ -17,7 +17,7 @@ const wizard = (f, o) => () => import('./wizards.js').then(w => w[f](o));
 
 /** Check Design: the top module's Check Syntax (disabled with no top); `system` a System project's: Check Bench. */
 export function checkItem({ system = null } = {}) {
-  if (system) return { label: 'Check Bench', action: async () => { const o = await import('./system-open.js'); await o.openSystem(system); findDoc(`sys:${system}`)?.checkSystem?.(); } };
+  if (system) return { label: 'Check Bench', action: async () => (await import('./system-open.js')).checkBench(system) };
   return { label: 'Check Design', disabled: !S.project?.top, action: () => S.project?.top && import('./processes.js').then(p => p.checkSyntax(S.project.top)) };
 }
 

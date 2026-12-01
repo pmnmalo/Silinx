@@ -49,8 +49,10 @@ export function systemTree({ name = '', nodes = [], assemblies = [], board = nul
   const single = board && mcus.length === 1 && nodes.every(n => n.kind === 'mcu' || n.kind === 'circuit') ? mcus[0].id : null;
   const benches = new Map(assemblies.map(a => [a.node, { kind: 'bench', node: a.node, circuit: a.circuit, children: [] }]));
   const benchOf = new Map(assemblies.flatMap(a => a.devices.map(d => [d, a.node])));
-  const top = !single ? { kind: 'system', name, children: [] }
-    : { ...(benches.get(benchOf.get(single)) ?? { kind: 'node', node: single, children: [] }), board: single };
+  // (a System project's bench its top, #6633: its boards under it, no System row; one with no bench yet its System's)
+  const bench = !single ? assemblies.find(a => a.circuit === BENCH_PATH) : null;
+  const top = single ? { ...(benches.get(benchOf.get(single)) ?? { kind: 'node', node: single, children: [] }), board: single }
+    : bench ? { ...benches.get(bench.node), system: true, name } : { kind: 'system', name, children: [] };
   if (top.kind === 'bench') benches.set(top.node, top);
   for (const n of nodes) {
     const b = benches.get(n.id);

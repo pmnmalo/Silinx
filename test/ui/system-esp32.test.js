@@ -51,8 +51,8 @@ uiTest('#5495 #5658 the ESP32 in the System editor: placed, its .py, linked to a
   await env.server.api('PUT', '/api/projects/EspSys', { ...pj, profile: 'system', board: null, constraints: null, top: null });
   await page.openProject('EspSys');
   await page.leftTab('design');
-  await page.waitFor(() => [...document.querySelectorAll('#hier .row .badge')].some((b) => b.textContent === 'System'), [], { what: 'the System\'s row' });
-  await page.click('#hier .row .badge', { text: 'System' });
+  // (the System editor opened as it is till it goes, #6633: the Design pane has no System row)
+  await page.eval((f) => import('/js/system-open.js').then((m) => m.openSystem(f)), 'bench/bench.circ.json');
   await page.waitFor((ed) => document.querySelector(ed), [ED], { what: 'the System editor' });
   await systemFitted(page, ED);
   assert.deepEqual(await page.eval((ed) => { const b = document.querySelector(`${ed} .sys-add-esp32`); return [b.textContent.trim(), b.title]; }, ED),
@@ -139,8 +139,8 @@ uiTest('#5658 the same ESP32 on JSPI and in a Worker through Atomics: the same r
   await env.server.api('PUT', '/api/projects/EspTwo', { ...pj, profile: 'system', board: null, constraints: null, top: null });
   await page.openProject('EspTwo');
   await page.leftTab('design');
-  await page.waitFor(() => [...document.querySelectorAll('#hier .row .badge')].some((b) => b.textContent === 'System'), [], { what: 'the System\'s row' });
-  await page.click('#hier .row .badge', { text: 'System' });
+  // (the System editor opened as it is till it goes, #6633: the Design pane has no System row)
+  await page.eval((f) => import('/js/system-open.js').then((m) => m.openSystem(f)), 'bench/bench.circ.json');
   await page.waitFor((ed) => document.querySelector(ed), [ED], { what: 'the System editor' });
   await systemFitted(page, ED);
   const jspi = await runOn(page, null);
@@ -169,8 +169,8 @@ uiTest('#5495 #5658 an ESP32\'s Timer, PWM, SPI and I²C on JSPI and in a Worker
   await env.server.api('PUT', '/api/projects/EspBus', { ...pj, profile: 'system', board: null, constraints: null, top: null });
   await page.openProject('EspBus');
   await page.leftTab('design');
-  await page.waitFor(() => [...document.querySelectorAll('#hier .row .badge')].some((b) => b.textContent === 'System'), [], { what: 'the System\'s row' });
-  await page.click('#hier .row .badge', { text: 'System' });
+  // (the System editor opened as it is till it goes, #6633: the Design pane has no System row)
+  await page.eval((f) => import('/js/system-open.js').then((m) => m.openSystem(f)), 'bench/bench.circ.json');
   await page.waitFor((ed) => document.querySelector(ed), [ED], { what: 'the System editor' });
   await systemFitted(page, ED);
   const jspi = await runOn(page, null);
@@ -220,8 +220,8 @@ uiTest('#5495 the uart-fpga-esp32 example: Try it, its hello echoed by the FPGA 
   await makeProject(env, { name: 'UartEsp', template: 'uart-fpga-esp32' });
   await page.openProject('UartEsp');
   await page.leftTab('design');
-  await page.waitFor(() => [...document.querySelectorAll('#hier .row .badge')].some((b) => b.textContent === 'System'), [], { what: 'the System\'s row' });
-  await page.click('#hier .row .badge', { text: 'System' });
+  // (the System editor opened as it is till it goes, #6633: the Design pane has no System row)
+  await page.eval((f) => import('/js/system-open.js').then((m) => m.openSystem(f)), 'bench/bench.circ.json');
   await page.waitFor((ed) => document.querySelector(ed), [ED], { what: 'the System editor' });
   await systemFitted(page, ED);
   await page.click(`${ED} .sys-sim-btn`);

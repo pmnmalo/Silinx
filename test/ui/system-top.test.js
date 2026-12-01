@@ -74,7 +74,8 @@ uiTest('#5583 Set as Top Module on a module of an FPGA node\'s folder: that node
   assert.deepEqual(await project(page), before);
   assert.equal(nodeModule(), 'other');
   await page.waitFor(() => [...document.querySelectorAll('#hier .row.top-mod[data-module]')].map((r) => r.dataset.module).join() === 'other', [], { what: 'other marked, uart not' });
-  assert.ok(await page.eval(() => [...document.querySelectorAll('#hier .badge')].some((b) => b.textContent === 'System')), 'the System row');
+  // (its Bench its top row, #6633: no System row)
+  assert.ok(await page.eval(() => [...document.querySelectorAll('#hier .badge')].every((b) => b.textContent !== 'System')), 'no System row');
   // the System editor open: its model follows
   await page.eval(() => import('/js/system-open.js').then((m) => m.openSystem('bench/bench.circ.json')));
   await page.waitFor(() => window.SilinxApp.findDoc('sys:bench/bench.circ.json')?.systemEditor, [], { what: 'the System editor' });

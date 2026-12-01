@@ -27,7 +27,7 @@ MQTT links. Its design is in [SYSTEMS.md](../../SYSTEMS.md); its roadmap is #469
   again, on the board of the FPGA node that runs that module (else the board it had).
 - **Its System** is its top, shown in the Design pane as `<name> [System]`, each of its nodes a branch under it (#5414): an
   FPGA node with its board and its module's hierarchy, an Arduino with its board and its firmware, a circuit node with
-  its drawing, a terminal. Selecting a node shows its processes (View/Edit System; an FPGA node's Check Syntax, RTL
+  its drawing, a terminal. Selecting a node shows its processes (View/Edit Bench; an FPGA node's Check Syntax, RTL
   schematic, and Synthesize, Implement Design and Generate Programming File on its own board, built in
   `build/nodes/<id>/`, #5446); the System's row has View/Edit, Check, Emulate and Implement Bench (every FPGA node). It opens
   in the **System editor**: the tools place an FPGA node, an Arduino Uno or Nano, an Explorer 16/32, a Raspberry Pi

@@ -43,11 +43,11 @@ async function newSystemProject(page, name, template) {
   await page.waitFor((ed) => window.Silinx.active?.id?.startsWith('sys:') && document.querySelector(ed), [ED], { what: 'the System open' });
 }
 
-uiTest('#4702 New Project ▸ System from uart-avr: its System open, its Design row, simulated: the Arduino\'s hello echoed', E, async (page) => {
+uiTest('#4702 New Project ▸ System from uart-avr: its System open, its Design rows (its Bench the top, #6633), simulated: the Arduino\'s hello echoed', E, async (page) => {
   await newSystemProject(page, 'CoNew', 'uart-avr');
   assert.equal(await page.eval(() => window.Silinx.active.id), 'sys:bench/bench.circ.json');
   assert.equal(await page.eval(() => window.SilinxApp.S.project.profile), 'system');   // (its profile, #5907)
-  await page.waitFor(() => ['uart_avr', 'uart'].every(n => [...document.querySelectorAll('#hier .row .lbl')].some(l => l.textContent.trim() === n)), [], { what: 'its Design rows' });
+  await page.waitFor(() => ['Bench', 'uart'].every(n => [...document.querySelectorAll('#hier .row .lbl')].some(l => l.textContent.trim() === n)), [], { what: 'its Design rows' });
   await page.click(`${ED} .sys-sim-btn`);
   await page.click(`${ED} .sys-run-for`);
   await page.waitFor(() => { const s = window.Silinx.active.systemEditor.sim?.state(); return s && !s.running && s.now >= 100e9; }, [], { what: '100 ms run', timeout: 60000 });
