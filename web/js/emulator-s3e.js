@@ -1,7 +1,7 @@
 // Silinx - Board Emulator: the Xilinx Spartan-3E Starter Kit drawn as the real board (#2478; out of emulator.js, #405).
 // Our own drawing, after the board's photos and figures in its user guide (UG230): each part where it is, as it is
 // turned, in proportion (1 px = 0.16 mm, the board 860 x 736), with its silkscreen names.
-import { holes4, boardFrame, svgText as text, ic, POWER_V_CSS } from './emulator-pcb.js';
+import { holes4, boardFrame, svgText as text, ic, POWER_V_CSS, putPlaces } from './emulator-pcb.js';
 
 const W = 860, H = 736, SILK = '#eef3ec';
 // a D-sub on the top edge, seen from above: the metal shell's front plate, the black body, the screw locks
@@ -27,11 +27,30 @@ const LCD = { x: 276, y: 556, w: 388, h: 175, cellW: 17.3, cellH: 29, cw: 14, ch
  *  and the 6-pin headers J4, J1, J2; the FPGA in the middle, the clocks (50 MHz oscillator, DIP socket, SMA) right of it; at the bottom the rotary knob among BTN_NORTH / EAST / SOUTH / WEST (left), the 16x2 LCD (centre),
  *  LED7..LED0 above SW3..SW0 (right). */
 export function s3eLayout({ board, title, h, mkLed, mkSwitch, mkButton, portLabel, bitFor, clockNote, mkLcd, mkRotary, turnKnob, mkPower }) {
+  const { put, wrap } = boardFrame({ h, W, H, art: s3eArt(board), board, title, clockNote });
+  putPlaces(s3ePlaces(board), { h, put, silk: 'emu-silk s3e-silk', mkLed, mkSwitch, mkButton, mkPower, portLabel, bitFor });
+  const part = (w, name) => { w.dataset.part = name; return w; };
+  // LCD glass: 2 x 16 characters over the drawn cells
+  const lcd = mkLcd({ cellW: LCD.cellW, cellH: LCD.cellH, w: LCD.cw, h: LCD.ch });
+  lcd.classList.add('s3e-lcd');
+  part(put(lcd, LCD.x + LCD.w / 2, LCD.y + LCD.h / 2 - 32), 'lcd');
+  // rotary push in the middle of the knob, ⟲ / ⟳ on its sides (and the mouse wheel)
+  const knob = part(put(mkButton(0, 'emu-btn s3e-knob', 'rot_center'), KNOB[0], KNOB[1] - 19), 'rot_center');
+  knob.addEventListener('wheel', (e) => { e.preventDefault(); turnKnob(e.deltaY > 0 ? 1 : -1); }, { passive: false });
+  const rot = mkRotary();
+  rot.classList.add('s3e-rot');
+  // (the row over the knob lets the clicks between its two buttons through, to the knob)
+  part(put(rot, KNOB[0], KNOB[1] - 9), 'rotary').style.pointerEvents = 'none';
+  return wrap;
+}
+
+/** Its drawing (the circuit editor's Spartan-3E Starter Kit too, #6610: web/js/circuit-draw-board.js). */
+export function s3eArt(board) {
   const silk = SILK;
   const lcdX0 = LCD.x + LCD.w / 2 - (15 * LCD.cellW + LCD.cw) / 2, lcdY0 = LCD.y + LCD.h / 2 - 32;
   const lcdChars = Array.from({ length: 32 }, (_, i) => `<rect x="${lcdX0 + (i % 16) * LCD.cellW}" y="${lcdY0 + Math.floor(i / 16) * LCD.cellH}" width="${LCD.cw}" height="${LCD.ch}" fill="#9fbf3a" opacity=".5"/>`).join('');
   const tact = ([x, y]) => `<rect x="${x - 15}" y="${y - 15}" width="30" height="30" rx="2" fill="#c9ccd1" stroke="#7b8088"/>`;
-  const art = `
+  return `
     <defs><linearGradient id="s3epcb" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2a5c3d"/><stop offset="1" stop-color="#1f4a30"/></linearGradient></defs>
     <rect x="4" y="4" width="${W - 8}" height="${H - 8}" rx="10" fill="url(#s3epcb) #2a5c3d" stroke="#102a1b" stroke-width="3"/>
     ${holes4(W, H)}
@@ -69,45 +88,33 @@ export function s3eLayout({ board, title, h, mkLed, mkSwitch, mkButton, portLabe
     <rect x="${LCD.x + 38}" y="${LCD.y + 40}" width="${LCD.w - 76}" height="${LCD.h - 86}" rx="2" fill="#b7d24c"/>${lcdChars}
     ${text(LCD.x + LCD.w / 2, LCD.y + 18, 'DISP1', { size: 8, weight: 'normal' })}
     ${Array.from({ length: 8 }, (_, i) => text(LED_X(i) + 3, LED_Y - 12, `LD${7 - i}`, { size: 7, anchor: 'start', rotate: true })).join('')}`;
-  const { put, wrap } = boardFrame({ h, W, H, art, board, title, clockNote });
-  const part = (w, name) => { w.dataset.part = name; return w; };
-  const silkText = (t, x, y) => put(h('span', { class: 'emu-silk s3e-silk' }, t), x, y);
-  const port = (res, k, x, y) => put(h('span', { class: `emu-port${bitFor(res, k) ? '' : ' nc'}` }, portLabel(res, k)), x, y);
+}
+
+/** Its parts' places, in the order the layout puts them (emulator-basys2.js basys2Places's form): the power switch, the direction buttons
+ *  around the knob, LED7..LED0, SW3..SW0, each named (its LCD and its knob the layout's). */
+export function s3ePlaces(board) {
+  const out = [], at = (kind, x, y, more = {}) => out.push({ kind, x, y, ...more });
   // the power switch, upright beside the 5 V jack (ON up), its red LED in the corner
-  const power = part(put(mkPower(), 140, 66), 'power');
-  power.firstChild.classList.add('emu-power-v', 's3e-power');
-  // LCD glass: 2 x 16 characters over the drawn cells
-  const lcd = mkLcd({ cellW: LCD.cellW, cellH: LCD.cellH, w: LCD.cw, h: LCD.ch });
-  lcd.classList.add('s3e-lcd');
-  part(put(lcd, LCD.x + LCD.w / 2, lcdY0), 'lcd');
-  // rotary push in the middle of the knob, ⟲ / ⟳ on its sides (and the mouse wheel), direction buttons around it
-  const knob = part(put(mkButton(0, 'emu-btn s3e-knob', 'rot_center'), KNOB[0], KNOB[1] - 19), 'rot_center');
-  knob.addEventListener('wheel', (e) => { e.preventDefault(); turnKnob(e.deltaY > 0 ? 1 : -1); }, { passive: false });
-  const rot = mkRotary();
-  rot.classList.add('s3e-rot');
-  // (the row over the knob lets the clicks between its two buttons through, to the knob)
-  part(put(rot, KNOB[0], KNOB[1] - 9), 'rotary').style.pointerEvents = 'none';
+  at('power', 140, 66, { cls: ['emu-power-v', 's3e-power'] });
+  // the direction buttons around the knob, each named with its pin
   const dirs = [['btn_north', 'BTN_NORTH', ...N, 1], ['btn_south', 'BTN_SOUTH', ...S, 1], ['btn_west', 'BTN_WEST', ...WEST, 0], ['btn_east', 'BTN_EAST', ...EAST, 0]];
   for (const [res, lbl, x, y, side] of dirs) {
     if (!board.resources.some((r) => r.name === res)) continue;
-    part(put(mkButton(0, 'emu-btn s3e-btn', res), x, y - 11), res);
+    at('btn', x, y - 11, { k: 0, res, cls: 'emu-btn s3e-btn', w: 22, h: 22, look: 'grey' });
     // NORTH and SOUTH: the name beside the button (the knob is under and over them); WEST and EAST: under it
     const [lx, ly] = side ? [x + 58, y - 12] : [res === 'btn_east' ? x - 6 : x, y + 17];
-    silkText(lbl, lx, ly);
-    port(res, 0, lx, ly + 12);
+    at('silk', lx, ly, { text: lbl });
+    at('port', lx, ly + 12, { res, k: 0 });
   }
   // LED7..LED0 (tiny upright SMD LEDs) over the switches SW3..SW0
-  for (let i = 0; i < 8; i++) {
-    const k = 7 - i;
-    part(put(mkLed(k, 'emu-led s3e-led'), LED_X(i), LED_Y - 5), `led${k}`);
-  }
+  for (let i = 0; i < 8; i++) at('led', LED_X(i), LED_Y - 5, { k: 7 - i, cls: 'emu-led s3e-led', w: 7, h: 10 });
   for (let i = 0; i < 4; i++) {
     const k = 3 - i, x = SW_X(i);
-    part(put(mkSwitch(k, 'emu-sw s3e-sw', 'sw'), x, SW_Y), `sw${k}`);
-    silkText(`SW${k}`, x, SW_Y + 52);
-    port('sw', k, x, SW_Y + 63);
+    at('sw', x, SW_Y, { k, res: 'sw', cls: 'emu-sw s3e-sw', w: 24, h: 48 });
+    at('silk', x, SW_Y + 52, { text: `SW${k}` });
+    at('port', x, SW_Y + 63, { res: 'sw', k });
   }
-  return wrap;
+  return out;
 }
 s3eLayout.lcd = true;   // the layout shows the character LCD
 // its parts' look: the upright power switch (its LED moved to the corner by the jack), the tact buttons, the slide

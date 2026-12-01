@@ -45,24 +45,27 @@ export function boardFrame({ h, W, H, art, board, title, clockNote }) {
 
 /** A board's parts put on it at their places (emulator-basys2.js basys2Places): its LEDs, switches, buttons, digits and
  *  power switch (the emulator's widgets), its silkscreen, the design's ports (portCls a class of their labels, #6602); a
- *  button's `res` its resource when not `btn` (the Nexys A7's CPU RESET). */
+ *  button's or a switch's `res` its resource when not `btn` or `sw` (the Nexys A7's CPU RESET, the Elbert V2's DIP
+ *  switch, #6610); a place's `wrap` a class of the widget's wrapper. */
 export function putPlaces(places, { h, put, silk, portCls = '', mkDigit, mkLed, mkSwitch, mkButton, mkPower, portLabel, bitFor }) {
   const part = (w, name) => { w.dataset.part = name; return w; };
   for (const q of places) {
-    if (q.kind === 'silk') put(h('span', { class: silk }, q.text), q.x, q.y);
-    else if (q.kind === 'port') put(h('span', { class: `emu-port${portCls ? ` ${portCls}` : ''}${bitFor(q.res, q.k) ? '' : ' nc'}` }, portLabel(q.res, q.k)), q.x, q.y);
-    else if (q.kind === 'power') part(put(mkPower(), q.x, q.y), 'power').firstChild.classList.add(...q.cls);
-    else if (q.kind === 'led') part(put(mkLed(q.k, q.cls), q.x, q.y), `led${q.k}`);
-    else if (q.kind === 'sw') part(put(mkSwitch(q.k, q.cls), q.x, q.y), `sw${q.k}`);
-    else if (q.kind === 'digit') part(put(mkDigit(q.k), q.x, q.y), `an${q.k}`);
-    else if (q.kind === 'btn') part(put(mkButton(q.k, q.cls, ...(q.res ? [q.res] : [])), q.x, q.y), q.res ?? `btn${q.k}`);
+    const at = (el) => put(el, q.x, q.y, ...(q.wrap ? [q.wrap] : []));
+    if (q.kind === 'silk') at(h('span', { class: silk }, q.text));
+    else if (q.kind === 'port') at(h('span', { class: `emu-port${portCls ? ` ${portCls}` : ''}${bitFor(q.res, q.k) ? '' : ' nc'}` }, portLabel(q.res, q.k)));
+    else if (q.kind === 'power') part(at(mkPower()), 'power').firstChild.classList.add(...q.cls);
+    else if (q.kind === 'led') part(at(mkLed(q.k, q.cls)), `led${q.k}`);
+    else if (q.kind === 'sw') part(at(mkSwitch(q.k, q.cls, ...(q.res ? [q.res] : []))), `${q.res ?? 'sw'}${q.k}`);
+    else if (q.kind === 'digit') part(at(mkDigit(q.k)), `an${q.k}`);
+    else if (q.kind === 'btn') part(at(mkButton(q.k, q.cls, ...(q.res ? [q.res] : []))), q.res ?? `btn${q.k}`);
   }
 }
 
 // a place of the circuit's grid on a board's drawing (#6602: its BOARD_ART, core/circuit-boards.js; dx, dy from its pin 1)
 export const gridXY = (a, dx, dy) => [a.pin1[0] + dx * a.pitch, a.pin1[1] + dy * a.pitch];
-// a Pmod's 12 pads where the circuit's part has its pins (core/circuit-boards.js pmodPlace), each 8 x 8
-export const pmodPads = (a, at) => Array.from({ length: 12 }, (_, i) => {
+// a Pmod's 12 pads where the circuit's part has its pins (core/circuit-boards.js pmodPlace), each 8 x 8 (a 6-pin
+// header's 6: rows 1, #6610)
+export const pmodPads = (a, at, rows = 2) => Array.from({ length: 6 * rows }, (_, i) => {
   const [x, y] = gridXY(a, ...pmodPlace(at, Math.floor(i / 6), i % 6));
   return `<rect x="${x - 4}" y="${y - 4}" width="8" height="8" fill="#c9a94a"/>`;
 }).join('');

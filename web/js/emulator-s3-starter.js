@@ -1,7 +1,7 @@
 // Silinx - Board Emulator: the Digilent / Xilinx Spartan-3 Starter Board drawn as the real board (#3745). Our own
 // drawing, after the component locations of its user guide (UG130, figure 1-2): each part where it is, as it is turned,
 // in proportion (the board 900 x 565), with its silkscreen names.
-import { boardFrame, svgText as text, ic, POWER_V_CSS } from './emulator-pcb.js';
+import { boardFrame, svgText as text, ic, POWER_V_CSS, putPlaces } from './emulator-pcb.js';
 
 const W = 900, H = 565;
 const pinsOf = (board, res) => board.resources.find((r) => r.name === res)?.pins ?? [];
@@ -28,8 +28,15 @@ const DIG_X = (i) => 533 + i * 81, DIG_Y = 392;            // AN3 (left) .. AN0
  *  right), LED7..LED0 over the push buttons BTN3..BTN0 (bottom left). The board has no power switch: the emulator's is
  *  by the power jack, its LED the POWER LED. */
 export function s3StarterLayout({ board, title, h, mkDigit, mkLed, mkSwitch, mkButton, portLabel, bitFor, clockNote, mkPower }) {
+  const { put, wrap } = boardFrame({ h, W, H, art: s3StarterArt(board), board, title, clockNote });
+  putPlaces(s3StarterPlaces(board), { h, put, silk: 'emu-silk s3sb-silk', mkDigit, mkLed, mkSwitch, mkButton, mkPower, portLabel, bitFor });
+  return wrap;
+}
+
+/** Its drawing (the circuit editor's Spartan-3 Starter Board too, #6610: web/js/circuit-draw-board.js). */
+export function s3StarterArt(board) {
   const segs = ['A', 'B', 'C', 'D', 'E', 'F', 'G'].map((s, i) => `${s}(${pinsOf(board, 'seg')[i] ?? ''})`).concat(`DP(${pinsOf(board, 'dp')[0] ?? ''})`);
-  const art = `
+  return `
     <defs><linearGradient id="s3sbpcb" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2c7a45"/><stop offset="1" stop-color="#226238"/></linearGradient></defs>
     <rect x="4" y="4" width="${W - 8}" height="${H - 8}" rx="6" fill="url(#s3sbpcb) #2c7a45" stroke="#123a20" stroke-width="3"/>
     ${holes}${text(171, 272, 'POWER', { size: 8, weight: 'normal' })}
@@ -63,42 +70,43 @@ export function s3StarterLayout({ board, title, h, mkDigit, mkLed, mkSwitch, mkB
     ${segs.map((s, i) => text(DIG_X(0) - 40 + i * 41, DIG_Y - 70, s, { size: 6, anchor: 'start', weight: 'normal' })).join('')}
     ${Array.from({ length: 4 }, (_, i) => `<rect x="${BTN_X(i) - 24}" y="${BTN_Y - 24}" width="48" height="48" rx="2" fill="#d6d9de" stroke="#7b8088"/>`).join('')}
     ${Array.from({ length: 8 }, (_, i) => `<rect x="${SW_X(i) - 22}" y="${SW_Y - 40}" width="44" height="80" rx="2" fill="#f2f2f2" stroke="#999"/>`).join('')}`;
-  const { put, wrap } = boardFrame({ h, W, H, art, board, title, clockNote });
-  const part = (w, name) => { w.dataset.part = name; return w; };
-  const silkText = (t, x, y) => put(h('span', { class: 'emu-silk s3sb-silk' }, t), x, y);
-  const port = (res, k, x, y, cls = '') => put(h('span', { class: `emu-port${bitFor(res, k) ? '' : ' nc'}` }, portLabel(res, k)), x, y, cls);
+}
+
+/** Its parts' places, in the order the layout puts them (emulator-basys2.js basys2Places's form): the power switch, the 4-digit display,
+ *  LED7..LED0, BTN3..BTN0, SW7..SW0, each named. */
+export function s3StarterPlaces(board) {
+  const out = [], at = (kind, x, y, more = {}) => out.push({ kind, x, y, ...more });
   // the emulator's power switch (the board has none), upright by the power jack, its LED the POWER LED
-  const power = part(put(mkPower(), POWER[0], POWER[1] - 18), 'power');
-  power.firstChild.classList.add('emu-power-v', 's3sb-power');
+  at('power', POWER[0], POWER[1] - 18, { cls: ['emu-power-v', 's3sb-power'] });
   // the 4-digit display (AN3..AN0), each named with its anode's pin over it
   for (let i = 0; i < 4; i++) {
     const k = 3 - i, x = DIG_X(i);
-    silkText(`AN${k}(${pinsOf(board, 'an')[k] ?? ''})`, x, DIG_Y - 92);
-    port('an', k, x, DIG_Y - 81);
-    part(put(mkDigit(k), x, DIG_Y - 48, 's3sb-dig'), `an${k}`);
+    at('silk', x, DIG_Y - 92, { text: `AN${k}(${pinsOf(board, 'an')[k] ?? ''})` });
+    at('port', x, DIG_Y - 81, { res: 'an', k });
+    at('digit', x, DIG_Y - 48, { k, wrap: 's3sb-dig' });
   }
   // LED7..LED0 over the buttons, their names over them, their ports under them, upright
   for (let i = 0; i < 8; i++) {
     const k = 7 - i, x = LED_X(i);
-    silkText(`LED${k}`, x, LED_Y - 30);
-    part(put(mkLed(k, 'emu-led b2-led s3sb-led'), x, LED_Y - 10), `led${k}`);
-    port('led', k, x, LED_Y + 13, 's3sb-vport');
+    at('silk', x, LED_Y - 30, { text: `LED${k}` });
+    at('led', x, LED_Y - 10, { k, cls: 'emu-led b2-led s3sb-led', w: 9, h: 18 });
+    at('port', x, LED_Y + 13, { res: 'led', k, wrap: 's3sb-vport' });
   }
   // BTN3..BTN0 on the bottom edge
   for (let i = 0; i < 4; i++) {
     const k = 3 - i, x = BTN_X(i);
-    part(put(mkButton(k, 'emu-btn nx2-btn'), x, BTN_Y - 17), `btn${k}`);
-    silkText(`BTN${k}(${pinsOf(board, 'btn')[k] ?? ''})`, x, BTN_Y + 25);
-    port('btn', k, x, BTN_Y + 36);
+    at('btn', x, BTN_Y - 17, { k, cls: 'emu-btn nx2-btn', w: 34, h: 34, look: 'grey' });
+    at('silk', x, BTN_Y + 25, { text: `BTN${k}(${pinsOf(board, 'btn')[k] ?? ''})` });
+    at('port', x, BTN_Y + 36, { res: 'btn', k });
   }
   // SW7..SW0 on the bottom edge, ON up
   for (let i = 0; i < 8; i++) {
     const k = 7 - i, x = SW_X(i);
-    part(put(mkSwitch(k, 'emu-sw bs2-sw s3sb-sw'), x, SW_Y - 33), `sw${k}`);
-    silkText(`SW${k}`, x, SW_Y + 41);
-    port('sw', k, x, SW_Y + 52);
+    at('sw', x, SW_Y - 33, { k, cls: 'emu-sw bs2-sw s3sb-sw', w: 34, h: 66 });
+    at('silk', x, SW_Y + 41, { text: `SW${k}` });
+    at('port', x, SW_Y + 52, { res: 'sw', k });
   }
-  return wrap;
+  return out;
 }
 // its parts' look: the switches are the Basys2's (emulator-basys2.js), shorter, the buttons the Nexys2's
 // (emulator-nexys2.js); the upright power switch, its LED the POWER LED right of it; the big digits; the LEDs upright
