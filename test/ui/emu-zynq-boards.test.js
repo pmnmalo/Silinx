@@ -222,12 +222,14 @@ uiTest('#5641 micro80 on the Arty Z7: its display, LD4..LD7 and SW2..SW7 on the 
   noWarnings(page);
 });
 
-uiTest('#5641 stopwatch on the Arty S7 (no drawing: rows of parts): its display and LD4..LD7 on its Pmods shown, named as the board\'s', E, async (page) => {
+uiTest('#5641 stopwatch on the Arty S7 (drawn since #6750): its display and LD4..LD7 on the breadboard under the board, named with their Pmods, wired', E, async (page) => {
   await exampleOn(page, 'stopwatch-fpga', 'arty-s7');
-  assert.deepEqual(await page.eval(() => {
-    const b = document.querySelector('.doc:not([hidden]) .emu-board');
-    return [b.querySelectorAll('svg[viewBox="0 0 44 64"]').length, [...b.querySelectorAll('.emu-cell .res')].map((r) => r.textContent).filter((t) => /^LD[4-7]$/.test(t))];
-  }), [4, ['LD7', 'LD6', 'LD5', 'LD4']]);
-  assert.doesNotMatch(await page.eval(() => document.querySelector('.doc:not([hidden]) .emu-board').textContent), /not emulated/);
+  const g = await geometry(page);
+  assert.deepEqual([g.W, g.H], [860, 692 + 186]);
+  assert.ok(leftToRight(g, ['an3', 'an2', 'an1', 'an0', 'ld7', 'ld6', 'ld5', 'ld4']) && ['an3', 'an0', 'ld7', 'ld4'].every((p) => g[p].y > 692) && g.led0.y < 692, JSON.stringify(g));
+  assert.deepEqual(await moduleTexts(page), ['4-DIGIT DISPLAY (JA, JB)', 'LEDS (JA)']);
+  assert.deepEqual(await page.eval(() => [...document.querySelectorAll('.doc:not([hidden]) .emu-pmod-port')].map((p) => p.textContent)),
+    ['an<3>', 'an<2>', 'an<1>', 'an<0>', 'led<7>', 'led<6>', 'led<5>', 'led<4>']);
+  assert.doesNotMatch(await page.eval(() => document.querySelector('.doc:not([hidden]) .emu-board-note').textContent), /not emulated/);
   noWarnings(page);
 });

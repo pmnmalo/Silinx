@@ -392,7 +392,7 @@ tablet and a phone, and the teacher's tools (guided labs, links, VS Code, mergin
   the chip and the other way round.
 - **Board emulator** (*Emulate ▸ Emulate Behavioral Model (RTL)*): the design runs on a drawing of the real kit
   (Digilent Basys2, Nexys2, Nexys3, Atlys, Basys 3, Nexys A7, Zybo Z7 and Arty Z7, Spartan-3E Starter Kit, 1BitSquared
-  iCEBreaker, the ULX3S, the Tang Nano 9K…; a generic panel for the other boards: the Arty S7, the GateMate evaluation board…),
+  iCEBreaker, the ULX3S, the Tang Nano 9K…; a generic panel for the other boards: the GateMate evaluation board, the Terasic boards…),
   wired by the constraints (UCF, XDC, PCF, LPF or CST): click the slide switches, press the buttons, watch the LEDs and the
   multiplexed 7-segment display (persistence of vision), at a chosen clock rate, with a watch list
   of internal signals. It works without ISE and in the standalone edition. Two engines: the design

@@ -159,6 +159,16 @@ test('#6748 edit_circuit places a GateMate Evaluation Board on a System\'s bench
   assert.match((await ok('circuit_parts', { type: 'fpga-gatemate-evb' })).text, /J17A_1…J17A_12, J17B_1…J17B_12/);
 });
 
+test('#6750 edit_circuit places an Arty S7 and an EDGE Spartan 6 on a System\'s bench: FPGA nodes of their boards, their Pmods\' and J5\'s pins', async () => {
+  await ok('new_project', { name: 'xlbench', mode: 'system' });
+  const r = await ok('edit_circuit', { project: 'xlbench', path: BENCH, operations: [{ op: 'add', type: 'fpga-arty-s7', at: [10, 10] }, { op: 'add', type: 'fpga-edge-spartan6', at: [120, 30] }] });
+  assert.deepEqual(r.text.split('\n').slice(0, 4), ['F1 (fpga-arty-s7) added', 'fpga: on the bench, its Digilent Arty S7 (F1, labelled fpga)',
+    'F2 (fpga-edge-spartan6) added', 'fpga2: on the bench, its EDGE Spartan 6 (F2, labelled fpga2)']);
+  assert.deepEqual(await nodesOf('xlbench'), [['fpga', 'fpga', 'arty-s7'], ['fpga2', 'fpga', 'edge-spartan6'], ['bench', 'circuit', null]]);
+  assert.match((await ok('circuit_parts', { type: 'fpga-arty-s7' })).text, /its shield headers drawn, not pins/);
+  assert.match((await ok('circuit_parts', { type: 'fpga-edge-spartan6' })).text, /J5_5…J5_20/);
+});
+
 test('#6658 edit_circuit sets a System bench\'s SPI clock (set with no id): written, said; null its default; a refusal said', async () => {
   await ok('new_project', { name: 'spiclk', mode: 'system' });
   const r = await ok('edit_circuit', { project: 'spiclk', path: BENCH, operations: [{ op: 'set', spiHz: 1000000 }] });

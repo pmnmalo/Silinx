@@ -86,7 +86,7 @@ uiTest('#2478 the board layouts in a module of their own: emulator.js exports th
   assert.deepEqual(await page.eval(async () => {
     const [a, b] = await Promise.all([import('/js/emulator.js'), import('/js/emulator-layouts.js')]);
     return [a.BOARD_LAYOUTS === b.BOARD_LAYOUTS, Object.keys(b.BOARD_LAYOUTS), Object.entries(b.BOARD_LAYOUTS).filter(([, f]) => f.lcd).map(([id]) => id)];
-  }), [true, ['basys2', 'nexys2', 's3e-starter', 'nexys3', 'atlys', 'icebreaker', 'basys3', 'nexys-a7', 's3a-starter', 'mimas-v2', 's3-starter', 'cmod-s6', 'icebreaker-vga', 'ulx3s', 'ulx3s-vga', 'tangnano9k', 'tangnano9k-vga', 'step-mxo2', 'step-mxo2-vga', 'machxo3-sk', 'machxo3-sk-vga', 'papilio-one', 'elbert-v2', 'zybo-z7', 'arty-z7', 'gatemate-evb'], ['s3e-starter', 's3a-starter']]);
+  }), [true, ['basys2', 'nexys2', 's3e-starter', 'nexys3', 'atlys', 'icebreaker', 'basys3', 'nexys-a7', 's3a-starter', 'mimas-v2', 's3-starter', 'cmod-s6', 'icebreaker-vga', 'ulx3s', 'ulx3s-vga', 'tangnano9k', 'tangnano9k-vga', 'step-mxo2', 'step-mxo2-vga', 'machxo3-sk', 'machxo3-sk-vga', 'papilio-one', 'elbert-v2', 'zybo-z7', 'arty-z7', 'gatemate-evb', 'arty-s7', 'edge-spartan6'], ['s3e-starter', 's3a-starter']]);   // (the Arty S7 and the EDGE Spartan 6, #6750)
 });
 
 for (const [board, size, parts] of [['basys2', [840, 556], [8, 8, 4, 4]], ['nexys2', [860, 720], [8, 8, 4, 4]], ['s3e-starter', [860, 736], [8, 4, 5, 0]],
@@ -95,7 +95,7 @@ for (const [board, size, parts] of [['basys2', [840, 556], [8, 8, 4, 4]], ['nexy
   ['cmod-s6', [936, 252], [4, 0, 2, 0]], ['icebreaker-vga', [1010, 683], [7, 0, 4, 0]],
   ['ulx3s', [1240, 508], [8, 4, 7, 4]], ['ulx3s-vga', [1240, 508], [8, 4, 7, 0]],
   ['tangnano9k', [1100, 830], [14, 8, 6, 4]], ['tangnano9k-vga', [1100, 830], [14, 8, 6, 0]],
-  ['papilio-one', [800, 782], [0, 0, 0, 0]], ['elbert-v2', [900, 650], [8, 8, 6, 3]], ['gatemate-evb', [1120, 1130], [16, 8, 5, 4]]]) {
+  ['papilio-one', [800, 782], [0, 0, 0, 0]], ['elbert-v2', [900, 650], [8, 8, 6, 3]], ['gatemate-evb', [1120, 1130], [16, 8, 5, 4]], ['edge-spartan6', [928, 710], [8, 16, 5, 4]]]) {   // (the EDGE Spartan 6, #6750)
   uiTest(`#2478 the ${board} drawn: its PCB, LEDs, switches, buttons and digits`, E, async (page) => {
     await emulatorOn(page, board, `Emu-${board}`);
     assert.deepEqual(await page.eval(() => {

@@ -63,6 +63,11 @@ export const BOARD_ART = {
   // (#6748: the GateMate Evaluation Board, 160 x 100 mm a 7 pixels; its pin 1 J17A's 1, the inner row of its top edge's
   // first Pmod, its Pmods 0.1 inch a 17.78 pixels)
   'gatemate-evb': { w: 1120, h: 700, pitch: 17.78, pin1: [641.2, 89.6] },
+  // (#6750: the Arty S7's pin 1 JA's 1, the left of its top edge's outer row, as the Arty Z7's (109 x 88 mm, 4.3 x 3.46
+  // inch: a pitch 20 pixels); the EDGE Spartan 6's J5's 1 (its 5V), the top of its right edge's 2 x 10 header (about
+  // 131 x 100 mm: a pitch 18)
+  'arty-s7': { w: 860, h: 692, pitch: 20, pin1: [108, 77] },
+  'edge-spartan6': { w: 928, h: 710, pitch: 18, pin1: [872, 372] },
 };
 // a board's body on the grid: its drawing's, from its pin 1
 const r2 = (v) => Math.round(v * 100) / 100 || 0;   // (no -0: a board whose pin 1 is its corner, #6610)
@@ -183,6 +188,9 @@ export const ARTY_Z7_PMODS = { ja: { dx: 0, dy: 0, dir: 'h', top: true }, jb: { 
 export const NEXYS3_PMODS = { ja: { dx: 0, dy: 0, dir: 'h', top: true }, jb: { dx: 10, dy: 0, dir: 'h', top: true }, jc: { dx: 20, dy: 0, dir: 'h', top: true },
   jd: { dx: 30, dy: 0, dir: 'h', top: true } };
 export const ATLYS_PMODS = { ja: { dx: 0, dy: 0, dir: 'h' } };
+/** The Arty S7's Pmods (#6750): JA..JD along its top edge, 0.9 inch apart, their second row under the first. */
+export const ARTY_S7_PMODS = { ja: { dx: 0, dy: 0, dir: 'h', top: true }, jb: { dx: 9, dy: 0, dir: 'h', top: true }, jc: { dx: 18, dy: 0, dir: 'h', top: true },
+  jd: { dx: 27, dy: 0, dir: 'h', top: true } };
 /** The S3A Starter's accessory headers (#6610): J18 and J20 upright on its right edge, the unfitted J19's pads left of
  *  J20; each one row, its pins 1–4 its J18_IO<1..4>…, 5 GND, 6 VCCO (3.3 V), top to bottom. */
 export const S3A_HEADERS = { j18_io: { dx: 0, dy: 0, dir: 'v' }, j20_io: { dx: 0, dy: -8, dir: 'v' }, j19_io: { dx: -1, dy: -8, dir: 'v' } };
@@ -316,8 +324,16 @@ const KIT_BOARDS = [
     [0, 1].flatMap((row) => [0, 1, 2, 3, 4, 5].map((i) => [`${J}_${row * 6 + i + 1}`, ...pmodPlace({ dx, dy: 0, dir: 'h' }, row, i), i < 4 ? locs[row * 4 + i] : i === 4 ? 'GND' : '3V3'])))),
 ];
 
+// (#6750) the Arty S7: its Pmods JA..JD along its top edge (its shield headers drawn, not in its description: no pins);
+// the EDGE Spartan 6: its expansion header J5 (2 x 10, upright on its right edge), its odd pins in its left column, its
+// even ones in its right, top to bottom: 5V, GND, 3V3, GND, then its GPIO0..15 (its description's gpio, J5 pin 5 + n)
+const ARTY_S7 = { id: 'arty-s7', title: 'Digilent Arty S7', pmods: ['ja', 'jb', 'jc', 'jd'], rows: 2, at: ARTY_S7_PMODS };
+/** The EDGE Spartan 6's J5, pin 1 first: a supply's name or the GPIO's FPGA pin. */
+export const EDGE_J5 = ['5V', 'GND', '3V3', 'GND', ...BOARDS.find((x) => x.id === 'edge-spartan6').resources.find((r) => r.name === 'gpio').pins];
+const edge = () => kitBoard('edge-spartan6', 'EDGE Spartan 6', EDGE_J5.map((p, i) => [`J5_${i + 1}`, i % 2, i >> 1, p]));
+
 /** The boards as parts: the Arduinos, the ESP32, the Picos (#5898), the Explorer 16/32 (#5484), then the FPGA boards. */
-export const BOARD_PARTS = [uno(), nano(), esp32(), pico('pico'), pico('pico-w'), explorer(), ...FPGA_BOARDS.map(fpgaBoard), papilio(), ...KIT_BOARDS];
+export const BOARD_PARTS = [uno(), nano(), esp32(), pico('pico'), pico('pico-w'), explorer(), ...FPGA_BOARDS.map(fpgaBoard), papilio(), ...KIT_BOARDS, fpgaBoard(ARTY_S7), edge()];
 
 // ------------------------------------------------------------------ the System's instruments
 // The bench's instruments that are a System's nodes (#6431, #6433): a Terminal (a computer's serial terminal, its UART
