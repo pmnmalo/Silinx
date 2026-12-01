@@ -195,7 +195,7 @@ test('#4701 simulate of a System (Simulate Bench): an AVR and the uart example\'
   await write('nofw.sys.json', { ...m, nodes: m.nodes.map(n => (n.id === 'uno' ? { ...n, firmware: null } : n)) });
   await bad({ project: 'u', top: 'nofw.sys.json' }, 'nofw.sys.json: uno: no firmware: a .hex or an .elf of the project');
   await bad({ project: 'u', top: 'term.sys.json', type: { nope: 'x' } }, 'type: no terminal \'nope\' in the System');
-  await bad({ project: 'u', type: { term: 'x' } }, 'type: a System\'s terminals (top: a .sys.json)');
+  await bad({ project: 'u', type: { term: 'x' } }, 'type: a System\'s terminals (top: its bench)');
   // (the run's time and its nodes: core's refusals, Simulation Properties' and its dialog's, #6257)
   await bad({ project: 'u', top: 'sim.sys.json', time_ns: 2e10 }, 'time_ns: its run\'s time: more than 0 and at most 10000 ms (10 s)');
   await bad({ project: 'u', top: 'sim.sys.json', time_ns: -1 }, 'time_ns: its run\'s time: more than 0 and at most 10000 ms (10 s)');
