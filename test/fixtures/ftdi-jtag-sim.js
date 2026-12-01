@@ -16,7 +16,7 @@
 //     st.dapIrs: the DAP's instructions updated.
 //   const { usb, st } = ftdiJtagBoard({ device: 'xc7a35t' }); st.dev.config: the bytes taken, st.dev.done.
 
-const XC7 = { xc7a35t: 0x0362d093, xc7a100t: 0x13631093, xc7z010: 0x03722093, xc7z020: 0x23727093 };
+const XC7 = { xc7a15t: 0x0362e093, xc7a35t: 0x0362d093, xc7a100t: 0x13631093, xc7z010: 0x03722093, xc7z020: 0x23727093 };
 const SYNC = 0xaa995566;
 const NEXT = {
   TLR: ['RTI', 'TLR'], RTI: ['RTI', 'SDS'], SDS: ['CDR', 'SIS'], CDR: ['SDR', 'E1D'], SDR: ['SDR', 'E1D'], E1D: ['PDR', 'UDR'],

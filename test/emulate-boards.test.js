@@ -63,11 +63,13 @@ for (const board of BOARDS) {
   });
 }
 
+// each board's clock (ps): 100 MHz, the Cmod A7's 12 MHz (#6636: its BTN0 its own, the display on its DIP pins)
+const CLOCK_PS = { 'cmod-a7': 83330 };
 for (const board of new Set(XC7_TARGETS.map((t) => t.board))) {
-  test(`#3704 stopwatch on the ${board}: its 100 MHz clock; BTN0 starts and stops it on the display, SW0 resets it`, async () => {
+  test(`#3704 stopwatch on the ${board}: its ${Math.round(1e6 / (CLOCK_PS[board] ?? 10000))} MHz clock; BTN0 starts and stops it on the display, SW0 resets it`, async () => {
     const b = await emulated('stopwatch-fpga', board, { CS: 20, STABLE: 4, REFRESH: 4 });
     assert.deepEqual([b.unmatched, b.wiring.unmapped, b.diags], [[], [], []]);
-    assert.deepEqual([b.cb.clock, b.period], ['clk', 10000]);
+    assert.deepEqual([b.cb.clock, b.period], ['clk', CLOCK_PS[board] ?? 10000]);
     const show = (n) => { const st = b.window(n); alike(st); return digitsOf(st.ev); };
     b.force('sw', 0n);
     b.force('btn', 0n);

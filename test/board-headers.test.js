@@ -55,6 +55,28 @@ test('#3709 a header pin a port took by name is not taken again; a board with no
   assert.deepEqual(by.unmatched, ['y[1..]']);
 });
 
+test('#6660 by direction, a display\'s and a VGA\'s ports go whole to the headers, never on the board\'s spare LEDs (an RGB LED); with no headers, on them', () => {
+  // (a board with a spare RGB LED and a header, as the Cmod A7: led takes its LEDs by name, seg, dp and an none)
+  const board = { name: 'RGB board', resources: [...BOARD.resources, { name: 'rgb', pins: ['R1', 'R2', 'R3'], dir: 'out', group: 'LEDs', extra: { activeLow: true } },
+    { name: 'dip', pins: Array.from({ length: 12 }, (_, i) => `D${i + 1}`), dir: 'inout', group: 'Headers' }] };
+  const ports = [{ name: 'led', dir: 'out', width: 2, msb: 1, lsb: 0 }, { name: 'seg', dir: 'out', width: 7, msb: 6, lsb: 0 }, { name: 'dp', dir: 'out', width: 1, msb: null, lsb: null },
+    { name: 'an', dir: 'out', width: 4, msb: 3, lsb: 0 }, { name: 'y', dir: 'out', width: 1, msb: null, lsb: null }];
+  const r = boardAutoAssign(ports, board, { byDirection: true });
+  assert.deepEqual(r.unmatched, []);
+  // (y, no display's, on the spare LEDs as before; the display's twelve bits on the headers, in their order)
+  assert.deepEqual(r.byDirection, [{ port: 'y', nets: [['y', 'rgb<0>']] }]);
+  assert.deepEqual(r.onHeaders.map(h => [h.port, h.nets.map(n => n[1])]), [['seg', ['hdr<0>', 'hdr<1>', 'hdr<2>', 'hdr<3>', 'dip<0>', 'dip<1>', 'dip<2>']], ['dp', ['dip<3>']],
+    ['an', ['dip<4>', 'dip<5>', 'dip<6>', 'dip<7>']]]);
+  assert.ok(!['seg<0>', 'seg<1>', 'seg<2>'].some(n => /^R/.test(r.assignments[n].loc)));
+  // (a VGA's ports the same, #6660)
+  assert.deepEqual(boardAutoAssign([{ name: 'vga_hsync', dir: 'out', width: 1, msb: null, lsb: null }], board, { byDirection: true }).onHeaders.map(h => h.nets), [[['vga_hsync', 'hdr<0>']]]);
+  // (sseg, an alias, the same)
+  assert.deepEqual(boardAutoAssign([{ name: 'sseg', dir: 'out', width: 2, msb: 1, lsb: 0 }], board, { byDirection: true }).onHeaders.map(h => h.port), ['sseg']);
+  // a board with no headers: the display's ports on the spare LEDs, as before
+  const none = boardAutoAssign(ports, { name: 'No headers', resources: board.resources.filter(x => x.group !== 'Headers') }, { byDirection: true });
+  assert.deepEqual(none.byDirection, [{ port: 'seg', nets: [['seg<0>', 'rgb<0>'], ['seg<1>', 'rgb<1>'], ['seg<2>', 'rgb<2>']] }]);
+});
+
 test('#3709 ISE\'s build of the clock example on the Mimas V2: not refused, its an<3> on a header pin warned', async () => {
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'silinx-headers-'));
   try {

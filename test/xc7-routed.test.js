@@ -14,7 +14,7 @@ const PARTS = { basys3: { part: 'xc7a35tcpg236-1', device: 'xc7a35t', pkg: 'cpg2
 // the sites' cells of the examples' routed designs (stopwatch's DSP48E1 and RAMB18E1, clock's and traffic's F7 / F8 muxes)
 const CELLS = ['BUFGCTRL', 'CARRY4', 'DSP48E1_DSP48E1', 'IOB33_INBUF_EN', 'IOB33_OUTBUF', 'PAD', 'PSEUDO_GND', 'PSEUDO_VCC', 'RAMB18E1_RAMB18E1', 'SELMUX2_1', 'SLICE_FFX', 'SLICE_LUTX'];
 
-// (the Arty A7's, #6635: its parts' the Basys 3's and the Nexys A7's fabrics, its models not run here yet, #6661)
+// (the Arty A7's, #6635: its parts' the Basys 3's and the Nexys A7's fabrics, its models not run here yet, #6661; the Cmod A7-35T's part the Basys 3's, #6636)
 for (const t of XC7_TARGETS.filter(t => PARTS[t.board])) {
   routedTests({ name: `7-series (${t.board})`, backend: XC7, spec: { family: 'artix7', ...PARTS[t.board], speed: '-1', seed: 1, resources: [] }, nextpnr,
     constraints: (ex) => XDC.read(exampleUcf(ex, exampleBoard(ex, t)).text), library: '<silinx>/unisim.vhd', cells: CELLS, io: { bitDb: () => null } });

@@ -403,6 +403,9 @@ const NEW_PARTS = [
 
   // ---- Artix-7 / Kintex-7 (DS180 Tables 4-7, 12). CMT = 1 MMCM + 1 PLL. HR/HP = bank types. ----
   // (#3142) the Basys 3's: Vivado's only (no ISE 14.7), DS180 Tables 4 and 7
+  // (#6636) the Cmod A7-15T's: the xc7a35t's die (DS180 Tables 4 and 7), Vivado's only
+  modern('artix7', 'xc7a15t', { cells: 16640, slices: 2600, distKb: 200, bramSize: 36, brams: 25, dsp: 45, dspType: 'DSP48E1', clock: { cmt: 5, mmcm: 5, pll: 5 }, maxIo: 250, pcie: 1, gtp: 4, xadc: 1,
+    packages: { cpg236: pk(106, { gts: 2 }), csg324: pk(210), ftg256: pk(170), fgg484: pk(250, { gts: 4 }) }, speeds: ['-1', '-2', '-3'], webpack: false }),
   modern('artix7', 'xc7a35t', { cells: 33280, slices: 5200, distKb: 400, bramSize: 36, brams: 50, dsp: 90, dspType: 'DSP48E1', clock: { cmt: 5, mmcm: 5, pll: 5 }, maxIo: 250, pcie: 1, gtp: 4, xadc: 1,
     packages: { cpg236: pk(106, { gts: 2 }), csg324: pk(210) }, speeds: ['-1', '-2', '-3'], webpack: false }),
   modern('artix7', 'xc7a100t', { cells: 101440, slices: 15850, distKb: 1188, bramSize: 36, brams: 135, dsp: 240, dspType: 'DSP48E1', clock: { cmt: 6, mmcm: 6, pll: 6 }, maxIo: 300, pcie: 1, gtp: 8, xadc: 1,

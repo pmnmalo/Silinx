@@ -14,7 +14,7 @@ module, with the emulation's processes under it: I/O Pin Planning, and Emulate w
 
 ## Boards
 
-The Basys2, Nexys2, Nexys3, Atlys, Basys 3, Nexys A7, Arty A7, Spartan-3E Starter Kit, iCEBreaker, iCEstick, UPduino v3, ULX3S, STEP-MXO2, MachXO3LF Starter Kit, Tang Nano 9K, Zybo Z7,
+The Basys2, Nexys2, Nexys3, Atlys, Basys 3, Nexys A7, Arty A7, Cmod A7 (its RGB LED too), Spartan-3E Starter Kit, iCEBreaker, iCEstick, UPduino v3, ULX3S, STEP-MXO2, MachXO3LF Starter Kit, Tang Nano 9K, Zybo Z7,
 Arty Z7, Arty S7, EDGE Spartan 6, the GateMate evaluation board and Terasic's boards (among others) are drawn as they are, their PCB's colour included; the
 other boards get a generic panel. On the Zybo Z7 and the Arty Z7 the processing system's parts (the MIO LED and
 buttons, PS-SRST) are drawn but not emulated. On Terasic's boards the LEDs, slide switches and KEYs are emulated, their

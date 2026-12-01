@@ -100,8 +100,9 @@ test('an example\'s project on the Basys 3: its constraints the board\'s XDC, th
 });
 
 test('the examples\' test projects on the 7-series (test/examples-lib.mjs, Vivado\'s, #1649): an XDC with every pin\'s standard and the clock', () => {
-  assert.deepEqual(XC7_TARGETS, [{ board: 'basys3' }, { board: 'nexys-a7' }, { board: 'arty-a7', variant: '35' }, { board: 'arty-a7', variant: '100' }]);
-  for (const t of XC7_TARGETS) for (const name of ['blinky-fpga', 'vga-fpga']) {
+  assert.deepEqual(XC7_TARGETS, [{ board: 'basys3' }, { board: 'nexys-a7' }, { board: 'arty-a7', variant: '35' }, { board: 'arty-a7', variant: '100' }, { board: 'cmod-a7', variant: '35' }]);
+  // (the Cmod A7-35T's in test/boards-cmod-a7.test.js, #6636)
+  for (const t of XC7_TARGETS.filter(x => x.board !== 'cmod-a7')) for (const name of ['blinky-fpga', 'vga-fpga']) {
     const { dir, project } = exampleProject(name, t, tmp);
     assert.equal(project.constraints, 'constraints/top.xdc', `${name} ${t.board}`);
     assert.deepEqual(fs.readdirSync(path.join(dir, 'constraints')), ['top.xdc'], `${name} ${t.board}`);

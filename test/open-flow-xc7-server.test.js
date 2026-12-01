@@ -101,7 +101,8 @@ const QUALITY = {
 };
 
 // (the Arty A7's variants in a file of their own, for its time: test/open-flow-arty-a7-server.test.js, #6635)
-xc7ExampleTests(XC7_TARGETS.filter(t => t.board !== 'arty-a7'), { parts: PARTS, quality: QUALITY });
+// (the Cmod A7's in a file of its own, for its time: test/open-flow-cmod-a7-server.test.js, #6636)
+xc7ExampleTests(XC7_TARGETS.filter(t => t.board !== 'arty-a7' && t.board !== 'cmod-a7'), { parts: PARTS, quality: QUALITY });
 
 test('the 7-series\' failure in the server: a pin the package does not have, Place & Route\'s error, no bitstream', async () => {
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'silinx-xc7-'));

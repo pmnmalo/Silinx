@@ -54,6 +54,9 @@ export const BOARD_ART = {
   // (#6612: the Mimas V2's headers 0.1 inch a 19.5 pixels, the Cmod S6's DIP pins a 36; no pins either)
   'mimas-v2': { w: 900, h: 600, pitch: 19.5, pin1: [0, 0] },
   'cmod-s6': { w: 936, h: 252, pitch: 36, pin1: [0, 0] },
+  // (#6636: the Cmod A7, 2.8 x 0.7 inch, 360 pixels to the inch, its micro USB on the left; its pin 1 the DIP's 1, the right
+  // of its top row, its rows 0.6 inch apart)
+  'cmod-a7': { w: 1016, h: 252, pitch: 36, pin1: [888, 18] },
   // (#6617: the boards alone, their breadboard kits not drawn; the Tang Nano 9K's pin 1 J7's 1, its headers 0.1 inch a
   // 37.9 pixels; the STEP-MXO2's P1's 1 (its GND), a 50.8; the MachXO3LF Starter Kit's J6's 1, a 25.4; the ULX3S's J1's
   // GP0, a 25.4; the iCEBreaker's P1A1, a 31)
@@ -215,6 +218,9 @@ export const ARTY_S7_PMODS = { ja: { dx: 0, dy: 0, dir: 'h', top: true }, jb: { 
 /** The S3A Starter's accessory headers (#6610): J18 and J20 upright on its right edge, the unfitted J19's pads left of
  *  J20; each one row, its pins 1–4 its J18_IO<1..4>…, 5 GND, 6 VCCO (3.3 V), top to bottom. */
 export const S3A_HEADERS = { j18_io: { dx: 0, dy: 0, dir: 'v' }, j20_io: { dx: 0, dy: -8, dir: 'v' }, j19_io: { dx: -1, dy: -8, dir: 'v' } };
+/** The Cmod A7's Pmod JA (#6636), upright on its right end, past its pin 1: pins 1–6 top to bottom in its outer column
+ *  (drawn there; not on the grid, the board's own place). */
+export const CMOD_A7_PMODS = { ja: { dx: 2.8, dy: 0.45, dir: 'v' } };
 /** Where pin i (0–5) of a Pmod's row (0 its outer one, 1 its inner one) is, on the grid from the part's pin 1. */
 export function pmodPlace(at, row, i) {
   const s = at.left || at.top ? 1 : -1;
@@ -263,6 +269,26 @@ function fpgaBoard(f) {
     }
   }
   return { type: `fpga-${f.id}`, title: f.title, kind: 'board', board: f.id, vio: 3.3, prefix: 'F', size: artSize(f.id),
+    pins, bridges: power(pins) };
+}
+
+// the Cmod A7 (#6636), a DIP-48 0.6 inch wide (it straddles a breadboard's channel, as the Nano), seen from above, its
+// micro-USB on the left and its Pmod JA on its right end: pins 1–24 along its top row right to left (pin 1 by JA, 24 by
+// the USB), 25–48 back along its bottom row left to right, each the description's pio pin (Digilent's pio1…pio48) but 15
+// and 16 (the XADC's analog inputs AIN15, AIN16: not simulated), 24 its VU (the USB's 5 V) and 25 GND. Its Pmod JA drawn,
+// not pins of the part: a socket off the breadboard's grid, in the air above it
+/** The DIP's pins that are the description's pio, in its order (pio<i> is pin CMOD_A7_PIO[i]). */
+export const CMOD_A7_PIO = [...Array.from({ length: 14 }, (_, i) => i + 1), ...Array.from({ length: 7 }, (_, i) => i + 17), ...Array.from({ length: 23 }, (_, i) => i + 26)];
+function cmodA7() {
+  const b = BOARDS.find((x) => x.id === 'cmod-a7'), pio = b.resources.find((r) => r.name === 'pio').pins, pins = [];
+  for (let n = 1; n <= 48; n++) {
+    const dx = n <= 24 ? 1 - n : n - 48, dy = n <= 24 ? 0 : 6, k = CMOD_A7_PIO.indexOf(n);
+    if (k >= 0) pins.push(pin(n, `PIO${n}`, 'board', dx, dy, { loc: pio[k], volts: 3.3 }));
+    else if (n === 24) pins.push(pin(n, 'VU', 'vcc', dx, dy, { supply: true, volts: 5 }));
+    else if (n === 25) pins.push(pin(n, 'GND', 'gnd', dx, dy, { supply: true }));
+    else pins.push(pin(n, `AIN${n}`, 'nc', dx, dy));
+  }
+  return { type: 'fpga-cmod-a7', title: 'Digilent Cmod A7', kind: 'board', board: 'cmod-a7', vio: 3.3, prefix: 'F', dip: 48, size: artSize('cmod-a7'),
     pins, bridges: power(pins) };
 }
 
@@ -449,8 +475,8 @@ const TERASIC_BOARDS = [
 ];
 
 
-/** The boards as parts: the Arduinos, the ESP32, the Picos (#5898), the Explorer 16/32 (#5484), then the FPGA boards. */
-export const BOARD_PARTS = [uno(), nano(), esp32(), pico('pico'), pico('pico-w'), explorer(), ...FPGA_BOARDS.map(fpgaBoard), papilio(), ...KIT_BOARDS, ...TERASIC_BOARDS, fpgaBoard(ARTY_S7), edge(), ...VGA_BOARDS.map(vgaBoard)];
+/** The boards as parts: the Arduinos, the ESP32, the Picos (#5898), the Explorer 16/32 (#5484), then the FPGA boards (the Cmod A7's DIP, #6636). */
+export const BOARD_PARTS = [uno(), nano(), esp32(), pico('pico'), pico('pico-w'), explorer(), ...FPGA_BOARDS.map(fpgaBoard), cmodA7(), papilio(), ...KIT_BOARDS, ...TERASIC_BOARDS, fpgaBoard(ARTY_S7), edge(), ...VGA_BOARDS.map(vgaBoard)];
 
 // ------------------------------------------------------------------ the System's instruments
 // The bench's instruments that are a System's nodes (#6431, #6433): a Terminal (a computer's serial terminal, its UART

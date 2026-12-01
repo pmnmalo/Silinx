@@ -27,6 +27,7 @@ const ELBERTV2_UCF = 'Numato Lab Elbertv2.ucf (numato/samplecode)';
 const BASYS3_XDC = 'Digilent Basys-3-Master.xdc (rev B board)';
 const NEXYSA7_XDC = 'Digilent Nexys-A7-100T-Master.xdc';
 const ARTYA7_XDC = 'Digilent Arty-A7-35-Master.xdc (Rev. D / E; the Arty-A7-100-Master.xdc\'s pins are the same)';
+const CMODA7_XDC = 'Digilent Cmod-A7-Master.xdc (rev B board)';
 // pinned: {"kind": "commit", "name": "Digilent's master XDCs (the 7-series' boards)", "repo": "Digilent/digilent-xdc", "match": "digilent-xdc/blob/(?<commit>[0-9a-f]{40})/", "update": "the commit here and in core/boards-vivado.js, each board's pins compared with its new master XDC"}
 const DIGILENT_XDC = 'https://github.com/Digilent/digilent-xdc/blob/c8644a9fe31cc803789643124545d56b3bef4600/';
 // the configuration's properties both master XDCs give "for all designs" (Vivado's DRC CFGBVS-1 without the first two)
@@ -866,6 +867,41 @@ export const BOARDS = [
       { name: 'ck_a', label: 'Shield header A0..A11 as digital I/O (ck_a0-11, the analog headers)', pins: ['F5', 'D8', 'C7', 'E7', 'D7', 'D5', 'B7', 'B6', 'E6', 'E5', 'A4', 'A3'], dir: 'inout', iostandard: 'LVCMOS33', group: 'Headers' },
       { name: 'ck_spi', label: 'Shield SPI header MISO, MOSI, SCK, SS (ck_miso, ck_mosi, ck_sck, ck_ss)', pins: ['G1', 'H1', 'F1', 'C1'], dir: 'inout', iostandard: 'LVCMOS33', group: 'Shield' },
       { name: 'ck_i2c', label: 'Shield I2C SCL, SDA (ck_scl, ck_sda)', pins: ['L18', 'M18'], dir: 'inout', iostandard: 'LVCMOS33', group: 'Shield' },
+    ],
+  },
+  {
+    // (#6636) a 48-pin DIP module for a breadboard: its pins 1..48 (Digilent's pio1..pio48) but 15 and 16 (the XADC's analog
+    // inputs AIN15, AIN16), 24 (VU, 5 V) and 25 (GND); the -35T's part the Basys 3's (the Silinx toolchain's), the -15T's
+    // Vivado's alone (no Project X-Ray database of the XC7A15T)
+    id: 'cmod-a7',
+    name: 'Digilent Cmod A7',
+    vendor: 'Digilent',
+    device: { family: 'artix7', part: 'xc7a35t', package: 'cpg236', speed: '-1' },
+    variants: [
+      { id: '35', label: 'Cmod A7-35T (XC7A35T)', device: { family: 'artix7', part: 'xc7a35t', package: 'cpg236', speed: '-1' }, default: true },
+      { id: '15', label: 'Cmod A7-15T (XC7A15T)', device: { family: 'artix7', part: 'xc7a15t', package: 'cpg236', speed: '-1' } },
+    ],
+    deviceNotes: 'The Cmod A7 (Rev. B). Its DIP pins 15 and 16 are the XADC\'s analog inputs (AIN15, AIN16), 24 its VU (5 V) and 25 GND: not resources here; nor its 512 KB SRAM. The -15T\'s XC7A15T is AMD Vivado\'s alone (the Silinx toolchain has no bit database of it).',
+    jtagChain: [{ name: 'xc7a35t/xc7a15t', role: 'fpga' }],
+    flash: { type: 'spi', part: 'Quad-SPI flash, 32 Mbit', sizeMbit: 32, xcf: false, verified: false, note: 'The quad-SPI flash the FPGA loads at power-up; written by Vivado\'s hardware manager or openFPGALoader.' },
+    programmer: {
+      preferred: 'openFPGALoader',
+      tools: {
+        openFPGALoader: { board: 'cmoda7_35t', usb: 'FT2232H', webusb: 'digilent', onboard: true, verified: false, note: 'The on-board USB-JTAG (FTDI FT2232HQ); openFPGALoader\'s cmoda7_15t for the -15T.' },
+      },
+    },
+    source: CMODA7_XDC,
+    sourceUrl: `${DIGILENT_XDC}Cmod-A7-Master.xdc`,
+    xdc: { config: DIGILENT_XDC_CONFIG },
+    resources: [
+      { name: 'clk', label: '12 MHz oscillator (sysclk)', pins: ['L17'], dir: 'in', iostandard: 'LVCMOS33', group: 'Clock', extra: { period: '83.33 ns' } },
+      { name: 'led', label: 'LEDs LD1..LD2', pins: ['A17', 'C16'], dir: 'out', iostandard: 'LVCMOS33', group: 'LEDs', extra: { activeHigh: true } },
+      { name: 'led0_rgb', label: 'RGB LED LD0 (red, green, blue; active low)', pins: ['C17', 'B16', 'B17'], dir: 'out', iostandard: 'LVCMOS33', group: 'LEDs', extra: { activeLow: true } },
+      { name: 'btn', label: 'Push buttons BTN0..BTN1', pins: ['A18', 'B18'], dir: 'in', iostandard: 'LVCMOS33', group: 'Buttons', extra: { activeHigh: true } },
+      { name: 'uart_rx', label: 'USB-UART RXD (uart_txd_in, into the FPGA)', pins: ['J17'], dir: 'in', iostandard: 'LVCMOS33', group: 'USB-UART' },
+      { name: 'uart_tx', label: 'USB-UART TXD (uart_rxd_out, from the FPGA)', pins: ['J18'], dir: 'out', iostandard: 'LVCMOS33', group: 'USB-UART' },
+      { name: 'pio', label: 'DIP pins 1..14, 17..23, 26..48 (pio<0> pin 1, pio<14> pin 17, pio<21> pin 26)', pins: ['M3', 'L3', 'A16', 'K3', 'C15', 'H1', 'A15', 'B15', 'A14', 'J3', 'J1', 'K2', 'L1', 'L2', 'M1', 'N3', 'P3', 'M2', 'N1', 'N2', 'P1', 'R3', 'T3', 'R2', 'T1', 'T2', 'U1', 'W2', 'V2', 'W3', 'V3', 'W5', 'V4', 'U4', 'V5', 'W4', 'U5', 'U2', 'W6', 'U3', 'U7', 'W7', 'U8', 'V8'], dir: 'inout', iostandard: 'LVCMOS33', group: 'Headers' },
+      { name: 'ja', label: 'Pmod JA (JA1-4, JA7-10)', pins: ['G17', 'G19', 'N18', 'L18', 'H17', 'H19', 'J19', 'K18'], dir: 'inout', iostandard: 'LVCMOS33', group: 'Headers' },
     ],
   },
   // (#3895) the Spartan-7's and the Zynq-7000's: the Arty S7, the Zybo Z7 (boards-vivado.js)

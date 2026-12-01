@@ -39,7 +39,7 @@ uiTest('#5215 Circuit editor: a Nano placed from the Parts panel\'s Boards power
     ['fpga-nexys3', 'Digilent Nexys3: click it, then the drawing (Esc: done)'], ['fpga-atlys', 'Digilent Atlys: click it, then the drawing (Esc: done)'],
     ['fpga-s3a-starter', 'Xilinx Spartan-3A Starter Kit: click it, then the drawing (Esc: done)'], ['fpga-s3e-starter', 'Xilinx Spartan-3E Starter Kit: click it, then the drawing (Esc: done)'],
     ['fpga-s3-starter', 'Digilent Spartan-3 Starter Board: click it, then the drawing (Esc: done)'], ['fpga-elbert-v2', 'Numato Elbert V2: click it, then the drawing (Esc: done)'],
-    ['fpga-mimas-v2', 'Numato Mimas V2: click it, then the drawing (Esc: done)'], ['fpga-cmod-s6', 'Digilent Cmod S6: click it, then the drawing (Esc: done)'],
+    ['fpga-mimas-v2', 'Numato Mimas V2: click it, then the drawing (Esc: done)'], ['fpga-cmod-s6', 'Digilent Cmod S6: click it, then the drawing (Esc: done)'], ['fpga-cmod-a7', 'Digilent Cmod A7: click it, then the drawing (Esc: done)'],
     ['fpga-papilio-one', 'Gadget Factory Papilio One: click it, then the drawing (Esc: done)'],
     ['fpga-icebreaker', '1BitSquared iCEBreaker: click it, then the drawing (Esc: done)'], ['fpga-ulx3s', 'Radiona ULX3S: click it, then the drawing (Esc: done)'],
     ['fpga-step-mxo2', 'STEP-MXO2 V1.1: click it, then the drawing (Esc: done)'], ['fpga-machxo3-sk', 'Lattice MachXO3LF Starter Kit: click it, then the drawing (Esc: done)'],

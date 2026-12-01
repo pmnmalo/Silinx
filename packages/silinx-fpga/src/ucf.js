@@ -459,11 +459,14 @@ export function boardAutoAssign(ports, board, { byDirection = false } = {}) {
   const free = groups => res.filter(r => groups.includes(r.group)).sort((x, y) => groups.indexOf(x.group) - groups.indexOf(y.group))
     .flatMap(r => r.pins.map((pin, i) => ({ r, pin, label: r.pins.length > 1 ? `${r.name}<${i}>` : r.name })));
   const pools = { in: free(['Switches', 'Buttons']), out: free(['LEDs']) };
+  // (a display's ports, its segments, point and digits, and a VGA's, a module's whole: on the headers when the board has
+  // them, never on its spare LEDs, a Cmod A7's or an Arty Z7's RGB LEDs, #6660)
+  const headers = res.some(x => x.group === 'Headers'), display = n => ['seg', 'dp', 'an'].includes((Object.hasOwn(ALIASES, n) && ALIASES[n]) || n) || /^vga_/.test(n);
   const left = [];
   for (const name of unmatched) {
     const p = ports.find(q => q.name === name);
     const pool = p && pools[p.dir];
-    if (!pool) { left.push(name); continue; }
+    if (!pool || (headers && display(p.name.toLowerCase()))) { left.push(name); continue; }
     const width = p.width || 1, bus = !(width === 1 && (p.msb === null || p.msb === undefined));
     const lo = bus ? Math.min(p.msb, p.lsb) : 0;
     const nets = [];

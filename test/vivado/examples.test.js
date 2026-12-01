@@ -38,7 +38,7 @@ before(() => {
   fs.writeFileSync(path.join(process.env.SILINX_CONFIG_DIR, 'config.json'), JSON.stringify(config));
 });
 
-const PARTS = { basys3: ['xc7a35t', '7a35tcpg236'], 'nexys-a7': ['xc7a100t', '7a100tcsg324'], 'arty-s7': ['xc7s50', '7s50csga324'], 'zybo-z7': ['xc7z020', '7z020clg400'], 'arty-z7': ['xc7z020', '7z020clg400'] };
+const PARTS = { basys3: ['xc7a35t', '7a35tcpg236'], 'cmod-a7': ['xc7a35t', '7a35tcpg236'], 'nexys-a7': ['xc7a100t', '7a100tcsg324'], 'arty-s7': ['xc7s50', '7s50csga324'], 'zybo-z7': ['xc7z020', '7z020clg400'], 'arty-z7': ['xc7z020', '7z020clg400'] };
 const ONLY = process.env.SILINX_VIVADO_BOARDS ? process.env.SILINX_VIVADO_BOARDS.split(',') : null;
 // (the Arty A7's, #6635: the Silinx toolchain's alone yet; Vivado's builds of it not measured, #6661)
 for (const { board: b } of [...XC7_TARGETS.filter(t => t.board !== 'arty-a7'), ...VIVADO_TARGETS].filter(t => !ONLY || ONLY.includes(t.board))) for (const name of EXAMPLES) {
