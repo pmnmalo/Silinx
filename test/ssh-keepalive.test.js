@@ -10,8 +10,8 @@ import { fileURLToPath } from 'node:url';
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const REMOTE = path.join(ROOT, 'packages/silinx-fpga/research/s3e-device/ise-remote.sh');
-const SCRIPTS = ['scripts/hls-vitis.mjs', 'scripts/hls-vitis-names.mjs', 'scripts/check-open-flow.mjs', 'research/synth-quality/fsm-ise.mjs',
-  'test/designs-corpus/compare-ise.mjs',
+// (check-open-flow.mjs and compare-ise.mjs take theirs from server/ise-ssh.js's batchSsh, #6689: test/ise-ssh.test.js)
+const SCRIPTS = ['scripts/hls-vitis.mjs', 'scripts/hls-vitis-names.mjs', 'research/synth-quality/fsm-ise.mjs',
   ...['s3e-route/ise-open-check.sh', 's3e-route/switching-limits.mjs', 's3e-route/dcm-timing.mjs', 's3e-device/ise-remote.sh',
     's6/ise-place-check.sh', 's6/night1-remote.sh', 's3e-bitstream/fuzz-remote.sh', 's3e-bitstream/impl-remote.sh']
     .map(f => `packages/silinx-fpga/research/${f}`)];
