@@ -3,7 +3,8 @@
 // labels, its input registers typed (r24=200, r22=100; a PIC24's W0=5), Call: the routine called on the emulated CPU
 // (core/try-routine.js tryRoutine). An Arduino's sketch's (.ino, .c, .cpp): a function chosen among its file's, its
 // arguments typed (3, 200), Call: the sketch built with a caller by Silinx's avr-gcc in the page's worker
-// (web/js/avr-gcc-browser.js buildTry) and run (core/try-c.js tryCFunction). A Pico's or an ESP32's MicroPython (.py,
+// (web/js/avr-gcc-browser.js buildTry) and run (core/try-c.js tryCFunction); a PIC24's C (#6652) built by XC16 on the
+// local server and run there (POST /projects/:p/try-c, server/xc16-try.js). A Pico's or an ESP32's MicroPython (.py,
 // #6603): a function of the file, its arguments typed as Python's (3, [1, 2]), Call: run on its node alone in the page's
 // System worker (core/try-python.js tryPythonFunction, web/js/system-remote.js). The MCP's try_routine does the same; what
 // it did shown in the panel, its line said in the console.
@@ -16,6 +17,7 @@ import { filesState } from './state-files.js';
 import { relInNode } from '/core/system-layout.js';
 import { mcuBoard } from '/core/system-doc.js';
 import { nodeSketch } from '/core/avr-compile.js';   // (the page's start's already: a dynamic import would make it a namespace there)
+import { isPic24 } from '/core/xc16-compile.js';
 import { parseRegisters, routinesOf, tryRoutine } from '/core/try-routine.js';
 
 // the processor node of the file `path` (its folder's), or null
@@ -54,6 +56,21 @@ const C = {
   },
 };
 
+// a PIC24's C (#6652): its file's functions, their arguments, one called (its program built by XC16 on the local server:
+// server/xc16-try.js; the browser edition has no XC16)
+const PIC24_C = {
+  title: [C.title[0], C.title[1], 'Build the program with a caller by XC16 on the local server and call the function'],
+  list: C.list,
+  async call(d, node, path, name, text) {
+    const { parseArguments } = await import('/core/try-c.js');
+    const a = parseArguments(text);
+    if (a.error) return a;
+    if (api.standalone) return { error: 'a PIC24\'s C is built by XC16, which is not in the browser: Try it works on the local server' };
+    uiLog(`Try it ${path}: ${name} built by XC16 on the local server…`);
+    return api.tryC(S.project.name, { file: path, fn: name, args: a.args, text: d.editor.getValue() });
+  },
+};
+
 // a MicroPython file's: its functions, their arguments (Python's), one called on its node as Simulate runs it
 const PY = {
   title: ['The function called: one of this file\'s', 'Its arguments, as Python\'s, separated by commas', 'Call the function on its node, as Simulate runs it'],
@@ -81,7 +98,7 @@ export async function toggleTryRoutine(d, el, path, btn) {
   if (d.tryPanel) { d.tryPanel.remove(); d.tryPanel = null; btn?.classList.remove('active'); return; }
   const node = nodeOf(path);
   if (!node) { logError(`Try it: ${path} is in no processor node's folder`); return; }
-  const kind = /\.(asm|s)$/i.test(path) ? ASM : /\.py$/i.test(path) ? PY : C;
+  const kind = /\.(asm|s)$/i.test(path) ? ASM : /\.py$/i.test(path) ? PY : isPic24(node) ? PIC24_C : C;
   const pick = h('select', { class: 'try-routine-pick', title: kind.title[0], 'data-no-i18n': true });
   const regs = h('input', { type: 'text', class: 'try-routine-regs', spellcheck: 'false', title: kind.title[1] });
   const out = h('div', { class: 'try-routine-out' });
@@ -111,6 +128,7 @@ export async function toggleTryRoutine(d, el, path, btn) {
       if (t.error) { logError(`Try it: ${t.error}`); return; }
       out.replaceChildren(...t.lines.map(l => h('div', { class: 'try-routine-line' }, l)));
       uiLog(`Try it ${path}: ${t.lines[0]}`);   // (in the interface's language, #6274)
+      for (const w of t.warnings ?? []) uiLog(w, 'warn');   // (XC16's on a PIC24's program, #6652)
     } catch (e) { logError(`Try it: ${e.message}`); } finally { call.disabled = false; }
   };
   regs.addEventListener('keydown', e => { if (e.key === 'Enter') call.click(); });

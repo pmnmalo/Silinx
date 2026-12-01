@@ -1,12 +1,14 @@
 // Silinx - Copyright 2026 Pedro Maló - AGPL-3.0-only
-// The MCP server's try_routine (#6577, #6592, #6603, #6541's phase 3): a processor's assembly routine, a C function of an
-// Arduino's sketch or a MicroPython function, tried as the code editor's Try it does (core/try-routine.js tryRoutine,
-// core/try-c.js tryCFunction, core/try-python.js tryPythonFunction: the same functions; a sketch built by the local
-// server's avr-gcc, server/avr-gcc.js; a .py run on its node here, as the MCP's simulate runs it): its file's node's
+// The MCP server's try_routine (#6577, #6592, #6603, #6652, #6541's phase 3): a processor's assembly routine, a C function
+// of an Arduino's sketch or of a PIC24's program, or a MicroPython function, tried as the code editor's Try it does
+// (core/try-routine.js tryRoutine, core/try-c.js tryCFunction, core/try-c-pic24.js through server/xc16-try.js,
+// core/try-python.js tryPythonFunction: the same functions; a sketch built by the local server's avr-gcc,
+// server/avr-gcc.js; a PIC24's C by XC16; a .py run on its node here, as the MCP's simulate runs it): its file's node's
 // board, its routine by its label and its input registers, or its function and its arguments; its lines and what it
 // changed.
 import { toolError, projectText, PROJECT, STR } from './mcp-util.js';
 import { mcuBoard } from '../core/system-doc.js';
+import { isPic24 } from '../core/xc16-compile.js';
 import { relInNode } from '../core/system-layout.js';
 import { tryRoutine, TRY_CYCLES } from '../core/try-routine.js';
 import { TRY_PY_MS } from '../core/try-python.js';
@@ -42,6 +44,16 @@ async function tryC(name, n, file, fn, args, maxCycles) {
   return { text: lines.join('\n'), data: { project: name, file, node: n.id, ...data } };
 }
 
+// a C function of a PIC24 node's file tried (#6652): built by XC16 where Compile Firmware finds it, a trusted project's
+async function tryPic24C(name, file, fn, args, maxCycles) {
+  const { tryPic24 } = await import('./xc16-try.js');
+  let r;
+  try { r = await tryPic24(name, { file, fn, args, maxCycles }); } catch (e) { throw toolError(e.message); }
+  if (r.error) throw toolError(r.error);
+  const { lines, ...data } = r;
+  return { text: [...lines, ...r.warnings].join('\n'), data: { project: name, file, ...data } };
+}
+
 // a MicroPython function of the node's file tried: its node alone run here (an ESP32's MicroPython in a Worker, a Pico's
 // rp2040js), its folder's files on its file system
 async function tryPy(name, n, file, fn, args, ms) {
@@ -62,7 +74,7 @@ async function tryPy(name, n, file, fn, args, ms) {
 export const TRY_TOOLS = [
   {
     name: 'try_routine', title: 'Try it an assembly routine',
-    description: 'Try it a routine of a processor\'s assembly program (an Arduino\'s .asm, a PIC24\'s .s / .asm) with its input registers, a C function of an Arduino\'s sketch (.ino, .c, .cpp) or a MicroPython function of a Pico\'s or an ESP32\'s .py with its arguments, as the code editor\'s Try it: called on the emulated CPU (a .py: on its node, as simulate runs it, its loops and main left out) until it returns; its result or registers and flags, the memory or globals and the pins it changed, its cycles (a .py: what it printed, its time).',
+    description: 'Try it a routine of a processor\'s assembly program (an Arduino\'s .asm, a PIC24\'s .s / .asm) with its input registers, a C function of an Arduino\'s sketch (.ino, .c, .cpp) or of a PIC24\'s program (.c, built by XC16 where Compile Firmware finds it) or a MicroPython function of a Pico\'s or an ESP32\'s .py with its arguments, as the code editor\'s Try it: called on the emulated CPU (a .py: on its node, as simulate runs it, its loops and main left out) until it returns; its result or registers and flags, the memory or globals and the pins it changed, its cycles (a .py: what it printed, its time).',
     inputSchema: { type: 'object', properties: {
       project: PROJECT, file: STR('The program\'s file: an assembly program, a C or C++ source or a MicroPython .py (its node\'s folder\'s).'), routine: STR('Its label, or the function\'s name.'),
       arguments: { type: 'array', items: { type: ['number', 'string'] }, description: 'A C function\'s arguments (numbers), a MicroPython function\'s (each Python\'s text: "[1, 2]", "\'a\'", or a number).' },
@@ -79,6 +91,7 @@ export const TRY_TOOLS = [
       if (!Array.isArray(args) || !args.every(a => Number.isFinite(a) || (py && typeof a === 'string'))) throw toolError(py ? 'arguments: a list of numbers or Python\'s texts' : 'arguments: a list of numbers');
       const n = await nodeOf(name, file);
       if (py) return tryPy(name, n, file, routine, args, maxMs);
+      if (/\.c$/i.test(file) && isPic24(n)) return tryPic24C(name, file, routine, args, maxCycles);
       if (/\.(ino|c|cpp|cc|cxx)$/i.test(file)) return tryC(name, n, file, routine, args, maxCycles);
       const source = await projectText(name, file, `no file '${file}' in the project '${name}'`);
       const r = await tryRoutine({ board: n.board, source, file, label: routine, regs: registers, maxCycles });

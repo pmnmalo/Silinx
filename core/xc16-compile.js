@@ -61,6 +61,23 @@ export function xc16Commands({ id, device, units, bin, root }) {
   ];
 }
 
+/**
+ * Try it's program (#6652, core/try-c-pic24.js): the node's units compiled one by one with their main() renamed
+ * (-Dmain=__silinx_user_main: compiled, not run) to out/u<i>.o, the caller (`harness`, its path in the build folder)
+ * to out/try.o, linked as xc16Commands' to out/<id>.elf, its .hex by xc16-bin2hex: [cmd, args] as xc16Commands'.
+ */
+export function xc16TryCommands({ id, device, units, harness, bin, root }) {
+  const cc = [`${bin}/xc16-gcc`, `-mcpu=${device.mcpu}`, '-omf=elf', XC16_OPT, '-Wall', '-c'];
+  const objs = units.map((_, i) => `out/u${i}.o`), elf = `out/${id}.elf`;
+  return [
+    ...units.map((u, i) => [cc[0], [...cc.slice(1), '-Dmain=__silinx_user_main', '-o', objs[i], u]]),
+    [cc[0], [...cc.slice(1), '-o', 'out/try.o', harness]],
+    [cc[0], [`-mcpu=${device.mcpu}`, '-omf=elf', '-o', elf, ...objs, 'out/try.o',
+      '-T', `${root}/support/${device.family}/gld/${device.gld}`, `-Wl,--heap=${XC16_HEAP},-Map=out/${id}.map`]],
+    [`${bin}/xc16-bin2hex`, [elf, '-a', '-omf=elf']],
+  ];
+}
+
 const sh = s => (/^[\w./=,:+-]+$/.test(s) ? s : `'${String(s).replace(/'/g, `'\\''`)}'`);
 // (the linker script's argument, its root the shell's $XC16_ROOT and the rest quoted as any other argument, #6242)
 const ROOT = '$XC16_ROOT';
@@ -68,10 +85,11 @@ const rootArg = rest => (/^[\w./=,:+-]+$/.test(rest) ? `"${ROOT}${rest}"` : `"${
 
 /**
  * The shell script that makes the node's .hex in XC16's Docker image (its build folder at /work): XC16 found there
- * ($XC16_BIN, else xc16-gcc on its PATH, else the newest /opt/microchip/xc16/<version>/bin), then xc16Commands'.
+ * ($XC16_BIN, else xc16-gcc on its PATH, else the newest /opt/microchip/xc16/<version>/bin), then `commands`'
+ * (xc16Commands', or Try it's xc16TryCommands' with its `harness`), each but the last stopping it when it fails.
  */
-export function xc16Script({ id, device, units }) {
-  const cmds = xc16Commands({ id, device, units, bin: '$XC16_BIN', root: ROOT })
+export function xc16Script({ id, device, units, harness, commands = xc16Commands }) {
+  const cmds = commands({ id, device, units, harness, bin: '$XC16_BIN', root: ROOT })
     .map(([c, a]) => [`"${c}"`, ...a.map((x, i) => (a[i - 1] === '-T' && x.startsWith(`${ROOT}/`) ? rootArg(x.slice(ROOT.length)) : sh(x)))].join(' '));
   return ['#!/bin/bash', '# Silinx: a PIC24 node\'s firmware made by XC16 (#5482)',
     'if [ -z "$XC16_BIN" ]; then',
@@ -81,8 +99,7 @@ export function xc16Script({ id, device, units }) {
     'fi',
     'XC16_ROOT=$(dirname "$XC16_BIN")',
     'mkdir -p out',
-    `${cmds[0]} || exit $?`,
-    cmds[1], ''].join('\n');
+    ...cmds.map((c, i) => (i < cmds.length - 1 ? `${c} || exit $?` : c)), ''].join('\n');
 }
 
 // the assembler's `file:line: Error: text` and the linker's `Link Error: text` (xc16-as's and xc16-ld's), besides gcc's

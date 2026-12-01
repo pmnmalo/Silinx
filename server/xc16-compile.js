@@ -145,6 +145,19 @@ export async function compilePic24(job, name, sys, node, tool = null) {
   return xc16Build(job, name, node, files, tool);
 }
 
+/**
+ * XC16's `commands` (xc16Commands, or Try it's xc16TryCommands with its `harness`) run on the build folder `root` of the
+ * node's program (`device`, `units`) where `tool` (detectXc16's) says: this computer's XC16, its image in this
+ * computer's Docker, or on the ISE machine (its remote folder `<project>.<node>.<remoteTag>`). Their output to `quiet`'s
+ * log (each line, #6262); `said` a line of the job's own. Its exit code.
+ */
+export async function runXc16(quiet, { name, node, root, tool, commands, device, units, harness, remoteTag = 'xc16' }, said) {
+  if (tool.via === 'local') return runLocal(quiet, root, commands({ id: node.id, device, units, harness, bin: tool.bin, root: tool.root }), null);
+  await fs.writeFile(path.join(root, 'build.sh'), xc16Script({ id: node.id, device, units, harness, commands }));
+  if (tool.via === 'docker') return runInLocalImage(quiet, { root, image: tool.image, docker: tool.docker }, null);
+  return runInImage(quiet, await loadConfig(), { remote: `${name}.${node.id}.${remoteTag}`, root, image: tool.image, who: node.id, tool: 'XC16' }, null, said);
+}
+
 /** The node's program (its folder's C and assembly, the project's `files`) built by XC16 (`tool`: detectXc16's): its
  *  lines logged, its .hex written; compilePic24's result. Compile Firmware's for a node with C; the tests' for an
  *  example's assembly too, XC16's output against silinx-pic24's assembler's (#6019, #6320). */
@@ -161,14 +174,7 @@ export async function xc16Build(job, name, node, files, tool) {
   const text = [];
   // (its lines the console's once parsed: the job's own log not the compiler's raw output, which names the build folder)
   const quiet = { get cancelled() { return job.cancelled; }, procs: job.procs, log: l => text.push(String(l)) };
-  const onLine = null;   // (quiet.log has every line already: runCommand gives each to both, #6262)
-  let code;
-  if (tool.via === 'local') code = await runLocal(quiet, root, xc16Commands({ id: node.id, device: prog.device, units, bin: tool.bin, root: tool.root }), onLine);
-  else {
-    await fs.writeFile(path.join(root, 'build.sh'), xc16Script({ id: node.id, device: prog.device, units }));
-    if (tool.via === 'docker') code = await runInLocalImage(quiet, { root, image: tool.image, docker: tool.docker }, onLine);
-    else code = await runInImage(quiet, await loadConfig(), { remote: `${name}.${node.id}.xc16`, root, image: tool.image, who: node.id, tool: 'XC16' }, onLine, l => job.log(l));
-  }
+  const code = await runXc16(quiet, { name, node, root, tool, commands: xc16Commands, device: prog.device, units }, l => job.log(l));
   job.checkCancelled();
   const { errors, warnings } = xc16Messages(text.join('\n'), p => pic24FileOf(p, root, node.id));
   for (const l of [...errors, ...warnings]) job.log(l);

@@ -196,6 +196,7 @@ export const api = {
   openStatus: name => req('GET', `/api/projects/${enc(name)}/open-status`),
   implement: (name, body) => req('POST', `/api/projects/${enc(name)}/implement`, body),
   firmware: (name, node) => req('POST', `/api/projects/${enc(name)}/firmware`, { node }),   // (an Arduino node's, #5503)
+  tryC: (name, body) => req('POST', `/api/projects/${enc(name)}/try-c`, body),   // (a PIC24's C function tried, XC16's, #6652)
   psProgram: (name, node) => req('POST', `/api/projects/${enc(name)}/ps`, node ? { node } : {}),   // (a Zynq's PS program, #4687)
   psRun: (name, node) => req('POST', `/api/projects/${enc(name)}/ps-run`, node ? { node } : {}),   // (… loaded over JTAG and started)
   buildPlan: name => req('GET', `/api/projects/${enc(name)}/build-plan`),   // (a System's, #5489)

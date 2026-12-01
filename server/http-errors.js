@@ -57,6 +57,11 @@ export const FIRMWARE_BODY = {
   type: 'object', additionalProperties: false, required: ['node'],
   properties: { node: { type: 'string' } },   // (a System's microcontroller node, its id, or '*' every Arduino one: server/avr-compile.js, #5503; a node to build, or '*' all: server/system-build-all.js, #5489)
 };
+export const TRY_C_BODY = {
+  type: 'object', additionalProperties: false, required: ['file', 'fn'],
+  // (a PIC24 node's C function tried, its file's text as the editor has it: server/xc16-try.js, #6652)
+  properties: { file: { type: 'string' }, fn: { type: 'string' }, args: { type: 'array', items: { type: 'number' } }, text: { type: 'string' } },
+};
 export const PS_BODY = {
   type: 'object', additionalProperties: false,
   properties: { node: { type: 'string' } },   // (a System's Zynq node, its id; none in a Board project: server/zynq-ps-compile.js, #4687)

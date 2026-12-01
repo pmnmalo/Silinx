@@ -15,7 +15,7 @@ import { elfSymbols } from './elf-dwarf.js';
 const TRY_C_CYCLES = 5e6;
 
 // the scalar types a function's parameters and result may have: their bytes, whether signed, a float
-const TYPES = {
+export const TYPES = {
   char: [1, true], 'signed char': [1, true], 'unsigned char': [1, false], int8_t: [1, true], uint8_t: [1, false], bool: [1, false], boolean: [1, false], byte: [1, false],
   int: [2, true], 'signed int': [2, true], 'unsigned int': [2, false], unsigned: [2, false], short: [2, true], 'unsigned short': [2, false], int16_t: [2, true], uint16_t: [2, false], word: [2, false],
   long: [4, true], 'long int': [4, true], 'unsigned long': [4, false], int32_t: [4, true], uint32_t: [4, false], float: [4, true, true], double: [4, true, true], void: [0, false],
@@ -117,8 +117,8 @@ async function callIn(elf, b, entry, globals, maxCycles) {
   };
 }
 
-// a call as the console says it
-function cLines(f, args, run, result) {
+/** A call of `f` with `args` as the console says it (`run`: returned, cycles, globals, pins; `result` its value). */
+export function cLines(f, args, run, result) {
   const lv = v => (v == null ? 'z' : String(v));
   const call = `${f.name}(${args.join(', ')})`;
   return [
