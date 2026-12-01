@@ -8,6 +8,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { scratchEnv } from './server-helpers.js';
 import { halfAdder } from './circuit-helpers.mjs';
+import { TIMEBASES } from '../core/scope.js';
 
 let tmp;
 before(async () => { tmp = await scratchEnv('silinx-mcp-circuit-'); });
@@ -490,6 +491,18 @@ test('#5383 simulate_drawing: an oscilloscope\'s measurements each step (a 74LS1
   assert.ok(Math.abs(cap.max - 1.6) < 0.02 && Math.abs(cap.min - 0.8) < 0.02, `the capacitor ${cap.min} to ${cap.max}`);
   assert.match(r.text.split('\n').at(-1), /^step 0: inputs none; t = 120000\d\d ns; LEDs none; OSC1 CH1 f 79\d Hz, T 1\.2\d ms, D 30\.\d %, Vpp 3\.16 V, Vavg [\d.]+ V; OSC1 CH2 f 7[89]\d Hz, T 1\.2\d ms, D [\d.]+ %, Vpp 8\d\d mV, Vavg [\d.]+ m?V$/);
   await fails('edit_circuit', { project: 'c', path: 'src/osc.circ.json', operations: [{ op: 'set', id: 'OSC1', mode: 'once' }] }, 'operation 0 (set): mode: auto, normal, single (nothing written)');
+});
+
+test('#6803 edit_circuit: every key of an oscilloscope\'s front panel as its setting (the time base, the scale, the trigger\'s source, slope, level, mode), saved; each refused out of its range', async () => {
+  const e = await ok('edit_circuit', { project: 'c', path: 'src/osc.circ.json', operations: [{ op: 'set', id: 'OSC1', tdiv: 2e-4, vdiv: 0.5, source: 2, edge: 'fall', level: 1.3, mode: 'single' }] });
+  assert.deepEqual([e.data.errors, e.data.warnings], [[], []]);
+  const osc = JSON.parse(read('src/osc.circ.json')).parts.find((p) => p.id === 'OSC1');
+  assert.deepEqual([osc.tdiv, osc.vdiv, osc.source, osc.edge, osc.level, osc.mode], [2e-4, 0.5, 2, 'fall', 1.3, 'single']);
+  await fails('edit_circuit', { project: 'c', path: 'src/osc.circ.json', operations: [{ op: 'set', id: 'OSC1', tdiv: 3e-4 }] }, `operation 0 (set): tdiv: a time base of ${TIMEBASES.join(', ')} s a division (nothing written)`);
+  await fails('edit_circuit', { project: 'c', path: 'src/osc.circ.json', operations: [{ op: 'set', id: 'OSC1', source: 3 }] }, 'operation 0 (set): source: the trigger\'s channel, 1 or 2 (nothing written)');
+  await fails('edit_circuit', { project: 'c', path: 'src/osc.circ.json', operations: [{ op: 'set', id: 'OSC1', edge: 'up' }] }, 'operation 0 (set): edge: rise or fall (nothing written)');
+  // (put back as the next test reads it)
+  await ok('edit_circuit', { project: 'c', path: 'src/osc.circ.json', operations: [{ op: 'set', id: 'OSC1', tdiv: 0.001, vdiv: 1, source: 1, edge: 'rise', level: 1.2, mode: 'auto' }] });
 });
 
 test('#5384 edit_circuit: a function generator\'s PWM (its frequency, duty cycle, wave) through an RC; simulate_drawing: its duty turned, the capacitor\'s mean; circuit_parts its choices', async () => {
