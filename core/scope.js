@@ -143,17 +143,17 @@ export function turnKnob(st, input) {
 /**
  * A logic signal's waveform as a trace (#5383, the Board Emulator's): its changes ({ t: [ps…], v: [values] }, a
  * simulator's) from `from` (s) on, the one before it first, each level at `volts` (a 1: the board's I/O, 3.3 V; an
- * unknown one: NaN).
+ * unknown one: NaN); a vector's `bit` (its bit in the value, #6812), else its bit 0.
  */
-export function waveTrace(wave, from, volts = 3.3) {
+export function waveTrace(wave, from, volts = 3.3, bit = 0) {
   const tr = createTrace({ step: true });
   if (!wave?.t.length) return tr;
-  const ps = from * 1e12;
+  const ps = from * 1e12, b = BigInt(bit);
   let lo = 0, hi = wave.t.length - 1;
   while (lo < hi) { const m = (lo + hi + 1) >> 1; if (wave.t[m] <= ps) lo = m; else hi = m - 1; }
   for (let i = lo; i < wave.t.length; i++) {
     const v = wave.v[i];
-    tr.add(wave.t[i] * 1e-12, v == null || Array.isArray(v) || (v.x & 1n) ? NaN : (v.v & 1n) ? volts : 0);
+    tr.add(wave.t[i] * 1e-12, v == null || Array.isArray(v) || ((v.x >> b) & 1n) ? NaN : ((v.v >> b) & 1n) ? volts : 0);
   }
   return tr;
 }

@@ -65,6 +65,10 @@ A project is a directory under the workspace (default `~/Silinx-projects`, overr
   `Speed` and 1 **Fast** (the default of a new project, `core/project-defaults.js` `NEW_IMPL`: one mapping, its critical LUTs made shallower, one placement; a project with none is Fast too), `Area` and 2 **Area** (the
   smaller of the usual mapping's netlist and Speed's, one placement), `Speed` and 2 **Speed** (every mapping for speed, the state machines of 8 states or more one-hot, the
   fastest kept; several placements, the fastest kept). `Area` at 1, of a project made before, is Area.
+* `emulator` (#6812, `core/emulator-view.js`): the Board Emulator's Watch and oscilloscope for each top module, as its
+  side panel leaves them: `{ "<module>": { "watch": ["led", "u_u1.q"], "scope": { "ch1": "tick", "ch2": "led(0)",
+  "tdiv": 1e-7, "vdiv": 1, "source": 1, "level": 1.6, "edge": "rise", "mode": "auto" } } }` (each signal by its name
+  from the top; absent: none). The MCP's `set_process_properties` sets it (`emulator`).
 * **Documents' formats** (#4756, #5906, `core/doc-envelope.js`): silinx.json and each of Silinx's own documents (the
   drawings `.sch`, `.fsm`, `.asm`, `.tt` / `.bool`, `.pn`, `.circ`, `.regs`, and `.sym`, `.sys`, `.stim` `.json`, the
   versions' index) carry a version, and some a `format`. One a newer Silinx saved opens read-only, said in the console,

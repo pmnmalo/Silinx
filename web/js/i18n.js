@@ -59,7 +59,7 @@ const PT_PATTERNS = [
   [/^The skin was not saved: this browser did not keep it \((.+)\)\.$/s, 'O aspeto não foi guardado: este navegador não o guardou ($1).'],
   [/^Not saved: (.+)\.$/s, 'Não guardado: $1.'],
   [/^The skin was not removed: this browser did not keep the change \((.+)\)\.$/s, 'O aspeto não foi removido: este navegador não guardou a alteração ($1).'],
-  [/^CH(\d): none$/, 'CH$1: nenhum'],   // (the emulator's oscilloscope, #5383)
+  [/^CH(\d): pick a signal…$/, 'CH$1: escolha um sinal…'],   // (the emulator's oscilloscope, #5383, #6812)
   [/^(\d+) states?(?: · (\d+) every-cycle blocks?)?$/, (m, n, b) => `${n} estado${n === '1' ? '' : 's'}${b ? ` · ${b} bloco${b === '1' ? '' : 's'} de cada ciclo` : ''}`],   // (the ASM editor's toolbar, #2730)
   // the serial terminal's rates (#2536)
   [/^(\d+) baud$/, '$1 baud'],
@@ -238,7 +238,12 @@ Object.assign(PT, {
   'The oscilloscope needs the event-driven engine (Engine ▸ Event-driven (debugging)): the compiled one keeps no waveforms.': 'O osciloscópio precisa do motor por eventos (Motor ▸ Por eventos (depuração)): o compilado não guarda formas de onda.',
   'the oscilloscope needs the event-driven engine (Engine ▸ Event-driven (debugging)): the compiled one keeps no waveforms.': 'o osciloscópio precisa do motor por eventos (Motor ▸ Por eventos (depuração)): o compilado não guarda formas de onda.',   // (its console line, #6256)
   'Analog inputs (XADC)': 'Entradas analógicas (XADC)', 'Die temperature (°C)': 'Temperatura do chip (°C)',   // (the emulator's XADC, #5385)
-  'Watch': 'Observar', 'Add a signal to watch…': 'Adicionar um sinal a observar…', 'Timing generics': 'Genéricos de temporização',
+  'Watch': 'Observar', 'Add a signal to watch…': 'Adicionar um sinal a observar…',
+  // (the emulator's Watch and its oscilloscope's channels, #6812)
+  'A signal of the design to watch, by its name from the top (its whole path in its tip)': 'Um sinal do projeto a observar, pelo seu nome a partir do topo (o seu caminho completo na sua dica)',
+  'Show this signal on the oscilloscope\'s CH1': 'Mostrar este sinal no CH1 do osciloscópio', 'Show this signal on the oscilloscope\'s CH2': 'Mostrar este sinal no CH2 do osciloscópio',
+  'The signal on CH1 (yellow): a one-bit signal of the design or a vector\'s bit, by its name from the top; a Watch row\'s CH1 puts its signal here too.': 'O sinal no CH1 (amarelo): um sinal de um bit do projeto ou um bit de um vetor, pelo seu nome a partir do topo; o CH1 de uma linha do Observar também põe aqui o seu sinal.',
+  'The signal on CH2 (cyan): a one-bit signal of the design or a vector\'s bit, by its name from the top; a Watch row\'s CH2 puts its signal here too.': 'O sinal no CH2 (ciano): um sinal de um bit do projeto ou um bit de um vetor, pelo seu nome a partir do topo; o CH2 de uma linha do Observar também põe aqui o seu sinal.', 'Timing generics': 'Genéricos de temporização',
 'Messages': 'Mensagens', 'No clock input found': 'Nenhuma entrada de relógio encontrada',
   // ASM chart editor
   'Value(s) of this exit: binary digits, a literal, a|b, or others': 'Valor(es) desta saída: dígitos binários, um literal, a|b, ou others',

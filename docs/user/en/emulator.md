@@ -33,18 +33,36 @@ menu hides it (*Modules on the headers*).
 - The LEDs, the multiplexed 7-segment display (its persistence of vision), the switches and buttons.
 - A **VGA monitor**: the 640×480 picture the design scans out, its sync timing measured and what is wrong with it
   said.
-- A **watch list** of internal signals, and the clock rate, real time or slower.
+- A **watch list** of internal signals, and the clock rate, real time or slower. Each signal is named from the top,
+  without the top's own name (`led`, `u_u1.q`; its whole path in its tip).
 - Two engines: the design **compiled** (tens of millions of cycles per second), or the **event-driven** simulation of
   the HDL, to debug.
-- An **oscilloscope** (#5383): two channels, each a one-bit signal of the design (a port, an internal signal) at the
-  board's 3.3 V, with the circuits' oscilloscope's time base (from 10 ns a division), scale, trigger, cursors and
-  measurements (frequency, period, duty cycle, Vpp, mean); a channel's waveform recorded from when it is chosen. It needs
-  the event-driven engine (the compiled one keeps no waveforms, as its box says).
+- An **oscilloscope** (#5383): two channels, each a one-bit signal of the design or a vector's bit (a port, an internal
+  signal: `tick`, `led(0)`) at the board's 3.3 V, with the circuits' oscilloscope's time base (from 10 ns a division),
+  scale, trigger, cursors and measurements (frequency, period, duty cycle, Vpp, mean); a channel's waveform recorded
+  from when it is chosen. It needs the event-driven engine (the compiled one keeps no waveforms, as its box says).
 - **Analog inputs (XADC)** (#5385): a 7-series design that instantiates the XADC gets a box of the side panel, its die
   temperature (°C) and an analog input's voltage (VP / VN or VAUX0..15, 0 to 1 V, as a potentiometer on the Basys 3's
   JXADC), set while it runs and kept through a power cycle. Such a design runs on the event-driven engine (the compiled
   one has no model of the XADC, said in the console). The MCP server's `simulate` sets the same values with its forces
   (the XADC instance's `temp_mc`, `vp_mv`, `vaux6_mv`…, in thousandths).
+
+## Watching a signal on the oscilloscope
+
+1. Choose **Engine ▸ Event-driven (debugging)**: the compiled engine keeps no waveforms.
+2. Put a signal on a channel, either way:
+   - in the oscilloscope's box, its **CH1: pick a signal…** or **CH2: pick a signal…** list: every one-bit signal of
+     the design and every bit of a vector, by its name from the top (`tick`, `led(0)`);
+   - in the **Watch**, add the signal (**Add a signal to watch…**), then its row's **CH1** or **CH2** (a one-bit
+     signal's row).
+3. The scope names each channel's signal at the top of its case, in its probe's colour (**CH1 tick**), and measures it
+   under its screen. Turn its time base (**HORIZONTAL** − / +) down to the signal's period: 100 ns a division for a
+   12.5 MHz clock.
+
+The Watch's signals and the oscilloscope's channels and settings are kept in the project (`emulator` in its
+`silinx.json`, for each top module) and come back when the emulator is opened again; a signal no longer in the design
+is left out, as the console says. The MCP server's `set_process_properties` sets them too (its `emulator`: `{ watch,
+scope: { ch1, ch2, tdiv, vdiv, source, level, edge, mode } }`).
 
 ## Pressing the buttons
 

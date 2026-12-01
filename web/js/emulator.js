@@ -96,6 +96,13 @@ export function injectStyle() {
 .emu-box table { border-collapse: collapse; width: 100%; font-family: var(--mono, monospace); table-layout: fixed; font-variant-numeric: tabular-nums; }
 .emu-box td { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .emu-box td { padding: 2px 4px; border-bottom: 1px solid var(--frame-lighter); }
+/* the Watch (#6812): a name wrapped rather than cut, its value's column, its row's CH1 / CH2 and ✕ */
+.emu-watch td.emu-watch-name, .emu-watch td.emu-watch-val { white-space: normal; overflow-wrap: anywhere; }
+.emu-watch td.emu-watch-val { text-align: right; }
+.emu-watch .emu-watch-val-col { width: 34%; } .emu-watch .emu-watch-keys-col { width: 72px; }
+.emu-watch td.emu-watch-keys { text-align: right; }
+.emu-watch .emu-watch-ch { font: 10px var(--mono, monospace); padding: 0 3px; margin-right: 2px; border: 1px solid var(--border, #aaa); border-radius: 3px; background: none; color: inherit; cursor: pointer; }
+.emu-watch .emu-watch-ch1 { border-color: #c9a400; } .emu-watch .emu-watch-ch2 { border-color: #17a5c8; }
 .emu-log { font-family: var(--mono, monospace); max-height: 140px; overflow: auto; white-space: pre-wrap; color: var(--grey-1); }
 .emu-log .error { color: var(--log-error); } .emu-log .warning { color: var(--log-warning); }
 .emu-hint { color: var(--grey-4); }
@@ -239,8 +246,10 @@ function withBoardControls(main, running, speed, setRunning, api) {
  * @param {{ design, board, assignments, title?, files?, onOpenSource? }} opts
  *   engine: { netlist: { json, top } (netlistOf: the compiled engine) | null, reason: why not, auto: why the event-driven
  *     engine by default (a slow device, #952), onChange(engine) }
+ *   view: { module, project(), setProject(pj) }: its Watch and its scope as the project keeps them (core/emulator-view.js,
+ *     #6812)
  */
-export function mountEmulator(container, { design, board, assignments, title = '', files, timing = null, model = null, engine = null, onNote = () => {} }) {
+export function mountEmulator(container, { design, board, assignments, title = '', files, timing = null, model = null, engine = null, onNote = () => {}, view = null }) {
   injectStyle();
   const wiring = boardWiring({ ports: design.top.ports, assignments, board });
   const inputPorts = design.top.ports.filter((p) => p.dir === 'in');
@@ -330,7 +339,7 @@ export function mountEmulator(container, { design, board, assignments, title = '
   const { logEl, side, watched, xadc, scope } = mountEmuSide({
     board, design, engine, timing, title, after: (...a) => after(...a), clockSigs, compiled: () => compiled,
     engineNote: () => engineNote, main, note: onNote, powered: () => powered, refresh: (...a) => refresh(...a), root,
-    running: () => running, sim, vgaView: () => vgaView, vgaWired, wiring, setVgaView: (v) => { vgaView = v; }
+    running: () => running, sim, vgaView: () => vgaView, vgaWired, wiring, setVgaView: (v) => { vgaView = v; }, view
   });
   // (the modules outside the board shown or hidden, #2522: emulator-modules.js; shown when paused, the picture of now)
   // the serial terminal (#2536: emulator-serial.js), after the VGA monitor

@@ -131,6 +131,9 @@ export const CONSOLE_PT_PATTERNS = [
   [/^(RTL|Technology) schematic of (\S+): ([\s\S]*)$/, (m, k, n, e) => `Esquemático ${k === 'RTL' ? 'RTL' : 'tecnológico'} de ${n}: ${t(e)}`],
   [/^simulation: ([\s\S]*)$/, (m, e) => `simulação: ${t(e)}`],
   [/^… (\d+) more error\(s\) in the Errors tab\.$/, '… mais $1 erro(s) no separador Erros.'],
+  // (the project's Watch and oscilloscope, restored, #6812)
+  [/^the oscilloscope's CH(\d) was on '(.+)', not a one-bit signal of the design now: CH\d left empty\.$/, 'o CH$1 do osciloscópio estava em \'$2\', que já não é um sinal de um bit do projeto: o CH$1 fica vazio.'],
+  [/^the Watch's signals (.+): no longer in the design, left out\.$/, 'os sinais $1 do Observar: já não estão no projeto, deixados de fora.'],
   [/^Board Emulator: cannot build the design: ([\s\S]*)$/, (m, e) => `Emulador da Placa: não foi possível construir o projeto: ${t(e)}`],
   [new RegExp(`^Board Emulator: the design changed — the ${MODELS} netlist emulated is the one before; emulate it again to update it\\.$`),
     (m, n) => `Emulador da Placa: o projeto mudou — a netlist ${model(n)} emulada é a anterior; emule-a de novo para a atualizar.`],
