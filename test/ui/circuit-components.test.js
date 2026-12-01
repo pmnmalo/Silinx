@@ -3,7 +3,8 @@
 // opens on its components: the Uno and the Basys2 each a block, its interfaces its ports, the serial cable a link between
 // them with its label; the LEDs not drawn, counted in the status line. A click on a block selects its part (its node's
 // Properties), one on the link its cable; Components flips to the parts and wires and back. A circuit that is no
-// System's bench has no Components button. In Portuguese: the button, the status line. No warnings.
+// System's bench has no Components button. A block as large as its board, its text with it (#6718); the status line's
+// singulars and plurals. In Portuguese: the button, the status line. No warnings.
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { setupUi, uiTest, makeProject } from './harness.js';
@@ -29,16 +30,21 @@ uiTest('#6590 a System project\'s bench opens on its components: blocks, ports, 
   assert.deepEqual(b.map(([id, t]) => [id, t[0], t[1]]), [['M1', 'uno', 'Arduino Uno'], ['F1', 'fpga', 'Digilent Basys2']]);
   assert.ok(b[0][1].includes('Serial · UART') && b[1][1].includes('uart · UART'), JSON.stringify(b));
   assert.equal(await page.eval((ed) => document.querySelector(`${ed} .circ-comp-link[data-id=serial] .circ-cable-label`).textContent, ED), 'serial · UART · 9600 8N1');
-  assert.deepEqual(await status(page), ['2 component(s) · 1 link(s)']);
+  assert.deepEqual(await status(page), ['2 components · 1 link']);   // (its singular and its plural, #6718)
   // (a block: its part selected, its node's Properties; the link: its cable)
   await press(page, '.circ-comp[data-id=F1] .circ-comp-box');
   await page.waitFor((ed) => document.querySelector(`${ed} .circ-comp[data-id=F1]`)?.classList.contains('circ-sel'), [ED], { what: 'the FPGA selected' });
   assert.ok(await page.eval((ed) => /fpga/.test(document.querySelector(`${ed} .circ-selection`).textContent), ED));
   await press(page, '.circ-comp-link[data-id=serial] .circ-cable-label');
   await page.waitFor((ed) => document.querySelector(`${ed} .circ-comp-link[data-id=serial]`)?.classList.contains('circ-sel'), [ED], { what: 'the cable selected' });
+  // (a block over its part, scaled to its footprint, #6718: as wide on the screen as its board, at the same zoom)
+  const wide = (sel) => page.eval((ed, s) => document.querySelector(`${ed} .circ-canvas ${s}`).getBoundingClientRect().width, ED, sel);
+  const block = await wide('.circ-comp[data-id=F1] .circ-comp-box');
   // (flipped: its parts and wires, the boards drawn; and back)
   await page.click(`${ED} .circ-comp-btn`);
   await page.waitFor((ed) => !document.querySelector(`${ed} .circ-components`) && document.querySelector(`${ed} .circ-canvas [data-id=F1]`), [ED], { what: 'its parts' });
+  const board = await wide('[data-id=F1]');
+  assert.ok(Math.abs(block - board) / board < 0.15, `the Basys2's block ${block} px wide, its board ${board} px`);
   assert.equal(await page.eval((ed) => document.querySelector(`${ed} .circ-comp-btn`).classList.contains('active'), ED), false);
   await page.click(`${ED} .circ-comp-btn`);
   await page.waitFor((ed) => document.querySelectorAll(`${ed} .circ-components .circ-comp`).length === 2, [ED], { what: 'its components again' });
@@ -46,7 +52,7 @@ uiTest('#6590 a System project\'s bench opens on its components: blocks, ports, 
   try {
     await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
     await page.waitFor((ed) => document.querySelector(`${ed} .circ-comp-btn span`)?.textContent === 'Componentes', [ED], { what: 'Portuguese' });
-    assert.deepEqual(await status(page), ['2 componente(s) · 1 ligação(ões)']);
+    assert.deepEqual(await status(page), ['2 componentes · 1 ligação']);
   } finally {
     await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en'));
   }
