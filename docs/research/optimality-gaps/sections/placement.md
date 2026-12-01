@@ -118,6 +118,18 @@ nextpnr [@shah2019nextpnr] selects a placer with `--placer`; the choice is decla
 
 No published evaluation of the three against each other, against vendor placement on the same device, or against an optimum was found. For Silinx, whose placement runs through a nextpnr fork on Spartan-3E/6 and whose bitstreams are checked byte-for-byte against ISE, ISE's placement is the practical baseline, not an optimum.
 
+**Measured on iCE40 (2026, this study, #6623).** Small designs were synthesised by Yosys (`synth_ice40`) and placed by nextpnr-ice40 (YoWASP 0.11, `heap` then refinement) on the HX1K; CP-SAT (OR-Tools 9.15) then placed them exactly, and nextpnr routed and timed each placement again (`--no-pack --no-place`; `scripts/exact-place.mjs`). Against the HPWL optimum proved by CP-SAT over the whole device, nextpnr's placement of an 8-bit counter is optimal (31), a 4-bit multiplier's is 2 % above it (138 against 135) and a 16-state FSM's 18 % above it (47 against 40); but the HPWL-optimal FSM routes 7 % slower than nextpnr's, so wirelength is the wrong objective for an absolute gap. The FSM's timing-optimal placement under a linear delay model routes at 279.3 MHz, against nextpnr's 280.1 MHz. A delay model calibrated on nextpnr's routed paths (a table of wire delay by the arc's dx and dy, the LUT's delay per input, the carry chain and the clock enable's and reset's own endpoints) predicts the routed critical path of five designs within 1.5 %. With it, windows of 3×3 tiles are re-placed exactly, one after another, until none improves (10 s each):
+
+| Design | LCs | nextpnr | Exact windows | Gain | Run time |
+|---|---|---|---|---|---|
+| FSM (16 states) | 41 | 280.11 MHz | 280.11 MHz | 0 | 39 s |
+| CRC-32 | 86 | 294.55 MHz | 294.55 MHz | 0 | 93 s |
+| FIR (4 taps) | 98 | 118.16 MHz | 118.16 MHz | 0 | 98 s |
+| 8×8 multiplier | 160 | 104.35 MHz | 110.57 MHz | +6.0 % | 314 s |
+| clock-fpga (Silinx's example) | 409 | 106.41 MHz | 108.18 MHz | +1.7 % | 190 s |
+
+Up to about 100 LCs no 3×3 window improves nextpnr's placement: it is locally optimal under the model, and the routed results agree. On the larger designs it is not: 1.7–6 % of frequency is left, within one seed's variance for the clock but not for the multiplier. These are local optima, so they bound nextpnr's gap from below only; the absolute gap of a whole-device timing-optimal placement remains open beyond 41 LCs.
+
 ## 6. Open problems justified by the table
 
 1. **An FPGA PEKO.** Every FPGA row reports a relative gap. A generator of heterogeneous, packed-architecture instances with a provable optimum (or a tight bound) for HPWL and for routed wirelength on a real architecture graph would allow an absolute gap to be measured.
@@ -125,5 +137,5 @@ No published evaluation of the three against each other, against vendor placemen
 3. **Convergence of timing-driven placement.** Conditions under which the criticality-update loop converges, and how far its fixed point is from timing-optimal, are not known.
 4. **Packing's share of the gap.** Few works isolate how much QoR is lost to packing before placement; elfPlace-style direct placement suggests it is non-trivial.
 5. **Statistical rigour.** Many reported 1–5% improvements are within seed variance; multi-seed reporting with confidence intervals is rare.
-6. **Small devices.** Contests target UltraScale-sized designs; there is no study of optimality on small, older devices (Spartan-3E, iCE40), where exact windowed or even full ILP placement of small teaching designs could be feasible and would give the first measured absolute gaps on real FPGA instances.
+6. **Small devices.** Contests target UltraScale-sized designs, and small, older devices (Spartan-3E, iCE40) were not studied. On the iCE40, exact placement of whole designs is feasible up to a few tens of LCs and exact windows beyond (§5): nextpnr is optimal or locally optimal up to about 100 LCs and leaves 1.7–6 % of frequency on the larger designs measured. An absolute timing gap for designs of hundreds of LCs, which needs a tighter global bound than the windows give, is still open.
 7. **Learning-based placers** lack independent reproduction for FPGAs; the ASIC controversy [@cheng2023assessment] shows that evaluation against strong annealing baselines is essential.
