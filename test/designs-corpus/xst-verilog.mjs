@@ -14,6 +14,10 @@
 // - a bit of a memory's word assigned (lfsr.v's lfsr_mask_state[i][i] = 1'b1, in a function), which XST drops with no
 //   message (#6798: verilog-lfsr-prbs's LFSR masks all 0, the design constant, empty in ISE; lfsr-crc without its
 //   state's feedback) as the whole word assigned, that bit changed;
+// - a memory written in a clocked block among its other registers, under several conditions (axis_fifo's
+//   mem[wr_ptr] <= s_axis, four times; Xst:738 "576 flip-flops were inferred for signal <mem>", #6835) as XST's RAM
+//   template: its writes in a block of their own, `if (we) mem[a] <= d`, the write enable from a combinational copy
+//   of the block's conditions;
 // - a parameter's default divided by another parameter whose own default is 0 (serv_rf_ram's
 //   depth = 32*(32+csr_regs)/width, width = 0: HDLCompilers:195 "Least significant bit of range specification is
 //   undefined" on memory [0:depth-1]) with that divisor read as 1 when it is 0: XST evaluates the module's defaults
@@ -191,6 +195,100 @@ export function memoryBitWritesForXst(text) {
   return edits.length ? apply(text, edits) : text;
 }
 
+// a module's memories (masked text): name → the declaration's words before its name (its range, signed)
+const memories = src => new Map([...src.matchAll(/\breg\b([^;=]*?)\b(\w+)\s*\[[^\]]*\]\s*;/g)].map(x => [x[2], x[1].trim()]));
+
+// the end (the offset of its `end`) of the begin at `from` (masked text), or -1
+function blockEnd(m, from) {
+  const re = /\b(begin|end|case|casex|casez|endcase|fork|join)\b/g;
+  re.lastIndex = from;
+  for (let t, depth = 0; (t = re.exec(m));) {
+    if (['begin', 'case', 'casex', 'casez', 'fork'].includes(t[1])) depth++;
+    else if (--depth === 0) return t.index;
+  }
+  return -1;
+}
+
+// a module's clocked always blocks, always @(posedge c) begin … end: { at, head (`@(posedge c)`), from (its begin), to }
+const clockedBlocks = src => [...src.matchAll(/\balways\s*(@\s*\(\s*(?:posedge|negedge)\s+[\w$]+\s*\))\s*begin\b/g)].map(al => {
+  const from = al.index + al[0].length - 5, end = blockEnd(src, from);
+  return end < 0 ? null : { at: al.index, head: al[0].slice(al[0].indexOf('@'), -5).trim(), from, to: end + 3 };
+}).filter(Boolean);
+
+// the assignments (op '<=' or '=') in m[from, to): { start, lhs, rhs, end (after its ;), name (the target's) }
+function assignments(m, from, to, op) {
+  const out = [];
+  for (let i = m.indexOf(op, from); i >= 0 && i < to; i = m.indexOf(op, i + op.length)) {
+    if (m[i + op.length] === '=' || (op === '=' && '<>=!'.includes(m[i - 1]))) continue;
+    // its target: a name with its selects, or a concatenation
+    let j = i - 1;
+    while (/\s/.test(m[j])) j--;
+    const lend = j + 1;
+    for (let more = true; more;) {
+      more = false;
+      if (m[j] === ']' || m[j] === '}') {
+        const [o, c] = m[j] === ']' ? ['[', ']'] : ['{', '}'];
+        for (let d = 0; j >= from; j--) { if (m[j] === c) d++; else if (m[j] === o && --d === 0) break; }
+        if (o === '{') { j--; break; }
+        j--;
+        while (/\s/.test(m[j])) j--;
+        more = true;
+      }
+    }
+    while (j >= from && /[\w$.]/.test(m[j])) j--;
+    const start = j + 1;
+    if (start >= lend || !/(?:^|;|\bbegin(?:\s*:\s*[\w$]+)?|\belse|\bend|\bendcase|\)|:|\bfor\s*\()\s*$/.test(m.slice(from, start))) continue;
+    const semi = op === '=' && /\bfor\s*\(\s*$/.test(m.slice(from, start)) ? m.indexOf(';', i) : split(m, i, to, ';')[0][1];
+    out.push({ start, lhs: m.slice(start, lend), rhs: [i + op.length, semi], end: semi + 1, name: m.slice(start, lend).match(/^[\w$.]+/)?.[0] });
+  }
+  return out;
+}
+const norm = s => s.replace(/\s+/g, ' ').trim();
+
+/** A memory written only in one clocked block (always @(posedge c) begin … end), always at the same address with the
+ *  same data, m[a] <= d, under the block's conditions, in XST's RAM template: those writes out of the block
+ *  (`begin end` in their place), a combinational copy of the block computing their write enable (xst_we_<n>: 1 where
+ *  the block writes, its other assignments `begin end`), and `always @(posedge c) if (xst_we_<n>) m[a] <= d` after it.
+ *  As it is when the block has a blocking assignment or a loop (the copy would assign them too). */
+export function memoryWritesForXst(text) {
+  const m = maskComments(text), edits = [];
+  let n = 0;
+  for (const mod of m.matchAll(/\bmodule\b[\s\S]*?\bendmodule\b/g)) {
+    const src = mod[0], base = mod.index, mems = memories(src);
+    if (!mems.size) continue;
+    const all = [...assignments(src, 0, src.length, '<='), ...assignments(src, 0, src.length, '=')];
+    for (const b of clockedBlocks(src)) {
+      if (assignments(src, b.from, b.to, '=').length || /\b(for|while|repeat|forever|disable|fork)\b|#/.test(src.slice(b.from, b.to))) continue;
+      const nba = assignments(src, b.from, b.to, '<=');
+      for (const [name] of mems) {
+        const writes = nba.filter(a => a.name === name);
+        if (!writes.length || all.some(a => a.name === name && !writes.some(w => w.start === a.start))) continue;
+        // m[a] <= d, the same a and d each time
+        const parts = writes.map(w => {
+          const open = w.lhs.indexOf('['), close = w.lhs.lastIndexOf(']');
+          const inner = w.lhs.slice(open + 1, close);
+          return w.lhs.slice(0, open).trim() === name && closingBracket(w.lhs, open) === close
+            ? [text.slice(base + w.start + open + 1, base + w.start + close), text.slice(base + w.rhs[0], base + w.rhs[1])].map(norm) : null;
+        });
+        if (parts.some(p => !p || p[0] !== parts[0][0] || p[1] !== parts[0][1])) continue;
+        const we = `xst_we_${n++}`, [addr, data] = parts[0];
+        // the copy: the block's text, its writes we = 1, its other assignments begin end
+        const local = [...nba.map(a => [a.start, a.end, writes.includes(a) ? `${we} = 1'b1;` : 'begin end'])];
+        const copy = apply(text.slice(base + b.from, base + b.to), local.map(([s, e, r]) => [s - b.from, e - b.from, r]));
+        for (const w of writes) edits.push([base + w.start, base + w.end, 'begin end']);
+        edits.push([base + b.to, base + b.to,
+          `\nreg ${we};\nalways @* begin\n${we} = 1'b0;\n${copy}\nend\nalways ${b.head} if (${we}) ${name}[${addr}] <= ${data};`]);
+      }
+    }
+  }
+  return edits.length ? apply(text, edits) : text;
+}
+// the offset of the bracket closing the one at `open` in s, or -1
+function closingBracket(s, open) {
+  for (let i = open, d = 0; i < s.length; i++) { if (s[i] === '[') d++; else if (s[i] === ']' && --d === 0) return i; }
+  return -1;
+}
+
 /** In a parameter's default, a division (or a remainder) by an identifier or a parenthesized expression, x / d, as
  *  x / ((d) == 0 ? 1 : (d)); the text as it is with none. */
 export function divisorsForXst(text) {
@@ -217,4 +315,4 @@ export function divisorsForXst(text) {
 }
 
 /** Every rewrite of a Verilog source for XST: the ones above, then the declarations first (#6720). */
-export const verilogForXst = text => declareFirst(memoryBitWritesForXst(divisorsForXst(memorySensitivityForXst(forStepForXst(clog2ForXst(expandMacrosForXst(text)))))));
+export const verilogForXst = text => declareFirst(memoryBitWritesForXst(divisorsForXst(memorySensitivityForXst(memoryWritesForXst(forStepForXst(clog2ForXst(expandMacrosForXst(text))))))));
