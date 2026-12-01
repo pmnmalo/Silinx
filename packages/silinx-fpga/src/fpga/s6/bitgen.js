@@ -20,6 +20,12 @@ const INT_LIKE = /^(INT|INT_BRK|INT_BRAM|INT_BRAM_BRK|IOI_INT|LIOI_INT|INT_GCLK)
  * tile's LOGICOUT_n to LOGICOUTn, 17): one the PIP databases do not have is taken as none, not as unknown.
  */
 export const NO_BITS = /^(MACCSITE2 \S+_DSP48A1_SITE -> MACC_LOGICOUT\S+|MACCSITE2 \S+ -> \S+_DSP48A1_SITE|BRAMSITE2 RAMB\S+ -> BRAM_LOGICOUT\S+|BRAMSITE2 BRAM_LOGICIN\S+ -> RAMB\S+|INT_INTERFACE INT_INTERFACE_LOGICOUT_(\d+) -> INT_INTERFACE_LOGICOUT\2)$/;
+/**
+ * The bits ISE's bitgen sets in any design with an instance, by device: the XC6SLX45's top clock row, 8 bits of its HCLK
+ * word (bit 527, minors 16 to 19 of two columns): the LUT map's zero design (slices), the pads' designs and #6198's
+ * (TIEOFFs, no pad) all set them; ana-iob6.mjs counts them with the pads' globals.
+ */
+const DESIGN_BITS = { xc6slx45: ['8411,527', '8412,527', '8413,527', '8414,527', '8894,527', '8895,527', '8896,527', '8897,527'] };
 const sitesCache = new WeakMap();
 const sitesOf = device => sitesCache.get(device) ?? sitesCache.set(device, s6Sites(device)).get(device);
 
@@ -71,6 +77,7 @@ export function predictDesign(design, device, dev, db) {
     }
     if (used) for (const x of db.iob.globals) bits.add(x);
   }
+  if (design.insts.some(i => i.placed)) for (const x of DESIGN_BITS[dev.device] || []) bits.add(x);
   // a clock pad on a BUFG: its bit of the REGC frame (the BUFGMUX's input selection) and its clock input's I/O bit
   if (db.clocks && db.iob) {
     const inst = new Map(design.insts.map(i => [i.name, i])), regc = db.clocks.regcFrame[db.part.replace(/csg.*/, '')];

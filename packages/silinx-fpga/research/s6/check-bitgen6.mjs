@@ -4,6 +4,10 @@
 // databases do not have named.
 //   node research/s6/check-bitgen6.mjs <dir> …   (each with top.xdl and top.bit, top.crc.bit: night 1's impl-*; or a
 //     folder of <name>.xdl and <name>.bit, as ise-xdl-bits.sh writes them)
+//   node research/s6/check-bitgen6.mjs --record <out.json> <dir> …   also each ISE .bit's header, options and SHA-256
+//     (not the file: ISE's outputs stay out of the repository), and its XDL's SHA-256, for a test to compare Silinx's
+//     writer with it again (#6198: measured/term-pips.json)
+import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -12,6 +16,14 @@ import { readBit6 } from '../../src/fpga/s6/bitstream.js';
 import { bitstreamS6 } from '../../src/fpga/s6/bitgen.js';
 import { loadBitDbS6 } from '../../src/fpga/s6/bitdb-node.js';
 import { loadDeviceCache } from '../../src/fpga/device-node.js';
+
+const sha = b => crypto.createHash('sha256').update(b).digest('hex');
+
+/** What a test needs to compare Silinx's writer with ISE's .bit again: its XDL's SHA-256, the .bit's header, options and SHA-256. */
+export function bitRecord(xdlText, iseBytes) {
+  const h = readBit6(iseBytes);
+  return { xdl: sha(xdlText), header: { a: h.header.a, c: h.header.c, d: h.header.d }, crc: h.crc, startupClk: h.startupClk, bytes: iseBytes.length, sha256: sha(iseBytes) };
+}
 
 /** ISE's .bit against bitstreamS6's of the same XDL with its header: { same, diff (bytes), first (offset), sizes, unknown }. */
 export function compareBit(xdlText, iseBytes, device, db) {
@@ -23,7 +35,7 @@ export function compareBit(xdlText, iseBytes, device, db) {
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  const dirs = process.argv.slice(2);
+  const record = process.argv[2] === '--record' ? process.argv[3] : null, dirs = process.argv.slice(record ? 4 : 2), rec = {};
   if (!dirs.length) { console.error('usage: node research/s6/check-bitgen6.mjs <dir> …'); process.exit(1); }
   const cache = {}, pairs = [];
   for (const d of dirs) {
@@ -35,8 +47,10 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     const text = fs.readFileSync(x, 'utf8'), part = text.match(/^design "[^"]*" (\S+)/m)[1].replace(/^(xc6slx\d+)-?(csg\d+)(-\d)?$/, '$1$2-3');
     const c = (cache[part] ??= { device: loadDeviceCache(part), db: loadBitDbS6(part) });
     const r = compareBit(text, fs.readFileSync(b), c.device, c.db);
+    if (record) rec[path.basename(x, '.xdl')] = { ...bitRecord(text, fs.readFileSync(b)), same: r.same };
     if (r.same) same++;
     else console.log(`${path.relative(process.cwd(), b)}: ${r.diff} bytes differ from ${r.first} (sizes ${r.sizes.join(' / ')})${r.unknown.size ? `; not in the databases: ${[...r.unknown.keys()].slice(0, 3).join(', ')}` : ''}`);
   }
   console.log(`${pairs.length} bitstreams: ${same} byte-identical with ISE's bitgen`);
+  if (record) fs.writeFileSync(record, JSON.stringify(rec, null, 1) + '\n');
 }

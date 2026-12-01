@@ -183,6 +183,29 @@ test('bitgen: the PIP families with no bits (a hard block\'s pins, an interface 
   assert.equal(allow(...out), true);
 });
 
+test('bitgen: the XC6SLX45\'s tiles beside the die\'s hole (INT_TERM, INT_TERM_BRK), their INT_TERM_ wires the INT switch box\'s: every PIP known, the INT tile\'s bits in their regions (#6198)', () => {
+  const part = 'xc6slx45csg324-3', d = loadDeviceCache(part), b = loadBitDbS6(part), known = knownPipS6(d, b), dev45 = bitFormat6('6slx45csg324');
+  const tiles = d.tileNames.map((_, k) => k).filter(k => /^INT_TERM(_BRK)?$/.test(d.tileType(k)));
+  assert.deepEqual([tiles.length, tiles.filter(k => d.tileType(k) === 'INT_TERM_BRK').length], [32, 3]);
+  let all = 0, term = 0;
+  for (const k of tiles) {
+    const n = d.templates[d.tileTemplate[k]].from.length;
+    for (let i = 0; i < n; i++) { const p = d.pip(k, i); all++; if (/^INT_TERM_/.test(p.from) || /^INT_TERM_/.test(p.to)) term++; assert.ok(known(k, i), `${d.tileNames[k]} ${p.from} ${p.dir} ${p.to}`); }
+  }
+  assert.deepEqual([all, term], [32 * 3459, 32 * 2256]);
+  // the INT database's bits of the same names (a driven source's, a bidirectional one's direction, INT_BRK's own)
+  assert.deepEqual(pipLookup(b.int, 'EE2E1', '->', 'INT_TERM_LOGICIN_B4'), b.int.pips['EE2E1 -> LOGICIN_B4']);
+  assert.deepEqual(pipLookup(b.int, 'INT_TERM_LOGICOUT3', '->', 'EE2B1'), b.int.pips['LOGICOUT3 -> EE2B1']);
+  assert.deepEqual(pipLookup(b.int, 'INT_TERM_LOGICIN_B43', '->', 'FAN_B'), b.int.cover['LOGICIN_B43 -> FAN_B']);
+  assert.deepEqual(pipLookup(b.int, 'GCLK6_BRK', '->', 'INT_TERM_CLK0'), b.int.own['GCLK6_BRK -> CLK0']);
+  // an I/O tile's INT_IOI_ wires as before: not INT_BRK's own
+  assert.equal(pipLookup(b.int, 'GCLK6_BRK', '->', 'INT_IOI_CLK0'), undefined);
+  // a design's PIP in a hole tile: its bits in the tile's region, none unknown
+  const r = predictDesign({ insts: [], nets: [{ name: 'n', outpins: [], inpins: [], pips: [{ tile: 'INT_X15Y119', from: 'INT_TERM_LOGICOUT3', dir: '->', to: 'EE2B1' }] }] }, d, dev45, b);
+  const [f0, b0] = tileRegion(dev45, 'INT_X15Y119');
+  assert.deepEqual([[...r.bits].sort(), r.unknown.size], [b.int.pips['LOGICOUT3 -> EE2B1'].map(([m, x]) => `${f0 + m},${b0 + x}`).sort(), 0]);
+});
+
 test('bitgen-slice: a flip-flop set as a gate, #AND2L / #OR2L in the XDL, by the variant measured as AND2L / OR2L (#2061)', () => {
   for (const kind of ['X', 'L', 'M']) {
     const m = kindModel(db.slices, kind, 'CLEXL');
