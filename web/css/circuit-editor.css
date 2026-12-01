@@ -87,6 +87,8 @@
 .circuit-editor .circ-sel > .circ-board-outline { stroke: var(--asm-accent); stroke-width: 2.4; }
 /* a board's parts as the Board Emulator draws them (#5366: web/js/emulator.js's and the boards' CSS), its own colours */
 .circuit-editor .circ-bd-silk { font: bold 8px Arial, sans-serif; fill: #e8edf7; }
+/* (a white board's names, the Arty S7's, #6750) */
+.circuit-editor .circ-bd-silk-dark { fill: #141414; }
 /* a shield (#6321): the Multi-function Shield's blue PCB, its headers, its silkscreen, its trimmer */
 .circuit-editor .circ-sh-pcb { fill: #1f4f9a; stroke: #12305e; stroke-width: 1.4; }
 .circuit-editor .circ-sel > .circ-sh-pcb { stroke: var(--asm-accent); stroke-width: 2.4; }
@@ -107,6 +109,9 @@
 /* (the Nexys A7's CPU RESET, #6602) */
 .circuit-editor .circ-bd-btn-red { fill: #c9ccd1; stroke: #7b8088; }
 .circuit-editor .circ-bd-cap-red { fill: #c8302a; }
+/* (the EDGE Spartan 6's blue caps on their dark bases, #6750) */
+.circuit-editor .circ-bd-btn-blue { fill: #3a3c3e; stroke: #1d1e1f; }
+.circuit-editor .circ-bd-cap-blue { fill: #2f6fd6; }
 .circuit-editor .circ-label, .circuit-editor .circ-supply-text { font: 10px var(--asm-mono, monospace); fill: var(--asm-fg); }
 .circuit-editor .circ-supply-text { fill: var(--circ-silk); font-weight: bold; }
 /* a 5 mm LED: its dome and rim in its colour, see-through while dark, its legs, its shine (#5367) */
