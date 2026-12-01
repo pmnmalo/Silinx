@@ -27,10 +27,10 @@ const unmatched = (page, id) => page.eval((ed, pid) => {
 }, ED, id);
 
 uiTest('#6602 Circuit editor: the Basys 3, the Nexys A7 and the Arty Z7 drawn as the Board Emulator draws them, their Pmods\' pins on the drawings\'; Portuguese', E, async (page) => {
-  await makeProject(env, { name: 'CircX7', top: '', files: { 'src/x7.circ.json': JSON.stringify(CIRC, null, 2) } });
+  await makeProject(env, { name: 'CircX7', top: '', files: { 'bench/bench.circ.json': JSON.stringify(CIRC, null, 2) } });
   await page.setViewport(1440, 900);
   await page.openProject('CircX7');
-  await page.eval(() => window.SilinxApp.openFile('src/x7.circ.json'));
+  await page.eval(() => window.SilinxApp.openFile('bench/bench.circ.json'));
   // (their drawings loaded when first drawn: their outlines till then)
   await page.waitFor((ed) => document.querySelectorAll(`${ed} .circ-canvas .circ-board-art`).length === 3, [ED], { what: 'the boards drawn' });
   await page.eval(() => window.Silinx.active.circuitEditor.fit());
@@ -69,6 +69,6 @@ uiTest('#6602 Circuit editor: the Basys 3, the Nexys A7 and the Arty Z7 drawn as
   // (the boards' silkscreen is data: as it is)
   assert.deepEqual(await look('F1'), ['BASYS 3', 16, 17, 5, 4]);
   await page.eval(async () => { (await import('/js/i18n.js')).setLanguage('en'); });
-  assert.deepEqual((await warnings(page)).map((l) => l.replace('WARNING:Circuit - "src/x7.circ.json": ', 'WARNING: ')).filter((l) => !said.includes(l)), [], 'no other since');
+  assert.deepEqual((await warnings(page)).map((l) => l.replace('WARNING:Circuit - "bench/bench.circ.json": ', 'WARNING: ')).filter((l) => !said.includes(l)), [], 'no other since');
   assert.deepEqual(page.console.filter((c) => c.type === 'error' || c.type === 'warning' || c.type === 'warn').map((c) => c.text), []);
 }, { timeout: 180000 });
