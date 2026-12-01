@@ -71,7 +71,7 @@ test('#6592 the MCP\'s try_routine with a sketch\'s C function and its arguments
   const P = await import('../server/projects.js');
   let id = 0;
   const call = async (name, args) => (await handle({ jsonrpc: '2.0', id: ++id, method: 'tools/call', params: { name, arguments: args } })).result;
-  await call('tool_sets', { enable: ['system'] });
+  await call('tool_sets', { enable: ['verify'] });
   assert.equal((await call('new_project', { name: 'tc', board: 'arduino-uno' })).isError, false);
   await P.writeFile('tc', 'uno/m.ino', INO);
   // (a project not trusted: no compiler run on its text)

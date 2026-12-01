@@ -31,12 +31,12 @@ test('#5520 every tool in one set; the core set first, with tool_sets', () => {
   assert.deepEqual(TOOLS.map(t => t.name).filter(n => !setOf(n)), [], 'a tool in no set');
   assert.deepEqual(all.filter(n => !TOOLS.some(t => t.name === n)), [], 'a set names no such tool');
   assert.equal(SETS[0].name, CORE);
-  assert.deepEqual(NAMES, ['core', 'files', 'wizards', 'drawings', 'schematic', 'circuits', 'system', 'verify', 'board', 'git', 'sharing', 'versions', 'teaching']);
+  assert.deepEqual(NAMES, ['core', 'files', 'wizards', 'drawings', 'schematic', 'circuits', 'verify', 'board', 'git', 'sharing', 'versions', 'teaching']);
   for (const t of ['tool_sets', 'list_projects', 'new_project', 'read_file', 'write_file', 'new_source', 'check_syntax', 'simulate', 'run_process', 'get_report']) assert.equal(setOf(t), CORE, t);
   // (the sets' names in tool_sets' own description and schema)
   const ts = TOOLS.find(t => t.name === 'tool_sets');
   assert.match(ts.description, new RegExp(`Sets: ${NAMES.join(', ')}\\.$`));
-  assert.deepEqual(ts.inputSchema.properties.enable.items.enum, [...NAMES, 'all']);
+  assert.deepEqual(ts.inputSchema.properties.enable.items.enum, [...NAMES, 'all', 'system']);   // (a set of before, #6590)
   assert.deepEqual(ts.inputSchema.properties.disable.items.enum, NAMES.slice(1));
 });
 
@@ -51,7 +51,7 @@ test('#5520 a session: the core set listed; another set\'s tool refused, its set
   const ls = (await s.call('tool_sets', {})).result;
   assert.equal(ls.isError, false);
   assert.equal(ls.content[0].text.split('\n')[0], 'Tool sets enabled: core.');
-  assert.equal(ls.content[0].text.split('\n')[10], '[ ] git: a project in a GitHub repository: git');
+  assert.equal(ls.content[0].text.split('\n')[9], '[ ] git: a project in a GitHub repository: git');
   assert.deepEqual(ls.structuredContent.sets.map(x => [x.name, x.enabled]), NAMES.map(n => [n, n === CORE]));
   assert.equal(ls.structuredContent.changed, false);
   assert.deepEqual(s.sent, []);
@@ -92,6 +92,22 @@ test('#5520 SILINX_MCP_TOOLS: the sets a session starts with ("all", names by co
   const fresh = {};
   await handle({ jsonrpc: '2.0', id: ++rpc, method: 'ping' }, fresh);
   assert.ok(fresh.sets.has(CORE));
+});
+
+test('#6590 the tool set system of before: gone, its tools in circuits (edit_system, check_system) and verify (try_routine); enabled or in SILINX_MCP_TOOLS, those two, with a warning', async () => {
+  assert.deepEqual(['edit_system', 'check_system', 'try_routine'].map(setOf), ['circuits', 'circuits', 'verify']);
+  const s = session();
+  const on = (await s.call('tool_sets', { enable: ['system'] })).result;
+  assert.equal(on.isError, false);
+  assert.deepEqual(on.content[0].text.split('\n').slice(0, 2), ['Tool sets enabled: core, circuits, verify (the client told: tools/list changed).',
+    'WARNING: the tool set \'system\' is gone (#6590): its tools are in circuits and verify.']);
+  assert.deepEqual(on.structuredContent.sets.filter(x => x.enabled).map(x => x.name), ['core', 'circuits', 'verify']);
+  assert.deepEqual(s.sent, [LIST_CHANGED]);
+  const listed = await s.list();
+  assert.deepEqual(['edit_circuit', 'edit_system', 'check_system', 'try_routine', 'git'].map(n => listed.includes(n)), [true, true, true, true, false]);
+  const warned = [];
+  assert.deepEqual([...initialSets({ SILINX_MCP_TOOLS: 'system,git' }, m => warned.push(m))], ['core', 'circuits', 'verify', 'git']);
+  assert.deepEqual(warned, ['SILINX_MCP_TOOLS: the tool set \'system\' is gone (#6590): its tools are in circuits and verify']);
 });
 
 test('#5520 a call with no session\'s state: every set', async () => {

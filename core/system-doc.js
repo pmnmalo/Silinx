@@ -370,9 +370,6 @@ function readBench(m, path, project) {
   return bad ? { error: nodeIdError(bad.id) } : { system };
 }
 
-/** Why a bench-only project's System is not edited as a System document (the System editor's and edit_system's words). */
-export const BENCH_ONLY_EDIT = 'a bench-only project\'s System is its bench: its nodes are its parts, their settings the parts\' properties (edit_circuit, the Circuit editor)';
-
 /** Whether `path` is a System's source: a System document, or a bench-only project's bench (#6433). */
 export const isSystemSource = (path) => isSystemFile(path) || path === BENCH_PATH || path === ASSEMBLY_PATH;
 // a processor board's Board project's assembly (core/processor-shield.js SHIELD_PATH, #5898): its bench (#6477)

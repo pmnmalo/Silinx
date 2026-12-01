@@ -28,7 +28,7 @@ export async function newProcessorProject(name, board, { runtime, variant, langu
   return { text: processorProjectText(name, board, r.firmware), data: { project: name, mode: 'board', board, node: r.node, firmware: r.firmware, system: r.writes[0].path, trusted: false } };
 }
 
-/** edit_system's add_bench (#5898, #6322, #6466; add_assembly or add_shield, its deprecated names: `action`), as the
+/** run_process add_bench (#6590; edit_system's before, #5898, #6322, #6466: `action` the name said), as the
  *  board's row's Add Bench: the bench of the Board project `name` written (its circuit, its System `file`); its lines. */
 export async function addShieldTo(name, file, action = 'add_bench') {
   const pj = await readProject(name);

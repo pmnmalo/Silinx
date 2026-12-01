@@ -1,6 +1,6 @@
-// The MCP server with a System's ESP32 node (#5495, #2674: as the System editor and Simulate Bench): edit_system adds an
-// ESP32 DevKitC (MicroPython, its UART2), links it to a terminal and gives it its program, a .py; check_system describes
-// and checks it (its ports at 3.3 V); simulate runs the program in its Worker (server/esp32-spawn.js), the terminal
+// The MCP server with a System's ESP32 node (#5495, #2674: as the bench's editor and Simulate Bench; #6590: edit_system gone):
+// edit_circuit places an ESP32 DevKitC (MicroPython, its UART2) on the bench, cables it to a terminal and gives it its program,
+// a .py; check_drawing describes and checks it (its ports at 3.3 V); simulate runs the program in its Worker (server/esp32-spawn.js), the terminal
 // typing to it: each wire's bytes, its console a terminal of its own, its Worker ended after; with no program, said.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
@@ -22,24 +22,22 @@ async function call(name, args = {}) {
   return { text: r.content[0].text, data: unlabelled(r.structuredContent), isError: r.isError };
 }
 const ok = async (name, args) => { const r = await call(name, args); assert.equal(r.isError, false, r.text); return r; };
-const SYS = 'uart_avr.sys.json';
+const SYS = 'bench/bench.circ.json';
 const PY = 'from machine import UART\nu = UART(2, 9600)\nu.write(b"HI")\nprint("ready")\nwhile True:\n    if u.any():\n        u.write(u.read(1).upper())\n';
 
-test('#5495 edit_system adds an ESP32 linked to a terminal; check_system describes it, its ports at 3.3 V; simulate runs its .py', async () => {
-  await ok('new_project_from_example', { name: 'p', example: 'uart-avr' });
-  await ok('write_file', { project: 'p', path: SYS, text: JSON.stringify({ format: 'silinx-system', version: 2, name: 'esp_echo', nodes: [], links: [] }, null, 2) });
+test('#5495 edit_circuit places an ESP32 cabled to a terminal; check_drawing describes it, its ports at 3.3 V; simulate runs its .py', async () => {
+  await ok('new_project', { name: 'p', profile: 'system' });
   await ok('write_file', { project: 'p', path: 'esp/main.py', text: PY });
-  const e = await ok('edit_system', { project: 'p', file: SYS, edits: [
-    { action: 'add_node', fields: { kind: 'mcu', id: 'esp', board: 'esp32-devkitc' } },
-    { action: 'change_node', node: 'esp', fields: { firmware: 'esp/main.py' } },
-    { action: 'add_node', fields: { kind: 'terminal', id: 'pc', x: 300 } },
-    { action: 'add_link', fields: { id: 'usb', a: 'esp.UART2', b: 'pc.serial' } },
+  const e = await ok('edit_circuit', { project: 'p', path: SYS, operations: [
+    { op: 'add', type: 'esp32-devkitc', at: [0, 0], label: 'esp' }, { op: 'set', id: 'E1', firmware: 'esp/main.py' },
+    { op: 'add', type: 'terminal', at: [60, 0], label: 'pc' }, { op: 'cable', id: 'usb', a: 'esp.UART2', b: 'pc.serial' },
   ] });
-  assert.deepEqual(e.text.split('\n'), ['add_node esp', 'change_node esp', 'add_node pc', 'add_link usb', `Process "Check Bench" of ${SYS} completed successfully.`]);
+  assert.deepEqual(e.text.split('\n'), ['E1 (esp32-devkitc) added', 'esp: a node of the System, its ESP32 DevKitC (E1, labelled esp)', 'E1 (node esp): firmware "esp/main.py"', 'T1 (terminal) added',
+    'pc: a node of the System, its Terminal (T1, labelled pc)', 'usb: a cable from esp.UART2 to pc.serial', 'Process "Check Circuit" of bench.circ.json completed successfully.']);
   const c = await ok('check_drawing', { project: 'p', file: SYS });
-  assert.deepEqual(c.text.split('\n'), ['System esp_echo: 2 nodes, 1 link', 'node esp: ESP32 DevKitC, program esp/main.py, in MicroPython', '  UART2: UART 9600 baud 8N1, TX GPIO17, RX GPIO16',
-    'node pc: Serial terminal', '  serial: UART 9600 baud 8N1', 'link usb: UART esp.UART2 ↔ pc.serial',
-    'usb TX: esp GPIO17 → pc serial.rx', 'usb TX: pc serial.tx → esp GPIO16', `Process "Check Bench" of ${SYS} completed successfully.`]);
+  assert.deepEqual(c.text.split('\n'), ['System p: 3 nodes, 1 link', 'node esp: ESP32 DevKitC, program esp/main.py, in MicroPython', '  UART2: UART 9600 baud 8N1, TX GPIO17, RX GPIO16',
+    'node pc: Serial terminal', '  serial: UART 9600 baud 8N1', 'node bench: the bench, circuit bench/bench.circ.json', 'link usb: UART esp.UART2 ↔ pc.serial',
+    'usb TX: esp GPIO17 → pc serial.rx', 'usb TX: pc serial.tx → esp GPIO16', 'Process "Check Bench" of bench.circ.json completed successfully.']);
   assert.deepEqual([c.data.errors, c.data.warnings], [[], []]);
   assert.deepEqual(c.data.ports.esp.slice(0, 2), [{ name: 'GPIO17', dir: 'out', kind: 'pin', volts: 3.3, width: 1, protocol: null, role: null }, { name: 'GPIO16', dir: 'in', kind: 'pin', volts: 3.3, width: 1, protocol: null, role: null }]);
   // simulate: the program's bytes on the terminal, the terminal's on the wire; the REPL's console
@@ -52,28 +50,27 @@ test('#5495 edit_system adds an ESP32 linked to a terminal; check_system describ
 });
 
 test('#5495 an ESP32 with no program: said by simulate', async () => {
-  await ok('edit_system', { project: 'p', file: SYS, edits: [{ action: 'change_node', node: 'esp', fields: { firmware: null } }] });
+  await ok('edit_circuit', { project: 'p', path: SYS, operations: [{ op: 'set', id: 'E1', firmware: null }] });
   const none = await call('simulate', { project: 'p', top: SYS, time_ns: 1e6 });
   assert.deepEqual([none.isError, none.text], [true, `simulate: ${SYS}: esp: no program: a .py of the project (MicroPython)`]);
 });
 
-test('#5495 edit_system gives the ESP32 its buses, each its board\'s next one (SPI1, SPI2, I2C0) as the System editor\'s + SPI and + I²C; check_system describes them; a third SPI refused', async () => {
-  const e = await ok('edit_system', { project: 'p', file: SYS, edits: [
-    { action: 'add_interface', node: 'esp', fields: { kind: 'spi' } }, { action: 'add_interface', node: 'esp', fields: { kind: 'spi', hz: 1e6 } },
-    { action: 'add_interface', node: 'esp', fields: { kind: 'i2c' } }] });
-  assert.deepEqual(e.text.split('\n').slice(0, 3), ['add_interface esp.SPI1', 'add_interface esp.SPI2', 'add_interface esp.I2C0']);
+test('#5495 edit_circuit gives the ESP32 its buses, each its board\'s next one (SPI1, SPI2, I2C0) as its Properties\' + SPI and + I²C; check_drawing describes them; a third SPI refused', async () => {
+  const e = await ok('edit_circuit', { project: 'p', path: SYS, operations: [
+    { op: 'interface', id: 'E1', add: { kind: 'spi' } }, { op: 'interface', id: 'E1', add: { kind: 'spi', hz: 1e6 } }, { op: 'interface', id: 'E1', add: { kind: 'i2c' } }] });
+  assert.deepEqual(e.text.split('\n').slice(0, 3), ['E1 (node esp): esp.SPI1 added', 'E1 (node esp): esp.SPI2 added', 'E1 (node esp): esp.I2C0 added']);
   const c = await ok('check_drawing', { project: 'p', file: SYS });
   assert.deepEqual(c.text.split('\n').slice(1, 6), ['node esp: ESP32 DevKitC, program (none), in MicroPython', '  UART2: UART 9600 baud 8N1, TX GPIO17, RX GPIO16',
     '  SPI1: SPI 125000 Hz mode 0, SCK GPIO14, MOSI GPIO13, MISO GPIO12, SS GPIO15', '  SPI2: SPI 1000000 Hz mode 0, SCK GPIO18, MOSI GPIO23, MISO GPIO19, SS GPIO5', '  I2C0: I²C 100000 Hz, SCL GPIO18, SDA GPIO19']);
-  const no = await call('edit_system', { project: 'p', file: SYS, edits: [{ action: 'add_interface', node: 'esp', fields: { kind: 'spi' } }] });
-  assert.deepEqual([no.isError, no.text], [true, 'edit_system: edit 0 (add_interface): esp: an interface named \'SPI1\' is there already (nothing written)']);
-  const bad = await call('edit_system', { project: 'p', file: SYS, edits: [{ action: 'add_interface', node: 'esp', fields: { kind: 'i2c', name: 'Wire' } }] });
-  assert.deepEqual([bad.isError, bad.text], [true, 'edit_system: edit 0 (add_interface): esp: a microcontroller\'s I²C bus is its board\'s (I2C0, I2C1) (nothing written)']);
+  const no = await call('edit_circuit', { project: 'p', path: SYS, operations: [{ op: 'interface', id: 'E1', add: { kind: 'spi' } }] });
+  assert.deepEqual([no.isError, no.text], [true, 'edit_circuit: operation 0 (interface): esp: an interface named \'SPI1\' is there already (nothing written)']);
+  const bad = await call('edit_circuit', { project: 'p', path: SYS, operations: [{ op: 'interface', id: 'E1', add: { kind: 'i2c', name: 'Wire' } }] });
+  assert.deepEqual([bad.isError, bad.text], [true, 'edit_circuit: operation 0 (interface): esp: a microcontroller\'s I²C bus is its board\'s (I2C0, I2C1) (nothing written)']);
 });
 
 test('#5495 an ESP32 emulated (simulate with controls, as Emulate Bench): its board, each of its pins\' level (the program\'s LED on GPIO2, its UART\'s TX idle high), no LED of its program\'s', async () => {
   await ok('write_file', { project: 'p', path: 'esp/main.py', text: 'from machine import Pin, UART\nimport time\nu = UART(2, 9600)\nPin(2, Pin.OUT).value(1)\nPin(4, Pin.OUT).value(0)\nwhile True:\n    time.sleep_ms(1)\n    u.any()\n' });
-  await ok('edit_system', { project: 'p', file: SYS, edits: [{ action: 'change_node', node: 'esp', fields: { firmware: 'esp/main.py' } }] });
+  await ok('edit_circuit', { project: 'p', path: SYS, operations: [{ op: 'set', id: 'E1', firmware: 'esp/main.py' }] });
   const e = await ok('simulate', { project: 'p', top: SYS, time_ns: 5e6, controls: [] });
   const esp = e.data.boards.esp;
   assert.deepEqual(Object.keys(esp), ['pins']);

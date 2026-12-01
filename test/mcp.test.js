@@ -67,7 +67,7 @@ test('the handshake: the protocol version, the server, its tools with their sche
   // (the core set first, #5520; every set once tool_sets enables them, the client told)
   assert.deepEqual((await srv.send('tools/list')).result.tools.map(t => t.name), ['tool_sets', 'list_examples', 'list_projects', 'new_project_from_example', 'new_project', 'set_top', 'project_info', 'read_file', 'write_file',
     'list_devices', 'set_design_properties', 'new_source', 'check_drawing', 'check_syntax', 'simulate', 'run_process', 'get_report']);
-  assert.match((await srv.call('tool_sets', { enable: ['all'] })).content[0].text, /^Tool sets enabled: core, files, wizards, drawings, schematic, circuits, system, verify, board, git, sharing, versions, teaching \(the client told: tools\/list changed\)\.\n/);
+  assert.match((await srv.call('tool_sets', { enable: ['all'] })).content[0].text, /^Tool sets enabled: core, files, wizards, drawings, schematic, circuits, verify, board, git, sharing, versions, teaching \(the client told: tools\/list changed\)\.\n/);
   assert.ok(srv.lines.includes('{"jsonrpc":"2.0","method":"notifications/tools/list_changed"}'));
   const { tools } = (await srv.send('tools/list')).result;
   assert.deepEqual(tools.map(t => t.name), ['tool_sets', 'list_examples', 'list_projects', 'new_project_from_example', 'new_project', 'set_top', 'project_info', 'read_file', 'write_file', 'list_devices', 'set_design_properties', 'set_process_properties', 'set_source_properties', 'new_source', 'clock_manager',
@@ -77,15 +77,15 @@ test('the handshake: the protocol version, the server, its tools with their sche
     'find_in_project', 'open_in_editor', 'export_project', 'import_project', 'import_source', 'contribution', 'versions', 'link', 'git', 'share_project', 'follow_project', 'live_relay', 'check_syntax', 'simulate',
     'verify', 'save_wave_config', 'load_wave_config', 'hls', 'run_process', 'get_report', 'program_board', 'program_prom', 'jtag_scan', 'bitstream_info', 'toolchain_info', 'serial_terminal', 'capture_settings', 'capture',
     'timing_paths', 'lab', 'grade']);
-  // (a tool that deletes or replaces what is in the workspace says so: the client asks before it runs; edit_system renames a renamed node's folder and trashes a removed one's with delete_folders, #5488)
-  assert.deepEqual(tools.filter(t => t.annotations.destructiveHint).map(t => t.name), ['set_top', 'write_file', 'set_design_properties', 'set_source_properties', 'clock_manager', 'xadc_wizard', 'block_memory', 'convert_module', 'edit_system', 'edit_fsm', 'edit_part', 'remove_from_project', 'delete_file', 'delete_project', 'find_in_project', 'import_source', 'contribution', 'versions', 'link', 'git', 'program_board', 'program_prom', 'grade']);
+  // (a tool that deletes or replaces what is in the workspace says so: the client asks before it runs)
+  assert.deepEqual(tools.filter(t => t.annotations.destructiveHint).map(t => t.name), ['set_top', 'write_file', 'set_design_properties', 'set_source_properties', 'clock_manager', 'xadc_wizard', 'block_memory', 'convert_module', 'edit_fsm', 'edit_part', 'remove_from_project', 'delete_file', 'delete_project', 'find_in_project', 'import_source', 'contribution', 'versions', 'link', 'git', 'program_board', 'program_prom', 'grade']);
   for (const t of tools) {
     assert.equal(t.inputSchema.type, 'object', t.name);
     assert.ok(t.description.length > 40 && t.title, t.name);
     assert.equal(typeof t.annotations.readOnlyHint, 'boolean', t.name);
     for (const r of t.inputSchema.required || []) assert.ok(t.inputSchema.properties[r], `${t.name}: ${r}`);
   }
-  assert.deepEqual(tools.find(t => t.name === 'run_process').inputSchema.properties.process.enum, ['synthesize', 'implement', 'bitstream', 'timing', 'power', 'pins', 'post_synthesis_model', 'post_translate_model', 'post_map_model', 'post_par_model', 'firmware', 'ps', 'build']);
+  assert.deepEqual(tools.find(t => t.name === 'run_process').inputSchema.properties.process.enum, ['synthesize', 'implement', 'bitstream', 'timing', 'power', 'pins', 'post_synthesis_model', 'post_translate_model', 'post_map_model', 'post_par_model', 'firmware', 'ps', 'build', 'add_bench']);
   assert.deepEqual((await srv.send('ping')).result, {});
 });
 
@@ -260,7 +260,7 @@ test('run_process and get_report: the power estimate of blinky with the Silinx t
   assert.equal((await srv.call('get_report', { project: 'TrafficN', report: 'map' })).content[0].text, 'No map report for \'TrafficN\': no process has run yet (run_process implement).');
   assert.equal((await srv.call('get_report', { project: 'Blinky', report: 'netlist' })).content[0].text, 'get_report: report: one of summary, power, timing, synthesis, map, par, pins, drc, memory');
   assert.equal((await srv.call('run_process', { project: 'Nope', process: 'implement' })).content[0].text, 'run_process: no project \'Nope\' in the workspace');
-  assert.equal((await srv.call('run_process', { project: 'Blinky', process: 'erase' })).content[0].text, 'run_process: process: one of synthesize, implement, bitstream, timing, power, pins, post_synthesis_model, post_translate_model, post_map_model, post_par_model, firmware, ps, build');
+  assert.equal((await srv.call('run_process', { project: 'Blinky', process: 'erase' })).content[0].text, 'run_process: process: one of synthesize, implement, bitstream, timing, power, pins, post_synthesis_model, post_translate_model, post_map_model, post_par_model, firmware, ps, build, add_bench');
   // a report that names the ISE machine (as an ISE run's log would): its address replaced
   fs.writeFileSync(path.join(ws, 'Blinky', 'build', 'top.pwr'), 'ssh someone@ise-host.example.test: done on ise-host.example.test\n');
   assert.equal((await srv.call('get_report', { project: 'Blinky', report: 'power' })).content[0].text, 'ssh <ISE host>: done on <ISE host>\n');

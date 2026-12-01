@@ -61,7 +61,7 @@ server's GitHub account's short links listed, and deleted: some, the expired one
 Exercise document: an exercise's tests run on the project or on submissions, its problems, its ports and reference),
 `check_syntax` (the errors and warnings of *Check Syntax*, the design checks included; their lint warnings left out as with
 *Edit ▸ Design Checks* off),
-`check_drawing` on a System project's bench (its System described and checked as Check Bench checks it, its build plan and connected boards; `check_system` its deprecated name, #6590) and `edit_system` (its nodes, interfaces and links added, changed or removed, a processor board's shield added: [Systems](systems.md)), `simulate` (the test bench: its messages and its signals' changes; against the post-synthesis, post-translate, post-map or
+`check_drawing` on a System project's bench (its System described and checked as Check Bench checks it, its build plan and connected boards; `check_system` its deprecated name, #6590) (its boards, their interfaces and cables edited by `edit_circuit` on the bench, `edit_system` gone since #6590; a processor board's bench made by `run_process` `add_bench`: [Systems](systems.md)), `simulate` (the test bench: its messages and its signals' changes; against the post-synthesis, post-translate, post-map or
 post-place & route model too, with its timing; signals forced, a value or a clock, as SSim's Force; its waves as a VCD file), `hls`
 (by `action`: `simulation`, `cosimulation`, `synthesis_report` and `generated`: a C / C++ source of Silinx HLS: its main() run, its C/RTL co-simulation, its report, the HDL
 and the ASM chart made from it), `run_process` (synthesize,
@@ -110,7 +110,7 @@ server's name before `-e`, which takes several values).
 **Tool sets (#5520).** The tools come in sets, so that a client's model does not carry every tool's description at
 every session: `tools/list` holds the **core** set (`tool_sets`, the projects and their files, `new_source`,
 `check_syntax`, `check_drawing`, `simulate`, `run_process`, `get_report`). The others are `files`, `wizards`,
-`drawings`, `schematic`, `circuits`, `system`, `verify`, `board`, `git`, `sharing`, `versions` and `teaching`.
+`drawings`, `schematic`, `circuits`, `verify`, `board`, `git`, `sharing`, `versions` and `teaching`.
 `tool_sets` lists them, with their tools, and `tool_sets` with `enable: ["git"]` (or `["all"]`) lists a set from
 then on: the server tells the client (`notifications/tools/list_changed`), which asks for the list again. A call of a
 tool whose set is not enabled names the set to enable. A client that does not follow `list_changed` is started with

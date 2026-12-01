@@ -1,9 +1,11 @@
-// MCP: a Zynq board's processing system in a System (#4686, part 2): edit_system's change_node sets an FPGA node's `ps`
-// (its PS's program, in its folder's ps/), writing its starter program when the project has none, refused on a board with
-// no PS or out of ps/; check_system describes the PS (its CPU's clock, its UART's MIO pins) and says a program missing.
+// MCP: a Zynq board's processing system in a System (#4686, part 2; #6590: on its bench, edit_system gone): edit_circuit's set
+// gives a Zynq board's part its node's `ps` (its PS's program, in its folder's ps/), writing its starter program when the
+// project has none, as the bench's save (#6674), refused on a board with no PS or out of ps/; check_drawing describes the PS
+// (its CPU's clock, its UART's MIO pins) and says a program missing.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import path from 'node:path';
 import { scratchEnv } from './server-helpers.js';
 import { unlabelled } from './mcp-label.js';
 
@@ -19,43 +21,46 @@ async function call(name, args = {}) {
 }
 const ok = async (name, args) => { const r = await call(name, args); assert.equal(r.isError, false, r.text); return r; };
 
-const system = { format: 'silinx-system', version: 2, name: 'zynq', nodes: [
-  { id: 'zybo', kind: 'fpga', module: 'uart', board: 'zybo-z7', variant: '20', interfaces: [] },
-  { id: 'b2', kind: 'fpga', module: 'uart', board: 'basys2', variant: '250', interfaces: [] },
-], links: [] };
+const BENCH = 'bench/bench.circ.json';
+// a System project, its bench holding a Zybo Z7 (F1, node zybo) and a Basys2 (F2, node b2), both of the module uart
+const zynqBench = async (name) => {
+  await ok('new_project', { name, profile: 'system' });
+  await ok('edit_circuit', { project: name, path: BENCH, operations: [{ op: 'add', type: 'fpga-zybo-z7', at: [0, 0], label: 'zybo' }, { op: 'add', type: 'fpga-basys2', at: [0, 80], label: 'b2' },
+    { op: 'set', id: 'F1', module: 'uart', variant: '20' }, { op: 'set', id: 'F2', module: 'uart', variant: '250' }] });
+};
 const PS_LINE = 'node zybo: FPGA, module uart on zybo-z7-20, in VHDL; its PS\'s program zybo/ps/main.c: the Cortex-A9 at 666.7 MHz, UART1 on MIO 48 (TX) and 49 (RX), FCLK0 50 MHz';
 
-test('#4686 edit_system: a Zynq node\'s PS program set, its starter written; check_system describes the PS; a program missing said', async () => {
-  await ok('new_project_from_example', { name: 'z', example: 'uart-fpga' });
-  await ok('write_file', { project: 'z', path: 'zynq.sys.json', text: JSON.stringify(system, null, 2) });
-  const e = await ok('edit_system', { project: 'z', file: 'zynq.sys.json', edits: [{ action: 'change_node', node: 'zybo', fields: { ps: 'zybo/ps/main.c' } }] });
-  assert.ok(e.text.split('\n').includes('zybo/ps/main.c: the PS\'s starter program'), e.text);
+test('#4686 edit_circuit: a Zynq node\'s PS program set, its starter written; check_drawing describes the PS; a program missing said', async () => {
+  await zynqBench('z');
+  const e = await ok('edit_circuit', { project: 'z', path: BENCH, operations: [{ op: 'set', id: 'F1', ps: 'zybo/ps/main.c' }] });
+  assert.deepEqual(e.text.split('\n').slice(0, 2), ['F1 (node zybo): ps "zybo/ps/main.c"', 'zybo/ps/main.c: the PS\'s starter program written']);
   const main = await ok('read_file', { project: 'z', path: 'zybo/ps/main.c' });
   assert.match(main.text, /uart_puts\("Hello from the Cortex-A9 of Digilent Zybo Z7\\n"\);/);
   assert.match(main.text, /#define UART_CR {4}REG\(0xE0001000\)/);
   // (the System's description, its PS's line; no PS problem)
-  const c = await ok('check_drawing', { project: 'z', file: 'zynq.sys.json' });
+  const c = await ok('check_drawing', { project: 'z', file: BENCH });
   assert.ok(c.text.split('\n').includes(PS_LINE), c.text);
   assert.deepEqual(c.data.errors.filter((x) => /PS/.test(x.message)), []);
   // (edited again: the program kept as it is, no starter over it)
   await ok('write_file', { project: 'z', path: 'zybo/ps/main.c', text: 'int main(void) { for (;;) { } }\n' });
-  const again = await ok('edit_system', { project: 'z', file: 'zynq.sys.json', edits: [{ action: 'change_node', node: 'zybo', fields: { x: 40 } }] });
+  const again = await ok('edit_circuit', { project: 'z', path: BENCH, operations: [{ op: 'move', id: 'F1', at: [4, 0] }] });
   assert.ok(!/starter/.test(again.text));
   assert.equal((await ok('read_file', { project: 'z', path: 'zybo/ps/main.c' })).text.includes('Hello'), false);
   // (its program deleted: the check says so)
   await ok('delete_file', { project: 'z', path: 'zybo/ps/main.c' });
-  const gone = await ok('check_drawing', { project: 'z', file: 'zynq.sys.json' });
+  const gone = await ok('check_drawing', { project: 'z', file: BENCH });
   assert.deepEqual(gone.data.errors.filter((x) => /PS/.test(x.message)).map((x) => [x.message, x.item]), [['zybo: no PS\'s program zybo/ps/main.c in the project', 'zybo']]);
 });
 
-test('#4686 edit_system: a PS program refused on a board with no PS and out of the node\'s ps/, nothing written', async () => {
-  await ok('new_project_from_example', { name: 'r', example: 'uart-fpga' });
-  await ok('write_file', { project: 'r', path: 'zynq.sys.json', text: JSON.stringify(system, null, 2) });
-  const bad = async (node, ps) => (await call('edit_system', { project: 'r', file: 'zynq.sys.json', edits: [{ action: 'change_node', node, fields: { ps } }] }));
-  const [a, b] = [await bad('b2', 'b2/ps/main.c'), await bad('zybo', 'zybo/main.c')];
-  assert.deepEqual([a.isError, a.text, b.isError, b.text], [true, 'edit_system: edit 0 (change_node): b2: the board basys2 has no processing system (nothing written)',
-    true, 'edit_system: edit 0 (change_node): zybo: its PS\'s program zybo/main.c is not in zybo/ps/ (nothing written)']);
+test('#4686 edit_circuit: a PS program refused on a board with no PS and out of the node\'s ps/, nothing written', async () => {
+  await zynqBench('r');
+  const before = fs.readFileSync(path.join(tmp, 'ws', 'r', BENCH), 'utf8');
+  const bad = async (id, ps) => (await call('edit_circuit', { project: 'r', path: BENCH, operations: [{ op: 'set', id, ps }] }));
+  const [a, b] = [await bad('F2', 'b2/ps/main.c'), await bad('F1', 'zybo/main.c')];
+  assert.deepEqual([a.isError, a.text, b.isError, b.text], [true, 'edit_circuit: operation 0 (set): b2: the board basys2 has no processing system (nothing written)',
+    true, 'edit_circuit: operation 0 (set): zybo: its PS\'s program zybo/main.c is not in zybo/ps/ (nothing written)']);
   assert.equal((await call('read_file', { project: 'r', path: 'zybo/main.c' })).isError, true);
+  assert.equal(fs.readFileSync(path.join(tmp, 'ws', 'r', BENCH), 'utf8'), before);
 });
 
 test('#4686 new_source ps: a Board project on a Zynq board, its PS program in ps/ (the first one its silinx.json\'s `ps`), refused on another board', async () => {
@@ -71,16 +76,15 @@ test('#4686 new_source ps: a Board project on a Zynq board, its PS program in ps
   assert.equal((await call('read_file', { project: 'b3', path: 'ps/main.c' })).isError, true);
 });
 
-test('#5896 edit_system: a Zynq node\'s PS clocks (fields.psClocks, Hz), check_system says them; one the PLLs cannot make refused, nothing written', async () => {
-  await ok('new_project_from_example', { name: 'c', example: 'uart-fpga' });
-  await ok('write_file', { project: 'c', path: 'zynq.sys.json', text: JSON.stringify(system, null, 2) });
-  await ok('edit_system', { project: 'c', file: 'zynq.sys.json', edits: [{ action: 'change_node', node: 'zybo', fields: { ps: 'zybo/ps/main.c', psClocks: { cpu: 444444444, fclk0: 100e6 } } }] });
-  const c = await ok('check_drawing', { project: 'c', file: 'zynq.sys.json' });
+test('#5896 edit_circuit: a Zynq node\'s PS clocks (psClocks, Hz), check_drawing says them; one the PLLs cannot make refused, nothing written', async () => {
+  await zynqBench('c');
+  await ok('edit_circuit', { project: 'c', path: BENCH, operations: [{ op: 'set', id: 'F1', ps: 'zybo/ps/main.c', psClocks: { cpu: 444444444, fclk0: 100e6 } }] });
+  const c = await ok('check_drawing', { project: 'c', file: BENCH });
   assert.ok(c.text.split('\n').includes('node zybo: FPGA, module uart on zybo-z7-20, in VHDL; its PS\'s program zybo/ps/main.c: the Cortex-A9 at 444.4 MHz, UART1 on MIO 48 (TX) and 49 (RX), FCLK0 100 MHz'), c.text);
-  const bad = await call('edit_system', { project: 'c', file: 'zynq.sys.json', edits: [{ action: 'change_node', node: 'zybo', fields: { psClocks: { fclk0: 7e6 } } }] });
-  assert.deepEqual([bad.isError, bad.text], [true, 'edit_system: edit 0 (change_node): zybo: FCLK0 at 7 MHz: its IO PLL\'s 1000 MHz divided by two divisors of 1 to 63: the nearest it makes, 6.993 MHz or 7.092 MHz (nothing written)']);
-  const doc = JSON.parse((await ok('read_file', { project: 'c', path: 'zynq.sys.json' })).text);
-  assert.deepEqual(doc.nodes[0].psClocks, { cpu: 444444444, fclk0: 100e6 });
+  const bad = await call('edit_circuit', { project: 'c', path: BENCH, operations: [{ op: 'set', id: 'F1', psClocks: { fclk0: 7e6 } }] });
+  assert.deepEqual([bad.isError, bad.text], [true, 'edit_circuit: operation 0 (set): zybo: FCLK0 at 7 MHz: its IO PLL\'s 1000 MHz divided by two divisors of 1 to 63: the nearest it makes, 6.993 MHz or 7.092 MHz (nothing written)']);
+  const bench = JSON.parse(fs.readFileSync(path.join(tmp, 'ws', 'c', BENCH), 'utf8'));
+  assert.deepEqual(bench.parts.find((p) => p.id === 'F1').psClocks, { cpu: 444444444, fclk0: 100e6 });
 });
 
 test('#6100 import_source with ps: a Zynq PS program\'s C, header, assembly and linker script into ps/ (the Board project\'s first .c its program), as Compile PS Program builds them; refused on a board with no PS, another file refused', async () => {

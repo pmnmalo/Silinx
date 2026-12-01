@@ -174,8 +174,8 @@ export const SETTINGS_TOOLS = [
       // none of these, #6267)
       if (device && isSystemProject(pj)) {
         const mcu = processorBoardOf(pj);
-        throw toolError(mcu ? `the project '${name}' is a processor board's (${mcuBoard(mcu).name}): its board and language are its node's, in its System document (edit_system); give mode or profile`
-          : `the project '${name}' is a System project: its nodes name their boards and languages, in its System document (edit_system); give mode or profile`);
+        throw toolError(mcu ? `the project '${name}' is a processor board's (${mcuBoard(mcu).name}): its board and language are its node's, its part's on its bench (edit_circuit); give mode or profile`
+          : `the project '${name}' is a System project: its nodes name their boards and languages, their parts on its bench (edit_circuit); give mode or profile`);
       }
       if (kind === DESIGN_KIND) return makeDesignProject(name, pj, args);
       const fromDesign = isDesignOnly(pj);

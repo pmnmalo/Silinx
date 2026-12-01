@@ -1,15 +1,15 @@
 // The MCP server and a bench's communication cables (#6328, core/circuit-cables.js): uart-fpga-esp32 with its UART a
 // cable of a bench (its stored link removed, a bench node with the ESP32 DevKitC and the Basys2 as parts): edit_circuit's
 // cable added (its line), refused (an interface on it already, a project with no System: nothing written); check_system
-// says its wires as the System's, TX crossed with RX on their pins, no error; edit_system's remove_node of a board of the
-// bench refused, its bench's; deleted, its wires gone.
+// says its wires as the System's, TX crossed with RX on their pins, no error; edit_system gone (#6590); deleted, its wires
+// gone.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { scratchEnv } from './server-helpers.js';
 import { setBuildChannel } from '../core/build-channel.js';
-import { BENCH_ONLY_EDIT } from '../core/system-doc.js';
+import { EDIT_SYSTEM_GONE } from '../server/mcp-system.js';
 
 let tmp;
 before(async () => {
@@ -44,9 +44,9 @@ test('#6328 edit_circuit\'s cable on a System\'s bench; check_system says its wi
   assert.deepEqual(c.data.errors, []);
   const mine = c.data.wires.filter((w) => w.link === 'c1').map((w) => `${w.from.node}.${w.from.pin} -> ${w.to.node}.${w.to.pin}`);
   assert.deepEqual(mine, ['esp.GPIO17 -> fpga.rx', 'fpga.tx -> esp.GPIO16']);
-  // (its System not edited as a document: its bench's parts are, #6477)
+  // (its System not edited as a document: its bench's parts are, #6477; edit_system gone, #6590)
   const rm = await call('edit_system', { project: 'cb', file: BENCH, edits: [{ action: 'remove_node', node: 'esp' }] });
-  assert.deepEqual([rm.error, rm.text], [true, `edit_system: ${BENCH}: ${BENCH_ONLY_EDIT}`]);
+  assert.deepEqual([rm.error, rm.text], [true, `edit_system: ${EDIT_SYSTEM_GONE}`]);
   assert.equal(fs.existsSync(path.join(P.projectDir('cb'), SYS)), false);
   // (refused, nothing written: an interface on it already)
   const again = await call('edit_circuit', { project: 'cb', path: BENCH, operations: [{ op: 'cable', a: 'fpga.uart', b: 'esp.UART2' }] });

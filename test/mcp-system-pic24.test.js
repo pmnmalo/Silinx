@@ -1,5 +1,6 @@
-// The MCP server with a System's PIC24 node (#5484, #2674: as the System editor and Simulate Bench): edit_system adds
-// an Explorer 16/32 (its UART), links it to a terminal and gives it its .hex; check_system describes and checks it (its
+// The MCP server with a System's PIC24 node (#5484, #2674: as the bench's editor and Simulate Bench; #6590: edit_system
+// gone): edit_circuit places an Explorer 16/32 (its UART) on the bench, cables it to a terminal and gives it its .hex;
+// check_drawing describes and checks it (its
 // typed ports at 3.3 V; an .elf refused); simulate runs its firmware (made by the tests' assembler) with the terminal
 // typing to it, each wire's bytes; with no firmware, said; a drawing written in its folder, its C not made, said; with
 // controls (Emulate Bench), its Explorer 16/32's buttons, R6 and temperature set, what it shows (its LEDs, its LCD).
@@ -21,27 +22,25 @@ async function call(name, args = {}) {
   return { text: r.content[0].text, data: unlabelled(r.structuredContent), isError: r.isError };
 }
 const ok = async (name, args) => { const r = await call(name, args); assert.equal(r.isError, false, r.text); return r; };
-const SYS = 'uart_avr.sys.json';
+const SYS = 'uart_avr.sys.json', BENCH = 'bench/bench.circ.json';
 
-test('#5484 edit_system adds an Explorer 16/32 linked to a terminal; check_system describes it, its ports at 3.3 V; simulate runs its .hex', async () => {
-  await ok('new_project_from_example', { name: 'p', example: 'uart-avr' });
-  await ok('write_file', { project: 'p', path: SYS, text: JSON.stringify({ format: 'silinx-system', version: 2, name: 'pic_echo', nodes: [], links: [] }, null, 2) });
-  await ok('write_file', { project: 'p', path: 'pic/echo.hex', text: echoHex() });
-  const e = await ok('edit_system', { project: 'p', file: SYS, edits: [
-    { action: 'add_node', fields: { kind: 'mcu', id: 'pic', board: 'explorer-1632' } },
-    { action: 'change_node', node: 'pic', fields: { firmware: 'pic/echo.hex' } },
-    { action: 'add_node', fields: { kind: 'terminal', id: 'pc', x: 300 } },
-    { action: 'add_link', fields: { id: 'usb', a: 'pic.UART', b: 'pc.serial' } },
+test('#5484 edit_circuit places an Explorer 16/32 cabled to a terminal; check_drawing describes it, its ports at 3.3 V; simulate runs its .hex', async () => {
+  await ok('new_project', { name: 'pb', profile: 'system' });
+  await ok('write_file', { project: 'pb', path: 'pic/echo.hex', text: echoHex() });
+  const e = await ok('edit_circuit', { project: 'pb', path: BENCH, operations: [
+    { op: 'add', type: 'explorer-1632', at: [0, 0], label: 'pic' }, { op: 'set', id: 'X1', firmware: 'pic/echo.hex' },
+    { op: 'add', type: 'terminal', at: [100, 0], label: 'pc' }, { op: 'cable', id: 'usb', a: 'pic.UART', b: 'pc.serial' },
   ] });
-  assert.deepEqual(e.text.split('\n'), ['add_node pic', 'change_node pic', 'add_node pc', 'add_link usb', `Process "Check Bench" of ${SYS} completed successfully.`]);
-  const c = await ok('check_drawing', { project: 'p', file: SYS });
-  assert.deepEqual(c.text.split('\n'), ['System pic_echo: 2 nodes, 1 link', 'node pic: Explorer 16/32, firmware pic/echo.hex, in C', '  UART: UART 9600 baud 8N1, TX RF5, RX RF4',
-    'node pc: Serial terminal', '  serial: UART 9600 baud 8N1', 'link usb: UART pic.UART ↔ pc.serial',
-    'usb TX: pic RF5 → pc serial.rx', 'usb TX: pc serial.tx → pic RF4', `Process "Check Bench" of ${SYS} completed successfully.`]);
+  assert.deepEqual(e.text.split('\n'), ['X1 (explorer-1632) added', 'pic: a node of the System, its Explorer 16/32 (X1, labelled pic)', 'X1 (node pic): firmware "pic/echo.hex"', 'T1 (terminal) added',
+    'pc: a node of the System, its Terminal (T1, labelled pc)', 'usb: a cable from pic.UART to pc.serial', 'Process "Check Circuit" of bench.circ.json completed successfully.']);
+  const c = await ok('check_drawing', { project: 'pb', file: BENCH });
+  assert.deepEqual(c.text.split('\n'), ['System pb: 3 nodes, 1 link', 'node pic: Explorer 16/32, firmware pic/echo.hex, in C', '  UART: UART 9600 baud 8N1, TX RF5, RX RF4',
+    'node pc: Serial terminal', '  serial: UART 9600 baud 8N1', 'node bench: the bench, circuit bench/bench.circ.json', 'link usb: UART pic.UART ↔ pc.serial',
+    'usb TX: pic RF5 → pc serial.rx', 'usb TX: pc serial.tx → pic RF4', 'Process "Check Bench" of bench.circ.json completed successfully.']);
   assert.deepEqual([c.data.errors, c.data.warnings], [[], []]);
   assert.deepEqual(c.data.ports.pic, [{ name: 'RF5', dir: 'out', kind: 'pin', volts: 3.3, width: 1, protocol: null, role: null }, { name: 'RF4', dir: 'in', kind: 'pin', volts: 3.3, width: 1, protocol: null, role: null }]);
   // simulate: its prompt, then what the terminal types echoed
-  const s = await ok('simulate', { project: 'p', top: SYS, time_ns: 20e6, type: { pc: 'Hi' } });
+  const s = await ok('simulate', { project: 'pb', top: BENCH, time_ns: 20e6, type: { pc: 'Hi' } });
   assert.deepEqual([s.data.time, s.data.warnings, s.data.errors], ['20 ms', [], []]);
   const bytes = w => String.fromCharCode(...s.data.traffic.find(t => t.wire === w).bytes.map(b => b.byte));
   assert.deepEqual(s.data.traffic.map(t => [t.wire, t.from, t.to]), [['usb_pic', 'pic.RF5', 'pc.rx'], ['usb_pc', 'pc.tx', 'pic.RF4']]);
@@ -50,21 +49,24 @@ test('#5484 edit_system adds an Explorer 16/32 linked to a terminal; check_syste
 });
 
 test('#5484 a PIC24 node with no firmware, or an .elf: said by simulate and check_system; #5552 a drawing in its folder, its C and the node\'s main.c made', async () => {
-  await ok('edit_system', { project: 'p', file: SYS, edits: [{ action: 'change_node', node: 'pic', fields: { firmware: null } }] });
-  const none = await call('simulate', { project: 'p', top: SYS, time_ns: 1e6 });
-  assert.deepEqual([none.isError, none.text], [true, `simulate: ${SYS}: pic: no firmware: a .hex of the project (XC16's)`]);
-  await ok('write_file', { project: 'p', path: 'pic/echo.elf', text: 'x' });
-  const elf = await ok('edit_system', { project: 'p', file: SYS, edits: [{ action: 'change_node', node: 'pic', fields: { firmware: 'pic/echo.elf' } }] });
-  assert.deepEqual(elf.text.split('\n'), ['change_node pic', 'ERROR: pic: its firmware pic/echo.elf is not a .hex (XC16\'s Intel HEX)', `Process "Check Bench" of ${SYS} failed (1 error(s), 0 warning(s)).`]);
+  await ok('edit_circuit', { project: 'pb', path: BENCH, operations: [{ op: 'set', id: 'X1', firmware: null }] });
+  const none = await call('simulate', { project: 'pb', top: BENCH, time_ns: 1e6 });
+  assert.deepEqual([none.isError, none.text], [true, `simulate: ${BENCH}: pic: no firmware: a .hex of the project (XC16's)`]);
+  await ok('write_file', { project: 'pb', path: 'pic/echo.elf', text: 'x' });
+  await ok('edit_circuit', { project: 'pb', path: BENCH, operations: [{ op: 'set', id: 'X1', firmware: 'pic/echo.elf' }] });
+  const elf = await ok('check_drawing', { project: 'pb', file: BENCH });
+  assert.deepEqual(elf.text.split('\n').slice(-2), ['ERROR: pic: its firmware pic/echo.elf is not a .hex (XC16\'s Intel HEX)', 'Process "Check Bench" of bench.circ.json failed (1 error(s), 0 warning(s)).']);
   const fsm = JSON.parse(fs.readFileSync(new URL('../examples/traffic-fpga/src/traffic.fsm.json', import.meta.url), 'utf8'));
   delete fsm.generatedFile;
-  const w = await ok('write_file', { project: 'p', path: 'pic/traffic.fsm.json', text: JSON.stringify(fsm, null, 2) });
+  const w = await ok('write_file', { project: 'pb', path: 'pic/traffic.fsm.json', text: JSON.stringify(fsm, null, 2) });
   assert.deepEqual(w.text.split('\n').slice(1), ['pic/traffic.c generated from pic/traffic.fsm.json', 'pic/main.c generated from pic\'s drawings']);
-  const main = await ok('read_file', { project: 'p', path: 'pic/main.c' });
+  const main = await ok('read_file', { project: 'pb', path: 'pic/main.c' });
   assert.ok(main.text.includes('      traffic_tick();'), main.text);
 });
 
 test('#5484 simulate with controls on an Explorer 16/32: S3 pressed, R6 and the temperature set; its LEDs, buttons and LCD said; wrong controls refused', async () => {
+  // (a System document of before, written as it was: its one node, #6590)
+  await ok('new_project_from_example', { name: 'p', example: 'uart-avr' });
   await ok('write_file', { project: 'p', path: 'pic/explorer.hex', text: explorerHex() });
   await ok('write_file', { project: 'p', path: SYS, text: JSON.stringify({ format: 'silinx-system', version: 2, name: 'pic_board', nodes: [
     { id: 'pic', kind: 'mcu', board: 'explorer-1632', firmware: 'pic/explorer.hex', interfaces: [], x: 0, y: 0 }], links: [] }, null, 2) });
@@ -94,19 +96,17 @@ test('#5880 regression: simulate with S5 held on an Explorer 16/32 whose program
   assert.deepEqual([lit(free), free.data.boards.pic.leds.D10], [['D10'], 1]);
 });
 
-test('#6074 edit_system gives the PIC24 its buses, its board\'s next one (mikroBUS_A, mikroBUS_B, I2C1) as the System editor\'s + SPI and + I²C; check_system describes them; a third SPI refused', async () => {
-  const file = 'pic_buses.sys.json';
-  await ok('write_file', { project: 'p', path: file, text: JSON.stringify({ format: 'silinx-system', version: 2, name: 'pic_buses', nodes: [], links: [] }, null, 2) });
-  const e = await ok('edit_system', { project: 'p', file, edits: [
-    { action: 'add_node', fields: { kind: 'mcu', id: 'pic', board: 'explorer-1632' } },
-    { action: 'add_interface', node: 'pic', fields: { kind: 'spi' } }, { action: 'add_interface', node: 'pic', fields: { kind: 'spi', hz: 1e6 } },
-    { action: 'add_interface', node: 'pic', fields: { kind: 'i2c' } }] });
-  assert.deepEqual(e.text.split('\n').slice(0, 4), ['add_node pic', 'add_interface pic.mikroBUS_A', 'add_interface pic.mikroBUS_B', 'add_interface pic.I2C1']);
-  const c = await call('check_drawing', { project: 'p', file });
+test('#6074 edit_circuit gives the PIC24 its buses, its board\'s next one (mikroBUS_A, mikroBUS_B, I2C1) as its Properties\' + SPI and + I²C; check_drawing describes them; a third SPI refused', async () => {
+  await ok('new_project', { name: 'pi', profile: 'system' });
+  const e = await ok('edit_circuit', { project: 'pi', path: BENCH, operations: [
+    { op: 'add', type: 'explorer-1632', at: [0, 0], label: 'pic' },
+    { op: 'interface', id: 'X1', add: { kind: 'spi' } }, { op: 'interface', id: 'X1', add: { kind: 'spi', hz: 1e6 } }, { op: 'interface', id: 'X1', add: { kind: 'i2c' } }] });
+  assert.deepEqual(e.text.split('\n').slice(0, 5), ['X1 (explorer-1632) added', 'pic: a node of the System, its Explorer 16/32 (X1, labelled pic)', 'X1 (node pic): pic.mikroBUS_A added', 'X1 (node pic): pic.mikroBUS_B added', 'X1 (node pic): pic.I2C1 added']);
+  const c = await call('check_drawing', { project: 'pi', file: BENCH });
   assert.deepEqual(c.text.split('\n').slice(1, 6), ['node pic: Explorer 16/32, firmware (none), in C', '  UART: UART 9600 baud 8N1, TX RF5, RX RF4',
     '  mikroBUS_A: SPI 125000 Hz mode 0, SCK RG6, MOSI RG8, MISO RG7, SS RG9', '  mikroBUS_B: SPI 1000000 Hz mode 0, SCK RB0, MOSI RF8, MISO RD2, SS RB2', '  I2C1: I²C 100000 Hz, SCL RA14, SDA RA15']);
-  const no = await call('edit_system', { project: 'p', file, edits: [{ action: 'add_interface', node: 'pic', fields: { kind: 'spi' } }] });
-  assert.deepEqual([no.isError, no.text], [true, 'edit_system: edit 0 (add_interface): pic: an interface named \'mikroBUS_A\' is there already (nothing written)']);
-  const bad = await call('edit_system', { project: 'p', file, edits: [{ action: 'add_interface', node: 'pic', fields: { kind: 'i2c', name: 'I2C2' } }] });
-  assert.deepEqual([bad.isError, bad.text], [true, 'edit_system: edit 0 (add_interface): pic: a microcontroller\'s I²C bus is its board\'s (I2C1) (nothing written)']);
+  const no = await call('edit_circuit', { project: 'pi', path: BENCH, operations: [{ op: 'interface', id: 'X1', add: { kind: 'spi' } }] });
+  assert.deepEqual([no.isError, no.text], [true, 'edit_circuit: operation 0 (interface): pic: an interface named \'mikroBUS_A\' is there already (nothing written)']);
+  const bad = await call('edit_circuit', { project: 'pi', path: BENCH, operations: [{ op: 'interface', id: 'X1', add: { kind: 'i2c', name: 'I2C2' } }] });
+  assert.deepEqual([bad.isError, bad.text], [true, 'edit_circuit: operation 0 (interface): pic: a microcontroller\'s I²C bus is its board\'s (I2C1) (nothing written)']);
 });
