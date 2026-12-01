@@ -71,7 +71,7 @@ The examples run on it with their seven-segment display and switches on its Pmod
 (iCE40HX1K-TQ144, #6637): every example fits its 1280 LUTs, its switches on its header J1, its buttons and the display's
 anodes on J3, the display's segments on its Pmod; vga on the **Lattice iCEstick + VGA** (the colours on the Pmod, the syncs
 on J3). Its `.bin` goes into its SPI flash through its FT2232H, as the iCEBreaker's.
-**1BitSquared iCEBreaker + PmodVGA**, a Digilent PmodVGA in those Pmods. It takes **the tinyVision.ai UPduino v3** too (v3.0 and
+It takes **the tinyVision.ai UPduino v3** too (v3.0 and
 v3.1, the same iCE40UP5K-SG48 on a DIP-48 module for a breadboard, #6638): its RGB LED, its 12 MHz oscillator (on pin 20 once
 its OSC jumper is shorted) and its FT232H's UART; the examples' LEDs, switches and buttons on its headers, a breadboard. It has
 no room for the four-digit display beside them: gates-fpga and breadboard-fpga run on it, the examples with a display (or
