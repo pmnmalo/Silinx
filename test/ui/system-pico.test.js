@@ -100,7 +100,8 @@ uiTest('#5494 the Pico on a System\'s bench: placed from the Parts panel, its .p
   try {
     await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
     await page.waitFor((ed) => [...document.querySelectorAll(`${ed} .circ-selection .circ-lib-title`)].some((t) => t.textContent === 'Nó pico'), [ED], { what: 'Portuguese' });
-    // (its Parts panel's title not yet: the Raspberry Pi Pico's is not among web/js/i18n-circuit.js's TITLE)
+    // (its Parts panel's title too, #6673)
+    assert.equal(await page.eval((ed) => document.querySelector(`${ed} .circ-lib-part[data-part="pico"]`).title, ED), 'Raspberry Pi Pico: clique nela e depois no desenho (Esc: terminar)');
     assert.deepEqual(await page.eval((ed) => [...document.querySelectorAll(`${ed} .circ-selection .circ-node-in`)].map((i) => i.closest('.asm-field').querySelector('span').textContent), ED),
       ['Programa (firmware)', 'Linguagem de base', 'Firmware Python']);
   } finally {
