@@ -50,14 +50,23 @@ const synth = async (path, lang, text, top, effort) => {
   return { design, r, json: r.files[`${r.top}.json`] };
 };
 
-test('#1361 a 128-bit adder (Verilog) and a 96-bit subtractor and comparator (VHDL): carry-select segments of 32 bits, kept at both efforts; the netlists simulate as the designs; no warning', { timeout: 900000 }, async () => {
+// (#5698: the 96-bit subtractor's segments 14.8 % faster by the estimate, 8.37 -> 7.13 ns, for 24 % more slices, 169 -> 209:
+// not kept; once routed, on the Basys2-250 by nextpnr, 9.64 -> 8.71 ns, 9.6 % faster. By the estimate before #5698, which
+// priced a stage of the chain twice trce's, 13.86 -> 9.36, it was kept. The 128-bit adder's 11.44 -> 10.17 routed.)
+test('#1361 a 128-bit adder (Verilog) and a 96-bit subtractor and comparator (VHDL): carry-select segments of 32 bits, the adder\'s kept at both efforts, the subtractor\'s not (#5698); the netlists simulate as the designs; no warning', { timeout: 900000 }, async () => {
   for (const [path, lang, text, top] of [['add.v', 'verilog', ADD_V(128), 'add'], ['sub.vhd', 'vhdl', SUB_VHDL(96), 'sub']]) {
     for (const effort of ['normal', 'high']) {
       const what = `${top} ${effort}`;
       const { design, r, json } = await synth(path, lang, text, top, effort);
       assert.ok(r.depth.csel, what);
       assert.ok(r.depth.csel.chain >= CSEL_RULE.chain, `${what}: the chain found, ${r.depth.csel.chain}`);
-      assert.equal(r.depth.csel.kept, true, `${what}: ${JSON.stringify(r.depth.csel)}`);
+      assert.equal(r.depth.csel.kept, top === 'add', `${what}: ${JSON.stringify(r.depth.csel)}`);
+      if (top === 'sub') {
+        assert.deepEqual([+r.depth.csel.ns.toFixed(2), r.depth.csel.slices, +criticalDelay(json, r.top).toFixed(2)], [7.13, 209, 8.37], what);
+        assert.ok(longestCarryChain(json, r.top) >= CSEL_RULE.chain, `${what}: its one chain`);
+        assert.deepEqual(r.warnings, [], what);
+        continue;
+      }
       // its adder's chains at most a segment (the comparison's own chain, 2 bits a stage, as it was), its estimate the candidate's
       assert.ok(longestCarryChain(json, r.top) <= Math.max(CSEL_RULE.segment + 1, Math.ceil(r.depth.csel.chain / 2) + 1), `${what}: ${longestCarryChain(json, r.top)} of ${r.depth.csel.chain}`);
       assert.ok(Math.abs(criticalDelay(json, r.top) - r.depth.csel.ns) < 1e-6, what);

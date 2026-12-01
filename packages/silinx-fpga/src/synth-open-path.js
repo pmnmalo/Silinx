@@ -14,6 +14,15 @@ import { LEVEL_CELL, COMB_CELL } from './lut-resynth.js';   // (the cells that a
 // ends too); a design without them: from its inputs to its outputs. It chooses between two
 // mappings of the same design, so relative, not exact.
 const NET = 0.45;
+// The carry chain (#5698), by trce's arcs of the slice (fpga/timing.js, the SLICEL's): a LUT into its MUXCY's S, then the
+// slice's COUT: Topcyf 1.162 (F, through the G stage's MUXCY too) and Topcyg 1.00-1.13 (G), so s 0.40 after the LUT's
+// 0.70; a stage of the chain, CIN -> COUT, Tbyp 0.118 a slice of two stages: ci 0.06 a MUXCY; the chain left for logic
+// (its MUXCY's O into another slice: on XB, CIN -> XB Tcinxb 0.495): exit 0.44 more; a LUT into its XORCY, Topx 1.06-1.12
+// (F) and Togy 1.23-1.29 (G): li 0.50 after the LUT; the chain into the XORCY, Tcinx 0.46 (F) and Tciny 0.87 (G, through
+// the F stage): xorCi 0.46; the chain's carry in from logic (BX, Tbxcy 1.10, Tbxxor 1.0): bx 1.0. The model before #5698
+// (s 0.25, ci 0.12, li 0.15, no exit, bx 0.12 or 0.46) was 0.21 ns short at each entry and 0.4 at each exit: lock's
+// carry netlist (its comparisons on four chains) estimated 10.07 ns, routed 11.68, where its comparisons as logic routed faster.
+export const CARRY = { s: 0.40, ci: 0.06, exit: 0.44, li: 0.50, xorCi: 0.46, bx: 1.0 };
 const isFF = t => /^(FD|LD)/.test(t);
 const isLutCell = t => /^(LUT[1-6]|INV|BUF)$/.test(t);
 /** The estimated critical path (ns) of a Yosys JSON netlist (its top module). */
@@ -31,6 +40,8 @@ export function pathEnds(json, top) {
   const registered = c => c.type === 'MULT18X18SIO' && /1$/.test(String(c.parameters?.PREG ?? ''));
   const ins = c => Object.entries(c.connections || {}).filter(([p]) => c.port_directions?.[p] === 'input');
   let withIO = false;
+  // (a carry cell's CI from the chain, a MUXCY; from logic, the slice's BX: the chain's start)
+  const chained = c => { const b = c.connections?.CI?.[0]; return typeof b === 'number' && driver.get(b)?.type === 'MUXCY'; };
   const memo = new Map(), busy = new Set();
   // the arrival at a cell's input pin: its driver's output and the connection (none inside a slice)
   const arrIn = (c, p, bit) => {
@@ -39,7 +50,9 @@ export function pathEnds(json, top) {
     const inside = (c.type === 'MUXF5' && /^I[01]$/.test(p) && isLutCell(d.type)) || (/^MUXF[678]$/.test(c.type) && /^I[01]$/.test(p) && /^MUXF/.test(d.type))
       || (/^(MUXCY|XORCY)$/.test(c.type) && p === 'CI' && d.type === 'MUXCY') || (c.type === 'MUXCY' && p === 'S' && isLutCell(d.type))
       || (c.type === 'XORCY' && p === 'LI' && isLutCell(d.type)) || (isFF(c.type) && p === 'D' && (isLutCell(d.type) || /^(MUXF5|MUXF6|XORCY)$/.test(d.type)));
-    return arrOut(d, bit) + (inside ? 0 : NET);
+    // (a chain's MUXCY into anything but the chain: it leaves the chain, #5698)
+    const exit = d.type === 'MUXCY' && !(/^(MUXCY|XORCY)$/.test(c.type) && p === 'CI') ? CARRY.exit : 0;
+    return arrOut(d, bit) + exit + (inside ? 0 : NET);
   };
   const through = (c, delayOf) => {
     let t = -Infinity;
@@ -61,8 +74,8 @@ export function pathEnds(json, top) {
       if (isLutCell(t)) v = through(c, () => 0.70);
       else if (t === 'MUXF5') v = through(c, p => (p === 'S' ? 0.74 : 0.32));
       else if (/^MUXF[678]$/.test(t)) v = through(c, p => (p === 'S' ? 0.85 : 0.45));
-      else if (t === 'MUXCY') v = through(c, p => (p === 'CI' ? 0.12 : p === 'S' ? 0.25 : 0.95));
-      else if (t === 'XORCY') v = through(c, p => (p === 'CI' ? 0.46 : 0.15));
+      else if (t === 'MUXCY') v = through(c, p => (p === 'CI' ? (chained(c) ? CARRY.ci : CARRY.bx) : p === 'S' ? CARRY.s : 0.95));
+      else if (t === 'XORCY') v = through(c, p => (p === 'CI' ? (chained(c) ? CARRY.xorCi : CARRY.bx) : CARRY.li));
       else if (/^MULT18X18/.test(t)) v = registered(c) ? 1.0 : through(c, p => (/^[AB]$/.test(p) ? 4.9 : null));
       else if (/^RAM\d+X/.test(t)) v = through(c, p => (/^(A\d*|DPRA\d*)$/.test(p) ? 0.75 : null));
       else v = through(c, () => 0.7);

@@ -42,8 +42,9 @@ test('synthGoal: Fast, Area, Speed of the two ISE properties; every project befo
 // stopwatch's comparisons of one signal with several constants as logic, #3097: 226 and 224 before; the clock's 199 and 208
 // before its counters were sized by CLK_HZ and its inputs read through btnOn / swOn, #3710; the stopwatch's 226 and 226 with one
 // register of to_decimal's value, #5654. With Yosys 0.70, #5634: traffic 110 and 106, stopwatch 227 and 216, clock 203 and
-// 212, pong 300 and 276.)
-const USUAL_SPEED = { 'traffic-fpga': [115, 109], 'stopwatch-fpga': [225, 206], 'clock-fpga': [202, 220], 'pong-fpga': [298, 296] };
+// 212, pong 300 and 276. #5698, the estimate of the carry chains: stopwatch's Speed 206 LUTs before, its comparisons' chains kept,
+// routed 11.04 ns on the Basys2-250 against 8.26 now.)
+const USUAL_SPEED = { 'traffic-fpga': [115, 109], 'stopwatch-fpga': [225, 225], 'clock-fpga': [202, 220], 'pong-fpga': [298, 296] };
 for (const [name, [usualLuts, speedLuts]] of Object.entries(USUAL_SPEED)) {
   test(`Area's synthesis of ${name}: the usual mapping (FAST_SYNTH, one mapping) and Speed's, the smaller kept`, async () => {
     const ex = example(name);
@@ -193,7 +194,8 @@ test('#370 Fast\'s synthesis of a deep design too large for DEEP_RULE: the usual
 });
 
 // (Yosys 0.71, #5634: the usual mapping's critical LUTs made shallower (#652) are kept, 7.34 ns by the estimate, 120 LUTs against
-// 115; with 0.70 they were not, and Fast's netlist was the usual mapping's, 110 LUTs)
+// 115; with 0.70 they were not, and Fast's netlist was the usual mapping's, 110 LUTs. #5698's carry chains: the same netlist in 10
+// rounds, 16 LUTs changed, where 12 and 18 before)
 test('#3096 Fast\'s synthesis of a design not deep (traffic): the usual mapping alone, as FAST_SYNTH, its critical LUTs made shallower', async () => {
   const ex = example('traffic-fpga');
   const fe = flowFrontEnd(ex.sources.filter(s => s.role !== 'sim' && /^(vhdl|verilog)$/.test(s.lang)), ex.project.top);
@@ -201,7 +203,7 @@ test('#3096 Fast\'s synthesis of a design not deep (traffic): the usual mapping 
   const [usual, fast] = await Promise.all([synthesizeVerilog(fe.input(), { ...opts, ...FAST_SYNTH }), synthesizeFast(fe.input(), opts)]);
   assert.equal(fast.fast, undefined);
   assert.deepEqual([usual.util.luts, usual.depth.resynth], [115, undefined]);
-  assert.deepEqual({ ...fast.depth.resynth, ns: +fast.depth.resynth.ns.toFixed(2) }, { rounds: 12, changed: 18, ns: 7.34, luts: 120, slices: 70, kept: true });
+  assert.deepEqual({ ...fast.depth.resynth, ns: +fast.depth.resynth.ns.toFixed(2) }, { rounds: 10, changed: 16, ns: 7.34, luts: 120, slices: 70, kept: true });
   assert.equal(fast.util.luts, 120);
 });
 
