@@ -125,6 +125,15 @@ test('#6607 edit_circuit places a Nexys3 and an Atlys on a System\'s bench: each
   assert.match((await ok('circuit_parts', { type: 'fpga-atlys' })).text, /its silkscreen's JB/);
 });
 
+test('#6610 edit_circuit places the Spartan-3 boards on a System\'s bench: each an FPGA node of its board, the S3E Starter\'s with no pins too', async () => {
+  await ok('new_project', { name: 's3bench', mode: 'system' });
+  const r = await ok('edit_circuit', { project: 's3bench', path: BENCH, operations: [{ op: 'add', type: 'fpga-s3e-starter', at: [0, 0] }, { op: 'add', type: 'fpga-papilio-one', at: [140, 20] }] });
+  assert.deepEqual(r.text.split('\n').slice(0, 4), ['F1 (fpga-s3e-starter) added', 'fpga: a node of the System, its Xilinx Spartan-3E Starter Kit (F1, labelled fpga)',
+    'F2 (fpga-papilio-one) added', 'fpga2: a node of the System, its Gadget Factory Papilio One (F2, labelled fpga2)']);
+  assert.deepEqual(await nodesOf('s3bench'), [['fpga', 'fpga', 's3e-starter'], ['fpga2', 'fpga', 'papilio-one'], ['bench', 'circuit', null]]);
+  assert.match((await ok('circuit_parts', { type: 'fpga-papilio-one' })).text, /A0…A15/);
+});
+
 test('#6433 edit_circuit places a Terminal and an MQTT broker on a System\'s bench (their nodes added) and a cable from an Uno to the Terminal', async () => {
   await ok('new_project', { name: 'instr', mode: 'system' });
   const r = await ok('edit_circuit', { project: 'instr', path: BENCH, operations: [{ op: 'add', type: 'arduino-uno', at: [0, 0] }, { op: 'add', type: 'terminal', at: [40, 10] },

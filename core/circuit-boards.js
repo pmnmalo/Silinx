@@ -41,9 +41,17 @@ export const BOARD_ART = {
   // its one Pmod's 1 (its silkscreen's JB), the left of its bottom edge's outer row; its drawing the VHDCI module's too)
   nexys3: { w: 900, h: 930, pitch: 17, pin1: [208, 72] },
   atlys: { w: 1100, h: 780, pitch: 18, pin1: [322, 696] },
+  // (#6610, the Spartan-3 boards: the S3A Starter's pin 1 J18's 1, the top of its right edge's accessory header, its
+  // headers 0.1 inch a 10.5 pixels; the Papilio One's wing A's top hole, its rows 0.1 inch a 19.4; the S3E Starter, the
+  // S3 Starter and the Elbert V2 no pins (their headers not in their descriptions): their top left corner)
+  's3a-starter': { w: 820, h: 890, pitch: 10.5, pin1: [783, 743] },
+  'papilio-one': { w: 800, h: 782, pitch: 19.4, pin1: [757.8, 283] },
+  's3e-starter': { w: 860, h: 736, pitch: 10.5, pin1: [0, 0] },
+  's3-starter': { w: 900, h: 565, pitch: 10, pin1: [0, 0] },
+  'elbert-v2': { w: 900, h: 650, pitch: 22, pin1: [0, 0] },
 };
 // a board's body on the grid: its drawing's, from its pin 1
-const r2 = (v) => Math.round(v * 100) / 100;
+const r2 = (v) => Math.round(v * 100) / 100 || 0;   // (no -0: a board whose pin 1 is its corner, #6610)
 const artSize = (id) => { const a = BOARD_ART[id], [x, y] = a.pin1; return { x0: r2(-x / a.pitch), y0: r2(-y / a.pitch), x1: r2((a.w - x) / a.pitch), y1: r2((a.h - y) / a.pitch) }; };
 
 // ------------------------------------------------------------------ the Arduinos
@@ -161,6 +169,9 @@ export const ARTY_Z7_PMODS = { ja: { dx: 0, dy: 0, dir: 'h', top: true }, jb: { 
 export const NEXYS3_PMODS = { ja: { dx: 0, dy: 0, dir: 'h', top: true }, jb: { dx: 10, dy: 0, dir: 'h', top: true }, jc: { dx: 20, dy: 0, dir: 'h', top: true },
   jd: { dx: 30, dy: 0, dir: 'h', top: true } };
 export const ATLYS_PMODS = { ja: { dx: 0, dy: 0, dir: 'h' } };
+/** The S3A Starter's accessory headers (#6610): J18 and J20 upright on its right edge, the unfitted J19's pads left of
+ *  J20; each one row, its pins 1–4 its J18_IO<1..4>…, 5 GND, 6 VCCO (3.3 V), top to bottom. */
+export const S3A_HEADERS = { j18_io: { dx: 0, dy: 0, dir: 'v' }, j20_io: { dx: 0, dy: -8, dir: 'v' }, j19_io: { dx: -1, dy: -8, dir: 'v' } };
 /** Where pin i (0–5) of a Pmod's row (0 its outer one, 1 its inner one) is, on the grid from the part's pin 1. */
 export function pmodPlace(at, row, i) {
   const s = at.left || at.top ? 1 : -1;
@@ -179,6 +190,12 @@ const FPGA_BOARDS = [
   // (#6607: the Nexys3's along its top edge (its JD the XC6SLX16 die's), the Atlys's one along its bottom edge)
   { id: 'nexys3', title: 'Digilent Nexys3', pmods: ['ja', 'jb', 'jc', 'jd'], rows: 2, at: NEXYS3_PMODS },
   { id: 'atlys', title: 'Digilent Atlys', pmods: ['ja'], rows: 2, at: ATLYS_PMODS },
+  // (#6610: the S3A Starter's accessory headers, each a Pmod's row, named as its silkscreen (J18_1…); the S3E Starter's,
+  // the S3 Starter's and the Elbert V2's headers drawn, not in their descriptions: no pins)
+  { id: 's3a-starter', title: 'Xilinx Spartan-3A Starter Kit', pmods: ['j18_io', 'j20_io', 'j19_io'], rows: 1, at: S3A_HEADERS, names: { j18_io: 'J18_', j20_io: 'J20_', j19_io: 'J19_' } },
+  { id: 's3e-starter', title: 'Xilinx Spartan-3E Starter Kit', pmods: [] },
+  { id: 's3-starter', title: 'Digilent Spartan-3 Starter Board', pmods: [] },
+  { id: 'elbert-v2', title: 'Numato Elbert V2', pmods: [] },
 ];
 export const PMOD_W = 9;   // (a connector's six pins and its gap: the drawings' JA1, JB1… 0.9 inch apart)
 function fpgaBoard(f) {
@@ -188,7 +205,7 @@ function fpgaBoard(f) {
     // (a connector its description lacks: drawn, no pins)
     if (!res && !f.own?.[id]) continue;
     const locs = f.own?.[id] ?? res?.pins ?? [];
-    const J = id.toUpperCase(), at = f.at?.[id];
+    const J = f.names?.[id] ?? id.toUpperCase(), at = f.at?.[id];
     // (pin i of a row: along the top edge's row, or where the board's own place puts it)
     const xy = (row, i) => (!at ? [k * PMOD_W + i, row] : pmodPlace(at, row, i));
     for (let row = 0; row < f.rows; row++) {
@@ -201,8 +218,26 @@ function fpgaBoard(f) {
     pins, bridges: power(pins) };
 }
 
+// the Papilio One (#6610): its three wings' signal columns (A and B, Wing1's, on its right edge; C, Wing2's, on its left),
+// top to bottom GND, 2V5, 3V3, 5V, its pins 0..7, 5V, 3V3, 2V5, GND, its pins 8..15 (web/js/emulator-papilio-one.js);
+// its I/O at 3.3 V, its supplies the board's
+const WING_ROWS = ['GND', '2V5', '3V3', '5V', 0, 1, 2, 3, 4, 5, 6, 7, '5V', '3V3', '2V5', 'GND', 8, 9, 10, 11, 12, 13, 14, 15];
+const WING_VOLTS = { '2V5': 2.5, '3V3': 3.3, '5V': 5 };
+export const PAPILIO_WINGS = { wing_a: { dx: 0, name: 'A' }, wing_b: { dx: -3, name: 'B' }, wing_c: { dx: -37, name: 'C' } };
+function papilio() {
+  const b = BOARDS.find((x) => x.id === 'papilio-one'), pins = [];
+  for (const [id, w] of Object.entries(PAPILIO_WINGS)) {
+    const locs = b.resources.find((r) => r.name === id).pins;
+    WING_ROWS.forEach((r, dy) => pins.push(typeof r === 'number'
+      ? pin(pins.length + 1, `${w.name}${r}`, 'board', w.dx, dy, { loc: locs[r], volts: 3.3 })
+      : pin(pins.length + 1, r, r === 'GND' ? 'gnd' : 'vcc', w.dx, dy, { supply: true, ...(WING_VOLTS[r] ? { volts: WING_VOLTS[r] } : {}) })));
+  }
+  return { type: 'fpga-papilio-one', title: 'Gadget Factory Papilio One', kind: 'board', board: 'papilio-one', vio: 3.3, prefix: 'F', size: artSize('papilio-one'),
+    pins, bridges: power(pins) };
+}
+
 /** The boards as parts: the Arduinos, the ESP32, the Picos (#5898), the Explorer 16/32 (#5484), then the FPGA boards. */
-export const BOARD_PARTS = [uno(), nano(), esp32(), pico('pico'), pico('pico-w'), explorer(), ...FPGA_BOARDS.map(fpgaBoard)];
+export const BOARD_PARTS = [uno(), nano(), esp32(), pico('pico'), pico('pico-w'), explorer(), ...FPGA_BOARDS.map(fpgaBoard), papilio()];
 
 // ------------------------------------------------------------------ the System's instruments
 // The bench's instruments that are a System's nodes (#6431, #6433): a Terminal (a computer's serial terminal, its UART

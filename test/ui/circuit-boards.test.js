@@ -35,7 +35,10 @@ uiTest('#5215 Circuit editor: a Nano placed from the Parts panel\'s Boards power
     ['explorer-1632', 'Explorer 16/32: click it, then the drawing (Esc: done)'], ['fpga-basys2', 'Digilent Basys2: click it, then the drawing (Esc: done)'], ['fpga-nexys2', 'Digilent Nexys2: click it, then the drawing (Esc: done)'],
     ['fpga-zybo-z7', 'Digilent Zybo Z7: click it, then the drawing (Esc: done)'], ['fpga-basys3', 'Digilent Basys 3: click it, then the drawing (Esc: done)'],
     ['fpga-nexys-a7', 'Digilent Nexys A7: click it, then the drawing (Esc: done)'], ['fpga-arty-z7', 'Digilent Arty Z7: click it, then the drawing (Esc: done)'],
-    ['fpga-nexys3', 'Digilent Nexys3: click it, then the drawing (Esc: done)'], ['fpga-atlys', 'Digilent Atlys: click it, then the drawing (Esc: done)']]);   // (the Zybo Z7, #6433, #6453; the Digilent 7-series, #6602; the Nexys3 and the Atlys, #6607)
+    ['fpga-nexys3', 'Digilent Nexys3: click it, then the drawing (Esc: done)'], ['fpga-atlys', 'Digilent Atlys: click it, then the drawing (Esc: done)'],
+    ['fpga-s3a-starter', 'Xilinx Spartan-3A Starter Kit: click it, then the drawing (Esc: done)'], ['fpga-s3e-starter', 'Xilinx Spartan-3E Starter Kit: click it, then the drawing (Esc: done)'],
+    ['fpga-s3-starter', 'Digilent Spartan-3 Starter Board: click it, then the drawing (Esc: done)'], ['fpga-elbert-v2', 'Numato Elbert V2: click it, then the drawing (Esc: done)'],
+    ['fpga-papilio-one', 'Gadget Factory Papilio One: click it, then the drawing (Esc: done)']]);   // (the Zybo Z7, #6433, #6453; the Digilent 7-series, #6602; the Nexys3 and the Atlys, #6607; the Spartan-3 boards, #6610)
   // the Nano: pin 1 (D1) in g1, its top row in c (0.6 inch, across the channel)
   await page.eval((ed) => document.querySelector(`${ed} .circ-lib-part[data-part="arduino-nano"]`).scrollIntoView({ block: 'center' }), ED);
   await page.click(`${ED} .circ-lib-part[data-part="arduino-nano"]`);

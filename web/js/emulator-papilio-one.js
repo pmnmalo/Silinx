@@ -1,11 +1,13 @@
 // Silinx - Board Emulator: the Papilio One drawn as the real board (#3745). Our own drawing, after the board's photo
 // in its datasheet: each part where it is, in proportion (the board 800 x 782), with its silkscreen names. The board has
 // no LEDs, switches or buttons of its own: its wings' pins carry the design's ports, named beside them.
-import { boardFrame, svgText as text, ic, POWER_V_CSS } from './emulator-pcb.js';
+import { boardFrame, svgText as text, ic, POWER_V_CSS, putPlaces } from './emulator-pcb.js';
+import { BOARD_ART, PAPILIO_WINGS } from '/core/circuit-boards.js';
 
-const W = 800, H = 782;
+// (its size and its wings' pins where the circuit's Papilio One has them, #6610: core/circuit-boards.js)
+const A = BOARD_ART['papilio-one'], { w: W, h: H } = A;
 // the wing headers' rows, top to bottom: GND, 2V5, 3V3, 5V, then pins 0..7, 5V, 3V3, 2V5, GND, then pins 8..15
-const ROW_Y = (r) => 283 + r * 19.4, ROW = (n) => ROW_Y(n + (n < 8 ? 4 : 8));
+const ROW_Y = (r) => A.pin1[1] + r * A.pitch, ROW = (n) => ROW_Y(n + (n < 8 ? 4 : 8));
 const POWER_ROWS = [0, 1, 2, 3, 12, 13, 14, 15];
 // a wing header: two columns of 24 holes, the signals on its outer one (x), its 16 pins numbered beside it
 const wing = (x, inner) => Array.from({ length: 48 }, (_, i) => {
@@ -16,14 +18,23 @@ const holes = [[8, 390], [8, 560], [792, 300], [792, 510]].map(([x, y]) => `<cir
 
 // where the parts are (their centres)
 const POWER = [196, 74];
-const WING_X = { c: 40, b: 700, a: 752 };                 // the signal columns: C (Wing2, left edge), B and A (Wing1, right edge)
+// the signal columns: C (Wing2, left edge), B and A (Wing1, right edge), where the circuit's Papilio One has its wings'
+// pins (#6610: core/circuit-boards.js PAPILIO_WINGS, on the grid from A's top hole)
+const WING_X = { c: A.pin1[0] + PAPILIO_WINGS.wing_c.dx * A.pitch, b: A.pin1[0] + PAPILIO_WINGS.wing_b.dx * A.pitch, a: A.pin1[0] + PAPILIO_WINGS.wing_a.dx * A.pitch };
 
 /** Gadget Factory Papilio One: red PCB. The top edge: the DC jack (top-left corner), the PWR LED, the mini USB; the
  *  FT2232 (USB, JTAG, UART) and its crystal, the RX / TX LEDs, the JTAG header, the power select and VCCO jumpers, the
  *  32 MHz oscillator; the FPGA in the middle, the SPI flash under it; Wing2 (C) down the left edge, Wing1 (B and A) down
  *  the right edge. The board has no power switch: the emulator's is by the jack, its LED the PWR LED. */
 export function papilioOneLayout({ board, title, h, portLabel, bitFor, clockNote, mkPower }) {
-  const art = `
+  const { put, wrap } = boardFrame({ h, W, H, art: papilioOneArt(board), board, title, clockNote });
+  putPlaces(papilioOnePlaces(board), { h, put, silk: 'emu-silk pap-silk', portCls: 'pap-port', mkPower, portLabel, bitFor });
+  return wrap;
+}
+
+/** Its drawing (the circuit editor's Papilio One too, #6610: web/js/circuit-draw-board.js). */
+export function papilioOneArt(board) {
+  return `
     <defs><linearGradient id="papcb" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d42a1e"/><stop offset="1" stop-color="#b51f15"/></linearGradient></defs>
     <rect x="2" y="2" width="${W - 4}" height="${H - 4}" rx="4" fill="url(#papcb) #d42a1e" stroke="#6a0f0a" stroke-width="3"/>
     ${holes}
@@ -46,23 +57,24 @@ export function papilioOneLayout({ board, title, h, portLabel, bitFor, clockNote
     ${text(52, 268, 'C', { size: 14 })}${text(WING_X.b - 12, 268, 'B', { size: 14 })}${text(WING_X.a - 12, 268, 'A', { size: 14 })}
     ${text(52, 762, 'WING2', { size: 11 })}${text(WING_X.b + 12, 762, 'WING1', { size: 11 })}
     ${POWER_ROWS.map((r, i) => text(98, ROW_Y(r) + 4, ['GND', '2V5', '3V3', '5V', '5V', '3V3', '2V5', 'GND'][i], { size: 8, anchor: 'start', weight: 'normal' })).join('')}`;
-  const { put, wrap } = boardFrame({ h, W, H, art, board, title, clockNote });
-  const part = (w, name) => { w.dataset.part = name; return w; };
-  const silkText = (t, x, y) => put(h('span', { class: 'emu-silk pap-silk' }, t), x, y);
-  const port = (res, k, x, y) => put(h('span', { class: `emu-port pap-port${bitFor(res, k) ? '' : ' nc'}` }, portLabel(res, k)), x, y);
+}
+
+/** Its parts' places, in the order the layout puts them (emulator-basys2.js basys2Places's form): the power switch, the wings' pins
+ *  numbered, the design's ports beside them. */
+export function papilioOnePlaces(board) {
+  const out = [], at = (kind, x, y, more = {}) => out.push({ kind, x, y, ...more });
   // the emulator's power switch (the board has none), upright by the jack, its LED the PWR LED
-  const power = part(put(mkPower(), POWER[0], POWER[1] - 18), 'power');
-  power.firstChild.classList.add('emu-power-v', 'pap-power');
+  at('power', POWER[0], POWER[1] - 18, { cls: ['emu-power-v', 'pap-power'] });
   // the wings' pins 0..15, each numbered, the design's port on it beside it, inside the board (A's left of B's)
   for (let i = 0; i < 16; i++) {
     const k = 15 - i, y = ROW(k) - 7;
-    silkText(`${k}`, 90, y);
-    port('wing_c', k, 128, y);
-    silkText(`${k}`, 648, y);
-    port('wing_b', k, 610, y);
-    port('wing_a', k, 548, y);
+    at('silk', 90, y, { text: `${k}` });
+    at('port', 128, y, { res: 'wing_c', k });
+    at('silk', 648, y, { text: `${k}` });
+    at('port', 610, y, { res: 'wing_b', k });
+    at('port', 548, y, { res: 'wing_a', k });
   }
-  return wrap;
+  return out;
 }
 // the upright power switch, its LED the PWR LED right of it; the wings' ports small
 papilioOneLayout.css = `${POWER_V_CSS}
