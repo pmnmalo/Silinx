@@ -37,6 +37,10 @@ export const BOARD_ART = {
   basys3: { w: 900, h: 600, pitch: 18, pin1: [64, 94] },
   'nexys-a7': { w: 900, h: 820, pitch: 18, pin1: [838, 371] },
   'arty-z7': { w: 900, h: 675, pitch: 18, pin1: [522, 92] },
+  // (#6607: the Nexys3's pin 1 JA's 1, the left of its top edge's outer row, its Pmods 0.1 inch a 17 pixels; the Atlys's
+  // its one Pmod's 1 (its silkscreen's JB), the left of its bottom edge's outer row; its drawing the VHDCI module's too)
+  nexys3: { w: 900, h: 930, pitch: 17, pin1: [208, 72] },
+  atlys: { w: 1100, h: 780, pitch: 18, pin1: [322, 696] },
 };
 // a board's body on the grid: its drawing's, from its pin 1
 const r2 = (v) => Math.round(v * 100) / 100;
@@ -154,6 +158,9 @@ export const BASYS3_PMODS = { ja: { dx: 0, dy: 0, dir: 'v', left: true }, jxadc:
 export const NEXYS_A7_PMODS = { jxadc: { dx: 0, dy: -10, dir: 'v' }, ja: { dx: 0, dy: 0, dir: 'v' }, jb: { dx: 0, dy: 10, dir: 'v' },
   jd: { dx: -43, dy: 0, dir: 'v', left: true }, jc: { dx: -43, dy: 10, dir: 'v', left: true } };
 export const ARTY_Z7_PMODS = { ja: { dx: 0, dy: 0, dir: 'h', top: true }, jb: { dx: 10, dy: 0, dir: 'h', top: true } };
+export const NEXYS3_PMODS = { ja: { dx: 0, dy: 0, dir: 'h', top: true }, jb: { dx: 10, dy: 0, dir: 'h', top: true }, jc: { dx: 20, dy: 0, dir: 'h', top: true },
+  jd: { dx: 30, dy: 0, dir: 'h', top: true } };
+export const ATLYS_PMODS = { ja: { dx: 0, dy: 0, dir: 'h' } };
 /** Where pin i (0–5) of a Pmod's row (0 its outer one, 1 its inner one) is, on the grid from the part's pin 1. */
 export function pmodPlace(at, row, i) {
   const s = at.left || at.top ? 1 : -1;
@@ -169,6 +176,9 @@ const FPGA_BOARDS = [
   { id: 'basys3', title: 'Digilent Basys 3', pmods: ['ja', 'jb', 'jc', 'jxadc'], rows: 2, at: BASYS3_PMODS },
   { id: 'nexys-a7', title: 'Digilent Nexys A7', pmods: ['ja', 'jb', 'jc', 'jd', 'jxadc'], rows: 2, at: NEXYS_A7_PMODS },
   { id: 'arty-z7', title: 'Digilent Arty Z7', pmods: ['ja', 'jb'], rows: 2, at: ARTY_Z7_PMODS },
+  // (#6607: the Nexys3's along its top edge (its JD the XC6SLX16 die's), the Atlys's one along its bottom edge)
+  { id: 'nexys3', title: 'Digilent Nexys3', pmods: ['ja', 'jb', 'jc', 'jd'], rows: 2, at: NEXYS3_PMODS },
+  { id: 'atlys', title: 'Digilent Atlys', pmods: ['ja'], rows: 2, at: ATLYS_PMODS },
 ];
 export const PMOD_W = 9;   // (a connector's six pins and its gap: the drawings' JA1, JB1… 0.9 inch apart)
 function fpgaBoard(f) {

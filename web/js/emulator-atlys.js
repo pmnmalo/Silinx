@@ -1,10 +1,16 @@
 // Silinx - Board Emulator: the Digilent Atlys drawn as the real board (#2481). Our own drawing, after the board's
 // photos and its reference manual: each part where it is, as it is turned, in proportion (the board 860 x 780), with its
 // silkscreen names; its 7-segment display on a module plugged into the VHDCI connector, as the examples use it (#732).
-import { holes4, boardFrame, svgText as text, ic, POWER_V_CSS } from './emulator-pcb.js';
+import { holes4, boardFrame, svgText as text, ic, POWER_V_CSS, putPlaces, pmodPads } from './emulator-pcb.js';
+import { BOARD_ART, ATLYS_PMODS } from '/core/circuit-boards.js';
 
-const W = 1100, H = 780, BW = 860;                       // the drawing: the board (BW wide), the module on its VHDCI
+// the drawing: the board (BW wide), the module on its VHDCI; its size and its Pmod's pins where the circuit's Atlys has
+// them (#6607: core/circuit-boards.js)
+const A = BOARD_ART.atlys, { w: W, h: H } = A, BW = 860;
 const pinsOf = (board, res) => board.resources.find((r) => r.name === res)?.pins ?? [];
+// a Pmod's pads along the bottom edge, where the circuit's part has its pins (pmodPads: pins 1–6 left to right in the
+// outer row)
+const pmodBottom = (id) => pmodPads(A, ATLYS_PMODS[id]);
 const microUsb = (y) => `<rect x="0" y="${y}" width="34" height="26" rx="3" fill="#c3c7cd" stroke="#6b7079"/><rect x="0" y="${y + 8}" width="24" height="10" rx="2" fill="#55595f"/>`;
 // an HDMI connector on the top edge, its opening up; on the left edge, its opening left
 const hdmiTop = (x, name) => `<rect x="${x}" y="0" width="86" height="48" rx="3" fill="#c3c7cd" stroke="#6b7079"/><path d="M${x + 12},6 h62 l-6,14 h-50 z" fill="#3a3d42"/>` + text(x + 43, 62, name, { size: 8 });
@@ -25,8 +31,16 @@ const RESET = [836, 474];
  *  7-segment module plugged into it; the FPGA in the middle; RESET over the cross of five buttons (right); the Pmod JB
  *  on the bottom edge (left), LD7..LD0 over the slide switches SW7..SW0 along it (right). */
 export function atlysLayout({ board, title, h, mkDigit, mkLed, mkSwitch, mkButton, portLabel, bitFor, clockNote, mkPower }) {
+  const { put, wrap } = boardFrame({ h, W, H, art: atlysArt(board), board, title, clockNote });
+  putPlaces(atlysPlaces(board), { h, put, silk: 'emu-silk at-silk', mkDigit, mkLed, mkSwitch, mkButton, mkPower, portLabel, bitFor });
+  return wrap;
+}
+
+/** Its drawing (the circuit editor's Atlys too, #6607: web/js/circuit-draw-board.js), its Pmods' pins where the
+ *  circuit's part has them. */
+export function atlysArt(board) {
   const segs = ['CA', 'CB', 'CC', 'CD', 'CE', 'CF', 'CG', 'DP'].map((s, i) => `${s}(${(i < 7 ? pinsOf(board, 'seg')[i] : pinsOf(board, 'dp')[0]) ?? ''})`);
-  const art = `
+  return `
     <defs><linearGradient id="atpcb" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2a4d40"/><stop offset="1" stop-color="#203e33"/></linearGradient></defs>
     <rect x="4" y="4" width="${BW - 8}" height="${H - 8}" rx="10" fill="url(#atpcb) #2a4d40" stroke="#0f2219" stroke-width="3"/>
     ${holes4(BW, H)}
@@ -40,7 +54,7 @@ export function atlysLayout({ board, title, h, mkDigit, mkLed, mkSwitch, mkButto
     <rect x="0" y="348" width="96" height="82" rx="3" fill="#c3c7cd" stroke="#6b7079"/><rect x="0" y="372" width="62" height="34" rx="2" fill="#55595f"/>${text(104, 394, 'HOST', { size: 8, anchor: 'start' })}
     ${microUsb(472)}${text(42, 490, 'UART', { size: 8, anchor: 'start' })}
     <rect x="0" y="556" width="62" height="118" rx="3" fill="#c3c7cd" stroke="#6b7079"/><path d="M6,568 v94 l14,-8 v-78 z" fill="#3a3d42"/>${text(70, 620, 'HDMI IN', { size: 8, anchor: 'start' })}
-    <rect x="306" y="700" width="128" height="80" rx="2" fill="#141414"/>${Array.from({ length: 12 }, (_, i) => `<rect x="${318 + (i % 6) * 18}" y="${680 + Math.floor(i / 6) * 12}" width="8" height="8" fill="#c9a94a"/>`).join('')}${text(296, 696, 'JB', { size: 11, anchor: 'end' })}
+    <rect x="306" y="700" width="128" height="80" rx="2" fill="#141414"/>${pmodBottom('ja')}${text(296, 696, 'JB', { size: 11, anchor: 'end' })}
     <rect x="254" y="726" width="22" height="34" rx="2" fill="#2a6fd1"/>
     <rect x="${BW - 72}" y="170" width="72" height="270" rx="4" fill="#c3c7cd" stroke="#6b7079"/><rect x="${BW - 58}" y="182" width="58" height="246" rx="3" fill="#1a1a1a"/>
     ${Array.from({ length: 30 }, (_, i) => `<rect x="${i % 2 ? BW - 30 : BW - 44}" y="${188 + i * 8}" width="10" height="3" fill="#c9a94a"/>`).join('')}${text(BW - 82, 306, 'VHDCI', { size: 9, anchor: 'end' })}
@@ -56,41 +70,42 @@ export function atlysLayout({ board, title, h, mkDigit, mkLed, mkSwitch, mkButto
     ${text(BW + 30, 176, 'VHDCI MODULE', { size: 8, anchor: 'start' })}${text(BW + 30, 188, '7-SEGMENT (EXP-IO)', { size: 7, anchor: 'start', weight: 'normal', fill: '#c9d3ea' })}
     <rect x="${DIG_X(0) - 30}" y="${DIG_Y - 36}" width="${DIG_X(3) - DIG_X(0) + 60}" height="72" rx="3" fill="#0b0b0b" stroke="#2a2a2a"/>
     ${segs.map((s, i) => text(BW + 30 + (i % 4) * 50, 392 + Math.floor(i / 4) * 12, s, { size: 7, anchor: 'start', weight: 'normal', fill: '#c9d3ea' })).join('')}`;
-  const { put, wrap } = boardFrame({ h, W, H, art, board, title, clockNote });
-  const part = (w, name) => { w.dataset.part = name; return w; };
-  const silkText = (t, x, y) => put(h('span', { class: 'emu-silk at-silk' }, t), x, y);
-  const port = (res, k, x, y) => put(h('span', { class: `emu-port${bitFor(res, k) ? '' : ' nc'}` }, portLabel(res, k)), x, y);
+}
+
+/** Its parts' places, in the order the layout puts them (emulator-basys2.js basys2Places's form): the power switch, LD7..LD0
+ *  over SW7..SW0, the 4-digit display on the VHDCI module, RESET, the buttons, each named with its FPGA pin. */
+export function atlysPlaces(board) {
+  const out = [], at = (kind, x, y, more = {}) => out.push({ kind, x, y, ...more });
   // the power switch, upright on the top edge beside the 5 V jack (ON up), its LED beside it
-  const power = part(put(mkPower(), POWER[0], POWER[1] - 18), 'power');
-  power.firstChild.classList.add('emu-power-v', 'at-power');
+  at('power', POWER[0], POWER[1] - 18, { cls: ['emu-power-v', 'at-power'] });
   // LD7..LD0 over SW7..SW0 (the right part of the bottom edge), their FPGA pins in brackets
   for (let i = 0; i < 8; i++) {
     const k = 7 - i, x = SW_X(i);
-    silkText(`LD${k}`, x, LED_Y - 30);
-    part(put(mkLed(k, 'emu-led b2-led at-led'), x, LED_Y - 16), `led${k}`);
-    silkText(`(${pinsOf(board, 'led')[k] ?? ''})`, x, LED_Y - 4);
-    port('led', k, x, LED_Y + 7);
-    part(put(mkSwitch(k, 'emu-sw at-sw'), x, SW_Y - 26), `sw${k}`);
-    silkText(`SW${k}`, x, SW_Y + 27);
-    port('sw', k, x, SW_Y + 38);
+    at('silk', x, LED_Y - 30, { text: `LD${k}` });
+    at('led', x, LED_Y - 16, { k, cls: 'emu-led b2-led at-led', w: 10, h: 14 });
+    at('silk', x, LED_Y - 4, { text: `(${pinsOf(board, 'led')[k] ?? ''})` });
+    at('port', x, LED_Y + 7, { res: 'led', k });
+    at('sw', x, SW_Y - 26, { k, cls: 'emu-sw at-sw', w: 26, h: 50 });
+    at('silk', x, SW_Y + 27, { text: `SW${k}` });
+    at('port', x, SW_Y + 38, { res: 'sw', k });
   }
   // the 4-digit display on the VHDCI module (AN3..AN0)
   for (let i = 0; i < 4; i++) {
     const k = 3 - i, x = DIG_X(i);
-    part(put(mkDigit(k), x, DIG_Y - 27), `an${k}`);
-    put(h('span', { class: 'emu-silk at-silk' }, `AN${k}`), x, DIG_Y + 40);
-    port('an', k, x, DIG_Y + 52);
+    at('digit', x, DIG_Y - 27, { k });
+    at('silk', x, DIG_Y + 40, { text: `AN${k}` });
+    at('port', x, DIG_Y + 52, { res: 'an', k });
   }
   // RESET (red) over the buttons in a cross, each named with its pin
-  part(put(mkButton(0, 'emu-btn at-reset', 'btn_reset'), ...RESET.map((v, i) => v - [0, 11][i])), 'btn_reset');
-  silkText('RESET', RESET[0], RESET[1] - 28);
+  at('btn', RESET[0], RESET[1] - 11, { k: 0, res: 'btn_reset', cls: 'emu-btn at-reset', w: 22, h: 22, look: 'red' });
+  at('silk', RESET[0], RESET[1] - 28, { text: 'RESET' });
   for (let i = 0; i < 5; i++) {
     const k = 4 - i, [lbl, x, y] = BTN_AT[k];
-    part(put(mkButton(k, 'emu-btn nx2-btn'), x, y - 17), `btn${k}`);
-    silkText(lbl, x, y + 20);
-    port('btn', k, x, y + 31);
+    at('btn', x, y - 17, { k, cls: 'emu-btn nx2-btn', w: 34, h: 34, look: 'grey' });
+    at('silk', x, y + 20, { text: lbl });
+    at('port', x, y + 31, { res: 'btn', k });
   }
-  return wrap;
+  return out;
 }
 // its parts' look: the upright power switch (its LED beside it), the small slide switches, the red RESET button; the
 // buttons are the Nexys2's (emulator-nexys2.js)

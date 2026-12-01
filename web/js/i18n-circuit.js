@@ -167,6 +167,9 @@ export const CIRCUIT_PT = {
     'Os pinos dos seus conectores Pmod (JA1…, JB1…, JC1…, JD1…, cada um com o pino do encapsulamento da FPGA): os seus 3V3 e GND alimentam a placa de ensaio; os outros pinos são do seu projeto, num Sistema (sozinha, não conduzem nada).',
   "Its Pmod connectors' pins (JA1…, JB1…, each its FPGA's package pin): its 3V3 and GND power the breadboard; its other pins are its design's, in a System (alone, they drive nothing).":
     'Os pinos dos seus conectores Pmod (JA1…, JB1…, cada um com o pino do encapsulamento da FPGA): os seus 3V3 e GND alimentam a placa de ensaio; os outros pinos são do seu projeto, num Sistema (sozinha, não conduzem nada).',
+  // (the Nexys3's (the Nexys A7's text) and the Atlys's, #6607)
+  "Its Pmod connector's pins (JA1…, its silkscreen's JB, each its FPGA's package pin): its 3V3 and GND power the breadboard; its other pins are its design's, in a System (alone, they drive nothing).":
+    'Os pinos do seu conector Pmod (JA1…, o JB da serigrafia, cada um com o pino do encapsulamento da FPGA): os seus 3V3 e GND alimentam a placa de ensaio; os outros pinos são do seu projeto, num Sistema (sozinha, não conduzem nada).',
   // (the Zybo Z7's, #6433)
   "Its Pmod connectors' pins (JE1…, JD1…, JC1…, the XADC's JA1…, each its FPGA's package pin): its 3V3 and GND power the breadboard; its other pins are its design's, in a System (alone, they drive nothing).":
     'Os pinos dos seus conectores Pmod (JE1…, JD1…, JC1…, o JA1… do XADC, cada um com o pino do encapsulamento da FPGA): os seus 3V3 e GND alimentam a placa de ensaio; os outros pinos são do seu projeto, num Sistema (sozinha, não conduzem nada).',
@@ -268,7 +271,7 @@ export const CIRCUIT_PT = {
   'PS register map': 'Mapa de registos do PS', 'Firmware': 'Firmware', 'Python firmware': 'Firmware Python', '(default)': '(predefinido)', 'Base language': 'Linguagem de base',
 };
 // the parts' titles (core/circuit-parts.js, core/circuit-ics.js)
-const TITLE = { 'Multi-function Shield': 'Shield multifunções', 'Arduino Uno': 'Arduino Uno', 'Arduino Nano': 'Arduino Nano', 'ESP32 DevKitC': 'ESP32 DevKitC', 'Digilent Basys2': 'Digilent Basys2', 'Digilent Nexys2': 'Digilent Nexys2', 'Digilent Zybo Z7': 'Digilent Zybo Z7', 'Digilent Basys 3': 'Digilent Basys 3', 'Digilent Nexys A7': 'Digilent Nexys A7', 'Digilent Arty Z7': 'Digilent Arty Z7', Terminal: 'Terminal', 'MQTT broker': 'Broker MQTT',
+const TITLE = { 'Multi-function Shield': 'Shield multifunções', 'Arduino Uno': 'Arduino Uno', 'Arduino Nano': 'Arduino Nano', 'ESP32 DevKitC': 'ESP32 DevKitC', 'Digilent Basys2': 'Digilent Basys2', 'Digilent Nexys2': 'Digilent Nexys2', 'Digilent Zybo Z7': 'Digilent Zybo Z7', 'Digilent Basys 3': 'Digilent Basys 3', 'Digilent Nexys A7': 'Digilent Nexys A7', 'Digilent Arty Z7': 'Digilent Arty Z7', 'Digilent Nexys3': 'Digilent Nexys3', 'Digilent Atlys': 'Digilent Atlys', Terminal: 'Terminal', 'MQTT broker': 'Broker MQTT',
   'Half breadboard': 'Meia placa de ensaio', 'Full breadboard (its rails split in the middle)': 'Placa de ensaio inteira (as linhas de alimentação cortadas ao meio)',
   'Power supply (+5 V, GND)': 'Fonte de alimentação (+5 V, GND)', 'Logic switch': 'Interruptor lógico',
   'Push button (momentary, normally open)': 'Botão de pressão (momentâneo, normalmente aberto)', 'Slide switch (SPDT)': 'Comutador deslizante (SPDT)',

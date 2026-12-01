@@ -147,8 +147,8 @@ test('a migration refuses a board that has no bench part', () => {
   assert.deepEqual(benchFromSystem(sys, {}, opts), { error: 'f: its board arty-s7 has no part to place on the bench' });
   const none = readSystem(JSON.stringify({ format: 'silinx-system', version: 2, name: 's', nodes: [{ id: 'f', kind: 'fpga', board: null, interfaces: [] }], links: [] })).system;
   assert.deepEqual(benchFromSystem(none, {}, opts), { error: 'f: its board (none) has no part to place on the bench' });
-  // (#6602: the Basys 3, the Nexys A7 and the Arty Z7 have theirs)
-  for (const board of ['basys3', 'nexys-a7', 'arty-z7']) {
+  // (#6602: the Basys 3, the Nexys A7 and the Arty Z7 have theirs; #6607: the Nexys3 and the Atlys)
+  for (const board of ['basys3', 'nexys-a7', 'arty-z7', 'nexys3', 'atlys']) {
     const x7 = readSystem(JSON.stringify({ format: 'silinx-system', version: 2, name: 's', nodes: [{ id: 'f', kind: 'fpga', board, module: 'top', interfaces: [] }], links: [] })).system;
     assert.deepEqual(benchFromSystem(x7, {}, opts).model?.parts.map((p) => [p.type, p.label]), [[`fpga-${board}`, 'f']], board);
   }

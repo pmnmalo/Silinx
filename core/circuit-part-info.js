@@ -79,6 +79,9 @@ const ABOUT = {
   'fpga-basys3': "Its Pmod connectors' pins (JA1…, JB1…, JC1…, the XADC's JXADC1…, each its FPGA's package pin): its 3V3 and GND power the breadboard; its other pins are its design's, in a System (alone, they drive nothing).",
   'fpga-nexys-a7': "Its Pmod connectors' pins (JA1…, JB1…, JC1…, JD1…, each its FPGA's package pin): its 3V3 and GND power the breadboard; its other pins are its design's, in a System (alone, they drive nothing).",
   'fpga-arty-z7': "Its Pmod connectors' pins (JA1…, JB1…, each its FPGA's package pin): its 3V3 and GND power the breadboard; its other pins are its design's, in a System (alone, they drive nothing).",
+  // (#6607: the Nexys3's Pmods along its top edge; the Atlys's one along its bottom edge, JB on its silkscreen)
+  'fpga-nexys3': "Its Pmod connectors' pins (JA1…, JB1…, JC1…, JD1…, each its FPGA's package pin): its 3V3 and GND power the breadboard; its other pins are its design's, in a System (alone, they drive nothing).",
+  'fpga-atlys': "Its Pmod connector's pins (JA1…, its silkscreen's JB, each its FPGA's package pin): its 3V3 and GND power the breadboard; its other pins are its design's, in a System (alone, they drive nothing).",
   // (a System's instruments, #6433: core/circuit-boards.js INSTRUMENTS)
   terminal: "A computer's serial terminal, a node of the System: a cable joins its UART to a board's (its baud rate and frame the cable's); what the board sends shows in its window, what you type is sent. Its TX and RX the end of its USB-serial cable.",
   'mqtt-broker': 'An MQTT broker, a node of the System: the boards whose MQTT interface names it publish and subscribe through it, a network (no cable). No pins.',
