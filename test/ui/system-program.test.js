@@ -5,7 +5,8 @@
 // Node; two Unos connected: Program All asks which board the Uno is (Choose the Board), the FPGA programmed by djtgcfg on
 // its board by its serial number, then the Uno on the board picked; Program Node of the Uno, Skip: not programmed, said;
 // in Portuguese; the browser edition: the FPGA node the local server's, the Uno over Web Serial (#5448, a simulated Optiboot);
-// an Uno the local server does not see: Web Serial… in Choose the Board, a board that answers nothing. Both interfaces.
+// an Uno the local server does not see: Web Serial… in Choose the Board, a board that answers nothing. Each board's
+// programmer's lines (arduino-cli's too), then the summary, a line a board (#6651). Both interfaces.
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -72,7 +73,10 @@ uiTest('#5489 Program All and Program Node: the FPGA, then the Uno on the board 
   await press(page, 'Program');
   await page.waitConsole(/^Process "Program All" completed successfully$/m, { timeout: 60000 });
   let all = await lines(page);
-  const order = ['System node fpga: programming build/nodes/fpga/build/uart.bit.', 'System node fpga: programmed.', 'System node uno: programming uno/hello.hex.', 'System node uno: programmed.',
+  // (each board in turn, what its programmer said, arduino-cli's too, then the summary, #6651)
+  const order = ['System node fpga: programming build/nodes/fpga/build/uart.bit.', 'System node fpga: programmed.', 'System node uno: programming uno/hello.hex.', 'avrdude: 2 bytes of flash verified', 'System node uno: programmed.',
+    'Program summary (each board in turn):', '  fpga: programmed, build/nodes/fpga/build/uart.bit by djtgcfg on USB 1443:0007, serial D1 (Digilent USB Device)',
+    '  uno: programmed, uno/hello.hex by arduino-cli upload on USB 2341:0043, serial B2 (port /dev/cu.usbmodem102)',
     'Program: 2 node(s) programmed (fpga, uno), 0 failed, 0 not programmed.'];
   assert.deepEqual(all.filter((l) => order.includes(l)), order, all.join('\n'));
   assert.deepEqual(all.filter((l) => /^(WARNING|ERROR)/.test(l)), [
@@ -106,6 +110,9 @@ uiTest('#5489 Program All and Program Node: the FPGA, then the Uno on the board 
   assert.deepEqual(all.filter((l) => /^(ERROR: System node|System node uno: |Program: )/.test(l)).slice(-6), [web[0], web[1].replace('HEX', n),
     `System node uno: ${Math.ceil(n / 128)} page(s) written.`, `System node uno: ${Math.ceil(n / 128)} page(s) verified.`,
     `System node uno: programmed (${n} bytes, ${Math.ceil(n / 128)} page(s) of 128, verified); its program runs.`, 'Program: 1 node(s) programmed (uno), 0 failed, 1 not programmed (fpga).']);
+  // (its summary, #6651)
+  assert.deepEqual(all.slice(all.lastIndexOf('Program summary (each board in turn):'), all.lastIndexOf('Program summary (each board in turn):') + 3), ['Program summary (each board in turn):',
+    `  fpga: not programmed: ${web[0].replace(/^ERROR: System node fpga: not programmed: /, '')}`, '  uno: programmed, uno/hello.hex by Web Serial (its bootloader)']);
   assert.deepEqual(await page.eval(() => [window.__boot.started, [...window.__boot.flash.subarray(0, window.__fw.size)].join() === [...window.__fw.bytes].join(), window.__port.opens[0].baudRate]), [1, true, 115200]);
   await page.eval(async () => { delete (await import('/js/api.js')).api.standalone; });
   assert.deepEqual(page.console.filter((c) => c.type === 'error' || c.type === 'warning' || c.type === 'warn').map((c) => c.text), []);

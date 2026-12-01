@@ -72,3 +72,15 @@ export function toolBoard(tool, device) {
   if (tool === 'openFPGALoader') return { ftdiSerial: device.serial };
   return null;
 }
+
+/** Program All's summary (#6651: each board in turn, after their programmers' lines): its heading, then a line a node
+ *  (`nodes`: { id, status ('programmed' | 'failed' | 'refused'), image, programmer, board, error }): programmed, its
+ *  image by its programmer on its board; failed, the same and why; not programmed, why. */
+export function summaryLines(nodes) {
+  const line = r => {
+    if (r.status === 'refused') return `  ${r.id}: not programmed: ${r.error}`;
+    const how = [r.image, r.programmer && `by ${r.programmer}`, r.board && `on ${r.board}`].filter(Boolean).join(' ');
+    return r.status === 'programmed' ? `  ${r.id}: programmed, ${how}` : `  ${r.id}: failed, ${how}: ${r.error}`;
+  };
+  return nodes.length ? ['Program summary (each board in turn):', ...nodes.map(line)] : [];
+}

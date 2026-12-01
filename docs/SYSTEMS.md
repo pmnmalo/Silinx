@@ -1276,9 +1276,12 @@ report not made yet is said in the console. An open node summary is read again a
   A node whose board is missing or not told apart asks which connected board it is (**Choose the Board**: the user's
   pick an override of the match; Skip: not programmed). A node not built, a PIC24 (MPLAB IPE with its `.hex`) and a
   MicroPython node (mpremote) are not programmed, said; one out of date is programmed, warned. One line a node in the
-  console, then `Program: 2 node(s) programmed (fpga, uno), 0 failed, 0 not programmed.`; a node that fails, the next
-  goes on. The MCP's `program_board` with `node` (`*` Program All) and `connected` (its board by hand: a serial number
-  or a port). The browser edition says a System's boards are programmed by the local server (its nodes are built
+  console, each programmer's own lines as it says them (arduino-cli's too, #6651), then the summary (#6651,
+  `summaryLines`: `Program summary (each board in turn):`, a line a node: `fpga: programmed, <bit> by djtgcfg on <board>`,
+  `uno: failed, …: <why>`, `pic: not programmed: <why>`) and `Program: 2 node(s) programmed (fpga, uno), 0 failed, 0 not
+  programmed.`; a node that fails, the next goes on. The job's result has each node's outcome (`nodes`: its status, image,
+  programmer, board, what its programmer said, its error), kept when the job fails. The MCP's `program_board` with `node`
+  (`*` Program All; its `data.nodes` those outcomes) and `connected` (its board by hand: a serial number or a port). The browser edition says a System's boards are programmed by the local server (its nodes are built
   there). Not done: the microcontrollers leaving reset together (each upload resets its own board).
 
 

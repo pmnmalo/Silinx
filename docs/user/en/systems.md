@@ -240,7 +240,8 @@ The status line shows the time and how fast the boards run against real time.
 In the **Implement** task, **Build All** builds every node not up to date and **Program All** programs every node on
 its board (the FPGA nodes first); an FPGA node's **Program Node** that node alone, and a processor node's **Build** and
 **Program** (its **View Memory Report** under Build: its flash and RAM, as an FPGA's utilisation) that one. The local server finds each board by its USB id; an Arduino's firmware is loaded by
-arduino-cli's upload.
+arduino-cli's upload. Each board is programmed in turn, what its programmer says in the console as it says it, then a
+summary, a line a board: programmed (its file, its programmer, its board), failed and why, or not programmed and why.
 
 An Arduino Uno's or Nano's firmware can also be loaded from the browser through **Web Serial** (Chrome and Edge; not
 Safari, nor the iPad): its `.hex` (or `.elf`) goes through the board's bootloader (STK500, as the Arduino IDE does), then
