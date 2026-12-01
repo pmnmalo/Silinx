@@ -156,13 +156,16 @@ export function pasteParts(m, clip, by = [2, 2]) {
   return r.error ? r : { ...r, ids };
 }
 
-/** A part, a wire or a cable (#6328) deleted (a part's wires and cables stay, as on the bench). */
+/** A part, a wire, a cable (#6328) or an MQTT link (a broker part's, #6701) deleted (a part's wires and cables stay, as on
+ *  the bench). */
 export const deleteItem = (m, id) => edit(m, (c) => {
-  const n = c.parts.length + c.wires.length + (c.cables?.length ?? 0), is = (x) => x.id.toLowerCase() === String(id).toLowerCase();
+  const links = () => c.parts.reduce((k, p) => k + (p.links?.length ?? 0), 0);
+  const count = () => c.parts.length + c.wires.length + (c.cables?.length ?? 0) + links(), n = count(), is = (x) => x.id.toLowerCase() === String(id).toLowerCase();
   c.parts = c.parts.filter((p) => !is(p));
   c.wires = c.wires.filter((w) => !is(w));
   if (c.cables) c.cables = c.cables.filter((x) => !is(x));
-  return c.parts.length + c.wires.length + (c.cables?.length ?? 0) === n ? `no part, wire or cable ${id} in the circuit` : null;
+  c.parts = c.parts.map((p) => (p.links?.some(is) ? { ...p, links: p.links.filter((l) => !is(l)) } : p));
+  return count() === n ? `no part, wire or cable ${id} in the circuit` : null;
 });
 
 // what a wire's net is joined to (#4932, #4933): the supply's + or −, an IC's VCC (VDD) or GND (VSS) pin, a + or − rail

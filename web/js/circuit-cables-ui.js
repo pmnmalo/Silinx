@@ -11,6 +11,7 @@ import { addCable, cableWires, cableLabel, placeBoard, boardNodeText } from '/co
 import { addNode, freeId } from '/core/system-edit.js';
 import { analyzeSystem } from '/core/system-check.js';
 import { isNodePart } from '/core/bench-system.js';
+import { NODE_PROPS } from '/core/system-doc.js';
 
 // (a board or an instrument, a Terminal: a cable's end, #6433)
 const isBoard = (t) => isNodePart(partDef(t));
@@ -28,6 +29,8 @@ export function mountCircuitCables({ M, bench, applyEdit, setTool, status }) {
   // the node a board part stands for, and its interfaces
   const nodeOf = (b, p) => b.system.nodes.find((n) => lc(n.id) === lc(p.label || p.id)) ?? null;
   const used = (b, e) => (M().cables ?? []).some((c) => [c.a, c.b].includes(e)) || (b.system.links ?? []).some((l) => [l.a, l.b].includes(e));
+  // (a network's hub, an MQTT broker: its MQTT interface every client's link's end, #6701)
+  const hub = (n) => !!NODE_PROPS[n.kind]?.includes('links');
 
   function cables() {
     const b = ctx();
@@ -47,11 +50,11 @@ export function mountCircuitCables({ M, bench, applyEdit, setTool, status }) {
     if (!b) return false;
     const n = p && isBoard(p.type) ? nodeOf(b, p) : null;
     if (!n) { status(p ? `${p.id} is no board of the bench: a cable joins two boards' interfaces` : 'Cable: click a board on the bench', true); return true; }
-    const ifaces = (n.interfaces ?? []).filter((f) => f.kind !== 'mqtt');
+    const ifaces = n.interfaces ?? [];
     if (!ifaces.length) { status(`${n.id} has no interface to join: add one in its Properties`, true); return true; }
     popupMenu(ifaces.map((f) => {
       const end = `${n.id}.${f.name}`;
-      const off = used(b, end) || (pending && (pending.kind !== f.kind || pending.node === n.id));
+      const off = (!hub(n) && used(b, end)) || (pending && (pending.kind !== f.kind || pending.node === n.id));
       return { label: `${f.name} (${f.kind.toUpperCase()})`, raw: true, disabled: !!off, action: () => pick(b, n, f, end) };
     }), e.clientX, e.clientY);
     return true;
@@ -61,7 +64,8 @@ export function mountCircuitCables({ M, bench, applyEdit, setTool, status }) {
     const r = addCable(M(), b.system, { a: pending.end, b: end }, { isBoard });
     pending = null;
     if (r.error) { status(r.error, true); return; }
-    if (applyEdit({ model: normalizeCircuit(r.model) }, { kind: 'cable', id: r.id })) setTool('select');
+    // (an MQTT link, #6701: the broker's part's, drawn in the component view; no cable to select)
+    if (applyEdit({ model: normalizeCircuit(r.model) }, r.model.cables?.some((c) => c.id === r.id) ? { kind: 'cable', id: r.id } : null)) setTool('select');
   }
   // a board placed on the bench (#6328's third step): its node added to the System (written by the bench's saveSystem),
   // the part labelled with it, said in the console

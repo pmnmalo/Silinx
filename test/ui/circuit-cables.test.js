@@ -3,7 +3,8 @@
 // editor: the cable drawn between the ESP32 and the Basys2, two wires, its label (`c1 · UART · 9600 8N1`); selected, its
 // Properties (what it carries, its ends); deleted (Del); made again with the Cable tool (a board's interface in a menu,
 // then the other's: the other kinds and the same board's not offered); Check says nothing of the boards it joins. The
-// Cable tool not on a circuit that is no bench. In Portuguese. No warnings. Both interfaces.
+// Cable tool not on a circuit that is no bench. An MQTT link drawn with the Cable tool, the broker's part keeping it (#6701).
+// In Portuguese. No warnings. Both interfaces.
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -79,6 +80,45 @@ uiTest('#6328 a bench\'s cable: drawn, its Properties, deleted, made again with 
     await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en'));
   }
   assert.deepEqual(await problems(page), []);
+  assert.deepEqual(page.console.filter((c) => c.type === 'error' || c.type === 'warning' || c.type === 'warn').map((c) => c.text), []);
+}, { timeout: 180000 });
+
+uiTest('#6701 an MQTT link drawn with the Cable tool: a Pico W\'s MQTT interface to the broker\'s, kept by the broker\'s part; two boards\' refused; Portuguese', E, async (page) => {
+  const NET = { format: 'silinx-circuit', version: 1, name: 'bench', lang: 'vhdl', wires: [],
+    parts: [{ id: 'RP1', type: 'pico-w', x: 0, y: 0, label: 'w' }, { id: 'RP2', type: 'pico-w', x: 0, y: 40, label: 'v' }, { id: 'MB1', type: 'mqtt-broker', x: 60, y: 0, label: 'broker' }] };
+  await makeProject(env, { name: 'MqttLink', template: 'uart-fpga-esp32', files: { 'bench/bench.circ.json': JSON.stringify(NET, null, 2) } });
+  await page.setViewport(1440, 900);
+  await page.openProject('MqttLink');
+  await page.eval(() => window.SilinxApp.openFile('bench/bench.circ.json'));
+  await page.waitFor((ed) => document.querySelector(`${ed} .circ-canvas [data-id=MB1]`), [ED], { what: 'the bench' });
+  await page.eval(() => { const ed = window.Silinx.active.circuitEditor; if (ed.componentView?.()) ed.setComponentView?.(false); ed.fit(); });
+  // (refused: two boards' MQTT interfaces, the broker's words in the console)
+  await page.click(`${ED} .circ-cable-tool`);
+  await pressPart(page, 'RP1');
+  await choose(page, 'mqtt (MQTT)');
+  await pressPart(page, 'RP2');
+  await choose(page, 'mqtt (MQTT)');
+  await page.waitFor(() => /w\.mqtt and v\.mqtt: an MQTT link joins a board's MQTT interface to an MQTT broker's/.test(window.__console()), [], { what: 'refused' });
+  // (made: the broker's part keeps it, no cable)
+  await page.click(`${ED} .circ-cable-tool`);
+  await pressPart(page, 'RP1');
+  await choose(page, 'mqtt (MQTT)');
+  await pressPart(page, 'MB1');
+  await choose(page, 'mqtt (MQTT)');
+  await page.waitFor(() => window.Silinx.active.circuitEditor.getModel().parts.find((p) => p.id === 'MB1').links?.length === 1, [], { what: 'the link made' });
+  const m = await model(page);
+  assert.deepEqual([m.parts.find((p) => p.id === 'MB1').links, m.cables ?? []], [[{ id: 'c1', a: 'w.mqtt', b: 'broker.mqtt' }], []]);
+  try {
+    await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
+    await page.click(`${ED} .circ-cable-tool`);
+    await pressPart(page, 'RP2');
+    await choose(page, 'mqtt (MQTT)');
+    await pressPart(page, 'RP1');
+    await choose(page, 'mqtt (MQTT)');
+    await page.waitFor(() => /v\.mqtt e w\.mqtt: uma ligação MQTT liga a interface MQTT de uma placa à de um broker MQTT/.test(window.__console()), [], { what: 'refused in Portuguese' });
+  } finally {
+    await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en'));
+  }
   assert.deepEqual(page.console.filter((c) => c.type === 'error' || c.type === 'warning' || c.type === 'warn').map((c) => c.text), []);
 }, { timeout: 180000 });
 

@@ -38,13 +38,24 @@ test('#5500 edit_circuit places a broker and two Pico Ws; check_drawing describe
   assert.deepEqual(e.text.split('\n'), ['RP1 (pico-w) added', 'sub: on the bench, its Raspberry Pi Pico W (RP1, labelled sub)', 'RP2 (pico-w) added', 'pico: on the bench, its Raspberry Pi Pico W (RP2, labelled pico)',
     'MB1 (mqtt-broker) added', 'broker: on the bench, its MQTT broker (MB1, labelled broker)', 'RP2: its node pico renamed pub', 'RP1 (node sub): firmware "sub/main.py"', 'RP2 (node pub): firmware "pub/main.py"',
     'WARNING: RP1 (Raspberry Pi Pico W) joins nothing', 'WARNING: RP2 (Raspberry Pi Pico W) joins nothing', 'WARNING: MB1 (MQTT broker) joins nothing', 'Process "Check Circuit" of bench.circ.json completed successfully with 3 warning(s).']);
-  // (an MQTT link is a network's, no cable: refused; the broker's part holds them)
-  const no = await call('edit_circuit', { project: 'm', path: BENCH, operations: [{ op: 'cable', a: 'sub.mqtt', b: 'broker.mqtt' }] });
-  assert.deepEqual([no.isError, no.text], [true, 'edit_circuit: operation 0 (cable): sub.mqtt and broker.mqtt: MQTT is a network\'s, not a cable\'s (a link of the System) (nothing written)']);
-  const P = await import('../server/projects.js');
-  const m = JSON.parse(fs.readFileSync(path.join(P.projectDir('m'), BENCH), 'utf8'));
-  m.parts.find(p => p.id === 'MB1').links = [{ id: 'mqtt', a: 'sub.mqtt', b: 'broker.mqtt' }, { id: 'mqtt2', a: 'pub.mqtt', b: 'broker.mqtt' }];
-  await ok('write_file', { project: 'm', path: BENCH, text: JSON.stringify(m, null, 2) });
+  // (an MQTT link, #6701: edit_circuit's cable from a board's MQTT interface to the broker's, kept by the broker's part, no
+  // cable; its client's end first)
+  const L = await ok('edit_circuit', { project: 'm', path: BENCH, operations: [{ op: 'cable', a: 'sub.mqtt', b: 'broker.mqtt', id: 'mqtt' }, { op: 'cable', a: 'broker.mqtt', b: 'pub.mqtt' }] });
+  assert.deepEqual(L.text.split('\n'), ['mqtt: an MQTT link from sub.mqtt to broker.mqtt', 'c1: an MQTT link from broker.mqtt to pub.mqtt', 'Process "Check Circuit" of bench.circ.json completed successfully.']);
+  const P = await import('../server/projects.js'), at = path.join(P.projectDir('m'), BENCH);
+  const m = JSON.parse(fs.readFileSync(at, 'utf8'));
+  assert.deepEqual([m.parts.find(p => p.id === 'MB1').links, m.cables ?? []], [[{ id: 'mqtt', a: 'sub.mqtt', b: 'broker.mqtt' }, { id: 'c1', a: 'pub.mqtt', b: 'broker.mqtt' }], []]);
+  // (refused, nothing written: two boards' MQTT interfaces; a board's on a link already)
+  const before = fs.readFileSync(at, 'utf8');
+  for (const [op, why] of [[{ op: 'cable', a: 'sub.mqtt', b: 'pub.mqtt' }, 'sub.mqtt and pub.mqtt: an MQTT link joins a board\'s MQTT interface to an MQTT broker\'s'],
+    [{ op: 'cable', a: 'sub.mqtt', b: 'broker.mqtt' }, 'sub.mqtt is on mqtt already: an interface joins one cable or link']]) {
+    const no = await call('edit_circuit', { project: 'm', path: BENCH, operations: [op] });
+    assert.deepEqual([no.isError, no.text], [true, `edit_circuit: operation 0 (cable): ${why} (nothing written)`]);
+  }
+  assert.equal(fs.readFileSync(at, 'utf8'), before);
+  // (deleted as a cable is, then made again)
+  const d = await ok('edit_circuit', { project: 'm', path: BENCH, operations: [{ op: 'delete', id: 'c1' }, { op: 'cable', a: 'pub.mqtt', b: 'broker.mqtt', id: 'mqtt2' }] });
+  assert.deepEqual(d.text.split('\n'), ['c1 deleted', 'mqtt2: an MQTT link from pub.mqtt to broker.mqtt', 'Process "Check Circuit" of bench.circ.json completed successfully.']);
   const c = await ok('check_drawing', { project: 'm', file: BENCH });
   assert.equal(c.text.split('\n').at(-1), `Process "Check Bench" of bench.circ.json completed successfully.`);
   assert.deepEqual(c.text.split('\n').filter(l => /^(node|link|  mqtt)/.test(l)), ['node sub: Raspberry Pi Pico W, program sub/main.py, in MicroPython', '  mqtt: MQTT', 'node pub: Raspberry Pi Pico W, program pub/main.py, in MicroPython', '  mqtt: MQTT',

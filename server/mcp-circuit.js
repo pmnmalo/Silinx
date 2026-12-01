@@ -41,7 +41,7 @@ async function apply(E, m, op, sys = null) {
       if (!sys) return { error: 'a cable joins two boards of a System project\'s bench: this project has no System' };
       const { partDef } = await import('../core/circuit-parts.js');
       const r = (await import('../core/circuit-cables.js')).addCable(m, sys, op, { isBoard: (t) => isNodePart(partDef(t)) });
-      return r.error ? r : { model: (await import('../core/circuit.js')).normalizeCircuit(r.model), line: `${r.id}: a cable from ${op.a} to ${op.b}` };
+      return r.error ? r : { model: (await import('../core/circuit.js')).normalizeCircuit(r.model), line: `${r.id}: ${r.model.cables?.some((c) => c.id === r.id) ? 'a cable' : 'an MQTT link'} from ${op.a} to ${op.b}` };
     }
     case 'add': { const r = E.addPart(m, op); return r.error ? r : { model: r.model, line: `${r.id} (${op.type}) added` }; }
     // (a breadboard with the parts on it; the wires' ends with the part unless keep is false, as the editor's Keep connections, #4059)
