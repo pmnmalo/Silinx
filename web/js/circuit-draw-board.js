@@ -6,7 +6,8 @@
 // Starter Kit and the Tang Nano 9K alone, their kits not drawn, #6617; the GateMate Evaluation Board alone,
 // emulator-gatemate-evb.js, #6748; the Arty S7 and the EDGE Spartan 6, emulator-arty-s7.js, emulator-edge-spartan6.js,
 // #6750; the DE10-Lite, the DE0-CV and the DE0-Nano, emulator-de10-lite.js,
-// emulator-de0-cv.js, emulator-de0-nano.js, #6755: their drawing, their LEDs, switches,
+// emulator-de0-cv.js, emulator-de0-nano.js, #6755; the DE1-SoC, the DE10-Nano and the DE2-115, emulator-de1-soc.js,
+// emulator-de10-nano.js, emulator-de2-115.js, #6758: their drawing, their LEDs, switches,
 // buttons, digits and power switch where they put them), the System Emulator's Arduino Uno and Nano
 // (emulator-arduino.js), ESP32 DevKitC (emulator-esp32.js, #5495) and Explorer 16/32 (emulator-explorer.js, #5484), at the circuit's scale (a pitch of the drawing a pitch of the grid), its pin 1 at the part's
 // place: its headers' and Pmods' pins where the circuit's are. Its id under it. Drawn under the wires, with the
@@ -59,7 +60,11 @@ const LAZY = { 'zybo-z7': () => import('./emulator-zybo-z7.js').then((m) => [m.z
   // (the Terasic boards', #6755)
   'de10-lite': () => import('./emulator-de10-lite.js').then((m) => [m.de10LiteArt, m.de10LitePlaces]),
   'de0-cv': () => import('./emulator-de0-cv.js').then((m) => [m.de0CvArt, m.de0CvPlaces]),
-  'de0-nano': () => import('./emulator-de0-nano.js').then((m) => [m.de0NanoArt, m.de0NanoPlaces]) };
+  'de0-nano': () => import('./emulator-de0-nano.js').then((m) => [m.de0NanoArt, m.de0NanoPlaces]),
+  // (Terasic's, #6758)
+  'de1-soc': () => import('./emulator-de1-soc.js').then((m) => [m.de1SocArt, m.de1SocPlaces]),
+  'de10-nano': () => import('./emulator-de10-nano.js').then((m) => [m.de10NanoArt, m.de10NanoPlaces]),
+  'de2-115': () => import('./emulator-de2-115.js').then((m) => [m.de2115Art, m.de2115Places]) };
 const loading = new Set(), waiting = new Set();
 /** Called (`fn()`) each time a board's drawing has loaded, to draw again what showed its outline; returns its removal. */
 export function onBoardArt(fn) { waiting.add(fn); return () => waiting.delete(fn); }
@@ -115,7 +120,7 @@ function vgaModule(p, { over, module }) {
 
 // one of an FPGA board's parts where the Board Emulator puts it (x its middle, y its top; emulator-pcb.js putPlaces),
 // drawn as it shows it off: an LED dark, a switch down, a button up, a digit dark, the power switch on (lying: `flat`,
-// the EDGE Spartan 6's, #6750); a name dark on a white board (`ink`, the Arty S7's)
+// the EDGE Spartan 6's, #6750; a red push button: `round`, Terasic's, #6758); a name dark on a white board (`ink`, the Arty S7's)
 function placed(art, q) {
   const { x, y } = q;
   if (q.kind === 'silk') art.append(sv('text', { x, y: y + 7, 'text-anchor': 'middle', class: q.ink ? 'circ-bd-silk circ-bd-silk-dark' : 'circ-bd-silk' }, q.text));
@@ -131,6 +136,7 @@ function placed(art, q) {
     s.setAttribute('x', x - 18); s.setAttribute('y', y);
     art.append(s);
   } else if (q.kind === 'power' && q.flat) art.append(sv('rect', { x: x - 31, y, width: 62, height: 20, rx: 2, class: 'circ-bd-sw' }), sv('rect', { x: x + 2, y: y + 2, width: 26, height: 16, rx: 1, class: 'circ-bd-pow-knob' }));
+  else if (q.kind === 'power' && q.round) art.append(sv('circle', { cx: x, cy: y + 13, r: 13, class: 'circ-bd-pow-red' }));
   else if (q.kind === 'power') art.append(sv('rect', { x: x - 8, y, width: 16, height: 36, rx: 2, class: 'circ-bd-sw' }), sv('rect', { x: x - 7, y: y + 2, width: 14, height: 15, rx: 1, class: 'circ-bd-pow-knob' }));
 }
 

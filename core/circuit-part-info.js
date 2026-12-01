@@ -113,6 +113,10 @@ const ABOUT = {
   'fpga-de10-lite': "Its GPIO header's pins (JP1_1…JP1_40) and its Arduino header's (D0…D13, SCL, SDA, RESET; its analog inputs drawn, not pins), each its FPGA's pin: its 5V, 3V3 and GND power the breadboard; its other pins are its design's, in a System (alone, they drive nothing).",
   'fpga-de0-cv': "Its GPIO headers' pins (JP1_1…JP1_40, its GPIO 0; JP2_1…JP2_40, its GPIO 1; each its FPGA's pin): its 5V, 3V3 and GND power the breadboard; its other pins are its design's, in a System (alone, they drive nothing).",
   'fpga-de0-nano': "Its GPIO headers' pins (JP1_1…JP1_40, JP2_1…JP2_40, JP3_1…JP3_26, each its FPGA's pin, its GPIO_*_IN inputs only; JP3's analog inputs drawn, not pins): its 5V, 3V3 and GND power the breadboard; its other pins are its design's, in a System (alone, they drive nothing).",
+  // (#6758: Terasic's 2 x 20 GPIO headers, the DE10-Nano's Arduino header too)
+  'fpga-de1-soc': "Its GPIO headers' pins (JP1_1…JP1_40, JP2_1…JP2_40, each its FPGA's pin): its 5V, 3V3 and GND power the breadboard; its other pins are its design's, in a System (alone, they drive nothing).",
+  'fpga-de10-nano': "Its GPIO headers' pins (JP1_1…JP1_40, JP7_1…JP7_40) and its Arduino header's (IO0…IO15, RESET; its analog pins, the ADC's, drawn, not pins), each its FPGA's pin: its 5V, 3V3 and GND power the breadboard; its other pins are its design's, in a System (alone, they drive nothing).",
+  'fpga-de2-115': "Its GPIO header's pins (JP5_1…JP5_40, each its FPGA's pin; its HSMC connector drawn, not pins): its 5V, 3V3 and GND power the breadboard; its other pins are its design's, in a System (alone, they drive nothing).",
   // (a System's instruments, #6433: core/circuit-boards.js INSTRUMENTS)
   terminal: "A computer's serial terminal on the bench: a cable joins its UART to a board's (its baud rate and frame the cable's); what the board sends shows in its window, what you type is sent. Its TX and RX the end of its USB-serial cable.",
   'mqtt-broker': 'An MQTT broker on the bench: the boards whose MQTT interface names it publish and subscribe through it, a network (no cable). No pins.',

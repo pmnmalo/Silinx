@@ -75,6 +75,13 @@ export const BOARD_ART = {
   'de10-lite': { w: 878, h: 720, pitch: 22.86, pin1: [190, 64] },
   'de0-cv': { w: 908, h: 705, pitch: 19.05, pin1: [718, 210] },
   'de0-nano': { w: 902, h: 588, pitch: 30.48, pin1: [196, 56] },
+  // (#6758, Terasic's: the DE1-SoC's pin 1 JP1's 1, the top of its left 2 x 20 header upright on its right side (166 x 130
+  // mm: a pitch 14 pixels); the DE10-Nano's JP1's 1, the left of its top edge's header's inner row (103.6 x 65.4 mm, its
+  // mechanical drawing's: a pitch 22); the DE2-115's JP5's 1, the top of its 2 x 20 header upright by its HSMC connector
+  // (210.8 x 156 mm: a pitch 12)
+  'de1-soc': { w: 915, h: 717, pitch: 14, pin1: [768, 224] },
+  'de10-nano': { w: 898, h: 567, pitch: 22, pin1: [185, 33] },
+  'de2-115': { w: 996, h: 737, pitch: 12, pin1: [866, 234] },
 };
 // a board's body on the grid: its drawing's, from its pin 1
 const r2 = (v) => Math.round(v * 100) / 100 || 0;   // (no -0: a board whose pin 1 is its corner, #6610)
@@ -391,8 +398,36 @@ function vgaBoard([id, base, over]) {
 }
 
 
+
+// (#6758) Terasic's 2 x 20 GPIO headers (each 36 of the FPGA's pins, GPIO_n[0..35] in the board's description): its pin 1
+// GPIO[0] … pin 10 GPIO[9], 11 5V, 12 GND, 13 GPIO[10] … 28 GPIO[25], 29 3V3, 30 GND, 31 GPIO[26] … 40 GPIO[35] (the
+// manuals' pin arrangement figures); the DE10-Nano's Arduino header too (its ARDUINO_IO0..15, its RESET; its AREF, IOREF,
+// VIN and analog pins, the ADC's, drawn, not pins)
+const gpioOf = (id, res) => BOARDS.find((x) => x.id === id).resources.find((r) => r.name === res).pins;
+// a header's pins as a kit board's: `J`_n, at(n) its place on the grid from the part's pin 1 (terasicGpio40's, #6755)
+const header40 = (id, res, J, at) => terasicGpio40(gpioOf(id, res)).map((loc, i) => [`${J}_${i + 1}`, ...at(i + 1), loc]);
+// (the DE1-SoC's JP1 and JP2 and the DE2-115's JP5 upright, their odd pins in their left column, top to bottom; the
+// DE10-Nano's JP1 along its top edge, its odd pins in its inner row, left to right, its JP7 along its bottom edge turned
+// round, its pin 1 at its right end)
+const upright = (dx) => (n) => [dx + (n - 1) % 2, (n - 1) >> 1];
+/** The DE10-Nano's Arduino header (the Uno's, its D7..D0 0.04 inch further right, as the Uno part's): its rows' pins left
+ *  to right (null: drawn, not a pin), J2 and J3 two rows under JP1, J4 and J5 one row over JP7. */
+export const DE10_NANO_ARDUINO = { j2: ['IO15', 'IO14', null, 'GND', 'IO13', 'IO12', 'IO11', 'IO10', 'IO9', 'IO8'], j3: ['IO7', 'IO6', 'IO5', 'IO4', 'IO3', 'IO2', 'IO1', 'IO0'],
+  j4: [null, null, 'RESET', '3V3', '5V', 'GND', 'GND', null], at: { j2: [0, 2], j3: [11, 2], j4: [4, 21], j5: [13, 21] } };
+function de10NanoArduino() {
+  const io = gpioOf('de10-nano', 'arduino_io'), reset = gpioOf('de10-nano', 'arduino_reset_n')[0], { at } = DE10_NANO_ARDUINO;
+  return ['j2', 'j3', 'j4'].flatMap((j) => DE10_NANO_ARDUINO[j].map((p, i) => p && [p, at[j][0] + i, at[j][1], /^IO/.test(p) ? io[+p.slice(2)] : p === 'RESET' ? reset : p])).filter(Boolean);
+}
+const TERASIC_BOARDS = [
+  kitBoard('de1-soc', 'Terasic DE1-SoC', [...header40('de1-soc', 'gpio_0', 'JP1', upright(0)), ...header40('de1-soc', 'gpio_1', 'JP2', upright(8))]),
+  kitBoard('de10-nano', 'Terasic DE10-Nano', [...header40('de10-nano', 'gpio_0', 'JP1', (n) => [(n - 1) >> 1, (n - 1) % 2 ? -1 : 0]),
+    ...header40('de10-nano', 'gpio_1', 'JP7', (n) => [19 - ((n - 1) >> 1), 22 + (n - 1) % 2]), ...de10NanoArduino()]),
+  kitBoard('de2-115', 'Terasic DE2-115', header40('de2-115', 'gpio', 'JP5', upright(0))),
+];
+
+
 /** The boards as parts: the Arduinos, the ESP32, the Picos (#5898), the Explorer 16/32 (#5484), then the FPGA boards. */
-export const BOARD_PARTS = [uno(), nano(), esp32(), pico('pico'), pico('pico-w'), explorer(), ...FPGA_BOARDS.map(fpgaBoard), papilio(), ...KIT_BOARDS, fpgaBoard(ARTY_S7), edge(), ...VGA_BOARDS.map(vgaBoard)];
+export const BOARD_PARTS = [uno(), nano(), esp32(), pico('pico'), pico('pico-w'), explorer(), ...FPGA_BOARDS.map(fpgaBoard), papilio(), ...KIT_BOARDS, ...TERASIC_BOARDS, fpgaBoard(ARTY_S7), edge(), ...VGA_BOARDS.map(vgaBoard)];
 
 // ------------------------------------------------------------------ the System's instruments
 // The bench's instruments that are a System's nodes (#6431, #6433): a Terminal (a computer's serial terminal, its UART
