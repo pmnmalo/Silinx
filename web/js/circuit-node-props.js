@@ -15,6 +15,7 @@ import { interfaceFields } from './circuit-node-ifaces.js';
 import { psOfBoard } from '/core/zynq-ps.js';
 import { NODE_FIELDS } from '/core/bench-node.js';
 import { readUsbId, usbIdText } from '/core/usb-id.js';
+import { nodeTryRow } from './node-try-button.js';
 
 // each field: its setting, its label, its choices (none: a text)
 const FIELDS = {
@@ -45,6 +46,7 @@ export function nodeFields(p, d, set, field, editIface = null, rename = null) {
     input.addEventListener('change', () => set({ [k]: input.value.trim() }));
     out.push(field(label, input));
   }
+  if (FIELDS[kind]) out.push(nodeTryRow(p, d, kind, field));   // (its Try it, #6651: web/js/node-try-button.js)
   if (NODE_FIELDS[kind]?.includes('usb')) out.push(...boardFields(p, d, kind, set, field));   // (the node kinds a USB id is a field of)
   // (its interfaces, an FPGA's or a microcontroller's, #6656: added, changed, removed, as the System editor's side panel did)
   if (editIface) out.push(...interfaceFields(p, d, editIface, field));

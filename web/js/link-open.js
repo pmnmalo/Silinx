@@ -152,23 +152,8 @@ async function openView(view, module, files) {
   if (view === 'emulate') { const { openEmulator } = await import('./viewers.js'); return openEmulator(S.project.top); }   // (the top's, #2884)
   const path = tryDrawing(files || {}, module);
   if (!path) throw fail(`Try it: '${module}' is not a schematic, a state diagram, a Petri net, an ASM chart or a circuit`);
-  if (/\.fsm\.json$/i.test(path)) { await app.openFsm(path); return app.findDoc(`fsm:${path}`)?.fsmEditor?.showPanel('sim'); }
-  if (/\.pn\.json$/i.test(path)) { await app.openPetri(path); return app.findDoc(`pn:${path}`)?.petriEditor?.showPanel('sim'); }
-  // a circuit's Try it (#4119): its live simulation started, as its toolbar's Try it does
-  if (/\.circ\.json$/i.test(path)) {
-    await (await import('./drawings.js')).openCircuit(path);
-    const ed = app.findDoc(`circ:${path}`)?.circuitEditor;
-    return ed && !ed.simulating() ? ed.toggleSim() : undefined;
-  }
-  // an ASM chart's simulation (#2881): its editor's, once it has one; until then the chart, said
-  if (/\.asm\.json$/i.test(path)) {
-    await app.openAsm(path);
-    const ed = app.findDoc(`asm:${path}`)?.asmEditor;
-    if (typeof ed?.showPanel === 'function') return ed.showPanel('sim');
-    return app.log(`Open from a link: ${path} opened; the ASM chart's simulation is not in this version yet.`, 'info');
-  }
-  await app.openSch(path);
-  await app.findDoc(`sch:${path}`)?.schEditor?.simulate();
+  // (its drawing's Try it: web/js/try-drawing-open.js, a bench node's too, #6651)
+  return (await import('./try-drawing-open.js')).openTryDrawing(path, p => app.log(`Open from a link: ${p} opened; the ASM chart's simulation is not in this version yet.`, 'info'));
 }
 
 // the link's module in the Design pane (#2871): its row selected, its parents expanded, scrolled to; opened as a

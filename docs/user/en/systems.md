@@ -186,6 +186,14 @@ Simulate runs it, but for what would run the program rather than set it up (its 
 or the exception it raised, what it printed, the global variables and the pins it changed, its time in µs. One that does
 not return is stopped after 50 ms of the board's time.
 
+### Try it a node from the bench
+
+Each node of the bench can be tried alone: **Try it** in the Processes of its row in the Design pane, or the **Try it**
+button of its board part's Properties in the Circuit editor. A processor's program opens in the code editor with its Try
+it panel (its MicroPython file, its assembly program, its sketch's main .ino); an FPGA node's top module, when it is a
+drawing (a schematic, a state diagram, a Petri net, an ASM chart, a circuit), opens with its live simulation. An HDL top
+module has no Try it: **Simulate Node** runs it. The AI assistant does the same with `try_routine`'s `node`.
+
 ## Simulate: a stimulus and its assertions
 
 In the **Simulate** task, **Simulation Properties…** names a **stimulus file** (`<name>.stim.json`): what happens at
