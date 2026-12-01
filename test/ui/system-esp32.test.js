@@ -89,9 +89,10 @@ uiTest('#5495 #5658 the ESP32 on a System\'s bench: placed from the Parts panel,
   // its Properties: its program, its language, its board's SPI and I²C buses (#5495)
   await page.eval((i) => window.Silinx.active.circuitEditor.select({ id: i }), esp.id);
   await page.waitFor((ed) => [...document.querySelectorAll(`${ed} .circ-selection .circ-lib-title`)].some((t) => t.textContent === 'Node esp32'), [ED], { what: 'its properties' });
+  // (its program's fields; its id and USB fields: circuit-node-rename, circuit-node-psclocks-usb's tests)
   const props = () => page.eval((ed) => {
     const s = document.querySelector(`${ed} .circ-selection`);
-    return { fields: [...s.querySelectorAll('.circ-node-in')].map((i) => [i.closest('.asm-field').querySelector('span').textContent, i.dataset.prop, i.tagName === 'SELECT' ? [...i.options].map((o) => o.textContent) : i.value]),
+    return { fields: [...s.querySelectorAll('.circ-node-in[data-prop=firmware], .circ-node-in[data-prop=lang], .circ-node-in[data-prop=runtime]')].map((i) => [i.closest('.asm-field').querySelector('span').textContent, i.dataset.prop, i.tagName === 'SELECT' ? [...i.options].map((o) => o.textContent) : i.value]),
       ifaces: [...s.querySelectorAll('.circ-iface')].map((t) => t.textContent), adds: [...s.querySelectorAll('.circ-add-iface')].map((b) => [b.textContent.trim(), b.title]) };
   }, ED);
   assert.deepEqual(await props(), { fields: [['Firmware', 'firmware', ''], ['Base language', 'lang', ['(default)', 'MicroPython']]], ifaces: ['UART UART2'],
@@ -102,7 +103,7 @@ uiTest('#5495 #5658 the ESP32 on a System\'s bench: placed from the Parts panel,
   try {
     await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
     await page.waitFor((ed) => [...document.querySelectorAll(`${ed} .circ-selection .circ-lib-title`)].some((t) => t.textContent === 'Nó esp32'), [ED], { what: 'Portuguese' });
-    assert.deepEqual(await page.eval((ed) => [document.querySelector(`${ed} .circ-lib-part[data-part="esp32-devkitc"]`).title, ...[...document.querySelectorAll(`${ed} .circ-selection .circ-node-in`)].map((i) => i.closest('.asm-field').querySelector('span').textContent),
+    assert.deepEqual(await page.eval((ed) => [document.querySelector(`${ed} .circ-lib-part[data-part="esp32-devkitc"]`).title, ...[...document.querySelectorAll(`${ed} .circ-selection .circ-node-in[data-prop=firmware], ${ed} .circ-selection .circ-node-in[data-prop=lang], ${ed} .circ-selection .circ-node-in[data-prop=runtime]`)].map((i) => i.closest('.asm-field').querySelector('span').textContent),
       ...[...document.querySelectorAll(`${ed} .circ-selection .circ-add-iface`)].slice(1).map((b) => b.title)], ED),
     ['ESP32 DevKitC: clique nela e depois no desenho (Esc: terminar)', 'Programa (firmware)', 'Linguagem de base',
       'Acrescentar um dos barramentos SPI da placa, o mestre: SPI1 (SCK GPIO14, MOSI GPIO13, MISO GPIO12, SS GPIO15) ou SPI2 (GPIO18, GPIO23, GPIO19, GPIO5)',
