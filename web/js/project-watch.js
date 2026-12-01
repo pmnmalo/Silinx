@@ -12,6 +12,7 @@ import { restoreImplStatus, saveImplStatus } from './processes.js';
 import { editsDrawingHere } from './collab-state.js';
 import { editorOf, modelOf } from './collab-drawing.js';
 import { withView } from '/core/collab-model.js';
+import { textTag } from '/core/text-tag.js';
 import { runState } from './state-run.js';
 import { docsState } from './state-docs.js';
 import { procState } from './state-proc.js';
@@ -103,6 +104,9 @@ async function reloadDoc(d, { path, kind }, by = null, where = null) {
     try { text = await api.readFile(S.project.name, path); } catch { return; }
   }
   if (ed && !gone && ed.getValue() === text) { if (d.dirty) { ed.markClean(); setDirty(d, false); } return; }
+  // (a drawing whose file on disk is the text it last read or wrote: a change told late, its own or one it opened with;
+  // not opened again from it, its edits since kept, #6707)
+  if (!ed && !gone && d.diskTag && d.diskTag() === textTag(text)) return;
   if (d.dirty || d._saving) {
     // (not saved over the disk's while the user chooses)
     clearTimeout(d._autosave);
