@@ -36,6 +36,7 @@
 // none is true the machine stays in its state. Mealy outputs are those of the transition that is
 // taken in the current cycle.
 
+import { modelStandard } from './preferred-language.js';
 import { parseCondition, isIdentifier, reservedIn, reservedWarning, portExprCoder } from './asm.js';
 import { asmFromHdl } from './asm-from-hdl.js';
 import { asmToFsm, fsmToAsm } from './fsm-asm.js';
@@ -182,7 +183,7 @@ export function normalizeFsm(m) {
     version: FSM_VERSION,
     kind: 'fsm',
     name: String(src.name ?? 'fsm'),
-    lang: src.lang === 'verilog' ? 'verilog' : 'vhdl',
+    lang: src.lang === 'verilog' ? 'verilog' : 'vhdl', ...modelStandard(src),
     type: fsmKind({ transitions }),
     clock: String(src.clock || 'clk'),
     reset: { name: String(rs.name || 'rst'), active: rs.active === 'low' ? 'low' : 'high', sync: !!rs.sync },

@@ -17,6 +17,7 @@
 //   AXI4-Lite (#4688, a Zynq's PL seen by its PS, core/regmap-axi.js): each register a 32-bit word at a word's offset in a
 //     4 KB window at `base` (M_AXI_GP0's 0x40000000 to 0x7FFFFFFF, 0x43C00000 by default as Vivado's), written byte by byte
 //     as WSTRB says; its program side volatile words at base + offset.
+import { modelStandard } from './preferred-language.js';
 
 const REGMAP_FORMAT = 'silinx-regmap';
 const REGMAP_VERSION = 1;
@@ -63,7 +64,7 @@ export function normalizeRegmap(m) {
     ...(bus === 'i2c' ? { address: m?.address ?? 0x42 } : {}), ...(bus === 'axi' ? { base: m?.base ?? AXI_BASE } : {}),
     registers: Array.isArray(m?.registers) ? m.registers.map(normalReg) : [],
     // (as a drawing's: its HDL's language, its HDL file, #5288)
-    ...(m?.lang ? { lang: m.lang === 'verilog' ? 'verilog' : 'vhdl' } : {}), ...(m?.generatedFile ? { generatedFile: String(m.generatedFile) } : {}) };
+    ...(m?.lang ? { lang: m.lang === 'verilog' ? 'verilog' : 'vhdl' } : {}), ...modelStandard(m), ...(m?.generatedFile ? { generatedFile: String(m.generatedFile) } : {}) };
 }
 
 /** A register map's text read: { regmap } or { error }. One a newer Silinx saved (its version above this one's) is read as

@@ -2,6 +2,7 @@
 // breadboards or beside them, wired on a 0.1 inch grid. Its model here (normalized, a new one, its ports); its parts:
 // core/circuit-parts.js; its nets: core/circuit-net.js; its checks: core/circuit-check.js; its simulation:
 // core/circuit-sim.js; its HDL: core/circuit-hdl.js. Isomorphic module (browser + Node).
+import { modelStandard } from './preferred-language.js';
 import { partDef, onStep, LED_COLORS, WIRE_COLORS, CLOCK_HZ, BB_COLS, BB_RAILS } from './circuit-parts.js';
 import { portName, partInputs, partLamps } from './circuit-io.js';
 import { isName } from './ident.js';
@@ -59,7 +60,7 @@ export function normalizeCircuit(m = {}) {
     points: w.points.filter((q) => Array.isArray(q) && q.length >= 2).map(([x, y]) => [int(x), int(y)]),
     color: WIRE_COLORS.includes(w.color) ? w.color : 'blue',
   })).filter((w) => w.points.length >= 2);
-  const out = { format: CIRCUIT_FORMAT, version: 1, name: ident(m.name, 'circuit'), lang: m.lang === 'verilog' ? 'verilog' : 'vhdl' };
+  const out = { format: CIRCUIT_FORMAT, version: 1, name: ident(m.name, 'circuit'), lang: m.lang === 'verilog' ? 'verilog' : 'vhdl', ...modelStandard(m) };
   // (how its wires are drawn, #4064, #4080: core/circuit-wires.js; direct, the default, not written)
   if (wireStyleOf(m, 'direct') !== 'direct') out.wireStyle = m.wireStyle;
   if (m.description) out.description = String(m.description);

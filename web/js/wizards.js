@@ -31,7 +31,7 @@ import { prefKey } from './prefs.js';
 import { safeReleaseUrl } from './release-url.js';
 import { NAME_RE } from '/core/ident.js';
 import { projectNameError, projectNameFrom, sameProject } from '/core/project-name.js';
-import { DEFAULT_LANGUAGE, LANGUAGES, SOURCE_LANGUAGES, asSourceChoice, fileStandard, hdlOf, sourceLanguageIn, hdlLanguageOf, languageName, languageOf, setLanguage } from '/core/preferred-language.js';
+import { DEFAULT_LANGUAGE, LANGUAGES, SOURCE_LANGUAGES, asSourceChoice, fileStandard, hdlOf, sourceLanguageIn, languageName, languageOf, setLanguage } from '/core/preferred-language.js';
 import { silinxFolderError, silinxFolderSkips } from '/core/project-folder.js';
 import { filesState } from './state-files.js';
 import { designState } from './state-design.js';
@@ -552,7 +552,7 @@ export async function projectProperties() {
   // a new device: the design checked against it first, the user told (#796)
   const next = dp.value();
   if ((next.part !== pj.device.part || next.package !== pj.device.package) && !await confirmDeviceChange(pj, next, db)) return;
-  const oldBoard = pj.board, oldDev = `${pj.device.part}-${pj.device.package}`, oldLang = languageOf(pj), oldHdl = hdlLanguageOf(pj);
+  const oldBoard = pj.board, oldDev = `${pj.device.part}-${pj.device.package}`, oldLang = languageOf(pj);
   pj.board = boardSel.value || null;
   pj.device = dp.value();
   setLanguage(pj, lang.value);
@@ -560,9 +560,9 @@ export async function projectProperties() {
   constraintsForDevice(pj, filesState.fileTree, app.log);
   await app.saveProjectJson();
   // every drawing in the new language, its HDL file made again in it (#1477)
-  // (VHDL-93 to VHDL-2008 or back: the same HDL, the badges' standard alone, #6147)
+  // (VHDL-93 to VHDL-2008 or back too: their HDL made again in its standard, a VHDL-2008 one's process(all))
   if (lang.value !== oldLang) {
-    const n = hdlLanguageOf(pj) !== oldHdl ? (await (await import('./drawings-lang.js')).drawingsInLanguage(hdlLanguageOf(pj))).length : 0;
+    const n = (await (await import('./drawings-lang.js')).drawingsInLanguage(lang.value)).length;
     appLog(`Preferred Language: ${languageName(lang.value)}${n ? ` (${n} drawing(s) now in it, their HDL made again in it)` : ''}.`, 'info');
   }
   await app.reloadProject();

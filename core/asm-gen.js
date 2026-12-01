@@ -8,6 +8,7 @@ import { vhDcW, vhLitP, vlDcW } from './asm-emit.js';
 import { clog2Lines } from './asm-width.js';
 import { vhdlType, vlogRange } from './hdl-emit.js';
 import { VHDL_USER_ENCODING, machineEntity, machineModule, vhdlStates, vlogStates } from './hdl-emit-fsm.js';
+import { sensitivity } from './preferred-language.js';
 
 // ---------------------------------------------------------------------------------------
 // Generators
@@ -593,7 +594,7 @@ export function generateVhdl(model) {
   body.push(`                state_next <= ${enc[0].constName};`);
   L.push('');
   L.push('    -- ------------------------------------------------------------------ next-state logic');
-  L.push(`    next_state_logic : process (${['state_reg', ...orderedReads(a, Bn.reads)].join(', ')})`);
+  L.push(`    next_state_logic : process (${sensitivity(m, ['state_reg', ...orderedReads(a, Bn.reads)])})`);
   L.push('    begin');
   L.push('        state_next <= state_reg;');
   L.push('        case state_reg is');
@@ -609,7 +610,7 @@ export function generateVhdl(model) {
     for (const r of a.registers) Bo.reads.add(r.name);
     L.push('');
     L.push(`    -- ------------------------------------------------------------------ output ${a.registers.length ? 'and register ' : ''}logic`);
-    L.push(`    output_logic : process (${['state_reg', ...orderedReads(a, Bo.reads)].join(', ')})`);
+    L.push(`    output_logic : process (${sensitivity(m, ['state_reg', ...orderedReads(a, Bo.reads)])})`);
     L.push('    begin');
     L.push('        -- default values (every output is assigned on every path: no latches)');
     for (const o of m.outputs) {

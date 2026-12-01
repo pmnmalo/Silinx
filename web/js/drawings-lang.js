@@ -11,7 +11,7 @@ import { saveProjectJson } from './design.js';
 import { syncDrawingHdl, viewKind } from './drawings.js';
 import { designState } from './state-design.js';
 
-import { drawingChoice, fileLanguage, hdlLanguageOf, hdlOf, sourceLanguageIn, withFileChoice } from '/core/preferred-language.js';
+import { drawingChoice, fileLanguage, hdlLanguageOf, languageOf, sourceLanguageIn, withFileChoice } from '/core/preferred-language.js';
 // Returns the drawings it changed.
 export async function drawingsInLanguage(lang) {
   const changed = [];
@@ -66,7 +66,7 @@ export async function setSourceLanguage(drawing, choice) {
   if (choice) own[drawing] = choice; else delete own[drawing];
   if (Object.keys(own).length) pj.sourceLanguage = own; else delete pj.sourceLanguage;
   await saveProjectJson();
-  await drawingToLanguage(drawing, hdlOf(sourceLanguageIn(S.project, choice)));
+  await drawingToLanguage(drawing, sourceLanguageIn(S.project, choice));   // (its id: a VHDL-2008 one's process(all))
 }
 
 // A VHDL file's standard (Source Properties, #6801): its own ('vhdl-93', 'vhdl-2008'), or none ('') to follow the
@@ -81,7 +81,9 @@ export async function setFileLanguage(file, choice) {
 // A new source's Language kept (New Source's and the wizards', #6801), once written and the project reloaded: a
 // drawing's own language, a VHDL file's own standard, the project reloaded again; nothing for the project's ('').
 export async function keepLanguage(path, choice) {
-  if (!choice || !S.project) return;
+  if (!S.project) return;
+  // (a new drawing following a VHDL-2008 project: its model in it, process(all))
+  if (!choice) { if (isView(path) && languageOf(S.project) === 'vhdl-2008' && await drawingToLanguage(path, 'vhdl-2008')) await (await import('./project.js')).reloadProject(); return; }
   if (isView(path)) await setSourceLanguage(path, choice);
   else await setFileLanguage(path, choice);
   await (await import('./project.js')).reloadProject();

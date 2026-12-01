@@ -127,6 +127,17 @@ export const withFileChoice = (pj, path, id) => ({ ...pj, files: (pj.files || []
 export const usesVhdl2008 = pj => vhdlStandard(pj) === '2008' || (pj?.files || []).some(f => f?.lang === 'vhdl' && f.vhdlStandard === '2008')
   || Object.keys(pj?.sourceLanguage || {}).some(d => ownLanguage(pj, d) === 'vhdl-2008');
 
+/** A drawing's VHDL standard as its model keeps it (#6801's follow-up): { vhdlStandard: '2008' } for a VHDL-2008 one, its
+ *  HDL generated in VHDL-2008 (its combinational processes process(all)); nothing for VHDL-93 or Verilog. */
+export const modelStandard = m => (m?.lang !== 'verilog' && m?.vhdlStandard === '2008' ? { vhdlStandard: '2008' } : {});
+
+/** Whether a drawing's model generates VHDL-2008. */
+export const isVhdl2008 = m => !!modelStandard(m).vhdlStandard;
+
+/** A combinational process's sensitivity list in a drawing's VHDL: all (VHDL-2008's process(all)) for a VHDL-2008 drawing
+ *  `m`, else the signals it reads, `names`. */
+export const sensitivity = (m, names) => (isVhdl2008(m) ? 'all' : names.join(', '));
+
 /** A drawing's choice now (Source Properties' and its Properties' value): its own when it is in it, else '' when its
  *  HDL `now` ('vhdl' | 'verilog', the drawing's model's) is the project's, else what its editor put it in. */
 export function drawingChoice(pj, drawing, now) {

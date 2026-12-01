@@ -14,12 +14,14 @@
 // place may hold more than one token), synchronous, with a reset to the initial marking.
 // PNML (ISO/IEC 15909-2) import and export for the other Petri net tools.
 
+import { modelStandard } from './preferred-language.js';
 import { portExprCoder, isIdentifier, reservedIn, reservedWarning } from './asm.js';
 import { parseCond, evalCond, parseOutputs, constValue } from './fsm.js';
 import { clone } from './util.js';
 import { pnmlTag, pnmlStartTag, pnmlAttr, pnmlElements, pnmlPosition } from './pnml-scan.js';
 import { escXml } from './escape.js';
 import { vhdlEntity, vhdlType, vlogModule, vlogRange } from './hdl-emit.js';
+import { sensitivity } from './preferred-language.js';
 
 const PETRI_VERSION = 1;
 export const PLACE_R = 22;          // radius of a place (drawing units)
@@ -44,7 +46,7 @@ export function normalizePetri(m) {
   const out = {
     kind: 'petri', version: PETRI_VERSION,
     name: String(d.name || 'petri_net'),
-    lang: d.lang === 'verilog' ? 'verilog' : 'vhdl',
+    lang: d.lang === 'verilog' ? 'verilog' : 'vhdl', ...modelStandard(d),
     description: String(d.description || ''),
     clock: String(d.clock || 'clk'),
     reset: { name: String(d.reset?.name || 'rst'), active: d.reset?.active === 'low' ? 'low' : 'high', sync: d.reset?.sync !== false },
@@ -283,7 +285,7 @@ export function generatePetri(model, lang, { source } = {}) {
     // the outputs: the OR of the values of the marked places and of the transitions fired at the last edge
     const sens = [...m.places.map(reg), ...m.transitions.filter(t => Object.keys(t.outputs).length).map(fr)];
     if (m.outputs.length) {
-      L.push(`  process (${sens.join(', ') || m.clock})`);
+      L.push(`  process (${sensitivity(m, sens) || m.clock})`);
       for (const o of m.outputs) L.push(`    variable o_${o.name} : ${vhdlType(ow.get(o.name))};`);
       L.push('  begin');
       for (const o of m.outputs) {
