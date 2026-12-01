@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { compile, elaborate, simulate } from '../core/compile.js';
 import { verifyEquivalence } from '../core/verify.js';
 import { yosysNode } from '../packages/silinx-fpga/src/synth-open-node.js';
-import { clog2ForXst, divisorsForXst, expandMacrosForXst, memoryBitWritesForXst, forStepForXst, memorySensitivityForXst, verilogForXst } from './designs-corpus/xst-verilog.mjs';
+import { clog2ForXst, divisorsForXst, expandMacrosForXst, memoryBitWritesForXst, memoryWritesForXst, forStepForXst, memorySensitivityForXst, verilogForXst } from './designs-corpus/xst-verilog.mjs';
 import { outPortReadsForXst } from './designs-corpus/xst-vhdl.mjs';
 import { PROJECT_SHAPERS } from './designs-corpus/quality-cache.mjs';
 
@@ -16,8 +16,8 @@ const diags = (sources, top) => {
   const d = elaborate(lib, top);
   return [...lib.errors, ...d.diags].map(e => `${e.severity} ${e.line}: ${e.message}`);
 };
-const prints = (sources, top) => {
-  const r = simulate(sources, top, { until: 1000 });
+const prints = (sources, top, until = 1000) => {
+  const r = simulate(sources, top, { until });
   assert.deepEqual(r.errors.map(e => `${e.line} ${e.message}`), []);
   return r.sim.log.filter(e => e.kind === 'print').map(e => e.text);
 };
@@ -210,6 +210,81 @@ test('divisorsForXst: a parameter\'s default divided by a parameter read as 1 wh
   const none = 'module m #(parameter W = 8, D = W * 2)(input [D-1:0] a, output [D-1:0] y);\n  assign y = a / W;\nendmodule\n';
   assert.equal(divisorsForXst(none), none);
   assert.equal(verilogForXst(RF).match(/== 0 \? 1 :/g).length, 2);
+});
+
+// axis_fifo's (#6835): a FIFO's memory written under several conditions in the block of its pointers and flags, its
+// reset last, read into a register (XST: Xst:738, the memory as flip-flops)
+const FIFO = `module f(input clk, input rst, input [7:0] d, input push, input drop, input pop, output [7:0] q, output [2:0] n);
+  reg [7:0] mem [7:0];
+  reg [3:0] wr = 0, rd = 0;
+  reg [7:0] out = 0;
+  reg dropping = 0;
+  wire full = wr == (rd ^ 4'b1000);
+  assign q = out;
+  assign n = wr[2:0] - rd[2:0];
+  always @(posedge clk) begin
+    if (push && !full) begin
+      if (dropping) begin
+        if (!drop) dropping <= 1'b0;   // the end of a dropped one: stored
+        mem[wr[2:0]] <= d;
+        wr <= wr + 1;
+      end else if (drop) begin
+        dropping <= 1'b1;
+      end else begin
+        mem[wr[2:0]] <= d;   // stored
+        wr <= wr + 1;
+      end
+    end
+    if (rst) begin
+      wr <= 0;
+      dropping <= 1'b0;
+    end
+  end
+  always @(posedge clk) begin
+    if (pop && rd != wr) begin
+      out <= mem[rd[2:0]];
+      rd <= rd + 1;
+    end
+    if (rst) rd <= 0;
+  end
+endmodule
+`;
+// the FIFO driven: pushes (some dropped), pops, a reset; what it gives out
+const FIFO_TB = `module tb;
+  reg clk = 0, rst = 0, push = 0, drop = 0, pop = 0; reg [7:0] d = 0; wire [7:0] q; wire [2:0] n; integer k;
+  f u(.clk(clk), .rst(rst), .d(d), .push(push), .drop(drop), .pop(pop), .q(q), .n(n));
+  always #5 clk = ~clk;
+  initial begin
+    for (k = 0; k < 24; k = k + 1) begin
+      @(negedge clk); d = k * 7 + 3; push = k % 3 != 2; drop = k % 5 == 1; pop = k > 4 && k % 2 == 0; rst = k == 17;
+      @(posedge clk); #1 $display("%0d %h %0d", k, q, n);
+    end
+    $finish;
+  end
+endmodule
+`;
+
+test('memoryWritesForXst: a memory\'s writes in a block of their own, their enable from a copy of the block\'s conditions, the same design (#6835)', async () => {
+  const out = memoryWritesForXst(FIFO);
+  // the writes out of the block, the copy computing their enable, the write in XST's template
+  assert.equal(out.match(/mem\[wr\[2:0\]\] <= d;/g).length, 1);
+  assert.match(out, /\n {8}begin end\n {8}wr <= wr \+ 1;\n/);
+  assert.match(out, /\nreg xst_we_0;\nalways @\* begin\nxst_we_0 = 1'b0;\nbegin\n    if \(push && !full\) begin\n      if \(dropping\) begin\n {8}if \(!drop\) begin end   \/\/ the end of a dropped one: stored\n {8}xst_we_0 = 1'b1;\n {8}begin end\n/);
+  assert.match(out, /\nend\nalways @\(posedge clk\) if \(xst_we_0\) mem\[wr\[2:0\]\] <= d;\n/);
+  assert.deepEqual(diags(v(out), 'f'), []);
+  await proved(FIFO, out, 'f');
+  const expected = prints(v(FIFO + FIFO_TB), 'tb', 1e7);
+  assert.equal(expected.length, 24);
+  assert.deepEqual(prints(v(out + FIFO_TB), 'tb', 1e7), expected);
+  // as it is: a write at another address or of other data, a blocking assignment or a loop in the block, the memory
+  // written in another block too
+  for (const text of [FIFO.replace('mem[wr[2:0]] <= d;   // stored', 'mem[rd[2:0]] <= d;'), FIFO.replace('mem[wr[2:0]] <= d;   // stored', 'mem[wr[2:0]] <= ~d;'),
+    FIFO.replace('      dropping <= 1\'b0;\n    end\n  end', '      dropping = 1\'b0;\n    end\n  end'),
+    FIFO.replace('    if (rst) begin\n      wr <= 0;', '    for (k = 0; k < 1; k = k + 1) begin end\n    if (rst) begin\n      wr <= 0;').replace('reg dropping = 0;', 'reg dropping = 0; integer k;'),
+    FIFO.replace('      rd <= rd + 1;', '      rd <= rd + 1;\n      mem[rd[2:0]] <= 0;')]) {
+    assert.notEqual(text, FIFO);
+    assert.equal(memoryWritesForXst(text), text);
+  }
 });
 
 test('verilogForXst: every rewrite, then the declarations first (#6720)', () => {
