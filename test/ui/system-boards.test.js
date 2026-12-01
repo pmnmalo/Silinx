@@ -39,8 +39,8 @@ uiTest('#5489 Connected Boards: the System\'s nodes and their boards by USB id; 
   await makeProject(env, { name: 'SysBoards', template: 'uart-avr' });
   await page.openProject('SysBoards');
   await page.leftTab('design');
-  await page.waitFor(() => [...document.querySelectorAll('#hier .row .lbl')].some((l) => l.textContent.trim() === 'uart_avr'), [], { what: 'the System' });
-  await page.treeRow('#hier', 'uart_avr', { exact: true });
+  await page.waitFor(() => [...document.querySelectorAll('#hier .row .lbl')].some((l) => l.textContent.trim() === 'Bench'), [], { what: 'the System\'s bench, its top row' });
+  await page.treeRow('#hier', 'Bench', { exact: true });
   await page.waitFor(() => [...document.querySelectorAll('#procs .row .lbl')].some((l) => l.textContent.trim() === 'Connected Boards'), [], { what: 'the System\'s processes' });
   assert.equal((await procs(page)).at(-2), 'Connected Boards');
   await page.treeRow('#procs', 'Connected Boards', { exact: true, dbl: true });
@@ -51,7 +51,8 @@ uiTest('#5489 Connected Boards: the System\'s nodes and their boards by USB id; 
   assert.deepEqual(all.filter((l) => found.includes(l)), found, all.join('\n'));
   assert.deepEqual(all.filter((l) => /^(WARNING|ERROR)/.test(l)), [], 'no warning');
   // the System editor: the Uno's USB serial, saved; a USB id that is not one, refused
-  await page.treeRow('#hier', 'uart_avr', { exact: true, dbl: true });
+  // (the System editor opened as it is till it goes: the Design pane's top row is its bench, #6633)
+  await page.eval(() => import('/js/system-open.js').then((m) => m.openSystem('bench/bench.circ.json')));
   await page.waitFor((ed) => !!document.querySelector(`${ed} .sys-node[data-id="uno"]`), [ED], { what: 'the System editor' });
   await systemFitted(page, ED);
   await page.click(`${ED} .sys-node[data-id="uno"] .sys-head`);
@@ -68,7 +69,7 @@ uiTest('#5489 Connected Boards: the System\'s nodes and their boards by USB id; 
   }
   assert.deepEqual(m.nodes.find((n) => n.id === 'uno').usb, { serial: 'B2' });
   // Connected Boards again: its board missing, warned
-  await page.treeRow('#hier', 'uart_avr', { exact: true });
+  await page.treeRow('#hier', 'Bench', { exact: true });
   await page.treeRow('#procs', 'Connected Boards', { exact: true, dbl: true });
   await page.waitFor((n) => [...document.querySelectorAll('#console-log .ln')].filter((l) => /^Process "Connected Boards" completed successfully/.test(l.textContent)).length === n, [2], { what: 'the second run' });
   all = await lines(page);

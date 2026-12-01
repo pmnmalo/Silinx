@@ -16,9 +16,10 @@ const vhdl = (n) => `library ieee;\nuse ieee.std_logic_1164.all;\nentity ${n} is
 // (a state diagram in the Arduino's folder: a CPU node's drawing, its last badge its node's language, #5488)
 const LOCK = (() => { const d = JSON.parse(fs.readFileSync(new URL('../../examples/lock-fpga/src/lock.fsm.json', import.meta.url), 'utf8')); delete d.generatedFile; return JSON.stringify(d, null, 2); })();
 const PKG = 'package consts is\n  constant WIDTH : integer := 8;\nend package;\n';
-// the System's rows: [its own rows' labels, each node's [label, its rows' labels], its Bench's [Bench, its nodes'] (#6314)]
+// the System's rows under its Bench, the top row (#6633): [each node's [label, its rows' labels], another bench's [Bench, its
+// nodes'] (#6314), the other rows' labels]
 const groups = (page) => page.eval(() => {
-  const sys = [...document.querySelectorAll('#hier li')].find((li) => li.querySelector(':scope > .row .badge')?.textContent === 'System');
+  const sys = [...document.querySelectorAll('#hier li')].find((li) => li.querySelector(':scope > .row')?.dataset.key === 'asm:bench/bench.circ.json');
   const lbl = (li) => li.querySelector(':scope > .row .lbl').textContent.trim();
   const kids = [...sys.querySelectorAll(':scope > ul > li')];
   const isNode = (li) => li.querySelector(':scope > .row').dataset.key.startsWith('node:');
@@ -46,7 +47,7 @@ uiTest('#5488 the Design pane grouped by node: each node\'s folder\'s rows under
   await page.leftTab('design');
   await page.waitFor(() => [...document.querySelectorAll('#hier .row .lbl')].some((l) => l.textContent.trim() === 'misc'), [], { what: 'the rows' });
   // (the example on its bench, #6328: its nodes under its Bench)
-  assert.deepEqual(await groups(page), [['Bench', [['uno', ['lock', 'hello.asm', 'uno.ino', 'hello.hex']], ['fpga', ['uart', 'extra', 'consts']]]], 'misc']);   // (its constraints file Implement's Files page's, #6316)
+  assert.deepEqual(await groups(page), [['uno', ['lock', 'hello.asm', 'uno.ino', 'hello.hex']], ['fpga', ['uart', 'extra', 'consts']], 'misc']);   // (its constraints file Implement's Files page's, #6316)
   // (the Arduino's drawing: its badge first, then its node's language, C, its generated C (#5486), no schematic of it; the FPGA node's module: its HDL's)
   const badges = (label) => page.eval((l) => [...[...document.querySelectorAll('#hier .row')].find((r) => r.querySelector('.lbl')?.textContent.trim() === l).querySelectorAll('.badge')].map((b) => [b.textContent, b.title]), label);
   assert.deepEqual(await badges('lock'), [['FSM', 'Open'], ['C', 'Generated from the state diagram']]);

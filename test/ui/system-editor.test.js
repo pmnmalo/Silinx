@@ -42,11 +42,9 @@ uiTest('#4700 the System editor: its Design row, a system built, saved and reope
   await env.server.api('PUT', '/api/projects/CoSys', { ...pj, profile: 'system', board: null, constraints: null, top: null });
   await page.openProject('CoSys');
   await page.leftTab('design');
-  // the Design pane: the System's row, nothing under it yet
-  await page.waitFor(() => [...document.querySelectorAll('#hier .row')].some((r) => r.querySelector('.lbl')?.textContent.trim() === 'uart_avr'), [], { what: 'the System\'s row' });
-  const row = () => page.eval(() => { const r = [...document.querySelectorAll('#hier .row')].find((x) => x.querySelector('.lbl')?.textContent.trim() === 'uart_avr' && x.querySelector('.badge')); return [...r.querySelectorAll('.badge')].map((b) => b.textContent); });
-  assert.deepEqual(await row(), ['System']);
-  await page.click('#hier .row .badge', { text: 'System' });
+  // the System editor
+  // (the System editor opened as it is till it goes: the Design pane's top row is its bench, its badge Circuit, #6633)
+  await page.eval(() => import('/js/system-open.js').then((m) => m.openSystem('bench/bench.circ.json')));
   await page.waitFor((ed) => window.Silinx.active?.id === `sys:bench/bench.circ.json` && document.querySelector(ed), [ED], { what: 'the System editor' });
   await systemFitted(page, ED);
   const view = await page.eval((ed) => {
@@ -114,7 +112,7 @@ uiTest('#4700 the System editor: its Design row, a system built, saved and reope
   await page.waitFor(() => [...document.querySelectorAll('#hier .row')].some((r) => r.querySelector('.lbl')?.textContent.trim() === 'uart'), [], { what: 'the module under the System' });
   // closed and reopened as it was
   await page.eval(() => window.SilinxApp.closeDoc(window.SilinxApp.findDoc('sys:bench/bench.circ.json'), { force: true }));
-  await page.click('#hier .row .badge', { text: 'System' });
+  await page.eval(() => import('/js/system-open.js').then((m) => m.openSystem('bench/bench.circ.json')));
   await page.waitFor((ed) => document.querySelector(`${ed} .doc-status`)?.textContent === '4 nodes · 1 link', [ED], { what: 'reopened' });
   await systemFitted(page, ED);
   assert.deepEqual(await page.eval(() => window.Silinx.active.systemEditor.getModel().links), m.links);

@@ -23,8 +23,8 @@ async function openSystem(page, name, template = 'uart-zynq', files = {}) {
   await makeProject(env, { name, template, files });
   await page.openProject(name);
   await page.leftTab('design');
-  await page.waitFor(() => [...document.querySelectorAll('#hier .row .badge')].some((b) => b.textContent === 'System'), [], { what: 'the System\'s row' });
-  await page.click('#hier .row .badge', { text: 'System' });
+  // (the System editor opened as it is till it goes: the Design pane's top row is its bench, #6633)
+  await page.eval(() => import('/js/system-open.js').then((m) => m.openSystem('bench/bench.circ.json')));
   await page.waitFor((ed) => document.querySelector(ed), [ED], { what: 'the System editor' });
 }
 

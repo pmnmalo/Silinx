@@ -85,7 +85,8 @@ uiTest('#6328 on its bench: a node renamed, its board and cable follow; a board 
   await makeProject(env, { name: 'OnBench', template: 'uart-avr' });
   await page.openProject('OnBench');
   await page.leftTab('design');
-  await page.treeRow('#hier', 'uart_avr', { exact: true, dbl: true });
+  // (the System editor opened as it is till it goes: the Design pane's top row is its bench, #6633)
+  await page.eval(() => import('/js/system-open.js').then((m) => m.openSystem('bench/bench.circ.json')));
   await page.waitFor((ed) => document.querySelectorAll(`${ed} .sys-node`).length === 3, [ED], { what: 'the System editor' });
   const bench = async () => JSON.parse(await page.eval(async () => (await fetch('/api/projects/OnBench/file?path=bench/bench.circ.json')).text()));
   // renamed: uno → avr, its folder, its board's label and its cable's end with it once saved
