@@ -6,7 +6,7 @@ import { svgText as text } from './emulator-pcb.js';
 // the colours they share: the white silkscreen, the gold pads, the black plastic, the connectors' metal, the displays'
 // grey faces and their dark segments
 export const TC = { silk: '#f2f5f7', gold: '#d2b45a', hole: '#2b2410', black: '#141414', metal: '#c3c7cd', metalEdge: '#6b7079', dark: '#4b4f55',
-  face: '#8e9195', seg: '#a7aaae', white: '#ecebe6' };
+  face: '#8e9195', white: '#ecebe6' };
 
 /** Square gold pads, `s` pixels, at each of `xys` (a header's pins seen from above). */
 const pads = (xys, s) => xys.map(([x, y]) => `<rect x="${x - s / 2}" y="${y - s / 2}" width="${s}" height="${s}" fill="${TC.gold}"/>`).join('');
@@ -21,17 +21,8 @@ export function hdr(xys, p, { m = 0.55, ends = 0, long = 'x' } = {}) {
   return `<rect x="${x0}" y="${y0}" width="${Math.max(...xs) + (m + ex) * p - x0}" height="${Math.max(...ys) + (m + ey) * p - y0}" rx="2" fill="${TC.black}" stroke="#000"/>`
     + pads(xys, p * 0.42);
 }
-/** A seven-segment digit w x h, its top left corner at x, y: its grey face, its segments dark (not emulated: the
- *  boards' HEX displays are a port each, core/boards-intel.js), its decimal point. */
-export function seg7(x, y, w, h, dp = true) {
-  const t = Math.max(3, w * 0.12), l = w * 0.56, hh = (h * 0.8 - 3 * t) / 2, x0 = x + (w - l) / 2 - t * 0.4, y0 = y + h * 0.1;
-  const H = (yy) => `<rect x="${x0 + t * 0.6}" y="${yy}" width="${l - t * 0.2}" height="${t}" rx="${t / 2}" fill="${TC.seg}"/>`;
-  const V = (xx, yy) => `<rect x="${xx}" y="${yy}" width="${t}" height="${hh}" rx="${t / 2}" fill="${TC.seg}"/>`;
-  return `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="1" fill="${TC.face}" stroke="#5f6266"/>`
-    + H(y0) + H(y0 + hh + t) + H(y0 + 2 * hh + 2 * t)
-    + V(x0, y0 + t * 0.5) + V(x0 + l, y0 + t * 0.5) + V(x0, y0 + hh + t * 1.5) + V(x0 + l, y0 + hh + t * 1.5)
-    + (dp ? `<circle cx="${x0 + l + t * 2}" cy="${y0 + 2 * hh + t * 2.5}" r="${t * 0.6}" fill="${TC.seg}"/>` : '');
-}
+/** A 7-segment digit's face alone, the emulator's digit over it (the boards' HEX digits, #6762). */
+export const face7 = (x, y, w, h) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="1" fill="${TC.face}" stroke="#5f6266"/>`;
 /** A USB connector's metal seen from above, x, y its top left corner, its opening on the board's `side` edge. */
 export const usbB = (x, y, w, h, side = 'left') => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="3" fill="${TC.metal}" stroke="${TC.metalEdge}"/>`
   + (side === 'left' ? `<rect x="${x}" y="${y + h * 0.25}" width="${w * 0.45}" height="${h * 0.5}" rx="2" fill="${TC.dark}"/>`

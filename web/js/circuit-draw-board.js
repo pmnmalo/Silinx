@@ -137,8 +137,9 @@ function placed(art, q) {
     art.append(sv('rect', { x: x - q.w / 2, y, width: q.w, height: q.h, rx: 3, class: `circ-bd-btn circ-bd-btn-${q.look}` }),
       sv('circle', { cx: x, cy: y + q.h / 2, r: q.w * 0.26, class: `circ-bd-cap circ-bd-cap-${q.look}` }));
   } else if (q.kind === 'digit') {
-    const s = makeDigit().el;
-    s.setAttribute('x', x - 18); s.setAttribute('y', y);
+    const s = makeDigit().el, w = q.w ?? 36;
+    s.setAttribute('x', x - w / 2); s.setAttribute('y', y);
+    if (q.w) { s.setAttribute('width', q.w); s.setAttribute('height', q.h); }
     art.append(s);
   } else if (q.kind === 'power' && q.flat) art.append(sv('rect', { x: x - 31, y, width: 62, height: 20, rx: 2, class: 'circ-bd-sw' }), sv('rect', { x: x + 2, y: y + 2, width: 26, height: 16, rx: 1, class: 'circ-bd-pow-knob' }));
   else if (q.kind === 'power' && q.round) art.append(sv('circle', { cx: x, cy: y + 13, r: 13, class: 'circ-bd-pow-red' }));

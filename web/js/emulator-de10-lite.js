@@ -1,12 +1,12 @@
 // Silinx - Board Emulator: the Terasic DE10-Lite drawn as the real board (#6755). Our own drawing, after its user manual
 // (its photos, Figure 1-2; its GPIO header and Arduino header, Figures 3-18 and 3-19): the board 97.5 x 80 mm, 9 pixels a
 // millimetre (878 x 720), seen from above with its GPIO header JP1 on its top edge; each part where it is, in proportion,
-// with its silkscreen's names. Its LEDs, switches and keys the emulator's; its six HEX displays drawn (each a port of its
-// own, not emulated); under the board, the design's ports on its LEDs, switches and keys.
+// with its silkscreen's names. Its LEDs, switches, keys and six HEX displays (each a port of its own,
+// #6762) the emulator's; under the board, the design's ports on its LEDs, switches and keys.
 import { ledNumbers } from '/core/emulate.js';
 import { BOARD_ART, DE10_ARDUINO } from '/core/circuit-boards.js';
 import { boardFrame, svgText as text, ic, POWER_V_CSS, putPlaces } from './emulator-pcb.js';
-import { TC, hdr, rings, seg7, usbB, mount, tsw, silk, TERASIC_CSS } from './emulator-terasic.js';
+import { TC, hdr, rings, face7, usbB, mount, tsw, silk, TERASIC_CSS } from './emulator-terasic.js';
 
 // (its size and its headers' pins where the circuit's DE10-Lite has them, #6755: core/circuit-boards.js)
 const A = BOARD_ART['de10-lite'], { w: W, h: BH, pitch: P } = A, S = 36, H = BH + S;
@@ -31,9 +31,9 @@ const POWER = [104, 208];
  *  too), the USB-Blaster's MAX II, the SDRAM, the 5 V header; the MAX 10 in the middle, the accelerometer over it; on the
  *  right edge the VGA connector, KEY0 and KEY1 under it; along the bottom edge HEX5..HEX0 (left), LEDR9..LEDR0 over
  *  SW9..SW0. The board has no power switch (the USB powers it): the emulator's by the USB port, its LED right of it. */
-export function de10LiteLayout({ board, title, h, mkLed, mkSwitch, mkButton, portLabel, bitFor, clockNote, mkPower }) {
+export function de10LiteLayout({ board, title, h, mkDigit, mkLed, mkSwitch, mkButton, portLabel, bitFor, clockNote, mkPower }) {
   const { put, wrap } = boardFrame({ h, W, H, art: de10LiteArt(board), board, title, clockNote });
-  putPlaces(de10LitePlaces(board), { h, put, silk: 'emu-silk tsc-silk', portCls: '', mkLed, mkSwitch, mkButton, mkPower, portLabel, bitFor });
+  putPlaces(de10LitePlaces(board), { h, put, mkDigit, silk: 'emu-silk tsc-silk', portCls: '', mkLed, mkSwitch, mkButton, mkPower, portLabel, bitFor });
   return wrap;
 }
 
@@ -66,7 +66,7 @@ export function de10LiteArt() {
     <rect x="790" y="40" width="88" height="290" rx="3" fill="${TC.metal}" stroke="${TC.metalEdge}"/><rect x="752" y="88" width="56" height="194" rx="4" fill="${TC.black}"/>
     <circle cx="836" cy="64" r="9" fill="#8d939b"/><circle cx="836" cy="306" r="9" fill="#8d939b"/>${silk(742, 185, 'VGA', { size: 10, rotate: true })}
     ${KEYS.map(([x, y]) => tsw(x, y, 50)).join('')}${silk(776, 485, 'KEY0', { size: 8, anchor: 'end' })}${silk(776, 497, 'KEY1', { size: 8, anchor: 'end' })}
-    ${Array.from({ length: 6 }, (_, i) => seg7(HEX_X(i), HEX_Y, 70, 125)).join('')}
+    ${Array.from({ length: 6 }, (_, i) => face7(HEX_X(i), HEX_Y, 70, 125)).join('')}
     ${Array.from({ length: 6 }, (_, i) => silk(HEX_X(i) + 35, HEX_Y - 6, `HEX${5 - i}`, { size: 8 })).join('')}
     ${Array.from({ length: 10 }, (_, i) => silk(COL_X(i), LED_Y - 9, `LEDR${9 - i}`, { size: 7 })).join('')}
     ${Array.from({ length: 10 }, (_, i) => silk(COL_X(i), BH - 4, `SW${9 - i}`, { size: 7 })).join('')}`;
@@ -76,6 +76,8 @@ export function de10LiteArt() {
  *  .. LEDR0 over SW9 .. SW0, KEY0 and KEY1, the design's ports under the board (the keys' under each). */
 export function de10LitePlaces(board) {
   const out = [], at = (kind, x, y, more = {}) => out.push({ kind, x, y, ...more });
+  // HEX5..HEX0, the emulator's digits on their faces (#6762)
+  for (let i = 0; i < 6; i++) at('digit', HEX_X(i) + 35, HEX_Y + 16.7, { k: 5 - i, part: `hex${5 - i}`, w: 63, h: 91.6 });
   // the emulator's power switch (the board has none), upright, by the USB-Blaster port, its LED right of it
   at('power', POWER[0], POWER[1] - 18, { cls: ['emu-power-v', 'tsc-power'] });
   const n = ledNumbers(board);
