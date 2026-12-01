@@ -1,8 +1,8 @@
 // UI (#5322): a circuit node in the System Emulator. A System project (the uart example's module on its Basys2, its
 // btn on JB1 and its led<0> on JB3; a serial terminal; a circuit, the Basys2's JB1 driven by a logic switch S1, its JB3
-// lighting the LED D2): Emulate draws the circuit beside the board as the Circuit editor draws it; Run: S1 clicked in
-// it presses the FPGA's button (its message in the terminal), the LED D2 lit as LD0; the console's lines, no warnings.
-// Portuguese; both interfaces.
+// lighting the LED D2, in bench/bench.circ.json: its System document migrated onto that bench, the terminal's part T1
+// added): Emulate Bench draws the circuit beside the board as the Circuit editor draws it; Run: S1 clicked in it presses
+// the FPGA's button (its message in the terminal), the LED D2 lit as LD0; the console's lines, no warnings. Portuguese.
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { setupUi, uiTest, makeProject } from './harness.js';
@@ -11,7 +11,6 @@ let env;
 before(async () => { env = await setupUi(); });
 after(async () => { await env?.teardown?.(); });
 const E = () => env;
-const ED = '.doc:not([hidden]) .system-editor';
 const EMU = '.doc:not([hidden]) .sys-emu';
 const BENCH = { format: 'silinx-circuit', version: 1, name: 'bench', lang: 'vhdl',
   parts: [{ id: 'F1', type: 'fpga-basys2', x: 0, y: 30, label: 'fpga' }, { id: 'S1', type: 'logic-switch', x: 8, y: 25 }, { id: 'D2', type: 'led', x: 12, y: 26, color: 'green' }],
@@ -19,23 +18,26 @@ const BENCH = { format: 'silinx-circuit', version: 1, name: 'bench', lang: 'vhdl
 const SYS = JSON.stringify({ format: 'silinx-system', version: 2, name: 'emu', nodes: [
   { id: 'fpga', kind: 'fpga', module: 'uart', board: 'basys2', variant: '250', pins: { clk: 'B8', rx: 'J3', tx: 'A3', 'btn<0>': 'C6', 'led<0>': 'C5' }, interfaces: [{ name: 'uart', kind: 'uart', tx: 'tx', rx: 'rx', baud: 9600, frame: '8N1' }], x: 300, y: 0 },
   { id: 'term', kind: 'terminal', interfaces: [{ name: 'serial', kind: 'uart', baud: 9600, frame: '8N1' }], x: 0, y: 0 },
-  { id: 'bench', kind: 'circuit', circuit: 'src/bench.circ.json', interfaces: [], x: 300, y: 200 },
+  { id: 'bench', kind: 'circuit', circuit: 'bench/bench.circ.json', interfaces: [], x: 300, y: 200 },
 ], links: [{ id: 'console', kind: 'uart', a: 'term.serial', b: 'fpga.uart' }] }, null, 2);
-const emu = (page) => page.eval(() => window.SilinxApp.findDoc('sysemu:emu.sys.json')?.emulator?.state() ?? null);
+// Emulate Bench (the Emulate task's, web/js/system-emulate-ui.js) once the project's System is read
+const emulateBench = async (page) => {
+  await page.waitFor(async () => !!(await import('/js/design-system.js')).shownSystem()?.system, [], { what: 'the System read' });
+  await page.eval(async () => (await import('/js/system-emulate-ui.js')).emulateSystem());
+};
+const emu = (page) => page.eval(() => window.SilinxApp.findDoc('sysemu:bench/bench.circ.json')?.emulator?.state() ?? null);
 
 uiTest('#5322 Emulate: a circuit node drawn beside the board, its switch clicked presses the FPGA\'s button, its LED lit as LD0; Portuguese', E, async (page) => {
-  await makeProject(env, { name: 'CoEmuCirc', template: 'uart-fpga', files: { 'emu.sys.json': SYS, 'src/bench.circ.json': JSON.stringify(BENCH, null, 2) } });
+  await makeProject(env, { name: 'CoEmuCirc', template: 'uart-fpga', files: { 'emu.sys.json': SYS, 'bench/bench.circ.json': JSON.stringify(BENCH, null, 2) } });
   const pj = await env.server.api('GET', '/api/projects/CoEmuCirc');
   delete pj.fileTree;
   await env.server.api('PUT', '/api/projects/CoEmuCirc', { ...pj, profile: 'system', board: null, constraints: null, top: null });
   await page.openProject('CoEmuCirc');
-  await page.eval(() => window.SilinxApp.openFile('emu.sys.json'));
-  await page.waitFor((ed) => document.querySelector(ed), [ED], { what: 'the System editor' });
-  await page.click(`${ED} .sys-emu-btn`);
+  await emulateBench(page);
   // the circuit drawn: the Basys2's Pmods, the switch, the LED (dark)
   await page.waitFor((e) => document.querySelector(`${e} [data-node=fpga] .emu-pcb`) && document.querySelector(`${e} [data-node=bench] .sys-emu-circ [data-id=S1]`), [EMU], { what: 'the boards', timeout: 60000 });
   assert.deepEqual(await page.eval((e) => { const c = document.querySelector(`${e} [data-node=bench]`); return [c.querySelector('.sys-emu-cap').textContent, c.classList.contains('circuit-editor'), [...c.querySelectorAll('[data-kind=part]')].map((g) => g.dataset.id), !!c.querySelector('[data-id=D2] .circ-led.lit')]; }, EMU),
-    ['bench', true, ['F1', 'S1', 'D2'], false]);
+    ['bench', true, ['F1', 'S1', 'D2', 'T1'], false]);
   await page.waitFor((e) => document.querySelector(`${e} .sysemu-run`)?.textContent === '⏸ Pause', [EMU], { what: 'running once ready (#5619)', timeout: 60000 });
   await page.click(`${EMU} .sys-term-in`);
   await page.type('A');

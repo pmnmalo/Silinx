@@ -1,8 +1,8 @@
-// UI: a System changed meanwhile (#5915, core/text-tag.js): the System editor open on a System project's bench (its System
-// document migrated onto it when the project opened, #6477), the bench written by another writer (the MCP's edit_circuit,
-// another tab), the editor's Save (a node's firmware, on its board's part) does not write over it: said in the console's
-// errors, the file as the other writer left it, the document still to save; saved again, the user's own written; a
-// save with nothing in between written at once; in Portuguese; in both interfaces (SILINX_UI_INTERFACE).
+// UI: a System changed meanwhile (#5915, core/text-tag.js): a System project's bench open in the Circuit editor
+// (circ:bench/bench.circ.json), the bench written by another writer (the MCP's edit_circuit, another tab), the editor's
+// Save (a node's firmware, on its board's part) does not write over it: said in the console's errors, the file as the
+// other writer left it, the document still to save; saved again, the user's own written; a save with nothing in between
+// written at once; in Portuguese.
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -18,13 +18,13 @@ const F = 'bench/bench.circ.json';
 const firmware = (text) => JSON.parse(text).parts.find((p) => p.label === 'uno').firmware;
 const errors = async (page) => (await page.consoleText()).split('\n').filter((l) => /^(ERROR|ERRO)\b/.test(l));
 
-uiTest('#5915 the System editor\'s Save over a .sys.json changed meanwhile: refused, said; saved again, written; Portuguese', E, async (page) => {
+uiTest('#5915 the bench\'s Save (a node\'s firmware) over a bench changed meanwhile: refused, said; saved again, written; Portuguese', E, async (page) => {
   await makeProject(env, { name: 'SysTag', template: 'uart-avr' });
   const file = path.join(env.server.workspace, 'SysTag', F);
   await page.openProject('SysTag');
-  await page.eval((f) => import('/js/system-open.js').then((m) => m.openSystem(f)), F);
-  await page.waitFor(() => !!window.Silinx.active?.systemEditor, [], { what: 'the System editor' });
-  const rename = (n) => page.eval((x) => { const d = window.Silinx.active, m = d.systemEditor.getModel(); m.nodes.find((q) => q.id === 'uno').firmware = `uno/${x}.hex`; d.systemEditor.setModel(m); window.SilinxApp.setDirty(d, true); return window.SilinxApp.saveAll(); }, n);
+  await page.eval((f) => import('/js/drawings.js').then((m) => m.openCircuit(f)), F);
+  await page.waitFor((f) => window.Silinx.active?.id === `circ:${f}` && !!window.Silinx.active.circuitEditor, [F], { what: 'the bench in the Circuit editor' });
+  const rename = (n) => page.eval((x) => { const d = window.Silinx.active, m = d.circuitEditor.getModel(); m.parts.find((q) => q.label === 'uno').firmware = `uno/${x}.hex`; d.circuitEditor.setModel(m); window.SilinxApp.setDirty(d, true); return window.SilinxApp.saveAll(); }, n);
   // (nothing in between: written)
   await rename('mine1');
   await page.waitFor(() => !window.Silinx.active.dirty, [], { what: 'saved' });

@@ -1,8 +1,8 @@
 // UI (#5484): the System Emulator's Explorer 16/32. A System project with a PIC24 node (its firmware made by the tests'
-// assembler: the LCD's two rows written, then S3 lighting D3, RD13 to RA1, RD8's inverse on RA2): its System editor's
-// Emulate draws the board as Silinx's own (its LCD, its LEDs D3 to D10, its buttons S3 to S6, R6, the TC1047A); Run:
-// the LCD shows its rows, D4 and D5 lit, S3 held down lights D3, let go turns it off; R6's slider and the temperature
-// set on the board's model; no warnings. Portuguese; both interfaces. The uart-fpga-pic24 example emulated: the PIC24's hello
+// assembler: the LCD's two rows written, then S3 lighting D3, RD13 to RA1, RD8's inverse on RA2; migrated onto its
+// bench): Emulate Bench draws the board as Silinx's own (its LCD, its LEDs D3 to D10, its buttons S3 to S6, R6, the
+// TC1047A); Run: the LCD shows its rows, D4 and D5 lit, S3 held down lights D3, let go turns it off; R6's slider and the
+// temperature set on the board's model; no warnings. Portuguese. The uart-fpga-pic24 example emulated: the PIC24's hello
 // echoed by the FPGA on the LCD, then BTN0's message; the LEDs the last byte.
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
@@ -13,10 +13,14 @@ let env;
 before(async () => { env = await setupUi(); });
 after(async () => { await env?.teardown?.(); });
 const E = () => env;
-const ED = '.doc:not([hidden]) .system-editor';
 const EMU = '.doc:not([hidden]) .sys-emu';
 const SYS = JSON.stringify({ format: 'silinx-system', version: 2, name: 'pic', nodes: [
   { id: 'pic', kind: 'mcu', board: 'explorer-1632', firmware: 'pic/explorer.hex', interfaces: [], x: 0, y: 0 }], links: [] }, null, 2);
+// Emulate Bench (the Emulate task's, web/js/system-emulate-ui.js) once the project's System is read
+const emulateBench = async (page) => {
+  await page.waitFor(async () => !!(await import('/js/design-system.js')).shownSystem()?.system, [], { what: 'the System read' });
+  await page.eval(async () => (await import('/js/system-emulate-ui.js')).emulateSystem());
+};
 const state = (page) => page.eval(() => window.SilinxApp.findDoc('sysemu:bench/bench.circ.json')?.emulator?.state() ?? null);
 const press = (page, part, type) => page.eval((e, p, t) => document.querySelector(`${e} [data-node=pic] .sys-exp-btn[data-part=${p}]`).dispatchEvent(new PointerEvent(t, { bubbles: true, pointerId: 1 })), EMU, part, type);
 
@@ -26,9 +30,7 @@ uiTest('#5484 Emulate: the Explorer 16/32 drawn, its LCD\'s rows, S3 held lights
   delete pj.fileTree;
   await env.server.api('PUT', '/api/projects/PicEmu', { ...pj, profile: 'system', board: null, constraints: null, top: null });
   await page.openProject('PicEmu');
-  await page.eval(() => import('/js/system-open.js').then((m) => m.openSystem('bench/bench.circ.json')));
-  await page.waitFor((ed) => document.querySelector(ed), [ED], { what: 'the System editor' });
-  await page.click(`${ED} .sys-emu-btn`);
+  await emulateBench(page);
   await page.waitFor((e) => document.querySelector(`${e} [data-node=pic] .emu-pcb`), [EMU], { what: 'the board', timeout: 60000 });
   // its parts: 8 LEDs, 4 buttons (S3 S6 S5 S4, as on the board), R6's slider, the temperature, the LCD's two rows
   const parts = await page.eval((e) => {
@@ -97,9 +99,7 @@ uiTest('#5484 Emulate: the Explorer 16/32 drawn, its LCD\'s rows, S3 held lights
 uiTest('#5484 the uart-fpga-pic24 example emulated: the PIC24\'s hello echoed by the FPGA on its LCD, BTN0\'s message there next; its LEDs the last byte', E, async (page) => {
   await makeProject(env, { name: 'UartPic', template: 'uart-fpga-pic24' });
   await page.openProject('UartPic');
-  await page.eval(() => import('/js/system-open.js').then((m) => m.openSystem('bench/bench.circ.json')));
-  await page.waitFor((ed) => document.querySelector(ed), [ED], { what: 'the System editor' });
-  await page.click(`${ED} .sys-emu-btn`);
+  await emulateBench(page);
   await page.waitFor((e) => document.querySelector(`${e} [data-node=pic] .emu-pcb`) && document.querySelector(`${e} [data-node=fpga] .emu-pcb`), [EMU], { what: 'the boards', timeout: 60000 });
   await page.waitFor((e) => document.querySelector(`${e} .sysemu-run`)?.textContent === '⏸ Pause', [EMU], { what: 'running once ready (#5619)', timeout: 60000 });
   await page.waitFor((e, t) => [...document.querySelectorAll(`${e} [data-node=pic] .sys-exp-lcd-row`)].map((r) => r.textContent).join('|') === t, [EMU, 'PIC24 + FPGA    |Hi from PIC24!  '], { what: 'the echo on the LCD', timeout: 60000 });
@@ -124,9 +124,7 @@ uiTest('#5618 regression: the Explorer 16/32\'s buttons S3 to S6 clicked, then h
   delete pj.fileTree;
   await env.server.api('PUT', '/api/projects/PicBtn', { ...pj, profile: 'system', board: null, constraints: null, top: null });
   await page.openProject('PicBtn');
-  await page.eval(() => import('/js/system-open.js').then((m) => m.openSystem('bench/bench.circ.json')));
-  await page.waitFor((ed) => document.querySelector(ed), [ED], { what: 'the System editor' });
-  await page.click(`${ED} .sys-emu-btn`);
+  await emulateBench(page);
   await page.waitFor((e) => document.querySelector(`${e} [data-node=pic] .sys-exp-btn`), [EMU], { what: 'the board', timeout: 60000 });
   await page.waitFor((e) => document.querySelector(`${e} .sysemu-run`)?.textContent === '⏸ Pause', [EMU], { what: 'running once ready (#5619)', timeout: 60000 });
   await page.waitFor(() => window.SilinxApp.findDoc('sysemu:bench/bench.circ.json').emulator.state()?.now > 20e9, [], { what: 'running', timeout: 60000 });
