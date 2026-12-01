@@ -84,7 +84,7 @@ test('#6394 a datasheet: an https: address only', () => {
   for (const d of ['javascript:alert(1)', 'http://example.com/a.pdf', 'data:text/html,<b>', 'file:///etc/passwd', ['https:', '//u:p@example.com/'].join(''), 'https://exa mple.com', '//example.com', 'ftp://x/y', 5]) {
     refused({ ...base(), datasheet: d }, '"datasheet" is not an https: address');
   }
-  assert.equal(checkPart({ ...base(), datasheet: 'https://example.com/a b'.replace(' ', '%20') }).datasheet, 'https://example.com/a%20b');
+  assert.equal(checkPart({ ...base(), datasheet: 'https://example.com/a%20b' }).datasheet, 'https://example.com/a%20b');
 });
 
 test('#6394 the pins: at most 64, each on its footprint once, its name an HDL-safe name once, its direction one of seven', () => {

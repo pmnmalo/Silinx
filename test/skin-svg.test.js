@@ -18,7 +18,7 @@ test('#6347 a drawing of shapes is written back as it was, with its size', () =>
     + '<radialGradient id="g2" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#000000"/></radialGradient></defs>'
     + '<rect width="20" height="10" fill="url(#g1)" stroke="url(#g2)"/>');
   const r = cleanSvg(good);
-  assert.equal(r.svg, good.replace(/"\/>/g, '"/>'));
+  assert.equal(r.svg, good);
   assert.deepEqual([r.width, r.height], [20, 10]);
   // its size from the viewBox, when width and height are missing or in %
   assert.deepEqual((({ width, height }) => [width, height])(cleanSvg(svg('', 'viewBox="-6 -6 12 14"'))), [12, 14]);
