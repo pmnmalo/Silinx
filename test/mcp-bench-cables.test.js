@@ -151,6 +151,18 @@ test('#6617 edit_circuit places a Tang Nano 9K and an iCEBreaker on a System\'s 
   assert.match((await ok('circuit_parts', { type: 'fpga-tangnano9k' })).text, /J7_1…J7_24/);
 });
 
+test('#6658 edit_circuit sets a System bench\'s SPI clock (set with no id): written, said; null its default; a refusal said', async () => {
+  await ok('new_project', { name: 'spiclk', mode: 'system' });
+  const r = await ok('edit_circuit', { project: 'spiclk', path: BENCH, operations: [{ op: 'set', spiHz: 1000000 }] });
+  assert.equal(r.text.split('\n')[0], 'its SPI clock 1000000 Hz');
+  assert.equal(JSON.parse(fs.readFileSync(path.join(P.projectDir('spiclk'), BENCH), 'utf8')).spiHz, 1e6);
+  assert.equal((await ok('edit_circuit', { project: 'spiclk', path: BENCH, operations: [{ op: 'set', spiHz: null }] })).text.split('\n')[0], 'its SPI clock the default, 3.125 MHz');
+  assert.equal('spiHz' in JSON.parse(fs.readFileSync(path.join(P.projectDir('spiclk'), BENCH), 'utf8')), false);
+  const bad = await call('edit_circuit', { project: 'spiclk', path: BENCH, operations: [{ op: 'set', spiHz: 0 }] });
+  assert.equal(bad.error, true);
+  assert.match(bad.text, /its SPI clock is a frequency from 1 Hz to 100 MHz, not '0'/);
+});
+
 test('#6433 edit_circuit places a Terminal and an MQTT broker on a System\'s bench (their nodes added) and a cable from an Uno to the Terminal', async () => {
   await ok('new_project', { name: 'instr', mode: 'system' });
   const r = await ok('edit_circuit', { project: 'instr', path: BENCH, operations: [{ op: 'add', type: 'arduino-uno', at: [0, 0] }, { op: 'add', type: 'terminal', at: [40, 10] },

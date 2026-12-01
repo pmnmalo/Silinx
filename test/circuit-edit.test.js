@@ -8,9 +8,9 @@ import assert from 'node:assert/strict';
 import { partHoles, partPins, WIRE_COLORS } from '../core/circuit-parts.js';
 import { circuitNets } from '../core/circuit-net.js';
 import { checkCircuit } from '../core/circuit-check.js';
-import { movePart, rotatePart, copyParts, pasteParts, addPart, addWire, pointOf, setWireProps, setPartProps, setProps, wireColorOf } from '../core/circuit-edit.js';
+import { movePart, rotatePart, copyParts, pasteParts, addPart, addWire, pointOf, setWireProps, setPartProps, setProps, setCircuitSpiHz, wireColorOf } from '../core/circuit-edit.js';
 import { addStyledWire } from '../core/circuit-route.js';
-import { newCircuit } from '../core/circuit.js';
+import { newCircuit, normalizeCircuit } from '../core/circuit.js';
 import { netSupply } from '../core/circuit-net.js';
 import { halfAdder, icBench } from './circuit-helpers.mjs';
 
@@ -181,4 +181,16 @@ test('a new wire\'s colour by default (#4932, #4933): red to VCC, VDD, the suppl
     assert.equal(wireColorOf(r.model, r.id), 'black');
   }
   assert.equal(wireColorOf(m, 'w99'), 'blue', 'no such wire');
+});
+
+test('#6658 a circuit node\'s SPI clock: set, its default again with null or \'\', its check (1 Hz to 100 MHz), normalized with the circuit', () => {
+  const m = { ...newCircuit('bench'), parts: [], wires: [] };
+  const r = setCircuitSpiHz(m, '1000000');
+  assert.equal(r.model.spiHz, 1e6);
+  assert.equal(normalizeCircuit(JSON.parse(JSON.stringify(r.model))).spiHz, 1e6);
+  assert.equal('spiHz' in setCircuitSpiHz(r.model, null).model, false);
+  assert.equal('spiHz' in setCircuitSpiHz(r.model, '').model, false);
+  for (const bad of [0, -1, 2e8, 'fast']) assert.deepEqual(setCircuitSpiHz(m, bad), { error: `bench: its SPI clock is a frequency from 1 Hz to 100 MHz, not '${bad}'` });
+  assert.equal(setCircuitSpiHz(m, 100e6).model.spiHz, 100e6);
+  assert.equal(setCircuitSpiHz(m, 1).model.spiHz, 1);
 });

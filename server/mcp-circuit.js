@@ -72,6 +72,11 @@ async function apply(E, m, op, sys = null) {
       return r.error ? r : { model: r.model, line: `${op.id} reshaped: ${JSON.stringify(r.model.wires.find((w) => w.id.toLowerCase() === String(op.id).toLowerCase()).points)}` };
     }
     case 'set': {
+      // (the circuit's own, no id: its SPI clock, #6658, as the bench's Properties' SPI clock)
+      if (op.id == null && 'spiHz' in op) {
+        const r = E.setCircuitSpiHz(m, op.spiHz);
+        return r.error ? r : { model: r.model, line: r.model.spiHz ? `its SPI clock ${r.model.spiHz} Hz` : 'its SPI clock the default, 3.125 MHz' };
+      }
       // (a board's or an instrument's node settings, #6433: core/bench-node.js, as its Properties' Node fields)
       const { setNodeProps, NODE_FIELDS } = await import('../core/bench-node.js');
       const nodeKeys = [...new Set(Object.values(NODE_FIELDS).flat())].filter((k) => k in op);
@@ -140,7 +145,7 @@ export const CIRCUIT_TOOLS = [
     description: 'Edit a circuit (.circ.json) as its editor does, operations in order (one refused: none written): add { type, at, rot, label, id } (pin 1 there; a breadboard: hole a1); move { id, at, keep }; rotate { id, by, keep } (wire ends follow unless keep); copy { id, by }; delete { id } (wires stay); wires { style: direct | orthogonal | curved }; wire { from, to, via, color, id }; cable { a, b, id } (node.interface ends); reconnect { id, end, at } (a wire\'s end); reshape { id, via }; set { id, label, color, on, hz, hold, retrigger, temp, circuit_parts\' values, sense, choices, settings (ohms "4k7"), a board\'s node settings (firmware, module…) }. Written, its HDL made again, its check returned.',
     inputSchema: { type: 'object', properties: {
       project: PROJECT, path: STR('The circuit: a .circ.json file of the project.'),
-      operations: { type: 'array', maxItems: 200, items: { type: 'object', properties: { op: { type: 'string', enum: OPS }, at: POINT, from: POINT, to: POINT } }, description: 'rot, rotate\'s by: quarter turns clockwise; copy\'s by: [dx, dy]; set: a switch\'s on (a DIP\'s a list or { lever, on }), a clock\'s hz, a colour (red, black, blue, green, yellow, orange, white, purple; a wire\'s default red to VCC, black to GND, or blue).' },
+      operations: { type: 'array', maxItems: 200, items: { type: 'object', properties: { op: { type: 'string', enum: OPS }, at: POINT, from: POINT, to: POINT, spiHz: { type: ['number', 'null'], description: 'set with no id: a System bench\'s SPI clock, Hz (null: 3.125 MHz)' } } }, description: 'rot, rotate\'s by: quarter turns clockwise; copy\'s by: [dx, dy]; set: a switch\'s on (a DIP\'s a list or { lever, on }), a clock\'s hz, a colour (red, black, blue, green, yellow, orange, white, purple; a wire\'s default red to VCC, black to GND, or blue).' },
       delete_folders: { type: 'boolean', description: 'A bench-only System\'s board deleted: its node\'s folder to the trash (else kept).' },
     }, required: ['project', 'path', 'operations'], additionalProperties: false },
     annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false },

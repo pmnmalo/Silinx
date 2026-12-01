@@ -8,12 +8,13 @@ import { LM75_TEMP } from '/core/circuit-lm75.js';
 import { PIR_HOLD } from '/core/circuit-pir.js';
 import { formatSi } from '/core/circuit-analog-parts.js';
 import { TIMEBASES, VSCALES } from '/core/scope.js';
-import { setPartProps, setWireProps } from '/core/circuit-edit.js';
+import { setPartProps, setWireProps, setCircuitSpiHz } from '/core/circuit-edit.js';
 import { portName } from '/core/circuit.js';
 import { partInfo } from '/core/circuit-part-info.js';
 import { lockFields } from './lock-fields.js';
 import { nodeFields } from './circuit-node-props.js';
 import { cableWiringBlock } from './circuit-cable-wiring.js';
+import { isNodePart } from '/core/bench-system.js';
 
 // the selected part's details (#4126, core/circuit-part-info.js): what it does; an IC's chip, family, package, supply,
 // logic, delay, outputs, an input left open; a part's pins' roles (an IC's: its pinout above)
@@ -142,6 +143,14 @@ export function mountCircuitSide(ctx) {
   function renderCircuit() {
     // (its HDL's language: Source Properties', #4240)
     circBody.replaceChildren(field('Name', h('input', { type: 'text', value: M().name, readOnly: true })));
+    // (a System's bench, a circuit node holding its boards: its SPI parts' clock, #5384, #6658: its wires answer in a
+    // sixteenth of its period; empty: 3.125 MHz; the System editor's node field's)
+    if (M().parts.some((p) => isNodePart(partDef(p.type)))) {
+      const spi = h('input', { type: 'number', class: 'asm-input circ-spi-hz', value: M().spiHz ? String(M().spiHz) : '', min: '1', placeholder: '3125000',
+        title: 'its SPI parts\' SCK (a Pmod AD1, DA2): its wires answer in a sixteenth of its period; empty: 3.125 MHz' });
+      spi.addEventListener('change', () => apply(setCircuitSpiHz(M(), spi.value === '' ? null : spi.value)));
+      circBody.append(field('SPI clock (Hz)', spi));
+    }
   }
 
   function renderSide() {
