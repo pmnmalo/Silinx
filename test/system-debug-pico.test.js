@@ -14,7 +14,7 @@ import { pyHooks, hookedLine, pyDebugSetup, stopRecord, PyLineDebug, AT, FLAG } 
 import { prepareSystem } from '../core/system-run.js';
 import { stackText } from '../core/system-debug.js';
 import { engineOf } from '../core/system-contract.js';
-import { systemWaves, recordProcessors } from '../core/system-waves.js';
+import { systemWaves, recordNodes } from '../core/system-waves.js';
 import { loadRp2040, rp2040Contract } from '../core/system-sim-rp2040.js';
 import { scratchEnv } from './server-helpers.js';
 
@@ -83,7 +83,7 @@ const SYS = { format: 'silinx-system', version: 2, name: 's', nodes: [{ id: 'pic
 async function sim(lines, { debug = false, py = PY } = {}) {
   const r = await prepareSystem(SYS, { firmware: async () => py, debug, breakpoints: lines.map(line => ({ file: FILE, line })) });
   assert.ok(!r.error, r.error);
-  recordProcessors(r.sim, SYS);
+  recordNodes(r.sim, SYS);
   return r;
 }
 const state = r => engineOf(r.sim.nodes.get('pico')).debugState();
