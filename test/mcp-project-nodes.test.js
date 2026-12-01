@@ -77,8 +77,8 @@ test('#5416 project_info\'s system: a System project\'s document, an FPGA projec
 test('#6314 project_info\'s benches (#6466): a circuit holding boards, the devices on it; a line of them; none for the others', async () => {
   await P.createProject({ name: 'ca', template: 'clock-arduino' });
   const ca = await call('project_info', { project: 'ca' });
-  assert.deepEqual(ca.data.benches, [{ node: 'shield', circuit: 'shield/shield.circ.json', devices: ['uno'] }]);
-  assert.ok(ca.text.split('\n').includes('  benches: shield/shield.circ.json (shield): uno'), ca.text);
+  assert.deepEqual(ca.data.benches, [{ node: 'bench', circuit: 'bench/bench.circ.json', devices: ['uno'] }]);
+  assert.ok(ca.text.split('\n').includes('  benches: bench/bench.circ.json (bench): uno'), ca.text);
   await P.createProject({ name: 'ap', template: 'adc-pmod' });
   const ap = await call('project_info', { project: 'ap' });
   assert.deepEqual(ap.data.benches, [{ node: 'bench', circuit: 'bench/bench.circ.json', devices: ['fpga'] }]);
@@ -105,8 +105,8 @@ test('#6537 project_info: a System\'s and a Board project\'s tree, the rows ever
   // (a processor board's Board project: its shield its Bench, its board under it; no System, no shield row)
   await P.createProject({ name: 'ba', template: 'blinky-arduino' });
   const ba = await call('project_info', { project: 'ba' });
-  assert.deepEqual(ba.data.tree, { kind: 'bench', node: 'shield', circuit: 'shield/shield.circ.json', board: 'uno', children: [{ kind: 'node', node: 'uno', children: [] }] });
-  assert.match(ba.text, /\n {2}tree \(the rows of the Design pane and of Simulate, Emulate and Implement\):\n {4}Bench \(shield\.circ\.json\)\n {6}uno\n/);
+  assert.deepEqual(ba.data.tree, { kind: 'bench', node: 'bench', circuit: 'bench/bench.circ.json', board: 'uno', children: [{ kind: 'node', node: 'uno', children: [] }] });
+  assert.match(ba.text, /\n {2}tree \(the rows of the Design pane and of Simulate, Emulate and Implement\):\n {4}Bench \(bench\.circ\.json\)\n {6}uno\n/);
   const bl = await call('project_info', { project: 'bl' });
   assert.equal(bl.data.tree, undefined);
   assert.doesNotMatch(bl.text, /tree \(/);

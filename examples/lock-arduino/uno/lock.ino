@@ -9,7 +9,7 @@
 //   LD0 / LD1 / LD2 : open / alarm / locked out
 //   LD7..LD4        : the digit
 //   LCD             : the digits typed on its first row; the digit, Open, the seconds of a lock-out or ALARM on its second
-// the shield (shield/shield.circ.json): LD0..LD7 on a 74HC595's QA..QH (its SER on D11, SRCLK on D13, RCLK on D10),
+// the shield (bench/bench.circ.json): LD0..LD7 on a 74HC595's QA..QH (its SER on D11, SRCLK on D13, RCLK on D10),
 // BTN0..BTN3 on D2..D5 (1 while pressed), SW0..SW3 on A0..A3 (1 when on), the LCD 16x2 on D6 (RS), D7 (E), D8, D9, D12
 // and A4 (D4..D7), its RW on GND
 const int SER = 11, SRCLK = 13, RCLK = 10;

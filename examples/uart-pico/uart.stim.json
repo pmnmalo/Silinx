@@ -3,13 +3,13 @@
   "version": 1,
   "controls": [
     {
-      "node": "shield",
+      "node": "bench",
       "control": "BTN0",
       "on": true,
       "at_ns": 800000000
     },
     {
-      "node": "shield",
+      "node": "bench",
       "control": "BTN0",
       "on": false,
       "at_ns": 900000000

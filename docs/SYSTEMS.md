@@ -1000,8 +1000,9 @@ document, which opens as a text file, the console saying in one line why it is n
 (`web/js/system-doc-note.js`: the migration's reason, as `core/bench-migrate.js` says it); nothing runs from it.
 
 **A processor board's bench** (#5898, `core/processor-shield.js`): a Board project of an Arduino, a Pico or an ESP32
-alone (#5756) may have one circuit around its board: the circuit node `shield` of its System, its circuit
-`shield/shield.circ.json`, whose board part is the project's board labelled with its node's id (the board's row's Add
+alone (#5756) may have one circuit around its board: the circuit node `bench` of its System, its circuit
+`bench/bench.circ.json` as a System project's (#6788: `shield/shield.circ.json` and its node `shield` before, renamed when
+the project opens, its stimuli's node with it, a version kept first: `core/bench-migrate.js` `renameOldBench`), whose board part is the project's board labelled with its node's id (the board's row's Add
 Bench, #6466, Create Assembly and Add Shield before, #6322; the MCP's `run_process` `add_bench`, #6590: a half
 breadboard, its supply and the board below it). A new Board project opens on its bench, its board alone on it
 (`bench/bench.circ.json`, #6494): Add Bench completes that bench, its half breadboard and supply around the board, the

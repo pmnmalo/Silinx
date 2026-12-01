@@ -3,7 +3,7 @@
 // onto their parts (core/system-doc.js benchFromSystem), an FPGA node's interfaces' signals named by its board's pins
 // (the pin its constraints put the port on: a UART's tx on JA2), its document then gone. A board with no bench part yet
 // (one not drawn: an Arty S7…) keeps its project on its System document (the migration refused, said).
-import { readSystem, benchFromSystem, systemFileOf, isSystemFile, BENCH_PATH } from './system-doc.js';
+import { readSystem, benchFromSystem, systemFileOf, isSystemFile, BENCH_PATH, OLD_BENCH_PATH } from './system-doc.js';
 import { withNodePins, boardPinLocs } from './system-constraints.js';
 import { normalizeCircuit } from './circuit.js';
 import { partDef } from './circuit-parts.js';
@@ -25,11 +25,11 @@ export function interfacePins(n, pins) {
  * A project's System document migrated onto its bench: { writes: [{ path, text }] (its bench), removes: [its document's
  * path], warnings } or { error } (its document unread, a board with no bench part: the project kept as it is), or null
  * (no System document). `files`: the project's paths; `texts`: their texts (its System document's, its circuits', its
- * FPGA nodes' constraints files).
+ * FPGA nodes' constraints files). With no System document, a Board project's bench of before renamed (renameOldBench).
  */
 export function migrateToBench(files, texts) {
   const doc = files.find(isSystemFile);
-  if (!doc) return null;
+  if (!doc) return renameOldBench(files, texts);
   const r0 = readSystem(texts[doc] ?? '', { path: doc });
   if (r0.error) return { error: `${doc}: ${r0.error}` };
   const sys = r0.system, pinned = withNodePins(sys, texts).system;
@@ -55,3 +55,19 @@ export function migrateToBench(files, texts) {
 
 /** Whether a project (`files` its paths) is read from its bench alone (no System document; its bench, #6433). */
 export const benchOnly = (files) => !files.some(isSystemFile) && !!systemFileOf(files);
+
+/**
+ * A processor board's Board project's bench of before, shield/shield.circ.json, moved to bench/bench.circ.json as a System
+ * project's (#6788), its circuit named bench, its node's stimuli (a .stim.json's controls on the node `shield`) the node
+ * `bench`'s: { writes, removes, warnings } as migrateToBench's, or null (none, or a bench there already: kept as it is).
+ */
+export function renameOldBench(files, texts) {
+  if (!files.includes(OLD_BENCH_PATH) || files.includes(BENCH_PATH)) return null;
+  const text = texts[OLD_BENCH_PATH] ?? '';
+  let m = null;
+  try { m = JSON.parse(text); } catch { /* moved as it is */ }
+  const renamed = m?.name === 'shield' ? `${JSON.stringify({ ...m, name: 'bench' }, null, 2)}\n` : text;
+  const NODE = /("node"\s*:\s*)"shield"/;
+  const stims = files.filter((f) => /\.stim\.json$/i.test(f) && NODE.test(texts[f] ?? '')).map((f) => ({ path: f, text: texts[f].replaceAll(new RegExp(NODE, 'g'), '$1"bench"') }));
+  return { writes: [{ path: BENCH_PATH, text: renamed }, ...stims], removes: [OLD_BENCH_PATH], warnings: [] };
+}

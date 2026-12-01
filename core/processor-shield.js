@@ -2,20 +2,21 @@
 // A processor board's shield (#5898): what an Arduino, a Raspberry Pi Pico or an ESP32 alone has not, its buttons,
 // switches, displays and LEDs, a circuit around the board in its Board project (#5756: core/processor-board.js). Kept as
 // the way a System wires a board into a circuit (core/system-circuit.js, #5215): a circuit node of the project's System,
-// `shield`, its circuit `shield/shield.circ.json`, whose board part is the project's board, labelled with its node's id.
+// `bench`, its circuit `bench/bench.circ.json` as a System project's (#6788: `shield/shield.circ.json` before, renamed when
+// the project opens, core/bench-migrate.js), whose board part is the project's board, labelled with its node's id.
 // The project stays a Board project (core/project-mode.js modeOf: its board named in silinx.json); its Emulate Node and
 // Simulate Node run the board with its shield. The Explorer 16/32 has its own buttons and display: no shield (its part
 // is a System's circuit's, #5484). Isomorphic module.
-import { mcuBoard, readSystem, writeSystem } from './system-doc.js';
+import { mcuBoard, readSystem, writeSystem, BENCH_PATH } from './system-doc.js';
 import { addNode } from './system-edit.js';
 import { processorBoardOf } from './processor-board.js';
 import { newCircuit, newId, normalizeCircuit } from './circuit.js';
 import { partDef } from './circuit-parts.js';
 
 import { hdlLanguageOf } from './preferred-language.js';
-/** A shield's node's id and its circuit's path. */
-export const SHIELD_ID = 'shield';
-export const SHIELD_PATH = 'shield/shield.circ.json';
+/** A shield's node's id and its circuit's path: the bench's, as a System project's (#6788). */
+export const SHIELD_ID = 'bench';
+export const SHIELD_PATH = BENCH_PATH;
 
 /** The processor board's node of a Board project's System `sys` (its one microcontroller node), or null. */
 const boardNodeOf = sys => sys?.nodes?.find(n => n.kind === 'mcu') ?? null;
@@ -60,7 +61,7 @@ export function addShield(pj, { path, text }) {
   const why = shieldRefusal(pj, r.system, bare);
   if (why) return { error: why };
   const mcu = boardNodeOf(r.system), def = partDef(mcu.board);
-  const c = newCircuit('shield', hdlLanguageOf(pj));
+  const c = newCircuit('bench', hdlLanguageOf(pj));
   // (the board's part below the breadboard and its bottom rails: its body's top 2 rows under them)
   const y = Math.ceil(17 - def.size.y0);
   if (bare) {

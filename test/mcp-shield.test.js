@@ -24,7 +24,7 @@ async function call(name, args = {}) {
   return { error: r.isError, text: r.content[0].text, data: r.structuredContent };
 }
 const ok = async (name, args) => { const r = await call(name, args); assert.equal(r.error, false, r.text); return r; };
-const CIRC = 'shield/shield.circ.json';
+const CIRC = 'bench/bench.circ.json';
 
 test('#6321 circuit_parts: the Multi-function Shield, a shield, what it holds and where', async () => {
   const r = await ok('circuit_parts', { type: 'mfs' });
@@ -48,7 +48,7 @@ test('#6321 edit_circuit puts the shield on the Uno; check_drawing; simulate run
   // (its System checked as Check Bench checks it, #6590: no problem)
   const c = await ok('check_drawing', { project: 'sh', file: CIRC });
   assert.doesNotMatch(c.text, /WARNING|ERROR/, c.text);
-  assert.match(c.text, /^Process "Check Bench" of shield\.circ\.json completed successfully\.$/m);
+  assert.match(c.text, /^Process "Check Bench" of bench\.circ\.json completed successfully\.$/m);
   // (moved off the Uno: on no board, said by the bench's circuit check)
   const off = await ok('edit_circuit', { project: 'sh', path: CIRC, operations: [{ op: 'move', id: 'SH1', at: [uno.x + 40, uno.y] }] });
   assert.match(off.text, /SH1 \(Multi-function Shield\) is on no Arduino Uno: placed on one, its pins are the board's header's/);
@@ -56,6 +56,6 @@ test('#6321 edit_circuit puts the shield on the Uno; check_drawing; simulate run
   // (the blinky's program on the Uno: its display blank, its buzzer silent)
   const sys = fs.readdirSync(P.projectDir('sh')).find((f) => f.endsWith('.sys.json'));
   const s = await ok('simulate', { project: 'sh', top: sys, time_ns: 5e6 });
-  assert.ok(s.text.split('\n').includes('circuit shield: SH1 shows |    |'), s.text);
-  assert.ok(s.text.split('\n').includes('circuit shield: SH1 is silent'), s.text);
+  assert.ok(s.text.split('\n').includes('circuit bench: SH1 shows |    |'), s.text);
+  assert.ok(s.text.split('\n').includes('circuit bench: SH1 is silent'), s.text);
 });
