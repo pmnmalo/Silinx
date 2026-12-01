@@ -31,7 +31,8 @@ const SW_Y = T - 70, BTN_Y = T + BH + 60, DIG_X = (i) => 690 + i * 54, DIG_Y = T
 export function icestickLayout({ board, title, h, mkDigit, mkLed, mkSwitch, mkButton, portLabel, bitFor, clockNote, mkPower }) {
   const has = (res) => board.resources.some((r) => r.name === res);
   const hasDisp = has('an'), hasVga = has('vga_hsync');
-  const art = `${topBreadboard(board)}${bottomBreadboard(board, hasDisp, hasVga)}<g transform="translate(0 ${T})">${icestickArt()}</g>`;
+  const base = icestickArt();
+  const art = `${topBreadboard(board)}${bottomBreadboard(board, hasDisp, hasVga)}<g transform="translate(0 ${T})">${base}</g>`;
   const { put: putAt, wrap } = boardFrame({ h, W, H, art, board, title, clockNote });
   const put = (el, x, y, cls) => putAt(el, x, y + T, cls);   // (on the board, under J1's breadboard)
   const part = (w, name) => { w.dataset.part = name; return w; };
@@ -69,11 +70,11 @@ const pinNames = (row, y) => row.map((p, j) => text(PIN_X(j + 2), y, p, { size: 
 
 /** Its drawing alone: the PCB, its parts and silkscreen. */
 function icestickArt() {
-  const pmod = [0, 1].flatMap((c) => [0, 1, 2, 3, 4, 5].map((i) => `<rect x="${PMOD_X[c] - 5}" y="${PMOD_Y(0) - 30 + i * PITCH - 5}" width="10" height="10" fill="#c9a94a"/>`)).join('');
   return `
     <rect x="0" y="70" width="130" height="130" rx="4" fill="#c7cbd1" stroke="#6b7079" stroke-width="2"/><rect x="10" y="98" width="98" height="74" fill="#e9ebee" stroke="#9aa0a8"/>
     ${[0, 1, 2, 3].map((i) => `<rect x="20" y="${104 + i * 17}" width="34" height="8" fill="#d4b24a"/>`).join('')}${text(64, 222, 'USB', { size: 10, fill: '#3a3a3a' })}
-    <rect x="120" y="2" width="${W - 124}" height="${BH - 4}" rx="14" fill="${PCB}" stroke="#0c3a1f" stroke-width="3"/>
+    <defs><linearGradient id="istpcb" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${PCB}"/><stop offset="1" stop-color="#155530"/></linearGradient></defs>
+    <rect x="120" y="2" width="${W - 124}" height="${BH - 4}" rx="14" fill="url(#istpcb) ${PCB}" stroke="#0c3a1f" stroke-width="3"/>
     ${ic(180, 85, 92, 92, ['FT2232H'], 9)}${text(226, 72, 'U2', { size: 9, fill: SILK })}
     ${ic(300, 52, 46, 34, ['FLASH'], 7)}${text(323, 102, 'U3', { size: 9, fill: SILK })}
     <rect x="300" y="168" width="44" height="30" rx="3" fill="#d8dbe0" stroke="#7b8088"/>${text(322, 187, '12MHz', { size: 8, weight: 'normal', fill: '#333' })}
@@ -84,7 +85,7 @@ function icestickArt() {
     ${LED_AT.map(([x, y], i) => text(x + (i === 2 ? -12 : 10), y + (i === 4 ? -10 : 4), `D${i + 1}`, { size: 8, anchor: i === 2 ? 'end' : 'start', fill: SILK })).join('')}
     <rect x="770" y="92" width="62" height="88" rx="4" fill="#141414" stroke="#333"/><circle cx="801" cy="118" r="13" fill="#3b2a4a"/><circle cx="801" cy="154" r="13" fill="#262626"/>
     ${text(801, 82, 'IrDA', { size: 10, fill: SILK })}${text(801, 198, 'U4', { size: 9, fill: SILK })}
-    <rect x="${PMOD_X[0] - 22}" y="30" width="${PMOD_X[1] - PMOD_X[0] + 44}" height="200" rx="3" fill="#121212" stroke="#000"/>${pmod}
+    <rect x="${PMOD_X[0] - 22}" y="30" width="${PMOD_X[1] - PMOD_X[0] + 44}" height="200" rx="3" fill="#121212" stroke="#000"/>${Array.from({ length: 12 }, (_, i) => `<rect x="${PMOD_X[i % 2] - 5}" y="${PMOD_Y(0) - 30 + Math.floor(i / 2) * PITCH - 5}" width="10" height="10" fill="#c9a94a"/>`).join('')}
     ${text(PMOD_X[0] - 32, 135, 'J2  PMOD', { size: 10, fill: SILK, rotate: true })}
     ${[[150, 24], [150, BH - 24], [W - 140, 24], [W - 140, BH - 24]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="7" fill="#d9c25a"/><circle cx="${x}" cy="${y}" r="3.5" fill="#161616"/>`).join('')}`;
 }
@@ -106,36 +107,36 @@ const COLOURS = ['#c0392b', '#e67e22', '#f1c40f', '#27ae60', '#2980b9', '#8e44ad
 
 /** J1's breadboard over the board: SW0..SW7, each over its pin, wired to it. */
 function topBreadboard(board) {
-  const sw = pinsOf(board, 'sw').map((p, i) => wire(headerX(ICESTICK_J1, p), SW_Y - 2, headerX(ICESTICK_J1, p), T + J1_Y, COLOURS[i % 8])).join('');
+  const topWires = pinsOf(board, 'sw').map((p, i) => wire(headerX(ICESTICK_J1, p), SW_Y - 2, headerX(ICESTICK_J1, p), T + J1_Y, COLOURS[i % 8])).join('');
   return `<g data-module="switches"><rect x="300" y="8" width="420" height="${T - 30}" rx="6" fill="${BREADBOARD}" stroke="#b7ae94" stroke-width="2"/>
-    ${holeRows(312, 18, 36)}${text(312, 44, 'BREADBOARD', { size: 8, anchor: 'start', fill: '#55503f' })}${sw}</g>`;
+    ${holeRows(312, 18, 36)}${text(312, 44, 'BREADBOARD', { size: 8, anchor: 'start', fill: '#55503f' })}${topWires}</g>`;
 }
 
 /** J3's and the Pmod's breadboard under the board: BTN0..BTN3 on J3's pins 7..10; the 4-digit display (its segments on
  *  the Pmod, its anodes on J3's pins 3..6), or a VGA connector (its colours on the Pmod, HSYNC and VSYNC on J3). */
 function bottomBreadboard(board, hasDisp, hasVga) {
   const y0 = T + BH + 14, j3Y = T + J3_Y, pmod = (p) => { const [x, y] = pmodXY(p); return [x, T + y]; };
-  const btn = pinsOf(board, 'btn').map((p, i) => wire(headerX(ICESTICK_J3, p), BTN_Y - 14, headerX(ICESTICK_J3, p), j3Y, COLOURS[i % 8])).join('');
+  const btnWires = pinsOf(board, 'btn').map((p, i) => wire(headerX(ICESTICK_J3, p), BTN_Y - 14, headerX(ICESTICK_J3, p), j3Y, COLOURS[i % 8])).join('');
   const toPmod = (pins, x0, y) => pins.map((p, i) => { const [x, py] = pmod(p); return wire(x0 + i * 12, y, x, py, COLOURS[i % 8]); }).join('');
-  let module = '';
+  let extra = '';
   if (hasDisp) {
-    const an = pinsOf(board, 'an').map((p, i) => wire(DIG_X(3 - i), DIG_Y - 36, headerX(ICESTICK_J3, p), j3Y, '#7a4a2a')).join('');
+    const anWires = toPmod([...pinsOf(board, 'seg'), ...pinsOf(board, 'dp')], DIG_X(2) + 4, DIG_Y - 36) + pinsOf(board, 'an').map((p, i) => wire(DIG_X(3 - i), DIG_Y - 36, headerX(ICESTICK_J3, p), j3Y, '#7a4a2a')).join('');
     const segs = ['CA', 'CB', 'CC', 'CD', 'CE', 'CF', 'CG'].map((c, i) => `${c}(${pinsOf(board, 'seg')[i] ?? ''})`).concat(`DP(${pinsOf(board, 'dp')[0] ?? ''})`);
-    module = `<rect x="${DIG_X(0) - 32}" y="${DIG_Y - 36}" width="${DIG_X(3) - DIG_X(0) + 64}" height="72" rx="3" fill="#0b0b0b" stroke="#2a2a2a"/>
+    extra = `<rect x="${DIG_X(0) - 32}" y="${DIG_Y - 36}" width="${DIG_X(3) - DIG_X(0) + 64}" height="72" rx="3" fill="#0b0b0b" stroke="#2a2a2a"/>
       ${segs.map((t, i) => text(450 + (i % 4) * 52, DIG_Y + 20 + Math.floor(i / 4) * 14, t, { size: 7, anchor: 'start', weight: 'normal', fill: '#55503f' })).join('')}
-      ${toPmod([...pinsOf(board, 'seg'), ...pinsOf(board, 'dp')], DIG_X(2) + 4, DIG_Y - 36)}${an}`;
+      ${anWires}`;
   } else if (hasVga) {
     const vga = ['vga_red', 'vga_green', 'vga_blue'].flatMap((r) => pinsOf(board, r));
-    const syncs = ['vga_hsync', 'vga_vsync'].map((r, i) => wire(760 + i * 14, y0 + 70, headerX(ICESTICK_J3, pinsOf(board, r)[0]), j3Y, '#7a4a2a')).join('');
+    const ioWires = toPmod(vga, 770, y0 + 70) + ['vga_hsync', 'vga_vsync'].map((r, i) => wire(760 + i * 14, y0 + 70, headerX(ICESTICK_J3, pinsOf(board, r)[0]), j3Y, '#7a4a2a')).join('');
     const names = [['R', 'vga_red'], ['G', 'vga_green'], ['B', 'vga_blue']].map(([c, r]) => `${c}(${pinsOf(board, r).join(' ')})`)
       .concat(`HS(${pinsOf(board, 'vga_hsync')[0] ?? ''}) VS(${pinsOf(board, 'vga_vsync')[0] ?? ''})`);
-    module = `<rect x="740" y="${y0 + 70}" width="160" height="16" rx="2" fill="#b9bec6" stroke="#6b7079"/><rect x="760" y="${y0 + 86}" width="120" height="50" rx="3" fill="#151515"/>
+    extra = `<rect x="740" y="${y0 + 70}" width="160" height="16" rx="2" fill="#b9bec6" stroke="#6b7079"/><rect x="760" y="${y0 + 86}" width="120" height="50" rx="3" fill="#151515"/>
       ${text(820, y0 + 156, 'VGA', { size: 12, fill: '#55503f' })}
       ${names.map((t, i) => text(330, y0 + 80 + i * 15, t, { size: 8, anchor: 'start', weight: 'normal', fill: '#55503f' })).join('')}
-      ${toPmod(vga, 770, y0 + 70)}${syncs}`;
+      ${ioWires}`;
   }
   return `<g data-module="${hasDisp ? 'display' : hasVga ? 'vga' : 'io'}"><rect x="300" y="${y0}" width="${W - 320}" height="${BB - 24}" rx="6" fill="${BREADBOARD}" stroke="#b7ae94" stroke-width="2"/>
-    ${holeRows(312, y0 + 8, 60)}${holeRows(312, y0 + BB - 46, 60)}${btn}${module}</g>`;
+    ${holeRows(312, y0 + 8, 60)}${holeRows(312, y0 + BB - 46, 60)}${btnWires}${extra}</g>`;
 }
 // its parts' look: the round LEDs, the white tact buttons, the upright power switch (its LED right of it), the switches the
 // iCEBreaker's modules' (emulator-icebreaker.js); the ports upright
