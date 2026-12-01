@@ -1317,6 +1317,22 @@ The Board Emulator gets a **system** mode.
   with no stop (a link's delivery may come up to that microsecond late). The MCP: `set_process_properties`' `simulation:
   { breakpoints }`; `simulate` stops at the first reached (`stopped: { node, file, line, time, pc }`, its registers). An
   Emulate run has none. A sketch's or a C program's lines (their `.elf`'s line table): a later issue.
+- **The debugger** (#6609, #6541's phase 4a, `core/system-debug.js`, after #6565's breakpoints): a stopped processor's
+  steps in the view's bar, **Step Into** (to the next line's instruction, into a call), **Step Over** (to the next line
+  in its routine or a caller: a call run through), **Step Out** (until its routine returns: the next line in a caller),
+  **Run to Cursor** (the line of its source's editor's cursor, a breakpoint used once; a line with no instruction its
+  next one's), **Run** on; a breakpoint on the way stops any of them. **Pause** while it runs stops the first processor
+  with a source before its next instruction (the run's next window), its steps then offered. The adapters run such a
+  program instruction by instruction and keep its **call stack**: a call is an instruction whose stack grew by a return
+  address that is its next instruction's (an AVR's RCALL, CALL, an interrupt between two instructions: 2 bytes, the
+  stack growing down; a PIC24's RCALL, CALL: 4 bytes, growing up), a return the stack back where it was before its
+  call. When it stops the view shows its **Call stack** (each routine, the nearest code label at or before its PC, at
+  its line; its callers at their calls) and its **Memory** (the data memory's rows of 16 bytes that hold its data labels
+  and its stack's top, 64 bytes of it: its return addresses), the console its stop and `Call stack: wait
+  (uno/blink.asm:19) ← blink (uno/blink.asm:15) ← main (uno/blink.asm:11).`; the report's `debug` ({ node, stack, memory
+  }). The MCP's `simulate`: `pause` (its processor paused at the run's end) and `debug`, the steps after each stop
+  (`into`, `over`, `out`, `continue`, `cursor:N`, N a line), each stop said with its call stack (`stops`; `stopped`'s `stack`
+  and `memory`). Later parts: an Arduino's C (4b), MicroPython (4c), Emulate's Pause into the same panels (4d).
 
 **Its core** (#5212, `core/system-emu.js`): each FPGA node's board is the Board Emulator's (`boardWiring`: its module's
 ports on its board's pins, the node's `pins`), each node its own engine in the scheduler. Its switches and buttons are

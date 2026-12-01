@@ -14,7 +14,8 @@
 import { Pic24Node, Explorer1632, EXPLORER_1632, Ports } from '../packages/silinx-pic24/src/index.js';
 import { ContractNode } from './system-contract.js';
 import { mcuBoard } from './system-doc.js';
-import { debugOf } from './system-breaks.js';
+import { ProgramDebug, memoryRows } from './system-debug.js';
+import { RAM_START, RAM_END } from '../packages/silinx-pic24/src/device.js';
 
 const BOARD = 'explorer-1632';
 // the pins the board pulls up: its buttons' (20 kΩ, S3-S6) and its EEPROM's CS (5.1 kΩ), its schematic's
@@ -51,10 +52,13 @@ export class Pic24Board {
     this.pic = node;
     this.vars = firmware?.vars ?? [];   // (its assembly program's variables, #6558: core/program-vars.js)
     this.onVar = null;
-    // (its breakpoints and its instructions' lines, #6565: core/system-breaks.js; its program run by runProgram)
-    Object.assign(this, debugOf(firmware));
+    // (its debugger, #6565, #6609: its breakpoints, its steps, its call stack: core/system-debug.js; its program run by
+    // runProgram)
+    this.dbg = new ProgramDebug(firmware, { down: false, retBytes: 4, sizes: [2, 4] });
+    this.data = firmware?.debug?.data ?? [];
+    this.hit = null;
     const plain = this.pic.runTo.bind(this.pic);
-    this.pic.runTo = t => (this.onVar || this.breaks.size || this.stepping || this.halted ? this.runProgram(t) : plain(t));
+    this.pic.runTo = t => (this.onVar || this.dbg.active || this.dbg.halted ? this.runProgram(t) : plain(t));
     this.explorer = new Explorer1632(node.device);
     this.inputs = [...b.pins];
     this.outputs = [...b.pins];
@@ -87,25 +91,38 @@ export class Pic24Board {
   // the program run instruction by instruction to t: its variables checked after each (#6558), a breakpoint before one
   // (#6565), a step after one; stopped, it waits (it catches up once resumed)
   runProgram(t) {
-    const mcu = this.pic.mcu;
-    if (this.halted) return;
+    const mcu = this.pic.mcu, cpu = mcu.cpu, m = cpu.mem, dbg = this.dbg;
+    if (dbg.halted) return;
+    // (the return address on top of the stack, which grows up: its low word, then its high one's 7 bits)
+    const retAt = () => m[(m[15] - 4) >> 1] | ((m[(m[15] - 2) >> 1] & 0x7f) << 16);
     while (mcu.time < t) {
-      if (!this.skip && this.breaks.has(mcu.cpu.pc)) { this.halt(this.breaks.get(mcu.cpu.pc)); return; }
-      this.skip = false;
-      mcu.cpu.step();
+      const where = dbg.active ? dbg.check(cpu.pc) : null;
+      if (where) { this.halt(where); return; }
+      const pc0 = cpu.pc, sp0 = m[15];
+      cpu.step();
+      if (dbg.active) dbg.after(pc0, sp0, cpu.pc, m[15], retAt);
       if (this.onVar) for (let i = 0; i < this.vars.length; i++) { const x = this.varValue(this.vars[i]); if (x !== this.varLast[i]) { this.varLast[i] = x; this.onVar(this.vars[i].name, mcu.time, x); } }
-      if (this.stepping) { this.stepping = false; this.halt(this.lineOf.get(mcu.cpu.pc) ?? {}); return; }
     }
   }
 
   // stopped before the instruction at PC (`where`: its file and line, when known)
-  halt(where) { this.halted = true; this.hit = { pc: this.pic.cpu.pc, t: this.pic.mcu.time, ...where }; }
+  halt(where) { this.dbg.halted = true; this.hit = { pc: this.pic.cpu.pc, t: this.pic.mcu.time, ...where }; }
 
   /** The stop since the last call ({ pc, t (ps), file, line }), or null: the scheduler's (core/system-sim.js). */
   takeBreak() { const h = this.hit; this.hit = null; return h; }
 
-  /** Run again after a stop: on (its breakpoint passed), or one instruction then stopped again (`step`). */
-  resume({ step = false } = {}) { this.halted = false; this.skip = true; this.stepping = !!step; }
+  /** Run again after a stop (core/system-debug.js resume's: on, a step, to a line), or { error }. */
+  resume(o = {}) { return this.dbg.resume(o); }
+
+  /** Stop before the next instruction (Pause, #6609). */
+  pause() { this.dbg.pause(); }
+
+  /** Where it stopped, for the debugger's panels (#6609): its call stack and its data memory's rows (its labels', its
+   *  stack's top). */
+  debugState() {
+    const m = this.pic.cpu.mem;
+    return { stack: this.dbg.stack(this.pic.cpu.pc), memory: memoryRows(a => (m[a >> 1] >> ((a & 1) * 8)) & 0xff, { labels: this.data, sp: m[15], down: false, start: RAM_START, end: RAM_END }) };
+  }
 
   /** Its registers now (#6558: Simulate's when the run stops): W0..W15, SR, PC. */
   registers() {

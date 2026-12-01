@@ -7,7 +7,12 @@ import { t } from './i18n.js';   // (read only inside the patterns' functions: n
 
 export const CONSOLE_PT = {
   // (a processor's breakpoints and Step, #6565: loaded after start-up as this dictionary)
-  'One instruction of the stopped processor': 'Uma instrução do processador parado', 'Breakpoint (a click clears it)': 'Ponto de paragem (um clique tira-o)',
+  'Breakpoint (a click clears it)': 'Ponto de paragem (um clique tira-o)',
+  // (the debugger's steps, #6609)
+  'Step Into': 'Entrar', 'To the next line, into a call': 'Até à linha seguinte, entrando numa chamada',
+  'Step Over': 'Passar', 'To the next line, a call run through': 'Até à linha seguinte, uma chamada corrida até ao fim',
+  'Step Out': 'Sair', 'Until the routine returns': 'Até a rotina retornar',
+  'Run to Cursor': 'Correr até ao Cursor', 'Run to the line of the editor\'s cursor': 'Correr até à linha do cursor do editor',
   // (Try it a processor's routine, #6577: web/js/try-routine-ui.js, loaded after start-up as this dictionary)
   'Call': 'Chamar', 'Close Try it': 'Fechar Experimentar', 'The routine called: one of the program\'s labels': 'A rotina chamada: um dos rótulos do programa',
   'Its input registers, as name=value': 'Os seus registos de entrada, como nome=valor', 'Call the routine with these registers, until it returns': 'Chamar a rotina com estes registos, até retornar',
@@ -44,6 +49,13 @@ export const CONSOLE_PT_PATTERNS = [
   // (a processor at a breakpoint, one not kept, #6565)
   [/^(\S+) stopped at (\S+), at (.+?)\.$/, '$1 parado em $2, aos $3.'],
   [/^Breakpoint: (.+)$/, (m, e) => `Ponto de paragem: ${t(e)}`],
+  // (the debugger's panels and lines, #6609: web/js/system-sim-view.js)
+  [/^Call stack of (\S+)$/, 'Pilha de chamadas de $1'], [/^Memory of (\S+)$/, 'Memória de $1'],
+  [/^Call stack: (.+)\.$/, 'Pilha de chamadas: $1.'],
+  [/^Run to Cursor: (\S+) is not open in an editor$/, 'Correr até ao Cursor: $1 não está aberto num editor'],
+  [/^Run to Cursor: its program has no source$/, 'Correr até ao Cursor: o seu programa não tem fonte'],
+  [/^(\S+): no instruction at line (\d+) or after it$/, '$1: nenhuma instrução na linha $2 nem depois dela'],
+  [/^Run to Cursor: (.+)$/, (m, e) => `Correr até ao Cursor: ${t(e)}`],
   // (a routine tried, #6577: core/try-routine.js tryLines; web/js/try-routine-ui.js)
   [/^(.+?) returned after (\d+) cycle\(s\)\.$/, '$1 retornou ao fim de $2 ciclo(s).'],
   [/^(\S+\(.*\)) returned (\S+) after (\d+) cycle\(s\)\.$/, '$1 retornou $2 ao fim de $3 ciclo(s).'],   // (a C function's, #6592)

@@ -3,7 +3,7 @@
 // system.simulate.breakpoints, [{ file, line }]) on the lines of its assembly program, each at its instruction's address
 // (core/program-vars.js programDebug: its source assembled again and matched with its firmware; a line with no
 // instruction its next one's), the CPU's PC there. The adapters (core/system-sim-avr.js, core/system-sim-pic24.js) stop
-// before such an instruction, or after one instruction (a step); the scheduler (core/system-sim.js) ends its run at the
+// before such an instruction, or after a step (their debugger: core/system-debug.js, #6609); the scheduler (core/system-sim.js) ends its run at the
 // window's end and keeps the stop (sim.stopped); resumed, the processor catches up from where it stopped, so the run is
 // the same as with no stop. Isomorphic module, no DOM.
 
@@ -18,17 +18,6 @@ export function nodeBreaks(debug, breakpoints = []) {
     if (at != null && !out.has(debug.code[at])) out.set(debug.code[at], { addr: debug.code[at], file: debug.file, line: at });
   }
   return [...out.values()];
-}
-
-/** A firmware's debugging (its `breaks`, nodeBreaks', and its `debug`, programDebug's) as an adapter's fields: breaks
- *  (PC -> { file, line }), lineOf (PC -> { file, line }: where a step stops), and its stop's state. */
-export function debugOf(firmware) {
-  const d = firmware?.debug;
-  return {
-    breaks: new Map((firmware?.breaks ?? []).map(b => [b.addr, { file: b.file, line: b.line }])),
-    lineOf: new Map(d ? Object.entries(d.code).map(([line, addr]) => [addr, { file: d.file, line: Number(line) }]) : []),
-    halted: false, hit: null, skip: false, stepping: false,
-  };
 }
 
 /** A stop as the console says it (`s`: the scheduler's stopped, { node, pc, t, file, line }): its node, its line (or its

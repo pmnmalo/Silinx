@@ -255,7 +255,7 @@ export class SystemSim {
       if (a.lookahead >= 1) end = Math.min(end, this.now + a.lookahead);   // (a node's own lookahead, the contract's)
       // (a processor with breakpoints, or a step to take, #6565: narrow windows, so that a stop ends the run soon after it)
       const g = engineOf(a);
-      if (g?.breaks?.size || g?.stepping) end = Math.min(end, this.now + BREAK_WINDOW);
+      if (g?.dbg?.breaks.size || g?.dbg?.mode) end = Math.min(end, this.now + BREAK_WINDOW);
     }
     return end;
   }
@@ -301,12 +301,26 @@ export class SystemSim {
     return { now: this.now, finished: this.finished, ...(this.stopped ? { stopped: this.stopped } : {}) };
   }
 
-  /** The run on again after a stop (#6565): the stopped processor on, or one instruction of it then stopped again
-   *  (`step`). */
-  resume({ step = false } = {}) {
+  /** The run on again after a stop (#6565, #6609): the stopped processor on (`mode` 'continue'), or a step of it ('into',
+   *  'over', 'out'; `step` true: 'into'), or to its source's `line` ('cursor'), then stopped again. Null, or { error } (no
+   *  such line: still stopped). */
+  resume(o = {}) {
     const s = this.stopped;
-    this.stopped = null;
-    if (s) engineOf(this.nodes.get(s.node))?.resume?.({ step });
+    if (!s) return null;
+    const r = engineOf(this.nodes.get(s.node))?.resume?.(o) ?? null;
+    if (r?.error) engineOf(this.nodes.get(s.node)).dbg.halted = true;
+    else this.stopped = null;
+    return r;
+  }
+
+  /** Pause (#6609): the processor `node` (else the first one with a source to debug) stopped before its next instruction,
+   *  in the run's next window. Its id, or null when none can be. */
+  pause(node = null) {
+    const ids = node ? [node] : [...this.nodes.keys()];
+    const id = ids.find(n => engineOf(this.nodes.get(n))?.dbg?.lineOf.size);
+    if (id == null || this.stopped) return this.stopped?.node ?? null;
+    engineOf(this.nodes.get(id)).pause();
+    return id;
   }
 
   /** The messages of a kind (warning, error…) the nodes said, as 'node: text'. */

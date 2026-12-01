@@ -43,6 +43,8 @@ const sampled = (tpl) => SAMPLES.some((s) => [0, 1].some((k) => { const x = fill
 
 // a template whose samples do not fit its translation (a closed set of values, a name's form): a real text of it
 const EXAMPLES = {
+  // (Run to Cursor's line past the program, #6609)
+  'ERROR: ${NAME()}: Run to Cursor: ${r.error}': 'ERROR: Simulate Node uno: Run to Cursor: uno/blink.asm: no instruction at line 40 or after it',
   // (a task's tree's Bench, #6537: its circuit's file)
   "Bench (${r.circuit.split('/').pop()})": 'Bench (bench.circ.json)',
   // (part packages', #6394: a package's file, its id, its number)
@@ -261,6 +263,8 @@ test('#5019 the Resolve Conflicts dialog\'s line in Portuguese, wherever the obj
 // translated, with sample values in its ${…}, else its real text below
 const CORE = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'core');
 const ERROR_EXAMPLES = {
+  // (Run to Cursor's line past the program, #6609)
+  "${this.file ?? 'its program'}: no instruction at line ${line} or after it": 'uno/blink.asm: no instruction at line 40 or after it',
   "${id}: a ${NODE_KIND_NAMES[n.kind] || n.kind} node has no field '${k}' (${allowed.join(', ')})": "uno: a microcontroller node has no field 'top' (id, board, firmware)",
   "${id}: a PS interface is a UART (its PS's UART${ps.uart.id})": "zybo: a PS interface is a UART (its PS's UART1)",
   "${id}: a PS UART's pins are its board's MIO ${ps.uart.tx} (TX) and ${ps.uart.rx} (RX), not tx and rx ports": "zybo: a PS UART's pins are its board's MIO 48 (TX) and 49 (RX), not tx and rx ports",

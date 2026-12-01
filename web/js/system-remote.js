@@ -1,7 +1,8 @@
 // A System's run in a Web Worker (#4701, core/system-host.js): started from its file on the local server
 // (web/js/system-worker.js, a module worker), from its embedded text in the browser edition (a Blob, a classic worker:
 // a file:// page cannot start a module one, #512), as the Board Emulator's engine (web/js/emulator.js). The page drives it
-// by messages, each answered: { nodes, wires, terminals, boards, run(until) -> { report, finished, boards }, send(node,
+// by messages, each answered: { nodes, wires, terminals, boards, run(until) -> { report, finished, boards }, resume(o),
+// pause() (#6609), send(node,
 // bytes), set(node, pin, value) (a board's switch or button, the System Emulator's, #5212), waves() -> { design, now },
 // close() }, or { error }.
 import { mergeReport } from '/core/system-report-delta.js';
@@ -37,7 +38,8 @@ export function startSystemRun(system, inputs, { emulate = false, stimulus = nul
           run: (until) => ask({ type: 'run', until }).then((m) => ({ ...m, report: (report = mergeReport(report, m.report)) })), waves: () => ask({ type: 'waves' }),
           send: (node, bytes) => w.postMessage({ type: 'send', node, bytes }), set: (node, pin, value) => w.postMessage({ type: 'set', node, pin, value }),
           // (a processor stopped at a breakpoint on again, or one instruction of it, #6565)
-          resume: (step = false) => w.postMessage({ type: 'resume', step }),
+          // (a step, Run to Cursor, #6609: { mode, line } -> { error }; Pause: a processor stopped -> { node })
+          resume: (o = {}) => ask({ type: 'resume', ...(typeof o === 'boolean' ? { step: o } : o) }), pause: () => ask({ type: 'pause' }),
           close: () => w.terminate() };
         resolve(ready);
         return;

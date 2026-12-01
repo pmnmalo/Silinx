@@ -77,7 +77,7 @@ uiTest('#6565 a breakpoint set in the editor\'s gutter; Simulate Node stops ther
   assert.deepEqual((await lines(page)).filter((l) => /^(WARNING|ERROR)/.test(l)), []);
   // Portuguese: Step, and a stop's line
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
-  await page.waitFor(() => document.querySelector('.doc:not([hidden]) .sys-step')?.textContent === 'Passo', [], { what: 'Passo' });
+  await page.waitFor(() => document.querySelector('.doc:not([hidden]) .sys-step')?.textContent === 'Entrar', [], { what: 'Entrar' });
   await page.click('.doc:not([hidden]) .sys-step');
   await page.waitFor(() => [...document.querySelectorAll('#console-log .ln')].some((l) => /^Simular o Nó uno: uno parado em uno\/blink\.asm:10, aos 750 ns\.$/.test(l.textContent)), [], { what: 'the stop in Portuguese', timeout: 30000 });
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en'));

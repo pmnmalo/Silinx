@@ -1,0 +1,106 @@
+// UI (#6609, #6541's phase 4a): the debugger's steps on an Arduino's assembly program of routines, one calling another:
+// Simulate Node stopped at a breakpoint set in the editor's gutter shows its steps (Step Into, Step Over, Step Out, Run to
+// Cursor) and its call stack and memory panels; Step Into enters a call, Step Out leaves it, Step Over runs one through,
+// Run to Cursor runs to the editor's cursor's line, each stop and its call stack said in the console; Pause stops the
+// processor where it runs. Portuguese (its buttons, its panels). No warnings.
+import { before, after } from 'node:test';
+import assert from 'node:assert/strict';
+import { setupUi, uiTest } from './harness.js';
+import { avrAssemble } from '../../core/avr-asm.js';
+
+let env;
+before(async () => { env = await setupUi(); });
+after(async () => { await env?.teardown?.(); });
+const E = () => env;
+const DEV = { commit: 'abc1234', date: '2026-10-24 12:00' };
+
+const AVR = ['.dseg', 'cnt: .byte 1', 'buf: .byte 3', '.cseg', 'ldi r16, 0x08', 'out 0x3e, r16', 'ldi r16, 0xff', 'out 0x3d, r16', 'ldi r17, 0x20', 'out 0x04, r17',
+  'main: rcall blink', 'lds r18, cnt', 'rjmp main', 'blink: out 0x03, r17', 'call wait', 'ret', 'wait: lds r18, cnt', 'inc r18', 'sts cnt, r18', 'ret'];
+const D = '.doc:not([hidden])';
+const run = (page, label) => page.eval((l) => [...document.querySelectorAll('.task-sim-system .row')].find((r) => r.querySelector('.lbl').textContent === l).dispatchEvent(new MouseEvent('dblclick', { bubbles: true })), label);
+const lines = (page) => page.eval(() => [...document.querySelectorAll('#console-log .ln')].map((l) => l.textContent));
+const frames = (page) => page.eval((d) => [...document.querySelectorAll(`${d} .sys-frame`)].map((f) => f.textContent), D);
+const gutter = async (page, n) => {
+  const at = await page.eval((k) => {
+    const g = document.querySelector('.doc:not([hidden]) .cm-bp-gutter').getBoundingClientRect();
+    const num = [...document.querySelectorAll('.doc:not([hidden]) .cm-lineNumbers .cm-gutterElement')].find((e) => e.offsetHeight > 0 && e.textContent === String(k)).getBoundingClientRect();
+    return { x: Math.round(g.left + g.width / 2), y: Math.round(num.top + num.height / 2) };
+  }, n);
+  await page.click(at);
+};
+// the console's lines saying a stop's call stack so far
+const stacks = (page) => lines(page).then((ls) => ls.filter((l) => l.startsWith('Simulate Node uno: Call stack: ')));
+// a step's button clicked in the simulation's document, then its stop said: its call stack the console's next one
+const stepTo = async (page, cls, line, stack) => {
+  const n = (await stacks(page)).length;
+  await page.click(`${D} .${cls}`);
+  await page.waitFor((k) => [...document.querySelectorAll('#console-log .ln')].filter((l) => l.textContent.startsWith('Simulate Node uno: Call stack: ')).length > k, [n], { what: `the stop at ${line}`, timeout: 30000 });
+  assert.equal((await stacks(page))[n], `Simulate Node uno: Call stack: ${stack}.`);
+  await page.waitFor((d, l) => document.querySelector(`${d} .sys-frame`)?.textContent.endsWith(`:${l}`), [D, line], { what: `stopped at ${line}` });
+};
+
+uiTest('#6609 the debugger: Step Into, Step Out, Step Over, Run to Cursor, Pause; the call stack and memory; Portuguese', E, async (page) => {
+  await page.setViewport(1680, 1050);
+  await page.eval(() => localStorage.setItem('silinx.ui', 'tasks'));
+  await page.reload();
+  await page.waitFor(() => window.SilinxApp && window.Silinx?.startupChecked, [], { what: 'app boot' });
+  await page.eval(async (n, b) => (await import('/js/processor-new.js')).createProcessorProject(n, b), 'UnoDbg', 'arduino-uno');
+  await page.eval(async (src, hex) => {
+    const { api } = await import('/js/api.js');
+    const { app } = await import('/js/app.js');
+    const d = window.SilinxApp.findDoc('file:uno/blink.asm');
+    if (d) await window.SilinxApp.closeDoc(d);
+    await api.writeFile('UnoDbg', 'uno/blink.asm', src);
+    await api.writeFile('UnoDbg', 'uno/blink.hex', hex);
+    await app.reloadProject();
+    await app.openFile('uno/blink.asm');
+  }, AVR.join('\n'), avrAssemble(AVR).hex);
+  await page.waitFor(() => !!document.querySelector('.doc:not([hidden]) .cm-bp-gutter') && /rcall blink/.test(document.querySelector('.doc:not([hidden]) .cm-content').textContent), [], { what: 'the program, its gutter' });
+  await gutter(page, 11);
+  await page.waitFor(async () => (window.SilinxApp.S.project.system?.simulate?.breakpoints ?? []).length === 1, [], { what: 'its breakpoint kept' });
+  // (the editor's cursor on line 19, wait's sts, for Run to Cursor)
+  await page.eval(() => window.SilinxApp.findDoc('file:uno/blink.asm').editor.setCursor({ line: 18, ch: 0 }));
+  await page.click('#task-switch .task-btn[data-task="sim"]');
+  await page.waitFor(() => [...document.querySelectorAll('.task-sim-system .lbl')].some((l) => l.textContent === 'Simulate Node'), [], { what: 'Simulate Node' });
+  await run(page, 'Simulate Node');
+  await page.waitConsole(/^Simulate Node uno: Call stack: main \(uno\/blink\.asm:11\)\.$/m, { timeout: 60000 });
+  await page.waitFor((d) => !!document.querySelector(`${d} .sys-step-over:not([hidden])`), [D], { what: 'its steps' });
+  assert.deepEqual(await page.eval((d) => ['sys-step', 'sys-step-over', 'sys-step-out', 'sys-run-cursor'].map((c) => document.querySelector(`${d} .${c}`).textContent), D), ['Step Into', 'Step Over', 'Step Out', 'Run to Cursor']);
+  assert.deepEqual(await frames(page), ['main uno/blink.asm:11']);
+  assert.equal(await page.eval((d) => document.querySelector(`${d} .sys-stack .sys-reg-cap`).textContent, D), 'Call stack of uno');
+  // its memory: its labels' row
+  assert.equal(await page.eval((d) => document.querySelector(`${d} .sys-mem-row[data-addr="256"]`).textContent, D), '0x0100 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 cnt+0 buf+1');
+  await stepTo(page, 'sys-step', 14, 'blink (uno/blink.asm:14) ← main (uno/blink.asm:11)');
+  assert.deepEqual(await frames(page), ['blink uno/blink.asm:14', 'main uno/blink.asm:11']);
+  await stepTo(page, 'sys-step-out', 12, 'main (uno/blink.asm:12)');
+  await stepTo(page, 'sys-step-over', 13, 'main (uno/blink.asm:13)');
+  await stepTo(page, 'sys-step-over', 11, 'main (uno/blink.asm:11)');
+  await stepTo(page, 'sys-step-over', 12, 'main (uno/blink.asm:12)');
+  // (Run to Cursor: its breakpoint at 11 on the way first, then on to the cursor's line)
+  await stepTo(page, 'sys-run-cursor', 11, 'main (uno/blink.asm:11)');
+  await stepTo(page, 'sys-run-cursor', 19, 'wait (uno/blink.asm:19) ← blink (uno/blink.asm:15) ← main (uno/blink.asm:11)');
+  assert.deepEqual(await frames(page), ['wait uno/blink.asm:19', 'blink uno/blink.asm:15', 'main uno/blink.asm:11']);
+  // Pause: its breakpoint cleared, Restart, Run, then Pause: stopped where it runs, its steps offered again
+  await page.eval(async () => { const { app } = await import('/js/app.js'); await app.openFile('uno/blink.asm'); });
+  await gutter(page, 11);
+  await page.waitFor(async () => !(window.SilinxApp.S.project.system?.simulate?.breakpoints ?? []).length, [], { what: 'its breakpoint cleared' });
+  await page.eval(() => [...document.querySelectorAll('#task-switch .task-btn')].find((b) => b.dataset.task === 'sim').click());
+  await page.waitFor((d) => !!document.querySelector(`${d} .sys-run`), [D], { what: 'the simulation in front' });
+  // (Restart: its run made again, with no breakpoint now)
+  await page.click(`${D} .sys-restart`);
+  await page.waitFor((d) => document.querySelector(`${d} .sys-step`)?.hidden, [D], { what: 'restarted' });
+  await page.click(`${D} .sys-run`);
+  await page.waitFor((d) => document.querySelector(`${d} .sys-run`)?.textContent === '⏸ Pause', [D], { what: 'running' });
+  const n = (await stacks(page)).length;
+  await page.click(`${D} .sys-run`);
+  await page.waitFor((k) => [...document.querySelectorAll('#console-log .ln')].filter((l) => l.textContent.startsWith('Simulate Node uno: Call stack: ')).length > k, [n], { what: 'stopped by Pause', timeout: 30000 });
+  await page.waitFor((d) => !!document.querySelector(`${d} .sys-step:not([hidden])`), [D], { what: 'its steps after Pause' });
+  assert.deepEqual((await lines(page)).filter((l) => /^(WARNING|ERROR)/.test(l)), []);
+  // Portuguese: its buttons and panels
+  await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
+  await page.waitFor((d) => document.querySelector(`${d} .sys-step-over`)?.textContent === 'Passar', [D], { what: 'Passar' });
+  assert.deepEqual(await page.eval((d) => ['sys-step', 'sys-step-out', 'sys-run-cursor'].map((c) => document.querySelector(`${d} .${c}`).textContent).concat(document.querySelector(`${d} .sys-stack .sys-reg-cap`).textContent, document.querySelector(`${d} .sys-mem .sys-reg-cap`).textContent), D),
+    ['Entrar', 'Sair', 'Correr até ao Cursor', 'Pilha de chamadas de uno', 'Memória de uno']);
+  await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en'));
+  assert.deepEqual(page.console.filter((c) => c.type === 'error' || c.type === 'warning' || c.type === 'warn').map((c) => c.text), []);
+}, { build: DEV, timeout: 300000 });

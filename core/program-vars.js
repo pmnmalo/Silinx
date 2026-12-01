@@ -25,7 +25,8 @@ export async function programVariables(node, files, read, hex) {
 }
 
 /** What a debugger knows of the node's program (programVariables' source, matched with its firmware): { file (its
- *  source's path), vars, code (each instruction's line: its address, the CPU's PC there, #6565) }, or null. */
+ *  source's path), vars, data (its data labels, every size), routines ([{ name, addr }]: its code's labels, #6609), code
+ *  (each instruction's line: its address, the CPU's PC there, #6565) }, or null. */
 export async function programDebug(node, files, read, hex) {
   if (!mcuBoard(node?.board) || !/\.hex$/i.test(String(node.firmware ?? '')) || typeof hex !== 'string') return null;
   let r, file;
@@ -51,6 +52,9 @@ export async function programDebug(node, files, read, hex) {
       if (a.error || b.error || !sameWords([...a.program], [...b.program])) return null;
     }
   } catch { return null; }
-  return { file, vars: (r.data ?? []).filter(v => v.size <= VAR_MAX), code: r.code ?? {} };
+  // (its routines, the labels of its code, and its data's, for the debugger's call stack and memory, #6609)
+  const data = r.data ?? [], dataNames = new Set(data.map(v => v.name));
+  const routines = Object.entries(r.labels ?? {}).filter(([n]) => !dataNames.has(n)).map(([name, addr]) => ({ name, addr }));
+  return { file, vars: data.filter(v => v.size <= VAR_MAX), data, routines, code: r.code ?? {} };
 }
 
