@@ -206,7 +206,7 @@ export const HDL_TOOLS = [
     inputSchema: { type: 'object', properties: {
       project: PROJECT, top: STR('The simulation top (default: the project\'s test bench); a System (.sys.json, a System project\'s default; #a,b: nodes a, b alone): its links\' bytes, build/<name>.vcd.'),
       type: { type: 'object', description: 'A System\'s terminals: { terminal: text }.' },
-      pause: { type: 'boolean', description: 'A System\'s: its processor paused where it runs at the run\'s end (Pause), its call stack and memory said.' },
+      pause: { type: 'boolean', description: 'A System\'s (Simulate, or Emulate with controls): its processor paused where it runs at the run\'s end (Pause), its call stack and memory said.' },
       debug: { type: 'array', items: { type: 'string' }, description: 'A System\'s: the steps after each stop, in order: into, over, out, continue, cursor:N, N a line (Step Into, Step Over, Step Out, Continue, Run to Cursor).' },
       controls: { type: 'array', items: { type: 'object' }, description: 'Emulate System: [{ node, control (btn0, S1, U1 °C, R6 0-1, D2 0|1|z), on | value, at_ns }]: the boards shown' },
       time_ns: { type: 'number', description: 'How long to simulate, in ns (default 1000; at most 1e9).' },

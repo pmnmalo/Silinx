@@ -86,7 +86,6 @@ async function mapTexts(name) {
 }
 
 export async function simulateSystem(name, top, { ms, type = {}, controls = null, pause = false, debug = [] } = {}) {
-  if ((pause || debug?.length) && controls) throw toolError('pause, debug: a Simulate run\'s (no controls)');
   const r = await systemRun(name, top, { ms, controls });
   const { file, sys, ready } = r;
   if (ready.error) throw toolError(`${file}: ${ready.error}`);
@@ -159,7 +158,8 @@ async function runReady(name, file, sys, { ready, emu, stimulus, set, type, cont
   let end = controls ? null : await runSteps(ready, steps, ms * 1e9);
   // (a processor stopped at a breakpoint, #6565: the run ends there, said; paused at its end, then its steps, each stop
   // said with its call stack, #6609)
-  const dbg = controls ? { stops: [], said: [] } : await debugRun(ready, steps, end, { pause, debug, ps: ms * 1e9, name: runName('Simulate', ids) });
+  // (an Emulate run's too, with controls, #6627: paused at its end, its steps then)
+  const dbg = await debugRun(ready, controls ? [] : steps, end, { pause, debug, ps: ms * 1e9, name: runName(controls ? 'Emulate' : 'Simulate', ids) });
   end = dbg.end ?? end;
   said.push(...dbg.said);
   const stopped = end?.stopped ?? null;

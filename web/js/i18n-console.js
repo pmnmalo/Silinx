@@ -12,7 +12,7 @@ export const CONSOLE_PT = {
   'Step Into': 'Entrar', 'To the next line, into a call': 'Até à linha seguinte, entrando numa chamada',
   'Step Over': 'Passar', 'To the next line, a call run through': 'Até à linha seguinte, uma chamada corrida até ao fim',
   'Step Out': 'Sair', 'Until the routine returns': 'Até a rotina retornar',
-  'Run to Cursor': 'Correr até ao Cursor', 'Run to the line of the editor\'s cursor': 'Correr até à linha do cursor do editor',
+  'Debugger': 'Depurador',   'Run to Cursor': 'Correr até ao Cursor', 'Run to the line of the editor\'s cursor': 'Correr até à linha do cursor do editor',
   // (Try it a processor's routine, #6577: web/js/try-routine-ui.js, loaded after start-up as this dictionary)
   'Call': 'Chamar', 'Close Try it': 'Fechar Experimentar', 'The routine called: one of the program\'s labels': 'A rotina chamada: um dos rótulos do programa',
   'Its input registers, as name=value': 'Os seus registos de entrada, como nome=valor', 'Call the routine with these registers, until it returns': 'Chamar a rotina com estes registos, até retornar',

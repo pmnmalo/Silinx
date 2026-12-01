@@ -88,7 +88,9 @@ export async function openSystemEmulator(path, model = null, { nodes = null, mod
       // (the System as it is now, cut to the nodes that run)
       const system = () => { const { model: m, sys: s, nodes: ns } = d.run; const all = m?.() || s; return runningSystem(all, ns, { circuits: circuitsOf(all) }).system || all; };
       const v = mountSystemEmulator(el, { system, prepare: s => prepareHere(s, { emulate: true, models: d.run.nets }), onMessage: (text, level) => uiLog(text, level),   // (#6274)
-        models: () => Object.fromEntries(Object.entries(d.run.mods).map(([id, m]) => [id, MODEL_NAMES[m]])) });
+        models: () => Object.fromEntries(Object.entries(d.run.mods).map(([id, m]) => [id, MODEL_NAMES[m]])),
+        // (Run to Cursor's line, #6627: the cursor's of the file's editor, when it is open)
+        cursor: file => { const c = findDoc(`file:${file}`)?.editor?.getCursor?.(); return c ? c.line + 1 : null; } });
       d.emulator = v;
       return { destroy: () => v.destroy() };
     },

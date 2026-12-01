@@ -135,6 +135,9 @@ clock, the Arduino's firmware run by avr8js at 16 MHz, everything in a Web Worke
   In an ESP32's MicroPython program (its .py) the same by its Python lines, with no Build: the call stack by its
   functions, its top level named as its file; its **Variables** panel shows its global variables as Python prints them.
   A Pico's MicroPython is not debugged yet.
+- **Emulate's Pause**: in the System Emulator, **Pause** also stops the processor where its program is and shows the
+  same panels in the side panel (**Debugger**: its registers, its call stack, its memory or its variables) with the
+  steps; **Run** goes on in real time. Its call stack holds what was called since Pause.
 
 The nodes' warnings (an AVR's byte lost, a framing error) are in the console. The AI assistant does the same with the
 MCP server's `edit_system`, `check_system` and `simulate` (a System project's System; its waves written to
