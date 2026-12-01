@@ -47,8 +47,10 @@ test('parts: every part has a known family, packages with user I/O and speed gra
   // (but the Basys 3's XC7A35T, Vivado's only: the 7-series' experimental family, #3142; and Vivado ML Standard's others, #3895:
   // the Spartan-7, the Zynq-7000S and the XC7Z015, not ISE 14.7's; the XC7K325T and the XC7Z045 are no free edition's)
   assert.equal(dev.findPart('xc7a35t').webpack, false);
+  // (the Cmod A7-15T's XC7A15T, #6636: Vivado's only too)
+  assert.equal(dev.findPart('xc7a15t').webpack, false);
   assert.deepEqual(dev.PARTS.filter(p => p.webpack === false).map(p => p.part),
-    ['xc7a35t', 'xc7s6', 'xc7s15', 'xc7s25', 'xc7s50', 'xc7s75', 'xc7s100', 'xc7z007s', 'xc7z012s', 'xc7z014s', 'xc7z015']);
+    ['xc7a15t', 'xc7a35t', 'xc7s6', 'xc7s15', 'xc7s25', 'xc7s50', 'xc7s75', 'xc7s100', 'xc7z007s', 'xc7z012s', 'xc7z014s', 'xc7z015']);
   assert.equal(dev.partsOfFamily('spartan6').length, 9);
   assert.equal(dev.partsOfFamily('Spartan3E').length, 5);
   assert.equal(dev.familyOf('xc7a35t'), 'artix7', 'name-based fallback for parts outside the DB');
@@ -86,6 +88,9 @@ test('parts: spot checks against the data sheets', () => {
   assert.equal(p('xc6vlx75t').dsp, 288);
   assert.equal(p('xc7a100t').packages.csg324.userIo, 210);
   assert.equal(p('xc7a100t').slices, 15850);
+  // (#6636 the Cmod A7-15T's XC7A15T: DS180 Tables 4 and 7)
+  assert.deepEqual([p('xc7a15t').slices, p('xc7a15t').luts, p('xc7a15t').ffs, p('xc7a15t').brams, p('xc7a15t').dsp], [2600, 10400, 20800, 25, 45]);
+  assert.equal(p('xc7a15t').packages.cpg236.userIo, 106);
   assert.equal(p('xc7k160t').brams, 325);
   assert.equal(p('xc7z020').luts, 53200);
   assert.equal(p('xc7z020').packages.clg484.userIo, 200);

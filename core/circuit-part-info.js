@@ -93,6 +93,7 @@ const ABOUT = {
   'fpga-elbert-v2': 'Its headers (P1…P6) drawn, not pins of the part (its description does not place their pins): a board of the bench, its design its own.',
   // (#6612)
   'fpga-mimas-v2': 'Its headers (P6…P9) drawn, not pins of the part (its description does not place their pins): a board of the bench, its design its own.',
+  'fpga-cmod-a7': "Its DIP pins (PIO1…PIO48, each its FPGA's package pin; 15 and 16 its analog inputs, not simulated) straddle a breadboard's channel; its VU (the USB's 5 V) and GND power the breadboard; its other pins are its design's, in a System (alone, they drive nothing). Its Pmod JA drawn at its right end, not pins of the part.",
   'fpga-cmod-s6': 'Its DIP pins drawn, not pins of the part (its description does not have them): a board of the bench, its design its own.',
   // (#6617: the boards alone, their breadboard kits the emulator's)
   'fpga-icebreaker': "Its PMOD1A and PMOD1B pins (P1A1…, P1B1…, each its FPGA's pin; PMOD2 holds the snap-off part): its 3V3 and GND power the breadboard; its other pins are its design's, in a System (alone, they drive nothing).",

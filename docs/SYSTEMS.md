@@ -901,7 +901,8 @@ and right edges, the Basys 3's JXADC too) the Arty Z7 (its JA and JB along its t
 (#6607: its JA..JD along its top edge) the Atlys (its one Pmod along its bottom edge), the
 Spartan-3 boards (#6610: the S3A Starter's accessory headers J18, J20 and J19, the Papilio One's wings A, B and C; the S3E
 Starter, the S3 Starter and the Elbert V2 no pins, their headers drawn, not in their descriptions), the Mimas V2 and
-the Cmod S6 (#6612: no pins either), the iCEBreaker, the ULX3S, the STEP-MXO2, the MachXO3LF Starter Kit and the
+the Cmod S6 (#6612: no pins either), the Cmod A7 (#6636: a DIP-48 that straddles a breadboard's channel as the Nano, its
+pins 1–48 Digilent's pio, its Pmod JA past its end drawn), the iCEBreaker, the ULX3S, the STEP-MXO2, the MachXO3LF Starter Kit and the
 Tang Nano 9K (#6617: the boards alone, their breadboard kits the emulator's, their headers' pins from
 `core/circuit-boards.js`), the GateMate Evaluation Board (#6748: alone, its Pmods J17A and J17B its pins, its GPIO bank
 connectors, 1.27 mm apart, drawn, not pins), the Arty S7 (#6750: its JA..JD along its top edge, its shield headers drawn,

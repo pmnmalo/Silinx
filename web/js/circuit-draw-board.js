@@ -2,7 +2,7 @@
 // Emulator's Basys2, Nexys2, Zybo Z7, Basys 3, Nexys A7 and Arty Z7 (web/js/emulator-basys2.js, emulator-nexys2.js, emulator-zybo-z7.js, #6433,
 // emulator-basys3.js, emulator-nexys-a7.js, emulator-arty-z7.js, #6602; the Nexys3 and the Atlys, emulator-nexys3.js, emulator-atlys.js,
 // #6607; the Spartan-3 boards, emulator-s3e.js, emulator-s3a.js, emulator-s3-starter.js, emulator-papilio-one.js,
-// emulator-elbert-v2.js, #6610; the Mimas V2 and the Cmod S6, emulator-mimas-v2.js, emulator-cmod-s6.js, #6612; the iCEBreaker, the ULX3S, the STEP-MXO2, the MachXO3LF
+// emulator-elbert-v2.js, #6610; the Mimas V2 and the Cmod S6, emulator-mimas-v2.js, emulator-cmod-s6.js, #6612; the Cmod A7, emulator-cmod-a7.js, #6636; the iCEBreaker, the ULX3S, the STEP-MXO2, the MachXO3LF
 // Starter Kit and the Tang Nano 9K alone, their kits not drawn, #6617; the GateMate Evaluation Board alone,
 // emulator-gatemate-evb.js, #6748; the Arty S7 and the EDGE Spartan 6, emulator-arty-s7.js, emulator-edge-spartan6.js,
 // #6750; the DE10-Lite, the DE0-CV and the DE0-Nano, emulator-de10-lite.js,
@@ -47,6 +47,8 @@ const LAZY = { 'zybo-z7': () => import('./emulator-zybo-z7.js').then((m) => [m.z
   // (#6612)
   'mimas-v2': () => import('./emulator-mimas-v2.js').then((m) => [m.mimasV2Art, m.mimasV2Places]),
   'cmod-s6': () => import('./emulator-cmod-s6.js').then((m) => [m.cmodS6Art, m.cmodS6Places]),
+  // (the Cmod A7's DIP on a breadboard, #6636)
+  'cmod-a7': () => import('./emulator-cmod-a7.js').then((m) => [m.cmodA7Art, m.cmodA7Places]),
   // (the boards alone, their breadboard kits not drawn, #6617)
   icebreaker: () => import('./emulator-icebreaker.js').then((m) => [m.icebreakerArt, m.icebreakerPlaces]),
   ulx3s: () => import('./emulator-ulx3s.js').then((m) => [m.ulx3sArt, m.ulx3sPlaces]),

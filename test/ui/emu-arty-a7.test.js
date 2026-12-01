@@ -128,7 +128,7 @@ uiTest('#6635 the Arty A7 in Portuguese: the controls\' tips translated, the sil
 });
 
 // (the example's constraints as the examples' tests write them, test/examples-lib.mjs: its display and LEDs past LD4..LD7 on
-// the Pmods; the interface's Regenerate puts the display on the RGB LEDs first, by direction, as on the Arty Z7: #6660)
+// the Pmods; the interface's Regenerate, by direction, puts the display whole on the Pmods too, never on the RGB LEDs: #6660)
 uiTest('#6635 stopwatch on the Arty A7: its display and LD4..LD7 on a breadboard under the board, named with their Pmods, wired', E, async (page) => {
   const pname = 'Emu-stopwatch-artya7', api = env.server.api, device = resolveBoard('arty-a7').device;
   await makeProject(env, { name: pname, template: 'stopwatch-fpga', board: 'arty-a7', device });

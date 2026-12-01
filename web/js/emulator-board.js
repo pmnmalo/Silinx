@@ -118,7 +118,7 @@ export function mountBoardParts(ctx) {
   const notEmulated = board.resources.filter((r) => !['led', 'sw', 'btn', 'seg', 'dp', 'an', 'rot'].includes(wiring.bits.find((b) => b.res === r)?.kind) && r.group !== 'Clock'
     && !(r.group === 'LCD' && BOARD_LAYOUTS[board.id]?.lcd) && !(r.group === 'VGA' && vgaWired && compiled())
     && wiring.bits.some((b) => b.res === r)).map((r) => r.name);
-  const clockNote = (wiring.clocks.length ? `Clock ${wiring.clocks.map((c) => c.port).join(', ')}: ${1e6 / period} MHz on the board${wiring.clocks[0].guessed ? ' (not in the UCF: assumed)' : ''}`
+  const clockNote = (wiring.clocks.length ? `Clock ${wiring.clocks.map((c) => c.port).join(', ')}: ${+(1e6 / period).toFixed(3)} MHz on the board${wiring.clocks[0].guessed ? ' (not in the UCF: assumed)' : ''}`
     : manual.length ? `Manual clock ${manual.map((b) => `${b.port} (${b.res.name.toUpperCase()})`).join(', ')}: one edge per press` : 'No clock input found')
     + (notEmulated.length ? ` · not emulated: ${notEmulated.join(', ')}` : '');
 

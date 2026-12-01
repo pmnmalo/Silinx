@@ -50,8 +50,10 @@ export const GATEMATE_TARGETS = [{ board: 'gatemate-evb' }];
 export const MACHXO_TARGETS = [{ board: 'step-mxo2' }, { board: 'machxo3-sk' }];
 // the 7-series' boards (#3142): an experimental family, its constraints XDC; every example built by the Silinx toolchain
 // (test/open-flow-xc7-server.test.js, #3147) and by Vivado (#1649); not in TARGETS (ISE's). The Arty A7's -35 and -100 (#6635):
-// the examples' display, LEDs and switches the board lacks on its Pmods (#3709); built in test/open-flow-arty-a7-server.test.js
-export const XC7_TARGETS = [{ board: 'basys3' }, { board: 'nexys-a7' }, { board: 'arty-a7', variant: '35' }, { board: 'arty-a7', variant: '100' }];
+// the examples' display, LEDs and switches the board lacks on its Pmods (#3709); built in test/open-flow-arty-a7-server.test.js. The Cmod A7-35T (#6636): the examples'
+// display, LEDs, switches and buttons past its own on its DIP pins (#3709); built in test/open-flow-cmod-a7-server.test.js (its
+// -15T's XC7A15T AMD Vivado's alone)
+export const XC7_TARGETS = [{ board: 'basys3' }, { board: 'nexys-a7' }, { board: 'arty-a7', variant: '35' }, { board: 'arty-a7', variant: '100' }, { board: 'cmod-a7', variant: '35' }];
 // the Zynq-7000's boards (#4681, #4682): the Zybo Z7-20's and Z7-10's, the Arty Z7-20's and Z7-10's programmable logic (no processing system set up) through the
 // Silinx toolchain's 7-series back end (#4680); the examples' display, LEDs and switches the board lacks on its Pmods
 // (#3709); Vivado's builds too (VIVADO_TARGETS)

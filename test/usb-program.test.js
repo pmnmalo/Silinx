@@ -71,6 +71,25 @@ test('#6635 the Arty A7: a .bit through its Digilent FT2232H (JTAG), its -35 and
     /^Error: FTDI USB: the board's FPGA is a XC7A100T, the bitstream is for a XC7A35T$/);
 });
 
+// (#6636) the Cmod A7: its Digilent FT2232H as the Basys 3's; its -35T's XC7A35T and its -15T's XC7A15T (a .bit of AMD
+// Vivado's) configured; a -35T's .bit on a -15T refused
+test('#6636 the Cmod A7: a .bit through its Digilent FT2232H (JTAG), its -35T and its -15T configured; the FTDI device asked for', async () => {
+  const board = B('cmod-a7');
+  assert.equal(usbOf(board), 'digilent');
+  for (const [variant, part, idcode] of [['35', 'xc7a35t', 0x0362d093], ['15', 'xc7a15t', 0x0362e093]]) {
+    const device = resolveBoard('cmod-a7', { variant }).device;
+    const { usb, st } = ftdiJtagBoard({ device: part }), c = chooser(usb), l = logOf();
+    const r = await programUsb({ board, device, file: 'build/top.bit', data: xc7Bitstream(idcode), getUsb: c.getUsb, log: l.log });
+    assert.deepEqual(r, { fpga: part });
+    assert.equal(st.dev.done, true, part);
+    assert.deepEqual(c.asked, [[0x0403, [{ vendorId: 0x0403, productId: 0x6010 }]]]);
+    assert.deepEqual(l.lines.filter(x => /WARNING|ERROR/.test(x)), []);
+  }
+  const n = ftdiJtagBoard({ device: 'xc7a15t' });
+  await assert.rejects(programUsb({ board, device: { part: 'xc7a35t' }, file: 'build/top.bit', data: xc7Bitstream(), getUsb: chooser(n.usb).getUsb }),
+    /^Error: FTDI USB: the board's FPGA is a XC7A15T, the bitstream is for a XC7A35T$/);
+});
+
 test('the Tang Nano 9K: a .fs into its SRAM through the BL702; another device\'s refused, forced: the FPGA refuses it', async () => {
   const { usb, st } = ftdiJtagBoard({ device: 'gw1nr-9c' }), l = logOf(), text = gowinFs();
   const dev = B('tangnano9k').device;

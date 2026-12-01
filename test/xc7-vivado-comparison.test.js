@@ -174,8 +174,9 @@ test('guardFailures (--guard, #3834): a build that passed in the recorded result
 
 const results = JSON.parse(fs.readFileSync(RESULTS, 'utf8'));
 // Silinx's netlist in Vivado: Vivado's warnings on it (none, a netlist of Xilinx's own cells, its XDC Silinx's, but gates')
-// (the boards of the recorded comparison: the Basys 3 and the Nexys A7; the Arty A7's not compared yet, #6661)
-const COMPARED = XC7_TARGETS.filter(t => t.board !== 'arty-a7');
+// (the boards of the recorded comparison: the Basys 3 and the Nexys A7; the Arty A7's not compared yet, #6661; the Cmod
+// A7-35T's part the Basys 3's, #6636)
+const COMPARED = XC7_TARGETS.filter(t => t.board !== 'arty-a7' && t.board !== 'cmod-a7');
 const NETLIST_WARNINGS = Object.fromEntries(COMPARED.map(({ board }) => [`${board}/gates-fpga`,
   // (gates: no clock, nothing to time)
   ['WARNING: [Place 46-29] Timing had been disabled during Placer and, therefore, physical synthesis in Placer will be skipped.']]));

@@ -6,6 +6,7 @@ import { artyZ7Layout } from './emulator-arty-z7.js';
 import { atlysLayout } from './emulator-atlys.js';
 import { basys2Layout } from './emulator-basys2.js';
 import { basys3Layout } from './emulator-basys3.js';
+import { cmodA7Layout } from './emulator-cmod-a7.js';
 import { cmodS6Layout } from './emulator-cmod-s6.js';
 import { edgeSpartan6Layout } from './emulator-edge-spartan6.js';
 import { de0CvLayout } from './emulator-de0-cv.js';
@@ -35,7 +36,7 @@ import { zyboZ7Layout } from './emulator-zybo-z7.js';
 
 export const BOARD_LAYOUTS = { basys2: basys2Layout, nexys2: nexys2Layout, 's3e-starter': s3eLayout, nexys3: nexys3Layout, atlys: atlysLayout, icebreaker: icebreakerLayout,
   basys3: basys3Layout, 'nexys-a7': nexysA7Layout, 's3a-starter': s3aLayout, 'mimas-v2': mimasV2Layout,
-  's3-starter': s3StarterLayout, 'cmod-s6': cmodS6Layout,
+  's3-starter': s3StarterLayout, 'cmod-s6': cmodS6Layout, 'cmod-a7': cmodA7Layout,
   'icebreaker-vga': icebreakerLayout, icestick: icestickLayout, 'icestick-vga': icestickLayout, ulx3s: ulx3sLayout, 'ulx3s-vga': ulx3sLayout,
   tangnano9k: tangnano9kLayout, 'tangnano9k-vga': tangnano9kLayout, upduino: upduinoLayout,
   'step-mxo2': stepMxo2Layout, 'step-mxo2-vga': stepMxo2Layout, 'machxo3-sk': machxo3SkLayout, 'machxo3-sk-vga': machxo3SkLayout,
