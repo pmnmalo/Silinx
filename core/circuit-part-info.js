@@ -89,6 +89,9 @@ const ABOUT = {
   'fpga-s3e-starter': 'Its headers (J1, J2, J4) drawn, not pins of the part (its description does not have them): a node of the System on the bench, its design its own.',
   'fpga-s3-starter': 'Its expansion headers (A1, A2, B1) drawn, not pins of the part (its description does not have them): a node of the System on the bench, its design its own.',
   'fpga-elbert-v2': 'Its headers (P1…P6) drawn, not pins of the part (its description does not place their pins): a node of the System on the bench, its design its own.',
+  // (#6612)
+  'fpga-mimas-v2': 'Its headers (P6…P9) drawn, not pins of the part (its description does not place their pins): a node of the System on the bench, its design its own.',
+  'fpga-cmod-s6': 'Its DIP pins drawn, not pins of the part (its description does not have them): a node of the System on the bench, its design its own.',
   // (a System's instruments, #6433: core/circuit-boards.js INSTRUMENTS)
   terminal: "A computer's serial terminal, a node of the System: a cable joins its UART to a board's (its baud rate and frame the cable's); what the board sends shows in its window, what you type is sent. Its TX and RX the end of its USB-serial cable.",
   'mqtt-broker': 'An MQTT broker, a node of the System: the boards whose MQTT interface names it publish and subscribe through it, a network (no cable). No pins.',

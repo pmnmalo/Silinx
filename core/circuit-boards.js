@@ -49,6 +49,9 @@ export const BOARD_ART = {
   's3e-starter': { w: 860, h: 736, pitch: 10.5, pin1: [0, 0] },
   's3-starter': { w: 900, h: 565, pitch: 10, pin1: [0, 0] },
   'elbert-v2': { w: 900, h: 650, pitch: 22, pin1: [0, 0] },
+  // (#6612: the Mimas V2's headers 0.1 inch a 19.5 pixels, the Cmod S6's DIP pins a 36; no pins either)
+  'mimas-v2': { w: 900, h: 600, pitch: 19.5, pin1: [0, 0] },
+  'cmod-s6': { w: 936, h: 252, pitch: 36, pin1: [0, 0] },
 };
 // a board's body on the grid: its drawing's, from its pin 1
 const r2 = (v) => Math.round(v * 100) / 100 || 0;   // (no -0: a board whose pin 1 is its corner, #6610)
@@ -196,6 +199,9 @@ const FPGA_BOARDS = [
   { id: 's3e-starter', title: 'Xilinx Spartan-3E Starter Kit', pmods: [] },
   { id: 's3-starter', title: 'Digilent Spartan-3 Starter Board', pmods: [] },
   { id: 'elbert-v2', title: 'Numato Elbert V2', pmods: [] },
+  // (#6612: the Mimas V2's headers P6..P9 and the Cmod S6's DIP pins drawn, their pins not placed by their descriptions)
+  { id: 'mimas-v2', title: 'Numato Mimas V2', pmods: [] },
+  { id: 'cmod-s6', title: 'Digilent Cmod S6', pmods: [] },
 ];
 export const PMOD_W = 9;   // (a connector's six pins and its gap: the drawings' JA1, JB1… 0.9 inch apart)
 function fpgaBoard(f) {

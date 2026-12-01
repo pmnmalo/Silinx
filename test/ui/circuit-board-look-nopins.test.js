@@ -1,0 +1,46 @@
+// UI (#6612): the Mimas V2 and the Cmod S6 in the circuit, drawn as the Board Emulator draws them (their PCB, their headers
+// and DIP pins, their LEDs, switches, buttons and digits where it puts them; loaded when first drawn), with no pins (their
+// descriptions do not place them); Check says each joins nothing; Part info in both languages. No warnings.
+import { before, after } from 'node:test';
+import assert from 'node:assert/strict';
+import { setupUi, uiTest, makeProject } from './harness.js';
+import { newCircuit } from '../../core/circuit.js';
+
+let env;
+before(async () => { env = await setupUi(); });
+after(async () => { await env?.teardown?.(); });
+const E = () => env;
+const ED = '.doc:not([hidden]) .circuit-editor';
+const CIRC = { ...newCircuit('np'), parts: [{ id: 'F1', type: 'fpga-mimas-v2', x: 0, y: 0 }, { id: 'F2', type: 'fpga-cmod-s6', x: 60, y: 10 }], wires: [] };
+const warnings = (page) => page.eval(() => [...document.querySelectorAll('#console-log .ln')].map((l) => l.textContent).filter((l) => /^(WARNING|ERROR)/.test(l)));
+
+uiTest('#6612 Circuit editor: the Mimas V2 and the Cmod S6 drawn as the Board Emulator draws them, with no pins; Portuguese', E, async (page) => {
+  await makeProject(env, { name: 'CircNoPins', top: '', files: { 'src/np.circ.json': JSON.stringify(CIRC, null, 2) } });
+  await page.setViewport(1440, 900);
+  await page.openProject('CircNoPins');
+  await page.eval(() => window.SilinxApp.openFile('src/np.circ.json'));
+  await page.waitFor((ed) => document.querySelectorAll(`${ed} .circ-canvas .circ-board-art`).length === 2, [ED], { what: 'the boards drawn' });
+  await page.eval(() => window.Silinx.active.circuitEditor.fit());
+  const said = ['F1 (Numato Mimas V2)', 'F2 (Digilent Cmod S6)'].map((b) => `WARNING: ${b} joins nothing`);
+  await page.click(`${ED} .circ-check`);
+  await page.waitFor(() => [...document.querySelectorAll('#console-log .ln')].some((l) => /F2 \(Digilent Cmod S6\) joins nothing/.test(l.textContent)), [], { what: 'the Check' });
+  assert.deepEqual(await warnings(page), said);
+  // the emulator's drawings: their names, their LEDs, switches (and the power switch), buttons and digits; no pins
+  const look = (id) => page.eval((ed, pid) => {
+    const g = document.querySelector(`${ed} [data-id=${pid}]`), a = g.querySelector('.circ-board-art');
+    const n = (s) => a.querySelectorAll(s).length;
+    return [[...a.querySelectorAll('text')].map((t) => t.textContent).findLast((t) => /^(MIMAS V2|Cmod S6)$/.test(t)), n('rect.circ-bd-led'), n('.circ-bd-sw'), n('.circ-bd-btn'), n(':scope > svg:not(.emu-pcb-art)'), g.querySelectorAll('.circ-pin').length];
+  }, ED, id);
+  assert.deepEqual([await look('F1'), await look('F2')], [['MIMAS V2', 8, 9, 6, 3, 0], ['Cmod S6', 4, 1, 2, 0, 0]]);
+  // its Part info, in English and in Portuguese
+  await page.click(await page.eval((ed) => { const r = document.querySelector(`${ed} [data-id=F2] .circ-board-art`).getBoundingClientRect(); return { x: r.left + r.width * 0.5, y: r.top + r.height * 0.5 }; }, ED));
+  await page.waitFor((ed) => document.querySelector(`${ed} .circ-selection .circ-info .circ-note`), [ED], { what: 'the Part info' });
+  const note = () => page.eval((ed) => document.querySelector(`${ed} .circ-selection .circ-info .circ-note`)?.textContent, ED);
+  assert.equal(await note(), 'Its DIP pins drawn, not pins of the part (its description does not have them): a node of the System on the bench, its design its own.');
+  await page.eval(async () => { (await import('/js/i18n.js')).setLanguage('pt'); });
+  await page.waitFor((ed) => /^Os seus pinos DIP/.test(document.querySelector(`${ed} .circ-selection .circ-info .circ-note`)?.textContent), [ED], { what: 'Portuguese' });
+  assert.equal(await note(), 'Os seus pinos DIP desenhados, não pinos da peça (a sua descrição não os tem): um nó do Sistema na bancada, com o seu próprio projeto.');
+  await page.eval(async () => { (await import('/js/i18n.js')).setLanguage('en'); });
+  assert.deepEqual((await warnings(page)).map((l) => l.replace('WARNING:Circuit - "src/np.circ.json": ', 'WARNING: ')).filter((l) => !said.includes(l)), [], 'no other since');
+  assert.deepEqual(page.console.filter((c) => c.type === 'error' || c.type === 'warning' || c.type === 'warn').map((c) => c.text), []);
+}, { timeout: 180000 });
