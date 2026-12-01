@@ -262,6 +262,7 @@ async function runSimulationInner(mod, model, stale) {
   R.log(`Simulation model ready: ${designSize(design)}. Launching SSim view.`, 'ok');
   setStatus(procId, 'ok');
   const { mountISim } = await import('./isim.js');
+  const { simulateSettingsOf } = await import('/core/system-alone.js');   // (its breakpoints, #6650)
   if (stale?.()) return;
   // (one document per module and model: several simulations open side by side, #1161; this one's run again replaces it)
   const id = `isim:${mod}${model ? `@${model}` : ''}`;
@@ -291,6 +292,10 @@ async function runSimulationInner(mod, model, stale) {
       // (the project's test benches in its tree, another one simulated in a document of its own: #1161)
       const benches = () => designState.modules.filter(m => m.role === 'sim').map(m => m.name).sort(naturalCompare);
       const view = mountISim(el, { design, sim, title: mod, initialRun: 1_000_000, stimuli, wcfg: wcfgFiles(mod), onOpenSource: ref => ref?.file && openFile(ref.file, ref.line),
+        // (the debugger, #6650: the project's breakpoints, the editors' margins'; the stop's line marked in its editor, if open;
+        // Run to Cursor's line, its editor's cursor's)
+        breakpoints: () => simulateSettingsOf(S.project, { nodes: [] }).breakpoints, onStop: s => markStopLine(s),
+        cursor: file => cursorAt(file),
         benches, onBench: name => { const d = findDoc(`isim:${name}`); if (d) openDoc({ id: d.id }); else runSimulation(name); },
         // (each row's types: [Waveform], the simulation's own view, marked, its waveform brought to the front; then the
         // module's HDL, opened here in Simulation; a drawing's badge Design's, not here: #1316, #1332)
@@ -314,6 +319,24 @@ async function runSimulationInner(mod, model, stale) {
       return { destroy: () => { pages?.destroy(); view.destroy?.(); }, view, onActivate: () => setTimeout(() => { view.openBench?.(); view.refresh?.(); }, 0), onProject: () => { view.refresh?.(); pages?.refresh(); } };
     },
   });
+}
+
+// the line a test bench's simulation stopped at (#6650), marked in its editor when it is open (the stop's console line a link
+// to it: SSim stays in front); the last one's mark taken off
+let stopMarked = null, lastEditor = null;
+addEventListener('silinx:doc-activated', e => { if (/^file:/.test(e.detail.doc?.id ?? '')) lastEditor = e.detail.doc.id; });
+// Run to Cursor's line (#6650): the cursor of the editor the user was in last, else of the stopped file's ({ file, line }, or null)
+function cursorAt(file) {
+  for (const id of [lastEditor, `file:${file}`]) {
+    const c = id && findDoc(id)?.editor?.getCursor?.();
+    if (c) return { file: id.slice('file:'.length), line: c.line + 1 };
+  }
+  return null;
+}
+function markStopLine(s) {
+  findDoc(`file:${stopMarked}`)?.editor?.markStop?.(null);
+  stopMarked = s?.file ?? null;
+  if (s) findDoc(`file:${s.file}`)?.editor?.markStop?.(s.line);
 }
 
 // (the emulator's lines Emulation's, said here, not read from their phrasing, #4749)

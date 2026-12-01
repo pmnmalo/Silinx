@@ -14,7 +14,7 @@ export function mountApi(ctx) {
     opts, addSignals, applyFit, applySizes, cleanups, clearBits, newRow, rebuildFlat, closeDialog, consoleH, design, draw, echo, execCommand, findInst, injectForce,
     invalidate, layout, leftW, logLine, needScroll, objDirty, rafId, readColors, renderObjects, renderTree, rfUnit,
     rfVal, root, runAllCap, runTo, setMsg, sim, st, stepEvent, stopRuns, topSig, setObjDirty, setLeftW, setConsoleH,
-    setRafId, setNeedScroll
+    setRafId, setNeedScroll, debugReset
   } = ctx;
 
   // the wave configuration (#1019)
@@ -30,6 +30,7 @@ export function mountApi(ctx) {
       if (st.running) { st.breakReq = true; }
       if (!silentEcho) echo('restart');
       sim.reset();
+      debugReset?.();   // (a debugger's stop forgotten, its marks taken off, #6650)
       clearBits();
       for (const f of st.forces) injectForce(f);
       if (st.stim.m) applyStimuli(sim, n => topSig.get(n) || null, st.stim.m);

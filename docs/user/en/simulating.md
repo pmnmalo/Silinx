@@ -18,6 +18,19 @@ A Try it that runs on its own (Run, a clock), the Board Emulator and the System 
 them (another browser tab, a minimised window, another document tab) and go on where they were when you come back.
 The Board Emulator's menu, **When hidden ▸ Keep running**, keeps them all running instead.
 
+## Breakpoints and steps
+
+A click left of a line's number in a VHDL or Verilog file sets a breakpoint (a red dot; a click again clears it). The
+test bench's simulation stops when a process, an always block, a task or a procedure runs that line's statement: SSim's
+console says where, at what time and delta (a double click opens the line), the status line says where, the process's
+instance is shown in *Instances and Processes* with its signals and the process's variables in *Objects*, the waves go
+up to that instant, and the line is marked in its editor. While it is stopped, **Step Into** goes to the next statement
+run (into a task or a procedure), **Step Over** to its process's next statement, **Step Out** until the task or the
+procedure returns, and **Run to Cursor** to the line of the editor's cursor; **Run** and **Run All** go on from the stop.
+While a run goes on, **Pause** stops it at the next statement. A line with no statement stops at the next line that has
+one; a function's lines are not stops (a function runs inside its expression). The AI assistant's `simulate` does the
+same (its breakpoints, `pause` and `debug`'s steps).
+
 ## Making a test bench
 
 - **The Test Bench Wizard** (*New Test Bench…*, or a module's right-click menu) writes a self-checking test bench:
