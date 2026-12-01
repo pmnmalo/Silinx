@@ -80,7 +80,8 @@ export function projectActions(page, env) {
       await page.dialogButton(nextL);
       await waitNewSourcePage(page, fileL);
       await page.fill('.dlg-overlay .wiz-main input[type=text]', name);
-      if (lang) await page.fill('.dlg-overlay .wiz-main select', lang);
+      // (the four choices, #6801: vhdl the project's in a VHDL project, else VHDL-93; verilog, or a choice, as it is)
+      if (lang) await page.fill('.dlg-overlay .wiz-main select', lang === 'vhdl' ? await page.eval(() => (window.Silinx.project.preferredLanguage === 'verilog' ? 'vhdl-93' : '')) : lang);
       // (a wizard's type: Wizard >, its own window, its pages as it proposes them)
       if (wizard) { await page.dialogButton(wizL); await page.waitDialog(wizardL); }
       for (let k = 0; k < 8; k++) {

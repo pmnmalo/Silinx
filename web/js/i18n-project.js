@@ -25,7 +25,7 @@ export const PROJECT_PT_PATTERNS = [
   [/^Project "(.+)" opened \((\S+)\)\.$/, 'Projeto "$1" aberto ($2).'],
   [/^Project "(.+)" opened \(the (.+) board\)\.$/, 'Projeto "$1" aberto (a placa $2).'],   // (a processor board's, #5756)
   // New Source… (web/js/new-source.js): its type, its language
-  [/^Created (.+?)(?: \((VHDL|Verilog)\))? '(\S+)'\.$/, (m, type, lang, p) => `Nova fonte criada: ${t(type)}${lang ? ` (${lang})` : ''} '${p}'.`],
+  [/^Created (.+?)(?: \((VHDL(?:-93|-2008)?|Verilog)\))? '(\S+)'\.$/, (m, type, lang, p) => `Nova fonte criada: ${t(type)}${lang ? ` (${lang})` : ''} '${p}'.`],
   // a drawing's HDL made (web/js/drawings.js, core/drawing-sync.js)
   [/^(\S+) generated from (\S+) \(every source has its HDL\)$/, '$1 gerado a partir de $2 (todas as fontes têm o seu HDL)'],
   [/^(\S+) generated from (\S+) \(its HDL file (\S+) was removed from the project\)$/, '$1 gerado a partir de $2 (o seu ficheiro HDL $3 foi removido do projeto)'],

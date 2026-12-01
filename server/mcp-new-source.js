@@ -18,7 +18,7 @@ import { nodeOfPath } from '../core/system-layout.js';
 import { deviceKind, devicePlace, sourceTypeRefusal, sourceExtOf } from '../core/source-types.js';
 import { isDesignOnly } from '../core/project-kind.js';
 
-import { hdlLanguageOf } from '../core/preferred-language.js';
+import { SOURCE_LANGUAGE_VALUES, asSourceChoice, hdlOf, languageName, sourceLanguageIn } from '../core/preferred-language.js';
 /** The device a new or imported source goes to (#5873, core/source-types.js devicePlace): a System project's node `node`,
  *  else the node whose folder `location` is in, else its first FPGA node (else its first with sources); a project with
  *  one device its own. { place (core/system-layout.js sourcePlace's; null: not a System project, or a location in no
@@ -99,7 +99,7 @@ export const NEW_SOURCE_TOOLS = [
       name: STR('Its file name, without the extension (letters, digits, _ and -; a letter first).'),
       location: STR('Its folder in the project (default: src, sim for a test bench).'),
       node: STR('A System\'s node, the source in its folder (default: the location\'s, else the first FPGA node).'),
-      language: { type: 'string', enum: ['vhdl', 'verilog'], description: 'Its language (a module, a test bench, a drawing).' },
+      language: { type: 'string', enum: SOURCE_LANGUAGE_VALUES, description: 'Its language (a module, a test bench, a drawing), as New Source\'s four (#6801): project (the Preferred Language, the default), vhdl-93, vhdl-2008 or verilog, kept as its own; vhdl and verilog as before (the project\'s when it is its HDL).' },
       module: STR('A module: its name (default: the file name). A test bench: the module it tests (default: the project\'s top).'),
       architecture: STR('A VHDL module: its architecture\'s name (default Behavioral).'),
       template: { type: 'string', enum: [...new Set([...CIRCUIT_TEMPLATES, ...FSM_TEMPLATES].map((t) => t.id))], description: 'An fsm: the FSM Wizard\'s template: empty, counter, updown, enable, ring, johnson (N states), detector (of a pattern), traffic. A circuit: the circuit wizard\'s setup: boards, io, seg7, counter, adder, gates, comparator, decoder, shift, flipflop.' },
@@ -124,8 +124,10 @@ export const NEW_SOURCE_TOOLS = [
       if (why) throw toolError(why);
       // (a Zynq board's PS's program, #4686: a Board project's, in ps/)
       if (type === 'ps') { const why = (await import('../core/zynq-ps.js')).boardPsRefusal(pj, `${loc}/${file}${t.ext}`); if (why) throw toolError(why); }
-      if (type === 'package' && language === 'verilog') throw toolError('a package is VHDL\'s');
-      const lang = type === 'package' ? 'vhdl' : language || (['vhdl', 'verilog'].includes(place?.lang) ? place.lang : null) || hdlLanguageOf(pj);
+      // (the four choices, #6801: what it is given, else its node's HDL, else the project's)
+      const choice = asSourceChoice(pj, language ?? (['vhdl', 'verilog'].includes(place?.lang) ? place.lang : ''));
+      if (type === 'package' && hdlOf(sourceLanguageIn(pj, choice)) === 'verilog') throw toolError('a package is VHDL\'s');
+      const lang = hdlOf(sourceLanguageIn(pj, choice));
       const ext = sourceExtOf(kind, type, t.ext) ?? (lang === 'verilog' ? '.v' : '.vhd');
       const rel = `${loc}/${file}${ext}`;
       const tree = await P.fileTree(name);
@@ -187,11 +189,12 @@ export const NEW_SOURCE_TOOLS = [
       }
       const text = await sourceText(type, opts);
       try { await P.writeFile(name, rel, text); } catch (e) { throw toolError(e.message); }
+      if (['module', 'test_bench', 'package', ...DRAWN].includes(type)) await (await import('./drawing-sync.js')).keepSourceLanguage(P, name, rel, choice);   // (its own, #6801)
       if (type === 'ps') { const { withBoardPs } = await import('../core/zynq-ps.js'); await P.updateProject(name, p => withBoardPs(p, rel)); }
       // a drawing: its HDL file, as the interface gives it (#3184; an empty state diagram or ASM chart has none yet)
       const adopted = DRAWN.includes(type) ? await (await import('./drawing-sync.js')).adoptDrawing(P, name, rel) : null;
       const entry = (await P.readProject(name)).files.find(f => f.path === (adopted?.target || rel));
-      return { text: [`Created ${t.label}${t.ext ? '' : ` (${lang === 'verilog' ? 'Verilog' : 'VHDL'})`} '${rel}'.`, ...(adopted?.stale ? [] : adopted?.messages || [])].join('\n'),   // (a new drawing's errors, empty: none said, as the interface's)
+      return { text: [`Created ${t.label}${t.ext ? '' : ` (${languageName(sourceLanguageIn(pj, choice))})`} '${rel}'.`, ...(adopted?.stale ? [] : adopted?.messages || [])].join('\n'),   // (a new drawing's errors, empty: none said, as the interface's)
         data: { project: name, type, path: rel, language: lang, role: entry?.role || null, ...(adopted?.written ? { hdl: adopted.target } : {}) } };
     },
   },

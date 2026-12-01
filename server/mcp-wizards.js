@@ -8,7 +8,7 @@ import * as P from './projects.js';
 import { toolError, readProject, STR, PROJECT, projectText } from './mcp-util.js';
 import { FILE_RE } from '../core/ident.js';
 
-import { hdlLanguageOf } from '../core/preferred-language.js';
+import { SOURCE_LANGUAGE_VALUES, asSourceChoice, hdlOf, sourceLanguageIn } from '../core/preferred-language.js';
 const mhzText = x => `${(+x).toFixed(3).replace(/\.?0+$/, '')} MHz`;
 
 // the device's part record and its count of a resource (null: not in the database)
@@ -57,8 +57,9 @@ async function checkName(name, n, lang, path) {
   if (mods.some(m => m.name.toLowerCase() === n.toLowerCase() && m.file !== path)) throw toolError(`A module named '${n}' already exists.`);
 }
 
-async function write(name, path, code, created) {
+async function write(name, path, code, created, choice = '') {
   await P.writeFile(name, path, code);
+  if (created) await (await import('./drawing-sync.js')).keepSourceLanguage(P, name, path, choice);   // (its own, #6801)
   return created ? 'created' : 'wrote again';
 }
 
@@ -67,7 +68,7 @@ export const WIZARD_TOOLS = [
     name: 'clock_manager', title: 'Clocking Wizard (DCM / PLL)',
     description: 'Make a clock module as the Clocking Wizard does: a DCM_SP on a Spartan-3E (CLKDV and CLKFX at the nearest frequency it can), a PLL_BASE on a Spartan-6 (up to six outputs from one VCO frequency, with their phase), each output on a global buffer; the input from a pin (IBUFG) or not, its reset and LOCKED ports. Or edit: one it made, made again with the settings given changed. Returns each output\'s frequency.',
     inputSchema: { type: 'object', properties: {
-      project: PROJECT, name: STR('The module\'s name (default clkgen; its file is named after it).'), location: STR('Its folder (default src).'), language: { type: 'string', enum: ['vhdl', 'verilog'], description: 'Its language (default: the project\'s Preferred Language).' },
+      project: PROJECT, name: STR('The module\'s name (default clkgen; its file is named after it).'), location: STR('Its folder (default src).'), language: { type: 'string', enum: SOURCE_LANGUAGE_VALUES, description: 'Its language, one of New Source\'s four (#6801): project (the Preferred Language, the default), vhdl-93, vhdl-2008 or verilog; vhdl and verilog as before.' },
       edit: STR('A module the wizard made (its file).'),
       input_mhz: { type: 'number', description: 'The input clock\'s frequency (default: the board\'s oscillator, else 50 MHz).' },
       input: STR('The input port (default clk_in).'), ibufg: { type: 'boolean', description: 'The input from a pin, through an IBUFG (default true).' },
@@ -84,7 +85,7 @@ export const WIZARD_TOOLS = [
       const clock = familyProfile(family)?.clock;
       if (!clock) throw toolError('The Clocking Wizard makes a DCM for the Spartan-3E and a PLL for the Spartan-6: choose one of them as the target device (set_design_properties).');
       const pll = clock.manager === 'pll';
-      const lang0 = language || hdlLanguageOf(pj);
+      const choice = asSourceChoice(pj, language ?? ''), lang0 = hdlOf(sourceLanguageIn(pj, choice));   // (the four choices, #6801)
       const t = await target(name, { edit, file: modName || 'clkgen', location, lang: lang0, kind: 'clock', wizardName: 'Clocking Wizard' });
       if (t.old && t.old.family !== family) throw toolError(`${edit} was made for another family of devices than the project's: make a new one.`);
       if (edit && (modName !== undefined || language !== undefined || location !== undefined)) throw toolError('edit: the module\'s name, language and location stay its own');
@@ -108,7 +109,7 @@ export const WIZARD_TOOLS = [
       const plan = planClock(spec);
       if (plan.errors.length) throw toolError(plan.errors.join('\n'));
       const { code } = clockModule(spec);
-      const did = await write(name, t.path, code, !t.old);
+      const did = await write(name, t.path, code, !t.old, choice);
       const lines = [`Clocking Wizard: ${did} ${t.path}, the module ${spec.name}: ${plan.outputs.map(o => `${o.port} ${mhzText(o.mhz)}`).join(', ')}.`,
         ...plan.outputs.filter(o => o.asked !== null && o.asked !== undefined && Math.abs(o.asked - o.mhz) > 1e-6).map(o => `${o.port}: ${mhzText(o.mhz)}, the nearest to the ${mhzText(o.asked)} asked (${o.note})`), ...plan.notes];
       return { text: lines.join('\n'), data: { project: name, path: t.path, module: spec.name, primitive: plan.primitive, outputs: plan.outputs.map(o => ({ pin: o.pin, port: o.port, mhz: o.mhz, asked: o.asked ?? null })), notes: plan.notes } };
@@ -118,7 +119,7 @@ export const WIZARD_TOOLS = [
     name: 'xadc_wizard', title: 'XADC Wizard (analog inputs)',
     description: 'Make an XADC module as the XADC Wizard does: the 7-series XADC (Artix-7, Spartan-7, Kintex-7, Zynq-7000) converting the channels asked in turn, each one\'s last 12-bit code on an output (die temperature, VCCINT, VCCAUX, VCCBRAM, VP/VN, VAUX0..15: a VAUX\'s pins <port>_p and <port>_n). Its settings in its header: edit makes it again with them changed.',
     inputSchema: { type: 'object', properties: {
-      project: PROJECT, name: STR('The module\'s name (default xadc_read).'), location: STR('Its folder (default src).'), language: { type: 'string', enum: ['vhdl', 'verilog'], description: 'Its language (default the project\'s).' },
+      project: PROJECT, name: STR('The module\'s name (default xadc_read).'), location: STR('Its folder (default src).'), language: { type: 'string', enum: SOURCE_LANGUAGE_VALUES, description: 'Its language, one of New Source\'s four (#6801): project (the Preferred Language, the default), vhdl-93, vhdl-2008 or verilog; vhdl and verilog as before.' },
       edit: STR('A module the wizard made (its file).'),
       dclk_mhz: { type: 'number', description: 'DCLK\'s frequency, 8 to 250 MHz (default the board\'s oscillator).' },
       dclk: STR('The DCLK port (default clk).'), reset: STR('The reset port, or "" for none (default rst).'), eos: STR('The EOS output, or "" for none (default eos).'),
@@ -129,7 +130,7 @@ export const WIZARD_TOOLS = [
       const pj = await readProject(name);
       const { xadcModule, XADC_CHANNELS } = await import('../core/xadc-wizard.js');
       if (!/^(artix7|kintex7|spartan7|zynq)/.test(pj.device?.family || '')) throw toolError('The XADC Wizard makes a module for the XADC of the 7-series devices (Artix-7, Spartan-7, Kintex-7, Zynq-7000): choose one as the target device (set_design_properties).');
-      const lang0 = language || hdlLanguageOf(pj);
+      const choice = asSourceChoice(pj, language ?? ''), lang0 = hdlOf(sourceLanguageIn(pj, choice));   // (the four choices, #6801)
       const t = await target(name, { edit, file: modName || 'xadc_read', location, lang: lang0, kind: 'xadc', wizardName: 'XADC Wizard' });
       if (edit && (modName !== undefined || language !== undefined || location !== undefined)) throw toolError('edit: the module\'s name, language and location stay its own');
       const base = t.old || { wizard: 'xadc', version: 1, name: modName || 'xadc_read', lang: lang0, family: pj.device.family, dclkMHz: await boardMHz(pj), dclk: 'clk', reset: 'rst', eos: 'eos', channels: [{ id: 'temp', port: 'temp' }] };
@@ -145,7 +146,7 @@ export const WIZARD_TOOLS = [
       if (new Set(names.map(n => n.toLowerCase())).size !== names.length) throw toolError('Two ports have the same name.');
       const { code, plan } = xadcModule(spec);
       if (!code) throw toolError(plan.errors.join('\n'));
-      const did = await write(name, t.path, code, !t.old);
+      const did = await write(name, t.path, code, !t.old, choice);
       return { text: [`XADC Wizard: ${did} ${t.path}, the module ${spec.name}: ${spec.channels.map((c) => c.port).join(', ')}.`, ...plan.notes].join('\n'),
         data: { project: name, path: t.path, module: spec.name, clkdiv: plan.clkdiv, channels: spec.channels, init: Object.fromEntries(Object.entries(plan.init).map(([k, v]) => [`INIT_${k}`, v])) } };
     },
@@ -154,7 +155,7 @@ export const WIZARD_TOOLS = [
     name: 'block_memory', title: 'Block Memory wizard',
     description: 'Make a memory module as the Block Memory wizard does: a RAM or ROM of the device\'s block RAMs (Spartan-3E, Spartan-6), one port or two, its width, depth and write mode, as block RAM primitives or inferable HDL, its initial contents from a .mem or .coe file of the project. Or edit: one it made, made again with the settings given changed. Returns the block RAMs it takes.',
     inputSchema: { type: 'object', properties: {
-      project: PROJECT, name: STR('The module\'s name (default bram; its file is named after it).'), location: STR('Its folder (default src).'), language: { type: 'string', enum: ['vhdl', 'verilog'], description: 'Its language (default: the project\'s Preferred Language).' },
+      project: PROJECT, name: STR('The module\'s name (default bram; its file is named after it).'), location: STR('Its folder (default src).'), language: { type: 'string', enum: SOURCE_LANGUAGE_VALUES, description: 'Its language, one of New Source\'s four (#6801): project (the Preferred Language, the default), vhdl-93, vhdl-2008 or verilog; vhdl and verilog as before.' },
       edit: STR('A module the wizard made (its file).'),
       kind: { type: 'string', enum: ['ram', 'rom'], description: 'RAM (default) or ROM.' }, ports: { type: 'string', enum: ['single', 'dual'], description: 'One port (default) or two.' },
       width: { type: 'integer', description: 'The word\'s bits (default 8).' }, depth: { type: 'integer', description: 'The words (default 1024).' },
@@ -169,7 +170,7 @@ export const WIZARD_TOOLS = [
       const { memoryModule, planMemory, readInitFile, MEMORY_FAMILIES } = await import('../core/blockram.js');
       const family = pj.device?.family;
       if (!MEMORY_FAMILIES.includes(family)) throw toolError('The Block Memory wizard makes block RAMs of the Spartan-3E and the Spartan-6: choose one of them as the target device (set_design_properties).');
-      const lang0 = language || hdlLanguageOf(pj);
+      const choice = asSourceChoice(pj, language ?? ''), lang0 = hdlOf(sourceLanguageIn(pj, choice));   // (the four choices, #6801)
       const t = await target(name, { edit, file: modName || 'bram', location, lang: lang0, kind: 'memory', wizardName: 'Block Memory wizard' });
       if (t.old && t.old.family !== family) throw toolError(`${edit} was made for another family of devices than the project's: make a new one.`);
       if (edit && (modName !== undefined || language !== undefined || location !== undefined)) throw toolError('edit: the module\'s name, language and location stay its own');
@@ -191,7 +192,7 @@ export const WIZARD_TOOLS = [
       }
       if (c.errors.length) throw toolError(c.errors.join('\n'));
       const { code } = memoryModule(spec, c.words);
-      const did = await write(name, t.path, code, !t.old);
+      const did = await write(name, t.path, code, !t.old, choice);
       const used = halves ? `${plan.blocks} ${plan.prim}${have === null ? '' : ` (${plan.halves} of the ${have} halves of 9 Kbit on this device)`}` : `${plan.blocks} RAMB16${have === null ? '' : ` of the ${have} on this device`}`;
       return { text: [`Block Memory: ${did} ${t.path}, the module ${spec.name}: ${spec.depth} x ${spec.width}, ${spec.style === 'inferred' ? 'inferable HDL' : `${plan.blocks} ${plan.primName}`}.`,
         `Block RAMs: ${used}; ${plan.primName} of ${plan.shape.depth} x ${plan.shape.width}, ${plan.cols} side by side${plan.rows > 1 ? `, ${plan.rows} deep` : ''}.`].join('\n'),

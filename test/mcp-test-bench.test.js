@@ -38,6 +38,15 @@ test('test_bench_wizard: gates, every combination, the expected outputs from the
   }
 });
 
+test('#6801 test_bench_wizard: the four choices of its language; a VHDL-2008 test bench of its own, TEST PASSED', async () => {
+  const r = await ok('test_bench_wizard', { project: 'gates', name: 'tb_auto_08', language: 'vhdl-2008', expected: 'design' });
+  assert.equal(r.text.split('\n')[0], 'Test Bench Wizard: created sim/tb_auto_08.vhd (VHDL), the test bench tb_auto_08 of gates.');
+  assert.equal((await P.readProject('gates')).files.find(f => f.path === 'sim/tb_auto_08.vhd')?.vhdlStandard, '2008');
+  assert.deepEqual(await run('gates', 'tb_auto_08'), { log: ['TEST PASSED: 16 vector(s)'], failed: false });
+  await ok('test_bench_wizard', { project: 'gates', name: 'tb_auto_pp', language: 'project', expected: 'design' });
+  assert.equal('vhdlStandard' in (await P.readProject('gates')).files.find(f => f.path === 'sim/tb_auto_pp.vhd'), false);
+});
+
 test('test_bench_wizard: blinky\'s prescaler, sequential (its clock and reset guessed), counting vectors, in VHDL and in Verilog', async () => {
   for (const [lang, log] of [['vhdl', ['TEST PASSED: 6 vector(s)']], ['verilog', ['TEST PASSED: 6 vector(s)', 'simulation finished ($finish) at 160 ns']]]) {
     const r = await ok('test_bench_wizard', { project: 'blinky', module: 'prescaler', name: `tb_pre_${lang}`, language: lang, stimulus: 'count', count: 6, expected: 'design' });

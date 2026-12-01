@@ -29,7 +29,7 @@ import { prefKey } from './prefs.js';
 import { safeReleaseUrl } from './release-url.js';
 import { NAME_RE } from '/core/ident.js';
 import { projectNameError, projectNameFrom, sameProject } from '/core/project-name.js';
-import { DEFAULT_LANGUAGE, LANGUAGES, hdlLanguageOf, languageName, languageOf, setLanguage } from '/core/preferred-language.js';
+import { DEFAULT_LANGUAGE, LANGUAGES, SOURCE_LANGUAGES, asSourceChoice, fileStandard, hdlOf, sourceLanguageIn, hdlLanguageOf, languageName, languageOf, setLanguage } from '/core/preferred-language.js';
 import { silinxFolderError, silinxFolderSkips } from '/core/project-folder.js';
 import { filesState } from './state-files.js';
 import { designState } from './state-design.js';
@@ -47,6 +47,11 @@ export function select(options, value) {
   }
   return s;
 }
+// a new source's Language (#6801): the four choices (core SOURCE_LANGUAGES), at `choice` (or a language given as before:
+// asSourceChoice); the HDL a choice writes; what an HDL file (`path`, its HDL `lang`) is in (a wizard's module again)
+export const languageSelect = choice => select(SOURCE_LANGUAGES, asSourceChoice(S.project, choice ?? ''));
+export const hdlOfChoice = choice => hdlOf(sourceLanguageIn(S.project, asSourceChoice(S.project, choice ?? '')));
+export const languageNow = (path, lang) => (lang === 'verilog' ? 'verilog' : `vhdl-${fileStandard(S.project, path)}`);
 
 // Multi-page wizard driver. pages: [{ title, render() -> Node, validate?() -> string|null, noNext?() -> true: Next > disabled }],
 // or a function returning the pages now (they may change with a choice on a page: New Source's type). The steps on
@@ -491,18 +496,20 @@ export async function importSources(files, { role: first = 'design', title = 'Ad
 
 export async function sourceProperties(path) {
   const f = S.project.files.find(x => x.path === path);
-  const { setSourceLanguage, sourceLanguageChoice } = await import('./drawings-lang.js');
+  const { setSourceLanguage, setFileLanguage, sourceLanguageChoice } = await import('./drawings-lang.js');
   const own = await sourceLanguageChoice(path);
   if (!f && !own) return;
-  // (a design and simulation project: no language, its HDL hidden, #3780)
-  const lang = own && !designOnly() && select([['', 'Project Preferred Language'], ['vhdl', 'VHDL'], ['verilog', 'Verilog']], own.choice);
+  // (a design and simulation project: no language, its HDL hidden, #3780; the four choices, #6801: a VHDL file written
+  // by hand its standard alone, Verilog shown, not chosen)
+  const lang = own && !designOnly() && select(SOURCE_LANGUAGES, own.choice);
+  if (lang && own.vhdlOnly) Object.assign(lang.querySelector('option[value="verilog"]'), { disabled: true, title: 'A VHDL file written by hand: its VHDL standard only' });
   const shown = (designOnly() && designState.hdlToSch?.[path]) || path;   // (a design project's drawn module: its drawing, #3891)
   const r = await dialog({
     title: `Source Properties - ${shown}`, width: 440,
     body: h('div', { class: 'form-grid' }, ...field('File:', h('span', {}, shown)), ...(designOnly() ? [] : field('Language:', lang || h('span', {}, f.lang)))),
   });
   if (!r || !lang || lang.value === own.choice) return;
-  await setSourceLanguage(own.drawing, lang.value);
+  if (own.file) await setFileLanguage(own.file, lang.value); else await setSourceLanguage(own.drawing, lang.value);
   await app.reloadProject();
 }
 

@@ -121,22 +121,23 @@ function transitionsTable(states, transitions) {
 }
 
 // write the chart, open it in its editor
-async function create(title, path, model, open, what) {
+async function create(title, path, model, open, what, choice) {
   await closeBeforeReplace(path);
   await api.writeFile(S.project.name, path, JSON.stringify(model, null, 2));
   await app.reloadProject();
+  await (await import('./drawings-lang.js')).keepLanguage(path, choice);   // (its Language's choice kept, #6801)
   appLog(`${title}: created ${path} with ${model.inputs.length} input(s), ${model.outputs.length} output(s) and ${what}.`, 'ok');
   toast(`${model.name} created`, 'ok');
   open(path);
   return path;
 }
 
-export async function fsmWizard({ name = '', location = 'src', lang = null, named = false, back = null } = {}) {
+export async function fsmWizard({ name = '', location = 'src', lang = null, choice = null, named = false, back = null } = {}) {
   const guard = replaceGuard('FSM Wizard');
   if (!S.project) return;
   const L = lang || hdlLanguageOf(S.project);
   const p1 = namePage({
-    title: 'Name and Language', name, lang: L, loc: location, guard, ext: '.fsm.json', nameLabel: 'State machine (module) name:',
+    title: 'Name and Language', name, lang: L, choice, loc: location, guard, ext: '.fsm.json', nameLabel: 'State machine (module) name:',
     hint: designOnly() ? 'The wizard creates a state diagram with its inputs, outputs, states and transitions, ready for you to set the outputs of its states.'   // (no HDL, #3891)
       : 'The wizard creates a state diagram with its inputs, outputs, states and transitions, ready for you to set the outputs of its states; its HDL is generated from it.',
   });
@@ -206,15 +207,15 @@ export async function fsmWizard({ name = '', location = 'src', lang = null, name
   let m;
   const ok = await wizard('FSM Wizard', namedPages(p1.page, [p1.page, tpl.page, io.page, p3, pSum], named, p1.tail), { width: 860, back, finish: () => { m = model(); } });
   if (!ok) return;
-  return create('FSM Wizard', p1.path(), m, p => app.openFsm(p), `${m.states.length} state(s)`);
+  return create('FSM Wizard', p1.path(), m, p => app.openFsm(p), `${m.states.length} state(s)`, p1.choice());
 }
 
-export async function asmWizard({ name = '', location = 'src', lang = null, named = false, back = null } = {}) {
+export async function asmWizard({ name = '', location = 'src', lang = null, choice = null, named = false, back = null } = {}) {
   const guard = replaceGuard('ASM Wizard');
   if (!S.project) return;
   const L = lang || hdlLanguageOf(S.project);
   const p1 = namePage({
-    title: 'Name and Language', name, lang: L, loc: location, guard, ext: '.asm.json', nameLabel: 'ASM chart (module) name:',
+    title: 'Name and Language', name, lang: L, choice, loc: location, guard, ext: '.asm.json', nameLabel: 'ASM chart (module) name:',
     hint: designOnly() ? 'The wizard creates an ASM chart with its inputs, outputs and state boxes, ready for you to add the decisions and the outputs.'   // (no HDL, #3891)
       : 'The wizard creates an ASM chart with its inputs, outputs and state boxes, ready for you to add the decisions and the outputs; its HDL is generated from it.',
   });
@@ -261,5 +262,5 @@ export async function asmWizard({ name = '', location = 'src', lang = null, name
   let m;
   const ok = await wizard('ASM Wizard', namedPages(p1.page, [p1.page, tpl.page, io.page, p3, pSum], named, p1.tail), { width: 820, back, finish: () => { m = model(); } });
   if (!ok) return;
-  return create('ASM Wizard', p1.path(), m, p => app.openAsm(p), `${states.length} state(s)`);
+  return create('ASM Wizard', p1.path(), m, p => app.openAsm(p), `${states.length} state(s)`, p1.choice());
 }

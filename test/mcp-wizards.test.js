@@ -147,3 +147,20 @@ test('#5385 xadc_wizard: on a Basys 3, the temperature and VAUX6 read; Check Syn
   await fails('xadc_wizard', { project: 'b3', edit: 'src/xadc_read.vhd', name: 'other' }, 'edit: the module\'s name, language and location stay its own');
   await fails('xadc_wizard', { project: 'p' }, 'The XADC Wizard makes a module for the XADC of the 7-series devices (Artix-7, Spartan-7, Kintex-7, Zynq-7000): choose one as the target device (set_design_properties).');
 });
+
+// #6801: the wizards' language, New Source's four choices: the HDL a choice writes, a VHDL one's own standard kept
+test('#6801 clock_manager, block_memory: the four choices of their language; the old vhdl and verilog as before', async () => {
+  const entry = async (f) => (await P.readProject('p')).files.find(x => x.path === f);
+  for (const [language, n, file, std] of [['vhdl-2008', 'clk_08', 'src/clk_08.vhd', '2008'], ['vhdl-93', 'clk_93', 'src/clk_93.vhd', '93'], ['verilog', 'clk_vl', 'src/clk_vl.v', undefined],
+    ['project', 'clk_pp', 'src/clk_pp.vhd', undefined], ['vhdl', 'clk_old', 'src/clk_old.vhd', undefined]]) {
+    assert.equal((await ok('clock_manager', { project: 'p', name: n, language })).text, `Clocking Wizard: created ${file}, the module ${n}: clk0 50 MHz.`);
+    assert.equal((await entry(file)).vhdlStandard, std, file);
+  }
+  assert.equal(await checks('p', 'clk_08'), 'Process "Check Syntax" of <clk_08> completed successfully (31 signals, 28 processes).');
+  // (made again: its standard kept, its language not given again)
+  await ok('clock_manager', { project: 'p', edit: 'src/clk_08.vhd', outputs: [{ pin: 'CLK0', port: 'clk0' }] });
+  assert.equal((await entry('src/clk_08.vhd')).vhdlStandard, '2008');
+  assert.equal((await ok('block_memory', { project: 'p', name: 'ram_08', language: 'vhdl-2008' })).text.split('\n')[0].startsWith('Block Memory: created src/ram_08.vhd'), true);
+  assert.equal((await entry('src/ram_08.vhd')).vhdlStandard, '2008');
+  await fails('block_memory', { project: 'p', name: 'ram_x', language: 'sv' }, 'language: one of project, vhdl-93, vhdl-2008, verilog, vhdl');
+});

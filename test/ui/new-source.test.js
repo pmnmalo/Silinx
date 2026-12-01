@@ -63,9 +63,9 @@ uiTest('New Source (#958, #2082): no "(Wizard)" types; Wizard > | < Back | Next 
     await waitNewSourcePage(page, 'File Name and Location');
     const last = ONLY.has(type) ? 'Finish' : 'Next >';
     assert.deepEqual(await buttons(page), [`Wizard >${WIZARD[type] ? '' : ' (disabled)'}`, '< Back', `${last}${ONLY.has(type) ? ' (disabled)' : ''}`, 'Cancel'], type);
-    // the same fields for every type (#2140), the language the project's preferred one
+    // the same fields for every type (#2140), the language the project's preferred one (#6801: Project Preferred Language)
     assert.deepEqual(await page.eval(() => [...document.querySelectorAll('.dlg-overlay .wiz-main .form-grid > label')].map((l) => l.textContent)), FILE_LABELS, type);
-    assert.equal(await page.eval(() => document.querySelector('.dlg-overlay .wiz-main select').value), 'vhdl', type);
+    assert.equal(await page.eval(() => document.querySelector('.dlg-overlay .wiz-main select').value), '', type);
     // an invalid name: Wizard > refuses it on this page too
     if (WIZARD[type]) {
       await page.fill('.dlg-overlay .wiz-main input[type=text]', '9x');
@@ -227,12 +227,12 @@ uiTest('#1326 #6417 Add Copy to Project and Add Source\'s Import Files: the File
 uiTest('#2082 < Back on a wizard\'s first page: New Source again, the name and the language changed there, Wizard > once more; in Portuguese', E, async (page) => {
   await makeProject(env, { name: 'NsBack', top: '' });
   await page.openProject('NsBack');
-  await newSourceWizardOf(page, 'Module (HDL)', 'first', 'Module Wizard', { location: 'rtl', lang: 'vhdl' });
+  await newSourceWizardOf(page, 'Module (HDL)', 'first', 'Module Wizard', { location: 'rtl', lang: 'vhdl-2008' });
   await page.dialogButton('< Back');
   await page.waitDialog('Add Source');
   await waitNewSourcePage(page, 'File Name and Location');
-  // the language kept too; < Back once more: the type's list
-  assert.equal(await page.eval(() => document.querySelector('.dlg-overlay .wiz-main select').value), 'vhdl');
+  // the language kept too (#6801: the choice); < Back once more: the type's list
+  assert.equal(await page.eval(() => document.querySelector('.dlg-overlay .wiz-main select').value), 'vhdl-2008');
   await page.dialogButton('< Back');
   await waitNewSourcePage(page, 'Select Source Type');
   assert.equal(await page.eval(() => document.querySelector('.dlg-overlay .src-types .st.sel')?.lastChild.textContent.trim()), 'Module (HDL)');

@@ -45,7 +45,7 @@ function namesError(inputs, outputs, max) {
   return null;
 }
 
-export async function booleanWizard({ path, name, lang, back = null }) {
+export async function booleanWizard({ path, name, lang, choice = null, back = null }) {
   if (!S.project) return;
   const { newTable, MAX_EDIT_INPUTS } = await import('/core/logic.js');
   const guard = replaceGuard('Boolean Algebra Wizard');
@@ -98,6 +98,7 @@ export async function booleanWizard({ path, name, lang, back = null }) {
   await closeBeforeReplace(path);
   await api.writeFile(S.project.name, path, JSON.stringify(made, null, 2));
   await app.reloadProject();
+  await (await import('./drawings-lang.js')).keepLanguage(path, choice);   // (New Source's Language's choice kept, #6801)
   appLog(`Boolean Algebra Wizard: created ${path} with ${made.inputs.length} input(s) and ${made.outputs.length} output(s).`, 'ok');
   toast(`${made.name} created`, 'ok');
   app.openTt(path);

@@ -20,12 +20,12 @@ import { designOnly, langNote } from './design-only.js';
 
 
 import { hdlLanguageOf } from '/core/preferred-language.js';
-export async function petriWizard({ name = '', location = 'src', lang = null, named = false, back = null } = {}) {
+export async function petriWizard({ name = '', location = 'src', lang = null, choice = null, named = false, back = null } = {}) {
   const guard = replaceGuard('Petri Net Wizard');
   if (!S.project) return;
   const L = lang || hdlLanguageOf(S.project);
   const p1 = namePage({
-    title: 'Name and Language', name, lang: L, loc: location, guard, ext: '.pn.json', nameLabel: 'Petri net (module) name:',
+    title: 'Name and Language', name, lang: L, choice, loc: location, guard, ext: '.pn.json', nameLabel: 'Petri net (module) name:',
     hint: designOnly() ? 'The wizard creates a Petri net with its inputs and outputs declared, ready for you to draw its places, transitions and arcs.'   // (no HDL, #3891)
       : 'The wizard creates a Petri net with its inputs and outputs declared, ready for you to draw its places, transitions and arcs; its HDL is generated from it.',
   });
@@ -84,6 +84,7 @@ export async function petriWizard({ name = '', location = 'src', lang = null, na
   await closeBeforeReplace(path);
   await api.writeFile(S.project.name, path, JSON.stringify(m, null, 2));
   await app.reloadProject();
+  await (await import('./drawings-lang.js')).keepLanguage(path, p1.choice());   // (its Language's choice kept, #6801)
   appLog(`Petri Net Wizard: created ${path} with ${m.inputs.length} input(s) and ${m.outputs.length} output(s).`, 'ok');
   toast(`Petri net ${m.name} created`, 'ok');
   app.openPetri(path);

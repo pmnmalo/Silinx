@@ -86,7 +86,7 @@ test('#3535 a wrong value refused before the tool runs, nothing written: an enum
   const files = () => fs.readdirSync(path.join(dir, 'src')).sort();
   const src = files();
   // (a language neither VHDL nor Verilog: no Verilog template in a .vhd file)
-  await refused('new_source', { project: 'g', type: 'module', name: 'm1', language: 'c' }, 'new_source: language: one of vhdl, verilog');
+  await refused('new_source', { project: 'g', type: 'module', name: 'm1', language: 'c' }, 'new_source: language: one of project, vhdl-93, vhdl-2008, verilog, vhdl');
   await refused('new_source', { project: 'g', type: 'module', name: 'm1', ports: [{ name: 'a', dir: 'up' }] }, 'new_source: ports[0].dir: one of in, out, inout');
   await refused('new_source', { project: 'g', type: 'module', name: 'm1', ports: [{ name: 'a', msb: '7' }] }, 'new_source: ports[0].msb: an integer');
   // (any synthesis tool: not written to silinx.json)
@@ -102,7 +102,7 @@ test('#3535 a wrong value refused before the tool runs, nothing written: an enum
   // (a maximum, #3641: a short link's expiry)
   await refused('link', { action: 'make', project: 'g', short: true, expires_days: 4000 }, 'link: expires_days: at most 3650');
   // (several wrong values: all said)
-  await refused('new_source', { project: 7, type: 'module', name: 'm1', language: 'c' }, 'new_source: project: a string; language: one of vhdl, verilog');
+  await refused('new_source', { project: 7, type: 'module', name: 'm1', language: 'c' }, 'new_source: project: a string; language: one of project, vhdl-93, vhdl-2008, verilog, vhdl');
   // (the arguments not an object)
   const r = (await handle({ jsonrpc: '2.0', id: ++id, method: 'tools/call', params: { name: 'list_projects', arguments: ['x'] } })).result;
   assert.deepEqual([r.isError, r.content[0].text], [true, 'list_projects: the arguments: an object']);

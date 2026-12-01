@@ -87,6 +87,23 @@ test('#6147 run.tcl: a VHDL-2008 project\'s VHDL read as VHDL-2008, its Verilog 
   assert.ok(V.vivadoTcl({ top: 'top', part: 'xc7a35tcpg236-1', sources }).includes('    read_vhdl -library work {src/top.vhd}\n'));
 });
 
+test('#6801 run.tcl: each VHDL source in its own standard: a drawing\'s own (its HDL file\'s), a file\'s own, else the project\'s', async () => {
+  const read = async (more) => {
+    const { dir, project } = blinkyProject('B3std', more);
+    await V.generateVivadoBuild(project, dir);
+    return fs.readFileSync(path.join(dir, 'build', 'run.tcl'), 'utf8').split('\n').filter(l => /read_vhdl/.test(l)).map(l => l.trim());
+  };
+  const files = JSON.parse(fs.readFileSync(path.join(ROOT, 'examples', 'blinky-fpga', 'silinx.json'), 'utf8')).files;
+  const with08 = files.map(f => (f.path === 'src/knight.vhd' ? { ...f, vhdlStandard: '2008' } : f));
+  assert.deepEqual(await read({ files: with08, sourceLanguage: { 'src/speed_ctrl.asm.json': 'vhdl-2008' } }), [
+    'read_vhdl -vhdl2008 -library work {src/src/knight.vhd}', 'read_vhdl -vhdl2008 -library work {src/src/speed_ctrl.vhd}',
+    'read_vhdl -library work {src/src/bcd_counter.vhd}', 'read_vhdl -library work {src/src/top.vhd}']);
+  // a VHDL-2008 project: its sources VHDL-2008 but the one VHDL-93 of its own
+  assert.deepEqual(await read({ vhdlStandard: '2008', sourceLanguage: { 'src/speed_ctrl.asm.json': 'vhdl-93' } }), [
+    'read_vhdl -vhdl2008 -library work {src/src/knight.vhd}', 'read_vhdl -library work {src/src/speed_ctrl.vhd}',
+    'read_vhdl -vhdl2008 -library work {src/src/bcd_counter.vhd}', 'read_vhdl -vhdl2008 -library work {src/src/top.vhd}']);
+});
+
 test('run.tcl: the sources, the XDC, synth_design to write_bitstream with their checkpoints and reports; CFGBVS set unless the XDC sets it; Optimization\'s directives', () => {
   const sources = [{ lang: 'vhdl', buildPath: 'src/src/top.vhd' }, { lang: 'verilog', buildPath: 'src/src/counter.v' }, { lang: 'verilog', buildPath: 'src/x.sv' }];
   const t = V.vivadoTcl({ top: 'top', part: 'xc7a35tcpg236-1', sources, includeDirs: ['src', 'src/src'], xdc: 'top.xdc', xdcText: '', goal: 'speed' });
