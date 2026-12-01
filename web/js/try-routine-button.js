@@ -4,6 +4,7 @@
 import { h } from './ui.js';
 
 /** The Try it button of the editor document `d` (its element `el`, its file `path`, a processor's), its panel opened or
- *  closed; none but for an assembly program, a sketch's C or C++ or a MicroPython file. */
-export const tryButton = (d, el, path) => (!/\.(asm|s|ino|c|cpp|py)$/i.test(path) ? null : h('button', { class: 'btn try-routine-btn', style: { minWidth: '0' }, title: 'Try it: call a routine or a function of this program, see what it did',
+ *  closed; none but for an assembly program, a sketch's C or C++ or a MicroPython file (not a .S, a GNU assembler's
+ *  preprocessed file: an Arduino's is avr-gcc's, which Silinx's assemblers do not read, #6769). */
+export const tryButton = (d, el, path) => (!/\.(asm|s|ino|c|cpp|py)$/i.test(path) || /\.S$/.test(path) ? null : h('button', { class: 'btn try-routine-btn', style: { minWidth: '0' }, title: 'Try it: call a routine or a function of this program, see what it did',
   onclick: e => { const b = e.currentTarget; import('./try-routine-ui.js').then(m => m.toggleTryRoutine(d, el, path, b)); } }, 'Try it'));
