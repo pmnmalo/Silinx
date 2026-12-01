@@ -346,6 +346,8 @@ async function runMain() {
 function followActive() {
   const d = app?.S.active;
   if (!on()) return;
+  // (none left in front: the last one forgotten, the next one opened not taken for one in its place, #6710)
+  if (!d) lastActive = null;
   if (!d || d === lastActive) { tagDocs(); return; }
   // (the document in front was closed and another came forward in its place: the task stays, its page shown, #854)
   const closed = lastActive && !app.S.docs.includes(lastActive);
