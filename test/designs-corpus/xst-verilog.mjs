@@ -10,7 +10,11 @@
 //   file's `ifdef / `else resolved by its own `defines;
 // - a for loop whose step is not an addition or a subtraction (Xst:890: `m = m >> 1`) as a while loop;
 // - an always @* that reads a memory (Xst:902 / Xst:1468 "Unexpected event in always block sensitivity list") with the
-//   other signals it names as its list (a memory read is combinational to synthesis all the same).
+//   other signals it names as its list (a memory read is combinational to synthesis all the same);
+// - a parameter's default divided by another parameter whose own default is 0 (serv_rf_ram's
+//   depth = 32*(32+csr_regs)/width, width = 0: HDLCompilers:195 "Least significant bit of range specification is
+//   undefined" on memory [0:depth-1]) with that divisor read as 1 when it is 0: XST evaluates the module's defaults
+//   before its instance overrides them, and an instance's value (never 0, or the design would not elaborate) is the same.
 import { maskComments, declareFirst } from './declare-first.mjs';
 
 const KEYWORDS = new Set(`always and assign automatic begin buf case casex casez default defparam disable else end endcase
@@ -152,5 +156,30 @@ export function memorySensitivityForXst(text) {
   return edits.length ? apply(text, edits) : text;
 }
 
+/** In a parameter's default, a division (or a remainder) by an identifier or a parenthesized expression, x / d, as
+ *  x / ((d) == 0 ? 1 : (d)); the text as it is with none. */
+export function divisorsForXst(text) {
+  const m = maskComments(text), edits = [];
+  for (const at of m.matchAll(/\b(?:parameter|localparam)\b/g)) {
+    // the declaration: up to its ; or the ) closing the #( … ) it is in
+    let end = at.index + at[0].length;
+    for (let depth = 0; end < m.length; end++) {
+      if ('([{'.includes(m[end])) depth++;
+      else if (')]}'.includes(m[end]) && --depth < 0) break;
+      else if (m[end] === ';' && depth === 0) break;
+      // (the next parameter keyword starts its own)
+      else if (depth === 0 && /^\b(?:parameter|localparam)\b/.test(m.slice(end, end + 10)) && end > at.index && /\W/.test(m[end - 1])) break;
+    }
+    for (const d of m.slice(at.index, end).matchAll(/[/%]\s*(?=([A-Za-z_]\w*|\())/g)) {
+      const from = at.index + d.index + d[0].length;
+      const to = d[1] === '(' ? closing(m, from) + 1 : from + d[1].length;
+      if (to <= from) continue;
+      const x = d[1] === '(' ? text.slice(from, to) : `(${text.slice(from, to)})`;
+      edits.push([from, to, `(${x} == 0 ? 1 : ${x})`]);
+    }
+  }
+  return edits.length ? apply(text, edits) : text;
+}
+
 /** Every rewrite of a Verilog source for XST: the ones above, then the declarations first (#6720). */
-export const verilogForXst = text => declareFirst(memorySensitivityForXst(forStepForXst(clog2ForXst(expandMacrosForXst(text)))));
+export const verilogForXst = text => declareFirst(divisorsForXst(memorySensitivityForXst(forStepForXst(clog2ForXst(expandMacrosForXst(text))))));

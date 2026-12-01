@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { compile, elaborate, simulate } from '../core/compile.js';
 import { verifyEquivalence } from '../core/verify.js';
 import { yosysNode } from '../packages/silinx-fpga/src/synth-open-node.js';
-import { clog2ForXst, expandMacrosForXst, forStepForXst, memorySensitivityForXst, verilogForXst } from './designs-corpus/xst-verilog.mjs';
+import { clog2ForXst, divisorsForXst, expandMacrosForXst, forStepForXst, memorySensitivityForXst, verilogForXst } from './designs-corpus/xst-verilog.mjs';
 import { outPortReadsForXst } from './designs-corpus/xst-vhdl.mjs';
 import { PROJECT_SHAPERS } from './designs-corpus/quality-cache.mjs';
 
@@ -129,6 +129,42 @@ test('memorySensitivityForXst: an always @* reading a memory gets the other sign
   await proved(SHA, out, 'w');
   const noMem = SHA.replace(/w_mem\[ctr\[3 : 0\]\]/, 'din');
   assert.equal(memorySensitivityForXst(noMem), noMem);
+});
+
+// serv_rf_ram's (#6798): depth's default divides by width's, 0 (XST: HDLCompilers:195 on memory [0:depth-1])
+const RF = `module rf
+  #(parameter width=0,
+    parameter csr_regs=4,
+    parameter depth=32*(32+csr_regs)/width)
+   (input wire clk, input wire [10:0] waddr, input wire [width-1:0] wdata, input wire wen, input wire [10:0] raddr,
+    output reg [width-1:0] rdata);
+   localparam K = depth % (width*2), L = 4 / 2; // a / b
+   reg [width-1:0] memory [0:depth-1];
+   always @(posedge clk) begin
+      if (wen) memory[waddr] <= wdata;
+      rdata <= memory[raddr] ^ K ^ (L / width);
+   end
+endmodule
+module top(input wire clk, input wire [10:0] waddr, input wire [1:0] wdata, input wire wen, input wire [10:0] raddr,
+    output wire [1:0] rdata);
+   rf #(.width(2)) r(.clk(clk), .waddr(waddr), .wdata(wdata), .wen(wen), .raddr(raddr), .rdata(rdata));
+endmodule
+`;
+
+test('divisorsForXst: a parameter\'s default divided by a parameter read as 1 when it is 0, the same design (serv_rf_ram)', async () => {
+  const out = divisorsForXst(RF);
+  assert.match(out, /\n {4}parameter depth=32\*\(32\+csr_regs\)\/\(\(width\) == 0 \? 1 : \(width\)\)\)\n/);
+  assert.match(out, /\n {3}localparam K = depth % \(\(width\*2\) == 0 \? 1 : \(width\*2\)\), L = 4 \/ 2; \/\/ a \/ b\n/);
+  assert.match(out, /\^ \(L \/ width\);/);   // not a parameter's: as it is
+  // at its defaults, no longer a division by 0: a defined depth (XST's undefined range)
+  const tb = 'module tb;\n  parameter width = 0, depth = 32*(32+4)/width;\n  initial $display("%0d", depth);\nendmodule\n';
+  assert.deepEqual(prints(v(divisorsForXst(tb)), 'tb'), ['1152']);
+  assert.notDeepEqual(prints(v(tb), 'tb'), ['1152']);
+  assert.deepEqual(diags(v(out), 'top'), diags(v(RF), 'top'));
+  await proved(RF, out, 'top');
+  const none = 'module m #(parameter W = 8, D = W * 2)(input [D-1:0] a, output [D-1:0] y);\n  assign y = a / W;\nendmodule\n';
+  assert.equal(divisorsForXst(none), none);
+  assert.equal(verilogForXst(RF).match(/== 0 \? 1 :/g).length, 2);
 });
 
 test('verilogForXst: every rewrite, then the declarations first (#6720)', () => {
