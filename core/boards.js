@@ -112,6 +112,58 @@ const ICESTICK_BOARDS = [
     ],
   },
 ];
+// (#6638) tinyVision.ai's UPduino v3.0 / v3.1: an iCE40UP5K-SG48 (the iCEBreaker's device) on a DIP-48 module
+// 0.7 inch wide, made for a breadboard. Its pins from its repository (tinyvision-ai-inc/UPduino-v3.0, MIT): the PCF
+// RTL/common/upduino.pcf and the board's PCB (Board/v3.0/UPduino_v3.0.kicad_pcb: the headers J2 and J3, their pads'
+// nets). Its own resources: the RGB LED (D3, its cathodes on the SB_RGBA_DRV's pins RGB0..RGB2, active low), the 12 MHz
+// oscillator (on pin 20 when the OSC jumper R16 is shorted), the FT232H's UART (its one channel's ADBUS0 / ADBUS1, the
+// flash's SCK and MOSI too: a design that uses it leaves the flash deselected). The examples' LEDs, switches and
+// buttons on its headers (a breadboard, as the Tang Nano 9K's, #2303): 20 of its 31 free pins; none verified on a board.
+// No room for the examples' 4-digit display beside them (12 more pins): the examples that need it, or VGA, are not
+// built on it (test/examples-lib.mjs ICE40_TARGETS). Its .bin written into its SPI flash over the FT232H (iceprog's
+// protocol, as the iCEBreaker's FT2232H's: core/ftdi-ice40.js; the server's openFPGALoader -b ice40_generic -c ft232).
+
+const UPDUINO_PCF = 'UPduino v3.0 upduino.pcf and its PCB\'s headers J2 / J3 (tinyvision-ai-inc/UPduino-v3.0)';
+const UPDUINO_PCF_URL = 'https://github.com/tinyvision-ai-inc/UPduino-v3.0/blob/master/RTL/common/upduino.pcf';
+
+/** Its headers, pin 1 at the USB end (J2 along the top edge, J3 along the bottom one, 0.7 inch apart), each pin's FPGA
+ *  pin or what it is (its PCB's nets): RGB2..RGB0 (R, G, B) the LED's, 12M the oscillator's output, SS..SO the flash's.
+ *  J3's 12M and GND as the boards have them (their silkscreen, the repository's photo and pinout: J3_7 12M, J3_8 GND);
+ *  the repository's last KiCad file (Board/v3.0) swaps them, its v1.0 and v2.0 do not. */
+export const UPDUINO_J2 = ['GND', 'VIO', 'RST', 'DONE', '41', '39', '40', '5V', '3V3', 'GND', '23', '25', '26', '27', '32', '35', '31', '37', '34', '43', '36', '42', '38', '28'];
+export const UPDUINO_J3 = ['SS', 'SCK', 'SI', 'SO', '20', '10', '12M', 'GND', '12', '21', '13', '19', '18', '11', '9', '6', '44', '4', '3', '48', '45', '47', '46', '2'];
+
+const upIo = (name, label, pins, dir, more = {}) => ({ name, label, pins, dir, iostandard: 'SB_LVCMOS', ...more });
+const upHeader = (name, label, pins, dir, group, extra) => upIo(name, `${label} on a breadboard`, pins, dir, { group, verified: false, ...(extra ? { extra } : {}) });
+
+const UPDUINO_RESOURCES = [
+  upIo('clk', '12 MHz oscillator (pin 20, the OSC jumper R16 shorted)', ['20'], 'in', { group: 'Clock', extra: { period: '83.333 ns' }, verified: false }),
+  upIo('rgb_n', 'RGB LED D3: red, green, blue (RGB2, RGB0, RGB1; active low)', ['41', '39', '40'], 'out', { group: 'LEDs', extra: { activeLow: true }, verified: false }),
+  upIo('rx', 'UART RX (from the FT232H, the flash\'s SCK)', ['15'], 'in', { group: 'UART', verified: false }),
+  upIo('tx', 'UART TX (to the FT232H, the flash\'s MOSI)', ['14'], 'out', { group: 'UART', verified: false }),
+  // (J2's pins 11..18 and J3's 17..24: one row of the breadboard each, the buttons on J3's 13..16)
+  upHeader('led', 'LEDs LD0..LD7 (active high) on J2', ['23', '25', '26', '27', '32', '35', '31', '37'], 'out', 'LEDs', { activeHigh: true }),
+  upHeader('sw', 'Switches SW0..SW7 on J3', ['44', '4', '3', '48', '45', '47', '46', '2'], 'in', 'Switches'),
+  upHeader('btn', 'Push buttons BTN0..BTN3 (active high) on J3', ['18', '11', '9', '6'], 'in', 'Buttons', { activeHigh: true }),
+];
+
+const UPDUINO_BOARDS = [{
+  id: 'upduino',
+  name: 'tinyVision.ai UPduino v3',
+  vendor: 'tinyVision.ai',
+  device: { family: 'ice40', part: 'ice40up5k', package: 'sg48', speed: '' },
+  deviceNotes: 'The UPduino v3.0 and v3.1 (the same pins). Its 12 MHz oscillator reaches the FPGA (pin 20) only when the OSC jumper (R16) is shorted.',
+  flash: { type: 'spi', part: 'W25Q32JV', sizeMbit: 32, xcf: false, verified: false, note: 'Written over the on-board FTDI FT232H (iceprog, openFPGALoader) with the .bin file.' },
+  programmer: {
+    preferred: 'openFPGALoader',
+    tools: {
+      openFPGALoader: { board: 'ice40_generic', cable: 'ft232', usb: 'FT232H', webusb: 'spi', onboard: true, verified: false, note: 'The on-board FT232H: the .bin written into the SPI flash, which the FPGA then loads (and at every power-up).' },
+    },
+  },
+  source: UPDUINO_PCF,
+  sourceUrl: UPDUINO_PCF_URL,
+  resources: UPDUINO_RESOURCES,
+}];
 
 export const BOARDS = [
   {
@@ -824,6 +876,8 @@ export const BOARDS = [
   },
   // (#6637) the iCE40's second board: Lattice's iCEstick, an HX1K (ICESTICK_BOARDS above)
   ...ICESTICK_BOARDS,
+  // (#6638) the UPduino v3, an iCE40UP5K on a breadboard's DIP module (above)
+  ...UPDUINO_BOARDS,
   // (#2302) the ECP5's board: the ULX3S (boards-ulx3s.js)
   ...ULX3S_BOARDS,
   // (#6184) the MachXO2's and MachXO3's boards (boards-machxo.js)

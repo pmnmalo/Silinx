@@ -3,7 +3,8 @@
 // and CDONE), its flash compared with the .bin byte for byte
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { programIce40Flash, FTDI_FILTERS } from '../core/ftdi-ice40.js';
+import { programIce40Flash, FTDI_FILTERS, ice40Filters } from '../core/ftdi-ice40.js';
+import { findBoard } from '../core/devices.js';
 import { ftdiBoard, ice40Image } from './fixtures/ftdi-sim.js';
 import { ftdiInUse } from '../core/webusb-support.js';
 
@@ -41,6 +42,23 @@ test('the FT2232H at full speed: 64-byte packets, each with its 2 status bytes',
   const bin = ice40Image(5000);
   assert.equal((await programIce40Flash(usb, bin, fast)).cdone, true);
   assert.deepEqual(st.flash.subarray(0, bin.length), bin);
+});
+
+// (#6638) the UPduino v3's FT232H: its one channel as the FT2232H's channel A, the same pins (iceprog's); its device asked for
+test('#6638 the UPduino v3\'s flash through its FT232H: the .bin written, read back, the FPGA loads it; the FT232H asked for and named', async () => {
+  assert.deepEqual(ice40Filters(findBoard('upduino')), [{ vendorId: 0x0403, productId: 0x6014 }]);
+  assert.deepEqual(ice40Filters(findBoard('icebreaker')), FTDI_FILTERS);
+  assert.deepEqual(ice40Filters(null), FTDI_FILTERS);
+  const { usb, st } = ftdiBoard({ productId: 0x6014, jedec: [0xef, 0x40, 0x16], flashSize: 1 << 22 });
+  const bin = ice40Image(104090), log = [];
+  const r = await programIce40Flash(usb, bin, { ...fast, log: l => log.push(l) });
+  assert.deepEqual(r, { size: 104090, flashId: 'ef 40 16', cdone: true });
+  assert.deepEqual(st.flash.subarray(0, bin.length), bin);
+  assert.equal(st.contention, false);
+  assert.deepEqual(log.slice(0, 3), ['Configuration file: 104090 bytes (an iCE40\'s .bin)', 'Programming (SPI flash, non-volatile) through the board\'s FT232H (WebUSB)',
+    'Flash JEDEC id: ef 40 16']);
+  await assert.rejects(programIce40Flash(ftdiBoard({ productId: 0x6014, mpsse: false }).usb, bin, fast), /no answer from the FT232H/);
+  await assert.rejects(programIce40Flash(ftdiBoard({ productId: 0x6014, jedec: [0, 0, 0] }).usb, bin, fast), /no SPI flash answers \(JEDEC id 00 00 00\): is the board an iCE40's with its flash on the FT232H\?/);
 });
 
 test('the errors: no flash, a byte that does not take, no CDONE, no MPSSE, the board in use, nothing to write', async () => {

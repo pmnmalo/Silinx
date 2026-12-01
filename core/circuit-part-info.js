@@ -117,6 +117,8 @@ const ABOUT = {
   'fpga-de1-soc': "Its GPIO headers' pins (JP1_1…JP1_40, JP2_1…JP2_40, each its FPGA's pin): its 5V, 3V3 and GND power the breadboard; its other pins are its design's, in a System (alone, they drive nothing).",
   'fpga-de10-nano': "Its GPIO headers' pins (JP1_1…JP1_40, JP7_1…JP7_40) and its Arduino header's (IO0…IO15, RESET; its analog pins, the ADC's, drawn, not pins), each its FPGA's pin: its 5V, 3V3 and GND power the breadboard; its other pins are its design's, in a System (alone, they drive nothing).",
   'fpga-de2-115': "Its GPIO header's pins (JP5_1…JP5_40, each its FPGA's pin; its HSMC connector drawn, not pins): its 5V, 3V3 and GND power the breadboard; its other pins are its design's, in a System (alone, they drive nothing).",
+  // (#6638: the UPduino v3, a DIP module)
+  'fpga-upduino': "A DIP-48 that straddles a breadboard's channel, its pins its headers' (J2_1…J2_24, J3_1…J3_24, each its FPGA's pin; VIO, RST, DONE, the flash's SS, SCK, SI, SO and the oscillator's 12M drawn, not pins): its 5V, 3V3 and GND power the breadboard; its other pins are its design's, in a System (alone, they drive nothing).",
   // (a System's instruments, #6433: core/circuit-boards.js INSTRUMENTS)
   terminal: "A computer's serial terminal on the bench: a cable joins its UART to a board's (its baud rate and frame the cable's); what the board sends shows in its window, what you type is sent. Its TX and RX the end of its USB-serial cable.",
   'mqtt-broker': 'An MQTT broker on the bench: the boards whose MQTT interface names it publish and subscribe through it, a network (no cable). No pins.',

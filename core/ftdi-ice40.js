@@ -3,6 +3,8 @@
 // ISC licence), on the FT2232H's channel A in MPSSE mode:
 //   ADBUS0 SCK, ADBUS1 MOSI (to the flash's SI), ADBUS2 MISO, ADBUS4 the flash's CS (low: selected), ADBUS6 CDONE (in),
 //   ADBUS7 CRESET_B (low: the FPGA held in reset, its SPI pins off the flash).
+// The UPduino v3's FT232H (#6638) the same way: its one channel the FT2232H's channel A, the same pins (iceprog's
+// -d i:0x0403:0x6014); the device asked for by the board's chip (ice40Filters).
 //
 // usb: a WebUSB USBDevice (navigator.usb), or anything with its methods (the tests' simulated board, test/fixtures/ftdi-sim.js):
 // open, selectConfiguration, claimInterface, releaseInterface, close, controlTransferOut(setup), transferOut(endpoint, data),
@@ -10,8 +12,11 @@
 
 import { ftdiInUse } from './webusb-support.js';
 
-export const FTDI_VENDOR = 0x0403, FT2232H = 0x6010;
+export const FTDI_VENDOR = 0x0403, FT2232H = 0x6010, FT232H = 0x6014;
 export const FTDI_FILTERS = [{ vendorId: FTDI_VENDOR, productId: FT2232H }];
+/** The USB device a board's .bin goes through: its FT232H's (the UPduino's, #6638), else the FT2232H's. */
+export const ice40Filters = board => (board?.programmer?.tools?.openFPGALoader?.usb === 'FT232H' ? [{ vendorId: FTDI_VENDOR, productId: FT232H }] : FTDI_FILTERS);
+const chipOf = usb => (usb?.productId === FT232H ? 'FT232H' : 'FT2232H');
 
 const SIO_RESET = 0x00, SIO_SET_LATENCY = 0x09, SIO_SET_BITMODE = 0x0b;
 const RESET_SIO = 0, PURGE_RX = 1, PURGE_TX = 2;
@@ -32,7 +37,7 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
 
 /** The FT2232H's channel A in MPSSE mode, and the SPI flash behind it (its MPSSE also core/ftdi-jtag.js's, #2298). */
 export class FtdiSpi {
-  constructor(usb, { sleep = wait } = {}) { this.usb = usb; this.sleep = sleep; this.rx = []; }
+  constructor(usb, { sleep = wait } = {}) { this.usb = usb; this.sleep = sleep; this.rx = []; this.chip = chipOf(usb); }
 
   async open() {
     const u = this.usb;
@@ -54,7 +59,7 @@ export class FtdiSpi {
     // in step with the MPSSE: a bad command (0xAA) is answered 0xFA 0xAA
     await this.write([0xaa, SEND_IMMEDIATE]);
     const sync = await this.read(2);
-    if (sync[0] !== 0xfa || sync[1] !== 0xaa) fail(`the FT2232H did not answer in MPSSE mode (${[...sync].map(b => hex(b)).join(' ')})`);
+    if (sync[0] !== 0xfa || sync[1] !== 0xaa) fail(`the ${this.chip} did not answer in MPSSE mode (${[...sync].map(b => hex(b)).join(' ')})`);
     // a 6 MHz SPI clock (60 MHz / ((1 + 4) * 2)), as iceprog's
     await this.write([DIV5_OFF, ADAPTIVE_OFF, THREE_PHASE_OFF, LOOPBACK_OFF, DIVISOR, 4, 0]);
   }
@@ -68,7 +73,7 @@ export class FtdiSpi {
 
   async read(n) {
     for (let tries = 0; this.rx.length < n; tries++) {
-      if (tries > 2000) fail(`no answer from the FT2232H (${this.rx.length} of ${n} bytes)`);
+      if (tries > 2000) fail(`no answer from the ${this.chip} (${this.rx.length} of ${n} bytes)`);
       const r = await this.usb.transferIn(1, 512);
       const b = new Uint8Array(r.data.buffer, r.data.byteOffset, r.data.byteLength);
       // every packet: 2 status bytes, then data (512-byte packets at high speed, 64 at full speed)
@@ -115,7 +120,7 @@ export async function programIce40Flash(usb, bin, { log = () => {}, sleep = wait
   const f = new FtdiSpi(usb, { sleep });
   const t = now();
   log(`Configuration file: ${bin.length} bytes (an iCE40's .bin)`);
-  log('Programming (SPI flash, non-volatile) through the board\'s FT2232H (WebUSB)');
+  log(`Programming (SPI flash, non-volatile) through the board's ${chipOf(usb)} (WebUSB)`);
   await f.open();
   try {
     // the FPGA held in reset (its SPI pins let go of the flash), the flash woken up
@@ -124,7 +129,7 @@ export async function programIce40Flash(usb, bin, { log = () => {}, sleep = wait
     await f.command([POWER_UP]);
     const id = await f.command([JEDEC_ID], 3);
     const flashId = [...id].map(b => b.toString(16).padStart(2, '0')).join(' ');
-    if (id.every(b => b === 0xff) || id.every(b => b === 0)) fail(`no SPI flash answers (JEDEC id ${flashId}): is the board an iCE40's with its flash on the FT2232H?`);
+    if (id.every(b => b === 0xff) || id.every(b => b === 0)) fail(`no SPI flash answers (JEDEC id ${flashId}): is the board an iCE40's with its flash on the ${f.chip}?`);
     log(`Flash JEDEC id: ${flashId}`);
     const blocks = Math.ceil(bin.length / BLOCK);
     log(`Erasing ${blocks} block(s) of 64 KB...`);

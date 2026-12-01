@@ -259,6 +259,23 @@ test('program: an iCE40 project\'s .bin into the iCEstick\'s flash with openFPGA
   assert.match(await fs.readFile(process.env.FAKE_PROG_LOG, 'utf8'), /^openFPGALoader -b ice40_generic .*top\.bin$/m);
 });
 
+// #6638: the UPduino v3's .bin through its FT232H: openFPGALoader's ice40_generic board (its pins: iceprog's) on the cable ft232
+test('#6638 program: the UPduino v3\'s .bin into its flash with openFPGALoader -b ice40_generic -c ft232', { skip: POSIX_ONLY }, async () => {
+  process.env.FAKE_PROG_LOG = path.join(tmp, 'prog-upduino.log');
+  delete process.env.FAKE_PROG_FAIL;
+  await P.createProject({ name: 'Up', board: 'upduino', device: { family: 'ice40', part: 'ice40up5k', package: 'sg48', speed: '' } });
+  await P.updateProject('Up', pj => { pj.top = 'top'; });
+  const bin = path.join(P.projectDir('Up'), 'build', 'top.bin');
+  await fs.mkdir(path.dirname(bin), { recursive: true });
+  await fs.writeFile(bin, Buffer.alloc(104090, 0xff));
+  const j = await run('/program', { project: 'Up' });
+  assert.equal(j.status, 'ok', j.lines.join('\n'));
+  assert.deepEqual(j.result.commands, [{ cmd: 'openFPGALoader', args: ['-b', 'ice40_generic', '-c', 'ft232', bin], code: 0 }]);
+  assert.deepEqual(j.result.warnings, []);
+  assert.ok(j.lines.includes('Programming (SPI flash, non-volatile) with openFPGALoader board=ice40_generic cable=ft232'), j.lines.join('\n'));
+  assert.match(await fs.readFile(process.env.FAKE_PROG_LOG, 'utf8'), /^openFPGALoader -b ice40_generic -c ft232 .*top\.bin$/m);
+});
+
 // #2298: an ECP5 project's .bit (ecppack's, no Xilinx header) loaded into the ULX3S's SRAM by openFPGALoader -b ulx3s -m (its
 // FT231X, never its flash); its part and IDCODE read and checked against the project's; its size in bitinfo; the errors
 test('program: an ECP5 project\'s .bit into the ULX3S\'s SRAM with openFPGALoader -b ulx3s -m; its part checked', { skip: POSIX_ONLY }, async () => {

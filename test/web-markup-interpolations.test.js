@@ -39,16 +39,18 @@ export function contextOf(before) {
 const NUMERIC_ATTRS = new Set(['x', 'y', 'x1', 'y1', 'x2', 'y2', 'cx', 'cy', 'r', 'rx', 'ry', 'dx', 'dy', 'width', 'height', 'd', 'points',
   'viewBox', 'transform', 'font-size', 'stroke-width', 'stroke-dasharray', 'opacity', 'fill-opacity', 'textLength', 'colspan', 'rowspan']);
 // functions that return a number (or a CSS length, mm) from numbers; DIG_X: a digit's place on a board's drawing (emulator-*.js),
-// PIN_X: a pin's of the Cmod S6's DIP (#3745); PMOD_X, PMOD_Y: a Pmod pin's of the GateMate Evaluation Board (#6748)
-const NUMERIC_FNS = /^(?:Math\.\w+|Number|parseInt|parseFloat|mm|r1|snap|textW|DIG_X|PIN_X|PMOD_X|PMOD_Y)$/;
+// PIN_X: a pin's of the Cmod S6's DIP (#3745); PMOD_X, PMOD_Y: a Pmod pin's of the GateMate Evaluation Board (#6748); X, Y: a place of the UPduino v3's PCB in
+// millimetres in pixels (#6638)
+const NUMERIC_FNS = /^(?:Math\.\w+|Number|parseInt|parseFloat|mm|r1|snap|textW|DIG_X|PIN_X|PMOD_X|PMOD_Y|X|Y)$/;
 
 // ---- the safe shapes of an expression, in any context
 // (and the boards drawn as the real ones, #3706 / #3745: pmodSide, unit, expTop, pins, header40, of numbers and a name
 // put through text, #3728; the ULX3S's, Tang Nano 9K's and Papilio One's headers, pins, holes, breadboards and wings, #3745;
 // the Zybo Z7's and the Arty Z7's names on black, Pmods on the bottom edge, audio jacks and RGB LEDs, #4684; the modules
 // on a board's Pmods, #5641; the STEP-MXO2's rows and the MachXO3LF Starter Kit's strips, #6184; the GateMate Evaluation Board's headers, jumpers,
-// silkscreen's boxes and lines, footprints and its drawing's parts, #6748; the Arty S7's and the EDGE Spartan 6's names, sockets, jumpers, LEDs, switches and buttons' bases, #6750; the Terasic boards' holes, silkscreen, headers, displays, connectors and keys; Terasic's DE1-SoC's, DE10-Nano's and DE2-115's names, GPIO headers, sockets, pads, switches' housings, buttons' bases and LEDs, #6755)
-const BOARD = 'text|ic|microUsb|hdmiTop|audio|pmodTop|pmod12Top|dsub|dsubLeft|header6|header12|tact|modules|holes|wire|pmodSide|unit|expTop|pins|header40|header|pins2|headerRow|pinNames|holeRows|breadboard|topBreadboard|bottomBreadboard|wing|tag|pmodBottom|jack|rgbAt|pmodBlockArt|strip|row|dark|silk|smd|smdLed|sockets|jumper|jumper3|tactBase|slide|column|pins01|silkBox|usb|lines|sma|jc|leftArt|rightArt|mount|hdr|rings|seg7|usbB|tsw|pads|box|diode|gpio|housing|pad';
+// silkscreen's boxes and lines, footprints and its drawing's parts, #6748; the Arty S7's and the EDGE Spartan 6's names, sockets, jumpers, LEDs, switches and buttons' bases, #6750; the Terasic boards' holes, silkscreen, headers, displays, connectors and keys; Terasic's DE1-SoC's, DE10-Nano's and DE2-115's names, GPIO headers, sockets, pads, switches' housings, buttons' bases and LEDs, #6755; the UPduino v3's chip
+// legs, of numbers, #6638)
+const BOARD = 'chipLegs|text|ic|microUsb|hdmiTop|audio|pmodTop|pmod12Top|dsub|dsubLeft|header6|header12|tact|modules|holes|wire|pmodSide|unit|expTop|pins|header40|header|pins2|headerRow|pinNames|holeRows|breadboard|topBreadboard|bottomBreadboard|wing|tag|pmodBottom|jack|rgbAt|pmodBlockArt|strip|row|dark|silk|smd|smdLed|sockets|jumper|jumper3|tactBase|slide|column|pins01|silkBox|usb|lines|sma|jc|leftArt|rightArt|mount|hdr|rings|seg7|usbB|tsw|pads|box|diode|gpio|housing|pad';
 const SAFE = [
   // escaped: esc(…) around the whole expression, or every item of a list escaped
   [/^esc\(.*\)$/s, 'esc'],
