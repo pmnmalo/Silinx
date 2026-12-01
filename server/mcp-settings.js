@@ -366,7 +366,7 @@ export const SETTINGS_TOOLS = [
       programmer_tool: STR('The programmer of its board or device (toolchain_info with project lists them; empty: the board\'s default).'),
       cable: STR('The programmer\'s cable (empty: the board\'s default).'),
       emulate_nodes: { type: 'array', items: { type: 'string' }, description: 'The nodes Emulate Bench runs (id@model; []: all).' },
-      emulator: { type: 'object', description: 'The Board Emulator\'s Watch and oscilloscope, kept for a module (the top by default): { module, watch: [signals by their name from the top: led, u_u1.q], scope: { ch1, ch2 (a one-bit signal or a vector\'s bit: led(0); null: none), tdiv, vdiv, source, level, edge, mode } }; a name not in the design is left out when it opens, said in its console.' },
+      emulator: { type: 'object', description: 'The Board Emulator\'s Watch and oscilloscope for a module (the top by default): { module, watch: [led, u_u1.q], scope: { ch1, ch2 (led(0); null: none), tdiv, vdiv, source, level, edge, mode } }.' },
       simulation: { type: 'object', description: 'Simulate Bench\'s { nodes, ms, stimulus, breakpoints: [{ file, line }] (a processor\'s program\'s) }; another project\'s Simulate { breakpoints } (its VHDL and Verilog lines\').' },
     }, required: ['project'], additionalProperties: false },
     annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true },
