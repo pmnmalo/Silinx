@@ -13,6 +13,7 @@ export const CONSOLE_PT = {
   'Its input registers, as name=value': 'Os seus registos de entrada, como nome=valor', 'Call the routine with these registers, until it returns': 'Chamar a rotina com estes registos, até retornar',
   'The function called: one of this file\'s': 'A função chamada: uma deste ficheiro', 'Its arguments, separated by commas': 'Os seus argumentos, separados por vírgulas',   // (#6592)
   'Build the sketch with a caller and call the function': 'Construir o sketch com uma chamada e chamar a função',
+  'Its arguments, as Python\'s, separated by commas': 'Os seus argumentos, como em Python, separados por vírgulas', 'Call the function on its node, as Simulate runs it': 'Chamar a função no seu nó, como Simular o corre',   // (#6603)
   'Try it: call a routine or a function of this program, see what it did': 'Experimentar: chamar uma rotina ou uma função deste programa, ver o que fez',
   'No template made: the exercise has problems.': 'Nenhum modelo feito: o exercício tem problemas.',
   'Expected from the Reference fills a vectors test: select one.': 'Esperado da Referência preenche um teste de vetores: selecione um.',
@@ -47,6 +48,11 @@ export const CONSOLE_PT_PATTERNS = [
   [/^(.+?) returned after (\d+) cycle\(s\)\.$/, '$1 retornou ao fim de $2 ciclo(s).'],
   [/^(\S+\(.*\)) returned (\S+) after (\d+) cycle\(s\)\.$/, '$1 retornou $2 ao fim de $3 ciclo(s).'],   // (a C function's, #6592)
   [/^(.+?) did not return within (\d+) cycles: stopped\.$/, '$1 não retornou em $2 ciclos: parado.'],
+  // (a MicroPython function's, #6603: core/try-python.js)
+  [/^(\S+\(.*\)) returned (.+) after (\d+) µs\.$/, '$1 retornou $2 ao fim de $3 µs.'],
+  [/^(\S+\(.*\)) raised after (\d+) µs: (.+)$/, '$1 lançou uma exceção ao fim de $2 µs: $3'],
+  [/^(\S+\(.*\)) did not return within (\d+) ms: stopped\.$/, '$1 não retornou em $2 ms: parado.'],
+  [/^Printed: (.+)$/, 'Escreveu: $1'],
   [/^Globals changed: none\.$/, 'Variáveis globais alteradas: nenhuma.'], [/^Globals changed: (.+)$/, 'Variáveis globais alteradas: $1'],
   [/^Registers changed: none\.$/, 'Registos alterados: nenhum.'], [/^Registers changed: (.+)$/, 'Registos alterados: $1'],
   [/^Flags: (.+)$/, 'Flags: $1'],

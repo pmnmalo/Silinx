@@ -142,6 +142,13 @@ are numbers: char, int, long, their unsigned forms, bool, byte, float): type its
 sketch is built with a caller in place of its `setup()` and `loop()` (they are not run) and the function called after the
 Arduino core's start: its result, the global variables and the pins it changed, its cycles. A PIC24's C is not yet.
 
+In a Pico's or an ESP32's MicroPython (.py), **Try it** offers the file's functions (its `def`s), their arguments typed as
+in Python (`3, [1, 2], "abc"`; a parameter's default shown in the box's hint). The file runs on its board alone, as
+Simulate runs it, but for what would run the program rather than set it up (its `while` loops, its
+`if __name__ == "__main__":`, a call of its own `main()`), then the function is called: its result (as Python prints it)
+or the exception it raised, what it printed, the global variables and the pins it changed, its time in µs. One that does
+not return is stopped after 50 ms of the board's time.
+
 ## Simulate: a stimulus and its assertions
 
 In the **Simulate** task, **Simulation Properties…** names a **stimulus file** (`<name>.stim.json`): what happens at

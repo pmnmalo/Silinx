@@ -3,8 +3,10 @@
 // labels, its input registers typed (r24=200, r22=100; a PIC24's W0=5), Call: the routine called on the emulated CPU
 // (core/try-routine.js tryRoutine). An Arduino's sketch's (.ino, .c, .cpp): a function chosen among its file's, its
 // arguments typed (3, 200), Call: the sketch built with a caller by Silinx's avr-gcc in the page's worker
-// (web/js/avr-gcc-browser.js buildTry) and run (core/try-c.js tryCFunction). The MCP's try_routine does the same; what it
-// did shown in the panel, its line said in the console.
+// (web/js/avr-gcc-browser.js buildTry) and run (core/try-c.js tryCFunction). A Pico's or an ESP32's MicroPython (.py,
+// #6603): a function of the file, its arguments typed as Python's (3, [1, 2]), Call: run on its node alone in the page's
+// System worker (core/try-python.js tryPythonFunction, web/js/system-remote.js). The MCP's try_routine does the same; what
+// it did shown in the panel, its line said in the console.
 import { h } from './ui.js';
 import { api } from './api.js';
 import { S } from './app.js';
@@ -52,13 +54,34 @@ const C = {
   },
 };
 
+// a MicroPython file's: its functions, their arguments (Python's), one called on its node as Simulate runs it
+const PY = {
+  title: ['The function called: one of this file\'s', 'Its arguments, as Python\'s, separated by commas', 'Call the function on its node, as Simulate runs it'],
+  async list(d) {
+    const { pyFunctions } = await import('/core/try-python.js');
+    const fns = pyFunctions(d.editor.getValue());
+    return { names: fns.map(f => f.name), example: n => fns.find(f => f.name === n)?.params.map(p => (p.default == null ? p.name : `${p.name}=${p.default}`)).join(', ') ?? '' };
+  },
+  async call(d, node, path, name, text) {
+    const { parsePyArguments, tryPythonFunction, runInWorker } = await import('/core/try-python.js');
+    const { startSystemRun } = await import('./system-remote.js');
+    const a = parsePyArguments(text);
+    if (a.error) return a;
+    // (its node's folder's files as the editors have them: this one's text, the others' saved)
+    const files = {};
+    for (const f of (filesState.diskTree || filesState.fileTree || []).filter(x => relInNode(x, node.id) != null && !/\/$/.test(x))) files[f] = f === path ? d.editor.getValue() : await api.readFile(S.project.name, f);
+    files[path] = d.editor.getValue();
+    return tryPythonFunction({ run: o => runInWorker(startSystemRun, o), sys: shownSystem().system, node, files, file: path, fn: name, args: a.args });
+  },
+};
+
 /** The Try it panel of the editor document `d` (its element `el`, its file `path`) opened, or closed when it is; `btn` its
  *  button (web/js/try-routine-button.js). */
 export async function toggleTryRoutine(d, el, path, btn) {
   if (d.tryPanel) { d.tryPanel.remove(); d.tryPanel = null; btn?.classList.remove('active'); return; }
   const node = nodeOf(path);
   if (!node) { logError(`Try it: ${path} is in no processor node's folder`); return; }
-  const kind = /\.(asm|s)$/i.test(path) ? ASM : C;
+  const kind = /\.(asm|s)$/i.test(path) ? ASM : /\.py$/i.test(path) ? PY : C;
   const pick = h('select', { class: 'try-routine-pick', title: kind.title[0], 'data-no-i18n': true });
   const regs = h('input', { type: 'text', class: 'try-routine-regs', spellcheck: 'false', title: kind.title[1] });
   const out = h('div', { class: 'try-routine-out' });
