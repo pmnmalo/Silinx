@@ -476,7 +476,9 @@ export const PREMAP_FILE = 'silinx_premap.il';
 // the depth-oriented netlist is kept when its critical path is at least `gain` shorter and it has
 // no more LUTs in proportion than it gains in speed, `luts` (10 %) more at least, or it is no slower
 // and no larger, and better in one, or (#54) it has `area` (5 %) fewer LUTs at least and is at most
-// `slack` (1 %) slower, within the estimate's error (the pong example: 12 % fewer LUTs, 0.6 % slower);
+// `slack` (2 %) slower, the estimate's error (#6751: of 13 designs' routed candidates, those within 2 % of each other by the
+// estimate ordered right by it in 55 pairs of 132, 2 to 5 % apart in 52 of 63; the smaller ones 1 to 2 % slower routed 3.6 %
+// faster, 2 to 3 % slower 1.6 % slower; at 1 %, #370's arbiter kept a netlist 2.5 % slower routed, 43 % more slices);
 // tried on designs of up to `maxLuts` LUTs (ABC's SOP balancing of the largest, AES's 10 000 LUTs,
 // takes minutes and gigabytes). Slices (#377), the device's own measure (a LUT and a flip-flop share a
 // slice half; a MUXF5, a carry stage its LUTs'), when the netlists' are known (sliceCount): the same
@@ -493,7 +495,7 @@ export const SPEED_RULE = { maxLuts: 1500, margin: 0.05 };
 // designs that gain most are small (epfl-router, itc99-b10, b13, iwls05-sasc, the traffic example), as Place & Route makes
 // two placements of a small design at Normal (#651)
 export const SMALL_RULE = { maxLuts: 250, gain: 0 };
-export const DEPTH_RULE = { gain: 0.03, luts: 0.1, maxLuts: 5000, area: 0.05, slack: 0.01 };
+export const DEPTH_RULE = { gain: 0.03, luts: 0.1, maxLuts: 5000, area: 0.05, slack: 0.02 };
 /** Is the depth-oriented mapping kept? ns, luts (and slices, when known): [usual, depth-oriented]. */
 export function keepDepth(ns, luts, rule = DEPTH_RULE, slices = null) {
   const sl = slices && slices.every(Number.isFinite) ? slices : null;
