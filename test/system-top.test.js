@@ -1,5 +1,5 @@
 // A System as a project's top (#5402, core/system-top.js): refused in a release, in a design and simulation project and
-// (#6714) in an FPGA project (a System project is made by Design Properties' Project Mode, its bench with it); a System
+// (#6714) in an FPGA project (a System project is made by Project Properties' Project Mode, its bench with it); a System
 // project's top its System again, what it kept kept; a module of a System project as the top: its FPGA node's top
 // module, the System still the project's top (#5583).
 import { test } from 'node:test';
@@ -19,7 +19,7 @@ test('#5402 #6714 a System as the top: refused in a release, in a design project
   setBuildChannel('dev');
   assert.equal(systemTopRefusal({ kind: 'design' }), 'a design and simulation project\'s top is a drawing: a System is a System project\'s top (New Project ▸ System)');
   // (#6714 regression: an FPGA project no longer made a System project through a System document)
-  assert.equal(systemTopRefusal(fpga()), 'the project \'p\' is no System project: a System project\'s top is its bench (bench/bench.circ.json), made with it by Design Properties\' Project Mode, System (the MCP\'s set_design_properties mode system)');
+  assert.equal(systemTopRefusal(fpga()), 'the project \'p\' is no System project: a System project\'s top is its bench (bench/bench.circ.json), made with it by Project Properties\' Project Mode, System (the MCP\'s set_design_properties mode system)');
   assert.equal(systemTopRefusal(asSystemProject(fpga())), null);
 });
 

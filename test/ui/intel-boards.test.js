@@ -218,8 +218,8 @@ uiTest('#5376 in Portuguese: the DE boards and the Intel families marked experim
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
   try {
     await page.openProject('IntelPt');
-    await page.menu('Projeto', 'Propriedades do Projeto…');
-    await page.waitDialog('Propriedades do Projeto');
+    await page.menu('Projeto', 'Propriedades do Desenho…');
+    await page.waitDialog('Propriedades do Desenho');
     const f = await fields(page);
     const r = await page.eval(() => {
       const sel = l => [...document.querySelectorAll('.dlg-overlay label')].find(x => x.textContent === l)?.nextElementSibling;

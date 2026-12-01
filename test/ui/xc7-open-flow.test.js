@@ -108,8 +108,8 @@ uiTest('#3146 in Portuguese: the Artix-7\'s synthesis tools translated, a new pr
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
   try {
     await page.openProject('Xc7OpenPt');
-    await page.menu('Projeto', 'Propriedades do Projeto…');
-    await page.waitDialog('Propriedades do Projeto');
+    await page.menu('Projeto', 'Propriedades do Desenho…');
+    await page.waitDialog('Propriedades do Desenho');
     const f = await synthField(page, 'Cadeia de ferramentas:');
     assert.deepEqual(f, { options: [['vivado', 'Vivado (VHDL/Verilog; AMD Vivado 2025.2)'], ['silinx', 'Silinx (VHDL/Verilog; sem o Vivado; em ensaio)']], value: 'vivado', disabled: false });
     await page.dialogButton('Cancelar');

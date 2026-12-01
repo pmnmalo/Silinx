@@ -328,6 +328,32 @@ export const SETTINGS_TOOLS = [
     },
   },
   {
+    name: 'set_project_properties', title: 'Project Properties',
+    description: 'Change a project\'s own properties, as Project Properties does (#6808): its name (rename_project\'s checks) and its Project Mode (circuit, board, system: set_design_properties mode\'s plan; board, variant: Circuit → Board\'s board; keep, confirm: a mode down). Its device\'s are set_design_properties\'.',
+    inputSchema: { type: 'object', properties: {
+      project: PROJECT, name: STR('Its new name.'), mode: { type: 'string', enum: MODES.map(m => m.id), description: 'Its Project Mode.' },
+      board: STR('Circuit → Board: the board.'), variant: STR('The board\'s variant.'), keep: STR('Mode down from a System: the node kept.'), confirm: { type: 'boolean', description: 'Mode down: do it.' },
+    }, required: ['project'], additionalProperties: false },
+    annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: true },
+    async run({ project, name, mode, ...more }) {
+      if (name === undefined && mode === undefined) throw toolError('give name or mode');
+      if (mode === undefined && Object.keys(more).length) throw toolError(`${Object.keys(more).join(', ')}: given with mode only`);
+      await readProject(project);
+      const lines = [], data = { project };
+      // (the mode first, then the name: as the dialog does)
+      if (mode !== undefined) { const r = await setMode({ project, mode, ...more }); lines.push(r.text); Object.assign(data, { mode, modeChange: r.data }); }
+      if (name !== undefined && name !== project) {
+        const { renameProjectChecked } = await import('./project-rename.js');
+        const { sharedHere } = await import('./mcp-collab.js');
+        let r;
+        try { r = await renameProjectChecked(project, name, { shared: sharedHere }); } catch (e) { throw toolError(e.message); }
+        lines.push(r.message);
+        Object.assign(data, { project: name, renamed: project });
+      }
+      return { text: lines.join('\n') || `${project}: unchanged.`, data };
+    },
+  },
+  {
     name: 'set_process_properties', title: 'Process Properties',
     description: 'Change a project\'s Process Properties: the Optimization (fast; area: smallest; speed: fastest, several placements tried), the FPGA start-up clock (jtag; cclk: from the PROM or flash; user); a Spartan-6\'s Map (s6_map); a 7-series\' Place & Route seeds (xc7_seeds: 1, or the best Fmax of seeds 1-3); its programmer (programmer_tool, cable: the board\'s when empty, #6800); a System\'s (emulate_nodes, simulation).',
     inputSchema: { type: 'object', properties: {

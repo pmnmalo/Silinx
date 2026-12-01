@@ -21,7 +21,7 @@ export const MEMORY_PT = {
     'O conteúdo inicial vem de um ficheiro .mem ou .coe do projeto (Adicionar Fonte ▸ Ficheiro de Inicialização de Memória); ainda não há nenhum.',
   // messages
   'The Block Memory wizard makes block RAMs of the Spartan-3E and the Spartan-6: choose one of them as the target device (Design Properties).':
-    'O assistente de Memória de Bloco faz RAM de bloco do Spartan-3E e do Spartan-6: escolha um deles como dispositivo alvo (Propriedades do Projeto).',
+    'O assistente de Memória de Bloco faz RAM de bloco do Spartan-3E e do Spartan-6: escolha um deles como dispositivo alvo (Propriedades do Desenho).',
   'The Block Memory wizard makes block RAMs of the Spartan-3E and the Spartan-6.': 'O assistente de Memória de Bloco faz RAM de bloco do Spartan-3E e do Spartan-6.',
   'This device has no block RAM.': 'Este dispositivo não tem RAM de bloco.',
   'The width is a whole number of bits from 1 to 256.': 'A largura é um número inteiro de bits de 1 a 256.',

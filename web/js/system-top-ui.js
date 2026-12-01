@@ -1,5 +1,5 @@
 // A System as the project's top in the interface (#5402, core/system-top.js): Set as Top Module on a System document
-// (its file's menu in an FPGA project) refused, said (#6714: a System project is made by Design Properties' Project Mode,
+// (its file's menu in an FPGA project) refused, said (#6714: a System project is made by Project Properties' Project Mode,
 // its bench with it); Set as Top Module on a module of a System
 // project sets the top module of the FPGA node whose folder holds it, the System staying the project's top (#5583).
 // A line in the console.

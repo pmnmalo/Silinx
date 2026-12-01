@@ -32,7 +32,7 @@ export const PT = {
   'Design Summary': 'Resumo do Projeto', 'Import Files': 'Importar Ficheiros', 'Select the files to copy into the project.': 'Selecione os ficheiros a copiar para o projeto.', 'Select the files to import.': 'Selecione os ficheiros a importar.',
   'Set as Top Module': 'Definir como Módulo de Topo', 'Unset as Top Module': 'Retirar como Módulo de Topo', 'Set Top Module…': 'Definir Módulo de Topo…', 'The module the design is implemented from:': 'O módulo a partir do qual o projeto é implementado:',
   'No top module is set: the design is implemented from its top module, so set one to see its processes.': 'Não está definido nenhum módulo de topo: o projeto é implementado a partir do seu módulo de topo, por isso defina um para ver os seus processos.', 'The project has no module that can be the top yet': 'O projeto ainda não tem nenhum módulo que possa ser o topo',
-  'Design Properties…': 'Propriedades do Projeto…',
+  'Design Properties…': 'Propriedades do Desenho…',
   'Implement Top Module': 'Implementar Módulo de Topo', 'Run': 'Executar', 'Check Syntax': 'Verificar Sintaxe',
   'Simulate Behavioral Model': 'Simular Modelo Comportamental', 'ASM State Machine Editor…': 'Editor de Máquinas de Estados ASM…',
   'I/O Pin Planning': 'Planeamento de Pinos de E/S', 'Pins not set': 'Pinos por definir',
@@ -158,7 +158,7 @@ export const PT = {
   'Simulate Post-Synthesis Model': 'Simular Modelo Pós-Síntese', 'Simulate Post-Translate Model': 'Simular Modelo Pós-Translate',
   'Simulate Post-Map Model': 'Simular Modelo Pós-Map', 'Simulate Post-Place & Route Model': 'Simular Modelo Pós-Place & Route', 'Board Emulator': 'Emulador da Placa', 'Check for Updates': 'Procurar Atualizações', 'Developers:': 'Programadores:', 'developed with Claude (Anthropic)': 'desenvolvido com Claude (Anthropic)', 'Silinx was developed for educational purposes, specifically to support the teaching of Digital Systems, because AMD/Xilinx discontinued support for Xilinx ISE a long time ago.': 'O Silinx foi desenvolvido para fins educativos, especificamente para apoiar o ensino de Sistemas Digitais, porque a AMD/Xilinx descontinuou o suporte ao Xilinx ISE há muito tempo.', 'Files:': 'Ficheiros:',
   'All (Implementation + Simulation)': 'Todas (Implementação + Simulação)', 'Simulation only': 'Só simulação', 'File:': 'Ficheiro:', 'Language:': 'Linguagem:',
-  'Project Preferred Language': 'Linguagem Preferida do Projeto', 'A VHDL file written by hand: its VHDL standard only': 'Um ficheiro VHDL escrito à mão: só a sua norma de VHDL', 'Design Properties': 'Propriedades do Projeto', 'Top Module:': 'Módulo de Topo:',
+  'Project Preferred Language': 'Linguagem Preferida do Projeto', 'A VHDL file written by hand: its VHDL standard only': 'Um ficheiro VHDL escrito à mão: só a sua norma de VHDL', 'Design Properties': 'Propriedades do Desenho', 'Top Module:': 'Módulo de Topo:',
   'Optimization:': 'Otimização:', 'Fast': 'Rápido',
   'Fast: one mapping and one placement, the quickest build. Area: the smallest circuit, the mappings for speed tried too. Speed: the fastest circuit, every mapping for speed and several placements tried. ISE gets Speed / Normal, Area / High and Speed / High.': 'Rápido: um mapeamento e uma colocação, a compilação mais rápida. Área: o circuito mais pequeno, experimentando também os mapeamentos para velocidade. Velocidade: o circuito mais rápido, experimentando todos os mapeamentos para velocidade e várias colocações. O ISE recebe Speed / Normal, Area / High e Speed / High.',
   'FPGA Start-Up Clock:': 'Relógio de Arranque da FPGA:', 'Speed': 'Velocidade', 'Area': 'Área', 'High': 'Alto', 'Normal': 'Normal',
@@ -187,9 +187,9 @@ export const PT = {
   'Auto-assign from Board': 'Atribuir Automaticamente pela Placa', 'Clear All': 'Limpar Tudo',
   'I/O Name': 'Nome de E/S', 'Board Resource': 'Recurso da Placa', 'Board Resources': 'Recursos da Placa', '☰ Board Resources': '☰ Recursos da Placa', 'Show / hide the board resources panel': 'Mostrar / esconder o painel dos recursos da placa', 'Remove every pin assignment': 'Remover todas as atribuições de pinos', 'Collapse the Board Resources panel': 'Recolher o painel dos recursos da placa', 'Expand the Board Resources panel': 'Expandir o painel dos recursos da placa', 'Site (LOC)': 'Pino (LOC)', 'I/O Std.': 'Norma de E/S', 'Drive': 'Corrente',
   'Slew': 'Slew', 'Pull': 'Pull', 'Clock period (ns)': 'Período do relógio (ns)', 'Input': 'Entrada', 'Output': 'Saída', 'Bidir': 'Bidir.',
-  'Select a board in Design Properties': 'Selecione uma placa nas Propriedades do Projeto',
+  'Select a board in Design Properties': 'Selecione uma placa nas Propriedades do Desenho',
   'Match port names with board resources (clk, led, sw, btn, seg, an…)': 'Associar nomes de portos aos recursos da placa (clk, led, sw, btn, seg, an…)',
-  'No board selected. Choose one in Project ▸ Design Properties to see the board resources and auto-assign pins.': 'Nenhuma placa selecionada. Escolha uma em Projeto ▸ Propriedades do Projeto para ver os recursos da placa e atribuir pinos automaticamente.',
+  'No board selected. Choose one in Project ▸ Design Properties to see the board resources and auto-assign pins.': 'Nenhuma placa selecionada. Escolha uma em Projeto ▸ Propriedades do Desenho para ver os recursos da placa e atribuir pinos automaticamente.',
   // iMPACT
   'Programming tool:': 'Ferramenta de programação:', 'Programmer:': 'Programador:', 'Choose .bit…': 'Escolher .bit…', 'Configuration file (.bit):': 'Ficheiro de configuração (.bit):',
   'Initialize Chain (Scan)': 'Inicializar Cadeia (Scan)', 'Program FPGA': 'Programar FPGA', 'Program PROM': 'Programar PROM', 'Verify': 'Verificar',
@@ -201,7 +201,7 @@ export const PT = {
   // (the open families' Configure Target Device, #2298: web/js/i18n-program.js)
   'Program Flash': 'Programar Flash',
   '(no board)': '(sem placa)', '(missing)': '(em falta)', '(primitive)': '(primitiva)', '(no top module)': '(sem módulo de topo)', 'No top module: set one in the Design pane first.': 'Sem módulo de topo: defina-o primeiro no painel Design.',
-  'Not yet tested on a real board.': 'Ainda não testado numa placa real.', 'No board selected: choose one in Design Properties.': 'Nenhuma placa selecionada: escolha uma nas Propriedades do Projeto.',
+  'Not yet tested on a real board.': 'Ainda não testado numa placa real.', 'No board selected: choose one in Design Properties.': 'Nenhuma placa selecionada: escolha uma nas Propriedades do Desenho.',
   // editor
   'Templates ▾': 'Modelos ▾', 'Find (Ctrl+F)': 'Procurar (Ctrl+F)', 'Auto-complete': 'Completar automaticamente',
   // (the C editor's Language Templates, #1855)

@@ -65,12 +65,12 @@ uiTest('#4705 projects named clock, Counter, Top…: their names untranslated in
     await page.eval(() => window.SilinxApp.openFile('src/Display'));
     await page.waitFor(() => [...document.querySelectorAll('.tab .tlabel')].some((l) => l.textContent === 'Display'), [], { what: 'the tab Display' });
     assert.equal(await page.eval(() => [...document.querySelectorAll('.tab .tlabel')].filter((l) => /Mostrador/.test(l.textContent)).length), 0);
-    // Design Properties: the project's name, its labels translated
-    await page.eval(async () => { (await import('/js/wizards.js')).projectProperties(); });
+    // Project Properties (Design Properties' before #6808): the project's name, its labels translated
+    await page.eval(async () => { (await import('/js/project-properties.js')).projectPropertiesDialog(); });
     await page.waitDialog('Propriedades do Projeto');
     assert.deepEqual(await page.eval(() => {
       const g = document.querySelector('.dlg-overlay .form-grid');
-      return [g.children[0].textContent, g.children[1].textContent];
+      return [g.children[0].textContent, g.children[1].value];
     }), ['Nome:', 'clock']);
     await page.dialogButton('Cancelar');
     await page.waitNoDialog();

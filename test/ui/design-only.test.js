@@ -121,8 +121,8 @@ uiTest('#3780 #6182 Design Properties: its Project Mode makes a design project a
   const choose = (field, v) => page.eval((f, b) => { const s = [...document.querySelectorAll('.dlg-overlay .form-grid > label')].find(l => l.textContent === f).nextElementSibling; s.value = b; s.dispatchEvent(new Event('change')); }, field, v);
   const settled = () => page.waitFor(() => !document.querySelector('.dlg-overlay .mode-note')?.dataset.busy, [], { what: 'the note' });
   const pick = async v => { if (v === 'circuit') await choose('Project Mode:', 'circuit'); else { await choose('Project Mode:', 'board'); await choose('Evaluation Development Board:', v); } await settled(); };
-  await page.menu('Project', 'Design Properties…');
-  await page.waitDialog('Design Properties');
+  await page.menu('Project', 'Project Properties…');   // (the project's mode, #6808)
+  await page.waitDialog('Project Properties');
   await settled();
   assert.deepEqual(await dialogFields(), { mode: 'circuit', modes: ['Circuit', 'Board', 'System'], board: '', boards: [''], shown: ['Name:', 'Project Mode:'], note: null, ok: true });
   await pick('basys2');
@@ -136,8 +136,8 @@ uiTest('#3780 #6182 Design Properties: its Project Mode makes a design project a
   assert.ok(s.process.includes('Implement Top Module') && s.steps.includes('implement') && s.kind === null, JSON.stringify(s));
   assert.equal((await page.eval(() => window.Silinx.project.constraints)), 'constraints/top.ucf');
   // and back: its sources all drawings, what it loses said and warned
-  await page.menu('Project', 'Design Properties…');
-  await page.waitDialog('Design Properties');
+  await page.menu('Project', 'Project Properties…');   // (the project's mode, #6808)
+  await page.waitDialog('Project Properties');
   await settled();
   await pick('circuit');
   await page.dialogButton('OK');
@@ -154,8 +154,8 @@ uiTest('#3780 #6182 Design Properties: its Project Mode makes a design project a
   // Change Mode… says it; cancelled
   await makeProject(env, { name: 'OwnHdl', board: 'basys2', files: { 'src/top.v': 'module top(input a, output b);\n  assign b = a;\nendmodule\n' }, top: 'top' });
   await page.openProject('OwnHdl');
-  await page.menu('Project', 'Design Properties…');
-  await page.waitDialog('Design Properties');
+  await page.menu('Project', 'Project Properties…');   // (the project's mode, #6808)
+  await page.waitDialog('Project Properties');
   await settled();
   await pick('circuit');
   assert.deepEqual([(await dialogFields()).note, (await dialogFields()).ok], ['Going down loses (nothing is deleted from the disk):its board, basys2its constraints file constraints/top.ucf (it stays on the disk)' +

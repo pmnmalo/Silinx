@@ -144,6 +144,10 @@ export const WIZARDS_PT = {
   'The browser edition runs the Silinx toolchain alone: Xilinx ISE, AMD Vivado and Intel Quartus Prime run in the Silinx application (npm start; File > Export Project (.zip)… moves a project there).':
     'A edição no navegador corre só a toolchain Silinx: o Xilinx ISE, o AMD Vivado e o Intel Quartus Prime correm na aplicação Silinx (npm start; Ficheiro > Exportar Projeto (.zip)… leva um projeto para lá).',
   'Silinx toolchain:': 'Toolchain Silinx:',
+  // Project Properties (#6808): the project's name and mode, out of Design Properties (the device's)
+  'Project Properties…': 'Propriedades do Projeto…', 'Project Properties': 'Propriedades do Projeto',
+  'This project has no FPGA of its own: its name and its mode are in Project Properties (the project\'s menu in the Design pane, or the Project menu).':
+    'Este projeto não tem FPGA própria: o seu nome e o seu modo estão nas Propriedades do Projeto (o menu do projeto no painel Projeto, ou o menu Projeto).',
 };
 
 // a parameter's label in a message (its field's, without the colon)
@@ -211,7 +215,7 @@ export const WIZARDS_PT_PATTERNS = [
   [/^(\S+): its System (\S+) its top\.$/, '$1: o seu Sistema $2 é o topo.'],
   [/^the System project '(.+)' has no bench \((\S+)\)$/, "o projeto de Sistema '$1' não tem bancada ($2)"],
   // (Set as Top Module on a System document of a project that is no System project, refused, #6714: core/system-top.js)
-  [/^the project '(.+)' is no System project: a System project's top is its bench \((\S+)\), made with it by Design Properties' Project Mode, System \(the MCP's set_design_properties mode system\)$/,
+  [/^the project '(.+)' is no System project: a System project's top is its bench \((\S+)\), made with it by Project Properties' Project Mode, System \(the MCP's set_design_properties mode system\)$/,
     "o projeto '$1' não é um projeto de Sistema: o topo de um projeto de Sistema é a sua bancada ($2), feita com ele pelo Modo do Projeto das Propriedades do Projeto, Sistema (o modo system do set_design_properties do MCP)"],
   // (a module of a System project: its FPGA node's top, #5583)
   [/^(Set as Top Module: )?'(.+)' is now (\S+)'s top module \(the System (\S+) stays the project's top\)\.?$/,

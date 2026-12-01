@@ -1,4 +1,4 @@
-// Silinx - Project ▸ Change Mode… (#5755, roadmap #5753) and Design Properties' Project Mode (#6182): the project's mode changed by the plan the MCP's set_design_properties mode makes
+// Silinx - Project ▸ Change Mode… (#5755, roadmap #5753) and Project Properties' Project Mode (#6182): the project's mode changed by the plan the MCP's set_design_properties mode makes
 // (core/mode-change.js). The three modes as New Project's cards (web/js/project-kind-step.js), the project's checked; below
 // them what the change does, as it is chosen: going up, what is done (nothing lost; Circuit → Board's board to choose);
 // going down, a warning with each thing lost (System down: the node kept, to choose); a refusal disables Change Mode.
@@ -131,7 +131,7 @@ export async function changeModeDialog() {
 }
 
 /**
- * Design Properties' Project Mode (#6182): New Project's three modes (core/project-mode.js MODES, their labels and words),
+ * Project Properties' Project Mode (#6182): New Project's three modes (core/project-mode.js MODES, their labels and words),
  * the project's chosen; another one changed as Change Mode… does (core/mode-change.js: the same plan, refusals, losses and
  * console lines). `boardSel`: Design Properties' board, the one Circuit → Board takes; `updated()`: called after each
  * choice's note (OK's state). Returns { rows: the grid's rows,

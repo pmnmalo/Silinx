@@ -73,7 +73,7 @@ test('#4702 #5440 #6477 new_project profile system or embedded: an empty System 
   assert.match(np.description, / mode circuit \(profile logic, Digital Logic\): /);
 });
 
-test('set_design_properties kind design: a design project made, as Design Properties\' Project Mode Circuit; again, or with a board, refused', async () => {
+test('set_design_properties kind design: a design project made, as Project Properties\' Project Mode Circuit; again, or with a board, refused', async () => {
   await ok('new_project', { name: 's1' });
   await ok('write_file', { project: 's1', path: 'src/traffic.fsm.json', text: FSM });
   const r = await ok('set_design_properties', { project: 's1', profile: 'logic' });
