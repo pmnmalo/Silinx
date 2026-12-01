@@ -5,17 +5,16 @@
 // (its bottom row, P2), each wired to its pin.
 import { esc } from './dom.js';
 import { ledNumbers } from '/core/emulate.js';
-import { boardFrame, svgText as text, ic, POWER_V_CSS } from './emulator-pcb.js';
+import { BOARD_ART, STEP_P1, STEP_P2 } from '/core/circuit-boards.js';
+import { boardFrame, svgText as text, ic, POWER_V_CSS, putPlaces } from './emulator-pcb.js';
 
 const W = 1040, BH = 360, T = 240, BB = 250, H = T + BH + BB;   // the board T down, the breadboard over it and under it
 const pinsOf = (board, res) => board.resources.find((r) => r.name === res)?.pins ?? [];
 // the DIP-40's rows (2.54 mm apart, 15.24 mm between them): P1 left to right along the top, P2 right to left along the bottom
 // (its pin 1 bottom right), each pin's silkscreen and ball
-const P1 = [['GND'], ['SI', 'P13'], ['SO', 'N4'], ['CLK', 'M4'], ['SN', 'N12'], ['CS', 'P3'], ['1', 'N3'], ['2', 'P2'], ['3', 'N2'], ['4', 'M1'], ['5', 'K1'],
-  ['6', 'J1'], ['7', 'H1'], ['8', 'F1'], ['9', 'E1'], ['10', 'D1'], ['11', 'C2'], ['12', 'B1'], ['13', 'B2'], ['3.3V']];
-const P2 = [['GND'], ['SDA', 'B8'], ['SCL', 'C8'], ['14', 'A10'], ['15', 'A11'], ['16', 'A12'], ['17', 'B14'], ['18', 'C14'], ['19', 'E14'], ['20', 'F14'],
-  ['21', 'G14'], ['22', 'J14'], ['23', 'K14'], ['24', 'L14'], ['25', 'M13'], ['26', 'M14'], ['27', 'N13'], ['28', 'N14'], ['29', 'P12'], ['3.3V']];
-const PIN_X = (j) => 38 + j * 50.8, TOP_Y = 28, BOT_Y = 333;
+// (core/circuit-boards.js, #6617: the circuit's STEP-MXO2's pins, its P2 6 pitches under P1)
+const P1 = STEP_P1, P2 = STEP_P2, A = BOARD_ART['step-mxo2'];
+const PIN_X = (j) => A.pin1[0] + j * A.pitch, TOP_Y = A.pin1[1], BOT_Y = TOP_Y + 6 * A.pitch;
 // a ball's pin: [x, y] on the board, or null
 const ballAt = (ball) => {
   const t = P1.findIndex(([, b]) => b === ball), b = P2.findIndex(([, x]) => x === ball);
@@ -42,27 +41,14 @@ export function stepMxo2Layout({ board, title, h, mkDigit, mkLed, mkSwitch, mkBu
   const has = (res) => board.resources.some((r) => r.name === res);
   const hasDisp = has('an'), hasVga = has('vga_hsync');
   const n = ledNumbers(board);
-  const art = `${breadboard(board, hasDisp, hasVga)}<g transform="translate(0 ${T})">
-    <defs><linearGradient id="stppcb" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#22733a"/><stop offset="1" stop-color="#1a5c2d"/></linearGradient></defs>
-    <rect x="2" y="2" width="${W - 4}" height="${BH - 4}" rx="10" fill="url(#stppcb) #22733a" stroke="#0e3a18" stroke-width="3"/>
-    ${row(TOP_Y, P1, false)}${row(BOT_Y, P2, true)}${text(PIN_X(0) - 22, TOP_Y + 5, 'P1', { size: 10, anchor: 'end' })}${text(PIN_X(19) + 22, BOT_Y + 5, 'P2', { size: 10, anchor: 'start' })}
-    ${text(PIN_X(9), TOP_Y + 54, 'GPIO[1:29]', { size: 9, weight: 'normal' })}
-    <rect x="0" y="146" width="66" height="70" rx="4" fill="#c3c7cd" stroke="#6b7079"/><rect x="0" y="160" width="30" height="42" rx="3" fill="#55595f"/>${text(84, 136, 'J1', { size: 10, anchor: 'start' })}
-    <rect x="128" y="236" width="14" height="9" fill="#c0392b"/>${text(150, 245, 'LD3', { size: 8, anchor: 'start' })}${text(150, 278, 'STEP V1.1', { size: 13, anchor: 'start' })}${text(150, 296, 'E-Base', { size: 9, weight: 'normal', anchor: 'start' })}
-    ${RGB_AT.map(([, name, x, y]) => `<rect x="${x - 20}" y="${y - 20}" width="40" height="40" rx="4" fill="#f4f4f0" stroke="#9a9a96"/>${text(x, y + 38, name, { size: 9 })}`).join('')}
-    <g transform="rotate(45 520 180)">${ic(460, 120, 120, 120, [], 8)}</g>${text(520, 176, 'MachXO2', { size: 11, fill: '#ddd' })}${text(520, 192, (board.device?.part || 'lcmxo2-1200hc').toUpperCase(), { size: 8, weight: 'normal', fill: '#bbb' })}
-    ${BTN_AT.map(([name, x, y]) => `<rect x="${x - 26}" y="${y - 26}" width="52" height="52" rx="3" fill="#e9e9e9" stroke="#9a9a9a"/>${text(x + 40, y + 4, name, { size: 10, anchor: 'start' })}`).join('')}
-    ${LD_AT.map(([name, x, y]) => text(x, y - 16, name, { size: 8 })).join('')}
-    <rect x="${W - 64}" y="134" width="62" height="92" fill="#151515"/>${Array.from({ length: 6 }, (_, i) => `<rect x="${W - 52 + (i % 2) * 26}" y="${144 + Math.floor(i / 2) * 26}" width="12" height="12" fill="#e2c35a"/>`).join('')}
-    ${text(W - 74, 130, 'P3', { size: 9, anchor: 'end' })}${['GND TDI', 'TCK TDO', 'TMS 3.3V'].map((t, i) => text(W - 74, 156 + i * 26, t, { size: 7, anchor: 'end', weight: 'normal' })).join('')}</g>`;
+  const art = `${breadboard(board, hasDisp, hasVga)}<g transform="translate(0 ${T})">` + stepMxo2Art(board) + '</g>';
   const { put: putAt, wrap } = boardFrame({ h, W, H, art, board, title, clockNote });
   const put = (el, x, y, cls) => putAt(el, x, y + T, cls);   // (on the board, under the top breadboard)
   const part = (w, name) => { w.dataset.part = name; return w; };
   const silk = (t, x, y, cls = '') => putAt(h('span', { class: `emu-silk stp-silk ${cls}` }, t), x, y);
   const port = (res, k, x, y, cls = '') => putAt(h('span', { class: `emu-port${bitFor(res, k) ? '' : ' nc'}` }, portLabel(res, k)), x, y, cls);
-  // the emulator's power switch (the board has none), by J1
-  part(put(mkPower(), POWER[0], POWER[1] - 18), 'power').firstChild.classList.add('emu-power-v', 'stp-power');
-  // the board's RGB LEDs (red, green, blue), its K1, K2 (btn_n, active low) and LD1, LD2 (led_n, active low)
+  putPlaces(stepMxo2Places(board), { h, put, silk: 'emu-silk stp-silk', mkLed, mkButton, mkPower, portLabel, bitFor });
+  // the board's RGB LEDs (red, green, blue)
   for (const [res, name, x, y] of RGB_AT) {
     ['red', 'green', 'blue'].forEach((c, i) => {
       const l = mkLed(n[res] + i, 'emu-led stp-rgb');
@@ -70,16 +56,6 @@ export function stepMxo2Layout({ board, title, h, mkDigit, mkLed, mkSwitch, mkBu
       part(put(l, x - 12 + i * 9, y - 4), `${name.toLowerCase()}_${c}`);
     });
   }
-  for (let i = 0; i < 2; i++) {
-    const k = 1 - i, [, x, y] = BTN_AT[k];
-    part(put(mkButton(k, 'emu-btn stp-btn', 'btn_n'), x - 13, y - 13), `btn_n${k}`);
-    port('btn_n', k, x + 40, T + y + 12);
-  }
-  LD_AT.forEach(([, x, y], k) => {
-    const l = mkLed(n.led_n + k, 'emu-led b2-led stp-ld');
-    l.dataset.colour = 'red';
-    part(put(l, x, y - 4), `led_n${k}`);
-  });
   // over the top row: LD0..LD7, SW0..SW3 and BTN0 over their pins; under the bottom row: BTN1..BTN3 under theirs
   const over = (res, k, mk, label, dy) => {
     const at = ballAt(pinsOf(board, res)[k]);
@@ -113,6 +89,40 @@ export function stepMxo2Layout({ board, title, h, mkDigit, mkLed, mkSwitch, mkBu
     port('an', k, x, DIG_Y + 48);
   }
   return wrap;
+}
+
+/** Its drawing alone, its breadboard kit not drawn (the circuit editor's STEP-MXO2 too, #6617: web/js/circuit-draw-board.js),
+ *  its headers' pins where the circuit's part has them. */
+export function stepMxo2Art(board) {
+  return `
+    <defs><linearGradient id="stppcb" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#22733a"/><stop offset="1" stop-color="#1a5c2d"/></linearGradient></defs>
+    <rect x="2" y="2" width="${W - 4}" height="${BH - 4}" rx="10" fill="url(#stppcb) #22733a" stroke="#0e3a18" stroke-width="3"/>
+    ${row(TOP_Y, P1, false)}${row(BOT_Y, P2, true)}${text(PIN_X(0) - 22, TOP_Y + 5, 'P1', { size: 10, anchor: 'end' })}${text(PIN_X(19) + 22, BOT_Y + 5, 'P2', { size: 10, anchor: 'start' })}
+    ${text(PIN_X(9), TOP_Y + 54, 'GPIO[1:29]', { size: 9, weight: 'normal' })}
+    <rect x="0" y="146" width="66" height="70" rx="4" fill="#c3c7cd" stroke="#6b7079"/><rect x="0" y="160" width="30" height="42" rx="3" fill="#55595f"/>${text(84, 136, 'J1', { size: 10, anchor: 'start' })}
+    <rect x="128" y="236" width="14" height="9" fill="#c0392b"/>${text(150, 245, 'LD3', { size: 8, anchor: 'start' })}${text(150, 278, 'STEP V1.1', { size: 13, anchor: 'start' })}${text(150, 296, 'E-Base', { size: 9, weight: 'normal', anchor: 'start' })}
+    ${RGB_AT.map(([, name, x, y]) => `<rect x="${x - 20}" y="${y - 20}" width="40" height="40" rx="4" fill="#f4f4f0" stroke="#9a9a96"/>${text(x, y + 38, name, { size: 9 })}`).join('')}
+    <g transform="rotate(45 520 180)">${ic(460, 120, 120, 120, [], 8)}</g>${text(520, 176, 'MachXO2', { size: 11, fill: '#ddd' })}${text(520, 192, (board.device?.part || 'lcmxo2-1200hc').toUpperCase(), { size: 8, weight: 'normal', fill: '#bbb' })}
+    ${BTN_AT.map(([name, x, y]) => `<rect x="${x - 26}" y="${y - 26}" width="52" height="52" rx="3" fill="#e9e9e9" stroke="#9a9a9a"/>${text(x + 40, y + 4, name, { size: 10, anchor: 'start' })}`).join('')}
+    ${LD_AT.map(([name, x, y]) => text(x, y - 16, name, { size: 8 })).join('')}
+    <rect x="${W - 64}" y="134" width="62" height="92" fill="#151515"/>${Array.from({ length: 6 }, (_, i) => `<rect x="${W - 52 + (i % 2) * 26}" y="${144 + Math.floor(i / 2) * 26}" width="12" height="12" fill="#e2c35a"/>`).join('')}
+    ${text(W - 74, 130, 'P3', { size: 9, anchor: 'end' })}${['GND TDI', 'TCK TDO', 'TMS 3.3V'].map((t, i) => text(W - 74, 156 + i * 26, t, { size: 7, anchor: 'end', weight: 'normal' })).join('')}`;
+}
+
+/** Its own parts' places, on the board (emulator-basys2.js basys2Places's form): the power switch, K1 and K2, LD1 and LD2. */
+export function stepMxo2Places(board) {
+  const out = [], at = (kind, x, y, more = {}) => out.push({ kind, x, y, ...more });
+  // the emulator's power switch (the board has none), by J1
+  at('power', POWER[0], POWER[1] - 18, { cls: ['emu-power-v', 'stp-power'] });
+  // its K1, K2 (btn_n, active low) and LD1, LD2 (led_n, active low; its RGB LEDs the layout's)
+  for (let i = 0; i < 2; i++) {
+    const k = 1 - i, [, x, y] = BTN_AT[k];
+    at('btn', x - 13, y - 13, { k, res: 'btn_n', part: `btn_n${k}`, cls: 'emu-btn stp-btn', w: 26, h: 26, look: 'grey' });
+    at('port', x + 40, y + 12, { res: 'btn_n', k });
+  }
+  const n = ledNumbers(board);
+  LD_AT.forEach(([, x, y], k) => at('led', x, y - 4, { k, num: n.led_n + k, part: `led_n${k}`, colour: 'red', cls: 'emu-led b2-led stp-ld', w: 8, h: 14 }));
+  return out;
 }
 
 const COLOURS = ['#c0392b', '#e67e22', '#f1c40f', '#27ae60', '#2980b9', '#8e44ad', '#7f8c8d', '#ecf0f1'];

@@ -92,6 +92,12 @@ const ABOUT = {
   // (#6612)
   'fpga-mimas-v2': 'Its headers (P6…P9) drawn, not pins of the part (its description does not place their pins): a node of the System on the bench, its design its own.',
   'fpga-cmod-s6': 'Its DIP pins drawn, not pins of the part (its description does not have them): a node of the System on the bench, its design its own.',
+  // (#6617: the boards alone, their breadboard kits the emulator's)
+  'fpga-icebreaker': "Its PMOD1A and PMOD1B pins (P1A1…, P1B1…, each its FPGA's pin; PMOD2 holds the snap-off part): its 3V3 and GND power the breadboard; its other pins are its design's, in a System (alone, they drive nothing).",
+  'fpga-ulx3s': "Its J1's pins (GP0…GP13 on its outer column, GN0…GN13 on its inner one, each its FPGA's ball; its supplies and J2 drawn, not pins): its other pins are its design's, in a System (alone, they drive nothing).",
+  'fpga-step-mxo2': "Its DIP-40's pins (P1_1…P1_20 along its top, P2_1…P2_20 along its bottom, each its FPGA's ball): its 3V3 and GND power the breadboard; its other pins are its design's, in a System (alone, they drive nothing).",
+  'fpga-machxo3-sk': "Its J6's and J8's pins whose balls its user guide gives (J6_3…, J8_3…; its other landings drawn, not pins): its other pins are its design's, in a System (alone, they drive nothing).",
+  'fpga-tangnano9k': "Its J7's and J6's pins (J7_1…J7_24, J6_1…J6_24, each its FPGA's pin): its 5V, 3V3 and GND power the breadboard; its other pins are its design's, in a System (alone, they drive nothing).",
   // (a System's instruments, #6433: core/circuit-boards.js INSTRUMENTS)
   terminal: "A computer's serial terminal, a node of the System: a cable joins its UART to a board's (its baud rate and frame the cable's); what the board sends shows in its window, what you type is sent. Its TX and RX the end of its USB-serial cable.",
   'mqtt-broker': 'An MQTT broker, a node of the System: the boards whose MQTT interface names it publish and subscribe through it, a network (no cable). No pins.',

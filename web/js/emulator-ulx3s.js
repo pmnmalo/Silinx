@@ -3,14 +3,15 @@
 // 940 x 508), with its silkscreen names; on its left, the breadboard on its GPIO header J1 that the board's data puts
 // the examples' display (ulx3s) or VGA (ulx3s-vga) on.
 import { esc } from './dom.js';
-import { boardFrame, svgText as text, ic, POWER_V_CSS } from './emulator-pcb.js';
+import { boardFrame, svgText as text, ic, POWER_V_CSS, putPlaces } from './emulator-pcb.js';
 
 const BW = 940, H = 508, X0 = 300, W = X0 + BW;           // the board X0 right of the drawing's left edge, the breadboard there
 const pinsOf = (board, res) => board.resources.find((r) => r.name === res)?.pins ?? [];
 // the header rows (20 down each long edge); gp[n] / gn[n] of J1 on row ROW(n) (the 2.5/3.3V and GND rows between)
 const ROW_Y = (r) => 12 + r * 25.4, ROW = (n) => ROW_Y(n + (n < 7 ? 2 : 4));
+// (its columns 0.1 inch apart: J1's GP and GN where the circuit's ULX3S has them, #6617: core/circuit-boards.js)
 const header = (x) => Array.from({ length: 40 }, (_, i) => {
-  const cx = x + (i % 2) * 24, cy = ROW_Y(Math.floor(i / 2));
+  const cx = x + (i % 2) * 25.4, cy = ROW_Y(Math.floor(i / 2));
   return `<rect x="${cx - 8}" y="${cy - 8}" width="16" height="16" rx="2" fill="#d8c67e"/><circle cx="${cx}" cy="${cy}" r="4" fill="#3a3010"/>`;
 }).join('');
 const holes = [[83, 31], [849, 31], [83, 469], [849, 469]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="18" fill="#e8d84a"/><circle cx="${x}" cy="${y}" r="10" fill="#1b1b1b"/>`).join('');
@@ -35,7 +36,26 @@ const DIG_X = (i) => 70 + i * 54, DIG_Y = 150;
 export function ulx3sLayout({ board, title, h, mkDigit, mkLed, mkSwitch, mkButton, portLabel, bitFor, clockNote, mkPower }) {
   const has = (res) => board.resources.some((r) => r.name === res);
   const hasDisp = has('an'), hasVga = has('vga_hsync');
-  const art = `${breadboard(board, hasDisp, hasVga)}<g transform="translate(${X0} 0)">
+  const art = `${breadboard(board, hasDisp, hasVga)}<g transform="translate(${X0} 0)">` + ulx3sArt(board) + '</g>';
+  const { put: putAt, wrap } = boardFrame({ h, W, H, art, board, title, clockNote });
+  const put = (el, x, y, cls) => putAt(el, x + X0, y, cls);   // (on the board, right of the breadboard)
+  const part = (w, name) => { w.dataset.part = name; return w; };
+  putPlaces(ulx3sPlaces(board), { h, put, silk: 'emu-silk ulx-silk', mkLed, mkSwitch, mkButton, mkPower, portLabel, bitFor });
+  // the breadboard's 4-digit display (AN3..AN0), when the board has it
+  for (let i = 0; i < 4; i++) {
+    const k = 3 - i, x = DIG_X(i);
+    if (!hasDisp) break;
+    part(putAt(mkDigit(k), x, DIG_Y - 27), `an${k}`);
+    putAt(h('span', { class: 'emu-silk ulx-silk ulx-dark' }, `AN${k}`), x, DIG_Y + 36);
+    putAt(h('span', { class: `emu-port${bitFor('an', k) ? '' : ' nc'}` }, portLabel('an', k)), x, DIG_Y + 48);
+  }
+  return wrap;
+}
+
+/** Its drawing alone, its breadboard kit not drawn (the circuit editor's ULX3S too, #6617: web/js/circuit-draw-board.js),
+ *  its headers' pins where the circuit's part has them. */
+export function ulx3sArt(board) {
+  return `
     <defs><linearGradient id="ulxpcb" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#245a2c"/><stop offset="1" stop-color="#1b4722"/></linearGradient></defs>
     <rect x="2" y="2" width="${BW - 4}" height="${H - 4}" rx="4" fill="url(#ulxpcb) #245a2c" stroke="#0e2a12" stroke-width="3"/>
     ${holes}${header(13)}${header(902)}
@@ -61,46 +81,38 @@ export function ulx3sLayout({ board, title, h, mkDigit, mkLed, mkSwitch, mkButto
     ${pins2(424, 422)}${text(448, 504, 'J4', { size: 10 })}${text(408, 460, 'TDO TCK 3V3', { size: 7, rotate: true, weight: 'normal' })}${text(488, 460, 'TMS TDI GND', { size: 7, rotate: true, weight: 'normal' })}
     <rect x="143" y="338" width="127" height="170" rx="3" fill="#4a2a24" stroke="#24120e"/><rect x="160" y="352" width="92" height="66" fill="#d8d8d8" opacity=".4"/>${text(206, 440, 'SD', { size: 11 })}
     ${BTN_AT.map(([, x, y]) => tact(x, y)).join('')}
-    ${text(LED_X(0) - 20, LED_Y + 34, 'R48', { size: 7, weight: 'normal' })}</g>`;
-  const { put: putAt, wrap } = boardFrame({ h, W, H, art, board, title, clockNote });
-  const put = (el, x, y, cls) => putAt(el, x + X0, y, cls);   // (on the board, right of the breadboard)
-  const part = (w, name) => { w.dataset.part = name; return w; };
-  const silkText = (t, x, y) => put(h('span', { class: 'emu-silk ulx-silk' }, t), x, y);
-  const port = (res, k, x, y, cls = '') => put(h('span', { class: `emu-port${bitFor(res, k) ? '' : ' nc'}` }, portLabel(res, k)), x, y, cls);
+    ${text(LED_X(0) - 20, LED_Y + 34, 'R48', { size: 7, weight: 'normal' })}`;
+}
+
+/** Its own parts' places, on the board (emulator-basys2.js basys2Places's form): the power switch, D7..D0, SW1, the buttons,
+ *  each named. */
+export function ulx3sPlaces(board) {
+  const out = [], at = (kind, x, y, more = {}) => out.push({ kind, x, y, ...more });
   // the emulator's power switch (the board has none), upright by US2, its LED under it
-  const power = part(put(mkPower(), POWER[0], POWER[1] - 18), 'power');
-  power.firstChild.classList.add('emu-power-v', 'ulx-power');
+  at('power', POWER[0], POWER[1] - 18, { cls: ['emu-power-v', 'ulx-power'] });
   // D7..D0, each named over it with its pin, its port under it, upright
   for (let i = 0; i < 8; i++) {
     const k = 7 - i, x = LED_X(i);
-    silkText(`D${k}`, x, LED_Y - 30);
-    part(put(mkLed(k, 'emu-led b2-led ulx-led'), x, LED_Y - 10), `led${k}`);
-    port('led', k, x, LED_Y + 14, 'ulx-vport');
+    at('silk', x, LED_Y - 30, { text: `D${k}` });
+    at('led', x, LED_Y - 10, { k, cls: 'emu-led b2-led ulx-led', w: 10, h: 18 });
+    at('port', x, LED_Y + 14, { res: 'led', k, wrap: 'ulx-vport' });
   }
   // the DIP switch SW1: positions 1..4 = sw[0..3]
   for (let i = 0; i < 4; i++) {
     const k = 3 - i, x = DIP_X(k);
-    part(put(mkSwitch(k, 'emu-sw ulx-dip'), x, DIP_Y - 18), `sw${k}`);
-    port('sw', k, x, DIP_Y + 56, 'ulx-vport');
+    at('sw', x, DIP_Y - 18, { k, cls: 'emu-sw ulx-dip', w: 14, h: 36 });
+    at('port', x, DIP_Y + 56, { res: 'sw', k, wrap: 'ulx-vport' });
   }
   // the buttons F1, F2, UP, DOWN, LEFT, RIGHT (B1..B6), each named over it with its pin, its port under it; PWR (B0)
   for (let i = 0; i < 6; i++) {
     const k = 5 - i, [lbl, x, y] = BTN_AT[k];
-    silkText(`${lbl}(${pinsOf(board, 'btn')[k] ?? ''})`, x, y - 42);
-    part(put(mkButton(k, 'emu-btn ulx-btn'), x, y - 14), `btn${k}`);
-    port('btn', k, x, y + 30);
+    at('silk', x, y - 42, { text: `${lbl}(${pinsOf(board, 'btn')[k] ?? ''})` });
+    at('btn', x, y - 14, { k, cls: 'emu-btn ulx-btn', w: 28, h: 28, look: 'grey' });
+    at('port', x, y + 30, { res: 'btn', k });
   }
-  part(put(mkButton(0, 'emu-btn ulx-btn', 'btn_pwr_n'), PWR[0], PWR[1] - 14), 'btn_pwr_n');
-  port('btn_pwr_n', 0, PWR[0] + 50, PWR[1] - 6);
-  // the breadboard's 4-digit display (AN3..AN0), when the board has it
-  for (let i = 0; i < 4; i++) {
-    const k = 3 - i, x = DIG_X(i);
-    if (!hasDisp) break;
-    part(putAt(mkDigit(k), x, DIG_Y - 27), `an${k}`);
-    putAt(h('span', { class: 'emu-silk ulx-silk ulx-dark' }, `AN${k}`), x, DIG_Y + 36);
-    putAt(h('span', { class: `emu-port${bitFor('an', k) ? '' : ' nc'}` }, portLabel('an', k)), x, DIG_Y + 48);
-  }
-  return wrap;
+  at('btn', PWR[0], PWR[1] - 14, { k: 0, res: 'btn_pwr_n', cls: 'emu-btn ulx-btn', w: 28, h: 28, look: 'grey' });
+  at('port', PWR[0] + 50, PWR[1] - 6, { res: 'btn_pwr_n', k: 0 });
+  return out;
 }
 // a 2 x 3 header seen from above
 const pins2 = (x, y) => `<rect x="${x}" y="${y}" width="48" height="72" fill="#141414"/>`
@@ -112,7 +124,7 @@ const pins2 = (x, y) => `<rect x="${x}" y="${y}" width="48" height="72" fill="#1
 function breadboard(board, hasDisp, hasVga) {
   const holeRows = (y) => Array.from({ length: 2 * 24 }, (_, i) => `<rect x="${22 + (i % 24) * 11}" y="${y + Math.floor(i / 24) * 9}" width="3" height="3" fill="#a59c82"/>`).join('');
   const wire = (x0, y0, n, inner, colour) => {
-    const x1 = X0 + (inner ? 37 : 13), y1 = ROW(n);
+    const x1 = X0 + (inner ? 38.4 : 13), y1 = ROW(n);
     return `<path d="M${x0},${y0} C${x0 + 60},${y0} ${x1 - 70},${y1} ${x1},${y1}" fill="none" stroke="${esc(colour)}" stroke-width="2.5"/>`;
   };
   const colours = ['#c0392b', '#e67e22', '#f1c40f', '#27ae60', '#2980b9', '#8e44ad', '#7f8c8d', '#ecf0f1'];
