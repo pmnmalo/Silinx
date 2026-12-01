@@ -194,7 +194,7 @@ export function mountSystemEmulator(host, opts) {
       ...boards.filter(b => b.kind === 'fpga').map(b => ({ text: `${b.id}: ${modelName(b.id)}`, cls: 'sysemu-model' }))]);
     // (each line once: the report's lists rebuilt every time, a new one not always last, #6248)
     const lines = [...(report?.errors || []).map(e => ['ERROR', e, 'error']), ...(report?.warnings || []).map(w => ['WARNING', w, 'warn'])];
-    for (const [tag, text, level] of unsaid(lines, said)) say(`${tag}: Emulate System: ${text}`, level);
+    for (const [tag, text, level] of unsaid(lines, said)) say(`${tag}: Emulate Bench: ${text}`, level);
   }
 
   // the System made ready (again after Restart): compiled, its worker started with its boards
@@ -206,13 +206,13 @@ export function mountSystemEmulator(host, opts) {
     return preparing;
   }
   async function start() {
-    info.set([]); say('Emulate System: compiling…');   // (in the console; the status line empty until the time is known, #6256)
+    info.set([]); say('Emulate Bench: compiling…');   // (in the console; the status line empty until the time is known, #6256)
     const r = await opts.prepare(opts.system());
     if (destroyed) { r.close?.(); return null; }
-    if (r.error) { say(`ERROR: Emulate System: ${r.error}`, 'error'); info.set([]); return null; }
+    if (r.error) { say(`ERROR: Emulate Bench: ${r.error}`, 'error'); info.set([]); return null; }
     ready = r; boards = emulationBoards(r.system ?? opts.system(), r.inputs); said = new Map(); clock.now = 0;   // (its nodes' pins read, #5581)
     say(readyText(r.nodes, r.system ?? opts.system(), boards.length));   // (not a board's USB terminal, #6201)
-    for (const [id, b] of Object.entries(r.engines ?? {})) say(`Emulate System: ${esp32EngineText(id, b)}.`);   // (#5658)
+    for (const [id, b] of Object.entries(r.engines ?? {})) say(`Emulate Bench: ${esp32EngineText(id, b)}.`);   // (#5658)
     const st = await r.run(0);
     report = st.report; shown = st.boards || {};
     layout();
@@ -232,7 +232,7 @@ export function mountSystemEmulator(host, opts) {
   async function frameRun(target) {
     const was = ready;
     let st;
-    try { st = await was.run(Math.min(Math.max(target, report.now), report.now + MAX_STEP)); } catch (e) { if (ready !== was) return; say(`ERROR: Emulate System: ${e.message}`, 'error'); busy = false; pause(); return; }
+    try { st = await was.run(Math.min(Math.max(target, report.now), report.now + MAX_STEP)); } catch (e) { if (ready !== was) return; say(`ERROR: Emulate Bench: ${e.message}`, 'error'); busy = false; pause(); return; }
     if (ready !== was) return;   // (power-cycled meanwhile: the old run's answer dropped)
     busy = false; clock.busy = false;
     if (destroyed) return;
@@ -241,7 +241,7 @@ export function mountSystemEmulator(host, opts) {
     // (its processor stopped, a step's end, #6627: paused there, its panels shown)
     if (st.stopped) { pause(); D.showStop(st.stopped); return; }
     // (paused while it ran, #6254: its time and boards shown, the next Step from there, the pause said at it)
-    if (!running) { paint(); if (pausedSay) { pausedSay = false; say(`Emulate System: paused at ${runTimeText(report.now)}.`); } return; }
+    if (!running) { paint(); if (pausedSay) { pausedSay = false; say(`Emulate Bench: paused at ${runTimeText(report.now)}.`); } return; }
     const wall = performance.now();
     if (wall - rateAt.wall > 500) { rate = (report.now - rateAt.sim) / 1e9 / (wall - rateAt.wall); rateAt = { wall, sim: report.now }; }
     paint();
@@ -261,7 +261,7 @@ export function mountSystemEmulator(host, opts) {
     running = false; runBtn.textContent = '▶ Run';
     next?.(); next = null;
     if (busy) pausedSay = true;   // (a frame in flight: said when it lands, at its time)
-    else if (report) say(`Emulate System: paused at ${runTimeText(report.now)}.`);
+    else if (report) say(`Emulate Bench: paused at ${runTimeText(report.now)}.`);
     paint();
   }
   // its rate against real time changed: from now on
@@ -278,7 +278,7 @@ export function mountSystemEmulator(host, opts) {
     const dt = fpga.length === 1 ? fpga[0].clock.period : STEP_PS;
     busy = true;
     let st;
-    try { st = await ready.run(report.now + dt); } catch (e) { say(`ERROR: Emulate System: ${e.message}`, 'error'); return; } finally { busy = false; }
+    try { st = await ready.run(report.now + dt); } catch (e) { say(`ERROR: Emulate Bench: ${e.message}`, 'error'); return; } finally { busy = false; }
     report = st.report; shown = st.boards || shown; clock.now = report.now;
     holds.tick(clock.now, { settled: true });
     paint();

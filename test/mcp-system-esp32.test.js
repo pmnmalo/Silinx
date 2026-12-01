@@ -1,4 +1,4 @@
-// The MCP server with a System's ESP32 node (#5495, #2674: as the System editor and Simulate System): edit_system adds an
+// The MCP server with a System's ESP32 node (#5495, #2674: as the System editor and Simulate Bench): edit_system adds an
 // ESP32 DevKitC (MicroPython, its UART2), links it to a terminal and gives it its program, a .py; check_system describes
 // and checks it (its ports at 3.3 V); simulate runs the program in its Worker (server/esp32-spawn.js), the terminal
 // typing to it: each wire's bytes, its console a terminal of its own, its Worker ended after; with no program, said.
@@ -35,11 +35,11 @@ test('#5495 edit_system adds an ESP32 linked to a terminal; check_system describ
     { action: 'add_node', fields: { kind: 'terminal', id: 'pc', x: 300 } },
     { action: 'add_link', fields: { id: 'usb', a: 'esp.UART2', b: 'pc.serial' } },
   ] });
-  assert.deepEqual(e.text.split('\n'), ['add_node esp', 'change_node esp', 'add_node pc', 'add_link usb', `Process "Check System" of ${SYS} completed successfully.`]);
+  assert.deepEqual(e.text.split('\n'), ['add_node esp', 'change_node esp', 'add_node pc', 'add_link usb', `Process "Check Bench" of ${SYS} completed successfully.`]);
   const c = await ok('check_system', { project: 'p', file: SYS });
   assert.deepEqual(c.text.split('\n'), ['System esp_echo: 2 nodes, 1 link', 'node esp: ESP32 DevKitC, program esp/main.py, in MicroPython', '  UART2: UART 9600 baud 8N1, TX GPIO17, RX GPIO16',
     'node pc: Serial terminal', '  serial: UART 9600 baud 8N1', 'link usb: UART esp.UART2 ↔ pc.serial',
-    'usb TX: esp GPIO17 → pc serial.rx', 'usb TX: pc serial.tx → esp GPIO16', `Process "Check System" of ${SYS} completed successfully.`]);
+    'usb TX: esp GPIO17 → pc serial.rx', 'usb TX: pc serial.tx → esp GPIO16', `Process "Check Bench" of ${SYS} completed successfully.`]);
   assert.deepEqual([c.data.errors, c.data.warnings], [[], []]);
   assert.deepEqual(c.data.ports.esp.slice(0, 2), [{ name: 'GPIO17', dir: 'out', kind: 'pin', volts: 3.3, width: 1, protocol: null, role: null }, { name: 'GPIO16', dir: 'in', kind: 'pin', volts: 3.3, width: 1, protocol: null, role: null }]);
   // simulate: the program's bytes on the terminal, the terminal's on the wire; the REPL's console
@@ -71,7 +71,7 @@ test('#5495 edit_system gives the ESP32 its buses, each its board\'s next one (S
   assert.deepEqual([bad.isError, bad.text], [true, 'edit_system: edit 0 (add_interface): esp: a microcontroller\'s I²C bus is its board\'s (I2C0, I2C1) (nothing written)']);
 });
 
-test('#5495 an ESP32 emulated (simulate with controls, as Emulate System): its board, each of its pins\' level (the program\'s LED on GPIO2, its UART\'s TX idle high), no LED of its program\'s', async () => {
+test('#5495 an ESP32 emulated (simulate with controls, as Emulate Bench): its board, each of its pins\' level (the program\'s LED on GPIO2, its UART\'s TX idle high), no LED of its program\'s', async () => {
   await ok('write_file', { project: 'p', path: 'esp/main.py', text: 'from machine import Pin, UART\nimport time\nu = UART(2, 9600)\nPin(2, Pin.OUT).value(1)\nPin(4, Pin.OUT).value(0)\nwhile True:\n    time.sleep_ms(1)\n    u.any()\n' });
   await ok('edit_system', { project: 'p', file: SYS, edits: [{ action: 'change_node', node: 'esp', fields: { firmware: 'esp/main.py' } }] });
   const e = await ok('simulate', { project: 'p', top: SYS, time_ns: 5e6, controls: [] });

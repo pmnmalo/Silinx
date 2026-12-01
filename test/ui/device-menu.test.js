@@ -1,6 +1,6 @@
 // UI (#5878, #5939): a device's row's menu (web/js/device-menu.js), the same in the Design pane and in the Tasks
 // interface's Implement, Emulate and Simulate trees: Add Source… (#6417), I/O Pin Planning (a device with pins to
-// plan), Check Design, Design Properties…; the project's row's Check Design (a System's Check System); Emulate's device
+// plan), Check Design, Design Properties…; the project's row's Check Design (a System's Check Bench); Emulate's device
 // row's [I/O Pins] (a System's FPGA node's, an Arduino's none), opening I/O Pin Planning beside the top's process. An FPGA
 // project, a Circuit project, a System. In Portuguese. No warnings.
 import { before, after } from 'node:test';
@@ -91,16 +91,16 @@ uiTest('#5878 #5939 a Circuit project: its Design row\'s menu, no I/O Pin Planni
   assert.deepEqual(await warnings(page), []);
 });
 
-uiTest('#5878 #5939 a System: each node\'s device items in its menu (an FPGA node\'s I/O Pin Planning, an Arduino\'s none); Check System in the project\'s; Emulate\'s [I/O Pins] on the FPGA node only', E, async (page) => {
+uiTest('#5878 #5939 a System: each node\'s device items in its menu (an FPGA node\'s I/O Pin Planning, an Arduino\'s none); Check Bench in the project\'s; Emulate\'s [I/O Pins] on the FPGA node only', E, async (page) => {
   await makeProject(env, { name: 'DevSys', template: 'uart-avr' });
   await page.openProject('DevSys');
   await page.leftTab('design');
   await page.waitFor(() => document.querySelectorAll('#hier .row-tags').length === 2, [], { what: 'the nodes' });
-  const SYS = ['Open', 'Check System', 'Emulate System'];
+  const SYS = ['Open', 'Check Bench', 'Emulate Bench'];
   // (its processes in no task's tree first, #6423: its module's Check Syntax and View RTL Schematic)
   assert.deepEqual(await rowMenu(page, '#hier', 'fpga'), ['Check Syntax', 'View RTL Schematic', 'Add Source…', 'I/O Pin Planning', ...SYS]);
   assert.deepEqual(await rowMenu(page, '#hier', 'uno'), ['Add Source…', ...SYS]);
-  assert.ok((await rowMenu(page, '#hier', 'DevSys')).includes('Check System'), 'the project\'s Check System');
+  assert.ok((await rowMenu(page, '#hier', 'DevSys')).includes('Check Bench'), 'the project\'s Check Bench');
   // the FPGA node's I/O Pin Planning: its own
   await runItem(page, '#hier', 'fpga', 'I/O Pin Planning');
   await page.waitFor(() => window.Silinx.active?.id === 'pins:fpga', [], { what: 'the node\'s I/O Pin Planning' });
@@ -110,8 +110,8 @@ uiTest('#5878 #5939 a System: each node\'s device items in its menu (an FPGA nod
   assert.deepEqual(tags.map(([l, t]) => [l.split(' ')[0], t]), [['fpga', ['I/O Pins']]]);
   const fpga = tags[0][0];
   assert.deepEqual(await rowMenu(page, '#task-emu-panel', fpga), ['Add Source…', 'I/O Pin Planning']);
-  // (the System's row: Emulate System; Simulate's FPGA node its test benches', in its folder)
-  assert.deepEqual(await rowMenu(page, '#task-emu-panel', 'uart_avr (System)'), ['Emulate System']);
+  // (the System's row: Emulate Bench; Simulate's FPGA node its test benches', in its folder)
+  assert.deepEqual(await rowMenu(page, '#task-emu-panel', 'uart_avr (System)'), ['Emulate Bench']);
   await go(page, 'sim');
   await page.waitFor(() => [...document.querySelectorAll('#task-sim-panel .row .lbl')].some((l) => /^fpga /.test(l.textContent) && l.getClientRects().length), [], { what: 'Simulate\'s nodes' });
   assert.deepEqual(await rowMenu(page, '#task-sim-panel', fpga), ['New Test Bench…', 'Import Test Bench…', 'Add Source…', 'I/O Pin Planning']);

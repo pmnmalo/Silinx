@@ -37,7 +37,7 @@ async function openSystem(page, name) {
 const state = (page) => page.eval(() => window.Silinx.active.systemEditor.sim?.state() ?? null);
 const consoleLines = (page) => page.eval(() => [...document.querySelectorAll('#console-log .ln')].map((l) => l.textContent.trim()).filter(Boolean));
 
-uiTest('#4701 Simulate System: an AVR and the FPGA by UART, their bytes in the link inspector, the waves; Portuguese', E, async (page) => {
+uiTest('#4701 Simulate Bench: an AVR and the FPGA by UART, their bytes in the link inspector, the waves; Portuguese', E, async (page) => {
   await systemProject('CoSim', doc([UNO, FPGA], [{ id: 'serial', kind: 'uart', a: 'uno.Serial', b: 'fpga.uart' }]));
   await openSystem(page, 'CoSim');
   // (its toolbar's Try it, the green Try it panel of the other drawing editors, #5194)
@@ -62,10 +62,10 @@ uiTest('#4701 Simulate System: an AVR and the FPGA by UART, their bytes in the l
   assert.deepEqual(insp.map((x) => [x[1].slice(0, 5), x[2]]), [['HiIjJ', '0x48 \'H\''], ['HiIjJ', '0x48 \'H\'']]);
   assert.equal(await page.eval((ed) => document.querySelector(`${ed} .sys-sim-time`).textContent, ED), 't = 100 ms');
   const lines = await consoleLines(page);
-  assert.ok(lines.includes('Simulate System: uno, fpga ready, 2 wire(s).'), lines.join('\n'));
-  assert.ok(lines.indexOf('Simulate System: compiling…') >= 0 && lines.indexOf('Simulate System: compiling…') < lines.indexOf('Simulate System: uno, fpga ready, 2 wire(s).'), lines.join('\n'));
+  assert.ok(lines.includes('Simulate Bench: uno, fpga ready, 2 wire(s).'), lines.join('\n'));
+  assert.ok(lines.indexOf('Simulate Bench: compiling…') >= 0 && lines.indexOf('Simulate Bench: compiling…') < lines.indexOf('Simulate Bench: uno, fpga ready, 2 wire(s).'), lines.join('\n'));
   assert.equal(await page.eval(() => window.__sawCompiling), false);
-  assert.ok(lines.includes('Simulate System: paused at 100 ms.'), lines.join('\n'));
+  assert.ok(lines.includes('Simulate Bench: paused at 100 ms.'), lines.join('\n'));
   // the waves: a scope a node, and the links
   await page.click(`${ED} .sys-waves`);
   await page.waitFor(() => window.Silinx.active?.id === 'syswaves:CoSim' && document.querySelector('.doc:not([hidden]) .isim'), [], { what: 'the waves' });
@@ -84,7 +84,7 @@ uiTest('#4701 Simulate System: an AVR and the FPGA by UART, their bytes in the l
   assert.deepEqual(page.console.filter((c) => c.type === 'warning' || c.type === 'warn' || c.type === 'error').map((c) => c.text), []);
 });
 
-uiTest('#4701 Simulate System: a terminal typing to the FPGA, its echo read back; Restart from 0', E, async (page) => {
+uiTest('#4701 Simulate Bench: a terminal typing to the FPGA, its echo read back; Restart from 0', E, async (page) => {
   await systemProject('CoTerm', doc([FPGA, TERM], [{ id: 'console', kind: 'uart', a: 'term.serial', b: 'fpga.uart' }]));
   await openSystem(page, 'CoTerm');
   await page.click(`${ED} .sys-sim-btn`);
@@ -115,7 +115,7 @@ uiTest('#5198 Try it with an .elf firmware: its bytes read by the page, the AVR\
   assert.equal(text('serial_fpga').slice(0, 5), 'HiIjJ');
   assert.deepEqual([s.warnings, s.errors], [[], []]);
   const lines = await consoleLines(page);
-  assert.ok(lines.includes('Simulate System: uno, fpga ready, 2 wire(s).'), lines.join('\n'));
+  assert.ok(lines.includes('Simulate Bench: uno, fpga ready, 2 wire(s).'), lines.join('\n'));
   assert.deepEqual(lines.filter((l) => /^(ERROR|WARNING)/.test(l)), []);
   assert.deepEqual(page.console.filter((c) => c.type === 'warning' || c.type === 'warn' || c.type === 'error').map((c) => c.text), []);
 });

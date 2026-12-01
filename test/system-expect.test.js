@@ -127,6 +127,6 @@ test('#6555 the MCP\'s simulate of an Arduino\'s Board project with a stimulus t
   await P.writeFile('ex', 'check.stim.json', JSON.stringify({ format: 'silinx-stimulus', version: 1, expect: [{ node: 'uno', pin: 'D13', value: 0, at_ns: 5e6 }] }));
   const late = await call('simulate', { project: 'ex', time_ns: 1e6 });
   assert.equal(late.isError, false, late.content[0].text);
-  assert.deepEqual(late.structuredContent.warnings, ['WARNING: Simulate System: stimulus: expect[0] at 5 ms, after the run\'s end: not checked']);
+  assert.deepEqual(late.structuredContent.warnings, ['WARNING: Simulate Bench: stimulus: expect[0] at 5 ms, after the run\'s end: not checked']);
   assert.deepEqual(late.structuredContent.assertions, { passed: [], failed: [] });
 });

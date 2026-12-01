@@ -1,7 +1,7 @@
 // A System's FPGA node implemented on its own board (#5446, core/system-node.js, server/system-implement.js): its
 // constraints made from its pins (the uart-avr example's FPGA node: the uart example's UCF on the Basys2, line for line);
 // the refusals; the node built by the Silinx toolchain in build/nodes/<id>/ (its bitstream the uart example's, the same
-// module on the same board and pins), the project's build/ and silinx.json not touched; Implement System.
+// module on the same board and pins), the project's build/ and silinx.json not touched; Implement Bench.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -69,7 +69,7 @@ test('#5446 the server\'s refusals: no such node, another toolchain, a project w
   await assert.rejects(startNodeImplementation('bl', { node: '*' }), { message: 'the project \'bl\' has no System as its top: implement it as an FPGA project' });
 });
 
-test('#5446 the uart-avr example\'s FPGA node implemented on its Basys2: the uart example\'s bitstream; the project untouched; Implement System', async () => {
+test('#5446 the uart-avr example\'s FPGA node implemented on its Basys2: the uart example\'s bitstream; the project untouched; Implement Bench', async () => {
   // (the reference: the uart example, its module on the Basys2 with these pins)
   await P.createProject({ name: 'ref', template: 'uart-fpga' });
   const ref = await waitJob(jobs, (await startImplementation('ref', { toolchain: 'silinx' })).id, { timeoutMs: 600000 });
@@ -86,7 +86,7 @@ test('#5446 the uart-avr example\'s FPGA node implemented on its Basys2: the uar
   assert.deepEqual(fs.readdirSync(path.join(P.projectDir('ua'), 'build')), ['nodes']);
   // (its folder alone built, #5488: the Arduino's not copied; what it was built from, the build plan's record, #5489)
   assert.deepEqual(fs.readdirSync(path.join(P.projectDir('ua'), 'build/nodes/fpga')).sort(), ['build', 'built-from.json', 'fpga']);
-  // Implement System: every FPGA node (the one), its line; a second run while one runs refused
+  // Implement Bench: every FPGA node (the one), its line; a second run while one runs refused
   const s = await startNodeImplementation('ua', { node: '*', steps: ['synth'] });
   await assert.rejects(startNodeImplementation('ua', { node: '*' }), { status: 409 });
   const sj = await waitJob(jobs, s.id, { timeoutMs: 600000 });

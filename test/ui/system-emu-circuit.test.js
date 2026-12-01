@@ -53,7 +53,7 @@ uiTest('#5322 Emulate: a circuit node drawn beside the board, its switch clicked
   assert.deepEqual([s.warnings, s.errors], [[], []]);
   await page.click(`${EMU} .sysemu-run`);
   const lines = await page.eval(() => [...document.querySelectorAll('#console-log .ln')].map((l) => l.textContent.trim()));
-  assert.ok(lines.includes('Emulate System: fpga, term, bench ready, 2 board(s).'), lines.join('\n'));
+  assert.ok(lines.includes('Emulate Bench: fpga, term, bench ready, 2 board(s).'), lines.join('\n'));
   assert.deepEqual(lines.filter((l) => /^(WARNING|ERROR)/.test(l)), []);
   // in Portuguese: the emulator's labels, the circuit's ids as they are
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));

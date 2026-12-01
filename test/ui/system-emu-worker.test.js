@@ -63,7 +63,7 @@ uiTest('#6254 Pause while a frame runs: its time shown; Step then one clock cycl
   await page.eval((d) => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => { window.SilinxApp.findDoc(d).emulator.pause(); r(); }))), DOC);
   // (the frame in flight landed: its pause said, at its time; not a time that looks settled, a slow runner's frame longer
   // than two looks)
-  await page.waitFor(() => [...document.querySelectorAll('#console-log .ln')].some((l) => /^Emulate System: paused at \d/.test(l.textContent.trim())), [], { what: 'the pause said', timeout: 30000 });
+  await page.waitFor(() => [...document.querySelectorAll('#console-log .ln')].some((l) => /^Emulate Bench: paused at \d/.test(l.textContent.trim())), [], { what: 'the pause said', timeout: 30000 });
   const t0 = (await state(page)).now;
   await emu(page, 'step');
   const t1 = (await state(page)).now;

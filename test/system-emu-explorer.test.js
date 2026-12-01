@@ -41,10 +41,10 @@ test('#6201 the ready line: the System\'s nodes, not the Explorer\'s own USB ser
   const sys = one();
   const { sim, boards } = emulate(sys);
   assert.deepEqual([...sim.nodes.keys()], ['pic', 'pic_usb']);
-  assert.equal(readyText([...sim.nodes.keys()], sys, boards.length), 'Emulate System: pic ready, 1 board(s).');
+  assert.equal(readyText([...sim.nodes.keys()], sys, boards.length), 'Emulate Bench: pic ready, 1 board(s).');
   // (a scheduler's node of no System node left out, the scheduler's order kept)
   const two = { nodes: [{ id: 'pic' }, { id: 'fpga' }] };
-  assert.equal(readyText(['pic', 'pic_usb', 'fpga', 'fpga_usb'], two, 2), 'Emulate System: pic, fpga ready, 2 board(s).');
+  assert.equal(readyText(['pic', 'pic_usb', 'fpga', 'fpga_usb'], two, 2), 'Emulate Bench: pic, fpga ready, 2 board(s).');
 });
 
 test('#5484 what the Explorer 16/32 shows: its LCD\'s rows, D4 and D5 lit; S3 held lights D3, let go turns it off; R6 and the temperature', () => {

@@ -54,7 +54,7 @@ const SYS = JSON.stringify({ format: 'silinx-system', version: 2, name: 'emu', n
   { id: 'uno', kind: 'mcu', board: 'arduino-uno', firmware: 'fw/servo.hex', interfaces: [], x: 0, y: 0 },
   { id: 'bench', kind: 'circuit', circuit: 'src/bench.circ.json', interfaces: [], x: 300, y: 0 }], links: [] }, null, 2);
 
-uiTest('#5347 Emulate System: an Arduino\'s Timer1 PWM moving a circuit node\'s servo to 135°, its arm drawn', E, async (page) => {
+uiTest('#5347 Emulate Bench: an Arduino\'s Timer1 PWM moving a circuit node\'s servo to 135°, its arm drawn', E, async (page) => {
   await makeProject(env, { name: 'CoServo', template: 'uart-fpga', files: { 'emu.sys.json': SYS, 'src/bench.circ.json': JSON.stringify(CIRC, null, 2), 'fw/servo.hex': intelHex(avrAssemble(PROG)) } });
   const pj = await env.server.api('GET', '/api/projects/CoServo');
   delete pj.fileTree;

@@ -41,8 +41,8 @@ async function changeProfileOf(name, pj, to) {
 }
 
 // the device database (server/devices.js) and the toolchain package's checks, loaded on first use
-// a System project's Emulation and Simulation Properties (#5581, core/system-alone.js): the nodes Emulate System runs (none:
-// every node); Simulate System's nodes, run time and stimulus file; in its silinx.json, as their dialogs write them
+// a System project's Emulation and Simulation Properties (#5581, core/system-alone.js): the nodes Emulate Bench runs (none:
+// every node); Simulate Bench's nodes, run time and stimulus file; in its silinx.json, as their dialogs write them
 async function systemProperties(name, pj, { nodes, simulation }, others) {
   const what = nodes !== undefined ? 'emulate_nodes' : 'simulation';
   if (!isSystemProject(pj)) throw toolError(`${what}: the project '${name}' is not a System project`);
@@ -66,8 +66,8 @@ async function systemProperties(name, pj, { nodes, simulation }, others) {
   await P.updateProject(name, () => next);
   // (what was given said)
   const on = emulateNodesOf(next, r.system), mods = emulateModelsOf(next, r.system), sim = simulateSettingsOf(next, r.system), said = [];
-  if (nodes !== undefined) said.push(`Emulate System runs ${on ? on.join(', ') : 'every node'}${Object.entries(mods).map(([id, m]) => `, ${id} on its ${MODEL_NAMES[m]} model`).join('')}`);
-  if (simulation !== undefined) said.push(`Simulate System runs ${sim.nodes ? sim.nodes.join(', ') : 'every node'} for ${sim.ms} ms${sim.stimulus ? `, its stimulus ${sim.stimulus}` : ''}${sim.breakpoints.length ? `, its breakpoints ${sim.breakpoints.map(b => `${b.file}:${b.line}`).join(', ')}` : ''}`);
+  if (nodes !== undefined) said.push(`Emulate Bench runs ${on ? on.join(', ') : 'every node'}${Object.entries(mods).map(([id, m]) => `, ${id} on its ${MODEL_NAMES[m]} model`).join('')}`);
+  if (simulation !== undefined) said.push(`Simulate Bench runs ${sim.nodes ? sim.nodes.join(', ') : 'every node'} for ${sim.ms} ms${sim.stimulus ? `, its stimulus ${sim.stimulus}` : ''}${sim.breakpoints.length ? `, its breakpoints ${sim.breakpoints.map(b => `${b.file}:${b.line}`).join(', ')}` : ''}`);
   return { text: `${name}: ${said.join('; ')}.`, data: { project: name, ...(nodes !== undefined ? { emulateNodes: on ?? runnableNodes(r.system), emulateModels: mods } : {}),
     ...(simulation !== undefined ? { simulation: { nodes: sim.nodes ?? runnableNodes(r.system), ms: sim.ms, stimulus: sim.stimulus, ...(sim.breakpoints.length ? { breakpoints: sim.breakpoints } : {}) } } : {}) } };
 }
@@ -292,13 +292,13 @@ export const SETTINGS_TOOLS = [
       startup_clock: { type: 'string', enum: Object.keys(STARTUP_CLOCKS), description: 'The FPGA start-up clock.' },
       s6_map: { type: 'string', enum: S6_MAPS, description: 'A Spartan-6\'s Map: nextpnr (the default) or silinx.' },
       xc7_seeds: { type: 'integer', enum: XC7_SEEDS, description: 'A 7-series\' Place & Route: 1 seed (the default) or the best of 3.' },
-      emulate_nodes: { type: 'array', items: { type: 'string' }, description: 'The nodes Emulate System runs (id@model; []: all).' },
-      simulation: { type: 'object', description: 'Simulate System\'s { nodes, ms, stimulus, breakpoints: [{ file, line }] (an assembly program\'s) }.' },
+      emulate_nodes: { type: 'array', items: { type: 'string' }, description: 'The nodes Emulate Bench runs (id@model; []: all).' },
+      simulation: { type: 'object', description: 'Simulate Bench\'s { nodes, ms, stimulus, breakpoints: [{ file, line }] (an assembly program\'s) }.' },
     }, required: ['project'], additionalProperties: false },
     annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true },
     async run({ project: name, optimization, startup_clock: clock, s6_map: map, xc7_seeds: seeds, emulate_nodes: nodes, simulation }) {
       const pj = await readProject(name);
-      // (a System project's Emulation and Simulation Properties, #5581: the nodes Emulate System runs; Simulate System's
+      // (a System project's Emulation and Simulation Properties, #5581: the nodes Emulate Bench runs; Simulate Bench's
       // nodes, time and stimulus file)
       if (nodes !== undefined || simulation !== undefined) return systemProperties(name, pj, { nodes, simulation }, { optimization, clock, map, seeds });
       if (!optimization && !clock && !map && seeds === undefined) throw toolError('give optimization, startup_clock, s6_map, xc7_seeds or emulate_nodes');

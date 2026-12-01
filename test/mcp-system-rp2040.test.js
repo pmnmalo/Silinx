@@ -1,4 +1,4 @@
-// The MCP server with a System's RP2040 node (#5494, #2674: as the System editor and Simulate System): edit_system adds a
+// The MCP server with a System's RP2040 node (#5494, #2674: as the System editor and Simulate Bench): edit_system adds a
 // Raspberry Pi Pico (MicroPython, its UARTs), links its UART0 to a terminal and gives it its program, a .py; check_system
 // describes and checks it (its ports at 3.3 V); simulate runs the program with the terminal typing to it: each wire's
 // bytes, its REPL's console as a terminal of its own; with no program, said. Its firmware CircuitPython's (#5697, as its
@@ -39,11 +39,11 @@ test('#5494 edit_system adds a Pico linked to a terminal; check_system describes
     { action: 'add_node', fields: { kind: 'terminal', id: 'pc', x: 300 } },
     { action: 'add_link', fields: { id: 'usb', a: 'pico.UART0', b: 'pc.serial' } },
   ] });
-  assert.deepEqual(e.text.split('\n'), ['add_node pico', 'change_node pico', 'add_node pc', 'add_link usb', `Process "Check System" of ${SYS} completed successfully.`]);
+  assert.deepEqual(e.text.split('\n'), ['add_node pico', 'change_node pico', 'add_node pc', 'add_link usb', `Process "Check Bench" of ${SYS} completed successfully.`]);
   const c = await ok('check_system', { project: 'p', file: SYS });
   assert.deepEqual(c.text.split('\n'), ['System pico_echo: 2 nodes, 1 link', 'node pico: Raspberry Pi Pico, program pico/main.py, in MicroPython', '  UART0: UART 9600 baud 8N1, TX GP0, RX GP1', '  UART1: UART 9600 baud 8N1, TX GP4, RX GP5',
     'node pc: Serial terminal', '  serial: UART 9600 baud 8N1', 'link usb: UART pico.UART0 ↔ pc.serial',
-    'usb TX: pico GP0 → pc serial.rx', 'usb TX: pc serial.tx → pico GP1', `Process "Check System" of ${SYS} completed successfully.`]);
+    'usb TX: pico GP0 → pc serial.rx', 'usb TX: pc serial.tx → pico GP1', `Process "Check Bench" of ${SYS} completed successfully.`]);
   assert.deepEqual([c.data.errors, c.data.warnings], [[], []]);
   assert.deepEqual(c.data.ports.pico.slice(0, 2), [{ name: 'GP0', dir: 'out', kind: 'pin', volts: 3.3, width: 1, protocol: null, role: null }, { name: 'GP1', dir: 'in', kind: 'pin', volts: 3.3, width: 1, protocol: null, role: null }]);
   // simulate: the program's bytes on the terminal, the terminal's on the wire; the REPL's console
@@ -77,7 +77,7 @@ test('#5697 edit_system makes the Pico\'s firmware CircuitPython: check_system s
   assert.equal((await ok('check_system', { project: 'p', file: SYS })).text.split('\n')[1], 'node pico: Raspberry Pi Pico, program pico/main.py, in MicroPython');
 });
 
-test('#5909 regression: a Pico emulated (simulate with controls, as Emulate System): its board, each of its pins\' level, its LED on GP25; its line says them', async () => {
+test('#5909 regression: a Pico emulated (simulate with controls, as Emulate Bench): its board, each of its pins\' level, its LED on GP25; its line says them', async () => {
   await ok('write_file', { project: 'p', path: 'pico/main.py', text: 'from machine import Pin\nimport time\nPin(25, Pin.OUT).value(1)\nPin(2, Pin.OUT).value(1)\nPin(3, Pin.OUT).value(0)\nwhile True:\n    time.sleep_ms(1)\n' });
   const e = await ok('simulate', { project: 'p', top: SYS, time_ns: 300e6, controls: [] });
   const pico = e.data.boards.pico;

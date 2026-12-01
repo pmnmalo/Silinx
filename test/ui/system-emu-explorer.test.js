@@ -83,7 +83,7 @@ uiTest('#5484 Emulate: the Explorer 16/32 drawn, its LCD\'s rows, S3 held lights
   assert.deepEqual([s.warnings, s.errors], [[], []]);
   await page.click(`${EMU} .sysemu-run`);
   const lines = await page.eval(() => [...document.querySelectorAll('#console-log .ln')].map((l) => l.textContent.trim()));
-  assert.ok(lines.includes('Emulate System: pic ready, 1 board(s).'), lines.join('\n'));
+  assert.ok(lines.includes('Emulate Bench: pic ready, 1 board(s).'), lines.join('\n'));
   assert.deepEqual(lines.filter((l) => /^(ERROR|WARNING)/.test(l)), []);
   // in Portuguese
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
@@ -111,7 +111,7 @@ uiTest('#5484 the uart-fpga-pic24 example emulated: the PIC24\'s hello echoed by
   assert.deepEqual([s.warnings, s.errors], [[], []]);
   await page.click(`${EMU} .sysemu-run`);
   const lines = await page.eval(() => [...document.querySelectorAll('#console-log .ln')].map((l) => l.textContent.trim()));
-  assert.ok(lines.includes('Emulate System: pic, fpga ready, 2 board(s).'), lines.join('\n'));
+  assert.ok(lines.includes('Emulate Bench: pic, fpga ready, 2 board(s).'), lines.join('\n'));
   assert.deepEqual(lines.filter((l) => /^(ERROR|WARNING)/.test(l)), []);
   assert.deepEqual(page.console.filter((c) => c.type === 'warning' || c.type === 'warn' || c.type === 'error').map((c) => c.text), []);
 });

@@ -183,7 +183,7 @@ test('#5288 the FPGA side run with an Uno, its SPI and its TWI (the compiled eng
       const ss = bus === 'spi' ? r.sim.links.get('bus_ss').sent : null;
       const a = regAccesses(m, bus === 'spi' ? { spi: rep.spi[0].transfers, ss } : { i2c: rep.i2c[0].transfers });
       assert.deepEqual([a.accesses.map((x) => accessText(m, x)), a.warnings], [['write duty = 0xa5', 'read duty → 0xa5', 'read count → 0x0023 (partial)'], []], `${bus} ${lang}`);
-      // (Simulate System says them, the link's FPGA end made from the map, #5288 step 2)
+      // (Simulate Bench says them, the link's FPGA end made from the map, #5288 step 2)
       assert.ok(rep.lines.includes('bus (registers of pwm_regs): 3 access(es): write duty = 0xa5; read duty → 0xa5; read count → 0x0023 (partial)'), rep.lines.join('\n'));
       assert.deepEqual(rep.regs.map((x) => [x.link, x.map, x.accesses.length]), [['bus', 'pwm_regs', 3]]);
     }

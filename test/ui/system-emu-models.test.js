@@ -2,7 +2,7 @@
 // has its RTL and the four models its Basys2's toolchain makes under it; Emulate Post-Synthesis
 // Model makes the model first (its node's flow, its run's lines) and runs the node alone on it: its tab and its status
 // line name the model, a byte typed comes back and its LEDs show it as the RTL's. Emulation Properties… chooses each FPGA
-// node's model (silinx.json), Emulate System runs it. Portuguese.
+// node's model (silinx.json), Emulate Bench runs it. Portuguese.
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -55,7 +55,7 @@ uiTest('#5612 an FPGA node emulated on its models: listed under its Emulate Node
   await page.waitFor(() => document.querySelector('.dlg .sys-emu-model'), [], { what: 'its model\'s choice' });
   assert.deepEqual(await page.eval(() => [...document.querySelector('.dlg .sys-emu-model').options].map((o) => o.textContent)), ['Behavioral (RTL)', 'Post-Synthesis', 'Post-Translate', 'Post-Map', 'Post-Place & Route']);
   await page.eval(() => { document.querySelector('.dlg .sys-emu-model').value = 'postmap'; [...document.querySelectorAll('.dlg .btn')].find((b) => b.textContent === 'OK').click(); });
-  await page.waitConsole(/^Emulation Properties: Emulate System runs every node; fpga on its Post-Map model$/m);
+  await page.waitConsole(/^Emulation Properties: Emulate Bench runs every node; fpga on its Post-Map model$/m);
   const json = () => JSON.parse(fs.readFileSync(path.join(env.server.workspace, 'SysModels', 'silinx.json'), 'utf8'));
   for (let k = 0; k < 50 && !json().system; k++) await new Promise((r) => setTimeout(r, 100));
   assert.deepEqual(json().system, { emulate: { models: { fpga: 'postmap' } } });

@@ -102,5 +102,5 @@ test('#5202 the MCP server in a release: new_project kind system, the System exa
   } finally { setBuildChannel('dev'); }
   const c = await call('check_system', { project: 'ua', file: 'bench/bench.circ.json' });
   assert.equal(c.isError, false, c.text);
-  assert.equal(c.text.split('\n').at(-1), 'Process "Check System" of bench.circ.json completed successfully with 1 warning(s).');
+  assert.equal(c.text.split('\n').at(-1), 'Process "Check Bench" of bench.circ.json completed successfully with 1 warning(s).');
 });

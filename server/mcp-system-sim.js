@@ -1,5 +1,5 @@
-// Simulate System on the MCP server (#4701, #2674, docs/SYSTEMS.md): `simulate` of a System project, or of a System
-// document (server/mcp-hdl.js; `<file>#a,b` its nodes a and b alone, #5581: core/system-alone.js), runs the System as Simulate System does (core/system-run.js): each FPGA node's module elaborated and compiled (Yosys, the compiled engine), each
+// Simulate Bench on the MCP server (#4701, #2674, docs/SYSTEMS.md): `simulate` of a System project, or of a System
+// document (server/mcp-hdl.js; `<file>#a,b` its nodes a and b alone, #5581: core/system-alone.js), runs the System as Simulate Bench does (core/system-run.js): each FPGA node's module elaborated and compiled (Yosys, the compiled engine), each
 // microcontroller's firmware read, the terminals' text typed at the start, run for a time; each wire's decoded bytes, the
 // terminals' text, the warnings, and the System's waves written as a VCD (build/<name>.vcd).
 import * as P from './projects.js';
@@ -73,9 +73,9 @@ async function modulesOf(name, sys) {
 }
 
 /**
- * Simulate System (the MCP server's `simulate` of a System document, #4701): the System of `file` in the project `name`
+ * Simulate Bench (the MCP server's `simulate` of a System document, #4701): the System of `file` in the project `name`
  * run for `ms`, the terminals' text `type` ({ terminal: text }) typed at the start; the tool's result. controls: the
- * System's boards emulated (Emulate System, #5212: core/system-emu.js): [{ node, control: 'btn0' | 'sw3', on, at_ns }],
+ * System's boards emulated (Emulate Bench, #5212: core/system-emu.js): [{ node, control: 'btn0' | 'sw3', on, at_ns }],
  * each set at its time as its click does; then what each board shows over the run's last 10 ms.
  */
 // the project's register maps' texts ({ path: text })
@@ -93,14 +93,14 @@ export async function simulateSystem(name, top, { ms, type = {}, controls = null
 }
 
 /**
- * A System document of the project built to run, as Simulate System and Emulate System build it (its nodes, pins,
+ * A System document of the project built to run, as Simulate Bench and Emulate Bench build it (its nodes, pins,
  * modules, firmware, stimulus; the boards emulated with controls): { file, sys, ready (prepareSystem's: { sim,
  * terminals… } or { error }), emu, stimulus, set, ms, said, ids }. The caller runs it, then disposeSystem(ready).
  */
 export async function systemRun(name, top, { ms, controls = null } = {}) {
   if (!systemsOn()) throw toolError(SYSTEMS_OFF);   // (Systems not in a release yet, #5202)
-  // (`<file>#a,b`: its nodes a and b alone, #5581; else with controls, Emulate System's: the Emulation Properties' nodes;
-  // with none, Simulate System's: the Simulation Properties' nodes, time and stimulus file)
+  // (`<file>#a,b`: its nodes a and b alone, #5581; else with controls, Emulate Bench's: the Emulation Properties' nodes;
+  // with none, Simulate Bench's: the Simulation Properties' nodes, time and stimulus file)
   const [file, only] = String(top).split('#');
   if (!isSystemSource(file)) throw toolError(`'${file}' is not a System document (.sys.json) nor a bench-only project's bench`);
   const at = await systemFileArg(name, file);   // (a System project of before migrated onto its bench first: its bench's, #6477)
@@ -120,7 +120,7 @@ export async function systemRun(name, top, { ms, controls = null } = {}) {
   const said = [...pinned.problems.map(p => p.message), ...cut.warnings].map(w => `WARNING: ${runName(controls ? 'Emulate' : 'Simulate', ids)}: ${w}`);
   const sys = cut.system;
   const { ports, designs } = await modulesOf(name, sys);
-  // (Emulate System's: each FPGA node's model, its Emulation Properties', #5612; read from its node's build)
+  // (Emulate Bench's: each FPGA node's model, its Emulation Properties', #5612; read from its node's build)
   const models = controls ? await modelNetlists(name, sys, emulateModelsOf(pj, sys)) : {};
   const { netlistOf } = await import('../core/compiled-sim.js');
   const { yosysNode } = await import('../packages/silinx-fpga/src/node.js');

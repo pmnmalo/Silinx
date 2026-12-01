@@ -1,4 +1,4 @@
-// A System simulated in the Simulate task (#5581's part 3): Simulate System and Simulate Node open the System's simulation
+// A System simulated in the Simulate task (#5581's part 3): Simulate Bench and Simulate Node open the System's simulation
 // view (web/js/system-sim-view.js, the System editor's Try it panel's) in a document of its own, `syssim:<file>` (as the
 // System Emulator's `sysemu:<file>`), its System as saved (or as its open editor has it), cut to the nodes that run (the
 // Simulation Properties', or the node's: system-open.js mountSimulation); a second run of another choice restarts it.

@@ -28,8 +28,8 @@ uiTest('#5288 regs-avr tried: its register accesses in the run and in the consol
   // (in the console, when the run stops: the link's transfers, then its accesses)
   const spi = s.lines.find((l) => l.startsWith('spi (SPI uno → fpga, 125000 Hz mode 0): 17 transfer(s): MOSI 03 01 00 00 81 00 00 00 01 81'));
   assert.ok(spi, s.lines.join('\n'));
-  await page.waitFor((w) => { const ls = [...document.querySelectorAll('#console-log .ln')].map((x) => x.textContent.trim()); const i = ls.indexOf(w[0]); return i >= 0 && ls[i + 1] === w[1] && /^Simulate System: paused at /.test(ls[i + 2] || ''); },
-    [[`Simulate System: ${spi}`, `Simulate System: ${line}`]], { what: 'the transfers and the accesses in the console' });
+  await page.waitFor((w) => { const ls = [...document.querySelectorAll('#console-log .ln')].map((x) => x.textContent.trim()); const i = ls.indexOf(w[0]); return i >= 0 && ls[i + 1] === w[1] && /^Simulate Bench: paused at /.test(ls[i + 2] || ''); },
+    [[`Simulate Bench: ${spi}`, `Simulate Bench: ${line}`]], { what: 'the transfers and the accesses in the console' });
   assert.deepEqual([s.warnings, s.errors], [[], []]);
   assert.deepEqual(page.console.filter((c) => c.type === 'warning' || c.type === 'warn' || c.type === 'error').map((c) => c.text), []);
 });

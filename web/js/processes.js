@@ -88,7 +88,7 @@ function processDefs(sel, view) {
   return defs.some(p => p.id === 'summary') ? defs : [SUMMARY_PROC, ...defs.filter(p => p.id !== 'none')];
 }
 // a row's processes that no task's tree shows (#6423): the Silinx interface offers them in the row's menu (a board's
-// Add Bench, a Zynq's PS program's, an FPGA node's Check Syntax and View RTL Schematic, the System's Implement System;
+// Add Bench, a Zynq's PS program's, an FPGA node's Check Syntax and View RTL Schematic, the System's Implement Bench;
 // the Design Summary of a System with no FPGA node, whose Implement shows none)
 const MENU_PROCS = new Set(['node-shield', 'check', 'rtl', 'ps-compile', 'ps-run', 'sys-impl']);
 // (no node with a module to implement: its Implement shows no Design Summary)
@@ -212,7 +212,7 @@ function drawProcesses() {
   // (Simulate's, a System project's, #5581: web/js/system-simulate-ui.js)
   const simSys = systemTop() ? systemSimulateProcesses() : null;
   for (const el of document.querySelectorAll('.task-sim-system')) { if (simSys) renderProcessTree(el, simSys); else el.replaceChildren(); }
-  // (Emulate System: its row's menu; I/O Pin Planning a node's, in its row of the tree, #5581's part 2, #5642; a bar above
+  // (Emulate Bench: its row's menu; I/O Pin Planning a node's, in its row of the tree, #5581's part 2, #5642; a bar above
   // the tree before #5939)
 }
 

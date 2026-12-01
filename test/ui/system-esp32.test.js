@@ -108,7 +108,7 @@ uiTest('#5495 #5658 the ESP32 in the System editor: placed, its .py, linked to a
   assert.deepEqual([s.warnings, s.errors, s.traffic.map((t) => [t.wire, t.from, t.to])], [[], [], [['serial_mcu', 'mcu.GPIO17', 'term.rx'], ['serial_term', 'term.tx', 'mcu.GPIO16']]]);
   const lines = await page.eval(() => [...document.querySelectorAll('#console-log .ln')].map((l) => l.textContent.trim()).filter(Boolean));
   assert.deepEqual(lines.filter((l) => /^(ERROR|WARNING)/.test(l)), []);
-  assert.ok(lines.includes('Simulate System: ESP32 mcu: MicroPython on this thread (JSPI).'), lines.join('\n'));
+  assert.ok(lines.includes('Simulate Bench: ESP32 mcu: MicroPython on this thread (JSPI).'), lines.join('\n'));
   assert.deepEqual(page.console.filter((c) => c.type === 'warning' || c.type === 'warn' || c.type === 'error').map((c) => c.text), []);
 }, { timeout: 300000 });
 
@@ -145,8 +145,8 @@ uiTest('#5658 the same ESP32 on JSPI and in a Worker through Atomics: the same r
   await systemFitted(page, ED);
   const jspi = await runOn(page, null);
   const worker = await runOn(page, 'worker');
-  assert.deepEqual(jspi.said, ['Simulate System: ESP32 mcu: MicroPython on this thread (JSPI).']);
-  assert.deepEqual(worker.said, ['Simulate System: ESP32 mcu: MicroPython in a Worker (Atomics).']);
+  assert.deepEqual(jspi.said, ['Simulate Bench: ESP32 mcu: MicroPython on this thread (JSPI).']);
+  assert.deepEqual(worker.said, ['Simulate Bench: ESP32 mcu: MicroPython in a Worker (Atomics).']);
   assert.equal(jspi.run.terminals.term, '0123');
   assert.equal(jspi.run.terminals['mcu.repl'], 'tick 0\ntick 1\ntick 2\ntick 3\ndone\n');
   assert.deepEqual([jspi.run.warnings, jspi.run.errors], [[], []]);
@@ -175,7 +175,7 @@ uiTest('#5495 #5658 an ESP32\'s Timer, PWM, SPI and I²C on JSPI and in a Worker
   await systemFitted(page, ED);
   const jspi = await runOn(page, null);
   const worker = await runOn(page, 'worker');
-  assert.deepEqual([jspi.said, worker.said], [['Simulate System: ESP32 mcu: MicroPython on this thread (JSPI).'], ['Simulate System: ESP32 mcu: MicroPython in a Worker (Atomics).']]);
+  assert.deepEqual([jspi.said, worker.said], [['Simulate Bench: ESP32 mcu: MicroPython on this thread (JSPI).'], ['Simulate Bench: ESP32 mcu: MicroPython in a Worker (Atomics).']]);
   // (the SPI read from its 7th line, 160 µs; the I²C START, address and STOP, 110 µs; the Timer's each ms, its callback's line 1 µs)
   assert.equal(jspi.run.terminals['mcu.repl'], "spi b'\\xff\\xff' 167\ni2c [Errno 19] ENODEV 282\ntimer [1005, 2005, 3005]\ndone\n");
   assert.deepEqual([jspi.run.warnings, jspi.run.errors], [[], []]);
@@ -297,7 +297,7 @@ uiTest('#6323 regression: an ESP32\'s program reaches none of the page\'s JavaSc
     await page.click(`${ED} .sys-run-for`);
     await page.waitFor(() => { const s = window.Silinx.active.systemEditor.sim.state(); return s && !s.running && s.terminals['mcu.repl']?.includes('done\n'); }, [], { what: `the run on ${backend ?? 'JSPI'}`, timeout: 120000 });
     assert.ok((await page.eval((n) => [...document.querySelectorAll('#console-log .ln')].slice(n).map((l) => l.textContent.trim()), before))
-      .includes(`Simulate System: ESP32 mcu: MicroPython ${backend ? 'in a Worker (Atomics)' : 'on this thread (JSPI)'}.`), backend ?? 'JSPI');
+      .includes(`Simulate Bench: ESP32 mcu: MicroPython ${backend ? 'in a Worker (Atomics)' : 'on this thread (JSPI)'}.`), backend ?? 'JSPI');
     const s = await page.eval(() => window.Silinx.active.systemEditor.sim.state());
     assert.equal(s.terminals['mcu.repl'], `${names.map((n) => `${n} nothing\n`).join('')}done\n${refused}\n`, backend ?? 'JSPI');
     assert.deepEqual([s.warnings, s.errors], [[], [`mcu: its program: ${refused}`]], backend ?? 'JSPI');

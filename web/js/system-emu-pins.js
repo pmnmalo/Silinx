@@ -28,7 +28,7 @@ export function headerPins({ wrap, board, set, say = () => {} }) {
     set(pin, level(m));
     const d = dots.get(pin);
     d?.classList.toggle('sys-pin-in', m !== 'float'); d?.classList.toggle('sys-pin-btn', m.startsWith('press'));
-    say(`Emulate System: ${board.id}'s ${pin} ${m === 'float' ? 'not driven: floating' : m.startsWith('press') ? `a push button to ${m === 'press-low' ? '0' : '1'}` : `held at ${level(m)}`}.`);
+    say(`Emulate Bench: ${board.id}'s ${pin} ${m === 'float' ? 'not driven: floating' : m.startsWith('press') ? `a push button to ${m === 'press-low' ? '0' : '1'}` : `held at ${level(m)}`}.`);
   }
   const menu = (pin, e) => popupMenu(PIN_MODES.map(m => ({ label: label(m), checked: (modes.get(pin) ?? 'float') === m, action: () => mode(pin, m) })), e.clientX, e.clientY);
   for (const dot of wrap.querySelectorAll('.sys-pin[data-pin]')) {

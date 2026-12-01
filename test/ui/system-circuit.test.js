@@ -40,7 +40,7 @@ uiTest('#5215 a circuit node: placed with the project\'s circuit, its Properties
   assert.deepEqual((await page.eval(() => window.Silinx.active.systemEditor.getModel().nodes.at(-1))).circuit, 'circuit/bench.circ.json');
   // saved now (else 800 ms after the edit, its check's lines then, docs/SYSTEMS.md: any time later on a slow runner)
   await page.eval(() => window.SilinxApp.saveAll());
-  await page.waitFor(() => !window.SilinxApp.findDoc('sys:bench/bench.circ.json').dirty && [...document.querySelectorAll('#console-log .ln')].some((l) => l.textContent.trim() === 'Process "Check System" completed successfully with 1 warning(s)'), [], { what: 'saved, checked' });
+  await page.waitFor(() => !window.SilinxApp.findDoc('sys:bench/bench.circ.json').dirty && [...document.querySelectorAll('#console-log .ln')].some((l) => l.textContent.trim() === 'Process "Check Bench" completed successfully with 1 warning(s)'), [], { what: 'saved, checked' });
   assert.equal(await page.eval((ed) => [...document.querySelectorAll(`${ed} .sys-node[data-id="circuit"] text`)].map((t) => t.textContent).join(' | '), ED), 'circuit | bench.circ.json | no interface');
   // its Properties: its circuit
   await page.click(`${ED} .sys-node[data-id="circuit"] .sys-head`);
@@ -55,7 +55,7 @@ uiTest('#5215 a circuit node: placed with the project\'s circuit, its Properties
   await setSpi('');
   await page.waitFor(() => !('spiHz' in window.Silinx.active.systemEditor.getModel().nodes.at(-1)), [], { what: 'its SPI clock emptied' });
   // (the edits saved, and checked again: the example's warning once more)
-  const DONE = 'Process "Check System" completed successfully with 1 warning(s)';
+  const DONE = 'Process "Check Bench" completed successfully with 1 warning(s)';
   const checks = () => page.eval((d) => [...document.querySelectorAll('#console-log .ln')].filter((l) => l.textContent.trim() === d).length, DONE);
   await page.eval(() => window.SilinxApp.saveAll());
   await page.waitFor((d) => !window.SilinxApp.findDoc('sys:bench/bench.circ.json').dirty && [...document.querySelectorAll('#console-log .ln')].filter((l) => l.textContent.trim() === d).length >= 2, [DONE], { what: 'its SPI clock saved, checked' });
@@ -65,8 +65,8 @@ uiTest('#5215 a circuit node: placed with the project\'s circuit, its Properties
   // Check: the example's warning only (the Uno reached by the circuit)
   await page.click(`${ED} .sys-check`);
   await page.waitFor((d, n) => [...document.querySelectorAll('#console-log .ln')].filter((l) => l.textContent.trim() === d).length === n + 1, [DONE, before], { what: 'Check' });
-  const run = await page.eval(() => { const ls = [...document.querySelectorAll('#console-log .ln')].map((l) => l.textContent.trim()).filter(Boolean); const i = ls.lastIndexOf('Started : "Check System" of bench.circ.json.'); return ls.slice(i, i + 3); });
-  assert.deepEqual(run, ['Started : "Check System" of bench.circ.json.', HOT, 'Process "Check System" completed successfully with 1 warning(s)']);
+  const run = await page.eval(() => { const ls = [...document.querySelectorAll('#console-log .ln')].map((l) => l.textContent.trim()).filter(Boolean); const i = ls.lastIndexOf('Started : "Check Bench" of bench.circ.json.'); return ls.slice(i, i + 3); });
+  assert.deepEqual(run, ['Started : "Check Bench" of bench.circ.json.', HOT, 'Process "Check Bench" completed successfully with 1 warning(s)']);
   // Try it, 100 ms: the LED on D8 (the bit 0 of each byte the FPGA echoes) lit and dark; its line when the run stops
   await page.click(`${ED} .sys-sim-btn`);
   await page.waitFor((ed) => document.querySelector(`${ed} .sys-sim-panel:not([hidden]) .sys-run-for`), [ED], { what: 'the simulation view' });
@@ -77,7 +77,7 @@ uiTest('#5215 a circuit node: placed with the project\'s circuit, its Properties
   assert.deepEqual([s.warnings, s.errors], [[], []]);
   assert.deepEqual(s.traffic.filter((t) => t.link === 'circuit').map((t) => [t.wire, t.from, t.to]), [['circuit_A1_D8', 'uno.D8', 'circuit.A1:D8'], ['circuit_A1_D8_back', 'circuit.A1:D8', 'uno.D8']]);
   const lines = await consoleLines(page);
-  assert.ok(lines.some((l) => /^Simulate System: circuit circuit: D1 (on|off), lit \d+ time\(s\)$/.test(l)), lines.join('\n'));
+  assert.ok(lines.some((l) => /^Simulate Bench: circuit circuit: D1 (on|off), lit \d+ time\(s\)$/.test(l)), lines.join('\n'));
   assert.deepEqual(lines.filter((l) => /^(WARNING|ERROR)/.test(l)), Array(before + 1).fill(HOT), 'each save, then Check');
   // in Portuguese: the tool, its tip, the Properties
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));

@@ -90,7 +90,7 @@ test('#6619 the MCP\'s simulate: an ESP32\'s steps after its breakpoint, each st
   const r = await call('simulate', { project: 'dp', time_ns: 1e7, debug: ['into', 'out'] });
   assert.equal(r.isError, false, r.content[0].text);
   const n = main.replace(/\.py$/, '').split('/').pop();
-  assert.deepEqual(r.content[0].text.split('\n').filter(l => /Call stack/.test(l)).map(l => l.replace(/^Simulate System: Call stack: /, '')), [
+  assert.deepEqual(r.content[0].text.split('\n').filter(l => /Call stack/.test(l)).map(l => l.replace(/^Simulate Bench: Call stack: /, '')), [
     `tick (${main}:11) ← ${n} (${main}:14).`, `bump (${main}:7) ← tick (${main}:11) ← ${n} (${main}:14).`, `tick (${main}:12) ← ${n} (${main}:14).`]);
   assert.deepEqual(r.structuredContent.stopped.vars, [{ name: 'count', value: '2' }]);
 });

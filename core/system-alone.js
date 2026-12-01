@@ -115,11 +115,11 @@ export function withEmulateNodes(pj, sys, ids) {
   return out;
 }
 
-/** What a run of the nodes `ids` (null: every node) is called, as the console says it: `<verb> System`, or `<verb> Node
+/** What a run of the nodes `ids` (null: every node) is called, as the console says it: `<verb> Bench`, or `<verb> Node
  *  <id>` for one node alone (`verb`: Emulate, Simulate). */
-export const runName = (verb, ids) => (ids?.length === 1 ? `${verb} Node ${ids[0]}` : `${verb} System`);
+export const runName = (verb, ids) => (ids?.length === 1 ? `${verb} Node ${ids[0]}` : `${verb} Bench`);
 
-/** A System's run time by default (ms): Simulate System's, the MCP simulate's. */
+/** A System's run time by default (ms): Simulate Bench's, the MCP simulate's. */
 export const SIMULATE_MS = 100;
 /** A System's longest run (ms). */
 export const SIMULATE_MS_MAX = 10000;
@@ -129,7 +129,7 @@ export const SIMULATE_MS_MAX = 10000;
 export const runTimeRefusal = ms => (Number(ms) > 0 && Number(ms) <= SIMULATE_MS_MAX ? null : `its run's time: more than 0 and at most ${SIMULATE_MS_MAX} ms (10 s)`);
 
 /** The project `pj`'s Simulation Properties (silinx.json's `system.simulate`, #5581's part 3) for `sys`: { nodes (the ids
- *  Simulate System runs, null: every node), ms (its run's time), stimulus (its stimulus file, or null), breakpoints (its
+ *  Simulate Bench runs, null: every node), ms (its run's time), stimulus (its stimulus file, or null), breakpoints (its
  *  processors' programs', [{ file, line }], #6565) }. */
 export function simulateSettingsOf(pj, sys) {
   const s = pj?.system?.simulate || {};
