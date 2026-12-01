@@ -354,7 +354,7 @@ export const SHOTS = [
     async run(page, env) {
       await system(page, env, 'blinky-pico');
       await emulateSystem(page);
-      await page.waitFor(() => !!document.querySelector('.sys-emu-circuit[data-node="shield"]'), [], { what: 'the shield emulated', timeout: 60000 });
+      await page.waitFor(() => !!document.querySelector('.sys-emu-circuit[data-node="bench"]'), [], { what: 'the shield emulated', timeout: 60000 });
       await zoomOut(page, 0.7);
       await sleep(3000);
     },
