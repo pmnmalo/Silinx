@@ -3,7 +3,7 @@
 // (core/system-edit.js changeNode's words), written back onto the part; the System made from the bench then has them.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { setNodeProps, NODE_FIELDS, editInterface } from '../core/bench-node.js';
+import { setNodeProps, NODE_FIELDS, editInterface, renameNode, benchRenames } from '../core/bench-node.js';
 import { normalizeCircuit } from '../core/circuit.js';
 import { benchSystem } from '../core/system-doc.js';
 import { partDef } from '../core/circuit-parts.js';
@@ -121,4 +121,24 @@ test('an interface\'s edit refused with the System editor\'s words: its fields\'
   assert.deepEqual(editInterface(board(), 'F1', {}), { error: 'fpga: an interface\'s edit is add, change or remove' });
   assert.deepEqual(editInterface(board(), 'D1', { add: { kind: 'gpio' } }), { error: 'D1 (led) is no node of the System: a board, a Terminal or an MQTT broker is' });
   assert.deepEqual(editInterface(board(), 'X9', { add: {} }), { error: 'no part X9 in the circuit' });
+});
+
+test('the nodes renamed between the bench as saved and now (#6683): a board\'s label changed, back, undone; not a LED\'s', () => {
+  const a = bench();
+  const r = renameNode(a, 'A1', 'mcu');
+  assert.deepEqual(r.rename, { from: 'pico', to: 'mcu' });
+  assert.deepEqual(benchRenames(a, r.model), [{ from: 'pico', to: 'mcu' }]);
+  // (renamed twice: from the saved one to the last)
+  const r2 = renameNode(r.model, 'A1', 'avr');
+  assert.deepEqual(benchRenames(a, r2.model), [{ from: 'pico', to: 'avr' }]);
+  // (renamed back, or the model as saved: none)
+  assert.deepEqual(benchRenames(a, renameNode(r2.model, 'A1', 'pico').model), []);
+  assert.deepEqual(benchRenames(a, a), []);
+  // (a part with no label: its id is its node's; a LED's label no node's)
+  const b = normalizeCircuit({ parts: [{ id: 'F1', type: 'fpga-basys2' }, { id: 'D1', type: 'led' }], wires: [] });
+  assert.deepEqual(benchRenames(b, { ...b, parts: b.parts.map((p) => ({ ...p, label: p.id === 'D1' ? 'led0' : 'fpga' })) }), [{ from: 'F1', to: 'fpga' }]);
+  // (a part added or removed: no rename)
+  assert.deepEqual(benchRenames(a, { ...a, parts: a.parts.filter((p) => p.id !== 'A1') }), []);
+  assert.deepEqual(benchRenames({ parts: [] }, a), []);
+  assert.deepEqual(benchRenames(null, a), []);
 });

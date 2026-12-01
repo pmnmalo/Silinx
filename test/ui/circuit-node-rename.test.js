@@ -1,0 +1,99 @@
+// UI (#6683, part of #6590): a board's node renamed in its Properties on a bench-only project's bench, as the System
+// editor's id field did: uart-avr's Uno renamed uno → avr (core/bench-node.js renameNode: its firmware's path, its cable's
+// end), its folder moved when the bench is saved (web/js/circuit-node-rename.js), the console's lines; a name that is no
+// identifier and one used already refused with the System's words in the console; Undo and Redo; Portuguese.
+import { before, after } from 'node:test';
+import assert from 'node:assert/strict';
+import { setupUi, uiTest, makeProject, readWs } from './harness.js';
+import { BENCH_PATH } from '../../core/system-doc.js';
+
+let env;
+before(async () => { env = await setupUi(); });
+after(async () => { await env?.teardown?.(); });
+const E = () => env;
+const ED = '.doc:not([hidden]) .circuit-editor';
+const BAD_ID = "'1x' is not an id: a letter, then letters, digits and _";
+const USED_ID = "the id 'fpga' is used already";
+
+uiTest('#6683 a board\'s node renamed in its Properties on the bench: its folder, firmware and cable follow when saved; refusals in the console; Undo; Portuguese', E, async (page) => {
+  await makeProject(env, { name: 'BenchRename', template: 'uart-avr' });   // (its bench its System's, #6477)
+  const tree = async () => (await env.server.api('GET', '/api/projects/BenchRename')).fileTree;
+  for (const f of (await tree()).filter((x) => x.endsWith('.sys.json'))) await env.server.api('DELETE', `/api/projects/BenchRename/file?path=${encodeURIComponent(f)}`);
+  await page.setViewport(1440, 900);
+  await page.openProject('BenchRename');
+  await page.eval((f) => import('/js/drawings.js').then((m) => m.openCircuit(f)), BENCH_PATH);
+  await page.waitFor((ed) => document.querySelector(`${ed} .circ-canvas [data-id=M1]`), [ED], { what: 'the bench' });
+  const ed = (fn, ...a) => page.eval(fn, ...a);
+  const uno = () => ed(() => window.Silinx.active.circuitEditor.getModel().parts.find((p) => p.id === 'M1'));
+  const cable = () => ed(() => window.Silinx.active.circuitEditor.getModel().cables.map((c) => [c.a, c.b].join(' ')));
+  const select = async (id, node) => {
+    await ed((i) => window.Silinx.active.circuitEditor.select({ id: i }), id);
+    await page.waitFor((e, n) => [...document.querySelectorAll(`${e} .circ-selection .circ-lib-title`)].some((t) => t.textContent === n), [ED, node], { what: `${node}'s properties` });
+  };
+  const idIn = () => ed((e) => document.querySelector(`${e} .circ-selection .circ-node-in[data-prop=id]`)?.value ?? null, ED);
+  const setId = (v) => ed((e, x) => { const el = document.querySelector(`${e} .circ-selection .circ-node-in[data-prop=id]`); el.value = x; el.dispatchEvent(new Event('change', { bubbles: true })); }, ED, v);
+  const onDisk = async (label) => {
+    for (let t = Date.now(); Date.now() - t < 15000; await new Promise((r) => setTimeout(r, 100))) {
+      const b = JSON.parse(await readWs(env, 'BenchRename', BENCH_PATH)), f = await tree();
+      if (b.parts.find((p) => p.id === 'M1').label === label && f.includes(`${label}/hello.hex`)) return b;
+    }
+    assert.fail(`the bench and the folder saved as ${label}`);
+  };
+
+  // its Properties: the node's id field, the Uno's and the FPGA's; not a LED's (no node)
+  await select('M1', 'Node uno');
+  assert.equal(await idIn(), 'uno');
+  await select('F1', 'Node fpga');
+  assert.equal(await idIn(), 'fpga');
+  await select('M1', 'Node uno');
+
+  // refused: no identifier, an id used already; with the System's words in the console, the part as it was
+  await setId('1x');
+  await page.waitFor((w) => window.__console().includes(w), [BAD_ID], { what: 'its refusal' });
+  await setId('fpga');
+  await page.waitFor((w) => window.__console().includes(w), [USED_ID], { what: 'its refusal' });
+  assert.equal((await uno()).label, 'uno');
+  assert.equal(await idIn(), 'uno');
+
+  // renamed: its label, its firmware's path, its cable's end; its folder moved when saved (on its own, then Save All)
+  await setId('avr');
+  await page.waitFor(() => window.Silinx.active.circuitEditor.getModel().parts.find((p) => p.id === 'M1').label === 'avr', [], { what: 'renamed' });
+  assert.equal((await uno()).firmware, 'avr/hello.hex');
+  assert.deepEqual(await cable(), ['avr.Serial fpga.uart']);
+  await onDisk('avr');
+  // Undo: uno again, its folder back when saved; Redo: avr
+  await ed(() => window.Silinx.active.circuitEditor.undo());
+  assert.equal((await uno()).label, 'uno');
+  assert.equal((await uno()).firmware, 'uno/hello.hex');
+  assert.deepEqual(await cable(), ['uno.Serial fpga.uart']);
+  await onDisk('uno');
+  await ed(() => window.Silinx.active.circuitEditor.redo());
+  assert.equal((await uno()).label, 'avr');
+  assert.equal(await ed(() => window.SilinxApp.saveAll()), true);
+  const saved = await onDisk('avr');
+  assert.equal(saved.parts.find((p) => p.id === 'M1').firmware, 'avr/hello.hex');
+  assert.deepEqual(saved.cables.map((c) => [c.a, c.b].join(' ')), ['avr.Serial fpga.uart']);
+  const files = await tree();
+  for (const f of ['avr/hello.asm', 'avr/hello.hex']) assert.ok(files.includes(f), f);
+  assert.deepEqual(files.filter((f) => f.startsWith('uno/')), []);
+  await page.waitFor(() => !document.querySelector('.doc-tab.dirty, .tab.dirty'), [], { what: 'saved' }).catch(() => null);
+  assert.deepEqual(await ed(() => [...document.querySelectorAll('#console-log .ln')].map((l) => l.textContent).filter((l) => /Folder|follow/.test(l))), [
+    'Folder uno renamed to avr.', 'bench/bench.circ.json: its boards and cables follow uno → avr',
+    'Folder avr renamed to uno.', 'bench/bench.circ.json: its boards and cables follow avr → uno',
+    'Folder uno renamed to avr.', 'bench/bench.circ.json: its boards and cables follow uno → avr']);
+
+  // in Portuguese: its field, a refusal
+  try {
+    await ed(async () => (await import('/js/i18n.js')).setLanguage('pt'));
+    await select('M1', 'Nó avr');
+    assert.ok(await ed((e) => [...document.querySelectorAll(`${e} .circ-selection label span`)].some((s) => s.textContent === 'Identificador'), ED));
+    await setId('fpga');
+    await page.waitFor(() => window.__console().includes("bench.circ.json: o identificador 'fpga' já está a ser usado"), [], { what: 'its refusal in Portuguese' });
+  } finally {
+    await ed(async () => (await import('/js/i18n.js')).setLanguage('en'));
+  }
+  // (the console's problems: the refusals alone, their exact lines)
+  assert.deepEqual(await ed(() => [...document.querySelectorAll('#console-log .ln')].map((l) => l.textContent).filter((l) => /^(WARNING|ERROR)/.test(l))),
+    [`WARNING: bench.circ.json: ${BAD_ID}`, `WARNING: bench.circ.json: ${USED_ID}`, "WARNING: bench.circ.json: o identificador 'fpga' já está a ser usado"]);   // (its tag kept, i18n-console.js)
+  assert.deepEqual(page.console.filter((c) => c.type === 'error' || c.type === 'warning' || c.type === 'warn').map((c) => c.text), []);
+}, { timeout: 180000 });

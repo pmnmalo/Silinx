@@ -425,6 +425,8 @@ export async function openCircuit(path) {
   const K = await import('./circuit-kicad-import.js'), KB = await import('./circuit-kicad-browse.js'), KC = await import('./circuit-kicad-catalogue.js'), KX = await import('./circuit-kicad-export.js');
   await K.loadCircuitParts();
   if (S.project?.name !== pj) return;   // another project opened meanwhile: not its drawing (#1231)
+  // (a bench-only project's bench: its System itself, #6477)
+  const ownBench = () => { const s = shownSystem(); return modeOf(S.project) === 'system' && s?.file === path && !isSystemFile(s.file); };
   openDoc({
     id, path, title: path.split('/').pop(), icon: 'circuit',
     create(el, d) {
@@ -443,7 +445,7 @@ export async function openCircuit(path) {
         partRefusal: (type, m) => partModeRefusal(modeOf(S.project), type, m),
         // (a System project's bench: drawn as its components at first, #6590)
         componentView: modeOf(S.project) === 'system' && shownSystem()?.file === path,
-        bench: () => ({ path, system: shownSystem()?.system ?? null, texts: designState.viewTexts,
+        bench: () => ({ path, system: shownSystem()?.system ?? null, texts: designState.viewTexts, own: ownBench(),   // (its nodes renamed, #6683)
           nodeRefusal: (kind) => nodeKindRefusal(systemRuleProfile(S.project), kind),   // (its profile's node kinds, #5910, #6477)
           saveSystem: async (sys) => { const s = shownSystem(); if (!s) return;
             // (a bench-only project's System its bench's, #6433: the board placed is its node, the bench saved now, as a
@@ -460,6 +462,12 @@ export async function openCircuit(path) {
       d.circuitEditor = ed;
       // (a System's bench, its storage, #6655: written over the bench it read only, as the System editor's save was, #5915:
       // changed meanwhile by the MCP or another tab, not written and said, still to save; saved again, written); whether written
+      // (changed meanwhile, its If-Match's check alone, said: before its renamed nodes' folders are moved, #6683)
+      async function benchChanged() {
+        const now = await api.readFile(S.project.name, path).catch(() => null), changed = changedMeanwhile(path, now, tag);
+        if (changed) { tag = textTag(now); logError(changed); }
+        return !!changed;
+      }
       async function writeBench(text) {
         const now = await api.readFile(S.project.name, path).catch(() => null), changed = changedMeanwhile(path, now, tag);
         if (changed) { tag = textTag(now); logError(changed); return false; }
@@ -473,7 +481,17 @@ export async function openCircuit(path) {
       return {
         save: async () => {
           const m = ed.getModel(), text = JSON.stringify(m, null, 2);
-          if (shownSystem()?.file === path) { if (!await writeBench(text)) return { refused: true }; } else await api.writeFile(S.project.name, path, text);
+          if (shownSystem()?.file === path) {
+            // (a bench-only project's bench: once known unchanged meanwhile, #6655, its renamed nodes' folders moved first,
+            // #6683; one that cannot be, not written)
+            let written = true;
+            const write = async () => { written = await writeBench(text); };
+            if (ownBench()) {
+              if (await benchChanged()) return { refused: true };
+              await (await import('./circuit-node-rename.js')).saveBench(path, m, write);
+            } else await write();
+            if (!written) return { refused: true };
+          } else await api.writeFile(S.project.name, path, text);
           setDirty(d, false);
           await syncDrawingHdl(path).catch(e => log(hdlWarning(`WARNING: HDL not synchronized: ${e.message}`, path, e.message), 'warn'));
         },

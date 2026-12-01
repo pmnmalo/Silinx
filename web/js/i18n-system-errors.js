@@ -97,4 +97,9 @@ export const SYSTEM_ERRORS_PT_PATTERNS = [
   [/^([A-Za-z]\w*): a link has no field '(.+)' to change \(id; its ends: remove it and add another\)$/, "$1: uma ligação não tem o campo '$2' para mudar (id; os seus extremos: remova-a e acrescente outra)"],
   [/^(\S+): which (.+)\? \(\2\)$/, '$1: qual $2? ($2)'],
   [/^no action '(.+)': (.+)$/, "nenhuma ação '$1': $2"],
+  // (a node or a link renamed, core/system-edit.js idError; its folder moved, web/js/system-folders-ui.js, #6683)
+  [/^'(.*)' is not an id: a letter, then letters, digits and _$/, "'$1' não é um identificador: uma letra, depois letras, algarismos e _"],
+  [/^the id '(.+)' is used already$/, "o identificador '$1' já está a ser usado"],
+  [/^the node (\S+) renamed (\S+): its folder cannot be renamed, '(.+)' already exists$/, "o nó $1 mudado para $2: a sua pasta não pode mudar de nome, '$3' já existe"],
+  [/^the node (\S+) renamed (\S+): its folder (\S+) could not be renamed$/, 'o nó $1 mudado para $2: a sua pasta $3 não pôde mudar de nome'],
 ];
