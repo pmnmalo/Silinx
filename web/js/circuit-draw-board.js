@@ -71,6 +71,9 @@ const LAZY = { 'zybo-z7': () => import('./emulator-zybo-z7.js').then((m) => [m.z
   // (#6638: the UPduino v3, a DIP module on the breadboard)
   upduino: () => import('./emulator-upduino.js').then((m) => [m.upduinoArt, m.upduinoPlaces]) };
 const loading = new Set(), waiting = new Set();
+/** Whether the board part `d`'s drawing is there (not one loaded when first drawn, or loaded): a thumbnail drawn before
+ *  is its outline alone, kept no longer (#6815). */
+export const boardArtLoaded = (d) => { const id = d.art ?? d.board; return !LAZY[id] || !!FPGA[id]; };
 /** Called (`fn()`) each time a board's drawing has loaded, to draw again what showed its outline; returns its removal. */
 export function onBoardArt(fn) { waiting.add(fn); return () => waiting.delete(fn); }
 function loadArt(id) {
