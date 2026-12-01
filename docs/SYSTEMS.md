@@ -1419,8 +1419,13 @@ The Board Emulator gets a **system** mode.
   and runs a hook with its clock still: a stop costs no time, nothing of its timers happens in a hook, the run's edges
   are the same however often it stops. A run is hooked only when debugged (a breakpoint in its program; Emulate's run; the
   MCP's `pause` or `debug`: `systemInputs`' `debug`), so that a plain run keeps its times: a hooked program starts some
-  50 ms later (its hook typed in) and each line costs some 20 µs (its call). CircuitPython's breakpoints are said not
-  stopped at (#6722).
+  50 ms later (its hook typed in) and each line costs some 20 µs (its call).
+- **A Pico's CircuitPython** (#6722): the same hooks on its code.py, but CircuitPython has neither `uctypes` nor
+  `micropython.stack_use()`. The hook's Python is a module of its drive (`_silinx_debug.py`), imported by a first line
+  of its own before the program's (`CP_PRELUDE`: the program's globals given it; its tracebacks' line numbers in code.py
+  taken back by one, `cpTraceback`); it prints its bytearray's `id()`, the object's address, and the node reads the
+  data's pointer there (MicroPython's `mp_obj_array_t`'s fourth word, `cpData`); as each hook begins the node writes the
+  stack's use (the RAM's end less the core's SP) into the buffer, the hook's depth in place of `stack_use()`.
 - **Emulate's Pause** (#6627, #6541's phase 4d, `web/js/system-emu-debug.js`, the panels `web/js/system-debug-view.js`
   shared with Simulate's view): the System Emulator's Pause stops its boards and its first processor with a source to
   debug where it runs (a window of 1 ms at most: it stops before its next instruction or line), says the stop and its

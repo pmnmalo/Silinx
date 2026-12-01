@@ -157,7 +157,7 @@ deterministic. It shows:
   functions, its top level named as its file; its **Variables** panel shows its global variables as Python prints them.
   A Pico's MicroPython the same; a run with a breakpoint in its program (or Emulate's, which Pause may stop) starts its
   program a little later and each of its lines takes some microseconds more of the Pico's time (a stop none). A
-  CircuitPython program is not debugged yet.
+  CircuitPython program (its code.py) the same.
 - **Emulate's Pause**: in the System Emulator, **Pause** also stops the processor where its program is and shows the
   same panels in the side panel (**Debugger**: its registers, its call stack, its memory or its variables) with the
   steps; **Run** goes on in real time. Its call stack holds what was called since Pause.

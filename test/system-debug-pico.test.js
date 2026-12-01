@@ -3,7 +3,7 @@
 // the same); its program stopped at a breakpoint on its line, before it runs; Step Into a function, Step Over, Step Out,
 // Run to Cursor, Continue, Pause; at each stop its call stack (its functions, its top level its file's name) and its
 // globals as Python prints them; a stop and the hooks cost the Pico no time (a run with more stops the same edges of its
-// LED); a run with no breakpoint is not hooked (its times as before); CircuitPython's breakpoints said not stopped at; the
+// LED); a run with no breakpoint is not hooked (its times as before); the
 // MCP's simulate (its steps; its pause on a program with no breakpoint).
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
@@ -15,7 +15,7 @@ import { prepareSystem } from '../core/system-run.js';
 import { stackText } from '../core/system-debug.js';
 import { engineOf } from '../core/system-contract.js';
 import { systemWaves, recordNodes } from '../core/system-waves.js';
-import { loadRp2040, rp2040Contract } from '../core/system-sim-rp2040.js';
+import { loadRp2040 } from '../core/system-sim-rp2040.js';
 import { scratchEnv } from './server-helpers.js';
 
 process.env.SILINX_RP2040_CACHE ??= path.join(os.tmpdir(), 'silinx-rp2040');
@@ -42,7 +42,7 @@ test('#6649 the hooks: on the line itself (simple statements, if, elif, while, f
   // (its setup: its breakpoints, its buffer; a stop's record and its flag's address read back)
   assert.match(pyDebugSetup([7]), /^_db = set\(\(7,\)\)$/m);
   assert.match(pyDebugSetup([]), /^_db = set\(\(\)\)$/m);
-  assert.match(pyDebugSetup([7, 9]), /^_df = bytearray\(1031\)$/m);
+  assert.match(pyDebugSetup([7, 9]), /^_df = bytearray\(1034\)$/m);
   assert.deepEqual(stopRecord('@536909280\r'), { addr: 536909280 });
   assert.deepEqual(stopRecord('bump:7\x1etick:11\x1e<module>:14\x1dcount=2\x1ename=\'a=b\''), { stack: [{ name: 'bump', line: 7 }, { name: 'tick', line: 11 }, { name: '<module>', line: 14 }], vars: [{ name: 'count', value: '2' }, { name: 'name', value: '\'a=b\'' }] });
   assert.deepEqual(stopRecord('<module>:3\x1d'), { stack: [{ name: '<module>', line: 3 }], vars: [] });
@@ -152,13 +152,6 @@ test('#6649 a hooked program\'s traceback says its own line; its output its cons
   assert.deepEqual(r.sim.messages('error'), ['pico: its program: Traceback (most recent call last): |   File "<stdin>", line 3, in <module> | IndexError: list index out of range']);
   const said = String.fromCharCode(...engineOf(r.sim.nodes.get('pico')).received.map(b => b.byte));
   assert.ok(said.startsWith('x 1\r\n') && !/[\x1d\x1e\x1f]/.test(said), JSON.stringify(said));
-});
-
-test('#6649 CircuitPython\'s breakpoints said not stopped at', { timeout: 120000 }, async () => {
-  await loadRp2040(['circuitpython']);
-  const node = rp2040Contract({ runtime: 'circuitpython', program: { name: 'pico/code.py', data: 'x = 1\n', breaks: [1] } });
-  assert.deepEqual(node.messages(), [{ kind: 'warning', time: 0, text: 'its breakpoints not stopped at: CircuitPython\'s program is not debugged yet (#6722)' }]);
-  assert.equal(node.engine.dbg, null);
 });
 
 let tmp;

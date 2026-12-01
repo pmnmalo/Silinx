@@ -1,7 +1,7 @@
 // Silinx - Copyright 2026 Pedro Maló - AGPL-3.0-only
-// A Pico's MicroPython debugged (#6649, #6541's phase 4): MicroPython's rp2 firmware is built without sys.settrace, so
-// nothing reports its program's lines; the program is run with a hook at each line instead (pyHooks), on the line
-// itself so that its lines' numbers and its tracebacks stay as they are: `_d(5, "bump");count += n`, `if _d(7, "tick")
+// A Pico's MicroPython debugged (#6649, #6541's phase 4; its CircuitPython, #6722): MicroPython's rp2 firmware is built
+// without sys.settrace (CircuitPython's too), so nothing reports its program's lines; the program is run with a hook at
+// each line instead (pyHooks), on the line itself so that its lines' numbers and its tracebacks stay as they are: `_d(5, "bump");count += n`, `if _d(7, "tick")
 // or x:`, `while _d(13, "main") or n < 3:`, `for i in _d(9, "f") or range(3):`, `with _d(4, "f") or open(p) as f:`
 // (None or x is x, so the program is the same). A line that cannot take one (def, class, else, try, except, finally, a
 // decorator, a statement's continuation), or that settrace does not report either (global, nonlocal, `while True:`),
@@ -18,9 +18,9 @@
 /** The flag's values: running, Pause asked, stopped. */
 export const FLAG = { run: 0, pause: 1, halted: 2 };
 /** Its buffer's bytes from its address: the flag, the step's mode (STEP_MODES' index) and line (two bytes), whether the
- *  program is in its hook (its time then given back: the node's clock taken back to the hook's start), a stop's record's
- *  length (two bytes) and its text. */
-export const AT = { flag: 0, mode: 1, line: 2, hook: 4, length: 5, record: 7 };
+ *  program is in its hook (its node's clock still then), a stop's record's length (two bytes), its depth (three bytes:
+ *  CircuitPython's, its node's stack's use when the hook began, #6722) and its record's text. */
+export const AT = { flag: 0, mode: 1, line: 2, hook: 4, length: 5, depth: 7, record: 10 };
 const STEP_MODES = ['continue', 'into', 'over', 'out', 'cursor'];
 /** A record's first byte on the console (its flag's address). */
 export const RECORD = 0x1f;
@@ -84,10 +84,15 @@ function scan(l, { depth, quote }) {
 /** The hooked line a breakpoint or Run to Cursor on `line` stops at: it, else the next one with a hook; null if none. */
 export function hookedLine(lines, line) { return lines.find(n => n >= Number(line)) ?? null; }
 
-/** The hook's Python, run before the program (its breakpoints `breaks`, hooked lines): it prints its flag's address. */
-export function pyDebugSetup(breaks = []) {
+/** The hook's Python, run before the program (its breakpoints `breaks`, hooked lines): it prints its flag's address.
+ *  `circuitpython` (#6722): CircuitPython's, which has neither uctypes nor micropython.stack_use(): a module of its drive
+ *  (CP_MODULE, imported by its program's first line, CP_PRELUDE: the program's globals given it), its depth the one its
+ *  node writes into its buffer as its hook begins (its core's stack pointer's), its address its bytearray's object's (its
+ *  node reads its data's pointer there: cpData). */
+export function pyDebugSetup(breaks = [], { circuitpython = false } = {}) {
+  const depth = circuitpython ? `_df[${AT.depth}] | (_df[${AT.depth + 1}] << 8) | (_df[${AT.depth + 2}] << 16)` : 'micropython.stack_use()';
   return [
-    'import micropython, uctypes',
+    ...(circuitpython ? ['_g = [{}]'] : ['import micropython, uctypes']),
     `_df = bytearray(${AT.record + RECORD_MAX})`,
     `_db = set((${breaks.map(Number).join(', ')}${breaks.length === 1 ? ',' : ''}))`,
     '_dm = [0, 0, 0]',
@@ -95,7 +100,7 @@ export function pyDebugSetup(breaks = []) {
     'def _dstop(n, su):',
     '    st = [f + ":" + str(k) for _, f, k in reversed(_ds)]',
     '    g = []',
-    '    for k, v in globals().items():',
+    `    for k, v in ${circuitpython ? '_g[0]' : 'globals()'}.items():`,
     '        if not k.startswith("_") and type(v) in (int, float, bool, str, bytes, bytearray, list, tuple, dict):',
     '            r = repr(v)',
     '            g.append(k + "=" + (r if len(r) <= 80 else r[:77] + "..."))',
@@ -111,7 +116,7 @@ export function pyDebugSetup(breaks = []) {
     '    _dm[2] = _df[2] | (_df[3] << 8)',
     'def _d(n, fn):',
     `    _df[${AT.hook}] = 1`,
-    '    su = micropython.stack_use()',
+    `    su = ${depth}`,
     '    s = _ds',
     '    while s and s[-1][0] >= su:',
     '        s.pop()',
@@ -121,16 +126,31 @@ export function pyDebugSetup(breaks = []) {
     '        _dm[0] = 0',
     '        _dstop(n, su)',
     `    _df[${AT.hook}] = 0`,
-    'print("\\x1f@" + str(uctypes.addressof(_df)))',
+    circuitpython ? 'print("\\x1f#" + str(id(_df)))' : 'print("\\x1f@" + str(uctypes.addressof(_df)))',
     '',
   ].join('\n');
 }
 
-/** A record of the hook's: its printed one (its text after \x1f), { addr } (its flag's address); a stop's (its flag's
+/** CircuitPython's hook's module on its drive (#6722), and its program's first line, before the program's own (its
+ *  lines' numbers one more: its tracebacks' given back, cpTraceback). */
+export const CP_MODULE = '_silinx_debug.py';
+export const CP_PRELUDE = 'import _silinx_debug as _sd;_d = _sd._d;_sd._g[0] = globals()';
+
+/** The address of a bytearray's data from its object's (`id`: CircuitPython's id(), #6722): its items' pointer, the
+ *  object's fourth word (MicroPython's mp_obj_array_t: its type, its typecode, its length, its items). */
+export function cpData(read, id) { const [a, b, c, d] = read(id + 12, 4); return (a | (b << 8) | (c << 16) | (d << 24)) >>> 0; }
+
+/** A CircuitPython traceback's lines (core/circuitpython-drive.js tracebackOf's) with code.py's line numbers its source's
+ *  (its prelude's line taken out, #6722). */
+export const cpTraceback = lines => lines.map(l => l.replace(/^(\s*File "code\.py", line )(\d+)/, (m, a, n) => a + (Number(n) - 1)));
+
+/** A record of the hook's: its printed one (its text after \x1f), { addr } (its flag's address; CircuitPython's { id },
+ *  its object's, #6722); a stop's (its flag's
  *  buffer's), { stack: [{ name, line }] (the innermost first), vars: [{ name, value }] }. */
 export function stopRecord(text) {
   text = String(text).replace(/\r$/, '');
   if (text.startsWith('@')) return { addr: Number(text.slice(1)) };
+  if (text.startsWith('#')) return { id: Number(text.slice(1)) };
   const [st, g = ''] = text.split('\x1d');
   const stack = st ? st.split('\x1e').map(f => { const i = f.lastIndexOf(':'); return { name: f.slice(0, i), line: Number(f.slice(i + 1)) }; }) : [];
   const vars = g ? g.split('\x1e').map(v => { const i = v.indexOf('='); return { name: v.slice(0, i), value: v.slice(i + 1) }; }) : [];
@@ -145,13 +165,16 @@ export function stopRecord(text) {
  * processor's.
  */
 export class PyLineDebug {
-  constructor({ path, text, breaks = [], read, write }) {
+  constructor({ path, text, breaks = [], read, write, circuitpython = false }) {
     this.path = String(path);
     const h = pyHooks(text);
     this.code = h.code;
     this.lines = h.lines;
     this.breaks = [...new Set(breaks.map(b => hookedLine(h.lines, b)).filter(n => n != null))];
-    this.setup = pyDebugSetup(this.breaks);
+    this.setup = pyDebugSetup(this.breaks, { circuitpython });
+    // (CircuitPython's, #6722: its depth written by its node as its hook begins; its program's first line its prelude)
+    this.sp = circuitpython;
+    if (circuitpython) this.code = `${CP_PRELUDE}\n${this.code}`;
     this.read = read;
     this.write = write;
     this.addr = null;       // (its flag's address, once its setup said it)
@@ -165,10 +188,13 @@ export class PyLineDebug {
   /** The record its console said (its text after \x1f): its flag's address. */
   record(text) {
     const r = stopRecord(text);
-    if (r.addr == null) return;
-    this.addr = r.addr;
+    if (r.addr == null && r.id == null) return;
+    this.addr = r.addr ?? cpData(this.read, r.id);
     if (this.asked) { this.asked = null; this.pause(); }
   }
+
+  /** Its hook begun, its node's stack's use then `use` (bytes): written as its depth, CircuitPython's (#6722). */
+  begun(use) { if (this.sp) this.write(this.addr + AT.depth, [use & 0xff, (use >> 8) & 0xff, (use >> 16) & 0xff]); }
 
   /** Whether its program stopped (its flag), at the node's time `t` (ps): its stop then taken. */
   check(t) {
