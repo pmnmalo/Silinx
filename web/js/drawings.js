@@ -473,7 +473,7 @@ export async function openCircuit(path) {
       return {
         save: async () => {
           const m = ed.getModel(), text = JSON.stringify(m, null, 2);
-          if (shownSystem()?.file === path) { if (!await writeBench(text)) return; } else await api.writeFile(S.project.name, path, text);
+          if (shownSystem()?.file === path) { if (!await writeBench(text)) return { refused: true }; } else await api.writeFile(S.project.name, path, text);
           setDirty(d, false);
           await syncDrawingHdl(path).catch(e => log(hdlWarning(`WARNING: HDL not synchronized: ${e.message}`, path, e.message), 'warn'));
         },
