@@ -49,7 +49,9 @@ uiTest('#1512 the Board Emulator prints the board in its current state, the Watc
   assert.equal((body.match(/<div class="emu-led/g) || []).length, live.leds);
   assert.match(body, /class="emu-pcb"/);
   assert.match(body, /<h4>Watch<\/h4>/);
-  assert.match(body, /<td>top\.sw<\/td>/);
+  // (the Watch's signal by its name from the top, its whole path its tip; its row's CH1 / CH2 not printed, #6812)
+  assert.match(body, /<td class="emu-watch-name" title="top\.sw"[^>]*>sw<\/td>/);
+  assert.doesNotMatch(body, /emu-watch-ch/);
   // not its commands, hints or messages
   assert.doesNotMatch(body, /class="emu-bar"|<select|class="emu-hint|class="emu-log"|>Messages<|class="stat"/);
   assert.doesNotMatch(await page.consoleText(), /WARNING|ERROR/);
