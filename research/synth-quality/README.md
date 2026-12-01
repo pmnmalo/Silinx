@@ -1670,3 +1670,42 @@ ripple chain's size, not reachable without a deeper netlist. Finding the scans i
 functions, not of structure: each grant's cone is a chain of about 85 private AND stages (339 nodes, 768 of them shared
 by about 42 grants each), with the positions grouped differently for each grant. Such a matcher would fire on this one
 benchmark; not made.
+
+## The routed connections against the estimate's (#6793)
+
+`net-delay.mjs` routes every HDL example on the Basys2-250 and the Nexys2-1200 at Optimization Fast and Speed through the
+application's flow. It sets each connection's routed delay and criticality (Silinx's static timing) against what the
+netlist says of it: its driver, its fan-out, its load's pin, and whether nextpnr put both cells in one slice. Then it
+compares the estimate (`criticalDelay`) with each flow's routed period, and its ranking of Speed's netlist against
+Fast's.
+
+The question came from the T80 (#6765). The estimate ranked a netlist of 1170 slices (19.80 ns estimated, 21.85 routed)
+ahead of one of 1069 (20.66, 19.96 routed). On the lean one's routed path, three LUT-to-LUT connections stayed inside one
+slice (0.05 to 0.15 ns), where the estimate prices every connection at 0.47 ns or more.
+
+The critical connections (criticality 0.9 or more, 44 flows), routed mean (count):
+
+| out of | into | 1 load | 2 | 3-4 | 5-8 | 9-16 | 17-32 | 33-64 |
+|---|---|---|---|---|---|---|---|---|
+| a LUT, MUXF, LUT RAM | a LUT's input | 0.40 (285) | 0.36 (110) | 0.44 (156) | 0.52 (115) | 0.73 (128) | 0.80 (80) | 1.03 (44) |
+| a LUT, MUXF, LUT RAM | CE / SR | 0.82 (94) | 0.84 (3) | 0.73 (53) | 0.66 (54) | 0.78 (47) | 0.78 (272) | 1.15 (77) |
+| the carry chain | a LUT's input | 0.61 (67) | 0.43 (93) | 0.52 (16) | | | | |
+| a flip-flop | a LUT's input | 0.76 (35) | 0.71 (112) | 0.64 (402) | 0.73 (164) | 0.74 (90) | 0.90 (45) | |
+
+- **Same-slice pairs are a minority.** 18 % of the critical LUT-to-LUT connections of one load stay inside one slice (0.17 ns
+  on average). nextpnr mostly puts the load in a neighbouring slice (0.40 ns). Modelling the pairs would not change much.
+- **The pin counts more than the fan-out.** Into a LUT's input a connection costs 0.36 to 0.44 ns up to 4 loads, then
+  about 0.15 more per doubling. Into a flip-flop's CE or SR it costs about 0.8 ns at any fan-out. Out of a flip-flop,
+  0.64 to 0.76 up to 16 loads. `NET` (0.47 + 0.08 log2(loads) out of logic, 0.85 out of a flip-flop) averages over these.
+- **A model by pin does not rank netlists better.** Pricing by the load's pin and fan-out was tried, with the table's
+  figures: logic into a LUT 0.40 up to 4 loads plus 0.15 per doubling, into CE / SR 0.80, into BX / BY 0.47, out of a
+  flip-flop 0.70. Its error against the routed period has an sd of 7.2 % (`NET`: 7.7 %), with a mean of -5.3 %. The
+  critical path is the unluckiest path, so a fit on the means runs short. It still ranks the T80's big netlist ahead
+  (0.953 against 0.958; routed 1.095). Speed's netlist against Fast's is ranked right in 7 of 12 pairs either way, with
+  the ratio's error sd at 3.0 % against 3.7 %.
+- **The wrong rankings are ties.** Most are netlists the estimate rates equal (a ratio of 1.000) that route 4 to 8 %
+  apart. That is placement and routing variance, which a price per connection cannot see. Within a design, the
+  estimate's resolution is about 3 to 4 %, the size of DEPTH_RULE's gain (3 %) and over its slack (1 %). A choice
+  closer than that is a coin toss once routed, as the T80's was (#6765).
+
+`NET` is left as #6682 fitted it.
