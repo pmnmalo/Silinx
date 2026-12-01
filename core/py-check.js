@@ -11,14 +11,21 @@ const isNode = typeof process !== 'undefined' && !!process.versions?.node && typ
 const PAGE = '/vendor/micropython-wasm';   // (server/asset-routes.js)
 let loading = null;
 
+/** Where MicroPython's module and its WebAssembly are, from the module at `base` (this one's URL): in Node their
+ *  file: URLs (Emscripten's loader reads a file: URL as such; a URL's pathname, /D:/a/…, is no file on Windows, #6773),
+ *  in a page the local server's addresses. */
+export function micropythonFiles(base = import.meta.url, node = isNode) {
+  if (!node) return { mjs: `${PAGE}/micropython.mjs`, wasm: `${PAGE}/micropython.wasm` };
+  const dir = new URL('../node_modules/@micropython/micropython-webassembly-pyscript/', base);
+  return { mjs: new URL('micropython.mjs', dir).href, wasm: new URL('micropython.wasm', dir).href };
+}
+
 // MicroPython loaded once, its output kept quiet: its runPython and globals, or null (not here: the standalone page)
 function micropython() {
   loading ??= (async () => {
-    const dir = isNode ? new URL('../node_modules/@micropython/micropython-webassembly-pyscript/', import.meta.url) : null;
-    const mjs = isNode ? new URL('micropython.mjs', dir).href : `${PAGE}/micropython.mjs`;
-    const wasm = isNode ? new URL('micropython.wasm', dir).pathname : `${PAGE}/micropython.wasm`;
+    const { mjs, wasm } = micropythonFiles();
     const { loadMicroPython } = await import(/* @vite-ignore */ mjs);
-    return loadMicroPython({ url: decodeURIComponent(wasm), stdout: () => {}, stderr: () => {} });
+    return loadMicroPython({ url: wasm, stdout: () => {}, stderr: () => {} });
   })().catch(() => null);
   return loading;
 }

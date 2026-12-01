@@ -5,7 +5,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
-import { checkPython, pythonHint } from '../core/py-check.js';
+import { fileURLToPath } from 'node:url';
+import { checkPython, pythonHint, micropythonFiles } from '../core/py-check.js';
 
 const ROOT = path.resolve(import.meta.dirname, '..');
 const check = async (t) => (await checkPython(t, 'pico/main.py')).map((d) => `${d.severity}:${d.line}:${d.col}: ${d.message}`);
@@ -38,4 +39,17 @@ test('pythonHint: none but for invalid syntax; none when the line is not a slip 
   assert.equal(pythonHint('invalid syntax', ['x = 1 +'], 1), '');
   assert.equal(pythonHint('invalid syntax', ['for i in range(3)'], 1), 'a \':\' missing at the end of the line?');
   assert.equal(pythonHint('invalid syntax', [], 1), '');
+});
+
+test('#6773 MicroPython\'s files: file: URLs in Node, a Windows checkout\'s too (its pathname, /D:/…, no file there); the server\'s in a page', () => {
+  const PKG = 'node_modules/@micropython/micropython-webassembly-pyscript';
+  const win = micropythonFiles('file:///D:/a/Silinx/Silinx/core/py-check.js', true);
+  assert.deepEqual(win, { mjs: `file:///D:/a/Silinx/Silinx/${PKG}/micropython.mjs`, wasm: `file:///D:/a/Silinx/Silinx/${PKG}/micropython.wasm` });
+  assert.equal(fileURLToPath(win.wasm, { windows: true }), `D:\\a\\Silinx\\Silinx\\${PKG.replaceAll('/', '\\')}\\micropython.wasm`);
+  // (a folder with a space: its URL as it is, read as the file)
+  assert.equal(micropythonFiles('file:///C:/My%20Files/Silinx/core/py-check.js', true).wasm, `file:///C:/My%20Files/Silinx/${PKG}/micropython.wasm`);
+  // (this checkout's: there)
+  const here = micropythonFiles();
+  assert.ok(fs.existsSync(new URL(here.wasm)) && fs.existsSync(new URL(here.mjs)), here.wasm);
+  assert.deepEqual(micropythonFiles(undefined, false), { mjs: '/vendor/micropython-wasm/micropython.mjs', wasm: '/vendor/micropython-wasm/micropython.wasm' });
 });

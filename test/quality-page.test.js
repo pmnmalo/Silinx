@@ -373,4 +373,8 @@ test('commandError: a failed command\'s program, exit status and stderr\'s last 
   // an error of another kind: its message's first line
   assert.equal(commandError(new Error('no routed design\nat …')), 'no routed design');
   assert.equal(commandError('plain'), 'plain');
+  // (#6774: a Windows program, its folder and its .exe off; its stderr's CRLF lines)
+  assert.equal(commandError(Object.assign(new Error('Command failed: C:\\hostedtoolcache\\windows\\node\\22.23.5\\x64\\node.exe -e x user@ise-host.example'), { status: 1, stderr: 'one\r\nrm: cannot remove a\r\n' })),
+    'node exited with 1: one / rm: cannot remove a');
+  assert.equal(commandError(Object.assign(new Error('Command failed: D:\\tools\\ssh.EXE -x'), { status: 255, stderr: '' })), 'ssh exited with 255, nothing on stderr');
 });

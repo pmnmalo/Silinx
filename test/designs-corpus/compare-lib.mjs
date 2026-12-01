@@ -18,7 +18,7 @@ export function lastError(job) {
 export function commandError(e) {
   const m = /^Command failed: (\S+)/.exec(String(e?.message ?? ''));
   if (!m) return String(e?.message ?? e).split('\n')[0];
-  const what = `${m[1].split('/').pop()} ${e.signal ? `killed (${e.signal})` : `exited with ${e.status ?? '?'}`}`;
+  const what = `${m[1].split(/[\\/]/).pop().replace(/\.exe$/i, '')} ${e.signal ? `killed (${e.signal})` : `exited with ${e.status ?? '?'}`}`;
   const err = String(e.stderr ?? '').split('\n').map(l => l.trim()).filter(Boolean).slice(-3).join(' / ');
   return (err ? `${what}: ${err}` : `${what}, nothing on stderr`).slice(0, 400);
 }

@@ -154,7 +154,7 @@ test('#6652 the MCP\'s try_routine with a PIC24\'s C function: a trusted project
 
 const REAL = WIN ? { available: false, reason: WIN } : await (await import('../server/xc16-compile.js')).detectXc16({ mode: 'silinx', ...compilersConfig() });
 
-test('#6652 the real XC16: the same C\'s functions tried, no warning; their results, globals, pins and cycles (XC16 2.10\'s -O1 code)', { skip: !WIN && skipWithout(REAL, 'XC16'), timeout: 600000 }, async () => {
+test('#6652 the real XC16: the same C\'s functions tried, no warning; their results, globals, pins and cycles (XC16 2.10\'s -O1 code)', { skip: WIN || skipWithout(REAL, 'XC16'), timeout: 600000 }, async () => {
   assertThere(REAL, 'XC16');
   const { tryPic24 } = await import('../server/xc16-try.js');
   await writeConfig({ mode: 'silinx', ...compilersConfig() });

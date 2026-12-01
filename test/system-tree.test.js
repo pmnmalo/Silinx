@@ -61,7 +61,7 @@ test('#6537 treeRows: each row, its depth and its parent, in drawing order', () 
 function exampleTree(name) {
   const dir = new URL(`../examples/${name}/`, import.meta.url);
   const pj = JSON.parse(fs.readFileSync(new URL('silinx.json', dir), 'utf8'));
-  const files = fs.readdirSync(dir, { recursive: true }).map(String).filter(f => fs.statSync(new URL(f, dir)).isFile());
+  const files = fs.readdirSync(dir, { recursive: true }).map(f => String(f).replaceAll('\\', '/')).filter(f => fs.statSync(new URL(f, dir)).isFile());
   const texts = Object.fromEntries(files.filter(f => /\.(sys|circ)\.json$/.test(f)).map(f => [f, fs.readFileSync(new URL(f, dir), 'utf8')]));
   const { nodes } = projectNodes(pj, { files, texts });
   return { nodes, tree: systemTree({ name: projectSystem(pj, { files, texts }).model?.name, nodes, assemblies: projectAssemblies(nodes, texts), board: processorBoardOf(pj) }), pj };
