@@ -181,5 +181,6 @@
   ],
   "initial": "s1",
   "description": "The lock-out timer: started (start) by a failure, it counts the seconds gone (cnt, at each second's tick) up\nto the penalty (secs seconds, the C function's: it is read at each tick, so its few clock cycles of latency do not\nmatter), shows the seconds left (left) and says done in the last one.",
-  "generatedFile": "src/timer.vhd"
+  "generatedFile": "src/timer.vhd",
+  "vhdlStandard": "2008"
 }

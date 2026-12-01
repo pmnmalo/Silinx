@@ -92,7 +92,7 @@ begin
     end if;
   end process;
 
-  process (pl_none, pl_one, pl_two, pl_alarmed)
+  process (all)
     variable o_fails : std_logic_vector(1 downto 0);
     variable o_alarm : std_logic;
   begin
@@ -106,4 +106,4 @@ begin
     alarm <= o_alarm;
   end process;
 end architecture petri;
--- silinx-sync drawing:f6b03842b7cda9e7 hdl:3ea7cc3d6abea559 (generated from the drawing: edit it, not this file)
+-- silinx-sync drawing:6c33cc0a7d4007ad hdl:a06e07ee05016951 (generated from the drawing: edit it, not this file)

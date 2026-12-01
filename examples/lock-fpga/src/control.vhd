@@ -87,4 +87,4 @@ begin
   opened <= is_open;
   siren <= is_alarm;
 end architecture Structural;
--- silinx-sync drawing:d7e4dccf90935602 hdl:80621ee9a24e48e0 (generated from the drawing: edit it, not this file)
+-- silinx-sync drawing:bc7ee9e1430a75d4 hdl:80621ee9a24e48e0 (generated from the drawing: edit it, not this file)

@@ -7,6 +7,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { scratchEnv } from './server-helpers.js';
+import { drawingBefore6820 } from './drawing-before-6820.mjs';
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 let tmp;
@@ -60,8 +61,9 @@ test('syncDrawing: a change written into the HDL file; a drawing with errors lea
 test('drawingsInLanguage / setSourceLanguage: the drawings in Verilog, their HDL files with them; one of its own kept', async () => {
   await P.createProject({ name: 'tl', template: 'traffic-fpga' });
   assert.equal(await D.drawingLanguage(P, 'tl', 'src/traffic.fsm.json'), 'vhdl');
+  // ('vhdl': VHDL-93, as before #6147; the example's VHDL-2008, #6841: the drawing put in it, its HDL the same, no process)
   const own = await D.setSourceLanguage(P, 'tl', 'src/lamps.bool.json', 'vhdl');
-  assert.deepEqual(own, { changed: false, language: 'vhdl', id: 'vhdl-93', messages: [] });
+  assert.deepEqual(own, { changed: true, language: 'vhdl', id: 'vhdl-93', messages: [] });
   assert.deepEqual((await P.readProject('tl')).sourceLanguage, { 'src/lamps.bool.json': 'vhdl-93' });
   await P.updateProject('tl', p => ({ ...p, preferredLanguage: 'verilog' }));
   const r = await D.drawingsInLanguage(P, 'tl', 'verilog');
@@ -134,9 +136,16 @@ test('#5764 adoptDrawing: a drawing whose generatedFile is missing gets its HDL 
 });
 
 test('#6836 checkDrawings: a VHDL-2008 project\'s drawings from before #6820 put in VHDL-2008, process(all); its VHDL-93 one, its Verilog one kept', async () => {
-  await P.createProject({ name: 'tl08', template: 'traffic-fpga' });
   // (a project made VHDL-2008 before #6820: its standard, its drawings' models without it, their HDL with lists)
-  await P.updateProject('tl08', p => ({ ...p, vhdlStandard: '2008' }));
+  const before6820 = async name => {
+    await P.createProject({ name, template: 'traffic-fpga' });
+    for (const [d, h] of [['src/traffic.fsm.json', 'src/traffic.vhd'], ['src/lamps.bool.json', 'src/lamps.vhd']]) {
+      const b = await drawingBefore6820(d, read(name, d));
+      fs.writeFileSync(path.join(P.projectDir(name), d), b.drawing);
+      fs.writeFileSync(path.join(P.projectDir(name), h), b.hdl);
+    }
+  };
+  await before6820('tl08');
   const lists = t => t.split('\n').filter(l => /\bprocess\s*\(/.test(l) && !/^\s*--/.test(l)).map(l => l.replace(/^.*?process\s*/, '').trim());
   assert.ok(!lists(read('tl08', 'src/traffic.vhd')).includes('(all)'));
   const r = await D.checkDrawings(P, 'tl08');
@@ -148,15 +157,15 @@ test('#6836 checkDrawings: a VHDL-2008 project\'s drawings from before #6820 put
   assert.equal(JSON.parse(read('tl08', 'src/lamps.bool.json')).vhdlStandard, '2008');
   assert.deepEqual(await D.checkDrawings(P, 'tl08'), { results: [], written: [], messages: [] });
   // one of its own in VHDL-93 kept; the project in VHDL-93 with a drawing of its own in VHDL-2008: that one
-  await P.createProject({ name: 'tl93', template: 'traffic-fpga' });
-  await P.updateProject('tl93', p => ({ ...p, sourceLanguage: { 'src/traffic.fsm.json': 'vhdl-2008' } }));
+  await before6820('tl93');
+  await P.updateProject('tl93', p => { delete p.vhdlStandard; return { ...p, sourceLanguage: { 'src/traffic.fsm.json': 'vhdl-2008' } }; });
   assert.deepEqual((await D.checkDrawings(P, 'tl93')).messages, ['src/traffic.fsm.json is in VHDL-2008, its own: its HDL made in it (process(all))', 'src/traffic.vhd updated from src/traffic.fsm.json']);
   await P.updateProject('tl08', p => ({ ...p, sourceLanguage: { 'src/traffic.fsm.json': 'vhdl-93' } }));
   const t = read('tl08', 'src/traffic.fsm.json');
   fs.writeFileSync(path.join(P.projectDir('tl08'), 'src/traffic.fsm.json'), JSON.stringify({ ...JSON.parse(t), vhdlStandard: undefined }, null, 2));
   assert.ok(!(await D.checkDrawings(P, 'tl08')).messages.some(m => /is in VHDL-2008/.test(m)));
   // a Verilog project with a legacy 'vhdl' drawing of its own: VHDL-93 (the project's standard), kept
-  await P.createProject({ name: 'tlv', template: 'traffic-fpga' });
-  await P.updateProject('tlv', p => ({ ...p, preferredLanguage: 'verilog', sourceLanguage: { 'src/traffic.fsm.json': 'vhdl' } }));
+  await before6820('tlv');
+  await P.updateProject('tlv', p => { delete p.vhdlStandard; return { ...p, preferredLanguage: 'verilog', sourceLanguage: { 'src/traffic.fsm.json': 'vhdl' } }; });
   assert.deepEqual((await D.checkDrawings(P, 'tlv')).results, []);
 });

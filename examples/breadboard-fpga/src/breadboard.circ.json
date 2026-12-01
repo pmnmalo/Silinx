@@ -1135,5 +1135,6 @@
       "color": "black"
     }
   ],
-  "generatedFile": "src/breadboard.vhd"
+  "generatedFile": "src/breadboard.vhd",
+  "vhdlStandard": "2008"
 }

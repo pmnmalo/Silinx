@@ -23,5 +23,6 @@
       ]
     }
   ],
-  "wires": []
+  "wires": [],
+  "vhdlStandard": "2008"
 }

@@ -49,5 +49,6 @@
       "a": "uno.Wire",
       "b": "fpga.bus"
     }
-  ]
+  ],
+  "vhdlStandard": "2008"
 }

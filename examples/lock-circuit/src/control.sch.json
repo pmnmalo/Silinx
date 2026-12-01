@@ -1282,5 +1282,6 @@
   "decls": "signal pos : STD_LOGIC_VECTOR (1 downto 0);\nsignal ok, fail, hold, done, is_open, is_alarm : STD_LOGIC;",
   "arch": "Structural"
  },
- "generatedFile": "src/control.vhd"
+ "generatedFile": "src/control.vhd",
+ "vhdlStandard": "2008"
 }

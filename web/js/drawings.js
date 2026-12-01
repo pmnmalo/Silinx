@@ -5,7 +5,7 @@ import { api } from './api.js';
 import { h, confirmDlg, popupMenu } from './ui.js';
 import { elaborate } from '/core/compile.js';
 import { viewHdl, drawnHdlPath, drawnHdlClash, modelLanguage } from '/core/view-hdl.js';
-import { drawingChoice } from '/core/preferred-language.js';
+import { drawingChoice, withProjectStandard } from '/core/preferred-language.js';
 import { inCpuNode } from '/core/drawing-code.js';
 import { deviceViews } from '/core/source-types.js';
 import { fileDevices, shownSystem } from './design-system.js';
@@ -191,7 +191,7 @@ export async function convertToAsm(mod) {
   const dir = info.file.includes('/') ? info.file.replace(/\/[^/]*$/, '') : 'src';
   const target = `${dir}/${mod}.asm.json`;
   if (filesState.fileTree.includes(target) && !await confirmDlg('Convert to State Machine', `${target} already exists. Overwrite it?`)) return;
-  const model = { ...r.model, generatedFile: info.file };
+  const model = withProjectStandard(S.project, { ...r.model, generatedFile: info.file });
   await api.writeFile(S.project.name, target, JSON.stringify(model, null, 2));
   uiLog(`'${mod}' converted to the ASM chart ${target}; it stays in sync with ${info.file}.`, 'ok');
   for (const w of r.warnings || []) uiLog(`WARNING: ${target}: ${w}`, 'warn');
@@ -291,7 +291,7 @@ export async function convertToFsm(mod) {
   catch (e) { commandError('Convert to State Diagram', `'${mod}' cannot be shown as a state diagram: ${e.message}`); return; }
   const target = `${fsmDir(info.file)}/${mod}.fsm.json`;
   if (filesState.fileTree.includes(target) && !await confirmDlg('Convert to State Diagram', `${target} already exists. Overwrite it?`)) return;
-  const model = { ...r.model, generatedFile: info.file };
+  const model = withProjectStandard(S.project, { ...r.model, generatedFile: info.file });
   await api.writeFile(S.project.name, target, JSON.stringify(model, null, 2));
   uiLog(`'${mod}' converted to the state diagram ${target}; it stays in sync with ${info.file}.`, 'ok');
   for (const w of r.warnings || []) uiLog(`WARNING: ${target}: ${w}`, 'warn');
@@ -307,7 +307,7 @@ async function fsmToAsmChart(fsmPath) {
   if (errs.length) { commandError('Convert to ASM chart', errs.map(x => x.message)); return; }
   const dir = fsmDir(fsmPath);
   const name = freeName(dir, `${m.name}_asm`, '.asm.json');
-  const asm = { ...fsmToAsm(m), name };
+  const asm = withProjectStandard(S.project, { ...fsmToAsm(m), name });
   delete asm.generatedFile; delete asm.base;
   const target = `${dir}/${name}.asm.json`;
   await api.writeFile(S.project.name, target, JSON.stringify(asm, null, 2));
@@ -329,7 +329,7 @@ async function asmToFsmDiagram(asmPath) {
   m.name = name;
   delete m.generatedFile; delete m.base;
   const target = `${dir}/${name}.fsm.json`;
-  await api.writeFile(S.project.name, target, JSON.stringify(m, null, 2));
+  await api.writeFile(S.project.name, target, JSON.stringify(withProjectStandard(S.project, m), null, 2));
   uiLog(`ASM chart '${asmPath}' -> state diagram ${target} (module '${name}'; not linked to the chart).`, 'ok');
   await reloadProject(false);
   openFsm(target);
@@ -346,7 +346,7 @@ async function fsmTruthTables(fsmPath) {
   for (const t of r.tables) {
     const name = freeName(dir, t.doc.name, '.bool.json');
     const target = `${dir}/${name}.bool.json`;
-    await api.writeFile(S.project.name, target, JSON.stringify({ ...t.doc, name }, null, 2));
+    await api.writeFile(S.project.name, target, JSON.stringify(withProjectStandard(S.project, { ...t.doc, name }), null, 2));
     made.push(target);
   }
   uiLog(`State diagram '${fsmPath}' -> Boolean algebra ${made.join(', ')} (next-state and output logic of the ${m.encoding} encoding; unused codes are don't cares).`, 'ok');
@@ -817,7 +817,7 @@ export async function convertToSchematic(mod) {
     const r = await convertModuleToSchematic({ sources, module: info.name, layout: elk ? g => elk.layout(g) : undefined, exists: p => (filesState.diskTree || filesState.fileTree || []).includes(p) });
     const target = r.schPath;
     if (filesState.fileTree.includes(target) && !await confirmDlg('Convert to Schematic', `${target} already exists. Overwrite it?`)) return;
-    const doc = { ...r.doc };
+    const doc = withProjectStandard(S.project, { ...r.doc });
     delete doc.importDiagnostics;
     await serialDrawings(async () => {
       for (const [p, text] of Object.entries(r.writes)) {

@@ -32,7 +32,7 @@ async function passes(name, messages) {
 test('write_file of a drawing: its HDL file made again; with errors, stale, and Check Syntax and Simulate stop on it', async () => {
   await ok('new_project_from_example', { name: 't', example: 'traffic-fpga' });
   // the same text: nothing to make again
-  assert.equal((await ok('write_file', { project: 't', path: 'src/traffic.fsm.json', text: read('t', 'src/traffic.fsm.json') })).text, 'Wrote src/traffic.fsm.json (3173 characters).');
+  assert.equal((await ok('write_file', { project: 't', path: 'src/traffic.fsm.json', text: read('t', 'src/traffic.fsm.json') })).text, 'Wrote src/traffic.fsm.json (3199 characters).');
   const tt = JSON.parse(read('t', 'src/lamps.bool.json'));
   tt.table.car_g = `10${tt.table.car_g.slice(2)}`;
   const w = await ok('write_file', { project: 't', path: 'src/lamps.bool.json', text: JSON.stringify(tt, null, 2) });
@@ -146,6 +146,8 @@ test('#6801 set_source_properties: the four choices, the HDL generated in each c
   const { exportXise } = await import('../core/xise.js');
   const { fileStandard } = await import('../core/preferred-language.js');
   await ok('new_project_from_example', { name: 'f4', example: 'gates-fpga' });
+  // (a VHDL-93 project: the example's VHDL-2008, #6841, set back)
+  await ok('set_design_properties', { project: 'f4', preferred_language: 'vhdl-93' });
   const vhdl93 = read('f4', 'src/gates.vhd'), D = 'src/gates.sch.json';
   const stdOf = async (file) => fileStandard(await P.readProject('f4'), file, D);
   for (const [language, file, text, own, std] of [
@@ -190,6 +192,7 @@ test('#6801 set_source_properties: the four choices, the HDL generated in each c
 // project's VHDL-2008 and a drawing's own alike; back to VHDL-93, the sensitivity lists again; checked and simulated
 test('#6801 a VHDL-2008 drawing generates process(all): the project\'s standard or its own; VHDL-93 its sensitivity lists', async () => {
   await ok('new_project_from_example', { name: 'pa', example: 'traffic-fpga' });
+  await ok('set_design_properties', { project: 'pa', preferred_language: 'vhdl-93' });   // (the example's VHDL-2008, #6841)
   const procs = (f) => read('pa', f).split('\n').filter(l => /: process \(/.test(l)).map(l => l.trim());
   const LISTS = ['state_register : process (clk)', 'next_state_logic : process (state_reg, req, done, night)', 'output_logic : process (state_reg)'];
   const ALL = ['state_register : process (clk)', 'next_state_logic : process (all)', 'output_logic : process (all)'];

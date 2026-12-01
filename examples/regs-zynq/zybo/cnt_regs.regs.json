@@ -33,5 +33,6 @@
       "strobe": true
     }
   ],
-  "lang": "vhdl"
+  "lang": "vhdl",
+  "vhdlStandard": "2008"
 }

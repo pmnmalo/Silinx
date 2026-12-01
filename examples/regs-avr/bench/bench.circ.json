@@ -53,5 +53,6 @@
       "a": "uno.SPI",
       "b": "fpga.bus"
     }
-  ]
+  ],
+  "vhdlStandard": "2008"
 }

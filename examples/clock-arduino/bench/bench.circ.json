@@ -1236,5 +1236,6 @@
       ],
       "color": "orange"
     }
-  ]
+  ],
+  "vhdlStandard": "2008"
 }

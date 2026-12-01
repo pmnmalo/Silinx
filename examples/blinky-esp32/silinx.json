@@ -18,5 +18,6 @@
     "optMode": "Speed",
     "optLevel": 1,
     "startupClk": "JtagClk"
-  }
+  },
+  "vhdlStandard": "2008"
 }

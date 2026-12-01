@@ -24,5 +24,6 @@
       "stimulus": "uart.stim.json",
       "ms": 600
     }
-  }
+  },
+  "vhdlStandard": "2008"
 }

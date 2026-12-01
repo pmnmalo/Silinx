@@ -178,3 +178,17 @@ endmodule
   assert.ok(await page.eval(() => document.querySelector('.doc:not([hidden]) .sch-editor').textContent.includes('\\t[0]')), 'the pin \\t[0] drawn');
   assert.equal((await readWs(env, 'Conv_esc', 'src/esc.v')).match(/^ {2}wire \\t\[0\] ;$/gm)?.length, 1);
 });
+
+uiTest('#6841 Convert to Schematic in a VHDL-2008 project (the stopwatch example): the schematic in VHDL-2008, its badge, nothing made again', E, async (page) => {
+  await makeProject(env, { name: 'Conv_08', template: 'stopwatch-fpga' });
+  await page.openProject('Conv_08');
+  await convert(page, 'stopwatch');
+  await page.waitFor(() => window.Silinx.hdlToSch?.['src/stopwatch.vhd'] === 'src/stopwatch.sch.json', [], { what: 'converted, linked', timeout: 20000 });
+  await page.waitFor(() => [...document.querySelectorAll('#hier .row')].some((r) => r.querySelector('.lbl').textContent === 'stopwatch' && r.querySelector('.badge.base')?.textContent === 'Schematic'), [], { what: 'the [Schematic] badge' });
+  assert.equal(await badgesOf(page, 'stopwatch'), '[Schematic*] [VHDL-2008]');
+  assert.equal(JSON.parse(await readWs(env, 'Conv_08', 'src/stopwatch.sch.json')).vhdlStandard, '2008');
+  // (the project opened again: its drawings checked, nothing to put in VHDL-2008)
+  await page.openProject('Conv_08');
+  await page.waitFor(() => window.Silinx.hdlToSch?.['src/stopwatch.vhd'], [], { what: 'linked again' });
+  assert.doesNotMatch(await page.consoleText(), /is in VHDL-2008|WARNING|ERROR/);
+});

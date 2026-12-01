@@ -51,5 +51,6 @@
       "a": "esp.UART2",
       "b": "fpga.uart"
     }
-  ]
+  ],
+  "vhdlStandard": "2008"
 }

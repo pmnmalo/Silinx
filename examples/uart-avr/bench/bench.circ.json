@@ -51,5 +51,6 @@
       "a": "uno.Serial",
       "b": "fpga.uart"
     }
-  ]
+  ],
+  "vhdlStandard": "2008"
 }

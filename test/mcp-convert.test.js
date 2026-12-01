@@ -35,6 +35,8 @@ test('convert_module to a schematic: stopwatch\'s and blinky\'s top, the schemat
   const r = await ok('convert_module', { project: 's', module: 'stopwatch', to: 'schematic' });
   assert.equal(r.text, '\'stopwatch\' converted to the schematic src/stopwatch.sch.json (11 symbols drawn, 7 HDL blocks keeping the HDL that is not drawn): it is now the module\'s base, src/stopwatch.vhd generated from it.');
   assert.equal(JSON.parse(read('s', 'src/stopwatch.sch.json')).generatedFile, 'src/stopwatch.vhd');
+  // (the project's VHDL-2008, #6841: the drawing in it, nothing for the check to make again)
+  assert.equal(JSON.parse(read('s', 'src/stopwatch.sch.json')).vhdlStandard, '2008');
   assert.match((await ok('check_syntax', { project: 's', simulation: true })).text, /^Process "Check Syntax" of <tb_stopwatch> completed successfully \(\d+ signals?, \d+ process(?:es)?\)\.$/);
   await passes('s', 2000000, ['Simulation finished OK']);
   await fails('convert_module', { project: 's', module: 'stopwatch', to: 'asm' }, '\'stopwatch\' is made from src/stopwatch.sch.json already: its file src/stopwatch.vhd is generated from that drawing');

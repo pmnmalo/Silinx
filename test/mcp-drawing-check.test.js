@@ -9,6 +9,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { scratchEnv } from './server-helpers.js';
 import { FLOW_TOOLS } from '../server/mcp-drawing-check.js';
+import { drawingBefore6820 } from './drawing-before-6820.mjs';
 
 let tmp;
 before(async () => { tmp = await scratchEnv('silinx-mcp-drawing-check-'); });
@@ -78,7 +79,12 @@ test('a drawing replaced with one with errors: check_syntax fails on its errors,
 
 test('#6836 a project VHDL-2008 before #6820: check_syntax puts its drawings in VHDL-2008 first, process(all), says so, and passes', async () => {
   await P.createProject({ name: 'old08', template: 'traffic-fpga' });
-  await P.updateProject('old08', p => ({ ...p, vhdlStandard: '2008' }));
+  // (its drawings as before #6820: their models without the standard, their HDL with lists)
+  for (const [d, h] of [['src/traffic.fsm.json', 'src/traffic.vhd'], ['src/lamps.bool.json', 'src/lamps.vhd']]) {
+    const b = await drawingBefore6820(d, read('old08', d));
+    put('old08', d, b.drawing);
+    put('old08', h, b.hdl);
+  }
   const r = await call('check_syntax', { project: 'old08', top: 'traffic' });
   const lines = r.text.split('\n');
   assert.deepEqual(lines.slice(0, 2), ['src/traffic.fsm.json is in VHDL-2008, its project\'s: its HDL made in it (process(all))', 'src/traffic.vhd updated from src/traffic.fsm.json'], r.text);

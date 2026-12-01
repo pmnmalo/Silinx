@@ -121,3 +121,19 @@ test('#6801 a project with VHDL-2008 anywhere: its own standard, a file\'s or a 
     [{ sourceLanguage: { 'x.sch.json': 'vhdl-2008' } }, true], [{ vhdlStandard: '2008', sourceLanguage: { 'x.sch.json': 'vhdl-93' } }, true],
     [{ sourceLanguage: { 'x.sch.json': 'vhdl' } }, false], [{ vhdlStandard: '2008', preferredLanguage: 'verilog' }, true]]) assert.equal(usesVhdl2008(pj), yes, JSON.stringify(pj));
 });
+
+test('#6841 a drawing read from its HDL: VHDL-2008 when a process (all) is in it, else the previous drawing\'s; a converted drawing in the project\'s standard', async () => {
+  const { sourceStandard, withProjectStandard } = await import('../core/preferred-language.js');
+  assert.deepEqual(sourceStandard('vhdl', 'p : process (all) begin'), { vhdlStandard: '2008' });
+  assert.deepEqual(sourceStandard('vhdl', 'p : PROCESS( ALL ) begin'), { vhdlStandard: '2008' });
+  assert.deepEqual(sourceStandard('vhdl', 'p : process (a, b) begin'), {});
+  assert.deepEqual(sourceStandard('vhdl', 'p : process (a, b)', { vhdlStandard: '2008' }), { vhdlStandard: '2008' });
+  assert.deepEqual(sourceStandard('vhdl', 'p : process (a, b)', { lang: 'verilog', vhdlStandard: '2008' }), {});
+  assert.deepEqual(sourceStandard('verilog', 'process (all)'), {});
+  const m = { name: 'x', lang: 'vhdl' };
+  assert.deepEqual(withProjectStandard({ preferredLanguage: 'vhdl', vhdlStandard: '2008' }, m), { ...m, vhdlStandard: '2008' });
+  assert.equal(withProjectStandard({ preferredLanguage: 'vhdl' }, m), m);
+  assert.equal(withProjectStandard({ preferredLanguage: 'verilog', vhdlStandard: '2008' }, m), m);
+  const v = { name: 'x', lang: 'verilog' };
+  assert.equal(withProjectStandard({ preferredLanguage: 'vhdl', vhdlStandard: '2008' }, v), v);
+});

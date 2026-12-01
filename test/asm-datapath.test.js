@@ -256,7 +256,7 @@ test('validation: structure of every-cycle blocks', () => {
 // ---------------------------------------------------------------------------------------
 
 test('VHDL: generics, registers, synchronisers, every-cycle blocks before the state logic', () => {
-  const code = generate(speedCtrl(), 'vhdl').code;
+  const code = generate({ ...speedCtrl(), vhdlStandard: undefined }, 'vhdl').code;   // (VHDL-93's lists: the example's VHDL-2008, #6841)
   assert.match(code, /entity speed_ctrl is\n {4}generic \(\n {8}DEBOUNCE : integer := 3\n {4}\);\n {4}port \(/);
   assert.match(code, /-- Generics {4}: DEBOUNCE = 3/);
   assert.match(code, /-- Every cycle \(in parallel with the states; the state's assignments take priority\):\n-- {3}debounce_faster : \(faster != deb_f\) && tick && \(cnt_f == DEBOUNCE - 1\) {2}\[cnt_f = 0, deb_f = faster\]/);

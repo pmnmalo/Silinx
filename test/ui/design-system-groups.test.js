@@ -51,7 +51,7 @@ uiTest('#5488 the Design pane grouped by node: each node\'s folder\'s rows under
   // (the Arduino's drawing: its badge first, then its node's language, C, its generated C (#5486), no schematic of it; the FPGA node's module: its HDL's)
   const badges = (label) => page.eval((l) => [...[...document.querySelectorAll('#hier .row')].find((r) => r.querySelector('.lbl')?.textContent.trim() === l).querySelectorAll('.badge')].map((b) => [b.textContent, b.title]), label);
   assert.deepEqual(await badges('lock'), [['FSM', 'Open'], ['C', 'Generated from the state diagram']]);
-  assert.deepEqual((await badges('extra')).map(([t]) => t), ['VHDL-93']);
+  assert.deepEqual((await badges('extra')).map(([t]) => t), ['VHDL-2008']);
   await page.eval(async () => { (await import('/js/i18n.js')).setLanguage('pt'); });
   await page.waitFor(() => [...document.querySelectorAll('#hier .badge')].some((b) => b.title === 'Gerado a partir do diagrama de estados'), [], { what: 'the badge in Portuguese' });
   await page.eval(async () => { (await import('/js/i18n.js')).setLanguage('en'); });

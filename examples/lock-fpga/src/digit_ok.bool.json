@@ -19,5 +19,6 @@
   "notes": "The lock's code, 2 0 2 6: ok is 1 when the digit d (d3 the MSB) is the code's digit at the position pos (0: the first digit typed). A digit of 10 to 15 is never right.",
   "form": "sop",
   "lang": "vhdl",
-  "generatedFile": "src/digit_ok.vhd"
+  "generatedFile": "src/digit_ok.vhd",
+  "vhdlStandard": "2008"
 }

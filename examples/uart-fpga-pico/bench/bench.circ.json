@@ -52,5 +52,6 @@
       "a": "pico.UART0",
       "b": "fpga.uart"
     }
-  ]
+  ],
+  "vhdlStandard": "2008"
 }

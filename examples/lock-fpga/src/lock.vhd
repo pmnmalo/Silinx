@@ -101,7 +101,7 @@ begin
     end process state_register;
 
     -- ------------------------------------------------------------------ next-state logic
-    next_state_logic : process (state_reg, enter, clear, ok, done, alarm)
+    next_state_logic : process (all)
     begin
         state_next <= state_reg;   -- no transition taken: stay in the present state
         case state_reg is
@@ -155,7 +155,7 @@ begin
     end process next_state_logic;
 
     -- ------------------------------------------------------------------ output logic
-    output_logic : process (state_reg)
+    output_logic : process (all)
     begin
         -- default output values (every output is assigned on every path: no latches)
         pos <= "00";
@@ -192,4 +192,4 @@ begin
     end process output_logic;
 
 end architecture rtl;
--- silinx-sync drawing:61061aee490b912d hdl:b7ebc5560692fd64 (generated from the drawing: edit it, not this file)
+-- silinx-sync drawing:cac6c127247d0f9f hdl:0f341e500d643ba8 (generated from the drawing: edit it, not this file)

@@ -51,4 +51,4 @@ begin
       left => left
     );
 end architecture schematic;
--- silinx-sync drawing:cd2d99d9c4c235b8 hdl:e921902d82ae51e5 (generated from the drawing: edit it, not this file)
+-- silinx-sync drawing:9543b125d4ab3132 hdl:e921902d82ae51e5 (generated from the drawing: edit it, not this file)
