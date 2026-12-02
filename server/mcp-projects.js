@@ -86,7 +86,8 @@ async function systemOf(name, pj) {
   // (its device's row named as the Design pane names it, #6895: its evaluation board, its device after it; else its device)
   const dev = pj.device ? `${pj.device.part}${pj.device.speed}-${pj.device.package}` : null;
   let boardTitle = null;
-  try { boardTitle = pj.board ? (await import('./devices.js')).resolveBoard(pj.board)?.board?.name ?? pj.board : null; } catch { boardTitle = pj.board; }
+  // (its board's short name, as the Design pane's: Basys2, #6903)
+  try { const b = pj.board ? (await import('./devices.js')).resolveBoard(pj.board)?.board : null; boardTitle = pj.board ? (b ? (await import('../core/devices.js')).boardShortName(b) : pj.board) : null; } catch { boardTitle = pj.board; }
   const label = boardTitle ? `${boardTitle}${dev ? ` (${dev})` : ''}` : dev;
   const bench = !isSystemProject(pj) && files.includes(BENCH_PATH) ? { kind: 'bench', node: 'bench', circuit: BENCH_PATH,
     children: isDesignOnly(pj) ? [] : nodes.map(n => ({ kind: 'node', node: n.id, ...(label ? { label } : {}), children: [] })) } : null;

@@ -51,7 +51,7 @@ uiTest('#5878 #5939 an FPGA project: the device\'s menu in Design, Implement, Em
   } finally { await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en')); }
   // the tasks' trees: the same device's menu, each task's own items first (its bar's before #5939: the project's its I/O Pin
   // Planning too), the project's with its Check Design; Emulate's device its [I/O Pins]
-  // (the tasks' trees name it as the Design pane's row and its meta: Digilent Basys2 (xc3s250e-4-cp132), #6895)
+  // (the tasks' trees name it as the Design pane's row and its meta: Basys2 (xc3s250e-4-cp132), #6895)
   const tdev = await page.eval(() => { const r = document.querySelector('#hier .row[data-key="device"]'); return `${r.querySelector('.lbl').textContent} ${r.querySelector('.meta')?.textContent ?? ''}`.trim(); });
   const OWN = { impl: ['Program FPGA'], emu: ['Emulate'], sim: ['New Test Bench…', 'Import Test Bench…'] };
   for (const [t, host] of [['impl', '#procs'], ['emu', '#task-emu-panel'], ['sim', '#task-sim-panel']]) {

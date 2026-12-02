@@ -361,7 +361,7 @@ uiTest('#799 Tasks ▸ Edit: one design tree (the design, no constraints: #1250)
   const rows = await hierRows(page);
   const at = (label) => rows.findIndex((r) => r === label || r.startsWith(`${label} `));
   // the design first (its top, its modules with their drawings' badges), then the groups
-  assert.ok(at('TasksTree') === 0 && at('Digilent Basys2') === 1 && at('top') === 2, rows.join(' | '));
+  assert.ok(at('TasksTree') === 0 && at('Basys2') === 1 && at('top') === 2, rows.join(' | '));
   assert.ok(rows.includes('u_speed - speed_ctrl ASM VHDL-2008'), 'a drawing\'s badge first, its HDL last');
   assert.ok(at('Test Benches') === -1 && at('tb_top') === -1, rows.join(' | '));   // (Simulate's, #1161)
   assert.ok(at('Constraints') === -1 && !rows.some((r) => /\.ucf\b/.test(r)), rows.join(' | '));   // (#1250)
@@ -1626,7 +1626,7 @@ uiTest('#1398 #5939 Tasks ▸ Implement: I/O Pin Planning and Program FPGA in th
   await tasksInterface(page);
   await page.openProject('TasksImplBar');
   await page.click('#task-switch .task-btn[data-task="impl"]');
-  const dev = 'Digilent Basys2 (xc3s250e-4-cp132)';
+  const dev = 'Basys2 (xc3s250e-4-cp132)';
   await page.waitFor((d) => [...document.querySelectorAll('#procs .row .lbl')].some((l) => l.textContent === d), [dev], { what: 'the device' });
   assert.equal(await page.eval(() => document.getElementById('task-impl-bar')), null);
   assert.deepEqual((await rowItems(page, '#procs', 'TasksImplBar')).slice(0, 2), ['I/O Pin Planning', 'Program FPGA']);

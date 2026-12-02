@@ -9,6 +9,7 @@ import { setupUi, uiTest, makeProject, readWs, waitDownload, ROOT } from './harn
 import { FILE, exportZip, openImport } from './zip-helpers.js';
 import zlib from 'node:zlib';
 import { createZip, readZip } from '../../core/zip.js';
+import { boardShortName } from '../../core/devices.js';
 
 let env;
 before(async () => { env = await setupUi(); });
@@ -56,7 +57,8 @@ uiTest('New Project wizard: one project per evaluation board (board fixes the de
     assert.deepEqual({ part: r.project.device.part, package: r.project.device.package }, { part: b.device.part, package: b.device.package });
     assert.equal(r.project.preferredLanguage, b.id === 'nexys2' ? 'verilog' : 'vhdl');
     // the hierarchy follows the new project a moment after it opens, its device row too: the board's name, its device beside it (#6895)
-    await page.waitFor((name, part) => [...document.querySelectorAll('#hier .row[data-key="device"]')].some((e) => e.querySelector('.lbl')?.textContent === name && e.querySelector('.meta')?.textContent.includes(part)), [b.name, b.device.part], { what: `the Design pane shows ${b.name} (${b.device.part})` });
+    // (its short name, its maker left out: Basys2, #6903)
+    await page.waitFor((name, part) => [...document.querySelectorAll('#hier .row[data-key="device"]')].some((e) => e.querySelector('.lbl')?.textContent === name && e.querySelector('.meta')?.textContent.includes(part)), [boardShortName(b), b.device.part], { what: `the Design pane shows ${boardShortName(b)} (${b.device.part})` });
     await page.waitFor((n) => document.querySelector('#hier .row .lbl')?.textContent === n, [name], { what: `hierarchy shows ${name}` });
   }
   const list = await env.server.api('GET', '/api/projects');

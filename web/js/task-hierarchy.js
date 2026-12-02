@@ -13,13 +13,14 @@ import { designState } from './state-design.js';
 import { instanceOrder } from '../../core/hier-order.js';   // (relative: tasks.js loads in Node too, #4843)
 import { isDesignOnly } from '../../core/project-kind.js';
 import { BOARDS } from '../../core/boards.js';
+import { boardShortName } from '../../core/devices.js';
 
 /** A device as the Design pane names it: xc3s250e-4-cp132. */
 const deviceName = d => `${d.part}${d.speed}-${d.package}`;
 // a project's device row's name, as the Design pane's: its evaluation board's then its device's when it has one
-// (Digilent Basys2 (xc3s250e-4-cp132)), else its device's (#6895)
+// (Basys2 (xc3s250e-4-cp132): its short name, #6903), else its device's (#6895)
 const boardOrDevice = (pj) => {
-  const board = pj.board && BOARDS.find(b => b.id === pj.board)?.name;
+  const b0 = pj.board && BOARDS.find(b => b.id === pj.board), board = b0 && boardShortName(b0);   // (its maker left out, #6903)
   return board ? `${board} (${deviceName(pj.device)})` : deviceName(pj.device);
 };
 const row = (id, label, ico, children) => ({ id, label, ico, children, raw: true });

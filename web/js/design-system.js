@@ -11,6 +11,7 @@ import { filesState } from './state-files.js';
 import { isSystemProject } from '/core/project-kind.js';
 import { systemsOn } from '/core/build-channel.js';
 import { mcuBoard, BENCH_PATH, isSystemFile } from '/core/system-doc.js';
+import { boardShortName } from '/core/devices.js';
 import { projectSystem } from '/core/project-system.js';
 import { nodeOfPath, nodeFilesOf, LANG_NAMES, relInNode } from '/core/system-layout.js';
 import { devicePlace, deviceKind, sourceTypesOf, importsOf } from '/core/source-types.js';
@@ -128,7 +129,8 @@ export function topRow(treeItem, select, { dev, menu, project = null }) {
       onSelect: () => select(design ? { type: 'device' } : { type: 'circ', file: b }), onOpen: () => openCircuit(b), onContext: design ? menu : e => circuitMenu(e, b) }));
   if (bench && design) return { item: bench, outer: bench, project: !!project, owned: [b], fill: null };
   // (an FPGA project's device: its evaluation board when it has one, its device then its meta, #6895; else the device)
-  const board = !design && n?.board ? boardName(n) : null;
+  // (its board's short name, its maker left out: Basys2, #6903)
+  const board = !design && n?.board ? boardShortName(S.devices?.boards?.find(b => b.id === n.board) ?? { name: boardName(n) }) : null;
   const item = treeItem({ label: design ? 'Design' : board ?? dev, ...(board ? { meta: `(${dev})` } : {}), ico: 'chip', open: true, key: 'device', tags: sourceTags(n), onSelect: () => select({ type: 'device' }), onContext: menu });
   if (bench) bench.ul.append(item.li);
   return { item, outer: bench || null, project: !!(bench && project), owned: b ? [b] : [], fill: null };

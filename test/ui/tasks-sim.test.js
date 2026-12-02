@@ -454,7 +454,7 @@ uiTest('#1385 #5939 Tasks ▸ Simulate: the Simulation hierarchy\'s right-click 
   // menus' first), the bench's menu, the empty space's
   await page.waitFor(() => document.querySelector('#task-sim-panel .task-sim-bench .row')?.getClientRects().length > 0, [], { what: 'the panel' });
   assert.deepEqual(await bars('#task-sim-panel'), []);
-  for (const r of ['TasksSimCmds', 'Digilent Basys2 (xc3s250e-4-cp132)']) assert.deepEqual((await rowItems(page, '#task-sim-panel', r)).slice(0, 2), ['New Test Bench…', 'Import Test Bench…'], r);
+  for (const r of ['TasksSimCmds', 'Basys2 (xc3s250e-4-cp132)']) assert.deepEqual((await rowItems(page, '#task-sim-panel', r)).slice(0, 2), ['New Test Bench…', 'Import Test Bench…'], r);
   await page.rightClick('#task-sim-panel .task-sim-bench .row');
   assert.deepEqual((await appMenu()).map((x) => x.replace(' (off)', '')), BENCH);
   assert.equal(await page.eval(() => Math.round(document.querySelector('body > .menu-popup .mi').getBoundingClientRect().height)), 30);

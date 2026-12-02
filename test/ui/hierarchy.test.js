@@ -66,7 +66,7 @@ const EXAMPLES = {
   'gates-fpga': {
     rows: [
       'circuit H_gates-fpga [Circuit*] (bench.circ.json)',
-      '  chip Digilent Basys2 (xc3s250e-4-cp132)',
+      '  chip Basys2 (xc3s250e-4-cp132)',
       '    moduleTop gates [Schematic*] [VHDL-2008] (gates.sch.json)',
     ],
     tips: ['H_gates-fpga: Circuit (Open)', 'gates: Schematic (Base: its HDL is generated from it) VHDL-2008 (Generated from the schematic)'],
@@ -74,7 +74,7 @@ const EXAMPLES = {
   'traffic-fpga': {
     rows: [
       'circuit H_traffic-fpga [Circuit*] (bench.circ.json)',
-      '  chip Digilent Basys2 (xc3s250e-4-cp132)',
+      '  chip Basys2 (xc3s250e-4-cp132)',
       '    moduleTop top [VHDL-2008*] (top.vhd)',
       '      verilog u_display - sevenseg [Verilog*] [VHDL-2008] (sevenseg.v)',
       '      fsm u_fsm - traffic [FSM*] [Schematic] [VHDL-2008] (traffic.fsm.json)',
@@ -93,7 +93,7 @@ const EXAMPLES = {
   'blinky-fpga': {
     rows: [
       'circuit H_blinky-fpga [Circuit*] (bench.circ.json)',
-      '  chip Digilent Basys2 (xc3s250e-4-cp132)',
+      '  chip Basys2 (xc3s250e-4-cp132)',
       '    moduleTop top [VHDL-2008*] (top.vhd)',
       '      vhdl u_count - bcd_counter [VHDL-2008*] (bcd_counter.vhd)',
       '      verilog u_display - sevenseg [Verilog*] [VHDL-2008] (sevenseg.v)',
@@ -479,7 +479,7 @@ uiTest('drawings whose base was their HDL (before #220) that cannot be made agai
   assert.deepEqual(await page.eval(() => window.Silinx.project.excluded), ['src/gates.sch.json']);
   assert.deepEqual(await rows(page), [
     'circuit H_mig_sch [Circuit*] (bench.circ.json)',
-    '  chip Digilent Basys2 (xc3s250e-4-cp132)',
+    '  chip Basys2 (xc3s250e-4-cp132)',
     '    moduleTop gates [VHDL-2008*] (gates.vhd)',
   ]);
   await page.openProject('H_mig_sch');
@@ -506,7 +506,7 @@ end architecture rtl;
   assert.equal(JSON.parse(await readWs(env, 'H_mig_plain', 'src/traffic.fsm.json')).generatedFile, undefined);
   assert.deepEqual(await rows(page), [
     'circuit H_mig_plain [Circuit*] (bench.circ.json)',
-    '  chip Digilent Basys2 (xc3s250e-4-cp132)',
+    '  chip Basys2 (xc3s250e-4-cp132)',
     '    moduleTop top [VHDL-2008*] (top.vhd)',
     '      verilog u_display - sevenseg [Verilog*] [VHDL-2008] (sevenseg.v)',
     '      vhdl u_fsm - traffic [VHDL-2008*] (traffic.vhd)',
