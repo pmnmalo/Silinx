@@ -117,7 +117,7 @@ function mountGowin(ctx) {
     // nextpnr's --freq (the fastest of the CST's clocks, as before: the routed designs unchanged) or its 12 MHz, reported with no constraint
     const sdc = gowinClocks(netlistText(), top, dev.family, cst?.clocks || []);
     const mhz = Math.max(0, ...(cst?.clocks || []).map(c => 1000 / c.period));
-    const args = ['--device', dev.device, '--vopt', `family=${dev.family}`, '--vopt', 'cst=design.cst', '--json', 'netlist.json', '--write', 'routed.json',
+    const args = ['--device', dev.device, '--vopt', `family=${dev.family}`, ...(dev.vopts || []).flatMap(v => ['--vopt', v]), '--vopt', 'cst=design.cst', '--json', 'netlist.json', '--write', 'routed.json',
       '--report', 'report.json', '--seed', String(spec.seed || 1), ...(mhz ? ['--freq', String(+mhz.toFixed(6))] : []),
       ...(sdc.sdc ? ['--sdc', 'design.sdc'] : [])];
     const nextpnr = tool(), files = { 'netlist.json': netlistText(), 'design.cst': CST.write(cst), ...(sdc.sdc && { 'design.sdc': sdc.sdc }) };
@@ -161,7 +161,7 @@ function mountGowin(ctx) {
     if (routed == null) throw new StepError('no routed design: run Place & Route first', [], '');
     const t = now();
     let fs;
-    try { fs = await tool().pack(routed, dev.family); } catch (e) { throw new StepError(`gowin_pack failed: ${e.message}`, [], ''); }
+    try { fs = await tool().pack(routed, dev.family, dev.pack); } catch (e) { throw new StepError(`gowin_pack failed: ${e.message}`, [], ''); }
     const bytes = new TextEncoder().encode(fs);
     report.bit = { path: io.write(`${top}.fs`, bytes), size: bytes.length };
     log(`Bitstream: build/${top}.fs (${bytes.length} bytes, gowin_pack in ${ms(t)})`);
@@ -173,6 +173,7 @@ function mountGowin(ctx) {
 
 export const GOWIN = {
   id: 'gowin', mount: mountGowin, steps: GOWIN_STEPS, constraints: CST,
-  synth: scriptSynthesis({ script: top => `synth_gowin -top ${top}`, utilization: gowinUtilization }),
+  // (the GW5A's cells: synth_gowin's family gw5a, with no distributed RAM, as Apicula's examples synthesize it)
+  synth: scriptSynthesis({ script: (top, { device } = {}) => `synth_gowin${/^gw5a/i.test(device ?? '') ? ' -family gw5a -nolutram' : ''} -top ${top}`, utilization: gowinUtilization }),
   synthName: (id, resource) => resource?.report || NAMES[id] || id,
 };

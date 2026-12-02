@@ -11,7 +11,7 @@ import { gowinPack } from './fpga/gowin/pack.js';
 /** The package's resource parts' names: gen/<name>-resources.<n>.tar. */
 export const gowinResourcePart = i => `gen/nextpnr-himbaechel-gowin-resources.${i}.tar`;
 
-/** io.nextpnr.gowin: { run(args, files, onLine) -> files, pack(routedJson, family) -> the .fs text }; load() resolves the package's
+/** io.nextpnr.gowin: { run(args, files, onLine) -> files, pack(routedJson, family, opts) -> the .fs text (opts: gowinPack's) }; load() resolves the package's
  *  module, readFile(path) the bytes of one of its files (a resource part), or null. */
 export function gowinIo(load, readFile) {
   let pkg = null;
@@ -20,11 +20,11 @@ export function gowinIo(load, readFile) {
   const databases = new Map();   // (each family's .msgpack.xz, read once; its Device decoded for each run: gowin_pack changes it)
   return {
     run,
-    async pack(routed, family) {
+    async pack(routed, family, opts = {}) {
       await mod();   // (the package there first: downloaded on its first use)
       if (!databases.has(family)) databases.set(family, apyculaDatabase(i => readFile(gowinResourcePart(i)), family).catch(e => { databases.delete(family); throw e; }));
       const xz = await databases.get(family);
-      return gowinPack(typeof routed === 'string' ? JSON.parse(routed) : routed, loadChipdb(xz), family);
+      return gowinPack(typeof routed === 'string' ? JSON.parse(routed) : routed, loadChipdb(xz), family, opts);
     },
   };
 }

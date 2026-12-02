@@ -8,6 +8,8 @@ import { ATTRIDS } from './attrids.js';
 import { addAttrVal, setBits, shortvalFuses, tileMap, fuseBitmap } from './chipdb.js';
 import { place, sliceFuses } from './place.js';
 import { pllAuxCols } from './pll-osc.js';
+import { storeBsramInit } from './bsram-dsp.js';
+import { GW5A, isClockPip, setClockFuses, ihclkGates } from './gw5a.js';
 
 const BEL = /^X(\d+)Y(\d+)\/(?:GSR|LUT|DFF|IOB|MUX|ALU|ODDR|OSC[ZFHWOA]?|BUF[GS]|RAM16SDP4|RAM16SDP2|RAM16SDP1|PLL|IOLOGIC|CLKDIV2|CLKDIV|BSRAM|ALU|MULTALU18X18|MULTALU27X18|MULTALU36X18|MULTADDALU18X18|MULTADDALU12X12|MULT36X36|MULT18X18|MULT12X12|MULT9X9|PADD18|PADD9|BANDGAP|DQCE|DCS|USERFLASH|EMCU|DHCEN|MIPI_OBUF|MIPI_IBUF|DLLDLY|PINCFG|PLLA|ADC)(\w*)/;
 const BSRAM_TYPES = new Set(['DP', 'SDP', 'SP', 'ROM']);
@@ -64,7 +66,10 @@ function pipsOf(top, passLuts) {
 }
 
 // do_hclk_banks: a bank's HCLK output enabled where it is routed
-function hclkBanks(db, row, col, dest) {
+function hclkBanks(ctx, row, col, dest) {
+  const { db } = ctx;
+  // (an inter-HCLK wire: its gate set after the routing, do_gw5_ihclk)
+  if (dest.startsWith('HCLK_TO_IHCLK')) ctx.ihclk.add(dest);
   if (dest !== 'HCLK_BANK_OUT0' && dest !== 'HCLK_BANK_OUT1') return [];
   const a = new Set();
   addAttrVal(db, 'HCLK', a, ATTRIDS.hclk.ids[`BRGMUX${dest.at(-1)}_BRGOUT`], ATTRIDS.hclk.vals.ENABLE);
@@ -82,16 +87,19 @@ function route(ctx, pips) {
       if (!srcs?.has(src)) continue;
       set = true;
       const [row, col] = k.split(',').map(Number), bits = srcs.get(src);
-      bits.push(...hclkBanks(db, row, col, dest));   // (gowin_pack.py updates the database's set)
+      bits.push(...hclkBanks(ctx, row, col, dest));   // (gowin_pack.py updates the database's set)
       setBits(tilemap.get(k), bits);
     }
     return set;
   };
+  const gw5 = GW5A.has(ctx.device), usedSpines = new Set();
   for (const { row, col, src, dest } of pips) {
+    // (the GW5A's clock pips: their fuses in several cells)
+    if (gw5 && isClockPip(src, dest)) { setClockFuses(ctx, row, col, src, dest, usedSpines); continue; }
     const t = db.tileAt(row - 1, col - 1), tile = tilemap.get(`${row - 1},${col - 1}`);
     let bits;
     const clock = t.get('clock_pips');
-    if (clock.has(dest)) bits = clock.get(dest).get(src);
+    if (!gw5 && clock.has(dest)) bits = clock.get(dest).get(src);
     else if (dest === 'FCLKA' || dest === 'FCLKB' || hclkFuses(src, dest)) continue;
     else {
       bits = t.get('pips').get(dest)?.get(src);
@@ -121,19 +129,24 @@ function isolateSegments(ctx, top) {
   }
 }
 
-// the tile types of the GSR's fuses and the configuration's: the GW1N's 50, 83 and 51, the GW2A's 1, 83 and 51
+// the tile types of the GSR's fuses and the configuration's: the GW1N's 50, 83 and 51, the GW2A's 1, 83 and 51, the GW5A-25A's
+// 49, 83 and 51
 const GW2A = new Set(['GW2A-18', 'GW2A-18C']);
-const configTypes = device => (GW2A.has(device) ? { gsr: [1, 83], cfg: [1, 51] } : { gsr: [50, 83], cfg: [50, 51] });
+const configTypes = device => (GW2A.has(device) ? { gsr: [1, 83], cfg: [1, 51] } : GW5A.has(device) ? { gsr: [49, 83], cfg: [49, 51] } : { gsr: [50, 83], cfg: [50, 51] });
 
-// gsr and dualmode_pins: the configuration's
-function configFuses(ctx) {
-  const { db, tilemap } = ctx, types = configTypes(ctx.device);
+// gsr and dualmode_pins: the configuration's; the dual-mode pins used as I/O, the flags of gowin_pack's options (opts: jtag,
+// sspi, mspi, ready, done, reconfign, cpu, i2c as GPIO)
+function configFuses(ctx, opts) {
+  const { db, tilemap } = ctx, types = configTypes(ctx.device), gw5 = GW5A.has(ctx.device);
   const gsr = new Set(), cfg = new Set(), set = new Set(), clr = new Set();
   addAttrVal(db, 'GSR', gsr, ATTRIDS.gsr.ids.GSRMODE, ATTRIDS.gsr.vals.ACTIVE_LOW);
-  for (const [k, v] of [['GSR', 'USED'], ['GOE', 'F0'], ['GSR', 'F0'], ['DONE', 'F0'], ['GWD', 'F0']]) addAttrVal(db, 'CFG', cfg, ATTRIDS.cfg.ids[k], ATTRIDS.cfg.vals[v]);
-  for (const k of ['JTAG_AS_GPIO', 'SSPI_AS_GPIO', 'MSPI_AS_GPIO', 'DONE_AS_GPIO', 'RECONFIG_AS_GPIO', 'READY_AS_GPIO', 'CPU_AS_GPIO_25', 'CPU_AS_GPIO_0', 'CPU_AS_GPIO_1', 'I2C_AS_GPIO']) {
+  const [fn, done] = gw5 ? ['F1', 'F3'] : ['F0', 'F0'];
+  for (const [k, v] of [['GSR', 'USED'], ['GOE', fn], ['GSR', fn], ['DONE', done], ['GWD', fn]]) addAttrVal(db, 'CFG', cfg, ATTRIDS.cfg.ids[k], ATTRIDS.cfg.vals[v]);
+  const yes = { JTAG_AS_GPIO: opts.jtag, SSPI_AS_GPIO: opts.sspi, MSPI_AS_GPIO: opts.mspi, DONE_AS_GPIO: opts.done, RECONFIG_AS_GPIO: opts.reconfign,
+    READY_AS_GPIO: opts.ready, CPU_AS_GPIO_25: opts.cpu && ctx.device === 'GW5A-25A', CPU_AS_GPIO_0: false, CPU_AS_GPIO_1: false, I2C_AS_GPIO: opts.i2c };
+  for (const k of Object.keys(yes)) {
     if (!(k in ATTRIDS.cfg.ids)) continue;
-    addAttrVal(db, 'CFG', set, ATTRIDS.cfg.ids[k], ATTRIDS.cfg.vals.UNKNOWN);
+    addAttrVal(db, 'CFG', set, ATTRIDS.cfg.ids[k], ATTRIDS.cfg.vals[yes[k] ? 'YES' : 'UNKNOWN']);
     addAttrVal(db, 'CFG', clr, ATTRIDS.cfg.ids[k], ATTRIDS.cfg.vals.YES);
   }
   const each = f => { for (let r = 0; r < db.rows; r++) for (let c = 0; c < db.cols; c++) f(r, c, db.grid[r][c], tilemap.get(`${r},${c}`)); };
@@ -184,8 +197,50 @@ function checksumFooter(rows, ftr) {
   ftr[1] = Uint8Array.from([0x0A, 0, 0, 0, 0, 0, sum >> 8, sum & 0xFF]);
 }
 
-// write_bitstream: the .fs text
-function fsText(rows, hdr, ftr) {
+// write_gw5_bsram_init_map: the GW5A's block SRAMs' initial values after the grid, a command block for each run of neighbouring
+// blocks (3 cells apart): its columns' offset, its blocks' count, then each block's 256 rows of the map (turned and mirrored), with
+// their CRC; blocks: gowin_pack's gw5a_bsrams, sorted
+function gw5BsramLines(ctx, blocks) {
+  const seqs = new Map();
+  let lastCol = -1, used = 0, last = null;
+  for (const { col } of blocks) {
+    if (col === lastCol) continue;
+    used++;
+    if (col - lastCol !== 3) { last = Math.floor(col / 3); if (!seqs.has(last)) seqs.set(last, 0); }
+    seqs.set(last, seqs.get(last) + 1);
+    lastCol = col;
+  }
+  const map = ctx.bsramInit, w = map.length, rowBytes = i => {
+    const out = new Uint8Array(w / 8);
+    for (let j = 0; j < w; j++) if (map[w - 1 - j][i]) out[j >> 3] |= 0x80 >> (j & 7);
+    return out;
+  };
+  const lines = [];
+  let crcdat = [], first = 0;
+  const cmd = (...parts) => { const ba = parts.flat(); crcdat.push(...ba); return bitsText(ba); };
+  for (const [start, cnt] of seqs) {
+    lines.push(cmd([0x12, 0, 0, 0]));
+    lines.push(cmd([0x70, 0, 0], [start + 1], new Array(start + 1).fill(0)));
+    lines.push(cmd([0x4E, 0x80], [cnt % 256], [cnt >> 8]));
+    for (let i = first; i < first + 256 * cnt && i < used * 256; i++) {
+      const ba = rowBytes(i);
+      crcdat.push(...ba);
+      const crc = crc16(crcdat);
+      crcdat = [0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF];
+      lines.push(`${bitsText(ba)}${B2B[crc & 0xFF]}${B2B[crc >> 8]}${'1'.repeat(48)}`);
+    }
+    first += 256 * cnt;
+    const end = new Array(18).fill(0xFF);
+    crcdat.push(...end);
+    const crc = crc16(crcdat);
+    crcdat = [];
+    lines.push(`${bitsText(end)}${B2B[crc & 0xFF]}${B2B[crc >> 8]}`);
+  }
+  return lines;
+}
+
+// write_bitstream: the .fs text (after the grid's end, the GW5A's block SRAMs' lines)
+function fsText(rows, hdr, ftr, afterGrid = []) {
   const w = rows[0].length, pad = Math.ceil(w / 8) * 8 - w;
   hdr[hdr.length - 1] = Uint8Array.from([...hdr.at(-1).subarray(0, 2), rows.length >> 8, rows.length & 0xFF]);
   const out = [];
@@ -204,23 +259,27 @@ function fsText(rows, hdr, ftr) {
     out.push(`${bitsText(ba)}${B2B[crc & 0xFF]}${B2B[crc >> 8]}${ones}\n`);
   }
   out.push(`${bitsText(ftr[0])}\n`);
+  for (const l of afterGrid) out.push(`${l}\n`);
   for (const ba of ftr.slice(1)) out.push(`${bitsText(ba)}\n`);
   return out.join('');
 }
 
 /** gowin_pack: the .fs text of a routed netlist (nextpnr-himbaechel-gowin's JSON, parsed) on a device's database (chipdb.js);
  *  device: its name in Apicula ('GW1N-9C'), which an rPLL's limits and cells depend on. */
-export function gowinPack(netlist, db, device = 'GW1N-9C') {
+export function gowinPack(netlist, db, device = 'GW1N-9C', opts = {}) {
   const top = netlist.modules?.top;
   if (top?.settings?.['packer.arch'] !== 'himbaechel/gowin') throw new Error('gowin_pack: only netlists made by nextpnr-himbaechel-gowin are supported');
   const nets = name => new Set(top.netnames[name]?.bits || []);
   const gnd = nets('$PACKER_GND'), vcc = nets('$PACKER_VCC');
-  const ctx = { db, device, cells: top.cells, tilemap: tileMap(db), slices: new Map(), banks: new Map(), ioBels: new Map(), bsramInit: null, lastMode: '',
-    isConst: w => gnd.has(w) || vcc.has(w) };
+  // (the GW5A-25A's SSPI pins always as GPIO, as gowin_pack forces them)
+  if (device === 'GW5A-25A') opts = { ...opts, sspi: true };
+  const ctx = { db, device, opts, cells: top.cells, netnames: top.netnames, tilemap: tileMap(db), slices: new Map(), banks: new Map(), ioBels: new Map(), bsramInit: null, lastMode: '', ihclk: new Set(),
+    isConst: w => gnd.has(w) || vcc.has(w), gw5Bsrams: [] };
   const passLuts = [];
   route(ctx, pipsOf(top, passLuts));
+  ihclkGates(ctx);
   isolateSegments(ctx, top);
-  const dualmode = configFuses(ctx);
+  const dualmode = configFuses(ctx, opts);
   place(ctx, [...bels(top, device), ...passLuts]);
   sliceFuses(ctx);
   dualmode();
@@ -228,8 +287,24 @@ export function gowinPack(netlist, db, device = 'GW1N-9C') {
     const own = db.const.get(db.grid[r][c]);
     if (own) setBits(ctx.tilemap.get(`${r},${c}`), own);
   }
-  const main = fuseBitmap(db, ctx.tilemap);
+  let main = fuseBitmap(db, ctx.tilemap);
+  // (the GW5A's frames are the map's columns)
+  if (GW5A.has(device)) main = Array.from({ length: main[0].length }, (_, c) => Uint8Array.from(main, row => row[c]));
   const hdr = db.cmd_hdr.map(b => Uint8Array.from(b)), ftr = db.cmd_ftr.map(b => Uint8Array.from(b));
   checksumFooter(main, ftr);
+  if (GW5A.has(device)) {
+    ftr.splice(1, 0, Uint8Array.from([0x68, 0, 0, 0, 0, 0, 0, 0]));
+    if (!ctx.gw5Bsrams.length) return fsText(main, hdr, ftr);
+    // (the blocks by column then row, each column one offset in the map)
+    const blocks = ctx.gw5Bsrams.sort((p, q) => p.col - q.col || p.row - q.row || (p.typ < q.typ ? -1 : p.typ > q.typ ? 1 : 0));
+    let lastCol = -1, offset = -1;
+    for (const b of blocks) {
+      if (b.col !== lastCol) { lastCol = b.col; offset++; }
+      storeBsramInit(ctx, b.row, b.col, b.typ, b.parms, b.attrs, offset);
+    }
+    // (no initial values at all: the map is zeros, where gowin_pack fails)
+    ctx.bsramInit ??= Array.from({ length: 72 * db.simplio_rows.length }, () => new Uint8Array(db.width));
+    return fsText(main, hdr, ftr, gw5BsramLines(ctx, blocks));
+  }
   return fsText(ctx.bsramInit ? [...main, ...ctx.bsramInit] : main, hdr, ftr);
 }
