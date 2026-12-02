@@ -12,6 +12,7 @@ import { portBits, nextpnrNames } from './nextpnr-ports.js';
 import { mountNextpnrTiming } from './nextpnr-timing.js';
 import { gowinClocks } from './gowin-clocks.js';
 import { gowinChecks } from './gowin-checks.js';
+import { falseHolds, falseHoldsWarning } from './gowin-hold.js';
 import { otherNetlist } from './nextpnr-netlist.js';
 import { GOWIN_DEVICES, GOWIN_PARTS, GOWIN_STEPS } from './open-flow-steps.js';
 export { GOWIN_DEVICES, GOWIN_PARTS, GOWIN_STEPS };
@@ -125,10 +126,11 @@ function mountGowin(ctx) {
     try {
       out = await nextpnr.run(args, files, l => lines.push(l));
     } catch (e) {
-      // (a clock slower than its constraint, #2300: placed and routed again, allowed to fail, its timing reported; not at once, which
-      // would change every routed design, the examples' references, by its setting)
+      // (a clock slower than its constraint, #2300, or nextpnr's false hold checks on a single-port block RAM's port B, #6847: placed
+      // and routed again, allowed to fail, its timing reported; not at once, which would change every routed design, the examples'
+      // references, by its setting)
       const slow = lines.some(l => /^ERROR: Max frequency for clock .* \(FAIL at /.test(l));
-      if (!slow) throw new StepError(`nextpnr-himbaechel-gowin failed: ${e.message}`, lines.filter(l => /^ERROR:/.test(l)), '');
+      if (!slow && !falseHolds(lines, netlistText(), top)) throw new StepError(`nextpnr-himbaechel-gowin failed: ${e.message}`, lines.filter(l => /^ERROR:/.test(l)), '');
       lines = [];
       try {
         out = await nextpnr.run([...args, '--timing-allow-fail'], files, l => lines.push(l));
@@ -136,7 +138,10 @@ function mountGowin(ctx) {
         throw new StepError(`nextpnr-himbaechel-gowin failed: ${e2.message}`, lines.filter(l => /^ERROR:/.test(l)), '');
       }
     }
-    for (const l of lines.filter(l => /^Warning:/.test(l))) log(`WARNING:Place - ${l.replace(/^Warning:\s*/, '')}`);
+    // (the false hold checks in one warning, gowin-hold.js; with any other hold violation, every one as nextpnr warns it)
+    const held = falseHolds(lines, netlistText(), top);
+    for (const l of lines.filter(l => /^Warning:/.test(l) && !(held && /^Warning: Hold\/min time violation/.test(l)))) log(`WARNING:Place - ${l.replace(/^Warning:\s*/, '')}`);
+    if (held) log(`WARNING:Place - ${falseHoldsWarning(held)}`);
     const r = JSON.parse(text(out['report.json']));
     report.files.routed = io.write('open/routed.json', text(out['routed.json']));
     const items = gowinPlaced(r).map(([name, u]) => ctx.util(name, u.used, u.available));
