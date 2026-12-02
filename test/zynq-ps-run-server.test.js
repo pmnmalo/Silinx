@@ -92,6 +92,6 @@ test('#4687 MCP: program_board ps starts the PS program, its lines; its refusals
   await assert.rejects(tool('program_board').run({ project: name, ps: true, tool: 'openFPGALoader' }), { message: 'ps: a PS program is loaded by OpenOCD over the board\'s JTAG (no tool, position or connected)' });
   await assert.rejects(tool('program_board').run({ project: await boardProject({ compile: false }), ps: true }), { message: /compile the PS program first/ });
   const t = await tool('toolchain_info').run({});
-  assert.equal(t.text.split('\n').at(-1), 'OpenOCD 0.12.0 (a Zynq\'s Run PS Program): available: OpenOCD 0.12.0 found.');
+  assert.equal(t.text.split('\n').find((l) => l.startsWith('OpenOCD')), 'OpenOCD 0.12.0 (a Zynq\'s Run PS Program): available: OpenOCD 0.12.0 found.');
   assert.deepEqual(t.data.openocd, { available: true, version: '0.12.0', reason: 'OpenOCD 0.12.0 found' });
 });
