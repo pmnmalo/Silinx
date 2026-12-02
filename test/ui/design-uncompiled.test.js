@@ -23,7 +23,7 @@ uiTest('#6082 the Design tree drawn before the project is compiled: its project\
     try { (await import('/js/design.js')).renderHierarchy(); return [...document.querySelectorAll('#hier .row .lbl')].map((l) => l.textContent.trim()); } finally { window.SilinxApp.S.lib = was; }
   });
   // (its project and its device; with no module known, the files under the device, as with no top, #4591)
-  assert.deepEqual(lib.slice(0, 2), ['Uncompiled', 'xc3s250e-4-cp132']);
+  assert.deepEqual(lib.slice(0, 2), ['Uncompiled', 'Digilent Basys2']);
   assert.ok(!lib.includes('top') && lib.includes('top.vhd'), lib.join(' '));
   await page.eval(async () => (await import('/js/design.js')).renderHierarchy());
   assert.deepEqual(await rows(page), whole);

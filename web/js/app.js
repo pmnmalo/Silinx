@@ -294,17 +294,19 @@ export const history = createHistory(api, {
   flush: () => saveAll({ quiet: true }),
   ...sharedUndo(() => S.project?.name),   // (a project shared live with editors: each one's own commands, #5739)
   before: (changed) => confirmDlg('Undo / Redo', `Changed since:\n${changed.slice(0, 12).join('\n')}${changed.length > 12 ? '\n…' : ''}\n\nUndo / Redo anyway (those changes are lost)?`),
-  restored: async (e, paths) => {
-    // the documents of the files it changed: closed (without saving), opened again from the files
-    const reopen = [];
-    for (const d of [...docsState.docs]) {
-      const p = docPath(d);
-      if (p && paths.includes(p)) { if (docsState.active === d) reopen.unshift(p); else reopen.push(p); d.dirty = false; clearTimeout(d._autosave); await closeDoc(d); }
-    }
-    await reloadProject();
-    for (const p of reopen.reverse()) if ((filesState.diskTree || []).includes(p)) await openFile(p).catch(() => {});
-  },
+  restored: (e, paths) => reopenFiles(paths, reloadProject),
 });
+// the open documents of the files `paths` a command wrote: closed (without saving), `between` run (the project read
+// again), opened again from the files, the active one in front (Undo / Redo; Design Properties' bench, #6896)
+async function reopenFiles(paths, between = async () => {}) {
+  const reopen = [];
+  for (const d of [...docsState.docs]) {
+    const p = docPath(d);
+    if (p && paths.includes(p)) { if (docsState.active === d) reopen.unshift(p); else reopen.push(p); d.dirty = false; clearTimeout(d._autosave); await closeDoc(d); }
+  }
+  await between();
+  for (const p of reopen.reverse()) if ((filesState.diskTree || []).includes(p)) await openFile(p).catch(() => {});
+}
 // the messages of ui.js's menus and of the editors (#3591): lines of the console
 setMessageSink((text, level) => (level === 'error' ? logError : level === 'warning' ? logWarning : logInfo)(text));
 // (the toolbar's buttons refreshed when a command ends: Undo / Redo follow the project's history at once, #1199)
@@ -897,7 +899,7 @@ async function boot() {
   if (!window.SILINX_NO_UPDATE_CHECK) wiz.checkUpdatesOnStart().catch(() => {});
 }
 
-export const app = { history, projectTool, showInSim, saveAll, openTt, openTtSchematic, openFsm, openPetri, openSch, stepTracker, projectBoard, regenerateUcf, boardUcf, openFile, openAsm, openProject, reloadProject, closeProject, renderStartPage, openDoc, activateDoc, log, setDiagnostics, compileProject, renderHierarchy, renderProcesses, saveProjectJson, setTop, openSummary, showLeftPage, setDirty, findDoc, closeDoc, runSimulation, openPinPlanner, openImpact, followJob, logLine, openMode, setView, select, moduleInfo, instancesOf, S };
+export const app = { history, projectTool, showInSim, saveAll, openTt, openTtSchematic, openFsm, openPetri, openSch, stepTracker, projectBoard, regenerateUcf, boardUcf, openFile, openAsm, openProject, reloadProject, closeProject, renderStartPage, openDoc, activateDoc, log, setDiagnostics, compileProject, renderHierarchy, renderProcesses, saveProjectJson, setTop, openSummary, showLeftPage, setDirty, findDoc, closeDoc, reopenFiles, runSimulation, openPinPlanner, openImpact, followJob, logLine, openMode, setView, select, moduleInfo, instancesOf, S };
 window.SilinxApp = app;
 // a promise nobody waits for that fails (a menu's action, the start-up's project): said in the
 // Console and the Errors tab, not lost (#408); the browser's console keeps its stack. Only Silinx's own:

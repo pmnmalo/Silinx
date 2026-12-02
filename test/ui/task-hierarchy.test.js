@@ -15,7 +15,8 @@ const E = () => env;
 const TOP = 'module top(input clk, input [3:0] sw, output [3:0] led, output x);\n  assign led = sw;\n  inv u1(.a(clk), .y(x));\nendmodule\n';
 const INV = 'module inv(input a, output y);\n  assign y = ~a;\nendmodule\n';
 const TB = 'module tb_top;\n  reg clk = 0; reg [3:0] sw = 0; wire [3:0] led; wire x;\n  top uut(.clk(clk), .sw(sw), .led(led), .x(x));\n  always #5 clk = ~clk;\n  initial #100 $finish;\nendmodule\n';
-const DEV = 'xc3s250e-4-cp132';
+// (its board's name, its device beside it, #6895)
+const DEV = 'Digilent Basys2 (xc3s250e-4-cp132)';
 const FSM = JSON.stringify({ format: 'silinx-fsm', version: 1, name: 'm', inputs: [{ name: 'a', width: 1 }], outputs: [], states: [{ id: 's0', name: 'S0', x: 100, y: 100 }], transitions: [], reset: 's0', clock: 'clk' });
 
 async function tasksInterface(page) {

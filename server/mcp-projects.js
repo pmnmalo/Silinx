@@ -83,13 +83,18 @@ async function systemOf(name, pj) {
   // (its rows as every view of the interface draws them, #6537: a System project's, a Board project's)
   // (a Circuit project's or an FPGA Board project's bench its top row, #6834: a Circuit project's modules under it, an
   // FPGA Board project's board's node)
+  // (its device's row named as the Design pane names it, #6895: its evaluation board, its device after it; else its device)
+  const dev = pj.device ? `${pj.device.part}${pj.device.speed}-${pj.device.package}` : null;
+  let boardTitle = null;
+  try { boardTitle = pj.board ? (await import('./devices.js')).resolveBoard(pj.board)?.board?.name ?? pj.board : null; } catch { boardTitle = pj.board; }
+  const label = boardTitle ? `${boardTitle}${dev ? ` (${dev})` : ''}` : dev;
   const bench = !isSystemProject(pj) && files.includes(BENCH_PATH) ? { kind: 'bench', node: 'bench', circuit: BENCH_PATH,
-    children: isDesignOnly(pj) ? [] : nodes.map(n => ({ kind: 'node', node: n.id, children: [] })) } : null;
+    children: isDesignOnly(pj) ? [] : nodes.map(n => ({ kind: 'node', node: n.id, ...(label ? { label } : {}), children: [] })) } : null;
   const tree = isSystemProject(pj) && model ? systemTree({ name: model.name, nodes, assemblies: benches, board: processorBoardOf(pj) }) : bench;
   return { system: model, nodes, benches, tree };
 }
 // a row of a System's tree, as its views name it (core/project-nodes.js systemTree)
-const treeLabel = r => (r.kind === 'system' ? `${r.name} (System)` : r.kind === 'bench' ? `Bench (${r.circuit.split('/').pop()})` : r.node);
+const treeLabel = r => (r.kind === 'system' ? `${r.name} (System)` : r.kind === 'bench' ? `Bench (${r.circuit.split('/').pop()})` : r.label ?? r.node);
 // the tree `top` said, its top row the project's when it is a bench (#6834: a project is its bench, named after it)
 const treeLines = (top, name) => treeText(top, r => (r === top && r.kind === 'bench' ? `${name} (${r.circuit.split('/').pop()})` : treeLabel(r))).map(l => `    ${l}`);
 const benchText = a => `${a.circuit} (${a.node}): ${a.devices.join(', ')}`;

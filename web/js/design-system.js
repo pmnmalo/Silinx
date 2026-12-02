@@ -127,7 +127,9 @@ export function topRow(treeItem, select, { dev, menu, project = null }) {
       badges: [{ text: 'Circuit', base: true, title: 'Open', open: () => openCircuit(b), context: design ? menu : e => circuitMenu(e, b) }], source: { file: b, pair: true },
       onSelect: () => select(design ? { type: 'device' } : { type: 'circ', file: b }), onOpen: () => openCircuit(b), onContext: design ? menu : e => circuitMenu(e, b) }));
   if (bench && design) return { item: bench, outer: bench, project: !!project, owned: [b], fill: null };
-  const item = treeItem({ label: design ? 'Design' : dev, ico: 'chip', open: true, key: 'device', tags: sourceTags(n), onSelect: () => select({ type: 'device' }), onContext: menu });
+  // (an FPGA project's device: its evaluation board when it has one, its device then its meta, #6895; else the device)
+  const board = !design && n?.board ? boardName(n) : null;
+  const item = treeItem({ label: design ? 'Design' : board ?? dev, ...(board ? { meta: `(${dev})` } : {}), ico: 'chip', open: true, key: 'device', tags: sourceTags(n), onSelect: () => select({ type: 'device' }), onContext: menu });
   if (bench) bench.ul.append(item.li);
   return { item, outer: bench || null, project: !!(bench && project), owned: b ? [b] : [], fill: null };
 }
