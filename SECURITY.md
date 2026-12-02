@@ -135,7 +135,8 @@ read that user's files has the server too.
   relay in the browser (below), and the HTTP API refuses a `liveRelay` setting as unknown (#4753). Both lists are `FILE_ONLY` settings: the page cannot change them. A tool's result that holds a
   project's or a remote's text (`read_file`, `find_in_project`, `git_log`, `git_diff`, `git_checks`, `get_report`, `import_project`'s and `git_clone`'s
   whole result (#6241: the names their zip, folder or repository chose), `import_source`'s warnings, `follow_project`'s files and names, `share_project`'s followers and warnings, `open_link`'s design,
-  `project_info`, a project's own lab in `lab`, the lines a design prints in `simulate`, the programmer's log of
+  `project_info`, `list_projects` whenever it lists a project (their `silinx.json`'s tops, boards and devices, a damaged one's
+  error, #6929), `open_link` on a project that was there already (its top and board, #6929), a project's own lab in `lab`, the lines a design prints in `simulate`, the programmer's log of
   `program_board` (`server/mcp-board.js`), `grade`'s results (the students' names and tests, `server/mcp-grade.js`,
   #3864), a module's Symbol Info (`server/mcp-symbol-info.js`, #3935), and every tool's error, #3528;
   a failed `check_syntax`'s, a `simulate` that did not start, a failed `run_process`, a `verify` that failed or could
