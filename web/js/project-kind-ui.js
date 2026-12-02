@@ -1,7 +1,7 @@
 // Silinx - the project's kind in New Project (#3780, core/project-kind.js): an FPGA project (a board and a device), or a
 // design and simulation project (no board, no device, no flow, no HDL shown), or a System; New Project asks its mode on
-// its first page (web/js/project-kind-step.js, #5041, #5754). Design Properties' mode is Change Mode…'s
-// (web/js/mode-change-ui.js modeField, #6182).
+// its first page (web/js/project-kind-step.js, #5041, #5754). No Change Mode since #6906: what a project is comes from its
+// bench (web/js/bench-shape-ui.js).
 import { exampleModes, exampleBoardType } from '/core/examples.js';
 import { systemFileOf } from '/core/system-doc.js';
 import { api } from './api.js';

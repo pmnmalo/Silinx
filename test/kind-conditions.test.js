@@ -27,13 +27,13 @@ const ARCH_ALLOWED = new Map([
 // the conditions on a node's kind of today
 const KIND_ALLOWED = new Map([
   ['web/js/design-system.js', 8], ['web/js/device-menu.js', 1], ['web/js/drawings-regs.js', 1],
-  ['web/js/link-open.js', 1], ['web/js/mode-change-ui.js', 1], ['web/js/processor-shield-ui.js', 1],
+  ['web/js/link-open.js', 1], ['web/js/processor-shield-ui.js', 1],
   ['web/js/project-kind-flag.js', 1], ['web/js/project-kind-step.js', 2], ['web/js/summary.js', 1],
   ['web/js/system-constraints-ui.js', 2], ['web/js/system-emu-open.js', 1],
   ['web/js/system-emu-view.js', 4], ['web/js/system-emulate-ui.js', 5], ['web/js/system-implement-tree.js', 4],
   ['web/js/system-open.js', 3], ['web/js/system-processes.js', 6], ['web/js/system-program-ui.js', 2],
   ['web/js/system-simulate-ui.js', 4], ['web/js/zynq-ps-ui.js', 1],
-  ['core/adept.js', 1], ['core/avr-compile.js', 1], ['core/drawing-code.js', 1],
+  ['core/adept.js', 1], ['core/avr-compile.js', 1], ['core/bench-shape.js', 2], ['core/drawing-code.js', 1],
   ['core/ftdi-jtag.js', 1], ['core/ila-link.js', 1], ['core/lattice-sram.js', 1], ['core/mode-change.js', 5],
   ['core/processor-shield.js', 3],
   ['core/project-defaults.js', 1], ['core/project-migrations.js', 1], ['core/project-nodes.js', 4],

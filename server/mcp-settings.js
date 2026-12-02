@@ -20,7 +20,6 @@ import { MODEL_NAMES, emulateModelsOf, withEmulateModels } from '../core/system-
 import { makeDesignProject } from './mcp-design-only.js';
 import { emulatorProperties } from './mcp-emulator-view.js';
 import { setMode } from './mcp-mode.js';
-import { MODES } from '../core/project-mode.js';
 import { LANGUAGE_IDS, SOURCE_LANGUAGE_VALUES, fileLanguage, languageName, languageOf, parseLanguage, parseSourceLanguage, sourceLanguageIn, withFileChoice, withLanguage, hdlLanguageOf } from '../core/preferred-language.js';
 
 // a project with its Preferred Language, if one is given (#6147)
@@ -185,14 +184,9 @@ export const SETTINGS_TOOLS = [
       preferred_language: { type: 'string', enum: [...LANGUAGE_IDS, 'vhdl'], description: 'vhdl-93 (or vhdl), vhdl-2008 or verilog: the drawings\' HDL made again in its HDL (those with no language of their own); the VHDL standard the project\'s (its badges, Vivado, ISE).' },
       update_constraints: { type: 'boolean', description: 'With a new board: write its pins into the constraints file (default false).' },
       profile: { type: 'string', enum: PROFILES.map(p => p.id), description: 'Its profile, finer than its mode (the MCP\'s alone, #6182): logic (Digital Logic: no board, HDL hidden; refused with HDL or C of its own), fpga (with a board or a device), embedded, system (narrower refused while a node is not allowed).' },
-      mode: { type: 'string', enum: MODES.map(m => m.id), description: 'Change Mode; down: confirm.' },
-      keep: STR('Mode down from a System: the node kept.'), confirm: { type: 'boolean', description: 'Mode down: do it.' },
     }, required: ['project'], additionalProperties: false },
     annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: true },
     async run(args) {
-      // (its mode, #5755: Project ▸ Change Mode…, server/mcp-mode.js)
-      if (args.mode !== undefined) return setMode(args);
-      if (args.keep !== undefined || args.confirm !== undefined) throw toolError('keep, confirm: given with mode only');
       const { project: name, board, variant, part, package: pkg, speed, update_constraints: constraints = false } = args;
       // (toolchain: synth_tool's other name, #6800)
       const chain = args.toolchain === 'ise' ? 'xst' : args.toolchain;
@@ -215,8 +209,8 @@ export const SETTINGS_TOOLS = [
       // none of these, #6267)
       if (device && isSystemProject(pj)) {
         const mcu = processorBoardOf(pj);
-        throw toolError(mcu ? `the project '${name}' is a processor board's (${mcuBoard(mcu).name}): its board and language are its node's, its part's on its bench (edit_circuit); give mode or profile`
-          : `the project '${name}' is a System project: its nodes name their boards and languages, their parts on its bench (edit_circuit); give mode or profile`);
+        throw toolError(mcu ? `the project '${name}' is a processor board's (${mcuBoard(mcu).name}): its board and language are its node's, its part's on its bench (edit_circuit)`
+          : `the project '${name}' is a System project: its nodes name their boards and languages, their parts on its bench (edit_circuit)`);
       }
       if (kind === DESIGN_KIND) return makeDesignProject(name, pj, args);
       const fromDesign = isDesignOnly(pj);
@@ -227,7 +221,7 @@ export const SETTINGS_TOOLS = [
       if (fromDesign) {
         const later = ['part', 'package', 'speed', 'synth_tool', 'toolchain', 'preferred_language'].filter(k => args[k] !== undefined);
         if (kind !== 'fpga' && !(board && board !== 'none') && !part) throw toolError(DESIGN_ONLY_MESSAGES.flow(name));
-        if (later.length) throw toolError(`${later.join(', ')}: the project '${name}' is a Circuit project: give mode board first (with its board, or none for a device), then ${later.length > 1 ? 'these' : 'it'}`);
+        if (later.length) throw toolError(`${later.join(', ')}: the project '${name}' is a circuit: give its board first (or place it on its bench, edit_circuit), then ${later.length > 1 ? 'these' : 'it'}`);
         return setMode({ project: name, mode: 'board', ...(board && board !== 'none' ? { board } : {}), ...(variant !== undefined ? { variant } : {}) });
       }
       const D = await devices(), R = await parts();
@@ -334,19 +328,15 @@ export const SETTINGS_TOOLS = [
   },
   {
     name: 'set_project_properties', title: 'Project Properties',
-    description: 'Change a project\'s own properties, as Project Properties does (#6808): its name (rename_project\'s checks) and its Project Mode (circuit, board, system: set_design_properties mode\'s plan; board, variant: Circuit → Board\'s board; keep, confirm: a mode down). Its device\'s are set_design_properties\'.',
+    description: 'Change a project\'s own properties, as Project Properties does (#6808): its name (rename_project\'s checks). What the project is comes from its bench (#6906: a device placed or taken off, edit_circuit); its device\'s are set_design_properties\'.',
     inputSchema: { type: 'object', properties: {
-      project: PROJECT, name: STR('Its new name.'), mode: { type: 'string', enum: MODES.map(m => m.id), description: 'Its Project Mode.' },
-      board: STR('Circuit → Board: the board.'), variant: STR('The board\'s variant.'), keep: STR('Mode down from a System: the node kept.'), confirm: { type: 'boolean', description: 'Mode down: do it.' },
+      project: PROJECT, name: STR('Its new name.'),
     }, required: ['project'], additionalProperties: false },
     annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: true },
-    async run({ project, name, mode, ...more }) {
-      if (name === undefined && mode === undefined) throw toolError('give name or mode');
-      if (mode === undefined && Object.keys(more).length) throw toolError(`${Object.keys(more).join(', ')}: given with mode only`);
+    async run({ project, name }) {
+      if (name === undefined) throw toolError('give name');
       await readProject(project);
       const lines = [], data = { project };
-      // (the mode first, then the name: as the dialog does)
-      if (mode !== undefined) { const r = await setMode({ project, mode, ...more }); lines.push(r.text); Object.assign(data, { mode, modeChange: r.data }); }
       if (name !== undefined && name !== project) {
         const { renameProjectChecked } = await import('./project-rename.js');
         const { sharedHere } = await import('./mcp-collab.js');

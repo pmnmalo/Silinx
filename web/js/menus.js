@@ -171,7 +171,6 @@ export function setupMenus() {
       // (the project's name and mode, #6808)
       { label: 'Project Properties…', action: () => import('./project-properties.js').then(m => m.projectPropertiesDialog()), disabled: hasPj },
       // (the project's mode: Circuit, Board, System, up or down, #5755)
-      { label: 'Change Mode…', action: () => import('./mode-change-ui.js').then(m => m.changeModeDialog()), disabled: hasPj },
       '-',
       // (step-by-step tutorials on the project, each step checked on it, #3179)
       { label: 'Guided Labs…', icon: icon('help'), action: async () => (await import('./lab-view.js')).guidedLabsDialog(), disabled: hasPj },

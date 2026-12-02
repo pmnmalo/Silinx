@@ -1,6 +1,6 @@
-// The MCP's set_project_properties (#6808), as Project Properties: the project's own name and mode, out of Design
-// Properties (the device's): its name renamed as rename_project does, its Project Mode changed as set_design_properties'
-// mode does (Circuit → Board with its board), both in one call (the mode first, then the name); its refusals.
+// The MCP's set_project_properties (#6808), as Project Properties: the project's own name, out of Design Properties (the
+// device's), renamed as rename_project does; no Project Mode since #6906 (the bench deciding what the project is); its
+// refusals.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -32,24 +32,18 @@ test('#6808 set_project_properties: the name, as rename_project', async () => {
   assert.equal(same.text, 'pp1b: unchanged.');
 });
 
-test('#6808 set_project_properties: the mode (Circuit → Board with its board), then the name in the same call', async () => {
+test('#6906 no Project Mode: set_project_properties and set_design_properties take no mode; what the project is its bench\'s (edit_circuit)', async () => {
   await ok('new_project', { name: 'pc', mode: 'circuit' });
-  const r = await ok('set_project_properties', { project: 'pc', mode: 'board', board: 'basys2', name: 'pcb' });
-  assert.deepEqual(lines(r.text).slice(0, 2), ['pc: Board now (nothing lost).', '  its board basys2']);
-  assert.match(lines(r.text).at(-1), /pcb/);
-  assert.deepEqual([r.data.project, r.data.renamed, r.data.mode, r.data.modeChange.lost], ['pcb', 'pc', 'board', []]);
-  const pj = await P.readProject('pcb');
-  assert.equal(pj.board, 'basys2');
-  assert.equal((await ok('project_info', { project: 'pcb' })).data.mode, 'board');
+  await fails('set_project_properties', { project: 'pc', mode: 'board', board: 'basys2' }, 'unknown mode, board');
+  await fails('set_design_properties', { project: 'pc', mode: 'board' }, 'unknown mode');
+  const r = await ok('edit_circuit', { project: 'pc', path: 'bench/bench.circ.json', operations: [{ op: 'add', type: 'fpga-basys2', at: [0, 30] }] });
+  assert.ok(lines(r.text).includes('pc: a single device now.'), r.text);
+  assert.equal((await P.readProject('pc')).board, 'basys2');
+  assert.equal((await ok('project_info', { project: 'pc' })).data.mode, 'board');
 });
 
 test('#6808 set_project_properties: its refusals', async () => {
   await ok('new_project', { name: 'pr', mode: 'circuit' });
-  await fails('set_project_properties', { project: 'pr' }, 'give name or mode');
-  await fails('set_project_properties', { project: 'pr', board: 'basys2' }, 'give name or mode');
-  await fails('set_project_properties', { project: 'pr', name: 'pr2', board: 'basys2' }, 'board: given with mode only');
-  await fails('set_project_properties', { project: 'pr', mode: 'circuit' }, (await call('set_design_properties', { project: 'pr', mode: 'circuit' })).text.replace(/^set_design_properties: /, ''));
-  // (a refused mode: the name not changed either)
-  await call('set_project_properties', { project: 'pr', mode: 'circuit', name: 'pr3' });
-  assert.ok(fs.existsSync(P.projectDir('pr')) && !fs.existsSync(P.projectDir('pr3')));
+  await fails('set_project_properties', { project: 'pr' }, 'give name');
+  await fails('set_project_properties', { project: 'pr', board: 'basys2' }, 'unknown board');
 });
