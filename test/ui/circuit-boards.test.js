@@ -43,11 +43,11 @@ uiTest('#5215 Circuit editor: a Nano placed from the Parts panel\'s Boards power
     ['fpga-papilio-one', 'Gadget Factory Papilio One: click it, then the drawing (Esc: done)'],
     ['fpga-icebreaker', '1BitSquared iCEBreaker: click it, then the drawing (Esc: done)'], ['fpga-ulx3s', 'Radiona ULX3S: click it, then the drawing (Esc: done)'],
     ['fpga-step-mxo2', 'STEP-MXO2 V1.1: click it, then the drawing (Esc: done)'], ['fpga-machxo3-sk', 'Lattice MachXO3LF Starter Kit: click it, then the drawing (Esc: done)'],
-    ['fpga-tangnano9k', 'Sipeed Tang Nano 9K: click it, then the drawing (Esc: done)'],
+    ['fpga-tangnano9k', 'Sipeed Tang Nano 9K: click it, then the drawing (Esc: done)'], ['fpga-tangnano20k', 'Sipeed Tang Nano 20K: click it, then the drawing (Esc: done)'],   // (the Tang Nano 20K, #6641)
     ['fpga-gatemate-evb', 'Cologne Chip GateMate FPGA Evaluation Board: click it, then the drawing (Esc: done)'],
     ['fpga-de10-lite', 'Terasic DE10-Lite: click it, then the drawing (Esc: done)'], ['fpga-de0-cv', 'Terasic DE0-CV: click it, then the drawing (Esc: done)'],
     ['fpga-de0-nano', 'Terasic DE0-Nano: click it, then the drawing (Esc: done)'], ['fpga-upduino', 'tinyVision.ai UPduino v3: click it, then the drawing (Esc: done)'],
-    ['fpga-orangecrab', 'GsD OrangeCrab: click it, then the drawing (Esc: done)'],   // (the OrangeCrab, #6893)   // (the Terasic boards, #6755)
+    ['fpga-orangecrab', 'GsD OrangeCrab: click it, then the drawing (Esc: done)'], ['fpga-colorlight-i5', 'Colorlight i5: click it, then the drawing (Esc: done)'],   // (the OrangeCrab, #6893)   // (the Terasic boards, #6755)
     ['fpga-de1-soc', 'Terasic DE1-SoC: click it, then the drawing (Esc: done)'], ['fpga-de10-nano', 'Terasic DE10-Nano: click it, then the drawing (Esc: done)'],
     ['fpga-de2-115', 'Terasic DE2-115: click it, then the drawing (Esc: done)'],   // (the DE1-SoC, the DE10-Nano and the DE2-115, #6758)
     ['fpga-arty-s7', 'Digilent Arty S7: click it, then the drawing (Esc: done)'], ['fpga-edge-spartan6', 'EDGE Spartan 6: click it, then the drawing (Esc: done)'],   // (the Arty S7 and the EDGE Spartan 6, #6750; the Zybo Z7, #6433, #6453; the Digilent 7-series, #6602; the Nexys3 and the Atlys, #6607; the Spartan-3 boards, #6610; the Mimas V2 and the Cmod S6, #6612; the Lattice and Gowin boards, #6617)

@@ -127,6 +127,8 @@ const ABOUT = {
   // (#6893: the OrangeCrab, a Feather board)
   'fpga-orangecrab': "A Feather board that straddles a breadboard's channel, its pins its headers' as its silkscreen names them (J2's A0…A5, SCK, MOSI, MISO, 0, 1; J1's 13…5, SCL, SDA; each its FPGA's ball; VBAT, EN, RST and AREF drawn, not pins): its VUSB, 3V3 and GND power the breadboard; its other pins are its design's, in a System (alone, they drive nothing).",
   'fpga-orangecrab-vga': "Its VGA board over J2's A0…A5, SCK, MOSI, MISO and 0 (its 3/3/2 bits of colour and its syncs); its other J2 and J1 pins (each its FPGA's ball) are its design's: its VUSB, 3V3 and GND power the breadboard, in a System (alone, they drive nothing).",
+  // (#6899: the Colorlight i5 in its extension board)
+  'fpga-colorlight-i5': "Its extension board's headers P2…P6 (2 x 15, P2_1…P6_30 as a ribbon cable's, pin 1 the square pad; each its FPGA's ball; P1, the Ethernet's, drawn, not pins): its 5V, 3V3 and GND power the breadboard; its other pins are its design's, in a System (alone, they drive nothing).",
   'fpga-gatemate-evb-vga': "Its VGA board over its Pmods J17A and J17B, its VGA screen's 3/3/2 bits of colour and its syncs: no pin of the part, its design's on the screen, in a System.",
   // (a System's instruments, #6433: core/circuit-boards.js INSTRUMENTS)
   terminal: "A computer's serial terminal on the bench: a cable joins its UART to a board's (its baud rate and frame the cable's); what the board sends shows in its window, what you type is sent. Its TX and RX the end of its USB-serial cable.",

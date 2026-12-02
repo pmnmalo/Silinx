@@ -7,7 +7,8 @@
 // emulator-gatemate-evb.js, #6748; the Arty S7 and the EDGE Spartan 6, emulator-arty-s7.js, emulator-edge-spartan6.js,
 // #6750; the DE10-Lite, the DE0-CV and the DE0-Nano, emulator-de10-lite.js,
 // emulator-de0-cv.js, emulator-de0-nano.js, #6755; the DE1-SoC, the DE10-Nano and the DE2-115, emulator-de1-soc.js,
-// emulator-de10-nano.js, emulator-de2-115.js, #6758; the OrangeCrab, emulator-orangecrab.js, #6893: their drawing, their LEDs, switches,
+// emulator-de10-nano.js, emulator-de2-115.js, #6758; the OrangeCrab, emulator-orangecrab.js, #6893; the Colorlight i5,
+// emulator-colorlight-i5.js, #6899: their drawing, their LEDs, switches,
 // buttons, digits and power switch where they put them), the System Emulator's Arduino Uno and Nano
 // (emulator-arduino.js), ESP32 DevKitC (emulator-esp32.js, #5495) and Explorer 16/32 (emulator-explorer.js, #5484), at the circuit's scale (a pitch of the drawing a pitch of the grid), its pin 1 at the part's
 // place: its headers' and Pmods' pins where the circuit's are. Its id under it. Drawn under the wires, with the
@@ -72,7 +73,9 @@ const LAZY = { 'zybo-z7': () => import('./emulator-zybo-z7.js').then((m) => [m.z
   // (#6638: the UPduino v3, a DIP module on the breadboard)
   upduino: () => import('./emulator-upduino.js').then((m) => [m.upduinoArt, m.upduinoPlaces]),
   // (#6893: the OrangeCrab, a Feather board on the breadboard)
-  orangecrab: () => import('./emulator-orangecrab.js').then((m) => [m.orangecrabArt, m.orangecrabBoardPlaces]) };
+  orangecrab: () => import('./emulator-orangecrab.js').then((m) => [m.orangecrabArt, m.orangecrabBoardPlaces]),
+  // (#6899: the Colorlight i5 in its extension board)
+  'colorlight-i5': () => import('./emulator-colorlight-i5.js').then((m) => [m.colorlightI5Art, m.colorlightI5BoardPlaces]) };
 const loading = new Set(), waiting = new Set();
 /** Whether the board part `d`'s drawing is there (not one loaded when first drawn, or loaded): a thumbnail drawn before
  *  is its outline alone, kept no longer (#6815). */
