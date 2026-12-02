@@ -216,3 +216,18 @@ uiTest('#3882 FSM side panel: no Delete button for a state or a transition; a st
   assert.deepEqual(out.list, [['x → S2 /', 'y=1', 'z=0'], ['!x → S0']]);   // (as typed, #4888)
   assert.deepEqual(out.trans, ['▲ Earlier', '▼ Later', 'Straighten', '✕', '✕', 'Default look']);
 });
+
+uiTest('#6934 FSM side panel: the field being typed in focused again after a redraw, its key holding an output\'s name with a quote', E, async (page) => {
+  await page.eval(MOUNT);
+  const out = await page.eval(() => {
+    const { side, M, selSection: S, select } = window.__s;
+    M.outputs = [{ name: 'a"b', width: 1, default: '0' }];
+    select({ type: 'state', id: 's2' }); side.renderSide();
+    const v = S.querySelector('.fsm-outvals input');
+    v.focus();
+    side.renderSide();
+    const now = document.activeElement;
+    return [now !== v && S.contains(now), now.dataset.key];
+  });
+  assert.deepEqual(out, [true, 'souts:a"b']);
+});

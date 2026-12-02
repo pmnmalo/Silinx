@@ -15,14 +15,13 @@ const VIEWS = {
   fsm: { mount: async (host, model, banner) => (await import('./fsm-editor.js')).mountFsmEditor(host, { model, readOnly: true, banner }), attr: coll => (coll === 'transitions' ? 'data-trans' : 'data-state') },
   asm: { mount: async (host, model, banner) => (await import('./asm-editor.js')).mountAsmEditor(host, { model, readOnly: true, banner }), attr: coll => (coll === 'edges' ? 'data-edge' : 'data-node') },
 };
-const css = s => String(s).replace(/["\\]/g, '\\$&');
 
 /** The marks of a drawing's diff, as a style sheet for the two panes (scoped by their classes): it holds through the
- *  editors' redrawing. */
+ *  editors' redrawing. An object's key is the compared file's text: it reaches the selectors through CSS.escape. */
 function diffStyle(kind, d) {
   const attr = VIEWS[kind]?.attr;
   if (!attr) return '';
-  const sel = (side, list) => list.map(x => `.diff-${side} [${attr(x.coll)}="${css(x.key)}"]`).join(',\n');
+  const sel = (side, list) => list.map(x => `.diff-${side} [${attr(x.coll)}="${CSS.escape(String(x.key))}"]`).join(',\n');
   const rules = [];
   if (d.removed.length) rules.push(`${sel('before', d.removed)} { filter: drop-shadow(0 0 3px var(--diff-removed)) drop-shadow(0 0 1px var(--diff-removed)); }`);
   if (d.added.length) rules.push(`${sel('after', d.added)} { filter: drop-shadow(0 0 3px var(--diff-added)) drop-shadow(0 0 1px var(--diff-added)); }`);

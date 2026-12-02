@@ -56,7 +56,7 @@ export function mountSide(ctx) {
     const a = document.activeElement, key = (selSection.contains(a) || machineBody.contains(a)) ? a.dataset.key : null;
     const caret = key && a.selectionStart != null ? [a.selectionStart, a.selectionEnd] : null;
     renderSelection(); renderMachine(); updateToolbar(); lock();
-    const b = key ? (selSection.querySelector(`[data-key="${key}"]`) || machineBody.querySelector(`[data-key="${key}"]`)) : null;
+    const b = key ? (selSection.querySelector(`[data-key="${CSS.escape(key)}"]`) || machineBody.querySelector(`[data-key="${CSS.escape(key)}"]`)) : null;
     if (b) { b.focus({ preventScroll: true }); if (caret) b.setSelectionRange(...caret); }
   }
   // (read-only, #2696, or in Try it, #3793: its fields shown, disabled; its buttons hidden)
