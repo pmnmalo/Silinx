@@ -7,7 +7,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { qualityPage } from './designs-corpus/quality-page.mjs';
-import { lastError, commandError, newFailures, parseClocks, constrainedPeriod, trcePaths, criticalPath, remoteWork, silinxSides, mergeable, carryGoals, OPTIMIZATIONS, GOALS, buildsOf } from './designs-corpus/compare-lib.mjs';
+import { lastError, commandError, newFailures, parseClocks, constrainedPeriod, trcePaths, criticalPath, remoteWork, silinxSides, mergeable, carryGoals, mergeFiltered, OPTIMIZATIONS, GOALS, buildsOf } from './designs-corpus/compare-lib.mjs';
 import { GOAL_IMPL, synthGoal } from '../packages/silinx-fpga/src/synth-open.js';
 import os from 'node:os';
 import { spawnSync, execFileSync } from 'node:child_process';
@@ -297,6 +297,30 @@ test('ISE comparison: each Optimization against ISE at the same goal, per goal i
   assert.deepEqual(Object.keys(buildsOf(d, {})), ['normal', 'high']);
   // the guard across the change of form: the old results' builds by goal (their one ISE run on both)
   assert.deepEqual(newFailures({ optimizations: ['area', 'speed'], designs: [{ name: 'a', ...d }] }, now), ['a (Silinx, Area): x', 'a (ISE, Speed): y']);
+});
+
+// #6884: a --filter run (the 11 designs of #6856) merged into a partial comparison lost the other designs' builds still to
+// measure, and the page its Partial line and its Not measured yet section.
+test('#6884 a --filter run keeps the other designs\' builds still to measure, the goals carried and the designs not built', () => {
+  const b = slices => ({ luts: slices * 2, slices, ffs: 4, srl16: 0, bram: 0, mult: 0, periodNs: 5, seconds: 10 });
+  const g = s => ({ area: { silinx: b(s), ise: b(s + 1) } });
+  const old = { generatedAt: '2026-11-12T10:00:00Z', goals: ['area'], notBuilt: ['x'], carried: { speed: { generatedAt: '2026-11-07T10:00:00Z', commit: 'c0ffee' } },
+    designs: [{ name: 'a', goals: g(10) }, { name: 'b', goals: { area: { silinx: b(4) } } }, { name: 'c', goals: {} }],
+    missing: [{ design: 'b', goal: 'area', side: 'ise' }, { design: 'c', goal: 'area', side: 'silinx' }, { design: 'c', goal: 'area', side: 'ise' }] };
+  const run = { generatedAt: '2026-12-02T10:00:00Z', goals: ['area'], designs: [{ name: 'b', goals: g(3) }, { name: 'aa', goals: g(7) }] };
+  const r = mergeFiltered(old, run);
+  assert.deepEqual(r.designs.map(d => d.name), ['a', 'aa', 'b', 'c'], 'in their order');
+  assert.deepEqual(r.designs[2].goals, run.designs[0].goals, 'the run\'s design replaces the earlier one');
+  assert.deepEqual(r.designs[0], old.designs[0], 'another design as it was');
+  assert.deepEqual(r.missing, [{ design: 'c', goal: 'area', side: 'silinx' }, { design: 'c', goal: 'area', side: 'ise' }], 'the other designs\' builds left; not those the run made');
+  assert.deepEqual(r.notBuilt, ['x']);
+  assert.deepEqual(r.carried, old.carried);
+  assert.equal(r.generatedAt, run.generatedAt);
+  // a build the run left (its deadline) is still missing; none left at all: no list
+  assert.deepEqual(mergeFiltered(old, { ...run, missing: [{ design: 'aa', goal: 'area', side: 'ise' }] }).missing.at(-1), { design: 'aa', goal: 'area', side: 'ise' });
+  assert.equal(mergeFiltered({ ...old, missing: undefined }, run).missing, undefined);
+  assert.match(qualityPage(r), /Not measured yet/);
+  assert.doesNotMatch(qualityPage(mergeFiltered({ ...old, missing: undefined }, run)), /Not measured yet/);
 });
 
 // #6514 (Pedro's choice C): Area and Fast every week, Speed once a month. A comparison of fewer goals keeps the other goals'

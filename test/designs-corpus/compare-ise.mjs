@@ -44,7 +44,7 @@ import { fileURLToPath } from 'node:url';
 import { qualityPage } from './quality-page.mjs';
 import { DOCKER_ISOLATION } from '../../server/ise.js';
 import { batchSsh } from '../../server/ise-ssh.js';
-import { lastError, commandError, newFailures, parseClocks, constrainedPeriod, criticalPath, remoteWork, mergeable, carryGoals, GOALS } from './compare-lib.mjs';
+import { lastError, commandError, newFailures, parseClocks, constrainedPeriod, criticalPath, remoteWork, mergeable, carryGoals, mergeFiltered, GOALS } from './compare-lib.mjs';
 import { GOAL_IMPL } from '../../packages/silinx-fpga/src/synth-open.js';
 import { hashTree, cachePrune, iseReaderCode, iseKeyParts, buildOrder, runBuilds, markPending, runSummary, dockerDown } from './quality-cache.mjs';
 
@@ -356,8 +356,7 @@ if (account.halted) {
 // merge into the earlier results (a --filter run updates only its designs)
 let all = res;
 if (filter && fs.existsSync(RESULTS)) {
-  const old = JSON.parse(fs.readFileSync(RESULTS, 'utf8'));
-  all = { ...res, notBuilt: old.notBuilt, designs: [...old.designs.filter(d => !names.includes(d.name)), ...res.designs].sort((a, b) => a.name.localeCompare(b.name)) };
+  all = mergeFiltered(JSON.parse(fs.readFileSync(RESULTS, 'utf8')), res);
 // (a comparison of fewer goals, the weekly one of Area and Fast: the other goals' earlier results kept, #6514)
 } else if (fs.existsSync(RESULTS)) all = carryGoals(JSON.parse(fs.readFileSync(RESULTS, 'utf8')), res);
 // the guard: a design built before that fails now (on either side) is a problem of this run or a
