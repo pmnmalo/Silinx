@@ -1,5 +1,6 @@
 // server/asset-routes.js (#6341): the folders outside web/ that createApp serves, mounted alone on an app of their
-// own: what it serves, with its headers, and what it refuses, as server/server.js did before the move.
+// own: what it serves, with its headers, and what it refuses, as server/server.js did before the move. #6920: a route that
+// may download on its first request refuses another site's page.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import path from 'node:path';
@@ -53,4 +54,18 @@ test('#6341 a downloaded firmware\'s name that is not one: a 404 as JSON that do
   const r = await fetch(`${origin}/vendor/rp2040/no-such%3Cb%3E.uf2`);
   assert.equal(r.status, 404);
   assert.deepEqual(await r.json(), { error: 'no such file' });
+});
+
+test('#6920 a route that may download: another site\'s request refused before anything is downloaded; the page\'s own served', async () => {
+  // (names that are no file of theirs, and the nextpnr packages installed: the old code answered them without a download)
+  for (const u of ['/vendor/rp2040/nothing.uf2', '/vendor/micropython-jspi/nothing.wasm', '/vendor/nextpnr-spartan6/package.json', '/vendor/nextpnr-xc7/package.json'])
+    for (const site of ['cross-site', 'same-site']) {
+      const r = await fetch(origin + u, { headers: { 'Sec-Fetch-Site': site } });
+      assert.deepEqual([r.status, await r.json()], [403, { error: 'cross-site request refused' }], `${u} ${site}`);
+    }
+  // (the page's own: a name that is none answered as before)
+  const r = await fetch(`${origin}/vendor/rp2040/nothing.uf2`, { headers: { 'Sec-Fetch-Site': 'same-origin' } });
+  assert.equal(r.status, 404);
+  // (the other folders as before)
+  assert.equal((await fetch(`${origin}/core/zip.js`, { headers: { 'Sec-Fetch-Site': 'cross-site' } })).status, 200);
 });

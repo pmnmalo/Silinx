@@ -53,15 +53,18 @@ export function mountAssets(app, root) {
   // a downloaded file's route that failed (#5721-#5724): a name not served a 404 that does not repeat it, a download that
   // failed its reason, as JSON (never the request's words in a page: CodeQL's reflected XSS)
   const vendorError = (res, e, notServed) => (notServed.test(e.message) ? res.status(404).json({ error: 'no such file' }) : res.status(502).json({ error: e.message }));
+  // a route that may download on its first request (#6920): another site's page (an image or a script it names, its
+  // Sec-Fetch-Site) never starts one, as the API refuses it (server/server.js)
+  const ownSite = (req, res, next) => (['cross-site', 'same-site'].includes(req.headers['sec-fetch-site']) ? res.status(403).json({ error: 'cross-site request refused' }) : next());
   // a Pico's firmware (#5494): MicroPython's .uf2 and the RP2040's bootrom, downloaded once by the local server
   // (server/rp2040-firmware.js), not shipped
-  app.get('/vendor/rp2040/:file', async (req, res) => {
+  app.get('/vendor/rp2040/:file', ownSite, async (req, res) => {
     const { rp2040Path } = await import('./rp2040-firmware.js');
     try { res.sendFile(await rp2040Path(req.params.file)); } catch (e) { vendorError(res, e, /^no RP2040 firmware file/); }
   });
   // Silinx's MicroPython build for an ESP32 node's JSPI back end (#5658, server/micropython-jspi.js): downloaded once,
   // not shipped
-  app.get('/vendor/micropython-jspi/:file', async (req, res) => {
+  app.get('/vendor/micropython-jspi/:file', ownSite, async (req, res) => {
     const { micropythonJspiPath } = await import('./micropython-jspi.js');
     try { res.sendFile(await micropythonJspiPath(req.params.file)); } catch (e) { vendorError(res, e, /^no file /); }
   });
@@ -73,8 +76,8 @@ export function mountAssets(app, root) {
   app.use('/vendor/nextpnr-spartan', asset(path.join(root, 'node_modules/@silinx/nextpnr-himbaechel-spartan3e')));
   // (the Spartan-6's, #2288)
   // (installed, else the copy this server keeps, downloaded on the first request: the release zip leaves them out, #6244)
-  app.use('/vendor/nextpnr-spartan6', keptAsset('@silinx/nextpnr-himbaechel-spartan6', asset, vendorError));
-  app.use('/vendor/nextpnr-xc7', keptAsset('@silinx/nextpnr-himbaechel-xc7', asset, vendorError));   // (the 7-series', #3143)
+  app.use('/vendor/nextpnr-spartan6', ownSite, keptAsset('@silinx/nextpnr-himbaechel-spartan6', asset, vendorError));
+  app.use('/vendor/nextpnr-xc7', ownSite, keptAsset('@silinx/nextpnr-himbaechel-xc7', asset, vendorError));   // (the 7-series', #3143)
   // (the iCE40's nextpnr and icepack, when installed: not in the release zip, #2295)
   app.use('/vendor/nextpnr-ice40', asset(path.join(root, 'node_modules/@yowasp/nextpnr-ice40')));
   app.use('/vendor/clang-arm', asset(path.join(root, 'node_modules/@silinx/clang-arm')));   // (a Zynq's PS programs in the browser edition, #5904)

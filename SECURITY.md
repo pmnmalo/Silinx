@@ -37,7 +37,8 @@ read that user's files has the server too.
 
 - The server listens on this computer only (loopback) unless told otherwise, and a token made at every
   start is the only way in, on loopback too (another user of the same computer has none, #2564); it
-  refuses an API request another site's page made (`Sec-Fetch-Site`), one that changes something from another Origin,
+  refuses an API request another site's page made (`Sec-Fetch-Site`), and such a request of a file Silinx downloads on
+  its first use (the firmware's, nextpnr's, #6920), one that changes something from another Origin,
   and, bound to loopback, one whose Host is not local. The browser a launcher opens is given a one-time code
   (single use, for a minute), which the page exchanges for the token, so that the token is on no command line; nor is
   the code: the opener (`open`, `xdg-open`, `start`) is given a page of the configuration folder, readable by its owner
