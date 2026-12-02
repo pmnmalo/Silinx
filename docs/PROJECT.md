@@ -67,7 +67,7 @@ A project is a directory under the workspace (default `~/Silinx-projects`, overr
   a System project's and a processor board's are theirs (#6477, #6788). It is made with the project (an example's copy
   too), written when a project of before opens (its version `before-migrate` kept first; not an imported one, untrusted: its files are its own), and carried by
   Change Mode (Circuit → Board places the board on it, Board → Circuit takes it off, Board → System makes it the
-  System's). It is neither a module nor made into HDL.
+  System's); another board in Design Properties puts the new board's part where the old one was, #6838). It is neither a module nor made into HDL.
 * `topSourceType`: none since #5786 (a project of before saved its Top-Level Source Type there: it is dropped when the
   project is read and when it is saved). ISE's `.xise` export says the Top-Level Source Type from the top's file
   (Schematic for a schematic's, HDL otherwise).

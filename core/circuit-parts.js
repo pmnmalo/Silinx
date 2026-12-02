@@ -352,7 +352,8 @@ export function chipPart(part, pkg) {
 const memo = new Map();
 /** A chip part's description by its type (chip:xc3s250e-pq208), or null: made once. */
 function chipPartDef(type) {
-  const m = /^chip:([a-z0-9]+)-([a-z]+\d+)$/i.exec(String(type ?? ''));
+  // (a part's name may hold hyphens, lcmxo2-1200ze, lfe5u-25f: its package the last one's)
+  const m = /^chip:([a-z0-9][a-z0-9-]*)-([a-z]+\d+)$/i.exec(String(type ?? ''));
   if (!m) return null;
   const key = m[0].toLowerCase();
   if (!memo.has(key)) memo.set(key, chipPart(m[1], m[2]));

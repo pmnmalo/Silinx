@@ -33,6 +33,7 @@ test('set_design_properties: the Tang Nano 9K, its pins written as a CST with th
   await ok('new_project_from_example', { name: 'b1', example: 'blinky-fpga' });
   const r = await ok('set_design_properties', { project: 'b1', board: 'tangnano9k', update_constraints: true });
   assert.equal(r.text, 'WARNING: this device\'s constraints are CST: constraints/top.cst is the project\'s now, constraints/top.ucf was not converted.\n'
+    + 'its bench bench/bench.circ.json: its Digilent Basys2 the Sipeed Tang Nano 9K now, where it was\n'
     // (its 27 MHz clock as the top's CLK_HZ, #3710)
     + 'src/top.vhd: CLK_HZ = 27_000_000, the Sipeed Tang Nano 9K\'s clock and inputs (the defaults of its generics).\n'
     + 'Device set to gw1nr-9c-6-qn88 (board tangnano9k); synthesis tool silinx; constraints/top.cst written from the tangnano9k\'s pins.');

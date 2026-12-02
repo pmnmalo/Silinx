@@ -313,6 +313,11 @@ export const SETTINGS_TOOLS = [
         warnings.push(...r.messages.filter(m => /^WARNING/.test(m)));
       }
       const after = await P.readProject(name);
+      // (its bench's board the new one's, #6838: core/project-bench.js benchForTarget, as the dialog does)
+      if (changed && (await P.fileTree(name)).includes('bench/bench.circ.json')) {
+        const b = (await import('../core/project-bench.js')).benchForTarget(await P.readFile(name, 'bench/bench.circ.json'), after);
+        if (b) { if (b.text !== undefined) await P.writeFile(name, 'bench/bench.circ.json', b.text); (/^WARNING: /.test(b.line) ? warnings : languageLines).push(b.line); }
+      }
       // another board: its clock and its inputs' levels as the defaults of the top's generics (#3710), as the dialog does
       const generics = changed && nextBoard && nextBoard !== (pj.board || null) ? await P.boardGenerics(P.projectDir(name), after) : null;
       if (generics) languageLines.push(topForBoardText(generics, generics.board));

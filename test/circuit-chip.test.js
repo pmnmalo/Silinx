@@ -29,6 +29,8 @@ test('a package\'s form and pins\' count by its name; a BGA\'s rows lettered wit
   assert.deepEqual([packageForm('xyz'), packageForm('pq'), chipPart('xc3s250e', 'zz9')], [null, null, null]);
   assert.equal(Array.from({ length: 22 }, (_, i) => bgaRow(i)).join(' '), 'A B C D E F G H J K L M N P R T U V W Y AA AB');
   assert.equal(chipType('XC3S250E', 'PQ208'), 'chip:xc3s250e-pq208');
+  // (a part's name with hyphens, #6838's regression: its package the last hyphen's)
+  assert.deepEqual([partDef('chip:lcmxo2-1200ze-tg100')?.title, partDef('chip:lfe5u-25f-cabga381')?.title], ['LCMXO2-1200ZE TG100', 'LFE5U-25F CABGA381']);
 });
 
 test('a QFP: its pins round its four sides, pin 1 at its left side\'s top, counter-clockwise; Xilinx\'s P1…, another\'s 1…', () => {
