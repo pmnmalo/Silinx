@@ -65,6 +65,16 @@ export function carryGoals(old, res) {
   return { ...res, goals, carried, missing: missing.length ? missing : undefined, designs };
 }
 
+/** A --filter run's results merged into the earlier ones (#6884): its designs replace theirs; the other designs, the
+ *  corpus's designs not built, the other designs' builds left for the next run (`missing`) and the goals carried (#6514)
+ *  stay as they were. */
+export function mergeFiltered(old, res) {
+  const names = new Set(res.designs.map(d => d.name));
+  const missing = [...(old.missing || []).filter(m => !names.has(m.design)), ...(res.missing || [])];
+  return { ...res, notBuilt: old.notBuilt, carried: old.carried, missing: missing.length ? missing : undefined,
+    designs: [...old.designs.filter(d => !names.has(d.name)), ...res.designs].sort((a, b) => a.name.localeCompare(b.name)) };
+}
+
 /** The designs built before (no error on a side) that fail now on that side: ['name (Silinx): error', …]; a build not made
  *  (left out) or timed out is not one. */
 export function newFailures(before, now) {
