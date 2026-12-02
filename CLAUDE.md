@@ -102,7 +102,9 @@ the code and the lessons learnt.
   unit test files that import a changed file, directly or through a test helper; for a module no test imports, those of its importers, up to the modules tests import, #3544; a changed test; the UI test
   of a changed page script; for a data file (the bit database, a device description, an example), the tests of
   the modules that read it and of their importers, #772; for an MCP tool's module (`server/mcp*.js`), the
-  `test/mcp*.test.js` that call one of its tools by name, #5951; and always the repository-wide tests, `REPO_WIDE`,
+  `test/mcp*.test.js` that call one of its tools by name, #5951; for a board or device description (`core/boards*.js`,
+  `core/devices*.js`), the MCP tests that call `list_devices` and its boards' own `test/mcp-<id>.test.js`, #6905; and always
+  the repository-wide tests, `REPO_WIDE`,
   #3461: the fast checks that scan the whole repository, code size, translations, unused exports, colours, the MCP
   tools' size, docs, workflows, pins…, seconds each);
   a hub (`HUBS` in the script, #4166: web/js's modules imported by 15 page scripts or more, `i18n.js`, `app.js`,
