@@ -184,12 +184,15 @@ for (const [board, name] of [['basys2', 'Basys2'], ['nexys2', 'Nexys2']]) {
     const off = await page.eval(() => ({
       sw: document.querySelector('.doc:not([hidden]) .emu-power').getAttribute('aria-checked'),
       stat: document.querySelector('.doc:not([hidden]) .emu .stat').textContent,
-      disabled: [...document.querySelectorAll('.doc:not([hidden]) .emu-bar > .btn:not(.emu-props-btn)')].map((b) => [b.textContent, b.disabled]),   // (☰ Properties: narrow only)
+      disabled: [...document.querySelectorAll('.doc:not([hidden]) .emu-bar > .btn:not(.emu-props-btn):not(.emu-zoom)')].map((b) => [b.textContent, b.disabled]),   // (☰ Properties: narrow only)
+      zoom: [...document.querySelectorAll('.doc:not([hidden]) .emu-bar > .btn.emu-zoom')].map((b) => [b.title, b.disabled]),
       t: window.Silinx.active.view.sim.now,
     }));
     assert.equal(off.sw, 'false');
     assert.equal(off.stat, 'Power off');
     assert.deepEqual(off.disabled, [['▶ Run', true], ['⏭ Step', true], ['⟲ Power cycle', true]]);
+    // (the zoom tools, #6816, only the view: still at hand without power, #6859)
+    assert.deepEqual(off.zoom.map(([, dis]) => dis), [false, false, false]);
     assert.ok(await led(page, 3) < 0.5, 'LD3 dark without power');
     await new Promise((r) => setTimeout(r, 150));
     assert.equal(await page.eval(() => window.Silinx.active.view.sim.now), off.t, 'time stands still');
