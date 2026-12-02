@@ -311,7 +311,8 @@ test('a 7-series project is implemented by Vivado (POST implement, run_process):
     const fam = device.family === 'zynq' ? 'Zynq-7000' : 'Spartan-7', up = device.part.toUpperCase();
     for (const toolchain of ['silinx', 'open'])
       await assert.rejects(startImplementation(nm, { toolchain }), new RegExp(`^Error: the Silinx toolchain has no back end for the ${up} \\(${fam}\\): AMD Vivado implements it \\(Synthesis Tool: Vivado, on the local server\\)$`));
-    await assert.rejects(startImplementation(nm, { toolchain: 'ise' }), new RegExp(`^Error: Xilinx ISE does not implement the ${up} here \\(${fam}\\): AMD Vivado does \\(toolchain: 'vivado'\\)$`));
+    // (Xilinx ISE's XST no more, #6940)
+    await assert.rejects(startImplementation(nm, { toolchain: 'ise' }), { message: 'toolchain ise: Silinx no longer runs Xilinx ISE\'s XST; the Silinx toolchain implements the Xilinx ISE families it supports', status: 400 });
   }
   blinkyProject('Outside3', { trusted: false });
   await assert.rejects(startImplementation('Outside3', {}), /^Error: project 'Outside3' came from outside \(imported\): AMD Vivado runs only once you trust it/);
@@ -370,7 +371,7 @@ test('reports.json of a Vivado build (GET reports, get_report): the summary, eac
 test('#3158 the MCP tools\' schemas: get_report\'s reports (not the toolchains), drc among them; run_process\'s toolchains with vivado and quartus', async () => {
   const { tools } = (await handle({ jsonrpc: '2.0', id: ++id, method: 'tools/list' })).result;
   assert.deepEqual(tools.find(t => t.name === 'get_report').inputSchema.properties.report.enum, ['summary', 'power', 'timing', 'synthesis', 'map', 'par', 'pins', 'drc', 'memory']);
-  assert.deepEqual(tools.find(t => t.name === 'run_process').inputSchema.properties.toolchain.enum, ['silinx', 'ise', 'vivado', 'quartus']);
+  assert.deepEqual(tools.find(t => t.name === 'run_process').inputSchema.properties.toolchain.enum, ['silinx', 'vivado', 'quartus']);
 });
 
 test('#3036 the build folder of a 7-series project: a constraints file outside the project, or a hidden one, refused', async () => {

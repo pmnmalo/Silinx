@@ -6,6 +6,7 @@ import { h, confirmDlg, toast, popupMenu } from './ui.js';
 import * as wiz from './wizards.js';
 import { PRODUCT, VERSION_LABEL } from '/core/version.js';
 import { isTrusted, untrustedNotice } from '/core/trust.js';
+import { retiredToolchainNote } from '/core/family-profile.js';
 import { S, closeAllDocs, compileProject, renderFilesPage, renderLibsPage, showLeftPage, fixMissingTops,
   restoreViewState, openSummary } from './app.js';
 import { appLog, commandError, log, logError, logWarning, renderDiagnostics, trustAction, uiLog } from './console.js';
@@ -95,6 +96,9 @@ async function openProjectNow(name, { startup = false } = {}) {
   // (a processor board's Board project, #5756: its board, not the internal device)
   const proc = mcuBoard(processorBoardOf(S.project));
   appLog(isDesignOnly(S.project) ? `Project "${name}" opened (a design and simulation project, no FPGA).` : proc ? `Project "${name}" opened (the ${proc.name} board).` : `Project "${name}" opened (${S.project.device.part}${S.project.device.speed}-${S.project.device.package}).`, 'info');
+  // (a project that synthesized with XST, which Silinx no longer runs, #6940: the Silinx toolchain's now, or none for its device)
+  const retired = retiredToolchainNote(S.project);
+  if (retired) appLog(retired, 'info');
   // a project from outside (#2830): what waits for the user's trust, and the button that gives it
   if (!isTrusted(S.project)) appLog(untrustedNotice(name, S.project), 'info', { action: trustAction(name) });   // (shown under every filter and task, #4729)
   // (the browser edition: a project kept only in the browser's storage and not backed up for days, said once, #4971)

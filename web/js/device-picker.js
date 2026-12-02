@@ -1,6 +1,6 @@
 // Silinx - the device picker of the New Project and Design Properties dialogs (#405: out of web/js/wizards.js).
 import { experimentalDevice, noFlowMessage, noOpenFlowMessage, openFlowDevice, quartusDevice, vivadoDevice } from '/packages/silinx-fpga/src/parts.js';
-import { toolchainsFor } from '/core/family-profile.js';
+import { iseOnlyDevice, iseOnlyMessage, toolchainsFor } from '/core/family-profile.js';
 import { api } from './api.js';
 import { h } from './ui.js';
 
@@ -11,9 +11,11 @@ export const boardOptions = db => [['', 'None Specified'], ...db.boards.map(b =>
 
 /** The console's warning for a device of an experimental family with no back end here (set_design_properties says the same),
  *  else null: the Artix-7's is AMD Vivado's on the local server (#1649), the Silinx toolchain's in the browser edition (#3143);
- *  the Spartan-7's and the Kintex-7's AMD Vivado's alone (#3895): none in the browser edition. */
+ *  the Spartan-7's and the Kintex-7's AMD Vivado's alone (#3895): none in the browser edition; an ISE family's the Silinx
+ *  toolchain does not implement, XST's alone before (#6940): none. */
 export const noFlowWarning = device => (experimentalDevice(device) && !vivadoDevice(device) && !(quartusDevice(device) && (!api.standalone || openFlowDevice(device))) ? `WARNING: ${noFlowMessage(device)}.`
-  : vivadoDevice(device) && !openFlowDevice(device) && api.standalone ? `WARNING: ${noOpenFlowMessage(device)}.` : null);
+  : vivadoDevice(device) && !openFlowDevice(device) && api.standalone ? `WARNING: ${noOpenFlowMessage(device)}.`
+  : iseOnlyDevice(device) ? `WARNING: ${iseOnlyMessage(device)}.` : null);
 
 /** The synthesis tools of an Artix-7 project on the local server (#3146): AMD Vivado's flow, or the Silinx toolchain's; a
  *  Vivado-only family's (#3895) the first alone. */
@@ -21,8 +23,8 @@ export const noFlowWarning = device => (experimentalDevice(device) && !vivadoDev
  *  toolchain's too, on trial. */
 const QUARTUS_TOOLS = [['quartus', 'Quartus (VHDL/Verilog; Intel Quartus Prime Lite)'], ['silinx', 'Silinx (VHDL/Verilog; no Quartus needed; on trial)']];
 const VIVADO_TOOLS = [['vivado', 'Vivado (VHDL/Verilog; AMD Vivado 2025.2)'], ['silinx', 'Silinx (VHDL/Verilog; no Vivado needed; on trial)']];
-/** The synthesis tools of the other families (Silinx: the Silinx toolchain's whole flow, no ISE; XST: Xilinx ISE). */
-export const SYNTH_TOOLS = [['silinx', 'Silinx (VHDL/Verilog; no ISE needed)'], ['xst', 'XST (VHDL/Verilog; Xilinx ISE)']];
+/** The synthesis tool of the other families: the Silinx toolchain's whole flow (XST no more, #6940). */
+export const SYNTH_TOOLS = [['silinx', 'Silinx (VHDL/Verilog)']];
 
 /** A device's toolchains (core/family-profile.js toolchainsFor, #6800) with their labels: { kind, ids, locked, only, options }
  *  (Design Properties' Toolchain and Toolchain Settings' This project say the same). */
@@ -70,23 +72,20 @@ export function devicePicker(db, device) {
   set(device);
   return {
     famSel, partSel, pkgSel, spdSel, set,
-    // (no ISE for the family; an experimental one: no tool runs it yet, the choice kept 'silinx' and locked, #3142; the
-    // Artix-7 on the local server: AMD Vivado, the default, or the Silinx toolchain, on trial, #3146: the list's
-    // choices those two, a Vivado-only family's, #3895, Vivado alone and locked; want: the project's choice, else the list's
-    // first, the one selected for the other families)
+    // (the Silinx toolchain alone, locked, #6940; the Artix-7 on the local server: AMD Vivado, the default, or the Silinx
+    // toolchain, on trial, #3146: the list's choices those two, a Vivado-only family's, #3895, Vivado alone and locked; an
+    // Intel device's Quartus's; want: the project's choice, else the list's first)
     lockSynth(sel, want = null) {
-      const own = [...sel.options].map(o => [o.value, o.textContent]), first = sel.value;
       const fill = list => {
         if ([...sel.options].map(o => o.value).join() === list.map(o => o[0]).join()) return;
         sel.replaceChildren(...list.map(([v, t]) => h('option', { value: v }, t)));
         const has = v => list.some(o => o[0] === v);
-        sel.value = has(want) ? want : list === own && has(first) ? first : list[0][0];
+        sel.value = has(want) ? want : list[0][0];
       };
       (fitSynth = () => {
         // (the device's toolchains, core/family-profile.js toolchainsFor, #6800)
-        // (XST alone for a family of ISE's the Silinx toolchain does not implement)
         const t = toolchainOptions({ part: partSel.value });
-        fill(t.kind === 'ise' && t.ids.length === 2 ? own : t.options);
+        fill(t.options);
         if (t.only) sel.value = t.only;
         sel.disabled = t.locked;
       })();

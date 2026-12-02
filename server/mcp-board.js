@@ -60,7 +60,7 @@ async function runPsProgram(name, { node, tool, position, connected }, signal) {
   return { text: [head, ...lines].join('\n'), isError: !ok, data: { ok, lines, ...(job.result || {}) } };
 }
 
-const TOOLCHAIN_NAMES = { silinx: 'the Silinx toolchain', xst: 'Xilinx ISE 14.7', vivado: 'AMD Vivado', quartus: 'Intel Quartus Prime' };
+const TOOLCHAIN_NAMES = { silinx: 'the Silinx toolchain', vivado: 'AMD Vivado', quartus: 'Intel Quartus Prime' };
 
 // a project's device's toolchains (#6800: Toolchain Settings' This project): the ones offered, its own and whether it runs
 // (the Silinx toolchain's by the device's status, the others' by this computer's), its programmer and the ones it may have
@@ -68,9 +68,9 @@ async function projectToolchainInfo(name, pj, t, F, D, st) {
   const K = await import('../core/project-kind.js');
   if (!pj.device?.part || K.isDesignOnly(pj) || K.isSystemProject(pj)) throw toolError(`the project '${name}' has no FPGA of its own: no toolchain`);
   const offered = F.toolchainsFor(pj.device);
-  const toolchain = F.projectToolchain(pj, { legacy: t.config?.legacy?.toolchain });
+  const toolchain = F.projectToolchain(pj);
   const open = toolchain === 'silinx' ? (await import('./open-flow.js')).openStatus(pj.device) : null;
-  const run = open ? st.clean({ available: open.available, reason: open.reason }) : { xst: st.iseRun, vivado: st.vivado, quartus: st.quartus }[toolchain];
+  const run = open ? st.clean({ available: open.available, reason: open.reason }) : { vivado: st.vivado, quartus: st.quartus }[toolchain];
   const board = pj.board ? D.resolveBoard(pj.board)?.board || null : null;
   return { name, device: pj.device.part, toolchains: offered.locked ? [offered.only || offered.ids[0]] : offered.ids, toolchain, own: !!pj.synthTool,
     available: !!run?.available, reason: run?.reason || '', programmer: { tool: pj.programmer?.tool || null, cable: pj.programmer?.cable || null }, programmers: F.programmersFor(board, pj.device) };
@@ -78,7 +78,7 @@ async function projectToolchainInfo(name, pj, t, F, D, st) {
 
 function toolchainLines(supported, own) {
   const lines = Object.entries(supported).filter(([, f]) => f.length).map(([id, f]) => `${TOOLCHAIN_NAMES[id]} implements: ${f.join(', ')}.`);
-  if (own) lines.push(`${own.name} (${own.device}): toolchain ${TOOLCHAIN_NAMES[own.toolchain]}${own.own ? '' : ' (none of its own: the one it built with before)'}, ${own.available ? 'available' : 'not available'}${own.reason ? `: ${own.reason}` : ''}; offered: ${own.toolchains.map(id => TOOLCHAIN_NAMES[id]).join(', ')}.`,
+  if (own) lines.push(`${own.name} (${own.device}): toolchain ${TOOLCHAIN_NAMES[own.toolchain]}${own.own ? '' : ' (none of its own: its device\'s)'}, ${own.available ? 'available' : 'not available'}${own.reason ? `: ${own.reason}` : ''}; offered: ${own.toolchains.map(id => TOOLCHAIN_NAMES[id]).join(', ')}.`,
     `${own.name}: programmer ${own.programmer.tool || 'the board\'s default'}${own.programmer.cable ? `, cable ${own.programmer.cable}` : ''} (${own.programmers.join(', ') || 'none'}).`);
   return lines;
 }

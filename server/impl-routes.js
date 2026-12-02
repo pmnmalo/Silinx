@@ -7,8 +7,8 @@ import fss from 'node:fs';
 import path from 'node:path';
 import { getDeviceDb, resolveBoard } from './devices.js';
 import { createJob, getJob, cancelJob, listJobs } from './jobs.js';
-import { detectToolchain, saveConfig, loadConfig } from './toolchain.js';
-import { runImplementation, collectReports, normalizeSteps } from './ise.js';
+import { detectToolchain, saveConfig } from './toolchain.js';
+import { collectReports, normalizeSteps } from './ise.js';
 import { runVivado, isVivadoDevice, vivadoSteps, collectVivadoReports } from './vivado.js';
 import { runQuartus, isQuartusDevice, quartusSteps } from './quartus.js';
 import { collectQuartusReports } from './quartus-reports.js';
@@ -28,7 +28,7 @@ import { mountVersionRoutes } from './version-routes.js';
 import { mountKicadRoutes } from './kicad-routes.js';
 import { IDENT } from './ident.js';
 import { isTrusted, untrustedMessage } from '../core/trust.js';
-import { projectToolchain } from '../core/family-profile.js';
+import { iseOnlyDevice, iseOnlyMessage } from '../core/family-profile.js';
 import { normalizePath } from '../core/import-gate.js';
 import { foldName } from '../core/fold-name.js';
 import { familyProfile } from '../core/family-profile.js';
@@ -191,10 +191,10 @@ export async function startImplementation(name, body = {}) {
   const key = name.toLowerCase();   // case-insensitive file systems: one folder
   const running = implJobs.get(key);
   if (running && getJob(running)?.status === 'running') throw bad(`an implementation of '${name}' is already running (job ${running}); wait for it or cancel it`, 409);
-  // the Silinx toolchain (mode 'silinx'): no ISE, Silinx's own flow (server/open-flow.js). The
-  // request's toolchain, else the project's synthesis tool (synthTool: 'silinx' | 'xst'), else the
-  // execution mode of Toolchain Settings
-  const choice = body.toolchain || ({ silinx: 'silinx', xst: 'ise', vivado: 'vivado' })[project.synthTool];
+  // the Silinx toolchain: no vendor tool, Silinx's own flow (server/open-flow.js). The request's toolchain, else the
+  // project's synthesis tool (synthTool; 'xst', Xilinx ISE's, the Silinx toolchain's since #6940)
+  if (body.toolchain === 'ise') throw bad(ISE_RETIRED);
+  const choice = body.toolchain || ({ silinx: 'silinx', xst: 'silinx', vivado: 'vivado' })[project.synthTool];
   // (a 7-series device: Vivado's, #1649, unless the Silinx toolchain is asked for or is the project's synthesis tool: its
   // 7-series back end, on trial, #3146; a toolchain asked for Vivado: its)
   // (a Vivado-only family's, #3895: the Spartan-7, the Kintex-7: Vivado's whatever the project's synthesis tool;
@@ -214,8 +214,7 @@ export async function startImplementation(name, body = {}) {
   if (body.toolchain === 'quartus') throw bad(`Intel Quartus Prime implements the Intel FPGAs (the MAX 10, the Cyclone IV E, the Cyclone V), not the ${String(project.device?.part || '').toUpperCase()}`);
   const only = isVivadoDevice(project.device) && !openFlowDevice(project.device);
   if (only && ['silinx', 'open'].includes(body.toolchain)) throw bad(noOpenFlowMessage(project.device));
-  if (only && body.toolchain === 'ise') throw bad(`Xilinx ISE does not implement the ${String(project.device.part).toUpperCase()} here (${familyName(deviceFamily(project.device))}): AMD Vivado does (toolchain: 'vivado')`);
-  const vivado = body.toolchain === 'vivado' || only || (isVivadoDevice(project.device) && !['silinx', 'open', 'ise'].includes(choice));
+  const vivado = body.toolchain === 'vivado' || only || (isVivadoDevice(project.device) && !['silinx', 'open'].includes(choice));
   if (body.toolchain === 'vivado' && !isVivadoDevice(project.device)) throw bad(`AMD Vivado implements the 7-series devices of Vivado ML Standard (the Artix-7, the Spartan-7, the Kintex-7, the Zynq-7000), not the ${String(project.device?.part || '').toUpperCase()}`);
   if (vivado) {
     try { steps = vivadoSteps(steps); } catch (e) { throw bad(e.message); }
@@ -225,19 +224,18 @@ export async function startImplementation(name, body = {}) {
     implJobs.set(key, job.id);
     return job;
   }
-  const open = openOnlyDevice(project.device) || (choice ? ['silinx', 'open'].includes(choice) : projectToolchain(project, { legacy: (await loadConfig()).legacy.toolchain }) === 'silinx');
+  // (Xilinx ISE's XST no more, #6940: an ISE family's device the Silinx toolchain does not implement has no implementation)
+  if (iseOnlyDevice(project.device)) throw bad(iseOnlyMessage(project.device));
   // (the synthesis up to date, #280: the run starts at Translate from its netlist)
   const synthUpToDate = !!body.synthUpToDate;
-  if (open) { try { steps = openSteps(body.steps, { synthUpToDate, family: openFamilyOf(deviceFamily(project.device)) }); } catch (e) { throw bad(e.message); } }
-  // Xilinx ISE (Docker, ssh, the Mac's or the PC's own) runs outside the browser's sandbox: not for a project from
-  // outside until the user trusts it (#2830); the Silinx toolchain does
-  if (!open && !isTrusted(project)) throw bad(untrustedMessage(name, 'Xilinx ISE', project), 403);
-  const job = open
-    ? createJob('implement', j => runOpenImplementation(j, { project, projectDir, steps, synthUpToDate }), { meta: { project: name, steps, toolchain: 'silinx' } })
-    : createJob('implement', j => { captureLeftOut(j, project, 'Xilinx ISE'); return runImplementation(j, { project, projectDir, steps, generateOnly: !!body.generateOnly }); }, { meta: { project: name, steps } });
+  try { steps = openSteps(body.steps, { synthUpToDate, family: openFamilyOf(deviceFamily(project.device)) }); } catch (e) { throw bad(e.message); }
+  const job = createJob('implement', j => runOpenImplementation(j, { project, projectDir, steps, synthUpToDate }), { meta: { project: name, steps, toolchain: 'silinx' } });
   implJobs.set(key, job.id);
   return job;
 }
+
+/** A run asked of Xilinx ISE (#6940): the route's schema refuses it first; startImplementation's other callers get this. */
+const ISE_RETIRED = 'toolchain ise: Silinx no longer runs Xilinx ISE\'s XST; the Silinx toolchain implements the Xilinx ISE families it supports';
 
 // the logic analyzer's capture (#3176) is inserted by the Silinx toolchain only: its wrapper reads the probes through
 // hierarchical names, which XST and Vivado's synthesis do not take

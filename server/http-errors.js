@@ -1,6 +1,6 @@
 // The local server's HTTP API, its answers to a request it refuses (#4753): one envelope for every router,
 // { error, hint?, …its details }, and the bodies checked against a schema as the MCP server checks a tool's arguments
-// (server/mcp-args.js schemaErrors), with the same messages ("toolchain: one of silinx, open, ise, vivado").
+// (server/mcp-args.js schemaErrors), with the same messages ("toolchain: one of silinx, open, vivado, quartus").
 // A file system's or Node's own error names the server's paths: never sent (the final handler's "internal server
 // error", #3537); pathFree is the message of one rewrapped as a client's error.
 import { schemaErrors } from './mcp-args.js';
@@ -47,7 +47,7 @@ export const IMPLEMENT_BODY = {
   type: 'object', additionalProperties: false,
   properties: {
     steps: { anyOf: [{ type: 'string' }, { type: 'array', items: { type: 'string' } }] },
-    toolchain: { type: 'string', enum: ['silinx', 'open', 'ise', 'vivado', 'quartus'] },   // ('open': the Silinx toolchain's older name)
+    toolchain: { type: 'string', enum: ['silinx', 'open', 'vivado', 'quartus'] },   // ('open': the Silinx toolchain's older name; 'ise' no more, #6940)
     synthUpToDate: { type: 'boolean' },
     generateOnly: { type: 'boolean' },
     node: { type: 'string' },   // (a System's FPGA node, its id, or '*' every one: server/system-implement.js, #5446)

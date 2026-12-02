@@ -174,12 +174,10 @@ uiTest('standalone edition (dist build): loads from file://, creates a project f
   await page.treeRow('#procs', 'Simulate Behavioral Model', { dbl: true, exact: true });
   await page.waitFor(() => /^isim:/.test(window.Silinx.active?.id || '') && /Sim Time: 1,000,000 ps/.test(document.querySelector('.isim-st-time')?.textContent || ''), [], { what: 'simulation ran', timeout: 30000 });
   assert.ok(await page.eval(() => window.Silinx.active.view.state.rows.find((r) => r.name === 'clk').sig.wave.t.length) > 50);
-  // a project that synthesizes with XST needs Xilinx ISE: a clear message, no crash
+  // (a project that synthesized with XST builds with the Silinx toolchain here too since #6940: its Processes the Silinx toolchain's)
   await page.eval(async () => { window.Silinx.project.synthTool = 'xst'; await window.SilinxApp.saveProjectJson(); });
   await page.setView('impl');
-  await page.menu('Process', 'Implement Top Module');
-  await page.waitConsole(/This project synthesizes with XST, which needs Xilinx ISE 14\.7: not available in the browser edition\./, { timeout: 15000 });
-  await page.waitFor(() => !window.Silinx.busy);
+  assert.ok(await page.eval(() => window.SilinxApp.openMode()), 'the Silinx toolchain\'s');
   await page.eval(async () => { window.Silinx.project.synthTool = 'silinx'; await window.SilinxApp.saveProjectJson(); });
   // programming with no bitstream yet: Program FPGA asks whether to implement the design first (#1024), No programs
   // nothing; no "install openFPGALoader…" at startup

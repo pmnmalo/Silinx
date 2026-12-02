@@ -59,14 +59,14 @@ test('set_design_properties: another board and its variant, its pins written int
 
 test('set_design_properties: a device with no board, the pins to check; the synthesis tool', async () => {
   await ok('new_project_from_example', { name: 'b2', example: 'blinky-fpga' });
-  const r = await ok('set_design_properties', { project: 'b2', board: 'none', part: 'xc3s100e', package: 'vq100', speed: '-4', synth_tool: 'xst' });
+  const r = await ok('set_design_properties', { project: 'b2', board: 'none', part: 'xc3s100e', package: 'vq100', speed: '-4', synth_tool: 'silinx' });
   // (the warning after the device, as the interface's console says them)
-  assert.equal(r.text, 'its bench bench/bench.circ.json: its Digilent Basys2 the XC3S100E VQ100 now, where it was\nDevice set to xc3s100e-4-vq100; synthesis tool xst.\nWARNING: check the pin locations in constraints/top.ucf — they must exist on the VQ100 package.');
+  assert.equal(r.text, 'its bench bench/bench.circ.json: its Digilent Basys2 the XC3S100E VQ100 now, where it was\nDevice set to xc3s100e-4-vq100; synthesis tool silinx.\nWARNING: check the pin locations in constraints/top.ucf — they must exist on the VQ100 package.');
   assert.deepEqual(r.data.warnings, ['WARNING: check the pin locations in constraints/top.ucf — they must exist on the VQ100 package.']);
   assert.equal((await P.readProject('b2')).board, null);
   // a speed grade without its '-'; the package and speed kept when only one changes
   const s = await ok('set_design_properties', { project: 'b2', speed: '5' });
-  assert.equal(s.text, 'Device set to xc3s100e-5-vq100; synthesis tool xst.');
+  assert.equal(s.text, 'Device set to xc3s100e-5-vq100; synthesis tool silinx.');
   // the synthesis tool alone: the device as it was, no warning
   const t = await ok('set_design_properties', { project: 'b2', synth_tool: 'silinx' });
   assert.equal(t.text, 'Device set to xc3s100e-5-vq100; synthesis tool silinx.');
@@ -79,7 +79,8 @@ test('set_design_properties: an iCE40, its constraints a PCF, the Silinx toolcha
   const pj = await P.readProject('b3');
   assert.equal(pj.constraints, 'constraints/top.pcf');
   assert.equal(pj.synthTool, 'silinx');
-  await fails('set_design_properties', { project: 'b3', synth_tool: 'xst' }, 'the ICE40HX1K is the Silinx toolchain\'s only: no XST');
+  // (XST no more, #6940: no synthesis tool of the schema's)
+  await fails('set_design_properties', { project: 'b3', synth_tool: 'xst' }, 'synth_tool: one of silinx, vivado, quartus');
 });
 
 test('set_design_properties: a new device checked against the design (its I/O pads), the warnings of Design Properties', async () => {
@@ -104,7 +105,7 @@ test('set_design_properties: the errors', async () => {
   await fails('set_design_properties', { project: 'b4', board: 'none', part: 'xc3s250e', package: 'fg320', speed: '-4' }, 'xc3s250e is not available in package \'fg320\' (valid: vq100, cp132, tq144, pq208, ft256) (list_devices)');
   await fails('set_design_properties', { project: 'b4', board: 'nexys2', update_constraints: true, synth_tool: 'silinx', variant: '9' }, 'the Digilent Nexys2 has no variant \'9\'');
   await fails('set_design_properties', { project: 'b4', synth_tool: 'silinx', update_constraints: true }, 'update_constraints: the board did not change');
-  await fails('set_design_properties', { project: 'nosuch', synth_tool: 'xst' }, 'no project \'nosuch\' in the workspace');
+  await fails('set_design_properties', { project: 'nosuch', synth_tool: 'silinx' }, 'no project \'nosuch\' in the workspace');
   // nothing changed by a failed call
   assert.deepEqual((await P.readProject('b4')).device, { family: 'spartan3e', part: 'xc3s250e', package: 'cp132', speed: '-4' });
 });

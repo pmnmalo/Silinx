@@ -202,7 +202,9 @@ test('an Intel project is implemented by Quartus (POST implement, run_process): 
   assert.ok(gen.lines.includes('Scripts generated only (generateOnly). Run build/run.sh on a machine with Quartus.'));
   assert.ok(fs.existsSync(path.join(P.projectDir('QBlinky'), 'build', 'top.qpf')));
   // another toolchain asked for; Quartus asked for a Spartan-3E; a simulation model; an untrusted project
-  for (const toolchain of ['ise', 'vivado']) await assert.rejects(startImplementation('QBlinky', { toolchain }), new RegExp(`^Error: Intel Quartus Prime implements the 5CEBA4 \\(Cyclone V\\), not ${toolchain} \\(toolchain: 'quartus'\\)$`));
+  await assert.rejects(startImplementation('QBlinky', { toolchain: 'vivado' }), /^Error: Intel Quartus Prime implements the 5CEBA4 \(Cyclone V\), not vivado \(toolchain: 'quartus'\)$/);
+  // (Xilinx ISE's XST no more, #6940: refused whatever the device)
+  await assert.rejects(startImplementation('QBlinky', { toolchain: 'ise' }), /^Error: toolchain ise: Silinx no longer runs Xilinx ISE's XST; the Silinx toolchain implements the Xilinx ISE families it supports$/);
   // (#5377: the DE0-CV's 5CEBA4 is a part of nextpnr-mistral's: the Silinx toolchain asked for implements it)
   const open = await wait(await startImplementation('QBlinky', { toolchain: 'silinx', steps: ['synth'] }));
   assert.deepEqual([open.meta.toolchain, open.status], ['silinx', 'ok'], open.error);

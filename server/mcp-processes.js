@@ -132,7 +132,7 @@ export async function runProcess(name, proc, { toolchain, node, timeoutS = 1800,
   const lines = await waitFor(job, proc, { timeoutS, signal, progress });
   const paths = messagePaths((await P.readSources(name).catch(() => [])).map(s => s.path), pj.constraints);   // (its constraints file too, #6057)
   const { errors, warnings, locations } = processMessages(lines, paths);
-  const tc = ['silinx', 'vivado', 'quartus'].includes(job.meta?.toolchain) ? job.meta.toolchain : 'ise';
+  const tc = ['vivado', 'quartus'].includes(job.meta?.toolchain) ? job.meta.toolchain : 'silinx';
   return { top: node === undefined ? pj.top : node === '*' ? 'System' : `node ${node}`, lines, errors, warnings, locations, paths, ok: job.status === 'ok', silinx: tc === 'silinx', toolchain: tc };
 }
 
@@ -256,7 +256,7 @@ export const PROCESS_TOOLS = [
     description: 'Run a process and wait: synthesize, implement, bitstream (Generate Programming File), timing, power, pins (Back-annotate Pin Locations), post_synthesis_model / post_translate_model / post_map_model / post_par_model (then simulate with model); firmware: a processor\'s Build (its .hex; a .py checked); ps: a Zynq PS\'s C (arm-none-eabi-gcc); build: a System\'s out-of-date nodes, by its plan; add_bench: a processor board\'s bench. The Silinx toolchain by default; toolchain ise (Xilinx ISE, when configured) or vivado (AMD Vivado, 7-series; no simulation models; the Artix-7 and Zynq-7000 logic also silinx, on trial). Returns the errors, the warnings (with files and lines) and the log\'s end.',
     inputSchema: { type: 'object', properties: {
       project: PROJECT, process: { type: 'string', enum: [...Object.keys(PROCESSES), 'firmware', 'ps', 'build', 'add_bench'], description: 'The process.' },
-      toolchain: { type: 'string', enum: ['silinx', 'ise', 'vivado', 'quartus'], description: 'The toolchain (default: the project\'s synthesis tool, else Toolchain Settings).' },
+      toolchain: { type: 'string', enum: ['silinx', 'vivado', 'quartus'], description: 'The toolchain (default: the project\'s synthesis tool; Xilinx ISE\'s XST is none since #6940).' },
       node: STR('A System node\'s id (* all): an FPGA\'s; firmware: a processor\'s (* every Arduino and PIC24); ps: a Zynq\'s; build: any.'),
       log_lines: { type: 'integer', description: `The lines of the end of the log returned (default 40; from 1 to ${PROCESS_LIMITS.logLines}).` },
       timeout_s: { type: 'integer', description: `How long to wait, in seconds (default 1800; from 1 to ${PROCESS_LIMITS.timeoutS}): then the process is stopped.` },

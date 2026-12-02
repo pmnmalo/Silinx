@@ -154,7 +154,7 @@ test('#6268 regression: a Circuit project given a board, by mode board or by boa
   assert.deepEqual([results[0].pj.profile, results[0].pj.board, results[0].pj.constraints], ['fpga', 'basys2', 'constraints/top.ucf']);
   // (a device, a synthesis tool or a language with it: refused, mode board first, as the interface shows no more on a Circuit project)
   await ok('new_project_from_example', { name: 'tc3', example: 'traffic-circuit' });
-  await fails('set_design_properties', { project: 'tc3', board: 'basys2', synth_tool: 'xst' }, 'synth_tool: the project \'tc3\' is a circuit: give its board first (or place it on its bench, edit_circuit), then it');
+  await fails('set_design_properties', { project: 'tc3', board: 'basys2', synth_tool: 'silinx' }, 'synth_tool: the project \'tc3\' is a circuit: give its board first (or place it on its bench, edit_circuit), then it');
   await fails('set_design_properties', { project: 'tc3', part: 'xc3s500e', package: 'fg320', speed: '-4' }, 'part, package, speed: the project \'tc3\' is a circuit: give its board first (or place it on its bench, edit_circuit), then these');
   assert.equal((await ok('project_info', { project: 'tc3' })).data.mode, 'circuit', 'not changed');
 });

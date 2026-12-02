@@ -1,6 +1,6 @@
 // Git keeps a project's untrusted state (#2830, server/git.js, server/projects.js keepTrustInRepo): an untrusted project
 // put in a repository keeps its mark in the repository's .git, never in what git tracks, so that no pull trusts it,
-// whatever the pulled silinx.json says; Xilinx ISE stays refused (the MCP's run_process and the interface's route) until
+// whatever the pulled silinx.json says; programming the board stays refused (the MCP's program_board and the interface's route) until
 // the user trusts it. The workspace's repository: its untrusted projects stay so, and a project a pull brings is
 // untrusted. Against local bare repositories (no network; GIT_TESTING.localRemotes).
 import { test, before, after } from 'node:test';
@@ -24,8 +24,9 @@ const ok = async (name, args) => { const r = await call(name, args); assert.equa
 const fails = async (name, args, message) => { const r = await call(name, args); assert.equal(r.isError, true); assert.equal(r.text, `${name}: ${message}`); };
 const bareRepo = name => { const b = path.join(tmp, 'remotes', `${name}.git`); fs.mkdirSync(b, { recursive: true }); sh(b, 'init', '--quiet', '--bare'); return b; };
 const tracked = (dir, rel = 'silinx.json') => JSON.parse(sh(dir, 'show', `HEAD:${rel}`));
-const ISE_BY_MCP = name => `project '${name}' was made through the MCP server (by an assistant): Xilinx ISE runs only once you trust it (Trust Project, in the console when the project opens)`;
-const ISE_OUTSIDE = name => `project '${name}' came from outside (imported): Xilinx ISE runs only once you trust it (Trust Project, in the console when the project opens)`;
+// (what waits for the user's trust: programming the board, #2830; Xilinx ISE, which waited too, is no toolchain since #6940)
+const PROGRAM_BY_MCP = name => `project '${name}' was made through the MCP server (by an assistant): programming the board runs only once you trust it (Trust Project, in the console when the project opens)`;
+const PROGRAM_OUTSIDE = name => `project '${name}' came from outside (imported): programming the board runs only once you trust it (Trust Project, in the console when the project opens)`;
 
 before(async () => {
   tmp = fs.realpathSync(await scratchEnv('silinx-git-trust-'));
@@ -38,7 +39,7 @@ before(async () => {
 });
 after(() => { G.GIT_TESTING.localRemotes = false; fs.rmSync(tmp, { recursive: true, force: true }); });
 
-test('a pulled silinx.json without the mark: the MCP\'s project stays untrusted, Xilinx ISE refused (run_process and the route)', async () => {
+test('a pulled silinx.json without the mark: the MCP\'s project stays untrusted, programming the board refused (program_board and the route)', async () => {
   const bare = bareRepo('mine');
   await ok('new_project_from_example', { name: 'mine', example: 'gates-fpga' });
   assert.equal((await ok('git', { action: 'init', project: 'mine', remote: bare })).text, `Repository made for 'mine', its remote ${bare}; .gitignore written.`);
@@ -58,7 +59,7 @@ test('a pulled silinx.json without the mark: the MCP\'s project stays untrusted,
   assert.deepEqual([head.description, 'trusted' in head], ['changed', false]);
   const pj = await P.readProject('mine');
   assert.deepEqual([pj.trusted, pj.madeBy, pj.description], [false, 'mcp', 'changed']);
-  await fails('run_process', { project: 'mine', process: 'synthesize', toolchain: 'ise' }, ISE_BY_MCP('mine'));
+  await fails('program_board', { project: 'mine' }, PROGRAM_BY_MCP('mine'));
   // the interface's Pull and Implement: the same
   await P.updateProject('copy', p => ({ ...p, description: 'again' }));
   await ok('git', { action: 'commit', project: 'copy', message: 'Again' });
@@ -68,8 +69,8 @@ test('a pulled silinx.json without the mark: the MCP\'s project stays untrusted,
     const r = await app.call('POST', '/projects/mine/git/pull');
     assert.deepEqual([r.status, r.body.files], [200, ['silinx.json']]);
     assert.equal((await P.readProject('mine')).description, 'again');
-    const i = await app.call('POST', '/projects/mine/implement', { toolchain: 'ise' });
-    assert.deepEqual([i.status, i.body], [403, { error: ISE_BY_MCP('mine') }]);
+    const i = await app.call('POST', '/program', { project: 'mine' });
+    assert.deepEqual([i.status, i.body], [403, { error: PROGRAM_BY_MCP('mine') }]);
     // only the user's Trust Project trusts it, and clears the mark
     assert.equal((await app.call('POST', '/projects/mine/trust')).status, 200);
     assert.deepEqual([(await P.readProject('mine')).trusted, fs.existsSync(path.join(ws, 'mine', P.CLONE_TRUST))], [undefined, false]);
@@ -93,8 +94,8 @@ test('a project put in a repository before (its mark in silinx.json only): the p
   assert.deepEqual(await G.gitPull('old'), { project: 'old', branch: 'main', upToDate: false, files: ['silinx.json'] });
   assert.equal('trusted' in JSON.parse(fs.readFileSync(path.join(dir, 'silinx.json'), 'utf8')), false);
   assert.equal((await P.readProject('old')).trusted, false);
-  const { startImplementation } = await import('../server/impl-routes.js');
-  await assert.rejects(startImplementation('old', { toolchain: 'ise' }), { message: ISE_OUTSIDE('old'), status: 403 });
+  const { startProgramming } = await import('../server/impl-routes.js');
+  await assert.rejects(startProgramming({ project: 'old' }), { message: PROGRAM_OUTSIDE('old'), status: 403 });
   // a trusted project's repository holds no mark
   await P.createProject({ name: 'own', template: 'gates-fpga' });
   await G.gitInit('own');
@@ -136,8 +137,8 @@ test('the workspace\'s repository: its untrusted project stays so, and a project
     assert.equal((await P.readProject('a')).trusted, undefined);
     assert.deepEqual([(await P.readProject('b')).trusted, (await P.readProject('b')).description], [false, 'b']);
     assert.equal((await P.readProject('c')).trusted, false);
-    const { startImplementation } = await import('../server/impl-routes.js');
-    for (const n of ['b', 'c']) await assert.rejects(startImplementation(n, { toolchain: 'ise' }), { message: ISE_OUTSIDE(n), status: 403 });
+    const { startProgramming } = await import('../server/impl-routes.js');
+    for (const n of ['b', 'c']) await assert.rejects(startProgramming({ project: n }), { message: PROGRAM_OUTSIDE(n), status: 403 });
     assert.deepEqual(fs.readdirSync(path.join(wsDir, '.git', 'silinx-trust')).sort(), ['b.json', 'c.json']);
     await P.trustProject('c');
     assert.equal((await P.readProject('c')).trusted, undefined);
@@ -166,13 +167,13 @@ test('the workspace\'s repository: a pull that brings a folder with an invalid p
     const r = await G.gitPull('mine');
     assert.deepEqual([r.upToDate, r.files], [false, []]);
     assert.deepEqual(['0bad', 'zz'].map(n => fs.existsSync(path.join(wsDir, n, 'silinx.json'))), [true, true]);
-    // the folder is no project, and the project after it is untrusted: Xilinx ISE refused
+    // the folder is no project, and the project after it is untrusted: programming the board refused
     assert.deepEqual((await P.listProjects()).map(p => p.name), ['mine', 'zz']);
     assert.equal((await P.readProject('mine')).trusted, undefined);
     assert.equal((await P.readProject('zz')).trusted, false);
     assert.deepEqual(fs.readdirSync(path.join(wsDir, '.git', 'silinx-trust')), ['zz.json']);
-    const { startImplementation } = await import('../server/impl-routes.js');
-    await assert.rejects(startImplementation('zz', { toolchain: 'ise' }), { message: ISE_OUTSIDE('zz'), status: 403 });
+    const { startProgramming } = await import('../server/impl-routes.js');
+    await assert.rejects(startProgramming({ project: 'zz' }), { message: PROGRAM_OUTSIDE('zz'), status: 403 });
     await assert.rejects(P.readProject('0bad'), { message: "invalid project name '0bad': a letter, then up to 63 letters, digits, - and _", status: 400 });
   } finally { process.env.SILINX_WORKSPACE = prev; }
 });

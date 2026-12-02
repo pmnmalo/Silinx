@@ -73,11 +73,11 @@ uiTest('#4641 Rename Project…: the dialog\'s checks, the open project renamed 
   assert.ok(!await exists(path.join(env.server.workspace, 'RenA')));
   assert.equal(JSON.parse(await fs.readFile(path.join(env.server.workspace, 'RenC', 'silinx.json'), 'utf8')).name, 'RenC');
   assert.deepEqual(await problems(page, from), []);
-  // built under its new name (no ISE here: its scripts generated, as the project's ISE flow does)
-  await page.treeRow('#procs', 'Synthesize', { dbl: true });
-  await page.waitConsole(/Scripts generated in RenC\/build \(ISE not run\)\./, { timeout: 120000 });
-  assert.match(await page.consoleText(), /Silinx implementation: RenC top=top/);
-  assert.ok(await exists(path.join(env.server.workspace, 'RenC', 'build', 'top.prj')));
+  // built under its new name (the Silinx toolchain's synthesis, the project's since #6940: its netlist in RenC's build folder)
+  await page.treeRow('#procs', 'Synthesize - Yosys', { dbl: true });
+  await page.waitConsole(/Process "Synthesize - Yosys" (completed successfully|failed)/, { timeout: 120000 });
+  assert.match(await page.consoleText(), /Process "Synthesize - Yosys" completed successfully/);
+  assert.ok(await exists(path.join(env.server.workspace, 'RenC', 'build', 'open', 'top.json')));
   // (the build's one warning: the project has no constraints)
   assert.deepEqual(await problems(page, from), ['WARNING: 2 port bit(s) have no LOC constraint (a, y): Silinx assigns free I/O pins automatically - do NOT program real hardware with this bitstream']);
   const built = (await page.consoleText()).length;

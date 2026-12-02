@@ -116,13 +116,13 @@ test('import_project: a hostile zip, what is sound imported, what was dropped sa
     'silinx.json: constraints path outside the project dropped (../x.ucf)']);
 });
 
-test('import_project: the project is from outside (#2830): no Xilinx ISE for it, and no tool trusts it (only the user, in the interface)', async () => {
+test('import_project: the project is from outside (#2830): no programming for it, and no tool trusts it (only the user, in the interface)', async () => {
   const pj = { top: 'top', files: [{ path: 'src/top.vhd', lang: 'vhdl' }], trusted: true };
   fs.writeFileSync(out('outside.zip'), await createZip([{ path: 'silinx.json', data: enc(JSON.stringify(pj)) }, { path: 'src/top.vhd', data: enc('entity top is end;\narchitecture a of top is begin end;\n') }], NODE_CODEC));
   await ok('import_project', { name: 'outside', from: 'outside.zip' });
   assert.equal((await P.readProject('outside')).trusted, false);
-  await fails('run_process', { project: 'outside', process: 'synthesize', toolchain: 'ise' },
-    "project 'outside' came from outside (imported): Xilinx ISE runs only once you trust it (Trust Project, in the console when the project opens)");
+  await fails('program_board', { project: 'outside' },
+    "project 'outside' came from outside (imported): programming the board runs only once you trust it (Trust Project, in the console when the project opens)");
   const { result } = await handle({ jsonrpc: '2.0', id: ++id, method: 'tools/list', params: {} });
   assert.deepEqual(result.tools.filter(t => /trust/i.test(t.name)), []);
 });
@@ -203,7 +203,7 @@ test('export_project / import_project: the exchange folder only, its symbolic li
   finally { process.env.SILINX_MCP_FOLDER = dir; }
 });
 
-test('#2981 a project the MCP server makes is untrusted: no Xilinx ISE for it until the user trusts it, its messages saying who made it', async () => {
+test('#2981 a project the MCP server makes is untrusted: no programming for it until the user trusts it, its messages saying who made it', async () => {
   const UNTRUSTED = ' It is untrusted, as every project an assistant makes: Xilinx ISE and programming a board or a PROM wait until the user trusts it in the interface (Trust Project); the Silinx toolchain runs.';
   let r = await ok('new_project', { name: 'byai' });
   assert.equal(r.text, "Empty project 'byai' made: no board (xc3s250ecp132-4). Write its sources with write_file, then set_top." + UNTRUSTED);
@@ -215,8 +215,8 @@ test('#2981 a project the MCP server makes is untrusted: no Xilinx ISE for it un
   }
   await ok('write_file', { project: 'byai', path: 'src/top.vhd', text: 'entity top is end;\narchitecture a of top is begin end;\n' });
   await ok('set_top', { project: 'byai', top: 'top' });
-  await fails('run_process', { project: 'byai', process: 'synthesize', toolchain: 'ise' },
-    "project 'byai' was made through the MCP server (by an assistant): Xilinx ISE runs only once you trust it (Trust Project, in the console when the project opens)");
+  await fails('program_board', { project: 'byai' },
+    "project 'byai' was made through the MCP server (by an assistant): programming the board runs only once you trust it (Trust Project, in the console when the project opens)");
   // the interface's description written whole keeps it so; the user's trust clears both marks
   await P.writeProject('byai', { ...(await P.readProject('byai')), trusted: true, madeBy: undefined });
   assert.deepEqual([(await P.readProject('byai')).trusted, (await P.readProject('byai')).madeBy], [false, 'mcp']);

@@ -1,6 +1,7 @@
-// End-to-end ISE implementation flow through the REST API, with fake ISE tools / docker / ssh on PATH
-// (see server-helpers.js): docker, local and ssh modes, step tracking, failures, cancel, job log
-// streaming, reports (utilization / timing / power / pins / simulation models) and bitstream info.
+// End-to-end ISE implementation flow, with fake ISE tools / docker / ssh on PATH (see server-helpers.js): docker, local and
+// ssh modes, step tracking, failures, cancel, job log streaming, reports (utilization / timing / power / pins / simulation
+// models) and bitstream info. The flow is the tests' oracle's since #6940 (no toolchain of the interface's): started as the
+// implement route started it before (server/ise.js runImplementation in a job), the rest through the REST API.
 import { test, before, after, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
@@ -45,9 +46,9 @@ async function makeProject(name, { board = 'basys2', ucf = UCF } = {}) {
 }
 
 async function implement(name, body = {}) {
-  const r = await app.call('POST', `/projects/${name}/implement`, body);
-  assert.equal(r.status, 200, JSON.stringify(r.body));
-  return r.body.job;
+  const { runImplementation, normalizeSteps } = await import('../server/ise.js');
+  const project = await P.readProject(name), projectDir = P.projectDir(name), steps = normalizeSteps(body.steps);
+  return jobs.createJob('implement', j => runImplementation(j, { project, projectDir, steps, generateOnly: !!body.generateOnly }), { meta: { project: name, steps } }).id;
 }
 
 test('docker mode: the whole flow (incl. optional steps) runs, steps are tracked and every report is parsed', { skip: POSIX_ONLY }, async () => {
@@ -336,10 +337,7 @@ test('cancel: a running flow is killed, the job ends cancelled and a new run is 
   assert.deepEqual(tail.body.lines, full.body.lines.slice(-2));
   assert.deepEqual((await app.call('GET', `/jobs/${id}?since=${full.body.next}`)).body.lines, []);
   assert.ok((await app.call('GET', '/jobs')).body.some(x => x.id === id && x.status === 'running'));
-  // a second run of the same project is refused while it runs
-  const dup = await app.call('POST', '/projects/Flow8/implement', {});
-  assert.equal(dup.status, 409);
-  assert.match(dup.body.error, /already running/);
+  // (a second run of the same project refused while it runs: the implement route's, test/open-toolchain.test.js)
 
   const c = await app.call('POST', `/jobs/${id}/cancel`);
   assert.equal(c.status, 200);

@@ -89,6 +89,13 @@ export const CONSOLE_PT_PATTERNS = [
   [/^cannot reload what changed on disk: ([\s\S]*)$/, (m, e) => `não foi possível recarregar o que mudou no disco: ${t(e)}`],
   [/^Project "(.+)" trusted: Xilinx ISE and programming a board or a PROM may run for it\.$/,
     'Projeto "$1" de confiança: o Xilinx ISE e a programação de uma placa ou de uma PROM podem correr para ele.'],
+  // (a project that synthesized with XST, which Silinx no longer runs, #6940)
+  [/^Project (.+) synthesized with XST \(Xilinx ISE\), which Silinx no longer runs: it builds with the Silinx toolchain\.$/,
+    'O projeto $1 sintetizava com o XST (Xilinx ISE), que o Silinx já não corre: passa a construir com o toolchain do Silinx.'],
+  [/^Project (.+) synthesized with XST \(Xilinx ISE\), which Silinx no longer runs, and the Silinx toolchain does not implement the (\S+): it is for design and simulation, with no implementation\.$/,
+    'O projeto $1 sintetizava com o XST (Xilinx ISE), que o Silinx já não corre, e o toolchain do Silinx não implementa a $2: fica para projeto e simulação, sem implementação.'],
+  [/^the Silinx toolchain does not implement the (\S+) \((.+)\), which only Xilinx ISE's XST did, and Silinx no longer runs it: a project on it is for design and simulation, with no implementation(\.?)$/,
+    'o toolchain do Silinx não implementa a $1 ($2), que só o XST do Xilinx ISE implementava, e o Silinx já não o corre: um projeto nela fica para projeto e simulação, sem implementação$3'],
   [/^Delete from This Browser: ([\s\S]*)$/, (m, e) => `Apagar Deste Navegador: ${t(e)}`],
   // the start-up's lines (web/js/app.js)
   [/^(\S+) (\S+) Project Navigator — HDL design, schematics, behavioural simulation and Xilinx FPGA implementation\/programming\.$/,

@@ -8,7 +8,7 @@ import { compile, elaborate } from '/core/compile.js';
 import { reservedModuleDiags } from '/core/reserved.js';
 import { naturalCompare } from '/core/hier-order.js';
 import { checkC } from '/core/c-check.js';
-import { projectToolchain } from '/core/family-profile.js';
+import { iseOnlyDevice, projectToolchain } from '/core/family-profile.js';
 import { blackboxChecks } from '/core/c-blackbox.js';
 import * as wiz from './wizards.js';
 import { designDiags, lintEnabled, sevWord } from './diaghelp.js';
@@ -57,11 +57,10 @@ const STATUS_ICON = { ok: 'ok', warn: 'warn', err: 'err', running: 'running', st
 
 // The Design Summary can always be (re)opened from the Processes panel: whatever is selected, in both views
 const SUMMARY_PROC = { id: 'summary', label: 'Design Summary/Reports', ico: 'summary', run: () => openSummary() };
-// The Silinx toolchain (Toolchain Settings: "Silinx toolchain (no ISE)"): Synthesize,
+// The Silinx toolchain: Synthesize,
 // Implement Design and Generate Programming File run Silinx's own flow on the server.
-// the project's synthesis tool (Design Properties: Silinx or XST), else the one it built with before (legacy.toolchain, #6800); never
-// in the single-file edition (no server: the Silinx toolchain runs on it)
-// (the browser edition: the Silinx toolchain, unless the project chose XST)
+// the project's toolchain, its device's (#6800): the Silinx toolchain's but a Vivado or Quartus device's on the local server
+// (XST no more, #6940: a project that chose it, the Silinx toolchain's)
 // (a device of Vivado's, on the local server: AMD Vivado's, #1649, unless the project's synthesis tool is Silinx: the Silinx
 // toolchain's 7-series back end, on trial: the 7-series an experimental family, #3146; a Vivado-only family's, #3895, whatever it says)
 export const vivadoMode = () => !api.standalone && vivadoDevice(S.project?.device) && (S.project?.synthTool !== 'silinx' || !openFlowDevice(S.project?.device));
@@ -70,9 +69,9 @@ export const vivadoMode = () => !api.standalone && vivadoDevice(S.project?.devic
 // project's synthesis tool, and in the browser edition, #5377)
 const openIntel = () => quartusDevice(S.project?.device) && openFlowDevice(S.project?.device) && (api.standalone || S.project?.synthTool === 'silinx');
 export const quartusMode = () => !api.standalone && quartusDevice(S.project?.device) && !openIntel();
-export const openMode = () => !vivadoMode() && !quartusMode() && (openOnlyDevice(S.project?.device) || openIntel() || (S.project?.synthTool ? S.project.synthTool === 'silinx' : projectToolchain(S.project, { standalone: api.standalone, legacy: S.toolchain?.config?.legacy?.toolchain || (api.standalone ? 'silinx' : 'ise') }) === 'silinx'));
+export const openMode = () => !vivadoMode() && !quartusMode() && (openOnlyDevice(S.project?.device) || openIntel() || projectToolchain(S.project, { standalone: api.standalone }) === 'silinx');
 /** The project's tool (its descriptor, web/js/tool-descriptors.js): what the process tree and the tasks are built from. */
-export const projectTool = () => toolOf(S.project?.device, openMode(), { standalone: api.standalone, designOnly: designOnly() });
+export const projectTool = () => toolOf(S.project?.device, openMode(), { standalone: api.standalone, designOnly: designOnly(), iseOnly: iseOnlyDevice(S.project?.device) });
 // Tasks ▸ Implement: the top module's processes, whatever the Design pane has selected since (#1208)
 const implTop = () => { const d = document.documentElement.dataset; return d.layout === 'tasks' && d.task === 'impl'; };
 /** The item whose processes are shown and the view: the selection's, or in Implement the top module's. */

@@ -37,7 +37,7 @@ check.
 
 Around it, outside the toolchain: the technology view (`core/fpga/techview.js`, which draws with the schematic
 model and elkjs: it belongs to the IDE although it lives in `core/fpga/`), the UI tests
-(`test/ui/open-toolchain.test.js`, `test/ui/synth-open.test.js`, `test/ui/summary.test.js`,
+(`test/ui/open-toolchain.test.js`, `test/ui/summary.test.js`,
 `test/ui/fpgaview.test.js`), and the corpora: the design corpus (`test/designs-corpus/run.mjs`,
 `test/designs-corpus.test.js`), the Yosys test designs (`test/corpus/`).
 

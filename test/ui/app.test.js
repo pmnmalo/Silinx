@@ -917,27 +917,25 @@ uiTest('#3952 two tabs on two projects: a save in one and a build in the other s
     assert.match(await readWs(env, 'TabSaveA', src), /^-- saved in tab A\n/);
     // B: Synthesize, on B's project (its tab in front, as the user's)
     await env.cdp.send('Target.activateTarget', { targetId: other.targetId });
-    await other.treeRow('#procs', 'Synthesize', { dbl: true });
-    // (no ISE here: its scripts generated in B's build folder, as the project's ISE flow does)
-    await other.waitFor((c) => /Scripts generated in TabSaveB\/build \(ISE not run\)\./.test(window.__console().slice(c)), [beforeB], { what: 'B\'s synthesis', timeout: 120000 });
+    // (the Silinx toolchain's synthesis, the project's since #6940: its netlist in B's build folder)
+    await other.treeRow('#procs', 'Synthesize - Yosys', { dbl: true });
+    await other.waitFor((c) => /Process "Synthesize - Yosys" (completed successfully|failed)/.test(window.__console().slice(c)), [beforeB], { what: 'B\'s synthesis', timeout: 240000 });
     const outB = await other.eval((c) => window.__console().slice(c), beforeB);
-    assert.match(outB, /Silinx implementation: TabSaveB top=top/);
+    assert.match(outB, /Process "Synthesize - Yosys" completed successfully/);
     assert.equal(await readWs(env, 'TabSaveB', src), textB);   // (A's save not in B's project)
-    assert.ok(await readWs(env, 'TabSaveB', 'build/top.prj'));
-    await assert.rejects(readWs(env, 'TabSaveA', 'build/top.prj'));   // (B's build not in A's project)
+    assert.ok(await readWs(env, 'TabSaveB', 'build/open/top.json'));
+    await assert.rejects(readWs(env, 'TabSaveA', 'build/open/top.json'));   // (B's build not in A's project)
     await new Promise((r) => setTimeout(r, 1500));   // (a change told late would come by now)
     // each console has its own tab's lines only; each editor its own project's text, unchanged by the other tab
     const outA = await page.eval((c) => window.__console().slice(c), beforeA);
     assert.doesNotMatch(outA, /Synthesize|TabSaveB|build|changed on disk/);
     assert.doesNotMatch(outB, /TabSaveA|changed on disk/);
     assert.deepEqual(await page.eval(() => window.Silinx.diags.map((d) => d.message)), []);   // (no warnings in A from B's build)
-    // (B's own: ISE not found, its scripts generated; the first's wording the host's)
+    // (B's own: its synthesis's, none of A's)
     const diagsB = await other.eval(() => window.Silinx.diags.map((d) => d.message));
-    assert.equal(diagsB.length, 2, diagsB.join('\n'));
-    assert.match(diagsB[0], /^Xilinx ISE toolchain not available \(local mode\): /);
-    assert.equal(diagsB[1], 'Scripts generated in TabSaveB/build (ISE not run).');
+    assert.ok(diagsB.every((m) => !/TabSaveA/.test(m)), diagsB.join('\n'));
     assert.equal(await other.eval((p) => window.SilinxApp.findDoc(`file:${p}`).editor.getValue(), src), textB);
     assert.match(await page.eval((p) => window.SilinxApp.findDoc(`file:${p}`).editor.getValue(), src), /^-- saved in tab A\n/);
     assert.deepEqual([await page.eval(() => window.Silinx.project.name), await other.eval(() => window.Silinx.project.name)], ['TabSaveA', 'TabSaveB']);
   } finally { await other.close?.(); }
-}, { skip: chromeOnly });   // (sibling pages)
+}, { skip: chromeOnly, timeout: 300000 });   // (sibling pages; the Silinx toolchain's synthesis)

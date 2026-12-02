@@ -7,8 +7,8 @@
 // startImplementation / projectReports, ise.js viewSources) and core/ (compile, elaborate, the design
 // checks of core/lint.js, the simulator): the results are the application's. The projects are the
 // workspace's (SILINX_WORKSPACE, as for `silinx serve`): every path stays inside its project
-// (symbolic links included); the processes run the Silinx toolchain, or Xilinx ISE (local, Docker, ssh: run_process's
-// toolchain 'ise') only for a trusted project, as the interface's (SECURITY.md); programming a board too (program_board,
+// (symbolic links included); the processes run the Silinx toolchain (Xilinx ISE's XST no more, #6940), or AMD Vivado and
+// Intel Quartus Prime only for a trusted project, as the interface's (SECURITY.md); programming a board too (program_board,
 // server/mcp-board.js, #2674).
 // The ISE machine's address never appears in a result (the logs are redacted).
 import { VERSION } from '../core/version.js';

@@ -89,7 +89,7 @@ uiTest('New Project wizard: every device family (no board), the device list foll
   assert.equal(await readWs(env, 'FromExample', 'src/counter.v').then((t) => /module prescaler/.test(t)), true);
 });
 
-uiTest('New Project wizard: the synthesis tool, Silinx by default (no ISE), its summary\'s; Design Properties offers XST and switches to it', E, async (page) => {
+uiTest('New Project wizard: the synthesis tool, Silinx (no ISE), its summary\'s; Design Properties offers the Silinx toolchain alone (#6940)', E, async (page) => {
   const procs = () => page.eval(() => [...document.querySelectorAll('#procs .row .lbl')].map((e) => e.textContent));
   await page.menu('File', 'New Project…');
   await page.waitDialog('New Project Wizard');
@@ -110,28 +110,17 @@ uiTest('New Project wizard: the synthesis tool, Silinx by default (no ISE), its 
   await page.treeRow('#hier', 'top');
   await page.waitFor(() => [...document.querySelectorAll('#procs .row .lbl')].some((e) => e.textContent === 'Synthesize - Yosys'), [], { what: 'Silinx processes' });
   assert.ok(!(await procs()).includes('Synthesize - XST'));
-  // Design Properties: its choices (the wizard's before #6143), XST
+  // Design Properties: its choice (the wizard's before #6143), the Silinx toolchain alone (XST no more, #6940)
   await page.menu('Project', 'Design Properties…');
   await page.waitDialog('Design Properties');
   const tool = await page.eval(() => {
     const sel = [...document.querySelectorAll('.dlg-overlay label')].find((x) => x.textContent === 'Toolchain:').nextElementSibling;
-    return { value: sel.value, options: [...sel.options].map((o) => o.textContent) };
+    return { value: sel.value, options: [...sel.options].map((o) => o.textContent), disabled: sel.disabled };
   });
-  assert.deepEqual(tool, { value: 'silinx', options: ['Silinx (VHDL/Verilog; no ISE needed)', 'XST (VHDL/Verilog; Xilinx ISE)'] });
-  await page.eval(() => {
-    const l = [...document.querySelectorAll('.dlg-overlay label')].find((x) => x.textContent === 'Toolchain:');
-    l.nextElementSibling.value = 'xst'; l.nextElementSibling.dispatchEvent(new Event('change'));
-  });
-  await page.dialogButton('OK');
+  assert.deepEqual(tool, { value: 'silinx', options: ['Silinx (VHDL/Verilog)'], disabled: true });
+  await page.dialogButton('Cancel');
   await page.waitNoDialog();
-  // (the project is saved and reloaded asynchronously: wait for the setting, then select the top until
-  // its processes are drawn again — a selection made before the reload is lost)
-  await page.waitFor(() => window.Silinx.project?.synthTool === 'xst', [], { what: 'the setting saved' });
-  for (let k = 0; ; k++) {
-    await page.treeRow('#hier', 'top');
-    try { await page.waitFor(() => [...document.querySelectorAll('#procs .row .lbl')].some((e) => e.textContent === 'Synthesize - XST'), [], { what: 'XST processes', timeout: 3000 }); break; } catch (e) { if (k >= 4) throw e; }
-  }
-  assert.equal((await env.server.api('GET', '/api/projects/SynthTool')).synthTool, 'xst');
+  assert.equal((await env.server.api('GET', '/api/projects/SynthTool')).synthTool, 'silinx');
 });
 
 // an example opened from the Start page (#776): New Project…, then its template in "Start from"
@@ -1002,8 +991,9 @@ uiTest('#2830 an imported project waits for the user\'s trust: the console line 
   await page.waitConsole(/came from outside \(imported\)/);
   const line = () => page.eval(() => { const b = document.querySelector('#console-log .ln .ln-action'); return b && { line: b.parentElement.firstChild.textContent, label: b.textContent, disabled: b.disabled }; });
   assert.deepEqual(await line(), { line: NOTICE, label: 'Trust Project', disabled: false });
-  const refused = "project 'Outside' came from outside (imported): Xilinx ISE runs only once you trust it (Trust Project, in the console when the project opens)";
-  await assert.rejects(env.server.api('POST', '/api/projects/Outside/implement', { toolchain: 'ise' }), (e) => e.message.includes(refused));
+  // (what waits for the trust: programming; Xilinx ISE, which waited too, is no toolchain since #6940)
+  const refused = "project 'Outside' came from outside (imported): programming the board runs only once you trust it (Trust Project, in the console when the project opens)";
+  await assert.rejects(env.server.api('POST', '/api/program', { project: 'Outside' }), (e) => e.message.includes(refused));
   // in Portuguese: the button's label
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
   await page.openProject('Outside');
@@ -1033,8 +1023,8 @@ uiTest('#2981 a project the MCP server made waits for the user\'s trust too: the
   await page.waitConsole(/was made through the MCP server/);
   const line = () => page.eval(() => { const b = [...document.querySelectorAll('#console-log .ln .ln-action')].at(-1); return b && { line: b.parentElement.firstChild.textContent, label: b.textContent, disabled: b.disabled }; });
   assert.deepEqual(await line(), { line: 'Project "ByMcp" was made through the MCP server (by an assistant): it is edited, checked, simulated and implemented with the Silinx toolchain; Xilinx ISE and programming a board or a PROM run only once you trust it.', label: 'Trust Project', disabled: false });
-  await assert.rejects(env.server.api('POST', '/api/projects/ByMcp/implement', { toolchain: 'ise' }),
-    (e) => e.message.includes("project 'ByMcp' was made through the MCP server (by an assistant): Xilinx ISE runs only once you trust it (Trust Project, in the console when the project opens)"));
+  await assert.rejects(env.server.api('POST', '/api/program', { project: 'ByMcp' }),
+    (e) => e.message.includes("project 'ByMcp' was made through the MCP server (by an assistant): programming the board runs only once you trust it (Trust Project, in the console when the project opens)"));
   await page.eval(() => [...document.querySelectorAll('#console-log .ln-action')].at(-1).click());
   await page.waitDialog('Trust Project');   // (asked first, #4583)
   await page.dialogButton('Yes');

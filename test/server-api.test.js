@@ -1172,7 +1172,7 @@ test('zip import: a zip bomb (an entry larger than it declares) is refused, the 
   assert.equal((await call('GET', '/templates')).status, 200);
 });
 
-test('trust for outside projects (#2830): an imported project runs no Xilinx ISE and programs nothing until the user trusts it', async () => {
+test('trust for outside projects (#2830): an imported project programs nothing until the user trusts it', async () => {
   const pj = { name: 'T', top: 'top', files: [{ path: 'src/top.vhd', lang: 'vhdl', role: 'design' }], device: { family: 'spartan3e', part: 'xc3s250e', package: 'cp132', speed: '-4' }, trusted: true };
   const top = 'entity top is end;\narchitecture a of top is begin end;\n';
   // a zip's silinx.json saying trusted: still from outside
@@ -1180,8 +1180,9 @@ test('trust for outside projects (#2830): an imported project runs no Xilinx ISE
   assert.equal(r.status, 200, JSON.stringify(r.body));
   assert.equal(r.body.project.trusted, false);
   const refused = what => `project 'Tr1' came from outside (imported): ${what} runs only once you trust it (Trust Project, in the console when the project opens)`;
+  // (Xilinx ISE, which waited for the user's trust too, is no toolchain since #6940)
   r = await call('POST', '/projects/Tr1/implement', { toolchain: 'ise' });
-  assert.deepEqual([r.status, r.body.error], [403, refused('Xilinx ISE')]);
+  assert.deepEqual([r.status, r.body.error], [400, 'toolchain: one of silinx, open, vivado, quartus']);
   r = await call('POST', '/program', { project: 'Tr1' });
   assert.deepEqual([r.status, r.body.error], [403, refused('programming the board')]);
   r = await call('POST', '/prom', { project: 'Tr1', op: 'program' });
@@ -1195,7 +1196,7 @@ test('trust for outside projects (#2830): an imported project runs no Xilinx ISE
   r = await call('PUT', '/projects/Tr1', { ...cur, board: 'basys2' });
   assert.equal(r.body.trusted, false);
   assert.equal((await call('GET', '/projects/Tr1')).body.trusted, false);
-  // the user trusts it: ISE and programming may run (here: no bitstream yet, no ISE)
+  // the user trusts it: programming may run (here: no bitstream yet)
   r = await call('POST', '/projects/Tr1/trust');
   assert.equal(r.status, 200);
   assert.equal('trusted' in r.body, false);
