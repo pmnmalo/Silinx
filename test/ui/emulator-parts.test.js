@@ -50,7 +50,10 @@ uiTest('#405 Board Emulator parts: the toolbar, the board, a watched signal, the
   await openEmulator(page);
   const q = (s) => page.eval((x) => [...document.querySelectorAll(x)].map((e) => e.textContent), s);
   // ---- the toolbar: running; its selectors, the engine and when hidden in its menu (#2666)
-  assert.deepEqual(await q('.emu-bar > button:not(.emu-props-btn)'), ['⏸ Pause', '⏭ Step', '⟲ Power cycle']);   // (☰ Properties: narrow only, emulator-panels.test.js)
+  assert.deepEqual(await q('.emu-bar > button:not(.emu-props-btn):not(.emu-zoom)'), ['⏸ Pause', '⏭ Step', '⟲ Power cycle']);   // (☰ Properties: narrow only, emulator-panels.test.js)
+  // (the zoom tools, #6816: icons with their titles, as the Schematic editor's, #6879)
+  assert.deepEqual(await page.eval(() => [...document.querySelectorAll('.emu-bar > button.emu-zoom')].map((b) => [b.textContent, b.title, !!b.querySelector('svg')])),
+    [['', 'Zoom In', true], ['', 'Zoom Out', true], ['', 'Zoom to Fit: the whole board in the window', true]]);
   assert.deepEqual(await page.eval(() => [...document.querySelectorAll('.emu-bar > select')].map((s) => [s.value, s.options.length])), [['', 5], ['real', 8]]);
   assert.deepEqual(await page.eval(() => [...document.querySelectorAll('.emu-bar .tb-more-menu [role=menuitemradio]')].map((b) => [b.textContent, b.getAttribute('aria-checked')])),
     [['✓Compiled (real speed)', 'true'], ['Event-driven (debugging)', 'false'], ['✓Pause', 'true'], ['Keep running', 'false']]);   // (menu items, #2846)
@@ -58,7 +61,7 @@ uiTest('#405 Board Emulator parts: the toolbar, the board, a watched signal, the
   assert.deepEqual(await page.eval(() => ['.emu-led', '.emu-sw', '.emu-btn', '.emu-power'].map((s) => document.querySelectorAll(s).length)), [8, 8, 4, 1]);
   // ---- Pause: Run shown; Step: one clock cycle (20 ns) further
   await page.click('.emu-bar button', { text: '⏸ Pause' });
-  assert.deepEqual(await q('.emu-bar > button:not(.emu-props-btn)'), ['▶ Run', '⏭ Step', '⟲ Power cycle']);
+  assert.deepEqual(await q('.emu-bar > button:not(.emu-props-btn):not(.emu-zoom)'), ['▶ Run', '⏭ Step', '⟲ Power cycle']);
   const t0 = await settledNow(page);
   await page.click('.emu-bar button', { text: '⏭ Step' });
   await page.waitFor((t) => window.SilinxApp.findDoc('emulator').view.sim.now === t + 20000 && !window.SilinxApp.findDoc('emulator').view.sim.busy, [t0], { what: 'one cycle on' });
@@ -70,8 +73,10 @@ uiTest('#405 Board Emulator parts: the toolbar, the board, a watched signal, the
   await page.click('.emu-bar button', { text: '⏭ Step' });
   await page.waitFor((b) => document.querySelectorAll('.emu-led')[0].style.background !== b, [before0], { what: 'LED0 flipped by SW0' });
   // ---- the side panel: q watched, its value shown (the Watch's list: the oscilloscope's channels have their own, #5383)
-  assert.deepEqual(await page.eval(() => [...document.querySelectorAll('.emu-watch select option')].map((o) => o.textContent)), ['Add a signal to watch…', 'cnt.clk', 'cnt.sw', 'cnt.led', 'cnt.q']);
-  await page.eval(() => { const s = document.querySelector('.emu-watch select'); s.value = [...s.options].find((o) => o.textContent === 'cnt.q').value; s.dispatchEvent(new Event('change')); });
+  // (each signal named from the top, its whole path in its title, #6812, #6879)
+  assert.deepEqual(await page.eval(() => [...document.querySelectorAll('.emu-watch select option')].map((o) => [o.textContent, o.title])),
+    [['Add a signal to watch…', ''], ['clk', 'cnt.clk'], ['sw', 'cnt.sw'], ['led', 'cnt.led'], ['q', 'cnt.q']]);
+  await page.eval(() => { const s = document.querySelector('.emu-watch select'); s.value = [...s.options].find((o) => o.title === 'cnt.q').value; s.dispatchEvent(new Event('change')); });
   await page.click('.emu-bar button', { text: '⏭ Step' });
   await page.waitFor(() => /^[01]{28} \([0-9A-F]+h\)$/.test(document.querySelector('.emu-side tbody tr:last-child td:nth-child(2)')?.textContent || ''), [], { what: 'q watched' });
   // ---- the power switch: off, the status line says so
