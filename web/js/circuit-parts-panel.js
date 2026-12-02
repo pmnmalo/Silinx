@@ -234,7 +234,7 @@ const tipped = (row, type, info) => {
 // the parts a project's mode allows or not (core/mode-parts.js, #6590): its boards, shields and instruments
 const MODAL = PART_ORDER.filter((t) => ['board', 'node', 'shield'].includes(PARTS[t].kind));
 
-export function mountCircuitParts({ root, tool, setTool, importKicad = null, browseKicad = null, importCatalogue = null, packages = null, nodeAllowed = () => true, partAllowed = () => true }) {
+export function mountCircuitParts({ root, tool, setTool, importKicad = null, browseKicad = null, importCatalogue = null, packages = null, nodeAllowed = () => true, partAllowed = () => true, folded: foldedAtFirst = [] }) {
   const search = h('input', { type: 'search', class: 'circ-search', placeholder: 'Search parts…', spellcheck: 'false' });
   const list = h('div', { class: 'circ-lib' });
   // (a project's KiCad parts, #4281: its parts/ folder's libraries)
@@ -273,7 +273,7 @@ export function mountCircuitParts({ root, tool, setTool, importKicad = null, bro
     row.addEventListener('contextmenu', (e) => pkgMenu(e, items));
     return h('div', { class: 'circ-pkg-row' }, row, more);
   };
-  const folded = new Set([CAT]);   // (the catalogue folded at first: its parts found by a search, or opened, #4305)
+  const folded = new Set([CAT, ...foldedAtFirst]);   // (the catalogue folded at first: its parts found by a search, or opened, #4305)
   search.addEventListener('input', () => renderParts());
   // (the functions in the interface's language, #4495)
   const off = onLanguageChange(() => { if (!root.isConnected) off(); else renderParts(); });
