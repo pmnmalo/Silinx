@@ -460,7 +460,9 @@ export async function openCircuit(path) {
         // (a System's bench: its cables; a board placed on it, its node written in the System, #6328)
         // (the boards, shields and instruments its project's mode allows, #6590: core/mode-parts.js)
         partRefusal: (type, m) => partModeRefusal(modeOf(S.project), type, m, path),   // (the bench's alone holds a board, #6809)
-        foldBoards: path === BENCH_PATH && modeOf(S.project) === 'board',   // (a single device's bench: its Boards folded at first, #6906)
+        // (a single device's bench: its Boards folded at first, #6906, a second one a click away; their drawings not made
+        // while the project opens)
+        foldedParts: path === BENCH_PATH && modeOf(S.project) === 'board' ? ['Boards'] : [],
         // (a System project's bench: drawn as its components at first, #6590)
         componentView: modeOf(S.project) === 'system' && shownSystem()?.file === path,
         bench: () => ({ path, system: shownSystem()?.system ?? null, texts: designState.viewTexts, own: ownBench(),   // (its nodes renamed, #6683)
@@ -504,9 +506,9 @@ export async function openCircuit(path) {
       return {
         save: async () => {
           const m = ed.getModel(), text = JSON.stringify(m, null, 2);
-          // (the bench decides what the project is, #6906: a device placed or taken off; one taken off asked first)
+          // (the bench decides what the project is, #6906: a device placed raises it)
           const B = path === BENCH_PATH ? await import('./bench-shape-ui.js') : null, shape = B ? await B.benchBeforeSave(m) : null;
-          if (shape?.refused) { if (shape.undo) ed.undo(); return { refused: true }; }
+          if (shape?.refused) return { refused: true };
           if (shownSystem()?.file === path) {
             // (a bench-only project's bench: once known unchanged meanwhile, #6655, its renamed nodes' folders moved first,
             // #6683; one that cannot be, not written)

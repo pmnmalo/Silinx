@@ -1,6 +1,6 @@
 // UI: the bench decides what the project is (#6906's phase 1, core/bench-shape.js, web/js/bench-shape-ui.js): a board
-// placed on a circuit's bench makes the project its single device, the console saying so; a device taken off asks first,
-// No putting it back (the editor's Undo), Yes deleting its sources (to the trash) and making it a circuit; Portuguese.
+// placed on a circuit's bench makes the project its single device, the console saying so; a device taken off changes
+// nothing (it stays in the project, no file deleted).
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { setupUi, uiTest, makeProject } from './harness.js';
@@ -40,37 +40,19 @@ uiTest('#6906 a board placed on a circuit\'s bench: the project its single devic
   assert.deepEqual(await problems(page), []);
 });
 
-uiTest('#6906 a device taken off the bench asks first: Keep It puts it back; Delete deletes its sources (to the trash), the project a circuit', E, async (page) => {
+uiTest('#6906 a device taken off the bench changes nothing: no question, it stays in the project, no file deleted (Pedro\'s correction)', E, async (page) => {
   await makeProject(env, { name: 'ShapeB', template: 'blinky-fpga' });
   await openBench(page, 'ShapeB');
-  const del = async () => {
-    await page.eval(() => window.Silinx.active.circuitEditor.select({ kind: 'part', id: 'F1' }));
-    await page.click(`${ED} svg`);
-    await page.eval(() => window.Silinx.active.circuitEditor.select({ kind: 'part', id: 'F1' }));
-    await page.key('Delete');
-    await page.eval(async () => { const app = await import('/js/app.js'), d = window.Silinx.active; setTimeout(() => app.flushDoc(d)); });
-  };
-  await del();
-  await page.waitDialog('Take Device Off the Bench');
-  assert.match(await page.eval(() => document.querySelector('.dlg-overlay').textContent), /Take fpga off the bench\?[\s\S]*src\/top\.vhd[\s\S]*constraints\/top\.ucf/);
-  await page.dialogButton('Keep It');
-  await page.waitNoDialog();
-  await page.waitFor(() => window.Silinx.active?.circuitEditor?.getModel().parts.some((p) => p.id === 'F1'), [], { what: 'the board put back' });
-  assert.equal(await page.eval(() => window.Silinx.project.board), 'basys2');
-  assert.ok((await files('ShapeB')).includes('src/top.vhd'));
-  await del();
-  await page.waitDialog('Take Device Off the Bench');
-  await page.dialogButton('Delete');
-  await page.waitNoDialog();
-  await page.waitFor(() => window.Silinx.project?.profile === 'logic', [], { what: 'the project a circuit' });
+  await page.eval(() => window.Silinx.active.circuitEditor.select({ kind: 'part', id: 'F1' }));
+  await page.click(`${ED} svg`);
+  await page.eval(() => window.Silinx.active.circuitEditor.select({ kind: 'part', id: 'F1' }));
+  await page.key('Delete');
+  await page.waitFor(() => !window.Silinx.active.circuitEditor.getModel().parts.some((p) => p.id === 'F1'), [], { what: 'its board off the bench' });
+  await page.eval(async () => (await import('/js/app.js')).flushDoc(window.Silinx.active));
+  assert.equal(await page.dialogCount(), 0);
+  assert.deepEqual(await page.eval(() => [window.Silinx.project.board, window.Silinx.project.profile]), ['basys2', 'fpga']);
   const f = await files('ShapeB');
-  assert.ok(!f.includes('src/top.vhd') && !f.includes('constraints/top.ucf') && f.includes('src/speed_ctrl.asm.json'), f.join(', '));
-  await page.waitFor((l) => [...document.querySelectorAll('#console-log .ln')].some((x) => x.textContent === l), ['ShapeB: a circuit (no device on its bench) now, fpga taken off its bench with its sources.'], { what: 'the console\'s line' });
-  assert.deepEqual((await problems(page)).filter((x) => !/^WARNING: lost: /.test(x)), []);
-  // (in Portuguese: the dialog's)
-  try {
-    await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
-    const t = await page.eval(async () => (await import('/js/i18n.js')).t('Take Device Off the Bench'));
-    assert.equal(t, 'Retirar Dispositivo da Bancada');
-  } finally { await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en')); }
+  assert.ok(f.includes('src/top.vhd') && f.includes('constraints/top.ucf'), f.join(', '));
+  assert.ok(!(await lines(page)).some((l) => / now\b/.test(l)));
+  assert.deepEqual(await problems(page), []);
 });
