@@ -8,6 +8,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
+import './ui/core-hooks.js';
 import { findBoard, resolveBoard, validateDevice } from '../server/devices.js';
 import { boardConstraints } from '../server/projects.js';
 import { boardAutoAssign, boardConstraintsText, LPF, runFlow, nextpnrEcp5Node, yosysNode } from '../packages/silinx-fpga/src/node.js';
@@ -135,4 +136,19 @@ test('#6640 a project on the Colorlight i5: its constraints/top.lpf from the boa
   } finally {
     await fs.rm(dir, { recursive: true, force: true });
   }
+});
+
+test('#6640 the Board Emulator\'s Colorlight i5: its own parts\' places, the power switch, the module\'s LED D2 (led_n) on the board, LD7..LD0 on the breadboard under it', async () => {
+  const { colorlightI5Places } = await import('../web/js/emulator-colorlight-i5.js');
+  const q = colorlightI5Places(findBoard('colorlight-i5'));
+  assert.deepEqual(q.slice(0, 4).map(p => [p.kind, p.k, p.res, p.part]), [['power', undefined, undefined, undefined],
+    ['led', 0, 'led_n', 'led_n0'], ['silk', undefined, undefined, undefined], ['port', 0, 'led_n', undefined]]);
+  assert.equal(q[2].text, 'D2(U16)');
+  // (the board 1313 x 988 px: D2 on it, right of the power switch; the breadboard's LEDs under it, LD7 on the left)
+  const [power, d2] = q, leds = q.filter(p => p.kind === 'led').slice(1);
+  assert.ok(power.x < d2.x && d2.y < 988, JSON.stringify([power.x, d2.x, d2.y]));
+  assert.deepEqual(leds.map(p => p.k), [7, 6, 5, 4, 3, 2, 1, 0]);
+  assert.ok(leds.every((p, i) => p.y > 988 && (i === 0 || p.x > leds[i - 1].x)), JSON.stringify(leds.map(p => [p.x, p.y])));
+  assert.deepEqual(q.filter(p => p.kind === 'silk').map(p => p.text), ['D2(U16)', 'LD7', 'LD6', 'LD5', 'LD4', 'LD3', 'LD2', 'LD1', 'LD0']);
+  assert.deepEqual(q.filter(p => p.kind === 'port').map(p => `${p.res}${p.k}`), ['led_n0', 'led7', 'led6', 'led5', 'led4', 'led3', 'led2', 'led1', 'led0']);
 });
