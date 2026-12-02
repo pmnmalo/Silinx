@@ -904,7 +904,8 @@ Starter, the S3 Starter and the Elbert V2 no pins, their headers drawn, not in t
 the Cmod S6 (#6612: no pins either), the Cmod A7 (#6636: a DIP-48 that straddles a breadboard's channel as the Nano, its
 pins 1–48 Digilent's pio, its Pmod JA past its end drawn), the iCEBreaker, the ULX3S, the STEP-MXO2, the MachXO3LF Starter Kit and the
 Tang Nano 9K (#6617: the boards alone, their breadboard kits the emulator's, their headers' pins from
-`core/circuit-boards.js`), the GateMate Evaluation Board (#6748: alone, its Pmods J17A and J17B its pins, its GPIO bank
+`core/circuit-boards.js`), the Tang Nano 20K (#6641, #6908: its J5 and J6, J5_1…J5_20 and J6_1…J6_20, each its FPGA's
+pin, its 5V, 3V3 and GND the breadboard's power; no + VGA board, #6847), the GateMate Evaluation Board (#6748: alone, its Pmods J17A and J17B its pins, its GPIO bank
 connectors, 1.27 mm apart, drawn, not pins), the Arty S7 (#6750: its JA..JD along its top edge, its shield headers drawn,
 not pins) and the EDGE Spartan 6 (its expansion header J5 upright on its right edge: its 5V, 3V3, GND and GPIO0..15,
 `EDGE_J5`), their + VGA boards (#6753: their base board's drawing with their VGA module, the PmodVGA or a
@@ -918,7 +919,7 @@ Feather board across a breadboard's channel, its J2 and J1 0.8 inch apart, their
 3V3 and GND the breadboard's power), the Colorlight i5 (#6899: its extension board's headers P2…P6, 2 x 15, pad
 by pad as its pinout gives them, numbered as a ribbon cable's, its 5V, 3V3 and GND the breadboard's power; P1, the
 Ethernet's, drawn, not pins), each as large as the board and with its real pins, drawn as
-the emulators draw it (#5366: the Board Emulator's Basys2, Nexys2, Zybo Z7, Basys 3, Nexys A7, Arty Z7, Nexys3, Atlys, the Spartan-3 boards', the GateMate Evaluation Board, the Arty S7, the EDGE Spartan 6, the Terasic boards', the OrangeCrab's and the Colorlight i5's, their LEDs, switches, buttons and digits where it
+the emulators draw it (#5366: the Board Emulator's Basys2, Nexys2, Zybo Z7, Basys 3, Nexys A7, Arty Z7, Nexys3, Atlys, the Spartan-3 boards', the GateMate Evaluation Board, the Arty S7, the EDGE Spartan 6, the Terasic boards', the Tang Nano 20K's, the OrangeCrab's and the Colorlight i5's, their LEDs, switches, buttons and digits where it
 puts them; the System Emulator's Uno, Nano and DevKitC; `BOARD_ART` gives each drawing's size, pitch and pin 1, the part's body
 on the grid; the Pmods 0.9 inch apart, the Uno's headers where the real ones are). An
 Arduino's pins are its board's (`MCU_BOARDS`: D0…D13, A0…; the Uno's SDA and SCL joined to A4 and A5 inside it; the
