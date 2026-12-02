@@ -48,11 +48,11 @@ uiTest('#5742 an editor\'s Versions…: the owner\'s versions; Restore of a file
     // the editor's Versions…: the owner's; a version's files are what it changed
     await ep.menu('Project', 'Versions…');
     await ep.waitDialog('Versions of Shared');
-    assert.deepEqual(await rows(ep), ['1 |  | saved by hand | as given | +1']);
-    assert.deepEqual(await fileRows(ep), ['src/top.vhd (added in it) Restore']);
+    assert.deepEqual(await rows(ep), ['1 |  | saved by hand | as given | +2']);
+    assert.deepEqual(await fileRows(ep), ['bench/bench.circ.json (added in it) Restore', 'src/top.vhd (added in it) Restore']);
     assert.equal(await ep.eval(() => document.querySelector('.dlg-overlay .version-files p').textContent), 'Version 1 changed (its files are opened and compared in Ana\'s Silinx):');
     // Restore src/top.vhd: done by the owner, in both editors, said to both
-    await ep.eval(() => [...document.querySelectorAll('.dlg-overlay .version-file-list a.version-restore')][0].click());
+    await ep.eval(() => [...document.querySelectorAll('.dlg-overlay .version-file-list li')].find((l) => l.textContent.includes('src/top.vhd')).querySelector('a.version-restore').click());   // (src/top.vhd's: the bench's first, #6834)
     const line = 'Rui restored src/top.vhd as version 1 had it: 1 file(s) written, 0 removed; the project before it kept as version 2.';
     await page.waitConsole(new RegExp(`^${line.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`, 'm'));
     await ep.waitConsole(new RegExp(`^${line.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`, 'm'));
@@ -68,14 +68,14 @@ uiTest('#5742 an editor\'s Versions…: the owner\'s versions; Restore of a file
     await ep.menu('Project', 'Versions…');
     await ep.waitDialog('Versions of Shared');
     await ep.waitFor(() => document.querySelectorAll('.dlg-overlay table.versions tbody tr').length === 4, [], { what: 'the owner\'s versions published again' });
-    assert.deepEqual(await rows(ep), ['4 | Rui | saved by hand | Rui\'s | ', '3 | Rui | restored version 1 |  | ~1', '2 | Rui | before a restore |  | ~1', '1 |  | saved by hand | as given | +1']);
+    assert.deepEqual(await rows(ep), ['4 | Rui | saved by hand | Rui\'s | ', '3 | Rui | restored version 1 |  | ~1', '2 | Rui | before a restore |  | ~1', '1 |  | saved by hand | as given | +2']);
     await ep.dialogButton('Close');
     // in Portuguese, at Rui's: the dialog (the answers' lines are the collaboration's, in English, as its other lines)
     await ep.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
     await ep.menu('Projeto', 'Versões…');
     await ep.waitDialog('Versões de Shared');
     await ep.eval(() => document.querySelector('.dlg-overlay tr[data-version="1"]').click());
-    assert.deepEqual(await fileRows(ep), ['src/top.vhd (acrescentado nela) Restaurar']);
+    assert.deepEqual(await fileRows(ep), ['bench/bench.circ.json (acrescentado nela) Restaurar', 'src/top.vhd (acrescentado nela) Restaurar']);
     assert.equal(await ep.eval(() => document.querySelector('.dlg-overlay .version-files p').textContent), 'A versão 1 alterou (os seus ficheiros abrem-se e comparam-se no Silinx de Ana):');
     await ep.dialogButton('Fechar');
     await ep.eval(async () => (await import('/js/i18n.js')).setLanguage('en'));
@@ -112,8 +112,8 @@ uiTest('#6238 an editor\'s Restore into a trusted shared project: the project un
     // Rui's Restore of src/top.vhd, no edit of his before it: done by the owner, the project untrusted
     await ep.menu('Project', 'Versions…');
     await ep.waitDialog('Versions of Trusted');
-    assert.deepEqual(await fileRows(ep), ['src/top.vhd (added in it) Restore']);
-    await ep.eval(() => [...document.querySelectorAll('.dlg-overlay .version-file-list a.version-restore')][0].click());
+    assert.deepEqual(await fileRows(ep), ['bench/bench.circ.json (added in it) Restore', 'src/top.vhd (added in it) Restore']);
+    await ep.eval(() => [...document.querySelectorAll('.dlg-overlay .version-file-list li')].find((l) => l.textContent.includes('src/top.vhd')).querySelector('a.version-restore').click());   // (src/top.vhd's: the bench's first, #6834)
     const line = 'Rui restored src/top.vhd as version 1 had it: 1 file(s) written, 0 removed; the project before it kept as version 2.';
     await page.waitConsole(new RegExp(`^${line.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`, 'm'));
     await until(async () => await readWs(env, 'Trusted', P) === TOP, 'the restore on the disk');

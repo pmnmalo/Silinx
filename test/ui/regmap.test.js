@@ -69,7 +69,7 @@ uiTest('#5288 a register map: New Source ▸ Register Map, + Register, I²C, sav
   await waitFile('Regs', 'src/pwm_regs.vhd', (t) => /I2C at the address 0x42/.test(t));
   assert.match(await readWs(env, 'Regs', 'src/pwm_regs.vhd'), /^entity pwm_regs is$/m);
   await page.waitFor(() => [...document.querySelectorAll('.tree li')].some((li) => /pwm_regs/.test(li.textContent) && /Registers/.test(li.textContent)), [], { what: 'the Design row' });
-  assert.equal(await page.eval(() => { const li = [...document.querySelectorAll('.tree li')].find((x) => /pwm_regs/.test(x.textContent)); return [...li.querySelectorAll('.badge')].map((b) => b.textContent).join(' '); }), 'Registers VHDL-93');
+  assert.equal(await page.eval(() => { const r = [...document.querySelectorAll('#hier .row')].find((x) => x.querySelector('.lbl')?.textContent.trim() === 'pwm_regs'); return [...r.querySelectorAll('.badge')].map((b) => b.textContent).join(' '); }), 'Registers VHDL-93');
   // Header: firmware/pwm_regs.h
   await page.click(`${ED} .regs-header`);
   await waitFile('Regs', 'firmware/pwm_regs.h', (t) => t.includes('#define PWM_REGS_I2C_ADDRESS 0x42'));

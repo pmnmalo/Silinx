@@ -31,8 +31,8 @@ uiTest('#5489 the System\'s Build Plan and Build All from its row: the FPGA node
   fs.writeFileSync(path.join(env.server.workspace, 'SysBuild/uno/hello.ino'), 'void setup() {\n  Serial.begin(9600);\n}\n\nvoid loop() {}\n');
   await page.openProject('SysBuild');
   await page.leftTab('design');
-  await page.waitFor(() => [...document.querySelectorAll('#hier .row .lbl')].some((l) => l.textContent.trim() === 'Bench'), [], { what: 'the System\'s bench, its top row' });
-  await page.treeRow('#hier', 'Bench', { exact: true });
+  await page.waitFor(() => document.querySelector('#hier .row[data-key="project"] .meta')?.textContent.includes('bench.circ.json'), [], { what: 'the System\'s bench, its top row' });   // (the project its bench, #6834, #6877)
+  await page.treeRow('#hier', 'SysBuild', { exact: true });
   await page.waitFor(() => [...document.querySelectorAll('#procs .row .lbl')].some((l) => l.textContent.trim() === 'Build All'), [], { what: 'the System\'s processes' });
   assert.deepEqual(await procs(page), ['View/Edit Bench', 'Check Bench', 'Simulate Bench', 'Simulation Properties…', 'Emulate Bench', 'Emulation Properties…', 'Implement Bench', 'Build Plan', 'Build All', 'Connected Boards', 'Program All']);
   // Build Plan: one line a node
@@ -79,8 +79,8 @@ uiTest('#6123 Build Plan with no arduino-cli in config.json: the Arduino\'s sket
   try {
     await page.openProject('SysGcc');
     await page.leftTab('design');
-    await page.waitFor(() => [...document.querySelectorAll('#hier .row .lbl')].some((l) => l.textContent.trim() === 'Bench'), [], { what: 'the System\'s bench, its top row' });
-    await page.treeRow('#hier', 'Bench', { exact: true });
+    await page.waitFor(() => document.querySelector('#hier .row[data-key="project"] .meta')?.textContent.includes('bench.circ.json'), [], { what: 'the System\'s bench, its top row' });   // (the project its bench, #6834, #6877)
+    await page.treeRow('#hier', 'SysGcc', { exact: true });
     await page.waitFor(() => [...document.querySelectorAll('#procs .row .lbl')].some((l) => l.textContent.trim() === 'Build Plan'), [], { what: 'the System\'s processes' });
     await page.treeRow('#procs', 'Build Plan', { exact: true, dbl: true });
     await page.waitConsole(/^Process "Build Plan" completed successfully$/m);

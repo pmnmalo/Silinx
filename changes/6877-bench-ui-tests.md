@@ -1,0 +1,3 @@
+In detail:
+- The project's row, its bench (#6834), is never one of several rows selected in the Design pane: it has no source of its own, as the project's row had none (web/js/design-system.js, #6877).
+- More UI tests follow every project being its bench: regmap (its module's own row), system-program (the project's row, the System's bench), mode-parts (a Board project's boards on its bench alone, #6809, one already there), collab-versions (a version holds the bench too), new-project-opens-circuit (an FPGA example with no circuit opens on its bench), system-build-all (the project's row, the System's bench) (#6877).
