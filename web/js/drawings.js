@@ -15,7 +15,7 @@ import { partModeRefusal } from '/core/mode-parts.js';
 import { writeSystem, isSystemFile, readSystem, BENCH_PATH } from '/core/system-doc.js';
 import { nodeKindRefusal, systemRuleProfile } from '/core/project-profile.js';
 import { modulesFromLibrary } from '/core/schdoc.js';
-import { setModuleParts } from '/core/circuit-parts.js';
+import { setModuleParts, partDef } from '/core/circuit-parts.js';
 import { moduleParts } from '/core/circuit-modules.js';
 import { docsState } from './state-docs.js';
 import { modelRunners } from '/core/circuit-live-model.js';
@@ -460,9 +460,9 @@ export async function openCircuit(path) {
         // (a System's bench: its cables; a board placed on it, its node written in the System, #6328)
         // (the boards, shields and instruments its project's mode allows, #6590: core/mode-parts.js)
         partRefusal: (type, m) => partModeRefusal(modeOf(S.project), type, m, path),   // (the bench's alone holds a board, #6809)
-        // (a single device's bench: its Boards folded at first, #6906, a second one a click away; their drawings not made
-        // while the project opens)
-        foldedParts: path === BENCH_PATH && modeOf(S.project) === 'board' ? ['Boards'] : [],
+        // (a single device's bench holding its device: its Boards folded at first, #6906, a second one a click away; their
+        // drawings not made while the project opens)
+        foldedParts: path === BENCH_PATH && modeOf(S.project) === 'board' && model.parts?.some((p) => ['board', 'chip'].includes(partDef(p.type)?.kind)) ? ['Boards'] : [],
         // (a System project's bench: drawn as its components at first, #6590)
         componentView: modeOf(S.project) === 'system' && shownSystem()?.file === path,
         bench: () => ({ path, system: shownSystem()?.system ?? null, texts: designState.viewTexts, own: ownBench(),   // (its nodes renamed, #6683)
