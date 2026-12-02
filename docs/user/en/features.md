@@ -352,7 +352,7 @@ tablet and a phone, and the teacher's tools (guided labs, links, VS Code, mergin
 
 ## Boards: implementing, emulating, programming
 
-- **Implementation** with the **Silinx toolchain** (the Basys2, Nexys2, Nexys3, Atlys, iCEBreaker, ULX3S, Tang Nano 9K, Tang Nano 20K and GateMate evaluation
+- **Implementation** with the **Silinx toolchain** (the Basys2, Nexys2, Nexys3, Atlys, iCEBreaker, ULX3S, Tang Nano 9K, Tang Nano 20K, Tang Primer 20K and GateMate evaluation
   boards, the default; the Basys 3 and Nexys A7 too, an experimental family, AMD Vivado their default; in the
   browser or locally) or with **Xilinx ISE 14.7** (XST → NGDBuild → MAP → PAR → TRCE → BitGen), run
   locally, in Docker or over SSH, with live per-step status (✓ / ⚠ / ✗) in the Implement task's tree
@@ -379,7 +379,8 @@ tablet and a phone, and the teacher's tools (guided labs, links, VS Code, mergin
   (ECP5, its pins written as an LPF; a Radiona ULX3S + VGA for VGA); GsD OrangeCrab r0.2 (ECP5-25F, a Feather board, #6639; a + VGA
   board too); STEP-MXO2 V1.1 (MachXO2) and Lattice MachXO3LF Starter Kit
   (MachXO3), their pins written as an LPF, each with a + VGA board; Sipeed Tang Nano 9K (Gowin, its pins written as a CST; a
-  Sipeed Tang Nano 9K + VGA for VGA); Sipeed Tang Nano 20K (Gowin GW2AR-18C, its pins written as a CST); Cologne Chip GateMate FPGA Evaluation Board (GateMate, its pins written as a CCF; a Cologne
+  Sipeed Tang Nano 9K + VGA for VGA); Sipeed Tang Nano 20K (Gowin GW2AR-18C, its pins written as a CST); Sipeed Tang Primer 20K (Gowin GW2A-18C, a CST; a Sipeed Tang Primer 20K + VGA for VGA,
+  #6642); Cologne Chip GateMate FPGA Evaluation Board (GateMate, its pins written as a CCF; a Cologne
   Chip GateMate FPGA Evaluation Board + VGA for VGA).
   Ports are mapped to board resources by name, the UCF is generated, and pins are checked against
   the board before ISE runs (ISE's bitgen options are the family's: the Elbert V2's and the Spartan-3 Starter Board's
@@ -395,7 +396,7 @@ tablet and a phone, and the teacher's tools (guided labs, links, VS Code, mergin
   the chip and the other way round.
 - **Board emulator** (*Emulate ▸ Emulate Behavioral Model (RTL)*): the design runs on a drawing of the real kit
   (Digilent Basys2, Nexys2, Nexys3, Atlys, Basys 3, Nexys A7, Arty A7, Cmod A7, Zybo Z7 and Arty Z7, Spartan-3E Starter Kit, 1BitSquared
-  iCEBreaker, the ULX3S, the Tang Nano 9K, the GateMate evaluation board, Terasic's boards…; a generic panel for the other boards),
+  iCEBreaker, the ULX3S, the Tang Nano 9K, the Tang Primer 20K, the GateMate evaluation board, Terasic's boards…; a generic panel for the other boards),
   wired by the constraints (UCF, XDC, PCF, LPF or CST): click the slide switches, press the buttons, watch the LEDs and the
   multiplexed 7-segment display (persistence of vision), at a chosen clock rate, with a watch list
   of internal signals. It works without ISE and in the standalone edition. Two engines: the design

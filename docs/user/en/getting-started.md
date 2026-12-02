@@ -80,7 +80,7 @@ That's all. Things to know:
 
 Chrome and Edge reach a USB board only through Windows' **WinUSB** driver. Digilent Adept (installed with
 Adept, Xilinx ISE or Vivado, as on most lab computers) gives the Basys2 / Nexys2 its own driver, and FTDI's
-driver takes the FTDI boards (Basys 3, Nexys A7, Arty A7, Cmod A7, iCEBreaker, UPduino v3, ULX3S, Tang Nano 9K). Then either:
+driver takes the FTDI boards (Basys 3, Nexys A7, Arty A7, Cmod A7, iCEBreaker, UPduino v3, ULX3S, Tang Nano 9K, Tang Primer 20K). Then either:
 
 - the board is **missing from the browser's list** of USB devices, in Chrome and in Edge alike, and the
   console says *no board chosen* once the list is closed; or

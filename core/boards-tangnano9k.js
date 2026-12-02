@@ -102,3 +102,73 @@ export const TANGNANO20K_BOARDS = [
     ],
   },
 ];
+
+// (#6642) Sipeed's Tang Primer 20K: its SoM (a GW2A-LV18PG256C8/I7 on a DDR3 SODIMM's card, with its DDR3 and SPI flash) on
+// its Dock. Its pins from Sipeed's constraint files (sipeed/TangPrimer-20K-example: Litex/…/sipeed_tang_primer_20k.cst, the
+// clock, the UART, the Dock's LEDs and keys), LiteX's board (litex-hub/litex-boards: sipeed_tang_primer_20k.py and
+// extensions/sipeed.py, the SoM's SODIMM pins and the keys' 1.5 V banks) and the Dock's 4 Pmods and DIP switch as
+// basics-graphics-music's board file has them (boards/tang_primer_20k_dock_hdmi_tm1638). The Dock's own resources: the 27 MHz
+// clock, LED0..LED5, the keys S0 (rst_n, the reset of Sipeed's examples) and S1..S4 and 4 of the DIP switch's 5 (active low; S1..S4
+// and the switches in the DDR3's banks, at 1.5 V), the BL702's UART. The examples' LEDs, switches, buttons and display on the Pmods (a breadboard, as the Tang
+// Nano 9K's headers): the LEDs on Pmod 0, the switches on Pmod 1, the buttons and the display on Pmods 2 and 3; vga's VGA on
+// Pmods 2 and 3 (tangprimer20k-vga); none verified on a board. Its .fs from gowin_pack (Silinx's port, the GW2A-18C, #6642).
+// The Tang Primer 25K (a GW5A-25) is not here: gowin_pack's port does not write the GW5A (#6642).
+const PRIMER20K_SOURCE = 'Sipeed\'s sipeed_tang_primer_20k.cst (sipeed/TangPrimer-20K-example), LiteX\'s sipeed_tang_primer_20k.py and its Dock\'s Pmods';
+const PRIMER20K_URL = 'https://github.com/sipeed/TangPrimer-20K-example/blob/main/Litex/sipeed_tang_primer_20k/src/sipeed_tang_primer_20k.cst';
+// the Dock's Pmods 0..3, each its 8 signal pins: pins 1..4 (its top row), then 7..10 (its bottom row)
+export const PRIMER20K_PMODS = [
+  ['P6', 'T7', 'P8', 'T9', 'T6', 'R8', 'T8', 'P9'],
+  ['P11', 'R11', 'M15', 'J16', 'T11', 'T12', 'M14', 'J14'],
+  ['D14', 'B14', 'B13', 'B12', 'E15', 'A15', 'A14', 'C12'],
+  ['A11', 'N6', 'N9', 'L9', 'B11', 'D11', 'N7', 'N8'],
+];
+const [PM0, PM1, PM2, PM3] = PRIMER20K_PMODS;
+const PRIMER20K_OWN = [
+  { name: 'clk', label: '27 MHz oscillator', pins: ['H11'], dir: 'in', iostandard: 'LVCMOS33', group: 'Clock', extra: { period: '37.037 ns' } },
+  { name: 'led_n', label: 'LEDs LED0..LED5 (active low)', pins: ['L16', 'L14', 'N16', 'N14', 'A13', 'C13'], dir: 'out', iostandard: 'LVCMOS33', group: 'LEDs', extra: { activeLow: true } },
+  { name: 'rst_n', label: 'Key S0, the reset of Sipeed\'s examples (active low)', pins: ['T10'], dir: 'in', iostandard: 'LVCMOS33', group: 'Buttons', extra: { activeLow: true } },
+  { name: 'btn_n', label: 'Keys S1..S4 (active low)', pins: ['T3', 'T2', 'D7', 'C7'], dir: 'in', iostandard: 'LVCMOS15', group: 'Buttons', extra: { activeLow: true } },
+  { name: 'dip_n', label: 'DIP switch SW2..SW5 (active low: ON reads 0)', pins: ['E9', 'E8', 'T4', 'T5'], dir: 'in', iostandard: 'LVCMOS15', pull: 'up', group: 'Switches', verified: false, extra: { activeLow: true } },
+  { name: 'rx', label: 'UART RX (from the BL702)', pins: ['T13'], dir: 'in', iostandard: 'LVCMOS33', group: 'UART' },
+  { name: 'tx', label: 'UART TX (to the BL702)', pins: ['M11'], dir: 'out', iostandard: 'LVCMOS33', group: 'UART' },
+];
+const pmod = (what, where, dir = 'out') => ({ dir, iostandard: 'LVCMOS33', verified: false, label: `${what} on ${where} (a breadboard)` });
+const PRIMER20K_BREADBOARD = [
+  { ...pmod('LEDs LD0..LD7 (active high)', 'Pmod 0'), name: 'led', pins: PM0, group: 'LEDs', extra: { activeHigh: true } },
+  { ...pmod('Switches SW0..SW7', 'Pmod 1', 'in'), name: 'sw', pins: PM1, group: 'Switches' },
+  { ...pmod('Push buttons BTN0..BTN3 (active high)', 'Pmod 2 (pins 1..4)', 'in'), name: 'btn', pins: PM2.slice(0, 4), group: 'Buttons', extra: { activeHigh: true } },
+];
+const PRIMER20K_BOARD = {
+  vendor: 'Sipeed', device: { family: 'gowin', part: 'gw2a-18c', package: 'pg256', speed: '-8' },
+  flash: { type: 'spi', sizeMbit: null, xcf: false, verified: false, note: 'The SoM\'s SPI flash; not written from Silinx yet: openFPGALoader -b tangprimer20k -f <top>.fs writes the .fs into it.' },
+  jtagChain: [{ name: 'gw2a-18c', role: 'fpga' }],
+  programmer: {
+    preferred: 'openFPGALoader',
+    tools: { openFPGALoader: { board: 'tangprimer20k', onboard: true, verified: false, usb: 'BL702', webusb: 'ft2232', note: 'The Dock\'s BL702 (JTAG): the .fs loaded into the FPGA\'s SRAM, until the board is powered off.' } },
+  },
+  source: PRIMER20K_SOURCE, sourceUrl: PRIMER20K_URL,
+};
+
+export const TANGPRIMER20K_BOARDS = [
+  {
+    id: 'tangprimer20k', name: 'Sipeed Tang Primer 20K', ...PRIMER20K_BOARD,
+    resources: [
+      ...PRIMER20K_OWN, ...PRIMER20K_BREADBOARD,
+      { ...pmod('7-segment cathodes CA..CG (active low)', 'Pmods 2 (pins 7..10) and 3 (pins 1..3)'), name: 'seg', pins: [...PM2.slice(4), ...PM3.slice(0, 3)], group: '7-segment', extra: { activeLow: true } },
+      { ...pmod('7-segment decimal point (active low)', 'Pmod 3 (pin 4)'), name: 'dp', pins: [PM3[3]], group: '7-segment', extra: { activeLow: true } },
+      { ...pmod('7-segment anodes AN0..AN3 (active low)', 'Pmod 3 (pins 7..10)'), name: 'an', pins: PM3.slice(4), group: '7-segment', extra: { activeLow: true } },
+    ],
+  },
+  {
+    // the Tang Primer 20K with a VGA connector on Pmods 2 and 3 (3/3/2 bits of colour through resistors): the display's pins
+    id: 'tangprimer20k-vga', name: 'Sipeed Tang Primer 20K + VGA', ...PRIMER20K_BOARD,
+    resources: [
+      ...PRIMER20K_OWN, ...PRIMER20K_BREADBOARD,
+      { ...pmod('VGA red R0..R2', 'Pmod 2 (pins 7..9)'), name: 'vga_red', pins: PM2.slice(4, 7), group: 'VGA' },
+      { ...pmod('VGA green G0..G2', 'Pmods 2 (pin 10) and 3 (pins 1, 2)'), name: 'vga_green', pins: [PM2[7], PM3[0], PM3[1]], group: 'VGA' },
+      { ...pmod('VGA blue B0..B1', 'Pmod 3 (pins 3, 4)'), name: 'vga_blue', pins: PM3.slice(2, 4), group: 'VGA' },
+      { ...pmod('VGA HSYNC', 'Pmod 3 (pin 7)'), name: 'vga_hsync', pins: [PM3[4]], group: 'VGA' },
+      { ...pmod('VGA VSYNC', 'Pmod 3 (pin 8)'), name: 'vga_vsync', pins: [PM3[5]], group: 'VGA' },
+    ],
+  },
+];

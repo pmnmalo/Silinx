@@ -35,6 +35,8 @@ function kindOf(res) {
   if (res.extra?.module && res.group === 'Buttons' && res.dir === 'in') return 'btn';
   // a board's own button of another name, its reset (the Arty A7's RESET ck_rst, the Nexys A7's CPU RESET cpu_resetn, #6635)
   if (res.group === 'Buttons' && res.dir === 'in' && /reset|rst/i.test(res.name)) return 'btn';
+  // a board's own DIP switch (the Tang Primer 20K's dip_n, #6642): its switches
+  if (res.group === 'Switches' && res.dir === 'in' && res.name === 'dip_n') return 'sw';
   if (/^hex\d+$/.test(res.name)) return 'hex';   // (a 7-segment digit of its own, one port each: Terasic's HEXn, #6762)
   return KIND[res.name] || 'other';
 }
