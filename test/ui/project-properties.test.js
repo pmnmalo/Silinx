@@ -1,6 +1,6 @@
 // UI: Project Properties (#6808), the project's own properties out of Design Properties (the device's): opened from the
 // project's row's menu in the Design pane (where it replaces Design Properties…) and from the Project menu; its Name renamed
-// as Rename Project… does (a name refused said under it, OK refused), its Project Mode as Change Mode… does
+// as Rename Project… does (a name refused said under it, OK refused), no Project Mode since #6906 (the bench deciding what the project is)
 // (test/ui/design-properties-mode.test.js); Design Properties without them. In Portuguese. No warnings.
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
@@ -20,7 +20,7 @@ const rowMenu = async (page, label) => {
   return items;
 };
 
-uiTest('#6808 Project Properties from the project\'s row: its name and mode; renamed; a name refused; Design Properties the device\'s', E, async (page) => {
+uiTest('#6808 Project Properties from the project\'s row: its name alone (no Project Mode, #6906); renamed; a name refused; Design Properties the device\'s', E, async (page) => {
   await makeProject(env, { name: 'PropsA', template: 'gates-fpga' });
   await makeProject(env, { name: 'PropsTaken' });
   await page.openProject('PropsA');
@@ -29,8 +29,7 @@ uiTest('#6808 Project Properties from the project\'s row: its name and mode; ren
   assert.ok(items.includes('Project Properties…') && !items.includes('Design Properties…'), items.join(', '));
   await page.click('body > .menu-popup .mi', { text: 'Project Properties…' });
   await page.waitDialog('Project Properties');
-  await page.waitFor(() => !document.querySelector('.dlg-overlay .mode-note')?.dataset.busy, [], { what: 'the note' });
-  assert.deepEqual(await labels(page), ['Name:', 'Project Mode:']);
+  assert.deepEqual(await labels(page), ['Name:']);
   assert.equal(await page.eval(() => document.querySelector('.dlg-overlay input.project-name').value), 'PropsA');
   // a name taken: said, OK refused
   await setName(page, 'PropsTaken');
@@ -69,7 +68,7 @@ uiTest('#6808 in Portuguese: Propriedades do Projeto, its labels; Propriedades d
     assert.ok(items.includes('Propriedades do Projeto…') && !items.includes('Propriedades do Desenho…'), items.join(', '));
     await page.click('body > .menu-popup .mi', { text: 'Propriedades do Projeto…' });
     await page.waitDialog('Propriedades do Projeto');
-    assert.deepEqual(await labels(page), ['Nome:', 'Modo do Projeto:']);
+    assert.deepEqual(await labels(page), ['Nome:']);
     await page.dialogButton('Cancelar');
     await page.waitNoDialog();
     await page.menu('Projeto', 'Propriedades do Desenho…');

@@ -106,7 +106,6 @@ export const MENU_PARITY = {
   // (the project's name and mode, #6808: out of Design Properties, the device's)
   'Project > Project Properties…': ['set_project_properties'],
   // (a project's mode, #5755: set_design_properties's mode; its versions, #5740)
-  'Project > Change Mode…': ['set_design_properties'],
   'Project > Save Version…': ['versions save'],
   // (the Design pane's project row has both, #6529; a source's row's Versions…: versions list with path, diff, restore)
   'Project > Versions…': ['versions list', 'versions diff', 'versions restore'],

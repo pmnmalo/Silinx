@@ -2,7 +2,7 @@
 // A System as a project's top (#5402): a System project's top is its System, its bench (bench/bench.circ.json, #6590).
 // Set as Top Module on it (the MCP's set_top) keeps it so; on a System document (.sys.json) of a project that is no System
 // project it is refused (#6714: before, it made the project a System project through a document; a System project is made
-// by Project Properties' Project Mode, which makes its bench, core/mode-change.js). Set as Top Module on a module of a
+// by a second device placed on its bench, #6906, core/bench-shape.js). Set as Top Module on a module of a
 // System project sets the top module of the FPGA node whose folder holds it, the System staying the project's top (#5583:
 // before, it made the project an FPGA project again). Off in a release, as Systems are (#5202). One rule and one set of
 // messages for the interface and the MCP server. Isomorphic module (browser + Node).
@@ -20,7 +20,7 @@ export const systemFlowRefusal = name => `the project '${name}' has its System a
 export function systemTopRefusal(pj) {
   if (!systemsOn()) return SYSTEMS_OFF;
   if (isDesignOnly(pj)) return 'a design and simulation project\'s top is a drawing: a System is a System project\'s top (New Project ▸ System)';
-  if (!isSystemProject(pj)) return `the project '${pj.name}' is no System project: a System project's top is its bench (bench/bench.circ.json), made with it by Project Properties' Project Mode, System (the MCP's set_design_properties mode system)`;
+  if (!isSystemProject(pj)) return `the project '${pj.name}' is no System project: a System project's top is its bench (bench/bench.circ.json), a second device placed on it makes it one (#6906; the MCP's edit_circuit)`;
   return null;
 }
 

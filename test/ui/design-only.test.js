@@ -106,69 +106,8 @@ uiTest('#3780 a design project: its HDL opened is its drawing, an HDL file added
   await page.waitNoDialog();
 });
 
-uiTest('#3780 #6182 Design Properties: its Project Mode makes a design project a Board project, and back; an FPGA project\'s HDL of its own said lost going down', E, async (page) => {
-  await makeProject(env, { name: 'DrawnBoth', kind: 'design', files: { 'src/traffic.fsm.json': FSM }, top: 'traffic' });
-  await page.openProject('DrawnBoth');
-  await page.waitFor(() => window.Silinx.modules.some(m => m.name === 'traffic'), [], { what: 'its module' });
-  // (its Project Mode, New Project's three, #6182; its board list: no "no FPGA" entry there, #4103)
-  const dialogFields = () => page.eval(() => {
-    const labels = [...document.querySelectorAll('.dlg-overlay .form-grid > label')];
-    const sel = t => labels.find(l => l.textContent === t).nextElementSibling;
-    const n = document.querySelector('.dlg-overlay .mode-note'), ok = document.querySelector('.dlg-overlay .dlg-buttons .btn.primary');
-    return { mode: sel('Project Mode:').value, modes: [...sel('Project Mode:').options].map(o => o.textContent), board: sel('Evaluation Development Board:').value,
-      boards: [...sel('Evaluation Development Board:').options].map(o => o.value).filter(v => v === 'design' || v === ''), shown: labels.filter(l => l.style.display !== 'none').map(l => l.textContent),
-      note: n.style.display === 'none' ? null : n.textContent, ok: !ok.disabled };
-  });
-  const choose = (field, v) => page.eval((f, b) => { const s = [...document.querySelectorAll('.dlg-overlay .form-grid > label')].find(l => l.textContent === f).nextElementSibling; s.value = b; s.dispatchEvent(new Event('change')); }, field, v);
-  const settled = () => page.waitFor(() => !document.querySelector('.dlg-overlay .mode-note')?.dataset.busy, [], { what: 'the note' });
-  const pick = async v => { if (v === 'circuit') await choose('Project Mode:', 'circuit'); else { await choose('Project Mode:', 'board'); await choose('Evaluation Development Board:', v); } await settled(); };
-  await page.menu('Project', 'Project Properties…');   // (the project's mode, #6808)
-  await page.waitDialog('Project Properties');
-  await settled();
-  assert.deepEqual(await dialogFields(), { mode: 'circuit', modes: ['Circuit', 'Board', 'System'], board: '', boards: [''], shown: ['Name:', 'Project Mode:'], note: null, ok: true });
-  await pick('basys2');
-  assert.deepEqual([(await dialogFields()).shown, (await dialogFields()).note], [['Name:', 'Project Mode:', 'Evaluation Development Board:'], 'Nothing is lost:its board basys2its board placed on its bench bench/bench.circ.jsonits constraints file constraints/top.ucf, to be written']);
-  await page.dialogButton('OK');
-  await page.waitNoDialog();
-  await page.waitFor(() => window.Silinx.project.profile === 'fpga' && window.Silinx.project.board === 'basys2' && !document.documentElement.dataset.projectKind, [], { what: 'a Board project' });
-  await page.waitConsole(/DrawnBoth: Board now \(nothing lost\)\./);
-  let s = await shown(page);
-  assert.deepEqual(s.rows.find(r => r[0] === 'traffic'), ['traffic', ['FSM', 'Schematic', 'VHDL-93']]);
-  assert.ok(s.process.includes('Implement Top Module') && s.steps.includes('implement') && s.kind === null, JSON.stringify(s));
-  assert.equal((await page.eval(() => window.Silinx.project.constraints)), 'constraints/top.ucf');
-  // and back: its sources all drawings, what it loses said and warned
-  await page.menu('Project', 'Project Properties…');   // (the project's mode, #6808)
-  await page.waitDialog('Project Properties');
-  await settled();
-  await pick('circuit');
-  await page.dialogButton('OK');
-  await page.waitNoDialog();
-  await page.waitFor(() => window.Silinx.project.profile === 'logic' && document.documentElement.dataset.projectKind === 'design', [], { what: 'a design project again' });
-  s = await shown(page);
-  assert.deepEqual([s.rows.find(r => r[0] === 'traffic'), s.steps], [['traffic', ['FSM', 'Schematic']], ['check', 'simulate']]);
-  assert.deepEqual(await page.eval(() => [window.Silinx.project.board, window.Silinx.project.constraints]), [null, null]);
-  // (its board's part off its bench too, #6834)
-  const lost = ['its board, basys2', 'its constraints file constraints/top.ucf (it stays on the disk)', 'its implementation, emulation and programming', 'its board\'s part on its bench bench/bench.circ.json (F1), and its wires\' ends there'];
-  // (its lines said once the project is opened again by the change: waited for, #6225)
-  await page.waitConsole(/^WARNING: lost: its board's part on its bench bench\/bench\.circ\.json \(F1\), and its wires' ends there$/m);
-  assert.deepEqual(await warnings(page), lost.map(l => `WARNING: lost: ${l}`));
-  // an FPGA project with an HDL source of its own: going down says it leaves the project (it stays on the disk), as
-  // Change Mode… says it; cancelled
-  await makeProject(env, { name: 'OwnHdl', board: 'basys2', files: { 'src/top.v': 'module top(input a, output b);\n  assign b = a;\nendmodule\n' }, top: 'top' });
-  await page.openProject('OwnHdl');
-  await page.menu('Project', 'Project Properties…');   // (the project's mode, #6808)
-  await page.waitDialog('Project Properties');
-  await settled();
-  await pick('circuit');
-  assert.deepEqual([(await dialogFields()).note, (await dialogFields()).ok], ['Going down loses (nothing is deleted from the disk):its board, basys2its constraints file constraints/top.ucf (it stays on the disk)' +
-    'its HDL and C sources no drawing makes leave the project (they stay on the disk): src/top.vits implementation, emulation and programming' +
-    'its board\'s part on its bench bench/bench.circ.json (F1), and its wires\' ends there', true]);
-  await page.dialogButton('Cancel');
-  await page.waitNoDialog();
-  assert.deepEqual(await warnings(page), lost.map(l => `WARNING: lost: ${l}`));
-  assert.equal(await page.eval(() => window.Silinx.project.profile), 'fpga');
-});
-
+// (#3780 #6182 its Project Mode making it a Board project and back: no Project Mode since #6906, a board placed on its
+// bench or taken off it: test/ui/bench-shape.test.js)
 uiTest('#3780 in Portuguese: the refusal of an HDL file (New Project\'s kind in Portuguese: test/ui/project-kind-step.test.js)', E, async (page) => {
   await makeProject(env, { name: 'DrawnPt', kind: 'design', files: { 'src/traffic.fsm.json': FSM }, top: 'traffic' });
   await page.openProject('DrawnPt');
