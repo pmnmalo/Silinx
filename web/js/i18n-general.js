@@ -114,7 +114,7 @@ export const PT = {
   'Cancel': 'Cancelar', 'Yes': 'Sim', 'No': 'Não', 'Replace': 'Substituir', 'Next >': 'Seguinte >', '< Back': '< Anterior', 'Finish': 'Concluir', 'Import': 'Importar', 'Export': 'Exportar',
   'New Project Wizard': 'Assistente de Novo Projeto', 'Create New Project': 'Criar Novo Projeto',
   'Project Summary': 'Resumo do Projeto', 'Enter a name and location for the project.': 'Indique um nome e uma localização para o projeto.',
-  'Name:': 'Nome:', 'Location:': 'Localização:', 'Start from:': 'Começar a partir de:',
+  'Name:': 'Nome:', 'Location:': 'Localização:',
   'Empty project': 'Projeto vazio', "Projects are kept in this browser's storage (File ▸ Open Workspace Folder… keeps them in a folder on the disk).": 'Os projetos ficam guardados neste browser (File ▸ Open Workspace Folder… guarda-os numa pasta do disco).', "Projects are kept in this browser's storage (a folder on the disk needs Chrome or Edge).": 'Os projetos ficam guardados neste browser (uma pasta do disco precisa do Chrome ou do Edge).', 'Projects are stored in the Silinx workspace folder (default ~/Silinx-projects).': 'Os projetos são guardados na pasta de trabalho do Silinx (por omissão ~/Silinx-projects).',
   'Select the device and design flow for the project.': 'Selecione o dispositivo e o fluxo de projeto.',
   'Evaluation Development Board:': 'Placa de Desenvolvimento:', 'Family:': 'Família:',

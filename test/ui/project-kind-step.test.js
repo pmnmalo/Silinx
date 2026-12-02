@@ -44,14 +44,14 @@ const openWizard = async (page, l) => {
 
 // (the three modes, #5754: Circuit, Board, System, each the kind it makes, its mode, its drawing)
 const EN_CARDS = [
-  ['design', 'circuit', true, 'Circuit', 'Elementary components with no board: gates, flip-flops, circuits on a breadboard, schematics, truth tables and state machines, drawn and simulated.', null, false, false],
-  ['fpga', 'board', true, 'Board', 'One board, with its flow, its emulator and its programming: an FPGA\'s HDL and drawings synthesized and programmed, or a processor board\'s firmware built and run; or emulated.', null, true, false],
-  ['system', 'system', true, 'System', 'Several devices linked (UART, SPI, Pmods): FPGA boards and microcontrollers on one bench, cabled, simulated as one.', null, false, false],
+  ['design', 'circuit', true, 'Circuit', 'No device at start: a breadboard and its supply on its bench, where gates, flip-flops and chips are wired; schematics, truth tables and state machines, drawn and simulated.', null, false, false],
+  ['fpga', 'board', true, 'Single device', 'One device at start: an FPGA, an evaluation board, a processor or a processor board, with its flow, its emulator and its programming.', null, true, false],
+  ['system', 'system', true, 'Multi-device', 'Several devices at start, linked on one bench (UART, SPI, Pmods): FPGA boards and microcontrollers, cabled, simulated as one.', null, false, false],
 ];
 const PT_CARDS = [
-  ['design', 'circuit', true, 'Circuito', 'Componentes elementares sem placa: portas, flip-flops, circuitos numa breadboard, esquemáticos, tabelas de verdade e máquinas de estados, desenhados e simulados.', null, false, false],
-  ['fpga', 'board', true, 'Placa', 'Uma placa, com o seu fluxo, o seu emulador e a sua programação: o HDL e os desenhos de uma FPGA sintetizados e programados, ou o firmware de uma placa de processador compilado e executado; ou emulados.', null, true, false],
-  ['system', 'system', true, 'Sistema', 'Vários dispositivos ligados (UART, SPI, Pmods): placas FPGA e microcontroladores numa bancada, ligados por cabos, simulados como um todo.', null, false, false],
+  ['design', 'circuit', true, 'Circuito', 'Nenhum dispositivo ao início: uma placa de ensaio e a sua alimentação na bancada, onde se ligam portas, flip-flops e circuitos integrados; esquemáticos, tabelas de verdade e máquinas de estados, desenhados e simulados.', null, false, false],
+  ['fpga', 'board', true, 'Dispositivo único', 'Um dispositivo ao início: uma FPGA, uma placa de avaliação, um processador ou uma placa de processador, com o seu fluxo, o seu emulador e a sua programação.', null, true, false],
+  ['system', 'system', true, 'Multidispositivo', 'Vários dispositivos ao início, ligados numa bancada (UART, SPI, Pmods): placas FPGA e microcontroladores, ligados por cabos, simulados como um todo.', null, false, false],
 ];
 
 // what of HDL or FPGA the interface shows of the open project (none in a project with no FPGA): the Design pane's badges,
@@ -84,7 +84,7 @@ async function makeNoFpga(page, name, l) {
   await page.dialogButton(l.next);
   // (the summary says its mode, #5754)
   await page.waitFor(() => !!document.querySelector('.dlg-overlay .wiz-main pre'), [], { what: 'the summary' });   // (after the name's check, #6143)
-  assert.match(await page.eval(() => document.querySelector('.dlg-overlay .wiz-main pre').textContent), /\n {2}Mode: {9}Circuit$/);   // (its last line: no Simulator since #6176)
+  assert.match(await page.eval(() => document.querySelector('.dlg-overlay .wiz-main pre').textContent), /\n {2}Start with: {3}Circuit$/);   // (its last line: no Simulator since #6176)
   await page.dialogButton(l.finish);
   await page.waitNoDialog();
   // (an empty project of its mode, #5786: its top, a state diagram, added as New Source adds one)
@@ -99,8 +99,8 @@ async function makeNoFpga(page, name, l) {
 
 uiTest('#5041 #5133 #4702 #5754 #5757 New Project: the mode first, three cards with a drawing each (Circuit, Board, System); Circuit: its examples alone; Back keeps it', E, async (page) => {
   await openWizard(page, L.en);
-  assert.deepEqual(await kindPage(page), { title: 'Project Mode', hint: 'Choose the mode of the project.', cards: EN_CARDS,
-    steps: ['Project Mode', 'Create New Project', 'Project Summary'] });   // (its settings the name's page's, #6143)
+  assert.deepEqual(await kindPage(page), { title: 'Start with', hint: 'Choose what the project starts with.', cards: EN_CARDS,
+    steps: ['Start with', 'Create New Project', 'Project Summary'] });   // (its settings the name's page's, #6143)
   assert.doesNotMatch(await designCardText(page), /FPGA|HDL/);
   // (System: chosen by its card, #4702; the FPGA chosen back)
   await page.click('.dlg-overlay .kind-card[data-kind=system]');
@@ -110,12 +110,12 @@ uiTest('#5041 #5133 #4702 #5754 #5757 New Project: the mode first, three cards w
   // FPGA (the default): Start from as before
   await page.dialogButton('Next >');
   assert.equal(await h3(page), 'Create New Project');
-  assert.deepEqual(await shownLabels(page), ['Name:', 'Location:', 'Start from:']);
+  assert.deepEqual(await shownLabels(page), ['Name:', 'Location:', 'Example:']);
   // back, Circuit: its examples alone to start from (#5757: the drawings-only ones); its kind kept going back and forth
   await page.dialogButton('< Back');
   await page.click('.dlg-overlay .kind-card[data-kind=design] input');
   await page.dialogButton('Next >');
-  assert.deepEqual(await shownLabels(page), ['Name:', 'Location:', 'Start from:']);
+  assert.deepEqual(await shownLabels(page), ['Name:', 'Location:', 'Example:']);
   assert.deepEqual(await startFrom(page), ['empty', 'gates-fpga', 'breadboard-fpga', 'traffic-circuit', 'blinky-circuit', 'stopwatch-circuit', 'lock-circuit']);   // (the Circuit versions, #5779)
   await page.dialogButton('< Back');
   assert.equal(await page.eval(() => document.querySelector('.dlg-overlay .kind-card input:checked').value), 'design');
@@ -143,8 +143,8 @@ uiTest('#5041 #5133 #5754 in Portuguese: New Project\'s mode, its cards (Circuit
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
   try {
     await openWizard(page, L.pt);
-    assert.deepEqual(await kindPage(page), { title: 'Modo do Projeto', hint: 'Escolha o modo do projeto.', cards: PT_CARDS,
-      steps: ['Modo do Projeto', 'Criar Novo Projeto', 'Resumo do Projeto'] });
+    assert.deepEqual(await kindPage(page), { title: 'Começar com', hint: 'Escolha com que começa o projeto.', cards: PT_CARDS,
+      steps: ['Começar com', 'Criar Novo Projeto', 'Resumo do Projeto'] });
     assert.doesNotMatch(await designCardText(page), /FPGA|HDL/);
     await page.dialogButton(L.pt.cancel);
     await page.waitNoDialog();

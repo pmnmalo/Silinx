@@ -10,7 +10,7 @@ import { nameUnnamed } from '../core/schname.js';
 import { SYSTEM_KIND, DESIGN_KIND, isSystemProject, isDesignOnly, newSystemKind, offeredExamples } from '../core/project-kind.js';
 import { PROFILES, profileOf } from '../core/project-profile.js';
 import { DEFAULT_LANGUAGE, LANGUAGE_IDS, languageOf, parseLanguage, withLanguage } from '../core/preferred-language.js';
-import { MODES, modeOf, newProjectProfile } from '../core/project-mode.js';
+import { MODES, modeOf, newProjectProfile, STARTS, startMode, modeStart } from '../core/project-mode.js';
 import { systemsOn, SYSTEMS_OFF } from '../core/build-channel.js';
 import { placeText } from '../core/project-place.js';
 import { withPlaces } from './project-places.js';
@@ -108,9 +108,10 @@ export const PROJECT_TOOLS = [
   {
     name: 'list_examples', title: 'List the example projects',
     description: 'The examples New Project starts from (new_project_from_example), in its order: modes, Board Type (fpga or a processor\'s), top, device, board.',
-    inputSchema: { type: 'object', properties: { mode: { type: 'string', enum: ['circuit', 'board', 'system'] }, board_type: { type: 'string', enum: BOARD_TYPES.map(t => t.id) } }, additionalProperties: false },
+    inputSchema: { type: 'object', properties: { start: { type: 'string', enum: STARTS }, board_type: { type: 'string', enum: BOARD_TYPES.map(t => t.id) } }, additionalProperties: false },
     annotations: { readOnlyHint: true },
-    async run({ mode, board_type: type } = {}) {
+    async run({ start, board_type: type } = {}) {
+      const mode = startMode(start);   // (what it starts with, #6906: its mode's examples)
       const about = (dir, n) => {
         const pj = JSON.parse(fs.readFileSync(path.join(dir, n, 'silinx.json'), 'utf8'));
         // (a processor board's, #5874: a Board project of that board alone, its firmware its program)
@@ -147,16 +148,17 @@ export const PROJECT_TOOLS = [
   {
     name: 'new_project_from_example', title: 'New project from an example',
     description: 'Make a new project in the workspace from an example (list_examples), optionally for another board (list_devices: basys2, nexys2, basys3…): its pins are then the board\'s. A processor board\'s: on a board of its type.',
-    inputSchema: { type: 'object', properties: { name: STR('The new project\'s name: a letter, then up to 63 letters, digits, - and _.'), example: STR('The example (list_examples).'), mode: { type: 'string', enum: ['circuit', 'board', 'system'], description: 'Its mode (list_examples).' }, board: STR('The board (list_devices; default: the example\'s), or none: its chip, wired to parts for its ports.'), variant: STR('The board\'s variant (default: the board\'s), e.g. 100 or 250 for the Basys2.') }, required: ['name', 'example'], additionalProperties: false },
+    inputSchema: { type: 'object', properties: { name: STR('The new project\'s name: a letter, then up to 63 letters, digits, - and _.'), example: STR('The example (list_examples).'), start: { type: 'string', enum: STARTS, description: 'Its start (list_examples).' }, board: STR('The board (list_devices; default: the example\'s), or none: its chip, wired to parts for its ports.'), variant: STR('The board\'s variant (default: the board\'s), e.g. 100 or 250 for the Basys2.') }, required: ['name', 'example'], additionalProperties: false },
     annotations: { readOnlyHint: false, destructiveHint: false },
-    async run({ name, example: asked, board, variant, mode: given }) {
+    async run({ name, example: asked, board, variant, start }) {
+      const given = startMode(start);   // (what it starts with, #6906: its mode)
       const example = exampleName(asked);   // (an example's old name, #5894)
       // (a Circuit version, #5757: Circuit mode, its only one, unless another is given)
       const mode = given ?? (/^[a-z0-9_-]+$/i.test(String(example || '')) && exampleModes(example).length === 1 && exampleModes(example)[0] === 'circuit' ? 'circuit' : undefined);
       // (one of its modes, #5757: a Circuit example made with no board)
-      if (mode !== undefined && /^[a-z0-9_-]+$/i.test(String(example || '')) && !exampleModes(example).includes(mode)) throw toolError(`${example} is not a ${mode} example (its modes: ${exampleModes(example).join(', ')})`);
+      if (mode !== undefined && /^[a-z0-9_-]+$/i.test(String(example || '')) && !exampleModes(example).includes(mode)) throw toolError(`${example} is not a ${modeStart(mode)} example (it starts with ${exampleModes(example).map(modeStart).join(', ')})`);
       if (mode === 'circuit') {
-        if (board || variant) throw toolError('mode circuit: a Circuit project has no board');
+        if (board || variant) throw toolError('start circuit: a circuit has no board');
         try { await P.createProject({ name, template: example, kind: DESIGN_KIND, madeBy: 'mcp' }); } catch (e) { throw toolError(e.message); }
         const pj = await P.readProject(name), opens = firstDocument(await P.fileTree(name), { top: pj.top, circuitProject: true });
         return { text: `Circuit project '${name}' made from the example ${example}: top ${pj.top}, no board.${opensText(opens)}${UNTRUSTED}`, data: { project: name, mode: 'circuit', top: pj.top, simTop: pj.simTop || null, board: null, opens, trusted: false } };
@@ -185,13 +187,14 @@ export const PROJECT_TOOLS = [
   },
   {
     name: 'new_project', title: 'New empty project',
-    description: 'Make a new empty project in the workspace for a board (list_devices; default: the Basys2-250\'s device, no board); then write_file its sources (a test bench in sim/) and set_top. mode circuit (profile logic, Digital Logic): no board, device or constraints; drawings (new_source) simulated with test_bench_wizard and simulate; no implementation, emulation or programming (set_design_properties with a board makes it a board project); mode system: devices linked in a System.',
-    inputSchema: { type: 'object', properties: { name: STR('The new project\'s name: a letter, then up to 63 letters, digits, - and _.'), board: STR('The board (list_devices).'), variant: STR('The board\'s variant (default: the board\'s), e.g. 100 or 250 for the Basys2.'), mode: { type: 'string', enum: MODES.map(m => m.id), description: `Its mode: ${MODES.map(m => `${m.id} (${m.short})`).join(', ')}.` },
+    description: 'Make a new empty project in the workspace for a board (list_devices; default: the Basys2-250\'s device, no board); then write_file its sources (a test bench in sim/) and set_top. start circuit (profile logic, Digital Logic): no board, device or constraints; drawings (new_source) simulated with test_bench_wizard and simulate; no implementation, emulation or programming (set_design_properties with a board makes it a board project); start multi: devices linked in a System.',
+    inputSchema: { type: 'object', properties: { name: STR('The new project\'s name: a letter, then up to 63 letters, digits, - and _.'), board: STR('The board (list_devices).'), variant: STR('The board\'s variant (default: the board\'s), e.g. 100 or 250 for the Basys2.'), start: { type: 'string', enum: STARTS, description: `Its start: ${MODES.map(m => `${m.start} (${m.short})`).join(', ')}.` },
       profile: { type: 'string', enum: PROFILES.map(p => p.id), description: `Its profile, finer than its mode: ${PROFILES.map(p => `${p.id} (${p.label}: ${PROFILE_SHORT[p.id]})`).join(', ')}.` },
       language: { type: 'string', enum: [...LANGUAGE_IDS, 'vhdl'], description: 'Its Preferred Language, as New Project\'s: vhdl-93 (the default; vhdl, as before), vhdl-2008 (its VHDL standard, its VHDL sources\' badge) or verilog.' },
       runtime: { type: 'string', enum: ['micropython', 'circuitpython'], description: 'A Pico\'s Python.' } }, required: ['name'], additionalProperties: false },
     annotations: { readOnlyHint: false, destructiveHint: false },
-    async run({ name, board, variant, mode, profile: given0, language, runtime }) {
+    async run({ name, board, variant, start, profile: given0, language, runtime }) {
+      const mode = startMode(start);   // (what it starts with, #6906: its mode)
       // (a processor board, #5756: a Board project of it alone, core/processor-board.js)
       if (isProcessorBoard(board) && (mode === undefined || mode === 'board')) return newProcessorProject(name, board, { runtime, variant, language, profile: given0 });
       if (runtime !== undefined) throw toolError('runtime: a Raspberry Pi Pico\'s Python firmware: give a processor board (board pico or pico-w)');

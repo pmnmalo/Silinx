@@ -43,7 +43,7 @@ test('#5756 new_project with an Arduino Uno: a Board project of it alone, its bl
 });
 
 test('#5756 a Pico under CircuitPython; list_devices\' processor boards; refusals', async () => {
-  const p = await ok('new_project', { name: 'p1', board: 'pico', mode: 'board', runtime: 'circuitpython' });
+  const p = await ok('new_project', { name: 'p1', board: 'pico', start: 'single', runtime: 'circuitpython' });
   assert.equal(p.data.firmware, 'pico/code.py');
   assert.match(fs.readFileSync(path.join(P.projectDir('p1'), 'pico/code.py'), 'utf8'), /^# code\.py: the starter program of a Raspberry Pi Pico's project \(CircuitPython\)/);
   const e = await ok('new_project', { name: 'x1', board: 'explorer-1632' });
@@ -55,7 +55,7 @@ test('#5756 a Pico under CircuitPython; list_devices\' processor boards; refusal
   await fails('new_project', { name: 'r1', board: 'arduino-uno', runtime: 'circuitpython' }, 'the Arduino Uno has no Python firmware to choose');
   await fails('new_project', { name: 'r2', board: 'pico', language: 'vhdl' }, 'language: a processor board\'s project has none (its firmware is its program)');
   await fails('new_project', { name: 'r3', runtime: 'micropython' }, 'runtime: a Raspberry Pi Pico\'s Python firmware: give a processor board (board pico or pico-w)');
-  await fails('new_project', { name: 'r4', board: 'pico', mode: 'circuit' }, 'a Digital Logic project (profile logic) has no board: give profile logic or a board, not both');
+  await fails('new_project', { name: 'r4', board: 'pico', start: 'circuit' }, 'a Digital Logic project (profile logic) has no board: give profile logic or a board, not both');
   const names = (await P.listProjects()).map(x => x.name);
   for (const n of ['r1', 'r2', 'r3', 'r4']) assert.ok(!names.includes(n), `${n} not made`);
 });
@@ -101,11 +101,11 @@ test('#6111 regression: a processor board\'s Board project, and a new System pro
   assert.deepEqual(dirs('d6111_uno'), ['uno']);
   await ok('new_project', { name: 'd6111_pico', board: 'pico' });
   assert.deepEqual(dirs('d6111_pico'), ['pico']);
-  await ok('new_project', { name: 'd6111_sys', mode: 'system' });
+  await ok('new_project', { name: 'd6111_sys', start: 'multi' });
   assert.deepEqual(dirs('d6111_sys'), ['bench']);   // (its bench, its one node, #6328)
   await ok('new_project', { name: 'd6111_fpga', board: 'basys2' });
   assert.deepEqual(dirs('d6111_fpga'), ['bench', 'constraints', 'sim', 'src']);   // (its bench, #6834)
-  await ok('new_project', { name: 'd6111_circ', mode: 'circuit' });
+  await ok('new_project', { name: 'd6111_circ', start: 'circuit' });
   assert.deepEqual(dirs('d6111_circ'), ['bench', 'sim', 'src']);
   // (the Uno's project still made, compiled and simulated: its files in its node's folder)
   const s = await ok('simulate', { project: 'd6111_uno', top: 'd6111_uno.sys.json', time_ns: 1e6 });

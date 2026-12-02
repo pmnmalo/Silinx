@@ -52,7 +52,7 @@ test('#6590 going down: refused while the project holds what the lower mode hide
 });
 
 test('#6590 #6906 the MCP\'s edit_circuit in a Circuit project: a board in a circuit not its bench refused with the Parts panel\'s words, nothing written; a LED added', async () => {
-  const mk = await call('new_project', { name: 'cm', mode: 'circuit' });
+  const mk = await call('new_project', { name: 'cm', start: 'circuit' });
   assert.equal(mk.error, false, mk.text);
   const c = JSON.stringify({ format: 'silinx-circuit', version: 1, name: 'c', parts: [], wires: [] });
   assert.equal((await call('write_file', { project: 'cm', path: 'src/c.circ.json', text: c })).error, false);

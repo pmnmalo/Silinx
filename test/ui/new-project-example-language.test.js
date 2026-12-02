@@ -24,7 +24,7 @@ async function fromExample(page, example, name) {
   await page.click('.dlg-overlay .kind-card[data-mode=board] input');
   await page.dialogButton('Next >');
   await page.waitFor(() => !!document.querySelector('.dlg-overlay .new-project-page'), [], { what: 'Create New Project' });
-  await choose(page, 'Start from:', example);
+  await choose(page, 'Example:', example);
   await page.fill('.dlg-overlay .wiz-main input[type=text]', name);
   return { lang: async () => field(page, 'Preferred Language:'), async finish() {
     await page.dialogButton('Next >');

@@ -7,6 +7,7 @@ import { schemaErrors } from './mcp-args.js';
 // (design_only, #4103, and kind, #5440: the profile's names of before)
 const designOnly = v => (v ? 'logic' : 'fpga');
 const fromKind = v => (v === 'design' ? 'logic' : v);
+const fromMode = v => ({ board: 'single', system: 'multi' }[v] ?? v);
 /** The deprecated arguments: { tool, from (the old name), to (the new), schema (the old value's), value(old) (the new
  *  value), since (the issue), how (the old value's meaning) }. */
 export const ALIASES = [
@@ -14,6 +15,8 @@ export const ALIASES = [
   { tool: 'set_design_properties', from: 'design_only', to: 'profile', schema: { type: 'boolean' }, value: designOnly, since: '#4103', how: 'true is profile logic, false profile fpga' },
   { tool: 'new_project', from: 'kind', to: 'profile', schema: { type: 'string', enum: ['fpga', 'design', 'system'] }, value: fromKind, since: '#5440', how: 'design is profile logic, fpga and system the same' },
   { tool: 'set_design_properties', from: 'kind', to: 'profile', schema: { type: 'string', enum: ['fpga', 'design'] }, value: fromKind, since: '#5440', how: 'design is profile logic, fpga the same' },
+  // (no project modes, #6906: what a new project starts with)
+  ...['new_project', 'new_project_from_example', 'list_examples'].map(tool => ({ tool, from: 'mode', to: 'start', schema: { type: 'string', enum: ['circuit', 'board', 'system'] }, value: fromMode, since: '#6906', how: 'board is start single, system start multi' })),
 ];
 
 /** A call's arguments with its tool's deprecated ones renamed: { args, warnings } (each alias used, said), or { error }

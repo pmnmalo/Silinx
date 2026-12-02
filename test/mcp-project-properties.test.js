@@ -22,7 +22,7 @@ const fails = async (name, args, message) => { const r = await call(name, args);
 const lines = t => t.split('\n').filter(l => !/^\[End of untrusted/.test(l) && l);
 
 test('#6808 set_project_properties: the name, as rename_project', async () => {
-  await ok('new_project', { name: 'pp1', mode: 'board', board: 'basys2' });
+  await ok('new_project', { name: 'pp1', start: 'single', board: 'basys2' });
   const r = await ok('set_project_properties', { project: 'pp1', name: 'pp1b' });
   assert.deepEqual([r.data.project, r.data.renamed], ['pp1b', 'pp1']);
   assert.equal(lines(r.text).length, 1);
@@ -33,7 +33,7 @@ test('#6808 set_project_properties: the name, as rename_project', async () => {
 });
 
 test('#6906 no Project Mode: set_project_properties and set_design_properties take no mode; what the project is its bench\'s (edit_circuit: a device placed raises it, one taken off changes nothing)', async () => {
-  await ok('new_project', { name: 'pc', mode: 'circuit' });
+  await ok('new_project', { name: 'pc', start: 'circuit' });
   await fails('set_project_properties', { project: 'pc', mode: 'board', board: 'basys2' }, 'unknown mode, board');
   await fails('set_design_properties', { project: 'pc', mode: 'board' }, 'unknown mode');
   const r = await ok('edit_circuit', { project: 'pc', path: 'bench/bench.circ.json', operations: [{ op: 'add', type: 'fpga-basys2', at: [0, 30] }] });
@@ -48,7 +48,7 @@ test('#6906 no Project Mode: set_project_properties and set_design_properties ta
 });
 
 test('#6808 set_project_properties: its refusals', async () => {
-  await ok('new_project', { name: 'pr', mode: 'circuit' });
+  await ok('new_project', { name: 'pr', start: 'circuit' });
   await fails('set_project_properties', { project: 'pr' }, 'give name');
   await fails('set_project_properties', { project: 'pr', board: 'basys2' }, 'unknown board');
 });

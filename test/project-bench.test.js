@@ -138,7 +138,7 @@ test('the local server: a new Circuit and FPGA project made with their bench, an
 });
 
 test('the MCP: new_project gives its bench (data.bench); project_info its tree, the bench the top row, an FPGA project\'s board under it', async () => {
-  const c = await call('new_project', { name: 'McpC', mode: 'circuit' });
+  const c = await call('new_project', { name: 'McpC', start: 'circuit' });
   assert.equal(c.isError, false, c.text);
   assert.equal(c.text, 'Empty Digital Logic project \'McpC\' made (a design and simulation project). Add its drawings with new_source, then set_top.');
   assert.equal(c.data.bench, BENCH_PATH);

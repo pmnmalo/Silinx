@@ -46,8 +46,8 @@ async function toPage(page, l, mode, type = 'fpga') {
   await page.waitFor(() => !!document.querySelector('.dlg-overlay .new-project-page'), [], { what: 'Create New Project' });
 }
 
-const STEPS = ['Project Mode', '[Create New Project]', 'Project Summary'];
-const NAME = ['Name:', 'Location:', 'Start from:'];
+const STEPS = ['Start with', '[Create New Project]', 'Project Summary'];
+const NAME = ['Name:', 'Location:', 'Example:'];
 const NAME_HINTS = ['Enter a name and location for the project.', 'Projects are stored in the Silinx workspace folder (default ~/Silinx-projects).'];
 // (no Synthesis Tool, Simulator nor VHDL standard: the device's tool and SSim, Design Properties' to change; no Product
 // Category, ISE's one option All, #6173)
@@ -70,8 +70,8 @@ uiTest('#6143 New Project: a Board project\'s name and its device on one page; t
   assert.deepEqual(await page.eval(() => [...document.querySelectorAll('.dlg-overlay .wiz-pairs select')].map(s => s.disabled)), [true, true, true, true]);
   await page.dialogButton('Next >');
   await page.waitFor(() => !!document.querySelector('.dlg-overlay .wiz-main pre'), [], { what: 'Project Summary' });
-  assert.deepEqual((await pageNow(page)).steps, ['Project Mode', 'Create New Project', '[Project Summary]']);
-  assert.match(await summary(page), /Project Name: OnePage\n {2}Template: {5}empty\n {2}Mode: {9}Board\n\nDevice:\n {2}Board: {8}Digilent Basys2\n/);
+  assert.deepEqual((await pageNow(page)).steps, ['Start with', 'Create New Project', '[Project Summary]']);
+  assert.match(await summary(page), /Project Name: OnePage\n {2}Template: {5}empty\n {2}Start with: {3}Single device\n\nDevice:\n {2}Board: {8}Digilent Basys2\n/);
   // (the tool and the simulator not asked, not in the summary, #6176: the device's, Silinx, the project's below)
   assert.match(await summary(page), /\n\nFlow:\n {2}Preferred Language: VHDL-93$/);
   assert.doesNotMatch(await summary(page), /Synthesis Tool|Simulator|SSim/);
@@ -94,7 +94,7 @@ uiTest('#6143 New Project: a Circuit project\'s page and a System\'s, their name
   await page.fill('.dlg-overlay .wiz-main input[type=text]', 'OneCircuit');
   await page.dialogButton('Next >');
   await page.waitFor(() => !!document.querySelector('.dlg-overlay .wiz-main pre'), [], { what: 'Project Summary' });
-  assert.match(await summary(page), /\n {2}Mode: {9}Circuit$/);   // (no Simulator line, #6176)
+  assert.match(await summary(page), /\n {2}Start with: {3}Circuit$/);   // (no Simulator line, #6176)
   await page.dialogButton('Finish');
   await page.waitNoDialog();
   await page.waitFor(() => window.Silinx.project?.name === 'OneCircuit', [], { what: 'the Circuit project' });
@@ -103,7 +103,7 @@ uiTest('#6143 New Project: a Circuit project\'s page and a System\'s, their name
   await page.fill('.dlg-overlay .wiz-main input[type=text]', 'OneSystem');
   await page.dialogButton('Next >');
   await page.waitFor(() => !!document.querySelector('.dlg-overlay .wiz-main pre'), [], { what: 'Project Summary' });
-  assert.match(await summary(page), /Mode: {9}System/);
+  assert.match(await summary(page), /Start with: {3}Multi-device/);
   await page.dialogButton('Finish');
   await page.waitNoDialog();
   await page.waitFor(() => window.Silinx.project?.name === 'OneSystem', [], { what: 'the System project' });
@@ -130,8 +130,8 @@ uiTest('#6143 New Project: a processor board\'s page, its board alone (a Pico\'s
 uiTest('#6143 in Portuguese: Criar Novo Projeto for each mode, its fields and hints translated; made with no warning', E, async (page) => {
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
   try {
-    const steps = ['Modo do Projeto', '[Criar Novo Projeto]', 'Resumo do Projeto'];
-    const name = ['Nome:', 'Localização:', 'Começar a partir de:'];
+    const steps = ['Começar com', '[Criar Novo Projeto]', 'Resumo do Projeto'];
+    const name = ['Nome:', 'Localização:', 'Exemplo:'];
     const hints = ['Indique um nome e uma localização para o projeto.', 'Os projetos são guardados na pasta de trabalho do Silinx (por omissão ~/Silinx-projects).'];
     const fpga = ['Placa de Desenvolvimento:', 'Família:', 'Dispositivo:', 'Encapsulamento:', 'Velocidade:', 'Linguagem Preferida:'];
     await toPage(page, L.pt, 'board');

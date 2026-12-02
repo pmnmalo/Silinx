@@ -102,12 +102,12 @@ test('#6477 set_top in a bench-only System project: its FPGA board part\'s modul
 });
 
 test('#5402 #5786 new_project mode system: a System project, its System its top; refused in a release', async () => {
-  const r = await ok('new_project', { name: 's3', mode: 'system' });
+  const r = await ok('new_project', { name: 's3', start: 'multi' });
   assert.deepEqual([r.data.kind, r.data.system], ['system', 'bench/bench.circ.json']);   // (its System its bench's, #6477)
   assert.equal('topSourceType' in await P.readProject('s3'), false);
   setBuildChannel('release');
   try {
-    await fails('new_project', { name: 's6', mode: 'system' }, SYSTEMS_OFF);
+    await fails('new_project', { name: 's6', start: 'multi' }, SYSTEMS_OFF);
   } finally { setBuildChannel('dev'); }
 });
 

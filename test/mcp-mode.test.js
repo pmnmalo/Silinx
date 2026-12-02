@@ -34,7 +34,7 @@ const there = (p, f) => fs.existsSync(path.join(P.projectDir(p), f));
 const lines = t => t.split('\n').filter(l => !/^\[End of untrusted/.test(l) && l);
 
 test('#5755 set_design_properties mode: Circuit → Board with a board, its constraints from the board\'s pins; nothing lost', async () => {
-  await ok('new_project', { name: 'c1', mode: 'circuit' });
+  await ok('new_project', { name: 'c1', start: 'circuit' });
   await ok('write_file', { project: 'c1', path: 'src/traffic.fsm.json', text: fs.readFileSync('examples/traffic-fpga/src/traffic.fsm.json', 'utf8') });
   await ok('set_top', { project: 'c1', top: 'traffic' });
   const r = await ok('set_design_properties', { project: 'c1', mode: 'board', board: 'basys2' });
@@ -50,7 +50,7 @@ test('#5755 set_design_properties mode: Circuit → Board with a board, its cons
 });
 
 test('#6730 set_design_properties mode: Circuit → System with its board, Board then System in one step (its constraints written, moved into fpga/, its bench); none given, refused, nothing changed', async () => {
-  await ok('new_project', { name: 'c2', mode: 'circuit' });
+  await ok('new_project', { name: 'c2', start: 'circuit' });
   await fails('set_design_properties', { project: 'c2', mode: 'system' }, 'the project \'c2\' is a Circuit project: going up to System, its drawings go to an FPGA board first, the System\'s first node: give its board');
   assert.deepEqual([(await ok('project_info', { project: 'c2' })).data.mode, there('c2', BENCH)], ['circuit', true]);
   await ok('write_file', { project: 'c2', path: 'src/traffic.fsm.json', text: fs.readFileSync('examples/traffic-fpga/src/traffic.fsm.json', 'utf8') });
@@ -160,7 +160,7 @@ test('#6268 regression: a Circuit project given a board, by mode board or by boa
 });
 
 test('#6266 regression: a System\'s Verilog FPGA node kept going to Board: a Verilog project, said; the next module a .v', async () => {
-  await ok('new_project', { name: 'sv', mode: 'system' });
+  await ok('new_project', { name: 'sv', start: 'multi' });
   // (its FPGA a board placed on its bench, its language its part's, #6477)
   await ok('edit_circuit', { project: 'sv', path: 'bench/bench.circ.json', operations: [{ op: 'add', type: 'fpga-basys2', at: [0, 0], label: 'f' }, { op: 'set', id: 'F1', lang: 'verilog' }] });
   await ok('new_source', { project: 'sv', type: 'module', name: 'm', node: 'f' });

@@ -38,7 +38,7 @@ async function newSystemProject(page, name, template) {
     fields: [...document.querySelectorAll('.dlg-overlay .form-grid')].slice(1).flatMap(g => [...g.querySelectorAll(':scope > label')]).filter(l => l.style.display !== 'none').map(l => l.textContent) }));
   assert.deepEqual(settings, { note: NOTE, fields: [] });
   await page.dialogButton('Next >');
-  await page.waitFor(() => /Mode: {9}System/.test(document.querySelector('.dlg-overlay pre.code-box')?.textContent || ''), [], { what: 'the summary' });
+  await page.waitFor(() => /Start with: {3}Multi-device/.test(document.querySelector('.dlg-overlay pre.code-box')?.textContent || ''), [], { what: 'the summary' });
   await page.dialogButton('Finish');
   await page.waitNoDialog();
   // (its bench open, #6477: a System project's System its bench's, edited in the Circuit editor, #6678)

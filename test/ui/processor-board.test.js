@@ -44,7 +44,7 @@ uiTest('#5756 New Project: the Board card\'s Board Type; a Raspberry Pi Pico alo
   // (the Board card's Board Type: shown while Board is chosen, FPGA first; hidden for Circuit)
   await page.menu('File', 'New Project…');
   await page.waitFor(() => !!document.querySelector('.dlg-overlay .kind-cards'), [], { what: 'New Project' });
-  assert.deepEqual(await typeRow(page), { shown: true, label: 'Board Type:', types: TYPES });
+  assert.deepEqual(await typeRow(page), { shown: true, label: 'Device Type:', types: TYPES });
   await page.click('.dlg-overlay .kind-card[data-mode=circuit] input');
   assert.equal((await typeRow(page)).shown, false);
   await page.click('.dlg-overlay .kind-card[data-mode=board] input');
@@ -64,7 +64,7 @@ uiTest('#5756 New Project: the Board card\'s Board Type; a Raspberry Pi Pico alo
   await page.dialogButton('Next >');
   await page.waitFor(() => !!document.querySelector('.dlg-overlay pre'), [], { what: 'the summary' });   // (after the name's check, #6143)
   assert.equal(await page.eval(() => document.querySelector('.dlg-overlay pre').textContent), 'Project Navigator will create a new project with the following specifications.\n\n'
-    + 'Project:\n  Project Name: PicoB\n  Mode:         Board\n\nBoard:\n  Board:        Raspberry Pi Pico\n  Processor:    RP2040\n\nFirmware:\n  Starter:      pico/main.py\n  Python:       MicroPython');
+    + 'Project:\n  Project Name: PicoB\n  Start with:   Single device\n\nBoard:\n  Board:        Raspberry Pi Pico\n  Processor:    RP2040\n\nFirmware:\n  Starter:      pico/main.py\n  Python:       MicroPython');
   await page.dialogButton('Finish');
   await page.waitNoDialog();
   await page.waitFor(() => window.Silinx.project?.name === 'PicoB' && document.querySelector('#hier .row'), [], { what: 'PicoB open' });
@@ -105,7 +105,7 @@ uiTest('#5756 in Portuguese: the Board Type, the Python firmware\'s label, the c
   try {
     await page.menu(L.pt.file, L.pt.item).catch(() => page.menu(L.pt.file, L.en.item));
     await page.waitFor(() => !!document.querySelector('.dlg-overlay .kind-cards'), [], { what: 'Novo Projeto' });
-    assert.deepEqual(await typeRow(page), { shown: true, label: 'Tipo de Placa:', types: TYPES });
+    assert.deepEqual(await typeRow(page), { shown: true, label: 'Tipo de Dispositivo:', types: TYPES });
     await page.dialogButton(L.pt.cancel);
     await page.waitNoDialog();
     await toSettings(page, 'PicoPt', L.pt, 'rp2040');

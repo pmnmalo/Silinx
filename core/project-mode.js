@@ -9,20 +9,28 @@ import { systemsOn, SYSTEMS_OFF } from './build-channel.js';
 import { profileById, profileOf } from './project-profile.js';
 import { mcuBoard } from './system-doc.js';
 
-/** The modes, each with: its label (the interface's), the profiles it covers, a new project's profile, the kind New Project
- *  creates (core/project-kind.js: 'design', 'fpga', 'system'), what it is for (New Project's card) and `short`, the MCP
- *  server's words for it (its arguments' size limits, #4752, #5097). */
+/** The modes, each with: its label (the console's), the profiles it covers, a new project's profile, the kind New Project
+ *  creates (core/project-kind.js: 'design', 'fpga', 'system'), what it starts with (#6906: New Project's Start with, its
+ *  card's name `startLabel`, the MCP's `start`), what it is for (the card's words) and `short`, the MCP server's words for
+ *  it (its arguments' size limits, #4752, #5097). */
 export const MODES = [
-  { id: 'circuit', label: 'Circuit', profiles: ['logic'], profile: 'logic', kind: 'design',
-    about: 'Elementary components with no board: gates, flip-flops, circuits on a breadboard, schematics, truth tables and state machines, drawn and simulated.',
-    short: 'no board' },
-  { id: 'board', label: 'Board', profiles: ['fpga'], profile: 'fpga', kind: 'fpga',
-    about: 'One board, with its flow, its emulator and its programming: an FPGA\'s HDL and drawings synthesized and programmed, or a processor board\'s firmware built and run; or emulated.',
-    short: 'one board, the default' },
-  { id: 'system', label: 'System', profiles: ['embedded', 'system'], profile: 'system', kind: 'system',
-    about: 'Several devices linked (UART, SPI, Pmods): FPGA boards and microcontrollers on one bench, cabled, simulated as one.',
+  { id: 'circuit', label: 'Circuit', profiles: ['logic'], profile: 'logic', kind: 'design', start: 'circuit', startLabel: 'Circuit',
+    about: 'No device at start: a breadboard and its supply on its bench, where gates, flip-flops and chips are wired; schematics, truth tables and state machines, drawn and simulated.',
+    short: 'no device' },
+  { id: 'board', label: 'Board', profiles: ['fpga'], profile: 'fpga', kind: 'fpga', start: 'single', startLabel: 'Single device',
+    about: 'One device at start: an FPGA, an evaluation board, a processor or a processor board, with its flow, its emulator and its programming.',
+    short: 'one device, the default' },
+  { id: 'system', label: 'System', profiles: ['embedded', 'system'], profile: 'system', kind: 'system', start: 'multi', startLabel: 'Multi-device',
+    about: 'Several devices at start, linked on one bench (UART, SPI, Pmods): FPGA boards and microcontrollers, cabled, simulated as one.',
     short: 'devices linked' },
 ];
+/** What a new project starts with (#6906's phase 2, New Project's Start with, the MCP's start): circuit, single, multi;
+ *  the mode whose plans make it (core/mode-change.js). */
+export const STARTS = MODES.map(m => m.start);
+/** The mode of what a project starts with (`start`: circuit, single or multi), or undefined (none given, or not one). */
+export const startMode = start => MODES.find(m => m.start === start)?.id;
+/** What a project of the mode `id` starts with, the MCP's word for it. */
+export const modeStart = id => modeById(id)?.start ?? id;
 /** A mode by its id, or null. */
 export const modeById = id => MODES.find(m => m.id === id) || null;
 /** The mode of the profile `id` (Board for an unknown one, as profileOf reads a project with none). */
