@@ -128,3 +128,30 @@ uiTest('#6433 a bench-only project\'s board: its node settings in the Circuit ed
   }
   assert.deepEqual(page.console.filter((c) => c.type === 'error').map((c) => c.text), []);
 }, { timeout: 180000 });
+
+uiTest('#6917 regression: a node setting\'s change not set back by the field drawn again while it waits (its change with the value it was drawn with sets nothing)', E, async (page) => {
+  await makeProject(env, { name: 'BenchRace', template: 'uart-avr' });
+  const tree = (await env.server.api('GET', '/api/projects/BenchRace')).fileTree;
+  for (const f of tree.filter((x) => x.endsWith('.sys.json'))) await env.server.api('DELETE', `/api/projects/BenchRace/file?path=${encodeURIComponent(f)}`);
+  await page.setViewport(1440, 900);
+  await page.openProject('BenchRace');
+  await page.eval((f) => window.SilinxApp.openFile(f), BENCH_PATH);
+  const ED = '.doc:not([hidden]) .circuit-editor';
+  await page.waitFor((ed) => document.querySelector(`${ed} .circ-canvas [data-id=M1]`), [ED], { what: 'the bench' });
+  await page.eval(() => window.Silinx.active.circuitEditor.select({ kind: 'part', id: 'M1' }));
+  await page.waitFor((ed) => document.querySelector(`${ed} .circ-selection .circ-node-in[data-prop=firmware]`), [ED], { what: 'the Uno\'s node settings' });
+  // (its firmware changed in one field; the Properties drawn again, the part as it was, before that change is set; a change
+  // on the field drawn again, its value the one it was drawn with: in the same tick, as a re-render and a second event make it)
+  await page.eval((ed) => {
+    const one = document.querySelector(`${ed} .circ-selection .circ-node-in[data-prop=firmware]`);
+    one.value = 'uno/other.hex';
+    one.dispatchEvent(new Event('change', { bubbles: true }));
+    window.Silinx.active.circuitEditor.select({ kind: 'part', id: 'M1' });   // (the Properties drawn again)
+    const two = document.querySelector(`${ed} .circ-selection .circ-node-in[data-prop=firmware]`);
+    two.dispatchEvent(new Event('change', { bubbles: true }));
+  }, ED);
+  await page.waitFor(() => window.Silinx.active.circuitEditor.getModel().parts.find((p) => p.id === 'M1').firmware === 'uno/other.hex', [], { what: 'its firmware set' });
+  await new Promise((r) => setTimeout(r, 500));   // (both changes settled)
+  assert.equal(await page.eval(() => window.Silinx.active.circuitEditor.getModel().parts.find((p) => p.id === 'M1').firmware), 'uno/other.hex');
+  assert.deepEqual(page.console.filter((c) => c.type === 'error').map((c) => c.text), []);
+});
