@@ -7,14 +7,15 @@
 // (Pmods 2 and 3) on.
 import { esc } from './dom.js';
 import { ledNumbers } from '/core/emulate.js';
-import { PRIMER20K_PMODS } from '/core/boards-tangnano9k.js';
+import { PRIMER20K_PMODS, PRIMER20K_PMOD_COLS } from '/core/boards-tangnano9k.js';
 import { boardFrame, svgText as text, ic, POWER_V_CSS, putPlaces } from './emulator-pcb.js';
 
 const W = 1000, BH = 746, T = 300, H = T + BH;   // the Dock T down, the Pmods' breadboard over it
 const pinsOf = (board, res) => board.resources.find((r) => r.name === res)?.pins ?? [];
 // the Pmods 0..3 left to right along the top edge, 2 x 6 pins 26 apart: pins 1..6 the top row (1 on the left; 5 GND,
 // 6 3V3), 7..12 the bottom row; their FPGA pins those of pins 1..4 and 7..10
-const PMOD_X = [225, 400, 570, 810], PITCH = 26, ROW_Y = [114, 140];
+// (their places on the 0.1 inch grid, the Circuit editor's part's pins on them, #6902)
+const PITCH = 26, PMOD_X = PRIMER20K_PMOD_COLS.map((c) => 225 + c * PITCH), ROW_Y = [114, 140];
 const padXY = (g, i) => [PMOD_X[g] - 2.5 * PITCH + (i % 4) * PITCH, ROW_Y[i < 4 ? 0 : 1]];
 /** A pin's place on the board (its Pmod's pad), or null. */
 const pinXY = (pin) => {
@@ -85,7 +86,7 @@ const pmodTop = (g) => `<rect x="${PMOD_X[g] - 3 * PITCH - 4}" y="${ROW_Y[0] - 1
 const usb = (x, w) => `<rect x="${x}" y="${BH - 62}" width="${w}" height="62" rx="12" fill="${METAL}" stroke="${EDGE}"/><rect x="${x + 14}" y="${BH - 44}" width="${w - 28}" height="26" rx="10" fill="#55595f"/>`;
 
 /** Its drawing alone: the Dock's PCB, the SoM, the parts and the silkscreen. */
-function tangprimer20kArt() {
+export function tangprimer20kArt() {
   return `
     <defs><linearGradient id="tp20pcb" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${PCB}"/><stop offset="1" stop-color="#121214"/></linearGradient></defs>
     <rect x="2" y="2" width="${W - 4}" height="${BH - 4}" rx="18" fill="url(#tp20pcb) ${PCB}" stroke="#000" stroke-width="3"/>
@@ -125,11 +126,11 @@ export function tangprimer20kPlaces(board) {
   const out = [], at = (kind, x, y, more = {}) => out.push({ kind, x, y, ...more });
   // the emulator's power switch (the board has none), upright by USB-JTAG, its LED right of it
   at('power', POWER[0], POWER[1] - 18, { cls: ['emu-power-v', 'tp20-power'] });
-  at('btn', KEY_X, KEY_Y(0) - 12, { k: 0, res: 'rst_n', part: 'rst_n', cls: 'emu-btn tp20-btn', look: 'grey' });
-  for (let k = 0; k < 4; k++) at('btn', KEY_X, KEY_Y(k + 1) - 12, { k, res: 'btn_n', part: `btn_n${k}`, cls: 'emu-btn tp20-btn', look: 'grey' });
+  at('btn', KEY_X, KEY_Y(0) - 12, { k: 0, res: 'rst_n', part: 'rst_n', cls: 'emu-btn tp20-btn', w: 24, h: 24, look: 'grey' });
+  for (let k = 0; k < 4; k++) at('btn', KEY_X, KEY_Y(k + 1) - 12, { k, res: 'btn_n', part: `btn_n${k}`, cls: 'emu-btn tp20-btn', w: 24, h: 24, look: 'grey' });
   at('port', KEY_X + 70, KEY_Y(0) - 6, { res: 'rst_n', k: 0 });
   for (let k = 0; k < 4; k++) at('port', KEY_X + 70, KEY_Y(k + 1) - 6, { res: 'btn_n', k });
-  for (let k = 0; k < 4; k++) at('sw', DIP_X + 28, DIP_Y(k + 1) - 8, { k, res: 'dip_n', part: `dip_n${k}`, cls: 'emu-sw tp20-dip' });
+  for (let k = 0; k < 4; k++) at('sw', DIP_X + 28, DIP_Y(k + 1) - 8, { k, res: 'dip_n', part: `dip_n${k}`, cls: 'emu-sw tp20-dip', w: 36, h: 14 });
   const n = ledNumbers(board);
   for (let k = 0; k < 6; k++) {
     at('led', LED_X, LED_Y(k) - 6, { k, num: n.led_n + k, part: `led_n${k}`, cls: 'emu-led b2-led tp20-led', w: 14, h: 8 });
