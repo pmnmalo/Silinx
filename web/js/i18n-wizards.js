@@ -27,7 +27,7 @@ export const WIZARDS_PT = {
   // what a change of kind does (#5041, core/project-kind.js DESIGN_ONLY_MESSAGES)
   // (the profiles, #5440: core/project-profile.js)
   'Embedded / SoC': 'Embebido / SoC',
-  // Project ▸ Change Mode… (#5755, web/js/mode-change-ui.js, core/mode-change.js)
+  // Change Mode (#5755; gone since #6906: what remains of its words)
   'Change Mode…': 'Mudar o Modo…', 'Change Mode': 'Mudar o Modo', 'Node Kept:': 'Nó Mantido:',
   // a device taken off the bench (#6906, web/js/bench-shape-ui.js)
   'Take Device Off the Bench': 'Retirar Dispositivo da Bancada', 'Keep It': 'Manter',
@@ -222,8 +222,8 @@ export const WIZARDS_PT_PATTERNS = [
   [/^(\S+): its System (\S+) its top\.$/, '$1: o seu Sistema $2 é o topo.'],
   [/^the System project '(.+)' has no bench \((\S+)\)$/, "o projeto de Sistema '$1' não tem bancada ($2)"],
   // (Set as Top Module on a System document of a project that is no System project, refused, #6714: core/system-top.js)
-  [/^the project '(.+)' is no System project: a System project's top is its bench \((\S+)\), made with it by Project Properties' Project Mode, System \(the MCP's set_design_properties mode system\)$/,
-    "o projeto '$1' não é um projeto de Sistema: o topo de um projeto de Sistema é a sua bancada ($2), feita com ele pelo Modo do Projeto das Propriedades do Projeto, Sistema (o modo system do set_design_properties do MCP)"],
+  [/^the project '(.+)' is no System project: a System project's top is its bench \((\S+)\), a second device placed on it makes it one \(#6906; the MCP's edit_circuit\)$/,
+    "o projeto '$1' não é um projeto de Sistema: o topo de um projeto de Sistema é a sua bancada ($2), um segundo dispositivo colocado nela torna-o um (#6906; o edit_circuit do MCP)"],
   // (a module of a System project: its FPGA node's top, #5583)
   [/^(Set as Top Module: )?'(.+)' is now (\S+)'s top module \(the System (\S+) stays the project's top\)\.?$/,
     (m, p, mod, n, sys) => `${p ? 'Definir como Módulo de Topo: ' : ''}'${mod}' é agora o módulo de topo de ${n} (o Sistema ${sys} continua o topo do projeto)${m.endsWith('.') ? '.' : ''}`],

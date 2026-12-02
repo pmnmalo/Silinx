@@ -49,7 +49,7 @@ test('#6714 regression: set_top on a System document of an FPGA project refused 
   await ok('new_project', { name: 's7', board: 'nexys2' });
   await ok('write_file', { project: 's7', path: 'lab.sys.json', text: JSON.stringify({ format: 'silinx-system', version: 2, name: 'lab', nodes: [], links: [] }) });
   const before = await P.readProject('s7');
-  await fails('set_top', { project: 's7', top: 'lab.sys.json' }, 'the project \'s7\' is no System project: a System project\'s top is its bench (bench/bench.circ.json), made with it by Project Properties\' Project Mode, System (the MCP\'s set_design_properties mode system)');
+  await fails('set_top', { project: 's7', top: 'lab.sys.json' }, 'the project \'s7\' is no System project: a System project\'s top is its bench (bench/bench.circ.json), a second device placed on it makes it one (#6906; the MCP\'s edit_circuit)');
   assert.deepEqual(await P.readProject('s7'), before, 'not changed');
   await P.deleteFile('s7', 'lab.sys.json');
   await ok('set_design_properties', { project: 's7', mode: 'system' });

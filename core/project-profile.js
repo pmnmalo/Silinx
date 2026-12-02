@@ -57,8 +57,9 @@ export function profileRefusal(name, to, nodes = []) {
 export function nodeKindRefusal(id, kind) {
   const p = profileById(id);
   if (!p || p.nodes.includes(kind)) return null;
-  // (the remedy: the System mode, Change Mode…'s; an Embedded / SoC project's a System's already, its profile the MCP's, #6182)
-  const how = id === 'embedded' ? 'set_design_properties\' profile system changes it' : 'Project ▸ Change Mode… to System changes it';
+  // (the remedy: a second device on its bench, a multi-device project's, #6906; an Embedded / SoC project's a System's
+  // already, its profile the MCP's, #6182)
+  const how = id === 'embedded' ? 'set_design_properties\' profile system changes it' : 'a second device placed on its bench makes it a multi-device project';
   return `${/^[AEIOF]/.test(p.label) ? 'an' : 'a'} ${p.label} project's System has no ${kind} node (${p.label} allows ${p.nodes.join(', ')}: ${how})`;
 }
 

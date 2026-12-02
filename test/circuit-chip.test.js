@@ -68,9 +68,9 @@ test('a Board project with a device and no board: its bench its chip, checked wi
   assert.deepEqual(checkCircuit(normalizeCircuit(JSON.parse(b.text)), undefined, { path: b.path }), []);
   assert.equal(fpgaBenchPart('basys2', PQ208).type, 'fpga-basys2');
   assert.equal(fpgaBenchPart(null, { ...PQ208, package: 'zz9' }), null);   // (a package not known: none)
-  // (as a board: none in a Circuit project, one on a Board project's bench, on the bench alone)
-  assert.equal(partModeRefusal('circuit', 'chip:xc3s250e-pq208'), 'XC3S250E PQ208: a Circuit project\'s circuits hold no board, shield nor instrument (a Board or a System project\'s do: Project Properties\' Project Mode)');
-  assert.equal(partModeRefusal('board', 'fpga-basys2', JSON.parse(b.text), 'bench/bench.circ.json'), 'Digilent Basys2: a Board project holds one board (a System project\'s bench holds several: Project Properties\' Project Mode)');
+  // (as a board: on the bench alone; no mode refuses it there, #6906, the bench deciding what the project is)
+  assert.equal(partModeRefusal('circuit', 'chip:xc3s250e-pq208'), null);
+  assert.equal(partModeRefusal('board', 'fpga-basys2', JSON.parse(b.text), 'bench/bench.circ.json'), null);
   assert.match(partModeRefusal('board', 'chip:xc3s250e-pq208', null, 'src/x.circ.json'), /^XC3S250E PQ208: only the project's bench/);
   // (Change Mode: off the bench going down to Circuit; placed on it going up with a device and no board)
   assert.deepEqual(benchWithoutBoards(b.text).gone, ['U1']);
