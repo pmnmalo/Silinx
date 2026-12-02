@@ -157,7 +157,9 @@ read that user's files has the server too.
   `server/mcp-util.js`, #6241), a result that holds only Silinx's own text says so (`untrusted: false`); the
   label ends the untrusted text with a nonce made for that call ("[End of untrusted content <nonce> …]", the nonce in
   `structuredContent.untrusted` too), and a look-alike of it in the text is neutralised (#4738), invisible characters
-  (zero-width, bidi controls) in it and its letters' Cyrillic, Greek or full-width look-alikes too (#6241); so is one
+  (zero-width, bidi controls) in it and its letters' Cyrillic, Greek or full-width look-alikes too (#6241), found on a
+  folded copy of the text (other brackets or none before the end line's words, accented, mathematical or small-capital
+  letters, blank and tag characters, hyphens, #6952), in an object's keys and the label's description too; so is one
   in a tool's progress notifications (a job's log line, #6241).
   `open_link` takes a design's own board and top only as names, as the link's `board=` and `top=` are.
   What an assistant writes into a project the user made (trusted) is the user's own: `write_file` there reaches the native
