@@ -49,6 +49,8 @@ const PT_FF = [['synchronous set and reset (S over R)', 'set e reset síncronos 
   ['clock enable', 'habilitação do relógio'], ['asynchronous clear', 'clear assíncrono'], ['asynchronous preset', 'preset assíncrono'],
   ['synchronous reset', 'reset síncrono'], ['synchronous set', 'set síncrono']];
 const PT_PATTERNS = [
+  // (Settings ▸ Help & Feedback, #6938: a new tab the browser did not open)
+  [/^The browser did not open a new tab \(pop-ups blocked\?\): open (\S+)$/, 'O navegador não abriu um novo separador (pop-ups bloqueados?): abra $1'],
   // the user's own skins (web/js/skins.js, skins-user.js, #6347): the names as they are, the reasons as core/skin-check.js says them
   [/^The skin file '(.+)' was not imported: (.+)\.$/s, "O ficheiro de aspeto '$1' não foi importado: $2."],
   [/^Skin "(.+)" (imported|replaced) from '(.+)' and shown \(View ▸ Skin\)\.$/s, (m, n, how, f) => `Aspeto "${n}" ${how === 'imported' ? 'importado' : 'substituído'} de '${f}' e mostrado (Ver ▸ Aspeto).`],

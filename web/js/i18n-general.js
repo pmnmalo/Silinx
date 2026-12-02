@@ -13,6 +13,30 @@ export const PT = {
   'Pressed': 'Premido', 'Hovering': 'A pairar', 'Lifted': 'Levantado', 'Cancelled': 'Cancelado',
   'Two-finger pan and zoom': 'Deslocar e ampliar com dois dedos', 'Edits; held still: the context menu': 'Edita; parado: o menu de contexto',
   'Edits, as the mouse': 'Edita, como o rato', 'Long press: the context menu': 'Toque longo: o menu de contexto',
+  // Settings ▸ Help & Feedback (#6938: web/js/menus.js's entries, web/js/feedback-dialog.js)
+  'Help & Feedback': 'Ajuda e Comentários',
+  'Report a Bug…': 'Reportar um Erro…', 'Report a Bug': 'Reportar um Erro',
+  'Request a Feature…': 'Pedir uma Funcionalidade…', 'Request a Feature': 'Pedir uma Funcionalidade',
+  'Ask a Question…': 'Fazer uma Pergunta…', 'Ask a Question': 'Fazer uma Pergunta',
+  'Send Feedback…': 'Enviar Comentários…', 'Send Feedback': 'Enviar Comentários',
+  'Report a Security Problem…': 'Reportar um Problema de Segurança…', 'Report a Security Problem': 'Reportar um Problema de Segurança',
+  'Something does not work as it should: describe it in a new issue on GitHub, what you did, what you expected and what happened.':
+    'Algo não funciona como devia: descreva-o num novo issue no GitHub, o que fez, o que esperava e o que aconteceu.',
+  'An idea for Silinx, a new feature or a change: describe it in a new issue on GitHub, and what it would help with.':
+    'Uma ideia para o Silinx, uma nova funcionalidade ou uma alteração: descreva-a num novo issue no GitHub, e em que ajudaria.',
+  'How to do something in Silinx: ask on GitHub Discussions, where the developers and other users answer.':
+    'Como fazer algo no Silinx: pergunte no GitHub Discussions, onde os programadores e outros utilizadores respondem.',
+  'What you like, what is hard to use, how you use Silinx in a course: say it on GitHub Discussions.':
+    'O que gosta, o que é difícil de usar, como usa o Silinx numa disciplina: diga-o no GitHub Discussions.',
+  'A vulnerability (the server, a project that runs something it should not, a leak): report it privately to the developers, never in a public issue. You get an answer within two weeks.':
+    'Uma vulnerabilidade (o servidor, um projeto que corre algo que não devia, uma fuga de dados): reporte-a em privado aos programadores, nunca num issue público. Recebe uma resposta em duas semanas.',
+  'A GitHub account is needed. What you write there is public: leave out personal data and code you may not share.':
+    'É precisa uma conta GitHub. O que lá escrever é público: deixe de fora dados pessoais e código que não possa partilhar.',
+  'A GitHub account is needed. Only you and the developers see the report.': 'É precisa uma conta GitHub. Só o próprio e os programadores veem o relatório.',
+  'Fill in the version, the edition, the browser and the system': 'Preencher a versão, a edição, o navegador e o sistema',
+  'Edition': 'Edição', 'Browser and system': 'Navegador e sistema',
+  'Nothing else is sent: never your projects, their files or your name.': 'Nada mais é enviado: nunca os seus projetos, os seus ficheiros ou o seu nome.',
+  'Open GitHub': 'Abrir o GitHub',
   // menus
   'File': 'Ficheiro', 'Edit': 'Editar', 'View': 'Ver', 'Project': 'Projeto', 'Process': 'Processo', 'Tools': 'Ferramentas',
   'Window': 'Janela', 'Help': 'Ajuda', 'Language': 'Idioma',

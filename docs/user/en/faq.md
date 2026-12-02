@@ -29,8 +29,10 @@ too.
 simulation, a bitstream) with GoatCounter: no cookies, no personal data, never a project's content. The installed
 application and the downloaded `Silinx.html` send nothing. The details: [the features](features.md#privacy-and-usage-counts).
 
-**Something does not work.** Tell us on [GitHub](https://github.com/pmnmalo/Silinx/issues): what you did, what you
-expected and what happened. Using Silinx in a course? Tell us too, on
+**Something does not work, or I have an idea.** *Settings ▸ Help & Feedback* says where each goes and opens it on
+GitHub: *Report a Bug…* (a new issue, with the version, the edition, the browser and the system filled in if you
+agree), *Request a Feature…*, *Ask a Question…* and *Send Feedback…* (GitHub Discussions), and *Report a Security
+Problem…* (privately, never in a public issue). A GitHub account is needed. Using Silinx in a course? Tell us too, on
 [GitHub Discussions](https://github.com/pmnmalo/Silinx/discussions/151).
 
 **Is it free?** Yes: free software, under the AGPL-3.0 licence. Your designs, and the HDL Silinx generates for them,

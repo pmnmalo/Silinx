@@ -1,0 +1,43 @@
+name: Bug report
+description: Something in Silinx does not work as it should.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you for reporting it. Issues are public: leave out personal data and code you may not share.
+        A security problem is reported privately instead: https://github.com/pmnmalo/Silinx/security/advisories/new
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you did, what you expected and what happened instead.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: How to reproduce it
+      description: The steps, from a new project or an example if you can (File ▸ New Project, an example's name, the board).
+      placeholder: "1. …\n2. …\n3. …"
+  - type: textarea
+    id: console
+    attributes:
+      label: The console's messages
+      description: The errors and warnings the console showed, if any (copy them, leaving out file paths you may not share).
+      render: text
+  - type: input
+    id: version
+    attributes:
+      label: Silinx version
+      description: Settings ▸ About Silinx.
+  - type: input
+    id: edition
+    attributes:
+      label: Edition
+      description: The local server, the browser (the site) or the single file.
+  - type: input
+    id: browser
+    attributes:
+      label: Browser and system
+      description: For example, Chrome 131 on Windows.
