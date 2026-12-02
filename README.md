@@ -59,7 +59,7 @@ boards' programmable logic) with nothing else installed; Xilinx ISE 14.7 and AMD
 boards (Vivado: the Arty S7 and RealDigital's Boolean Board and Urbana too). Terasic's Intel
 boards (DE10-Lite, DE0-CV, DE1-SoC, DE10-Nano, DE0-Nano, DE2-115) are there too, each an experimental family: their pins and constraints (QSF),
 built by Intel Quartus Prime Lite, which you install yourself (the Cyclone V's DE0-CV, DE1-SoC and DE10-Nano by the Silinx toolchain too,
-through nextpnr-mistral), and programmed with openFPGALoader. A project is a **Circuit** (no board at all) or a **Board** (one FPGA board): [Project modes](docs/user/en/modes.md). [Boards and toolchains](docs/user/en/boards.md)
+through nextpnr-mistral), and programmed with openFPGALoader. A project starts as a **Circuit** (no device at all) or a **Single device** (one FPGA board): [What a project starts with](docs/user/en/modes.md). [Boards and toolchains](docs/user/en/boards.md)
 
 | Basys2 (Spartan-3E) | Nexys3 (Spartan-6) |
 |---|---|

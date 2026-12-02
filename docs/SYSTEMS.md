@@ -1780,7 +1780,7 @@ changelog fragment.
 
 - The System is a System project's top (#5041), its bench since #6590 (no System document, no System editor: Pedro,
   2026-11-30); its FPGA nodes are modules of that project. A new System project: New Project's System mode,
-  `new_project mode system`. Set as Top Module on a System document of before (the MCP's `set_top`) still makes an FPGA
+  `new_project start multi`. Set as Top Module on a System document of before (the MCP's `set_top`) still makes an FPGA
   project a System project, its board kept in `fpga` (`core/system-top.js`, #5402). A top module is a device's, not the System's (Pedro, #5583): Set as Top Module (the MCP's `set_top`) on a
   module of an FPGA node's folder makes it that node's top module (its `module`, which Build Node, Implement and
   Program Node use), and the System stays the project's top. A module in no node's folder, or in a microcontroller's, is

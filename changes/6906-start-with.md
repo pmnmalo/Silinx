@@ -14,4 +14,4 @@ In detail:
   startMode); their `mode` a deprecated alias (board is start single, system start multi), said. Tests: mcp-project-kind
   (start, the alias' warning), the tests' calls with start; UI project-kind-step, new-project-one-page,
   new-project-optimization, system-new-project, design-only, processor-board, processor-examples, projects,
-  new-project-example-language, phone-toolbar.
+  new-project-example-language, phone-toolbar. Docs: modes, getting-started, examples, features, ai-mcp, systems, README, SYSTEMS.

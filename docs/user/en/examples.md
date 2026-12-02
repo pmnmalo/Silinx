@@ -11,9 +11,9 @@ Silinx does.
 
 ## Starting from an example
 
-*New Project…* asks the project's mode first (Circuit, Board or System, see [project modes](modes.md)); its
-**Start from** then lists that mode's examples, or **Empty project**: a Circuit project the Circuit examples, a Board
-project with an FPGA board the FPGA examples. The new project is a copy, yours to change; the example stays as it was,
+*New Project…* asks what the project starts with first (Circuit, Single device or Multi-device, see
+[project starts](modes.md)); its **Example** field then lists those examples, or **Empty project**: a Circuit the
+Circuit examples, a single FPGA board the FPGA examples. The new project is a copy, yours to change; the example stays as it was,
 and another *New Project…* starts from it again. It opens on the example's circuit: its bench, or its own circuit when it
 has one (breadboard-fpga's); an example with no circuit opens on its Design Summary.
 
