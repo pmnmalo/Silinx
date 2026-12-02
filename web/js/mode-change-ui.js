@@ -30,7 +30,7 @@ async function context() {
 
 /** The plan done on the project (`name`): its files moved, its drawings' HDL paths followed, its bench written, its
  *  silinx.json saved; the project opened again. */
-async function apply(name, plan) {
+export async function apply(name, plan) {
   for (const m of plan.moves) await api.renameFile(name, m.from, m.to);
   if (plan.relink) {
     for (const f of ((await api.project(name)).fileTree || []).filter(x => VIEW_RE.test(x))) {

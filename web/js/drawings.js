@@ -12,7 +12,7 @@ import { fileDevices, shownSystem } from './design-system.js';
 import { modeOf } from '/core/project-mode.js';
 import { ownBench as isOwnBench } from '/core/project-kind.js';
 import { partModeRefusal } from '/core/mode-parts.js';
-import { writeSystem, isSystemFile, readSystem } from '/core/system-doc.js';
+import { writeSystem, isSystemFile, readSystem, BENCH_PATH } from '/core/system-doc.js';
 import { nodeKindRefusal, systemRuleProfile } from '/core/project-profile.js';
 import { modulesFromLibrary } from '/core/schdoc.js';
 import { setModuleParts } from '/core/circuit-parts.js';
@@ -503,6 +503,9 @@ export async function openCircuit(path) {
       return {
         save: async () => {
           const m = ed.getModel(), text = JSON.stringify(m, null, 2);
+          // (the bench decides what the project is, #6906: a device placed or taken off; one taken off asked first)
+          const B = path === BENCH_PATH ? await import('./bench-shape-ui.js') : null, shape = B ? await B.benchBeforeSave(m) : null;
+          if (shape?.refused) { if (shape.undo) ed.undo(); return { refused: true }; }
           if (shownSystem()?.file === path) {
             // (a bench-only project's bench: once known unchanged meanwhile, #6655, its renamed nodes' folders moved first,
             // #6683; one that cannot be, not written)
@@ -515,6 +518,7 @@ export async function openCircuit(path) {
             if (!written) return { refused: true };
           } else { await api.writeFile(S.project.name, path, text); tag = textTag(text); }
           setDirty(d, false);
+          if (shape) { await B.benchAfterSave(shape); return; }
           await syncDrawingHdl(path).catch(e => log(hdlWarning(`WARNING: HDL not synchronized: ${e.message}`, path, e.message), 'warn'));
         },
         destroy: () => { problems.clear(); ed.destroy?.(); },

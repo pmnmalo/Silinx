@@ -30,6 +30,8 @@ export const WIZARDS_PT = {
   // Project ▸ Change Mode… (#5755, web/js/mode-change-ui.js, core/mode-change.js)
   'Change Mode…': 'Mudar o Modo…', 'Change Mode': 'Mudar o Modo', "Choose the project's mode.": 'Escolha o modo do projeto.', 'Node Kept:': 'Nó Mantido:',
   'Going down loses (nothing is deleted from the disk):': 'Descer perde (nada é apagado do disco):', 'Nothing is lost:': 'Nada se perde:',
+  // a device taken off the bench (#6906, web/js/bench-shape-ui.js)
+  'Take Device Off the Bench': 'Retirar Dispositivo da Bancada', 'Keep It': 'Manter',
   // New Project's processor boards (#5756, web/js/processor-new.js)
   'Board Type:': 'Tipo de Placa:', 'Python Firmware:': 'Firmware Python:',
   // (Systems not in a release yet, #5202: core/build-channel.js)
@@ -188,6 +190,8 @@ const MODE_LINES = [
 ];
 const modeLine = l => { const m = MODE_LINES.find(([re]) => re.test(l)); return m ? l.replace(m[0], m[1]) : l; };
 export const WIZARDS_PT_PATTERNS = [
+  // (a device taken off the bench, #6906: web/js/bench-shape-ui.js's question)
+  [/^Take (.+) off the bench\?\n\nIts sources are deleted \(to the trash\):\n([\s\S]+)$/, 'Retirar $1 da bancada?\n\nAs suas fontes são apagadas (para o lixo):\n$2'],
   // (Toolchain Settings, #6800: a toolchain's status, the project's toolchain saved)
   [/^(Xilinx ISE 14\.7|AMD Vivado|Intel Quartus Prime): (available|not available)$/, (m, n, a) => `${n}: ${a === 'available' ? 'disponível' : 'não disponível'}`],
   [/^Toolchain of (.+): (Silinx toolchain|Xilinx ISE 14\.7|AMD Vivado|Intel Quartus Prime)(?:; programmer: (.+?)(?:, cable (.+))?)?\.$/,
