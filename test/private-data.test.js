@@ -419,3 +419,34 @@ test('the history scan (#3520): a file whose path git quotes is read under its o
     fs.rmSync(dir, { recursive: true, force: true });
   }
 });
+
+// (#6918: the examples built from parts, so that this file's own lines hold none)
+test('#6918 an ssh configuration\'s host and user, a dynamic DNS name, a disk under /Volumes, a secret assigned unquoted', () => {
+  const host = ['lab', 'box', '7'].join('-'), user = ['j', 'doe', '42'].join('');
+  assert.deepEqual(kinds('notes.md', `  Host${'Name'} ${host}\n  ${'User'} ${user}\n  Host${'Name'} localhost\n  ${'User'} git`),
+    [`computer or user in a setting: ${'  Host'}Name ${host}`, `computer or user in a setting: ${'  User'} ${user}`]);
+  assert.deepEqual(kinds('notes.md', `ssh to ${host}.duck${'dns.org'} and ${host}.synology${'.me'}`),
+    [`computer name: ${host}.duckdns.org`, `computer name: ${host}.synology.me`]);
+  assert.deepEqual(kinds('notes.md', `/Vol${'umes'}/JaneDisk/work, /Vol${'umes'}/CIRCUITPY/code.py, /Vol${'umes'}/<disk>/x`), [`home folder with a user name: /Vol${'umes'}/JaneDisk`]);
+  const value = 'q8Zr4Lm2Xc9Vb7Np3T';
+  assert.deepEqual(kinds('ci.sh', `CLOUDFLARE_API_${'TOKEN'}=${value}\nGH_${'TOKEN'}=$GH_TOKEN\nNODE_${'TOKEN'}=\${{ secrets.X }}`), ['password or secret: CLOUDFLARE_API_TOKEN=q8Zr…']);
+});
+
+test('#6918 this computer\'s ssh machine (config.json\'s ssh host, Tailscale host, user): refused without repeating it; none, nothing', async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'silinx-private-own-')), host = ['lab', 'box', '7'].join('-'), user = ['j', 'doe', '42'].join('');
+  const before = process.env.SILINX_CONFIG_DIR;
+  try {
+    fs.writeFileSync(path.join(dir, 'config.json'), JSON.stringify({ ssh: { host, user, tailscaleHost: 'localhost' } }));
+    process.env.SILINX_CONFIG_DIR = dir;
+    const own = await import(`../scripts/check-private-data.mjs?own=${Date.now()}`);
+    const found = (text) => own.scanText('notes.md', text).map((x) => `${x.kind}: ${x.text}`);
+    assert.deepEqual(found(`built on ${host.toUpperCase()} as ${user}; ${host}s and x${user} and ${host}.example are other words`),
+      ['this computer\'s ssh machine: (a host or user of config.json\'s ssh, not repeated)', 'this computer\'s ssh machine: (a host or user of config.json\'s ssh, not repeated)']);
+    fs.writeFileSync(path.join(dir, 'config.json'), '{}');
+    const none = await import(`../scripts/check-private-data.mjs?none=${Date.now()}`);
+    assert.deepEqual(none.scanText('notes.md', `built on ${host} as ${user}`), []);
+  } finally {
+    if (before === undefined) delete process.env.SILINX_CONFIG_DIR; else process.env.SILINX_CONFIG_DIR = before;
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});

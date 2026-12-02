@@ -172,7 +172,8 @@ read that user's files has the server too.
   and binary, and every line, binary file and commit message, author and committer ever added to `main` (#3366); CodeQL analyses
   the JavaScript nightly and at every release; Dependabot's alerts report a dependency with a known
   vulnerability, and Dependabot updates the dependencies weekly and opens security updates at once.
-  Before every push, `node scripts/check-private-data.mjs` checks the tracked files.
+  Before every push, `node scripts/check-private-data.mjs` checks the tracked files, and there also the ssh build
+  machine's host and user as that computer's `config.json` names them, never written in the repository (#6918).
 - Every release lists its files' SHA-256 checksums (`SHA256SUMS`, also in its notes) and carries GitHub's
   build provenance attestation of each file: how to check a download is in the README and
   [docs/GETTING-STARTED.md](docs/GETTING-STARTED.md).
