@@ -54,6 +54,11 @@ jobs:
         run: |
           ui="${UI:-silinx}"; lang="${LANG_IN:-both}"
           case "$ui" in silinx) ;; *) echo "::error::interface '$ui': silinx is the only one (#6331)"; exit 1 ;; esac
+          case "$lang" in en|pt|both) ;; *) echo "::error::language '$lang': en, pt or both"; exit 1 ;; esac
+          # (the files asked for: test/usability's test files only, each a plain name, #6927)
+          for f in $FILES; do
+            [[ "$f" =~ ^test/usability/[A-Za-z0-9_-]+\.test\.js$ ]] || { echo "::error::files: '$f' is not a test file of test/usability"; exit 1; }
+          done
           rows=()
           [ "$lang" != pt ] && rows+=("{\"interface\":\"$ui\",\"lang\":\"en\"}")
           [ "$lang" != en ] && rows+=("{\"interface\":\"$ui\",\"lang\":\"pt\"}")

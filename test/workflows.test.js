@@ -401,3 +401,15 @@ test('workflows: the ISE runner\'s nightly runs the real compilers\' tests on it
   }
   assert.ok(only.includes('test/compilers-lib.mjs'));
 });
+
+test('workflows: usability.yml\'s plan takes an interface, a language and test/usability\'s test files only (#6927)', async () => {
+  const { execFileSync } = await import('node:child_process');
+  const plan = runScripts(read('usability.yml')).find(r => r.script.includes('matrix={')).script.replace(/^ {10}/gm, '');
+  const out = path.join(fs.mkdtempSync(path.join((await import('node:os')).tmpdir(), 'silinx-usability-')), 'out');
+  const run = env => { fs.writeFileSync(out, ''); try { execFileSync('bash', ['-c', plan], { env: { PATH: process.env.PATH, GITHUB_OUTPUT: out, ...env }, stdio: 'pipe' }); return fs.readFileSync(out, 'utf8').trim(); } catch (e) { return String(e.stdout).trim(); } };
+  assert.equal(run({ UI: 'silinx', LANG_IN: 'pt', FILES: 'test/usability/asm.test.js test/usability/circuit-build.test.js' }), 'matrix={"include":[{"interface":"silinx","lang":"pt","part":1,"parts":1}]}');
+  assert.equal(run({ UI: 'silinx', LANG_IN: 'both', FILES: '' }).split('"part"').length - 1, 4);
+  assert.equal(run({ UI: 'silinx', LANG_IN: 'de', FILES: '' }), '::error::language \'de\': en, pt or both');
+  for (const f of ['test/usability/../../x.test.js', '--test-reporter=x', 'test/usability/a.test.js;id', 'scripts/x.test.js'])
+    assert.equal(run({ UI: 'silinx', LANG_IN: 'en', FILES: f }), `::error::files: '${f}' is not a test file of test/usability`, f);
+});
