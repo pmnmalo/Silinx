@@ -400,17 +400,22 @@ const quietly = fn => history.unrecorded(fn);
 // page's project reloaded; anything else (a file of the folder that is not shared, a generated HDL file's text),
 // undone (the project published again from the disk), said in the console (#3355: the text through the import gate
 // first, as any file from outside, what it refuses not written but undone; the project untrusted before the first
-// change is written: an editor's link reaches no ISE nor board until the user trusts it again)
+// change is written: an editor's link reaches no ISE nor board until the user trusts it again); where a deletion is for
+// good (a browser's storage, no .trash), the project kept as a version first (#6933: 'before-delete', to restore)
 async function onEdits(s, ev) {
   if (share !== s) return false;
   const trash = !api.standalone || api.keepsTrash;
+  let kept = trash;
   const store = {
     read: async () => { const { fileTree, ...json } = await api.project(s.project); return { json, fileTree }; },
     write: async (path, text) => {
       await quietly(() => s.orig.writeFile(s.project, path, text));
       for (const d of docsState.docs) if (d.path === path && d.editor?.getValue() === text) { d.editor.markClean?.(); app.setDirty(d, false); }
     },
-    remove: path => quietly(() => s.orig.deleteFile(s.project, path, { trash })),
+    remove: async path => {
+      if (!kept) { kept = true; await api.saveVersion(s.project, { reason: 'before-delete' }).catch(e => collabLog(`WARNING: No version of the project kept before an editor's deletion: ${e.message}.`, 'warn')); }
+      return quietly(() => s.orig.deleteFile(s.project, path, { trash }));
+    },
     saveJson: json => quietly(() => s.orig.saveProject(s.project, json)),
     untrust: () => untrustEdited(s),
   };

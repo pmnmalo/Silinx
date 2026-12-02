@@ -46,6 +46,7 @@ import { activityBytes, activityOf, activityStore } from './collab-activity.js';
 import { selectionValue, selectionPacer } from './collab-select.js';
 import { PROTOCOL, SUBPROTOCOL, KIND, NOT_SHARED, fromFrame, toFrame, senderOf, roomUrl } from './collab-wire.js';
 import { VIEW_MS, OWNER_VIEW_MS } from './collab-pace.js';
+import { joinPacer, JOIN_LIMITS } from './collab-joins.js';
 
 // (the wire's constants and its marked frames, in a module of their own that imports nothing: the Cloudflare relay's
 // copy of the room's logic, #4541)
@@ -206,8 +207,8 @@ const byList = (room, keys) => async frame => (await verifyEdit(await keys(), ro
  *  resumed (#4850: its page loaded again, `doc` its document as it was, its client id the same): { key, sign (the
  *  editors' key), room, resume (the relay's secret: the room resumed, its links the same; null: a room the page hosts,
  *  opened again, the host naming it), clock (its awareness's) }, as snapshot() gave them; a room the relay no longer
- *  keeps: NOT_SHARED thrown. */
-export async function shareRoom({ url, token = null, doc, user, editors = false, WebSocket: WS = globalThis.WebSocket, onEvent = () => {}, limits = FOLLOW_LIMITS, reconnect = RECONNECT, viewMs = OWNER_VIEW_MS, resumed = null }) {
+ *  keeps: NOT_SHARED thrown. joins: its answers to joins paced (core/collab-joins.js, #6933). */
+export async function shareRoom({ url, token = null, doc, user, editors = false, WebSocket: WS = globalThis.WebSocket, onEvent = () => {}, limits = FOLLOW_LIMITS, reconnect = RECONNECT, viewMs = OWNER_VIEW_MS, resumed = null, joins = JOIN_LIMITS }) {
   const { key, text } = resumed ? { key: await keyOf(resumed.key), text: resumed.key } : await newKey();
   let signer = !editors ? null : resumed?.sign ? { key: await signerOf(resumed.sign), text: resumed.sign, pub: pubOf(resumed.sign) } : await newSigner();
   // (#4745: the owner's own key, which signs its lists of the editors' keys; a page resumed from a record of before,
@@ -253,6 +254,14 @@ export async function shareRoom({ url, token = null, doc, user, editors = false,
   const sendTo = (c, client, kind, bytes) => c.frame(async () => toFrame(client, await seal(key, room, kind, bytes)));
   // (#3997: the owner's word to one participant of its role; #4745: a participant's own key, as its awareness gives it)
   const sendRole = (c, client, msg) => sendTo(c, client, KIND.role, new TextEncoder().encode(JSON.stringify(msg)));
+  // (#6933: a join's answer, the whole document and who is in, for them only (#3529); paced, a burst of them coalesced)
+  const answers = joinPacer(async (c, client) => {
+    const all = Y.encodeStateAsUpdate(doc);
+    await sendTo(c, client, KIND.update, all);
+    await sendTo(c, client, KIND.awareness, encodeAwarenessUpdate(awareness, [...awareness.getStates().keys()]));
+    for (const [ch, v] of activity.all()) await sendTo(c, client, KIND.activity, activityBytes(ch, v));
+    return all.length;
+  }, { limits: joins });
   const keyOfPeer = client => { const k = awareness.getStates().get(client)?.key; return PUB_RE.test(String(k)) ? k : null; };
   const control = async (c, msg) => {
     if (c.first?.(msg)) {
@@ -264,13 +273,11 @@ export async function shareRoom({ url, token = null, doc, user, editors = false,
       if (list) c.control({ type: 'editors', list });
       return;
     }
-    if (msg.type === 'join') {   // (someone joined: the whole document and who is in, for them only, #3529)
+    if (msg.type === 'join') {   // (someone joined: the whole document and who is in, for them only, #3529; paced, #6933)
       const client = Number(msg.client);
       if (!Number.isSafeInteger(client) || client < 0 || client > 0xFFFFFFFF) return;
-      await sendTo(c, client, KIND.update, Y.encodeStateAsUpdate(doc));
-      await sendTo(c, client, KIND.awareness, encodeAwarenessUpdate(awareness, [...awareness.getStates().keys()]));
-      for (const [ch, v] of activity.all()) await sendTo(c, client, KIND.activity, activityBytes(ch, v));
-    } else if (msg.type === 'leave') removeAwarenessStates(awareness, [Number(msg.client)], 'relay');
+      await answers.join(client, c);
+    } else if (msg.type === 'leave') { answers.leave(Number(msg.client)); removeAwarenessStates(awareness, [Number(msg.client)], 'relay'); }
     else if (msg.type === 'closed') c.closedReason = msg.reason;
     else if (msg.type === 'error') onEvent({ type: 'error', message: String(msg.message || '') });
   };
@@ -314,6 +321,7 @@ export async function shareRoom({ url, token = null, doc, user, editors = false,
     globalThis.removeEventListener?.('online', now);
     doc.off('update', onUpdate);
     meter.stop();
+    answers.stop();
     awareness.destroy();
     onEvent({ type: 'closed', reason });
   };
@@ -352,7 +360,7 @@ export async function shareRoom({ url, token = null, doc, user, editors = false,
   function now() { if (timer !== null) { clearTimeout(timer); timer = null; attempt(0); } }
   let first;
   if (resumed?.resume) room = resumed.room;
-  try { first = await connect(resumed?.resume ? { type: 'resume', room, resume: resumed.resume } : { type: 'open', ...(ownerKey ? { owner: ownerKey.pub } : signer ? { editors: signer.pub } : {}) }); } catch (e) { awareness.destroy(); meter.stop(); throw e; }
+  try { first = await connect(resumed?.resume ? { type: 'resume', room, resume: resumed.resume } : { type: 'open', ...(ownerKey ? { owner: ownerKey.pub } : signer ? { editors: signer.pub } : {}) }); } catch (e) { awareness.destroy(); meter.stop(); answers.stop(); throw e; }
   ({ room } = first.answer);
   resume = typeof first.answer.resume === 'string' ? first.answer.resume : null;
   p = participant({ conn: () => cur, room, key, doc, awareness, owner: () => doc.clientID, onEvent, viewMs });

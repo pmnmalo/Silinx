@@ -224,3 +224,37 @@ test('a store\'s list with path: the versions that changed the file, newest firs
   assert.deepEqual((await V.list('P')).map(v => v.id), ['3', '2', '1'], 'without path: every version');
   assert.equal((await V.list('P')).some(v => 'state' in v), false);
 });
+
+test('#6933 pruning: the versions an editor asked for (named or not) dropped first when over the count or the bytes, then the owner\'s unnamed; the owner\'s named kept', () => {
+  const now = Date.parse('2026-11-26T12:00:00Z');
+  const v = (id, label = '', editor = false) => ({ id, at: new Date(now - (20 - +id) * 60e3).toISOString(), label, json: 'j', files: { a: `h${id}` }, ...(editor ? { editor: true } : {}) });
+  const list = [v('1', 'mine'), v('2'), v('3', 'x', true), v('4', 'y', true), v('5'), v('6', '', true), v('7', 'z', true)];
+  // (all within the hour: none dropped by age)
+  assert.deepEqual(pruneVersions(list, VERSION_LIMITS, now).keep.map(x => x.id), ['1', '2', '3', '4', '5', '6', '7']);
+  // count: the editor's oldest first (3, 4, 6), the latest kept though an editor's; then the owner's unnamed (2)
+  assert.deepEqual(pruneVersions(list, { ...VERSION_LIMITS, max: 4 }, now).keep.map(x => x.id), ['1', '2', '5', '7']);
+  assert.deepEqual(pruneVersions(list, { ...VERSION_LIMITS, max: 2 }, now).keep.map(x => x.id), ['1', '7']);
+  // bytes, the same order
+  const sizes = Object.fromEntries([['j', 0], ...list.map(x => [`h${x.id}`, 100])]);
+  assert.deepEqual(pruneVersions(list, { ...VERSION_LIMITS, bytes: 450 }, now, sizes).keep.map(x => x.id), ['1', '2', '5', '7']);
+});
+
+test('#6933 a store flooded with an editor\'s named versions stays within its count and bytes, the owner\'s versions kept', async () => {
+  const b = memory(), limits = { ...VERSION_LIMITS, max: 20, bytes: 4 << 20 }, V = versionStore(b, { limits });
+  const t0 = Date.parse('2026-11-26T10:00:00Z');
+  const p = { json: { name: 'P' }, files: { 'own.vhd': '' } };
+  for (let i = 0; i < 5; i++) await V.save('P', { ...p, files: { 'own.vhd': `owner ${i}` } }, { reason: i % 2 ? 'manual' : 'before-remove', label: i === 1 ? 'the owner\'s' : '', at: t0 + i * 1000 });
+  for (let i = 0; i < 60; i++) {
+    const r = await V.save('P', { ...p, files: { 'own.vhd': 'owner 4', 'junk.txt': String(i).padEnd(200000, 'x') } }, { reason: 'manual', label: 'x', author: 'Rui', editor: true, at: t0 + 10e3 + i * 1000 });
+    assert.equal(r.saved, true);
+  }
+  const list = await V.list('P');
+  const bytes = [...b.texts.values()].reduce((n, t) => n + t.length, 0);
+  assert.ok(list.length <= limits.max, `${list.length} versions`);
+  assert.ok(bytes <= limits.bytes, `${bytes} bytes`);
+  // (the owner's five kept, the editor's the newest ones that fit)
+  assert.deepEqual(list.filter(v => v.author !== 'Rui').map(v => v.id), ['5', '4', '3', '2', '1']);
+  assert.equal(list[0].id, '65');
+  assert.deepEqual(b.ix.get('P').versions.filter(v => v.editor).length, list.length - 5);
+  assert.equal(b.ix.get('P').versions.find(v => v.id === '1').editor, undefined);
+});

@@ -186,3 +186,15 @@ test('#5741 version_diff: the files that differ from now; one file\'s change, a 
   const bad = await call('versions', { action: 'diff', project: 'vd', version: '9' });
   assert.deepEqual([bad.isError, bad.text], [true, "versions: no version 9 of 'vd' (versions list: the versions kept)"]);
 });
+
+test('#6933 the route: a version an editor asked for (`editor` true, the owner\'s shared page) marked so in the index, any other not', async () => {
+  const app = await startApp();
+  try {
+    await P.createProject({ name: 'red', template: 'traffic-fpga' });
+    assert.equal((await app.call('POST', '/projects/red/versions', { label: 'theirs', author: 'Rui', editor: true })).body.version.id, '1');
+    await P.writeFile('red', T, '-- c\n');
+    assert.equal((await app.call('POST', '/projects/red/versions', { label: 'not', editor: 'yes' })).body.version.id, '2');
+    const ix = JSON.parse(fs.readFileSync(path.join(P.projectDir('red'), '.silinx', 'versions', 'index.json'), 'utf8'));
+    assert.deepEqual(ix.versions.map(v => [v.id, v.editor ?? false]), [['1', true], ['2', false]]);
+  } finally { await app.close(); }
+});

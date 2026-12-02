@@ -69,6 +69,9 @@ test('#5742 follow_project version: the owner\'s versions listed; an editor\'s s
   assert.equal(plain(s.text), "Rui saved version 2: Rui's line.");
   const [v2] = await serverVersions(P).list('vlive');
   assert.deepEqual([v2.id, v2.author, v2.label, v2.reason], ['2', 'Rui', 'Rui\'s line', 'manual']);
+  // (#6933: an editor's, marked so in the index: dropped first when over the limits; the owner's own not)
+  const ix = JSON.parse(fs.readFileSync(path.join(P.projectDir('vlive'), '.silinx', 'versions', 'index.json'), 'utf8'));
+  assert.deepEqual(ix.versions.map(v => [v.id, v.editor ?? false]), [['1', false], ['2', true]]);
   // a restore of one file: done by the owner, on its disk, at the follower's; the project before it kept
   const r = await ok('follow_project', { link: editLink, version: { action: 'restore', id: '1', path: T } });
   assert.equal(plain(r.text), 'Rui restored src/timer.vhd as version 1 had it: 1 file(s) written, 0 removed; the project before it kept as version 2.');

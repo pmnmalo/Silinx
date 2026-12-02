@@ -2,9 +2,13 @@
 // editor's Versions… lists the owner's versions, a version's files are what it changed (opened and compared at the
 // owner's); the editor's Restore of one file is done by the owner (on its disk, in both editors), the project before it
 // kept as a version, the editor's name its author; the editor's Save Version… kept by the owner; each answer's line in
-// both consoles; the dialog in Portuguese too. The exact console lines; no warnings but the project untrusted by the editor's edit.
+// both consoles (#6933: marked an editor's in the owner's store); the dialog in Portuguese too. Where a deletion is for
+// good (a browser's storage, no .trash), an editor's deletion kept first as a version, to restore (#6933). The exact
+// console lines; no warnings but the project untrusted by the editor's edit.
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs/promises';
+import path from 'node:path';
 import { setupUi, uiTest, makeProject, readWs, writeWs } from './harness.js';
 
 let env;
@@ -65,6 +69,7 @@ uiTest('#5742 an editor\'s Versions…: the owner\'s versions; Restore of a file
     await ep.dialogButton('OK');
     await page.waitConsole(/^Rui saved version 4: Rui's\.$/m);
     await ep.waitConsole(/^Rui saved version 4: Rui's\.$/m);
+    assert.deepEqual(JSON.parse(await readWs(env, 'Shared', '.silinx/versions/index.json')).versions.map((v) => [v.id, v.editor ?? false]), [['1', false], ['2', false], ['3', false], ['4', true]]);
     await ep.menu('Project', 'Versions…');
     await ep.waitDialog('Versions of Shared');
     await ep.waitFor(() => document.querySelectorAll('.dlg-overlay table.versions tbody tr').length === 4, [], { what: 'the owner\'s versions published again' });
@@ -124,6 +129,37 @@ uiTest('#6238 an editor\'s Restore into a trusted shared project: the project un
     const w = await warnings(page);
     assert.equal(w.length, 1, w.join('\n'));
     assert.match(w[0], /^WARNING: Project "Trusted" was changed by an editor of its shared link/);
+    assert.deepEqual(await warnings(ep), []);
+  } finally { await ep.close(); await page.eval(async () => (await import('/js/collab-share.js')).stopSharing()); }
+});
+
+uiTest('#6933 an editor\'s deletion where it is for good (a browser\'s storage, no .trash): the project kept first as a version, the file restored from it', E, async (page) => {
+  const B = 'src/b.vhd', BT = TOP.replaceAll('top', 'b');
+  await makeProject(env, { name: 'Gone', top: 'top', files: { [P]: TOP, [B]: BT } });
+  await page.openProject('Gone');
+  const edit = await page.eval(async () => { const m = await import('/js/collab-share.js'); await m.startSharing('Ana'); return m.editorsLink(); });
+  const ep = await env.newPage(env.server.url);
+  try {
+    await ep.waitFor(() => window.SilinxApp && window.Silinx?.startupChecked, [], { what: 'app boot' });
+    await ep.goto(`${new URL(edit).origin}/?f=1${new URL(edit).hash}`);
+    await ep.waitDialog('Follow a Shared Project');
+    await ep.fill('.dlg-overlay input[data-field=name]', 'Rui');
+    await ep.dialogButton('Follow');
+    await ep.waitFor(() => window.Silinx?.project?.name === 'Gone' && window.Silinx.startupChecked, [], { what: 'the project open', timeout: 30000 });
+    await page.waitConsole(/^Rui edits your project "Gone" with you\.$/m);
+    // (the browser edition's storage at the owner's while the deletion is written: a deletion for good, as there)
+    await page.eval(async () => { (await import('/js/api.js')).api.standalone = true; });
+    await ep.eval(async (f) => (await import('/js/api.js')).api.deleteFile('Gone', f), B);
+    await until(async () => !(await readWs(env, 'Gone', B).then(() => true, () => false)), 'deleted at the owner\'s');
+    await page.eval(async () => { delete (await import('/js/api.js')).api.standalone; });
+    await page.waitConsole(/^Changed by an editor: src\/b\.vhd \(deleted\)\.$/m);
+    assert.equal(await fs.access(path.join(env.server.workspace, '.trash')).then(async () => (await fs.readdir(path.join(env.server.workspace, '.trash'))).some((d) => d.startsWith('Gone-')), () => false), false);
+    // (kept as a version before it: its file the one deleted)
+    const vs = await page.eval(async () => (await (await import('/js/api.js')).api.listVersions('Gone')).versions.map((v) => [v.id, v.reason]));
+    assert.deepEqual(vs, [['1', 'before-delete']]);
+    assert.equal(await page.eval(async (f) => (await (await import('/js/api.js')).api.readVersion('Gone', '1')).files[f], B), BT);
+    // (no warnings: a deletion alone leaves the project's trust as it was)
+    assert.deepEqual(await warnings(page), []);
     assert.deepEqual(await warnings(ep), []);
   } finally { await ep.close(); await page.eval(async () => (await import('/js/collab-share.js')).stopSharing()); }
 });

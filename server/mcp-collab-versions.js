@@ -17,7 +17,7 @@ export function ownerVersions(name, doc, said, { untrust = async () => {} } = {}
   let chain = Promise.resolve(), stopped = false;
   const publish = () => { chain = chain.then(async () => { if (!stopped) publishVersions(doc, await serverVersions(P).list(name)); }).catch(() => {}); return chain; };
   const ops = {
-    save: (label, author) => saveVersion(P, name, { reason: 'manual', label, author }),
+    save: (label, author) => saveVersion(P, name, { reason: 'manual', label, author, editor: true }),   // (#6933: an editor's, dropped first)
     // (#6238: an editor's restore untrusts the project before it writes, as an editor's change does)
     restore: async (id, path, author) => { await untrust(); return restoreServerVersion(P, name, id, { path, author }); },
   };

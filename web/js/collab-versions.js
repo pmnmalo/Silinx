@@ -30,7 +30,7 @@ export function shareVersions(s, { untrust = async () => {} } = {}) {
     }
     return r;
   };
-  const save = (label, author) => api.saveVersion(s.project, { label, author, reason: 'manual' });
+  const save = (label, author) => api.saveVersion(s.project, { label, author, reason: 'manual', editor: true });   // (#6933: an editor's, dropped first)
   const offReq = watchRequests(s.doc, r => {
     chain = chain.then(async () => { if (!stopped) putDone(s.doc, await handleRequest(r, { save, restore })); }).catch(() => {});
     publish();
