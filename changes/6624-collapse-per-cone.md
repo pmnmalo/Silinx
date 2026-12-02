@@ -1,0 +1,3 @@
+In detail:
+
+- Collapse or rewrite, chosen per cone (#6624, the research line #6091): `scripts/collapse-cone.mjs` maps every output's cone by a rewriting flow and a collapsing flow (both with SAT area recovery), ranks the cones by what collapsing saves, and maps the circuit as two groups for a few cuts of the ranking, each flow stopped after a time limit; on LEKO/LEKU (4-LUTs) and the EPFL suite at a pinned commit (6-LUTs, against its best results). The review's logic section reports it: the choice gains up to 19% on four of the eleven EPFL circuits (mem_ctrl, priority, cavlc, int2float) and nothing on LEKO; the gap to the EPFL records stays 1.0–5.4×. `scripts/leko-leku.mjs` exports its download and cache folder.

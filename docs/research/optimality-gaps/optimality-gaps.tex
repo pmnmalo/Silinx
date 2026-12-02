@@ -430,13 +430,42 @@ LEKU-CD' & 70 & 5005 (72) & 62870 (898) & 14838 (212) & – & 10659 (152) & \tex
 
 Three findings follow. First, the mapping gap has not closed in twenty years: on LEKO today's best flow is still 2–3\% above the optimum, and which flow is best depends on the circuit (SAT area recovery on the G5 family, XST on the G6 family), as in 2005. Second, the structural gap has narrowed for ABC's resynthesis scripts but not for plain mapping: on LEKU-CB Silinx's DEPTH\_ABC2 script is 1.23× the bound against 2.7× in 2005, while XST barely changed (280 → 273). Third, on LEKU-CD' collapsing to BDDs, as Fišer and Schmidt proposed \autocite{fiser2009leku}, is 16 to 46 times better than every rewriting flow (4.6× the bound against 152–212×): local rewriting still does not rediscover a global structure.
 
+\textbf{Collapse or rewrite, chosen per cone (2026, this study, \#6624).} Collapsing wins on LEKU-CD' and loses on LEKO, so the choice was tried per output cone (\texttt{scripts/collapse-cone.mjs}). Both flows end with ABC's \texttt{\&dch -f; \&if -a; \&satlut; mfs2}: rewriting starts with \texttt{resyn2}-like steps, collapsing with \texttt{collapse}. Each cone is mapped alone by both flows and the cones are ranked by what collapsing saves them. Then the circuit is mapped as two groups (the first cones of the ranking collapsed together, the others rewritten together) for a quarter, half, three quarters and all of the cones that collapsing helps. Mapping a group together keeps the logic its cones share: choosing cone by cone and summing loses it (on EPFL's arbiter, 6096 4-LUTs against whole collapsing's 1879). The result is the best of the whole circuit's two flows and the cuts. A flow is stopped after 600 s (30 s per cone when the cones are mapped one by one) and counts as failed, as when the BDDs blow up. LEKO and LEKU in 4-LUTs; the EPFL combinational suite \autocite{amaru2015epfl} (commit \texttt{82d8cc6}) in 6-LUTs, against the suite's best results for size:
+
+{\footnotesize\setlength{\tabcolsep}{2pt}
+\begin{longtable}{>{\raggedright\arraybackslash}p{0.191\linewidth}|>{\raggedright\arraybackslash}p{0.158\linewidth}|>{\raggedright\arraybackslash}p{0.124\linewidth}|>{\raggedright\arraybackslash}p{0.141\linewidth}|>{\raggedright\arraybackslash}p{0.141\linewidth}|>{\raggedright\arraybackslash}p{0.078\linewidth}|>{\raggedright\arraybackslash}p{0.091\linewidth}}
+\hline
+\textbf{Circuit} & \textbf{Reference} & \textbf{Rewrite} & \textbf{Collapse} & \textbf{Best cut} & \textbf{Best} & \textbf{Ratio} \\ \hline
+\endhead
+LEKO(G25) & 70 & 72 & 99 & 83 & 72 & 1.03 \\ \hline
+LEKO(G125) & 525 & 564 & failed & – & 564 & 1.07 \\ \hline
+LEKO(G625) & 3500 & 3858 & failed & – & 3858 & 1.10 \\ \hline
+LEKO(G36) & 120 & 125 & failed & – & 125 & 1.04 \\ \hline
+LEKO(G216) & 1080 & 1147 & failed & – & 1147 & 1.06 \\ \hline
+LEKO(G1296) & 8640 & 9283 & failed & – & 9283 & 1.07 \\ \hline
+LEKU-CB & 70 & 96 & 94 & 123 & 94 & 1.34 \\ \hline
+EPFL arbiter & 259 & 2599 & 1392 & 2511 & 1392 & 5.37 \\ \hline
+EPFL cavlc & 46 & 117 & 114 & \textbf{110} & 110 & 2.39 \\ \hline
+EPFL ctrl & 25 & 28 & 28 & – & 28 & 1.12 \\ \hline
+EPFL dec & 264 & 287 & 299 & – & 287 & 1.09 \\ \hline
+EPFL i2c & 173 & 278 & 283 & 289 & 278 & 1.61 \\ \hline
+EPFL int2float & 17 & 43 & 46 & \textbf{41} & 41 & 2.41 \\ \hline
+EPFL mem\_ctrl & 1669 & 9764 & failed & \textbf{7863} & 7863 & 4.71 \\ \hline
+EPFL priority & 86 & 168 & 137 & \textbf{120} & 120 & 1.40 \\ \hline
+EPFL router & 18 & 41 & 33 & 33 & 33 & 1.83 \\ \hline
+EPFL adder & 129 & 200 & failed & – & 200 & 1.55 \\ \hline
+EPFL bar & 512 & 512 & 512 & – & 512 & 1.00 \\ \hline
+\end{longtable}}
+
+The per-cone choice beats both whole flows on four of the eleven EPFL circuits: mem\_ctrl by 19\% (where whole collapsing fails), priority by 12\%, cavlc and int2float by 4–5\%. Elsewhere it changes nothing: on LEKO collapsing fails or loses on every cone, and on arbiter and i2c every cut loses the logic the groups share. It does not close the gap to the EPFL records (1.0–5.4×), which come from SAT-based exact resynthesis of subcircuits \autocite{reichl2024eslim} rather than from a better choice of flow.
+
 \textbf{Recipe choice is a gap of its own.} Different recipes change QoR by double-digit percentages: 13\% average for DRiLLS (p. 1) \autocite{hosny2020drills} and \textasciitilde{}30\% area on some designs for FlowTune (p. 10) \autocite{neto2023flowtune}. A fixed default script, such as the one an open flow runs, therefore sits at a design-dependent distance from the best reachable recipe. That distance is itself only bounded empirically.
 
 \subsection{Open problems}
 
 \begin{enumerate}
 \item \textbf{No lower bounds on realistic designs.} All proven bounds in the table are local: depth on a fixed structure, small windows, 4–5-input databases, or constructed suites. A scalable lower bound on LUT count (LP or SAT relaxations over choice networks) would turn "best known" into "gap ≤ x\%".
-\item \textbf{LEKU's structural gap is still open.} The rerun above (2026) shows the 2007 gaps on current tools: 2–3\% on LEKO at best, 1.2× on LEKU-CB, and 4.6× on LEKU-CD' only by collapsing, 150× or more by rewriting. No flow finds the bound, and no current tool picks between collapsing and rewriting by itself.
+\item \textbf{LEKU's structural gap is still open.} The rerun above (2026) shows the 2007 gaps on current tools: 2–3\% on LEKO at best, 1.2× on LEKU-CB, and 4.6× on LEKU-CD' only by collapsing, 150× or more by rewriting. No flow finds the bound. Choosing collapsing or rewriting per group of cones (\#6624) gains up to 19\% on EPFL circuits where neither whole flow fits, but leaves the gap to exact resynthesis (1.0–5.4× on the EPFL suite) and LEKU-CB's (1.34×) open.
 \item \textbf{Exact synthesis is limited to small windows.} It is practical up to about 5–6 inputs and for 2-input gates \autocites{haaswijk2020sat}{amaru2017enabling}. Native K-LUT and carry-chain exact encodings, and their use at scale, are only beginning (eSLIM's partitioning, p. 1) \autocite{reichl2024eslim}.
 \item \textbf{Delay and routing gaps are unmeasured.} Ling et al. excluded timing (p. 427) \autocite{ling2005optimality}. The exact-delay result covers gate delay without interconnect \autocite{amaru2017enabling}. WireMap shows that mapping choices change wirelength by 8.5\% (p. 1) \autocite{jang2009wiremap}, but no study bounds the delay gap after place and route.
 \item \textbf{No common reference for recipe search.} Learned and bandit methods report against different baselines (\texttt{resyn2}, expert scripts, default flows) on different suites \autocites{hosny2020drills}{grosnit2022boils}{neto2023flowtune}. There is no "optimal recipe" reference for any benchmark.
