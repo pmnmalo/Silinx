@@ -30,6 +30,11 @@ const { handle } = await import('../server/mcp.js');
 const P = await import('../server/projects.js');
 let id = 0;
 async function call(name, args = {}) {
+  // (no mode argument since #6906, the bench deciding what a project is: Change Mode's plans, the bench's, tested through
+  // server/mcp-mode.js setMode, the same text and refusals)
+  if (args.mode !== undefined && name === 'set_design_properties') {
+    try { const r = await (await import('../server/mcp-mode.js')).setMode(args); return { text: r.text, data: r.data, isError: false }; } catch (e) { return { text: `${name}: ${e.message}`, data: null, isError: true }; }
+  }
   const r = (await handle({ jsonrpc: '2.0', id: ++id, method: 'tools/call', params: { name, arguments: args } })).result;
   return { text: r.content[0].text, data: unlabelled(r.structuredContent), isError: r.isError };
 }

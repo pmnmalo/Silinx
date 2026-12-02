@@ -13,7 +13,7 @@ export const WIZARDS_PT = {
   'Damaged: silinx.json cannot be read': 'Danificado: o silinx.json não pode ser lido',   // (Open Project's damaged project, #4755)
   'Read-only, saved by a newer Silinx': 'Só de leitura, guardado por um Silinx mais recente',   // (a drawing a newer Silinx saved, #4756)
   // a design and simulation project (#3780: New Project's Project Mode, Design Properties' board list)
-  'Project Mode:': 'Modo do Projeto:',
+
   'Design and simulation only (no FPGA)': 'Só desenho e simulação (sem FPGA)', 'Digital Logic': 'Lógica Digital', 'Check Design of the selected module': 'Verificar Projeto do módulo selecionado',
   // New Project's first page, the project's mode (#5041, #5754: web/js/project-kind-step.js, core/project-mode.js)
   'Project Mode': 'Modo do Projeto', 'Choose the mode of the project.': 'Escolha o modo do projeto.',
@@ -28,8 +28,7 @@ export const WIZARDS_PT = {
   // (the profiles, #5440: core/project-profile.js)
   'Embedded / SoC': 'Embebido / SoC',
   // Project ▸ Change Mode… (#5755, web/js/mode-change-ui.js, core/mode-change.js)
-  'Change Mode…': 'Mudar o Modo…', 'Change Mode': 'Mudar o Modo', "Choose the project's mode.": 'Escolha o modo do projeto.', 'Node Kept:': 'Nó Mantido:',
-  'Going down loses (nothing is deleted from the disk):': 'Descer perde (nada é apagado do disco):', 'Nothing is lost:': 'Nada se perde:',
+  'Change Mode…': 'Mudar o Modo…', 'Change Mode': 'Mudar o Modo', 'Node Kept:': 'Nó Mantido:',
   // a device taken off the bench (#6906, web/js/bench-shape-ui.js)
   'Take Device Off the Bench': 'Retirar Dispositivo da Bancada', 'Keep It': 'Manter',
   // New Project's processor boards (#5756, web/js/processor-new.js)

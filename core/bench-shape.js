@@ -14,7 +14,7 @@ import { PARTS, familyOf, resolveBoard } from './devices.js';
 import { constraintsExtOf } from '../packages/silinx-fpga/src/parts.js';
 
 /** The shapes, each with the mode whose plans make it (core/project-mode.js). */
-export const SHAPES = Object.freeze({ circuit: 'circuit', single: 'board', multi: 'system' });
+const SHAPES = Object.freeze({ circuit: 'circuit', single: 'board', multi: 'system' });
 /** A mode's shape. */
 export const shapeOfMode = (mode) => Object.keys(SHAPES).find((s) => SHAPES[s] === mode) ?? 'single';
 

@@ -1,9 +1,11 @@
 // Silinx - The bench decides what the project is (#6906, its phase 1: core/bench-shape.js), in the Circuit editor: the
 // bench saved with a device placed or taken off makes the project a circuit, a single device or a multi-device project, by
-// Change Mode's plans (web/js/mode-change-ui.js apply); a device taken off takes its sources, deleted (to the trash) once
+// Change Mode's plans (core/mode-change.js, applied below); a device taken off takes its sources, deleted (to the trash) once
 // the user says yes (Pedro: ask the user if they really want that), else the device put back (the editor's Undo). Each
 // line in the console, as the MCP's edit_circuit says it.
 import { benchChange, benchChangeText } from '/core/bench-shape.js';
+import { relinked } from '/core/mode-change.js';
+import { VIEW_RE } from '/core/view-hdl.js';
 import { BENCH_PATH } from '/core/system-doc.js';
 import { api } from './api.js';
 import { S, app } from './app.js';
@@ -30,13 +32,27 @@ export async function benchBeforeSave(m) {
   return r;
 }
 
+/** The plan done on the project (`name`): its files moved, its drawings' HDL paths followed, its bench written, its
+ *  silinx.json saved; the project opened again. */
+async function apply(name, plan) {
+  for (const m of plan.moves) await api.renameFile(name, m.from, m.to);
+  if (plan.relink) {
+    for (const f of ((await api.project(name)).fileTree || []).filter(x => VIEW_RE.test(x))) {
+      const text = relinked(f, await api.readFile(name, f).catch(() => ''), plan.moves);
+      if (text != null) await api.writeFile(name, f, text);
+    }
+  }
+  if (plan.write) await api.writeFile(name, plan.write.path, plan.write.text);
+  await api.saveProject(name, plan.project);
+  await app.openProject(name);
+}
+
 /** The change `r` done once the bench is written: its sources deleted, its plan applied, the project opened again; its
  *  lines in the console. */
 export async function benchAfterSave(r) {
   const name = S.project.name;
   for (const f of r.remove) await api.deleteFile(name, f, { trash: true }).catch(() => {});
   if (r.plan) {
-    const { apply } = await import('./mode-change-ui.js');
     await apply(name, r.plan);
     // (a circuit's first board: its constraints from the board's pins, as Design Properties writes them)
     const board = r.from === 'circuit' && r.plan.project.board ? app.projectBoard() : null;
