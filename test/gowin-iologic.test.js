@@ -39,9 +39,13 @@ test('the I/O logic\'s attributes: a value the table has no code for refused, it
 test('the primitives the GW1N-9C has not, refused by name', async () => {
   const db = await database();
   const { files } = await build('oddr', IOLOGIC.oddr);
-  for (const type of ['PLLVR', 'PLLA', 'DLLDLY', 'BANDGAP', 'EMCU', 'BUFS', 'BUFG', 'ADC']) {
+  for (const type of ['PLLVR', 'PLLA', 'DLLDLY', 'BANDGAP', 'EMCU', 'BUFS', 'ADC']) {
     const routed = JSON.parse(files['open/routed.json']);
     routed.modules.top.cells.u.type = type;
     assert.throws(() => gowinPack(routed, db), new RegExp(`^Error: gowin_pack: the primitive ${type} \\(u\\) is not supported yet$`));
   }
+  // (#6848) a BUFG passed over, as Apicula's gowin_pack.py does: no fuses of its own (nextpnr puts one on a GW2A's clock)
+  const routed = JSON.parse(files['open/routed.json']);
+  routed.modules.top.cells.u.type = 'BUFG';
+  assert.doesNotThrow(() => gowinPack(routed, db));
 });
