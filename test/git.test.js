@@ -489,7 +489,10 @@ test('a repository whose own configuration names a program, an included file or 
     ['diff.x.command', run], ['gpg.program', run], ['gpg.ssh.program', run], ['credential.helper', `!${run}`], ['core.sshCommand', run], ['core.pager', run], ['core.editor', run],
     ['core.gitProxy', run], ['core.askPass', run], ['core.attributesFile', flag], ['core.worktree', tmp], ['include.path', flag], ['includeIf.gitdir:/.path', flag],
     ['url.https://example.com/.insteadOf', 'https://github.com/'], ['remote.origin.vcs', 'x'], ['remote.origin.uploadpack', run], ['remote.origin.receivepack', run],
-    ['remote.origin.proxy', 'http://example.com'], ['uploadpack.packObjectsHook', run], ['sequence.editor', run], ['alias.status', `!${run}`]]) {
+    ['remote.origin.proxy', 'http://example.com'], ['uploadpack.packObjectsHook', run], ['sequence.editor', run], ['alias.status', `!${run}`],
+    // (#6932: a branch's merge options, another remote, a branch's remote not origin; #6923: a commit signed by the repository's choice)
+    ['branch.main.mergeOptions', `-F ${flag}`], ['remote.up.url', 'https://github.com/a/b'], ['branch.main.remote', 'up'], ['branch.main.pushRemote', 'up'],
+    ['user.signingKey', 'x'], ['gpg.format', 'ssh'], ['commit.gpgSign', 'true'], ['tag.gpgSign', 'true']]) {
     sh(dir, 'config', key, value);
     const listed = key.replace(/^[^.]+/, s => s.toLowerCase()).replace(/[^.]+$/, s => s.toLowerCase());
     if (key === 'core.worktree') { assert.deepEqual(await G.gitStatus('own-config'), { project: 'own-config', repository: false, files: [] }); }   // (no repository of the project's: nothing runs)
@@ -507,6 +510,14 @@ test('a repository whose own configuration names a program, an included file or 
   for (const [key, value] of [['user.name', 'Ana'], ['branch.main.description', 'x'], ['branch.main.vscode-merge-base', 'origin/main'], ['remote.origin.gh-resolved', 'base'], ['pull.rebase', 'false'], ['core.autocrlf', 'input'], ['commit.gpgsign', 'false']]) sh(dir, 'config', key, value);
   assert.equal((await G.gitStatus('own-config')).repository, true);
   assert.equal(fs.existsSync(flag), false);
+  // objects read from another folder (#6923): refused, the error naming the file
+  write(path.join(dir, '.git', 'objects', 'info', 'alternates'), `${path.join(tmp, 'remotes', 'gates.git', 'objects')}\n`);
+  const borrowed = { message: 'the repository\'s objects/info/alternates reads objects from other folders: Silinx runs no git command in it', status: 409,
+    hint: 'A repository made or cloned by Silinx reads its own objects only: open the repository again with Open from GitHub Repository….' };
+  await assert.rejects(G.gitStatus('own-config'), borrowed);
+  await assert.rejects(G.gitCommit('own-config', 'x'), borrowed);
+  fs.rmSync(path.join(dir, '.git', 'objects', 'info', 'alternates'));
+  assert.equal((await G.gitStatus('own-config')).repository, true);
   // a second push URL that is not GitHub's: the push refused before git pushes to any
   G.GIT_TESTING.localRemotes = false;
   try {
@@ -518,6 +529,42 @@ test('a repository whose own configuration names a program, an included file or 
     sh(dir, 'config', '--unset-all', 'remote.origin.pushurl');
     await assert.rejects(G.gitPull('own-config'), { message: 'not a GitHub repository\'s address: https://elsewhere.example/c/d' });
   } finally { G.GIT_TESTING.localRemotes = true; }
+});
+
+test('#6932 a pull: from origin only, whatever the branch\'s remote; no merge options of a configuration\'s', async () => {
+  const bare = bareWith('pull-origin', gates);
+  await G.gitClone({ url: bare, name: 'pull-origin' });
+  const mine = path.join(ws, 'pull-origin');
+  // another remote, the branch's: refused before git fetches from it
+  const elsewhere = bareWith('elsewhere', d => { gates(d); write(path.join(d, 'constraints', 'elsewhere.txt'), 'elsewhere\n'); });
+  sh(mine, 'remote', 'add', 'up', elsewhere);
+  sh(mine, 'config', 'branch.main.remote', 'up');
+  await assert.rejects(G.gitPull('pull-origin'), { message: 'the repository\'s own configuration sets \'branch.main.remote\': Silinx runs no git command in it' });
+  assert.equal(fs.existsSync(path.join(mine, 'constraints', 'elsewhere.txt')), false);
+  sh(mine, 'config', 'branch.main.remote', 'origin');
+  sh(mine, 'remote', 'remove', 'up');
+  // the user's own configuration's merge options (the repository's are refused): none taken by a pull's merge
+  const secret = path.join(tmp, 'secret.txt');
+  write(secret, 'a file\'s text\n');
+  const theirs = other(bare, 'pull-origin');
+  write(path.join(theirs, 'constraints', 'notes.txt'), 'theirs\n');
+  sh(theirs, 'add', '-A'); sh(theirs, 'commit', '--quiet', '-m', 'Their notes'); sh(theirs, 'push', '--quiet');
+  write(path.join(mine, 'src', 'mine.v'), 'module mine; endmodule\n');
+  await G.gitCommit('pull-origin', 'My module');
+  const global = path.join(tmp, 'gitconfig'), was = read(global);
+  fs.appendFileSync(global, `[branch "main"]\n\tmergeOptions = -F ${secret}\n`);
+  try { assert.deepEqual(await G.gitPull('pull-origin'), { project: 'pull-origin', branch: 'main', upToDate: false, files: ['constraints/notes.txt'] }); }
+  finally { fs.writeFileSync(global, was); }
+  assert.equal(sh(mine, 'log', '-1', '--format=%P').trim().split(' ').length, 2);
+  assert.match(sh(mine, 'log', '-1', '--format=%B'), /^Merge branch 'main' of /);
+  // an upstream of another name: origin's branch it tracks pulled
+  sh(mine, 'push', '--quiet', 'origin', 'main:refs/heads/team');
+  sh(theirs, 'fetch', '--quiet'); sh(theirs, 'switch', '--quiet', 'team'); write(path.join(theirs, 'constraints', 'team.txt'), 'team\n');
+  sh(theirs, 'add', '-A'); sh(theirs, 'commit', '--quiet', '-m', 'Team'); sh(theirs, 'push', '--quiet');
+  sh(mine, 'fetch', '--quiet', 'origin');
+  sh(mine, 'branch', '--quiet', '--set-upstream-to=origin/team');
+  assert.deepEqual((await G.gitPull('pull-origin')).files, ['constraints/team.txt']);
+  assert.equal(sh(mine, 'rev-parse', '--abbrev-ref', '@{u}').trim(), 'origin/team');
 });
 
 // #4760: git's answer past the most Silinx reads is an error (git stopped), never its first part read as the whole; a
