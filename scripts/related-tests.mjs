@@ -18,7 +18,9 @@
 // of the modules that import one of those, at any depth. A changed module no test imports (#3544: about 60, the
 // translators', the HLS's, the simulator's parts) counts through its importers, up to the modules a test imports
 // (untestedReach). A changed module of the MCP server's tools (server/mcp-new-source.js) selects the MCP tests that call
-// one of its tools by name (call('new_source', …): through server/mcp.js, no import of theirs, #5951). And always the
+// one of its tools by name (call('new_source', …): through server/mcp.js, no import of theirs, #5951); a changed board or
+// device description (core/boards*.js, core/devices*.js) the MCP tests that list them all (list_devices) and its boards'
+// and parts' own (test/mcp-<id>.test.js, #6905). And always the
 // repository's checks (REPO_WIDE, #3461): the
 // tests that scan the whole repository, which a pull request can break with a file none of them imports.
 // The hubs (HUBS, #4166: the page scripts most of the others import, web/js/i18n.js, app.js, ui.js, drawings.js…)
@@ -227,6 +229,15 @@ export function relatedTests(files, changed, { hubs = HUBS } = {}) {
     const names = mcpTools(files[f]).map(quoted);
     if (!names.length) continue;
     for (const [t, text] of Object.entries(files)) if (/^test\/mcp[^/]*\.test\.js$/.test(t) && names.some(r => r.test(text))) unit.add(t);
+  }
+  // the MCP tests that read the boards or the devices (#6905: a board added to core/boards-tangnano9k.js broke
+  // test/mcp-tangprimer20k.test.js's list, which imports none of it): a changed board or device description (core/boards*.js,
+  // core/devices*.js) selects those that list them all (list_devices) and the MCP test of each board or part it describes
+  // (test/mcp-<id>.test.js)
+  for (const f of changed) {
+    if (!/^core\/(?:boards|devices)[^/]*\.js$/.test(f) || files[f] == null) continue;
+    const own = [...files[f].matchAll(/\b(?:id|part): '([a-z0-9][a-z0-9-]*)'/g)].map(m => `test/mcp-${m[1]}.test.js`);
+    for (const [t, text] of Object.entries(files)) if (/^test\/mcp[^/]*\.test\.js$/.test(t) && (quoted('list_devices').test(text) || own.includes(t))) unit.add(t);
   }
   // the size of every source (#405): a source changed may have grown past the limit
   if (files['test/code-size.test.js'] != null && changed.some(f => /^(core|packages\/silinx-(?:fpga|hdl|pic24)\/src|web\/js|server|scripts)\/.+\.m?js$/.test(f))) unit.add('test/code-size.test.js');

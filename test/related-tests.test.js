@@ -436,6 +436,35 @@ test('#5951 related tests: an MCP tool module\'s change selects the MCP tests th
   assert.ok(!unit.includes('test/circuit-modules.test.js'), 'the MCP tests only');
 });
 
+// #6905: a board added to core/boards-tangnano9k.js broke test/mcp-tangprimer20k.test.js (its list_devices filter took the
+// new boards too), which imports no board module: a changed board or device description selects the MCP tests that list
+// them all and its boards' and parts' own
+test('#6905 related tests: a board or device description\'s change selects the MCP tests that list them and those of its boards', () => {
+  const files = {
+    'core/boards-x.js': "export const X_BOARDS = [{ id: 'xboard', name: 'X' }, { id: 'xboard-vga', name: 'X + VGA' }];\n",
+    'core/devices-y.js': "export const Y = [{ part: 'ypart', luts: 1 }];\n",
+    'core/other.js': "export const O = [{ id: 'xboard' }];\n",
+    'test/mcp-list.test.js': "await call('list_devices');\n",
+    'test/mcp-xboard.test.js': "await call('new_project', { board: 'xboard' });\n",
+    'test/mcp-ypart.test.js': "await call('new_project', { part: 'ypart' });\n",
+    'test/mcp-zboard.test.js': "await call('new_project', { board: 'zboard' });\n",
+    'test/lists.test.js': "await call('list_devices');\n",
+  };
+  // the list's test and the board's own; not another board's, nor a test of another family
+  assert.deepEqual(relatedTests(files, ['core/boards-x.js']).unit, ['test/mcp-list.test.js', 'test/mcp-xboard.test.js']);
+  assert.deepEqual(relatedTests(files, ['core/devices-y.js']).unit, ['test/mcp-list.test.js', 'test/mcp-ypart.test.js']);
+  // a module that is no board or device description, a deleted one: through their imports only
+  assert.deepEqual(relatedTests(files, ['core/other.js']).unit, []);
+  assert.deepEqual(relatedTests(files, ['core/boards-gone.js']).unit, []);
+  // the repository: the Tang Primer 25K's change (core/boards-tangnano9k.js) selects the Tang Primer 20K's MCP test, by its
+  // list, not an import; the Tang Nano 20K's, its own; and every MCP test of list_devices
+  const repo = sources(), unit = relatedTests(repo, ['core/boards-tangnano9k.js']).unit;
+  for (const t of ['test/mcp-tangprimer20k.test.js', 'test/mcp-tangnano20k.test.js', 'test/mcp-gowin.test.js', 'test/mcp.test.js']) assert.ok(unit.includes(t), t);
+  assert.doesNotMatch(repo['test/mcp-tangprimer20k.test.js'], /boards-tangnano9k/);
+  const lists = Object.keys(repo).filter((t) => /^test\/mcp[^/]*\.test\.js$/.test(t) && /'list_devices'/.test(repo[t]));
+  assert.ok(lists.length >= 10 && lists.every((t) => unit.includes(t)), lists.join(' '));
+});
+
 test('PR tests: every pull request, its parts planned (#1982), the related-tests verdict main requires', () => {
   const yml = fs.readFileSync(path.join(ROOT, '.github/workflows/pr-tests.yml'), 'utf8');
   assert.match(yml, /^on:\n {2}pull_request:\n {4}types: \[opened, synchronize, reopened, ready_for_review, converted_to_draft\]\npermissions:\n {2}contents: read\n/m);
