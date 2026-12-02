@@ -146,8 +146,8 @@ test('the MCP: new_project gives its bench (data.bench); project_info its tree, 
   assert.match(f.text, /^Empty project 'McpF' made: basys2 \(.*\)\. Write its sources/);
   assert.equal(f.data.bench, BENCH_PATH);
   const i = await call('project_info', { project: 'McpF' });
-  assert.deepEqual(i.data.tree, { kind: 'bench', node: 'bench', circuit: BENCH_PATH, children: [{ kind: 'node', node: 'fpga', children: [] }] });
-  assert.match(i.text, /\n {2}tree \(the rows of the Design pane and of Simulate, Emulate and Implement\):\n {4}McpF \(bench\.circ\.json\)\n {6}fpga\n/);
+  assert.deepEqual(i.data.tree, { kind: 'bench', node: 'bench', circuit: BENCH_PATH, children: [{ kind: 'node', node: 'fpga', label: 'Digilent Basys2 (xc3s250e-4-cp132)', children: [] }] });
+  assert.match(i.text, /\n {2}tree \(the rows of the Design pane and of Simulate, Emulate and Implement\):\n {4}McpF \(bench\.circ\.json\)\n {6}Digilent Basys2 \(xc3s250e-4-cp132\)\n/);
   const ic = await call('project_info', { project: 'McpC' });
   assert.match(ic.text, /\n {2}tree \(the rows of the Design pane: its bench its top, #6834\):\n {4}McpC \(bench\.circ\.json\)\n/);
   // (its Check: no warning)

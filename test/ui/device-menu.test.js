@@ -51,21 +51,23 @@ uiTest('#5878 #5939 an FPGA project: the device\'s menu in Design, Implement, Em
   } finally { await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en')); }
   // the tasks' trees: the same device's menu, each task's own items first (its bar's before #5939: the project's its I/O Pin
   // Planning too), the project's with its Check Design; Emulate's device its [I/O Pins]
+  // (the tasks' trees name it as the Design pane's row and its meta: Digilent Basys2 (xc3s250e-4-cp132), #6895)
+  const tdev = await page.eval(() => { const r = document.querySelector('#hier .row[data-key="device"]'); return `${r.querySelector('.lbl').textContent} ${r.querySelector('.meta')?.textContent ?? ''}`.trim(); });
   const OWN = { impl: ['Program FPGA'], emu: ['Emulate'], sim: ['New Test Bench…', 'Import Test Bench…'] };
   for (const [t, host] of [['impl', '#procs'], ['emu', '#task-emu-panel'], ['sim', '#task-sim-panel']]) {
     await go(page, t);
-    await page.waitFor((h, d) => [...document.querySelectorAll(`${h} .row .lbl`)].some((l) => l.textContent === d && l.getClientRects().length), [host, dev], { what: `${t}'s device` });
-    assert.deepEqual(await rowMenu(page, host, dev), [...OWN[t], ...DEVICE], t);
+    await page.waitFor((h, d) => [...document.querySelectorAll(`${h} .row .lbl`)].some((l) => l.textContent === d && l.getClientRects().length), [host, tdev], { what: `${t}'s device` });
+    assert.deepEqual(await rowMenu(page, host, tdev), [...OWN[t], ...DEVICE], t);
     // its I/O Pin Planning: the top's, as the processes'
     if (t === 'impl') {
-      await runItem(page, host, dev, 'I/O Pin Planning');
+      await runItem(page, host, tdev, 'I/O Pin Planning');
       await page.waitFor(() => window.Silinx.active?.id === 'pins', [], { what: 'I/O Pin Planning' });
       await page.eval(() => window.SilinxApp.closeDoc(window.SilinxApp.findDoc('pins')));
     }
     const pj = await rowMenu(page, host, 'DevMenu');
     assert.deepEqual(pj.slice(0, OWN[t].length + (t === 'sim' ? 0 : 1)), [...(t === 'sim' ? [] : ['I/O Pin Planning']), ...OWN[t]], `${t}: the project's own`);
     assert.ok(pj.includes('Check Design'), `${t}: the project's`);
-    assert.deepEqual(await tagsOf(page, host), t === 'emu' ? [[dev, ['I/O Pins']]] : [], t);
+    assert.deepEqual(await tagsOf(page, host), t === 'emu' ? [[tdev, ['I/O Pins']]] : [], t);
   }
   // Emulate's [I/O Pins]: I/O Pin Planning, opened in Emulate; the top's process kept beside it
   await go(page, 'emu');

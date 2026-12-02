@@ -566,11 +566,13 @@ export async function projectProperties() {
     appLog(`Preferred Language: ${languageName(lang.value)}${n ? ` (${n} drawing(s) now in it, their HDL made again in it)` : ''}.`, 'info');
   }
   // (its bench's board the new one's, #6838: core/project-bench.js benchForTarget, as the MCP's set_design_properties)
+  const written = [];
   if ((pj.board !== oldBoard || `${pj.device.part}-${pj.device.package}` !== oldDev) && filesState.fileTree.includes('bench/bench.circ.json')) {
     const b = (await import('/core/project-bench.js')).benchForTarget(await api.readFile(pj.name, 'bench/bench.circ.json'), pj);
-    if (b) { await api.writeFile(pj.name, 'bench/bench.circ.json', b.text); appLog(b.line.replace(/^WARNING: /, ''), /^WARNING: /.test(b.line) ? 'warn' : 'info'); }
+    if (b) { await api.writeFile(pj.name, 'bench/bench.circ.json', b.text); written.push('bench/bench.circ.json'); appLog(b.line.replace(/^WARNING: /, ''), /^WARNING: /.test(b.line) ? 'warn' : 'info'); }
   }
-  await app.reloadProject();
+  // (the bench open: opened again from its file, its new board or chip shown, #6896)
+  await app.reopenFiles(written, () => app.reloadProject());
   appLog(`Device set to ${deviceLabel(pj.device)}${pj.board ? ` (board ${pj.board})` : ''}.`, 'info');
   if (noFlowWarning(pj.device)) appLog(noFlowWarning(pj.device), 'warn');
   const changed = pj.board !== oldBoard || `${pj.device.part}-${pj.device.package}` !== oldDev;

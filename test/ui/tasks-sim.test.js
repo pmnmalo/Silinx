@@ -196,7 +196,7 @@ uiTest('#1343 Tasks ▸ Simulate: a test bench\'s HDL from the Simulation tree o
   await choose(page, 'task-bench', 'tb_top');
   await simShown(page, 'tb_top', 'Behavioral');
   await page.showSide();
-  await page.click('.doc:not([hidden]) .isim-tree > li > .row .badge', { text: 'VHDL-93' });
+  await page.click('.doc:not([hidden]) .isim-tree > li > .row .badge', { text: 'VHDL-2008' });
   await page.waitFor(() => window.Silinx.active?.id === 'file:sim/tb_top.vhd' && window.Silinx.active.editor, [], { what: 'the test bench\'s HDL' });
   const g = () => page.eval(() => {
     const r = (e) => e && e.getClientRects().length ? e.getBoundingClientRect() : null;
@@ -334,13 +334,13 @@ uiTest('#1316 #1332 #1365 Tasks ▸ Simulate: the Simulation tree\'s test bench 
   const rows = () => page.eval(() => [...document.querySelectorAll('.doc:not([hidden]) .isim-tree .row')].filter((r) => r.querySelector('.lbl') && r.getClientRects().length)
     .map((r) => [r.querySelector('.lbl').textContent, ...[...r.querySelectorAll('.badge')].map((b) => `${b.textContent}${b.classList.contains('base') ? '*' : ''}`)].join(' ')));
   const r = await rows();
-  for (const want of ['tb_top Waveform* VHDL-93*', 'uut', 'u_speed', 'u_pre']) assert.ok(r.includes(want), `${want}: ${r.join(' | ')}`);
+  for (const want of ['tb_top Waveform* VHDL-2008*', 'uut', 'u_speed', 'u_pre']) assert.ok(r.includes(want), `${want}: ${r.join(' | ')}`);
   assert.ok(!r.some((x) => /ASM/.test(x)), r.join(' | '));
   // tb_top's [VHDL]: its file opened here, the task still Simulation, the document Simulation's
   const sim = await page.eval(() => window.Silinx.active.id);
   const badgeOf = (name, text) => page.eval((n, t) => { const row = [...document.querySelectorAll('.doc:not([hidden]) .isim-tree .row')].find((x) => x.querySelector('.lbl')?.textContent === n);
     const b = [...row.querySelectorAll('.badge')].find((x) => x.textContent === t); b.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, button: 0 })); }, name, text);
-  await badgeOf('tb_top', 'VHDL-93');
+  await badgeOf('tb_top', 'VHDL-2008');
   await page.waitFor(() => window.Silinx.active?.id === 'file:sim/tb_top.vhd', [], { what: 'the test bench\'s file open' });
   assert.deepEqual(await page.eval(() => [document.querySelector('#task-switch .task-btn[aria-current="true"]')?.dataset.task, window.Silinx.active.el.dataset.task, window.Silinx.active.task]), ['sim', 'sim', 'sim']);
   // [Waveform] (the simulation in front again, an instance selected): the test bench selected, the waveform in front
@@ -454,7 +454,7 @@ uiTest('#1385 #5939 Tasks ▸ Simulate: the Simulation hierarchy\'s right-click 
   // menus' first), the bench's menu, the empty space's
   await page.waitFor(() => document.querySelector('#task-sim-panel .task-sim-bench .row')?.getClientRects().length > 0, [], { what: 'the panel' });
   assert.deepEqual(await bars('#task-sim-panel'), []);
-  for (const r of ['TasksSimCmds', 'xc3s250e-4-cp132']) assert.deepEqual((await rowItems(page, '#task-sim-panel', r)).slice(0, 2), ['New Test Bench…', 'Import Test Bench…'], r);
+  for (const r of ['TasksSimCmds', 'Digilent Basys2 (xc3s250e-4-cp132)']) assert.deepEqual((await rowItems(page, '#task-sim-panel', r)).slice(0, 2), ['New Test Bench…', 'Import Test Bench…'], r);
   await page.rightClick('#task-sim-panel .task-sim-bench .row');
   assert.deepEqual((await appMenu()).map((x) => x.replace(' (off)', '')), BENCH);
   assert.equal(await page.eval(() => Math.round(document.querySelector('body > .menu-popup .mi').getBoundingClientRect().height)), 30);
@@ -558,7 +558,7 @@ uiTest('#1396 Tasks ▸ Simulate: the simulations closed, a test bench\'s HDL st
   await page.click('#task-sim-panel .task-sim-bench .row');
   await page.waitFor(() => window.Silinx.active?.id === 'isim:tb_top' && !window.Silinx.active.view.state.running, [], { what: 'SSim', timeout: 60000 });
   await page.showSide();
-  await page.click('.doc:not([hidden]) .isim-tree > li > .row .badge', { text: 'VHDL-93' });
+  await page.click('.doc:not([hidden]) .isim-tree > li > .row .badge', { text: 'VHDL-2008' });
   await page.waitFor(() => window.Silinx.active?.id === 'file:sim/tb_top.vhd', [], { what: 'its HDL' });
   await page.eval(() => window.SilinxApp.closeDoc(window.SilinxApp.S.docs.find((d) => d.id === 'isim:tb_top')));
   await page.waitFor(() => !window.SilinxApp.S.docs.some((d) => /^isim:/.test(d.id)) && window.Silinx.active?.id === 'file:sim/tb_top.vhd', [], { what: 'the simulation closed' });

@@ -12,16 +12,23 @@ import { icon } from './icons.js';
 import { designState } from './state-design.js';
 import { instanceOrder } from '../../core/hier-order.js';   // (relative: tasks.js loads in Node too, #4843)
 import { isDesignOnly } from '../../core/project-kind.js';
+import { BOARDS } from '../../core/boards.js';
 
 /** A device as the Design pane names it: xc3s250e-4-cp132. */
 const deviceName = d => `${d.part}${d.speed}-${d.package}`;
+// a project's device row's name, as the Design pane's: its evaluation board's then its device's when it has one
+// (Digilent Basys2 (xc3s250e-4-cp132)), else its device's (#6895)
+const boardOrDevice = (pj) => {
+  const board = pj.board && BOARDS.find(b => b.id === pj.board)?.name;
+  return board ? `${board} (${deviceName(pj.device)})` : deviceName(pj.device);
+};
 const row = (id, label, ico, children) => ({ id, label, ico, children, raw: true });
 
 /** The project's row, its device's under it (a Circuit project's Design, as the Design pane's, #6537), `rows` under that;
  *  `task` keeps each task's rows folded apart (their ids). */
 export function hierarchyDefs(pj, rows, task) {
   const under = isDesignOnly(pj) ? [row(`${task}-device`, 'Design', 'chip', rows)]
-    : !pj.device?.part ? rows : [row(`${task}-device`, deviceName(pj.device), 'chip', rows)];
+    : !pj.device?.part ? rows : [row(`${task}-device`, boardOrDevice(pj), 'chip', rows)];
   return [row(`${task}-project`, pj.name, 'project', under)];
 }
 /** The top module `top`'s row (no source's badge), its processes `procs` under it. */
