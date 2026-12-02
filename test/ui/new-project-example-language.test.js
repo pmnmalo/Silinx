@@ -1,6 +1,6 @@
 // UI (#6270): New Project from an example takes the example's Preferred Language: Start from clock (Verilog) shows Verilog
 // in the page's Preferred Language, the summary says it, and the project made is Verilog (before #6270: the field's
-// VHDL-93 written over the example's); blinky's VHDL-93 as before; the language changed after choosing the example, the
+// VHDL-93 written over the example's); blinky's VHDL-2008, the example's (#6841); the language changed after choosing the example, the
 // user's. The MCP's new_project_from_example keeps it too (test/mcp-settings.test.js #6147). Both interfaces, no warning.
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
@@ -37,17 +37,18 @@ async function fromExample(page, example, name) {
   } };
 }
 
-uiTest('#6270 regression: New Project from the clock example is Verilog, the page and the summary saying so; blinky VHDL-93; a language chosen after it the user\'s', E, async (page) => {
+uiTest('#6270 regression: New Project from the clock example is Verilog, the page and the summary saying so; blinky VHDL-2008; a language chosen after it the user\'s', E, async (page) => {
   const clock = await fromExample(page, 'clock-fpga', 'ClockLang');
   await page.waitFor(() => [...document.querySelectorAll('.dlg-overlay .form-grid > label')].find(x => x.textContent === 'Preferred Language:').nextElementSibling.value === 'verilog', [], { what: 'Verilog shown, the example\'s' });
   const c = await clock.finish();
   assert.match(c.summary, /Preferred Language: Verilog$/);
   assert.equal(c.pj.preferredLanguage, 'verilog');
   const blinky = await fromExample(page, 'blinky-fpga', 'BlinkyLang');
-  assert.equal(await blinky.lang(), 'vhdl-93');
+  await page.waitFor(() => [...document.querySelectorAll('.dlg-overlay .form-grid > label')].find(x => x.textContent === 'Preferred Language:').nextElementSibling.value === 'vhdl-2008', [], { what: 'VHDL-2008 shown, the example\'s' });
+  assert.equal(await blinky.lang(), 'vhdl-2008');
   const b = await blinky.finish();
-  assert.match(b.summary, /Preferred Language: VHDL-93$/);
-  assert.notEqual(b.pj.preferredLanguage, 'verilog');
+  assert.match(b.summary, /Preferred Language: VHDL-2008$/);
+  assert.deepEqual([b.pj.preferredLanguage === 'verilog', b.pj.vhdlStandard], [false, '2008']);
   // (pong, Verilog, then VHDL-2008 chosen: the user's)
   const pong = await fromExample(page, 'pong-fpga', 'PongLang');
   await page.waitFor(() => [...document.querySelectorAll('.dlg-overlay .form-grid > label')].find(x => x.textContent === 'Preferred Language:').nextElementSibling.value === 'verilog', [], { what: 'Verilog shown' });
