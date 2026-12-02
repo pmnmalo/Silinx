@@ -6,6 +6,7 @@ import { artyZ7Layout } from './emulator-arty-z7.js';
 import { atlysLayout } from './emulator-atlys.js';
 import { basys2Layout } from './emulator-basys2.js';
 import { basys3Layout } from './emulator-basys3.js';
+import { booleanLayout } from './emulator-boolean.js';
 import { cmodA7Layout } from './emulator-cmod-a7.js';
 import { cmodS6Layout } from './emulator-cmod-s6.js';
 import { edgeSpartan6Layout } from './emulator-edge-spartan6.js';
@@ -33,6 +34,7 @@ import { stepMxo2Layout } from './emulator-step-mxo2.js';
 import { tangnano9kLayout } from './emulator-tangnano9k.js';
 import { ulx3sLayout } from './emulator-ulx3s.js';
 import { upduinoLayout } from './emulator-upduino.js';
+import { urbanaLayout } from './emulator-urbana.js';
 import { zyboZ7Layout } from './emulator-zybo-z7.js';
 
 export const BOARD_LAYOUTS = { basys2: basys2Layout, nexys2: nexys2Layout, 's3e-starter': s3eLayout, nexys3: nexys3Layout, atlys: atlysLayout, icebreaker: icebreakerLayout,
@@ -46,4 +48,5 @@ export const BOARD_LAYOUTS = { basys2: basys2Layout, nexys2: nexys2Layout, 's3e-
   'arty-s7': artyS7Layout, 'edge-spartan6': edgeSpartan6Layout,
   'de10-lite': de10LiteLayout, 'de0-cv': de0CvLayout, 'de0-nano': de0NanoLayout,
   'de1-soc': de1SocLayout, 'de10-nano': de10NanoLayout, 'de2-115': de2115Layout,
-  'arty-a7': artyA7Layout, orangecrab: orangecrabLayout, 'orangecrab-vga': orangecrabLayout };
+  'arty-a7': artyA7Layout, orangecrab: orangecrabLayout, 'orangecrab-vga': orangecrabLayout,
+  boolean: booleanLayout, urbana: urbanaLayout };

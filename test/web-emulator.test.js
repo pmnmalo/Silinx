@@ -71,7 +71,9 @@ async function placesUsed(fn, board) {
   const use = (name, idx = 0) => used.set(name, Math.max(used.get(name) ?? -1, idx));
   for (const q of (await import(pathToFileURL(path.join(JS, file)).href))[places](board)) {
     // (a widget of a resource of its own: a button's or a switch's res, an LED's part, the Starter Kit's BTN_NORTH, #6611)
-    if (q.kind === 'digit' && q.part) use(q.part, 6);   // (a digit of a hexN resource, #6762)
+    const d1 = q.kind === 'digit' && /^an_d1_(\d)$/.exec(q.part ?? '');   // (a digit of a second display, an_d1's, #6643)
+    if (d1) { use('an_d1', +d1[1]); use('seg_d1', 6); }
+    else if (q.kind === 'digit' && q.part) use(q.part, 6);   // (a digit of a hexN resource, #6762)
     else if (q.kind === 'digit') { use('an', q.k); use('seg', 6); } else if (['sw', 'btn'].includes(q.kind)) use(q.res ?? q.kind, q.k);
     // (an LED of a resource of its own by its part's name, its index stripped: the OrangeCrab's rgb_n0..rgb_n2, #6639)
     else if (q.kind === 'led') { const own = [q.part, q.part?.replace(/\d+$/, '')].find((n) => board.resources.some((r) => r.name === n)); use(own ?? 'led', q.k); }

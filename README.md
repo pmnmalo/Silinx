@@ -56,7 +56,7 @@ to a microprocessor.</td>
 The Silinx toolchain builds for the **Basys2**, **Nexys2**, **Nexys3**, **Atlys**, **iCEBreaker**, **ULX3S**, **STEP-MXO2**,
 **MachXO3LF Starter Kit**, **Tang Nano 9K** and **GateMate evaluation** boards (and the 7-series' Basys 3, Nexys A7, Arty A7, Zybo Z7 and Arty Z7, an experimental family: the Zynq
 boards' programmable logic) with nothing else installed; Xilinx ISE 14.7 and AMD Vivado, which you install yourself, add the other
-boards (Vivado: the Arty S7 too). Terasic's Intel
+boards (Vivado: the Arty S7 and RealDigital's Boolean Board and Urbana too). Terasic's Intel
 boards (DE10-Lite, DE0-CV, DE1-SoC, DE10-Nano, DE0-Nano, DE2-115) are there too, each an experimental family: their pins and constraints (QSF),
 built by Intel Quartus Prime Lite, which you install yourself (the Cyclone V's DE0-CV, DE1-SoC and DE10-Nano by the Silinx toolchain too,
 through nextpnr-mistral), and programmed with openFPGALoader. A project is a **Circuit** (no board at all) or a **Board** (one FPGA board): [Project modes](docs/user/en/modes.md). [Boards and toolchains](docs/user/en/boards.md)

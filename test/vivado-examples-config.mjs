@@ -32,12 +32,17 @@ const warnings = {
 // (#3895) the Arty S7's 12 MHz clock: vga's pixel every clock (DIV 1), its pace counter unused; the Zybo Z7's 125 MHz: none
 // (blinky's debounce counters of 22 bits since #3922, of 2 counting ticks since #4377)
 const removed = (reg, file, line) => `WARNING: [Synth 8-6014] Unused sequential element ${reg}_reg was removed. [/work/src/src/${file}:${line}]`;
+const realdigital = { ...warnings, 'stopwatch-fpga': [removed('x2', 'to_decimal.vhd', 48), removed('x3', 'to_decimal.vhd', 49)],
+  'lock-fpga': [constant('top', 'led[3]', 0)] };
 export const VIVADO_WARNINGS = {
   basys3: warnings, 'nexys-a7': warnings,
   'arty-s7': { ...warnings, 'vga-fpga': [removed('pace', 'vga_sync.vhd', 50)] },
   'zybo-z7': warnings,
   // (#4682: the Arty Z7's 125 MHz and XC7Z020 as the Zybo Z7's: the same; not yet run on a Vivado)
   'arty-z7': warnings,
+  // (#6643: the Boolean's and the Urbana's, run on Vivado: stopwatch's equal value registers x2 and x3 merged into x1, lock's
+  // led[3] its constant '0')
+  boolean: realdigital, urbana: realdigital,
 };
 // the design rule check's findings on each example: none, but stopwatch's DSP48 multipliers (its division by constants)
 // not pipelined, Vivado's performance advice: [rule, severity, description, checks]
@@ -49,6 +54,8 @@ const ZPS7 = ['ZPS7-1', 'Warning', 'PS7 block required', 1];
 export const vivadoDrc = (board, name) => {
   const own = VIVADO_DRC[name] || [];
   if (board === 'arty-s7') return own.filter(r => r[0] !== 'DPOP-2');
+  // (#6643) on RealDigital's boards Vivado merges stopwatch's x2 and x3 into x1: its multipliers draw no advice
+  if (board === 'boolean' || board === 'urbana') return own.filter(r => !/^DP/.test(r[0]));
   if (board === 'zybo-z7' || board === 'arty-z7') return [...own, ZPS7];
   return own;
 };

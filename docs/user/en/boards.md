@@ -22,7 +22,7 @@ browser, with nothing installed.
 | Gowin | Tang Nano 9K | the Silinx toolchain |
 | GateMate | Cologne Chip GateMate FPGA Evaluation Board (not programmed from Silinx) | the Silinx toolchain |
 | 7-series (an experimental family) | Basys 3, Nexys A7, Arty A7-35 / 100, Cmod A7-35T / 15T (Artix-7; the Cmod A7, a 48-pin DIP module, sits on a circuit's breadboard; its -15T AMD Vivado's alone); Zybo Z7-20 / 10, Arty Z7-20 / 10 (Zynq-7000: their programmable logic; their Cortex-A9's bare-metal C program compiled, loaded over JTAG and simulated, see [Systems](systems.md)) | the Silinx toolchain, or AMD Vivado |
-| 7-series | Arty S7 (Spartan-7) | AMD Vivado |
+| 7-series | Arty S7; RealDigital Boolean Board, Urbana (Spartan-7: their two 4-digit displays, 16 LEDs and switches, 4 buttons and 2 RGB LEDs) | AMD Vivado |
 | MAX 10, Cyclone IV E, Cyclone V (each an experimental family) | Terasic DE10-Lite; DE0-Nano, DE2-115; DE0-CV, DE1-SoC, DE10-Nano | Intel Quartus Prime Lite, which you install yourself (the local server), or, on the Cyclone V's DE0-CV, DE1-SoC and DE10-Nano, the Silinx toolchain (nextpnr-mistral, [the toolchains](toolchains.md)); programmed with openFPGALoader through the on-board USB-Blaster |
 | every family ISE 14.7 implements | the other Digilent, Xilinx and Numato boards, or a device alone | Xilinx ISE |
 

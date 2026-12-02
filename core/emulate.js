@@ -24,7 +24,8 @@ export function portBits(port) {
   return out;
 }
 
-const KIND = { led: 'led', sw: 'sw', btn: 'btn', seg: 'seg', dp: 'dp', an: 'an', rot_center: 'btn', rot_a: 'rot', rot_b: 'rot' };
+// (seg_d1, dp_d1, an_d1: a second multiplexed display of its own segments, the Boolean's and the Urbana's DISP2, #6643)
+const KIND = { led: 'led', sw: 'sw', btn: 'btn', seg: 'seg', dp: 'dp', an: 'an', seg_d1: 'seg', dp_d1: 'dp', an_d1: 'an', rot_center: 'btn', rot_a: 'rot', rot_b: 'rot' };
 function kindOf(res) {
   if (res.group === 'Clock') return 'clk';
   if (/^btn_/.test(res.name)) return 'btn';       // e.g. btn_north on the Spartan-3E Starter Kit
@@ -169,19 +170,22 @@ export function boardOutputs(wiring, t0, t1, prev = null) {
 }
 
 const onLevel = (b) => (b.res.extra?.activeLow ? 0 : 1);
-// the output bits of the board's LEDs and display: { leds: [b], segs, dps, ans, hexes } (by resource index; an LED by its
-// number among the board's LEDs, ledNumbers; hexes[n][j]: HEXn's segment j, a..g, then its decimal point, #6762)
+// the output bits of the board's LEDs and display: { leds: [b], segs, dps, ans, ofAn, hexes } (by resource index; an LED by its
+// number among the board's LEDs, ledNumbers; hexes[n][j]: HEXn's segment j, a..g, then its decimal point, #6762); segs[d]
+// and dps[d] a display's, d 1 a second display's (seg_d1, dp_d1), its digits from its an_d1's extra.digit0 on, ofAn[k] the
+// display of digit k (#6643)
+const displayOf = (b) => (/_d1$/.test(b.res.name) ? 1 : 0);
 function displayBits(wiring) {
-  const leds = [], segs = [], dps = [], ans = [], hexes = [];
+  const leds = [], segs = [[], []], dps = [[], []], ans = [], ofAn = [], hexes = [];
   for (const b of wiring.bits) {
     if (b.dir !== 'out' && b.dir !== 'inout') continue;
     if (b.kind === 'led') leds[b.led ?? b.idx] = b;
-    else if (b.kind === 'seg') segs[b.idx] = b;
-    else if (b.kind === 'dp') dps[b.idx] = b;
-    else if (b.kind === 'an') ans[b.idx] = b;
+    else if (b.kind === 'seg') segs[displayOf(b)][b.idx] = b;
+    else if (b.kind === 'dp') dps[displayOf(b)][b.idx] = b;
+    else if (b.kind === 'an') { const k = b.idx + (displayOf(b) ? b.res.extra?.digit0 ?? 0 : 0); ans[k] = b; ofAn[k] = displayOf(b); }
     else if (b.kind === 'hex') (hexes[+b.res.name.slice(3)] ??= [])[b.idx] = b;
   }
-  return { leds, segs, dps, ans, hexes };
+  return { leds, segs, dps, ans, ofAn, hexes };
 }
 
 // boardOutputs from the times measure gives: level(b, v), the time bit b is at v in the window; both(a, va, b, vb)
@@ -189,7 +193,7 @@ function outputsOf(wiring, t0, t1, prev, measure) {
   const span = Math.max(1, t1 - t0);
   const on = onLevel;
   const leds = [], digits = [], lit = [];
-  const { leds: ledBits, segs: segBits, dps: dpBits, ans: anBits, hexes } = displayBits(wiring);
+  const { leds: ledBits, segs, dps, ans: anBits, ofAn, hexes } = displayBits(wiring);
   ledBits.forEach((b, k) => { if (b) leds[k] = measure.level(b, on(b)) / span; });
   // (a digit of its own, HEXn, #6762: always on, each segment lit the time its bit is at its level)
   hexes.forEach((bits, k) => {
@@ -213,6 +217,7 @@ function outputsOf(wiring, t0, t1, prev, measure) {
       return;
     }
     const frac = (b) => (b ? measure.both(an, on(an), b, on(b)) / time : 0);
+    const segBits = segs[ofAn[k]], dpBits = dps[ofAn[k]];
     digits[k] = { seg: Array.from({ length: 7 }, (_, j) => frac(segBits[j])), dp: frac(dpBits[0]) };
     // dark time in this window (the anode is multiplexed within it) or since the last window
     const gap = Math.max(span - time, p && prev?.digits?.[k] ? t0 - p.last : 0);   // a faded spell is not a refresh gap
@@ -231,15 +236,15 @@ function outputsOf(wiring, t0, t1, prev, measure) {
  * counts back, index(b, v) / pairIndex(a, va, b, vb).
  */
 export function outputWatch(wiring) {
-  const { leds, segs, dps, ans, hexes } = displayBits(wiring);
+  const { leds, segs, dps, ans, ofAn, hexes } = displayBits(wiring);
   const levels = [], pairs = [], li = new Map(), pi = new Map();
   const level = (b) => { if (b && !li.has(b)) { li.set(b, levels.length); levels.push({ b, on: onLevel(b) }); } };
   leds.forEach(level);
   ans.forEach(level);
   hexes.forEach((bits) => bits?.forEach(level));
-  for (const an of ans) {
+  for (const [k, an] of ans.entries()) {
     if (!an) continue;
-    for (const b of [...segs.slice(0, 7), dps[0]]) {
+    for (const b of [...segs[ofAn[k]].slice(0, 7), dps[ofAn[k]][0]]) {
       if (!b) continue;
       pi.set(`${wiring.bits.indexOf(an)},${wiring.bits.indexOf(b)}`, pairs.length);
       pairs.push([{ b: an, on: onLevel(an) }, { b, on: onLevel(b) }]);
