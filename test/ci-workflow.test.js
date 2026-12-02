@@ -231,3 +231,8 @@ test('contributors from outside (#1872): the maintainer owns every file, merges 
   for (const s of ['regression test', 'every interface', 'warnings', 'changes/<issue>-<slug>.md', 'node scripts/related-tests.mjs origin/main HEAD'])
     assert.ok(t.includes(s), s);
 });
+
+test('the merging rule: a pull request that changes the workflows or the scripts that choose its tests, their diff read first (#6919)', () => {
+  // (its own copy runs its check: related-tests, planned by the pull request's scripts, proves nothing of them)
+  assert.match(read('CLAUDE.md'), /A pull request's own copy of the workflows and of\s+the scripts that choose its tests runs its check \(`\.github\/\*\*`, `scripts\/related-tests\.mjs`, `scripts\/test-shard\.mjs`\):\s+one that changes them is merged only after their diff is read, the check green or not \(#6919\)/);
+});
