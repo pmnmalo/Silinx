@@ -40,8 +40,8 @@ const NUMERIC_ATTRS = new Set(['x', 'y', 'x1', 'y1', 'x2', 'y2', 'cx', 'cy', 'r'
   'viewBox', 'transform', 'font-size', 'stroke-width', 'stroke-dasharray', 'opacity', 'fill-opacity', 'textLength', 'colspan', 'rowspan']);
 // functions that return a number (or a CSS length, mm) from numbers; DIG_X: a digit's place on a board's drawing (emulator-*.js),
 // PIN_X: a pin's of the Cmod S6's DIP (#3745); PMOD_X, PMOD_Y: a Pmod pin's of the GateMate Evaluation Board (#6748); X, Y: a place of the UPduino v3's PCB in
-// millimetres in pixels (#6638)
-const NUMERIC_FNS = /^(?:Math\.\w+|Number|parseInt|parseFloat|mm|r1|snap|textW|DIG_X|PIN_X|PMOD_X|PMOD_Y|X|Y)$/;
+// millimetres in pixels (#6638); M, LED_X: the Colorlight i5's millimetres in pixels, its breadboard's LEDs' places (#6640)
+const NUMERIC_FNS = /^(?:Math\.\w+|Number|parseInt|parseFloat|mm|r1|snap|textW|DIG_X|PIN_X|PMOD_X|PMOD_Y|X|Y|M|LED_X)$/;
 
 // ---- the safe shapes of an expression, in any context
 // (and the boards drawn as the real ones, #3706 / #3745: pmodSide, unit, expTop, pins, header40, of numbers and a name
@@ -50,8 +50,9 @@ const NUMERIC_FNS = /^(?:Math\.\w+|Number|parseInt|parseFloat|mm|r1|snap|textW|D
 // on a board's Pmods, #5641; the STEP-MXO2's rows and the MachXO3LF Starter Kit's strips, #6184; the GateMate Evaluation Board's headers, jumpers,
 // silkscreen's boxes and lines, footprints and its drawing's parts, #6748; the Arty S7's and the EDGE Spartan 6's names, sockets, jumpers, LEDs, switches and buttons' bases, #6750; the Terasic boards' holes, silkscreen, headers, displays, connectors and keys; Terasic's DE1-SoC's, DE10-Nano's and DE2-115's names, GPIO headers, sockets, pads, switches' housings, buttons' bases and LEDs, #6755; the UPduino v3's chip
 // legs, of numbers, #6638; the OrangeCrab's chips by their centres in millimetres, of numbers, #6639; RealDigital's Boolean Board's and Urbana's board, connectors, pins, FPGA, displays, switches' housings, names on
-// white, Pmod+ headers, coils and QR code, of numbers and names put through text, #6643)
-const BOARD = 'rdBoard|rdUsb|rdTact|rdPins|rdFpga|rdTag|rdDisplaysArt|rdSwitchesArt|rdRgbArt|pmodPlus|coil|qr|chipAt|chipLegs|text|ic|microUsb|hdmiTop|audio|pmodTop|pmod12Top|dsub|dsubLeft|header6|header12|tact|modules|holes|wire|pmodSide|unit|expTop|pins|header40|header|pins2|headerRow|pinNames|holeRows|breadboard|topBreadboard|bottomBreadboard|wing|tag|pmodBottom|jack|rgbAt|pmodBlockArt|strip|row|dark|silk|smd|smdLed|sockets|jumper|jumper3|tactBase|slide|column|pins01|silkBox|usb|lines|sma|jc|leftArt|rightArt|mount|hdr|rings|face7|usbB|tsw|pads|box|diode|gpio|housing|pad';
+// white, Pmod+ headers, coils and QR code, of numbers and names put through text, #6643;
+// the Colorlight i5's headers, of numbers and their names put through text, #6640)
+const BOARD = 'headerArt|rdBoard|rdUsb|rdTact|rdPins|rdFpga|rdTag|rdDisplaysArt|rdSwitchesArt|rdRgbArt|pmodPlus|coil|qr|chipAt|chipLegs|text|ic|microUsb|hdmiTop|audio|pmodTop|pmod12Top|dsub|dsubLeft|header6|header12|tact|modules|holes|wire|pmodSide|unit|expTop|pins|header40|header|pins2|headerRow|pinNames|holeRows|breadboard|topBreadboard|bottomBreadboard|wing|tag|pmodBottom|jack|rgbAt|pmodBlockArt|strip|row|dark|silk|smd|smdLed|sockets|jumper|jumper3|tactBase|slide|column|pins01|silkBox|usb|lines|sma|jc|leftArt|rightArt|mount|hdr|rings|face7|usbB|tsw|pads|box|diode|gpio|housing|pad';
 const SAFE = [
   // escaped: esc(…) around the whole expression, or every item of a list escaped
   [/^esc\(.*\)$/s, 'esc'],
