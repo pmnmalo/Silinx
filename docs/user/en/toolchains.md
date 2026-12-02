@@ -192,7 +192,7 @@ in a mode of its own, `vivado` in `~/.silinx/config.json` (`PUT /api/toolchain`)
 - The board is programmed with openFPGALoader (`-b basys3`). Vivado runs on the local server only, not in the browser.
 
 The other 7-series families of Vivado ML Standard are Vivado's too (#3895): the **Spartan-7** (XC7S6 to XC7S100; the
-Digilent **Arty S7**-50 and -25), the **Zynq-7000** (XC7Z007S to XC7Z030; the Digilent **Zybo Z7**-20 / -10 and **Arty
+Digilent **Arty S7**-50 and -25, RealDigital's **Boolean Board** and **Urbana**: #6643), the **Zynq-7000** (XC7Z007S to XC7Z030; the Digilent **Zybo Z7**-20 / -10 and **Arty
 Z7**-20 / -10: their programmable logic only, the .bit over JTAG, no processing system set up; the XC7Z010 and XC7Z020
 the Silinx toolchain's too, above) and the **Kintex-7** (XC7K70T, XC7K160T; no board). The Spartan-7's, the Kintex-7's
 and the other Zynq-7000 parts' Synthesis Tool is Vivado alone. The examples' display, LEDs and switches these boards

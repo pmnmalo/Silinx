@@ -8,13 +8,34 @@
 // - the Digilent Arty Z7 (-20: XC7Z020, -10: XC7Z010; CLG400), a Zynq-7000, its programmable logic only (#4682): its 125 MHz
 //   clock (from the Ethernet PHY), 4 LEDs, 2 RGB LEDs, 2 switches, 4 buttons, the Pmods JA and JB and the shield header's
 //   IO0..IO13 (the Z7-20's other shield pins, on its bank 13, left out); its USB-UART the PS's (MIO).
-// No seven-segment display, VGA or 8 LEDs: the examples' ports with no pin on the board on its Pmods (group 'Headers', #3709: an
+// - RealDigital's Boolean Board (XC7S50-1, CSGA324; #6643), a Spartan-7, its pins from RealDigital's Boolean XDC: its 100 MHz
+//   oscillator, 16 LEDs, 16 switches, 4 buttons, 2 RGB LEDs, two 4-digit displays (DISP1: D0, DISP2: D1; common anode, all
+//   active low), the USB-UART; its Pmods JA..JD from its schematic (the XDC has none), each pair's P then N;
+// - RealDigital's Urbana (XC7S50-2, CSGA324; #6643), the same board's larger sibling (DDR3, USB host, SD): its XDC's pins,
+//   its switches, buttons and displays on bank 35 at 2.5 V (LVCMOS25); its Pmods JA, JB and JAB (the 6 between them; JB2 is
+//   K14 / J15, as its schematic has it, not the XDC's H13 / H14, JA2's).
+// Their HDMI (TMDS), audio, Bluetooth and servo headers are not resources here.
+// No seven-segment display, VGA or 8 LEDs on the Digilent ones: the examples' ports with no pin on the board on its Pmods (group 'Headers', #3709: an
 // input with a pull-down), as Vivado's write_bitstream refuses a port with no pin (UCIO-1). The Zybo Z7's Pmod JB is the
 // Z7-20's only: left out.
 
 const DIGILENT_XDC = 'https://github.com/Digilent/digilent-xdc/blob/c8644a9fe31cc803789643124545d56b3bef4600/';
 const io = (name, label, pins, dir, group, extra) => ({ name, label, pins, dir, iostandard: 'LVCMOS33', group, ...(extra ? { extra } : {}) });
 const pmod = (name, pins) => { const n = name.toUpperCase(); return io(name, `Pmod ${n} (${n}1-4, ${n}7-10)`, pins, 'inout', 'Headers'); };
+const v25 = (r) => ({ ...r, iostandard: 'LVCMOS25' });
+const REALDIGITAL = 'https://www.realdigital.org/downloads/';
+// a RealDigital board's two 4-digit displays (#6643): DISP1's (D0) the examples' seg / dp / an, DISP2's (D1) seg_d1 / dp_d1 /
+// an_d1, its digits the emulator's 4..7 (core/emulate.js); seg: CA..CG, then DP (the XDC's D0_SEG[7])
+const displays = (d0, d1, v = (r) => r) => [
+  v(io('seg', '7-segment DISP1 cathodes CA..CG (D0_SEG, active low)', d0.seg.slice(0, 7), 'out', '7-segment', { activeLow: true, order: 'seg[0]=CA ... seg[6]=CG' })),
+  v(io('dp', '7-segment DISP1 decimal point (D0_SEG[7], active low)', d0.seg.slice(7), 'out', '7-segment', { activeLow: true })),
+  v(io('an', '7-segment DISP1 anodes AN0..AN3 (D0_AN, active low)', d0.an, 'out', '7-segment', { activeLow: true })),
+  v(io('seg_d1', '7-segment DISP2 cathodes CA..CG (D1_SEG, active low)', d1.seg.slice(0, 7), 'out', '7-segment', { activeLow: true, order: 'seg_d1[0]=CA ... seg_d1[6]=CG' })),
+  v(io('dp_d1', '7-segment DISP2 decimal point (D1_SEG[7], active low)', d1.seg.slice(7), 'out', '7-segment', { activeLow: true })),
+  v(io('an_d1', '7-segment DISP2 anodes AN0..AN3 (D1_AN, active low)', d1.an, 'out', '7-segment', { activeLow: true, digit0: 4 })),
+];
+// the boards' FT2232HQ, its JTAG Digilent's (Vivado's hardware manager sees it)
+const RD_PROGRAMMER = { preferred: 'openFPGALoader', tools: { openFPGALoader: { cable: 'digilent', usb: 'FT2232H', webusb: 'digilent', onboard: true, verified: false, note: 'The on-board USB-JTAG (FTDI FT2232HQ), the PROG UART micro-USB.' } } };
 
 const ARTY_S7 = {
   id: 'arty-s7',
@@ -134,4 +155,64 @@ const ARTY_Z7 = {
   ],
 };
 
-export const VIVADO_BOARDS = [ARTY_S7, ZYBO_Z7, ARTY_Z7];
+const BOOLEAN = {
+  id: 'boolean',
+  name: 'RealDigital Boolean Board',
+  vendor: 'RealDigital',
+  device: { family: 'spartan7', part: 'xc7s50', package: 'csga324', speed: '-1' },
+  deviceNotes: 'The Boolean Board. Its HDMI output (TMDS), PWM audio, Bluetooth (BLE) module and servo headers are not resources here.',
+  jtagChain: [{ name: 'xc7s50', role: 'fpga' }],
+  flash: { type: 'spi', part: 'Quad-SPI flash S25FL128S, 128 Mbit', sizeMbit: 128, xcf: false, verified: false, note: 'The quad-SPI flash the FPGA loads at power-up (J13 on PROM); written by Vivado\'s hardware manager or openFPGALoader.' },
+  programmer: RD_PROGRAMMER,
+  source: 'RealDigital Boolean XDC (and its schematic: the Pmods)',
+  sourceUrl: `${REALDIGITAL}8d5c167add28c014173edcf51db78bb9.txt`,
+  xdc: { config: { CONFIG_VOLTAGE: '3.3', CFGBVS: 'VCCO' } },
+  resources: [
+    io('clk', '100 MHz oscillator (clk)', ['F14'], 'in', 'Clock', { period: '10 ns' }),
+    io('led', 'LEDs LD0..LD15', ['G1', 'G2', 'F1', 'F2', 'E1', 'E2', 'E3', 'E5', 'E6', 'C3', 'B2', 'A2', 'B3', 'A3', 'B4', 'A4'], 'out', 'LEDs', { activeHigh: true }),
+    io('sw', 'Slide switches SW0..SW15', ['V2', 'U2', 'U1', 'T2', 'T1', 'R2', 'R1', 'P2', 'P1', 'N2', 'N1', 'M2', 'M1', 'L1', 'K2', 'K1'], 'in', 'Switches'),
+    io('btn', 'Push buttons BTN0..BTN3', ['J2', 'J5', 'H2', 'J1'], 'in', 'Buttons', { activeHigh: true }),
+    io('rgb0', 'RGB LED RGB0 (red, green, blue)', ['V6', 'V4', 'U6'], 'out', 'LEDs', { activeHigh: true }),
+    io('rgb1', 'RGB LED RGB1 (red, green, blue)', ['U3', 'V3', 'V5'], 'out', 'LEDs', { activeHigh: true }),
+    ...displays({ seg: ['D7', 'C5', 'A5', 'B7', 'A7', 'D6', 'B5', 'A6'], an: ['D5', 'C4', 'C7', 'A8'] },
+      { seg: ['F4', 'J3', 'D2', 'C2', 'B1', 'H4', 'D1', 'C1'], an: ['H3', 'J4', 'F3', 'E4'] }),
+    io('uart_rx', 'USB-UART RXD (UART_rxd, UART_TXD_IN: into the FPGA)', ['V12'], 'in', 'USB-UART'),
+    io('uart_tx', 'USB-UART TXD (UART_txd, UART_RXD_OUT: from the FPGA)', ['U11'], 'out', 'USB-UART'),
+    pmod('ja', ['B13', 'A13', 'B14', 'A14', 'E12', 'D12', 'C13', 'C14']),
+    pmod('jb', ['B15', 'A15', 'B17', 'A17', 'B16', 'A16', 'C17', 'B18']),
+    pmod('jc', ['T6', 'T5', 'R5', 'T4', 'R7', 'R6', 'P6', 'P5']),
+    pmod('jd', ['R4', 'T3', 'N5', 'N4', 'L5', 'M4', 'K4', 'L4']),
+  ],
+};
+
+const URBANA = {
+  id: 'urbana',
+  name: 'RealDigital Urbana',
+  vendor: 'RealDigital',
+  device: { family: 'spartan7', part: 'xc7s50', package: 'csga324', speed: '-2' },
+  deviceNotes: 'The Urbana (V2). Its switches, buttons and displays are on bank 35, at 2.5 V (LVCMOS25). Its DDR3, HDMI output, USB host, SD card, audio, microphone, joystick, Bluetooth (BLE) module and servo headers are not resources here.',
+  jtagChain: [{ name: 'xc7s50', role: 'fpga' }],
+  flash: { type: 'spi', part: 'Quad-SPI flash, 128 Mbit', sizeMbit: 128, xcf: false, verified: false, note: 'The quad-SPI flash the FPGA loads at power-up (J14 on PROM); written by Vivado\'s hardware manager or openFPGALoader.' },
+  programmer: RD_PROGRAMMER,
+  source: 'RealDigital Urbana XDC (V2I1; JB2 from its schematic)',
+  sourceUrl: `${REALDIGITAL}1f07b1146ec59e165634a5b6c782a17d.txt`,
+  xdc: { config: { CONFIG_VOLTAGE: '3.3', CFGBVS: 'VCCO', 'BITSTREAM.CONFIG.SPI_BUSWIDTH': '4' } },
+  resources: [
+    io('clk', '100 MHz oscillator (CLK_100MHZ)', ['N15'], 'in', 'Clock', { period: '10 ns' }),
+    io('led', 'LEDs LD0..LD15', ['C13', 'C14', 'D14', 'D15', 'D16', 'F18', 'E17', 'D17', 'C17', 'B18', 'A17', 'B17', 'C18', 'D18', 'E18', 'G17'], 'out', 'LEDs', { activeHigh: true }),
+    v25(io('sw', 'Slide switches SW0..SW15', ['G1', 'F2', 'F1', 'E2', 'E1', 'D2', 'D1', 'C2', 'B2', 'A4', 'A5', 'A6', 'C7', 'A7', 'B7', 'A8'], 'in', 'Switches')),
+    v25(io('btn', 'Push buttons BTN0..BTN3', ['J2', 'J1', 'G2', 'H2'], 'in', 'Buttons', { activeHigh: true })),
+    io('rgb0', 'RGB LED RGB0 (red, green, blue)', ['C9', 'A9', 'A10'], 'out', 'LEDs', { activeHigh: true }),
+    io('rgb1', 'RGB LED RGB1 (red, green, blue)', ['A11', 'C10', 'B11'], 'out', 'LEDs', { activeHigh: true }),
+    ...displays({ seg: ['E6', 'B4', 'D5', 'C5', 'D7', 'D6', 'C4', 'B5'], an: ['G6', 'H6', 'C3', 'B3'] },
+      { seg: ['F3', 'G5', 'J3', 'H4', 'F4', 'H3', 'E5', 'J4'], an: ['E4', 'E3', 'F5', 'H5'] }, v25),
+    // (the XDC's and the schematic's UART_TXD and UART_RXD are the FTDI's: its TXD into the FPGA)
+    io('uart_rx', 'USB-UART RXD (UART_TXD, into the FPGA)', ['B16'], 'in', 'USB-UART'),
+    io('uart_tx', 'USB-UART TXD (UART_RXD, from the FPGA)', ['A16'], 'out', 'USB-UART'),
+    pmod('ja', ['F14', 'F15', 'H13', 'H14', 'J13', 'J14', 'E14', 'E15']),
+    pmod('jb', ['H18', 'G18', 'K14', 'J15', 'H16', 'H17', 'K16', 'J16']),
+    io('jab', 'Pmod+ JAB, the 6 pins between JA and JB (JAB_0..JAB_5)', ['D11', 'C12', 'E16', 'G16', 'C11', 'D10'], 'inout', 'Headers'),
+  ],
+};
+
+export const VIVADO_BOARDS = [ARTY_S7, ZYBO_Z7, ARTY_Z7, BOOLEAN, URBANA];

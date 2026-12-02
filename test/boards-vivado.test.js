@@ -22,7 +22,7 @@ const board = id => BOARDS.find(b => b.id === id);
 const pins = (b, name) => b.resources.find(r => r.name === name).pins;
 
 test('the Arty S7, the Zybo Z7 and the Arty Z7 (#4682): their variants\' devices in the database, AMD Vivado\'s (the Arty S7\'s alone; the Zynq boards\' PL the Silinx toolchain\'s too, #4680), Digilent\'s XDCs their source', () => {
-  assert.deepEqual(VIVADO_TARGETS, [{ board: 'arty-s7' }, { board: 'zybo-z7' }, { board: 'arty-z7' }]);
+  assert.deepEqual(VIVADO_TARGETS, [{ board: 'arty-s7' }, { board: 'zybo-z7' }, { board: 'arty-z7' }, { board: 'boolean' }, { board: 'urbana' }]);   // (RealDigital's: test/boards-realdigital.test.js, #6643)
   for (const [id, variants, xdcFile] of [['arty-s7', [['50', 'spartan7', 'xc7s50', 'csga324'], ['25', 'spartan7', 'xc7s25', 'csga324']], 'Arty-S7-50'],
     ['zybo-z7', [['20', 'zynq', 'xc7z020', 'clg400'], ['10', 'zynq', 'xc7z010', 'clg400']], 'Zybo-Z7'],
     ['arty-z7', [['20', 'zynq', 'xc7z020', 'clg400'], ['10', 'zynq', 'xc7z010', 'clg400']], 'Arty-Z7-20']]) {
@@ -85,7 +85,7 @@ test('the boards\' resources against the master XDCs: the clock, the LEDs, switc
 });
 
 test('every example on the boards: each port a pin (the ones the board lacks on its Pmods), the XDC Vivado reads back', () => {
-  for (const t of VIVADO_TARGETS) for (const name of EXAMPLES) {
+  for (const t of VIVADO_TARGETS.filter(x => board(x.board).vendor === 'Digilent')) for (const name of EXAMPLES) {
     const ex = example(name);
     const ports = elaborate(compile(ex.design), ex.project.top).top.ports;
     const bits = ports.reduce((n, p) => n + (p.sig.t.w || 1), 0);
