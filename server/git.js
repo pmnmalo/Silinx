@@ -64,15 +64,15 @@ function gitEnv() {
 
 const MAX_OUT = 16 << 20;
 
-/** Run git: { code, stdout, stderr }; ENOENT (no git) a GitError. */
-export async function git(args, { cwd, timeout = 60_000 } = {}) {
+/** Run git: { code, stdout, stderr }; ENOENT (no git) a GitError. config: more settings of this command's ('key=value'). */
+export async function git(args, { cwd, timeout = 60_000, config = [] } = {}) {
   const base = ['-c', `core.hooksPath=${await noHooksDir()}`, '-c', 'core.fsmonitor=false', '-c', 'core.symlinks=false',
     '-c', 'core.quotePath=false', '-c', 'color.ui=false', '-c', 'submodule.recurse=false', '-c', 'fetch.recurseSubmodules=false',
     // (a repository's .gitattributes names a filter; its command is git's configuration's, never the repository's: the
     // user's git-lfs, the one such filter commonly set, off, its pointer files kept)
     '-c', 'filter.lfs.smudge=', '-c', 'filter.lfs.clean=', '-c', 'filter.lfs.process=', '-c', 'filter.lfs.required=false',
     '-c', 'protocol.allow=never', '-c', 'protocol.https.allow=always', '-c', 'protocol.ssh.allow=always',
-    ...(GIT_TESTING.localRemotes ? ['-c', 'protocol.file.allow=always'] : [])];
+    ...(GIT_TESTING.localRemotes ? ['-c', 'protocol.file.allow=always'] : []), ...config.flatMap(c => ['-c', c])];
   return new Promise((resolve, reject) => {
     let child;
     try { child = spawn('git', [...base, ...args], { cwd, env: gitEnv(), stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true, shell: false }); } catch (e) { reject(e); return; }
@@ -161,6 +161,9 @@ async function checkRepoConfig(cwd) {
   const list = async scope => { const c = await git(['config', `--${scope}`, '--no-includes', '--list', '-z'], { cwd }); return c.code ? '' : c.stdout; };
   const setting = await repoConfigProblem(list);
   if (setting) throw new GitError(`the repository's own configuration sets '${setting}': Silinx runs no git command in it`, `A repository made or cloned by Silinx has no such setting: remove it if you trust it (git config --local --unset-all ${setting}), or open the repository again with Open from GitHub Repository….`, 409);
+  // (nor objects read from another repository's folder, #6923)
+  const alt = await git(['rev-parse', '--git-path', 'objects/info/alternates'], { cwd });
+  if (!alt.code && fs.existsSync(path.resolve(cwd, alt.stdout.trim()))) throw new GitError('the repository\'s objects/info/alternates reads objects from other folders: Silinx runs no git command in it', 'A repository made or cloned by Silinx reads its own objects only: open the repository again with Open from GitHub Repository….', 409);
 }
 
 /** The project's repository (git-branch.js's too), or a GitError: none. */
@@ -344,14 +347,17 @@ export async function gitPull(name, { resolve = null } = {}) {
   await origin(repo.dir);
   const branch = await branchOf(repo.dir);
   if (!branch) throw new GitError('the project is on no branch (a detached HEAD)', 'Check out a branch with git, then Pull.', 409);
-  const upstream = !(await git(['rev-parse', '--abbrev-ref', '--symbolic-full-name', '@{u}'], { cwd: repo.dir })).code;
+  // (the branch's upstream, if it has one: origin's branch that it pulls; its own name's when the upstream is not origin's)
+  const up = (await git(['for-each-ref', '--format=%(upstream:remotename)%00%(upstream:remoteref)', `refs/heads/${branch}`], { cwd: repo.dir })).stdout.trim().split('\0');
+  const upstream = up[0] ? { ref: up[0] === 'origin' && up[1] ? up[1] : branch } : null;
   const had = await keepTrust(name, repo);
   try { return await pull(name, repo, branch, upstream, resolve); }
   finally { await broughtUntrusted(repo, had); }
 }
 // (the pull itself, the trust kept around it)
 async function pull(name, repo, branch, upstream, resolve) {
-  const r = await mergeCommits(name, repo, { op: 'pull', args: ['pull', '--no-rebase', '--ff', '--no-edit', ...(upstream ? [] : ['origin', branch])], resolve,
+  // (origin and the branch always named, #6932: never another remote that the configuration names)
+  const r = await mergeCommits(name, repo, { op: 'pull', args: ['pull', '--no-rebase', '--ff', '--no-edit', 'origin', upstream ? upstream.ref : branch], resolve,
     onDone: () => (upstream ? null : git(['branch', `--set-upstream-to=origin/${branch}`], { cwd: repo.dir })) });
   return { project: name, branch, ...r };
 }
@@ -373,7 +379,10 @@ export async function mergeCommits(name, repo, { op, args, resolve = null, onDon
   const changed = await changedFiles(repo);
   const M = await import('./git-merge.js');
   await M.ensureDrawingAttributes((await ok('rev-parse', ['rev-parse', '--absolute-git-dir'], { cwd: repo.dir })).trim());
-  const r = await git(args, { cwd: repo.dir, timeout: 180_000 });
+  // (the branch's merge options are none, whatever a configuration says, #6932)
+  const branch = await branchOf(repo.dir);
+  const config = branch ? [`branch.${branch}.mergeOptions=`] : [];
+  const r = await git(args, { cwd: repo.dir, timeout: 180_000, config });
   let resolved = [], merged = [];
   if (r.code) {
     const u = await git(['diff', '--name-only', '--relative', '--diff-filter=U'], { cwd: repo.dir });
