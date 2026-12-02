@@ -62,7 +62,7 @@ uiTest('#4702 New Project ▸ System from uart-avr: its bench open, its Design r
   await page.menu('Project', 'Project Properties…');
   await page.waitDialog('Project Properties');
   assert.deepEqual(await page.eval(() => [[...document.querySelectorAll('.dlg-overlay .form-grid > label')].filter((l) => l.style.display !== 'none').map((l) => l.textContent),
-    [...document.querySelectorAll('.dlg-overlay .form-grid > .hint:not(.mode-about)')].map((d) => d.textContent).filter(Boolean)]), [['Name:', 'Project Mode:'], [NOTE]]);
+    [...document.querySelectorAll('.dlg-overlay .form-grid > .hint:not(.mode-about)')].map((d) => d.textContent).filter(Boolean)]), [['Name:'], [NOTE]]);
   await page.dialogButton('Cancel');
   await page.waitNoDialog();
   assert.deepEqual(page.console.filter((c) => c.type === 'warning' || c.type === 'warn' || c.type === 'error').map((c) => c.text), []);
