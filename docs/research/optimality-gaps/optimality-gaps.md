@@ -537,12 +537,37 @@ These deltas are not optimality gaps, since the originals are unoptimised. Recor
 
 Three findings follow. First, the mapping gap has not closed in twenty years: on LEKO today's best flow is still 2–3% above the optimum, and which flow is best depends on the circuit (SAT area recovery on the G5 family, XST on the G6 family), as in 2005. Second, the structural gap has narrowed for ABC's resynthesis scripts but not for plain mapping: on LEKU-CB Silinx's DEPTH_ABC2 script is 1.23× the bound against 2.7× in 2005, while XST barely changed (280 → 273). Third, on LEKU-CD' collapsing to BDDs, as Fišer and Schmidt proposed [@fiser2009leku], is 16 to 46 times better than every rewriting flow (4.6× the bound against 152–212×): local rewriting still does not rediscover a global structure.
 
+**Collapse or rewrite, chosen per cone (2026, this study, #6624).** Collapsing wins on LEKU-CD' and loses on LEKO, so the choice was tried per output cone (`scripts/collapse-cone.mjs`). Both flows end with ABC's `&dch -f; &if -a; &satlut; mfs2`: rewriting starts with `resyn2`-like steps, collapsing with `collapse`. Each cone is mapped alone by both flows and the cones are ranked by what collapsing saves them. Then the circuit is mapped as two groups (the first cones of the ranking collapsed together, the others rewritten together) for a quarter, half, three quarters and all of the cones that collapsing helps. Mapping a group together keeps the logic its cones share: choosing cone by cone and summing loses it (on EPFL's arbiter, 6096 4-LUTs against whole collapsing's 1879). The result is the best of the whole circuit's two flows and the cuts. A flow is stopped after 600 s (30 s per cone when the cones are mapped one by one) and counts as failed, as when the BDDs blow up. LEKO and LEKU in 4-LUTs; the EPFL combinational suite [@amaru2015epfl] (commit `82d8cc6`) in 6-LUTs, against the suite's best results for size:
+
+| Circuit | Reference | Rewrite | Collapse | Best cut | Best | Ratio |
+|---|---|---|---|---|---|---|
+| LEKO(G25) | 70 | 72 | 99 | 83 | 72 | 1.03 |
+| LEKO(G125) | 525 | 564 | failed | – | 564 | 1.07 |
+| LEKO(G625) | 3500 | 3858 | failed | – | 3858 | 1.10 |
+| LEKO(G36) | 120 | 125 | failed | – | 125 | 1.04 |
+| LEKO(G216) | 1080 | 1147 | failed | – | 1147 | 1.06 |
+| LEKO(G1296) | 8640 | 9283 | failed | – | 9283 | 1.07 |
+| LEKU-CB | 70 | 96 | 94 | 123 | 94 | 1.34 |
+| EPFL arbiter | 259 | 2599 | 1392 | 2511 | 1392 | 5.37 |
+| EPFL cavlc | 46 | 117 | 114 | **110** | 110 | 2.39 |
+| EPFL ctrl | 25 | 28 | 28 | – | 28 | 1.12 |
+| EPFL dec | 264 | 287 | 299 | – | 287 | 1.09 |
+| EPFL i2c | 173 | 278 | 283 | 289 | 278 | 1.61 |
+| EPFL int2float | 17 | 43 | 46 | **41** | 41 | 2.41 |
+| EPFL mem_ctrl | 1669 | 9764 | failed | **7863** | 7863 | 4.71 |
+| EPFL priority | 86 | 168 | 137 | **120** | 120 | 1.40 |
+| EPFL router | 18 | 41 | 33 | 33 | 33 | 1.83 |
+| EPFL adder | 129 | 200 | failed | – | 200 | 1.55 |
+| EPFL bar | 512 | 512 | 512 | – | 512 | 1.00 |
+
+The per-cone choice beats both whole flows on four of the eleven EPFL circuits: mem_ctrl by 19% (where whole collapsing fails), priority by 12%, cavlc and int2float by 4–5%. Elsewhere it changes nothing: on LEKO collapsing fails or loses on every cone, and on arbiter and i2c every cut loses the logic the groups share. It does not close the gap to the EPFL records (1.0–5.4×), which come from SAT-based exact resynthesis of subcircuits [@reichl2024eslim] rather than from a better choice of flow.
+
 **Recipe choice is a gap of its own.** Different recipes change QoR by double-digit percentages: 13% average for DRiLLS (p. 1) [@hosny2020drills] and ~30% area on some designs for FlowTune (p. 10) [@neto2023flowtune]. A fixed default script, such as the one an open flow runs, therefore sits at a design-dependent distance from the best reachable recipe. That distance is itself only bounded empirically.
 
 ### 3.5 Open problems
 
 1. **No lower bounds on realistic designs.** All proven bounds in the table are local: depth on a fixed structure, small windows, 4–5-input databases, or constructed suites. A scalable lower bound on LUT count (LP or SAT relaxations over choice networks) would turn "best known" into "gap ≤ x%".
-2. **LEKU's structural gap is still open.** The rerun above (2026) shows the 2007 gaps on current tools: 2–3% on LEKO at best, 1.2× on LEKU-CB, and 4.6× on LEKU-CD' only by collapsing, 150× or more by rewriting. No flow finds the bound, and no current tool picks between collapsing and rewriting by itself.
+2. **LEKU's structural gap is still open.** The rerun above (2026) shows the 2007 gaps on current tools: 2–3% on LEKO at best, 1.2× on LEKU-CB, and 4.6× on LEKU-CD' only by collapsing, 150× or more by rewriting. No flow finds the bound. Choosing collapsing or rewriting per group of cones (#6624) gains up to 19% on EPFL circuits where neither whole flow fits, but leaves the gap to exact resynthesis (1.0–5.4× on the EPFL suite) and LEKU-CB's (1.34×) open.
 3. **Exact synthesis is limited to small windows.** It is practical up to about 5–6 inputs and for 2-input gates [@haaswijk2020sat; @amaru2017enabling]. Native K-LUT and carry-chain exact encodings, and their use at scale, are only beginning (eSLIM's partitioning, p. 1) [@reichl2024eslim].
 4. **Delay and routing gaps are unmeasured.** Ling et al. excluded timing (p. 427) [@ling2005optimality]. The exact-delay result covers gate delay without interconnect [@amaru2017enabling]. WireMap shows that mapping choices change wirelength by 8.5% (p. 1) [@jang2009wiremap], but no study bounds the delay gap after place and route.
 5. **No common reference for recipe search.** Learned and bandit methods report against different baselines (`resyn2`, expert scripts, default flows) on different suites [@hosny2020drills; @grosnit2022boils; @neto2023flowtune]. There is no "optimal recipe" reference for any benchmark.

@@ -19,6 +19,9 @@ const REPO = 'minkovich/LEKO_LEKU';
 const COMMIT = '7a281b3f97735d50acf29eb5a660c730d9cd0de2';
 export const PINNED = [{ kind: 'commit', name: 'LEKO/LEKU benchmarks (the optimality study\'s rerun, #6566)', repo: REPO, commit: COMMIT }];
 
+/** The cache folder of the circuits. */
+export const LEKO_DIR = process.env.SILINX_LEKO_DIR || path.join(os.homedir(), '.cache', 'silinx', 'leko-leku', COMMIT.slice(0, 12));
+
 const CD_PARTS = Array.from({ length: 25 }, (_, i) => `leku/LEKU-CD'/25_${i + 1}.blif`);
 /** The circuits: their files, the optimum (LEKO) or the upper bound (LEKU) in 4-LUTs, the 2005 tools' LUTs. */
 export const CIRCUITS = [
@@ -70,7 +73,7 @@ export async function lutsOf(blif, cmd) {
 }
 
 /** A circuit's file, downloaded once into the cache folder. */
-async function fetchFile(dir, file) {
+export async function fetchFile(dir, file) {
   const local = path.join(dir, file);
   if (!fs.existsSync(local)) {
     const url = `https://raw.githubusercontent.com/${REPO}/${COMMIT}/${file.split('/').map(encodeURIComponent).join('/')}`;
@@ -112,7 +115,7 @@ async function main(argv) {
   for (const f of flows) if (!FLOWS[f]) throw new Error(`unknown flow ${f} (${Object.keys(FLOWS).join(', ')})`);
   const ids = opt('circuits')?.split(',');
   const circuits = CIRCUITS.filter(c => !ids || ids.includes(c.id));
-  const dir = process.env.SILINX_LEKO_DIR || path.join(os.homedir(), '.cache', 'silinx', 'leko-leku', COMMIT.slice(0, 12));
+  const dir = LEKO_DIR;
   const results = {};
   for (const c of circuits) {
     results[c.id] = {};
