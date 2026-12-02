@@ -14,6 +14,8 @@ export const EXCEPTIONS = {
   // (Pedro, 2026-11-20: machine configuration is the user's, as trusting a project is; read only through toolchain_info)
   toolchain: 'this computer\'s toolchain settings (ISE\'s mode and paths, an SSH host and user, the programmers\' paths) are the user\'s, set in the interface only, as trusting a project is (#2830): a client could otherwise point ISE at any program and run it; toolchain_info reads what they found, with no host, user or path',
   identity: 'who the user is (their name for the usage counts and the classroom) is said by the user only',
+  // (#6938: GitHub's pages, written and sent by the user with their own account; the addresses in core/feedback.js)
+  feedback: 'a bug report, a feature request, a question, feedback or a security report is written and sent by the user on GitHub, with their own account, in the page the interface opens (core/feedback.js)',
   updates: 'the check for a new release of Silinx is the interface\'s own (the MCP server runs the copy installed)',
   github: 'signing in to GitHub (its token, the user\'s credentials) is the user\'s, in the interface; the MCP server uses the account signed in',
   storage: 'where the browser edition keeps its projects (the browser\'s storage or a folder the user picks) is the user\'s choice; the MCP server\'s workspace is SILINX_WORKSPACE',
@@ -137,6 +139,11 @@ export const MENU_PARITY = {
   'Help > Check for Updates…': { exception: EXCEPTIONS.updates },
   'Help > Check for Updates at Start-up': { exception: EXCEPTIONS.updates },
   'Help > Tell Us Who You Are…': { exception: EXCEPTIONS.identity },
+  'Help > Report a Bug…': { exception: EXCEPTIONS.feedback },
+  'Help > Request a Feature…': { exception: EXCEPTIONS.feedback },
+  'Help > Ask a Question…': { exception: EXCEPTIONS.feedback },
+  'Help > Send Feedback…': { exception: EXCEPTIONS.feedback },
+  'Help > Report a Security Problem…': { exception: EXCEPTIONS.feedback },
   'Help > About Silinx': { view: VIEW },
 };
 

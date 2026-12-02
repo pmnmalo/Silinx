@@ -1,0 +1,25 @@
+name: Feature request
+description: An idea for Silinx, a new feature or a change.
+labels: [enhancement]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you for the idea. Issues are public: leave out personal data and code you may not share.
+  - type: textarea
+    id: need
+    attributes:
+      label: What you would like
+      description: What Silinx should do, and for whom (a student, a teacher, a course).
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: Why
+      description: What it would help with, and how you do it today.
+  - type: textarea
+    id: more
+    attributes:
+      label: Anything else
+      description: Another tool that does it, a board, a picture of the idea.

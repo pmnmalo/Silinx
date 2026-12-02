@@ -61,6 +61,10 @@ const themeMenu = () => ({ label: 'Theme', submenu: [
   { label: 'Dark', checked: getTheme() === 'dark', action: () => setTheme('dark') },
 ] });
 const updateAtStartItem = () => ({ label: 'Check for Updates at Start-up', checked: wiz.updateCheckEnabled(), action: () => { wiz.setUpdateCheckEnabled(!wiz.updateCheckEnabled()); toast(wiz.updateCheckEnabled() ? 'Check for updates at start-up on: the latest release is asked of GitHub when the app starts' : 'Check for updates at start-up off: Help > Check for Updates… checks by hand'); } });
+// Help & Feedback (#6938): where a bug, a feature, a question, feedback or a security problem goes (core/feedback.js's
+// channels, each its title and '…'), a dialog saying so before its GitHub page opens (loaded on first use, #5093)
+const FEEDBACK_MENU = [['bug', 'Report a Bug…'], ['feature', 'Request a Feature…'], ['question', 'Ask a Question…'], ['feedback', 'Send Feedback…'], '-', ['security', 'Report a Security Problem…']];
+const feedbackItems = () => FEEDBACK_MENU.map(e => (e === '-' ? e : { label: e[1], action: () => import('./feedback-dialog.js').then(m => m.feedbackDialog(e[0])) }));
 /** The header's Settings menu (the Silinx interface, #1314). */
 export const settingsItems = () => [
   { label: 'About Silinx', icon: icon('help'), action: () => wiz.aboutDialog() },
@@ -74,6 +78,7 @@ export const settingsItems = () => [
   '-',
   { label: 'Keyboard Shortcuts', action: () => wiz.shortcutsDialog() },
   { label: 'Tell Us Who You Are…', action: () => wiz.whoAreYou() },
+  { label: 'Help & Feedback', submenu: feedbackItems() },
   // a development build's Development menu (#707), the menu bar gone (#1321)
   ...((dev) => (dev ? ['-', { label: dev.label, submenu: dev.items() }] : []))(developmentMenu()),
 ].filter(Boolean);
@@ -212,6 +217,8 @@ export function setupMenus() {
       updateAtStartItem(),
       '-',
       { label: 'Tell Us Who You Are…', action: () => wiz.whoAreYou() },
+      '-',
+      ...feedbackItems(),
     ] },
     // a development build's changes since the last release (#707)
     developmentMenu(),

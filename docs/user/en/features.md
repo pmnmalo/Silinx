@@ -627,3 +627,12 @@ site's build (`scripts/site-analytics.mjs`, when the repository variable `GOATCO
 Using Silinx in a course, a school or on your own? Tell us on
 [GitHub Discussions](https://github.com/pmnmalo/Silinx/discussions/151) (Help ▸ Tell Us Who You Are…).
 
+## Help and feedback
+
+*Settings ▸ Help & Feedback* (and the Help entries of the command palette) say where to go and open it on GitHub in
+a new tab (#6938): *Report a Bug…* (the bug report form, with the Silinx version, the edition, the browser and the
+system filled in if you agree: the dialog shows them, and never sends a project, a file or your name), *Request a
+Feature…* (the feature request form), *Ask a Question…* (Discussions' Q&A), *Send Feedback…* (Discussions) and *Report
+a Security Problem…* (a private security advisory, as [SECURITY.md](../../../SECURITY.md) says). A GitHub account is
+needed.
+
