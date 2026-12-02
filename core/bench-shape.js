@@ -10,7 +10,8 @@ import { mcuBoard } from './system-doc.js';
 import { modeOf } from './project-mode.js';
 import { modeChange } from './mode-change.js';
 import { ownSources } from './project-kind.js';
-import { PARTS, familyOf } from './devices.js';
+import { PARTS, familyOf, resolveBoard } from './devices.js';
+import { constraintsExtOf } from '../packages/silinx-fpga/src/parts.js';
 
 /** The shapes, each with the mode whose plans make it (core/project-mode.js). */
 export const SHAPES = Object.freeze({ circuit: 'circuit', single: 'board', multi: 'system' });
@@ -73,9 +74,25 @@ export function benchChange(pj, before, after, ctx = {}) {
     const d = now[0];
     if (d.kind === 'mcu') return { from, to, added, removed, remove, plan: { error: `${partDef(d.type)?.title ?? d.type} is a processor board: a circuit's drawings go to an FPGA (a processor board's project: New Project ▸ Single device)` } };
     opts = { ...opts, board: d.kind === 'fpga' ? d.board : null, device: d.kind === 'chip' ? chipDevice(d.type) : null };
+    // (its constraints file's format the device's: a 7-series' XDC, an iCE40's PCF…)
+    const dev = opts.device ?? (opts.board ? resolveBoard(opts.board)?.device : null);
+    if (dev && !ctx.ext) opts.ext = constraintsExtOf(dev);
     if (d.kind === 'chip' && !opts.device) return { from, to, added, removed, remove, plan: { error: `${d.type}: no device of the database in that package` } };
   }
   // (a multi-device project down to one: the device left on the bench kept)
   if (from === 'multi' && to === 'single') opts = { ...opts, keep: now[0]?.label ?? now[0]?.id ?? null };
   return { from, to, added, removed, remove, plan: modeChange(pj, SHAPES[to], opts) };
+}
+
+const SHAPE_TEXT = { circuit: 'a circuit (no device on its bench)', single: 'a single device', multi: 'a multi-device project' };
+/** What a bench's change did, said (the console's and the MCP's lines): its first line, then what is done, then each thing
+ *  lost as a WARNING; the sources a device took with it deleted, not said to stay on the disk; its bench the project's
+ *  still (#6906). */
+export function benchChangeText(name, r) {
+  const gone = new Set(r.remove ?? []);
+  // (its bench its own still; the device's board, constraints and sources said as deleted, not lost)
+  const lost = (r.plan?.lost ?? []).filter((l) => !/^its bench \S+ \(it stays in the folder, out of the flow\)$/.test(l)
+    && !(gone.size && /^its (board|constraints file|HDL and C sources)\b/.test(l)));
+  const head = r.from === r.to ? null : `${name}: ${SHAPE_TEXT[r.to]} now${gone.size ? `, ${r.removed.map((d) => d.label ?? d.id).join(', ')} taken off its bench with ${gone.size > 1 ? 'its sources' : 'its source'}` : ''}.`;
+  return [head, ...(r.plan?.done ?? []).map((d) => `  ${d}`), ...lost.map((l) => `WARNING: lost: ${l}`)].filter(Boolean).join('\n');
 }

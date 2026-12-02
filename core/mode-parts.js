@@ -1,14 +1,13 @@
 // Silinx - Copyright 2026 Pedro Maló - AGPL-3.0-only
-// What a project's mode lets its circuits hold (#6590, the bench-only design's phase 3, step 2; Pedro: the modes are
-// mainly what the user is able to see and use): a Circuit project's circuits no board, no shield and no instrument (their
-// parts and wires alone); a Board project's one board (its shields and the parts around it), no instrument; a System
-// project's several boards, the instruments (a Terminal, an MQTT broker) and the cables between them. Going up is always
-// possible; going down is refused, and said, while the project holds what the lower mode hides (nothing is deleted).
-// The Circuit editor's Parts panel offers what its mode allows, the MCP's edit_circuit refuses the rest with the same
-// words, and Change Mode refuses going down (core/mode-change.js). In any mode, the boards, shields and instruments go on
-// the project's bench alone, never in a circuit inside a device (an FPGA design's module, #6809). Isomorphic module.
+// What a project's circuits may hold. Since #6906 (no project modes: a project is what its bench holds, core/bench-shape.js)
+// no mode refuses a part: a device placed on the bench makes the project a single device, a second one multi-device (in
+// the development build alone, #5202: a release refuses it). The boards, shields and instruments go on the project's bench
+// alone, never in a circuit inside a device (an FPGA design's module, #6809). (Before, #6590: a Circuit project's circuits
+// no board, a Board project's one board and no instrument.) Change Mode's going down is refused while the project holds
+// what the lower shape has not (downRefusal, core/mode-change.js). Isomorphic module.
 import { partDef } from './circuit-parts.js';
 import { INSTRUMENT_PARTS, BENCH_PATH } from './system-doc.js';
+import { systemsOn, SYSTEMS_OFF } from './build-channel.js';
 
 const MODE_NAMES = { circuit: 'Circuit', board: 'Board', system: 'System' };
 const kindOf = (type) => partDef(type)?.kind ?? null;
@@ -17,17 +16,18 @@ const plural = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 // the parts that go on a project's bench alone (#6809): a board, a shield on a board, an instrument (a System's node)
 // (a device's own chip, #6840, as a board)
 const BENCH_ONLY = ['board', 'chip', 'node', 'shield'];
+// (a device: a board, a chip, an instrument)
+const DEVICES = ['board', 'chip', 'node'];
 const benchOnlyText = (path) => `only the project's bench (${BENCH_PATH}) holds boards, shields and instruments, not another circuit (${String(path).split('/').pop()})`;
 
-/** Why a part of `type` cannot be placed on a circuit `m` (its model: its parts) of a project in the mode `mode`
- *  (core/project-mode.js modeOf's), or null. `path`: the circuit's (#6809: its bench's alone holds a board), unknown when
- *  null. */
+/** Why a part of `type` cannot be placed on a circuit `m` (its model: its parts) of a project, or null (#6906: no mode
+ *  refuses a part, the bench deciding what the project is, core/bench-shape.js; `mode` kept for its callers, read no
+ *  more). `path`: the circuit's (#6809: its bench's alone holds a board), unknown when null. A second device, a
+ *  multi-device project's, is refused in a release (#5202). */
 export function partModeRefusal(mode, type, m = null, path = null) {
   const k = kindOf(type), title = partDef(type)?.title ?? type;
-  if (mode === 'circuit' && BENCH_ONLY.includes(k)) return `${title}: a Circuit project's circuits hold no board, shield nor instrument (a Board or a System project's do: Project Properties' Project Mode)`;
   if (path != null && path !== BENCH_PATH && BENCH_ONLY.includes(k)) return `${title}: ${benchOnlyText(path)}`;
-  if (mode === 'board' && k === 'node') return `${title}: a Board project has no instrument (a System project's bench has: Project Properties' Project Mode)`;
-  if (mode === 'board' && ['board', 'chip'].includes(k) && (m?.parts ?? []).some((p) => ['board', 'chip'].includes(kindOf(p.type)))) return `${title}: a Board project holds one board (a System project's bench holds several: Project Properties' Project Mode)`;
+  if (!systemsOn() && DEVICES.includes(k) && (k === 'node' || (m?.parts ?? []).some((p) => DEVICES.includes(kindOf(p.type))))) return `${title}: a second device makes a multi-device project: ${SYSTEMS_OFF}`;
   return null;
 }
 
