@@ -259,8 +259,8 @@ board or a PROM) without the user's say.
    design link (#3034).
    It opens, is edited, checked, simulated and implemented with the Silinx toolchain; Xilinx ISE (Docker, ssh, a local
    install), AMD Vivado (`server/impl-routes.js`, the implementation's `untrustedMessage(…, 'AMD Vivado', …)`) and
-   programming a board or a PROM are refused (the server's 403, the browser edition's error, the MCP
-   tool's) until the user trusts it: the console says so when the project opens, with a **Trust Project** button. A
+   programming a board or a PROM, the logic analyzer's capture on the board and Open in VS Code (#6921) are refused (the
+   server's 403, the browser edition's error, the MCP tool's) until the user trusts it: the console says so when the project opens, with a **Trust Project** button. A
    bitstream of the workspace named by its path takes its project's trust (#3039), also when named in another case on a
    case-insensitive file system (#3358), and a bitstream built for another device than the project's is not
    programmed, by the server as by the browser, unless the request forces it (#3040).
