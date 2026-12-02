@@ -30,6 +30,7 @@ import { hiddenIn, within } from './paths.js';
 import { IDENT } from './ident.js';
 import { sourceSettingsSh } from './settings-guard.js';
 import { circuitXstNames, isCircuitXstWarning, circuitXstNote } from '../core/circuit-xst.js';
+import { explicitSensitivity } from '../core/xst-sensitivity.js';
 
 // a Verilog include file, copied into the build folder wherever it is in the project
 const HEADER = /\.(vh|svh|h|inc|vinc)$/i;
@@ -488,6 +489,7 @@ export async function generateBuild(project, projectDir, { steps, sourcesOnly = 
     if (name) await fs.copyFile(inside(project.constraints), path.join(buildDir, name));
     return { buildDir, top, device, files: name ? [name] : [], sources, hasUcf: !!name, constraintsFile: name, warnings, steps: [] };
   }
+  await forXst(buildDir, sources);
 
   // Constraints.
   let hasUcf = false;
@@ -545,6 +547,13 @@ function noSettingsScript(rel) {
 function scriptSafe(rel) {
   if (/["{}\x00-\x1f]/.test(rel)) throw Object.assign(new Error(`file path not allowed in XST's script: ${JSON.stringify(rel)}`), { status: 400 });
   return rel;
+}
+
+// XST's copies of the sources (#6869): a process(all), which XST does not parse, with its sensitivity list written out
+async function forXst(buildDir, sources) {
+  const texts = [];
+  for (const s of sources) texts.push({ path: s.buildPath, lang: s.lang, text: await fs.readFile(path.join(buildDir, s.buildPath), 'utf8') });
+  for (const [rel, text] of explicitSensitivity(texts)) await fs.writeFile(path.join(buildDir, rel), text);
 }
 
 // The symbolic links under a folder removed (the links, not what they point to)

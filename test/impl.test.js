@@ -726,3 +726,20 @@ test('generateBuild: a project of drawn sources only (a schematic, a truth table
     assert.match(fss.readFileSync(path.join(g.buildDir, 'drawn.prj'), 'utf8'), /drawn\.sch\.json\.vhd/);
   } finally { await fs.rm(dir, { recursive: true, force: true }); }
 });
+
+test('generateBuild: XST\'s copy of a VHDL-2008 drawing\'s HDL has its process(all) written out, the project\'s file as it is; another back end\'s build keeps it (#6869)', async () => {
+  const { exampleProject } = await import('./examples-lib.mjs');
+  const { dir, project } = exampleProject('traffic-fpga', { board: 'basys2', variant: '250' }, tmp);
+  const own = await fs.readFile(path.join(dir, 'src/traffic.vhd'), 'utf8');
+  assert.match(own, /next_state_logic : process \(all\)/);
+  const g = await ise.generateBuild(project, dir);
+  const xst = await fs.readFile(path.join(g.buildDir, 'src/src/traffic.vhd'), 'utf8');
+  assert.doesNotMatch(xst, /\(\s*all\s*\)/i);
+  assert.match(xst, /next_state_logic : process \(state_reg, night, req, done\)/);
+  assert.match(xst, /output_logic : process \(state_reg\)/);
+  assert.equal(xst.split('\n').length, own.split('\n').length);
+  assert.equal(await fs.readFile(path.join(dir, 'src/traffic.vhd'), 'utf8'), own);
+  assert.deepEqual(g.warnings, []);
+  const v = await ise.generateBuild(project, dir, { sourcesOnly: true });
+  assert.equal(await fs.readFile(path.join(v.buildDir, 'src/src/traffic.vhd'), 'utf8'), own);
+});
