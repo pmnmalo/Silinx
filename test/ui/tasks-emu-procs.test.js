@@ -41,7 +41,7 @@ const row = (page, label) => page.eval((b, l) => {
   r.dispatchEvent(new MouseEvent('dblclick', { bubbles: true }));
 }, BOX, label);
 // (the project, the blinky template's Basys2's device, its top module, then the processes, #5789)
-const HIER = ['EmuProcs', '  xc3s250e-4-cp132', '    top'];
+const HIER = ['EmuProcs', '  Digilent Basys2 (xc3s250e-4-cp132)', '    top'];
 const EN = [...HIER, '      I/O Pin Planning', '      Emulate',
   '        Emulate Behavioral Model (RTL)', '        Emulate Post-Synthesis Model', '        Emulate Post-Translate Model', '        Emulate Post-Map Model',
   '        Emulate Post-Place & Route Model'];
@@ -55,11 +55,11 @@ uiTest('#1204 #5642 #5789 Tasks ▸ Emulate: the project, its device, its top (n
   // its page: its text, no button: the emulation from the side panel (#1420)
   assert.equal(await page.eval(() => [...document.querySelectorAll('#task-empty button')].filter((b) => b.getClientRects().length).length), 0);
   // I/O Pin Planning and Emulate: the project's and the device's menus (a bar above its processes before #5939, #1424, #5789)
-  await page.waitFor((b) => [...document.querySelectorAll(`${b} .row .lbl`)].some((l) => l.textContent === 'xc3s250e-4-cp132'), [BOX], { what: 'the device' });
+  await page.waitFor((b) => [...document.querySelectorAll(`${b} .row .lbl`)].some((l) => l.textContent === 'Digilent Basys2 (xc3s250e-4-cp132)'), [BOX], { what: 'the device' });
   assert.deepEqual(await page.eval(() => document.getElementById('task-emu-bar')), null);
   assert.deepEqual((await rowItems(page, BOX, 'EmuProcs')).slice(0, 2), ['I/O Pin Planning', 'Emulate']);
-  assert.deepEqual((await rowItems(page, BOX, 'xc3s250e-4-cp132'))[0], 'Emulate');
-  await runRowItem(page, BOX, 'xc3s250e-4-cp132', 'Emulate');
+  assert.deepEqual((await rowItems(page, BOX, 'Digilent Basys2 (xc3s250e-4-cp132)'))[0], 'Emulate');
+  await runRowItem(page, BOX, 'Digilent Basys2 (xc3s250e-4-cp132)', 'Emulate');
   await page.waitConsole(/Board Emulator: 'top'/, { timeout: 30000 });
   await page.waitFor((b) => document.querySelectorAll(`${b} .task-emu-tree li`).length > 0, [BOX], { what: 'Emulate\'s Processes' });
   assert.deepEqual(await procs(page), { shown: true, side: true, tab: 'Emulate,Files', rows: EN });   // (its Files tab after it, #4609)
@@ -70,7 +70,7 @@ uiTest('#1204 #5642 #5789 Tasks ▸ Emulate: the project, its device, its top (n
     meta: document.querySelectorAll(`${b} .task-emu-tree .meta`).length,
   }), BOX), { icons: [true, true, true], badges: 0, meta: 0 });
   const docs = await page.eval(() => window.SilinxApp.S.docs.length);
-  for (const r of ['EmuProcs', 'xc3s250e-4-cp132', 'top']) await row(page, r);
+  for (const r of ['EmuProcs', 'Digilent Basys2 (xc3s250e-4-cp132)', 'top']) await row(page, r);
   assert.equal(await page.eval(() => window.SilinxApp.S.docs.length), docs, 'the hierarchy\'s rows run nothing');
   // the side panel as Implement's (its width, its tab's icon, #1399); the Watch beside the board, as before
   const emuSide = await page.eval(() => [Math.round(document.getElementById('left').getBoundingClientRect().width), !!document.querySelector('#task-emu-tab .tab-ico svg')]);
