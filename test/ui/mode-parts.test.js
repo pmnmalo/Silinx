@@ -1,7 +1,7 @@
 // Silinx - Copyright 2026 Pedro Maló - AGPL-3.0-only
 // UI (#6590, the bench-only design's phase 3, step 2): the modes as what a project's circuits may hold. A Circuit
-// project's circuit: the Parts panel has no Boards, no Shields and no Instruments. A Board project's circuit: its Boards
-// until one is placed, no Instruments. A System project's bench: all. Change Mode down from a System holding two boards and a
+// project's circuit: the Parts panel has no Boards, no Shields and no Instruments. A Board project's: no Boards off its bench
+// (#6809), nor on its bench, which holds its board (#6834); no Instruments. A System project's bench: all. Change Mode down from a System holding two boards and a
 // cable: refused, said in its note (in Portuguese too), its Change Mode off. No warnings.
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
@@ -34,13 +34,17 @@ uiTest('#6590 the Parts panel by mode: a Circuit project\'s no boards, shields n
   const c = await groups(page);
   for (const g of ['Boards', 'Shields', 'Instruments']) assert.ok(!c.includes(g), `${g}: ${c.join(', ')}`);
   assert.ok(c.includes('Breadboards'), c.join(', '));
-  // (a Board project's circuit: its Boards, no Instruments; one board placed: its Boards gone)
+  // (a Board project: a circuit other than its bench no Boards, its bench's alone, #6809; its bench holding its board
+  // already, #6834: no Boards either, a Board project's one board; no Instruments)
   await makeProject(env, { name: 'ModeB', template: 'blinky-fpga', files: { 'src/c.circ.json': C } });
   await openCircuit(page, 'ModeB', 'src/c.circ.json');
   const b = await groups(page);
-  assert.ok(b.includes('Boards') && !b.includes('Instruments'), b.join(', '));
-  await place(page, 'fpga-basys2');
-  await page.waitFor((ed) => ![...document.querySelectorAll(`${ed} .circ-lib-title > span:first-child`)].some((s) => s.textContent === 'Boards'), [ED], { what: 'its Boards gone' });
+  assert.ok(!b.includes('Boards') && !b.includes('Instruments'), b.join(', '));
+  await page.eval(() => window.SilinxApp.openFile('bench/bench.circ.json'));
+  await page.waitFor(() => window.Silinx.active?.path === 'bench/bench.circ.json' && document.querySelector('.doc:not([hidden]) .circuit-editor .circ-lib-part'), [], { what: 'its bench' });
+  assert.deepEqual(await page.eval(() => window.Silinx.active.circuitEditor.getModel().parts.map((p) => p.type)), ['fpga-basys2']);
+  const bb = await groups(page);
+  assert.ok(!bb.includes('Boards') && !bb.includes('Instruments'), bb.join(', '));
   // (a System project's bench: all)
   await makeProject(env, { name: 'ModeS', template: 'uart-avr' });
   await openCircuit(page, 'ModeS', 'bench/bench.circ.json');

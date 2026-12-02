@@ -143,7 +143,8 @@ function projectRow(treeItem, project, file, { tags = [], extra = [], sel = null
     project.menu(e, [...own, ...(typeof extra === 'function' ? extra() : extra)]);
   };
   return treeItem({ label: project.name, meta: `(${file.split('/').pop()})`, ico: 'circuit', open: true, key: 'project', mark: project.mark, tags,
-    badges: [{ text: 'Circuit', base: true, title: 'Open', open: () => openCircuit(file), context: menu }], source: { file, pair: true },
+    // (no source of its own: as the project's row before, never one of several rows selected, #5720, #6877)
+    badges: [{ text: 'Circuit', base: true, title: 'Open', open: () => openCircuit(file), context: menu }],
     onSelect: sel ? () => project.as(sel) : project.select, onOpen: () => openCircuit(file), onContext: menu });
 }
 
