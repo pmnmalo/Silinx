@@ -10,7 +10,7 @@ import { isSystemProject } from './project-kind.js';
 import { modeOf } from './project-mode.js';
 import { newCircuit, normalizeCircuit } from './circuit.js';
 import { BOARD_PARTS } from './circuit-boards.js';
-import { partDef } from './circuit-parts.js';
+import { partDef, chipType } from './circuit-parts.js';
 import { hdlLanguageOf } from './preferred-language.js';
 import { resolveBoard } from './devices.js';
 
@@ -24,6 +24,16 @@ export function fpgaBoardPart(board, device = null) {
   return { id: 'F1', type: def.type, x: 0, y: 0, label: 'fpga', ...(variant != null ? { variant: String(variant) } : {}) };
 }
 
+/** The bench's part of an FPGA project's device: its board's (fpgaBoardPart), else, a device with no board (or a board
+ *  with no bench part), its own chip drawn by its package (#6840: chip:<part>-<package>, U1, labelled fpga); null for a
+ *  package not known. */
+export function fpgaBenchPart(board, device = null) {
+  const b = fpgaBoardPart(board, device);
+  if (b || !device?.part || !device?.package) return b;
+  const type = chipType(device.part, device.package);
+  return partDef(type) ? { id: 'U1', type, x: 0, y: 0, label: 'fpga' } : null;
+}
+
 /** Whether the project `pj` (its silinx.json) has a bench of this kind (#6834): a Circuit project, or a Board project on an
  *  FPGA board (a processor board's is its own, made by Add Bench: #6322). */
 export const benchedProject = (pj) => !!pj && !isSystemProject(pj) && !mcuBoard(pj.board) && ['circuit', 'board'].includes(modeOf(pj));
@@ -33,14 +43,14 @@ export const benchedProject = (pj) => !!pj && !isSystemProject(pj) && !mcuBoard(
 export function missingBench(pj, files = []) {
   if (!benchedProject(pj) || files.includes(BENCH_PATH)) return null;
   const lang = hdlLanguageOf(pj);
-  const board = modeOf(pj) === 'board' ? fpgaBoardPart(pj.board, pj.device) : null;
+  const board = modeOf(pj) === 'board' ? fpgaBenchPart(pj.board, pj.device) : null;
   const m = board ? normalizeCircuit({ name: 'bench', lang, parts: [board], wires: [] }) : newCircuit('bench', lang);
   return { path: BENCH_PATH, text: `${JSON.stringify(m, null, 2)}\n` };
 }
 
 /** What the bench made is, said (the console's line when a project opens with it, the MCP's new_project's text). */
 export function benchText(pj) {
-  const board = modeOf(pj) === 'board' ? partDef(fpgaBoardPart(pj.board, pj.device)?.type)?.title : null;
+  const board = modeOf(pj) === 'board' ? partDef(fpgaBenchPart(pj.board, pj.device)?.type)?.title : null;
   return board ? `its bench ${BENCH_PATH}: its ${board} on it, the parts around it placed and wired there`
     : `its bench ${BENCH_PATH}, its top: a breadboard and its supply, where its circuit is assembled and tested`;
 }
@@ -48,19 +58,22 @@ export function benchText(pj) {
 // a bench's model from its text, or null
 const read = (text) => { try { return normalizeCircuit(JSON.parse(text)); } catch { return null; } };
 const write = (m) => `${JSON.stringify(normalizeCircuit(m), null, 2)}\n`;
-const isBoard = (p) => partDef(p.type)?.kind === 'board';
+// (a board, or a device's own chip, #6840)
+const isBoard = (p) => ['board', 'chip'].includes(partDef(p.type)?.kind);
 
 /** The bench `text` with the FPGA board `board`'s part (its device `device`) placed on it, below its parts (Circuit →
  *  Board, #6834): its text, or null (it cannot be read, the board has no part, or a board is on it already). */
 export function benchWithBoard(text, board, device = null) {
-  const m = read(text), part = fpgaBoardPart(board, device);
+  const m = read(text), part = fpgaBenchPart(board, device);
   if (!m || !part || m.parts.some(isBoard)) return null;
   const ids = new Set(m.parts.map((p) => p.id));
+  // (its prefix its part's: F a board's, U a chip's)
+  const pre = part.id.replace(/\d+$/, '');
   let n = 1;
-  while (ids.has(`F${n}`)) n++;
+  while (ids.has(`${pre}${n}`)) n++;
   // (below the breadboard and its bottom rails, as a processor board's under its bench's, core/processor-shield.js)
   const y = m.parts.some((p) => partDef(p.type)?.kind === 'breadboard') ? Math.ceil(17 - (partDef(part.type).size?.y0 ?? 0)) : 0;
-  return write({ ...m, parts: [...m.parts, { ...part, id: `F${n}`, y }] });
+  return write({ ...m, parts: [...m.parts, { ...part, id: `${pre}${n}`, y }] });
 }
 
 /** The bench `text` without its boards' parts (Board → Circuit, #6834: a Circuit project's bench holds none): { text,

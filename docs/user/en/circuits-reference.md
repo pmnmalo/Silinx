@@ -181,6 +181,19 @@ KiCad part modelled by one (below): the circuit's HDL instantiates it (a vector 
 circuit cannot hold its own module: Check Circuit says *U2 (lab): a circuit cannot hold its own module*. The MCP's
 `circuit_parts` lists the project's modules (`module:<name>`, its file) and `edit_circuit` places one.
 
+## A device as its own chip
+
+A Board project with a device and no board has its device on its bench as its own chip (#6840): `chip:<part>-<package>`
+(`chip:xc3s250e-pq208`), drawn by its package seen from above, black, marked as the real chip's top (its maker, its part,
+its package) with its pin 1's dot. A QFP or a QFN (PQ208, TQ144, VQ100, SG48) has its pins on its four sides, pin 1 at
+its left side's top, numbered counter-clockwise (a Xilinx package's `P1`…, another's `1`…), its metal leads out of its
+body; a BGA (CP132, FT256, FG320, CSG324) has its ball grid, its rows lettered (`A`…, no I, O, Q, S, X, Z) and its
+columns numbered, a CP132's middle 8 by 8 empty, an FG320's corners. Its pins are one step of the grid apart, so that a
+wire reaches each (the package's own pitch is not on the 0.1 inch grid). It is the bench's FPGA as a board is: a Circuit
+project holds none, a Board project one, on its bench alone; Change Mode takes it off going down to Circuit and places it
+going up with a device and no board. Its pins are not simulated yet, and which are supplies is not said (the packages'
+pinouts are the makers' tables). The MCP's `circuit_parts` gives one by its type.
+
 ## KiCad parts
 
 A project's own parts are KiCad's (#4278, #4280): the symbol libraries of its `parts/` folder (a `.kicad_sym`, or a

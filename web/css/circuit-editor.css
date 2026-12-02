@@ -41,6 +41,13 @@
 .circuit-editor .circ-fp-fill { fill: #c9ccd2; stroke: #c9ccd2; }
 .circuit-editor .circ-fp-line { fill: none; stroke: #c9ccd2; stroke-linecap: round; }
 .circuit-editor .circ-ic-text { font: bold 10px var(--asm-mono, monospace); fill: #eee; pointer-events: none; }
+/* a device's own chip (#6840): its black body, its metal leads (a QFP's), its pin 1's dot, its marking, its grid's names */
+.circuit-editor .circ-chip-body { fill: var(--circ-plastic); stroke: var(--circ-plastic-edge); }
+.circuit-editor .circ-chip-lead { stroke: var(--circ-metal); stroke-width: 3; fill: none; }
+.circuit-editor .circ-chip-dot { fill: var(--circ-slot); stroke: var(--circ-plastic-edge); }
+.circuit-editor .circ-chip-mark { font-family: var(--asm-mono, monospace); font-weight: bold; fill: #eee; pointer-events: none; }
+.circuit-editor .circ-chip-maker { letter-spacing: 2px; }
+.circuit-editor .circ-chip-grid { font: 8px var(--asm-mono, monospace); fill: var(--fg-mute, #888); pointer-events: none; }
 .circuit-editor .circ-pin { fill: #c9c9c9; stroke: #666; stroke-width: .8; }
 .circuit-editor .circ-pin.lv1 { fill: var(--circ-lv1); }
 .circuit-editor .circ-pin.lv0 { fill: var(--circ-lv0); }

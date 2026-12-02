@@ -178,7 +178,8 @@ export const onStep = (v, step) => +(Math.round(v / step) * step).toFixed(String
 export const nudged = (x, v, dir) => Math.min(x.max, Math.max(x.min, onStep(v + dir * x.nudge, x.step)));
 /** A sensed value's control (a System's, the MCP's): the part's id, or <id>.<prop> for a part that senses more than one. */
 export const sensePin = (p, x) => (partDef(p.type).sense.length > 1 ? `${p.id}.${x.prop}` : p.id);
-export const partDef = (type) => (Object.hasOwn(PARTS, String(type)) ? PARTS[type] : theParts().get(String(type)) ?? null);
+// (a device's chip, chip:<part>-<package>, #6840: made from its package, below)
+export const partDef = (type) => (Object.hasOwn(PARTS, String(type)) ? PARTS[type] : theParts().get(String(type)) ?? chipPartDef(type));
 
 /** The pins a part drives as a supply's terminals: [{ n, value: '1' | '0', volts }] (the supply's + and −, a board's 5V, 3V3 and
  *  GND, #5215). */
@@ -253,20 +254,107 @@ export function kicadPartFunction(d) {
 
 export function partsList() {
   // (the boards, #5215: the Systems', not in a release yet, #5202)
-  return [...PART_ORDER.map((t) => PARTS[t]).filter((d) => (d.kind !== 'board' && d.kind !== 'node') || systemsOn()), ...projectParts()].map((d) => ({
-    type: d.type, title: d.title, kind: d.kind, ...(d.chip ? { chip: d.chip, family: d.family, tpd: d.tpd, ...(d.oc ? { openCollector: true } : {}) } : {}),
-    pins: d.pins.map((p) => ({ n: p.n, name: p.name, dir: p.dir, dx: p.dx, dy: p.dy, ...(p.loc ? { loc: p.loc } : {}), ...(p.volts ? { volts: p.volts } : {}) })),
-    ...(d.kind === 'board' ? { board: d.board } : {}),
-    // (an analog part's values and what it senses, #5382: their ranges and defaults)
-    ...(d.values ? { values: d.values.map((x) => ({ prop: x.prop, unit: x.unit, min: x.min, max: x.max, default: x.default })) } : {}),
-    ...(d.sense ? { sense: d.sense.map((x) => ({ prop: x.prop, unit: x.unit, min: x.min, max: x.max, step: x.step, default: x.default })) } : {}),
-    // (a generator's wave, #5384; an oscilloscope's settings, #5383)
-    ...(d.choices ? { choices: d.choices.map((x) => ({ prop: x.prop, options: x.options, default: x.default })) } : {}),
-    ...(d.type === 'oscilloscope' ? { settings: ['tdiv', 'vdiv', 'source', 'level', 'edge', 'mode'] } : {}),
-    ...(d.gates ? { gates: d.gates.map((g) => `${g.fn} (${g.ins.join(', ')}) → ${g.out}`) } : {}),
-    ...(d.model || d.seq ? { function: d.title } : {}),
-    // (a project's KiCad part: its file, its symbol, its source; the library part it behaves as, or none: drawn only)
-    // (a module of the project, #6839: its module and its file)
-    ...(d.fromModule ? { module: d.module, ...(typeof d.fromModule === 'string' ? { file: d.fromModule } : {}) } : d.kicad ? { kicad: d.kicad, behavesAs: d.behaves ?? null, function: kicadPartFunction(d).text } : {}),
-  }));
+  return [...PART_ORDER.map((t) => PARTS[t]).filter((d) => (d.kind !== 'board' && d.kind !== 'node') || systemsOn()), ...projectParts()].map(partEntry);
+}
+/** A part's entry in partsList (a device's chip's, #6840, given by its type). */
+export const partEntry = (d) => ({
+  type: d.type, title: d.title, kind: d.kind, ...(d.chip ? { chip: d.chip, family: d.family, tpd: d.tpd, ...(d.oc ? { openCollector: true } : {}) } : {}),
+  pins: d.pins.map((p) => ({ n: p.n, name: p.name, dir: p.dir, dx: p.dx, dy: p.dy, ...(p.loc ? { loc: p.loc } : {}), ...(p.volts ? { volts: p.volts } : {}) })),
+  ...(d.kind === 'board' ? { board: d.board } : {}),
+  // (an analog part's values and what it senses, #5382: their ranges and defaults)
+  ...(d.values ? { values: d.values.map((x) => ({ prop: x.prop, unit: x.unit, min: x.min, max: x.max, default: x.default })) } : {}),
+  ...(d.sense ? { sense: d.sense.map((x) => ({ prop: x.prop, unit: x.unit, min: x.min, max: x.max, step: x.step, default: x.default })) } : {}),
+  // (a generator's wave, #5384; an oscilloscope's settings, #5383)
+  ...(d.choices ? { choices: d.choices.map((x) => ({ prop: x.prop, options: x.options, default: x.default })) } : {}),
+  ...(d.type === 'oscilloscope' ? { settings: ['tdiv', 'vdiv', 'source', 'level', 'edge', 'mode'] } : {}),
+  ...(d.gates ? { gates: d.gates.map((g) => `${g.fn} (${g.ins.join(', ')}) → ${g.out}`) } : {}),
+  ...(d.model || d.seq ? { function: d.title } : {}),
+  // (a project's KiCad part: its file, its symbol, its source; the library part it behaves as, or none: drawn only)
+  // (a module of the project, #6839: its module and its file)
+  ...(d.fromModule ? { module: d.module, ...(typeof d.fromModule === 'string' ? { file: d.fromModule } : {}) } : d.kicad ? { kicad: d.kicad, behavesAs: d.behaves ?? null, function: kicadPartFunction(d).text } : {}),
+});
+
+// ------------------------------------------------------------------ a device as its own chip (#6840)
+// A device with no board, on its bench as its own chip (#6840; Pedro: a device with no evaluation board exists inside
+// the bench too as the drawing of its own chip, its package's: an XC3S250E PQ208 as its symbol): a part of its own,
+// chip:<part>-<package>, its body seen from above, marked as the real chip's top (its maker, its part, its package), its
+// pins its package's. A QFP or a QFN (PQ208, TQ144, VQ100, SG48) its pins on its four sides, pin 1 at its left side's
+// top, numbered counter-clockwise (a Xilinx package's P1…, another's 1…); a BGA (CP132, FT256, FG320, CSG324) its ball
+// grid seen from above, its rows lettered (A…, no I, O, Q, S, X, Z) and its columns numbered, a CP132's centre empty (14
+// by 14, its middle 8 by 8 without balls), an FG320's corners. Its pins one step of the bench's grid apart (0.1 inch), so
+// that a wire reaches each: the package's own pitch (0.5 mm, 1 mm) is not on it. Its pins are not simulated yet: the
+// bench's FPGA runs its top module when a Board project's bench runs, as a board's will.
+
+/** A chip part's type: chip:<part>-<package>, in lower case (chip:xc3s250e-pq208). */
+export const chipType = (part, pkg) => `chip:${String(part).toLowerCase()}-${String(pkg).toLowerCase()}`;
+
+// a BGA's rows, JEDEC's: no I, O, Q, S, X, Z; after Y, AA, AB…
+const LETTERS = 'ABCDEFGHJKLMNPRTUVWY';
+/** A BGA's row `i` (0 its first): A, B… Y, AA, AB… */
+export const bgaRow = (i) => (i < LETTERS.length ? LETTERS[i] : LETTERS[Math.floor(i / LETTERS.length) - 1] + LETTERS[i % LETTERS.length]);
+
+// the maker marked on its top, by the part's name
+const MAKERS = [[/^xc/i, 'XILINX'], [/^(ice40|ice5|lfe|lcmxo|lifcl)/i, 'LATTICE'], [/^gw/i, 'GOWIN'], [/^cc/i, 'COLOGNE CHIP'], [/^(10m|ep4ce|5c)/i, 'INTEL']];
+
+/** A package's form and its pins' count, by its name: { form: 'qfp' | 'bga', count } or null (one not known). */
+export function packageForm(pkg) {
+  const k = String(pkg).toLowerCase(), m = /(\d+)$/.exec(k);
+  if (!m) return null;
+  const count = Number(m[1]);
+  if (/^(pq|tq|vq|lq|eq|tg|sg|qn)g?\d+$/.test(k) && count % 4 === 0) return { form: 'qfp', count };
+  if (/^(cp|ft|fg|csg|cpg|cs|bg|cm|cb|cabga|csfbga|mg|pg|ug|ub|swg|uwg|ct)g?\d+$/.test(k)) return { form: 'bga', count };
+  return null;
+}
+
+// a BGA's grid: its side, and the balls it lacks (its centre: a CP132's; its four corners: an FG320's)
+function bgaGrid(count) {
+  for (let n = Math.ceil(Math.sqrt(count)); n <= 40; n++) {
+    const lack = n * n - count, c = Math.round(Math.sqrt(lack));
+    if (lack === 0) return { n, missing: () => false };
+    if (lack === 4) return { n, missing: (r, k) => (r === 0 || r === n - 1) && (k === 0 || k === n - 1) };
+    if (c * c === lack && (n - c) % 2 === 0 && c <= n - 4) { const a = (n - c) / 2; return { n, missing: (r, k) => r >= a && r < a + c && k >= a && k < a + c }; }
+  }
+  const n = Math.ceil(Math.sqrt(count));
+  return { n, missing: (r, k, i) => i >= count };
+}
+
+/**
+ * The chip part of the device `part` in its package `pkg`: its description (kind 'chip'), or null (a package not known).
+ * Its pins at (dx, dy) from its corner: a QFP's around its body, a BGA's its grid.
+ */
+export function chipPart(part, pkg) {
+  const f = packageForm(pkg);
+  if (!f) return null;
+  const P = String(part).toUpperCase(), K = String(pkg).toUpperCase(), xilinx = /^xc/i.test(part), pins = [];
+  const base = { type: chipType(part, pkg), title: `${P} ${K}`, kind: 'chip', device: P, package: K, maker: MAKERS.find(([re]) => re.test(part))?.[1] ?? '' };
+  if (f.form === 'qfp') {
+    const s = f.count / 4;
+    for (let i = 0; i < f.count; i++) {
+      const side = Math.floor(i / s), j = i % s;
+      // (its left side top to bottom, its bottom left to right, its right bottom to top, its top right to left)
+      const [dx, dy] = [[0, 1 + j], [1 + j, s + 1], [s + 1, s - j], [s - j, 0]][side];
+      pins.push({ n: i + 1, name: xilinx ? `P${i + 1}` : String(i + 1), dir: 'nc', dx, dy, side: ['left', 'bottom', 'right', 'top'][side] });
+    }
+    return { ...base, form: 'qfp', count: f.count, pins, size: { x0: 0, y0: 0, x1: s + 1, y1: s + 1 } };
+  }
+  const g = bgaGrid(f.count);
+  let i = 0;
+  for (let r = 0; r < g.n; r++) {
+    for (let k = 0; k < g.n; k++) {
+      if (g.missing(r, k, i)) continue;
+      pins.push({ n: i + 1, name: `${bgaRow(r)}${k + 1}`, dir: 'nc', dx: k, dy: r });
+      i++;
+    }
+  }
+  return { ...base, form: 'bga', count: pins.length, grid: g.n, pins, size: { x0: -1, y0: -1, x1: g.n, y1: g.n } };
+}
+
+const memo = new Map();
+/** A chip part's description by its type (chip:xc3s250e-pq208), or null: made once. */
+function chipPartDef(type) {
+  const m = /^chip:([a-z0-9]+)-([a-z]+\d+)$/i.exec(String(type ?? ''));
+  if (!m) return null;
+  const key = m[0].toLowerCase();
+  if (!memo.has(key)) memo.set(key, chipPart(m[1], m[2]));
+  return memo.get(key);
 }
