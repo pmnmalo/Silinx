@@ -17,7 +17,7 @@ browser, with nothing installed.
 | Spartan-3E | Basys2-100 / 250, Nexys2-500 / 1200 | the Silinx toolchain, or Xilinx ISE |
 | Spartan-6 | Nexys3, Atlys | the Silinx toolchain, or Xilinx ISE |
 | iCE40 | iCEBreaker, iCEstick; UPduino v3 (gates-fpga and breadboard-fpga only: no room for a display) | the Silinx toolchain |
-| ECP5 | ULX3S | the Silinx toolchain |
+| ECP5 | ULX3S; OrangeCrab r0.2 (a Feather board: the examples on its headers, the ports it has no pin for warned) | the Silinx toolchain |
 | MachXO2, MachXO3 | STEP-MXO2 V1.1; Lattice MachXO3LF Starter Kit | the Silinx toolchain |
 | Gowin | Tang Nano 9K | the Silinx toolchain |
 | GateMate | Cologne Chip GateMate FPGA Evaluation Board (not programmed from Silinx) | the Silinx toolchain |

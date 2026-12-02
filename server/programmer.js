@@ -231,6 +231,8 @@ export function resolveOptions(req, cfg, boardId, own = req.own) {
     position: toolPosition(tool, req.position) ?? bd.position ?? (tool === 'impact' ? 1 : 0),
     board: b?.id || null,
     note: bd.note || null,
+    // (a board whose USB writes its flash alone: the OrangeCrab's DFU bootloader, #6639)
+    ...(bd.target ? { target: bd.target } : {}),
     verified: bd.verified !== false,
     fromBoard: !!b && sameTool,
   };
@@ -425,15 +427,17 @@ async function programOpen(job, o, cfg, req, family) {
   }
   if (o.note) job.log(`NOTE: ${o.note}`);
   if (!o.verified) job.log(`NOTE: the ${o.tool} defaults for this board are not verified on real hardware.`);
-  job.log(`Programming (${F.mode}) with ${o.tool}${o.fpgaBoard ? ` board=${o.fpgaBoard}` : ''}${o.cable ? ` cable=${o.cable}` : ''}`);
+  // (the board's own target: the OrangeCrab's .bit written into its SPI flash by its DFU bootloader, #6639)
+  const target = o.target || F.target, mode = target === F.target ? F.mode : 'SPI flash, non-volatile';
+  job.log(`Programming (${mode}) with ${o.tool}${o.fpgaBoard ? ` board=${o.fpgaBoard}` : ''}${o.cable ? ` cable=${o.cable}` : ''}`);
   const commands = [];
-  for (const c of buildCommands('program', { ...o, bitfile, target: F.target })) {
+  for (const c of buildCommands('program', { ...o, bitfile, target })) {
     const code = await execTool(job, c, cfg);
     commands.push({ cmd: c.cmd, args: c.args, code });
     if (code !== 0) throw Object.assign(new Error(`${c.cmd} exited with code ${code}`), { result: { options: o, bitfile, warnings, commands } });
   }
   job.log('Programming finished.');
-  return { options: o, bitfile, size, family, target: F.target, warnings, commands };
+  return { options: o, bitfile, size, family, target, warnings, commands };
 }
 
 /**

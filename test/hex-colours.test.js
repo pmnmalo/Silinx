@@ -22,7 +22,7 @@ const LIMITS = {
   'emulator-icebreaker.js': 65, 'emulator-icestick.js': 46, 'emulator-machxo3-sk.js': 41, 'emulator-step-mxo2.js': 36, 'emulator-terasic.js': 13, 'emulator-mimas-v2.js': 57, 'emulator-nexys-a7.js': 39, 'emulator-nexys2.js': 46,
   'emulator-nexys3.js': 44, 'emulator-papilio-one.js': 25, 'emulator-pmods.js': 6, 'emulator-pcb.js': 8,
   'emulator-s3-starter.js': 44, 'emulator-s3a.js': 68, 'emulator-s3e.js': 59, 'emulator-tangnano9k.js': 47, 'emulator-upduino.js': 41,
-  'emulator-ulx3s.js': 58, 'emulator-zybo-z7.js': 53, 'emulator.js': 2, 'fpgaview.js': 22, 'fsm-look.js': 1, 'icons.js': 180,
+  'emulator-orangecrab.js': 51, 'emulator-ulx3s.js': 58, 'emulator-zybo-z7.js': 53, 'emulator.js': 2, 'fpgaview.js': 22, 'fsm-look.js': 1, 'icons.js': 180,
   'isim-colors.js': 25, 'isim-draw-wave.js': 1, 'isim-draw.js': 16, 'isim-print.js': 21, 'isim-stimuli.js': 2,
   'isim.js': 73, 'print.js': 1, 'schematic-export.js': 1, 'schematic-view.js': 13, 'truthtable.js': 10,
   'wizards.js': 2,

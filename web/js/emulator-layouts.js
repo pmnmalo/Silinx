@@ -24,6 +24,7 @@ import { mimasV2Layout } from './emulator-mimas-v2.js';
 import { nexys2Layout } from './emulator-nexys2.js';
 import { nexys3Layout } from './emulator-nexys3.js';
 import { nexysA7Layout } from './emulator-nexys-a7.js';
+import { orangecrabLayout } from './emulator-orangecrab.js';
 import { papilioOneLayout } from './emulator-papilio-one.js';
 import { s3StarterLayout } from './emulator-s3-starter.js';
 import { s3aLayout } from './emulator-s3a.js';
@@ -45,4 +46,4 @@ export const BOARD_LAYOUTS = { basys2: basys2Layout, nexys2: nexys2Layout, 's3e-
   'arty-s7': artyS7Layout, 'edge-spartan6': edgeSpartan6Layout,
   'de10-lite': de10LiteLayout, 'de0-cv': de0CvLayout, 'de0-nano': de0NanoLayout,
   'de1-soc': de1SocLayout, 'de10-nano': de10NanoLayout, 'de2-115': de2115Layout,
-  'arty-a7': artyA7Layout };
+  'arty-a7': artyA7Layout, orangecrab: orangecrabLayout, 'orangecrab-vga': orangecrabLayout };

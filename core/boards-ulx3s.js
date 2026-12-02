@@ -63,3 +63,73 @@ export const ULX3S_BOARDS = [
     ],
   },
 ];
+
+// (#6639) Good Stuff Department's OrangeCrab r0.2: an ECP5 LFE5U-25F in csfBGA285 at speed 8 on a Feather board (0.9 x 2.0
+// inch) with 128 MB of DDR3L, programmed by DFU over its USB (its bootloader writes the .bit into its SPI flash). Its pins
+// from its examples' constraints (orangecrab-fpga/orangecrab-examples, verilog/orangecrab_r0.2.pcf) and its PCB
+// (orangecrab-fpga/orangecrab-hardware, hardware/orangecrab_r0.2/OrangeCrab.kicad_pcb: the Feather headers' pads and their
+// nets, SCL on C9 and SDA on C10). Its own resources: the 48 MHz oscillator, the RGB LED (active low), the button (active
+// low, on the DDR3's 1.35 V bank: SSTL135_I), the reset (the header's RST). The examples' 4-digit display, LEDs, switches
+// and buttons on its Feather headers (a breadboard), all 20 of its I/O pins: led<2..7>, btn<2..3> and the UART (it has no
+// USB-UART: its USB goes to the FPGA) have no pin, warned; none verified on a board.
+const ORANGECRAB_PCF = 'OrangeCrab r0.2 orangecrab_r0.2.pcf (orangecrab-fpga/orangecrab-examples) and its PCB\'s Feather headers';
+const ORANGECRAB_PCF_URL = 'https://github.com/orangecrab-fpga/orangecrab-examples/blob/main/verilog/orangecrab_r0.2.pcf';
+
+/** Its Feather headers from the USB end (the left), each pin [its silkscreen's name, its FPGA ball or null]: J1 along the top
+ *  edge (12 pins), J2 along the bottom one (16). */
+export const ORANGECRAB_J1 = [['VBAT', null], ['EN', null], ['VUSB', null], ['13', 'J2'], ['12', 'H2'], ['11', 'A8'], ['10', 'B8'], ['9', 'C8'],
+  ['6', 'B9'], ['5', 'B10'], ['SCL', 'C9'], ['SDA', 'C10']];
+export const ORANGECRAB_J2 = [['RST', null], ['3V3', null], ['AREF', null], ['GND', null], ['A0', 'L4'], ['A1', 'N3'], ['A2', 'N4'], ['A3', 'H4'],
+  ['A4', 'G4'], ['A5', 'T17'], ['SCK', 'R17'], ['MOSI', 'N16'], ['MISO', 'N15'], ['0', 'N17'], ['1', 'M18'], ['GND', null]];
+const feather = names => names.map(n => [...ORANGECRAB_J1, ...ORANGECRAB_J2].find(([s]) => s === n)[1]);
+const crabIo = (name, label, pins, dir, more = {}) => ({ name, label, pins, dir, iostandard: IO, verified: false, ...more });
+const onFeather = (name, label, names, dir, group, more = {}) =>
+  crabIo(name, `${label} on the Feather header (${names.join(', ')}; a breadboard)`, feather(names), dir, { group, ...(dir === 'in' ? { pull: 'down' } : {}), ...more });
+
+const ORANGECRAB_OWN = [
+  crabIo('clk', '48 MHz oscillator (clk48)', ['A9'], 'in', { group: 'Clock', extra: { period: '20.833 ns' } }),
+  crabIo('rgb_n', 'RGB LED: red, green, blue (rgb_led0; active low)', ['K4', 'M3', 'J3'], 'out', { group: 'LEDs', extra: { activeLow: true } }),
+  crabIo('btn_n', 'Button btn0 (usr_btn; active low, on the DDR3\'s 1.35 V bank)', ['J17'], 'in', { iostandard: 'SSTL135_I', group: 'Buttons', extra: { activeLow: true } }),
+  crabIo('rst_n', 'Reset (rst_n, the header\'s RST; driven low, the FPGA reloads: the bootloader)', ['V17'], 'out', { group: 'Reset', extra: { activeLow: true } }),
+];
+const ORANGECRAB_BOARD = {
+  vendor: 'Good Stuff Department',
+  device: { family: 'ecp5', part: 'lfe5u-25f', package: 'csfbga285', speed: '-8' },
+  deviceNotes: 'The OrangeCrab r0.2 (micro-USB) and r0.2.1 (USB-C) with the LFE5U-25F: the same pins. Its DFU bootloader runs while the button is held as the board is plugged in (the LED fades through its colours).',
+  flash: { type: 'spi', part: 'W25Q128JV', sizeMbit: 128, xcf: false, verified: false, note: 'Written by the board\'s DFU bootloader (at 0x80000), which the FPGA then loads (and at every power-up).' },
+  programmer: {
+    preferred: 'openFPGALoader',
+    tools: { openFPGALoader: { board: 'orangecrab', usb: 'DFU', webusb: 'dfu', onboard: true, verified: false, target: 'flash',
+      note: 'Its USB, the DFU bootloader (hold the button while plugging the board in): the .bit written into the SPI flash.' } },
+  },
+  source: ORANGECRAB_PCF, sourceUrl: ORANGECRAB_PCF_URL,
+};
+
+export const ORANGECRAB_BOARDS = [
+  {
+    id: 'orangecrab', name: 'GsD OrangeCrab', ...ORANGECRAB_BOARD,
+    resources: [
+      ...ORANGECRAB_OWN,
+      onFeather('led', 'LEDs LD0..LD1 (active high)', ['0', '1'], 'out', 'LEDs', { extra: { activeHigh: true } }),
+      onFeather('sw', 'Switches SW0..SW3', ['9', '6', '5', 'SCL'], 'in', 'Switches'),
+      onFeather('btn', 'Push buttons BTN0..BTN1 (active high)', ['SDA', 'MISO'], 'in', 'Buttons', { extra: { activeHigh: true } }),
+      onFeather('seg', '7-segment cathodes CA..CG (active low)', ['A0', 'A1', 'A2', 'A3', 'A4', 'A5', 'SCK'], 'out', '7-segment', { extra: { activeLow: true } }),
+      onFeather('dp', '7-segment decimal point (active low)', ['MOSI'], 'out', '7-segment', { extra: { activeLow: true } }),
+      onFeather('an', '7-segment anodes AN0..AN3 (active low)', ['13', '12', '11', '10'], 'out', '7-segment', { extra: { activeLow: true } }),
+    ],
+  },
+  {
+    // the OrangeCrab with a VGA connector on its headers (3/3/2 bits of colour through resistors): a board of its own
+    id: 'orangecrab-vga', name: 'GsD OrangeCrab + VGA', ...ORANGECRAB_BOARD,
+    resources: [
+      ...ORANGECRAB_OWN,
+      onFeather('sw', 'Switch SW0', ['9'], 'in', 'Switches'),
+      onFeather('btn', 'Push buttons BTN0..BTN3 (active high)', ['13', '12', '11', '10'], 'in', 'Buttons', { extra: { activeHigh: true } }),
+      onFeather('vga_red', 'VGA red R0..R2', ['A0', 'A1', 'A2'], 'out', 'VGA'),
+      onFeather('vga_green', 'VGA green G0..G2', ['A3', 'A4', 'A5'], 'out', 'VGA'),
+      onFeather('vga_blue', 'VGA blue B0..B1', ['SCK', 'MOSI'], 'out', 'VGA'),
+      onFeather('vga_hsync', 'VGA HSYNC', ['MISO'], 'out', 'VGA'),
+      onFeather('vga_vsync', 'VGA VSYNC', ['0'], 'out', 'VGA'),
+    ],
+  },
+];

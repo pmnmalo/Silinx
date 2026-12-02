@@ -113,6 +113,12 @@ It takes **the Radiona ULX3S-12f / 25f / 45f / 85f** too (Lattice ECP5, LFE5U in
 and ecppack (Project Trellis), to `build/<top>.bit`, its pins written as an LPF, loaded into the FPGA by *Configure Target Device* (the
 local server's openFPGALoader -b ulx3s, or the browser over WebUSB, #2298). The examples run on it with their seven-segment display on its GPIO header J1; vga on the
 **ULX3S + VGA-12f / 25f / 45f / 85f** (the Radiona ULX3S + VGA), a VGA connector on that header.
+It takes **the GsD OrangeCrab** too (Good Stuff Department's Feather board, an LFE5U-25F in csfBGA285 at speed 8, #6639):
+the same flow, its pins from its examples' constraints. The examples run on it with their display, LEDs, switches and buttons on
+its Feather headers' 20 pins (a breadboard): LD0, LD1, SW0..SW3, BTN0, BTN1, the 4-digit display; the ports it has no pin for
+(led<2..7>, btn<2..3>, sw<4..7>, and the UART: its USB goes to the FPGA) are warned; vga on the **GsD OrangeCrab + VGA**.
+*Configure Target Device* writes the `.bit` into its SPI flash through its DFU bootloader (hold its button while plugging it in):
+the local server's openFPGALoader -b orangecrab, or the browser over WebUSB (DFU).
 It takes **the STEP-MXO2 V1.1** (Lattice MachXO2, LCMXO2-1200HC in csBGA132) and **the MachXO3LF Starter Kit-lf / l** (Lattice
 MachXO3, LCMXO3LF-6900C or, on the MachXO3L kit, LCMXO3L-6900C in caBGA256) too: Yosys's `synth_lattice`, nextpnr-machxo2 and
 ecppack (Project Trellis), to `build/<top>.bit`, their pins written as an LPF (#6184). The examples run on them with their LEDs,

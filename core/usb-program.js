@@ -1,11 +1,12 @@
 // The browser edition's board programming (#2298): which USB driver programs a board, by its programmer's webusb (core/boards.js:
 // 'spi', the iCEBreaker's FT2232H (the UPduino's FT232H, #6638) on its SPI flash; a JTAG cable of core/ftdi-jtag.js, 'digilent' the Basys 3's and the Nexys
-// A7's, 'ft2232' the Tang Nano 9K's BL702; 'ft231x', the ULX3S's FT231X in bit-bang mode, core/ft231x-jtag.js; none: the Digilent
+// A7's, 'ft2232' the Tang Nano 9K's BL702; 'ft231x', the ULX3S's FT231X in bit-bang mode, core/ft231x-jtag.js; 'dfu', the
+// OrangeCrab's DFU bootloader, core/dfu.js (#6639); none: the Digilent
 // Adept USB of the Basys2 / Nexys2) and by the file:
 //   a .bin  the iCE40's SPI flash (core/ftdi-ice40.js)
 //   a .fs   the Gowin's SRAM (core/ftdi-jtag.js programGowinSram), the file's IDCODE checked as the server checks it
 //   a .bit  a Lattice FPGA's SRAM, its part and IDCODE checked: an ECP5's (the ULX3S's FT231X: core/ft231x-jtag.js
-//           programEcp5Sram), a MachXO2's or MachXO3's (an FT2232H's or FT232H's MPSSE, 'ft2232' or 'ft232': core/ftdi-jtag.js
+//           programEcp5Sram; the OrangeCrab's: its DFU bootloader writes it into its SPI flash, core/dfu.js), a MachXO2's or MachXO3's (an FT2232H's or FT232H's MPSSE, 'ft2232' or 'ft232': core/ftdi-jtag.js
 //           programMachxoSram, #6200); a Xilinx FPGA's SRAM: through the FT2232H's JTAG (the 7-series) or the Adept's (core/adept.js)
 // getUsb(vendor, filters): the WebUSB device (web/js/api-local.js asks the browser for it).
 import { ADEPT_FILTERS, ADEPT_VENDOR, scanAdept, programAdept } from './adept.js';
@@ -16,6 +17,9 @@ import { gowinFsInfo, ecp5BitInfo, checkOpenBitstream, latticeBitFamily, idHex }
 import { deviceFamily, familyName, openOnlyDevice } from '../packages/silinx-fpga/src/parts.js';
 
 const fail = msg => { throw new Error(msg); };
+// the OrangeCrab's DFU bootloader (#6639; core/dfu.js imported when it programs: start-up's budget of modules, #5093)
+const DFU_VENDOR = 0x1209;
+export const DFU_FILTERS = [{ vendorId: 0x1209, productId: 0x5af0 }];
 
 /** The board's USB as the browser drives it: 'spi', a JTAG cable's name, or null (the Adept, or no board). */
 export const usbOf = board => board?.programmer?.tools?.openFPGALoader?.webusb || null;
@@ -29,10 +33,11 @@ export const usbOf = board => board?.programmer?.tools?.openFPGALoader?.webusb |
 export function usbTarget({ board = null, device = null, file = '', op = 'program' } = {}) {
   const cable = usbOf(board), t = (vendor, filters) => ({ vendor, filters });
   if (op === 'prom' || op === 'capture') return t(ADEPT_VENDOR, ADEPT_FILTERS);
-  if (op === 'scan') return cable === 'spi' ? null : cable === 'ft231x' ? t(FTDI_VENDOR, FT231X_FILTERS) : CABLES[cable] ? t(FTDI_VENDOR, CABLES[cable].filters) : t(ADEPT_VENDOR, ADEPT_FILTERS);
+  if (op === 'scan') return cable === 'spi' || cable === 'dfu' ? null : cable === 'ft231x' ? t(FTDI_VENDOR, FT231X_FILTERS) : CABLES[cable] ? t(FTDI_VENDOR, CABLES[cable].filters) : t(ADEPT_VENDOR, ADEPT_FILTERS);
   if (/\.bin$/i.test(file)) return t(FTDI_VENDOR, ice40Filters(board));
   if (/\.fs$/i.test(file)) return CABLES[cable] ? t(FTDI_VENDOR, CABLES[cable].filters) : null;
   if (latticeBitFamily(deviceFamily(device)) && cable === 'ft231x') return t(FTDI_VENDOR, FT231X_FILTERS);
+  if (latticeBitFamily(deviceFamily(device)) && cable === 'dfu') return t(DFU_VENDOR, DFU_FILTERS);
   if (openOnlyDevice(device) && !(latticeBitFamily(deviceFamily(device)) && CABLES[cable])) return null;
   return CABLES[cable] ? t(FTDI_VENDOR, CABLES[cable].filters) : t(ADEPT_VENDOR, ADEPT_FILTERS);
 }
@@ -41,6 +46,7 @@ export function usbTarget({ board = null, device = null, file = '', op = 'progra
 export async function scanUsb({ board = null, getUsb, log = () => {} }) {
   const cable = usbOf(board);
   if (cable === 'spi') fail(`${board.name} has no JTAG chain to scan: its FPGA loads its SPI flash`);
+  if (cable === 'dfu') fail(`${board.name} has no JTAG chain to scan over its USB: its DFU bootloader writes its SPI flash`);
   if (cable === 'ft231x') return scanFt231x(await getUsb(FTDI_VENDOR, FT231X_FILTERS), { log });
   if (CABLES[cable]) return scanFtdi(await getUsb(FTDI_VENDOR, CABLES[cable].filters), { cable, log });
   return scanAdept(await getUsb(ADEPT_VENDOR, ADEPT_FILTERS), { log });
@@ -66,7 +72,7 @@ export async function programUsb({ board = null, device = null, file = '', data,
   }
   // (a Lattice .bit: the ULX3S's ECP5 over its FT231X; a MachXO2's or MachXO3's over an FT2232H's or FT232H's MPSSE, #6200)
   const family = deviceFamily(device);
-  if (latticeBitFamily(family) && (cable === 'ft231x' || CABLES[cable])) {
+  if (latticeBitFamily(family) && (cable === 'ft231x' || cable === 'dfu' || CABLES[cable])) {
     let info;
     try { info = ecp5BitInfo(data); } catch (e) { fail(`${file}: ${e.message}`); }
     const name = familyName(family);
@@ -74,6 +80,8 @@ export async function programUsb({ board = null, device = null, file = '', data,
     const mismatch = checkOpenBitstream(family, info, device);
     if (mismatch && !force) fail(`${mismatch}: not programmed`);
     if (mismatch) log(`WARNING: ${mismatch}`);
+    // (the OrangeCrab's DFU bootloader: the .bit into its SPI flash, #6639)
+    if (cable === 'dfu') { log('Programming (SPI flash, non-volatile) through the DFU bootloader'); const usb = await getUsb(DFU_VENDOR, DFU_FILTERS); return (await import('./dfu.js')).programDfu(usb, data, { log }); }
     log('Programming (SRAM, volatile)');
     const idcode = mismatch ? null : info.idcode;
     if (cable === 'ft231x') return programEcp5Sram(await getUsb(FTDI_VENDOR, FT231X_FILTERS), data, { idcode, log });

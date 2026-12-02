@@ -319,6 +319,32 @@ test('program: an ECP5 project\'s .bit into the ULX3S\'s SRAM with openFPGALoade
   assert.equal(j.error, 'openFPGALoader exited with code 1');
 });
 
+// #6639: the OrangeCrab's .bit written into its SPI flash by its DFU bootloader, openFPGALoader -b orangecrab (no -m: DFU has no
+// SRAM load); its part checked as the ULX3S's
+test('program: an ECP5 project\'s .bit into the OrangeCrab\'s flash with openFPGALoader -b orangecrab (DFU); its part checked', { skip: POSIX_ONLY }, async () => {
+  process.env.FAKE_PROG_LOG = path.join(tmp, 'prog-crab.log');
+  await P.createProject({ name: 'Crab', board: 'orangecrab', device: { family: 'ecp5', part: 'lfe5u-25f', package: 'csfbga285', speed: '-8' } });
+  await P.updateProject('Crab', pj => { pj.top = 'top'; });
+  const bit = path.join(P.projectDir('Crab'), 'build', 'top.bit');
+  await fs.mkdir(path.dirname(bit), { recursive: true });
+  await fs.writeFile(bit, ecp5Bit({ part: 'LFE5U-25F-8CSFBGA285', idcode: 0x41111043, size: 582370 }));
+  let j = await run('/program', { project: 'Crab' });
+  assert.equal(j.status, 'ok', j.lines.join('\n'));
+  assert.deepEqual([j.result.options.tool, j.result.family, j.result.target, j.result.size], ['openFPGALoader', 'ecp5', 'flash', 582370]);
+  assert.deepEqual(j.result.commands, [{ cmd: 'openFPGALoader', args: ['-b', 'orangecrab', bit], code: 0 }]);
+  assert.deepEqual(j.result.warnings, []);
+  assert.deepEqual(j.lines.filter(l => /WARNING|ERROR/.test(l)), []);
+  for (const l of [`Bitstream ${bit} (582370 bytes, an ECP5's .bit: part LFE5U-25F-8CSFBGA285, IDCODE 0x41111043)`,
+    'NOTE: Its USB, the DFU bootloader (hold the button while plugging the board in): the .bit written into the SPI flash.',
+    'NOTE: the openFPGALoader defaults for this board are not verified on real hardware.', 'Programming (SPI flash, non-volatile) with openFPGALoader board=orangecrab', 'Programming finished.']) assert.ok(j.lines.includes(l), l);
+  assert.match(await fs.readFile(process.env.FAKE_PROG_LOG, 'utf8'), /^openFPGALoader -b orangecrab .*top\.bit$/m);
+  // the 85F's .bit: refused
+  await fs.writeFile(bit, ecp5Bit());
+  j = await run('/program', { project: 'Crab' });
+  assert.equal(j.status, 'error');
+  assert.equal(j.error, "bitstream was built for 'LFE5U-85F-6CABGA381' but the target device is 'LFE5U-25F': not programmed");
+});
+
 // #6200: a MachXO3 project's .bit (ecppack's) loaded into the MachXO3LF Starter Kit's SRAM by openFPGALoader -b machXO3SK -m (its
 // FT2232H), a MachXO2's into the STEP-MXO2's by -b step-mxo2_v1.1 (the STEP-FT232H module); the part checked; bitinfo's family flag
 test('#6200 program: a MachXO3\'s .bit into the MachXO3LF Starter Kit\'s SRAM, a MachXO2\'s into the STEP-MXO2\'s, with openFPGALoader -m; the part checked', { skip: POSIX_ONLY }, async () => {
