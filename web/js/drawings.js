@@ -10,6 +10,7 @@ import { inCpuNode } from '/core/drawing-code.js';
 import { deviceViews } from '/core/source-types.js';
 import { fileDevices, shownSystem } from './design-system.js';
 import { modeOf } from '/core/project-mode.js';
+import { ownBench as isOwnBench } from '/core/project-kind.js';
 import { partModeRefusal } from '/core/mode-parts.js';
 import { writeSystem, isSystemFile, readSystem } from '/core/system-doc.js';
 import { nodeKindRefusal, systemRuleProfile } from '/core/project-profile.js';
@@ -635,7 +636,7 @@ export async function adoptDrawnHdl() {
   const deviceOf = fileDevices();
   for (const v of designState.viewSources || []) {
     if (v.errors || !v.module || !S.project) continue;
-    if (!deviceViews(deviceOf(v.path)).gates) continue;
+    if (!deviceViews(deviceOf(v.path)).gates || isOwnBench(S.project, v.path)) continue;   // (a project's bench: no HDL file, #6834)
     const target = drawnHdlPath(v.path, v.module, v.lang);
     if ((filesState.diskTree || filesState.fileTree || []).includes(target)) continue;
     if (!await writeDrawnHdl(v.path, target, v.text)) continue;

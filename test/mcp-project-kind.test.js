@@ -166,7 +166,7 @@ test('#5757 the examples by mode: list_examples\' modes; new_project_from_exampl
   assert.deepEqual([modes['gates-fpga'], modes['breadboard-fpga'], modes['blinky-fpga'], modes['uart-avr']], [['circuit', 'board'], ['circuit', 'board'], ['board'], ['system']]);
   assert.ok(l.text.split('\n').some(x => /^gates-fpga: top gates, .*; a Circuit example too$/.test(x)), l.text);
   const r = await ok('new_project_from_example', { name: 'ce1', example: 'gates-fpga', mode: 'circuit' });
-  assert.match(r.text, /^Circuit project 'ce1' made from the example gates-fpga: top gates, no board\. It is untrusted/);
+  assert.match(r.text, /^Circuit project 'ce1' made from the example gates-fpga: top gates, no board\. New Project opens it on bench\/bench\.circ\.json\. It is untrusted/);
   const pj = await P.readProject('ce1');
   assert.deepEqual([pj.profile, pj.board, pj.constraints, (await ok('project_info', { project: 'ce1' })).data.mode], ['logic', null, null, 'circuit']);
   assert.ok(!fs.existsSync(path.join(P.projectDir('ce1'), 'constraints')) || !fs.readdirSync(path.join(P.projectDir('ce1'), 'constraints')).length, 'its constraints file not copied');

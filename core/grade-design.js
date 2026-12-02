@@ -12,6 +12,7 @@ import { VIEW_RE, viewHdl } from './view-hdl.js';
 import { DRAWINGS, LANGUAGES } from './grade-format.js';
 
 import { hdlLanguageOf } from './preferred-language.js';
+import { ownBench } from './project-kind.js';
 const langOf = p => (/\.(vhd|vhdl)$/i.test(p) ? 'vhdl' : /\.(v|sv)$/i.test(p) ? 'verilog' : null);
 const kindOf = p => { const k = VIEW_RE.exec(p)?.[1].toLowerCase(); return k === 'bool' ? 'tt' : k; };
 const get = (files, p) => (files instanceof Map ? files.get(p) : files[p]);
@@ -32,7 +33,8 @@ export function submissionSources({ project, files }) {
     hdl.push({ path: f.path, lang, text });
   }
   // the drawings (not excluded, not build/'s): each one's HDL made again from it, in place of its HDL file
-  const drawings = paths(files).filter(p => VIEW_RE.test(p) && !/^build\//.test(p) && !(pj.excluded || []).includes(p)).sort();
+  // (not its bench, no module of its design, #6834)
+  const drawings = paths(files).filter(p => VIEW_RE.test(p) && !/^build\//.test(p) && !(pj.excluded || []).includes(p) && !ownBench(pj, p)).sort();
   const parsed = drawings.map(p => { try { return { p, m: JSON.parse(get(files, p)) }; } catch (e) { errors.push(`${p}: ${e.message}`); return null; } }).filter(Boolean);
   const own = parsed.filter(({ m }) => m && typeof m === 'object' && m.base !== 'hdl');
   const generated = new Set(own.map(({ m }) => m.generatedFile).filter(Boolean));

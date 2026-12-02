@@ -197,7 +197,8 @@ export function freeName(name, taken) {
 
 /** Whether two projects' files are the same ({ path: text }), silinx.json left out (opening a project rewrites it). */
 export function sameFiles(a, b) {
-  const keys = o => Object.keys(o).filter(k => k !== 'silinx.json').sort();
+  // (a project's bench, made with it when the link's design has none: no change of its own, #6834)
+  const keys = o => Object.keys(o).filter(k => k !== 'silinx.json' && !(k === 'bench/bench.circ.json' && !(k in a && k in b))).sort();
   const ka = keys(a), kb = keys(b);
   return ka.length === kb.length && ka.every((k, i) => k === kb[i] && a[k] === b[k]);
 }

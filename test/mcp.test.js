@@ -103,7 +103,7 @@ test('the examples, a new project from one (for another board too), the projects
   assert.deepEqual(ex.structuredContent.examples.find(e => e.name === 'blinky-fpga'), { name: 'blinky-fpga', top: 'top', simTop: 'tb_top', board: 'basys2', device: 'xc3s250ecp132-4', files: 7, modes: ['board'], boardType: 'fpga' });
   assert.equal((await srv.call('list_projects')).content[0].text, 'No project in the workspace (new_project_from_example makes one).');
   const made = await srv.call('new_project_from_example', { name: 'Blinky', example: 'blinky-fpga' });
-  assert.equal(made.content[0].text, 'Project \'Blinky\' made from the example blinky-fpga: top top, basys2 (xc3s250ecp132-4). It is untrusted, as every project an assistant makes: Xilinx ISE and programming a board or a PROM wait until the user trusts it in the interface (Trust Project); the Silinx toolchain runs.');
+  assert.equal(made.content[0].text, 'Project \'Blinky\' made from the example blinky-fpga: top top, basys2 (xc3s250ecp132-4). New Project opens it on bench/bench.circ.json. It is untrusted, as every project an assistant makes: Xilinx ISE and programming a board or a PROM wait until the user trusts it in the interface (Trust Project); the Silinx toolchain runs.');
   assert.ok(fs.existsSync(path.join(ws, 'Blinky', 'silinx.json')));
   // for the Nexys2-500: its device and its pins
   const nx = await srv.call('new_project_from_example', { name: 'TrafficN', example: 'traffic-fpga', board: 'nexys2', variant: '500' });

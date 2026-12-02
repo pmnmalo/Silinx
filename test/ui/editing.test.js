@@ -234,8 +234,9 @@ uiTest('Design hierarchy: modules, instances, files; set top by right-click; col
   await page.openProject('HierPj');
   const rows = () => page.eval(() => [...document.querySelectorAll('#hier .row')].filter((r) => r.getClientRects().length).map((r) => `${r.querySelector('.lbl').textContent}${r.querySelector('.meta') ? ` ${r.querySelector('.meta').textContent}` : ''}`));
   await page.waitFor(() => [...document.querySelectorAll('#hier .lbl')].some((e) => e.textContent === 'u_sub - sub'));
-  // (the design alone, no constraints: #1250; the Simulate task's tree, the test bench at its root: test/ui/task-hierarchy.test.js)
-  assert.deepEqual(await rows(), ['HierPj', 'xc3s250e-4-cp132', 'top (top.vhd)', 'u_sub - sub (sub.v)']);
+  // (the design alone, no constraints: #1250; the Simulate task's tree, the test bench at its root: test/ui/task-hierarchy.test.js;
+  // the project's row its bench, #6834)
+  assert.deepEqual(await rows(), ['HierPj (bench.circ.json)', 'xc3s250e-4-cp132', 'top (top.vhd)', 'u_sub - sub (sub.v)']);
   assert.ok(await page.eval(() => document.querySelector('#hier .row.top-mod .lbl').textContent === 'top'));
   // collapse 'top' (twisty): stays collapsed when the tree is redrawn (e.g. after a save)
   await page.click('#hier .row[data-key="m:top"] .twisty');

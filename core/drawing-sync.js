@@ -11,7 +11,7 @@ import { compile } from './compile.js';
 import { circuitPartModules } from './circuit-modules.js';
 import { attachSymbols, isSymbolFile, modulesFromLibrary } from './schdoc.js';
 import { VIEW_RE, definesModule, drawingInLanguage, drawnHdlClash, drawnHdlPath, modelLanguage, viewHdl } from './view-hdl.js';
-import { isDesignOnly } from './project-kind.js';
+import { isDesignOnly, ownBench } from './project-kind.js';
 import { useProjectParts } from './circuit-kicad.js';
 import { modelRunners } from './circuit-live-model.js';
 import { syncNodeMain } from './node-main-sync.js';
@@ -153,7 +153,8 @@ export async function syncDrawing(P, name, path, modules = null, { fast = false,
  *  path, ...syncDrawing's }] (those that did or said something; a symbol file's, a schematic's flagged instances:
  *  instances), written: [the files written], messages }. */
 export async function checkDrawings(P, name, { only = null } = {}) {
-  const drawings = (await P.fileTree(name)).filter(f => kindOf(f) && (!only || only.includes(f)))
+  const pj = await P.readProject(name);   // (not its bench: no HDL, #6834)
+  const drawings = (await P.fileTree(name)).filter(f => kindOf(f) && (!only || only.includes(f)) && !ownBench(pj, f))
     .sort((a, b) => (kindOf(a) === 'sch') - (kindOf(b) === 'sch') || a.localeCompare(b));
   const out = { results: [], written: [], messages: [] };
   const changed = [];
@@ -291,6 +292,7 @@ export async function adoptDrawing(P, name, path) {
   const tree = await P.fileTree(name);
   const at = await nodeOfDrawing(P, name, path);
   if (noHdlNode(at)) return null;   // (a node that is no device, a processor board's shield: no HDL file, #6160)
+  if (ownBench(await P.readProject(name), path)) return null;   // (a project's bench: a drawing alone, #6834)
   if (m.generatedFile) {
     // (its HDL file gone, never made or removed from the project, is one without it, as the interface's, #231, #5764)
     const pj = await P.readProject(name);
@@ -384,8 +386,9 @@ async function drawingToLanguage(P, name, path, lang) {
 export async function drawingsInLanguage(P, name, lang) {
   const own = (await P.readProject(name)).sourceLanguage || {};
   const changed = [], messages = [];
+  const pj = await P.readProject(name);
   for (const f of (await P.fileTree(name)).filter(p => kindOf(p))) {
-    if (own[f]) continue;
+    if (own[f] || ownBench(pj, f)) continue;   // (a project's bench: no HDL, #6834)
     const r = await drawingToLanguage(P, name, f, lang);
     if (r) { changed.push(f); messages.push(...r); }
   }

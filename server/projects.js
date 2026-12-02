@@ -437,6 +437,7 @@ export async function createProject({ name, template: given = 'empty', device, b
       if (fromOutside) c.project.trusted = false;
       if (madeBy === 'mcp') Object.assign(c.project, { trusted: false, madeBy });
       await recordMade(dir, { fromOutside, madeBy });
+      await writeBench(dir, c.project, fromOutside);
       return writeProject(name, c.project);
     }
     const was = `${pj.board}|${pj.device?.part}|${pj.device?.package}`, fromBoard = pj.board;
@@ -453,6 +454,7 @@ export async function createProject({ name, template: given = 'empty', device, b
     if (fromOutside) pj.trusted = false;
     if (madeBy === 'mcp') Object.assign(pj, { trusted: false, madeBy });
     await recordMade(dir, { fromOutside, madeBy });
+    await writeBench(dir, pj, fromOutside);
     const out = await writeProject(name, pj);
     // another board or device than the example's: its pins are the chosen board's (#36)
     if (pj.board && `${pj.board}|${pj.device?.part}|${pj.device?.package}` !== was) await boardConstraints(dir, pj);
@@ -468,7 +470,20 @@ export async function createProject({ name, template: given = 'empty', device, b
   // its one node, #6328)
   // (`bench` false: a processor board's Board project's first step, its own System written next, #6328)
   if (newSystemKind(kind)) for (const f of newSystemFiles(name, json.preferredLanguage, { bench: bench !== false })) { await fs.mkdir(path.dirname(safeJoin(dir, f.path)), { recursive: true }); await fs.writeFile(safeJoin(dir, f.path), f.text); }
+  await writeBench(dir, json, fromOutside);
   return writeProject(name, json);
+}
+
+// (a Circuit project's or an FPGA Board project's bench, made with it, #6834: an example's copy's too, not an import's,
+// whose files are its own; a project of before gets it when it opens, server/bench-migrate.js)
+async function writeBench(dir, pj, fromOutside = false) {
+  if (fromOutside) return;
+  const { missingBench } = await import('../core/project-bench.js');
+  const files = await walk(dir).catch(() => []);
+  const b = missingBench(pj, files);
+  if (!b) return;
+  await fs.mkdir(path.dirname(safeJoin(dir, b.path)), { recursive: true });
+  await fs.writeFile(safeJoin(dir, b.path), b.text);
 }
 
 // (#4735: a project the user makes, recorded as trusted before its silinx.json is written; an import's and the MCP

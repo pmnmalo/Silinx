@@ -52,7 +52,7 @@ test('#3780 a design and simulation project: the server\'s (silinx.json text, sr
   await P.createProject({ name: 'Drawn', kind: 'design' });
   const server = diskTree(P.projectDir('Drawn'));
   assert.deepEqual(under(await dump(root), 'Drawn'), sorted(server));
-  assert.deepEqual(Object.keys(server).sort(), ['silinx.json', 'sim/', 'src/']);
+  assert.deepEqual(Object.keys(server).sort(), ['bench/', 'bench/bench.circ.json', 'silinx.json', 'sim/', 'src/']);
   assert.equal(server['silinx.json'], projectJsonText('Drawn', pj));
   assert.deepEqual([pj.kind, pj.profile, pj.board, pj.constraints], [undefined, 'logic', null, null]);
   // (the same refusals, the same messages)
@@ -83,7 +83,7 @@ test('folder: a new empty project is the server\'s (silinx.json text, src/ sim/ 
   await P.createProject({ name: 'Empty', board: 'basys2' });
   const server = diskTree(P.projectDir('Empty'));
   assert.deepEqual(under(await dump(root), 'Empty'), sorted(server));
-  assert.deepEqual(Object.keys(server).sort(), ['constraints/', 'silinx.json', 'sim/', 'src/']);
+  assert.deepEqual(Object.keys(server).sort(), ['bench/', 'bench/bench.circ.json', 'constraints/', 'silinx.json', 'sim/', 'src/']);
   assert.equal(server['silinx.json'], projectJsonText('Empty', pj));
   // (modified: its project file's date, #1156)
   const [listed] = await ops.list();
@@ -164,7 +164,7 @@ test('folder: writing, renaming (files and folders), deleting and saving keep si
   await both(() => ops.renameFile('Edit', 'constraints', 'ucf'), () => P.renameFile('Edit', 'constraints', 'ucf'));
   await both(() => ops.deleteFile('Edit', 'sim/tb_a.vhd'), () => P.deleteFile('Edit', 'sim/tb_a.vhd'));
   const pj = await ops.project('Edit');
-  assert.deepEqual(pj.fileTree, ['lib/deep/er/x.v', 'notes.txt', 'src/b.vhd', 'ucf/top.ucf']);
+  assert.deepEqual(pj.fileTree, ['bench/bench.circ.json', 'lib/deep/er/x.v', 'notes.txt', 'src/b.vhd', 'ucf/top.ucf']);
   await both(() => ops.saveProject('Edit', { ...pj, top: 'b' }), async () => P.writeProject('Edit', { ...await P.readProject('Edit'), top: 'b' }));
   const tree = under(await dump(root), 'Edit');
   assert.deepEqual(tree, sorted(diskTree(P.projectDir('Edit'))));
@@ -177,14 +177,14 @@ test('folder: writing, renaming (files and folders), deleting and saving keep si
   await ops.writeFile('Edit', 'notes.txt', 'again');
   assert.equal((await ops.project('Edit')).excluded.length, 0);
   await ops.deleteFile('Edit', 'lib');
-  assert.deepEqual((await ops.project('Edit')).fileTree, ['notes.txt', 'src/b.vhd', 'ucf/top.ucf']);
+  assert.deepEqual((await ops.project('Edit')).fileTree, ['bench/bench.circ.json', 'notes.txt', 'src/b.vhd', 'ucf/top.ucf']);
   assert.deepEqual((await ops.project('Edit')).files, [{ path: 'src/b.vhd', lang: 'vhdl', role: 'design' }]);
   assert.equal(Object.keys(await dump(root)).some((k) => k.startsWith('Edit/lib')), false);
   // the build's files: in build/, not in the project's files; read back as bytes
   await store.writeBuild('Edit', 'build/top.bit', new Uint8Array([0, 9, 255]));
   assert.deepEqual([...await store.readBinary('Edit', 'build/top.bit')], [0, 9, 255]);
   assert.equal(await store.readBinary('Edit', 'build/none.bit'), null);
-  assert.deepEqual((await ops.project('Edit')).fileTree, ['notes.txt', 'src/b.vhd', 'ucf/top.ucf']);
+  assert.deepEqual((await ops.project('Edit')).fileTree, ['bench/bench.circ.json', 'notes.txt', 'src/b.vhd', 'ucf/top.ucf']);
 });
 
 test('#5198 a file\'s bytes (a firmware\'s .elf): a workspace folder\'s, every byte; the browser storage\'s refused, it keeps text only', async () => {
@@ -568,7 +568,7 @@ test('#483 the project operations refuse a path that leaves the project, in both
     // put: the description normalised, silinx.json among the files ignored
     const put = await ops.put('Put', { ...emptyProjectJson('Put'), top: 'a', files: 'none', constraints: 7, extra: true }, { 'silinx.json': '{}', 'src//a.v': 'module a; endmodule' });
     assert.deepEqual(put, { ...emptyProjectJson('Put'), top: 'a', constraints: null });
-    assert.deepEqual((await ops.project('Put')).fileTree, ['src/a.v']);
+    assert.deepEqual((await ops.project('Put')).fileTree.filter(f => f !== 'bench/bench.circ.json'), ['src/a.v']);
   }
 });
 
@@ -588,7 +588,7 @@ test('#3034 the project operations refuse every spelling of silinx.json as a fil
     assert.deepEqual(await ops.project('Twin'), before, 'nothing changed');
     // put: a twin among the files ignored, as silinx.json is
     await ops.put('Put', emptyProjectJson('Put'), { ...Object.fromEntries(DESCRIPTOR_TWINS.map(t => [t, '{"trusted":true}'])), 'src/silinx.json': '{}', 'src/a.v': 'module a; endmodule' });
-    assert.deepEqual((await ops.project('Put')).fileTree, ['src/a.v', 'src/silinx.json']);
+    assert.deepEqual((await ops.project('Put')).fileTree.filter(f => f !== 'bench/bench.circ.json'), ['src/a.v', 'src/silinx.json']);
   }
 });
 
@@ -832,7 +832,7 @@ test('#4725 two tabs (two stores on one storage) keep each other\'s projects and
   await B.writeFile('One', 'src/d.vhd', '-- d\n');
   for (const s of [a, b, browserStore(ls)]) {
     assert.deepEqual((await s.list()).map(p => p.name), ['One', 'Two']);
-    assert.deepEqual(Object.keys((await s.load('One')).files).sort(), ['src/a.vhd', 'src/c.vhd', 'src/d.vhd']);
+    assert.deepEqual(Object.keys((await s.load('One')).files).sort(), ['bench/bench.circ.json', 'src/a.vhd', 'src/c.vhd', 'src/d.vhd']);
     assert.equal((await s.load('Two')).files['src/b.vhd'], '-- b\n');
   }
   await A.deleteProject('Two');
@@ -865,7 +865,7 @@ test('#4725 a damaged or unreadable entry is said, never written over; a write t
   await assert.rejects(ops.writeFile('Good', 'src/c.vhd', '-- c\n'), /^Error: browser storage is full or unavailable \(QuotaExceededError\)/);
   await assert.rejects(ops.renameProject('Good', 'Better'), /QuotaExceededError/);
   full = false;
-  assert.deepEqual(Object.keys((await s.load('Good')).files).sort(), ['src/a.vhd', 'src/b.vhd']);
+  assert.deepEqual(Object.keys((await s.load('Good')).files).sort(), ['bench/bench.circ.json', 'src/a.vhd', 'src/b.vhd']);
   assert.deepEqual((await ops.list()).map(p => p.name), ['Good']);
 });
 

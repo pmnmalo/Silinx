@@ -366,7 +366,7 @@ test('files: delete a file and a folder; silinx.json and the root are protected'
   assert.equal(r.status, 200);
   r = await call('DELETE', '/projects/Rm/file?path=src');
   assert.deepEqual((await P.readProject('Rm')).files, []);
-  assert.deepEqual(await P.fileTree('Rm'), []);
+  assert.deepEqual(await P.fileTree('Rm'), ['bench/bench.circ.json']);
   for (const p of ['silinx.json', '.', 'src/..', './']) {
     r = await call('DELETE', `/projects/Rm/file?path=${encodeURIComponent(p)}`);
     assert.equal(r.status, 400, p);
@@ -1053,7 +1053,7 @@ test('zip: Silinx export keeps silinx.json and every file; import restores board
   const r = await call('GET', '/projects/Zs/export.zip?kind=silinx');
   assert.equal(r.headers.get('content-disposition'), 'attachment; filename=Zs-silinx.zip');
   const files = await unzip(r.body);
-  assert.deepEqual(Object.keys(files).sort(), ['silinx.json', 'src/fsm.asm.json', 'src/top.v']);
+  assert.deepEqual(Object.keys(files).sort(), ['bench/bench.circ.json', 'silinx.json', 'src/fsm.asm.json', 'src/top.v']);
   const imp = await call('POST', '/projects/import-zip?name=Zs2', new Uint8Array(r.body));
   assert.equal(imp.status, 200, JSON.stringify(imp.body));
   assert.equal(imp.body.project.name, 'Zs2');
@@ -1062,7 +1062,7 @@ test('zip: Silinx export keeps silinx.json and every file; import restores board
   assert.equal(imp.body.project.preferredLanguage, 'verilog');
   assert.deepEqual(imp.body.missing, []);   // the default UCF was never written: not missing (#4288)
   // (the other files: src/top.v a source, not counted among them too, #5253)
-  assert.deepEqual([imp.body.project.files.map(f => f.path), imp.body.extra], [['src/top.v'], ['src/fsm.asm.json']]);
+  assert.deepEqual([imp.body.project.files.map(f => f.path), imp.body.extra], [['src/top.v'], ['bench/bench.circ.json', 'src/fsm.asm.json']]);
   assert.equal((await call('GET', '/projects/Nope/export.zip')).status, 404);
 });
 

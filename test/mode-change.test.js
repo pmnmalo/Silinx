@@ -10,6 +10,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { partDef } from '../core/circuit-parts.js';
+import { missingBench } from '../core/project-bench.js';
 import { modeChange, modeChangeText, confirmText, nodeMoves, relinked, goesDown } from '../core/mode-change.js';
 import { modeOf } from '../core/project-mode.js';
 import { readSystem, writeSystem, newSystem } from '../core/system-doc.js';
@@ -71,9 +72,12 @@ test('#5755 #6714 Board → System: the blinky example\'s board its first node, 
   assert.deepEqual(projectSystem(r.project, { files: [r.write.path], texts: { [r.write.path]: r.write.text } }).model.nodes.map(n => n.id), ['fpga', 'bench']);
   // (a Verilog project: its bench's language Verilog)
   assert.equal(JSON.parse(modeChange({ ...pj, preferredLanguage: 'verilog' }, 'system', { files }).write.text).lang, 'verilog');
-  // (a circuit at bench/bench.circ.json there already, a drawing of its own: moved into the node's folder, nothing overwritten)
-  const own = modeChange(pj, 'system', { files: [...files, BENCH] });
-  assert.deepEqual([own.error, own.moves.at(0), own.write.path], [undefined, { from: 'bench', to: 'fpga/bench' }, BENCH]);
+  // (its bench there already, #6834: it stays, the System's, its board's part the node's where it was, its parts kept)
+  const mine = JSON.parse(missingBench(pj, []).text);
+  mine.parts.push({ id: 'D1', type: 'led', x: 50, y: 5 });
+  const own = modeChange(pj, 'system', { files: [...files, BENCH], texts: { [BENCH]: JSON.stringify(mine) } });
+  assert.deepEqual([own.error, own.moves.map(m => m.from), own.write.path], [undefined, ['constraints', 'sim', 'src'], BENCH]);
+  assert.deepEqual(JSON.parse(own.write.text).parts.map(p => [p.id, p.label ?? null, p.module ?? null, p.x]), [['F1', 'fpga', 'top', 0], ['D1', null, null, 50]]);
 });
 
 test('#6714 Board → System, a board with no bench part (a board of before: every real board has one since #6760): its System document written as before, said', () => {

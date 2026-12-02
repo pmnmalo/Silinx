@@ -61,7 +61,8 @@ uiTest('#3780 New Project: Design and simulation only, no board, no device, no H
   const pj = await page.eval(() => window.Silinx.project);
   assert.deepEqual([pj.profile, pj.board, pj.constraints, pj.top], ['logic', null, null, 'top']);   // (its profile, #5907)
   const s = await shown(page);
-  assert.deepEqual(s.rows.slice(0, 3), [['Drawn', []], ['Design', []], ['top', ['Schematic']]]);
+  // (the project's row its bench, its modules under it, no Design row, #6834)
+  assert.deepEqual(s.rows.slice(0, 2), [['Drawn', ['Circuit']], ['top', ['Schematic']]]);
   assert.ok(s.files.includes('src/top.sch.json') && !s.files.some(f => /\.(vhdl?|v|ucf)$/.test(f)), String(s.files));
   assert.ok(s.process.includes('Check Design') && !s.process.includes('Implement Top Module') && !s.process.includes('Check Syntax'), String(s.process));
   for (const absent of ['I/O Pin Planning', 'iMPACT (Configure Target Device)', 'Board Emulator', 'Implemented Design (FPGA View)']) assert.ok(!s.tools.includes(absent), absent);
@@ -126,7 +127,7 @@ uiTest('#3780 #6182 Design Properties: its Project Mode makes a design project a
   await settled();
   assert.deepEqual(await dialogFields(), { mode: 'circuit', modes: ['Circuit', 'Board', 'System'], board: '', boards: [''], shown: ['Name:', 'Project Mode:'], note: null, ok: true });
   await pick('basys2');
-  assert.deepEqual([(await dialogFields()).shown, (await dialogFields()).note], [['Name:', 'Project Mode:', 'Evaluation Development Board:'], 'Nothing is lost:its board basys2its constraints file constraints/top.ucf, to be written']);
+  assert.deepEqual([(await dialogFields()).shown, (await dialogFields()).note], [['Name:', 'Project Mode:', 'Evaluation Development Board:'], 'Nothing is lost:its board basys2its board placed on its bench bench/bench.circ.jsonits constraints file constraints/top.ucf, to be written']);
   await page.dialogButton('OK');
   await page.waitNoDialog();
   await page.waitFor(() => window.Silinx.project.profile === 'fpga' && window.Silinx.project.board === 'basys2' && !document.documentElement.dataset.projectKind, [], { what: 'a Board project' });
@@ -146,9 +147,10 @@ uiTest('#3780 #6182 Design Properties: its Project Mode makes a design project a
   s = await shown(page);
   assert.deepEqual([s.rows.find(r => r[0] === 'traffic'), s.steps], [['traffic', ['FSM', 'Schematic']], ['check', 'simulate']]);
   assert.deepEqual(await page.eval(() => [window.Silinx.project.board, window.Silinx.project.constraints]), [null, null]);
-  const lost = ['its board, basys2', 'its constraints file constraints/top.ucf (it stays on the disk)', 'its implementation, emulation and programming'];
+  // (its board's part off its bench too, #6834)
+  const lost = ['its board, basys2', 'its constraints file constraints/top.ucf (it stays on the disk)', 'its implementation, emulation and programming', 'its board\'s part on its bench bench/bench.circ.json (F1), and its wires\' ends there'];
   // (its lines said once the project is opened again by the change: waited for, #6225)
-  await page.waitConsole(/^WARNING: lost: its implementation, emulation and programming$/m);
+  await page.waitConsole(/^WARNING: lost: its board's part on its bench bench\/bench\.circ\.json \(F1\), and its wires' ends there$/m);
   assert.deepEqual(await warnings(page), lost.map(l => `WARNING: lost: ${l}`));
   // an FPGA project with an HDL source of its own: going down says it leaves the project (it stays on the disk), as
   // Change Mode… says it; cancelled
@@ -159,7 +161,8 @@ uiTest('#3780 #6182 Design Properties: its Project Mode makes a design project a
   await settled();
   await pick('circuit');
   assert.deepEqual([(await dialogFields()).note, (await dialogFields()).ok], ['Going down loses (nothing is deleted from the disk):its board, basys2its constraints file constraints/top.ucf (it stays on the disk)' +
-    'its HDL and C sources no drawing makes leave the project (they stay on the disk): src/top.vits implementation, emulation and programming', true]);
+    'its HDL and C sources no drawing makes leave the project (they stay on the disk): src/top.vits implementation, emulation and programming' +
+    'its board\'s part on its bench bench/bench.circ.json (F1), and its wires\' ends there', true]);
   await page.dialogButton('Cancel');
   await page.waitNoDialog();
   assert.deepEqual(await warnings(page), lost.map(l => `WARNING: lost: ${l}`));

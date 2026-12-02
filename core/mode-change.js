@@ -24,6 +24,8 @@ import { SYSTEMS_OFF } from './build-channel.js';
 import { mcuBoard, writeSystem as systemText, systemFileText } from './system-doc.js';
 import { SHIELD_ID, shieldable } from './processor-shield.js';
 import { downRefusal } from './mode-parts.js';
+import { benchWithBoard, benchWithoutBoards, benchIntoSystem } from './project-bench.js';
+import { BENCH_PATH } from './system-doc.js';
 
 const RANK = Object.fromEntries(MODES.map((m, i) => [m.id, i]));
 /** Whether going from the mode `from` to `to` goes down (a warning: something is lost). */
@@ -31,8 +33,8 @@ export const goesDown = (from, to) => RANK[to] < RANK[from];
 
 // the files and folders at a project's root that stay there when its node gets a folder: its silinx.json, its builds, its
 // hidden folders (git's, Silinx's), its labs (a System's are at its root: core/system-layout.js sourcePlace), its read-me,
-// licence and git files, its System documents
-const STAYS = /^(silinx\.json|build|labs|\..*|readme(\..*)?|licen[sc]e(\..*)?|notice(\..*)?)$/i;
+// licence and git files, its System documents, its bench (bench/, #6834: the System's then)
+const STAYS = /^(silinx\.json|build|labs|bench|\..*|readme(\..*)?|licen[sc]e(\..*)?|notice(\..*)?)$/i;
 
 /** The moves that put a project's files in the node `id`'s folder: one per entry of its root that holds a file of the
  *  project's (`owned`: its sources, its constraints, its drawings and wave configurations; a folder moved whole),
@@ -77,7 +79,7 @@ function systemPath(name, files) {
 // up to System: the project's board the first node of its System, its files in the node's folder; its System made its
 // bench (core/bench-migrate.js, as an old project's document is when it opens, #6714), else (a board with no bench part)
 // its System document
-function toSystem(pj, files) {
+function toSystem(pj, files, texts = {}) {
   const node = projectSystem(pj).model.nodes[0];
   const id = node.id, moves = nodeMoves(files, id, ownedOf(pj, files));
   const first = { ...node, constraints: node.constraints ? moved(node.constraints, moves) : null, ...(node.ps ? { ps: moved(node.ps, moves) } : {}) };
@@ -85,7 +87,9 @@ function toSystem(pj, files) {
   const path = systemPath(pj.name, files);
   const doc = writeSystem({ ...newSystem(pj.name), nodes: [first] });
   const bench = migrateToBench([path], { [path]: doc });
-  const write = bench.error ? { path, text: doc } : bench.writes[0];
+  // (a Board project's bench, #6834: its board's part the node's, its other parts kept)
+  const own = !bench.error && texts[BENCH_PATH] != null && bench.writes[0].path === BENCH_PATH;
+  const write = bench.error ? { path, text: doc } : own ? { path: BENCH_PATH, text: benchIntoSystem(texts[BENCH_PATH], bench.writes[0].text) } : bench.writes[0];
   let out = structuredClone(pj);
   for (const m of moves) out = renameEntries(out, m.from, m.to);
   out = { ...withProfile(out, profileOf(pj) === 'embedded' ? 'embedded' : 'system'), board: null, constraints: null, top: '' };
@@ -93,7 +97,7 @@ function toSystem(pj, files) {
   const lines = [`its board the System's first node, ${id}${node.board ? ` (${node.board})` : ''}`,
     moves.length ? `its files moved into the node's folder, ${id}/ (${moves.map(m => m.from).join(', ')})` : null,
     bench.error ? `its System document ${path} written, no bench: ${node.board ? `its board ${node.board} has no bench part yet` : 'it has no board yet'}`
-      : `its bench ${write.path} made, its board on it as the node ${id}`].filter(Boolean);
+      : own ? `its bench ${write.path} the System's, its board on it the node ${id}` : `its bench ${write.path} made, its board on it as the node ${id}`].filter(Boolean);
   return { project: out, moves, write, done: lines, lost: [] };
 }
 
@@ -209,12 +213,12 @@ export function modeChange(pj, to, { files = [], texts = {}, generated = [], boa
     // its constraints file written before the moves into the node's folder)
     if (from === 'circuit') {
       if (!board) return { error: `the project '${pj.name}' is a Circuit project: going up to System, its drawings go to an FPGA board first, the System's first node: give its board` };
-      const b = modeChange(pj, 'board', { files, generated, board, device, ext });
+      const b = modeChange(pj, 'board', { files, texts, generated, board, device, ext });
       if (b.error) return b;
-      const r = toSystem(b.project, [...files, b.project.top ? b.project.constraints : null].filter(Boolean));   // (written from its top's ports)
+      const r = toSystem(b.project, [...files, b.project.top ? b.project.constraints : null].filter(Boolean), b.write ? { [BENCH_PATH]: b.write.text } : texts);   // (written from its top's ports)
       return { ...base, ...r, done: [...b.done, ...r.done], relink: r.moves.length > 0, board: b.project };
     }
-    const r = toSystem(pj, files);
+    const r = toSystem(pj, files, texts);
     return { ...base, ...r, relink: r.moves.length > 0 };
   }
   if (from === 'system') {
@@ -235,10 +239,16 @@ export function modeChange(pj, to, { files = [], texts = {}, generated = [], boa
   }
   if (to === 'board') {
     const project = asFpgaProject(pj, { board, device, ext });
-    return { ...base, project, done: [project.board ? `its board ${project.board}` : 'its device, no board yet', `its constraints file ${project.constraints}, to be written`] };
+    // (its board placed on its bench, #6834)
+    const text = texts[BENCH_PATH] != null && project.board ? benchWithBoard(texts[BENCH_PATH], project.board, project.device) : null;
+    return { ...base, project, ...(text ? { write: { path: BENCH_PATH, text } } : {}),
+      done: [project.board ? `its board ${project.board}` : 'its device, no board yet', ...(text ? [`its board placed on its bench ${BENCH_PATH}`] : []), `its constraints file ${project.constraints}, to be written`] };
   }
   const c = toCircuit(pj, generated);
-  return { ...base, project: c.project, lost: c.lost };
+  // (its board's part off its bench, #6834: a Circuit project's bench holds no board)
+  const off = texts[BENCH_PATH] != null ? benchWithoutBoards(texts[BENCH_PATH]) : null;
+  return { ...base, project: c.project, lost: [...c.lost, ...(off ? [`its board's part on its bench ${BENCH_PATH} (${off.gone.join(', ')}), and its wires' ends there`] : [])],
+    ...(off ? { write: { path: BENCH_PATH, text: off.text } } : {}) };
 }
 
 // why a System project cannot go down to `to`: core/mode-parts.js downRefusal of its System and its bench's cables

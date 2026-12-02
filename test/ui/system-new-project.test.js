@@ -1,8 +1,8 @@
 // UI (#4702): a System project made by New Project. The System card chosen: its Start from the System examples
 // only (uart-avr), its settings page no board nor device but what stands for them; made from uart-avr, its bench opened
-// at once (the Design pane's Bench, the uart module under it), then simulated by Simulate Bench (its own document, the
+// at once (the Design pane's project row its bench, #6834, the uart module under it), then simulated by Simulate Bench (its own document, the
 // System editor gone, #6678): the Arduino's "Hello from Arduino!" echoed by the FPGA in the link inspector. An empty one:
-// its bench, its System's one node the bench (#6328). The FPGA kind's Start from has no System example; Design Properties of a System project says what stands for
+// its bench, its System's one node the bench (#6328). The FPGA kind's Start from has no System example; Project Properties of a System project (#6808) says what stands for
 // them. Portuguese; both interfaces; no warnings.
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
@@ -45,10 +45,11 @@ async function newSystemProject(page, name, template) {
   await page.waitFor(() => window.Silinx.active?.id === 'circ:bench/bench.circ.json', [], { what: 'its bench open' });
 }
 
-uiTest('#4702 New Project ▸ System from uart-avr: its bench open, its Design rows (its Bench the top, #6633), Simulate Bench: the Arduino\'s hello echoed', E, async (page) => {
+uiTest('#4702 New Project ▸ System from uart-avr: its bench open, its Design rows (the project row its bench, #6633, #6834), Simulate Bench: the Arduino\'s hello echoed', E, async (page) => {
   await newSystemProject(page, 'CoNew', 'uart-avr');
   assert.equal(await page.eval(() => window.SilinxApp.S.project.profile), 'system');   // (its profile, #5907)
-  await page.waitFor(() => ['Bench', 'uart'].every(n => [...document.querySelectorAll('#hier .row .lbl')].some(l => l.textContent.trim() === n)), [], { what: 'its Design rows' });
+  await page.waitFor(() => ['CoNew', 'uart'].every(n => [...document.querySelectorAll('#hier .row .lbl')].some(l => l.textContent.trim() === n)), [], { what: 'its Design rows' });
+  assert.equal(await page.eval(() => document.querySelector('#hier .row[data-key="project"] .meta')?.textContent), '(bench.circ.json)');
   await page.eval((b) => import('/js/system-sim-open.js').then((m) => { m.openSystemSimulation(b); }), BENCH);
   await page.waitFor((ed) => window.Silinx.active?.id === 'syssim:bench/bench.circ.json' && document.querySelector(`${ed} .sys-run-for`), [ED], { what: 'the simulation view' });
   await page.click(`${ED} .sys-run-for`);
@@ -56,10 +57,10 @@ uiTest('#4702 New Project ▸ System from uart-avr: its bench open, its Design r
   const s = await page.eval(() => window.Silinx.active.sim.state());
   const text = w => String.fromCharCode(...s.traffic.find(t => t.wire === w).bytes.map(b => b.byte));
   assert.deepEqual([text('serial_uno'), text('serial_fpga'), s.warnings, s.errors], ['Hello from Arduino!\r\n', 'Hello from Arduino!\r\n', [], []]);
-  // Design Properties of a System project: its name and its mode (#5440, #6182), what stands for its board said under them;
-  // the one dialog of every profile, its other fields hidden (#5443)
-  await page.menu('Project', 'Design Properties…');
-  await page.waitDialog('Design Properties');
+  // Project Properties of a System project (its name and mode out of Design Properties, #6808): its name and its mode
+  // (#5440, #6182), what stands for its board said under them; the one dialog of every profile, its other fields hidden (#5443)
+  await page.menu('Project', 'Project Properties…');
+  await page.waitDialog('Project Properties');
   assert.deepEqual(await page.eval(() => [[...document.querySelectorAll('.dlg-overlay .form-grid > label')].filter((l) => l.style.display !== 'none').map((l) => l.textContent),
     [...document.querySelectorAll('.dlg-overlay .form-grid > .hint:not(.mode-about)')].map((d) => d.textContent).filter(Boolean)]), [['Name:', 'Project Mode:'], [NOTE]]);
   await page.dialogButton('Cancel');

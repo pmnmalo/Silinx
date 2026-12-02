@@ -99,9 +99,9 @@ test('#6111 regression: a processor board\'s Board project, and a new System pro
   await ok('new_project', { name: 'd6111_sys', mode: 'system' });
   assert.deepEqual(dirs('d6111_sys'), ['bench']);   // (its bench, its one node, #6328)
   await ok('new_project', { name: 'd6111_fpga', board: 'basys2' });
-  assert.deepEqual(dirs('d6111_fpga'), ['constraints', 'sim', 'src']);
+  assert.deepEqual(dirs('d6111_fpga'), ['bench', 'constraints', 'sim', 'src']);   // (its bench, #6834)
   await ok('new_project', { name: 'd6111_circ', mode: 'circuit' });
-  assert.deepEqual(dirs('d6111_circ'), ['sim', 'src']);
+  assert.deepEqual(dirs('d6111_circ'), ['bench', 'sim', 'src']);
   // (the Uno's project still made, compiled and simulated: its files in its node's folder)
   const s = await ok('simulate', { project: 'd6111_uno', top: 'd6111_uno.sys.json', time_ns: 1e6 });
   assert.deepEqual([s.data.errors, s.data.warnings], [[], []]);

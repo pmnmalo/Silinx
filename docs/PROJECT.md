@@ -58,6 +58,15 @@ A project is a directory under the workspace (default `~/Silinx-projects`, overr
   and the MCP's `set_design_properties` `mode` change it (`core/mode-change.js`): up loses nothing (Board → System moves the project's files
   into its node's folder, its board the System's first), down drops what the lower mode has not (said first), and
   nothing is deleted from the disk.
+* The project's **bench** (#6834, `core/project-bench.js`): every mode has one, `bench/bench.circ.json`, the circuit
+  that stands for the bench where the circuit is assembled, tested and experimented with. The project is its bench: the Design
+  pane's top row is the project's, named after it, its bench's `[Circuit]` badge opening it. A Circuit project's (a
+  breadboard and its supply when it is made) has the project's modules under it, no Design device; a Board project's on
+  an FPGA board holds the board's part, the board's device row under it;
+  a System project's and a processor board's are theirs (#6477, #6788). It is made with the project (an example's copy
+  too), written when a project of before opens (its version `before-migrate` kept first; not an imported one, untrusted: its files are its own), and carried by
+  Change Mode (Circuit → Board places the board on it, Board → Circuit takes it off, Board → System makes it the
+  System's). It is neither a module nor made into HDL.
 * `topSourceType`: none since #5786 (a project of before saved its Top-Level Source Type there: it is dropped when the
   project is read and when it is saved). ISE's `.xise` export says the Top-Level Source Type from the top's file
   (Schematic for a schematic's, HDL otherwise).

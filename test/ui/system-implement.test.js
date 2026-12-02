@@ -27,8 +27,8 @@ uiTest('#5446 a System\'s FPGA node synthesized on its own board from its row; t
   const all = await lines(page);
   assert.ok(all.includes('System node fpga: its module uart on basys2 (250), its constraints fpga/uart.ucf, built in build/nodes/fpga/.'), all.join('\n'));
   assert.ok(fs.existsSync(path.join(env.server.workspace, 'NodeImpl/build/nodes/fpga/build/open/uart.json')), 'its netlist in its own folder');
-  // the System's row: Implement Bench
-  await page.treeRow('#hier', 'Bench', { exact: true });
+  // the System's row (the project's, its bench, #6834): Implement Bench
+  await page.treeRow('#hier', 'NodeImpl', { exact: true });
   await page.waitFor(() => [...document.querySelectorAll('#procs .row .lbl')].some((l) => l.textContent.trim() === 'Implement Bench'), [], { what: 'the System\'s processes' });
   assert.deepEqual(await procs(page), ['View/Edit Bench', 'Check Bench', 'Simulate Bench', 'Simulation Properties…', 'Emulate Bench', 'Emulation Properties…', 'Implement Bench', 'Build Plan', 'Build All', 'Connected Boards', 'Program All']);
   await page.eval(async () => { (await import('/js/i18n.js')).setLanguage('pt'); });

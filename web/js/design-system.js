@@ -109,15 +109,42 @@ function shownTree(nodes = shownNodes().nodes) {
 }
 
 /** The Design pane's top row of any project (#5443, #5416's phase 5: one path, from its nodes): a System's row with its
- *  nodes' branches (systemRow), or the one implicit node of a project with one drawn as its device row as before: the
- *  device (an FPGA project's), Design (a design project's). Returns { item, owned, fill } (fill null: nothing more under
- *  it from the nodes). */
-export function topRow(treeItem, select, { dev, menu }) {
-  const sys = systemProject() ? systemRow(treeItem, select) : null;
+ *  nodes' branches (systemRow), or the one implicit node of a project with one: its bench (#6834), a Circuit project's
+ *  modules under it, an FPGA project's device row under it; with no bench (a project not opened since), its device row as
+ *  before: the device (an FPGA project's), Design (a design project's). Returns { item (the row its modules go under),
+ *  outer (the row drawn under the project's, when not item), owned (the files its rows show), fill } (fill null:
+ *  nothing more under it from the nodes). */
+export function topRow(treeItem, select, { dev, menu, project = null }) {
+  const sys = systemProject() ? systemRow(treeItem, select, project) : null;
   if (sys) return sys;
   const [n] = shownNodes().nodes;
-  const label = n?.kind === 'design' ? 'Design' : dev;
-  return { item: treeItem({ label, ico: 'chip', open: true, key: 'device', tags: sourceTags(n), onSelect: () => select({ type: 'device' }), onContext: menu }), owned: [], fill: null };
+  // (its bench, bench/bench.circ.json, the top row, #6834: a Circuit project's in place of a Design device, its modules
+  // under it, its menu and Add Source the device's were; an FPGA Board project's board's device row under it)
+  const design = n?.kind === 'design', b = (filesState.fileTree || []).includes(BENCH_PATH) ? BENCH_PATH : null;
+  // (the project is its bench, #6834: its row the project's, named after it, its menu the project's)
+  const bench = b && (project ? projectRow(treeItem, project, b, { tags: design ? sourceTags(n) : [], sel: design ? { type: 'device' } : { type: 'circ', file: b } })
+    : treeItem({ label: treeName('Bench'), meta: `(${b.split('/').pop()})`, ico: 'circuit', open: true, key: `asm:${b}`, tags: design ? sourceTags(n) : [],
+      badges: [{ text: 'Circuit', base: true, title: 'Open', open: () => openCircuit(b), context: design ? menu : e => circuitMenu(e, b) }], source: { file: b, pair: true },
+      onSelect: () => select(design ? { type: 'device' } : { type: 'circ', file: b }), onOpen: () => openCircuit(b), onContext: design ? menu : e => circuitMenu(e, b) }));
+  if (bench && design) return { item: bench, outer: bench, project: !!project, owned: [b], fill: null };
+  const item = treeItem({ label: design ? 'Design' : dev, ico: 'chip', open: true, key: 'device', tags: sourceTags(n), onSelect: () => select({ type: 'device' }), onContext: menu });
+  if (bench) bench.ul.append(item.li);
+  return { item, outer: bench || null, project: !!(bench && project), owned: b ? [b] : [], fill: null };
+}
+
+/** The project's row when the project is its bench (#6834: Pedro, "a project is always a bench"): named after the
+ *  project, its bench `file`'s [Circuit] badge opening it, selected as the bench was (`sel`: its processes, #6423), its
+ *  menu the project's with the processes no task's tree shows and `extra` (the bench's own items) first. `project`: { name,
+ *  mark, select, as(sel), menu(e, extra) } (web/js/design.js's). */
+function projectRow(treeItem, project, file, { tags = [], extra = [], sel = null } = {}) {
+  // (selected: the bench's processes, as its row's were, #6423; its menu: those no task's tree shows first)
+  const menu = async e => {
+    const own = sel ? (await import('./processes.js')).rowMenuProcesses(sel) : [];
+    project.menu(e, [...own, ...(typeof extra === 'function' ? extra() : extra)]);
+  };
+  return treeItem({ label: project.name, meta: `(${file.split('/').pop()})`, ico: 'circuit', open: true, key: 'project', mark: project.mark, tags,
+    badges: [{ text: 'Circuit', base: true, title: 'Open', open: () => openCircuit(file), context: menu }], source: { file, pair: true },
+    onSelect: sel ? () => project.as(sel) : project.select, onOpen: () => openCircuit(file), onContext: menu });
 }
 
 /** A device's row's [Add Source] (#5873, #6417, core/source-types.js): Add Source for the node `n` (a System's: `node`
@@ -160,7 +187,7 @@ const nodeSel = (f, n) => ({ type: 'node', file: f, node: n.id, kind: n.kind, mo
  *  the file `path` goes under, its node's, else null: the System's; finish marks the empty branches), or null (no
  *  System), tops the FPGA nodes' top modules (lower case). A node's sub-folders (a Zynq's PL and PS, later) are rows of its
  *  branch. */
-function systemRow(treeItem, select) {
+function systemRow(treeItem, select, project = null) {
   const { system: f, nodes, owned } = shownNodes();
   if (!f) return null;
   const sys = shownModel();
@@ -190,7 +217,12 @@ function systemRow(treeItem, select) {
     badges: [{ text: 'Circuit', base: true, title: 'Open', open: () => openCircuit(a.circuit), context: top ? menu : e => circuitMenu(e, a.circuit) }], source: { file: a.circuit, pair: true },
     onSelect: () => select(top ? { type: 'file', file: f, system: true } : { type: 'circ', file: a.circuit, node: a.node }), onOpen: () => openCircuit(a.circuit), onContext: top ? menu : e => circuitMenu(e, a.circuit) });
   const singleAssembly = rows.kind === 'bench' ? assemblies.find(a => a.node === rows.node) : null;
-  const item = singleAssembly ? assemblyRow(singleAssembly, 'top-mod', !single && !!rows.system) : single ? nodeRow(single, 'top-mod') : treeItem({ label: sys?.name || f.split('/').pop(), ico: 'system', open: true, key: `sys:${f}`, cls: 'top-mod',
+  // (the project its bench, #6834: its row the project's, the System's items in its menu)
+  const systemItems = () => [{ label: 'Check Bench', action: async () => (await import('./system-open.js')).checkBench(f) },
+    { label: 'Emulate Bench', action: async () => (await import('./system-emulate-ui.js')).emulateSystem() }];
+  const item = singleAssembly && project ? projectRow(treeItem, project, singleAssembly.circuit, { extra: !single && rows.system ? systemItems : [],
+    sel: !single && rows.system ? { type: 'file', file: f, system: true } : { type: 'circ', file: singleAssembly.circuit, node: singleAssembly.node } })
+    : singleAssembly ? assemblyRow(singleAssembly, 'top-mod', !single && !!rows.system) : single ? nodeRow(single, 'top-mod') : treeItem({ label: sys?.name || f.split('/').pop(), ico: 'system', open: true, key: `sys:${f}`, cls: 'top-mod',
     badges: [{ text: 'System', base: true, title: 'Open', open: () => openBench(f), context: menu }],
     onSelect: () => select({ type: 'file', file: f, system: true }), onOpen: () => openBench(f), onContext: menu });
   const ids = nodes.map(n => n.id), branches = new Map();   // node id -> its branch's item
@@ -249,7 +281,7 @@ function systemRow(treeItem, select) {
   const tops = new Set(nodes.filter(n => n.kind === 'fpga' && n.module).map(n => String(n.module).toLowerCase()));
   // (a Zynq node's PS's files: its PS row's, #4686)
   const psFiles = nodes.filter(n => n.kind === 'fpga').flatMap(n => tree.filter(p => isPsPath(relInNode(p, n.id))));
-  return { item, owned: [...owned, ...nodes.flatMap(sources), ...psFiles, ...lone], fill, ulOf, finish, tops };
+  return { item, project: !!(singleAssembly && project), owned: [...owned, ...nodes.flatMap(sources), ...psFiles, ...lone], fill, ulOf, finish, tops };
 }
 
 // a module's file (its drawing's, when it is drawn), or null

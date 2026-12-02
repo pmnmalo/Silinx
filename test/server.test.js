@@ -51,7 +51,7 @@ test('Silinx zip export/import restores every file, including the default UCF an
   const imp = await call('POST', '/projects/import-zip?name=Imp1', zip.body);
   assert.equal(imp.status, 200, JSON.stringify(imp.body));
   assert.deepEqual(imp.body.missing, []);
-  assert.deepEqual(await P.fileTree('Imp1'), ['constraints/top.ucf', 'docs/notes.log', 'docs/report.html', 'mem/init.bin', 'src/top.v']);
+  assert.deepEqual(await P.fileTree('Imp1'), ['bench/bench.circ.json', 'constraints/top.ucf', 'docs/notes.log', 'docs/report.html', 'mem/init.bin', 'src/top.v']);
   assert.equal(await P.readFile('Imp1', 'constraints/top.ucf'), 'NET "a" LOC = "P11" ;\n');
   const pj = await P.readProject('Imp1');
   assert.equal(pj.constraints, 'constraints/top.ucf');
@@ -94,7 +94,7 @@ test('renaming a folder remaps the registered files and the constraints path', a
   assert.deepEqual(r.body.files.map(f => f.path).sort(), ['hdl/a.v', 'hdl/sub/b.vhd', 'rtlx/c.v']);
   r = await call('POST', '/projects/Ren/rename', { from: 'pins', to: 'constraints/pins' });
   assert.equal(r.body.constraints, 'constraints/pins/top.ucf');
-  assert.deepEqual(await P.fileTree('Ren'), ['constraints/pins/top.ucf', 'hdl/a.v', 'hdl/sub/b.vhd', 'rtlx/c.v']);
+  assert.deepEqual(await P.fileTree('Ren'), ['bench/bench.circ.json', 'constraints/pins/top.ucf', 'hdl/a.v', 'hdl/sub/b.vhd', 'rtlx/c.v']);
   r = await call('POST', '/projects/Ren/rename', { from: 'hdl', to: 'hdl/inner' });
   assert.equal(r.status, 400);
   r = await call('POST', '/projects/Ren/rename', { from: 'hdl/a.v', to: 'hdl/a2.v' });
@@ -109,7 +109,7 @@ test('deleting a folder removes it and unregisters its files; the project root c
   let r = await call('DELETE', '/projects/Del/file?path=rtl');
   assert.equal(r.status, 200, JSON.stringify(r.body));
   assert.deepEqual((await P.readProject('Del')).files.map(f => f.path), ['rtl2/c.v']);
-  assert.deepEqual(await P.fileTree('Del'), ['rtl2/c.v']);
+  assert.deepEqual(await P.fileTree('Del'), ['bench/bench.circ.json', 'rtl2/c.v']);
   for (const bad of ['.', 'rtl2/..', 'silinx.json']) {
     r = await call('DELETE', `/projects/Del/file?path=${encodeURIComponent(bad)}`);
     assert.equal(r.status, 400, bad);
@@ -208,7 +208,7 @@ test('#4569 a file moved into the .trash, a file renamed, a project deleted: Win
     twice();
     const { trashed } = await P.deleteFile('Busy', 'src/b.vhd', { trash: true });
     assert.equal(refused, 4);
-    assert.deepEqual(await P.fileTree('Busy'), ['src/a2.vhd']);
+    assert.deepEqual(await P.fileTree('Busy'), ['bench/bench.circ.json', 'src/a2.vhd']);
     assert.deepEqual((await P.readProject('Busy')).files.map(f => f.path), ['src/a2.vhd']);
     assert.match(trashed, /^\.trash\/Busy-\d+\/src\/b\.vhd$/);
     twice();

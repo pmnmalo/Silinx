@@ -94,20 +94,21 @@ test('#6314 project_info\'s benches (#6466): a circuit holding boards, the devic
   }
 });
 
-test('#6537 project_info: a System\'s and a Board project\'s tree, the rows every view of the interface draws; an FPGA project none', async () => {
+test('#6537 project_info: a System\'s and a Board project\'s tree, the rows every view of the interface draws; an FPGA project\'s its bench (#6834)', async () => {
   const ua = await call('project_info', { project: 'ua' });
   // (its bench its top, #6633: no System row)
   assert.deepEqual(ua.data.tree, { kind: 'bench', node: 'bench', circuit: 'bench/bench.circ.json', system: true, name: 'uart_avr', children: [
     { kind: 'node', node: 'uno', children: [] }, { kind: 'node', node: 'fpga', children: [] }] });
   const lines = ua.text.split('\n');
   const at = lines.indexOf('  tree (the rows of the Design pane and of Simulate, Emulate and Implement):');
-  assert.deepEqual(lines.slice(at + 1, at + 4), ['    Bench (bench.circ.json)', '      uno', '      fpga']);
+  assert.deepEqual(lines.slice(at + 1, at + 4), ['    ua (bench.circ.json)', '      uno', '      fpga']);
   // (a processor board's Board project: its shield its Bench, its board under it; no System, no shield row)
   await P.createProject({ name: 'ba', template: 'blinky-arduino' });
   const ba = await call('project_info', { project: 'ba' });
   assert.deepEqual(ba.data.tree, { kind: 'bench', node: 'bench', circuit: 'bench/bench.circ.json', board: 'uno', children: [{ kind: 'node', node: 'uno', children: [] }] });
-  assert.match(ba.text, /\n {2}tree \(the rows of the Design pane and of Simulate, Emulate and Implement\):\n {4}Bench \(bench\.circ\.json\)\n {6}uno\n/);
+  assert.match(ba.text, /\n {2}tree \(the rows of the Design pane and of Simulate, Emulate and Implement\):\n {4}ba \(bench\.circ\.json\)\n {6}uno\n/);
   const bl = await call('project_info', { project: 'bl' });
-  assert.equal(bl.data.tree, undefined);
-  assert.doesNotMatch(bl.text, /tree \(/);
+  // (an FPGA project's: its bench, its board's node under it, #6834)
+  assert.deepEqual(bl.data.tree, { kind: 'bench', node: 'bench', circuit: 'bench/bench.circ.json', children: [{ kind: 'node', node: 'fpga', children: [] }] });
+  assert.match(bl.text, /\n {2}tree \(the rows of the Design pane and of Simulate, Emulate and Implement\):\n {4}bl \(bench\.circ\.json\)\n {6}fpga\n/);
 });

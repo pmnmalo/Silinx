@@ -2,7 +2,7 @@
 // buttons above the tree gone: Add Source for that device, its New Source tab's types and its Import Files tab's files
 // its own only (core/source-types.js), in its node's folder, a file imported for real; no Implementation Constraints File
 // in New Source. An FPGA project's device row, a Circuit
-// project's Design row, a System's FPGA node and Arduino node, a PIC24's node and a Board project on the Explorer 16/32
+// project's own row (its bench, #6834: no Design row), a System's FPGA node and Arduino node, a PIC24's node and a Board project on the Explorer 16/32
 // (#6093: its C, assembly, headers and drawings). In Portuguese. The console's lines exact.
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
@@ -117,14 +117,14 @@ uiTest('#5873 #6417 an FPGA project: [Add Source] on its device row, none above 
   assert.deepEqual(await lines(page), []);
 });
 
-uiTest('#5873 #6417 a Circuit project: its Design row\'s [Add Source], its drawings and labs only, its drawings\' files', E, async (page) => {
+uiTest('#5873 #6417 #6834 a Circuit project: its project\'s row\'s [Add Source] (no Design row), its drawings and labs only, its drawings\' files', E, async (page) => {
   await makeProject(env, { name: 'TagsCircuit', template: 'traffic-circuit' });
   await page.openProject('TagsCircuit');
   await page.leftTab('design');
   await page.waitFor(() => !!document.querySelector('#hier .row-tags'), [], { what: 'the tags' });
-  assert.deepEqual(await tags(page), [['Design', ['Add Source'], ['Add Source…']]]);
-  assert.deepEqual(await newSourceOf(page, 'Design'), { list: CIRCUIT, at: ['src', false] });
-  assert.deepEqual((await importOf(page, 'Design')).accept, '.json');
+  assert.deepEqual(await tags(page), [['TagsCircuit', ['Add Source'], ['Add Source…']]]);
+  assert.deepEqual(await newSourceOf(page, 'TagsCircuit'), { list: CIRCUIT, at: ['src', false] });
+  assert.deepEqual((await importOf(page, 'TagsCircuit')).accept, '.json');
   assert.deepEqual(await lines(page), []);
 });
 

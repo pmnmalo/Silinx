@@ -1,9 +1,10 @@
 // UI (#6314, the bench model's phase 1, roadmap #6313; web/js/design-system.js, core/project-assembly.js): a project's
-// bench in the Design pane (Bench, #6466). A Board project with a shield (clock-arduino): its top row the Bench, its circuit's,
-// [Circuit], opening the bench; the board under it, its program under the board, the sources before the firmware; no
-// shield folder row; the board's double-click opens its program, not the System editor. A System with a bench (adc-pmod):
-// the Bench under the System, its board under it. A board with no shield (the Explorer 16/32): no Bench. In
-// Portuguese the row is Bancada. Both interfaces (SILINX_UI_INTERFACE=ise); no console warning.
+// bench in the Design pane (Bench, #6466; the project is its bench, #6834). A Board project with a shield (clock-arduino):
+// its top row the project's, its bench's (bench.circ.json), [Circuit], opening the bench; the board under it, its program
+// under the board, the sources before the firmware; no shield folder row; the board's double-click opens its program, not
+// the System editor. A System with a bench (adc-pmod): its board under the project's row. A board with no shield (the
+// Explorer 16/32): no bench row. In Portuguese the badge is Circuito. Both interfaces (SILINX_UI_INTERFACE=ise); no console
+// warning.
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { setupUi, uiTest, makeProject } from './harness.js';
@@ -27,42 +28,44 @@ async function open(page, name, template, first) {
   await page.waitFor(l => [...document.querySelectorAll('#hier .row .lbl')].some(x => x.textContent.trim() === l), [first], { what: `${name}'s ${first}` });
 }
 
-uiTest('#6314 a Board project with a shield: the Bench the top row, the board under it, its program under the board', E, async (page) => {
-  await open(page, 'AsmUno', 'clock-arduino', 'Bench');
-  assert.deepEqual(await rows(page), ['AsmUno', '  Bench (bench.circ.json)', '    uno (Arduino Uno)', '      clock.ino', '      clock.hex']);
-  const badges = await page.eval(() => [...document.querySelector('#hier .row.top-mod').querySelectorAll('.badge')].map(b => [b.textContent, b.title]));
+uiTest('#6314 a Board project with a shield: the project row its bench, the board under it, its program under the board', E, async (page) => {
+  await open(page, 'AsmUno', 'clock-arduino', 'uno');
+  assert.deepEqual(await rows(page), ['AsmUno (bench.circ.json)', '  uno (Arduino Uno)', '    clock.ino', '    clock.hex']);
+  const badges = await page.eval(() => [...document.querySelector('#hier .row[data-key="project"]').querySelectorAll('.badge')].map(b => [b.textContent, b.title]));
   assert.deepEqual(badges, [['Circuit', 'Open']]);
   // (the board's double-click: its program, not the System)
   await page.treeRow('#hier', 'uno', { exact: true, dbl: true });
   await page.waitFor(() => [...document.querySelectorAll('.tab, .doc-tab')].some(t => /clock\.ino/.test(t.textContent)), [], { what: 'clock.ino open' });
   assert.ok(!(await tabs(page)).some(t => /\.sys\.json|System/.test(t)), (await tabs(page)).join(' | '));
-  // (the Bench's: the bench, bench/bench.circ.json as a System's, #6788)
-  await page.treeRow('#hier', 'Bench', { exact: true, dbl: true });
+  // (the project's row: the bench, bench/bench.circ.json as a System's, #6788)
+  await page.treeRow('#hier', 'AsmUno', { exact: true, dbl: true });
   await page.waitFor(() => [...document.querySelectorAll('.tab, .doc-tab')].some(t => /bench\.circ\.json/.test(t.textContent)), [], { what: 'the bench open' });
   assert.ok(!(await tabs(page)).some(t => /\.sys\.json|System/.test(t)), (await tabs(page)).join(' | '));
   assert.deepEqual(await problems(page), []);
 });
 
-uiTest('#6314 a System with a bench (adc-pmod): the Bench its top row (#6633), its board under it; a board with no shield: no Bench', E, async (page) => {
-  await open(page, 'AsmBench', 'adc-pmod', 'Bench');
+uiTest('#6314 a System with a bench (adc-pmod): the project row its bench (#6633, #6834), its board under it; a board with no shield: no bench row', E, async (page) => {
+  await open(page, 'AsmBench', 'adc-pmod', 'fpga');
   const r = await rows(page);
-  assert.deepEqual(r.slice(0, 4), ['AsmBench', '  Bench (bench.circ.json)', '    fpga (Digilent Basys2)', '      adc_display (adc_display.vhd)'], r.join('\n'));
-  assert.ok(!r.some(l => /^\s*bench\b/.test(l)), r.join('\n'));
+  assert.deepEqual(r.slice(0, 3), ['AsmBench (bench.circ.json)', '  fpga (Digilent Basys2)', '    adc_display (adc_display.vhd)'], r.join('\n'));
+  assert.ok(!r.some(l => /^\s*(bench|Bench)\b/.test(l)), r.join('\n'));
   await open(page, 'AsmPic', 'clock-pic24', 'pic');
   assert.ok(!(await rows(page)).some(l => l.includes('Bench')));
   assert.deepEqual(await problems(page), []);
 });
 
-uiTest('#6314 in Portuguese: the Bench is Bancada, named again when the language changes', E, async (page) => {
-  await open(page, 'AsmPt', 'clock-arduino', 'Bench');
+uiTest('#6314 in Portuguese: the bench row (the project row) badged Circuito, named again when the language changes', E, async (page) => {
+  await open(page, 'AsmPt', 'clock-arduino', 'uno');
+  const badge = () => page.eval(() => [...document.querySelector('#hier .row[data-key="project"]').querySelectorAll('.badge')].map(b => b.textContent));
   try {
     await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
-    await page.waitFor(() => [...document.querySelectorAll('#hier .row .lbl')].some(x => x.textContent.trim() === 'Bancada'), [], { what: 'Bancada' });
-    assert.deepEqual(await rows(page), ['AsmPt', '  Bancada (bench.circ.json)', '    uno (Arduino Uno)', '      clock.ino', '      clock.hex']);
-    assert.deepEqual(await page.eval(() => [...document.querySelector('#hier .row.top-mod').querySelectorAll('.badge')].map(b => b.textContent)), ['Circuito']);
+    await page.waitFor(() => [...document.querySelectorAll('#hier .row[data-key="project"] .badge')].some(x => x.textContent.trim() === 'Circuito'), [], { what: 'Circuito' });
+    assert.deepEqual(await rows(page), ['AsmPt (bench.circ.json)', '  uno (Arduino Uno)', '    clock.ino', '    clock.hex']);
+    assert.deepEqual(await badge(), ['Circuito']);
   } finally {
     await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en'));
   }
-  await page.waitFor(() => [...document.querySelectorAll('#hier .row .lbl')].some(x => x.textContent.trim() === 'Bench'), [], { what: 'Bench again' });
+  await page.waitFor(() => [...document.querySelectorAll('#hier .row[data-key="project"] .badge')].some(x => x.textContent.trim() === 'Circuit'), [], { what: 'Circuit again' });
+  assert.deepEqual(await badge(), ['Circuit']);
   assert.deepEqual(await problems(page), []);
 });
