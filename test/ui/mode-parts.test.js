@@ -47,5 +47,11 @@ uiTest('#6590 #6906 the Parts panel: a circuit not the bench no boards, shields 
   assert.deepEqual(await page.eval(() => window.Silinx.active.circuitEditor.getModel().parts.map((p) => p.type)), ['fpga-basys2']);
   const bb = await groups(page);
   for (const g of ['Boards', 'Instruments']) assert.ok(bb.includes(g), `${g}: ${bb.join(', ')}`);
+  // (its Boards folded at first, a second device a click away: their drawings not made while the project opens)
+  const open = () => page.eval((ed) => [...document.querySelectorAll(`${ed} .circ-lib-title`)].find((t) => t.firstChild.textContent === 'Boards').classList.contains('open'), ED);
+  assert.equal(await open(), false);
+  await page.eval((ed) => [...document.querySelectorAll(`${ed} .circ-lib-title`)].find((t) => t.firstChild.textContent === 'Boards').click(), ED);
+  assert.equal(await open(), true);
+  assert.ok(await page.eval((ed) => !!document.querySelector(`${ed} .circ-lib-part[data-part="arduino-uno"]`), ED));
   assert.deepEqual(await problems(page), []);
 });

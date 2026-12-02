@@ -460,6 +460,7 @@ export async function openCircuit(path) {
         // (a System's bench: its cables; a board placed on it, its node written in the System, #6328)
         // (the boards, shields and instruments its project's mode allows, #6590: core/mode-parts.js)
         partRefusal: (type, m) => partModeRefusal(modeOf(S.project), type, m, path),   // (the bench's alone holds a board, #6809)
+        foldBoards: path === BENCH_PATH && modeOf(S.project) === 'board',   // (a single device's bench: its Boards folded at first, #6906)
         // (a System project's bench: drawn as its components at first, #6590)
         componentView: modeOf(S.project) === 'system' && shownSystem()?.file === path,
         bench: () => ({ path, system: shownSystem()?.system ?? null, texts: designState.viewTexts, own: ownBench(),   // (its nodes renamed, #6683)

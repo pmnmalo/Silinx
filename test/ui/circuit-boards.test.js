@@ -98,8 +98,8 @@ uiTest('#5215 Circuit editor: a Nano placed from the Parts panel\'s Boards power
   await page.waitFor((ed) => /^Um DIP-30/.test(document.querySelector(`${ed} .circ-selection .circ-info .circ-note`)?.textContent), [ED], { what: 'Portuguese' });
   assert.deepEqual(await info(), ['Um DIP-30 que fica sobre o canal de uma placa de ensaio, os seus pinos os da placa (D0…D13, A0…A7; A6 e A7 só entradas): os seus 5V, 3V3 e GND alimentam a placa de ensaio; os outros pinos são do seu programa, num Sistema (sozinha, não conduzem nada).',
     '1 D1 pino da placa', '2 D0 pino da placa', '3 RST não ligado', '4 GND alimentação GND']);
-  // (a Board project holds one board, #6590: its Boards gone once the Nano is on it; its other groups translated)
-  assert.equal(await page.eval((ed) => [...document.querySelectorAll(`${ed} .circ-lib-title`)].some((t) => /^Placas \(\d+\)$/.test(t.textContent)), ED), false);
+  // (its Boards still offered with the Nano on it, #6906: a second device a multi-device project's; its groups translated)
+  assert.equal(await page.eval((ed) => [...document.querySelectorAll(`${ed} .circ-lib-title`)].some((t) => /^Placas \(\d+\)$/.test(t.textContent)), ED), true);
   assert.equal(await page.eval((ed) => [...document.querySelectorAll(`${ed} .circ-lib-title`)].some((t) => /^Placas de ensaio \(\d+\)$/.test(t.textContent)), ED), true);
   await page.eval(async () => { (await import('/js/i18n.js')).setLanguage('en'); });
   assert.deepEqual(page.console.filter((c) => c.type === 'error').map((c) => c.text), []);
