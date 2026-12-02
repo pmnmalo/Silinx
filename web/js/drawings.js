@@ -518,7 +518,8 @@ export async function openCircuit(path) {
             if (!written) return { refused: true };
           } else { await api.writeFile(S.project.name, path, text); tag = textTag(text); }
           setDirty(d, false);
-          if (shape) { await B.benchAfterSave(shape); return; }
+          // (once its save is done: the project opened again closes this document, which waits for its save, #6906)
+          if (shape) { setTimeout(() => B.benchAfterSave(shape).catch(e => log(`ERROR: ${path}: ${e.message}`, 'err'))); return; }
           await syncDrawingHdl(path).catch(e => log(hdlWarning(`WARNING: HDL not synchronized: ${e.message}`, path, e.message), 'warn'));
         },
         destroy: () => { problems.clear(); ed.destroy?.(); },

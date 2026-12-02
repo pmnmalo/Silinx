@@ -65,7 +65,7 @@ uiTest('#6906 a device taken off the bench asks first: Keep It puts it back; Del
   await page.waitFor(() => window.Silinx.project?.profile === 'logic', [], { what: 'the project a circuit' });
   const f = await files('ShapeB');
   assert.ok(!f.includes('src/top.vhd') && !f.includes('constraints/top.ucf') && f.includes('src/speed_ctrl.asm.json'), f.join(', '));
-  assert.ok((await lines(page)).includes('ShapeB: a circuit (no device on its bench) now, fpga taken off its bench with its sources.'));
+  await page.waitFor((l) => [...document.querySelectorAll('#console-log .ln')].some((x) => x.textContent === l), ['ShapeB: a circuit (no device on its bench) now, fpga taken off its bench with its sources.'], { what: 'the console\'s line' });
   assert.deepEqual((await problems(page)).filter((x) => !/^WARNING: lost: /.test(x)), []);
   // (in Portuguese: the dialog's)
   try {
