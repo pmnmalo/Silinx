@@ -10,6 +10,7 @@
 //   slipped through still could not run; the local server's pages have no 'unsafe-eval' (#4741: the compiled
 //   simulator runs in its worker), the static editions keep it for their workers (started from Blobs, under the page's
 //   policy); the dynamic code, whose generated code holds no name of the design (variables v<n>, numbers), is listed below.
+// - a style sheet built from project text (#6934) escapes it with CSS.escape, and is reviewed below as the HTML sinks are.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -201,6 +202,53 @@ test("every HTML sink of the pages' inline scripts (web/*.html) is a constant st
   const unreviewed = Object.keys(got).filter(f => got[f] > (REVIEWED_PAGES[f] || 0)).flatMap(f => where[f]);
   assert.deepEqual(unreviewed, [], 'HTML built from a non-constant string: use textContent, or escape every project text (esc) and list the page in REVIEWED_PAGES');
   assert.deepEqual(Object.fromEntries(Object.keys(REVIEWED_PAGES).filter(f => (got[f] || 0) < REVIEWED_PAGES[f]).map(f => [f, got[f] || 0])), {});
+});
+
+// The style sheets web/js writes (#6934): a project's text in a selector or a value could end its string and add rules of
+// its own to the whole page, so a style sheet built from a non-constant string is reviewed as the HTML sinks are: file ->
+// how many. Their project text goes through CSS.escape; the rest are numbers or the application's own constants.
+const REVIEWED_STYLES = {
+  'web/js/drawing-diff-view.js': 1,   // Compare's marks: the objects' keys through CSS.escape, the attributes from a fixed list
+  'web/js/emulator.js': 1,            // the boards' own layouts' rules (BOARD_LAYOUTS), constants
+  'web/js/print-view.js': 1,          // the @page rule: a paper size and an orientation from fixed lists, a margin number
+};
+
+// the style sheets of a source: the offset where each one's text starts. A style element's text (h('style', …)'s child,
+// or the textContent of one made by createElement('style')), a constructed sheet's replace / replaceSync, insertRule
+function styleSinks(src) {
+  const at = [];
+  const re = [String.raw`\bh\(\s*(['"])style\1\s*,\s*\{[^{}]*\}\s*,\s*`, String.raw`\.(?:replaceSync|insertRule)\(\s*`];
+  for (const m of src.matchAll(/\b(\w+)\s*=\s*[\w.]*createElement\(\s*['"]style['"]\s*\)/g)) re.push(String.raw`\b${m[1]}\.(?:textContent|innerText)\s*\+?=(?!=)\s*`);
+  for (const m of src.matchAll(new RegExp(re.join('|'), 'g'))) if (!constantAt(src, m.index + m[0].length)) at.push(m.index);
+  return at.sort((a, b) => a - b).map(i => {
+    const line = src.slice(0, i).split('\n').length;
+    return { line, text: src.split('\n')[line - 1].trim().slice(0, 120) };
+  });
+}
+
+test('the style scanner: a constant style sheet passes, one built from a value is a sink to review', () => {
+  const sinks = s => styleSinks(s).length;
+  assert.equal(sinks("h('style', {}, '.a { color: red; }')"), 0);
+  assert.equal(sinks('h(\'style\', {}, `\n.a { color: red; }\n`)'), 0);
+  assert.equal(sinks('h(\'style\', {}, `[data-id="${id}"] { color: red; }`)'), 1);
+  assert.equal(sinks("h('style', { media: 'print' }, rules(d))"), 1);
+  assert.equal(sinks("h('div', {}, rules(d))"), 0, 'not a style element');
+  assert.equal(sinks("const st = document.createElement('style');\nst.textContent = rule;"), 1);
+  assert.equal(sinks("const st = d.createElement('style');\nst.textContent = '';"), 0);
+  assert.equal(sinks("const p = document.createElement('p');\np.textContent = name;"), 0, 'not a style element');
+  assert.equal(sinks('sheet.replaceSync(css);'), 1);
+  assert.equal(sinks('sheet.insertRule(`.a [x="${k}"] {}`);'), 1);
+});
+
+test('every style sheet of web/js built from a non-constant string is a reviewed one (the reviewed counts only shrink)', () => {
+  const got = {}, where = {};
+  for (const f of files()) {
+    const s = styleSinks(fs.readFileSync(path.join(ROOT, f), 'utf8'));
+    if (s.length) { got[f] = s.length; where[f] = s.map(x => `${f}:${x.line}: ${x.text}`); }
+  }
+  const unreviewed = Object.keys(got).filter(f => got[f] > (REVIEWED_STYLES[f] || 0)).flatMap(f => where[f]);
+  assert.deepEqual(unreviewed, [], 'a style sheet built from a non-constant string: CSS.escape every project text and list the file in REVIEWED_STYLES');
+  assert.deepEqual(Object.fromEntries(Object.keys(REVIEWED_STYLES).filter(f => (got[f] || 0) < REVIEWED_STYLES[f]).map(f => [f, got[f] || 0])), {});
 });
 
 // The markup core/ and server/ build (#2986): an SVG or HTML template (`<g …>${…}</g>`) whose values are not all
