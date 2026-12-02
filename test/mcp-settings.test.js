@@ -216,8 +216,8 @@ test('#6416 the default Preferred Language VHDL-93: new_project with none, a pro
 });
 
 test('#6267 regression: a processor board\'s project and a System project take no board, device or Preferred Language (Design Properties shows none): refused, nothing changed', async () => {
-  const UNO = 'the project \'uno6267\' is a processor board\'s (Arduino Uno): its board and language are its node\'s, its part\'s on its bench (edit_circuit); give mode or profile';
-  const SYS = 'the project \'sys6267\' is a System project: its nodes name their boards and languages, their parts on its bench (edit_circuit); give mode or profile';
+  const UNO = 'the project \'uno6267\' is a processor board\'s (Arduino Uno): its board and language are its node\'s, its part\'s on its bench (edit_circuit)';
+  const SYS = 'the project \'sys6267\' is a System project: its nodes name their boards and languages, their parts on its bench (edit_circuit)';
   await ok('new_project', { name: 'uno6267', board: 'arduino-uno' });
   const before = await P.readProject('uno6267');
   await fails('set_design_properties', { project: 'uno6267', board: 'basys2' }, UNO);

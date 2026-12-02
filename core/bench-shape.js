@@ -67,6 +67,11 @@ export function benchChange(pj, before, after, ctx = {}) {
     ? [...ownSources(pj, ctx.generated ?? []), ...(pj.constraints && files.includes(pj.constraints) ? [pj.constraints] : [])]
     : removed.flatMap((d) => files.filter((f) => f.startsWith(`${d.label ?? d.id}/`)));
   if (from === to) return removed.length && remove.length ? { from, to, added, removed, remove, plan: null } : null;
+  // (a device placed only raises the project, one taken off only lowers it: a multi-device project started empty stays
+  // one while its devices are placed, one by one)
+  const RANK = { circuit: 0, single: 1, multi: 2 };
+  if (RANK[to] < RANK[from] && !removed.length) return null;
+  if (RANK[to] > RANK[from] && !added.length) return null;
   const texts = { ...(ctx.texts ?? {}), 'bench/bench.circ.json': typeof after === 'string' ? after : JSON.stringify(after) };
   let opts = { ...ctx, texts };
   // (a circuit's first device: its board, or its chip's device)

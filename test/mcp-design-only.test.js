@@ -127,7 +127,7 @@ test('set_design_properties: a board makes a design project an FPGA project, des
   await fails('set_design_properties', { project: 'd4', design_only: true }, 'the project \'d4\' is a design and simulation project already');
   // a device with no board makes it an FPGA project too
   // (a device: refused on a Circuit project, #6268: mode board first, then the device, as the interface does)
-  await fails('set_design_properties', { project: 'd4', part: 'xc3s500e', package: 'fg320', speed: '-4' }, 'part, package, speed: the project \'d4\' is a Circuit project: give mode board first (with its board, or none for a device), then these');
+  await fails('set_design_properties', { project: 'd4', part: 'xc3s500e', package: 'fg320', speed: '-4' }, 'part, package, speed: the project \'d4\' is a circuit: give its board first (or place it on its bench, edit_circuit), then these');
   await ok('set_design_properties', { project: 'd4', profile: 'fpga' });
   const d = await ok('set_design_properties', { project: 'd4', part: 'xc3s500e', package: 'fg320', speed: '-4' });
   assert.match(d.text, /^its bench bench\/bench\.circ\.json: its Digilent Basys2 the XC3S500E FG320 now, where it was\nDevice set to xc3s500e-4-fg320; /);
