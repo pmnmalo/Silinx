@@ -141,7 +141,7 @@ export const PROJECT_TOOLS = [
   {
     name: 'new_project_from_example', title: 'New project from an example',
     description: 'Make a new project in the workspace from an example (list_examples), optionally for another board (list_devices: basys2, nexys2, basys3…): its pins are then the board\'s. A processor board\'s: on a board of its type.',
-    inputSchema: { type: 'object', properties: { name: STR('The new project\'s name: a letter, then up to 63 letters, digits, - and _.'), example: STR('The example (list_examples).'), mode: { type: 'string', enum: ['circuit', 'board', 'system'], description: 'Its mode (list_examples).' }, board: STR('The board (list_devices; default: the example\'s).'), variant: STR('The board\'s variant (default: the board\'s), e.g. 100 or 250 for the Basys2.') }, required: ['name', 'example'], additionalProperties: false },
+    inputSchema: { type: 'object', properties: { name: STR('The new project\'s name: a letter, then up to 63 letters, digits, - and _.'), example: STR('The example (list_examples).'), mode: { type: 'string', enum: ['circuit', 'board', 'system'], description: 'Its mode (list_examples).' }, board: STR('The board (list_devices; default: the example\'s), or none: its chip, wired to parts for its ports.'), variant: STR('The board\'s variant (default: the board\'s), e.g. 100 or 250 for the Basys2.') }, required: ['name', 'example'], additionalProperties: false },
     annotations: { readOnlyHint: false, destructiveHint: false },
     async run({ name, example: asked, board, variant, mode: given }) {
       const example = exampleName(asked);   // (an example's old name, #5894)
@@ -161,13 +161,20 @@ export const PROJECT_TOOLS = [
       // (a processor board's, #5874: a Board project of its board, or of another of its type)
       if (!['fpga', null].includes(exampleBoardType(example))) return newProcessorExampleProject(name, example, { board, variant });
       let device;
-      if (board || variant) {
+      // (none: no evaluation board, the example's device; its bench the chip and the circuit around it, #6898)
+      const none = board === 'none';
+      if (none) {
+        if (variant) throw toolError('board none: no board, so no variant');
+        board = null;
+      } else if (board || variant) {
         const ex = JSON.parse(fs.readFileSync(path.join(dir, example, 'silinx.json'), 'utf8'));
         ({ board, device } = await boardDevice(board || ex.board, variant));
       }
       try { await P.createProject({ name, template: example, device, board, madeBy: 'mcp' }); } catch (e) { throw toolError(e.message); }
       const pj = await P.readProject(name), opens = firstDocument(await P.fileTree(name), { top: pj.top, circuitProject: isDesignOnly(pj) });
-      return { text: `Project '${name}' made from the example ${example}: top ${pj.top}, ${pj.board || 'no board'} (${pj.device.part}${pj.device.package}${pj.device.speed}).${opensText(opens)}${UNTRUSTED}`, data: { project: name, top: pj.top, simTop: pj.simTop || null, board: pj.board, device: pj.device, opens, trusted: false } };
+      // (no board: its bench's chip and the parts around it said, #6898)
+      const chip = none ? (await import('../core/chip-bench.js')).chipBenchLine(JSON.parse(await P.readFile(name, BENCH_PATH).catch(() => 'null'))) : null;
+      return { text: `Project '${name}' made from the example ${example}: top ${pj.top}, ${pj.board || 'no board'} (${pj.device.part}${pj.device.package}${pj.device.speed}).${chip ? ` ${chip[0].toUpperCase()}${chip.slice(1)}.` : ''}${opensText(opens)}${UNTRUSTED}`, data: { project: name, top: pj.top, simTop: pj.simTop || null, board: pj.board, device: pj.device, opens, trusted: false } };
     },
   },
   {
