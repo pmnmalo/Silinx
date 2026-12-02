@@ -12,8 +12,8 @@ breadboard between them, a serial terminal, an MQTT broker, joined by UART, GPIO
 
 ## A System project
 
-- **New Project ▸ System.** It has no board of its own: each FPGA board on its bench has its own module and pins, each
-  microcontroller its firmware. Start from **Empty** (an empty bench) or from one of its examples: **uart-avr** (an
+- **New Project ▸ Multi-device.** It has no board of its own: each FPGA board on its bench has its own module and pins, each
+  microcontroller its firmware. Its Example **Empty** (an empty bench) or from one of its examples: **uart-avr** (an
   Arduino and the `uart-fpga` example's FPGA cabled by UART), **spi-avr**, **i2c-avr** and **regs-avr** (an Arduino and
   an FPGA over SPI and I²C, the last through a register map), **uart-fpga-pic24** (the Explorer 16/32 and an FPGA),
   **adc-pmod** (a Basys2 reading a Pmod AD1 and a potentiometer on its bench), **uart-fpga-pico** (a Pico in
@@ -253,7 +253,7 @@ now); with the local server, **Program** of an Arduino whose board it does not s
 
 ## Step by step: the uart-avr example
 
-1. New Project ▸ **System**, Start from **Example: uart-avr**, Finish. Its bench opens in its component view: `uno` (an
+1. New Project ▸ **Multi-device**, Example **Example: uart-avr**, Finish. Its bench opens in its component view: `uno` (an
    Arduino Uno with `uno/hello.hex`) cabled by `serial` to `fpga` (the `uart` module on a Basys2). **Components** shows
    the two boards as they are on the bench; select the cable for its wiring.
 2. In the **Simulate** task, **Simulate Bench**, then **Run 100 ms**. In the link inspector, `serial_uno` (the Arduino's

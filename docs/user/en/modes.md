@@ -1,17 +1,17 @@
-# Project modes: Circuit, Board, System
+# What a project starts with: Circuit, Single device, Multi-device
 
 [User's guide](README.md)
 
 A Silinx project is **what its bench holds**: no device, it is a circuit; one device (an FPGA, an evaluation board, a
-processor board), a single device; two or more, a multi-device project (a System). **New Project…** asks what to start
-with, with three cards; after that, placing a device on the bench is what changes the project. There is
+processor board), a single device; two or more, a multi-device project (a System). **New Project…**'s first page, **Start with**, asks what
+it starts with, with three cards, **Circuit**, **Single device** and **Multi-device**; after that, placing a device on the bench is what changes the project. There is
 no menu to change it.
 
-| Mode | What it is for | What it shows |
+| Start with | What it is for | What it shows |
 |---|---|---|
 | **Circuit** | Elementary components with no board: gates, flip-flops, circuits on a breadboard, schematics, truth tables, state machines, ASM charts, Petri nets, drawn and simulated. | Its drawings and their simulation. No board, no constraints, no synthesis or implementation, and no HDL shown (each drawing still makes its HDL, hidden). Its circuits hold parts and wires: no board, no shield, no instrument. |
-| **Board** | Exactly one board, with its own flow, emulator and programming. The board is an FPGA board (its design synthesized, implemented and programmed as a bitstream) or a processor board: an Arduino Uno or Nano, the Explorer 16/32 (PIC24), a Raspberry Pi Pico or Pico W, an ESP32 DevKitC (its firmware built and run). | An FPGA board: the sources, the constraints and the whole flow, the Board Emulator. A processor board: its firmware, its bench (the board, its shields and the parts around it), and its board's Emulate, Simulate and Program. |
-| **System** | Several devices cabled by UART, SPI, I²C or GPIO: FPGA boards, microcontrollers, a serial terminal, an MQTT broker, the parts between them. | Its bench (several boards, the Terminal and the MQTT broker, the cables between them) with its component view, each board's files in its folder, and the bench's simulation, emulation, builds and programming (see [Systems](systems.md)). |
+| **Single device** | Exactly one device, with its own flow, emulator and programming. The board is an FPGA board (its design synthesized, implemented and programmed as a bitstream) or a processor board: an Arduino Uno or Nano, the Explorer 16/32 (PIC24), a Raspberry Pi Pico or Pico W, an ESP32 DevKitC (its firmware built and run). | An FPGA board: the sources, the constraints and the whole flow, the Board Emulator. A processor board: its firmware, its bench (the board, its shields and the parts around it), and its board's Emulate, Simulate and Program. |
+| **Multi-device** | Several devices cabled by UART, SPI, I²C or GPIO: FPGA boards, microcontrollers, a serial terminal, an MQTT broker, the parts between them. | Its bench (several boards, the Terminal and the MQTT broker, the cables between them) with its component view, each board's files in its folder, and the bench's simulation, emulation, builds and programming (see [Systems](systems.md)). |
 
 ## Starting a project
 
@@ -22,13 +22,13 @@ no menu to change it.
   palette), **blinky-circuit** (a knight rider: a counter, XOR gates and a decoder), **stopwatch-circuit** (two decade
   counters, each a counter and a comparator, started and stopped by a T flip-flop) and **lock-circuit** (the
   combination lock: a state diagram, a truth table, an ASM chart, a Petri net and a 74LS175 on a breadboard).
-- **Board**: its card asks the **Board Type**, FPGA, Arduino, PIC24, Raspberry Pi Pico or ESP32, and the settings page
+- **Single device**: its card asks the **Device Type**, FPGA, Arduino, PIC24, Raspberry Pi Pico or ESP32, and the settings page
   lists that type's boards. An FPGA board makes the FPGA project of every release before (start it empty or from any
   FPGA example, blinky, pong, uart…). A processor board needs no FPGA field, and the project starts with a firmware that
   blinks the board's LED
   (an assembly program for an Arduino, a MicroPython or CircuitPython one for a Pico, MicroPython for an ESP32; the
   PIC24 starts with none: its row's **Add Source** makes its `main.c`, XC16's starter, an assembly `.s` or a header, or
-  imports its `.c`, `.h`, `.s`, `.asm` or `.hex`), or from one of its Board Type's examples: the FPGA examples' designs, the same behaviour on the board's own LEDs,
+  imports its `.c`, `.h`, `.s`, `.asm` or `.hex`), or from one of its Device Type's examples: the FPGA examples' designs, the same behaviour on the board's own LEDs,
   buttons and display, named with the board's suffix, so that the hardware and the software solutions of a problem
   compare. The Explorer 16/32 (PIC24) has **blinky-pic24** (the knight rider, its steps on the LCD), **traffic-pic24**
   (the pedestrian crossing), **stopwatch-pic24** (with its laps), **clock-pic24** and **lock-pic24** (the code set with
@@ -51,7 +51,7 @@ no menu to change it.
   Simulate Node then run the board with its bench. In the emulator, an Arduino's `Serial` and the Explorer's USB-UART
   are a terminal of their own (a Pico's and an ESP32's console is their REPL's), and a click on a header pin no shield
   uses holds it at 0 or 1 or makes it a push button.
-- **System**: an empty bench, or a System example (uart-avr, spi-avr, i2c-avr, regs-avr, uart-fpga-pic24, adc-pmod,
+- **Multi-device**: an empty bench, or a System example (uart-avr, spi-avr, i2c-avr, regs-avr, uart-fpga-pic24, adc-pmod,
   uart-fpga-pico, uart-fpga-esp32, uart-zynq, regs-zynq; uart-fpga-pic24 was named uart-pic24 before, a name that still
   opens it, in a link too; uart-pico and uart-esp32 are now the Pico's and the ESP32's own Board examples).
 
@@ -86,8 +86,8 @@ Properties**.
 
 ## For an AI assistant
 
-The MCP server does the same ([Silinx for an AI assistant](ai-mcp.md)): `new_project` takes `mode` (`circuit`,
-`board`, `system`) and a processor board as its `board`; `new_project_from_example` takes `mode circuit` for a Circuit
-example; `list_examples` gives each example's modes and Board Type (its `mode` and `board_type` list only those),
+The MCP server does the same ([Silinx for an AI assistant](ai-mcp.md)): `new_project` takes `start` (`circuit`,
+`single`, `multi`; `mode`, its deprecated alias, `board` and `system`) and a processor board as its `board`; `new_project_from_example` takes `start circuit` for a Circuit
+example; `list_examples` gives each example's modes and Board Type (its `start` and `board_type` list only those),
 and `new_project_from_example` makes a processor board's example on another board of its type (`board`); `edit_circuit` on the bench places a device as the Parts panel does, the project changed with it; `project_info` and `list_projects` give each project's
 mode.
