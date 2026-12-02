@@ -1,7 +1,7 @@
 // Checks that the repository holds no data that must not be published: personal data (e-mail
 // addresses, home folders with a user name, logins such as user@host), computer names and IP, IPv6
 // and MAC addresses of a network, network paths, passwords, keys (private, SSH public) and access
-// tokens, and Xilinx files (ISE's binary outputs, licences, device reports). Run by
+// tokens, this computer's ssh build machine as its configuration names it (#6918), and Xilinx files (ISE's binary outputs, licences, device reports). Run by
 // test/private-data.test.js on every tracked file: the text ones line by line (a long line in chunks), UTF-16
 // ones decoded (#3520), the compressed ones (.gz) inflated, the archives' (.zip, .tar, .tgz) files each, another
 // archive refused unless allowed, the other binary ones by their readable strings and, for a Xilinx bitstream, by
@@ -15,6 +15,7 @@
 //                                                    their own pull requests
 import crypto from 'node:crypto';
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import zlib from 'node:zlib';
 import { execFileSync } from 'node:child_process';
@@ -118,11 +119,28 @@ const allowed = (file, text) => ALLOW.some(([f, t]) =>
 // accounts (runner on Linux, runneradmin on macOS and Windows, RUNNER~1 its short 8.3 name: #3611's commits, #3726)
 const PLACEHOLDER_USERS = /^(<[^>]+>|\$\w+|\$\{\w+\}|%\w+%|you|me|user|username|name|runner|runneradmin|RUNNER~1|USER|USERNAME|\.\.\.|…)$/;
 
+// a setting's host or user that is none of a person's computer (#6918): a placeholder, this computer, a documentation's
+// example, GitHub's, a container's, a runner's account
+const SETTING_VALUE_OK = /^(?:localhost|127\.0\.0\.1|::1|0\.0\.0\.0|example(?:\.\w+)*|[\w.-]*\.example(?:\.\w+)?|[\w.-]*\.test|github\.com|api\.github\.com|host|hostname|server|machine|computer|address|user|username|name|you|me|login|root|runner|runneradmin|git|node|silinx|alice|bob|carol|x|y|test|default|string)$/i;
+
 /** Private / link-local IPv4 ranges (a home or office network). */
 const isNetworkIp = (ip) => { const [a, b] = ip.split('.').map(Number); return a === 10 || (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168) || (a === 169 && b === 254) || (a === 100 && b >= 64 && b <= 127); };
 
 /** The rules: { kind, re, check?(match) -> the text to report or null, not?: the files the rule does not apply to, needs?: a
  *  text every match holds (a line without it is not searched: the e-mail rule alone took seconds on a long line) }. */
+// this computer's ssh build machine (#6918): its host, Tailscale host and user as the configuration folder's config.json
+// names them (read where the scan runs, never written here; SILINX_CONFIG_DIR overrides ~/.silinx), so that a text
+// naming them is refused before it is pushed; reported without its value
+function ownMachine() {
+  try {
+    const ssh = JSON.parse(fs.readFileSync(path.join(process.env.SILINX_CONFIG_DIR || path.join(os.homedir(), '.silinx'), 'config.json'), 'utf8')).ssh || {};
+    const values = [ssh.host, ssh.tailscaleHost, ssh.user].filter((v) => typeof v === 'string' && v.length >= 3 && !SETTING_VALUE_OK.test(v));
+    if (!values.length) return [];
+    const re = new RegExp(`(?<![\\w.-])(?:${values.map((v) => v.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|')})(?![\\w-]|\\.\\w)`, 'gi');
+    return [{ kind: 'this computer\'s ssh machine', re, check: () => '(a host or user of config.json\'s ssh, not repeated)' }];
+  } catch { return []; }
+}
+
 const RULES = [
   { kind: 'e-mail address', needs: '@', re: /[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}\b/g },
   // an IPv4 address (not part of a longer dotted number such as a version, nor a product's version after its name and a
@@ -167,9 +185,20 @@ const RULES = [
   { kind: 'access token', re: /\bBearer\s+([A-Za-z0-9._~+/=-]{20,})/g,
     check: (m) => (/^(<[^>]+>|x+|\.\.\.|…|(?:your|my|the)[_-]\w+|token|TOKEN|[A-Z_]+)$/.test(m[1]) ? null : `Bearer ${m[1].slice(0, 12)}…`) },
   { kind: 'JSON web token', re: /\beyJ[A-Za-z0-9_-]{10,}\.eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}/g },
+  // an ssh configuration's HostName / User lines (#6918): a placeholder, this computer, a documentation's example or a
+  // public service's host are none
+  { kind: 'computer or user in a setting', re: /^\s*(?:HostName|User)\s+([A-Za-z0-9][\w.-]{1,62})\s*$/gm,
+    check: (m) => (SETTING_VALUE_OK.test(m[1]) ? null : m[0]) },
+  // a dynamic DNS name (#6918): a home computer's address
+  { kind: 'computer name', re: /\b[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.(?:duckdns\.org|ddns\.net|no-ip\.(?:org|biz|info)|hopto\.org|zapto\.org|dyndns\.org|freeddns\.org|synology\.me|myqnapcloud\.com)\b/gi },
+  // a mounted disk's folder (#6918): /Volumes/<name>, a disk named after its owner
+  { kind: 'home folder with a user name', re: /\/Volumes\/([^/\s"'`)<>,;…]+)/g, check: (m) => (PLACEHOLDER_USERS.test(m[1]) || /^(Disk|Untitled|USB|RPI-RP2|CIRCUITPY|<[^>]+>)$/i.test(m[1]) ? null : m[0]) },
+  // a secret assigned unquoted (#6918): NAME_TOKEN=value, as an environment's line
+  { kind: 'password or secret', re: /\b[A-Z][A-Z0-9_]*(?:TOKEN|SECRET|PASSWORD|API_KEY)=([^\s"'$`{]{16,})/g, check: (m) => `${m[0].slice(0, m[0].length - m[1].length + 4)}…` },
   // a password / secret written as a value (not a placeholder, an empty value or code)
   { kind: 'password or secret', re: /\b(?:password|passwd|pwd|passphrase|secret|api[_-]?key|access[_-]?token|auth[_-]?token|client[_-]?secret)\b["']?\s*[:=]\s*["']([^"'\s]{4,})["']/gi,
     check: (m) => (/^(<[^>]+>|\*+|x+|\.\.\.|…|changeme|password|secret|your[_-]?\w*|example\w*|test\w*|dummy\w*|fake\w*|\$\{?\w+\}?)$/i.test(m[1]) ? null : m[0]) },
+  ...ownMachine(),
 ];
 
 // files that must never be in the repository: ISE's binary outputs and licences, keys, environments
