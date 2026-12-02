@@ -99,7 +99,7 @@ uiTest('#6639 the Board Emulator: the OrangeCrab drawn as the real board, its br
   assert.ok(g.power.x < 64 && g.power.y > T && g.power.y < T + BH);
   const art = await page.eval(() => [...document.querySelectorAll('.emu-pcb-art text')].map((t) => t.textContent));
   for (const t of ['LFE5U-25F', '8MG285C', 'D9SFT', '25Q128JV', 'GsD', 'btn0', 'CHG', 'VBAT', 'EN', 'VUSB', '13', 'SCL', 'SDA', 'RST', '3V3', 'AREF', 'A0', 'A5', 'SCK', 'MOSI', 'MISO', 'BREADBOARD']) assert.ok(art.includes(t), t);
-  assert.ok(await page.eval(() => [...document.querySelectorAll('.emu-pcb-art rect')].some((r) => r.getAttribute('fill') === '#b4611f')));
+  assert.ok(await page.eval(() => [...document.querySelectorAll('.emu-pcb-art rect')].some((r) => / #b4611f$/.test(r.getAttribute('fill')))));
   assert.ok(!/not emulated/.test(await page.eval(() => document.querySelector('.emu-board-note').textContent)));
   // the design: LD0 follows SW0; BTN0 lights the RGB LED's red, the board's button its green (both active low); the LEDs'
   // numbers led's then rgb_n's

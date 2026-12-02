@@ -1,12 +1,13 @@
 // The OrangeCrab (#6639): its pins (its examples' orangecrab_r0.2.pcf and its PCB's Feather headers) in the board data, its
 // device, the examples' parts on its headers' 20 I/O pins (each pin once), its + VGA board, its programmer (its DFU
 // bootloader: the flash), a project's constraints made from them as an LPF (the button's SSTL135_I written), a design on its
-// own parts built with them by nextpnr-ecp5 with no warnings
+// own parts built with them by nextpnr-ecp5 with no warnings; the Board Emulator's places of its own parts
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
+import './ui/core-hooks.js';
 import { findBoard, resolveBoard, validateDevice } from '../server/devices.js';
 import { boardConstraints } from '../server/projects.js';
 import { runFlow, nextpnrEcp5Node, yosysNode } from '../packages/silinx-fpga/src/node.js';
@@ -91,4 +92,21 @@ test('a project on the OrangeCrab: its constraints/top.lpf from the board, a bit
   } finally {
     await fs.rm(dir, { recursive: true, force: true });
   }
+});
+
+test('the Board Emulator\'s OrangeCrab: its own parts\' places, the power switch left of the USB, the RGB LED D1 by the left end, the button btn0 at the right end', async () => {
+  const { orangecrabPlaces } = await import('../web/js/emulator-orangecrab.js');
+  const q = orangecrabPlaces(findBoard('orangecrab'));
+  assert.deepEqual(q.slice(0, 6).map(p => [p.kind, p.k, p.num, p.colour, p.res, p.part]), [['power', undefined, undefined, undefined, undefined, undefined],
+    ['led', 0, 2, 'red', undefined, 'rgb_n0'], ['led', 1, 3, 'green', undefined, 'rgb_n1'], ['led', 2, 4, 'blue', undefined, 'rgb_n2'],
+    ['btn', 0, undefined, undefined, 'btn_n', 'btn_n0'], ['port', 0, undefined, undefined, 'btn_n', undefined]]);
+  const [power, r, g, b, btn] = q;
+  assert.ok(power.x < 64 && r.x < g.x && g.x < b.x && b.x < 120 && btn.x > 850, JSON.stringify([power.x, r.x, btn.x]));
+  // the breadboards': SW0..SW3 and BTN0 over the board (y < 0), BTN1, LD0 and LD1 under it, the digits AN3..AN0
+  const parts = q.slice(6).filter(p => p.kind !== 'silk' && p.kind !== 'port');
+  assert.deepEqual(parts.map(p => `${p.kind}${p.k}`), ['sw0', 'sw1', 'sw2', 'sw3', 'btn0', 'btn1', 'led0', 'led1', 'digit3', 'digit2', 'digit1', 'digit0']);
+  assert.ok(parts.slice(0, 5).every(p => p.y < 0) && parts.slice(5).every(p => p.y > 413), JSON.stringify(parts.map(p => p.y)));
+  assert.deepEqual(q.filter(p => p.kind === 'silk').map(p => p.text), ['SW0', 'SW1', 'SW2', 'SW3', 'BTN0', 'BTN1', 'LD0', 'LD1', 'AN3', 'AN2', 'AN1', 'AN0']);
+  const vga = orangecrabPlaces(findBoard('orangecrab-vga')).filter(p => p.kind === 'silk').map(p => p.text);
+  assert.deepEqual(vga, ['SW0', 'BTN0', 'BTN1', 'BTN2', 'BTN3']);
 });

@@ -97,6 +97,8 @@ const ORANGECRAB_BOARD = {
   device: { family: 'ecp5', part: 'lfe5u-25f', package: 'csfbga285', speed: '-8' },
   deviceNotes: 'The OrangeCrab r0.2 (micro-USB) and r0.2.1 (USB-C) with the LFE5U-25F: the same pins. Its DFU bootloader runs while the button is held as the board is plugged in (the LED fades through its colours).',
   flash: { type: 'spi', part: 'W25Q128JV', sizeMbit: 128, xcf: false, verified: false, note: 'Written by the board\'s DFU bootloader (at 0x80000), which the FPGA then loads (and at every power-up).' },
+  // (its 0.05 inch JTAG connector J6: an external cable's, not its USB's)
+  jtagChain: [{ name: 'lfe5u', role: 'fpga' }],
   programmer: {
     preferred: 'openFPGALoader',
     tools: { openFPGALoader: { board: 'orangecrab', usb: 'DFU', webusb: 'dfu', onboard: true, verified: false, target: 'flash',
