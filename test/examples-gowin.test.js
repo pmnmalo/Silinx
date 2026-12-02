@@ -29,7 +29,7 @@ test('the examples\' ports on the Tang Nano 9K: every one with a pin', () => {
 
 describe('the examples on the Gowin\'s board', { concurrency: 2 }, () => {
   for (const name of EXAMPLES) {
-    for (const t of GOWIN_TARGETS.map(x => exampleBoard(name, x))) {
+    for (const t of [exampleBoard(name, GOWIN_TARGETS[0])]) {   // (the Tang Nano 9K; the Tang Nano 20K's: examples-gowin-20k.test.js)
       test(`example ${name} on the ${targetName(t)}: a CST from the board, the Silinx toolchain builds its .fs, Apicula\'s byte for byte`, { timeout: 600000 }, async () => {
         const { dir, project } = exampleProject(name, t, tmp);
         assert.match(project.constraints, /\.cst$/);

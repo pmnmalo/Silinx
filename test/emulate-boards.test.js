@@ -16,7 +16,10 @@ import { constraintsFormatOf } from '../packages/silinx-fpga/src/family.js';
 const { readPins } = await import('../web/js/constraints-format.js');
 
 // (a board once: the Arty A7's two variants one board, #6635)
-const BOARDS = [...new Set([...XC7_TARGETS, ...ECP5_TARGETS, ...GOWIN_TARGETS, ...GATEMATE_TARGETS].map((t) => t.board))];
+const TARGETS = [...XC7_TARGETS, ...ECP5_TARGETS, ...GOWIN_TARGETS, ...GATEMATE_TARGETS];
+const BOARDS = [...new Set(TARGETS.map((t) => t.board))];
+// (the examples a board takes: the Tang Nano 20K's all but vga and micro80, #6641)
+const takes = (board, name) => TARGETS.some((t) => t.board === board && (!t.examples || t.examples.includes(name)));
 // the ports with no pin on the board, as the wizard warns them (exampleUcf's unmatched, the wiring's unmapped): the ULX3S's
 // four switches (sw<4..7> of isqrt and micro80); the OrangeCrab's (#6639: led<2..7>, btn<2..3>, sw<4..7>, the UART); none elsewhere
 const down = (p, hi, lo) => Array.from({ length: hi - lo + 1 }, (_, i) => `${p}<${hi - i}>`);
@@ -64,7 +67,7 @@ const DIGITS = { '0000000': ' ', '1111110': '0', '0110000': '1', '1101101': '2',
 const digitsOf = (st) => st.prev.digits.map((d) => (d ? (DIGITS[d.seg.map(Math.round).join('')] ?? '?') + (Math.round(d.dp) ? '.' : '') : ' ')).reverse().join('');
 
 for (const board of BOARDS) {
-  test(`#3704 gates on the ${board}: its ${{ ulx3s: 'LPF', tangnano9k: 'CST', 'gatemate-evb': 'CCF' }[board] || 'XDC'}'s pins, no warning; SW3..SW0 light LD0 and LD1 for a prime, on both engines`, async () => {
+  test(`#3704 gates on the ${board}: its ${{ ulx3s: 'LPF', tangnano9k: 'CST', tangnano20k: 'CST', 'gatemate-evb': 'CCF' }[board] || 'XDC'}'s pins, no warning; SW3..SW0 light LD0 and LD1 for a prime, on both engines`, async () => {
     const b = await emulated('gates-fpga', board);
     assert.deepEqual([b.unmatched, b.wiring.unmapped, b.diags], [[], [], []]);
     assert.deepEqual(b.wiring.bits.map((x) => [x.bit, x.kind]).sort(), [['led<0>', 'led'], ['led<1>', 'led'], ['sw<0>', 'sw'], ['sw<1>', 'sw'], ['sw<2>', 'sw'], ['sw<3>', 'sw']]);
@@ -109,7 +112,7 @@ for (const board of new Set(XC7_TARGETS.map((t) => t.board))) {
 }
 
 for (const board of BOARDS) {
-  for (const name of EXAMPLES) {
+  for (const name of EXAMPLES.filter((n) => takes(board, n))) {
     test(`#3704 example ${name} on the ${board}: the compiled engine shows what the event-driven one shows, its warnings the wizard's`, async () => {
       const ex = example(name);
       const gens = timingGenerics(designOf(ex.design, ex.project.top).top.params);

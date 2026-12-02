@@ -21,7 +21,7 @@ export const MACHXO_IDCODES = {
   'lcmxo3l-4300c': 0xc12bd043, 'lcmxo3lf-4300c': 0xe12bd043, 'lcmxo3l-6900c': 0x412bd043, 'lcmxo3lf-6900c': 0x612bd043, 'lcmxo3lf-6900e': 0x612b5043,
 };
 /** The Gowin's (the Tang Nano 9K's GW1NR-9C, the GW1N-9C's die with its PSRAM). */
-export const GOWIN_IDCODES = { 'gw1nr-9c': 0x1100481b, 'gw1n-9c': 0x1100481b };
+export const GOWIN_IDCODES = { 'gw1nr-9c': 0x1100481b, 'gw1n-9c': 0x1100481b, 'gw2ar-18c': 0x0000081b };   // (#6641: the Tang Nano 20K's GW2AR-18C, the GW2A-18C's die with its SDRAM)
 
 const PREAMBLE = [0xff, 0xff, 0xbd, 0xb3];
 export const idHex = id => `0x${(id >>> 0).toString(16).padStart(8, '0')}`;

@@ -130,6 +130,10 @@ It takes **the Sipeed Tang Nano 9K** too (Gowin GW1NR-9C): Yosys's `synth_gowin`
 and gowin_pack, Silinx's JavaScript port of Apicula's (its `.fs` byte for byte Apicula's on the examples), to `build/<top>.fs`,
 its pins written as a CST, loaded into the FPGA by *Configure Target Device* (the local server's openFPGALoader -b tangnano9k, or the browser over WebUSB, #2298). The examples run on it with
 their LEDs, switches, buttons and display on its headers (every port needs a pin there); vga on the **Sipeed Tang Nano 9K + VGA**.
+It takes **the Sipeed Tang Nano 20K** too (Gowin GW2AR-18C, #6641), the same way (its `.fs` byte for byte Apicula's on the examples):
+the examples' LEDs and switches on its header J5, their display on J6 (its anodes on the lines of its LED2…LED5, which light with
+their digits), BTN0 and BTN1 its S1 and S2; not vga (its HDMI is not a VGA) nor micro80 (nextpnr's hold violations on its block
+RAM). Programming it (openFPGALoader -b tangnano20k) is not verified yet.
 It takes **the Cologne Chip GateMate FPGA Evaluation Board** too (Cologne Chip GateMate CCGM1A1): Yosys's `synth_gatemate`,
 nextpnr-himbaechel-gatemate and gmpack (Project Peppercorn), to `build/<top>.bit`, its pins written as a CCF, its Post-Synthesis
 model simulated with Silinx's models of the GateMate's cells (#2431). The examples

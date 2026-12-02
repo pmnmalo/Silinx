@@ -352,7 +352,7 @@ tablet and a phone, and the teacher's tools (guided labs, links, VS Code, mergin
 
 ## Boards: implementing, emulating, programming
 
-- **Implementation** with the **Silinx toolchain** (the Basys2, Nexys2, Nexys3, Atlys, iCEBreaker, ULX3S, Tang Nano 9K and GateMate evaluation
+- **Implementation** with the **Silinx toolchain** (the Basys2, Nexys2, Nexys3, Atlys, iCEBreaker, ULX3S, Tang Nano 9K, Tang Nano 20K and GateMate evaluation
   boards, the default; the Basys 3 and Nexys A7 too, an experimental family, AMD Vivado their default; in the
   browser or locally) or with **Xilinx ISE 14.7** (XST → NGDBuild → MAP → PAR → TRCE → BitGen), run
   locally, in Docker or over SSH, with live per-step status (✓ / ⚠ / ✗) in the Implement task's tree
@@ -379,7 +379,7 @@ tablet and a phone, and the teacher's tools (guided labs, links, VS Code, mergin
   (ECP5, its pins written as an LPF; a Radiona ULX3S + VGA for VGA); GsD OrangeCrab r0.2 (ECP5-25F, a Feather board, #6639; a + VGA
   board too); STEP-MXO2 V1.1 (MachXO2) and Lattice MachXO3LF Starter Kit
   (MachXO3), their pins written as an LPF, each with a + VGA board; Sipeed Tang Nano 9K (Gowin, its pins written as a CST; a
-  Sipeed Tang Nano 9K + VGA for VGA); Cologne Chip GateMate FPGA Evaluation Board (GateMate, its pins written as a CCF; a Cologne
+  Sipeed Tang Nano 9K + VGA for VGA); Sipeed Tang Nano 20K (Gowin GW2AR-18C, its pins written as a CST); Cologne Chip GateMate FPGA Evaluation Board (GateMate, its pins written as a CCF; a Cologne
   Chip GateMate FPGA Evaluation Board + VGA for VGA).
   Ports are mapped to board resources by name, the UCF is generated, and pins are checked against
   the board before ISE runs (ISE's bitgen options are the family's: the Elbert V2's and the Spartan-3 Starter Board's

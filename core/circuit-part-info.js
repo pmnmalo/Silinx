@@ -101,6 +101,8 @@ const ABOUT = {
   'fpga-step-mxo2': "Its DIP-40's pins (P1_1…P1_20 along its top, P2_1…P2_20 along its bottom, each its FPGA's ball): its 3V3 and GND power the breadboard; its other pins are its design's, in a System (alone, they drive nothing).",
   'fpga-machxo3-sk': "Its J6's and J8's pins whose balls its user guide gives (J6_3…, J8_3…; its other landings drawn, not pins): its other pins are its design's, in a System (alone, they drive nothing).",
   'fpga-tangnano9k': "Its J7's and J6's pins (J7_1…J7_24, J6_1…J6_24, each its FPGA's pin): its 5V, 3V3 and GND power the breadboard; its other pins are its design's, in a System (alone, they drive nothing).",
+  // (#6641)
+  'fpga-tangnano20k': "Its J5's and J6's pins (J5_1…J5_20, J6_1…J6_20, each its FPGA's pin; J6_6, J6_7 and J6_15…J6_18 its LED0…LED5's): its 5V, 3V3 and GND power the breadboard; its other pins are its design's, in a System (alone, they drive nothing).",
   // (#6748: the GateMate Evaluation Board alone, its breadboard kit the emulator's)
   'fpga-gatemate-evb': "Its Pmods' pins (J17A_1…J17A_12, J17B_1…J17B_12, each its FPGA's GPIO of bank NB; its GPIO bank connectors, 1.27 mm apart, drawn, not pins): its 3V3 and GND power the breadboard; its other pins are its design's, in a System (alone, they drive nothing).",
   // (#6750: the Arty S7's Pmods along its top edge, its shield headers drawn; the EDGE Spartan 6's J5 on its right edge)
