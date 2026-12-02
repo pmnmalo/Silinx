@@ -43,7 +43,10 @@ export function nodeFields(p, d, set, field, editIface = null, rename = null) {
     const input = opts
       ? h('select', { class: 'circ-node-in', 'data-prop': k }, h('option', { value: '' }, '(default)'), ...opts.map(([v, t]) => h('option', { value: v, selected: p[k] === v, 'data-no-i18n': 'true' }, t)))
       : h('input', { type: 'text', class: 'circ-node-in', 'data-prop': k, value: p[k] ?? '', spellcheck: 'false', 'data-no-i18n': 'true' });
-    input.addEventListener('change', () => set({ [k]: input.value.trim() }));
+    // (a change to the value it was drawn with sets nothing, #6917: a field drawn again while another change waits for
+    // core/bench-node.js shows the part as it was, and its change would set that back over the one waiting)
+    const was = String(p[k] ?? '').trim();
+    input.addEventListener('change', () => { if (input.value.trim() !== was) set({ [k]: input.value.trim() }); });
     out.push(field(label, input));
   }
   if (FIELDS[kind]) out.push(nodeTryRow(p, d, kind, field));   // (its Try it, #6651: web/js/node-try-button.js)
@@ -74,7 +77,7 @@ function boardFields(p, d, kind, set, field) {
     set({ usb: !v ? { vendor: null, product: null } : u ? { vendor: u.vendor, product: u.product } : { vendor: v } });
   });
   const serial = input('circ-usb-serial', p.usb?.serial, { title: 'its board told apart from another of the same kind' });
-  serial.addEventListener('change', () => set({ usb: { serial: serial.value.trim() } }));
+  serial.addEventListener('change', () => { if (serial.value.trim() !== String(p.usb?.serial ?? '').trim()) set({ usb: { serial: serial.value.trim() } }); });   // (#6917)
   out.push(field('USB id', id), field('USB serial', serial));
   return out;
 }
