@@ -33,6 +33,7 @@ import { s3eLayout } from './emulator-s3e.js';
 import { stepMxo2Layout } from './emulator-step-mxo2.js';
 import { tangnano9kLayout } from './emulator-tangnano9k.js';
 import { tangnano20kLayout } from './emulator-tangnano20k.js';
+import { tangprimer20kLayout } from './emulator-tangprimer20k.js';
 import { ulx3sLayout } from './emulator-ulx3s.js';
 import { upduinoLayout } from './emulator-upduino.js';
 import { urbanaLayout } from './emulator-urbana.js';
@@ -42,7 +43,7 @@ export const BOARD_LAYOUTS = { basys2: basys2Layout, nexys2: nexys2Layout, 's3e-
   basys3: basys3Layout, 'nexys-a7': nexysA7Layout, 's3a-starter': s3aLayout, 'mimas-v2': mimasV2Layout,
   's3-starter': s3StarterLayout, 'cmod-s6': cmodS6Layout, 'cmod-a7': cmodA7Layout,
   'icebreaker-vga': icebreakerLayout, icestick: icestickLayout, 'icestick-vga': icestickLayout, ulx3s: ulx3sLayout, 'ulx3s-vga': ulx3sLayout,
-  tangnano9k: tangnano9kLayout, 'tangnano9k-vga': tangnano9kLayout, tangnano20k: tangnano20kLayout, upduino: upduinoLayout,
+  tangnano9k: tangnano9kLayout, 'tangnano9k-vga': tangnano9kLayout, tangnano20k: tangnano20kLayout, tangprimer20k: tangprimer20kLayout, 'tangprimer20k-vga': tangprimer20kLayout, upduino: upduinoLayout,
   'step-mxo2': stepMxo2Layout, 'step-mxo2-vga': stepMxo2Layout, 'machxo3-sk': machxo3SkLayout, 'machxo3-sk-vga': machxo3SkLayout,
   'papilio-one': papilioOneLayout, 'elbert-v2': elbertV2Layout, 'zybo-z7': zyboZ7Layout, 'arty-z7': artyZ7Layout,
   'gatemate-evb': gatemateEvbLayout, 'gatemate-evb-vga': gatemateEvbLayout,

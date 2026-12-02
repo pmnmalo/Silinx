@@ -353,6 +353,24 @@ architecture rtl of top is begin led <= ck_rst & cpu_resetn; end rtl;`;
     assert.equal(r.extra.activeLow, true);
   }
 });
+test('#6642 a board\'s DIP switch dip_n is switches, its key S0 (rst_n) a button: the Tang Primer 20K\'s, active low', () => {
+  const src = `library ieee; use ieee.std_logic_1164.all;
+entity top is port(rst_n : in std_logic; dip_n : in std_logic_vector(1 downto 0); led_n : out std_logic_vector(2 downto 0)); end top;
+architecture rtl of top is begin led_n <= rst_n & dip_n; end rtl;`;
+  const d = elaborate(compile([{ path: 'top.vhd', lang: 'vhdl', text: src }]), 'top');
+  const board = BOARDS.find((b) => b.id === 'tangprimer20k'), res = (n) => board.resources.find((x) => x.name === n);
+  const asg = { rst_n: { loc: res('rst_n').pins[0] }, 'dip_n<0>': { loc: res('dip_n').pins[0] }, 'dip_n<1>': { loc: res('dip_n').pins[1] } };
+  res('led_n').pins.slice(0, 3).forEach((p, i) => { asg[`led_n<${i}>`] = { loc: p }; });
+  const w = boardWiring({ ports: d.top.ports, assignments: asg, board });
+  assert.deepEqual(w.bits.map((b) => [b.port, b.kind, b.res.name]), [['rst_n', 'btn', 'rst_n'], ['dip_n', 'sw', 'dip_n'], ['dip_n', 'sw', 'dip_n'],
+    ['led_n', 'led', 'led_n'], ['led_n', 'led', 'led_n'], ['led_n', 'led', 'led_n']]);
+  assert.deepEqual(w.unmapped, []);
+  assert.deepEqual([res('dip_n').extra.activeLow, res('dip_n').pull, res('rst_n').extra.activeLow], [true, 'up', true]);
+  // (another board's switches of another name stay what they were: the MachXO3 Starter Kit's sw_n)
+  const mx3 = BOARDS.find((b) => b.id === 'machxo3-sk'), sw = mx3.resources.find((x) => x.name === 'sw_n');
+  const e = elaborate(compile([{ path: 'top.vhd', lang: 'vhdl', text: src.replace(/dip_n/g, 'sw_n') }]), 'top');
+  assert.equal(boardWiring({ ports: e.top.ports, assignments: { 'sw_n<0>': { loc: sw.pins[0] } }, board: mx3 }).bits[0].kind, 'other');
+});
 // #6762: the Terasic boards' HEXn displays, a port each (no multiplexing), active low, their decimal point on the
 // DE10-Lite's 8th pin; the DE2-115's LCD on its 8-bit lcd_d
 test('HEXn digits: each segment lit the time its bit is low, the decimal point the DE10-Lite\'s 8th bit', async () => {

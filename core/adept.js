@@ -158,8 +158,8 @@ const BYTEREV = Uint8Array.from({ length: 256 }, (_, x) => { let r = 0; for (let
 export const byterev = data => { const out = new Uint8Array(data.length); for (let i = 0; i < data.length; i++) out[i] = BYTEREV[data[i]]; return out; };
 
 // the devices of the boards' chains: IDCODE (version bits masked), name, IR length, kind; the Digilent Adept boards', and
-// the FTDI boards' of core/ftdi-jtag.js and core/ft231x-jtag.js (#2298: the Basys 3's and the Nexys A7's Artix-7, UG470; the Tang Nano 9K's GW1NR-9C,
-// whose IDCODE's top bits are not a version: kept)
+// the FTDI boards' of core/ftdi-jtag.js and core/ft231x-jtag.js (#2298: the Basys 3's and the Nexys A7's Artix-7, UG470; the Tang Nano 9K's GW1NR-9C and,
+// #6642, the Tang Primer 20K's GW2A-18C, whose IDCODEs' top bits are not a version: kept)
 const JTAG_DEVICES = [
   [0x01c10093, 'xc3s100e', 6, 'fpga'], [0x01c1a093, 'xc3s250e', 6, 'fpga'], [0x01c22093, 'xc3s500e', 6, 'fpga'],
   [0x01c2e093, 'xc3s1200e', 6, 'fpga'], [0x01c3a093, 'xc3s1600e', 6, 'fpga'],
@@ -169,7 +169,7 @@ const JTAG_DEVICES = [
   // (#4683) a Zynq-7000's chain in cascade (its boards' mode): TDI, the ARM DAP (the processing system's debug port, IR of 4
   // bits, ARM's IDCODE), the PL's TAP (configured as an Artix-7 is, UG470; the chain UG585's), TDO; the DAP left in BYPASS when the PL is configured
   [0x03722093, 'xc7z010', 6, 'fpga'], [0x03727093, 'xc7z020', 6, 'fpga'], [0x0ba00477, 'arm_dap', 4, 'dap'],
-  [0x1100481b, 'gw1nr-9c', 8, 'fpga', 0xffffffff],
+  [0x1100481b, 'gw1nr-9c', 8, 'fpga', 0xffffffff], [0x0000081b, 'gw2a-18c', 8, 'fpga', 0xffffffff],
   // (the ULX3S's ECP5, core/ft231x-jtag.js: Lattice's top bits tell the parts apart, kept; core/open-bitstream.js ECP5_IDCODES)
   ...Object.entries(ECP5_IDCODES).map(([name, id]) => [id, name, 8, 'fpga', 0xffffffff]),
   // (#6200: the MachXO2's and MachXO3's, by IDCODE, the last name of a die's: the 1200HC's, not the 640UHC's)

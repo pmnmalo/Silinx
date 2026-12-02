@@ -91,6 +91,20 @@ test('#6636 the Cmod A7: a .bit through its Digilent FT2232H (JTAG), its -35T an
     /^Error: FTDI USB: the board's FPGA is a XC7A15T, the bitstream is for a XC7A35T$/);
 });
 
+test('the Tang Primer 20K (#6642): a .fs into its GW2A-18C\'s SRAM through the Dock\'s BL702; the Tang Nano 9K\'s refused', async () => {
+  assert.equal(usbOf(B('tangprimer20k')), 'ft2232');
+  const opts = { device: 'gw2a-18c', deviceOptions: { idcode: 0x0000081b } };
+  const { usb, st } = ftdiJtagBoard(opts), l = logOf(), text = gowinFs({ idcode: 0x0000081b });
+  const dev = B('tangprimer20k').device;
+  await programUsb({ board: B('tangprimer20k'), device: dev, file: 'build/top.fs', data: enc(text), getUsb: chooser(usb).getUsb, log: l.log });
+  assert.equal(st.dev.done, true);
+  assert.deepEqual(l.lines.slice(0, 2), [`Bitstream build/top.fs (${text.length} bytes, a Gowin's .fs, IDCODE 0x0000081b)`, 'Programming (SRAM, volatile)']);
+  assert.ok(l.lines.includes('JTAG chain: GW2A-18C'), l.lines.join('\n'));
+  assert.deepEqual(l.lines.filter(x => /WARNING|ERROR/.test(x)), []);
+  await assert.rejects(programUsb({ board: B('tangprimer20k'), device: dev, file: 'build/top.fs', data: enc(gowinFs()), getUsb: chooser(ftdiJtagBoard(opts).usb).getUsb }),
+    /^Error: bitstream is for the IDCODE 0x1100481b but the target device 'GW2A-18C' is 0x0000081b: not programmed$/);
+});
+
 test('the Tang Nano 9K: a .fs into its SRAM through the BL702; another device\'s refused, forced: the FPGA refuses it', async () => {
   const { usb, st } = ftdiJtagBoard({ device: 'gw1nr-9c' }), l = logOf(), text = gowinFs();
   const dev = B('tangnano9k').device;

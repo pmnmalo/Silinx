@@ -413,6 +413,26 @@ test('program: a Gowin project\'s .fs into the Tang Nano 9K\'s SRAM with openFPG
   assert.equal((await app.call('POST', '/program', { project: 'Gw', bitfile: 'src/top.v' })).body.error, "only .bit files, or a project's .bin (the iCE40), .fs (the Gowin) or .svf or .rbf (an Intel FPGA), can be programmed");
 });
 
+// #6642: the Tang Primer 20K's .fs (its GW2A-18C's) by openFPGALoader -b tangprimer20k -m (the Dock's BL702); its IDCODE checked
+test('program: the Tang Primer 20K\'s .fs into its SRAM with openFPGALoader -b tangprimer20k -m; the GW1N\'s IDCODE refused', { skip: POSIX_ONLY }, async () => {
+  process.env.FAKE_PROG_LOG = path.join(tmp, 'prog-primer20k.log');
+  await P.createProject({ name: 'Tp20', board: 'tangprimer20k', device: { family: 'gowin', part: 'gw2a-18c', package: 'pg256', speed: '-8' } });
+  await P.updateProject('Tp20', pj => { pj.top = 'top'; });
+  const fsFile = path.join(P.projectDir('Tp20'), 'build', 'top.fs');
+  await fs.mkdir(path.dirname(fsFile), { recursive: true });
+  const text = gowinFs({ idcode: 0x0000081b });
+  await fs.writeFile(fsFile, text);
+  let j = await run('/program', { project: 'Tp20' });
+  assert.equal(j.status, 'ok', j.lines.join('\n'));
+  assert.deepEqual(j.result.commands, [{ cmd: 'openFPGALoader', args: ['-b', 'tangprimer20k', '-m', fsFile], code: 0 }]);
+  assert.deepEqual(j.lines.filter(l => /WARNING|ERROR/.test(l)), []);
+  for (const l of [`Bitstream ${fsFile} (${text.length} bytes, a Gowin's .fs, IDCODE 0x0000081b)`, 'Programming (SRAM, volatile) with openFPGALoader board=tangprimer20k',
+    "NOTE: The Dock's BL702 (JTAG): the .fs loaded into the FPGA's SRAM, until the board is powered off.", 'Programming finished.']) assert.ok(j.lines.includes(l), l);
+  await fs.writeFile(fsFile, gowinFs());
+  j = await run('/program', { project: 'Tp20' });
+  assert.equal(j.error, "bitstream is for the IDCODE 0x1100481b but the target device 'GW2A-18C' is 0x0000081b: not programmed");
+});
+
 // #4940: the request's position is iMPACT's (1-based, the Program view's "position N", program_board's), the tool's
 // own counted from 0 but iMPACT's: each tool's command line for positions 1 to 3 (the Basys 3's one FPGA, the Nexys2's
 // FPGA and PROM, the Nexys2-500's FPGA, PROM and CPLD); the board's defaults already the tool's; 0 and 33 refused

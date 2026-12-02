@@ -26,7 +26,7 @@ test('list_devices: the Gowin GW1N and its GW1NR-9C, the Tang Nano 9K and its VG
   const all = await ok('list_devices');
   assert.deepEqual(all.data.boards.filter(b => /^tangnano9k/.test(b.id)).map(b => [b.id, b.device, b.experimental]), [['tangnano9k', 'gw1nr-9cqn88-6', undefined], ['tangnano9k-vga', 'gw1nr-9cqn88-6', undefined]]);
   const gowin = await ok('list_devices', { family: 'gowin' });
-  assert.equal(gowin.text, 'Devices:\n  Gowin GW1N (gowin):\n    gw1nr-9c: qn88 -6\n    gw2ar-18c: qn88 -8');   // (the Tang Nano 20K's, #6641)
+  assert.equal(gowin.text, 'Devices:\n  Gowin GW1N (gowin):\n    gw1nr-9c: qn88 -6\n    gw2ar-18c: qn88 -8\n    gw2a-18c: pg256 -8');   // (the Tang Nano 20K's, #6641; the Tang Primer 20K's, #6642)
 });
 
 test('set_design_properties: the Tang Nano 9K, its pins written as a CST with their I/O standards; new_source the CST template; the Xilinx primitives\' wizards refuse it', async () => {

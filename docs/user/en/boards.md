@@ -19,7 +19,7 @@ browser, with nothing installed.
 | iCE40 | iCEBreaker, iCEstick; UPduino v3 (gates-fpga and breadboard-fpga only: no room for a display) | the Silinx toolchain |
 | ECP5 | ULX3S; OrangeCrab r0.2 (a Feather board: the examples on its headers, the ports it has no pin for warned) | the Silinx toolchain |
 | MachXO2, MachXO3 | STEP-MXO2 V1.1; Lattice MachXO3LF Starter Kit | the Silinx toolchain |
-| Gowin | Tang Nano 9K; Tang Nano 20K | the Silinx toolchain |
+| Gowin | Tang Nano 9K; Tang Nano 20K; Tang Primer 20K (its SoM on its Dock; not the Tang Primer 25K's GW5A) | the Silinx toolchain |
 | GateMate | Cologne Chip GateMate FPGA Evaluation Board (not programmed from Silinx) | the Silinx toolchain |
 | 7-series (an experimental family) | Basys 3, Nexys A7, Arty A7-35 / 100, Cmod A7-35T / 15T (Artix-7; the Cmod A7, a 48-pin DIP module, sits on a circuit's breadboard; its -15T AMD Vivado's alone); Zybo Z7-20 / 10, Arty Z7-20 / 10 (Zynq-7000: their programmable logic; their Cortex-A9's bare-metal C program compiled, loaded over JTAG and simulated, see [Systems](systems.md)) | the Silinx toolchain, or AMD Vivado |
 | 7-series | Arty S7; RealDigital Boolean Board, Urbana (Spartan-7: their two 4-digit displays, 16 LEDs and switches, 4 buttons and 2 RGB LEDs) | AMD Vivado |
