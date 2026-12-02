@@ -52,21 +52,7 @@ export function profileRefusal(name, to, nodes = []) {
   return `the project '${name}' cannot be ${p.label}: ${out.length > 1 ? 'its nodes' : 'its node'} ${named} ${out.length > 1 ? 'are' : 'is'} not allowed (${p.label} allows ${p.nodes.join(', ')})`;
 }
 
-/** Why a System of the profile `id` (a project's, profileOf's) cannot have a node of kind `kind`, or null (an unknown
- *  profile: no rule; #5910: a node added in the System editor or by the MCP's edit_system as a profile change's check). */
-export function nodeKindRefusal(id, kind) {
-  const p = profileById(id);
-  if (!p || p.nodes.includes(kind)) return null;
-  // (the remedy: a second device on its bench, a multi-device project's, #6906; an Embedded / SoC project's a System's
-  // already, its profile the MCP's, #6182)
-  const how = id === 'embedded' ? 'set_design_properties\' profile system changes it' : 'a second device placed on its bench makes it a multi-device project';
-  return `${/^[AEIOF]/.test(p.label) ? 'an' : 'a'} ${p.label} project's System has no ${kind} node (${p.label} allows ${p.nodes.join(', ')}: ${how})`;
-}
-
-/** The profile whose node kinds a System document of the project `pj` keeps to (#5910): its own when it is a System's
- *  (Embedded / SoC, System: its System its profile's); none for a Digital Logic or an FPGA project (a System document of
- *  theirs is not their System: no rule, as before). */
-export const systemRuleProfile = pj => (systemProfile(profileOf(pj)) ? profileOf(pj) : null);
+// (no node kind refused by a profile since #6906's phase 4: nodeKindRefusal, systemRuleProfile gone)
 
 /** What a profile change did, said (the interface's console and the MCP's result, #5440). */
 export const profileChangedText = (name, to) => `${name}: ${profileById(to).label} now: its System may have ${profileById(to).nodes.join(', ')} nodes (nothing converted, nothing deleted).`;

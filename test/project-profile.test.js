@@ -5,7 +5,8 @@
 // rule kept); the Systems' profiles off in a release.
 import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { PROFILES, profileOf, withProfile, profileRefusal, offeredProfiles, profileOn, narrows, nodeKindRefusal, profileChangedText, systemRuleProfile } from '../core/project-profile.js';
+import * as profileModule from '../core/project-profile.js';
+import { PROFILES, profileOf, withProfile, profileRefusal, offeredProfiles, profileOn, narrows, profileChangedText } from '../core/project-profile.js';
 import { changeProfile } from '../core/profile-change.js';
 import { isDesignOnly, isSystemProject } from '../core/project-kind.js';
 import { setBuildChannel, SYSTEMS_OFF } from '../core/build-channel.js';
@@ -95,20 +96,15 @@ test('#5440 the profiles in a release: Digital Logic and FPGA only; the Systems\
   } finally { setBuildChannel('dev'); }
 });
 
-test('#5910 the System profile allows the MQTT broker; a node kind a profile does not allow, refused with its message', () => {
+test('#5910 #6906 the System profile allows the MQTT broker; no node kind refused by a profile any more', () => {
   assert.deepEqual(PROFILES.at(-1).nodes, ['design', 'circuit', 'fpga', 'mcu', 'terminal', 'broker']);
   assert.equal(profileChangedText('s', 'system'), 's: System now: its System may have design, circuit, fpga, mcu, terminal, broker nodes (nothing converted, nothing deleted).');
-  assert.deepEqual(['design', 'circuit', 'fpga', 'mcu', 'terminal', 'broker'].map(k => nodeKindRefusal('system', k)), [null, null, null, null, null, null]);
-  assert.equal(nodeKindRefusal('embedded', 'terminal'), 'an Embedded / SoC project\'s System has no terminal node (Embedded / SoC allows design, circuit, fpga, mcu: set_design_properties\' profile system changes it)');
-  assert.equal(nodeKindRefusal('embedded', 'broker'), 'an Embedded / SoC project\'s System has no broker node (Embedded / SoC allows design, circuit, fpga, mcu: set_design_properties\' profile system changes it)');
-  assert.equal(nodeKindRefusal('fpga', 'mcu'), 'an FPGA project\'s System has no mcu node (FPGA allows design, circuit, fpga: a second device placed on its bench makes it a multi-device project)');
-  assert.equal(nodeKindRefusal('logic', 'fpga'), 'a Digital Logic project\'s System has no fpga node (Digital Logic allows design, circuit: a second device placed on its bench makes it a multi-device project)');
-  assert.equal(nodeKindRefusal('robot', 'fpga'), null);
+  // (no node kind refused by a profile any more, #6906's phase 4: nodeKindRefusal gone; an Embedded / SoC project's
+  // Terminal and broker placed as any: core/system-edit.js, the MCP's edit_circuit)
+  assert.equal(profileModule.nodeKindRefusal, undefined);
   // (a System with a broker: System still; narrowed, the broker named as any node the profile does not allow)
   const [b, ctx] = sysProject('system', ['fpga', 'mcu', 'broker']);
   assert.equal(changeProfile(b, 'embedded', ctx).error, 'the project \'s\' cannot be Embedded / SoC: its node broker2 (broker) is not allowed (Embedded / SoC allows design, circuit, fpga, mcu)');
   assert.deepEqual(changeProfile(b, 'system', ctx), { project: b });
-  // (the profile a System document keeps to: a System project's, an Embedded / SoC one's; a Digital Logic or an FPGA
-  // project's System document is not its System: none)
-  assert.deepEqual([{ profile: 'system' }, { profile: 'embedded' }, { kind: 'system' }, FPGA, LOGIC].map(systemRuleProfile), ['system', 'embedded', 'system', null, null]);
+  assert.equal(profileModule.systemRuleProfile, undefined);
 });

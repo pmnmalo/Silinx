@@ -81,8 +81,8 @@ A processor board's firmware is no drawing, so a circuit's first device is an FP
 
 They open as they are, with nothing to convert: a design and simulation project ("Digital Logic") is a Circuit
 project, an FPGA project a Board project, an Embedded / SoC or System project a System project. Their files are not
-touched. A System's finer setting, Embedded / SoC or System (the kinds of nodes it allows), stays in **Design
-Properties**.
+touched. An Embedded / SoC project is a System project with nothing less: since #6906 no
+profile limits what a bench holds (its Terminal and MQTT broker too).
 
 ## For an AI assistant
 
