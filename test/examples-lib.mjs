@@ -38,8 +38,9 @@ export const targetsFor = (name, targets) => targets.filter(t => !t.examples || 
 // the ECP5's board (#2302): the examples on the ULX3S (its 85F), the display on its GPIO header; vga on its header too, a
 // board of its own (ulx3s-vga). Its ports with no pin on the board, warned (sw<4..7>). The OrangeCrab (#6639, its 25F): the
 // display, LEDs, switches and buttons on its Feather headers' 20 pins, vga on the orangecrab-vga; led<2..7>, btn<2..3>,
-// sw<4..7> and the UART warned
-export const ECP5_TARGETS = [{ board: 'ulx3s' }, { board: 'orangecrab' }];
+// sw<4..7> and the UART warned. The Colorlight i5 (#6640, its 25F): the examples' LEDs on its extension board's Pmod P5, their
+// display, switches, buttons and VGA on its other Pmods (#3709), every port on a pin, no warning
+export const ECP5_TARGETS = [{ board: 'ulx3s' }, { board: 'orangecrab' }, { board: 'colorlight-i5' }];
 // the Gowin's board (#2303): the examples on the Tang Nano 9K, every port on a pin of its headers (nextpnr-himbaechel-gowin places
 // none without one); vga on the tangnano9k-vga; to its .fs through gowin_pack (Silinx's port)
 // The Tang Nano 20K (#6641, its GW2AR-18C): every example but vga (the board has HDMI, not VGA), the display's anodes on its

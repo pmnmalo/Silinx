@@ -276,6 +276,31 @@ test('#6638 program: the UPduino v3\'s .bin into its flash with openFPGALoader -
   assert.match(await fs.readFile(process.env.FAKE_PROG_LOG, 'utf8'), /^openFPGALoader -b ice40_generic -c ft232 .*top\.bin$/m);
 });
 
+// #6640: the Colorlight i5's .bit loaded into its LFE5U-25F's SRAM by openFPGALoader -b colorlight-i5 -m, over its extension
+// board's DAPLink (CMSIS-DAP); its part checked as the ULX3S's
+test('program: the Colorlight i5\'s .bit into its SRAM with openFPGALoader -b colorlight-i5 -m; its part checked', { skip: POSIX_ONLY }, async () => {
+  process.env.FAKE_PROG_LOG = path.join(tmp, 'prog-i5.log');
+  await P.createProject({ name: 'I5', board: 'colorlight-i5', device: { family: 'ecp5', part: 'lfe5u-25f', package: 'cabga381', speed: '-6' } });
+  await P.updateProject('I5', pj => { pj.top = 'top'; });
+  const bit = path.join(P.projectDir('I5'), 'build', 'top.bit');
+  await fs.mkdir(path.dirname(bit), { recursive: true });
+  await fs.writeFile(bit, ecp5Bit({ part: 'LFE5U-25F-6CABGA381', idcode: 0x41111043, size: 582369 }));
+  let j = await run('/program', { project: 'I5' });
+  assert.equal(j.status, 'ok', j.lines.join('\n'));
+  assert.deepEqual([j.result.options.tool, j.result.family, j.result.target, j.result.size], ['openFPGALoader', 'ecp5', 'sram', 582369]);
+  assert.deepEqual(j.result.commands, [{ cmd: 'openFPGALoader', args: ['-b', 'colorlight-i5', '-m', bit], code: 0 }]);
+  assert.deepEqual([j.result.warnings, j.lines.filter(l => /WARNING|ERROR/.test(l))], [[], []]);
+  for (const l of [`Bitstream ${bit} (582369 bytes, an ECP5's .bit: part LFE5U-25F-6CABGA381, IDCODE 0x41111043)`,
+    "NOTE: The extension board's DAPLink (JTAG): the .bit loaded into the FPGA's SRAM, until the board is powered off.",
+    'NOTE: the openFPGALoader defaults for this board are not verified on real hardware.', 'Programming (SRAM, volatile) with openFPGALoader board=colorlight-i5', 'Programming finished.']) assert.ok(j.lines.includes(l), l);
+  assert.match(await fs.readFile(process.env.FAKE_PROG_LOG, 'utf8'), /^openFPGALoader -b colorlight-i5 -m .*top\.bit$/m);
+  // the ULX3S's 85F's .bit: refused
+  await fs.writeFile(bit, ecp5Bit({ size: 1927725 }));
+  j = await run('/program', { project: 'I5' });
+  assert.equal(j.status, 'error');
+  assert.equal(j.error, "bitstream was built for 'LFE5U-85F-6CABGA381' but the target device is 'LFE5U-25F': not programmed");
+});
+
 // #2298: an ECP5 project's .bit (ecppack's, no Xilinx header) loaded into the ULX3S's SRAM by openFPGALoader -b ulx3s -m (its
 // FT231X, never its flash); its part and IDCODE read and checked against the project's; its size in bitinfo; the errors
 test('program: an ECP5 project\'s .bit into the ULX3S\'s SRAM with openFPGALoader -b ulx3s -m; its part checked', { skip: POSIX_ONLY }, async () => {

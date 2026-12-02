@@ -1,4 +1,4 @@
-// Silinx - the ECP5's board (#2302): Radiona's ULX3S, its pins from its LPF (emard/ulx3s, doc/constraints/ulx3s_v20.lpf: the
+// Silinx - the ECP5's boards (#2302): Radiona's ULX3S, its pins from its LPF (emard/ulx3s, doc/constraints/ulx3s_v20.lpf: the
 // boards v2.x.x and v3.0.x). Its LFE5U in CABGA381 at speed 6, in four sizes (its variants). The board's own resources;
 // the examples' seven-segment display and their VGA on its GPIO header J1 (gp/gn 0..7: a breadboard, as the iCEBreaker's
 // Pmods, #2517), not verified on a board. No programming from Silinx yet (#2298): its .bit for openFPGALoader -b ulx3s.
@@ -132,6 +132,63 @@ export const ORANGECRAB_BOARDS = [
       onFeather('vga_blue', 'VGA blue B0..B1', ['SCK', 'MOSI'], 'out', 'VGA'),
       onFeather('vga_hsync', 'VGA HSYNC', ['MISO'], 'out', 'VGA'),
       onFeather('vga_vsync', 'VGA VSYNC', ['0'], 'out', 'VGA'),
+    ],
+  },
+];
+
+// (#6640) the ECP5's second board: Colorlight's i5 (v7.0), an LFE5U-25F in CABGA381 at speed 6 on a DDR2 SO-DIMM module, in
+// its usual extension board (Muse Lab's, wuxx/Colorlight-FPGA-Projects). Its pins from LiteX's board file (litex-hub/
+// litex-boards, colorlight_i5.py: the module's own resources, as smunaut documented them; the extension board's headers as
+// its Pmods, after the board's schematic and pinout) and the extension board's pinout (doc/i5-extboard-pinout.png). Its own
+// resources: the 25 MHz oscillator, the module's LED D2 (active low), the extension board's DAPLink's serial port. The
+// examples' 8 LEDs on a breadboard on the Pmod P5 (LiteX's pmodi: active high, as the other boards' led; D2 left to the
+// user's designs, its level the other one). Its headers P2..P6 (2 x 15, each two Pmods and four more pins; P1 is the
+// Ethernet's) as LiteX's other Pmods, but the pins the module's LED (U16), the button K18 (LiteX's cpu_reset_n) and the
+// serial port (J17, H18) share: the examples' display, switches, buttons and VGA on them (group 'Headers', #3709). None
+// verified on a board.
+// Programmed over the extension board's DAPLink (CMSIS-DAP): openFPGALoader -b colorlight-i5 on the local server, not
+// from the browser.
+
+const I5_SOURCE = 'LiteX colorlight_i5.py (litex-hub/litex-boards, the i5 v7.0) and the i5 extension board\'s pinout (wuxx/Colorlight-FPGA-Projects)';
+const I5_SOURCE_URL = 'https://github.com/litex-hub/litex-boards/blob/master/litex_boards/platforms/colorlight_i5.py';
+const I5_DEVICE = device('25f');
+/** The extension board's headers as LiteX's Pmods (each one's pins 1..4, 7..10), its two Pmods on each: [header, LiteX's
+ *  name, pins]; null where a pin is left out (shared with the module's LED, the button or the serial port; none on pmodh). */
+export const I5_PMODS = [
+  ['P2', 'pmodc', ['P17', 'R18', 'C18', null, 'M17', 'R17', 'T18', null]],
+  ['P2', 'pmodd', ['J20', 'L18', 'M18', 'N17', 'G20', 'K20', 'L20', 'N18']],
+  ['P3', 'pmode', ['C17', 'B18', 'B20', 'F20', 'A18', 'A19', 'B19', 'D20']],
+  ['P3', 'pmodf', ['D1', 'C1', 'C2', 'E3', 'E2', 'D2', 'B1', 'A3']],
+  ['P4', 'pmodg', ['H4', 'G3', 'F1', 'F2', 'H3', 'F3', 'E4', 'E1']],
+  ['P4', 'pmodh', [null, 'E19', 'B3', 'K5', null, 'B2', 'K4', 'A2']],
+  ['P5', 'pmodi', ['D18', 'G5', 'F5', 'E5', 'D17', 'D16', 'E6', 'F4']],
+  ['P5', 'pmodj', [null, 'H17', 'H16', 'G16', null, 'G18', 'F18', 'E18']],
+  ['P6', 'pmodk', ['R3', 'M4', 'L5', 'J16', 'N4', 'L4', 'P16', 'J18']],
+  ['P6', 'pmodl', ['R1', 'U1', 'W1', 'M1', 'T1', 'Y2', 'V1', 'N2']],
+];
+const I5_HEADERS = I5_PMODS.filter(([, name]) => name !== 'pmodi').map(([header, name, pins]) => ({
+  name, label: `Pmod ${header} (LiteX's ${name}${pins.includes(null) ? `: its pins ${pins.map((p, i) => (p ? i + (i < 4 ? 1 : 3) : null)).filter(Boolean).join(', ')}` : ''})`,
+  pins: pins.filter(Boolean), dir: 'inout', iostandard: IO, group: 'Headers',
+}));
+
+export const COLORLIGHT_I5_BOARDS = [
+  {
+    id: 'colorlight-i5', name: 'Colorlight i5', vendor: 'Colorlight', device: I5_DEVICE,
+    deviceNotes: 'The i5 v7.0 module (LFE5U-25F-6BG381C) in its extension board. Its SDRAM, Ethernet and GPDI (HDMI) are not resources here.',
+    flash: { type: 'spi', part: 'GD25Q16', sizeMbit: 16, xcf: false, verified: false, note: 'Not written from Silinx yet: openFPGALoader -b colorlight-i5 -f <top>.bit writes the .bit into it.' },
+    jtagChain: [{ name: 'lfe5u', role: 'fpga' }],
+    programmer: {
+      preferred: 'openFPGALoader',
+      tools: { openFPGALoader: { board: 'colorlight-i5', onboard: true, verified: false, usb: 'DAPLink (CMSIS-DAP)', note: 'The extension board\'s DAPLink (JTAG): the .bit loaded into the FPGA\'s SRAM, until the board is powered off.' } },
+    },
+    source: I5_SOURCE, sourceUrl: I5_SOURCE_URL,
+    resources: [
+      { name: 'clk', label: '25 MHz oscillator (clk25)', pins: ['P3'], dir: 'in', iostandard: IO, group: 'Clock', extra: { period: '40 ns' } },
+      { name: 'led', label: 'LEDs LD0..LD7 on the Pmod P5 (LiteX\'s pmodi; a breadboard)', pins: I5_PMODS[6][2], dir: 'out', iostandard: IO, group: 'LEDs', verified: false, extra: { activeHigh: true } },
+      { name: 'led_n', label: 'The module\'s LED D2 (user_led_n; active low)', pins: ['U16'], dir: 'out', iostandard: IO, group: 'LEDs', extra: { activeLow: true } },
+      { name: 'rx', label: 'UART RX (serial rx, from the DAPLink)', pins: ['H18'], dir: 'in', iostandard: IO, group: 'UART' },
+      { name: 'tx', label: 'UART TX (serial tx, to the DAPLink)', pins: ['J17'], dir: 'out', iostandard: IO, group: 'UART' },
+      ...I5_HEADERS,
     ],
   },
 ];

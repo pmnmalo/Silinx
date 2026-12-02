@@ -1,4 +1,4 @@
-// The Board Emulator on the boards of the 7-series (the Basys 3, the Nexys A7), the ECP5 (the ULX3S), the Gowin (the
+// The Board Emulator on the boards of the 7-series (the Basys 3, the Nexys A7), the ECP5 (the ULX3S, the Colorlight i5), the Gowin (the
 // Tang Nano 9K) and the GateMate (Cologne Chip's evaluation board, #2431: drawn as rows of parts), #3704: the emulator runs the HDL on the board's pins, read from the constraints in the family's format
 // (XDC, LPF, CST, CCF: web/js/constraints-format.js readPins) as from a UCF; the examples' constraints as the New Project wizard
 // writes them, their warnings (the ports with no pin on the board) asserted; what the board shows from both engines, the
@@ -67,7 +67,7 @@ const DIGITS = { '0000000': ' ', '1111110': '0', '0110000': '1', '1101101': '2',
 const digitsOf = (st) => st.prev.digits.map((d) => (d ? (DIGITS[d.seg.map(Math.round).join('')] ?? '?') + (Math.round(d.dp) ? '.' : '') : ' ')).reverse().join('');
 
 for (const board of BOARDS) {
-  test(`#3704 gates on the ${board}: its ${{ ulx3s: 'LPF', tangnano9k: 'CST', tangnano20k: 'CST', 'gatemate-evb': 'CCF' }[board] || 'XDC'}'s pins, no warning; SW3..SW0 light LD0 and LD1 for a prime, on both engines`, async () => {
+  test(`#3704 gates on the ${board}: its ${{ ulx3s: 'LPF', 'colorlight-i5': 'LPF', tangnano9k: 'CST', tangnano20k: 'CST', 'gatemate-evb': 'CCF' }[board] || 'XDC'}'s pins, no warning; SW3..SW0 light LD0 and LD1 for a prime, on both engines`, async () => {
     const b = await emulated('gates-fpga', board);
     assert.deepEqual([b.unmatched, b.wiring.unmapped, b.diags], [[], [], []]);
     assert.deepEqual(b.wiring.bits.map((x) => [x.bit, x.kind]).sort(), [['led<0>', 'led'], ['led<1>', 'led'], ['sw<0>', 'sw'], ['sw<1>', 'sw'], ['sw<2>', 'sw'], ['sw<3>', 'sw']]);

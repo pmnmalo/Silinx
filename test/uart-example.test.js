@@ -65,13 +65,13 @@ test('the testbench reads the display with its anodes on together for a moment (
 test('rx and tx on every board\'s serial port, by name, whatever the board calls it; the Basys2\'s on the Pmod JA, not verified on a board', () => {
   const on = (t) => { const r = resolveBoard(t.board, { variant: t.variant }); return r.resources; };
   const pins = {};
-  for (const t of [...TARGETS, ...ICE40_TARGETS]) {
+  for (const t of [...TARGETS, ...ICE40_TARGETS, { board: 'colorlight-i5' }]) {
     const { assignments } = boardAutoAssign([{ name: 'rx', dir: 'in', width: 1, msb: null, lsb: null }, { name: 'tx', dir: 'out', width: 1, msb: null, lsb: null }], { resources: on(t) });
     pins[targetName(t)] = [assignments.rx?.loc, assignments.tx?.loc];
   }
   assert.deepEqual(pins, {
     'basys2-100': ['J3', 'A3'], 'basys2-250': ['J3', 'A3'], 'nexys2-500': ['U6', 'P9'], 'nexys2-1200': ['U6', 'P9'],
-    nexys3: ['N17', 'N18'], atlys: ['A16', 'B16'], icebreaker: ['6', '9'], icestick: ['9', '8'], upduino: ['15', '14'],
+    nexys3: ['N17', 'N18'], atlys: ['A16', 'B16'], icebreaker: ['6', '9'], icestick: ['9', '8'], upduino: ['15', '14'], 'colorlight-i5': ['H18', 'J17'],
   });
   const b = on({ board: 'basys2' });
   assert.deepEqual(b.filter((r) => r.group === 'UART').map((r) => [r.name, r.dir, r.verified]), [['rx', 'in', false], ['tx', 'out', false]]);
