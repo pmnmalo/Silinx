@@ -1,7 +1,7 @@
 // Silinx - Copyright 2026 Pedro Maló - AGPL-3.0-only
 // A project is what its bench holds (#6906's phase 1, core/bench-shape.js): its devices and its shape read from its bench;
-// a device placed or taken off making the project a circuit, a single device or a multi-device project by Change Mode's
-// plans, the sources of a device taken off listed to delete; a second device refused in a release build.
+// a device placed making a circuit a single device, a second device a multi-device project, by Change Mode's plans; one
+// taken off changing nothing; a second device refused in a release build.
 import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -45,7 +45,7 @@ test('#6906 a circuit\'s first device: a board makes it a single device of that 
   setBuildChannel('dev');
   const c = { ...newProjectJson('C', { kind: 'design' }), name: 'C' }, b0 = JSON.parse(missingBench(c).text);
   const r = benchChange(c, b0, { ...b0, parts: [...b0.parts, part('F1', 'fpga-basys2', 'fpga')] }, { files: ['bench/bench.circ.json'] });
-  assert.deepEqual([r.from, r.to, r.added.map((d) => d.id), r.removed, r.remove], ['circuit', 'single', ['F1'], [], []]);
+  assert.deepEqual([r.from, r.to, r.added.map((d) => d.id)], ['circuit', 'single', ['F1']]);
   assert.deepEqual([modeOf(r.plan.project), r.plan.project.board, r.plan.done], ['board', 'basys2', ['its board basys2', 'its constraints file constraints/top.ucf, to be written']]);
   const u = benchChange(c, b0, { ...b0, parts: [...b0.parts, part('U1', 'chip:xc3s250e-pq208', 'fpga')] }, { files: [] });
   assert.deepEqual([u.plan.project.board, u.plan.project.device, u.plan.project.constraints], [null, { family: 'spartan3e', part: 'xc3s250e', package: 'pq208', speed: '-4' }, 'constraints/top.ucf']);
@@ -65,29 +65,16 @@ test('#6906 a second device: the project multi-device, its first device\'s files
   assert.deepEqual(JSON.parse(r.plan.write.text).parts.map((p) => [p.id, p.type, p.label]), [['F1', 'fpga-basys2', 'fpga'], ['M1', 'pico', 'pico']]);
 });
 
-test('#6906 a device taken off: down a shape, the device left kept; its sources listed to delete; the shape the same, its sources alone', () => {
+test('#6906 a device taken off the bench changes nothing: it stays in the project, nothing deleted (Pedro\'s correction); a device placed raises it, never lowers it', () => {
   setBuildChannel('dev');
   const sys = { name: 'S', profile: 'system', top: '', board: null, files: [{ path: 'fpga/src/top.vhd', lang: 'vhdl', role: 'design' }] };
-  const b2 = bench(part('F1', 'fpga-basys2', 'fpga'), part('M1', 'pico', 'pico', 40), part('M2', 'esp32-devkitc', 'esp', 80));
-  const files = ['fpga/src/top.vhd', 'pico/main.py', 'esp/main.py', 'esp/lib/x.py', 'espx/y.py', 'bench/bench.circ.json'];
-  const three = benchChange(sys, b2, { ...b2, parts: b2.parts.filter((p) => p.id !== 'M2') }, { files });
-  assert.deepEqual([three.from, three.to, three.removed.map((d) => d.id), three.remove, three.plan], ['multi', 'multi', ['M2'], ['esp/main.py', 'esp/lib/x.py'], null]);
-  const one = bench(part('F1', 'fpga-basys2', 'fpga'), part('M1', 'pico', 'pico', 40));
-  const d = benchChange(sys, one, { ...one, parts: one.parts.filter((p) => p.id !== 'M1') }, { files });
-  assert.deepEqual([d.from, d.to, d.remove, d.plan.kept, modeOf(d.plan.project), d.plan.project.board], ['multi', 'single', ['pico/main.py'], 'fpga', 'board', 'basys2']);
-  // (a single device taken off: a circuit, its own HDL and C and its constraints its sources)
+  const b3 = bench(part('F1', 'fpga-basys2', 'fpga'), part('M1', 'pico', 'pico', 40), part('M2', 'esp32-devkitc', 'esp', 80));
+  const files = ['fpga/src/top.vhd', 'pico/main.py', 'esp/main.py', 'bench/bench.circ.json'];
+  for (const off of [['M2'], ['M1', 'M2'], ['F1', 'M1', 'M2']]) assert.equal(benchChange(sys, b3, { ...b3, parts: b3.parts.filter((p) => !off.includes(p.id)) }, { files }), null, off.join(', '));
   const pj = blinky(), b0 = JSON.parse(missingBench(pj).text);
-  const c = benchChange(pj, b0, { ...b0, parts: [] }, { files: filesOf(pj), generated: ['src/speed_ctrl.vhd'] });
-  assert.deepEqual([c.from, c.to, modeOf(c.plan.project)], ['single', 'circuit', 'circuit']);
-  assert.deepEqual(c.remove, ['src/counter.v', 'src/knight.vhd', 'src/bcd_counter.vhd', 'src/sevenseg.v', 'src/top.vhd', 'constraints/top.ucf']);
-  // (its shape the same, no device off: nothing)
+  assert.equal(benchChange(pj, b0, { ...b0, parts: [] }, { files: filesOf(pj) }), null, 'a single device\'s one');
+  // (an empty multi-device project: its first device placed, still one)
+  assert.equal(benchChange({ ...sys, files: [] }, bench(), bench(part('F1', 'fpga-basys2', 'fpga')), { files: [] }), null);
+  // (no device placed: nothing)
   assert.equal(benchChange(pj, b0, { ...b0, parts: [...b0.parts, part('S1', 'logic-switch')] }, { files: filesOf(pj) }), null);
-});
-
-test('#6906 a device placed only raises the project, one taken off only lowers it: an empty multi-device project stays one as its first device is placed', () => {
-  setBuildChannel('dev');
-  const sys = { name: 'E', profile: 'system', top: '', board: null, files: [] };
-  assert.equal(benchChange(sys, bench(), bench(part('F1', 'fpga-basys2', 'fpga')), { files: [] }), null);
-  // (its one device taken off later: still one, nothing to lower; a circuit's bench a board on it only raised)
-  assert.equal(benchChange(sys, bench(part('F1', 'fpga-basys2', 'fpga'), part('M1', 'pico', 'pico', 40)), bench(part('F1', 'fpga-basys2', 'fpga')), { files: [] }).to, 'single');
 });

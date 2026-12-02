@@ -55,7 +55,7 @@ A project is a directory under the workspace (default `~/Silinx-projects`, overr
   profiles, except a **processor board's Board project** (#5756, `core/processor-board.js`): a System of its one
   microcontroller node whose silinx.json names that board in `board` (an Arduino, the Explorer 16/32, a Pico, an
   ESP32: `core/system-doc.js` MCU_BOARDS), which no other System project has (theirs is `null`). Since #6906 its bench
-  changes it, a device placed or taken off (`core/bench-shape.js`, by `core/mode-change.js`'s plans): up loses nothing (Board → System moves the project's files
+  changes it, a device placed (`core/bench-shape.js`, by `core/mode-change.js`'s plans): up loses nothing (Board → System moves the project's files
   into its node's folder, its board the System's first), down drops what the lower mode has not (said first), and
   nothing is deleted from the disk.
 * The project's **bench** (#6834, `core/project-bench.js`): every mode has one, `bench/bench.circ.json`, the circuit
@@ -70,7 +70,7 @@ A project is a directory under the workspace (default `~/Silinx-projects`, overr
   a System project's and a processor board's are theirs (#6477, #6788). It is made with the project (an example's copy
   too), written when a project of before opens (its version `before-migrate` kept first; not an imported one, untrusted: its files are its own), and it decides what the
   project is (#6906, `core/bench-shape.js`: a board placed on a circuit's bench makes it a single device, a second
-  device a multi-device project, its bench the System's; a device taken off, asked first, takes its sources with it); another board in Design Properties puts the new board's part where the old one was, #6838). It is neither a module nor made into HDL.
+  device a multi-device project, its bench the System's; a device taken off stays in the project, nothing deleted); another board in Design Properties puts the new board's part where the old one was, #6838). It is neither a module nor made into HDL.
 * `topSourceType`: none since #5786 (a project of before saved its Top-Level Source Type there: it is dropped when the
   project is read and when it is saved). ISE's `.xise` export says the Top-Level Source Type from the top's file
   (Schematic for a schematic's, HDL otherwise).

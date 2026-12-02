@@ -66,10 +66,10 @@ test('#5488 #6477 a folder that cannot be renamed (one of that name there): an e
   assert.deepEqual((await tree('ua')).filter(f => /^(avr|mcu)\//.test(f)), ['avr/hello.asm', 'avr/hello.hex', 'mcu/notes.txt']);
 });
 
-test('#5488 #6477 #6906 a board deleted: its sources with it, asked first (delete_folders: its folder to the trash, else refused, nothing written); the project a single device', async () => {
+test('#5488 #6477 a board deleted: its node removed, its folder kept and said, or moved to the trash (delete_folders)', async () => {
   const kept = await circ('ua', [{ op: 'delete', id: 'serial' }, { op: 'delete', id: 'M1' }]);
-  assert.equal(kept.isError, true, kept.text);
-  assert.match(kept.text, /^edit_circuit: taking avr off the bench deletes (its sources|its source): avr\/.*: give delete_folders true to delete them \(nothing written\)$/);
+  assert.equal(kept.isError, false, kept.text);
+  assert.ok(kept.text.split('\n').includes('folder avr/ of the removed node avr kept (delete_folders moves it to the trash)'), kept.text);
   assert.ok((await tree('ua')).includes('avr/hello.hex'));
   await P.createProject({ name: 'ub', template: 'uart-avr' });
   await ok('project_info', { project: 'ub' });
@@ -79,23 +79,19 @@ test('#5488 #6477 #6906 a board deleted: its sources with it, asked first (delet
   assert.match(line, /^folder uno\/ moved to the trash \(\.trash\/ub-\d+\/uno\)$/);
   assert.deepEqual((await tree('ub')).filter(f => !f.startsWith('fpga/')), ['bench/bench.circ.json']);
   assert.ok(fs.existsSync(path.join(P.workspaceDir(), line.match(/\((.+)\)$/)[1], 'hello.hex')), 'in the trash, to be moved back by hand');
-  assert.ok(gone.text.split('\n').includes('ub: a single device now, uno taken off its bench with its sources.'), gone.text);
-  assert.equal((await P.readProject('ub')).board, 'basys2');
 });
 
 test('#5488 #6477 ids and files that would leave a node\'s folder refused, nothing written', async () => {
-  await P.createProject({ name: 'uc', template: 'uart-avr' });
-  await ok('project_info', { project: 'uc' });
-  const before = await P.readFile('uc', BENCH);
-  const refused = async (op, why) => { const r = await circ('uc', [op]); assert.deepEqual([r.isError, r.text], [true, `edit_circuit: operation 0 (${op.op}): ${why} (nothing written)`]); };
+  const before = await P.readFile('ub', BENCH);
+  const refused = async (op, why) => { const r = await circ('ub', [op]); assert.deepEqual([r.isError, r.text], [true, `edit_circuit: operation 0 (${op.op}): ${why} (nothing written)`]); };
   for (const bad of ['..', '../x', 'a/b', 'a\\b', '.git']) await refused({ op: 'set', id: 'F1', label: bad }, `'${bad}' is not an id: a letter, then letters, digits and _`);
-  await ok('edit_circuit', { project: 'uc', path: BENCH, operations: [{ op: 'add', type: 'arduino-uno', at: [0, 40], label: 'm' }] });
-  const m = (await bench('uc')).parts.find(p => p.label === 'm').id;
+  await ok('edit_circuit', { project: 'ub', path: BENCH, operations: [{ op: 'add', type: 'arduino-uno', at: [0, 40], label: 'm' }] });
+  const m = (await bench('ub')).parts.find(p => p.label === 'm').id;
   for (const fw of ['../../../etc/passwd', 'm/../fpga/uart.vhd', '/m/a.hex', 'fpga/uart.vhd', 'a.hex', 'M2/a.hex']) {
     await refused({ op: 'set', id: m, firmware: fw }, `m: its firmware '${fw}' is not in its folder m/`);
   }
-  assert.notEqual(await P.readFile('uc', BENCH), before, 'm added');
-  assert.equal((await bench('uc')).parts.find(p => p.label === 'm').firmware, undefined);
+  assert.notEqual(await P.readFile('ub', BENCH), before, 'm added');
+  assert.equal((await bench('ub')).parts.find(p => p.label === 'm').firmware, undefined);
 });
 
 test('#5488 #6477 the regs-avr example\'s FPGA board relabelled: its register map\'s link to its HDL follows the folder', async () => {

@@ -95,18 +95,13 @@ test('#5755 set_design_properties mode: blinky Board → System → Board, its b
 test('#5755 #6590 set_design_properties mode: the uart-avr System down to Board refused while its bench holds the Uno and the cable; then its FPGA kept; to Circuit, its own HDL too', async () => {
   await ok('new_project_from_example', { name: 's1', example: 'uart-avr' });
   await fails('set_design_properties', { project: 's1', mode: 'board', confirm: true }, "the project 's1' cannot go down to Board: it holds 2 boards (uno, fpga): a Board project holds one, 1 link (serial), which a Board project has not; take them off its bench first (nothing is changed)");
-  // (#6906: the Uno and the cable off its bench, its FPGA alone: the project a single device at once, the Uno's sources
-  // deleted when delete_folders says so, else refused)
-  const off = { project: 's1', path: 'bench/bench.circ.json', operations: [{ op: 'delete', id: 'serial' }, { op: 'delete', id: 'M1' }] };
-  const no = await call('edit_circuit', off);
-  assert.equal(no.isError, true);
-  assert.match(no.text, /^edit_circuit: taking uno off the bench deletes its sources: uno\/.*: give delete_folders true to delete them \(nothing written\)$/);
-  assert.equal((await P.readProject('s1')).profile, 'system', 'not changed');
-  const d = await ok('edit_circuit', { ...off, delete_folders: true });
-  assert.deepEqual(lines(d.text).slice(0, 5), ['serial deleted', 'M1 deleted', lines(d.text)[2], 's1: a single device now, uno taken off its bench with its sources.', 'the node fpga the project\'s (basys2)']);
-  assert.match(lines(d.text)[2], /^folder uno\/ moved to the trash \(\.trash\/s1-\d+\/uno\)$/);
-  assert.deepEqual(lines(d.text).filter(l => l.startsWith('WARNING: lost')), []);
-  assert.deepEqual([there('s1', 'uno/hello.hex'), (await P.readProject('s1')).board], [false, 'basys2']);
+  // (the Uno and the cable off its bench: its FPGA alone, down to Board)
+  await ok('edit_circuit', { project: 's1', path: 'bench/bench.circ.json', operations: [{ op: 'delete', id: 'serial' }, { op: 'delete', id: 'M1' }] });
+  await fails('set_design_properties', { project: 's1', mode: 'board', keep: 'nope', confirm: true }, 'the System has no node \'nope\' (its nodes: fpga, bench)');
+  const d = await ok('set_design_properties', { project: 's1', mode: 'board', confirm: true });
+  assert.deepEqual(lines(d.text).filter(l => l.startsWith('WARNING')), [
+    'WARNING: lost: its bench bench/bench.circ.json (it stays in the folder, out of the flow)']);
+  assert.deepEqual([d.data.kept, there('s1', 'uno/hello.hex'), (await P.readProject('s1')).board], ['fpga', true, 'basys2']);
   await fails('set_design_properties', { project: 's1', mode: 'circuit' }, 'going down to Circuit loses, in \'s1\': its board, basys2; its constraints file fpga/uart.ucf (it stays on the disk); its HDL and C sources no drawing makes leave the project (they stay on the disk): fpga/uart_rx.vhd, fpga/uart_tx.vhd, fpga/debounce.vhd, fpga/sevenseg.vhd, fpga/uart.vhd; its implementation, emulation and programming; its board\'s part on its bench bench/bench.circ.json (F1), and its wires\' ends there. Give confirm true to do it (nothing is deleted from the disk).');
   const c = await ok('set_design_properties', { project: 's1', mode: 'circuit', confirm: true });
   assert.equal(lines(c.text)[0], 's1: Circuit now (nothing deleted: what left the project stays on the disk).');
@@ -167,9 +162,10 @@ test('#6268 regression: a Circuit project given a board, by mode board or by boa
 test('#6266 regression: a System\'s Verilog FPGA node kept going to Board: a Verilog project, said; the next module a .v', async () => {
   await ok('new_project', { name: 'sv', mode: 'system' });
   // (its FPGA a board placed on its bench, its language its part's, #6477)
-  // (#6906: its one board, a single device at once, the node's language the project's)
-  const r = await ok('edit_circuit', { project: 'sv', path: 'bench/bench.circ.json', operations: [{ op: 'add', type: 'fpga-basys2', at: [0, 0], label: 'f' }, { op: 'set', id: 'F1', lang: 'verilog' }] });
-  assert.ok(lines(r.text).includes('sv: a single device now.') && lines(r.text).includes('its Preferred Language Verilog, the node\'s (Verilog)'), r.text);
+  await ok('edit_circuit', { project: 'sv', path: 'bench/bench.circ.json', operations: [{ op: 'add', type: 'fpga-basys2', at: [0, 0], label: 'f' }, { op: 'set', id: 'F1', lang: 'verilog' }] });
+  await ok('new_source', { project: 'sv', type: 'module', name: 'm', node: 'f' });
+  const r = await ok('set_design_properties', { project: 'sv', mode: 'board', confirm: true });
+  assert.ok(lines(r.text).includes('  its Preferred Language Verilog, the node\'s (Verilog)'), r.text);
   assert.equal((await P.readProject('sv')).preferredLanguage, 'verilog');
   const s = await ok('new_source', { project: 'sv', type: 'module', name: 'm2' });
   assert.match(s.text, /m2\.v\b/);

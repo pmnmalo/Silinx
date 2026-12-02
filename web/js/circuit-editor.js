@@ -86,10 +86,7 @@ export function mountCircuitEditor(container, opts = {}) {
   // (part packages, #6394: their actions, the project's parts read again after each)
   const packages = readOnly || !opts.packages ? null : { run: async (name, ...a) => { const r = await opts.packages.run(name, ...a); if (r && name !== 'libraryParts') { problems(); render(); } return r; } };
   const parts = mountCircuitParts({ root, tool: () => tool, setTool, importKicad: kicad(opts.importKicad), browseKicad: kicad(opts.browseKicad), importCatalogue: kicad(opts.importCatalogue), packages,
-    nodeAllowed: (kind) => !opts.bench?.()?.nodeRefusal?.(kind), partAllowed: (type) => !opts.partRefusal?.(type, M),   // (its mode's, #6590)
-    // (a single device's bench: its Boards folded at first, #6906, a second one a click away; their drawings not made while
-    // the project opens)
-    folded: opts.foldBoards && M.parts.some((p) => ['board', 'chip'].includes(partDef(p.type)?.kind)) ? ['Boards'] : [] });
+    nodeAllowed: (kind) => !opts.bench?.()?.nodeRefusal?.(kind), partAllowed: (type) => !opts.partRefusal?.(type, M), folded: opts.foldedParts });   // (its mode's, #6590; #6906)
   const side = h('aside', { class: 'asm-side' }, h('div', { class: 'asm-cap' }, 'Properties'), selSection,
     h('section', { class: 'asm-section circ-circuit' }, h('h3', {}, 'Circuit'), circBody));
   mountSideFold({ root, side, key: 'silinx.circuit.props.folded' });
