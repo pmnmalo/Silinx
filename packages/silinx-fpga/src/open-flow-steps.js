@@ -38,7 +38,7 @@ export const ECP5_STEPS = [
 // (open-flow-gowin.js)
 /** The Gowin's parts, packages and speeds nextpnr-himbaechel-gowin takes: `${part}/${package}${speed}` -> its --device and family; vopts,
  *  nextpnr's --vopt options; pack, gowin_pack's (the GW5A-25A's SSPI pins as GPIO, as gowin_pack forces them, and its CPU pins: Apicula's
- *  Tang Primer 25K's). */
+ *  Tang Primer 25K's; its READY and DONE pins too, the Dock's LEDs, as LiteX's ready_as_gpio and done_as_gpio, #6642). */
 export const GOWIN_DEVICES = {
   'gw1nr-9c/qn88-6': { device: 'GW1NR-LV9QN88PC6/I5', family: 'GW1N-9C' },
   // (#6641: the Tang Nano 20K's, Apicula's GW2A-18C database)
@@ -46,7 +46,7 @@ export const GOWIN_DEVICES = {
   // (#6642: the Tang Primer 20K's)
   'gw2a-18c/pg256-8': { device: 'GW2A-LV18PG256C8/I7', family: 'GW2A-18C' },
   // (#6864: the Tang Primer 25K's)
-  'gw5a-25a/mg121-1': { device: 'GW5A-LV25MG121NC1/I0', family: 'GW5A-25A', vopts: ['sspi_as_gpio'], pack: { sspi: true, cpu: true } },
+  'gw5a-25a/mg121-1': { device: 'GW5A-LV25MG121NC1/I0', family: 'GW5A-25A', vopts: ['sspi_as_gpio'], pack: { sspi: true, cpu: true, ready: true, done: true } },
 };
 /** The Gowin's parts of nextpnr's chip databases here. */
 export const GOWIN_PARTS = [...new Set(Object.keys(GOWIN_DEVICES).map(k => k.split('/')[0]))];

@@ -112,7 +112,7 @@ export const TANGNANO20K_BOARDS = [
 // and the switches in the DDR3's banks, at 1.5 V), the BL702's UART. The examples' LEDs, switches, buttons and display on the Pmods (a breadboard, as the Tang
 // Nano 9K's headers): the LEDs on Pmod 0, the switches on Pmod 1, the buttons and the display on Pmods 2 and 3; vga's VGA on
 // Pmods 2 and 3 (tangprimer20k-vga); none verified on a board. Its .fs from gowin_pack (Silinx's port, the GW2A-18C, #6642).
-// The Tang Primer 25K (a GW5A-25) is not here: gowin_pack's port does not write the GW5A (#6642).
+// The Tang Primer 25K below (its GW5A-25A, #6864).
 const PRIMER20K_SOURCE = 'Sipeed\'s sipeed_tang_primer_20k.cst (sipeed/TangPrimer-20K-example), LiteX\'s sipeed_tang_primer_20k.py and its Dock\'s Pmods';
 const PRIMER20K_URL = 'https://github.com/sipeed/TangPrimer-20K-example/blob/main/Litex/sipeed_tang_primer_20k/src/sipeed_tang_primer_20k.cst';
 // the Dock's Pmods 0..3, each its 8 signal pins: pins 1..4 (its top row), then 7..10 (its bottom row)
@@ -169,6 +169,73 @@ export const TANGPRIMER20K_BOARDS = [
       { ...pmod('VGA blue B0..B1', 'Pmod 3 (pins 3, 4)'), name: 'vga_blue', pins: PM3.slice(2, 4), group: 'VGA' },
       { ...pmod('VGA HSYNC', 'Pmod 3 (pin 7)'), name: 'vga_hsync', pins: [PM3[4]], group: 'VGA' },
       { ...pmod('VGA VSYNC', 'Pmod 3 (pin 8)'), name: 'vga_vsync', pins: [PM3[5]], group: 'VGA' },
+    ],
+  },
+];
+
+// (#6642) Sipeed's Tang Primer 25K: its SoM (a GW5A-LV25MG121NC1/I0, with its SPI flash) on its Dock. Its pins from LiteX's board
+// (litex-hub/litex-boards: sipeed_tang_primer_25k.py, the SoM's connectors J1 and J2, and extensions/sipeed.py's
+// TangPrimer25KDock: the UART, the LEDs, the keys, the Pmods J4, J5, J6 and the 40-pin header J3) and Sipeed's constraint files
+// (sipeed/TangPrimer-25K-example: the 50 MHz clock E2, the key H11 a reset, active high and pulled down); every bank at 3.3 V
+// (Sipeed's BANK_VCCIO=3.3). The Dock's own resources: the 50 MHz clock, its two LEDs on the FPGA's READY and DONE pins (its pack
+// writes them as GPIO, as LiteX's ready_as_gpio and done_as_gpio, open-flow-steps.js) and its two keys, the BL616's UART. The
+// examples' LEDs, switches, buttons and display on the Dock's headers (a breadboard, as the Tang Primer 20K's Pmods): the LEDs on
+// J4, the switches on J5, the buttons on J6's pins 1..4, the display on J6's pins 7..10 and J3's 1..8 (none of them a configuration
+// pin: J3's 13, 14 are the I2C's); vga's VGA on J6 and J3 (tangprimer25k-vga); none verified on a board. Not micro80: nextpnr's
+// hold violations on its ROM's block SRAM, as on the Tang Nano 20K (#6847). Its .fs from gowin_pack (Silinx's port, the GW5A-25A, #6864).
+const PRIMER25K_SOURCE = 'LiteX\'s sipeed_tang_primer_25k.py and its TangPrimer25KDock (litex-boards), Sipeed\'s TangPrimer-25K-example constraint files';
+const PRIMER25K_URL = 'https://github.com/litex-hub/litex-boards/blob/master/litex_boards/platforms/sipeed_tang_primer_25k.py';
+// the Dock's Pmods J4, J5, J6, each its 8 signal pins (pins 1..4, then 7..10), and its header J3's pins 1..10
+export const PRIMER25K_PMODS = [
+  ['G11', 'D11', 'B11', 'C11', 'G10', 'D10', 'B10', 'C10'],
+  ['A11', 'E11', 'K11', 'L5', 'A10', 'E10', 'L11', 'K5'],
+  ['F5', 'G7', 'H8', 'H5', 'G5', 'G8', 'H7', 'J5'],
+];
+export const PRIMER25K_J3 = ['K2', 'K1', 'L1', 'L2', 'K4', 'J4', 'G1', 'G2', 'L3', 'L4'];
+const [J4P, J5P, J6P] = PRIMER25K_PMODS, J3P = PRIMER25K_J3;
+const PRIMER25K_OWN = [
+  { name: 'clk', label: '50 MHz oscillator', pins: ['E2'], dir: 'in', iostandard: 'LVCMOS33', group: 'Clock', extra: { period: '20 ns' } },
+  { name: 'led_dock', label: 'LEDs READY and DONE (active high)', pins: ['E8', 'D7'], dir: 'out', iostandard: 'LVCMOS33', group: 'LEDs', verified: false, extra: { activeHigh: true } },
+  { name: 'btn_dock', label: 'Keys S1, S2 (active high)', pins: ['H11', 'H10'], dir: 'in', iostandard: 'LVCMOS33', pull: 'down', group: 'Buttons', verified: false, extra: { activeHigh: true } },
+  { name: 'rx', label: 'UART RX (from the BL616)', pins: ['B3'], dir: 'in', iostandard: 'LVCMOS33', group: 'UART' },
+  { name: 'tx', label: 'UART TX (to the BL616)', pins: ['C3'], dir: 'out', iostandard: 'LVCMOS33', group: 'UART' },
+];
+const PRIMER25K_BREADBOARD = [
+  { ...pmod('LEDs LD0..LD7 (active high)', 'J4'), name: 'led', pins: J4P, group: 'LEDs', extra: { activeHigh: true } },
+  { ...pmod('Switches SW0..SW7', 'J5', 'in'), name: 'sw', pins: J5P, group: 'Switches' },
+  { ...pmod('Push buttons BTN0..BTN3 (active high)', 'J6 (pins 1..4)', 'in'), name: 'btn', pins: J6P.slice(0, 4), group: 'Buttons', extra: { activeHigh: true } },
+];
+const PRIMER25K_BOARD = {
+  vendor: 'Sipeed', device: { family: 'gowin', part: 'gw5a-25a', package: 'mg121', speed: '-1' },
+  flash: { type: 'spi', sizeMbit: null, xcf: false, verified: false, note: 'The SoM\'s SPI flash; not written from Silinx yet: openFPGALoader -b tangprimer25k -f <top>.fs writes the .fs into it.' },
+  jtagChain: [{ name: 'gw5a-25a', role: 'fpga' }],
+  programmer: {
+    preferred: 'openFPGALoader',
+    tools: { openFPGALoader: { board: 'tangprimer25k', onboard: true, verified: false, usb: 'BL616', note: 'The Dock\'s BL616 (JTAG): openFPGALoader -b tangprimer25k <top>.fs loads the .fs into the FPGA\'s SRAM, until the board is powered off.' } },
+  },
+  source: PRIMER25K_SOURCE, sourceUrl: PRIMER25K_URL,
+};
+
+export const TANGPRIMER25K_BOARDS = [
+  {
+    id: 'tangprimer25k', name: 'Sipeed Tang Primer 25K', ...PRIMER25K_BOARD,
+    resources: [
+      ...PRIMER25K_OWN, ...PRIMER25K_BREADBOARD,
+      { ...pmod('7-segment cathodes CA..CG (active low)', 'J6 (pins 7..10) and J3 (pins 1..3)'), name: 'seg', pins: [...J6P.slice(4), ...J3P.slice(0, 3)], group: '7-segment', extra: { activeLow: true } },
+      { ...pmod('7-segment decimal point (active low)', 'J3 (pin 4)'), name: 'dp', pins: [J3P[3]], group: '7-segment', extra: { activeLow: true } },
+      { ...pmod('7-segment anodes AN0..AN3 (active low)', 'J3 (pins 5..8)'), name: 'an', pins: J3P.slice(4, 8), group: '7-segment', extra: { activeLow: true } },
+    ],
+  },
+  {
+    // the Tang Primer 25K with a VGA connector on J6 and J3 (3/3/2 bits of colour through resistors): the display's pins
+    id: 'tangprimer25k-vga', name: 'Sipeed Tang Primer 25K + VGA', ...PRIMER25K_BOARD,
+    resources: [
+      ...PRIMER25K_OWN, ...PRIMER25K_BREADBOARD,
+      { ...pmod('VGA red R0..R2', 'J6 (pins 7..9)'), name: 'vga_red', pins: J6P.slice(4, 7), group: 'VGA' },
+      { ...pmod('VGA green G0..G2', 'J6 (pin 10) and J3 (pins 1, 2)'), name: 'vga_green', pins: [J6P[7], J3P[0], J3P[1]], group: 'VGA' },
+      { ...pmod('VGA blue B0..B1', 'J3 (pins 3, 4)'), name: 'vga_blue', pins: J3P.slice(2, 4), group: 'VGA' },
+      { ...pmod('VGA HSYNC', 'J3 (pin 5)'), name: 'vga_hsync', pins: [J3P[4]], group: 'VGA' },
+      { ...pmod('VGA VSYNC', 'J3 (pin 6)'), name: 'vga_vsync', pins: [J3P[5]], group: 'VGA' },
     ],
   },
 ];

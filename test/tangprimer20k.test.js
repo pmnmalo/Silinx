@@ -1,7 +1,7 @@
 // The Tang Primer 20K (#6642): its pins (Sipeed's constraint file, LiteX's board and its Dock's Pmods) in the board data, a
 // project's constraints made from them as a CST with each pin's I/O standard (the keys S1..S4 and the DIP switch in the DDR3's
 // banks, at 1.5 V), placed and routed by nextpnr-himbaechel-gowin and packed by gowin_pack (Silinx's port, the GW2A-18C); the
-// GW2A-18C in the device database (Gowin's DS102); its IDCODE; the Tang Primer 25K (a GW5A) not there
+// GW2A-18C in the device database (Gowin's DS102); its IDCODE
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
@@ -43,8 +43,8 @@ test('the Tang Primer 20K in the board data: its own pins, the breadboard\'s on 
   const unverified = n => ['dip_n', 'led', 'sw', 'btn', 'seg', 'dp', 'an'].includes(n) || /^vga_/.test(n);
   for (const r of [...b.resources, ...v.resources]) assert.equal(r.verified, !unverified(r.name), r.name);
   assert.deepEqual(b.programmer.tools.openFPGALoader.board, 'tangprimer20k');
-  // (the Tang Primer 25K's GW5A-25 is not a board here: gowin_pack's port does not write the GW5A)
-  assert.deepEqual(BOARDS.filter(x => /tang/i.test(x.id)).map(x => x.id).filter(id => /primer/.test(id)), ['tangprimer20k', 'tangprimer20k-vga']);
+  // (the Tang Primer 25K's boards after it: test/tangprimer25k.test.js)
+  assert.deepEqual(BOARDS.filter(x => /^tangprimer20k/.test(x.id)).map(x => x.id), ['tangprimer20k', 'tangprimer20k-vga']);
 });
 
 test('the GW2A-18C in the device database: after the GW1NR-9C, its figures (Gowin\'s DS102); nextpnr\'s device; its IDCODE', () => {

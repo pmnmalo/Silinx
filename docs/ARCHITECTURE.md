@@ -194,7 +194,7 @@ and the board's Platform Flash: in the browser over WebUSB, with Silinx's own JT
 - **Unit tests** (`test/*.test.js`, node:test) on `core/`, the server and the toolchain; **UI tests** (`test/ui/`) on a
   headless Chrome (`test/ui/harness.js`), Firefox and WebKit.
 - **The examples are the test designs** (`examples/`, `test/examples-lib.mjs`): each runs on every board of the
-  Silinx toolchain (`TARGETS`, the iCEBreaker's and the UPduino v3's `ICE40_TARGETS`, the ULX3S's and the OrangeCrab's `ECP5_TARGETS`, the Tang Nano 9K's and Tang Primer 20K's
+  Silinx toolchain (`TARGETS`, the iCEBreaker's and the UPduino v3's `ICE40_TARGETS`, the ULX3S's and the OrangeCrab's `ECP5_TARGETS`, the Tang Nano 9K's, Tang Primer 20K's and Tang Primer 25K's
   `GOWIN_TARGETS`, the 7-series' `XC7_TARGETS`), and by Vivado on its boards (`VIVADO_TARGETS`); the Spartan-3E's also build with ISE with no warnings.
 - **The oracles**: ISE 14.7 for the toolchain (bitstream, DRC) and XST's Spartan-3E behaviour for the language; the C
   itself for Silinx HLS, Vitis HLS for its ports and interfaces; planned, MPLAB X's simulator for the PIC24 emulator

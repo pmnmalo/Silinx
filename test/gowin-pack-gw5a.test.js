@@ -42,8 +42,9 @@ test('the GW5A-25A\'s clock wires: wirenames.clknumbers_5a25a\'s numbers, which 
   assert.deepEqual([...GW5A], ['GW5A-25A']);
 });
 
-test('the GW5A-25A in the flow\'s devices: the Tang Primer 25K\'s part, its SSPI pins as GPIO for nextpnr and gowin_pack, its CPU pins too', () => {
-  assert.deepEqual(GOWIN_DEVICES['gw5a-25a/mg121-1'], { device: 'GW5A-LV25MG121NC1/I0', family: 'GW5A-25A', vopts: ['sspi_as_gpio'], pack: { sspi: true, cpu: true } });
+test('the GW5A-25A in the flow\'s devices: the Tang Primer 25K\'s part, its SSPI pins as GPIO for nextpnr and gowin_pack, its CPU pins, READY and DONE too', () => {
+  // (#6642: READY and DONE the Tang Primer 25K's LEDs, as LiteX's ready_as_gpio and done_as_gpio)
+  assert.deepEqual(GOWIN_DEVICES['gw5a-25a/mg121-1'], { device: 'GW5A-LV25MG121NC1/I0', family: 'GW5A-25A', vopts: ['sspi_as_gpio'], pack: { sspi: true, cpu: true, ready: true, done: true } });
 });
 
 test('gowin_pack on the GW5A-25A: a counter on E2, Apicula 0.32\'s .fs byte for byte, with the CPU pins as GPIO and without', async () => {

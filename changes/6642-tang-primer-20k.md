@@ -3,7 +3,7 @@ In short:
 - **The Sipeed Tang Primer 20K:** a new board, its GW2A-18C SoM on its Dock. Choose it in New Project; Silinx writes its pins
   as a CST and builds every example for it with the Silinx toolchain, the examples' LEDs, switches, buttons and display on the
   Dock's four Pmods. Configure Target Device loads the `.fs` into the FPGA, from the browser or the local server. The Board
-  Emulator draws it as the real board. The Tang Primer 25K (a GW5A-25) is not supported yet.
+  Emulator draws it as the real board.
 
 In detail:
 
@@ -17,6 +17,6 @@ In detail:
   (test/fixtures/gowin-pack/apicula-0.32-gw2a-18c.json). Its IDCODE 0x0000081b (core/open-bitstream.js, core/adept.js): loaded by openFPGALoader -b
   tangprimer20k or over WebUSB through the Dock's BL702. The Board Emulator draws it after its photo
   (web/js/emulator-tangprimer20k.js), the Dock's DIP switch emulated as switches (core/emulate.js). The MCP's list_devices and
-  new_project take it. The Tang Primer 25K is left out: Silinx's gowin_pack does not write the GW5A (#6642). Tests:
+  new_project take it. Tests:
   tangprimer20k, examples-gowin, gowin, emulate, programmer, usb-program, mcp-tangprimer20k, UI tangprimer20k (New
   Project in English and Portuguese, the drawing, the emulated LEDs and keys, Portuguese).

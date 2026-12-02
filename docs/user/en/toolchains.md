@@ -143,8 +143,13 @@ RAM). Programming it (openFPGALoader -b tangnano20k) is not verified yet.
 
 It takes **the Sipeed Tang Primer 20K** too (Gowin GW2A-18C, its SoM on its Dock, #6642): the same tools (its `.fs` Apicula's byte
 for byte on the examples), loaded by openFPGALoader -b tangprimer20k or the browser over WebUSB (the Dock's BL702). The examples run
-on it with their LEDs, switches, buttons and display on the Dock's four Pmods; vga on the **Sipeed Tang Primer 20K + VGA**. The
-Tang Primer 25K (a GW5A-25) is not supported yet: Silinx's gowin_pack does not write the GW5A.
+on it with their LEDs, switches, buttons and display on the Dock's four Pmods; vga on the **Sipeed Tang Primer 20K + VGA**.
+
+And **the Sipeed Tang Primer 25K** (Gowin GW5A-25A, its SoM on its Dock, #6642): the same tools (its `.fs` Apicula's byte for byte
+on the examples, gowin_pack's port of the GW5A, #6864), loaded by openFPGALoader -b tangprimer25k (the Dock's BL616; not from the
+browser). The examples run on it with their LEDs on the Dock's Pmod J4, their switches on J5, their buttons and display on J6 and
+its header J3; vga on the **Sipeed Tang Primer 25K + VGA**; not micro80 (nextpnr's hold violations on its block RAM). The Dock's
+two LEDs are on the FPGA's READY and DONE pins, which its `.fs` makes I/O pins.
 It takes **the Cologne Chip GateMate FPGA Evaluation Board** too (Cologne Chip GateMate CCGM1A1): Yosys's `synth_gatemate`,
 nextpnr-himbaechel-gatemate and gmpack (Project Peppercorn), to `build/<top>.bit`, its pins written as a CCF, its Post-Synthesis
 model simulated with Silinx's models of the GateMate's cells (#2431). The examples

@@ -156,7 +156,7 @@ uiTest('#6642 New Project offers the Tang Primer 20K: its GW2A-18C in PG256, the
     const got = await page.eval((label) => {
       const s = [...document.querySelectorAll('.dlg-overlay .form-grid > label')].find((x) => x.textContent === label)?.nextElementSibling;
       if (!s) return null;
-      const options = [...s.options].filter((o) => /^tangprimer/.test(o.value)).map((o) => [o.value, o.textContent]);
+      const options = [...s.options].filter((o) => /^tangprimer20k/.test(o.value)).map((o) => [o.value, o.textContent]);
       s.value = 'tangprimer20k'; s.dispatchEvent(new Event('change', { bubbles: true }));
       return { options, device: [...document.querySelectorAll('.dlg-overlay .wiz-pairs select')].map((x) => [x.value, x.disabled]) };
     }, l.board);
