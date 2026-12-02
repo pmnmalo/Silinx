@@ -163,7 +163,8 @@ const LINK_ACTIONS = [
       const lines = [...warnings, `${created ? 'Opened the link as the new project' : 'The link\'s design is the project'} '${pjName}'${created ? '' : ' already (unchanged)'}: top ${pj.top || '(none)'}, ${pj.board || 'no board'}${view ? `; the link opens ${VIEW_NAMES[view]}${top ? ` of ${top}` : ''} (${NEXT[view]})` : ''}${lab ? `; the link opens the lab '${lab}' (lab action show)` : ''}.`];
       // (a design's names and its warnings, which name its files: the link's own text, #3528)
       return { text: lines.join('\n'), data: { project: pjName, created, view, top, board: pj.board || null, ...(lab ? { lab } : {}), warnings },
-        untrusted: source.kind === 'design' ? 'the link\'s design: its names, and the warnings, which name its files' : warnings.length ? 'the warnings' : undefined };
+        // (#6929: a project that was there already, its silinx.json not compared: its top and board are its own text)
+        untrusted: source.kind === 'design' ? 'the link\'s design: its names, and the warnings, which name its files' : !created ? 'the project\'s top and board (its silinx.json)' : warnings.length ? 'the warnings' : undefined };
     },
   },
   // File ▸ Short Links… (#3635, web/js/short-links.js): the short links of the account of the server's GH_TOKEN

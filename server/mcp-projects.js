@@ -31,6 +31,9 @@ import { backupOfDir } from './backup-store.js';
 import { lastBackup, BACKUP_HOW } from '../core/backup.js';
 import { documentNotices, formatVersion, newerProject } from '../core/doc-format.js';
 
+// what list_projects holds from the projects themselves (#6929)
+const LISTED_UNTRUSTED = 'the projects\' tops, boards and devices as their silinx.json say them, and why a damaged one cannot be read';
+
 // a project the MCP server makes is untrusted (#2981): its tools' results say so
 /** project_info's result with where the project is stored and its last back-up (#4971). */
 function withBackup(name, r) {
@@ -136,7 +139,9 @@ export const PROJECT_TOOLS = [
       // (a damaged one, its silinx.json unreadable: listed with why, #4755)
       const projects = (await withPlaces(await P.listProjects())).map(p => ({ ...(p.damaged ? { name: p.name, damaged: p.damaged } : isDesignOnly(p) ? { name: p.name, top: p.top || null, kind: DESIGN_KIND, board: null, device: null }
         : { name: p.name, top: p.top || null, board: p.board || null, device: p.device ? `${p.device.part}${p.device.package}${p.device.speed}` : null }), ...(p.damaged ? {} : { mode: modeOf(p) }), stored: p.stored, github: p.github }));   // (its mode, #5754)
-      return { text: projects.length ? projects.map(p => p.damaged ? `${p.name}: damaged, ${p.damaged}; ${placeText(p)}` : `${p.name}: top ${p.top || '(none)'}, ${p.kind ? 'a design and simulation project (no FPGA)' : `${p.board || 'no board'} (${p.device})`}; ${placeText(p)}`).join('\n') : 'No project in the workspace (new_project_from_example makes one).', data: { workspace: P.workspaceDir(), projects } };
+      // (#6929: each project's silinx.json, a zip's, a clone's or a follower's own text: labelled whenever one is listed)
+      return { text: projects.length ? projects.map(p => p.damaged ? `${p.name}: damaged, ${p.damaged}; ${placeText(p)}` : `${p.name}: top ${p.top || '(none)'}, ${p.kind ? 'a design and simulation project (no FPGA)' : `${p.board || 'no board'} (${p.device})`}; ${placeText(p)}`).join('\n') : 'No project in the workspace (new_project_from_example makes one).', data: { workspace: P.workspaceDir(), projects },
+        untrusted: projects.length ? LISTED_UNTRUSTED : false };
     },
   },
   {
