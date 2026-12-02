@@ -1,6 +1,7 @@
 // UI: a project's Preferred Language, VHDL-93, VHDL-2008 or Verilog (#6147, core/preferred-language.js): New Project's and
 // Design Properties' select; a VHDL source's badge the project's standard ([VHDL-93], [VHDL-2008]), a Verilog one's
-// [Verilog]; Design Properties from VHDL-2008 to VHDL-93, its console line, the badges again, no drawing made again. In
+// [Verilog]; Design Properties from VHDL-2008 to VHDL-93, its console line, the badges again, blinky's ASM chart made again
+// in it (its processes' lists, not VHDL-2008's process(all), #6820, #6880). In
 // English and in Portuguese, no warnings. Both interfaces.
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
@@ -36,8 +37,9 @@ async function newProject(page, l, name) {
   await page.waitFor(() => !!document.querySelector('.dlg-overlay .new-project-page'), [], { what: 'Create New Project' });
   await page.fill('.dlg-overlay .wiz-main input[type=text]', name);
   await page.fill('.dlg-overlay .wiz-main select', 'blinky-fpga', { index: 0 });
-  // (VHDL-93 first)
-  assert.deepEqual(await langSelect(page, l.lang), { value: 'vhdl-93', options: OPTIONS });
+  // (the example's own, VHDL-2008 since #6841, once it is looked up; chosen again, as the user does)
+  await page.waitFor(lb => [...document.querySelectorAll('.dlg-overlay label')].find(x => x.textContent === lb).nextElementSibling.value === 'vhdl-2008', [l.lang], { what: 'the example\'s VHDL-2008' });
+  assert.deepEqual(await langSelect(page, l.lang), { value: 'vhdl-2008', options: OPTIONS });
   await setLang(page, l.lang, 'vhdl-2008');
   await page.dialogButton(l.next);
   await page.waitFor(() => !!document.querySelector('.dlg-overlay .wiz-main pre'), [], { what: 'Project Summary' });
@@ -62,10 +64,12 @@ uiTest('#6147 New Project in VHDL-2008: its VHDL sources\' badges [VHDL-2008], i
   assert.deepEqual(await hdlBadges(page), ['VHDL-2008', 'Verilog']);
   await toVhdl93(page, L.en);
   assert.deepEqual(await hdlBadges(page), ['VHDL-93', 'Verilog']);
-  // (the same HDL: no drawing made again, the line says the language alone)
+  // (the ASM chart, its HDL VHDL-2008's process(all), made again in VHDL-93: its processes' lists, #6820, #6880)
   const lines = (await page.consoleText()).split('\n');
-  assert.ok(lines.some(x => /Preferred Language: VHDL-93\.$/.test(x)), lines.join('\n'));
-  assert.ok(!lines.some(x => /drawing\(s\) now in it/.test(x)));
+  assert.ok(lines.some(x => /Preferred Language: VHDL-93 \(1 drawing\(s\) now in it, their HDL made again in it\)\.$/.test(x)), lines.join('\n'));
+  const hdl = await env.server.api('GET', `/api/projects/Std2008/file?path=${encodeURIComponent('src/speed_ctrl.vhd')}`, undefined, { text: true });
+  assert.doesNotMatch(hdl, /process\s*\(\s*all\s*\)/i);
+  assert.match(hdl, /next_state_logic : process \(state_reg, deb_f, deb_s\)/);
   assert.deepEqual(await warnings(page), []);
 });
 
