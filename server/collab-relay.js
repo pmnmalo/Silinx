@@ -7,7 +7,8 @@
 //   accepted (in its subprotocols: `silinx-collab`, `token.<token>`); joining one needs its room id;
 // - frames: RELAY_LIMITS, by role: each endpoint its own maximum, so a follower's frame larger than theirs closes its
 //   connection (1009) before it is received whole, and only a token opens a socket that takes the owner's;
-// - the connections waiting for their first message: RELAY_LIMITS.waiting at most, all together (#4736: one more refused);
+// - the connections waiting for their first message: RELAY_LIMITS.waiting at most, all together (#4736: one more refused),
+//   and RELAY_LIMITS.perAddress of them from one address (#6924), so that one address cannot take every place;
 // - a connection that no longer answers its pings: closed (an owner's room kept RELAY_LIMITS.grace for its resume,
 //   #3835, then closed).
 // Its meeting points (#4542, core/collab-meeting.js) at /api/collab/meet/host (a hosted room's owner's page: the
@@ -20,12 +21,15 @@ import { collabMeetings, MEET_LIMITS, TOPIC_RE } from '../core/collab-meeting.js
 const RELAY_PATH = '/api/collab';
 export { SUBPROTOCOL };
 // (grace: an owner's connection lost, its room kept that long for its resume, #3835)
-// (waiting: the connections that have not sent their first message yet, all rooms and meeting points together, #4736)
-export const RELAY_LIMITS = Object.freeze({ ownerFrame: 16 << 20, followerFrame: 64 << 10, ...ROOM_LIMITS, ping: 30_000, grace: 120_000, waiting: 256 });
+// (waiting: the connections that have not sent their first message yet, all rooms and meeting points together, #4736;
+// perAddress: those of one remote address, #6924)
+export const RELAY_LIMITS = Object.freeze({ ownerFrame: 16 << 20, followerFrame: 64 << 10, ...ROOM_LIMITS, ping: 30_000, grace: 120_000, waiting: 256, perAddress: 16 });
 /** What a connection is told when too many wait for their first message (#4736). */
 export const BUSY = 'this relay has too many connections starting: try again';
 // the token an owner's upgrade carries in its subprotocols (`token.<token>`), or null
 const tokenOfUpgrade = req => String(req.headers['sec-websocket-protocol'] || '').split(',').map(s => s.trim()).find(s => s.startsWith('token.'))?.slice(6) || null;
+/** A request's remote address, an IPv4-mapped IPv6 one as its IPv4 (#6924). */
+export const remoteOf = req => String(req?.socket?.remoteAddress || '').replace(/^::ffff:(?=\d+\.\d+\.\d+\.\d+$)/i, '');
 const ROLES = { [`${RELAY_PATH}/share`]: 'owner', [`${RELAY_PATH}/follow`]: 'follower', [`${RELAY_PATH}/meet/host`]: 'host', [`${RELAY_PATH}/meet/peer`]: 'peer' };
 
 /**
@@ -53,15 +57,23 @@ export function attachRelay(server, { allowed = () => null, tokenOk = () => true
     // (no token, or not this server's: refused on a follower's socket, its frames small, with the owner's message)
     if ((role === 'owner' || role === 'host') && !tokenOk(tokenOfUpgrade(req))) { servers.follower.handleUpgrade(req, socket, head, ws => fail(ws, 'sharing a project needs this Silinx server\'s token')); return; }
     if ((role === 'host' || role === 'peer') && !TOPIC_RE.test(String(topic))) { socket.end('HTTP/1.1 404 Not Found\r\nConnection: close\r\nContent-Length: 0\r\n\r\n'); return; }
-    servers[role].handleUpgrade(req, socket, head, ws => welcome(ws, role, topic));
+    servers[role].handleUpgrade(req, socket, head, ws => welcome(ws, role, topic, remoteOf(req)));
   });
 
   let waiting = 0;   // (the connections whose first message has not come yet, #4736)
-  function welcome(ws, role, topic) {
-    if (waiting >= (limits.waiting ?? RELAY_LIMITS.waiting)) { ws.on('error', () => {}); fail(ws, BUSY); return; }
+  const byAddress = new Map();   // (those of each remote address, #6924)
+  function welcome(ws, role, topic, address) {
+    if (waiting >= (limits.waiting ?? RELAY_LIMITS.waiting) || (byAddress.get(address) ?? 0) >= (limits.perAddress ?? RELAY_LIMITS.perAddress)) { ws.on('error', () => {}); fail(ws, BUSY); return; }
     waiting++;
+    byAddress.set(address, (byAddress.get(address) ?? 0) + 1);
     let first = true;
-    const started = () => { if (first) { first = false; waiting--; } };
+    const started = () => {
+      if (!first) return;
+      first = false;
+      waiting--;
+      const n = byAddress.get(address) - 1;
+      if (n) byAddress.set(address, n); else byAddress.delete(address);
+    };
     ws.isAlive = true;
     ws.on('pong', () => { ws.isAlive = true; });
     const p = role === 'host' || role === 'peer' ? meetings.welcome(ws, role, topic) : host.welcome(ws, role);
@@ -81,5 +93,5 @@ export function attachRelay(server, { allowed = () => null, tokenOk = () => true
   beat.unref?.();
   const close = () => { clearInterval(beat); for (const id of [...rooms.keys()]) closeRoom(id, 'the Silinx server stopped'); servers.owner.close(); servers.follower.close(); servers.peer.close(); };
   server.on('close', close);
-  return { rooms, meetings: meetings.topics, waiting: () => waiting, close };
+  return { rooms, meetings: meetings.topics, waiting: () => waiting, waitingFrom: address => byAddress.get(address) ?? 0, close };
 }

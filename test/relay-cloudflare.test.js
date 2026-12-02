@@ -10,7 +10,7 @@ import assert from 'node:assert/strict';
 import { WebSocket } from 'ws';
 import { readFileSync } from 'node:fs';
 import { serveWorker } from './workers-shim.js';
-import worker, { RelayRoom, RELAY_LIMITS, NEEDS_KEY, NO_KEY, originsOf } from '../packages/silinx-relay-cloudflare/src/worker.js';
+import worker, { RelayRoom, RELAY_LIMITS, NEEDS_KEY, NO_KEY, TOO_MANY, originsOf } from '../packages/silinx-relay-cloudflare/src/worker.js';
 import { RELAY_LIMITS as NODE_LIMITS } from '../server/collab-relay.js';
 import { staleCopies, RELAY_CORE } from '../scripts/sync-relay-cloudflare.mjs';
 import { projectDoc, publishProject, putFile, docFile, docProject, editFile } from '../core/collab-doc.js';
@@ -43,9 +43,10 @@ test('its room\'s logic is core/\'s, copied as it is (node scripts/sync-relay-cl
   for (const f of RELAY_CORE) {
     for (const [, dep] of readFileSync(new URL(`../core/${f}`, import.meta.url), 'utf8').matchAll(/^import [^'"]*['"]\.\/([\w-]+\.js)['"]/gm)) assert.ok(RELAY_CORE.includes(dep), `${f} imports ${dep}`);
   }
-  // (the server's ping, and its cap on the connections waiting for their first message, #4736: an object holds one room)
-  const { ping, waiting, ...node } = NODE_LIMITS;
-  assert.deepEqual([ping, waiting], [30_000, 256]);
+  // (the server's ping, and its caps on the connections waiting for their first message, #4736, #6924: an object holds
+  // one room)
+  const { ping, waiting, perAddress, ...node } = NODE_LIMITS;
+  assert.deepEqual([ping, waiting, perAddress], [30_000, 256, 16]);
   assert.deepEqual({ ...RELAY_LIMITS, rooms: node.rooms }, node);
   assert.equal(RELAY_LIMITS.rooms, 1);
   assert.deepEqual(originsOf(' https://a.example/, http://127.0.0.1:8642  https://b.example'), ['https://a.example', 'http://127.0.0.1:8642', 'https://b.example']);
@@ -215,6 +216,62 @@ test('its checks before a room: the origins, the paths, a WebSocket, the subprot
   await new Promise(r => ws.on('close', r));
   assert.deepEqual(got, [{ type: 'error', message: NOT_SHARED }]);
   await owner.close();
+});
+
+test('#6924 a follow of a room no object holds: refused before its socket is accepted, no room made again, its storage untouched; a held room still followed', async () => {
+  // (the objects' storage and accepted sockets counted)
+  const used = [];
+  const r = await serveWorker({ worker, env: { RELAY_KEY: KEY }, objects: { ROOMS: ctx => {
+    const { storage } = ctx;
+    const counted = { ...ctx, storage: Object.fromEntries(['get', 'put', 'delete'].map(k => [k, (...a) => { used.push(k); return storage[k](...a); }])), acceptWebSocket: ws => { used.push('accept'); ctx.acceptWebSocket(ws); } };
+    return new RelayRoom(counted, {}, { limits: RELAY_LIMITS });
+  } } });
+  try {
+    const room = 'Q'.repeat(22);
+    const ws = new WebSocket(roomUrl(follow(r), room), [SUBPROTOCOL]);
+    const got = [];
+    ws.on('message', d => got.push(JSON.parse(String(d))));
+    assert.equal(await new Promise(res => ws.on('close', c => res(c))), 1008);
+    assert.deepEqual(got, [{ type: 'error', message: NOT_SHARED }]);
+    assert.deepEqual(used, []);
+    const o = r.namespaces.ROOMS.objects.get(room).obj;
+    assert.deepEqual([o.host.rooms.size, o.room, o.ends.size], [0, null, 0]);
+    // (woken again with no socket: nothing read)
+    await r.hibernate();
+    assert.deepEqual(used, []);
+    // (a room its owner opened: followed as before)
+    const owner = await shareRoom({ url: share(r), token: KEY, doc: owned(), user: { name: 'Ana' } });
+    const fol = await followRoom({ url: follow(r), room: owner.room, key: owner.key, owner: owner.ownerKey, user: { name: 'Rui' } });
+    await fol.ready;
+    assert.deepEqual(used, ['accept', 'accept']);
+    await fol.close();
+    await owner.close();
+  } finally { await r.close(); }
+});
+
+test('#6924 the rate-limiting binding RATE_LIMITER, when the Worker has it: each address\'s WebSockets counted by its CF-Connecting-IP, past its rate refused (429) before an object; without it, none counted', async () => {
+  const keys = [];
+  let allowed = 2;
+  const RATE_LIMITER = { limit: async ({ key }) => { keys.push(key); return { success: allowed-- > 0 }; } };
+  const r = await relayWith(RELAY_LIMITS, { RATE_LIMITER });
+  const upgrade = (at, headers) => new Promise(resolve => {
+    const ws = new WebSocket(roomUrl(follow(at), 'R'.repeat(22)), [SUBPROTOCOL], { headers });
+    ws.on('open', () => { ws.close(); resolve('open'); });
+    ws.on('unexpected-response', (_, res) => resolve(res.statusCode));
+    ws.on('error', () => resolve('error'));
+  });
+  const ip = { 'CF-Connecting-IP': '192.0.2.7' };
+  try {
+    assert.deepEqual([await upgrade(r, ip), await upgrade(r, ip), await upgrade(r, ip)], ['open', 'open', 429]);
+    assert.deepEqual(keys, ['192.0.2.7', '192.0.2.7', '192.0.2.7']);
+    // (what the refused one is told; its root not counted)
+    const res = await worker.fetch(new Request(roomUrl(follow(r), 'R'.repeat(22)), { headers: { Upgrade: 'websocket', 'Sec-WebSocket-Protocol': SUBPROTOCOL, ...ip } }), r.env);
+    assert.deepEqual([res.status, await res.text()], [429, TOO_MANY]);
+    assert.equal((await fetch(`${r.url}/`)).status, 200);
+    assert.equal(keys.length, 4);
+  } finally { await r.close(); }
+  // (no binding: every one let in)
+  for (let i = 0; i < 3; i++) assert.equal(await upgrade(relay, ip), 'open');
 });
 
 test('the limits: a follower\'s frame too large closes it (1009), the room and the others kept; followers per room', async () => {

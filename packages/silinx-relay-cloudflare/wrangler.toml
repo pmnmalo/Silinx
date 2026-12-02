@@ -22,3 +22,11 @@ class_name = "RelayRoom"
 [[migrations]]
 tag = "v1"
 new_sqlite_classes = ["RelayRoom"]
+
+# (optional, #6924) Each address's WebSockets limited with Cloudflare's rate-limiting binding: past `limit` in `period`
+# seconds (10 or 60), refused before a room is reached. Uncomment it to use it (namespace_id: a number of the account's,
+# its own for each Worker); the Worker works without it.
+# [[ratelimits]]
+# name = "RATE_LIMITER"
+# namespace_id = "6924"
+# simple = { limit = 60, period = 60 }

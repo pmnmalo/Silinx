@@ -518,7 +518,9 @@ Share Project… (and the MCP's `share_project`) shares the open project live; a
   once, the follower told once. Each editor's session seals its frames with IVs of its own, 8 random bytes then a
   counter, signed with the frame, and the relay or host forwards a session's frame only past the last one it forwarded:
   a frame replayed by whoever saw it goes no further. The server's relay takes at most 256 connections waiting for
-  their first message, all rooms and meeting points together; the Cloudflare relay gives an owner or a follower a room's
+  their first message, all rooms and meeting points together, and 16 of them from one address (#6924); the Cloudflare
+  relay refuses a follow of a room its object does not hold before accepting it (no room made again, nothing stored),
+  limits each address's connections when its Worker has the rate-limiting binding `RATE_LIMITER`, and gives an owner or a follower a room's
   object only, never a meeting point's, which only its host and peers reach, by a topic of the meeting's format. An owner's connection lost, its
   room is kept for 2 minutes (`RELAY_LIMITS.grace`) for the owner's resume (#3835): only with the room's resume secret
   (128 random bits the relay gives the owner alone when the room opens, compared in constant time, `same()`), the
