@@ -24,7 +24,7 @@ const pad = ([x, y, one]) => (one ? `<rect x="${M(x) - 11}" y="${M(y) - 11}" wid
   + `<circle cx="${M(x)}" cy="${M(y)}" r="6" fill="#0d2610"/>`;
 // each header's outline and its name where its silkscreen has it
 const NAMES = { P3: [39, 11], P2: [97, 11], P5: [21, 66], P6: [79, 66], P4: [9, 37.5], P1: [93, 37.5] };
-const headerArt = Object.entries(HEADERS).map(([name, pins]) => {
+const headerArt = () => Object.entries(HEADERS).map(([name, pins]) => {
   const xs = pins.map((p) => p[0]), ys = pins.map((p) => p[1]);
   const [x0, x1, y0, y1] = [Math.min(...xs) - 1.4, Math.max(...xs) + 1.4, Math.min(...ys) - 1.4, Math.max(...ys) + 1.4];
   return `<rect x="${M(x0)}" y="${M(y0)}" width="${M(x1 - x0)}" height="${M(y1 - y0)}" fill="none" stroke="#eef3ec" stroke-width="2"/>`
@@ -54,12 +54,12 @@ export function colorlightI5Layout({ board, title, h, mkDigit, mkLed, mkSwitch, 
 }
 
 /** Its drawing alone: the extension board, the i5 module in its slot. */
-export function colorlightI5Art(board) {
+function colorlightI5Art(board) {
   const part = (board.device?.part || 'lfe5u-25f').toUpperCase();
   return `
     <defs><linearGradient id="ci5pcb" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2c9c3e"/><stop offset="1" stop-color="#238633"/></linearGradient></defs>
     <rect x="2" y="2" width="${W - 4}" height="${H - 4}" rx="8" fill="url(#ci5pcb) #2c9c3e" stroke="#145a20" stroke-width="3"/>
-    ${headerArt}
+    ${headerArt()}
     <rect x="${M(41.5)}" y="0" width="${M(17)}" height="${M(10)}" rx="4" fill="#c3c7cd" stroke="#6b7079"/><rect x="${M(43.5)}" y="${M(1)}" width="${M(13)}" height="${M(4.5)}" rx="3" fill="#55595f"/>
     ${text(M(50), M(14.8), 'HDMI1', { size: 16, weight: 'normal' })}
     <rect x="${M(45.5)}" y="${M(68)}" width="${M(7)}" height="${M(8) - 2}" rx="6" fill="#c3c7cd" stroke="#6b7079"/><rect x="${M(46.6)}" y="${M(71.5)}" width="${M(4.8)}" height="${M(2)}" rx="6" fill="#55595f"/>
@@ -94,7 +94,7 @@ function ledBlock(board) {
 
 /** Its own parts' places, on the board (emulator-basys2.js basys2Places's form): the power switch, the module's LED D2
  *  (led_n, active low) named with its pin. */
-export function colorlightI5Places(board) {
+function colorlightI5Places(board) {
   const out = [], at = (kind, x, y, more = {}) => out.push({ kind, x, y, ...more });
   const pins = board.resources.find((r) => r.name === 'led_n')?.pins ?? [];
   // the emulator's power switch (the board has none), upright by the USB-C, its LED under it
