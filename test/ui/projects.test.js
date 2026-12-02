@@ -236,6 +236,8 @@ uiTest('Example traffic (New Project…), the third example: the state diagram a
   assert.deepEqual([pj.top, pj.simTop, pj.board, pj.constraints], ['top', 'tb_traffic', 'basys2', 'constraints/traffic.ucf']);
   const shipped = (f) => fs.readFile(path.join(ROOT, 'examples/traffic-fpga', f), 'utf8');
   assert.equal(await readWs(env, 'Traffic', 'constraints/traffic.ucf'), await shipped('constraints/traffic.ucf'));
+  // (New Project opens it on its bench, #6834: waited for, the diagram then opened over it, #6868)
+  await page.waitFor(() => window.Silinx.active?.path === 'bench/bench.circ.json', [], { what: 'its bench open' });
   // the state diagram: its 7 states drawn, CARS the initial one, no problem, synchronized with traffic.vhd
   await page.eval(() => window.SilinxApp.openFsm('src/traffic.fsm.json'));
   const FSM = '.doc:not([hidden]) .fsm-editor';
@@ -827,7 +829,8 @@ uiTest('#4288 Export Project (.zip)… to Silinx of a new project with no constr
   await page.waitConsole(/Imported Silinx project 'NoUcfSBack'/);
   assert.deepEqual((await page.consoleText()).split('\n').filter((l) => /^(WARNING|ERROR)/.test(l)), [], 'no warnings');
   const back = await env.server.api('GET', '/api/projects/NoUcfSBack');
-  assert.deepEqual([back.top, back.constraints, back.fileTree], ['top', 'constraints/top.ucf', ['src/top.vhd']]);
+  // (its bench made with it, every project's, #6834)
+  assert.deepEqual([back.top, back.constraints, back.fileTree], ['top', 'constraints/top.ucf', ['bench/bench.circ.json', 'src/top.vhd']]);
   assert.deepEqual(page.console.filter((c) => c.type === 'warning' || c.type === 'warn').map((c) => c.text), []);
 });
 

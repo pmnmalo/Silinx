@@ -36,7 +36,8 @@ const ABOUT = {
   circuit: 'Elementary components with no board: gates, flip-flops, circuits on a breadboard, schematics, truth tables and state machines, drawn and simulated.',
   board: 'One board, with its flow, its emulator and its programming: an FPGA\'s HDL and drawings synthesized and programmed, or a processor board\'s firmware built and run; or emulated.',
 };
-const LOST = ['its board, basys2', 'its constraints file constraints/top.ucf (it stays on the disk)', 'its implementation, emulation and programming'];
+// (its board's part off its bench too, #6834, #6866)
+const LOST = ['its board, basys2', 'its constraints file constraints/top.ucf (it stays on the disk)', 'its implementation, emulation and programming', 'its board\'s part on its bench bench/bench.circ.json (F1), and its wires\' ends there'];
 // (Design Properties: the device's alone, #6808; Project Properties: the project's name and mode, Circuit → Board its board)
 const FPGA_FIELDS = [BOARD, 'Family:', 'Device:', 'Package:', 'Speed:', 'Toolchain:', 'Preferred Language:'];
 
@@ -85,14 +86,14 @@ uiTest('#6182 #6808 Project Properties: Project Mode, New Project\'s three modes
   await settled(page);
   f = await fields(page);
   assert.deepEqual([f.shown, f.refused, f.ok], [['Name:', MODE, BOARD], false, true]);
-  assert.equal(f.note, 'Nothing is lost:its board nexys2its constraints file constraints/top.ucf, to be written');
+  assert.equal(f.note, 'Nothing is lost:its board nexys2its board placed on its bench bench/bench.circ.jsonits constraints file constraints/top.ucf, to be written');
   const k = (await consoleLines(page)).length;
   await page.dialogButton('OK');
   await page.waitNoDialog();
   await page.waitFor(() => window.Silinx.project?.profile === 'fpga' && window.Silinx.project.board === 'nexys2', [], { what: 'a Board project on the Nexys2' });
   await page.waitConsole(/ModeBoard: Board now/);
   assert.deepEqual((await consoleLines(page)).slice(k).filter(l => !/^Project "ModeBoard" opened/.test(l)), ['constraints/top.ucf regenerated for Digilent Nexys2: clk, rst, req, done, night, phase',
-    'ModeBoard: Board now (nothing lost).', 'its board nexys2', 'its constraints file constraints/top.ucf, to be written']);
+    'ModeBoard: Board now (nothing lost).', 'its board nexys2', 'its board placed on its bench bench/bench.circ.json', 'its constraints file constraints/top.ucf, to be written']);
   // (the warnings: the losses going down, said as Change Mode… says them; none else)
   assert.deepEqual(await warnings(page), LOST.map(l => `WARNING: lost: ${l}`));
 });

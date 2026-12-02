@@ -47,7 +47,7 @@ uiTest('#5755 #6714 Change Mode: blinky Board → System, its files in fpga/, it
   assert.deepEqual(await dlg(page), { cards: [['circuit', 'Circuit', false], ['board', 'Board', true], ['system', 'System', false]], note: [], down: false, ok: false });
   await pick(page, 'system');
   assert.deepEqual(await dlg(page), { cards: [['circuit', 'Circuit', false], ['board', 'Board', false], ['system', 'System', true]],
-    note: ['Nothing is lost:', 'its board the System\'s first node, fpga (basys2)', 'its files moved into the node\'s folder, fpga/ (constraints, sim, src)', 'its bench bench/bench.circ.json made, its board on it as the node fpga'], down: false, ok: true });
+    note: ['Nothing is lost:', 'its board the System\'s first node, fpga (basys2)', 'its files moved into the node\'s folder, fpga/ (constraints, sim, src)', 'its bench bench/bench.circ.json the System\'s, its board on it the node fpga'], down: false, ok: true });
   await page.dialogButton('Change Mode');
   await page.waitNoDialog();
   await page.waitFor(() => window.Silinx.project?.profile === 'system', [], { what: 'a System project' });
@@ -55,7 +55,7 @@ uiTest('#5755 #6714 Change Mode: blinky Board → System, its files in fpga/, it
   await page.waitFor(() => window.SilinxApp.S.fileTree.includes('bench/bench.circ.json'), [], { what: 'its bench' });
   assert.deepEqual([there('ModeB', 'fpga/src/top.vhd'), there('ModeB', 'src'), there('ModeB', 'bench/bench.circ.json'), fs.readdirSync(path.join(env.server.workspace, 'ModeB')).filter(f => f.endsWith('.sys.json'))], [true, false, true, []]);
   assert.deepEqual(JSON.parse(fs.readFileSync(path.join(env.server.workspace, 'ModeB/bench/bench.circ.json'), 'utf8')).parts.map(p => [p.type, p.label, p.module]), [['fpga-basys2', 'fpga', 'top']]);
-  await page.waitFor(() => /its bench bench\/bench\.circ\.json made, its board on it as the node fpga/.test(window.__console()), [], { what: 'its line' });
+  await page.waitFor(() => /its bench bench\/bench\.circ\.json the System's, its board on it the node fpga/.test(window.__console()), [], { what: 'its line' });
   assert.deepEqual(await warnings(page), []);
   // (down: the System document said lost before and after, a WARNING; the board, top and constraints back)
   await open(page);
@@ -86,7 +86,7 @@ uiTest('#5755 Change Mode: a Circuit project given a board, its constraints from
   await page.fill('.dlg-overlay .mode-board select', 'basys2');
   await settled(page);
   assert.deepEqual(await dlg(page), { cards: [['circuit', 'Circuit', false], ['board', 'Board', true], ['system', 'System', false]],
-    note: ['Nothing is lost:', 'its board basys2', 'its constraints file constraints/top.ucf, to be written'], down: false, ok: true });
+    note: ['Nothing is lost:', 'its board basys2', 'its board placed on its bench bench/bench.circ.json', 'its constraints file constraints/top.ucf, to be written'], down: false, ok: true });
   await page.dialogButton('Change Mode');
   await page.waitNoDialog();
   await page.waitFor(() => window.Silinx.project?.board === 'basys2' && window.Silinx.project.profile === 'fpga', [], { what: 'a Board project' });
@@ -103,14 +103,14 @@ uiTest('#6730 Change Mode: a Circuit project up to System with its board, Board 
   await pick(page, 'system');
   await page.fill('.dlg-overlay .mode-board select', 'basys2');
   await settled(page);
-  const NOTE = ['Nothing is lost:', 'its board basys2', 'its constraints file constraints/top.ucf, to be written', 'its board the System\'s first node, fpga (basys2)',
-    'its files moved into the node\'s folder, fpga/ (constraints, src)', 'its bench bench/bench.circ.json made, its board on it as the node fpga'];
+  const NOTE = ['Nothing is lost:', 'its board basys2', 'its board placed on its bench bench/bench.circ.json', 'its constraints file constraints/top.ucf, to be written', 'its board the System\'s first node, fpga (basys2)',
+    'its files moved into the node\'s folder, fpga/ (constraints, src)', 'its bench bench/bench.circ.json the System\'s, its board on it the node fpga'];
   assert.deepEqual(await dlg(page), { cards: [['circuit', 'Circuit', false], ['board', 'Board', false], ['system', 'System', true]], note: NOTE, down: false, ok: true });
   try {
     await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
     await page.waitFor(() => /^Nada se perde/.test(document.querySelector('.dlg-overlay .mode-note div')?.textContent ?? ''), [], { what: 'its note in Portuguese' });
-    assert.deepEqual((await dlg(page)).note, ['Nada se perde:', 'a sua placa basys2', 'o seu ficheiro de restrições constraints/top.ucf, a escrever', 'a sua placa o primeiro nó do Sistema, fpga (basys2)',
-      'os seus ficheiros movidos para a pasta do nó, fpga/ (constraints, src)', 'a sua bancada bench/bench.circ.json feita, a sua placa nela como o nó fpga']);
+    assert.deepEqual((await dlg(page)).note, ['Nada se perde:', 'a sua placa basys2', 'a sua placa colocada na sua bancada bench/bench.circ.json', 'o seu ficheiro de restrições constraints/top.ucf, a escrever', 'a sua placa o primeiro nó do Sistema, fpga (basys2)',
+      'os seus ficheiros movidos para a pasta do nó, fpga/ (constraints, src)', 'a sua bancada bench/bench.circ.json a do Sistema, a sua placa nela o nó fpga']);
   } finally {
     await page.eval(async () => (await import('/js/i18n.js')).setLanguage('en'));
   }
@@ -133,9 +133,9 @@ uiTest('#5755 #6714 Change Mode in Portuguese: its title, its words, its cards, 
     assert.equal(await page.eval(() => document.querySelector('.dlg-overlay .dlg-body > div > .hint').textContent), 'Escolha o modo do projeto.');
     await pick(page, 'circuit');
     const d = await dlg(page);
-    assert.deepEqual([d.cards.map(c => c[1]), d.note[0], d.note.at(-1)], [['Circuito', 'Placa', 'Sistema'], 'Descer perde (nada é apagado do disco):', 'a sua implementação, emulação e programação']);
+    assert.deepEqual([d.cards.map(c => c[1]), d.note[0], d.note.at(-1)], [['Circuito', 'Placa', 'Sistema'], 'Descer perde (nada é apagado do disco):', 'a peça da sua placa na sua bancada bench/bench.circ.json (F1), e as pontas dos seus fios aí']);
     await pick(page, 'system');
-    assert.deepEqual((await dlg(page)).note.slice(1), ['a sua placa o primeiro nó do Sistema, fpga (basys2)', 'os seus ficheiros movidos para a pasta do nó, fpga/ (constraints, sim, src)', 'a sua bancada bench/bench.circ.json feita, a sua placa nela como o nó fpga']);
+    assert.deepEqual((await dlg(page)).note.slice(1), ['a sua placa o primeiro nó do Sistema, fpga (basys2)', 'os seus ficheiros movidos para a pasta do nó, fpga/ (constraints, sim, src)', 'a sua bancada bench/bench.circ.json a do Sistema, a sua placa nela o nó fpga']);
     await page.dialogButton('Cancelar');
     await page.waitNoDialog();
   } finally {

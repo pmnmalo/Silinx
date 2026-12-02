@@ -166,6 +166,10 @@ const MODE_LINES = [
   [/^its System document (\S+) written, no bench: its board (\S+) has no bench part yet$/, 'o seu documento de Sistema $1 escrito, sem bancada: a sua placa $2 ainda não tem peça de bancada'],   // (#6714)
   [/^its System document (\S+) written, no bench: it has no board yet$/, 'o seu documento de Sistema $1 escrito, sem bancada: ainda não tem placa'],
   [/^its bench (\S+) made, its board on it as the node (\S+)$/, 'a sua bancada $1 feita, a sua placa nela como o nó $2'],
+  // (every project its bench, #6834, #6866: its board placed on it, taken off it, the System's)
+  [/^its bench (\S+) the System's, its board on it the node (\S+)$/, 'a sua bancada $1 a do Sistema, a sua placa nela o nó $2'],
+  [/^its board placed on its bench (\S+)$/, 'a sua placa colocada na sua bancada $1'],
+  [/^its board's part on its bench (\S+) \(([^)]+)\), and its wires' ends there$/, 'a peça da sua placa na sua bancada $1 ($2), e as pontas dos seus fios aí'],
   [/^the node (\S+) the project's( \(\S+\))?$/, (_, n, b) => `o nó ${n} o do projeto${b || ''}`],
   [/^its Preferred Language (\S+), the node's \((\S+)\)$/, 'a sua Linguagem Preferida $1, a do nó ($2)'],   // (#6266)
   [/^the node (\S+) \((.+)\) leaves the project: its folder (\S+) stays on the disk$/, 'o nó $1 ($2) sai do projeto: a sua pasta $3 fica no disco'],

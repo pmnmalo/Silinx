@@ -10,13 +10,14 @@ import { S, findDoc, flushDoc } from './app.js';
 import { saveProjectJson } from './design.js';
 import { syncDrawingHdl, viewKind } from './drawings.js';
 import { designState } from './state-design.js';
+import { ownBench } from '/core/project-kind.js';
 
 import { drawingChoice, fileLanguage, hdlLanguageOf, languageOf, sourceLanguageIn, withFileChoice } from '/core/preferred-language.js';
 // Returns the drawings it changed.
 export async function drawingsInLanguage(lang) {
   const changed = [];
   for (const f of Object.keys(designState.viewTexts || {})) {
-    if (S.project.sourceLanguage?.[f]) continue;
+    if (S.project.sourceLanguage?.[f] || ownBench(S.project, f)) continue;   // (not the project's bench: no HDL, #6834, #6868)
     if (await drawingToLanguage(f, lang)) changed.push(f);
   }
   return changed;
