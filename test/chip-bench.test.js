@@ -1,0 +1,133 @@
+// Silinx - Copyright 2026 Pedro Maló - AGPL-3.0-only
+// An FPGA example's project with no board (#6898, core/chip-bench.js): its bench the chip and around it the parts its
+// top's ports need, each wired to the chip's pin its constraints give (read here from the example's UCF by a regular
+// expression of the test's own), the top's levels the parts' (active high); the examples' benches checked clean.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import { chipCircuit, chipBench, chipBenchLine, exampleChipBench, portBits, BENCH_LEVELS } from '../core/chip-bench.js';
+import { circuitNets } from '../core/circuit-net.js';
+import { checkCircuit } from '../core/circuit-check.js';
+import { fpgaBenchPart } from '../core/project-bench.js';
+import { browserStore, projectOps } from '../web/js/project-store.js';
+import { memStorage } from './fixtures/mem-storage.js';
+
+const ROOT = path.join(import.meta.dirname, '..');
+const FPGA = ['gates-fpga', 'breadboard-fpga', 'traffic-fpga', 'blinky-fpga', 'pong-fpga', 'stopwatch-fpga', 'clock-fpga', 'vga-fpga', 'isqrt-fpga', 'uart-fpga', 'micro80-fpga', 'lock-fpga'];
+// an example: its silinx.json and its files (its sources', its constraints')
+function example(name) {
+  const dir = path.join(ROOT, 'examples', name), pj = JSON.parse(fs.readFileSync(path.join(dir, 'silinx.json'), 'utf8'));
+  const files = {};
+  for (const f of [...pj.files.map((x) => x.path), pj.constraints]) { try { files[f] = fs.readFileSync(path.join(dir, f), 'utf8'); } catch { /* none */ } }
+  return { pj: { ...pj, board: null }, files };
+}
+// the UCF's LOCs, read by the test: { 'sw<0>': 'P11' }
+const locsOf = (text) => Object.fromEntries([...text.matchAll(/^NET\s+"([^"]+)"\s+LOC\s*=\s*"([^"]+)"/gm)].map((m) => [m[1], m[2]]));
+// the chip's pin's name on each part's pin's net: { 'S1.1': 'P11' }
+function chipPinsOf(m) {
+  const { nets, pinNet } = circuitNets(m), out = {};
+  for (const p of m.parts.filter((q) => q.id !== 'U1')) {
+    for (const [k, i] of pinNet) {
+      if (!k.startsWith(`${p.id}.`)) continue;
+      const chip = nets[i].pins.filter((q) => q.part === 'U1').map((q) => q.name);
+      if (chip.length) out[k] = chip.join('/');
+    }
+  }
+  return out;
+}
+const netOf = (m, ref) => { const { nets, pinNet } = circuitNets(m); return nets[pinNet.get(ref)].pins.map((q) => `${q.part}.${q.name}`).sort(); };
+
+test('#6898 portBits: a scalar its name; a bus its bits, lsb first, in the constraints\' and the circuit\'s names', () => {
+  assert.deepEqual(portBits({ name: 'clk', width: 1, msb: null, lsb: null }), [{ key: 'clk', label: 'clk' }]);
+  assert.deepEqual(portBits({ name: 'sw', width: 2, msb: 1, lsb: 0 }), [{ key: 'sw<0>', label: 'sw[0]' }, { key: 'sw<1>', label: 'sw[1]' }]);
+  assert.deepEqual(portBits({ name: 'x', width: 2, msb: 2, lsb: 3 }).map((b) => b.label), ['x[2]', 'x[3]']);
+});
+
+test('#6898 blinky with no board: a clock, its switches, its buttons from +5 V with their pull-downs, its LEDs to GND, four displays; each on the pin its UCF gives; the top active high', async () => {
+  const { pj, files } = example('blinky-fpga');
+  const r = await exampleChipBench(pj, files);
+  const m = JSON.parse(r.text), ucf = locsOf(files[pj.constraints]);
+  assert.equal(r.line, 'its bench bench/bench.circ.json: the XC3S250E CP132 and around it 19 part(s) on its ports, as a board would give them');
+  assert.deepEqual(r.unwired, []);
+  assert.deepEqual(m.parts.map((p) => [p.type, p.label ?? null]), [['chip:xc3s250e-cp132', 'fpga'], ['supply', null], ['clock', 'clk'],
+    ...[0, 1, 2, 3].map((i) => ['logic-switch', `sw[${i}]`]), ['button', 'btn[0]'], ['pull-down', null], ['button', 'btn[1]'], ['pull-down', null],
+    ['supply', null], ...[0, 1, 2, 3, 4, 5, 6, 7].map((i) => ['led', `led[${i}]`]), ...[0, 1, 2, 3].map((i) => ['seg7-ca', `digit${i}`])]);
+  const on = chipPinsOf(m), id = (label) => m.parts.find((p) => p.label === label).id;
+  // (each input's and LED's pin on its LOC's)
+  assert.equal(on[`${id('clk')}.1`], ucf.clk);
+  for (let i = 0; i < 4; i++) assert.equal(on[`${id(`sw[${i}]`)}.1`], ucf[`sw<${i}>`]);
+  for (let i = 0; i < 2; i++) assert.equal(on[`${id(`btn[${i}]`)}.2`], ucf[`btn<${i}>`]);
+  for (let i = 0; i < 8; i++) assert.equal(on[`${id(`led[${i}]`)}.1`], ucf[`led<${i}>`]);
+  // (every digit's a…g on seg<0>…seg<6>, its DP on dp, its common on its an)
+  const SEG = { a: 7, b: 6, c: 4, d: 2, e: 1, f: 9, g: 10 };
+  for (let k = 0; k < 4; k++) {
+    Object.values(SEG).forEach((n, s) => assert.equal(on[`${id(`digit${k}`)}.${n}`], ucf[`seg<${s}>`], `digit${k} ${n}`));
+    assert.equal(on[`${id(`digit${k}`)}.5`], ucf.dp);
+    assert.equal(on[`${id(`digit${k}`)}.8`], ucf[`an<${k}>`]);
+  }
+  // (a button's other side on +5 V, its pull-down on the chip's; an LED's cathode on GND)
+  assert.deepEqual(netOf(m, `${id('btn[0]')}.1`), ['B1.1', 'B2.1', 'P1.+']);
+  assert.ok(netOf(m, `${id('btn[0]')}.2`).includes('R1.out'));
+  assert.deepEqual(netOf(m, `${id('led[0]')}.2`), [...[1, 2, 3, 4, 5, 6, 7, 8].map((i) => `D${i}.K`), 'P2.-'].sort());
+  assert.deepEqual(checkCircuit(m), []);
+  // (its top's levels the parts', active high)
+  assert.equal(r.top.path, 'src/top.vhd');
+  for (const [n, v] of Object.entries(BENCH_LEVELS)) assert.match(r.top.text, new RegExp(`${n}\\s*: boolean := ${v};?`));
+  // (nothing else changed: its comments' columns kept)
+  const levels = (t) => t.replace(/((?:BTN|SW|AN)_LOW\s*): boolean := (?:true|false)/g, '$1: boolean := X').replace(/ +/g, ' ');
+  assert.equal(levels(r.top.text), levels(files['src/top.vhd']));
+});
+
+test('#6898 gates: its switches and LEDs alone, no supply for buttons, its top as it is (no generics)', async () => {
+  const { pj, files } = example('gates-fpga');
+  const r = await exampleChipBench(pj, files), m = JSON.parse(r.text);
+  assert.deepEqual(m.parts.map((p) => p.type), ['chip:xc3s250e-cp132', ...Array(4).fill('logic-switch'), 'supply', 'led', 'led']);
+  assert.equal(r.top, null);
+  assert.deepEqual(checkCircuit(m), []);
+});
+
+test('#6898 every FPGA example with no board: every port on its pin, the bench clean', async () => {
+  for (const ex of FPGA) {
+    const { pj, files } = example(ex), r = await exampleChipBench(pj, files);
+    assert.ok(r, ex);
+    assert.deepEqual(r.unwired, [], ex);
+    assert.deepEqual(checkCircuit(JSON.parse(r.text)), [], ex);
+  }
+});
+
+test('#6898 another package: the parts placed, none wired, each said', () => {
+  const chip = fpgaBenchPart(null, { part: 'xc3s250e', package: 'pq208' });
+  const ports = [{ name: 'sw', dir: 'in', width: 2, msb: 1, lsb: 0 }, { name: 'led', dir: 'out', width: 1, msb: null, lsb: null }];
+  const r = chipBench({ top: 'top', preferredLanguage: 'vhdl' }, chip, ports, { assignments: { 'sw<0>': { loc: 'B8' }, 'sw<1>': { loc: 'L3' }, led: { loc: 'M5' } } });
+  assert.deepEqual(r.unwired, ['sw[0]', 'sw[1]', 'led']);
+  assert.equal(r.line, 'its bench bench/bench.circ.json: the XC3S250E PQ208 and around it 3 part(s) on its ports, as a board would give them; not wired, their pins not the XC3S250E PQ208\'s: sw[0], sw[1], led');
+  // (a QFP's pins by its own names: P1… wired)
+  const q = chipCircuit(chip, ports, { 'sw<0>': 'P2', 'sw<1>': 'p3', led: 'P200' });
+  assert.deepEqual(q.unwired, []);
+  assert.deepEqual(Object.values(chipPinsOf({ parts: q.parts, wires: q.wires })).sort(), ['P2', 'P200', 'P3']);
+});
+
+test('#6898 none made: a board\'s project, a Circuit project, a top that does not elaborate, no chip', async () => {
+  const { pj, files } = example('blinky-fpga');
+  assert.equal(await exampleChipBench({ ...pj, board: 'basys2' }, files), null);
+  assert.equal(await exampleChipBench({ ...pj, kind: 'design' }, files), null);
+  assert.equal(await exampleChipBench({ ...pj, top: 'nothing' }, files), null);
+  assert.equal(await exampleChipBench({ ...pj, device: { ...pj.device, package: 'xx1' } }, files), null);
+  assert.equal(chipBench(pj, null, [{ name: 'a', dir: 'in' }], null), null);
+});
+
+test('#6898 the browser edition\'s New Project: the same bench and top as the server\'s; another package\'s parts not wired; a board\'s its board', async () => {
+  const { pj, files } = example('blinky-fpga'), ex = JSON.parse(fs.readFileSync(path.join(ROOT, 'examples/blinky-fpga/silinx.json'), 'utf8'));
+  const store = browserStore(memStorage()), ops = projectOps(() => store, { 'blinky-fpga': { json: ex, files } });
+  await ops.create({ name: 'WebChip', template: 'blinky-fpga', board: null });
+  const made = (await store.load('WebChip')).files, want = await exampleChipBench(pj, files);
+  assert.equal(made['bench/bench.circ.json'], want.text);
+  assert.equal(made['src/top.vhd'], want.top.text);
+  await ops.create({ name: 'WebChipPq', template: 'blinky-fpga', board: null, device: { family: 'spartan3e', part: 'xc3s250e', package: 'pq208', speed: '-4' } });
+  const pq = JSON.parse((await store.load('WebChipPq')).files['bench/bench.circ.json']);
+  assert.equal(pq.parts[0].type, 'chip:xc3s250e-pq208');
+  assert.match(chipBenchLine(pq), /; not wired, their pins not the XC3S250E PQ208's: clk, sw\[0\], sw\[1\], sw\[2\], sw\[3\], btn\[0\], btn\[1\], led\[0\], .*, digit3$/);
+  await ops.create({ name: 'WebBoard', template: 'blinky-fpga' });
+  assert.deepEqual(JSON.parse((await store.load('WebBoard')).files['bench/bench.circ.json']).parts.map((p) => p.type), ['fpga-basys2']);
+});

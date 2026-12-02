@@ -22,7 +22,7 @@ import { mapLimit, filesOf } from './concurrent.js';
 import { PROJECT_NAME_RE, projectNameError, sameProject } from '../core/project-name.js';
 import { DESIGN_KIND, boardRefusal, circuitExample, createRefusal, newSystemKind } from '../core/project-kind.js';
 import { exampleName } from '../core/examples.js';
-import { newSystemFiles } from '../core/system-doc.js';
+import { newSystemFiles, BENCH_PATH } from '../core/system-doc.js';
 import { newProjectJson, newProjectDirs, projectJsonText } from '../core/project-defaults.js';
 import { renameProblem, renamedFile } from '../core/project-rename.js';
 import { withFileLock } from './project-lock.js';
@@ -440,7 +440,7 @@ export async function createProject({ name, template: given = 'empty', device, b
       await writeBench(dir, c.project, fromOutside);
       return writeProject(name, c.project);
     }
-    const was = `${pj.board}|${pj.device?.part}|${pj.device?.package}`, fromBoard = pj.board;
+    const was = `${pj.board}|${pj.device?.part}|${pj.device?.package}`, fromBoard = pj.board, fromDevice = pj.device;
     if (device) pj.device = device;
     if (board !== undefined) pj.board = board;
     // another board than the example's: its clock and its buttons' and switches' levels as the top's generics (#3710)
@@ -454,6 +454,8 @@ export async function createProject({ name, template: given = 'empty', device, b
     if (fromOutside) pj.trusted = false;
     if (madeBy === 'mcp') Object.assign(pj, { trusted: false, madeBy });
     await recordMade(dir, { fromOutside, madeBy });
+    // (no board: its bench the chip and the circuit the example needs around it, the top's levels its parts', #6898)
+    if (!pj.board && !fromOutside) await writeChipBench(dir, pj, fromDevice);
     await writeBench(dir, pj, fromOutside);
     const out = await writeProject(name, pj);
     // another board or device than the example's: its pins are the chosen board's (#36)
@@ -484,6 +486,17 @@ async function writeBench(dir, pj, fromOutside = false) {
   if (!b) return;
   await fs.mkdir(path.dirname(safeJoin(dir, b.path)), { recursive: true });
   await fs.writeFile(safeJoin(dir, b.path), b.text);
+}
+
+// (an FPGA example's copy with no board, #6898: core/chip-bench.js, its HDL and its constraints read from its folder)
+async function writeChipBench(dir, pj, from) {
+  const files = {};
+  for (const f of [...(pj.files || []).map((x) => x.path), pj.constraints].filter(Boolean)) { try { files[f] = await fs.readFile(safeJoin(dir, f), 'utf8'); } catch { /* missing */ } }
+  const r = await (await import('../core/chip-bench.js')).exampleChipBench(pj, files, { from });
+  if (!r) return;
+  await fs.mkdir(path.dirname(safeJoin(dir, BENCH_PATH)), { recursive: true });
+  await fs.writeFile(safeJoin(dir, BENCH_PATH), r.text);
+  if (r.top) await fs.writeFile(safeJoin(dir, r.top.path), r.top.text);
 }
 
 // (#4735: a project the user makes, recorded as trusted before its silinx.json is written; an import's and the MCP

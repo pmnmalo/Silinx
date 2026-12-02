@@ -661,6 +661,12 @@ export function projectOps(getStore, examples = {}, { beforeMigrate = null } = {
           const top = topForBoard(design.map(f => ({ path: f.path, lang: f.lang, text: files[f.path] })), json.top, resolveBoard(json.board, { part: json.device?.part }));
           if (top) files[top.path] = top.text;
         }
+        // (no board: its bench the chip and the circuit the example needs around it, the top's levels its parts', as the
+        // server's, #6898: core/chip-bench.js)
+        if (!json.board) {
+          const c = await (await import('../../core/chip-bench.js')).exampleChipBench(json, files, { from: ex.json.device });
+          if (c) { files['bench/bench.circ.json'] = c.text; if (c.top) files[c.top.path] = c.top.text; }
+        }
         await recordOwn(name);
         await S().create(name, migrateProject(json), await withBench(json, files));
         return clone(json);

@@ -207,9 +207,15 @@ export async function newProjectWizard({ template = 'empty' } = {}) {
   // (an example's own, #6270: clock's and pong's Verilog, the field showing it; OK waits for it; a language the user
   // chose while it was looked up kept, #6404)
   let langLookup = Promise.resolve();
+  // (and its board, #6898: an FPGA example's shown chosen, None Specified then no board, its chip on its bench; a board the
+  // user chose meanwhile kept)
   const langFromTemplate = () => {
-    const v = tplSel.value, was = langSel.value;
-    if (v !== 'empty') langLookup = api.exampleFiles(v).then(ex => { if (tplSel.value === v && langSel.value === was && ex?.project) langSel.value = languageOf(ex.project); }).catch(() => {});
+    const v = tplSel.value, was = langSel.value, board = boardSel.value;
+    if (v !== 'empty') langLookup = api.exampleFiles(v).then(ex => {
+      if (tplSel.value !== v || !ex?.project) return;
+      if (langSel.value === was) langSel.value = languageOf(ex.project);
+      if (boardSel.value === board && db.boards.some(b => b.id === ex.project.board)) { boardSel.value = ex.project.board; boardSel.dispatchEvent(new Event('change')); }
+    }).catch(() => {});
   };
   const isDesign = () => kinds.design();   // (from a Circuit example too, #5757)
   const fpgaList = [boardSel, dp.famSel, dp.partSel, dp.pkgSel, dp.spdSel, langSel];
@@ -315,7 +321,7 @@ export async function newProjectWizard({ template = 'empty' } = {}) {
     const pj = await api.createProject(asSystem ? { name: name.value.trim(), template: tplSel.value, kind: kinds.kind() } : design ? { name: name.value.trim(), template: tplSel.value, kind: DESIGN_KIND } : {
       name: name.value.trim(), template: tplSel.value,
       device: dp.value(),
-      board: boardSel.value || (tplSel.value !== 'empty' ? undefined : null),
+      board: boardSel.value || null,   // (None Specified: no board, an example's too, #6898)
     });
     countEvent('new-project');
     if (!asSystem) setLanguage(pj, design ? DEFAULT_LANGUAGE : langSel.value);   // (a System's nodes have their own, #6270)
@@ -324,6 +330,11 @@ export async function newProjectWizard({ template = 'empty' } = {}) {
     await app.openProject(pj.name);
     if (noFlowWarning(pj.device)) appLog(noFlowWarning(pj.device), 'warn');
     if (api.standalone && tplSel.value !== 'empty' && !asSystem) await app.boardUcf();   // (the chosen board's pins, as the server's, #2430)
+    // (an example with no board: its bench the chip and the parts around it, said, #6898)
+    if (tplSel.value !== 'empty' && !design && !asSystem && !pj.board) {
+      const line = (await import('/core/chip-bench.js')).chipBenchLine(JSON.parse(await api.readFile(pj.name, 'bench/bench.circ.json').catch(() => 'null')));
+      if (line) { const warn = / not wired/.test(line); appLog(`${warn ? 'WARNING: ' : ''}${pj.name}: ${line}.`, warn ? 'warn' : 'info'); }
+    }
     app.showLeftPage('design');
     // (an example's circuit first, #6786: its bench, or a circuit of its own; with none, its Design Summary; an empty
     // System's, its System, #4702)
