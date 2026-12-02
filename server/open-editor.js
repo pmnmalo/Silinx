@@ -2,7 +2,7 @@
 // runs the editor's program (found on PATH or where it is installed, spawned without a shell: `code <project folder>
 // --goto <file>:<line>`); when it is not found, the page opens the editor's link (vscode://file/<path>:<line>) instead.
 // The program is config.json's (`editor`: a known editor, a program's absolute path, or "off"), never the request's;
-// the file is one of the project's (its path confined, no hidden file or folder); and only a page on this computer
+// the file is one of the project's (its path confined, no hidden file or folder), a project the user trusts (#6921); and only a page on this computer
 // asks it (a server reached from another computer would open the editor on the server's screen, not the user's).
 // The project's file changed there is told to its pages (server/project-watch.js, #2843).
 import fss from 'node:fs';
@@ -12,6 +12,7 @@ import { spawn as spawnChild } from 'node:child_process';
 import * as P from './projects.js';
 import { loadConfig } from './toolchain.js';
 import { DESIGN_ONLY_MESSAGES, hdlSideFile, isDesignOnly } from '../core/project-kind.js';
+import { isTrusted, untrustedMessage } from '../core/trust.js';
 
 /** The editors Silinx knows: their label, their link's scheme, their command, where they are installed. */
 export const EDITORS = {
@@ -78,6 +79,8 @@ export function editorAvailability({ remote, ed, found }) {
 async function editorTarget(project, rel) {
   const dir = P.projectDir(project);
   const pj = await P.readProject(project);   // (no such project: its 404)
+  // (a folder from outside, its editor's settings and tasks its own: opened once the user trusts it, #6921)
+  if (!isTrusted(pj)) throw new P.HttpError(403, untrustedMessage(project, 'Open in VS Code', pj));
   if (rel == null || rel === '') return { dir, full: null };
   if (typeof rel !== 'string') throw new P.HttpError(400, 'path must be a string');
   if (isDesignOnly(pj) && hdlSideFile(rel)) throw new P.HttpError(400, DESIGN_ONLY_MESSAGES.hidden(rel));

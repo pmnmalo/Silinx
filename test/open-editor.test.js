@@ -191,3 +191,17 @@ test('the MCP tool open_in_editor: the same function, its text and data, its ref
   assert.equal(r.isError, true);
   assert.match(r.content.map(c => c.text).join('\n'), /top\.vhd: a design and simulation project does not show its HDL/);
 });
+
+test('#6921 a project not trusted yet (from outside, made by an assistant): opened in no editor, nor by its link, until the user trusts it', async () => {
+  await P.createProject({ name: 'outside' });
+  await P.updateProject('outside', pj => ({ ...pj, trusted: false, madeBy: 'mcp' }));
+  let started = 0;
+  const spawn = () => { started++; throw new Error('not started'); };
+  for (const find of [() => '/b/code', () => null])
+    for (const path of [undefined, 'silinx.json'])
+      await assert.rejects(E.openInEditor({ project: 'outside', path }, { cfg: {}, env: {}, find, spawn }),
+        { status: 403, message: /^project 'outside' .*: Open in VS Code runs only once you trust it \(Trust Project, in the console when the project opens\)$/ });
+  assert.equal(started, 0);
+  await P.trustProject('outside');
+  assert.equal((await E.openInEditor({ project: 'outside' }, { cfg: {}, env: {}, find: () => null, spawn }).catch(e => e)).message, 'VS Code was not found on this computer (its \'code\' command): install it, or put its command on PATH');
+});

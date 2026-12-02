@@ -14,6 +14,7 @@ import { fileURLToPath } from 'node:url';
 import * as P from './projects.js';
 import { loadConfig } from './toolchain.js';
 import { adepttoolEnv, adepttoolPaths } from './programmer.js';
+import { isTrusted, untrustedMessage } from '../core/trust.js';
 
 const ILA_SCAN = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'scripts', 'ila-scan.py');
 const CAPTURE_FILE = 'build/capture.json';
@@ -80,6 +81,8 @@ export async function captureProject(name, { arm = true, timeoutMs = 10000, devi
   const { spec, probes } = await captureSpecOf(name, pj);
   const own = !link;
   if (own && captureLinkError(spec.family)) throw new Error(captureLinkError(spec.family));
+  // (the cable's tool runs on the board as the programming does: a project the user trusts only, #6921)
+  if (!isTrusted(pj)) throw new P.HttpError(403, untrustedMessage(name, 'the logic analyzer\'s capture', pj));
   link ||= await boardLink(spec, { device });
   let cap;
   try { cap = await runCapture(link, spec, { arm, timeoutMs, log }); } finally { if (own) await link.close(); }
