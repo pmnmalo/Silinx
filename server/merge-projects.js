@@ -11,6 +11,8 @@ import { readSnapshot } from './project-snapshots.js';
 import { syncDrawing } from './drawing-sync.js';
 import { parseDescription } from '../core/project-json.js';
 import { lockProject } from './projects.js';
+import { readOwn, removeOwn, writeOwn } from './own-files.js';
+import { readWithin } from './paths.js';
 
 // a file's bytes as text: UTF-8 with no NUL, else null (a binary file)
 const utf8 = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true });   // (a byte order mark kept: written back as it was)
@@ -19,7 +21,8 @@ function textOf(buf) {
   try { return utf8.decode(buf); } catch { return null; }
 }
 
-const backupFile = (P, name) => path.join(P.projectDir(name), '.silinx', 'merges', 'last.json');
+// (no symbolic link on its way, one at its place replaced when written: server/own-files.js, #6931)
+const BACKUP = '.silinx/merges/last.json';
 
 /** The storage core/merge-apply.js merges on: a server's projects (P: server/projects.js). */
 export function mergeStorage(P) {
@@ -31,7 +34,7 @@ export function mergeStorage(P) {
       // decoded as text, #4757)
       for (const rel of await P.fileTree(name)) {
         if (/\.xise$/i.test(rel)) continue;
-        const text = textOf(await fsp.readFile(P.safeJoin(P.projectDir(name), rel)));
+        const text = textOf(await readWithin(P.projectDir(name), P.safeJoin(P.projectDir(name), rel)));   // (the file opened checked, #6931)
         if (text !== null) files[rel] = text;
       }
       return { json, files };
@@ -45,12 +48,10 @@ export function mergeStorage(P) {
     kept: (name, rev) => readSnapshot(P, name, rev),
     markMerged: name => P.updateProject(name, markMerged),
     backup: {
-      async get(name) { try { return JSON.parse(await fsp.readFile(backupFile(P, name), 'utf8')); } catch { return null; } },
+      async get(name) { try { return JSON.parse(await readOwn(P.projectDir(name), BACKUP, 'utf8')); } catch { return null; } },
       async set(name, data) {
-        const f = backupFile(P, name);
-        if (data === null) { await fsp.rm(f, { force: true }); return; }
-        await fsp.mkdir(path.dirname(f), { recursive: true });
-        await P.writeAtomic(f, JSON.stringify(data));   // (whole or not at all: the pre-merge backup, #4758)
+        if (data === null) { await removeOwn(P.projectDir(name), BACKUP); return; }
+        await writeOwn(P.projectDir(name), BACKUP, JSON.stringify(data));   // (whole or not at all: the pre-merge backup, #4758)
       },
     },
   };

@@ -222,7 +222,9 @@ treats them as untrusted, in three layers.
 
 **What such a file must not do:** run a script in the page (a name or a label shown as markup); read or write a
 file outside its own project (`..`, an absolute path, a symbolic link, also one changed by another process between the
-check and the open: the file opened is checked too, #4744; a hidden folder such as `.git` with its hooks);
+check and the open: the file opened is checked too, #4744; a hidden folder such as `.git` with its hooks; the
+server's own files of a project, `.silinx/` and `build/`'s reports, caches and captures, are reached with no symbolic
+link on their way and written whole then renamed over, never through a link, #6931);
 exhaust the memory or the stack (a zip bomb, a file far larger than it says, a billion-laughs XML, a deeply nested or
 endlessly chained source, #2577); read a local file or the network through the XML parser (XXE); replace another
 project or the user's settings; or run a program outside the browser's sandbox (ISE, Vivado, ssh, Docker, programming a
@@ -285,7 +287,9 @@ board or a PROM) without the user's say.
    (New Project, an example) or trusted. A project without a record is untrusted, whatever its `silinx.json` says, so
    a folder that reaches the workspace outside Silinx's imports (unzipped by hand, cloned with command-line git, a
    synced folder, one restored from the `.trash`) waits for the button too; its notice says why, and nothing of that
-   mark is written into its `silinx.json`. Rename Project moves its record, Delete Project removes it. The first run
+   mark is written into its `silinx.json`. Rename Project moves its record, Delete Project removes it, and a folder
+   deleted outside Silinx loses it when the projects are listed; a record made with no id takes the project's id the
+   first time it is matched with one (#6931). The first run
    with no records file records the workspace's projects trusted until then, once (an update untrusts none of the
    user's own); a records file that cannot be read trusts nothing. The browser edition keeps the same records for a
    folder on the disk in the browser's storage (`web/js/trust-records.js`); its own storage needs none.

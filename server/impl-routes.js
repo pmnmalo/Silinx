@@ -18,6 +18,7 @@ import { runOpenImplementation, openStatus, openSteps, buildDeviceJob, reportPar
 import { programJob, scanJob, promJob, readBitInfo, checkBitPart, expectedDevice, parseBitHeader } from './programmer.js';
 import { importXise, importIseSchematics, iseModuleSymbols } from './xise.js';
 import { within, nativeRealOf } from './paths.js';
+import { readOwn, writeOwn } from './own-files.js';
 import { fpgaViewModel } from './fpga-view.js';
 import { ownerSecrets } from './owner-secrets.js';
 import * as Projects from './projects.js';
@@ -252,7 +253,7 @@ export async function projectReports(name, { node } = {}) {
   const P = Projects;
   const project = await P.readProject(name);
   const buildDir = path.join(P.projectDir(name), 'build');
-  try { return JSON.parse(await fs.readFile(path.join(buildDir, 'reports.json'), 'utf8')); }
+  try { return JSON.parse(await readOwn(P.projectDir(name), 'build/reports.json', 'utf8')); }   // (no link on its way, #6931)
   catch { /* not saved yet */ }
   if (!fss.existsSync(buildDir) || !topOf(project)) return { available: false };
   if (isVivadoDevice(project.device) && fss.existsSync(path.join(buildDir, 'run.tcl'))) return collectVivadoReports(buildDir, project.top, project.device);
@@ -345,8 +346,9 @@ export function registerImplRoutes(api, { wrap, projects: P }) {
   api.get('/projects/:p/fpga-view', wrap(async req => {
     const project = await P.readProject(req.params.p);
     if (!topOf(project)) return { available: false, reason: 'no-top' };
-    const dir = path.join(P.projectDir(req.params.p), 'build');
-    if (!within(P.projectDir(req.params.p), dir)) return { available: false, reason: 'no-ncd' };   // (a link out of the project: its cache is written there)
+    const root = P.projectDir(req.params.p), dir = path.join(root, 'build');
+    if (!within(root, dir)) return { available: false, reason: 'no-ncd' };   // (a link out of the project: its cache is written there)
+    // (its cache read and written with no link on its way, a link at its place replaced: server/own-files.js, #6931)
     const f = name => path.join(dir, name);
     const mtime = async p => (await fs.stat(p).catch(() => null))?.mtimeMs || 0;
     const { MODEL_VERSION } = await import('../packages/silinx-fpga/src/parts.js');
@@ -355,18 +357,18 @@ export function registerImplRoutes(api, { wrap, projects: P }) {
       const st = openStatus(project.device || {});
       if (!st.graph) return { available: false, reason: 'error', error: st.reason };
       const graphMtime = await mtime(st.graph), key = `open:${MODEL_VERSION}:${openXdl}:${st.graph}:${graphMtime}`;
-      try { const c = JSON.parse(await fs.readFile(f('open/fpga-view.json'), 'utf8')); if (c.key === key) return c.model; } catch { /* not cached */ }
+      try { const c = JSON.parse(await readOwn(root, 'build/open/fpga-view.json', 'utf8')); if (c.key === key) return c.model; } catch { /* not cached */ }
       // (built in a worker thread, the device's graph parsed there: the server answers meanwhile, #4774)
       const model = await fpgaViewModel({ source: 'open', xdl: f('open/routed.xdl'), graph: st.graph, graphMtime }, `${dir}:${key}`);
-      await fs.writeFile(f('open/fpga-view.json'), JSON.stringify({ key, model }));
+      await writeOwn(root, 'build/open/fpga-view.json', JSON.stringify({ key, model }));
       return model;
     }
     if (!ncd) return { available: false, reason: 'no-ncd' };
     if (!xdl || !dev || xdl < ncd) return { available: false, reason: xdl ? 'stale' : 'no-xdl' };
     const key = `${MODEL_VERSION}:${ncd}:${xdl}:${dev}`;   // a new model format rebuilds the cache
-    try { const c = JSON.parse(await fs.readFile(f('fpga-view.json'), 'utf8')); if (c.key === key) return c.model; } catch { /* not cached */ }
+    try { const c = JSON.parse(await readOwn(root, 'build/fpga-view.json', 'utf8')); if (c.key === key) return c.model; } catch { /* not cached */ }
     const model = await fpgaViewModel({ source: 'ise', xdl: f(`${project.top}.xdl`), xdlrc: f('device.xdlrc'), xdlrcMtime: dev }, `${dir}:${key}`);
-    await fs.writeFile(f('fpga-view.json'), JSON.stringify({ key, model }));
+    await writeOwn(root, 'build/fpga-view.json', JSON.stringify({ key, model }));
     return model;
   }));
 

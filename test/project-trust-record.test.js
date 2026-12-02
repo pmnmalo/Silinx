@@ -123,6 +123,43 @@ test('#4735 a record with an id: another id at its folder (another project put t
   assert.equal(await trusted('WithId'), false);
 });
 
+test('#6931 a record made with no id takes the project\'s id when first matched: a folder put at its place with another id, or none, is untrusted', async () => {
+  await P.createProject({ name: 'Claimed' });
+  const key = fs.realpathSync.native(path.join(ws, 'Claimed'));
+  assert.deepEqual(records().find(r => r.dir === key), { dir: key, id: null });
+  await P.updateProject('Claimed', pj => ({ ...pj, id: 'd'.repeat(22) }));   // (its id: made when a copy is first given out)
+  assert.equal(await trusted('Claimed'), true);
+  assert.deepEqual(records().find(r => r.dir === key), { dir: key, id: 'd'.repeat(22) });
+  const text = fs.readFileSync(path.join(ws, 'Claimed', 'silinx.json'), 'utf8');
+  fs.writeFileSync(path.join(ws, 'Claimed', 'silinx.json'), pjText('Claimed', { id: 'e'.repeat(22) }));
+  assert.equal(await trusted('Claimed'), false);
+  fs.writeFileSync(path.join(ws, 'Claimed', 'silinx.json'), pjText('Claimed'));
+  assert.equal(await trusted('Claimed'), false);
+  fs.writeFileSync(path.join(ws, 'Claimed', 'silinx.json'), text);
+  assert.equal(await trusted('Claimed'), true);
+  // (one with no id matched with none: kept as it is)
+  await P.createProject({ name: 'NoId' });
+  assert.equal(await trusted('NoId'), true);
+  assert.equal(records().find(r => r.dir === fs.realpathSync.native(path.join(ws, 'NoId'))).id, null);
+});
+
+test('#6931 a project deleted outside Silinx: its record removed when the projects are listed; a folder put at its place is untrusted', async () => {
+  await P.createProject({ name: 'Removed' });
+  const key = fs.realpathSync.native(path.join(ws, 'Removed'));
+  assert.equal(await trusted('Removed'), true);
+  const elsewhere = path.join(tmp, 'elsewhere');   // (another folder's record, outside the workspace: kept)
+  fs.mkdirSync(elsewhere);
+  await T.record(elsewhere);
+  const other = fs.realpathSync.native(elsewhere);
+  fs.rmSync(elsewhere, { recursive: true });
+  fs.rmSync(path.join(ws, 'Removed'), { recursive: true });
+  await P.listProjects();
+  assert.equal(records().some(r => r.dir === key), false);
+  assert.equal(records().some(r => r.dir === other), true);
+  byHand('Removed');
+  assert.equal(await trusted('Removed'), false);
+});
+
 test('#4735 a records file that cannot be read: nothing trusted (never the migration again)', async () => {
   const f = path.join(process.env.SILINX_CONFIG_DIR, T.TRUST_FILE), had = fs.readFileSync(f, 'utf8');
   try {

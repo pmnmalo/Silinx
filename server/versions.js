@@ -4,56 +4,55 @@
 // version routes and the MCP's version tools, with the same messages; the automatic versions: a save once a project is
 // quiet (every write of the server's: the page's, the MCP's, git's), and one before each risky command (versionBefore).
 import fsp from 'node:fs/promises';
-import path from 'node:path';
 import { versionStore, restoreVersion, autoVersions, versionChanges, isHash } from '../core/versions.js';
 import { mergeStorage } from './merge-projects.js';
 import { onProjectChange } from './projects.js';
+import { ownPath, readOwn, removeOwn, writeOwn } from './own-files.js';
 
-const dirOf = (P, name) => path.join(P.projectDir(name), '.silinx', 'versions');
+const DIR = '.silinx/versions';
 
-/** core/versions.js's backend on a server's projects (P: server/projects.js). */
+/** core/versions.js's backend on a server's projects (P: server/projects.js); its files reached with no symbolic link on
+ *  their way, one at their place replaced when written (server/own-files.js, #6931). */
 export function folderBackend(P) {
-  const text = (name, h) => { if (!isHash(h)) throw new Error('not a text\'s hash'); return path.join(dirOf(P, name), 'texts', h); };
-  const entryFile = (name, id) => { if (!/^\d{1,9}$/.test(String(id))) throw new Error('not a version\'s number'); return path.join(dirOf(P, name), 'v', `${id}.json`); };
+  const root = name => P.projectDir(name);
+  const text = h => { if (!isHash(h)) throw new Error('not a text\'s hash'); return `${DIR}/texts/${h}`; };
+  const entryFile = id => { if (!/^\d{1,9}$/.test(String(id))) throw new Error('not a version\'s number'); return `${DIR}/v/${id}.json`; };
   return {
     // (none: null; not JSON: its text, a damaged index to set aside and rebuild, #5908)
     async readIndex(name) {
       let t;
-      try { t = await fsp.readFile(path.join(dirOf(P, name), 'index.json'), 'utf8'); } catch { return null; }
+      try { t = await readOwn(root(name), `${DIR}/index.json`, 'utf8'); } catch { return null; }
       try { return JSON.parse(t); } catch { return t; }
     },
     async writeIndex(name, ix) {
-      await fsp.mkdir(dirOf(P, name), { recursive: true });
-      await P.writeAtomic(path.join(dirOf(P, name), 'index.json'), `${JSON.stringify(ix)}\n`);   // (whole or not at all)
+      await writeOwn(root(name), `${DIR}/index.json`, `${JSON.stringify(ix)}\n`);   // (whole or not at all)
     },
-    async getText(name, h) { try { return await fsp.readFile(text(name, h), 'utf8'); } catch { return null; } },
+    async getText(name, h) { try { return await readOwn(root(name), text(h), 'utf8'); } catch { return null; } },
     async putText(name, h, t) {
-      const f = text(name, h);
+      const f = await ownPath(root(name), text(h));
       if (await fsp.stat(f).then(() => true, () => false)) return;
-      await fsp.mkdir(path.dirname(f), { recursive: true });
-      await P.writeAtomic(f, t);
+      await writeOwn(root(name), text(h), t);
     },
-    dropText: (name, h) => fsp.rm(text(name, h), { force: true }),
+    dropText: async (name, h) => removeOwn(root(name), text(h)),
     // each version's own object, v/<id>.json, written before the index: what a damaged index is rebuilt from (#5908)
     async listEntries(name) {
-      const dir = path.join(dirOf(P, name), 'v');
-      const names = await fsp.readdir(dir).catch(() => []);
+      const dir = await ownPath(root(name), `${DIR}/v`).catch(() => null);
+      const names = dir ? await fsp.readdir(dir).catch(() => []) : [];
       const out = [];
-      for (const f of names.filter(n => /^\d{1,9}\.json$/.test(n))) { try { out.push(JSON.parse(await fsp.readFile(path.join(dir, f), 'utf8'))); } catch { /* unreadable: left out */ } }
+      for (const f of names.filter(n => /^\d{1,9}\.json$/.test(n))) { try { out.push(JSON.parse(await readOwn(root(name), `${DIR}/v/${f}`, 'utf8'))); } catch { /* unreadable: left out */ } }
       return out;
     },
     async putEntry(name, entry) {
-      await fsp.mkdir(path.join(dirOf(P, name), 'v'), { recursive: true });
-      await P.writeAtomic(entryFile(name, entry.id), `${JSON.stringify(entry)}\n`);
+      await writeOwn(root(name), entryFile(entry.id), `${JSON.stringify(entry)}\n`);
     },
-    dropEntry: (name, id) => fsp.rm(entryFile(name, id), { force: true }),
+    dropEntry: async (name, id) => removeOwn(root(name), entryFile(id)),
     // (a damaged index kept beside, never written over: index.json.damaged-<time>)
     async setAside(name) {
       const to = `index.json.damaged-${new Date().toISOString().replace(/[:.]/g, '-')}`;
-      try { await fsp.rename(path.join(dirOf(P, name), 'index.json'), path.join(dirOf(P, name), to)); } catch { return null; }
-      return `.silinx/versions/${to}`;
+      try { await fsp.rename(await ownPath(root(name), `${DIR}/index.json`), await ownPath(root(name), `${DIR}/${to}`)); } catch { return null; }
+      return `${DIR}/${to}`;
     },
-    forget: name => fsp.rm(dirOf(P, name), { recursive: true, force: true }),
+    forget: name => removeOwn(root(name), DIR, { recursive: true, force: true }),
   };
 }
 

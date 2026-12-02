@@ -1,6 +1,5 @@
 // Silinx server - the ISE project routes (#405: out of registerImplRoutes in server/impl-routes.js): an ISE .xise
 // project file written from a project and read back into it, and a whole project as a zip (Xilinx ISE or Silinx).
-import fs from 'node:fs/promises';
 import express from 'express';
 import { ZIP_LIMITS } from '../core/zip.js';
 import { GateError, gateEntries, gateMessages, gateZip, normalizePath } from '../core/import-gate.js';
@@ -10,6 +9,7 @@ import { exportXise, importXise } from './xise.js';
 import { NODE_CODEC, importXiseProject } from './impl-routes.js';
 import { exportProjectZip, importProjectEntries, sourcesOf as projectSources } from './project-zip.js';
 import * as backupStore from './backup-store.js';
+import { readWithin } from './paths.js';
 
 /** The ISE project and zip routes of registerImplRoutes, registered on api (nothing returned). */
 export function mountXiseRoutes(ctx) {
@@ -89,14 +89,19 @@ export function mountXiseRoutes(ctx) {
         direction = xs > js ? 'import' : 'export';
       }
     }
+    // (a file of the project's, by the file routes' rules: neither hidden nor silinx.json once its links are followed;
+    // written whole over it, never through a link, #6931)
+    const verb = direction === 'export' ? 'written' : 'read';
+    P.refuseHidden(dir, xiseName(project), xfile, verb);
+    if (await P.isProjectFileAt(dir, xfile)) throw bad(`${xiseName(project)}: not ${verb}: it is the project's ${P.PROJECT_FILE}`);
     if (direction === 'export') {
       const xml = exportXise(project, { sources: await sourcesOf(name, project), exists: hasFile(name) });
-      await fs.writeFile(xfile, xml);
+      await P.writeAtomic(xfile, xml, dir);
       return { direction, file: xfile, project };
     }
     if (!fss.existsSync(xfile)) throw bad(`${xiseName(project)} not found`, 404);
     let parsed;
-    try { parsed = importXise(await fs.readFile(xfile, 'utf8')); } catch (e) { throw bad(e.message); }
+    try { parsed = importXise(await readWithin(dir, xfile, 'utf8')); } catch (e) { throw bad(e.message); }
     // Paths in the .xise are relative to the project dir; keep only those inside it (the constraints too, #1236).
     // A Windows drive path (C:/work/x.vhd) is outside the project too, even though POSIX path.resolve keeps it inside.
     // (by the import gate's rules for a name, as an imported silinx.json's paths, #3411: no hidden file, no silinx.json)

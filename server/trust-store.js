@@ -5,7 +5,10 @@
 // command-line git, a synced folder, one restored from the workspace's .trash) has none, so it is untrusted until the
 // user trusts it (Trust Project), whatever its silinx.json says. Silinx records the projects the user makes (New
 // Project, an example) and the ones they trust; never the MCP server's, an import's or a clone's (core/trust.js). A
-// project renamed takes its record along; one deleted loses it. The first time Silinx runs with this file missing, the
+// project renamed takes its record along; one deleted loses it, and so does one whose folder is gone from the workspace
+// (deleted outside Silinx: pruned when the projects are listed, #6931). A record made with no id (a new project's, the
+// migration's of a project with none) takes the project's id the first time it is matched with one (claim, #6931): from
+// then on a folder put at its place with another id, or with none, is untrusted. The first time Silinx runs with this file missing, the
 // projects already in the workspace that were trusted then (silinx.json and their repository's mark) are recorded once
 // (the migration), so that an update untrusts none of the user's own. A test run whose configuration folder is the
 // user's own keeps its records in memory (server/toolchain.js refuseUserConfigInTests: it never reads nor writes it).
@@ -55,6 +58,27 @@ export function isRecorded(dir, id = null) {
   if (!s) return false;
   const key = folderKey(dir);
   return s.projects.some(r => r.dir === key && (r.id === null || r.id === (id ?? null)));
+}
+
+/** A record of the project's folder made with no id given the project's (`id`), when it has one now (#6931): matched
+ *  with that id only from then on. */
+export function claim(dir, id) {
+  const s = read(), key = folderKey(dir);
+  if (typeof id !== 'string' || !s?.projects.some(r => r.dir === key && r.id === null)) return Promise.resolve();
+  return change(t => { for (const r of t.projects) if (r.dir === key && r.id === null) r.id = id; });
+}
+
+/** The records of the folders of the workspace `ws` (absolute) that are gone (deleted outside Silinx, #6931) removed: a
+ *  folder put at one's place later is untrusted. Other folders' records are kept (another workspace's, one not there
+ *  now). -> how many were removed. */
+export async function prune(ws) {
+  const s = read();
+  if (!s || !fs.existsSync(ws)) return 0;
+  const root = folderKey(ws) + path.sep;
+  const gone = s.projects.filter(r => r.dir.startsWith(root) && !fs.existsSync(r.dir));
+  if (!gone.length) return 0;
+  await change(t => { t.projects = t.projects.filter(r => !(r.dir.startsWith(root) && !fs.existsSync(r.dir))); });
+  return gone.length;
 }
 
 /** A project trusted: its folder recorded with its id (any earlier record of the folder replaced). */

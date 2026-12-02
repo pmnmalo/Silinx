@@ -22,6 +22,7 @@ import { takeBuildRecord, writeBuildRecord } from './system-plan.js';
 import { readRegmap } from '../core/regmap.js';
 import { zynqPlTop } from '../core/zynq-pl-top.js';
 import { baseLang } from '../core/system-layout.js';
+import { readOwn } from './own-files.js';
 
 const running = new Map();   // project -> job id
 /** The implementation of the project `name` running, its job, or null (one build of a project at a time, #5489). */
@@ -59,7 +60,9 @@ export async function nodeReports(name, id) {
   const node = nodes.find(n => n.id === id);
   if (!node) throw new P.HttpError(400, `no FPGA node '${id}' in the System of '${name}' (${nodes.map(n => n.id).join(', ') || 'none'})`);
   const at = { node: node.id, module: node.module, dir: `build/nodes/${node.id}/build` };
-  try { return { ...JSON.parse(await fs.readFile(path.join(nodeDir(name, node.id), 'build', 'reports.json'), 'utf8')), ...at }; }
+  // (no link on its way from the project's folder, #6931)
+  const root = P.projectDir(name), file = path.relative(root, path.join(nodeDir(name, node.id), 'build', 'reports.json'));
+  try { return { ...JSON.parse(await readOwn(root, file, 'utf8')), ...at }; }
   catch { return { available: false, ...at }; }
 }
 

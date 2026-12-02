@@ -7,11 +7,11 @@
 //   const link = await boardLink(spec, { cfg, device })   link.scan(words), link.close()
 //   const r = await captureProject(name, { arm, timeoutMs, device, log, link })   { capture, file, spec, probes }
 import { spawn } from 'node:child_process';
-import fs from 'node:fs/promises';
 import path from 'node:path';
 import readline from 'node:readline';
 import { fileURLToPath } from 'node:url';
 import * as P from './projects.js';
+import { writeOwn } from './own-files.js';
 import { loadConfig } from './toolchain.js';
 import { adepttoolEnv, adepttoolPaths } from './programmer.js';
 import { isTrusted, untrustedMessage } from '../core/trust.js';
@@ -87,8 +87,6 @@ export async function captureProject(name, { arm = true, timeoutMs = 10000, devi
   let cap;
   try { cap = await runCapture(link, spec, { arm, timeoutMs, log }); } finally { if (own) await link.close(); }
   const capture = captureRecord({ top: pj.top, clock: captureClockText(pj.capture), spec, probes, cap });
-  const file = path.join(P.projectDir(name), CAPTURE_FILE);
-  await fs.mkdir(path.dirname(file), { recursive: true });
-  await fs.writeFile(file, `${JSON.stringify(capture, null, 1)}\n`);
+  await writeOwn(P.projectDir(name), CAPTURE_FILE, `${JSON.stringify(capture, null, 1)}\n`);   // (no link followed, #6931)
   return { capture, file: CAPTURE_FILE, spec, probes };
 }
