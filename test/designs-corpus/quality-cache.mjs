@@ -101,17 +101,20 @@ export const mayStart = (deadline, now = Date.now()) => !deadline || now < deadl
  * Make the builds (buildOrder's), each taken from the cache when kept there, else made by build(b) while mayStart(deadline),
  * else left missing; a result is kept as soon as it is made, but a failed one (the tools' error or the machine's: ISE
  * not available, a time limit), made again by the next run, and one whose timing could not be checked (`unchecked`). concurrency(side): how many builds of a side at once; serial: one build at a time of either side.
- * Returns { results (by build, undefined for a missing one), account: { measured, cached, timedOut, missing } }.
+ * A build the machine failed (halt(result), dockerDown's: Docker's daemon not answering, #6860) stops the run: it and the
+ * builds not started yet are left missing (the next run makes them), the cached ones still taken; account.halted its error.
+ * Returns { results (by build, undefined for a missing one), account: { measured, cached, timedOut, missing, halted } }.
  */
-export async function runBuilds({ builds, cache = null, keyParts, build, deadline = 0, serial = true, concurrency = () => 1, log = () => {}, now = Date.now }) {
-  const account = { measured: [], cached: [], timedOut: [], missing: [] };
+export async function runBuilds({ builds, cache = null, keyParts, build, deadline = 0, serial = true, concurrency = () => 1, log = () => {}, now = Date.now, halt = () => false }) {
+  const account = { measured: [], cached: [], timedOut: [], missing: [], halted: null };
   const results = new Array(builds.length);
   async function one(b) {
     const parts = cache && await keyParts(b), key = cache && cacheKey(parts);
     const hit = cache && cacheGet(cache, key);
     if (hit) { cacheTouch(cache, key); account.cached.push(b); log(b, hit, true); return hit; }
-    if (!mayStart(deadline, now())) { account.missing.push(b); return undefined; }
+    if (account.halted || !mayStart(deadline, now())) { account.missing.push(b); return undefined; }
     const r = await build(b);
+    if (halt(r)) { account.halted ||= r.error || 'halted'; account.missing.push(b); log(b, r, false); return undefined; }
     (r.timedOut ? account.timedOut : account.measured).push(b);
     if (cache && !r.error && !r.unchecked) cachePut(cache, key, parts, r);
     log(b, r, false);
@@ -126,9 +129,12 @@ export async function runBuilds({ builds, cache = null, keyParts, build, deadlin
   if (serial) await pool(builds, 1);
   else await Promise.all(['silinx', 'ise'].map(side => pool(builds.filter(b => b.side === side), concurrency(side))));
   // (the account in the builds' order, whatever order they finished in)
-  for (const k of Object.keys(account)) account[k].sort((a, b) => builds.indexOf(a) - builds.indexOf(b));
+  for (const k of ['measured', 'cached', 'timedOut', 'missing']) account[k].sort((a, b) => builds.indexOf(a) - builds.indexOf(b));
   return { results, account };
 }
+
+/** Whether a build failed because Docker's daemon did not answer (the machine's, not the design's, #6860). */
+export const dockerDown = r => !!r && typeof r.error === 'string' && /Cannot connect to the Docker daemon|Is the docker daemon running\?/i.test(r.error);
 
 /** <dir>/pending: the commit of a partial comparison (missing builds), removed once a comparison is whole. */
 export function markPending(dir, commit, missing) {

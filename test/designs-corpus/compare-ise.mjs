@@ -46,7 +46,7 @@ import { DOCKER_ISOLATION } from '../../server/ise.js';
 import { batchSsh } from '../../server/ise-ssh.js';
 import { lastError, commandError, newFailures, parseClocks, constrainedPeriod, criticalPath, remoteWork, mergeable, carryGoals, GOALS } from './compare-lib.mjs';
 import { GOAL_IMPL } from '../../packages/silinx-fpga/src/synth-open.js';
-import { hashTree, cachePrune, iseReaderCode, iseKeyParts, buildOrder, runBuilds, markPending, runSummary } from './quality-cache.mjs';
+import { hashTree, cachePrune, iseReaderCode, iseKeyParts, buildOrder, runBuilds, markPending, runSummary, dockerDown } from './quality-cache.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.join(HERE, '..', '..');
@@ -313,6 +313,8 @@ console.log(`${names.length} designs at ${goals.join(', ')}; work folder ${work}
 // design after design (--serial: one build at a time, Silinx's then ISE's); else Silinx's and ISE's at the same time
 const { results, account } = await runBuilds({
   builds, cache: CACHE, keyParts, deadline: DEADLINE, serial: SERIAL,
+  // (Docker's daemon not answering: the run stops, the builds left for the next run, #6860)
+  halt: dockerDown,
   concurrency: side => (side === 'ise' ? +opt('--ise-jobs', 2) : +opt('--jobs', 3)),
   build: ({ name: n, goal: g, side }) => (side === 'silinx' ? silinxRun(n, g) : iseRun(n, g)),
   log: (b, r, cached) => {
@@ -346,6 +348,11 @@ console.log(summary.join('\n'));
 if (process.env.GITHUB_STEP_SUMMARY) fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, `### Quality: Silinx toolchain vs ISE\n\n${summary.map(l => `- ${l}`).join('\n')}\n`);
 if (missing.length && process.env.GITHUB_ACTIONS) console.log(`::notice::Partial comparison: ${missing.length} of ${builds.length} builds left for the next run (Actions ▸ Quality ▸ Run workflow resumes it)`);
 if (CACHE && commit && !filter) markPending(CACHE, commit, missing.length > 0);
+// the machine's failure, not the designs': nothing written, the comparison resumed by the next run (#6860)
+if (account.halted) {
+  console.error(`${process.env.GITHUB_ACTIONS ? '::error::' : ''}stopped: Docker's daemon does not answer on this machine (${account.halted.split('\n')[0]}); ${missing.length} builds left for the next run`);
+  process.exit(1);
+}
 // merge into the earlier results (a --filter run updates only its designs)
 let all = res;
 if (filter && fs.existsSync(RESULTS)) {

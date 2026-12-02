@@ -81,6 +81,15 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      # Docker's daemon answers before the job's hours of work (#6860: down on 2026-11-22, a part spent 16 h on Silinx's
+      # builds, every ISE build failing)
+      - name: Docker answers
+        run: |
+          if ! out=$(docker info --format '{{.ServerVersion}}' 2>&1); then
+            echo "::error::Docker's daemon does not answer on the runner's machine ($(echo "$out" | head -1)): start Docker Desktop in the runner's account, then run the workflow again"
+            exit 1
+          fi
+          echo "Docker $out"
       - uses: ./.github/actions/setup
         with:
           npm-cache: false
@@ -167,6 +176,16 @@ jobs:
           git log -1 --format='comparing %H (%cs)'
         env:
           PART: ${{ matrix.part }}
+      # Docker's daemon answers before the job's hours of work (#6860: down on 2026-11-22, a part spent 16 h on Silinx's
+      # builds, every ISE build failing)
+      - name: Docker answers
+        if: steps.what.outputs.skip != 'true'
+        run: |
+          if ! out=$(docker info --format '{{.ServerVersion}}' 2>&1); then
+            echo "::error::Docker's daemon does not answer on the runner's machine ($(echo "$out" | head -1)): start Docker Desktop in the runner's account, then run the workflow again"
+            exit 1
+          fi
+          echo "Docker $out"
       - if: steps.what.outputs.skip != 'true'
         uses: ./.github/actions/setup
         with:
