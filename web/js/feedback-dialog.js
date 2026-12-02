@@ -20,13 +20,13 @@ const PUBLIC = 'A GitHub account is needed. What you write there is public: leav
 const PRIVATE = 'A GitHub account is needed. Only you and the developers see the report.';
 
 /** The edition this copy is: the local server, a browser's copy served (the site), or the single file opened from the disk. */
-export const editionHere = () => (!api.standalone ? 'server' : globalThis.location?.protocol === 'file:' ? 'file' : 'browser');
+const editionHere = () => (!api.standalone ? 'server' : globalThis.location?.protocol === 'file:' ? 'file' : 'browser');
 
 /** What a bug report here is prefilled with. */
-export const environmentHere = () => bugEnvironment({ version: VERSION_LABEL, edition: editionHere(), userAgent: globalThis.navigator?.userAgent });
+const environmentHere = () => bugEnvironment({ version: VERSION_LABEL, edition: editionHere(), userAgent: globalThis.navigator?.userAgent });
 
 /** Open a page in a new tab (no opener); blocked, its address in the console. */
-export function openPage(title, url) {
+function openPage(title, url) {
   const w = window.open(url, '_blank');
   if (w) { try { w.opener = null; } catch { /* (another origin's) */ } } else commandError(title, `The browser did not open a new tab (pop-ups blocked?): open ${url}`);
   return url;
