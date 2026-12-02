@@ -39,6 +39,8 @@ export const ECP5_STEPS = [
 /** The Gowin's parts, packages and speeds nextpnr-himbaechel-gowin takes: `${part}/${package}${speed}` -> its --device and family. */
 export const GOWIN_DEVICES = {
   'gw1nr-9c/qn88-6': { device: 'GW1NR-LV9QN88PC6/I5', family: 'GW1N-9C' },
+  // (#6641: the Tang Nano 20K's, Apicula's GW2A-18C database)
+  'gw2ar-18c/qn88-8': { device: 'GW2AR-LV18QN88C8/I7', family: 'GW2A-18C' },
 };
 /** The Gowin's parts of nextpnr's chip databases here. */
 export const GOWIN_PARTS = [...new Set(Object.keys(GOWIN_DEVICES).map(k => k.split('/')[0]))];

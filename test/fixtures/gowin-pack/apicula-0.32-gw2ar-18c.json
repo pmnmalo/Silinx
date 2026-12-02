@@ -1,0 +1,57 @@
+{
+  "apicula": "0.32",
+  "device": "GW2A-18C",
+  "note": "SHA-256 of each example's routed design (nextpnr-himbaechel-gowin 0.11.825, seed 1, on the Tang Nano 20K, GW2AR-LV18QN88C8/I7) and of the .fs Apicula's gowin_pack 0.32 writes for it (-d GW2A-18C), #6641",
+  "examples": {
+    "gates-fpga": {
+      "routed": "dd53352e93595486a83fa7dfaa3275499208725cfc69f69935c3fafae745416d",
+      "fs": "39775032dbdb3a44304e177e87555ffc63bad5572b2cd4c9ebacb6c1c90f5ee7",
+      "fsBytes": 4618782
+    },
+    "breadboard-fpga": {
+      "routed": "44b4801a3d8641877f28c588fd0138933738e3d0e640d5b68edf2abd48ae297a",
+      "fs": "172fe0829c343a993af66f5aa95235b9a915ff29512a2b69d636d60866dc90b7",
+      "fsBytes": 4618782
+    },
+    "traffic-fpga": {
+      "routed": "a8a72b68698505252973c2c68bd3e3d56e881a92bc6b1e0bfd71d81bb303cce0",
+      "fs": "85524b04d4d708919f6cf32fe79bb3ce68fd77bb6104bbe34db7dd722f710c22",
+      "fsBytes": 4618782
+    },
+    "blinky-fpga": {
+      "routed": "5bbc3b2a4e07e05ebe80136fc177ca2922e3ab0a43b8bd994d9994964717a9b2",
+      "fs": "f7624308d4ca6aaf41b4a613689b5a05e20df247aabf0e733c4c8db8a7d65554",
+      "fsBytes": 4618782
+    },
+    "pong-fpga": {
+      "routed": "a148c3fc21c221a2c3bec13faf4c6192b637111877070c320c9c05bd3b6017dc",
+      "fs": "ca0a17c546dd58ad057ef99a6191434bc0d121e31bb1b03c48d9ad463c81b8a2",
+      "fsBytes": 4618782
+    },
+    "stopwatch-fpga": {
+      "routed": "c4d029783b5f8712b16244b5126fddeb700a428cbd5d7782b6bd3acf420e9715",
+      "fs": "c73c18a2df40e1e5297de7cbe3dc725b082b0eed14659a1983d819536126f444",
+      "fsBytes": 7261470
+    },
+    "clock-fpga": {
+      "routed": "3244f0690cdda68521677d2fce7ff933f44ccd788fa223b5d0413f308f22ea0a",
+      "fs": "8dfd21db226428c8daba0a5aaf0810cdfd570d7742650fbc8b5d3be25872b125",
+      "fsBytes": 4618782
+    },
+    "isqrt-fpga": {
+      "routed": "cb0dc0889db9ebdba909570019f708e56bc3cd6aa95d78967e634632727956b6",
+      "fs": "c396572e2b8d844f9ebc33ca86c39943b6af182557962f0e62de6d9553c2f38a",
+      "fsBytes": 4618782
+    },
+    "uart-fpga": {
+      "routed": "84be6c8d86827eaf0d9c2ea7baa467bca741e5cfc2e4212c7f86a8db8cb3314c",
+      "fs": "c3f5fb57d492c409ad389ed467f6716eabede6976b43adcc405f9cb73804e197",
+      "fsBytes": 4618782
+    },
+    "lock-fpga": {
+      "routed": "5ebced8e71603a39310a025a0b853a0d6acce785f99bbdbe24aeb6597ac3abde",
+      "fs": "f2719459a625670575650aae03db112a4ef49eee3998cdc3a1faffd53c8a1f90",
+      "fsBytes": 4618782
+    }
+  }
+}

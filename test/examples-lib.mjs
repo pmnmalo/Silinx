@@ -42,7 +42,9 @@ export const targetsFor = (name, targets) => targets.filter(t => !t.examples || 
 export const ECP5_TARGETS = [{ board: 'ulx3s' }, { board: 'orangecrab' }];
 // the Gowin's board (#2303): the examples on the Tang Nano 9K, every port on a pin of its headers (nextpnr-himbaechel-gowin places
 // none without one); vga on the tangnano9k-vga; to its .fs through gowin_pack (Silinx's port)
-export const GOWIN_TARGETS = [{ board: 'tangnano9k' }];
+// The Tang Nano 20K (#6641, its GW2AR-18C): every example but vga (the board has HDMI, not VGA), the display's anodes on its
+// LED2..LED5's lines, its LEDs, switches and buttons on its headers J5 and J6 and its S1, S2; not micro80 (nextpnr's hold violations, #6847)
+export const GOWIN_TARGETS = [{ board: 'tangnano9k' }, { board: 'tangnano20k', examples: EXAMPLES.filter(n => n !== 'vga-fpga' && n !== 'micro80-fpga') }];
 // the GateMate's board (#2431): the examples on Cologne Chip's evaluation board (its CCGM1A1), the LEDs, switches and buttons on
 // its headers, the display on its Pmods; vga on the gatemate-evb-vga; to its .bit through nextpnr-himbaechel-gatemate and gmpack
 export const GATEMATE_TARGETS = [{ board: 'gatemate-evb' }];

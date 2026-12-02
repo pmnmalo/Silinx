@@ -10,6 +10,7 @@
 import { mcuBoard } from './system-doc.js';
 import { BOARDS, UPDUINO_J2, UPDUINO_J3 } from './boards.js';
 import { ORANGECRAB_J1, ORANGECRAB_J2 } from './boards-ulx3s.js';
+import { TANG20K_J5, TANG20K_J6 } from './boards-tangnano9k.js';
 import { PIM_PINS } from '../packages/silinx-pic24/src/explorer1632-pins.js';
 
 const pin = (n, name, dir, dx, dy, more = {}) => ({ n, name, dir, dx, dy, ...more });
@@ -62,6 +63,9 @@ export const BOARD_ART = {
   // 37.9 pixels; the STEP-MXO2's P1's 1 (its GND), a 50.8; the MachXO3LF Starter Kit's J6's 1, a 25.4; the ULX3S's J1's
   // GP0, a 25.4; the iCEBreaker's P1A1, a 31)
   tangnano9k: { w: 1100, h: 380, pitch: 37.9, pin1: [44, 18] },
+  // (#6641: the Tang Nano 20K, 54.04 x 22.55 mm a 14.92 pixels (its 0.1 inch the 9K's 37.9); its pin 1 J5's 1, at its USB-C's
+  // end of the top edge; J6 8 pitches under J5 (7.6 on the board: its rows 19.3 mm apart))
+  tangnano20k: { w: 806, h: 340, pitch: 37.9, pin1: [43, 18] },
   'step-mxo2': { w: 1040, h: 360, pitch: 50.8, pin1: [38, 28] },
   'machxo3-sk': { w: 762, h: 762, pitch: 25.4, pin1: [600, 657] },
   ulx3s: { w: 940, h: 508, pitch: 25.4, pin1: [13, 62.8] },
@@ -419,6 +423,8 @@ const KIT_BOARDS = [
   kitBoard('machxo3-sk', 'Lattice MachXO3LF Starter Kit', [['J6', MACHXO3_J6, 0], ['J8', MACHXO3_J8, 2]].flatMap(([J, balls, dy]) =>
     balls.map((b, i) => b && [`${J}_${i + 1}`, MACHXO3_PIN(i + 1)[0], MACHXO3_PIN(i + 1)[1] + dy, b]).filter(Boolean))),
   kitBoard('tangnano9k', 'Sipeed Tang Nano 9K', [[TANG_J7, 'J7', 0], [TANG_J6, 'J6', 9]].flatMap(([row, J, dy]) => row.map((p, j) => [`${J}_${j + 1}`, j, dy, p]))),
+  // (#6641: J5 along its top edge, J6 along its bottom edge, pin 1 of each at the USB-C's end)
+  kitBoard('tangnano20k', 'Sipeed Tang Nano 20K', [[TANG20K_J5, 'J5', 0], [TANG20K_J6, 'J6', 8]].flatMap(([row, J, dy]) => row.map((p, j) => [`${J}_${j + 1}`, j, dy, p]))),
   // (#6748: J17A and J17B along its top edge, 0.9 inch apart, pins 1–6 on the inner row, 7–12 on the row over it; their
   // VPMOD at 3.3 V, its jumper JP14's place for a Pmod)
   kitBoard('gatemate-evb', 'Cologne Chip GateMate FPGA Evaluation Board', [[GATEMATE_J17A, 'J17A', 0], [GATEMATE_J17B, 'J17B', PMOD_W]].flatMap(([locs, J, dx]) =>

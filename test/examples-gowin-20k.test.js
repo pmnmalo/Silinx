@@ -1,0 +1,46 @@
+// The examples on the Tang Nano 20K (#6641, its GW2AR-18C): each example's CST made from the board's pins (its display on J6,
+// its anodes on LED2..LED5's lines; its LEDs and switches on J5; BTN0 and BTN1 its S1 and S2), built by the Silinx toolchain
+// through nextpnr-himbaechel-gowin and gowin_pack (Silinx's port) to its .fs, the board's 27 MHz met, no warning; the .fs byte for
+// byte Apicula 0.32's (test/fixtures/gowin-pack/apicula-0.32-gw2ar-18c.json: its SHA-256, and the routed design's it was made
+// from). Not vga (the board has HDMI, not VGA) nor micro80 (nextpnr's hold violations on its ROM's block SRAM addresses, #6847).
+import { test, describe } from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import crypto from 'node:crypto';
+import { EXAMPLES, GOWIN_TARGETS, targetsFor, exampleUcf, exampleProject, silinxFlow } from './examples-lib.mjs';
+
+const REF = JSON.parse(fs.readFileSync(new URL('./fixtures/gowin-pack/apicula-0.32-gw2ar-18c.json', import.meta.url), 'utf8')).examples;
+const sha = b => crypto.createHash('sha256').update(b).digest('hex');
+const T20K = GOWIN_TARGETS.find(t => t.board === 'tangnano20k');
+const BUILT = EXAMPLES.filter(n => targetsFor(n, GOWIN_TARGETS).includes(T20K));
+
+const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'silinx-examples-gowin-20k-'));
+process.env.SILINX_CONFIG_DIR = path.join(tmp, 'config');
+test.after(() => fs.rmSync(tmp, { recursive: true, force: true }));
+
+test('the examples on the Tang Nano 20K: all but vga and micro80, every port with a pin; a reference for each', () => {
+  assert.deepEqual(BUILT, EXAMPLES.filter(n => n !== 'vga-fpga' && n !== 'micro80-fpga'));
+  assert.deepEqual(Object.keys(REF), BUILT);
+  for (const name of BUILT) assert.deepEqual(exampleUcf(name, T20K).unmatched, [], name);
+});
+
+describe('the examples on the Tang Nano 20K', { concurrency: 2 }, () => {
+  for (const name of BUILT) {
+    test(`example ${name} on the Tang Nano 20K: a CST from the board, the Silinx toolchain builds its .fs, Apicula's byte for byte`, { timeout: 600000 }, async () => {
+      const { dir, project } = exampleProject(name, T20K, tmp);
+      assert.match(project.constraints, /\.cst$/);
+      const job = await silinxFlow(dir, project, ['synth', 'translate', 'par', 'bitgen']);
+      const log = job.lines.join('\n');
+      assert.equal(job.status, 'ok', log.slice(-3000));
+      assert.ok(job.lines.includes('Device: gw2ar-18c-8qn88: nextpnr-himbaechel-gowin and gowin_pack.'), log.slice(0, 2000));
+      // (the routed design Apicula's .fs was made from: when nextpnr or Yosys changes it, the reference is to be made again)
+      assert.equal(sha(fs.readFileSync(path.join(dir, 'build', 'open', 'routed.json'))), REF[name].routed, `${name}: the routed design is not the reference's`);
+      assert.equal(sha(fs.readFileSync(path.join(dir, 'build', `${project.top}.fs`))), REF[name].fs, `${name}: the .fs is not Apicula's`);
+      assert.match(log, new RegExp(`Bitstream: build/${project.top}\\.fs \\(${REF[name].fsBytes} bytes, gowin_pack in `));
+      if (name !== 'gates-fpga') assert.match(log, /Clock clk: [\d.]+ MHz \(met, 27 MHz asked\)/);
+      assert.deepEqual(job.lines.filter(l => /warning/i.test(l)), []);
+    });
+  }
+});

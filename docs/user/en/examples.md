@@ -64,7 +64,7 @@ LEDs and the 4-digit display are the design's.
 | **lock-fpga** | VHDL, Verilog, a schematic, a state diagram, a truth table, a Petri net, an ASM chart, a digital circuit, C and C++ | a combination lock made of every kind of source at once: the code 2 0 2 6, a penalty after a wrong digit, the alarm after the third |
 
 They run on every board of the Silinx toolchain: the Basys2-100 / 250 and Nexys2-500 / 1200 (Spartan-3E), the Nexys3
-and the Atlys (Spartan-6), the iCEBreaker, the ULX3S, the OrangeCrab (its display, LEDs, switches and buttons on its Feather headers; led<2..7>, btn<2..3>, sw<4..7> and the UART warned), the STEP-MXO2 and the MachXO3LF Starter Kit, the Tang Nano 9K, the GateMate evaluation board, the Basys 3 and
+and the Atlys (Spartan-6), the iCEBreaker, the ULX3S, the OrangeCrab (its display, LEDs, switches and buttons on its Feather headers; led<2..7>, btn<2..3>, sw<4..7> and the UART warned), the STEP-MXO2 and the MachXO3LF Starter Kit, the Tang Nano 9K, the Tang Nano 20K (not vga nor micro80), the GateMate evaluation board, the Basys 3 and
 the Nexys A7, the Arty A7, the Cmod A7-35T (its display, LEDs and switches on its DIP pins), the Zybo Z7 and the Arty Z7 ([boards and toolchains](boards.md)). What a board lacks (a display,
 switches) is on its Pmods or its headers, as the constraints say; vga needs a VGA connector (on the iCEBreaker, a PmodVGA). The
 UPduino v3, a DIP module on a breadboard, has room for the LEDs, switches and buttons only: gates-fpga and breadboard-fpga run on
