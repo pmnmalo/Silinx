@@ -376,7 +376,8 @@ tablet and a phone, and the teacher's tools (guided labs, links, VS Code, mergin
   1BitSquared iCEBreaker (iCE40, its pins written as a PCF; a 1BitSquared iCEBreaker + PmodVGA for VGA); Lattice iCEstick
   (iCE40HX1K, a PCF; a Lattice iCEstick + VGA for VGA); tinyVision.ai UPduino v3 (iCE40, a DIP module on a breadboard, #6638);
   Radiona ULX3S
-  (ECP5, its pins written as an LPF; a Radiona ULX3S + VGA for VGA); STEP-MXO2 V1.1 (MachXO2) and Lattice MachXO3LF Starter Kit
+  (ECP5, its pins written as an LPF; a Radiona ULX3S + VGA for VGA); GsD OrangeCrab r0.2 (ECP5-25F, a Feather board, #6639; a + VGA
+  board too); STEP-MXO2 V1.1 (MachXO2) and Lattice MachXO3LF Starter Kit
   (MachXO3), their pins written as an LPF, each with a + VGA board; Sipeed Tang Nano 9K (Gowin, its pins written as a CST; a
   Sipeed Tang Nano 9K + VGA for VGA); Cologne Chip GateMate FPGA Evaluation Board (GateMate, its pins written as a CCF; a Cologne
   Chip GateMate FPGA Evaluation Board + VGA for VGA).

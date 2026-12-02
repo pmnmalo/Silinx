@@ -36,8 +36,10 @@ export const ICE40_TARGETS = [{ board: 'icebreaker' }, { board: 'icestick' }, { 
 /** The targets an example runs on: those of the list that build it. */
 export const targetsFor = (name, targets) => targets.filter(t => !t.examples || t.examples.includes(name));
 // the ECP5's board (#2302): the examples on the ULX3S (its 85F), the display on its GPIO header; vga on its header too, a
-// board of its own (ulx3s-vga). Its ports with no pin on the board, warned (sw<4..7>)
-export const ECP5_TARGETS = [{ board: 'ulx3s' }];
+// board of its own (ulx3s-vga). Its ports with no pin on the board, warned (sw<4..7>). The OrangeCrab (#6639, its 25F): the
+// display, LEDs, switches and buttons on its Feather headers' 20 pins, vga on the orangecrab-vga; led<2..7>, btn<2..3>,
+// sw<4..7> and the UART warned
+export const ECP5_TARGETS = [{ board: 'ulx3s' }, { board: 'orangecrab' }];
 // the Gowin's board (#2303): the examples on the Tang Nano 9K, every port on a pin of its headers (nextpnr-himbaechel-gowin places
 // none without one); vga on the tangnano9k-vga; to its .fs through gowin_pack (Silinx's port)
 export const GOWIN_TARGETS = [{ board: 'tangnano9k' }];
@@ -70,7 +72,7 @@ export const INTEL_TARGETS = [{ board: 'de10-lite' }, { board: 'de0-cv' }, { boa
 // the ones the Silinx toolchain builds too (#5377): the Cyclone V's of Mistral's database, through nextpnr-mistral
 export const MISTRAL_TARGETS = [{ board: 'de0-cv' }, { board: 'de1-soc' }, { board: 'de10-nano' }];
 /** The board an example runs on for a target: vga on the iCEBreaker with its PmodVGA, on the ULX3S with its VGA. */
-const VGA_BOARDS = { icebreaker: 'icebreaker-vga', icestick: 'icestick-vga', ulx3s: 'ulx3s-vga', tangnano9k: 'tangnano9k-vga', 'gatemate-evb': 'gatemate-evb-vga', 'machxo3-sk': 'machxo3-sk-vga', 'step-mxo2': 'step-mxo2-vga' };
+const VGA_BOARDS = { icebreaker: 'icebreaker-vga', icestick: 'icestick-vga', ulx3s: 'ulx3s-vga', orangecrab: 'orangecrab-vga', tangnano9k: 'tangnano9k-vga', 'gatemate-evb': 'gatemate-evb-vga', 'machxo3-sk': 'machxo3-sk-vga', 'step-mxo2': 'step-mxo2-vga' };
 export const exampleBoard = (name, t) => (name === 'vga-fpga' && VGA_BOARDS[t.board] ? { ...t, board: VGA_BOARDS[t.board] } : t);
 // the simulated time an example's testbench may take (ps; 5 ms if not here): vga's looks at two whole frames
 const SIM_TIME = { 'vga-fpga': 30e9 };

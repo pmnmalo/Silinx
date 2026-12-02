@@ -10,6 +10,7 @@ import { ftdiJtagBoard, xc7Bitstream } from './fixtures/ftdi-jtag-sim.js';
 import { ftdiBoard, ice40Image } from './fixtures/ftdi-sim.js';
 import { SimAdeptBoard } from './fixtures/adept-sim.js';
 import { ft231xBoard } from './fixtures/ft231x-sim.js';
+import { dfuBoard } from './fixtures/dfu-sim.js';
 import { gowinFs, ecp5Bit } from './fixtures/open-bitstreams.js';
 
 const enc = s => new TextEncoder().encode(s);
@@ -19,8 +20,8 @@ const logOf = () => { const lines = []; return { lines, log: l => lines.push(l) 
 const B = id => findBoard(id);
 
 test('the boards\' USB as the browser drives it', () => {
-  assert.deepEqual(['basys3', 'nexys-a7', 'tangnano9k', 'icebreaker', 'icebreaker-vga', 'icestick', 'icestick-vga', 'ulx3s', 'basys2', 'nexys2', 'machxo3-sk', 'step-mxo2'].map(b => usbOf(B(b))),
-    ['digilent', 'digilent', 'ft2232', 'spi', 'spi', 'spi', 'spi', 'ft231x', null, null, 'ft2232', 'ft232']);
+  assert.deepEqual(['basys3', 'nexys-a7', 'tangnano9k', 'icebreaker', 'icebreaker-vga', 'icestick', 'icestick-vga', 'ulx3s', 'basys2', 'nexys2', 'machxo3-sk', 'step-mxo2', 'orangecrab', 'orangecrab-vga'].map(b => usbOf(B(b))),
+    ['digilent', 'digilent', 'ft2232', 'spi', 'spi', 'spi', 'spi', 'ft231x', null, null, 'ft2232', 'ft232', 'dfu', 'dfu']);
   assert.equal(usbOf(null), null);
 });
 
@@ -162,6 +163,24 @@ test('the ULX3S: an ECP5 .bit into its SRAM through its FT231X (bit-bang JTAG); 
   await assert.rejects(programUsb({ board: B('ulx3s'), device: dev, file: 'build/top.bit', data: new Uint8Array(64), getUsb: c.getUsb }),
     /^Error: build\/top\.bit: not an ECP5 bitstream \(no Lattice preamble FF FF BD B3\)$/);
   assert.deepEqual((await scanUsb({ board: B('ulx3s'), getUsb: chooser(ft231xBoard().usb).getUsb })).devices.map(d => d.name), ['lfe5u-85f']);
+});
+
+// #6639: the OrangeCrab's .bit through its DFU bootloader (core/dfu.js) into its SPI flash, its part checked first; no chain
+test('#6639 the OrangeCrab: an ECP5 .bit into its flash through its DFU bootloader; another part\'s refused; no chain to scan', async () => {
+  const { usb, st } = dfuBoard(), c = chooser(usb), l = logOf(), bit = ecp5Bit({ part: 'LFE5U-25F-8CSFBGA285', idcode: 0x41111043, size: 5000 });
+  const dev = B('orangecrab').device;
+  assert.deepEqual(await programUsb({ board: B('orangecrab'), device: dev, file: 'build/top.bit', data: bit, getUsb: c.getUsb, log: l.log }), { bytes: 5000, blocks: 2 });
+  assert.deepEqual(Uint8Array.from(st.blocks.flatMap(b => [...b])), Uint8Array.from(bit));
+  assert.equal(st.manifested, true);
+  assert.deepEqual(c.asked, [[0x1209, [{ vendorId: 0x1209, productId: 0x5af0 }]]]);
+  assert.deepEqual(l.lines, ['Bitstream build/top.bit (5000 bytes, an ECP5\'s .bit: part LFE5U-25F-8CSFBGA285, IDCODE 0x41111043)',
+    'Programming (SPI flash, non-volatile) through the DFU bootloader', 'DFU download: 5000 bytes in 2 blocks of 4096', 'DFU download done: the board boots its new bitstream']);
+  await assert.rejects(programUsb({ board: B('orangecrab'), device: dev, file: 'build/top.bit', data: ecp5Bit(), getUsb: chooser(dfuBoard().usb).getUsb }),
+    /^Error: bitstream was built for 'LFE5U-85F-6CABGA381' but the target device is 'LFE5U-25F': not programmed$/);
+  await assert.rejects(scanUsb({ board: B('orangecrab'), getUsb: c.getUsb }),
+    /^Error: GsD OrangeCrab has no JTAG chain to scan over its USB: its DFU bootloader writes its SPI flash$/);
+  assert.equal(usbTarget({ board: B('orangecrab'), op: 'scan' }), null);
+  assert.deepEqual(usbTarget({ board: B('orangecrab'), device: dev, file: 'build/top.bit' }), { vendor: 0x1209, filters: [{ vendorId: 0x1209, productId: 0x5af0 }] });
 });
 
 // #6200: the MachXO3LF Starter Kit's on-board FT2232H and the STEP-MXO2's FT232H module, their MPSSE's JTAG; the MachXO's SRAM
