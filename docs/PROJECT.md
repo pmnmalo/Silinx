@@ -32,10 +32,10 @@ A project is a directory under the workspace (default `~/Silinx-projects`, overr
   on its next save, a version of the project (`before-migrate`) holding it as it was kept first. A newer one is said.
 * `kind` (version 1 only, never written since #5907): `"design"` for a design and simulation project (#3891, #4103),
   `"system"` for a System project of before #5440; absent, an FPGA project. Read as the profile below.
-* `profile` (#5440, roadmap #5416; written for every project since #5907): the node kinds the project's System allows,
-  each containing the one before: `"logic"` (Digital Logic: a design and simulation project, design and circuit nodes),
-  `"fpga"`, `"embedded"` (Embedded / SoC: and microcontrollers), `"system"` (System: and terminals)
-  (`core/project-profile.js`). A project of a System's profile whose top is no module has its bench as its top,
+* `profile` (#5440, roadmap #5416; written for every project since #5907): what the project is, as its bench's
+  plans make it (#6906): `"logic"` (Digital Logic: a design and simulation project, a circuit), `"fpga"` (a single
+  device), `"embedded"` (Embedded / SoC) or `"system"` (System: a multi-device project) (`core/project-profile.js`); it
+  limits no node kind any more (#6906's phase 4: before, Embedded / SoC refused a Terminal and an MQTT broker). A project of a System's profile whose top is no module has its bench as its top,
   `bench/bench.circ.json` (#6590: its board and instrument parts the nodes, its cables the links, `core/bench-system.js`;
   checked by `core/system-check.js`, #4697; a `<name>.sys.json` of before migrated onto it when it opens, #6477); it has
   no `board`: each FPGA node is a module of the project on a board of its own (`board`, `variant`, its ports' `pins`).

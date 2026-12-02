@@ -34,14 +34,12 @@ async function projectSystemOf(name) {
 
 // a board added on a System's bench (#6328's third step): its node added to the System, the part labelled with it
 // (core/circuit-cables.js placeBoard, as the Circuit editor's); { model, system, line } or null
-async function boardNode(m, sys, partId, bench = null, profile = null) {
-  const [{ placeBoard, boardNodeText }, { partDef }, { addNode, freeId }, { nodeKindRefusal }] = await Promise.all([import('../core/circuit-cables.js'), import('../core/circuit-parts.js'),
-    import('../core/system-edit.js'), import('../core/project-profile.js')]);
+async function boardNode(m, sys, partId, bench = null) {
+  const [{ placeBoard, boardNodeText }, { partDef }, { addNode, freeId }] = await Promise.all([import('../core/circuit-cables.js'), import('../core/circuit-parts.js'),
+    import('../core/system-edit.js')]);
   const r = placeBoard(m, sys, partId, { defOf: partDef, addNode, freeId, bench });
   if (!r || r.error) return r;
-  // (a node kind its project's profile does not allow refused, as the System editor's was, #5910, #6477: an Embedded / SoC's Terminal)
-  const why = profile && nodeKindRefusal(profile, r.system.nodes.find((n) => n.id === r.id)?.kind);
-  if (why) return { error: why };
+  // (every node kind allowed, #6906's phase 4: no profile limits it; an Embedded / SoC project's Terminal too)
   const p = r.model.parts.find((x) => x.id === partId);
   return { ...r, line: boardNodeText(r.id, partDef(p.type).title, partId) };
 }
@@ -191,7 +189,6 @@ export const CIRCUIT_TOOLS = [
       const S = operations.some((op) => ['cable', 'add', 'set', 'delete'].includes(op?.op)) ? await projectSystemOf(name) : null;
       let sys = S?.system ?? null;
       const bench = !!sys?.nodes.some((n) => n.circuit === rel), before = sys;
-      const profile = bench ? (await import('../core/project-profile.js')).systemRuleProfile(await readProject(name)) : null;
       const D = await import('../core/system-doc.js');
       // (a bench-only project's, #6477: a board's label its node's id, renamed with its folder; a board deleted, its node)
       const benchOnly = bench && S.file === rel && !D.isSystemFile(S.file), renames = [];
@@ -225,7 +222,7 @@ export const CIRCUIT_TOOLS = [
         m = r.model;
         lines.push(r.line);
         for (const p of bench && op.op === 'add' ? m.parts.filter((x) => !had.has(x.id)) : []) {
-          const b = await boardNode(m, sys, p.id, sys.nodes.find((n) => n.circuit === rel)?.id ?? null, profile);
+          const b = await boardNode(m, sys, p.id, sys.nodes.find((n) => n.circuit === rel)?.id ?? null);
           if (b?.error) throw toolError(`operation ${k} (add): ${b.error} (nothing written)`);
           if (b) { m = C.normalizeCircuit(b.model); sys = b.system; lines.push(b.line); }
         }

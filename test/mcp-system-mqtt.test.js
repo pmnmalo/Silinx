@@ -77,19 +77,13 @@ test('#5500 a Pico\'s MQTT interface refused by edit_circuit (nothing written)',
   assert.equal(fs.readFileSync(at, 'utf8'), before);
 });
 
-test('#5910 #6477 a bench keeps to the project\'s profile: an Embedded / SoC project\'s refuses a Terminal and an MQTT broker (nothing written); a System project\'s takes both; an FPGA project\'s System document, no rule', async () => {
+test('#5910 #6906 no profile limits a bench: an Embedded / SoC project\'s takes a Terminal and an MQTT broker, as a System project\'s', async () => {
   await ok('new_project', { name: 'emb', profile: 'embedded' });
-  const P = await import('../server/projects.js');
-  const BENCH = 'bench/bench.circ.json', at = path.join(P.projectDir('emb'), BENCH), before = fs.readFileSync(at, 'utf8');
-  for (const [type, kind] of [['terminal', 'terminal'], ['mqtt-broker', 'broker']]) {
-    const r = await call('edit_circuit', { project: 'emb', path: BENCH, operations: [{ op: 'add', type: 'arduino-uno', at: [0, 0] }, { op: 'add', type, at: [40, 0] }] });
-    assert.deepEqual([r.isError, r.text], [true, `edit_circuit: operation 1 (add): an Embedded / SoC project's System has no ${kind} node (Embedded / SoC allows design, circuit, fpga, mcu: set_design_properties' profile system changes it) (nothing written)`]);
-  }
-  assert.equal(fs.readFileSync(at, 'utf8'), before, 'nothing written');
-  const m = await ok('edit_circuit', { project: 'emb', path: BENCH, operations: [{ op: 'add', type: 'arduino-uno', at: [0, 0] }] });
-  assert.match(m.text, /^uno: on the bench, its/m);
-  // (a System project: a Terminal and a broker)
+  const BENCH = 'bench/bench.circ.json';
+  const r = await ok('edit_circuit', { project: 'emb', path: BENCH, operations: [{ op: 'add', type: 'arduino-uno', at: [0, 0] }, { op: 'add', type: 'terminal', at: [40, 0] }, { op: 'add', type: 'mqtt-broker', at: [60, 0] }] });
+  assert.match(r.text, /^uno: on the bench, its.*\n[\s\S]*^term: on the bench, its.*\n[\s\S]*^broker: on the bench, its/m);
   await ok('new_project', { name: 'sys', profile: 'system' });
   const s = await ok('edit_circuit', { project: 'sys', path: BENCH, operations: [{ op: 'add', type: 'terminal', at: [0, 0] }, { op: 'add', type: 'mqtt-broker', at: [20, 0] }] });
   assert.match(s.text, /^term: on the bench, its.*\n[\s\S]*^broker: on the bench, its/m);
 });
+
