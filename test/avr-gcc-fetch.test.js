@@ -1,6 +1,6 @@
 // Arduino's avr-gcc downloaded on first use (#5934, server/avr-gcc.js), with a package of the test's own in place of
 // @silinx/avr-gcc (its dist/ a few files and their SHA256SUMS): downloaded once, its SHA-512 checked, kept and used again;
-// a kept file changed, downloaded again; a wrong SHA-512, an offline first run, a package without its sums: the errors; the
+// a kept file changed, downloaded again (#6922: its sums changed with it, or the tarball kept beside them, too); a wrong SHA-512, an offline first run, a package without its sums: the errors; the
 // pins declared for the monthly Pins workflow. And a node's sketch built (core/avr-sketch-build.js) with a stand-in for the
 // package's buildSketch: its messages at the project's files and lines, its warnings and errors counted, its lines.
 import test from 'node:test';
@@ -49,6 +49,26 @@ test('#5934 downloaded once, its SHA-512 checked, kept; the next process checks 
   assert.equal(again[0], `avr-gcc: the files kept in ${avrGccDir(pin)} are not those of @silinx/avr-gcc ${pin.version}: downloaded again`);
   assert.equal(calls.length, 2);
   assert.equal(fs.readFileSync(path.join(dist, 'tools/t5.js'), 'utf8'), 'tool 5');
+});
+
+test('#6922 a kept file changed with its sums line, or the tarball kept changed: downloaded again by the next process', async () => {
+  const { pin, fetchFn, calls } = setup();
+  const dist = await avrGccFolder({ pin, fetchFn });
+  assert.ok(fs.existsSync(path.join(avrGccDir(pin), 'package.tgz')));
+  const sums = path.join(dist, 'SHA256SUMS');
+  let k = 0;
+  for (const change of [() => {
+    fs.writeFileSync(path.join(dist, 'tools/t5.js'), 'changed');
+    fs.writeFileSync(sums, fs.readFileSync(sums, 'utf8').replace(sha256('tool 5'), sha256('changed')));
+  }, () => fs.writeFileSync(path.join(avrGccDir(pin), 'package.tgz'), 'changed')]) {
+    change();
+    const { avrGccFolder: fresh } = await import(`../server/avr-gcc.js?sums=${n}-${++k}`);
+    const log = [];
+    await fresh({ pin, fetchFn, log: (l) => log.push(l) });
+    assert.equal(log[0], `avr-gcc: the files kept in ${avrGccDir(pin)} are not those of @silinx/avr-gcc ${pin.version}: downloaded again`);
+    assert.equal(calls.length, 1 + k);
+    assert.equal(fs.readFileSync(path.join(dist, 'tools/t5.js'), 'utf8'), 'tool 5');
+  }
 });
 
 test('#6287 two processes on a cold cache: the second to download uses the folder the first kept, never deletes it', async () => {

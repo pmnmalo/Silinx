@@ -193,6 +193,9 @@ read that user's files has the server too.
   build, the site), which runs no code of the repository's dependencies: a job that reads builds the files,
   and the publishing job takes them from its artifact; Dependabot proposes an npm version, an action's release and a
   Docker image's digest a week after it is published. The Docker images' bases are pinned by digest.
+- What Silinx downloads at its first use rather than ships (Arduino's avr-gcc, the open families' nextpnr, the RP2040's
+  firmware, MicroPython's) is pinned by its hash, checked before it is kept in the configuration folder, and checked
+  against that pin again by each process's first use (#6922): a kept file changed is downloaded again.
 - The self-hosted runner with Xilinx ISE (the maintainer's machine) runs only `ise.yml` and `quality.yml`,
   scheduled or started by hand, on `main`, with a read-only token and no credentials kept; never a pull
   request's code. Every workflow's jobs are checked for it in `test/workflows.test.js` and `test/ise-runner.test.js`; a pull request from
