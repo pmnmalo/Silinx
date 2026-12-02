@@ -39,31 +39,7 @@ export function orangecrabLayout({ board, title, h, mkDigit, mkLed, mkSwitch, mk
   const art = `${topBreadboard(board)}${bottomBreadboard(board, hasDisp, hasVga)}<g transform="translate(0 ${T})">${base}</g>`;
   const { put: putAt, wrap } = boardFrame({ h, W, H, art, board, title, clockNote });
   const put = (el, x, y, cls) => putAt(el, x, y + T, cls);   // (on the board, under J1's breadboard)
-  const part = (w, name) => { w.dataset.part = name; return w; };
-  const silk = (t, x, y) => putAt(h('span', { class: 'emu-silk ocb-silk ocb-dark' }, t), x, y);
-  const port = (res, k, x, y, cls = 'ocb-vport') => putAt(h('span', { class: `emu-port${bitFor(res, k) ? '' : ' nc'}` }, portLabel(res, k)), x, y, cls);
-  putPlaces(orangecrabPlaces(board), { h, put, silk: 'emu-silk ocb-silk', mkLed, mkButton, mkPower, portLabel, bitFor });
-  // the switches, buttons and LEDs on the headers: over J1's pins, under J2's
-  const mk = { sw: (k) => mkSwitch(k, 'emu-sw icb-sw ocb-sw'), btn: (k) => mkButton(k, 'emu-btn ocb-btn'), led: (k) => mkLed(k, 'emu-led b2-led ocb-bbled') };
-  const name = { sw: 'SW', btn: 'BTN', led: 'LD' };
-  for (const res of ['sw', 'btn', 'led']) {
-    pinsOf(board, res).forEach((p, k) => {
-      const at = headerOf(p);
-      if (!at) return;
-      const y = at.top ? TOP_Y : BOT_Y;
-      part(putAt(mk[res](k), at.x, y - (res === 'sw' ? 24 : 12)), `${res}${k}`);
-      silk(`${name[res]}${k}`, at.x, at.top ? y - 42 : y + 24);
-      port(res, k, at.x, at.top ? y + 26 : y + 36);
-    });
-  }
-  if (hasDisp) {
-    for (let i = 0; i < 4; i++) {
-      const k = 3 - i, x = DIG_X(i);
-      part(putAt(mkDigit(k), x, DIG_Y - 27), `an${k}`);
-      silk(`AN${k}`, x, DIG_Y + 36);
-      port('an', k, x, DIG_Y + 48, '');
-    }
-  }
+  putPlaces(orangecrabPlaces(board), { h, put, silk: 'emu-silk ocb-silk', mkDigit, mkLed, mkSwitch, mkButton, mkPower, portLabel, bitFor });
   return wrap;
 }
 
@@ -82,7 +58,8 @@ const smd = (list) => list.map(([cx, cy, o]) => (o === 'h' ? box(cx, cy, 1, 0.5,
 function orangecrabArt() {
   const holes = [[137.05, 94.06], [137.05, 111.84], [182.77, 94.06], [182.77, 111.84]];
   return `
-    <rect x="${X(134.51)}" y="1" width="${50.8 * MM}" height="${22.86 * MM}" rx="${2.54 * MM}" fill="${PCB}" stroke="${EDGE}" stroke-width="2"/>
+    <defs><linearGradient id="ocbpcb" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${PCB}"/><stop offset="1" stop-color="#9c5219"/></linearGradient></defs>
+    <rect x="${X(134.51)}" y="1" width="${50.8 * MM}" height="${22.86 * MM}" rx="${2.54 * MM}" fill="url(#ocbpcb) ${PCB}" stroke="${EDGE}" stroke-width="2"/>
     ${holes.map(([x, y]) => `<circle cx="${X(x)}" cy="${Y(y)}" r="${1.9 * MM}" fill="${GOLD}"/><circle cx="${X(x)}" cy="${Y(y)}" r="${1.1 * MM}" fill="#f4f1ea"/>`).join('')}
     ${pads(12, 151.02, J1_Y)}${pads(16, 140.86, J2_Y)}
     ${ORANGECRAB_J1.map(([s], j) => tag(J1_X(j), J1_Y + 34, s)).join('')}${ORANGECRAB_J2.map(([s], j) => tag(J2_X(j), J2_Y - 22, s)).join('')}
@@ -107,9 +84,10 @@ function orangecrabArt() {
       [168, 106.4, 'h'], [168, 107.8, 'h'], [179.5, 104, 'v'], [180.6, 101.3, 'h'], [139.5, 104, 'v'], [140.6, 104, 'v'], [139.5, 98.6, 'h']])}`;
 }
 
-/** Its own parts' places, on the board: the power switch, the RGB LED D1's red, green and blue (rgb_n, active low: numbered
- *  after the LEDs), the button btn0 (btn_n, active low). */
-function orangecrabPlaces(board) {
+/** Its parts' places, on the board (y from its top; the breadboards' above it negative): the power switch, the RGB LED D1's
+ *  red, green and blue (rgb_n, active low: numbered after the LEDs), the button btn0 (btn_n, active low); the breadboards'
+ *  switches, buttons and LEDs over J1's pins and under J2's, each named, its port by it; the 4-digit display (AN3 leftmost). */
+export function orangecrabPlaces(board) {
   const out = [], at = (kind, x, y, more = {}) => out.push({ kind, x, y, ...more });
   // the emulator's power switch (the board has none), upright left of the USB, its LED right of it
   at('power', POWER[0], POWER[1] - 18, { cls: ['emu-power-v', 'ocb-power'] });
@@ -117,6 +95,26 @@ function orangecrabPlaces(board) {
   ['red', 'green', 'blue'].forEach((colour, k) => at('led', D1[0] - 8 + k * 8, D1[1] - 4, { k, num: (n.rgb_n ?? 0) + k, colour, part: `rgb_n${k}`, cls: 'emu-led ocb-rgb', w: 6, h: 8 }));
   at('btn', SW1[0] - 13, SW1[1] - 13, { k: 0, res: 'btn_n', part: 'btn_n0', cls: 'emu-btn ocb-usrbtn' });
   at('port', SW1[0] - 44, SW1[1] + 30, { res: 'btn_n', k: 0 });
+  // the switches, buttons and LEDs on the headers: over J1's pins, under J2's
+  const cls = { sw: 'emu-sw icb-sw ocb-sw', btn: 'emu-btn ocb-btn', led: 'emu-led b2-led ocb-bbled' }, name = { sw: 'SW', btn: 'BTN', led: 'LD' };
+  for (const res of ['sw', 'btn', 'led']) {
+    pinsOf(board, res).forEach((p, k) => {
+      const hd = headerOf(p);
+      if (!hd) return;
+      const y = (hd.top ? TOP_Y : BOT_Y) - T;
+      at(res, hd.x, y - (res === 'sw' ? 24 : 12), { k, cls: cls[res] });
+      at('silk', hd.x, hd.top ? y - 42 : y + 24, { text: `${name[res]}${k}`, wrap: 'ocb-dark' });
+      at('port', hd.x, hd.top ? y + 26 : y + 36, { res, k, wrap: 'ocb-vport' });
+    });
+  }
+  if (pinsOf(board, 'an').length) {
+    for (let i = 0; i < 4; i++) {
+      const k = 3 - i, x = DIG_X(i);
+      at('digit', x, DIG_Y - T - 27, { k });
+      at('silk', x, DIG_Y - T + 36, { text: `AN${k}`, wrap: 'ocb-dark' });
+      at('port', x, DIG_Y - T + 48, { res: 'an', k });
+    }
+  }
   return out;
 }
 
@@ -170,5 +168,5 @@ orangecrabLayout.css = `${POWER_V_CSS}
 .ocb-sw { width: 22px; }
 .ocb-vport .emu-port { writing-mode: vertical-rl; }
 .ocb-silk { font-size: 9px; }
-.ocb-dark { color: #3a3628; }
+.ocb-dark, .ocb-dark .emu-silk { color: #3a3628; }
 `;
