@@ -23,21 +23,52 @@ export const untrustedNote = (what, nonce) => `[End of untrusted content ${nonce
 /** A call's nonce for its untrusted note (#4738). */
 const untrustedNonce = () => crypto.randomBytes(8).toString('hex');
 
-// what may read as the label in untrusted text (#4738): "[End of untrusted content", "[Untrusted content", any case,
-// its brackets the full-width or small look-alikes too; #6241: invisible characters (zero-width, joiners, bidi controls,
-// variation selectors, the soft hyphen) anywhere in it, and its letters' look-alikes (Cyrillic, Greek, full-width)
-const INVISIBLE = '\\u00AD\\u034F\\u061C\\u180B-\\u180F\\u200B-\\u200F\\u202A-\\u202E\\u2060-\\u2064\\u2066-\\u206F\\uFE00-\\uFE0F\\uFEFF';
-const LETTER_LOOKS = { e: 'еεҽ', n: 'ν', d: 'ԁ', o: 'оο', f: '', u: 'υս', t: 'тτ', r: 'г', s: 'ѕ', c: 'сϲ' };
-const letter = ch => `[${ch}${LETTER_LOOKS[ch]}${String.fromCharCode(ch.charCodeAt(0) - 0x61 + 0xFF41)}][${INVISIBLE}]*`;
-const word = w => [...w].map(letter).join('');
-const GAP = `[\\s${INVISIBLE}]`;
-const LOOK_ALIKE = new RegExp(`[[［﹇⟦【〔〚〖⁅⦋]${GAP}*((?:${word('end')}${GAP}+${word('of')}${GAP}+)?${word('untrusted')}${GAP}+${word('content')})`, 'giu');
-/** Untrusted text with the look-alikes of its label neutralised (#4738): every string of a value. */
+// what may read as the label in untrusted text (#4738): "[End of untrusted content", "[Untrusted content", any case, its
+// bracket one of the look-alikes, or the end line's words with no bracket (#6952); #6241, #6952: found on a folded copy of
+// the text, so that what only looks like them is found too: each character decomposed (NFKD: full-width, mathematical,
+// accented letters as theirs), its marks, invisible and format characters (zero-width, bidi controls, tags, variation
+// selectors, the soft hyphen) and hyphens dropped, other blanks (no-break, filler, braille) as a space, the Cyrillic,
+// Greek and small-capital look-alikes of its letters as those letters
+const BLANK = /^[\s\p{Zs}ᅟᅠ⠀ㅤﾠ]$/u;
+const DROPPED = /^[\p{M}\p{Cf}͏᠋-᠏\-‐‑_·]$/u;
+const LOOKS = Object.fromEntries(Object.entries({ e: 'еεҽᴇ', n: 'νɴп', d: 'ԁᴅ', o: 'оοᴏσ', f: 'ꜰ', u: 'υսᴜ', t: 'тτᴛ', r: 'гʀ', s: 'ѕꜱ', c: 'сϲᴄ', a: 'аαᴀ', i: 'іιɪ' })
+  .flatMap(([latin, looks]) => [...looks].map(l => [l, latin])));
+const OPENING = '[［﹇⟦【〔〚〖⁅⦋(（<＜«「『⟨〈';
+const FOLDED_LABEL = new RegExp(`([${OPENING.replace(/[\]\\[]/g, '\\$&')}]) *((?:end *of *)?untrusted *content)|(end *of *untrusted *content)`, 'g');
+// the text folded, and for each of its characters the original's span (its start, its end)
+function folded(text) {
+  let out = '';
+  const from = [], to = [];
+  for (let i = 0; i < text.length;) {
+    const ch = String.fromCodePoint(text.codePointAt(i)), end = i + ch.length;
+    const put = c => { out += c; from.push(i); to.push(end); };
+    if (BLANK.test(ch)) put(' ');
+    else if (!DROPPED.test(ch)) for (const c of ch.normalize('NFKD').replace(/\p{M}/gu, '').toLowerCase()) put(LOOKS[c] || c);
+    i = end;
+  }
+  return { out, from, to };
+}
+/** Untrusted text with the look-alikes of its label neutralised (#4738): every string of a value, an object's keys too
+ *  (#6952). */
 export function untrustedText(v) {
-  if (typeof v === 'string') return v.replace(LOOK_ALIKE, '(quoted: $1');
+  if (typeof v === 'string') return neutralised(v);
   if (Array.isArray(v)) return v.map(untrustedText);
-  if (v && typeof v === 'object') return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, untrustedText(x)]));
+  if (v && typeof v === 'object') return Object.fromEntries(Object.entries(v).map(([k, x]) => [neutralised(k), untrustedText(x)]));
   return v;
+}
+// (a look-alike of the label: from its bracket, quoted, its words as they were written)
+// (an ASCII text without the word "content", however spaced or hyphenated, holds none: not folded)
+const NO_LABEL = /^[\x00-\x7F]*$/, CONTENT = /c[\s\-_]*o[\s\-_]*n[\s\-_]*t[\s\-_]*e[\s\-_]*n[\s\-_]*t/i;
+function neutralised(text) {
+  if (NO_LABEL.test(text) && !CONTENT.test(text)) return text;
+  const { out, from, to } = folded(text);
+  let result = '', at = 0;
+  for (const m of out.matchAll(FOLDED_LABEL)) {
+    const words = m[2] ?? m[3], w = m.index + m[0].length - words.length, end = to[m.index + m[0].length - 1];
+    result += `${text.slice(at, from[m.index])}(quoted: ${text.slice(from[w], end)}`;
+    at = end;
+  }
+  return result + text.slice(at);
 }
 
 // what a tool takes a project's (#4738): the label its results get unless they say `untrusted` (`false`: its own text only)
@@ -59,6 +90,8 @@ export function untrustedOf(tool, r) {
 /** A result labelled untrusted (#4738): its text and its structured content's strings with the look-alikes of the label
  *  neutralised, then the label with a nonce of this call. */
 export function labelled({ text, data, isError }, what) {
+  // (what it holds is Silinx's words, a file's path in them at times: neutralised too, #6952)
+  what = neutralised(String(what));
   const nonce = untrustedNonce(), note = untrustedNote(what, nonce);
   return { content: [{ type: 'text', text: untrustedText(text) }, { type: 'text', text: note }],
     structuredContent: { ...untrustedText(data), untrusted: { content: what, nonce, note } }, isError };
