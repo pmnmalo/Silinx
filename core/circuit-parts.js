@@ -278,8 +278,9 @@ export const partEntry = (d) => ({
 // A device with no board, on its bench as its own chip (#6840; Pedro: a device with no evaluation board exists inside
 // the bench too as the drawing of its own chip, its package's: an XC3S250E PQ208 as its symbol): a part of its own,
 // chip:<part>-<package>, its body seen from above, marked as the real chip's top (its maker, its part, its package), its
-// pins its package's. A QFP or a QFN (PQ208, TQ144, VQ100, SG48) its pins on its four sides, pin 1 at its left side's
-// top, numbered counter-clockwise (a Xilinx package's P1…, another's 1…); a BGA (CP132, FT256, FG320, CSG324) its ball
+// pins its package's. A QFP or a QFN (PQ208, TQ144, VQ100, SG48, TQFP144) its pins on its four sides, pin 1 at its left side's
+// top, numbered counter-clockwise (a Xilinx package's P1…, another's 1…); a BGA (CP132, FT256, FG320, CSG324, the
+// Spartan-7's CPGA196, the Zynq's CLG400, Intel's F17 by its size: every device's, #6901) its ball
 // grid seen from above, its rows lettered (A…, no I, O, Q, S, X, Z) and its columns numbered, a CP132's centre empty (14
 // by 14, its middle 8 by 8 without balls), an FG320's corners. Its pins one step of the bench's grid apart (0.1 inch), so
 // that a wire reaches each: the package's own pitch (0.5 mm, 1 mm) is not on it. Its pins are not simulated yet: the
@@ -296,13 +297,19 @@ export const bgaRow = (i) => (i < LETTERS.length ? LETTERS[i] : LETTERS[Math.flo
 // the maker marked on its top, by the part's name
 const MAKERS = [[/^xc/i, 'XILINX'], [/^(ice40|ice5|lfe|lcmxo|lifcl)/i, 'LATTICE'], [/^gw/i, 'GOWIN'], [/^cc/i, 'COLOGNE CHIP'], [/^(10m|ep4ce|5c)/i, 'INTEL']];
 
-/** A package's form and its pins' count, by its name: { form: 'qfp' | 'bga', count } or null (one not known). */
+// an Intel package named by its body's size, not its balls' count (#6901): F17 a 17 mm FineLine BGA, 256 balls…
+const INTEL_BGA = { f17: 256, f23: 484, f29: 780, f31: 896, u23: 672 };
+/** A package's form and its pins' count, by its name: { form: 'qfp' | 'bga', count } or null (one not known). A suffix
+ *  after the count is not the package's (the iCE40's SWG16TR: its tape and reel, #6901). */
 export function packageForm(pkg) {
-  const k = String(pkg).toLowerCase(), m = /(\d+)$/.exec(k);
+  const k = String(pkg).toLowerCase().replace(/^([a-z]+\d+)[a-z]+$/, '$1'), m = /(\d+)$/.exec(k);
   if (!m) return null;
+  if (INTEL_BGA[k]) return { form: 'bga', count: INTEL_BGA[k] };
   const count = Number(m[1]);
-  if (/^(pq|tq|vq|lq|eq|tg|sg|qn)g?\d+$/.test(k) && count % 4 === 0) return { form: 'qfp', count };
-  if (/^(cp|ft|fg|csg|cpg|cs|bg|cm|cb|cabga|csfbga|mg|pg|ug|ub|swg|uwg|ct)g?\d+$/.test(k)) return { form: 'bga', count };
+  if (/^(pq|tq|vq|lq|eq|tg|sg|qn|tqfp|lqfp|qfn)g?\d+$/.test(k) && count % 4 === 0) return { form: 'qfp', count };
+  // (the Spartan-7's CPGA, CSGA, FTGB, FGGA; the 7-series' and Zynq's CLG, SBG, FBG, FFG; the Virtex's FF, SF; the
+  // GateMate's FBGA; Intel's F484, #6901)
+  if (/^(cp|ft|fg|csg|cpg|cs|bg|cm|cb|cabga|csfbga|mg|pg|ug|ub|swg|uwg|ct|cpga|csga|ftgb|fgga|clg|sbg|fbg|ffg|ff|sf|fbga|f)g?\d+$/.test(k)) return { form: 'bga', count };
   return null;
 }
 
@@ -353,7 +360,7 @@ const memo = new Map();
 /** A chip part's description by its type (chip:xc3s250e-pq208), or null: made once. */
 function chipPartDef(type) {
   // (a part's name may hold hyphens, lcmxo2-1200ze, lfe5u-25f: its package the last one's)
-  const m = /^chip:([a-z0-9][a-z0-9-]*)-([a-z]+\d+)$/i.exec(String(type ?? ''));
+  const m = /^chip:([a-z0-9][a-z0-9-]*)-([a-z]+\d+[a-z]*)$/i.exec(String(type ?? ''));
   if (!m) return null;
   const key = m[0].toLowerCase();
   if (!memo.has(key)) memo.set(key, chipPart(m[1], m[2]));
