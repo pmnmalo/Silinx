@@ -5,4 +5,4 @@ In detail:
   and 51), as gowin_pack.py's `gsr()` and `dualmode_pins()` put them (pack.js `configTypes`). A global clock buffer (BUFG),
   which nextpnr puts on a GW2A's clock, is passed over as gowin_pack.py passes it: it has no fuses of its own. Before, the
   port refused both. Its `.fs` is byte for byte Apicula 0.32's on a GW2A-18C counter clocked through a BUFG
-  (test/fixtures/gowin-pack/count-gw2a-18c.routed.json). Tests: gowin-pack.
+  (test/fixtures/gowin-pack/count-gw2a-18c.routed.json). Tests: gowin-pack, gowin-iologic (a BUFG no longer refused).
