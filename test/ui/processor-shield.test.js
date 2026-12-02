@@ -2,8 +2,9 @@
 // half breadboard and supply around its board, bench/bench.circ.json, #6539, web/js/processor-shield-ui.js, core/processor-shield.js): a Pico's Board project's
 // board row offers Add Bench (#6322: Add Shield before); run, its circuit written and opened in the Circuit editor, the Pico drawn on it, the line in
 // the console; an Arduino's board row's menu offers it too (#6423: the Silinx interface's way, its Processes pane not
-// shown), Portuguese; the Design pane's top row the shield's Bench, the board and its program under it (#6314); Add Bench gone;
-// no View/Edit Bench in a Board project (#6322), the Bench's row its bench and the board's Simulate Node and Emulate Node; Emulate Node runs
+// shown), Portuguese; the Design pane's top row the project's, its bench (#6834), the board and its program under it (#6314); Add
+// Bench gone; no View/Edit Bench in a Board project (#6322), the project's row its bench and the board's Simulate Node and Emulate
+// Node; Emulate Node runs
 // the board with its shield (its circuit in the System Emulator). The Explorer 16/32 none. In Portuguese.
 // No warnings.
 import { before, after } from 'node:test';
@@ -30,7 +31,7 @@ async function boardRow(page, node, has) {
   await page.waitFor(h => [...document.querySelectorAll('#procs .row .lbl')].some(l => l.textContent.trim() === h), [has], { what: `${node}'s processes` });
 }
 
-uiTest('#5898 #6322 a Pico\'s Board project: Add Bench, its circuit opened with the Pico drawn, the Bench the top row, the board under it (#6314); Emulate Node runs both', E, async (page) => {
+uiTest('#5898 #6322 a Pico\'s Board project: Add Bench, its circuit opened with the Pico drawn, the project row its bench, the board under it (#6314, #6834); Emulate Node runs both', E, async (page) => {
   await made(page, 'PicoS', 'pico');
   await boardRow(page, 'pico', 'Add Bench');
   assert.deepEqual(await procs(page), ['Build', 'View Memory Report', 'Program', 'Add Bench', 'Try it', 'Simulate Node', 'Emulate Node']);   // (no View/Edit Bench, #6322)
@@ -39,16 +40,16 @@ uiTest('#5898 #6322 a Pico\'s Board project: Add Bench, its circuit opened with 
   await page.waitConsole(/PicoS: a bench for its Raspberry Pi Pico, bench\/bench\.circ\.json: place parts and shields on it and wire them to the board's pins; Emulate Node runs the board with it\./);
   // (the Pico drawn as a part of the circuit: its silkscreen)
   await page.waitFor(() => [...document.querySelectorAll('.circ-board-art text')].some(t => t.textContent === 'Raspberry Pi Pico'), [], { what: 'the Pico drawn' });
-  await page.waitFor(() => [...document.querySelectorAll('#hier .row .lbl')].some(e => e.textContent === 'Bench'), [], { what: 'the shield\'s Bench' });
-  // (the shield's Bench, its circuit one row, the board under it and its program under the board: no shield folder
-  // row, no file row bench.circ.json, #6158, #6223, #6314)
-  assert.deepEqual(await rows(page), ['PicoS', 'Bench', 'pico', 'main.py']);
+  await page.waitFor(() => document.querySelector('#hier .row[data-key="project"] .meta')?.textContent.includes('bench.circ.json'), [], { what: 'the project row its bench' });
+  // (the project's row its bench, its circuit one row, the board under it and its program under the board: no shield
+  // folder row, no file row bench.circ.json, #6158, #6223, #6314, #6834)
+  assert.deepEqual(await rows(page), ['PicoS', 'pico', 'main.py']);
   // (no second shield)
   await boardRow(page, 'pico', 'Emulate Node');
   assert.ok(!(await procs(page)).includes('Add Bench'));
-  // (the Bench's row: its bench, the board's Simulate Node and Emulate Node, #6322)
-  await page.treeRow('#hier', 'Bench', { exact: true });
-  await page.waitFor(() => [...document.querySelectorAll('#procs .row .lbl')].some(l => l.textContent.trim() === 'Open Bench'), [], { what: 'the Bench\'s processes' });
+  // (the project's row, its bench: its bench, the board's Simulate Node and Emulate Node, #6322, #6834)
+  await page.treeRow('#hier', 'PicoS', { exact: true });
+  await page.waitFor(() => [...document.querySelectorAll('#procs .row .lbl')].some(l => l.textContent.trim() === 'Open Bench'), [], { what: 'the bench\'s processes' });
   assert.deepEqual(await procs(page), ['Open Bench', 'Try it', 'Simulate Node', 'Emulate Node']);
   await boardRow(page, 'pico', 'Emulate Node');
   // (Emulate Node: the board with its shield, the circuit drawn in the System Emulator)
@@ -82,7 +83,7 @@ uiTest('#6423 an Arduino\'s new Board project: its board row\'s menu offers Add 
   await page.click('body > .menu-popup .mi', { text: 'Add Bench' });
   await page.waitFor(() => [...document.querySelectorAll('.tab, .doc-tab')].some(t => /bench\.circ\.json/.test(t.textContent)), [], { what: 'the shield open' });
   await page.waitConsole(/UnoMenu: a bench for its Arduino Uno, bench\/bench\.circ\.json: place parts and shields on it and wire them to the board's pins; Emulate Node runs the board with it\./);
-  await page.waitFor(() => [...document.querySelectorAll('#hier .row .lbl')].some(e => e.textContent === 'Bench'), [], { what: 'the Bench' });
+  await page.waitFor(() => document.querySelector('#hier .row[data-key="project"] .meta')?.textContent.includes('bench.circ.json'), [], { what: 'the project row its bench' });
   // (no second one)
   assert.deepEqual(await rowMenu(page, 'uno'), ['Design Summary/Reports', 'Add Source…']);
   await closeMenu(page);
@@ -96,21 +97,22 @@ uiTest('#5898 the Explorer 16/32 has no Add Bench (its own buttons and display)'
   assert.deepEqual(await warnings(page), []);
 });
 
-uiTest('#5898 #6322 #6466 in Portuguese: an Arduino\'s Add Bench (Criar Bancada), its circuit opened, the console\'s line, the Bench\'s row (Bancada) and processes', E, async (page) => {
+uiTest('#5898 #6322 #6466 in Portuguese: an Arduino\'s Add Bench (Criar Bancada), its circuit opened, the console\'s line, the project row its bench and its processes', E, async (page) => {
   await page.eval(async () => (await import('/js/i18n.js')).setLanguage('pt'));
   try {
     await made(page, 'UnoPt', 'arduino-uno');
     await boardRow(page, 'uno', 'Criar Bancada');
     await page.treeRow('#procs', 'Criar Bancada', { exact: true, dbl: true });
     await page.waitFor(() => /UnoPt: uma bancada para a sua Arduino Uno, bench\/bench\.circ\.json: coloque peças e shields nela e ligue-os aos pinos da placa; o Emular o Nó corre a placa com ela\./.test(window.__console()), [], { what: 'its line' });
-    // (its circuit opened; the Bench the top row, the board under it, #6466: Bancada, never Montagem)
+    // (its circuit opened; the project row its bench, the board under it, #6834; #6466: Bancada, never Montagem)
     const shieldTabs = () => page.eval(() => [...document.querySelectorAll('.tab, .doc-tab')].filter(t => /bench\.circ\.json/.test(t.textContent)).length);
     await page.waitFor(() => [...document.querySelectorAll('.tab, .doc-tab')].some(t => /bench\.circ\.json/.test(t.textContent)), [], { what: 'the bench open' });
-    await page.waitFor(() => [...document.querySelectorAll('#hier .row .lbl')].some(e => e.textContent === 'Bancada'), [], { what: 'the Bancada row' });
-    assert.deepEqual((await rows(page)).slice(0, 3), ['UnoPt', 'Bancada', 'uno']);
+    await page.waitFor(() => document.querySelector('#hier .row[data-key="project"] .meta')?.textContent.includes('bench.circ.json'), [], { what: 'the project row its bench' });
+    assert.deepEqual((await rows(page)).slice(0, 2), ['UnoPt', 'uno']);
     assert.ok(!(await rows(page)).some(r => /Montagem|Assembly/.test(r)));
-    await page.treeRow('#hier', 'Bancada', { exact: true });
-    await page.waitFor(() => [...document.querySelectorAll('#procs .row .lbl')].some(l => l.textContent.trim() === 'Abrir a Bancada'), [], { what: 'the Bench\'s processes' });
+    assert.deepEqual(await page.eval(() => [...document.querySelectorAll('#hier .row[data-key="project"] .badge')].map(b => b.textContent)), ['Circuito']);
+    await page.treeRow('#hier', 'UnoPt', { exact: true });
+    await page.waitFor(() => [...document.querySelectorAll('#procs .row .lbl')].some(l => l.textContent.trim() === 'Abrir a Bancada'), [], { what: 'the bench\'s processes' });
     assert.deepEqual(await procs(page), ['Abrir a Bancada', 'Experimentar', 'Simular o Nó', 'Emular o Nó']);
     // (Abrir a Bancada: the bench's circuit, the tab already open, no second one)
     await page.treeRow('#procs', 'Abrir a Bancada', { exact: true, dbl: true });

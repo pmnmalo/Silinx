@@ -18,6 +18,9 @@ async function call(name, args = {}) {
 }
 const read = (...p) => fs.readFileSync(path.join(...p), 'utf8');
 const example = (...p) => read(ROOT, 'examples', 'stopwatch-fpga', ...p);
+// (a Board project's bench, its Basys2 on it: made with it, #6834)
+const BENCH = 'bench/bench.circ.json';
+const bench = `${JSON.stringify({ format: 'silinx-circuit', version: 1, name: 'bench', lang: 'vhdl', parts: [{ id: 'F1', type: 'fpga-basys2', x: 0, y: 0, label: 'fpga', variant: '250' }], wires: [] }, null, 2)}\n`;
 // every file of a folder, its path with '/'
 // (a project's hidden folder, .silinx/: its versions kept before a deletion, #5740, not among its files)
 const tree = dir => fs.readdirSync(dir, { recursive: true }).map(f => f.split(path.sep).join('/')).filter(f => !f.startsWith('.silinx/') && fs.statSync(path.join(dir, f)).isFile()).sort();
@@ -48,7 +51,8 @@ test('the interface\'s Delete: a file and a folder into the workspace\'s .trash,
     // the project's other files as they were
     const left = before.filter(f => f !== 'src/debounce.vhd' && !f.startsWith('sim/') && f !== 'silinx.json');
     assert.deepEqual(tree(dir).filter(f => f !== 'silinx.json'), left);
-    for (const f of left) assert.equal(read(dir, f), example(f), f);
+    // (the example's files, and its bench, made with the project: #6834)
+    for (const f of left) assert.equal(read(dir, f), f === BENCH ? bench : example(f), f);
     // no trash=1 (a drawing's HDL made again, a conversion): deleted, nothing in .trash
     const trashed = tree(path.join(ws, '.trash'));
     r = await app.call('DELETE', `/projects/sw/file?path=${encodeURIComponent('src/sevenseg.vhd')}`);
@@ -71,7 +75,7 @@ test('the MCP\'s delete_file: a folder into the workspace\'s .trash, said where;
   assert.deepEqual(tree(path.join(ws, r.data.trashed)), ['debounce.vhd', 'sevenseg.vhd', 'stopwatch.vhd', 'to_decimal.vhd']);
   for (const f of tree(path.join(ws, r.data.trashed))) assert.equal(read(ws, r.data.trashed, f), example('src', f));
   assert.equal(fs.existsSync(path.join(dir, 'src')), false);
-  for (const f of tree(dir).filter(x => x !== 'silinx.json')) assert.equal(read(dir, f), example(f), f);
+  for (const f of tree(dir).filter(x => x !== 'silinx.json')) assert.equal(read(dir, f), f === BENCH ? bench : example(f), f);
   assert.deepEqual((await P.readProject('m')).files.map(f => f.path), ['sim/tb_stopwatch.vhd']);
   // (a version of the project kept before it, #5740: src's files in it)
   const { serverVersions } = await import('../server/versions.js');

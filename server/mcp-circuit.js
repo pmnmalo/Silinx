@@ -8,8 +8,10 @@ import * as P from './projects.js';
 import { toolError, readProject, STR, PROJECT, projectText } from './mcp-util.js';
 import { isNodePart } from '../core/bench-system.js';
 
-// a System project's System (its .sys.json read, #6328): { file, system }, or null
+// a System project's System (its .sys.json read, #6328): { file, system }, or null (a Circuit or an FPGA project's bench
+// is no System's, #6834)
 async function projectSystemOf(name) {
+  if (!(await import('../core/project-kind.js')).isSystemProject(await P.readProject(name))) return null;
   const { readSystem, systemFileOf } = await import('../core/system-doc.js');
   const f = systemFileOf(await P.fileTree(name));
   const system = f ? readSystem(await P.readFile(name, f).catch(() => ''), { path: f, project: name }).system ?? null : null;
@@ -196,6 +198,8 @@ export const CIRCUIT_TOOLS = [
         // panel's rule; a copy's as a paste's)
         const placed = op?.op === 'add' && op.type ? [op.type] : op?.op === 'copy' ? [m.parts.find((p) => p.id === op.id)?.type].filter(Boolean) : [];
         for (const type of placed) {
+          // (a board, a shield or an instrument not in this build, a release's: refused as such by apply, #5202)
+          if (!(await import('../core/build-channel.js')).systemsOn() && ['board', 'node', 'shield'].includes((await import('../core/circuit-parts.js')).partDef(type)?.kind)) continue;
           const why = (await import('../core/mode-parts.js')).partModeRefusal((await import('../core/project-mode.js')).modeOf(await readProject(name)), type, m, rel);
           if (why) throw toolError(`operation ${k} (${op.op}): ${why} (nothing written)`);
         }

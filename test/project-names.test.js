@@ -65,7 +65,7 @@ test('#3414 PUT file: a name the import gate refuses is not written, with its re
   }
   // (a backslash: refused as a path, by the browser store's rule, #3598)
   assert.deepEqual(Object.values((await app.call('PUT', `/projects/PutNames/file?path=${encodeURIComponent('src/a\\b.vhd')}`, 'x\n')).body), ["'src/a\\b.vhd': invalid path: backslash in the name"]);
-  assert.deepEqual(fs.readdirSync(dir).filter(f => f !== 'silinx.json').sort(), ['constraints', 'sim', 'src']);
+  assert.deepEqual(fs.readdirSync(dir).filter(f => f !== 'silinx.json').sort(), ['bench', 'constraints', 'sim', 'src']);
   assert.deepEqual(fs.readdirSync(path.join(dir, 'src')), []);
   // (build/ is the browser's open synthesis's, written here: its files by the rest of their path)
   for (const p of ['src/ok.vhd', 'build/open/top.json']) assert.equal((await app.call('PUT', `/projects/PutNames/file?path=${p}`, 'x\n')).status, 200, p);

@@ -65,15 +65,15 @@ const consoleAfterOpen = async (page) => {
 const EXAMPLES = {
   'gates-fpga': {
     rows: [
-      'project H_gates-fpga',
+      'circuit H_gates-fpga [Circuit*] (bench.circ.json)',
       '  chip xc3s250e-4-cp132',
       '    moduleTop gates [Schematic*] [VHDL-93] (gates.sch.json)',
     ],
-    tips: ['gates: Schematic (Base: its HDL is generated from it) VHDL-93 (Generated from the schematic)'],
+    tips: ['H_gates-fpga: Circuit (Open)', 'gates: Schematic (Base: its HDL is generated from it) VHDL-93 (Generated from the schematic)'],
   },
   'traffic-fpga': {
     rows: [
-      'project H_traffic-fpga',
+      'circuit H_traffic-fpga [Circuit*] (bench.circ.json)',
       '  chip xc3s250e-4-cp132',
       '    moduleTop top [VHDL-93*] (top.vhd)',
       '      verilog u_display - sevenseg [Verilog*] [VHDL-93] (sevenseg.v)',
@@ -82,6 +82,7 @@ const EXAMPLES = {
       '      vhdl u_timer - timer [VHDL-93*] (timer.vhd)',
     ],
     tips: [
+      'H_traffic-fpga: Circuit (Open)',   // (the project's row: its bench, #6834)
       'top: VHDL-93 (Open)',
       'u_display - sevenseg: Verilog (Open) VHDL-93 (Translated to VHDL (read-only))',
       'u_fsm - traffic: FSM (Base: its HDL is generated from it) Schematic (Its gate-level implementation: the state flip-flops and the logic in gates) VHDL-93 (Generated from the state diagram)',
@@ -91,7 +92,7 @@ const EXAMPLES = {
   },
   'blinky-fpga': {
     rows: [
-      'project H_blinky-fpga',
+      'circuit H_blinky-fpga [Circuit*] (bench.circ.json)',
       '  chip xc3s250e-4-cp132',
       '    moduleTop top [VHDL-93*] (top.vhd)',
       '      vhdl u_count - bcd_counter [VHDL-93*] (bcd_counter.vhd)',
@@ -101,6 +102,7 @@ const EXAMPLES = {
       '      asm u_speed - speed_ctrl [ASM*] [VHDL-93] (speed_ctrl.asm.json)',
     ],
     tips: [
+      'H_blinky-fpga: Circuit (Open)',   // (the project's row: its bench, #6834)
       'top: VHDL-93 (Open)',
       'u_count - bcd_counter: VHDL-93 (Open)',
       'u_display - sevenseg: Verilog (Open) VHDL-93 (Translated to VHDL (read-only))',
@@ -247,7 +249,7 @@ uiTest('every source has its HDL (#207): a schematic without an HDL file gets it
   // logged once
   assert.equal((await page.consoleText()).match(/generated from src\/esq\.sch\.json/g).length, 1);
   assert.deepEqual(await rows(page), [
-    'project teste',
+    'circuit teste [Circuit*] (bench.circ.json)',
     '  chip xc3s250e-4-cp132',
     '    moduleTop esq [Schematic*] [VHDL-93] (esq.sch.json)',
     // (the decoder's block: its composition, not the HDL entity generated for it, esq_d2_4e, #4984)
@@ -379,6 +381,7 @@ uiTest('Design pane (#207, #220) in Portuguese: the badges [FSM] [Álgebra] [VHD
   try {
     await page.waitFor(() => [...document.querySelectorAll('#hier .badge')].some((b) => b.textContent === 'Álgebra'), [], { what: 'the badges in Portuguese' });
     assert.deepEqual(await tips(page), [
+      'H_pt: Circuito (Abrir)',   // (the project's row, its bench, #6834)
       'top: VHDL-93 (Abrir)',
       'u_display - sevenseg: Verilog (Abrir) VHDL-93 (Traduzido para VHDL (só de leitura))',
       'u_fsm - traffic: FSM (Base: o seu HDL é gerado a partir daqui) Esquemático (A sua implementação em portas lógicas: os flip-flops do estado e a lógica em portas) VHDL-93 (Gerado a partir do diagrama de estados)',
@@ -475,7 +478,7 @@ uiTest('drawings whose base was their HDL (before #220) that cannot be made agai
   assert.deepEqual(left, JSON.parse(JSON.stringify({ ...sch, base: undefined, generatedFile: undefined })));   // the drawing, kept
   assert.deepEqual(await page.eval(() => window.Silinx.project.excluded), ['src/gates.sch.json']);
   assert.deepEqual(await rows(page), [
-    'project H_mig_sch',
+    'circuit H_mig_sch [Circuit*] (bench.circ.json)',
     '  chip xc3s250e-4-cp132',
     '    moduleTop gates [VHDL-93*] (gates.vhd)',
   ]);
@@ -502,7 +505,7 @@ end architecture rtl;
   assert.equal(await readWs(env, 'H_mig_plain', 'src/traffic.vhd'), plain);
   assert.equal(JSON.parse(await readWs(env, 'H_mig_plain', 'src/traffic.fsm.json')).generatedFile, undefined);
   assert.deepEqual(await rows(page), [
-    'project H_mig_plain',
+    'circuit H_mig_plain [Circuit*] (bench.circ.json)',
     '  chip xc3s250e-4-cp132',
     '    moduleTop top [VHDL-93*] (top.vhd)',
     '      verilog u_display - sevenseg [Verilog*] [VHDL-93] (sevenseg.v)',
@@ -558,7 +561,7 @@ uiTest('#2877 Set as Top Module on an instantiated module: it is the first root,
   await makeProject(env, { name: 'H_nested_top', top: 'a', files: { 'src/a.vhd': A, 'src/b.v': B } });
   await page.openProject('H_nested_top');
   await page.leftTab('design');
-  const head = ['project H_nested_top', '  chip xc3s250e-4-cp132'];
+  const head = ['circuit H_nested_top [Circuit*] (bench.circ.json)', '  chip xc3s250e-4-cp132'];
   const before = [...head, '    moduleTop a [VHDL-93*] (a.vhd)', '      verilog u_b - b [Verilog*] [VHDL-93] (b.v)'];
   const tops = () => page.eval(() => [...document.querySelectorAll('#hier .row.top-mod')].map((r) => r.querySelector('.lbl').textContent));
   const setTop = async (label) => {
@@ -604,7 +607,7 @@ uiTest('#3500 a generate chain of 20 000 branches: its instances in the Design p
   await makeProject(env, { name: 'H_gen_chain', top: 'top', files: { 'src/top.v': TOP, 'src/chain.v': V, 'src/vchain.vhd': H, 'src/leaf.v': LEAF } });
   await page.openProject('H_gen_chain');
   await page.leftTab('design');
-  const want = ['project H_gen_chain', '  chip xc3s250e-4-cp132', '    moduleTop top [Verilog*] [VHDL-93] (top.v)',
+  const want = ['circuit H_gen_chain [Circuit*] (bench.circ.json)', '  chip xc3s250e-4-cp132', '    moduleTop top [Verilog*] [VHDL-93] (top.v)',
     '      verilog u_c - chain [Verilog*] [VHDL-93] (chain.v)', '        verilog last.u_leaf - leaf [Verilog*] [VHDL-93] (leaf.v)', '        verilog u_other - leaf [Verilog*] [VHDL-93] (leaf.v)',
     '      vhdl u_v - vchain [VHDL-93*] (vchain.vhd)', '        verilog g.u_leaf - leaf [Verilog*] [VHDL-93] (leaf.v)', '        verilog u_other - leaf [Verilog*] [VHDL-93] (leaf.v)'];
   await page.waitFor((n) => document.querySelectorAll('#hier .row').length === n, [want.length], { what: 'the hierarchy', timeout: 30000 });

@@ -60,7 +60,7 @@ test('#5742 follow_project version: the owner\'s versions listed; an editor\'s s
   // the owner's versions, at a follower's (the owner's own only)
   await until(() => docVersions(page.doc, { owner: page.owner()?.client ?? null }).length === 1, 'the versions at the follower\'s');
   const ls = await ok('follow_project', { link: editLink, name: 'Rui', version: { action: 'list' } });
-  assert.equal(plain(ls.text), "1 version(s) of the owner's, newest first:\n  1  TIME  MCP  saved by hand: as made  (+9)");
+  assert.equal(plain(ls.text), "1 version(s) of the owner's, newest first:\n  1  TIME  MCP  saved by hand: as made  (+10)");   // (its bench too, #6834)
   // the editor's change, then a version of it kept, its name the author
   const w = await ok('follow_project', { link: editLink, write: { path: T, text: `-- by Rui\n${orig}` } });
   assert.ok(w.text.includes('Wrote src/timer.vhd'), w.text);

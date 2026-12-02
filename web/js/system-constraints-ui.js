@@ -14,6 +14,7 @@ import { following } from './collab-state.js';
 import { elaborate } from '/core/compile.js';
 import { ucfPort } from '/core/board-constraints.js';
 import { systemFileOf, readSystem, systemFileText } from '/core/system-doc.js';
+import { isSystemProject } from '/core/project-kind.js';
 import { changeNode } from '/core/system-edit.js';
 import { nodeBoard } from '/core/system-node.js';
 import { constraintsPaths, nodeConstraintsPath, pinsToConstraints, withNodePins } from '/core/system-constraints.js';
@@ -30,6 +31,7 @@ function portsOf(mod) {
 
 // the System document of the open project: { file, system } (its text as last read), or null
 function projectSystemDoc() {
+  if (!isSystemProject(S.project)) return null;   // (a Circuit or an FPGA project's bench is no System's, #6834)
   const file = systemFileOf(filesState.fileTree || []);
   const r = file ? readSystem(designState.viewTexts?.[file] ?? '', { path: file, project: S.project?.name }) : null;
   return r?.system ? { file, system: r.system } : null;

@@ -64,14 +64,17 @@ export function renderHierarchy() {
   const pj = S.project;
   const tree = h('ul', { class: 'tree', role: 'tree', tabindex: '0', 'aria-label': 'Design hierarchy', onkeydown: treeKeys });
   const dev = `${pj.device.part}${pj.device.speed}-${pj.device.package}`;
-  const root = treeItem({ label: pj.name, ico: 'project', open: true, mark: gitMark(filesState.git ? filesState.git.files.map(f => f.path) : []), onSelect: () => select({ type: 'project' }), key: 'project', onContext: e => projectContextMenu(e) });
-  tree.append(root.li);
+  const mark = gitMark(filesState.git ? filesState.git.files.map(f => f.path) : []);
   // (the top row from the project's nodes, #5443: a design and simulation project's Design, #3780, its drawings and test
   // benches under it; an FPGA project's device; a System project's System row, its nodes' branches, #4700, #5414)
   // (the device's row: its own menu, #5878: Add Source… (#6417), I/O Pin Planning, Check Design, web/js/device-menu.js)
-  const top = topRow(treeItem, select, { dev, menu: e => deviceMenu(e, { pins: false }) });
+  // (a project is its bench, #6834: its bench's row the project's, named after it, its menu the project's)
+  const project = { name: pj.name, mark, select: () => select({ type: 'project' }), as: s => select(s), menu: (e, extra) => projectContextMenu(e, extra) };
+  const top = topRow(treeItem, select, { dev, menu: e => deviceMenu(e, { pins: false }), project });
   const sysRow = top.fill ? top : null, devItem = top.item;
-  root.ul.append(devItem.li);
+  const root = top.project ? top.outer ?? top.item : treeItem({ label: pj.name, ico: 'project', open: true, mark, onSelect: project.select, key: 'project', onContext: e => projectContextMenu(e) });
+  tree.append(root.li);
+  if (!top.project) root.ul.append((top.outer ?? devItem).li);
 
   // (not compiled yet: an empty library, #6082: a follower's page draws the owner's tree while its project, opened, is not
   // compiled yet; the compile draws it again)
@@ -80,7 +83,8 @@ export function renderHierarchy() {
   // (a System project's: each FPGA node's top module, #5583)
   const isTopName = n => (!!topName && String(n).toLowerCase() === String(topName).toLowerCase()) || !!sysRow?.tops?.has(String(n).toLowerCase());
   // (the top first, then in natural order: x_2 before x_10, #3819)
-  const roots = sysRow ? [] : hierarchyOrder(viewRoots(false), topName);
+  // (the bench none of them, its top row's, #6834)
+  const roots = sysRow ? [] : hierarchyOrder(viewRoots(false), topName).filter(r => !top.owned.includes(moduleInfo(r)?.file));
   // (a source's kind of device, its node's: the views its drawing shows beside it, #6157)
   const deviceOf = fileDevices();
   // (cpu: a CPU node's base language's name, #5488: its drawing's last badge that language's, not its HDL's, and no
@@ -169,23 +173,23 @@ export function renderHierarchy() {
     const it = treeItem({ label: f.split('/').pop(), meta: owned ? `(→ ${owned.split('/').pop()})` : '', ico: 'schematic', key: `sch:${f}`, source: { file: f, pair: true }, badges: [clashBadge(f)].filter(Boolean), mark: gitMark([f]), onSelect: () => select({ type: 'sch', file: f }), onOpen: () => openSch(f), onContext: e => schContextMenu(e, f) });
     it.setLeaf(); under(f).append(it.li);
   }
-  for (const f of (filesState.fileTree || []).filter(f => /\.asm\.json$/.test(f) && !designState.schOwners?.[f] && !designState.modules.some(m => m.file === f) && !sysRow?.owned.includes(f))) {
+  for (const f of (filesState.fileTree || []).filter(f => /\.asm\.json$/.test(f) && !designState.schOwners?.[f] && !designState.modules.some(m => m.file === f) && !top.owned.includes(f))) {
     const it = treeItem({ label: f.split('/').pop(), ico: 'asm', key: `asm:${f}`, source: { file: f, pair: true }, badges: [clashBadge(f)].filter(Boolean), mark: gitMark([f]), onSelect: () => select({ type: 'asm', file: f }), onOpen: () => openAsm(f), onContext: e => asmContextMenu(e, f) });
     it.setLeaf(); under(f).append(it.li);
   }
-  for (const f of (filesState.fileTree || []).filter(f => /\.(tt|bool)\.json$/.test(f) && !designState.schOwners?.[f] && !designState.modules.some(m => m.file === f) && !sysRow?.owned.includes(f))) {
+  for (const f of (filesState.fileTree || []).filter(f => /\.(tt|bool)\.json$/.test(f) && !designState.schOwners?.[f] && !designState.modules.some(m => m.file === f) && !top.owned.includes(f))) {
     const it = treeItem({ label: f.split('/').pop(), ico: 'algebra', key: `tt:${f}`, source: { file: f, pair: true }, badges: [clashBadge(f)].filter(Boolean), mark: gitMark([f]), onSelect: () => select({ type: 'tt', file: f }), onOpen: () => openTt(f), onContext: e => ttContextMenu(e, f) });
     it.setLeaf(); under(f).append(it.li);
   }
-  for (const f of (filesState.fileTree || []).filter(f => /\.fsm\.json$/.test(f) && !designState.schOwners?.[f] && !designState.modules.some(m => m.file === f) && !sysRow?.owned.includes(f))) {
+  for (const f of (filesState.fileTree || []).filter(f => /\.fsm\.json$/.test(f) && !designState.schOwners?.[f] && !designState.modules.some(m => m.file === f) && !top.owned.includes(f))) {
     const it = treeItem({ label: f.split('/').pop(), ico: 'fsm', key: `fsm:${f}`, source: { file: f, pair: true }, badges: [clashBadge(f)].filter(Boolean), mark: gitMark([f]), onSelect: () => select({ type: 'fsm', file: f }), onOpen: () => openFsm(f), onContext: e => fsmContextMenu(e, f) });
     it.setLeaf(); under(f).append(it.li);
   }
-  for (const f of (filesState.fileTree || []).filter(f => /\.pn\.json$/.test(f) && !designState.schOwners?.[f] && !designState.modules.some(m => m.file === f) && !sysRow?.owned.includes(f))) {
+  for (const f of (filesState.fileTree || []).filter(f => /\.pn\.json$/.test(f) && !designState.schOwners?.[f] && !designState.modules.some(m => m.file === f) && !top.owned.includes(f))) {
     const it = treeItem({ label: f.split('/').pop(), ico: 'petri', key: `pn:${f}`, source: { file: f, pair: true }, badges: [clashBadge(f)].filter(Boolean), mark: gitMark([f]), onSelect: () => select({ type: 'pn', file: f }), onOpen: () => openPetri(f), onContext: e => petriContextMenu(e, f) });
     it.setLeaf(); under(f).append(it.li);
   }
-  for (const f of (filesState.fileTree || []).filter(f => isCirc(f) && !designState.schOwners?.[f] && !designState.modules.some(m => m.file === f) && !sysRow?.owned.includes(f))) under(f).append(fileRow(f).li);   // (a circuit, #3897)
+  for (const f of (filesState.fileTree || []).filter(f => isCirc(f) && !designState.schOwners?.[f] && !designState.modules.some(m => m.file === f) && !top.owned.includes(f))) under(f).append(fileRow(f).li);   // (a circuit, #3897)
   // a C source whose HDL cannot be made (#2995: a C error, a blackbox refused): its row, marked, its errors in the Console;
   // [No HDL] opens the first one's file
   for (const [f, c] of Object.entries(cState.cFailed || {})) {

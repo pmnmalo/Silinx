@@ -239,9 +239,10 @@ const PROCESS_LIMITS = Object.freeze({ timeoutS: 7200, logLines: 1000 });
 // row's Add Bench (server/mcp-processor.js addShieldTo), then checked: run_process add_bench's result
 async function addBench(name, { toolchain, node }) {
   if (toolchain !== undefined || node !== undefined) throw toolError(`${toolchain !== undefined ? 'toolchain' : 'node'}: add_bench makes a processor board's bench (no toolchain, no node)`);
-  await readProject(name);
+  const pj = await readProject(name);
   const { systemFileOf } = await import('../core/system-doc.js');
-  const file = systemFileOf(await P.fileTree(name));
+  // (a Circuit or an FPGA project's bench is no System's, #6834)
+  const file = (await import('../core/project-kind.js')).isSystemProject(pj) ? systemFileOf(await P.fileTree(name)) : null;
   if (!file) throw toolError(`add_bench: the project '${name}' is not a processor board's Board project`);
   const said = await (await import('./mcp-processor.js')).addShieldTo(name, file);
   const { lines, errors, warnings } = await (await import('./mcp-system.js')).systemCheck(name, systemFileOf(await P.fileTree(name)));

@@ -442,9 +442,11 @@ test('#5215 a board\'s supply in the HDL: in VHDL and in Verilog, compiled, elab
   }
 });
 
-test('#5215 a board alone, joined to nothing: said; a board\'s 3V3 and the supply\'s − joined: a short', () => {
+test('#5215 #6834 a board alone on its bench: nothing said (it works on its own); two joined to nothing: each said; a board\'s 3V3 and the supply\'s − joined: a short', () => {
   const m = normalizeCircuit({ name: 'c', parts: [{ id: 'F1', type: 'fpga-basys2', x: 0, y: 0 }] });
-  assert.deepEqual(lines(checkCircuit(m)), ['warning: F1 (Digilent Basys2) joins nothing']);
+  assert.deepEqual(lines(checkCircuit(m)), []);
+  const two = normalizeCircuit({ ...m, parts: [...m.parts, { id: 'F2', type: 'fpga-basys2', x: 60, y: 0 }] });
+  assert.deepEqual(lines(checkCircuit(two)), ['warning: F1 (Digilent Basys2) joins nothing', 'warning: F2 (Digilent Basys2) joins nothing']);
   const v = pinOf('fpga-basys2', '3V3'), g = pinOf('fpga-basys2', 'GND');
   const s = normalizeCircuit({ ...m, wires: [{ id: 'w1', points: [[v.dx, v.dy], [v.dx, 3], [g.dx, 3], [g.dx, g.dy]] }] });
   assert.deepEqual(lines(checkCircuit(s)), ["error: Short circuit: the supply's + and − are joined (F1 pin 5 (GND), F1 pin 6 (3V3), F1 pin 11 (GND), F1 pin 12 (3V3), …)"]);

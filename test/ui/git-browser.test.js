@@ -220,7 +220,7 @@ uiTest('#3196 the browser edition in Portuguese: the Git commands; Store Project
   await page.waitNoDialog();
   await page.waitConsole(/Committed [0-9a-f]{7} on main: \d+ file\(s\)\.[\s\S]*\nPushed main to pmalo\/fresh\./);
   await page.waitFor(() => !document.querySelector('#hier .git-mark'), [], { what: 'the marks gone' });
-  assert.deepEqual(Object.keys(gh.filesAt('pmalo/fresh', 'main')).sort(), ['.gitignore', 'constraints/gates.ucf', 'silinx.json', 'sim/tb_gates.vhd', 'src/gates.sch.json', 'src/gates.vhd']);
+  assert.deepEqual(Object.keys(gh.filesAt('pmalo/fresh', 'main')).sort(), ['.gitignore', 'bench/bench.circ.json', 'constraints/gates.ucf', 'silinx.json', 'sim/tb_gates.vhd', 'src/gates.sch.json', 'src/gates.vhd']);
   await ptMenu(page, 'Sign out of GitHub');
   await page.waitDialog('Terminar sessão no GitHub');
   await page.dialogButton('Terminar Sessão');

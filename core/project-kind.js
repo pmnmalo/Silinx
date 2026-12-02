@@ -10,6 +10,7 @@ import { systemsOn, SYSTEMS_OFF } from './build-channel.js';
 import { SYSTEM_ORDER, CIRCUIT_EXAMPLES, CIRCUIT_ORDER, PROCESSOR_ORDER } from './examples.js';
 import { profileOf, systemProfile, withProfile } from './project-profile.js';
 import { CONSTRAINTS_ALT } from '../packages/silinx-fpga/src/parts.js';
+import { BENCH_PATH } from './system-doc.js';
 
 export const DESIGN_KIND = 'design';
 /** The design and simulation project's kind, as New Project, Design Properties and Open Project name it (#5133: for
@@ -31,6 +32,10 @@ export const offeredExamples = names => names.filter(n => systemsOn() || !(SYSTE
 export const newSystemKind = k => k === SYSTEM_KIND || k === 'embedded';
 /** Whether a project (its silinx.json) is a System project: its profile Embedded / SoC or System (#5440). */
 export const isSystemProject = pj => systemProfile(profileOf(pj));
+/** Whether `path` is the bench of the project `pj` when it is no System project (#6834: a Circuit project's, an FPGA Board
+ *  project's, core/project-bench.js): a drawing alone, neither a module of its design nor made into HDL (a System
+ *  project's is its System's). */
+export const ownBench = (pj, path) => path === BENCH_PATH && !!pj && !isSystemProject(pj);
 /** Why a project of `kind` cannot start from `template`, or why `kind` is no kind (New Project, the server's and the
  *  browser edition's stores, the MCP's new_project: one rule, one message), or null. */
 export function createRefusal(given, template = 'empty') {

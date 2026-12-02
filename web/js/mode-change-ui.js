@@ -25,7 +25,7 @@ async function context() {
   const files = (tree || []).filter(f => !/^build\//.test(f));
   const sys = systemFileOf(files);
   const texts = sys ? { [sys]: await api.readFile(S.project.name, sys).catch(() => '') } : {};
-  return { files, texts, generated: Object.keys(designState.hdlToSch || {}) };
+  return { files, texts, generated: Object.keys(designState.hdlToSch || {}), system: modeOf(S.project) === 'system' };
 }
 
 /** The plan done on the project (`name`): its files moved, its drawings' HDL paths followed, its bench written, its
@@ -46,7 +46,8 @@ async function apply(name, plan) {
 // a System's nodes one may keep going down (the FPGA, design and microcontroller nodes; a microcontroller: a processor
 // board's project, #5756)
 // (its System file's text, read at its path: a bench's or a shield's too, #6477)
-const nodesOf = ctx => { const [path, sys] = Object.entries(ctx.texts)[0] ?? []; return sys ? (readSystem(sys, { path }).system?.nodes ?? []).filter(n => ['fpga', 'design', 'mcu'].includes(n.kind)) : []; };
+// (a System project's nodes: a Circuit or a Board project's bench is no System's, #6834)
+const nodesOf = ctx => { const [path, sys] = Object.entries(ctx.texts)[0] ?? []; return sys && ctx.system ? (readSystem(sys, { path }).system?.nodes ?? []).filter(n => ['fpga', 'design', 'mcu'].includes(n.kind)) : []; };
 
 /** A mode change's plan (core/mode-change.js) from the choices: the project `pj`, the mode `to`, its context, the board
  *  chosen (Circuit → Board or System, #6730) and the node kept (System down). */

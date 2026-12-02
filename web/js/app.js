@@ -44,7 +44,7 @@ import { adoptDrawnHdl, drawnHdlClashes, freshHdl, openAsm, openFsm, openPetri, 
   openTt, openTtSchematic, openView, projectPart, refreshSyncBanner, schModules, staleHdl, syncBanner, viewTitle } from './drawings.js';
 import { checkFileSyntax, ownChecker, hdlDiagnostics, liveHdlDiagnostics, markStale, openMode, renderProcesses, saveAll, projectTool } from './processes.js';
 import { designOnly, hiddenHdl, refusedHere } from './design-only.js';
-import { hdlSideFile } from '/core/project-kind.js';
+import { hdlSideFile, ownBench as isOwnBench } from '/core/project-kind.js';
 import { inView, renderHierarchy, saveProjectJson, select, serialOp, setTop } from './design.js';
 import { printActive, printable, refreshSteps, settingsItems, setupMenus, setupToolbar, showPalette } from './menus.js';
 import { runSimulation } from './viewers.js';
@@ -163,7 +163,7 @@ export function compileProject() {
   // of the project, which can be the top, be simulated and implemented, with no file)
   designState.viewSources = [];
   designState.viewElsewhere = {};
-  const cpu = inCpuNode(S.project, { files: filesState.fileTree || [], texts: designState.viewTexts || {} }), views = Object.entries(designState.viewTexts || {}).filter(([f]) => !designState.schOwners?.[f] && !cpu(f));   // (not a System's CPU node's C nor drawings: its board's, #5486)
+  const cpu = inCpuNode(S.project, { files: filesState.fileTree || [], texts: designState.viewTexts || {} }), views = Object.entries(designState.viewTexts || {}).filter(([f]) => !designState.schOwners?.[f] && !cpu(f) && !isOwnBench(S.project, f));   // (not a System's CPU node's C nor drawings: its board's, #5486; nor a project's bench, #6834)
   // the modules of the HDL files, compiled once for the drawings below (#402)
   let hdlModules = null;
   const failedC = [];   // (a C source whose HDL cannot be made: its row and its errors, #2995)

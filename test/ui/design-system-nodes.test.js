@@ -5,6 +5,8 @@
 // warnings. Both interfaces. (A project with one node, an FPGA or a design project, is drawn as before: its own tests.)
 import { before, after } from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs/promises';
+import path from 'node:path';
 import { setupUi, uiTest, makeProject } from './harness.js';
 
 let env;
@@ -34,6 +36,8 @@ uiTest('#5414 a System project\'s nodes as the Design pane\'s branches, each wit
   const pj = await env.server.api('GET', '/api/projects/Nodes');
   delete pj.fileTree;
   await env.server.api('PUT', '/api/projects/Nodes', { ...pj, profile: 'system', board: null, constraints: null, top: null });
+  // (a System of before: no bench of its own, the one its FPGA project was made with removed once it is a System, #6834)
+  await fs.rm(path.join(env.server.workspace, 'Nodes', 'bench'), { recursive: true, force: true });
   await page.openProject('Nodes');
   await page.leftTab('design');
   await page.waitFor(() => [...document.querySelectorAll('#hier .row .lbl')].some((l) => l.textContent.trim() === 'uno'), [], { what: 'the nodes' });

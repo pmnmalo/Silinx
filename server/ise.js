@@ -360,6 +360,7 @@ import { isGeneratedSource, viewHdl } from '../core/view-hdl.js';
 import { inCpuNode } from '../core/drawing-code.js';
 import { blackboxesIn, blackboxModels } from '../core/c-blackbox.js';
 import { modulesFromLibrary } from '../core/schdoc.js';
+import { ownBench } from '../core/project-kind.js';
 
 // whether a path is in the project's System's CPU nodes' folders (core/drawing-code.js inCpuNode), its System document
 // read from the disk
@@ -379,7 +380,8 @@ export async function viewSources(project, projectDir, hdl = []) {
   const disk = await walkFiles(projectDir);
   // (.c too: #1531; not a System's CPU node's C sources and drawings: its board's program, #5486)
   const cpu = await cpuNodeOf(project, projectDir, disk);
-  const views = disk.filter(f => isGeneratedSource(f) && !out.includes(f) && !/^build\//.test(f) && !cpu(f));
+  // (nor a Circuit or an FPGA project's bench: a drawing alone, #6834)
+  const views = disk.filter(f => isGeneratedSource(f) && !out.includes(f) && !/^build\//.test(f) && !cpu(f) && !ownBench(project, f));
   if (!views.length) return [];
   // (a drawing whose HDL file is gone, deleted or removed from the project, is one without it: #231)
   const inProject = new Set((project.files || []).map(f => f.path).filter(f => disk.includes(f)));

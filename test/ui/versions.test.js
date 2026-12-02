@@ -50,7 +50,7 @@ uiTest('#5740 Save Version…, Versions…, Restore Project; a version before Re
   await page.menu('Project', 'Versions…');
   await page.waitDialog('Versions of Versions');
   assert.deepEqual(await heads(page), ['Version', 'Time', 'Author', 'Made', 'Name', 'Files']);
-  assert.deepEqual(await rows(page), ['1 | Ana | saved by hand | before the lab | +2 *']);
+  assert.deepEqual(await rows(page), ['1 | Ana | saved by hand | before the lab | +3 *']);   // (its files, its bench too, #6834)
   await page.dialogButton('Restore Project');
   await page.waitConsole(/^Restored Versions as version 1 had it: 1 file\(s\) written, 0 removed; the project before it kept as version 2 \(restore it to undo\)\.$/m);
   assert.equal(await readWs(env, name, 'src/a.vhd'), A);
@@ -72,7 +72,7 @@ uiTest('#5740 Save Version…, Versions…, Restore Project; a version before Re
     '4 | Ana | before Remove from Project |  | ~1 *',
     '3 | Ana | restored version 1 |  | ~1',
     '2 | Ana | before a restore |  | ~1',
-    '1 | Ana | saved by hand | before the lab | +2',
+    '1 | Ana | saved by hand | before the lab | +3',
   ]);
   // a row selected by a click; Close restores nothing
   await loaded(page);
@@ -86,7 +86,7 @@ uiTest('#5740 Save Version…, Versions…, Restore Project; a version before Re
   await page.menu('Projeto', 'Versões…');
   await page.waitDialog('Versões de Versions');
   assert.deepEqual(await heads(page), ['Versão', 'Hora', 'Autor', 'Feita', 'Nome', 'Ficheiros']);
-  assert.equal((await rows(page)).at(-1), '1 | Ana | guardada à mão | before the lab | +2');
+  assert.equal((await rows(page)).at(-1), '1 | Ana | guardada à mão | before the lab | +3');
   // (version 4: b in the project again; its file was kept in the folder, only silinx.json written)
   await page.dialogButton('Restaurar Projeto');
   await page.waitConsole(/^Restaurado Versions como a versão 4 o tinha: 0 ficheiro\(s\) escrito\(s\), 0 removido\(s\); o projeto antes disso guardado como versão 5 \(restaure-a para anular\)\.$/m);
@@ -172,7 +172,7 @@ uiTest('#5908 a damaged versions index: listed from the records, said; set aside
   await writeWs(env, name, ix, '{"version":1,"next":2,"vers');
   await page.menu('Project', 'Versions…');
   await page.waitDialog('Versions of Damaged');
-  assert.deepEqual(await rows(page), ['1 | Ana | saved by hand | first | +1 *'], 'from its record');
+  assert.deepEqual(await rows(page), ['1 | Ana | saved by hand | first | +2 *'], 'from its record');
   await page.waitConsole(/^WARNING: the versions' index of 'Damaged' was damaged \(not JSON\): rebuilt, 1 version\(s\) taken from their own records; no version that could be read is lost$/m);
   await page.dialogButton('Close');
   await page.menu('Project', 'Save Version…');

@@ -1057,6 +1057,8 @@ uiTest('browser edition: File ▸ Open Workspace Folder… keeps the projects in
   assert.deepEqual((await startEntries(page)).map((e) => e.text), ['In the folder Silinx-projects on the disk.', 'Open Workspace Folder…', 'Copy Browser Projects to the Folder', 'Use Browser Storage']);
   // a project created and edited in the folder: a project folder as the full application's
   await newProject(page, 'Disk', 'stopwatch-fpga');
+  // (New Project opens it on its bench, #6834: waited for, the file then opened over it)
+  await page.waitFor(() => window.Silinx.active?.path === 'bench/bench.circ.json', [], { what: 'its bench open' });
   await page.eval(() => window.SilinxApp.openFile('src/stopwatch.vhd'));
   await page.waitFor(() => window.Silinx.active?.id === 'file:src/stopwatch.vhd' && window.Silinx.active.editor);
   await page.eval(() => { const ed = window.Silinx.active.editor; ed.focus(); ed.setCursor({ line: 0, ch: 0 }); ed.replaceSelection('-- kept in the folder\n'); });

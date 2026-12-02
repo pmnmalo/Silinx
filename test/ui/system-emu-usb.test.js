@@ -82,13 +82,13 @@ uiTest('#6172 an Arduino Uno on its bench, Add Bench completing it (#6322, #6539
   await page.leftTab('design');
   await page.waitFor(n => window.Silinx.project?.name === n && document.querySelector('#hier .row'), ['UnoShield'], { what: 'UnoShield open' });
   await env.server.api('PUT', `/api/projects/UnoShield/file?path=${encodeURIComponent('uno/blink.hex')}`, intelHex(echoProgram()));
-  // (its board alone on its bench: no Bench row, #6569; Add Bench completes it, #6539)
-  assert.equal(await page.eval(() => [...document.querySelectorAll('#hier .row .lbl')].some(e => e.textContent === 'Bench')), false);
+  // (its board alone on its bench: the project's row not its bench, #6569, #6834; Add Bench completes it, #6539)
+  assert.equal(await page.eval(() => !!document.querySelector('#hier .row[data-key="project"] .meta')?.textContent.includes('bench.circ.json')), false);
   await page.treeRow('#hier', 'uno', { exact: true });
   await page.waitFor(() => [...document.querySelectorAll('#procs .row .lbl')].some(l => ['Add Bench', 'Criar Bancada'].includes(l.textContent.trim())), [], { what: 'Add Bench' });
   await page.eval(() => [...document.querySelectorAll('#procs .row')].find(r => ['Add Bench', 'Criar Bancada'].includes(r.querySelector('.lbl')?.textContent.trim())).dispatchEvent(new MouseEvent('dblclick', { bubbles: true })));
   await page.waitConsole(/UnoShield: a bench for its Arduino Uno, bench\/bench\.circ\.json/);
-  await page.waitFor(() => [...document.querySelectorAll('#hier .row .lbl')].some(e => e.textContent === 'Bench'), [], { what: 'its Bench\'s row (#6314)' });
+  await page.waitFor(() => document.querySelector('#hier .row[data-key="project"] .meta')?.textContent.includes('bench.circ.json'), [], { what: 'the project\'s row its bench (#6314, #6834)' });
   await page.treeRow('#hier', 'uno', { exact: true });
   await page.waitFor(() => [...document.querySelectorAll('#procs .row .lbl')].some(l => ['Emulate Node', 'Emular Nó'].includes(l.textContent.trim())), [], { what: 'its processes' });
   await page.eval(() => [...document.querySelectorAll('#procs .row')].find(r => ['Emulate Node', 'Emular Nó'].includes(r.querySelector('.lbl')?.textContent.trim())).dispatchEvent(new MouseEvent('dblclick', { bubbles: true })));

@@ -29,7 +29,7 @@ test('save_version, list_versions, restore_version: the whole project, one file;
   const orig = file('tv', T);
   const s = await call('versions', { action: 'save', project: 'tv', name: 'before the lab' });
   assert.equal(s.isError, false);
-  assert.equal(plain(s.text), "Version 1 of 'tv' saved: 1  TIME  MCP  saved by hand: before the lab  (+9)");
+  assert.equal(plain(s.text), "Version 1 of 'tv' saved: 1  TIME  MCP  saved by hand: before the lab  (+10)");
   // in the hidden folder only: not a file of the project
   assert.ok(fs.existsSync(path.join(P.projectDir('tv'), '.silinx', 'versions', 'index.json')));
   assert.ok(!(await P.fileTree('tv')).some(f => f.includes('.silinx')));
@@ -45,7 +45,7 @@ test('save_version, list_versions, restore_version: the whole project, one file;
     "3 version(s) of 'tv', newest first:",
     '  3  TIME  MCP  restored version 1  (~1 -1)',
     '  2  TIME  MCP  before a restore  (+1 ~1)',
-    '  1  TIME  MCP  saved by hand: before the lab  (+9)',
+    '  1  TIME  MCP  saved by hand: before the lab  (+10)',
   ].join('\n'));
   assert.deepEqual(l.data.versions.map(v => v.reason), ['restore', 'before-restore', 'manual']);
   // (#6529) a file's versions: those that changed it, each with what it did to it; none for a file no version has

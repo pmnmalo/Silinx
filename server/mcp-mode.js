@@ -15,6 +15,7 @@ import { systemFileOf } from '../core/system-doc.js';
 import { VIEW_RE } from '../core/view-hdl.js';
 import { generatedFiles } from './mcp-design-only.js';
 import { fixMissingTops } from './mcp-sources.js';
+import { isSystemProject } from '../core/project-kind.js';
 
 /** The project `name` given the mode `to`: the plan (core/mode-change.js) made from its files and done. `opts`: board,
  *  variant (Circuit → Board), keep (System → Board or Circuit), confirm (going down). Returns { plan, text }. */
@@ -58,5 +59,6 @@ export async function setMode(args) {
   if (other.length) throw toolError(`mode: give it with board, variant, keep or confirm alone, not ${other.join(', ')}`);
   const { project: name, mode, board, variant, keep, confirm } = args;
   const { plan, text } = await changeMode(name, mode, { board, variant, keep, confirm });
-  return { text, data: { project: name, mode, moved: plan.moves, system: plan.write?.path ?? null, kept: plan.kept, lost: plan.lost } };
+  // (a Circuit or a Board project's bench written, #6834: no System's)
+  return { text, data: { project: name, mode, moved: plan.moves, system: plan.write && isSystemProject(plan.project) ? plan.write.path : null, kept: plan.kept, lost: plan.lost } };
 }

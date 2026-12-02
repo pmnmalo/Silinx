@@ -33,7 +33,7 @@ test('#5755 set_design_properties mode: Circuit → Board with a board, its cons
   await ok('write_file', { project: 'c1', path: 'src/traffic.fsm.json', text: fs.readFileSync('examples/traffic-fpga/src/traffic.fsm.json', 'utf8') });
   await ok('set_top', { project: 'c1', top: 'traffic' });
   const r = await ok('set_design_properties', { project: 'c1', mode: 'board', board: 'basys2' });
-  assert.deepEqual(lines(r.text), ['c1: Board now (nothing lost).', '  its board basys2', '  its constraints file constraints/top.ucf, to be written']);
+  assert.deepEqual(lines(r.text), ['c1: Board now (nothing lost).', '  its board basys2', '  its board placed on its bench bench/bench.circ.json', '  its constraints file constraints/top.ucf, to be written']);
   const pj = await P.readProject('c1');
   assert.deepEqual([pj.kind, pj.board, pj.constraints, (await ok('project_info', { project: 'c1' })).data.mode], [undefined, 'basys2', 'constraints/top.ucf', 'board']);
   assert.ok(there('c1', 'constraints/top.ucf'), 'its constraints written');
@@ -47,12 +47,12 @@ test('#5755 set_design_properties mode: Circuit → Board with a board, its cons
 test('#6730 set_design_properties mode: Circuit → System with its board, Board then System in one step (its constraints written, moved into fpga/, its bench); none given, refused, nothing changed', async () => {
   await ok('new_project', { name: 'c2', mode: 'circuit' });
   await fails('set_design_properties', { project: 'c2', mode: 'system' }, 'the project \'c2\' is a Circuit project: going up to System, its drawings go to an FPGA board first, the System\'s first node: give its board');
-  assert.deepEqual([(await ok('project_info', { project: 'c2' })).data.mode, there('c2', BENCH)], ['circuit', false]);
+  assert.deepEqual([(await ok('project_info', { project: 'c2' })).data.mode, there('c2', BENCH)], ['circuit', true]);
   await ok('write_file', { project: 'c2', path: 'src/traffic.fsm.json', text: fs.readFileSync('examples/traffic-fpga/src/traffic.fsm.json', 'utf8') });
   await ok('set_top', { project: 'c2', top: 'traffic' });
   const r = await ok('set_design_properties', { project: 'c2', mode: 'system', board: 'basys2' });
-  assert.deepEqual(lines(r.text), ['c2: System now (nothing lost).', '  its board basys2', '  its constraints file constraints/top.ucf, to be written', '  its board the System\'s first node, fpga (basys2)',
-    '  its files moved into the node\'s folder, fpga/ (constraints, src)', '  its bench bench/bench.circ.json made, its board on it as the node fpga']);
+  assert.deepEqual(lines(r.text), ['c2: System now (nothing lost).', '  its board basys2', '  its board placed on its bench bench/bench.circ.json', '  its constraints file constraints/top.ucf, to be written', '  its board the System\'s first node, fpga (basys2)',
+    '  its files moved into the node\'s folder, fpga/ (constraints, src)', '  its bench bench/bench.circ.json the System\'s, its board on it the node fpga']);
   assert.deepEqual([r.data.moved, r.data.system, r.data.lost], [[{ from: 'constraints', to: 'fpga/constraints' }, { from: 'src', to: 'fpga/src' }], BENCH, []]);
   assert.deepEqual([(await ok('project_info', { project: 'c2' })).data.mode, there('c2', BENCH), there('c2', 'fpga/constraints/top.ucf'), fs.readdirSync(P.projectDir('c2')).filter(f => f.endsWith('.sys.json'))], ['system', true, true, []]);
   const c = await ok('check_drawing', { project: 'c2', file: BENCH });
@@ -62,7 +62,7 @@ test('#6730 set_design_properties mode: Circuit → System with its board, Board
 test('#5755 set_design_properties mode: blinky Board → System → Board, its board the first node and back, its files moved and kept', async () => {
   await ok('new_project_from_example', { name: 'b1', example: 'blinky-fpga' });
   const r = await ok('set_design_properties', { project: 'b1', mode: 'system' });
-  assert.deepEqual(lines(r.text), ['b1: System now (nothing lost).', '  its board the System\'s first node, fpga (basys2)', '  its files moved into the node\'s folder, fpga/ (constraints, sim, src)', '  its bench bench/bench.circ.json made, its board on it as the node fpga']);
+  assert.deepEqual(lines(r.text), ['b1: System now (nothing lost).', '  its board the System\'s first node, fpga (basys2)', '  its files moved into the node\'s folder, fpga/ (constraints, sim, src)', '  its bench bench/bench.circ.json the System\'s, its board on it the node fpga']);
   // (#6714 regression: its bench written, no System document; its board's part labelled with the node's id, its settings on it)
   assert.deepEqual([there('b1', 'src'), there('b1', 'fpga/src/top.vhd'), there('b1', 'fpga/constraints/top.ucf'), there('b1', BENCH), fs.readdirSync(P.projectDir('b1')).filter(f => f.endsWith('.sys.json'))], [false, true, true, true, []]);
   assert.deepEqual(JSON.parse(fs.readFileSync(path.join(P.projectDir('b1'), BENCH), 'utf8')).parts.map(p => [p.type, p.label, p.module, p.variant, p.constraints, p.interfaces]), [['fpga-basys2', 'fpga', 'top', '250', 'fpga/constraints/top.ucf', []]]);
@@ -100,7 +100,7 @@ test('#5755 #6590 set_design_properties mode: the uart-avr System down to Board 
   assert.deepEqual(lines(d.text).filter(l => l.startsWith('WARNING')), [
     'WARNING: lost: its bench bench/bench.circ.json (it stays in the folder, out of the flow)']);
   assert.deepEqual([d.data.kept, there('s1', 'uno/hello.hex'), (await P.readProject('s1')).board], ['fpga', true, 'basys2']);
-  await fails('set_design_properties', { project: 's1', mode: 'circuit' }, 'going down to Circuit loses, in \'s1\': its board, basys2; its constraints file fpga/uart.ucf (it stays on the disk); its HDL and C sources no drawing makes leave the project (they stay on the disk): fpga/uart_rx.vhd, fpga/uart_tx.vhd, fpga/debounce.vhd, fpga/sevenseg.vhd, fpga/uart.vhd; its implementation, emulation and programming. Give confirm true to do it (nothing is deleted from the disk).');
+  await fails('set_design_properties', { project: 's1', mode: 'circuit' }, 'going down to Circuit loses, in \'s1\': its board, basys2; its constraints file fpga/uart.ucf (it stays on the disk); its HDL and C sources no drawing makes leave the project (they stay on the disk): fpga/uart_rx.vhd, fpga/uart_tx.vhd, fpga/debounce.vhd, fpga/sevenseg.vhd, fpga/uart.vhd; its implementation, emulation and programming; its board\'s part on its bench bench/bench.circ.json (F1), and its wires\' ends there. Give confirm true to do it (nothing is deleted from the disk).');
   const c = await ok('set_design_properties', { project: 's1', mode: 'circuit', confirm: true });
   assert.equal(lines(c.text)[0], 's1: Circuit now (nothing deleted: what left the project stays on the disk).');
   const pj = await P.readProject('s1');
@@ -148,7 +148,7 @@ test('#6268 regression: a Circuit project given a board, by mode board or by boa
     results.push({ text: lines(r.text).map(l => l.replace(p, 'P')), data: { ...r.data, project: null, untrusted: null }, pj: { ...pj, name: null }, ucf: fs.readFileSync(path.join(P.projectDir(p), 'constraints/top.ucf'), 'utf8') });
   }
   assert.deepEqual(results[1], results[0]);
-  assert.deepEqual(results[0].text, ['P: Board now (nothing lost).', '  its board basys2', '  its constraints file constraints/top.ucf, to be written']);
+  assert.deepEqual(results[0].text, ['P: Board now (nothing lost).', '  its board basys2', '  its board placed on its bench bench/bench.circ.json', '  its constraints file constraints/top.ucf, to be written']);
   assert.deepEqual([results[0].pj.profile, results[0].pj.board, results[0].pj.constraints], ['fpga', 'basys2', 'constraints/top.ucf']);
   // (a device, a synthesis tool or a language with it: refused, mode board first, as the interface shows no more on a Circuit project)
   await ok('new_project_from_example', { name: 'tc3', example: 'traffic-circuit' });

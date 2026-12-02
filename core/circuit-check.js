@@ -53,6 +53,8 @@ export function checkCircuit(m, nets = circuitNets(m), { modules = null, runner 
     else if (d?.kind === 'sd') checkSd(p, d, nets, driven, say);
     else if (d?.kind === 'dht') checkDht(p, d, nets, say);
     else if (d?.kind === 'oled' || d?.kind === 'sensor') checkOled(p, d, nets, say, (id) => m.parts.find((x) => x.id === id)?.type);
+    // (a bench's one board, alone: a board works on its own, its buttons and its display, #6834)
+    else if (d?.kind === 'board' && m.parts.filter((x) => partDef(x.type)?.kind === 'board').length === 1) continue;
     else if (d && d.kind !== 'breadboard') checkOther(p, d, nets, say, cabled);
   }
   checkModels(m.parts, partDef, modules, say, part, runner);

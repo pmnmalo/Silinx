@@ -81,13 +81,17 @@ uiTest('#5878 #5939 an FPGA project: the device\'s menu in Design, Implement, Em
   assert.deepEqual(await warnings(page), []);
 });
 
-uiTest('#5878 #5939 a Circuit project: its Design row\'s menu, no I/O Pin Planning; Check Design', E, async (page) => {
+uiTest('#5878 #5939 #6834 a Circuit project: its project\'s row\'s menu (no Design row: the project is its bench), no I/O Pin Planning; Check Design', E, async (page) => {
   await makeProject(env, { name: 'DevCircuit', template: 'traffic-circuit' });
   await page.openProject('DevCircuit');
   await page.leftTab('design');
-  await page.waitFor(() => !!document.querySelector('#hier .row[data-key="device"]'), [], { what: 'the Design row' });
+  await page.waitFor(() => !!document.querySelector('#hier .row[data-key="project"] .badge'), [], { what: 'the project\'s row' });
+  assert.ok(!(await page.eval(() => document.querySelector('#hier .row[data-key="device"]'))), 'no Design row');
   // (no Design Properties…: no FPGA of its own, #6808; its name and mode the project's row's Project Properties…)
-  assert.deepEqual(await rowMenu(page, '#hier', 'Design'), ['Add Source…', 'Check Design']);
+  // (the former Design row's items first, then the project's own)
+  const pjMenu = await rowMenu(page, '#hier', 'DevCircuit');
+  assert.deepEqual(pjMenu.slice(0, 3), ['Add Source…', 'Check Design', 'Project Properties…']);
+  assert.ok(!pjMenu.includes('I/O Pin Planning') && !pjMenu.includes('Design Properties…'), pjMenu.join(', '));
   // (Simulate's: no device row, the project's its New Test Bench…, no Import Test Bench…: no HDL, #3780)
   await go(page, 'sim');
   await page.waitFor(() => [...document.querySelectorAll('#task-sim-panel .row .lbl')].some((l) => l.textContent === 'DevCircuit' && l.getClientRects().length), [], { what: 'Simulate\'s project' });

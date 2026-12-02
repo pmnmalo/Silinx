@@ -1716,12 +1716,12 @@ for (const theme of ['light', 'dark']) uiTest(`#1409 Tasks (${theme}): the side 
       icons: [...new Set([...document.querySelectorAll('#start-page .entry .ico')].filter((e) => e.getClientRects().length).map((e) => Math.round(e.getBoundingClientRect().width)))] };
   });
   assert.deepEqual(start, { buttons: 0, icons: [16] });
-  // the Files page: its rows as the trees', its folders' icon the app's
+  // the Files page: its rows as the trees', its folders' icon the app's (its first folder the bench's, every project's, #6834)
   await page.leftTab('files');
   await page.waitFor(() => document.querySelector('#files-page tr[data-file]')?.getClientRects().length > 0, [], { what: 'the Files page' });
   assert.deepEqual(await page.eval(() => ({ rows: [...new Set([...document.querySelectorAll('#files-page tr:not(:first-child)')].map((t) => Math.round(t.getBoundingClientRect().height)))],
     folder: document.querySelector('#files-page .folder-row td').textContent, icon: !!document.querySelector('#files-page .folder-row .ico svg') })),
-  { rows: [26], folder: 'constraints/', icon: true });
+  { rows: [26], folder: 'bench/', icon: true });
   await noWarnings(page);
 });
 

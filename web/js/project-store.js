@@ -25,6 +25,12 @@ import { SYSTEM_KIND, DESIGN_KIND, boardRefusal, circuitExample, createRefusal, 
 import { exampleName } from '../../core/examples.js';
 import { profileOf } from '../../core/project-profile.js';
 import { newSystemFiles } from '../../core/system-doc.js';
+
+// a new project's files with its bench (a Circuit project's, an FPGA Board project's, #6834: core/project-bench.js)
+const withBench = async (json, files) => {
+  const b = (await import('../../core/project-bench.js')).missingBench(json, Object.keys(files));
+  return b ? { ...files, [b.path]: b.text } : files;
+};
 import { foldName, foldsToProjectFile, PROJECT_FILE, sameNameIn, spelledAs } from '../../core/fold-name.js';
 import { langOfPath } from '../../core/file-kinds.js';
 import { registerWritten, renameEntries, deleteEntries } from '../../core/project-entries.js';
@@ -635,7 +641,7 @@ export function projectOps(getStore, examples = {}, { beforeMigrate = null } = {
           const c = circuitExample(json), files = clone(ex.files);
           for (const f of c.drop) delete files[f];
           await recordOwn(name);
-          await S().create(name, migrateProject(c.project), files);
+          await S().create(name, migrateProject(c.project), await withBench(c.project, files));
           return clone(c.project);
         }
         if (device) json.device = device;
@@ -656,14 +662,14 @@ export function projectOps(getStore, examples = {}, { beforeMigrate = null } = {
           if (top) files[top.path] = top.text;
         }
         await recordOwn(name);
-        await S().create(name, migrateProject(json), files);
+        await S().create(name, migrateProject(json), await withBench(json, files));
         return clone(json);
       }
       const json = newProjectJson(name, { device, board, kind });   // (core/project-defaults.js, as the server's, #4766)
       await recordOwn(name);
       // (a System project: its System document and its bench, its one node, #6328)
       const sysFiles = newSystemKind(kind) ? Object.fromEntries(newSystemFiles(name, json.preferredLanguage, { bench: bench !== false }).map((f) => [f.path, f.text])) : {};
-      await S().create(name, json, sysFiles, { dirs: newProjectDirs(kind) });   // (none for a System project, #6111)
+      await S().create(name, json, await withBench(json, sysFiles), { dirs: newProjectDirs(kind) });   // (none for a System project, #6111)
       return clone(json);
     },
     /** A whole project at once (imports, bundles, copies): its description normalised (what it drops
@@ -678,6 +684,13 @@ export function projectOps(getStore, examples = {}, { beforeMigrate = null } = {
     },
     project: async name => {
       let p = await loaded(name, { fresh: true });
+      // (a Circuit project or an FPGA Board project with no bench: its bench, #6834, as the server's)
+      const bench = p && p.json?.trusted !== false ? (await import('../../core/project-bench.js')).missingBench(p.json, Object.keys(p.files)) : null;
+      if (bench) {
+        if (beforeMigrate) await Promise.resolve().then(() => beforeMigrate(name)).catch(() => {});   // (its version kept first)
+        await S().writeFile(name, bench.path, bench.text);
+        p = await loaded(name, { fresh: true });
+      }
       // (a System project of before: onto its bench first, its version kept, #6477: as the server's, server/bench-migrate.js;
       // a Board project's bench of before renamed, #6788)
       if (p && p.json?.trusted !== false && Object.keys(p.files).some((f) => /\.sys\.json$/i.test(f) || f === 'shield/shield.circ.json')) {
