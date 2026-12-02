@@ -13,18 +13,19 @@ export function genericUtilization(counts) {
 }
 
 /**
- * The synthesis of a script: script(top) -> the Yosys commands after the flat module is read (e.g. `synth -flatten -top
+ * The synthesis of a script: script(top, opts) -> the Yosys commands after the flat module is read (e.g. `synth -flatten -top
  * ${top}`); files: what the script reads besides ({ name: text }); utilization(counts): the resources of the netlist's
  * cells (genericUtilization); quiet: the RegExps of Yosys's messages that say nothing about the design. Returns
  * async (input, { run, onLine }) -> { top, files, cells, util, warnings, log }.
  */
 export function scriptSynthesis({ script, files = {}, utilization = genericUtilization, quiet = [] }) {
   if (typeof script !== 'function') throw new Error('a synthesis script needs script(top)');
-  return async (input, { run, onLine = () => {} } = {}) => {
+  return async (input, opts = {}) => {
+    const { run, onLine = () => {} } = opts;
     const { text, top, warnings = [] } = input;
     if (scriptTopError(top)) throw new Error(scriptTopError(top));   // (#3416)
     const log = [];
-    const out = await run(['-q', '-p', `read_verilog -sv ${top}_syn.v; ${script(top)}; ${outputs(top)}`], { ...files, [`${top}_syn.v`]: text },
+    const out = await run(['-q', '-p', `read_verilog -sv ${top}_syn.v; ${script(top, opts)}; ${outputs(top)}`], { ...files, [`${top}_syn.v`]: text },
       l => { if (!quiet.some(re => re.test(l))) { log.push(l); onLine(l); } });
     const json = asText(out[`${top}.json`]);
     const cells = cellCounts(json, top);

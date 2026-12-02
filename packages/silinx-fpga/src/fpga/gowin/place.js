@@ -2,7 +2,9 @@
 // bel's fuses (LUTs, ALUs, flip-flops, the slices' shared attributes, distributed RAM, I/O buffers and their banks, block SRAMs,
 // the DSPs, the rPLLs and oscillators: pll-osc.js, the I/O logic: iologic.js, the HCLK's dividers, DHCEN, DCS and DQCE: hclk.js),
 // then the banks' I/O standards (differential, MIPI and I3C I/O among them), then the configuration pins' defaults (db.io_cfg).
-// The primitives the GW1N-9C has not (PLLVR, PLLA, DLLDLY, BANDGAP, EMCU, BUFS, ADC, the GW5A's) are refused by name.
+// The primitives the GW1N-9C has not (PLLVR, PLLA, DLLDLY, BANDGAP, EMCU, BUFS, ADC, the GW5A's) are refused by name. The GW5A-25A
+// (#6642): its I/O (default LVCMOS33, a clock input through an HCLK, the fuses in another cell, the unused pins' pulls), the block
+// SRAMs' initial values by block (pack.js), its other primitives refused (GW5A_PORTED).
 import { ATTRIDS } from './attrids.js';
 import { addAttrVal, setBits, shortvalFuses, longvalFuses, bankFuses, bankIoFuses, locBank } from './chipdb.js';
 import { bsramAttrs, storeBsramInit } from './bsram-dsp.js';
@@ -10,6 +12,7 @@ import { placeDsp } from './dsp.js';
 import { pllAttrs, oscAttrs, oscPowerSave } from './pll-osc.js';
 import { IOLOGIC_TYPES, placeIologic } from './iologic.js';
 import { hclkAttrs, dhcenFuses, dcsFuses, dqceFuses } from './hclk.js';
+import { GW5A } from './gw5a.js';
 
 const DEFAULT_IOSTD = { IBUF: 'LVCMOS18', OBUF: 'LVCMOS18', TBUF: 'LVCMOS18', IOBUF: 'LVCMOS18', TLVDS_IBUF: 'LVDS25', TLVDS_OBUF: 'LVDS25',
   TLVDS_TBUF: 'LVDS25', TLVDS_IOBUF: 'LVDS25', ELVDS_IBUF: 'LVCMOS33D', ELVDS_OBUF: 'LVCMOS33D', ELVDS_TBUF: 'LVCMOS33D', ELVDS_IOBUF: 'LVCMOS33D' };
@@ -29,11 +32,38 @@ const IOSTD_ALIAS = [[['BLVDS25E'], 'BLVDS_E'], [['LVTTL33'], 'LVCMOS33'], [['LV
   [['HSTL15', 'HSTL18_I', 'HSTL18_II'], 'HSTL'], [['SSTL15', 'SSTL18_I', 'SSTL18_II', 'SSTL25_I', 'SSTL25_II', 'SSTL33_I', 'SSTL33_II'], 'SSTL'], [['MLVDS25E'], 'MLVDS_E'],
   [['SSTL15D', 'SSTL18D_I', 'SSTL18D_II', 'SSTL25D_I', 'SSTL25D_II', 'SSTL33D_I', 'SSTL33D_II'], 'SSTL_D'], [['HSTL15D', 'HSTL18D_I', 'HSTL18D_II'], 'HSTL_D'],
   [['RSDS'], 'RSDS25'], [['RSDS25E'], 'RSDS_E']];
+// (the GW5A's: its buffers' standard LVCMOS33 and their pull's strength medium, as gowin_pack's main sets them)
+const GW5_IOSTD = { ...DEFAULT_IOSTD, IBUF: 'LVCMOS33', OBUF: 'LVCMOS33', TBUF: 'LVCMOS33', IOBUF: 'LVCMOS33' };
+const GW5_INIT_IO_ATTRS = Object.fromEntries(Object.entries(INIT_IO_ATTRS).map(([k, v]) => [k, { ...v, PULL_STRENGTH: 'MEDIUM' }]));
+// the GW5A-25A's clock inputs on its bottom edge whose HCLK routing sets the fuses of another input too (gowin_pack's _hclk_io_pairs)
+const HCLK_IO_PAIRS = new Map([['36,11', [36, 30]], ['36,25', [36, 32]], ['36,53', [36, 28]], ['36,74', [36, 90]]]);
+// get_pullup_io: an unused configuration pin's pull (the GW5A's)
+const NO_PULLUP = new Set([...Array.from({ length: 24 }, (_, i) => `D${String(i + 8).padStart(2, '0')}`), 'INITDLY0', 'INITDLY1']);
+function pullupIo(cfg) {
+  if (cfg.includes('TDO') || cfg.includes('DOUT')) return { TO: 'INV', ODMUX_1: '1', PULLMODE: 'UP' };
+  if (cfg.includes('RDWR') || cfg.includes('RDWR_B') || cfg.includes('PUDC_B')) return { PADDI: 'PADDI', PULLMODE: 'DOWN' };
+  return cfg.some(c => NO_PULLUP.has(c)) ? { PADDI: 'PADDI', PULLMODE: 'NONE' } : { PADDI: 'PADDI', PULLMODE: 'UP' };
+}
+// iob_is_connected_to_HCLK_GCLK: an input whose output's net is routed through an HCLK to a global clock
+const hclkGclk = (ctx, connections) => !!connections?.O && Object.values(ctx.netnames).some(net => String(net.attributes?.ROUTING ?? '').includes('HCLK_GCLK')
+  && connections.O.some(b => net.bits.includes(b)));
+// an I/O buffer's fuses: in its own cell, or (the GW5A's) in the cell its bel names; the IOR3's B in its A's table
+function iobFuseCell(ctx, row, col, iobIdx) {
+  const { db } = ctx, t = db.tileAt(row, col);
+  if (!GW5A.has(ctx.device)) return [row, col, t.get('ttyp'), iobIdx];
+  const off = t.get('bels').get(`IOB${iobIdx}`).get('fuse_cell_offset');
+  const [r, c] = off ? [row + off[0], col + off[1]] : [row, col];
+  return [r, c, db.grid[r][c], row === 2 && col === 91 && iobIdx === 'B' ? 'A' : iobIdx];
+}
 const iostdAlias = s => IOSTD_ALIAS.find(([k]) => k.includes(s))?.[1] ?? s;
 const REFINE = { SLEW_RATE: 'SLEWRATE', PULL_MODE: 'PULLMODE', OPEN_DRAIN: 'OPENDRAIN' };
 const BSRAM_TYPES = new Set(['DP', 'SDP', 'SP', 'ROM']);
 const DSP_TYPES = new Set(['MULTADDALU18X18', 'MULTALU36X18', 'MULTALU18X18', 'MULT36X36', 'MULT18X18', 'MULT9X9', 'PADD18', 'PADD9', 'ALU54D', 'MULT12X12', 'MULTALU27X18', 'MULTADDALU12X12']);
 const UNSUPPORTED = /^(BANDGAP|EMCU|BUFS|OSC|ADC|PLL|DLLDLY)/;
+// the GW5A's primitives ported (#6642): the I/O buffers, the slices' (LUTs, flip-flops, ALUs, wide muxes), the block SRAMs, the global
+// buffers and the configuration's; its I/O logic, clock dividers and selectors, oscillator, PLLs, DSPs and distributed RAM have
+// fuses of their own in gowin_pack.py, not ported: refused rather than written as the GW1N's
+const GW5A_PORTED = /^(IOB|GSR|PINCFG|BUFG|MUX2_|DFF|LUT|ALU|DP$|SDP$|SP$|ROM$|BSRAM_AUX$)/;
 const OSC_TYPES = new Set(['OSC', 'OSCZ', 'OSCF', 'OSCH', 'OSCW', 'OSCO']);
 // a MIPI input's B pin, in its aux cell
 const MIPI_AUX = { A: { IO_TYPE: 'LVDS25', LPRX_A2: 'ENABLE', ODMUX: 'TRIMUX', OPENDRAIN: 'OFF', DIFFRESISTOR: 'OFF', BANK_VCCIO: '2.5' },
@@ -106,7 +136,7 @@ export function sliceFuses(ctx) {
 
 // an I/O buffer: its bank, its mode and attributes, set after every bel is placed (ctx.ioBels); a differential pair's on its
 // P pin (its N pin's cell skipped), a MIPI input's on its A pin
-function placeIob(ctx, t, parms, attrs, num, row, col, name) {
+function placeIob(ctx, t, parms, attrs, num, row, col, name, cell) {
   const { db } = ctx;
   let edge = 'T', idx = col;
   if (row === db.rows) edge = 'B';
@@ -139,7 +169,8 @@ function placeIob(ctx, t, parms, attrs, num, row, col, name) {
   const desc = { pos: [row - 1, col - 1, num], attrs: {}, flags };
   if (!ctx.ioBels.has(bank)) ctx.ioBels.set(bank, new Map());
   ctx.ioBels.get(bank).set(belName, desc);
-  let iostd = DEFAULT_IOSTD[mode];
+  const gw5 = GW5A.has(ctx.device);
+  let iostd = (gw5 ? GW5_IOSTD : DEFAULT_IOSTD)[mode];
   if (!iostd) throw new Error(`gowin_pack: no default I/O standard for ${mode} (${name})`);
   for (const flag of Object.keys(attrs)) {
     const nv = flag.split('=');
@@ -151,6 +182,12 @@ function placeIob(ctx, t, parms, attrs, num, row, col, name) {
   desc.attrs.IO_TYPE = iostd;
   if ('DIFF' in parms && 'MIPI_OBUF' in parms) desc.attrs.MIPI = 'ENABLE';
   if ('I3C_IOBUF' in parms) desc.attrs.I3C_IOBUF = 'ENABLE';
+  // (the GW5A-25A: an input that feeds a clock through an HCLK; some of them set the fuses of another input of the edge too)
+  if (ctx.device === 'GW5A-25A' && hclkGclk(ctx, cell?.connections)) {
+    const pair = HCLK_IO_PAIRS.get(`${row - 1},${col - 1}`);
+    if (pair) ctx.ioBels.get(bank).set(`${belName}$pair`, { pos: [...pair, 'A'], attrs: { IO_TYPE: iostd }, flags: { ...flags, HCLK_PAIR: true } });
+    flags.HCLK = true;
+  }
 }
 
 const IN_MODES = new Set(['IBUF', 'IOBUF', 'TLVDS_IBUF', 'TLVDS_IOBUF', 'ELVDS_IBUF', 'ELVDS_IOBUF']);
@@ -163,7 +200,7 @@ function iobAttrs(ctx, iob, inBank) {
   const { mode } = iob.flags, [row] = iob.pos;
   let base = mode, lvds = null;
   if (mode.startsWith('TLVDS_') || mode.startsWith('ELVDS_')) { base = mode.slice(6); lvds = { HYSTERESIS: 'NA', PULLMODE: 'NONE', OPENDRAIN: 'OFF' }; }
-  const io = { ...INIT_IO_ATTRS[base], ...lvds };
+  const io = { ...(GW5A.has(ctx.device) ? GW5_INIT_IO_ATTRS : INIT_IO_ATTRS)[base], ...lvds };
   // (a constant output enable takes special fuses)
   if (mode !== 'IBUF' && !DIFF_IN.has(mode)) {
     if ('NET_OEN' in iob.flags) {
@@ -235,22 +272,30 @@ function ioBanks(ctx) {
         }
       }
     }
-    if (!vccio) iostd = 'LVCMOS12';
+    if (!vccio) iostd = GW5A.has(ctx.device) ? 'LVCMOS33' : 'LVCMOS12';
     if (!('BANK_VCCIO' in inBank)) inBank.BANK_VCCIO = VCC_IOS[iostd];
     ctx.banks.get(bank).iostd = iostd;
     for (const [, iob] of ios) {
-      const [row, col, idx] = iob.pos, t = db.tileAt(row, col);
+      const [row, col, idx] = iob.pos, gw5 = GW5A.has(ctx.device);
       const [io, b, lvds] = iobAttrs(ctx, iob, inBank);
+      const base = iob.flags.mode.replace(/^[TE]LVDS_/, '');
       for (const [iobIdx, atr] of [[idx, io], ['B', b]]) {
         const ioAttrs = new Set();
         for (const [k, v] of Object.entries(atr)) {
           if (!(k in ATTRIDS.iob.ids)) continue;   // (gowin_pack prints "XXX IO: add … key handle")
           addAttrVal(db, 'IOB', ioAttrs, ATTRIDS.iob.ids[k], need(ATTRIDS.iob.vals, v, k));
-          if (k === 'LVDS_OUT' && v !== 'ENABLE' && v !== 'ON') continue;
+          if (k === 'LVDS_OUT' && v !== 'ENABLE' && v !== 'ON' && !gw5) continue;
           if (k === 'IO_TYPE' && k in inBank && inBank[k].startsWith('LVDS')) continue;
           inBank[k] = v;
         }
-        setBits(ctx.tilemap.get(`${row},${col}`), longvalFuses(db, t.get('ttyp'), ioAttrs, `IOB${iobIdx}`));
+        if (gw5) {
+          // (an output's tristate mux; an HCLK clock input's, and its pair's, own code)
+          if (['OBUF', 'IOBUF', 'TBUF'].includes(base)) addAttrVal(db, 'IOB', ioAttrs, ATTRIDS.iob.ids.IOB_UNKNOWN51, ATTRIDS.iob.vals.TRIMUX);
+          else if (base === 'IBUF' && iob.flags.HCLK) addAttrVal(db, 'IOB', ioAttrs, ATTRIDS.iob.ids.IOB_UNKNOWN67, ATTRIDS.iob.vals.UNKNOWN263);
+          else if (base === 'IBUF' && iob.flags.HCLK_PAIR) addAttrVal(db, 'IOB', ioAttrs, ATTRIDS.iob.ids.IOB_UNKNOWN67, ATTRIDS.iob.vals.UNKNOWN266);
+        }
+        const [fr, fc, fttyp, fidx] = iobFuseCell(ctx, row, col, iobIdx);
+        setBits(ctx.tilemap.get(`${fr},${fc}`), longvalFuses(db, fttyp, ioAttrs, `IOB${fidx}`));
         if (idx === 'B' || !lvds) break;
       }
     }
@@ -269,8 +314,9 @@ function ioBanks(ctx) {
       if (cfg.length) throw new Error(`gowin_pack: Pin ${bel} with alt configurstions ${cfg} has no bank.`);
       continue;
     }
+    const gw5 = GW5A.has(ctx.device);
     if (!ctx.banks.has(bank)) {
-      const ioStd = 'LVCMOS18';
+      const ioStd = gw5 ? 'LVCMOS33' : 'LVCMOS18';
       ctx.banks.set(bank, { iostd: ioStd });
       const [brow, bcol] = db.bankTiles.get(bank);
       const bankAttrs = new Set();
@@ -281,13 +327,20 @@ function ioBanks(ctx) {
     }
     const ioStd = ctx.banks.get(bank).iostd;
     const attrs = { IO_TYPE: ioStd, BANK_VCCIO: VCC_IOS[ioStd] };
+    if (gw5) {
+      const drive = ioStd === 'LVCMOS10' ? '4' : '8';
+      Object.assign(attrs, { OPENDRAIN: 'OFF', DRIVE: drive, DRIVE_LEVEL: drive }, pullupIo(cfg));
+    }
     const side = bel[2], num = Number(bel.slice(3, -1)), iobIdx = bel.at(-1);
     const [row, col] = { T: [0, num - 1], B: [db.rows - 1, num - 1], L: [num - 1, 0], R: [num - 1, db.cols - 1] }[side];
     const t = db.tileAt(row, col);
     if (!t.get('bels').has(`IOB${iobIdx}`)) continue;
     const ioAttrs = new Set();
     for (const [k, v] of Object.entries(attrs)) addAttrVal(db, 'IOB', ioAttrs, ATTRIDS.iob.ids[k], need(ATTRIDS.iob.vals, v, k));
-    setBits(ctx.tilemap.get(`${row},${col}`), longvalFuses(db, t.get('ttyp'), ioAttrs, `IOB${iobIdx}`));
+    // (the GW5A's IOR3: its B pin's cell has none of its own)
+    if (gw5 && row === 3 && col === 91) continue;
+    const [fr, fc, fttyp, fidx] = iobFuseCell(ctx, row, col, iobIdx);
+    setBits(ctx.tilemap.get(`${fr},${fc}`), longvalFuses(db, fttyp, ioAttrs, `IOB${fidx}`));
   }
 }
 const need = (o, k, what) => { if (!(k in o)) throw new Error(`gowin_pack: no code for ${what}=${k}`); return o[k]; };
@@ -304,12 +357,13 @@ export function place(ctx, bels) {
       parms.OUTPUT_USED = o; parms.INPUT_USED = i; parms.ENABLE_USED = e;
       typ = 'IOB';
     }
+    if (GW5A.has(ctx.device) && !GW5A_PORTED.test(typ)) throw new Error(`gowin_pack: the primitive ${typ} (${b.name}) is not supported on the ${ctx.device} yet`);
     if (IOLOGIC_TYPES.has(typ)) { placeIologic(ctx, ctx.cells, b); continue; }
     // (no fuses of their own: the user flash, the MIPI pins' cells; the I2C and SSPI pins' configuration, as gowin_pack's defaults)
     if (typ === 'GSR' || typ.startsWith('MUX2_') || typ.startsWith('FLASH') || typ.startsWith('MIPI_OBUF') || (typ.startsWith('MIPI_IBUF') && !typ.startsWith('MIPI_IBUF_AUX'))) continue;
     if (typ === 'PINCFG') {
-      if ('I2C' in parms) throw new Error(' i2c_as_gpio has conflicting settings in nexpnr and gowin_pack.');
-      if ('SSPI' in parms) throw new Error(' sspi_as_gpio has conflicting settings in nexpnr and gowin_pack.');
+      if (!!ctx.opts.i2c !== ('I2C' in parms)) throw new Error(' i2c_as_gpio has conflicting settings in nexpnr and gowin_pack.');
+      if (!!ctx.opts.sspi !== ('SSPI' in parms)) throw new Error(' sspi_as_gpio has conflicting settings in nexpnr and gowin_pack.');
       continue;
     }
     if (typ.startsWith('MIPI_IBUF_AUX')) {
@@ -347,12 +401,14 @@ export function place(ctx, bels) {
       placeDff(ctx, Number(num), ctx.lastMode, row, col, attrs.LATCH === '00000000000000000000000000000001');
     }
     else if (typ.startsWith('LUT')) placeLut(ctx, t, tile, parms, Number(num), row, col);
-    else if (typ.slice(0, 3) === 'IOB') placeIob(ctx, t, parms, attrs, num, row, col, b.name);
+    else if (typ.slice(0, 3) === 'IOB') placeIob(ctx, t, parms, attrs, num, row, col, b.name, cell);
     else if (typ.startsWith('RAM16SDP') || typ === 'RAMW') {
       for (let i = 0; i < 4; i++) slice(ctx, row, col, i).MODE = 'SSRAM';
       Object.assign(slice(ctx, row, col, 2), { LSRONMUX: 'LSRMUX', LSR_MUX_LSR: 'INV', CLKMUX_1: 'UNKNOWN', CLKMUX_CLK: 'SIG' });
     } else if (BSRAM_TYPES.has(typ) || typ === 'BSRAM_AUX') {
       if (typ === 'BSRAM_AUX') typ = cell.type;
+      // (the GW5A's initial values written once every block is known: their order, gowin_pack's gw5a_bsrams)
+      else if (GW5A.has(ctx.device)) ctx.gw5Bsrams.push({ col: col - 1, row: row - 1, typ, parms, attrs });
       else storeBsramInit(ctx, row - 1, col - 1, typ, parms, attrs);
       setBits(tile, shortvalFuses(db, t.get('ttyp'), bsramAttrs(ctx, cell, typ, parms), `BSRAM_${typ}`));
     } else if (DSP_TYPES.has(typ) || typ === 'DSP_AUX') {

@@ -2,6 +2,7 @@
 // MIT): set_bsram_attrs and its byte enables, store_bsram_init_val (the initial values' map, below the main grid),
 // the DSPs' set_dsp_attrs moved to dsp.js (#4333), re-exported.
 import { ATTRIDS } from './attrids.js';
+import { GW5A } from './gw5a.js';
 import { addAttrVal, setBits } from './chipdb.js';
 
 const BIT_WIDTHS = { 1: '1', 2: '2', 4: '4', 8: '9', 9: '9', 16: '16', 18: '16', 32: 'X36', 36: 'X36' };
@@ -73,14 +74,15 @@ export function bsramAttrs(ctx, cell, typ, params) {
   return fin;
 }
 
-/** store_bsram_init_val: a block SRAM's INIT_RAM_xx into the initial values' map (ctx.bsramInit, rows of Uint8Array). */
-export function storeBsramInit(ctx, row, col, typ, parms, attrs) {
-  const { db } = ctx;
+/** store_bsram_init_val: a block SRAM's INIT_RAM_xx into the initial values' map (ctx.bsramInit, rows of Uint8Array); on the
+ *  GW5A, each block 72 bits wide, the map's columns the blocks' (mapOffset: the block's order among the used ones). */
+export function storeBsramInit(ctx, row, col, typ, parms, attrs, mapOffset = 0) {
+  const { db } = ctx, gw5 = GW5A.has(ctx.device), height = gw5 ? 72 : 256;
   if (typ === 'BSRAM_AUX' || !('INIT_RAM_00' in parms)) return;
   attrsUpper(attrs);
   const subtype = attrs.BSRAM_SUBTYPE;
-  if (!ctx.bsramInit) ctx.bsramInit = Array.from({ length: 256 * db.simplio_rows.length }, () => new Uint8Array(db.width));
-  const loc = Array.from({ length: 256 }, () => new Uint8Array(180));
+  if (!ctx.bsramInit) ctx.bsramInit = Array.from({ length: height * db.simplio_rows.length }, () => new Uint8Array(db.width));
+  const loc = Array.from({ length: 256 }, () => new Uint8Array(gw5 ? 72 : 180));
   let width;
   if (!subtype.trim()) width = 256;
   else if (subtype === 'X9') width = 288;
@@ -110,7 +112,13 @@ export function storeBsramInit(ctx, row, col, typ, parms, attrs) {
     }
   }
   let y = 0;
-  for (const brow of [...db.simplio_rows].sort((p, q) => p - q)) { if (row === brow) break; y += 256; }
+  for (const brow of [...db.simplio_rows].sort((p, q) => p - q)) { if (row === brow) break; y += height; }
+  if (gw5) {
+    // (the block's map turned: 72 rows of 256, at its place among the used blocks; flipud)
+    const x = 256 * mapOffset;
+    for (let i = 71; i >= 0; i--, y++) for (let j = 0; j < 256; j++) ctx.bsramInit[y][x + j] = loc[j][i];
+    return;
+  }
   let x = 0;
   for (let j = 0; j < col; j++) x += db.tileAt(0, j).get('width');
   for (let i = 255; i >= 0; i--, y++) ctx.bsramInit[y].set(loc[i], x);   // (flipud)

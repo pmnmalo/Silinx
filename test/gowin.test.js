@@ -71,7 +71,8 @@ test('the Gowin family: its part, its formats, its back end\'s steps and constra
   assert.equal(deviceFamily(d), 'gowin');
   assert.equal(familyName('gowin'), 'Gowin GW1N');
   assert.deepEqual([openOnlyDevice(d), constraintsFormatOf(d), constraintsExtOf(d), bitstreamExtOf(d)], [true, 'cst', '.cst', '.fs']);
-  assert.deepEqual(GOWIN_DEVICES, { 'gw1nr-9c/qn88-6': { device: 'GW1NR-LV9QN88PC6/I5', family: 'GW1N-9C' }, 'gw2ar-18c/qn88-8': { device: 'GW2AR-LV18QN88C8/I7', family: 'GW2A-18C' }, 'gw2a-18c/pg256-8': { device: 'GW2A-LV18PG256C8/I7', family: 'GW2A-18C' } });   // (the Tang Nano 20K's, #6641)
+  assert.deepEqual(GOWIN_DEVICES, { 'gw1nr-9c/qn88-6': { device: 'GW1NR-LV9QN88PC6/I5', family: 'GW1N-9C' }, 'gw2ar-18c/qn88-8': { device: 'GW2AR-LV18QN88C8/I7', family: 'GW2A-18C' }, 'gw2a-18c/pg256-8': { device: 'GW2A-LV18PG256C8/I7', family: 'GW2A-18C' },   // (the Tang Nano 20K's, #6641)
+    'gw5a-25a/mg121-1': { device: 'GW5A-LV25MG121NC1/I0', family: 'GW5A-25A', vopts: ['sspi_as_gpio'], pack: { sspi: true, cpu: true } } });
   assert.deepEqual(gowinDevice({ device: 'gw2ar-18c', pkg: 'qn88', speed: '-8' }), GOWIN_DEVICES['gw2ar-18c/qn88-8']);
   assert.deepEqual(gowinDevice({ device: 'gw1nr-9c', pkg: 'qn88', speed: '-6' }), GOWIN_DEVICES['gw1nr-9c/qn88-6']);
   assert.equal(gowinDevice({ device: 'gw1nr-9c', pkg: 'qn48', speed: '-6' }), null);
@@ -98,10 +99,13 @@ const SPEC = { top: 'blinky', family: 'gowin', device: 'gw1nr-9c', pkg: 'qn88', 
 const warnings = log => log.filter(l => /^WARNING/.test(l));
 
 test('a design from HDL to its routed design: synth_gowin, nextpnr-himbaechel-gowin at the CST\'s pins and its clock; gowin_pack\'s .fs', async () => {
-  const { log, files, io } = memoryIo(PINS);
+  const scripts = [];
+  const { log, files, io } = memoryIo(PINS, { yosys: (args, ...rest) => { scripts.push(args[args.indexOf('-p') + 1]); return yosysNode(args, ...rest); } });
   const r = await runFlow(SPEC, io);
   assert.ok(r.ok, r.error);
   assert.deepEqual(warnings(log), []);
+  // (the GW1N's synthesis: synth_gowin with no family; the GW5A's has its own, #6642)
+  assert.ok(scripts.some(sc => / synth_gowin -top blinky;/.test(sc)) && !scripts.some(sc => /-family/.test(sc)), scripts.join('\n'));
   assert.deepEqual(log.filter(l => /^=== SILINX STEP/.test(l)), ['synth', 'translate', 'par', 'bitgen'].map(s => `=== SILINX STEP ${s} ===`));
   assert.ok(log.includes('Netlist of <blinky> read; constraints: blinky.cst, 3 pin location(s), 1 PERIOD constraint(s).'));
   assert.deepEqual(r.report.synthesis.utilization.map(u => u.name), ['Number of LUT4s', 'Number of flip-flops', 'Number of carry cells', 'Number of IOBs']);
@@ -129,6 +133,26 @@ test('a design from HDL to its routed design: synth_gowin, nextpnr-himbaechel-go
   assert.match((await runFlow({ ...SPEC, steps: ['bitgen'] }, none.io)).error, /^no routed design: run Place & Route first/);
 });
 
+// (#6642) the GW5A-25A (the Tang Primer 25K's): synth_gowin's family gw5a with no distributed RAM, nextpnr with the SSPI pins as
+// GPIO, gowin_pack with the SSPI's and CPU's pins as GPIO; its .fs the GW5A-25A's (its IDCODE), no warning
+test('a design on the GW5A-25A: synth_gowin -family gw5a, nextpnr\'s --vopt sspi_as_gpio, gowin_pack\'s options; its .fs', async () => {
+  const scripts = [], runs = [], packs = [];
+  const yosys = (args, ...rest) => { scripts.push(args[args.indexOf('-p') + 1]); return yosysNode(args, ...rest); };
+  const nextpnr = { gowin: { run: (a, ...rest) => { runs.push(a); return gowin.run(a, ...rest); }, pack: (r, fam, o) => { packs.push([fam, o]); return gowin.pack(r, fam, o); } } };
+  const cst = 'IO_LOC "clk" E2;\nIO_LOC "led[0]" G11;\nIO_LOC "led[1]" D11;\n// create_clock -name clk -period 20 [get_ports {clk}]\n';
+  const { log, files, io } = memoryIo(cst, { yosys, nextpnr });
+  const r = await runFlow({ ...SPEC, device: 'gw5a-25a', pkg: 'mg121', speed: '-1' }, io);
+  assert.ok(r.ok, r.error);
+  assert.deepEqual(warnings(log), []);
+  assert.ok(scripts.some(sc => sc.includes('synth_gowin -family gw5a -nolutram -top blinky')), scripts.join('\n'));
+  const args = runs[0];
+  assert.deepEqual(args.slice(0, 6), ['--device', 'GW5A-LV25MG121NC1/I0', '--vopt', 'family=GW5A-25A', '--vopt', 'sspi_as_gpio']);
+  assert.deepEqual(packs, [['GW5A-25A', { sspi: true, cpu: true }]]);
+  assert.deepEqual(r.report.par.fmax.map(f => [f.clock, f.constraint]), [['clk', 50]]);
+  const fsInfo = gowinFsInfo(new TextDecoder().decode(files['blinky.fs']));
+  assert.deepEqual([idHex(fsInfo.idcode), fsInfo.frames, r.report.bit.size], ['0x0001281b', 11090, 5946754]);
+});
+
 test('the Gowin without pins: refused before nextpnr, the ports named (nextpnr-himbaechel-gowin places none)', async () => {
   for (const cst of [null, 'IO_LOC "clk" 52;\n']) {
     const { io, log } = memoryIo(cst);
@@ -142,7 +166,7 @@ test('the Gowin without pins: refused before nextpnr, the ports named (nextpnr-h
 
 test('the Gowin\'s errors: a device nextpnr is not given here, a pin it does not have, no nextpnr, a CST it cannot read', async () => {
   const fail = async (spec, io) => { const r = await runFlow({ ...SPEC, ...spec }, io); assert.equal(r.ok, false); return r.error; };
-  assert.match(await fail({ pkg: 'qn48' }, memoryIo(PINS).io), /^gw1nr-9c-qn48-6: not a Gowin device of nextpnr-himbaechel-gowin here \(gw1nr-9c\/qn88-6, gw2ar-18c\/qn88-8, gw2a-18c\/pg256-8\)$/);
+  assert.match(await fail({ pkg: 'qn48' }, memoryIo(PINS).io), /^gw1nr-9c-qn48-6: not a Gowin device of nextpnr-himbaechel-gowin here \(gw1nr-9c\/qn88-6, gw2ar-18c\/qn88-8, gw2a-18c\/pg256-8, gw5a-25a\/mg121-1\)$/);
   const bad = memoryIo('IO_LOC "clk" 999;\nIO_LOC "led[0]" 10;\nIO_LOC "led[1]" 11;\n');
   assert.match(await fail({}, bad.io), /^nextpnr-himbaechel-gowin failed: nextpnr exited with code 1/);
   const none = memoryIo(PINS, { nextpnr: {} });
