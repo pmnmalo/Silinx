@@ -11,7 +11,9 @@ export function registerGradeRoutes(api, { wrap, projects: P }) {
     if (!isExerciseFile(rel)) throw new P.HttpError(400, 'exercise: the project\'s .exercise.json');
     const dir = P.projectDir(req.params.name);
     const { loadExercise, gradeSubmission, readSubmission } = await import('./grade.js');
-    const { exercise: ex, problems } = loadExercise(P.safeJoin(dir, rel));
+    const file = P.safeJoin(dir, rel);
+    P.refuseHidden(dir, rel, file, 'read');   // (as the file routes: no hidden file, by its name or its links', #6931)
+    const { exercise: ex, problems } = loadExercise(file);
     if (!ex) throw new P.HttpError(400, problems.join('\n'));
     const test = ex.tests.find(t => t.id === id);
     if (test?.kind !== 'synthesis') throw new P.HttpError(400, `${rel} has no synthesis test '${id}'`);

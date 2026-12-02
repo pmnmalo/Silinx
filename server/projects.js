@@ -121,6 +121,7 @@ const STATS = 32;   // (the file-system calls waiting at once)
 export async function listProjects() {
   const ws = workspaceDir();
   await fs.mkdir(ws, { recursive: true });
+  if (!renaming) await trustStore.prune(ws);   // (the records of folders deleted outside Silinx, #6931; none while one moves)
   // (a folder whose name is no project's is none, whatever it holds: no route opens it, #3522)
   const ents = (await fs.readdir(ws, { withFileTypes: true })).filter(ent => ent.isDirectory() && !ent.name.startsWith('.') && NAME_RE.test(ent.name));
   // (the projects looked at a few at a time, #4775)
@@ -196,7 +197,9 @@ async function migrateTrust() {
 }
 async function recordedTrust(dir, id) {
   if (!trustStore.hasRecords()) { migrating ||= migrateTrust().finally(() => { migrating = null; }); await migrating; }
-  return trustStore.isRecorded(dir, typeof id === 'string' ? id : null);
+  const ok = trustStore.isRecorded(dir, typeof id === 'string' ? id : null);
+  if (ok) await trustStore.claim(dir, id);   // (a record made with no id takes the project's, #6931)
+  return ok;
 }
 // a project whose silinx.json is no description (#4755): why, as the lists show it, and the message of what reads it
 const damagedText = e => `its ${PROJECT_FILE} cannot be read: ${e.message}`;
@@ -600,6 +603,7 @@ export const RENAME_TESTING = { failAt: null, failUndo: false };
  *  hidden name, as a case-insensitive file system has one folder for both), its .git with it (its remote kept); then its
  *  silinx.json's name, a <name>.xise kept in it (Synchronize with ISE) and an untrusted project's mark in the workspace's
  *  repository (#2830). A failure on the way moves all of it back: the old project as it was. -> { name } */
+let renaming = 0;   // (this process's renames under way: a folder moved before its trust record, #6931)
 export async function renameProject(from, to) {
   const dir = projectDir(from);
   if (!await exists(dir) || !await exists(await projectFile(dir))) throw new HttpError(404, `project '${from}' not found`);
@@ -611,6 +615,7 @@ export async function renameProject(from, to) {
     await requireProject(from);   // (deleted or renamed meanwhile)
     if (!caseOnly && await exists(dst)) throw new HttpError(409, `a project named '${to}' already exists: choose another name`);
     const undo = [];
+    renaming++;
     // (each undone step named by its place in the workspace, for a failure to undo it, #4760)
     const rel = p => path.relative(workspaceDir(), p).split(path.sep).join('/');
     const back = (a, b) => RENAME_TESTING.failUndo ? Promise.reject(Object.assign(new Error('undo failed (test)'), { code: 'EPERM' })) : renameOver(b, a);
@@ -643,7 +648,7 @@ export async function renameProject(from, to) {
       for (const u of undo) await u.run().catch(x => left.push(`${u.what} (${x.code || 'failed'})`));
       if (left.length) throw new HttpError(500, `could not rename the project '${from}' to '${to}' (${e.status ? e.message : e.code || e.message}), and putting it back failed too: ${left.join(', ')}. Look at the workspace's folders '${from}' and '${to}'.`);
       throw e;
-    }
+    } finally { renaming--; }
     return { name: to };
   };
   return withProjectLocks([from, to], run);

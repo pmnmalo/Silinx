@@ -72,6 +72,16 @@ test('the MCP tool capture on blinky: the samples around the trigger, build/capt
   assert.deepEqual(saved.probes.map(p => [p.path, p.width, p.samples.length]), [['u_knight.count', 8, 16], ['u_knight.dir', 1, 16]]);
   assert.deepEqual(saved.probes[0].samples.slice(0, 3), ['0xa', '0xb', '0xc']);
   assert.deepEqual(r.data.probes, saved.probes);
+  // (#6931: build/capture.json a link out of the project: replaced, the file it named unchanged)
+  if (process.platform !== 'win32') {
+    const outside = path.join(tmp, 'outside.json'), at = path.join(P.projectDir('b'), 'build', 'capture.json');
+    fs.writeFileSync(outside, 'mine\n');
+    fs.rmSync(at);
+    fs.symlinkSync(outside, at);
+    process.env.SILINX_ILA_STUB = JSON.stringify({ width: 9, depth: 16, fill: 2, samples: samples.map(hex) });
+    await ok('capture', { project: 'b', timeout_s: 5 });
+    assert.deepEqual([fs.readFileSync(outside, 'utf8'), fs.lstatSync(at).isFile(), JSON.parse(fs.readFileSync(at, 'utf8')).depth], ['mine\n', true, 16]);
+  }
   // another core on the board (Implement again, program the board), and a capture that does not trigger
   process.env.SILINX_ILA_STUB = JSON.stringify({ width: 12, depth: 64, samples: [] });
   assert.equal((await call('capture', { project: 'b' })).text, 'capture: The board\'s core is not this capture\'s: 12 bit(s) x 64 samples, not 9 x 16: Implement the design with its capture and program the board again.');
