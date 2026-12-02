@@ -7,16 +7,18 @@
 // breadboard that the board's data puts the examples' LEDs (J4), switches (J5), buttons (J6) and display or VGA (J6 and J3) on.
 import { esc } from './dom.js';
 import { ledNumbers } from '/core/emulate.js';
-import { PRIMER25K_PMODS, PRIMER25K_J3 } from '/core/boards-tangnano9k.js';
+import { PRIMER25K_PMODS, PRIMER25K_J3, PRIMER25K_PMOD_AT } from '/core/boards-tangnano9k.js';
 import { boardFrame, svgText as text, ic, POWER_V_CSS, putPlaces } from './emulator-pcb.js';
 
 const W = 1000, BH = 627, T = 300, H = BH + T;   // the Dock on top, the breadboard T under it
 const pinsOf = (board, res) => board.resources.find((r) => r.name === res)?.pins ?? [];
-// J3: 20 columns 39.7 apart, its odd pins the bottom row (pin 1 on the left), its even pins the top row
-const J3_X = (n) => 118 + ((n - 1) >> 1) * 39.7, J3_Y = (n) => (n % 2 ? 64 : 26);
-// the Pmods J4, J5, J6 along the bottom edge, their 6 columns 38.4 apart: pins 1..6 the row nearer the SoM (1 on the left;
-// 5 GND, 6 3V3), 7..12 the row behind it; their FPGA pins those of pins 1..4 and 7..10
-const PMOD_X = [41, 397, 755], PITCH = 38.4, ROW_Y = [420, 446];
+// the 0.1 inch: 39.7 (the Dock 64 mm wide); J3: 20 columns, its odd pins the bottom row (pin 1 on the left), its even pins
+// the top row
+const PITCH = 39.7, J3_X = (n) => 118 + ((n - 1) >> 1) * PITCH, J3_Y = (n) => (n % 2 ? 64 : 64 - PITCH);
+// the Pmods J4, J5, J6 along the bottom edge, on the grid from J3's pin 1 (the Circuit editor's part's pins on them, #6902):
+// pins 1..6 the row nearer the SoM (1 on the left; 5 GND, 6 3V3), 7..12 the row behind it; their FPGA pins those of pins
+// 1..4 and 7..10
+const PMOD_X = PRIMER25K_PMOD_AT.cols.map((c) => J3_X(1) + c * PITCH), ROW_Y = [0, 1].map((r) => J3_Y(1) + (PRIMER25K_PMOD_AT.row + r) * PITCH);
 const padXY = (g, i) => [PMOD_X[g] + (i % 4) * PITCH, ROW_Y[i < 4 ? 0 : 1]];
 /** A pin's place on the board (its Pmod's or J3's pad), or null. */
 const pinXY = (pin) => {
@@ -90,7 +92,7 @@ const pmodBottom = (g) => `<rect x="${PMOD_X[g] - 22}" y="${ROW_Y[1] + 14}" widt
 const cap = (x, y) => `<circle cx="${x}" cy="${y}" r="38" fill="#c9ccd1" stroke="${EDGE}"/>${text(x, y - 6, 'CK 220', { size: 11, fill: '#2a2a2a' })}${text(x, y + 10, '10V', { size: 11, fill: '#2a2a2a' })}`;
 
 /** Its drawing alone: the Dock's PCB, the SoM, the parts and the silkscreen. */
-function tangprimer25kArt() {
+export function tangprimer25kArt() {
   return `
     <defs><linearGradient id="tp25pcb" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${PCB}"/><stop offset="1" stop-color="#0c0c0e"/></linearGradient></defs>
     <rect x="2" y="2" width="${W - 4}" height="${BH - 4}" rx="22" fill="url(#tp25pcb) ${PCB}" stroke="#000" stroke-width="3"/>
@@ -119,7 +121,7 @@ export function tangprimer25kPlaces(board) {
   // the emulator's power switch (the board has none), upright left of the SoM, its LED right of it
   at('power', POWER[0], POWER[1] - 18, { cls: ['emu-power-v', 'tp25-power'] });
   for (let k = 0; k < 2; k++) {
-    at('btn', KEY_X, KEY_Y[k] - 12, { k, res: 'btn_dock', part: `btn_dock${k}`, cls: 'emu-btn tp25-btn', look: 'grey' });
+    at('btn', KEY_X, KEY_Y[k] - 12, { k, res: 'btn_dock', part: `btn_dock${k}`, cls: 'emu-btn tp25-btn', w: 24, h: 24, look: 'grey' });
     at('port', KEY_X - 62, KEY_Y[k] - 6, { res: 'btn_dock', k });
   }
   const n = ledNumbers(board);

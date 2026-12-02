@@ -918,8 +918,10 @@ JP7 along its top and bottom edges, its Arduino header's IO0..IO15 and RESET ins
 Feather board across a breadboard's channel, its J2 and J1 0.8 inch apart, their pins named as its silkscreen, its VUSB,
 3V3 and GND the breadboard's power), the Colorlight i5 (#6899: its extension board's headers P2…P6, 2 x 15, pad
 by pad as its pinout gives them, numbered as a ribbon cable's, its 5V, 3V3 and GND the breadboard's power; P1, the
-Ethernet's, drawn, not pins), each as large as the board and with its real pins, drawn as
-the emulators draw it (#5366: the Board Emulator's Basys2, Nexys2, Zybo Z7, Basys 3, Nexys A7, Arty Z7, Nexys3, Atlys, the Spartan-3 boards', the GateMate Evaluation Board, the Arty S7, the EDGE Spartan 6, the Terasic boards', the Tang Nano 20K's, the OrangeCrab's and the Colorlight i5's, their LEDs, switches, buttons and digits where it
+Ethernet's, drawn, not pins), the Tang Primer 20K and 25K (#6902: their Docks' Pmods, pins 1–12 each, and the 25K's
+40-pin header J3; their 3V3 and GND the breadboard's power; a + VGA board's VGA board over its two headers' pins), each
+as large as the board and with its real pins, drawn as
+the emulators draw it (#5366: the Board Emulator's Basys2, Nexys2, Zybo Z7, Basys 3, Nexys A7, Arty Z7, Nexys3, Atlys, the Spartan-3 boards', the GateMate Evaluation Board, the Arty S7, the EDGE Spartan 6, the Terasic boards', the Tang Nano 20K's, the OrangeCrab's and the Colorlight i5's and the Tang Primer Docks', their LEDs, switches, buttons and digits where it
 puts them; the System Emulator's Uno, Nano and DevKitC; `BOARD_ART` gives each drawing's size, pitch and pin 1, the part's body
 on the grid; the Pmods 0.9 inch apart, the Uno's headers where the real ones are). An
 Arduino's pins are its board's (`MCU_BOARDS`: D0…D13, A0…; the Uno's SDA and SCL joined to A4 and A5 inside it; the

@@ -122,6 +122,9 @@ export const PRIMER20K_PMODS = [
   ['D14', 'B14', 'B13', 'B12', 'E15', 'A15', 'A14', 'C12'],
   ['A11', 'N6', 'N9', 'L9', 'B11', 'D11', 'N7', 'N8'],
 ];
+/** Where the Dock's Pmods are on the 0.1 inch grid (#6902): each one's pin 1 column, Pmod 0's pin 1 at 0 (pins 1–6 its row
+ *  nearer the edge, 7–12 the row under it); the Board Emulator's drawing and the Circuit editor's part alike. */
+export const PRIMER20K_PMOD_COLS = [0, 7, 14, 23];
 const [PM0, PM1, PM2, PM3] = PRIMER20K_PMODS;
 const PRIMER20K_OWN = [
   { name: 'clk', label: '27 MHz oscillator', pins: ['H11'], dir: 'in', iostandard: 'LVCMOS33', group: 'Clock', extra: { period: '37.037 ns' } },
@@ -191,8 +194,13 @@ export const PRIMER25K_PMODS = [
   ['A11', 'E11', 'K11', 'L5', 'A10', 'E10', 'L11', 'K5'],
   ['F5', 'G7', 'H8', 'H5', 'G5', 'G8', 'H7', 'J5'],
 ];
-export const PRIMER25K_J3 = ['K2', 'K1', 'L1', 'L2', 'K4', 'J4', 'G1', 'G2', 'L3', 'L4'];
-const [J4P, J5P, J6P] = PRIMER25K_PMODS, J3P = PRIMER25K_J3;
+// (J3's 40 pins, pin 1 first; its 11 and 12 none of the FPGA's in LiteX's file: '', drawn, not pins)
+export const PRIMER25K_J3 = ['K2', 'K1', 'L1', 'L2', 'K4', 'J4', 'G1', 'G2', 'L3', 'L4', '', '', 'C2', 'B2', 'F1', 'F2', 'A1', 'E1', 'D1', 'E3',
+  'J2', 'J1', 'H4', 'G4', 'H2', 'H1', 'J7', 'K7', 'L8', 'L7', 'K10', 'L10', 'K9', 'L9', 'K8', 'J8', 'F6', 'F7', 'J10', 'J11'];
+/** Where the Dock's Pmods J4, J5, J6 are on the 0.1 inch grid (#6902), J3's pin 1 at 0, 0 (its odd pins its bottom row, its
+ *  even ones the row over it): each one's pin 1 column, and the row of pins 1–6 (7–12 the row under it). */
+export const PRIMER25K_PMOD_AT = { cols: [-2, 7, 16], row: 9 };
+const [J4P, J5P, J6P] = PRIMER25K_PMODS, J3P = PRIMER25K_J3.slice(0, 10);
 const PRIMER25K_OWN = [
   { name: 'clk', label: '50 MHz oscillator', pins: ['E2'], dir: 'in', iostandard: 'LVCMOS33', group: 'Clock', extra: { period: '20 ns' } },
   { name: 'led_dock', label: 'LEDs READY and DONE (active high)', pins: ['E8', 'D7'], dir: 'out', iostandard: 'LVCMOS33', group: 'LEDs', verified: false, extra: { activeHigh: true } },

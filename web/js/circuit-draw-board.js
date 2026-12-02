@@ -8,7 +8,8 @@
 // #6750; the DE10-Lite, the DE0-CV and the DE0-Nano, emulator-de10-lite.js,
 // emulator-de0-cv.js, emulator-de0-nano.js, #6755; the DE1-SoC, the DE10-Nano and the DE2-115, emulator-de1-soc.js,
 // emulator-de10-nano.js, emulator-de2-115.js, #6758; the OrangeCrab, emulator-orangecrab.js, #6893; the Colorlight i5,
-// emulator-colorlight-i5.js, #6899: their drawing, their LEDs, switches,
+// emulator-colorlight-i5.js, #6899; the Tang Primer Docks, emulator-tangprimer20k.js, emulator-tangprimer25k.js, #6902:
+// their drawing, their LEDs, switches,
 // buttons, digits and power switch where they put them), the System Emulator's Arduino Uno and Nano
 // (emulator-arduino.js), ESP32 DevKitC (emulator-esp32.js, #5495) and Explorer 16/32 (emulator-explorer.js, #5484), at the circuit's scale (a pitch of the drawing a pitch of the grid), its pin 1 at the part's
 // place: its headers' and Pmods' pins where the circuit's are. Its id under it. Drawn under the wires, with the
@@ -75,7 +76,10 @@ const LAZY = { 'zybo-z7': () => import('./emulator-zybo-z7.js').then((m) => [m.z
   // (#6893: the OrangeCrab, a Feather board on the breadboard)
   orangecrab: () => import('./emulator-orangecrab.js').then((m) => [m.orangecrabArt, m.orangecrabBoardPlaces]),
   // (#6899: the Colorlight i5 in its extension board)
-  'colorlight-i5': () => import('./emulator-colorlight-i5.js').then((m) => [m.colorlightI5Art, m.colorlightI5BoardPlaces]) };
+  'colorlight-i5': () => import('./emulator-colorlight-i5.js').then((m) => [m.colorlightI5Art, m.colorlightI5BoardPlaces]),
+  // (#6902: the Tang Primer Docks)
+  tangprimer20k: () => import('./emulator-tangprimer20k.js').then((m) => [m.tangprimer20kArt, m.tangprimer20kPlaces]),
+  tangprimer25k: () => import('./emulator-tangprimer25k.js').then((m) => [m.tangprimer25kArt, m.tangprimer25kPlaces]) };
 const loading = new Set(), waiting = new Set();
 /** Whether the board part `d`'s drawing is there (not one loaded when first drawn, or loaded): a thumbnail drawn before
  *  is its outline alone, kept no longer (#6815). */
@@ -119,17 +123,22 @@ export function drawBoard(g, p, d) {
 }
 
 // a VGA module on a board's header (#6749): its board over the header's pins it covers (`over`, the part's grid), its
-// DB-15 connector, its name
+// DB-15 connector, its name; over two headers apart (a list, #6902), a board on each, the connector and the name on the
+// widest
 function vgaModule(p, { over, module }) {
+  const rects = [over].flat(), widest = rects.reduce((a, o) => ((o.x1 - o.x0 + 1) * (o.y1 - o.y0 + 1) > (a.x1 - a.x0 + 1) * (a.y1 - a.y0 + 1) ? o : a));
+  return sv('g', { class: 'circ-vga', 'data-no-i18n': 'true' }, ...rects.flatMap((o) => vgaBoardOver(p, o, o === widest ? module : null)));
+}
+// a VGA module's board over the pins of one rectangle, with its DB-15 and its name when `module`
+function vgaBoardOver(p, over, module) {
   const x = (p.x + over.x0 - 0.6) * P, y = (p.y + over.y0 - 0.6) * P, w = (over.x1 - over.x0 + 1.2) * P, h = (over.y1 - over.y0 + 1.2) * P;
   // (its connector along the module: across a tall one, turned)
   const tall = h > w, [L, T] = tall ? [h, w] : [w, h];
   const cw = Math.min(L * 0.7, 3.2 * P), ch = Math.min(T * 0.45, 1.1 * P), cx = x + w / 2, cy = y + h / 2 - (!tall && h > 1.6 * P ? ch * 0.4 : 0);
   const db15 = tall ? `M${cx - ch / 2},${cy - cw / 2}v${cw}l${ch},${-cw * 0.08}v${-cw * 0.84}z` : `M${cx - cw / 2},${cy - ch / 2}h${cw}l${-cw * 0.08},${ch}h${-cw * 0.84}z`;
-  return sv('g', { class: 'circ-vga', 'data-no-i18n': 'true' },
-    sv('rect', { x, y, width: w, height: h, rx: 3, class: 'circ-vga-board' }),
-    sv('path', { d: db15, class: 'circ-vga-db15' }),
-    sv('text', { x: cx, y: tall ? cy + cw / 2 + 11 : h > 1.6 * P ? cy + ch / 2 + 11 : y + h - 3, 'text-anchor': 'middle', class: 'circ-bd-silk circ-vga-name' }, module));
+  const board = sv('rect', { x, y, width: w, height: h, rx: 3, class: 'circ-vga-board' });
+  return !module ? [board] : [board, sv('path', { d: db15, class: 'circ-vga-db15' }),
+    sv('text', { x: cx, y: tall ? cy + cw / 2 + 11 : h > 1.6 * P ? cy + ch / 2 + 11 : y + h - 3, 'text-anchor': 'middle', class: 'circ-bd-silk circ-vga-name' }, module)];
 }
 
 // one of an FPGA board's parts where the Board Emulator puts it (x its middle, y its top; emulator-pcb.js putPlaces),

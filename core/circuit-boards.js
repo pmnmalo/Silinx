@@ -10,7 +10,7 @@
 import { mcuBoard } from './system-doc.js';
 import { BOARDS, UPDUINO_J2, UPDUINO_J3 } from './boards.js';
 import { ORANGECRAB_J1, ORANGECRAB_J2, I5_HEADER_PADS } from './boards-ulx3s.js';
-import { TANG20K_J5, TANG20K_J6 } from './boards-tangnano9k.js';
+import { TANG20K_J5, TANG20K_J6, PRIMER20K_PMODS, PRIMER20K_PMOD_COLS, PRIMER25K_PMODS, PRIMER25K_J3, PRIMER25K_PMOD_AT } from './boards-tangnano9k.js';
 import { PIM_PINS } from '../packages/silinx-pic24/src/explorer1632-pins.js';
 
 const pin = (n, name, dir, dx, dy, more = {}) => ({ n, name, dir, dx, dy, ...more });
@@ -99,6 +99,11 @@ export const BOARD_ART = {
   // (#6899: the Colorlight i5's extension board, 101 x 76 mm at 13 pixels a millimetre, its pin 1 P2's pin 1, the right end
   // of its outer row, 97.58 mm from its left edge and 4.5 mm from its top)
   'colorlight-i5': { w: 1313, h: 988, pitch: 33.02, pin1: [1268.54, 58.5] },
+  // (#6902: the Tang Primer 20K's Dock, the Board Emulator's drawing, its Pmods' pins 26 pixels apart; its pin 1 Pmod 0's
+  // pin 1, the left of its top edge's outer row. The 25K's Dock, 64 mm wide, a 0.1 inch 39.7 pixels; its pin 1 J3's pin 1,
+  // the left end of its top edge's inner row)
+  tangprimer20k: { w: 1000, h: 746, pitch: 26, pin1: [160, 114] },
+  tangprimer25k: { w: 1000, h: 627, pitch: 39.7, pin1: [118, 64] },
 };
 // a board's body on the grid: its drawing's, from its pin 1
 const r2 = (v) => Math.round(v * 100) / 100 || 0;   // (no -0: a board whose pin 1 is its corner, #6610)
@@ -432,6 +437,14 @@ const de0NanoGpio = (k) => { const ins = resPins('de0-nano', `gpio_${k}_in`), io
 // a header's pins as kitBoard's list: pin n (1…) at xy(n), its FPGA pin or supply; '' none (drawn)
 const header = (J, locs, xy) => locs.map((loc, i) => loc && [`${J}_${i + 1}`, ...xy(i + 1), loc]).filter(Boolean);
 const odd = (n) => n % 2, col = (n) => Math.floor((n - 1) / 2);
+// (#6902) the Tang Primer Docks, seen from above: a Pmod's pins 1–6 in one row from column c0 (1–4 its FPGA pins, 5 GND,
+// 6 3V3), 7–12 in the row under it; the 20K's four Pmods along its top edge (PMOD0_1…PMOD3_12, Pmod 0's pin 1 the part's);
+// the 25K's 40-pin header J3 along its top edge (its odd pins the inner row, pin 1 the part's; 11 and 12 drawn, not pins)
+// and its Pmods J4, J5, J6 along its bottom edge, 9 rows down. Which end of a Pmod its pin 1 is: not verified on a board
+const dockPmod = (J, locs, c0, r0) => [0, 1].flatMap((row) => [0, 1, 2, 3, 4, 5].map((i) => [`${J}_${row * 6 + i + 1}`, c0 + i, r0 + row, i < 4 ? locs[row * 4 + i] : i === 4 ? 'GND' : '3V3']));
+const tangPrimer20k = () => kitBoard('tangprimer20k', 'Sipeed Tang Primer 20K', PRIMER20K_PMODS.flatMap((locs, g) => dockPmod(`PMOD${g}`, locs, PRIMER20K_PMOD_COLS[g], 0)));
+const tangPrimer25k = () => kitBoard('tangprimer25k', 'Sipeed Tang Primer 25K', [...header('J3', PRIMER25K_J3, (n) => [col(n), odd(n) ? 0 : -1]),
+  ...PRIMER25K_PMODS.flatMap((locs, g) => dockPmod(`J${4 + g}`, locs, PRIMER25K_PMOD_AT.cols[g], PRIMER25K_PMOD_AT.row))]);
 const KIT_BOARDS = [
   kitBoard('icebreaker', '1BitSquared iCEBreaker', [[ICEBREAKER_PMOD1A, '1A', 0], [ICEBREAKER_PMOD1B, '1B', 10]].flatMap(([locs, P, dx]) =>
     [0, 1].flatMap((row) => [0, 1, 2, 3, 4, 5].map((i) => [`P${P}${row * 6 + i + 1}`, ...pmodPlace({ dx, dy: 0, dir: 'h' }, row, i), i < 4 ? locs[row * 4 + i] : i === 4 ? 'GND' : '3V3'])))),
@@ -458,6 +471,8 @@ const KIT_BOARDS = [
   upduino(),
   orangecrab(),
   colorlightI5(),
+  tangPrimer20k(),
+  tangPrimer25k(),
 ];
 
 // (#6750) the Arty S7: its Pmods JA..JD along its top edge (its shield headers drawn, not in its description: no pins);
@@ -471,7 +486,8 @@ const edge = () => kitBoard('edge-spartan6', 'EDGE Spartan 6', EDGE_J5.map((p, i
 
 // the boards with a VGA module or connector on a header (#6753, Pedro's choice: the board drawn as its own with the
 // module over the header's pins it covers, those not the part's; its other pins kept): each its board, its base board,
-// the pins it covers (a rectangle of the base part's grid, its VGA's pins in it) and the module's name
+// the pins it covers (a rectangle of the base part's grid, its VGA's pins in it; or several, on headers apart, #6902) and
+// the module's name
 const VGA_BOARDS = [
   ['icebreaker-vga', 'icebreaker', { x0: 0, x1: 15, y0: -1, y1: 0 }, 'PmodVGA'],   // (the PmodVGA over both Pmods, 1A and 1B)
   ['ulx3s-vga', 'ulx3s', { x0: 0, x1: 1, y0: 0, y1: 9 }, 'VGA'],   // (J1's rows of GP0..GP7, GN0..GN7)
@@ -480,11 +496,14 @@ const VGA_BOARDS = [
   ['tangnano9k-vga', 'tangnano9k', { x0: 0, x1: 9, y0: 0, y1: 0 }, 'VGA'],   // (J7_1..J7_10)
   ['gatemate-evb-vga', 'gatemate-evb', { x0: 0, x1: 14, y0: -1, y1: 0 }, 'VGA'],   // (its VGA board over both Pmods, J17A and J17B, #6760)
   ['orangecrab-vga', 'orangecrab', { x0: 4, x1: 13, y0: 0, y1: 0 }, 'VGA'],   // (J2's A0..A5, SCK, MOSI, MISO and 0, #6893)
+  // (#6902: Pmod 2's pins 7..10 and Pmod 3; J6's pins 7..10 and J3's 1..6)
+  ['tangprimer20k-vga', 'tangprimer20k', [{ x0: 14, x1: 17, y0: 1, y1: 1 }, { x0: 23, x1: 28, y0: 0, y1: 1 }], 'VGA'],
+  ['tangprimer25k-vga', 'tangprimer25k', [{ x0: 16, x1: 19, y0: 10, y1: 10 }, { x0: 0, x1: 2, y0: -1, y1: 0 }], 'VGA'],
 ];
-/** A VGA board's covered pins' rectangle on its part's grid, and its module's name, by its board's id (#6753). */
+/** A VGA board's covered pins' rectangle on its part's grid (or a list of them, #6902), and its module's name, by its board's id (#6753). */
 export const VGA_OVER = Object.fromEntries(VGA_BOARDS.map(([id, , over, module]) => [id, { over, module }]));
 function vgaBoard([id, base, over]) {
-  const b = KIT_BOARDS.find((d) => d.board === base), under = (q) => q.dx >= over.x0 && q.dx <= over.x1 && q.dy >= over.y0 && q.dy <= over.y1;
+  const b = KIT_BOARDS.find((d) => d.board === base), under = (q) => [over].flat().some((o) => q.dx >= o.x0 && q.dx <= o.x1 && q.dy >= o.y0 && q.dy <= o.y1);
   const pins = b.pins.filter((q) => !under(q)).map((q, i) => ({ ...q, n: i + 1 }));
   return { ...b, type: `fpga-${id}`, title: BOARDS.find((x) => x.id === id).name, board: id, art: base, pins, bridges: power(pins) };
 }

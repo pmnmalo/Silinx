@@ -28,7 +28,10 @@ test('the Tang Primer 25K in the board data: its own pins, the breadboard\'s on 
   assert.equal(b.name, 'Sipeed Tang Primer 25K');
   assert.deepEqual(b.device, DEVICE);
   assert.deepEqual(validateDevice(b.device), []);
-  assert.deepEqual([PRIMER25K_PMODS, PRIMER25K_J3], [[J4, J5, J6], J3]);
+  assert.deepEqual([PRIMER25K_PMODS, PRIMER25K_J3.slice(0, 10)], [[J4, J5, J6], J3]);
+  // (J3's 40 pins, its 11 and 12 none of the FPGA's; the others each a ball, none twice)
+  assert.deepEqual([PRIMER25K_J3.length, PRIMER25K_J3.flatMap((p, i) => (p ? [] : [i + 1]))], [40, [11, 12]]);
+  assert.equal(new Set(PRIMER25K_J3.filter(Boolean)).size, 38);
   const pins = Object.fromEntries(b.resources.map(r => [r.name, r.pins]));
   const breadboard = { led: J4, sw: J5, btn: J6.slice(0, 4) };
   assert.deepEqual(pins, { ...OWN, ...breadboard, seg: [...J6.slice(4), ...J3.slice(0, 3)], dp: [J3[3]], an: J3.slice(4, 8) });

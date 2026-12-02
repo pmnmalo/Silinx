@@ -129,6 +129,11 @@ const ABOUT = {
   'fpga-orangecrab-vga': "Its VGA board over J2's A0…A5, SCK, MOSI, MISO and 0 (its 3/3/2 bits of colour and its syncs); its other J2 and J1 pins (each its FPGA's ball) are its design's: its VUSB, 3V3 and GND power the breadboard, in a System (alone, they drive nothing).",
   // (#6899: the Colorlight i5 in its extension board)
   'fpga-colorlight-i5': "Its extension board's headers P2…P6 (2 x 15, P2_1…P6_30 as a ribbon cable's, pin 1 the square pad; each its FPGA's ball; P1, the Ethernet's, drawn, not pins): its 5V, 3V3 and GND power the breadboard; its other pins are its design's, in a System (alone, they drive nothing).",
+  // (#6902: the Tang Primer Docks)
+  'fpga-tangprimer20k': "Its Dock's four Pmods (PMOD0_1…PMOD3_12, pins 1–4 and 7–10 each its FPGA's ball, 5 and 11 GND, 6 and 12 3V3): its 3V3 and GND power the breadboard; its other pins are its design's, in a System (alone, they drive nothing).",
+  'fpga-tangprimer20k-vga': "Its VGA board over Pmod 2's pins 7…10 and Pmod 3 (its 3/3/2 bits of colour and its syncs); its other Pmod pins (each its FPGA's ball) are its design's: its 3V3 and GND power the breadboard, in a System (alone, they drive nothing).",
+  'fpga-tangprimer25k': "Its Dock's 40-pin header J3 (J3_1…J3_40, each its FPGA's ball; 11 and 12 drawn, not pins) and its Pmods J4, J5, J6 (J4_1…J6_12, pins 1–4 and 7–10 each its FPGA's ball, 5 and 11 GND, 6 and 12 3V3): its 3V3 and GND power the breadboard; its other pins are its design's, in a System (alone, they drive nothing).",
+  'fpga-tangprimer25k-vga': "Its VGA board over J6's pins 7…10 and J3's 1…6 (its 3/3/2 bits of colour and its syncs); its other pins (each its FPGA's ball) are its design's: its 3V3 and GND power the breadboard, in a System (alone, they drive nothing).",
   'fpga-gatemate-evb-vga': "Its VGA board over its Pmods J17A and J17B, its VGA screen's 3/3/2 bits of colour and its syncs: no pin of the part, its design's on the screen, in a System.",
   // (a System's instruments, #6433: core/circuit-boards.js INSTRUMENTS)
   terminal: "A computer's serial terminal on the bench: a cable joins its UART to a board's (its baud rate and frame the cable's); what the board sends shows in its window, what you type is sent. Its TX and RX the end of its USB-serial cable.",
