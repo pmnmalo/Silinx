@@ -13,8 +13,8 @@ const E = () => env;
 const ED = '.doc:not([hidden]) .circuit-editor';
 const problems = (page) => page.eval(() => [...document.querySelectorAll('#console-log .ln')].map((l) => l.textContent).filter((l) => /^(WARNING|ERROR|AVISO|ERRO)/.test(l)));
 
-async function openBench(page, name, pkg) {
-  await makeProject(env, { name, board: null, device: { family: 'spartan3e', part: 'xc3s250e', package: pkg, speed: '-4' } });
+async function openBench(page, name, pkg, device = { family: 'spartan3e', part: 'xc3s250e', package: pkg, speed: '-4' }) {
+  await makeProject(env, { name, board: null, device });
   await page.openProject(name);
   await page.leftTab('design');
   await page.waitFor(() => document.querySelector('#hier .row[data-key="project"] .meta')?.textContent.includes('bench.circ.json'), [], { what: 'the project its bench' });
@@ -50,5 +50,17 @@ uiTest('#6840 a CP132: its ball grid from above, its rows lettered and its colum
   assert.deepEqual([c.marks, c.pins, c.leads, c.tip], [['XILINX', 'XC3S250E', 'CP132'], 132, 0, 'U1  XC3S250E CP132']);
   assert.deepEqual(c.grid.filter((t) => /^\d+$/.test(t)), Array.from({ length: 14 }, (_, k) => String(k + 1)));
   assert.deepEqual(c.grid.filter((t) => /^[A-Z]+$/.test(t)), ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'J', 'K', 'L', 'M', 'N', 'P']);
+  assert.deepEqual(await problems(page), []);
+});
+
+uiTest('#6901 a Spartan-7 with no board, the XC7S6 CPGA196: its chip on its bench, its ball grid 14 by 14, full; Intel\'s F17 by its size, 16 by 16', E, async (page) => {
+  await openBench(page, 'ChipS7', 'cpga196', { family: 'spartan7', part: 'xc7s6', package: 'cpga196', speed: '-1' });
+  const c = await chip(page);
+  assert.deepEqual([c.marks, c.pins, c.leads, c.tip], [['XILINX', 'XC7S6', 'CPGA196'], 196, 0, 'U1  XC7S6 CPGA196']);
+  assert.deepEqual(c.grid.filter((t) => /^[A-Z]+$/.test(t)), ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'J', 'K', 'L', 'M', 'N', 'P']);
+  await openBench(page, 'ChipF17', 'f17', { family: 'cyclone4e', part: 'ep4ce22', package: 'f17', speed: 'c7' });
+  const f = await chip(page);
+  assert.deepEqual([f.marks, f.pins, f.tip], [['INTEL', 'EP4CE22', 'F17'], 256, 'U1  EP4CE22 F17']);
+  assert.equal(f.grid.filter((t) => /^\d+$/.test(t)).length, 16);
   assert.deepEqual(await problems(page), []);
 });

@@ -13,6 +13,7 @@ import { normalizeCircuit } from '../core/circuit.js';
 import { newProjectJson } from '../core/project-defaults.js';
 import { partInfo } from '../core/circuit-part-info.js';
 import { scratchEnv } from './server-helpers.js';
+import { PARTS } from '../core/devices.js';
 
 let tmp, P, handle;
 before(async () => { tmp = await scratchEnv('silinx-circuit-chip-'); P = await import('../server/projects.js'); ({ handle } = await import('../server/mcp.js')); });
@@ -121,4 +122,34 @@ test('#6898 an example with no board on another package: its parts placed, not w
   // (Check Circuit: the switches joining nothing; the LEDs on GND)
   const c = await call('check_drawing', { project: 'ChipGatesPq', file: 'bench/bench.circ.json' });
   assert.deepEqual([c.data.errors, c.data.warnings.map((w) => w.message)], [[], [1, 2, 3, 4].map((i) => `S${i} (Logic switch) joins nothing`)]);
+});
+
+test('#6901 every device\'s package has its chip: the Spartan-7\'s, the Zynq\'s, the Virtex\'s, the large 7-series\', ECP5 TQFP144, GateMate, iCE40 SWG16TR, Intel\'s by its size', () => {
+  // (every pair of the device database: its chip, its pins' count its name's number, but Intel's sized ones)
+  const SIZED = { f17: 256, f23: 484, f29: 780, f31: 896, u23: 672 }, none = [];
+  for (const p of PARTS) {
+    for (const pkg of Object.keys(p.packages || {})) {
+      const d = partDef(chipType(p.part, pkg));
+      if (!d) { none.push(`${p.part} ${pkg}`); continue; }
+      assert.equal(d.pins.length, SIZED[pkg] ?? Number(/(\d+)[a-z]*$/.exec(pkg)[1]), `${p.part} ${pkg}`);
+      assert.equal(new Set(d.pins.map((q) => q.name)).size, d.pins.length, `${p.part} ${pkg}: its pins' names`);
+    }
+  }
+  assert.deepEqual(none, []);
+  // (their forms and grids: a full grid where the count is a square; Intel's F17 16 by 16; the U23 26 by 26, its corners empty)
+  const g = (part, pkg) => { const d = partDef(chipType(part, pkg)); return [d.form, d.grid ?? null, d.count]; };
+  assert.deepEqual(g('xc7s6', 'cpga196'), ['bga', 14, 196]);
+  assert.deepEqual(g('xc7s25', 'csga225'), ['bga', 15, 225]);
+  assert.deepEqual(g('xc7s50', 'fgga484'), ['bga', 22, 484]);
+  assert.deepEqual(g('xc7z020', 'clg400'), ['bga', 20, 400]);
+  assert.deepEqual(g('xc7a200t', 'ffg1156'), ['bga', 34, 1156]);
+  assert.deepEqual(g('lfe5u-25f', 'tqfp144'), ['qfp', null, 144]);
+  assert.deepEqual(g('ccgm1a1', 'fbga324'), ['bga', 18, 324]);
+  assert.deepEqual(g('ice40lp1k', 'swg16tr'), ['bga', 4, 16]);
+  assert.deepEqual(g('ep4ce22', 'f17'), ['bga', 16, 256]);
+  assert.deepEqual(g('5cseba6', 'u23'), ['bga', 26, 672]);
+  assert.deepEqual([at(partDef(chipType('5cseba6', 'u23')), 'A1'), at(partDef(chipType('5cseba6', 'u23')), 'A2')], [null, [1, 0]]);
+  assert.deepEqual([partDef('chip:xc7s6-cpga196').title, partDef('chip:ice40lp1k-swg16tr').title, partDef('chip:ep4ce22-f17').maker], ['XC7S6 CPGA196', 'ICE40LP1K SWG16TR', 'INTEL']);
+  // (still none: a name with no count, one not a package's)
+  assert.deepEqual([packageForm('xyz'), packageForm('zz9'), packageForm('tq146')], [null, null, null]);
 });
