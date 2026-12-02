@@ -22,7 +22,7 @@ const removedText = (r) => `taking ${r.removed.map((d) => d.label ?? d.id).join(
 // deleted (to the trash; a bench-only System's folders already, server/system-folders.js); its lines
 async function applyShape(name, r, benchOnly) {
   const lines = [];
-  if (!benchOnly) for (const f of r.remove) { await P.deleteFile(name, f).catch(() => {}); lines.push(`${f}: deleted (to the trash), ${r.removed.map((d) => d.label ?? d.id).join(', ')} taken off`); }
+  if (!benchOnly) for (const f of r.remove) { await P.deleteFile(name, f, { trash: true }).catch(() => {}); lines.push(`${f}: deleted (to the trash), ${r.removed.map((d) => d.label ?? d.id).join(', ')} taken off`); }
   const { applyPlan } = await import('./mcp-mode.js');
   const { benchChangeText } = await import('../core/bench-shape.js');
   const tops = r.plan ? await applyPlan(name, await readProject(name), r.plan) : [];
