@@ -46,14 +46,16 @@ uiTest('#5215 Circuit editor: a Nano placed from the Parts panel\'s Boards power
     ['fpga-tangnano9k', 'Sipeed Tang Nano 9K: click it, then the drawing (Esc: done)'],
     ['fpga-gatemate-evb', 'Cologne Chip GateMate FPGA Evaluation Board: click it, then the drawing (Esc: done)'],
     ['fpga-de10-lite', 'Terasic DE10-Lite: click it, then the drawing (Esc: done)'], ['fpga-de0-cv', 'Terasic DE0-CV: click it, then the drawing (Esc: done)'],
-    ['fpga-de0-nano', 'Terasic DE0-Nano: click it, then the drawing (Esc: done)'], ['fpga-upduino', 'tinyVision.ai UPduino v3: click it, then the drawing (Esc: done)'],   // (the Terasic boards, #6755)
+    ['fpga-de0-nano', 'Terasic DE0-Nano: click it, then the drawing (Esc: done)'], ['fpga-upduino', 'tinyVision.ai UPduino v3: click it, then the drawing (Esc: done)'],
+    ['fpga-orangecrab', 'GsD OrangeCrab: click it, then the drawing (Esc: done)'],   // (the OrangeCrab, #6893)   // (the Terasic boards, #6755)
     ['fpga-de1-soc', 'Terasic DE1-SoC: click it, then the drawing (Esc: done)'], ['fpga-de10-nano', 'Terasic DE10-Nano: click it, then the drawing (Esc: done)'],
     ['fpga-de2-115', 'Terasic DE2-115: click it, then the drawing (Esc: done)'],   // (the DE1-SoC, the DE10-Nano and the DE2-115, #6758)
     ['fpga-arty-s7', 'Digilent Arty S7: click it, then the drawing (Esc: done)'], ['fpga-edge-spartan6', 'EDGE Spartan 6: click it, then the drawing (Esc: done)'],   // (the Arty S7 and the EDGE Spartan 6, #6750; the Zybo Z7, #6433, #6453; the Digilent 7-series, #6602; the Nexys3 and the Atlys, #6607; the Spartan-3 boards, #6610; the Mimas V2 and the Cmod S6, #6612; the Lattice and Gowin boards, #6617)
     ['fpga-icebreaker-vga', '1BitSquared iCEBreaker + PmodVGA: click it, then the drawing (Esc: done)'], ['fpga-ulx3s-vga', 'Radiona ULX3S + VGA: click it, then the drawing (Esc: done)'],
     ['fpga-step-mxo2-vga', 'STEP-MXO2 V1.1 + VGA: click it, then the drawing (Esc: done)'], ['fpga-machxo3-sk-vga', 'Lattice MachXO3LF Starter Kit + VGA: click it, then the drawing (Esc: done)'],
     ['fpga-tangnano9k-vga', 'Sipeed Tang Nano 9K + VGA: click it, then the drawing (Esc: done)'],
-    ['fpga-gatemate-evb-vga', 'Cologne Chip GateMate FPGA Evaluation Board + VGA: click it, then the drawing (Esc: done)']]);   // (the + VGA boards, #6753; the UPduino v3, #6638)   // (the Zybo Z7, #6433, #6453; the Digilent 7-series, #6602; the Nexys3 and the Atlys, #6607; the Spartan-3 boards, #6610; the Mimas V2 and the Cmod S6, #6612; the Lattice and Gowin boards, #6617)
+    ['fpga-gatemate-evb-vga', 'Cologne Chip GateMate FPGA Evaluation Board + VGA: click it, then the drawing (Esc: done)'],
+    ['fpga-orangecrab-vga', 'GsD OrangeCrab + VGA: click it, then the drawing (Esc: done)']]);   // (the + VGA boards, #6753; the UPduino v3, #6638)   // (the Zybo Z7, #6433, #6453; the Digilent 7-series, #6602; the Nexys3 and the Atlys, #6607; the Spartan-3 boards, #6610; the Mimas V2 and the Cmod S6, #6612; the Lattice and Gowin boards, #6617)
   // the Nano: pin 1 (D1) in g1, its top row in c (0.6 inch, across the channel)
   await page.eval((ed) => document.querySelector(`${ed} .circ-lib-part[data-part="arduino-nano"]`).scrollIntoView({ block: 'center' }), ED);
   await page.click(`${ED} .circ-lib-part[data-part="arduino-nano"]`);

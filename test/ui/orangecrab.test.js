@@ -8,6 +8,7 @@ import assert from 'node:assert/strict';
 import { setupUi, uiTest, makeProject } from './harness.js';
 import { resolveBoard } from '../../server/devices.js';
 import { TEXTS, untranslated } from './i18n-check.js';
+import { newCircuit } from '../../core/circuit.js';
 
 let env;
 before(async () => { env = await setupUi(); });
@@ -138,3 +139,78 @@ uiTest('#6639 the Board Emulator: the OrangeCrab + VGA, its buttons over J1, the
   assert.deepEqual(await page.eval(() => [...document.querySelectorAll('.emu-pcb .ocb-silk')].map((e) => e.textContent)), ['SW0', 'BTN0', 'BTN1', 'BTN2', 'BTN3']);
   noWarnings(page);
 });
+
+// the Circuit editor (#6893)
+const ED = '.doc:not([hidden]) .circuit-editor';
+const at = (page, x, y) => page.eval((ed, gx, gy) => {
+  const m = document.querySelector(`${ed} .circ-world`).getScreenCTM();
+  return { x: m.a * gx * 20 + m.e, y: m.d * gy * 20 + m.f };
+}, ED, x, y);
+async function draw(page, n, ...pts) {
+  await page.click(`${ED} .circ-tool`, { text: 'Wire' });
+  for (const [x, y] of pts) await page.click(await at(page, x, y));
+  await page.waitFor((k) => window.Silinx.active.circuitEditor.getModel().wires.length === k, [n], { what: `${n} wires` });
+}
+
+uiTest('#6893 Circuit editor: the OrangeCrab across a breadboard\'s channel, drawn as the Board Emulator draws it, its VUSB and GND on the rails; Part info; Portuguese', E, async (page) => {
+  await makeProject(env, { name: 'CircCrab', top: '', files: { 'bench/bench.circ.json': JSON.stringify(newCircuit('crab'), null, 2) } });
+  await page.setViewport(1440, 900);
+  await page.openProject('CircCrab');
+  await page.eval(() => window.SilinxApp.openFile('bench/bench.circ.json'));
+  const lib = `${ED} .circ-lib-part[data-part="fpga-orangecrab"]`;
+  await page.waitFor((s) => document.querySelector(s), [lib], { what: 'the Boards' });
+  assert.equal(await page.eval((s) => document.querySelector(s).title, lib), 'GsD OrangeCrab: click it, then the drawing (Esc: done)');
+  // its place (J2's pin 1) in row i, J1 in row c: 0.8 inch across the channel
+  await page.eval((s) => document.querySelector(s).scrollIntoView({ block: 'center' }), lib);
+  await page.click(lib);
+  await page.click(await at(page, 0, 10));
+  await page.waitFor(() => window.Silinx.active.circuitEditor.getModel().parts.some((p) => p.type === 'fpga-orangecrab'), [], { what: 'the OrangeCrab placed' });
+  await page.key('Escape');
+  assert.deepEqual((await page.eval(() => window.Silinx.active.circuitEditor.getModel().parts)).filter((p) => p.type === 'fpga-orangecrab'), [{ id: 'F1', type: 'fpga-orangecrab', x: 0, y: 10 }]);
+  await page.waitFor((ed) => document.querySelector(`${ed} [data-id=F1] .circ-board-art`), [ED], { what: 'its drawing' });
+  // its drawing: the ECP5's marking, its RGB LED's three, its button btn0, the emulator's power switch; every pin of the part on a pad
+  const look = await page.eval((ed) => {
+    const a = document.querySelector(`${ed} [data-id=F1] .circ-board-art`);
+    return [[...a.querySelectorAll('text')].some((t) => t.textContent === 'LFE5U-25F'), a.querySelectorAll('rect.circ-bd-led').length, a.querySelectorAll('.circ-bd-btn-dark').length, a.querySelectorAll('.circ-bd-sw').length];
+  }, ED);
+  assert.deepEqual(look, [true, 3, 1, 1]);
+  const unmatched = await page.eval((ed) => {
+    const g = document.querySelector(`${ed} [data-id=F1]`);
+    const mid = (e) => { const r = e.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2, r.width, r.height]; };
+    const pitch = g.querySelector('.circ-pin').getBoundingClientRect().width / 6 * 20;
+    const pads = [...g.querySelectorAll('.circ-board-art circle, .circ-board-art rect')].map(mid).filter(([, , w, h]) => w < pitch * 0.8 && h < pitch * 0.8);
+    return [...g.querySelectorAll('.circ-pin')].map((p, i) => [i + 1, mid(p)]).filter(([, [x, y]]) => !pads.some(([a, b]) => Math.abs(a - x) < 1 && Math.abs(b - y) < 1)).map(([n]) => n);
+  }, ED);
+  assert.deepEqual(unmatched, []);
+  await page.eval(() => window.Silinx.active.circuitEditor.fit());
+  await page.screenshot(`${env.shotDir}/orangecrab-circuit.png`);
+  // its VUSB (J1's pin 3, c6) to the top + rail from row a, its GND (J2's pin 4, i3) to the bottom − rail from row j
+  await draw(page, 5, [6, 0], [6, -4]);
+  await draw(page, 6, [3, 11], [3, 14]);
+  await page.click(`${ED} [data-act=select]`);
+  await page.click(`${ED} .circ-check`);
+  await page.waitFor(() => [...document.querySelectorAll('#console-log .ln')].some((l) => /^Process "Check Circuit" completed successfully$/.test(l.textContent)), [], { what: 'Check' });
+  assert.deepEqual([...await page.eval(() => [...document.querySelectorAll('#console-log .ln')].map((l) => l.textContent))].filter((l) => /^(ERROR|WARNING)/.test(l)), []);
+  // Try it: its VUSB at 1, its GNDs at 0 (joined inside it), an FPGA pin open (its design is a System's)
+  await page.click(`${ED} .circ-sim-btn`);
+  await page.waitFor((ed) => document.querySelector(ed).classList.contains('circ-simulating'), [ED], { what: 'trying it' });
+  const byIndex = (k) => page.eval((ed, i) => [...document.querySelectorAll(`${ed} [data-id=F1] .circ-pin`)][i].getAttribute('class'), ED, k);
+  await page.waitFor((ed) => [...document.querySelectorAll(`${ed} [data-id=F1] .circ-pin`)].some((p) => p.classList.contains('lv1')), [ED], { what: 'VUSB at 1' });
+  // (the part's pins in order: 3V3, GND, A0..A5, SCK, MOSI, MISO, 0, 1, GND, VUSB, 13…: indices 14, 1, 13, 2)
+  assert.deepEqual([await byIndex(14), await byIndex(1), await byIndex(13), await byIndex(2)], ['circ-pin lv1', 'circ-pin lv0', 'circ-pin lv0', 'circ-pin lvz']);
+  await page.click(`${ED} .circ-sim-btn`);
+  // its Part info, in English and in Portuguese
+  const bodyAt = await page.eval((ed) => { const r = document.querySelector(`${ed} [data-id=F1] .circ-board-body`).getBoundingClientRect(); return { x: r.left + r.width * 0.55, y: r.top + r.height * 0.3 }; }, ED);
+  await page.click(bodyAt);
+  await page.waitFor((ed) => document.querySelector(`${ed} .circ-selection .circ-info .circ-note`), [ED], { what: 'F1 selected' });
+  const info = () => page.eval((ed) => [document.querySelector(`${ed} .circ-selection .circ-info .circ-note`).textContent,
+    ...[...document.querySelectorAll(`${ed} .circ-selection .circ-info-pins tr`)].slice(1, 3).map((r) => [...r.cells].map((c) => c.textContent).join(' '))], ED);
+  assert.deepEqual(await info(), ["A Feather board that straddles a breadboard's channel, its pins its headers' as its silkscreen names them (J2's A0…A5, SCK, MOSI, MISO, 0, 1; J1's 13…5, SCL, SDA; each its FPGA's ball; VBAT, EN, RST and AREF drawn, not pins): its VUSB, 3V3 and GND power the breadboard; its other pins are its design's, in a System (alone, they drive nothing).",
+    '4 GND supply GND', "5 A0 the board's pin"]);
+  await setLang(page, 'pt');
+  await page.waitFor((ed) => /^Uma placa Feather/.test(document.querySelector(`${ed} .circ-selection .circ-info .circ-note`)?.textContent), [ED], { what: 'Portuguese' });
+  assert.deepEqual(await info(), ['Uma placa Feather que fica sobre o canal de uma placa de ensaio, os seus pinos os dos seus headers com os nomes da sua serigrafia (A0…A5, SCK, MOSI, MISO, 0, 1 do J2; 13…5, SCL, SDA do J1; cada um com a esfera da FPGA; VBAT, EN, RST e AREF desenhados, não pinos): os seus VUSB, 3V3 e GND alimentam a placa de ensaio; os outros pinos são do seu projeto, num Sistema (sozinha, não conduzem nada).',
+    '4 GND alimentação GND', '5 A0 pino da placa']);
+  await setLang(page, 'en');
+  noWarnings(page);
+}, { timeout: 120000 });

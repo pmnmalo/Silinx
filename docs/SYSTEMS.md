@@ -913,8 +913,10 @@ Pmods, #6760), the Terasic DE10-Lite, DE0-CV and DE0-Nano (#6755: their 2 x 20 G
 each with its FPGA pin, their 5V, 3V3 and GND; the DE10-Lite's Arduino header's D0…D13, SCL, SDA and RESET; the
 DE0-Nano's 2 x 13 JP3, its analog inputs drawn, not pins), Terasic's DE1-SoC, DE10-Nano and DE2-115 (#6758: their 2 x 20
 GPIO headers' pins, the DE1-SoC's JP1 and JP2 and the DE2-115's JP5 upright on their right side, the DE10-Nano's JP1 and
-JP7 along its top and bottom edges, its Arduino header's IO0..IO15 and RESET inside them, `DE10_NANO_ARDUINO`), each as large as the board and with its real pins, drawn as
-the emulators draw it (#5366: the Board Emulator's Basys2, Nexys2, Zybo Z7, Basys 3, Nexys A7, Arty Z7, Nexys3, Atlys, the Spartan-3 boards', the GateMate Evaluation Board, the Arty S7, the EDGE Spartan 6 and the Terasic boards', their LEDs, switches, buttons and digits where it
+JP7 along its top and bottom edges, its Arduino header's IO0..IO15 and RESET inside them, `DE10_NANO_ARDUINO`), the OrangeCrab and the OrangeCrab + VGA (#6893: a
+Feather board across a breadboard's channel, its J2 and J1 0.8 inch apart, their pins named as its silkscreen, its VUSB,
+3V3 and GND the breadboard's power), each as large as the board and with its real pins, drawn as
+the emulators draw it (#5366: the Board Emulator's Basys2, Nexys2, Zybo Z7, Basys 3, Nexys A7, Arty Z7, Nexys3, Atlys, the Spartan-3 boards', the GateMate Evaluation Board, the Arty S7, the EDGE Spartan 6, the Terasic boards' and the OrangeCrab's, their LEDs, switches, buttons and digits where it
 puts them; the System Emulator's Uno, Nano and DevKitC; `BOARD_ART` gives each drawing's size, pitch and pin 1, the part's body
 on the grid; the Pmods 0.9 inch apart, the Uno's headers where the real ones are). An
 Arduino's pins are its board's (`MCU_BOARDS`: D0…D13, A0…; the Uno's SDA and SCL joined to A4 and A5 inside it; the
