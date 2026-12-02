@@ -83,3 +83,11 @@ test('#6906 a device taken off: down a shape, the device left kept; its sources 
   // (its shape the same, no device off: nothing)
   assert.equal(benchChange(pj, b0, { ...b0, parts: [...b0.parts, part('S1', 'logic-switch')] }, { files: filesOf(pj) }), null);
 });
+
+test('#6906 a device placed only raises the project, one taken off only lowers it: an empty multi-device project stays one as its first device is placed', () => {
+  setBuildChannel('dev');
+  const sys = { name: 'E', profile: 'system', top: '', board: null, files: [] };
+  assert.equal(benchChange(sys, bench(), bench(part('F1', 'fpga-basys2', 'fpga')), { files: [] }), null);
+  // (its one device taken off later: still one, nothing to lower; a circuit's bench a board on it only raised)
+  assert.equal(benchChange(sys, bench(part('F1', 'fpga-basys2', 'fpga'), part('M1', 'pico', 'pico', 40)), bench(part('F1', 'fpga-basys2', 'fpga')), { files: [] }).to, 'single');
+});

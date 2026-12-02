@@ -67,14 +67,14 @@ test('set_design_properties: the DE10-Lite, its pins written as a QSF, the examp
   // (#5377: on a Cyclone V part of nextpnr-mistral's, the Silinx toolchain may be its synthesis tool, kept until another is given;
   // not on the others)
   const c = await ok('set_design_properties', { project: 'n1', part: '5ceba4', package: 'f23', speed: 'c7', synth_tool: 'silinx' });
-  assert.equal(c.text, 'its bench bench/bench.circ.json: its XC3S250E CP132 taken off, the device 5CEBA4 having no part of its own\nDevice set to 5CEBA4F23C7; synthesis tool silinx.');   // (an Intel package, F23, no chip of its own yet: its bench's taken off, #6838)
-  assert.equal((await ok('set_design_properties', { project: 'n1', part: '5csema5', package: 'f31', speed: 'c6' })).text, 'Device set to 5CSEMA5F31C6; synthesis tool silinx.');
+  assert.equal(c.text, 'its bench bench/bench.circ.json: its XC3S250E CP132 the 5CEBA4 F23 now, where it was\nDevice set to 5CEBA4F23C7; synthesis tool silinx.');   // (an Intel package, F23, its chip by its size since #6901)
+  assert.equal((await ok('set_design_properties', { project: 'n1', part: '5csema5', package: 'f31', speed: 'c6' })).text, 'its bench bench/bench.circ.json: its 5CEBA4 F23 the 5CSEMA5 F31 now, where it was\nDevice set to 5CSEMA5F31C6; synthesis tool silinx.');
   assert.equal((await ok('set_design_properties', { project: 'n1', synth_tool: 'quartus' })).text, 'Device set to 5CSEMA5F31C6; synthesis tool quartus.');
   await fails('set_design_properties', { project: 'n1', part: 'ep4ce22', package: 'f17', speed: 'c6', synth_tool: 'silinx' },
     'the Silinx toolchain has no back end for the EP4CE22 (Cyclone IV E): Intel Quartus Prime implements it (Synthesis Tool: Quartus, on the local server): no Silinx synthesis tool');
   await fails('set_design_properties', { project: 'n1', synth_tool: 'xst' }, 'the 5CSEMA5 is implemented by Intel Quartus Prime: no XST');
   const d = await ok('set_design_properties', { project: 'n1', part: 'ep4ce22', package: 'f17', speed: 'c6' });
-  assert.equal(d.text, 'Device set to EP4CE22F17C6; synthesis tool quartus.');
+  assert.equal(d.text, 'its bench bench/bench.circ.json: its 5CSEMA5 F31 the EP4CE22 F17 now, where it was\nDevice set to EP4CE22F17C6; synthesis tool quartus.');
   assert.equal((await P.readProject('n1')).constraints, 'constraints/top.qsf');
   const bad = await call('set_design_properties', { project: 'n1', part: 'ep4ce22', package: 'f17', speed: 'c8' });
   assert.equal(bad.isError, true);

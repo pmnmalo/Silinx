@@ -169,7 +169,7 @@ test('#3895 set_design_properties and run_process on the Spartan-7, the Kintex-7
   await ok('set_design_properties', { project: 's7', synth_tool: 'silinx' });
   // (from the Artix-7's Silinx toolchain: Vivado's; an XDC still; no "no flow" warning)
   const r = await ok('set_design_properties', { project: 's7', board: 'none', part: 'xc7s50', package: 'csga324', speed: '-1' });
-  assert.equal(r.text, 'its bench bench/bench.circ.json: its Digilent Basys 3 taken off, the device XC7S50 having no part of its own\nDevice set to xc7s50-1-csga324; synthesis tool vivado.\nWARNING: check the pin locations in constraints/top.xdc — they must exist on the CSGA324 package.');
+  assert.equal(r.text, 'its bench bench/bench.circ.json: its Digilent Basys 3 the XC7S50 CSGA324 now, where it was\nDevice set to xc7s50-1-csga324; synthesis tool vivado.\nWARNING: check the pin locations in constraints/top.xdc — they must exist on the CSGA324 package.');
   assert.deepEqual([r.data.synthTool, (await P.readProject('s7')).device], ['vivado', { family: 'spartan7', part: 'xc7s50', package: 'csga324', speed: '-1' }]);
   assert.equal((await P.readProject('s7')).constraints, 'constraints/top.xdc');
   await fails('set_design_properties', { project: 's7', synth_tool: 'silinx' }, 'the Silinx toolchain has no back end for the XC7S50 (Spartan-7): AMD Vivado implements it (Synthesis Tool: Vivado, on the local server): no Silinx synthesis tool');
@@ -181,10 +181,14 @@ test('#3895 set_design_properties and run_process on the Spartan-7, the Kintex-7
   await fails('run_process', { project: 's7', process: 'synthesize', toolchain: 'vivado' }, untrusted);
   await fails('run_process', { project: 's7', process: 'implement', toolchain: 'silinx' }, 'the Silinx toolchain has no back end for the XC7S50 (Spartan-7): AMD Vivado implements it (Synthesis Tool: Vivado, on the local server)');
   // the Kintex-7 and the Zynq-7000's parts with no bit database (ISE 14.7's flow before): Vivado's too
+  // (each one's chip on the bench in the one before's place, #6901)
+  let was = 'XC7S50 CSGA324';
   for (const [part, pkg, fam] of [['xc7k160t', 'fbg484', 'Kintex-7'], ['xc7z030', 'sbg485', 'Zynq-7000'], ['xc7z007s', 'clg225', 'Zynq-7000']]) {
     const d = await ok('set_design_properties', { project: 's7', part, package: pkg, speed: '-1' });
-    assert.equal(d.text, `Device set to ${part}-1-${pkg}; synthesis tool vivado.\nWARNING: check the pin locations in constraints/top.xdc — they must exist on the ${pkg.toUpperCase()} package.`);
+    const now = `${part.toUpperCase()} ${pkg.toUpperCase()}`;
+    assert.equal(d.text, `its bench bench/bench.circ.json: its ${was} the ${now} now, where it was\nDevice set to ${part}-1-${pkg}; synthesis tool vivado.\nWARNING: check the pin locations in constraints/top.xdc — they must exist on the ${pkg.toUpperCase()} package.`);
     await fails('run_process', { project: 's7', process: 'implement', toolchain: 'silinx' }, `the Silinx toolchain has no back end for the ${part.toUpperCase()} (${fam}): AMD Vivado implements it (Synthesis Tool: Vivado, on the local server)`);
+    was = now;
   }
   // (the Virtex-7 is no free edition's: not a device of Silinx's, list_devices's)
   const v7 = await call('set_design_properties', { project: 's7', part: 'xc7v585t' });
